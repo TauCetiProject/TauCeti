@@ -395,19 +395,12 @@ theorem exists_tendsto_flow_of_tendsto {w : M}
     (hca : c < f a) {ι : Type*} {l : Filter ι} {u : ι → M} (hu : Tendsto u l (𝓝 w))
     {s : ι → ℝ} (hs : ∀ i, f (hX.flow (s i) (u i)) = c) :
     ∃ σ : ℝ, f (hX.flow σ w) = c ∧
-      Tendsto (fun i ↦ hX.flow (s i) (u i)) l (𝓝 (hX.flow σ w)) := by
-  have hab : a ≠ b := Set.ne_of_mem_Ioo_apply ⟨hbc, hca⟩
-  obtain ⟨σ, hσ, -⟩ := hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hw hbc hca
-  -- Move everything to the crossing point `flow σ w`, where the crossing time is `0`.
-  have hu' : Tendsto (fun i ↦ hX.flow σ (u i)) l (𝓝 (hX.flow σ w)) :=
-    ((hX.flow.continuous continuous_const continuous_id).tendsto w).comp hu
-  have ht := hX.tendsto_zero_of_flow_eq_of_mem_unstableSet_inter_stableSet hab
-    (hX.flow.isInvariant_unstableSet_inter_stableSet a b σ hw) hu' (σ := fun i ↦ s i - σ)
-    fun i ↦ by rw [← Flow.map_add, sub_add_cancel, hs, hσ]
-  refine ⟨σ, hσ, ?_⟩
-  simpa only [Function.comp_def, ← Flow.map_add, sub_add_cancel, zero_add] using
-    ((hX.flow.continuous continuous_fst continuous_snd).tendsto (0, hX.flow σ w)).comp
-      (ht.prodMk_nhds hu')
+      Tendsto (fun i ↦ hX.flow (s i) (u i)) l (𝓝 (hX.flow σ w)) :=
+  Flow.exists_tendsto_flow_of_apply_eq hX.apply_flow_lt_of_flow_ne hX.mdifferentiable.continuous
+    (Flow.not_forall_eq_of_ne_of_mem_unstableSet_inter_stableSet
+      (Set.ne_of_mem_Ioo_apply ⟨hbc, hca⟩) hw)
+    (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hw hbc hca).exists hu
+    fun i ↦ ⟨hs i, s i, rfl⟩
 
 /-- **Level points depend continuously on the orbit.** Let `y` lie on a trajectory from a critical
 point `a` to a different critical point `b`, whose orbit meets the level `c` at the time `σ`, and

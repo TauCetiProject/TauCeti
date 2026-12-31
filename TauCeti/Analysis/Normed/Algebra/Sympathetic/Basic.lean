@@ -32,7 +32,8 @@ the elements of `Λ`, and `Λ` is of countable type, the span of a sequence bein
 Sympathetic algebras with continuous `C`-algebra maps form the category
 `TauCeti.SympatheticAlgebra p C`. Its covariant functors to `ℚ_p`-vector spaces are the
 sympathetic Vector Spaces on which Banach–Colmez spaces are built. When `C` is complete and
-algebraically closed, `C` itself is a sympathetic algebra (`TauCeti.SympatheticAlgebra.point`), the
+algebraically closed and `p ≠ 0`, `C` itself is a sympathetic algebra
+(`TauCeti.SympatheticAlgebra.point`), the
 point at which those functors are evaluated to recover their `C`-points. It is an initial object
 (`TauCeti.SympatheticAlgebra.isInitialPoint`): the structure map `C → Λ` is the only continuous
 `C`-algebra map, so a natural transformation out of a constant functor on sympathetic algebras
@@ -43,13 +44,15 @@ is determined by its component at the point (`TauCeti.SympatheticVectorSpace.con
 * `TauCeti.IsSympathetic p C Λ`: the normed `C`-algebra `Λ` is sympathetic.
 * `TauCeti.SympatheticAlgebra p C`: the category of sympathetic Banach `C`-algebras, with
   continuous `C`-algebra homomorphisms as morphisms.
-* `TauCeti.SympatheticAlgebra.point p C`: the field `C` as a sympathetic algebra over itself.
+* `TauCeti.SympatheticAlgebra.point p C`: the field `C`, complete and algebraically closed, as a
+  sympathetic algebra over itself, for `p ≠ 0`.
 
 ## Main results
 
 * `TauCeti.SympatheticAlgebra.completeSpace_base`: a normed field which has a sympathetic algebra is
   complete.
-* `TauCeti.SympatheticAlgebra.isInitialPoint`: the point is an initial sympathetic algebra.
+* `TauCeti.SympatheticAlgebra.isInitialPoint`: for `C` complete and algebraically closed and
+  `p ≠ 0`, the point is an initial sympathetic algebra.
 
 ## References
 
@@ -194,7 +197,7 @@ theorem ofHom_hom (f : Λ ⟶ Λ') : ofHom f.hom = f :=
 
 variable (p C) in
 /-- **The point**: a complete, algebraically closed normed field `C` as a sympathetic algebra
-over itself. Evaluating a sympathetic Vector Space here gives its `C`-points. -/
+over itself, for `p ≠ 0`. Evaluating a sympathetic Vector Space here gives its `C`-points. -/
 abbrev point [CompleteSpace C] [IsAlgClosed C] [NeZero p] : SympatheticAlgebra.{u, u} p C :=
   of C (isSympathetic_self p C (NeZero.ne p))
 

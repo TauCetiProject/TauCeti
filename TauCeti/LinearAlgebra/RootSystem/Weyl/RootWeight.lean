@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.RootSystem.CartanMatrix
 import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 import TauCeti.LinearAlgebra.LinearIndependent.NonnegCombination
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 
 /-!
 # The integral weights of the roots relative to a base
@@ -69,10 +70,7 @@ theorem RootPairing.pairingIn_reflectionPerm_left_eq_sub (S : Type*) [CommRing S
     P.pairingIn S (P.reflectionPerm i j) k =
       P.pairingIn S j k - P.pairingIn S j i * P.pairingIn S i k := by
   apply FaithfulSMul.algebraMap_injective S R
-  simp only [algebraMap_pairingIn, map_sub, map_mul]
-  rw [← P.root_coroot_eq_pairing (P.reflectionPerm i j) k, P.root_reflectionPerm,
-    P.reflection_apply_root]
-  simp
+  simp only [algebraMap_pairingIn, map_sub, map_mul, P.pairing_reflectionPerm_left_eq_sub]
 
 namespace RootPairing.Base
 

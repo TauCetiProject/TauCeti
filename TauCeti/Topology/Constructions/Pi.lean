@@ -37,7 +37,8 @@ product, such as the ordered triples of distinct points of the Riemann sphere. T
 
 Repeating the first entry of a finite tuple, `(q₀, …, qₙ) ↦ (q₀, q₀, q₁, …, qₙ)`, is an embedding,
 and contracting two adjacent entries of a tuple by a jointly continuous binary operation
-(`Fin.contractNth`) is continuous.
+(`Fin.contractNth`) is continuous. At the last position, which has no successor, `Fin.contractNth`
+drops the last entry instead.
 
 Density in a product only has to be checked on finitely many coordinates at a time, which is how
 approximation theorems at finitely many places give density in a product of completions. The
@@ -47,10 +48,10 @@ interior; more precisely, in a product of spaces this happens exactly when it ha
 some factor or infinitely many factors are noncompact.
 
 In a product of discrete spaces, prescribing the coordinates on a finite block of indices defines an
-open set. Given infinitely many pairwise disjoint finite blocks, with prescribed coordinates on
-each, the points that agree with the prescription on some block form a dense open set. This is the
-topological counterpart of the second Borel–Cantelli lemma, as used for generic extension
-properties.
+open set. Given infinitely many pairwise disjoint finite blocks, each enumerated without
+repetition, with prescribed coordinates on each, the points that agree with the prescription on some
+block form a dense open set. This is the topological counterpart of the second Borel–Cantelli lemma,
+as used for generic extension properties.
 
 ## Main results
 
@@ -68,8 +69,8 @@ properties.
   (`Function.updateFinset`) is continuous.
 * `TauCeti.isEmbedding_cons_apply_zero`: repeating the first entry of a tuple is an embedding.
 * `Continuous.finContractNth`: contracting two adjacent entries of a continuous tuple-valued
-  function by a jointly continuous binary operation (`Fin.contractNth`) gives a continuous
-  function.
+  function by a jointly continuous binary operation, or dropping its last entry
+  (`Fin.contractNth`), gives a continuous function.
 * `TauCeti.denseRange_pi_subtype_of_forall_finset`: a map into a product over a set `T` has dense
   range if it hits finitely many nonempty open sets at finitely many coordinates in `T`.
 * `IsOpen.exists_isOpen_fin_preimage_subset`: an open set of sequences contains, around each of
@@ -84,9 +85,10 @@ properties.
   set has empty interior.
 * `TauCeti.exists_finset_forall_exists_mem_set_pi`: finitely many basic open cylinders, each
   around its own point, cover a compact product.
-* `TauCeti.isOpen_setOf_exists_forall_eq`, `TauCeti.dense_setOf_exists_forall_eq`: agreeing with a
-  prescription on one of infinitely many pairwise disjoint finite blocks of coordinates is an open
-  dense condition, for discrete factors in the blocks.
+* `TauCeti.isOpen_setOf_exists_forall_eq`: agreeing with a prescription on one of a family of finite
+  blocks of coordinates is an open condition, for discrete factors in the blocks.
+* `TauCeti.dense_setOf_exists_forall_eq`: agreeing with a prescription on one of infinitely many
+  pairwise disjoint blocks of coordinates, each enumerated injectively, is a dense condition.
 * `TauCeti.dense_setOf_support_finite`: the finitely supported functions are dense in a product.
 * `Finset.continuous_extendByZero₂`: extension by zero of dependent functions on a finite set
   `s` to a finite set `t` is continuous.
@@ -352,8 +354,9 @@ theorem isOpen_setOf_exists_forall_eq [∀ j, Finite (κ j)] [∀ j a, DiscreteT
     (isOpen_discrete {y j a}).preimage (continuous_apply (e j a))
 
 /-- In a product of spaces, the points that agree with a prescribed family `y j` on at least one of
-infinitely many pairwise disjoint blocks `Set.range (e j)` form a dense set: a finite set of indices
-misses some block. -/
+infinitely many pairwise disjoint blocks `Set.range (e j)` form a dense set, if every enumeration
+`e j` is injective: a finite set of indices misses some block. Without injectivity `y j` could
+prescribe two values for one coordinate. -/
 theorem dense_setOf_exists_forall_eq [Infinite τ] (hinj : ∀ j, Injective (e j))
     (he : Pairwise (Function.onFun Disjoint fun j ↦ range (e j))) (y : ∀ j a, Y (e j a)) :
     Dense {x : ∀ i, Y i | ∃ j, ∀ a, x (e j a) = y j a} := by
@@ -403,9 +406,10 @@ theorem IsOpen.exists_isOpen_fin_preimage_subset {S : ℕ → Type*}
     fun y hy ↦ hsub fun i hi ↦ ?_⟩
   exact hy ⟨i, Nat.lt_succ_of_le (s.le_sup (f := id) hi)⟩ hi
 
-/-- **Contracting adjacent entries of a continuous tuple is continuous.** Combining the entries
-`j` and `j + 1` of a continuous tuple-valued function by a jointly continuous binary operation
-`op`, as `Fin.contractNth j op` does, gives a continuous function. -/
+/-- **Contracting adjacent entries of a continuous tuple is continuous.** For a jointly continuous
+binary operation `op`, applying `Fin.contractNth j op` to a continuous tuple-valued function gives a
+continuous function. For `j < n` this combines the entries `j` and `j + 1` by `op`, and for `j = n`
+it drops the last entry. -/
 theorem Continuous.finContractNth {Y M : Type*} [TopologicalSpace Y] [TopologicalSpace M] {n : ℕ}
     {f : Y → Fin (n + 1) → M} (hf : Continuous f) {op : M → M → M}
     (hop : Continuous fun p : M × M ↦ op p.1 p.2) (j : Fin (n + 1)) :

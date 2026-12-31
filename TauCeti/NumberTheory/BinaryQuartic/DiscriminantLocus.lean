@@ -156,9 +156,7 @@ are nonzero, the binary quartic discriminant and its partial derivative in `e` h
 factor other than units. -/
 theorem isRelPrime_discPoly_pderiv {K : Type*} [Field K] (h2 : (2 : K) ≠ 0) (h3 : (3 : K) ≠ 0) :
     IsRelPrime (discPoly K) (pderiv (Fin.last 4) (discPoly K)) := by
-  have h256 : (256 : K) ≠ 0 := by
-    rw [show (256 : K) = 2 ^ 8 by norm_num]
-    exact pow_ne_zero 8 h2
+  have h256 : (256 : K) ≠ 0 := by simpa [show (256 : K) = 2 ^ 8 by norm_num] using h2
   have hlead : (finSuccEquiv' K (Fin.last 4) (discPoly K)).coeff 3 = 256 * X 0 ^ 3 := by
     have := Polynomial.coeff_natDegree (p := finSuccEquiv' K (Fin.last 4) (discPoly K))
     rwa [natDegree_finSuccEquiv'_last_discPoly h256,
@@ -178,7 +176,7 @@ theorem isRelPrime_discPoly_pderiv {K : Type*} [Field K] (h2 : (2 : K) ≠ 0) (h
   refine IsRelPrime.of_map (finSuccEquiv' K (Fin.last 4)) ?_
   rw [finSuccEquiv'_pderiv]
   refine (Polynomial.isPrimitive_of_isRelPrime_coeff (i := 3) (j := 0) ?_)
-    |>.isRelPrime_of_isCoprime_map (eval ![1, 0, 0, 1]) ?_ ?_
+    |>.isRelPrime_of_isRelPrime_map (eval ![1, 0, 0, 1]) ?_ ?_
   · -- The coefficients `256 a³` and `d² Disc(a, b, c, d)` have no common factor, as
     -- `a ∤ d² Disc(a, b, c, d)`: the latter is `−3` at `(a, b, c, d) = (0, 1, 1, 1)`.
     have hu : IsUnit (256 : MvPolynomial (Fin 4) K) := by
@@ -204,7 +202,7 @@ theorem isRelPrime_discPoly_pderiv {K : Type*} [Field K] (h2 : (2 : K) ≠ 0) (h
     set c : Polynomial K := Polynomial.C 3⁻¹
     have hc : 3 * c = 1 := by
       rw [← map_ofNat Polynomial.C 3, ← map_mul, mul_inv_cancel₀ h3, map_one]
-    exact ⟨-c ^ 3, c ^ 4 * Polynomial.X,
+    exact IsCoprime.isRelPrime ⟨-c ^ 3, c ^ 4 * Polynomial.X,
       by linear_combination (9 * c ^ 2 + 3 * c + 1 + 256 * c ^ 3 * Polynomial.X ^ 3) * hc⟩
 
 end TauCeti.BinaryQuartic

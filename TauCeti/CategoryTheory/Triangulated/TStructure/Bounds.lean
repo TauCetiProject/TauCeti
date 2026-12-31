@@ -13,7 +13,8 @@ import TauCeti.CategoryTheory.ObjectProperty.Retract
 # Bounds on the vertices of a distinguished triangle
 
 In a t-structure, a lower or upper bound passes to the first vertex if the second
-vertex satisfies that bound and the third vertex satisfies the bound shifted by one.
+vertex satisfies that bound and the third vertex satisfies the bound shifted by one, and to the
+third vertex if the second satisfies that bound and the first satisfies the bound shifted by one.
 
 Truncations keep bounds: if `X ≥ a` then `τ_{< b} X ≥ a`, and if `X ≤ b` then `τ_{≥ a} X ≤ b`,
 for all `a` and `b` (`isGE_truncLT_obj`, `isLE_truncGE_obj`). Mathlib's instances for this take
@@ -72,6 +73,20 @@ lemma isLE₁ (T : Triangle D) (hT : T ∈ distTriang D) (n : ℤ)
   t.isLE₂ T.invRotate (inv_rot_of_distTriang T hT) n
     (t.isLE_shift T.obj₃ (n - 1) (-1) n (by omega)) h₂
 
+/-- The third vertex has lower bound `n` if the second has bound `n`
+and the first has bound `n + 1`. -/
+lemma isGE₃ (T : Triangle D) (hT : T ∈ distTriang D) (n : ℤ)
+    (h₁ : t.IsGE T.obj₁ (n + 1)) (h₂ : t.IsGE T.obj₂ n) : t.IsGE T.obj₃ n := by
+  simpa [h₂, t.isGE_shift_iff T.obj₁ (n + 1) 1 n, h₁] using
+    t.isGE₂ T.rotate (rot_of_distTriang T hT) n
+
+/-- The third vertex has upper bound `n` if the second has bound `n`
+and the first has bound `n + 1`. -/
+lemma isLE₃ (T : Triangle D) (hT : T ∈ distTriang D) (n : ℤ)
+    (h₁ : t.IsLE T.obj₁ (n + 1)) (h₂ : t.IsLE T.obj₂ n) : t.IsLE T.obj₃ n := by
+  simpa [h₂, t.isLE_shift_iff T.obj₁ (n + 1) 1 n, h₁] using
+    t.isLE₂ T.rotate (rot_of_distTriang T hT) n
+
 /-- If `X ≥ a`, then its truncation `τ_{< b} X` is `≥ a`. -/
 instance isGE_truncLT_obj (X : D) (a b : ℤ) [t.IsGE X a] : t.IsGE ((t.truncLT b).obj X) a := by
   obtain hab | hba := le_or_gt a b
@@ -89,13 +104,10 @@ instance isGE_truncLE_obj (X : D) (a b : ℤ) [t.IsGE X a] : t.IsGE ((t.truncLE 
 /-- If `X ≤ b`, then its truncation `τ_{≥ a} X` is `≤ b`. -/
 instance isLE_truncGE_obj (X : D) (a b : ℤ) [t.IsLE X b] : t.IsLE ((t.truncGE a).obj X) b := by
   obtain hab | hba := le_or_gt a b
-  · -- `τ_{≥ a} X` is the second vertex of the rotated truncation triangle
-    -- `X ⟶ τ_{≥ a} X ⟶ (τ_{< a} X)⟦1⟧ ⟶ X⟦1⟧`, whose third is `≤ a - 2 ≤ b`.
-    have := t.isLE_truncLT_obj X a (a - 1)
-    have := t.isLE_shift ((t.truncLT a).obj X) (a - 1) 1 (a - 2)
-    have := t.isLE_of_le (((t.truncLT a).obj X)⟦(1 : ℤ)⟧) (a - 2) b
-    simpa using t.isLE₂ _ (rot_of_distTriang _ (t.triangleLTGE_distinguished a X)) b
-      (by dsimp; infer_instance) (by dsimp; infer_instance)
+  · -- `τ_{≥ a} X` is the third vertex of the truncation triangle, whose first is `≤ a - 1 ≤ b + 1`.
+    have := t.isLE_truncLT_obj X a (b + 1)
+    simpa using t.isLE₃ _ (t.triangleLTGE_distinguished a X) b (by dsimp; infer_instance)
+      (by dsimp; infer_instance)
   · have := t.isLE_of_le X b (a - 1)
     exact t.isLE_of_isZero (t.isZero_truncGE_obj_of_isLE (a - 1) a (by lia) X) b
 
