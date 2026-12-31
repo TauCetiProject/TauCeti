@@ -11,7 +11,7 @@ import TauCeti.Geometry.Symplectic.Floer.Compactness.LowerSemicontinuity
 import TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.Uniform
 import TauCeti.Geometry.Symplectic.Floer.Plane.End.Structure
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Breaking
-import TauCeti.MeasureTheory.Integral.Bochner.Remainder
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Topology.MetricSpace.Lebesgue
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 import TauCeti.Topology.UniformSpace.UniformConvergence.Periodic
