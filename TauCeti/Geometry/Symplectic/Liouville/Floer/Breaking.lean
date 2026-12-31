@@ -5,13 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Path
 public import TauCeti.Geometry.Symplectic.Floer.Chart
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.FreeLoop.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Action.Exact
 public import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 public import TauCeti.Geometry.Symplectic.Liouville.Floer.NoEscape
-import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.CompactSet
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Exact.Breaking
 
 /-!

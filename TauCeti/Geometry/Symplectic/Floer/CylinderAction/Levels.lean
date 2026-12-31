@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Symplectic.Floer.Chart
 public import TauCeti.Geometry.Symplectic.Floer.CylinderAction.WeaklyExact
-public import TauCeti.Geometry.Symplectic.Floer.UniqueContinuation.Manifold
 import TauCeti.Geometry.Symplectic.Floer.Stationary
 import TauCeti.Geometry.Symplectic.Floer.UniqueContinuation.Stationary
 import TauCeti.Geometry.Symplectic.Hamiltonian.ContractibleAction.FirstVariation
