@@ -53,6 +53,8 @@ and are computably equivalent to `Problem.id` (for `k ≥ 1`).
 
 ## Main results
 
+* `TauCeti.ReverseMathematics.turingReducible_encodeColoring_iff`: characterization of relative
+  computability of `encodeColoring`.
 * `TauCeti.ReverseMathematics.Problem.rt_isTotal`,
   `TauCeti.ReverseMathematics.Problem.srt2_isTotal`,
   `TauCeti.ReverseMathematics.Problem.iphp_isTotal`,
@@ -219,6 +221,23 @@ theorem encodeColoring_eq_iff {n : ℕ} {f g : List ℕ → ℕ} :
     ext x
     simp only [mem_encodeColoring_iff]
     exact exists_congr fun s => and_congr_right fun hs => by rw [h s hs]
+
+/-- The canonical encoding `encodeColoring n f` is Turing reducible to `X` if and only if its
+restricted graph `{(s, c) | IsIncreasingTuple n s ∧ c = f s}` is `Σ⁰₀(X)` (decidable relative
+to `X`). -/
+theorem turingReducible_encodeColoring_iff {n : ℕ} {f : List ℕ → ℕ} {X : Set ℕ} :
+    TuringReducible (encodeColoring n f).oracle X.oracle ↔
+      ArithmeticalHierarchy.IsSigma X 0 fun p : List ℕ × ℕ =>
+        IsIncreasingTuple n p.1 ∧ p.2 = f p.1 := by
+  have heq : encodeColoring n f =
+      Encodable.encode '' {p : List ℕ × ℕ | IsIncreasingTuple n p.1 ∧ p.2 = f p.1} := by
+    ext x
+    simp only [mem_encodeColoring_iff, Set.mem_image, Set.mem_ofPred_eq,
+      Encodable.encode_prod_val, Encodable.encode_nat, Prod.exists]
+    exact ⟨fun ⟨s, hs, hx⟩ => ⟨s, f s, ⟨hs, rfl⟩, hx.symm⟩,
+      fun ⟨s, c, ⟨hs, hc⟩, hx⟩ => ⟨s, hs, hx.symm.trans (by rw [hc])⟩⟩
+  rw [heq]
+  exact ArithmeticalHierarchy.isSigma_zero_mem_iff_turingReducible_image_encode.symm
 
 /-- Two canonically encoded singleton colorings whose underlying functions agree on all
 singletons `[n]` with `n < M` agree on all encoded pairs `< M`. -/
@@ -561,22 +580,12 @@ theorem rt1_computableEquivalent_id {k : ℕ} (hk : 1 ≤ k) : Problem.rt 1 k �
         Problem.mem_instances_rt.2
           (isColoringSet_encodeColoring_iff.2 ⟨le_rfl, fun _ _ => by omega⟩),
         ?_⟩⟩
-  let S : Set (List ℕ × ℕ) := {p | p.1.length = 1 ∧ p.2 = 0}
-  have heq : encodeColoring 1 (fun _ => 0) = Encodable.encode '' S := by
-    ext x
-    simp only [mem_encodeColoring_iff, isIncreasingTuple_one_iff, Set.mem_image, S,
-      Set.mem_ofPred_eq, Encodable.encode_prod_val, Encodable.encode_nat, Prod.exists,
-      List.length_eq_one_iff]
-    constructor
-    · rintro ⟨s, hs, rfl⟩; exact ⟨s, 0, ⟨hs, rfl⟩, rfl⟩
-    · rintro ⟨s, c, ⟨hs, rfl⟩, rfl⟩; exact ⟨s, hs, rfl⟩
-  have hpred : PrimrecPred (· ∈ S) :=
+  have hpred : PrimrecPred fun p : List ℕ × ℕ => p.1.length = 1 ∧ p.2 = 0 :=
     (Primrec.eq.comp (Primrec.list_length.comp Primrec.fst) (Primrec.const 1)).and
       (Primrec.eq.comp Primrec.snd (Primrec.const 0))
-  rw [heq]
-  exact (Set.turingReducible_empty_iff _).1
-    (ArithmeticalHierarchy.isSigma_zero_mem_iff_turingReducible_image_encode.1
-      (ArithmeticalHierarchy.isSigma_zero_empty_iff_computablePred.2 hpred.computablePred))
+  refine (Set.turingReducible_empty_iff _).1 (turingReducible_encodeColoring_iff.2 ?_)
+  exact (ArithmeticalHierarchy.isSigma_zero_empty_iff_computablePred.2 hpred.computablePred).of_eq
+    fun p => by simp [isIncreasingTuple_one_iff, List.length_eq_one_iff]
 
 /-- `IPHP` is computably equivalent to `Problem.id`. -/
 theorem iphp_computableEquivalent_id : Problem.iphp ≡_c Problem.id :=

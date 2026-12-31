@@ -6,13 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Computability.SingleOracle.BitString
+public import TauCeti.Data.List.OneHot
 public import TauCeti.SecondOrderArithmetic.OmegaModels.ScottSet
 import Mathlib.Data.List.GetD
 import Mathlib.Data.Nat.Nth
 import TauCeti.Computability.Hierarchy.Closure
 import TauCeti.Computability.Primrec.List
 import TauCeti.Data.List.Flatten
-import TauCeti.Data.List.OneHot
 import TauCeti.Data.List.TakeDrop
 import TauCeti.Data.Set.Infinite
 
@@ -49,7 +49,7 @@ The key dichotomy is:
 ## Main results
 
 * `TauCeti.ReverseMathematics.mem_avoidBlockTree_iff`: membership characterization of
-  `avoidBlockTree` using standard list operations.
+  `avoidBlockTree` using `List.oneHot` and standard list operations.
 * `TauCeti.ReverseMathematics.isTree_avoidBlockTree`: `avoidBlockTree` is downward closed under
   prefixes.
 * `TauCeti.ReverseMathematics.turingReducible_encodeTree_avoidBlockTree`: `avoidBlockTree` is
@@ -81,9 +81,8 @@ program `Ψ d` (`d ∈ S`) from outputting `1` at any `x ∈ [M, L)` within fuel
 from a valid one-bit-monotonic extension `τ'` of `τ d` of length `≤ L`. -/
 def avoidBlockTree (j : ℕ) (X : Set ℕ) (S : Finset (Fin j))
     (τ : Fin j → List Bool) (Ψ : Fin j → Code) (M : ℕ) : Set (List Bool) :=
-  {w | (∀ i < w.length / j, ∃ d ∈ S,
-          (w.drop (i * j)).take j = (List.range j).map fun t => decide (t = d.val)) ∧
-       (∃ d ∈ S, w.drop ((w.length / j) * j) <+: (List.range j).map fun t => decide (t = d.val)) ∧
+  {w | (∀ i < w.length / j, ∃ d ∈ S, (w.drop (i * j)).take j = List.oneHot j d.val) ∧
+       (∃ d ∈ S, w.drop ((w.length / j) * j) <+: List.oneHot j d.val) ∧
        ∀ d ∈ S, ∀ τ' : List Bool, τ'.length ≤ w.length / j →
          (τ d <+: τ' ∧ ∀ y < τ'.length, (τ d).length ≤ y → τ'.getD y false = true →
            y ∈ X ∧ ((w.drop (Nat.count (· ∈ X) y * j)).take j).idxOf true = d.val) →
@@ -91,13 +90,13 @@ def avoidBlockTree (j : ℕ) (X : Set ℕ) (S : Finset (Fin j))
            ¬ Code.AgreesAt (Code.bitAnswers τ') (w.length / j) (Ψ d) (fun _ => 1) x}
 
 open scoped Classical in
-/-- Membership characterization of `avoidBlockTree` in terms of standard list operations. -/
+/-- Membership characterization of `avoidBlockTree` in terms of `List.oneHot` and standard list
+operations. -/
 theorem mem_avoidBlockTree_iff {j : ℕ} {X : Set ℕ} {S : Finset (Fin j)}
     {τ : Fin j → List Bool} {Ψ : Fin j → Code} {M : ℕ} {w : List Bool} :
     w ∈ avoidBlockTree j X S τ Ψ M ↔
-      (∀ i < w.length / j, ∃ d ∈ S,
-        (w.drop (i * j)).take j = (List.range j).map fun t => decide (t = d.val)) ∧
-      (∃ d ∈ S, w.drop ((w.length / j) * j) <+: (List.range j).map fun t => decide (t = d.val)) ∧
+      (∀ i < w.length / j, ∃ d ∈ S, (w.drop (i * j)).take j = List.oneHot j d.val) ∧
+      (∃ d ∈ S, w.drop ((w.length / j) * j) <+: List.oneHot j d.val) ∧
       ∀ d ∈ S, ∀ τ' : List Bool, τ'.length ≤ w.length / j →
         (τ d <+: τ' ∧ ∀ y < τ'.length, (τ d).length ≤ y → τ'.getD y false = true →
           y ∈ X ∧ ((w.drop (Nat.count (· ∈ X) y * j)).take j).idxOf true = d.val) →
@@ -112,7 +111,6 @@ theorem isTree_avoidBlockTree {j : ℕ} (X : Set ℕ) (S : Finset (Fin j))
     IsTree (avoidBlockTree j X S τ Ψ M) := by
   refine isTree_iff.2 fun w b hwb => ?_
   rw [mem_avoidBlockTree_iff] at hwb ⊢
-  simp only [← List.oneHot_def] at hwb ⊢
   obtain ⟨hblocks, htrail, havoid⟩ := hwb
   have hleL : w.length / j ≤ (w ++ [b]).length / j := Nat.div_le_div_right (by simp)
   have hblk_eq : ∀ i < w.length / j,
@@ -286,7 +284,7 @@ theorem turingReducible_encodeTree_avoidBlockTree {j : ℕ} (X : Set ℕ)
       ((isSigma_zero_trailValid X S).and
         (IsSigma.forall_mem_finset (s := S) fun d _ =>
           isSigma_zero_avoidOne (j := j) X (τ d) (Ψ d) d.val M))).of_eq fun _ => by
-      simp only [mem_avoidBlockTree_iff, ← List.oneHot_def]
+      simp only [mem_avoidBlockTree_iff]
 
 /-! ### Finite-tree witnesses and infinite-tree refinement -/
 
@@ -332,9 +330,7 @@ theorem witness_of_no_len_avoidBlockTree {j L : ℕ}
       (τ d <+: τ' ∧ ∀ y < τ'.length, (τ d).length ≤ y → τ'.getD y false = true →
         y ∈ X ∧ ((w.drop (Nat.count (· ∈ X) y * j)).take j).idxOf true = d.val) →
       ∀ x < L, M ≤ x → ¬ Code.AgreesAt (Code.bitAnswers τ') L (Ψ d) (fun _ => 1) x :=
-    fun hall => hno w hwlen <| mem_avoidBlockTree_iff.2 <| by
-      simp only [← List.oneHot_def]
-      exact ⟨hblk, htrail, by simpa [hdiv] using hall⟩
+    fun hall => hno w hwlen <| mem_avoidBlockTree_iff.2 ⟨hblk, htrail, by simpa [hdiv] using hall⟩
   push Not at hfail
   obtain ⟨d, hdS, τ', hlen, ⟨hpref, hnew⟩, x, hxL, hMx, hag⟩ := hfail
   refine ⟨d, hdS, τ', hpref, fun y hy1 hy2 hy3 => ?_, x, hxL, hMx, hag⟩
@@ -391,7 +387,6 @@ theorem exists_infinite_subset_mem_scottSet_of_infinite_avoidBlockTree {j : ℕ}
   let δ : ℕ → ℕ := fun i => (List.ofFn fun t : Fin j => f (i * j + t.val)).idxOf true
   have hδ_mem : ∀ i : ℕ, ∃ d ∈ S, δ i = d.val := fun i => by
     have hw := mem_avoidBlockTree_iff.1 (isPath_iff.1 hf ((i + 1) * j))
-    simp only [← List.oneHot_def] at hw
     have hwdiv : (Descriptive.Tree.initialSegment f ((i + 1) * j)).length / j = i + 1 := by
       simp [Descriptive.Tree.length_initialSegment, Nat.mul_div_cancel _ hj]
     obtain ⟨d, hdS, hblk⟩ := hw.1 i (by omega)
@@ -410,7 +405,6 @@ theorem exists_infinite_subset_mem_scottSet_of_infinite_avoidBlockTree {j : ℕ}
     hrinf, fun τ' hpref hnew fuel x hMx hag => ?_⟩
   let L := max (max τ'.length fuel) (x + 1)
   have hw := mem_avoidBlockTree_iff.1 (isPath_iff.1 hf (L * j))
-  simp only [← List.oneHot_def] at hw
   have hwdiv : (Descriptive.Tree.initialSegment f (L * j)).length / j = L := by
     simp [Descriptive.Tree.length_initialSegment, Nat.mul_div_cancel _ hj]
   refine hw.2.2 r hrS τ' (by rw [hwdiv]; omega) ⟨hpref, fun y hy1 hy2 hy3 => ?_⟩
