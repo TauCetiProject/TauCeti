@@ -9,36 +9,42 @@ public import Mathlib.Topology.Order.Cadlag
 public import TauCeti.Probability.Process.GoodIntegrator.Basic
 public import TauCeti.Probability.Process.StoppedProcessBefore
 import TauCeti.Probability.Process.GoodIntegrator.Maximal
-import TauCeti.Probability.Process.HittingTime.LevelCrossing
 import TauCeti.Probability.Process.SimpleProcess.Stopping
 
 /-!
 # Stopped good integrators
 
 Let `X` be a strongly adapted good integrator and let `τ` be a random time, which need not be a
-stopping time, nor even be measurable. This file shows that the process `X^τ` stopped at `τ` is a
-good integrator if the paths of `X` are right-continuous, and that the process `X^{τ-}` stopped
-strictly before `τ` is one if the paths of `X` are càdlàg and the measure is finite. The latter is
-used to reduce to bounded processes: if `X` is càdlàg and `τ` is the infimum of the times at which
-the norm of `X - X ⊥` exceeds a level, with `τ = ⊤` if there are none, then `(X - X ⊥)^{τ-}` is
-bounded, whatever the size of the jump of `X` at `τ`.
+stopping time, nor even be measurable. For a second countable time index with its order topology,
+this file shows that the process `X^τ` stopped at `τ` is a good integrator if the paths of `X` are
+almost surely right-continuous, and that the process `X^{τ-}` stopped strictly before `τ` is one if
+they are almost surely càdlàg. The measure is arbitrary. The latter is used to reduce to bounded
+processes: if `X` is càdlàg and `τ` is the infimum of the times at which the norm of `X - X ⊥`
+exceeds a level, with `τ = ⊤` if there are none, then `(X - X ⊥)^{τ-}` is bounded, whatever the size
+of the jump of `X` at `τ`.
 
-Both results rest on the maximal inequality for the elementary integral. For `X^τ` this is because
-`V ●[B] X^τ = (V ●[B] X)^τ`. For `X^{τ-}`, the elementary integral of `V` at time `T` is, along each
-path, the value of `V ●[B] X` at a time of a finite set which depends only on `V` and `T`, up to a
-single increment of `X^{τ-}` paired with a value of `V`
-(`TauCeti.SimpleProcess.exists_norm_integral_stoppedProcessBefore_sub_le`).
+Both results follow from the maximal inequality for the elementary integral over a whole interval of
+times, because `V ●[B] X^τ = (V ●[B] X)^τ` and, for paths with left limits,
+`V ●[B] X^{τ-} = (V ●[B] X)^{τ-}`.
+
+If `X^{τ-}` is bounded in probability on each `[⊥, t]`, it is a good integrator without any
+assumption on the time index, which needs no topology, nor on the paths. Indeed the elementary
+integral of `V` against `X^{τ-}` at time `T` is, along each path, the value of `V ●[B] X` at a time
+of a finite set which depends only on `V` and `T`, up to a single increment of `X^{τ-}` paired with
+a value of `V` (`TauCeti.SimpleProcess.exists_norm_integral_stoppedProcessBefore_sub_le`), and the
+maximal inequality along a finite set of times suffices.
 
 ## Main statements
 
-* `ContinuousLinearMap.IsGoodIntegrator.stoppedProcess`: `X^τ` is a good integrator.
+* `ContinuousLinearMap.IsGoodIntegrator.stoppedProcess`: for a second countable time index with its
+  order topology and almost surely right-continuous paths, `X^τ` is a good integrator.
 * `ContinuousLinearMap.IsGoodIntegrator.stoppedProcessBefore_of_exists_measure_le`: `X^{τ-}` is a
   good integrator if, on each `[⊥, t]`, its norm exceeds a large level with small probability. No
   topology on the time index, no path regularity and no hypothesis on the measure are needed.
 * `ContinuousLinearMap.IsGoodIntegrator.stoppedProcessBefore_of_norm_le`: the special case in which
   `X^{τ-}` is almost surely bounded, uniformly on each `[⊥, t]`.
-* `ContinuousLinearMap.IsGoodIntegrator.stoppedProcessBefore`: for a finite measure and càdlàg
-  paths, `X^{τ-}` is a good integrator.
+* `ContinuousLinearMap.IsGoodIntegrator.stoppedProcessBefore`: for a second countable time index
+  with its order topology and almost surely càdlàg paths, `X^{τ-}` is a good integrator.
 
 ## References
 
@@ -66,9 +72,9 @@ variable {ι Ω E F G : Type*} [LinearOrder ι] [OrderBot ι] {mΩ : MeasurableS
   [NormedAddCommGroup G] [NormedSpace ℝ G] {B : E →L[ℝ] F →L[ℝ] G} {X : ι → Ω → F}
   {𝓕 : Filtration ι mΩ} {P : Measure Ω}
 
-/-- A strongly adapted good integrator with almost surely right-continuous paths, stopped at any
-random time, is a good integrator. The random time need not be a stopping time, nor be
-measurable. -/
+/-- For a second countable time index with its order topology, a strongly adapted good integrator
+with almost surely right-continuous paths, stopped at any random time, is a good integrator. The
+random time need not be a stopping time, nor be measurable. -/
 protected theorem stoppedProcess [TopologicalSpace ι] [OrderTopology ι]
     [SecondCountableTopology ι] (hX : IsGoodIntegrator B X 𝓕 P) (hXa : StronglyAdapted 𝓕 X)
     (hXrc : ∀ᵐ ω ∂P, IsRightContinuous (X · ω)) (τ : Ω → WithTop ι) :
@@ -123,25 +129,27 @@ theorem stoppedProcessBefore_of_norm_le (hX : IsGoodIntegrator B X 𝓕 P)
   hX.stoppedProcessBefore_of_exists_measure_le hXa τ fun t _ _ ↦
     (hc t).imp fun _ hc ↦ (ae_iff.1 hc).le.trans zero_le
 
-/-- For a finite measure, a strongly adapted good integrator with càdlàg paths, stopped strictly
-before any random time, is a good integrator. The random time need not be a stopping time, nor be
-measurable. -/
-protected theorem stoppedProcessBefore {ι : Type*} [ConditionallyCompleteLinearOrderBot ι]
-    [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι] [IsFiniteMeasure P]
-    {X : ι → Ω → F} {𝓕 : Filtration ι mΩ} (hX : IsGoodIntegrator B X 𝓕 P)
-    (hXa : StronglyAdapted 𝓕 X) (hcad : ∀ᵐ ω ∂P, IsCadlag (X · ω)) (τ : Ω → WithTop ι) :
+/-- For a second countable time index with its order topology, a strongly adapted good integrator
+with almost surely càdlàg paths, stopped strictly before any random time, is a good integrator. The
+random time need not be a stopping time, nor be measurable, and the measure is arbitrary. -/
+protected theorem stoppedProcessBefore [TopologicalSpace ι] [OrderTopology ι]
+    [SecondCountableTopology ι] (hX : IsGoodIntegrator B X 𝓕 P) (hXa : StronglyAdapted 𝓕 X)
+    (hcad : ∀ᵐ ω ∂P, IsCadlag (X · ω)) (τ : Ω → WithTop ι) :
     IsGoodIntegrator B (stoppedProcessBefore X τ) 𝓕 P := by
-  refine hX.stoppedProcessBefore_of_exists_measure_le hXa τ fun t ε hε ↦ ?_
-  obtain ⟨K, -, hK⟩ := exists_measure_exists_lt_norm_le t
-    (fun s _ ↦ ((hXa s).mono (𝓕.le s)).aestronglyMeasurable.eNorm) hcad hε
-  refine ⟨K, (measure_mono_ae ?_).trans hK⟩
-  filter_upwards [hcad] with ω hω h
-  by_contra! hle
-  refine h fun s hs ↦ ?_
-  rcases lt_or_ge (s : WithTop ι) (τ ω) with hsτ | hsτ
-  · rw [stoppedProcessBefore_of_lt hsτ]
-    exact hle s hs
-  · exact norm_stoppedProcessBefore_le hω.tendsto_nhdsLT (hle ⊥ bot_le)
-      (fun u hu ↦ hle u ((WithTop.coe_le_coe.1 (hu.le.trans hsτ)).trans hs)) s
+  refine isGoodIntegrator_iff.2 fun t ε hε ↦ ?_
+  obtain ⟨C, hC₀, hC⟩ := hX.exists_measure_lt_iSup_eNorm_integral_le hXa
+    (hcad.mono fun _ hω ↦ hω.isRightContinuous) 1 t hε
+  refine ⟨C + 1, fun V hV ↦ (measure_mono_ae ?_).trans (hC V hV)⟩
+  filter_upwards [hcad] with ω hω hCω
+  by_contra! hsup
+  have hle (s : ι) (hs : s ≤ t) : ‖(V ●[B] X) s ω‖ ≤ C := by
+    have := (le_iSup₂ (f := fun u (_ : u ≤ t) ↦ ‖(V ●[B] X) u ω‖ₑ) s hs).trans hsup
+    rwa [← ofReal_norm, ENNReal.ofReal_le_ofReal_iff hC₀] at this
+  refine (lt_add_one C).not_ge (le_trans hCω ?_)
+  rw [← V.stoppedProcessBefore_integral hω.tendsto_nhdsLT]
+  rcases lt_or_ge (t : WithTop ι) (τ ω) with ht | ht
+  · exact (stoppedProcessBefore_of_lt (X := V ●[B] X) ht) ▸ hle t le_rfl
+  · exact norm_stoppedProcessBefore_le (V.isCadlag_integral hω).tendsto_nhdsLT (hle ⊥ bot_le)
+      (fun s hs ↦ hle s (WithTop.coe_le_coe.1 (hs.le.trans ht))) t
 
 end ContinuousLinearMap.IsGoodIntegrator

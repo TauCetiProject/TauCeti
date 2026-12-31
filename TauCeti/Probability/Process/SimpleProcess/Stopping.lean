@@ -24,11 +24,14 @@ If `ρ` is bounded by some time, the indicator of `⟦⊥, ρ⟧` is itself a si
 case reduces to this one, since `V` vanishes after the last of its finitely many endpoints.
 
 For the process `X^{τ-}` stopped strictly before a random time `τ`, which need not be a stopping
-time, there is a pathwise estimate: the elementary integral of `V` against `X^{τ-}` at time `T` is
-the value of `V ●[B] X` at a time of a finite set which depends only on `V` and `T`, up to a single
-increment of `X^{τ-}` paired with a value of `V`.
+time, there are two pathwise statements. If the path of `X` has left limits, stopping the integral
+strictly before `τ` is stopping the integrator strictly before `τ`. For an arbitrary path, the
+elementary integral of `V` against `X^{τ-}` at time `T` is the value of `V ●[B] X` at a time of a
+finite set which depends only on `V` and `T`, up to a single increment of `X^{τ-}` paired with a
+value of `V`.
 
-No topology on the time index, and no regularity of the integrator, is needed.
+Except for the statement on paths with left limits, no topology on the time index, and no regularity
+of the integrator, is needed.
 
 ## Main statements
 
@@ -37,6 +40,8 @@ No topology on the time index, and no regularity of the integrator, is needed.
 * `MeasureTheory.IsStoppingTime.exists_simpleProcess_integral_eq_stoppedProcess`: for a simple
   process `V`, the process `1_{⟦⊥, ρ⟧} V` is simple, and its elementary integral is that of `V`
   stopped at `ρ`.
+* `TauCeti.SimpleProcess.stoppedProcessBefore_integral`: for paths with left limits,
+  `(V ●[B] X)^{τ-} = V ●[B] X^{τ-}`.
 * `TauCeti.SimpleProcess.exists_norm_integral_stoppedProcessBefore_sub_le`: the comparison of the
   elementary integrals of `V` against `X^{τ-}` and against `X`.
 
@@ -55,8 +60,8 @@ were written for this file.
 
 public section
 
-open Function MeasureTheory Set TauCeti
-open scoped TauCeti.SimpleProcess
+open Filter Function MeasureTheory Set TauCeti
+open scoped Topology TauCeti.SimpleProcess
 
 variable {ι Ω E F G : Type*} [LinearOrder ι] [OrderBot ι] {mΩ : MeasurableSpace Ω}
   {𝓕 : Filtration ι mΩ} {ρ : Ω → WithTop ι} {u : ι}
@@ -147,6 +152,41 @@ theorem exists_simpleProcess_integral_eq_stoppedProcess (hρ : IsStoppingTime �
 
 end MeasureTheory.IsStoppingTime
 
+/-- Strictly before `τ`, the elementary integrals against `X^{τ-}` and against `X` coincide. -/
+private theorem TauCeti.SimpleProcess.integral_stoppedProcessBefore_of_lt (V : SimpleProcess E 𝓕)
+    {B : E →L[ℝ] F →L[ℝ] G} {X : ι → Ω → F} {τ : Ω → WithTop ι} {t : ι} {ω : Ω} (ht : t < τ ω) :
+    (V ●[B] stoppedProcessBefore X τ) t ω = (V ●[B] X) t ω :=
+  V.integral_apply_congr fun _ hs ↦
+    stoppedProcessBefore_of_lt ((WithTop.coe_le_coe.2 hs).trans_lt ht)
+
+/-- The elementary integral commutes with stopping strictly before any random time, along a path of
+the integrator which has left limits: `(V ●[B] X)^{τ-} = V ●[B] X^{τ-}`. -/
+theorem TauCeti.SimpleProcess.stoppedProcessBefore_integral [TopologicalSpace ι] [OrderTopology ι]
+    (V : SimpleProcess E 𝓕) {B : E →L[ℝ] F →L[ℝ] G} {X : ι → Ω → F} {τ : Ω → WithTop ι} {ω : Ω}
+    (hX : ∀ r, ∃ l, Tendsto (X · ω) (𝓝[<] r) (𝓝 l)) (t : ι) :
+    stoppedProcessBefore (V ●[B] X) τ t ω = (V ●[B] stoppedProcessBefore X τ) t ω := by
+  rcases lt_or_ge (t : WithTop ι) (τ ω) with ht | ht
+  · rw [stoppedProcessBefore_of_lt ht, V.integral_stoppedProcessBefore_of_lt ht]
+  obtain ⟨r, hr⟩ := WithTop.ne_top_iff_exists.1 (ne_top_of_le_ne_top WithTop.coe_ne_top ht)
+  rw [← hr, WithTop.coe_le_coe] at ht
+  -- from `τ` on, the integral against `X^{τ-}` is constant
+  rw [stoppedProcessBefore_of_eq_coe hr.symm ht,
+    V.integral_apply_eq_integral_apply_of_forall_eq ht fun u hu _ ↦
+      (stoppedProcessBefore_of_eq_coe hr.symm hu).trans
+        (stoppedProcessBefore_of_eq_coe hr.symm le_rfl).symm]
+  rcases eq_or_ne r ⊥ with rfl | hr₀
+  · simp
+  have hlt (x : Iio r) : ((x : ι) : WithTop ι) < τ ω := hr ▸ WithTop.coe_lt_coe.2 x.property
+  -- `X^{τ-}` does not jump at `τ`, so neither does the integral against it
+  refine leftLimProcess_eq_of_tendsto (mt isMin_iff_eq_bot.1 hr₀) ?_
+  have hlim : Tendsto (fun x : Iio r ↦ stoppedProcessBefore X τ x ω) atTop
+      (𝓝 (stoppedProcessBefore X τ r ω)) := by
+    rw [stoppedProcessBefore_of_eq_coe hr.symm le_rfl]
+    exact (tendsto_coe_Iio_leftLimProcess (hX r)).congr fun x ↦
+      (stoppedProcessBefore_of_lt (hlt x)).symm
+  simpa [V.integral_stoppedProcessBefore_of_lt (hlt _)] using
+    V.tendsto_coe_Iio_atTop_integral (B := B) hlim
+
 /-- **The elementary integral against a process stopped strictly before a random time.** Along a
 path on which `‖V‖ ≤ d` and `‖X^{τ-}‖ ≤ c` on `[⊥, T]`, the elementary integral of `V` against
 `X^{τ-}` at time `T` differs by at most `2 ‖B‖ d c` from the elementary integral of `V` against `X`
@@ -161,13 +201,10 @@ theorem TauCeti.SimpleProcess.exists_norm_integral_stoppedProcessBefore_sub_le
   classical
   have hc₀ : 0 ≤ c := (norm_nonneg _).trans (hc T le_rfl)
   have hd₀ : 0 ≤ d := (norm_nonneg _).trans (hV T le_rfl)
-  -- before `τ`, the two integrals coincide
-  have hbefore {u : ι} (hu : u < τ ω) :
-      (V ●[B] stoppedProcessBefore X τ) u ω = (V ●[B] X) u ω :=
-    V.integral_apply_congr fun s hs ↦
-      stoppedProcessBefore_of_lt ((WithTop.coe_le_coe.2 hs).trans_lt hu)
   rcases lt_or_ge (T : WithTop ι) (τ ω) with hT | hT
-  · exact ⟨T, by simp, le_rfl, by rw [hbefore hT, sub_self, norm_zero]; positivity⟩
+  · refine ⟨T, by simp, le_rfl, ?_⟩
+    rw [V.integral_stoppedProcessBefore_of_lt hT, sub_self, norm_zero]
+    positivity
   obtain ⟨r, hr⟩ := WithTop.ne_top_iff_exists.1 (ne_top_of_le_ne_top WithTop.coe_ne_top hT)
   rw [← hr, WithTop.coe_le_coe] at hT
   -- from `τ` on, the integral against `X^{τ-}` is constant
@@ -193,7 +230,8 @@ theorem TauCeti.SimpleProcess.exists_norm_integral_stoppedProcessBefore_sub_le
   · simp only [D, Finset.mem_insert, Finset.mem_filter] at hg
     simp only [mem_insert_iff, Finset.mem_coe]
     tauto
-  rw [hafter hrb hbT, ← hbefore (hr ▸ WithTop.coe_lt_coe.2 hgr),
+  have hgτ : (g : WithTop ι) < τ ω := hr ▸ WithTop.coe_lt_coe.2 hgr
+  rw [hafter hrb hbT, ← V.integral_stoppedProcessBefore_of_lt (X := X) hgτ,
     V.integral_apply_sub_integral_apply _ hgb fun e he heb ↦
       hgap e (by simp [D, he, (heb.2.trans_le hbT).le]) heb]
   calc ‖B (V b ω) (stoppedProcessBefore X τ b ω - stoppedProcessBefore X τ g ω)‖

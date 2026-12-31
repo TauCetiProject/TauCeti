@@ -15,11 +15,12 @@ import TauCeti.Probability.Process.SimpleProcess.Map
 
 A process `X` is a *good integrator* for a continuous bilinear map `B` if, at every time `t`, the
 elementary integrals `(V ●[B] X) t` of the simple processes `V` bounded by `1` are bounded in
-probability. If the values of `X` are measurable, this says that the elementary integral at time `t`
-is continuous from the simple processes, with the uniform norm, to the random variables, with
-convergence in probability. This is the least one can ask of an integrator for which a stochastic
-integral satisfies a dominated convergence theorem. The Bichteler–Dellacherie theorem states that,
-among adapted càdlàg real processes, the good integrators are exactly the semimartingales.
+probability. For a finite measure, if each `X t` is almost everywhere strongly measurable, this says
+that the elementary integral at time `t` is continuous from the simple processes, with the uniform
+norm, to the random variables, with convergence in probability. This is the least one can ask of an
+integrator for which a stochastic integral satisfies a dominated convergence theorem. The
+Bichteler–Dellacherie theorem states that, among adapted càdlàg real processes, the good integrators
+are exactly the semimartingales.
 
 The definition involves neither measurability, adaptedness nor path regularity of `X`, and no
 hypothesis on the measure or on the filtration. Two properties which are deep for semimartingales
@@ -50,8 +51,8 @@ finite measures.
   integrator for every smaller one.
 * `ContinuousLinearMap.IsGoodIntegrator.of_absolutelyContinuous`: a good integrator under `P` is a
   good integrator under every finite measure `Q ≪ P`.
-* `ContinuousLinearMap.isGoodIntegrator_nat`: for a finite measure, every process on `ℕ` with almost
-  everywhere strongly measurable values is a good integrator for every `B`.
+* `ContinuousLinearMap.isGoodIntegrator_nat`: for a finite measure, every process on `ℕ` whose
+  norms are almost everywhere measurable is a good integrator for every `B`.
 
 ## References
 
@@ -268,19 +269,23 @@ theorem IsGoodIntegrator.of_absolutelyContinuous [IsFiniteMeasure Q]
 
 /-! ### Discrete time -/
 
-/-- For a finite measure, every process on `ℕ` with almost everywhere strongly measurable values is
-a good integrator for every `B`. -/
+/-- For a finite measure, every process on `ℕ` whose norms are almost everywhere measurable is a
+good integrator for every `B`. The values themselves need not be measurable. -/
 theorem isGoodIntegrator_nat [IsFiniteMeasure P] {X : ℕ → Ω → F} {𝓕 : Filtration ℕ mΩ}
-    (hX : ∀ n, AEStronglyMeasurable (X n) P) : IsGoodIntegrator B X 𝓕 P := by
-  -- the elementary integral at time `n` of a simple process bounded by `1` has norm at most
-  -- `‖B‖ * ∑ k < n, ‖X (k + 1) - X k‖`
-  refine isGoodIntegrator_iff_isBoundedInProbabilityAlong.2 fun n ↦
-    isBoundedInProbabilityAlong_of_ae_exists_forall_norm_le (fun ⟨V, _⟩ ↦ ?_) (.of_forall fun ω ↦
-      ⟨‖B‖ * ∑ k ∈ Finset.range n, ‖X (k + 1) ω - X k ω‖, fun ⟨V, hV⟩ ↦ ?_⟩)
-  · exact (V.aestronglyMeasurable_integral (B := B) hX n).norm.aemeasurable
-  rw [V.integral_apply_eq_sum_range, Finset.mul_sum]
+    (hX : ∀ n, AEMeasurable (fun ω ↦ ‖X n ω‖) P) : IsGoodIntegrator B X 𝓕 P := by
+  refine isGoodIntegrator_iff_isBoundedInProbabilityAlong.2 fun n ↦ ?_
+  -- `Z` bounds the elementary integrals at time `n` of all the simple processes bounded by `1`
+  let Z : Ω → ℝ := fun ω ↦ ‖B‖ * ∑ k ∈ Finset.range n, (‖X (k + 1) ω‖ + ‖X k ω‖)
+  have hZ : AEMeasurable Z P :=
+    (Finset.aemeasurable_fun_sum _ fun k _ ↦ (hX (k + 1)).add (hX k)).const_mul _
+  refine (isBoundedInProbabilityAlong_of_ae_exists_forall_norm_le (X := fun _ ↦ Z)
+    (fun _ ↦ hZ.norm) (.of_forall fun ω ↦ ⟨‖Z ω‖, fun _ ↦ le_rfl⟩)).mono
+      (.of_forall fun ⟨V, hV⟩ ↦ .of_forall fun ω ↦ ?_)
+  refine le_trans ?_ (Real.le_norm_self _)
+  simp only [Z, V.integral_apply_eq_sum_range, Finset.mul_sum]
   refine norm_sum_le_of_le _ fun k _ ↦ (B.le_opNorm₂ _ _).trans ?_
   gcongr
-  exact mul_le_of_le_one_right (norm_nonneg B) (hV _ _)
+  · exact mul_le_of_le_one_right (norm_nonneg B) (hV _ _)
+  · exact norm_sub_le _ _
 
 end ContinuousLinearMap

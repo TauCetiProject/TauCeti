@@ -19,26 +19,29 @@ import TauCeti.Topology.Order.LeftRight
 Suppose that the elementary integrals at time `T` of the simple processes bounded by `d` against a
 strongly adapted process `X` have norm at least `C` with probability at most `ε`. Then the same
 bound holds along any countable set of times up to `T`: for each such simple process `V`, the
-probability that `‖(V ●[B] X) u‖` is at least `C` for some `u ≤ T` in that set is at most `ε`. If
-the paths of `X` are almost surely right-continuous, the probability that the supremum of
-`‖(V ●[B] X) u‖` over all `u ≤ T` is strictly greater than `C` is at most `ε`. Indeed, stopping `V`
-at the first time among finitely many at which the norm is at least `C` gives a simple process,
-still bounded by `d`, whose elementary integral at time `T` is the value of `V ●[B] X` at that time.
-No martingale property is involved, and nothing is lost in the constant.
+probability that `‖(V ●[B] X) u‖` is at least `C` for some `u ≤ T` in that set is at most `ε`. No
+topology on the time index and no path regularity are needed for this. If the time index is second
+countable, with its order topology, and the paths of `X` are almost surely right-continuous, the
+probability that the supremum of `‖(V ●[B] X) u‖` over all `u ≤ T` is strictly greater than `C` is
+at most `ε`. Indeed, stopping `V` at the first time among finitely many at which the norm is at
+least `C` gives a simple process, still bounded by `d`, whose elementary integral at time `T` is the
+value of `V ●[B] X` at that time. No martingale property is involved, and nothing is lost in the
+constant.
 
-Consequently the elementary integrals of the simple processes bounded by `d` against a strongly
-adapted, almost surely right-continuous good integrator are bounded in probability uniformly on
-`[⊥, t]`.
+Consequently, for a second countable time index with its order topology, the elementary integrals of
+the simple processes bounded by `d` against a strongly adapted, almost surely right-continuous good
+integrator are bounded in probability uniformly on `[⊥, t]`.
 
 ## Main statements
 
 * `MeasureTheory.StronglyAdapted.measure_exists_le_norm_integral_le`: the maximal inequality along a
   countable set of times.
 * `MeasureTheory.StronglyAdapted.measure_lt_iSup_eNorm_integral_le`: the maximal inequality over
-  `[⊥, T]`, for almost surely right-continuous paths.
-* `ContinuousLinearMap.IsGoodIntegrator.exists_measure_lt_iSup_eNorm_integral_le`: the elementary
-  integrals of the simple processes bounded by a constant against a strongly adapted, almost surely
-  right-continuous good integrator are bounded in probability, uniformly on `[⊥, t]`.
+  `[⊥, T]`, for a second countable time index with its order topology and almost surely
+  right-continuous paths.
+* `ContinuousLinearMap.IsGoodIntegrator.exists_measure_lt_iSup_eNorm_integral_le`: under the same
+  assumptions, the elementary integrals of the simple processes bounded by a constant against a
+  strongly adapted good integrator are bounded in probability, uniformly on `[⊥, t]`.
 
 ## References
 
@@ -114,12 +117,12 @@ theorem measure_exists_le_norm_integral_le (hX : StronglyAdapted 𝓕 X)
 
 variable [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
 
-/-- **Maximal inequality for the elementary integral**, over a whole interval of times. Let `X` be
-a strongly adapted process with almost surely right-continuous paths, such that the elementary
-integrals at time `T` of the simple processes bounded by `d` have norm at least `C` with probability
-at most `ε`.
-Then for every such simple process `V`, the supremum of `‖V ●[B] X‖` over `[⊥, T]` exceeds `C` with
-probability at most `ε`. -/
+/-- **Maximal inequality for the elementary integral**, over a whole interval of times. Let the time
+index be second countable, with its order topology, and let `X` be a strongly adapted process with
+almost surely right-continuous paths, such that the elementary integrals at time `T` of the simple
+processes bounded by `d` have norm at least `C` with probability at most `ε`. Then for every such
+simple process `V`, the supremum of `‖V ●[B] X‖` over `[⊥, T]` exceeds `C` with probability at most
+`ε`. -/
 theorem measure_lt_iSup_eNorm_integral_le (hX : StronglyAdapted 𝓕 X)
     (hXrc : ∀ᵐ ω ∂P, IsRightContinuous (X · ω))
     (h : ∀ V : SimpleProcess E 𝓕, (∀ s ω, ‖V s ω‖ ≤ d) → P {ω | C ≤ ‖(V ●[B] X) T ω‖} ≤ ε)
@@ -136,9 +139,9 @@ theorem measure_lt_iSup_eNorm_integral_le (hX : StronglyAdapted 𝓕 X)
 
 end MeasureTheory.StronglyAdapted
 
-/-- The elementary integrals of the simple processes bounded by a constant `d` against a strongly
-adapted good integrator with almost surely right-continuous paths are bounded in probability
-uniformly on `[⊥, t]`. -/
+/-- For a second countable time index with its order topology, the elementary integrals of the
+simple processes bounded by a constant `d` against a strongly adapted good integrator with almost
+surely right-continuous paths are bounded in probability uniformly on `[⊥, t]`. -/
 theorem ContinuousLinearMap.IsGoodIntegrator.exists_measure_lt_iSup_eNorm_integral_le
     [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
     (hX : B.IsGoodIntegrator X 𝓕 P) (hXa : StronglyAdapted 𝓕 X)

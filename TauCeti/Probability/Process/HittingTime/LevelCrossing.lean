@@ -34,10 +34,13 @@ least `K`. Up to time `t`, the process stopped at `ρ` is bounded in norm by `ma
 of its value at `ρ` if `ρ ≤ t` (`MeasureTheory.biSup_eNorm_stoppedProcess_leastGE_le`). No bound on
 the jumps is assumed: the value at `ρ` may exceed `K`.
 
-When the jumps of a strongly adapted right-continuous process are bounded by `c`, its norm is at
-most `a + c` up to and including the infimum of the times at which it exceeds `a`
-(`MeasureTheory.StronglyAdapted.exists_isStoppingTime_norm_le_add`). That time is a stopping time
-for every right-continuous filtration, which need not be complete.
+Let time be second countable. For a strongly adapted right-continuous process, the infimum of the
+times at which its norm exceeds a level `a` is a stopping time for every right-continuous
+filtration, which need not be complete
+(`MeasureTheory.StronglyAdapted.exists_isStoppingTime_norm_le_of_lt`). If almost surely the norm at
+time `⊥` is at most `a + c` and the paths have left values and jumps of norm at most `c` on
+`(⊥, T]`, then almost surely the norm is at most `a + c` up to and including that infimum, and up to
+time `T` (`MeasureTheory.StronglyAdapted.exists_isStoppingTime_norm_le_add`).
 
 ## Main statements
 
@@ -47,15 +50,17 @@ for every right-continuous filtration, which need not be complete.
   a process.
 * `MeasureTheory.biSup_eNorm_stoppedProcess_leastGE_le`: the bound on the supremum of the process
   stopped when its norm reaches a level.
-* `MeasureTheory.exists_measure_exists_lt_norm_le`: the running supremum of the norm of a process
-  with almost surely càdlàg paths and measurable norms is bounded in probability.
-* `MeasureTheory.StronglyAdapted.exists_isStoppingTime_norm_le_of_lt`: the first passage above a
-  level of a strongly adapted right-continuous process.
-* `MeasureTheory.StronglyAdapted.exists_isStoppingTime_norm_le_add`: the first passage above a level
-  of a strongly adapted right-continuous process with bounded jumps.
-* `MeasureTheory.StronglyAdapted.exists_isStoppingTime_sq_norm_le`: an integrable bound on the
-  squared norm of such a process, vanishing at `⊥`, up to a stopping time, in terms of the
-  probability of reaching the level.
+* `MeasureTheory.exists_measure_exists_lt_norm_le`: for a finite measure and second countable time,
+  the running supremum of the norm of a process with almost surely càdlàg paths and almost
+  everywhere measurable norms is bounded in probability.
+* `MeasureTheory.StronglyAdapted.exists_isStoppingTime_norm_le_of_lt`: for second countable time and
+  a right-continuous filtration, the first passage above a level of a strongly adapted
+  right-continuous process.
+* `MeasureTheory.StronglyAdapted.exists_isStoppingTime_norm_le_add`: under the same assumptions, the
+  first passage above a level when the initial value and the jumps are almost surely bounded.
+* `MeasureTheory.StronglyAdapted.exists_isStoppingTime_sq_norm_le`: if moreover the measure is
+  finite and the process vanishes at `⊥`, an integrable bound on its squared norm up to a stopping
+  time, in terms of the probability of reaching the level.
 
 ## References
 
@@ -102,10 +107,10 @@ theorem biSup_eNorm_stoppedProcess_leastGE_le [SeminormedAddGroup E] (X : ι →
 variable [TopologicalSpace ι] [OrderTopology ι] {mΩ : MeasurableSpace Ω} {ℱ : Filtration ι mΩ}
   {P : Measure Ω}
 
-/-- **The running supremum of a càdlàg process is bounded in probability.** For a finite measure and
-a process with almost surely càdlàg paths, whose norms up to time `T` are almost everywhere
-measurable, the probability that the norm exceeds a level `K` by time `T` is as small as wanted for
-`K` large. -/
+/-- **The running supremum of a càdlàg process is bounded in probability.** For second countable
+time, a finite measure and a process with almost surely càdlàg paths, whose norms up to time `T` are
+almost everywhere measurable, the probability that the norm exceeds a level `K` by time `T` is as
+small as wanted for `K` large. -/
 theorem exists_measure_exists_lt_norm_le [SecondCountableTopology ι] [IsFiniteMeasure P]
     [SeminormedAddGroup E] {X : ι → Ω → E} (T : ι) (hX : ∀ t ≤ T, AEMeasurable (‖X t ·‖ₑ) P)
     (hcad : ∀ᵐ ω ∂P, IsCadlag (X · ω)) {ε : ℝ≥0∞} (hε : 0 < ε) :
@@ -130,9 +135,9 @@ theorem exists_measure_exists_lt_norm_le [SecondCountableTopology ι] [IsFiniteM
 
 variable [ℱ.IsRightContinuous]
 
-/-- **The first passage above a level.** For a strongly adapted process `V` with right-continuous
-paths and a right-continuous filtration, there is a stopping time `ρ` before which `‖V‖ ≤ a`, and
-which can only occur by a time `t` if `‖V‖` reaches `a` by time `t`. -/
+/-- **The first passage above a level.** For second countable time, a right-continuous filtration
+and a strongly adapted process `V` with right-continuous paths, there is a stopping time `ρ` before
+which `‖V‖ ≤ a`, and which can only occur by a time `t` if `‖V‖` reaches `a` by time `t`. -/
 theorem StronglyAdapted.exists_isStoppingTime_norm_le_of_lt [SecondCountableTopology ι]
     [SeminormedAddGroup E] {V : ι → Ω → E} (hV : StronglyAdapted ℱ V)
     (hVc : ∀ ω, IsRightContinuous (V · ω)) (a : ℝ) :
@@ -149,11 +154,11 @@ theorem StronglyAdapted.exists_isStoppingTime_norm_le_of_lt [SecondCountableTopo
   exact ⟨u, WithTop.coe_le_coe.1 (hu.symm.trans_le hω), hmem⟩
 
 /-- **The first passage above a level of a process with bounded jumps.** Let `V` be a strongly
-adapted process with right-continuous paths, for a right-continuous filtration. Suppose that almost
-surely `‖V ⊥‖ ≤ a + c` and, at every time `s` of `(⊥, T]`, the path has a left value `V' s ω` and a
-jump of norm at most `c`. Then there is a stopping time `ρ` before which `‖V‖ ≤ a`, up to which (and
-up to time `T`) `‖V‖ ≤ a + c` almost surely, and which can only occur by time `T` if `‖V‖` reaches
-`a` by time `T`. -/
+adapted process with right-continuous paths, for second countable time and a right-continuous
+filtration. Suppose that almost surely `‖V ⊥‖ ≤ a + c` and, at every time `s` of `(⊥, T]`, the path
+has a left value `V' s ω` and a jump of norm at most `c`. Then there is a stopping time `ρ` before
+which `‖V‖ ≤ a`, up to which (and up to time `T`) `‖V‖ ≤ a + c` almost surely, and which can only
+occur by time `T` if `‖V‖` reaches `a` by time `T`. -/
 theorem StronglyAdapted.exists_isStoppingTime_norm_le_add [SecondCountableTopology ι]
     [SeminormedAddGroup E] {V V' : ι → Ω → E} (hV : StronglyAdapted ℱ V)
     (hVc : ∀ ω, IsRightContinuous (V · ω)) {a c : ℝ} {T : ι}
@@ -174,12 +179,12 @@ theorem StronglyAdapted.exists_isStoppingTime_norm_le_add [SecondCountableTopolo
   exact (norm_le_norm_add_norm_sub' _ _).trans (add_le_add hleft (hjump t ⟨hpos, htT⟩))
 
 /-- **An integrable bound on the squared norm of a process with bounded jumps.** Let `W` be a
-strongly adapted process with right-continuous paths vanishing at `⊥`, for a right-continuous
-filtration, whose jumps in `(⊥, T]` have norm at most `c`, and let `p` be the probability that `‖W‖`
-reaches `a` by time `T`. Then there are a stopping time `ρ`, which occurs by time `T` with
-probability at most `p`, and an integrable random variable `g` of integral at most
-`a ^ 2 P(Ω) + (a + c) ^ 2 p`, such that almost surely `‖W‖ ^ 2 ≤ g` up to `ρ` and up to time `T`.
-The reals `a` and `c` may be negative. -/
+strongly adapted process with right-continuous paths, almost surely vanishing at `⊥`, for second
+countable time, a finite measure and a right-continuous filtration, whose jumps in `(⊥, T]` almost
+surely have norm at most `c`, and let `p` be the probability that `‖W‖` reaches `a` by time `T`.
+Then there are a stopping time `ρ`, which occurs by time `T` with probability at most `p`, and an
+integrable random variable `g` of integral at most `a ^ 2 P(Ω) + (a + c) ^ 2 p`, such that almost
+surely `‖W‖ ^ 2 ≤ g` up to `ρ` and up to time `T`. The reals `a` and `c` may be negative. -/
 theorem StronglyAdapted.exists_isStoppingTime_sq_norm_le [SecondCountableTopology ι]
     [IsFiniteMeasure P] [SeminormedAddGroup E] {W W' : ι → Ω → E} (hW : StronglyAdapted ℱ W)
     (hWc : ∀ ω, IsRightContinuous (W · ω)) {a c : ℝ} {T : ι} (hW0 : ∀ᵐ ω ∂P, W ⊥ ω = 0)
