@@ -10,6 +10,7 @@ public import TauCeti.Algebra.MvPolynomial.PDeriv
 public import Mathlib.RingTheory.Derivation.Lie
 public import TauCeti.Algebra.Vertex.Reconstruction
 import TauCeti.Algebra.MvPolynomial.EulerOperator
+import TauCeti.RingTheory.MvPolynomial.Harmonic
 
 /-!
 # The polynomial beta-gamma vertex algebra
@@ -42,6 +43,9 @@ with beta-beta and gamma-gamma products regular
 
 ## Main results
 
+* `TauCeti.BetaGamma.pderiv_inr_rename_inr_zero` and
+  `TauCeti.BetaGamma.pderiv_inl_rename_inr_zero`: derivatives of polynomials in the gamma
+  variables of level zero.
 * `TauCeti.BetaGamma.betaMode_gammaMode_sub_gammaMode_betaMode`: the Weyl relations.
 * `TauCeti.BetaGamma.ncoeff_natCast_betaField_apply`,
   `TauCeti.BetaGamma.ncoeff_natCast_gammaField_apply` and their negative-mode companions: the
@@ -84,6 +88,28 @@ open scoped VertexOperator
 namespace TauCeti.BetaGamma
 
 open MvPolynomial
+
+section Functions
+
+variable {ι R : Type*} [CommSemiring R]
+
+local notation "γ" => rename (R := R) (fun i : ι ↦ ((i, Sum.inr 0) : ι × (ℕ ⊕ ℕ)))
+
+/-- Only gamma variables of level zero contribute to the derivative of a function. -/
+@[simp] theorem pderiv_inr_rename_inr_zero (a : ι) (q : MvPolynomial ι R) (n : ℕ) :
+    pderiv (a, Sum.inr n) (γ q) = if n = 0 then γ (pderiv a q) else 0 := by
+  split_ifs with h
+  · subst n
+    exact pderiv_rename (f := fun i : ι ↦ ((i, Sum.inr 0) : ι × (ℕ ⊕ ℕ)))
+      (fun _ _ h ↦ (Prod.mk.inj h).1) _ _
+  · exact pderiv_rename_eq_zero_of_notMem_range (by simp [Ne.symm h]) _
+
+/-- A function of the level-zero gamma variables is independent of every beta variable. -/
+@[simp] theorem pderiv_inl_rename_inr_zero (a : ι) (q : MvPolynomial ι R) (n : ℕ) :
+    pderiv (a, Sum.inl n) (γ q) = 0 :=
+  pderiv_rename_eq_zero_of_notMem_range (by simp) _
+
+end Functions
 
 variable {ι R : Type*} [CommRing R]
 

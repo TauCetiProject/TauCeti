@@ -675,12 +675,6 @@ theorem ExtendScalars.span_range_oneTmul (M : ModuleCat.{w} R) :
   rw [hom_ofHom, hom_zero] at h'
   rw [← P.ker_mkQ, h', LinearMap.ker_zero]
 
-/-- Two `S`-linear maps out of `S ⊗_{R,f} M` agree if they agree on the elements `1 ⊗ m`. -/
-theorem ExtendScalars.linearMap_ext {M : ModuleCat.{w} R} {Q : Type*}
-    [AddCommGroup Q] [Module S Q] {l l' : (extendScalars f).obj M →ₗ[S] Q}
-    (h : ∀ m, l (ExtendScalars.oneTmul f M m) = l' (ExtendScalars.oneTmul f M m)) : l = l' :=
-  LinearMap.ext_on_range (ExtendScalars.span_range_oneTmul f M) h
-
 variable {f} in
 /-- For `f I ⊆ I'`, the map `m ↦ 1 ⊗ m` carries `I M` into `I' (S ⊗_{R,f} M)`. -/
 theorem ExtendScalars.oneTmul_mem_smul_top {M : ModuleCat.{w} R} {I : Ideal R} {I' : Ideal S}
@@ -727,12 +721,14 @@ theorem ExtendScalars.map_basis {M N : ModuleCat.{w} R} {α β : Type*} [Fintype
   simp only [ExtendScalars.basis_apply, ExtendScalars.map_oneTmul, hg, map_sum, map_smulₛₗ]
 
 /-- With `S` an `R`-algebra through `f`, the span of `1 ⊗ P` is the base change of `P`. -/
-private theorem ExtendScalars.span_image_oneTmul_eq_baseChange {M : ModuleCat.{w} R}
+theorem ExtendScalars.span_image_oneTmul_eq_baseChange {M : ModuleCat.{w} R}
     (P : Submodule R M) :
     letI := f.toAlgebra
     Submodule.span S (ExtendScalars.oneTmul f M '' P) = P.baseChange S := by
   let := f.toAlgebra
   rw [Submodule.baseChange_eq_span, Submodule.map_coe]
+  -- For `f.toAlgebra`, `(extendScalars f).obj M` is by definition `S ⊗[R] M`, and
+  -- `1 ⊗ₜ[R,f] m` is `1 ⊗ₜ[R] m`.
   exact congrArg _ (Set.image_congr fun m _ ↦ ExtendScalars.oneTmul_apply f M m)
 
 /-- For a direct sum decomposition `M = P ⊕ Q`, the extension of scalars along `f` is the direct

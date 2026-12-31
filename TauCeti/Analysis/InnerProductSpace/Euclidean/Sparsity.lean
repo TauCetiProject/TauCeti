@@ -206,6 +206,16 @@ theorem convexOn_restrictedL1Norm (S : Finset ι) :
       rw [restrictedL1Norm_smul, restrictedL1Norm_smul, abs_of_nonneg ha, abs_of_nonneg hb,
         smul_eq_mul, smul_eq_mul]
 
+/-- The nonnegative multiple of a restricted ℓ¹ norm is a closed proper convex
+extended-real function. -/
+theorem _root_.Finset.closedProperConvex_mul_restrictedL1Norm (S : Finset ι) {lam : ℝ}
+    (hlam : 0 ≤ lam) :
+    TauCeti.ClosedProperConvex
+      (fun x : EuclideanSpace ℝ ι ↦ ((lam * x.restrictedL1Norm S : ℝ) : EReal)) := by
+  have hc := (EuclideanSpace.convexOn_restrictedL1Norm S).smul hlam
+  have hcont := (EuclideanSpace.continuous_restrictedL1Norm S).const_mul lam
+  simpa only [Pi.smul_apply, smul_eq_mul] using hc.closedProperConvex_coe hcont.lowerSemicontinuous
+
 /-- If every coordinate of `|x|` in `S` dominates every coordinate outside `S`, then the
 restricted norm of `x` on any set `T` with at most as many elements as `S` is at most its
 restricted norm on `S`. -/

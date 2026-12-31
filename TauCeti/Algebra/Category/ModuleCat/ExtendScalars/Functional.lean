@@ -9,6 +9,8 @@ public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Comp
 
 import Mathlib.LinearAlgebra.Dual.BaseChange
+import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Semilinear.Basic
+import TauCeti.Algebra.Module.LinearMap.CompHom
 import TauCeti.LinearAlgebra.Dual.FiniteProjective
 
 /-!
@@ -55,18 +57,17 @@ variable {A : Type u} {B : Type v} [CommRing A] [CommRing B] {N : ModuleCat.{w} 
 noncomputable def extendScalarsFunctional :
     (N →ₗ[A] A) →ₛₗ[f] ((extendScalars f).obj N →ₗ[B] B) := by
   letI := f.toAlgebra
-  exact
-    { toFun := Module.Dual.baseChange B
-      map_add' := map_add (Module.Dual.baseChange B)
-      map_smul' := fun a ε ↦ by
-        exact (map_smul (Module.Dual.baseChange B) a ε).trans (algebraMap_smul B a _).symm }
+  exact (Module.Dual.baseChange B).toSemilinearMapOfCompHom (σ := f)
+    (fun a y ↦ (algebraMap_smul B a y).symm)
 
 @[simp]
 theorem extendScalarsFunctional_tmul (ε : N →ₗ[A] A) (b : B) (n : N) :
     extendScalarsFunctional f ε (b ⊗ₜ[A,f] n) = b * f (ε n) := by
   let := f.toAlgebra
-  -- Under `f.toAlgebra`, the functional and tensor are the ordinary base-change constructions.
-  change Module.Dual.baseChange B ε (b ⊗ₜ[A] n) = b * f (ε n)
+  have h := LinearMap.coe_toSemilinearMapOfCompHom (σ := f)
+    (Module.Dual.baseChange B : Module.Dual A N →ₗ[A] Module.Dual B (B ⊗[A] N))
+    (fun a y ↦ (algebraMap_smul B a y).symm)
+  refine (LinearMap.congr_fun (congrFun h ε) (b ⊗ₜ[A] n)).trans ?_
   rw [Module.Dual.baseChange_apply_tmul, Algebra.smul_def, mul_comm, RingHom.algebraMap_toAlgebra]
 
 @[simp]
@@ -82,7 +83,7 @@ theorem sum_extendScalarsFunctional_smul {ι : Type*} [Fintype ι] {e : ι → N
     ∑ j, extendScalarsFunctional f (ε j) y • ExtendScalars.oneTmul f N (e j) = y := by
   suffices ∑ j, (extendScalarsFunctional f (ε j)).smulRight (ExtendScalars.oneTmul f N (e j)) =
       LinearMap.id by simpa using LinearMap.congr_fun this y
-  refine ExtendScalars.linearMap_ext f fun n ↦ ?_
+  refine ExtendScalars.semilinearMap_ext (σ := RingHom.id B) fun n ↦ ?_
   simp_rw [LinearMap.sum_apply, LinearMap.smulRight_apply, extendScalarsFunctional_oneTmul,
     ← map_smulₛₗ, ← map_sum, h, LinearMap.id_apply]
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Functional
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
 import Mathlib.Algebra.Module.Projective
+import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Semilinear.Basic
 import Mathlib.RingTheory.Finiteness.Projective
 import TauCeti.LinearAlgebra.Dual.BaseChange
 import TauCeti.LinearAlgebra.Dual.FiniteProjective
@@ -71,7 +72,7 @@ theorem eq_of_tensorComponent_functional_eq [Module.Projective A P]
   intro f
   apply (TensorProduct.lid B N).injective
   have hf : extendScalarsFunctional σ f = Module.Dual.baseChange B f := by
-    refine linearMap_ext σ fun x ↦ ?_
+    refine semilinearMap_ext (σ := RingHom.id B) fun x ↦ ?_
     rw [extendScalarsFunctional_oneTmul, oneTmul_apply]
     change σ (f x) = Module.Dual.baseChange B f ((1 : B) ⊗ₜ[A] x)
     rw [Module.Dual.baseChange_apply_tmul, Algebra.smul_def, mul_one, RingHom.algebraMap_toAlgebra]

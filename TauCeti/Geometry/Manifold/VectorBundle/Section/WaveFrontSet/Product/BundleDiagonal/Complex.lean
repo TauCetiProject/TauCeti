@@ -189,7 +189,7 @@ theorem mapCLM_bundlePullback_diagonalWithLp_externalTensorProductComplex_eq_bun
   refine (extendComplexCLM_mapCLM_bundlePullback_diagonalWithLp hu).trans ?_
   -- `(S ⊠_ℂ T)_ℂ = ½ q (S_ℂ ⊠ T_ℂ)`; pull `½` and the quotient map `q` out of the pullback.
   simp only [extendComplexCLM_externalTensorProductComplex]
-  have hq := contMDiff_externalTensorToComplexCLM (I := I) (J := I) (n := ∞) (F := F) (F' := F')
+  have hq := contMDiff_externalTensorToComplexCLM (I := I.prodWithLp I) (n := ∞) (F := F) (F' := F')
     (V := V) (W := W)
   rw [bundlePullback_smul (T := mapCLM hq _) (diagonalWithLp I M) (2⁻¹ : ℂ)
     (fun p hp ↦ hST p (waveFrontSet_mapCLM_subset hq _ hp)), mapCLM_smul,
