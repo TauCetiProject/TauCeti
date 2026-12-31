@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
 public import TauCeti.RepresentationTheory.Continuous.Unitary.UnitarilyEquivalent
 import Mathlib.Analysis.InnerProductSpace.GramMatrix
 import TauCeti.Analysis.RCLike.Basic
+import TauCeti.GroupTheory.PositiveDefinite.Basic
 import TauCeti.Analysis.Normed.Operator.Dense.Basic
 
 /-!
@@ -201,19 +202,9 @@ theorem norm_gnsVector_sq (g : G) : ‖hφ.gnsVector g‖ ^ 2 = RCLike.re (φ 1)
   rw [@norm_sq_eq_re_inner 𝕜, hφ.inner_gnsVector, inv_mul_cancel]
 
 include hφ in
-/-- A positive-definite function is bounded by its value at the identity:
-`‖φ g‖ ≤ re (φ 1)`. -/
-theorem norm_le_re_apply_one (g : G) : ‖φ g‖ ≤ RCLike.re (φ 1) := by
-  have h := norm_inner_le_norm (𝕜 := 𝕜) (hφ.gnsVector 1) (hφ.gnsVector g)
-  rw [hφ.inner_gnsVector, inv_one, one_mul] at h
-  have h1 := hφ.norm_gnsVector_sq 1
-  have hg := hφ.norm_gnsVector_sq g
-  nlinarith [norm_nonneg (hφ.gnsVector 1), norm_nonneg (hφ.gnsVector g)]
-
-include hφ in
 /-- A positive-definite function is bounded. -/
 theorem memℓp_infty : Memℓp φ ⊤ :=
-  _root_.memℓp_infty ⟨RCLike.re (φ 1), by rintro _ ⟨g, rfl⟩; exact hφ.norm_le_re_apply_one g⟩
+  _root_.memℓp_infty ⟨RCLike.re (φ 1), by rintro _ ⟨g, rfl⟩; exact hφ.norm_apply_le_re_apply_one g⟩
 
 /-- For a positive-definite function normalized by `φ 1 = 1`, the GNS representation moves the GNS
 vector at the identity by `g` a distance whose square is at most `2 * ‖φ g - 1‖`. -/

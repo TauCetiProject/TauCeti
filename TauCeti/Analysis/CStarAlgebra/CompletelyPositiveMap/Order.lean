@@ -219,8 +219,8 @@ def codRestrict (φ : A₁ →CP A₃) (f : A₂ →⋆ₙₐ[ℂ] A₃) (hf : F
     (ψ : A₁ →ₗ[ℂ] A₂) (h : ∀ a, f (ψ a) = φ a) : A₁ →CP A₂ where
   toLinearMap := ψ
   map_cstarMatrix_nonneg' k M hM := by
-    have hinj : Function.Injective (CStarMatrix.mapₙₐ (n := Fin k) f) := fun x y hxy ↦
-      CStarMatrix.ext fun i j ↦ hf (by simpa using congr($hxy i j))
+    have hinj : Function.Injective (CStarMatrix.mapₙₐ (n := Fin k) f) :=
+      CStarMatrix.map_injective hf
     rw [← NonUnitalStarAlgHom.map_le_map_iff _ hinj, map_zero]
     convert φ.map_cstarMatrix_nonneg' k M hM using 1
     ext i j

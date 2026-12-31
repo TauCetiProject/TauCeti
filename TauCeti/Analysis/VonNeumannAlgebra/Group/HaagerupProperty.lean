@@ -11,6 +11,7 @@ public import TauCeti.GroupTheory.HaagerupProperty.Basic
 import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.PositiveDefinite
 import TauCeti.Analysis.VonNeumannAlgebra.Group.FourierMultiplier
 import TauCeti.GroupTheory.HaagerupProperty.FreeGroup
+import TauCeti.GroupTheory.PositiveDefinite.Basic
 import TauCeti.Topology.MetricSpace.SimultaneousApproximation
 
 /-!
@@ -141,7 +142,7 @@ theorem hasHaagerupProperty_groupVonNeumannAlgebra (h : HasHaagerupProperty Γ) 
   -- The symbols are bounded by `φ 1 = 1` and converge pointwise to `1`.
   have hbdd (i) : ‖(⟨φ i, (hφ i).1.memℓp_infty⟩ : ℓ^∞(Γ, ℂ))‖ ≤ 1 :=
     lp.norm_le_of_forall_le zero_le_one fun g ↦ by
-      simpa [(hφ i).2.1] using (hφ i).1.norm_le_re_apply_one g
+      simpa [(hφ i).2.1] using (hφ i).1.norm_apply_le_re_apply_one g
   simpa using (groupVonNeumannGNSHilbertBasis Γ).tendsto_diagonal_apply (m₀ := 1)
     (Eventually.of_forall hbdd) (fun g ↦ by simpa using hlim g)
     ((groupVonNeumannPositiveTracialFunctional Γ).toPositiveLinearMap.toGNS a)
