@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Topology.Algebra.Group.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DetSection
+public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Perfect
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Shapiro.LocallyCompact
-import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Perfect
 import TauCeti.RepresentationTheory.Homological.ContCohomology.PerfectGroup
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Diagonal
 
@@ -37,9 +37,9 @@ the two groups in the study of mod `p` representations of `GL₂(F)`.
   `SL_n(R) → GL_n(R)` is an isomorphism in every degree.
 * `TauCeti.ContinuousCohomology.coindShapiroIsoToGL`: the resulting isomorphism
   `Hⁱ(GL_n(R), Coind X) ≅ Hⁱ(SL_n(R), X)` in `TopModuleCat k`.
-* `TauCeti.ContinuousCohomology.subsingleton_continuousCohomology_one_coind_toGL`: over an infinite
-  field, `H¹(GL_n(F), Coind X)` vanishes when `SL_n(F)` acts trivially on `X`, since `SL_n(F)` is
-  perfect.
+* `TauCeti.ContinuousCohomology.subsingleton_continuousCohomology_one_coind_toGL`: when `SL_n(R)`
+  is perfect, for instance over an infinite field, `H¹(GL_n(R), Coind X)` vanishes when `SL_n(R)`
+  acts trivially on `X`.
 
 ## References
 
@@ -56,17 +56,17 @@ open CategoryTheory Matrix
 
 namespace TauCeti.ContinuousCohomology
 
-universe u v w
+universe u v₁ v₂ w
 
 variable {k : Type u} [Ring k] [TopologicalSpace k]
-  {n R : Type v} [Fintype n] [DecidableEq n] [CommRing R] [TopologicalSpace R]
+  {n : Type v₁} {R : Type v₂} [Fintype n] [DecidableEq n] [CommRing R] [TopologicalSpace R]
   [IsTopologicalRing R] [LocallyCompactSpace (GL n R)]
 
 /-- **Shapiro's lemma from `SL_n(R)` to `GL_n(R)`**: if `GL_n(R)` is locally compact, then for every
 topological representation `X` of `SL_n(R)` the compatible-pair map of the inclusion
 `SL_n(R) → GL_n(R)` and evaluation at `1` induces an isomorphism
 `Hⁱ(GL_n(R), Coind_{SL_n(R)}^{GL_n(R)} X) ≅ Hⁱ(SL_n(R), X)` in `TopModuleCat k` in every degree. -/
-theorem isIso_map_coindEvalOne_toGL (X : TopRep.{max v w} k (SpecialLinearGroup n R)) (i : ℕ) :
+theorem isIso_map_coindEvalOne_toGL (X : TopRep.{max v₁ v₂ w} k (SpecialLinearGroup n R)) (i : ℕ) :
     IsIso (_root_.ContinuousCohomology.resMap
       (⟨SpecialLinearGroup.toGL, SpecialLinearGroup.continuous_toGL⟩ :
         SpecialLinearGroup n R →ₜ* GL n R)
@@ -89,7 +89,8 @@ theorem isIso_map_coindEvalOne_toGL (X : TopRep.{max v w} k (SpecialLinearGroup 
 /-- **Shapiro's lemma from `SL_n(R)` to `GL_n(R)`**, packaged as the isomorphism
 `Hⁱ(GL_n(R), Coind_{SL_n(R)}^{GL_n(R)} X) ≅ Hⁱ(SL_n(R), X)` in `TopModuleCat k`, for `GL_n(R)`
 locally compact. -/
-noncomputable def coindShapiroIsoToGL (X : TopRep.{max v w} k (SpecialLinearGroup n R)) (i : ℕ) :
+noncomputable def coindShapiroIsoToGL (X : TopRep.{max v₁ v₂ w} k (SpecialLinearGroup n R))
+    (i : ℕ) :
     continuousCohomology i (TopRep.coind
       (⟨SpecialLinearGroup.toGL, SpecialLinearGroup.continuous_toGL⟩ :
         SpecialLinearGroup n R →ₜ* GL n R) X) ≅ continuousCohomology i X :=
@@ -100,7 +101,7 @@ noncomputable def coindShapiroIsoToGL (X : TopRep.{max v w} k (SpecialLinearGrou
 /-- The forward morphism of `coindShapiroIsoToGL` is `ContinuousCohomology.resMap` along the
 inclusion `SL_n(R) → GL_n(R)` and evaluation at `1`. -/
 @[simp]
-theorem coindShapiroIsoToGL_hom (X : TopRep.{max v w} k (SpecialLinearGroup n R)) (i : ℕ) :
+theorem coindShapiroIsoToGL_hom (X : TopRep.{max v₁ v₂ w} k (SpecialLinearGroup n R)) (i : ℕ) :
     (coindShapiroIsoToGL X i).hom =
       _root_.ContinuousCohomology.resMap
         (⟨SpecialLinearGroup.toGL, SpecialLinearGroup.continuous_toGL⟩ :
@@ -108,15 +109,15 @@ theorem coindShapiroIsoToGL_hom (X : TopRep.{max v w} k (SpecialLinearGroup n R)
         (TopRep.coindEvalOne ⟨SpecialLinearGroup.toGL, SpecialLinearGroup.continuous_toGL⟩ X) i :=
   (rfl)
 
-/-- Over an infinite field `F` with `GL_n(F)` locally compact, `H¹(GL_n(F), Coind X)` vanishes for
-every topological representation `X` of `SL_n(F)` on which `SL_n(F)` acts trivially: by Shapiro's
-lemma it is `H¹(SL_n(F), X)`, which vanishes because `SL_n(F)` is perfect. -/
-theorem subsingleton_continuousCohomology_one_coind_toGL {F : Type v} [Field F] [Infinite F]
-    [TopologicalSpace F] [IsTopologicalRing F] [LocallyCompactSpace (GL n F)]
-    {X : TopRep.{max v w} k (SpecialLinearGroup n F)} (htriv : ∀ g x, X.ρ g x = x) :
+/-- If `SL_n(R)` is perfect and `GL_n(R)` is locally compact, `H¹(GL_n(R), Coind X)` vanishes for
+every topological representation `X` of `SL_n(R)` on which `SL_n(R)` acts trivially: by Shapiro's
+lemma it is `H¹(SL_n(R), X)`, which vanishes because `SL_n(R)` is perfect. This applies to every
+infinite field through the instance `Matrix.SpecialLinearGroup.isPerfect_of_infinite`. -/
+theorem subsingleton_continuousCohomology_one_coind_toGL [Group.IsPerfect (SpecialLinearGroup n R)]
+    {X : TopRep.{max v₁ v₂ w} k (SpecialLinearGroup n R)} (htriv : ∀ g x, X.ρ g x = x) :
     Subsingleton (continuousCohomology 1 (TopRep.coind
       (⟨SpecialLinearGroup.toGL, SpecialLinearGroup.continuous_toGL⟩ :
-        SpecialLinearGroup n F →ₜ* GL n F) X)) :=
+        SpecialLinearGroup n R →ₜ* GL n R) X)) :=
   have := subsingleton_continuousCohomology_one_of_isPerfect htriv
   (coindShapiroIsoToGL X 1).toContinuousLinearEquiv.toEquiv.subsingleton
 
