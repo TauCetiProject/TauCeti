@@ -112,8 +112,9 @@ private lemma exists_lintegral_pow_eq_self {α : ℝ} (hα : 0 < α) (hα1 : α 
       ∫⁻ p, (p : ℝ≥0∞) ^ k ∂ν = ENNReal.ofReal (k ! / Real.Gamma (α * k + α)) := by
   have hcm := isContinuousCompletelyMonotoneOnIoi_exp_neg_mul_rpow zero_le_one hα.le hα1
   obtain ⟨σ, hσ⟩ := exists_representsLaplace_of_isContinuousCompletelyMonotoneOnIoi hcm
-  simp only [neg_mul, one_mul] at hσ
-  have hmom {q : ℝ} (hq : 0 ≤ q) := hσ.lintegral_rpow_neg_of_exp_neg_rpow hα hq
+  simp only [neg_mul] at hσ
+  have hmom {q : ℝ} (hq : 0 ≤ q) := hσ.lintegral_rpow_neg_of_exp_neg_mul_rpow hα one_pos hq
+  simp only [Real.one_rpow, one_mul] at hmom
   -- the moments are finite, so there is no atom at `0`
   have hne : ∀ᵐ p ∂σ, p ≠ 0 := by
     filter_upwards [ae_lt_top (by fun_prop) ((hmom hα.le).trans_ne ENNReal.ofReal_ne_top)]

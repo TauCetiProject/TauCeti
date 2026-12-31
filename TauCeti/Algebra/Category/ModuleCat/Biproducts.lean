@@ -206,11 +206,7 @@ theorem mapBiproductDirectSumEquiv_symm_lof [dec : DecidableEq ι] (i : ι) (x :
   have he : dec = Classical.typeDecidableEq ι := Subsingleton.elim _ _
   subst dec
   let : DecidableEq ι := Classical.typeDecidableEq ι
-  -- Use the mapped cofan point explicitly before cancelling the two inverses.
-  let e := TauCeti.ModuleCat.directSumEquivOfIsColimit (X := fun i ↦ F.obj (f i))
-    (isBilimitOfPreserves F (biproduct.isBilimit f)).isColimit
-  change e.symm.symm (DirectSum.lof R ι (fun i ↦ F.obj (f i)) i x) = _
-  rw [LinearEquiv.symm_symm]
+  unfold mapBiproductDirectSumEquiv
   refine (TauCeti.ModuleCat.directSumEquivOfIsColimit_lof
     (isBilimitOfPreserves F (biproduct.isBilimit f)).isColimit i x).trans ?_
   rw [Bicone.toCocone_inj, mapBicone_ι, biproduct.bicone_ι]
