@@ -84,9 +84,13 @@ theorem compNonUnitalStarAlgHom_comp (h : Y →co Z) (g : X →co Y) :
       (compNonUnitalStarAlgHom 𝕜 A g).comp (compNonUnitalStarAlgHom 𝕜 A h) := (rfl)
 
 /-- Pullback along the diagonal on functions vanishing at infinity. -/
-@[expose]
 def diagonalRestriction (X : Type*) [TopologicalSpace X] : C₀(X × X, A) →⋆ₙₐ[𝕜] C₀(X, A) :=
   compNonUnitalStarAlgHom 𝕜 A (CocompactMap.diagonal X)
+
+/-- Diagonal restriction is precomposition with the cocompact diagonal map. -/
+theorem diagonalRestriction_def (X : Type*) [TopologicalSpace X] :
+    diagonalRestriction 𝕜 A X = compNonUnitalStarAlgHom 𝕜 A (CocompactMap.diagonal X) :=
+  (rfl)
 
 @[simp]
 theorem diagonalRestriction_apply (f : C₀(X × X, A)) (x : X) :

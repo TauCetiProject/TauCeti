@@ -128,12 +128,13 @@ end LocallyCompact
 
 /-- On a compact space with continuous multiplication, the multiplier coproduct is the
 inclusion of the ordinary continuous-function coproduct under the compact-space identifications. -/
-theorem comul_liftZeroAtInftyStarAlgEquiv [CompactSpace G] [RegularSpace G] (f : C(G, ℂ)) :
+theorem comul_liftZeroAtInftyStarAlgEquiv [CompactSpace G] (f : C(G, ℂ)) :
     comul G (ContinuousMap.liftZeroAtInftyStarAlgEquiv ℂ G ℂ f) =
       (ContinuousMap.liftZeroAtInftyStarAlgEquiv ℂ (G × G) ℂ
         (f.comp (mulMap G)) :
         𝓜(ℂ, C₀(G × G, ℂ))) := by
-  apply (multiplierStarAlgEquiv (G × G)).injective
+  rw [comul, ContinuousMap.compMultiplier_apply, ← BoundedContinuousFunction.toMultiplier_toBCF]
+  congr 1
   ext ⟨x, y⟩
   simp
 
@@ -284,30 +285,10 @@ variable [LocallyCompactSpace G] [RegularSpace G]
 /-- Pullback along multiplication is isometric, since every point is the product of itself
 and the identity. -/
 theorem isometry_comul [MulOneClass G] [ContinuousMul G] : Isometry (comul G) :=
-  NonUnitalStarAlgHom.isometry (comul G) fun f g h => by
-    apply ZeroAtInftyContinuousMap.ext
-    intro x
-    simpa using congrArg (fun m => multiplierStarAlgEquiv (G × G) m (x, 1)) h
+  (mulMap G).isometry_compMultiplier_of_denseRange
+    (Function.Surjective.denseRange fun x => ⟨(x, 1), by simp⟩)
 
 variable [MulOneClass G] [ContinuousMul G]
-
-/-- The left counit law. -/
-@[simp]
-theorem counitLeftMultiplier_comp_comul :
-    (counitLeftMultiplier G).toNonUnitalStarAlgHom.comp (comul G) = DoubleCentralizer.coeHom := by
-  ext f : 1
-  apply (multiplierStarAlgEquiv G).injective
-  ext x
-  simp
-
-/-- The right counit law. -/
-@[simp]
-theorem counitRightMultiplier_comp_comul :
-    (counitRightMultiplier G).toNonUnitalStarAlgHom.comp (comul G) = DoubleCentralizer.coeHom := by
-  ext f : 1
-  apply (multiplierStarAlgEquiv G).injective
-  ext x
-  simp
 
 /-- The left unit slice of the extended coproduct is the identity on multipliers. -/
 @[simp]
@@ -326,6 +307,24 @@ theorem counitRightMultiplier_extendToMultiplier_comul (m : 𝓜(ℂ, C₀(G, �
   apply (multiplierStarAlgEquiv G).injective
   ext x
   simp
+
+/-- The left counit law. -/
+@[simp]
+theorem counitLeftMultiplier_comp_comul :
+    (counitLeftMultiplier G).toNonUnitalStarAlgHom.comp (comul G) = DoubleCentralizer.coeHom := by
+  ext f : 1
+  simpa only [NonUnitalStarAlgHom.comp_apply, StarAlgHom.coe_toNonUnitalStarAlgHom,
+    DoubleCentralizer.coeHom_apply, NonUnitalStarAlgHom.extendToMultiplier_coe] using
+    counitLeftMultiplier_extendToMultiplier_comul G (f : 𝓜(ℂ, C₀(G, ℂ)))
+
+/-- The right counit law. -/
+@[simp]
+theorem counitRightMultiplier_comp_comul :
+    (counitRightMultiplier G).toNonUnitalStarAlgHom.comp (comul G) = DoubleCentralizer.coeHom := by
+  ext f : 1
+  simpa only [NonUnitalStarAlgHom.comp_apply, StarAlgHom.coe_toNonUnitalStarAlgHom,
+    DoubleCentralizer.coeHom_apply, NonUnitalStarAlgHom.extendToMultiplier_coe] using
+    counitRightMultiplier_extendToMultiplier_comul G (f : 𝓜(ℂ, C₀(G, ℂ)))
 
 end CounitLaws
 
@@ -439,6 +438,51 @@ end MultiplierInversion
 
 variable [LocallyCompactSpace G] [T2Space G]
 
+omit [InvolutiveInv G] [ContinuousInv G] in
+open CStarTensorProduct MinTensorProduct in
+private theorem extendToMultiplier_compMultiplier_prodMk_eq_diagonalMultiplier_comp
+    (e₁ e₂ : G ≃ₜ G) :
+    let p := e₁.symm.toContinuousMap.prodMk e₂.symm.toContinuousMap
+    p.compMultiplier.extendToMultiplier p.isMultiplierNondegenerate_compMultiplier =
+      (diagonalMultiplier G).comp (DoubleCentralizer.congr
+        ((zeroAtInftyProdCoeffEquiv G G ℂ).symm.trans
+          ((MinTensorProduct.congr (congrLeftStarAlgEquiv ℂ ℂ e₁)
+            (congrLeftStarAlgEquiv ℂ ℂ e₂)).trans
+              (zeroAtInftyProdCoeffEquiv G G ℂ)))).toStarAlgHom := by
+  let p := e₁.symm.toContinuousMap.prodMk e₂.symm.toContinuousMap
+  let coordinates := zeroAtInftyProdCoeffEquiv G G ℂ
+  let tensorCongr :=
+    MinTensorProduct.congr (congrLeftStarAlgEquiv ℂ ℂ e₁) (congrLeftStarAlgEquiv ℂ ℂ e₂)
+  let ψ := (diagonalMultiplier G).comp (DoubleCentralizer.congr
+    (coordinates.symm.trans (tensorCongr.trans coordinates))).toStarAlgHom
+  let q := (e₁.symm.prodCongr e₂.symm).toCocompactMap.comp (CocompactMap.diagonal G)
+  have hp : q.toContinuousMap = p := by
+    apply ContinuousMap.ext
+    intro x
+    simp [q, p]
+  have h : (diagonalRestriction ℂ ℂ G).comp (coordinates.toNonUnitalStarAlgHom.comp
+        tensorCongr.toNonUnitalStarAlgHom) =
+      (compNonUnitalStarAlgHom ℂ ℂ q).comp coordinates.toNonUnitalStarAlgHom := by
+    apply CStarTensorProduct.starAlgHom_ext (N := minCStarTensorNorm C₀(G, ℂ) C₀(G, ℂ))
+    intro f g
+    ext x
+    simp [coordinates, tensorCongr, q]
+  change p.compMultiplier.extendToMultiplier _ = ψ
+  symm
+  apply StarAlgHom.ext
+  refine congrFun (NonUnitalStarAlgHom.eq_extendToMultiplier_of_apply_coe
+    p.isMultiplierNondegenerate_compMultiplier ψ ?_)
+  intro f
+  obtain ⟨u, rfl⟩ := coordinates.surjective f
+  rw [← hp, q.compMultiplier_toContinuousMap]
+  change diagonalMultiplier G
+      (DoubleCentralizer.congr (coordinates.symm.trans (tensorCongr.trans coordinates))
+        (↑(coordinates u))) =
+    (compNonUnitalStarAlgHom ℂ ℂ q (coordinates u) : 𝓜(ℂ, C₀(G, ℂ)))
+  rw [DoubleCentralizer.congr_coe, StarAlgEquiv.trans_apply, StarAlgEquiv.symm_apply_apply,
+    StarAlgEquiv.trans_apply, diagonalMultiplier_coe]
+  exact congrArg (DoubleCentralizer.coe ℂ) (DFunLike.congr_fun h u)
+
 open MinTensorProduct in
 /-- The right inverse restriction is the multiplier diagonal after inversion in the second
 tensor factor, transported to product coordinates. -/
@@ -448,18 +492,9 @@ theorem rightInverseRestriction_eq_diagonalMultiplier_comp :
         ((zeroAtInftyProdCoeffEquiv G G ℂ).symm.trans
           ((MinTensorProduct.congr (.refl ℂ C₀(G, ℂ)) (antipode G)).trans
             (zeroAtInftyProdCoeffEquiv G G ℂ)))).toStarAlgHom := by
-  let p := (ContinuousMap.id G).prodMk (Homeomorph.inv G).toContinuousMap
-  apply StarAlgHom.ext
-  intro m
-  symm
-  refine congrFun (NonUnitalStarAlgHom.eq_extendToMultiplier_of_apply_coe
-    p.isMultiplierNondegenerate_compMultiplier _ ?_) m
-  intro f
-  obtain ⟨u, rfl⟩ := (zeroAtInftyProdCoeffEquiv G G ℂ).surjective f
-  apply (multiplierStarAlgEquiv G).injective
-  ext x
-  simp [p, zeroAtInftyProdCoeffEquiv_apply, zeroAtInftyEquiv_map_right,
-    StarAlgEquiv.toNonUnitalStarAlgHom_refl]
+  simpa [rightInverseRestriction, antipode] using
+    extendToMultiplier_compMultiplier_prodMk_eq_diagonalMultiplier_comp G
+      (Homeomorph.refl G) (Homeomorph.inv G)
 
 open MinTensorProduct in
 /-- The left inverse restriction is the multiplier diagonal after inversion in the first
@@ -470,21 +505,9 @@ theorem leftInverseRestriction_eq_diagonalMultiplier_comp :
         ((zeroAtInftyProdCoeffEquiv G G ℂ).symm.trans
           ((MinTensorProduct.congr (antipode G) (.refl ℂ C₀(G, ℂ))).trans
             (zeroAtInftyProdCoeffEquiv G G ℂ)))).toStarAlgHom := by
-  let p := (Homeomorph.inv G).toContinuousMap.prodMk (ContinuousMap.id G)
-  apply StarAlgHom.ext
-  intro m
-  symm
-  refine congrFun (NonUnitalStarAlgHom.eq_extendToMultiplier_of_apply_coe
-    p.isMultiplierNondegenerate_compMultiplier _ ?_) m
-  intro f
-  obtain ⟨u, rfl⟩ := (zeroAtInftyProdCoeffEquiv G G ℂ).surjective f
-  apply (multiplierStarAlgEquiv G).injective
-  ext x
-  have h := zeroAtInftyEquiv_comp_map_compNonUnitalStarAlgHom (B := C₀(G, ℂ))
-    (Homeomorph.inv G).toCocompactMap
-  have hx := DFunLike.congr_fun (DFunLike.congr_fun h u) x
-  simpa [p, zeroAtInftyProdCoeffEquiv_apply, antipode_toNonUnitalStarAlgHom,
-    StarAlgEquiv.toNonUnitalStarAlgHom_refl] using DFunLike.congr_fun hx x
+  simpa [leftInverseRestriction, antipode] using
+    extendToMultiplier_compMultiplier_prodMk_eq_diagonalMultiplier_comp G
+      (Homeomorph.inv G) (Homeomorph.refl G)
 
 open CStarTensorProduct MinTensorProduct in
 /-- The right inverse restriction multiplies the first factor by the inverted second factor. -/
@@ -492,11 +515,13 @@ theorem rightInverseRestriction_zeroAtInftyProdCoeffEquiv_of_tmul (f g : C₀(G,
     rightInverseRestriction G
       (zeroAtInftyProdCoeffEquiv G G ℂ (of (minCStarTensorNorm _ _) (f ⊗ₜ g))) =
       (f * antipode G g : C₀(G, ℂ)) := by
-  apply EquivLike.injective (multiplierStarAlgEquiv G)
-  ext x
-  simp only [multiplierStarAlgEquiv_rightInverseRestriction_apply, multiplierStarAlgEquiv_coe,
-    toBCF_apply, zeroAtInftyProdCoeffEquiv_of_tmul_apply, smul_eq_mul,
-    mul_apply, antipode_apply]
+  rw [rightInverseRestriction_eq_diagonalMultiplier_comp, StarAlgHom.comp_apply]
+  change diagonalMultiplier G (DoubleCentralizer.congr _ _) = _
+  rw [DoubleCentralizer.congr_coe,
+    StarAlgEquiv.trans_apply, StarAlgEquiv.symm_apply_apply, StarAlgEquiv.trans_apply,
+    MinTensorProduct.congr_apply, MinTensorProduct.map_of_tmul, diagonalMultiplier_coe,
+    diagonalRestriction_zeroAtInftyProdCoeffEquiv_of_tmul]
+  rfl
 
 open CStarTensorProduct MinTensorProduct in
 /-- The left inverse restriction multiplies the inverted first factor by the second factor. -/
@@ -504,11 +529,13 @@ theorem leftInverseRestriction_zeroAtInftyProdCoeffEquiv_of_tmul (f g : C₀(G, 
     leftInverseRestriction G
       (zeroAtInftyProdCoeffEquiv G G ℂ (of (minCStarTensorNorm _ _) (f ⊗ₜ g))) =
       (antipode G f * g : C₀(G, ℂ)) := by
-  apply EquivLike.injective (multiplierStarAlgEquiv G)
-  ext x
-  simp only [multiplierStarAlgEquiv_leftInverseRestriction_apply, multiplierStarAlgEquiv_coe,
-    toBCF_apply, zeroAtInftyProdCoeffEquiv_of_tmul_apply, smul_eq_mul,
-    mul_apply, antipode_apply]
+  rw [leftInverseRestriction_eq_diagonalMultiplier_comp, StarAlgHom.comp_apply]
+  change diagonalMultiplier G (DoubleCentralizer.congr _ _) = _
+  rw [DoubleCentralizer.congr_coe,
+    StarAlgEquiv.trans_apply, StarAlgEquiv.symm_apply_apply, StarAlgEquiv.trans_apply,
+    MinTensorProduct.congr_apply, MinTensorProduct.map_of_tmul, diagonalMultiplier_coe,
+    diagonalRestriction_zeroAtInftyProdCoeffEquiv_of_tmul]
+  rfl
 
 end Inversion
 

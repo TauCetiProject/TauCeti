@@ -143,6 +143,13 @@ theorem multiplierStarAlgEquiv_compMultiplier (h : C(X, Y)) (f : C₀(Y, ℂ)) :
     multiplierStarAlgEquiv X (h.compMultiplier f) = f.toBCF.compContinuous h := by
   rw [compMultiplier_apply, multiplierStarAlgEquiv_toMultiplier]
 
+/-- Pullback into multipliers is isometric when the underlying map has dense range. -/
+theorem isometry_compMultiplier_of_denseRange (h : C(X, Y)) (hd : DenseRange h) :
+    Isometry h.compMultiplier :=
+  NonUnitalStarAlgHom.isometry h.compMultiplier fun f g hfg =>
+    DFunLike.coe_injective (hd.equalizer f.continuous g.continuous (funext fun x => by
+      simpa using congrArg (fun m => multiplierStarAlgEquiv X m x) hfg))
+
 end CompMultiplier
 
 end ContinuousMap

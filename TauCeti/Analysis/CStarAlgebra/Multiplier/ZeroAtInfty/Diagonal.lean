@@ -26,8 +26,9 @@ variable [LocallyCompactSpace X] [RegularSpace X]
 
 /-- Diagonal restriction is nondegenerate when viewed as a map into multipliers. -/
 theorem isMultiplierNondegenerate_diagonalRestriction :
-    (DoubleCentralizer.coeHom.comp (diagonalRestriction ℂ ℂ X)).IsMultiplierNondegenerate :=
-  (CocompactMap.diagonal X).isMultiplierNondegenerate_compNonUnitalStarAlgHom
+    (DoubleCentralizer.coeHom.comp (diagonalRestriction ℂ ℂ X)).IsMultiplierNondegenerate := by
+  rw [diagonalRestriction_def]
+  exact (CocompactMap.diagonal X).isMultiplierNondegenerate_compNonUnitalStarAlgHom
 
 /-- The diagonal restriction on multipliers. -/
 def diagonalMultiplier : 𝓜(ℂ, C₀(X × X, ℂ)) →⋆ₐ[ℂ] 𝓜(ℂ, C₀(X, ℂ)) :=
@@ -43,7 +44,8 @@ theorem multiplierStarAlgEquiv_diagonalMultiplier_apply (m : 𝓜(ℂ, C₀(X ×
 @[simp]
 theorem diagonalMultiplier_coe (f : C₀(X × X, ℂ)) :
     diagonalMultiplier X (f : 𝓜(ℂ, C₀(X × X, ℂ))) =
-      (diagonalRestriction ℂ ℂ X f : 𝓜(ℂ, C₀(X, ℂ))) :=
-  (CocompactMap.diagonal X).extendToMultiplier_compMultiplier_coe f
+      (diagonalRestriction ℂ ℂ X f : 𝓜(ℂ, C₀(X, ℂ))) := by
+  rw [diagonalRestriction_def]
+  exact (CocompactMap.diagonal X).extendToMultiplier_compMultiplier_coe f
 
 end ZeroAtInftyContinuousMap
