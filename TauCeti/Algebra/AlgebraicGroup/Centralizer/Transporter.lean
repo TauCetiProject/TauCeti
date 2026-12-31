@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Cohomology
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.LeftTranslation
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.PointCentralizer
 public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.RingTheory.Invariant.Defs
 import Mathlib.RingTheory.Etale.Descent
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Translation
-import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Cohomology
 import TauCeti.GroupTheory.Subgroup.Centralizer
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.ConjClasses
 import TauCeti.RingTheory.FiniteType.EqualizerIdeal
@@ -51,9 +51,11 @@ ring, over any commutative base ring.
   centralizer of `g` is.
 * `TauCeti.HopfAlgebra.exists_isGalois_isConj`: if the centralizer of `g` is smooth, elements that
   are conjugate over some nonzero algebra are conjugate over a finite Galois extension.
-* `TauCeti.HopfAlgebra.isConj_of_forall_exists_eq_inv_mul_mapValue`: elements that are conjugate
-  over an extension with invariant ring `R` are conjugate if the `1`-cocycles in the centralizer are
-  coboundaries.
+* `TauCeti.HopfAlgebra.isConj_of_subsingleton_nonabelianH1`: elements that are conjugate over an
+  extension with invariant ring `R` are conjugate if the continuous `H¹` of the centralizer is
+  trivial.
+* `TauCeti.HopfAlgebra.isConj_of_forall_exists_eq_inv_mul_mapValue`: the same if all `1`-cocycles
+  in the centralizer are coboundaries.
 * `TauCeti.HopfAlgebra.exists_forall_mul_mul_inv_eq`: in a group of finite type over an
   algebraically closed field, two families of elements are simultaneously conjugate if each finite
   part is so over some nonzero algebra.
@@ -241,24 +243,20 @@ theorem exists_isGalois_isConj {K : Type u} {H : Type v} [Field K] [CommRing H]
   intro t ht
   simp [RingHom.mem_ker, Ideal.Quotient.eq_zero_iff_mem.2 ht]
 
-/-- **Descent of a conjugator.** Let `L` be an extension of `R` such that `R` is the ring of
-invariants of `Gal(L/R)`, for instance a Galois extension of fields. Suppose that every `1`-cocycle
-of `Gal(L/R)` in the `L`-points of the centralizer of `g` is a coboundary. If `g` and `g'` are
-conjugate over `L`, they are conjugate over `R`. If `x` conjugates `g` to `g'`, the cocycle is
-`γ ↦ x⁻¹ * γ(x)`. -/
-theorem isConj_of_forall_exists_eq_inv_mul_mapValue {R : Type u} {H : Type v} [CommRing R]
+/-- **Descent of a conjugator, for continuous cohomology.** Let `L` be an extension of `R` such that
+`R` is the ring of invariants of `Gal(L/R)`, for instance a Galois extension of fields, finite or
+infinite. Give `Gal(L/R)` a topology for which it acts continuously on the discrete group of
+`L`-points, and suppose that the continuous `H¹` of `Gal(L/R)` in the `L`-points of the centralizer
+of `g` is trivial. If `g` and `g'` are conjugate over `L`, they are conjugate over `R`. If `x`
+conjugates `g` to `g'`, the cocycle is `γ ↦ x⁻¹ * γ(x)`. -/
+theorem isConj_of_subsingleton_nonabelianH1 {R : Type u} {H : Type v} [CommRing R]
     [CommRing H] [_root_.HopfAlgebra R H] {g g' : WithConv (H →ₐ[R] R)} {L : Type*} [CommRing L]
     [Algebra R L] [FaithfulSMul R L] [Algebra.IsInvariant R L Gal(L/R)]
-    (hH : ∀ c : Gal(L/R) →
-        WithConv (CommHopfAlgCat.quotient (.of R H) (HopfIdeal.pointCentralizer {g}) →ₐ[R] L),
-      (∀ γ δ, c (γ * δ) = c γ * AlgHom.mapValue (γ : L →ₐ[R] L) (c δ)) →
-        ∃ b, ∀ γ, c γ = b⁻¹ * AlgHom.mapValue (γ : L →ₐ[R] L) b)
+    [TopologicalSpace Gal(L/R)] [ContinuousSMul Gal(L/R) (GaloisPoints R H L)]
+    [Subsingleton (NonabelianH1 Gal(L/R) (GaloisPoints R
+      (CommHopfAlgCat.quotient (.of R H) (HopfIdeal.pointCentralizer {g})) L))]
     (h : IsConj (AlgHom.mapValue (Algebra.ofId R L) g) (AlgHom.mapValue (Algebra.ofId R L) g')) :
     IsConj g g' := by
-  -- For the discrete topology on `Gal(L/R)` every cocycle is continuous.
-  let : TopologicalSpace Gal(L/R) := ⊥
-  have : DiscreteTopology Gal(L/R) := ⟨rfl⟩
-  have : ContinuousSMul Gal(L/R) (GaloisPoints R H L) := ⟨continuous_of_discreteTopology⟩
   let i := GaloisPoints.map L (HopfIdeal.mkPointCentralizer {g})
   have hc : (i : GaloisPoints R (CommHopfAlgCat.quotient (.of R H)
       (HopfIdeal.pointCentralizer {g})) L →* GaloisPoints R H L).comp
@@ -275,7 +273,6 @@ theorem isConj_of_forall_exists_eq_inv_mul_mapValue {R : Type u} {H : Type v} [C
       MonoidHom.range_comp, HopfIdeal.range_mapDomain_mkPointCentralizer_singleton,
       MulEquiv.toMonoidHom_eq_coe, MulEquiv.map_centralizer, Set.image_singleton,
       GaloisPoints.ofRational_apply]
-  have := GaloisPoints.subsingleton_nonabelianH1_of_forall_exists_eq_inv_mul_mapValue hH
   have hg' : GaloisPoints.ofRational R H L g' ∈
       fixedConjClass Gal(L/R) (GaloisPoints.ofRational R H L g) := by
     refine mem_fixedConjClass_iff.2 ⟨?_, fun γ ↦ GaloisPoints.smul_ofRational γ g'⟩
@@ -291,6 +288,26 @@ theorem isConj_of_forall_exists_eq_inv_mul_mapValue {R : Type u} {H : Type v} [C
   have ht := congrArg Subtype.val ht
   rw [coe_smul_fixedConjClass] at ht
   rw [map_mul, map_mul, map_inv, GaloisPoints.ofRational_fixedPointsEquiv_symm, ht]
+
+/-- **Descent of a conjugator.** Let `L` be an extension of `R` such that `R` is the ring of
+invariants of `Gal(L/R)`, for instance a Galois extension of fields. Suppose that every `1`-cocycle
+of `Gal(L/R)` in the `L`-points of the centralizer of `g`, continuous or not, is a coboundary. If
+`g` and `g'` are conjugate over `L`, they are conjugate over `R`. -/
+theorem isConj_of_forall_exists_eq_inv_mul_mapValue {R : Type u} {H : Type v} [CommRing R]
+    [CommRing H] [_root_.HopfAlgebra R H] {g g' : WithConv (H →ₐ[R] R)} {L : Type*} [CommRing L]
+    [Algebra R L] [FaithfulSMul R L] [Algebra.IsInvariant R L Gal(L/R)]
+    (hH : ∀ c : Gal(L/R) →
+        WithConv (CommHopfAlgCat.quotient (.of R H) (HopfIdeal.pointCentralizer {g}) →ₐ[R] L),
+      (∀ γ δ, c (γ * δ) = c γ * AlgHom.mapValue (γ : L →ₐ[R] L) (c δ)) →
+        ∃ b, ∀ γ, c γ = b⁻¹ * AlgHom.mapValue (γ : L →ₐ[R] L) b)
+    (h : IsConj (AlgHom.mapValue (Algebra.ofId R L) g) (AlgHom.mapValue (Algebra.ofId R L) g')) :
+    IsConj g g' := by
+  -- For the discrete topology on `Gal(L/R)` every cocycle is continuous.
+  let : TopologicalSpace Gal(L/R) := ⊥
+  have : DiscreteTopology Gal(L/R) := ⟨rfl⟩
+  have : ContinuousSMul Gal(L/R) (GaloisPoints R H L) := ⟨continuous_of_discreteTopology⟩
+  have := GaloisPoints.subsingleton_nonabelianH1_of_forall_exists_eq_inv_mul_mapValue hH
+  exact isConj_of_subsingleton_nonabelianH1 h
 
 /-- **Simultaneous conjugacy of families.** Let `H` be of finite type over an algebraically closed
 field `K`, and let `g i` and `g' i` be two families of elements of `G(K)`. Suppose that for each

@@ -8,8 +8,8 @@ module
 public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.RingTheory.Invariant.Defs
 public import Mathlib.RingTheory.Smooth.Basic
+public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Cohomology
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
-import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Cohomology
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Smooth
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.InvariantCosets
 import TauCeti.RingTheory.Smooth.SeparablePoint
@@ -40,9 +40,11 @@ direction.
 
 * `CommHopfAlgCat.Hom.exists_isGalois_mapDomain_eq_mapValue`: if the kernel is smooth, rational
   points lift over a finite Galois extension.
-* `CommHopfAlgCat.Hom.exists_mapDomain_eq_of_forall_exists_eq_inv_mul_mapValue`: a rational
-  point that lifts over a Galois extension `L` lifts over the base if the `1`-cocycles in the
-  `L`-points of the kernel are coboundaries.
+* `CommHopfAlgCat.Hom.exists_mapDomain_eq_of_subsingleton_nonabelianH1`: a rational point that
+  lifts over a Galois extension `L`, finite or infinite, lifts over the base if the continuous `H¹`
+  of the `L`-points of the kernel is trivial.
+* `CommHopfAlgCat.Hom.exists_mapDomain_eq_of_forall_exists_eq_inv_mul_mapValue`: the same if all
+  `1`-cocycles in the `L`-points of the kernel are coboundaries.
 
 ## References
 
@@ -84,25 +86,22 @@ theorem _root_.CommHopfAlgCat.Hom.exists_isGalois_mapDomain_eq_mapValue {k : Typ
       (IsScalarTower.algebraMap_apply H k (k ⊗[H] K) h)
   simpa [y] using (congrArg φ h₁).trans (φ.commutes _)
 
-/-- **Descent of a lift.** Let `f : G → G'` be a homomorphism of affine groups over `R`, and let `L`
-be an extension of `R` such that `R` is the ring of invariants of `Gal(L/R)`, for instance a Galois
-extension of fields. Suppose that every `1`-cocycle of `Gal(L/R)` in the `L`-points of the kernel of
-`f` is a coboundary. If a rational point `x` of `G'` lifts to a point `y` of `G(L)`, it lifts to a
-rational point of `G`. The cocycle is `γ ↦ y⁻¹ * γ(y)`. -/
-theorem _root_.CommHopfAlgCat.Hom.exists_mapDomain_eq_of_forall_exists_eq_inv_mul_mapValue
+/-- **Descent of a lift, for continuous cohomology.** Let `f : G → G'` be a homomorphism of affine
+groups over `R`, and let `L` be an extension of `R` such that `R` is the ring of invariants of
+`Gal(L/R)`, for instance a Galois extension of fields, finite or infinite. Give `Gal(L/R)` a
+topology for which it acts continuously on the discrete group `G(L)`, and suppose that the
+continuous `H¹(Gal(L/R), N(L))` of the kernel `N` of `f` is trivial. If a rational point `x` of `G'`
+lifts to a point `y` of `G(L)`, it lifts to a rational point of `G`. The cocycle is
+`γ ↦ y⁻¹ * γ(y)`. -/
+theorem _root_.CommHopfAlgCat.Hom.exists_mapDomain_eq_of_subsingleton_nonabelianH1
     {R : Type u} [CommRing R] {H K : _root_.CommHopfAlgCat.{v} R} (f : H ⟶ K) {L : Type w}
     [CommRing L] [Algebra R L] [FaithfulSMul R L] [Algebra.IsInvariant R L Gal(L/R)]
-    (hH : ∀ c : Gal(L/R) → WithConv (CommHopfAlgCat.quotient K (kernelHopfIdeal f) →ₐ[R] L),
-      (∀ γ δ, c (γ * δ) = c γ * AlgHom.mapValue (γ : L →ₐ[R] L) (c δ)) →
-        ∃ b, ∀ γ, c γ = b⁻¹ * AlgHom.mapValue (γ : L →ₐ[R] L) b)
+    [TopologicalSpace Gal(L/R)] [ContinuousSMul Gal(L/R) (GaloisPoints R K L)]
+    [Subsingleton (NonabelianH1 Gal(L/R)
+      (GaloisPoints R (CommHopfAlgCat.quotient K (kernelHopfIdeal f)) L))]
     {x : WithConv (H →ₐ[R] R)} {y : WithConv (K →ₐ[R] L)}
     (hy : BialgHom.mapDomain f.hom y = AlgHom.mapValue (Algebra.ofId R L) x) :
     ∃ z : WithConv (K →ₐ[R] R), BialgHom.mapDomain f.hom z = x := by
-  -- For the discrete topology on `Gal(L/R)` every cocycle is continuous.
-  let : TopologicalSpace Gal(L/R) := ⊥
-  have : DiscreteTopology Gal(L/R) := ⟨rfl⟩
-  have : ContinuousSMul Gal(L/R) (GaloisPoints R K L) := ⟨continuous_of_discreteTopology⟩
-  have := GaloisPoints.subsingleton_nonabelianH1_of_forall_exists_eq_inv_mul_mapValue hH
   let q := (_root_.CommHopfAlgCat.mkQuotient K (kernelHopfIdeal f)).hom
   have hq : ⇑(BialgHom.mapDomain (A := L) q) = quotientPointsHom K (kernelHopfIdeal f) (.of R L) :=
     (coe_quotientPointsHom K _ (.of R L)).symm
@@ -131,5 +130,26 @@ theorem _root_.CommHopfAlgCat.Hom.exists_mapDomain_eq_of_forall_exists_eq_inv_mu
     GaloisPoints.map_equiv, GaloisPoints.map_equiv, GaloisPoints.map_equiv, hq,
     mapDomain_quotientPointsHom_eq_one f le_rfl (.of R L) b, map_one, mul_one, hy,
     GaloisPoints.ofRational_apply]
+
+/-- **Descent of a lift.** Let `f : G → G'` be a homomorphism of affine groups over `R`, and let `L`
+be an extension of `R` such that `R` is the ring of invariants of `Gal(L/R)`, for instance a Galois
+extension of fields. Suppose that every `1`-cocycle of `Gal(L/R)` in the `L`-points of the kernel of
+`f`, continuous or not, is a coboundary. If a rational point `x` of `G'` lifts to a point `y` of
+`G(L)`, it lifts to a rational point of `G`. -/
+theorem _root_.CommHopfAlgCat.Hom.exists_mapDomain_eq_of_forall_exists_eq_inv_mul_mapValue
+    {R : Type u} [CommRing R] {H K : _root_.CommHopfAlgCat.{v} R} (f : H ⟶ K) {L : Type w}
+    [CommRing L] [Algebra R L] [FaithfulSMul R L] [Algebra.IsInvariant R L Gal(L/R)]
+    (hH : ∀ c : Gal(L/R) → WithConv (CommHopfAlgCat.quotient K (kernelHopfIdeal f) →ₐ[R] L),
+      (∀ γ δ, c (γ * δ) = c γ * AlgHom.mapValue (γ : L →ₐ[R] L) (c δ)) →
+        ∃ b, ∀ γ, c γ = b⁻¹ * AlgHom.mapValue (γ : L →ₐ[R] L) b)
+    {x : WithConv (H →ₐ[R] R)} {y : WithConv (K →ₐ[R] L)}
+    (hy : BialgHom.mapDomain f.hom y = AlgHom.mapValue (Algebra.ofId R L) x) :
+    ∃ z : WithConv (K →ₐ[R] R), BialgHom.mapDomain f.hom z = x := by
+  -- For the discrete topology on `Gal(L/R)` every cocycle is continuous.
+  let : TopologicalSpace Gal(L/R) := ⊥
+  have : DiscreteTopology Gal(L/R) := ⟨rfl⟩
+  have : ContinuousSMul Gal(L/R) (GaloisPoints R K L) := ⟨continuous_of_discreteTopology⟩
+  have := GaloisPoints.subsingleton_nonabelianH1_of_forall_exists_eq_inv_mul_mapValue hH
+  exact f.exists_mapDomain_eq_of_subsingleton_nonabelianH1 hy
 
 end TauCeti.CommHopfAlgCat
