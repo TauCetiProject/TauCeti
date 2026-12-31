@@ -7,6 +7,8 @@ module
 
 public import TauCeti.MeasureTheory.Group.Convolution.Countable
 public import TauCeti.Probability.FiniteGroup.UpperBoundLemma
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+import TauCeti.Probability.Distributions.Uniform.Finite.TotalVariation
 
 /-!
 # The upper bound lemma for measures constant on conjugacy classes
@@ -25,10 +27,19 @@ here.
 * The term of `χ` in the Plancherel sum is `|μ̂(χ)|²`
   (`MeasureTheory.Measure.plancherelSum_eq_sum_sq_norm`).
 
+By Fourier inversion (`MeasureTheory.Measure.card_mul_measureReal_singleton_eq_sum`) the first of
+these gives the exact law of the walk, `|G| μ^{*t}(g) = ∑_χ χ(1) r_χ^t χ(g⁻¹)`
+(`MeasureTheory.Measure.card_mul_measureReal_mconvolutionPower_singleton_eq_sum`). For a probability
+measure the term of the trivial character is the uniform law `U`, so the rest of the sum is the
+exact distance `‖μ^{*t} − U‖ = (∑_g |∑_{χ ≠ 1} χ(1) r_χ^t χ(g⁻¹)|) / (2 |G|)`
+(`MeasureTheory.Measure.tvDist_mconvolutionPower_div_two_eq`), and `μ^{*t} = U` exactly when
+`r_χ^t = 0` for every `χ ≠ 1`
+(`MeasureTheory.Measure.mconvolutionPower_eq_uniformOfFinset_univ_iff`).
+
 Together with Plancherel's identity and the upper bound lemma of Diaconis and Shahshahani
 (`MeasureTheory.Measure.card_mul_sum_sq_sub_inv_card_eq_plancherelSum`,
-`MeasureTheory.Measure.four_mul_sq_tvDist_div_two_le_re_plancherelSum`), they give, for a
-probability measure `μ` constant on conjugacy classes and every `t`,
+`MeasureTheory.Measure.four_mul_sq_tvDist_div_two_le_re_plancherelSum`), the two consequences
+above give, for a probability measure `μ` constant on conjugacy classes and every `t`,
 
 `|G| ∑_g (μ^{*t}(g) − 1/|G|)² = ∑_{χ ≠ 1} χ(1)² |r_χ|^(2t)`
 
@@ -109,6 +120,26 @@ theorem plancherelSum_eq_sum_sq_norm (ν : Measure G) (hν : ∀ g h, ν {h * g 
   rw [← Finset.sum_mul, hconj, mul_comm, Complex.mul_conj, Complex.normSq_eq_norm_sq,
     Complex.ofReal_pow]
 
+/-- **Fourier inversion for a measure constant on conjugacy classes.** The mass of a point `g` of a
+finite group is recovered from the Fourier coefficients `ν̂(χ) = ∑_x ν(x) χ(x)` by
+`|G| ν(g) = ∑_χ ν̂(χ) χ(g⁻¹)`, the sum over all the irreducible characters. -/
+theorem card_mul_measureReal_singleton_eq_sum (ν : Measure G)
+    (hν : ∀ g h, ν {h * g * h⁻¹} = ν {g}) (g : G) :
+    (Fintype.card G : ℂ) * ν.real {g} =
+      ∑ i, (∑ x, (ν.real {x} : ℂ) * TauCeti.irreducibleCharacter ℂ i x) *
+        TauCeti.irreducibleCharacter ℂ i g⁻¹ := by
+  have hf : (fun x => (ν.real {x⁻¹} : ℂ)) ∈ TauCeti.ClassFunction ℂ G :=
+    TauCeti.ClassFunction.mem_iff.2 fun x h => by
+      simp only [conj_inv, measureReal_def, hν]
+  have h := TauCeti.ClassFunction.apply_eq_sum_characterPairing_mul_character
+    (TauCeti.irreducibleRepresentation (G := G) ℂ)
+    (TauCeti.pairwise_isEmpty_equiv_irreducibleRepresentation ℂ) (by simp) ⟨_, hf⟩ g⁻¹
+  simp only [inv_inv, TauCeti.ClassFunction.characterPairing_apply,
+    TauCeti.coe_ofCharacter_irreducibleRepresentation,
+    TauCeti.character_irreducibleRepresentation, Nat.card_eq_fintype_card, mul_assoc] at h
+  rw [h, ← Finset.mul_sum, mul_inv_cancel_left₀ (Nat.cast_ne_zero.2 Fintype.card_ne_zero)]
+  exact Finset.sum_congr rfl fun i _ => by simp_rw [mul_comm (TauCeti.irreducibleCharacter ℂ i _)]
+
 variable [MeasurableSingletonClass G]
 
 /-- **Convolution multiplies the Fourier coefficients of a measure constant on conjugacy classes.**
@@ -161,6 +192,19 @@ theorem sum_measureReal_mconvolutionPower_mul_irreducibleCharacter (μ : Measure
     rw [← mul_div_cancel_right₀ (∑ g, _) hχ, h, pow_succ]
     field_simp
 
+/-- **The law of a random walk whose increments are constant on conjugacy classes.** For a finite
+measure `μ` on a finite group, constant on conjugacy classes, every `t` and every `g`,
+`|G| μ^{*t}(g) = ∑_χ χ(1) r_χ^t χ(g⁻¹)`, the sum over all the irreducible characters with
+`r_χ = ∑_x μ(x) χ(x) / χ(1)`. -/
+theorem card_mul_measureReal_mconvolutionPower_singleton_eq_sum (μ : Measure G)
+    [IsFiniteMeasure μ] (hμ : ∀ g h, μ {h * g * h⁻¹} = μ {g}) (t : ℕ) (g : G) :
+    (Fintype.card G : ℂ) * (μ.mconvolutionPower t).real {g} =
+      ∑ i, TauCeti.irreducibleCharacter ℂ i 1 *
+        ((∑ x, (μ.real {x} : ℂ) * TauCeti.irreducibleCharacter ℂ i x) /
+          TauCeti.irreducibleCharacter ℂ i 1) ^ t * TauCeti.irreducibleCharacter ℂ i g⁻¹ := by
+  rw [card_mul_measureReal_singleton_eq_sum _ (mconvolutionPower_apply_singleton_conj hμ t)]
+  simp_rw [sum_measureReal_mconvolutionPower_mul_irreducibleCharacter μ hμ]
+
 open scoped Classical in
 /-- **Plancherel's identity for the convolution powers of a measure constant on conjugacy
 classes.** For a probability measure `μ` on a finite group, constant on conjugacy classes, and
@@ -197,6 +241,65 @@ theorem four_mul_sq_tvDist_mconvolutionPower_div_two_le (μ : Measure G) [IsProb
   have h := four_mul_sq_tvDist_div_two_le_re_plancherelSum (μ.mconvolutionPower t)
   rwa [← card_mul_sum_sq_sub_inv_card_eq_plancherelSum, Complex.ofReal_re,
     card_mul_sum_sq_mconvolutionPower_sub_inv_card_eq μ hμ t] at h
+
+open scoped Classical in
+/-- **The exact distance to the uniform law of a random walk whose increments are constant on
+conjugacy classes.** For a probability measure `μ` on a finite group, constant on conjugacy classes,
+and every `t`, `‖μ^{*t} − U‖ = (∑_g |∑_{χ ≠ 1} χ(1) r_χ^t χ(g⁻¹)|) / (2 |G|)`, the inner sum over
+the nontrivial irreducible characters with `r_χ = ∑_x μ(x) χ(x) / χ(1)`, where `U` is the uniform
+law and `‖μ^{*t} − U‖ = tvDist μ^{*t} U / 2`. -/
+theorem tvDist_mconvolutionPower_div_two_eq (μ : Measure G) [IsProbabilityMeasure μ]
+    (hμ : ∀ g h, μ {h * g * h⁻¹} = μ {g}) (t : ℕ) :
+    tvDist (μ.mconvolutionPower t) (uniformOfFinset univ) / 2 =
+      (∑ g, ‖∑ i with TauCeti.irreducibleCharacter ℂ i ≠ 1, TauCeti.irreducibleCharacter ℂ i 1 *
+        ((∑ x, (μ.real {x} : ℂ) * TauCeti.irreducibleCharacter ℂ i x) /
+          TauCeti.irreducibleCharacter ℂ i 1) ^ t * TauCeti.irreducibleCharacter ℂ i g⁻¹‖) /
+        (2 * Fintype.card G) := by
+  have hG : (0 : ℝ) < Fintype.card G := Nat.cast_pos.2 Fintype.card_pos
+  have hsum : ∑ x, (μ.real {x} : ℂ) = 1 := by
+    rw [← Complex.ofReal_sum]
+    simp
+  rw [tvDist_uniformOfFinset_univ, mul_comm (2 : ℝ), ← div_div]
+  congr 1
+  rw [Finset.sum_div]
+  refine Finset.sum_congr rfl fun g _ ↦ ?_
+  -- The term of the trivial character is `1`, which is `|G|` times the uniform mass.
+  rw [TauCeti.sum_irreducibleCharacter_ne_one ℂ fun χ ↦
+      χ 1 * ((∑ x : G, (μ.real {x} : ℂ) * χ x) / χ 1) ^ t * χ g⁻¹,
+    ← card_mul_measureReal_mconvolutionPower_singleton_eq_sum μ hμ t g]
+  simp only [Pi.one_apply, mul_one, hsum, div_one, one_pow]
+  rw [eq_div_iff hG.ne', ← abs_of_pos hG, ← abs_mul, abs_of_pos hG, ← Real.norm_eq_abs,
+    ← Complex.norm_real]
+  congr 1
+  push_cast
+  field_simp
+
+/-- **When a random walk whose increments are constant on conjugacy classes is exactly uniform.**
+For a probability measure `μ` on a finite group, constant on conjugacy classes, the law `μ^{*t}` is
+uniform if and only if `r_χ^t = 0` for every nontrivial irreducible character `χ`, where
+`r_χ = ∑_x μ(x) χ(x) / χ(1)`. -/
+theorem mconvolutionPower_eq_uniformOfFinset_univ_iff (μ : Measure G) [IsProbabilityMeasure μ]
+    (hμ : ∀ g h, μ {h * g * h⁻¹} = μ {g}) (t : ℕ) :
+    μ.mconvolutionPower t = uniformOfFinset univ ↔
+      ∀ i, TauCeti.irreducibleCharacter ℂ i ≠ 1 →
+        ((∑ x, (μ.real {x} : ℂ) * TauCeti.irreducibleCharacter ℂ i x) /
+          TauCeti.irreducibleCharacter ℂ i 1) ^ t = 0 := by
+  classical
+  refine ⟨fun h i hi ↦ ?_, fun h ↦ ?_⟩
+  · -- Every term of Plancherel's identity vanishes.
+    have hP := card_mul_sum_sq_mconvolutionPower_sub_inv_card_eq μ hμ t
+    simp only [h, uniformOfFinset_univ_real_singleton, sub_self, ne_eq, OfNat.ofNat_ne_zero,
+      not_false_eq_true, zero_pow, Finset.sum_const_zero, mul_zero] at hP
+    have h0 := (Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ by positivity).1 hP.symm i (by simp [hi])
+    have hd : (TauCeti.characterDegree ℂ i : ℝ) ^ 2 ≠ 0 :=
+      pow_ne_zero 2 (Nat.cast_ne_zero.2 (TauCeti.characterDegree_pos ℂ i).ne')
+    rw [mul_comm 2 t, pow_mul, ← norm_pow] at h0
+    simpa [hd] using h0
+  · have hd := tvDist_mconvolutionPower_div_two_eq μ hμ t
+    rw [Finset.sum_eq_zero fun g _ ↦ ?_, zero_div, div_eq_zero_iff] at hd
+    · exact tvDist_eq_zero_iff.1 (hd.resolve_right two_ne_zero)
+    · rw [Finset.sum_eq_zero fun i hi ↦ ?_, norm_zero]
+      rw [h i (Finset.mem_filter.1 hi).2, mul_zero, zero_mul]
 
 open scoped Classical in
 /-- **Plancherel's identity for convolution powers on a commutative group.** On a commutative

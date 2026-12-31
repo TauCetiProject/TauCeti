@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.C2Domain.Basic
 import TauCeti.Analysis.Calculus.Gradient.GraphNormal
 import Mathlib.Analysis.Calculus.ContDiff.Comp
+import TauCeti.Topology.Frontier
 
 /-!
 # Kress's estimates for the normal of a `C²` domain
@@ -41,6 +42,8 @@ the cover glue the local constants; boundary points far apart are handled by `�
 * `Set.IsC2Domain.exists_norm_sub_le_two_mul_norm_add_smul_sub`: for a compact boundary, the
   points `x + t ν(x)` on the normal line through a boundary point `x` with `|t|` small satisfy
   `‖x - y‖ ≤ 2 ‖x + t ν(x) - y‖` for every boundary point `y`.
+* `Set.IsC2Domain.eventually_mapsTo_sub_and_add_smul_outerUnitNormal`: sufficiently short inward
+  and outward normal steps land in the domain and outside its closure, uniformly on the boundary.
 
 ## References
 
@@ -244,5 +247,47 @@ theorem exists_norm_sub_le_two_mul_norm_add_smul_sub {Ω : Set (WithLp 2 (ℝ ×
           nlinarith [sq_nonneg a, abs_nonneg L]
   have hw := norm_nonneg (x + t • Ω.outerUnitNormal x - y)
   nlinarith [abs_le.1 htp, sq_nonneg t, norm_nonneg (x - y)]
+
+open Filter Topology
+
+/-- For all sufficiently small positive steps, uniformly on a compact `C²` boundary, moving
+against the outer unit normal lands in the domain and moving along it lands outside the closure.
+This allows one to take one-sided limits along the normals with a common step size. -/
+theorem eventually_mapsTo_sub_and_add_smul_outerUnitNormal {Ω : Set (WithLp 2 (ℝ × E))}
+    (hΩ : Ω.IsC2Domain) (hc : IsCompact (frontier Ω)) :
+    ∀ᶠ t in 𝓝[>] (0 : ℝ),
+      MapsTo (fun x ↦ x - t • Ω.outerUnitNormal x) (frontier Ω) Ω ∧
+      MapsTo (fun x ↦ x + t • Ω.outerUnitNormal x) (frontier Ω) (closure Ω)ᶜ := by
+  obtain ⟨δ, hδ, hdist⟩ := hΩ.exists_norm_sub_le_two_mul_norm_add_smul_sub hc
+  filter_upwards [Ioc_mem_nhdsGT hδ] with t ht
+  have both (x) (hx : x ∈ frontier Ω) :
+      x - t • Ω.outerUnitNormal x ∈ Ω ∧ x + t • Ω.outerUnitNormal x ∉ closure Ω := by
+    have := (hΩ.isLipschitzDomainWith one_pos).isLipschitzDomain
+      |>.finiteDimensional_of_isCompact_frontier hc ⟨x, hx⟩
+    have hn := hΩ.isOuterUnitNormalAt_outerUnitNormal hx
+    have side (σ : ℝ) (hσ : |σ| = 1) (U : Set (WithLp 2 (ℝ × E))) (hU : frontier U ⊆ frontier Ω)
+        (hstart : ∀ᶠ s in 𝓝[>] (0 : ℝ), x + (σ * s) • Ω.outerUnitNormal x ∈ U) :
+        x + (σ * t) • Ω.outerUnitNormal x ∈ U := by
+      let f (s : ℝ) := x + (σ * s) • Ω.outerUnitNormal x
+      have hconn := (isPreconnected_Ioc (a := 0) (b := t)).image f (by unfold f; fun_prop)
+      obtain ⟨s, hsU, hs⟩ := (hstart.and (eventually_mem_set.mpr (Ioc_mem_nhdsGT ht.1))).exists
+      refine hconn.subset_of_disjoint_frontier ?_ ⟨f s, mem_image_of_mem f hs, hsU⟩
+        (mem_image_of_mem f (right_mem_Ioc.mpr ht.1))
+      rw [Set.disjoint_left]
+      rintro _ ⟨r, ⟨hr, hrt⟩, rfl⟩ hy
+      -- At a second boundary point the distance estimate would force the step to vanish.
+      have habs : |σ * r| = r := by rw [abs_mul, hσ, one_mul, abs_of_pos hr]
+      have h := hdist x hx (f r) (hU hy) (σ * r) (habs.trans_le (hrt.trans ht.2))
+      simp only [f, sub_self, norm_zero, mul_zero, norm_le_zero_iff, sub_eq_zero] at h
+      apply hr.ne'
+      simpa only [f, add_sub_cancel_left, norm_smul, Real.norm_eq_abs, habs, hn.norm_eq_one,
+        mul_one, sub_self, norm_zero] using congrArg (fun y ↦ ‖y - x‖) h.symm
+    constructor
+    · simpa [sub_eq_add_neg] using side (-1) (by simp) Ω Subset.rfl
+        (by simpa [sub_eq_add_neg] using hn.eventually_sub_smul_mem)
+    · simpa using side 1 (by simp) (closure Ω)ᶜ
+        (by rw [frontier_compl]; exact frontier_closure_subset)
+        (by simpa using hn.eventually_add_smul_notMem_closure)
+  exact ⟨fun x hx ↦ (both x hx).1, fun x hx ↦ (both x hx).2⟩
 
 end Set.IsC2Domain

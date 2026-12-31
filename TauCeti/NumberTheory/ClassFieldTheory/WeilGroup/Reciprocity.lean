@@ -73,14 +73,26 @@ def localWeilArtinEquiv : Kˣ ≃ₜ* TopologicalAbelianization (WeilGroup K) :=
 theorem localWeilArtinEquiv_apply (x : Kˣ) : localWeilArtinEquiv K x = weilArtinMap K x :=
   (rfl)
 
+/-- The inverse of the isomorphism `Kˣ ≃ₜ* W_K^ab` sends the Artin symbol of `x` to `x`. -/
+@[simp]
+theorem localWeilArtinEquiv_symm_weilArtinMap (x : Kˣ) :
+    (localWeilArtinEquiv K).symm (weilArtinMap K x) = x := by
+  rw [← localWeilArtinEquiv_apply, ContinuousMulEquiv.symm_apply_apply]
+
+/-- A class of `W_K^ab` is the Artin symbol of its image under the inverse of the isomorphism
+`Kˣ ≃ₜ* W_K^ab`. -/
+@[simp]
+theorem weilArtinMap_localWeilArtinEquiv_symm (w : TopologicalAbelianization (WeilGroup K)) :
+    weilArtinMap K ((localWeilArtinEquiv K).symm w) = w := by
+  rw [← localWeilArtinEquiv_apply, ContinuousMulEquiv.apply_symm_apply]
+
 /-- **Compatibility with the absolute local Artin map.** If a Weil element `w` represents
 `localWeilArtinEquiv K x` in `W_K^ab`, then its class in `G_K^ab` is the Artin symbol of `x`. -/
 theorem localWeilArtinEquiv_compat (x : Kˣ) (w : WeilGroup K)
     (hw : (QuotientGroup.mk w : TopologicalAbelianization (WeilGroup K)) =
       localWeilArtinEquiv K x) :
     (QuotientGroup.mk (weilToAbsolute K w) : Field.absoluteGaloisGroupAbelianization K) =
-      artinMap K x := by
-  rw [← weilToAbsoluteAbelianization_mk, hw, localWeilArtinEquiv_apply,
-    weilToAbsoluteAbelianization_weilArtinMap]
+      artinMap K x :=
+  mk_eq_weilArtinMap_iff.1 (hw.trans (localWeilArtinEquiv_apply K x))
 
 end TauCeti.ClassFieldTheory
