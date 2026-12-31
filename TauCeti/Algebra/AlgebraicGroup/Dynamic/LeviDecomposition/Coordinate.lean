@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Representability
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Representability
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.LeviDecomposition.Naturality
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Yoneda
 public import TauCeti.Algebra.AlgebraicGroup.Product
 public import TauCeti.RingTheory.Smooth.Retract
@@ -25,6 +26,9 @@ This is an equivalence of algebras: the direct-product Hopf structure on the ten
 does not in general give the parabolic group law. On points the forward coordinate map
 induces multiplication in the order unipotent, then Levi. The characteristic formula below
 specifies that map without unfolding its construction.
+
+In particular a closed subgroup contains `P` exactly when it contains `U` and `Z`
+(`BialgHom.le_parabolicDefiningHopfIdeal_iff`).
 
 ## References
 
@@ -297,5 +301,19 @@ instance formallySmooth_quotient_leviDefiningHopfIdeal (l : H →ₐc[R] Laurent
         l.parabolicCoordinateAlgEquiv.toAlgHom) ?_
   ext x
   simp
+
+/-- A closed subgroup contains the dynamic parabolic subgroup `P(λ)` exactly when it contains the
+dynamic Levi subgroup `Z(λ)` and the dynamic unipotent subgroup `U(λ)`. -/
+theorem le_parabolicDefiningHopfIdeal_iff {l : H →ₐc[R] LaurentPolynomial R} {I : HopfIdeal R H} :
+    I ≤ parabolicDefiningHopfIdeal l ↔
+      I ≤ leviDefiningHopfIdeal l ∧ I ≤ l.unipotentDefiningHopfIdeal := by
+  refine ⟨fun h ↦ ⟨h.trans (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal l),
+    h.trans (parabolicDefiningHopfIdeal_le_unipotentDefiningHopfIdeal l)⟩, fun ⟨hZ, hU⟩ ↦ ?_⟩
+  refine (HopfIdeal.le_iff_forall_quotientPointsSubgroup_le (H := .of R H) _ _).mpr fun A ↦ ?_
+  rw [quotientPointsSubgroup_parabolicDefiningHopfIdeal, ← unipotent_sup_levi,
+    ← quotientPointsSubgroup_leviDefiningHopfIdeal,
+    ← quotientPointsSubgroup_unipotentDefiningHopfIdeal]
+  exact sup_le (CommHopfAlgCat.quotientPointsSubgroup_le_of_le (.of R H) hU A)
+    (CommHopfAlgCat.quotientPointsSubgroup_le_of_le (.of R H) hZ A)
 
 end BialgHom
