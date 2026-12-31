@@ -30,11 +30,11 @@ isometric automorphism of `C[0, 1]` that fixes `1` and turns `x ^ λ` into `t ^ 
 sufficiency we may assume `λₖ ≥ 1`. Then for `q ≥ 1`
 `|x ^ q - ∑ (q cₖ / λₖ) x ^ λₖ| ≤ q ∫₀¹ |t ^ (q - 1) - ∑ cₖ t ^ (λₖ - 1)| dt`, which is at most `q`
 times the `L²` norm of the integrand; the `L²` theorem for the exponents `λₖ - 1` makes it small,
-and Weierstrass's theorem finishes. For the necessity, uniform approximation gives `L²`
-approximation of a power `x ^ q`, `0 < q < 1`, that is not among the `x ^ λₖ`, by the powers
-`x ^ λₖ` alone, since evaluation at `0` shows that the constant is small. The `L²` theorem gives
-`∑ₖ (2λₖ + 1) / ((2λₖ + 1) ^ 2 + 1) = ∞`, hence `∑ₖ 1 / λₖ = ∞`. The necessity needs
-neither distinct exponents nor the bound `δ`.
+and Weierstrass's theorem finishes. For the necessity, uniform approximation gives `L¹`
+approximation of every power `x ^ q`, `0 < q < 1`, by the powers `x ^ λₖ` alone, since evaluation
+at `0` shows that the constant is small; then
+`TauCeti.not_summable_one_div_of_forall_exists_eLpNorm_rpow_sub_lt`, a consequence of the `L²`
+theorem, gives `∑ₖ 1 / λₖ = ∞`. The necessity needs neither distinct exponents nor the bound `δ`.
 
 ## Main results
 
@@ -187,46 +187,13 @@ theorem not_summable_one_div_of_dense_span_one_rpow {f : ι → C(Icc (0 : ℝ) 
     (hf : ∀ k x, f k x = (x : ℝ) ^ lam k)
     (hd : Dense (span ℝ (insert 1 (range f)) : Set C(Icc (0 : ℝ) 1, ℝ))) :
     ¬Summable fun k ↦ 1 / lam k := by
-  intro hsum
-  -- Pass to the distinct nonzero exponents `R`, indexed through a section `σ` of `λ`.
-  set R : Set ℝ := range lam \ {0}
-  set σ : R → ι := fun r ↦ rangeSplitting lam ⟨r, r.property.1⟩
-  have hσ r : lam (σ r) = r := apply_rangeSplitting lam _
-  have hσinj : Injective σ := fun r r' h ↦ Subtype.ext (by rw [← hσ r, ← hσ r', h])
-  have hpos (r : R) : 0 < (r : ℝ) := by
-    refine lt_of_le_of_ne ?_ (Ne.symm r.property.2)
-    refine Real.nonneg_of_forall_rpow_le (M := ‖f (σ r)‖) fun δ hδ hδ1 ↦ ?_
-    simpa only [hf, hσ] using (f (σ r)).apply_le_norm ⟨δ, hδ.le, hδ1⟩
-  have hdR : Dense (span ℝ (insert 1 (range (f ∘ σ))) : Set C(Icc (0 : ℝ) 1, ℝ)) := by
-    refine hd.mono (span_le.2 ?_)
-    rintro _ (rfl | ⟨k, rfl⟩)
-    · exact subset_span (mem_insert _ _)
-    refine subset_span ?_
-    rcases eq_or_ne (lam k) 0 with h | h
-    · refine mem_insert_iff.2 (Or.inl (ContinuousMap.ext fun x ↦ ?_))
-      simp only [hf, h, Real.rpow_zero, one_apply]
-    · refine mem_insert_of_mem _ ⟨⟨lam k, ⟨k, rfl⟩, h⟩, ContinuousMap.ext fun x ↦ ?_⟩
-      simp only [comp_apply, hf, hσ]
-  have hsumR : Summable fun r : R ↦ 1 / (r : ℝ) := by
-    simpa only [comp_def, hσ] using hsum.comp_injective hσinj
-  -- A power `x ^ q`, `0 < q < 1`, with `q ∉ R`: only finitely many `r ∈ R` have `r ≤ 1`.
-  have hfin : {r : R | ¬1 / (r : ℝ) < 1}.Finite :=
-    Filter.eventually_cofinite.mp (hsumR.tendsto_cofinite_zero.eventually (gt_mem_nhds one_pos))
-  obtain ⟨q, ⟨hq0, hq1⟩, hqR⟩ := ((Ioo_infinite (zero_lt_one' ℝ)).sdiff (hfin.image (↑))).nonempty
-  rcases (forall_exists_eLpNorm_rpow_sub_lt_iff (lam := ((↑) : R → ℝ)) (q := q) (by linarith)
-      (fun r ↦ by linarith [hpos r]) Subtype.val_injective).1 (fun ε hε ↦
-        exists_eLpNorm_sub_sum_lt_of_dense_span_one_rpow
-          (fun r x ↦ by rw [comp_apply, hf, hσ]) hdR 2
-          (Real.continuous_rpow_const hq0.le).continuousOn (Real.zero_rpow hq0.ne') hε) with
-    ⟨r, hr⟩ | hns
-  · refine hqR ⟨r, ?_, hr⟩
-    simp only [mem_ofPred_eq, not_lt, hr]
-    rw [le_div_iff₀ hq0]
-    linarith
-  · refine hns (hsumR.of_nonneg_of_le (fun r ↦ ?_) fun r ↦ ?_) <;> have := hpos r
-    · positivity
-    rw [div_le_div_iff₀ (by positivity) this]
-    nlinarith
+  -- Each power `x ^ q`, `0 < q < 1`, vanishes at `0`, so the powers `x ^ λₖ` alone approximate it.
+  refine not_summable_one_div_of_forall_exists_eLpNorm_rpow_sub_lt le_rfl (fun k ↦ ?_)
+    fun q hq ε hε ↦ exists_eLpNorm_sub_sum_lt_of_dense_span_one_rpow hf hd 1
+      (Real.continuous_rpow_const hq.1.le).continuousOn (Real.zero_rpow hq.1.ne') hε
+  -- `λₖ ≥ 0`, since `x ^ λₖ` is bounded on `(0, 1]`.
+  refine neg_one_lt_zero.trans_le (Real.nonneg_of_forall_rpow_le (M := ‖f k‖) fun δ hδ hδ1 ↦ ?_)
+  simpa only [hf] using (f k).apply_le_norm ⟨δ, hδ.le, hδ1⟩
 
 /-- **The Müntz–Szász theorem in `C[0, 1]`.** For distinct exponents `λₖ ≥ δ > 0`, the span of
 the constant `1` and the powers `x ^ λₖ` is dense in `C([0, 1], ℝ)` exactly when

@@ -13,9 +13,7 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import TauCeti.Analysis.Approximation.Muntz.FullL2
 import TauCeti.Analysis.Approximation.Muntz.Szasz
 import TauCeti.Analysis.Distribution.TestFunction.Lp
-import TauCeti.Analysis.SpecialFunctions.Integrals.Rpow.Sum
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
-import TauCeti.MeasureTheory.Function.LpSeminorm.Const
 import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 
 /-!
@@ -33,13 +31,11 @@ alone is within `2ε`. Uniform approximation on `[0, 1]` is approximation in `L�
 `(0, 1)`, which are continuous and vanish at `0`, are dense in `Lᵖ[0, 1]`
 (`TestFunction.exists_seq_tendsto_eLpNorm_sub`).
 
-For the necessity, we may assume that the exponents are distinct. Approximating `t ^ q`, where
-`0 < q < 1` is not one of the `λₖ`, by `∑ cₖ t ^ λₖ` in `Lᵖ[0, 1]` and integrating over `[0, x]`
-approximates `x ^ (q + 1)` uniformly on `[0, 1]` by combinations of the powers `x ^ (λₖ + 1)`
-(`TauCeti.abs_rpow_sub_sum_le_of_eLpNorm_le`). The full Müntz theorem in `L²[0, 1]`
-(`TauCeti.forall_exists_eLpNorm_rpow_sub_lt_iff`) for these exponents then gives
-`∑ₖ (2λₖ + 3) / ((2λₖ + 3) ^ 2 + 1) = ∞`, so `∑ₖ 1 / λₖ` is not summable. The necessity needs
-neither distinct exponents, nor the bound `δ`, nor `p < ∞`.
+For the necessity, the powers `t ^ q`, `0 < q < 1`, are continuous, hence in `Lᵖ[0, 1]`, so they
+are limits of finite combinations of the `t ^ λₖ`; by
+`TauCeti.not_summable_one_div_of_forall_exists_eLpNorm_rpow_sub_lt`, a consequence of the full
+Müntz theorem in `L²[0, 1]`, `∑ₖ 1 / λₖ` is not summable. The necessity needs neither distinct
+exponents, nor the bound `δ`, nor `p < ∞`.
 
 ## Main results
 
@@ -111,78 +107,6 @@ private theorem forall_exists_eLpNorm_sub_lt_of_not_summable {p : ℝ≥0∞} (h
     _ = ENNReal.ofReal ε := by
         rw [← ENNReal.ofReal_add (by positivity) (by positivity), add_halves]
 
-/-- **The integration step.** If `t ^ q`, `q > -1`, is a limit in `Lᵖ[0, 1]`, `1 ≤ p`, of finite
-combinations of powers `t ^ λₖ` with `λₖ > -1`, then `x ^ (q + 1)` is a uniform limit on `[0, 1]`,
-hence a limit in `L²[0, 1]`, of finite combinations of the powers `x ^ (λₖ + 1)`. -/
-private theorem exists_eLpNorm_rpow_add_one_sub_lt {p : ℝ≥0∞} (hp : 1 ≤ p)
-    (hlam : ∀ k, -1 < lam k) {q : ℝ} (hq : -1 < q)
-    (h : ∀ ε > (0 : ℝ), ∃ s : Finset ι, ∃ c : ι → ℝ,
-      eLpNorm (fun t ↦ t ^ q - ∑ k ∈ s, c k * t ^ lam k) p (volume.restrict (Icc 0 1)) <
-        ENNReal.ofReal ε)
-    {ε : ℝ} (hε : 0 < ε) :
-    ∃ s : Finset ι, ∃ c : ι → ℝ,
-      eLpNorm (fun x ↦ x ^ (q + 1) - ∑ k ∈ s, c k * x ^ (lam k + 1)) 2
-        (volume.restrict (Icc 0 1)) < ENNReal.ofReal ε := by
-  have hq1 : 0 < q + 1 := by linarith
-  obtain ⟨s, c, hsc⟩ := h (ε / (2 * (q + 1))) (by positivity)
-  refine ⟨s, fun k ↦ (q + 1) * c k / (lam k + 1), (eLpNorm_le_ofReal_of_ae_norm_le
-    (C := (q + 1) * (ε / (2 * (q + 1)))) (by fun_prop) ((ae_restrict_iff' measurableSet_Icc).2
-      (.of_forall fun x hx ↦ ?_)) 2).trans_lt
-      ((ENNReal.ofReal_lt_ofReal_iff hε).2 (by field_simp; linarith))⟩
-  -- Pointwise, the error is `q + 1` times the integral over `[0, x]` of the `Lᵖ` error.
-  rw [Real.norm_eq_abs]
-  exact abs_rpow_sub_sum_le_of_eLpNorm_le (lam := fun k ↦ lam k + 1) hp hq1
-    (fun k _ ↦ by linarith [hlam k]) c (by positivity)
-    (by simpa only [add_sub_cancel_right] using hsc.le) hx
-
-/-- **Necessity for distinct exponents.** The case of distinct exponents of
-`not_summable_one_div_of_forall_exists_eLpNorm_sub_lt`. -/
-private theorem not_summable_one_div_of_injective {p : ℝ≥0∞} (hp : 1 ≤ p)
-    (hinj : Injective lam) (hlam : ∀ k, -1 < lam k)
-    (h : ∀ f : ℝ → ℝ, MemLp f p (volume.restrict (Icc 0 1)) → ∀ ε > (0 : ℝ),
-      ∃ s : Finset ι, ∃ c : ι → ℝ,
-        eLpNorm (fun x ↦ f x - ∑ k ∈ s, c k * x ^ lam k) p (volume.restrict (Icc 0 1)) <
-          ENNReal.ofReal ε) :
-    ¬Summable fun k ↦ 1 / lam k := by
-  intro hsum
-  -- Outside a finite set `E` of indices, `λₖ > 1`: `1 / λₖ → 0` and at most one `λₖ` is `0`.
-  set E : Set ι := {k | ¬|1 / lam k| < 1} ∪ lam ⁻¹' {0}
-  have hE : E.Finite :=
-    (eventually_cofinite.mp (hsum.tendsto_cofinite_zero.eventually
-      ((isOpen_lt continuous_abs continuous_const).mem_nhds (by simp)))).union
-      (subsingleton_singleton.preimage hinj).finite
-  have hgt k (hk : k ∉ E) : 1 < lam k := by
-    simp only [E, mem_union, mem_ofPred_eq, not_lt, Set.mem_preimage, mem_singleton_iff, not_or,
-      not_le] at hk
-    rw [abs_div, abs_one, div_lt_one (abs_pos.2 hk.2)] at hk
-    rcases lt_abs.1 hk.1 with h | h
-    · exact h
-    · linarith [hlam k]
-  -- Some `q ∈ (0, 1)` is not among the `λₖ`.
-  obtain ⟨q, ⟨hq0, hq1⟩, hqE⟩ := ((Ioo_infinite (zero_lt_one' ℝ)).sdiff (hE.image lam)).nonempty
-  have hq k : lam k ≠ q := by
-    rintro rfl
-    by_cases hk : k ∈ E
-    · exact hqE (mem_image_of_mem lam hk)
-    · linarith [hgt k hk]
-  -- `t ^ q` is continuous, hence in `Lᵖ[0, 1]`, so it has `Lᵖ` approximations by the `t ^ λₖ`,
-  -- which integrate to approximations of `x ^ (q + 1)` by the `x ^ (λₖ + 1)`.
-  have hmem : MemLp (fun t : ℝ ↦ t ^ q) p (volume.restrict (Icc 0 1)) :=
-    (Real.continuous_rpow_const hq0.le).memLp_restrict_of_isBounded (Metric.isBounded_Icc 0 1) p
-  have hL2 (ε : ℝ) (hε : 0 < ε) :=
-    exists_eLpNorm_rpow_add_one_sub_lt hp hlam (by linarith) (h _ hmem) hε
-  -- So the full Müntz theorem in `L²` applies to the exponents `λₖ + 1`.
-  rcases (forall_exists_eLpNorm_rpow_sub_lt_iff (lam := fun k ↦ lam k + 1) (q := q + 1)
-      (by linarith) (fun k ↦ by linarith [hlam k])
-      fun a b hab ↦ hinj (by simpa using hab)).1 hL2 with ⟨k, hk⟩ | hns
-  · exact hq k (by simpa using hk)
-  · refine hns (hsum.of_norm_bounded_eventually (eventually_cofinite.2 (hE.subset fun k hk ↦ ?_)))
-    by_contra hkE
-    have h1 := hgt k hkE
-    refine hk ?_
-    rw [Real.norm_of_nonneg (by positivity), div_le_div_iff₀ (by positivity) (by positivity)]
-    nlinarith
-
 /-- **Necessity in the `Lᵖ` Müntz theorem.** For `1 ≤ p` and exponents `λₖ > -1`, if every
 function in `Lᵖ[0, 1]` is a limit of finite combinations of the powers `x ^ λₖ`, then
 `∑ₖ 1 / λₖ` is not summable; a zero exponent contributes `1 / 0 = 0` to the series. The exponents
@@ -193,25 +117,10 @@ theorem not_summable_one_div_of_forall_exists_eLpNorm_sub_lt {p : ℝ≥0∞} (h
       ∃ s : Finset ι, ∃ c : ι → ℝ,
         eLpNorm (fun x ↦ f x - ∑ k ∈ s, c k * x ^ lam k) p (volume.restrict (Icc 0 1)) <
           ENNReal.ofReal ε) :
-    ¬Summable fun k ↦ 1 / lam k := by
-  classical
-  intro hsum
-  -- Pass to the distinct exponents, indexed by `range lam`.
-  refine not_summable_one_div_of_injective (lam := ((↑) : range lam → ℝ)) hp
-    Subtype.val_injective (Subtype.forall.2 (forall_mem_range.2 hlam)) (fun f hf ε hε ↦ ?_) ?_
-  · obtain ⟨s, c, hsc⟩ := h f hf ε hε
-    -- Collect the coefficients of equal exponents.
-    refine ⟨s.image (rangeFactorization lam),
-      fun r ↦ ∑ k ∈ s with rangeFactorization lam k = r, c k, ?_⟩
-    convert hsc using 4 with x
-    rw [← Finset.sum_fiberwise_of_maps_to (g := rangeFactorization lam)
-      fun k hk ↦ Finset.mem_image_of_mem _ hk]
-    refine Finset.sum_congr rfl fun r _ ↦ ?_
-    rw [Finset.sum_mul]
-    refine Finset.sum_congr rfl fun k hk ↦ ?_
-    rw [← (Finset.mem_filter.1 hk).2, subtypeVal_rangeFactorization]
-  · simpa only [comp_def, apply_rangeSplitting] using
-      hsum.comp_injective (rangeSplitting_injective lam)
+    ¬Summable fun k ↦ 1 / lam k :=
+  not_summable_one_div_of_forall_exists_eLpNorm_rpow_sub_lt hp hlam fun _ hq ↦
+    h _ ((Real.continuous_rpow_const hq.1.le).memLp_restrict_of_isBounded
+      (Metric.isBounded_Icc 0 1) p)
 
 /-- **The Müntz theorem in `Lᵖ[0, 1]`.** For `1 ≤ p < ∞` and distinct exponents `λₖ`, each `0` or
 at least some `δ > 0`, every function in `Lᵖ[0, 1]` is a limit of finite combinations of the
