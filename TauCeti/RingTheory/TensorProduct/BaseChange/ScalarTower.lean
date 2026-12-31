@@ -12,7 +12,8 @@ public import TauCeti.Algebra.TensorProduct.BaseChange
 
 The comparison equivalence inserts a scalar extension into one factor. On pure tensors,
 the forward map inserts a unit and the inverse moves the middle scalar to the last factor.
-The comparison is natural in the last factor. It turns the conjugation of a map between scalar
+The comparison is natural in the last factor, and the last factor may be replaced by an isomorphic
+algebra over the base ring. The comparison turns the conjugation of a map between scalar
 extensions by a scalar automorphism into the conjugation by a semilinear map of the last factor.
 -/
 
@@ -107,5 +108,35 @@ theorem insertBaseChangeLeft_symm_map_scalarConj {B : Type*} [Semiring B] [Algeb
       simp only [TauCeti.ScalarAut.smul_add_tensor, _root_.TensorProduct.add_tmul, map_add, hx, hy]
 
 end ScalarTower
+
+section Congr
+
+variable (S A : Type*) {R T T' : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S]
+    [Semiring A] [Algebra R A] [Semiring T] [Algebra R T] [Algebra S T] [IsScalarTower R S T]
+    [Semiring T'] [Algebra R T']
+
+/-- For an isomorphism `e : T' ≃ T` over `R` onto an algebra over `S`, the comparison
+`A ⊗[R] T' ≃ (S ⊗[R] A) ⊗[S] T`, `a ⊗ t ↦ (1 ⊗ a) ⊗ e t`. -/
+noncomputable def congrInsertBaseChangeLeft (e : T' ≃ₐ[R] T) :
+    A ⊗[R] T' ≃ₐ[R] (S ⊗[R] A) ⊗[S] T :=
+  (congr .refl e).trans (insertBaseChangeLeft R S A T)
+
+variable {A}
+
+/-- On pure tensors the intermediate scalar is one. -/
+@[simp]
+theorem congrInsertBaseChangeLeft_tmul (e : T' ≃ₐ[R] T) (a : A) (t : T') :
+    congrInsertBaseChangeLeft S A e (a ⊗ₜ[R] t) = ((1 : S) ⊗ₜ[R] a) ⊗ₜ[S] e t := by
+  simp [congrInsertBaseChangeLeft]
+
+variable {S}
+
+/-- The inverse moves the middle scalar to the last tensor factor. -/
+@[simp]
+theorem congrInsertBaseChangeLeft_symm_tmul (e : T' ≃ₐ[R] T) (s : S) (a : A) (t : T) :
+    (congrInsertBaseChangeLeft S A e).symm ((s ⊗ₜ[R] a) ⊗ₜ[S] t) = a ⊗ₜ[R] e.symm (s • t) := by
+  simp [congrInsertBaseChangeLeft]
+
+end Congr
 
 end Algebra.TensorProduct
