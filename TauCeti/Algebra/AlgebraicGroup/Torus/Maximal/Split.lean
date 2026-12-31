@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Functoriality
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Specialization
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Iso
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Character.Lattice
 import TauCeti.Algebra.AlgebraicGroup.Torus.AlgebraicallyClosed
@@ -15,7 +16,7 @@ import TauCeti.Algebra.AlgebraicGroup.Torus.Existence
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.BaseChange
 
 /-!
-# Maximal tori over an algebraically closed field are chosen split maximal tori
+# Existence of chosen split maximal tori
 
 Over an algebraically closed field `k` every torus is split
 (`TauCeti.torusCommHopfAlgProperty.split`), and a maximal torus stays maximal after every
@@ -25,6 +26,10 @@ fibre. So a maximal torus of an affine group of finite type over `k` is the toru
 maximal tori exist (`TauCeti.HopfIdeal.exists_isMaximalTorus`), every affine group of finite type
 over `k` has a chosen split maximal torus.
 
+Over an arbitrary field `F` an affine group of finite type need not have a split maximal torus, but
+it acquires one over a finite extension of `F`: the closed immersion of a split maximal torus of
+the group over an algebraic closure of `F` is given by finitely many coefficients.
+
 ## Main declarations
 
 * `TauCeti.HopfIdeal.IsMaximalTorus.exists_splitMaximalTorus`: over an algebraically closed
@@ -32,8 +37,14 @@ over `k` has a chosen split maximal torus.
   of the character lattice of the torus.
 * `TauCeti.SplitMaximalTorus.isMaximalTorus_definingIdeal`: conversely, over any field, a chosen
   split maximal torus is a maximal torus.
+* `TauCeti.torusCommHopfAlgProperty.splitTorusCommHopfAlgProperty_iff_exists_splitMaximalTorus`: a
+  torus over a field is split exactly when it has a chosen split maximal torus.
 * `TauCeti.SplitMaximalTorus.exists_nonempty_of_isAlgClosed`: every affine group of finite type
   over an algebraically closed field has a chosen split maximal torus of some rank.
+* `TauCeti.SplitMaximalTorus.exists_finiteDimensional_descent`: a split maximal torus over an
+  algebraic extension is the base change of one over a finite extension of the ground field.
+* `TauCeti.SplitMaximalTorus.exists_finiteDimensional_nonempty_baseChange`: every affine group of
+  finite type over a field has a split maximal torus over a finite extension.
 
 ## References
 
@@ -88,6 +99,29 @@ theorem SplitMaximalTorus.isMaximalTorus_definingIdeal {r : ℕ} (T : SplitMaxim
     (T.splitTorus_quotient.torus k _) (HopfIdeal.map_id _)
     (T.isMaximalTorus_geometricFiber (AlgebraicClosure k))
 
+omit [IsAlgClosed k] in
+/-- A torus over a field is split exactly when it has a chosen split maximal torus, which is then
+the whole group. -/
+theorem torusCommHopfAlgProperty.splitTorusCommHopfAlgProperty_iff_exists_splitMaximalTorus
+    {T : FiniteTypeCommHopfAlgCat.{u, u} k} (hT : torusCommHopfAlgProperty k T) :
+    splitTorusCommHopfAlgProperty k T ↔ ∃ r : ℕ, Nonempty (SplitMaximalTorus k T.obj r) := by
+  constructor
+  · rw [splitTorusCommHopfAlgProperty_iff]
+    rintro ⟨r, ⟨i⟩⟩
+    let e := (ObjectProperty.ι _).mapIso i
+    have he : Function.Bijective e.inv.hom := ConcreteCategory.bijective_of_isIso e.inv
+    refine ⟨r, ⟨⟨e.inv, he.2, fun K _ _ _ ↦ ?_⟩⟩⟩
+    rw [(HopfIdeal.kerOfSurjective_eq_bot_iff _ he.2).mpr he.1]
+    exact HopfIdeal.isMaximalTorus_baseChangeHopfIdeal_bot hT K
+  · rintro ⟨r, ⟨S⟩⟩
+    have hbot : S.definingIdeal = ⊥ := le_bot_iff.mp
+      (((HopfIdeal.isMaximalTorus_iff _ _ _).mp S.isMaximalTorus_definingIdeal).2 ⊥
+        (HopfIdeal.isMaximalTorus_bot hT).torus bot_le)
+    have hS := S.splitTorus_quotient
+    rw [hbot] at hS
+    exact (splitTorusCommHopfAlgProperty k).prop_of_iso
+      (FiniteTypeCommHopfAlgCat.quotientBotIso T) hS
+
 /-- **Every affine group of finite type over an algebraically closed field has a chosen split
 maximal torus** of some rank. -/
 theorem SplitMaximalTorus.exists_nonempty_of_isAlgClosed :
@@ -96,5 +130,61 @@ theorem SplitMaximalTorus.exists_nonempty_of_isAlgClosed :
     (⟨H, (finiteTypeCommHopfAlgProperty_iff H).2 inferInstance⟩ : FiniteTypeCommHopfAlgCat k)
   let ⟨T, _⟩ := hI.exists_splitMaximalTorus
   ⟨_, ⟨T⟩⟩
+
+section Descent
+
+variable {F : Type u} [Field F] {G : CommHopfAlgCat.{u} F} [Algebra.FiniteType F G]
+
+/-- **A split maximal torus over an algebraic extension is defined over a finite extension.** Let
+`G` be an affine group of finite type over a field `F`, and `Ω` an algebraic extension of `F`. Every
+parametrized split maximal torus of `G_Ω` is the base change of a parametrized split maximal torus
+of `G_L`, for some finite subextension `L` of `Ω / F`. -/
+theorem SplitMaximalTorus.exists_finiteDimensional_descent {Ω : Type u} [Field Ω] [Algebra F Ω]
+    [Algebra.IsAlgebraic F Ω] {r : ℕ}
+    (T : SplitMaximalTorus Ω (CommHopfAlgCat.baseChange (K := Ω) G) r) :
+    ∃ (L : IntermediateField F Ω) (_ : FiniteDimensional F L)
+      (T' : SplitMaximalTorus L (CommHopfAlgCat.baseChange (K := L) G) r),
+      (T'.baseChange Ω).comapOfIso (CommHopfAlgCat.baseChangeTowerIso (E := L) F Ω G).symm = T := by
+  -- The coordinate map is defined over a finitely generated subalgebra, which is a finite field
+  -- extension of `F` because `Ω` is algebraic.
+  obtain ⟨L, hL, φ, hφ, hbase⟩ : ∃ (L : IntermediateField F Ω) (_ : FiniteDimensional F L)
+      (φ : CommHopfAlgCat.baseChange (K := L) G ⟶ (DiagonalizableGroup.coordinateRing L
+        (SplitTorus.characterGroup (ULift.{u} (Fin r)))).obj), Function.Surjective φ.hom ∧
+      (CommHopfAlgCat.baseChangeTowerIso (E := L) F Ω G).inv ≫
+        CommHopfAlgCat.baseChangeMap (K := Ω) φ ≫
+          (DiagonalizableGroup.baseChangeCoordinateHopfAlgebraIso L Ω _).hom = T.coordinateMap := by
+    obtain ⟨A, hA, φ, hφ, hbase⟩ :=
+      DiagonalizableGroup.exists_fg_subalgebra_descent T.coordinateMap
+    have : Algebra.FiniteType F A := A.fg_iff_finiteType.mp hA
+    exact ⟨A.toIntermediateField' (Subalgebra.isField_of_algebraic A),
+      Algebra.IsIntegral.finite (R := F) (A := A), φ, hφ T.surjective, hbase⟩
+  -- The descended torus is maximal over an algebraic closure of `Ω`, hence over every extension
+  -- field of `L`.
+  let e := CommHopfAlgCat.baseChangeTowerIso (E := L) F Ω G
+  have hideal : (T.comapOfIso e).definingIdeal = CommHopfAlgCat.baseChangeHopfIdeal (K := Ω)
+      (HopfIdeal.kerOfSurjective φ.hom hφ) := by
+    rw [definingIdeal_comapOfIso, T.definingIdeal_eq_kerOfSurjective,
+      ← CommHopfAlgCat.map_baseChangeHopfIdeal_kerOfSurjective e _ hφ T.surjective hbase,
+      HopfIdeal.comapOfSurjective_map_of_bijective _ _ (ConcreteCategory.bijective_of_isIso _)]
+  have hmax := (T.comapOfIso e).isMaximalTorus_geometricFiber (AlgebraicClosure Ω)
+  rw [hideal, HopfIdeal.isMaximalTorus_baseChangeHopfIdeal_baseChangeHopfIdeal_iff] at hmax
+  have : Algebra.IsAlgebraic L (AlgebraicClosure Ω) := .trans L Ω _
+  refine ⟨L, hL, ⟨φ, hφ, fun K _ _ _ ↦
+    HopfIdeal.isMaximalTorus_baseChangeHopfIdeal_of_isAlgClosed (AlgebraicClosure Ω) hmax K⟩, ?_⟩
+  ext1
+  rw [comapOfIso_coordinateMap, baseChange_coordinateMap, Iso.symm_hom, hbase]
+
+variable (F G) in
+/-- **Every affine group of finite type over a field acquires a split maximal torus over a finite
+extension** of the field. -/
+theorem SplitMaximalTorus.exists_finiteDimensional_nonempty_baseChange :
+    ∃ (L : IntermediateField F (AlgebraicClosure F)) (_ : FiniteDimensional F L) (r : ℕ),
+      Nonempty (SplitMaximalTorus L (CommHopfAlgCat.baseChange (K := L) G) r) :=
+  let ⟨r, ⟨T⟩⟩ := exists_nonempty_of_isAlgClosed
+    (k := AlgebraicClosure F) (H := CommHopfAlgCat.baseChange (K := AlgebraicClosure F) G)
+  let ⟨L, hL, T', _⟩ := T.exists_finiteDimensional_descent
+  ⟨L, hL, r, ⟨T'⟩⟩
+
+end Descent
 
 end TauCeti

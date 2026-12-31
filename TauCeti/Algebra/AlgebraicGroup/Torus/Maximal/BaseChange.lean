@@ -26,6 +26,8 @@ In the other direction, let `k` be an arbitrary field and `L / k` an algebraic e
 subgroup of `G` which becomes a maximal torus of `G_L` is a maximal torus of `G`, and here it need
 not be assumed to be a torus over `k`. This applies to the absolute root datum of a reductive group
 (`TauCeti.AbsoluteRootData`), whose torus is given only as maximal over the algebraic closure.
+Combining both directions, a closed subgroup of `G` which becomes a maximal torus over an algebraic
+closure of `k` becomes a maximal torus over every extension field of `k`.
 
 Finally, let `T` be a closed subgroup of an affine group of finite type over a commutative ring `R`
 which is a split torus. If its points over an algebraically closed `R`-algebra `k` are a maximal
@@ -48,6 +50,8 @@ injective (`RingHom.injective_of_surjective_of_isNoetherianRing`), so `T_K = T'`
   torus stays maximal after any field extension.
 * `TauCeti.HopfIdeal.IsMaximalTorus.of_baseChange_of_isAlgebraic`: a closed subgroup which becomes a
   maximal torus after an algebraic extension is a maximal torus.
+* `TauCeti.HopfIdeal.isMaximalTorus_baseChangeHopfIdeal_of_isAlgClosed`: a closed subgroup which
+  becomes a maximal torus over an algebraic closure becomes one over every extension field.
 * `TauCeti.HopfIdeal.isMaximalTorus_baseChangeHopfIdeal_of_maximal_points`: a split torus over a
   ring is maximal on a geometric fiber if its points there are a maximal commutative subgroup.
 
@@ -194,6 +198,31 @@ theorem IsMaximalTorus.of_baseChange_of_isAlgebraic {L : Type u} [Field L] [Alge
       (CommHopfAlgCat.baseChangeHopfIdeal (K := L) I)) : IsMaximalTorus k H I :=
   isMaximalTorus_of_baseChange I _ (Iso.refl _)
     (.of_quotient_baseChangeHopfIdeal hI.torus) (map_id _) hI
+
+/-- **Maximality of a torus on one geometric fiber gives it over every extension field.** Let `L`
+be an algebraically closed algebraic extension of the field `k`. If a closed subgroup of an affine
+group of finite type over `k` becomes a maximal torus over `L`, then it becomes a maximal torus
+over every field extension `K` of `k`. Neither field is assumed to contain the other. -/
+theorem isMaximalTorus_baseChangeHopfIdeal_of_isAlgClosed (L : Type u) [Field L] [Algebra k L]
+    [Algebra.IsAlgebraic k L] [IsAlgClosed L]
+    (hI : IsMaximalTorus L (CommHopfAlgCat.baseChange (K := L) H)
+      (CommHopfAlgCat.baseChangeHopfIdeal (K := L) I)) (K : Type u) [Field K] [Algebra k K] :
+    IsMaximalTorus K (CommHopfAlgCat.baseChange (K := K) H)
+      (CommHopfAlgCat.baseChangeHopfIdeal (K := K) I) := by
+  have hT : torusCommHopfAlgProperty k
+      (FiniteTypeCommHopfAlgCat.quotient (FiniteTypeCommHopfAlgCat.of k H) I) :=
+    .of_quotient_baseChangeHopfIdeal hI.torus
+  let Ω := AlgebraicClosure K
+  -- Embed `L` in an algebraic closure `Ω` of `K`, and extend from `L` to `Ω`.
+  let _ : Algebra L Ω := (IsAlgClosed.lift : L →ₐ[k] Ω).toRingHom.toAlgebra
+  have : IsScalarTower k L Ω :=
+    .of_algebraMap_eq' (IsAlgClosed.lift : L →ₐ[k] Ω).comp_algebraMap.symm
+  -- Then descend from `Ω` to `K`.
+  refine isMaximalTorus_of_baseChange _ _ (CommHopfAlgCat.baseChangeTowerIso (E := K) k Ω H)
+    (torusCommHopfAlgProperty.quotient_baseChangeHopfIdeal K hT) ?_
+    ((isMaximalTorus_baseChangeHopfIdeal_baseChangeHopfIdeal_iff (E := L) Ω).mp (hI.baseChange Ω))
+  rw [CommHopfAlgCat.baseChangeHopfIdeal_baseChangeHopfIdeal (E := K) k Ω I]
+  exact map_comapOfSurjective _ _ _
 
 end HopfIdeal
 

@@ -9,6 +9,7 @@ public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Map
 public import TauCeti.FieldTheory.Galois.Restriction
 public import TauCeti.NumberTheory.NumberField.LocalGlobal.DecompositionGroup
 public import TauCeti.NumberTheory.LocalField.Unramified.Inertia.SeparableClosure
+public import TauCeti.NumberTheory.LocalField.Unramified.Lattice
 public import TauCeti.NumberTheory.NumberField.Discriminant.RamifiedSupport.Basic
 import TauCeti.NumberTheory.NumberField.LocalGlobal.Semilocal.Basic
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Semilocal
@@ -54,6 +55,9 @@ Galois cohomology.
   along every embedding of separable closures.
 * `AlgHom.mem_fixingSubgroup_fieldRange_of_forall_apply_algebraMap`: an automorphism over `K_v`
   fixing the image of a number field `L` under `τ' : L_w →ₐ[K_v] Ω` fixes all of `τ'.fieldRange`.
+* `AlgHom.exists_finiteUnramifiedSubextension_of_notMem_ramifiedSupport`: at a place outside the
+  ramified support of `L/K`, every embedding of `L` over `K` in an extension field of `K_v` has
+  image in a finite unramified extension of `K_v`.
 
 ## References
 
@@ -189,6 +193,33 @@ theorem mem_fixingSubgroup_fieldRange_of_forall_apply_algebraMap {K L Ω : Type*
   rw [htmul]
   simp only [map_mul, AlgHom.commutes, AlgEquiv.commutes, hfixL]
 
+/-- **A number field embeds in an unramified extension of the completion at an unramified place.**
+Let `L/K` be an extension of number fields and `v` a finite place of `K` outside its ramified
+support. Every `K`-embedding of `L` into an extension field `Ω` of `K_v` has image in a finite
+unramified subextension of `Ω / K_v`. -/
+theorem exists_finiteUnramifiedSubextension_of_notMem_ramifiedSupport {K L Ω : Type*} [Field K]
+    [NumberField K] [Field L] [NumberField L] [Algebra K L] {v : HeightOneSpectrum (𝓞 K)}
+    (hv : v ∉ TauCeti.NumberField.ramifiedSupport K L) [Field Ω] [Algebra (v.adicCompletion K) Ω]
+    [Algebra K Ω] [IsScalarTower K (v.adicCompletion K) Ω] (φ : L →ₐ[K] Ω) :
+    ∃ M : FiniteUnramifiedSubextension (v.adicCompletion K) Ω, ∀ x, φ x ∈ M.val := by
+  obtain ⟨w, hw, φ', hφ⟩ := exists_algHom_adicCompletion_eq L v φ
+  -- Register the instance that `w` lies over `v` for the unramifiedness results below.
+  have hLiesOver : w.asIdeal.LiesOver v.asIdeal := hw
+  have : Algebra.IsUnramifiedAt (𝓞 K) w.asIdeal :=
+    TauCeti.NumberField.isUnramifiedAway_ramifiedSupport v hv w.asIdeal
+  have : IsUnramified (v.adicCompletion K) (w.adicCompletion L) :=
+    HeightOneSpectrum.isUnramified_adicCompletion_of_isUnramifiedAt v w
+  have : Module.Finite (v.adicCompletion K) (w.adicCompletion L) :=
+    finite_of_valuativeExtension _ _
+  have : Module.Finite (v.adicCompletion K) φ'.fieldRange :=
+    .equiv φ'.equivFieldRange.toLinearEquiv
+  have hle : φ'.fieldRange ≤ maximalUnramifiedExtension (v.adicCompletion K) Ω := by
+    rw [φ'.fieldRange_eq_unramifiedExtension]
+    exact unramifiedExtension_le_maximalUnramifiedExtension _ _ _
+  exact ⟨⟨φ'.fieldRange,
+    (isFiniteUnramifiedSubextension_iff_finite_and_le_maximalUnramifiedExtension _ _ _).mpr
+      ⟨inferInstance, hle⟩⟩, fun x ↦ ⟨_, (hφ x).symm⟩⟩
+
 end AlgHom
 
 namespace IntermediateField
@@ -206,24 +237,10 @@ theorem absoluteGaloisGroupMap_mem_fixingSubgroup_of_notMem_ramifiedSupport
     {g : AbsoluteGaloisGroup (v.adicCompletion K)}
     (hg : g ∈ separableClosureInertiaSubgroup (v.adicCompletion K)) :
     absoluteGaloisGroupMap τ g ∈ E.fixingSubgroup := by
-  obtain ⟨w, hw, τ', hτ⟩ := exists_algHom_adicCompletion_eq E v
+  obtain ⟨M, hM⟩ := AlgHom.exists_finiteUnramifiedSubextension_of_notMem_ramifiedSupport hv
     (τ.comp (IsScalarTower.toAlgHom K E (SeparableClosure K)))
-  -- Register the instance that `w` lies over `v` for the unramifiedness results below.
-  have hLiesOver : w.asIdeal.LiesOver v.asIdeal := hw
-  have : Algebra.IsUnramifiedAt (𝓞 K) w.asIdeal :=
-    NumberField.isUnramifiedAway_ramifiedSupport v hv w.asIdeal
-  have : IsUnramified (v.adicCompletion K) (w.adicCompletion E) :=
-    HeightOneSpectrum.isUnramified_adicCompletion_of_isUnramifiedAt v w
-  have hrange : τ'.fieldRange ≤
-      maximalUnramifiedExtension (v.adicCompletion K)
-        (SeparableClosure (v.adicCompletion K)) := by
-    rw [τ'.fieldRange_eq_unramifiedExtension]
-    exact unramifiedExtension_le_maximalUnramifiedExtension _ _ _
-  have hg' : g ∈ τ'.fieldRange.fixingSubgroup :=
-    IntermediateField.fixingSubgroup_antitone hrange
-      ((separableClosureInertiaSubgroup_eq_fixingSubgroup _).le hg)
-  have hle := E.fixingSubgroup_le_comap_absoluteGaloisGroupMap τ'.fieldRange τ
-    (fun x hx ↦ ⟨algebraMap E (w.adicCompletion E) ⟨x, hx⟩, (hτ ⟨x, hx⟩).symm⟩)
-  exact hle hg'
+  exact E.fixingSubgroup_le_comap_absoluteGaloisGroupMap M.val τ (fun x hx ↦ hM ⟨x, hx⟩)
+    (IntermediateField.fixingSubgroup_antitone M.le_maximalUnramifiedExtension
+      ((separableClosureInertiaSubgroup_eq_fixingSubgroup _).le hg))
 
 end IntermediateField
