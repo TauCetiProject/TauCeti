@@ -109,7 +109,7 @@ theorem ContinuousLinearMap.IsControlProcess.isElementaryIntegralExtension_stoch
   tendstoUcp hW hΦ h_le h_lim := hA.tendstoUcp_stochIntegral hX hX_rc hW
     (hΦ.norm.of_tendsto (fun n ↦ (hW n).isStronglyPredictable) (fun n t _ ω ↦ h_le n t ω) h_lim)
     (fun T ↦ ae_of_all _ fun ω ↦ hΦ.norm.lintegral_ne_top ω T)
-    (ae_of_all _ fun ω ↦ .of_forall fun n ↦ ae_of_all _ fun t ↦ h_le n t ω)
+    (fun _ ↦ ae_of_all _ fun ω ↦ .of_forall fun n ↦ ae_of_all _ fun t ↦ h_le n t ω)
     (ae_of_all _ fun ω ↦ ae_of_all _ fun t ↦ h_lim t ω)
 
 /-- **Uniqueness of the stochastic integral.** Every extension `I` of the elementary integral

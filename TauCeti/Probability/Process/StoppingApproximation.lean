@@ -45,9 +45,13 @@ The same approximation shows that a process with measurable coordinates and pseu
 Borel values is almost-everywhere measurable at any stopping time when its paths are almost surely
 right-continuous at the finite stopped time
 (`MeasureTheory.IsStoppingTime.aemeasurable_stoppedValue`), without adaptation or a
-finite-measure assumption. On a second-countable linear order, the same argument shows that a
-process with almost everywhere strongly measurable values keeps such values when it is stopped at a
-stopping time, if its paths are almost surely right-continuous at the time of evaluation
+finite-measure assumption. On a second-countable linear order, the same argument shows that the
+value at a stopping time of a process with almost everywhere strongly measurable values is almost
+everywhere strongly measurable, if its paths are almost surely right-continuous at the finite
+stopped time
+(`MeasureTheory.IsStoppingTime.aestronglyMeasurable_stoppedValue_of_continuousWithinAt`). Hence such
+a process keeps almost everywhere strongly measurable values when it is stopped at a stopping time,
+if its paths are almost surely right-continuous at the time of evaluation
 (`MeasureTheory.IsStoppingTime.aestronglyMeasurable_stoppedProcess_of_continuousWithinAt`), in
 particular if they are almost surely right-continuous
 (`MeasureTheory.IsStoppingTime.aestronglyMeasurable_stoppedProcess`).
@@ -351,6 +355,36 @@ theorem exists_seq_antitone_finite_range_tendsto_of_le_const {Ω ι : Type*} [Li
   · simpa only [min_eq_left (hb ω)] using
       (hlim ω).min (tendsto_const_nhds (x := (t : WithTop ι)))
 
+/-- Let `X` be a process with almost everywhere strongly measurable values and `τ` a stopping time.
+If the paths of `X` are almost surely right-continuous at the time `τ` when it is finite, then the
+value of `X` at `τ` is almost everywhere strongly measurable. The process need not be adapted, and
+the stopping time may be infinite. -/
+theorem aestronglyMeasurable_stoppedValue_of_continuousWithinAt {Ω ι E : Type*} [LinearOrder ι]
+    [Nonempty ι] [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
+    [TopologicalSpace E] [TopologicalSpace.PseudoMetrizableSpace E] {mΩ : MeasurableSpace Ω}
+    {P : Measure Ω} {ℱ : Filtration ι mΩ} {τ : Ω → WithTop ι} {X : ι → Ω → E}
+    (hτ : IsStoppingTime ℱ τ) (hX : ∀ t, AEStronglyMeasurable (X t) P)
+    (hX_rc : ∀ᵐ ω ∂P, τ ω ≠ ⊤ →
+      ContinuousWithinAt (X · ω) (Ici (τ ω).untopA) (τ ω).untopA) :
+    AEStronglyMeasurable (stoppedValue X τ) P := by
+  obtain ⟨σ, hσ, hfin, -, hle, hlim⟩ := hτ.exists_seq_antitone_finite_range_tendsto
+  refine aestronglyMeasurable_of_tendsto_ae atTop (f := fun n ↦ stoppedValue X (σ n))
+    (fun n ↦ ?_) (hX_rc.mono fun ω hω ↦ ?_)
+  · -- the time `σ n` takes countably many values, and `X` may be modified at each of them
+    have hσ_stop : IsStoppingTime (Filtration.const ι mΩ le_rfl) (σ n) := fun s ↦ ℱ.le s _ (hσ n s)
+    have h_meas := (StronglyAdapted.stronglyMeasurable_stoppedValue_of_countable_range
+      (ℱ := Filtration.const ι mΩ le_rfl) (fun s ↦ (hX s).stronglyMeasurable_mk) hσ_stop
+      (hfin n).countable).mono hσ_stop.measurableSpace_le
+    exact ⟨_, h_meas,
+      stoppedValue_ae_eq_of_countable_range (fun s ↦ (hX s).ae_eq_mk) (hfin n).countable⟩
+  · by_cases hτω : τ ω = ⊤
+    · -- the approximating times are infinite as well
+      have h (n : ℕ) : stoppedValue X (σ n) ω = stoppedValue X τ ω := by
+        simp only [stoppedValue, hτω, top_le_iff.1 (hτω.symm.trans_le (hle n ω))]
+      simpa only [h] using tendsto_const_nhds
+    · exact TauCeti.tendsto_stoppedValue_of_tendsto_of_le X hτω (hlim ω) (.of_forall (hle · ω))
+        (hω hτω)
+
 /-- Let `X` be a process with almost everywhere strongly measurable values, `τ` a stopping time and
 `t` a time. If the paths of `X` are almost surely right-continuous at the time `min t τ`, then the
 value at `t` of `X` stopped at `τ` is almost everywhere strongly measurable. The process need not be
@@ -363,20 +397,9 @@ theorem aestronglyMeasurable_stoppedProcess_of_continuousWithinAt {Ω ι E : Typ
     (hX_rc : ∀ᵐ ω ∂P, ContinuousWithinAt (X · ω) (Ici (min (t : WithTop ι) (τ ω)).untopA)
       (min (t : WithTop ι) (τ ω)).untopA) :
     AEStronglyMeasurable (stoppedProcess X τ t) P := by
-  obtain ⟨σ, hσ, hfin, -, hle, hlim⟩ := hτ.exists_seq_antitone_finite_range_tendsto
-  refine aestronglyMeasurable_of_tendsto_ae atTop (fun n ↦ ?_) <| hX_rc.mono fun ω hω ↦
-    TauCeti.tendsto_stoppedProcess_of_tendsto_of_le X t (hlim ω) (.of_forall (hle · ω)) hω
-  -- the time `min t (σ n)` takes countably many values, and `X` may be modified at each of them
-  let ρ (ω : Ω) : WithTop ι := min (t : WithTop ι) (σ n ω)
-  have hρ : (range ρ).Countable := by
-    rw [range_comp' (min (t : WithTop ι) ·) (σ n)]
-    exact ((hfin n).image _).countable
-  have hρ_stop : IsStoppingTime (Filtration.const ι mΩ le_rfl) ρ := fun s ↦
-    ℱ.le s _ (((isStoppingTime_const ℱ t).min (hσ n)) s)
-  have h_meas := (StronglyAdapted.stronglyMeasurable_stoppedValue_of_countable_range
-    (ℱ := Filtration.const ι mΩ le_rfl) (fun s ↦ (hX s).stronglyMeasurable_mk) hρ_stop hρ).mono
-    hρ_stop.measurableSpace_le
-  exact ⟨_, h_meas, stoppedValue_ae_eq_of_countable_range (fun s ↦ (hX s).ae_eq_mk) hρ⟩
+  rw [stoppedProcess_eq_stoppedValue]
+  exact ((isStoppingTime_const ℱ t).min hτ).aestronglyMeasurable_stoppedValue_of_continuousWithinAt
+    hX (hX_rc.mono fun _ hω _ ↦ hω)
 
 /-- Let `X` be a process with almost everywhere strongly measurable values and almost surely
 right-continuous paths. The values of `X` stopped at a stopping time are almost everywhere strongly
