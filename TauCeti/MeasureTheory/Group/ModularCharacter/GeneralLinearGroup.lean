@@ -30,14 +30,14 @@ in a torsion-free commutative group, and on the centre; and `gⁿ` is the produc
 and a matrix of determinant one. That of `N` is invariant under conjugation by diagonal matrices,
 which rescales the transvections generating `N`; the proof uses this for infinite `K`, as `N` is
 finite for a finite field. The argument for `GLₙ` also applies to the group `Z(A) GLₙ(R)` of
-products of a scalar matrix over a topological algebra `A` and an invertible matrix over a local
+products of a scalar matrix over a topological algebra `A` and an invertible matrix over a semilocal
 ring `R`.
 
 ## Main results
 
 * `Matrix.GeneralLinearGroup.modularCharacter_eq_one`: `GLₙ(K)` is unimodular.
 * `Matrix.GeneralLinearGroup.modularCharacter_centerMulRange_eq_one`: for a topological algebra
-  `A` over a local ring `R`, the group `Z(A) GLₙ(R)` is unimodular if it is locally compact.
+  `A` over a semilocal ring `R`, the group `Z(A) GLₙ(R)` is unimodular if it is locally compact.
 * `Matrix.GeneralLinearGroup.modularCharacter_eq_one_of_mem_centerMulRange`: the modular character
   of `GLₙ(A)` is trivial on this group.
 * `TauCeti.UpperUnitriangularGroup.modularCharacter_eq_one`: the subgroup `N` of `GLₙ(K)` is
@@ -68,10 +68,10 @@ theorem Matrix.GeneralLinearGroup.modularCharacter_eq_one {ι : Type*} [Fintype 
 
 section Rational
 
-variable {R A ι : Type*} [CommRing R] [IsLocalRing R] [CommRing A] [TopologicalSpace A]
-  [IsTopologicalRing A] [Algebra R A] [Fintype ι] [DecidableEq ι]
+variable {R A ι : Type*} [CommRing R] [Finite (MaximalSpectrum R)] [CommRing A]
+  [TopologicalSpace A] [IsTopologicalRing A] [Algebra R A] [Fintype ι] [DecidableEq ι]
 
-/-- Let `A` be a topological algebra over a local ring `R`. The modular character of `GLₙ(A)` is
+/-- Let `A` be a topological algebra over a semilocal ring `R`. The modular character of `GLₙ(A)` is
 trivial on the products of a scalar matrix over `A` and an invertible matrix over `R`. -/
 theorem Matrix.GeneralLinearGroup.modularCharacter_eq_one_of_mem_centerMulRange
     [LocallyCompactSpace (GL ι A)] {g : GL ι A} (hg : g ∈ GeneralLinearGroup.centerMulRange ι R A) :
@@ -84,7 +84,7 @@ theorem Matrix.GeneralLinearGroup.modularCharacter_eq_one_of_mem_centerMulRange
 
 variable [LocallyCompactSpace (GeneralLinearGroup.centerMulRange ι R A)]
 
-/-- Let `A` be a topological algebra over a local ring `R`. If the group of products of a scalar
+/-- Let `A` be a topological algebra over a semilocal ring `R`. If the group of products of a scalar
 matrix over `A` and an invertible matrix over `R` is locally compact, then it is unimodular. -/
 theorem Matrix.GeneralLinearGroup.modularCharacter_centerMulRange_eq_one :
     (modularCharacter : GeneralLinearGroup.centerMulRange ι R A →* ℝ≥0) = 1 := by

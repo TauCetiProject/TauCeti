@@ -14,11 +14,13 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.FieldCardTwo
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.UnipotentCharts
 -- `IsLocalRing` occurs in the statements on commutator width below.
 public import Mathlib.RingTheory.LocalRing.Basic
+-- `MaximalSpectrum` occurs in a statement below.
+public import Mathlib.RingTheory.Spectrum.Maximal.Defs
 -- Non-public: `TauCeti.commutator_perm_fin_three_eq_alternatingGroup`, in one proof only.
 import TauCeti.GroupTheory.Perm.FinThree.Basic
 -- Non-public: the elementary subgroup lies in the commutator subgroup, used only in a proof below.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
--- Non-public: over a local ring the elementary subgroup is the determinant kernel, in one proof.
+-- Non-public: `TauCeti.elementarySubgroup_eq_ker_det_of_finite_maximalSpectrum`, in one proof only.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stability.SpecialLinear
 -- Non-public: `TauCeti.commutatorSet_pow_subset_commutator`, in one proof only.
 import TauCeti.GroupTheory.Commutator.Basic
@@ -61,8 +63,9 @@ nontrivial elements is
 
 * `Matrix.GeneralLinearGroup.commutator_eq_ker_det`: over a field with an element other than `0`
   and `1`, the commutator subgroup of `GLₙ` is the determinant kernel.
-* `Matrix.GeneralLinearGroup.eq_one_of_forall_scalar`: over a local ring, a homomorphism from
-  `GLₙ` to a torsion-free commutative group that is trivial on scalar matrices is trivial.
+* `Matrix.GeneralLinearGroup.eq_one_of_forall_scalar`: over a semilocal commutative ring, a
+  homomorphism from `GLₙ` to a torsion-free commutative group that is trivial on scalar matrices is
+  trivial.
 * `Matrix.SpecialLinearGroup.toGL_mem_commutatorSet_pow_three`: an element of `SL₂(R)` with a unit
   upper-left entry and off-diagonal entries divisible by `u - 1` is a product of three commutators.
 * `Matrix.SpecialLinearGroup.toGL_mem_commutatorSet_pow_four`: over a local ring with units `u` and
@@ -118,27 +121,21 @@ theorem _root_.Matrix.GeneralLinearGroup.commutator_eq_ker_det {a : K}
     rw [hgen] at hle
     exact hle (Subgroup.mem_top s)
 
-/-- A homomorphism from `GLₙ(R)`, for a local ring `R`, to a torsion-free commutative group that is
-trivial on scalar matrices is trivial. -/
+/-- A homomorphism from `GLₙ(R)`, for a commutative ring `R` with finitely many maximal ideals, for
+instance a local ring, to a torsion-free commutative group that is trivial on scalar matrices is
+trivial. -/
 theorem _root_.Matrix.GeneralLinearGroup.eq_one_of_forall_scalar {R M : Type*} [CommRing R]
-    [IsLocalRing R] [CommGroup M] [IsMulTorsionFree M] {φ : GL ι R →* M}
+    [Finite (MaximalSpectrum R)] [CommGroup M] [IsMulTorsionFree M] {φ : GL ι R →* M}
     (hφ : ∀ u, φ (GeneralLinearGroup.scalar ι u) = 1) : φ = 1 := by
-  -- A commutator with a diagonal matrix multiplies the parameter of a transvection by `a - 1`, for
-  -- a unit `a`. As `2` or `3` is a unit, `φ` is trivial on transvections or on their squares.
+  -- The inverse square of a transvection is a commutator with a diagonal matrix of entries `±1`.
   have htrans : elementarySubgroup ι R ≤ φ.ker := elementarySubgroup_le_iff.2 fun i j hij c ↦ by
-    have hcomm (a : Rˣ) : φ (transvectionUnit hij (((a : R) - 1) * c)) = 1 := by
+    have h : φ (transvectionUnit hij ((((-1 : Rˣ) : R) - 1) * c)) = 1 := by
       rw [← commutatorElement_diagGL_mulSingle_transvectionUnit, map_commutatorElement,
         commutatorElement_eq_one_iff_commute]
       exact Commute.all _ _
-    rw [MonoidHom.mem_ker]
-    rcases IsLocalRing.isUnit_or_isUnit_of_isUnit_add (a := (3 : R)) (b := -2)
-      (by norm_num) with h | h
-    · obtain ⟨a, ha⟩ := h
-      have h2 := hcomm a
-      rw [ha, show (3 : R) - 1 = (2 : ℕ) by norm_num, ← transvectionUnit_pow, map_pow] at h2
-      exact (pow_eq_one_iff_left two_ne_zero).1 h2
-    · obtain ⟨a, ha⟩ := h.neg
-      simpa [ha, show (2 : R) - 1 = 1 by norm_num] using hcomm a
+    rw [show (((-1 : Rˣ) : R) - 1) * c = -(((2 : ℕ) : R) * c) by push_cast; ring,
+      ← transvectionUnit_inv, ← transvectionUnit_pow, map_inv, inv_eq_one, map_pow] at h
+    exact MonoidHom.mem_ker.2 ((pow_eq_one_iff_left two_ne_zero).1 h)
   ext g
   rcases isEmpty_or_nonempty ι with hι | hι
   · rw [Subsingleton.elim g 1, map_one, map_one]

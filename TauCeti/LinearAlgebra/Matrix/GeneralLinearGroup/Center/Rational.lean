@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 public import Mathlib.RingTheory.LocalRing.Defs
+public import Mathlib.RingTheory.Spectrum.Maximal.Defs
 public import TauCeti.GroupTheory.Index.Basic
 import TauCeti.GroupTheory.Subgroup.NormalizedJoin
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Center.Basic
@@ -45,9 +46,9 @@ and the maximal compact subgroup `GLₙ(R)`.
   these values.
 * `Matrix.GeneralLinearGroup.mem_centerMulRange_iff`: the characterization of `Z(A) GLₙ(R)` by
   equations, for a local ring `R`.
-* `Matrix.GeneralLinearGroup.eq_one_of_forall_mem_center_centerMulRange`: for a local ring `R`, a
-  homomorphism from `Z(A) GLₙ(R)` to a torsion-free commutative group that is trivial on `Z(A)` is
-  trivial.
+* `Matrix.GeneralLinearGroup.eq_one_of_forall_mem_center_centerMulRange`: for a semilocal
+  ring `R`, a homomorphism from `Z(A) GLₙ(R)` to a torsion-free commutative group that is trivial on
+  `Z(A)` is trivial.
 -/
 
 public section
@@ -156,10 +157,10 @@ theorem centerMulRange_hom_ext {M : Type*} [Monoid M] {φ ψ : centerMulRange n 
   rw [h, map_mul, map_mul, hz, hγ]
 
 /-- Let `φ` be a homomorphism from the group of products of a scalar matrix over `A` and an
-invertible matrix over the local ring `R` to a torsion-free commutative group. If `φ` is trivial on
-scalar matrices, then it is trivial. -/
-theorem eq_one_of_forall_mem_center_centerMulRange [IsLocalRing R] {M : Type*} [CommGroup M]
-    [IsMulTorsionFree M]
+invertible matrix over `R` to a torsion-free commutative group, where `R` has finitely many maximal
+ideals. If `φ` is trivial on scalar matrices, then it is trivial. -/
+theorem eq_one_of_forall_mem_center_centerMulRange [Finite (MaximalSpectrum R)] {M : Type*}
+    [CommGroup M] [IsMulTorsionFree M]
     {φ : centerMulRange n R A →* M}
     (hφ : ∀ z : centerMulRange n R A, (z : GL n A) ∈ Subgroup.center (GL n A) → φ z = 1) :
     φ = 1 := by
