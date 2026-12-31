@@ -72,7 +72,7 @@ theorem relationIdeal_le_iff {I : Ideal (pathAlgebra k G.Node)} [I.IsTwoSided] :
     G.relationIdeal k ≤ I ↔ ∀ ⦃x⦄, G.Relation k x → x ∈ I := by
   lift I to TwoSidedIdeal (pathAlgebra k G.Node) using (inferInstance : I.IsTwoSided)
   rw [relationIdeal_eq_span, TwoSidedIdeal.asIdeal_le_asIdeal]
-  simp only [TwoSidedIdeal.span_le, Set.subset_def, Set.mem_setOf_eq, SetLike.mem_coe,
+  simp only [TwoSidedIdeal.span_le, Set.subset_def, Set.mem_ofPred_eq, SetLike.mem_coe,
     TwoSidedIdeal.mem_asIdeal]
 
 /-- The single loop of an exceptional component squares to zero modulo the relations. -/
