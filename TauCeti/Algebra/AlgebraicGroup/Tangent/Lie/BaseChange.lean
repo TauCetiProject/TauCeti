@@ -67,6 +67,7 @@ dual for `S ⊗[R] H`, again with no flatness assumption.
 * `Derivation.cotangentDualBaseChangeEquiv_bracket`: the comparison is a homomorphism of Lie
   algebras. `Derivation.lie_cotangentDualBaseChangeEquiv_tmul` computes the bracket of `s ⊗ x` and
   `t ⊗ y`.
+* `Derivation.cotangentDualBaseChangeLieEquiv`: the comparison as an isomorphism of Lie algebras.
 * `Derivation.cotangentDualBaseChangeEquiv_one_tmul_eq_zero_iff`: scalar extension along an
   injective map sends nonzero tangent vectors to nonzero tangent vectors.
 * `Derivation.cotangentDualBaseChangeEquiv_tmul_apply_cotangentMap`: its value on the cotangent
@@ -536,6 +537,32 @@ theorem cotangentDualBaseChangeEquiv_bracket
   apply (cotangentLinearEquiv (B := S)).injective
   simp only [cotangentLinearEquiv_cotangentDualBaseChangeEquiv, cotangentLinearEquiv_bracket,
     tangentScalarExtensionEquiv_bracket, LieEquiv.map_lie]
+
+variable (R S H) in
+/-- **Base change of the Lie algebra**, as an isomorphism of Lie algebras: the linear equivalence
+`Derivation.cotangentDualBaseChangeEquiv` with its compatibility with the brackets. -/
+noncomputable def cotangentDualBaseChangeLieEquiv :
+    S ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H) ≃ₗ⁅S⁆
+      Module.Dual S (Bialgebra.CotangentSpace S (S ⊗[R] H)) :=
+  { cotangentDualBaseChangeEquiv R S H with
+    map_lie' := fun {y z} ↦ cotangentDualBaseChangeEquiv_bracket y z }
+
+/-- The isomorphism of Lie algebras has the linear equivalence `cotangentDualBaseChangeEquiv` as its
+underlying map. -/
+@[simp]
+theorem cotangentDualBaseChangeLieEquiv_apply
+    (z : S ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)) :
+    cotangentDualBaseChangeLieEquiv R S H z = cotangentDualBaseChangeEquiv R S H z :=
+  (rfl)
+
+/-- The inverse isomorphism of Lie algebras has the inverse of `cotangentDualBaseChangeEquiv` as its
+underlying map. -/
+@[simp]
+theorem cotangentDualBaseChangeLieEquiv_symm_apply
+    (x : Module.Dual S (Bialgebra.CotangentSpace S (S ⊗[R] H))) :
+    (cotangentDualBaseChangeLieEquiv R S H).symm x =
+      (cotangentDualBaseChangeEquiv R S H).symm x := by
+  rw [LieEquiv.symm_apply_eq, cotangentDualBaseChangeLieEquiv_apply, LinearEquiv.apply_symm_apply]
 
 /-- The bracket of the scalar extensions `s ⊗ x` and `t ⊗ y` of two tangent vectors is
 `(s * t) ⊗ ⁅x, y⁆`. -/

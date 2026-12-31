@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.IsPerfect
 public import Mathlib.RingTheory.Spectrum.Maximal.Defs
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Elementary
 import Mathlib.RingTheory.Spectrum.Maximal.Basic
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Congruence
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Field
+import TauCeti.Algebra.AlgebraicGroup.Chevalley.Perfect
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Points
 import TauCeti.RingTheory.LocalRing.RingHom.Basic
 
@@ -34,6 +36,8 @@ these lie in the big cell `U⁻TU`
   the root subgroups and the torus generate the points over a semilocal ring.
 * `TauCeti.DynkinType.ChevalleyDatum.elementarySubgroup_eq_top_of_finite_maximalSpectrum`: the root
   subgroups generate them, if the weights span the full weight lattice.
+* `TauCeti.DynkinType.ChevalleyDatum.isPerfect_points_of_finite_maximalSpectrum`: the points then
+  form a perfect group, if some unit `s` of the ring has `s ^ 2 - 1` a unit.
 
 ## References
 
@@ -99,5 +103,13 @@ theorem elementarySubgroup_eq_top_of_finite_maximalSpectrum (hD : D.weightLattic
     D.elementarySubgroup A = ⊤ := by
   rw [← D.extendedElementarySubgroup_eq_elementarySubgroup_of_weightLattice_eq_top A hD,
     D.extendedElementarySubgroup_eq_top_of_finite_maximalSpectrum]
+
+/-- **The points over a semilocal ring form a perfect group**, if the weights of the datum span the
+full weight lattice and some unit `s` has `s ^ 2 - 1` a unit. The condition on `s` holds over every
+algebra over a field with more than three elements. -/
+theorem isPerfect_points_of_finite_maximalSpectrum (hD : D.weightLattice = ⊤) {s : Aˣ}
+    (hs : IsUnit ((s : A) ^ 2 - 1)) : Group.IsPerfect (D.points A) := by
+  have := D.isPerfect_elementarySubgroup A hs
+  rwa [D.elementarySubgroup_eq_top_of_finite_maximalSpectrum A hD, Group.IsPerfect.top_iff] at this
 
 end TauCeti.DynkinType.ChevalleyDatum
