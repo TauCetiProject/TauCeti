@@ -266,7 +266,7 @@ private theorem normalized_coefficient_coneGen (χ : Grossencharacter K 𝔪)
     rw [← hx, finiteCharacterField_coe χ.primitive z,
       χ.finiteCharacterK_mul_harmonicFactor_eq_unitaryPart_idealCharacter_mul_norm z hz,
       mul_inv_cancel_right₀ hn, hprod, map_mul, Units.val_mul,
-      χ.toHeckeCharacter.unitaryIdealWeight_apply_integralIdealsAwayHom ⟨_, hb⟩, mul_comm]
+      χ.toHeckeCharacter.unitaryIdealWeight_apply_coe_integralIdealsPrimeTo ⟨_, hb⟩, mul_comm]
   · have hx_bad : x ∉ primeToSubgroup χ.conductor := (hprime.trans hB).not.mpr hb
     have hvanish := χ.primitive.finiteCharacterField_eq_zero (x := coneGen J b) fun z hz ↦
       hx_bad (show x ∈ primeToSubgroup χ.conductor from
@@ -364,7 +364,7 @@ private theorem heckeScale_cpow_mul_absNorm_cpow (χ : Grossencharacter K 𝔪)
     _ = ((V : ℂ) ^ (s / 2) * N * ((2 : ℂ) ^ s) ^ nrComplexPlaces K) *
         (A : ℂ) ^ (s / 2) := by ring
     _ = _ := by
-      rw [hV, hN, ofReal_pow, covolume_sq_cpow_mul_absNorm_cpow,
+      rw [hV, hN, ofReal_pow, covolume_sq_idealLattice_cpow_mul_absNorm_cpow,
         ← ofReal_intCast, ← Complex.ofReal_mul_cpow (by positivity), hA,
         grossencharacterData_conductor, finitePart_conductor]
       simp only [Nat.cast_mul, Nat.cast_natAbs, ofReal_intCast, ofReal_natCast]

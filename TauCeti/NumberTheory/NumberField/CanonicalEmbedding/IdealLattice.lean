@@ -14,7 +14,7 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.RingTheory.FractionalIdeal.Norm
 
 /-!
-# The index of one ideal lattice in another
+# Ideal lattices in the mixed embedding
 
 An invertible fractional ideal `I` of a number field `K` is a full `ℤ`-lattice in `K`, and its
 image `mixedEmbedding.idealLattice K I` is a full lattice in the mixed space.  If `J ≤ I` are two
@@ -24,7 +24,10 @@ lattice of `I * 𝔞` has index `N 𝔞` in the lattice of `I`, which is how con
 modulo `𝔞` are counted among the lattice points of `I`.
 
 The index is computed in `K` by `NumberField.relIndex_fractionalIdeal_eq_absNorm_div_absNorm`, and
-transported to the mixed space along the injective embedding.
+transported to the mixed space along the injective embedding. The embedding also identifies the
+nonzero elements of `I` with the nonzero lattice points. The covolume formulas express complex
+powers of the lattice covolume in terms of the ideal norm, the number of complex places, and the
+absolute discriminant.
 
 ## Main definitions
 
@@ -32,6 +35,8 @@ transported to the mixed space along the injective embedding.
   ideal `I` and the points of its lattice `idealLattice K I`, given by the mixed embedding.
 * `NumberField.mixedEmbedding.coeIdealLatticeEquiv`: the same bijection for the fractional ideal
   `I` in place of its underlying submodule.
+* `NumberField.mixedEmbedding.nonzeroIdealPointEquiv`: the mixed embedding on nonzero points of
+  a fractional ideal and its lattice.
 * `Ideal.mixedBasisElem`: the `ν`-th `ℤ`-basis element of a nonzero integral ideal `I` in `K`,
   indexed by `NumberField.mixedEmbedding.index K`.
 * `Ideal.mixedLatticeBasis`: an `ℝ`-basis of `mixedSpace K` indexed by `index K` whose `ℤ`-span is
@@ -45,6 +50,10 @@ transported to the mixed space along the injective embedding.
   `N 𝔞` in the lattice of `I`.
 * `NumberField.mixedEmbedding.covolume_idealLattice_mul_mk0`: the covolume of the lattice of
   `I * 𝔞` is `N 𝔞` times the covolume of the lattice of `I`.
+* `NumberField.mixedEmbedding.covolume_sq_idealLattice_cpow`: the complex power of the squared
+  covolume in terms of the ideal norm, the number of complex places, and the discriminant.
+* `NumberField.mixedEmbedding.covolume_sq_idealLattice_cpow_mul_absNorm_cpow`: the inverse norm
+  and complex-place factors cancel in that power, leaving the discriminant factor.
 * `NumberField.mixedEmbedding.norm_ne_zero_of_mem_idealLattice`: the nonzero points of an ideal
   lattice have nonzero norm.
 * `NumberField.mixedEmbedding.mixedEmbedding_mul_mem_idealLattice_iff`: multiplication by the
@@ -150,7 +159,8 @@ open Complex InfinitePlace in
 open scoped Classical in
 /-- In the covolume power, the inverse ideal norm and the complex-place powers of two cancel,
 leaving the absolute discriminant to the power `s / 2`. -/
-theorem covolume_sq_cpow_mul_absNorm_cpow (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) (s : ℂ) :
+theorem covolume_sq_idealLattice_cpow_mul_absNorm_cpow
+    (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) (s : ℂ) :
     (ZLattice.covolume (idealLattice K I) ^ 2 : ℂ) ^ (s / 2) *
       ((FractionalIdeal.absNorm I.val : ℚ) : ℂ) ^ (-s) * ((2 : ℂ) ^ s) ^ nrComplexPlaces K =
       ((|discr K| : ℤ) : ℂ) ^ (s / 2) := by

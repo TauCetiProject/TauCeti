@@ -30,6 +30,7 @@ Mathlib's `idealSet K J` for a nonzero integral ideal `J`:
 * `idealLatticeNeZeroEquiv I`: bijection between `{𝔟 : (Ideal (𝓞 K))⁰ // ClassGroup.mk0 𝔟 =
   (ClassGroup.mk K I)⁻¹} × (𝓞 K)ˣ` and `{x : idealLattice K I // x ≠ 0}` parametrizing the nonzero
   points of `σ(I)` by unit orbits of cone generators.
+* `idealOrbitEquiv I`: the same parametrization for the nonzero elements of `I` in `K`.
 * `idealLatticeFundamentalConeEquiv I`: bijection between `{𝔟 : (Ideal (𝓞 K))⁰ //
   ClassGroup.mk0 𝔟 = (ClassGroup.mk K I)⁻¹} × torsion K` and `{x : idealLattice K I //
   (x : mixedSpace K) ∈ fundamentalCone K}` parametrizing the fundamental-cone points of `σ(I)`.
@@ -42,6 +43,8 @@ Mathlib's `idealSet K J` for a nonzero integral ideal `J`:
   `NumberField.mixedEmbedding.fundamentalCone.idealLatticeNeZeroEquiv`,
   `NumberField.mixedEmbedding.fundamentalCone.idealLatticeFundamentalConeEquiv`,
   `NumberField.mixedEmbedding.fundamentalCone.idealSetEquivIdealLatticeFundamentalCone`.
+* `NumberField.mixedEmbedding.fundamentalCone.idealOrbitEquiv`: the bijection sending an
+  inverse-class ideal and a unit to the corresponding unit multiple of its cone generator in `I`.
 * `NumberField.mixedEmbedding.fundamentalCone.natCard_unitSMul_eq_torsionOrder`: a point of
   nonzero norm is `u • a`, with `a` a point of the cone and `u` a unit, for exactly `w` pairs
   `(a, u)`.

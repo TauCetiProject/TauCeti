@@ -93,7 +93,7 @@ def unitaryIdealWeight (χ : HeckeCharacter K) : TauCeti.UnitaryIdealWeight K :=
 /-- At an integral ideal prime to the finite conductor, the unitary weight is the value of
 the ideal character of the unitary part on the corresponding fractional ideal. -/
 @[simp]
-theorem unitaryIdealWeight_apply_integralIdealsAwayHom (χ : HeckeCharacter K)
+theorem unitaryIdealWeight_apply_coe_integralIdealsPrimeTo (χ : HeckeCharacter K)
     (I : integralIdealsPrimeTo χ.unitaryPart.conductorModulus) :
     χ.unitaryIdealWeight.val (I : Ideal (𝓞 K)) =
       (χ.unitaryPart.idealCharacter (NumberFieldArithmetic.integralIdealsAwayHom K _ I) : ℂ) := by
@@ -113,7 +113,7 @@ theorem unitaryIdealWeight_apply_prime (χ : HeckeCharacter K) (v : HeightOneSpe
   have hgood : Ideal.IsPrimeTo v.asIdeal 𝔣.support := Ideal.isPrimeTo_asIdeal_iff.mpr hv'
   let I : integralIdealsPrimeTo 𝔣 :=
     ⟨v.asIdeal, NumberFieldArithmetic.mem_integralIdealsAway_iff_isPrimeTo.mpr hgood⟩
-  exact (χ.unitaryIdealWeight_apply_integralIdealsAwayHom I).trans
+  exact (χ.unitaryIdealWeight_apply_coe_integralIdealsPrimeTo I).trans
     (congrArg (fun z : ℂˣ ↦ (z : ℂ)) (χ.unitaryPart.idealCharacter_apply_prime _ v
       (NumberFieldArithmetic.coe_integralIdealsAwayHom _ I) u hu))
 

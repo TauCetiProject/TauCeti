@@ -201,7 +201,8 @@ private theorem covolume_gamma_mul_eq (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) (s
         ((2 : ℂ) ^ r₂ * Gammaℝ (2 * s) ^ r₂) * Gammaℝ s ^ r₁ := by
       field_simp
     _ = _ := by
-      rw [h2gamma, ← mul_assoc _ _ (Gammaℂ s ^ r₂), covolume_sq_cpow_mul_absNorm_cpow]
+      rw [h2gamma, ← mul_assoc _ _ (Gammaℂ s ^ r₂),
+        covolume_sq_idealLattice_cpow_mul_absNorm_cpow]
       ring
 
 open scoped Classical in
