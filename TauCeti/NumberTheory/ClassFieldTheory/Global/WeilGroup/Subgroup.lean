@@ -128,12 +128,17 @@ theorem globalWeilSubgroup_fieldRange_le_comp {L M : Type*} [Field L] [Field M]
     ι.fieldRange.globalWeilSubgroup ≤ (ι.comp j).fieldRange.globalWeilSubgroup :=
   IntermediateField.globalWeilSubgroup_antitone K (AlgHom.range_comp_le_range j ι)
 
-variable {L : Type} [Field L] [NumberField L] [Algebra K L] [IsGalois K L]
+/-- For a finite extension `L/K` the subgroup `W_L` has finite index in `W_K`. -/
+instance finiteIndex_globalWeilSubgroup_fieldRange {L : Type*} [Field L] [Algebra K L]
+    [FiniteDimensional K L] (ι : L →ₐ[K] SeparableClosure K) :
+    ι.fieldRange.globalWeilSubgroup.FiniteIndex :=
+  have : FiniteDimensional K ι.fieldRange := ι.equivFieldRange.toLinearEquiv.finiteDimensional
+  ι.fieldRange.finiteIndex_globalWeilSubgroup
 
 /-- An element of `W_K` lies in `W_L` exactly when its image in `W_{L/K}` lies over
 `1 ∈ Gal(L/K)`. -/
-theorem mem_globalWeilSubgroup_fieldRange_iff
-    (ι : L →ₐ[K] SeparableClosure K) {w : GlobalWeilGroup K} :
+theorem mem_globalWeilSubgroup_fieldRange_iff {L : Type} [Field L] [NumberField L] [Algebra K L]
+    [IsGalois K L] (ι : L →ₐ[K] SeparableClosure K) {w : GlobalWeilGroup K} :
     w ∈ ι.fieldRange.globalWeilSubgroup ↔
       (relativeGlobalWeilExtension K L).rightHom (ι.globalWeilToRelative w) = 1 := by
   rw [IntermediateField.mem_globalWeilSubgroup_iff, ← ι.ker_restrictNormalHom, MonoidHom.mem_ker,
@@ -141,9 +146,9 @@ theorem mem_globalWeilSubgroup_fieldRange_iff
 
 /-- The image of `W_L` in `W_{M/K}`, for `L → M → Kˢ`, is the inverse image of the automorphisms of
 `M` that fix `L`. -/
-theorem map_globalWeilToRelative_globalWeilSubgroup {M : Type} [Field M]
-    [NumberField M] [Algebra K M] [IsGalois K M] (ι : M →ₐ[K] SeparableClosure K)
-    (j : L →ₐ[K] M) :
+theorem map_globalWeilToRelative_globalWeilSubgroup {L : Type*} {M : Type} [Field L] [Field M]
+    [NumberField M] [Algebra K L] [Algebra K M] [Normal K L] [IsGalois K M]
+    (ι : M →ₐ[K] SeparableClosure K) (j : L →ₐ[K] M) :
     (ι.comp j).fieldRange.globalWeilSubgroup.map
         (ι.globalWeilToRelative : GlobalWeilGroup K →* RelativeGlobalWeilGroup K M) =
       j.restrictNormalHom.ker.comap (relativeGlobalWeilExtension K M).rightHom := by
@@ -152,7 +157,7 @@ theorem map_globalWeilToRelative_globalWeilSubgroup {M : Type} [Field M]
     ι.isOpenQuotientMap_globalWeilToRelative.surjective (Subgroup.comap _ _)]
   congr 1
   ext w
-  rw [mem_globalWeilSubgroup_fieldRange_iff]
-  simp
+  rw [IntermediateField.mem_globalWeilSubgroup_iff, ← (ι.comp j).ker_restrictNormalHom]
+  simp [restrictNormalHom_restrictNormalHom]
 
 end AlgHom

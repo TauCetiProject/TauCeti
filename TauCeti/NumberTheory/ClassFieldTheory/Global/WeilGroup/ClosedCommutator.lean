@@ -210,12 +210,19 @@ theorem _root_.AlgHom.ker_globalWeilToIdeleClass :
     (ι.globalWeilToIdeleClass :
         ι.fieldRange.globalWeilSubgroup →* IdeleClassGroup (𝓞 L) L).ker =
       (commutator ι.fieldRange.globalWeilSubgroup).topologicalClosure := by
-  ext w
-  rw [MonoidHom.mem_ker, MonoidHom.coe_ofClass, ι.globalWeilToIdeleClass_eq_iff, map_one,
-    ← mem_ker_globalWeilToRelative_iff, ι.ker_globalWeilToRelative,
-    ← Subgroup.map_subtype_commutator, ← SetLike.mem_coe, ← SetLike.mem_coe,
-    Subgroup.topologicalClosure_coe, Subgroup.topologicalClosure_coe, closure_subtype,
-    Subgroup.coe_map, Subgroup.coe_subtype]
+  have h : (ι.globalWeilToIdeleClass :
+      ι.fieldRange.globalWeilSubgroup →* IdeleClassGroup (𝓞 L) L).ker =
+        (ι.globalWeilToRelative : GlobalWeilGroup K →* RelativeGlobalWeilGroup K L).ker.subgroupOf
+          ι.fieldRange.globalWeilSubgroup := by
+    ext w
+    rw [Subgroup.mem_subgroupOf, mem_ker_globalWeilToRelative_iff, MonoidHom.mem_ker,
+      MonoidHom.coe_ofClass, ι.globalWeilToIdeleClass_eq_iff, map_one]
+  rw [h, ι.ker_globalWeilToRelative, ← Subgroup.map_subtype_commutator]
+  -- `W_L` has the subspace topology, so closures in `W_L` are inverse images of closures in `W_K`.
+  refine SetLike.coe_injective ?_
+  simp only [Subgroup.coe_subgroupOf, Subgroup.topologicalClosure_coe, Subgroup.coe_map,
+    Subgroup.coe_subtype]
+  exact (IsInducing.subtypeVal.closure_eq_preimage_closure_image _).symm
 
 /-- For a normal extension `E/K` the closed commutator subgroup of `W_E` is normal in `W_K`. -/
 instance _root_.IntermediateField.normal_topologicalClosure_commutator_globalWeilSubgroup
@@ -326,14 +333,12 @@ the extension to `M` of the class `r_L w` is the transfer of `w` to `W_M`, compo
 theorem _root_.AlgHom.ideleClassExtension_globalWeilToIdeleClass
     (ι : M →ₐ[K] SeparableClosure K)
     (w : (ι.comp (IsScalarTower.toAlgHom K L M)).fieldRange.globalWeilSubgroup) :
-    haveI : FiniteDimensional K ι.fieldRange := ι.equivFieldRange.toLinearEquiv.finiteDimensional
     ideleClassExtension L M
         ((ι.comp (IsScalarTower.toAlgHom K L M)).globalWeilToIdeleClass w) =
       MonoidHom.transfer ((ι.globalWeilToIdeleClass :
         ι.fieldRange.globalWeilSubgroup →* IdeleClassGroup (𝓞 M) M).comp
           (Subgroup.subgroupOfEquivOfLe
             (ι.globalWeilSubgroup_fieldRange_le_comp _)).toMonoidHom) w := by
-  have : FiniteDimensional K ι.fieldRange := ι.equivFieldRange.toLinearEquiv.finiteDimensional
   let S := relativeGlobalWeilExtension K M
   let q : Gal(M/K) →* Gal(L/K) := AlgEquiv.restrictNormalHom L
   let T := S.restrict q.ker
@@ -362,9 +367,8 @@ theorem _root_.AlgHom.ideleClassExtension_globalWeilToIdeleClass
         GroupExtension.restrict_rightHom, Subgroup.coe_one, hf_apply]
     · refine (MulEquiv.symm_apply_eq _).2 (Subtype.ext (Subtype.ext ?_))
       rw [MonoidHom.ofInjective_apply, GroupExtension.restrict_inl, hf_apply,
-        MonoidHom.comp_apply, MonoidHom.coe_ofClass, ι.inl_globalWeilToIdeleClass]
-      -- `Subgroup.subgroupOfEquivOfLe` does not change the underlying element of `W_K`.
-      rfl
+        MonoidHom.comp_apply, MonoidHom.coe_ofClass, ι.inl_globalWeilToIdeleClass,
+        MulEquiv.coe_toMonoidHom, Subgroup.subgroupOfEquivOfLe_apply_coe]
 
 end Tower
 

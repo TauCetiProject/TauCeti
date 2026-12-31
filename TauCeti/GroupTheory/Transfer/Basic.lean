@@ -164,22 +164,21 @@ theorem transfer_apply_of_surjective_mk {G' : Type*} [Group G'] {f : G →* G'} 
     (hϕ : ∀ h : H, ϕ' ⟨f h, (hH h).2 h.property⟩ = ϕ h) (g : G) :
     haveI : H.FiniteIndex := (Subgroup.ext hH : H'.comap f = H) ▸ inferInstance
     transfer ϕ g = transfer ϕ' (f g) := by
+  obtain rfl : H'.comap f = H := Subgroup.ext hH
   let _ := H'.fintypeQuotientOfFiniteIndex
   -- A family of representatives in `G` for the cosets of `H'` also represents the cosets of `H`.
-  choose s hs using hf
-  replace hs (q : G' ⧸ H') : (f (s q) : G' ⧸ H') = q := hs q
-  have hcoe (x y : G) : (x : G ⧸ H) = y ↔ (f x : G' ⧸ H') = f y := by
-    simp [QuotientGroup.eq, ← hH]
-  have hbij : Function.Bijective fun q ↦ (s q : G ⧸ H) :=
-    ⟨fun q r h ↦ by simpa only [hs] using (hcoe _ _).1 h, fun x ↦ by
-      induction x using QuotientGroup.induction_on with
-      | H x => exact ⟨f x, (hcoe _ _).2 (hs _)⟩⟩
+  let e := TauCeti.QuotientGroup.congrComapOfSurjectiveMk f H' hf
+  have he (x : G) : e x = (f x : G' ⧸ H') :=
+    TauCeti.QuotientGroup.congrComapOfSurjectiveMk_mk f H' hf x
+  let s (q : G' ⧸ H') : G := (e.symm q).out
+  have hs (q : G' ⧸ H') : (s q : G ⧸ H'.comap f) = e.symm q := QuotientGroup.out_eq' _
+  have hfs (q : G' ⧸ H') : (f (s q) : G' ⧸ H') = q := by rw [← he, hs, e.apply_symm_apply]
   have hπ (q : G' ⧸ H') : (f (s (f g • q)) : G' ⧸ H') = (f g * f (s q) : G') := by
-    rw [hs, ← smul_eq_mul, ← MulAction.Quotient.smul_mk, hs]
-  rw [transfer_eq_prod_of_bijective ϕ s hbij g (f g • ·) fun q ↦ (hcoe _ _).2 (by
-      rw [hπ, map_mul]),
+    rw [hfs, ← smul_eq_mul, ← MulAction.Quotient.smul_mk, hfs]
+  rw [transfer_eq_prod_of_bijective ϕ s (by simpa only [hs] using e.symm.bijective) g (f g • ·)
+      fun q ↦ e.injective (by rw [he, he, hπ, map_mul]),
     transfer_eq_prod_of_bijective ϕ' (fun q ↦ f (s q))
-      (by simp only [hs]; exact Function.bijective_id) (f g) (f g • ·) hπ]
+      (by simp only [hfs]; exact Function.bijective_id) (f g) (f g • ·) hπ]
   exact Fintype.prod_congr _ _ fun q ↦ by simp [← hϕ]
 
 /-- The transfer is invariant under an isomorphism `e : G ≃* G'` carrying `H` onto `H'` (which
