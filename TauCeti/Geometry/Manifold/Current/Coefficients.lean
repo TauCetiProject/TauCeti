@@ -27,10 +27,10 @@ a family of forms converge on every test form, then the coefficients of the form
 distributions in every preferred chart
 (`TauCeti.Manifold.Orientation.exists_tendsto_integral_mul_inChartAt`).
 
-The form `ζ` is `± φ c` in the chart, where `c` is a constant `l`-form with
+The form `ζ` is `± a φ c` in the chart, where `c` is a constant `l`-form with
 `(β ∧ c)(b) = β(m₁, …, m_j)` for all `β` and a fixed basis `b`
-(`ContinuousAlternatingMap.exists_forall_wedge_apply_basis_eq`), and the sign, that of the chart for
-the orientation, is locally constant.
+(`ContinuousAlternatingMap.exists_forall_wedge_apply_basis_eq`), the scalar `a` relates `ν` to the
+Haar measure of `b`, and the sign, that of the chart for the orientation, is locally constant.
 
 ## References
 
@@ -50,26 +50,6 @@ namespace TauCeti
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless] {M : Type*}
   [TopologicalSpace M] [ChartedSpace H M] {j l : ℕ}
-
-/-- The product of a smooth function with compact support in a chart target and the sign of the
-chart for an orientation is smooth, since the sign is locally constant there. -/
-private theorem contDiff_signAt_mul {ι : Type*} [Fintype ι]
-    (L : Manifold.OrientationLift I M ι) (y : M) {φ : E → ℝ} (hφ : ContDiff ℝ ∞ φ)
-    (hφs : tsupport φ ⊆ (extChartAt I y).target) :
-    ContDiff ℝ ∞ fun v ↦ ((L.signAt y ((extChartAt I y).symm v) : ℤ) : ℝ) * φ v := by
-  refine contDiff_iff_contDiffAt.2 fun v ↦ ?_
-  by_cases hv : v ∈ tsupport φ
-  · have hc : ContinuousAt (fun v ↦ L.signAt y ((extChartAt I y).symm v)) v :=
-      ((L.continuousOn_signAt y).comp (continuousOn_extChartAt_symm y) fun w hw ↦ by
-        simpa only [extChartAt_source] using (extChartAt I y).map_target hw).continuousAt
-          (extChartAt_target_mem_nhds' (hφs hv))
-    refine (contDiffAt_const (c := ((L.signAt y ((extChartAt I y).symm v) : ℤ) : ℝ))
-      |>.mul hφ.contDiffAt).congr_of_eventuallyEq ?_
-    filter_upwards [hc.preimage_mem_nhds ((isOpen_discrete {_}).mem_nhds rfl)] with w hw
-    rw [show L.signAt y ((extChartAt I y).symm w) = _ from hw]
-  · refine contDiffAt_const (c := (0 : ℝ)).congr_of_eventuallyEq ?_
-    filter_upwards [(isClosed_tsupport φ).isOpen_compl.mem_nhds hv] with w hw
-    rw [image_eq_zero_of_notMem_tsupport hw, mul_zero]
 
 namespace Manifold.Orientation
 
@@ -105,7 +85,7 @@ theorem exists_testForm_forall_formCurrent_apply_eq (o : Manifold.Orientation I 
     (closure_minimal hξ (isClosed_tsupport φ)).trans hφs
   let ξ : 𝓓(extChartTargetOpens I y, E [⋀^Fin l]→L[ℝ] ℝ) :=
     ⟨fun v ↦ (a * s * g v) • c,
-      (contDiff_const.mul (contDiff_signAt_mul L y hφ hφs)).smul contDiff_const,
+      (contDiff_const.mul (L.contDiff_signAt_mul y hφ hφs)).smul contDiff_const,
       hφc.mono' hξ, by simpa only [coe_extChartTargetOpens] using hξ'⟩
   refine ⟨TestForm.chartExtendCLM y ξ, fun F hF ↦ ?_⟩
   have hsupp : _root_.tsupport (α := E [⋀^Fin (j + l)]→L[ℝ] ℝ)

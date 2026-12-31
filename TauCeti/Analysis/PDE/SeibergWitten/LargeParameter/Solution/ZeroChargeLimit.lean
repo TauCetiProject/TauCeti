@@ -20,6 +20,7 @@ import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.CanonicalLine
 import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.PositiveLimit
 import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.WeakLimit
 import TauCeti.Analysis.Real.Sqrt
+import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Geometry.Manifold.Current.Coefficients
 import TauCeti.Geometry.Manifold.Current.Mass.SequentialCompactness
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.MetricAdjoint
@@ -78,24 +79,6 @@ open Bundle CliffordAlgebra Filter Module MeasureTheory Metric TauCeti.Manifold 
 open scoped ContDiff InnerProductSpace Manifold NNReal Real RealInnerProductSpace
 
 namespace TauCeti.SeibergWitten
-
-/-- A smooth nondecreasing cutoff with values in `[0, 1]` which vanishes near `0`, and is `1` from
-a given `c ∈ (0, 1]` on. -/
-private theorem exists_cutoff {c : ℝ} (hc : 0 < c) (hc₁ : c ≤ 1) :
-    ∃ ψ : ℝ → ℝ, ContDiff ℝ ∞ ψ ∧ Monotone ψ ∧ (∀ s, ψ s ∈ Icc (0 : ℝ) 1) ∧ ψ 1 = 1 ∧
-      ψ =ᶠ[𝓝 0] 0 ∧ ∀ s, c ≤ s → ψ s = 1 := by
-  have h₁ (s : ℝ) (hs : c ≤ s) : Real.smoothTransition (2 * s / c - 1) = 1 :=
-    Real.smoothTransition.one_of_one_le (by
-      have : 1 ≤ s / c := (one_le_div hc).2 hs
-      rw [mul_div_assoc]
-      linarith)
-  refine ⟨fun s ↦ Real.smoothTransition (2 * s / c - 1),
-    Real.smoothTransition.contDiff.comp (by fun_prop),
-    Real.smoothTransition.monotone.comp fun s t hst ↦ by gcongr,
-    fun s ↦ ⟨Real.smoothTransition.nonneg _, Real.smoothTransition.le_one _⟩, h₁ 1 hc₁,
-    (gt_mem_nhds (half_pos hc)).mono fun s hs ↦ Real.smoothTransition.zero_of_nonpos ?_, h₁⟩
-  have : 2 * s / c ≤ 1 := (div_le_one hc).2 (by linarith)
-  linarith
 
 attribute [local instance] finiteDimensional_of_finrank_four
 
@@ -282,8 +265,10 @@ theorem dsupport_subset_of_mapClusterPt_of_tendsto_of_isLargeParameterSolution {
     (inferInstance : ContMDiffCovariantDerivative covL ∞) (θ n) hL.contMDiff
   obtain ⟨δ, hδ, hvac⟩ := exists_forall_eventually_lt_norm_of_tendsto_of_isLargeParameterSolution o
     hQ hρ h₂ hcov hcomp hcd hJs hJp hτo hκc hκJ hPadj hjo hω hΩω hPκ hL hν hΛ
-  obtain ⟨ψ, hψ, hψm, hψI, hψ₁, hψ₀, hψδ⟩ :=
-    exists_cutoff (c := min (δ ^ 2) 1) (by positivity) (min_le_right _ _)
+  obtain ⟨ψ, hψ, hψm, hψI, hψ0, hψδ⟩ :=
+    exists_contDiff_monotone_step (half_lt_self (by positivity : 0 < min (δ ^ 2) 1))
+  have hψ₀ : ψ =ᶠ[𝓝 0] 0 := (gt_mem_nhds (by positivity)).mono fun s hs ↦ hψ0 s hs.le
+  have hψ₁ : ψ 1 = 1 := hψδ 1 (min_le_right _ _)
   obtain ⟨U, hU, hUT⟩ := mapClusterPt_iff_ultrafilter.1 hT
   suffices hv : BundleTest.IsVanishingOn T (Z₀ : Set M)ᶜ from
     disjoint_compl_left_iff_subset.1 (hv.disjoint_dsupport Z₀.isClosed.isOpen_compl)
@@ -359,8 +344,10 @@ theorem isSectionZeroChargeLimit_of_tendsto_of_isLargeParameterSolution {Λ : �
     (inferInstance : ContMDiffCovariantDerivative covL ∞) (θ n) hL.contMDiff
   obtain ⟨δ, hδ, hvac⟩ := exists_forall_eventually_lt_norm_of_tendsto_of_isLargeParameterSolution o
     hQ hρ h₂ hcov hcomp hcd hJs hJp hτo hκc hκJ hPadj hjo hω hΩω hPκ hL hν hΛ
-  obtain ⟨ψ, hψ, hψm, hψI, hψ₁, hψ₀, hψδ⟩ :=
-    exists_cutoff (c := min (δ ^ 2) 1) (by positivity) (min_le_right _ _)
+  obtain ⟨ψ, hψ, hψm, hψI, hψ0, hψδ⟩ :=
+    exists_contDiff_monotone_step (half_lt_self (by positivity : 0 < min (δ ^ 2) 1))
+  have hψ₀ : ψ =ᶠ[𝓝 0] 0 := (gt_mem_nhds (by positivity)).mono fun s hs ↦ hψ0 s hs.le
+  have hψ₁ : ψ 1 = 1 := hψδ 1 (min_le_right _ _)
   have hLθ (n : ι) := hL.addOneForm_smulRightOneForm (θ n)
   borelize E
   refine CovariantDerivative.IsHermitianLine.isSectionZeroChargeLimit_of_tendsto hLθ hJL hα hψ hψ₀

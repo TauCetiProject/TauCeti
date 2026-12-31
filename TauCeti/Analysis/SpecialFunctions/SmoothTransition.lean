@@ -149,6 +149,8 @@ The derivative supremum bounds are adapted from Giada Franz’s formalization in
   off the cylinder section transferred to an end when a cylinder is glued into it.
 * `TauCeti.exists_contDiff_antitone_cutoff`: a smooth nonincreasing step from a value `v ≥ 0` on
   `(-∞, a]` down to `0` on `[b, ∞)`, positive on `(-∞, b)` when `v > 0`.
+* `TauCeti.exists_contDiff_monotone_step`: a smooth nondecreasing step with values in `[0, 1]`,
+  from `0` on `(-∞, a]` up to `1` on `[b, ∞)`.
 * `TauCeti.exists_contDiff_plateau`: a smooth function with values in `[0, 1]`, vanishing outside
   `(a, b)` and equal to `1` on `[a + δ, b - δ]`.
 * `TauCeti.exists_contDiff_antitone_cutoff_abs_deriv_le`: such a step whose slope is at most `τ`,
@@ -1116,6 +1118,19 @@ theorem exists_contDiff_antitone_cutoff {a b v : ℝ} (hab : a < b) (hv : 0 ≤ 
     simp only [Real.smoothTransition.zero_of_nonpos h, sub_zero, mul_one]
   · have h : (r - a) / (b - a) < 1 := (div_lt_one hba).2 (by linarith)
     exact mul_pos hv (sub_pos.2 (Real.smoothTransition.lt_one_of_lt_one h))
+
+/-- A smooth nondecreasing step up from `0` to `1`: for `a < b` there is a smooth monotone function
+with values in `[0, 1]`, equal to `0` on `(-∞, a]` and to `1` on `[b, ∞)`. -/
+theorem exists_contDiff_monotone_step {a b : ℝ} (hab : a < b) :
+    ∃ ψ : ℝ → ℝ, ContDiff ℝ ∞ ψ ∧ Monotone ψ ∧ (∀ s, ψ s ∈ Icc (0 : ℝ) 1) ∧
+      (∀ s ≤ a, ψ s = 0) ∧ ∀ s, b ≤ s → ψ s = 1 := by
+  have hba : 0 < b - a := sub_pos.2 hab
+  exact ⟨fun s ↦ Real.smoothTransition ((s - a) / (b - a)),
+    Real.smoothTransition.contDiff.comp (by fun_prop),
+    Real.smoothTransition.monotone.comp fun s t hst ↦ by gcongr,
+    fun s ↦ Real.smoothTransition.mem_Icc _, fun s hs ↦ Real.smoothTransition.zero_of_nonpos
+      (div_nonpos_of_nonpos_of_nonneg (by linarith) hba.le),
+    fun s hs ↦ Real.smoothTransition.one_of_one_le ((one_le_div hba).2 (by linarith))⟩
 
 /-- A smooth **plateau** on `[a, b]`: for `δ > 0` there is a smooth function with values in
 `[0, 1]`, vanishing outside `(a, b)` and equal to `1` on `[a + δ, b - δ]`. Its integral over

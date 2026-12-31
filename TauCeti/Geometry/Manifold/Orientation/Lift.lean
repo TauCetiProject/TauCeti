@@ -38,7 +38,7 @@ noncomputable section
 
 
 open Set Filter Bundle
-open scoped Topology Manifold
+open scoped ContDiff Topology Manifold
 
 namespace TauCeti.Manifold
 
@@ -242,6 +242,25 @@ theorem continuousOn_signAt (o : OrientationLift I M ι) (α : M) :
   convert (o.locallyConstant_sign α).continuous using 1
   funext x
   exact o.signAt_of_mem x.property
+
+/-- The product of a smooth function with compact support in a chart target and the sign of the
+chart for an orientation is smooth, since the sign is locally constant there. -/
+theorem contDiff_signAt_mul [I.Boundaryless] (L : OrientationLift I M ι) (y : M) {φ : E → ℝ}
+    (hφ : ContDiff ℝ ∞ φ) (hφs : tsupport φ ⊆ (extChartAt I y).target) :
+    ContDiff ℝ ∞ fun v ↦ ((L.signAt y ((extChartAt I y).symm v) : ℤ) : ℝ) * φ v := by
+  refine contDiff_iff_contDiffAt.2 fun v ↦ ?_
+  by_cases hv : v ∈ tsupport φ
+  · have hc : ContinuousAt (fun v ↦ L.signAt y ((extChartAt I y).symm v)) v :=
+      ((L.continuousOn_signAt y).comp (continuousOn_extChartAt_symm y) fun w hw ↦ by
+        simpa only [extChartAt_source] using (extChartAt I y).map_target hw).continuousAt
+          (extChartAt_target_mem_nhds' (hφs hv))
+    refine (contDiffAt_const (c := ((L.signAt y ((extChartAt I y).symm v) : ℤ) : ℝ))
+      |>.mul hφ.contDiffAt).congr_of_eventuallyEq ?_
+    filter_upwards [hc.preimage_mem_nhds ((isOpen_discrete {_}).mem_nhds rfl)] with w hw
+    rw [show L.signAt y ((extChartAt I y).symm w) = _ from hw]
+  · refine contDiffAt_const (c := (0 : ℝ)).congr_of_eventuallyEq ?_
+    filter_upwards [(isClosed_tsupport φ).isOpen_compl.mem_nhds hv] with w hw
+    rw [image_eq_zero_of_notMem_tsupport hw, mul_zero]
 
 @[simp]
 theorem neg_signAt (o : OrientationLift I M ι) (α x : M) :
