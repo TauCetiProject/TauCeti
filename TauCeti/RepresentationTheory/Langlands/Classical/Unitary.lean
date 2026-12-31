@@ -13,6 +13,7 @@ public import TauCeti.RepresentationTheory.OfGL
 import TauCeti.GroupTheory.CrossedCocycle.Continuous
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
 import TauCeti.LinearAlgebra.Matrix.ToLin
 import TauCeti.RepresentationTheory.OfGL.ConjugateSelfDual
 
@@ -131,8 +132,7 @@ private theorem coe_eq_smul_iff (x h : GL (Fin (r + 1)) A) :
   have hsmul (y : GL (Fin (r + 1)) A) :
       (-1 : ℤˣ) ^ r • (y : Matrix (Fin (r + 1)) (Fin (r + 1)) A) =
         ↑(y * scalar (Fin (r + 1)) ((-1 : Aˣ) ^ r)) := by
-    rw [Units.smul_def, ← Int.cast_smul_eq_zsmul A, Units.val_mul, coe_scalar,
-      Matrix.scalar_apply, ← Matrix.smul_one_eq_diagonal, mul_smul_comm, mul_one]
+    rw [coe_mul_scalar, Units.smul_def, ← Int.cast_smul_eq_zsmul A]
     simp
   rw [key, hsmul, Units.val_inj, mul_left_inj, eq_comm]
 
@@ -158,7 +158,7 @@ theorem ext_of_form_eq (hs : χ s = -1) {c c' : UnitaryCocycle r A χ} (hker : c
 
 /-- Gauge by `h` transports the form along `h`. -/
 @[simp]
-theorem form_smul_mulVec (h : GL (Fin (r + 1)) A) (hs : χ s = -1) (c : UnitaryCocycle r A χ)
+theorem form_smul_mulVec (c : UnitaryCocycle r A χ) (hs : χ s = -1) (h : GL (Fin (r + 1)) A)
     (u v : Fin (r + 1) → A) :
     form (h • c) s ((h : Matrix _ _ A) *ᵥ u) ((h : Matrix _ _ A) *ᵥ v) = c.form s u v := by
   have hC : (h • c) s * typeAGraphConjugator r A =
@@ -172,17 +172,17 @@ theorem form_smul_mulVec (h : GL (Fin (r + 1)) A) (hs : χ s = -1) (c : UnitaryC
         ((c s * typeAGraphConjugator r A)⁻¹ : GL (Fin (r + 1)) A) := by
     rw [hC, ← coe_inv_inverseTranspose, ← Units.val_mul, ← Units.val_mul]
     exact congrArg Units.val (by group)
-  rw [form_apply, form_apply, ← gram, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
-    Matrix.dotProduct_mulVec u, Matrix.vecMul_transpose]
+  rw [form, form, ← gram, ← Matrix.toBilin'_comp, LinearMap.BilinForm.comp_apply,
+    Matrix.mulVecLin_apply, Matrix.mulVecLin_apply]
 
 /-- Gauge by `h` conjugates the restriction to the kernel of `χ`, and so `v ↦ h v` is an equivalence
 from the representation of `c` to the representation of `h • c`. -/
-def equivSMul (h : GL (Fin (r + 1)) A) (c : UnitaryCocycle r A χ) :
+def equivSMul (c : UnitaryCocycle r A χ) (h : GL (Fin (r + 1)) A) :
     (ofGL c.kerHom).Equiv (ofGL (CrossedCocycle.kerHom (h • c))) :=
   h.ofGLIntertwiner fun g ↦ (eq_mul_inv_iff_mul_eq.mp (c.kerHom_smul_apply h g)).symm
 
 @[simp]
-theorem equivSMul_apply (h : GL (Fin (r + 1)) A) (c : UnitaryCocycle r A χ)
+theorem equivSMul_apply (c : UnitaryCocycle r A χ) (h : GL (Fin (r + 1)) A)
     (v : Fin (r + 1) → A) : c.equivSMul h v = (h : Matrix _ _ A) *ᵥ v :=
   ofGLIntertwiner_apply ..
 
@@ -196,11 +196,11 @@ theorem smul_eq_self_iff (hs : χ s = -1) (c : UnitaryCocycle r A χ) (h : GL (F
     refine ⟨fun g ↦ ?_, fun u v ↦ ?_⟩
     · have := c.kerHom_smul_apply h g
       rwa [hc, eq_mul_inv_iff_mul_eq, eq_comm] at this
-    · simpa only [hc] using form_smul_mulVec h hs c u v
+    · simpa only [hc] using c.form_smul_mulVec hs h u v
   · rintro ⟨h₁, h₂⟩
     refine ext_of_form_eq hs (MonoidHom.ext fun g ↦ ?_) (LinearMap.ext₂ fun u v ↦ ?_)
     · rw [CrossedCocycle.kerHom_smul_apply, h₁, mul_inv_cancel_right]
-    · rw [← mulVec_inv_mulVec h u, ← mulVec_inv_mulVec h v, form_smul_mulVec h hs, h₂]
+    · rw [← mulVec_inv_mulVec h u, ← mulVec_inv_mulVec h v, c.form_smul_mulVec hs, h₂]
 
 /-- **The centralizer of a unitary parameter.** The stabilizer of a crossed cocycle under gauge is
 the group of automorphisms of its restriction to the kernel of `χ` that preserve the form. By
@@ -284,7 +284,7 @@ theorem exists_equiv_ofGL_kerHom {V : Type*} [AddCommGroup V] [Module K V]
     (hσ : σ.IsConjugateSelfDual ((-1) ^ r)) :
     ∃ c : UnitaryCocycle r K χ, Nonempty (σ.Equiv (ofGL c.kerHom)) := by
   have : FiniteDimensional K V := .of_finrank_pos (by omega)
-  obtain ⟨ρ, ⟨e⟩⟩ := exists_equiv_ofGL (Module.finBasisOfFinrankEq K V hV) σ
+  obtain ⟨ρ, ⟨e⟩⟩ := σ.exists_equiv_ofGL (Module.finBasisOfFinrankEq K V hV)
   have hχ : χ ≠ 1 := MonoidHom.intUnits_ne_one_iff.mpr <|
     (isConjugateSelfDual_def.mp hσ).imp fun _ ↦ And.left
   obtain ⟨c, rfl⟩ := (exists_kerHom_eq_iff hχ).mpr (hσ.congr e)
@@ -319,7 +319,7 @@ theorem mem_orbit_iff_nonempty_equiv (h2 : (2 : K) ≠ 0) {c c' : UnitaryCocycle
   refine ext_of_form_eq hs (MonoidHom.ext fun g ↦ ?_) (LinearMap.ext₂ fun u v ↦ ?_)
   · rw [CrossedCocycle.kerHom_smul_apply, hker, inv_inv, mul_assoc,
       eq_mul_inv_iff_mul_eq.mp (hQ g), inv_mul_cancel_left]
-  · rw [he', hQ', hQ', ← form_smul_mulVec Q⁻¹ hs (P • c), inv_mulVec_mulVec, inv_mulVec_mulVec]
+  · rw [he', hQ', hQ', ← form_smul_mulVec (P • c) hs Q⁻¹, inv_mulVec_mulVec, inv_mulVec_mulVec]
 
 /-- **The centralizer in terms of the representation.** Let `K` be an algebraically closed field of
 characteristic different from two. Let `σ` be a representation of the kernel of `χ` equivalent to

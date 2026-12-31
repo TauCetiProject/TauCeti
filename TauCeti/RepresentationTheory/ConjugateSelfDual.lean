@@ -125,12 +125,11 @@ theorem compRight (h : ρ.IsConjugateDualForm s b Φ) (hst : s * t⁻¹ ∈ χ.k
     ρ.IsConjugateDualForm t b (Φ.compRight (ρ ⟨s * t⁻¹, hst⟩)) := by
   have key {g g' : χ.ker} (hg : (g : L) = g') (u v : V) : Φ u (ρ g v) = Φ u (ρ g' v) := by
     rw [Subtype.ext hg]
-  refine isConjugateDualForm_iff.mpr ⟨⟨fun u hu ↦ ?_, fun v hv ↦ ?_⟩, fun g u v ↦ ?_, fun u v ↦ ?_⟩
-  · refine h.nondegenerate.1 u fun v ↦ ?_
-    obtain ⟨v, rfl⟩ := (ρ.apply_bijective ⟨s * t⁻¹, hst⟩).surjective v
-    exact hu v
-  · exact (ρ.apply_bijective ⟨s * t⁻¹, hst⟩).injective <|
-      (h.nondegenerate.2 _ hv).trans (map_zero _).symm
+  refine isConjugateDualForm_iff.mpr ⟨?_, fun g u v ↦ ?_, fun u v ↦ ?_⟩
+  · let e := LinearEquiv.ofBijective _ (ρ.apply_bijective ⟨s * t⁻¹, hst⟩)
+    convert LinearMap.Nondegenerate.congr (.refl A V) e.symm h.nondegenerate
+    ext u v
+    simp [e]
   · simp only [LinearMap.BilinForm.compRight_apply]
     rw [← h.apply_apply g u (ρ _ v), ← mul_apply_eq_comp, ← mul_apply_eq_comp, ← map_mul,
       ← map_mul]

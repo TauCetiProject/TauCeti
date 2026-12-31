@@ -124,7 +124,7 @@ theorem ofGL_mapEquiv_toMatrix_asGroupHom {G : Type*} [Group G]
 /-- **The matrices of a representation.** A representation of a group on a free module with a finite
 basis indexed by `n` is equivalent to the representation of a homomorphism into `GL_n(R)`. -/
 theorem exists_equiv_ofGL {R G V : Type*} [CommSemiring R] [Group G] [AddCommMonoid V] [Module R V]
-    (b : Module.Basis n R V) (ρ : Representation R G V) :
+    (ρ : Representation R G V) (b : Module.Basis n R V) :
     ∃ ρ' : G →* GL n R, Nonempty (ρ.Equiv (ofGL ρ')) := by
   refine ⟨(Units.map (LinearMap.toMatrixAlgEquiv b).toMonoidHom).comp ρ.asGroupHom,
     ⟨.mk b.equivFun fun g ↦ LinearMap.ext fun v ↦ ?_⟩⟩
