@@ -75,6 +75,17 @@ variable {Ω S T : Type*} [MeasurableSpace Ω] [TopologicalSpace S] [MeasurableS
 
 variable {Λ : Measure T} {K : Kernel T (PointMeasure S)}
 
+private theorem bind_factorialMomentMeasure {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
+    [SFinite Λ] {κ : Kernel T X} [IsSFiniteKernel κ] {g : X → Measure Y} {n : ℕ}
+    (ha : AEMeasurable (fun x ↦ (g x).factorialMeasure n) (Λ.bind κ)) :
+    Λ.bind (fun c ↦ (κ c).factorialMomentMeasure g n) =
+      (Λ ⊗ₘ κ).factorialMomentMeasure (fun p ↦ g p.2) n := by
+  have hs : (Λ ⊗ₘ κ).map Prod.snd = Λ.bind κ := Measure.snd_compProd Λ κ
+  simp only [Measure.factorialMomentMeasure_def]
+  rw [← Measure.bind_bind κ.aemeasurable ha, ← hs]
+  rw [← hs] at ha
+  exact Measure.bind_map measurable_snd.aemeasurable ha
+
 /-- **Second factorial moment measure of a Poisson cluster process** whose intensity measure `ν` is
 σ-finite: `α₂(N) = ∫ α₂(K(c, ·)) Λ(dc) + ν ⊗ ν`. The pairs of distinct points of one cluster
 contribute the integral, and the pairs from two clusters the square of the intensity measure. The
@@ -90,23 +101,15 @@ theorem factorialMomentMeasure_two_of_isPoissonClusterProcess [SFinite Λ] [IsSF
     PointMeasure.measurable_toMeasure.comp measurable_snd
   set ν := Measure.intensity P fun ω ↦ (N ω : Measure S)
   have hΘν := h.intensity_eq.symm
-  have hcl : Λ.bind (fun c ↦ Measure.factorialMomentMeasure (K c) (fun ξ ↦ (ξ : Measure S)) 2) =
-      (Λ ⊗ₘ K).factorialMomentMeasure (fun p ↦ (p.2 : Measure S)) 2 := by
+  have hσK : SigmaFinite ((Λ.bind K).bind fun ξ ↦ (ξ : Measure S)) := by
     have hs : (Λ ⊗ₘ K).map Prod.snd = Λ.bind K := Measure.snd_compProd Λ K
-    have hi : (Λ.bind K).bind (fun ξ ↦ (ξ : Measure S)) = ν := by
-      rw [← hs, Measure.bind_map measurable_snd.aemeasurable
-        PointMeasure.measurable_toMeasure.aemeasurable]
-      exact hΘν
-    have : SigmaFinite ((Λ.bind K).bind fun ξ ↦ (ξ : Measure S)) := by
-      rw [hi]
-      infer_instance
-    have ha := AEMeasurable.factorialMeasure_two_of_sigmaFinite_bind
-      (Q := Λ.bind K) PointMeasure.measurable_toMeasure.aemeasurable
-      (.of_forall fun ξ ↦ ξ.isIntegerValued)
-    simp only [Measure.factorialMomentMeasure_def]
-    rw [← Measure.bind_bind K.aemeasurable ha, ← hs,
-      Measure.bind_map measurable_snd.aemeasurable (hs.symm ▸ ha)]
-  rw [hcl]
+    rw [← hs, Measure.bind_map measurable_snd.aemeasurable
+      PointMeasure.measurable_toMeasure.aemeasurable, hΘν]
+    infer_instance
+  have ha := AEMeasurable.factorialMeasure_two_of_sigmaFinite_bind
+    (Q := Λ.bind K) PointMeasure.measurable_toMeasure.aemeasurable
+    (.of_forall fun ξ ↦ ξ.isIntegerValued)
+  rw [bind_factorialMomentMeasure ha]
   -- It suffices to compare the two sides after adding the pairs on the diagonal.
   have := ν.sigmaFinite_map_diag (ι := Fin 2)
   rw [← Measure.add_left_inj (ν.map fun x _ ↦ x)]

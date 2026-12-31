@@ -47,6 +47,8 @@ need not carry this combinatorial meaning: for an infinite point measure such as
   factorial powers of `μ` restricted to `W` are the factorial powers of `μ` restricted to `Wⁿ`.
 * `MeasureTheory.Measure.sq_le_factorialMeasure_two_add`: for s-finite measures the squared
   mass of any window is at most the second factorial power on the box plus the window mass.
+* `MeasureTheory.Measure.le_factorialMeasure_two_of_two_le`: for an s-finite measure, the box
+  dominates the window mass when that mass is finite and at least two.
 * `MeasureTheory.Measure.IsIntegerValued.factorialMeasure_two_add_map`: for a σ-finite
   integer-valued `μ`, the second factorial power and the image on the diagonal add up to `μ ⊗ μ`.
 * `MeasureTheory.Measure.factorialMeasure_sum_dirac`: the factorial powers of `∑ᵢ δ_{xᵢ}` over a
@@ -170,30 +172,30 @@ theorem factorialMeasure_restrict [SFinite μ] {W : Set X} (hW : MeasurableSet W
       ← sum_fintype, restrict_sum_of_countable,
       restrict_map (measurable_finSnoc_apply_self _) hWn, hpre']
 
+private theorem pair_eq_finTwoArrow_symm :
+    (fun p : X × X ↦ ![p.1, p.2]) = MeasurableEquiv.finTwoArrow.symm := by
+  funext p
+  apply MeasurableEquiv.finTwoArrow.injective
+  rw [MeasurableEquiv.apply_symm_apply]
+  simp [MeasurableEquiv.finTwoArrow_apply]
+
 /-- The second factorial power of a σ-finite measure `μ` is `μ ⊗ μ` minus the image of `μ` on the
 diagonal, with the subtraction `Measure.sub`. -/
 theorem factorialMeasure_two_eq_pi_sub_map [SigmaFinite μ] :
     μ.factorialMeasure 2 = (Measure.pi fun _ ↦ μ) - μ.map fun x _ ↦ x := by
-  have hp : (fun p : X × X ↦ ![p.1, p.2]) = MeasurableEquiv.finTwoArrow.symm := by
-    funext p
-    apply MeasurableEquiv.finTwoArrow.injective
-    rw [MeasurableEquiv.apply_symm_apply]
-    rfl
   have hd : (fun x : X ↦ ![x, x]) = fun x _ ↦ x := by
     funext x i
     fin_cases i <;> rfl
-  rw [factorialMeasure_two, hp, hd, (measurePreserving_finTwoArrow μ).symm.map_eq]
+  rw [factorialMeasure_two, pair_eq_finTwoArrow_symm, hd,
+    (measurePreserving_finTwoArrow μ).symm.map_eq]
 
 /-- On any window of an s-finite measure, the second factorial power plus the window mass
 bounds the squared mass from above, even for noninteger measures. -/
 theorem sq_le_factorialMeasure_two_add [SFinite μ] (A : Set X) :
     μ A ^ 2 ≤ μ.factorialMeasure 2 (univ.pi fun _ ↦ A) + μ A := by
   have hp : Measurable (fun p : X × X ↦ ![p.1, p.2]) := by
-    apply Measurable.of_eval
-    intro i
-    fin_cases i
-    · exact measurable_fst
-    · exact measurable_snd
+    rw [pair_eq_finTwoArrow_symm]
+    exact MeasurableEquiv.finTwoArrow.symm.measurable
   have hd : Measurable (fun x : X ↦ ![x, x]) := hp.comp (measurable_id.prodMk measurable_id)
   have hpre : (fun p : X × X ↦ ![p.1, p.2]) ⁻¹' (univ.pi fun _ ↦ A) = A ×ˢ A := by
     ext p
@@ -208,6 +210,15 @@ theorem sq_le_factorialMeasure_two_add [SFinite μ] (A : Set X) :
   simp only [Function.comp_def, Matrix.cons_val_zero, Measure.map_id'] at he
   refine le_trans (measure_mono ?_) he
   exact fun z hz ↦ hz 0 (mem_univ _)
+
+/-- For an s-finite measure, a window of finite mass at least two has mass at most
+the second factorial power on its square. -/
+theorem le_factorialMeasure_two_of_two_le {μ : Measure X} [SFinite μ] {A : Set X}
+    (h : 2 ≤ μ A) (hf : μ A ≠ ∞) :
+    μ A ≤ μ.factorialMeasure 2 (univ.pi fun _ ↦ A) := by
+  apply ENNReal.le_of_add_le_add_right hf
+  rw [← two_mul]
+  exact (mul_le_mul_left h _).trans (by rw [← sq]; exact μ.sq_le_factorialMeasure_two_add A)
 
 /-- **Pairs of points of an integer-valued measure.** For a σ-finite integer-valued measure `μ`, the
 product `μ ⊗ μ`, which counts all pairs of points of `μ`, is the sum of the second factorial power,

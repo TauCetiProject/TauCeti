@@ -405,8 +405,8 @@ theorem _root_.AEMeasurable.factorialMeasure_two (hZ : AEMeasurable Z Q)
   exact (hp.comp hY).aemeasurable.congr (hae.symm.mono fun a ha ↦
     congrArg (fun μ : Measure S ↦ μ.factorialMeasure 2) ha)
 
-/-- The second factorial power of an almost surely integer-valued random measure with
-σ-finite mixture is almost everywhere measurable. -/
+/-- The second factorial power of an a.e. measurable, almost surely integer-valued family
+with σ-finite mixture is almost everywhere measurable. -/
 theorem _root_.AEMeasurable.factorialMeasure_two_of_sigmaFinite_bind [SigmaFinite (Q.bind Z)]
     (hZ : AEMeasurable Z Q) (hi : ∀ᵐ a ∂Q, (Z a).IsIntegerValued) :
     AEMeasurable (fun a ↦ (Z a).factorialMeasure 2) Q :=
@@ -434,32 +434,35 @@ theorem factorialMomentMeasure_two_add_intensity (hZ : AEMeasurable Z Q)
   filter_upwards [hσ, hi] with a ha hai
   exact hai.factorialMeasure_two_add_preimage hC
 
-private theorem le_factorialMeasure_two_of_two_le {μ : Measure S} [SFinite μ] {A : Set S}
-    (h : 2 ≤ μ A) (hf : μ A ≠ ∞) :
-    μ A ≤ μ.factorialMeasure 2 (univ.pi fun _ ↦ A) := by
-  apply ENNReal.le_of_add_le_add_right hf
-  rw [← two_mul]
-  exact (mul_le_mul_left h _).trans (by rw [← sq]; exact μ.sq_le_factorialMeasure_two_add A)
-
 variable [IsFiniteMeasure Q] {A : Set S}
 
-/-- A finite second factorial moment on a measurable window implies finite intensity there. -/
+private theorem lintegral_ne_top_of_le_factorialMeasure_two
+    (hp : AEMeasurable (fun a ↦ (Z a).factorialMeasure 2) Q) (hA : MeasurableSet A)
+    (hfin₂ : Q.factorialMomentMeasure Z 2 (univ.pi fun _ ↦ A) ≠ ∞)
+    {c d : ℝ≥0∞} (hc : c ≠ ∞) (hd : d ≠ ∞) {f : α → ℝ≥0∞}
+    (hf : ∀ᵐ a ∂Q, f a ≤ c + d * (Z a).factorialMeasure 2 (univ.pi fun _ ↦ A)) :
+    (∫⁻ a, f a ∂Q) ≠ ∞ := by
+  have hbox : MeasurableSet (univ.pi fun _ : Fin 2 ↦ A) := .univ_pi fun _ ↦ hA
+  rw [factorialMomentMeasure_def, bind_apply hbox hp] at hfin₂
+  refine ne_top_of_le_ne_top ?_ (lintegral_mono_ae hf)
+  rw [lintegral_add_left measurable_const, lintegral_const, lintegral_const_mul' _ _ hd]
+  exact ENNReal.add_ne_top.mpr
+    ⟨ENNReal.mul_ne_top hc (measure_ne_top _ _), ENNReal.mul_ne_top hd hfin₂⟩
+
+/-- On a finite measure space, let `Z` be a.e. measurable with almost surely σ-finite samples
+and a.e. measurable second factorial power. A finite second factorial moment on the square of
+a measurable window implies finite intensity there. -/
 theorem _root_.AEMeasurable.intensity_ne_top_of_factorialMomentMeasure_ne_top
     (hZ : AEMeasurable Z Q)
     (hσ : ∀ᵐ a ∂Q, SigmaFinite (Z a)) (hp : AEMeasurable (fun a ↦ (Z a).factorialMeasure 2) Q)
     (hA : MeasurableSet A)
     (hfin₂ : Q.factorialMomentMeasure Z 2 (univ.pi fun _ ↦ A) ≠ ∞) :
     Q.intensity Z A ≠ ∞ := by
-  have hbox : MeasurableSet (univ.pi fun _ : Fin 2 ↦ A) := .univ_pi fun _ ↦ hA
-  rw [factorialMomentMeasure_def, bind_apply hbox hp] at hfin₂
   rw [intensity_apply hZ hA]
-  refine ne_top_of_le_ne_top (ENNReal.add_ne_top.mpr
-    ⟨show (∫⁻ _ : α, (2 : ℝ≥0∞) ∂Q) ≠ ∞ by
-      rw [lintegral_const]
-      exact ENNReal.mul_ne_top (by simp) (measure_ne_top _ _), hfin₂⟩) ?_
-  rw [← lintegral_add_left measurable_const]
-  refine lintegral_mono_ae ?_
+  refine lintegral_ne_top_of_le_factorialMeasure_two hp hA hfin₂
+    (c := 2) (d := 1) (by simp) (by simp) ?_
   filter_upwards [hσ] with a ha
+  rw [one_mul]
   -- Cancel the diagonal mass only on finite pieces of the window.
   let B n := A ∩ spanningSets (Z a) n
   have hB : Monotone B := fun _ _ h ↦ inter_subset_inter_right _ (monotone_spanningSets _ h)
@@ -474,7 +477,9 @@ theorem _root_.AEMeasurable.intensity_ne_top_of_factorialMomentMeasure_ne_top
     (measure_spanningSets_lt_top (Z a) n)).ne
   exact le_factorialMeasure_two_of_two_le h hf
 
-/-- Finite second factorial moment on a window gives square integrability of its real mass. -/
+/-- On a finite measure space, let `Z` be a.e. measurable with almost surely s-finite samples
+and a.e. measurable second factorial power. A finite second factorial moment on the square of
+a measurable window gives square integrability of its real mass. -/
 theorem _root_.AEMeasurable.memLp_two_toReal_of_factorialMomentMeasure_ne_top
     (hZ : AEMeasurable Z Q)
     (hσ : ∀ᵐ a ∂Q, SFinite (Z a)) (hp : AEMeasurable (fun a ↦ (Z a).factorialMeasure 2) Q)
@@ -486,15 +491,8 @@ theorem _root_.AEMeasurable.memLp_two_toReal_of_factorialMomentMeasure_ne_top
   apply (memLp_two_iff_integrable_sq hm.aestronglyMeasurable).2
   apply (lintegral_ofReal_ne_top_iff_integrable (hm.pow_const 2).aestronglyMeasurable
     (.of_forall fun _ ↦ sq_nonneg _)).1
-  have hbox : MeasurableSet (univ.pi fun _ : Fin 2 ↦ A) := .univ_pi fun _ ↦ hA
-  rw [factorialMomentMeasure_def, bind_apply hbox hp] at hfin₂
-  refine ne_top_of_le_ne_top (ENNReal.add_ne_top.mpr
-    ⟨show (∫⁻ _ : α, (2 : ℝ≥0∞) ^ 2 ∂Q) ≠ ∞ by
-      rw [lintegral_const]
-      exact ENNReal.mul_ne_top (by simp) (measure_ne_top _ _),
-      ENNReal.mul_ne_top (show (2 : ℝ≥0∞) ≠ ∞ by simp) hfin₂⟩) ?_
-  rw [← lintegral_const_mul' _ _ (by simp), ← lintegral_add_left measurable_const]
-  refine lintegral_mono_ae ?_
+  refine lintegral_ne_top_of_le_factorialMeasure_two hp hA hfin₂
+    (c := 2 ^ 2) (d := 2) (by simp) (by simp) ?_
   filter_upwards [hσ] with a ha
   by_cases hf : Z a A = ∞
   · simp [hf]
@@ -506,7 +504,10 @@ theorem _root_.AEMeasurable.memLp_two_toReal_of_factorialMomentMeasure_ne_top
   rw [two_mul]
   exact add_le_add le_rfl (le_factorialMeasure_two_of_two_le h hf)
 
-/-- The second moment of the real count equals the second factorial moment plus the intensity. -/
+/-- On a finite measure space, let `Z` be a.e. measurable with almost surely σ-finite,
+integer-valued samples and a.e. measurable second factorial power. If the second factorial
+moment on the square of a measurable window is finite, the second moment of its real mass
+equals that factorial moment plus the intensity. -/
 theorem _root_.AEMeasurable.integral_toReal_sq_eq_factorialMomentMeasure_add_intensity
     (hZ : AEMeasurable Z Q) (hi : ∀ᵐ a ∂Q, (Z a).IsIntegerValued)
     (hσ : ∀ᵐ a ∂Q, SigmaFinite (Z a)) (hp : AEMeasurable (fun a ↦ (Z a).factorialMeasure 2) Q)

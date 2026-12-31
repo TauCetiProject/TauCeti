@@ -40,6 +40,8 @@ all factors are σ-finite and the discarded ones are nonzero.
 **Boxes and points for arbitrary factors.** Without σ-finiteness, a finite product measure gives
 a box at most the product of the measures of its sides (`MeasureTheory.Measure.pi_pi_le`), and a
 point exactly the product of the masses of its coordinates (`TauCeti.pi_singleton`).
+The box bounds on measurable sides characterize domination by the product measure
+(`MeasureTheory.Measure.le_pi`).
 
 **Splitting off the first coordinate.** `MeasurableEquiv.piFinSuccAbove` at `0` is `Fin.cons` in
 the reverse direction (`MeasurableEquiv.piFinSuccAbove_zero_symm_apply_eq_cons`). Read forwards,
@@ -302,6 +304,22 @@ theorem _root_.MeasureTheory.Measure.pi_pi_le {ι : Type*} [Fintype ι] {α : ι
         rw [Measure.pi, toMeasure_apply _ _ (.univ_pi fun i ↦ measurableSet_toMeasurable _ _)]
         exact OuterMeasure.pi_pi_le _ _
     _ = ∏ i, μ i (s i) := by simp_rw [measure_toMeasurable]
+
+/-- A measure is dominated by a finite product of arbitrary measures exactly when its mass
+on every box with measurable sides is at most the product of the side masses. -/
+theorem _root_.MeasureTheory.Measure.le_pi {ι : Type*} [Fintype ι] {α : ι → Type*}
+    [∀ i, MeasurableSpace (α i)] {μ : ∀ i, Measure (α i)} {ν : Measure (∀ i, α i)} :
+    ν ≤ Measure.pi μ ↔ ∀ s : ∀ i, Set (α i), (∀ i, MeasurableSet (s i)) →
+      ν (univ.pi s) ≤ ∏ i, μ i (s i) := by
+  refine ⟨fun h s _ ↦ (h _).trans (Measure.pi_pi_le μ s), fun h ↦ ?_⟩
+  have ho : ν.toOuterMeasure ≤ OuterMeasure.pi (fun i ↦ (μ i).toOuterMeasure) := by
+    refine OuterMeasure.le_pi.2 fun s _ ↦ ?_
+    have hb := h (fun i ↦ toMeasurable (μ i) (s i)) (fun _ ↦ measurableSet_toMeasurable _ _)
+    simp_rw [measure_toMeasurable] at hb
+    exact (measure_mono (pi_mono fun i _ ↦ subset_toMeasurable _ _)).trans hb
+  refine Measure.le_iff.2 fun s hs ↦ ?_
+  rw [Measure.pi, toMeasure_apply _ _ hs]
+  exact ho s
 
 /-- Coordinate predicates that hold almost everywhere in their respective factors hold
 simultaneously almost everywhere under the finite product, without σ-finiteness. -/

@@ -8,10 +8,7 @@ module
 public import Mathlib.Probability.Kernel.WithDensity
 
 /-!
-# Pointwise finite kernels and measurability of nonzero slices
-
-For any kernel `η`, the set of parameters where `η p ≠ 0` is measurable
-(`ProbabilityTheory.Kernel.measurableSet_ne_zero`).
+# Pointwise finite kernels
 
 A kernel whose measures are individually finite is s-finite, even when their total masses have no
 uniform bound. More generally, it suffices that the measures are finite on each set of a fixed
@@ -94,19 +91,6 @@ theorem isSFiniteKernel_of_iUnion_eq_univ (κ : Kernel α β) {s : ℕ → Set �
     exact isSFiniteKernel_of_isFiniteMeasure _
   rw [h_sum]
   infer_instance
-
-/-! ### Restricting to nonzero kernel values -/
-
-section Support
-
-variable {S : Type*} [MeasurableSpace S]
-
-/-- The set where a kernel gives a nonzero measure is measurable. -/
-theorem measurableSet_ne_zero (η : Kernel α S) : MeasurableSet {p | η p ≠ 0} := by
-  simp_rw [Ne, ← Measure.measure_univ_eq_zero, ← ne_eq, ← pos_iff_ne_zero]
-  exact measurableSet_lt measurable_const (η.measurable_coe MeasurableSet.univ)
-
-end Support
 
 end ProbabilityTheory.Kernel
 

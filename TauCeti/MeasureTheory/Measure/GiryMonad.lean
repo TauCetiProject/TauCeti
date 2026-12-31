@@ -211,7 +211,8 @@ theorem singleton_mul_apply_le_bind_apply (μ : Measure α) {f : α → Measure 
       _ = (μ.bind g) t := (bind_apply ht hg.aemeasurable).symm
       _ = (μ.bind g) s := measure_toMeasurable s
 
-/-- Restricting the mixing measure to the nonzero slices preserves the mixture. -/
+/-- For an almost everywhere measurable family, restricting the mixing measure to the
+nonzero slices preserves the mixture. -/
 theorem _root_.AEMeasurable.bind_restrict_ne_zero {μ : Measure α} {η : α → Measure β}
     (hη : AEMeasurable η μ) :
     (μ.restrict {p | η p ≠ 0}).bind η = μ.bind η := by
@@ -219,7 +220,8 @@ theorem _root_.AEMeasurable.bind_restrict_ne_zero {μ : Measure α} {η : α →
   rw [Measure.bind_apply hs hη.restrict, Measure.bind_apply hs hη,
     setLIntegral_eq_of_support_subset fun p hp ↦ fun h ↦ hp (by simp [h])]
 
-/-- If the mixture is σ-finite, the mixing measure is σ-finite where the kernel is nonzero. -/
+/-- For an almost everywhere measurable family `η` with σ-finite mixture, the mixing measure
+is σ-finite on `{p | η p ≠ 0}`. -/
 theorem _root_.AEMeasurable.sigmaFinite_restrict_ne_zero_of_bind {Θ : Measure α}
     {η : α → Measure β} {ν : Measure β} [SigmaFinite ν] (hη : AEMeasurable η Θ)
     (hν : Θ.bind η = ν) : SigmaFinite (Θ.restrict {p | η p ≠ 0}) := by

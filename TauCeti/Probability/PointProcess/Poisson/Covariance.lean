@@ -13,7 +13,7 @@ import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Probability.Kernel.Composition.ParallelComp
 import TauCeti.MeasureTheory.Measure.GiryMonad
-import TauCeti.Probability.Kernel.Finite
+import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.Probability.PointProcess.Poisson.Dichotomy
 import TauCeti.Probability.PointProcess.Poisson.IntegerValued
 import TauCeti.Probability.PointProcess.Poisson.Intensity
@@ -154,7 +154,8 @@ theorem IsPoissonRandomMeasure.lintegral_bind_prod_bind [SigmaFinite ν]
   have hζν : Θ.bind ζ = ν := (Measure.bind_congr_right hζ).trans hν
   -- `Θ` is σ-finite on the set of points with a nonzero cluster
   have := ζ.aemeasurable.sigmaFinite_restrict_ne_zero_of_bind hζν
-  have h := (hM.restrict ζ.measurableSet_ne_zero).lintegral_bind_prod_bind_of_sigmaFinite
+  have hs : MeasurableSet {p | ζ p ≠ 0} := ζ.measurable Measure.measurableSet_ne_zero
+  have h := (hM.restrict hs).lintegral_bind_prod_bind_of_sigmaFinite
     ((ζ.aemeasurable.bind_restrict_ne_zero).trans hζν) hC
   simp_rw [fun μ ↦ (ζ.aemeasurable (μ := μ)).bind_restrict_ne_zero] at h
   rw [setLIntegral_eq_of_support_subset fun p hp ↦ fun h ↦ hp (by simp [h])] at h

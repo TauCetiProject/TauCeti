@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import TauCeti.MeasureTheory.Measure.IntegerValued.Basic
-import all Mathlib.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
 # Diagonal domination for integer-valued measures
@@ -29,23 +29,15 @@ theorem IsIntegerValued.map_diag_le_pi {X : Type*} [MeasurableSpace X] {μ : Mea
     {ι : Type*} [Fintype ι] [Nonempty ι] (hμ : μ.IsIntegerValued) :
     μ.map (fun x (_ : ι) ↦ x) ≤ Measure.pi fun _ ↦ μ := by
   let d : X → ι → X := fun x _ ↦ x
-  have hd : OuterMeasure.map d μ.toOuterMeasure ≤
-      OuterMeasure.pi (fun _ : ι ↦ μ.toOuterMeasure) := by
-    refine OuterMeasure.le_pi.2 fun s _ ↦ ?_
-    rw [OuterMeasure.map_apply, coe_toOuterMeasure]
-    have hsub (i : ι) : d ⁻¹' (Set.univ.pi s) ⊆ s i := fun _ hx ↦ hx i trivial
-    by_cases h : μ (d ⁻¹' (Set.univ.pi s)) = 0
-    · rw [h]
-      exact zero_le
-    obtain ⟨i⟩ := ‹Nonempty ι›
-    exact (measure_mono (hsub i)).trans (Finset.single_le_prod
-      (fun j _ ↦ hμ.one_le_apply (fun hj ↦ h (measure_mono_null (hsub j) hj)))
-      (Finset.mem_univ i))
-  refine Measure.le_iff.2 fun s hs ↦ ?_
-  -- The non-exposed definition of Measure.pi is the toMeasure of OuterMeasure.pi.
-  -- We need this on arbitrary measurable sets without σ-finiteness, whereas pi_pi
-  -- evaluates boxes and pi_eq requires σ-finite factors.
-  rw [map_apply (by fun_prop) hs, Measure.pi, toMeasure_apply _ _ hs]
-  simpa only [OuterMeasure.map_apply, coe_toOuterMeasure, d] using hd s
+  refine Measure.le_pi.2 fun s hs ↦ ?_
+  rw [map_apply (by fun_prop) (.univ_pi hs)]
+  have hsub (i : ι) : d ⁻¹' (Set.univ.pi s) ⊆ s i := fun _ hx ↦ hx i trivial
+  by_cases h : μ (d ⁻¹' (Set.univ.pi s)) = 0
+  · rw [h]
+    exact zero_le
+  obtain ⟨i⟩ := ‹Nonempty ι›
+  exact (measure_mono (hsub i)).trans (Finset.single_le_prod
+    (fun j _ ↦ hμ.one_le_apply (fun hj ↦ h (measure_mono_null (hsub j) hj)))
+    (Finset.mem_univ i))
 
 end MeasureTheory.Measure

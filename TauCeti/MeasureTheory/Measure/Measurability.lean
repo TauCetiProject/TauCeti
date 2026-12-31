@@ -27,6 +27,7 @@ measurable.
 
 ## Main results
 
+* `MeasureTheory.Measure.measurableSet_ne_zero` — the nonzero measures form a measurable set.
 * `MeasureTheory.Measure.measurable_sum` — countable superposition is measurable for the
   evaluation sigma-algebra on measures.
 * `MeasureTheory.Measure.measurable_restrict` — restricting a measure to a fixed measurable set is
@@ -89,6 +90,12 @@ open MeasureTheory
 open scoped ENNReal
 
 namespace MeasureTheory.Measure
+
+/-- The nonzero measures form a measurable set for the evaluation sigma-algebra. -/
+theorem measurableSet_ne_zero {X : Type*} [MeasurableSpace X] :
+    MeasurableSet {μ : Measure X | μ ≠ 0} := by
+  simp_rw [Ne, ← measure_univ_eq_zero, ← ne_eq, ← pos_iff_ne_zero]
+  exact measurableSet_lt measurable_const (measurable_coe MeasurableSet.univ)
 
 /-- Countable superposition is measurable for the evaluation sigma-algebra on measures. -/
 @[fun_prop] theorem measurable_sum {ι X : Type*} [Countable ι] [MeasurableSpace X] :

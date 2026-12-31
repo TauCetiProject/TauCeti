@@ -152,8 +152,9 @@ private theorem count_moments_of_cover [IsFiniteMeasure P]
   exact ⟨hσ, hp, hN'.memLp_two_toReal_of_factorialMomentMeasure_ne_top
     (hσ.mono fun _ _ ↦ inferInstance) hp hW hfin₂⟩
 
-/-- With a common measurable cover of almost surely finite mass and finite second factorial
-moment on the window, the estimator has variance `(Λ(W) + α₂(W × W) - Λ(W)²)/μ(W)²`. -/
+/-- For an a.e. measurable point process on a probability space with a common countable
+measurable cover of almost surely finite mass and finite second factorial moment on the
+measurable window, the estimator has variance `(Λ(W) + α₂(W × W) - Λ(W)²)/μ(W)²`. -/
 theorem variance_intensityEstimator_of_cover [IsProbabilityMeasure P]
     (hN : AEMeasurable N P)
     {B : ℕ → Set S} (hm : ∀ n, MeasurableSet (B n)) (hu : ⋃ n, B n = univ)
@@ -176,8 +177,9 @@ theorem variance_intensityEstimator_of_cover [IsProbabilityMeasure P]
   rw [← hN'.toReal_intensity_apply hW hfin]
   ring
 
-/-- A finite second factorial moment on the window and a common measurable
-cover of almost surely finite mass give a square-integrable estimator. -/
+/-- For an a.e. measurable point process on a finite measure space, a finite second
+factorial moment on the measurable window and a common countable measurable cover of almost
+surely finite mass give a square-integrable estimator. -/
 theorem memLp_two_intensityEstimator_of_cover
     [IsFiniteMeasure P] (hN : AEMeasurable N P)
     {B : ℕ → Set S} (hm : ∀ n, MeasurableSet (B n)) (hu : ⋃ n, B n = univ)
