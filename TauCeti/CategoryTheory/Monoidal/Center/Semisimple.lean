@@ -118,13 +118,11 @@ variable {C : Type u} [Category.{v} C] [Abelian C] [Linear k C] [MonoidalCategor
   [∀ X Y : C, FiniteDimensional k (X ⟶ Y)]
 
 /-- **Frobenius reciprocity for centre induction**: when `Center C` is finite semisimple, the
-multiplicity of a simple isomorphism class `M` of `Center C` in `inductionCenterObj k X` (for a
-simple object `X : C`) equals the multiplicity of the class of `X` in `M.repr.1`. -/
-@[simp]
-theorem simpleMultiplicities_inductionCenterObj_apply [Fintype (SimpleClasses C)]
-    [IsFiniteSemisimpleCategory (Center C)] (X : C) [Simple X] (M : SimpleClasses (Center C)) :
-    simpleMultiplicities (inductionCenterObj k X) M =
-      simpleMultiplicities M.repr.1 (SimpleClasses.classOf X) := by
+multiplicity of a simple isomorphism class `M` of `Center C` in `inductionCenterObj k X` is the
+dimension of the space of morphisms `M.repr.1 ⟶ X` in `C`. -/
+theorem simpleMultiplicities_inductionCenterObj_apply_eq_finrank [Fintype (SimpleClasses C)]
+    [IsFiniteSemisimpleCategory (Center C)] (X : C) (M : SimpleClasses (Center C)) :
+    simpleMultiplicities (inductionCenterObj k X) M = Module.finrank k (M.repr.1 ⟶ X) := by
   have : ∀ Z W : Center C, FiniteDimensional k (Z ⟶ W) := inferInstance
   calc simpleMultiplicities (inductionCenterObj k X) M
       = Module.finrank k (M.repr ⟶ (induction k C).obj X) := by
@@ -132,8 +130,17 @@ theorem simpleMultiplicities_inductionCenterObj_apply [Fintype (SimpleClasses C)
           SimpleClasses.classOf_repr]
     _ = Module.finrank k (M.repr.1 ⟶ X) :=
         ((forgetInductionAdjunction k C).homLinearEquiv k M.repr X).finrank_eq.symm
-    _ = simpleMultiplicities M.repr.1 (SimpleClasses.classOf X) :=
-        finrank_homTo_simple_eq_simpleMultiplicities k _ _
+
+/-- **Frobenius reciprocity for centre induction**: when `Center C` is finite semisimple, the
+multiplicity of a simple isomorphism class `M` of `Center C` in `inductionCenterObj k X` (for a
+simple object `X : C`) equals the multiplicity of the class of `X` in `M.repr.1`. -/
+@[simp]
+theorem simpleMultiplicities_inductionCenterObj_apply [Fintype (SimpleClasses C)]
+    [IsFiniteSemisimpleCategory (Center C)] (X : C) [Simple X] (M : SimpleClasses (Center C)) :
+    simpleMultiplicities (inductionCenterObj k X) M =
+      simpleMultiplicities M.repr.1 (SimpleClasses.classOf X) :=
+  (simpleMultiplicities_inductionCenterObj_apply_eq_finrank k X M).trans
+    (finrank_homTo_simple_eq_simpleMultiplicities k _ _)
 
 variable [Simple (𝟙_ C)]
 

@@ -25,6 +25,8 @@ it acts on them as multiplication by `θ_Z θ_X⁻¹ θ_Y⁻¹`.
 ## Main results
 
 * `TauCeti.BalancedCategory.twistScalar_eq_iff`: the defining property of `θ_X`.
+* `TauCeti.BalancedCategory.twist_zpow_hom_eq_twistScalar_zpow_smul`: the integer powers of the
+  twist of `X` are multiplication by the powers of `θ_X`.
 * `TauCeti.BalancedCategory.twistScalar_congr`: isomorphic objects have the same scalar.
 * `TauCeti.BalancedCategory.twistScalar_unit`: the scalar of the tensor unit is `1`.
 * `TauCeti.BalancedCategory.braiding_braiding_comp_eq_smul`: the double braiding on `X ⊗ Y ⟶ Z`.
@@ -66,6 +68,12 @@ theorem twist_hom_app_eq_twistScalar_smul :
 theorem twist_inv_app_eq_twistScalar_inv_smul :
     twist.inv.app X = (((twistScalar hX)⁻¹ : Rˣ) : R) • 𝟙 X := by
   simp [twistScalar]
+
+/-- For every integer `n`, the `n`-th power of the twist of `X` is multiplication by the `n`-th
+power of its scalar. -/
+theorem twist_zpow_hom_eq_twistScalar_zpow_smul (n : ℤ) :
+    ((Aut.of (twist.app X) : Aut X) ^ n).asIso.hom = ((twistScalar hX ^ n : Rˣ) : R) • 𝟙 X := by
+  rw [← Aut.unitsEquivAut_apply_asIso_hom hX, map_zpow, twistScalar, MulEquiv.apply_symm_apply]
 
 /-- The scalar of the twist is the only unit by which the twist multiplies. -/
 theorem twistScalar_eq_iff {u : Rˣ} :

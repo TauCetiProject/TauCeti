@@ -9,6 +9,7 @@ public import TauCeti.CategoryTheory.Monoidal.Center.OfHom
 public import TauCeti.CategoryTheory.Monoidal.Preadditive
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Preadditive
 public import TauCeti.CategoryTheory.Semisimple.DualBasis
+import TauCeti.CategoryTheory.Monoidal.Rigid.Linear
 
 /-!
 # The induction functor into the Drinfeld centre
@@ -82,20 +83,17 @@ variable {C : Type u} [Category.{v} C] [Preadditive C] [Linear k C] [MonoidalCat
   [MonoidalPreadditive C] [MonoidalLinear k C] [RightRigidCategory C]
 
 /-- The mate `Aᘁ ⊗ Y ⟶ Bᘁ` of a morphism `g : Y ⊗ B ⟶ A`: insert the coevaluation of `B`, apply
-`g`, and evaluate against `Aᘁ`. It is the composite of the two Frobenius reciprocities
-`(Y ⊗ B ⟶ A) ≃ (Y ⟶ A ⊗ Bᘁ) ≃ (Aᘁ ⊗ Y ⟶ Bᘁ)`. -/
+`g`, and evaluate against `Aᘁ`. It is the linear map of the isomorphism
+`TauCeti.tensorHomMateLinearEquiv`. -/
 def inductionMate (Y : C) {A B : C} : (Y ⊗ B ⟶ A) →ₗ[k] (Aᘁ ⊗ Y ⟶ Bᘁ) :=
-  ((tensorRightHomLinearEquiv k Y B Bᘁ A).trans (tensorLeftHomLinearEquiv k Y A Aᘁ Bᘁ).symm)
+  (tensorHomMateLinearEquiv k Y A B).toLinearMap
 
 /-- The mate of `g : Y ⊗ B ⟶ A` inserts the coevaluation of `B`, applies `g`, and evaluates
 against `Aᘁ`. -/
 theorem inductionMate_apply {Y A B : C} (g : Y ⊗ B ⟶ A) :
     inductionMate k Y g =
       𝟙 _ ⊗≫ (Aᘁ : C) ◁ Y ◁ η_ B Bᘁ ⊗≫ Aᘁ ◁ g ▷ Bᘁ ⊗≫ ε_ A Aᘁ ▷ Bᘁ ⊗≫ 𝟙 _ := by
-  simp only [inductionMate, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
-    tensorRightHomLinearEquiv_apply, tensorLeftHomLinearEquiv_symm_apply, tensorRightHomEquiv,
-    tensorLeftHomEquiv, Equiv.coe_fn_mk, Equiv.coe_fn_symm_mk]
-  monoidal
+  rw [inductionMate, LinearEquiv.coe_toLinearMap, tensorHomMateLinearEquiv_apply]
 
 /-- The mate is natural in `Y`. -/
 theorem whiskerLeft_comp_inductionMate {Y Y' A B : C} (h : Y ⟶ Y') (g : Y' ⊗ B ⟶ A) :
@@ -128,11 +126,9 @@ theorem coevaluation_whiskerRight_comp_whiskerLeft_inductionMate {Y A B : C}
     (g : Y ⊗ B ⟶ A) :
     η_ A Aᘁ ▷ Y ≫ (α_ _ _ _).hom ≫ A ◁ inductionMate k Y g =
       (λ_ Y).hom ≫ (ρ_ Y).inv ≫ Y ◁ η_ B Bᘁ ≫ (α_ _ _ _).inv ≫ g ▷ Bᘁ := by
-  -- `inductionMate` is defined as `(tensorLeftHomEquiv ..).symm ∘ tensorRightHomEquiv ..`.
   have h : tensorLeftHomEquiv Y A Aᘁ Bᘁ (inductionMate k Y g) =
       tensorRightHomEquiv Y B Bᘁ A g := by
-    simp only [inductionMate, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
-      tensorRightHomLinearEquiv_apply, tensorLeftHomLinearEquiv_symm_apply, Equiv.apply_symm_apply]
+    rw [inductionMate, LinearEquiv.coe_toLinearMap, tensorLeftHomEquiv_tensorHomMateLinearEquiv]
   simp only [tensorLeftHomEquiv, tensorRightHomEquiv, Equiv.coe_fn_mk] at h
   rw [← cancel_epi (λ_ Y).inv, Iso.inv_hom_id_assoc, h]
 

@@ -35,6 +35,8 @@ needed.
 * `CategoryTheory.Center.leftTrace_ι_comp_f_comp_π_eq_trace_smul`: the trace formula on each
   summand;
 * `CategoryTheory.Center.leftTrace_f_eq_trace_smul_globalDim`: the trace formula;
+* `CategoryTheory.Center.trace_smul_id_eq_leftTrace_ι_comp_f_comp_π`: on the summand of the tensor
+  unit, the trace is that of the operator, without a dimension;
 * `CategoryTheory.Center.trace_smul_id_eq_leftDim_of_counit_eq_coencircle`: for the identity, the
   trace of the operator is the left dimension of `V`.
 
@@ -216,6 +218,23 @@ theorem leftTrace_f_eq_trace_smul_globalDim {V B : C}
       leftTrace_ι_comp_f_comp_π_eq_trace_smul k a g h R hR S).trans (by
         rw [globalDim_eq_sum_leftDim_comp_rightDim, Finset.smul_sum])
 
+/-- Let `a`, `g` and `R` be as in
+`CategoryTheory.Center.leftTrace_ι_comp_f_comp_π_eq_trace_smul`. Then the trace of `R` is the left
+trace of the diagonal component of `a` at the summand of the tensor unit. So `a` determines the
+trace of `R`, also if the global dimension of `C` is zero. -/
+theorem trace_smul_id_eq_leftTrace_ι_comp_f_comp_π {V B : C}
+    (a : (induction k C).obj V ⟶ (induction k C).obj V) (g : B ⊗ V ⟶ V ⊗ B)
+    (h : a.f ≫ (forgetInductionAdjunction k C).counit.app V =
+      coencircle _ (B ◁ (forgetInductionAdjunction k C).counit.app V ≫ g))
+    (R : Module.End k (𝟙_ C ⟶ B)) (hR : ∀ x : 𝟙_ C ⟶ B,
+      R x = leftPartialTrace ((ρ_ V).hom ≫ (λ_ V).inv ≫ x ▷ V ≫ g)) :
+    LinearMap.trace k _ R • 𝟙 (𝟙_ C) =
+      leftTrace (biproduct.ι (inductionSummand V) (SimpleClasses.classOf (𝟙_ C)) ≫ a.f ≫
+        biproduct.π (inductionSummand V) (SimpleClasses.classOf (𝟙_ C))) := by
+  let i := SimpleClasses.classOfReprIso (𝟙_ C)
+  rw [leftTrace_ι_comp_f_comp_π_eq_trace_smul k a g h R hR, leftDim_congr i, rightDim_congr i,
+    leftDim_unit, rightDim_unit, Category.id_comp]
+
 /-- Let `g` and `R` be as in `CategoryTheory.Center.leftTrace_ι_comp_f_comp_π_eq_trace_smul`, for
 the identity of the object induced from `V`: leading the strand `B` around the induced object does
 not change the counit. Then the trace of `R` is the left dimension of `V`. This is the trace formula
@@ -226,18 +245,17 @@ theorem trace_smul_id_eq_leftDim_of_counit_eq_coencircle {V B : C} (g : B ⊗ V 
     (R : Module.End k (𝟙_ C ⟶ B)) (hR : ∀ x : 𝟙_ C ⟶ B,
       R x = leftPartialTrace ((ρ_ V).hom ≫ (λ_ V).inv ≫ x ▷ V ≫ g)) :
     LinearMap.trace k _ R • 𝟙 (𝟙_ C) = leftDim V := by
-  classical
   let S := SimpleClasses.classOf (𝟙_ C)
   let i : S.repr ≅ 𝟙_ C := SimpleClasses.classOfReprIso (𝟙_ C)
-  have hS := leftTrace_ι_comp_f_comp_π_eq_trace_smul k (𝟙 ((induction k C).obj V)) g
-    ((Category.id_comp _).trans h) R hR S
+  -- The morphism underlying `𝟙` in the centre is `𝟙` in `C`, and the object underlying the induced
+  -- object is the biproduct of the summands, both by definition. `rw` does not see the second.
   have hid : biproduct.ι (inductionSummand V) S ≫ (𝟙 ((induction k C).obj V) : _ ⟶ _).f ≫
       biproduct.π (inductionSummand V) S = 𝟙 (S.repr ⊗ V ⊗ S.reprᘁ) :=
     (congrArg (biproduct.ι (inductionSummand V) S ≫ ·) (Category.id_comp _)).trans
       (biproduct.ι_π_self _ _)
-  rw [hid, leftTrace_id, leftDim_tensor_eq_comp_of_simple k, leftDim_tensor_eq_comp_of_simple k,
-    leftDim_rightDual, leftDim_congr i, rightDim_congr i, leftDim_unit, rightDim_unit,
-    Category.id_comp, Category.comp_id, Category.id_comp] at hS
-  exact hS.symm
+  rw [trace_smul_id_eq_leftTrace_ι_comp_f_comp_π k (𝟙 ((induction k C).obj V)) g
+    ((Category.id_comp _).trans h) R hR, hid, leftTrace_id, leftDim_tensor_eq_comp_of_simple k,
+    leftDim_tensor_eq_comp_of_simple k, leftDim_rightDual, leftDim_congr i, rightDim_congr i,
+    leftDim_unit, rightDim_unit, Category.comp_id, Category.id_comp]
 
 end CategoryTheory.Center

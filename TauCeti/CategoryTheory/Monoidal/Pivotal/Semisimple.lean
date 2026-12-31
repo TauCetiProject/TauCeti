@@ -7,7 +7,10 @@ module
 
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.Simple
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.Spherical.Functional
-public import TauCeti.CategoryTheory.Semisimple.Basic
+public import TauCeti.CategoryTheory.Semisimple.Multiplicity
+import TauCeti.CategoryTheory.Monoidal.Pivotal.Biproduct
+import TauCeti.CategoryTheory.Monoidal.Preadditive.OfRigid
+import TauCeti.CategoryTheory.Semisimple.GrothendieckRing
 
 /-!
 # Pivotal structures on finite semisimple categories
@@ -25,6 +28,9 @@ pivotal structures and their traces are controlled by what happens on simple obj
   its diagonal components times the dimensions of the summands. So a pivotal structure is spherical
   exactly when the left and right dimensions of every simple object agree. This is the case of the
   identity map in `TauCeti.isSphericalFunctional_iff_map_leftDim_eq`.
+* The left trace of a natural endomorphism of the identity functor, for example of a power of a
+  twist, on an object `X` is the sum of its left traces on the simple objects, weighted by their
+  multiplicities in `X`.
 
 ## Main results
 
@@ -34,6 +40,8 @@ pivotal structures and their traces are controlled by what happens on simple obj
   dimensions on simple objects are equal.
 * `TauCeti.sphericalCategory_iff_leftDim_eq_rightDim`: a pivotal structure is spherical if and
   only if its left and right dimensions agree on simple objects.
+* `TauCeti.leftTrace_app_eq_sum_simpleMultiplicities`: the left trace of a natural endomorphism of
+  the identity functor in terms of its left traces on simple objects.
 
 ## References
 
@@ -107,5 +115,38 @@ theorem sphericalCategory_iff_leftDim_eq_rightDim :
   simp
 
 end Spherical
+
+section NaturalEndomorphism
+
+variable [PivotalCategory C]
+
+attribute [local instance] Abelian.hasFiniteBiproducts
+
+/-- The left trace of a natural endomorphism `z` of the identity functor of a finite semisimple
+pivotal category on an object `X` is the sum of the left traces of `z` on the simple objects,
+weighted by their multiplicities in `X`. -/
+theorem leftTrace_app_eq_sum_simpleMultiplicities (z : 𝟭 C ⟶ 𝟭 C) (X : C) :
+    leftTrace (X := X) (z.app X) =
+      (simpleMultiplicities X).sum fun S n ↦ n • leftTrace (X := S.repr) (z.app S.repr) := by
+  have : MonoidalPreadditive C := monoidalPreadditive_of_rightRigid C
+  have : EssentiallySmall.{max u v} C := essentiallySmall_of_small_of_locallySmall C
+  have hcomp {Y Z : C} (a : Y ⟶ Z) (b : Z ⟶ Y) : a ≫ z.app Z ≫ b = z.app Y ≫ a ≫ b := by
+    simpa only [Functor.id_map] using z.naturality_assoc a b
+  have hretract {Y Z : C} (a : Y ⟶ Z) (b : Z ⟶ Y) (h : a ≫ b = 𝟙 Y) :
+      leftTrace (X := Y) (a ≫ z.app Z ≫ b) = leftTrace (X := Y) (z.app Y) := by
+    rw [hcomp, h]
+    -- `(𝟭 C).obj Y` is `Y` by definition, which `rw` does not see.
+    exact congrArg leftTrace (Category.comp_id _)
+  let a : SplitK0.AdditiveInvariant C (𝟙_ C ⟶ 𝟙_ C) :=
+    { obj := fun Y ↦ leftTrace (X := Y) (z.app Y)
+      map_iso := fun Y Z e ↦
+        (leftTrace_conj e _).symm.trans (hretract e.inv e.hom e.inv_hom_id)
+      map_biprod := fun Y Z ↦ by
+        rw [leftTrace_biprod]
+        exact congrArg₂ (· + ·) (hretract _ _ biprod.inl_fst) (hretract _ _ biprod.inr_snd) }
+  have h := congrArg (SplitK0.lift a) (SplitK0.of_eq_sum X)
+  simpa only [map_finsuppSum, map_nsmul, SplitK0.lift_of] using h
+
+end NaturalEndomorphism
 
 end TauCeti
