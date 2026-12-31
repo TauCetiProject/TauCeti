@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Ideal.Maps
 public import TauCeti.LinearAlgebra.Eigenspace.EquivariantBlock.Basic
 public import TauCeti.LinearAlgebra.End.QuotientSMulTop
+public import TauCeti.Order.Superfluous
 import TauCeti.Algebra.Module.Submodule.Pointwise
 import TauCeti.RingTheory.Finiteness.Action
 
@@ -37,7 +38,7 @@ algebra at one place, and `A` is the algebra of excursion operators.
 * `AlgHom.map_factor_maxGenCharSubmodule_quotientSMulTop`: let `R` be a domain, let `I ≤ I'`, and
   let `V ⧸ I' • ⊤` be torsion-free over `R`. If the blocks span `V ⧸ I • ⊤`, then the projection to
   `V ⧸ I' • ⊤` maps each block onto the block for the same character.
-* `AlgHom.maxGenCharSubmodule_ne_bot_iff_of_forall_sup_ker_eq_top`: let `R` be a domain, and let `V`
+* `AlgHom.maxGenCharSubmodule_ne_bot_iff_of_isSuperfluous_ker`: let `R` be a domain, and let `V`
   and `V'` be torsion-free over `R`. If the blocks span `V`, then an equivariant surjection `V → V'`
   with superfluous kernel does not change which characters have a nonzero block.
 * `AlgHom.maxGenCharSubmodule_quotientSMulTop_pow_ne_bot_iff`: let `R` be a domain, and let
@@ -127,22 +128,21 @@ theorem map_factor_maxGenCharSubmodule_quotientSMulTop {I I' : Ideal H}
 
 /-- Let `R` be a domain, and let `V` and `V'` be torsion-free over `R`. Let the blocks for the
 characters of `A` span `V`, and let `φ : V →ₗ[H] V'` be a surjective map that commutes with the
-actions of `A`. Suppose that the kernel of `φ` is superfluous: a submodule of `V` that spans `V`
-together with the kernel is all of `V`. Then a character has a nonzero block in `V` if and only if
-it has a nonzero block in `V'`. -/
-theorem maxGenCharSubmodule_ne_bot_iff_of_forall_sup_ker_eq_top {V' : Type*} [AddCommGroup V']
+actions of `A`. If the kernel of `φ` is superfluous, then a character has a nonzero block in `V` if
+and only if it has a nonzero block in `V'`. -/
+theorem maxGenCharSubmodule_ne_bot_iff_of_isSuperfluous_ker {V' : Type*} [AddCommGroup V']
     [Module R V'] [Module H V'] [IsScalarTower R H V'] [IsTorsionFree R V] [IsTorsionFree R V']
     {σ : A →ₐ[R] Module.End H V'} {φ : V →ₗ[H] V'} (hsurj : Function.Surjective φ)
     (hφ : ∀ a v, φ (ρ a v) = σ a (φ v)) (hspan : ⨆ χ : A →ₐ[R] R, ρ.maxGenCharSubmodule χ = ⊤)
-    (hker : ∀ P : Submodule H V, P ⊔ LinearMap.ker φ = ⊤ → P = ⊤) (χ : A →ₐ[R] R) :
+    (hker : TauCeti.IsSuperfluous (LinearMap.ker φ)) (χ : A →ₐ[R] R) :
     ρ.maxGenCharSubmodule χ ≠ ⊥ ↔ σ.maxGenCharSubmodule χ ≠ ⊥ := by
   rw [← map_maxGenCharSubmodule_of_surjective hsurj hφ hspan χ, not_iff_not]
   refine ⟨fun h ↦ by rw [h, Submodule.map_bot], fun h ↦ ?_⟩
   -- The block for `χ` lies in the kernel, so the other blocks span `V`. The blocks are independent.
   have htop : ⨆ (ψ : A →ₐ[R] R) (_ : ψ ≠ χ), ρ.maxGenCharSubmodule ψ = ⊤ := by
-    refine hker _ (top_le_iff.mp ?_)
-    rw [← hspan, iSup_split_single _ χ, sup_comm]
-    exact sup_le_sup_left (LinearMap.le_ker_iff_map.mpr h) _
+    refine hker.eq_top_of_sup_eq_top (top_le_iff.mp ?_)
+    rw [← hspan, iSup_split_single _ χ]
+    exact sup_le_sup_right (LinearMap.le_ker_iff_map.mpr h) _
   exact disjoint_top.mp (htop ▸ ρ.iSupIndep_maxGenCharSubmodule χ)
 
 /-- **Powers of an ideal have the same characters.** Let `R` be a domain, and let `V ⧸ I ^ n • ⊤`
@@ -159,9 +159,10 @@ theorem maxGenCharSubmodule_quotientSMulTop_pow_ne_bot_iff {I : Ideal H} {n : �
   have hmap (J : Ideal H) : J • (⊤ : Submodule H (V ⧸ I ^ n • (⊤ : Submodule H V))) =
       (J • ⊤ : Submodule H V).map (Submodule.mkQ _) := by
     rw [Submodule.map_smul'', Submodule.map_top, Submodule.range_mkQ]
-  refine maxGenCharSubmodule_ne_bot_iff_of_forall_sup_ker_eq_top (Submodule.factor_surjective _)
-    (factor_quotientSMulTop_apply (Ideal.pow_le_self hn)) hspan (fun P hP ↦ ?_) χ
-  rw [Submodule.factor, Submodule.ker_mapQ, Submodule.comap_id, ← hmap] at hP
+  refine maxGenCharSubmodule_ne_bot_iff_of_isSuperfluous_ker (Submodule.factor_surjective _)
+    (factor_quotientSMulTop_apply (Ideal.pow_le_self hn)) hspan
+    (TauCeti.isSuperfluous_iff.mpr fun P hP ↦ ?_) χ
+  rw [sup_comm, Submodule.factor, Submodule.ker_mapQ, Submodule.comap_id, ← hmap] at hP
   simpa only [hmap, Submodule.mkQ_map_self, sup_bot_eq] using
     Submodule.sup_pow_smul_top_eq_top hP n
 
@@ -203,10 +204,10 @@ theorem exists_fin_isInternal_maxGenCharSubmodule_quotientSMulTop
     isNoetherian_of_tower K inferInstance
   exists_fin_isInternal_maxGenCharSubmodule _ (iSup_maxGenCharSubmodule_quotientSMulTop_eq_top hρ J)
 
-/-- **Finite quotients have a character.** Let `V` be finitely generated over the commutative ring
-`S`, and let the operators `ρ a` commute with each other. Let `g : V →ₗ[H] M` be a nonzero map to an
-`H`-module, let `J` be the annihilator of `M` in `S`, and let `S ⧸ J` have finite dimension over the
-algebraically closed field `K`. This holds if `M` has finite dimension, by
+/-- **A module with a nonzero map from `V` has a character.** Let `V` be finitely generated over the
+commutative ring `S`, and let the operators `ρ a` commute with each other. Let `g : V →ₗ[H] M` be a
+nonzero map to an `H`-module, let `J` be the annihilator of `M` in `S`, and let `S ⧸ J` have finite
+dimension over the algebraically closed field `K`. This holds if `M` has finite dimension, by
 `Module.isNoetherian_quotient_annihilator`. Then there is a character `χ` of `A` such that `M`
 receives a nonzero map from the block of `V ⧸ J V` for `χ`. If an element of `H` acts on `V` as
 `ρ a` and on `M` as a scalar, then the scalar is `χ a`. -/
@@ -219,8 +220,7 @@ theorem exists_maxGenCharSubmodule_quotientSMulTop_annihilator_linearMap_ne_zero
         →ₗ[H] M, h ≠ 0) ∧
       ∀ {a : A} {z : H} {μ : K}, (∀ v : V, z • v = ρ a v) → (∀ m : M, z • m = μ • m) → χ a = μ := by
   have hI : (annihilator S M).map (algebraMap S H) ≤ annihilator H M :=
-    Ideal.map_le_iff_le_comap.mpr fun s hs ↦ mem_annihilator.mpr fun m ↦
-      (algebraMap_smul H s m).trans (mem_annihilator.mp hs m)
+    Ideal.map_le_iff_le_comap.mpr comap_annihilator.ge
   have hker : (annihilator S M).map (algebraMap S H) • (⊤ : Submodule H V) ≤ LinearMap.ker g :=
     Submodule.smul_le.mpr fun z hz v _ ↦ by
       rw [LinearMap.mem_ker, map_smul, mem_annihilator.mp (hI hz)]

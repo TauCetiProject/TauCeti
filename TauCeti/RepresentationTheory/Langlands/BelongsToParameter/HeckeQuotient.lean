@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.Eigenspace.EquivariantBlock.Quotient
 public import TauCeti.RepresentationTheory.Langlands.BelongsToParameter.GeneralLinear
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.InvariantWord.Pseudocharacter
-import TauCeti.RingTheory.Finiteness.Action
 
 /-!
 # Parametrization of Hecke quotients of finite codimension
@@ -37,17 +36,18 @@ semisimple homomorphisms from `Γ` to `GL_d(K)`.
 
 ## Main results
 
-* `TauCeti.InvariantWordAlgebra.exists_isInternal_quotientSMulTop` and
-  `TauCeti.GeneralLinear.exists_isInternal_quotientSMulTop`: the decomposition of `V ⧸ J V`, for
-  general `N` and for `GL_d`.
+* `TauCeti.InvariantWordAlgebra.exists_isInternal_maxGenCharSubmodule_quotientSMulTop` and
+  `TauCeti.GeneralLinear.exists_isInternal_maxGenCharSubmodule_quotientSMulTop`: the decomposition
+  of `V ⧸ J V`, for general `N` and for `GL_d`.
 * `TauCeti.InvariantWordAlgebra.maxGenCharSubmodule_quotientSMulTop_le_maxGenEigenspace` and
   `TauCeti.GeneralLinear.maxGenCharSubmodule_quotientSMulTop_le_maxGenEigenspace_trace`: the
   parameter gives the generalized eigenvalues of the Hecke operators. This holds over every
   commutative ring `K`.
-* `TauCeti.InvariantWordAlgebra.exists_crossedCocycle_of_finite_quotient` and
-  `TauCeti.GeneralLinear.exists_isSemisimpleRepresentation_of_finite_quotient`: an `H`-module of
-  finite dimension that receives a nonzero map from `V` has a parameter with the same Hecke
-  eigenvalues.
+* `TauCeti.InvariantWordAlgebra.exists_maxGenCharSubmodule_evalCocycle_linearMap_ne_zero` and
+  `TauCeti.GeneralLinear.exists_isSemisimpleRepresentation_maxGenCharSubmodule_linearMap_ne_zero`:
+  an `H`-module that receives a nonzero map from `V`, and whose annihilator in `S` has finite
+  codimension, has a parameter with the same Hecke eigenvalues. The condition on the annihilator
+  holds if the module has finite dimension.
 
 Two more properties of the summands hold for every character, so in particular for the evaluation at
 a parameter. The ideal `J` lies in the kernel of the character of `S` that a parameter with a
@@ -117,8 +117,8 @@ each character of the invariant word algebra with a nonzero block in `V ⧸ J V`
 a parameter. Then `V ⧸ J V` is the direct sum of the blocks for finitely many parameters with
 distinct evaluations. The block for a parameter `c'` is nonzero if and only if `c'` has the same
 evaluation as a parameter of the family. -/
-theorem exists_isInternal_quotientSMulTop [IsAlgClosed K] [Module.Finite S V] (J : Ideal S)
-    [Module.Finite K (S ⧸ J)]
+theorem exists_isInternal_maxGenCharSubmodule_quotientSMulTop [IsAlgClosed K] [Module.Finite S V]
+    (J : Ideal S) [Module.Finite K (S ⧸ J)]
     (hρ : ∀ χ : InvariantWordAlgebra N φ hφ q →ₐ[K] K,
       (ρ.quotientSMulTop (J.map (algebraMap S H))).maxGenCharSubmodule χ ≠ ⊥ →
         ∃ c : CrossedCocycle ((φ (.of K K)).comp q), evalCocycle c = χ) :
@@ -135,17 +135,20 @@ theorem exists_isInternal_quotientSMulTop [IsAlgClosed K] [Module.Finite S V] (J
   obtain rfl : (fun i ↦ evalCocycle (c i)) = χ := funext hc
   exact ⟨n, c, hinj, fun c' ↦ (Set.ext_iff.mp hrange (evalCocycle c')).symm, hint⟩
 
-/-- **Finite quotients have a parameter.** Let `V` be finitely generated over the commutative ring
-`S`, and let `g : V →ₗ[H] M` be a nonzero map to an `H`-module of finite dimension. Let `J` be the
-annihilator of `M` in `S`, and suppose that each character of the invariant word algebra with a
-nonzero block in `V ⧸ J V` is the evaluation at a parameter. Then there is a parameter `c` such that
-`M` receives a nonzero map from the block of `V ⧸ J V` for `c`. If an element of `H` acts on `V` as
-an element `a` of the invariant word algebra, and on `M` as a scalar, then the scalar is the
-evaluation of `a` at `c`. If `a` is the excursion operator of `f` and `γ`, then this is the value of
-`f` at the tuple of the elements `c (γ i)`, by `TauCeti.InvariantWordAlgebra.evalCocycle_ι`. -/
-theorem exists_crossedCocycle_of_finite_quotient [IsAlgClosed K] [Module.Finite S V]
+/-- **A module with a nonzero map from `V` has a parameter.** Let `V` be finitely generated over the
+commutative ring `S`, and let `g : V →ₗ[H] M` be a nonzero map to an `H`-module. Let the annihilator
+`J` of `M` in `S` have finite codimension. This holds if `M` has finite dimension, by
+`Module.isNoetherian_quotient_annihilator`. Suppose that each character of the invariant word
+algebra with a nonzero block in `V ⧸ J V` is the evaluation at a parameter. Then there is a
+parameter `c` such that `M` receives a nonzero map from the block of `V ⧸ J V` for `c`. If an
+element of `H` acts on `V` as an element `a` of the invariant word algebra, and on `M` as a scalar,
+then the scalar is the evaluation of `a` at `c`. If `a` is the excursion operator of `f` and `γ`,
+then this is the value of `f` at the tuple of the elements `c (γ i)`, by
+`TauCeti.InvariantWordAlgebra.evalCocycle_ι`. -/
+theorem exists_maxGenCharSubmodule_evalCocycle_linearMap_ne_zero [IsAlgClosed K] [Module.Finite S V]
     [AddCommGroup M] [Module K M] [Module S M] [Module H M] [IsScalarTower K S M]
-    [IsScalarTower K H M] [IsScalarTower S H M] [Module.Finite K M] {g : V →ₗ[H] M} (hg : g ≠ 0)
+    [IsScalarTower K H M] [IsScalarTower S H M] [Module.Finite K (S ⧸ annihilator S M)]
+    {g : V →ₗ[H] M} (hg : g ≠ 0)
     (hρ : ∀ χ : InvariantWordAlgebra N φ hφ q →ₐ[K] K,
       (ρ.quotientSMulTop ((annihilator S M).map (algebraMap S H))).maxGenCharSubmodule χ ≠ ⊥ →
         ∃ c : CrossedCocycle ((φ (.of K K)).comp q), evalCocycle c = χ) :
@@ -154,7 +157,6 @@ theorem exists_crossedCocycle_of_finite_quotient [IsAlgClosed K] [Module.Finite 
         (evalCocycle c) →ₗ[H] M, h ≠ 0) ∧
       ∀ {a : InvariantWordAlgebra N φ hφ q} {z : H} {μ : K},
         (∀ v : V, z • v = ρ a v) → (∀ m : M, z • m = μ • m) → evalCocycle c a = μ := by
-  have : IsNoetherian K (S ⧸ annihilator S M) := isNoetherian_quotient_annihilator K S M
   obtain ⟨χ, ⟨h, hh⟩, hχ⟩ :=
     AlgHom.exists_maxGenCharSubmodule_quotientSMulTop_annihilator_linearMap_ne_zero (S := S)
       (fun a b ↦ (Commute.all a b).map ρ) hg
@@ -206,8 +208,8 @@ closed of characteristic zero, let `V` be finitely generated over the commutativ
 `J` be an ideal of finite codimension in `S`. Then `V ⧸ J V` is the direct sum of the blocks for
 finitely many pairwise non-conjugate semisimple homomorphisms `σ i : Γ →* GL_d(K)`. They represent
 the conjugacy classes of all semisimple homomorphisms with a nonzero block. -/
-theorem exists_isInternal_quotientSMulTop [IsAlgClosed K] [CharZero K] [Module.Finite S V]
-    (J : Ideal S) [Module.Finite K (S ⧸ J)] :
+theorem exists_isInternal_maxGenCharSubmodule_quotientSMulTop [IsAlgClosed K] [CharZero K]
+    [Module.Finite S V] (J : Ideal S) [Module.Finite K (S ⧸ J)] :
     ∃ (n : ℕ) (σ : Fin n → Γ →* GL (Fin d) K),
       (∀ i, (Representation.ofGL (σ i)).IsSemisimpleRepresentation) ∧
       (∀ i j, (∃ p : GL (Fin d) K, ∀ γ, σ j γ = p * σ i γ * p⁻¹) → i = j) ∧
@@ -228,24 +230,24 @@ theorem exists_isInternal_quotientSMulTop [IsAlgClosed K] [CharZero K] [Module.F
   simp only [← evalInvariantWord_eq_iff_exists_conj_eq (O := K) (q := q) (hσ _) hτ]
   exact (Set.ext_iff.mp hrange (evalInvariantWord K q τ)).symm
 
-/-- **Finite quotients have a semisimple parameter.** Let `K` be algebraically closed of
-characteristic zero, let `V` be finitely generated over the commutative ring `S`, and let
-`g : V →ₗ[H] M` be a nonzero map to an `H`-module of finite dimension. Let `J` be the annihilator of
-`M` in `S`. Then there is a semisimple homomorphism `σ : Γ →* GL_d(K)` such that `M` receives a
-nonzero map from the block of `V ⧸ J V` for `σ`. If an element of `H` acts on `V` as an element `a`
+/-- **A module with a nonzero map from `V` has a semisimple parameter.** Let `K` be algebraically
+closed of characteristic zero, let `V` be finitely generated over the commutative ring `S`, and let
+`g : V →ₗ[H] M` be a nonzero map to an `H`-module. Let the annihilator `J` of `M` in `S` have finite
+codimension. This holds if `M` has finite dimension, by `Module.isNoetherian_quotient_annihilator`.
+Then there is a semisimple homomorphism `σ : Γ →* GL_d(K)` such that `M` receives a nonzero map from
+the block of `V ⧸ J V` for `σ`. If an element of `H` acts on `V` as an element `a`
 of the invariant word algebra, and on `M` as a scalar, then the scalar is the evaluation of `a` at
 `σ`. If `a` is the excursion operator of the trace at `γ`, then this is `tr (σ γ)`, by
 `TauCeti.GeneralLinear.evalInvariantWord_ι_traceInvariant`. -/
-theorem exists_isSemisimpleRepresentation_of_finite_quotient [IsAlgClosed K] [CharZero K]
-    [Module.Finite S V] [AddCommGroup M] [Module K M] [Module S M] [Module H M]
-    [IsScalarTower K S M] [IsScalarTower K H M] [IsScalarTower S H M] [Module.Finite K M]
-    {g : V →ₗ[H] M} (hg : g ≠ 0) :
+theorem exists_isSemisimpleRepresentation_maxGenCharSubmodule_linearMap_ne_zero [IsAlgClosed K]
+    [CharZero K] [Module.Finite S V] [AddCommGroup M] [Module K M] [Module S M] [Module H M]
+    [IsScalarTower K S M] [IsScalarTower K H M] [IsScalarTower S H M]
+    [Module.Finite K (S ⧸ annihilator S M)] {g : V →ₗ[H] M} (hg : g ≠ 0) :
     ∃ σ : Γ →* GL (Fin d) K, (Representation.ofGL σ).IsSemisimpleRepresentation ∧
       (∃ h : (ρ.quotientSMulTop ((annihilator S M).map (algebraMap S H))).maxGenCharSubmodule
         (evalInvariantWord K q σ) →ₗ[H] M, h ≠ 0) ∧
       ∀ {a} {z : H} {μ : K}, (∀ v : V, z • v = ρ a v) → (∀ m : M, z • m = μ • m) →
         evalInvariantWord K q σ a = μ := by
-  have : IsNoetherian K (S ⧸ annihilator S M) := isNoetherian_quotient_annihilator K S M
   obtain ⟨χ, hh, hχ⟩ :=
     AlgHom.exists_maxGenCharSubmodule_quotientSMulTop_annihilator_linearMap_ne_zero (S := S)
       (fun a b ↦ (Commute.all a b).map ρ) hg
