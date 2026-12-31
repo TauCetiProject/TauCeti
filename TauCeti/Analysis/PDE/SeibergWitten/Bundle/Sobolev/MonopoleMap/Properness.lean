@@ -54,6 +54,8 @@ The perturbations and the solutions are smooth throughout, and the metric is fix
 * `TauCeti.SpinCStructure.eventually_forall_solutionOrbits_mem`,
   `TauCeti.SpinCStructure.eventually_solutionOrbits_inter_spinorValueOrbits_subset`: upper
   semicontinuity of the solutions, and of the solutions with constrained spinor values.
+* `TauCeti.SpinCStructure.isOpen_setOf_forall_isSolution_mem`: a gauge-invariant open condition on
+  configurations holds for all solutions at `l` for an open set of parameters `l`.
 
 ## References
 
@@ -267,6 +269,29 @@ theorem eventually_forall_solutionOrbits_mem
     fun l hl β hβ ↦ hl ⟨(l, β), hβ⟩ rfl
   rintro ⟨⟨l, β⟩, hβ⟩ rfl
   exact (hU.preimage continuous_subtypeVal).mem_nhds (h β hβ)
+
+include hom in
+/-- **Open conditions on the solutions are open conditions on the perturbation.** Let the self-dual
+parts `(η l)⁺` of the perturbations depend continuously on `l` in `H^t`, with `2 < t`, and let `S`
+be a gauge-invariant set of smooth configurations which is open in the `H^r` topology, with
+`r < t + 1`. Then the parameters `l` for which `S` contains all solutions with perturbation `η l`
+form an open set. -/
+theorem isOpen_setOf_forall_isSolution_mem
+    (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2) (ht : 2 < t) (hr : r < t + 1)
+    {η : Λ → SmoothForm I₀ X ℝ 2} (hη : Continuous fun l ↦ P₃.ofContMDiffSection t
+      (s.selfDualPartSection o hQ b hs (SmoothBundleForm.toContMDiffSection (η l))))
+    {S : Set (s.MonopoleConfiguration o hQ b ρ hρ I₀)}
+    (hS : ∀ u : C^∞⟮I₀, X; 𝓡 1, Circle⟯, ∀ c ∈ S, u • c ∈ S)
+    (hSo : IsOpen ((MonopoleConfiguration.withSobolevTopologyEquiv P₁ P₂ r).symm ⁻¹' S)) :
+    IsOpen {l | ∀ c : s.MonopoleConfiguration o hQ b ρ hρ I₀,
+      c.IsSolution hs hLC (η l) → c ∈ S} := by
+  refine isOpen_iff_eventually.2 fun l₀ h ↦ ?_
+  refine (eventually_forall_solutionOrbits_mem hom P₁ P₂ P₃ h₂ ht hr hη
+    ((isOpen_image_gaugeOrbit P₁ P₂ r hSo).preimage continuous_snd) fun β hβ ↦ ?_).mono
+      fun l hl c hc ↦ (gaugeOrbit_mem_image_iff P₁ P₂ r hS).1
+        (hl _ ((gaugeOrbit_mem_solutionOrbits P₁ P₂ r).2 hc))
+  obtain ⟨c, rfl⟩ := gaugeOrbit_surjective P₁ P₂ r β
+  exact Set.mem_image_of_mem _ (h c ((gaugeOrbit_mem_solutionOrbits P₁ P₂ r).1 hβ))
 
 include hom in
 /-- **Persistence of the solutions with constrained spinor values.** Give the gauge orbits the `H^r`
