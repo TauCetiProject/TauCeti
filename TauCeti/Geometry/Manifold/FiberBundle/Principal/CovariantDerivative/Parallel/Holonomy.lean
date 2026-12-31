@@ -8,8 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.CovariantDerivative.Parallel
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm.Pointwise
 import TauCeti.Geometry.Lie.Adjoint.Representation.Stabilizer
-import TauCeti.Geometry.Lie.Adjoint.Smooth
-import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Extension
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.AdjointSection
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Parallel
 

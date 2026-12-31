@@ -104,19 +104,6 @@ variable {𝕜 E F' : Type*} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [NormedAddCommGroup F'] [NormedSpace 𝕜 F']
 
-section
-
-variable {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G]
-
-/-- Applying a differentiable family of continuous linear maps to a constant vector. -/
-private theorem HasFDerivAt.clm_apply_const {c : E → F' →L[𝕜] G}
-    {c' : E →L[𝕜] F' →L[𝕜] G} {x : E} (hc : HasFDerivAt c c' x) (u : F') :
-    HasFDerivAt (fun y => c y u) (c'.flip u) x := by
-  simpa only [ContinuousLinearMap.comp_zero, zero_add] using
-    hc.clm_apply (hasFDerivAt_const (x := x) u)
-
-end
-
 section Spatial
 
 variable {P : Type*} [NormedAddCommGroup P] [NormedSpace 𝕜 P]

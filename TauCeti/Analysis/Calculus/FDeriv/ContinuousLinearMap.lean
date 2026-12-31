@@ -55,8 +55,8 @@ affine expression vanish.
 * `TauCeti.fderiv_clm_apply_const_apply`: the derivative of `y ↦ c y v` in the direction `w` is
   `Dc(w) v`, so its norm is at most `‖Dc‖ ‖v‖` (`TauCeti.norm_fderiv_clm_apply_const_le`);
   `TauCeti.fderiv_clm_apply_const_apply₂` is the form for fields of bilinear maps,
-  `HasFDerivAt.clm_apply_const₂` its `HasFDerivAt` version, `HasDerivAt.clm_apply_const` the
-  scalar version for fields of linear maps,
+  `HasFDerivAt.clm_apply_const₂` its `HasFDerivAt` version, `HasFDerivAt.clm_apply_const` the
+  `HasFDerivAt` form for fields of linear maps and `HasDerivAt.clm_apply_const` its scalar version,
   and `TauCeti.fderiv_fderiv_clm_apply_const_apply₂` is its second-derivative analogue.
 * `TauCeti.fderiv_bilin_apply`: the product rule for `y ↦ c y (A y) (B y)`.
 * `HasDerivWithinAt.clm_apply_self`, `HasDerivAt.clm_apply_self`: the derivative of a
@@ -158,6 +158,12 @@ theorem TauCeti.hasFDerivAt_pairing (z : E × (E →L[𝕜] F)) :
     ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd', ContinuousLinearMap.apply_apply,
     map_sub, sub_apply]
   abel
+
+/-- Evaluating a differentiable field `c` of continuous linear maps on a fixed vector `u` evaluates
+its derivative on `u`. All spaces need only seminorms. -/
+theorem HasFDerivAt.clm_apply_const {c : E → F →L[𝕜] G} {c' : E →L[𝕜] F →L[𝕜] G} {x : E}
+    (hc : HasFDerivAt c c' x) (u : F) : HasFDerivAt (fun y ↦ c y u) (c'.flip u) x :=
+  (ContinuousLinearMap.apply 𝕜 G u).comp_hasFDerivAt hc
 
 /-- Evaluating a differentiable field `c` of bilinear maps on two fixed vectors `v` and `w`
 evaluates its derivative on them: the `HasFDerivAt` form of `TauCeti.fderiv_clm_apply_const_apply₂`.
