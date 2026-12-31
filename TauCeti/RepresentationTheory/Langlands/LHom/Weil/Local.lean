@@ -27,8 +27,8 @@ of the norm of `W_K`, by `TauCeti.ClassFieldTheory.weilUnramifiedCharacter_log_n
 
 * `TauCeti.Langlands.LHom.isAdmissible_ofUnipotent_weilUnramifiedCharacter_iff`: the
   L-homomorphism of `w ↦ deg(w) a` is admissible exactly for `a = 0`.
-* `TauCeti.Langlands.LHom.not_isAdmissible_ofUnipotent_log_weilAbsNorm`: the L-homomorphism of the
-  logarithm of the norm is not admissible.
+* `TauCeti.Langlands.LHom.not_isAdmissible_ofUnipotent_weilUnramifiedCharacter_log_natCard`:
+  the L-homomorphism of the logarithm of the norm is not admissible.
 
 ## References
 
@@ -68,7 +68,7 @@ the Weil group of a nonarchimedean local field and let `E` be a topological fiel
 example `ℂ`. The L-homomorphism of a closed immersion `𝔾ₐ → G` over `E` and of `ν = log ‖·‖`, the
 unramified homomorphism with value `log q` at Frobenius lifts
 (`TauCeti.ClassFieldTheory.weilUnramifiedCharacter_log_natCard_apply`), is not admissible. -/
-theorem not_isAdmissible_ofUnipotent_log_weilAbsNorm [Algebra ℝ E] :
+theorem not_isAdmissible_ofUnipotent_weilUnramifiedCharacter_log_natCard [Algebra ℝ E] :
     ¬ (ofUnipotent σ hτ φ (GaloisRep.weilUnramifiedCharacter K
       (.ofAdd (algebraMap ℝ E (Real.log (Nat.card 𝓀[K])))))).IsAdmissible := by
   rw [isAdmissible_ofUnipotent_weilUnramifiedCharacter_iff σ hτ hφ, ofAdd_eq_one, map_eq_zero]

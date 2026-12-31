@@ -154,7 +154,7 @@ example (K : Type*) [Field K] [ValuativeRel K] [TopologicalSpace K]
         !![1, (Real.log (ClassFieldTheory.weilAbsNorm K w : ℝˣ) : ℂ); 0, 1]) ∧
       ¬ φ.IsAdmissible := by
   refine ⟨ofUnipotent 1 rfl (GeneralLinear.rootSubgroupCoordinateMap (zero_ne_one' (Fin 2))) _,
-    fun w ↦ ?_, not_isAdmissible_ofUnipotent_log_weilAbsNorm 1 rfl
+    fun w ↦ ?_, not_isAdmissible_ofUnipotent_weilUnramifiedCharacter_log_natCard 1 rfl
       (GeneralLinear.rootSubgroupCoordinateMap_surjective _)⟩
   rw [pointsMulEquiv_ofUnipotent_cocycle,
     ClassFieldTheory.weilUnramifiedCharacter_log_natCard_apply]
