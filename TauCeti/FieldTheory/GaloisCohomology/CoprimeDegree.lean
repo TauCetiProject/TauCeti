@@ -25,8 +25,8 @@ The map `G_L → G_K` chooses an embedding of algebraic closures, so it is only 
 conjugation, and conjugation does not change the kernel of restriction
 (`TauCeti.ContinuousCohomology.map_hom_apply_eq_zero_iff_of_conj`). For the embedding given by
 `Field.absoluteGaloisGroup.mapOfAlgebra K L`, the map is injective with image an open subgroup of
-index `[L : K]` (`TauCeti.index_range_absoluteGaloisGroup_mapOfAlgebra`), and restriction to that
-subgroup is injective (`TauCeti.ContinuousCohomology.res_injective_of_not_dvd_index`).
+index `[L : K]` (`TauCeti.index_range_absoluteGaloisGroup_mapOfAlgebra_eq_finrank`), and restriction
+to that subgroup is injective (`TauCeti.ContinuousCohomology.res_injective_of_not_dvd_index`).
 
 Typically `L = K(μ_p)`, whose degree divides `p - 1`: over `L` the Galois modules `ℤ/p` and `μ_p`
 are isomorphic, and an injectivity or vanishing statement proved over `L` descends to `K`.
@@ -83,7 +83,7 @@ theorem resMap_absoluteGaloisGroup_map_injective_of_not_dvd_finrank [PerfectFiel
       Field.absoluteGaloisGroup K).range, isOpen_range_absoluteGaloisGroup_mapOfAlgebra K L⟩
   have hU : ¬ p ∣ U.toSubgroup.index := by
     rwa [show U.toSubgroup.index = Module.finrank K L from
-      index_range_absoluteGaloisGroup_mapOfAlgebra K L]
+      index_range_absoluteGaloisGroup_mapOfAlgebra_eq_finrank K L]
   refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
   exact (injective_iff_map_eq_zero _).1 (res_injective_of_not_dvd_index hp hX U hU n) x <|
     (resMap_eq_zero_iff_res_range_eq_zero (injective_absoluteGaloisGroup_mapOfAlgebra K L)).1 <|
