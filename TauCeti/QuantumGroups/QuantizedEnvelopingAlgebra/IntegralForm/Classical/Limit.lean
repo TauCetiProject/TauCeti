@@ -8,16 +8,14 @@ module
 public import Mathlib.Algebra.Lie.BaseChange
 public import Mathlib.Algebra.Lie.UniversalEnveloping
 public import Mathlib.RingTheory.Binomial
-public import TauCeti.Algebra.Lie.Chevalley.Basic
+public import TauCeti.Algebra.Lie.Chevalley.Presentation
+public import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
 public import TauCeti.Algebra.Module.Rat
-public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.BaseEquiv
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.AtOne.Basic
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.AtOne.ClassicalMap
 public import TauCeti.RingTheory.DividedPowers.Associative
 
-import TauCeti.Algebra.Lie.Chevalley.Lift
 import TauCeti.Algebra.Polynomial.Laurent.AlgebraMap
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Classical.Rational
-import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Classical.Relations
 
 /-!
 # The classical enveloping algebra maps onto the integral form at `v = 1`
@@ -32,11 +30,14 @@ images in the quotient of these elements of `U_A`, and `H_y = [K_y; 0 choose 1]`
 Suppose that `R` contains `ℚ`, that `Y` is finitely generated, and that `D` is identified with a
 finite root datum `P` with base `b`; a datum of finite type has such an identification. Let `𝔤` be
 the Chevalley Lie algebra of `P` over `ℚ`, for any table of Chevalley constants. Its Cartan
-subalgebra is `ℚ ⊗ Y`, so it is reductive, and in general not semisimple. This file constructs the
-homomorphism `𝔤 → IntegralFormAtOne D R` which sends the Cartan vector of `y` to `H_y` and the root
-vectors of `αᵢ` and `-αᵢ` to `Eᵢ` and `Fᵢ`, and extends it to the enveloping algebra. The divided
-powers of these root vectors go to `Eᵢ^(n)` and `Fᵢ^(n)`, and the binomial coefficients of the
-Cartan vectors to the `[K_y; 0 choose n]`. The `R`-linear extension
+subalgebra is `ℚ ⊗ Y`, so it is reductive, and in general not semisimple. It is the Lie algebra
+presented by the Chevalley and Serre relations on the rational realization of `D`
+(`TauCeti.CartanDatum.BaseEquiv.presentedLieEquiv`). This file transports the homomorphism
+`classicalHom` from the presented Lie algebra along this isomorphism. The result is the homomorphism
+`𝔤 → IntegralFormAtOne D R` which sends the Cartan vector of `y` to `H_y` and the root vectors of
+`αᵢ` and `-αᵢ` to `Eᵢ` and `Fᵢ`, and it extends to the enveloping algebra. No basis of `Y` enters
+its statement. The divided powers of these root vectors go to `Eᵢ^(n)` and `Fᵢ^(n)`, and the
+binomial coefficients of the Cartan vectors to the `[K_y; 0 choose n]`. The `R`-linear extension
 `R ⊗ U(𝔤) → IntegralFormAtOne D R` is surjective.
 
 It is not proved here that this extension is injective. The usual proof compares the
@@ -52,6 +53,10 @@ Poincaré--Birkhoff--Witt type.
 
 ## Main results
 
+* `IntegralFormAtOne.chevalleyHom_comp_presentedLieEquiv` and
+  `IntegralFormAtOne.envelopingHom_comp_map_presentedLieEquiv`: for every basis of `Y`, the
+  homomorphisms from the presented Lie algebra and from its enveloping algebra are the ones for `𝔤`
+  after the isomorphism.
 * `IntegralFormAtOne.envelopingHom_dividedPower_root`,
   `IntegralFormAtOne.envelopingHom_dividedPower_root_reflectionPerm`,
   `IntegralFormAtOne.envelopingHom_ringChoose_cartan`: the values on divided powers and binomials.
@@ -67,8 +72,8 @@ Poincaré--Birkhoff--Witt type.
 
 public section
 
-open LaurentPolynomial RootPairing TauCeti.Associative
-open scoped Matrix TensorProduct
+open LaurentPolynomial Module RootPairing TauCeti.Associative
+open scoped TensorProduct
 
 namespace TauCeti.QuantizedEnvelopingAlgebra.IntegralFormAtOne
 
@@ -84,22 +89,11 @@ variable [Module.Finite ℤ Y] {κ : Type*} [Finite κ] {P : RootDatum κ X Y} {
 local notation "𝔤" => ℚ ⊗[ℤ] ChevalleyLieAlgebra c
 local notation "ιU" => _root_.UniversalEnvelopingAlgebra.ι ℚ
 
-omit [Module.Finite ℤ Y] [Finite κ] in
-include hR in
-private theorem isSerreSystem_toralHHom :
-    IsSerreSystem ℚ b.cartanMatrixᵀ (fun i => (toralHHom D R).toIntLinearMap (P.coroot i))
-      (fun i => dividedE D R (σ.toEquiv.symm i) 1)
-      (fun i => dividedF D R (σ.toEquiv.symm i) 1) := by
-  have h := ((isSerreSystem D hR).changeScalars (S := ℚ)).submatrix σ.toEquiv.symm.injective
-  convert h using 1
-  · ext i j
-    obtain ⟨i, rfl⟩ := σ.surjective i
-    obtain ⟨j, rfl⟩ := σ.surjective j
-    simp
-  · ext i
-    simp [simpleH_eq_toralH_coroot hR, σ.coroot_toEquiv_symm_apply]
-  · simp only [Function.comp_def]
-  · simp only [Function.comp_def]
+variable (P) in
+/-- A basis of the coweight lattice, used to define the homomorphism. -/
+private noncomputable def coweightBasis : Basis (Fin (finrank ℤ Y)) ℤ Y :=
+  have : IsReflexive ℤ Y := .of_isPerfPair P.toLinearMap.flip
+  finBasis ℤ Y
 
 /-- **The homomorphism from the classical Lie algebra to the integral form at `v = 1`**, for a
 commutative ring `R` which contains `ℚ` and in which `v = 1`. The source is the Chevalley Lie
@@ -107,40 +101,40 @@ algebra over `ℚ` of a finite root datum with base identified with the Cartan d
 Cartan subalgebra is `ℚ ⊗ Y`; the lattice `Y` is assumed to be finitely generated and the table of
 Chevalley constants is arbitrary. The target is the quotient of `U_R` by the relations `K_y = 1`,
 `y ∈ Y`. The Cartan vector of `y` goes to `H_y`, and the root vectors of `αᵢ` and `-αᵢ` to `Eᵢ` and
-`Fᵢ`. -/
+`Fᵢ`. By `chevalleyHom_comp_presentedLieEquiv` it does not depend on the basis of `Y` chosen in the
+definition. -/
 noncomputable def chevalleyHom : 𝔤 →ₗ⁅ℚ⁆ IntegralFormAtOne D R :=
-  let : DecidableEq b.support := Classical.decEq _
-  b.chevalleyLift c (θ := (toralHHom D R).toIntLinearMap)
-    (fun y z => by simpa using (commute_toralH_toralH (D := D) (R := R) y z).lie_eq)
-    (isSerreSystem_toralHHom σ hR)
-    (fun y i => by
-      obtain ⟨i, rfl⟩ := σ.surjective i
-      simpa [σ.toLinearMap_eq] using lie_toralH_dividedE hR y i 1)
-    (fun y i => by
-      obtain ⟨i, rfl⟩ := σ.surjective i
-      simpa [σ.toLinearMap_eq] using lie_toralH_dividedF hR y i 1)
+  (classicalHom D (coweightBasis P) hR).comp
+    (σ.presentedLieEquiv c (coweightBasis P)).symm.toLieHom
 
 /-- The Cartan vector of `y` goes to `H_y`. -/
 @[simp]
 theorem chevalleyHom_cartan (y : Y) :
     chevalleyHom σ c hR (1 ⊗ₜ ChevalleyLieAlgebra.cartan c y) = toralH D R y := by
-  let : DecidableEq b.support := Classical.decEq _
-  exact (b.chevalleyLift_cartan ..).trans (by simp)
+  rw [chevalleyHom, LieHom.comp_apply, LieEquiv.coe_coe, σ.presentedLieEquiv_symm_cartan,
+    classicalHom_coweightElement]
 
 /-- The root vector of `αᵢ` goes to `Eᵢ`. -/
 @[simp]
 theorem chevalleyHom_root (i : ι) :
     chevalleyHom σ c hR (1 ⊗ₜ ChevalleyLieAlgebra.root c (σ i)) = dividedE D R i 1 := by
-  let : DecidableEq b.support := Classical.decEq _
-  exact (b.chevalleyLift_root ..).trans (by simp)
+  rw [chevalleyHom, LieHom.comp_apply, LieEquiv.coe_coe, σ.presentedLieEquiv_symm_root,
+    classicalHom_positiveGenerator]
 
 /-- The root vector of `-αᵢ` goes to `Fᵢ`. -/
 @[simp]
 theorem chevalleyHom_root_reflectionPerm (i : ι) :
     chevalleyHom σ c hR (1 ⊗ₜ ChevalleyLieAlgebra.root c (P.reflectionPerm (σ i) (σ i))) =
       dividedF D R i 1 := by
-  let : DecidableEq b.support := Classical.decEq _
-  exact (b.chevalleyLift_root_reflectionPerm ..).trans (by simp)
+  rw [chevalleyHom, LieHom.comp_apply, LieEquiv.coe_coe,
+    σ.presentedLieEquiv_symm_root_reflectionPerm, classicalHom_negativeGenerator]
+
+/-- **The homomorphisms from the presented and from the Chevalley Lie algebra agree**: for every
+basis of `Y`, the first is the second after the isomorphism of the two Lie algebras. -/
+theorem chevalleyHom_comp_presentedLieEquiv {κ' : Type*} [Finite κ'] (bY : Basis κ' ℤ Y) :
+    (chevalleyHom σ c hR).comp (σ.presentedLieEquiv c bY).toLieHom = classicalHom D bY hR :=
+  CartanDatum.presented_hom_ext bY (L := IntegralFormAtOne D R) (fun y => by simp)
+    (fun i => by simp) fun i => by simp
 
 /-- **The homomorphism from the classical enveloping algebra to the integral form at `v = 1`**: the
 extension of `chevalleyHom` to the enveloping algebra over `ℚ`. -/
@@ -160,6 +154,18 @@ theorem envelopingHom_mkAlgHom_ι (x : 𝔤) :
     envelopingHom σ c hR (_root_.UniversalEnvelopingAlgebra.mkAlgHom ℚ 𝔤 (TensorAlgebra.ι ℚ x)) =
       chevalleyHom σ c hR x := by
   rw [← _root_.UniversalEnvelopingAlgebra.ι_apply, envelopingHom_ι]
+
+/-- The maps from the enveloping algebras of the presented and of the Chevalley Lie algebra agree,
+for every basis of `Y`. -/
+theorem envelopingHom_comp_map_presentedLieEquiv {κ' : Type*} [Finite κ'] (bY : Basis κ' ℤ Y) :
+    (envelopingHom σ c hR).comp
+        (UniversalEnvelopingAlgebra.map ℚ (σ.presentedLieEquiv c bY).toLieHom) =
+      classicalEnvelopingHom D bY hR := by
+  refine _root_.UniversalEnvelopingAlgebra.hom_ext ℚ (A := IntegralFormAtOne D R)
+    (LieHom.ext fun x ↦ ?_)
+  simp only [LieHom.comp_apply, AlgHom.coe_toLieHom, AlgHom.comp_apply]
+  rw [UniversalEnvelopingAlgebra.map_ι, envelopingHom_ι, classicalEnvelopingHom_ι,
+    ← chevalleyHom_comp_presentedLieEquiv σ c hR bY, LieHom.comp_apply]
 
 /-- The `n`-th divided power of the root vector of `αᵢ` goes to `Eᵢ^(n)`. -/
 -- A pre-simplification rule, since `UniversalEnvelopingAlgebra.ι_apply` rewrites the subterm `ι x`.
@@ -189,31 +195,25 @@ theorem envelopingHom_ringChoose_cartan (y : Y) (n : ℕ) :
   rw [Ring.map_choose, envelopingHom_ι, chevalleyHom_cartan,
     mk_specializedToralBinomial_eq_ringChoose hR, Int.cast_zero, add_zero]
 
+section Map
+
+variable (S : Type*) [CommRing S] [Algebra ℤ[T;T⁻¹] S] [Algebra ℚ S] [Algebra R S]
+  [IsScalarTower ℤ[T;T⁻¹] R S]
+
 /-- **Change of the coefficient ring**: for an `R`-algebra `S`, the homomorphism to the integral
 form at `v = 1` over `S` is the one over `R` followed by the map from `R` to `S`. -/
-theorem map_envelopingHom (S : Type*) [CommRing S] [Algebra ℤ[T;T⁻¹] S] [Algebra ℚ S] [Algebra R S]
-    [IsScalarTower ℤ[T;T⁻¹] R S] (x : _root_.UniversalEnvelopingAlgebra ℚ 𝔤) :
-    map D R S (envelopingHom σ c hR x) = envelopingHom σ c
+theorem map_chevalleyHom (x : 𝔤) :
+    map D R S (chevalleyHom σ c hR x) = chevalleyHom σ c
       (by rw [IsScalarTower.algebraMap_apply ℤ[T;T⁻¹] R S, hR, map_one]) x := by
-  have hS : algebraMap ℤ[T;T⁻¹] S (T 1) = 1 := by
-    rw [IsScalarTower.algebraMap_apply ℤ[T;T⁻¹] R S, hR, map_one]
-  let g : IntegralFormAtOne D R →ₐ[ℚ] IntegralFormAtOne D S :=
-    (map D R S).restrictScalars ℚ
-  have hg (z : IntegralFormAtOne D R) : g z = map D R S z := by simp [g]
-  suffices h : (g : IntegralFormAtOne D R →ₗ⁅ℚ⁆ _).comp (chevalleyHom σ c hR) =
-      chevalleyHom σ c hS by
-    have hU : g.comp (envelopingHom σ c hR) = envelopingHom σ c hS := by
-      apply _root_.UniversalEnvelopingAlgebra.hom_ext ℚ (A := IntegralFormAtOne D S)
-      refine LieHom.ext fun z => ?_
-      simpa only [LieHom.comp_apply, AlgHom.coe_toLieHom, AlgHom.comp_apply, envelopingHom_ι]
-        using DFunLike.congr_fun h z
-    simpa only [AlgHom.comp_apply, hg] using DFunLike.congr_fun hU x
-  refine b.chevalley_hom_ext c (fun y => ?_) (fun i => ?_) fun i => ?_
-  · simp [hg]
-  · obtain ⟨i, rfl⟩ := σ.surjective i
-    simp [hg]
-  · obtain ⟨i, rfl⟩ := σ.surjective i
-    simp [hg]
+  rw [chevalleyHom, chevalleyHom, LieHom.comp_apply, LieHom.comp_apply, map_classicalHom]
+
+/-- The homomorphism from the enveloping algebra is compatible with a change of `R`. -/
+theorem map_envelopingHom (x : _root_.UniversalEnvelopingAlgebra ℚ 𝔤) :
+    map D R S (envelopingHom σ c hR x) = envelopingHom σ c
+      (by rw [IsScalarTower.algebraMap_apply ℤ[T;T⁻¹] R S, hR, map_one]) x :=
+  map_universalEnvelopingAlgebra_lift (map_chevalleyHom σ c hR S) x
+
+end Map
 
 /-- The `R`-linear extension of `envelopingHom`. -/
 noncomputable def envelopingBaseChangeHom :
