@@ -35,8 +35,8 @@ For `F` a number field and `A` its adele ring this describes the group by whose 
 * `Matrix.GeneralLinearGroup.mem_centerMulRange_iff_exists`: the elements of `Z(A) GLₙ(F)` are the
   products of a scalar matrix over `A` and an invertible matrix over `F`.
 * `Matrix.GeneralLinearGroup.mem_centerMulRange_iff`: the characterization by equations.
-* `Matrix.GeneralLinearGroup.centerMulRange_monoidHom_eq_one_of_forall_mem_center`: a homomorphism from `Z(A) GLₙ(F)` to a
-  torsion-free commutative group that is trivial on `Z(A)` is trivial.
+* `Matrix.GeneralLinearGroup.eq_one_of_forall_mem_center_centerMulRange`: a homomorphism from
+  `Z(A) GLₙ(F)` to a torsion-free commutative group that is trivial on `Z(A)` is trivial.
 -/
 
 public section
@@ -52,6 +52,10 @@ variable (n F A) in
 and an invertible matrix over `F`. -/
 def centerMulRange : Subgroup (GL n A) :=
   Subgroup.center (GL n A) ⊔ (map (n := n) (algebraMap F A)).range
+
+theorem centerMulRange_def : centerMulRange n F A =
+    Subgroup.center (GL n A) ⊔ (map (n := n) (algebraMap F A)).range :=
+  (rfl)
 
 /-- The centre of `GLₙ(A)` is contained in `Z(A) GLₙ(F)`. -/
 theorem center_le_centerMulRange : Subgroup.center (GL n A) ≤ centerMulRange n F A :=
@@ -123,7 +127,7 @@ theorem mem_centerMulRange_iff {g : GL n A} :
 /-- Let `φ` be a homomorphism from the group of products of a scalar matrix over `A` and an
 invertible matrix over `F` to a torsion-free commutative group. If `φ` is trivial on scalar
 matrices, then it is trivial. -/
-theorem centerMulRange_monoidHom_eq_one_of_forall_mem_center {M : Type*} [CommGroup M] [IsMulTorsionFree M]
+theorem eq_one_of_forall_mem_center_centerMulRange {M : Type*} [CommGroup M] [IsMulTorsionFree M]
     {φ : centerMulRange n F A →* M}
     (hφ : ∀ z : centerMulRange n F A, (z : GL n A) ∈ Subgroup.center (GL n A) → φ z = 1) :
     φ = 1 := by

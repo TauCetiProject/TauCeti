@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.SeparableMeasure
 public import TauCeti.MeasureTheory.Function.EquivariantL2.Basic
-import TauCeti.MeasureTheory.Group.QuotientMeasure.Basic
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Quotient
 
 /-!
 # Comparison of `L²(H \ X, ω; ρ)` with `L²` spaces of measures
@@ -63,8 +63,9 @@ theorem _root_.TauCeti.IsEquivariantL2.memLp (hf : IsEquivariantL2 ω ρ f) : Me
     hf.memLp_norm.comp_measurePreserving hm
 
 /-- Let `m` be a measure on `X` whose image in `H \ X` is `ρ`, for instance the measure
-`ν.cutoffMeasure μ` when `ρ = ν.quotientMeasure μ`. Then `L²(H \ X, ω; ρ)` is isometric to the
-space of classes in `L²(X, m)` that have an equivariant representative. -/
+`ν.cutoffMeasure μ` when `ρ = ν.quotientMeasure μ`. This is the
+isometric embedding of `L²(H \ X, ω; ρ)` into `L²(X, m)` that sends the class of a function to its
+class modulo `m`-null sets. -/
 def toLp : EquivariantL2 ω ρ E →ₗᵢ[𝕜] Lp E 2 m :=
   liftIsometry (fun _ hf ↦ (hf.memLp hm).toLp) (fun _ _ _ _ ↦ MemLp.toLp_add _ _)
     (fun _ _ _ ↦ MemLp.toLp_const_smul _ _) fun f hf ↦ by

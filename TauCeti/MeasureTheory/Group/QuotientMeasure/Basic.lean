@@ -68,9 +68,6 @@ of `ν` it does not depend on the representative (`MeasureTheory.lintegral_smul_
   the action of `H` has an orbit cutoff.
 * `MeasureTheory.Measure.smulInvariantMeasure_orbitUnfold`: conversely, a measure on `H \ X`
   invariant under an action that commutes with that of `H` unfolds to an invariant measure on `X`.
-* `MeasureTheory.StronglyMeasurable.comp_out_of_smul_invariant`: the function `q ↦ F q.out` on
-  `H \ X` attached to a strongly measurable `H`-invariant function `F` on `X` is strongly
-  measurable.
 * `MeasureTheory.integral_smul_out_eq_self`: for such a measure on `H \ X`, the integral over
   `H \ X` of an `H`-invariant function on `X` does not change if the function is translated.
 * `MeasureTheory.Measure.map_smul_orbitUnfold_eq_modularCharacter_inv_smul`: `H` scales an unfolded
@@ -95,21 +92,7 @@ namespace MeasureTheory
 
 variable {H X : Type*} [Group H] [MulAction H X] [MeasurableSpace H] [MeasurableSpace X]
 
-/-! ### Invariant functions as functions on the orbit space -/
-
-omit [MeasurableSpace H] in
-/-- An `H`-invariant strongly measurable function on `X` induces a strongly measurable function on
-the orbit space. -/
-@[to_additive /-- An `H`-invariant strongly measurable function on `X` induces a strongly
-measurable function on the orbit space. -/]
-theorem StronglyMeasurable.comp_out_of_smul_invariant {β : Type*} [TopologicalSpace β]
-    [TopologicalSpace.PseudoMetrizableSpace β] {F : X → β} (hF : StronglyMeasurable F)
-    (hinv : ∀ (h : H) (x : X), F (h • x) = F x) :
-    StronglyMeasurable fun q : orbitRel.Quotient H X ↦ F q.out :=
-  stronglyMeasurable_from_quotient.2 <| by
-    have h : (fun q : orbitRel.Quotient H X ↦ F q.out) ∘ Quotient.mk'' = F :=
-      funext (TauCeti.MulAction.apply_out_mk_of_smul_invariant hinv)
-    rwa [h]
+/-! ### Translation of an integral over the orbit space -/
 
 omit [MeasurableSpace H] in
 /-- **Translation of an integral over `H \ X`**: if an action of `L` on `X` commutes with that of

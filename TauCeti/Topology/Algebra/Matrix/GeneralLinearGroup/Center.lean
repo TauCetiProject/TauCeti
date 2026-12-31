@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Center.Rational
-public import TauCeti.Topology.Instances.Matrix
 
 /-!
 # The topology of the group of matrices that are rational up to a scalar

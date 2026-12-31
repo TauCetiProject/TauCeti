@@ -45,7 +45,7 @@ The group `Z(𝔸) GLₙ(K)` is `Matrix.GeneralLinearGroup.centerMulRange ι K �
 ## Main results
 
 * `TauCeti.isClosed_centerMulRange_adeleRing`: `Z(𝔸) GLₙ(K)` is closed in `GLₙ(𝔸)`.
-* `TauCeti.exists_smulInvariantMeasure_centerMulRange`: the invariant measure.
+* `TauCeti.exists_smulInvariantMeasure_centerMulRange_adeleRing`: the invariant measure.
 * `TauCeti.continuous_rightTranslation_apply_centralCharacterL2`: right translation is strongly
   continuous.
 
@@ -76,7 +76,7 @@ instance locallyCompactSpace_centerMulRange_adeleRing :
 
 /-- **The invariant measure on `Z(𝔸) GLₙ(K) \ GLₙ(𝔸)`**: there is a nonzero measure that is
 invariant under right translation by `GLₙ(𝔸)` and finite on compact sets. -/
-theorem exists_smulInvariantMeasure_centerMulRange :
+theorem exists_smulInvariantMeasure_centerMulRange_adeleRing :
     ∃ ρ : Measure (orbitRel.Quotient (centerMulRange ι K 𝔸[K]) (GL ι 𝔸[K])),
       ρ ≠ 0 ∧ IsFiniteMeasureOnCompacts ρ ∧
         SMulInvariantMeasure (GL ι 𝔸[K])ᵐᵒᵖ

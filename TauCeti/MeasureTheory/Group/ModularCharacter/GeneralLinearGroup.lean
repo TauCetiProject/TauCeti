@@ -39,7 +39,8 @@ of a scalar matrix over a topological algebra `A` and an invertible matrix over 
   `A` over a field `F`, the group `Z(A) GLₙ(F)` is unimodular if it is locally compact.
 * `Matrix.GeneralLinearGroup.modularCharacter_coe_centerMulRange`: the modular character of
   `GLₙ(A)` is trivial on this group.
-* `TauCeti.UpperUnitriangularGroup.modularCharacter_eq_one`: so is `N`.
+* `TauCeti.UpperUnitriangularGroup.modularCharacter_eq_one`: the subgroup `N` of `GLₙ(K)` is
+  unimodular.
 * `TauCeti.UpperUnitriangularGroup.exists_smulInvariantMeasure`: the invariant measure on
   `N \ GLₙ(K)`.
 
@@ -75,7 +76,7 @@ over `A` and an invertible matrix over `F` is locally compact, then it is unimod
 theorem Matrix.GeneralLinearGroup.modularCharacter_centerMulRange_eq_one :
     (modularCharacter : GeneralLinearGroup.centerMulRange ι F A →* ℝ≥0) = 1 := by
   have h : (modularCharacter : GeneralLinearGroup.centerMulRange ι F A →* ℝ≥0).toHomUnits = 1 :=
-    centerMulRange_monoidHom_eq_one_of_forall_mem_center fun z hz ↦ Units.ext <|
+    eq_one_of_forall_mem_center_centerMulRange fun z hz ↦ Units.ext <|
       TauCeti.modularCharacter_eq_one_of_mem_center <|
         Subgroup.comap_center_le_center (Subgroup.subtype_injective _) (Subgroup.mem_comap.2 hz)
   exact MonoidHom.ext fun g ↦ congrArg Units.val (DFunLike.congr_fun h g)
@@ -87,7 +88,7 @@ theorem Matrix.GeneralLinearGroup.modularCharacter_coe_centerMulRange
     modularCharacter (h : GL ι A) = modularCharacter h := by
   have h' : ((modularCharacter : GL ι A →* ℝ≥0).comp
       (GeneralLinearGroup.centerMulRange ι F A).subtype).toHomUnits = 1 :=
-    centerMulRange_monoidHom_eq_one_of_forall_mem_center fun z hz ↦ Units.ext <|
+    eq_one_of_forall_mem_center_centerMulRange fun z hz ↦ Units.ext <|
       TauCeti.modularCharacter_eq_one_of_mem_center hz
   rw [modularCharacter_centerMulRange_eq_one, one_apply]
   exact congrArg Units.val (DFunLike.congr_fun h' h)

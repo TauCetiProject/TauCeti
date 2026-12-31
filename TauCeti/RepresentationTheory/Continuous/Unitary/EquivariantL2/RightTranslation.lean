@@ -68,9 +68,9 @@ variable {𝕜 G H X E : Type*} [RCLike 𝕜] [Group H] [MulAction H X] [Measura
   [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] {ω : H →* unitary 𝕜}
   {ρ : Measure (orbitRel.Quotient H X)} {f : X → E}
 
-/-- Translation by an element of a group `L` that commutes with `H` and preserves the measure on the
-orbit space preserves the functions that are square integrable modulo `H` with character `ω`. -/
-theorem IsEquivariantL2.comp_smul {L : Type*} [Group L] [MulAction L X] [SMulCommClass L H X]
+/-- Let `L` act on `X` by measurable maps, commuting with `H` and preserving the measure on the
+orbit space. Then translation by an element of `L` preserves the functions that are square integrable modulo `H` with character `ω`. -/
+theorem IsEquivariantL2.comp_smul {L : Type*} [SMul L X] [SMulCommClass L H X]
     [MeasurableConstSMul L X] [SMulInvariantMeasure L (orbitRel.Quotient H X) ρ]
     (hf : IsEquivariantL2 ω ρ f) (l : L) : IsEquivariantL2 ω ρ fun x ↦ f (l • x) where
   stronglyMeasurable := hf.stronglyMeasurable.comp_measurable (measurable_const_smul l)
@@ -265,9 +265,6 @@ theorem continuous_rightTranslation_apply_of_isClosed [TopologicalSpace G] [IsTo
   have : HasOrbitCutoff ν G := Subgroup.hasOrbitCutoff_of_isClosed ν
   have hm := Measure.measurePreserving_quotient_mk_quotientMeasure ν (ν.orbitUnfold ρ)
   rw [Measure.quotientMeasure_orbitUnfold] at hm
-  have : SFinite (ν.cutoffMeasure (ν.orbitUnfold ρ)) := by
-    rw [Measure.cutoffMeasure_def]
-    infer_instance
   exact continuous_rightTranslation_apply hm u
 
 end Subgroup

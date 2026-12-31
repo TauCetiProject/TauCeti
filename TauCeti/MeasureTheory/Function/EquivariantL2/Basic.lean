@@ -9,10 +9,11 @@ public import Mathlib.Analysis.InnerProductSpace.Completion
 public import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.Analysis.Normed.Group.Completeness
 import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
+import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 import TauCeti.Analysis.Normed.Operator.LinearIsometry
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Function.LpSeminorm.Variation
-import TauCeti.MeasureTheory.Group.QuotientMeasure.Basic
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Quotient
 
 /-!
 # Square integrable functions that transform under a unitary character
@@ -29,8 +30,9 @@ line bundle on `H \ X` associated with `ω`.
 
 The main case is a closed subgroup `H` of a locally compact group `X = G`. For `G` the adelic points
 of a reductive group, `H` the product of the rational points and of the adelic points of the
-centre, and `ω` a character of the centre, this is the space of square integrable automorphic
-functions with central character `ω`.
+centre, and `ω` a character of the adelic points of the centre that is trivial on its rational
+points, extended to `H` by `z γ ↦ ω z`, this is the space of square integrable automorphic functions
+with central character `ω`.
 
 A function on `H \ X` attached to an invariant function `F` on `X` is written `q ↦ F q.out`, as in
 `TauCeti/MeasureTheory/Group/QuotientMeasure/Basic.lean`.
