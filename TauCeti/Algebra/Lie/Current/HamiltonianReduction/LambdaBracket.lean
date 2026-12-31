@@ -232,8 +232,8 @@ end Restrict
 
 section RestrictMode
 
-variable {ι ν K 𝔤 : Type*} [CommRing K] [LieRing 𝔤] [LieAlgebra K 𝔤] [Fintype ν]
-  (c : Basis ι K 𝔤) (κ : LinearMap.BilinForm K 𝔤) (f : 𝔤) (p : ν → 𝔤)
+variable {ι ν K V : Type*} [CommRing K] [AddCommGroup V] [Module K V] [Fintype ν]
+  (c : Basis ι K V) (κ : LinearMap.BilinForm K V) (f : V) (p : ν → V)
 
 /-- **Restriction to the slice is compatible with modes**: the restriction of the function
 `Res tᵐ P dt` is the mode of the restriction of `P`. -/
@@ -444,14 +444,20 @@ theorem isModeBracket_drinfeldSokolovOperPoisson :
       (isModeBracket_affinePoisson c hκ
         hκ.isSymm_of_isKilling).coeff_universalOperator_lambdaBracket_smul_single]
 
-/-- **The λ-bracket of restrictions of invariant differential polynomials.** Let the modes `P[m]`
-with `m ≥ 0` and the mode `Q[-1]` be invariant functions, that is, let them lie in the normalizer of
-the ideal of the level set. Then the Drinfeld–Sokolov λ-bracket of the restrictions of `P` and `Q`
-to the slice is the restriction of their affine λ-bracket. -/
+/-- **The λ-bracket of restrictions of invariant differential polynomials.** If all modes of `P` and
+`Q` are invariant functions, that is, if they lie in the normalizer of the ideal of the level set,
+then the Drinfeld–Sokolov λ-bracket of the restrictions of `P` and `Q` to the slice is the
+restriction of their affine λ-bracket. It suffices that the mode `Q[-1]` is invariant, and the modes
+`P[m]` for the powers `λᵐ` which occur in the difference of the two operators. -/
 theorem lambdaBracket_drinfeldSokolovMatrix_restrictSlicePolynomial
     {P Q : DifferentialPolynomial K ι}
-    (hP : ∀ m : ℕ, mode m P ∈ (affinePoisson c hκ hκ.isSymm_of_isKilling).normalizer
-      (levelIdeal c κ (positiveNilradical H b) (1 ⊗ₜ f)))
+    (hP : ∀ m ∈ (restrictSliceOperator c κ f (fun j ↦ (p j : 𝔤))
+          (lambdaBracket (affineMatrix c κ) P Q) -
+        lambdaBracket (drinfeldSokolovMatrix c hκb t p)
+          (restrictSlicePolynomial c κ f (fun j ↦ (p j : 𝔤)) P)
+          (restrictSlicePolynomial c κ f (fun j ↦ (p j : 𝔤)) Q)).toFinsupp.support,
+      mode m P ∈ (affinePoisson c hκ hκ.isSymm_of_isKilling).normalizer
+        (levelIdeal c κ (positiveNilradical H b) (1 ⊗ₜ f)))
     (hQ : mode (-1) Q ∈ (affinePoisson c hκ hκ.isSymm_of_isKilling).normalizer
       (levelIdeal c κ (positiveNilradical H b) (1 ⊗ₜ f))) :
     lambdaBracket (drinfeldSokolovMatrix c hκb t p)
@@ -460,8 +466,8 @@ theorem lambdaBracket_drinfeldSokolovMatrix_restrictSlicePolynomial
       restrictSliceOperator c κ f (fun j ↦ (p j : 𝔤)) (lambdaBracket (affineMatrix c κ) P Q) :=
   ((isModeBracket_affinePoisson c hκ hκ.isSymm_of_isKilling).map_lambdaBracket
     (isModeBracket_drinfeldSokolovOperPoisson c hκ hκb t p) _
-    (restrictSlice_mode c κ f fun j ↦ (p j : 𝔤)) fun m _ ↦ by
-      rw [← drinfeldSokolovOperPoisson_restrictSlice c hκ _ hκb t p (hP m) hQ,
+    (restrictSlice_mode c κ f fun j ↦ (p j : 𝔤)) fun m hm ↦ by
+      rw [← drinfeldSokolovOperPoisson_restrictSlice c hκ _ hκb t p (hP m hm) hQ,
         restrictSlice_mode, restrictSlice_mode]).symm
 
 include hκ in
