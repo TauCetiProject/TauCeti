@@ -312,7 +312,7 @@ private theorem continuous_adjointTest :
       C^∞⟮𝓘(ℝ), ℝ; 𝓘(ℝ, ℂ), ℂ⟯
       Diffeomorph.SmoothFamily.jointWeakWhitneyTopology
       ContMDiffMap.manifoldWeakWhitneyTopology adjointTest := by
-  exact continuous_scalarTest.comp continuous_induced_dom
+  exact continuous_scalarTest.comp Diffeomorph.SmoothFamily.isInducing_adjoint.continuous
 
 private theorem adjointTest_oscillating_deriv (k : ℕ) :
     fderiv ℝ (adjointTest (oscillatingRotationFamily k)) 0 1 = Complex.I := by
@@ -321,7 +321,9 @@ private theorem adjointTest_oscillating_deriv (k : ℕ) :
     -- The adjoint test restricts the family to the curve and coerces its values to `ℂ`.
     convert h using 1
     · funext t
-      -- This unfolds only the adjoint test and its two composing maps.
+      -- Evaluate the two compositions, then identify the adjoint.
+      change circleCoe ((oscillatingRotationFamily k).adjoint (Circle.exp t, 1)) = _
+      rw [Diffeomorph.SmoothFamily.adjoint_apply]
       rfl
     · simp
   simp only [fderiv_eq_smul_deriv, h'.deriv, one_smul]
@@ -332,7 +334,9 @@ private theorem adjointTest_identity_deriv :
     -- The identity adjoint test is the constant complex-valued function `1`.
     convert (hasDerivAt_const (0 : ℝ) (1 : ℂ)) using 1
     funext t
-    -- This unfolds only the adjoint test and the identity family.
+    -- Evaluate the identity adjoint on the test curve.
+    change circleCoe (circleIdentitySmoothFamily.adjoint (Circle.exp t, 1)) = 1
+    rw [Diffeomorph.SmoothFamily.adjoint_apply]
     rfl
   simp only [fderiv_eq_smul_deriv, h.deriv, smul_zero]
 
@@ -344,8 +348,9 @@ private abbrev CircleSmoothFamily :=
 private theorem tendsto_oscillating_compactOpen :
     @Tendsto ℕ CircleSmoothFamily (fun k ↦ oscillatingRotationFamily k) atTop
       (@nhds _ Diffeomorph.SmoothFamily.compactOpenTopology circleIdentitySmoothFamily) := by
-  rw [Diffeomorph.SmoothFamily.compactOpenTopology, nhds_induced]
-  exact tendsto_comap_iff.mpr tendsto_ofSmoothFamily_oscillating
+  let _ : TopologicalSpace CircleSmoothFamily := Diffeomorph.SmoothFamily.compactOpenTopology
+  exact Diffeomorph.SmoothFamily.isInducing_ofSmoothFamily.tendsto_nhds_iff.mpr
+    tendsto_ofSmoothFamily_oscillating
 
 /-- The inverse comparison from compact-open families to joint weak Whitney adjoints is not
 continuous on the circle. -/
@@ -381,7 +386,7 @@ theorem jointWeakWhitney_lt_compactOpen_circle :
   have h : @Continuous CircleSmoothFamily
     C^∞⟮(𝓡 1).prod (𝓡 1), Circle × Circle; 𝓡 1, Circle⟯
     Diffeomorph.SmoothFamily.jointWeakWhitneyTopology ContMDiffMap.manifoldWeakWhitneyTopology
-    Diffeomorph.SmoothFamily.adjoint := continuous_induced_dom
+    Diffeomorph.SmoothFamily.adjoint := Diffeomorph.SmoothFamily.isInducing_adjoint.continuous
   rwa [heq] at h
 
 end TauCeti
