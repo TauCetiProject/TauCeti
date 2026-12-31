@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.CharP.Frobenius
-public import Mathlib.Algebra.Regular.SMul
 public import TauCeti.Algebra.Colimit.Module.Iterate
 import TauCeti.GroupTheory.GroupAction.Hom
 
