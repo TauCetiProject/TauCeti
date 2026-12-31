@@ -101,7 +101,8 @@ theorem mk_toL2_wickPower_mem_malliavinGraph (hW : IsIsonormal W P) (n : ℕ) (h
     (hW.memLp_wickPower n h (by simp)).coeFn_toL2.trans (hW.wickPower_ae_eq_eval_proj_wVec n h)
   have heq : toL2 P (fun ω ↦ ((n : ℝ) * wickPower W (n - 1) h ω) • h) =
       (hW.memLp_cylinderGrad ![h] hf (p := 2) ENNReal.ofNat_ne_top).toLp _ := by
-    rw [(hW.memLp_smul_wickPower n h ENNReal.ofNat_ne_top).toL2_eq_toLp, MemLp.toLp_eq_toLp_iff]
+    rw [(hW.memLp_wickPower_smul_const n h ENNReal.ofNat_ne_top).toL2_eq_toLp,
+      MemLp.toLp_eq_toLp_iff]
     filter_upwards [hW.wickPower_ae_eq_eval_hermiteHeat (n - 1) h] with ω hω
     rw [cylinderGrad_eval, hω, derivative_hermiteHeat]
     simp
@@ -140,7 +141,7 @@ theorem inner_malliavinDeriv_toL2_wickPower (hW : IsIsonormal W P) {F : Lp ℝ 2
     ⟪malliavinDeriv W P F, toL2 P fun ω ↦ ((n : ℝ) * wickPower W (n - 1) h ω) • h⟫ =
       n * ⟪F, toL2 P (wickPower W n h)⟫ := by
   have h₁ := (Lp.memLp (malliavinDeriv W P F)).inner_toL2 (𝕜 := ℝ)
-    (hW.memLp_smul_wickPower n h ENNReal.ofNat_ne_top)
+    (hW.memLp_wickPower_smul_const n h ENNReal.ofNat_ne_top)
   have h₂ := (Lp.memLp F).inner_toL2 (𝕜 := ℝ) (hW.memLp_wickPower n h (by simp))
   rw [Lp.toL2_coeFn] at h₁ h₂
   rw [h₁, h₂]
@@ -339,7 +340,7 @@ theorem toL2_inner_malliavinDeriv_mem_wienerChaos (hW : IsIsonormal W P) {n : �
         ((n : ℝ) * ⟪u, h⟫) • toL2 P (wickPower W (n - 1) u) := by
       rw [← toL2_smul]
       refine toL2_congr_ae ?_
-      filter_upwards [(hW.memLp_smul_wickPower n u ENNReal.ofNat_ne_top).coeFn_toL2] with ω hω
+      filter_upwards [(hW.memLp_wickPower_smul_const n u ENNReal.ofNat_ne_top).coeFn_toL2] with ω hω
       rw [hω, real_inner_smul_left, Pi.smul_apply, smul_eq_mul]
       ring
     rw [heq]
