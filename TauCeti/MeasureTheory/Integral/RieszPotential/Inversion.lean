@@ -9,12 +9,11 @@ public import TauCeti.Analysis.Fourier.RieszDerivative.Basic
 public import TauCeti.MeasureTheory.Integral.RieszPotential.Basic
 public import TauCeti.MeasureTheory.Integral.RieszPotential.Fourier
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
-import TauCeti.Analysis.Bochner.Fourier.Nonneg
-import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.RieszDerivative.Decay
-import TauCeti.MeasureTheory.Integral.NormRpow
+import TauCeti.Analysis.Fourier.RieszDerivative.Symmetry
+import TauCeti.MeasureTheory.Integral.RieszPotential.Density
 
 /-!
 # Schwartz functions as Riesz potentials
@@ -60,44 +59,21 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
 
 namespace SchwartzMap
 
-/-- The Riesz derivative of positive order of a Schwartz function is integrable, by its decay. -/
-private theorem integrable_rieszDeriv_of_pos (f : 𝓢(E, F)) (hα : 0 < α) :
-    Integrable (f.rieszDeriv α) := by
-  obtain ⟨C, hC⟩ := f.exists_norm_rieszDeriv_le (s := α)
-    (by linarith [Nat.cast_nonneg (α := ℝ) (finrank ℝ E)])
-  exact ((integrable_one_add_norm (by linarith)).const_mul C).mono'
-    (f.uniformContinuous_rieszDeriv α).continuous.aestronglyMeasurable (.of_forall hC)
-
 /-- For `0 < α ≤ n`, the Riesz kernel of order `α` with any pole is integrable against the Riesz
 derivative of order `α` of a Schwartz function. -/
 theorem integrable_rpow_smul_rieszDeriv (f : 𝓢(E, F)) (hα : 0 < α) (hαn : α ≤ finrank ℝ E)
     (x : E) : Integrable fun y ↦ ‖x - y‖ ^ (α - finrank ℝ E) • f.rieszDeriv α y := by
   have h := (TauCeti.integrable_norm_sub_rpow_mul_norm_and_integral_le
-    (f.integrable_rieszDeriv_of_pos hα) (ae_le_lpNorm_exponent_top (f.memLp_top_rieszDeriv α))
+    (f.integrable_rieszDeriv hα.le) (ae_le_lpNorm_exponent_top (f.memLp_top_rieszDeriv α))
     (sub_nonpos.2 hαn) (by linarith) x).1
   refine h.mono' (((by fun_prop : Measurable fun y : E ↦
     ‖x - y‖ ^ (α - finrank ℝ E)).aestronglyMeasurable).smul
       (f.uniformContinuous_rieszDeriv α).continuous.aestronglyMeasurable) (.of_forall fun y ↦ ?_)
   rw [norm_smul, Real.norm_of_nonneg (by positivity)]
 
-/-- The Fourier transform of the Riesz derivative of positive order is the weighted transform that
-defines it. -/
-private theorem fourier_rieszDeriv_of_pos [CompleteSpace F] (f : 𝓢(E, F)) (hα : 0 < α) :
-    𝓕 (f.rieszDeriv α) = fun ξ ↦ (2 * π * ‖ξ‖) ^ α • 𝓕 f ξ := by
-  have hc : Continuous fun ξ : E ↦ (2 * π * ‖ξ‖) ^ α • 𝓕 f ξ :=
-    (Continuous.rpow_const (by fun_prop) fun _ ↦ .inr hα.le).smul (𝓕 f).continuous
-  have hi := f.integrable_rieszDeriv_symbol_smul_fourier (s := α)
-    (by linarith [Nat.cast_nonneg (α := ℝ) (finrank ℝ E)])
-  have he : f.rieszDeriv α = 𝓕⁻ fun ξ ↦ (2 * π * ‖ξ‖) ^ α • 𝓕 f ξ :=
-    funext (f.rieszDeriv_apply α)
-  have h := f.integrable_rieszDeriv_of_pos hα
-  rw [he] at h ⊢
-  refine hc.fourier_fourierInv_eq hi ?_
-  simpa only [Real.fourierInv_eq_fourier_neg, neg_neg] using h.comp_neg
-
 /-- Away from the origin, the weight `‖ξ‖ ^ (-α)` cancels the symbol in the Fourier transform of a
 reflected translate of the Riesz derivative. -/
-private theorem rpow_smul_fourier_rieszDeriv_sub_left [CompleteSpace F] (f : 𝓢(E, F))
+private theorem rpow_smul_fourier_rieszDeriv_sub_left (f : 𝓢(E, F))
     (hα : 0 < α) (x : E) {ξ : E} (hξ : ξ ≠ 0) :
     ‖ξ‖ ^ (-α) • 𝓕 (fun y ↦ f.rieszDeriv α (x - y)) ξ =
       (2 * π) ^ α • (𝐞 ⟪-ξ, x⟫ • 𝓕 f (-ξ)) := by
@@ -109,24 +85,10 @@ private theorem rpow_smul_fourier_rieszDeriv_sub_left [CompleteSpace F] (f : �
   have hr : ‖ξ‖ ^ (-α) * (2 * π * ‖ξ‖) ^ α = (2 * π) ^ α := by
     rw [Real.mul_rpow (by positivity) hξ'.le, mul_left_comm, ← Real.rpow_add hξ', neg_add_cancel,
       Real.rpow_zero, mul_one]
-  rw [h, hneg, f.fourier_rieszDeriv_of_pos hα]
+  rw [h, hneg, f.fourier_rieszDeriv hα.le]
   dsimp only
   rw [norm_neg, inner_neg_left, real_inner_comm x ξ, smul_comm (‖ξ‖ ^ (-α)), smul_smul, hr,
     smul_comm]
-
-/-- The transform of a real function is conjugate symmetric, so its Riesz derivative is real. -/
-private theorem ofReal_re_rieszDeriv_postcompCLM (f : 𝓢(E, ℝ)) (α : ℝ) (x : E) :
-    (((f.postcompCLM Complex.ofRealCLM).rieszDeriv α x).re : ℂ) =
-      (f.postcompCLM Complex.ofRealCLM).rieszDeriv α x := by
-  set g : 𝓢(E, ℂ) := f.postcompCLM Complex.ofRealCLM
-  rw [rieszDeriv_apply]
-  refine (TauCeti.fourierInv_eq_re_of_map_neg_eq_conj _ (fun ξ ↦ ?_) x).symm
-  have hstar : star (g : E → ℂ) = g := by
-    ext y
-    simp [g]
-  have h := Real.fourier_star_apply (g : E → ℂ) (-ξ)
-  rw [hstar, neg_neg] at h
-  simp only [fourier_coe, h, norm_neg, Complex.real_smul, map_mul, Complex.conj_ofReal]
 
 /-- **The Riesz potential inverts the Riesz derivative**: for `0 < α < n` and a Schwartz function
 `f` with values in a complex Banach space,
@@ -159,45 +121,13 @@ theorem integral_rpow_smul_rieszDeriv [CompleteSpace F] (f : 𝓢(E, F)) (hα : 
         rw [← integral_sub_left_eq_self _ volume x]
         simp only [sub_sub_cancel]
     _ = _ := by
-        rw [((f.integrable_rieszDeriv_of_pos hα).comp_sub_left
+        rw [((f.integrable_rieszDeriv hα.le).comp_sub_left
             x).integral_rpow_smul_eq_integral_fourier hα hαn hk hk',
           integral_congr_ae hF, integral_smul, hGx, smul_smul, inv_mul_eq_div]
 
 end SchwartzMap
 
 namespace TauCeti
-
-/-- The Riesz potential of the measure with density the positive part of `g` is the lower integral
-of the positive part of `g` against the real Riesz kernel. -/
-private theorem rieszPotential_withDensity_ofReal [Nontrivial E] {g : E → ℝ} (hg : Measurable g)
-    (x : E) :
-    rieszPotential (volume.withDensity fun y ↦ ENNReal.ofReal (g y)) α (fun _ : E ↦ (1 : ℝ)) x =
-      ∫⁻ y, ENNReal.ofReal (‖x - y‖ ^ (α - finrank ℝ E) * g y) := by
-  rw [rieszPotential_def, lintegral_withDensity_eq_lintegral_mul _ (by fun_prop) (by fun_prop)]
-  refine lintegral_congr_ae ?_
-  filter_upwards [Measure.ae_ne volume x] with y hy
-  have hy' : 0 < ‖x - y‖ := norm_pos_iff.2 (sub_ne_zero.2 hy.symm)
-  rw [Pi.mul_apply, eNorm_one, mul_one, ENNReal.ofReal_mul (by positivity), mul_comm,
-    ← ofReal_norm, ENNReal.ofReal_rpow_of_pos hy']
-
-/-- If the Riesz kernel with pole `x` is integrable against a real density `g`, then the potentials
-at `x` of the measures with densities the positive and the negative part of `g` are finite, and
-their difference is the integral of `g` against the kernel. -/
-private theorem rieszPotential_withDensity_ofReal_sub [Nontrivial E] {g : E → ℝ}
-    (hg : Measurable g) {x : E} (hi : Integrable fun y ↦ ‖x - y‖ ^ (α - finrank ℝ E) * g y) :
-    rieszPotential (volume.withDensity fun y ↦ ENNReal.ofReal (g y)) α (fun _ : E ↦ (1 : ℝ)) x ≠ ∞ ∧
-    rieszPotential (volume.withDensity fun y ↦ ENNReal.ofReal (-g y)) α
-      (fun _ : E ↦ (1 : ℝ)) x ≠ ∞ ∧
-    ∫ y, ‖x - y‖ ^ (α - finrank ℝ E) * g y =
-      (rieszPotential (volume.withDensity fun y ↦ ENNReal.ofReal (g y)) α
-        (fun _ : E ↦ (1 : ℝ)) x).toReal -
-      (rieszPotential (volume.withDensity fun y ↦ ENNReal.ofReal (-g y)) α
-        (fun _ : E ↦ (1 : ℝ)) x).toReal := by
-  rw [rieszPotential_withDensity_ofReal hg,
-    rieszPotential_withDensity_ofReal (g := fun y ↦ -g y) hg.neg]
-  simp only [mul_neg]
-  exact ⟨hi.lintegral_lt_top.ne, hi.neg.lintegral_lt_top.ne,
-    integral_eq_lintegral_pos_part_sub_lintegral_neg_part hi⟩
 
 /-- **Smooth functions are Riesz potentials** (Landkof, Lemma 1.1, p. 74). Let `0 < α < n`, where
 `n = finrank ℝ E`, and let `f` be a real Schwartz function, for instance a smooth function of
@@ -264,6 +194,6 @@ theorem exists_rieszPotential_eq (hα : 0 < α) (hαn : α < finrank ℝ E) (f :
       simp only [RCLike.re_eq_complex_re, Complex.smul_re, hg, Complex.ofReal_re, smul_eq_mul]
       rw [← mul_assoc, div_mul_div_cancel₀ h2π.ne', div_self hA.ne', one_mul]
     rw [← hfx]
-    exact rieszPotential_withDensity_ofReal_sub hcont.measurable hint
+    exact rieszPotential_withDensity_ofReal_sub (measure_singleton x) hint
 
 end TauCeti

@@ -88,28 +88,10 @@ theorem rieszPotentialConst_pos {n : ℕ} {α : ℝ} (hα : 0 < α) (hαn : α <
   exact div_pos (mul_pos (Real.rpow_pos_of_pos Real.pi_pos _)
     (Real.Gamma_pos_of_pos (by linarith))) (Real.Gamma_pos_of_pos (by linarith))
 
-/-! ### Exchanging a power average with a pairing -/
+/-! ### The Fourier transform of the Riesz kernel -/
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
-
-/-- **Pairing a power average.** Let `K x t ≥ 0` be a jointly measurable kernel such that, for
-`x ≠ 0`, `K x` is integrable on `(0, ∞)` with average `∫₀^∞ K x t dt = c ‖x‖ ^ p`. If
-`‖x‖ ^ p • f x` is integrable, then pairing `c ‖x‖ ^ p` with `f` is the average over `t` of its
-pairings with `K · t`. -/
-private theorem smul_integral_rpow_smul_eq_setIntegral_Ioi [Nontrivial E] {f : E → F}
-    {p c : ℝ} (hf : Integrable fun x ↦ ‖x‖ ^ p • f x) {K : E → ℝ → ℝ}
-    (hK : Measurable (Function.uncurry K)) (hK₀ : ∀ x, ∀ t ∈ Ioi (0 : ℝ), 0 ≤ K x t)
-    (hKint : ∀ x ≠ 0, IntegrableOn (K x) (Ioi 0))
-    (hKk : ∀ x ≠ 0, ∫ t in Ioi (0 : ℝ), K x t = c * ‖x‖ ^ p) :
-    c • ∫ x, ‖x‖ ^ p • f x = ∫ t in Ioi (0 : ℝ), ∫ x, K x t • f x := by
-  rw [← integral_smul]
-  simp_rw [smul_smul]
-  refine integral_smul_eq_setIntegral_Ioi_integral_smul hK hK₀
-    ((Measure.ae_ne volume 0).mono hKint) ((Measure.ae_ne volume 0).mono hKk) ?_
-  simpa only [Pi.smul_def, smul_smul] using hf.smul c
-
-/-! ### The Fourier transform of the Riesz kernel -/
 
 /-- The two Gaussian averages combine to Landkof's constant:
 `(π ^ (-(n - α)/2) Γ((n - α)/2))⁻¹ π ^ (-α/2) Γ(α/2) = A(n, α)⁻¹`. -/
@@ -150,17 +132,21 @@ theorem _root_.MeasureTheory.Integrable.integral_rpow_smul_eq_integral_fourier {
   -- First exchange: write `‖x‖ ^ (α - n)` as an average of the Gaussians `exp(-π t ‖x‖²)`.
   have h₁ : c₁ • ∫ x, ‖x‖ ^ (α - n) • φ x = ∫ t in Ioi (0 : ℝ),
       ∫ x, (t ^ ((n - α) / 2 - 1) * Real.exp (-(π * ‖x‖ ^ 2 * t))) • φ x :=
-    smul_integral_rpow_smul_eq_setIntegral_Ioi hk (by fun_prop)
+    smul_integral_smul_eq_setIntegral_Ioi_integral_smul (by fun_prop)
       (fun _ t ht ↦ mul_nonneg (Real.rpow_nonneg (le_of_lt ht) _) (Real.exp_pos _).le)
-      (fun _ _ ↦ integrableOn_rpow_mul_exp_neg_mul_Ioi (by positivity) (by positivity))
-      (fun x _ ↦ by rw [hc₁, integral_rpow_mul_exp_neg_pi_mul_Ioi hs (norm_nonneg x), neg_sub])
+      ((Measure.ae_ne volume 0).mono fun _ _ ↦
+        integrableOn_rpow_mul_exp_neg_mul_Ioi (by positivity) (by positivity))
+      (.of_forall fun x ↦ by
+        rw [hc₁, integral_rpow_mul_exp_neg_pi_mul_Ioi hs (norm_nonneg x), neg_sub]) hk
   -- Second exchange: average the Fourier-side Gaussians `exp(-π ‖ξ‖² / t)`.
   have h₂ : c₂ • ∫ ξ, ‖ξ‖ ^ (-α) • 𝓕 φ ξ = ∫ t in Ioi (0 : ℝ),
       ∫ ξ, (t ^ (-(α / 2 + 1)) * Real.exp (-(π * ‖ξ‖ ^ 2 / t))) • 𝓕 φ ξ :=
-    smul_integral_rpow_smul_eq_setIntegral_Ioi hk' (by fun_prop)
+    smul_integral_smul_eq_setIntegral_Ioi_integral_smul (by fun_prop)
       (fun _ t ht ↦ mul_nonneg (Real.rpow_nonneg (le_of_lt ht) _) (Real.exp_pos _).le)
-      (fun _ _ ↦ integrableOn_rpow_mul_exp_neg_div_Ioi (by positivity) (by positivity))
-      (fun ξ _ ↦ by rw [hc₂, integral_rpow_mul_exp_neg_pi_div_Ioi hα (norm_nonneg ξ)])
+      ((Measure.ae_ne volume 0).mono fun _ _ ↦
+        integrableOn_rpow_mul_exp_neg_div_Ioi (by positivity) (by positivity))
+      (.of_forall fun ξ ↦ by
+        rw [hc₂, integral_rpow_mul_exp_neg_pi_div_Ioi hα (norm_nonneg ξ)]) hk'
   -- The Gaussian pairings agree for every `t > 0`.
   have h₃ : ∫ t in Ioi (0 : ℝ),
       ∫ x, (t ^ ((n - α) / 2 - 1) * Real.exp (-(π * ‖x‖ ^ 2 * t))) • φ x =
