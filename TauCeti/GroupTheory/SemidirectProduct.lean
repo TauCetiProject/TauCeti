@@ -104,6 +104,8 @@ normality of `H` in the ambient group (`SemidirectProduct.mulEquivSup`).
   `|P| = |B| · |Q|`.
 * `SemidirectProduct.lift_apply`: the external lift evaluates a pair by multiplying the
   images of its components.
+* `SemidirectProduct.monoidHom_ext`: a homomorphism from `N ⋊[φ] Q` to a monoid is determined by its
+  restrictions to `N` and to `Q`.
 * `SemidirectProduct.liftOfInvariant`: extend an invariant homomorphism from the normal factor
   trivially across the acting group. `SemidirectProduct.liftOfInvariant_unique` characterizes
   the extension by its restrictions to the two factors.
@@ -334,6 +336,15 @@ theorem lift_apply {N D : Type*} [Group N] [Group D] {φ : G →* MulAut N}
       rw [inl_left_mul_inr_right]
     _ = f x.left * g x.right := by rw [map_mul, lift_inl, lift_inr]
 
+/-- Two homomorphisms from `N ⋊[φ] G` to a monoid `M` are equal if they agree after composition with
+both `inl` and `inr`. This is `SemidirectProduct.hom_ext` for a target that is only a monoid, such
+as the endomorphisms `Module.End k V` receiving a representation. -/
+theorem monoidHom_ext {N M : Type*} [Group N] [MulOneClass M] {φ : G →* MulAut N}
+    {f g : N ⋊[φ] G →* M} (hl : f.comp inl = g.comp inl) (hr : f.comp inr = g.comp inr) : f = g :=
+  MonoidHom.ext fun x ↦ by
+    rw [← inl_left_mul_inr_right x, map_mul, map_mul]
+    exact congr_arg₂ (· * ·) (DFunLike.congr_fun hl x.left) (DFunLike.congr_fun hr x.right)
+
 section LiftOfInvariant
 
 variable {N D : Type*} [Group N] [MulOneClass D] {φ : G →* MulAut N}
@@ -362,13 +373,8 @@ theorem liftOfInvariant_comp_inr : (liftOfInvariant f hf).comp inr = 1 :=
 
 /-- The two restrictions determine the extension, even without associativity in the target. -/
 theorem liftOfInvariant_unique (F : N ⋊[φ] G →* D) (hl : F.comp inl = f)
-    (hr : F.comp inr = 1) : F = liftOfInvariant f hf := by
-  refine MonoidHom.ext fun x ↦ ?_
-  calc
-    F x = F (inl x.left * inr x.right) := by rw [inl_left_mul_inr_right]
-    _ = liftOfInvariant f hf x := by
-      rw [map_mul, ← MonoidHom.comp_apply, hl, ← MonoidHom.comp_apply, hr, one_apply,
-        mul_one, liftOfInvariant_apply]
+    (hr : F.comp inr = 1) : F = liftOfInvariant f hf :=
+  monoidHom_ext (by simp [hl]) (by simp [hr])
 
 end LiftOfInvariant
 
