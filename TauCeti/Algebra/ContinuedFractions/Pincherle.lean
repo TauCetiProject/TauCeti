@@ -238,6 +238,16 @@ section NormedField
 
 variable {K : Type*} [NormedField K] {a b f : ℕ → K}
 
+/-- For an eventually nonzero minimal solution `f` and an independent solution `u`, the norm of
+`u(n)/f(n)` tends to infinity. -/
+theorem IsMinimalSolution.tendsto_div_cobounded {u : ℕ → K} (hmin : IsMinimalSolution a b f)
+    (hfne : ∀ᶠ n in atTop, f n ≠ 0) (hu : IsRecurrenceSolution a b u)
+    (hnot : ¬ ∃ c : K, u = c • f) :
+    Tendsto (fun n => u n / f n) atTop (Bornology.cobounded K) :=
+  (tendsto_inv₀_nhdsNE_zero.comp (tendsto_nhdsWithin_iff.2 ⟨hmin.tendsto_div hu hnot, by
+    filter_upwards [hmin.eventually_ne hu hnot, hfne] with n hn hn'
+    exact div_ne_zero hn' hn⟩)).congr fun n => by simp
+
 /-- **The reduction-of-order criterion.** A solution `f` with `f(n) ≠ 0` for `n ≥ N` is minimal if
 and only if the partial sums of `∑_{m ≥ N} (-1)^m a₁ ⋯ aₘ/(f(m) f(m + 1))` tend to infinity in
 norm. -/
@@ -251,11 +261,7 @@ theorem isMinimalSolution_iff (hf : IsRecurrenceSolution a b f) {N : ℕ}
   · intro hmin
     obtain ⟨u, hu, hW⟩ := hf.exists_casoratian_ne_zero hf0
     have hnot := not_exists_eq_smul_of_casoratian_ne_zero hW
-    -- `u(n)/f(n) → ∞`, the reciprocal of `f(n)/u(n) → 0` in `𝓝[≠] 0`.
-    have hinf : Tendsto (fun n => u n / f n) atTop (Bornology.cobounded K) :=
-      (tendsto_inv₀_nhdsNE_zero.comp (tendsto_nhdsWithin_iff.2 ⟨hmin.tendsto_div hu hnot, by
-          filter_upwards [hmin.eventually_ne hu hnot, eventually_ge_atTop N] with n hn hnN
-          exact div_ne_zero (hfN n hnN) hn⟩)).congr fun n => by simp [inv_div]
+    have hinf := hmin.tendsto_div_cobounded (eventually_atTop.2 ⟨N, hfN⟩) hu hnot
     -- the partial sums are `W⁻¹ (u(n)/f(n) - u(N)/f(N))` for `n ≥ N`
     rw [tendsto_norm_atTop_iff_cobounded]
     refine ((tendsto_mul_left_cobounded (inv_ne_zero hW)).comp

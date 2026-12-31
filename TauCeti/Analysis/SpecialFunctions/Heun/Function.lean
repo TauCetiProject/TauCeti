@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Heun.LocalSolution
-import Mathlib.Analysis.Analytic.Uniqueness
-import Mathlib.Analysis.Complex.CauchyIntegral
 import TauCeti.Analysis.Analytic.OfScalars
+import TauCeti.Analysis.Complex.Taylor.Basic
 
 /-!
 # Heun functions relative to `0` and `1`
@@ -76,18 +75,11 @@ theorem isHeunEigenvalue01_iff_le_radius : IsHeunEigenvalue01 a α β γ δ q �
   constructor
   · intro h
     obtain ⟨f, hfa, hfe⟩ := isHeunEigenvalue01_iff.mp h
-    refine ENNReal.le_of_forall_nnreal_lt fun r hr ↦ ?_
-    rcases eq_or_ne r 0 with rfl | hr0
-    · simp
-    -- The Cauchy power series of the continuation on `‖z‖ ≤ r` is the series of `Hl`.
-    have hf := (hfa.differentiableOn.mono (closedBall_subset_ball
-      (NNReal.coe_lt_coe.mpr (ENNReal.coe_lt_coe.mp hr)))).hasFPowerSeriesOnBall
-        (pos_iff_ne_zero.mpr hr0)
     have heq : f =ᶠ[𝓝 0] heunLocal a q α β γ δ :=
       Filter.eventually_of_mem (ball_mem_nhds 0 one_pos) hfe
-    rw [← hf.hasFPowerSeriesAt.eq_formalMultilinearSeries_of_eventually
-      (hasFPowerSeriesOnBall_heunLocal ha).hasFPowerSeriesAt heq]
-    exact hf.r_le
+    have hp := (hasFPowerSeriesOnBall_heunLocal ha).hasFPowerSeriesAt.congr heq.symm
+    exact (hp.hasFPowerSeriesOnBall_of_differentiableOn (r := ‖a‖₊)
+      (by rw [Metric.eball_coe]; exact hfa.differentiableOn) (by simpa using ha)).r_le
   · intro h
     have hHl := hasFPowerSeriesOnBall_tsum_mul_pow _ (by simpa using ha) h
     refine isHeunEigenvalue01_iff.mpr ⟨heunLocal a q α β γ δ, fun z hz ↦ ?_, fun _ _ ↦ rfl⟩

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Field.Basic
 public import TauCeti.Algebra.LinearRecurrence.VariableCoefficient
 import Mathlib.Analysis.Normed.Field.Lemmas
+import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Analysis.SpecificLimits.GrowthComparison
 import TauCeti.Topology.Algebra.Field
@@ -182,5 +183,94 @@ theorem IsRecurrenceSolution.tendsto_succ_div (hf : IsRecurrenceSolution a b f)
   tendsto_succ_div_of_recurrence hρ (hb.comp (tendsto_add_atTop_nat 1)).neg
     (by simpa using (ha.comp (tendsto_add_atTop_nat 1)).neg) (.of_forall hf.add_two_eq_zero)
     (hf.frequently_ne_zero ha0 hf0)
+
+variable {u : ℕ → 𝕜}
+
+/-- If the ratios of a solution `u` tend to the root `ρ₂` of larger modulus, then `f(n)/u(n)` is a
+Cauchy sequence for every solution `f`: its increments decrease geometrically. -/
+theorem IsRecurrenceSolution.cauchySeq_div
+    (hf : IsRecurrenceSolution a b f) (hu : IsRecurrenceSolution a b u)
+    (hρ : ‖ρ₁‖ < ‖ρ₂‖) (hb : Tendsto b atTop (𝓝 (ρ₁ + ρ₂)))
+    (hr : Tendsto (fun n => u (n + 1) / u n) atTop (𝓝 ρ₂)) :
+    CauchySeq fun n => f n / u n := by
+  have hρ₂ : ρ₂ ≠ 0 := norm_pos_iff.1 ((norm_nonneg _).trans_lt hρ)
+  have hu0 : ∀ᶠ n in atTop, u n ≠ 0 :=
+    (hr.eventually_ne hρ₂).mono fun n hn h => hn (by rw [h, div_zero])
+  have hr' := hr.comp (tendsto_add_atTop_nat 1)
+  -- the quotient of successive increments
+  have hq : Tendsto (fun n => (b (n + 1) - u (n + 2) / u (n + 1)) / (u (n + 2) / u (n + 1)))
+      atTop (𝓝 (ρ₁ / ρ₂)) := by
+    simpa [Pi.div_def, Function.comp_def] using
+      ((hb.comp (tendsto_add_atTop_nat 1)).sub hr').div hr' hρ₂
+  obtain ⟨θ, hθ, hθ1⟩ := exists_between (norm_div ρ₁ ρ₂ ▸ (div_lt_one (norm_pos_iff.2 hρ₂)).2 hρ)
+  refine cauchySeq_of_summable_dist (summable_of_ratio_norm_eventually_le hθ1 ?_)
+  filter_upwards [hq.norm.eventually_le_const hθ, hu0, (tendsto_add_atTop_nat 1).eventually hu0,
+    (tendsto_add_atTop_nat 2).eventually hu0] with n hn h0 h1 h2
+  rw [Real.norm_of_nonneg dist_nonneg, Real.norm_of_nonneg dist_nonneg, dist_comm, dist_eq_norm,
+    dist_comm, dist_eq_norm]
+  have hstep : f (n + 2) / u (n + 2) - f (n + 1) / u (n + 1) =
+      (b (n + 1) - u (n + 2) / u (n + 1)) / (u (n + 2) / u (n + 1)) *
+        (f (n + 1) / u (n + 1) - f n / u n) := by
+    field_simp
+    rw [hf.add_two, hu.add_two]
+    ring
+  exact (congrArg norm hstep).trans_le ((norm_mul_le _ _).trans (by gcongr))
+
+/-- If the ratios of a solution `f` tend to `ρ₁` and `bₙ → ρ₁ + ρ₂` with `ρ₂ ≠ 0`, a zero of `f` of
+large index is followed by another one: otherwise the next ratio would be `bₙ₊₁`. -/
+private theorem eventually_eq_zero_imp (hf : IsRecurrenceSolution a b f) (hρ₂ : ρ₂ ≠ 0)
+    (hb : Tendsto b atTop (𝓝 (ρ₁ + ρ₂)))
+    (hr : Tendsto (fun n => f (n + 1) / f n) atTop (𝓝 ρ₁)) :
+    ∀ᶠ n in atTop, f n = 0 → f (n + 1) = 0 := by
+  have hlim := (hb.comp (tendsto_add_atTop_nat 1)).sub (hr.comp (tendsto_add_atTop_nat 1))
+  rw [add_sub_cancel_left] at hlim
+  filter_upwards [hlim.eventually_ne hρ₂] with n hn h0
+  by_contra h1
+  refine hn ?_
+  rw [Function.comp_apply, Function.comp_apply, hf.add_two, h0, mul_zero, add_zero,
+    mul_div_cancel_right₀ _ h1, sub_self]
+
+/-- If the ratios of two solutions both tend to the root `ρ₁` of smaller modulus, their Casoratian
+vanishes at some index. Otherwise the difference of the ratios would tend to `0`, while its norm
+eventually does not decrease. -/
+theorem IsRecurrenceSolution.exists_casoratian_eq_zero
+    (hf : IsRecurrenceSolution a b f) (hu : IsRecurrenceSolution a b u)
+    (hρ : ‖ρ₁‖ < ‖ρ₂‖) (hb : Tendsto b atTop (𝓝 (ρ₁ + ρ₂)))
+    (hrf : Tendsto (fun n => f (n + 1) / f n) atTop (𝓝 ρ₁))
+    (hru : Tendsto (fun n => u (n + 1) / u n) atTop (𝓝 ρ₁)) :
+    ∃ n, f n * u (n + 1) - f (n + 1) * u n = 0 := by
+  have hρ₂ : ρ₂ ≠ 0 := norm_pos_iff.1 ((norm_nonneg _).trans_lt hρ)
+  by_contra! hW
+  have hne : ∀ᶠ n in atTop, f n ≠ 0 ∧ u n ≠ 0 := by
+    filter_upwards [eventually_eq_zero_imp hf hρ₂ hb hrf,
+      eventually_eq_zero_imp hu hρ₂ hb hru] with n hfz huz
+    exact ⟨fun h => hW n (by rw [h, hfz h, zero_mul, zero_mul, sub_zero]),
+      fun h => hW n (by rw [h, huz h, mul_zero, mul_zero, sub_zero])⟩
+  have hlim : Tendsto (fun n => b (n + 1) - u (n + 2) / u (n + 1)) atTop (𝓝 ρ₂) := by
+    simpa using (hb.comp (tendsto_add_atTop_nat 1)).sub (hru.comp (tendsto_add_atTop_nat 1))
+  set d : ℕ → 𝕜 := fun n => u (n + 1) / u n - f (n + 1) / f n with hd
+  have hd0 : Tendsto d atTop (𝓝 0) := by simpa using hru.sub hrf
+  obtain ⟨N, hN⟩ := eventually_atTop.1 (hne.and (hrf.norm.eventually_lt hlim.norm hρ))
+  have hmono (n : ℕ) (hn : N ≤ n) : ‖d n‖ ≤ ‖d (n + 1)‖ := by
+    obtain ⟨⟨hfn, hun⟩, hlt⟩ := hN n hn
+    obtain ⟨⟨hfn', hun'⟩, -⟩ := hN (n + 1) (hn.trans n.le_succ)
+    have hstep : f (n + 1) / f n * d (n + 1) = (b (n + 1) - u (n + 2) / u (n + 1)) * d n := by
+      simp only [hd]
+      field_simp
+      rw [hf.add_two, hu.add_two]
+      ring
+    have hnorm := congrArg norm hstep
+    rw [norm_mul, norm_mul] at hnorm
+    by_contra! h
+    exact absurd hnorm (mul_lt_mul'' hlt h (norm_nonneg _) (norm_nonneg _)).ne
+  have hle (n : ℕ) (hn : N ≤ n) : ‖d N‖ ≤ ‖d n‖ := by
+    induction n, hn using Nat.le_induction with
+    | base => exact le_rfl
+    | succ n hn ih => exact ih.trans (hmono n hn)
+  have hdN : d N = 0 := norm_le_zero_iff.1
+    (by simpa using ge_of_tendsto hd0.norm (eventually_atTop.2 ⟨N, hle⟩))
+  obtain ⟨⟨hfN, huN⟩, -⟩ := hN N le_rfl
+  apply hW N
+  linear_combination (div_eq_div_iff huN hfN).1 (sub_eq_zero.1 hdN)
 
 end TauCeti

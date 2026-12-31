@@ -174,7 +174,7 @@ theorem isRecurrenceSolution_heunLocalCoeff : IsRecurrenceSolution
   ring
 
 /-- The sequence of coefficients of `Hl` is not zero, since `c₀ = 1`. -/
-theorem heunLocalCoeff_ne_zero : heunLocalCoeff a q α β γ δ ≠ 0 := fun h => by
+@[simp] theorem heunLocalCoeff_ne_zero : heunLocalCoeff a q α β γ δ ≠ 0 := fun h => by
   simpa using congrFun h 0
 
 /-- For `a ≠ 0`, `γ ∉ {-1, -2, …}` and `α, β ∉ {0, -1, -2, …}` the coefficients `-Pₙ/Rₙ` with
