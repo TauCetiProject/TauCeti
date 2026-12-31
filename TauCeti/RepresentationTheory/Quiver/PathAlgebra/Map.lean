@@ -14,7 +14,7 @@ public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.Grading
 
 A prefunctor `φ : Q ⥤q R` pushes a path of `Q` to a path of `R`, hence a basis element of `kQ` to a
 basis element of `kR`. Vertex injectivity gives a non-unital algebra homomorphism.
-For a bijection on vertices this extends to an algebra homomorphism
+For a bijection on finite vertex sets this extends to an algebra homomorphism
 `TauCeti.PathAlgebra.mapAlgHom`. An isomorphism of quivers induces an algebra isomorphism.
 
 A uniform condition sufficient for this construction is that `φ` be bijective on vertices. The
@@ -22,8 +22,8 @@ unit of `kQ` is the sum of *all* the vertex idempotents, so surjectivity ensures
 sum to the unit of `kR`. Injectivity ensures that two paths which do not meet still do not meet
 after mapping, so their product remains zero. Thus `mapAlgHom` assumes vertex bijectivity, which
 the intended source of prefunctors — an isomorphism of the underlying graph or quiver — supplies.
-Nothing is asked of `φ` on arrows: a prefunctor which is not injective on arrows still gives an
-algebra homomorphism, just not an injective one.
+There is no condition on arrows. Over a nontrivial coefficient semiring, identifying two parallel
+arrows gives an algebra homomorphism with a nontrivial fibre.
 
 ## Main definitions
 

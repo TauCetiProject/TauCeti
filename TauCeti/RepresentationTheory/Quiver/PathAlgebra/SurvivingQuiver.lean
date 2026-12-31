@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.Quiver.Embedding
 public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.Map
 public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.Monomial.Basic
+import TauCeti.Algebra.Group.Hom.Defs
 
 /-!
 # Removing zero vertices and arrows from a quiver presentation
@@ -190,14 +191,10 @@ quotient sending each path to the class of its inclusion. -/
 noncomputable def presentation :
     pathAlgebra k (SurvivingQuiver I) →ₐ[k] pathAlgebra k Q ⧸ I :=
   AlgHom.ofLinearMap ((Ideal.Quotient.mkₐ k I).toLinearMap.comp (push I).toLinearMap) (by
-    obtain ⟨x, hx⟩ := mk_comp_push_surjective I 1
-    dsimp only at hx
-    -- A surjective multiplicative map preserves one, even if the inclusion does not.
     rw [mk_comp_push_apply]
-    calc
-      _ = Ideal.Quotient.mk I (push I 1) * Ideal.Quotient.mk I (push I x) := by
-        rw [hx, mul_one]
-      _ = 1 := by rw [← map_mul, ← map_mul, one_mul, hx]) (by
+    exact (MulHomClass.map_one_iff_one_mem_range
+      ((Ideal.Quotient.mkₐ k I).toNonUnitalAlgHom.comp (push I))).mpr
+        (mk_comp_push_surjective I 1)) (by
     intro x y
     -- Expand the linear composite to use multiplicativity of the quotient map.
     simp only [mk_comp_push_apply, map_mul])
