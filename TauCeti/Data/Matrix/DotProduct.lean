@@ -112,6 +112,8 @@ the same affine change of the bilinear form of `A`.
   `[a = c] - [a = d] - [b = c] + [b = d]`.
 * `Matrix.mul_dotProduct_mul`: the dot product of two product vectors on `m × n` factors as the
   product of the dot products on `m` and `n`.
+* `Matrix.sum_mul_dotProduct_eq_sum_dotProduct_mulVec`: a sum of dot products of vectors weighted by
+  the entries of a matrix is the sum over the coordinates of the bilinear form of that matrix.
 * `Matrix.vecMul_eq_neg_mulVec_of_transpose_eq_neg`,
   `Matrix.dotProduct_mulVec_of_transpose_eq_neg`: a skew-symmetric matrix `x` satisfies
   `w ᵥ* x = -(x *ᵥ w)`, so it is skew-adjoint for the dot product.
@@ -315,6 +317,19 @@ theorem mul_dotProduct_mul {R : Type*} [CommSemiring R] (a c : m → R) (b d : n
     (fun p : m × n ↦ a p.1 * b p.2) ⬝ᵥ (fun p ↦ c p.1 * d p.2) = (a ⬝ᵥ c) * (b ⬝ᵥ d) := by
   simp only [dotProduct, Fintype.sum_prod_type, Finset.sum_mul_sum]
   exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ mul_mul_mul_comm _ _ _ _
+
+/-- The sum of the dot products `d a ⬝ᵥ c b` weighted by the entries `M a b` of a matrix splits over
+the coordinates `x : α`, as the sum of the bilinear forms of `M` at the vectors `(d a x)ₐ` and
+`(c b x)_b`.
+
+Adapted from `New.Floors.PlaceData.headSumNormSq_eq_sum` in
+`grh/src/New/Spanning/Frames/TopFloor.lean` of
+[grh-lean](https://github.com/lsernau/grh-lean) at revision `72fead1`
+(Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+theorem sum_mul_dotProduct_eq_sum_dotProduct_mulVec {m n α R : Type*} [Fintype m] [Fintype n]
+    [Fintype α] [NonUnitalCommSemiring R] (M : Matrix m n R) (d : m → α → R) (c : n → α → R) :
+    ∑ a, ∑ b, M a b * (d a ⬝ᵥ c b) = ∑ x, (fun a ↦ d a x) ⬝ᵥ M *ᵥ fun b ↦ c b x := by
+  simp only [dotProduct, mulVec, Finset.mul_sum, mul_left_comm (M _ _), Finset.sum_comm (γ := α)]
 
 omit [Fintype m] [Fintype n] in
 /-- **Relabelling the indices preserves the matrix pairing**: for relabellings `e₁ : I₁ ≃ J₁` and

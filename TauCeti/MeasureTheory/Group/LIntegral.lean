@@ -35,9 +35,12 @@ integral of `(x, y) ↦ k (y / x) * g x` over `Ω × Ω` is at most `(∫ k) * �
 `MeasureTheory.lintegral_prod_kernel_sub_mul_le` for `k (y - x)`). Neither `k` nor `g` is assumed
 measurable.
 
-Conversely, if the left translates `y i * B` of a measurable set are disjoint and `f x` is at most
-`c` times `f` at every point of `x * B`, then `(∑ᵢ f (y i)) * μ B ≤ c * ∫ f dμ`
-(`MeasureTheory.tsum_mul_measure_le_lintegral`).
+If measurable maps `T i` all carry `μ` to `ν`, the preimages `T i ⁻¹' B` are disjoint and `f ≥ a i`
+almost everywhere on `T i ⁻¹' B`, then `(∑ᵢ a i) * ν B ≤ ∫ f dμ`
+(`MeasureTheory.tsum_mul_measure_le_lintegral_of_measurePreserving`). In particular, for a
+left-invariant measure, if the left translates `y i * B` of a null-measurable set are disjoint and
+`f x` is at most `c` times `f` at every point of `x * B`, then
+`(∑ᵢ f (y i)) * μ B ≤ c * ∫ f dμ` (`MeasureTheory.tsum_mul_measure_le_lintegral`).
 
 For a left-invariant measure, the measure of the part of `t` that right multiplication by `x`
 sends into `s`, integrated over `x`, is `μ s * μ t`
@@ -58,7 +61,9 @@ integrands without requiring `MeasurableInv` or `MeasurableNeg`.
 The statement and proof are adapted from grh-lean (https://github.com/lsernau/grh-lean, Apache
 2.0, Copyright 2026 Anthropic PBC), `src/Lib/Adelic/QuotientMeasure/IwasawaUnfolding.lean`
 (the Fubini and translation step of `New.lintegral_iwasawa`).
-`MeasureTheory.tsum_mul_measure_le_lintegral` is ported from `New.tsum_mul_measure_le_lintegral` in
+`MeasureTheory.tsum_mul_measure_le_lintegral` (and the argument of
+`MeasureTheory.tsum_mul_measure_le_lintegral_of_measurePreserving`) is ported from
+`New.tsum_mul_measure_le_lintegral` in
 `src/Lib/Adelic/TraceFormula/KernelBound.lean` of leanprover-community/riemann-hypothesis at
 `bc0e48a9c6` (Apache 2.0, descended from https://github.com/lsernau/grh-lean).
 -/
@@ -138,33 +143,52 @@ theorem lintegral_le_setLIntegral_tsum_mul {G ι : Type*} [Group G] [MeasurableS
     _ = ∫⁻ x in K, ∑' i, g (x * γ i) ∂μ :=
       (lintegral_tsum fun i ↦ (hg.comp (measurable_mul_const (γ i))).aemeasurable).symm
 
-/-- **Sums over disjoint translates against an integral.** Let `μ` be a left invariant measure on
-`G`, `B` a measurable set whose translates `y i * B` are pairwise disjoint, and `f` a function with
-`f x ≤ c * f (x * z)` for every `x` and every `z ∈ B`, where `c < ∞`. Then
-`(∑ᵢ f (y i)) * μ B ≤ c * ∫ f dμ`. The function `f` need not be measurable. -/
-theorem tsum_mul_measure_le_lintegral {G I : Type*} [Group G] [MeasurableSpace G]
-    [MeasurableMul G] (μ : Measure G) [μ.IsMulLeftInvariant] {y : I → G} {B : Set G}
-    (hB : MeasurableSet B) (h_disjoint : ∀ i j : I, ∀ z ∈ B, ∀ z' ∈ B, y i * z = y j * z' → i = j)
-    {f : G → ℝ≥0∞} {c : ℝ≥0∞} (hc : c ≠ ∞) (h_le : ∀ x, ∀ z ∈ B, f x ≤ c * f (x * z)) :
-    (∑' i, f (y i)) * μ B ≤ c * ∫⁻ x, f x ∂μ := by
-  -- `S i = y i * B`; the sets `S i` cover each point at most once
-  let S (i : I) : Set G := (fun x ↦ (y i)⁻¹ * x) ⁻¹' B
-  have hS (i : I) : MeasurableSet (S i) := measurable_const_mul _ hB
-  have h_overlap (x : G) : {i | x ∈ S i}.encard ≤ 1 :=
-    Set.encard_le_one_iff.2 fun i j hi hj ↦ h_disjoint i j _ hi _ hj (by simp)
-  have h_term (i : I) : f (y i) * μ B ≤ ∫⁻ x in S i, c * f x ∂μ := by
-    rw [← measure_preimage_mul μ (y i)⁻¹ B, ← setLIntegral_const]
-    exact setLIntegral_mono' (hS i) fun x hx ↦ by simpa using h_le (y i) _ hx
-  calc (∑' i, f (y i)) * μ B ≤ ∑' i, ∫⁻ x in S i, c * f x ∂μ :=
+/-- **Sums over disjoint preimages against an integral.** Let the maps `T i : α → β` carry the
+measure `μ` to `ν`, and let the preimages `T i ⁻¹' B` of a null-measurable set `B` be pairwise
+disjoint. If for every `i` the function `f` is at least `a i` almost everywhere on `T i ⁻¹' B`, then
+`(∑ᵢ a i) * ν B ≤ ∫ f dμ`. The function `f` need not be measurable, and the index type need not be
+countable. -/
+theorem tsum_mul_measure_le_lintegral_of_measurePreserving {α β ι : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] {μ : Measure α} {ν : Measure β} {T : ι → α → β}
+    (hT : ∀ i, MeasurePreserving (T i) μ ν) {B : Set β} (hB : NullMeasurableSet B ν)
+    (h_disjoint : Pairwise (Function.onFun Disjoint fun i ↦ T i ⁻¹' B)) {a : ι → ℝ≥0∞}
+    {f : α → ℝ≥0∞} (h_le : ∀ i, ∀ᵐ x ∂μ, T i x ∈ B → a i ≤ f x) :
+    (∑' i, a i) * ν B ≤ ∫⁻ x, f x ∂μ := by
+  -- shrink the preimages to measurable sets `S i` of the same measure
+  choose S hS_sub hS hS_ae using fun i ↦
+    (hB.preimage (hT i).quasiMeasurePreserving).exists_measurable_subset_ae_eq
+  have h_overlap (x : α) : {i | x ∈ S i}.encard ≤ 1 :=
+    Set.encard_le_one_iff.2 fun i j hi hj ↦ h_disjoint.eq
+      (Set.not_disjoint_iff.2 ⟨x, hS_sub i hi, hS_sub j hj⟩)
+  have h_term (i : ι) : a i * ν B ≤ ∫⁻ x in S i, f x ∂μ := by
+    rw [← (hT i).measure_preimage hB, ← measure_congr (hS_ae i), ← setLIntegral_const]
+    exact setLIntegral_mono_ae' (hS i) ((h_le i).mono fun x hx hxS ↦ hx (hS_sub i hxS))
+  calc (∑' i, a i) * ν B ≤ ∑' i, ∫⁻ x in S i, f x ∂μ :=
         ENNReal.tsum_mul_right.ge.trans (tsum_le_tsum h_term)
-    _ = ∫⁻ x, c * f x ∂Measure.sum (fun i ↦ μ.restrict (S i)) :=
+    _ = ∫⁻ x, f x ∂Measure.sum (fun i ↦ μ.restrict (S i)) :=
       (lintegral_sum_measure _ _).symm
-    _ ≤ ∫⁻ x, c * f x ∂μ := by
+    _ ≤ ∫⁻ x, f x ∂μ := by
       refine lintegral_mono' ((Measure.sum_restrict_le hS (M := 1) (by simpa using h_overlap)).trans
         ?_) le_rfl
       rw [one_nsmul]
       exact Measure.restrict_le_self
-    _ = c * ∫⁻ x, f x ∂μ := lintegral_const_mul' _ _ hc
+
+/-- **Sums over disjoint translates against an integral.** Let `μ` be a left invariant measure on
+`G`, `B` a null-measurable set whose translates `y i * B` are pairwise disjoint, and `f` a function
+with `f x ≤ c * f (x * z)` for every `x` and every `z ∈ B`, where `c < ∞`. Then
+`(∑ᵢ f (y i)) * μ B ≤ c * ∫ f dμ`. The function `f` need not be measurable. -/
+theorem tsum_mul_measure_le_lintegral {G I : Type*} [Group G] [MeasurableSpace G]
+    [MeasurableMul G] (μ : Measure G) [μ.IsMulLeftInvariant] {y : I → G} {B : Set G}
+    (hB : NullMeasurableSet B μ)
+    (h_disjoint : ∀ i j : I, ∀ z ∈ B, ∀ z' ∈ B, y i * z = y j * z' → i = j)
+    {f : G → ℝ≥0∞} {c : ℝ≥0∞} (hc : c ≠ ∞) (h_le : ∀ x, ∀ z ∈ B, f x ≤ c * f (x * z)) :
+    (∑' i, f (y i)) * μ B ≤ c * ∫⁻ x, f x ∂μ := by
+  rw [← lintegral_const_mul' _ _ hc]
+  refine tsum_mul_measure_le_lintegral_of_measurePreserving (T := fun i x ↦ (y i)⁻¹ * x)
+    (fun i ↦ measurePreserving_mul_left μ (y i)⁻¹) hB
+    (fun i j hij ↦ Set.disjoint_left.2 fun x hi hj ↦ hij (h_disjoint i j _ hi _ hj (by simp)))
+    fun i ↦ .of_forall fun x hx ↦ ?_
+  simpa using h_le (y i) _ hx
 
 /-- For an inversion-invariant measure `μ` on a `MeasurableSingletonClass`,
 `∫⁻ x, f x⁻¹ ∂μ = ∫⁻ x, f x ∂μ` for any `μ`-a.e. measurable `f`, without requiring

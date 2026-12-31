@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.Block
 public import TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart
 import Mathlib.LinearAlgebra.Matrix.BilinearForm
 import Mathlib.Tactic.Linarith
+import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.BilinearForm.PosSemidef
 import TauCeti.LinearAlgebra.Matrix.NegSemidef
 import TauCeti.LinearAlgebra.Matrix.Symmetric
@@ -85,6 +86,9 @@ in this way is how the McKay graph with its affine node removed is shown to be o
   products and Schur powers.
 * `Matrix.PosSemidef.sum_sum_mul_nonneg`: the entrywise pairing `∑ i, ∑ j, A i j * B i j` of two
   positive-semidefinite matrices is nonnegative.
+* `Matrix.PosSemidef.sum_mul_dotProduct_nonneg`: over a commutative ring with a star and a
+  translation-invariant order, `∑ a, ∑ b, R a b * (star (c a) ⬝ᵥ c b)` is nonnegative for
+  positive-semidefinite `R`.
 * `TauCeti.posSemidef_prod_union`: the matrix `(i, j) ↦ ∏_{a ∈ L i ∪ L j} w a` for weights in
   `[0, 1]`.
 * `TauCeti.posSemidef_prod_symmDiff`: the matrix `(i, j) ↦ ∏_{a ∈ L i ∆ L j} w a` for weights in
@@ -330,6 +334,21 @@ theorem Matrix.PosSemidef.sum_sum_mul_nonneg {n 𝕜 : Type*} [Fintype n] [RCLik
     (hA.hadamard hB).dotProduct_mulVec_nonneg fun _ => 1
 
 namespace Matrix.PosSemidef
+
+/-- For a positive-semidefinite matrix `R`, the sum `∑ a, ∑ b, R a b * (star (c a) ⬝ᵥ c b)` of the
+dot products of a family of vectors weighted by the entries of `R` is nonnegative. Over an `RCLike`
+field this is a case of `Matrix.PosSemidef.sum_sum_mul_nonneg`; here the scalars form any
+commutative star ring with a translation-invariant order.
+
+Adapted from `New.Floors.PlaceData.headSumNormSq_nonneg` in
+`grh/src/New/Spanning/Frames/TopFloor.lean` of
+[grh-lean](https://github.com/lsernau/grh-lean) at revision `72fead1`
+(Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+theorem sum_mul_dotProduct_nonneg {n α A : Type*} [Fintype n] [Fintype α] [CommRing A]
+    [PartialOrder A] [StarRing A] [IsOrderedAddMonoid A] {R : Matrix n n A} (hR : R.PosSemidef)
+    (c : n → α → A) : 0 ≤ ∑ a, ∑ b, R a b * (star (c a) ⬝ᵥ c b) := by
+  rw [R.sum_mul_dotProduct_eq_sum_dotProduct_mulVec (fun a ↦ star (c a)) c]
+  exact Finset.sum_nonneg fun x _ ↦ hR.dotProduct_mulVec_nonneg fun a ↦ c a x
 
 /-- The sum of all entries of a finite positive-semidefinite matrix `M` is nonnegative,
 by evaluating its quadratic form at the all-ones vector. -/

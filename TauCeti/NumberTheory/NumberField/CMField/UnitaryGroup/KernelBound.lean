@@ -367,7 +367,8 @@ private theorem exists_tsum_ofReal_le [Nonempty ι] {A : ℕ} (hA : 4 * Fintype.
   set cover := (9 * (c * V.height x ^ 2)) ^ d
   -- compare the sum, times the volume of the box of radius `(c ht_V(x)²)⁻¹`, with the integral
   have h_sum : S * μ (levelBox s (c * V.height x ^ 2)⁻¹ J) ≤ bound :=
-    tsum_mul_measure_le_lintegral μ (measurableSet_levelBox s _ hJ_open) (h_disjoint g x)
+    tsum_mul_measure_le_lintegral μ (measurableSet_levelBox s _ hJ_open).nullMeasurableSet
+      (h_disjoint g x)
       (f := fun y ↦ ENNReal.ofReal (F y)) ENNReal.ofReal_ne_top fun y z hz ↦ by
         rw [← ENNReal.ofReal_mul (by positivity)]
         exact ENNReal.ofReal_le_ofReal

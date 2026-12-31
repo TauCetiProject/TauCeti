@@ -6,24 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
-public import TauCeti.Algebra.Group.Subgroup.Indicator
-import Mathlib.MeasureTheory.Integral.Lebesgue.Add
-import Mathlib.MeasureTheory.Integral.Lebesgue.Map
+import TauCeti.MeasureTheory.Group.LIntegral
 
 /-!
-# Disjoint coset sums and Lebesgue integral bounds
+# Sums over distinct cosets and Lebesgue integral bounds
 
-This file records the Lebesgue-integral bound for a family of elements lying in distinct
-cosets of a subgroup `K : Subgroup G`, proved from a pointwise indicator estimate:
-
-* The pointwise input is `Subgroup.sum_indicator_mul_le_of_inv_mul_mem`
-  (`Algebra/Group/Subgroup/Indicator.lean`): if `β : ι → G` represents distinct left cosets of
-  `K`, then at most one translate `g * β θ` lies in `K`, so the sum of the indicators of `K`
-  weighted by `c θ ≤ b` is at most `b`.
-* `Subgroup.mul_sum_le_lintegral_of_leftInvariant`: if `μ` is a measure on `G` supported almost
-  everywhere on a subgroup `H` and right-invariant under `H`, `I : G → ℝ≥0∞` is left-invariant
-  under `H ⊓ K`, and `l : ι → G` lies in a single left `H`-coset `H * l₀` and in distinct right
-  `K`-cosets, then `μ K * ∑ θ : ι, I (l θ) ≤ ∫⁻ g : G, I (g * l₀) ∂μ`.
+Let `H` and `K` be subgroups of a group `G`, and `μ` a measure on `G` that is supported almost
+everywhere on `H` and invariant under right multiplication by the elements of `H`. If `I` is
+left-invariant under `H ⊓ K` and the elements `l θ` lie in a single right coset `H * l₀` of `H` and
+in distinct right cosets of `K`, then `μ K * ∑' θ, I (l θ) ≤ ∫⁻ g, I (g * l₀) ∂μ`
+(`Subgroup.measure_mul_tsum_le_lintegral_mul_right`). The sets `{g | g * l₀ ∈ K * l θ}` are pairwise
+disjoint of measure `μ K`, and `g ↦ I (g * l₀)` is almost everywhere equal to `I (l θ)` on each.
 
 ## Provenance
 
@@ -43,36 +36,21 @@ open scoped ENNReal
 namespace Subgroup
 
 /-- If `μ` is a measure on `G` supported almost everywhere on `H` and right-invariant under `H`,
-`I : G → ℝ≥0∞` is left-invariant under `H ⊓ K`, and `l : ι → G` lies in a single left `H`-coset
-`H * l₀` and in distinct right `K`-cosets, then `μ K * ∑ θ : ι, I (l θ)` is bounded by
-`∫⁻ g : G, I (g * l₀) ∂μ`. -/
-theorem mul_sum_le_lintegral_of_leftInvariant {G ι : Type*} [Group G] [MeasurableSpace G]
-    [MeasurableMul G] [Fintype ι] (K H : Subgroup G) (μ : Measure G)
-    (hK : MeasurableSet (K : Set G)) (hμ_right : ∀ h ∈ H, μ.map (· * h) = μ)
-    (hμ_ae : ∀ᵐ g : G ∂μ, g ∈ H) {I : G → ℝ≥0∞}
-    (hI : ∀ k ∈ H ⊓ K, ∀ g : G, I (k * g) = I g) {l₀ : G} {l : ι → G}
-    (hlH : ∀ θ : ι, l₀ * (l θ)⁻¹ ∈ H)
-    (h_sep : ∀ θ θ' : ι, l θ * (l θ')⁻¹ ∈ K → θ = θ') :
-    μ K * ∑ θ : ι, I (l θ) ≤ ∫⁻ g : G, I (g * l₀) ∂μ := by
-  let β (θ : ι) : G := l₀ * (l θ)⁻¹
-  have h_ind (θ : ι) :
-      ∫⁻ g : G, (K : Set G).indicator (fun _ : G ↦ I (l θ)) (g * β θ) ∂μ = I (l θ) * μ K := by
-    rw [← lintegral_map (measurable_const.indicator hK) (measurable_mul_const (β θ)),
-      hμ_right (β θ) (hlH θ), lintegral_indicator_const hK]
-  have hβ_sep (θ θ' : ι) (h : (β θ)⁻¹ * β θ' ∈ K) : θ = θ' :=
-    h_sep θ θ' (by simpa [β, mul_assoc] using h)
-  calc μ K * ∑ θ : ι, I (l θ)
-    _ = ∑ θ : ι, ∫⁻ g : G, (K : Set G).indicator (fun _ : G ↦ I (l θ)) (g * β θ) ∂μ := by
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun θ _ ↦ ?_
-      rw [h_ind θ, mul_comm]
-    _ = ∫⁻ g : G, ∑ θ : ι, (K : Set G).indicator (fun _ : G ↦ I (l θ)) (g * β θ) ∂μ :=
-      (lintegral_finsetSum _ fun θ _ ↦
-        (measurable_const.indicator hK).comp (measurable_mul_const (β θ))).symm
-    _ ≤ ∫⁻ g : G, I (g * l₀) ∂μ := by
-      refine lintegral_mono_ae (hμ_ae.mono fun g hg ↦
-        K.sum_indicator_mul_le_of_inv_mul_mem hβ_sep zero_le fun θ hθ ↦ le_of_eq ?_)
-      have h_arg : g * l₀ = (g * β θ) * l θ := by simp [β, mul_assoc]
-      rw [h_arg, hI (g * β θ) ⟨mul_mem hg (hlH θ), hθ⟩ (l θ)]
+`I : G → ℝ≥0∞` is left-invariant under `H ⊓ K`, and `l : ι → G` lies in a single right `H`-coset
+`H * l₀` and in distinct right `K`-cosets, then `μ K * ∑' θ, I (l θ)` is at most
+`∫⁻ g, I (g * l₀) ∂μ`. Neither countability of `ι` nor measurability of `I` is needed. -/
+theorem measure_mul_tsum_le_lintegral_mul_right {G ι : Type*} [Group G] [MeasurableSpace G]
+    [MeasurableMul G] (K H : Subgroup G) (μ : Measure G) (hK : NullMeasurableSet (K : Set G) μ)
+    (hμ_right : ∀ h ∈ H, μ.map (· * h) = μ) (hμ_ae : ∀ᵐ g ∂μ, g ∈ H) {I : G → ℝ≥0∞}
+    (hI : ∀ k ∈ H ⊓ K, ∀ g, I (k * g) = I g) {l₀ : G} {l : ι → G}
+    (hlH : ∀ θ, l₀ * (l θ)⁻¹ ∈ H) (h_sep : ∀ θ θ', l θ * (l θ')⁻¹ ∈ K → θ = θ') :
+    μ K * ∑' θ, I (l θ) ≤ ∫⁻ g, I (g * l₀) ∂μ := by
+  rw [mul_comm]
+  refine tsum_mul_measure_le_lintegral_of_measurePreserving (T := fun θ g ↦ g * (l₀ * (l θ)⁻¹))
+    (fun θ ↦ ⟨measurable_mul_const _, hμ_right _ (hlH θ)⟩) hK
+    (fun θ θ' hne ↦ Set.disjoint_left.2 fun g hθ hθ' ↦ hne (h_sep θ θ' ?_))
+    fun θ ↦ hμ_ae.mono fun g hg hθ ↦ ?_
+  · simpa [mul_assoc] using K.mul_mem (K.inv_mem hθ) hθ'
+  · simpa [mul_assoc] using (hI _ ⟨H.mul_mem hg (hlH θ), hθ⟩ (l θ)).ge
 
 end Subgroup
