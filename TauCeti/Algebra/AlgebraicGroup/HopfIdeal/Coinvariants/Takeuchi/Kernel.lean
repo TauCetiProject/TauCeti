@@ -73,6 +73,8 @@ the coinvariants of `I` (`TauCeti.HopfIdeal.map_mem_coinvariants`), so `x` lies 
 * `TauCeti.HopfIdeal.IsNormal.canonicalMap_bijective`: the projection `G → G ⧸ N` is a torsor
   under `N`.
 * `TauCeti.CommHopfAlgCat.kernelHopfIdeal_coinvariantsι`: the kernel of `G → G ⧸ N` is `N`.
+* `TauCeti.HopfIdeal.IsNormal.exists_injective_kernelHopfIdeal_eq`: every normal closed subgroup is
+  the kernel of a homomorphism with injective coordinate map.
 
 ## References
 
@@ -408,6 +410,17 @@ theorem kernelHopfIdeal_coinvariantsι {H : _root_.CommHopfAlgCat.{u} k} {I : Ho
   le_antisymm (kernelHopfIdeal_coinvariantsι_le hI) <| HopfIdeal.toIdeal_le_toIdeal.mp <|
     hI.toIdeal_eq_span_coinvariants_counit_eq_zero.le.trans
       (kernelHopfIdeal_hopfSubalgebraι_toIdeal hI.isHopfSubalgebra_coinvariants).ge
+
+/-- Every normal closed subgroup `N` of an affine group `G` over a field is the kernel of a
+homomorphism from `G` onto an affine group, whose coordinate map is injective. One such
+homomorphism is the projection onto the spectrum of the `N`-invariant functions
+(`TauCeti.CommHopfAlgCat.kernelHopfIdeal_coinvariantsι`). -/
+theorem _root_.TauCeti.HopfIdeal.IsNormal.exists_injective_kernelHopfIdeal_eq
+    {H : _root_.CommHopfAlgCat.{u} k} {I : HopfIdeal k H} (hI : I.IsNormal) :
+    ∃ (Q : _root_.CommHopfAlgCat.{u} k) (f : Q ⟶ H),
+      Function.Injective f.hom ∧ kernelHopfIdeal f = I :=
+  ⟨coinvariants hI, coinvariantsι hI, hopfSubalgebraι_injective hI.isHopfSubalgebra_coinvariants,
+    kernelHopfIdeal_coinvariantsι hI⟩
 
 end Field
 

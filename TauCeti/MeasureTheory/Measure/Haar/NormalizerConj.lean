@@ -35,6 +35,10 @@ If instead `U` is a locally profinite subgroup, then `χ(t)` is the conjugation 
 `Subgroup.conjModulus`, a ratio of indices of compact open subgroups of `U`
 (`MeasureTheory.Measure.mulEquivHaarChar_normalizerConj_eq_conjModulus`).
 
+## Main definitions
+
+* `Subgroup.conjHaarChar`: the homomorphism `χ` from the normaliser to the nonnegative reals.
+
 ## Main results
 
 * `MeasureTheory.Measure.measure_preimage_mul_normalizerConj` computes the measure of a
@@ -115,6 +119,29 @@ theorem mulEquivHaarChar_normalizerConj_mul (a b : normalizer (U : Set G)) :
       mulEquivHaarChar (U.normalizerConj a) * mulEquivHaarChar (U.normalizerConj b) := by
   rw [normalizerConj_mul, mulEquivHaarChar_trans, mul_comm]
 
+variable (U) in
+/-- **The Haar character of conjugation.** For a locally compact subgroup `U` of a topological
+group, the homomorphism sending an element `g` of the normaliser of `U` to the factor by which the
+conjugation `u ↦ g u g⁻¹` scales Haar measures of `U`: `μ (g X g⁻¹) = χ(g) μ X` for a regular Haar
+measure `μ` on `U`. For `U` locally profinite this is `Subgroup.conjModulus`
+(`MeasureTheory.Measure.mulEquivHaarChar_normalizerConj_eq_conjModulus`). -/
+noncomputable def _root_.Subgroup.conjHaarChar : normalizer (U : Set G) →* ℝ≥0 where
+  toFun g := mulEquivHaarChar (U.normalizerConj g)
+  map_one' := by rw [normalizerConj_one, mulEquivHaarChar_refl]
+  map_mul' := mulEquivHaarChar_normalizerConj_mul
+
+omit [IsClosed (U : Set G)] in
+/-- The value of the Haar character of conjugation at `g` is the Haar factor of the automorphism
+`u ↦ g u g⁻¹` of `U`. -/
+theorem _root_.Subgroup.conjHaarChar_apply (g : normalizer (U : Set G)) :
+    U.conjHaarChar g = mulEquivHaarChar (U.normalizerConj g) :=
+  (rfl)
+
+omit [IsClosed (U : Set G)] in
+/-- The Haar character of conjugation takes positive values. -/
+theorem _root_.Subgroup.conjHaarChar_pos (g : normalizer (U : Set G)) : 0 < U.conjHaarChar g :=
+  mulEquivHaarChar_pos _
+
 /-- **Conjugation factors are bounded on compact sets.** Let `U` be a closed locally compact
 subgroup of a topological group `G` and `S ⊆ G` a compact set. The factors by which conjugations by
 the elements of `S` normalising `U` scale Haar measures of `U` are bounded. -/
@@ -152,10 +179,7 @@ theorem measurePreserving_normalizerConj_of_forall_exists_conj_mem (μ : Measure
     (hS : IsCompact S) (hTS : ∀ t ∈ T, ∃ d ∈ normalizer (U : Set G), d⁻¹ * t * d ∈ S) {t : G}
     (ht : t ∈ T) : MeasurePreserving (U.normalizerConj ⟨t, hT ht⟩) μ μ := by
   -- `χ g` is the factor by which conjugation by `g` scales Haar measures of `U`.
-  let χ : normalizer (U : Set G) →* ℝ≥0 :=
-    { toFun g := mulEquivHaarChar (U.normalizerConj g)
-      map_one' := by rw [normalizerConj_one, mulEquivHaarChar_refl]
-      map_mul' := mulEquivHaarChar_normalizerConj_mul }
+  let χ := U.conjHaarChar
   obtain ⟨M, hM⟩ := exists_forall_mulEquivHaarChar_normalizerConj_le (U := U) hS
   -- `χ x = χ (d⁻¹ x d) ≤ M` for `x ∈ T`, as `χ` takes values in a commutative monoid.
   have hχM : ∀ x ∈ T.subgroupOf (normalizer (U : Set G)), χ x ≤ M := fun x hx ↦ by

@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.Complement
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Centralizer
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Coinvariants
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Coinsertion
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Naturality
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 
@@ -53,6 +54,9 @@ question, not addressed here.
   homomorphism is a complement of its kernel.
 * `CommHopfAlgCat.Hom.isComplement_kernelHopfIdeal_of_bijective`: a closed subgroup mapping
   isomorphically onto the target of a homomorphism is a complement of its kernel.
+* `CommHopfAlgCat.Hom.isComplement_kernelHopfIdeal_iff_bijective`: over a field, the complements of
+  the kernel of a quotient homomorphism are exactly the closed subgroups mapping isomorphically onto
+  the quotient.
 * `TauCeti.HopfIdeal.isComplement_augmentation_bot` and
   `TauCeti.HopfIdeal.isComplement_bot_augmentation`: the whole group is a complement of the
   trivial subgroup, and the trivial subgroup of the whole group.
@@ -368,5 +372,22 @@ theorem isComplement_kernelHopfIdeal_of_bijective {R : Type u} [CommRing R]
     rw [RingHom.mem_ker, RingHom.comp_apply]
     exact (map_eq_zero_iff e.symm.toRingHom e.symm.injective).trans Ideal.Quotient.eq_zero_iff_mem
   exact isComplement_kernelHopfIdeal_of_leftInverse f s hs hker
+
+/-- **Complements of the kernel of a quotient homomorphism.** Let `f` be the coordinate map of a
+homomorphism `G → Q` of affine groups over a field, and suppose that `f` is injective, so that `Q`
+is the quotient of `G` by the kernel. Then the closed subgroup `L` cut out by `J` is a complement of
+the kernel exactly when `L → G → Q` is an isomorphism. -/
+theorem isComplement_kernelHopfIdeal_iff_bijective {k : Type u} [Field k]
+    {H K : CommHopfAlgCat.{u} k} (f : H ⟶ K) (hf : Function.Injective f.hom) (J : HopfIdeal k K) :
+    (kernelHopfIdeal f).IsComplement J ↔
+      Function.Bijective ((Ideal.Quotient.mkₐ k J.toIdeal).comp f.hom.toAlgHom) := by
+  refine ⟨fun h ↦ ?_, isComplement_kernelHopfIdeal_of_bijective f J⟩
+  -- `f` is an isomorphism onto the functions invariant under the kernel.
+  have hrange : Function.Bijective (Set.codRestrict f.hom (kernelHopfIdeal f).coinvariants
+      fun x ↦ (coinvariants_kernelHopfIdeal f).ge ⟨x, rfl⟩) := by
+    refine ⟨hf.codRestrict _, fun y ↦ ?_⟩
+    obtain ⟨x, hx⟩ := (coinvariants_kernelHopfIdeal f).le (SetLike.mem_coe.mp y.property)
+    exact ⟨x, Subtype.ext hx⟩
+  exact (HopfIdeal.isComplement_iff.mp h).comp hrange
 
 end CommHopfAlgCat.Hom
