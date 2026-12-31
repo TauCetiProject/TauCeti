@@ -113,7 +113,8 @@ theorem toCoindFiber_bijective [_root_.Finite (A →ₐ[k] k)]
     simpa only [LinearMap.pi_apply] using congr_fun hv ψ₁
   rw [toCoindFiber_apply_apply, h, smul_smul]
   calc ψ.toFiber V ((g * (γ ψ₁)⁻¹) • w ψ₁)
-      = (⟨_, hmem⟩ : ψ.stabilizer G) • ψ.toFiber V (w ψ₁) := toFiber_smul ψ ⟨_, hmem⟩ _
+      = (⟨_, hmem⟩ : ψ.stabilizer G) • ψ.toFiber V (w ψ₁) := by
+        rw [← toFiber_smul, Subgroup.mk_smul]
     _ = f g := by rw [hw, ← SemilinearCoind.map_mul_left, Subgroup.coe_mk, inv_mul_cancel_right]
 
 end AlgHom

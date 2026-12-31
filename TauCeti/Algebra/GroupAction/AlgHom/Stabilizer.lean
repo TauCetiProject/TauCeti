@@ -50,14 +50,15 @@ theorem stabilizer_def (φ : L →ₐ[K] M) : φ.stabilizer G = (MulAction.stabi
 
 @[simp]
 theorem mem_stabilizer_iff {φ : L →ₐ[K] M} {g : G} :
-    g ∈ φ.stabilizer G ↔ ∀ x, φ (g • x) = φ x :=
-  op_smul_eq_self_iff
+    g ∈ φ.stabilizer G ↔ ∀ x, φ (g • x) = φ x := by
+  rw [stabilizer_def, Subgroup.mem_unop, MulAction.mem_stabilizer_iff, op_smul_eq_self_iff]
 
 /-- An element of the stabilizer of `φ` fixes the values of `φ`. -/
 @[simp]
 theorem apply_stabilizer_smul {φ : L →ₐ[K] M} (g : φ.stabilizer G) (x : L) :
-    φ (g • x) = φ x :=
-  mem_stabilizer_iff.1 g.property x
+    φ (g • x) = φ x := by
+  rw [Subgroup.smul_def]
+  exact mem_stabilizer_iff.1 g.property x
 
 end AlgHom
 

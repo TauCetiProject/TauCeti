@@ -92,8 +92,9 @@ theorem stabilizer_smul_residue (g : ψ.stabilizer G) (x : A ⧸ RingHom.ker (ψ
 /-- The action of the stabilizer of a point on its residue ring is induced from `A`. -/
 theorem stabilizer_smul_mk (g : ψ.stabilizer G) (a : A) :
     g • Ideal.Quotient.mk (RingHom.ker (ψ : A →+* k)) a =
-      Ideal.Quotient.mk (RingHom.ker (ψ : A →+* k)) (g • a) :=
-  Ideal.Quotient.eq.2 <| by simp [RingHom.mem_ker]
+      Ideal.Quotient.mk (RingHom.ker (ψ : A →+* k)) (g • a) := by
+  rw [stabilizer_smul_residue]
+  exact Ideal.Quotient.eq.2 (by simp [RingHom.mem_ker])
 
 /-- The structure map `A → κ(ψ)` is equivariant for the stabilizer of `ψ`. -/
 instance : SMulDistribClass (ψ.stabilizer G) A (A ⧸ RingHom.ker (ψ : A →+* k)) where
