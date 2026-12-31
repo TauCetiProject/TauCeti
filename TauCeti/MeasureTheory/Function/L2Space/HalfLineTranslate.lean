@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.L2Space
 public import TauCeti.Analysis.Asymptotics.SuperexponentialDecay
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.Exp.Decay
@@ -34,6 +35,8 @@ this curve, and the differential equation of `f` becomes one for the curve.
 * `TauCeti.SuperexponentialDecay.inner_tailTranslate_tailTranslate`,
   `MeasureTheory.MemLp.inner_tailTranslate_tailTranslate_eq_integral_Ioi`: the inner product of two
   translates is `∫₀^∞ f (x + s) g (x + t) dx`, which is `∫ₜ^∞ f g` for `s = t`.
+* `Measurable.inner_tailTranslate_tailTranslate`: for measurable `f` and `g` the inner product of
+  the translates by `s` and `t` is a measurable function of `(s, t)`.
 * `TauCeti.SuperexponentialDecay.tailTranslate`: the curve `t ↦ f(· + t)` in `L²(0, ∞)` decays
   superexponentially. In particular it is continuous, is square-integrable on every half-line and
   tends to `0` at `∞`.
@@ -118,6 +121,39 @@ theorem _root_.MeasureTheory.MemLp.inner_tailTranslate_tailTranslate_eq_integral
   rw [tailTranslate_of_memLp hf, tailTranslate_of_memLp hg, L2.toLp_inner_of_ae_eq hf hg.coeFn_toLp,
     ← zero_add t, ← integral_comp_add_right_Ioi (fun x ↦ f x * g x), zero_add]
   simp only [RCLike.inner_apply, conj_trivial, mul_comm]
+
+/-- For measurable `f` and `g` the inner product of the translate of `f` by `s` and the translate of
+`g` by `t` is a measurable function of `(s, t)`. The translates need not be square-integrable: for
+those which are not, `tailTranslate` is `0`. -/
+theorem _root_.Measurable.inner_tailTranslate_tailTranslate (hf : Measurable f)
+    (hg : Measurable g) :
+    Measurable fun p : ℝ × ℝ ↦ ⟪tailTranslate f p.1, tailTranslate g p.2⟫ := by
+  have hS {u : ℝ → ℝ} (hu : Measurable u) :
+      MeasurableSet {t | MemLp (fun x ↦ u (x + t)) 2 (volume.restrict (Ioi 0))} := by
+    have h (t : ℝ) := memLp_two_iff_integrable_sq (μ := volume.restrict (Ioi 0))
+      (f := fun x ↦ u (x + t)) (hu.comp (measurable_add_const t)).aestronglyMeasurable
+    simp only [h]
+    exact measurableSet_integrable (Measurable.stronglyMeasurable (by fun_prop))
+  -- The inner product is a parametrized integral where both translates are square-integrable, and
+  -- `0` elsewhere.
+  have h : (fun p : ℝ × ℝ ↦ ⟪tailTranslate f p.1, tailTranslate g p.2⟫) =
+      ({t | MemLp (fun x ↦ f (x + t)) 2 (volume.restrict (Ioi 0))} ×ˢ
+        {t | MemLp (fun x ↦ g (x + t)) 2 (volume.restrict (Ioi 0))}).indicator
+          fun p ↦ ∫ x in Ioi 0, f (x + p.1) * g (x + p.2) := by
+    funext p
+    by_cases hp : MemLp (fun x ↦ f (x + p.1)) 2 (volume.restrict (Ioi 0))
+    · by_cases hq : MemLp (fun x ↦ g (x + p.2)) 2 (volume.restrict (Ioi 0))
+      · rw [indicator_of_mem (mk_mem_prod hp hq), tailTranslate_of_memLp hp,
+          tailTranslate_of_memLp hq, L2.toLp_inner_of_ae_eq hp hq.coeFn_toLp]
+        simp only [RCLike.inner_apply, conj_trivial, mul_comm]
+      · rw [indicator_of_notMem fun h ↦ hq (mem_prod.1 h).2, tailTranslate_of_not_memLp hq,
+          inner_zero_right]
+    · rw [indicator_of_notMem fun h ↦ hp (mem_prod.1 h).1, tailTranslate_of_not_memLp hp,
+        inner_zero_left]
+  rw [h]
+  exact (StronglyMeasurable.integral_prod_right'
+    (f := fun q : (ℝ × ℝ) × ℝ ↦ f (q.2 + q.1.1) * g (q.2 + q.1.2))
+    (Measurable.stronglyMeasurable (by fun_prop))).measurable.indicator ((hS hf).prod (hS hg))
 
 /-- If `|f x| ≤ C e^{-ax}` for almost every `x > t`, where `0 < a`, then the translate of `f` by `t`
 has norm at most `C e^{-at} / √(2a)`, the norm of the translate of the bound. No regularity of `f`

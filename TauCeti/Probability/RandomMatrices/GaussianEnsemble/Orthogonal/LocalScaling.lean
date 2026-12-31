@@ -26,10 +26,12 @@ deduces the limits of the local statistics of the rescaled eigenvalues `(λᵢ -
 * the probability that a bounded measurable set contains no rescaled eigenvalue converges to the
   Fredholm Pfaffian of `K` on this set.
 
-The expected sums over the `k`-tuples of distinct rescaled eigenvalues converge as soon as the
-`k`-point correlation functions converge uniformly on compact sets. In particular the limit of the
-expected number of rescaled eigenvalues in a bounded measurable set only requires the convergence of
-the densities, which are the diagonal values of the upper right entries of the kernels.
+For a measurable function `f ≥ 0` on `ℝᵏ` with finite integral and bounded support, the expected sum
+of `f` over the `k`-tuples of distinct rescaled eigenvalues converges as soon as the `k`-point
+correlation functions converge uniformly on compact sets. In particular the limit of the expected
+number of rescaled eigenvalues in a bounded measurable set only requires that the densities, which
+are the diagonal values of the upper right entries of the kernels, converge uniformly on compact
+sets.
 
 The bulk of the spectrum, with the matrix sine kernel as limit, is treated in
 `TauCeti.Probability.RandomMatrices.GaussianEnsemble.Orthogonal.BulkLimit`, and the edge, with the
@@ -55,12 +57,13 @@ determinants in place of Fredholm Pfaffians, are
   kernel are nonnegative.
 * `TauCeti.Probability.tendsto_lintegral_sum_embedding_orderedEigenvalues_goeMeasure`,
   `TauCeti.Probability.tendsto_lintegral_particleCount_orderedEigenvalues_goeMeasure`: the limits of
-  the expected sums of a function over the `k`-tuples of distinct rescaled eigenvalues, given the
-  limit of the `k`-point correlation functions, and of the expected number of rescaled eigenvalues
-  in a bounded measurable set, given the limit of the densities.
+  the expected sums of a measurable function `f ≥ 0` with finite integral and bounded support over
+  the `k`-tuples of distinct rescaled eigenvalues, given the locally uniform limit of the `k`-point
+  correlation functions, and of the expected number of rescaled eigenvalues in a bounded measurable
+  set, given the locally uniform limit of the densities.
 * `TauCeti.Probability.tendsto_measureReal_goeMeasure_particleCount_eq_zero`,
   `tendsto_measureReal_forall_eigenvalues_gaussianEnsemble_one_notMem_of_goeMatrix`: the limit of
-  the gap probabilities, under the GOE measure and for GOE matrices.
+  the gap probabilities of bounded measurable sets, under the GOE measure and for GOE matrices.
 
 ## References
 

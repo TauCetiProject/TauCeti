@@ -163,7 +163,7 @@ theorem goeAiryKernel_self (x : ℝ) : goeAiryKernel x x =
 theorem measurable_goeAiryKernel (σ τ : Fin 2) :
     Measurable fun p : ℝ × ℝ ↦ goeAiryKernel p.1 p.2 σ τ := by
   rw [goeAiryKernel_eq_tailSkewKernel]
-  exact measurable_tailSkewKernel superexponentialDecay_airyAi superexponentialDecay_airyAi
-    superexponentialDecay_deriv_airyAi superexponentialDecay_deriv_airyAi 1 σ τ
+  have h := Real.differentiable_airyAi.continuous.measurable
+  exact measurable_tailSkewKernel h h 1 σ τ
 
 end TauCeti

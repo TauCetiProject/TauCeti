@@ -8,8 +8,11 @@ module
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.MeasureTheory.Function.L2Space.TailConvergence
 import Mathlib.Analysis.Calculus.Deriv.Mul
+import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Integral.MeanPrimitive
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence.Joint
 
@@ -52,6 +55,7 @@ one; in the limit `f = g = Ai` and `γ = 1`, which gives the matrix Airy kernel
   in the first variable.
 * `TauCeti.tailSkewKernel_transpose`: the kernel is skew, for differentiable `f` and `g` which decay
   superexponentially together with their derivatives.
+* `TauCeti.measurable_tailSkewKernel`: for measurable `f` and `g` the entries are measurable.
 * `TauCeti.tendstoLocallyUniformly_tailSkewKernel_of_ne`: if `F n → f` and `G n → g`, each with a
   common exponential tail of positive rate, and `γ n → γ`, then the entries of the kernels other
   than the upper left one converge locally uniformly. The two rates may be different.
@@ -242,6 +246,37 @@ end Entries
 
 /-! ### Regularity of the entries -/
 
+/-- For measurable `f` and `g` the entries of the matrix kernel are measurable. Neither decay of
+`f` and `g` nor regularity of their derivatives is needed. -/
+theorem measurable_tailSkewKernel (hf : Measurable f) (hg : Measurable g) (γ : ℝ) (σ τ : Fin 2) :
+    Measurable fun p : ℝ × ℝ ↦ tailSkewKernel f g γ p.1 p.2 σ τ := by
+  have hT {u : ℝ → ℝ} (hu : Measurable u) : Measurable fun s ↦ ∫ t in Ioi s, u t := by
+    have h (s : ℝ) : ∫ t in Ioi s, u t = ∫ x in Ioi 0, u (x + s) := by
+      rw [integral_comp_add_right_Ioi u, zero_add]
+    simp only [h]
+    exact (StronglyMeasurable.integral_prod_right' (f := fun p : ℝ × ℝ ↦ u (p.2 + p.1))
+      (Measurable.stronglyMeasurable (by fun_prop))).measurable
+  have hF := hT hf
+  have hG := hT hg
+  have h01 : Measurable fun p : ℝ × ℝ ↦ tailSkewKernel f g γ p.1 p.2 0 1 := by
+    simp only [tailSkewKernel_apply_zero_one]
+    exact (((hg.inner_tailTranslate_tailTranslate hf).add
+      (hf.inner_tailTranslate_tailTranslate hg)).add ((hg.comp measurable_fst).mul
+        ((hF.comp measurable_snd).const_sub γ))).div_const 2
+  fin_cases σ <;> fin_cases τ <;> simp only [Fin.zero_eta, Fin.mk_one,
+    tailSkewKernel_apply_one_zero]
+  · simp only [tailSkewKernel_apply_zero_zero]
+    exact (((hg.inner_tailTranslate_tailTranslate (measurable_deriv f)).add
+      (hf.inner_tailTranslate_tailTranslate (measurable_deriv g))).add
+        ((hg.comp measurable_fst).mul (hf.comp measurable_snd))).div_const 2
+  · exact h01
+  · exact (h01.comp measurable_swap).neg
+  · simp only [tailSkewKernel_apply_one_one]
+    exact (((((((hG.comp measurable_snd).sub (hG.comp measurable_fst)).const_mul γ).add
+      ((hG.comp measurable_fst).mul (hF.comp measurable_snd))).sub
+        (hG.inner_tailTranslate_tailTranslate hf)).sub
+          (hF.inner_tailTranslate_tailTranslate hg)).div_const 2).sub measurable_sign_sub_div_two
+
 section Regularity
 
 variable (hf : SuperexponentialDecay f) (hg : SuperexponentialDecay g)
@@ -273,31 +308,6 @@ theorem continuous_tailSkewKernel_one_one_add_sign (γ : ℝ) : Continuous fun p
           (hf.continuous_tailTranslate.comp continuous_snd))).sub
             ((hf₀.continuous_tailTranslate.comp continuous_fst).inner
               (hg.continuous_tailTranslate.comp continuous_snd)) |>.div_const 2
-
-/-- For superexponentially decaying `f` and `g` the entries of the matrix kernel other than the
-upper left one are measurable. Nothing is assumed about the derivatives of `f` and `g`. -/
-theorem measurable_tailSkewKernel_of_ne (γ : ℝ) {σ τ : Fin 2} (hστ : (σ, τ) ≠ (0, 0)) :
-    Measurable fun p : ℝ × ℝ ↦ tailSkewKernel f g γ p.1 p.2 σ τ := by
-  have h := continuous_tailSkewKernel_zero_one hf hg γ
-  fin_cases σ <;> fin_cases τ <;> simp only [Fin.zero_eta, Fin.mk_one,
-    tailSkewKernel_apply_one_zero]
-  · exact absurd rfl hστ
-  · exact h.measurable
-  · exact (h.comp continuous_swap).neg.measurable
-  · simpa only [Pi.sub_def, add_sub_cancel_right] using
-      (continuous_tailSkewKernel_one_one_add_sign hf hg γ).measurable.sub
-        measurable_sign_sub_div_two
-
-/-- If `f`, `g` and their derivatives decay superexponentially, then the entries of the matrix
-kernel are measurable. The decay of the derivatives is used only for the upper left entry; see
-`TauCeti.measurable_tailSkewKernel_of_ne` for the others. -/
-theorem measurable_tailSkewKernel (hf' : SuperexponentialDecay (deriv f))
-    (hg' : SuperexponentialDecay (deriv g)) (γ : ℝ) (σ τ : Fin 2) :
-    Measurable fun p : ℝ × ℝ ↦ tailSkewKernel f g γ p.1 p.2 σ τ := by
-  by_cases h : (σ, τ) = (0, 0)
-  · obtain ⟨rfl, rfl⟩ := Prod.mk_inj.1 h
-    exact (continuous_tailSkewKernel_zero_zero hf hg hf' hg' γ).measurable
-  · exact measurable_tailSkewKernel_of_ne hf hg γ h
 
 end Regularity
 

@@ -52,7 +52,8 @@ expresses in terms of the kernels, are bounded after rescaling. Its correction
 * `TauCeti.Probability.tendstoLocallyUniformly_kernelPfaffian_goeRescaledKernel_bulk`: the limit of
   the correlation functions, uniformly on compact sets.
 * `TauCeti.Probability.tendsto_lintegral_sum_embedding_orderedEigenvalues_goeMeasure_bulk`: the
-  limit of the expected sums of a function over the `k`-tuples of distinct rescaled eigenvalues.
+  limit of the expected sums of a measurable function `f ≥ 0` with finite integral and bounded
+  support over the `k`-tuples of distinct rescaled eigenvalues.
 * `TauCeti.Probability.tendsto_lintegral_particleCount_orderedEigenvalues_goeMeasure_bulk`: the
   expected number of rescaled eigenvalues in a bounded measurable set tends to its Lebesgue measure.
 * `TauCeti.Probability.tendsto_measureReal_goeMeasure_particleCount_bulk_eq_zero`,

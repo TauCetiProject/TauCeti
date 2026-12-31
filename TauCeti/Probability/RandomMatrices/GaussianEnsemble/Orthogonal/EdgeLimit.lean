@@ -41,8 +41,9 @@ with exponential bounds at `+∞`, and `½ ∫ φ → 1`, the limit follows from
   the correlation functions, uniformly on compact sets.
 * `TauCeti.Probability.tendsto_lintegral_sum_embedding_orderedEigenvalues_goeMeasure_edge`,
   `TauCeti.Probability.tendsto_lintegral_particleCount_orderedEigenvalues_goeMeasure_edge`: the
-  limits of the expected sums of a function over the `k`-tuples of distinct rescaled eigenvalues,
-  and of the expected number of rescaled eigenvalues in a bounded measurable set.
+  limits of the expected sums of a measurable function `f ≥ 0` with finite integral and bounded
+  support over the `k`-tuples of distinct rescaled eigenvalues, and of the expected number of
+  rescaled eigenvalues in a bounded measurable set.
 * `TauCeti.Probability.tendsto_measureReal_goeMeasure_particleCount_edge_eq_zero`,
   `tendsto_measureReal_forall_eigenvalues_gaussianEnsemble_one_edge_notMem_of_goeMatrix`: the limit
   of the gap probabilities of bounded measurable sets, under the GOE measure and for GOE matrices.
