@@ -36,7 +36,7 @@ the state space of its continuous affine functions, are not treated here.
 
 ## Main results
 
-* `TauCeti.OrderUnit.stateEval_combo`: each evaluation `â` is affine on the state space.
+* `TauCeti.OrderUnit.stateEval_affineCombination`: each evaluation `â` is affine on the state space.
 * `TauCeti.IsOrderUnitNorm.norm_stateEval`: `‖â‖ = ‖a‖`.
 * `TauCeti.IsOrderUnitNorm.kadisonMap_le_iff`: `a ≤ b` if and only if `â ≤ b̂`.
 * `TauCeti.OrderUnit.kadisonMap_orderUnit`: `ê = 1`.
@@ -103,7 +103,7 @@ theorem stateEval_orderUnit (e : E) : stateEval e e = 1 :=
 
 /-- **Each evaluation is affine on the state space.** If a linear combination of two states is
 again a state, then `â` sends that combination to the corresponding combination of values. -/
-theorem stateEval_combo {s t : ℝ} {φ ψ : stateSpace e}
+theorem stateEval_affineCombination {s t : ℝ} {φ ψ : stateSpace e}
     (h : s • (φ : WeakDual ℝ E) + t • (ψ : WeakDual ℝ E) ∈ stateSpace e) (a : E) :
     stateEval e a ⟨s • (φ : WeakDual ℝ E) + t • (ψ : WeakDual ℝ E), h⟩ =
       s * stateEval e a φ + t * stateEval e a ψ := by
@@ -132,8 +132,9 @@ namespace IsOrderUnitNorm
 variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] [PartialOrder E]
   [IsOrderedAddMonoid E] {e : E}
 
-/-- **Kadison's representation is an order embedding.** One has `a ≤ b` if and only if
-`â ≤ b̂` as continuous functions on the state space. -/
+/-- **Kadison's representation is an order embedding.** If the norm of `E` is the order-unit norm
+of `e` (`IsOrderUnitNorm e`), then `a ≤ b` if and only if `â ≤ b̂` as continuous functions on the
+state space. -/
 theorem kadisonMap_le_iff (h : IsOrderUnitNorm e) {a b : E} :
     OrderUnit.kadisonMap e a ≤ OrderUnit.kadisonMap e b ↔ a ≤ b := by
   rw [ContinuousMap.le_def]
@@ -144,13 +145,14 @@ theorem kadisonMap_le_iff (h : IsOrderUnitNorm e) {a b : E} :
   · intro hab φ
     exact (le_iff_forall_mem_stateSpace h).1 hab φ φ.property
 
-/-- A vector is nonnegative if and only if its evaluation is a nonnegative continuous function on
-the state space. -/
+/-- If the norm of `E` is the order-unit norm of `e` (`IsOrderUnitNorm e`), a vector is nonnegative
+if and only if its evaluation is a nonnegative continuous function on the state space. -/
 theorem kadisonMap_nonneg_iff (h : IsOrderUnitNorm e) {a : E} :
     0 ≤ OrderUnit.kadisonMap e a ↔ 0 ≤ a := by
   simpa using kadisonMap_le_iff h (a := 0) (b := a)
 
-/-- Kadison's representation is injective. -/
+/-- If the norm of `E` is the order-unit norm of `e` (`IsOrderUnitNorm e`), Kadison's
+representation is injective. -/
 theorem kadisonMap_injective (h : IsOrderUnitNorm e) :
     Function.Injective (OrderUnit.kadisonMap e) := fun a b hab =>
   (eq_iff_forall_mem_stateSpace h).2 fun φ hφ => by
@@ -194,7 +196,9 @@ theorem kadisonEmbedding_orderUnit (h : IsOrderUnitNorm e) :
     kadisonEmbedding h e = 1 :=
   OrderUnit.kadisonMap_orderUnit e
 
-/-- **Kadison's representation is isometric** for the uniform norm on continuous functions. -/
+/-- **Kadison's representation is isometric** for the uniform norm on continuous functions, when
+the norm of `E` is the order-unit norm of `e` (`IsOrderUnitNorm e`) and the state space is compact
+(`CompactSpace (OrderUnit.stateSpace e)`). -/
 theorem isometry_kadisonMap (h : IsOrderUnitNorm e) :
     Isometry (OrderUnit.kadisonMap e) :=
   (kadisonEmbedding h).isometry
