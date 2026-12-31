@@ -36,6 +36,9 @@ for that distance and `D` is its diameter.
   `∑ i, σ_i x i` is sub-Gaussian with variance proxy `∑ i, x i ^ 2`.
 * `TauCeti.hasSubgaussianMGF_rademacherProcess_sub`: the increments of the Rademacher process are
   sub-Gaussian for its canonical distance.
+* `TauCeti.expect_rademacherProcess` and `TauCeti.expect_iSup_rademacherProcess`: the process has
+  mean zero, and its expected supremum is `√n` times the empirical Rademacher complexity of the
+  class, if the class is bounded on the sample.
 * `TauCeti.ofReal_sqrt_mul_toENNReal_empiricalRademacherComplexity_le_entropyIntegral`: the entropy
   bound, for every class. If `n ≥ 1` and the class is unbounded on the sample, both sides are `∞`.
 
@@ -96,13 +99,11 @@ theorem canonicalDist_rademacherProcess_indicator (s : T → Set Z)
   refine (canonicalDist_rademacherProcess (fun t ↦ (s t).indicator 1) z t t').trans ?_
   have h (i : Fin n) : ((s t).indicator (1 : Z → ℝ) (z i) - (s t').indicator 1 (z i)) ^ 2 =
       if i ∈ z ⁻¹' (s t ∆ s t') then 1 else 0 := by
-    by_cases h₁ : z i ∈ s t <;> by_cases h₂ : z i ∈ s t' <;> simp [h₁, h₂, Set.mem_symmDiff]
+    rw [← Set.apply_indicator_symmDiff (g := fun x : ℝ ↦ x ^ 2) neg_sq]
+    simp [Set.indicator_apply, ite_pow, -Set.preimage_symmDiff]
   simp_rw [h]
-  rw [sum_boole, Probability.uniformOn_univ_real, Set.ncard_eq_toFinset_card', Nat.card_fin]
-  congr 4
-  ext i
-  rw [mem_filter, Set.mem_toFinset]
-  exact and_iff_right (mem_univ i)
+  rw [sum_boole, Probability.uniformOn_univ_real, Set.ncard_eq_toFinset_card', Nat.card_fin,
+    Set.filter_mem_univ_eq_toFinset]
 
 /-- For uniform random signs `σ`, the sum `∑ i, σ_i x i` is sub-Gaussian with variance proxy
 `∑ i, x i ^ 2`. -/
@@ -143,6 +144,50 @@ theorem hasSubgaussianMGF_rademacherProcess_sub (f : T → Z → ℝ) (z : Fin n
     rw [inv_mul_eq_div]
   simpa only [hsum, hc] using h
 
+/-- For uniform random signs, the Rademacher process has mean zero. -/
+theorem expect_rademacherProcess (f : T → Z → ℝ) (z : Fin n → Z) (t : T) :
+    𝔼 σ, rademacherProcess f z t σ = 0 := by
+  simp only [rademacherProcess_apply]
+  rw [← mul_expect, expect_sum_comm]
+  simp_rw [← expect_mul, Fintype.expect_eq_sum_div_card, sum_labelSign_apply]
+  simp
+
+/-- For uniform random signs, the expected supremum of the Rademacher process of a class whose
+values on the sample are bounded is `√n` times the empirical Rademacher complexity. For the empty
+class both sides are `0`. -/
+theorem expect_iSup_rademacherProcess (f : T → Z → ℝ) (z : Fin n → Z) {M : ℝ}
+    (hM : ∀ t i, |f t (z i)| ≤ M) :
+    𝔼 σ, ⨆ t, rademacherProcess f z t σ = √n * (empiricalRademacherComplexity f z).toReal := by
+  rcases isEmpty_or_nonempty T with hT | hT
+  · simp
+  rw [empiricalRademacherComplexity_eq_coe f z hM, EReal.toReal_coe, mul_expect]
+  refine expect_congr rfl fun σ _ ↦ ?_
+  rw [Real.mul_iSup_of_nonneg (Real.sqrt_nonneg n)]
+  refine iSup_congr fun t ↦ ?_
+  rw [rademacherProcess_apply, ← mul_assoc, ← div_eq_mul_inv, Real.sqrt_div_self]
+
+/-- Let `X` be a process on sign vectors that has mean zero at `c` for uniform random signs. Its
+expected supremum exceeds by at most `ε` the expected maximum of `X t - X c` over some finite set of
+indices `t`. -/
+private theorem exists_finset_expect_iSup_le (X : T → (Fin n → Bool) → ℝ) {c : T}
+    (hc : 𝔼 σ, X c σ = 0) {ε : ℝ} (hε : 0 < ε) :
+    ∃ (F : Finset T) (hF : F.Nonempty),
+      𝔼 σ, ⨆ t, X t σ ≤ 𝔼 σ, F.sup' hF (fun t ↦ X t σ - X c σ) + ε := by
+  classical
+  have : Nonempty T := ⟨c⟩
+  have hτ (σ : Fin n → Bool) : ∃ t, ⨆ t, X t σ < X t σ + ε := by
+    obtain ⟨t, ht⟩ := exists_lt_of_lt_ciSup (sub_lt_self (⨆ t, X t σ) hε)
+    exact ⟨t, sub_lt_iff_lt_add.1 ht⟩
+  choose τ hτ using hτ
+  have hF : (univ.image τ).Nonempty := univ_nonempty.image τ
+  refine ⟨univ.image τ, hF, ?_⟩
+  calc 𝔼 σ, ⨆ t, X t σ
+      ≤ 𝔼 σ, ((univ.image τ).sup' hF (fun t ↦ X t σ - X c σ) + X c σ + ε) :=
+        expect_le_expect fun σ _ ↦ by
+          have h := le_sup' (fun t ↦ X t σ - X c σ) (mem_image_of_mem τ (mem_univ σ))
+          linarith only [h, hτ σ]
+    _ = _ := by simp only [expect_add_distrib, hc, add_zero, expect_const univ_nonempty]
+
 /-- The entropy bound for a class whose values on the sample are bounded. -/
 private theorem ofReal_sqrt_mul_toReal_empiricalRademacherComplexity_le_entropyIntegral
     (f : T → Z → ℝ) (z : Fin n → Z) {M : ℝ} (hM : ∀ t i, |f t (z i)| ≤ M) :
@@ -151,41 +196,10 @@ private theorem ofReal_sqrt_mul_toReal_empiricalRademacherComplexity_le_entropyI
         (canonicalDiam (rademacherProcess f z) (uniformOn Set.univ) / 2) := by
   rcases isEmpty_or_nonempty T with hT | ⟨⟨c⟩⟩
   · simp
-  set X := rademacherProcess f z with hX
-  have hR : √n * (empiricalRademacherComplexity f z).toReal = 𝔼 σ, ⨆ t, X t σ := by
-    have : Nonempty T := ⟨c⟩
-    rw [empiricalRademacherComplexity_eq_coe f z hM, EReal.toReal_coe, mul_expect]
-    refine expect_congr rfl fun σ _ ↦ ?_
-    rw [Real.mul_iSup_of_nonneg (Real.sqrt_nonneg n)]
-    refine iSup_congr fun t ↦ ?_
-    simp only [hX, rademacherProcess_apply]
-    rw [← mul_assoc, ← div_eq_mul_inv, Real.sqrt_div_self]
-  -- the process has mean zero at `c`
-  have hc : 𝔼 σ, X c σ = 0 := by
-    simp only [hX, rademacherProcess_apply]
-    rw [← mul_expect, expect_sum_comm]
-    simp_rw [← expect_mul, Fintype.expect_eq_sum_div_card, sum_labelSign_apply]
-    simp
-  rw [hR]
   refine ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_
-  -- finitely many members nearly attain the supremum for every sign vector
-  have : Nonempty T := ⟨c⟩
-  have hτ (σ : Fin n → Bool) : ∃ t, ⨆ t, X t σ < X t σ + ε := by
-    obtain ⟨t, ht⟩ := exists_lt_of_lt_ciSup (sub_lt_self (⨆ t, X t σ) (NNReal.coe_pos.2 hε))
-    exact ⟨t, sub_lt_iff_lt_add.1 ht⟩
-  choose τ hτ using hτ
-  classical
-  have hF : (univ.image τ).Nonempty := univ_nonempty.image τ
-  have hle : 𝔼 σ, ⨆ t, X t σ ≤
-      ∫ σ, (univ.image τ).sup' hF (fun t ↦ X t σ - X c σ) ∂uniformOn Set.univ + ε := by
-    rw [Probability.integral_uniformOn_univ_eq_expect]
-    calc 𝔼 σ, ⨆ t, X t σ
-        ≤ 𝔼 σ, ((univ.image τ).sup' hF (fun t ↦ X t σ - X c σ) + X c σ + ε) :=
-          expect_le_expect fun σ _ ↦ by
-            have h := le_sup' (fun t ↦ X t σ - X c σ) (mem_image_of_mem τ (mem_univ σ))
-            linarith only [h, hτ σ]
-      _ = _ := by
-          simp only [expect_add_distrib, hc, add_zero, expect_const univ_nonempty]
+  obtain ⟨F, hF, hle⟩ := exists_finset_expect_iSup_le (rademacherProcess f z)
+    (expect_rademacherProcess f z c) (NNReal.coe_pos.2 hε)
+  rw [expect_iSup_rademacherProcess f z hM, ← Probability.integral_uniformOn_univ_eq_expect] at hle
   refine (ENNReal.ofReal_le_ofReal hle).trans (ENNReal.ofReal_add_le.trans ?_)
   rw [ENNReal.ofReal_coe_nnreal]
   exact add_le_add_left (ofReal_integral_sup'_sub_le_entropyIntegral_of_hasSubgaussianMGF
@@ -194,11 +208,12 @@ private theorem ofReal_sqrt_mul_toReal_empiricalRademacherComplexity_le_entropyI
 
 /-- A class of finite diameter for the canonical distance of its Rademacher process is bounded on
 the sample. -/
-private theorem exists_forall_abs_le_of_canonicalDiam_ne_top [Nonempty T] (f : T → Z → ℝ)
+private theorem exists_forall_abs_le_of_canonicalDiam_ne_top (f : T → Z → ℝ)
     (z : Fin n → Z)
     (h : canonicalDiam (rademacherProcess f z) (uniformOn Set.univ) ≠ ∞) :
     ∃ M, ∀ t i, |f t (z i)| ≤ M := by
-  obtain ⟨c⟩ := ‹Nonempty T›
+  rcases isEmpty_or_nonempty T with hT | ⟨⟨c⟩⟩
+  · exact ⟨0, isEmptyElim⟩
   set D := canonicalDiam (rademacherProcess f z) (uniformOn Set.univ)
   refine ⟨√n * D.toReal + ∑ i, |f c (z i)|, fun t i ↦ ?_⟩
   have hn : (0 : ℝ) < n := Nat.cast_pos.2 i.pos

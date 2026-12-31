@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.SetFamily.VCDimSet
-public import TauCeti.Statistics.Learning.Rademacher.Basic
+public import TauCeti.Statistics.Learning.Rademacher.EntropyIntegral
 import Mathlib.Analysis.Complex.ExponentialBounds
 import TauCeti.Algebra.Order.Group.Indicator
+import TauCeti.Analysis.SpecialFunctions.Integrals.Log.Sqrt
 import TauCeti.Statistics.Asymptotic.EmpiricalProcess.VCCovering
-import TauCeti.Statistics.Learning.Rademacher.EntropyIntegral
 import TauCeti.Statistics.Learning.Rademacher.Symmetrization
 
 /-!
@@ -29,6 +29,8 @@ it is positive for a single set of probability `1 / 2`.
 
 ## Main results
 
+* `TauCeti.sqrtEntropy_rademacherProcess_indicator_le_of_vcDimSet_le`: the entropy of the class at
+  every radius `ε > 0`.
 * `TauCeti.empiricalRademacherComplexity_indicator_le_of_vcDimSet_le`: the bound on the empirical
   Rademacher complexity.
 * `MeasureTheory.Measure.integral_iSup_empiricalMean_indicator_sub_measureReal_le` and
@@ -41,9 +43,9 @@ The proof applies Dudley's entropy bound
 (`TauCeti.ofReal_sqrt_mul_toENNReal_empiricalRademacherComplexity_le_entropyIntegral`) with the
 covering bound `MeasureTheory.Measure.exists_finset_measureReal_symmDiff_lt_of_vcDimSet_le` for the
 empirical measure of the sample. The distance of two indicators in `L²` of that measure is the
-square root of the measure of the symmetric difference, so at most `(6 / ε²) ^ (2 d)` balls of
-radius `ε` cover the class, and its entropy integral is at most
-`√d ∫_0^{1/2} (2 log (6 / ε²))^{1/2} dε ≤ (5 / 3) √d`.
+square root of the measure of the symmetric difference, so for `0 < ε ≤ √6` at most
+`(6 / ε²) ^ (2 d)` balls of radius `ε` cover the class. The class has diameter at most `1`, so its
+entropy integral is at most `2 √d ∫_0^{1/2} (log (√6 / ε))^{1/2} dε ≤ (5 / 3) √d`.
 
 ## References
 
@@ -62,55 +64,36 @@ namespace TauCeti
 
 variable {T Z : Type*} {n d : ℕ} {s : T → Set Z}
 
-/-- `∫_0^{1/2} (2 log (6 / ε²))^{1/2} dε ≤ 5 / 3`. -/
-private theorem setLIntegral_sqrt_two_mul_log_le :
-    ∫⁻ ε in Set.Ioc (0 : ℝ) (1 / 2), ENNReal.ofReal √(2 * log (6 / ε ^ 2)) ≤
-      ENNReal.ofReal (5 / 3) := by
-  set g : ℝ → ℝ := fun ε ↦ 5 / 16 * (log 6 - 2 * log ε) + 8 / 5
-  -- the arithmetic and geometric means of `2 log (6 / ε²)` and `(16 / 5)²`
-  have hle : ∀ ε ∈ Set.Ioc (0 : ℝ) (1 / 2), √(2 * log (6 / ε ^ 2)) ≤ g ε := fun ε hε ↦ by
-    have hlog : log (6 / ε ^ 2) = log 6 - 2 * log ε := by
-      rw [log_div (by norm_num) (pow_ne_zero 2 hε.1.ne'), log_pow, Nat.cast_ofNat]
-    have h0 : 0 ≤ log (6 / ε ^ 2) := log_nonneg <| (one_le_div (pow_pos hε.1 2)).2 <|
-      (pow_le_pow_left₀ hε.1.le hε.2 2).trans (by norm_num)
-    rw [hlog] at h0 ⊢
-    refine sqrt_le_iff.2 ⟨add_nonneg (mul_nonneg (by norm_num) h0) (by norm_num), ?_⟩
-    simp only [g]
-    linarith only [sq_nonneg (5 / 16 * (log 6 - 2 * log ε) - 8 / 5)]
-  have hlogi : IntervalIntegrable log volume 0 (1 / 2) := intervalIntegral.intervalIntegrable_log'
-  have hgi : IntervalIntegrable g volume 0 (1 / 2) :=
-    (((intervalIntegrable_const (c := log 6)).sub (hlogi.const_mul 2)).const_mul _).add
-      intervalIntegrable_const
-  have hval : ∫ ε in (0 : ℝ)..(1 / 2), g ε ≤ 5 / 3 := by
-    have h6 : log 6 ≤ 3 * log 2 := by
-      rw [← Nat.cast_ofNat (n := 3), ← log_pow]
-      exact log_le_log (by norm_num) (by norm_num)
-    have h2 : log (1 / 2) = -log 2 := by rw [one_div, log_inv]
-    have hsub : ∫ ε in (0 : ℝ)..(1 / 2), (log 6 - 2 * log ε) = log 6 / 2 + log 2 + 1 := by
-      rw [intervalIntegral.integral_sub intervalIntegrable_const (hlogi.const_mul 2),
-        intervalIntegral.integral_const_mul, integral_log, h2]
-      simp only [intervalIntegral.integral_const, smul_eq_mul]
-      ring
-    rw [intervalIntegral.integral_add
-        ((intervalIntegrable_const.sub (hlogi.const_mul 2)).const_mul _) intervalIntegrable_const,
-      intervalIntegral.integral_const_mul, hsub]
-    simp only [intervalIntegral.integral_const, smul_eq_mul]
-    linarith only [h6, log_two_lt_d9]
-  rw [intervalIntegrable_iff_integrableOn_Ioc_of_le (by norm_num)] at hgi
-  rw [intervalIntegral.integral_of_le (by norm_num)] at hval
-  refine (setLIntegral_mono' measurableSet_Ioc fun ε hε ↦
-    ENNReal.ofReal_le_ofReal (hle ε hε)).trans ?_
-  rw [← ofReal_integral_eq_lintegral_ofReal hgi
-    ((ae_restrict_iff' measurableSet_Ioc).2
-      (.of_forall fun ε hε ↦ (sqrt_nonneg _).trans (hle ε hε)))]
-  exact ENNReal.ofReal_le_ofReal hval
+/-- The Rademacher process of a class of indicators has canonical diameter at most `1`. -/
+private theorem canonicalDiam_rademacherProcess_indicator_le_one (s : T → Set Z) (z : Fin n → Z) :
+    canonicalDiam (rademacherProcess (fun t ↦ (s t).indicator 1) z) (uniformOn Set.univ) ≤ 1 := by
+  refine canonicalDiam_le_iff.2 fun t t' ↦ ?_
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp [canonicalDist_rademacherProcess]
+  have : NeZero n := ⟨hn.ne'⟩
+  rw [canonicalDist_rademacherProcess_indicator, ENNReal.ofReal_le_one]
+  exact sqrt_le_one.2 measureReal_le_one
 
-/-- The entropy of a family of sets of VC dimension at most `d` for the canonical distance of the
-Rademacher process on a sample, from the covering bound for the empirical measure of the sample. -/
-private theorem sqrtEntropy_indicator_le [NeZero n] [Nonempty T] (hd : (Set.range s).vcDimSet ≤ d)
-    (z : Fin n → Z) {ε : ℝ} (hε : 0 < ε) (hε6 : ε ^ 2 ≤ 6) :
+/-- **Entropy of a VC class.** If the sets `s t` form a family of VC dimension at most `d`, then on
+every sample the class of their indicators has entropy `log N(ε) ≤ 4 d log (√6 / ε)` at every radius
+`0 < ε ≤ √6`, for the canonical distance of its Rademacher process. This is stated for the square
+roots, where it holds for every `ε > 0`: for `ε ≥ √6` both sides are `0`. -/
+theorem sqrtEntropy_rademacherProcess_indicator_le_of_vcDimSet_le
+    (hd : (Set.range s).vcDimSet ≤ d) (z : Fin n → Z) {ε : ℝ} (hε : 0 < ε) :
     sqrtEntropy (rademacherProcess (fun t ↦ (s t).indicator 1) z) (uniformOn Set.univ) ε ≤
-      ENNReal.ofReal √d * ENNReal.ofReal √(2 * log (6 / ε ^ 2)) := by
+      ENNReal.ofReal (2 * √(d * log (√6 / ε))) := by
+  rcases isEmpty_or_nonempty T with hT | hT
+  · simp [sqrtEntropy_def]
+  -- from radius `1` on, one ball covers the class
+  rcases le_or_gt 1 ε with hε1 | hε1
+  · rw [sqrtEntropy_eq_zero_of_canonicalDiam_le hε.le
+      ((canonicalDiam_rademacherProcess_indicator_le_one s z).trans (ENNReal.one_le_ofReal.2 hε1))]
+    exact zero_le
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · rw [sqrtEntropy_eq_zero_of_canonicalDiam_le hε.le
+      (canonicalDiam_le_iff.2 fun t t' ↦ by simp [canonicalDist_rademacherProcess])]
+    exact zero_le
+  have : NeZero n := ⟨hn.ne'⟩
   classical
   let : MeasurableSpace Z := ⊤
   have hz : Measurable z := measurable_of_finite z
@@ -120,7 +103,7 @@ private theorem sqrtEntropy_indicator_le [NeZero n] [Nonempty T] (hd : (Set.rang
     Measure.exists_finset_measureReal_symmDiff_lt_of_vcDimSet_le
       ((uniformOn (Set.univ : Set (Fin n))).map z) hd
       (fun A _ B _ _ ↦ (MeasurableSpace.measurableSet_top (s := A ∆ B)).nullMeasurableSet)
-      (pow_pos hε 2) hε6
+      (pow_pos hε 2) ((pow_le_one₀ hε.le hε1.le).trans (by norm_num))
   -- choose a member of the class for each set of the cover
   choose! r hr using fun A (hA : A ∈ G) ↦ hG hA
   have hN : canonicalCoveringNumber (rademacherProcess (fun t ↦ (s t).indicator 1) z)
@@ -133,16 +116,25 @@ private theorem sqrtEntropy_indicator_le [NeZero n] [Nonempty T] (hd : (Set.rang
     rw [map_measureReal_apply hz MeasurableSpace.measurableSet_top] at hlt
     exact sqrt_le_iff.2 ⟨hε.le, hlt.le⟩
   have hfin := ne_top_of_le_ne_top (ENat.natCast_ne_top _) hN
-  rw [sqrtEntropy_of_ne_top hfin, ← ENNReal.ofReal_mul (sqrt_nonneg _), ← sqrt_mul d.cast_nonneg]
-  refine ENNReal.ofReal_le_ofReal (sqrt_le_sqrt ?_)
-  have hN' : ((canonicalCoveringNumber (rademacherProcess (fun t ↦ (s t).indicator 1) z)
-      (uniformOn Set.univ) ε).toNat : ℝ) ≤ (6 / ε ^ 2) ^ (2 * d) :=
-    (Nat.cast_le.2 (ENat.toNat_le_of_le_natCast hN)).trans hcard
-  refine (log_le_log (Nat.cast_pos.2 (ENat.toNat_pos
-    (one_pos.trans_le (one_le_canonicalCoveringNumber ε)).ne' hfin)) hN').trans_eq ?_
-  rw [log_pow]
+  have h := log_le_log (Nat.cast_pos.2 (ENat.toNat_pos
+    (one_pos.trans_le (one_le_canonicalCoveringNumber ε)).ne' hfin))
+    ((Nat.cast_le.2 (ENat.toNat_le_of_le_natCast hN)).trans hcard)
+  have h6 : (6 : ℝ) / ε ^ 2 = (√6 / ε) ^ 2 := by rw [div_pow, sq_sqrt (by norm_num)]
+  rw [h6, ← pow_mul, log_pow] at h
+  rw [sqrtEntropy_of_ne_top hfin, ← sqrt_sq zero_le_two, ← sqrt_mul (sq_nonneg _)]
+  refine ENNReal.ofReal_le_ofReal (sqrt_le_sqrt (h.trans_eq ?_))
   push_cast
   ring
+
+/-- `(log (√6 / (1 / 2)) + 1)^{1/2} ≤ 5 / 3`. -/
+private theorem sqrt_log_add_one_le : √(log (√6 / (1 / 2)) + 1) ≤ 5 / 3 := by
+  have h : log ((√6 / (1 / 2)) ^ 2) ≤ log (2 ^ 5) := by
+    refine log_le_log (by positivity) ?_
+    rw [div_pow, sq_sqrt (by norm_num)]
+    norm_num
+  rw [log_pow, log_pow] at h
+  push_cast at h
+  exact sqrt_le_iff.2 ⟨by norm_num, by linarith only [h, log_two_lt_d9]⟩
 
 /-- The real form of `TauCeti.empiricalRademacherComplexity_indicator_le_of_vcDimSet_le`. -/
 private theorem toReal_empiricalRademacherComplexity_indicator_le
@@ -155,25 +147,26 @@ private theorem toReal_empiricalRademacherComplexity_indicator_le
   · simp
   have : NeZero n := ⟨hn.ne'⟩
   -- the class has diameter at most `1`, so the entropy integral stops at `1 / 2`
-  have hdiam : canonicalDiam (rademacherProcess (fun t ↦ (s t).indicator 1) z)
-      (uniformOn Set.univ) ≤ 1 :=
-    canonicalDiam_le_iff.2 fun t t' ↦ by
-      rw [canonicalDist_rademacherProcess_indicator, ENNReal.ofReal_le_one]
-      exact sqrt_le_one.2 measureReal_le_one
   have hsub : {ε : ℝ | 0 < ε ∧ ENNReal.ofReal ε ≤ 1 / 2} ⊆ Set.Ioc 0 (1 / 2) := fun ε hε ↦
     ⟨hε.1, by simpa using (ENNReal.ofReal_le_iff_le_toReal (by simp)).1 hε.2⟩
   have hJ : entropyIntegral (rademacherProcess (fun t ↦ (s t).indicator 1) z)
-      (uniformOn Set.univ) (1 / 2) ≤
-        ENNReal.ofReal √d * ENNReal.ofReal (5 / 3) := by
+      (uniformOn Set.univ) (1 / 2) ≤ ENNReal.ofReal (√d * (5 / 3)) := by
     rw [entropyIntegral_def]
     calc _ ≤ ∫⁻ ε in Set.Ioc (0 : ℝ) (1 / 2),
-          ENNReal.ofReal √d * ENNReal.ofReal √(2 * log (6 / ε ^ 2)) :=
+          ENNReal.ofReal (2 * √d) * ENNReal.ofReal √(log (√6 / ε)) :=
         (lintegral_mono_set hsub).trans <| setLIntegral_mono' measurableSet_Ioc fun ε hε ↦
-          sqrtEntropy_indicator_le hd z hε.1
-            ((pow_le_pow_left₀ hε.1.le hε.2 2).trans (by norm_num))
-      _ ≤ _ := by
+          (sqrtEntropy_rademacherProcess_indicator_le_of_vcDimSet_le hd z hε.1).trans_eq <| by
+            rw [sqrt_mul d.cast_nonneg, ← mul_assoc, ENNReal.ofReal_mul (by positivity)]
+      _ ≤ ENNReal.ofReal (2 * √d) * ENNReal.ofReal (1 / 2 * (5 / 3)) := by
         rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-        exact mul_le_mul_right setLIntegral_sqrt_two_mul_log_le _
+        refine mul_le_mul_right ((lintegral_Ioc_sqrt_log_div_le ?_).trans <|
+          ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left sqrt_log_add_one_le ?_)) _
+        · exact le_sqrt_of_sq_le (by norm_num)
+        · norm_num
+      _ = _ := by
+        rw [← ENNReal.ofReal_mul (by positivity)]
+        congr 1
+        ring
   have hR : empiricalRademacherComplexity (fun t ↦ (s t).indicator 1) z ≠ ⊤ := by
     rw [empiricalRademacherComplexity_eq_coe _ z fun t i ↦ (s t).abs_indicator_one_le_one (z i)]
     exact EReal.coe_ne_top _
@@ -181,9 +174,9 @@ private theorem toReal_empiricalRademacherComplexity_indicator_le
       12 * (√d * (5 / 3)) := by
     have h := (ofReal_sqrt_mul_toENNReal_empiricalRademacherComplexity_le_entropyIntegral
       (fun t ↦ (s t).indicator 1) z).trans (mul_le_mul_right
-        ((entropyIntegral_mono (ENNReal.div_le_div_right hdiam 2)).trans hJ) 12)
-    rw [EReal.toENNReal_of_ne_top hR, ← ENNReal.ofReal_mul (sqrt_nonneg _),
-      ← ENNReal.ofReal_mul (sqrt_nonneg _)] at h
+        ((entropyIntegral_mono (ENNReal.div_le_div_right
+          (canonicalDiam_rademacherProcess_indicator_le_one s z) 2)).trans hJ) 12)
+    rw [EReal.toENNReal_of_ne_top hR, ← ENNReal.ofReal_mul (sqrt_nonneg _)] at h
     refine (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 ?_
     rwa [ENNReal.ofReal_mul (p := 12) (by norm_num), ENNReal.ofReal_ofNat]
   rw [sqrt_div d.cast_nonneg, ← mul_div_assoc, le_div_iff₀ (sqrt_pos.2 (Nat.cast_pos.2 hn))]
@@ -202,6 +195,7 @@ theorem empiricalRademacherComplexity_indicator_le_of_vcDimSet_le
   have h := toReal_empiricalRademacherComplexity_indicator_le hd z
   rw [empiricalRademacherComplexity_eq_coe _ z fun t i ↦ (s t).abs_indicator_one_le_one (z i)]
     at h ⊢
+  rw [EReal.toReal_coe] at h
   exact EReal.coe_le_coe h
 
 variable [MeasurableSpace Z]
@@ -228,8 +222,9 @@ private theorem exists_measurableSet_integral_toReal_empiricalRademacherComplexi
       (fun t ↦ (toMeasurable P (s t)).indicator 1) z).toReal) (Measure.pi fun _ : Fin n ↦ P) :=
     .of_bound (measurable_toReal_empiricalRademacherComplexity fun t ↦
       measurable_one.indicator (measurableSet_toMeasurable P (s t))).aestronglyMeasurable |1|
-      (.of_forall fun z ↦ abs_toReal_empiricalRademacherComplexity_le _ z fun _ i ↦
-        Set.abs_indicator_one_le_one _ (z i))
+      (.of_forall fun z ↦ (Real.norm_eq_abs _).trans_le <|
+        abs_toReal_empiricalRademacherComplexity_le _ z fun _ i ↦
+          Set.abs_indicator_one_le_one _ (z i))
   refine (integral_mono_ae hi (integrable_const (20 * √(d / n))) ?_).trans_eq (by simp)
   filter_upwards [hae] with z hz
   have h := toReal_empiricalRademacherComplexity_indicator_le hd z

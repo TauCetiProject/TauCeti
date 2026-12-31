@@ -59,14 +59,14 @@ theorem indicator_one_mem_Icc (s : Set α) (a : α) : s.indicator (1 : α → M)
 
 end ZeroLEOne
 
+/-- The indicator of a set with value one has absolute value at most one. -/
+theorem abs_indicator_one_le_one {α R : Type*} [AddGroup R] [Lattice R] [AddLeftMono R] [One R]
+    [ZeroLEOneClass R] (s : Set α) (a : α) : |s.indicator (1 : α → R) a| ≤ 1 :=
+  (abs_of_nonneg (indicator_one_nonneg s a)).trans_le (indicator_one_le_one s a)
+
 section Abs
 
 variable {α R : Type*} [AddCommGroup R] [LinearOrder R] [IsOrderedAddMonoid R] [One R]
-
-/-- The indicator of a set with value one has absolute value at most one. -/
-theorem abs_indicator_one_le_one [ZeroLEOneClass R] (s : Set α) (a : α) :
-    |s.indicator (1 : α → R) a| ≤ 1 :=
-  (abs_of_nonneg (indicator_one_nonneg s a)).trans_le (indicator_one_le_one s a)
 
 /-- For `0 ≤ y ≤ 1`, `|𝟙_s x - y|` is `1 - y` on `s` and `y` off `s`. -/
 theorem abs_indicator_one_sub_of_mem_Icc (s : Set α) (x : α) [Decidable (x ∈ s)] {y : R}
