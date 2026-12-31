@@ -100,8 +100,8 @@ deviation `√Var[X]`.
   `μ s (1 - μ s)` under a probability measure.
 * `TauCeti.measureReal_mul_integral_sq_le_variance`: a random variable `X` vanishing on a measurable
   set `B` has variance at least `μ B · ∫ X² dμ` under a probability measure `μ`.
-* `TauCeti.variance_const`: the constant `c` has variance `c² m (1 - m)²` under a measure of total
-  mass `m`.
+* `MeasureTheory.Measure.variance_const`: the constant `c` has variance `c² m (1 - m)²` under a
+  measure of total mass `m`.
 * `TauCeti.variance_ne_zero_iff_exists_ne`: on a finite probability space with measurable
   singletons, a function has nonzero variance exactly when it takes different values at two states
   of nonzero mass.
@@ -485,7 +485,8 @@ theorem measureReal_mul_integral_sq_le_variance {Ω : Type*} [MeasurableSpace Ω
 /-- The variance of the constant `c` under a measure of total mass `m` is `c² m (1 - m)²`. It is `0`
 under a probability measure. Under a measure of infinite mass both sides are `0`. -/
 @[simp]
-theorem variance_const {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω) (c : ℝ) :
+theorem _root_.MeasureTheory.Measure.variance_const {Ω : Type*} [MeasurableSpace Ω]
+    (μ : Measure Ω) (c : ℝ) :
     variance (fun _ : Ω => c) μ = c ^ 2 * (μ.real Set.univ * (1 - μ.real Set.univ) ^ 2) := by
   rw [variance_eq_integral aemeasurable_const]
   simp only [integral_const, smul_eq_mul]

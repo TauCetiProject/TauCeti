@@ -141,7 +141,7 @@ theorem IsReversible.isLeast_spectralGap (hrev : κ.IsReversible π)
         obtain ⟨f, hf⟩ := h
         simp [h0] at hf⟩
       refine ⟨fun _ => 1, ?_, ?_⟩
-      · rw [TauCeti.variance_const, one_pow, one_mul]
+      · rw [Measure.variance_const, one_pow, one_mul]
         exact mul_ne_zero measureReal_univ_ne_zero (pow_ne_zero 2 (sub_ne_zero.2 (Ne.symm hπ)))
       · rw [transitionMatrix_mulVec_const, sub_self,
           spectralGap_eq_zero_of_measureReal_univ_ne_one hπ, zero_smul]

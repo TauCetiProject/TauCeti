@@ -292,8 +292,7 @@ theorem dirichletEigenvalue_div_measureReal_twoWell_mem_Icc :
 /-- **Non-example: one vertex.** On a network with a single vertex the spectral gap times the
 largest mean hitting time is `0`, so it is not at least `1`. -/
 theorem spectralGap_mul_iSup_meanHittingTime_of_subsingleton {V : Type*} [Fintype V]
-    [Subsingleton V] [MeasurableSpace V] [MeasurableSingletonClass V] (N : ElectricalNetwork V)
-    (z : V) :
+    [Subsingleton V] [MeasurableSpace V] (N : ElectricalNetwork V) (z : V) :
     ENNReal.ofReal (N.walk.spectralGap N.stationaryMeasure) *
       ⨆ y, N.walk.meanHittingTime (Measure.dirac y) {z} = 0 := by
   have h (y : V) : N.walk.meanHittingTime (Measure.dirac y) {z} = 0 :=

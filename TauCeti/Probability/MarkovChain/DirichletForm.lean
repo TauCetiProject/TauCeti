@@ -718,7 +718,7 @@ theorem spectralGap_eq_zero_of_measureReal_univ_ne_one [IsFiniteMeasure π]
   · exact spectralGap_eq_zero_of_forall_variance_eq_zero fun f => by simp
   · have h1 : Var[fun _ : S => (1 : ℝ); π] ≠ 0 := by
       have := NeZero.mk h0
-      rw [TauCeti.variance_const, one_pow, one_mul]
+      rw [Measure.variance_const, one_pow, one_mul]
       exact mul_ne_zero measureReal_univ_ne_zero (pow_ne_zero 2 (sub_ne_zero.2 hπ.symm))
     exact le_antisymm (by simpa using spectralGap_le_dirichletForm_div_variance (κ := κ) h1)
       spectralGap_nonneg
