@@ -12,7 +12,6 @@ import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.EnergyBound
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Family.Index
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ConleyZehnder.ExtendedOperator
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Rigid.Family
-import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Finite
 import TauCeti.Topology.ContinuousMap.CompactConvergence.Basic
 
 /-!
