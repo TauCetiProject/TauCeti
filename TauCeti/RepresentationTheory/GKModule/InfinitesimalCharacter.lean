@@ -42,6 +42,10 @@ then the annihilator of `M` in the centre has finite codimension.
   of `U(𝔤)`.
 * `TauCeti.GKModule.map_centralAction_of_map_eq`: a central element of `U(𝔤)` fixed by `Ad g`
   acts by an operator commuting with `ρ g`.
+* `TauCeti.GKModule.Hom.map_representation`: a morphism intertwines the actions of `U(𝔤)`.
+* `TauCeti.GKModule.map_centralAction_of_injective`,
+  `TauCeti.GKModule.map_centralAction_of_surjective`: if the actions of `g ∈ K` and of a central
+  element commute on a module, then they commute on its submodules and quotients.
 * `TauCeti.GKModule.isCenterFinite_apply`: a group `K` preserves the vectors killed by an ideal of
   finite codimension in `Z(U(𝔤))`.
 * `TauCeti.GKModule.finiteDimensional_quotient_ker_centralAction_of_finiteDimensional_range`: the
@@ -86,6 +90,39 @@ theorem map_centralAction_of_map_eq (M : GKModule Ad V) {g : K}
     (hz : map k (Ad.toLieHom g) (z : UniversalEnvelopingAlgebra k 𝔤) = z) (v : V) :
     M.ρ g (centralAction k 𝔤 V z v) = centralAction k 𝔤 V z (M.ρ g v) := by
   rw [centralAction_apply, centralAction_apply, map_representation, hz]
+
+section Hom
+
+variable {W : Type*} [AddCommGroup W] [Module k W] [LieRingModule 𝔤 W] [LieModule k 𝔤 W]
+  {M : GKModule Ad V} {N : GKModule Ad W}
+
+/-- A morphism of `(𝔤, K)`-modules intertwines the actions of `U(𝔤)`. -/
+@[simp]
+theorem Hom.map_representation (φ : Hom M N) (u : UniversalEnvelopingAlgebra k 𝔤) (v : V) :
+    φ (representation k 𝔤 V u v) = representation k 𝔤 W u (φ v) := by
+  simpa only [Hom.coe_toLieModuleHom] using
+    UniversalEnvelopingAlgebra.map_representation k 𝔤 V W φ.toLieModuleHom u v
+
+/-- If the actions of `g ∈ K` and of a central element `z` of `U(𝔤)` commute on a `(𝔤, K)`-module,
+then they commute on every `(𝔤, K)`-module that embeds in it. -/
+theorem map_centralAction_of_injective (φ : Hom M N) (hφ : Function.Injective φ) {g : K}
+    {z : Subalgebra.center k (UniversalEnvelopingAlgebra k 𝔤)}
+    (hz : ∀ w, N.ρ g (centralAction k 𝔤 W z w) = centralAction k 𝔤 W z (N.ρ g w)) (v : V) :
+    M.ρ g (centralAction k 𝔤 V z v) = centralAction k 𝔤 V z (M.ρ g v) := by
+  simp only [centralAction_apply] at hz ⊢
+  exact hφ (by rw [φ.map_ρ_apply, φ.map_representation, hz, φ.map_representation, φ.map_ρ_apply])
+
+/-- If the actions of `g ∈ K` and of a central element `z` of `U(𝔤)` commute on a `(𝔤, K)`-module,
+then they commute on every quotient of it. -/
+theorem map_centralAction_of_surjective (φ : Hom M N) (hφ : Function.Surjective φ) {g : K}
+    {z : Subalgebra.center k (UniversalEnvelopingAlgebra k 𝔤)}
+    (hz : ∀ v, M.ρ g (centralAction k 𝔤 V z v) = centralAction k 𝔤 V z (M.ρ g v)) (w : W) :
+    N.ρ g (centralAction k 𝔤 W z w) = centralAction k 𝔤 W z (N.ρ g w) := by
+  obtain ⟨v, rfl⟩ := hφ w
+  simp only [centralAction_apply] at hz ⊢
+  rw [← φ.map_representation, ← φ.map_ρ_apply, hz, φ.map_representation, φ.map_ρ_apply]
+
+end Hom
 
 /-- **The action of a group `K` preserves finiteness under the centre.** The ideal of `Z(U(𝔤))`
 killing `v` is moved by the automorphism that `Ad a` induces on the centre, so `Ad(K)` need not fix

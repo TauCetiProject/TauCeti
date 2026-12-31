@@ -36,6 +36,9 @@ action of `O(2)` is smooth, and its differential at `1` is the action of `Lie O(
 * `TauCeti.GKModule.IsCompatible.lie_compactCartanH`: `H_c` acts on the compact weight space of
   weight `ℓ` by `ℓ`.
 * `TauCeti.GKModule.IsCompatible.hasCompactWeights`: a compatible module has compact weights.
+* `TauCeti.GKModule.constr_orthogonalRep_weightVector`: if `w ℓ` has weight `ℓ` and
+  `A w_ℓ = (-1) ^ δ w_{-ℓ}`, then the linear map `v_j ↦ w j` commutes with the action of `O(2)` at
+  the vector `v_ℓ`, for the twist by `det ^ δ` of the action on the compact weights.
 * `TauCeti.CompactWeightModule.weightVector_mem_compactWeightSpace`: in a module of compact weight
   vectors, `v_ℓ` has compact weight `ℓ`.
 
@@ -131,6 +134,27 @@ its compact weight spaces, and `H_c` acts on that of weight `ℓ` by `ℓ`. -/
 theorem IsCompatible.hasCompactWeights (hM : M.IsCompatible (orthogonalLieInclusion (Fin 2))) :
     M.HasCompactWeights :=
   ⟨hM.lie_compactCartanH, hM.iSup_compactWeightSpace_eq_top⟩
+
+open CompactWeightModule in
+/-- **Equivariance at a weight vector.** Let `w` be a family of vectors such that, for a given `ℓ`,
+the vector `w ℓ` has weight `ℓ` and `A w_ℓ = (-1) ^ δ w_{-ℓ}`. Then the linear map sending each
+weight vector `v_j` to `w j` carries the twist by `det ^ δ` of the action of `O(2)` on the compact
+weights to its action on `M`, at the vector `v_ℓ`. -/
+theorem constr_orthogonalRep_weightVector {k μ : ℂ} {δ : ZMod 2} {w : ℤ → V} {ℓ : ℤ}
+    (hw : w ℓ ∈ M.compactWeightSpace ℓ)
+    (hA : M.ρ (orthogonalDiagonalReflection ℝ 1) (w ℓ) = ((-1 : ℂ) ^ δ.val) • w (-ℓ))
+    (g : orthogonalGroup (Fin 2) ℝ) :
+    (weightBasis k μ).constr ℂ w (((orthogonalSign g : ℂ) ^ δ.val) •
+        orthogonalRep k μ g (weightVector k μ ℓ)) = M.ρ g (w ℓ) := by
+  simp only [constr_weightVector, map_smul, orthogonalRep_weightVector]
+  rcases det_eq_one_or_neg_one_of_mem_orthogonalGroup g.property with hg | hg
+  · rw [orthogonalSign_of_det_eq_one hg, mem_compactWeightSpace_iff.1 hw g hg]
+    simp
+  · obtain ⟨r, hr, rfl⟩ := exists_eq_mul_orthogonalDiagonalReflection hg 1
+    rw [orthogonalSign_of_det_eq_neg_one hg, map_mul, mul_apply_eq_comp,
+      mem_compactWeightSpace_iff.1 (ρ_orthogonalDiagonalReflection_mem_compactWeightSpace hw) r hr,
+      hA, orthogonalPhase_mul, smul_comm]
+    simp
 
 end GKModule
 
