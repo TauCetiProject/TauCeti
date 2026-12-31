@@ -35,7 +35,7 @@ and integration over `θ_k` removes it by the mean value property.
 ## Main results
 
 * `TauCeti.integral_prod_one_sub_exp_pow_eq_multinomial`: Dyson's constant term identity.
-* `TauCeti.integral_prod_norm_exp_sub_exp_pow`, `TauCeti.integral_dyson_natCast`: Dyson's integral
+* `Nat.integral_prod_norm_exp_sub_exp_pow`, `Nat.integral_dyson_natCast`: Dyson's integral
   for a natural exponent, with factorials and with Gamma functions.
 
 ## References
@@ -167,6 +167,10 @@ theorem integral_prod_one_sub_exp_pow_eq_multinomial {n : ℕ} (a : Fin n → �
   rw [← integral_dyson_pi, volume_pi, Measure.restrict_pi_pi]
   simp only [prod_pow, sub_mul, exp_sub]
 
+end TauCeti
+
+namespace Nat
+
 /-! ### Dyson's integral for natural exponents -/
 
 /-- **Dyson's integral** for a natural exponent `b`, in factorial form: the integral of
@@ -175,7 +179,7 @@ theorem integral_prod_norm_exp_sub_exp_pow (n b : ℕ) :
     ∫ θ in Set.pi Set.univ fun _ : Fin n ↦ Set.Icc (-π) π,
         ∏ j, ∏ k, (if j < k then ‖exp (θ j * I) - exp (θ k * I)‖ ^ (2 * b) else 1) =
       (2 * π) ^ n * ((n * b).factorial / (b.factorial : ℝ) ^ n) := by
-  have h := integral_prod_one_sub_exp_pow_eq_multinomial fun _ : Fin n ↦ b
+  have h := TauCeti.integral_prod_one_sub_exp_pow_eq_multinomial fun _ : Fin n ↦ b
   have hM : ((Nat.multinomial univ fun _ : Fin n ↦ b : ℕ) : ℝ) =
       (n * b).factorial / (b.factorial : ℝ) ^ n := by
     simpa only [Fintype.card_fin] using Nat.cast_multinomial_const (K := ℝ) (κ := Fin n) b
@@ -188,7 +192,7 @@ theorem integral_prod_norm_exp_sub_exp_pow (n b : ℕ) :
   rw [← prod_prod_Ioi_mul_eq_prod_prod_off_diag
     (fun k j : Fin n ↦ (1 - exp ((θ j - θ k) * I)) ^ b)]
   refine prod_congr rfl fun j _ ↦ prod_congr rfl fun k _ ↦ ?_
-  rw [← mul_pow, ← norm_exp_ofReal_mul_I_sub_sq, ← pow_mul, ofReal_pow]
+  rw [← mul_pow, ← Real.norm_exp_ofReal_mul_I_sub_sq, ← pow_mul, ofReal_pow]
 
 /-- **Dyson's integral** (DLMF 5.14.7) for a natural exponent `b`:
 `(2π)⁻ⁿ ∫_{[-π, π]ⁿ} ∏_{j < k} |e^{i θ j} - e^{i θ k}| ^ (2 b) dθ = Γ(1 + b n) / Γ(1 + b)ⁿ`. -/
@@ -217,4 +221,4 @@ theorem integral_dyson_natCast (n b : ℕ) :
   push_cast
   field_simp
 
-end TauCeti
+end Nat
