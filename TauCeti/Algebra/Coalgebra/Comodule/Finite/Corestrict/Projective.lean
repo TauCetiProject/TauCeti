@@ -138,8 +138,8 @@ theorem corestrictProjectiveCompIso_inv_app_hom (f : C →ₗc[R] D) (g : D →�
     ((f.corestrictProjectiveCompIso g).inv.app V).hom = (f.corestrictCompIso g).inv.app V.obj :=
   (rfl)
 
-/-- If `g.comp f = k`, then successive corestriction of finite projective comodules along `f` and `g`
-is corestriction along `k`. -/
+/-- If `g.comp f = k`, then successive corestriction of finite projective comodules along `f` and
+`g` is corestriction along `k`. -/
 def corestrictProjectiveCompIsoOfEq (f : C →ₗc[R] D) (g : D →ₗc[R] E) {k : C →ₗc[R] E}
     (h : g.comp f = k) :
     corestrictProjective.{u, v, w, z} f ⋙ corestrictProjective g ≅ corestrictProjective k :=
@@ -322,8 +322,8 @@ instance isMonoidal_corestrictProjectiveCompIso_hom (f : C →ₐc[R] D) (g : D 
         congrArg (_ ≫ ·) (congrArg₂ (· ≫ ·) (g.corestrictProjective_μ_hom _ _)
           (congrArg (corestrict g.toCoalgHom).map (f.corestrictProjective_μ_hom X Y))).symm
 
-/-- If `g.comp f = k`, then successive corestriction of finite projective comodules along `f` and `g`
-is corestriction along `k`. -/
+/-- If `g.comp f = k`, then successive corestriction of finite projective comodules along `f` and
+`g` is corestriction along `k`. -/
 def corestrictProjectiveCompIsoOfEq (f : C →ₐc[R] D) (g : D →ₐc[R] E) {k : C →ₐc[R] E}
     (h : g.comp f = k) :
     corestrictProjective.{u, v, w, u} f.toCoalgHom ⋙ corestrictProjective g.toCoalgHom ≅
