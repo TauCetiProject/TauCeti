@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
-public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.FreeModule.Basic
+public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.ProjectiveModule.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Smooth.CommHopfAlgCat
 public import TauCeti.LinearAlgebra.QuadraticForm.HalfDiscriminant
 import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.DetKernel.Smooth
@@ -18,15 +18,15 @@ import TauCeti.AlgebraicGeometry.AffineGroupScheme.Smooth
 
 Let `q` be a nondegenerate quadratic form on a finite free module `V` over a commutative ring `R`
 (`QuadraticForm.IsDiscrNondegenerate`), with orthogonal group scheme `O(q) ⊆ GL(V)`
-(`TauCeti.QuadraticOrthogonal.FreeModule.groupScheme`). It is faithfully flat over `R`, and it is
-smooth over `R` if the rank of `V` is even. Both statements are transported from the matrix group
+(`TauCeti.QuadraticOrthogonal.ProjectiveModule.groupScheme`). It is faithfully flat over `R`, and it
+is smooth over `R` if the rank of `V` is even. Both statements are transported from the matrix group
 scheme of `q` in a basis of `V`. Nothing is assumed of `2`.
 
 ## Main results
 
-* `TauCeti.QuadraticOrthogonal.FreeModule.algebraSmooth_coordinateHopfAlgebra` and
-  `TauCeti.QuadraticOrthogonal.FreeModule.smooth_groupScheme`: `O(q)` is smooth in even rank.
-* `TauCeti.QuadraticOrthogonal.FreeModule.faithfullyFlat_coordinateHopfAlgebra`: `O(q)` is
+* `TauCeti.QuadraticOrthogonal.ProjectiveModule.algebraSmooth_coordinateHopfAlgebra` and
+  `TauCeti.QuadraticOrthogonal.ProjectiveModule.smooth_groupScheme`: `O(q)` is smooth in even rank.
+* `TauCeti.QuadraticOrthogonal.ProjectiveModule.faithfullyFlat_coordinateHopfAlgebra`: `O(q)` is
   faithfully flat, in any rank.
 
 ## References
@@ -39,7 +39,7 @@ public section
 
 open CategoryTheory
 
-namespace TauCeti.QuadraticOrthogonal.FreeModule
+namespace TauCeti.QuadraticOrthogonal.ProjectiveModule
 
 universe u v
 
@@ -85,4 +85,4 @@ theorem faithfullyFlat_coordinateHopfAlgebra (hq : q.IsDiscrNondegenerate) :
   exact .of_linearEquiv _ _
     (_root_.CommHopfAlgCat.ofIso (isoOfBasis q b)).symm.toAlgEquiv.toLinearEquiv
 
-end TauCeti.QuadraticOrthogonal.FreeModule
+end TauCeti.QuadraticOrthogonal.ProjectiveModule
