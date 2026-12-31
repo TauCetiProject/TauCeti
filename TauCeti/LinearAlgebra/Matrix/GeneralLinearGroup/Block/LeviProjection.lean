@@ -95,7 +95,7 @@ def leviSubgroupMulEquiv : leviSubgroup b R ≃* ∀ a, GL {i // b i = a} R wher
         (blockDiagonal' fun a ↦ (g a).val))
       (reindex (Equiv.sigmaFiberEquiv b) (Equiv.sigmaFiberEquiv b)
         (blockDiagonal' fun a ↦ (g a)⁻¹.val))
-      (by rw [reindex_blockDiagonal'_mul]; simp [← Pi.one_def]),
+      (by rw [← reindex_blockDiagonal'_mul]; simp [← Pi.one_def]),
     (mem_leviSubgroup b).2 <| reindex_blockDiagonal'_toBlock_eq_iff.1 <| by
       simp only [Units.val_mkOfMulEqOne, ← toSquareBlock_def, toSquareBlock_reindex_blockDiagonal']⟩
   left_inv g := Subtype.ext <| Units.ext <| by

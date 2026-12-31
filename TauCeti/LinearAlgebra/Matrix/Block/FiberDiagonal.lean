@@ -40,10 +40,11 @@ variable {m n p α S : Type*} [DecidableEq α] {b : m → α} {c : n → α} {d 
 theorem reindex_blockDiagonal'_mul [Fintype n] [NonUnitalNonAssocSemiring S]
     (M : ∀ a, Matrix {i // b i = a} {j // c j = a} S)
     (N : ∀ a, Matrix {j // c j = a} {k // d k = a} S) :
-    reindex (Equiv.sigmaFiberEquiv b) (Equiv.sigmaFiberEquiv c) (blockDiagonal' M) *
-        reindex (Equiv.sigmaFiberEquiv c) (Equiv.sigmaFiberEquiv d) (blockDiagonal' N) =
-      reindex (Equiv.sigmaFiberEquiv b) (Equiv.sigmaFiberEquiv d)
-        (blockDiagonal' fun a ↦ M a * N a) := by
+    reindex (Equiv.sigmaFiberEquiv b) (Equiv.sigmaFiberEquiv d)
+        (blockDiagonal' fun a ↦ M a * N a) =
+      reindex (Equiv.sigmaFiberEquiv b) (Equiv.sigmaFiberEquiv c) (blockDiagonal' M) *
+        reindex (Equiv.sigmaFiberEquiv c) (Equiv.sigmaFiberEquiv d) (blockDiagonal' N) := by
+  symm
   ext i k
   obtain ⟨⟨a, i⟩, rfl⟩ := (Equiv.sigmaFiberEquiv b).surjective i
   obtain ⟨⟨a', k⟩, rfl⟩ := (Equiv.sigmaFiberEquiv d).surjective k
