@@ -8,8 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.Blowup.Tower.Picard
 public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Bilinear
 public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.ProjectivePlane
-public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Smooth
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.KrullDimension
 public import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Sum
 public import TauCeti.LinearAlgebra.IntegralLattice.RankOne.Basic
@@ -216,16 +214,17 @@ variable [Module.Free ℤ (Additive (LineBundleClass X))]
   [Module.Finite ℤ (Additive (LineBundleClass X))]
 
 -- As for the plane, And-eta lets both constructions unpack this opaque conjunction.
--- Projectivity, freeness and finiteness are all propositions.
+-- Properness, freeness and finiteness are all propositions.
 -- By proof irrelevance the same carrier and pairing formulas therefore apply with
 -- any proofs of these properties, as in picardLatticeTower_eq.
 private theorem towerInstances (k : Type u) [Field k] [X.Over (Spec (.of k))]
     [X.IsProjectiveOver k] [Y.Over (Spec (.of k))] [T.toBase.IsOver (Spec (.of k))]
     (hT : BlowupTower.IsRegularPointTower X T) :
-    Y.IsProjectiveOver k ∧
+    IsProper (Y ↘ Spec (.of k)) ∧
     Module.Free ℤ (Additive (LineBundleClass Y)) ∧ Module.Finite ℤ (Additive (LineBundleClass Y)) :=
   haveI : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
-  ⟨T.isProjectiveOver k, hT.moduleFree_picard, hT.moduleFinite_picard⟩
+  haveI : Y.IsProjectiveOver k := T.isProjectiveOver k
+  ⟨inferInstance, hT.moduleFree_picard, hT.moduleFinite_picard⟩
 
 /-- Picard lattice on the top surface of a regular point tower. -/
 noncomputable def picardLatticeTower (k : Type u) [Field k] [X.Over (Spec (.of k))]
@@ -237,7 +236,7 @@ noncomputable def picardLatticeTower (k : Type u) [Field k] [X.Over (Spec (.of k
 
 /-- Rewrite the tower lattice using any available instances on the top surface. -/
 theorem picardLatticeTower_eq (hdimY : topologicalKrullDim Y ≤ 2)
-    [Y.IsProjectiveOver k]
+    [IsProper (Y ↘ Spec (.of k))]
     [Module.Free ℤ (Additive (LineBundleClass Y))]
     [Module.Finite ℤ (Additive (LineBundleClass Y))] :
     picardLatticeTower k hT hdimY = picardLattice k hdimY := by rfl

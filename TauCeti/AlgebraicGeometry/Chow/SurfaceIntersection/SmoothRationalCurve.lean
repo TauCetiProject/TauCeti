@@ -44,10 +44,9 @@ Cartier divisor `C` on a smooth projective surface over `k`:
   `C · C + C · K = -2`.
 * `classIntersectionNumber_self_eq_neg_two`: if `C ≅ ℙ¹_k` and `C · K = 0`, then `C · C = -2`.
 * `classIntersectionNumber_self_eq_neg_two_of_isOfFinOrder`: if `C ≅ ℙ¹_k` and `K` has finite
-  order in the Picard group of the integral surface, as on an Enriques or K3 surface, then
-  `C · C = -2`.
+  order in the Picard group, as on an Enriques or K3 surface, then `C · C = -2`.
 * `classIntersectionNumber_eq_self_add_two_of_anticanonical`: if `C ≅ ℙ¹_k` and the canonical
-  class of the integral surface is `K = d⁻¹`, then `C · d = C · C + 2`.
+  class is `K = d⁻¹`, then `C · d = C · C + 2`.
 * `classIntersectionNumber_self_eq_two_mul_genus_sub_two`: if `C` is smooth and geometrically
   connected and `C · K = 0`, then `C · C = 2g(C) - 2`.
 * `neg_two_le_classIntersectionNumber_self`,

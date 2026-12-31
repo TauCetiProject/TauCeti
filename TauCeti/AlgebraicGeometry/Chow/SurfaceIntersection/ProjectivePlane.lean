@@ -149,14 +149,20 @@ theorem numericallyEquivalent_iff_eq_projectivePlane (hV : Module.finrank k V = 
     picardTwistEquiv_mk_twistingSheaf, mul_one, mul_one] at hl
   exact Additive.ofMul.injective ((picardTwistEquiv (by omega)).injective hl)
 
+/-- On the projective plane, the quotient homomorphism from line-bundle classes to numerical
+classes is bijective. -/
+private theorem mkHom_bijective_projectivePlane (hV : Module.finrank k V = 3) :
+    Function.Bijective (Num.mkHom k (S := Proj 𝒮)) :=
+  ⟨fun _ _ h ↦ (numericallyEquivalent_iff_eq_projectivePlane hV).mp (by simpa using h),
+    Num.mkHom_surjective⟩
+
 /-- **`Num ℙ² ≃+ ℤ`.** The group of numerical classes of line bundles on the projective plane
 `Proj (Sym V)`, with `V` of dimension three over `k`, is identified with the integers by the
 degree; the class of a line corresponds to `1`. -/
 noncomputable def numProjectivePlaneEquiv (hV : Module.finrank k V = 3) :
     Additive (Num k (Proj 𝒮)) ≃+ ℤ :=
-  (MulEquiv.ofBijective (Num.mkHom k (S := Proj 𝒮))
-    ⟨fun _ _ h ↦ (numericallyEquivalent_iff_eq_projectivePlane hV).mp (by simpa using h),
-      Num.mkHom_surjective⟩).toAdditive.symm.trans (picardTwistEquiv (by omega))
+  (MulEquiv.ofBijective _ (mkHom_bijective_projectivePlane hV)).toAdditive.symm.trans
+    (picardTwistEquiv (by omega))
 
 /-- The identification `Num ℙ² ≃+ ℤ` sends the numerical class of a line-bundle class to its
 degree. -/
@@ -165,8 +171,9 @@ theorem numProjectivePlaneEquiv_mk (hV : Module.finrank k V = 3) (a : LineBundle
     numProjectivePlaneEquiv hV (Additive.ofMul (Num.mk k a)) =
       picardTwistEquiv (by omega) (Additive.ofMul a) := by
   rw [numProjectivePlaneEquiv, AddEquiv.trans_apply]
-  exact congrArg _ ((AddEquiv.symm_apply_eq _).mpr
-    (congrArg Additive.ofMul (Num.mkHom_apply a).symm))
+  congr 1
+  rw [AddEquiv.symm_apply_eq, MulEquiv.toAdditive_apply_apply, toMul_ofMul,
+    MulEquiv.ofBijective_apply, Num.mkHom_apply]
 
 /-- The identification `ℤ ≃+ Num ℙ²` sends `m` to the numerical class of `𝒪(m)`. -/
 @[simp]

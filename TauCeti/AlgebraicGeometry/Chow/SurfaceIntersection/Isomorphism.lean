@@ -17,7 +17,7 @@ preserved by pullback along an isomorphism of schemes over the ground field `k`.
 isomorphism `e : X ≅ X'` of proper schemes of dimension at most two over `k` induces an isometry
 `Pic(X') ≃ Pic(X)` of their intersection forms.
 
-For integral projective schemes with factorial local rings, such as smooth projective surfaces,
+For integral proper schemes with factorial local rings, such as smooth projective surfaces,
 this file shows that the isometry transports the lattices attached to a Weil divisor `Y'` on `X'`
 (`TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Boundary`) to those of its pullback
 `Y = e^* Y'`, so that they are invariants of the pair `(X', Y')` up to isomorphism of pairs:
@@ -127,8 +127,8 @@ end Isometry
 section BoundaryIsometry
 
 variable (k : Type u) [Field k] {X X' : Scheme.{u}} [X.Over (Spec (.of k))]
-  [X'.Over (Spec (.of k))] [X.IsProjectiveOver k] [IsIntegral X] [IsNoetherian X]
-  [∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk x)] [X'.IsProjectiveOver k]
+  [X'.Over (Spec (.of k))] [IsProper (X ↘ Spec (.of k))] [IsProper (X' ↘ Spec (.of k))]
+  [IsIntegral X] [IsNoetherian X] [∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk x)]
   [IsIntegral X'] [IsNoetherian X'] [∀ x : X', UniqueFactorizationMonoid (X'.presheaf.stalk x)]
   (e : X ≅ X') [e.hom.IsOver (Spec (.of k))] (hX : topologicalKrullDim X ≤ 2)
   (hX' : topologicalKrullDim X' ≤ 2)
