@@ -78,6 +78,7 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ϱ : ℕ}
 
 /-- At every infinite place `v`, `S.ratToInf Φ u v` lies in the real Bessel unipotent group if and
 only if `u` belongs to the rational Bessel unipotent group `U(E)`. -/
+@[simp high] -- before the general `mem_besselU`
 theorem ratToInf_apply_mem_besselU_iff (Φ : CMType E)
     {u : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (S.N : E)))} (v : InfinitePlace E) :
     S.ratToInf Φ u v ∈ besselU ϱ (middleGram (κ := κ) (1 : ℂ)) ↔
