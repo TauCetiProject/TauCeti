@@ -13,10 +13,10 @@ import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
 /-!
 # Measurability of strict interlacing
 
-Let `α` be a preorder with a topology in which `≤` is closed, and with a σ-algebra that contains the
-open sets. For a fixed `η`, the tuples `θ` with `θᵢ₊₁ < ηᵢ < θᵢ` for every `i < n` form a
-measurable set. If the topology is second countable, then so do the pairs `(η, θ)` with this
-property.
+Let `α` be a preorder with a topology and with a σ-algebra that contains the open sets. If the
+principal upper and lower sets of `α` are closed, then for a fixed `η` the tuples `θ` with
+`θᵢ₊₁ < ηᵢ < θᵢ` for every `i < n` form a measurable set. If the topology is second countable and
+the relation `≤` is closed, then so do the pairs `(η, θ)` with this property.
 
 ## Main results
 
@@ -31,12 +31,11 @@ open Set
 
 namespace TauCeti
 
-variable {α : Type*} [TopologicalSpace α] [Preorder α] [OrderClosedTopology α]
-  [MeasurableSpace α] [OpensMeasurableSpace α]
+variable {α : Type*} [TopologicalSpace α] [Preorder α] [MeasurableSpace α] [OpensMeasurableSpace α]
 
 /-- The set of strictly interlacing pairs is measurable. -/
-theorem measurableSet_strictInterlacingPairs [SecondCountableTopology α] (n : ℕ) :
-    MeasurableSet (strictInterlacingPairs α n) := by
+theorem measurableSet_strictInterlacingPairs [OrderClosedTopology α] [SecondCountableTopology α]
+    (n : ℕ) : MeasurableSet (strictInterlacingPairs α n) := by
   have hset : strictInterlacingPairs α n =
       ⋂ i, {z | z.2 i.succ < z.1 i} ∩ {z | z.1 i < z.2 i.castSucc} := by
     ext z
@@ -46,7 +45,8 @@ theorem measurableSet_strictInterlacingPairs [SecondCountableTopology α] (n : �
     (measurableSet_lt_of_preorder (by fun_prop) (by fun_prop))
 
 /-- The tuples that a fixed `η` strictly interlaces in decreasing order form a measurable set. -/
-theorem measurableSet_setOf_strictInterlacing_right {n : ℕ} (η : Fin n → α) :
+theorem measurableSet_setOf_strictInterlacing_right [ClosedIciTopology α] [ClosedIicTopology α]
+    {n : ℕ} (η : Fin n → α) :
     MeasurableSet {θ : Fin (n + 1) → α | ∀ i, θ i.succ < η i ∧ η i < θ i.castSucc} := by
   simp only [lt_iff_le_not_ge, ofPred_forall, ofPred_and]
   exact .iInter fun i ↦

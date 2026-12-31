@@ -49,7 +49,8 @@ proves the results that do not depend on the choice of the weight.
   measure when `w` is nonnegative and the partition function is positive.
 * `TauCeti.Probability.oneBodyBetaEnsemble_zero_size`: the ensemble without particles.
 * `TauCeti.Probability.oneBodyBetaEnsemble_zero_left`: for `β = 0` and an almost everywhere
-  nonnegative weight `w` the particles are independent, each with the density `w / ∫ w`.
+  nonnegative weight `w` the ensemble is the product of copies of the measure with the density
+  `w / ∫ w`. So for `0 < ∫ w` the particles are independent, each with this density.
 * `TauCeti.Probability.measurePreserving_comp_perm_oneBodyBetaEnsemble`: permutation invariance.
 * `TauCeti.Probability.oneBodyBetaEnsemble_setOf_strictAnti`: the strictly decreasing chamber has
   mass `1 / n!` when the ensemble is a probability measure, and then
@@ -151,10 +152,11 @@ theorem oneBodyBetaEnsemble_zero_size (β : ℝ) (w : ℝ → ℝ) :
   have h (y : Fin 0 → ℝ) : oneBodyBetaWeight β w 0 y = 1 := by simp [oneBodyBetaWeight_def]
   simp [oneBodyBetaEnsemble_def, oneBodyBetaPartition_def, h, Measure.volume_pi_eq_dirac 0]
 
-/-- Without interaction, that is for `β = 0`, the particles of the beta ensemble with an almost
-everywhere nonnegative one-particle weight `w` are independent: the ensemble is the product of `n`
-copies of the measure with the density `w(t) / ∫ w`. If `w` is not integrable, or has integral zero,
-then this measure is zero, and so is the ensemble as soon as there is a particle. -/
+/-- Without interaction, that is for `β = 0`, the beta ensemble with an almost everywhere
+nonnegative one-particle weight `w` is the product of `n` copies of the measure with the density
+`w(t) / ∫ w`. If `0 < ∫ w`, then this measure is a probability measure, so the particles are
+independent and each has this law. Otherwise `w` is not integrable or has integral zero; then the
+measure is zero, and so is the ensemble as soon as there is a particle. -/
 theorem oneBodyBetaEnsemble_zero_left (hw : 0 ≤ᵐ[volume] w) (n : ℕ) :
     oneBodyBetaEnsemble 0 w n =
       Measure.pi fun _ ↦ volume.withDensity fun t ↦ ENNReal.ofReal ((∫ s, w s)⁻¹ * w t) := by
