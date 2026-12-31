@@ -69,6 +69,8 @@ verified on a topological manifold.
   property for every open subset of a second-countable `M`.
 * `TauCeti.mayerVietoris_induction_extChartAt_of_directed`: the same for every `M`, for a property
   which is also stable under directed unions.
+* `TauCeti.image_extChartAt_of_eq_inter_preimage`: the image of such a chart domain under the
+  extended chart is `C ∩ range I`.
 
 ## References
 
@@ -237,6 +239,19 @@ theorem mayerVietoris_induction_extChartAt_of_directed [LocallyCompactSpace E]
     (Opens.mem_sup.2 (Or.inr ⟨hxU, mem_chart_source H x⟩))
 
 omit [NormedSpace ℝ E] in
+/-- The extended chart at `x` maps the chart domain
+`U = (chartAt H x).source ∩ (extChartAt I x)⁻¹' C` onto `C ∩ range I`, if `C ∩ range I` lies in the
+target of the extended chart. This is the image of a base case of Mayer–Vietoris induction over
+convex chart domains (`TauCeti.mayerVietoris_induction_extChartAt`). -/
+theorem image_extChartAt_of_eq_inter_preimage {x : M} {C : Set E} {U : Set M}
+    (hCt : C ∩ range I ⊆ (extChartAt I x).target)
+    (hU : U = (chartAt H x).source ∩ extChartAt I x ⁻¹' C) :
+    extChartAt I x '' U = C ∩ range I := by
+  rw [hU, ← extChartAt_source I, image_inter_preimage, (extChartAt I x).image_source_eq_target]
+  exact Subset.antisymm (fun y hy ↦ ⟨hy.2, extChartAt_target_subset_range x hy.1⟩)
+    fun y hy ↦ ⟨hCt hy, hy.1⟩
+
+omit [NormedSpace ℝ E] in
 /-- On a charted space over the model space `E` itself, the chart at `x` restricted to the convex
 chart domain `U = (chartAt E x).source ∩ (extChartAt 𝓘(𝕜, E) x)⁻¹' C` has range `C`. -/
 theorem range_domRestrict_chartAt_of_eq_inter_preimage {N : Type*} [TopologicalSpace N]
@@ -244,9 +259,7 @@ theorem range_domRestrict_chartAt_of_eq_inter_preimage {N : Type*} [TopologicalS
     (hCt : C ∩ range 𝓘(𝕜, E) ⊆ (extChartAt 𝓘(𝕜, E) x).target)
     (hU : U = (chartAt E x).source ∩ extChartAt 𝓘(𝕜, E) x ⁻¹' C) :
     range (U.domRestrict (chartAt E x)) = C := by
-  have hCt' : C ⊆ (chartAt E x).target := fun y hy ↦ by simpa using hCt ⟨hy, mem_range_self y⟩
-  simp only [range_domRestrict, hU, extChartAt_coe, modelWithCornersSelf_coe, Function.id_comp]
-  rw [image_inter_preimage, (chartAt E x).image_source_eq_target, inter_eq_right.2 hCt']
+  simpa using image_extChartAt_of_eq_inter_preimage hCt hU
 
 /-- On a charted space over the model space `E` itself, the chart at `x` restricted to the convex
 chart domain `U = (chartAt E x).source ∩ (extChartAt 𝓘(𝕜, E) x)⁻¹' C`, for a convex open `C`, is

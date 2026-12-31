@@ -17,10 +17,11 @@ import TauCeti.Geometry.Manifold.MayerVietoris
 
 Let `S` be an affinely stable subcomplex of the singular simplicial set of a manifold `M`, such as
 the smooth singular simplices, or the Lipschitz singular simplices for a Riemannian distance. This
-file proves that the chains of the simplices in `S` include into singular chains by a
-quasi-isomorphism over every open set of `M`, as soon as they do so over the nonempty open sets
-which lie in the domain of an extended chart and have convex image under it. On such a set the
-comparison is usually checked by a contraction along straight lines in the chart.
+file proves that, with coefficients in an abelian category with exact countable coproducts, the
+chains of the simplices in `S` include into singular chains by a quasi-isomorphism over every open
+set of `M`, as soon as they do so over the nonempty open sets which lie in the domain of an extended
+chart and have convex image under it. On such a set the comparison is usually checked by a
+contraction along straight lines in the chart.
 
 The proof is Mayer–Vietoris induction over convex chart domains
 (`TauCeti.mayerVietoris_induction_extChartAt`), with the steps for the union of two open sets and
@@ -45,10 +46,10 @@ universe u v w
 namespace TauCeti
 
 /-- **From convex chart domains to all open sets.** Let `M` be a second-countable locally compact
-Hausdorff charted space and `S` an affinely stable subcomplex of its singular simplices. If the
-chains of the simplices in `S` include into singular chains by a quasi-isomorphism over the nonempty
-open sets in the domain of an extended chart whose image under it is convex, then they do so over
-every open set. -/
+Hausdorff charted space and `S` an affinely stable subcomplex of its singular simplices, and take
+coefficients in an abelian category with exact countable coproducts. If the chains of the simplices
+in `S` include into singular chains by a quasi-isomorphism over the nonempty open sets in the domain
+of an extended chart whose image under it is convex, then they do so over every open set. -/
 theorem quasiIso_chainComplexMap_preimage_subtypeVal_ι_of_extChartAt
     {𝕜 : Type*} [NontriviallyNormedField 𝕜] {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
     [NormedSpace ℝ E] {H : Type*} [TopologicalSpace H] (I : ModelWithCorners 𝕜 E H)
@@ -68,14 +69,8 @@ theorem quasiIso_chainComplexMap_preimage_subtypeVal_ι_of_extChartAt
     (fun s hs ↦ quasiIso_chainComplexMap_preimage_subtypeVal_ι_iSup_nat R S s fun i j ↦ hs i j) U
   · have : IsEmpty (of ((⊥ : Opens M) : Set M)) := Subtype.isEmpty_false
     exact quasiIso_chainComplexMap_ι_of_isEmpty R _
-  · rw [← extChartAt_source I] at hU
-    refine h x U (hU.trans_subset inter_subset_left) ?_ hne
-    -- The image of the chart domain defined by `C` is the convex set `C ∩ range I`.
-    have himage : extChartAt I x '' U = C ∩ range I := by
-      rw [hU, image_inter_preimage, (extChartAt I x).image_source_eq_target]
-      exact Subset.antisymm (fun y hy ↦ ⟨hy.2, extChartAt_target_subset_range x hy.1⟩)
-        fun y hy ↦ ⟨hCt hy, hy.1⟩
-    rw [himage]
+  · refine h x U (hU.trans_subset (inter_subset_left.trans (extChartAt_source I x).ge)) ?_ hne
+    rw [image_extChartAt_of_eq_inter_preimage hCt hU]
     exact hC.inter I.convex_range
 
 end TauCeti

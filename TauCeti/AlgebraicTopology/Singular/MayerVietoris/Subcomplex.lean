@@ -29,10 +29,12 @@ property.
   bicartesian square, and so do their intersections with the simplices belonging to `S`. Comparing
   the two Mayer–Vietoris sequences gives a quasi-isomorphism on the chains of simplices lying in
   `U` or in `V`, and the small-chain theorems identify it with the comparison over `W`.
-* If the members of a family of pairwise disjoint open sets are good, so is their union: a simplex
-  is connected, so it lies in a single member.
+* If coproducts over the index set are exact in the coefficient category and the members of a family
+  of pairwise disjoint open sets are good, so is their union: a simplex is connected, so it lies in
+  a single member, and the chains over the union are the coproduct of those over the members.
 
-On a manifold, `TauCeti.quasiIso_chainComplexMap_preimage_subtypeVal_ι_of_extChartAt` in
+On a manifold, for coefficients with exact countable coproducts,
+`TauCeti.quasiIso_chainComplexMap_preimage_subtypeVal_ι_of_extChartAt` in
 `TauCeti.AlgebraicTopology.Singular.MayerVietoris.Manifold` concludes that all open sets are good
 once those with convex image in a chart are.
 

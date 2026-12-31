@@ -31,10 +31,10 @@ coefficient category, as for modules over a ring, so is smooth singular homology
 (`TauCeti.isColimitCofanSmoothSingularHomologyOpens`). Ordinary singular chains and homology
 decompose in the same way (`TauCeti.isColimitCofanSingularChainComplexOpens`).
 
-If the inclusion of smooth chains into singular chains is a quasi-isomorphism on every `s i`, then
-it is one on the union. This is a case of
-`TauCeti.quasiIso_chainComplexMap_preimage_subtypeVal_ι_iSup`, which holds for every subcomplex of
-the singular simplices of `M`.
+If coproducts indexed by `ι` are exact in the coefficient category and the inclusion of smooth
+chains into singular chains is a quasi-isomorphism on every `s i`, then it is one on the union. This
+is a case of `TauCeti.quasiIso_chainComplexMap_preimage_subtypeVal_ι_iSup`, which holds under the
+same condition for every subcomplex of the singular simplices of `M`.
 
 The index type lives in the universe of `M`, as for the additivity of singular chains.
 
