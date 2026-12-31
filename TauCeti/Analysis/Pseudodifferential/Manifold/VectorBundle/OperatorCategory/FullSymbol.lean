@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.FilteredAlgebra.PrincipalSymbol
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.OperatorCategory.Basic
 public import TauCeti.CategoryTheory.Preadditive.MorphismIdeal.Linear
-import TauCeti.CategoryTheory.Linear.Endomorphism
+import TauCeti.CategoryTheory.Preadditive.MorphismIdeal.Endomorphism
 
 /-!
 # The full symbol category of pseudodifferential operators between vector bundles
@@ -31,7 +32,8 @@ it kills the operators of order `-∞` (`TauCeti.MorphismIdeal.exists_quotientFu
   (`TauCeti.PseudodifferentialCat.isSectionClassicalElliptic_iff_exists_fullSymbol_iso`): the
   inverse is the full symbol of a parametrix.
 * **One bundle.** The endomorphism algebra of `E` in the full symbol category is the full symbol
-  algebra `Ψ^ℝ(E) / Ψ^{-∞}(E)` (`TauCeti.PseudodifferentialCat.fullSymbolEndAlgEquiv`).
+  algebra `Ψ^ℝ(E) / Ψ^{-∞}(E)` (`TauCeti.PseudodifferentialCat.fullSymbolEndAlgEquiv`), with the
+  same full symbols of order `m`.
 
 ## References
 
@@ -72,9 +74,8 @@ theorem fullSymbol_map_comp_map_eq_id_iff {f : X ⟶ Y} {g : Y ⟶ X} :
     (fullSymbol n M).map f ≫ (fullSymbol n M).map g = 𝟙 _ ↔
       g.toLinearMap ∘ₗ f.toLinearMap - LinearMap.id ∈
         sectionSmoothingPseudodifferentialOperators := by
-  rw [← (fullSymbol n M).map_comp, ← (fullSymbol n M).map_id,
-    MorphismIdeal.quotientFunctor_map_eq_iff, mem_smoothingIdeal_hom_iff, toLinearMap_sub,
-    toLinearMap_comp, toLinearMap_id]
+  rw [MorphismIdeal.quotientFunctor_map_comp_map_eq_id_iff, mem_smoothingIdeal_hom_iff,
+    toLinearMap_sub, toLinearMap_comp, toLinearMap_id]
 
 /-! ### Orders of full symbols -/
 
@@ -184,44 +185,50 @@ private theorem endFullSymbol_surjective (X : PseudodifferentialCat.{u, v, w} n 
     Function.Surjective (endFullSymbol X) :=
   sectionClassicalFullSymbol_surjective.comp (endAlgEquiv X).surjective
 
-/-- The full symbols in the full symbol category and in the full symbol algebra have the same
-kernel, the operators of order `-∞`. -/
-private theorem ker_mapEndAlgHom_fullSymbol (X : PseudodifferentialCat.{u, v, w} n M) :
-    RingHom.ker ((fullSymbol n M).mapEndAlgHom ℂ X : End X →+* End ((fullSymbol n M).obj X)) =
-      RingHom.ker (endFullSymbol X :
-        End X →+* SectionClassicalFullSymbolAlgebra n M X.ModelFiber X.Fiber) := by
-  ext f
-  have h : endFullSymbol X f = 0 ↔
-      f.asHom.toLinearMap ∈ sectionSmoothingPseudodifferentialOperators := by
-    rw [endFullSymbol, AlgHom.comp_apply, sectionClassicalFullSymbol_eq_zero_iff]
-    simp
-  rw [RingHom.mem_ker, RingHom.mem_ker, RingHom.coe_coe, RingHom.coe_coe, h, End.ext_iff,
-    Functor.mapEndAlgHom_asHom, End.zero_asHom, MorphismIdeal.quotientFunctor_map_eq_zero_iff,
-    mem_smoothingIdeal_hom_iff]
+private theorem endFullSymbol_eq_zero_iff (f : End X) :
+    endFullSymbol X f = 0 ↔ f.asHom ∈ (smoothingIdeal n M).hom X X := by
+  rw [endFullSymbol, AlgHom.comp_apply, sectionClassicalFullSymbol_eq_zero_iff]
+  simp
 
 /-- **The endomorphism algebra of a bundle `X` in the full symbol category is its full symbol
 algebra** `Ψ^ℝ(X) / Ψ^{-∞}(X)`. -/
 def fullSymbolEndAlgEquiv (X : PseudodifferentialCat.{u, v, w} n M) :
     End ((fullSymbol n M).obj X) ≃ₐ[ℂ]
       SectionClassicalFullSymbolAlgebra n M X.ModelFiber X.Fiber :=
-  ((Ideal.quotientKerAlgEquivOfSurjective
-    (((fullSymbol n M).mapEndAlgHom_surjective_iff ℂ X).2
-      (fullSymbol n M).map_surjective)).symm.trans
-      (Ideal.quotientEquivAlgOfEq ℂ (ker_mapEndAlgHom_fullSymbol X))).trans
-        (Ideal.quotientKerAlgEquivOfSurjective (endFullSymbol_surjective X))
+  (smoothingIdeal n M).endAlgEquivOfSurjective (endFullSymbol X) (endFullSymbol_surjective X)
+    endFullSymbol_eq_zero_iff
 
 /-- The identification of the endomorphisms of a bundle in the full symbol category with its full
 symbol algebra sends the full symbol of an operator to its full symbol. -/
 @[simp]
 theorem fullSymbolEndAlgEquiv_of_map (f : X ⟶ X) :
     fullSymbolEndAlgEquiv X (End.of ((fullSymbol n M).map f)) =
-      sectionClassicalFullSymbol n M X.ModelFiber X.Fiber (endAlgEquiv X (End.of f)) := by
-  have h : End.of ((fullSymbol n M).map f) = (fullSymbol n M).mapEndAlgHom ℂ X (End.of f) :=
-    End.ext ((fullSymbol n M).mapEndAlgHom_asHom ℂ X (End.of f)).symm
-  rw [h, fullSymbolEndAlgEquiv, AlgEquiv.trans_apply, AlgEquiv.trans_apply,
-    Ideal.quotientKerAlgEquivOfSurjective_symm_apply, Ideal.quotientEquivAlgOfEq_mk,
-    Ideal.quotientKerAlgEquivOfSurjective_mk, endFullSymbol, AlgHom.comp_apply]
-  rfl -- `(endAlgEquiv X).toAlgHom` is `endAlgEquiv X` as a function
+      sectionClassicalFullSymbol n M X.ModelFiber X.Fiber (endAlgEquiv X (End.of f)) :=
+  MorphismIdeal.endAlgEquivOfSurjective_of_map ..
+
+/-- The inverse identification sends the full symbol of an operator in the full symbol algebra to
+its full symbol in the full symbol category. -/
+@[simp]
+theorem fullSymbolEndAlgEquiv_symm_sectionClassicalFullSymbol
+    (P : sectionClassicalPseudodifferentialRealOrderAlgebra n M X.ModelFiber X.Fiber) :
+    (fullSymbolEndAlgEquiv X).symm (sectionClassicalFullSymbol n M X.ModelFiber X.Fiber P) =
+      End.of ((fullSymbol n M).map ((endAlgEquiv X).symm P).asHom) := by
+  rw [AlgEquiv.symm_apply_eq, fullSymbolEndAlgEquiv_of_map]
+  exact congrArg _ ((endAlgEquiv X).apply_symm_apply P).symm
+
+/-- **The identification with the full symbol algebra preserves orders.** An endomorphism of a
+bundle in the full symbol category has order `m` exactly when the corresponding element of the full
+symbol algebra does. -/
+@[simp]
+theorem fullSymbolEndAlgEquiv_mem_sectionClassicalFullSymbolsOfOrder_iff
+    {a : End ((fullSymbol n M).obj X)} :
+    fullSymbolEndAlgEquiv X a ∈ sectionClassicalFullSymbolsOfOrder n M X.ModelFiber X.Fiber m ↔
+      a.asHom ∈ fullSymbolsOfOrder m X X := by
+  obtain ⟨f, hf⟩ := (fullSymbol n M).map_surjective a.asHom
+  obtain rfl : End.of ((fullSymbol n M).map f) = a := End.ext hf
+  rw [fullSymbolEndAlgEquiv_of_map, sectionClassicalFullSymbol_mem_fullSymbolsOfOrder_iff,
+    coe_endAlgEquiv_apply]
+  exact mem_homOfOrder_iff.symm.trans fullSymbol_map_mem_fullSymbolsOfOrder_iff.symm
 
 end PseudodifferentialCat
 

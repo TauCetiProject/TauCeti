@@ -9,6 +9,7 @@ public import Mathlib.Algebra.DirectSum.Internal
 public import Mathlib.RingTheory.Congruence.Basic
 public import Mathlib.RingTheory.FilteredAlgebra.Basic
 public import Mathlib.RingTheory.TwoSidedIdeal.Basic
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Parametrix
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.RealOrder
 
 /-!
