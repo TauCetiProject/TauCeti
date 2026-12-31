@@ -8,9 +8,11 @@ module
 public import Mathlib.RingTheory.Henselian
 public import TauCeti.FieldTheory.Galois.Restriction
 public import TauCeti.RingTheory.LocalRing.Herbrand.AbsoluteGaloisGroup
+public import TauCeti.RingTheory.LocalRing.Herbrand.TransitionFunction
 public import TauCeti.RingTheory.DiscreteValuationRing.Herbrand.IntegralClosure
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Basic
 import TauCeti.FieldTheory.Galois.FiniteLevel
+import TauCeti.GroupTheory.Index.Basic
 import TauCeti.RingTheory.DiscreteValuationRing.IntegralClosure.Basic
 import TauCeti.RingTheory.IntegralClosure.Action.Basic
 import TauCeti.RingTheory.LocalRing.RamificationGroup.Graded
@@ -61,6 +63,17 @@ ramification group is **pro-`p`**, and trivial in residue characteristic zero; w
 field is perfect these are statements about wild inertia `P_K`. Over an imperfect residue field they
 concern only the elements restricting into every `G_1`, which need not be all of wild inertia.
 
+For a field `L` between `K` and a finite Galois level `M`, the transition function
+`ψ_{L/K} = φ_{M/L} ∘ ψ_{M/K}` satisfies Serre's integral formula
+`ψ_{L/K}(u) = (1 / f) ∫_0^u [Gal(M/K) : Gal(M/K)^t Gal(M/L)] dt`
+(`TauCeti.IsLocalRing.herbrandFun_inverseHerbrandFun_eq_integral_div_finrank`). Restriction to `M`
+is surjective with kernel inside the subgroup `G_L` of `G_K` fixing `L`, and it maps `G_K^t` onto
+`Gal(M/K)^t`, so the preimage of `Gal(M/K)^t Gal(M/L)` is `G_K^t G_L` and the two indices agree
+(`ValuationSubring.index_absoluteUpperRamificationGroup_sup_fixingSubgroup`). This gives the
+**absolute form of the integral formula**, `ψ_{L/K}(u) = (1 / f) ∫_0^u [G_K : G_K^t G_L] dt`, whose
+integrand no longer refers to `M`; at `t = 0` the index `[G_K : G_K^0 G_L]` is the residue degree
+`f = f(L/K)`.
+
 ## Main results
 
 * `ValuationSubring.map_subtype_upperRamificationGroup_decompositionSubgroup`: over a henselian
@@ -88,6 +101,12 @@ concern only the elements restricting into every `G_1`, which need not be all of
   pro-`p`, for `p` the residue characteristic.
 * `ValuationSubring.absoluteFirstRamificationGroup_eq_bot_of_charZero`: the absolute first
   ramification group is trivial in residue characteristic zero.
+* `ValuationSubring.index_absoluteUpperRamificationGroup_sup_fixingSubgroup`:
+  `[G_K : G_K^t G_L]` is the corresponding index at any finite Galois level containing `L`.
+* `ValuationSubring.index_absoluteUpperRamificationGroup_zero_sup_fixingSubgroup_eq_finrank`:
+  `[G_K : G_K^0 G_L]` is the residue degree `f(L/K)`.
+* `ValuationSubring.herbrandFun_inverseHerbrandFun_eq_integral_index_sup_fixingSubgroup` and its
+  `_div_finrank` form: the absolute form of Serre's integral formula for `ψ_{L/K}`.
 
 ## References
 
@@ -387,5 +406,148 @@ theorem topologicalClosure_iSup_absoluteUpperRamificationGroup :
     exact O.mem_absoluteFirstRamificationGroup_iff.mp hσ M
   rw [← map_restrictNormalHom_absoluteUpperRamificationGroup O M w] at hσM
   exact Subgroup.map_mono (le_iSup_of_le (⟨w, hw⟩ : Set.Ioi (0 : ℝ)) le_rfl) hσM
+
+section IntegralFormula
+
+variable (M : FiniteGaloisIntermediateField K (AlgebraicClosure K))
+  {L : IntermediateField K (AlgebraicClosure K)} (hLM : L ≤ M.toIntermediateField)
+
+/-- **`[G_K : G_K^t G_L]` is computed at any finite Galois level containing `L`.** Let `O` be a
+valuation subring of `AlgebraicClosure K` whose trace on `K` is a henselian (for instance complete)
+discrete valuation ring with perfect residue field, and let `L ≤ M` with `M` finite Galois. Then for
+every real `t`, the index in `G_K` of the join of `G_K^t` with the subgroup `G_L` fixing `L` is the
+index of the join of the upper ramification group `D_M^t` with the subgroup `Gal(M/L)` fixing `L`,
+in the decomposition group `D_M` of `O ∩ M` (here all of `Gal(M/K)`) acting on `O ∩ M`. -/
+theorem index_absoluteUpperRamificationGroup_sup_fixingSubgroup (t : ℝ) :
+    (absoluteUpperRamificationGroup K O t ⊔ L.fixingSubgroup).index =
+      (upperRamificationGroup
+          ((O.comap (algebraMap M (AlgebraicClosure K))).decompositionSubgroup K)
+          (O.comap (algebraMap M (AlgebraicClosure K))) t ⊔
+        (IntermediateField.restrict hLM).fixingSubgroup.subgroupOf
+          ((O.comap (algebraMap M (AlgebraicClosure K))).decompositionSubgroup K)).index := by
+  set D := (O.comap (algebraMap M (AlgebraicClosure K))).decompositionSubgroup K
+  have hD : D = ⊤ := decompositionSubgroup_eq_top_of_comap_eq O.comap_comap_algebraMap
+  -- `G_L` is the preimage of `Gal(M/L)` under the surjective restriction to `M`
+  have hL : L.fixingSubgroup = (IntermediateField.restrict hLM).fixingSubgroup.comap
+      (AlgEquiv.restrictNormalHom (F := K) (K₁ := AlgebraicClosure K) M.toIntermediateField) := by
+    rw [← IntermediateField.fixingSubgroup_lift, IntermediateField.lift_restrict]
+  refine (congrArg (fun H ↦ (absoluteUpperRamificationGroup K O t ⊔ H).index) hL).trans <|
+    (Subgroup.index_sup_comap_of_surjective (G := Field.absoluteGaloisGroup K)
+      (AlgEquiv.restrictNormalHom_surjective _) _ _).trans <|
+    (congrArg (fun H ↦ (H ⊔ (IntermediateField.restrict hLM).fixingSubgroup).index)
+      (map_restrictNormalHom_absoluteUpperRamificationGroup O M t)).trans ?_
+  -- `D = ⊤`, so a subgroup of `D` has the same index as its image in `Gal(M/K)`
+  symm
+  rw [← mul_one (Subgroup.index _), ← Subgroup.index_eq_one.mpr hD, ← Subgroup.index_map_subtype,
+    Subgroup.map_sup, Subgroup.subgroupOf_map_subtype,
+    inf_of_le_left (_root_.le_top.trans_eq hD.symm)]
+
+/-- The index in `G_K` of the join of the inertia group `G_K^0` with `G_L` is the index of the join
+of the lower ramification group `D_0` with `Gal(M/L)` in the decomposition group `D_M` of
+`O ∩ M`. -/
+private theorem index_absoluteUpperRamificationGroup_zero_sup_fixingSubgroup :
+    (absoluteUpperRamificationGroup K O 0 ⊔ L.fixingSubgroup).index =
+      (ramificationGroup ((O.comap (algebraMap M (AlgebraicClosure K))).decompositionSubgroup K)
+          (O.comap (algebraMap M (AlgebraicClosure K))) 0 ⊔
+        (IntermediateField.restrict hLM).fixingSubgroup.subgroupOf
+          ((O.comap (algebraMap M (AlgebraicClosure K))).decompositionSubgroup K)).index := by
+  rw [index_absoluteUpperRamificationGroup_sup_fixingSubgroup O M hLM,
+    upperRamificationGroup_of_le_zero _ _ le_rfl, ← Int.cast_zero, ramificationGroupReal_intCast]
+
+/-- **The normalizing index is the residue degree.** In the setting of
+`ValuationSubring.index_absoluteUpperRamificationGroup_sup_fixingSubgroup`, the index in `G_K` of
+the join of the inertia group `G_K^0` with `G_L` is the residue degree `f(L/K)`: the degree over the
+residue field of `O ∩ K` of the residue field of the integer ring of `L`, read as the fixed ring of
+`Gal(M/L)` in `O ∩ M`. -/
+theorem index_absoluteUpperRamificationGroup_zero_sup_fixingSubgroup_eq_finrank :
+    (absoluteUpperRamificationGroup K O 0 ⊔ L.fixingSubgroup).index =
+      Module.finrank
+        (ResidueField ((O.comap (algebraMap M (AlgebraicClosure K))).comap (algebraMap K M)))
+        (ResidueField (FixedPoints.subalgebra
+          ((O.comap (algebraMap M (AlgebraicClosure K))).comap (algebraMap K M))
+          (O.comap (algebraMap M (AlgebraicClosure K)))
+          ((IntermediateField.restrict hLM).fixingSubgroup.subgroupOf
+            ((O.comap (algebraMap M (AlgebraicClosure K))).decompositionSubgroup K)))) := by
+  set B := O.comap (algebraMap M (AlgebraicClosure K))
+  set A := B.comap (algebraMap K M)
+  set D := B.decompositionSubgroup K
+  have hA : A = O.comap (algebraMap K (AlgebraicClosure K)) := O.comap_comap_algebraMap
+  have hD : D = ⊤ := decompositionSubgroup_eq_top_of_comap_eq hA
+  have : PerfectField (ResidueField A) := hA ▸ inferInstance
+  -- the `D`-invariants of `O ∩ M` are `O ∩ K`, as `D` is all of `Gal(M/K)`
+  have : Algebra.IsInvariant A B D := ⟨fun x hx ↦ by
+    obtain ⟨y, hy⟩ := Algebra.IsInvariant.isInvariant (A := K) (G := Gal(M/K)) (x : M)
+      fun σ ↦ congrArg Subtype.val (hx ⟨σ, hD ▸ Subgroup.mem_top σ⟩)
+    exact ⟨⟨y, mem_comap.2 (hy ▸ x.property)⟩, Subtype.ext <| (coe_algebraMap_comap _).trans hy⟩⟩
+  -- the residue extension of `O ∩ M` is integral, hence separable over the perfect residue field
+  have : Algebra.IsIntegral A B := Algebra.IsInvariant.isIntegral A B D
+  have : Algebra.IsIntegral B (ResidueField B) :=
+    .of_surjective (Algebra.ofId B (ResidueField B)) residue_surjective
+  have : Algebra.IsIntegral A (ResidueField B) := .trans B
+  have : Algebra.IsIntegral (ResidueField A) (ResidueField B) := .tower_top A
+  have := Algebra.isSeparable_tower_bot_of_isSeparable (ResidueField A)
+    (ResidueField (FixedPoints.subalgebra A B
+      ((IntermediateField.restrict hLM).fixingSubgroup.subgroupOf D))) (ResidueField B)
+  rw [index_absoluteUpperRamificationGroup_zero_sup_fixingSubgroup O M hLM,
+    index_ramificationGroup_zero_sup_eq_finSepDegree A,
+    Field.finSepDegree_eq_finrank_of_isSeparable]
+
+/-- **The integral formula for `ψ_{L/K}`, normalized absolute form.** Let `O` be a valuation
+subring of `AlgebraicClosure K` whose trace on `K` is a henselian (for instance complete) discrete
+valuation ring with perfect residue field, let `L ≤ M` with `M` finite Galois, and let
+`ψ_{L/K} = φ_{M/L} ∘ ψ_{M/K}` be the transition function of `L/K` computed at `M`, for
+`Gal(M/L) ≤ D_M` with `D_M` the decomposition group of `O ∩ M` (here all of `Gal(M/K)`) acting on
+`O ∩ M`. Then
+
+`ψ_{L/K}(u) = ∫_0^u [G_K : G_K^t G_L] / [G_K : G_K^0 G_L] dt`
+
+for every real `u`, where `G_L` is the subgroup of `G_K` fixing `L`: the integrand does not depend
+on `M`. The normalizing index is the residue degree `f(L/K)`
+(`ValuationSubring.index_absoluteUpperRamificationGroup_zero_sup_fixingSubgroup_eq_finrank`), which
+gives Serre's form
+`ValuationSubring.herbrandFun_inverseHerbrandFun_eq_integral_index_sup_fixingSubgroup_div_finrank`.
+-/
+theorem herbrandFun_inverseHerbrandFun_eq_integral_index_sup_fixingSubgroup (u : ℝ) :
+    herbrandFun ((IntermediateField.restrict hLM).fixingSubgroup.subgroupOf
+          ((O.comap (algebraMap M (AlgebraicClosure K))).decompositionSubgroup K))
+        (O.comap (algebraMap M (AlgebraicClosure K)))
+        (inverseHerbrandFun ((O.comap (algebraMap M (AlgebraicClosure K))).decompositionSubgroup K)
+          (O.comap (algebraMap M (AlgebraicClosure K))) u) =
+      ∫ t in (0 : ℝ)..u, ((absoluteUpperRamificationGroup K O t ⊔ L.fixingSubgroup).index : ℝ) /
+        (absoluteUpperRamificationGroup K O 0 ⊔ L.fixingSubgroup).index := by
+  rw [herbrandFun_inverseHerbrandFun_eq_integral,
+    index_absoluteUpperRamificationGroup_zero_sup_fixingSubgroup O M hLM]
+  simp only [index_absoluteUpperRamificationGroup_sup_fixingSubgroup O M hLM]
+
+/-- **Serre's integral formula for `ψ_{L/K}`, absolute form.** Let `O` be a valuation subring of
+`AlgebraicClosure K` whose trace on `K` is a henselian (for instance complete) discrete valuation
+ring with perfect residue field, let `L ≤ M` with `M` finite Galois, and let
+`ψ_{L/K} = φ_{M/L} ∘ ψ_{M/K}` be the transition function of `L/K` computed at `M`, for
+`Gal(M/L) ≤ D_M` with `D_M` the decomposition group of `O ∩ M` (here all of `Gal(M/K)`) acting on
+`O ∩ M`. Then
+
+`ψ_{L/K}(u) = (1 / f) ∫_0^u [G_K : G_K^t G_L] dt`
+
+for every real `u`, where `G_L` is the subgroup of `G_K` fixing `L` and `f = f(L/K)` is the degree
+over the residue field of `O ∩ K` of the residue field of the integer ring of `L`, read as the fixed
+ring of `Gal(M/L)` in `O ∩ M`. -/
+theorem herbrandFun_inverseHerbrandFun_eq_integral_index_sup_fixingSubgroup_div_finrank (u : ℝ) :
+    herbrandFun ((IntermediateField.restrict hLM).fixingSubgroup.subgroupOf
+          ((O.comap (algebraMap M (AlgebraicClosure K))).decompositionSubgroup K))
+        (O.comap (algebraMap M (AlgebraicClosure K)))
+        (inverseHerbrandFun ((O.comap (algebraMap M (AlgebraicClosure K))).decompositionSubgroup K)
+          (O.comap (algebraMap M (AlgebraicClosure K))) u) =
+      ∫ t in (0 : ℝ)..u, ((absoluteUpperRamificationGroup K O t ⊔ L.fixingSubgroup).index : ℝ) /
+        Module.finrank
+          (ResidueField ((O.comap (algebraMap M (AlgebraicClosure K))).comap (algebraMap K M)))
+          (ResidueField (FixedPoints.subalgebra
+            ((O.comap (algebraMap M (AlgebraicClosure K))).comap (algebraMap K M))
+            (O.comap (algebraMap M (AlgebraicClosure K)))
+            ((IntermediateField.restrict hLM).fixingSubgroup.subgroupOf
+              ((O.comap (algebraMap M (AlgebraicClosure K))).decompositionSubgroup K)))) := by
+  rw [herbrandFun_inverseHerbrandFun_eq_integral_index_sup_fixingSubgroup O M hLM,
+    index_absoluteUpperRamificationGroup_zero_sup_fixingSubgroup_eq_finrank O M hLM]
+
+end IntegralFormula
 
 end ValuationSubring

@@ -94,7 +94,9 @@ The units of the value group are divisible as soon as, for every prime `ℓ`, ev
 * `ValuationSubring.isCoatom_toSubring`: a proper valuation subring of Krull dimension at most one
   is maximal among proper subrings, by Mathlib’s `ValuationSubring.ofLE` and
   `ValuationSubring.eq_of_lt`; `ValuationSubring.toSubring_ofLE` identifies the underlying overring.
-* `ValuationSubring.isLocalHom_restrict`: a valuation subring dominates its pullback.
+* `ValuationSubring.isLocalHom_restrict`: a valuation subring dominates its pullback;
+  `ValuationSubring.isLocalHom_algebraMap_comap` is the instance form, for the scoped algebra
+  structure `ValuationSubring.algebraComap`.
 * `ValuationSubring.comap_span_singleton_restrict`: divisibility in a pulled-back valuation subring
   is detected after pushing forward, so its quotient by `a` embeds into the quotient by `f a`.
 * `ValuationSubring.under_maximalIdeal_comap`: for the scoped algebra structure
@@ -461,6 +463,11 @@ variable {A f} in
 @[simp]
 theorem coe_algebraMap_comap (x : A.comap f) : ((algebraMap (A.comap f) A x : A) : L) = f x :=
   (rfl)
+
+/-- The algebra map of `algebraComap` is a local homomorphism: a valuation subring dominates its
+pullback. Scoped, like `algebraComap`. -/
+scoped instance isLocalHom_algebraMap_comap : IsLocalHom (algebraMap (A.comap f) A) :=
+  isLocalHom_restrict A f rfl
 
 /-- The maximal ideal of `A` lies over the maximal ideal of the pullback `A.comap f`. -/
 theorem under_maximalIdeal_comap :

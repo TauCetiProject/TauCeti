@@ -62,6 +62,8 @@ elements has no proper subgroup of index less than `p`.
   relative index in `N ⊔ H` as in `H`.
 * `Subgroup.index_sup_eq_mul_index_sup_subgroupOf`: for a normal subgroup `N` and `H' ≤ H`, the
   index of `N ⊔ H'` is that of `N ⊔ H` times that of `N ⊔ H'` read in `H`.
+* `Subgroup.index_sup_comap_of_surjective`: for a surjection `f`, `[G : X ⊔ f⁻¹(Y)]` is
+  `[G' : f(X) ⊔ Y]`.
 * `Subgroup.relIndex_dvd_of_le_comap_of_le_map_sup`: relative-index divisibility for a subgroup
   contained in the join of a homomorphic image and a subgroup that image normalises.
 * `Subgroup.relIndex_eq_index_of_mul_eq_univ`: a subgroup `H` has the same index in a subgroup `K`
@@ -514,6 +516,18 @@ theorem index_sup_eq_mul_index_sup_subgroupOf {N H H' : Subgroup G} [N.Normal] (
       inf_of_le_left hH, sup_comm N H', sup_inf_assoc_of_le_of_normal _ hH, sup_comm]
   rw [hsup, ← relIndex, mul_comm, ← relIndex_sup_left_of_le le_sup_left H,
     relIndex_mul_index (sup_le_sup_left hH _)]
+
+/-- **The index of a join through a surjection.** For a surjective homomorphism `f : G →* G'`, a
+subgroup `X` of `G` and a subgroup `Y` of `G'`, `[G : X ⊔ f⁻¹(Y)] = [G' : f(X) ⊔ Y]`: the join
+contains the kernel of `f`. -/
+@[to_additive
+  /-- **The index of a join through a surjection.** For a surjective homomorphism `f : G →+ G'`,
+  `[G : X ⊔ f⁻¹(Y)] = [G' : f(X) ⊔ Y]`. -/]
+theorem index_sup_comap_of_surjective {G' : Type*} [Group G'] {f : G →* G'}
+    (hf : Function.Surjective f) (X : Subgroup G) (Y : Subgroup G') :
+    (X ⊔ Y.comap f).index = (X.map f ⊔ Y).index := by
+  rw [← index_map_eq _ hf ((f.ker_le_comap Y).trans le_sup_right), map_sup,
+    map_comap_eq_self_of_surjective hf]
 
 /-- The relative index of a normal subgroup `H` in `K` divides its relative index in any larger
 subgroup `L`: `[K : H ⊓ K]` divides `[L : H ⊓ L]`. This is the counterpart, in the right argument,
