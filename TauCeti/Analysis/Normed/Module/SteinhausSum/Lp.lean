@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Module.SteinhausSum.Basic
 public import TauCeti.MeasureTheory.Function.Lp.Iterated
 public import Mathlib.MeasureTheory.Group.Circle
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Pi
 
 /-!
 # Rademacher bounds on Bochner spaces
@@ -66,6 +67,20 @@ private theorem aestronglyMeasurable_sum_circle_smul
     (by fun_prop : Continuous (fun ω : ι → Circle ↦ (ω i : ℂ)))
       |>.aestronglyMeasurable.comp_snd.smul ((hg i).comp_fst)
 
+/-- The joint spatial and phase seminorm of a finite randomized sum equals the spatial
+seminorm of its pointwise Steinhaus moment, in any enumeration of the coefficients.
+The coefficient functions need only be almost everywhere strongly measurable. -/
+theorem eLpNorm_sum_circle_smul_prod_eq_eLpNorm_steinhausMoment
+    {ι : Type*} [Fintype ι] [MeasurableSpace S] {σ : Measure S} {n : ℕ}
+    (e : ι ≃ Fin n) {f : ι → S → X} (hf : ∀ i, AEStronglyMeasurable (f i) σ) (p : ℝ) :
+    eLpNorm (fun z : S × (ι → Circle) ↦ ∑ i, (z.2 i : ℂ) • f i z.1)
+        (.ofReal p) (σ.prod (Measure.pi fun _ ↦ ν)) =
+      eLpNorm (fun x ↦ steinhausMoment p (fun j ↦ f (e.symm j) x)) (.ofReal p) σ := by
+  rw [eLpNorm_prod_eq_eLpNorm_eLpNorm (aestronglyMeasurable_sum_circle_smul f hf),
+    ← eLpNorm_ofReal _ (.of_forall fun _ ↦ steinhausMoment_nonneg _)]
+  exact eLpNorm_congr_ae (.of_forall fun x ↦
+    (independentPhases_pi ν).eLpNorm_sum_smul_eq_ofReal_steinhausMoment e (fun i ↦ f i x) p)
+
 /-- Rademacher bounds lift to diagonal actions on Bochner functions, with the same
 exponent in the spatial and independent phase variables. No integrability is required. -/
 theorem RadBound.eLpNorm_sum_apply_prod_le [MeasurableSpace S] {σ : Measure S}
@@ -87,6 +102,41 @@ theorem RadBound.eLpNorm_sum_apply_prod_le [MeasurableSpace S] {σ : Measure S}
 section Family
 
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α}
+
+/-- Separating the first coordinate in a randomized family costs at most its own
+spatial seminorm. The moment and spatial exponents may differ. -/
+theorem eLpNorm_steinhausMoment_le_add {p : ℝ} (hp : 1 ≤ p) {r : ℝ≥0∞} (hr : 1 ≤ r)
+    {n : ℕ} {g : Fin (n + 1) → α → X} (hg : ∀ i, AEStronglyMeasurable (g i) μ) :
+    eLpNorm (fun x ↦ steinhausMoment p (fun i ↦ g i x)) r μ ≤ eLpNorm (g 0) r μ +
+      eLpNorm (fun x ↦ steinhausMoment p (fun i : Fin n ↦ g i.succ x)) r μ := by
+  have hm : AEStronglyMeasurable (fun x i ↦ g i x) μ := .of_eval hg
+  rw [← eLpNorm_norm _ (hg 0)]
+  refine le_trans (eLpNorm_mono_real
+    ((continuous_steinhausMoment hp _).comp_aestronglyMeasurable hm) ?_) (eLpNorm_add_le hr)
+  intro x
+  have he : (fun i ↦ g i x) = Pi.single 0 (g 0 x) +
+      Fin.cons 0 (fun i : Fin n ↦ g i.succ x) := by
+    funext i
+    cases i using Fin.cases <;> simp
+  simp only [Pi.add_apply, Real.norm_of_nonneg (steinhausMoment_nonneg _)]
+  rw [he]
+  simpa only [steinhausMoment_single (zero_lt_one.trans_le hp), steinhausMoment_fin_cons_zero]
+    using steinhausMoment_add_le hp (Pi.single (0 : Fin (n + 1)) (g 0 x))
+      (Fin.cons 0 (fun i : Fin n ↦ g i.succ x))
+
+/-- Restricting a finite family along an embedding decreases the spatial seminorm of
+its Steinhaus moment. Only the selected coordinates need to be almost everywhere
+strongly measurable, and the spatial exponent is arbitrary. -/
+theorem eLpNorm_steinhausMoment_comp_embedding_le {p : ℝ} (hp : 1 ≤ p)
+    {m n : ℕ} {g : Fin n → α → X} (e : Fin m ↪ Fin n)
+    (hg : ∀ i, AEStronglyMeasurable (g (e i)) μ) (r : ℝ≥0∞) :
+    eLpNorm (fun x ↦ steinhausMoment p (fun i ↦ g (e i) x)) r μ ≤
+      eLpNorm (fun x ↦ steinhausMoment p (fun i ↦ g i x)) r μ := by
+  have hm : AEStronglyMeasurable (fun x i ↦ g (e i) x) μ := .of_eval hg
+  refine eLpNorm_mono_real ((continuous_steinhausMoment hp m).comp_aestronglyMeasurable hm)
+    fun x ↦ ?_
+  rw [Real.norm_of_nonneg (steinhausMoment_nonneg _)]
+  exact steinhausMoment_comp_embedding_le hp (fun i ↦ g i x) e
 
 /-- For `p ≥ 1`, the `Lʳ` norm of an almost everywhere strongly measurable member of a finite
 family of functions is at most the `Lʳ` norm of the pointwise Steinhaus `p`-th moment of the

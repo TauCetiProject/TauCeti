@@ -37,15 +37,21 @@ group, see `TauCeti.MultiplicativeTypeCommHopfAlgCat.cocharacterGaloisRepresenta
 * `TauCeti.MultiplicativeType.cocharacterAut`: the action of `σ` on `X_*(T)`.
 * `TauCeti.MultiplicativeType.cocharacterCoinvariantsMap`: the map on the coinvariants of `σ` on
   `X_*(T)` induced by a morphism of groups.
+* `TauCeti.MultiplicativeType.cocharacterIntertwiningMap`: the map on `X_*(T)` induced by a
+  morphism of groups, as an intertwining map for the action of `Γ`.
 * `TauCeti.MultiplicativeType.cocharacterAverage`: the average of a cocharacter over the powers of
   `σ`, which is `0` if the cocharacter is not periodic under `σ`.
+* `TauCeti.cocharacterRepresentation k L H`: the action of `Γ` on `X_*(T)`.
 * `TauCeti.rationalCocharacterRepresentation k L H`: the action of `Γ` on `X_*(T) ⊗ ℚ`.
 * `TauCeti.dualTensorHom_rationalCocharacterRepresentation_apply`: this action is adjoint to the
   action on characters.
 * `TauCeti.mem_invariants_rationalCocharacterRepresentation_iff`: a rational cocharacter is
   invariant exactly when pairing with it is a `Γ`-invariant function on `X(T)`.
 * `TauCeti.MultiplicativeType.rationalCocharacterRepresentation_cocharacterAverage`: averages are
-  invariant under `σ`.
+  invariant under `σ`; `TauCeti.MultiplicativeType.dualTensorHom_cocharacterAverage_smul`: so are
+  their pairings with the characters.
+* `TauCeti.MultiplicativeType.cocharacterAverage_eq_zero_of_smul_eq_inv`: averages vanish if `σ`
+  acts on `X(T)` by inversion.
 * `TauCeti.MultiplicativeType.dualTensorHom_cocharacterAverage_apply`: the pairing of the average of
   a cocharacter with a character is an average over the powers of `σ`.
 * `TauCeti.MultiplicativeType.exists_isPeriodicPt_groupLike`: if `X(T)` is finitely generated, some
@@ -68,22 +74,48 @@ variable (k L H : Type*) [CommSemiring k] [CommSemiring L] [Algebra k L] [CommSe
 
 open MultiplicativeType
 
+/-- The Galois action on the cocharacters `X_*(T) = Hom(X(T), ℤ)` over `L` of a group `T` of
+multiplicative type with coordinate Hopf algebra `H`: contragredient to the action on the characters
+of `T` over `L`. -/
+noncomputable def cocharacterRepresentation :
+    Representation ℤ (L ≃ₐ[k] L) (CocharacterGroup k L H) :=
+  (Representation.ofMulDistribMulAction (L ≃ₐ[k] L) (CharacterGroup k L H)).dual
+
+/-- The Galois action on cocharacters is the contragredient of the action on characters. -/
+theorem cocharacterRepresentation_def : cocharacterRepresentation k L H =
+    (Representation.ofMulDistribMulAction (L ≃ₐ[k] L) (CharacterGroup k L H)).dual :=
+  (rfl)
+
 /-- The Galois action on the rational cocharacters `X_*(T) ⊗ ℚ` of a group `T` of multiplicative
 type with coordinate Hopf algebra `H`: contragredient to the action on the characters of `T` over
 `L`, and trivial on `ℚ`. -/
 noncomputable def rationalCocharacterRepresentation :
     Representation ℤ (L ≃ₐ[k] L) (RationalCocharacterGroup k L H) :=
-  (Representation.ofMulDistribMulAction (L ≃ₐ[k] L) (CharacterGroup k L H)).dual.tprod
-    (Representation.trivial ℤ (L ≃ₐ[k] L) ℚ)
+  (cocharacterRepresentation k L H).tprod (Representation.trivial ℤ (L ≃ₐ[k] L) ℚ)
 
-/-- The Galois action on rational cocharacters is the tensor product of the contragredient of the
-action on characters with the trivial representation on `ℚ`. -/
+/-- The Galois action on rational cocharacters is the tensor product of the action on cocharacters
+with the trivial representation on `ℚ`. -/
 theorem rationalCocharacterRepresentation_def : rationalCocharacterRepresentation k L H =
-    (Representation.ofMulDistribMulAction (L ≃ₐ[k] L) (CharacterGroup k L H)).dual.tprod
-      (Representation.trivial ℤ (L ≃ₐ[k] L) ℚ) :=
+    (cocharacterRepresentation k L H).tprod (Representation.trivial ℤ (L ≃ₐ[k] L) ℚ) :=
   (rfl)
 
 variable {k L H}
+
+/-- The image `σ λ` of a cocharacter `λ` pairs with a character `χ` as `λ` does with `σ⁻¹ χ`. -/
+@[simp]
+theorem _root_.AlgEquiv.cocharacterRepresentation_apply_ofMul (σ : L ≃ₐ[k] L)
+    (l : CocharacterGroup k L H) (χ : CharacterGroup k L H) :
+    cocharacterRepresentation k L H σ l (.ofMul χ) = l (.ofMul (σ⁻¹ • χ)) := by
+  rw [cocharacterRepresentation_def, dual_apply, Module.Dual.transpose_apply,
+    LinearMap.comp_apply, ofMulDistribMulAction_apply_apply, toMul_ofMul]
+
+/-- A cocharacter is Galois invariant exactly when it is a Galois-invariant function on
+characters. -/
+theorem mem_invariants_cocharacterRepresentation_iff {l : CocharacterGroup k L H} :
+    l ∈ (cocharacterRepresentation k L H).invariants ↔
+      ∀ (σ : L ≃ₐ[k] L) (χ : CharacterGroup k L H), l (.ofMul (σ • χ)) = l (.ofMul χ) := by
+  rw [cocharacterRepresentation_def, TauCeti.Representation.mem_invariants_dual_iff]
+  simp only [ofMulDistribMulAction_apply_apply, Additive.forall, toMul_ofMul]
 
 /-- **The Galois action is adjoint to the action on characters**: pairing `σ x` with the character
 `χ` is pairing `x` with `σ⁻¹ χ`. -/
@@ -92,8 +124,9 @@ theorem dualTensorHom_rationalCocharacterRepresentation_apply (σ : L ≃ₐ[k] 
     (x : RationalCocharacterGroup k L H) (χ : CharacterGroup k L H) :
     dualTensorHom ℤ _ ℚ (rationalCocharacterRepresentation k L H σ x) (.ofMul χ) =
       dualTensorHom ℤ _ ℚ x (.ofMul (σ⁻¹ • χ)) := by
-  rw [rationalCocharacterRepresentation_def, Representation.dualTensorHom_dual_tprod_apply,
-    Representation.trivial_apply, Representation.ofMulDistribMulAction_apply_apply, toMul_ofMul]
+  rw [rationalCocharacterRepresentation_def, cocharacterRepresentation_def,
+    Representation.dualTensorHom_dual_tprod_apply, Representation.trivial_apply,
+    Representation.ofMulDistribMulAction_apply_apply, toMul_ofMul]
 
 /-- A rational cocharacter is Galois invariant exactly when pairing with it is a Galois-invariant
 function on characters. -/
@@ -102,8 +135,8 @@ theorem mem_invariants_rationalCocharacterRepresentation_iff
     x ∈ (rationalCocharacterRepresentation k L H).invariants ↔
       ∀ (σ : L ≃ₐ[k] L) (χ : CharacterGroup k L H),
         dualTensorHom ℤ _ ℚ x (.ofMul (σ • χ)) = dualTensorHom ℤ _ ℚ x (.ofMul χ) := by
-  rw [rationalCocharacterRepresentation_def, Representation.mem_invariants_dual_tprod_iff
-    (dualTensorHom_injective_of_isFractionRing _ _ _)]
+  rw [rationalCocharacterRepresentation_def, cocharacterRepresentation_def,
+    Representation.mem_invariants_dual_tprod_iff (dualTensorHom_injective_of_isFractionRing _ _ _)]
   simp only [Representation.trivial_apply, Representation.ofMulDistribMulAction_apply_apply,
     Additive.forall, toMul_ofMul]
 
@@ -158,17 +191,16 @@ theorem isPeriodicPt_cocharacterAut {σ : L ≃ₐ[k] L} {n : ℕ}
 
 /-- The action of `σ` on cocharacters is contragredient to the action on characters. -/
 theorem cocharacterAut_apply (σ : L ≃ₐ[k] L) (l : CocharacterGroup k L H) :
-    cocharacterAut H σ l = (ofMulDistribMulAction (L ≃ₐ[k] L) (CharacterGroup k L H)).dual σ l :=
+    cocharacterAut H σ l = cocharacterRepresentation k L H σ l :=
   LinearMap.ext fun x ↦ by
-    rw [← ofMul_toMul x, cocharacterAut_apply_ofMul, dual_apply, Module.Dual.transpose_apply,
-      LinearMap.comp_apply, ofMulDistribMulAction_apply_apply, toMul_ofMul]
+    rw [← ofMul_toMul x, cocharacterAut_apply_ofMul, AlgEquiv.cocharacterRepresentation_apply_ofMul]
 
 /-- The action of `σ` on rational cocharacters is the scalar extension of its action on
 cocharacters. -/
 theorem rationalCocharacterRepresentation_eq_rTensor (σ : L ≃ₐ[k] L) :
     rationalCocharacterRepresentation k L H σ =
       (cocharacterAut H σ).toAddMonoidHom.toIntLinearMap.rTensor ℚ := by
-  have h : (ofMulDistribMulAction (L ≃ₐ[k] L) (CharacterGroup k L H)).dual σ =
+  have h : cocharacterRepresentation k L H σ =
       (cocharacterAut H σ).toAddMonoidHom.toIntLinearMap :=
     LinearMap.ext fun l ↦ (cocharacterAut_apply σ l).symm
   have htriv : Representation.trivial ℤ (L ≃ₐ[k] L) ℚ σ = LinearMap.id :=
@@ -198,6 +230,43 @@ theorem cocharacterMap_cocharacterAut {H' : Type*} [CommSemiring H'] [HopfAlgebr
     cocharacterMap L φ (cocharacterAut H' σ l) = cocharacterAut H σ (cocharacterMap L φ l) := by
   rw [cocharacterMap_def, cocharacterAut, cocharacterAut,
     MulEquiv.dualMap_intDualAddEquiv (semiconj_characterMap φ σ)]
+
+variable (L) in
+/-- The map on cocharacters over `L` induced by a morphism `φ : H →ₐc[k] H'` of coordinate rings, as
+an intertwining map for the action of all automorphisms of `L` over `k`. -/
+noncomputable def cocharacterIntertwiningMap {H' : Type*} [CommSemiring H'] [HopfAlgebra k H']
+    (φ : H →ₐc[k] H') :
+    (cocharacterRepresentation k L H').IntertwiningMap (cocharacterRepresentation k L H) :=
+  (cocharacterMap L φ).intertwiningMap_of_isIntertwiningMap _ _ fun σ l ↦ by
+    rw [← cocharacterAut_apply, cocharacterMap_cocharacterAut, cocharacterAut_apply]
+
+@[simp]
+theorem _root_.BialgHom.cocharacterIntertwiningMap_apply {H' : Type*} [CommSemiring H']
+    [HopfAlgebra k H'] (φ : H →ₐc[k] H') (l : CocharacterGroup k L H') :
+    cocharacterIntertwiningMap L φ l = cocharacterMap L φ l :=
+  (rfl)
+
+variable (k L H) in
+/-- The identity of the coordinate ring induces the identity on cocharacters. -/
+@[simp]
+theorem cocharacterIntertwiningMap_id :
+    cocharacterIntertwiningMap L (BialgHom.id k H) = .id (cocharacterRepresentation k L H) :=
+  DFunLike.ext _ _ fun l ↦ by
+    rw [BialgHom.cocharacterIntertwiningMap_apply, cocharacterMap_id, LinearMap.id_apply,
+      IntertwiningMap.id_apply]
+
+/-- The map on cocharacters induced by a composite of morphisms of coordinate rings is the composite
+of the induced maps, in the opposite order. -/
+@[simp]
+theorem _root_.BialgHom.cocharacterIntertwiningMap_comp {H' H'' : Type*} [CommSemiring H']
+    [HopfAlgebra k H'] [CommSemiring H''] [HopfAlgebra k H''] (ψ : H' →ₐc[k] H'')
+    (φ : H →ₐc[k] H') :
+    cocharacterIntertwiningMap L (ψ.comp φ) =
+      (cocharacterIntertwiningMap L φ).comp (cocharacterIntertwiningMap L ψ) :=
+  DFunLike.ext _ _ fun l ↦ by
+    rw [BialgHom.cocharacterIntertwiningMap_apply, cocharacterMap_comp, LinearMap.comp_apply,
+      IntertwiningMap.comp_apply, BialgHom.cocharacterIntertwiningMap_apply,
+      BialgHom.cocharacterIntertwiningMap_apply]
 
 /-- The map on the coinvariants of `σ` on cocharacters induced by a morphism `φ : H →ₐc[k] H'` of
 coordinate rings, that is, by a morphism of affine groups from `Spec H'` to `Spec H`. -/
@@ -254,11 +323,30 @@ theorem cocharacterAverage_eq {σ : L ≃ₐ[k] L} {n : ℕ} (hn : n ≠ 0) {l :
   rw [cocharacterAut] at hl ⊢
   rw [cocharacterAverage, MulEquiv.intDualAverage_eq _ hn hl]
 
+/-- At a positive period of a cocharacter, vanishing of its rational average is equivalent to
+vanishing of its integral orbit sum, with repetitions if the period is nonminimal. -/
+theorem cocharacterAverage_eq_zero_iff_sum_eq_zero {σ : L ≃ₐ[k] L} {n : ℕ} (hn : n ≠ 0)
+    {l : CocharacterGroup k L H} (hl : IsPeriodicPt (cocharacterAut H σ) n l) :
+    cocharacterAverage σ l = 0 ↔
+      ∑ i ∈ Finset.range n, (cocharacterAut H σ)^[i] l = 0 := by
+  rw [cocharacterAut] at hl ⊢
+  rw [cocharacterAverage, MulEquiv.intDualAverage_eq_zero_iff_sum_eq_zero _ hn hl]
+
 /-- The average of a cocharacter `λ` is `0` if `λ` is not periodic under `σ`. -/
 theorem cocharacterAverage_of_notMem_periodicPts {σ : L ≃ₐ[k] L} {l : CocharacterGroup k L H}
     (hl : l ∉ periodicPts (cocharacterAut H σ)) : cocharacterAverage σ l = 0 := by
   rw [cocharacterAut] at hl
   rw [cocharacterAverage, MulEquiv.intDualAverage_of_notMem_periodicPts _ hl]
+
+/-- If `σ` acts on the characters by inversion, the average of every cocharacter is `0`. -/
+theorem cocharacterAverage_eq_zero_of_smul_eq_inv {σ : L ≃ₐ[k] L}
+    (hinv : ∀ χ : CharacterGroup k L H, σ • χ = χ⁻¹) (l : CocharacterGroup k L H) :
+    cocharacterAverage σ l = 0 := by
+  have h := cocharacterAut_eq_neg_of_smul_eq_inv hinv
+  rw [cocharacterAverage_eq two_ne_zero (by
+    rw [IsPeriodicPt, IsFixedPt, iterate_succ_apply, iterate_one, h]
+    simp), Finset.sum_range_succ, Finset.sum_range_one, h]
+  simp
 
 /-- The averages of `λ` and `m + λ - σ m` agree if `m` is periodic under `σ`. -/
 theorem cocharacterAverage_add_sub {σ : L ≃ₐ[k] L} {m : CocharacterGroup k L H}
@@ -294,6 +382,16 @@ theorem rationalCocharacterRepresentation_cocharacterAverage (σ : L ≃ₐ[k] L
       cocharacterAverage σ l := by
   rw [rationalCocharacterRepresentation_eq_rTensor, cocharacterAut, cocharacterAverage,
     MulEquiv.rTensor_intDualAddEquiv_intDualAverage]
+
+/-- The average of a cocharacter over the powers of `σ` has the same pairing with `σ χ` as with
+`χ`. -/
+@[simp]
+theorem dualTensorHom_cocharacterAverage_smul (σ : L ≃ₐ[k] L) (l : CocharacterGroup k L H)
+    (χ : CharacterGroup k L H) :
+    dualTensorHom ℤ _ ℚ (cocharacterAverage σ l) (.ofMul (σ • χ)) =
+      dualTensorHom ℤ _ ℚ (cocharacterAverage σ l) (.ofMul χ) := by
+  conv_lhs => rw [← rationalCocharacterRepresentation_cocharacterAverage,
+    dualTensorHom_rationalCocharacterRepresentation_apply, inv_smul_smul]
 
 /-- If `σⁿ` fixes `λ` and `n ≠ 0`, the pairing of the average of `λ` with a character `χ`
 is the average of the values of `λ` at the `σʲ χ` for `j < n`. -/
@@ -340,6 +438,16 @@ theorem mem_periodicPts_cocharacterAut (σ : L ≃ₐ[k] L)
     (l : CocharacterGroup k L H) : l ∈ periodicPts (cocharacterAut H σ) :=
   have ⟨n, hn, h⟩ := exists_isPeriodicPt_groupLike H σ
   ⟨n, Nat.pos_of_ne_zero hn, isPeriodicPt_cocharacterAut h l⟩
+
+/-- A cocharacter has zero average exactly when its class in the integral
+coinvariants of `σ` is torsion. -/
+theorem cocharacterAverage_eq_zero_iff_isOfFinAddOrder (σ : L ≃ₐ[k] L)
+    (l : CocharacterGroup k L H) :
+    cocharacterAverage σ l = 0 ↔
+      IsOfFinAddOrder (Coinvariants.mk (cocharacterAut H σ).zpowersRepresentation l) := by
+  have hp := mem_periodicPts_cocharacterAut (H := H) σ
+  rw [cocharacterAut] at hp ⊢
+  rw [cocharacterAverage, MulEquiv.intDualAverage_eq_zero_iff_isOfFinAddOrder _ hp]
 
 end Periodic
 

@@ -63,6 +63,8 @@ measures given only through a domination bound, such as the variation of a sum o
 * `MeasureTheory.Measure.Regular.add`: the sum of two regular measures is regular.
 * `MeasureTheory.Measure.OuterRegular.le_of_isOpen`: domination by an outer regular measure
   can be checked on open sets.
+* `MeasureTheory.Measure.le_of_forall_isCompact_subset`: domination of an inner regular measure
+  carried by `U` can be checked on compact subsets of `U`.
 * `MeasureTheory.Measure.OuterRegular.exists_isGδ_superset_measure_eq_zero`: a null set of an outer
   regular measure is contained in a null `Gδ` set.
 * `MeasureTheory.Measure.InnerRegularCompactLTTop.comap'`: compact inner regularity on sets of
@@ -80,6 +82,8 @@ measures given only through a domination bound, such as the variation of a sum o
 * `Measurable.exists_isClosed_measure_compl_iUnion_le`: for a weakly regular finite measure, every
   atom `a ⁻¹' {i}` of a measurable label `a` into a finite type contains a closed set `F i`, with
   `μ (⋃ i, F i)ᶜ` arbitrarily small.
+* `MeasurableSet.exists_isClosed_isOpen_measureReal_sdiff_lt`: for a weakly regular measure, a
+  measurable set of finite measure lies between a closed and an open set of nearly the same measure.
 
 ## Provenance
 
@@ -369,6 +373,20 @@ theorem NullMeasurableSet.exists_isSigmaCompact_subset_ae_eq [OpensMeasurableSpa
   refine ⟨t, htu.trans hus, isSigmaCompact_iUnion_of_isCompact _ fun p ↦ hK p.1 p.2, ?_⟩
   exact (ae_eq_set.2 ⟨by simp [sdiff_eq_empty.2 htu], hnull⟩).trans hsu
 
+/-- An inner regular measure `ν` carried by a set `U` is at most `ρ` as soon as `ν K ≤ ρ K` for
+every compact `K ⊆ U`. -/
+theorem Measure.le_of_forall_isCompact_subset {X : Type*} [MeasurableSpace X] [TopologicalSpace X]
+    {ν ρ : Measure X} [ν.InnerRegular] {U : Set X} (hν : ν Uᶜ = 0)
+    (h : ∀ K ⊆ U, IsCompact K → ν K ≤ ρ K) : ν ≤ ρ := by
+  refine Measure.le_iff.2 fun s hs ↦ ?_
+  have hV : (toMeasurable ν Uᶜ)ᶜ ⊆ U := compl_subset_comm.1 (subset_toMeasurable ν Uᶜ)
+  have hνV : ν (toMeasurable ν Uᶜ)ᶜᶜ = 0 := by rwa [compl_compl, measure_toMeasurable]
+  rw [← measure_inter_conull hνV,
+    (hs.inter (measurableSet_toMeasurable ν Uᶜ).compl).measure_eq_iSup_isCompact]
+  exact iSup₂_le fun K hK ↦ iSup_le fun hKc ↦
+    (h K (hK.trans (inter_subset_right.trans hV)) hKc).trans
+      (measure_mono (hK.trans inter_subset_left))
+
 end MeasureTheory
 
 /-- A σ-compact set of nonzero measure contains a compact set of nonzero measure. The measure is
@@ -379,6 +397,18 @@ theorem IsSigmaCompact.exists_isCompact_subset_measure_ne_zero {α : Type*} [Mea
   obtain ⟨K, hK, rfl⟩ := hs
   obtain ⟨n, hn⟩ := exists_measure_pos_of_not_measure_iUnion_null h
   exact ⟨K n, subset_iUnion K n, hK n, hn.ne'⟩
+
+/-- A measurable set of finite measure lies between a closed set and an open set of nearly the same
+measure, for a weakly regular measure. -/
+theorem MeasurableSet.exists_isClosed_isOpen_measureReal_sdiff_lt {X : Type*} [MeasurableSpace X]
+    [TopologicalSpace X] [OpensMeasurableSpace X] {μ : Measure X} [μ.WeaklyRegular] {A : Set X}
+    (hA : MeasurableSet A) (hμA : μ A ≠ ∞) {η : ℝ} (hη : 0 < η) :
+    ∃ K U, IsClosed K ∧ IsOpen U ∧ K ⊆ A ∧ A ⊆ U ∧ μ.real (A \ K) < η ∧ μ.real (U \ A) < η := by
+  have hη' : ENNReal.ofReal η ≠ 0 := (ENNReal.ofReal_pos.2 hη).ne'
+  obtain ⟨K, hKA, hK, hAK⟩ := hA.exists_isClosed_sdiff_lt hμA hη'
+  obtain ⟨U, hAU, hU, -, hUA⟩ := hA.exists_isOpen_sdiff_lt hμA hη'
+  exact ⟨K, U, hK, hU, hKA, hAU, (ENNReal.lt_ofReal_iff_toReal_lt hAK.ne_top).1 hAK,
+    (ENNReal.lt_ofReal_iff_toReal_lt hUA.ne_top).1 hUA⟩
 
 namespace Measurable
 

@@ -30,11 +30,14 @@ compatible.
 * `TauCeti.CompressibleEuler.EquationOfState.IsDevelopment.iUnion`: one field `U` which is a
   development of the data on `S i` over the domain `D i` for every `i` is a development of the data
   on `⋃ i, S i` over `⋃ i, D i`.
+* `TauCeti.CompressibleEuler.EquationOfState.IsDevelopment.subset_futureDomainOfDependence`: the
+  points of a development depend on the data in every larger set.
 * `TauCeti.CompressibleEuler.EquationOfState.Development.sUnion`: the union of a nonempty pairwise
   compatible set of developments, and `isLUB_sUnion`, that it is the least upper bound.
 * `TauCeti.CompressibleEuler.EquationOfState.Development.bddAbove_iff_pairwise_compatible` and
   `compatible_iff_exists_le`: a nonempty set of developments has an upper bound exactly when it is
-  pairwise compatible.
+  pairwise compatible. `TauCeti.CompressibleEuler.EquationOfState.eqOn_inter_iff_exists_extension`
+  is the case of two developments in terms of pairs `(D, U)`.
 * `TauCeti.CompressibleEuler.EquationOfState.exists_maximal_development`: every development lies
   below a maximal one.
 
@@ -87,6 +90,16 @@ theorem IsDevelopment.iUnion {ι : Sort*} {S : ι → Set (EuclideanSpace ℝ (F
     rw [← (h i).futureDomainOfDependence_eq] at hi
     exact futureDomainOfDependence_mono (h i).isHalfSpaceDomain (subset_iUnion D i)
       (prod_mono_right (subset_iUnion S i)) hi
+
+/-- **Dependence in a larger set.** Let `(D, U)` be a development, and let `U'` be a field which
+agrees with `U` on `D`. Then the points of `D` depend on the data in every set `D'` containing `D`,
+for the acoustical cones of `U'`. -/
+theorem IsDevelopment.subset_futureDomainOfDependence {D D' : Set (ℝ × EuclideanSpace ℝ (Fin n))}
+    {U U' : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
+    (h : e.IsDevelopment t₀ Λ S Ubar D U) (hU : EqOn U' U D) (hDD' : D ⊆ D') :
+    D ⊆ futureDomainOfDependence (e.acousticalCone U') D' ({t₀} ×ˢ S) :=
+  (h.congr hU).futureDomainOfDependence_eq.symm.subset.trans
+    (futureDomainOfDependence_mono h.isHalfSpaceDomain hDD' Subset.rfl)
 
 /-- **Causal pasts do not leave a development.** Let `(D, U)` be a development, let `U'` be a field
 which agrees with `U` on `D`, and let `D'` be a subset of the half-space `[t₀, ∞) × ℝⁿ`, for example
@@ -195,6 +208,28 @@ theorem pairwise_compatible_of_isChain (hc : IsChain (· ≤ ·) c) : c.Pairwise
     fun h ↦ compatible_of_le_of_le le_rfl h
 
 end Development
+
+/-- **Compatibility and common extensions.** Two developments of the same data agree on the
+intersection of their domains exactly when they have a common extension. -/
+theorem eqOn_inter_iff_exists_extension
+    {D₁ D₂ : Set (ℝ × EuclideanSpace ℝ (Fin n))}
+    {U₁ U₂ : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
+    (h₁ : e.IsDevelopment t₀ Λ S Ubar D₁ U₁)
+    (h₂ : e.IsDevelopment t₀ Λ S Ubar D₂ U₂) :
+    EqOn U₁ U₂ (D₁ ∩ D₂) ↔ ∃ (D : Set (ℝ × EuclideanSpace ℝ (Fin n)))
+      (U : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ),
+      e.IsDevelopment t₀ Λ S Ubar D U ∧ D₁ ⊆ D ∧ EqOn U U₁ D₁ ∧ D₂ ⊆ D ∧ EqOn U U₂ D₂ := by
+  rw [← PartialSolution.compatible_ofIndicator_iff (h₁.congr eqOn_indicator)
+    (h₂.congr eqOn_indicator), Development.compatible_iff_exists_le]
+  constructor
+  · rintro ⟨d, hd₁, hd₂⟩
+    rw [PartialSolution.le_iff, PartialSolution.domain_ofIndicator,
+      PartialSolution.field_ofIndicator] at hd₁ hd₂
+    exact ⟨d.domain, d.field, d.isDevelopment, hd₁.1, hd₁.2.trans eqOn_indicator, hd₂.1,
+      hd₂.2.trans eqOn_indicator⟩
+  · rintro ⟨D, U, h, hD₁, hU₁, hD₂, hU₂⟩
+    exact ⟨h.toDevelopment, (PartialSolution.ofIndicator_le_ofIndicator_iff _ _).2 ⟨hD₁, hU₁⟩,
+      (PartialSolution.ofIndicator_le_ofIndicator_iff _ _).2 ⟨hD₂, hU₂⟩⟩
 
 /-! ### Maximal developments -/
 

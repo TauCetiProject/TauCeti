@@ -141,10 +141,8 @@ theorem IsReversible.forall_lpNorm_heatSemigroup_mulVec_le_iff (hrev : κ.IsReve
     have hexp : 1 ≤ Real.exp (4 * c * s) := Real.one_le_exp (mul_nonneg (by positivity) hs)
     simpa [one_add_one_eq_two] using h s hs _ (by linarith) (by linarith) f
   have hle := hmax.hasDerivWithinAt_Ici_nonpos hd.hasDerivWithinAt
-  have hnorm : 0 < lpNorm f 2 π := by
-    refine lpNorm_nonneg.lt_of_ne' fun h0 => ?_
-    obtain ⟨x, hx⟩ := ((lpNorm_eq_zero .of_discrete two_ne_zero).1 h0).exists
-    exact (hf x).ne' (by rwa [Pi.zero_apply] at hx)
+  have hnorm : 0 < lpNorm f 2 π :=
+    MemLp.lpNorm_pos_of_frequently_ne_zero .of_discrete two_ne_zero (.of_forall fun x => (hf x).ne')
   rw [heatSemigroup_zero, Matrix.one_mulVec, mul_zero, Real.exp_zero] at hle
   linarith [nonpos_of_mul_nonpos_right hle (inv_pos.2 hnorm)]
 
@@ -190,8 +188,7 @@ example (hπ : ∀ x, π.real {x} < 1) {c : ℝ} (hc : 0 < c) :
 example (ν : Measure Bool) [IsProbabilityMeasure ν] (hν : ν.real {false} = 1 / 2) {t q : ℝ}
     (ht : 0 ≤ t) (hq : q - 1 ≤ Real.exp (2 * t)) (f : Bool → ℝ) :
     lpNorm ((Kernel.const Bool ν).heatSemigroup t *ᵥ f) (ENNReal.ofReal q) ν ≤ lpNorm f 2 ν := by
-  have hrev : (Kernel.const Bool ν).IsReversible ν :=
-    isReversible_iff_singleton.2 fun x y => by simp only [const_apply, mul_comm]
+  have hrev : (Kernel.const Bool ν).IsReversible ν := isReversible_const ν
   have hν' : ν.real {true} = 1 / 2 := by
     rw [probReal_singleton_true_eq_one_sub, hν]
     norm_num

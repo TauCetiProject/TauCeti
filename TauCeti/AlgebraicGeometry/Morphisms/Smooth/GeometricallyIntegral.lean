@@ -7,16 +7,16 @@ module
 
 public import Mathlib.AlgebraicGeometry.Geometrically.Connected
 public import Mathlib.AlgebraicGeometry.Geometrically.Integral
-public import TauCeti.AlgebraicGeometry.IrreducibleOfConnectedDomainStalk
-public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
+public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 import TauCeti.AlgebraicGeometry.Geometrically.Connected
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Irreducible
 
 /-!
 # Geometric integrality of smooth, geometrically connected morphisms
 
 After base change to a field, a smooth scheme is locally Noetherian with regular local rings.
 Its local rings are therefore domains, and connectedness implies integrality via
-`TauCeti.AlgebraicGeometry.isIntegral_of_connected_of_isRegularLocalRing_stalk`.
+`TauCeti.AlgebraicGeometry.Smooth.isIntegral_of_connectedSpace`.
 
 Over a field, a connected scheme with a rational point is geometrically connected
 (`TauCeti.geometricallyConnected_of_section`). Hence a connected scheme smooth over a field with a
@@ -53,9 +53,7 @@ instance (priority := low) Smooth.geometricallyIntegral {X Y : Scheme.{u}} (f : 
   intro K _ y Z fst snd h
   have : Smooth snd := MorphismProperty.of_isPullback h inferInstance
   have : ConnectedSpace Z := GeometricallyConnected.geometrically_connectedSpace y fst snd h
-  have : IsLocallyNoetherian Z := LocallyOfFiniteType.isLocallyNoetherian snd
-  have : ∀ z : Z, IsRegularLocalRing (Z.presheaf.stalk z) := isRegularLocalRing_stalk_of_smooth snd
-  exact isIntegral_of_connected_of_isRegularLocalRing_stalk Z
+  exact Smooth.isIntegral_of_connectedSpace snd
 
 /-- A smooth morphism of relative dimension one that is geometrically connected, such as a smooth
 geometrically connected family of curves, is geometrically integral. This is an instance path to

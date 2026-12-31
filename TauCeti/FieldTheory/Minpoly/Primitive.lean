@@ -306,12 +306,10 @@ theorem primitiveMinpoly_eq_of_irreducible {x : F} {P : ℤ[X]} (hirr : Irreduci
     (hlc : 0 < P.leadingCoeff) (hPx : aeval x P = 0) :
     primitiveMinpoly x = P := by
   have hx : IsAlgebraic ℚ x := isAlgebraic_rat_of_aeval_eq_zero hirr.ne_zero hPx
-  have hnorm (p : ℤ[X]) (hp : 0 < p.leadingCoeff) : normalize p = p := by
-    simp [normalize_apply, Int.normUnit_eq, hp.le]
-  exact Associated.eq_of_normalized
+  exact Associated.eq_of_leadingCoeff_pos
     ((irreducible_primitiveMinpoly hx).associated_of_dvd hirr
       ((primitiveMinpoly_dvd_iff hx).mpr hPx))
-    (hnorm _ (leadingCoeff_primitiveMinpoly_pos x)) (hnorm _ hlc)
+    (leadingCoeff_primitiveMinpoly_pos x) hlc
 
 /-- For `x` integral over `ℤ`, the primitive minimal polynomial is the minimal polynomial over
 `ℤ`. -/
@@ -401,24 +399,16 @@ theorem leadingCoeff_primitiveMinpoly_le_natDenominator_pow (x : K) :
   have hQdeg : Q.natDegree = (minpoly ℤ (D • x)).natDegree := by
     rw [hQ, natDegree_comp, natDegree_C_mul_X _ (by simpa using hD0), mul_one]
   -- the quotient is a constant, and comparing leading coefficients gives `D ^ d = a₀ * c`
-  obtain ⟨c, _, hlc⟩ := exists_eq_mul_C_of_dvd_of_natDegree_le ⟨q, hq⟩
+  obtain ⟨c, hQc⟩ := exists_eq_mul_C_of_dvd_of_natDegree_le ⟨q, hq⟩
     (by rw [hQdeg, hydeg, natDegree_primitiveMinpoly])
-  have hQlc : Q.leadingCoeff = (D : ℤ) ^ (minpoly ℚ x).natDegree := by
-    rw [hQ, leadingCoeff_comp (p := minpoly ℤ (D • x)) (q := C (D : ℤ) * X) (by
-      rw [natDegree_C_mul_X _ (by simpa using hD0)]; exact one_ne_zero),
+  have hDpow : (D : ℤ) ^ (minpoly ℚ x).natDegree = (primitiveMinpoly x).leadingCoeff * c := by
+    rw [← leadingCoeff_C c, ← leadingCoeff_mul, ← hQc, hQ,
+      leadingCoeff_comp (by rw [natDegree_C_mul_X _ (by simpa using hD0)]; exact one_ne_zero),
       (minpoly.monic hy).leadingCoeff, one_mul, leadingCoeff_C_mul_X, hydeg]
-  have hDpow : (D : ℤ) ^ (minpoly ℚ x).natDegree = (primitiveMinpoly x).leadingCoeff * c :=
-    hQlc ▸ hlc
   -- positivity of `D ^ d` forces the constant to be positive
-  have hcpos : 0 < c := by
-    have hpos : 0 < (primitiveMinpoly x).leadingCoeff * c := by
-      rw [← hDpow]; exact pow_pos hDpos _
-    exact pos_of_mul_pos_right hpos (leadingCoeff_primitiveMinpoly_pos x).le
-  calc (primitiveMinpoly x).leadingCoeff
-      = (primitiveMinpoly x).leadingCoeff * 1 := (mul_one _).symm
-    _ ≤ (primitiveMinpoly x).leadingCoeff * c :=
-        mul_le_mul_of_nonneg_left (by omega) (leadingCoeff_primitiveMinpoly_pos x).le
-    _ = (D : ℤ) ^ (minpoly ℚ x).natDegree := hDpow.symm
+  have ha := (leadingCoeff_primitiveMinpoly_pos x).le
+  rw [hDpow]
+  exact le_mul_of_one_le_right ha (pos_of_mul_pos_right (hDpow ▸ pow_pos hDpos _) ha)
 
 end Field
 

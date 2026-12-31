@@ -73,7 +73,8 @@ finite field with `q` elements whose point counts are `1 + qⁿ - tₙ`.
 * `PowerSeries.logOf_mul`: `log (f g) = log f + log g`.
 * `PowerSeries.logOf_pow`: `log (f ^ n) = n log f`.
 * `PowerSeries.logOf_rescale`, `PowerSeries.logOf_expand`, `PowerSeries.logOf_subst`: `log`
-  commutes with rescaling, expansion and substitution of a series without constant term.
+  commutes with rescaling, expansion and substitution of a series without constant term;
+  `PowerSeries.mvPowerSeries_logOf_subst` allows a substituted series in several variables.
 * `PowerSeries.map_logOf`, `PowerSeries.map_subst_exp`: the formal logarithm and substitution
   into `exp` commute with ring homomorphisms between `ℚ`-algebras.
 * `PowerSeries.coeff_logOf_sub_mem`: if two series with constant coefficient one are congruent
@@ -123,15 +124,19 @@ theorem coeff_logDeriv (f : A⟦X⟧) (n : ℕ) :
     coeff n (logDeriv f) = coeff (n + 1) (logOf f) * (n + 1) := by
   rw [logDeriv, coeff_derivative]
 
+/-- The logarithm of a power series in one variable is the case of one variable of
+`MvPowerSeries.logOf`. -/
+theorem logOf_eq_mvPowerSeries_logOf (f : A⟦X⟧) : logOf f = MvPowerSeries.logOf f := by
+  rw [logOf_eq, MvPowerSeries.logOf_def]
+
 /-- The formal logarithmic derivative of a power series with constant coefficient one satisfies
 `(log f)' * f = f'`. -/
 theorem logDeriv_mul (f : A⟦X⟧) (hf : constantCoeff f = 1) :
     logDeriv f * f = d⁄dX f := by
-  have hsub : HasSubst (f - 1) := HasSubst.sub_one hf
-  have hlog := congrArg (subst (f - 1)) (derivative_log_mul_one_add_X (A := A))
-  rw [subst_mul hsub, subst_add hsub, subst_X hsub, subst_one, add_sub_cancel] at hlog
-  rw [logDeriv, logOf_eq, derivative_subst hsub, map_sub, derivative_one, sub_zero, mul_right_comm,
-    hlog, one_mul]
+  rw [constantCoeff_eq] at hf
+  -- `PowerSeries.derivative` is by definition the partial derivative in the unique variable.
+  rw [logDeriv, logOf_eq_mvPowerSeries_logOf, derivative]
+  exact MvPowerSeries.pderiv_logOf_mul hf _
 
 /-- The derivative of `log (1 / (1 - X))`, the logarithm of the geometric series `mk 1 = ∑ Xⁿ`,
 is the inverse of `1 - X`. -/
@@ -217,11 +222,6 @@ theorem logOf_eq_mk_iff {f : A⟦X⟧} (hf : constantCoeff f = 1) (s : ℕ → A
   · rw [derivative_mk_inv_smul, ← logDeriv_def]
     exact (hunit.mul_right_cancel h).symm
   · simp [constantCoeff_logOf hf]
-
-/-- The logarithm of a power series in one variable is the case of one variable of
-`MvPowerSeries.logOf`. -/
-theorem logOf_eq_mvPowerSeries_logOf (f : A⟦X⟧) : logOf f = MvPowerSeries.logOf f := by
-  rw [logOf_eq, MvPowerSeries.logOf_def]
 
 /-- The formal exponential undoes the formal logarithm: `exp (log f) = f` when `f` has constant
 coefficient one. -/
@@ -361,13 +361,19 @@ theorem logOf_expand (p : ℕ) (hp : p ≠ 0) {f : A⟦X⟧} (hf : constantCoeff
   rw [logOf_eq_mvPowerSeries_logOf, logOf_eq_mvPowerSeries_logOf, expand,
     MvPowerSeries.logOf_expand p hp hf]
 
+/-- The formal logarithm of a series `f` in one variable with constant coefficient one commutes with
+the substitution of a series `g` in several variables for the variable of `f`. -/
+theorem mvPowerSeries_logOf_subst {τ : Type*} {f : A⟦X⟧} {g : MvPowerSeries τ A}
+    (hf : constantCoeff f = 1) (hg : HasSubst g) :
+    MvPowerSeries.logOf (f.subst g) = (logOf f).subst g := by
+  rw [constantCoeff_eq] at hf
+  rw [logOf_eq_mvPowerSeries_logOf, subst_def, subst_def, MvPowerSeries.logOf_subst hg.const hf]
+
 /-- The formal logarithm commutes with substitution of a substitutable series `g` (for instance
 one without constant term): `log (f (g)) = (log f) (g)` when `f` has constant coefficient one. -/
 theorem logOf_subst {f g : A⟦X⟧} (hf : constantCoeff f = 1) (hg : HasSubst g) :
     logOf (f.subst g) = (logOf f).subst g := by
-  rw [constantCoeff_eq] at hf
-  rw [logOf_eq_mvPowerSeries_logOf, logOf_eq_mvPowerSeries_logOf, subst, subst,
-    MvPowerSeries.logOf_subst hg.const hf]
+  rw [logOf_eq_mvPowerSeries_logOf, mvPowerSeries_logOf_subst hf hg]
 
 /-- The formal logarithm commutes with ring homomorphisms between `ℚ`-algebras, on power series
 with constant coefficient one. -/

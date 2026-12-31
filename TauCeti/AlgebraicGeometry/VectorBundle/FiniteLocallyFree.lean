@@ -339,6 +339,13 @@ theorem hom_ext_of_toModuleHom_eq {f g : (pullback j).obj E ⟶ (pullback j).obj
     (h : toModuleHom f = toModuleHom g) : f = g :=
   ObjectProperty.hom_ext _ ((Iso.homCongr _ _).injective h)
 
+/-- Every morphism between the module pullbacks of two finite locally free sheaves underlies a
+morphism of their pullbacks. -/
+theorem toModuleHom_surjective :
+    Function.Surjective (toModuleHom (j := j) (E := E) (F := F)) := fun m ↦
+  ⟨ObjectProperty.homMk (eqToHom (pullback_obj_obj j E) ≫ m ≫
+    eqToHom (pullback_obj_obj j F).symm), by simp [toModuleHom_def]⟩
+
 @[simp] theorem toModuleHom_id (E : FiniteLocallyFreeSheaf X) :
     toModuleHom (𝟙 ((pullback j).obj E)) = 𝟙 _ := by
   simp [toModuleHom_def]

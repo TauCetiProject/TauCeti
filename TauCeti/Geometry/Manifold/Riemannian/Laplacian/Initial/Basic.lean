@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
 public import TauCeti.LinearAlgebra.LinearPMap.CommonDomain
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.CommonDomain
+import TauCeti.Analysis.InnerProductSpace.LinearPMap.SubmoduleAdjoint
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 
 /-!
@@ -46,6 +47,9 @@ minimal Laplacian, and contained in its adjoint, the maximal Laplacian.
   `TauCeti.Manifold.re_inner_initialNegLaplacian_self_nonneg`: this is nonnegative.
 * `TauCeti.Manifold.initialNegLaplacian_le_adjoint`,
   `TauCeti.Manifold.isClosable_initialNegLaplacian`: `Δ₀ ≤ Δ₀†`, so `Δ₀` is closable.
+* `TauCeti.Manifold.mem_graph_adjoint_initialNegLaplacian_iff`,
+  `TauCeti.Manifold.mem_domain_adjoint_initialNegLaplacian_iff`: the maximal Laplacian is the weak
+  Laplacian, on the `L²` functions whose weak Laplacian is in `L²`.
 * `TauCeti.Manifold.testNegLaplacian_conj`: `Δ(ū) = conj(Δu)` on test functions, and
   `TauCeti.Manifold.star_mem_domain_initialNegLaplacian_iff`,
   `TauCeti.Manifold.initialNegLaplacian_star`: the domain of `Δ₀` is closed under `star` and
@@ -188,6 +192,36 @@ theorem dense_domain_initialNegLaplacian :
     Dense ((initialNegLaplacian I M).domain : Set (Lp ℂ 2 (riemannianVolume I M))) := by
   rw [domain_initialNegLaplacian, LinearMap.coe_range]
   exact LieTestFunction.denseRange_toL2 _
+
+/-- **The maximal Laplacian is the weak Laplacian**: `(u, w)` belongs to the graph of the adjoint of
+the initial Laplacian exactly when `∫ conj(Δ φ) u dV = ∫ conj(φ) w dV` for every test function
+`φ`. -/
+theorem mem_graph_adjoint_initialNegLaplacian_iff {u w : Lp ℂ 2 (riemannianVolume I M)} :
+    (u, w) ∈ (initialNegLaplacian I M).adjoint.graph ↔
+      ∀ φ : M → ℂ, ContMDiff I 𝓘(ℝ, ℂ) ∞ φ → HasCompactSupport φ →
+        ∫ x, conj (complexNegLaplacian I φ x) * u x ∂riemannianVolume I M =
+          ∫ x, conj (φ x) * w x ∂riemannianVolume I M := by
+  rw [LinearPMap.mem_graph_adjoint_iff dense_domain_initialNegLaplacian]
+  constructor
+  · intro h φ hφ hφc
+    have hz := h ⟨_, mem_domain_initialNegLaplacian_iff.2 ⟨⟨φ, hφ, hφc⟩, rfl⟩⟩
+    rw [initialNegLaplacian_toL2] at hz
+    simpa only [inner_conj_symm, LieTestFunction.inner_toL2_left, coe_testNegLaplacian,
+      LieTestFunction.coe_mk] using (congrArg conj hz).symm
+  · rintro h ⟨z, hz⟩
+    obtain ⟨φ, rfl⟩ := mem_domain_initialNegLaplacian_iff.1 hz
+    rw [initialNegLaplacian_toL2, ← inner_conj_symm, ← inner_conj_symm u,
+      LieTestFunction.inner_toL2_left, LieTestFunction.inner_toL2_left, coe_testNegLaplacian,
+      h φ φ.contMDiff φ.hasCompactSupport]
+
+/-- The domain of the maximal Laplacian consists of the square-integrable functions whose weak
+Laplacian is square-integrable. -/
+theorem mem_domain_adjoint_initialNegLaplacian_iff {u : Lp ℂ 2 (riemannianVolume I M)} :
+    u ∈ (initialNegLaplacian I M).adjoint.domain ↔
+      ∃ w : Lp ℂ 2 (riemannianVolume I M), ∀ φ : M → ℂ, ContMDiff I 𝓘(ℝ, ℂ) ∞ φ →
+        HasCompactSupport φ → ∫ x, conj (complexNegLaplacian I φ x) * u x ∂riemannianVolume I M =
+          ∫ x, conj (φ x) * w x ∂riemannianVolume I M := by
+  simp only [LinearPMap.mem_domain_iff, mem_graph_adjoint_initialNegLaplacian_iff]
 
 variable [I.Boundaryless]
 

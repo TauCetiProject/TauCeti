@@ -155,6 +155,16 @@ open Manifold.Orientation
 
 /-! ### The inner distortion as an essential supremum -/
 
+/-- The inner distortion of a quasiregular map is the distortion measured by the pointwise inner
+distortion. -/
+theorem IsQuasiregularMap.innerDistortion_eq_weakMFDerivDistortion
+    (hf : IsQuasiregularMap oM oN f) :
+    oM.innerDistortion oN f = Manifold.weakMFDerivDistortion I J n f fun x A ↦
+      letI := oM.fact_finrank_tangentSpace x
+      letI := oN.fact_finrank_tangentSpace (f x)
+      ENNReal.ofReal ((oM.orientationAt x).innerDistortion (oN.orientationAt (f x)) A) := by
+  rw [innerDistortion, ite_eq_left hf]
+
 /-- Any weak differential of a quasiregular map computes its inner distortion. -/
 theorem IsQuasiregularMap.innerDistortion_eq_max_one_limsup (hf : IsQuasiregularMap oM oN f)
     (hDf : HasWeakMFDerivMap I J f Df) :

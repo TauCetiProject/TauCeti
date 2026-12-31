@@ -80,18 +80,20 @@ faces at the source and at the target are the closures of their unbroken configu
 configuration is a composite at its first or last break whose second or first factor is then a
 limit of unbroken configurations, and a configuration at an end with both half-trajectories unbroken
 lies in the interior of that end. That the parametrized spaces are the closures of their unbroken
-configurations is a gluing theorem for the parametrized continuation trajectories, proved along a
-smooth Morse–Smale homotopy with Morse–Smale ends in
-`TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Parametrized.Dense`.
+configurations is proved along Morse–Smale homotopies with Morse–Smale ends in
+`TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Parametrized.Dense`: by gluing along a smooth
+homotopy, and from the collars of the boundaries along a homotopy of class `C¹`.
 
 With the unbroken trajectories, the unbroken continuation configurations and the unbroken
 parametrized configurations as interiors, these facts supply the face hypotheses `hj₀j`, `hj₁j`,
 `hκHj`, `hκH'j`, the disjointness hypotheses `hV₀κH`, `hV₀κH'`, `hV₁κH`, `hV₁κH'`, `hUj₀`, `hUj₁`,
 `hUκH`, `hUκH'`, `hU'j₀`, `hU'j₁`, `hU'κH`, `hU'κH'`, and the density hypothesis `hU` up to that
-gluing theorem, of `TauCeti.ParametrizedChainSystem.exists_isRepresenting_of_subsingleton_units` for
+density, of `TauCeti.ParametrizedChainSystem.exists_isRepresenting_of_subsingleton_units` for
 the parametrized spaces; the disjointness hypotheses `hV₀j₁` and `hV₁j₀` are
 `TauCeti.IsAdaptedPseudoGradient.disjoint_range_morseParametrizedSpaceIncl_zero_one`. The charts
-and collars of the boundaries and the local generators are not treated here.
+and collars of the boundaries are in
+`TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Parametrized.Corner`, and the local generators
+are not treated here.
 
 ## Main definitions
 
@@ -105,6 +107,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `exists_morseParametrizedSpaceSourceComp_eq`, `exists_morseParametrizedSpaceTargetComp_eq`: a
   broken configuration is a composite at its first break at the source or its last break at the
   target.
+* `mem_range_morseParametrizedSpaceSourceComp_iff`,
+  `mem_range_morseParametrizedSpaceTargetComp_iff`: a configuration breaks where one of its two
+  half-trajectories does.
 * `isEmbedding_morseParametrizedSpaceSourceComp`, `isEmbedding_morseParametrizedSpaceTargetComp`:
   the composition maps are embeddings.
 * `image_morseParametrizedSpaceIncl_compl`,
@@ -115,6 +120,10 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   `IsMorseSmale.isOpenEmbedding_morseParametrizedSpaceSourceComp_compl_prod_compl`,
   `IsMorseSmale.isOpenEmbedding_morseParametrizedSpaceTargetComp_compl_prod_compl`: the interiors
   of the faces are open in the boundary.
+* `IsMorseSmale.isOpen_morseParametrizedSpaceFaceInterior`,
+  `IsMorseSmale.exists_homeomorph_sum_sigma_morseParametrizedSpaceFaceInterior`: together they form
+  an open subset of the boundary, a disjoint union of unbroken continuation spaces and of products
+  of unbroken spaces.
 * `dense_morseParametrizedSpaceFaceInterior`: they are dense in it when the unbroken configurations
   are dense in the parametrized spaces of the faces.
 
@@ -129,7 +138,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 public section
 
-open Set Topology unitInterval
+open Function Set Topology unitInterval
 open scoped ContDiff Manifold
 
 namespace TauCeti
@@ -189,6 +198,39 @@ theorem exists_morseParametrizedSpaceTargetComp_eq {p : M} {r : criticalPoints �
   refine ⟨y, hX₀.morseParametrizedSpaceIncl Φ hX₁ hf₁ c₀ c₁ w.val.1 p y e, b, hb,
     congrArg Prod.fst (coe_morseParametrizedSpaceIncl_apply _ _ _ _), ?_⟩
   rw [← morseParametrizedSpaceIncl_morseContinuationSpaceTargetComp, heb, huv]
+
+/-- **The configurations broken at the source at `z`** are those whose half-trajectory of `X₀`
+breaks at `z`. -/
+theorem mem_range_morseParametrizedSpaceSourceComp_iff {x z : criticalPoints 𝓘(ℝ, E) f₀} {r : M'}
+    {w : hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ x r} :
+    w ∈ range (hX₀.morseParametrizedSpaceSourceComp Φ hX₁ hf₁ hc₀ x z r) ↔
+      w.val.2.1 ∈ range (hX₀.morseLatourCellComp hc₀ x z) := by
+  refine ⟨fun ⟨ad, had⟩ ↦ ⟨(ad.1, ad.2.val.2.1), ?_⟩, fun hw ↦ ?_⟩
+  · rw [← had, coe_morseParametrizedSpaceSourceComp_apply]
+  · -- Break the slice of `w` in the continuation space along `Φ λ`, and place it back at `λ`.
+    obtain ⟨uv, huv⟩ := (range_morseParametrizedSpaceIncl _ _ _).ge (rfl : w.val.1 = w.val.1)
+    rw [← huv, coe_morseParametrizedSpaceIncl_apply] at hw
+    obtain ⟨⟨a, d⟩, had⟩ := (mem_range_morseContinuationSpaceSourceComp_iff hc₀).2 hw
+    exact ⟨(a, hX₀.morseParametrizedSpaceIncl Φ hX₁ hf₁ c₀ c₁ w.val.1 z r d), by
+      rw [← morseParametrizedSpaceIncl_morseContinuationSpaceSourceComp, had, huv]⟩
+
+/-- **The configurations broken at the target at `y`** are those whose half-trajectory of `-X₁`
+breaks at `y`. -/
+theorem mem_range_morseParametrizedSpaceTargetComp_iff {p : M} {y r : criticalPoints 𝓘(ℝ, E') f₁}
+    {w : hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ p r} :
+    w ∈ range (hX₀.morseParametrizedSpaceTargetComp Φ hX₁ hf₁ hc₁ p y r) ↔
+      w.val.2.2 ∈ range ((hX₁.neg hf₁).morseLatourCellComp
+        (neg_apply_ne_of_forall_criticalPoints_ne hc₁) (Set.equivOfEq criticalPoints_neg.symm r)
+        (Set.equivOfEq criticalPoints_neg.symm y)) := by
+  refine ⟨fun ⟨eb, heb⟩ ↦ ⟨(hX₁.morseBrokenTrajectorySpaceNegHomeomorph hf₁ c₁ y r eb.2,
+    eb.1.val.2.2), ?_⟩, fun hw ↦ ?_⟩
+  · rw [← heb, coe_morseParametrizedSpaceTargetComp_apply hX₀ Φ hX₁ hf₁ hc₁]
+  · -- Break the slice of `w` in the continuation space along `Φ λ`, and place it back at `λ`.
+    obtain ⟨uv, huv⟩ := (range_morseParametrizedSpaceIncl _ _ _).ge (rfl : w.val.1 = w.val.1)
+    rw [← huv, coe_morseParametrizedSpaceIncl_apply] at hw
+    obtain ⟨⟨e, b⟩, heb⟩ := (mem_range_morseContinuationSpaceTargetComp_iff hc₁).2 hw
+    exact ⟨(hX₀.morseParametrizedSpaceIncl Φ hX₁ hf₁ c₀ c₁ w.val.1 p y e, b), by
+      rw [← morseParametrizedSpaceIncl_morseContinuationSpaceTargetComp, heb, huv]⟩
 
 /-! ### The composition maps are embeddings -/
 
@@ -868,6 +910,214 @@ theorem isOpenEmbedding_morseParametrizedSpaceTargetComp_compl_prod_compl [Count
       (IsEmbedding.subtypeVal.prodMap IsEmbedding.subtypeVal)) _ hclosed
     ((range_restrict_prod _ _ _).trans
       (image_morseParametrizedSpaceTargetComp_compl_prod_compl hc₀ hc₁ hdense₀ hdense₁ x w r))
+
+end IsMorseSmale
+
+/-! ### The interiors of the faces as a disjoint union -/
+
+namespace IsMorseSmale
+
+variable (h₀ : hX₀.IsMorseSmale) (h₁ : hX₁.IsMorseSmale) (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
+  (hdense₀ : ∀ x y : criticalPoints 𝓘(ℝ, E) f₀, Ioo (f₀ y) (f₀ x) ⊆ closure (range c₀))
+  (hdense₁ : ∀ x y : criticalPoints 𝓘(ℝ, E') f₁, Ioo (f₁ y) (f₁ x) ⊆ closure (range c₁))
+
+include h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ in
+/-- The composition maps at the source, all together, are injective on the products of unbroken
+trajectories and unbroken configurations: the interior of the face at `z` misses the face at any
+other critical point. -/
+private theorem injective_sigma_sourceComp [Countable ι] (x : criticalPoints 𝓘(ℝ, E) f₀)
+    (r : criticalPoints 𝓘(ℝ, E') f₁) :
+    Injective fun q : Σ z : criticalPoints 𝓘(ℝ, E) f₀,
+        ↥(hX₀.morseBrokenTrajectorySpaceBoundary c₀ x z)ᶜ ×
+          ↥(hX₀.morseParametrizedSpaceBoundary Φ hX₁ hf₁ c₀ c₁ z r)ᶜ ↦
+      hX₀.morseParametrizedSpaceSourceComp Φ hX₁ hf₁ hc₀ x q.1 r (q.2.1.val, q.2.2.val) := by
+  rintro ⟨z, q⟩ ⟨z', q'⟩ hval
+  obtain rfl : z = z' := by
+    by_contra hzz'
+    exact disjoint_left.1 (disjoint_range_morseParametrizedSpaceSourceComp_image hc₀ hdense₀
+      (Ne.symm hzz')) ⟨_, hval.symm⟩ ⟨(q.1, q.2), ⟨q.1.property, q.2.property⟩, rfl⟩
+  obtain rfl : q = q' :=
+    (isOpenEmbedding_morseParametrizedSpaceSourceComp_compl_prod_compl hc₀ hc₁ h₀ h₁ hf₀ hdense₀
+      hdense₁ x z r).injective (Subtype.ext hval)
+  rfl
+
+include h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ in
+/-- The composition maps at the target, all together, are injective on the products of unbroken
+configurations and unbroken trajectories: the interior of the face at `w` misses the face at any
+other critical point. -/
+private theorem injective_sigma_targetComp [Countable ι] (x : criticalPoints 𝓘(ℝ, E) f₀)
+    (r : criticalPoints 𝓘(ℝ, E') f₁) :
+    Injective fun q : Σ w : criticalPoints 𝓘(ℝ, E') f₁,
+        ↥(hX₀.morseParametrizedSpaceBoundary Φ hX₁ hf₁ c₀ c₁ x w)ᶜ ×
+          ↥(hX₁.morseBrokenTrajectorySpaceBoundary c₁ w r)ᶜ ↦
+      hX₀.morseParametrizedSpaceTargetComp Φ hX₁ hf₁ hc₁ x q.1 r (q.2.1.val, q.2.2.val) := by
+  rintro ⟨w, q⟩ ⟨w', q'⟩ hval
+  obtain rfl : w = w' := by
+    by_contra hww'
+    exact disjoint_left.1 (disjoint_range_morseParametrizedSpaceTargetComp_image hc₁ hdense₁
+      (Ne.symm hww')) ⟨_, hval.symm⟩ ⟨(q.1, q.2), ⟨q.1.property, q.2.property⟩, rfl⟩
+  obtain rfl : q = q' :=
+    (isOpenEmbedding_morseParametrizedSpaceTargetComp_compl_prod_compl hc₀ hc₁ h₀ h₁ hf₀ hdense₀
+      hdense₁ x w r).injective (Subtype.ext hval)
+  rfl
+
+include h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ in
+/-- The two kinds of composition maps together are an open embedding, into the boundary of
+`H(x, r)`, of the disjoint union of the products of unbroken trajectories and unbroken
+configurations. -/
+private theorem exists_isOpenEmbedding_sum_sigma_comp [Countable ι]
+    (x : criticalPoints 𝓘(ℝ, E) f₀) (r : criticalPoints 𝓘(ℝ, E') f₁) :
+    ∃ F : (Σ z : criticalPoints 𝓘(ℝ, E) f₀, ↥(hX₀.morseBrokenTrajectorySpaceBoundary c₀ x z)ᶜ ×
+          ↥(hX₀.morseParametrizedSpaceBoundary Φ hX₁ hf₁ c₀ c₁ z r)ᶜ) ⊕
+        (Σ w : criticalPoints 𝓘(ℝ, E') f₁,
+          ↥(hX₀.morseParametrizedSpaceBoundary Φ hX₁ hf₁ c₀ c₁ x w)ᶜ ×
+            ↥(hX₁.morseBrokenTrajectorySpaceBoundary c₁ w r)ᶜ) →
+        hX₀.morseParametrizedSpaceBoundary Φ hX₁ hf₁ c₀ c₁ x r,
+      IsOpenEmbedding F ∧
+        (∀ q, (F (.inl q) : hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ x r) =
+          hX₀.morseParametrizedSpaceSourceComp Φ hX₁ hf₁ hc₀ x q.1 r (q.2.1.val, q.2.2.val)) ∧
+        ∀ q, (F (.inr q) : hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ x r) =
+          hX₀.morseParametrizedSpaceTargetComp Φ hX₁ hf₁ hc₁ x q.1 r (q.2.1.val, q.2.2.val) := by
+  have hsrc (z : criticalPoints 𝓘(ℝ, E) f₀) :=
+    isOpenEmbedding_morseParametrizedSpaceSourceComp_compl_prod_compl (Φ := Φ) (hf₁ := hf₁)
+      hc₀ hc₁ h₀ h₁ hf₀ hdense₀ hdense₁ x z r
+  have htgt (w : criticalPoints 𝓘(ℝ, E') f₁) :=
+    isOpenEmbedding_morseParametrizedSpaceTargetComp_compl_prod_compl (Φ := Φ) (hf₁ := hf₁)
+      hc₀ hc₁ h₀ h₁ hf₀ hdense₀ hdense₁ x w r
+  refine ⟨Sum.elim (fun q ↦ ⟨hX₀.morseParametrizedSpaceSourceComp Φ hX₁ hf₁ hc₀ x q.1 r
+      (q.2.1.val, q.2.2.val), morseParametrizedSpaceSourceComp_mem_morseParametrizedSpaceBoundary
+        hc₀ (hdense₀ x q.1) _⟩)
+    (fun q ↦ ⟨hX₀.morseParametrizedSpaceTargetComp Φ hX₁ hf₁ hc₁ x q.1 r (q.2.1.val, q.2.2.val),
+      morseParametrizedSpaceTargetComp_mem_morseParametrizedSpaceBoundary hc₁ (hdense₁ q.1 r) _⟩),
+    .of_continuous_injective_isOpenMap ?_ ?_ ?_, fun _ ↦ rfl, fun _ ↦ rfl⟩
+  · exact (continuous_sigma fun z ↦ (hsrc z).continuous).sumElim
+      (continuous_sigma fun w ↦ (htgt w).continuous)
+  · -- A face at the target misses the interiors of the faces at the source.
+    refine Injective.sumElim (fun q q' h ↦ injective_sigma_sourceComp hc₀ hc₁ h₀ h₁ hf₀ hdense₀
+        hdense₁ x r (congrArg Subtype.val h))
+      (fun q q' h ↦ injective_sigma_targetComp hc₀ hc₁ h₀ h₁ hf₀ hdense₀ hdense₁ x r
+        (congrArg Subtype.val h)) fun q q' h ↦ ?_
+    exact disjoint_left.1 (disjoint_range_morseParametrizedSpaceTargetComp_image_sourceComp
+      hc₀ hc₁ (hdense₁ q'.1 r)) ⟨_, (congrArg Subtype.val h).symm⟩
+      ⟨(q.2.1.val, q.2.2.val), ⟨mem_univ _, q.2.2.property⟩, rfl⟩
+  · exact (isOpenMap_sigma.2 fun z ↦ (hsrc z).isOpenMap).sumElim
+      (isOpenMap_sigma.2 fun w ↦ (htgt w).isOpenMap)
+
+include h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ in
+/-- The end inclusions and the two kinds of composition maps together are an open embedding, into
+the boundary of `H(x, r)`, of the disjoint union of the unbroken continuation configurations along
+the two ends and of the products of unbroken trajectories and unbroken configurations, with range
+the interiors of the faces. -/
+private theorem exists_isOpenEmbedding_sum_sigma [Countable ι] (x : criticalPoints 𝓘(ℝ, E) f₀)
+    (r : criticalPoints 𝓘(ℝ, E') f₁) :
+    ∃ F : (↥(hX₀.morseContinuationSpaceBoundary (Φ.curry 0) hX₁ hf₁ c₀ c₁ x r)ᶜ ⊕
+          ↥(hX₀.morseContinuationSpaceBoundary (Φ.curry 1) hX₁ hf₁ c₀ c₁ x r)ᶜ) ⊕
+        ((Σ z : criticalPoints 𝓘(ℝ, E) f₀, ↥(hX₀.morseBrokenTrajectorySpaceBoundary c₀ x z)ᶜ ×
+            ↥(hX₀.morseParametrizedSpaceBoundary Φ hX₁ hf₁ c₀ c₁ z r)ᶜ) ⊕
+          (Σ w : criticalPoints 𝓘(ℝ, E') f₁,
+            ↥(hX₀.morseParametrizedSpaceBoundary Φ hX₁ hf₁ c₀ c₁ x w)ᶜ ×
+              ↥(hX₁.morseBrokenTrajectorySpaceBoundary c₁ w r)ᶜ)) →
+        hX₀.morseParametrizedSpaceBoundary Φ hX₁ hf₁ c₀ c₁ x r,
+      IsOpenEmbedding F ∧
+        range F = hX₀.morseParametrizedSpaceFaceInterior Φ hX₁ hf₁ c₀ c₁ hc₀ hc₁ x r ∧
+        (∀ uv, (F (.inl (.inl uv)) : hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ x r) =
+          hX₀.morseParametrizedSpaceIncl Φ hX₁ hf₁ c₀ c₁ 0 x r uv) ∧
+        (∀ uv, (F (.inl (.inr uv)) : hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ x r) =
+          hX₀.morseParametrizedSpaceIncl Φ hX₁ hf₁ c₀ c₁ 1 x r uv) ∧
+        (∀ q, (F (.inr (.inl q)) : hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ x r) =
+          hX₀.morseParametrizedSpaceSourceComp Φ hX₁ hf₁ hc₀ x q.1 r (q.2.1.val, q.2.2.val)) ∧
+        ∀ q, (F (.inr (.inr q)) : hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ x r) =
+          hX₀.morseParametrizedSpaceTargetComp Φ hX₁ hf₁ hc₁ x q.1 r (q.2.1.val, q.2.2.val) := by
+  have h0 := isOpenEmbedding_morseParametrizedSpaceIncl_compl (Φ := Φ) (hf₁ := hf₁) hc₀ hc₁ h₀ h₁
+    hf₀ hdense₀ hdense₁ (Or.inl rfl) (Or.inr rfl) zero_ne_one x r
+  have h1 := isOpenEmbedding_morseParametrizedSpaceIncl_compl (Φ := Φ) (hf₁ := hf₁) hc₀ hc₁ h₀ h₁
+    hf₀ hdense₀ hdense₁ (Or.inr rfl) (Or.inl rfl) one_ne_zero x r
+  obtain ⟨F, hF, hFs, hFt⟩ :=
+    exists_isOpenEmbedding_sum_sigma_comp hc₀ hc₁ h₀ h₁ hf₀ hdense₀ hdense₁ x r
+  refine ⟨Sum.elim (Sum.elim
+      (fun uv ↦ ⟨hX₀.morseParametrizedSpaceIncl Φ hX₁ hf₁ c₀ c₁ 0 x r uv,
+        morseParametrizedSpaceIncl_mem_morseParametrizedSpaceBoundary (Or.inl rfl) _⟩)
+      (fun uv ↦ ⟨hX₀.morseParametrizedSpaceIncl Φ hX₁ hf₁ c₀ c₁ 1 x r uv,
+        morseParametrizedSpaceIncl_mem_morseParametrizedSpaceBoundary (Or.inr rfl) _⟩)) F,
+    .of_continuous_injective_isOpenMap ?_ ?_ ?_, ?_, fun _ ↦ rfl, fun _ ↦ rfl, hFs, hFt⟩
+  · exact (h0.continuous.sumElim h1.continuous).sumElim hF.continuous
+  · -- The two ends are disjoint, and neither meets the interior of a face at the source or at
+    -- the target.
+    refine (h0.injective.sumElim h1.injective fun a b hab ↦ ?_).sumElim hF.injective ?_
+    · exact disjoint_left.1 (disjoint_range_morseParametrizedSpaceIncl_zero_one (hX₀ := hX₀)
+        (Φ := Φ) (hX₁ := hX₁) (hf₁ := hf₁) (c₀ := c₀) (c₁ := c₁) (x : M) (r : M')) ⟨a.val, rfl⟩
+        ⟨b.val, (congrArg Subtype.val hab).symm⟩
+    rintro (a | a) (q | q) h <;> have hval := congrArg Subtype.val h <;>
+      simp only [Sum.elim_inl, Sum.elim_inr, hFs, hFt] at hval
+    · exact disjoint_left.1 (disjoint_range_morseParametrizedSpaceIncl_image_sourceComp hc₀
+        (Or.inl rfl)) ⟨a.val, hval⟩ ⟨(q.2.1.val, q.2.2.val), ⟨mem_univ _, q.2.2.property⟩, rfl⟩
+    · exact disjoint_left.1 (disjoint_range_morseParametrizedSpaceIncl_image_targetComp hc₁
+        (Or.inl rfl)) ⟨a.val, hval⟩ ⟨(q.2.1.val, q.2.2.val), ⟨q.2.1.property, mem_univ _⟩, rfl⟩
+    · exact disjoint_left.1 (disjoint_range_morseParametrizedSpaceIncl_image_sourceComp hc₀
+        (Or.inr rfl)) ⟨a.val, hval⟩ ⟨(q.2.1.val, q.2.2.val), ⟨mem_univ _, q.2.2.property⟩, rfl⟩
+    · exact disjoint_left.1 (disjoint_range_morseParametrizedSpaceIncl_image_targetComp hc₁
+        (Or.inr rfl)) ⟨a.val, hval⟩ ⟨(q.2.1.val, q.2.2.val), ⟨q.2.1.property, mem_univ _⟩, rfl⟩
+  · exact (h0.isOpenMap.sumElim h1.isOpenMap).sumElim hF.isOpenMap
+  · ext q
+    rw [mem_morseParametrizedSpaceFaceInterior]
+    refine ⟨?_, ?_⟩
+    · rintro ⟨(uv | uv) | q | q, rfl⟩
+      · exact Or.inl ⟨uv, uv.property, rfl⟩
+      · exact Or.inr (Or.inl ⟨uv, uv.property, rfl⟩)
+      · exact Or.inr (Or.inr (Or.inl ⟨q.1, q.2.1, q.2.2, q.2.1.property, q.2.2.property,
+          (hFs q).symm⟩))
+      · exact Or.inr (Or.inr (Or.inr ⟨q.1, q.2.1, q.2.2, q.2.1.property, q.2.2.property,
+          (hFt q).symm⟩))
+    · rintro (⟨uv, huv, hq⟩ | ⟨uv, huv, hq⟩ | ⟨z, a, d, ha, hd, hq⟩ | ⟨w, e, b, he, hb, hq⟩)
+      · exact ⟨.inl (.inl ⟨uv, huv⟩), Subtype.ext hq⟩
+      · exact ⟨.inl (.inr ⟨uv, huv⟩), Subtype.ext hq⟩
+      · exact ⟨.inr (.inl ⟨z, ⟨a, ha⟩, ⟨d, hd⟩⟩), Subtype.ext ((hFs _).trans hq)⟩
+      · exact ⟨.inr (.inr ⟨w, ⟨e, he⟩, ⟨b, hb⟩⟩), Subtype.ext ((hFt _).trans hq)⟩
+
+include h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ in
+/-- **The interiors of the faces are open in the boundary.** In the boundary of the parametrized
+space `H(x, r)`, the unbroken continuation configurations placed at the two ends, the composites at
+the source of an unbroken trajectory and an unbroken configuration, and the composites at the
+target of an unbroken configuration and an unbroken trajectory, form an open subset: the union of
+the open interiors of the faces. -/
+theorem isOpen_morseParametrizedSpaceFaceInterior [Countable ι] (x : criticalPoints 𝓘(ℝ, E) f₀)
+    (r : criticalPoints 𝓘(ℝ, E') f₁) :
+    IsOpen (hX₀.morseParametrizedSpaceFaceInterior Φ hX₁ hf₁ c₀ c₁ hc₀ hc₁ x r) := by
+  obtain ⟨F, hF, hrange, -⟩ :=
+    exists_isOpenEmbedding_sum_sigma hc₀ hc₁ h₀ h₁ hf₀ hdense₀ hdense₁ x r
+  exact hrange ▸ hF.isOpen_range
+
+include h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ in
+/-- **The interiors of the faces form a disjoint union.** The interiors of the faces of `∂H(x, r)`
+are homeomorphic, through the end inclusions and the composition maps, to the disjoint union of
+the unbroken continuation configurations `N₀(x, r)°` along `Φ 0` and `N₁(x, r)°` along `Φ 1`, of
+the products `L₀(x, z)° × H(z, r)°` over the critical points `z` of `f₀`, and of the products
+`H(x, w)° × L₁(w, r)°` over the critical points `w` of `f₁`, where `°` marks the unbroken part. -/
+theorem exists_homeomorph_sum_sigma_morseParametrizedSpaceFaceInterior [Countable ι]
+    (x : criticalPoints 𝓘(ℝ, E) f₀) (r : criticalPoints 𝓘(ℝ, E') f₁) :
+    ∃ Θ : (↥(hX₀.morseContinuationSpaceBoundary (Φ.curry 0) hX₁ hf₁ c₀ c₁ x r)ᶜ ⊕
+          ↥(hX₀.morseContinuationSpaceBoundary (Φ.curry 1) hX₁ hf₁ c₀ c₁ x r)ᶜ) ⊕
+        ((Σ z : criticalPoints 𝓘(ℝ, E) f₀, ↥(hX₀.morseBrokenTrajectorySpaceBoundary c₀ x z)ᶜ ×
+            ↥(hX₀.morseParametrizedSpaceBoundary Φ hX₁ hf₁ c₀ c₁ z r)ᶜ) ⊕
+          (Σ w : criticalPoints 𝓘(ℝ, E') f₁,
+            ↥(hX₀.morseParametrizedSpaceBoundary Φ hX₁ hf₁ c₀ c₁ x w)ᶜ ×
+              ↥(hX₁.morseBrokenTrajectorySpaceBoundary c₁ w r)ᶜ)) ≃ₜ
+        hX₀.morseParametrizedSpaceFaceInterior Φ hX₁ hf₁ c₀ c₁ hc₀ hc₁ x r,
+      (∀ uv, ((Θ (.inl (.inl uv)) : hX₀.morseParametrizedSpaceBoundary Φ hX₁ hf₁ c₀ c₁ x r) :
+          hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ x r) =
+        hX₀.morseParametrizedSpaceIncl Φ hX₁ hf₁ c₀ c₁ 0 x r uv) ∧
+      (∀ uv, ((Θ (.inl (.inr uv)) : hX₀.morseParametrizedSpaceBoundary Φ hX₁ hf₁ c₀ c₁ x r) :
+          hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ x r) =
+        hX₀.morseParametrizedSpaceIncl Φ hX₁ hf₁ c₀ c₁ 1 x r uv) ∧
+      (∀ q, ((Θ (.inr (.inl q)) : hX₀.morseParametrizedSpaceBoundary Φ hX₁ hf₁ c₀ c₁ x r) :
+          hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ x r) =
+        hX₀.morseParametrizedSpaceSourceComp Φ hX₁ hf₁ hc₀ x q.1 r (q.2.1.val, q.2.2.val)) ∧
+      ∀ q, ((Θ (.inr (.inr q)) : hX₀.morseParametrizedSpaceBoundary Φ hX₁ hf₁ c₀ c₁ x r) :
+          hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ x r) =
+        hX₀.morseParametrizedSpaceTargetComp Φ hX₁ hf₁ hc₁ x q.1 r (q.2.1.val, q.2.2.val) := by
+  obtain ⟨F, hF, hrange, hF₀, hF₁, hFs, hFt⟩ :=
+    exists_isOpenEmbedding_sum_sigma hc₀ hc₁ h₀ h₁ hf₀ hdense₀ hdense₁ x r
+  exact ⟨hF.isEmbedding.toHomeomorph.trans (Homeomorph.setCongr hrange), hF₀, hF₁, hFs, hFt⟩
 
 end IsMorseSmale
 

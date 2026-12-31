@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Bialgebra.Convolution
+public import Mathlib.RingTheory.Coalgebra.Equiv
 public import Mathlib.RingTheory.Coalgebra.GroupLike
+public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
 import Mathlib.LinearAlgebra.LeftExact
+import TauCeti.RingTheory.TensorProduct.Injective
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -20,8 +23,8 @@ canonical inclusions `c ↦ c ⊗ₜ 1` and `c ↦ 1 ⊗ₜ c` of `C` into its t
 
 For the convolution dual `Module.Dual R C` of a module carrying comultiplication and counit
 data, the element `1` is the counit and multiplication is successive contraction of
-comultiplication. Only when the counit laws hold (for a `Coalgebra`) is this `1` a
-multiplicative identity.
+comultiplication. The counit laws, which hold for a `Coalgebra`, make this `1` a multiplicative
+identity; without them it need not be one.
 
 The file also provides the exterior convolution product `WithConv.mulTensor`: linear maps
 out of modules `M` and `N`, valued in a (not necessarily unital or associative) algebra,
@@ -39,7 +42,8 @@ The file also records how convolution algebras change with their coefficients. A
 map `g : B →ₐ[R] B'` induces Mathlib's `AlgHom.convPostcomp` on convolution algebras, and when
 `B'` is a `B`-algebra with a finite basis over `B`, taking coordinates identifies the
 convolution algebra with coefficients in `B'` with a free module over the one with coefficients
-in `B`.
+in `B`. A coalgebra equivalence of the sources together with an algebra equivalence of the
+coefficients identifies the convolution algebras, by conjugation.
 
 Finally, convolution products respect submodule-valued maps: the convolution product of maps with
 values in `R`-submodules `M` and `N` of the algebra has values in `M * N`, so the `n`-th
@@ -56,6 +60,8 @@ injective.
 * `LinearMap.ofConv_one_eq_counit`: the convolution dual's `1` is the counit.
 * `LinearMap.convMul_eq_comp_tensorComponent`: convolution-dual multiplication as contraction.
 * `LinearMap.tensorComponent_lTensor_comul`: successive contractions on the right tensor factor.
+* `LinearMap.toConv_comp_convMul_of_forall`: post-composition of a convolution product with a linear
+  map which need not be multiplicative.
 * `LinearMap.id_mul_algebraLinearMap_comp`: the convolution of the identity with a functional is
   the contraction of the comultiplication with that functional.
 * `LinearMap.algebraLinearMap_comp_mul_id`: the mirror statement, contracting on the left.
@@ -80,6 +86,9 @@ injective.
   points, for algebra maps `f` and `f'`, in terms of `(f ⊗ f') ∘ Δ`.
   `AlgHom.convMul_toConv_comp_apply` and `AlgHom.toConv_comp_convMul_apply` are the cases
   `g * (b ∘ f)` and `(a ∘ f) * g`, in terms of `(id ⊗ f) ∘ Δ` and `(f ⊗ id) ∘ Δ`.
+* `AlgHom.convMul_comp_apply_eq_zero_of_injective`: whether a function vanishes on the products of
+  the specializations of two independent points can be tested after an injective extension of the
+  values of the first point.
 * `AlgHom.convMul_comp_bialgHom_distrib'`: pre-composition with a morphism of bialgebras
   distributes over the convolution product of algebra maps, for a source that need not be
   commutative.
@@ -93,6 +102,8 @@ injective.
   normalization rules, `WithConv.mulTensor_convMul` and `WithConv.mulTensor_one_one`; its
   products with the convolution unit on opposite sides commute
   (`WithConv.commute_mulTensor_one_mulTensor_one`).
+* `Units.mulTensorUnits`: the exterior product of convolution units, with multiplication
+  and inversion on each factor (`Units.mulTensorUnits_mul` and `Units.mulTensorUnits_inv`).
 * `WithConv.mulTensorAlgHom`: the exterior product as an algebra map from the tensor product
   of convolution algebras.
 * `WithConv.ofConv_mul'_map_apply`: multiplying the legs of a tensor of convolution functionals
@@ -109,6 +120,8 @@ injective.
 * `Module.Basis.convCoordEquiv`: the coordinates of a convolution-algebra element in a finite
   basis of the coefficients, with `Module.Basis.convCoordEquiv_convPostcomp_mul` recording that
   they are linear over the convolution algebra of the smaller coefficient ring.
+* `CoalgEquiv.convCongr`: a coalgebra equivalence of the sources and an algebra equivalence of
+  the coefficients identify the convolution algebras, by `f ↦ e₂ ∘ f ∘ e₁⁻¹`.
 * `LinearMap.convMul_apply_mem_mul` and `LinearMap.convPow_apply_mem_pow`: convolution products
   and powers of submodule-valued maps.
 * `LinearMap.injective_map_comp_comul_of_injective_convMul`: `(f ⊗ g) ∘ Δ` is injective when a
@@ -119,13 +132,42 @@ public section
 
 open TensorProduct WithConv
 
+/-- Precomposition with a linear map that preserves comultiplication preserves convolution
+products. This extends `LinearMap.convMul_comp_coalgHom_distrib` to maps that need not
+preserve the counit. -/
+theorem WithConv.convMul_comp_distrib_of_comul_comp
+    {R C D A : Type*} [CommSemiring R]
+    [AddCommMonoid C] [Module R C] [CoalgebraStruct R C]
+    [AddCommMonoid D] [Module R D] [CoalgebraStruct R D]
+    [NonUnitalNonAssocSemiring A] [Module R A] [SMulCommClass R A A] [IsScalarTower R A A]
+    (f g : WithConv (C →ₗ[R] A)) (h : D →ₗ[R] C)
+    (hh : Coalgebra.comul ∘ₗ h = TensorProduct.map h h ∘ₗ Coalgebra.comul) :
+    toConv ((f * g).ofConv ∘ₗ h) =
+      toConv (f.ofConv ∘ₗ h) * toConv (g.ofConv ∘ₗ h) := by
+  simp only [LinearMap.convMul_def, ofConv_toConv, LinearMap.comp_assoc, hh]
+  rw [← LinearMap.comp_assoc _ (map h h) (map f.ofConv g.ofConv), TensorProduct.map_comp]
+
+open scoped Coalgebra in
+/-- Convolution associativity in a finite representation of the coproduct. -/
+theorem Coalgebra.Repr.sum_mul_assoc {R K A : Type*} [CommSemiring R] [AddCommMonoid K]
+    [Module R K] [Coalgebra R K] [NonUnitalSemiring A] [Module R A] [SMulCommClass R A A]
+    [IsScalarTower R A A] {k : K} {ι : Type*} (r : Coalgebra.Repr R k ι) (p q z : K →ₗ[R] A) :
+    (∑ i ∈ r.index, (∑ j ∈ (ℛ R (r.left i)).index,
+      p ((ℛ R (r.left i)).left j) * q ((ℛ R (r.left i)).right j)) * z (r.right i)) =
+    ∑ i ∈ r.index, p (r.left i) * ∑ j ∈ (ℛ R (r.right i)).index,
+      q ((ℛ R (r.right i)).left j) * z ((ℛ R (r.right i)).right j) := by
+  have h := congrArg (fun f : WithConv (K →ₗ[R] A) => f k)
+    (mul_assoc (toConv p) (toConv q) (toConv z))
+  simp only [Coalgebra.Repr.convMul_apply r, Coalgebra.Repr.convMul_apply (ℛ R _)] at h
+  exact h
+
 namespace LinearMap
 
 variable {R C : Type*} [CommSemiring R]
   [AddCommMonoid C] [Module R C] [CoalgebraStruct R C]
 
-/-- The element `1` of the convolution dual is the counit. It is a multiplicative identity only
-when the counit laws hold, as for a `Coalgebra`. -/
+/-- The element `1` of the convolution dual is the counit. When the counit laws hold, as for a
+`Coalgebra`, it is a multiplicative identity. -/
 @[simp]
 theorem ofConv_one_eq_counit :
     (1 : WithConv (Module.Dual R C)).ofConv = Coalgebra.counit := by
@@ -148,6 +190,18 @@ theorem tensorComponent_lTensor_comul {M : Type*} [AddCommMonoid M] [Module R M]
         ((tensorComponent g.ofConv).lTensor M (Coalgebra.comul.lTensor M x)) =
       tensorComponent (f * g).ofConv x := by
   simp [lTensor_def, convMul_eq_comp_tensorComponent, comp_assoc]
+
+/-- Let `ψ : S → B` be a linear map between algebras which carries each product `α x * β y` to
+`α' x * β' y`. Then `ψ ∘ (α * β) = α' * β'` for the convolution product. -/
+theorem toConv_comp_convMul_of_forall {S B : Type*} [Semiring S] [Algebra R S] [Semiring B]
+    [Algebra R B] (ψ : S →ₗ[R] B) {α β : WithConv (C →ₗ[R] S)} {α' β' : WithConv (C →ₗ[R] B)}
+    (h : ∀ x y, ψ (α.ofConv x * β.ofConv y) = α'.ofConv x * β'.ofConv y) :
+    toConv (ψ ∘ₗ (α * β).ofConv) = α' * β' := by
+  ext c
+  rw [ofConv_toConv, comp_apply, convMul_apply, convMul_apply]
+  induction Coalgebra.comul (R := R) c using TensorProduct.inductionOn with
+  | tmul x y => simp [h]
+  | add x y hx hy => simp only [map_add, hx, hy]
 
 /-- Convolving the identity of an algebra carrying a comultiplication with a functional, viewed
 as an algebra-valued map, is the contraction of the comultiplication with that functional:
@@ -369,6 +423,26 @@ theorem _root_.AlgHom.toConv_comp_convMul_apply {D A : Type*} [Semiring D] [Alge
   rw [AlgHom.rTensor_toLinearMap_apply, ← AlgHom.toConv_comp_convMul_toConv_comp_apply,
     AlgHom.comp_id]
 
+/-- **Vanishing on products of two independent points is detected after an injective extension.**
+Let `φ : B → B'` be an injective algebra map and `Λ` a flat algebra. If a function `x` on `H`
+vanishes at the convolution product of the points `φ ∘ c` and `d` over `B' ⊗ Λ`, then it vanishes at
+the product of every specialization of `c : H → B` and every specialization of `d : H → Λ`. -/
+theorem _root_.AlgHom.convMul_comp_apply_eq_zero_of_injective {R H B B' Λ C : Type*} [CommRing R]
+    [Semiring H] [_root_.Bialgebra R H] [CommRing B] [CommRing B'] [CommRing Λ] [CommRing C]
+    [Algebra R B] [Algebra R B'] [Algebra R Λ] [Algebra R C]
+    [Module.Flat R Λ] {φ : B →ₐ[R] B'} (hφ : Function.Injective φ) {c : H →ₐ[R] B}
+    {d : H →ₐ[R] Λ} {x : H}
+    (hx : (toConv ((Algebra.TensorProduct.includeLeft : B' →ₐ[R] B' ⊗[R] Λ).comp (φ.comp c)) *
+      toConv ((Algebra.TensorProduct.includeRight : Λ →ₐ[R] B' ⊗[R] Λ).comp d)) x = 0)
+    (f : B →ₐ[R] C) (g : Λ →ₐ[R] C) :
+    (toConv (f.comp c) * toConv (g.comp d)) x = 0 := by
+  have h : Algebra.TensorProduct.map c d (Coalgebra.comul (R := R) x) = 0 := by
+    refine (map_eq_zero_iff _ (Algebra.TensorProduct.map_id_injective (H := Λ) φ hφ)).mp ?_
+    rw [← AlgHom.comp_apply, ← Algebra.TensorProduct.map_comp, AlgHom.id_comp]
+    simpa only [AlgHom.toConv_comp_convMul_toConv_comp_apply,
+      Algebra.TensorProduct.lift_includeLeft_includeRight, AlgHom.id_apply] using hx
+  rw [AlgHom.toConv_comp_convMul_toConv_comp_apply, h, map_zero]
+
 /-- **Pre-composition with a morphism of bialgebras distributes over convolution**:
 `(f * g) ∘ h = (f ∘ h) * (g ∘ h)` for algebra maps `f g : H →ₐ[R] A` into a commutative algebra and
 a morphism of bialgebras `h : B →ₐc[R] H`.
@@ -433,7 +507,11 @@ end TauCeti
 /-! ### Translated points
 
 Let `f : H →ₐ[R] B` be a point of the affine monoid `G = Spec H`, that is, a morphism `X → G` for
-`X = Spec B`. The translated morphism is `X × G → G`, `(x, g) ↦ f(x) * g`. -/
+`X = Spec B`. The translated morphism is `X × G → G`, `(x, g) ↦ f(x) * g`.
+
+The geometric language of this section, including that of its docstrings, assumes that `R`, `H`
+and `B` are commutative rings; the algebraic statements hold in the generality of their
+hypotheses. -/
 
 namespace AlgHom
 
@@ -622,32 +700,97 @@ open WithConv TensorProduct
 variable {R C D S : Type*} [CommSemiring R]
   [AddCommMonoid C] [Module R C] [CoalgebraStruct R C]
   [AddCommMonoid D] [Module R D] [CoalgebraStruct R D]
-  [NonUnitalCommSemiring S] [Module R S] [SMulCommClass R S S] [IsScalarTower R S S]
+  [NonUnitalSemiring S] [Module R S] [SMulCommClass R S S] [IsScalarTower R S S]
 
 namespace WithConv
 
-/-- The exterior product is multiplicative for convolution: products interleave
-legwise. Only the comultiplication *data* on each leg is used — no multiplication on the
-sources and no bialgebra compatibility — so the two legs may be distinct coalgebras. The
-coefficients need to be commutative and associative, but not unital. -/
-@[simp]
-lemma mulTensor_convMul
-    (s u : WithConv (C →ₗ[R] S)) (t v : WithConv (D →ₗ[R] S)) :
+/-- Exterior convolution products interleave legwise when the two middle maps have commuting
+values. -/
+theorem mulTensor_convMul_of_commute
+    (s u : WithConv (C →ₗ[R] S)) (t v : WithConv (D →ₗ[R] S))
+    (h : ∀ x y, Commute (t.ofConv y) (u.ofConv x)) :
     mulTensor s t * mulTensor u v = mulTensor (s * u) (t * v) := by
   refine ofConv_injective (TensorProduct.ext' fun x y => ?_)
   simp only [LinearMap.convMul_apply, TensorProduct.comul_tmul, mulTensor_apply_tmul]
-  -- On pure tensors `Δ x = a ⊗ b` and `Δ y = c ⊗ d` both sides are
-  -- `s a * u b * (t c * v d)` up to `mul_mul_mul_comm`; extend additively in each leg.
   induction (CoalgebraStruct.comul x : C ⊗[R] C) with
   | add a b ha hb => simp_all [add_tmul, add_mul]
   | tmul a b =>
     induction (CoalgebraStruct.comul y : D ⊗[R] D) with
     | add c d hc hd => simp_all [tmul_add, mul_add]
-    | tmul c d => simp [mul_mul_mul_comm]
+    | tmul c d => simp [(h b c).mul_mul_mul_comm]
 
 end WithConv
 
 end ExteriorConvolution
+
+namespace WithConv
+
+/-- The exterior product over commutative coefficients is multiplicative for convolution. -/
+@[simp]
+lemma mulTensor_convMul {R C D S : Type*} [CommSemiring R]
+    [AddCommMonoid C] [Module R C] [CoalgebraStruct R C]
+    [AddCommMonoid D] [Module R D] [CoalgebraStruct R D]
+    [NonUnitalCommSemiring S] [Module R S] [SMulCommClass R S S] [IsScalarTower R S S]
+    (s u : WithConv (C →ₗ[R] S)) (t v : WithConv (D →ₗ[R] S)) :
+    mulTensor s t * mulTensor u v = mulTensor (s * u) (t * v) :=
+  mulTensor_convMul_of_commute s u t v fun _ _ => Commute.all _ _
+
+end WithConv
+
+section ExteriorConvolutionOne
+
+open WithConv
+
+variable {R C D S : Type*} [CommSemiring R]
+  [AddCommMonoid C] [Module R C]
+  [AddCommMonoid D] [Module R D] [Semiring S] [Algebra R S]
+
+namespace WithConv
+
+/-- Pullback along the first tensor factor preserves convolution. -/
+@[simp]
+theorem mulTensor_one_right_mul_mulTensor_one_right [CoalgebraStruct R C] [Coalgebra R D]
+    (f g : WithConv (C →ₗ[R] S)) :
+    mulTensor f (1 : WithConv (D →ₗ[R] S)) * mulTensor g 1 = mulTensor (f * g) 1 := by
+  rw [mulTensor_convMul_of_commute, one_mul]
+  intro x y
+  rw [LinearMap.convOne_apply]
+  exact Algebra.commute_algebraMap_left _ _
+
+/-- Pullback along the second tensor factor preserves convolution. -/
+@[simp]
+theorem mulTensor_one_left_mul_mulTensor_one_left [Coalgebra R C] [CoalgebraStruct R D]
+    (f g : WithConv (D →ₗ[R] S)) :
+    mulTensor (1 : WithConv (C →ₗ[R] S)) f * mulTensor 1 g = mulTensor 1 (f * g) := by
+  rw [mulTensor_convMul_of_commute, one_mul]
+  intro x y
+  rw [LinearMap.convOne_apply]
+  exact Algebra.commute_algebraMap_right _ _
+
+/-- Convolving the two legwise pullbacks in tensor-factor order gives the exterior product. -/
+@[simp]
+theorem mulTensor_one_right_mul_mulTensor_one_left [Coalgebra R C] [Coalgebra R D]
+    (f : WithConv (C →ₗ[R] S)) (g : WithConv (D →ₗ[R] S)) :
+    mulTensor f (1 : WithConv (D →ₗ[R] S)) * mulTensor (1 : WithConv (C →ₗ[R] S)) g =
+      mulTensor f g := by
+  rw [mulTensor_convMul_of_commute, mul_one, one_mul]
+  intro x y
+  rw [LinearMap.convOne_apply, LinearMap.convOne_apply]
+  exact Algebra.commute_algebraMap_left _ _
+
+/-- The exterior products of two linear maps with the convolution unit, on opposite sides,
+commute when the maps have commuting values. -/
+theorem commute_mulTensor_one_left_mulTensor_one_right_of_commute [Coalgebra R C] [Coalgebra R D]
+    (f : WithConv (D →ₗ[R] S)) (g : WithConv (C →ₗ[R] S))
+    (h : ∀ x y, Commute (g.ofConv x) (f.ofConv y)) :
+    Commute (mulTensor 1 f) (mulTensor g 1) := by
+  unfold Commute SemiconjBy
+  rw [mulTensor_one_right_mul_mulTensor_one_left,
+    mulTensor_convMul_of_commute _ _ _ _ (fun x y => (h x y).symm), one_mul, mul_one]
+
+end WithConv
+
+end ExteriorConvolutionOne
 
 section ExteriorConvolutionUnit
 
@@ -668,11 +811,54 @@ theorem mulTensor_one_one :
   ext m n
   simp [mul_comm]
 
+/-- The exterior product of invertible functionals, with the two inverses taken legwise. -/
+noncomputable def _root_.Units.mulTensorUnits
+    (u : (WithConv (M →ₗ[R] C))ˣ) (v : (WithConv (N →ₗ[R] C))ˣ) :
+    (WithConv (M ⊗[R] N →ₗ[R] C))ˣ where
+  val := mulTensor u v
+  inv := mulTensor ↑u⁻¹ ↑v⁻¹
+  val_inv := by rw [mulTensor_convMul, Units.mul_inv, Units.mul_inv, mulTensor_one_one]
+  inv_val := by rw [mulTensor_convMul, Units.inv_mul, Units.inv_mul, mulTensor_one_one]
+
+open Units (mulTensorUnits)
+
+/-- The exterior product of the convolution units is the convolution unit. -/
+@[simp]
+theorem _root_.Units.mulTensorUnits_one_one :
+    mulTensorUnits (1 : (WithConv (M →ₗ[R] C))ˣ) (1 : (WithConv (N →ₗ[R] C))ˣ) = 1 :=
+  Units.ext mulTensor_one_one
+
+@[simp]
+theorem _root_.Units.coe_mulTensorUnits
+    (u : (WithConv (M →ₗ[R] C))ˣ) (v : (WithConv (N →ₗ[R] C))ˣ) :
+    (mulTensorUnits u v : WithConv (M ⊗[R] N →ₗ[R] C)) = mulTensor ↑u ↑v :=
+  (rfl)
+
+@[simp]
+theorem _root_.Units.coe_inv_mulTensorUnits
+    (u : (WithConv (M →ₗ[R] C))ˣ) (v : (WithConv (N →ₗ[R] C))ˣ) :
+    (↑(mulTensorUnits u v)⁻¹ : WithConv (M ⊗[R] N →ₗ[R] C)) = mulTensor ↑u⁻¹ ↑v⁻¹ :=
+  (rfl)
+
+/-- The exterior product of units preserves multiplication in both factors together. -/
+theorem _root_.Units.mulTensorUnits_mul
+    (u u' : (WithConv (M →ₗ[R] C))ˣ) (v v' : (WithConv (N →ₗ[R] C))ˣ) :
+    mulTensorUnits (u * u') (v * v') = mulTensorUnits u v * mulTensorUnits u' v' := by
+  apply Units.ext
+  simp
+
+/-- Invert the two factors to invert their exterior product. -/
+theorem _root_.Units.mulTensorUnits_inv
+    (u : (WithConv (M →ₗ[R] C))ˣ) (v : (WithConv (N →ₗ[R] C))ˣ) :
+    mulTensorUnits u⁻¹ v⁻¹ = (mulTensorUnits u v)⁻¹ := by
+  apply Units.ext
+  simp
+
 /-- The exterior products of two linear maps with the convolution unit, on opposite sides,
 commute. -/
 theorem commute_mulTensor_one_mulTensor_one (f : WithConv (N →ₗ[R] C))
-    (g : WithConv (M →ₗ[R] C)) : Commute (mulTensor 1 f) (mulTensor g 1) := by
-  simp only [Commute, SemiconjBy, mulTensor_convMul, one_mul, mul_one]
+    (g : WithConv (M →ₗ[R] C)) : Commute (mulTensor 1 f) (mulTensor g 1) :=
+  commute_mulTensor_one_left_mulTensor_one_right_of_commute f g fun _ _ => Commute.all _ _
 
 /-- The exterior product as an algebra map from the tensor product of convolution algebras
 to the convolution algebra of the tensor product. -/
@@ -795,6 +981,62 @@ theorem _root_.Module.Basis.convCoordEquiv_convPostcomp_mul [_root_.Coalgebra R 
 end Basis
 
 end CoefficientChange
+
+section Congr
+
+variable {R A B C D : Type*} [CommSemiring R] [Semiring A] [Semiring B] [Algebra R A]
+  [Algebra R B] [AddCommMonoid C] [AddCommMonoid D] [Module R C] [Module R D] [Coalgebra R C]
+  [Coalgebra R D]
+
+namespace CoalgEquiv
+
+/-- A coalgebra equivalence `e₁ : C ≃ₗc[R] D` and an algebra equivalence `e₂ : A ≃ₐ[R] B`
+identify the convolution algebras `WithConv (C →ₗ[R] A)` and `WithConv (D →ₗ[R] B)`, by
+`f ↦ e₂ ∘ f ∘ e₁⁻¹`. It is postcomposition with `e₂` as an algebra map followed by
+precomposition with `e₁⁻¹` as a coalgebra map. -/
+noncomputable def convCongr (e₁ : C ≃ₗc[R] D) (e₂ : A ≃ₐ[R] B) :
+    WithConv (C →ₗ[R] A) ≃ₐ[R] WithConv (D →ₗ[R] B) :=
+  AlgEquiv.ofAlgHom
+    ((CoalgHom.ofClass e₁.symm).convPrecomp.comp (AlgHom.ofClass e₂).convPostcomp)
+    ((CoalgHom.ofClass e₁).convPrecomp.comp (AlgHom.ofClass e₂.symm).convPostcomp)
+    (AlgHom.ext fun f ↦ WithConv.ext <| LinearMap.ext fun d ↦ by simp)
+    (AlgHom.ext fun f ↦ WithConv.ext <| LinearMap.ext fun c ↦ by simp)
+
+/-- `CoalgEquiv.convCongr e₁ e₂` sends `f` to `e₂ ∘ f ∘ e₁⁻¹`. -/
+@[simp]
+theorem convCongr_apply (e₁ : C ≃ₗc[R] D) (e₂ : A ≃ₐ[R] B) (f : WithConv (C →ₗ[R] A)) :
+    convCongr e₁ e₂ f =
+      toConv (LinearMap.ofClass e₂ ∘ₗ f.ofConv ∘ₗ LinearMap.ofClass e₁.symm) :=
+  (rfl)
+
+/-- The inverse of `CoalgEquiv.convCongr e₁ e₂` sends `f` to `e₂⁻¹ ∘ f ∘ e₁`. -/
+@[simp]
+theorem convCongr_symm_apply (e₁ : C ≃ₗc[R] D) (e₂ : A ≃ₐ[R] B) (f : WithConv (D →ₗ[R] B)) :
+    (convCongr e₁ e₂).symm f =
+      toConv (LinearMap.ofClass e₂.symm ∘ₗ f.ofConv ∘ₗ LinearMap.ofClass e₁) :=
+  (rfl)
+
+/-- `CoalgEquiv.convCongr` sends identity equivalences to the identity equivalence. -/
+@[simp]
+theorem convCongr_refl :
+    convCongr (CoalgEquiv.refl R C) (AlgEquiv.refl : A ≃ₐ[R] A) = AlgEquiv.refl :=
+  (rfl)
+
+/-- The inverse of `CoalgEquiv.convCongr e₁ e₂` is `CoalgEquiv.convCongr` of the inverses. -/
+theorem convCongr_symm (e₁ : C ≃ₗc[R] D) (e₂ : A ≃ₐ[R] B) :
+    (convCongr e₁ e₂).symm = convCongr e₁.symm e₂.symm :=
+  (rfl)
+
+/-- `CoalgEquiv.convCongr` is compatible with composition of equivalences. -/
+theorem convCongr_trans {A' D' : Type*} [Semiring A'] [Algebra R A'] [AddCommMonoid D']
+    [Module R D'] [Coalgebra R D'] (e₁ : C ≃ₗc[R] D) (e₂ : A ≃ₐ[R] B) (e₁' : D ≃ₗc[R] D')
+    (e₂' : B ≃ₐ[R] A') :
+    (convCongr e₁ e₂).trans (convCongr e₁' e₂') = convCongr (e₁.trans e₁') (e₂.trans e₂') :=
+  (rfl)
+
+end CoalgEquiv
+
+end Congr
 
 section SubmoduleValued
 

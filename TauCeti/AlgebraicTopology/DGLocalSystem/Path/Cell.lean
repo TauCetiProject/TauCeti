@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Cellular.CharacteristicCube
 public import TauCeti.AlgebraicTopology.Cellular.CharacteristicMap
-public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.Pullback
+public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.Pullback.Basic
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.Additivity
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.FiberHomotopy.Cube
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Bimodule
@@ -550,8 +550,9 @@ def cellPathPullbackHomologyEquiv (q : ℕ) :
     (⨁ _ : cell C (m + 1),
         ((normalizedCubicalChainComplex k).obj (TopCat.of (MooreLoopSpace B b))).homology q) ≃ₗ[k]
       ((cellPathPullbackPair b C (m + 1)).cubicalChainComplex k).homology (q + (m + 1)) :=
-  TopPair.cubicalHomologyDirectSumEquiv k (isColimitCofanCellCubePathPullbackPairι b C (m + 1))
-    (q + (m + 1)) fun j ↦ cellCubeHomologyEquiv γ k j q
+  TopPair.cubicalHomologyDirectSumEquiv k (q + (m + 1))
+    (TopPair.isColimitCofanCubicalHomologyOfIsColimit k
+      (isColimitCofanCellCubePathPullbackPairι b C (m + 1)) _) fun j ↦ cellCubeHomologyEquiv γ k j q
 
 /-- **`TauCeti.cellPathPullbackHomologyEquiv` acts on the section cubes**: for a `q`-cycle `z` of
 the Moore loops at `b` and an `(m + 1)`-cell `j`, the chain `z · cⱼ`, the left action of `z` on the

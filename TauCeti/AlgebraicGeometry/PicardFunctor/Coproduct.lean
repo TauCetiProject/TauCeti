@@ -5,24 +5,27 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.PicardFunctor.Fppf
+public import TauCeti.AlgebraicGeometry.PicardFunctor.Fppf.Basic
 public import TauCeti.AlgebraicGeometry.Limits.Coproduct.Constant
-public import TauCeti.CategoryTheory.Sites.Over.Basic
-public import Mathlib.AlgebraicGeometry.Sites.BigZariski
+public import TauCeti.CategoryTheory.Sites.Representable.Basic
 import Mathlib.CategoryTheory.Sites.SubcanonicalOver
+import TauCeti.AlgebraicGeometry.Sites.Fpqc
+import TauCeti.AlgebraicGeometry.Sites.Big.DisjointCover
+import TauCeti.CategoryTheory.Limits.Types.Products
 
 /-!
-# Picard classes on a coproduct of copies of the base
+# Picard classes on a coproduct of schemes over the base
 
-A family of relative Picard sheaf sections over the base glues to a section on the disjoint
-union of correspondingly indexed copies of the base. Pullback to each summand recovers its
-prescribed section. Families of line bundles are a special case. The resulting map is injective
-if the sections remain distinct at every field-valued point, and represents the relative
-Picard sheaf when it is also locally surjective.
+A family of relative Picard sheaf sections on schemes over a common base glues to a section
+on their disjoint union. Copies of the base give the constant-family special case. Pullback to each
+summand recovers its prescribed section. Families of line bundles are a special case. For copies
+of the base, the classifying map is injective if the sections remain distinct at every field-valued
+point, and represents the relative Picard sheaf when it is also locally surjective.
 
-The gluing of sections is supplied by `existsUnique_section_sigmaConstOver`.
-`relativePicardRepresentableByCoproduct` turns pointwise injectivity and local surjectivity
-into a representing equivalence for the projective-line and genus-zero Picard sheaves.
+The gluing of sections is supplied by `Scheme.isLimitSectionsSigmaOver`.
+The general site criterion `Presheaf.IsSheaf.representableByOfInjectiveOfIsLocallySurjective`
+applies to any classifying map. Its specialization `relativePicardRepresentableByCoproduct`
+gives a representing equivalence for the projective-line and genus-zero Picard sheaves.
 -/
 
 public section
@@ -39,25 +42,110 @@ variable {X S : Scheme.{u}} (f : X ⟶ S)
 
 variable {ι : Type v} [Small.{u} ι]
 
-private theorem isSheaf_sigmaPresheaf_relativePicardFppfSheaf :
-    Presieve.IsSheaf Scheme.zariskiTopology
-      (Over.sigmaPresheaf ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat)) := by
-  let P := (relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat
-  have hP : Presieve.IsSheaf (Scheme.fppfTopology.over S) P := by
-    rw [← isSheaf_iff_isSheaf_of_type]
-    exact Presheaf.isSheaf_comp_of_isSheaf (Scheme.fppfTopology.over S)
-      (relativePicardFppfSheaf f).obj (forget AddCommGrpCat.{u + 1})
-      (relativePicardFppfSheaf f).property
-  exact Presieve.isSheaf_of_le _
-    (Precoverage.toGrothendieck_mono Scheme.zariskiPrecoverage_le_fppfPrecoverage)
-    ((Over.isSheaf_over_iff_isSheaf_sigmaPresheaf _
-      (GrothendieckTopology.Subcanonical.isSheaf_of_isRepresentable (yoneda.obj S))).mp hP)
+section Family
 
-private theorem exists_picardSectionCoproduct_section
-    (a : ι → (relativePicardFppfSheaf f).obj.obj (op (Over.mk (𝟙 S)))) :
-    ∃! s : (relativePicardFppfSheaf f).obj.obj (op (sigmaConstOver (S := S) ι)),
-      ∀ i, (relativePicardFppfSheaf f).obj.map (sigmaConstOverι (S := S) i).op s = a i :=
-  existsUnique_section_sigmaConstOver (isSheaf_sigmaPresheaf_relativePicardFppfSheaf f) a
+variable (Y : ι → Over S)
+
+private theorem exists_picardSectionSigmaOver_section
+    (a : ∀ i, (relativePicardFppfSheaf f).obj.obj (op (Y i))) :
+    ∃! s : (relativePicardFppfSheaf f).obj.obj (op (Scheme.sigmaOver Y)),
+      ∀ i, (relativePicardFppfSheaf f).obj.map (Scheme.sigmaOverι Y i).op s = a i := by
+  let F : Sheaf (Scheme.fppfTopology.over S) (Type (u + 1)) :=
+    (sheafCompose (Scheme.fppfTopology.over S) (forget AddCommGrpCat.{u + 1})).obj
+      (relativePicardFppfSheaf f)
+  let h := Scheme.isLimitSectionsSigmaOver Y Scheme.zariskiTopology_le_fppfTopology F
+  have hb := (Types.nonempty_isLimit_fan_iff_bijective _).mp ⟨h⟩
+  obtain ⟨s, hs, hs'⟩ := (Function.bijective_iff_existsUnique _).mp hb a
+  -- The fan projection at `i` for the sheaf obtained by `sheafCompose` with
+  -- `forget AddCommGrpCat` is the underlying function of Picard restriction along
+  -- `(Scheme.sigmaOverι Y i).op`. Thus `congrFun hs i` gives the restriction of `s`,
+  -- and `funext ht` assembles the restrictions of `t` into the family equality required by `hs'`.
+  exact ⟨s, fun i ↦ congrFun hs i, fun t ht ↦ hs' t (funext ht)⟩
+
+/-- The section on a coproduct obtained by gluing the given summand sections. -/
+def picardSectionSigmaOver
+    (a : ∀ i, (relativePicardFppfSheaf f).obj.obj (op (Y i))) :
+    (relativePicardFppfSheaf f).obj.obj (op (Scheme.sigmaOver Y)) :=
+  (exists_picardSectionSigmaOver_section f Y a).exists.choose
+
+/-- Restricting the glued section to a summand recovers its prescribed section. -/
+@[simp]
+theorem picardSectionSigmaOver_map_sigmaOverι
+    (a : ∀ i, (relativePicardFppfSheaf f).obj.obj (op (Y i))) (i : ι) :
+    (relativePicardFppfSheaf f).obj.map (Scheme.sigmaOverι Y i).op
+      (picardSectionSigmaOver f Y a) = a i :=
+  (exists_picardSectionSigmaOver_section f Y a).exists.choose_spec i
+
+/-- A section with the given restrictions agrees with the glued section. -/
+theorem picardSectionSigmaOver_unique
+    (a : ∀ i, (relativePicardFppfSheaf f).obj.obj (op (Y i)))
+    (s : (relativePicardFppfSheaf f).obj.obj (op (Scheme.sigmaOver Y)))
+    (hs : ∀ i, (relativePicardFppfSheaf f).obj.map (Scheme.sigmaOverι Y i).op s = a i) :
+    s = picardSectionSigmaOver f Y a :=
+  (exists_picardSectionSigmaOver_section f Y a).unique hs
+    (picardSectionSigmaOver_map_sigmaOverι f Y a)
+
+/-- Glue a specified Picard sheaf class on each summand, with no requirement that it come
+from a line bundle. -/
+def picardSectionSigmaOverMap
+    (a : ∀ i, (relativePicardFppfSheaf f).obj.obj (op (Y i))) :
+    uliftYoneda.{u + 1}.obj (Scheme.sigmaOver Y) ⟶
+      (relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat :=
+  uliftYonedaEquiv.symm (picardSectionSigmaOver f Y a)
+
+/-- The classifying map pulls back the glued section along the given test morphism. -/
+theorem picardSectionSigmaOverMap_app
+    (a : ∀ i, (relativePicardFppfSheaf f).obj.obj (op (Y i)))
+    {T : Over S} (g : T ⟶ Scheme.sigmaOver Y) :
+    (picardSectionSigmaOverMap f Y a).app (op T) ⟨g⟩ =
+      (relativePicardFppfSheaf f).obj.map g.op (picardSectionSigmaOver f Y a) := by
+  rw [picardSectionSigmaOverMap, uliftYonedaEquiv_symm_apply_app]
+  simp
+
+/-- The inclusion of a summand classifies its prescribed Picard section. -/
+@[simp]
+theorem picardSectionSigmaOverMap_app_sigmaOverι
+    (a : ∀ i, (relativePicardFppfSheaf f).obj.obj (op (Y i))) (i : ι) :
+    (ConcreteCategory.hom ((picardSectionSigmaOverMap f Y a).app (op (Y i))) :
+      TypeCat.Fun (ULift.{u + 1} (Y i ⟶ Scheme.sigmaOver Y))
+        (ToType ((relativePicardFppfSheaf f).obj.obj (op (Y i)))))
+      ⟨Scheme.sigmaOverι Y i⟩ = a i := by
+  -- Return from the simp-normal coercion to the natural transformation application.
+  change (picardSectionSigmaOverMap f Y a).app (op (Y i)) ⟨Scheme.sigmaOverι Y i⟩ = _
+  rw [picardSectionSigmaOverMap_app, picardSectionSigmaOver_map_sigmaOverι]
+
+/-- A map into a single summand pulls back that summand's chosen Picard class. -/
+@[simp]
+theorem picardSectionSigmaOverMap_app_comp_sigmaOverι
+    (a : ∀ i, (relativePicardFppfSheaf f).obj.obj (op (Y i)))
+    {T : Over S} (i : ι) (g : T ⟶ Y i) :
+    (ConcreteCategory.hom ((picardSectionSigmaOverMap f Y a).app (op T)) :
+      TypeCat.Fun (ULift.{u + 1} (T ⟶ Scheme.sigmaOver Y))
+        (ToType ((relativePicardFppfSheaf f).obj.obj (op T)))) ⟨g ≫ Scheme.sigmaOverι Y i⟩ =
+      (relativePicardFppfSheaf f).obj.map g.op (a i) := by
+  -- The explicit source and target types are the simp-normal forms of the sheaf objects.
+  change (picardSectionSigmaOverMap f Y a).app (op T) ⟨g ≫ Scheme.sigmaOverι Y i⟩ = _
+  rw [picardSectionSigmaOverMap_app, op_comp, Functor.map_comp_apply,
+    picardSectionSigmaOver_map_sigmaOverι]
+
+/-- A map from the coproduct is determined by its prescribed Picard sections on the summands. -/
+theorem picardSectionSigmaOverMap_unique
+    (a : ∀ i, (relativePicardFppfSheaf f).obj.obj (op (Y i)))
+    (φ : uliftYoneda.{u + 1}.obj (Scheme.sigmaOver Y) ⟶
+      (relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat)
+    (hφ : ∀ i, φ.app (op (Y i)) ⟨Scheme.sigmaOverι Y i⟩ = a i) :
+    φ = picardSectionSigmaOverMap f Y a := by
+  apply uliftYonedaEquiv.injective
+  rw [picardSectionSigmaOverMap, Equiv.apply_symm_apply]
+  apply picardSectionSigmaOver_unique
+  intro i
+  have he := congrArg (fun ψ ↦ ψ.app (op (Y i)) ⟨Scheme.sigmaOverι Y i⟩)
+    (uliftYonedaEquiv.symm_apply_apply φ)
+  rw [uliftYonedaEquiv_symm_apply_app] at he
+  simp only [TypeCat.ofHom_apply, Functor.comp_map] at he
+  exact he.trans (hφ i)
+
+end Family
 
 /-- Glue a specified Picard sheaf class on each summand, with no requirement that it come
 from a line bundle. -/
@@ -65,7 +153,7 @@ def picardSectionCoproductMap
     (a : ι → (relativePicardFppfSheaf f).obj.obj (op (Over.mk (𝟙 S)))) :
     uliftYoneda.{u + 1}.obj (sigmaConstOver (S := S) ι) ⟶
       (relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat :=
-  uliftYonedaEquiv.symm (exists_picardSectionCoproduct_section f a).exists.choose
+  picardSectionSigmaOverMap f (fun _ ↦ Over.mk (𝟙 S)) a
 
 /-- The inclusion of a summand classifies its prescribed Picard section. -/
 @[simp]
@@ -74,12 +162,8 @@ theorem picardSectionCoproductMap_app_ι
     (ConcreteCategory.hom ((picardSectionCoproductMap f a).app (op (Over.mk (𝟙 S)))) :
       TypeCat.Fun (ULift.{u + 1} (Over.mk (𝟙 S) ⟶ sigmaConstOver ι))
         (ToType ((relativePicardFppfSheaf f).obj.obj (op (Over.mk (𝟙 S))))))
-      ⟨sigmaConstOverι i⟩ = a i := by
-  -- Return from the simp-normal coercion to the natural transformation application.
-  change (picardSectionCoproductMap f a).app (op (Over.mk (𝟙 S))) ⟨sigmaConstOverι i⟩ = _
-  rw [picardSectionCoproductMap, uliftYonedaEquiv_symm_apply_app]
-  simp only [TypeCat.ofHom_apply, Functor.comp_map]
-  exact (exists_picardSectionCoproduct_section f a).exists.choose_spec i
+      ⟨sigmaConstOverι i⟩ = a i :=
+  picardSectionSigmaOverMap_app_sigmaOverι f _ a i
 
 /-- A map into a single summand pulls back that summand's chosen Picard class. -/
 @[simp]
@@ -89,61 +173,8 @@ theorem picardSectionCoproductMap_app_comp_ι
     (ConcreteCategory.hom ((picardSectionCoproductMap f a).app (op T)) :
       TypeCat.Fun (ULift.{u + 1} (T ⟶ sigmaConstOver ι))
         (ToType ((relativePicardFppfSheaf f).obj.obj (op T)))) ⟨g ≫ sigmaConstOverι i⟩ =
-      (relativePicardFppfSheaf f).obj.map g.op (a i) := by
-  -- The explicit source and target types are the simp-normal forms of the sheaf objects.
-  change (picardSectionCoproductMap f a).app (op T) ⟨g ≫ sigmaConstOverι i⟩ = _
-  calc
-    _ = (relativePicardFppfSheaf f).obj.map g.op
-        ((picardSectionCoproductMap f a).app (op (Over.mk (𝟙 S))) ⟨sigmaConstOverι i⟩) :=
-      NatTrans.naturality_apply (picardSectionCoproductMap f a) g.op ⟨sigmaConstOverι i⟩
-    _ = _ := congrArg ((relativePicardFppfSheaf f).obj.map g.op)
-      (picardSectionCoproductMap_app_ι f a i)
-
-/-- A map from the coproduct is determined by its prescribed Picard sections on the summands. -/
-theorem picardSectionCoproductMap_unique
-    (a : ι → (relativePicardFppfSheaf f).obj.obj (op (Over.mk (𝟙 S))))
-    (φ : uliftYoneda.{u + 1}.obj (sigmaConstOver (S := S) ι) ⟶
-      (relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat)
-    (hφ : ∀ i, φ.app (op (Over.mk (𝟙 S))) ⟨sigmaConstOverι i⟩ = a i) :
-    φ = picardSectionCoproductMap f a := by
-  let h := exists_picardSectionCoproduct_section f a
-  apply uliftYonedaEquiv.injective
-  rw [picardSectionCoproductMap, Equiv.apply_symm_apply]
-  refine h.unique ?_ h.exists.choose_spec
-  intro i
-  have he := congrArg (fun ψ ↦ ψ.app (op (Over.mk (𝟙 S))) ⟨sigmaConstOverι i⟩)
-    (uliftYonedaEquiv.symm_apply_apply φ)
-  rw [uliftYonedaEquiv_symm_apply_app] at he
-  simp only [TypeCat.ofHom_apply, Functor.comp_map] at he
-  exact he.trans (hφ i)
-
-private def picardSectionCoproductSheafHom
-    (a : ι → (relativePicardFppfSheaf f).obj.obj (op (Over.mk (𝟙 S)))) :
-    (GrothendieckTopology.uliftYoneda.{u + 1} (Scheme.fppfTopology.over S)).obj
-      (sigmaConstOver (S := S) ι) ⟶
-    (sheafCompose (Scheme.fppfTopology.over S) (forget AddCommGrpCat.{u + 1})).obj
-      (relativePicardFppfSheaf f) :=
-  ⟨picardSectionCoproductMap f a⟩
-
-private theorem isIso_picardSectionCoproductSheafHom
-    (a : ι → (relativePicardFppfSheaf f).obj.obj (op (Over.mk (𝟙 S))))
-    (hinj : ∀ T : Over S, Function.Injective ((picardSectionCoproductMap f a).app (op T)))
-    (hsurj : Presheaf.IsLocallySurjective (Scheme.fppfTopology.over S)
-      (picardSectionCoproductMap f a)) :
-    IsIso (picardSectionCoproductSheafHom f a) :=
-  (Sheaf.isLocallyBijective_iff_isIso _).mp
-    ⟨Presheaf.isLocallyInjective_of_injective _ _ (fun T ↦ hinj T.unop), hsurj⟩
-
-private def picardSectionCoproductIso
-    (a : ι → (relativePicardFppfSheaf f).obj.obj (op (Over.mk (𝟙 S))))
-    (hinj : ∀ T : Over S, Function.Injective ((picardSectionCoproductMap f a).app (op T)))
-    (hsurj : Presheaf.IsLocallySurjective (Scheme.fppfTopology.over S)
-      (picardSectionCoproductMap f a)) :
-    uliftYoneda.{u + 1}.obj (sigmaConstOver (S := S) ι) ≅
-      (relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat :=
-  haveI := isIso_picardSectionCoproductSheafHom f a hinj hsurj
-  (sheafToPresheaf (Scheme.fppfTopology.over S) (Type (u + 1))).mapIso
-    (asIso (picardSectionCoproductSheafHom f a))
+      (relativePicardFppfSheaf f).obj.map g.op (a i) :=
+  picardSectionSigmaOverMap_app_comp_sigmaOverι f _ a i g
 
 /-- Pointwise injectivity and local surjectivity of the chosen coproduct map give a
 representation of the relative Picard fppf sheaf. -/
@@ -154,8 +185,10 @@ def relativePicardRepresentableByCoproduct
       (picardSectionCoproductMap f a)) :
     ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).RepresentableBy
       (sigmaConstOver (S := S) ι) :=
-  (Functor.RepresentableBy.equivUliftYonedaIso.{u + 1} _ _).symm
-    (picardSectionCoproductIso f a hinj hsurj)
+  ((sheafCompose (Scheme.fppfTopology.over S) (forget AddCommGrpCat.{u + 1})).obj
+    (relativePicardFppfSheaf f)).property
+    |>.representableByOfInjectiveOfIsLocallySurjective
+    (picardSectionCoproductMap f a) hinj hsurj
 
 /-- The representing equivalence is evaluation of the chosen coproduct map. -/
 theorem relativePicardRepresentableByCoproduct_homEquiv
@@ -164,17 +197,11 @@ theorem relativePicardRepresentableByCoproduct_homEquiv
     (hsurj : Presheaf.IsLocallySurjective (Scheme.fppfTopology.over S)
       (picardSectionCoproductMap f a)) {T : Over S} (g : T ⟶ sigmaConstOver (S := S) ι) :
     (relativePicardRepresentableByCoproduct f a hinj hsurj).homEquiv g =
-      (picardSectionCoproductMap f a).app (op T) ⟨g⟩ := by
-  rw [relativePicardRepresentableByCoproduct,
-    Functor.RepresentableBy.equivUliftYonedaIso_symm_apply_homEquiv]
-  -- Evaluate the forward natural transformation of the presheaf isomorphism.
-  change (picardSectionCoproductIso f a hinj hsurj).hom.app (op T) ⟨g⟩ = _
-  have hhom : (picardSectionCoproductIso f a hinj hsurj).hom = picardSectionCoproductMap f a := by
-    unfold picardSectionCoproductIso
-    rw [Functor.mapIso_hom, asIso_hom]
-    -- The sheaf morphism stores the coproduct map as its underlying natural transformation.
-    rfl
-  rw [hhom]
+      (picardSectionCoproductMap f a).app (op T) ⟨g⟩ :=
+  Presheaf.IsSheaf.representableByOfInjectiveOfIsLocallySurjective_homEquiv
+    ((sheafCompose (Scheme.fppfTopology.over S) (forget AddCommGrpCat.{u + 1})).obj
+      (relativePicardFppfSheaf f)).property
+    _ hinj hsurj g
 
 /-- On a single summand, the representing equivalence pulls back its prescribed section. -/
 @[simp↓]

@@ -8,11 +8,12 @@ module
 public import Mathlib.AlgebraicGeometry.Group.Affine
 public import TauCeti.AlgebraicGeometry.Modules.Algebra.RegularFunctions
 public import TauCeti.AlgebraicGeometry.Restrict
+public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
+public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Modules.AffineRestriction
 import TauCeti.AlgebraicGeometry.Modules.Algebra.Quasicoherent
-import TauCeti.AlgebraicGeometry.Scheme.HomExt
-import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
 # Sections of the function algebra over an affine open
@@ -27,7 +28,13 @@ functions on this base change, as `Γ(X, U)`-modules
 `f` along the inclusion of `U` (`AlgebraicGeometry.Scheme.Hom.isPullback_pullbackFst_fromSpec`),
 so the comparison of sections is an isomorphism by `CategoryTheory.IsPullback.isIso_appLE`.
 The `Γ(X, U)`-algebra structure of the global functions is the second projection on global sections
-(`AlgebraicGeometry.Scheme.Hom.algebraMap_pullbackFromSpec`).
+(`AlgebraicGeometry.Scheme.Hom.algebraMap_pullbackFromSpec`), and the identification of this
+base change with the spectrum of its global functions lies over `Spec Γ(X, U)`
+(`AlgebraicGeometry.Scheme.Hom.isoSpec_hom_SpecMap_algebraMap`,
+`AlgebraicGeometry.Scheme.Hom.isoSpec_inv_pullbackSnd`). For a `Γ(X, U)`-algebra `A` and a
+morphism `Spec A ⟶ T` lying over `Spec Γ(X, U) ⟶ X`, the spectrum of
+`A ⊗[Γ(X, U)] Γ(Y ×_X Spec Γ(X, U), ⊤)` maps to `Y ×_X T`
+(`AlgebraicGeometry.Scheme.Hom.exists_specTensorProduct_toPullback`).
 
 For affine opens `V ≤ U` of `X`, the base changes are related by the canonical morphism
 `Y ×_X Spec Γ(X, V) ⟶ Y ×_X Spec Γ(X, U)` (`AlgebraicGeometry.Scheme.Hom.pullbackFromSpecMap`),
@@ -54,24 +61,6 @@ namespace AlgebraicGeometry.Scheme.Hom
 
 variable {X Y : Scheme.{u}} (f : Y ⟶ X) {U : X.Opens} (hU : IsAffineOpen U)
 
-/-- The base change `Y ×_X Spec Γ(X, U)` of `f : Y ⟶ X` to an affine open `U` lies over
-`Spec Γ(X, U)` through the second projection. -/
-noncomputable instance overSpecPullbackFromSpec :
-    (pullback f hU.fromSpec).Over (Spec Γ(X, U)) :=
-  ⟨pullback.snd f hU.fromSpec⟩
-
-/-- The structure morphism of `Y ×_X Spec Γ(X, U)` over `Spec Γ(X, U)` is the second
-projection. -/
-@[simp]
-theorem pullback_fromSpec_over :
-    pullback f hU.fromSpec ↘ Spec Γ(X, U) = pullback.snd f hU.fromSpec := (rfl)
-
-/-- `AlgebraicGeometry.Scheme.Hom.overSpecPullbackFromSpec` at an affine open given as an element
-of `X.affineOpens`, so that instance search finds it in families indexed by affine opens. -/
-noncomputable instance overSpecPullbackFromSpecAffineOpens (U : X.affineOpens) :
-    (pullback f U.property.fromSpec).Over (Spec Γ(X, U.val)) :=
-  overSpecPullbackFromSpec f U.property
-
 /-- The base change `Y ×_X Spec Γ(X, U)` of `f` is the pullback of `f` along the inclusion of the
 open subscheme `U`, through the identification `Spec Γ(X, U) ≅ U`. -/
 theorem isPullback_pullbackFst_fromSpec :
@@ -96,6 +85,12 @@ variable {V : X.Opens} (hV : IsAffineOpen V) (h : V ≤ U)
 `Spec Γ(X, V) ⟶ Spec Γ(X, U)`. -/
 noncomputable def pullbackFromSpecMap : pullback f hV.fromSpec ⟶ pullback f hU.fromSpec :=
   pullback.mapSnd f hU.fromSpec hV.fromSpec _ (hU.map_fromSpec hV (homOfLE h).op)
+
+/-- The comparison over nested affine opens is the canonical map of fibre products. -/
+theorem pullbackFromSpecMap_def :
+    f.pullbackFromSpecMap hU hV h =
+      pullback.mapSnd f hU.fromSpec hV.fromSpec (Spec.map (X.presheaf.map (homOfLE h).op))
+        (hU.map_fromSpec hV (homOfLE h).op) := (rfl)
 
 /-- `AlgebraicGeometry.Scheme.Hom.pullbackFromSpecMap` lies over `Y`. -/
 @[reassoc (attr := simp)]
@@ -145,7 +140,16 @@ theorem isoSpec_hom_SpecMap_algebraMap :
     (pullback f hU.fromSpec).isoSpec.hom ≫ Spec.map (CommRingCat.ofHom
       (algebraMap Γ(X, U) Γ(pullback f hU.fromSpec, ⊤))) = pullback.snd f hU.fromSpec :=
   (comp_over (pullback f hU.fromSpec).isoSpec.hom (Spec Γ(X, U))).trans
-    (pullback_fromSpec_over f hU)
+    (pullback_Spec_over f hU.fromSpec)
+
+/-- The inverse of the identification `Y ×_X Spec Γ(X, U) ≅ Spec Γ(Y ×_X Spec Γ(X, U), ⊤)` lies
+over `Spec Γ(X, U)`: followed by the second projection, it is `Spec` of the algebra map of the
+global functions. -/
+@[reassoc]
+theorem isoSpec_inv_pullbackSnd :
+    (pullback f hU.fromSpec).isoSpec.inv ≫ pullback.snd f hU.fromSpec =
+      Spec.map (CommRingCat.ofHom (algebraMap Γ(X, U) Γ(pullback f hU.fromSpec, ⊤))) :=
+  (Iso.inv_comp_eq _).2 (isoSpec_hom_SpecMap_algebraMap f hU).symm
 
 /-- The `Γ(X, U)`-algebra structure of `Γ(Y ×_X Spec Γ(X, U), ⊤)` is the second projection on
 global sections. -/
@@ -156,7 +160,7 @@ theorem algebraMap_pullbackFromSpec (r : Γ(X, U)) :
       Spec.map ((Scheme.ΓSpecIso Γ(X, U)).inv ≫ (pullback.snd f hU.fromSpec).appTop) := by
     rw [← IsAffineOpen.fromSpec_top, IsAffineOpen.fromSpec_comp_eq_SpecMap]
     simp only [Scheme.Hom.app_eq_appLE, Scheme.Hom.preimage_top]
-  rw [algebraMap_presheafObj, pullback_fromSpec_over, h,
+  rw [algebraMap_presheafObj, pullback_Spec_over, h,
     Spec.map_injective (Spec.map_preimage_unop _), CommRingCat.comp_apply]
 
 /-- The projection `Y ×_X Spec Γ(X, U) ⟶ Y` carries `f^♯ r` to `r`, for `r ∈ Γ(X, U)`. -/
@@ -243,9 +247,7 @@ theorem pullbackFromSpecMap_appTop_pushforwardSectionsLinearEquiv
   change _ = (Y.presheaf.map (homOfLE (f.preimage_mono h)).op ≫
     (pullback.fst f hV.fromSpec).appLE (f ⁻¹ᵁ V) ⊤ _) s
   rw [Scheme.Hom.map_appLE]
-  -- `appTop` is `app ⊤`, and the preimage of `⊤` is `⊤` by definition
-  exact (ConcreteCategory.congr_hom (Scheme.Hom.appLE_eq_app _ (U := ⊤)).symm _).trans
-    (Scheme.Hom.appLE_appLE_of_comp_eq (f.pullbackFromSpecMap_fst hU hV h) _ _ _ s)
+  exact Scheme.Hom.appTop_appLE_of_comp_eq (f.pullbackFromSpecMap_fst hU hV h) _ _ s
 
 /-- Restriction of functions `Γ(Y ×_X Spec Γ(X, U), ⊤) → Γ(Y ×_X Spec Γ(X, V), ⊤)` along
 `AlgebraicGeometry.Scheme.Hom.pullbackFromSpecMap`, as a `Γ(X, U)`-algebra map. -/
@@ -291,5 +293,32 @@ theorem isBaseChange_pullbackFromSpecMapAlgHom
     (f.pullbackFromSpecMap_appTop_pushforwardSectionsLinearEquiv hU hV h)
 
 end Restriction
+
+section TensorProduct
+
+open TensorProduct
+
+variable {A : Type u} [CommRing A] [Algebra Γ(X, U) A] {T : Scheme.{u}} {g : T ⟶ X}
+
+/-- For `a : Spec A ⟶ T` lying over `Spec Γ(X, U)`, there is a morphism
+`Spec (A ⊗[Γ(X, U)] H) ⟶ Y ×_X T`, with `H = Γ(Y ×_X Spec Γ(X, U), ⊤)`, whose components are the
+projection to `Y` and `a`. -/
+theorem exists_specTensorProduct_toPullback (a : Spec (.of A) ⟶ T)
+    (ha : a ≫ g = Spec.map (CommRingCat.ofHom (algebraMap Γ(X, U) A)) ≫ hU.fromSpec) :
+    ∃ ψ : Spec (.of (A ⊗[Γ(X, U)] Γ(pullback f hU.fromSpec, ⊤))) ⟶ pullback f g,
+      ψ ≫ pullback.fst _ _ = Spec.map (CommRingCat.ofHom
+        (Algebra.TensorProduct.includeRight : _ →ₐ[Γ(X, U)] _).toRingHom) ≫
+          (pullback f hU.fromSpec).isoSpec.inv ≫ pullback.fst _ _ ∧
+      ψ ≫ pullback.snd _ _ = Spec.map (CommRingCat.ofHom
+        (Algebra.TensorProduct.includeLeft : A →ₐ[Γ(X, U)] _).toRingHom) ≫ a := by
+  refine ⟨pullback.lift _ _ ?_, pullback.lift_fst _ _ _, pullback.lift_snd _ _ _⟩
+  rw [Category.assoc, Category.assoc, pullback.condition, isoSpec_inv_pullbackSnd_assoc,
+    Category.assoc, ha, ← Spec.map_comp_assoc, ← Spec.map_comp_assoc, ← CommRingCat.ofHom_comp,
+    ← CommRingCat.ofHom_comp]
+  congr 3
+  ext x
+  simp
+
+end TensorProduct
 
 end AlgebraicGeometry.Scheme.Hom

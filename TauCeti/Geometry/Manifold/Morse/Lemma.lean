@@ -57,6 +57,8 @@ stable and unstable manifolds are then studied.
 * `TauCeti.MorseChart.lt_apply_of_norm_fst_eq`, `TauCeti.MorseChart.apply_lt_of_norm_snd_eq`: `f`
   is above `f x` where the contracting split coordinate dominates and below `f x` where the
   expanding one dominates.
+* `TauCeti.MorseChart.norm_coord_sq_div_two_le`: on the stable slice of the chart, `f` rises above
+  `f x` by at least half the square of the norm of the coordinates.
 * `TauCeti.MorseChart.finrank_snd_splitCoord` and
   `TauCeti.MorseChart.finrank_fst_splitCoord_add_manifoldMorseIndex`: the expanding factor of the
   split coordinates has dimension the Morse index, and the contracting factor the complementary
@@ -345,6 +347,25 @@ theorem apply_lt_of_norm_snd_eq {ε : ℝ}
   nlinarith [mul_le_mul_of_nonneg_right hcard (sq_nonneg ‖z.fst‖)]
 
 end SplitBox
+
+/-- On the stable slice of a Morse chart, `f` rises above the critical point by at least half the
+square of the norm of the coordinates. -/
+theorem norm_coord_sq_div_two_le {y : M}
+    (hy : y ∈ φ.toChart.source) (hy0 : ∀ i, φ.weight i < 0 → φ.coord (φ.toChart y) i = 0) :
+    ‖φ.coord (φ.toChart y)‖ ^ 2 / 2 ≤ f y - f x := by
+  have hterm (i) : φ.weight i * φ.coord (φ.toChart y) i ^ 2 = φ.coord (φ.toChart y) i ^ 2 := by
+    rcases φ.weight_eq_neg_one_or_eq_one i with hi | hi
+    · simp [hy0 i (by rw [hi]; norm_num)]
+    · rw [hi, one_mul]
+  have hq := φ.eq_quadratic y hy
+  simp_rw [hterm] at hq
+  have hle : ‖φ.coord (φ.toChart y)‖ ≤ √(∑ i, φ.coord (φ.toChart y) i ^ 2) :=
+    (pi_norm_le_iff_of_nonneg (Real.sqrt_nonneg _)).2 fun i ↦ Real.le_sqrt_of_sq_le <| by
+      rw [Real.norm_eq_abs, sq_abs]
+      exact Finset.single_le_sum (f := fun i ↦ φ.coord (φ.toChart y) i ^ 2)
+        (fun i _ ↦ sq_nonneg _) (Finset.mem_univ i)
+  have := (Real.le_sqrt (norm_nonneg _) (Finset.sum_nonneg fun i _ ↦ sq_nonneg _)).1 hle
+  linarith
 
 /-- A Morse chart for `f` at a nondegenerate critical point is a Morse chart for `-f`, with the
 opposite weights. -/

@@ -14,6 +14,7 @@ public import Mathlib.GroupTheory.Subgroup.Centralizer
 import Mathlib.NumberTheory.Cyclotomic.CyclotomicCharacter
 import TauCeti.Algebra.CharP.ZModCast
 import TauCeti.FieldTheory.ArtinSchreier.Basic
+import TauCeti.FieldTheory.IsSepClosed
 import TauCeti.FieldTheory.Kummer.Character
 import TauCeti.GroupTheory.ResiduallyFinite
 
@@ -95,9 +96,7 @@ theorem exists_pow_sub_self_eq_apply_sub_self {p : ℕ} [Fact p.Prime] [CharP K 
     (hσ : σ ∈ Subgroup.centralizer (L.fixingSubgroup : Set Gal(Ω/K))) (a : L) :
     ∃ c : L, (c : Ω) ^ p - c = σ a - a := by
   have : CharP Ω p := charP_of_injective_algebraMap (algebraMap K Ω).injective p
-  obtain ⟨α, hα⟩ := IsSepClosed.exists_root_C_mul_X_pow_add_C_mul_X_add_C' p p (1 : Ω) (-1)
-    (-(a : Ω)) dvd_rfl (Fact.out : p.Prime).two_le (neg_ne_zero.mpr one_ne_zero)
-  replace hα : α ^ p - α = a := by linear_combination hα
+  obtain ⟨α, hα : α ^ p - α = a⟩ := IsSepClosed.pow_sub_self_surjective p Ω a
   -- An automorphism `τ` carries `α` to a root of `X ^ p - X - τ a`.
   have hmap (τ : Gal(Ω/K)) : (τ α) ^ p - τ α = τ a := by rw [← map_pow, ← map_sub, hα]
   refine ⟨⟨σ α - α, ?_⟩, ?_⟩

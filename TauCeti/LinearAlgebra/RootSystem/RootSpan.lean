@@ -13,13 +13,16 @@ public import Mathlib.LinearAlgebra.RootSystem.IsValuedIn
 
 A coweight `z` of a root pairing is killed by every root, `⟨α, z⟩ = 0`, exactly when it lies in
 the central kernel `P.flip.corootKer` of the flipped pairing. Such a coweight pairs to zero with
-the whole root span.
+the whole root span. Dually, if the coroots span the coweight space, then only the weight `0` is
+killed by every coroot.
 
 ## Main results
 
 * `RootPairing.rootSpan_flip`: the root span of the flipped pairing is the coroot span.
 * `RootPairing.toLinearMap_apply_eq_zero_of_mem_rootSpan`: the root span pairs to zero with every
   coweight killed by the roots.
+* `RootPairing.corootKer_eq_bot_of_corootSpan_eq_top`: if the coroots span `N`, then only `0` pairs
+  to zero with every coroot.
 
 ## References
 
@@ -44,5 +47,11 @@ theorem toLinearMap_apply_eq_zero_of_mem_rootSpan (hz : z ∈ P.flip.corootKer) 
   rw [corootKer_def, ← P.flip.corootSpan_dualAnnihilator_map_eq_iInf_ker_coroot'] at hz
   obtain ⟨φ, hφ, rfl⟩ := hz
   simpa using (Submodule.mem_dualAnnihilator φ).mp hφ y hy
+
+/-- **If the coroots span `N`, then only `0` pairs to zero with every coroot.** -/
+theorem corootKer_eq_bot_of_corootSpan_eq_top (P : RootPairing ι R M N)
+    (hN : P.corootSpan R = ⊤) : P.corootKer = ⊥ := by
+  rw [corootKer_def, ← P.corootSpan_dualAnnihilator_map_eq_iInf_ker_coroot', hN,
+    Submodule.dualAnnihilator_top, Submodule.map_bot]
 
 end RootPairing
