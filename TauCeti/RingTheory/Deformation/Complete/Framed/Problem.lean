@@ -78,6 +78,41 @@ theorem equivContinuousFramedStrictClass_mem_iff {T : Type y} {A : ArtinLocalAlg
   obtain ⟨x, rfl⟩ := FramedStrictClass.mk_surjective c
   simp
 
+/-- Reindex frames without changing the underlying deformation satisfying `D`. -/
+def comapContinuousFrame {T T' : Type y} (e : T' → T) :
+    (D.continuousFramedStrictClassSubfunctor T).toFunctor ⟶
+      (D.continuousFramedStrictClassSubfunctor T').toFunctor where
+  app A := TypeCat.ofHom fun c ↦ ⟨c.val.comapFrame e, by
+    apply (D.mem_continuousFramedStrictClassSubfunctor_obj_iff).mpr
+    exact (congrArg (· ∈ D.continuousStrictClassSubfunctor.obj A)
+      (ContinuousFramedStrictClass.forgetFraming_comapFrame e c.val)).mpr c.property⟩
+  naturality A B f := by
+    ext c : 3
+    exact Subtype.ext (ContinuousFramedStrictClass.comapFrame_map e f c.val)
+
+@[simp↓]
+theorem coe_comapContinuousFrame_app_apply {T T' : Type y} (e : T' → T)
+    (c : (D.continuousFramedStrictClassSubfunctor T).toFunctor.obj A) :
+    ((D.comapContinuousFrame e).app A c).val = c.val.comapFrame e := (rfl)
+
+@[simp]
+theorem comapContinuousFrame_id (T : Type y) :
+    D.comapContinuousFrame (id : T → T) = 𝟙 _ := by
+  apply NatTrans.ext
+  funext A
+  apply ConcreteCategory.hom_ext
+  intro c
+  exact Subtype.ext (ContinuousFramedStrictClass.comapFrame_id c.val)
+
+@[reassoc (attr := simp)]
+theorem comapContinuousFrame_comp {T T' T'' : Type y} (e : T' → T) (e' : T'' → T') :
+    D.comapContinuousFrame e ≫ D.comapContinuousFrame e' = D.comapContinuousFrame (e ∘ e') := by
+  apply NatTrans.ext
+  funext A
+  apply ConcreteCategory.hom_ext
+  intro c
+  exact Subtype.ext (ContinuousFramedStrictClass.comapFrame_comp e e' c.val).symm
+
 /-- Forgetting continuous frames as a natural transformation on deformations satisfying `D`. -/
 def forgetContinuousFraming (T : Type w) :
     (D.continuousFramedStrictClassSubfunctor T).toFunctor ⟶
@@ -168,18 +203,38 @@ theorem mem_problem_continuousLiftSubfunctor_obj_iff {ρ : ContinuousLift ρbar 
     ContinuousLift.truncation_restrict]
   exact and_congr Iff.rfl forall_comm
 
+/-- The two conditions seen by the local representing ring over complete coefficients. -/
+theorem mem_localProblemFixedDet_continuousLiftSubfunctor_obj_iff (v : S)
+    {ρ : ContinuousLift (ρbar.comp (ι v : H v →* G)) A} :
+    ρ ∈ (𝒮.localProblemFixedDet v).continuousLiftSubfunctor.obj A ↔
+      ρ ∈ (𝒮.localProblem v).continuousLiftSubfunctor.obj A ∧
+        ∀ h, GeneralLinearGroup.det (ρ h) =
+          Units.map (algebraMap Λ A.obj.left) (𝒮.det (ι v h)) := by
+  rw [localProblemFixedDet_def, DeformationProblem.mem_inf_continuousLiftSubfunctor_obj_iff,
+    DeformationProblem.mem_fixedDet_continuousLiftSubfunctor_obj_iff]
+  rfl
+
+/-- The framed local representative belongs to the determinant-restricted problem. -/
+theorem continuousLocalLift_mem_localProblemFixedDet {U : Type y}
+    {c : ContinuousFramedStrictClass ρbar U A}
+    (hc : c ∈ (𝒮.problem.continuousFramedStrictClassSubfunctor U).obj A) (v : S) (t : U) :
+    c.localLift (ι v) t ∈ (𝒮.localProblemFixedDet v).continuousLiftSubfunctor.obj A := by
+  obtain ⟨x, rfl⟩ := ContinuousFramedStrictClass.mk_surjective c
+  rw [DeformationProblem.mk_mem_continuousFramedStrictClassSubfunctor_obj_iff,
+    mem_problem_continuousLiftSubfunctor_obj_iff] at hc
+  rw [ContinuousFramedStrictClass.localLift_mk, ContinuousFramedLift.localLift_def,
+    DeformationProblem.smul_mem_continuousLiftSubfunctor_obj_iff,
+    mem_localProblemFixedDet_continuousLiftSubfunctor_obj_iff]
+  exact ⟨hc.2 v, fun h ↦ by rw [ContinuousLift.restrict_apply, hc.1]⟩
+
 /-- The invariant local lift of a continuous framed deformation of type `𝒮` satisfies its
 local condition over the complete coefficient algebra. -/
 theorem continuousLocalLift_mem_localProblem {T : Type y}
     {c : ContinuousFramedStrictClass ρbar T A}
     (hc : c ∈ (𝒮.problem.continuousFramedStrictClassSubfunctor T).obj A) (v : S) (t : T) :
-    c.localLift (ι v) t ∈ (𝒮.localProblem v).continuousLiftSubfunctor.obj A := by
-  obtain ⟨x, rfl⟩ := ContinuousFramedStrictClass.mk_surjective c
-  rw [DeformationProblem.mk_mem_continuousFramedStrictClassSubfunctor_obj_iff,
-    mem_problem_continuousLiftSubfunctor_obj_iff] at hc
-  rw [ContinuousFramedStrictClass.localLift_mk, ContinuousFramedLift.localLift_def,
-    DeformationProblem.smul_mem_continuousLiftSubfunctor_obj_iff]
-  exact hc.2 v
+    c.localLift (ι v) t ∈ (𝒮.localProblem v).continuousLiftSubfunctor.obj A :=
+  ((𝒮.mem_localProblemFixedDet_continuousLiftSubfunctor_obj_iff v).mp
+    (𝒮.continuousLocalLift_mem_localProblemFixedDet hc v t)).1
 
 end DeformationType
 

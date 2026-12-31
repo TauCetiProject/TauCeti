@@ -316,6 +316,14 @@ def localLift (ι : H →ₜ* G) (t : T) :
 theorem localLift_mk (ι : H →ₜ* G) (t : T) (x : ContinuousFramedLift ρbar T A) :
     (mk x).localLift ι t = x.localLift ι t := (rfl)
 
+/-- Passing to the strict class removes the local change of frame. -/
+@[simp]
+theorem mk_localLift (ι : H →ₜ* G) (t : T) (c : ContinuousFramedStrictClass ρbar T A) :
+    ContinuousStrictClass.mk (c.localLift ι t) = c.forgetFraming.restrict ι := by
+  obtain ⟨x, rfl⟩ := mk_surjective c
+  rw [localLift_mk, ContinuousFramedLift.localLift_def, ContinuousStrictClass.mk_smul,
+    forgetFraming_mk, ContinuousStrictClass.restrict_mk]
+
 /-- The invariant local lift is natural in the complete coefficient ring. -/
 theorem localLift_map (ι : H →ₜ* G) (t : T) (f : A ⟶ B)
     (c : ContinuousFramedStrictClass ρbar T A) :

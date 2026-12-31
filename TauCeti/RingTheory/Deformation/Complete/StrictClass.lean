@@ -305,6 +305,33 @@ theorem map_comp (f : A ⟶ B) (f' : B ⟶ C) (c : ContinuousStrictClass ρbar A
   obtain ⟨ρ, rfl⟩ := mk_surjective c
   simp [ContinuousLift.map_comp]
 
+/-- Restrict a continuous deformation along a continuous homomorphism. -/
+def restrict (ι : H →ₜ* G) :
+    ContinuousStrictClass ρbar A → ContinuousStrictClass (ρbar.comp (ι : H →* G)) A :=
+  lift (fun ρ ↦ mk (ρ.restrict ι)) fun a ρ ↦ by rw [ContinuousLift.restrict_smul, mk_smul]
+
+@[simp]
+theorem restrict_mk (ι : H →ₜ* G) (ρ : ContinuousLift ρbar A) :
+    (mk ρ).restrict ι = mk (ρ.restrict ι) := (rfl)
+
+@[simp]
+theorem restrict_id (c : ContinuousStrictClass ρbar A) :
+    c.restrict (ContinuousMonoidHom.id G) = c := by
+  obtain ⟨ρ, rfl⟩ := mk_surjective c
+  simp
+
+@[simp]
+theorem restrict_restrict {H' : Type*} [Monoid H'] [TopologicalSpace H']
+    (ι : H →ₜ* G) (ι' : H' →ₜ* H) (c : ContinuousStrictClass ρbar A) :
+    (c.restrict ι).restrict ι' = c.restrict (ι.comp ι') := by
+  obtain ⟨ρ, rfl⟩ := mk_surjective c
+  simp
+
+theorem restrict_map (ι : H →ₜ* G) (f : A ⟶ B) (c : ContinuousStrictClass ρbar A) :
+    (c.map f).restrict ι = (c.restrict ι).map f := by
+  obtain ⟨ρ, rfl⟩ := mk_surjective c
+  simp [ContinuousLift.restrict_map]
+
 end ContinuousStrictClass
 
 /-- The deformation functor on complete coefficient algebras, using continuous lifts. -/
