@@ -139,17 +139,6 @@ theorem _root_.BialgHom.symmetricAlgebra_corestrict {K : Type*} [CommSemiring K]
   rw [Comodule.symmetricAlgebra_coact, h, corestrict_coact_apply, Comodule.symmetricAlgebra_coact,
     AlgHom.toLinearMap_apply, AlgHom.toLinearMap_apply, AlgHom.comp_apply]
 
-/-- Applying the algebra map that extends `f` to the coaction of a generator applies `f` to the
-coaction of `M`. -/
-theorem _root_.LinearMap.rTensor_lift_coact_ι {A : Type*} [CommSemiring A] [Algebra R A]
-    (f : M →ₗ[R] A) (m : M) :
-    Algebra.TensorProduct.rTensor H (SymmetricAlgebra.lift f)
-        (Comodule.coact (R := R) (C := H) (SymmetricAlgebra.ι R M m)) =
-      f.rTensor H (Comodule.coact (R := R) (C := H) m) := by
-  rw [Comodule.symmetricAlgebra_coact, AlgHom.toLinearMap_apply, Comodule.symmetricAlgebraCoact_ι,
-    ← AlgHom.rTensor_toLinearMap_apply, ← LinearMap.rTensor_comp_apply, AlgHom.toLinearMap_eq_coe,
-    SymmetricAlgebra.lift_comp_ι]
-
 end SymmetricAlgebra
 
 section HilbertIdeal

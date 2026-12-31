@@ -104,11 +104,12 @@ private theorem exists_mem_fixedSubcomodule (h : IsShortExact p i)
 
 /-- **Invariants of an extension from invariants of the quotient.** Let `1 → N → G → Q → 1` be exact
 with `Q` geometrically reductive. Let `m` be an `N`-fixed vector of a representation `M` of `G`, and
-let `ψ` be a functional on `M` with `(ψ ⊗ id) (coact m) = ψ m ⊗ 1`. For some `e > 0`, there is a
-`G`-invariant polynomial of degree `e` in the `N`-fixed vectors with value `(ψ m) ^ e` at `ψ`. -/
+let `ψ` be a linear map from `M` to a commutative algebra, for example a functional, with
+`(ψ ⊗ id) (coact m) = ψ m ⊗ 1`. For some `e > 0`, there is a `G`-invariant polynomial of degree `e`
+in the `N`-fixed vectors with value `(ψ m) ^ e` at `ψ`. -/
 theorem exists_lift_eq_apply_pow (h : IsShortExact p i) (hQ : IsGeometricallyReductive k Q)
-    {M : Type w} [AddCommGroup M] [Module k M] [Comodule k G M] {ψ : Module.Dual k M}
-    (m : h.fixedSubcomodule M)
+    {M : Type w} [AddCommGroup M] [Module k M] [Comodule k G M] {B : Type*} [CommSemiring B]
+    [Algebra k B] {ψ : M →ₗ[k] B} (m : h.fixedSubcomodule M)
     (hm : ψ.rTensor G (Comodule.coact (R := k) (C := G) (m : M)) = ψ m ⊗ₜ[k] 1) :
     ∃ e > 0, ∃ E ∈ ComoduleAlgebra.coinvariants k G (SymmetricAlgebra k (h.fixedSubcomodule M)),
       E ∈ SymmetricAlgebra.homogeneousSubmodule k (h.fixedSubcomodule M) e ∧
@@ -117,7 +118,8 @@ theorem exists_lift_eq_apply_pow (h : IsShortExact p i) (hQ : IsGeometricallyRed
   have hσ' := CoalgHom.corestrict_eq_of_factor p.hom.toCoalgHom σ hσ
   obtain ⟨e, he, E, hE, hEe, hE0⟩ := hQ.exists_lift_eq_apply_pow (m := m)
     (ψ := ψ ∘ₗ SMulMemClass.subtype (h.fixedSubcomodule M)) <| by
-      apply Module.Flat.lTensor_preserves_injective_linearMap (M := k) p.hom.toCoalgHom.toLinearMap
+      let : Ring B := Algebra.semiringToRing k
+      apply Module.Flat.lTensor_preserves_injective_linearMap (M := B) p.hom.toCoalgHom.toLinearMap
         h.faithfullyFlat.injective
       rw [LinearMap.lTensor_rTensor_comm, ← LinearMap.comp_apply (LinearMap.lTensor _ _), hσ,
         LinearMap.rTensor_comp_apply, Subcomodule.subtype_rTensor_coact, hm]
@@ -167,8 +169,8 @@ theorem isGeometricallyReductive_subgroup (h : IsShortExact p i)
   h.kernelIso.inv.hom.isGeometricallyReductive_of_injective
     (CommHopfAlgCat.ofIso h.kernelIso.symm).injective
     ((kernelHopfIdeal p).isGeometricallyReductive_quotient_of_faithfullyFlat
-      (faithfullyFlat_val_coinvariants_kernelHopfIdeal p h.faithfullyFlat)
-      (canonicalMap_kernelHopfIdeal_injective p) hG)
+      (p.faithfullyFlat_val_coinvariants_kernelHopfIdeal h.faithfullyFlat)
+      p.canonicalMap_kernelHopfIdeal_injective hG)
 
 /-- **Geometric reductivity in a short exact sequence.** If `1 → N → G → Q → 1` is a short exact
 sequence of affine groups over a field, then `G` is geometrically reductive exactly when `Q` and `N`

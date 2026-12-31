@@ -118,23 +118,24 @@ theorem isGeometricallyReductive_of_comoduleHom {H : Type v} [CommSemiring H]
     (γ : letI : Comodule k K H := Corestrict f.toCoalgHom; Comodule.Hom k K K H) (h1 : γ 1 = 1) :
     IsGeometricallyReductive k K := by
   let _ : Comodule k K H := Corestrict f.toCoalgHom
-  exact f.isGeometricallyReductive_of_leftColinear hH _ γ.rTensor_comp_comul_comp_antipode
-    (by simp [h1])
+  exact f.isGeometricallyReductive_of_leftColinear hH _
+    (γ.rTensor_comp_comul_comp_antipode HopfAlgebra.antipode_antipode) (by simp [h1])
 
 /-- **Geometric reductivity passes to subgroups over which the group is injective.** Let
 `f : H → K` be a morphism of commutative Hopf algebras over a field. If `H` is geometrically
 reductive, and injective as a comodule over `K`, then `K` is geometrically reductive. -/
-theorem isGeometricallyReductive_of_injective_corestrict {H K : Type v} [CommSemiring H]
-    [HopfAlgebra k H] [CommSemiring K] [HopfAlgebra k K] (f : H →ₐc[k] K)
-    (hH : IsGeometricallyReductive k H)
-    [Injective ((ComoduleCat.corestrict.{u, v, v, v} f.toCoalgHom).obj (.of k H H))] :
+theorem isGeometricallyReductive_of_injective_corestrict {H : Type (max v w)}
+    [CommSemiring H] [HopfAlgebra k H] {K : Type v} [CommSemiring K] [HopfAlgebra k K]
+    (f : H →ₐc[k] K) (hH : IsGeometricallyReductive k H)
+    [Injective ((ComoduleCat.corestrict.{u, max v w, v, max v w} f.toCoalgHom).obj (.of k H H))] :
     IsGeometricallyReductive k K := by
   have hone : letI : Comodule k K H := Comodule.Corestrict f.toCoalgHom
       coact (R := k) (C := K) (1 : H) = 1 ⊗ₜ[k] 1 := by
     rw [← toComodule_corestrict]
     exact (ComoduleAlgebra.Corestrict (A := H) f).coact_one
-  obtain ⟨γ, h1⟩ := ComoduleCat.exists_hom_apply_eq_of_injective.{u, v, v}
-    ((ComoduleCat.corestrict.{u, v, v, v} f.toCoalgHom).obj (.of k H H)) (x := (1 : H)) hone
+  obtain ⟨γ, h1⟩ := ComoduleCat.exists_hom_apply_eq_of_injective.{u, v, w}
+    ((ComoduleCat.corestrict.{u, max v w, v, max v w} f.toCoalgHom).obj (.of k H H))
+    (x := (1 : H)) hone
   exact f.isGeometricallyReductive_of_comoduleHom hH γ h1
 
 end HopfAlgebra

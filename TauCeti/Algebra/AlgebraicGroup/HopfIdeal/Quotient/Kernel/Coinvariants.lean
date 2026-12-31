@@ -140,7 +140,7 @@ theorem coinvariants_kernelHopfIdeal_eq_range (f : H ⟶ K)
 
 /-- If an affine-group morphism is faithfully flat, then its source is faithfully flat over the
 spectrum of the functions invariant under its kernel. -/
-theorem faithfullyFlat_val_coinvariants_kernelHopfIdeal (f : H ⟶ K)
+theorem _root_.CommHopfAlgCat.Hom.faithfullyFlat_val_coinvariants_kernelHopfIdeal (f : H ⟶ K)
     (hf : (f.hom.toAlgHom : H →+* K).FaithfullyFlat) :
     (kernelHopfIdeal f).coinvariants.val.toRingHom.FaithfullyFlat := by
   rw [coinvariants_kernelHopfIdeal_eq_range f hf]

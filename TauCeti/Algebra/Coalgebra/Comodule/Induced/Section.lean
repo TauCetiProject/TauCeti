@@ -5,12 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.HopfAlgebra.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.CodRestrictOfInjective
 import TauCeti.Algebra.Coalgebra.Hom
-import TauCeti.Algebra.HopfAlgebra.Antipode
-import TauCeti.Algebra.HopfAlgebra.Basic
 
 /-!
 # Colinear sections of evaluation on induced comodules
@@ -27,9 +24,6 @@ coaction of `D` and with the counits.
 * `TauCeti.Comodule.inducedMap_inducedSection`: the section is natural in `M`.
 * `TauCeti.Comodule.lTensor_coact_mem_induced`: a `j` that is only left colinear still gives a
   linear map `M → Ind_f M`.
-* `TauCeti.Comodule.Hom.rTensor_comp_comul_comp_antipode`: for a morphism of Hopf
-  algebras `C → D` with `D` commutative, conjugation with the antipodes makes a right colinear map
-  `D → C` left colinear.
 
 ## References
 
@@ -187,35 +181,5 @@ theorem inducedEval_comp_inducedSection :
   Hom.ext fun m ↦ (Hom.comp_apply ..).trans (inducedEval_inducedSection hl hr hc m)
 
 end Section
-
-/-- **Conjugation with the antipodes exchanges right and left colinearity.** Let `f : H → K` be a
-morphism of Hopf algebras with `K` commutative. If `γ : K → H` commutes with the right coactions of
-`K`, then `S ∘ γ ∘ S` commutes with the left coactions of `K`. -/
-theorem Hom.rTensor_comp_comul_comp_antipode {R H K : Type*} [CommSemiring R] [Semiring H]
-    [HopfAlgebra R H] [CommSemiring K] [HopfAlgebra R K] {f : H →ₐc[R] K}
-    (γ : letI : Comodule R K H := Corestrict f.toCoalgHom; Hom R K K H) :
-    letI : Comodule R K H := Corestrict f.toCoalgHom
-    (f.toCoalgHom : H →ₗ[R] K).rTensor H ∘ₗ Coalgebra.comul ∘ₗ
-        (HopfAlgebra.antipode R ∘ₗ γ.toLinearMap ∘ₗ HopfAlgebra.antipode R) =
-      (HopfAlgebra.antipode R ∘ₗ γ.toLinearMap ∘ₗ HopfAlgebra.antipode R).lTensor K ∘ₗ
-        Coalgebra.comul := by
-  let _ : Comodule R K H := Corestrict f.toCoalgHom
-  have hf : (f.toCoalgHom : H →ₗ[R] K) ∘ₗ HopfAlgebra.antipode R =
-      HopfAlgebra.antipode R ∘ₗ (f.toCoalgHom : H →ₗ[R] K) := LinearMap.ext fun _ ↦ by simp
-  have hS : HopfAlgebra.antipode R ∘ₗ HopfAlgebra.antipode R = (.id : K →ₗ[R] K) :=
-    LinearMap.ext fun _ ↦ by simp
-  ext x
-  have hx := γ.map_coact_apply (HopfAlgebra.antipode R x)
-  rw [corestrict_coact_apply, instSelf_coact, instSelf_coact,
-    TauCeti.HopfAlgebra.antipode_comul_antidistrib_apply] at hx
-  -- The antipode exchanges the left and the right coaction of `K`.
-  have hx' := congr(TensorProduct.map (HopfAlgebra.antipode R) (HopfAlgebra.antipode R)
-    (TensorProduct.comm R H K $hx))
-  simp only [← TensorProduct.map_comm, TensorProduct.comm_comm, TensorProduct.map_map,
-    LinearMap.id_comp, hS, CoalgHom.toLinearMap_eq_ofClass] at hx'
-  simp only [LinearMap.comp_apply, TauCeti.HopfAlgebra.antipode_comul_antidistrib_apply,
-    LinearMap.rTensor_def, LinearMap.lTensor_def, TensorProduct.map_map, hf, LinearMap.id_comp,
-    Hom.coe_toLinearMap]
-  exact hx'.symm
 
 end TauCeti.Comodule

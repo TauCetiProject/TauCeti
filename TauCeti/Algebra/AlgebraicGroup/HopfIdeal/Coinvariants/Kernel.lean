@@ -30,7 +30,7 @@ map is `TauCeti.HopfIdeal.IsNormal.canonicalMap_bijective`. Both are proved in
 `TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Kernel`.
 
 For the kernel of any morphism of affine groups over a commutative ring, the canonical map is
-injective (`TauCeti.CommHopfAlgCat.canonicalMap_kernelHopfIdeal_injective`).
+injective (`CommHopfAlgCat.Hom.canonicalMap_kernelHopfIdeal_injective`).
 
 ## References
 
@@ -54,7 +54,7 @@ universe u v
 morphism `G → Q` of affine groups over a commutative ring, let `G = Spec K`, and let `B` be the
 algebra of functions on `G` invariant under `N`. Then the canonical map `K ⊗[B] K → K ⊗ O(N)` is
 injective. No flatness is needed. -/
-theorem canonicalMap_kernelHopfIdeal_injective {R : Type u} [CommRing R]
+theorem _root_.CommHopfAlgCat.Hom.canonicalMap_kernelHopfIdeal_injective {R : Type u} [CommRing R]
     {H K : _root_.CommHopfAlgCat.{v} R} (f : H ⟶ K) :
     Function.Injective (kernelHopfIdeal f).canonicalMap := by
   let B := (kernelHopfIdeal f).coinvariants

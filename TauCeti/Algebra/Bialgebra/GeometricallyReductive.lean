@@ -8,9 +8,9 @@ module
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.SymmetricAlgebra
 public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive
 import Mathlib.Algebra.Module.LinearMap.DivisionRing
+import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Cofree
 import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Dual
 import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.Evaluation
-import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Morphism
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Semilinear
 
 /-!
@@ -49,8 +49,8 @@ invariant of `Symᵈ V` for some `d > 0`. If `W` is a commutative comodule algeb
   in the image of a comodule morphism lifts to an invariant of the symmetric algebra.
 * `TauCeti.Bialgebra.IsGeometricallyReductive.exists_lift_eq_pow`: the version for a comodule
   morphism to a commutative comodule algebra.
-* `TauCeti.Bialgebra.IsGeometricallyReductive.exists_lift_eq_apply_pow`: the version for a
-  functional on a comodule of any dimension.
+* `TauCeti.Bialgebra.IsGeometricallyReductive.exists_lift_eq_apply_pow`: the version for
+  evaluation at a functional, or at a linear map to a commutative algebra.
 * `TauCeti.Bialgebra.isGeometricallyReductive_iff_exists_lift_ne_algebraMapInv`: it is enough that
   the invariant polynomial functions separate each nonzero invariant functional from the origin.
 * `BialgHom.isGeometricallyReductive_of_injective`: geometric reductivity passes to
@@ -180,28 +180,33 @@ theorem exists_lift_eq_pow {M : Type w} {A : Type x} [AddCommMonoid M] [Module k
   rw [← LinearMap.id_comp f.toLinearMap, ← SymmetricAlgebra.lift_comp_map, AlgHom.comp_apply, h,
     map_pow, SymmetricAlgebra.lift_ι_apply, LinearMap.id_apply]
 
-/-- **Prescribing a power of the value at a functional.** Let `ψ` be a functional on a comodule `M`
-of any dimension over a geometrically reductive bialgebra, and let `ψ` be constant along the orbit
-of a vector `m`, that is, `(ψ ⊗ id) (coact m) = ψ m ⊗ 1`. For some `d > 0`, there is an invariant of
-`Symᵈ M` with value `(ψ m) ^ d` at `ψ`. This value is not zero if `ψ m ≠ 0`. -/
-theorem exists_lift_eq_apply_pow {M : Type w} [AddCommMonoid M] [Module k M] [Comodule k H M]
-    {ψ : Module.Dual k M} {m : M}
+/-- **Prescribing a power of the value at a point.** Let `M` be a comodule of any dimension over a
+geometrically reductive bialgebra, and let `ψ : M → B` be a linear map to a commutative algebra,
+that is, a point of `Spec (Sym M)` with values in `B`. For `B = k` it is a functional. Let `ψ` be
+constant along the orbit of a vector `m`, that is, `(ψ ⊗ id) (coact m) = ψ m ⊗ 1`. For some `d > 0`,
+there is an invariant of `Symᵈ M` with value `(ψ m) ^ d` at `ψ`. -/
+theorem exists_lift_eq_apply_pow {M : Type w} {B : Type x} [AddCommMonoid M] [Module k M]
+    [Comodule k H M] [CommSemiring B] [Algebra k B] {ψ : M →ₗ[k] B} {m : M}
     (hm : ψ.rTensor H (Comodule.coact (R := k) (C := H) m) = ψ m ⊗ₜ[k] 1) :
     ∃ d > 0, ∃ F ∈ coinvariants k H (SymmetricAlgebra k M),
       F ∈ SymmetricAlgebra.homogeneousSubmodule k M d ∧ SymmetricAlgebra.lift ψ F = ψ m ^ d := by
-  -- The matrix coefficients of `ψ` form a comodule morphism to `H` that sends `m` to `ψ m`.
-  have hc : Comodule.matrixCoefficientHom (C := H) ψ m = algebraMap k H (ψ m) := by
-    rw [Comodule.matrixCoefficientHom_apply, Comodule.matrixCoefficient_def,
-      ← LinearMap.rTensor_def, hm, TensorProduct.lid_tmul, Algebra.algebraMap_eq_smul_one]
-  obtain ⟨d, hd, F, hF, hFd, h⟩ :=
-    hH.exists_lift_eq_pow (Comodule.matrixCoefficientHom ψ) (hc ▸ Subalgebra.algebraMap_mem _ _)
+  -- The orbit map of `ψ` is a comodule morphism to `B ⊗ H` that sends `m` to `ψ m ⊗ 1`.
+  let _ : ComoduleAlgebra k H (B ⊗[k] H) := ComoduleAlgebra.cofree k H B
+  let f : Comodule.Hom k H M (B ⊗[k] H) := Comodule.Hom.cofreeLift ψ
+  have hf : f m = ψ m ⊗ₜ[k] 1 := (Comodule.Hom.cofreeLift_apply ψ m).trans hm
+  obtain ⟨d, hd, F, hF, hFd, h⟩ := hH.exists_lift_eq_pow f (m := m) (by
+    rw [hf, mem_coinvariants]
+    simp [Bialgebra.comul_one, Algebra.TensorProduct.one_def])
   refine ⟨d, hd, F, hF, hFd, ?_⟩
-  -- The counit of the matrix coefficient of `x` is `ψ x`.
-  have hψ : (Bialgebra.counitAlgHom k H).comp
-      (SymmetricAlgebra.lift (Comodule.matrixCoefficientHom (C := H) ψ).toLinearMap) =
-        SymmetricAlgebra.lift ψ :=
-    SymmetricAlgebra.algHom_ext (LinearMap.ext fun x ↦ by simp)
-  rw [← hψ, AlgHom.comp_apply, h, hc, ← map_pow, AlgHom.commutes, Algebra.algebraMap_self_apply]
+  -- The value of the orbit map at the identity is `ψ`.
+  have hψ : (cofreeCounitAlgHom k H B).comp (SymmetricAlgebra.lift f.toLinearMap) =
+      SymmetricAlgebra.lift ψ :=
+    SymmetricAlgebra.algHom_ext <| LinearMap.ext fun x ↦ by
+      have hx := LinearMap.congr_fun (Comodule.Hom.cofreeCounit_comp_cofreeLift (C := H) ψ) x
+      rw [← toLinearMap_cofreeCounitAlgHom] at hx
+      simpa [f, -toLinearMap_cofreeCounitAlgHom] using hx
+  rw [← hψ, AlgHom.comp_apply, h, hf, map_pow, cofreeCounitAlgHom_tmul, Bialgebra.counit_one,
+    one_smul]
 
 end IsGeometricallyReductive
 
