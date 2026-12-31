@@ -40,6 +40,39 @@ open CategoryTheory
 
 universe u
 
+open TauCeti
+
+/-- The endpoint map of the mapping-path replacement of any map is a Serre fibration. -/
+theorem TauCeti.MappingPathSpace.mem_serreFibrations_endpoint {E B : Type u}
+    [TopologicalSpace E] [TopologicalSpace B] (p : C(E, B)) :
+    TauCeti.TopCat.serreFibrations (TopCat.ofHom (MappingPathSpace.endpoint p)) :=
+  (MappingPathSpace.isHurewiczFibration_endpoint.{0} p).mem_serreFibrations
+
+namespace TopCat.Hom
+
+variable {E B : TopCat.{u}} (p : E ⟶ B)
+
+/-- Constant paths give a square from `p` to its mapping-path replacement over the identity. -/
+theorem commSq_mappingPathIncl :
+    CommSq (TopCat.ofHom (MappingPathSpace.incl p.hom)) p
+      (TopCat.ofHom (MappingPathSpace.endpoint p.hom)) (𝟙 B) :=
+  ⟨TopCat.hom_ext (MappingPathSpace.endpoint_comp_incl p.hom)⟩
+
+/-- Under the endpoint homeomorphism, inclusion by constant paths is the fibre map of
+the square from `p` to its mapping-path replacement. -/
+@[reassoc]
+theorem ofFiber_comp_endpointHomeomorph (b : B) :
+    TopCat.ofHom (MappingPathFiber.ofFiber p.hom b) ≫
+      (TopCat.isoOfHomeo (X := TopCat.of (MappingPathFiber p.hom b))
+        (Y := (TopCat.ofHom (MappingPathSpace.endpoint p.hom)).fiber b)
+        (MappingPathFiber.endpointHomeomorph p.hom b)).hom =
+      p.commSq_mappingPathIncl.fiberMap b := by
+  ext z : 1
+  exact Subtype.ext ((MappingPathFiber.endpointHomeomorph_ofFiber_val p.hom b z).trans
+    (p.commSq_mappingPathIncl.fiberMap_apply_coe b z).symm)
+
+end TopCat.Hom
+
 namespace TauCeti.TopCat
 
 /-- **Strict-to-homotopy fibre comparison for Serre fibrations.** For a Serre fibration
@@ -49,25 +82,12 @@ fibre `MappingPathFiber p.hom b` is a weak homotopy equivalence. -/
 theorem isWeakHomotopyEquivalence_ofFiber {E B : _root_.TopCat.{u}} {p : E ⟶ B}
     (hp : serreFibrations p) (b : B) :
     (MappingPathFiber.ofFiber p.hom b).IsWeakHomotopyEquivalence := by
-  let sq : CommSq (_root_.TopCat.ofHom (MappingPathSpace.incl p.hom)) p
-      (_root_.TopCat.ofHom (MappingPathSpace.endpoint p.hom)) (𝟙 B) :=
-    ⟨_root_.TopCat.ext fun x ↦
-      ContinuousMap.congr_fun (MappingPathSpace.endpoint_comp_incl p.hom) x⟩
-  have hp' : serreFibrations (_root_.TopCat.ofHom (MappingPathSpace.endpoint p.hom)) :=
-    (MappingPathSpace.isHurewiczFibration_endpoint.{0} p.hom).mem_serreFibrations
-  let eEnd : MappingPathFiber p.hom b ≃ₜ
-      (_root_.TopCat.ofHom (MappingPathSpace.endpoint p.hom)).fiber ((𝟙 B) b) :=
-    (MappingPathFiber.endpointHomeomorph p.hom b).trans ((Homeomorph.refl _).subtype (by simp))
-  have hcomp :
-      eEnd.toContinuousMap.comp
-        (MappingPathFiber.ofFiber p.hom b) = (sq.fiberMap b).hom := by
-    ext x : 1; apply Subtype.ext
-    simp only [ContinuousMap.comp_apply, Homeomorph.coe_toContinuousMap, eEnd,
-      Homeomorph.trans_apply, Homeomorph.subtype_apply_coe, Homeomorph.refl_apply,
-      MappingPathFiber.endpointHomeomorph_ofFiber_val]
-    exact (sq.fiberMap_apply_coe b x).symm
-  exact eEnd.isWeakHomotopyEquivalence.of_postcomp
-    (hcomp ▸ isWeakHomotopyEquivalence_fiberMap hp hp' sq
-      (MappingPathSpace.isWeakHomotopyEquivalence_incl p.hom) .id b)
+  have h := isWeakHomotopyEquivalence_fiberMap hp
+    (MappingPathSpace.mem_serreFibrations_endpoint p.hom) p.commSq_mappingPathIncl
+    (MappingPathSpace.isWeakHomotopyEquivalence_incl p.hom) .id b
+  -- The fibre over (𝟙 B) b reduces to the subtype of paths ending at b, and taking
+  -- the underlying maps of the two TopCat.ofHom factors recovers the continuous maps.
+  erw [← p.ofFiber_comp_endpointHomeomorph, TopCat.hom_comp, TopCat.isoOfHomeo_hom] at h
+  exact (MappingPathFiber.endpointHomeomorph p.hom b).isWeakHomotopyEquivalence.of_postcomp h
 
 end TauCeti.TopCat
