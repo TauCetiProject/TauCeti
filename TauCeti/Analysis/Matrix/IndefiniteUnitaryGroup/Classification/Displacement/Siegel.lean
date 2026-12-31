@@ -8,7 +8,8 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Arsinh
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Classification.Siegel
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Siegel.Distance
-import TauCeti.Analysis.InnerProductSpace.LinearIsometry.ImInner
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Classification.Displacement.Ray
+import TauCeti.Analysis.SpecialFunctions.Arsinh
 
 /-!
 # Displacement estimates in the Siegel domain
@@ -40,6 +41,8 @@ All declarations are in the namespace `TauCeti`.
   translation.
 * `SiegelHeisenberg.dist_toProjective_of_zero_smul`: the displacement of a vertical
   translation.
+* `SiegelHeisenberg.dist_toProjective_of_smul_of_four_mul_im_inner_eq`: the displacement of a
+  Heisenberg translation at the points of a horosphere where it is smallest.
 * `SiegelParabolic.tendsto_dist_toProjective_smul`: the displacement along a vertical ray.
 * `Matrix.ProjectiveIndefiniteUnitaryGroup.exists_forall_dist_smul_lt_mem_horoball`: the points of
   small displacement of an element without fixed point in the ball lie in a given horoball.
@@ -115,51 +118,34 @@ theorem dist_toProjective_of_zero_smul (t : ℝ) (x : HyperbolicBall ℂ q) :
     ring
   rw [← hsinh, Real.arsinh_sinh, mul_div_cancel₀ _ (by positivity)]
 
+/-- **The displacement of a Heisenberg translation where it is smallest on a horosphere**: at a
+point with horizontal coordinate `u` and height `ρ` the translation by `(a, 4 * Im ⟪a, u⟫)` has
+displacement `2 * √2 * arsinh (‖a‖ / (2 * √ρ))`. For the translation by `(a, 0)` this applies to the
+points `(0, v)`. -/
+theorem dist_toProjective_of_smul_of_four_mul_im_inner_eq {a : E} {t : ℝ} {x : HyperbolicBall ℂ q}
+    (h : 4 * (⟪a, (siegelCayley (e x.toBall)).1⟫_ℂ).im = t) :
+    dist (toProjective e (.of a t) • x) x =
+      2 * √2 * Real.arsinh (‖a‖ / (2 * √(siegelHeight (siegelCayley (e x.toBall))))) := by
+  have hρ := mem_siegelDomain.1
+    (indefiniteUnitaryGroup.siegelCayley_apply_mem_siegelDomain e x.toBall.property)
+  have hcosh := cosh_dist_toProjective_of_smul_div_sq e a t x
+  have h0 : 2 * (⟪a, (siegelCayley (e x.toBall)).1⟫_ℂ).im - t / 2 = 0 := by linarith
+  rw [h0, zero_pow two_ne_zero, add_zero, ← div_pow] at hcosh
+  set ρ := siegelHeight (siegelCayley (e x.toBall))
+  set d := dist (toProjective e (.of a t) • x) x
+  have hd : d / √2 = 2 * Real.arsinh (‖a‖ / (2 * √ρ)) := by
+    refine Real.cosh_injOn (Set.mem_Ici.2 (by positivity))
+      (Set.mem_Ici.2 (mul_nonneg zero_le_two (Real.arsinh_nonneg_iff.2 (by positivity)))) ?_
+    rw [(pow_left_inj₀ (Real.cosh_pos _).le (by positivity) two_ne_zero).1 hcosh,
+      Real.cosh_two_mul_arsinh, div_pow, mul_pow, Real.sq_sqrt hρ.le]
+    field_simp
+  rw [mul_right_comm, ← hd, div_mul_cancel₀ _ (by positivity)]
+
 end SiegelHeisenberg
 
 namespace SiegelParabolic
 
 /-! ### The displacement along vertical rays -/
-
-/-- The displacement at the point `(u, v + i y)` of an element of the parabolic group with dilation
-factor `s`, as a function of `y⁻¹` which is continuous at `0`. -/
-private theorem dist_toProjective_smul_eq (p : SiegelParabolic E) {u : E} {v : ℂ} {y : ℝ}
-    (hy0 : 0 < y) {x : HyperbolicBall ℂ q} (hx : siegelCayley (e x.toBall) = (u, v + y * I)) :
-    dist (toProjective e p • x) x =
-      √2 * Real.arsinh √(‖siegelKernel (u, v) (p • (u, v)) * ((y⁻¹ : ℝ) : ℂ) +
-        ((1 + p.scale ^ 2) / 2 : ℝ)‖ ^ 2 /
-          (p.scale ^ 2 * (siegelHeight (u, v) * y⁻¹ + 1) ^ 2) - 1) := by
-  set s := p.scale with hsdef
-  set z : E × ℂ := (u, v) with hz
-  -- The kernel and the heights are affine functions of `y`.
-  have hK : siegelKernel ((u, v + y * I) : E × ℂ) (p • (u, v + y * I)) =
-      siegelKernel z (p • z) + ((1 + s ^ 2) / 2 * y : ℝ) := by
-    simp only [hz, siegelKernel_def, smul_def, ← hsdef]
-    rw [← SiegelHeisenberg.of_right_left p.left, SiegelHeisenberg.of_smul,
-      SiegelHeisenberg.of_smul]
-    simp only [map_add, map_mul, conj_ofReal, conj_I]
-    push_cast
-    linear_combination (-(y : ℂ) * (1 + (s : ℂ) ^ 2) / 2) * I_sq
-  have hρ : siegelHeight ((u, v + y * I) : E × ℂ) = siegelHeight z + y := by
-    simp [hz, siegelHeight_def]
-    ring
-  have h := sinh_dist_div_sq_eq_siegelKernel e x (toProjective e p • x)
-  rw [HyperbolicBall.toBall_smul, siegelCayley_toProjective_smul, hx, siegelHeight_smul, hK, hρ,
-    ← hsdef] at h
-  have hyC : (y : ℂ) ≠ 0 := ofReal_ne_zero.2 hy0.ne'
-  have h1 : siegelKernel z (p • z) + ((1 + s ^ 2) / 2 * y : ℝ) =
-      (siegelKernel z (p • z) * ((y⁻¹ : ℝ) : ℂ) + ((1 + s ^ 2) / 2 : ℝ)) * (y : ℂ) := by
-    push_cast
-    field_simp
-  have h2 : siegelHeight z + y = (siegelHeight z * y⁻¹ + 1) * y := by field_simp
-  have h3 (k : ℝ) : (k * y) ^ 2 / ((siegelHeight z * y⁻¹ + 1) * y *
-      (s ^ 2 * ((siegelHeight z * y⁻¹ + 1) * y))) =
-        k ^ 2 / (s ^ 2 * (siegelHeight z * y⁻¹ + 1) ^ 2) := by
-    rw [← mul_div_mul_right (k ^ 2) _ (pow_ne_zero 2 hy0.ne')]
-    congr 1 <;> ring
-  rw [h1, h2, norm_mul, norm_real, Real.norm_of_nonneg hy0.le, h3] at h
-  rw [← h, Real.sqrt_sq (Real.sinh_nonneg_iff.2 (by positivity)), Real.arsinh_sinh,
-    mul_div_cancel₀ _ (by positivity), dist_comm]
 
 /-- **The displacement along a vertical ray**: if `x y` has the coordinates `(u, v + i y)`, the
 displacement at `x y` of an element of the parabolic group with dilation factor `s` tends to
@@ -169,110 +155,42 @@ theorem tendsto_dist_toProjective_smul (p : SiegelParabolic E) {u : E} {v : ℂ}
     {x : ℝ → HyperbolicBall ℂ q}
     (hx : ∀ᶠ y in atTop, siegelCayley (e (x y).toBall) = (u, v + y * I)) :
     Tendsto (fun y ↦ dist (toProjective e p • x y) (x y)) atTop (𝓝 (√2 * |Real.log p.scale|)) := by
-  have hs := p.scale_pos
-  have hcont : ContinuousAt (fun r : ℝ ↦ √2 * Real.arsinh √(‖siegelKernel (u, v) (p • (u, v)) *
-      (r : ℂ) + ((1 + p.scale ^ 2) / 2 : ℝ)‖ ^ 2 /
-        (p.scale ^ 2 * (siegelHeight (u, v) * r + 1) ^ 2) - 1)) 0 := by
-    refine ContinuousAt.mul continuousAt_const (ContinuousAt.arsinh (ContinuousAt.sqrt
-      ((ContinuousAt.div (by fun_prop) (by fun_prop) ?_).sub continuousAt_const)))
-    simp [hs.ne']
-  -- At `r = 0` the argument of the root is `sinh (log s) ^ 2`.
-  have hlim : ‖((1 + p.scale ^ 2) / 2 : ℝ)‖ ^ 2 / p.scale ^ 2 - 1 =
-      Real.sinh |Real.log p.scale| ^ 2 := by
-    rw [← Real.abs_sinh, sq_abs, Real.sinh_log hs, Real.norm_eq_abs, sq_abs]
-    field_simp
+  -- The vertical ray is the translate by `n` of the radial line ending at the pole.
+  let n : SiegelParabolic E := .inl (.of u v.re)
+  let s (y : ℝ) := Real.log (siegelHeight (u, v) + y) / √2
+  have hs : Tendsto s atTop atTop := (Real.tendsto_log_atTop.comp
+    (tendsto_atTop_add_const_left _ _ tendsto_id)).atTop_div_const (by positivity)
+  have hray : ∀ᶠ y in atTop,
+      x y = toProjective e n • HyperbolicBall.radialLine (siegelPole e) (s y) := by
+    filter_upwards [hx, eventually_gt_atTop (-siegelHeight (u, v))] with y hy hy0
+    refine siegelCayley_toBall_injective e ?_
+    dsimp only
+    rw [hy, HyperbolicBall.toBall_smul, siegelCayley_toProjective_smul,
+      siegelCayley_toBall_radialLine_siegelPole, inl_smul, SiegelHeisenberg.of_smul,
+      mul_div_cancel₀ _ (by positivity), Real.exp_log (by linarith)]
+    refine Prod.ext (by simp) (Complex.ext (by simp [← ofReal_pow]) ?_)
+    simp [← ofReal_pow]
     ring
-  have h := (hcont.tendsto.comp tendsto_inv_atTop_zero).congr' (f₂ := fun y ↦
-    dist (toProjective e p • x y) (x y)) <| by
-      filter_upwards [hx, eventually_gt_atTop 0] with y hy hy0
-      exact (dist_toProjective_smul_eq e p hy0 hy).symm
-  simpa only [ofReal_zero, mul_zero, zero_add, one_pow, mul_one, norm_real, hlim,
-    Real.sqrt_sq (Real.sinh_nonneg_iff.2 (abs_nonneg _)), Real.arsinh_sinh] using h
+  have hconj := (tendsto_dist_smul_radialLine
+    (toProjective_smul_siegelPole e (n⁻¹ * p * n))).comp hs
+  have hscale : (n⁻¹ * p * n).scale = p.scale := by simp [n]
+  rw [translationLength_toProjective, hscale] at hconj
+  refine hconj.congr' ?_
+  filter_upwards [hray] with y hy
+  rw [hy, Function.comp_apply]
+  simpa using dist_conj_smul (toProjective e n)⁻¹ (toProjective e p)
+    (HyperbolicBall.radialLine (siegelPole e) (s y))
 
 /-! ### Points of small displacement -/
 
-/-- The action of an element `n U` of `M ⬝ N`: rotate the horizontal coordinate by `U`, then
-translate by `n`. -/
-private theorem inl_mul_inr_smul (n : SiegelHeisenberg E) (U : E ≃ₗᵢ[ℂ] E) (w : E × ℂ) :
-    (.inl n * .inr (U, 1) : SiegelParabolic E) • w = n • (U w.1, w.2) := by
-  simp [mul_smul]
-
-/-- If the horizontal part `a` of an element `(a, t) U` of `M ⬝ N` is of the form `u₀ - U u₀`, a
-Heisenberg translation conjugates the element to `(0, τ) U`. -/
-private theorem exists_smul_smul_eq (U : E ≃ₗᵢ[ℂ] E) (u₀ : E) (t : ℝ) :
-    ∃ τ : ℝ, ∀ w : E × ℂ,
-      (.inl (.of (u₀ - U u₀) t) * .inr (U, 1) : SiegelParabolic E) •
-        SiegelHeisenberg.of u₀ 0 • w = SiegelHeisenberg.of u₀ 0 • (U w.1, w.2 + τ) := by
-  obtain ⟨τ, hτ⟩ : ∃ τ : ℝ, SiegelHeisenberg.of (u₀ - U u₀) t * .of (U u₀) 0 =
-      .of u₀ 0 * .of 0 τ := by
-    simp_rw [← inv_mul_eq_iff_eq_mul, SiegelHeisenberg.inv_of, SiegelHeisenberg.of_mul_of]
-    exact ⟨_, SiegelHeisenberg.of_inj.2 ⟨by abel, rfl⟩⟩
-  refine ⟨τ, fun w ↦ ?_⟩
-  have h1 : ((U (SiegelHeisenberg.of u₀ 0 • w).1, (SiegelHeisenberg.of u₀ 0 • w).2) : E × ℂ) =
-      SiegelHeisenberg.of (U u₀) 0 • (U w.1, w.2) := by
-    simp [SiegelHeisenberg.of_smul]
-  rw [inl_mul_inr_smul, h1, smul_smul, hτ, mul_smul, SiegelHeisenberg.of_zero_smul]
-
-/-- An element of `M ⬝ N` without fixed point in the Siegel domain moves the horizontal coordinate
-of every point by at least `δ`, or the kernel of the point and its image has imaginary part at
-least `δ` in absolute value. -/
-private theorem exists_le_norm_sub_or_le_abs_im_siegelKernel [FiniteDimensional ℂ E]
-    {p : SiegelParabolic E} (hs : p.scale = 1) (hfix : ∀ z ∈ siegelDomain E, p • z ≠ z) :
-    ∃ δ > 0, ∀ z : E × ℂ, δ ≤ ‖(p • z).1 - z.1‖ ∨ δ ≤ |(siegelKernel z (p • z)).im| := by
-  obtain ⟨a, t, U, rfl⟩ : ∃ (a : E) (t : ℝ) (U : E ≃ₗᵢ[ℂ] E),
-      p = .inl (.of a t) * .inr (U, 1) := by
-    refine ⟨p.left.right.toAdd, p.left.left.toAdd, p.right.1, ?_⟩
-    rw [SiegelHeisenberg.of_right_left, ← eq_inl_mul_inr_of_scale_eq_one hs]
-  let S : E →ₗ[ℂ] E := LinearMap.id - U.toLinearEquiv.toLinearMap
-  have hS (u : E) : S u = u - U u := by simp [S]
-  by_cases ha : a ∈ LinearMap.range S
-  · obtain ⟨u₀, rfl⟩ := ha
-    obtain ⟨τ, hτ⟩ := exists_smul_smul_eq U u₀ t
-    rw [← hS] at hτ
-    -- After conjugation the element is `(u, v) ↦ (U u, v + τ)`, with `τ ≠ 0`.
-    have hτ0 : τ ≠ 0 := by
-      rintro rfl
-      refine hfix (SiegelHeisenberg.of u₀ 0 • ((0 : E), I)) (by simp [mem_siegelDomain]) ?_
-      rw [hτ]
-      simp
-    obtain ⟨C, hC, hCU⟩ := U.toLinearIsometry.exists_abs_im_inner_apply_le
-    refine ⟨min 1 (|τ| / (4 * (C + 1))), by positivity, fun z ↦ or_iff_not_imp_left.2 fun hz ↦ ?_⟩
-    obtain ⟨w, rfl⟩ : ∃ w, SiegelHeisenberg.of u₀ 0 • w = z :=
-      ⟨(SiegelHeisenberg.of u₀ 0)⁻¹ • z, smul_inv_smul _ _⟩
-    rw [hτ] at hz ⊢
-    rw [SiegelHeisenberg.siegelKernel_smul_smul, im_siegelKernel]
-    simp only [SiegelHeisenberg.of_smul, add_sub_add_right_eq_sub, not_le, lt_min_iff] at hz
-    obtain ⟨hz1, hz2⟩ := hz
-    have h1 : |(⟪w.1, U w.1⟫_ℂ).im| ≤ C * ‖U w.1 - w.1‖ ^ 2 := by
-      simpa only [LinearIsometryEquiv.coe_toLinearIsometry, RCLike.im_eq_complex_im] using hCU w.1
-    have h2 : C * ‖U w.1 - w.1‖ ^ 2 ≤ |τ| / 4 := by
-      rw [lt_div_iff₀ (by positivity)] at hz2
-      nlinarith [norm_nonneg (U w.1 - w.1), mul_nonneg hC (norm_nonneg (U w.1 - w.1))]
-    have h3 : |τ| / (4 * (C + 1)) ≤ |τ| / 4 := by gcongr; linarith
-    have h4 : (w.2.re - (w.2 + (τ : ℂ)).re) / 2 - (⟪w.1, U w.1⟫_ℂ).im =
-        -(τ / 2 + (⟪w.1, U w.1⟫_ℂ).im) := by
-      rw [add_re, ofReal_re]
-      ring
-    have h5 := abs_sub_abs_le_abs_add (τ / 2) (⟪w.1, U w.1⟫_ℂ).im
-    rw [abs_div, abs_two] at h5
-    rw [h4, abs_neg]
-    linarith [min_le_right 1 (|τ| / (4 * (C + 1)))]
-  · -- The horizontal displacement is the distance from `a` to a point of the range of `1 - U`.
-    have hcl : IsClosed (LinearMap.range S : Set E) := Submodule.isClosed_of_finiteDimensional _
-    refine ⟨infDist a (LinearMap.range S), (hcl.notMem_iff_infDist_pos ⟨0, zero_mem _⟩).1 ha,
-      fun z ↦ .inl ((infDist_le_dist_of_mem (LinearMap.mem_range_self S z.1)).trans_eq ?_)⟩
-    rw [inl_mul_inr_smul, SiegelHeisenberg.of_smul, hS, dist_eq_norm]
-    dsimp only
-    congr 1
-    abel
-
-/-- The points of small displacement of an element of `M ⬝ N` without fixed point have large
-height. -/
-private theorem exists_forall_dist_lt_lt_siegelHeight [FiniteDimensional ℂ E]
-    {p : SiegelParabolic E} (hs : p.scale = 1) (hfix : ∀ z ∈ siegelDomain E, p • z ≠ z) {c : ℝ}
+/-- If an element of `M ⬝ N` moves the horizontal coordinate of every point by at least `δ`, or
+makes the imaginary part of the kernel at least `δ` in absolute value, its points of small
+displacement have large height. -/
+private theorem exists_forall_dist_lt_lt_siegelHeight
+    {p : SiegelParabolic E} (hs : p.scale = 1) {δ : ℝ} (hδ : 0 < δ)
+    (h : ∀ z : E × ℂ, δ ≤ ‖(p • z).1 - z.1‖ ∨ δ ≤ |(siegelKernel z (p • z)).im|) {c : ℝ}
     (hc : 0 < c) : ∃ ε > 0, ∀ x : HyperbolicBall ℂ q, dist (toProjective e p • x) x < ε →
       c < siegelHeight (siegelCayley (e x.toBall)) := by
-  obtain ⟨δ, hδ, h⟩ := exists_le_norm_sub_or_le_abs_im_siegelKernel hs hfix
   refine ⟨√2 * Real.arsinh (min (δ / √c) (δ / c)),
     mul_pos (by positivity) (Real.arsinh_pos_iff.2 (by positivity)), fun x hx ↦ ?_⟩
   by_contra! hρc
@@ -331,7 +249,9 @@ theorem Matrix.ProjectiveIndefiniteUnitaryGroup.exists_forall_dist_smul_lt_mem_h
     rw [← he] at h
     obtain ⟨p, rfl⟩ := (SiegelParabolic.range_toProjective e).ge h
     obtain ⟨hs, hfix⟩ := (SiegelParabolic.isParabolic_toProjective_iff e).1 hpar
-    obtain ⟨ε, hε, hx⟩ := SiegelParabolic.exists_forall_dist_lt_lt_siegelHeight e hs hfix
+    obtain ⟨δ, hδ, hmove⟩ :=
+      SiegelParabolic.exists_le_norm_sub_or_le_abs_im_siegelKernel hs hfix
+    obtain ⟨ε, hε, hx⟩ := SiegelParabolic.exists_forall_dist_lt_lt_siegelHeight e hs hδ hmove
       (lt_max_of_lt_right one_pos : 0 < max c 1)
     refine ⟨ε, hε, fun x hxε ↦ mem_horoball.2 ⟨x.norm_toBall_lt_one, ?_⟩⟩
     rw [← he, ← siegelHeight_siegelCayley_eq_horosphericalHeight_siegelPole]

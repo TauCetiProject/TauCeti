@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.MetricSpace.ProperSpace
-public import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
 public import TauCeti.Topology.Algebra.ConstMulAction
-import TauCeti.Topology.Algebra.ConstMulAction.DiscreteTopology
+import TauCeti.Topology.Algebra.ConstMulAction.Discrete.Topology
 
 /-!
 # Properly discontinuous actions on metric spaces
@@ -26,9 +25,12 @@ agrees with the orbit space of the single stabilizer, which for a properly disco
 is a finite group.
 
 On a proper metric space, only finitely many elements of a properly discontinuous action move a
-given point a bounded distance. Conversely, a T₁ (equivalently, Hausdorff) topological group with
-continuous orbit maps is discrete if only finitely many of its elements move some point a distance
-less than some `r > 0`.
+given point a bounded distance.
+
+There is also a criterion for the discreteness of the acting group, which does not assume that the
+action is properly discontinuous: a T₁ (equivalently, Hausdorff) topological group is discrete if,
+for some point whose orbit map is continuous at `1`, only finitely many of its elements move the
+point a distance less than some `r > 0`.
 
 ## Main results
 

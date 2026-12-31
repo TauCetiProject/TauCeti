@@ -70,8 +70,7 @@ private theorem IsParabolic.false_of_translates (hpar : IsParabolic p) (hp : p �
   -- The displacement of the conjugate `h⁻ᵏ p hᵏ` at `σ 0` is that of `p` at `σ (k ℓ)`.
   let c (k : ℕ) := (h ^ k)⁻¹ * p * h ^ k
   have hdist (k : ℕ) : dist (c k • σ 0) (σ 0) = dist (p • σ (k * ℓ)) (σ (k * ℓ)) := by
-    rw [← dist_smul (h ^ k) (c k • σ 0), ← mul_smul, ← mul_assoc, ← mul_assoc, mul_inv_cancel,
-      one_mul, mul_smul, hpow]
+    simpa only [c, inv_inv, hpow] using dist_conj_smul (h ^ k)⁻¹ p (σ 0)
   have hdisp : Tendsto (fun s : ℝ ↦ dist (p • σ s) (σ s)) atTop (𝓝 0) := by
     rw [← NNReal.map_coe_atTop, tendsto_map'_iff]
     exact hpar.tendsto_dist_smul_of_isometry hpb (hσ.comp NNReal.isometry_coe)

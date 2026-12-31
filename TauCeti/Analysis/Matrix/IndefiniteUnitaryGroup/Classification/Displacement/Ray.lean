@@ -72,7 +72,7 @@ theorem tendsto_dist_smul_of_isometry (h : γ • b = b) {σ : ℝ≥0 → Hyper
   rw [← translationLength_conj (HyperbolicBall 𝕜 q) g⁻¹ γ]
   refine ((tendsto_dist_smul_radialLine hv).comp
     (NNReal.tendsto_coe_atTop.2 tendsto_id)).congr fun s ↦ ?_
-  rw [Function.comp_apply, hg, ← dist_smul g, inv_inv, mul_smul, mul_smul, smul_inv_smul, id_eq]
+  rw [Function.comp_apply, hg, dist_conj_smul, inv_inv, id_eq]
 
 /-- **The displacement of a parabolic element tends to zero** along every geodesic ray ending at its
 fixed point. -/

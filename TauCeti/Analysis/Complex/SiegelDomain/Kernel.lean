@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import TauCeti.Analysis.Complex.SiegelDomain.Parabolic
-import Mathlib.Tactic.LinearCombination
+import TauCeti.Analysis.InnerProductSpace.LinearIsometry.ImInner
 
 /-!
 # The Hermitian kernel of the Siegel domain
@@ -36,6 +36,9 @@ distance.
 * `TauCeti.re_siegelKernel` and `TauCeti.im_siegelKernel`: the real and imaginary parts.
 * `TauCeti.SiegelParabolic.siegelKernel_smul_smul`: the transformation rule.
 * `TauCeti.siegelKernel_siegelCayley`: the comparison with the ball.
+* `TauCeti.SiegelParabolic.exists_le_norm_sub_or_le_abs_im_siegelKernel`: a rotation followed by a
+  Heisenberg translation, without fixed point in the Siegel domain, moves the horizontal coordinate
+  or changes the kernel by an amount bounded below.
 -/
 
 public section
@@ -128,5 +131,60 @@ theorem siegelKernel_siegelCayley {w w' : WithLp 2 (E × ℂ)} (hw : w ∈ siege
     map_inv₀, conj_I]
   field_simp
   linear_combination (-(2 - 2 * conj w.snd * w'.snd)) * I_sq
+
+/-! ### Elements without fixed point -/
+
+/-- An element of `M ⬝ N` without fixed point in the Siegel domain moves the horizontal coordinate
+of every point by at least `δ`, or the kernel of the point and its image has imaginary part at
+least `δ` in absolute value. -/
+theorem SiegelParabolic.exists_le_norm_sub_or_le_abs_im_siegelKernel [FiniteDimensional ℂ E]
+    {p : SiegelParabolic E} (hs : p.scale = 1) (hfix : ∀ z ∈ siegelDomain E, p • z ≠ z) :
+    ∃ δ > 0, ∀ z : E × ℂ, δ ≤ ‖(p • z).1 - z.1‖ ∨ δ ≤ |(siegelKernel z (p • z)).im| := by
+  obtain ⟨a, t, U, rfl⟩ : ∃ (a : E) (t : ℝ) (U : E ≃ₗᵢ[ℂ] E),
+      p = .inl (.of a t) * .inr (U, 1) := by
+    refine ⟨p.left.right.toAdd, p.left.left.toAdd, p.right.1, ?_⟩
+    rw [SiegelHeisenberg.of_right_left, ← eq_inl_mul_inr_of_scale_eq_one hs]
+  let S : E →ₗ[ℂ] E := LinearMap.id - U.toLinearEquiv.toLinearMap
+  have hS (u : E) : S u = u - U u := by simp [S]
+  by_cases ha : a ∈ LinearMap.range S
+  · obtain ⟨u₀, rfl⟩ := ha
+    obtain ⟨τ, hτ⟩ := exists_inl_of_sub_mul_inr_smul_of_smul_eq U u₀ t
+    rw [← hS] at hτ
+    -- After conjugation the element is `(u, v) ↦ (U u, v + τ)`, with `τ ≠ 0`.
+    have hτ0 : τ ≠ 0 := by
+      rintro rfl
+      refine hfix (SiegelHeisenberg.of u₀ 0 • ((0 : E), I)) (by simp [mem_siegelDomain]) ?_
+      rw [hτ]
+      simp
+    obtain ⟨C, hC, hCU⟩ := U.toLinearIsometry.exists_abs_im_inner_apply_le
+    refine ⟨min 1 (|τ| / (4 * (C + 1))), by positivity, fun z ↦ or_iff_not_imp_left.2 fun hz ↦ ?_⟩
+    obtain ⟨w, rfl⟩ : ∃ w, SiegelHeisenberg.of u₀ 0 • w = z :=
+      ⟨(SiegelHeisenberg.of u₀ 0)⁻¹ • z, smul_inv_smul _ _⟩
+    rw [hτ] at hz ⊢
+    rw [SiegelHeisenberg.siegelKernel_smul_smul, im_siegelKernel]
+    simp only [SiegelHeisenberg.of_smul, add_sub_add_right_eq_sub, not_le, lt_min_iff] at hz
+    obtain ⟨hz1, hz2⟩ := hz
+    have h1 : |(⟪w.1, U w.1⟫_ℂ).im| ≤ C * ‖U w.1 - w.1‖ ^ 2 := by
+      simpa only [LinearIsometryEquiv.coe_toLinearIsometry, RCLike.im_eq_complex_im] using hCU w.1
+    have h2 : C * ‖U w.1 - w.1‖ ^ 2 ≤ |τ| / 4 := by
+      rw [lt_div_iff₀ (by positivity)] at hz2
+      nlinarith [norm_nonneg (U w.1 - w.1), mul_nonneg hC (norm_nonneg (U w.1 - w.1))]
+    have h3 : |τ| / (4 * (C + 1)) ≤ |τ| / 4 := by gcongr; linarith
+    have h4 : (w.2.re - (w.2 + (τ : ℂ)).re) / 2 - (⟪w.1, U w.1⟫_ℂ).im =
+        -(τ / 2 + (⟪w.1, U w.1⟫_ℂ).im) := by
+      rw [add_re, ofReal_re]
+      ring
+    have h5 := abs_sub_abs_le_abs_add (τ / 2) (⟪w.1, U w.1⟫_ℂ).im
+    rw [abs_div, abs_two] at h5
+    rw [h4, abs_neg]
+    linarith [min_le_right 1 (|τ| / (4 * (C + 1)))]
+  · -- The horizontal displacement is the distance from `a` to a point of the range of `1 - U`.
+    have hcl : IsClosed (LinearMap.range S : Set E) := Submodule.isClosed_of_finiteDimensional _
+    refine ⟨Metric.infDist a (LinearMap.range S), (hcl.notMem_iff_infDist_pos ⟨0, zero_mem _⟩).1 ha,
+      fun z ↦ .inl ((Metric.infDist_le_dist_of_mem (LinearMap.mem_range_self S z.1)).trans_eq ?_)⟩
+    rw [inl_mul_inr_smul, SiegelHeisenberg.of_smul, hS, dist_eq_norm]
+    dsimp only
+    congr 1
+    abel
 
 end TauCeti

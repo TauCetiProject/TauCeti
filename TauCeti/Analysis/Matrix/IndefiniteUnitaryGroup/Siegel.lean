@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Complex.SiegelDomain
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Biholomorphism
 import Mathlib.Analysis.InnerProductSpace.ProdL2
-import Mathlib.Analysis.Normed.Module.Span
 
 /-!
 # Biholomorphisms of the Siegel domain as elements of `U(1, q)`
@@ -266,6 +265,7 @@ theorem apply_siegelPole : e (siegelPole e : EuclideanSpace ℂ q) = toLp 2 (0, 
 /-- **A group acting on the Siegel domain fixes the pole**: if it acts by biholomorphisms of the
 domain which are restrictions of homeomorphisms of the ambient space, its image in `PU(1, q)` fixes
 the boundary point sent to infinity. -/
+@[simp]
 theorem Matrix.indefiniteUnitaryGroup.projectiveOfSiegelAction_smul_siegelPole [DecidableEq q]
     {G : Type*} [Group G] [MulAction G (E × ℂ)] [ContinuousConstSMul G (E × ℂ)]
     (hd : ∀ g : G, DifferentiableOn ℂ (fun p ↦ g • p) (siegelDomain E))

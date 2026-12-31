@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.GeodesicRay
-public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.HyperbolicBall
 public import TauCeti.Geometry.Manifold.Complex.Ball.Isometry
 public import TauCeti.Geometry.Manifold.Riemannian.Distance
 import TauCeti.Analysis.InnerProductSpace.UnitVector

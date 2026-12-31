@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Group.Basic
-public import Mathlib.Topology.Separation.Basic
 
 /-!
 # Discreteness of a group from finiteness of returns to a neighbourhood
