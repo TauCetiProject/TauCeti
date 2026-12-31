@@ -111,12 +111,12 @@ theorem ker_stalkFunctor_map_toQuotientNatPresheaf
         0 := by
       rwa [← stalkFunctor_map_germ_apply]
     obtain ⟨V, i, hxV, hV⟩ := (TopCat.Presheaf.germ_eq_zero_iff _ hx).mp h0
-    have hmem : F.map i.op s ∈ Ideal.span {(m : F.obj (op V))} := by
-      apply Ideal.Quotient.eq_zero_iff_mem.mp
-      rw [← toQuotientNatPresheaf_app_apply, (toQuotientNatPresheaf F m).naturality_apply i.op s]
-      exact hV
+    rw [toQuotientNatPresheaf_app_apply,
+      TauCeti.CategoryTheory.Presheaf.quotientPresheaf_map_mk F
+        (fun U ↦ Ideal.span {(m : F.obj U)}) (fun _ ↦ Ideal.span_natCast_le_comap)] at hV
     rw [← F.germ_res_apply i x hxV s]
-    exact Ideal.span_natCast_le_comap (f := (F.germ V x hxV).hom) hmem
+    exact Ideal.span_natCast_le_comap (f := (F.germ V x hxV).hom)
+      (Ideal.Quotient.eq_zero_iff_mem.mp hV)
   · rw [SetLike.mem_coe, RingHom.mem_ker, ← map_natCast (F.germ ⊤ x (Opens.mem_top x)).hom]
     have h := stalkFunctor_map_germ_apply ⊤ x (Opens.mem_top x) (toQuotientNatPresheaf F m)
       (m : F.obj (op ⊤))
@@ -153,6 +153,17 @@ noncomputable def quotientNatPresheafLift
   TauCeti.CategoryTheory.Presheaf.quotientPresheafLift F (fun U ↦ Ideal.span {(m : F.obj U)})
     (fun _ ↦ Ideal.span_natCast_le_comap) ψ
     (fun U ↦ (Ideal.span_singleton_le_iff_mem (RingHom.ker (ψ.app U).hom)).mpr (hψ U))
+
+/-- On each open, `quotientNatPresheafLift` sends the class of `s` to `ψ.app U s`. -/
+@[simp]
+theorem quotientNatPresheafLift_app_mk
+    {F G : X.Presheaf CommRingCat.{u}} {m : ℕ} (ψ : F ⟶ G)
+    (hψ : ∀ U, ψ.app U (m : F.obj U) = 0) (U : (Opens X)ᵒᵖ) (s : F.obj U) :
+    (quotientNatPresheafLift ψ hψ).app U (Ideal.Quotient.mk (Ideal.span {(m : F.obj U)}) s) =
+      ψ.app U s :=
+  TauCeti.CategoryTheory.Presheaf.quotientPresheafLift_app_mk F
+    (fun U ↦ Ideal.span {(m : F.obj U)}) (fun _ ↦ Ideal.span_natCast_le_comap) ψ
+    (fun U ↦ (Ideal.span_singleton_le_iff_mem (RingHom.ker (ψ.app U).hom)).mpr (hψ U)) U s
 
 /-- `quotientNatPresheafLift` factors the given morphism through `toQuotientNatPresheaf`. -/
 @[reassoc (attr := simp)]
@@ -237,6 +248,22 @@ noncomputable def quotientNatPresheafMap {F : Y.Presheaf CommRingCat.{u}}
         map_natCast (φ.app U).hom, toQuotientNatPresheaf_app_apply,
         Ideal.Quotient.mk_singleton_self]
       rfl
+
+/-- On each open, `quotientNatPresheafMap` sends the class of `s` to the class of
+`φ.app U s`. -/
+-- Not `@[simp]`: `TopCat.Presheaf.pushforward_obj_obj` simplifies the codomain in `DFunLike.coe`.
+theorem quotientNatPresheafMap_app_mk
+    {F : Y.Presheaf CommRingCat.{u}} {G : X.Presheaf CommRingCat.{u}} (f : X ⟶ Y)
+    (φ : F ⟶ (pushforward CommRingCat.{u} f).obj G) (m : ℕ)
+    (U : (Opens Y)ᵒᵖ) (s : F.obj U) :
+    (quotientNatPresheafMap f φ m).app U
+        (Ideal.Quotient.mk (Ideal.span {(m : F.obj U)}) s) =
+      Ideal.Quotient.mk (Ideal.span {(m : ((pushforward CommRingCat.{u} f).obj G).obj U)})
+        (φ.app U s) := by
+  rw [quotientNatPresheafMap, quotientNatPresheafLift_app_mk, NatTrans.comp_app,
+    CommRingCat.comp_apply, TopCat.Presheaf.pushforward_map_app',
+    toQuotientNatPresheaf_app_apply]
+  rfl
 
 /-- `quotientNatPresheafMap` commutes with the quotient projections. -/
 @[reassoc (attr := simp)]

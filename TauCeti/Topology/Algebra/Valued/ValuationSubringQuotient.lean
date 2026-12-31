@@ -44,14 +44,6 @@ public section
 
 namespace Valued
 
-private theorem isOpen_span_integer {K : Type*} [Field K] [ValuativeRel K] [UniformSpace K]
-    [IsUniformAddGroup K] [IsValuativeTopology K]
-    {a : (ValuativeRel.valuation K).integer} (ha : (a : K) ≠ 0) :
-    IsOpen ((Ideal.span {a} : Ideal (ValuativeRel.valuation K).integer) :
-      Set (ValuativeRel.valuation K).integer) :=
-  Valued.integer.isOpen_ideal
-    (mt Ideal.span_singleton_eq_bot.mp fun h ↦ ha (congrArg Subtype.val h))
-
 variable {K Γ₀ : Type*} [Field K] [LinearOrderedCommGroupWithZero Γ₀] [Valued K Γ₀]
 
 /-- The canonical ring homomorphism from the valuation subring of a valued field `K` to the
@@ -102,9 +94,19 @@ private noncomputable def valuationSubringQuotientCompletionEquivAux [ValuativeR
     (Valued.v : Valuation (UniformSpace.Completion K) Γ₀).valuationSubringEquivInteger.symm
   let e1 := Ideal.quotientEquiv (Ideal.span {ϖ}) (Ideal.span {eK ϖ}) eK (by
     rw [Ideal.map_span, Set.image_singleton]; rfl)
-  let e2 := UniformSpace.Completion.integerQuotientRingEquiv (Ideal.span {eK ϖ})
-    (isOpen_span_integer (a := eK ϖ) (by
-      simpa only [eK, Valuation.coe_valuationSubringEquivInteger_apply] using hϖ))
+  let e2 := UniformSpace.Completion.integerQuotientRingEquiv (Ideal.span {eK ϖ}) (by
+    have h := Valued.integer.isOpen_ideal (K := K) (Γ₀ := Γ₀)
+      (I := Ideal.span {(⟨(ϖ : K), (Valuation.mem_valuationSubring_iff _ _).mp ϖ.property⟩ :
+        Valued.integer K)})
+      (mt Ideal.span_singleton_eq_bot.mp fun h ↦ hϖ (congrArg Subtype.val h))
+    have hI : (Valued.v : Valuation K Γ₀).integer = (ValuativeRel.valuation K).integer :=
+      (Valued.v : Valuation K Γ₀).integer_eq_valuativeRel_integer
+    rw [isOpen_induced_iff] at h ⊢
+    obtain ⟨U, hU, hEq⟩ := h
+    refine ⟨U, hU, Set.ext fun x ↦ ?_⟩
+    have hmem := Set.ext_iff.mp hEq ⟨x.val, by simp [hI]⟩
+    simpa [Ideal.mem_span_singleton, Subtype.ext_iff, dvd_iff_exists_eq_mul_right, eK, hI]
+      using hmem)
   let e3 := Ideal.quotientEquiv
     ((Ideal.span {eK ϖ}).map
       (algebraMap (ValuativeRel.valuation K).integer

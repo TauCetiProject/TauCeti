@@ -80,6 +80,14 @@ variable {C : Type u₁} [Category.{v₁} C] (F : Cᵒᵖ ⥤ CommRingCat.{u})
     ext x
     simp
 
+/-- The restriction map of `quotientPresheaf` sends the class of `s` to the class of
+`F.map f s`. -/
+@[simp]
+theorem quotientPresheaf_map_mk {U V : Cᵒᵖ} (f : U ⟶ V) (s : F.obj U) :
+    (quotientPresheaf F I hI).map f (Ideal.Quotient.mk (I U) s) =
+      Ideal.Quotient.mk (I V) (F.map f s) :=
+  (rfl)
+
 /-- The projection `F ⟶ quotientPresheaf F I hI`, given sectionwise by the quotient map. -/
 noncomputable def toQuotientPresheaf : F ⟶ quotientPresheaf F I hI where
   app U := CommRingCat.ofHom (Ideal.Quotient.mk (I U))
@@ -115,6 +123,13 @@ noncomputable def quotientPresheafLift {G : Cᵒᵖ ⥤ CommRingCat.{u}} (ψ : F
     apply Ideal.Quotient.ringHom_ext
     ext x
     exact ψ.naturality_apply f x
+
+/-- On each object, `quotientPresheafLift` sends the class of `s` to `ψ.app U s`. -/
+@[simp]
+theorem quotientPresheafLift_app_mk {G : Cᵒᵖ ⥤ CommRingCat.{u}} (ψ : F ⟶ G)
+    (hψ : ∀ U, I U ≤ RingHom.ker (ψ.app U).hom) (U : Cᵒᵖ) (s : F.obj U) :
+    (quotientPresheafLift F I hI ψ hψ).app U (Ideal.Quotient.mk (I U) s) = ψ.app U s :=
+  (rfl)
 
 /-- `quotientPresheafLift` factors the given morphism through `toQuotientPresheaf`. -/
 @[reassoc (attr := simp)]
