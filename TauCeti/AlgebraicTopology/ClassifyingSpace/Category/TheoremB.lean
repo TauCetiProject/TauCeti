@@ -14,6 +14,7 @@ import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Comma
 import TauCeti.AlgebraicTopology.SimplicialSet.Realization.HomotopyCartesian
 import TauCeti.CategoryTheory.Category.ULift
 import TauCeti.CategoryTheory.Comma.Projection
+import TauCeti.CategoryTheory.FiberedCategory.Fibered.CostructuredArrow
 import TauCeti.CategoryTheory.FiberedCategory.Fibered.Equivalence.Basic
 import TauCeti.Topology.Homotopy.HomotopyPullback.Contractible
 import TauCeti.Topology.Homotopy.HomotopyPullback.Pasting
@@ -474,28 +475,29 @@ variable {F}
 
 /-- For a functor `F` with a cleavage, the inclusion of the strict fibre over `d` in
 `StructuredArrow d F` induces a weak homotopy equivalence of classifying spaces. -/
-theorem isWeakHomotopyEquivalence_toStructuredArrow (L : F.Cleavage) (d : D) :
+theorem isWeakHomotopyEquivalence_classifyingSpaceMap_toStructuredArrow (L : F.Cleavage) (d : D) :
     (Fiber.toStructuredArrow F d).classifyingSpaceMap.hom.IsWeakHomotopyEquivalence :=
   have := (L.structuredArrowAdjunction d).isLeftAdjoint
   isWeakHomotopyEquivalence_classifyingSpaceMap _
 
 /-- For a functor `F` with a cocleavage, the inclusion of the strict fibre over `d` in
 `CostructuredArrow F d` induces a weak homotopy equivalence of classifying spaces. -/
-theorem isWeakHomotopyEquivalence_toCostructuredArrow (K : F.Cocleavage) (d : D) :
+theorem isWeakHomotopyEquivalence_classifyingSpaceMap_toCostructuredArrow (K : F.Cocleavage)
+    (d : D) :
     (Fiber.toCostructuredArrow F d).classifyingSpaceMap.hom.IsWeakHomotopyEquivalence :=
-  have := K.isRightAdjoint_toCostructuredArrow d
+  have := (K.costructuredArrowAdjunction d).isRightAdjoint
   isWeakHomotopyEquivalence_classifyingSpaceMap_of_isRightAdjoint _
 
 /-- For a functor `F` with a cleavage, composition with `g : d ⟶ d'` induces a weak homotopy
 equivalence of classifying spaces from `StructuredArrow d' F` to `StructuredArrow d F` if and only
 if the pullback functor along `g` does so from the strict fibre over `d'` to that over `d`. -/
-theorem isWeakHomotopyEquivalence_structuredArrow_map_iff (L : F.Cleavage) {d d' : D}
-    (g : d ⟶ d') :
+theorem isWeakHomotopyEquivalence_classifyingSpaceMap_structuredArrow_map_iff (L : F.Cleavage)
+    {d d' : D} (g : d ⟶ d') :
     (StructuredArrow.map (T := F) g).classifyingSpaceMap.hom.IsWeakHomotopyEquivalence ↔
       (L.pullback g).classifyingSpaceMap.hom.IsWeakHomotopyEquivalence := by
   have h := (L.pullbackToStructuredArrow g).classifyingSpaceHomotopy
-  rw [← (isWeakHomotopyEquivalence_toStructuredArrow L d').precomp_iff,
-    ← (isWeakHomotopyEquivalence_toStructuredArrow L d).postcomp_iff]
+  rw [← (isWeakHomotopyEquivalence_classifyingSpaceMap_toStructuredArrow L d').precomp_iff,
+    ← (isWeakHomotopyEquivalence_classifyingSpaceMap_toStructuredArrow L d).postcomp_iff]
   simp only [← TopCat.hom_comp, ← classifyingSpaceMap_comp]
   exact ⟨fun hg ↦ hg.of_homotopic ⟨h.symm⟩, fun hg ↦ hg.of_homotopic ⟨h⟩⟩
 
@@ -503,13 +505,13 @@ theorem isWeakHomotopyEquivalence_structuredArrow_map_iff (L : F.Cleavage) {d d'
 equivalence of classifying spaces from `CostructuredArrow F d` to `CostructuredArrow F d'` if and
 only if the pushforward functor along `g` does so from the strict fibre over `d` to that over
 `d'`. -/
-theorem isWeakHomotopyEquivalence_costructuredArrow_map_iff (K : F.Cocleavage) {d d' : D}
-    (g : d ⟶ d') :
+theorem isWeakHomotopyEquivalence_classifyingSpaceMap_costructuredArrow_map_iff (K : F.Cocleavage)
+    {d d' : D} (g : d ⟶ d') :
     (CostructuredArrow.map (S := F) g).classifyingSpaceMap.hom.IsWeakHomotopyEquivalence ↔
       (K.pushforward g).classifyingSpaceMap.hom.IsWeakHomotopyEquivalence := by
   have h := (K.toCostructuredArrowPushforward g).classifyingSpaceHomotopy
-  rw [← (isWeakHomotopyEquivalence_toCostructuredArrow K d).precomp_iff,
-    ← (isWeakHomotopyEquivalence_toCostructuredArrow K d').postcomp_iff]
+  rw [← (isWeakHomotopyEquivalence_classifyingSpaceMap_toCostructuredArrow K d).precomp_iff,
+    ← (isWeakHomotopyEquivalence_classifyingSpaceMap_toCostructuredArrow K d').postcomp_iff]
   simp only [← TopCat.hom_comp, ← classifyingSpaceMap_comp]
   exact ⟨fun hg ↦ hg.of_homotopic ⟨h⟩, fun hg ↦ hg.of_homotopic ⟨h.symm⟩⟩
 
@@ -525,9 +527,10 @@ theorem isWeakHomotopyEquivalence_ofFiber_comp_of_cleavage
     ((MappingPathFiber.ofFiber F.classifyingSpaceMap.hom (vertex d)).comp
       (F.classifyingSpaceFiberMap d)).IsWeakHomotopyEquivalence := by
   rw [← structuredArrowToHomotopyFiber_comp_toStructuredArrow]
-  exact (F.isWeakHomotopyEquivalence_structuredArrowToHomotopyFiber
-    (fun _ _ g ↦ (isWeakHomotopyEquivalence_structuredArrow_map_iff L g).2 (hL g)) d).comp
-      (isWeakHomotopyEquivalence_toStructuredArrow L d)
+  have h ⦃d d' : D⦄ (g : d ⟶ d') :=
+    (isWeakHomotopyEquivalence_classifyingSpaceMap_structuredArrow_map_iff L g).2 (hL g)
+  exact (F.isWeakHomotopyEquivalence_structuredArrowToHomotopyFiber h d).comp
+    (isWeakHomotopyEquivalence_classifyingSpaceMap_toStructuredArrow L d)
 
 /-- **Quillen's Theorem B for precofibred functors**: let `K` be a cocleavage of `F`, which exists
 if `F.op` is prefibred (`CategoryTheory.Functor.IsPreFibered.cocleavage`). If the pushforward
@@ -540,9 +543,10 @@ theorem isWeakHomotopyEquivalence_ofFiber_comp_of_cocleavage
     ((MappingPathFiber.ofFiber F.classifyingSpaceMap.hom (vertex d)).comp
       (F.classifyingSpaceFiberMap d)).IsWeakHomotopyEquivalence := by
   rw [← costructuredArrowToHomotopyFiber_comp_toCostructuredArrow]
-  exact (F.isWeakHomotopyEquivalence_costructuredArrowToHomotopyFiber
-    (fun _ _ g ↦ (isWeakHomotopyEquivalence_costructuredArrow_map_iff K g).2 (hK g)) d).comp
-      (isWeakHomotopyEquivalence_toCostructuredArrow K d)
+  have h ⦃d d' : D⦄ (g : d ⟶ d') :=
+    (isWeakHomotopyEquivalence_classifyingSpaceMap_costructuredArrow_map_iff K g).2 (hK g)
+  exact (F.isWeakHomotopyEquivalence_costructuredArrowToHomotopyFiber h d).comp
+    (isWeakHomotopyEquivalence_classifyingSpaceMap_toCostructuredArrow K d)
 
 end Fiber
 

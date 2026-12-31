@@ -404,13 +404,6 @@ namespace Cocleavage
 
 variable (K : p.Cocleavage)
 
-include K in
-/-- The fibre inclusion `Fiber.toCostructuredArrow p S` has a left adjoint when `p` has a
-cocleavage. -/
-lemma isRightAdjoint_toCostructuredArrow (S : 𝒮) : (Fiber.toCostructuredArrow p S).IsRightAdjoint :=
-  Fiber.isRightAdjoint_toCostructuredArrow_iff p S |>.2
-    (K.toOpCleavage.structuredArrowAdjunction (op S)).isLeftAdjoint
-
 /-- **Pushforward of fibres is base change of comma categories.** For `f : R ⟶ S`, the pushforward
 functor from the fibre over `R` to the fibre over `S` corresponds to the functor `p ↓ R ⥤ p ↓ S`
 given by composition with `f`, up to the transformation whose components are the chosen cocartesian
