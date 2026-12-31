@@ -17,8 +17,8 @@ import TauCeti.AlgebraicTopology.FundamentalGroup.HomotopyEquiv
 import TauCeti.AlgebraicTopology.FundamentalGroup.Product
 import TauCeti.AlgebraicTopology.FundamentalGroup.WeakHomotopyEquivalence
 import TauCeti.Topology.Homeomorph.SetCongr
-import TauCeti.Topology.Homotopy.MappingPath.LiftingFunction
 import TauCeti.Topology.Homotopy.MappingPath.Transport
+import TauCeti.Topology.Homotopy.SerreFibration.MappingPath
 
 /-!
 # The exact homotopy sequence of a map
@@ -105,8 +105,7 @@ variable {E B : _root_.TopCat.{u}} (p : E ⟶ B) {b : B} (e : p ⁻¹' {b}) (N :
 private abbrev replacement : _root_.TopCat.of (MappingPathSpace p.hom) ⟶ B :=
   _root_.TopCat.ofHom (MappingPathSpace.endpoint p.hom)
 
-private theorem serreFibrations_replacement : serreFibrations (replacement p) :=
-  (MappingPathSpace.isHurewiczFibration_endpoint.{0} p.hom).mem_serreFibrations
+open MappingPathSpace (mem_serreFibrations_endpoint)
 
 /-- The fibre of the mapping-path replacement of `p` over `b` is the homotopy fibre of `p`. -/
 private def replacementFiberHomeomorph (b : B) :
@@ -197,7 +196,8 @@ replacement of `p`, a fibration whose fibre over `b` is `Fib p`. -/
 noncomputable def homotopyFiberBoundary :
     HomotopyGroup (Option N) B b →
       HomotopyGroup N (MappingPathFiber p.hom b) (MappingPathFiber.ofFiber p.hom b e) :=
-  fibrationBoundaryOfHomeomorph N (e := replacementBasepoint p e) (serreFibrations_replacement p)
+  fibrationBoundaryOfHomeomorph N (e := replacementBasepoint p e)
+    (mem_serreFibrations_endpoint p.hom)
     (replacementFiberHomeomorph p b) (replacementFiberHomeomorph_basepoint p e)
 
 variable {N} in
@@ -264,7 +264,7 @@ theorem homotopyFiberBoundary_mk (γ : Ω^ (Option N) B b) :
       apply_zero t := hG₀ fun u ↦ by simp
       apply_of_mem_boundary s t ht := hG₀ fun u ↦ Cube.mk_mem_prodBoundary (.inr ht) }
   refine (fibrationBoundaryOfHomeomorph_apply _ _ _ _).trans <| (congrArg _
-    (fibrationBoundary_mk (serreFibrations_replacement p) hG)).trans <|
+    (fibrationBoundary_mk (mem_serreFibrations_endpoint p.hom) hG)).trans <|
       (HomotopyGroup.homeomorphEquivOfEq_apply _ _ _).trans <| (HomotopyGroup.map_mk _ _ _).trans ?_
   refine congrArg _ (GenLoop.ext _ _ fun t ↦ (MappingPathFiber.endpointHomeomorph p.hom b).injective
     (Subtype.ext (Subtype.ext ?_)))
@@ -329,8 +329,8 @@ theorem homotopyFiberBoundary_map {E' B' : _root_.TopCat.{u}} {p' : E' ⟶ B'} {
         (MappingPathFiber.map_ofFiber _ _ _ hb e).trans (congrArg _ (Subtype.ext he))
   rw [homotopyFiberBoundary, homotopyFiberBoundary, fibrationBoundaryOfHomeomorph_apply,
     fibrationBoundaryOfHomeomorph_apply,
-    fibrationBoundary_map_of_eq sq' (serreFibrations_replacement p)
-      (serreFibrations_replacement p') hb φ hφ hφe,
+    fibrationBoundary_map_of_eq sq' (mem_serreFibrations_endpoint p.hom)
+      (mem_serreFibrations_endpoint p'.hom) hb φ hφ hφe,
     HomotopyGroup.homeomorphEquivOfEq_apply, HomotopyGroup.homeomorphEquivOfEq_apply,
     HomotopyGroup.map_comp_apply, HomotopyGroup.map_comp_apply]
   exact HomotopyGroup.map_congr
@@ -343,7 +343,7 @@ theorem mem_range_homotopyGroupMap_iff_homotopyFiberBoundary_eq
     a ∈ range (HomotopyGroup.map p.hom (Set.mem_singleton_iff.1 e.property)) ↔
       homotopyFiberBoundary p e N a = ⟦GenLoop.const⟧ := by
   refine Iff.trans ?_ (mem_range_homotopyGroupMap_iff_fibrationBoundaryOfHomeomorph_eq
-    (serreFibrations_replacement p) (replacementFiberHomeomorph_basepoint p e))
+    (mem_serreFibrations_endpoint p.hom) (replacementFiberHomeomorph_basepoint p e))
   rw [← (bijective_map_incl p e (Option N)).surjective.range_comp]
   exact iff_of_eq (congrArg (a ∈ range ·) (funext (map_replacement_map_incl p e)).symm)
 
@@ -356,7 +356,7 @@ theorem mem_range_homotopyFiberBoundary_iff {c : HomotopyGroup N (MappingPathFib
         (DFunLike.congr_fun (MappingPathFiber.proj_comp_ofFiber p.hom b) e) c =
           (⟦GenLoop.const⟧ : HomotopyGroup N E e.val) := by
   rw [← map_incl_eq_const_iff p e N, map_incl_map_proj]
-  exact mem_range_fibrationBoundaryOfHomeomorph_iff (serreFibrations_replacement p)
+  exact mem_range_fibrationBoundaryOfHomeomorph_iff (mem_serreFibrations_endpoint p.hom)
     (replacementFiberHomeomorph_basepoint p e)
     (fun _ ↦ rfl) rfl
 
@@ -369,7 +369,7 @@ theorem mem_range_homotopyGroupMap_proj_iff {d : HomotopyGroup N E e.val} :
         (⟦GenLoop.const⟧ : HomotopyGroup N B b) := by
   rw [← map_replacement_map_incl p e d]
   refine Iff.trans ?_ (mem_range_homotopyGroupMap_of_homeomorph_iff
-    (serreFibrations_replacement p) (replacementFiberHomeomorph_basepoint p e)
+    (mem_serreFibrations_endpoint p.hom) (replacementFiberHomeomorph_basepoint p e)
     (i := replacementIncl p b) (fun _ ↦ rfl) (replacementIncl_ofFiber p e))
   rw [← funext (map_incl_map_proj p e)]
   exact exists_congr fun c ↦ (bijective_map_incl p e N).injective.eq_iff.symm
@@ -380,14 +380,13 @@ theorem homotopyFiberBoundary_eq_map_fibrationBoundary (hp : serreFibrations p)
     (e : p.fiber b) (a : HomotopyGroup (Option N) B b) :
     homotopyFiberBoundary p e N a =
       HomotopyGroup.map (MappingPathFiber.ofFiber p.hom b) rfl (fibrationBoundary hp e a) := by
-  have sq : CommSq (_root_.TopCat.ofHom (MappingPathSpace.incl p.hom)) p (replacement p) (𝟙 B) :=
-    ⟨_root_.TopCat.hom_ext (MappingPathSpace.endpoint_comp_incl p.hom)⟩
   -- The base map of the square is the identity, which acts trivially on the class `a`.
   have ha : HomotopyGroup.map (_root_.TopCat.Hom.hom (𝟙 B)) (rfl : 𝟙 B b = b) a = a :=
     HomotopyGroup.map_id_apply a
-  have h := (congrArg (fibrationBoundary (serreFibrations_replacement p)
+  have h := (congrArg (fibrationBoundary (mem_serreFibrations_endpoint p.hom)
     (replacementBasepoint p e)) ha.symm).trans <|
-      fibrationBoundary_map_of_eq sq hp (serreFibrations_replacement p) (b' := b) rfl
+      fibrationBoundary_map_of_eq p.commSq_mappingPathIncl hp
+        (mem_serreFibrations_endpoint p.hom) (b' := b) rfl
         ((replacementFiberHomeomorph p b).symm.toContinuousMap.comp
           (MappingPathFiber.ofFiber p.hom b)) (fun x ↦ replacementBasepoint_val p x) rfl a
   rw [homotopyFiberBoundary, fibrationBoundaryOfHomeomorph_apply]
@@ -500,7 +499,7 @@ theorem range_fundamentalGroupMap_proj_eq_ker :
   let q : C(MappingPathSpace f, X) := MappingPathSpace.proj f
   let h : MappingPathFiber f y ≃ₜ p.fiber y := endpointHomeomorph f y
   have hp : TopCat.serreFibrations p :=
-    (MappingPathSpace.isHurewiczFibration_endpoint.{0} f).mem_serreFibrations
+    MappingPathSpace.mem_serreFibrations_endpoint f
   let i : C(MappingPathFiber f y, MappingPathSpace f) := (p.fiberι y).hom.comp h.toContinuousMap
   have hr : q.comp i = proj f y :=
     ContinuousMap.ext fun z ↦ (congrArg q (TopCat.Hom.fiberι_apply p y (h z))).trans <| by
@@ -600,7 +599,7 @@ theorem isNConnected_iff_forall_mappingPathFiber (n : ℕ) :
       ∀ (e : MappingPathFiber f y) k, k < n → Subsingleton (π_ k (MappingPathFiber f y) e) := by
   let p := TopCat.ofHom (MappingPathSpace.endpoint f)
   have hp : TauCeti.TopCat.serreFibrations p :=
-    (MappingPathSpace.isHurewiczFibration_endpoint.{0} f).mem_serreFibrations
+    MappingPathSpace.mem_serreFibrations_endpoint f
   have hf : f.IsNConnected n ↔ p.hom.IsNConnected n := by
     rw [← (MappingPathSpace.isWeakHomotopyEquivalence_incl f).isNConnected_comp_iff',
       TopCat.hom_ofHom, MappingPathSpace.endpoint_comp_incl f]
