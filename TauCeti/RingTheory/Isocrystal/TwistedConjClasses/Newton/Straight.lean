@@ -87,7 +87,7 @@ theorem bijOn_mapIwahoriWeylLiftInv_isStraight (hu : σ u = u)
     exact (mk_iwahoriWeylLift_eq_mk_iwahoriWeylLift_iff_of_isStraight b hv hu' hvu' hw hw').mp h
   · rintro c ⟨s, hs⟩
     have hs' : c.HasNewtonSlopes ((u⁻¹ : Lˣ) : L) fun i ↦ -s i := by
-      simpa [TwistedConjClasses.hasNewtonSlopes_inv_iff] using hs
+      simpa using hs
     obtain ⟨w, hw⟩ := TwistedConjClasses.exists_hasNewtonSlopes_mk_iwahoriWeylLift
       (ι := Fin n) (u := u⁻¹) rfl hu' (s := fun i ↦ -s i) (fun i ↦ by
         obtain ⟨g, rfl⟩ := TwistedConjClasses.mk_surjective _ c

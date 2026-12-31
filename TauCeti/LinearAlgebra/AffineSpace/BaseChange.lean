@@ -138,6 +138,7 @@ theorem baseChangeHom_apply (f : M ≃ᵃ[R] M) (y : S ⊗[R] M) :
 
 /-- The base change of a product of affine automorphisms applies the base changes of the two
 factors, one after the other. -/
+@[simp]
 theorem baseChange_mul_apply (f g : M ≃ᵃ[R] M) (y : S ⊗[R] M) :
     (f * g).toAffineMap.baseChange S y =
       f.toAffineMap.baseChange S (g.toAffineMap.baseChange S y) := by

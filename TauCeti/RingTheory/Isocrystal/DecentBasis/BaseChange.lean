@@ -111,6 +111,7 @@ theorem HasNewtonSlopes.of_eq_zpow (h : Φ.HasNewtonSlopes π s) {ϖ : L} {e : �
     ⟨1, one_ne_zero, by rw [iterate_map_one, one_mul]⟩
 
 /-- The Newton slopes with respect to `π⁻¹` are the negatives of those with respect to `π`. -/
+@[simp]
 theorem hasNewtonSlopes_inv_iff :
     Φ.HasNewtonSlopes π⁻¹ s ↔ Φ.HasNewtonSlopes π fun i => -s i :=
   ⟨fun h => by simpa using h.of_eq_zpow (ϖ := π) (e := -1) (by simp),

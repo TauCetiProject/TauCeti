@@ -118,6 +118,7 @@ theorem hasNewtonSlopes_comp_equiv_iff {s : κ → ℚ} (ε : κ' ≃ κ) :
 
 /-- The Newton slopes of a class with respect to `π⁻¹` are the negatives of those with respect to
 `π`. -/
+@[simp]
 theorem hasNewtonSlopes_inv_iff {s : κ → ℚ} :
     c.HasNewtonSlopes π⁻¹ s ↔ c.HasNewtonSlopes π fun i ↦ -s i := by
   obtain ⟨b, rfl⟩ := mk_surjective _ c

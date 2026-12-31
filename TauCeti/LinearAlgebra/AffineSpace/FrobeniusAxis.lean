@@ -100,7 +100,7 @@ theorem iterate_comp (h : ρ.IsAffineFrobenius σ F) (w : G) (k : ℕ) (y : ℚ 
   | zero => simp [AffineEquiv.one_def]
   | succ k ih =>
     rw [iterate_succ_apply', ih, AffineMap.comp_apply, ← h.map_apply, iterate_succ_apply']
-    simp [AffineEquiv.baseChange_mul_apply]
+    simp
 
 /-- **The Newton point is the translation along the axis.** Let `σ` be realized by an affine map `F`
 of finite order, and let `w` have an admissible exponent. The Newton point of `w` is `ν` exactly
