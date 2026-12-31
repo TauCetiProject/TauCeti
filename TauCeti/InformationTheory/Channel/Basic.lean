@@ -39,8 +39,6 @@ file defines the joint law of input and output, the output law and the informati
   the mass `ENNReal.ofReal (p a * W a b)`.
 * `TauCeti.jointMeasure_real_eq_sum`: with nonnegative masses, the joint measure of a measurable
   set is the sum of the masses over the set.
-* `TauCeti.jointMeasure_real_eq_sum_of_measurableSingletonClass`: with measurable singletons, the
-  same formula for every set.
 * `TauCeti.isProbabilityMeasure_jointMeasure`: for an input law and a channel, the joint law is
   a probability measure.
 * `TauCeti.jointMeasure_real_preimage_fst`, `TauCeti.jointMeasure_real_preimage_snd`: the
@@ -105,7 +103,8 @@ theorem jointMeasure_singleton [MeasurableSingletonClass A] [MeasurableSingleton
   rw [jointMeasure, ← Measure.sum_fintype, Measure.sum_smul_dirac_singleton]
 
 /-- With nonnegative masses, the joint measure of a measurable set is the sum of the masses
-`p a * W a b` over the set. -/
+`p a * W a b` over the set. With measurable singletons on `A` and `B`, each set is measurable:
+use `jointMeasure_real_eq_sum h .of_discrete`. -/
 theorem jointMeasure_real_eq_sum {p : A → ℝ} {W : A → B → ℝ} (h : ∀ a b, 0 ≤ p a * W a b)
     {s : Set (A × B)} (hs : MeasurableSet s) :
     (jointMeasure p W).real s = ∑ x, s.indicator (fun x => p x.1 * W x.1 x.2) x := by
@@ -114,14 +113,6 @@ theorem jointMeasure_real_eq_sum {p : A → ℝ} {W : A → B → ℝ} (h : ∀ 
   refine sum_congr rfl fun x _ => ?_
   rw [Measure.dirac_apply' x hs]
   by_cases hx : x ∈ s <;> simp [hx, h x.1 x.2]
-
-/-- With measurable singletons and nonnegative masses, the joint measure of every set is the sum
-of the masses `p a * W a b` over the set. -/
-theorem jointMeasure_real_eq_sum_of_measurableSingletonClass [MeasurableSingletonClass A]
-    [MeasurableSingletonClass B] {p : A → ℝ} {W : A → B → ℝ} (h : ∀ a b, 0 ≤ p a * W a b)
-    (s : Set (A × B)) :
-    (jointMeasure p W).real s = ∑ x, s.indicator (fun x => p x.1 * W x.1 x.2) x :=
-  jointMeasure_real_eq_sum h .of_discrete
 
 /-- For an input law `p` and a channel `W`, the joint law is a probability measure. -/
 theorem isProbabilityMeasure_jointMeasure {p : A → ℝ} (hp : ∀ a, 0 ≤ p a)
