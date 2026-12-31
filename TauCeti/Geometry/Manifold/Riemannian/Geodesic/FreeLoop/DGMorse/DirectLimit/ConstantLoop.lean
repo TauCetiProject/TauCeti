@@ -45,8 +45,6 @@ systems, the coefficients are in a ring whose only unit is `1`, such as `ZMod 2`
 
 ## Main definitions
 
-* `TauCeti.Manifold.freeLoopRegionZeroHomeomorph`: the region with one vertex is `M`.
-
 In the namespace `TauCeti.Manifold.FreeLoopDGMorseSystem`:
 
 * `stageZeroHomologyIso`: `H_m(M; i^* 𝓕) ≅ H_m(Ω²M)`.
@@ -59,7 +57,8 @@ In the namespace `TauCeti.Manifold.FreeLoopDGMorseSystem`:
 In the namespace `TauCeti.Manifold.FreeLoopDGMorseSystem`:
 
 * `toHomology_zero_app_comp_fibrationHomologyMap`: `i_*` is the map induced by `Ω²M → pt`.
-* `isZero_homologyFunctor_obj_const_succ`: `H_*(𝓛₀M; 𝓕)` vanishes in positive degrees.
+* `isZero_homologyFunctor_succ_obj_fibrationLocalSystem_const`: `H_*(𝓛₀M; 𝓕)` vanishes in positive
+  degrees.
 * `exists_ne_zero_toHomology_zero_app_eq_zero_zmod_two`: over `ℤ/2`, the kernel of `i_*` is nonzero
   if `π₂(M)` is nontrivial or squaring is not onto some `π_{ℓ+3}(M)`.
 
@@ -80,79 +79,6 @@ open AlgebraicTopology Bundle CategoryTheory CategoryTheory.Limits HomologicalCo
 open scoped ContDiff Manifold Topology Topology.Homotopy
 
 namespace TauCeti.Manifold
-
-/-! ### The region with one vertex -/
-
-section Region
-
-universe u
-
-variable
-  {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
-  {M : Type u} [MetricSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
-  [IsRiemannianManifold I M] {r : ℝ} (hr : ∀ q : M, IsNormalDomain I M q (ball 0 r))
-  {c : ℝ} (hc : √(2 * c) < r) {S : Set (MooreFreeLoopSpace M)}
-
-/-- **The closed broken geodesic with one vertex is constant.** -/
-theorem freeLoopRegionMap_zero_apply (q : freeLoopRegion hr hc 0 S) :
-    freeLoopRegionMap hr hc 0 S q =
-      .const ((BoundarylessModel.homeomorph _ _).symm q.val 0) := by
-  have hr₀ : 0 < r := (Real.sqrt_nonneg _).trans_lt hc
-  have key (p : Fin 1 → M) (h) : brokenGeodesicLoop hr 0 p h = .const (p 0) := by
-    obtain ⟨x, rfl⟩ : ∃ x, p = fun _ ↦ x :=
-      ⟨p 0, funext fun i ↦ congrArg p (Subsingleton.elim i 0)⟩
-    exact brokenGeodesicLoop_const hr 0 x h
-  rw [freeLoopRegionMap_apply_eq_brokenGeodesicLoop hr hc q fun i ↦ by
-    rwa [Subsingleton.elim (α := Fin 1) (i - 1) i, dist_self], key]
-
-/-- **The region with one vertex is everything**: for a positive cut-off, if `S` contains the
-constant loops, then every tuple of one vertex lies in the region over `S`. -/
-theorem freeLoopRegion_zero (hc₀ : 0 < c) (hS : ∀ x, .const x ∈ S) :
-    freeLoopRegion hr hc 0 S = univ := by
-  refine eq_univ_of_forall fun q ↦ ?_
-  have hq : (BoundarylessModel.homeomorph _ _).symm q ∈
-      cyclicDiscreteEnergyStrictSublevel 1 c := by
-    convert const_mem_cyclicDiscreteEnergyStrictSublevel 1 hc₀
-      ((BoundarylessModel.homeomorph _ _).symm q 0) using 1
-    exact funext fun i ↦ congrArg _ (Subsingleton.elim (α := Fin 1) i 0)
-  have hu : q ∈ freeLoopRegion hr hc 0 univ := by rwa [freeLoopRegion_univ]
-  refine (mem_freeLoopRegion hr hc).2 ⟨hq, ?_⟩
-  rw [← freeLoopRegionMap_apply hr hc ⟨q, hu⟩ hq, freeLoopRegionMap_zero_apply]
-  exact hS _
-
-/-- **The region with one vertex is `M`**, for a positive cut-off and a set `S` of loops which
-contains the constant loops. -/
-def freeLoopRegionZeroHomeomorph (hc₀ : 0 < c) (hS : ∀ x, .const x ∈ S) :
-    freeLoopRegion hr hc 0 S ≃ₜ M :=
-  ((Homeomorph.setCongr (freeLoopRegion_zero hr hc hc₀ hS)).trans (Homeomorph.Set.univ _)).trans
-    ((BoundarylessModel.homeomorph _ _).symm.trans (Homeomorph.funUnique (Fin 1) M))
-
-@[simp]
-theorem freeLoopRegionZeroHomeomorph_apply (hc₀ : 0 < c) (hS : ∀ x, .const x ∈ S)
-    (q : freeLoopRegion hr hc 0 S) :
-    freeLoopRegionZeroHomeomorph hr hc hc₀ hS q =
-      (BoundarylessModel.homeomorph _ _).symm q.val 0 :=
-  (rfl)
-
-/-- The point `x` of `M` corresponds to the tuple with the one vertex `x`. -/
-@[simp]
-theorem coe_freeLoopRegionZeroHomeomorph_symm_apply (hc₀ : 0 < c) (hS : ∀ x, .const x ∈ S) (x : M) :
-    ((freeLoopRegionZeroHomeomorph hr hc hc₀ hS).symm x).val =
-      BoundarylessModel.homeomorph _ _ fun _ ↦ x :=
-  (rfl)
-
-/-- Under the identification of the region with one vertex with `M`, the closed broken geodesic map
-is the inclusion of the constant loops. -/
-theorem constMap_comp_freeLoopRegionZeroHomeomorph (hc₀ : 0 < c) (hS : ∀ x, .const x ∈ S) :
-    (MooreFreeLoopSpace.constMap M).comp
-        (freeLoopRegionZeroHomeomorph hr hc hc₀ hS).toContinuousMap =
-      freeLoopRegionMap hr hc 0 S :=
-  ContinuousMap.ext fun q ↦ by simp [freeLoopRegionMap_zero_apply]
-
-end Region
 
 namespace FreeLoopDGMorseSystem
 
@@ -182,7 +108,7 @@ private def pointSingularHomologyIso :
 
 /-- **The DG Morse homology of the free loop space with coefficients in the chains on its based
 loops vanishes in positive degrees**: it is the homology of a point. -/
-theorem isZero_homologyFunctor_obj_const_succ :
+theorem isZero_homologyFunctor_succ_obj_fibrationLocalSystem_const :
     IsZero ((S.homologyFunctor (m + 1 : ℕ)).obj (fibrationLocalSystem k (.const Unit γ₀) γ₀)) :=
   (isZero_singularHomologyFunctor_of_contractibleSpace (ModuleCat.of k k) (TopCat.of Unit)
     m.succ_ne_zero).of_iso (S.pointSingularHomologyIso (m + 1))

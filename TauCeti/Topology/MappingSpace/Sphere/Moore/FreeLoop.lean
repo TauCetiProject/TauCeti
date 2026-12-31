@@ -53,7 +53,7 @@ open scoped Topology Topology.Homotopy
 
 namespace TauCeti.MooreFreeLoopSpace
 
-variable (X : Type) [TopologicalSpace X] (x : X)
+variable (X : Type*) [TopologicalSpace X] (x : X)
 
 /-- The homotopy pullback of the constant loop at `x` and the constant loops does not change if `𝓛X`
 is replaced by the contractible loops `𝓛₀X`. -/

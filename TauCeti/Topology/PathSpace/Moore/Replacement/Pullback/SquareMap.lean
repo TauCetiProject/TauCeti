@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.Homotopy.HurewiczFibration.WeakHomotopyEquivalence
 public import TauCeti.Topology.PathSpace.Moore.Replacement.Pullback
 import TauCeti.Topology.Homotopy.HomotopyPullback.Pasting
-import TauCeti.Topology.Homotopy.SerreFibration.MooreReplacement
 import TauCeti.Topology.PathSpace.Moore.CodRestrict
 
 /-!
@@ -34,6 +32,10 @@ not be a weak homotopy equivalence.
 
 ## Main results
 
+* `TauCeti.MooreReplacementPullback.squareMap_id`,
+  `TauCeti.MooreReplacementPullback.squareMap_comp`: functoriality. Over the identities of `B` and
+  `D`, the map is `TauCeti.MooreReplacementPullback.mapOver`
+  (`TauCeti.MooreReplacementPullback.squareMap_id_id`).
 * `TauCeti.MooreReplacementPullback.isWeakHomotopyEquivalence_squareMap`: homotopy invariance.
 
 ## References
@@ -46,7 +48,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory ContinuousMap
+open ContinuousMap
 
 namespace TauCeti.MooreReplacementPullback
 
@@ -58,6 +60,21 @@ section SquareMap
 variable {E E' B B' D D' : Type*} [TopologicalSpace E] [TopologicalSpace E'] [TopologicalSpace B]
   [TopologicalSpace B'] [TopologicalSpace D] [TopologicalSpace D'] {p : C(E, B)} {p' : C(E', B')}
   {f : C(D, B)} {f' : C(D', B')}
+
+/-- The defining square of the pullback of a Moore-path replacement commutes. -/
+private theorem comp_pullbackFst_eq (p : C(E, B)) (f : C(D, B)) :
+    f.comp (pullbackFst f (endpoint p)) = (endpoint p).comp (pullbackSnd f (endpoint p)) :=
+  ContinuousMap.ext fun y ↦ by simp
+
+/-- The defining square of the pullback of a Moore-path replacement is homotopy cartesian, since the
+end point map is a Hurewicz fibration. -/
+private theorem isHomotopyCartesian_pullback (p : C(E, B)) (f : C(D, B)) :
+    IsHomotopyCartesian (comp_pullbackFst_eq p f).symm := by
+  have h : HomotopyPullback.ofPullback f (endpoint p) =
+      HomotopyPullback.liftStrict (comp_pullbackFst_eq p f) :=
+    ContinuousMap.ext fun _ ↦ Subtype.ext <| by simp [Function.Pullback.fst, Function.Pullback.snd]
+  exact IsHomotopyCartesian.symm ((isHomotopyCartesian_iff _).2 (h ▸
+    (isHurewiczFibration_endpoint.{0} p).isWeakHomotopyEquivalence_ofPullback_right f))
 
 /-- **The map of homotopy pullbacks induced by a map of cospans**: maps `h : E → E'`, `g : B → B'`
 and `φ : D → D'` with `p' ∘ h = g ∘ p` and `f' ∘ φ = g ∘ f` give
@@ -79,15 +96,51 @@ theorem snd_squareMap (h : C(E, E')) (g : C(B, B')) (φ : C(D, D')) (hp : p'.com
     (squareMap h g φ hp hf y).snd = MooreReplacement.squareMap h g hp y.snd :=
   congrArg Prod.snd (coe_mapPullback_apply _ _ _ _ _ y)
 
-end SquareMap
+/-- The induced map of homotopy pullbacks covers `φ` along the projections to `D` and `D'`. -/
+@[simp]
+theorem pullbackFst_comp_squareMap (h : C(E, E')) (g : C(B, B')) (φ : C(D, D'))
+    (hp : p'.comp h = g.comp p) (hf : f'.comp φ = g.comp f) :
+    (pullbackFst f' (endpoint p')).comp (squareMap h g φ hp hf) =
+      φ.comp (pullbackFst f (endpoint p)) :=
+  pullbackFst_comp_mapPullback _ _ _ _ _
 
-section WeakHomotopyEquivalence
+/-- The induced map of homotopy pullbacks covers the induced map of replacements along the
+projections to the total spaces. -/
+@[simp]
+theorem pullbackSnd_comp_squareMap (h : C(E, E')) (g : C(B, B')) (φ : C(D, D'))
+    (hp : p'.comp h = g.comp p) (hf : f'.comp φ = g.comp f) :
+    (pullbackSnd f' (endpoint p')).comp (squareMap h g φ hp hf) =
+      (MooreReplacement.squareMap h g hp).comp (pullbackSnd f (endpoint p)) :=
+  pullbackSnd_comp_mapPullback _ _ _ _ _
 
-universe u
+/-- The identity map of a cospan induces the identity of its homotopy pullback. -/
+@[simp]
+theorem squareMap_id :
+    squareMap (.id E) (.id B) (.id D) ((comp_id p).trans (id_comp p).symm)
+      ((comp_id f).trans (id_comp f).symm) = .id (MooreReplacementPullback p f) :=
+  ContinuousMap.ext fun _ ↦ Function.Pullback.ext (by simp) <|
+    MooreReplacement.ext (by simp) (by simp [MoorePath.map_id])
 
-variable {E E' B B' D D' : Type u} [TopologicalSpace E] [TopologicalSpace E'] [TopologicalSpace B]
-  [TopologicalSpace B'] [TopologicalSpace D] [TopologicalSpace D'] {p : C(E, B)} {p' : C(E', B')}
-  {f : C(D, B)} {f' : C(D', B')}
+/-- A composite of maps of cospans induces the composite of the maps of homotopy pullbacks. -/
+theorem squareMap_comp {E'' B'' D'' : Type*} [TopologicalSpace E''] [TopologicalSpace B'']
+    [TopologicalSpace D''] {p'' : C(E'', B'')} {f'' : C(D'', B'')} (h : C(E, E')) (g : C(B, B'))
+    (φ : C(D, D')) (h' : C(E', E'')) (g' : C(B', B'')) (φ' : C(D', D''))
+    (hp : p'.comp h = g.comp p) (hf : f'.comp φ = g.comp f) (hp' : p''.comp h' = g'.comp p')
+    (hf' : f''.comp φ' = g'.comp f') :
+    squareMap (h'.comp h) (g'.comp g) (φ'.comp φ)
+        (by rw [← comp_assoc, hp', comp_assoc, hp, comp_assoc])
+        (by rw [← comp_assoc, hf', comp_assoc, hf, comp_assoc]) =
+      (squareMap h' g' φ' hp' hf').comp (squareMap h g φ hp hf) :=
+  ContinuousMap.ext fun _ ↦ Function.Pullback.ext (by simp) <|
+    MooreReplacement.ext (by simp) (by simp [MoorePath.map_map])
+
+/-- Over the identities of `B` and `D`, the induced map of homotopy pullbacks is the map `mapOver`
+induced by a map over `B`. -/
+theorem squareMap_id_id (h : C(E, E')) {q : C(E', B)} (hh : q.comp h = p) :
+    squareMap h (.id B) (.id D) (hh.trans (id_comp p).symm) ((comp_id f).trans (id_comp f).symm) =
+      mapOver f h hh :=
+  ContinuousMap.ext fun _ ↦ Function.Pullback.ext (by simp) <|
+    MooreReplacement.ext (by simp) (by simp [MoorePath.map_id])
 
 /-- **Homotopy pullbacks are invariant under weak homotopy equivalences**: if `h`, `g` and `φ` are
 weak homotopy equivalences, so is the map of homotopy pullbacks which they induce. -/
@@ -95,33 +148,19 @@ theorem isWeakHomotopyEquivalence_squareMap {h : C(E, E')} {g : C(B, B')} {φ : 
     (hh : h.IsWeakHomotopyEquivalence) (hg : g.IsWeakHomotopyEquivalence)
     (hφ : φ.IsWeakHomotopyEquivalence) (hp : p'.comp h = g.comp p) (hf : f'.comp φ = g.comp f) :
     (squareMap h g φ hp hf).IsWeakHomotopyEquivalence := by
-  -- The map of replacements is a weak homotopy equivalence, as the projections to `E`, `E'` are.
-  have hF : (MooreReplacement.squareMap h g hp).IsWeakHomotopyEquivalence :=
-    (isWeakHomotopyEquivalence_proj p').of_postcomp
-      (proj_comp_squareMap h g hp ▸ hh.comp (isWeakHomotopyEquivalence_proj p))
   -- The defining squares of the two homotopy pullbacks are homotopy cartesian.
-  have hR := (TopCat.isPullback_pullbackSnd_pullbackFst (TopCat.ofHom f)
-    (TopCat.ofHom (endpoint p))).isHomotopyCartesian_of_right (mem_serreFibrations_endpoint p)
-  have hR' := (TopCat.isPullback_pullbackSnd_pullbackFst (TopCat.ofHom f')
-    (TopCat.ofHom (endpoint p'))).isHomotopyCartesian_of_right (mem_serreFibrations_endpoint p')
-  rw [CommSq.isHomotopyCartesian_iff] at hR hR'
+  have hR := isHomotopyCartesian_pullback p f
+  have hR' := isHomotopyCartesian_pullback p' f'
   -- The square of the replacements over `g` is homotopy cartesian as well, so the outer rectangle
   -- is. It is also the rectangle of the square over `φ` and the square of the second pullback.
   have hB : IsHomotopyCartesian (endpoint_comp_squareMap h g hp) :=
-    (isHomotopyCartesian_iff_top_of_bot _ hg).2 hF
-  have hL : (TopCat.pullbackFst (TopCat.ofHom f') (TopCat.ofHom (endpoint p'))).hom.comp
-      (squareMap h g φ hp hf) =
-        φ.comp (TopCat.pullbackFst (TopCat.ofHom f) (TopCat.ofHom (endpoint p))).hom :=
-    ContinuousMap.ext fun y ↦ fst_squareMap h g φ hp hf y
-  refine (isHomotopyCartesian_iff_top_of_bot hL hφ).1 ((hR'.paste_horiz_iff hL).1 ?_)
-  have hα : (MooreReplacement.squareMap h g hp).comp
-      (TopCat.pullbackSnd (TopCat.ofHom f) (TopCat.ofHom (endpoint p))).hom =
-        (TopCat.pullbackSnd (TopCat.ofHom f') (TopCat.ofHom (endpoint p'))).hom.comp
-          (squareMap h g φ hp hf) :=
-    ContinuousMap.ext fun y ↦ (snd_squareMap h g φ hp hf y).symm
-  exact (hR.paste_horiz hB).congr_horiz hα hf.symm _
+    (isHomotopyCartesian_iff_top_of_bot _ hg).2
+      (MooreReplacement.isWeakHomotopyEquivalence_squareMap hh hp)
+  have hL := pullbackFst_comp_squareMap h g φ hp hf
+  exact (isHomotopyCartesian_iff_top_of_bot hL hφ).1 ((hR'.paste_horiz_iff hL).1
+    ((hR.paste_horiz hB).congr_horiz (pullbackSnd_comp_squareMap h g φ hp hf).symm hf.symm _))
 
-end WeakHomotopyEquivalence
+end SquareMap
 
 section SubtypeVal
 
@@ -131,11 +170,9 @@ variable {E B D : Type*} [TopologicalSpace E] [TopologicalSpace B] [TopologicalS
 contains the values of `p`. -/
 private theorem path_snd_apply_mem {p : C(E, B)} {f : C(D, B)}
     (hS : ∀ b ∈ S, pathComponent b ⊆ S) (hp : ∀ e, p e ∈ S) (y : MooreReplacementPullback p f)
-    (t : ℝ≥0) : y.snd.path t ∈ S := by
-  have := MooreReplacement.joined_endpoint (p := p) (MooreReplacement.mk y.snd.point
-    (y.snd.path.truncate t) (by simp))
-  rw [endpoint_apply, path_mk, MoorePath.target_truncate, point_mk] at this
-  exact hS _ (hp _) this
+    (t : ℝ≥0) : y.snd.path t ∈ S :=
+  hS _ (hp _) (y.snd.source_path ▸ (y.snd.path.joinedIn_source_apply (F := Set.univ)
+    (fun _ ↦ Set.mem_univ _) t).joined)
 
 /-- **The homotopy pullback only depends on the path components of the values of `p` and `f`.** Let
 `S` be a union of path components of `B`, and let `p` and `f` have values in `S`, that is, factor
