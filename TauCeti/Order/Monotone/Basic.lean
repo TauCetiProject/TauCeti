@@ -5,6 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Pi.Basic
+public import Mathlib.Basic.Finite.Defs
+public import Mathlib.Data.Int.Basic
 public import Mathlib.Data.Nat.Basic
 public import Mathlib.Data.Set.Subsingleton
 public import Mathlib.Logic.Function.Basic
@@ -13,6 +16,9 @@ public import Mathlib.Order.Bounds.Basic
 public import Mathlib.Order.Interval.Set.Basic
 public import Mathlib.Order.Monotone.Defs
 public import Mathlib.Order.SuccPred.Basic
+import Mathlib.Algebra.Order.Group.Int
+import Mathlib.Data.Fintype.Lattice
+import Mathlib.Data.Set.Finite.Lattice
 import Mathlib.Order.SuccPred.IntervalSucc
 import Mathlib.Order.SuccPred.Nat
 
@@ -117,6 +123,8 @@ A function on a linearly ordered domain that takes one value on `(-∞, a]` and 
   without a maximum, `f i < a` for all `i` exactly when `a` is an upper bound of `range f`.
 * `StrictMono.notMem_range_of_mem_upperBounds`: for such `f`, no upper bound of `range f` is a value
   of `f`.
+* `Antitone.induction_int`: induction on antitone integer functions on a finite preorder, from the
+  functions with values in some `{m, m + 1}` by addition.
 * `IsCofinal.forall_of_antitone`: an antitone predicate true on a cofinal set is true everywhere.
 * `Monotone.comp_left`: a monotone map applied coordinatewise, `g ↦ f ∘ g`, is monotone.
 * `Monotone.inf_ne_bot_of_exists_le_le`: a monotone map into nonzero elements sends two points
@@ -147,6 +155,53 @@ A function on a linearly ordered domain that takes one value on `(-∞, a]` and 
 public section
 
 open Function Set
+
+/-- **Induction on antitone integer functions.** Every antitone function from a finite preorder to
+`ℤ` is a sum of antitone functions each of which has values in `{m, m + 1}` for some `m`. So a
+property of antitone functions holds for all of them if it holds for these and is preserved by
+addition. -/
+@[elab_as_elim]
+theorem Antitone.induction_int {ι : Type*} [Preorder ι] [Finite ι]
+    {P : ∀ μ : ι → ℤ, Antitone μ → Prop}
+    (step : ∀ μ hμ, (∃ m, ∀ i, μ i = m ∨ μ i = m + 1) → P μ hμ)
+    (add : ∀ μ ν (hμ : Antitone μ) (hν : Antitone ν), P μ hμ → P ν hν →
+      P (μ + ν) fun _ _ h ↦ Int.add_le_add (hμ h) (hν h))
+    {μ : ι → ℤ} (hμ : Antitone μ) : P μ hμ := by
+  obtain ⟨N, hN⟩ : ∃ N : ℕ, ∀ i j, μ i ≤ μ j + N := by
+    obtain ⟨a, ha⟩ := (finite_range μ).bddAbove
+    obtain ⟨b, hb⟩ := (finite_range μ).bddBelow
+    refine ⟨(a - b).toNat, fun i j ↦ ?_⟩
+    have := ha ⟨i, rfl⟩
+    have := hb ⟨j, rfl⟩
+    omega
+  rcases isEmpty_or_nonempty ι with h | h
+  · exact step μ hμ ⟨0, h.elim⟩
+  induction N generalizing μ with
+  | zero =>
+    obtain ⟨j⟩ := h
+    exact step μ hμ ⟨μ j, fun i ↦
+      .inl (le_antisymm (by simpa using hN i j) (by simpa using hN j i))⟩
+  | succ N ih =>
+    obtain ⟨j, hj⟩ := Finite.exists_min μ
+    -- Split off the indicator of the entries above the minimum.
+    have h₁ : Antitone fun i ↦ if μ j < μ i then (1 : ℤ) else 0 := fun a b hab ↦ by
+      have := hμ hab
+      dsimp only
+      split_ifs <;> omega
+    have h₂ : Antitone fun i ↦ max (μ j) (μ i - 1) := fun a b hab ↦ by
+      have := hμ hab
+      dsimp only
+      omega
+    have h : μ = (fun i ↦ if μ j < μ i then 1 else 0) + fun i ↦ max (μ j) (μ i - 1) := by
+      ext i
+      have := hj i
+      simp only [Pi.add_apply]
+      split_ifs <;> omega
+    have := add _ _ h₁ h₂ (step _ h₁ ⟨0, fun i ↦ by split_ifs <;> simp⟩) (ih h₂ fun a b ↦ by
+      have := hN a j
+      have := hj b
+      omega)
+    simpa only [← h] using this
 
 /-- An injective function `u` is weakly increasing on every level set of `f` exactly when it is
 strictly increasing on every level set of `f`. -/

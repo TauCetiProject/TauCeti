@@ -89,7 +89,8 @@ The pairing `⟨2ρ, ν⟩ = ∑_{i < j} (νᵢ - νⱼ)` of a vector with the s
 * `TauCeti.Dominates.dominanceDefect_lt`: the defect strictly decreases down the order.
 * `TauCeti.twoRhoPairing_eq_sum_zsmul`: `⟨2ρ, ν⟩ = ∑ᵢ (n - 1 - 2i) νᵢ`.
 * `TauCeti.twoRhoPairing_ite_lt`: the vector with `a` entries `m` followed by `n - a` entries `0`
-  pairs to `a (n - a) m`.
+  pairs to `a (n - a) m`; for the entries `m` in arbitrary positions, see
+  `TauCeti.twoRhoPairing_ite_mem`.
 * `TauCeti.Dominates.twoRhoPairing_le`, `TauCeti.Dominates.twoRhoPairing_lt`,
   `TauCeti.Dominates.twoRhoPairing_eq_iff`: monotonicity of `⟨2ρ, ·⟩` along dominance, with
   equality only for equal vectors.
@@ -457,6 +458,14 @@ theorem twoRhoPairing_sub (ν ν' : Fin n → M) :
     twoRhoPairing (ν - ν') = twoRhoPairing ν - twoRhoPairing ν' := by
   simp only [sub_eq_add_neg, twoRhoPairing_add, twoRhoPairing_neg]
 
+/-- The pairing with `2ρ` commutes with finite sums. -/
+@[simp]
+theorem twoRhoPairing_sum {ι : Type*} (s : Finset ι) (ν : ι → Fin n → M) :
+    twoRhoPairing (∑ i ∈ s, ν i) = ∑ i ∈ s, twoRhoPairing (ν i) := by
+  induction s using Finset.cons_induction with
+  | empty => simp
+  | cons i s hi ih => rw [sum_cons, sum_cons, twoRhoPairing_add, ih]
+
 /-- The pairing with `2ρ` commutes with scalar multiplication. -/
 @[simp]
 theorem twoRhoPairing_smul {R : Type*} [Monoid R] [DistribMulAction R M] (c : R)
@@ -562,6 +571,38 @@ theorem twoRhoPairing_ite_lt (a : ℕ) (m : M) :
   rw [twoRhoPairing_eq_sum_zsmul]
   simp only [smul_ite, smul_zero]
   rw [← sum_filter, ← sum_smul, hrange, hsum, ← natCast_zsmul, Nat.cast_mul, Nat.cast_sub ha]
+
+/-- **Minuscule vectors in any order.** The vector with entries `m` on `J` and `0` outside `J` pairs
+with `2ρ` to `m` times twice the number of pairs `i < j` with `i ∈ J` and `j ∉ J`, less the number
+of all pairs of an element of `J` and one outside `J`. The pairs `i < j` correspond to the free
+entries of a matrix in reduced echelon form with the set `J` of pivot columns. -/
+theorem twoRhoPairing_ite_mem (J : Finset (Fin n)) (m : M) :
+    twoRhoPairing (fun i ↦ if i ∈ J then m else 0) =
+      (2 * (#{x : Fin n × Fin n | x.1 ∈ J ∧ x.2 ∉ J ∧ x.1 < x.2} : ℤ) - #J * #Jᶜ) • m := by
+  -- The pairs `(i, j) ∈ J × Jᶜ` with `i < j` contribute `m`, those with `j < i` contribute `-m`.
+  have h₁ : twoRhoPairing (fun i ↦ if i ∈ J then m else 0) =
+      ((#{x : Fin n × Fin n | x.1 ∈ J ∧ x.2 ∉ J ∧ x.1 < x.2} : ℤ) -
+        #{x : Fin n × Fin n | x.1 ∉ J ∧ x.2 ∈ J ∧ x.1 < x.2}) • m := by
+    simp only [twoRhoPairing_def, card_filter, Nat.cast_sum, ← univ_product_univ, sum_product,
+      ← sum_sub_distrib, sum_smul, ← Finset.filter_lt_eq_Ioi, sum_filter]
+    refine sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦ ?_
+    split_ifs <;> simp_all
+  have h₂ : #{x : Fin n × Fin n | x.1 ∈ J ∧ x.2 ∉ J ∧ x.1 < x.2} +
+      #{x : Fin n × Fin n | x.1 ∉ J ∧ x.2 ∈ J ∧ x.1 < x.2} = #J * #Jᶜ := by
+    rw [← card_product, ← card_filter_add_card_filter_not (s := J ×ˢ Jᶜ) fun x ↦ x.1 < x.2]
+    congr 1
+    · congr 1
+      ext x
+      simp [and_assoc]
+    · refine card_equiv (Equiv.prodComm _ _) fun x ↦ ?_
+      have : x.1 ∉ J → x.2 ∈ J → x.1 ≠ x.2 := fun h h' e ↦ h (e ▸ h')
+      simp only [Equiv.prodComm_apply, Prod.fst_swap, Prod.snd_swap, mem_filter, mem_product,
+        mem_compl, not_lt]
+      grind
+  rw [h₁, ← Nat.cast_mul, ← h₂]
+  congr 1
+  push_cast
+  ring
 
 end Pairing
 

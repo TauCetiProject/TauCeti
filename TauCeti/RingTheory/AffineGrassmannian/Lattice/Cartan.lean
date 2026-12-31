@@ -69,6 +69,9 @@ orbits of the positive loop group by the dominant coweights. Moreover, the latti
   exponents of `diag(ξ^k) Bⁿ`.
 * `TauCeti.ProjectiveLattice.map_smul_diagonal_eq_iff`: the stabilizer of `diag(ξ^k) Bⁿ` in
   `GLₙ(B)` is `TauCeti.diagonalLatticeStabilizer k ξ`.
+* `TauCeti.ProjectiveLattice.map_smul_diagonal_natCast_eq_iff`: for natural exponents `k` and `k'`
+  and `g, g' ∈ GLₙ(B)`, the lattices `g diag(ξ^k) Bⁿ` and `g' diag(ξ^k') Bⁿ` agree exactly when the
+  same `w ∈ Bⁿ` satisfy the divisibilities `ξ ^ k i ∣ (g⁻¹ w) i` and `ξ ^ k' i ∣ (g'⁻¹ w) i`.
 * `TauCeti.ProjectiveLattice.map_smul_diagonal_mem_Icc_iff`: `g diag(ξ^a) Bⁿ` for `g ∈ GLₙ(B)`
   lies between `ξ^N Bⁿ` and `ξ^{-N} Bⁿ` exactly when every `|a_i| ≤ N`.
 * `TauCeti.ProjectiveLattice.existsUnique_monotone_map_smul_diagonal_eq`: over a discrete
@@ -140,6 +143,14 @@ theorem diagGL_smul_diagonal (a b : n → ℤ) (hξ : IsUnit (algebraMap B K ξ)
   congr 2
   funext i
   simp [_root_.zpow_add]
+
+/-- Adding a constant `m` to the exponents rescales a translate of a diagonal lattice by `ξ^m`. -/
+theorem smul_diagonal_const_add (g : GL n K) (m : ℤ) (a : n → ℤ)
+    (hξ : IsUnit (algebraMap B K ξ)) :
+    g • diagonal (fun i ↦ m + a i) hξ =
+      GeneralLinearGroup.scalar n (hξ.unit ^ m) • g • diagonal a hξ := by
+  rw [smul_smul, GeneralLinearGroup.scalar_commute, mul_smul, ← diagGL_const, diagGL_smul_diagonal,
+    Pi.add_def]
 
 /-- A permutation matrix permutes the exponents of a diagonal lattice. -/
 theorem permutationGL_smul_diagonal (σ : Equiv.Perm n) (a : n → ℤ)
@@ -265,6 +276,40 @@ theorem coe_standardEquiv_mem_diagonal_natCast_iff (k : n → ℕ) (hξ : IsUnit
   refine forall_congr' fun i ↦ exists_congr fun b ↦ ?_
   rw [← (FaithfulSMul.algebraMap_injective B K).eq_iff]
   simp
+
+/-- For natural exponents `k` and `g ∈ GLₙ(B)`, an integral vector `w` lies in `g diag(ξ^k) Bⁿ`
+exactly when `ξ ^ k i` divides every `(g⁻¹ w) i`. -/
+theorem algebraMap_comp_mem_map_smul_diagonal_natCast_iff (g : GL n B) (k : n → ℕ)
+    (hξ : IsUnit (algebraMap B K ξ)) (w : n → B) :
+    algebraMap B K ∘ w ∈ GeneralLinearGroup.map (algebraMap B K) g •
+        diagonal (fun i ↦ (k i : ℤ)) hξ ↔
+      ∀ i, ξ ^ k i ∣ ((↑g⁻¹ : Matrix n n B) *ᵥ w) i := by
+  rw [mem_GL_smul, ← coe_standardEquiv_mem_diagonal_natCast_iff k hξ]
+  congr! 1
+  ext i
+  rw [← map_inv, GeneralLinearGroup.val_map_apply, coe_standardEquiv_apply]
+  exact (RingHom.map_mulVec (algebraMap B K) (↑g⁻¹ : Matrix n n B) w i).symm
+
+/-- For natural exponents `k` and `k'` and `g, g' ∈ GLₙ(B)`, the lattices `g diag(ξ^k) Bⁿ` and
+`g' diag(ξ^k') Bⁿ` agree exactly when they contain the same integral vectors. -/
+theorem map_smul_diagonal_natCast_eq_iff {g g' : GL n B} {k k' : n → ℕ}
+    (hξ : IsUnit (algebraMap B K ξ)) :
+    GeneralLinearGroup.map (algebraMap B K) g • diagonal (fun i ↦ (k i : ℤ)) hξ =
+      GeneralLinearGroup.map (algebraMap B K) g' • diagonal (fun i ↦ (k' i : ℤ)) hξ ↔
+    ∀ w : n → B, (∀ i, ξ ^ k i ∣ ((↑g⁻¹ : Matrix n n B) *ᵥ w) i) ↔
+      ∀ i, ξ ^ k' i ∣ ((↑g'⁻¹ : Matrix n n B) *ᵥ w) i := by
+  simp only [← algebraMap_comp_mem_map_smul_diagonal_natCast_iff (K := K) (hξ := hξ)]
+  refine ⟨fun e w ↦ by rw [e], fun e ↦ ?_⟩
+  have key (h : GL n B) (l : n → ℕ) : GeneralLinearGroup.map (algebraMap B K) h •
+      diagonal (fun i ↦ (l i : ℤ)) hξ ≤ standard B K n := by
+    rw [← map_smul_standard h, ProjectiveLattice.smul_le_smul_iff]
+    exact diagonal_natCast_le_standard l hξ
+  ext v
+  by_cases hv : v ∈ standard B K n
+  · choose w hw using mem_standard.mp hv
+    obtain rfl : algebraMap B K ∘ w = v := funext hw
+    exact e w
+  · exact iff_of_false (fun h ↦ hv (key _ _ h)) fun h ↦ hv (key _ _ h)
 
 /-- The diagonal lattice `diag(ξ^k) Bⁿ` of natural exponents `k`, as a submodule of the standard
 lattice, is spanned by the multiples `ξ ^ k i • e_i` of the standard basis vectors. -/

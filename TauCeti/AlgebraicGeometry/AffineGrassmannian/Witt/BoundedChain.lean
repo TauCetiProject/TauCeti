@@ -23,6 +23,8 @@ copies of the Witt vector affine Grassmannian.
 
 ## Main results
 
+* `TauCeti.AffineGrassmannian.mem_wittBoundedChains_iff_hasRelativePositionLE`: over a perfect
+  field, the bounds are bounds on the relative positions of lattices over a discrete valuation ring.
 * `TauCeti.AffineGrassmannian.wittBoundedChains_mono`: larger bounds allow more chains.
 * `TauCeti.AffineGrassmannian.exists_ideal_map_mem_wittBoundedChains_iff`: the bounded chains are
   closed in the product of affine Grassmannians.
@@ -63,6 +65,19 @@ variable {μ μ' : Fin d → Fin n → ℤ}
 theorem mem_wittBoundedChains : Λ ∈ (wittBoundedChains k μ).obj S ↔
     ∀ i : Fin d, HasWittRelativePositionLE (μ i) (Λ i.castSucc) (Λ i.succ) :=
   mem_wittRelativePositionLELocus
+
+/-- Over a perfect field `K`, the bounds on the steps of a chain are bounds on the relative
+positions of lattices over the discrete valuation ring `W(K)`. -/
+theorem mem_wittBoundedChains_iff_hasRelativePositionLE {K : Type w} [Field K] [CharP K p]
+    [Algebra k K] {hK : CommAlgCat.isPerfectFpAlgebra p (.of k K)}
+    {Λ : Fin (d + 1) → ProjectiveLattice (WittVector p K) (Localization.Away (p : WittVector p K))
+      (Fin n → Localization.Away (p : WittVector p K))} :
+    Λ ∈ (wittBoundedChains k μ).obj ⟨.of k K, hK⟩ ↔ ∀ i : Fin d,
+      HasRelativePositionLE (IsLocalization.Away.algebraMap_isUnit (p : WittVector p K)) (μ i)
+        (Λ i.castSucc) (Λ i.succ) := by
+  have : PerfectRing K p := (CommAlgCat.isPerfectFpAlgebra_iff.1 hK).1
+  exact mem_wittBoundedChains.trans <| forall_congr' fun _ ↦
+    hasWittRelativePositionLE_iff_hasRelativePositionLE (K := K)
 
 /-- Larger bounds on the steps allow more chains. -/
 theorem wittBoundedChains_mono (h : ∀ i, Majorizes (μ i) (μ' i)) :
