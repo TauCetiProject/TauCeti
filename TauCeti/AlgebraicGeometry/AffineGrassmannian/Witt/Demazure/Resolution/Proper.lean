@@ -34,15 +34,17 @@ change of `X → Spec k`.
 
 ## Main results
 
-* `TauCeti.AffineGrassmannian.exists_isProjective_isPullback_wittDemazureResolution`: for a scheme
-  `Y` over the functor of all lattices, the base change of `D_μ` to `Y` is projective over `Y`.
-* `TauCeti.AffineGrassmannian.exists_isProjective_surjective_isPullback_wittDemazureResolution`: for
-  a scheme `Y` over `Gr_{≤μ}` with `p = 0` in its residue fields, the base change of `D_μ` to `Y` is
+* `TauCeti.AffineGrassmannian.exists_isProjective_isPullback_perfectAlgebraWittDemazureResolution`:
+  for a scheme `Y` over the functor of all lattices, the base change of `D_μ` to `Y` is projective
+  over `Y`.
+* `exists_isProjective_surjective_isPullback_perfectAlgebraWittDemazureResolution`: for a scheme
+  `Y` over `Gr_{≤μ}` with `p = 0` in its residue fields, the base change of `D_μ` to `Y` is
   projective and surjective over `Y`.
-* `TauCeti.AffineGrassmannian.surjective_of_isPullback_wittDemazureResolution`: every morphism of
-  schemes `Z ⟶ Y` which represents the base change is surjective.
-* `CategoryTheory.IsPullback.isIso_perfection_wittDemazureResolution`: if `Y` maps to `Gr_μ`, the
-  perfection of every such morphism is an isomorphism.
+* `TauCeti.AffineGrassmannian.surjective_of_isPullback_perfectAlgebraWittDemazureResolution`: if
+  `p = 0` in all residue fields of `Y`, every morphism of schemes `Z ⟶ Y` which represents the base
+  change is surjective.
+* `CategoryTheory.IsPullback.isIso_perfection_perfectAlgebraWittDemazureResolution`: if `Y` maps to
+  `Gr_μ` and `p = 0` on `Y`, the perfection of every such morphism is an isomorphism.
 
 ## References
 
@@ -77,7 +79,7 @@ private theorem exists_isProjective_isPullback {F : PerfectFpAlgCat.{u} p k ⥤ 
         IsPullback x ((perfectPointsFunctor p k).map f) π y := by
   -- `D_μ` has a smooth projective model over the closed subscheme `Spec (k ⧸ p)` of `Spec k`.
   obtain ⟨X, g, -, _, ⟨e⟩⟩ :=
-    exists_smooth_isProjective_quotient_wittDemazureResolution_iso p μ k
+    exists_smooth_isProjective_quotient_perfectAlgebraWittDemazureResolution_iso p μ k
   let j := Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk (Ideal.span {(p : k)})))
   have : IsClosedImmersion j := .spec_of_surjective _ Ideal.Quotient.mk_surjective
   obtain ⟨Z, q, f, hqf, h⟩ :=
@@ -94,7 +96,7 @@ private theorem exists_isProjective_isPullback {F : PerfectFpAlgCat.{u} p k ⥤ 
 map from the points of a `k`-scheme `Y` to the functor of Witt vector lattices. Then there is a
 projective morphism `f : Z ⟶ Y` such that the points of `Z` over perfect `k`-algebras are the points
 of `Y` with a point of `D_μ` over the same lattice. -/
-theorem exists_isProjective_isPullback_wittDemazureResolution (μ : Fin n → ℕ)
+theorem exists_isProjective_isPullback_perfectAlgebraWittDemazureResolution (μ : Fin n → ℕ)
     (y : (perfectPointsFunctor p k).obj Y ⟶ perfectAlgebraWittLatticeFunctor p n k) :
     ∃ (Z : Over (Spec (.of k))) (f : Z ⟶ Y)
       (x : (perfectPointsFunctor p k).obj Z ⟶ perfectAlgebraWittDemazureResolution p n μ k),
@@ -111,7 +113,7 @@ variable {Z : Over (Spec (.of k))} {f : Z ⟶ Y}
 
 /-- Every morphism of `k`-schemes `f : Z ⟶ Y` whose points are the base change of `D_μ → Gr_{≤μ}`
 along a map `Y → Gr_{≤μ}` is surjective, if `p = 0` in all residue fields of `Y`. -/
-theorem surjective_of_isPullback_wittDemazureResolution
+theorem surjective_of_isPullback_perfectAlgebraWittDemazureResolution
     (hY : ∀ t : Y.left, (p : Y.left.residueField t) = 0)
     (h : IsPullback x ((perfectPointsFunctor p k).map f)
       (perfectAlgebraWittDemazureResolutionToSchubert p n μ k) y) : Surjective f.left :=
@@ -123,7 +125,7 @@ a `k`-scheme with `p = 0` in all its residue fields, for instance any `k`-scheme
 in `k`, and let `y` be a map from the points of `Y` to `Gr_{≤μ}`. Then there is a projective
 surjective morphism `f : Z ⟶ Y` such that the points of `Z` over perfect `k`-algebras are those of
 `D_μ ×_{Gr_{≤μ}} Y`. -/
-theorem exists_isProjective_surjective_isPullback_wittDemazureResolution
+theorem exists_isProjective_surjective_isPullback_perfectAlgebraWittDemazureResolution
     (hY : ∀ t : Y.left, (p : Y.left.residueField t) = 0)
     (y : (perfectPointsFunctor p k).obj Y ⟶ perfectAlgebraSchubertWittLattice p n μ k) :
     ∃ (Z : Over (Spec (.of k))) (f : Z ⟶ Y)
@@ -134,7 +136,7 @@ theorem exists_isProjective_surjective_isPullback_wittDemazureResolution
   obtain ⟨Z, f, x, hf, h⟩ := exists_isProjective_isPullback
     exists_ideal_perfectAlgebraSchubertWittLattice_map_eq_iff
       (perfectAlgebraWittDemazureResolutionToSchubert p n μ k) y
-  exact ⟨Z, f, x, hf, surjective_of_isPullback_wittDemazureResolution hY h, h⟩
+  exact ⟨Z, f, x, hf, surjective_of_isPullback_perfectAlgebraWittDemazureResolution hY h, h⟩
 
 end Schubert
 
@@ -147,8 +149,8 @@ open TauCeti.AffineGrassmannian
 /-- **The Demazure resolution is an isomorphism over the exact type.** If `Y` maps to the locus
 `Gr_μ` of exact type and `p = 0` on `Y`, then every morphism `f : Z ⟶ Y` of `k`-schemes whose points
 are those of `D_μ ×_{Gr_{≤μ}} Y` becomes an isomorphism after perfection. -/
-theorem isIso_perfection_wittDemazureResolution {p n : ℕ} [Fact p.Prime] {μ : Fin n → ℕ}
-    {k : Type u} [CommRing k] {Z Y : Over (Spec (.of k))} {f : Z ⟶ Y}
+theorem isIso_perfection_perfectAlgebraWittDemazureResolution {p n : ℕ} [Fact p.Prime]
+    {μ : Fin n → ℕ} {k : Type u} [CommRing k] {Z Y : Over (Spec (.of k))} {f : Z ⟶ Y}
     {x : (perfectPointsFunctor p k).obj Z ⟶ perfectAlgebraWittDemazureResolution p n μ k}
     {y : (perfectPointsFunctor p k).obj Y ⟶ perfectAlgebraSchubertWittLattice p n μ k}
     (h : IsPullback x ((perfectPointsFunctor p k).map f)
@@ -157,6 +159,6 @@ theorem isIso_perfection_wittDemazureResolution {p n : ℕ} [Fact p.Prime] {μ :
       (y.app S a).val ∈ (schubertCellWittLatticeSubfunctor p n μ).obj _)
     (hY : (p : Γ(Y.left, ⊤)) = 0) :
     IsIso (f.left.perfection p (Scheme.natCast_eq_zero_of_hom f.left hY) hY) :=
-  (f.isIso_perfectPointsFunctor_map_iff hY).1 (h.isIso_snd_wittDemazureResolution hy)
+  (f.isIso_perfectPointsFunctor_map_iff hY).1 (h.isIso_snd_perfectAlgebraWittDemazureResolution hy)
 
 end CategoryTheory.IsPullback

@@ -173,8 +173,7 @@ open MonoidalCategory CartesianMonoidalCategory in
 attribute [local instance] Over.cartesianMonoidalCategory in
 variable (p) in
 /-- **Points over perfect algebras only see the locus `p = 0`.** Every scheme `X` over `R` has a
-closed subscheme on which `p = 0` with the same points over perfect `R`-algebras, namely the
-preimage of `Spec (R ⧸ p)`. -/
+closed subscheme on which `p = 0` with the same points over perfect `R`-algebras. -/
 theorem exists_isClosedImmersion_isIso_perfectPointsFunctor_map
     (X : Over (Spec (CommRingCat.of R))) :
     ∃ (X₀ : Over (Spec (CommRingCat.of R))) (i : X₀ ⟶ X), IsClosedImmersion i.left ∧
@@ -441,13 +440,14 @@ theorem bijective_perfectPointsFunctor_map (X Y : Over (Spec (CommRingCat.of R))
       have key' := congr(Over.Hom.left $key).trans (perfectPointsFunctor_obj_map_apply_left ..)
       refine .trans ?_ (congrArg (U.property.isoSpec.hom ≫ ·) key').symm
       refine (Category.assoc ..).symm.trans <| .trans ?_ (Category.assoc ..)
-      refine congrArg (· ≫ _) ?_
       have ht : 𝒰.trans h = X.left.homOfLE h' :=
         (cancel_mono V.val.ι).1 ((𝒰.trans_map h).trans (X.left.homOfLE_ι h').symm)
-      rw [ht]
-      refine (X.left.homOfLE h' ≫= V.property.isoSpec_hom).trans <|
-        (Scheme.Opens.toSpecΓ_SpecMap_presheaf_map _ _ h').symm.trans ?_
-      exact congrArg (fun f ↦ U.val.toSpecΓ ≫ Spec.map (CommRingCat.ofHom f))
+      have hr : X.left.homOfLE h' ≫ V.property.isoSpec.hom =
+          U.property.isoSpec.hom ≫ Spec.map (X.left.presheaf.map (homOfLE h').op) := by
+        rw [IsAffineOpen.isoSpec_hom, IsAffineOpen.isoSpec_hom,
+          Scheme.Opens.toSpecΓ_SpecMap_presheaf_map]
+      refine congrArg (· ≫ _) <| (congrArg (· ≫ _) ht).trans <| hr.trans ?_
+      exact congrArg (fun f ↦ U.property.isoSpec.hom ≫ Spec.map (CommRingCat.ofHom f))
         (X.perfectSectionsAlgMap_hom_hom (p := p) h').symm
     let f : X ⟶ Y := 𝒰.glueMorphismsOverOfLocallyDirected g hg fun U ↦ by
       refine (Category.assoc ..).trans <| (congrArg _ (Over.w (η.app _ (x U)))).trans <|

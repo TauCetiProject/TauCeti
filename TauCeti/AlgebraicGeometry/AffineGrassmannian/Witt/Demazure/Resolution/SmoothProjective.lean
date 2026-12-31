@@ -29,10 +29,10 @@ If `p` is not zero in `k`, there is still such a scheme over `k ⧸ p`, because 
 
 ## Main results
 
-* `TauCeti.AffineGrassmannian.exists_smooth_isProjective_quotient_wittDemazureResolution_iso`:
-  for every `k`, the Demazure resolution `D_μ` has a smooth projective model over `k ⧸ p`.
+* `exists_smooth_isProjective_quotient_perfectAlgebraWittDemazureResolution_iso`: for every
+  `k`, the Demazure resolution `D_μ` has a smooth projective model over `k ⧸ p`.
 * `TauCeti.AffineGrassmannian.exists_smooth_isProjective_perfectAlgebraWittDemazureResolution_iso`:
-  the Demazure resolution `D_μ` has a smooth projective model.
+  if `p = 0` in `k`, the Demazure resolution `D_μ` has a smooth projective model over `k`.
 
 ## References
 
@@ -49,10 +49,28 @@ namespace TauCeti.AffineGrassmannian
 
 universe u
 
+/-- If `μ = 0`, the Demazure resolution `D_μ` has the same points over perfect `k`-algebras as
+`Spec k`, namely one over every algebra. -/
+private theorem nonempty_perfectAlgebraWittDemazureResolution_iso_of_forall_eq_zero {p n : ℕ}
+    [Fact p.Prime] {μ : Fin n → ℕ} (hμ : ∀ j, μ j = 0) (k : Type u) [CommRing k] :
+    Nonempty (perfectAlgebraWittDemazureResolution p n μ k ≅
+      (perfectPointsFunctor p k).obj (Over.mk (𝟙 (Spec (.of k))))) := by
+  let h (A : PerfectFpAlgCat.{u} p k) :
+      Unique (((perfectPointsFunctor p k).obj (Over.mk (𝟙 (Spec (.of k))))).obj A) :=
+    ⟨⟨Over.mkIdTerminal.from _⟩, fun _ ↦ Over.mkIdTerminal.hom_ext _ _⟩
+  have e (A : PerfectFpAlgCat.{u} p k) : Nonempty
+      ((perfectAlgebraWittDemazureResolution p n μ k).obj A ≅
+        ((perfectPointsFunctor p k).obj (Over.mk (𝟙 (Spec (.of k))))).obj A) := by
+    obtain ⟨_⟩ : Nonempty (Unique ((perfectAlgebraWittDemazureResolution p n μ k).obj A)) :=
+      DemazureSublattice.nonempty_unique_of_forall_eq_zero hμ
+    exact ⟨(Equiv.ofUnique _ _).toIso⟩
+  exact ⟨NatIso.ofComponents (fun A ↦ (e A).some) fun {_ A} _ ↦
+    ConcreteCategory.hom_ext _ _ fun _ ↦ Subsingleton.elim _ _⟩
+
 /-- **The Witt vector Demazure resolutions have smooth projective models over the locus `p = 0`.**
 For every commutative ring `k` there is a smooth projective scheme over `k ⧸ p` which, as a
 `k`-scheme, has the same points over perfect `k`-algebras as the Demazure resolution `D_μ`. -/
-theorem exists_smooth_isProjective_quotient_wittDemazureResolution_iso (p : ℕ) {n : ℕ}
+theorem exists_smooth_isProjective_quotient_perfectAlgebraWittDemazureResolution_iso (p : ℕ) {n : ℕ}
     [Fact p.Prime] (μ : Fin n → ℕ) (k : Type u) [CommRing k] :
     ∃ (X : Scheme.{u}) (x : X ⟶ Spec (.of (k ⧸ Ideal.span {(p : k)}))) (_ : Smooth x)
         (_ : TauCeti.AlgebraicGeometry.IsProjective x),
@@ -66,23 +84,11 @@ theorem exists_smooth_isProjective_quotient_wittDemazureResolution_iso (p : ℕ)
   obtain ⟨m, hm⟩ : ∃ m, ∀ j, μ j ≤ m := ⟨univ.sup μ, fun j ↦ le_sup (mem_univ j)⟩
   induction m generalizing μ with
   | zero =>
-    -- Both functors have exactly one point over every algebra.
-    let h (A : PerfectFpAlgCat.{u} p k) :
-        Unique (((perfectPointsFunctor p k).obj (Over.mk (𝟙 (Spec (.of k))))).obj A) :=
-      ⟨⟨Over.mkIdTerminal.from _⟩, fun _ ↦ Over.mkIdTerminal.hom_ext _ _⟩
-    have e (A : PerfectFpAlgCat.{u} p k) : Nonempty
-        ((perfectAlgebraWittDemazureResolution p n μ k).obj A ≅
-          ((perfectPointsFunctor p k).obj (Over.mk (𝟙 (Spec (.of k))))).obj A) := by
-      obtain ⟨_⟩ : Nonempty (Unique ((perfectAlgebraWittDemazureResolution p n μ k).obj A)) :=
-        DemazureSublattice.nonempty_unique_of_forall_eq_zero fun j ↦ Nat.le_zero.1 (hm j)
-      exact ⟨(Equiv.ofUnique _ _).toIso⟩
-    let e' : perfectAlgebraWittDemazureResolution p n μ k ≅
-        (perfectPointsFunctor p k).obj (Over.mk (𝟙 (Spec (.of k)))) :=
-      NatIso.ofComponents (fun A ↦ (e A).some) fun {_ A} _ ↦
-        ConcreteCategory.hom_ext _ _ fun _ ↦ Subsingleton.elim _ _
+    obtain ⟨e⟩ := nonempty_perfectAlgebraWittDemazureResolution_iso_of_forall_eq_zero (p := p)
+      (fun j ↦ Nat.le_zero.1 (hm j)) k
     have := isIso_perfectPointsFunctor_map_specMap_quotientMk p k
     exact ⟨_, 𝟙 _, inferInstance, inferInstance,
-      ⟨e' ≪≫ (asIso ((perfectPointsFunctor p k).map
+      ⟨e ≪≫ (asIso ((perfectPointsFunctor p k).map
         (Over.homMk j (Category.comp_id j) : Over.mk j ⟶ Over.mk (𝟙 _)))).symm ≪≫
         (perfectPointsFunctor p k).mapIso (Over.isoMk (.refl _))⟩⟩
   | succ m ih =>
@@ -121,7 +127,7 @@ theorem exists_smooth_isProjective_perfectAlgebraWittDemazureResolution_iso {p n
       Nonempty (perfectAlgebraWittDemazureResolution p n μ k ≅
         (perfectPointsFunctor p k).obj (Over.mk x)) := by
   obtain ⟨X, x, _, _, e⟩ :=
-    exists_smooth_isProjective_quotient_wittDemazureResolution_iso p μ k
+    exists_smooth_isProjective_quotient_perfectAlgebraWittDemazureResolution_iso p μ k
   have : IsIso (CommRingCat.ofHom (Ideal.Quotient.mk (Ideal.span {(p : k)}))) :=
     (ConcreteCategory.isIso_iff_bijective _).2 <| (Ideal.Quotient.mk_bijective_iff_eq_bot _).2 <|
       Ideal.span_singleton_eq_bot.2 hk

@@ -10,7 +10,6 @@ public import TauCeti.Algebra.Module.ProjectiveLattice.Demazure
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Perfect
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.SchubertBound
 import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
-import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Mono
 import TauCeti.CategoryTheory.Subfunctor.Image
 import TauCeti.CategoryTheory.Subfunctor.Pullback
@@ -51,8 +50,8 @@ On the perfect algebras over a commutative ring, `D_μ` is a perfect scheme
 (`TauCeti.AffineGrassmannian.isLocallyCorepresentable_perfectAlgebraWittDemazureResolution`). After
 base change to a scheme over `Gr_{≤μ}` with `p = 0` in its residue fields, the map `D_μ → Gr_{≤μ}`
 is given by a projective surjective morphism, up to perfection
-(`TauCeti.AffineGrassmannian.exists_isProjective_surjective_isPullback_wittDemazureResolution`). The
-valuative criterion for this map is
+(`exists_isProjective_surjective_isPullback_perfectAlgebraWittDemazureResolution`). The valuative
+criterion for this map is
 `TauCeti.AffineGrassmannian.existsUnique_wittDemazureResolutionToSchubert_app_eq`.
 
 ## Main definitions
@@ -81,8 +80,9 @@ valuative criterion for this map is
   injective over `Gr_μ`, for every reduced ring `A` with `p = 0`.
 * `TauCeti.AffineGrassmannian.isIso_whiskerLeft_fromPreimage_schubertCellWittLatticeSubfunctor`: on
   perfect rings, the map is an isomorphism over `Gr_μ`.
-* `CategoryTheory.IsPullback.isIso_snd_wittDemazureResolution`: on perfect `k`-algebras, its base
-  change along every map of functors `Y ⟶ Gr_{≤μ}` with values in `Gr_μ` is an isomorphism.
+* `CategoryTheory.IsPullback.isIso_snd_perfectAlgebraWittDemazureResolution`: on perfect
+  `k`-algebras, its base change along every map of functors `Y ⟶ Gr_{≤μ}` with values in `Gr_μ` is
+  an isomorphism.
 * `TauCeti.AffineGrassmannian.perfectAlgebraWittDemazureResolutionToSchubert_ι`: on perfect
   `k`-algebras, the map to `Gr_{≤μ}` lifts the map to the functor of lattices.
 * `TauCeti.AffineGrassmannian.awayNatCastBaseChange_lattice_eq_of_map_eq`: a map of perfect
@@ -382,8 +382,8 @@ universe v u
 /-- **The Demazure resolution is an isomorphism over the exact type, after any base change.** Let
 `Y` be a functor on perfect `k`-algebras with a map to `Gr_{≤μ}` whose values lie in the locus
 `Gr_μ` of exact type. Then the base change `D_μ ×_{Gr_{≤μ}} Y ⟶ Y` is an isomorphism. -/
-theorem isIso_snd_wittDemazureResolution {p n : ℕ} [Fact p.Prime] {μ : Fin n → ℕ} {k : Type v}
-    [CommRing k] {Z Y : CommAlgCat.PerfectFpAlgCat.{u} p k ⥤ Type u} {f : Z ⟶ Y}
+theorem isIso_snd_perfectAlgebraWittDemazureResolution {p n : ℕ} [Fact p.Prime] {μ : Fin n → ℕ}
+    {k : Type v} [CommRing k] {Z Y : CommAlgCat.PerfectFpAlgCat.{u} p k ⥤ Type u} {f : Z ⟶ Y}
     {x : Z ⟶ perfectAlgebraWittDemazureResolution p n μ k}
     {y : Y ⟶ perfectAlgebraSchubertWittLattice p n μ k}
     (h : IsPullback x f (perfectAlgebraWittDemazureResolutionToSchubert p n μ k) y)
@@ -402,8 +402,11 @@ theorem isIso_snd_wittDemazureResolution {p n : ℕ} [Fact p.Prime] {μ : Fin n 
         (NatTrans.naturality_apply (y ≫ i) φ a) }
   -- Both sides send a point `a` to the lattice of `y a`, by definition of `y'`.
   have hy' : y ≫ i = y' ≫ W.map G.ι := rfl
+  -- Whiskering twice is whiskering along the composite `F`, by definition.
+  have hW : perfectAlgebraWittDemazureResolutionToSchubert p n μ k =
+      W.map (wittDemazureResolutionToSchubert p n μ) := rfl
   have h' : IsPullback x f (W.map (wittDemazureResolutionToLattice p n μ)) (y' ≫ W.map G.ι) := by
-    rw [← hy', ← wittDemazureResolutionToSchubert_ι, W.map_comp]
+    rw [← hy', ← wittDemazureResolutionToSchubert_ι, W.map_comp, ← hW]
     exact h.comp_mono i
   have : IsIso (W.map (G.fromPreimage (wittDemazureResolutionToLattice p n μ))) :=
     isIso_whiskerLeft_fromPreimage_schubertCellWittLatticeSubfunctor μ F

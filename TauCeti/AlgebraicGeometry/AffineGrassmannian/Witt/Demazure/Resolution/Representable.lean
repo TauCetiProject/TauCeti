@@ -26,8 +26,9 @@ point by successive fibrations in perfected Grassmannians, one for each column o
 
 If `p = 0` in `k`, then `D_μ` is the perfection of a smooth projective scheme
 (`TauCeti.AffineGrassmannian.exists_smooth_isProjective_perfectAlgebraWittDemazureResolution_iso`).
-For every `k`, its map to `Gr_{≤μ}` is relatively projective, up to perfection
-(`TauCeti.AffineGrassmannian.exists_isProjective_surjective_isPullback_wittDemazureResolution`).
+For every `k`, after base change to a scheme over `Gr_{≤μ}` with `p = 0` in its residue fields, its
+map to `Gr_{≤μ}` is given by a projective surjective morphism, up to perfection
+(`exists_isProjective_surjective_isPullback_perfectAlgebraWittDemazureResolution`).
 
 ## Main results
 
