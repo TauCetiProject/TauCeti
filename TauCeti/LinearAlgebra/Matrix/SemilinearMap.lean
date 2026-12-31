@@ -26,7 +26,7 @@ applying `σ` to them, so the matrix of `Φ ^ n` is the `n`-fold Frobenius norm
 
 Conversely, a matrix `A` over `S` and a ring homomorphism `σ : R →+* S` define the `σ`-semilinear
 map `x ↦ A σ(x)` of coordinate spaces, `Matrix.mulVecSemilinear σ A`. For `S = R` its matrix in
-the standard basis is `A`.
+the standard basis is `A`. Every `σ`-semilinear map `Rⁿ → Sᵐ` arises in this way from its matrix.
 
 ## Main definitions
 
@@ -48,6 +48,8 @@ the standard basis is `A`.
   linear combinations of `w, Φ w, …, Φ ^ n w` through the companion matrix with last column `a`.
 * `Matrix.mulVecSemilinear_injective`: the map `x ↦ A σ(x)` is injective if `σ` and multiplication
   by `A` are.
+* `LinearMap.mulVecSemilinear_toMatrix_basisFun`: a semilinear map `Φ : Rⁿ → Sᵐ` is `x ↦ A σ(x)` for
+  its matrix `A` in the standard bases.
 * `Matrix.span_range_mulVecSemilinear`: the map `x ↦ A σ(x)` and multiplication by `A` have the
   same span of values.
 -/
@@ -186,6 +188,20 @@ theorem toMatrix_basisFun_mulVecSemilinear {R : Type*} [CommSemiring R] (σ : R 
     mulVecSemilinear_single_one, Pi.basisFun_repr, col_apply]
 
 end Matrix
+
+namespace LinearMap
+
+/-- Every `σ`-semilinear map `Φ : Rⁿ → Sᵐ` is `x ↦ A σ(x)` for its matrix `A` in the standard
+bases. -/
+@[simp]
+theorem mulVecSemilinear_toMatrix_basisFun {R S m n : Type*} [Semiring R] [CommSemiring S]
+    [Fintype n] [Finite m] {σ : R →+* S} (Φ : (n → R) →ₛₗ[σ] (m → S)) :
+    ((Pi.basisFun S m).toMatrix (Φ ∘ Pi.basisFun R n)).mulVecSemilinear σ = Φ := by
+  classical
+  refine (Pi.basisFun R n).ext fun j ↦ funext fun i ↦ ?_
+  simp [Matrix.mulVecSemilinear_single_one, Basis.toMatrix_apply, -Matrix.mulVecSemilinear_apply]
+
+end LinearMap
 
 variable {α β : Type*} [Fintype α] [Fintype β] [DecidableEq α] [DecidableEq β]
 
