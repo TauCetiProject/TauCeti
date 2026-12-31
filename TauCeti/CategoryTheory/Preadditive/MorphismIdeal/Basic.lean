@@ -10,6 +10,8 @@ public import Mathlib.CategoryTheory.Quotient.Preadditive
 public import Mathlib.GroupTheory.QuotientGroup.Defs
 public import Mathlib.Order.BoundedOrder.Basic
 
+import TauCeti.CategoryTheory.Functor.Basic
+
 /-!
 # Two-sided ideals of a preadditive category and their quotients
 
@@ -277,14 +279,7 @@ the ideal. The lift of the inverse need not be invertible in the original catego
 theorem isIso_quotientFunctor_map_iff {X Y : C} (f : X ⟶ Y) :
     IsIso (I.quotientFunctor.map f) ↔
       ∃ g : Y ⟶ X, f ≫ g - 𝟙 X ∈ I.hom X X ∧ g ≫ f - 𝟙 Y ∈ I.hom Y Y := by
-  -- Both conditions on `g` are the two inverse identities in the quotient category.
-  simp_rw [← quotientFunctor_map_comp_map_eq_id_iff]
-  constructor
-  · intro hf
-    obtain ⟨g, hg⟩ := I.quotientFunctor.map_surjective (inv (I.quotientFunctor.map f))
-    exact ⟨g, by simp [hg], by simp [hg]⟩
-  · rintro ⟨g, hfg, hgf⟩
-    exact ⟨⟨I.quotientFunctor.map g, hfg, hgf⟩⟩
+  simp only [Functor.isIso_map_iff_exists_inverse, quotientFunctor_map_eq_iff]
 
 /-- An ideal not containing the identity of `X` contains no split monomorphism out of `X`, in
 particular no isomorphism out of `X`. -/
