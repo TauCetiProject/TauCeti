@@ -24,12 +24,16 @@ Let `φ i, ψ i : F i ⟶ G i` be fewer than `κ` pairs of natural transformatio
   preserves `κ`-presentable objects, and that for some infinite cardinal `lam < κ` the category `K`
   has and every `F i` preserves colimits of chains indexed by `lam`. Then every map from a
   `κ`-presentable object to an object of the joint equifier factors through an object of the joint
-  equifier that is `κ`-presentable in `K` (`exists_fac_of_prop_jointEquifier`), the joint equifier
-  is `κ`-accessible (`isCardinalAccessibleCategory_jointEquifier`), and an object of it is
-  `κ`-presentable exactly when it is so in `K` (`isCardinalPresentable_jointEquifier_iff`).
+  equifier that is `κ`-presentable in `K` (`exists_fac_of_prop_jointEquifier`). So the objects of
+  the joint equifier are the `κ`-filtered colimits of its objects that are `κ`-presentable in `K`
+  (`cardinalInd_jointEquifier_inf_isCardinalPresentable`), the joint equifier is `κ`-accessible
+  (`isCardinalAccessibleCategory_jointEquifier`), and an object of it is `κ`-presentable exactly
+  when it is so in `K` (`isCardinalPresentable_jointEquifier_iff`).
 * If `K` and `L` are accessible categories and all `F i` and `G i` are accessible functors, then the
   joint equifier of a small family is accessible (`isAccessibleCategory_jointEquifier`), and so is
-  its inclusion into `K` (`isAccessible_ι_jointEquifier`).
+  its inclusion into `K` (`isAccessible_ι_jointEquifier`). For the inclusion it is enough that the
+  `F i` are accessible and that `K` has `κ₀`-filtered colimits for some regular cardinal `κ₀`
+  (`isAccessible_ι_jointEquifier_of_hasCardinalFilteredColimits`).
 
 The statements for a single pair are in the namespace `CategoryTheory.NatTrans`.
 
@@ -81,22 +85,20 @@ private lemma exists_le_forall_app_comp_map_eq {α : Type w} [Preorder α] [IsCa
     exact congrArg _ (app_eq_of_prop_jointEquifier hX i)
   choose b u hu using fun i ↦ IsCardinalPresentable.exists_eq_of_isColimit' κ
     (isColimitOfPreserves (G i) hc) _ _ (key i)
-  let e := IsCardinalFiltered.toMax b hι
-  have := isFiltered_of_isCardinalFiltered α κ
-  refine ⟨IsFiltered.max a (IsCardinalFiltered.max b hι), leOfHom (IsFiltered.leftToMax _ _),
-    fun i ↦ ?_⟩
-  have h : homOfLE (leOfHom (IsFiltered.leftToMax a (IsCardinalFiltered.max b hι))) =
-      u i ≫ e i ≫ IsFiltered.rightToMax _ _ := Subsingleton.elim _ _
+  obtain ⟨m, v, w, hw⟩ := IsCardinalFiltered.wideSpan u hι
+  refine ⟨m, leOfHom w, fun i ↦ ?_⟩
   have hi := hu i
   simp only [Functor.comp_map] at hi
+  have h : homOfLE (leOfHom w) = u i ≫ v i := (homOfLE_leOfHom w).trans (hw i).symm
   rw [h, D.map_comp, (G i).map_comp, reassoc_of% hi]
 
 variable (Λ : Type*) [PartialOrder Λ] [Nonempty Λ] [NoMaxOrder Λ] [WellFoundedLT Λ]
-  [IsCardinalAccessibleCategory K κ] [∀ i, (G i).IsCardinalAccessible κ]
+  [HasCardinalFilteredGenerator K κ] [∀ i, (G i).IsCardinalAccessible κ]
   [∀ i, (F i).PreservesCardinalPresentable κ]
   [HasColimitsOfShape Λ K] [∀ i, PreservesColimitsOfShape Λ (F i)]
 
-/-- Let `K` be `κ`-accessible, let `φ i, ψ i : F i ⟶ G i` be fewer than `κ` pairs of natural
+/-- Let every object of `K` be a `κ`-filtered colimit of objects of a fixed essentially small family
+of `κ`-presentable objects, let `φ i, ψ i : F i ⟶ G i` be fewer than `κ` pairs of natural
 transformations, let every `G i` be `κ`-accessible and let every `F i` preserve `κ`-presentable
 objects. Suppose that `K` has and every `F i` preserves colimits indexed by a nonempty well-founded
 partially ordered set `Λ` without maximal elements and with fewer than `κ` elements, for example an
@@ -106,11 +108,12 @@ theorem exists_fac_of_prop_jointEquifier (hι : HasCardinalLT ι κ) (hΛ : HasC
     {A X : K} [IsCardinalPresentable A κ] (f : A ⟶ X) (hX : jointEquifier φ ψ X) :
     ∃ (Y : K) (g : A ⟶ Y) (h : Y ⟶ X), g ≫ h = f ∧ jointEquifier φ ψ Y ∧
       IsCardinalPresentable Y κ := by
-  obtain ⟨J, _, _, ⟨p⟩⟩ :=
-    (isCardinalFilteredGenerator_isCardinalPresentable K κ).exists_colimitsOfShape X
+  obtain ⟨P, _, hP⟩ := HasCardinalFilteredGenerator.exists_generator K κ
+  obtain ⟨J, _, _, ⟨p⟩⟩ := hP.exists_colimitsOfShape X
   obtain ⟨α, _, _, E, _⟩ := IsCardinalFiltered.exists_cardinal_directed J κ
   let q := p.reindex E
-  have hq (a : α) : IsCardinalPresentable (q.diag.obj a) κ := p.prop_diag_obj (E.obj a)
+  have hq (a : α) : IsCardinalPresentable (q.diag.obj a) κ :=
+    hP.le_isCardinalPresentable _ (p.prop_diag_obj (E.obj a))
   have (i : ι) (a : α) : IsCardinalPresentable ((F i).obj (q.diag.obj a)) κ :=
     inferInstance
   obtain ⟨a₀, g₀, hg₀⟩ := IsCardinalPresentable.exists_hom_of_isColimit κ q.isColimit f
@@ -118,7 +121,8 @@ theorem exists_fac_of_prop_jointEquifier (hι : HasCardinalLT ι κ) (hΛ : HasC
     (exists_le_forall_app_comp_map_eq φ ψ κ hι q.isColimit hX) (by
       rintro a b c ⟨hab, h⟩ hbc
       refine ⟨hab.trans hbc, fun i ↦ ?_⟩
-      rw [← homOfLE_comp hab hbc, q.diag.map_comp, (G i).map_comp, reassoc_of% h i]) a₀ Λ hΛ
+      rw [← homOfLE_comp hab hbc, q.diag.map_comp, (G i).map_comp, reassoc_of% h i]) a₀ Λ
+      fun j ↦ hΛ.of_injective _ Subtype.val_injective
   let D : Λ ⥤ K := hm.functor ⋙ q.diag
   let i₀ : Λ := Classical.arbitrary Λ
   refine ⟨colimit D, g₀ ≫ q.diag.map (homOfLE (hm₀ i₀)) ≫ colimit.ι D i₀,
@@ -159,31 +163,25 @@ variable (κ lam : Cardinal.{w}) [Fact κ.IsRegular]
 /-- Let `K` be `κ`-accessible, let `φ i, ψ i : F i ⟶ G i` be fewer than `κ` pairs of natural
 transformations between `κ`-accessible functors, and let every `F i` preserve `κ`-presentable
 objects. Suppose that for some infinite cardinal `lam < κ` the category `K` has and every `F i`
-preserves colimits of `lam`-indexed chains. Then the objects of the joint equifier that are
-`κ`-presentable in `K` are `κ`-presentable and generate the joint equifier under `κ`-filtered
-colimits. -/
-theorem isCardinalFilteredGenerator_inverseImage_ι_jointEquifier (hι : HasCardinalLT ι κ)
+preserves colimits of `lam`-indexed chains. Then the objects of the joint equifier are exactly the
+`κ`-filtered colimits in `K` of objects of the joint equifier that are `κ`-presentable in `K`. -/
+theorem cardinalInd_jointEquifier_inf_isCardinalPresentable (hι : HasCardinalLT ι κ)
     (hlam₀ : Cardinal.aleph0 ≤ lam) (hlamκ : lam < κ) [IsCardinalAccessibleCategory K κ]
     [∀ i, (F i).IsCardinalAccessible κ] [∀ i, (G i).IsCardinalAccessible κ]
     [∀ i, (F i).PreservesCardinalPresentable κ]
     [HasColimitsOfShape lam.ord.ToType K] [∀ i, PreservesColimitsOfShape lam.ord.ToType (F i)] :
-    ((isCardinalPresentable K κ).inverseImage
-      (jointEquifier φ ψ).ι).IsCardinalFilteredGenerator κ := by
+    (jointEquifier φ ψ ⊓ isCardinalPresentable K κ).cardinalInd κ = jointEquifier φ ψ := by
   have hlam : HasCardinalLT lam.ord.ToType κ := by
     rw [hasCardinalLT_iff_cardinal_mk_lt, Cardinal.mk_toType, Cardinal.card_ord]
     exact hlamκ
   have : Nonempty lam.ord.ToType := Cardinal.nonempty_ord_toType
     (ne_of_gt (Cardinal.aleph0_pos.trans_le hlam₀))
   have : NoMaxOrder lam.ord.ToType := Cardinal.noMaxOrder hlam₀
-  have h := ObjectProperty.isCardinalFilteredGenerator_inverseImage_ι
-    (P := jointEquifier φ ψ ⊓ isCardinalPresentable K κ) (Q := jointEquifier φ ψ) inf_le_right
-    inf_le_left fun X hX ↦ (ObjectProperty.cardinalInd_iff_exists inf_le_right).2 fun g _ ↦
+  exact le_antisymm (ObjectProperty.cardinalInd_le_iff.2 inf_le_left) fun X hX ↦
+    (ObjectProperty.cardinalInd_iff_exists inf_le_right).2 fun g _ ↦
       exists_fac_of_prop_jointEquifier φ ψ κ lam.ord.ToType hι hlam g hX
-  convert h using 1
-  ext X
-  exact (and_iff_right X.property).symm
 
-/-- Under the hypotheses of `isCardinalFilteredGenerator_inverseImage_ι_jointEquifier`, the joint
+/-- Under the hypotheses of `cardinalInd_jointEquifier_inf_isCardinalPresentable`, the joint
 equifier is `κ`-accessible. -/
 theorem isCardinalAccessibleCategory_jointEquifier (hι : HasCardinalLT ι κ)
     (hlam₀ : Cardinal.aleph0 ≤ lam) (hlamκ : lam < κ) [IsCardinalAccessibleCategory K κ]
@@ -191,18 +189,11 @@ theorem isCardinalAccessibleCategory_jointEquifier (hι : HasCardinalLT ι κ)
     [∀ i, (F i).PreservesCardinalPresentable κ]
     [HasColimitsOfShape lam.ord.ToType K] [∀ i, PreservesColimitsOfShape lam.ord.ToType (F i)] :
     IsCardinalAccessibleCategory (jointEquifier φ ψ).FullSubcategory κ := by
-  have : ObjectProperty.EssentiallySmall.{w} ((isCardinalPresentable K κ).inverseImage
-      (jointEquifier φ ψ).ι) := by
-    have : ObjectProperty.EssentiallySmall.{w} (jointEquifier φ ψ ⊓ isCardinalPresentable K κ) :=
-      .of_le inf_le_right
-    exact .of_le (Q := (ObjectProperty.ιOfLE inf_le_left).essImage)
-      fun X hX ↦ ⟨⟨X.obj, ⟨X.property, hX⟩⟩, ⟨Iso.refl _⟩⟩
-  exact { toHasCardinalFilteredGenerator :=
-    (isCardinalFilteredGenerator_inverseImage_ι_jointEquifier
-      φ ψ κ lam hι hlam₀ hlamκ).hasCardinalFilteredGenerator }
+  rw [← cardinalInd_jointEquifier_inf_isCardinalPresentable φ ψ κ lam hι hlam₀ hlamκ]
+  exact ObjectProperty.isCardinalAccessibleCategory_cardinalInd inf_le_right
 
-/-- Under the hypotheses of `isCardinalFilteredGenerator_inverseImage_ι_jointEquifier`, an object of
-the joint equifier is `κ`-presentable exactly when it is `κ`-presentable in `K`. -/
+/-- Under the hypotheses of `cardinalInd_jointEquifier_inf_isCardinalPresentable`, an object of the
+joint equifier is `κ`-presentable exactly when it is `κ`-presentable in `K`. -/
 theorem isCardinalPresentable_jointEquifier_iff (hι : HasCardinalLT ι κ)
     (hlam₀ : Cardinal.aleph0 ≤ lam) (hlamκ : lam < κ) [IsCardinalAccessibleCategory K κ]
     [∀ i, (F i).IsCardinalAccessible κ] [∀ i, (G i).IsCardinalAccessible κ]
@@ -210,13 +201,12 @@ theorem isCardinalPresentable_jointEquifier_iff (hι : HasCardinalLT ι κ)
     [HasColimitsOfShape lam.ord.ToType K] [∀ i, PreservesColimitsOfShape lam.ord.ToType (F i)]
     (X : (jointEquifier φ ψ).FullSubcategory) :
     IsCardinalPresentable X κ ↔ IsCardinalPresentable X.obj κ := by
-  have h := isCardinalFilteredGenerator_inverseImage_ι_jointEquifier φ ψ κ lam hι hlam₀ hlamκ
-  refine ⟨fun hX ↦ ?_, h.le_isCardinalPresentable X⟩
-  -- A `κ`-presentable object is a retract of an object of the generator.
-  obtain ⟨Y, hY, ⟨r⟩⟩ := h.isPresentable_eq_retractClosure.le X hX
-  exact (isCardinalPresentable K κ).prop_of_retract (r.map (jointEquifier φ ψ).ι) hY
+  -- Generalize `X` first, since its type mentions the joint equifier.
+  revert X
+  rw [← cardinalInd_jointEquifier_inf_isCardinalPresentable φ ψ κ lam hι hlam₀ hlamκ]
+  exact ObjectProperty.isCardinalPresentable_cardinalInd_iff inf_le_right
 
-/-- Under the hypotheses of `isCardinalFilteredGenerator_inverseImage_ι_jointEquifier`, the
+/-- Under the hypotheses of `cardinalInd_jointEquifier_inf_isCardinalPresentable`, the
 inclusion of the joint equifier preserves `κ`-presentable objects. -/
 theorem preservesCardinalPresentable_ι_jointEquifier (hι : HasCardinalLT ι κ)
     (hlam₀ : Cardinal.aleph0 ≤ lam) (hlamκ : lam < κ) [IsCardinalAccessibleCategory K κ]
@@ -258,12 +248,12 @@ instance isAccessibleCategory_jointEquifier [Small.{w} ι]
   exact ⟨κ, inferInstance, isCardinalAccessibleCategory_jointEquifier φ ψ κ κ₀
     (hκ₁.of_le hκ₁κ.le) (Cardinal.IsRegular.aleph0_le (Fact.out : κ₀.IsRegular)) hκ₀κ.lt⟩
 
-/-- If `K` is an accessible category and the functors `F i` of a small family are accessible, then
-the inclusion into `K` of the joint equifier of `φ i, ψ i : F i ⟶ G i` is accessible, for any
-functors `G i`. -/
-instance isAccessible_ι_jointEquifier [Small.{w} ι] [IsAccessibleCategory.{w} K]
+/-- If `K` has `κ₀`-filtered colimits for some regular cardinal `κ₀` and the functors `F i` of a
+small family are accessible, then the inclusion into `K` of the joint equifier of
+`φ i, ψ i : F i ⟶ G i` is accessible, for any functors `G i`. -/
+theorem isAccessible_ι_jointEquifier_of_hasCardinalFilteredColimits (κ₀ : Cardinal.{w})
+    [Fact κ₀.IsRegular] [HasCardinalFilteredColimits K κ₀] [Small.{w} ι]
     [∀ i, (F i).IsAccessible.{w}] : (jointEquifier φ ψ).ι.IsAccessible.{w} := by
-  obtain ⟨κ₀, _, _⟩ := IsAccessibleCategory.exists_cardinal.{w} K
   choose κ' _ _ using fun i ↦ Functor.IsAccessible.exists_cardinal.{w} (F := F i)
   obtain ⟨κ₁, _, h₁⟩ := Cardinal.SharplyLT.exists_of_small κ'
   obtain ⟨κ, _, h₀, h₂⟩ := Cardinal.SharplyLT.exists_of_pair κ₀ κ₁
@@ -272,20 +262,29 @@ instance isAccessible_ι_jointEquifier [Small.{w} ι] [IsAccessibleCategory.{w} 
     Functor.isCardinalAccessible_of_le (F i) ((h₁ i).le.trans h₂.le)
   exact Functor.isAccessible_of_isCardinalAccessible (jointEquifier φ ψ).ι κ
 
+/-- If `K` is an accessible category and the functors `F i` of a small family are accessible, then
+the inclusion into `K` of the joint equifier of `φ i, ψ i : F i ⟶ G i` is accessible, for any
+functors `G i`. -/
+instance isAccessible_ι_jointEquifier [Small.{w} ι] [IsAccessibleCategory.{w} K]
+    [∀ i, (F i).IsAccessible.{w}] : (jointEquifier φ ψ).ι.IsAccessible.{w} := by
+  obtain ⟨κ₀, _, _⟩ := IsAccessibleCategory.exists_cardinal.{w} K
+  exact isAccessible_ι_jointEquifier_of_hasCardinalFilteredColimits φ ψ κ₀
+
 end Accessible
 
 namespace NatTrans
 
 variable {F G : K ⥤ L} (φ ψ : F ⟶ G)
 
-/-- Let `K` be `κ`-accessible, let `φ, ψ : F ⟶ G` with `G` `κ`-accessible and let `F` preserve
+/-- Let every object of `K` be a `κ`-filtered colimit of objects of a fixed essentially small family
+of `κ`-presentable objects, let `φ, ψ : F ⟶ G` with `G` `κ`-accessible and let `F` preserve
 `κ`-presentable objects. Suppose that `K` has and `F` preserves colimits indexed by a nonempty
 well-founded partially ordered set `Λ` without maximal elements and with fewer than `κ` elements.
 Then every map from a `κ`-presentable object to an object of the equifier factors through an object
 of the equifier that is `κ`-presentable in `K`. -/
 theorem exists_fac_of_prop_equifier (κ : Cardinal.{w}) [Fact κ.IsRegular]
     (Λ : Type*) [PartialOrder Λ] [Nonempty Λ] [NoMaxOrder Λ] [WellFoundedLT Λ]
-    [IsCardinalAccessibleCategory K κ] [G.IsCardinalAccessible κ]
+    [HasCardinalFilteredGenerator K κ] [G.IsCardinalAccessible κ]
     [F.PreservesCardinalPresentable κ] [HasColimitsOfShape Λ K] [PreservesColimitsOfShape Λ F]
     (hΛ : HasCardinalLT Λ κ) {A X : K} [IsCardinalPresentable A κ] (f : A ⟶ X)
     (hX : equifier φ ψ X) :
@@ -345,6 +344,15 @@ instance isAccessibleCategory_equifier [IsAccessibleCategory.{w} K] [IsAccessibl
     IsAccessibleCategory.{w} (equifier φ ψ).FullSubcategory := by
   rw [← jointEquifier_const (ι := Unit) φ ψ]
   infer_instance
+
+/-- If `K` has `κ₀`-filtered colimits for some regular cardinal `κ₀` and `F` is an accessible
+functor, then the inclusion into `K` of the equifier of `φ, ψ : F ⟶ G` is accessible, for any
+functor `G`. -/
+theorem isAccessible_ι_equifier_of_hasCardinalFilteredColimits (κ₀ : Cardinal.{w})
+    [Fact κ₀.IsRegular] [HasCardinalFilteredColimits K κ₀] [F.IsAccessible.{w}] :
+    (equifier φ ψ).ι.IsAccessible.{w} := by
+  rw [← jointEquifier_const (ι := Unit) φ ψ]
+  exact isAccessible_ι_jointEquifier_of_hasCardinalFilteredColimits _ _ κ₀
 
 /-- If `K` is an accessible category and `F` is an accessible functor, then the inclusion into `K`
 of the equifier of `φ, ψ : F ⟶ G` is accessible, for any functor `G`. -/
