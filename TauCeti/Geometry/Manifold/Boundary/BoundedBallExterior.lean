@@ -335,7 +335,8 @@ private theorem isManifold_ballExterior_of_eq [IsManifold (𝓡 (m + 1)) k X]
   subst C
   exact hφ.isManifold_ballExteriorChartedSpace hφd hk ha
 
-private theorem contMDiff_subtypeVal_ballExterior_of_eq (hφ : IsOpenEmbedding φ)
+private theorem contMDiff_subtypeVal_ballExterior_of_eq [IsManifold (𝓡 (m + 1)) k X]
+    (hφ : IsOpenEmbedding φ)
     (hφd : ContMDiff 𝓘(ℝ, E) (𝓡 (m + 1)) k φ) (ha : 0 < a)
     (hC : C = ballExterior φ a) :
     letI := ballExteriorChartedSpace_of_eq (m := m) hφ ha hC
