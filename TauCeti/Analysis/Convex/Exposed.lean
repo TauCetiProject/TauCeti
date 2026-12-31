@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors, Codex
 module
 
 public import Mathlib.Analysis.Convex.Exposed
-public import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.Topology.Algebra.ContinuousAffineEquiv
 public import TauCeti.Analysis.Convex.Extreme
 public import TauCeti.Order.Filter.Extr
+
+import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Basic
 
 /-!
 # Exposed sets, relative interiors and continuous affine equivalences

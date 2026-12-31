@@ -5,15 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.LocallyConvex.Separation
-public import TauCeti.Analysis.Convex.Exposed
 public import TauCeti.Analysis.Convex.Exposed.Face
 public import TauCeti.Geometry.Convex.Polytope.Basic
 
 import Mathlib.Analysis.Convex.Segment
+import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Basic
 import Mathlib.LinearAlgebra.AffineSpace.Ordered
 import Mathlib.Tactic.FieldSimp
+import TauCeti.Analysis.Convex.Exposed
 import Mathlib.Tactic.Linarith
 import TauCeti.LinearAlgebra.AffineSpace.AffineMap
 import TauCeti.LinearAlgebra.AffineSpace.FiniteDimensional
