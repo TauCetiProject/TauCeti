@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Subgroup
+import TauCeti.Algebra.Group.Hom.Lift
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Descent
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.QuotientKerEquiv
 
@@ -82,28 +83,38 @@ section IdeleClass
 variable {L : Type} [Field L] [NumberField L] [Algebra K L] [IsGalois K L]
   (ι : L →ₐ[K] SeparableClosure K)
 
+/-- The homomorphism `AlgHom.globalWeilToIdeleClass` without its continuity. -/
+private def weilToIdeleClass : ι.fieldRange.globalWeilSubgroup →* IdeleClassGroup (𝓞 L) L :=
+  MonoidHom.codLift
+    ((ι.globalWeilToRelative : GlobalWeilGroup K →* RelativeGlobalWeilGroup K L).comp
+      (Subgroup.subtype _))
+    (relativeGlobalWeilExtension K L).inl (relativeGlobalWeilExtension K L).inl_injective fun w ↦
+      (relativeGlobalWeilExtension K L).rightHom_eq_one_iff.1
+        (ι.mem_globalWeilSubgroup_fieldRange_iff.1 w.property)
+
+private theorem inl_weilToIdeleClass (w : ι.fieldRange.globalWeilSubgroup) :
+    (relativeGlobalWeilExtension K L).inl (weilToIdeleClass ι w) = ι.globalWeilToRelative w :=
+  MonoidHom.comp_codLift_apply
+    ((ι.globalWeilToRelative : GlobalWeilGroup K →* RelativeGlobalWeilGroup K L).comp
+      (Subgroup.subtype _))
+    _ (relativeGlobalWeilExtension K L).inl_injective _ w
+
 /-- **The homomorphism `r_L : W_L → C_L`**: the restriction to `W_L` of the map
 `W_K → W_{L/K}`. -/
 def _root_.AlgHom.globalWeilToIdeleClass :
     ι.fieldRange.globalWeilSubgroup →ₜ* IdeleClassGroup (𝓞 L) L where
-  toMonoidHom := (MonoidHom.ofInjective
-      (relativeGlobalWeilExtension K L).inl_injective).symm.toMonoidHom.comp <|
-    ((ι.globalWeilToRelative : GlobalWeilGroup K →* RelativeGlobalWeilGroup K L).comp
-      ι.fieldRange.globalWeilSubgroup.subtype).codRestrict _ fun w ↦
-        (relativeGlobalWeilExtension K L).rightHom_eq_one_iff.1
-          (ι.mem_globalWeilSubgroup_fieldRange_iff.1 w.property)
-  continuous_toFun := by
-    refine (isOpenEmbedding_inl_relativeGlobalWeilExtension K L).continuous_iff.2 ?_
-    refine (ι.globalWeilToRelative.continuous.comp continuous_subtypeVal).congr fun w ↦ ?_
-    exact (MonoidHom.apply_ofInjective_symm (relativeGlobalWeilExtension K L).inl_injective
-      ⟨ι.globalWeilToRelative w, _⟩).symm
+  toMonoidHom := weilToIdeleClass ι
+  continuous_toFun := (isOpenEmbedding_inl_relativeGlobalWeilExtension K L).continuous_iff.2 <|
+    (ι.globalWeilToRelative.continuous.comp continuous_subtypeVal).congr fun w ↦
+      (inl_weilToIdeleClass ι w).symm
 
 /-- The image of `r_L w` in `W_{L/K}` is the image of `w`. -/
 @[simp]
 theorem _root_.AlgHom.inl_globalWeilToIdeleClass (w : ι.fieldRange.globalWeilSubgroup) :
     (relativeGlobalWeilExtension K L).inl (ι.globalWeilToIdeleClass w) =
       ι.globalWeilToRelative w :=
-  MonoidHom.apply_ofInjective_symm (relativeGlobalWeilExtension K L).inl_injective _
+  -- `weilToIdeleClass ι` is by definition the homomorphism underlying `ι.globalWeilToIdeleClass`.
+  inl_weilToIdeleClass ι w
 
 /-- The idele class `r_L w` is the only one whose image in `W_{L/K}` is the image of `w`. -/
 theorem _root_.AlgHom.globalWeilToIdeleClass_eq_iff {w : ι.fieldRange.globalWeilSubgroup}
