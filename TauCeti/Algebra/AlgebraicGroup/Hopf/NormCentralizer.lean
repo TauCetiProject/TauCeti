@@ -85,7 +85,7 @@ open scoped TensorProduct
 
 namespace TauCeti.HopfAlgebra
 
-open AlgHom (mapValue mapValue_mapValue)
+open _root_.AlgHom (mapValue mapValue_mapValue)
 
 variable {R H S G : Type*}
 

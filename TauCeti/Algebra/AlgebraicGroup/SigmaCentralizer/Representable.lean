@@ -301,6 +301,20 @@ theorem twistedCentralizerPointsIso_inv_app_apply (A : CommAlgCat.{u} K)
       (twistedCentralizerPointsMulEquiv hσ b A).symm g :=
   (rfl)
 
+variable {b} in
+/-- A morphism to the coordinate ring of `J_b` is determined by its effect on the points
+`g ∈ J_b(A)`. -/
+@[ext]
+theorem twistedCentralizer_hom_ext {J : _root_.CommHopfAlgCat.{u} K}
+    {φ ψ : twistedCentralizer hσ b ⟶ J}
+    (hφψ : ∀ (A : Type u) [CommRing A] [Algebra K A] (x : WithConv (J →ₐ[K] A)),
+      twistedCentralizerPointsMulEquiv hσ b A (BialgHom.mapDomain φ.hom x) =
+        twistedCentralizerPointsMulEquiv hσ b A (BialgHom.mapDomain ψ.hom x)) : φ = ψ :=
+  _root_.CommHopfAlgCat.hom_ext <| (twistedCentralizerPointsIso hσ b).bialgHom_ext_of_pointsIso
+    fun A x ↦ by
+      rw [twistedCentralizerPointsIso_hom_app_apply, twistedCentralizerPointsIso_hom_app_apply]
+      exact hφψ A x
+
 variable {A B : Type u} [CommRing A] [Algebra K A] [CommRing B] [Algebra K B]
 
 /-- The identification `twistedCentralizerPointsMulEquiv` is natural in the `K`-algebra `A`. -/

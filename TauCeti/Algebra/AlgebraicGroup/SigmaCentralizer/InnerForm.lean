@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Conjugation
+public import TauCeti.Algebra.AlgebraicGroup.SigmaCentralizer.ChangeOfRepresentative
 public import TauCeti.Algebra.AlgebraicGroup.SigmaCentralizer.Representable
+import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
 
 /-!
 # The descent datum of the twisted centralizer
@@ -31,6 +33,8 @@ datum `Ad(b) ∘ σ`. If `i` is an isomorphism with inverse `ψ`, then `σ(ψ) =
   `σ(ψ) = ψ ∘ Ad(b)`, if `i` has the inverse `ψ`.
 * `TauCeti.CommHopfAlgCat.equiv_symm_mapOver_toBaseChangeTwistedCentralizer`: the homomorphism
   `J_b(L) → G(L)` given by `i`. Here `σ` need not be bijective.
+* `TauCeti.CommHopfAlgCat.toBaseChangeTwistedCentralizer_comp_baseChangeMap_isoOfTwistedConj_hom`:
+  for `c = g b σ(g)⁻¹`, the isomorphism `J_b ≅ J_c` is the restriction of `Ad(g)` over `L`.
 
 ## References
 
@@ -68,6 +72,49 @@ theorem equiv_symm_mapOver_toBaseChangeTwistedCentralizer
   rw [baseChangeEquiv_apply, baseChangeEquiv_apply, MulEquiv.symm_apply_apply] at h
   refine h.trans ((mapDomain_toBaseChangeTwistedCentralizer hσ b _).trans ?_)
   rw [MulEquiv.symm_apply_apply, hm]
+
+/-- **Over `L`, the change of representative is conjugation by `g`.** Let `c = g b σ(g)⁻¹`. The
+composite of the isomorphism `J_b ≅ J_c` over `L` with the embedding `(J_c)_L → G_L` is the
+composite of the embedding `(J_b)_L → G_L` with the inner automorphism `Ad(g)` of `G_L`. The
+statement is in coordinates, which reverses the order of composition. -/
+@[reassoc]
+theorem toBaseChangeTwistedCentralizer_comp_baseChangeMap_isoOfTwistedConj_hom
+    {σ : L →ₐ[K] L} (hσ : ∀ x, σ x = x → x ∈ Set.range (algebraMap K L))
+    {b c : WithConv (H →ₐ[K] L)} (g : WithConv (H →ₐ[K] L)) (h : g * b * (mapValue σ g)⁻¹ = c) :
+    toBaseChangeTwistedCentralizer hσ c ≫ baseChangeMap (K := L)
+        ((twistedCentralizerPointsIso hσ b).isoOfTwistedConj
+          (twistedCentralizerPointsIso hσ c) g h).hom =
+      (conjIso (equiv K (_root_.CommHopfAlgCat.of K H) L g)).hom ≫
+        toBaseChangeTwistedCentralizer hσ b := by
+  refine hom_ext_of_apply_points (P := fun A ↦ WithConv (L ⊗[K] H →ₐ[L] A)) (fun _ x ↦ x)
+    (fun _ ↦ Function.injective_id) fun A x ↦ ?_
+  let _ : Algebra K A := Algebra.compHom A (algebraMap K L)
+  have : IsScalarTower K L A := .of_algebraMap_eq' rfl
+  obtain ⟨y, rfl⟩ := (AlgHom.baseChangePointsMulEquiv (k := K) (K := L)).surjective x
+  have hr : (Algebra.TensorProduct.productMap (.id K A) (IsScalarTower.toAlgHom K L A)).comp
+      Algebra.TensorProduct.includeRight = (Algebra.ofId L A).restrictScalars K := by
+    ext
+    simp [Algebra.ofId_apply]
+  -- The effect of `Ad(g)` on the points of `G_L`.
+  have hconj (z : WithConv (H →ₐ[K] A)) :
+      BialgHom.mapDomain (conjIso (equiv K (_root_.CommHopfAlgCat.of K H) L g)).hom.hom
+          (AlgHom.baseChangePointsMulEquiv (k := K) (K := L) z) =
+        AlgHom.baseChangePointsMulEquiv (k := K) (K := L)
+          (mapValue ((Algebra.ofId L A).restrictScalars K) g * z *
+            (mapValue ((Algebra.ofId L A).restrictScalars K) g)⁻¹) := by
+    rw [conjIso_def, _root_.CommHopfAlgCat.innerConjugationIso_hom_hom, baseChangeEquiv_apply,
+      MulEquiv.symm_apply_apply, HopfAlgebra.mapDomain_pointConjugationBialgEquiv,
+      AlgHom.mapValue_baseChangePointsMulEquiv]
+    simp only [map_mul, map_inv]
+  have hy := (twistedCentralizerPointsIso hσ b).coe_hom_app_mapDomain_isoOfTwistedConj_hom
+    (twistedCentralizerPointsIso hσ c) g h (.of K A) y
+  rw [twistedCentralizerPointsIso_hom_app_apply, twistedCentralizerPointsIso_hom_app_apply] at hy
+  simp only [← BialgHom.mapDomain_apply, _root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp,
+    MonoidHom.comp_apply]
+  rw [mapDomain_toBaseChangeTwistedCentralizer, mapDomain_toBaseChangeTwistedCentralizer,
+    hom_baseChangeMap, BialgHom.baseChangePointsMulEquiv_symm_mapDomain, MulEquiv.symm_apply_apply,
+    hy, hconj]
+  simp only [map_mul, map_inv, AlgHom.mapValue_mapValue, hr]
 
 section Automorphism
 
