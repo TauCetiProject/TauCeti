@@ -97,6 +97,7 @@ variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] [PartialOrde
 /-- **Kadison's representation is an order embedding.** If the norm of `E` is the order-unit norm
 of `e` (`IsOrderUnitNorm e`), then `a ≤ b` if and only if `â ≤ b̂` as continuous functions on the
 state space. -/
+@[simp]
 theorem kadisonMap_le_kadisonMap (h : IsOrderUnitNorm e) {a b : E} :
     OrderUnit.kadisonMap e a ≤ OrderUnit.kadisonMap e b ↔ a ≤ b := by
   rw [ContinuousMap.le_def]
@@ -109,6 +110,7 @@ theorem kadisonMap_le_kadisonMap (h : IsOrderUnitNorm e) {a b : E} :
 
 /-- If the norm of `E` is the order-unit norm of `e` (`IsOrderUnitNorm e`), a vector is nonnegative
 if and only if its evaluation is a nonnegative continuous function on the state space. -/
+@[simp]
 theorem kadisonMap_nonneg_iff (h : IsOrderUnitNorm e) {a : E} :
     0 ≤ OrderUnit.kadisonMap e a ↔ 0 ≤ a := by
   simpa using kadisonMap_le_kadisonMap h (a := 0) (b := a)
@@ -128,6 +130,7 @@ variable [CompactSpace (OrderUnit.stateSpace e)]
 /-- **Kadison's norm formula on continuous evaluations.** The uniform norm of `â` on the state
 space is the order-unit norm of `a`. The compactness instance is supplied by
 `compactSpace_stateSpace`. -/
+@[simp]
 theorem norm_kadisonMap (h : IsOrderUnitNorm e) (a : E) :
     ‖OrderUnit.kadisonMap e a‖ = ‖a‖ := by
   rw [ContinuousMap.norm_eq_iSup_norm, norm_eq_iSup_states h a]
