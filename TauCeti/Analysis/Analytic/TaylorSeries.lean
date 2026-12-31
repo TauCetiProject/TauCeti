@@ -48,6 +48,7 @@ germs of analytic and meromorphic functions are compared with the functions them
 * `TauCeti.taylorSeries`: the Taylor series at a point, as a formal power series.
 * `TauCeti.taylorCoeff`: the matrix of entrywise Taylor coefficients at an arbitrary point.
 * `TauCeti.taylorMatrix`: the entrywise Taylor series of a matrix-valued function at any point.
+* `TauCeti.taylorSeries_mulVec`: the Taylor series of a matrix-vector product.
 * `AnalyticAt.X_pow_dvd_taylorSeries_iff`: divisibility by a power of `X` detects analytic order.
 * `TauCeti.taylorSeries_add`, `TauCeti.taylorSeries_mul`, `TauCeti.taylorSeries_const`,
   `TauCeti.taylorSeries_const_smul`, `TauCeti.taylorSeries_pow`, `TauCeti.taylorSeries_prod`,
@@ -503,6 +504,16 @@ theorem AnalyticAt.taylorSeries_eval {B : Type*} [NormedCommRing B] [NormedAlgeb
 
 namespace TauCeti
 
+open PowerSeries in
+/-- The first `l` Taylor coefficients at `a` of `∑ i < l, (z - a) ^ i * x i` are the `x i`. -/
+theorem coeff_taylorSeries_sum_range (a : 𝕜) (x : ℕ → 𝕜) {l s : ℕ} (hs : s < l) :
+    coeff s (taylorSeries (fun z ↦ ∑ i ∈ Finset.range l, (z - a) ^ i * x i) a) = x s := by
+  have ha : AnalyticAt 𝕜 (fun z ↦ z - a) a := by fun_prop
+  have h := ha.taylorSeries_eval (∑ i ∈ Finset.range l, Polynomial.monomial i (x i))
+  simp only [taylorSeries_sub_const, Polynomial.eval_finsetSum, Polynomial.eval_monomial, map_sum,
+    Polynomial.aeval_monomial, algebraMap_eq] at h
+  simp [mul_comm _ (x _), h, coeff_X_pow, hs]
+
 /-- The Taylor series at `0` of the function defined by a polynomial is the polynomial itself, with
 its coefficients mapped to `𝕜`. -/
 @[simp]
@@ -682,6 +693,19 @@ theorem taylorCoeff_transpose (F : 𝕜 → Matrix ι κ B) (a : 𝕜) (j : ℕ)
     taylorCoeff (fun z ↦ (F z)ᵀ) a j = (taylorCoeff F a j)ᵀ := by
   ext
   simp
+
+/-- The Taylor series of the entries of a matrix-vector product of analytic functions are the
+entries of the product of the Taylor matrix with the vector of Taylor series. -/
+theorem taylorSeries_mulVec [Fintype κ] {F : 𝕜 → Matrix ι κ B} {x : 𝕜 → κ → B} {r : ι}
+    (hF : ∀ c, AnalyticAt 𝕜 (fun z ↦ F z r c) a) (hx : ∀ c, AnalyticAt 𝕜 (fun z ↦ x z c) a) :
+    taylorSeries (fun z ↦ (F z *ᵥ x z) r) a =
+      (taylorMatrix F a *ᵥ fun c ↦ taylorSeries (fun z ↦ x z c) a) r := by
+  have he : (fun z ↦ (F z *ᵥ x z) r) =
+      ∑ c, (fun z ↦ F z r c) * fun z ↦ x z c := by
+    funext z
+    simp only [Matrix.mulVec_apply_eq_sum, Finset.sum_apply, Pi.mul_apply]
+  rw [he, taylorSeries_sum _ fun c _ ↦ (hF c).mul (hx c)]
+  simp only [mulVec, dotProduct, taylorMatrix_apply, taylorSeries_mul (hF _) (hx _)]
 
 end TaylorMatrix
 
