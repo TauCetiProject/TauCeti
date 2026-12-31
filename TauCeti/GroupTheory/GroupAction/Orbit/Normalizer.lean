@@ -19,10 +19,11 @@ the coset `N g` (`MulAction.inv_mul_smul_mem_orbit_iff`). If `g` normalizes `N`,
 equivalent to `g` preserving the `N`-orbit of `y`, and so it depends only on that orbit
 (`MulAction.smul_smul_mem_orbit_iff`).
 
-Let `s` be a set of representatives of the orbits of a subgroup `T`, up to a subgroup `T₀`.
-Translation by an element that normalizes `T` and `T₀` need not preserve `s`, but it can be
-corrected on each `T`-orbit by an element of `T` to map `s` into itself
-(`MulAction.exists_forall_smul_smul_mem_of_mem_normalizer`).
+Let `s` be a set of representatives of the orbits of a subgroup `T`, up to a subgroup `T₀`: it meets
+every `T`-orbit, and an element of `T` maps a point of `s` into `s` exactly when it is in `T₀`.
+Suppose that `T₀ ∩ T` is normal in `T`. Translation by an element that normalizes `T` and `T₀` need
+not preserve `s`, but it can be corrected on each `T`-orbit by an element of `T` to map `s` into
+itself (`MulAction.exists_forall_smul_smul_mem_of_mem_normalizer`).
 -/
 
 public section

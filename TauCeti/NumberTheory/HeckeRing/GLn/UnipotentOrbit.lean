@@ -29,7 +29,7 @@ the parameters `c` agree modulo `O`, since `1 + c E_p` keeps `x₀` in its orbit
 exactly when `c ∈ O`.
 
 This criterion and the uniqueness above hold for every homomorphism `R → K` of commutative rings in
-place of the inclusion of `O`.
+place of the inclusion of `O`, with the image of `R` in place of `O`.
 
 ## Main results
 

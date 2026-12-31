@@ -18,9 +18,10 @@ two subgroups `L ≤ M`, and along an isomorphism of groups.
 
 ## Main results
 
-* `Subgroup.tsum_quotient_out_of_le`: for `L ≤ M` and an `M`-invariant function with values in
+* `Subgroup.tsum_quotient_out_of_le`: for `L ≤ M` and a right `M`-invariant function with values in
   `ℝ≥0∞`, the sum over `G ⧸ L` is `[M : L]` times the sum over `G ⧸ M`.
-* `Subgroup.tsum_quotient_out_comp_mulEquiv`: reindexing along an isomorphism.
+* `Subgroup.tsum_quotient_out_comp_mulEquiv`: reindexing along an isomorphism `ψ`, for a function
+  that is right invariant under `ψ(L)`.
 -/
 
 public section

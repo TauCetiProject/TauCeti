@@ -31,13 +31,16 @@ single root.
 ## Main results
 
 * `TauCeti.mem_rootIdealGroup_iff_forall_apply_eq_zero`: its elements, for an ideal `S`.
-* `TauCeti.mem_rootIdealGroup_iff_isSupportedAbove`: its elements, by the support of `g - 1`.
+* `TauCeti.mem_rootIdealGroup_iff_isSupportedAbove`: its elements, by the support of `g - 1`, for
+  any set of positions.
 * `TauCeti.upperTriangularGroup_le_normalizer_rootIdealGroup`: it is normalized by the upper
   triangular group.
-* `TauCeti.mem_rootIdealGroup_iff_exists_eq_transvectionUnit_mul`: splitting off one root
-  subgroup.
-* `TauCeti.exists_transvectionUnit_inv_mul_mul_eq`: conjugating an upper triangular matrix with
-  diagonal `t` by `1 + c E_p` multiplies it by `1 + (1 - t₁⁻¹ t₂) c E_p` modulo `U_{S \ {p}}`.
+* `TauCeti.mem_rootIdealGroup_iff_exists_eq_transvectionUnit_mul`: splitting off the root subgroup
+  of a root `p` in an ideal `S`.
+* `TauCeti.exists_transvectionUnit_inv_mul_mul_eq`: for a root `p` in an ideal `S`, conjugating an
+  upper triangular matrix with diagonal `t` by `1 + c E_p` multiplies it on the right by
+  `1 + (1 - t₁⁻¹ t₂) c E_p` modulo `U_{S \ {p}}`, where `t₁` and `t₂` are the entries of `t` at the
+  row and the column of `p`.
 
 ## References
 
@@ -138,7 +141,8 @@ theorem rootIdealGroup_setOf_lt :
 
 variable {p : m × m}
 
-/-- The root subgroup of a position in `S` is contained in `rootIdealGroup R S`. -/
+/-- The root subgroup of a position in `S` above the diagonal is contained in
+`rootIdealGroup R S`. -/
 theorem transvectionUnit_mem_rootIdealGroup (hlt : p.1 < p.2) (hp : p ∈ S) (c : R) :
     transvectionUnit hlt.ne c ∈ rootIdealGroup R S := by
   refine mem_rootIdealGroup_iff.2

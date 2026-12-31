@@ -22,13 +22,15 @@ two sums
 * `∑' x : orbit H x₀, κ x₀ (m • x)`, a discrete constant term, and
 * `∑' x : orbit H x₀, κ x (m • x)`, a discrete orbital integral.
 
-For `X = G ⧸ K` and `κ (g K) (h K) = f (g⁻¹ h)` they are `∑ f(m n)` and `∑ f(n⁻¹ m n)`, over `n` in
-`H` modulo `H ∩ K`. The comparison is motivated by Haar integrals. If `H` is a unimodular locally
-compact group and `H ∩ K` is compact and open in it, then up to a common constant the two sums are
-the integrals of `f(m n)` and of `f(n⁻¹ m n)` over `H`. If moreover `n ↦ m⁻¹ n⁻¹ m n` is a bijection
-of `H` that multiplies the Haar measure of sets by `c`, then the integral of `f(m n)` is `c` times
-that of `f(n⁻¹ m n)`. The main result is one step of the proof of such a statement by induction on a
-filtration of `H`, and it uses neither a measure nor a topology on `G`.
+Take `X = G ⧸ K` and `κ (g K) (h K) = f (g⁻¹ h)`, for a function `f` on `G` that is left and right
+invariant under `K`, and let `x₀ = K` be the identity coset. In this case the two sums are
+`∑ f(m n)` and `∑ f(n⁻¹ m n)`, over `n` in `H` modulo `H ∩ K`, and the comparison is motivated by
+Haar integrals. If `H` is a unimodular locally compact group and `H ∩ K` is compact and open in it,
+then up to a common constant these two sums are the integrals of `f(m n)` and of `f(n⁻¹ m n)` over
+`H`. If moreover `n ↦ m⁻¹ n⁻¹ m n` is a bijection of `H` that multiplies the Haar measure of sets by
+`c`, then the integral of `f(m n)` is `c` times that of `f(n⁻¹ m n)`. The main result is one step of
+the proof of such a statement by induction on a filtration of `H`, and it uses neither a measure nor
+a topology on `G`.
 
 ## Main results
 
@@ -38,7 +40,10 @@ filtration of `H`, and it uses neither a measure nor a topology on `G`.
   normalizes both `T` and a subgroup `T₀`. Here `T₀ ∩ T` is normal in `T`, and for every `x ∈ s` and
   `g ∈ T` the point `g • x` is in `s` if and only if `g ∈ T₀`.
 * `MulAction.tsum_kernel_smul_eq_mul_tsum_kernel_self_smul_of_mem_normalizer`: passing from a
-  normal subgroup `V` of `H` to `H`, when `H ⧸ V` is the image of an additive group `Q`.
+  normal subgroup `V` of `H` to `H`, when `H = s(Q) V` for a homomorphism `s` from an additive group
+  `Q`. The comparison for `V` at the conjugates of `m` by `s(Q)`, and the factor by which sums over
+  `Q ⧸ Q₀` scale, are hypotheses. Here `Q₀` consists of the `q` for which `s(q)` keeps `x₀` in its
+  `V`-orbit.
 
 ## References
 
@@ -159,10 +164,10 @@ theorem tsum_orbit_eq_tsum_quotient_tsum_orbit {M : Type*} [AddCommMonoid M] [Co
 
 /-- **Comparing a constant term with an orbital sum, one step at a time.** Let `H = s(Q) V` as in
 `MulAction.tsum_orbit_eq_tsum_quotient_tsum_orbit`, and suppose that `s(q)⁻¹ m s(q)` is
-`m s(φ(q))` up to `V`. If summing over `Q ⧸ Q₀` a function of `φ(q)` rather than of `q` costs a
-factor `c`, and the comparison for `V` holds with the factor `c'` at each conjugate of `m` by
-`s(Q)`, then the comparison for `H` holds at `m` with the factor `c * c'`. The kernel `κ` only has
-to be invariant under `s(Q)`. -/
+`m s(φ(q))` up to `V`. Suppose also that the sum over `Q ⧸ Q₀` of `f(q)` is `c` times that of
+`f(φ(q))`, whenever both functions of `q` are invariant under `Q₀`. If the comparison for `V` holds
+with the factor `c'` at each conjugate of `m` by `s(Q)`, then the comparison for `H` holds at `m`
+with the factor `c * c'`. The kernel `κ` only has to be invariant under `s(Q)`. -/
 theorem tsum_kernel_smul_eq_mul_tsum_kernel_self_smul_of_mem_normalizer {κ : X → X → ℝ≥0∞}
     (hκ : ∀ q x y, κ (s (.ofAdd q) • x) (s (.ofAdd q) • y) = κ x y)
     (hH : ∀ g, g ∈ H ↔ ∃ q, ∃ v ∈ V, g = s (.ofAdd q) * v)

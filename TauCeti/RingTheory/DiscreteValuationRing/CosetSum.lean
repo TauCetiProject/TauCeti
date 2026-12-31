@@ -22,7 +22,8 @@ topology on `K`.
 ## Main results
 
 * `ValuationSubring.tsum_quotient_out_eq_ennAbs_mul`: `∑ f(x) = |a| ∑ f(a x)`, the sums over
-  `x ∈ K ⧸ O`, for functions such that both sides make sense.
+  `x ∈ K ⧸ O`, for `a ≠ 0` and `f : K → ℝ≥0∞` such that both `f` and `x ↦ f(a x)` are invariant
+  under translation by `O`.
 -/
 
 public section
@@ -36,8 +37,8 @@ namespace ValuationSubring
 variable {K : Type*} [Field K] {O : ValuationSubring K} [IsDiscreteValuationRing O]
   [Finite (ResidueField O)]
 
-/-- Scaling a sum over `K ⧸ O` by an element of `O`: the representatives of the cosets of `a O`
-refine those of `O`, with index `|a|⁻¹`. -/
+/-- Scaling a sum over `K ⧸ O` by a nonzero element of `O`: the representatives of the cosets of
+`a O` refine those of `O`, with index `|a|⁻¹`. -/
 private theorem tsum_quotient_out_eq_ennAbs_mul_of_mem {f : K → ℝ≥0∞}
     (hf : ∀ x, ∀ y ∈ O, f (x + y) = f x) {a : O} (ha : a ≠ 0) :
     ∑' q : K ⧸ O.toSubring.toAddSubgroup, f q.out =
