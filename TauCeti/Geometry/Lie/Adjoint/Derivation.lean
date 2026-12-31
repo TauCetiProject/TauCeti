@@ -127,6 +127,18 @@ theorem leftInvariantDerivationLinearIsometryEquivModelVectorSpace_Ad
     leftInvariantDerivationLinearIsometryEquivModelVectorSpace_apply_eq_lieEquiv_apply]
   exact hE
 
+/-! ### Products and inverses on elements -/
+
+/-- `Ad` is multiplicative, on elements of the Lie algebra. -/
+theorem Ad_mul_apply (g h : G) (X : LeftInvariantDerivation I G) :
+    Ad (I := I) (g * h) X = Ad (I := I) g (Ad (I := I) h X) := by
+  rw [map_mul, mul_apply_eq_comp]
+
+/-- `Ad g⁻¹` is the inverse of `Ad g`, on elements of the Lie algebra. -/
+theorem Ad_inv_apply_Ad_apply (g : G) (X : LeftInvariantDerivation I G) :
+    Ad (I := I) g⁻¹ (Ad (I := I) g X) = X := by
+  rw [← Ad_mul_apply, inv_mul_cancel, map_one, one_apply_eq_self]
+
 /-! ### Bilinear forms -/
 
 /-- The transported form on the images of two tangent vectors under the tangent adjoint action of
