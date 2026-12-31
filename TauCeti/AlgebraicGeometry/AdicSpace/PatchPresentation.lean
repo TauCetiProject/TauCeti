@@ -309,4 +309,54 @@ theorem isProConstructible_setOfPred_forall_vle_one (S : Set A) :
   exact IsProConstructible.biInter fun a _ ↦
     (isCompact_basicOpen a 1).isProConstructible (isOpen_basicOpen a 1)
 
+section Field
+
+variable {F : Type*} [Field F]
+
+
+/-- The set of valuations of a field at which a given element is integral is patch clopen. -/
+theorem isClopen_patchTopology_setOf_mem_valuationSubring (a : F) :
+    @IsClopen (Spv F) (patchTopology F) {w | a ∈ w.valuation.valuationSubring} := by
+  convert isClopen_patchTopology_basicOpen (A := F) a 1 using 1
+  ext w
+  rw [Set.mem_ofPred_eq, basicOpen_one_right, Set.mem_ofPred_eq]
+  exact mem_valuationSubring_iff_vle
+
+/-- The set of valuations of a field at which a given element lies in the maximal ideal is patch
+clopen. -/
+theorem isClopen_patchTopology_setOf_mem_nonunits (a : F) :
+    @IsClopen (Spv F) (patchTopology F) {w | a ∈ w.valuation.valuationSubring.nonunits} := by
+  by_cases ha : a = 0
+  · subst ha
+    have : {w : Spv F | (0 : F) ∈ w.valuation.valuationSubring.nonunits} = Set.univ := by
+      ext w; simp
+    rw [this]
+    exact @isClopen_univ _ (patchTopology F)
+  · have : {w : Spv F | a ∈ w.valuation.valuationSubring.nonunits} =
+        {w : Spv F | a⁻¹ ∈ w.valuation.valuationSubring}ᶜ := by
+      ext w; simp [ValuationSubring.mem_nonunits_iff_or, ha]
+    rw [this]
+    exact @IsClopen.compl _ (patchTopology F) _
+      (isClopen_patchTopology_setOf_mem_valuationSubring a⁻¹)
+
+/-- The set of valuations of a field at which a given element is a unit of the valuation ring is
+patch clopen. -/
+theorem isClopen_patchTopology_setOf_unit (a : F) :
+    @IsClopen (Spv F) (patchTopology F)
+      {w | a ∈ w.valuation.valuationSubring ∧ a ≠ 0 ∧
+        a⁻¹ ∈ w.valuation.valuationSubring} := by
+  by_cases ha : a = 0
+  · subst ha
+    simpa using @isClopen_empty _ (patchTopology F)
+  · have : {w : Spv F | a ∈ w.valuation.valuationSubring ∧ a ≠ 0 ∧
+          a⁻¹ ∈ w.valuation.valuationSubring} =
+        {w : Spv F | a ∈ w.valuation.valuationSubring} ∩
+          {w : Spv F | a⁻¹ ∈ w.valuation.valuationSubring} := by
+      ext w; simp [ha]
+    rw [this]
+    exact @IsClopen.inter _ (patchTopology F) _ _
+      (isClopen_patchTopology_setOf_mem_valuationSubring a)
+      (isClopen_patchTopology_setOf_mem_valuationSubring a⁻¹)
+end Field
+
 end TauCeti.ValuationSpectrum
