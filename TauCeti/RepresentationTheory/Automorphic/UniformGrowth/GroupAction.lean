@@ -354,14 +354,16 @@ private theorem contRepresentation_mulInvariantExp_zero_smul [T2Space G] (X : Gr
     contRepresentation I H Γ J N (mulInvariantExp (I := I) ((0 : ℝ) • X)) f = f := by
   rw [zero_smul, mulInvariantExp_zero, map_one, one_apply_eq_self]
 
-omit [FiniteDimensional ℝ E] [ContinuousConstSMul (ConjAct D) D] in
-/-- A bound on the weighted function of `f` at `x` is a bound on `f x` by a multiple of
-`H x ^ N`. -/
-private theorem norm_weighted_one_apply_le_iff [CompleteSpace E] (f : UniformGrowthStage I H Γ J N)
+/-- A bound at `x` on the weighted function of `R(g) f - f'` is a bound on `f (x * (g, 1)) - f' x`
+by a multiple of `H x ^ N`. -/
+private theorem norm_weighted_one_sub_apply_le_iff (g : G) (f f' : UniformGrowthStage I H Γ J N)
     (x : G × D) {c : ℝ} :
-    ‖weighted 1 f x‖ ≤ c ↔ ‖(toSmooth I H Γ J N f).val x‖ ≤ c * H x ^ N := by
+    ‖(weighted 1 (contRepresentation I H Γ J N g f) - weighted 1 f') x‖ ≤ c ↔
+      ‖(toSmooth I H Γ J N f).val (x * (g, 1)) - (toSmooth I H Γ J N f').val x‖ ≤ c * H x ^ N := by
   have hx := Real.rpow_pos_of_pos (H.pos x) N
-  simp [weighted_apply, abs_of_pos hx, div_le_iff₀ hx]
+  rw [← toSmooth_contRepresentation_val, ← map_sub, weighted_apply, map_one, one_apply_eq_self,
+    norm_div, Complex.norm_real, Real.norm_of_nonneg hx.le, div_le_iff₀ hx, map_sub,
+    AddSubgroupClass.coe_sub, Pi.sub_apply]
 
 /-- Orbit maps are continuous at the identity for the seminorm `p_1`. -/
 private theorem continuousAt_weighted_one (f : UniformGrowthStage I H Γ J N) :
@@ -407,10 +409,8 @@ private theorem continuousAt_weighted_one (f : UniformGrowthStage I H Γ J N) :
       _ = C * (H 1 + 1) ^ m * seminorm 1 (lieDeriv I H Γ J N f X) * H x ^ N := by ring
   have h := norm_image_sub_le_of_norm_deriv_le_segment_01'
     (fun s _ ↦ (hasDerivAt_toSmooth_mul_mulInvariantExp f X x s).hasDerivWithinAt) hbound
-  rw [one_smul, zero_smul, mulInvariantExp_zero] at h
-  rw [comp_apply, ← map_sub, norm_weighted_one_apply_le_iff]
-  simpa only [map_sub, AddSubgroupClass.coe_sub, Pi.sub_apply, toSmooth_contRepresentation_val]
-    using h
+  rw [one_smul, zero_smul, mulInvariantExp_zero, ← Prod.one_eq_mk, mul_one] at h
+  rwa [comp_apply, map_one, one_apply_eq_self, norm_weighted_one_sub_apply_le_iff]
 
 /-- Orbit maps are continuous at the identity for every seminorm `p_u`. -/
 private theorem continuousAt_weighted
@@ -457,17 +457,18 @@ private theorem hasDerivAt_weighted_one [T2Space G] (f : UniformGrowthStage I H 
   have hbound (s : ℝ) (hs : s ∈ Metric.ball (0 : ℝ) δ) :
       ‖F'.val (x * (mulInvariantExp (I := I) (s • X), 1)) - F'.val x‖ ≤ c * H x ^ N := by
     have h := (lp.norm_apply_le_norm ENNReal.top_ne_zero _ x).trans (hball s hs).le
-    rw [← map_sub, norm_weighted_one_apply_le_iff] at h
-    simpa only [map_sub, AddSubgroupClass.coe_sub, Pi.sub_apply, toSmooth_contRepresentation_val,
-      zero_smul, mulInvariantExp_zero, ← Prod.one_eq_mk, mul_one] using h
+    simpa only [contRepresentation_mulInvariantExp_zero_smul, norm_weighted_one_sub_apply_le_iff]
+      using h
   have h := (convex_ball (0 : ℝ) δ).norm_image_sub_le_of_norm_hasDerivWithin_le
     (fun s _ ↦ (hd s).hasDerivWithinAt) hbound (Metric.mem_ball_self hδ) ht
   simp only [zero_smul, mulInvariantExp_zero, ← Prod.one_eq_mk, mul_one, sub_zero] at h
-  rw [sub_right_comm] at h
+  -- The linear approximation is the value of `f + t • R(X) f`.
+  have hval : (toSmooth I H Γ J N (f + t • lieDeriv I H Γ J N f X)).val x =
+      F.val x + t • F'.val x := by
+    simp only [F, F', map_add, LinearMap.map_smul_of_tower, Subalgebra.coe_add, Pi.add_apply,
+      Subalgebra.coe_smul, Pi.smul_apply]
   rw [zero_add, contRepresentation_mulInvariantExp_zero_smul, ← LinearMap.map_smul_of_tower,
-    ← map_sub, ← map_sub, norm_weighted_one_apply_le_iff]
-  simp only [map_sub, LinearMap.map_smul_of_tower, AddSubgroupClass.coe_sub, Pi.sub_apply,
-    toSmooth_contRepresentation_val]
+    sub_sub, ← map_add, norm_weighted_one_sub_apply_le_iff, hval, ← sub_sub, sub_right_comm]
   exact h.trans_eq (by ring)
 
 /-- Orbit maps are differentiable along exponential lines for every seminorm `p_u`, with derivative
