@@ -15,6 +15,7 @@ import Mathlib.MeasureTheory.Measure.LogLikelihoodRatio
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.InformationTheory.KullbackLeibler.Basic
 import TauCeti.InformationTheory.KullbackLeibler.ChangeOfReference
+import TauCeti.InformationTheory.KullbackLeibler.InfinitePi
 import TauCeti.InformationTheory.KullbackLeibler.Pi
 import TauCeti.InformationTheory.KullbackLeibler.Variational
 import TauCeti.Probability.Distributions.Gaussian.Affine
@@ -57,8 +58,8 @@ has positive definite covariance, the divergence is infinite in positive dimensi
 nondegenerate law charges no point, while the point mass is carried by one.
 
 The Gaussian sequence laws `⊗ⱼ N(θⱼ, ε²)` and `⊗ⱼ N(θ'ⱼ, ε²)` with `ε ≠ 0` and `θ - θ'`
-finitely supported have the same factors off the support, so their divergence is the finite sum
-of the coordinate divergences over the support (`TauCeti.klDiv_infinitePi`).
+finitely supported have the same factors off the support, so their divergence, the sum of the
+coordinate divergences (`TauCeti.klDiv_infinitePi`), is a finite sum over the support.
 
 ## Main statements
 
@@ -379,12 +380,12 @@ theorem klDiv_infinitePi_gaussianReal_of_variance_ne_zero {ι : Type*} (θ θ' :
     klDiv (Measure.infinitePi fun j ↦ gaussianReal (θ j) v)
         (Measure.infinitePi fun j ↦ gaussianReal (θ' j) v) =
       ENNReal.ofReal ((∑ j ∈ hθ.toFinset, (θ j - θ' j) ^ 2) / (2 * v)) := by
-  rw [klDiv_infinitePi _ _ hθ.toFinset fun j hj ↦ ?_]
+  rw [klDiv_infinitePi, tsum_eq_sum (s := hθ.toFinset) fun j hj ↦ ?_]
   · simp_rw [Real.klDiv_gaussianReal _ _ hv]
     rw [← ENNReal.ofReal_sum_of_nonneg fun j _ ↦ by positivity, Finset.sum_div]
   · simp only [Set.Finite.mem_toFinset, Function.mem_support, Pi.sub_apply, ne_eq,
       not_not, sub_eq_zero] at hj
-    rw [hj]
+    rw [hj, klDiv_self]
 
 /-- For `ε ≠ 0`, the relative entropy between two Gaussian sequence laws `⊗ⱼ N(θⱼ, ε²)` and
 `⊗ⱼ N(θ'ⱼ, ε²)` whose means differ in finitely many coordinates is

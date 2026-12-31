@@ -30,7 +30,9 @@ idempotents and the induced module `A ⊠ N` over them, which bordered Floer hom
 submodules `TauCeti.TypeDStructure.boxTensor` and `TauCeti.TypeDStructure.inducedModule` of the row
 vectors with `φ x * ι (idem x) = φ x`. They are the modules of this file only when the `ι (idem x)`
 act as the identity on `M` and on `A`, respectively. For other idempotents the comparison of
-`M ⊠ N` with the derived tensor product `- ⊗^L_A (A ⊠ N)` is not proved here.
+`M ⊠ N` with the derived tensor product `- ⊗^L_A (A ⊠ N)` is in
+`TauCeti.LowDimTopology.Bordered.Grading.Idempotent.DerivedTensor`, and uses that `M ⊠ N` and
+`A ⊠ N` are direct summands of `M ⊠_R N` and `A ⊠_R N`.
 
 * **The box tensor product over `R` as a functor.** A morphism `f` of DG right modules, applied to
   every entry of a row vector, is a cochain map `M ⊠_R N → M' ⊠_R N`
@@ -75,6 +77,8 @@ generators, as for the bounded models of `TauCeti.TypeDStructure.isBounded_of_lt
 
 ## Main results
 
+* `TauCeti.TypeDStructure.rowFiniteTwistedDifferential_toRowFiniteTwistingCocycle`: the differential
+  of `K_N` is the box tensor differential of `A ⊠_R N`.
 * `TauCeti.TypeDStructure.quasiIso_boxCochainFunctor_map`: for semi-free `A ⊠_R N`, a
   quasi-isomorphism of DG right modules induces a quasi-isomorphism of box tensor products over `R`.
 * `TauCeti.TypeDStructure.nonempty_localizedFunctor_boxLocalizerMorphism_iso_derivedTensor`: for
@@ -135,6 +139,24 @@ theorem wellFounded_mem_support_toRowFiniteTwistingCocycle_iff :
 end Cocycle
 
 variable [GradedAlgebra 𝒜] {h : IsDGAlgebra 𝒜 d}
+
+section Differential
+
+variable {X : Type uX} [Fintype X] {ind : X → ℤ} (N : TypeDStructure d ι X)
+  (hN : ∀ x y, N.coeff x y ∈ 𝒜 (ind y - ind x + 1))
+
+/-- On a finitely supported vector `c`, read as the row vector `c` of `A ⊠_R N`, the twisted
+differential of the twisted module of `N` is the box tensor differential of `A ⊠_R N`. -/
+theorem rowFiniteTwistedDifferential_toRowFiniteTwistingCocycle (c : X →₀ A) :
+    ⇑(rowFiniteTwistedDifferential (𝒜 := 𝒜) (d := d) (N.toRowFiniteTwistingCocycle hN).m c) =
+      N.boxDifferential d c := by
+  have := linearEquivFunOnFinite_rowFiniteTwistedDifferential (𝒜 := 𝒜) (d := d)
+    (N.toRowFiniteTwistingCocycle hN).m c
+  simp only [toRowFiniteTwistingCocycle_m] at this
+  rw [N.boxDifferential_eq_twistedDifferential 𝒜 d]
+  exact this
+
+end Differential
 
 section Box
 
@@ -293,6 +315,12 @@ theorem boxCochainFunctorIso_hom_app (M : DGRightModuleCat.{uR, uA, uM} h) :
       (boxCochainComplexIsoCoefficientCochainComplex M.isDGRightModule).hom :=
   (rfl)
 
+@[simp]
+theorem boxCochainFunctorIso_inv_app (M : DGRightModuleCat.{uR, uA, uM} h) :
+    (N.boxCochainFunctorIso h hN).inv.app M =
+      (boxCochainComplexIsoCoefficientCochainComplex M.isDGRightModule).inv :=
+  (rfl)
+
 variable {N hN}
 
 /-- **For semi-free `A ⊠_R N`, the box tensor product over `R` preserves quasi-isomorphisms.** If no
@@ -329,17 +357,6 @@ section DerivedTensor
 
 variable {X : Type (max uA uX)} [Fintype X] {ind : X → ℤ} (N : TypeDStructure d ι X)
   (hN : ∀ x y, N.coeff x y ∈ 𝒜 (ind y - ind x + 1))
-
-/-- On a finitely supported vector `c`, read as the row vector `c` of `A ⊠_R N`, the twisted
-differential of the twisted module of `N` is the box tensor differential of `A ⊠_R N`. -/
-private theorem rowFiniteTwistedDifferential_toRowFiniteTwistingCocycle (c : X →₀ A) :
-    ⇑(rowFiniteTwistedDifferential (𝒜 := 𝒜) (d := d) (N.toRowFiniteTwistingCocycle hN).m c) =
-      N.boxDifferential d c := by
-  have := linearEquivFunOnFinite_rowFiniteTwistedDifferential (𝒜 := 𝒜) (d := d)
-    (N.toRowFiniteTwistingCocycle hN).m c
-  simp only [toRowFiniteTwistingCocycle_m] at this
-  rw [N.boxDifferential_eq_twistedDifferential 𝒜 d]
-  exact this
 
 variable {D₁ D₂ : Type*} [Category* D₁] [Category* D₂]
   (L₁ : DGRightModuleCat.{uR, uA, uM} h ⥤ D₁) [L₁.IsLocalization (DGRightModuleCat.quasiIsos h)]

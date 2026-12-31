@@ -1,0 +1,54 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicTopology.SimplicialComplex.CombinatorialManifold.Realization
+public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.CWComplex.OrderedChainComplex
+public import TauCeti.AlgebraicTopology.Singular.Sphere
+
+/-!
+# Homology of combinatorial spheres
+
+This file proves that positive-degree ordered simplicial homology of a combinatorial `n`-sphere
+vanishes away from degree `n`. The proof uses the realization as a topological sphere and the
+ordered-simplicial/singular homology comparison.
+-/
+
+public section
+
+open AbstractSimplicialComplex CategoryTheory CategoryTheory.Limits
+
+universe u
+
+namespace PreAbstractSimplicialComplex
+
+variable {ι : Type u} [LinearOrder ι] {A : AbstractSimplicialComplex ι} {n q : ℕ}
+  (R : Type u) [Ring R]
+
+/-- **Positive-degree ordered simplicial homology of a combinatorial sphere vanishes away from
+the top degree.** -/
+theorem IsCombinatorialSphere.isZero_orderedSimplicialHomology_of_ne
+    (h : IsCombinatorialSphere A.toPreAbstractSimplicialComplex n) (hq : q + 1 ≠ n) :
+    IsZero ((TauCeti.orderedSimplicialChainComplex A R).homology (q + 1)) := by
+  let r : Realization A ≃ₜ
+      {x : Realization A // x.val.support ∈ A.toPreAbstractSimplicialComplex} :=
+    A.toPreAbstractSimplicialComplex.realizationRelabelingHomeomorph (Function.Embedding.refl ι)
+      (by rw [Function.Embedding.coe_refl]; exact map_id) rfl le_rfl
+  obtain ⟨s⟩ := h.nonempty_homeomorph_sphere (A := A) le_rfl
+  let e : Realization A ≃ₜ TopCat.sphere.{u} n :=
+    (r.trans s).trans (TauCeti.sphereHomeomorphTopCatSphere (by simp))
+  have hs : IsZero
+      (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) (q + 1)).obj
+        (ModuleCat.of R R)).obj (TopCat.sphere.{u} n)) :=
+    TauCeti.isZero_singularHomologyFunctor_topCatSphere_of_ne (ModuleCat.of R R) hq
+  have hr : IsZero
+      (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) (q + 1)).obj
+        (ModuleCat.of R R)).obj (TopCat.of (Realization A))) :=
+    hs.of_iso (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) (q + 1)).obj
+      (ModuleCat.of R R)).mapIso (TopCat.isoOfHomeo e))
+  exact hr.of_iso (TauCeti.orderedSimplicialHomologyIsoSingularHomology A R (q + 1))
+
+end PreAbstractSimplicialComplex
