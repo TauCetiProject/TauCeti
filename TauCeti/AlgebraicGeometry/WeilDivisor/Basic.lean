@@ -210,6 +210,12 @@ lemma pushforward_apply (f : X → Y) (D : WeilDivisor X) :
     pushforward f D = D.mapDomain f :=
   (rfl)
 
+/-- Reindexing a divisor along a bijection of points is pushforward along it: rewrite with this
+lemma to use the `pushforward` API for a reindexing. -/
+lemma domCongr_eq_pushforward (e : X ≃ Y) (D : WeilDivisor X) :
+    Finsupp.domCongr e D = pushforward e D := by
+  rw [Finsupp.domCongr_apply, Finsupp.equivMapDomain_eq_mapDomain, pushforward_apply]
+
 /-- The coefficient of the pushed-forward divisor at `y` is the sum of the coefficients over
 the fibre of `f` above `y`. -/
 lemma coeff_pushforward [DecidableEq Y] (f : X → Y) (D : WeilDivisor X) (y : Y) :
@@ -280,14 +286,6 @@ lemma pushforward_mono (f : X → Y) : Monotone (pushforward f) := fun D E h ↦
 lemma pushforward_le_pushforward_iff_of_injective {f : X → Y} (hf : Function.Injective f)
     {D E : WeilDivisor X} : pushforward f D ≤ pushforward f E ↔ D ≤ E := by
   simpa only [pushforward_apply] using Finsupp.mapDomain_le_mapDomain_iff_le hf D E
-
--- Runs before `Finsupp.domCongr_apply` expands the reindexing.
-/-- Reindexing along a bijection of points preserves and reflects the coefficientwise order. -/
-@[simp↓]
-lemma domCongr_le_domCongr_iff (e : X ≃ Y) {D E : WeilDivisor X} :
-    Finsupp.domCongr e D ≤ Finsupp.domCongr e E ↔ D ≤ E := by
-  simpa only [Finsupp.domCongr_apply, Finsupp.equivMapDomain_eq_mapDomain, pushforward_apply] using
-    pushforward_le_pushforward_iff_of_injective e.injective
 
 /-- Pull a formal divisor back along an injective map of point sets by reading its coefficients
 only at the points in the image.  For the inclusion of an open chart into a curve this is the

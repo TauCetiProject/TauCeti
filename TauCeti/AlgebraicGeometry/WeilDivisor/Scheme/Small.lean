@@ -112,8 +112,10 @@ theorem mem_support_weilDivisorEquivOfIsSmall_symm {D : SchemeWeilDivisor Y}
 effectivity. -/
 @[simp]
 theorem weilDivisorEquivOfIsSmall_le_iff {D E : SchemeWeilDivisor X} :
-    f.weilDivisorEquivOfIsSmall D ≤ f.weilDivisorEquivOfIsSmall E ↔ D ≤ E :=
-  WeilDivisor.domCongr_le_domCongr_iff _
+    f.weilDivisorEquivOfIsSmall D ≤ f.weilDivisorEquivOfIsSmall E ↔ D ≤ E := by
+  simpa only [weilDivisorEquivOfIsSmall_def, WeilDivisor.domCongr_eq_pushforward] using
+    WeilDivisor.pushforward_le_pushforward_iff_of_injective
+      f.codimensionOnePointEquivOfIsSmall.injective
 
 /-- The inverse of `weilDivisorEquivOfIsSmall f` preserves and reflects the order of Weil divisors,
 in particular effectivity. -/

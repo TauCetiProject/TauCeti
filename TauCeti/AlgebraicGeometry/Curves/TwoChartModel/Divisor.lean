@@ -145,8 +145,10 @@ theorem equivDivisor_symm_ofPoint (hxt : Transcendental k x) (P : Place k F) :
 @[simp]
 theorem equivDivisor_le_iff (hxt : Transcendental k x)
     {D E : SchemeWeilDivisor (twoChartModel hF hx)} :
-    equivDivisor hxt D ≤ equivDivisor hxt E ↔ D ≤ E :=
-  WeilDivisor.domCongr_le_domCongr_iff _
+    equivDivisor hxt D ≤ equivDivisor hxt E ↔ D ≤ E := by
+  simpa only [equivDivisor, WeilDivisor.domCongr_eq_pushforward] using
+    WeilDivisor.pushforward_le_pushforward_iff_of_injective
+      (equivPlace hxt).injective
 
 /-- `(equivDivisor hxt).symm` preserves coefficientwise inequalities. -/
 @[simp]

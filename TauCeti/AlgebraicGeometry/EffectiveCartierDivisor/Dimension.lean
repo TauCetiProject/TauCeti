@@ -154,9 +154,9 @@ theorem IsEffectiveCartier.mem_support_iff_exists_codimensionOnePoint [IsLocally
     ((Scheme.le_iff_specializes.mp hy).map I.subschemeι.continuous)
   exact (I.subschemeι.isClosedEmbedding.injective hyw).le
 
-/-- Let `φ : Y ⟶ X` be a morphism from a locally Noetherian scheme such that the inverse image of the
-closed subscheme `V(I)` is an effective Cartier divisor on `Y`. If `φ y` lies on `V(I)`, then so does
-`φ w` for some codimension-one generization `w` of `y`. -/
+/-- Let `φ : Y ⟶ X` be a morphism from a locally Noetherian scheme such that the inverse image of
+the closed subscheme `V(I)` is an effective Cartier divisor on `Y`. If `φ y` lies on `V(I)`, then so
+does `φ w` for some codimension-one generization `w` of `y`. -/
 theorem IsEffectiveCartier.exists_codimensionOnePoint_specializes_of_comap {Y : Scheme}
     [IsLocallyNoetherian Y] {φ : Y ⟶ X} (h : (I.comap φ).IsEffectiveCartier) {y : Y}
     (hy : φ y ∈ I.support) :
