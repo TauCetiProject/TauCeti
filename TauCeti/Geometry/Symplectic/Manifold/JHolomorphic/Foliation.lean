@@ -185,8 +185,8 @@ variable {N E H Y : Type*} [NormedAddCommGroup N] [NormedSpace ℝ N] [FiniteDim
 real normed space, and let `e₀` be a `C¹` chart of `(Y, J)` with `C¹` inverse, defined near
 `{0} × closedBall 0 R` in `N × ℂ`, whose slices `z ↦ e₀ (w, z)` are `J`-holomorphic. Let `Z` be a
 closed set that the slice over `0` does not meet for `ρ R ≤ ‖z‖ ≤ R`. Then there is a foliation by
-`J`-holomorphic discs in the target of `e₀`, whose leaf over `0` is `z ↦ e₀ (0, R z)`, all of whose
-leaves meet `Z` only at parameters `‖z‖ ≤ ρ`. -/
+`J`-holomorphic discs in the target of `e₀`, whose leaf over `w` is `z ↦ e₀ (θ w, R z)` for a map
+`θ : N → N` with `θ 0 = 0`, all of whose leaves meet `Z` only at parameters `‖z‖ ≤ ρ`. -/
 theorem _root_.ContMDiffOn.exists_isDiscFoliation_of_forall_notMem
     {e₀ : OpenPartialHomeomorph (N × ℂ) Y}
     (hC : ContMDiffOn 𝓘(ℝ, N × ℂ) I 1 e₀ e₀.source)
@@ -196,7 +196,9 @@ theorem _root_.ContMDiffOn.exists_isDiscFoliation_of_forall_notMem
     (hZ : IsClosed Z) {R ρ : ℝ} (hR : 0 < R) (hsrc : ∀ z : ℂ, ‖z‖ ≤ R → (0, z) ∈ e₀.source)
     (hann : ∀ z : ℂ, ρ * R ≤ ‖z‖ → ‖z‖ ≤ R → e₀ (0, z) ∉ Z) :
     ∃ e : OpenPartialHomeomorph (N × ℂ) Y, IsDiscFoliation J e ∧ e.target ⊆ e₀.target ∧
-      (∀ z, e (0, z) = e₀ (0, R • z)) ∧ ∀ w z, ‖z‖ < 1 → e (w, z) ∈ Z → ‖z‖ ≤ ρ := by
+      (∃ θ : N → N, θ 0 = 0 ∧ ∀ w z, e (w, z) = e₀ (θ w, R • z) ∧
+        (‖z‖ < 1 → (θ w, R • z) ∈ e₀.source)) ∧
+      ∀ w z, ‖z‖ < 1 → e (w, z) ∈ Z → ‖z‖ ≤ ρ := by
   -- By compactness of the closed disc, the hypotheses on the slice over `0` persist nearby.
   have htube : ∀ᶠ w in 𝓝 (0 : N), ∀ z ∈ closedBall (0 : ℂ) R,
       (w, z) ∈ e₀.source ∧ (ρ * R ≤ ‖z‖ → e₀ (w, z) ∉ Z) := by
@@ -226,7 +228,9 @@ theorem _root_.ContMDiffOn.exists_isDiscFoliation_of_forall_notMem
   have hsource : (φ.trans e₀).source = univ ×ˢ ball 0 1 := by
     rw [OpenPartialHomeomorph.trans_source, hφs, inter_eq_left]
     exact fun p hp ↦ (hφ (mem_ball_zero_iff.1 hp.2)).1
-  refine ⟨φ.trans e₀, ⟨hsource, ?_, ?_, fun w ↦ ?_⟩, fun x hx ↦ hx.1, fun z ↦ ?_,
+  refine ⟨φ.trans e₀, ⟨hsource, ?_, ?_, fun w ↦ ?_⟩, fun x hx ↦ hx.1,
+    ⟨Θ, hΘ0, fun w z ↦ ⟨by simp [hφ_apply], fun hz ↦ by
+      simpa [hφ_apply] using (hφ (p := (w, z)) hz).1⟩⟩,
     fun w z hz hzZ ↦ ?_⟩
   · have hC₁ : ContDiffOn ℝ 1 φ φ.source := (hΘ.of_le (by simp)).prodMap
       (OpenPartialHomeomorph.contDiff_unitBallBall hR).contDiffOn
@@ -240,7 +244,6 @@ theorem _root_.ContMDiffOn.exists_isDiscFoliation_of_forall_notMem
       (hhol (Θ w, z) (hball (hΘδ w) z
         (ball_subset_closedBall hz)).1).isPseudoholomorphicWithinAt
     simpa [hφ_apply] using hu.comp_add_mul hR subset_rfl
-  · simp [hφ_apply, hΘ0]
   · by_contra! hlt
     refine (hφ (p := (w, z)) hz).2 ?_ hzZ
     rw [hφ_apply, hnorm, mul_comm]
@@ -336,10 +339,13 @@ theorem exists_isDiscFoliation_and_norm_le (hE : 4 ≤ finrank ℝ E)
       mem_ball_zero_iff.2 ((mem_closedBall_zero_iff.1 hz.1).lt_of_ne fun h ↦
         hRn ⟨z, ⟨hsrc z h.le, hz.2⟩, h⟩)
   have hρ : r / R < 1 := (div_lt_one hR).2 hrR
-  obtain ⟨e, he, het, he0', hT⟩ := hC.exists_isDiscFoliation_of_forall_notMem hC' hhol hZc hR hsrc
+  obtain ⟨e, he, het, ⟨θ, hθ0, hθ⟩, hT⟩ :=
+    hC.exists_isDiscFoliation_of_forall_notMem hC' hhol hZc hR hsrc
     (ρ := r / R) fun z hz hzR hzZ ↦ by
       rw [div_mul_cancel₀ _ hR.ne'] at hz
       exact hz.not_gt (mem_ball_zero_iff.1 (hr ⟨mem_closedBall_zero_iff.2 hzR, hzZ⟩))
+  have he0' (z : ℂ) : e (0, z) = e₀ (0, R • z) := by
+    rw [(hθ 0 z).1, hθ0]
   refine ⟨e, he, ?_, het.trans htgt, ?_, _, hρ, hT⟩
   · rw [← Prod.mk_zero_zero, he0' 0, smul_zero, Prod.mk_zero_zero, he0]
   · refine (hcount.preimage (smul_right_injective ℂ hR.ne')).mono fun z hz ↦ ?_
