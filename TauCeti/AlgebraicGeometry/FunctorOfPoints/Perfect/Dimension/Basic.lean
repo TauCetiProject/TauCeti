@@ -334,4 +334,9 @@ theorem dimension_toFunctor_eq_of_bijOn {S : Subfunctor G} {T : Subfunctor F} (f
 theorem dimension_congr (e : F ≅ G) : dimension F = dimension G :=
   dimension_eq_of_equiv (fun K _ ↦ (e.app K).toEquiv) fun _ _ _ _ φ x ↦ e.hom.naturality_apply φ x
 
+/-- The largest subfunctor of `F` has the dimension of `F`. -/
+@[simp]
+theorem dimension_toFunctor_top : dimension (⊤ : Subfunctor F).toFunctor = dimension F :=
+  dimension_congr (asIso (⊤ : Subfunctor F).ι)
+
 end TauCeti.FunctorOfPoints.Perfect

@@ -31,7 +31,8 @@ bound the dimension of a functor over `F` from below by the dimensions of the fi
 * `TauCeti.FunctorOfPoints.Perfect.IsLocallyCorepresentable.preservesFieldIntersections`: perfect
   schemes preserve intersections of fields.
 * `TauCeti.FunctorOfPoints.Perfect.PreservesFieldIntersections.of_isFieldwiseEmbedding`,
-  `TauCeti.FunctorOfPoints.Perfect.PreservesFieldIntersections.pi`: the property passes to loci
+  `TauCeti.FunctorOfPoints.Perfect.PreservesFieldIntersections.pi`,
+  `TauCeti.FunctorOfPoints.Perfect.PreservesFieldIntersections.prod`: the property passes to loci
   defined by conditions on field points, and to products.
 * `TauCeti.FunctorOfPoints.Perfect.PreservesFieldIntersections.exists_map_eq_of_isPullback`: the
   field over which the common point is defined can be taken to be the intersection.
@@ -130,6 +131,26 @@ theorem pi {ι : Type*} {F : ι → PerfectFpAlgCat.{w} p R ⥤ Type v}
       (hF i).exists_map_eq_of_isPullback hK hL hM hαβ (x := x i) (y := y i) (by
         rw [← FunctorToTypes.pi_map_apply, h, FunctorToTypes.pi_map_apply])
     exact ⟨P, hP, α, β, z, hαβ.w, funext hx, funext hy⟩
+
+/-- The product of two functors which preserve intersections of fields preserves them. -/
+theorem prod {F G : PerfectFpAlgCat.{w} p R ⥤ Type v} (hF : PreservesFieldIntersections F)
+    (hG : PreservesFieldIntersections G) :
+    PreservesFieldIntersections (FunctorToTypes.prod F G) where
+  exists_map_eq {K L M} hK hL hM φ ψ x y h := by
+    have := hM.nontrivial
+    obtain ⟨P, hP, α, β, hαβ, -⟩ := PerfectFpAlgCat.exists_isField_isPullback hK hL φ ψ
+    -- By definition, maps act on pairs componentwise.
+    obtain ⟨a, hx₁, hy₁⟩ := hF.exists_map_eq_of_isPullback hK hL hM hαβ (Prod.ext_iff.1 h).1
+    obtain ⟨b, hx₂, hy₂⟩ := hG.exists_map_eq_of_isPullback hK hL hM hαβ (Prod.ext_iff.1 h).2
+    exact ⟨P, hP, α, β, (a, b), hαβ.w, Prod.ext hx₁ hx₂, Prod.ext hy₁ hy₂⟩
+
+/-- A constant functor preserves intersections of fields. -/
+theorem const (X : Type v) :
+    PreservesFieldIntersections ((Functor.const (PerfectFpAlgCat.{w} p R)).obj X) where
+  exists_map_eq {K L M} hK hL hM φ ψ x y h := by
+    have := hM.nontrivial
+    obtain ⟨P, hP, α, β, hαβ, -⟩ := PerfectFpAlgCat.exists_isField_isPullback hK hL φ ψ
+    exact ⟨P, hP, α, β, x, hαβ.w, rfl, h⟩
 
 end PreservesFieldIntersections
 
