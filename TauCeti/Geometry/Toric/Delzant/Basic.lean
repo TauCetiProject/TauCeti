@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Convex.KreinMilman
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import TauCeti.Algebra.Module.Primitive.Basic
 public import TauCeti.Analysis.Convex.Polyhedron.Extreme
+import TauCeti.Analysis.Convex.Polyhedron.Bounded
 
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import Mathlib.LinearAlgebra.Dimension.OrzechProperty
@@ -418,33 +419,17 @@ theorem eq_zero_of_isBounded_facetPolyhedron
     (hb : Bornology.IsBounded (facetPolyhedron i u c)) {x : StrongDual ℝ V}
     (hx : x ∈ facetPolyhedron i u c) {f : StrongDual ℝ V} (hf : ∀ j, 0 ≤ f (i (u j))) :
     f = 0 := by
-  by_contra h
-  obtain ⟨C, hC⟩ := hb.exists_norm_le
-  have hC₀ : 0 ≤ C := (norm_nonneg x).trans (hC x hx)
-  have hf₀ : 0 < ‖f‖ := norm_pos_iff.2 h
-  set t : ℝ := (2 * C + 1) / ‖f‖ with ht
-  have ht₀ : 0 ≤ t := by positivity
-  have hmem : x + t • f ∈ facetPolyhedron i u c := mem_facetPolyhedron.2 fun j ↦ by
-    have := mem_facetPolyhedron.1 hx j
-    simp only [add_apply, smul_apply, smul_eq_mul]
-    linarith [mul_nonneg ht₀ (hf j)]
-  have htf : ‖t • f‖ = 2 * C + 1 := by
-    rw [norm_smul, Real.norm_of_nonneg ht₀, ht, div_mul_cancel₀ _ hf₀.ne']
-  have := norm_sub_le (x + t • f) x
-  rw [add_sub_cancel_left, htf] at this
-  linarith [hC x hx, hC _ hmem]
+  rw [facetPolyhedron_eq_polyhedron] at hb hx
+  exact eq_zero_of_isBounded_polyhedron hb hx fun j ↦ by simpa using hf j
 
 /-- A nonempty bounded polyhedron cut out by finitely many facet normals lives in a
 finite-dimensional space. -/
 theorem finiteDimensional_of_isBounded_facetPolyhedron [Finite ι]
     (hb : Bornology.IsBounded (facetPolyhedron i u c)) (hne : (facetPolyhedron i u c).Nonempty) :
     FiniteDimensional ℝ V := by
-  obtain ⟨x, hx⟩ := hne
-  -- A functional annihilating every normal vanishes, so `V*` embeds into `ℝ^ι`.
-  have hinj : Function.Injective (LinearMap.pi (facetPairing i u)) :=
-    LinearMap.ker_eq_bot.1 <| (Submodule.eq_bot_iff _).2 fun f hf ↦
-      eq_zero_of_isBounded_facetPolyhedron hb hx fun j ↦ (congrFun hf j).ge
-  exact SeparatingDual.finiteDimensional_strongDual_iff.1 (FiniteDimensional.of_injective _ hinj)
+  rw [facetPolyhedron_eq_polyhedron] at hb hne
+  have := finiteDimensional_of_isBounded_polyhedron hb hne
+  exact SeparatingDual.finiteDimensional_strongDual_iff.1 this
 
 /-- A facet polyhedron is nonempty as soon as it is nonempty whenever there is a constraint,
 since with no constraints it is all of `V*`. -/
@@ -538,47 +523,6 @@ theorem nonempty : (facetPolyhedron i u c).Nonempty :=
   nonempty_facetPolyhedron_of_nonempty_imp fun ⟨j⟩ ↦
     let ⟨x, hx, _⟩ := hΔ.irredundant j; ⟨x, hx⟩
 
-/-- **The facet normals of a Delzant polytope are nonzero.** `IsDelzant.isPrimitive` gives more. -/
-theorem ne_zero (j : ι) : u j ≠ 0 := fun h0 ↦ by
-  obtain ⟨x, -, hxj⟩ := hΔ.irredundant j
-  have hcj : c j = 0 := by
-    have := (mem_activeSet.1 (hxj ▸ mem_singleton j) : facetPairing i u j x = c j)
-    simpa [h0] using this.symm
-  -- If `u j = 0`, the constraint `j` is active everywhere, so by irredundancy `j` is the only
-  -- facet.
-  have hall : ∀ k, k = j := fun k ↦ by
-    obtain ⟨y, -, hyk⟩ := hΔ.irredundant k
-    have hjy : j ∈ activeSet (facetPairing i u) c y := by simp [mem_activeSet, h0, hcj]
-    rw [hyk] at hjy
-    exact (mem_singleton_iff.1 hjy).symm
-  have : Subsingleton ι := ⟨fun a b ↦ (hall a).trans (hall b).symm⟩
-  -- Then the polyhedron is all of `V*`, which is bounded only if `V* = 0`.
-  have hP : facetPolyhedron i u c = univ := eq_univ_of_forall fun y ↦
-    mem_facetPolyhedron.2 fun k ↦ by simp [Subsingleton.elim k j, h0, hcj]
-  have hbd : Bornology.IsBounded (univ : Set (StrongDual ℝ V)) := hP ▸ hΔ.isBounded
-  have hsub : Subsingleton (StrongDual ℝ V) := by
-    classical
-    by_contra! h
-    exact NormedSpace.unbounded_univ ℝ (StrongDual ℝ V) hbd
-  -- The vertex `0` then has the active normal `u j = 0` in a basis of `N`, which is absurd.
-  have hext : (0 : StrongDual ℝ V) ∈ (facetPolyhedron i u c).extremePoints ℝ :=
-    mem_extremePoints.2
-      ⟨hP ▸ mem_univ _, fun _ _ _ _ _ ↦ ⟨Subsingleton.elim _ _, Subsingleton.elim _ _⟩⟩
-  obtain ⟨b, hb⟩ := hΔ.isSmoothVertex 0 hext
-  have hj : j ∈ activeSet (facetPairing i u) c 0 := by simp [mem_activeSet, hcj]
-  exact b.ne_zero ⟨j, hj⟩ ((hb ⟨j, hj⟩).trans h0)
-
-/-- For an injective lattice map, the facet pairings of a Delzant polytope are nonzero. -/
-theorem facetPairing_ne_zero (hi : Function.Injective i) (j : ι) : facetPairing i u j ≠ 0 :=
-  facetPairing_eq_zero_iff.not.2 ((map_ne_zero_iff i hi).2 (hΔ.ne_zero j))
-
-/-- **A Delzant polytope has a point on none of its facets.** For an injective lattice map, some
-point of a Delzant polytope lies on none of its facets (no facet inequality is an equality
-there). -/
-theorem exists_activeSet_eq_empty (hi : Function.Injective i) :
-    ∃ x ∈ facetPolyhedron i u c, activeSet (facetPairing i u) c x = ∅ :=
-  exists_activeSet_eq_empty_of_irredundant hΔ.irredundant (hΔ.facetPairing_ne_zero hi)
-
 /-- A Delzant polytope lives in a finite-dimensional space. -/
 theorem finiteDimensional : FiniteDimensional ℝ V :=
   finiteDimensional_of_isBounded_facetPolyhedron hΔ.isBounded hΔ.nonempty
@@ -612,6 +556,21 @@ theorem isPrimitive (j : ι) : IsPrimitive (u j) := by
   obtain ⟨x, hx, hj⟩ := hΔ.exists_mem_extremePoints_mem_activeSet j
   obtain ⟨b, hb⟩ := hΔ.isSmoothVertex x hx
   simpa only [hb] using b.isPrimitive ⟨j, hj⟩
+
+/-- The facet normals of a Delzant polytope are nonzero. -/
+theorem ne_zero (j : ι) : u j ≠ 0 :=
+  (hΔ.isPrimitive j).ne_zero
+
+/-- For an injective lattice map, the facet pairings of a Delzant polytope are nonzero. -/
+theorem facetPairing_ne_zero (hi : Function.Injective i) (j : ι) : facetPairing i u j ≠ 0 :=
+  facetPairing_eq_zero_iff.not.2 ((map_ne_zero_iff i hi).2 (hΔ.ne_zero j))
+
+/-- **A Delzant polytope has a point on none of its facets.** For an injective lattice map, some
+point of a Delzant polytope lies on none of its facets (no facet inequality is an equality
+there). -/
+theorem exists_activeSet_eq_empty (hi : Function.Injective i) :
+    ∃ x ∈ facetPolyhedron i u c, activeSet (facetPairing i u) c x = ∅ :=
+  exists_activeSet_eq_empty_of_irredundant hΔ.irredundant (hΔ.facetPairing_ne_zero hi)
 
 /-- Every facet normal of a Delzant polytope in a lattice of rank `n + 1` is the first vector of a
 lattice basis indexed by `Fin (n + 1)`: the normals of the facets through a vertex on that facet,

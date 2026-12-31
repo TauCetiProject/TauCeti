@@ -942,7 +942,7 @@ theorem finrank_delzantQuotientModelSpace :
       finrank ℝ (kernelTorusOrbitTangent i u x) := by
     rw [← hrange, LinearMap.finrank_range_of_inj fun v w h ↦ Subtype.ext (hD h)]
   have hO := hΔ.finrank_kernelTorusOrbitTangent hi x.property
-  have hdim := hΔ.finrank_ker_linearCombination_real_add_finrank hi
+  have hdim := hΔ.finrank_ker_linearCombination_real_add_finrank
   rw [hker, hO] at hrn
   have h1 : finrank ℝ (TangentSpace 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ) x) =
       Fintype.card ι + finrank ℝ V :=

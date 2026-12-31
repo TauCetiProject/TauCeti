@@ -115,26 +115,11 @@ private theorem le_apply_iff_div_le_one {k : ι} (hk : c k < x₀ (i (u k))) :
 /-- A bounded polyhedron containing `x₀` contains no ray from `x₀`: if every constraint is
 nondecreasing from `x₀` towards `y`, then `y = x₀`. -/
 private theorem eq_of_forall_apply_sub_le_zero (hb : Bornology.IsBounded (facetPolyhedron i u c))
-    (hx₀ : x₀ ∈ facetPolyhedron i u c) (hy : ∀ k, (x₀ - y) (i (u k)) ≤ 0) : y = x₀ := by
-  obtain ⟨R, hR⟩ := isBounded_iff_forall_norm_le.1 hb
-  -- Every point `x₀ + t (y - x₀)`, `t ≥ 0`, lies in the polyhedron.
-  have hray (t : ℝ) (ht : 0 ≤ t) : x₀ + t • (y - x₀) ∈ facetPolyhedron i u c := by
-    refine mem_facetPolyhedron.2 fun k ↦ ?_
-    have h0 := mem_facetPolyhedron.1 hx₀ k
-    have h1 := hy k
-    simp only [sub_apply] at h1
-    simp only [add_apply, smul_apply, sub_apply, smul_eq_mul]
-    nlinarith
-  by_contra hne
-  have hpos : 0 < ‖y - x₀‖ := norm_pos_iff.2 (sub_ne_zero.2 hne)
-  set t := (R + ‖x₀‖ + 1) / ‖y - x₀‖
-  have hR0 : 0 ≤ R := (norm_nonneg _).trans (hR _ hx₀)
-  have ht : 0 ≤ t := div_nonneg (by linarith [norm_nonneg x₀]) hpos.le
-  have h1 := hR _ (hray t ht)
-  have h2 : ‖t • (y - x₀)‖ ≤ ‖x₀ + t • (y - x₀)‖ + ‖x₀‖ := by
-    simpa using norm_sub_le (x₀ + t • (y - x₀)) x₀
-  rw [norm_smul, Real.norm_of_nonneg ht, div_mul_cancel₀ _ hpos.ne'] at h2
-  linarith
+    (hx₀ : x₀ ∈ facetPolyhedron i u c) (hy : ∀ k, (x₀ - y) (i (u k)) ≤ 0) : y = x₀ :=
+  sub_eq_zero.1 <| eq_zero_of_isBounded_facetPolyhedron hb hx₀ fun k ↦ by
+    have := hy k
+    simp only [sub_apply] at this ⊢
+    linarith
 
 /-! ### The pyramid decomposition -/
 

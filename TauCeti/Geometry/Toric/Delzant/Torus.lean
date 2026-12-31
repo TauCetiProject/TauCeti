@@ -1003,6 +1003,17 @@ section Delzant
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
   {i : N →+ V} {u : ι → N} {c : ι → ℝ}
 
+omit [Fintype ι] in
+/-- The real span of the lattice of a Delzant polytope is all of `V`, since the real normals
+already span it. -/
+private theorem IsDelzant.span_range_eq_top [Finite ι] (hΔ : IsDelzant i u c) :
+    Submodule.span ℝ (Set.range i) = ⊤ := by
+  have := Fintype.ofFinite ι
+  have h := LinearMap.range_eq_top.2
+    (surjective_linearCombination_real_of_isBounded hΔ.isBounded hΔ.nonempty)
+  rw [Fintype.range_linearCombination] at h
+  exact top_unique <| h ▸ Submodule.span_mono (Set.range_comp_subset_range u i)
+
 namespace IsDelzant
 
 variable (hΔ : IsDelzant i u c)
@@ -1021,16 +1032,15 @@ theorem isConnected_ker_facetTorusHom (p : ℝ) :
   Toric.isConnected_ker_facetTorusHom hΔ.surjective_linearCombination
 
 /-- The homomorphism `facetTorusHom` of a Delzant polytope is surjective. -/
-theorem surjective_facetTorusHom (hi : IsIntegralLattice i) (p : ℝ) :
-    Function.Surjective (facetTorusHom i u p) :=
-  Toric.surjective_facetTorusHom hi.span_range_eq_top hΔ.surjective_linearCombination
+theorem surjective_facetTorusHom (p : ℝ) : Function.Surjective (facetTorusHom i u p) :=
+  Toric.surjective_facetTorusHom hΔ.span_range_eq_top hΔ.surjective_linearCombination
 
 /-- The kernel `𝔫` of `β_ℝ` for a Delzant polytope with `d` facets in a space of dimension `n`
 has dimension `d - n`. -/
-theorem finrank_ker_linearCombination_real_add_finrank (hi : IsIntegralLattice i) :
+theorem finrank_ker_linearCombination_real_add_finrank :
     Module.finrank ℝ (LinearMap.ker (Fintype.linearCombination ℝ fun j ↦ i (u j))) +
       Module.finrank ℝ V = Fintype.card ι :=
-  Toric.finrank_ker_linearCombination_real_add_finrank hi.span_range_eq_top
+  Toric.finrank_ker_linearCombination_real_add_finrank hΔ.span_range_eq_top
     hΔ.surjective_linearCombination
 
 end IsDelzant
