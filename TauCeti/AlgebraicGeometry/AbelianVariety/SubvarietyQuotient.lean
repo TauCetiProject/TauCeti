@@ -92,12 +92,6 @@ open scoped Hom
 
 variable {K : Type u} [Field K] {A B C D Q : AbelianVariety K}
 
-/-- The dimension of an abelian variety is finite, so it can be cancelled in sums. -/
-private theorem dim_add_cancel (A : AbelianVariety K) {x y : WithBot ℕ∞}
-    (h : A.dim + x = A.dim + y) : x = y := by
-  rw [← finrank_tangentSpace_eq_dim A] at h
-  exact ENat.WithBot.natCast_add_cancel.mp h
-
 /-! ### Surjective homomorphisms with a given kernel -/
 
 section Kernel
@@ -295,7 +289,7 @@ theorem dim_add_dim_of_isPullback [Surjective (Hom.toSchemeHom q)]
   obtain ⟨e, -, -⟩ := existsUnique_iso_comp_eq_of_isPullback h h'
   rw [(isIsogeny_of_isIso e.hom).dim_eq, hdim]
 
-/-- **Quotients by abelian subvarieties commute with field extension.** If `C` is the
+/-- **Scheme-theoretic kernels commute with field extension.** If an abelian variety `C` is the
 scheme-theoretic kernel of `q : B ⟶ Q`, then `C_L` is the scheme-theoretic kernel of
 `q_L : B_L ⟶ Q_L` for every field extension `L / K`. -/
 theorem isPullback_toOverHom_baseChange (L : Type u) [Field L] [Algebra K L]
@@ -311,10 +305,10 @@ theorem isPullback_toOverHom_baseChange (L : Type u) [Field L] [Algebra K L]
   · rw [Iso.symm_hom, Iso.eq_inv_comp, ← cancel_mono (eqToHom (baseChange_toOver Q L))]
     simp [F]
 
-/-- **The quotient as an isogeny quotient of a complement.** Let `q : B ⟶ Q` be a surjective
-homomorphism of abelian varieties with scheme-theoretic kernel `i : C ⟶ B`, and `j : D ⟶ B` a
-homomorphism for which the addition map `C × D ⟶ B` is an isogeny. Then `j ≫ q : D ⟶ Q` is an
-isogeny. Its kernel is given by `isPullback_snd_comp_of_isPullback`. -/
+/-- **The quotient homomorphism restricts to an isogeny on a complement.** Let `q : B ⟶ Q` be a
+surjective homomorphism of abelian varieties with scheme-theoretic kernel `i : C ⟶ B`, and
+`j : D ⟶ B` a homomorphism for which the addition map `C × D ⟶ B` is an isogeny. Then
+`j ≫ q : D ⟶ Q` is an isogeny. Its kernel is given by `isPullback_snd_comp_of_isPullback`. -/
 theorem isIsogeny_comp_of_isPullback [Surjective (Hom.toSchemeHom q)]
     (h : IsPullback (Hom.toOverHom i) (toUnit C.toOver) (Hom.toOverHom q) η[Q.toOver])
     {j : D ⟶ B} (hj : IsIsogeny ((prod.fst C D ≫ i) * (prod.snd C D ≫ j))) :
@@ -331,7 +325,7 @@ theorem isIsogeny_comp_of_isPullback [Surjective (Hom.toSchemeHom q)]
     rw [hq, Hom.toSchemeHom_comp] at hs
     exact Surjective.of_comp (Hom.toSchemeHom (prod.snd C D)) _
   refine isIsogeny_of_surjective_of_dim_eq (j ≫ q) ?_
-  exact dim_add_cancel C (by rw [← dim_prod, hj.dim_eq, dim_add_dim_of_isPullback h])
+  exact C.dim_add_cancel.mp (by rw [← dim_prod, hj.dim_eq, dim_add_dim_of_isPullback h])
 
 end IsPullback
 
@@ -408,7 +402,7 @@ theorem isIso_subvarietyQuotientπ_iff : IsIso (subvarietyQuotientπ i) ↔ C.di
   refine ⟨fun _ ↦ ?_, fun hC ↦ ?_⟩
   · have hdim := dim_add_dim_subvarietyQuotient i
     rw [(isIsogeny_of_isIso (subvarietyQuotientπ i)).dim_eq, add_comm] at hdim
-    exact dim_add_cancel _ (hdim.trans (add_zero _).symm)
+    exact (dim_add_cancel _).mp (hdim.trans (add_zero _).symm)
   · have hi : i ≫ 𝟙 B = 1 := ((isZero_iff_dim_eq_zero C).mpr hC).eq_of_src _ _
     exact ⟨subvarietyQuotientDesc i (𝟙 B) hi, subvarietyQuotientπ_desc i _ hi, by ext; simp⟩
 
@@ -420,7 +414,7 @@ theorem dim_subvarietyQuotient_eq_zero_iff : (subvarietyQuotient i).dim = 0 ↔ 
     rw [hQ, add_zero] at hdim
     exact (dim_lt_of_isClosedImmersion_of_not_isIso i hi).ne hdim
   · rw [(isIsogeny_of_isIso i).dim_eq] at hdim
-    exact dim_add_cancel B (hdim.trans (add_zero _).symm)
+    exact B.dim_add_cancel.mp (hdim.trans (add_zero _).symm)
 
 end Quotient
 
