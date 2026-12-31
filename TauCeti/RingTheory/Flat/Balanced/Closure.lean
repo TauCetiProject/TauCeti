@@ -37,7 +37,6 @@ Modules in different universes are first lifted to a common one: flatness is inv
 ## Main results
 
 * `TauCeti.Module.BalancedFlat.ulift_iff`: a module is flat exactly when its universe lift is.
-* `TauCeti.Module.BalancedFlat.equiv_iff`: flatness is invariant under linear equivalence.
 * `TauCeti.Module.BalancedFlat.directSum_iff`: a direct sum is flat exactly when every summand is.
 * `TauCeti.Module.balancedFlat_iff_of_exact`: two out of three in an exact sequence with flat
   last term.
@@ -61,8 +60,7 @@ open scoped DirectSum
 
 namespace TauCeti.Module
 
-variable {A : Type u} [Ring A] {M : Type v} {N : Type w} [AddCommGroup M] [Module A M]
-  [AddCommGroup N] [Module A N]
+variable {A : Type u} [Ring A] {M : Type v} [AddCommGroup M] [Module A M]
 
 namespace BalancedFlat
 
@@ -92,10 +90,6 @@ theorem ulift_iff : BalancedFlat A (ULift.{w} M) ↔ BalancedFlat A M := by
 /-- The universe lift of a flat module is flat. -/
 instance ulift [BalancedFlat A M] : BalancedFlat A (ULift.{w} M) :=
   ulift_iff.2 inferInstance
-
-/-- Flatness is invariant under linear equivalence. -/
-theorem equiv_iff (e : M ≃ₗ[A] N) : BalancedFlat A M ↔ BalancedFlat A N :=
-  ⟨fun _ ↦ of_linearEquiv e.symm, fun _ ↦ of_linearEquiv e⟩
 
 section DirectSum
 

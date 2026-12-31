@@ -40,7 +40,8 @@ For a right module `N`, a left module over `Aᵐᵒᵖ`, the criterion shows tha
 (`TauCeti.Module.balancedFlat_mulOpposite_of_injective_lTensor`).
 
 The criterion also shows that a retract of a flat module is flat
-(`TauCeti.Module.BalancedFlat.of_retract`), and that `A` is flat as a left module.
+(`TauCeti.Module.BalancedFlat.of_retract`), so that flatness is invariant under linear equivalence
+(`TauCeti.Module.BalancedFlat.equiv_iff`), and that `A` is flat as a left module.
 
 ## Implementation notes
 
@@ -184,6 +185,11 @@ theorem of_retract {N : Type*} [AddCommGroup N] [Module A N] [BalancedFlat A M] 
 theorem of_linearEquiv {N : Type*} [AddCommGroup N] [Module A N] [BalancedFlat A M]
     (e : N ≃ₗ[A] M) : BalancedFlat A N :=
   of_retract e.toLinearMap e.symm.toLinearMap (LinearMap.ext e.symm_apply_apply)
+
+/-- Flatness is invariant under linear equivalence. -/
+theorem equiv_iff {N : Type*} [AddCommGroup N] [Module A N] (e : M ≃ₗ[A] N) :
+    BalancedFlat A M ↔ BalancedFlat A N :=
+  ⟨fun _ ↦ of_linearEquiv e.symm, fun _ ↦ of_linearEquiv e⟩
 
 /-- Let `p` be a map from a free module to a flat module, and let `p x = 0`. Then `p` factors
 through a map `q` to a free module with `q x = 0`. Its analogue for a commutative ring and
