@@ -43,14 +43,16 @@ Here `W` can be any module over any base ring. If `W` is a finite-dimensional ve
 field, the product is a partial flag variety of a product of general linear groups if every `d i` is
 at most `dim W`, and it is empty otherwise.
 
-For the data of an EL datum with a splitting field, this property is proved in
-`TauCeti.AlgebraicGeometry.LocalModel.Naive.Splitting`.
-
 If a datum without forms over `R` becomes split over an `R`-algebra `K`, again with at least one
 step and `m ≥ 1`, the fibre product of its naive local model with `Spec K` is that product of
 Grassmannians
 (`TauCeti.AlgebraicGeometry.NaiveModelDatum.IsSplit.isPullback_flagGrassmannianProduct`). For `R` a
 discrete valuation ring and `K` its fraction field, this is the generic fibre.
+
+The naive local model datum of an EL datum satisfies `IsSplit` after base change to a field which
+splits the algebra of the EL datum
+(`TauCeti.ELDatum.exists_isSplit_naiveModelDatum_standard` in
+`TauCeti.AlgebraicGeometry.LocalModel.Naive.Splitting`).
 
 The points of a split datum with duality conditions are described in the same way
 (`TauCeti.AlgebraicGeometry.NaiveModelDatum.IsSplit.pointsEquiv`). The resulting scheme is treated

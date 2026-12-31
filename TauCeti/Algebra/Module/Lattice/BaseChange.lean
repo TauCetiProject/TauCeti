@@ -10,7 +10,6 @@ public import TauCeti.Algebra.Module.Lattice
 import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
 import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.LinearAlgebra.TensorProduct.Rearrange
-import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
@@ -40,9 +39,7 @@ coefficient endomorphisms of `R` and `S` are surjective.
 
 If a free lattice `S` over `O` is first extended to an `O`-algebra `R`, and the result to an
 `R`-algebra `L` over `K`, one obtains the scalar extension of the ambient space from `K` to `L`,
-naturally in `S` (`Submodule.baseChangeBaseChangeEquiv`). For any submodule `S` that spans the
-ambient space over `K`, generators of `S` over `O` give generators of this scalar extension over `L`
-(`Submodule.span_range_one_tmul_eq_top`).
+naturally in `S` (`Submodule.baseChangeBaseChangeEquiv`).
 -/
 
 public section
@@ -255,19 +252,5 @@ theorem baseChangeBaseChangeEquiv_baseChange {V' : Type*} [AddCommGroup V'] [Mod
     LinearMap.congr_fun this x
   ext v
   simp [h]
-
-/-- If the `O`-submodule `S` spans `W` over `K`, elements `b k` which generate `S` over `O` give a
-spanning family `1 ⊗ b k` of `L ⊗[K] W` over every `K`-algebra `L`. In particular this holds for the
-full lattices and for the orders of a `K`-algebra. -/
-theorem span_range_one_tmul_eq_top {O K W κ : Type*} [CommSemiring O] [CommSemiring K]
-    [Algebra O K] [AddCommMonoid W] [Module O W] [Module K W] [IsScalarTower O K W] (L : Type*)
-    [Semiring L] [Algebra K L] {S : Submodule O W} (hS : span K (S : Set W) = ⊤) {b : κ → S}
-    (hb : span O (Set.range b) = ⊤) :
-    span L (Set.range fun k ↦ (1 : L) ⊗ₜ[K] (b k : W)) = ⊤ := by
-  have h : span O (Set.range fun k ↦ (b k : W)) = S := by
-    have := congrArg (map S.subtype) hb
-    rwa [map_span, ← Set.range_comp, map_top, range_subtype] at this
-  refine TauCeti.span_one_tmul_eq_top ?_
-  rw [← span_span_of_tower O, h, hS]
 
 end Submodule

@@ -12,6 +12,7 @@ public import TauCeti.Algebra.CentralSimple.SemisimpleSplitting
 
 import TauCeti.Algebra.Matrix.Pi
 import TauCeti.LinearAlgebra.Matrix.Module.Pi
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Span
 
 /-!
 # The generic fibre of the naive local model of an EL datum

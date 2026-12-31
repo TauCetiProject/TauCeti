@@ -13,6 +13,9 @@ import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 
 If the ranges of a family of linear maps span the target, a set containing the images of
 spanning sets under the base-changed maps spans the base-changed target.
+
+If an `O`-submodule `S` spans `W` over an `O`-algebra `K`, generators of `S` over `O` give
+generators of `L ⊗[K] W` over every `K`-algebra `L` (`Submodule.span_range_one_tmul_eq_top`).
 -/
 
 public section
@@ -39,3 +42,21 @@ theorem span_eq_top_of_mapsTo_baseChange {R A ι : Type*} [CommSemiring R] [Semi
   simpa only [LinearMap.baseChange_tmul] using Submodule.mapsTo_span (hf i) hx
 
 end TauCeti
+
+namespace Submodule
+
+/-- If the `O`-submodule `S` spans `W` over `K`, elements `b k` which generate `S` over `O` give a
+spanning family `1 ⊗ b k` of `L ⊗[K] W` over every `K`-algebra `L`. In particular this holds for the
+full lattices and for the orders of a `K`-algebra. -/
+theorem span_range_one_tmul_eq_top {O K W κ : Type*} [CommSemiring O] [CommSemiring K]
+    [Algebra O K] [AddCommMonoid W] [Module O W] [Module K W] [IsScalarTower O K W] (L : Type*)
+    [Semiring L] [Algebra K L] {S : Submodule O W} (hS : span K (S : Set W) = ⊤) {b : κ → S}
+    (hb : span O (Set.range b) = ⊤) :
+    span L (Set.range fun k ↦ (1 : L) ⊗ₜ[K] (b k : W)) = ⊤ := by
+  have h : span O (Set.range fun k ↦ (b k : W)) = S := by
+    have := congrArg (map S.subtype) hb
+    rwa [map_span, ← Set.range_comp, map_top, range_subtype] at this
+  refine TauCeti.span_one_tmul_eq_top ?_
+  rw [← span_span_of_tower O, h, hS]
+
+end Submodule
