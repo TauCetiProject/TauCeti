@@ -8,10 +8,10 @@ module
 public import TauCeti.Analysis.Matrix.Entropy
 import TauCeti.Analysis.Matrix.Entropy.DataProcessing
 import TauCeti.Analysis.Matrix.Entropy.Isometry
+import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 import TauCeti.LinearAlgebra.Matrix.MulVec.Kernel
-import TauCeti.LinearAlgebra.Matrix.PosSemidef
 import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 
 /-!
@@ -117,8 +117,7 @@ private theorem PosSemidef.relativeEntropy_kronecker_partialTrace_of_diagonal
       exact (Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ hnn (i, q.2)).1 hq q.1 (Finset.mem_univ _)
   have hcol (q : ι × κ) (hq : a q.1 = 0 ∨ b q.2 = 0) (r : ι × κ) : ρ r q = 0 := by
     have hqq : ρ q q = 0 := by rw [← hρ.1.coe_re_apply_self, hdiag q hq, RCLike.ofReal_zero]
-    exact add_self_eq_zero.1
-      (hρ.add_apply_eq_zero_of_two_rows q q r (by rw [hqq, add_zero]) (by rw [hqq, add_zero]))
+    exact hρ.eq_zero_of_apply_self_eq_zero_right hqq
   have hD : ρ.partialTraceRight ⊗ₖ ρ.partialTraceLeft =
       diagonal fun q : ι × κ ↦ ((a q.1 * b q.2 : ℝ) : 𝕜) := by
     rw [ha, hb, diagonal_kronecker_diagonal]

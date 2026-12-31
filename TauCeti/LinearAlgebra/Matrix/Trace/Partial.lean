@@ -181,8 +181,11 @@ theorem partialTraceRight_one_kronecker_mul_comm [DecidableEq m] (B : Matrix p n
     partialTraceRight (((1 : Matrix m m R) ⊗ₖ B) * Z) =
       partialTraceRight (Z * ((1 : Matrix m m R) ⊗ₖ B)) := by
   ext i j
-  simpa [Matrix.mul_apply, Fintype.sum_prod_type, Matrix.one_apply, mul_comm (B _ _)] using
-    Finset.sum_comm (β := R)
+  simp only [partialTraceRight_apply, Matrix.mul_apply, kroneckerMap_apply, Matrix.one_apply,
+    ite_mul, one_mul, zero_mul, mul_ite, mul_zero, Fintype.sum_prod_type, Finset.sum_ite_irrel,
+    Finset.sum_const_zero, Finset.sum_ite_eq, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
+  exact Finset.sum_comm.trans
+    (Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _)
 
 /-- A local operator `1 ⊗ₖ B` on the second factor can be moved cyclically under the partial trace
 over that factor: `Tr₂ ((1 ⊗ₖ B) * Y * (1 ⊗ₖ C)) = Tr₂ (Y * (1 ⊗ₖ (C * B)))`, for rectangular `B`
@@ -195,10 +198,12 @@ theorem partialTraceRight_one_kronecker_mul_mul_one_kronecker [DecidableEq m] (B
     ← mul_kronecker_mul, Matrix.one_mul]
 
 /-- The partial trace over the second factor of a conjugate by a Kronecker product, when the
-second factors satisfy `C * B = 1`: `Tr₂ ((A ⊗ₖ B) * Y * (A' ⊗ₖ C)) = A * Tr₂ Y * A'`. For a unitary
-`B` and `C = Bᴴ` this is the invariance of the reduction under local unitaries. -/
-theorem partialTraceRight_kronecker_mul_mul_kronecker [DecidableEq n] (A A' : Matrix m m R)
-    {B : Matrix p n R} {C : Matrix n p R} (hCB : C * B = 1) (Y : Matrix (m × n) (m × n) R) :
+second factors satisfy `C * B = 1`: `Tr₂ ((A ⊗ₖ B) * Y * (A' ⊗ₖ C)) = A * Tr₂ Y * A'`, for
+rectangular `A` and `A'`. For a unitary `B` and `C = Bᴴ` this is the invariance of the reduction
+under local unitaries. -/
+theorem partialTraceRight_kronecker_mul_mul_kronecker [DecidableEq n] {q : Type*}
+    (A : Matrix q m R) (A' : Matrix m q R) {B : Matrix p n R} {C : Matrix n p R} (hCB : C * B = 1)
+    (Y : Matrix (m × n) (m × n) R) :
     partialTraceRight ((A ⊗ₖ B) * Y * (A' ⊗ₖ C)) = A * partialTraceRight Y * A' := by
   classical
   have hAB : A ⊗ₖ B = (A ⊗ₖ (1 : Matrix p p R)) * ((1 : Matrix m m R) ⊗ₖ B) := by
@@ -208,7 +213,7 @@ theorem partialTraceRight_kronecker_mul_mul_kronecker [DecidableEq n] (A A' : Ma
   have h : (A ⊗ₖ B) * Y * (A' ⊗ₖ C) = (A ⊗ₖ (1 : Matrix p p R)) *
       (((1 : Matrix m m R) ⊗ₖ B) * Y * ((1 : Matrix m m R) ⊗ₖ C)) * (A' ⊗ₖ (1 : Matrix p p R)) := by
     simp only [hAB, hAC, Matrix.mul_assoc]
-  rw [h, partialTraceRight_mul_kronecker_one, partialTraceRight_kronecker_one_mul,
+  rw [h, partialTraceRight_kronecker_one_mul_mul_kronecker_one,
     partialTraceRight_one_kronecker_mul_mul_one_kronecker, hCB, one_kronecker_one, Matrix.mul_one]
 
 end CommSemiring
@@ -360,8 +365,11 @@ theorem partialTraceLeft_kronecker_one_mul_comm [DecidableEq n] (A : Matrix p m 
     partialTraceLeft ((A ⊗ₖ (1 : Matrix n n R)) * Z) =
       partialTraceLeft (Z * (A ⊗ₖ (1 : Matrix n n R))) := by
   ext i j
-  simpa [Matrix.mul_apply, Fintype.sum_prod_type, Matrix.one_apply, mul_comm (A _ _)] using
-    Finset.sum_comm (β := R)
+  simp only [partialTraceLeft_apply, Matrix.mul_apply, kroneckerMap_apply, Matrix.one_apply,
+    ite_mul, zero_mul, mul_ite, mul_one, mul_zero, Fintype.sum_prod_type, Finset.sum_ite_eq,
+    Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
+  exact Finset.sum_comm.trans
+    (Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _)
 
 /-- A local operator `A ⊗ₖ 1` on the first factor can be moved cyclically under the partial trace
 over that factor: `Tr₁ ((A ⊗ₖ 1) * Y * (C ⊗ₖ 1)) = Tr₁ (Y * ((C * A) ⊗ₖ 1))`, for rectangular `A`
@@ -374,10 +382,12 @@ theorem partialTraceLeft_kronecker_one_mul_mul_kronecker_one [DecidableEq n] (A 
     ← mul_kronecker_mul, Matrix.one_mul]
 
 /-- The partial trace over the first factor of a conjugate by a Kronecker product, when the first
-factors satisfy `C * A = 1`: `Tr₁ ((A ⊗ₖ B) * Y * (C ⊗ₖ B')) = B * Tr₁ Y * B'`. For a unitary `A`
-and `C = Aᴴ` this is the invariance of the reduction under local unitaries. -/
-theorem partialTraceLeft_kronecker_mul_mul_kronecker [DecidableEq m] {A : Matrix p m R}
-    {C : Matrix m p R} (hCA : C * A = 1) (B B' : Matrix n n R) (Y : Matrix (m × n) (m × n) R) :
+factors satisfy `C * A = 1`: `Tr₁ ((A ⊗ₖ B) * Y * (C ⊗ₖ B')) = B * Tr₁ Y * B'`, for rectangular `B`
+and `B'`. For a unitary `A` and `C = Aᴴ` this is the invariance of the reduction under local
+unitaries. -/
+theorem partialTraceLeft_kronecker_mul_mul_kronecker [DecidableEq m] {q : Type*}
+    {A : Matrix p m R} {C : Matrix m p R} (hCA : C * A = 1) (B : Matrix q n R) (B' : Matrix n q R)
+    (Y : Matrix (m × n) (m × n) R) :
     partialTraceLeft ((A ⊗ₖ B) * Y * (C ⊗ₖ B')) = B * partialTraceLeft Y * B' := by
   classical
   have hAB : A ⊗ₖ B = ((1 : Matrix p p R) ⊗ₖ B) * (A ⊗ₖ (1 : Matrix n n R)) := by
@@ -387,7 +397,7 @@ theorem partialTraceLeft_kronecker_mul_mul_kronecker [DecidableEq m] {A : Matrix
   have h : (A ⊗ₖ B) * Y * (C ⊗ₖ B') = ((1 : Matrix p p R) ⊗ₖ B) *
       ((A ⊗ₖ (1 : Matrix n n R)) * Y * (C ⊗ₖ (1 : Matrix n n R))) * ((1 : Matrix p p R) ⊗ₖ B') := by
     simp only [hAB, hCB, Matrix.mul_assoc]
-  rw [h, partialTraceLeft_mul_one_kronecker, partialTraceLeft_one_kronecker_mul,
+  rw [h, partialTraceLeft_one_kronecker_mul_mul_one_kronecker,
     partialTraceLeft_kronecker_one_mul_mul_kronecker_one, hCA, one_kronecker_one, Matrix.mul_one]
 
 end CommSemiring

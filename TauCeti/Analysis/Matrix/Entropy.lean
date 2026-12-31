@@ -203,6 +203,7 @@ theorem IsHermitian.vonNeumannEntropy_eq_neg_re_trace_mul_cfc_log (hρ : ρ.IsHe
   rw [vonNeumannEntropy, Real.negMulLog_eq_neg, cfc_neg, trace_neg, map_neg, ← hρ.mul_cfc]
 
 /-- The von Neumann entropy of a real diagonal matrix `diagonal d` is `∑ i, -dᵢ log dᵢ`. -/
+@[simp]
 theorem vonNeumannEntropy_diagonal_ofReal (d : n → ℝ) :
     (diagonal fun i ↦ (d i : 𝕜)).vonNeumannEntropy = ∑ i, Real.negMulLog (d i) := by
   simp [vonNeumannEntropy_def, cfc_diagonal_ofReal, trace_diagonal]
