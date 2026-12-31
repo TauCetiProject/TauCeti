@@ -122,11 +122,13 @@ end Linearization
 
 section Elliptic
 
-variable {M : Type*} [TopologicalSpace M]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
   [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
-  [FiberBundle F V] [VectorBundle ℝ F V]
+  [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
   {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
   {W : M → Type*} [TopologicalSpace (TotalSpace G W)]
   [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)] [∀ x, TopologicalSpace (W x)]
@@ -135,15 +137,11 @@ variable {M : Type*} [TopologicalSpace M]
 
 /-- **The linearizations are elliptic**: the operator `v ↦ L v - Q (u, v) - Q (v, u)` differs from
 the elliptic operator `L` of positive order by an operator of order zero. -/
-theorem IsSectionElliptic.quadraticLinearization {n : ℕ}
-    [ChartedSpace (CoordinateSpace n) M] [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
-    [FiniteDimensional ℝ F] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, CoordinateSpace n)]
-    {L : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, W⟯} {m : ℕ}
-    {hL : L ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯
-      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, W⟯ (m + 1)}
-    (Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F →L[ℝ] F →L[ℝ] G,
-      fun x ↦ V x →L[ℝ] V x →L[ℝ] W x⟯)
-    (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯) (hLe : IsSectionElliptic ⟨L, hL⟩) :
+theorem IsSectionElliptic.quadraticLinearization
+    {L : Cₛ^∞⟮I; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I; G, W⟯} {m : ℕ}
+    {hL : L ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; G, W⟯ (m + 1)}
+    (Q : Cₛ^∞⟮I; F →L[ℝ] F →L[ℝ] G, fun x ↦ V x →L[ℝ] V x →L[ℝ] W x⟯)
+    (u : Cₛ^∞⟮I; F, V⟯) (hLe : IsSectionElliptic ⟨L, hL⟩) :
     IsSectionElliptic ⟨TauCeti.quadraticLinearization L Q u,
       quadraticLinearization_mem_differentialOperators Q u hL⟩ := by
   have h₀ := neg_mem (LinearMap.restrictScalars_mem_differentialOperators_zero (R := ℝ)
@@ -159,34 +157,36 @@ end Elliptic
 section Sobolev
 
 variable {ι κ : Type*} [Fintype ι] [Fintype κ]
-  {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
-  [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
+  {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace E M]
+  [T2Space M] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
   [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
-  [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, CoordinateSpace n)]
+  [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)]
   {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
   {W : M → Type*} [TopologicalSpace (TotalSpace G W)]
   [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)] [∀ x, TopologicalSpace (W x)]
-  [FiberBundle G W] [VectorBundle ℝ G W] [ContMDiffVectorBundle ∞ G W 𝓘(ℝ, CoordinateSpace n)]
+  [FiberBundle G W] [VectorBundle ℝ G W] [ContMDiffVectorBundle ∞ G W 𝓘(ℝ, E)]
   [∀ x, IsTopologicalAddGroup (W x)] [∀ x, ContinuousSMul ℝ (W x)]
 
-/-- **The linearization on Sobolev spaces.** Let `L` have order at most `m`, and let `n < 2 r` and
-`t + m ≤ r`. The extension `H^r(V) → H^t(W)` of the linearization at a smooth section `u` is
-`v ↦ L v - (Q (u, v) + Q (v, u))`, where `L` and `Q` stand for their extensions to Sobolev spaces.
-So it is the derivative at `u` of the map `u ↦ L u - Q (u, u)` from `H^r(V)` to `H^t(W)`. -/
+/-- **The linearization on Sobolev spaces.** Let `L` have order at most `m`, let the dimension of
+`M` be less than `2 r`, and let `t + m ≤ r`. The extension `H^r(V) → H^t(W)` of the linearization
+at a smooth section `u` is `v ↦ L v - (Q (u, v) + Q (v, u))`, where `L` and `Q` stand for their
+extensions to Sobolev spaces. So it is the derivative at `u` of the map `u ↦ L u - Q (u, u)` from
+`H^r(V)` to `H^t(W)`. -/
 theorem SquareChartPartition.sobolevDifferentialOperatorCLM_quadraticLinearization
-    (A : SquareChartPartition ι 𝓘(ℝ, CoordinateSpace n) (F →L[ℝ] ℝ)
-      (fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x))
-    (B : SquareChartPartition κ 𝓘(ℝ, CoordinateSpace n) (G →L[ℝ] ℝ)
-      (fun x ↦ W x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x))
-    {L : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, W⟯} {m : ℕ}
-    (hL : L ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯
-      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, W⟯ m)
-    (Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F →L[ℝ] F →L[ℝ] G,
-      fun x ↦ V x →L[ℝ] V x →L[ℝ] W x⟯)
-    (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯) {r t : ℝ}
-    (hr : finrank ℝ (CoordinateSpace n) < 2 * r) (h : t + m ≤ r) (v : A.sobolevSpace r) :
+    (A : SquareChartPartition ι 𝓘(ℝ, E) (F →L[ℝ] ℝ)
+      (fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x))
+    (B : SquareChartPartition κ 𝓘(ℝ, E) (G →L[ℝ] ℝ)
+      (fun x ↦ W x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x))
+    {L : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, E); G, W⟯} {m : ℕ}
+    (hL : L ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯
+      Cₛ^∞⟮𝓘(ℝ, E); F, V⟯ Cₛ^∞⟮𝓘(ℝ, E); G, W⟯ m)
+    (Q : Cₛ^∞⟮𝓘(ℝ, E); F →L[ℝ] F →L[ℝ] G, fun x ↦ V x →L[ℝ] V x →L[ℝ] W x⟯)
+    (u : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯) {r t : ℝ}
+    (hr : finrank ℝ E < 2 * r) (h : t + m ≤ r) (v : A.sobolevSpace r) :
     A.sobolevDifferentialOperatorCLM B
         (quadraticLinearization_mem_differentialOperators Q u hL) h v =
       A.sobolevDifferentialOperatorCLM B hL h v -
