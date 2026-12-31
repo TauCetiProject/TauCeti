@@ -24,7 +24,8 @@ level quotient `X_U = G(K)\G(𝔸_K)/K_∞U` is the orbit space
 (`TauCeti.AdelicPoints.LevelQuotient.homeomorphOrbitRelQuotient`). This file shows that the action
 is properly discontinuous and that `X_U` is Hausdorff.
 
-The subgroup `K_∞U` need not be compact: it may contain the real points of the split centre.
+The subgroup `K_∞U` need not be compact: it may contain the identity component `A_G(ℝ)^0` of the real
+points of the largest `ℚ`-split torus `A_G` in the centre of `Res_{K/ℚ} G`.
 Compactness is asked for after intersecting with the norm-one subgroup `G(𝔸_K)^1`, the kernel of the
 Harish-Chandra map `H_G`. Let `K_∞` also denote the subgroup `K_∞ × 1` of `G(𝔸_K)`, which is
 `levelSubgroup ⊥ K_∞`. The conditions are as follows.
@@ -32,7 +33,7 @@ Harish-Chandra map `H_G`. Let `K_∞` also denote the subgroup `K_∞ × 1` of `
 * `K_∞ ∩ G(𝔸_K)^1` is compact. As `G(K)` and `U` lie in `G(𝔸_K)^1`, the stabilizer of `x K_∞U` in
   `G(K)` is the intersection of the discrete group `G(K)` with a conjugate of the compact group
   `K_∞U ∩ G(𝔸_K)^1 = (K_∞ ∩ G(𝔸_K)^1) U`. So it is finite
-  (`TauCeti.AdelicPoints.finite_stabilizer_coset_levelSubgroup`).
+  (`TauCeti.AdelicPoints.finite_stabilizer_quotientGroup_mk_levelSubgroup`).
 * `K_∞` and `G(𝔸_K)^1` generate `G(𝔸_K)`, that is, `H_G` takes all of its values on `K_∞`
   (`TauCeti.AdelicPoints.levelSubgroup_bot_sup_normOne_eq_top_iff`), and `K_∞` is closed. Then
   `G(𝔸_K)/K_∞U` is the quotient of `G(𝔸_K)^1` by the compact subgroup `K_∞U ∩ G(𝔸_K)^1`, so
@@ -56,10 +57,10 @@ logarithm, so that `H_G` is the sum of the coordinates. The totally positive uni
 
 ## Main declarations
 
-* `TauCeti.AdelicPoints.finite_stabilizer_coset_levelSubgroup`: rational stabilizers are finite.
-* `TauCeti.AdelicPoints.properSMul_normOne_coset_levelSubgroup`: `G(𝔸_K)^1` acts properly on
+* `TauCeti.AdelicPoints.finite_stabilizer_quotientGroup_mk_levelSubgroup`: rational stabilizers are finite.
+* `TauCeti.AdelicPoints.properSMul_normOne_quotient_levelSubgroup`: `G(𝔸_K)^1` acts properly on
   `G(𝔸_K)/K_∞U`.
-* `TauCeti.AdelicPoints.properlyDiscontinuousSMul_coset_levelSubgroup`: `G(K)` acts properly
+* `TauCeti.AdelicPoints.properlyDiscontinuousSMul_quotient_levelSubgroup`: `G(K)` acts properly
   discontinuously on `G(𝔸_K)/K_∞U`.
 * `TauCeti.AdelicPoints.LevelQuotient.t2Space`: `X_U` is Hausdorff. It is locally compact without
   any condition on the levels, by the instance `DoubleCoset.instLocallyCompactSpaceQuotient`.
@@ -88,10 +89,10 @@ variable {R K H : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R 
 
 /-- The rational stabilizer of the coset `x K_∞U` is contained in the arithmetic group
 `Γ_{x_f,U}` of the finite component of `x`. -/
-theorem stabilizer_coset_levelSubgroup_le (x : AdelicPoints R K H) :
+theorem stabilizer_quotientGroup_mk_levelSubgroup_le (x : AdelicPoints R K H) :
     stabilizer (WithConv (H →ₐ[K] K)) (x : AdelicPoints R K H ⧸ levelSubgroup U Kinf) ≤
       levelArithmetic (finiteProjection R K H x) U := fun γ hγ ↦ by
-  simpa using (mem_levelSubgroup_iff.1 (mem_stabilizer_coset_iff.1 hγ)).2
+  simpa using (mem_levelSubgroup_iff.1 (mem_stabilizer_quotientGroup_mk_iff.1 hγ)).2
 
 end Stabilizer
 
@@ -162,7 +163,7 @@ variable {H : Type*} [CommRing H] [HopfAlgebra K H] [Algebra.FiniteType K H]
 /-- **Rational stabilizers are finite.** If `U` and `K_∞ ∩ G(𝔸_K)^1` are compact, then the group
 `G(K) ∩ x K_∞U x⁻¹` of the rational points fixing the coset `x K_∞U` is finite, for every
 `x ∈ G(𝔸_K)`. It is the full stabilizer, not divided by any central subgroup. -/
-theorem finite_stabilizer_coset_levelSubgroup
+theorem finite_stabilizer_quotientGroup_mk_levelSubgroup
     (hU : IsCompact (U : Set (FiniteAdelicPoints (𝓞 K) K H)))
     (hK : IsCompact ((levelSubgroup ⊥ Kinf ⊓ normOne K H : Subgroup (AdelicPoints (𝓞 K) K H)) :
       Set (AdelicPoints (𝓞 K) K H))) (x : AdelicPoints (𝓞 K) K H) :
@@ -174,7 +175,7 @@ theorem finite_stabilizer_coset_levelSubgroup
   have hf := (hc.inter_right (isClosed_range_diagonal K H)).finite
     ((isDiscrete_range_diagonal K H).mono Set.inter_subset_right)
   refine (hf.preimage (diagonal_injective (R := 𝓞 K)).injOn).subset fun γ hγ ↦ ⟨?_, γ, rfl⟩
-  refine ⟨x⁻¹ * diagonal (𝓞 K) K H γ * x, ⟨mem_stabilizer_coset_iff.1 hγ, ?_⟩, by simp [mul_assoc]⟩
+  refine ⟨x⁻¹ * diagonal (𝓞 K) K H γ * x, ⟨mem_stabilizer_quotientGroup_mk_iff.1 hγ, ?_⟩, by simp [mul_assoc]⟩
   simpa using (normOne_normal K H).conj_mem _ (diagonal_mem_normOne γ) x⁻¹
 
 /-! ### Properness -/
@@ -182,7 +183,7 @@ theorem finite_stabilizer_coset_levelSubgroup
 /-- **The norm-one subgroup acts properly on `G(𝔸_K)/K_∞U`.** Let `U` be compact and let `K_∞` be
 closed, with `K_∞ ∩ G(𝔸_K)^1` compact, and such that `K_∞` and `G(𝔸_K)^1` generate `G(𝔸_K)`. Then
 `G(𝔸_K)^1` acts properly on `G(𝔸_K)/K_∞U`, which is its quotient by a compact subgroup. -/
-theorem properSMul_normOne_coset_levelSubgroup
+theorem properSMul_normOne_quotient_levelSubgroup
     (hU : IsCompact (U : Set (FiniteAdelicPoints (𝓞 K) K H)))
     (hKc : IsClosed (Kinf : Set (InfinitePoints K H)))
     (hK : IsCompact ((levelSubgroup ⊥ Kinf ⊓ normOne K H : Subgroup (AdelicPoints (𝓞 K) K H)) :
@@ -201,7 +202,7 @@ theorem properSMul_normOne_coset_levelSubgroup
 let `K_∞` be closed, with `K_∞ ∩ G(𝔸_K)^1` compact, and such that `K_∞` and `G(𝔸_K)^1` generate
 `G(𝔸_K)`. Then for compact subsets `C` and `D` of `G(𝔸_K)/K_∞U` only finitely many `γ ∈ G(K)`
 satisfy `γ C ∩ D ≠ ∅`. -/
-theorem properlyDiscontinuousSMul_coset_levelSubgroup
+theorem properlyDiscontinuousSMul_quotient_levelSubgroup
     (hU : IsCompact (U : Set (FiniteAdelicPoints (𝓞 K) K H)))
     (hKc : IsClosed (Kinf : Set (InfinitePoints K H)))
     (hK : IsCompact ((levelSubgroup ⊥ Kinf ⊓ normOne K H : Subgroup (AdelicPoints (𝓞 K) K H)) :
@@ -209,7 +210,7 @@ theorem properlyDiscontinuousSMul_coset_levelSubgroup
     (hKH : levelSubgroup ⊥ Kinf ⊔ normOne K H = ⊤) :
     ProperlyDiscontinuousSMul (WithConv (H →ₐ[K] K))
       (AdelicPoints (𝓞 K) K H ⧸ levelSubgroup U Kinf) := by
-  have := properSMul_normOne_coset_levelSubgroup hU hKc hK hKH
+  have := properSMul_normOne_quotient_levelSubgroup hU hKc hK hKH
   have : IsClosed (rationalSubgroupOfNormOne K H : Set (normOne K H)) := by
     rw [Subgroup.coe_subgroupOf, MonoidHom.coe_range]
     exact (isClosed_range_diagonal K H).preimage continuous_subtypeVal
@@ -218,7 +219,7 @@ theorem properlyDiscontinuousSMul_coset_levelSubgroup
   refine (rationalSubgroupOfNormOneEquiv K H).injective.properlyDiscontinuousSMul fun γ q ↦ ?_
   induction q using QuotientGroup.induction_on with | H x => ?_
   rw [Subgroup.smul_def, Subgroup.smul_def, coe_rationalSubgroupOfNormOneEquiv,
-    rational_smul_coset, Quotient.smul_coe, smul_eq_mul]
+    rational_smul_quotientGroup_mk, Quotient.smul_coe, smul_eq_mul]
 
 /-! ### Topology of the level quotient -/
 
@@ -230,7 +231,7 @@ theorem LevelQuotient.t2Space (hU : IsCompact (U : Set (FiniteAdelicPoints (𝓞
     (hK : IsCompact ((levelSubgroup ⊥ Kinf ⊓ normOne K H : Subgroup (AdelicPoints (𝓞 K) K H)) :
       Set (AdelicPoints (𝓞 K) K H)))
     (hKH : levelSubgroup ⊥ Kinf ⊔ normOne K H = ⊤) : T2Space (LevelQuotient U Kinf) := by
-  have := properlyDiscontinuousSMul_coset_levelSubgroup hU hKc hK hKH
+  have := properlyDiscontinuousSMul_quotient_levelSubgroup hU hKc hK hKH
   have : IsClosed (levelSubgroup U Kinf : Set (AdelicPoints (𝓞 K) K H)) :=
     isClosed_levelSubgroup hU.isClosed hKc
   have : T2Space (orbitRel.Quotient (WithConv (H →ₐ[K] K))

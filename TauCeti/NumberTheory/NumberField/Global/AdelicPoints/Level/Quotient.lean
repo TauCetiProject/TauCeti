@@ -157,25 +157,27 @@ instance (L : Subgroup (AdelicPoints R K H)) : QuotientAction (WithConv (H →�
   ⟨fun γ a a' h ↦ by simpa [rational_smul_eq_diagonal_mul, mul_assoc] using h⟩
 
 /-- On a coset space of `G(𝔸_K)` a rational point `γ` sends the coset `x L` to `γ x L`. -/
-theorem rational_smul_coset (L : Subgroup (AdelicPoints R K H)) (γ : WithConv (H →ₐ[K] K))
+theorem rational_smul_quotientGroup_mk (L : Subgroup (AdelicPoints R K H)) (γ : WithConv (H →ₐ[K] K))
     (x : AdelicPoints R K H) :
     γ • (x : AdelicPoints R K H ⧸ L) =
-      ((diagonal R K H γ * x : AdelicPoints R K H) : AdelicPoints R K H ⧸ L) :=
-  (rfl)
+      ((diagonal R K H γ * x : AdelicPoints R K H) : AdelicPoints R K H ⧸ L) := by
+  rw [Quotient.smul_coe, rational_smul_eq_diagonal_mul]
 
 instance : ContinuousConstSMul (WithConv (H →ₐ[K] K)) (AdelicPoints R K H) :=
   ⟨fun γ ↦ continuous_const_mul (diagonal R K H γ)⟩
 
 instance (L : Subgroup (AdelicPoints R K H)) :
     ContinuousConstSMul (WithConv (H →ₐ[K] K)) (AdelicPoints R K H ⧸ L) :=
-  ⟨fun γ ↦ continuous_const_smul (diagonal R K H γ)⟩
+  ⟨fun γ ↦ (continuous_const_smul (diagonal R K H γ)).congr <|
+    QuotientGroup.mk_surjective.forall.2 fun x ↦ by
+      rw [rational_smul_quotientGroup_mk, Quotient.smul_coe, smul_eq_mul]⟩
 
 /-- A rational point `γ` fixes the coset `x L` exactly when `x⁻¹ γ x ∈ L`. -/
-theorem mem_stabilizer_coset_iff {L : Subgroup (AdelicPoints R K H)} {x : AdelicPoints R K H}
+theorem mem_stabilizer_quotientGroup_mk_iff {L : Subgroup (AdelicPoints R K H)} {x : AdelicPoints R K H}
     {γ : WithConv (H →ₐ[K] K)} :
     γ ∈ stabilizer (WithConv (H →ₐ[K] K)) (x : AdelicPoints R K H ⧸ L) ↔
       x⁻¹ * diagonal R K H γ * x ∈ L := by
-  rw [mem_stabilizer_iff, rational_smul_coset, eq_comm, QuotientGroup.eq, mul_assoc]
+  rw [mem_stabilizer_iff, rational_smul_quotientGroup_mk, eq_comm, QuotientGroup.eq, mul_assoc]
 
 /-! ### The level quotient -/
 
@@ -271,14 +273,14 @@ orbit space of `G(K)` on `G(𝔸_K)/K_∞U`. -/
 noncomputable def homeomorphOrbitRelQuotient :
     LevelQuotient U Kinf ≃ₜ
       orbitRel.Quotient (WithConv (H →ₐ[K] K)) (AdelicPoints R K H ⧸ levelSubgroup U Kinf) :=
-  doubleCosetRangeHomeomorphOrbitRelQuotient (diagonal R K H) (rational_smul_coset _)
+  doubleCosetRangeHomeomorphOrbitRelQuotient (diagonal R K H) (rational_smul_quotientGroup_mk _)
 
 /-- The class of `x` in the level quotient corresponds to the orbit of the coset `x K_∞U`. -/
 @[simp]
 theorem homeomorphOrbitRelQuotient_mk (x : AdelicPoints R K H) :
     homeomorphOrbitRelQuotient U Kinf (mk U Kinf x) =
       Quotient.mk _ (x : AdelicPoints R K H ⧸ levelSubgroup U Kinf) :=
-  mk_def U Kinf x ▸ doubleCosetRangeHomeomorphOrbitRelQuotient_mk _ (rational_smul_coset _) x
+  mk_def U Kinf x ▸ doubleCosetRangeHomeomorphOrbitRelQuotient_mk _ (rational_smul_quotientGroup_mk _) x
 
 /-- The orbit of the coset `x K_∞U` corresponds to the class of `x` in the level quotient. -/
 @[simp]

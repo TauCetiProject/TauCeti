@@ -31,9 +31,10 @@ two conditions.
   of `G(𝔸_K)/K_∞U` are finite subgroups of these groups, `G(K)` then acts freely.
 * `K_∞` is closed, `K_∞ ∩ G(𝔸_K)^1` is compact, and `K_∞` and `G(𝔸_K)^1` generate `G(𝔸_K)`. Then
   `G(K)` acts properly discontinuously on `G(𝔸_K)/K_∞U`
-  (`TauCeti.AdelicPoints.properlyDiscontinuousSMul_coset_levelSubgroup`). For `G` connected
-  reductive, a closed `K_∞` which contains the identity component of the real points of the split
-  centre and is compact modulo it is an example; this is not proved here.
+  (`TauCeti.AdelicPoints.properlyDiscontinuousSMul_quotient_levelSubgroup`). For `G` connected
+  reductive, let `A_G` be the largest `ℚ`-split torus in the centre of `Res_{K/ℚ} G`. A closed `K_∞`
+  which contains the identity component `A_G(ℝ)^0` and is compact modulo it is an example; this is
+  not proved here.
 
 The projection `G(𝔸_K)/K_∞U' → G(𝔸_K)/K_∞U` is a proper local homeomorphism, and the level map is
 the map it induces on the orbit spaces of `G(K)`. The generation condition cannot be dropped: over
@@ -44,8 +45,8 @@ the action of `U/U'` do not need it.
 ## Main declarations
 
 * `TauCeti.AdelicPoints.LevelQuotient.isProperMap_levelMap`: level maps are proper.
-* `TauCeti.AdelicPoints.stabilizer_coset_levelSubgroup_eq_bot`,
-  `TauCeti.AdelicPoints.isCancelSMul_coset_levelSubgroup`: `G(K)` acts freely on `G(𝔸_K)/K_∞U` when
+* `TauCeti.AdelicPoints.stabilizer_quotientGroup_mk_levelSubgroup_eq_bot`,
+  `TauCeti.AdelicPoints.isCancelSMul_quotient_levelSubgroup`: `G(K)` acts freely on `G(𝔸_K)/K_∞U` when
   the arithmetic groups of `U` are torsion free.
 * `TauCeti.AdelicPoints.LevelQuotient.isFiniteCover_levelMap`: the level map is a finite covering.
 * `TauCeti.AdelicPoints.LevelQuotient.natCard_preimage_levelMap`: its fibres have `[U : U']` points.
@@ -168,6 +169,11 @@ private noncomputable def translateHom (h : U' ≤ U) [(U'.subgroupOf U).Normal]
     obtain ⟨x, rfl⟩ := mk_surjective _ _ q
     simp [mul_assoc]
 
+private theorem translateHom_apply (h : U' ≤ U) [(U'.subgroupOf U).Normal] (u : U)
+    (q : LevelQuotient U' Kinf) :
+    translateHom Kinf h u q = translate _ (mem_iff_of_normal h u) q :=
+  rfl
+
 variable (Kinf) in
 /-- **The action of `U/U'` on `X_{U'}`**, for a level `U'` normal in `U`: the class of `u ∈ U` sends
 `[x]` to `[x u⁻¹]`. It is a left action, so it is the right translation action of `U/U'` composed
@@ -176,18 +182,28 @@ with inversion. -/
 noncomputable def mulActionQuotientSubgroupOf (h : U' ≤ U) [(U'.subgroupOf U).Normal] :
     MulAction (U ⧸ U'.subgroupOf U) (LevelQuotient U' Kinf) :=
   MulAction.compHom _ <| QuotientGroup.lift (U'.subgroupOf U) (translateHom Kinf h) fun u hu ↦ by
+    rw [MonoidHom.mem_ker]
     ext q
     obtain ⟨x, rfl⟩ := mk_surjective _ _ q
-    simpa [translateHom] using
+    simpa [translateHom_apply] using
       mk_mul_finiteEmbed_of_mem (U'.inv_mem (Subgroup.mem_subgroupOf.1 hu))
 
-/-- The class of `u ∈ U` acts on `X_{U'}` by the Hecke translation by `u⁻¹`. -/
+/-- The class of `u ∈ U` acts on `X_{U'}` as the Hecke translation by `u⁻¹`. -/
+private theorem quotientGroup_mk_smul_eq_translate (h : U' ≤ U) [(U'.subgroupOf U).Normal] (u : U)
+    (q : LevelQuotient U' Kinf) :
+    letI := mulActionQuotientSubgroupOf Kinf h
+    (u : U ⧸ U'.subgroupOf U) • q = translate _ (mem_iff_of_normal h u) q := by
+  let := mulActionQuotientSubgroupOf Kinf h
+  rw [MulAction.compHom_smul_def, QuotientGroup.lift_mk, Equiv.Perm.smul_def, translateHom_apply]
+
+/-- The class of `u ∈ U` sends the class of `x` in `X_{U'}` to the class of `x u⁻¹`. -/
 theorem quotientGroup_mk_smul_mk (h : U' ≤ U) [(U'.subgroupOf U).Normal] (u : U)
     (x : AdelicPoints R K H) :
     letI := mulActionQuotientSubgroupOf Kinf h
     (u : U ⧸ U'.subgroupOf U) • mk U' Kinf x =
-      mk U' Kinf (x * (finiteEmbed R K H u)⁻¹) :=
-  (translate_mk _ (mem_iff_of_normal h u) x).trans (by simp)
+      mk U' Kinf (x * (finiteEmbed R K H u)⁻¹) := by
+  rw [quotientGroup_mk_smul_eq_translate, translate_mk]
+  simp
 
 /-- `U/U'` acts on `X_{U'}` by homeomorphisms. -/
 theorem continuousConstSMul_quotientSubgroupOf (h : U' ≤ U) [(U'.subgroupOf U).Normal] :
@@ -195,7 +211,8 @@ theorem continuousConstSMul_quotientSubgroupOf (h : U' ≤ U) [(U'.subgroupOf U)
     ContinuousConstSMul (U ⧸ U'.subgroupOf U) (LevelQuotient U' Kinf) := by
   let := mulActionQuotientSubgroupOf Kinf h
   refine ⟨QuotientGroup.mk_surjective.forall.2 fun u ↦ ?_⟩
-  exact (translate (Kinf := Kinf) _ (mem_iff_of_normal h u)).continuous
+  simp only [quotientGroup_mk_smul_eq_translate]
+  exact (translate _ (mem_iff_of_normal h u)).continuous
 
 /-- **The fibres of the level map are the orbits of `U/U'`**, for a level `U'` normal in `U`: the
 group `U/U'` acts transitively on each fibre of `X_{U'} → X_U`. -/
@@ -224,25 +241,25 @@ variable {K H : Type*} [Field K] [NumberField K] [CommRing H] [HopfAlgebra K H]
   [Algebra.FiniteType K H]
   {U U' : Subgroup (FiniteAdelicPoints (𝓞 K) K H)} {Kinf : Subgroup (InfinitePoints K H)}
 
-/-- **Rational stabilizers are trivial when the arithmetic groups are torsion free**, for instance
-at a neat level (`TauCeti.AdelicPoints.IsNeatLevel.isMulTorsionFree`). Here `U` and
-`K_∞ ∩ G(𝔸_K)^1` are compact, so that the stabilizers are finite. -/
-theorem stabilizer_coset_levelSubgroup_eq_bot
-    (htf : ∀ x, IsMulTorsionFree (levelArithmetic x U))
+/-- **The rational stabilizer of `x K_∞U` is trivial when the arithmetic group `Γ_{x_f,U}` is torsion
+free**, for instance at a neat level (`TauCeti.AdelicPoints.IsNeatLevel.isMulTorsionFree`). Here `U`
+and `K_∞ ∩ G(𝔸_K)^1` are compact, so that the stabilizer is finite. -/
+theorem stabilizer_quotientGroup_mk_levelSubgroup_eq_bot
+    {x : AdelicPoints (𝓞 K) K H}
+    (htf : IsMulTorsionFree (levelArithmetic (finiteProjection (𝓞 K) K H x) U))
     (hU : IsCompact (U : Set (FiniteAdelicPoints (𝓞 K) K H)))
     (hK : IsCompact ((levelSubgroup ⊥ Kinf ⊓ normOne K H : Subgroup (AdelicPoints (𝓞 K) K H)) :
-      Set (AdelicPoints (𝓞 K) K H))) (x : AdelicPoints (𝓞 K) K H) :
+      Set (AdelicPoints (𝓞 K) K H))) :
     stabilizer (WithConv (H →ₐ[K] K)) (x : AdelicPoints (𝓞 K) K H ⧸ levelSubgroup U Kinf) = ⊥ := by
-  have := finite_stabilizer_coset_levelSubgroup hU hK x
-  have := htf (finiteProjection (𝓞 K) K H x)
+  have := finite_stabilizer_quotientGroup_mk_levelSubgroup hU hK x
   refine (Subgroup.eq_bot_iff_forall _).2 fun γ hγ ↦ ?_
-  have h := (Subgroup.inclusion (stabilizer_coset_levelSubgroup_le x)).isOfFinOrder
+  have h := (Subgroup.inclusion (stabilizer_quotientGroup_mk_levelSubgroup_le x)).isOfFinOrder
     (x := ⟨γ, hγ⟩) (isOfFinOrder_of_finite _)
   exact congrArg Subtype.val ((isOfFinOrder_iff_eq_one _).1 h)
 
 /-- **The rational points act freely on `G(𝔸_K)/K_∞U` when the arithmetic groups of `U` are torsion
 free**, for `U` and `K_∞ ∩ G(𝔸_K)^1` compact. -/
-theorem isCancelSMul_coset_levelSubgroup
+theorem isCancelSMul_quotient_levelSubgroup
     (htf : ∀ x, IsMulTorsionFree (levelArithmetic x U))
     (hU : IsCompact (U : Set (FiniteAdelicPoints (𝓞 K) K H)))
     (hK : IsCompact ((levelSubgroup ⊥ Kinf ⊓ normOne K H : Subgroup (AdelicPoints (𝓞 K) K H)) :
@@ -250,7 +267,7 @@ theorem isCancelSMul_coset_levelSubgroup
     IsCancelSMul (WithConv (H →ₐ[K] K)) (AdelicPoints (𝓞 K) K H ⧸ levelSubgroup U Kinf) := by
   refine isCancelSMul_iff_eq_one_of_smul_eq.2 fun γ q hq ↦ ?_
   induction q using QuotientGroup.induction_on with | H x => ?_
-  rwa [← mem_stabilizer_iff, stabilizer_coset_levelSubgroup_eq_bot htf hU hK,
+  rwa [← mem_stabilizer_iff, stabilizer_quotientGroup_mk_levelSubgroup_eq_bot (htf _) hU hK,
     Subgroup.mem_bot] at hq
 
 namespace LevelQuotient
@@ -269,8 +286,8 @@ theorem isFiniteCover_levelMap (htf : ∀ x, IsMulTorsionFree (levelArithmetic x
       Set (AdelicPoints (𝓞 K) K H)))
     (hKH : levelSubgroup ⊥ Kinf ⊔ normOne K H = ⊤) :
     IsFiniteCover (levelMap h (le_refl Kinf) (R := 𝓞 K)) := by
-  have := isCancelSMul_coset_levelSubgroup htf hU hK
-  have := properlyDiscontinuousSMul_coset_levelSubgroup hU hKc hK hKH
+  have := isCancelSMul_quotient_levelSubgroup htf hU hK
+  have := properlyDiscontinuousSMul_quotient_levelSubgroup hU hKc hK hKH
   have : IsClosed (levelSubgroup U Kinf : Set (AdelicPoints (𝓞 K) K H)) :=
     isClosed_levelSubgroup hU.isClosed hKc
   have : IsClosed (levelSubgroup U' Kinf : Set (AdelicPoints (𝓞 K) K H)) :=
@@ -284,7 +301,8 @@ theorem isFiniteCover_levelMap (htf : ∀ x, IsMulTorsionFree (levelArithmetic x
   have hcov : IsCoveringMap (levelMap h (le_refl Kinf) (R := 𝓞 K)) := by
     rw [levelMap_eq]
     exact (((cosetHom h le_rfl).isCoveringMap_orbitRelQuotientMap hlocal
-      (isProperMap_cosetHom h hU Kinf)).comp_homeomorph _).homeomorph_comp _
+      (isProperMap_cosetHom h hU Kinf)
+      isQuotientCoveringMap_quotientMk_of_properlyDiscontinuousSMul).comp_homeomorph _).homeomorph_comp _
   exact ⟨hcov, levelMap_surjective _ _,
     hcov.isProperMap_iff_finite_fiber.1 (isProperMap_levelMap h hU Kinf)⟩
 
@@ -306,8 +324,8 @@ theorem natCard_preimage_levelMap (htf : ∀ x, IsMulTorsionFree (levelArithmeti
     simp [hγ, mul_assoc]
   have hγ₁ : γ ∈ stabilizer (WithConv (H →ₐ[K] K))
       (x : AdelicPoints (𝓞 K) K H ⧸ levelSubgroup U Kinf) :=
-    mem_stabilizer_coset_iff.2 (hy₁ ▸ hyL)
-  rw [stabilizer_coset_levelSubgroup_eq_bot htf hU hK, Subgroup.mem_bot] at hγ₁
+    mem_stabilizer_quotientGroup_mk_iff.2 (hy₁ ▸ hyL)
+  rw [stabilizer_quotientGroup_mk_levelSubgroup_eq_bot (htf _) hU hK, Subgroup.mem_bot] at hγ₁
   rw [show y = 1 from Subtype.ext (by simp [hy₁, hγ₁])]
   exact Subgroup.one_mem _
 
@@ -333,9 +351,9 @@ theorem isCancelSMul_quotientSubgroupOf (htf : ∀ x, IsMulTorsionFree (levelAri
     simpa only [mul_assoc, inv_mul_eq_one] using hx
   have hγ : γ ∈ stabilizer (WithConv (H →ₐ[K] K))
       (x : AdelicPoints (𝓞 K) K H ⧸ levelSubgroup U Kinf) := by
-    rw [mem_stabilizer_coset_iff, hγk]
+    rw [mem_stabilizer_quotientGroup_mk_iff, hγk]
     exact mul_mem (inv_mem (levelSubgroup_mono h le_rfl hk)) (by simp [Kinf.one_mem])
-  rw [stabilizer_coset_levelSubgroup_eq_bot htf hU hK, Subgroup.mem_bot] at hγ
+  rw [stabilizer_quotientGroup_mk_levelSubgroup_eq_bot (htf _) hU hK, Subgroup.mem_bot] at hγ
   rw [hγ, map_one, mul_one, inv_mul_cancel, eq_comm, inv_mul_eq_one] at hγk
   rw [QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf]
   simpa [hγk] using (mem_levelSubgroup_iff.1 hk).2

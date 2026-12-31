@@ -25,9 +25,9 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL
   archimedean level `K_∞ = SLₙ(K_∞)` gives a one-point level quotient, by strong approximation.
 * For `SLₙ` over a number field, the level quotient of a compact level `U` and a compact archimedean
   level `K_∞` is Hausdorff. At a neat level `U` the level map from an open level `U' ≤ U` is a
-  finite covering map with fibres of `[U : U']` points. For `K = ℚ`, `n = 2`, `K_∞ = SO(2)` and
-  principal levels `M` and `N`, with `N ∣ M` and `N ≥ 3`, this is the covering
-  `Γ(M)\ℍ → Γ(N)\ℍ`.
+  finite covering map with fibres of `[U : U']` points. The classical picture, not formalized here,
+  is the covering `Γ(M)\ℍ → Γ(N)\ℍ` for `N ∣ M` and `N ≥ 3`, with `K = ℚ`, `n = 2`, `K_∞ = SO(2)`
+  and principal levels.
 -/
 
 public section
