@@ -21,7 +21,8 @@ polynomial over `R` with the same zero locus on `R`-points
 (`MvPolynomial.exists_ne_zero_eval_algebraMap_eq_zero_iff_eval_eq_zero`).
 
 For polynomials over a multivariate polynomial ring,
-`TauCeti.IsLocalization.exists_mvPolynomial_map_eq_smul` clears denominators in a localization.
+`TauCeti.IsLocalization.exists_polynomial_mvPolynomial_map_eq_smul` clears denominators
+in a localization.
 `Polynomial.exists_ne_zero_map_eval_eq_C_mul` gives the resulting identity at integral points.
 -/
 
@@ -69,7 +70,7 @@ open scoped nonZeroDivisors
 attribute [local instance] MvPolynomial.algebraMvPolynomial in
 /-- Clear all denominators in a polynomial over a multivariate polynomial ring by multiplying
 by one element of the localizing submonoid. -/
-theorem TauCeti.IsLocalization.exists_mvPolynomial_map_eq_smul {A S σ : Type*}
+theorem TauCeti.IsLocalization.exists_polynomial_mvPolynomial_map_eq_smul {A S σ : Type*}
     [CommRing A] [CommRing S] [Algebra A S] (M : Submonoid A) [IsLocalization M S]
     (P : (MvPolynomial σ S)[X]) :
     ∃ (b : M) (Q : (MvPolynomial σ A)[X]), Q.map (MvPolynomial.map (algebraMap A S)) =
@@ -88,7 +89,7 @@ theorem Polynomial.exists_ne_zero_map_eval_eq_C_mul (O : Type*) {K σ : Type*} [
     ∃ c : O, c ≠ 0 ∧ ∃ G : (MvPolynomial σ O)[X], ∀ t : σ → O,
       (G.map (MvPolynomial.eval t)).map (algebraMap O K) =
         C (algebraMap O K c) * H.map (MvPolynomial.eval fun i ↦ algebraMap O K (t i)) := by
-  obtain ⟨c, G, hG⟩ := TauCeti.IsLocalization.exists_mvPolynomial_map_eq_smul O⁰ H
+  obtain ⟨c, G, hG⟩ := TauCeti.IsLocalization.exists_polynomial_mvPolynomial_map_eq_smul O⁰ H
   refine ⟨c, nonZeroDivisors.ne_zero c.property, G, fun t ↦ ?_⟩
   have h := congrArg (map (MvPolynomial.eval fun i ↦ algebraMap O K (t i))) hG
   rw [Polynomial.map_map] at h

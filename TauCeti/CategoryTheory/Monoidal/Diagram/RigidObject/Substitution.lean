@@ -20,6 +20,7 @@ order; the integer levels themselves are never reduced modulo two.
 composition and a two-sided unit, and `RigidObject.normalize_subst` identifies it with
 substitution before normalization of formal rigid objects. Consequently normalization equality
 is preserved by object substitution, without imposing a pivotal identification.
+For a relabeling, `RigidObject.normalize_subst_of_comp` maps only the labels of the ports.
 
 The winding convention follows Joyal and Street, *Planar diagrams and tensor algebra*, §2.
 The integer iteration reuses powers in Mathlib's permutation group.
@@ -203,6 +204,11 @@ right-hand side substitutes whole boundary words, not independent atoms for tens
 @[simp] theorem normalize_subst (f : α → RigidObject β) (X : RigidObject α) :
     normalize (subst f X) = WindingWord.subst (fun a ↦ normalize (f a)) (normalize X) := by
   induction X <;> simp_all
+
+/-- Relabeling generators preserves port order and every signed winding number. -/
+theorem normalize_subst_of_comp (f : α → β) (X : RigidObject α) :
+    (X.subst (RigidObject.of ∘ f)).normalize = X.normalize.map (Prod.map f id) := by
+  simp [WindingWord.subst_def, List.map_eq_flatMap, Prod.map]
 
 end RigidObject
 

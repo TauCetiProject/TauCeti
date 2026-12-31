@@ -52,6 +52,8 @@ invertible derivative at a point of an open set `s` restricts to an `OpenPartial
   chose.
 * `HasStrictFDerivAt.isInvertible_of_mem_toOpenPartialHomeomorph_source`: hence the derivative of
   `f` is invertible at every point of that source, not only at the base point.
+* `HasStrictFDerivAt.exists_isOpen_injOn_and_image_mem_nhds`: such a map is injective, with image a
+  neighbourhood, on an open neighbourhood of the point inside any prescribed neighbourhood.
 * `HasStrictFDerivAt.contDiffAt_toOpenPartialHomeomorph_symm` and
   `HasStrictFDerivAt.contDiffOn_toOpenPartialHomeomorph_symm`: the local inverse is `C^n` at every
   point of the target, and hence on the target.
@@ -195,6 +197,19 @@ theorem contDiffOn_toOpenPartialHomeomorph_symm {n : ℕ∞ω}
   refine (hf.contDiffAt_toOpenPartialHomeomorph_symm hy ?_).contDiffWithinAt
   exact hcont.contDiffAt ((hf.toOpenPartialHomeomorph f).open_source.mem_nhds
     ((hf.toOpenPartialHomeomorph f).map_target hy))
+
+/-- **Local injectivity and openness inside a prescribed neighbourhood.** A map with an invertible
+strict derivative at `a` is injective, with image a neighbourhood of `f a`, on some open
+neighbourhood of `a` inside any prescribed neighbourhood of `a`. -/
+theorem exists_isOpen_injOn_and_image_mem_nhds (hf : HasStrictFDerivAt f (L : E →L[𝕜] F) a)
+    {O : Set E} (hO : O ∈ 𝓝 a) :
+    ∃ P : Set E, IsOpen P ∧ a ∈ P ∧ P ⊆ O ∧ InjOn f P ∧ f '' P ∈ 𝓝 (f a) := by
+  set e := hf.toOpenPartialHomeomorph f
+  have hea : a ∈ e.source := hf.mem_toOpenPartialHomeomorph_source
+  obtain ⟨P, hPsub, hP, haP⟩ := mem_nhds_iff.1 (inter_mem hO (e.open_source.mem_nhds hea))
+  refine ⟨P, hP, haP, fun v hv ↦ (hPsub hv).1, e.injOn.mono fun v hv ↦ (hPsub hv).2, ?_⟩
+  exact (e.isOpen_image_of_subset_source hP fun v hv ↦ (hPsub hv).2).mem_nhds
+    (mem_image_of_mem _ haP)
 
 end HasStrictFDerivAt
 
