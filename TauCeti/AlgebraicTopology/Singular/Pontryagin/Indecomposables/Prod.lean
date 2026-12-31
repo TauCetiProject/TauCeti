@@ -127,8 +127,7 @@ private theorem toProd_comp_ofProd (n : ℕ) : toProd hϖ X Y n ∘ₗ ofProd h�
     ⟨HSpace.e, .refl _⟩ n)
   replace h₄ := h₄.symm.trans (mapIntegralIndecomposables_eq_zero_of_nullhomotopic hϖ _
     ⟨HSpace.e, .refl _⟩ n)
-  rw [toProd, ofProd, LinearMap.prod_comp, LinearMap.comp_coprod, LinearMap.comp_coprod, h₁, h₂, h₃,
-    h₄]
+  simp only [toProd, ofProd, LinearMap.prod_comp, LinearMap.comp_coprod, h₁, h₂, h₃, h₄]
   ext <;> simp
 
 /-- For path-connected `X` and `Y`, every cross product in `Qₙ(X × Y)` comes from the factors. -/
@@ -146,9 +145,9 @@ private theorem toIntegralIndecomposables_singularHomologyCrossPairing_mem_range
       (HSpace.e : X × Y) := rfl
     -- `a` is a multiple of the class of the unit
     rw [← pontryaginMul_map_prodMk_e_map_e_prodMk,
-      singularHomology₀_eq_smul_singularHomology₀Section (X := TopCat.of X) HSpace.e a, map_smul,
-      map_smul, LinearMap.smul_apply, map_smul,
-      ← CategoryTheory.comp_apply, singularHomology₀Section_naturality, he,
+      singularHomology₀_eq_smul_singularHomology₀Section (X := TopCat.of X) HSpace.e a]
+    simp only [map_smul, LinearMap.smul_apply]
+    rw [← CategoryTheory.comp_apply, singularHomology₀Section_naturality, he,
       singularHomology₀Section_e_pontryaginMul]
     exact Submodule.smul_mem _ _ ⟨(0, toIntegralIndecomposables hϖ Y q b), by simp [ofProd]⟩
   obtain rfl | hq := eq_or_ne q 0
@@ -157,9 +156,10 @@ private theorem toIntegralIndecomposables_singularHomologyCrossPairing_mem_range
     have he : TopCat.ofHom ((ContinuousMap.const Y (HSpace.e : X)).prodMk (.id Y)) HSpace.e =
       (HSpace.e : X × Y) := rfl
     rw [← pontryaginMul_map_prodMk_e_map_e_prodMk,
-      singularHomology₀_eq_smul_singularHomology₀Section (X := TopCat.of Y) HSpace.e b, map_smul,
-      map_smul, map_smul, ← CategoryTheory.comp_apply, singularHomology₀Section_naturality,
-      he, pontryaginMul_singularHomology₀Section_e]
+      singularHomology₀_eq_smul_singularHomology₀Section (X := TopCat.of Y) HSpace.e b]
+    simp only [map_smul]
+    rw [← CategoryTheory.comp_apply, singularHomology₀Section_naturality, he,
+      pontryaginMul_singularHomology₀Section_e]
     exact Submodule.smul_mem _ _ ⟨(toIntegralIndecomposables hϖ X p a, 0), by simp [ofProd]⟩
   rw [toIntegralIndecomposables_singularHomologyCrossPairing_eq_zero hϖ h hp hq]
   exact zero_mem _

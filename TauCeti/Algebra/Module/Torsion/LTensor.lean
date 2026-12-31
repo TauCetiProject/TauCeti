@@ -114,7 +114,7 @@ theorem ker_lTensor_eq_span_of_injective [IsDomain R] [IsPrincipalIdealRing R]
       B.a_ne_zero i, hac i, ?_, rfl⟩
     rw [hg, B.snf, map_smul]
   · rintro _ ⟨r, m, n, p, -, hm, hn, rfl⟩
-    rw [SetLike.mem_coe, LinearMap.mem_ker, LinearMap.lTensor_tmul, hn, ← smul_tmul, hm, zero_tmul]
+    simp [hn, smul_tmul', hm]
 
 end Kernel
 
