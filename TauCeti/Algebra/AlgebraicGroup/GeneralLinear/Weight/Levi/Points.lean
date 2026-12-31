@@ -19,7 +19,8 @@ that point.
 
 ## Main declarations
 
-* `TauCeti.GeneralLinear.weightLeviGenericMatrix`: the generic matrix of `M`.
+* `TauCeti.GeneralLinear.weightLeviGenericMatrix`: the generic matrix of `M`, with
+  `TauCeti.GeneralLinear.weightLeviGenericMatrix_apply` for its entries.
 * `TauCeti.GeneralLinear.weightLeviPointsMulEquiv`: the points of `M` are the block-diagonal
   invertible matrices.
 * `TauCeti.GeneralLinear.map_weightLeviGenericMatrix`: the generic matrix at a point.
@@ -52,13 +53,15 @@ theorem weightLeviGenericMatrix_def :
       (coordinateHopfAlgebra R N) (weightLeviDefiningHopfIdeal R w)).hom := by
   rw [weightLeviGenericMatrix]
 
-/-- The entries of the generic matrix of a weight Levi between different blocks vanish. -/
+/-- An entry of the generic matrix of a weight Levi is the class of the entry of the generic matrix
+of `GL_N`. It vanishes between different blocks, by
+`TauCeti.GeneralLinear.weightLeviQuotient_mk_genericMatrix_apply_of_ne`. -/
 @[simp]
-theorem weightLeviGenericMatrix_apply_of_ne {i j : Fin N} (hij : w i ≠ w j) :
-    weightLeviGenericMatrix R w i j = 0 := by
-  rw [weightLeviGenericMatrix, Matrix.map_apply, genericMatrix_apply,
-    CommHopfAlgCat.mkQuotient_apply, Ideal.Quotient.mkₐ_eq_mk]
-  exact weightLeviQuotient_mk_genericMatrix_apply_of_ne R w hij
+theorem weightLeviGenericMatrix_apply (i j : Fin N) :
+    weightLeviGenericMatrix R w i j =
+      Ideal.Quotient.mk (weightLeviDefiningHopfIdeal R w).toIdeal (genericMatrix R N i j) := by
+  rw [weightLeviGenericMatrix, Matrix.map_apply, CommHopfAlgCat.mkQuotient_apply,
+    Ideal.Quotient.mkₐ_eq_mk]
 
 variable {R} {A : Type v} [CommRing A] [Algebra R A]
 

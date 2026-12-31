@@ -9,14 +9,12 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Levi.WeylGroup
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Restriction
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Conjugation.Invariants
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.Determinant
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.Discriminant
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Levi.Charpoly
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Levi.Geometry
 import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.GenericPoint
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Character.BlockSymmetric
 import TauCeti.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
-import TauCeti.LinearAlgebra.Matrix.Charpoly.Discriminant
-import TauCeti.LinearAlgebra.Matrix.Charpoly.Separable
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic
 
 /-!
@@ -47,9 +45,6 @@ on `T` therefore vanishes at the generic point of `M`, hence is zero.
 
 ## Main declarations
 
-* `exists_eq_mul_mapDomain_weightLeviDiagonalCoordinateMap_mul_inv_of_separable`, in the namespace
-  `TauCeti.GeneralLinear`: a point of `M` with values in a field, whose characteristic
-  polynomial splits and is separable, is conjugate in `M` to a point of `T`.
 * `TauCeti.GeneralLinear.weylInvariants_weightLeviDiagonalCoordinateMap_eq_adjoin`: generators of
   the Weyl-invariant functions on `T`.
 * `TauCeti.GeneralLinear.classFunctionsRestrict_weightLeviDiagonalCoordinateMap_surjective`,
@@ -78,38 +73,6 @@ universe u
 
 variable {R : Type u} [CommRing R] {N : ℕ} (w : Fin N → ℤ)
 
-/-- **A point of a weight Levi with values in a field, whose characteristic polynomial splits and is
-separable, is conjugate, inside the Levi, to a point of the diagonal torus.** -/
-theorem exists_eq_mul_mapDomain_weightLeviDiagonalCoordinateMap_mul_inv_of_separable
-    {L : Type*} [Field L] [Algebra R L] (x : WithConv (weightLeviCoordinateHopfAlgebra R w →ₐ[R] L))
-    (hs : ((weightLeviGenericMatrix R w).map x.ofConv).charpoly.Splits)
-    (hx : ((weightLeviGenericMatrix R w).map x.ofConv).charpoly.Separable) :
-    ∃ g s, x = g * (weightLeviDiagonalCoordinateMap R w).hom.mapDomain s * g⁻¹ := by
-  rw [map_weightLeviGenericMatrix] at hs hx
-  obtain ⟨P, d, hP, hPd⟩ :=
-    Matrix.exists_forall_apply_eq_zero_and_mul_eq_mul_diagonal_of_separable _ hs hx w
-      fun i j ↦ (mem_leviSubgroup w).mp (weightLeviPointsMulEquiv w x).prop i j
-  have hd := Matrix.isUnit_of_mul_eq_mul_diagonal (Units.isUnit _) hPd
-  refine ⟨(weightLeviPointsMulEquiv w).symm ⟨P, (mem_leviSubgroup w).mpr hP⟩,
-    SplitTorus.pointsMulEquiv.symm fun i ↦ (hd i.down).unit,
-    (weightLeviPointsMulEquiv w).injective (Subtype.ext (Units.ext ?_))⟩
-  simp only [map_mul, map_inv, MulEquiv.apply_symm_apply, Subgroup.coe_mul, Subgroup.coe_inv,
-    Units.val_mul]
-  rw [coe_weightLeviPointsMulEquiv_mapDomain_weightLeviDiagonalCoordinateMap,
-    MulEquiv.apply_symm_apply]
-  simp only [IsUnit.unit_spec]
-  rw [← hPd, mul_assoc, Units.mul_inv, mul_one]
-
-/-- The generic matrix of a weight Levi has nonzero discriminant over every nontrivial ring, since
-it has nonzero discriminant on the diagonal torus. -/
-theorem discr_weightLeviGenericMatrix_ne_zero [Nontrivial R] :
-    (weightLeviGenericMatrix R w).discr ≠ 0 := by
-  refine ne_zero_of_map (f := RingHomClass.toRingHom (weightLeviDiagonalCoordinateMap R w).hom) ?_
-  rw [← Matrix.discr_map, RingHom.coe_coe,
-    map_weightLeviGenericMatrix_weightLeviDiagonalCoordinateMap,
-    ← map_genericMatrix_diagonalTorusCoordinateMap]
-  exact discr_map_genericMatrix_diagonalTorusCoordinateMap_ne_zero
-
 section Generators
 
 /-- **The coefficients of the characteristic polynomials of the diagonal blocks are class functions
@@ -130,18 +93,6 @@ theorem coeff_charpoly_toSquareBlock_weightLeviGenericMatrix_mem_classFunctions 
       MonoidHom.comp_apply, BlockTriangularGroup.coe_diagBlock, Subgroup.coe_inclusion]
   simp only [hval, map_mul, map_inv, Units.val_mul, Matrix.coe_units_inv,
     Matrix.charpoly_units_conj]
-
-/-- On the diagonal torus, the characteristic polynomial of the block of the generic matrix of
-weight `k` is the product of the `X - t i` over the coordinates `t i` with `w i = k`. -/
-theorem weightLeviDiagonalCoordinateMap_coeff_charpoly_toSquareBlock_weightLeviGenericMatrix
-    (k : ℤ) (n : ℕ) :
-    (weightLeviDiagonalCoordinateMap R w).hom
-        (((weightLeviGenericMatrix R w).toSquareBlock w k).charpoly.coeff n) =
-      (∏ i : {i // w i = k}, (X - C (MonoidAlgebra.single (Multiplicative.ofAdd
-        (Finsupp.single (ULift.up (i : Fin N)) (1 : ℤ))) (1 : R)))).coeff n := by
-  rw [Matrix.map_charpoly_coeff, ← Matrix.map_toSquareBlock,
-    map_weightLeviGenericMatrix_weightLeviDiagonalCoordinateMap, ← Matrix.charpoly_diagonal,
-    Matrix.toSquareBlock_def, Matrix.toBlock_diagonal_self]
 
 /-- The coefficients of the products `∏ (X - t i)` over the blocks and the inverse of the product of
 all the coordinates are restrictions of class functions of the weight Levi. -/
@@ -248,7 +199,7 @@ noncomputable def weightLeviClassFunctionsEquivWeylInvariants :
 
 /-- The isomorphism `weightLeviClassFunctionsEquivWeylInvariants` restricts a class function to the
 diagonal torus. -/
-@[simp]
+@[simp↓]
 theorem coe_weightLeviClassFunctionsEquivWeylInvariants_apply
     (f : HopfAlgebra.classFunctions R (weightLeviCoordinateHopfAlgebra R w)) :
     (weightLeviClassFunctionsEquivWeylInvariants R w f :

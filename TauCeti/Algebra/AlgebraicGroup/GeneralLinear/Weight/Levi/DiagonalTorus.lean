@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.ClosedImmersion
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Levi.Points
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.Maximal
 
 /-!
 # The diagonal torus in a weight Levi
@@ -26,7 +27,9 @@ restriction is then an isomorphism of coordinate Hopf algebras.
 * `TauCeti.GeneralLinear.weightLeviDiagonalCoordinateMap_surjective`: the diagonal torus is a closed
   subgroup of every weight Levi.
 * `TauCeti.GeneralLinear.map_weightLeviGenericMatrix_weightLeviDiagonalCoordinateMap`: the generic
-  matrix of the Levi restricts to the diagonal matrix of the coordinate characters.
+  matrix of the Levi restricts to the diagonal matrix of the coordinate characters, and
+  `TauCeti.GeneralLinear.weightLeviDiagonalCoordinateMap_hom_weightLeviGenericMatrix_apply` is the
+  statement for a single entry.
 * `TauCeti.GeneralLinear.weightLeviDiagonalCoordinateIso`: the coordinate Hopf algebra of an
   injective-weight Levi is that of the diagonal split torus.
 
@@ -92,13 +95,24 @@ theorem weightLeviDiagonalCoordinateMap_hom_comp_mkQuotient :
 
 /-- Restricting a function from `GL_N` to the weight Levi and then to the diagonal torus is
 restricting it to the diagonal torus. -/
-@[simp]
+@[simp↓]
 theorem weightLeviDiagonalCoordinateMap_hom_quotientMk (x : coordinateHopfAlgebra R N) :
     (weightLeviDiagonalCoordinateMap R w).hom
         (Ideal.Quotient.mk (weightLeviDefiningHopfIdeal R w).toIdeal x) =
       (diagonalTorusCoordinateMap (R := R) (N := N)).hom x := by
   rw [← weightLeviDiagonalCoordinateMap_hom_comp_mkQuotient w, BialgHom.comp_apply,
     CommHopfAlgCat.mkQuotient_apply, Ideal.Quotient.mkₐ_eq_mk]
+
+/-- Restriction to the diagonal torus sends a diagonal entry of the generic matrix of the weight
+Levi to the corresponding coordinate character, and an entry off the diagonal to zero. -/
+@[simp↓]
+theorem weightLeviDiagonalCoordinateMap_hom_weightLeviGenericMatrix_apply (i j : Fin N) :
+    (weightLeviDiagonalCoordinateMap R w).hom (weightLeviGenericMatrix R w i j) =
+      if i = j then
+        MonoidAlgebra.single (Multiplicative.ofAdd (Finsupp.single (ULift.up i) 1)) 1
+      else 0 := by
+  rw [weightLeviGenericMatrix_apply, weightLeviDiagonalCoordinateMap_hom_quotientMk,
+    genericMatrix_apply, diagonalTorusCoordinateMap_X]
 
 /-- **The diagonal torus is a closed subgroup of every weight Levi.** -/
 theorem weightLeviDiagonalCoordinateMap_surjective :
@@ -148,66 +162,25 @@ end Restriction
 
 /-! ### Injective weights -/
 
-private theorem mapPointsFunctor_weightLeviDiagonalCoordinateMap_app
-    (w : Fin N → ℤ) (A : CommAlgCat.{u} R)
-    (f : HopfAlgebra.points
-      (R := R)
-      (H := CommHopfAlgCat.of R
-        (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin N) →₀ ℤ)))) A) :
-    CommHopfAlgCat.quotientPointsHom (coordinateHopfAlgebra R N)
-        (weightLeviDefiningHopfIdeal R w) A
-        ((CommHopfAlgCat.Hom.mapPointsFunctor
-          (weightLeviDiagonalCoordinateMap R w)).app A f) =
-      diagonalTorusPoints f := by
-  rw [CommHopfAlgCat.coe_quotientPointsHom, CommHopfAlgCat.Hom.mapPointsFunctor_app_apply,
-    ← BialgHom.mapDomain_apply]
-  exact mapDomain_mkQuotient_mapDomain_weightLeviDiagonalCoordinateMap w f
-
 private theorem bijective_mapPointsFunctor_weightLeviDiagonalCoordinateMap_app
     (w : Fin N → ℤ) (hw : Function.Injective w) (A : CommAlgCat.{u} R) :
     Function.Bijective
       ((CommHopfAlgCat.Hom.mapPointsFunctor
         (weightLeviDiagonalCoordinateMap R w)).app A) := by
-  constructor
-  · intro f g hfg
-    apply diagonalTorusPoints_injective
-    rw [← mapPointsFunctor_weightLeviDiagonalCoordinateMap_app R w A f,
-      ← mapPointsFunctor_weightLeviDiagonalCoordinateMap_app R w A g, hfg]
-  · intro g
-    let gGL := CommHopfAlgCat.quotientPointsHom (coordinateHopfAlgebra R N)
-      (weightLeviDefiningHopfIdeal R w) A g
-    have hgGL : gGL ∈ CommHopfAlgCat.quotientPointsSubgroup
-        (coordinateHopfAlgebra R N) (weightLeviDefiningHopfIdeal R w) A :=
-      CommHopfAlgCat.quotientPointsHom_mem_quotientPointsSubgroup
-        (coordinateHopfAlgebra R N) (weightLeviDefiningHopfIdeal R w) A g
-    have hdiag : (pointsMulEquiv N gGL : Matrix (Fin N) (Fin N) A).IsDiag := by
-      intro i j hij
-      exact (mem_weightLeviDefiningPointsSubgroup_iff_apply_eq_zero R w gGL).mp hgGL
-        i j (hw.ne hij)
-    obtain ⟨d, hd⟩ := mem_diagonalTorus_iff_exists_diagGL.mp
-      (mem_diagonalTorus_iff.mpr hdiag)
-    let f : HopfAlgebra.points
-        (R := R)
-        (H := CommHopfAlgCat.of R
-          (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin N) →₀ ℤ)))) A :=
-      (SplitTorus.pointsMulEquiv (R := R) (A := A)).symm (fun i ↦ d i.down)
-    have hfGL : diagonalTorusPoints f = gGL := by
-      apply (pointsMulEquiv (R := R) (A := A) N).injective
-      rw [pointsMulEquiv_diagonalTorusPoints]
-      calc
-        Matrix.GeneralLinearGroup.diagonal (diagonalTorusCoordinates
-            (SplitTorus.pointsMulEquiv f)) =
-            Matrix.GeneralLinearGroup.diagonal d := by
-          congr 1
-          funext i
-          simpa only [diagonalTorusCoordinates_apply, ULift.up_down] using
-            congrFun ((SplitTorus.pointsMulEquiv (R := R) (A := A)).apply_symm_apply
-              (fun i : ULift.{u} (Fin N) ↦ d i.down)) (ULift.up i)
-        _ = pointsMulEquiv N gGL := hd
-    refine ⟨f, ?_⟩
-    apply CommHopfAlgCat.quotientPointsHom_injective
-      (coordinateHopfAlgebra R N) (weightLeviDefiningHopfIdeal R w) A
-    rw [mapPointsFunctor_weightLeviDiagonalCoordinateMap_app R w, hfGL]
+  refine ⟨CommHopfAlgCat.Hom.mapPointsFunctor_app_injective_of_surjective _
+    (weightLeviDiagonalCoordinateMap_surjective w) A, fun g ↦ ?_⟩
+  -- The matrix of a point of the Levi is diagonal, so the point comes from the diagonal torus.
+  have hg : CommHopfAlgCat.quotientPointsHom (coordinateHopfAlgebra R N)
+      (weightLeviDefiningHopfIdeal R w) A g ∈ CommHopfAlgCat.quotientPointsSubgroup
+        (coordinateHopfAlgebra R N) (diagonalTorusDefiningIdeal R N) A :=
+    (mem_quotientPointsSubgroup_diagonalTorusDefiningIdeal_iff R N A _).mpr fun i j hij ↦
+      (mem_weightLeviDefiningPointsSubgroup_iff_apply_eq_zero R w _).mp
+        (CommHopfAlgCat.quotientPointsHom_mem_quotientPointsSubgroup _ _ A g) i j (hw.ne hij)
+  rw [quotientPointsSubgroup_diagonalTorusDefiningIdeal] at hg
+  obtain ⟨f, hf⟩ := hg
+  exact ⟨f, CommHopfAlgCat.quotientPointsHom_injective _ _ A <|
+    (CommHopfAlgCat.mapPointsFunctor_eq_quotientPointsHom_of_mkQuotient_comp _ _ _
+      (mkQuotient_comp_weightLeviDiagonalCoordinateMap R w) A f).symm.trans hf⟩
 
 private theorem isIso_mapPointsFunctor_weightLeviDiagonalCoordinateMap
     (w : Fin N → ℤ) (hw : Function.Injective w) :

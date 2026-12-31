@@ -48,25 +48,6 @@ universe u
 
 variable {sigma κ : Type*} [Fintype sigma] [DecidableEq κ] {R : Type*} [CommRing R]
 
-/-- The inverse of the product of the variables of the Laurent polynomial ring is the monomial whose
-exponents are all `-1`. -/
-private theorem toMultiplicativeAlgEquiv_invSelf_prod_X :
-    AddMonoidAlgebra.toMultiplicativeAlgEquiv R R (sigma →₀ ℤ)
-        (IsLocalization.Away.invSelf (S := LaurentRing R sigma)
-          (∏ i, MvPolynomial.X i : MvPolynomial sigma R)) =
-      MonoidAlgebra.single (Multiplicative.ofAdd (-∑ i, Finsupp.single i (1 : ℤ))) 1 := by
-  have h := congrArg (AddMonoidAlgebra.toMultiplicativeAlgEquiv R R (sigma →₀ ℤ))
-    (IsLocalization.Away.mul_invSelf (S := LaurentRing R sigma)
-      (∏ i, MvPolynomial.X i : MvPolynomial sigma R))
-  -- The product of the variables is the monomial whose exponents are all `1`.
-  simp only [map_mul, map_one, LaurentRing.algebraMap_eq_toLaurent,
-    MvPolynomial.toMultiplicativeAlgEquiv_toLaurent, map_prod, MvPolynomial.aeval_X,
-    ← MonoidAlgebra.of_apply] at h
-  rw [← map_prod, ← ofAdd_sum] at h
-  -- Both sides are inverse to that monomial.
-  refine left_inv_eq_right_inv ((mul_comm _ _).trans h) ?_
-  rw [ofAdd_neg, ← MonoidAlgebra.of_apply, ← map_mul, mul_inv_cancel, map_one]
-
 /-- **Generators for the functions on a split torus symmetric in each block of coordinates.** Let
 `f` label the coordinates `t i` of a split torus. A function on the torus fixed by the relabellings
 of the characters along the permutations preserving `f` is a polynomial in the coefficients of the
@@ -90,7 +71,7 @@ theorem mem_adjoin_of_forall_domCongr_characterRelabel_eq (f : sigma → κ)
   refine (Algebra.adjoin_le (Set.insert_subset ?_ ?_) :
     Algebra.adjoin R _ ≤ (Algebra.adjoin R _).comap φ.toAlgHom) hx
   · exact Algebra.subset_adjoin
-      (Set.mem_insert_iff.2 (Or.inl toMultiplicativeAlgEquiv_invSelf_prod_X))
+      (Set.mem_insert_iff.2 (Or.inl LaurentRing.toMultiplicativeAlgEquiv_invSelf_prod_X))
   · rintro _ ⟨⟨k, j⟩, rfl⟩
     dsimp only
     rw [SetLike.mem_coe, Subalgebra.mem_comap, AlgEquiv.toAlgHom_apply,

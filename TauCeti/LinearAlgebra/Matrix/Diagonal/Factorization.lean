@@ -20,9 +20,9 @@ import TauCeti.LinearAlgebra.Matrix.Diagonal
 * `RingHom.semiconjBy_diagonal_of_mul_eq_mul_diagonal`: if `U * Y = W * diagonal d` after an
   injective ring homomorphism `ιB : B →+* FracB`, then `U * Y` semiconjugates any diagonal matrix
   `diagonal p` to `W * diagonal p * W⁻¹`.
-* `Matrix.eq_of_mul_eq_mul_diagonal_of_apply_ne_zero`: over an integral domain, if
-  `M * P = P * diagonal d` with `P` invertible, `M` block diagonal and the `d i` pairwise distinct,
-  then each column of `P` is supported in one block.
+* `Matrix.eq_of_mul_eq_mul_diagonal_of_apply_ne_zero`: over a commutative semiring in
+  which nonzero elements can be cancelled, if `M * P = P * diagonal d` with `P` invertible, `M` block
+  diagonal and the `d i` pairwise distinct, then each column of `P` is supported in one block.
 
 ## Provenance
 
@@ -66,10 +66,11 @@ theorem exists_eq_one_add_mul_sub_of_eq_mul_diagonal_mul {K n : Type*} [Field K]
     rw [hassoc, hs_diag, Matrix.mul_zero, Matrix.zero_mul]
   rw [← hdiag_s, hε, h1, mul_sub, mul_one, h2, sub_zero]
 
-/-- Over an integral domain, an eigenvector of a block-diagonal matrix, taken from a diagonalization
-with distinct eigenvalues, is supported in one block. -/
+/-- Over a commutative semiring in which nonzero elements can be cancelled, for example a domain or
+`ℕ`, an eigenvector of a block-diagonal matrix, taken from a diagonalization with distinct
+eigenvalues, is supported in one block. -/
 theorem eq_of_mul_eq_mul_diagonal_of_apply_ne_zero {ι R κ : Type*} [Fintype ι]
-    [DecidableEq ι] [CommRing R] [IsDomain R]
+    [DecidableEq ι] [CommSemiring R] [IsLeftCancelMulZero R]
     {M : Matrix ι ι R} {b : ι → κ} (hb : ∀ i j, b i ≠ b j → M i j = 0) {P : GL ι R} {d : ι → R}
     (hd : Function.Injective d) (hP : M * P = P * diagonal d) {i k j : ι} (hi : P i j ≠ 0)
     (hk : P k j ≠ 0) : b i = b k := by
@@ -90,6 +91,7 @@ theorem eq_of_mul_eq_mul_diagonal_of_apply_ne_zero {ι R κ : Type*} [Fintype ι
   have hPE : P * diagonal H.diag = E * P := by rw [hH.diagonal_diag, hPH]
   have hE' {l : ι} (hl : P l j ≠ 0) : (if b l = b i then 1 else 0) = H.diag j :=
     of_not_not fun h ↦ hl (TauCeti.apply_eq_zero_of_mul_diagonal_eq_diagonal_mul hPE h)
+  have : Nontrivial R := ⟨_, _, hi⟩
   have := (hE' hk).trans (hE' hi).symm
   by_contra hik
   simp [Ne.symm hik] at this
