@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.AdicCompletion.Algebra
 public import TauCeti.RingTheory.AdicCompletion.DiscreteValuationRing
 public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 public import TauCeti.RingTheory.DiscreteValuationRing.ValuedFractionField
 
+import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.DiscreteValuationRing.MinimalPrime
 import TauCeti.RingTheory.DiscreteValuationRing.Valuation
 import TauCeti.RingTheory.Valuation.AdicSeparated
@@ -64,6 +64,10 @@ theorem fg_maximalIdeal_genericLocalRing :
     (maximalIdeal (genericLocalRing π)).FG := by
   rw [maximalIdeal_genericLocalRing]
   exact Submodule.fg_span_singleton _
+
+/-- The completion at the principal maximal ideal is local without a Noetherian hypothesis. -/
+instance : IsLocalRing (completedGenericIntegers π) :=
+  _root_.AdicCompletion.isLocalRing_of_fg (fg_maximalIdeal_genericLocalRing π)
 
 /-- The completion map is local without a Noetherian hypothesis. -/
 instance : IsLocalHom (algebraMap (genericLocalRing π) (completedGenericIntegers π)) :=

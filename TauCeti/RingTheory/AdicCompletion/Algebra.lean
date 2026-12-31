@@ -90,8 +90,6 @@ exponential characteristic of `R`.
 * `AdicCompletion.isLocalHom_evalOneₐ`, `AdicCompletion.isUnit_algebraMap_iff`: for any ideal `I`,
   units of `R̂` are detected modulo `I`. For a principal ideal `(a)`, the image of `x ∈ R` is a unit
   exactly when `(a, x) = R` (`AdicCompletion.isUnit_algebraMap_span_singleton_iff`).
-* `AdicCompletion.isLocalRing`: if `R ⧸ I` is a local ring, then so is `R̂`; in particular the
-  completion at a maximal ideal is local (`AdicCompletion.isLocalRing_of_isMaximal`).
 * `AdicCompletion.isLocalHom_algebraMap_of_le_jacobson`: the canonical map `R → R̂` is a local
   homomorphism whenever `I ≤ Ring.jacobson R`.
 * `AdicCompletion.algebraMap_surjective_iff`, `AdicCompletion.algebraMap_surjective`: the
@@ -681,16 +679,6 @@ when `a` and `x` generate the unit ideal of `R`. -/
 theorem isUnit_algebraMap_span_singleton_iff {a x : R} :
     IsUnit (algebraMap R (AdicCompletion (Ideal.span {a}) R) x) ↔ Ideal.span {a, x} = ⊤ := by
   rw [isUnit_algebraMap_iff, Ideal.Quotient.isUnit_mk_iff, Ideal.span_insert, sup_comm]
-
-/-- The completion of a commutative ring along an ideal `I` with `R ⧸ I` local is a local ring. -/
-instance isLocalRing [IsLocalRing (R ⧸ I)] : IsLocalRing (AdicCompletion I R) :=
-  (evalOneₐ I).toRingHom.domain_isLocalRing
-
-/-- The completion of a commutative ring at a maximal ideal is a local ring. -/
-instance isLocalRing_of_isMaximal (J : Ideal R) [J.IsMaximal] :
-    IsLocalRing (AdicCompletion J R) :=
-  letI := Ideal.Quotient.field J
-  isLocalRing
 
 /-- If `I ≤ Ring.jacobson R`, then the canonical map `R →+* AdicCompletion I R` is a local
 homomorphism. -/

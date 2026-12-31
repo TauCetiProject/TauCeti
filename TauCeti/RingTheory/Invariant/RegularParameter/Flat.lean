@@ -115,7 +115,7 @@ theorem flat_of_maximalIdeal_eq {R A : Type*} (G : Type*) [CommRing R] [CommRing
   have hres' : Function.Surjective (algebraMap R' (ResidueField A')) := by
     refine .of_comp (g := algebraMap R R') ?_
     rw [← RingHom.coe_comp, ← IsScalarTower.algebraMap_eq]
-    exact AdicCompletion.algebraMap_residueField_surjective_of_isMaximal 𝔪 hres
+    exact AdicCompletion.algebraMap_residueField_surjective_of_isMaximal 𝔪 h𝔪 hres
   obtain ⟨z, hz⟩ := AdicCompletion.exists_maximalIdeal_eq_map_sup_span_of_isMaximal 𝔪 h𝔪 S
     (y := fun _ : Unit ↦ y) (by rwa [Set.range_const])
   rw [Set.range_unique, IsScalarTower.algebraMap_eq R R' A', ← map_map] at hz
