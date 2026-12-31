@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Young.OfColCounts
+public import TauCeti.Combinatorics.Young.ColumnDiagram
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.DescentPair.Basic
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Dual.MixedCartan
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Product.Poly
@@ -44,6 +44,8 @@ of `β`, with the same substitution over the basis vectors of sign `-1`.
 
 * `TauCeti.ThetaLift.DescentPair.rowLen_weightShape`: the diagram of `c_O` is the row-wise sum of
   those of `k⁺` and of the complement of `k⁻`.
+* `TauCeti.ThetaLift.DescentPair.weightShape_eq_columnDiagram`: `weightShape` coincides with
+  `YoungDiagram.columnDiagram n (O.columnWeight τ)`.
 * `TauCeti.ThetaLift.DescentPair.complementShape_eq`: the complement of `k⁻` has the reflected
   column counts `h ↦ k⁻(τ, n - h)`.
 * `TauCeti.ThetaLift.DescentPair.tensorPoly_apply`: the expansion of `tensorPoly v` as a sum over
@@ -103,6 +105,11 @@ theorem minusShape_def (τ : InfinitePlace E) :
 theorem weightShape_def (τ : InfinitePlace E) :
     O.weightShape τ = YoungDiagram.ofColCounts n (O.columnWeight τ) :=
   (rfl)
+
+/-- The Young diagram `O.weightShape τ` equals `YoungDiagram.columnDiagram n (O.columnWeight τ)`. -/
+theorem weightShape_eq_columnDiagram (τ : InfinitePlace E) :
+    O.weightShape τ = YoungDiagram.columnDiagram n (O.columnWeight τ) :=
+  YoungDiagram.ofColCounts_eq_columnDiagram n (O.columnWeight τ)
 
 /-- The diagram of `k⁺` fits into the rectangle with `n` rows and as many columns as the
 diagram. -/

@@ -47,6 +47,10 @@ In the namespace `TauCeti.ThetaLift.DescentPair`:
 * `natCard_quotient_completedIdeal_levelModulus`,
   `natCard_quotient_completedIdeal_levelModulus_one`: the cardinality of the residue ring of
   `O.levelModulus c` (and in particular `O.levelModulus 1`).
+* `levelModulusResidue`: for `c ≠ 0`, the reduction `Ô ⧸ (M^c Q)Ô →+* 𝔽_w` at each level place `w`,
+  together with its defining equality, monotonicity, and quotient-factoring lemmas
+  `levelModulusResidue_def`, `finitePart_levelModulus_le_asIdeal`,
+  `finitePart_levelModulus_le_of_le`, `levelModulusResidue_mk`, and `levelModulusResidue_factor`.
 
 ## Provenance
 
@@ -136,6 +140,57 @@ theorem natCard_quotient_completedIdeal_levelModulus_one :
       ∏ i : O.chosen ⊕ O.twist, Nat.card (𝔽 (columnFixingPlaces O.chosen O.twist i)) := by
   rw [finitePart_levelModulus, pow_one]
   exact natCard_quotient_completedIdeal_mul_prod_asIdeal O.chosen O.twist
+
+/-- Every level place divides the finite part of the level modulus `M^c Q` for `c ≠ 0`. -/
+theorem finitePart_levelModulus_le_asIdeal {c : ℕ} (hc : c ≠ 0) (i : O.chosen ⊕ O.twist) :
+    (O.levelModulus c).finitePart ≤ (columnFixingPlaces O.chosen O.twist i).asIdeal := by
+  have hmem : columnFixingPlaces O.chosen O.twist i ∈ (O.levelModulus c).support := by
+    rw [O.support_levelModulus hc]
+    exact O.columnFixingPlaces_mem_levelPlaces i
+  exact Ideal.dvd_iff_le.mp ((Modulus.mem_support_iff _ _).mp hmem)
+
+/-- For `c ≠ 0` and a level place `w`, the ring homomorphism `Ô ⧸ (M^c Q)Ô →+* 𝔽_w` reducing
+modulo `w`. -/
+def levelModulusResidue {c : ℕ} (hc : c ≠ 0) (i : O.chosen ⊕ O.twist) :
+    integralAdeles (𝓞 E) E ⧸ completedIdeal E (O.levelModulus c).finitePart →+*
+      𝔽 (columnFixingPlaces O.chosen O.twist i) :=
+  (columnFixingPlaces O.chosen O.twist i).quotientCompletedIdealResidue E
+    (O.finitePart_levelModulus_le_asIdeal hc i)
+
+/-- `levelModulusResidue` is the quotient-completed-ideal residue homomorphism at the
+corresponding level place. -/
+theorem levelModulusResidue_def {c : ℕ} (hc : c ≠ 0) (i : O.chosen ⊕ O.twist) :
+    O.levelModulusResidue hc i =
+      (columnFixingPlaces O.chosen O.twist i).quotientCompletedIdealResidue E
+        (O.finitePart_levelModulus_le_asIdeal hc i) :=
+  (rfl)
+
+/-- Reducing the class of `x ∈ Ô` modulo `M^c Q` at a level place `w` gives the local residue of
+`x` at `w`. -/
+@[simp]
+theorem levelModulusResidue_mk {c : ℕ} (hc : c ≠ 0) (i : O.chosen ⊕ O.twist)
+    (x : integralAdeles (𝓞 E) E) :
+    O.levelModulusResidue hc i (Ideal.Quotient.mk _ x) =
+      IsLocalRing.residue _ (integralProj E (columnFixingPlaces O.chosen O.twist i) x) :=
+  (columnFixingPlaces O.chosen O.twist i).quotientCompletedIdealResidue_mk _ x
+
+/-- Increasing the exponent of the chosen places in the level modulus shrinks its finite part. -/
+theorem finitePart_levelModulus_le_of_le {c₁ c₂ : ℕ} (h : c₁ ≤ c₂) :
+    (O.levelModulus c₂).finitePart ≤ (O.levelModulus c₁).finitePart := by
+  rw [finitePart_levelModulus, finitePart_levelModulus]
+  exact Ideal.mul_mono_left (Ideal.pow_le_pow_right h)
+
+/-- The reduction `Ô ⧸ (M^{c₂} Q)Ô →+* 𝔽_w` factors through `Ô ⧸ (M^{c₁} Q)Ô` for `0 < c₁ ≤ c₂`. -/
+@[simp]
+theorem levelModulusResidue_factor {c₁ c₂ : ℕ} (hc₁ : c₁ ≠ 0) (h : c₁ ≤ c₂)
+    (i : O.chosen ⊕ O.twist)
+    (x : integralAdeles (𝓞 E) E ⧸ completedIdeal E (O.levelModulus c₂).finitePart) :
+    O.levelModulusResidue hc₁ i
+        (Ideal.Quotient.factor (completedIdeal_mono E (O.finitePart_levelModulus_le_of_le h)) x) =
+      O.levelModulusResidue (Nat.pos_iff_ne_zero.mp (lt_of_lt_of_le (Nat.pos_of_ne_zero hc₁) h)) i
+        x :=
+  (columnFixingPlaces O.chosen O.twist i).quotientCompletedIdealResidue_factor
+    (O.finitePart_levelModulus_le_asIdeal hc₁ i) (O.finitePart_levelModulus_le_of_le h) x
 
 end DescentPair
 
