@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Basic
-import TauCeti.Analysis.PDE.YangMills.LieAlgebraValued
+public import TauCeti.Analysis.Sobolev.GraphStep.Convergence
+import TauCeti.Analysis.Sobolev.LipschitzDomain.Wkp.RetractionApproximation
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.RetractionApproximation
 import TauCeti.Geometry.Lie.Subgroup.Unitary.NearestPoint
+import TauCeti.Geometry.Lie.Subgroup.Unitary.TangentSpace
 import TauCeti.MeasureTheory.Function.Gluing
 import TauCeti.Topology.Sets.Opens
 
@@ -32,6 +34,14 @@ The approximations are `π_G ∘ (φ_δ ⋆ O)`, with `π_G` the nearest-point r
 of `TauCeti.MemW1pLoc.exists_seq_contDiffOn_mapsTo_tendsto`. Fine mollifications of `O` lie in
 that neighbourhood on `U` because their values are averages of `O` over small balls
 (`ClosedSubgroup.MemWkpLoc.exists_pos_forall_integral_smul_mem_thickening`).
+
+For the critical classes of every order `1 ≤ k < d` the approximation is localized: an element of
+`G^{k,d/k}_loc(Ω)` is the limit in `W^{k,d/k}_loc(Ω)` of elements that are unchanged on an open set
+`V` and off `U`, and are smooth with values in `G` on an open `W ⊆ U` disjoint from `V`
+(`ClosedSubgroup.MemWkpLoc.exists_seq_contDiffOn_tendstoWkpLoc`). Here `O` is mollified with a
+variable radius that vanishes on `V` and off `U`, by
+`TauCeti.exists_seq_contDiffOn_mapsTo_tendstoWkpLoc`. The case `V = ∅`, `W = U` is
+`ClosedSubgroup.MemWkpLoc.exists_seq_contDiffOn_tendstoWkp`.
 
 ## References
 
@@ -83,6 +93,56 @@ theorem MemWkpLoc.exists_seq_contDiffOn_tendsto (h : G.MemWkpLoc 1 p Ω O μ)
       (by rintro _ ⟨g, hg, rfl⟩; exact G.matrixNearestPoint_coe hg) hU hUΩ
   exact ⟨O', _, hO', fun j => ((hO' j).of_le (by simp)).hasWeakFDerivOn_fderiv, hO'G, hO't,
     hDO't⟩
+
+/-- **Localized smooth approximation in `G^{k,d/k}_loc`.** Let `d` be the dimension, `1 ≤ k < d` and
+`O ∈ G^{k,d/k}_loc(Ω)`. Let `U` be open with compact closure in `Ω` and let `V` and `W ⊆ U` be
+disjoint open sets. Then `O` is the limit in `W^{k,d/k}_loc(Ω)`, in particular in `W^{k,d/k}(U)`, of
+maps `O' j ∈ G^{k,d/k}_loc(Ω)` that are equal to `O` on `V` and off `U` and are smooth on `W` with
+values in `G`. The closures of `V` and `W` may meet. -/
+theorem MemWkpLoc.exists_seq_contDiffOn_tendstoWkpLoc {k : ℕ} (hk : 1 ≤ k) (hkd : k < finrank ℝ E)
+    (h : G.MemWkpLoc k (finrank ℝ E / k) Ω O μ) (hU : IsCompact (closure (U : Set E)))
+    (hUΩ : closure (U : Set E) ⊆ Ω) {V W : Opens E} (hWU : W ≤ U)
+    (hVW : Disjoint (V : Set E) W) :
+    ∃ O' : ℕ → E → Matrix n n 𝕜, (∀ j, G.MemWkpLoc k (finrank ℝ E / k) Ω (O' j) μ) ∧
+      (∀ j, ∀ x ∈ V, O' j x = O x) ∧ (∀ j, ∀ x ∉ U, O' j x = O x) ∧
+      (∀ j, ContDiffOn ℝ (⊤ : ℕ∞) (O' j) W) ∧
+      (∀ j, ∀ x ∈ W, O' j x ∈ ((↑) : Matrix.unitaryGroup n 𝕜 → Matrix n n 𝕜) '' G) ∧
+      TauCeti.TendstoWkpLoc k (finrank ℝ E / k) Ω O' O atTop μ := by
+  obtain ⟨ε, hε, hπ, -, -⟩ := G.exists_pos_contDiffOn_matrixNearestPoint
+  -- `O` is changed on `S = U \ closure V`, which contains `W`.
+  let S : Opens E := ⟨U \ closure V, U.isOpen.sdiff isClosed_closure⟩
+  have hSU : (S : Set E) ⊆ U := sdiff_subset
+  have hWS : (W : Set E) ⊆ S := fun x hx =>
+    ⟨hWU hx, (hVW.closure_left W.isOpen).notMem_of_mem_right hx⟩
+  obtain ⟨O', hO', hO'G, hO'O, hO'k, hO't⟩ :=
+    TauCeti.exists_seq_contDiffOn_mapsTo_tendstoWkpLoc (S := S) hk hkd (fun _ => h.memWkp)
+      G.isCompact_image_coe_matrix h.ae_mem isOpen_thickening (self_subset_thickening hε _) hπ
+      (fun M _ => G.matrixNearestPoint_mem M)
+      (by rintro _ ⟨g, hg, rfl⟩; exact G.matrixNearestPoint_coe hg)
+      (hU.of_isClosed_subset isClosed_closure (closure_mono hSU)) ((closure_mono hSU).trans hUΩ)
+  refine ⟨O', fun j => memWkpLoc_iff.2 ⟨hO'k j, h.ae_mem.mono fun x hx => ?_⟩,
+    fun j x hx => hO'O j x fun hxS => hxS.2 (subset_closure hx),
+    fun j x hx => hO'O j x fun hxS => hx hxS.1, fun j => (hO' j).mono hWS,
+    fun j x hx => hO'G j x (hWS hx), hO't⟩
+  by_cases hxS : x ∈ S
+  · exact hO'G j x hxS
+  · rwa [hO'O j x hxS]
+
+/-- **Smooth approximation in `G^{k,d/k}_loc`.** Let `d` be the dimension, `1 ≤ k < d` and
+`O ∈ G^{k,d/k}_loc(Ω)`. On every open `U` whose closure is compact and contained in `Ω`, for
+instance on a ball, `O` is the `W^{k,d/k}(U)`-limit of maps in `G^{k,d/k}(U)` that are smooth on `U`
+with values in `G`. -/
+theorem MemWkpLoc.exists_seq_contDiffOn_tendstoWkp {k : ℕ} (hk : 1 ≤ k) (hkd : k < finrank ℝ E)
+    (h : G.MemWkpLoc k (finrank ℝ E / k) Ω O μ) (hU : IsCompact (closure (U : Set E)))
+    (hUΩ : closure (U : Set E) ⊆ Ω) :
+    ∃ O' : ℕ → E → Matrix n n 𝕜, (∀ j, G.MemWkp k (finrank ℝ E / k) U (O' j) μ) ∧
+      (∀ j, ContDiffOn ℝ (⊤ : ℕ∞) (O' j) U) ∧
+      (∀ j, ∀ x ∈ U, O' j x ∈ ((↑) : Matrix.unitaryGroup n 𝕜 → Matrix n n 𝕜) '' G) ∧
+      TauCeti.TendstoWkp k (finrank ℝ E / k) U O' O atTop μ := by
+  obtain ⟨O', hO', -, -, hO's, hO'G, hO't⟩ :=
+    h.exists_seq_contDiffOn_tendstoWkpLoc hk hkd hU hUΩ (V := ⊥) le_rfl (by simp)
+  exact ⟨O', fun j => (hO' j).memWkp_of_isCompact_closure hU hUΩ, hO's, hO'G,
+    hO't.tendstoWkp hU hUΩ⟩
 
 /-- **The Maurer–Cartan form is `𝔤`-valued.** For `p ≥ d`, let `O ∈ G^{1,p}_loc(Ω)` have weak
 derivative `D`. For almost every `x ∈ Ω`, the matrices `O;v = (D x v) (O x)⁻¹` lie in the Lie

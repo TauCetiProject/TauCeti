@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Calculus.FDeriv.MaurerCartan
 public import TauCeti.Analysis.PDE.YangMills.StructureGroup.MatrixInclusion
 public import TauCeti.Geometry.Lie.Subgroup.Unitary.Matrix
 import Mathlib.Analysis.Normed.Module.FiniteDimension
-import TauCeti.Analysis.PDE.YangMills.LieAlgebraValued
+import TauCeti.Geometry.Lie.Subgroup.Unitary.TangentSpace
 
 /-!
 # The Maurer–Cartan form of a gauge transformation as a Lie algebra valued form

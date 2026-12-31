@@ -113,6 +113,17 @@ theorem inhomProd_congr {P Q : ℕ → Kernel S S} {m n : ℕ}
     rw [inhomProd_succ, inhomProd_succ, h (m + n) (by omega) (by omega),
       ih fun k hk hk' ↦ h k hk (by omega)]
 
+/-- The transition kernel of an interval is the product of the list of its transitions, with the
+latest one first. -/
+theorem inhomProd_eq_list_prod (P : ℕ → Kernel S S) (m n : ℕ) :
+    inhomProd P m n = ((List.range' m n).reverse.map P).prod := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [inhomProd_succ, ih, List.range'_concat, List.reverse_append, List.map_append,
+      List.prod_append]
+    simp [Kernel.mul_def]
+
 /-- For a constant transition sequence the product is the power of the kernel. -/
 @[simp]
 theorem inhomProd_const (κ : Kernel S S) (m n : ℕ) :

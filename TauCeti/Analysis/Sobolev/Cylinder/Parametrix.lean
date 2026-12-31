@@ -811,7 +811,7 @@ theorem exists_pos_forall_isFredholm_jetOperator_comp_subtypeL [FiniteDimensiona
   set P := (jetOperator p stripMeasure N).comp (W1p V p).subtypeL
   have hP : ‖P‖ ≤ 1 / (2 * (‖Q‖ + 1)) :=
     ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun x ↦
-      (norm_jetOperator_apply_le hN hNε (x : Lp (V × V × V) p stripMeasure)).trans_eq
+      (norm_jetOperator_apply_le hNε (x : Lp (V × V × V) p stripMeasure)).trans_eq
         (by rw [Submodule.norm_coe])
   rw [← sub_add_cancel M N, jetOperator_add (hM.sub hN) hN, ContinuousLinearMap.add_comp]
   refine ContinuousLinearMap.IsFredholm.of_comp_eq_one_add_add (S := Q) (K := Q ∘L D - 1)
