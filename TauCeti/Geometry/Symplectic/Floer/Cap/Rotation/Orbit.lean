@@ -54,6 +54,9 @@ exchange of its inputs.
 * `TauCeti.Floer.CappedOrbit.hamiltonianAction_rotateEquiv`,
   `TauCeti.Floer.CappedOrbit.hamiltonianGrading_rotateEquiv`: so the bijection preserves the action
   and the grading.
+* `TauCeti.Floer.CappedOrbit.hamiltonianAction_rotateEquiv_zero`,
+  `TauCeti.Floer.CappedOrbit.hamiltonianGrading_rotateEquiv_zero`: for the rotation by `0` this
+  holds without periodicity of the Hamiltonian in time.
 
 ## References
 
@@ -460,6 +463,28 @@ theorem hamiltonianGrading_rotateEquiv
     hamiltonianGrading hσ hc hHam' (rotateEquiv (θ := θ) (fun t ↦ by rw [h]) p) =
       hamiltonianGrading hσ hc hHam p :=
   hamiltonianGrading_rotate hσ hHam hHam' hc hper h (fun _ ↦ rfl) p.2
+
+/-- The rotation by `0` preserves the action of any time-dependent Hamiltonian, whether or not it is
+periodic in time. -/
+theorem hamiltonianAction_rotateEquiv_zero
+    (hω : ∀ y a, ω (hurewiczIntHom M y 1 a) = sphereIntegralHom y hσ₁ hdσ a)
+    (h : ∀ t, Ham' t = Ham (t + 0))
+    (p : CappedOrbit ω c fun t ↦ σ.hamiltonianVectorField (Ham t)) :
+    hamiltonianAction hσ hω hHam' (rotateEquiv (θ := 0) (fun t ↦ by rw [h]) p) =
+      hamiltonianAction hσ hω hHam p := by
+  obtain rfl : Ham' = Ham := funext fun t ↦ by rw [h, add_zero]
+  rw [rotateEquiv_zero]
+
+/-- The rotation by `0` preserves the grading of any time-dependent Hamiltonian, whether or not it
+is periodic in time. -/
+theorem hamiltonianGrading_rotateEquiv_zero
+    (hc : ∀ y a, c (hurewiczIntHom M y 1 a) = hσ.isNondegenerate.firstChernHom y a)
+    (h : ∀ t, Ham' t = Ham (t + 0))
+    (p : CappedOrbit ω c fun t ↦ σ.hamiltonianVectorField (Ham t)) :
+    hamiltonianGrading hσ hc hHam' (rotateEquiv (θ := 0) (fun t ↦ by rw [h]) p) =
+      hamiltonianGrading hσ hc hHam p := by
+  obtain rfl : Ham' = Ham := funext fun t ↦ by rw [h, add_zero]
+  rw [rotateEquiv_zero]
 
 end Hamiltonian
 

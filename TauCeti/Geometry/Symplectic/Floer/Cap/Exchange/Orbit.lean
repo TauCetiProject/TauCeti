@@ -16,8 +16,8 @@ replaces them by `H_1`, `H_0` and `H_∞(t + 1/2)` (`TauCeti.Floer.exchangeEndDa
 identifies the capped contractible orbits of the exchanged Hamiltonians with those of the `H_q`: at
 the inputs the capped orbits are the same, and at the output the orbits and their caps are rotated
 by half a period (`TauCeti.Floer.CappedOrbit.rotateEquiv`). On cap classes these identifications are
-the exchange `TauCeti.Floer.OrbitCapClass.exchange`. For Hamiltonians of period one in time they
-preserve the action and the grading.
+the exchange `TauCeti.Floer.OrbitCapClass.exchange`. They preserve the action and the grading, at
+the output for a Hamiltonian `H_∞` of period one in time.
 
 ## Main definitions
 
@@ -187,19 +187,19 @@ variable [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M]
   (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) ((⊤ : ℕ∞) : WithTop ℕ∞) (uncurry (H q)))
 
 /-- The capped orbits of `H_1` keep their grading at the exchanged input `0`. -/
-theorem hamiltonianGrading_exchangeZero (hH : Periodic (H .one) 1)
+theorem hamiltonianGrading_exchangeZero
     (p : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .one t)) :
     hamiltonianGrading hσ hc (contMDiff_uncurry_exchangeEndData hHs .zero)
       (exchangeZero σ a c H p) = hamiltonianGrading hσ hc (hHs .one) p :=
-  hamiltonianGrading_rotateEquiv hσ _ _ hc hH
+  hamiltonianGrading_rotateEquiv_zero hσ _ _ hc
     (fun t ↦ by rw [exchangeEndData_zero, add_zero]) p
 
 /-- The capped orbits of `H_0` keep their grading at the exchanged input `1`. -/
-theorem hamiltonianGrading_exchangeOne (hH : Periodic (H .zero) 1)
+theorem hamiltonianGrading_exchangeOne
     (p : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .zero t)) :
     hamiltonianGrading hσ hc (contMDiff_uncurry_exchangeEndData hHs .one)
       (exchangeOne σ a c H p) = hamiltonianGrading hσ hc (hHs .zero) p :=
-  hamiltonianGrading_rotateEquiv hσ _ _ hc hH
+  hamiltonianGrading_rotateEquiv_zero hσ _ _ hc
     (fun t ↦ by rw [exchangeEndData_one, add_zero]) p
 
 /-- The capped orbits of `H_∞` keep their grading at the exchanged output. -/
@@ -216,19 +216,19 @@ variable {hσ₁ : IsSmoothForm I 1 σ.val} {hdσ : mextDeriv σ.val = 0}
   (ha : ∀ y b, a (hurewiczIntHom M y 1 b) = sphereIntegralHom y hσ₁ hdσ b)
 
 /-- The capped orbits of `H_1` keep their action at the exchanged input `0`. -/
-theorem hamiltonianAction_exchangeZero (hH : Periodic (H .one) 1)
+theorem hamiltonianAction_exchangeZero
     (p : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .one t)) :
     hamiltonianAction hσ ha (contMDiff_uncurry_exchangeEndData hHs .zero)
       (exchangeZero σ a c H p) = hamiltonianAction hσ ha (hHs .one) p :=
-  hamiltonianAction_rotateEquiv hσ _ _ ha hH
+  hamiltonianAction_rotateEquiv_zero hσ _ _ ha
     (fun t ↦ by rw [exchangeEndData_zero, add_zero]) p
 
 /-- The capped orbits of `H_0` keep their action at the exchanged input `1`. -/
-theorem hamiltonianAction_exchangeOne (hH : Periodic (H .zero) 1)
+theorem hamiltonianAction_exchangeOne
     (p : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .zero t)) :
     hamiltonianAction hσ ha (contMDiff_uncurry_exchangeEndData hHs .one)
       (exchangeOne σ a c H p) = hamiltonianAction hσ ha (hHs .zero) p :=
-  hamiltonianAction_rotateEquiv hσ _ _ ha hH
+  hamiltonianAction_rotateEquiv_zero hσ _ _ ha
     (fun t ↦ by rw [exchangeEndData_one, add_zero]) p
 
 /-- The capped orbits of `H_∞` keep their action at the exchanged output. -/

@@ -16,13 +16,13 @@ public import TauCeti.RingTheory.NovikovModule.Pushforward
 # The mod-two pair-of-pants product with exchanged inputs
 
 Let `K`, `J` be Floer data on the pair of pants `S = ℂ ∖ {0, 1}` in a closed symplectic manifold,
-with Hamiltonians `H_q` of period one at the ends. The exchange `z ↦ 1 - z` of the two inputs
-carries them to the data `K'(w) = -K(1 - w)` and `J'(z) = J(1 - z)`, with the Hamiltonians `H_1`,
-`H_0` and `H_∞(t + 1/2)` at the ends (`TauCeti.Floer.exchangeEndData`), and it moves the centre of
-the output end from `c` to `1 - c`. This file proves that for `0 ≤ c ≤ 1` it preserves the index of
-a solution, and hence the counts of rigid solutions, class by class: the count for `K`, `J`
-recentred at `c` with capped orbits `p_0`, `p_1`, `p_∞` is the count for `K'`, `J'` recentred at
-`1 - c` with the capped orbits `p_1`, `p_0` and `p_∞` rotated by half a period.
+with Hamiltonians `H_q` at the ends, where `H_∞` has period one in time. The exchange `z ↦ 1 - z` of
+the two inputs carries them to the data `K'(w) = -K(1 - w)` and `J'(z) = J(1 - z)`, with the
+Hamiltonians `H_1`, `H_0` and `H_∞(t + 1/2)` at the ends (`TauCeti.Floer.exchangeEndData`), and it
+moves the centre of the output end from `c` to `1 - c`. This file proves that for `0 ≤ c ≤ 1` it
+preserves the index of a solution, and hence the counts of rigid solutions, class by class: the
+count for `K`, `J` recentred at `c` with capped orbits `p_0`, `p_1`, `p_∞` is the count for `K'`,
+`J'` recentred at `1 - c` with the capped orbits `p_1`, `p_0` and `p_∞` rotated by half a period.
 
 For `c = 1` the second count is a coefficient of the pair-of-pants product for the exchanged data.
 So the product `g ⋆ f` of completed Floer chains for the exchanged data, up to the rotation of the
@@ -44,7 +44,7 @@ In the namespace `TauCeti.SmoothTwoForm`:
   rigid spaces, class by class.
 * `recenteredPairOfPantsCount_exchange`: the equality of the counts.
 * `recenteredPairOfPantsKernel_exchange` and `pairOfPantsKernel_exchange`: the equality of the
-  coefficients, for all `c` and for `c = 1`.
+  coefficients, for `0 ≤ c ≤ 1` and for `c = 1`.
 * `pushforward_kernelProduct_recenteredPairOfPantsKernel_one`: the product with exchanged inputs is
   the product at the end `c = 1` of the family.
 
@@ -94,9 +94,9 @@ variable {x : ∀ q, contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVect
 
 /-- **The exchange of the inputs preserves the index of a recentred Floer pair of pants.** Let
 `0 ≤ c ≤ 1`, and let `u` be a Floer pair of pants recentred at `c` with contractible orbits `x_q` of
-Hamiltonians `H_q` of period one in time. The exchanged pair of pants `z ↦ u (1 - z)`, recentred at
-`1 - c`, has the same index as `u`. -/
-theorem IsRecenteredFloerPairOfPants.index_exchange (hH : ∀ q, Periodic (H q) 1)
+Hamiltonians `H_q`, where `H_∞` has period one in time. The exchanged pair of pants
+`z ↦ u (1 - z)`, recentred at `1 - c`, has the same index as `u`. -/
+theorem IsRecenteredFloerPairOfPants.index_exchange (hH : Periodic (H .inf) 1)
     {u : ℝ × ℝ → M} (hu : IsRecenteredFloerPairOfPants σ c K J (fun q ↦ (x q).val) u)
     (hc : |c| ≤ 1) (hc' : |1 - c| ≤ 1)
     (hu' : IsRecenteredFloerPairOfPants σ (1 - c) K' J' (fun q ↦ (x' q).val)
@@ -108,15 +108,15 @@ theorem IsRecenteredFloerPairOfPants.index_exchange (hH : ∀ q, Periodic (H q) 
   rw [index_def, index_def,
     hu.productClass_exchange ⟨by linarith [(abs_le.1 hc').2], (abs_le.1 hc).2⟩ hu' hx,
     ← CappedOrbit.exchangeZero_mk, ← CappedOrbit.exchangeOne_mk, ← CappedOrbit.exchangeInf_mk,
-    CappedOrbit.hamiltonianGrading_exchangeZero hσ hch hHs (hH .one),
-    CappedOrbit.hamiltonianGrading_exchangeOne hσ hch hHs (hH .zero),
-    CappedOrbit.hamiltonianGrading_exchangeInf hσ hch hHs (hH .inf)]
+    CappedOrbit.hamiltonianGrading_exchangeZero hσ hch hHs,
+    CappedOrbit.hamiltonianGrading_exchangeOne hσ hch hHs,
+    CappedOrbit.hamiltonianGrading_exchangeInf hσ hch hHs hH]
   ring
 
 variable (hK : ∀ z ∈ thricePuncturedSphereReal, ∀ y,
     K' (equivRealProdCLM.symm z) y = -K (1 - equivRealProdCLM.symm z) y)
   (hJ : ∀ z ∈ thricePuncturedSphereReal, J' z = J ((1, 0) - z))
-  (hH : ∀ q, Periodic (H q) 1)
+  (hH : Periodic (H .inf) 1)
 
 include hK hJ hH
 
@@ -195,7 +195,7 @@ theorem recenteredPairOfPantsKernel_exchange
     (hK : ∀ z ∈ thricePuncturedSphereReal, ∀ y,
       K' (equivRealProdCLM.symm z) y = -K (1 - equivRealProdCLM.symm z) y)
     (hJ : ∀ z ∈ thricePuncturedSphereReal, J' z = J ((1, 0) - z))
-    (hH : ∀ q, Periodic (H q) 1) {c' : ℝ} (hcc : c + c' = 1) (hc : |c| ≤ 1) (hc' : |c'| ≤ 1)
+    (hH : Periodic (H .inf) 1) {c' : ℝ} (hcc : c + c' = 1) (hc : |c| ≤ 1) (hc' : |c'| ≤ 1)
     (p₀ : CappedOrbit a ch fun t ↦ σ.hamiltonianVectorField (H .zero t))
     (p₁ : CappedOrbit a ch fun t ↦ σ.hamiltonianVectorField (H .one t))
     (p₂ : CappedOrbit a ch fun t ↦ σ.hamiltonianVectorField (H .inf t)) :
@@ -232,7 +232,7 @@ theorem pairOfPantsKernel_exchange
     (hK : ∀ z ∈ thricePuncturedSphereReal, ∀ y,
       K' (equivRealProdCLM.symm z) y = -K (1 - equivRealProdCLM.symm z) y)
     (hJ : ∀ z ∈ thricePuncturedSphereReal, J' z = J ((1, 0) - z))
-    (hH : ∀ q, Periodic (H q) 1) (hc : |(1 : ℝ)| ≤ 1)
+    (hH : Periodic (H .inf) 1) (hc : |(1 : ℝ)| ≤ 1)
     (p₀ : CappedOrbit a ch fun t ↦ σ.hamiltonianVectorField (H .zero t))
     (p₁ : CappedOrbit a ch fun t ↦ σ.hamiltonianVectorField (H .one t))
     (p₂ : CappedOrbit a ch fun t ↦ σ.hamiltonianVectorField (H .inf t)) :
@@ -299,9 +299,10 @@ theorem exists_hamiltonianAction_le_of_recenteredPairOfPantsKernel_one_ne_zero
   obtain ⟨C, hC⟩ := exists_hamiltonianAction_le_of_pairOfPantsKernel_ne_zero hσ hch
     (contMDiff_uncurry_exchangeEndData hHs) ha hK hKH (periodic_exchangeEndData hH) hJ hJt hJe
   refine ⟨C, fun p₀ p₁ p₂ h ↦ ?_⟩
-  have := hC _ _ _ ((pairOfPantsKernel_exchange hσ hch hHs hKK' hJJ' hH hc p₀ p₁ p₂).trans_ne h)
-  rw [CappedOrbit.hamiltonianAction_exchangeZero hσ hHs ha (hH .one),
-    CappedOrbit.hamiltonianAction_exchangeOne hσ hHs ha (hH .zero),
+  have := hC _ _ _
+    ((pairOfPantsKernel_exchange hσ hch hHs hKK' hJJ' (hH .inf) hc p₀ p₁ p₂).trans_ne h)
+  rw [CappedOrbit.hamiltonianAction_exchangeZero hσ hHs ha,
+    CappedOrbit.hamiltonianAction_exchangeOne hσ hHs ha,
     CappedOrbit.hamiltonianAction_exchangeInf hσ hHs ha (hH .inf)] at this
   linarith
 
@@ -324,7 +325,7 @@ theorem recenteredPairOfPantsKernel_one_mem_novikovModule (hc : |(1 : ℝ)| ≤ 
     (periodic_exchangeEndData hH) (contMDiff_uncurry_exchangeEndData hHs) hJ hJt hJe hiso
     (CappedOrbit.exchangeZero σ a ch H p₁) (CappedOrbit.exchangeOne σ a ch H p₀)) C).preimage
       (CappedOrbit.exchangeInf σ a ch H).injective.injOn).subset fun p₂ ⟨h, hC⟩ ↦ ⟨?_, ?_⟩
-  · rwa [pairOfPantsKernel_exchange hσ hch hHs hKK' hJJ' hH hc]
+  · rwa [pairOfPantsKernel_exchange hσ hch hHs hKK' hJJ' (hH .inf) hc]
   · rwa [CappedOrbit.hamiltonianAction_exchangeInf hσ hHs ha (hH .inf)]
 
 /-- **The product with exchanged inputs is the product at the end of the input-exchange family.**
@@ -349,9 +350,9 @@ theorem pushforward_kernelProduct_recenteredPairOfPantsKernel_one
       pairOfPantsProduct hσ ha hch hK hKH (periodic_exchangeEndData hH)
         (contMDiff_uncurry_exchangeEndData hHs) hJ hJt hJe hiso
         (pushforward (RingHom.id (ZMod 2)) (CappedOrbit.exchangeZero σ a ch H)
-          (CappedOrbit.hamiltonianAction_exchangeZero hσ hHs ha (hH .one)) g)
+          (CappedOrbit.hamiltonianAction_exchangeZero hσ hHs ha) g)
         (pushforward (RingHom.id (ZMod 2)) (CappedOrbit.exchangeOne σ a ch H)
-          (CappedOrbit.hamiltonianAction_exchangeOne hσ hHs ha (hH .zero)) f) := by
+          (CappedOrbit.hamiltonianAction_exchangeOne hσ hHs ha) f) := by
   ext p
   obtain ⟨p₂, rfl⟩ := (CappedOrbit.exchangeInf σ a ch H).surjective p
   rw [pushforward_apply_val_of_injective _ _ (CappedOrbit.exchangeInf σ a ch H).injective,
@@ -362,7 +363,7 @@ theorem pushforward_kernelProduct_recenteredPairOfPantsKernel_one
   simp only [Equiv.trans_apply, Equiv.prodComm_apply, Equiv.prodCongr_apply, Prod.map_fst,
     Prod.map_snd, Prod.fst_swap, Prod.snd_swap, RingHom.id_apply,
     pushforward_apply_val_of_injective _ _ (Equiv.injective _),
-    pairOfPantsKernel_exchange hσ hch hHs hKK' hJJ' hH hc]
+    pairOfPantsKernel_exchange hσ hch hHs hKK' hJJ' (hH .inf) hc]
   rw [mul_comm (f.val q.1)]
 
 end Product
