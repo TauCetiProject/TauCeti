@@ -415,6 +415,10 @@ theorem card_cells_sdiff {μ ν : YoungDiagram} (h : ν ≤ μ) :
     (μ.cells \ ν.cells).card = μ.card - ν.card :=
   Finset.card_sdiff_of_subset (cells_subset_iff.mpr h)
 
+/-- A sub-diagram with at least as many cells is the whole diagram. -/
+theorem eq_of_le_of_card_le {μ ν : YoungDiagram} (h : μ ≤ ν) (hc : ν.card ≤ μ.card) : μ = ν :=
+  YoungDiagram.ext (Finset.eq_of_subset_of_card_le (cells_subset_iff.mpr h) hc)
+
 /-- A column of a sub-diagram is no longer than the corresponding column. -/
 theorem colLen_le_of_le {μ ν : YoungDiagram} (h : ν ≤ μ) (j : ℕ) : ν.colLen j ≤ μ.colLen j := by
   rw [← rowLen_transpose, ← rowLen_transpose]
