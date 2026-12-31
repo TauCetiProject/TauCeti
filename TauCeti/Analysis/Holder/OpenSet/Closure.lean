@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Holder.OpenSet.Basic
 public import TauCeti.Analysis.Holder.OpenSet.Const
 public import Mathlib.Topology.ExtendFrom
+import Mathlib.Analysis.Calculus.FDeriv.Extend
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Tactic.IntervalCases
 import TauCeti.Analysis.Holder.Jet.Bounds
@@ -49,9 +50,13 @@ an element of `C^{1,α}(Ω)`, for every exponent `α`
 * `TauCeti.CkHolderSpaceOn.tendsto_closureExtend`,
   `TauCeti.CkHolderSpaceOn.lipschitzOnWith_closureExtend`: the element converges at each point of
   the closure to its extension, which is Lipschitz on the closure with the same constant.
+* `TauCeti.CkHolderSpaceOn.contDiffOn_closureExtend`: for `0 < α`, the extension of an element of
+  `C^{1,α}(Ω)` is `C¹` on the closure of a convex open set `Ω`.
 * `TauCeti.CkHolderSpaceOn.closureExtend_const`: a constant element extends by the constant.
 * `TauCeti.CkHolderSpaceOn.closureEvalL`: the value of the extension at a point of the closure,
   as a continuous linear functional on `C^{k+1,α}(Ω)` of norm at most one.
+* `TauCeti.CkHolderSpaceOn.continuousOn_uncurry_closureExtend`: that value is jointly continuous in
+  the element and the point.
 * `TauCeti.CkHolderSpaceOn.eventually_forall_dist_closureExtend_lt`,
   `TauCeti.CkHolderSpaceOn.eventually_forall_closureExtend_mem`: elements close to `u₀` have
   extensions uniformly close to that of `u₀`; near a constant they take their values on the
@@ -217,6 +222,22 @@ theorem continuousOn_closureExtend (hΩ : Convex ℝ (Ω : Set E))
     ContinuousOn f.closureExtend (closure Ω) :=
   (f.lipschitzOnWith_closureExtend hΩ).continuousOn
 
+/-- **Elements of `C^{1,α}(Ω)` are `C¹` up to the boundary.** On a convex open set and for `0 < α`,
+the extension to the closure of an element of `C^{1,α}(Ω)` with complete values is `C¹` on the
+closure of `Ω`: its derivative is Hölder continuous on `Ω`, so it extends continuously. -/
+theorem contDiffOn_closureExtend (hΩ : Convex ℝ (Ω : Set E)) (hα : 0 < α)
+    (f : CkHolderSpaceOn 1 α Ω F) : ContDiffOn ℝ 1 f.closureExtend (closure Ω) := by
+  have hH : HolderOnWith ‖f‖₊ α (fderiv ℝ f.closureExtend) Ω :=
+    (HolderWith.restrict_iff.1 f.holderWith_fderiv_extend).congr fun x hx ↦
+      (f.closureExtend_eventuallyEq_extend hx).fderiv_eq.symm
+  have hc := ((HolderOnWith.extendFrom_closure hH hα).2).continuousOn hα
+  rw [← zero_add (1 : WithTop ℕ∞), contDiffOn_succ_iff_hasFDerivWithinAt (by simp)]
+  refine fun x hx ↦ ⟨closure Ω, by rw [Set.insert_eq_of_mem hx]; exact self_mem_nhdsWithin,
+    by simp, _, fun y hy ↦ ?_, contDiffOn_zero.2 hc⟩
+  exact hasFDerivWithinAt_closure_of_tendsto_fderiv f.differentiableOn_closureExtend hΩ Ω.isOpen
+    (fun z hz ↦ (f.continuousOn_closureExtend hΩ z hz).mono subset_closure)
+    (HolderOnWith.tendsto_extendFrom hH hα hy)
+
 /-- The values of the extension to the closure are bounded by the norm of the element. -/
 theorem norm_closureExtend_le (hΩ : Convex ℝ (Ω : Set E)) (f : CkHolderSpaceOn (k + 1) α Ω F)
     {x : E} (hx : x ∈ closure (Ω : Set E)) : ‖f.closureExtend x‖ ≤ ‖f‖ := by
@@ -267,6 +288,18 @@ theorem closureEvalL_apply (hΩ : Convex ℝ (Ω : Set E)) {x : E} (hx : x ∈ c
 theorem norm_closureEvalL_le (hΩ : Convex ℝ (Ω : Set E)) {x : E}
     (hx : x ∈ closure (Ω : Set E)) : ‖closureEvalL (k := k) (α := α) (F := F) hΩ hx‖ ≤ 1 :=
   LinearMap.mkContinuous_norm_le _ zero_le_one _
+
+/-- On a convex open set, the value of the extension to the closure of an element of `C^{k+1,α}(Ω)`
+is jointly continuous in the element and the point of the closure. -/
+theorem continuousOn_uncurry_closureExtend (hΩ : Convex ℝ (Ω : Set E)) :
+    ContinuousOn (fun p : CkHolderSpaceOn (k + 1) α Ω F × E ↦ p.1.closureExtend p.2)
+      (Set.univ ×ˢ closure Ω) := by
+  refine continuousOn_prod_of_continuousOn_lipschitzOnWith _ 1
+    (fun f _ ↦ f.continuousOn_closureExtend hΩ) fun x hx ↦ LipschitzOnWith.of_dist_le_mul
+      fun f _ g _ ↦ ?_
+  rw [dist_eq_norm, dist_eq_norm, ← closureEvalL_apply hΩ hx f, ← closureEvalL_apply hΩ hx g,
+    ← map_sub]
+  exact (closureEvalL hΩ hx).le_of_opNorm_le (norm_closureEvalL_le hΩ hx) _
 
 /-- On a convex open set, the extensions to the closure of elements of `C^{k+1,α}(Ω)` close to
 `u₀` are uniformly close to that of `u₀` on the closure of `Ω`. -/
