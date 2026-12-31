@@ -8,9 +8,15 @@ module
 public import TauCeti.Geometry.ComplexAnalyticSpace.Analytification
 public import TauCeti.Geometry.ComplexAnalyticSpace.Affine.UniversalProperty
 public import TauCeti.Geometry.ComplexAnalyticSpace.ComplexPoint
+public import Mathlib.Topology.Maps.Proper.Basic
+public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 
+import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Chart
 import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
+import TauCeti.FieldTheory.IsAlgClosed.ULift
+import TauCeti.Topology.Algebra.PointTopology.Scheme.Proper
+import TauCeti.Topology.Maps.Proper.Basic
 
 /-!
 # The analytification of complex schemes locally of finite type
@@ -61,6 +67,9 @@ the complex points of `X` carrying their classical topology.
   is composition with `f`.
 
 ## References
+
+* [HodgeConjecture, ProjectiveCompact.lean](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicGeometry/ComplexPoint/ProjectiveCompact.lean),
+  for the adapted properness and compactness results.
 
 * A. Grothendieck, *Revêtements étales et groupe fondamental (SGA 1)*, Exposé XII,
   Théorème et définition 1.1 and its proof.
@@ -365,6 +374,29 @@ theorem coe_map_base_eq (f : X ⟶ Y) :
 /-- The analytification of a separated complex scheme is Hausdorff. -/
 instance t2Space [IsSeparated X.obj.hom] : T2Space (complexSchemeAnalytification.obj X).obj.left :=
   t2Space_of_isSeparated (f := X.obj.hom) _ bijective_comp_comparison
+
+/-- **A proper morphism of complex schemes analytifies to a proper map.** Here properness is
+for the underlying continuous map of the analytification. -/
+theorem isProperMap_map (f : X ⟶ Y) [IsProper f.hom.left] :
+    IsProperMap (fun x ↦ (complexSchemeAnalytification.map f).hom.left.base x) := by
+  have : IsLocallyNoetherian Y.obj.left :=
+    LocallyOfFiniteType.isLocallyNoetherian Y.obj.hom
+  have heq : (complexPointHomeomorph Y) ∘
+      (fun x ↦ (complexSchemeAnalytification.map f).hom.left.base x) =
+      (SchemePointTopology.map f.hom.left (Over.w f.hom)) ∘ (complexPointHomeomorph X) := by
+    funext x
+    exact complexPointHomeomorph_map_base f x
+  rw [← (complexPointHomeomorph Y).comp_isProperMap_iff, heq,
+    (complexPointHomeomorph X).comp_isProperMap_iff']
+  exact SchemePointTopology.isProperMap_map_of_isProper (K := ULift.{u} ℂ)
+    f.hom.left (Over.w f.hom)
+
+/-- **The analytification of a proper complex scheme is compact.** -/
+instance compactSpace [IsProper X.obj.hom] :
+    CompactSpace (complexSchemeAnalytification.obj X).obj.left := by
+  have : CompactSpace (SchemePointTopology.Points (R := ULift.{u} ℂ) X.obj.hom) :=
+    SchemePointTopology.compactSpace_of_isProper
+  exact (complexPointHomeomorph X).symm.compactSpace
 
 end complexSchemeAnalytification
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Field
+public import Mathlib.Algebra.Field.ULift
 public import Mathlib.Topology.Instances.Rat
 import Mathlib.Tactic.FieldSimp
 
@@ -28,6 +29,23 @@ This file records basic facts about topological division rings and fields.
 -/
 
 public section
+
+universe u v
+
+/-- Inversion away from zero is continuous on a lift when it is continuous downstairs. -/
+instance {K : Type u} [Zero K] [Inv K] [TopologicalSpace K] [ContinuousInv₀ K] :
+    ContinuousInv₀ (ULift.{v} K) where
+  continuousAt_inv₀ := by
+    intro x hx
+    apply (Topology.IsEmbedding.uliftDown.isInducing.continuousAt_iff).2
+    have hx' : x.down ≠ 0 := fun h ↦ hx (ULift.ext (by simpa only [ULift.zero_down] using h))
+    simpa only [Function.comp_def, ULift.inv_down] using
+      (continuousAt_inv₀ hx').comp continuous_uliftDown.continuousAt
+
+/-- The lifted division ring inherits the topological division ring structure. -/
+instance {K : Type u} [DivisionRing K] [TopologicalSpace K] [IsTopologicalDivisionRing K] :
+    IsTopologicalDivisionRing (ULift.{v} K) where
+  toContinuousInv₀ := inferInstance
 
 namespace DivisionRing
 
