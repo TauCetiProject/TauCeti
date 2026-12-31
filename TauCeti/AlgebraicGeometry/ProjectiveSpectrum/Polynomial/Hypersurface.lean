@@ -9,10 +9,10 @@ public import Mathlib.AlgebraicGeometry.Geometrically.Integral
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.FieldExtension
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.Quotient
-import Mathlib.Algebra.MvPolynomial.Division
 import Mathlib.RingTheory.Polynomial.UniqueFactorization
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Integral
 import TauCeti.RingTheory.MvPolynomial.CommonZero
+import TauCeti.RingTheory.MvPolynomial.JointlyRelPrime
 import TauCeti.RingTheory.Smooth.Hypersurface
 
 /-!
@@ -23,12 +23,14 @@ Let `R` be a commutative ring and `G ∈ R[X]`, `X = (Xⱼ)_{j ∈ σ}`, a homog
 grading of the homogeneous coordinate ring by total degree. For finitely many variables it is
 projective over `R`, and its formation commutes with every change of the coefficient ring.
 
-A family of hypersurfaces over `Spec R` is governed by its members over the fields `K` over `R`:
+A family of hypersurfaces over `Spec R` is governed by its members over the algebraically closed
+fields `K` over `R`:
 
 * if at every nonzero zero of `G` over every such `K` some partial derivative of `G` is nonzero, the
   hypersurface in `ℙⁿ` is smooth over `R` of relative dimension `n - 1` (the **Jacobian
   criterion**), and for `n ≥ 2` and `G` of positive degree its geometric fibres are integral;
-* if `G` stays irreducible over every such `K`, the hypersurface is geometrically integral over `R`.
+* if there are at least two variables and `G` stays irreducible over every field `K` over `R`, the
+  hypersurface is geometrically integral over `R`.
 
 ## Main definitions
 
@@ -43,16 +45,19 @@ A family of hypersurfaces over `Spec R` is governed by its members over the fiel
   change.
 * `TauCeti.AlgebraicGeometry.projectiveHypersurface.smoothOfRelativeDimension`: the Jacobian
   criterion.
-* `TauCeti.AlgebraicGeometry.projectiveHypersurface.isIntegral`: over a field, the hypersurface of
-  an irreducible polynomial is integral.
+* `TauCeti.AlgebraicGeometry.projectiveHypersurface.isIntegral`: over a unique factorization
+  domain, the hypersurface of an irreducible polynomial in at least two variables is integral.
 * `TauCeti.AlgebraicGeometry.projectiveHypersurface.geometricallyIntegral_of_irreducible` and
-  `TauCeti.AlgebraicGeometry.projectiveHypersurface.geometricallyIntegral`: geometric integrality.
+  `TauCeti.AlgebraicGeometry.projectiveHypersurface.geometricallyIntegral`: geometric integrality,
+  in at least two and at least three variables respectively.
 
 ## References
 
 * R. Hartshorne, *Algebraic Geometry*, GTM 52, Springer, 1977, Section I.5, Proposition II.2.5 and
   Section III.10.
 * The Stacks Project, Tag 00T7, for the Jacobian criterion.
+* The proof of smoothness from the standard charts is adapted from
+  [Tau Ceti PR #56821](https://github.com/TauCetiProject/TauCeti/pull/56821) by Vilin97.
 -/
 
 public section
@@ -95,17 +100,6 @@ theorem mk_X_ne_zero_iff {hG : G.IsHomogeneous d} {i : σ} :
     Ideal.Quotient.mk (ideal hG).toIdeal (X i) ≠ 0 ↔ ¬ G ∣ X i := by
   rw [ne_eq, Ideal.Quotient.eq_zero_iff_mem, toIdeal_ideal, Ideal.mem_span_singleton]
 
-/-- Over a domain, an irreducible `G` in at least two variables divides at most one of them, so the
-hypersurface `G = 0` has a standard chart `D₊(Xᵢ)` with `Xᵢ` not divisible by `G`. -/
-theorem exists_not_dvd_X [Nontrivial σ] [IsDomain R] (hirr : Irreducible G) :
-    ∃ i : σ, ¬ G ∣ X i := by
-  by_contra! h
-  -- otherwise `G` would be associated to two different variables
-  obtain ⟨i, j, hij⟩ := exists_pair_ne σ
-  have hi := hirr.associated_of_dvd (prime_X (i := i)).irreducible (h i)
-  have hj := hirr.associated_of_dvd (prime_X (i := j)).irreducible (h j)
-  exact hij (X_dvd_X.mp (hi.symm.trans hj).dvd)
-
 /-- The hypersurfaces of equal homogeneous polynomials are isomorphic. -/
 noncomputable def isoOfEq {G' : MvPolynomial σ R} {d' : ℕ} (hG' : G'.IsHomogeneous d')
     (h : G = G') : projectiveHypersurface hG ≅ projectiveHypersurface hG' :=
@@ -117,6 +111,14 @@ theorem isoOfEq_hom_over {G' : MvPolynomial σ R} {d' : ℕ} (hG' : G'.IsHomogen
     (h : G = G') :
     (isoOfEq hG hG' h).hom ≫ (projectiveHypersurface hG' ↘ Spec (.of R)) =
       projectiveHypersurface hG ↘ Spec (.of R) := by
+  subst h
+  exact Category.id_comp _
+
+/-- The isomorphism between the hypersurfaces of equal polynomials is the identity on the ambient
+projective space: it commutes with the closed immersions. -/
+@[reassoc (attr := simp)]
+theorem isoOfEq_hom_projι {G' : MvPolynomial σ R} {d' : ℕ} (hG' : G'.IsHomogeneous d')
+    (h : G = G') : (isoOfEq hG hG' h).hom ≫ (ideal hG').projι = (ideal hG).projι := by
   subst h
   exact Category.id_comp _
 
@@ -207,15 +209,15 @@ theorem smoothOfRelativeDimension_of_span_eq_top
       (hchart i)
 
 /-- **The Jacobian criterion for a projective hypersurface over a ring.** If at every nonzero zero
-of `G` over every field `K` over `R` some partial derivative of `G` is nonzero, then the
-hypersurface `G = 0` in `ℙⁿ` is smooth of relative dimension `n - 1` over `R`. The characteristics
-of the fields may divide the degree. -/
+of `G` over every algebraically closed field `K` over `R` some partial derivative of `G` is nonzero,
+then the hypersurface `G = 0` in `ℙⁿ` is smooth of relative dimension `n - 1` over `R`. The
+characteristics of the fields may divide the degree. -/
 theorem smoothOfRelativeDimension
-    (hsm : ∀ (K : Type u) [Field K] [Algebra R K] (b : Fin (n + 1) → K), b ≠ 0 →
+    (hsm : ∀ (K : Type u) [Field K] [IsAlgClosed K] [Algebra R K] (b : Fin (n + 1) → K), b ≠ 0 →
       aeval b G = 0 → ∃ j, aeval b (pderiv j G) ≠ 0) :
     SmoothOfRelativeDimension (n - 1) (projectiveHypersurface hG ↘ Spec (.of R)) :=
   smoothOfRelativeDimension_of_span_eq_top hG fun i ↦
-    span_insert_range_pderiv_dehomogenize_eq_top_of_forall_field hG i fun K _ _ a ↦
+    hG.span_insert_range_pderiv_dehomogenize_eq_top_of_forall_field i fun K _ _ _ a ↦
       hsm K _ fun h ↦ (one_ne_zero : (1 : K) ≠ 0) (by simpa using congrFun h i)
 
 end Smooth
@@ -224,21 +226,25 @@ end Smooth
 
 section Integral
 
-variable {σ : Type v} {k : Type (max u v)} [Field k] {G : MvPolynomial σ k} {d : ℕ}
-  {hG : G.IsHomogeneous d}
+variable {σ : Type v} {R : Type (max u v)} [CommRing R] [UniqueFactorizationMonoid R]
+  {G : MvPolynomial σ R} {d : ℕ} {hG : G.IsHomogeneous d}
 
-/-- The homogeneous coordinate ring of an irreducible `G` is a domain. -/
+/-- The homogeneous coordinate ring of an irreducible `G` over a unique factorization domain is a
+domain. -/
 theorem isDomain_quotient (hirr : Irreducible G) :
-    IsDomain (MvPolynomial σ k ⧸ (ideal hG).toIdeal) := by
+    IsDomain (MvPolynomial σ R ⧸ (ideal hG).toIdeal) := by
   rw [toIdeal_ideal, Ideal.Quotient.isDomain_iff_prime, Ideal.span_singleton_prime hirr.ne_zero]
   exact hirr.prime
 
 /-- **The projective hypersurface of an irreducible polynomial** in at least two variables over a
-field **is integral.** -/
+unique factorization domain, for instance a field or `ℤ`, **is integral.** -/
 instance isIntegral [Nontrivial σ] [Fact (Irreducible G)] :
     IsIntegral (projectiveHypersurface hG) := by
   have := isDomain_quotient (hG := hG) Fact.out
-  obtain ⟨i, hi⟩ := exists_not_dvd_X (G := G) Fact.out
+  have : Nontrivial R := not_subsingleton_iff_nontrivial.mp fun _ ↦
+    (Fact.out : Irreducible G).ne_zero (Subsingleton.elim _ _)
+  have : IsDomain R := {}
+  obtain ⟨i, hi⟩ := MvPolynomial.exists_not_dvd_X (Fact.out : Irreducible G).not_isUnit
   refine Proj.isIntegral_of_isDomain _ fun h ↦ (mk_X_ne_zero_iff (hG := hG)).mpr hi ?_
   have := HomogeneousIdeal.mem_irrelevant_of_mem _ one_pos ((ideal hG).mk_X_mem_quotientGrading i)
   rwa [h, ← HomogeneousIdeal.mem_iff, HomogeneousIdeal.toIdeal_bot, Ideal.mem_bot] at this
@@ -259,11 +265,12 @@ theorem geometricallyIntegral_of_irreducible {σ : Type v} [Nontrivial σ] {R : 
 
 /-- **A nonsingular family of projective hypersurfaces of positive dimension is geometrically
 integral.** Let `G ∈ R[X₀, …, Xₙ]` be homogeneous of positive degree with `n ≥ 2`, and suppose that
-at every nonzero zero of `G` over every field `K` over `R` some partial derivative of `G` is
-nonzero. Then every geometric fibre of the hypersurface `G = 0` over `R` is integral. -/
+at every nonzero zero of `G` over every algebraically closed field `K` over `R` some partial
+derivative of `G` is nonzero. Then every geometric fibre of the hypersurface `G = 0` over `R` is
+integral. -/
 theorem geometricallyIntegral {R : Type u} [CommRing R] {n d : ℕ}
     {G : MvPolynomial (Fin (n + 1)) R} (hG : G.IsHomogeneous d) (hn : 2 ≤ n) (hd : d ≠ 0)
-    (hsm : ∀ (K : Type u) [Field K] [Algebra R K] (b : Fin (n + 1) → K), b ≠ 0 →
+    (hsm : ∀ (K : Type u) [Field K] [IsAlgClosed K] [Algebra R K] (b : Fin (n + 1) → K), b ≠ 0 →
       aeval b G = 0 → ∃ j, aeval b (pderiv j G) ≠ 0) :
     GeometricallyIntegral (projectiveHypersurface hG ↘ Spec (.of R)) := by
   have : Nontrivial (Fin (n + 1)) := Fin.nontrivial_iff_two_le.mpr (by omega)

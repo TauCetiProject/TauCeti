@@ -11,7 +11,7 @@ public import TauCeti.RingTheory.GradedAlgebra.HomogeneousLocalization.Dehomogen
 import TauCeti.RingTheory.MvPolynomial.Ideal
 
 /-!
-# The projective scheme of a homogeneous ideal of a polynomial ring
+# The `Proj` of a quotient of a polynomial ring by a homogeneous ideal
 
 Let `I` be a homogeneous ideal of a polynomial ring `R[X]`, `X = (Xⱼ)_{j ∈ σ}`, graded by total
 degree, and let `A = R[X] ⧸ I` with the induced grading (`HomogeneousIdeal.quotientGrading`). This
@@ -23,8 +23,8 @@ standard affine charts `D₊(Xⱼ)` and, for finitely many coordinates, projecti
 
 ## Main results
 
-* the instance `IsProper (Proj I.quotientGrading ↘ Spec (.of R))`: `Proj A` is proper over `R`.
-* the instance `(Proj I.quotientGrading).IsProjectiveOver R`: `Proj A` is projective over `R`.
+* `HomogeneousIdeal.isProjectiveOver_proj_quotientGrading`: for finitely many coordinates, `Proj A`
+  is projective over `R`.
 * `HomogeneousIdeal.iSup_basicOpen_eq_top`: the standard charts `D₊(Xⱼ)` cover `Proj A`.
 
 ## References
@@ -58,12 +58,7 @@ theorem over_proj_quotientGrading :
   (rfl)
 
 /-- **`Proj` of a quotient of a polynomial ring in finitely many variables by a homogeneous ideal is
-proper.** -/
-instance [Finite σ] : IsProper (Proj I.quotientGrading ↘ Spec (.of R)) :=
-  inferInstanceAs (IsProper (Proj.toSpecCoeff _))
-
-/-- **`Proj` of a quotient of a polynomial ring in finitely many variables by a homogeneous ideal is
-projective.** -/
+projective**, and hence proper, by `AlgebraicGeometry.Scheme.IsProjectiveOver.isProper`. -/
 instance isProjectiveOver_proj_quotientGrading [Finite σ] :
     (Proj I.quotientGrading).IsProjectiveOver R :=
   Scheme.isProjectiveOver_proj_of_subset_adjoin R I.quotientGrading I.over_proj_quotientGrading

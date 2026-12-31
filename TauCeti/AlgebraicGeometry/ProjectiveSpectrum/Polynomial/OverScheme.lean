@@ -7,9 +7,10 @@ module
 
 public import TauCeti.AlgebraicGeometry.Morphisms.Projective.HProjective
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.Quotient
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 
 /-!
-# Projective schemes over an arbitrary base cut out by global equations
+# Closed subschemes of projective space over an arbitrary base cut out by global equations
 
 Let `S` be a scheme, not necessarily affine, and `I` a homogeneous ideal of the polynomial ring
 `Γ(S, ⊤)[X]`, `X = (Xⱼ)_{j ∈ σ}`, whose coefficients are global functions on `S`. This file defines
@@ -31,7 +32,7 @@ by global equations, directly in terms of polynomials.
 
 ## Main definitions
 
-* `HomogeneousIdeal.relativeProj I`: the projective scheme over `S` cut out by `I`.
+* `HomogeneousIdeal.relativeProj I`: the scheme over `S` cut out by `I`.
 * `HomogeneousIdeal.relativeProjToProj I`: its projection to `Proj (Γ(S, ⊤)[X] ⧸ I)`.
 * `HomogeneousIdeal.relativeProjToProjOfHom`, `HomogeneousIdeal.relativeProjMap` and
   `HomogeneousIdeal.projToRelativeProj`: the projections in the three base change squares.
@@ -41,6 +42,8 @@ by global equations, directly in terms of polynomials.
 * `HomogeneousIdeal.isPullback_relativeProjToProjOfHom`,
   `HomogeneousIdeal.isPullback_relativeProjMap` and
   `HomogeneousIdeal.isPullback_projToRelativeProj`: the base change squares.
+* `HomogeneousIdeal.relativeProjMap_id` and `HomogeneousIdeal.relativeProjMap_comp`: functoriality
+  in the base scheme.
 * `HomogeneousIdeal.isHProjective_relativeProj`: for finitely many variables, `relativeProj I` is a
   closed subscheme of a projective space over `S`.
 
@@ -67,30 +70,31 @@ section Defs
 
 variable (I : HomogeneousIdeal (homogeneousSubmodule σ Γ(S, ⊤)))
 
-/-- **The projective scheme over `S` cut out by a homogeneous ideal** `I` of polynomials whose
+/-- **The relative `Proj` over `S` cut out by a homogeneous ideal** `I` of polynomials whose
 coefficients are global functions on `S`: the pullback of `Proj (Γ(S, ⊤)[X] ⧸ I)` along the
-canonical morphism `S ⟶ Spec Γ(S, ⊤)`. -/
+canonical morphism `S ⟶ Spec Γ(S, ⊤)`. It is projective over `S` for finitely many variables; see
+`HomogeneousIdeal.isHProjective_relativeProj`. -/
 noncomputable def relativeProj : Scheme.{max u v} :=
   pullback (Proj I.quotientGrading ↘ Spec (.of Γ(S, ⊤))) S.toSpecΓ
 
-/-- The projective scheme cut out by `I` is a scheme over `S`. -/
+/-- The relative `Proj` cut out by `I` is a scheme over `S`. -/
 @[no_expose]
 noncomputable instance : I.relativeProj.Over S where
   hom := pullback.snd _ _
 
-/-- The projection from the projective scheme over `S` cut out by `I` to `Proj (Γ(S, ⊤)[X] ⧸ I)`. -/
+/-- The projection from the relative `Proj` over `S` cut out by `I` to `Proj (Γ(S, ⊤)[X] ⧸ I)`. -/
 noncomputable def relativeProjToProj : I.relativeProj ⟶ Proj I.quotientGrading :=
   pullback.fst _ _
 
-/-- The square defining the projective scheme over `S` cut out by `I`. -/
+/-- The square defining the relative `Proj` over `S` cut out by `I`. -/
 theorem isPullback_relativeProjToProj :
     IsPullback I.relativeProjToProj (I.relativeProj ↘ S)
       (Proj I.quotientGrading ↘ Spec (.of Γ(S, ⊤))) S.toSpecΓ := by
   rw [relativeProjToProj]
   exact .of_hasPullback _ _
 
-/-- For finitely many variables, the projective scheme over `S` cut out by `I` is H-projective: a
-closed subscheme of a projective space over `S`. -/
+/-- For finitely many variables, the scheme over `S` cut out by `I` is H-projective: a closed
+subscheme of a projective space over `S`. -/
 instance isHProjective_relativeProj [Finite σ] :
     TauCeti.AlgebraicGeometry.IsHProjective (I.relativeProj ↘ S) :=
   MorphismProperty.of_isPullback I.isPullback_relativeProjToProj <|
@@ -105,7 +109,7 @@ variable {R : Type (max u v)} [CommRing R] (I : HomogeneousIdeal (homogeneousSub
   (hJ : J.toIdeal = I.toIdeal.map (MvPolynomial.map φ))
 
 /-- For a ring homomorphism `φ : R →+* Γ(T, ⊤)`, that is, a morphism `T ⟶ Spec R`, the projection to
-`Proj (R[X] ⧸ I)` from the projective scheme over `T` cut out by the equations of `I` with their
+`Proj (R[X] ⧸ I)` from the relative `Proj` over `T` cut out by the equations of `I` with their
 coefficients mapped along `φ`. -/
 noncomputable def relativeProjToProjOfHom : J.relativeProj ⟶ Proj I.quotientGrading :=
   letI := φ.toAlgebra
@@ -117,7 +121,14 @@ theorem relativeProjToProjOfHom_def :
       J.relativeProjToProj ≫ I.projCoeffMap J hJ :=
   (rfl)
 
-/-- **A projective family over an affine base pulls back to the family of the pulled back
+private theorem relativeProjToProjOfHom_id
+    (I : HomogeneousIdeal (homogeneousSubmodule σ Γ(S, ⊤))) (φ : Γ(S, ⊤) →+* Γ(S, ⊤))
+    (hφ : φ = RingHom.id _) (hI : I.toIdeal = I.toIdeal.map (MvPolynomial.map φ)) :
+    I.relativeProjToProjOfHom φ I hI = I.relativeProjToProj := by
+  subst hφ
+  exact (congrArg (I.relativeProjToProj ≫ ·) (I.projCoeffMap_id hI)).trans (Category.comp_id _)
+
+/-- **A family `Proj (R[X] ⧸ I)` over an affine base pulls back to the family of the pulled back
 equations**, along any morphism `g : T ⟶ Spec R` from an arbitrary scheme `T`. Here
 `φ : R →+* Γ(T, ⊤)` is the homomorphism corresponding to `g`. -/
 theorem isPullback_relativeProjToProjOfHom {g : T ⟶ Spec (.of R)}
@@ -136,37 +147,69 @@ variable (I : HomogeneousIdeal (homogeneousSubmodule σ Γ(S, ⊤))) (g : T ⟶ 
   (J : HomogeneousIdeal (homogeneousSubmodule σ Γ(T, ⊤)))
   (hJ : J.toIdeal = I.toIdeal.map (MvPolynomial.map g.appTop.hom))
 
-include hJ in
-private theorem isPullback_relativeProjToProjOfHom_appTop :
-    IsPullback (I.relativeProjToProjOfHom g.appTop.hom J hJ) (J.relativeProj ↘ T)
-      (Proj I.quotientGrading ↘ Spec (.of Γ(S, ⊤))) (g ≫ S.toSpecΓ) :=
-  I.isPullback_relativeProjToProjOfHom _ J hJ (Scheme.toSpecΓ_naturality g).symm
-
-/-- For a morphism `g : T ⟶ S`, the projection to the projective scheme over `S` cut out by `I` from
+/-- For a morphism `g : T ⟶ S`, the projection to the relative `Proj` over `S` cut out by `I` from
 the one over `T` cut out by the equations of `I` pulled back along `g`. -/
 noncomputable def relativeProjMap : J.relativeProj ⟶ I.relativeProj :=
-  I.isPullback_relativeProjToProj.lift (I.relativeProjToProjOfHom g.appTop.hom J hJ)
-    ((J.relativeProj ↘ T) ≫ g) (by
-      rw [(I.isPullback_relativeProjToProjOfHom_appTop g J hJ).w, Category.assoc])
+  letI := g.appTop.hom.toAlgebra
+  pullback.map _ _ _ _ (I.projCoeffMap J hJ) g (Spec.map g.appTop)
+    (I.isPullback_projCoeffMap J hJ).w.symm (Scheme.toSpecΓ_naturality g).symm
 
 @[reassoc (attr := simp)]
 theorem relativeProjMap_relativeProjToProj :
     I.relativeProjMap g J hJ ≫ I.relativeProjToProj =
       I.relativeProjToProjOfHom g.appTop.hom J hJ :=
-  I.isPullback_relativeProjToProj.lift_fst _ _ _
+  pullback.lift_fst _ _ _
 
 @[reassoc (attr := simp)]
 theorem relativeProjMap_over :
     I.relativeProjMap g J hJ ≫ (I.relativeProj ↘ S) = (J.relativeProj ↘ T) ≫ g :=
-  I.isPullback_relativeProjToProj.lift_snd _ _ _
+  pullback.lift_snd _ _ _
 
-/-- **The projective scheme over `S` cut out by global equations commutes with every base change**
-`g : T ⟶ S`: its pullback is the projective scheme over `T` cut out by the pulled back
-equations. -/
+/-- **The relative `Proj` over `S` cut out by global equations commutes with every base change**
+`g : T ⟶ S`: its pullback is the relative `Proj` over `T` cut out by the pulled back equations. -/
 theorem isPullback_relativeProjMap :
     IsPullback (I.relativeProjMap g J hJ) (J.relativeProj ↘ T) (I.relativeProj ↘ S) g :=
-  .of_right (by simpa using I.isPullback_relativeProjToProjOfHom_appTop g J hJ)
-    (I.relativeProjMap_over g J hJ) I.isPullback_relativeProjToProj
+  letI := g.appTop.hom.toAlgebra
+  (I.isPullback_projCoeffMap J hJ).flip.pullback_map_snd (Scheme.toSpecΓ_naturality g).symm
+
+/-- The projection covering the identity of `S` is the identity. -/
+@[simp]
+theorem relativeProjMap_id
+    (hI : I.toIdeal = I.toIdeal.map (MvPolynomial.map (𝟙 S : S ⟶ S).appTop.hom)) :
+    I.relativeProjMap (𝟙 S) I hI = 𝟙 _ := by
+  refine I.isPullback_relativeProjToProj.hom_ext ?_ (by simp)
+  rw [relativeProjMap_relativeProjToProj, Category.id_comp]
+  exact I.relativeProjToProjOfHom_id _ (by simp) hI
+
+/-- The projection covering `g : T ⟶ S`, followed by the projection to a family over an affine base
+`Spec R`, is the projection covering the composite. -/
+@[reassoc]
+theorem relativeProjMap_relativeProjToProjOfHom {R : Type (max u v)} [CommRing R]
+    (K : HomogeneousIdeal (homogeneousSubmodule σ R)) (φ : R →+* Γ(S, ⊤))
+    (hK : I.toIdeal = K.toIdeal.map (MvPolynomial.map φ))
+    (hKJ : J.toIdeal = K.toIdeal.map (MvPolynomial.map (g.appTop.hom.comp φ))) :
+    I.relativeProjMap g J hJ ≫ K.relativeProjToProjOfHom φ I hK =
+      K.relativeProjToProjOfHom (g.appTop.hom.comp φ) J hKJ := by
+  let := φ.toAlgebra
+  let := g.appTop.hom.toAlgebra
+  let := (g.appTop.hom.comp φ).toAlgebra
+  have : IsScalarTower R Γ(S, ⊤) Γ(T, ⊤) := .of_algebraMap_eq' rfl
+  rw [relativeProjToProjOfHom_def, relativeProjMap_relativeProjToProj_assoc,
+    relativeProjToProjOfHom_def, relativeProjToProjOfHom_def, Category.assoc,
+    K.projCoeffMap_comp I hK J hJ hKJ]
+
+/-- The projections covering `h : U ⟶ T` and `g : T ⟶ S` compose to the projection covering
+`h ≫ g`. -/
+@[reassoc]
+theorem relativeProjMap_comp {U : Scheme.{max u v}} (h : U ⟶ T)
+    (K : HomogeneousIdeal (homogeneousSubmodule σ Γ(U, ⊤)))
+    (hJK : K.toIdeal = J.toIdeal.map (MvPolynomial.map h.appTop.hom))
+    (hIK : K.toIdeal = I.toIdeal.map (MvPolynomial.map (h ≫ g).appTop.hom)) :
+    J.relativeProjMap h K hJK ≫ I.relativeProjMap g J hJ = I.relativeProjMap (h ≫ g) K hIK := by
+  refine I.isPullback_relativeProjToProj.hom_ext ?_ ?_
+  · rw [Category.assoc, relativeProjMap_relativeProjToProj, relativeProjMap_relativeProjToProj]
+    exact J.relativeProjMap_relativeProjToProjOfHom h K hJK I g.appTop.hom hJ hIK
+  · rw [Category.assoc, relativeProjMap_over, relativeProjMap_over_assoc, relativeProjMap_over]
 
 end Map
 
@@ -178,7 +221,7 @@ variable (I : HomogeneousIdeal (homogeneousSubmodule σ Γ(S, ⊤))) {A : Type (
   (hg : g ≫ S.toSpecΓ = Spec.map (CommRingCat.ofHom φ))
 
 /-- For a point `g : Spec A ⟶ S` with values in a ring `A`, lying over `φ : Γ(S, ⊤) →+* A`, the
-projection to the projective scheme over `S` cut out by `I` from `Proj (A[X] ⧸ J)`, where `J` is
+projection to the relative `Proj` over `S` cut out by `I` from `Proj (A[X] ⧸ J)`, where `J` is
 generated by the equations of `I` with their coefficients mapped along `φ`. -/
 noncomputable def projToRelativeProj : Proj J.quotientGrading ⟶ I.relativeProj :=
   letI := φ.toAlgebra
@@ -187,6 +230,7 @@ noncomputable def projToRelativeProj : Proj J.quotientGrading ⟶ I.relativeProj
       rw [Category.assoc, hg]
       exact (I.isPullback_projCoeffMap J hJ).w)
 
+@[reassoc (attr := simp)]
 theorem projToRelativeProj_relativeProjToProj :
     I.projToRelativeProj φ J hJ hg ≫ I.relativeProjToProj =
       letI := φ.toAlgebra
@@ -199,9 +243,9 @@ theorem projToRelativeProj_over :
       (Proj J.quotientGrading ↘ Spec (.of A)) ≫ g :=
   I.isPullback_relativeProjToProj.lift_snd _ _ _
 
-/-- **The projective scheme over `S` cut out by `I`, over a ring-valued point** `Spec A ⟶ S`, such
-as the inclusion of an affine open of `S`, is the projective scheme `Proj (A[X] ⧸ J)` of the
-equations of `I` with their coefficients mapped to `A`. -/
+/-- **The relative `Proj` over `S` cut out by `I`, over a ring-valued point** `Spec A ⟶ S`, such as
+the inclusion of an affine open of `S`, is the scheme `Proj (A[X] ⧸ J)` of the equations of `I`
+with their coefficients mapped to `A`. -/
 theorem isPullback_projToRelativeProj :
     IsPullback (I.projToRelativeProj φ J hJ hg) (Proj J.quotientGrading ↘ Spec (.of A))
       (I.relativeProj ↘ S) g := by
