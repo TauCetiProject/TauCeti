@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Sobolev.BesselPotential.UMD
 import TauCeti.Algebra.Order.Floor.Abs
 import TauCeti.Analysis.Complex.VerticalStrip.Basic
 import TauCeti.Analysis.Complex.VerticalStrip.Gaussian
+import TauCeti.Analysis.Normed.Interpolation.CompatibleCouple.Map
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Map
 import TauCeti.Analysis.Normed.Module.UMD.ChangeExponent.Basic
 import TauCeti.Analysis.Sobolev.BesselPotential.ImaginaryOrder
@@ -688,26 +689,22 @@ theorem MemSobolev.map_of_memSobolev_of_memSobolev (hp₀ : 1 < p₀) (hp₀_top
   -- `A` restricts to the two endpoint spaces, compatibly on their intersection.
   set T₀ := BesselPotentialSpace.mapCLM A fun v : H^{s₀, p₀}(E, F) ↦ h₀ _ v.memSobolev_toDistr
   set T₁ := BesselPotentialSpace.mapCLM A fun v : H^{s₁, p₁}(E, F) ↦ h₁ _ v.memSobolev_toDistr
-  have hT (x : C.inter) : D.fstToSum (T₀ (C.interFst x)) = D.sndToSum (T₁ (C.interSnd x)) :=
-    D.sumSpaceEmbed_injective (by simpa [T₀, T₁, C, D] using congr_arg A (C.embed₀_interFst x))
+  have hT₀ (x) : D.embed₀ (T₀ x) = A (C.embed₀ x) := by
+    simp only [C, D, T₀, besselPotentialSpace_embed₀_apply, BesselPotentialSpace.toDistr_mapCLM]
+  have hT₁ (x) : D.embed₁ (T₁ x) = A (C.embed₁ x) := by
+    simp only [C, D, T₁, besselPotentialSpace_embed₁_apply, BesselPotentialSpace.toDistr_mapCLM]
+  have hT := fstToSum_interFst_eq_sndToSum_interSnd_of_embed_eq T₀ T₁ A.toLinearMap hT₀ hT₁
   set eC := besselPotentialSpaceComplexMethodContinuousLinearEquiv E F s₀ s₁ p₀ p₁ hp₀ hp₀_top
     hp₁ hp₁_top hF hθ hp
   set eD := besselPotentialSpaceComplexMethodContinuousLinearEquiv E G t₀ t₁ q₀ q₁ hq₀ hq₀_top
     hq₁ hq₁_top hG hθ hq
-  -- The interpolated map sends `u` to `A u`: split `u = x₀ + x₁` with `xⱼ ∈ H^{sⱼ,pⱼ}`.
   have h := (eD (ComplexMethodSpace.map θ T₀ T₁ hT (eC.symm hu.toBesselPotentialSpace)))
     |>.memSobolev_toDistr
-  have hu' := sumSpaceEmbed_toSum_besselPotentialSpaceComplexMethodContinuousLinearEquiv_symm_apply
-    hp₀ hp₀_top hp₁ hp₁_top hF hθ hp hu.toBesselPotentialSpace
   rw [toDistr_besselPotentialSpaceComplexMethodContinuousLinearEquiv_apply,
-    ComplexMethodSpace.toSum_map] at h
-  rw [MemSobolev.toBesselPotentialSpace_toDistr] at hu'
-  obtain ⟨x₀, x₁, hx⟩ := C.exists_fstToSum_add_sndToSum_eq
-    (ComplexMethodSpace.toSum (eC.symm hu.toBesselPotentialSpace))
-  rw [← hx, map_add, C.sumLift_fstToSum (D.fstToSum.comp T₀) (D.sndToSum.comp T₁) hT,
-    C.sumLift_sndToSum (D.fstToSum.comp T₀) (D.sndToSum.comp T₁) hT] at h
-  rw [← hx] at hu'
-  simpa [← hu', T₀, T₁, C, D] using h
+    ComplexMethodSpace.sumSpaceEmbed_toSum_map T₀ T₁ hT A.toLinearMap hT₀ hT₁,
+    sumSpaceEmbed_toSum_besselPotentialSpaceComplexMethodContinuousLinearEquiv_symm_apply,
+    MemSobolev.toBesselPotentialSpace_toDistr] at h
+  exact h
 
 /-- **Real orders from integer orders on UMD spaces.** Let `1 < p, q < ∞`.
 A continuous linear map `A` of tempered distributions that maps `H^{k,p}` into `H^{k,q}` for every
