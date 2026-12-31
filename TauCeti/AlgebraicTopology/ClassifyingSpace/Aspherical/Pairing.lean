@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.Aspherical.Cohomology
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.Aspherical.FirstHomology
-public import TauCeti.AlgebraicTopology.Cohomology.Kronecker.QuotientCovering
+public import TauCeti.AlgebraicTopology.ClassifyingSpace.Pairing
 
 /-!
 # Evaluating cohomology classes of a CW `K(G, 1)`
@@ -32,26 +32,6 @@ open CategoryTheory FundamentalGroup TauCeti.HurewiczOne
 universe u
 
 namespace TauCeti
-
--- Specify the linear map codomain so simp indexes the pairing at N, as it does after
--- reducing the carrier of ModuleCat.of k N.
-/-- The canonical comparisons on Milnor's classifying space identify the group cohomology
-pairing with the singular Kronecker pairing. -/
-@[simp]
-theorem cohomologyEvaluation_classifyingSpaceSingularCohomologyIsoGroupCohomology
-    (k : Type u) [CommRing k] (G : Type u) [Group G] (N : Type u) [AddCommGroup N]
-    [Module k N] (n : ℕ)
-    (β : (TopCat.of (classifyingSpace G)).singularCohomology
-      (ModuleCat.of k k) k (ModuleCat.of k N) n)
-    (z : ((singularChains k).obj (TopCat.of (classifyingSpace G))).homology n) :
-    DFunLike.coe (F := _ →ₗ[k] N)
-        (groupCohomology.cohomologyEvaluation k G N n
-          ((classifyingSpaceSingularCohomologyIsoGroupCohomology k G N n).hom β)).hom
-        ((classifyingSpaceSingularHomologyIsoGroupHomology k G n).hom z) =
-      (TopCat.of (classifyingSpace G)).singularKronecker k n β z := by
-  rw [classifyingSpaceSingularCohomologyIsoGroupCohomology_def,
-    classifyingSpaceSingularHomologyIsoGroupHomology_eq_singularHomologyIsoGroupHomology,
-    IsQuotientCoveringMap.cohomologyEvaluation_singularCohomologyIsoGroupCohomology]
 
 namespace IsAspherical
 
