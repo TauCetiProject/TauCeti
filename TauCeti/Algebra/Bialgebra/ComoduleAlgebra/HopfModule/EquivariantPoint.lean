@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.EquivariantPoint
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule
 public import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.PointsAction
+public import TauCeti.LinearAlgebra.Eigenspace.Character
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule.BaseTensor
 
 /-!
@@ -36,6 +37,8 @@ See `TauCeti.crossedCocycleFunctor.mapDomain_mul_extendPoint_mem_equivariantPoin
   an equivariant point respects the coaction of `M ⊗[R] W`.
 * `TauCeti.IsRelativeHopfModule.tensorPointsRepresentation_mem_fixedSubcomodule`: an
   equivariant point preserves the invariants of `M ⊗[R] W`.
+* `TauCeti.IsRelativeHopfModule.tensorPointsRepresentation_mem_maxGenCharSpace`: it also preserves
+  the generalized eigenspaces of the invariant functions on them.
 
 ## References
 
@@ -113,5 +116,42 @@ theorem tensorPointsRepresentation_mem_fixedSubcomodule {p : H' →ₐ[R] H}
     LinearMap.rTensor_tmul, LinearMap.restrictScalars_apply]
 
 end Coaction
+
+section Eigenspace
+
+variable {R H H' A M W : Type*} [CommRing R] [CommSemiring H] [Bialgebra R H]
+  [Semiring H'] [Bialgebra R H'] [CommSemiring A] [Algebra R A] [ComoduleAlgebra R H A]
+  [AddCommGroup M] [Module R M] [Module A M] [IsScalarTower R A M] [Comodule R H M]
+  [IsRelativeHopfModule R H A M]
+  [AddCommGroup W] [Module R W] [Comodule R H W] [Comodule R H' W]
+
+attribute [local instance] Comodule.tensor IsRelativeHopfModule.tensor in
+/-- **Equivariant points preserve the generalized eigenspaces of the invariant functions.** Let
+`Spec H` act on `W` through `p : H' → H`. The action on `(M ⊗[R] W)^G` of an equivariant point
+`x : H' → A` of `Spec H'` maps each generalized eigenspace of `A^G` into itself. -/
+theorem tensorPointsRepresentation_mem_maxGenCharSpace {p : H' →ₐ[R] H}
+    (hW : ∀ w : W, coact (R := R) (C := H) w =
+      p.toLinearMap.lTensor W (coact (R := R) (C := H') w))
+    {x : WithConv (H' →ₐ[R] A)} (hx : x ∈ ComoduleAlgebra.equivariantPoints p)
+    {χ : ComoduleAlgebra.coinvariants R H A → R}
+    {z : Comodule.fixedSubcomodule R H (M ⊗[R] W)}
+    (hz : z ∈ (fixedAction R H A (M ⊗[R] W)).maxGenCharSpace χ) :
+    (⟨tensorPointsRepresentation M W x z,
+      tensorPointsRepresentation_mem_fixedSubcomodule hW hx z.property⟩ :
+        Comodule.fixedSubcomodule R H (M ⊗[R] W)) ∈
+      (fixedAction R H A (M ⊗[R] W)).maxGenCharSpace χ := by
+  let T : Comodule.fixedSubcomodule R H (M ⊗[R] W) →ₗ[R]
+      Comodule.fixedSubcomodule R H (M ⊗[R] W) :=
+    ((tensorPointsRepresentation M W x).restrictScalars R).restrict
+      (p := (Comodule.fixedSubcomodule R H (M ⊗[R] W)).toSubmodule)
+      (q := (Comodule.fixedSubcomodule R H (M ⊗[R] W)).toSubmodule) fun _ h ↦
+        tensorPointsRepresentation_mem_fixedSubcomodule hW hx h
+  -- By definition `T` is the action of `x` on the underlying vectors.
+  have hT (n : Comodule.fixedSubcomodule R H (M ⊗[R] W)) :
+      (T n : M ⊗[R] W) = tensorPointsRepresentation M W x n := rfl
+  refine AlgHom.maxGenCharSpace_le_comap (f := T) (fun a n ↦ Subtype.ext ?_) χ hz
+  rw [hT, coe_fixedAction_apply, coe_fixedAction_apply, hT, map_smul]
+
+end Eigenspace
 
 end TauCeti.IsRelativeHopfModule

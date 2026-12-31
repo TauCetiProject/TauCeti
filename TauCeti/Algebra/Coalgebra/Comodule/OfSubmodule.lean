@@ -30,6 +30,8 @@ kernels of split surjections, see
 * `Submodule.comoduleSubtype`: the inclusion as a morphism of comodules.
 * `Submodule.inducedCoact_of_le_span_singleton`: the coaction on multiples of an element `m` with
   coaction `m ⊗ c`.
+* `Submodule.toComoduleOfTower`, `Submodule.comoduleSubtypeOfTower`: the same for a stable
+  submodule over an `R`-algebra `A` that acts on the comodule.
 -/
 
 public section
@@ -108,5 +110,55 @@ theorem inducedCoact_of_le_span_singleton {m : M} {c : C} (hN : N ≤ R ∙ m)
   apply hC
   rw [subtype_rTensor_inducedCoact, LinearMap.rTensor_tmul, subtype_apply, ← hr, map_smul, hc,
     TensorProduct.smul_tmul']
+
+section Tower
+
+variable {R H A N : Type*} [CommSemiring R] [AddCommMonoid H] [Module R H] [Coalgebra R H]
+  [Semiring A] [Algebra R A]
+  [AddCommMonoid N] [Module R N] [Module A N] [IsScalarTower R A N] [Comodule R H N]
+  (P : Submodule A N)
+  (hP : ∀ n ∈ P, coact (R := R) (C := H) n ∈
+    LinearMap.range ((P.restrictScalars R).subtype.rTensor H))
+
+/-- The coaction on a stable `A`-submodule `P` of a comodule `N` with an action of `A`, if the
+inclusion of `P` stays injective after the tensor product with `H ⊗ H`. This holds if `H` is flat,
+or if `P` is a direct summand. It is not an instance, since the stability `hP` is data to be given.
+-/
+@[implicit_reducible]
+noncomputable def toComoduleOfTower
+    (hinj : Function.Injective ((P.subtype.restrictScalars R).rTensor (H ⊗[R] H))) :
+    Comodule R H P :=
+  -- By definition `P.restrictScalars R` has the same elements and the same `R`-module structure as
+  -- `P`, so `hinj` is the injectivity for its inclusion.
+  (P.restrictScalars R).toComodule hinj hP
+
+/-- The inclusion of a stable submodule `P` into `N`, as a morphism of comodules. -/
+noncomputable def comoduleSubtypeOfTower
+    (hinj : Function.Injective ((P.subtype.restrictScalars R).rTensor (H ⊗[R] H))) :
+    letI := P.toComoduleOfTower hP hinj
+    Comodule.Hom R H P N :=
+  -- By definition `P.toComoduleOfTower hP hinj` is `Submodule.toComodule`, for the `R`-submodule
+  -- `P.restrictScalars R` with the same elements.
+  (P.restrictScalars R).comoduleSubtype hinj hP
+
+/-- The linear map of `comoduleSubtypeOfTower` is the inclusion. -/
+@[simp]
+theorem comoduleSubtypeOfTower_toLinearMap
+    (hinj : Function.Injective ((P.subtype.restrictScalars R).rTensor (H ⊗[R] H))) :
+    letI := P.toComoduleOfTower hP hinj
+    (P.comoduleSubtypeOfTower hP hinj).toLinearMap = P.subtype.restrictScalars R :=
+  -- By definition `P.restrictScalars R` has the same elements and the same `R`-module structure as
+  -- `P`, so its inclusion is that of `P`.
+  (P.restrictScalars R).comoduleSubtype_toLinearMap hinj hP
+
+/-- The values of `comoduleSubtypeOfTower` are those of the inclusion. -/
+@[simp]
+theorem comoduleSubtypeOfTower_apply
+    (hinj : Function.Injective ((P.subtype.restrictScalars R).rTensor (H ⊗[R] H))) (x : P) :
+    letI := P.toComoduleOfTower hP hinj
+    P.comoduleSubtypeOfTower hP hinj x = (x : N) :=
+  LinearMap.congr_fun (P.comoduleSubtypeOfTower_toLinearMap hP hinj) x
+
+end Tower
 
 end Submodule

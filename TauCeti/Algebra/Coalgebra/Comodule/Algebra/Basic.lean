@@ -11,7 +11,6 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Trivial
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Basic
 
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
-import TauCeti.Algebra.Coalgebra.Subcomodule.Comap
 import TauCeti.Algebra.TensorProduct.MapLinear
 import TauCeti.RingTheory.TensorProduct.Basic
 
@@ -30,8 +29,10 @@ For algebras with coactions that need not respect the algebra structures, an alg
 intertwines the coactions is a morphism of comodules (`AlgHom.toComoduleHom`), and conversely
 (`AlgHom.coact_apply_of_toLinearMap_eq`). A left ideal that is stable under the coaction is a
 subcomodule (`Ideal.toSubcomodule`), and conversely an ideal that is a subcomodule is stable
-(`TauCeti.Subcomodule.coact_mem_map_includeLeft_of_toSubmodule_eq`). If the coalgebra is flat, the
-kernel of an algebra map that intertwines the coactions is such an ideal
+(`TauCeti.Subcomodule.coact_mem_map_includeLeft_of_toSubmodule_eq`). The kernel of an algebra map
+that intertwines the coactions is such an ideal if the inclusion of the range stays injective after
+the tensor product with the coalgebra
+(`AlgHom.coact_mem_map_includeLeft_ker_of_injective_rTensor`), for example if the coalgebra is flat
 (`AlgHom.coact_mem_map_includeLeft_ker`).
 -/
 
@@ -175,6 +176,40 @@ theorem Subcomodule.coact_mem_map_includeLeft_of_toSubmodule_eq
 
 end Ideal
 
+/-- **The kernel of an equivariant algebra map `f : A → B` is a stable ideal**, if the inclusion of
+the range of `f` into `B` stays injective after the tensor product with `C`. This holds if `C` is
+flat (`AlgHom.coact_mem_map_includeLeft_ker`), and, for commutative `B`, if `B` is faithfully flat
+over the range (`Subalgebra.isPure_val_of_faithfullyFlat`). The coactions need not be
+multiplicative. -/
+theorem _root_.AlgHom.coact_mem_map_includeLeft_ker_of_injective_rTensor {R C A B : Type*}
+    [CommRing R] [Semiring C] [Algebra R C] [Coalgebra R C] [Semiring A] [Algebra R A]
+    [Comodule R C A] [Semiring B] [Algebra R B] [Comodule R C B] (f : A →ₐ[R] B)
+    (hinj : Function.Injective (f.range.val.toLinearMap.rTensor C))
+    (hf : ∀ a : A, Comodule.coact (R := R) (C := C) (f a) =
+      Algebra.TensorProduct.map f (AlgHom.id R C) (Comodule.coact (R := R) (C := C) a))
+    {a : A} (ha : a ∈ RingHom.ker (f : A →+* B)) :
+    Comodule.coact (R := R) (C := C) a ∈
+      (RingHom.ker (f : A →+* B)).map (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] C) := by
+  -- `Algebra.TensorProduct.rTensor_ker` is stated for rings. Algebras over the ring `R` are rings,
+  -- with the given semiring structures.
+  let : Ring A := Algebra.semiringToRing R
+  let : Ring B := Algebra.semiringToRing R
+  let : Ring C := Algebra.semiringToRing R
+  have hcomp : f.range.val.toLinearMap.rTensor C ∘ₗ
+      (Algebra.TensorProduct.map f.rangeRestrict (AlgHom.id R C)).toLinearMap =
+        (Algebra.TensorProduct.map f (AlgHom.id R C)).toLinearMap := by
+    ext
+    simp
+  have hker : Algebra.TensorProduct.map f.rangeRestrict (AlgHom.id R C)
+      (Comodule.coact (R := R) (C := C) a) = 0 := by
+    have ha' : f a = 0 := RingHom.mem_ker.mp ha
+    refine hinj ((LinearMap.congr_fun hcomp _).trans ?_)
+    rw [AlgHom.toLinearMap_apply, ← hf, ha', map_zero, map_zero]
+  have h := Algebra.TensorProduct.rTensor_ker (R := R) (C := C) f.rangeRestrict
+    f.rangeRestrict_surjective
+  rw [AlgHom.ker_rangeRestrict] at h
+  exact h.le (RingHom.mem_ker.mpr hker)
+
 /-- **The kernel of an equivariant algebra map is a stable ideal**, if `C` is flat over the
 commutative ring `R`. The coactions need not be multiplicative. -/
 theorem _root_.AlgHom.coact_mem_map_includeLeft_ker {R C A B : Type*} [CommRing R] [Semiring C]
@@ -184,10 +219,9 @@ theorem _root_.AlgHom.coact_mem_map_includeLeft_ker {R C A B : Type*} [CommRing 
       Algebra.TensorProduct.map f (AlgHom.id R C) (Comodule.coact (R := R) (C := C) a))
     {a : A} (ha : a ∈ RingHom.ker (f : A →+* B)) :
     Comodule.coact (R := R) (C := C) a ∈
-      (RingHom.ker (f : A →+* B)).map (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] C) := by
-  refine (f.toComoduleHom hf).ker.coact_mem_map_includeLeft_of_toSubmodule_eq ?_ ha
-  ext b
-  simp
+      (RingHom.ker (f : A →+* B)).map (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] C) :=
+  f.coact_mem_map_includeLeft_ker_of_injective_rTensor
+    (Module.Flat.rTensor_preserves_injective_linearMap _ Subtype.val_injective) hf ha
 
 /-- On an `R`-algebra, the trivial right coaction of an `R`-bialgebra is the underlying
 linear map of the left tensor-product inclusion. -/

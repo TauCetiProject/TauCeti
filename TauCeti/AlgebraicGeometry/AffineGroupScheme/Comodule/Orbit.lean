@@ -10,12 +10,15 @@ public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Action
 public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Basic
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import Mathlib.RingTheory.Nilpotent.GeometricallyReduced
+public import Mathlib.RingTheory.Smooth.Basic
+import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
 import TauCeti.Algebra.HopfAlgebra.Antipode
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.FiniteType
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Flat
 import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Proper
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.SourceDescent
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
 /-!
@@ -38,6 +41,8 @@ an algebra map `q : A → R`. This file describes the orbit of `x` by the orbit 
 * `TauCeti.ComoduleAlgebra.faithfullyFlat_range_orbitAlgHom`: over a field, if the orbit is closed,
   `H` and `A` are of finite type, and `H` is geometrically reduced, then `H` is faithfully flat over
   the image of the orbit map.
+* `TauCeti.ComoduleAlgebra.smooth_range_orbitAlgHom`: in this situation the image of the orbit map
+  is smooth over the field.
 
 ## References
 
@@ -164,5 +169,20 @@ theorem faithfullyFlat_range_orbitAlgHom {k H A : Type u} [Field k] [CommRing H]
     rw [orbitMap_eq_map_antipodeAlgHom_comp_orbitAlgHom hq, algSpec_map_left_ofAlgHom]
   rw [Category.assoc, ht, ← Spec.map_comp]
   exact congrArg (fun f ↦ Spec.map (CommRingCat.ofHom f)) hS
+
+/-- **Closed orbits are smooth, on coordinate rings.** Let `G = Spec H` be a geometrically reduced
+affine group of finite type over a field `k`, and let `X = Spec A` be of finite type. If `H` is
+faithfully flat over the image of the orbit map `A → H` of a rational point, then this image is
+smooth over `k`. If the orbit is closed, the hypothesis is
+`TauCeti.ComoduleAlgebra.faithfullyFlat_range_orbitAlgHom`, and the image is the coordinate ring of
+the orbit. -/
+theorem smooth_range_orbitAlgHom {k H A : Type*} [Field k] [CommRing H] [HopfAlgebra k H]
+    [CommRing A] [Algebra k A] [ComoduleAlgebra k H A] [Algebra.FiniteType k H]
+    [Algebra.FiniteType k A] [Algebra.IsGeometricallyReduced k H] (q : A →ₐ[k] k)
+    [Module.FaithfullyFlat (orbitAlgHom H q).range H] :
+    Algebra.Smooth k (orbitAlgHom H q).range := by
+  have : Algebra.Smooth k H := (smoothCommHopfAlgProperty_iff _).mp <|
+    smoothCommHopfAlgProperty_of_geometricallyReduced k (.of k H) (.of_isGeometricallyReduced _)
+  exact (orbitAlgHom H q).smooth_range_of_faithfullyFlat
 
 end TauCeti.ComoduleAlgebra
