@@ -157,13 +157,11 @@ theorem exists_strictMono_mem_periodicSolutions_tendstoUniformly
     obtain ⟨B, hB⟩ := hbound (|t| + 1)
     have hnear : ∀ᶠ τ in 𝓝 t, τ ∈ Icc (-(|t| + 1)) (|t| + 1) :=
       Icc_mem_nhds (by linarith [neg_abs_le t]) (by linarith [le_abs_self t])
-    exact Filter.Eventually.hasDerivAt_of_norm_le_of_tendsto
-      (f' := fun n τ ↦ G (a (ψ n), τ, γ (ψ n) τ)) (g := fun τ ↦ Y τ (y τ))
-      (.of_forall fun p ↦ hy (ψ p.1) p.2)
+    exact Eventually.hasDerivAt_of_norm_le_of_tendsto (f' := fun n τ ↦ G (a (ψ n), τ, γ (ψ n) τ))
+      (g := fun τ ↦ Y τ (y τ)) (.of_forall fun p ↦ hy (ψ p.1) p.2)
       ((hnear.prod_inr atTop).mono fun p hp ↦ hB _ p.2 hp _ (hγK _ p.2))
-      (.of_forall hconv.tendsto_at)
-      (.of_forall fun τ ↦ hG.continuousAt.tendsto.comp ((ha.comp hψ.tendsto_atTop).prodMk_nhds
-        (tendsto_const_nhds.prodMk_nhds (hlim τ))))
+      (.of_forall hconv.tendsto_at) (.of_forall fun τ ↦ hG.continuousAt.tendsto.comp
+        ((ha.comp hψ.tendsto_atTop).prodMk_nhds (tendsto_const_nhds.prodMk_nhds (hlim τ))))
       (hG.comp (continuous_const.prodMk (continuous_id.prodMk hinv))).continuousAt
   -- Since `d e` is injective, `y` is read through `e` from a periodic solution of `X a₀` in `K`.
   obtain ⟨x, hx, hxK, rfl⟩ := exists_mem_periodicSolutions_comp_eq (X := X a₀) hK he_inj
