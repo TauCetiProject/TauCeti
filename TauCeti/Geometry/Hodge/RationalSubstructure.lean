@@ -331,19 +331,16 @@ private theorem exists_isGreatest_level (p : ℤ) :
   let WQ := ⨆ i : A, i.val.WQ
   have hWC : rationalToComplexSubmodule hℚ hℂ WQ = ⨆ i : A, i.val.WC := by
     simp only [WQ, rationalToComplexSubmodule_iSup, WC_def]
-  have hsub : hs.IsSubstructure (rationalToComplexSubmodule hℚ hℂ WQ) := by
-    rw [hWC]
-    refine ⟨?_, ?_⟩
-    · intro x hx
-      rw [← hWC] at hx ⊢
-      rw [latticeConjugation_toEquiv_apply]
-      rw [← rationalToComplexSubmodule_conj hℚ hℂ WQ]
-      exact Submodule.mem_map_of_mem hx
-    · refine iSup_le fun i ↦ i.val.isSubstructure.le_iSup_inf_piece.trans ?_
-      exact iSup_mono fun q ↦ inf_le_inf (le_iSup (fun i : A ↦ i.val.WC) i) le_rfl
-  let W := ofIsSubstructure WQ hsub
+  let W : RationalHodgeSubstructure hℚ hs :=
+    { WQ := WQ
+      hodge_spanning := by
+        rw [hWC]
+        apply le_antisymm
+        · refine iSup_le fun i ↦ i.val.isSubstructure.le_iSup_inf_piece.trans ?_
+          exact iSup_mono fun q ↦ inf_le_inf (le_iSup (fun i : A ↦ i.val.WC) i) le_rfl
+        · exact iSup_le fun _ ↦ inf_le_left }
   refine ⟨W, ?_, fun U hU ↦ ?_⟩
-  · rw [Set.mem_ofPred_eq, WC_def, show W.WQ = WQ from ofIsSubstructure_WQ WQ hsub, hWC]
+  · rw [Set.mem_ofPred_eq, WC_def, show W.WQ = WQ from rfl, hWC]
     exact iSup_le fun i ↦ i.property
   · exact le_def.mpr (le_iSup (fun i : A ↦ i.val.WQ) ⟨U, hU⟩)
 

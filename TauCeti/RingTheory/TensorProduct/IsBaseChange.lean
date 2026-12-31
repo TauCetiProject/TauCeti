@@ -1024,7 +1024,9 @@ noncomputable def tensorLatticeMap : V ⊗[ℤ] V' →ₗ[ℤ] Vℂ ⊗[R] V'ℂ
 @[simp]
 theorem tensorLatticeMap_tmul (v : V) (v' : V') :
     tensorLatticeMap (R := R) ιℂ ι'ℂ (v ⊗ₜ v') = ιℂ v ⊗ₜ[R] ι'ℂ v' :=
-  (rfl)
+  by simp only [tensorLatticeMap, AddMonoidHom.coe_toIntLinearMap,
+    LinearMap.toAddMonoidHom_coe, LinearMap.comp_apply, TensorProduct.map_tmul,
+    TensorProduct.mapOfCompatibleSMul_tmul]
 
 /-- The tensor product of two scalar extensions is a scalar extension of their lattices. -/
 theorem isBaseChange_tensorLatticeMap (hR : IsBaseChange R ιℂ) (h'R : IsBaseChange R ι'ℂ) :
