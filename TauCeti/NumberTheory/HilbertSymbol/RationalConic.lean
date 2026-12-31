@@ -27,6 +27,8 @@ squares.
   divides `m` exactly once and does not divide `n`.
 * `TauCeti.emod_eight_eq_one_of_conicSymbol_eq_one`: if `m ≡ 2 mod 4` and `n ≡ 1 mod 4`,
   then `n ≡ 1 mod 8`.
+* `TauCeti.emod_four_eq_one_or_emod_four_eq_one_of_conicSymbol_eq_one`: for odd `m` and `n`, one of
+  them is `1` modulo `4`.
 * `TauCeti.mod_four_eq_one_of_odd_padicValRat_of_conicSymbol_self_eq_one`: if `m = n`, the odd
   primes at which `m` has odd valuation are `1` modulo `4`.
 * `TauCeti.emod_four_eq_one_of_conicSymbol_self_eq_one`: if `m = n` is odd, it is `1` modulo `4`.
@@ -82,6 +84,21 @@ theorem emod_eight_eq_one_of_conicSymbol_eq_one {m n : ℤ} (hm : m % 4 = 2) (hn
   have : (2 : ℤ) ∣ j := by
     obtain ⟨t, ht⟩ := key
     exact ⟨t - (k - 1) / 2 * j - j ^ 2, by push_cast at ht; linear_combination ht⟩
+  omega
+
+/-- **The local condition at `2` for odd coefficients.** If `m` and `n` are odd and the conic
+`m x² + n y² = 1` has a rational point, then `m ≡ 1 mod 4` or `n ≡ 1 mod 4`. -/
+theorem emod_four_eq_one_or_emod_four_eq_one_of_conicSymbol_eq_one {m n : ℤ} (hm : Odd m)
+    (hn : Odd n) (h : conicSymbol ℚ (m : ℚ) n = 1) : m % 4 = 1 ∨ n % 4 = 1 := by
+  have hm0 : (m : ℚ_[2]) ≠ 0 := Int.cast_ne_zero.mpr (by rintro rfl; simp at hm)
+  have hn0 : (n : ℚ_[2]) ≠ 0 := Int.cast_ne_zero.mpr (by rintro rfl; simp at hn)
+  have key := hilbertSymbol_padicTwo_of_eq_two_zpow_mul_intCast (a := Units.mk0 _ hm0)
+    (b := Units.mk0 _ hn0) (α := 0) (β := 0) hm hn (by simp) (by simp)
+  rw [hilbertSymbol_eq_one_of_conicSymbol_eq_one h rfl rfl, eq_comm, neg_one_uzpow_eq_one_iff,
+    ZMod.intCast_zmod_eq_zero_iff_dvd] at key
+  have hdvd := Int.prime_two.dvd_mul.mp (by simpa using key)
+  have := Int.odd_iff.mp hm
+  have := Int.odd_iff.mp hn
   omega
 
 /-- **Prime factors in the diagonal case.** If the conic `a x² + a y² = 1` has a rational point,
