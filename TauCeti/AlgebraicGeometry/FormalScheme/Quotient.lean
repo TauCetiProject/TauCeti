@@ -300,25 +300,20 @@ canonical factor map on the quotient sheaves. -/
 theorem quotientMap_id_toHom {ℐ : X.IdealSheafData} (i : ℐ.IsIdealOfDefinition) (hle : ℐ ≤ 𝒥) :
     (ofScheme.map (h.quotientMap i (𝟙 X) ((extension_id _).trans_le hle))).hom.toHom =
       ⟨𝟙 X.carrier, (_root_.SheafOfModules.Submodule.quotientFactor hle).hom⟩ := by
-  let t : h.quotientScheme.toPresheafedSpace ⟶ i.quotientScheme.toPresheafedSpace :=
-    ⟨𝟙 X.carrier, (_root_.SheafOfModules.Submodule.quotientFactor hle).hom⟩
-  have ht : t ≫ i.quotientι.hom.toHom = h.quotientι.hom.toHom := by
-    rw [quotientι_hom, quotientι_hom]
-    -- Pushforward along the identity leaves the quotient factor map unchanged.
-    exact congrArg (fun c ↦ PresheafedSpace.Hom.mk (X := h.quotientScheme.toPresheafedSpace)
-      (Y := X.toPresheafedSpace) (𝟙 X.carrier) c)
-      (congrArg (fun f ↦ f.hom)
-        (_root_.SheafOfModules.Submodule.toQuotient_quotientFactor hle))
-  let g : ofScheme.obj h.quotientScheme ⟶ ofScheme.obj i.quotientScheme :=
-    InducedCategory.homMk ⟨t, fun x ↦
-      LocallyRingedSpace.isLocalHom_stalkMap_of_comp_eq_of_surjective t
-        i.quotientι.hom h.quotientι.hom ht x
-        (i.quotientι_stalkMap_surjective _)⟩
-  have hg : ofScheme.map (h.quotientMap i (𝟙 X) ((extension_id _).trans_le hle)) = g := by
+  have hg : ofScheme.map (h.quotientMap i (𝟙 X) ((extension_id _).trans_le hle)) =
+      i.quotientLift h.quotientι (hle.trans_eq h.ker_quotientι.symm) := by
     apply (cancel_mono i.quotientι).mp
-    rw [quotientMap_quotientι, Category.comp_id]
-    exact InducedCategory.hom_ext (LocallyRingedSpace.Hom.ext' ht.symm)
-  exact congrArg (fun f ↦ f.hom.toHom) hg
+    rw [quotientMap_quotientι, Category.comp_id, quotientLift_quotientι]
+  rw [hg]
+  have hc : ℐ.quotientLift 𝒥.toQuotient (hle.trans 𝒥.le_idealKernel_toQuotient) =
+      _root_.SheafOfModules.Submodule.quotientFactor hle := by
+    apply ℐ.quotient_hom_ext
+    exact (ℐ.toQuotient_quotientLift _ _).trans
+      (_root_.SheafOfModules.Submodule.toQuotient_quotientFactor hle).symm
+  -- The lift over the identity has identity base, so its pushforward is definitionally
+  -- unchanged and its sheaf component is the lift of the quotient projection.
+  exact congrArg (fun c ↦ PresheafedSpace.Hom.mk (X := h.quotientScheme.toPresheafedSpace)
+    (Y := i.quotientScheme.toPresheafedSpace) (𝟙 X.carrier) c) (congrArg (fun f ↦ f.hom) hc)
 
 /-- The quotient morphism is unique over the given formal morphism. -/
 theorem quotientι_hom_ext {a b : h.quotientScheme ⟶ k.quotientScheme}
