@@ -262,14 +262,14 @@ theorem minorSpan_standard [Finite ι] [FaithfulSMul B K] (hf : Function.Injecti
       (Algebra.linearMap B K).compLeft κ ∘ₗ LinearMap.funLeft B B f := by
     ext
     simp [LinearMap.funLeft_apply]
-  have hb : (fun b : κ ↦ Pi.single b (1 : K)) = Pi.basisFun K κ :=
-    funext fun b ↦ (Pi.basisFun_apply K κ b).symm
-  -- The image of `B^ι` in `K^κ` is `B^κ`.
-  rw [minorSpan_def, toSubmodule_standard, ← LinearMap.range_comp, h,
-    LinearMap.range_comp_of_range_eq_top _
-      (LinearMap.range_eq_top.mpr (LinearMap.funLeft_surjective_of_injective B B f hf)),
-    ← toSubmodule_standard, toSubmodule_standard_eq_span, hb, Submodule.detNorm_span_range_self,
-    Submodule.one_eq_span]
+  have hmap : (standard B K ι).toSubmodule.map (LinearMap.funLeft B K f) =
+      (standard B K κ).toSubmodule := by
+    rw [toSubmodule_standard, toSubmodule_standard, ← LinearMap.range_comp, h]
+    exact LinearMap.range_comp_of_range_eq_top _
+      (LinearMap.range_eq_top.mpr (LinearMap.funLeft_surjective_of_injective B B f hf))
+  have hspan : (standard B K κ).toSubmodule = Submodule.span B (Set.range (Pi.basisFun K κ)) := by
+    simp only [toSubmodule_standard_eq_span, ← Pi.basisFun_apply]
+  rw [minorSpan_def, hmap, hspan, Submodule.detNorm_span_range_self, Submodule.one_eq_span]
 
 /-- A lattice spans `K^ι`, so its minors on distinct coordinates generate the unit ideal of `K`: if
 they are all multiples of `c`, then `c` is a unit. -/
@@ -480,7 +480,7 @@ theorem eq_standard_of_le (h : standard B K ι ≤ Λ) (hdet : detSpan Λ ≤ Su
     · rw [updateRow_ne ha]
       convert h (single_one_mem_standard a) using 1
       exact funext fun j ↦ one_eq_pi_single
-  rw [← cramer_transpose_apply, transpose_one, cramer_one] at hx'
+  rw [det_updateRow_one] at hx'
   obtain ⟨b, hb⟩ := Submodule.mem_span_singleton.mp (hdet hx')
   exact ⟨b, (Algebra.algebraMap_eq_smul_one b).trans hb⟩
 

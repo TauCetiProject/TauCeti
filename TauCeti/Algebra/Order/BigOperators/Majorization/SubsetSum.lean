@@ -23,6 +23,7 @@ inside `U` and a smallest one outside `U`, then the sum of `c` over `U` vanishes
 
 ## Main results
 
+* `TauCeti.exists_card_eq_forall_sum_le`: a subset sum of given size is minimal on some subset.
 * `TauCeti.majorizes_iff_forall_exists_sum_le`: majorization through lower bounds of subset sums.
 * `TauCeti.Majorizes.robinHood_of_forall_exists_sum_le`: a criterion for a transfer to stay below
   `y`.
@@ -34,6 +35,13 @@ public section
 open Finset
 
 namespace TauCeti
+
+/-- Among the finsets of the size of `s` there is one on which the sum of `y` is minimal. -/
+theorem exists_card_eq_forall_sum_le {ι M : Type*} [Finite ι] [AddCommMonoid M] [LinearOrder M]
+    (y : ι → M) (s : Finset ι) :
+    ∃ t : Finset ι, #t = #s ∧ ∀ t' : Finset ι, #t' = #s → ∑ i ∈ t, y i ≤ ∑ i ∈ t', y i := by
+  have := Fintype.ofFinite ι
+  simpa using exists_min_image (powersetCard #s univ) (fun t ↦ ∑ i ∈ t, y i) ⟨s, by simp⟩
 
 variable {ι M : Type*} [AddCommGroup M] [LinearOrder M] [IsOrderedAddMonoid M]
   {x y : ι → M}

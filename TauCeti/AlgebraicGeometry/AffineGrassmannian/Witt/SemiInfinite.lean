@@ -219,16 +219,19 @@ private theorem exists_ideal_hasSemiInfinitePositionLE_iff (a : Fin n → ℤ)
       HasSemiInfinitePositionLE (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 K)) a
         (Λ.awayNatCastBaseChange (WittVector.map φ)) ↔ I ≤ RingHom.ker φ := by
   choose I hI using fun s : Finset (Fin n) ↦
-    exists_ideal_minorSpan_le_iff.{u, 0, 0, u} Λ (Subtype.val : s → Fin n) (∑ i ∈ s, a i)
+    exists_ideal_minorSpan_le_iff Λ (Subtype.val : s → Fin n) (∑ i ∈ s, a i)
   let e := PrimeSpectrum.fiberIdempotent (wittDegree Λ).isLocallyConstant (∑ i, a i)
   refine ⟨Ideal.span {1 - e} ⊔ ⨆ (s : Finset (Fin n)) (_ : IsUpperSet (s : Set (Fin n))), I s,
     fun K _ _ _ φ ↦ ?_⟩
-  rw [hasSemiInfinitePositionLE_iff_forall_minorSpan_le (WittVector.irreducible p), sup_le_iff,
-    Ideal.span_singleton_le_iff_mem, RingHom.mem_ker, map_sub, map_one, sub_eq_zero,
-    PrimeSpectrum.map_fiberIdempotent_eq_ite, LocallyConstant.toFun_eq_coe, wittDegree_comap_bot,
-    iSup₂_le_iff]
-  refine and_congr (by split_ifs with h <;> simp [h]) (forall₂_congr fun s _ ↦ ?_)
-  exact hI s (CharP.cast_eq_zero K p) φ _
+  -- The idempotent `e` cuts out the locus of degree `∑ i, a i`.
+  have hdeg : (Λ.awayNatCastBaseChange (WittVector.map φ)).degree = ∑ i, a i ↔
+      1 - e ∈ RingHom.ker φ := by
+    rw [RingHom.mem_ker, map_sub, map_one, PrimeSpectrum.map_fiberIdempotent_eq_ite,
+      LocallyConstant.toFun_eq_coe, wittDegree_comap_bot]
+    split_ifs with h <;> simp [h]
+  rw [hasSemiInfinitePositionLE_iff_forall_minorSpan_le (WittVector.irreducible p), hdeg]
+  simp only [sup_le_iff, iSup₂_le_iff, Ideal.span_singleton_le_iff_mem]
+  exact and_congr_right fun _ ↦ forall₂_congr fun s _ ↦ hI s (CharP.cast_eq_zero K p) φ _
 
 /-- Semi-infinite position `a` is an open condition among the maps to perfect fields at which the
 position is at most `a`: for every upper set the bound on the minors is attained. -/
@@ -241,7 +244,7 @@ private theorem exists_ideal_hasSemiInfinitePosition_iff (a : Fin n → ℤ)
         (Λ.awayNatCastBaseChange (WittVector.map φ)) ∧ ¬ J ≤ RingHom.ker φ := by
   classical
   choose I hI using fun s : Finset (Fin n) ↦
-    exists_ideal_minorSpan_le_iff.{u, 0, 0, u} Λ (Subtype.val : s → Fin n) (∑ i ∈ s, a i + 1)
+    exists_ideal_minorSpan_le_iff Λ (Subtype.val : s → Fin n) (∑ i ∈ s, a i + 1)
   refine ⟨∏ s ∈ Finset.univ.filter fun s : Finset (Fin n) ↦ IsUpperSet (s : Set (Fin n)), I s,
     fun K _ _ _ φ ↦ ?_⟩
   rw [hasSemiInfinitePosition_iff_forall_not_minorSpan_le (WittVector.irreducible p).not_isUnit,

@@ -208,9 +208,8 @@ private theorem mem_minorBoundedLatticeSubfunctor_iff_mem_schubertLatticeSubfunc
   refine majorizes_iff_forall_exists_sum_le.mpr ⟨le_antisymm ?_ ?_, fun s ↦ ?_⟩
   · simpa [LaurentSeries.single_mem_lattice_iff] using hdet
   · exact key univ _ fun t ht ↦ by rw [(card_eq_iff_eq_univ t).mp (by simpa using ht)]
-  · obtain ⟨t, ht, hle⟩ := exists_min_image (powersetCard #s univ) (fun t ↦ ∑ i ∈ t, μ i)
-      ⟨s, by simp⟩
-    exact ⟨t, by simpa using ht, key s _ fun t' ht' ↦ hle t' (by simpa using ht')⟩
+  · obtain ⟨t, ht, hle⟩ := exists_card_eq_forall_sum_le μ s
+    exact ⟨t, ht, key s _ hle⟩
 
 end Field
 

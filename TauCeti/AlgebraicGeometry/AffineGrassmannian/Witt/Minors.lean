@@ -42,7 +42,7 @@ open ProjectiveLattice
 
 universe u
 
-variable {p : ℕ} [Fact p.Prime] {A : Type*} [CommRing A]
+variable {p : ℕ} [Fact p.Prime] {A : Type u} [CommRing A]
 
 local notation "𝕎" => WittVector p
 
@@ -52,7 +52,7 @@ integer `m` there is an ideal `I` of `A` such that a ring map `f : A → A'` to 
 theorem exists_ideal_minorSpan_le_iff {ι κ : Type*} [Finite ι] [Fintype κ] [DecidableEq κ]
     (Λ : ProjectiveLattice (𝕎 A) (Localization.Away (p : 𝕎 A)) (ι → Localization.Away (p : 𝕎 A)))
     (c : κ → ι) (m : ℤ) :
-    ∃ I : Ideal A, ∀ {A' : Type*} [CommRing A'] [PerfectRing A' p]
+    ∃ I : Ideal A, ∀ {A' : Type u} [CommRing A'] [PerfectRing A' p]
       [FaithfulSMul (𝕎 A') (Localization.Away (p : 𝕎 A'))] (_ : (p : A') = 0) (f : A →+* A')
       (hξ : IsUnit (algebraMap (𝕎 A') (Localization.Away (p : 𝕎 A')) p)),
       minorSpan (Λ.awayNatCastBaseChange (WittVector.map f)) c ≤

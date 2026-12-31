@@ -9,9 +9,9 @@ public import TauCeti.Algebra.Order.BigOperators.Dominance
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.Degree
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.RelativePosition
-import Mathlib.Algebra.Order.BigOperators.Group.LocallyFinite
 import TauCeti.Algebra.Algebra.IsUnit
 import TauCeti.Algebra.BigOperators.ZPow
+import TauCeti.Algebra.Order.BigOperators.Group.LocallyFinite
 import TauCeti.Algebra.Order.BigOperators.Majorization.SubsetSum
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.DiagonalConjugation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
@@ -248,10 +248,7 @@ theorem HasSemiInfinitePosition.unique (ha : HasSemiInfinitePosition hξ a Λ)
     exact le_antisymm ((hξ.span_unit_zpow_le_iff hξB).mp h.ge)
       ((hξ.span_unit_zpow_le_iff hξB).mp h.le)
   let : LocallyFiniteOrderTop ι := .ofIci ι (fun i ↦ Finset.univ.filter (i ≤ ·)) (by simp)
-  funext i
-  have hle := hsum (s := Finset.Ici i) (by simpa using IsUpperSet.Ici i)
-  rwa [← Finset.add_sum_Ioi_eq_sum_Ici, ← Finset.add_sum_Ioi_eq_sum_Ici,
-    hsum (s := Finset.Ioi i) (by simpa using IsUpperSet.Ioi i), add_left_inj] at hle
+  exact eq_of_forall_sum_Ici_eq fun i ↦ hsum (by simpa using IsUpperSet.Ici i)
 
 /-- **Semi-infinite and relative position.** If `ξ` is not a unit of `B`, the semi-infinite position
 of a lattice is majorized by its relative position to the standard lattice. -/
@@ -265,9 +262,8 @@ theorem HasSemiInfinitePosition.majorizes (ha : HasSemiInfinitePosition hξ a Λ
   · have h := ha.detSpan_eq.symm.trans hν.detSpan_eq
     exact le_antisymm ((hξ.span_unit_zpow_le_iff hξB).mp h.ge)
       ((hξ.span_unit_zpow_le_iff hξB).mp h.le)
-  · obtain ⟨t, ht, hle⟩ := (Finset.powersetCard s.card Finset.univ).exists_min_image
-      (fun t ↦ ∑ i ∈ t, ν i) ⟨s, by simp⟩
-    exact ⟨t, by simpa using ht, key s fun t' ht' ↦ hle t' (by simpa using ht')⟩
+  · obtain ⟨t, ht, hle⟩ := exists_card_eq_forall_sum_le ν s
+    exact ⟨t, ht, key s hle⟩
 
 /-- Base change of lattices along `B → B'` preserves the semi-infinite position. -/
 theorem HasSemiInfinitePosition.baseChange (h : HasSemiInfinitePosition hξ a Λ) {B' K' : Type*}
