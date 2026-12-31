@@ -261,7 +261,7 @@ theorem quotientConjModulus_apply_of_mem {p : P} (hp : (p : G) ∈ H ⊓ N) :
   rw [quotientConjModulus_apply, conjModulus_apply_of_mem _ _ _ hp.2,
     conjModulus_apply_of_mem _ _ _ hp, inv_inv, mul_comm]
 
-/-- **Conjugation by `p ∈ P` scales the volumes of `(H ∩ N) \ (H ∩ N) U`** by the relative
+/-- **Conjugation by `p ∈ P` scales the volumes of `(H ∩ N) \ (H ∩ N) U`** by the quotient
 conjugation modulus. -/
 theorem quotientVolume_normalizerConj_smul (p : P) {U : CompactOpenSubgroup N}
     (hU : HasUnitProOrder A U.toSubgroup) :
