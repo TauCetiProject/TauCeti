@@ -129,14 +129,8 @@ theorem pow_ne_one [Nontrivial R] (hx : Transcendental R x) {n : ℕ} (hn : 0 < 
 theorem eq_and_eq_of_mul_add_eq (hx : Transcendental R x) {a c a' c' : R}
     (he : algebraMap R A c * x + algebraMap R A a = algebraMap R A c' * x + algebraMap R A a') :
     c = c' ∧ a = a' := by
-  have hp := transcendental_iff.mp hx (C (c - c') * X + C (a - a')) <| by
-    rw [← sub_eq_zero] at he
-    simp only [map_add, map_mul, aeval_C, aeval_X, map_sub, sub_mul, ← he]
-    abel
-  have h1 := congrArg (fun p : R[X] ↦ p.coeff 1) hp
-  have h0 := congrArg (fun p : R[X] ↦ p.coeff 0) hp
-  simp only [coeff_add, coeff_C_mul_X, coeff_C, coeff_zero] at h1 h0
-  exact ⟨sub_eq_zero.mp (by simpa using h1), sub_eq_zero.mp (by simpa using h0)⟩
+  have hp : C c * X + C a = C c' * X + C a' := transcendental_iff_injective.mp hx (by simpa)
+  exact ⟨by simpa using congrArg (·.coeff 1) hp, by simpa using congrArg (·.coeff 0) hp⟩
 
 /-- An algebraic extension of scalars without zero divisors preserves transcendence after an
 injective algebra map into a common overring. -/

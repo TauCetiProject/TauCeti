@@ -74,25 +74,11 @@ theorem of_mem_adjoin (h : IsHermitianCoordinates K q x y) {u w : F}
     rintro z (rfl | rfl)
     exacts [hx, hy]
   refine ⟨fun hu ↦ h.transcendental_x ?_, htop, hw⟩
-  -- `w` is algebraic, since `T ^ q + T` is nonconstant and maps `w` to the algebraic `u ^ (q + 1)`.
-  have hT : (X ^ q + X : K[X]).natDegree ≠ 0 ∧ (X ^ q + X : K[X]).leadingCoeff ≠ 0 := by
-    rcases lt_or_ge 1 q with hq | hq
-    · have hdeg : (X : K[X]).degree < q := by simpa using hq
-      rw [natDegree_add_eq_left_of_degree_lt (by simpa using hdeg), natDegree_X_pow,
-        (monic_X_pow_add hdeg).leadingCoeff]
-      exact ⟨by omega, one_ne_zero⟩
-    interval_cases q
-    · rw [pow_zero, add_comm, ← C_1, natDegree_X_add_C, leadingCoeff_X_add_C]
-      exact ⟨one_ne_zero, one_ne_zero⟩
-    · -- For `q = 1`, the Hermitian equation `2 y = x ^ 2` forces `2 ≠ 0`.
-      have h2 : (2 : K) ≠ 0 := fun h2 ↦ h.transcendental_x.ne_zero <|
-        (pow_eq_zero_iff two_ne_zero).mp <| by
-          rw [← h.equation, pow_one, ← two_mul, ← map_ofNat (algebraMap K F), h2, map_zero,
-            zero_mul]
-      rw [pow_one, ← two_mul, ← C_ofNat, natDegree_C_mul_X _ h2, leadingCoeff_C_mul_X]
-      exact ⟨one_ne_zero, h2⟩
-  have hw' : IsAlgebraic K w := .of_aeval (X ^ q + X) hT.1 (mem_nonZeroDivisors_of_ne_zero hT.2)
-    (by simpa [hw] using hu.pow (q + 1))
+  -- `T ^ q + T` is transcendental, since it maps `y` to the transcendental `x ^ (q + 1)`, so
+  -- `w` is algebraic, as `T ^ q + T` maps it to the algebraic `u ^ (q + 1)`.
+  have hT : Transcendental K (X ^ q + X : K[X]) := .of_aeval (r := y) <| by
+    simpa [h.equation] using h.transcendental_x.pow q.succ_pos
+  have hw' : IsAlgebraic K w := .of_aeval_of_transcendental (by simpa [hw] using hu.pow (q + 1)) hT
   -- Hence `K(u, w)` is algebraic over `K`, and it contains `x`.
   have := IntermediateField.isAlgebraic_adjoin (K := K) (S := {u, w}) (by
     rintro z (rfl | rfl)

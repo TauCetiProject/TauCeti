@@ -212,7 +212,7 @@ variable {k₀ : Type*} [Field k₀] [Algebra k₀ K]
 characteristic `p` of `k₀`, which is the exponential characteristic of `K`. -/
 private theorem exists_expChar_pow_eq (hq : q ≠ 0) (hk₀ : Nat.card k₀ = q ^ 2) :
     ∃ p n : ℕ, ExpChar K p ∧ q = p ^ n := by
-  obtain ⟨p, n, hp, _, rfl⟩ := FiniteField.exists_prime_charP_eq_pow hq two_ne_zero hk₀
+  obtain ⟨p, n, hp, _, rfl⟩ := FiniteField.exists_prime_charP_eq_pow hq hk₀
   have := ExpChar.prime (R := k₀) hp
   exact ⟨p, n, expChar_of_injective_algebraMap (algebraMap k₀ K).injective p, rfl⟩
 

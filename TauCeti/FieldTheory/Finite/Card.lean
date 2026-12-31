@@ -31,7 +31,7 @@ characteristic: multiplication by `q` is injective on such torsion.
   every `K`-algebra. More generally so is `Nat.card K` for every commutative ring `K`.
 * `TauCeti.FiniteField.natCard_eq_ringChar_pow_log`: the order of a finite field is the
   indicated power of its characteristic.
-* `TauCeti.FiniteField.exists_prime_charP_eq_pow`: if a field has `q ^ k` elements, `q, k ≠ 0`,
+* `TauCeti.FiniteField.exists_prime_charP_eq_pow`: if a domain has `q ^ k` elements, `q ≠ 0`,
   then `q` is a power of its prime characteristic.
 * `TauCeti.FiniteField.isUnit_natCast_natCard_iff`: the order of a finite field is invertible in a
   semiring exactly when its characteristic is.
@@ -79,19 +79,22 @@ theorem natCard_eq_ringChar_pow_log (K : Type*) [Field K] [Finite K] :
   obtain ⟨a, hp, ha⟩ := FiniteField.card K (ringChar K)
   rw [Nat.card_eq_fintype_card, ha, Nat.log_pow hp.one_lt]
 
-/-- If a field `K` has `Nat.card K = q ^ k` with `q ≠ 0` and `k ≠ 0`, then `q` is a power `p ^ n`
-of the characteristic `p` of `K`, which is prime: `K` is then finite, and `q` divides its order,
-a power of `p`. -/
-theorem exists_prime_charP_eq_pow {K : Type*} [Field K] {q k : ℕ} (hq : q ≠ 0) (hk : k ≠ 0)
+/-- If a domain `K` has `Nat.card K = q ^ k` with `q ≠ 0`, then `q` is a power `p ^ n` of the
+characteristic `p` of `K`, which is prime: `K` is then a finite field, so `k ≠ 0` as `K` is
+nontrivial, and `q` divides its order, a power of `p`. -/
+theorem exists_prime_charP_eq_pow {K : Type*} [CommRing K] [IsDomain K] {q k : ℕ} (hq : q ≠ 0)
     (hK : Nat.card K = q ^ k) : ∃ p n : ℕ, p.Prime ∧ CharP K p ∧ q = p ^ n := by
+  classical
   have := finite_of_natCard_eq_pow hq hK
+  have hchar := ringChar.charP K
   let := Fintype.ofFinite K
+  let := Fintype.fieldOfDomain K
   obtain ⟨m, hp, hm⟩ := FiniteField.card K (ringChar K)
   have hdvd : q ∣ ringChar K ^ (m : ℕ) := by
     rw [← hm, ← Nat.card_eq_fintype_card, hK]
-    exact dvd_pow_self q hk
+    exact dvd_pow_self q (ne_zero_of_natCard_eq_pow hK)
   obtain ⟨n, -, rfl⟩ := (Nat.dvd_prime_pow hp).mp hdvd
-  exact ⟨ringChar K, n, hp, ringChar.charP K, rfl⟩
+  exact ⟨ringChar K, n, hp, hchar, rfl⟩
 
 /-- The order of a finite field is invertible in a semiring exactly when its characteristic is. -/
 theorem isUnit_natCast_natCard_iff {K R : Type*} [Field K] [Finite K] [Semiring R] :

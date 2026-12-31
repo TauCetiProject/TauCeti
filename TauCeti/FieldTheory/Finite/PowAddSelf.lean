@@ -120,7 +120,7 @@ hypothesis `q ≠ 0` is needed: over `ℚ`, where `Nat.card ℚ = 0 = 0 ^ 2`, th
 `c ^ 0 = c` and the single preimage `0` under `b ↦ b ^ 0 + b`. -/
 theorem natCard_pow_add_self_eq {q : ℕ} (hq : q ≠ 0) (hK : Nat.card K = q ^ 2) {c : K}
     (hc : c ^ q = c) : Nat.card {b : K // b ^ q + b = c} = q := by
-  obtain ⟨p, n, hprime, _, rfl⟩ := exists_prime_charP_eq_pow hq two_ne_zero hK
+  obtain ⟨p, n, hprime, _, rfl⟩ := exists_prime_charP_eq_pow hq hK
   have : Fact p.Prime := ⟨hprime⟩
   exact natCard_pow_pow_add_self_eq hK hc
 
