@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Chebyshev
 import TauCeti.LinearAlgebra.Matrix.Adjugate.FinTwo
+import TauCeti.RingTheory.Polynomial.Chebyshev.Basis
 
 /-!
 # Double-twist identities in `SL(2, R)`
@@ -38,6 +40,11 @@ the right vanishes. At `k = 4` the first two identities read
 
 ## Main results
 
+* `TauCeti.doubleTwistPhi_neg_of_even`, `TauCeti.doubleTwistPhi_neg_of_odd`: `Φ_{-k} = -Φ_k` for
+  even `k` and `Φ_{-k} = Φ_k` for odd `k`.
+* `TauCeti.isMonicOfDegree_doubleTwistPhi_two_mul_add_one`,
+  `TauCeti.isMonicOfDegree_doubleTwistPhi_two_mul_add_two`: `Φ_{2i + 1}` and `Φ_{2i + 2}` are monic
+  of degree `i`.
 * `Matrix.SpecialLinearGroup.trace_doubleTwistElem`,
   `Matrix.SpecialLinearGroup.doubleTwistElem_mul_sub_mul` and
   `Matrix.SpecialLinearGroup.doubleTwistElem_zpow_mul_sub_mul`: the three identities above.
@@ -90,6 +97,52 @@ theorem doubleTwistPhi_two_mul_add_one (j : ℤ) :
     doubleTwistPhi R (2 * j + 1) = Chebyshev.S R j - Chebyshev.S R (j - 1) := by
   have h : (2 * j + 1) / 2 = j := by omega
   simp [doubleTwistPhi, h]
+
+/-- `Φ_0 = 0`. -/
+@[simp]
+theorem doubleTwistPhi_zero : doubleTwistPhi R 0 = 0 := by
+  simpa using doubleTwistPhi_two_mul (R := R) 0
+
+/-- `Φ_{-k} = -Φ_k` for even `k`. -/
+theorem doubleTwistPhi_neg_of_even {k : ℤ} (hk : Even k) :
+    doubleTwistPhi R (-k) = -doubleTwistPhi R k := by
+  obtain ⟨j, rfl⟩ := hk
+  rw [← two_mul, ← mul_neg, doubleTwistPhi_two_mul, doubleTwistPhi_two_mul,
+    Chebyshev.S_neg_sub_one]
+
+/-- `Φ_{-k} = Φ_k` for odd `k`. -/
+theorem doubleTwistPhi_neg_of_odd {k : ℤ} (hk : Odd k) :
+    doubleTwistPhi R (-k) = doubleTwistPhi R k := by
+  obtain ⟨j, rfl⟩ := hk
+  rw [show -(2 * j + 1) = 2 * (-j - 1) + 1 by ring, doubleTwistPhi_two_mul_add_one,
+    doubleTwistPhi_two_mul_add_one, Chebyshev.S_neg_sub_one, show -j - 1 - 1 = -j - 2 by ring,
+    Chebyshev.S_neg_sub_two]
+  ring
+
+/-- `Φ_{k + 1} - Φ_{k - 1} = Φ_k` for odd `k`. -/
+theorem doubleTwistPhi_add_one_sub_doubleTwistPhi_sub_one {k : ℤ} (hk : Odd k) :
+    doubleTwistPhi R (k + 1) - doubleTwistPhi R (k - 1) = doubleTwistPhi R k := by
+  obtain ⟨j, rfl⟩ := hk
+  rw [show 2 * j + 1 + 1 = 2 * (j + 1) by ring, show 2 * j + 1 - 1 = 2 * j by ring,
+    doubleTwistPhi_two_mul, doubleTwistPhi_two_mul, doubleTwistPhi_two_mul_add_one,
+    add_sub_cancel_right]
+
+/-- `Φ_{2i + 1} = S_i - S_{i - 1}` is monic of degree `i` for every natural number `i`. -/
+theorem isMonicOfDegree_doubleTwistPhi_two_mul_add_one [Nontrivial R] (i : ℕ) :
+    (doubleTwistPhi R (2 * i + 1)).IsMonicOfDegree i := by
+  rw [doubleTwistPhi_two_mul_add_one]
+  rcases i with _ | i
+  · simp
+  · refine (⟨Chebyshev.natDegree_S_natCast R _, Chebyshev.monic_S_natCast R _⟩ :
+      (Chebyshev.S R ((i + 1 : ℕ) : ℤ)).IsMonicOfDegree (i + 1)).sub ?_
+    rw [show ((i + 1 : ℕ) : ℤ) - 1 = (i : ℤ) by push_cast; ring, Chebyshev.natDegree_S_natCast]
+    exact Nat.lt_succ_self i
+
+/-- `Φ_{2i + 2} = S_i` is monic of degree `i` for every natural number `i`. -/
+theorem isMonicOfDegree_doubleTwistPhi_two_mul_add_two [Nontrivial R] (i : ℕ) :
+    (doubleTwistPhi R (2 * i + 2)).IsMonicOfDegree i := by
+  rw [show (2 * i + 2 : ℤ) = 2 * (i + 1) by ring, doubleTwistPhi_two_mul, add_sub_cancel_right]
+  exact ⟨Chebyshev.natDegree_S_natCast R i, Chebyshev.monic_S_natCast R i⟩
 
 /-- The polynomials `Φ_k` commute with base change: evaluating `Φ_k` over `R` at an element `x` of
 an `R`-algebra `S` gives the value at `x` of `Φ_k` over `S`. -/

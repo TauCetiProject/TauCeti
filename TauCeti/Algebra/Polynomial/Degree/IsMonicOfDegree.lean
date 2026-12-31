@@ -19,7 +19,9 @@ monic polynomial of degree `n`. Over a nontrivial ring, `X ^ n - a` is monic of 
 every `n ≠ 0`. Two monic polynomials of degree `n` differ by a polynomial of degree less than
 `n`, and so does the remainder of any polynomial on division by a monic polynomial of degree `n`.
 Multiplying a monic polynomial by `(X - r) ^ n` raises its degree by `n`. The rising factorial of
-length `n` of a monic polynomial of degree `m ≠ 0` is monic of degree `m n`.
+length `n` of a monic polynomial of degree `m ≠ 0` is monic of degree `m n`. Along a three-term
+recurrence `p (j + 2) = q p (j + 1) - p j` with `q` monic of degree `a ≠ 0`, as for the Chebyshev
+polynomials, the degree grows by `a` at each step.
 -/
 
 public section
@@ -66,5 +68,22 @@ theorem IsMonicOfDegree.ascPochhammer_eval {p : R[X]} {m : ℕ} (hp : p.IsMonicO
   | succ n ih =>
     rw [ascPochhammer_succ_eval, mul_add_one]
     exact ih.mul (hp.add_right (by simpa using Nat.pos_of_ne_zero hm))
+
+/-- Along a three-term recurrence `p (j + 2) = q p (j + 1) - p j` with `q` monic of degree `a ≠ 0`,
+the degree grows by `a` at each step: if `p 1` is monic of degree `n` and `p 0` has degree less
+than `n + a`, then `p (j + 1)` is monic of degree `n + j a`. -/
+theorem isMonicOfDegree_add_one_of_eq_mul_sub {R : Type*} [Ring R] {q : R[X]} {p : ℕ → R[X]}
+    {a n : ℕ} (ha : a ≠ 0) (hq : q.IsMonicOfDegree a) (hp : ∀ j, p (j + 2) = q * p (j + 1) - p j)
+    (h₁ : (p 1).IsMonicOfDegree n) (h₀ : (p 0).natDegree < n + a) (j : ℕ) :
+    (p (j + 1)).IsMonicOfDegree (n + j * a) := by
+  suffices ∀ j, (p (j + 1)).IsMonicOfDegree (n + j * a) ∧ (p j).natDegree < n + (j + 1) * a from
+    (this j).1
+  intro j
+  induction j with
+  | zero => simpa using ⟨h₁, h₀⟩
+  | succ j ih =>
+    refine ⟨?_, by rw [ih.1.natDegree_eq]; nlinarith [Nat.pos_of_ne_zero ha]⟩
+    rw [hp, show n + (j + 1) * a = a + (n + j * a) by ring]
+    exact (hq.mul ih.1).sub (by linarith [ih.2])
 
 end Polynomial
