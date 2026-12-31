@@ -11,7 +11,7 @@ public import Mathlib.Topology.Algebra.OpenSubgroup
 public import Mathlib.Topology.Algebra.Support
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.LinearAlgebra.Dual.Nonvanishing
-import TauCeti.RepresentationTheory.Induction.Mackey.Topology
+import TauCeti.Topology.Algebra.Group.DoubleCoset
 import TauCeti.Topology.Algebra.Group.Quotient.Compact
 
 /-!
@@ -69,10 +69,9 @@ theorem isCompact_closure_image_mk_support_of_forall_dual {N : Subgroup G}
   -- points, so `φ` is.
   have : Finite {D // φ (r D) ≠ 0} :=
     Dual.finite_of_forall_finite_setOf_apply_ne_zero (k := k) Subtype.property fun l ↦
-      ((TauCeti.finite_setOf_inter_range_mackeyCoset_nonempty K.isOpen _ r hr (h l)).preimage
+      ((DoubleCoset.finite_image_mk_preimage_mk N K.isOpen (h l)).preimage
         Subtype.val_injective.injOn).subset fun D hD ↦
-          ⟨_, subset_closure (mem_image_of_mem _ (mem_support.2 hD)),
-            QuotientGroup.mk 1, by rw [TauCeti.mackeyCoset_mk, OneMemClass.coe_one, one_mul]⟩
+          ⟨r D, subset_closure (mem_image_of_mem _ (mem_support.2 hD)), hr D⟩
   -- Choose linear forms `l D` with `l D (φ (r D)) ≠ 0`. As `φ` is invariant under `K`, the image of
   -- the double coset `D` in `G ⧸ N` lies in that of the support of `l D ∘ φ`.
   choose l hl using fun D : {D // φ (r D) ≠ 0} ↦ Projective.exists_dual_ne_zero k D.property

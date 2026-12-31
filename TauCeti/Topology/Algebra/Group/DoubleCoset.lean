@@ -10,6 +10,8 @@ public import Mathlib.Topology.Algebra.OpenSubgroup
 public import Mathlib.Topology.Homeomorph.Quotient
 public import Mathlib.Topology.Maps.OpenQuotient
 public import TauCeti.GroupTheory.DoubleCoset.Map
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
+import TauCeti.Topology.LocallyConstant.Compact
 
 /-!
 # Topology of double cosets
@@ -29,7 +31,8 @@ homomorphism induces a continuous map (`DoubleCoset.continuous_quotientMap`). If
 `G = N L` and `H` contains a dense subset of `N`, then every double coset of an open subgroup `K`
 meets `L` (`DoubleCoset.quotientMap_surjective_of_denseRange`). Right translation by `g` is a
 homeomorphism from `H \ G / K` to `H \ G / K'` when `K' = g⁻¹ K g`
-(`DoubleCoset.quotientMulRightHomeomorph`).
+(`DoubleCoset.quotientMulRightHomeomorph`). If `H` is open, then a compact subset of `G ⧸ K` meets
+only finitely many double cosets (`DoubleCoset.finite_image_mk_preimage_mk`).
 
 ## References
 
@@ -94,6 +97,26 @@ theorem isOpenQuotientMap_mk [SeparatelyContinuousMul G] : IsOpenQuotientMap (mk
   rw [key]
   exact isOpen_biUnion fun a _ ↦ isOpen_biUnion fun b _ ↦
     hW.preimage ((continuous_mul_const b).comp (continuous_const_mul a))
+
+variable {H} in
+variable (K) in
+/-- For an open subgroup `H` and any subgroup `K`, a compact subset of `G ⧸ K` meets only finitely
+many double cosets in `H \ G / K`. -/
+theorem finite_image_mk_preimage_mk [SeparatelyContinuousMul G] (hH : IsOpen (H : Set G))
+    {S : Set (G ⧸ K)} (hS : IsCompact S) :
+    (mk H K '' ((QuotientGroup.mk : G → G ⧸ K) ⁻¹' S)).Finite := by
+  -- The projection `G ⧸ K → H \ G / K` is locally constant, since `G → H \ G / K` is invariant
+  -- under left multiplication by `H`.
+  let f : G ⧸ K → Quotient (H : Set G) K := _root_.Quotient.lift (mk H K) fun a b h ↦
+    eq.2 ⟨1, H.one_mem, a⁻¹ * b, QuotientGroup.leftRel_apply.1 h, by simp⟩
+  have hf (g : G) : f g = mk H K g := Quotient.lift_mk ..
+  have hlc : IsLocallyConstant f := fun s ↦ (QuotientGroup.isQuotientMap_mk K).isOpen_preimage.1 <| by
+    simpa only [← preimage_comp, comp_def, hf] using
+      OpenSubgroup.isLocallyConstant_of_forall_mul_eq (f := mk H K) ⟨H, hH⟩ (fun u hu g ↦
+        eq.2 ⟨u⁻¹, H.inv_mem hu, 1, K.one_mem, by simp⟩) s
+  refine (hlc.finite_image_of_isCompact hS).subset ?_
+  rintro _ ⟨g, hg, rfl⟩
+  exact ⟨g, hg, hf g⟩
 
 /-- A continuous homomorphism `φ : G →* G'` that carries `H` into `H'` and `K` into `K'` induces a
 continuous map `H \ G / K → H' \ G' / K'`. -/
