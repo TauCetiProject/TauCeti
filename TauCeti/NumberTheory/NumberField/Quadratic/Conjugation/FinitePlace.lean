@@ -34,8 +34,8 @@ inert.
   `τ • v = v`, and `1` otherwise.
 * `IsDedekindDomain.HeightOneSpectrum.under_asIdeal_eq_iff_eq_or_eq_smul`: the places with the same
   contraction as `v` are `v` and `τ • v`.
-* `IsDedekindDomain.HeightOneSpectrum.natCast_mem_asIdeal_iff_eq_or_eq_smul`: the places above `p`
-  are `v` and `τ • v`, for any one place `v` above `p`.
+* `IsDedekindDomain.HeightOneSpectrum.natCast_mem_asIdeal_iff_eq_or_eq_smul`: for `K = ℚ`, the
+  places above a prime number `p` are `v` and `τ • v`, for any one place `v` above `p`.
 * `IsDedekindDomain.HeightOneSpectrum.inertiaDeg_eq_one_of_odd_log_valuation`: if `x · τ x ∈ K` has
   odd valuation at `u`, the places above `u` have residue degree one.
 * `IsDedekindDomain.HeightOneSpectrum.valuation_eq_of_smul_eq`: if moreover `v` lies above `u` and
@@ -76,11 +76,11 @@ theorem ramificationIdx_mul_inertiaDeg_eq_ite [IsGaloisGroup (L ≃ₐ[K] L) R (
     refine eq_top_iff.mpr fun σ _ ↦ ?_
     rcases Algebra.IsQuadraticExtension.algEquiv_eq_one_or_eq K L hτ σ with rfl | rfl
     · exact one_mem _
-    · exact h
+    · exact MulAction.mem_stabilizer_iff.mpr h
   · refine Subgroup.card_eq_one.mpr (eq_bot_iff.mpr fun σ hσ ↦ ?_)
     rcases Algebra.IsQuadraticExtension.algEquiv_eq_one_or_eq K L hτ σ with rfl | rfl
     · exact one_mem _
-    · exact absurd hσ h
+    · exact absurd (MulAction.mem_stabilizer_iff.mp hσ) h
 
 /-- **The places above a place in a quadratic extension.** Let `L / K` be a quadratic extension with
 conjugation `τ`, and `R` the ring of invariants of `𝓞 L`. The finite places of `L` with the same

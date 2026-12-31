@@ -189,6 +189,7 @@ namespace TauCeti
 
 /-- Multiplying a rational number by the square of a nonzero rational number does not change the
 parity of its `p`-adic valuation at a prime `p`. -/
+@[simp]
 theorem odd_padicValRat_mul_sq_iff {p : ℕ} [Fact p.Prime] {q w : ℚ} (hw : w ≠ 0) :
     Odd (padicValRat p (q * w ^ 2)) ↔ Odd (padicValRat p q) := by
   rcases eq_or_ne q 0 with rfl | hq

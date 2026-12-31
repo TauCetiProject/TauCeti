@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Galois.Basic
+public import Mathlib.NumberTheory.NumberField.Basic
 public import TauCeti.FieldTheory.IntermediateField.Quadratic
 import Mathlib.FieldTheory.SeparableDegree
 import Mathlib.GroupTheory.SpecificGroups.Cyclic
@@ -267,6 +268,13 @@ theorem finiteDimensional (h : IsConicFieldOf a b x y z F) : FiniteDimensional K
       hint (isIntegral_algebraMap.add (isIntegral_algebraMap.mul hsa')) hr]
   rw [htop] at hfin
   exact (topEquiv : (⊤ : IntermediateField K F) ≃ₐ[K] F).toLinearEquiv.finiteDimensional
+
+/-- A conic field over `ℚ` is a number field. -/
+theorem numberField [Algebra ℚ F] {a b x y z : ℚ} (h : IsConicFieldOf a b x y z F) :
+    NumberField F := by
+  have : CharZero F := algebraRat.charZero F
+  obtain rfl : ‹Algebra ℚ F› = DivisionRing.toRatAlgebra := Subsingleton.elim _ _
+  exact { to_finiteDimensional := h.finiteDimensional }
 
 open Classical in
 /-- **Degree of a conic field.** In characteristic not two, for `a, b` not squares, a conic field of

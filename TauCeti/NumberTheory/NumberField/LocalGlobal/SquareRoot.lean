@@ -61,7 +61,7 @@ theorem inertiaDeg_eq_one_iff_isSquare {β b : L} {r sb : F} (h2 : (2 : 𝓞 F) 
     · -- The decomposition group fixes `√b` and `√β`, so it is trivial.
       rw [isSquare_algebraMap_adicCompletion_iff v w hsb] at hb
       have hbot : MulAction.stabilizer (F ≃ₐ[L] F) w.asIdeal = ⊥ :=
-        eq_bot_iff.mpr fun σ hσ ↦ hgen σ (hb σ hσ) (hfix σ hσ)
+        eq_bot_iff.mpr fun σ hσ ↦ Subgroup.mem_bot.mpr (hgen σ (hb σ hσ) (hfix σ hσ))
       rw [hbot, Subgroup.card_bot] at hD
       exact Nat.eq_one_of_mul_eq_one_left hD.symm
     · -- The decomposition group has at most two elements, and the ramification index is even.

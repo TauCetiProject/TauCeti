@@ -88,9 +88,11 @@ theorem hilbertSymbol_mul_hilbertSymbol_eq_one_iff (h2 : IsUnit (2 : 𝒪[K])) {
       (hc' : ¬Even (normalizedValuation K c').toAdd) (hd : Even (normalizedValuation K d).toAdd)
       (hd' : ¬Even (normalizedValuation K d').toAdd) :
       hilbertSymbol c d' * hilbertSymbol c' d = 1 ↔ (IsSquare c ↔ IsSquare d) := by
-    rw [← Int.units_eq_iff_mul_eq_one, ← Int.units_eq_one_iff_eq_one_iff_eq, hilbertSymbol_comm c',
-      hilbertSymbol_eq_one_iff_of_even h2 hc, or_iff_left hd',
-      hilbertSymbol_eq_one_iff_of_even h2 hd, or_iff_left hc']
+    have hcd' : hilbertSymbol c d' = 1 ↔ IsSquare c := by
+      simp only [hilbertSymbol_eq_one_iff_of_even h2 hc, hd', or_false]
+    have hc'd : hilbertSymbol c' d = 1 ↔ IsSquare d := by
+      simp only [hilbertSymbol_comm c', hilbertSymbol_eq_one_iff_of_even h2 hd, hc', or_false]
+    rw [← Int.units_eq_iff_mul_eq_one, ← Int.units_eq_one_iff_eq_one_iff_eq, hcd', hc'd]
   -- Exchanging `b` and `b'` multiplies the product by `(aa', bb') = 1`.
   rw [hilbertSymbol_mul_mul (two_ne_zero_of_isUnit_two h2), ← Int.units_eq_iff_mul_eq_one] at hab
   rcases hodd ha with ⟨h1, h1'⟩ | ⟨h1, h1'⟩ <;> rcases hodd hb with ⟨h3, h3'⟩ | ⟨h3, h3'⟩

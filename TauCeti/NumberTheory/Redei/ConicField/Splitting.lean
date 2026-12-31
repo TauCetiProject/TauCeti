@@ -41,15 +41,15 @@ open IntermediateField IsDedekindDomain NumberField WithZero
 
 namespace TauCeti.IsConicFieldOf
 
-variable {L : Type*} [Field L] [NumberField L] {F : Type*} [Field F] [NumberField F]
-  {a b x y z : ℚ} {α : L} {p : ℕ} [hp : Fact p.Prime] (v : HeightOneSpectrum (𝓞 L))
-  [v.asIdeal.LiesOver (Ideal.span {(p : ℤ)})]
+variable {L : Type*} [Field L] [NumberField L] {F : Type*} [Field F] [Algebra ℚ F]
+  {a b x y z : ℚ} {α : L} {p : ℕ} [hp : Fact p.Prime]
 
 /-- **Splitting in a conic field.** Let `a` not be a square, `F` a conic field of `(a, b)` at
 `(x, y, z)`, and `v` a place of residue degree one of `ℚ(√a)` above an odd prime `p`. If
 `β = x + y √a` has even valuation at `v`, and `b` is a square at `v` or has odd valuation there,
 then the primes of `F` above `p` have residue degree one exactly when `β` is a square at `v`. -/
-theorem splitDefect_eq_zero_iff_isSquare (h : IsConicFieldOf a b x y z F) (hp2 : p ≠ 2)
+theorem splitDefect_eq_zero_iff_isSquare (h : IsConicFieldOf a b x y z F)
+    (v : HeightOneSpectrum (𝓞 L)) [v.asIdeal.LiesOver (Ideal.span {(p : ℤ)})] (hp2 : p ≠ 2)
     (hα : α ^ 2 = algebraMap ℚ L a) (htop : adjoin ℚ {α} = ⊤) (ha : ¬IsSquare a)
     (hf : v.asIdeal.inertiaDeg ℤ = 1)
     (hev : Even (log (v.valuation L (algebraMap ℚ L x + algebraMap ℚ L y * α))))
@@ -57,6 +57,8 @@ theorem splitDefect_eq_zero_iff_isSquare (h : IsConicFieldOf a b x y z F) (hp2 :
       Odd (log (v.valuation L (algebraMap ℚ L b)))) :
     splitDefect F p = 0 ↔
       IsSquare (algebraMap L (v.adicCompletion L) (algebraMap ℚ L x + algebraMap ℚ L y * α)) := by
+  have := h.numberField
+  obtain rfl : ‹Algebra ℚ F› = DivisionRing.toRatAlgebra := Subsingleton.elim _ _
   have := h.isGalois
   obtain ⟨φ⟩ := h.nonempty_algHom hα htop
   let _ : Algebra L F := φ.toRingHom.toAlgebra

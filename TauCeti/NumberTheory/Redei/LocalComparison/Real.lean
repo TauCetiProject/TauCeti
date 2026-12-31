@@ -48,8 +48,30 @@ namespace TauCeti
 
 namespace IsRedeiAdmissible
 
-variable {a b c : ℤ} {L : Type*} [Field L] [NumberField L] {F F' : Type*} [Field F] [NumberField F]
-  [Field F'] [NumberField F'] {x y z x' y' z' : ℚ} {α : L}
+variable {a b c : ℤ} {L : Type*} [Field L] [NumberField L] {F F' : Type*} [Field F] [Algebra ℚ F]
+  [Field F'] [Algebra ℚ F'] {x y z x' y' z' : ℚ} {α : L}
+
+omit [Algebra ℚ F'] in
+/-- The archimedean contributions for `b > 0 > c`: only that of `F` at `c` can be nonzero. The
+numbers `x ± y s` have the same sign and the numbers `x' ± y' s` have opposite signs, so the
+condition on the two real places says that `x + y s` is positive, that is, that `F` is totally
+real. -/
+private theorem or_iff_or_iff_archDefect_add_eq_zero (hF : IsConicFieldOf (a : ℚ) b x y z F)
+    (hb : 0 < b) (hc : c < 0) {s : ℝ} (hs : s ^ 2 = (a : ℚ)) (hz : z ≠ 0) (hz' : z' ≠ 0)
+    (hpt' : (x' : ℝ) ^ 2 - (a : ℚ) * y' ^ 2 - c * z' ^ 2 = 0) :
+    ((0 < (x : ℝ) + y * s ∨ 0 < (x' : ℝ) + y' * s) ↔
+      (0 < (x : ℝ) - y * s ∨ 0 < (x' : ℝ) - y' * s)) ↔
+      archDefect F c + archDefect F' b = 0 := by
+  have hpt : (x : ℝ) ^ 2 - (a : ℚ) * y ^ 2 - b * z ^ 2 = 0 := by
+    exact_mod_cast (isConicFieldOf_iff.mp hF).2.1
+  have hβ := add_mul_pos_iff_sub_mul_pos hs (Int.cast_pos.mpr hb) (Rat.cast_ne_zero.mpr hz) hpt
+  have hγ := add_mul_pos_iff_not_sub_mul_pos hs (Int.cast_lt_zero.mpr hc)
+    (Rat.cast_ne_zero.mpr hz') hpt'
+  have hdefect : archDefect F c + archDefect F' b = 0 ↔ 0 < (x : ℝ) + y * s := by
+    simp only [archDefect_of_nonneg hb.le, add_zero, archDefect_eq_zero_iff, hc.not_ge, false_or,
+      hF.isTotallyReal_iff hz (Int.cast_pos.mpr hb) hs]
+  rw [hdefect]
+  tauto
 
 open Classical in
 /-- **The local comparison at the real places.** Let `(a, b, c)` be an admissible triple,
@@ -97,21 +119,15 @@ theorem prod_hilbertSymbol_unitAtRealPlace_eq_one_iff (h : IsRedeiAdmissible a b
     ← Int.units_eq_one_iff_eq_one_iff_eq]
   simp only [hilbertSymbol_unitAtRealPlace_eq_one_iff, hβw, hβw', hγw, hγw']
   rcases hc0.lt_or_gt with hc | hc
-  · have hb := (h.pos_of_neg hc).2
-    rw [archDefect_of_nonneg hb.le, add_zero, archDefect_eq_zero_iff, or_iff_right hc.not_ge,
-      hF.isTotallyReal_iff (hF.z_ne_zero ha) (by exact_mod_cast hb) hs,
-      ← add_mul_pos_iff_sub_mul_pos hs (by exact_mod_cast hb) hz hpt,
-      add_mul_pos_iff_not_sub_mul_pos hs (by exact_mod_cast hc) hz' hpt']
-    tauto
-  · rcases hb0.lt_or_gt with hb | hb
-    · rw [archDefect_of_nonneg hc.le, zero_add, archDefect_eq_zero_iff, or_iff_right hb.not_ge,
-        hF'.isTotallyReal_iff (hF'.z_ne_zero ha) (by exact_mod_cast hc) hs,
-        ← add_mul_pos_iff_sub_mul_pos hs (by exact_mod_cast hc) hz' hpt',
-        add_mul_pos_iff_not_sub_mul_pos hs (by exact_mod_cast hb) hz hpt]
-      tauto
-    · simp only [archDefect_of_nonneg, hb.le, hc.le, add_zero, iff_true]
-      rw [add_mul_pos_iff_sub_mul_pos hs (by exact_mod_cast hb) hz hpt,
-        add_mul_pos_iff_sub_mul_pos hs (by exact_mod_cast hc) hz' hpt']
+  · exact or_iff_or_iff_archDefect_add_eq_zero (F' := F') hF (h.pos_of_neg hc).2 hc hs
+      (hF.z_ne_zero ha) (hF'.z_ne_zero ha) hpt'
+  rcases hb0.lt_or_gt with hb | hb
+  · rw [add_comm (archDefect F c), or_comm, or_comm (a := 0 < (x : ℝ) - y * s)]
+    exact or_iff_or_iff_archDefect_add_eq_zero (F' := F) hF' hc hb hs (hF'.z_ne_zero ha)
+      (hF.z_ne_zero ha) hpt
+  · simp only [archDefect_of_nonneg, hb.le, hc.le, add_zero, iff_true]
+    rw [add_mul_pos_iff_sub_mul_pos hs (by exact_mod_cast hb) hz hpt,
+      add_mul_pos_iff_sub_mul_pos hs (by exact_mod_cast hc) hz' hpt']
 
 end IsRedeiAdmissible
 

@@ -322,7 +322,7 @@ theorem isUnramifiedOverQuadAt_two_squarefreePart_mul_iff {a b : ℤ}
 
 namespace IsConicFieldOf
 
-variable [NumberField F] {a b x y z : ℚ}
+variable [Algebra ℚ F] {a b x y z : ℚ}
 
 /-- **A conic field is ramified at the primes of odd valuation of `a`.** Let `p` be an odd prime
 with `v_p(a)` odd and `v_p(b)` even, and let `b ≠ 0`. Then `p` has ramification index two in every
@@ -330,6 +330,8 @@ conic field of `(a, b)`. -/
 theorem ramificationIdxIn_eq_two (h : IsConicFieldOf a b x y z F) (hp2 : p ≠ 2)
     (ha : Odd (padicValRat p a)) (hb : Even (padicValRat p b)) (hb0 : b ≠ 0) :
     (Ideal.span {(p : ℤ)}).ramificationIdxIn (𝓞 F) = 2 := by
+  have := h.numberField
+  obtain rfl : ‹Algebra ℚ F› = DivisionRing.toRatAlgebra := Subsingleton.elim _ _
   have := h.isGalois
   have hz : z ≠ 0 := h.z_ne_zero (padicValRat.not_isSquare_of_odd ha)
   obtain ⟨P, hP, hP0, hPp⟩ := exists_prime_ne_zero_liesOver (K := F) p hp.out
@@ -348,6 +350,8 @@ theorem ramificationIdxIn_eq_one_iff_even_log (h : IsConicFieldOf a b x y z F) (
     [v.asIdeal.LiesOver (Ideal.span {(p : ℤ)})] :
     (Ideal.span {(p : ℤ)}).ramificationIdxIn (𝓞 F) = 1 ↔
       Even (log (v.valuation L (algebraMap ℚ L x + algebraMap ℚ L y * s))) := by
+  have := h.numberField
+  obtain rfl : ‹Algebra ℚ F› = DivisionRing.toRatAlgebra := Subsingleton.elim _ _
   have := h.isGalois
   have hz : z ≠ 0 := h.z_ne_zero ha'
   obtain ⟨φ⟩ := h.nonempty_algHom hs hL
@@ -406,10 +410,12 @@ then `F` and `F'` are both ramified or both unramified at `p`; if `v_p(t)` is od
 of them is unramified at `p`. -/
 theorem ramificationIdxIn_twist_eq_one_iff (h : IsConicFieldOf a b x y z F) (hp2 : p ≠ 2)
     (ha : Even (padicValRat p a)) (hb : Even (padicValRat p b)) (ha' : ¬IsSquare a) (hb0 : b ≠ 0)
-    {t : ℚ} (ht : t ≠ 0) {F' : Type*} [Field F'] [NumberField F']
+    {t : ℚ} (ht : t ≠ 0) {F' : Type*} [Field F'] [Algebra ℚ F']
     (h' : IsConicFieldOf a b (t * x) (t * y) (t * z) F') :
     (Ideal.span {(p : ℤ)}).ramificationIdxIn (𝓞 F') = 1 ↔
       ((Ideal.span {(p : ℤ)}).ramificationIdxIn (𝓞 F) = 1 ↔ Even (padicValRat p t)) := by
+  have := h.numberField
+  obtain rfl : ‹Algebra ℚ F› = DivisionRing.toRatAlgebra := Subsingleton.elim _ _
   obtain ⟨-, hpt, sa, -, -, hsa, -⟩ := isConicFieldOf_iff.mp h
   -- Fix one prime `v` of the field `L = ℚ(√a)` above `p`.
   let L := adjoin ℚ {sa}
@@ -442,7 +448,7 @@ theorem ramificationIdxIn_twist_eq_one_iff (h : IsConicFieldOf a b x y z F) (hp2
 field is unramified over `ℚ(√(ab))` at `p` exactly when `v_p(t)` is odd. -/
 theorem isUnramifiedOverQuadAt_twist_iff (h : IsConicFieldOf a b x y z F) (hp2 : p ≠ 2)
     (ha : Even (padicValRat p a)) (hb : Even (padicValRat p b)) (ha' : ¬IsSquare a) (hb0 : b ≠ 0)
-    {t : ℚ} (ht : t ≠ 0) {F' : Type*} [Field F'] [NumberField F']
+    {t : ℚ} (ht : t ≠ 0) {F' : Type*} [Field F'] [Algebra ℚ F']
     (h' : IsConicFieldOf a b (t * x) (t * y) (t * z) F') :
     IsUnramifiedOverQuadAt (a * b).squarefreePart F' p ↔
       (IsUnramifiedOverQuadAt (a * b).squarefreePart F p ↔ Even (padicValRat p t)) := by
@@ -460,7 +466,7 @@ end IsConicFieldOf
 
 namespace IsConicFieldOf
 
-variable [NumberField F] {a b : ℤ} {x y z : ℚ}
+variable [Algebra ℚ F] {a b : ℤ} {x y z : ℚ}
 
 /-- **Odd primes dividing `a`.** Let `a`, `b` be integers with `a` squarefree, and let `p` be an odd
 prime dividing `a` but not `b`. Then every conic field of `(a, b)` is unramified over `ℚ(√(ab))` at
@@ -482,7 +488,7 @@ unramified over `ℚ(√(ab))` at `p`. -/
 theorem isUnramifiedOverQuadAt_iff_not_twist_oddPrimeDiscriminant
     (h : IsConicFieldOf (a : ℚ) b x y z F) (ha : ¬IsSquare a)
     (hp2 : p ≠ 2) (hpa : ¬(p : ℤ) ∣ a) (hpb : ¬(p : ℤ) ∣ b) {F' : Type*} [Field F']
-    [NumberField F']
+    [Algebra ℚ F']
     (h' : IsConicFieldOf (a : ℚ) b (Multiquadratic.oddPrimeDiscriminant p * x)
       (Multiquadratic.oddPrimeDiscriminant p * y) (Multiquadratic.oddPrimeDiscriminant p * z) F') :
     IsUnramifiedOverQuadAt ((a : ℚ) * b).squarefreePart F p ↔
@@ -582,7 +588,7 @@ private theorem even_log_valuation_intCast_add_intCast_mul {L : Type*} [Field L]
 
 namespace IsConicFieldOf
 
-variable [NumberField F]
+variable [Algebra ℚ F]
 
 /-- **Conic fields at integral points away from `2ab`.** Let `a`, `b` be integers with `a` not a
 square, and let `p` be an odd prime dividing neither `a` nor `b`. Then a conic field of `(a, b)` at
@@ -601,6 +607,8 @@ theorem isUnramifiedOverQuadAt_of_not_dvd {a b x y z : ℤ} (h : IsConicFieldOf 
   rw [isUnramifiedOverQuadAt_squarefreePart_iff hp2 hab, ite_eq_right (by
     simp [padicValRat.mul (Int.cast_ne_zero.mpr ha0) (Int.cast_ne_zero.mpr hb0), hva, hvb])]
   have hz : z ≠ 0 := by exact_mod_cast h.z_ne_zero ha'
+  have := h.numberField
+  obtain rfl : ‹Algebra ℚ F› = DivisionRing.toRatAlgebra := Subsingleton.elim _ _
   obtain ⟨-, hpt, sa, -, -, hsa, -⟩ := isConicFieldOf_iff.mp h
   have hpt' : x ^ 2 - a * y ^ 2 = b * z ^ 2 := by
     have : ((x ^ 2 - a * y ^ 2 - b * z ^ 2 : ℤ) : ℚ) = 0 := by exact_mod_cast hpt

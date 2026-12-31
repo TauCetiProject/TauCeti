@@ -184,7 +184,7 @@ end Algebra
 
 namespace IsConicFieldOf
 
-variable [NumberField F]
+variable [Algebra ℚ F]
 
 /-- **Minimal ramification at integral points.** Let `a`, `b` be squarefree integers with `a ≠ 1`,
 and `F` a conic field of `(a, b)` at an integral point `(x, y, z)` such that no odd prime
@@ -209,7 +209,7 @@ end IsConicFieldOf
 /-- **Even valuation of `x + y √a`.** Let `a` not be a square. For a minimally ramified conic field
 of `(a, b)` at `(x, y, z)`, the element `x + y √a` has even valuation at the primes of `ℚ(√a)` above
 the odd primes not dividing `b`. -/
-theorem IsMinRamifiedOf.even_log_valuation_add_mul [NumberField F] {a b : ℤ} {x y z : ℚ} {p : ℕ}
+theorem IsMinRamifiedOf.even_log_valuation_add_mul [Algebra ℚ F] {a b : ℤ} {x y z : ℚ} {p : ℕ}
     [Fact p.Prime] (hF : IsMinRamifiedOf a b x y z F) (hp2 : p ≠ 2) (ha : ¬IsSquare (a : ℚ))
     (hpb : ¬(p : ℤ) ∣ b) {L : Type*} [Field L] [NumberField L] {s : L}
     (hs : s ^ 2 = algebraMap ℚ L a) (hL : adjoin ℚ {s} = ⊤) (v : HeightOneSpectrum (𝓞 L))
@@ -244,9 +244,11 @@ private theorem IsConicFieldOf.conicSymbol_self_eq_one [Algebra ℚ F] {a x y z 
   linear_combination -hpt
 
 /-- The primes ramified in a field minimally ramified for `(a, a)` divide `a`. -/
-theorem IsMinRamified.dvd_of_mem_ramifiedPrimes [NumberField F] {a : ℤ}
+theorem IsMinRamified.dvd_of_mem_ramifiedPrimes [Algebra ℚ F] {a : ℤ}
     (hF : IsMinRamified a a F) {p : ℕ} (hp : p ∈ ramifiedPrimes F) : (p : ℤ) ∣ a := by
   obtain ⟨x, y, z, h⟩ := isMinRamified_iff.mp hF
+  have := h.isConicFieldOf.numberField
+  obtain rfl : ‹Algebra ℚ F› = DivisionRing.toRatAlgebra := Subsingleton.elim _ _
   have := h.isConicFieldOf.isGalois
   by_contra hpa
   have ha0 : (a : ℚ) ≠ 0 := Int.cast_ne_zero.mpr (by rintro rfl; exact hpa (dvd_zero _))

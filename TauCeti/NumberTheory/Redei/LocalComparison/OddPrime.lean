@@ -57,8 +57,8 @@ namespace TauCeti
 
 namespace IsRedeiAdmissible
 
-variable {a b c : ℤ} {L : Type*} [Field L] [NumberField L] {F F' : Type*} [Field F] [NumberField F]
-  [Field F'] [NumberField F'] {x y z x' y' z' : ℚ} {α : L} {p : ℕ} [hp : Fact p.Prime]
+variable {a b c : ℤ} {L : Type*} [Field L] [NumberField L] {F F' : Type*} [Field F] [Algebra ℚ F]
+  [Field F'] [Algebra ℚ F'] {x y z x' y' z' : ℚ} {α : L} {p : ℕ} [hp : Fact p.Prime]
 
 /-- **The local comparison at an odd prime dividing neither `b` nor `c`.** The product of the
 symbols above `p` is `1`. -/

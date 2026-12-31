@@ -376,9 +376,11 @@ end Frobenius
 triple `(a, a, c)` and every field `F` minimally ramified for `(a, a)`, the Rédei value of `F` at
 `c` is `TauCeti.quarticSymbol c a`. In particular it does not depend on the choice of `F`. -/
 theorem redeiValue_self {a c : ℤ} (h : IsRedeiAdmissible a a c) (F : Type*) [Field F]
-    [NumberField F] (hF : IsMinRamified a a F) : redeiValue F c = quarticSymbol c a := by
+    [Algebra ℚ F] (hF : IsMinRamified a a F) : redeiValue F c = quarticSymbol c a := by
   obtain ⟨x, y, z, hF'⟩ := isMinRamified_iff.mp hF
   have hconic := hF'.isConicFieldOf
+  have := hconic.numberField
+  obtain rfl : ‹Algebra ℚ F› = DivisionRing.toRatAlgebra := Subsingleton.elim _ _
   have ha := h.not_isSquare_left
   have := hconic.isGalois
   have := hconic.isCyclic_algEquiv_of_isSquare_mul ha ha ⟨_, rfl⟩

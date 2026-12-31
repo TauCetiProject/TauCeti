@@ -13,8 +13,8 @@ import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 # Total reality of conic fields
 
 Let `F = ℚ(√a, √b, √β)`, with `β = x + y √a`, be the conic field of `(a, b)` at a point `(x, y, z)`
-with `z ≠ 0` (`TauCeti.IsConicFieldOf`), and let `a ≥ 0`. The two real conjugates `x + y √a` and
-`x - y √a` of `β` have product `b z²`, so they have the same sign if `b > 0` and opposite signs if
+with `z ≠ 0` (`TauCeti.IsConicFieldOf`), and let `a ≥ 0`. The two real numbers `x + y √a` and
+`x - y √a` have product `b z²`, so they have the same sign if `b > 0` and opposite signs if
 `b < 0`. In the first case `F` is totally real exactly when they are positive.
 
 ## Main results
@@ -65,9 +65,11 @@ end Sign
 /-- **Total reality of a conic field.** Let `a` and `b > 0` be rational numbers, and `s` a real
 square root of `a`. A conic field of `(a, b)` at a point `(x, y, z)` with `z ≠ 0` is totally real
 exactly when the real number `x + y s` is positive. -/
-theorem IsConicFieldOf.isTotallyReal_iff {F : Type*} [Field F] [NumberField F] {a b x y z : ℚ}
+theorem IsConicFieldOf.isTotallyReal_iff {F : Type*} [Field F] [Algebra ℚ F] {a b x y z : ℚ}
     (h : IsConicFieldOf a b x y z F) (hz : z ≠ 0) (hb : 0 < b) {s : ℝ} (hs : s ^ 2 = a) :
     IsTotallyReal F ↔ 0 < (x : ℝ) + y * s := by
+  have := h.numberField
+  obtain rfl : ‹Algebra ℚ F› = DivisionRing.toRatAlgebra := Subsingleton.elim _ _
   obtain ⟨-, hpt, sa, sb, r, hsa, hsb, hr, htop⟩ := isConicFieldOf_iff.mp h
   have hprod : 0 < ((x : ℝ) + y * s) * (x - y * s) := by
     rw [add_mul_mul_sub_mul_eq_of_sq_eq (b := (b : ℝ)) (z := (z : ℝ)) hs (by exact_mod_cast hpt)]

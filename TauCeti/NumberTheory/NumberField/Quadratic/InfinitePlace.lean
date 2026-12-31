@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.NumberField.TotallyPositive
 import TauCeti.FieldTheory.IntermediateField.Quadratic
 import TauCeti.FieldTheory.Kummer.Dihedral
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Trace
+import TauCeti.SetTheory.Cardinal.Finite
 import Mathlib.NumberTheory.NumberField.InfinitePlace.Embeddings
 
 /-!
@@ -149,26 +150,25 @@ namespace TauCeti.NumberField
 
 section RealPlaces
 
-variable {K : Type*} [Field K] [NumberField K]
+variable {K : Type*} [Field K]
 
 open Classical in
 /-- In a number field of degree two with two distinct real places `w ≠ w'`, a product over the real
 places is the product of the factors at `w` and `w'`. -/
-theorem prod_realPlace_eq_mul_of_finrank_eq_two (hK : Module.finrank ℚ K = 2) {M : Type*}
-    [CommMonoid M] {w w' : {w : InfinitePlace K // w.IsReal}} (h : w ≠ w')
+theorem prod_realPlace_eq_mul_of_finrank_eq_two [NumberField K] (hK : Module.finrank ℚ K = 2)
+    {M : Type*} [CommMonoid M] {w w' : {w : InfinitePlace K // w.IsReal}} (h : w ≠ w')
     (f : {w : InfinitePlace K // w.IsReal} → M) : ∏ v, f v = f w * f w' := by
-  have hinj {u u' : {w : InfinitePlace K // w.IsReal}}
-      (hu : embedding_of_isReal u.property = embedding_of_isReal u'.property) : u = u' :=
-    Subtype.ext <| InfinitePlace.ext _ _ fun k ↦ by
-      rw [← norm_embedding_of_isReal u.property, ← norm_embedding_of_isReal u'.property, hu]
-  exact Fintype.prod_eq_mul _ _ h fun v hv ↦
-    absurd (NumberField.eq_or_eq_of_finrank_eq_two hK (mt hinj h) (embedding_of_isReal v.property))
-      (not_or.mpr ⟨mt hinj hv.1, mt hinj hv.2⟩)
+  refine Fintype.prod_eq_mul_of_natCard_le_two ?_ h f
+  have hrank := card_add_two_mul_card_eq_rank K
+  rw [Nat.card_eq_fintype_card]
+  -- `nrRealPlaces K` is defined as this cardinality.
+  change nrRealPlaces K ≤ 2
+  omega
 
-/-- **The real places of a real quadratic field.** Let `K` be a number field of degree two that
+/-- **The real places of a real quadratic field.** Let `K` be a field of degree two over `ℚ` that
 contains a square root `α` of a nonsquare rational number `a`, and let `s` be a real square root of
 `a`. Then `K` has two distinct real places, at which `α` is `s` and `-s`. -/
-theorem exists_realPlaces_of_sq_eq (hK : Module.finrank ℚ K = 2) {a : ℚ} {α : K}
+theorem exists_realPlaces_of_sq_eq [CharZero K] (hK : Module.finrank ℚ K = 2) {a : ℚ} {α : K}
     (hα : α ^ 2 = algebraMap ℚ K a) (ha : ¬IsSquare a) {s : ℝ} (hs : s ^ 2 = a) :
     ∃ w w' : {w : InfinitePlace K // w.IsReal}, w ≠ w' ∧
       embedding_of_isReal w.property α = s ∧ embedding_of_isReal w'.property α = -s := by
