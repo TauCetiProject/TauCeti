@@ -10,6 +10,7 @@ public import TauCeti.Analysis.InnerProductSpace.AlternatingForm.Coordinates
 public import TauCeti.Geometry.Manifold.Orientation.OpenSubset
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Restriction
 public import TauCeti.Geometry.Manifold.Riemannian.WittenLaplacian
+import Mathlib.Geometry.Manifold.BumpFunction
 import TauCeti.Analysis.Calculus.Morse.QuadraticDescent
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.ModelSpace
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Extension
@@ -40,6 +41,11 @@ may be the parametrization of the unstable manifold of the critical point `φ p`
 pseudo-gradient of `f` (`TauCeti.IsAdaptedPseudoGradient.eventually_apply_unstableParam_le`), so
 the integrals of cut-offs of `e^{-t g} β` over the unstable manifold can be bounded from below.
 
+Multiplying `β` by a bump function `ρ` at `φ p` gives forms `e^{-t g} ρ β` supported near `φ p`,
+whose Witten Laplacians vanish wherever `g` is less than some constant `c > 0`, uniformly in `t ≥ 0`
+(`TauCeti.exists_cutoff_wittenLaplacian_apply_eq_zero`). This holds for every local solution of this
+kind near a point.
+
 ## Main results
 
 * `OrthonormalBasis.wittenLaplacian_expSMulEquiv_neg_const_eq_zero`: the Gaussian ground state of
@@ -47,6 +53,8 @@ the integrals of cut-offs of `e^{-t g} β` over the unstable manifold can be bou
 * `exists_mem_nhds_wittenLaplacian_expSMulEquiv_neg_apply_eq_zero`, in the namespace
   `TauCeti.IsLocalRiemannianIsometry`: the local ground states at the centre of an isometric Morse
   chart.
+* `TauCeti.exists_cutoff_wittenLaplacian_apply_eq_zero`: cutting off a local solution
+  `e^{-t g} β` of the Witten Laplace equation near a point.
 
 ## References
 
@@ -127,13 +135,53 @@ end OrthonormalBasis
 
 namespace TauCeti
 
-namespace IsLocalRiemannianIsometry
-
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [FiniteDimensional ℝ E] [IsManifold I ∞ M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+
+/-- **Cutting off a local solution of the Witten Laplace equation.** Let `g` be a smooth function
+which is positive on a neighbourhood `N` of `x`, except possibly at `x`, and let `N'` be another
+neighbourhood of `x`. For every smooth form `β` there are a smooth function `ρ ≥ 0` with `ρ x = 1`,
+which vanishes outside `N'`, and a constant `c > 0` such that, for every `t` for which
+`Δ_t (e^{-t g} β)` vanishes on `N`, the form `Δ_t (e^{-t g} ρ β)` vanishes wherever `g < c`. -/
+theorem exists_cutoff_wittenLaplacian_apply_eq_zero [T2Space M]
+    (o : Manifold.Orientation I M (Fin n)) (f : C^∞⟮I, M; ℝ⟯) (hkl : k + l = n) {x : M}
+    {g : C^∞⟮I, M; ℝ⟯} (β : SmoothForm I M ℝ k) {N N' : Set M} (hN : N ∈ 𝓝 x) (hN' : N' ∈ 𝓝 x)
+    (hgN : ∀ y ∈ N, y ≠ x → 0 < g y) :
+    ∃ (ρ : C^∞⟮I, M; ℝ⟯) (c : ℝ), 0 < c ∧ (∀ y, 0 ≤ ρ y) ∧ ρ x = 1 ∧ (∀ y, ρ y ≠ 0 → y ∈ N') ∧
+      ∀ t, (∀ y ∈ N, (wittenLaplacian o f t hkl (expSMulEquiv k g (-t) β)).val y = 0) →
+        ∀ y, g y < c → (wittenLaplacian o f t hkl
+          (expSMulEquiv k g (-t) (SmoothForm.funSMulₗ ρ β))).val y = 0 := by
+  obtain ⟨ρ, -, hρ⟩ := (SmoothBumpFunction.nhds_basis_tsupport (I := I) x).mem_iff.1
+    (inter_mem hN hN')
+  let ρ' : C^∞⟮I, M; ℝ⟯ := ⟨ρ, ρ.contMDiff⟩
+  obtain ⟨V, hV1, hVo, hxV⟩ := eventually_nhds_iff.1
+    (ρ.eventuallyEq_one.and (eventually_mem_nhds_iff.2 hN))
+  -- On the rest of the support of the cutoff, `g` is bounded below.
+  obtain ⟨c, hc, hcg⟩ := (ρ.hasCompactSupport.isCompact.diff hVo).exists_forall_le'
+    (f := g) g.contMDiff.continuous.continuousOn (a := 0) fun y hy ↦
+      hgN y (hρ hy.1).1 fun he ↦ hy.2 (he ▸ hxV)
+  refine ⟨ρ', c, hc, fun _ ↦ ρ.nonneg, ρ.eq_one, fun y hy ↦ (hρ (subset_tsupport _ hy)).2,
+    fun t hΔ y hy ↦ ?_⟩
+  by_cases hyρ : y ∈ tsupport ρ
+  · -- Near `y` the cutoff is `1`.
+    have hyV : y ∈ V := by
+      by_contra hyV
+      exact absurd (hcg y ⟨hyρ, hyV⟩) (not_le.2 hy)
+    rw [wittenLaplacian_apply_eq_of_eventually_eq o f t hkl (β := expSMulEquiv k g (-t) β)]
+    · exact hΔ y (mem_of_mem_nhds (hV1 y hyV).2)
+    · filter_upwards [hVo.mem_nhds hyV] with z hz
+      have : ρ' z = 1 := (hV1 z hz).1
+      simp [coe_expSMulEquiv, SmoothForm.coe_funSMulₗ, this]
+  · rw [wittenLaplacian_apply_eq_of_eventually_eq o f t hkl (β := 0)]
+    · simp
+    · filter_upwards [notMem_tsupport_iff_eventuallyEq.1 hyρ] with z hz
+      have : ρ' z = 0 := hz
+      simp [coe_expSMulEquiv, SmoothForm.coe_funSMulₗ, this]
+
+namespace IsLocalRiemannianIsometry
 
 /-- Let `f ∘ φ = F` on `U`, let `G` be an inverse of the isometric chart `φ` on an open set `O`, and
 suppose that the Witten Laplacian of `F` on `V` annihilates `e^{-t q} κ`. Then that of `f` on `M`

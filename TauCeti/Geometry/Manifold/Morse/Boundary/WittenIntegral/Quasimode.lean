@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Boundary.WittenIntegral.EveryDegree
 public import TauCeti.Geometry.Manifold.Morse.IsometricChart
 public import TauCeti.Geometry.Manifold.Riemannian.WittenLaplacian
-import Mathlib.Geometry.Manifold.BumpFunction
 import TauCeti.Analysis.Asymptotics.LaplaceMethod.LowerBound
 import TauCeti.Geometry.Manifold.Morse.IsometricChart.Orientation
 import TauCeti.Geometry.Manifold.Morse.Stable.Breaking
@@ -22,8 +21,9 @@ adapted pseudo-gradient, and let `p` be a critical point of index `k` near which
 Euclidean in a Morse chart. This file cuts off the local ground state of the Witten Laplacian `Δ_t`
 at `p`
 (`TauCeti.IsLocalRiemannianIsometry.exists_mem_nhds_wittenLaplacian_expSMulEquiv_neg_apply_eq_zero`)
-and integrates the resulting `k`-form `ψ_t = e^{-t g} β` over the unstable manifolds of the critical
-points of index `k`, against the weight `e^{t f}` of the Witten integration map
+by means of `TauCeti.exists_cutoff_wittenLaplacian_apply_eq_zero`, and integrates the resulting
+`k`-form `ψ_t = e^{-t g} β` over the unstable manifolds of the critical points of index `k`, against
+the weight `e^{t f}` of the Witten integration map
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_quasimode`):
 
 * `Δ_t ψ_t` vanishes where `g < c`, for some `c > 0` independent of `t ≥ 0`, so `ψ_t` is an
@@ -102,45 +102,6 @@ private theorem exists_groundState (o : Manifold.Orientation 𝓘(ℝ, E) M (Fin
   have h := hφ₁.exists_mem_nhds_wittenLaplacian_expSMulEquiv_neg_apply_eq_zero o _ ho b h0 hf
     φ.weight_ne_zero hcard hkl W
   rwa [hφ0] at h
-
-omit [CompactSpace M] [NeZero (finrank ℝ E)] in
-/-- A local solution of the Witten Laplace equation can be cut off near `x`, inside a given
-neighbourhood `N'`, so that the equation holds wherever `g` is less than some constant. -/
-private theorem exists_cutoff_wittenLaplacian_apply_eq_zero {m : ℕ}
-    (o : Manifold.Orientation 𝓘(ℝ, E) M (Fin m)) (hkl : k + l = m) {x : M}
-    {g : C^∞⟮𝓘(ℝ, E), M; ℝ⟯} {β : SmoothForm 𝓘(ℝ, E) M ℝ k} {N N' : Set M} (hN : N ∈ 𝓝 x)
-    (hN' : N' ∈ 𝓝 x) (hgN : ∀ y ∈ N, y ≠ x → 0 < g y)
-    (hΔ : ∀ t, 0 ≤ t → ∀ y ∈ N, (wittenLaplacian o f t hkl (expSMulEquiv k g (-t) β)).val y = 0) :
-    ∃ (ρ : C^∞⟮𝓘(ℝ, E), M; ℝ⟯) (c : ℝ), 0 < c ∧ (∀ y, 0 ≤ ρ y) ∧ ρ x = 1 ∧
-      (∀ y, ρ y ≠ 0 → y ∈ N') ∧ ∀ t, 0 ≤ t → ∀ y, g y < c →
-        (wittenLaplacian o f t hkl
-          (expSMulEquiv k g (-t) (SmoothForm.funSMulₗ ρ β))).val y = 0 := by
-  obtain ⟨ρ, -, hρ⟩ := (SmoothBumpFunction.nhds_basis_tsupport (I := 𝓘(ℝ, E)) x).mem_iff.1
-    (inter_mem hN hN')
-  let ρ' : C^∞⟮𝓘(ℝ, E), M; ℝ⟯ := ⟨ρ, ρ.contMDiff⟩
-  obtain ⟨V, hV1, hVo, hxV⟩ := eventually_nhds_iff.1
-    (ρ.eventuallyEq_one.and (eventually_mem_nhds_iff.2 hN))
-  -- On the rest of the support of the cutoff, `g` is bounded below.
-  obtain ⟨c, hc, hcg⟩ := (ρ.hasCompactSupport.isCompact.diff hVo).exists_forall_le'
-    (f := g) g.contMDiff.continuous.continuousOn (a := 0) fun y hy ↦
-      hgN y (hρ hy.1).1 fun he ↦ hy.2 (he ▸ hxV)
-  refine ⟨ρ', c, hc, fun _ ↦ ρ.nonneg, ρ.eq_one, fun y hy ↦ (hρ (subset_tsupport _ hy)).2,
-    fun t ht y hy ↦ ?_⟩
-  by_cases hyρ : y ∈ tsupport ρ
-  · -- Near `y` the cutoff is `1`.
-    have hyV : y ∈ V := by
-      by_contra hyV
-      exact absurd (hcg y ⟨hyρ, hyV⟩) (not_le.2 hy)
-    rw [wittenLaplacian_apply_eq_of_eventually_eq o f t hkl (β := expSMulEquiv k g (-t) β)]
-    · exact hΔ t ht y (mem_of_mem_nhds (hV1 y hyV).2)
-    · filter_upwards [hVo.mem_nhds hyV] with z hz
-      have : ρ' z = 1 := (hV1 z hz).1
-      simp [coe_expSMulEquiv, SmoothForm.coe_funSMulₗ, this]
-  · rw [wittenLaplacian_apply_eq_of_eventually_eq o f t hkl (β := 0)]
-    · simp
-    · filter_upwards [notMem_tsupport_iff_eventuallyEq.1 hyρ] with z hz
-      have : ρ' z = 0 := hz
-      simp [coe_expSMulEquiv, SmoothForm.coe_funSMulₗ, this]
 
 omit [FiniteDimensional ℝ E] [CompactSpace M] [T2Space M] [NeZero (finrank ℝ E)]
   [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]
@@ -274,9 +235,10 @@ theorem IsMorseSmale.exists_quasimode (h : hX.IsMorseSmale) (𝔬 : MorseOrienta
       ((isOpen_lt continuous_const (continuous_const.mul hF)).mem_nhds ?_)
     exact mul_self_pos.2 hF0
   -- Cut off near `p`, away from the other unstable manifolds of index `k`.
-  obtain ⟨ρ, c, hc, hρ0, hρ1, hρ, hΔρ⟩ := exists_cutoff_wittenLaplacian_apply_eq_zero o hkl hN
-    (inter_mem hO (h.compl_biUnion_unstableSet_mem_nhds hf p)) hgN hΔ
-  refine ⟨g, SmoothForm.funSMulₗ ρ β, c, hc, hΔρ, fun q hq y hy ↦ ?_, fun η hη ↦ ?_⟩
+  obtain ⟨ρ, c, hc, hρ0, hρ1, hρ, hΔρ⟩ := exists_cutoff_wittenLaplacian_apply_eq_zero o f hkl β hN
+    (inter_mem hO (h.compl_biUnion_unstableSet_mem_nhds hf p)) hgN
+  refine ⟨g, SmoothForm.funSMulₗ ρ β, c, hc, fun t ht ↦ hΔρ t (hΔ t ht), fun q hq y hy ↦ ?_,
+    fun η hη ↦ ?_⟩
   · have : ρ y = 0 := by_contra fun hy' ↦ (hρ y hy').2 (mem_biUnion (x := q) hq hy)
     simp [SmoothForm.coe_funSMulₗ, this]
   · exact exists_pos_forall_mul_exp_neg_le_abs_unstableIntegral hu hu0 _ _ b hg0 hρ0 hρ1 hF
