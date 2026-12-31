@@ -20,6 +20,8 @@ cocycle `a` that it is unramified on a subgroup of `W`.
 
 * `TauCeti.Langlands.LHom.isUnramifiedOn_pointHom_iff`: the point homomorphism of `(f, a)` is
   unramified on `I` exactly when `a` is trivial on `I`.
+* `TauCeti.Langlands.LHom.le_ker_comp_cocycle`, `TauCeti.Langlands.LHom.le_ker_smul_cocycle_iff`:
+  composites and conjugates.
 
 ## References
 
@@ -28,19 +30,39 @@ cocycle `a` that it is unramified on a subgroup of `W`.
 
 public section
 
-open CategoryTheory SemidirectProduct
+open CategoryTheory SemidirectProduct WithConv
 
 namespace TauCeti.Langlands.LHom
 
 universe u
 
+variable {E : Type u} [CommRing E] [TopologicalSpace E] [IsTopologicalSemiring E]
+  {A B C : _root_.CommHopfAlgCat.{u} E} {W : Type*} [Group W] [TopologicalSpace W]
+  {σ : W →* Aut A} {τ : W →* Aut B} {υ : W →* Aut C} {I : Subgroup W}
+
 /-- **Unramified L-homomorphisms.** The point homomorphism of an L-homomorphism `(f, a)` is
 unramified on `I` exactly when the crossed cocycle `a` is trivial on `I`. -/
 @[simp]
-theorem isUnramifiedOn_pointHom_iff {E : Type u} [CommRing E] [TopologicalSpace E]
-    [IsTopologicalSemiring E] {A B : _root_.CommHopfAlgCat.{u} E} {W : Type*} [Group W]
-    [TopologicalSpace W] {σ : W →* Aut A} {τ : W →* Aut B} (φ : LHom σ τ) {I : Subgroup W} :
+theorem isUnramifiedOn_pointHom_iff (φ : LHom σ τ) :
     LGroup.IsUnramifiedOn (φ.pointHom : LGroup σ E →* LGroup τ E) I ↔ I ≤ φ.cocycle.ker := by
   rw [← LGroup.le_ker_crossedCocycle_iff φ.rightHom_comp_pointHom, crossedCocycle_pointHom]
+
+/-- The composite of two L-homomorphisms with cocycles trivial on `I` has a cocycle that is trivial
+on `I`. -/
+theorem le_ker_comp_cocycle {ψ : LHom τ υ} {φ : LHom σ τ} (hψ : I ≤ ψ.cocycle.ker)
+    (hφ : I ≤ φ.cocycle.ker) : I ≤ (ψ.comp φ).cocycle.ker := by
+  rw [← isUnramifiedOn_pointHom_iff] at hψ hφ ⊢
+  rw [pointHom_comp]
+  exact hψ.comp hφ
+
+/-- If `I` acts trivially on the target, then the cocycle of a conjugate of `φ` is trivial on `I`
+exactly when the cocycle of `φ` is. -/
+theorem le_ker_smul_cocycle_iff [SeparatelyContinuousMul (LGroup τ E)] (φ : LHom σ τ)
+    (hI : I ≤ τ.ker) (g : WithConv (B →ₐ[E] E)) :
+    I ≤ (g • φ).cocycle.ker ↔ I ≤ φ.cocycle.ker := by
+  rw [← isUnramifiedOn_pointHom_iff, ← isUnramifiedOn_pointHom_iff]
+  refine .trans ?_ (LGroup.isUnramifiedOn_conj_iff hI g)
+  simp only [LGroup.isUnramifiedOn_iff, MonoidHom.comp_apply, MonoidHom.coe_ofClass,
+    pointHom_smul_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply]
 
 end TauCeti.Langlands.LHom

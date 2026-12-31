@@ -35,6 +35,7 @@ where `w` is the component of the class. This is automatic in characteristic zer
 ## Main definitions
 
 * `TauCeti.Langlands.LGroup.ConjClass σ K`: the classes of the L-group under conjugation by `G(K)`.
+* `TauCeti.Langlands.LGroup.ConjClass.congr`: isomorphic actions have the same classes.
 * `TauCeti.Langlands.LGroup.ConjClass.IsSemisimple`: semisimple classes.
 
 ## Main results
@@ -65,6 +66,78 @@ abbrev ConjClass {k : Type*} [CommRing k] {H : _root_.CommHopfAlgCat k} {W : Typ
   InlConjClasses (pointsAction σ K)
 
 namespace ConjClass
+
+section Congr
+
+variable {k : Type u} [CommRing k] {H H' : _root_.CommHopfAlgCat.{u} k} {W W' : Type*} [Group W]
+  [Group W'] {σ : W →* Aut H} {σ' : W' →* Aut H'} (e : H ≅ H') (f : W ≃* W')
+  (h : ∀ w, (σ w).asIso.hom ≫ e.hom = e.hom ≫ (σ' (f w)).asIso.hom)
+  (K : Type*) [CommRing K] [Algebra k K]
+
+/-- **Isomorphic actions have the same conjugacy classes.** This is the bijection of conjugacy
+classes induced by the isomorphism `TauCeti.Langlands.LGroup.congr` of L-groups. -/
+noncomputable def congr : ConjClass σ K ≃ ConjClass σ' K :=
+  InlConjClasses.congr (LGroup.congr e f h K) (fun _ ↦ by simp) fun _ ↦ by simp
+
+@[simp]
+theorem congr_mk (x : LGroup σ K) :
+    ConjClass.congr e f h K (.mk x) = .mk (LGroup.congr e f h K x) :=
+  InlConjClasses.congr_mk ..
+
+/-- The bijection of conjugacy classes is the map on classes induced by the homomorphism of L-groups
+for the inverse of `e` and `f`. So `TauCeti.Langlands.LGroup.ConjClass.IsSemisimple.map` and
+`TauCeti.Langlands.LGroup.ConjClass.isSemisimple_map_iff_of_surjective` apply to it. -/
+theorem congr_apply (c : ConjClass σ K) :
+    ConjClass.congr e f h K c = InlConjClasses.map
+      (LGroup.map e.inv f (fun w ↦ by exact (CommSq.mk (h w).symm).horiz_inv.w.symm) K)
+      (fun _ ↦ by simp) c := by
+  induction c using InlConjClasses.ind with | h x =>
+  rw [InlConjClasses.map_mk, ← LGroup.congr_apply, congr_mk]
+
+@[simp]
+theorem right_congr (c : ConjClass σ K) : (ConjClass.congr e f h K c).right = f c.right := by
+  induction c using InlConjClasses.ind with | h x => simp
+
+@[simp]
+theorem congr_symm_mk (x : LGroup σ' K) :
+    (ConjClass.congr e f h K).symm (.mk x) = .mk ((LGroup.congr e f h K).symm x) :=
+  InlConjClasses.congr_symm_mk ..
+
+@[simp]
+theorem right_congr_symm (c : ConjClass σ' K) :
+    ((ConjClass.congr e f h K).symm c).right = f.symm c.right := by
+  induction c using InlConjClasses.ind with | h x => simp
+
+/-- The inverse of the bijection is the bijection for the inverses. This is not a simp lemma,
+because it would prevent the cancellation of the bijection with its inverse. -/
+theorem congr_symm : (ConjClass.congr e f h K).symm = ConjClass.congr e.symm f.symm (fun w ↦ by
+    simpa using (CommSq.mk (h (f.symm w)).symm).horiz_inv.w.symm) K :=
+  Equiv.ext fun c ↦ by
+    induction c using InlConjClasses.ind with
+    | h x => rw [congr_symm_mk, congr_mk, LGroup.congr_symm]
+
+/-- The identities of `G` and `W` induce the identity on conjugacy classes. -/
+@[simp]
+theorem congr_refl :
+    ConjClass.congr (Iso.refl H) (.refl W) (fun _ ↦ by simp) K = .refl (ConjClass σ K) :=
+  Equiv.ext fun c ↦ by
+    induction c using InlConjClasses.ind with
+    | h x => rw [congr_mk, LGroup.congr_refl, MulEquiv.refl_apply, Equiv.refl_apply]
+
+/-- The bijection of conjugacy classes induced by a composite is the composite of the induced
+bijections. -/
+@[simp]
+theorem congr_trans {H'' : _root_.CommHopfAlgCat.{u} k} {W'' : Type*} [Group W'']
+    {σ'' : W'' →* Aut H''} (e' : H' ≅ H'') (f' : W' ≃* W'')
+    (h' : ∀ w, (σ' w).asIso.hom ≫ e'.hom = e'.hom ≫ (σ'' (f' w)).asIso.hom) :
+    (ConjClass.congr e f h K).trans (ConjClass.congr e' f' h' K) =
+      ConjClass.congr (e ≪≫ e') (f.trans f') (fun w ↦ by simp [reassoc_of% (h w), h']) K :=
+  Equiv.ext fun c ↦ by
+    induction c using InlConjClasses.ind with
+    | h x => rw [Equiv.trans_apply, congr_mk, congr_mk, congr_mk, ← LGroup.congr_trans e f h K,
+        MulEquiv.trans_apply]
+
+end Congr
 
 variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k} {W : Type*} [Group W]
   {σ : W →* Aut H} [Finite σ.range] {K : Type u} [Field K] [Algebra k K]
