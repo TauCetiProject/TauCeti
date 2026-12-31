@@ -74,7 +74,7 @@ theorem homExtDeriv_curvature (c : ModuleConnection d M) (hD : d.IsExtDeriv D) :
   have h : (involute (Q := (0 : QuadraticForm A Ω))).toLinearMap.lTensor M ∘ₗ c.curvature hD =
       c.curvature hD := by
     ext m
-    simp [ExteriorAlgebra.involute_lTensor_of_mem_range
+    simp [ExteriorAlgebra.involute_lTensor_of_mem_range_lTensor_exteriorPower
       (c.curvature_mem_range_lTensor_exteriorPower hD m)]
   ext m
   -- Both terms of `d∇ K` at `m` are `d∇ (d∇ (∇m))`.

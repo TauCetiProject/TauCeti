@@ -375,7 +375,7 @@ theorem curvature_mem_range_lTensor_exteriorPower (c : ModuleConnection d M) (hD
     (m : M) : c.curvature hD m ∈ LinearMap.range ((⋀[A]^2 Ω).subtype.lTensor M) := by
   rw [curvature_apply]
   exact extDeriv_mem_range_lTensor_exteriorPower c hD (n := 1)
-    (lTensor_ι_mem_range (c m))
+    (ExteriorAlgebra.lTensor_ι_mem_range_lTensor_exteriorPower (c m))
 
 /-- **The filtered de Rham complex**: if `F` is a descending filtration satisfying Griffiths
 transversality, the exterior derivative maps the forms `F (-n) ⊗ ⋀ⁿΩ` of degree `n` into the forms

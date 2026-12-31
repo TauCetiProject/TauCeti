@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Connection.Hom
 
+import TauCeti.Algebra.Algebra.Bilinear
 import TauCeti.LinearAlgebra.CliffordAlgebra.Grading
 import TauCeti.LinearAlgebra.ExteriorAlgebra.ModuleValued
 import TauCeti.LinearAlgebra.TensorProduct.Map
@@ -44,8 +45,10 @@ values in `End M` and has an exterior covariant derivative.
 
 * `TauCeti.ModuleConnection.extDeriv_extendMulRight`: the Leibniz rule for `φ ∧ x`, and
   `TauCeti.ModuleConnection.eq_homExtDeriv_iff`: it characterizes `d∇ φ`.
-* `TauCeti.ModuleConnection.homExtDeriv_extendMulRight_comp`: the Leibniz rule for `ψ ∧ φ`.
-* `TauCeti.ModuleConnection.homExtDeriv_apply_mem_range`: `d∇` raises the degree by one.
+* `TauCeti.ModuleConnection.homExtDeriv_extendMulRight_comp`: the Leibniz rule for `ψ ∧ φ`, and
+  `TauCeti.ModuleConnection.homExtDeriv_mulRight`: the one for `φ ∧ ξ` with `ξ` a form.
+* `TauCeti.ModuleConnection.homExtDeriv_apply_mem_range_lTensor_exteriorPower`: `d∇` raises the
+  degree by one.
 * `TauCeti.ModuleConnection.homExtDeriv_flip_mk_one_comp_eq_zero_iff`: in degree zero, `d∇ f = 0`
   exactly when `f` is horizontal.
 * `TauCeti.ModuleConnection.homExtDeriv_homExtDeriv`: `d∇ (d∇ φ) = K' ∧ φ - φ ∧ K`, where `K` and
@@ -141,6 +144,35 @@ theorem eq_homExtDeriv_iff {M : Type*} [AddCommGroup M] [Module A M] [Module R M
   have hm := (h (m ⊗ₜ 1)).symm.trans (extDeriv_extendMulRight c c' hD φ (m ⊗ₜ 1))
   simpa only [add_left_inj, LinearMap.extendMulRight_tmul_one] using hm
 
+/-- The Leibniz rule for right multiplication by a form `ξ`:
+`d∇ (φ ∧ ξ) = d∇ φ ∧ ξ + (-1) ^ |φ| φ ∧ D ξ`. -/
+theorem homExtDeriv_mulRight (c : ModuleConnection d M) (c' : ModuleConnection d N)
+    (hD : d.IsExtDeriv D) (φ : M →ₗ[A] N ⊗[A] ExteriorAlgebra A Ω) (ξ : ExteriorAlgebra A Ω) :
+    c.homExtDeriv c' hD ((LinearMap.mulRight A ξ).lTensor N ∘ₗ φ) =
+      (LinearMap.mulRight A ξ).lTensor N ∘ₗ c.homExtDeriv c' hD φ +
+        (LinearMap.mulRight A (D ξ)).lTensor N ∘ₗ
+          (involute (Q := (0 : QuadraticForm A Ω))).toLinearMap.lTensor N ∘ₗ φ := by
+  -- Moving `ξ` past the one-form `∇m` cancels the sign of the grade involution on `ξ`.
+  have h : extendMulRight ((involute (Q := (0 : QuadraticForm A Ω))).toLinearMap.lTensor N ∘ₗ
+      (LinearMap.mulRight A ξ).lTensor N ∘ₗ φ) ∘ₗ (ExteriorAlgebra.ι A).lTensor M =
+        (LinearMap.mulRight A ξ).lTensor N ∘ₗ
+          extendMulRight ((involute (Q := (0 : QuadraticForm A Ω))).toLinearMap.lTensor N ∘ₗ φ) ∘ₗ
+            (ExteriorAlgebra.ι A).lTensor M := by
+    have hξ (ω : Ω) : LinearMap.mulRight A (ExteriorAlgebra.ι A ω) ∘ₗ
+        (involute (Q := (0 : QuadraticForm A Ω))).toLinearMap ∘ₗ LinearMap.mulRight A ξ =
+          LinearMap.mulRight A ξ ∘ₗ LinearMap.mulRight A (ExteriorAlgebra.ι A ω) ∘ₗ
+            (involute (Q := (0 : QuadraticForm A Ω))).toLinearMap := by
+      ext η
+      simp [mul_assoc, ExteriorAlgebra.ι_mul_eq_involute_mul]
+    ext m ω
+    simp [← LinearMap.lTensor_comp_apply, hξ]
+  ext m
+  have hm := LinearMap.congr_fun h (c m)
+  simp only [LinearMap.comp_apply] at hm
+  simp only [homExtDeriv_apply, hm, extDeriv_mulRight, LinearMap.comp_apply, LinearMap.add_apply,
+    map_sub]
+  abel
+
 /-- The Leibniz rule for multiplication by a function:
 `d∇ (a • φ) = a • d∇ φ + (-1) ^ |φ| φ ∧ da`. -/
 theorem homExtDeriv_smul (c : ModuleConnection d M) (c' : ModuleConnection d N)
@@ -148,10 +180,12 @@ theorem homExtDeriv_smul (c : ModuleConnection d M) (c' : ModuleConnection d N)
     c.homExtDeriv c' hD (a • φ) = a • c.homExtDeriv c' hD φ +
       (LinearMap.mulRight A (ExteriorAlgebra.ι A (d a))).lTensor N ∘ₗ
         (involute (Q := (0 : QuadraticForm A Ω))).toLinearMap.lTensor N ∘ₗ φ := by
-  ext m
-  simp only [homExtDeriv_apply, LinearMap.smul_apply, LinearMap.add_apply, extDeriv_smul,
-    LinearMap.comp_smul, map_smul, LinearMap.comp_apply, smul_sub]
-  abel
+  -- Multiplication by `a` is right multiplication by the central element `algebraMap A _ a`.
+  have h (ψ : M →ₗ[A] N ⊗[A] ExteriorAlgebra A Ω) :
+      a • ψ = (LinearMap.mulRight A (algebraMap A (ExteriorAlgebra A Ω) a)).lTensor N ∘ₗ ψ := by
+    rw [Algebra.mulRight_algebraMap, LinearMap.lTensor_smul, LinearMap.lTensor_id,
+      LinearMap.smul_comp, LinearMap.id_comp]
+  rw [h, homExtDeriv_mulRight, hD.map_algebraMap_eq_ι, ← h]
 
 /-- The exterior covariant derivative anticommutes with the grade involution. -/
 theorem homExtDeriv_involute (c : ModuleConnection d M) (c' : ModuleConnection d N)
@@ -164,7 +198,8 @@ theorem homExtDeriv_involute (c : ModuleConnection d M) (c' : ModuleConnection d
   simp only [homExtDeriv_apply, LinearMap.comp_apply, LinearMap.neg_apply, extDeriv_involute,
     map_sub, LinearMap.lTensor_extendMulRight
       (involute (Q := (0 : QuadraticForm A Ω))).toLinearMap (by simp),
-    ExteriorAlgebra.involute_lTensor_of_mem_range (lTensor_ι_mem_range (c m)), pow_one, map_smul,
+    ExteriorAlgebra.involute_lTensor_of_mem_range_lTensor_exteriorPower
+      (ExteriorAlgebra.lTensor_ι_mem_range_lTensor_exteriorPower (c m)), pow_one, map_smul,
     neg_smul, one_smul]
   abel
 
@@ -191,16 +226,18 @@ theorem homExtDeriv_extendMulRight_comp (c : ModuleConnection d M) (c' : ModuleC
 /-! ### Degrees -/
 
 /-- The exterior covariant derivative raises the exterior degree by one. -/
-theorem homExtDeriv_apply_mem_range (c : ModuleConnection d M) (c' : ModuleConnection d N)
-    (hD : d.IsExtDeriv D) {n : ℕ} {φ : M →ₗ[A] N ⊗[A] ExteriorAlgebra A Ω}
+theorem homExtDeriv_apply_mem_range_lTensor_exteriorPower (c : ModuleConnection d M)
+    (c' : ModuleConnection d N) (hD : d.IsExtDeriv D) {n : ℕ}
+    {φ : M →ₗ[A] N ⊗[A] ExteriorAlgebra A Ω}
     (hφ : ∀ m, φ m ∈ LinearMap.range ((⋀[A]^n Ω).subtype.lTensor N)) (m : M) :
     c.homExtDeriv c' hD φ m ∈ LinearMap.range ((⋀[A]^(n + 1) Ω).subtype.lTensor N) := by
   have h : (involute (Q := (0 : QuadraticForm A Ω))).toLinearMap.lTensor N ∘ₗ φ =
       (-1 : A) ^ n • φ :=
-    LinearMap.ext fun m ↦ ExteriorAlgebra.involute_lTensor_of_mem_range (hφ m)
+    LinearMap.ext fun m ↦ ExteriorAlgebra.involute_lTensor_of_mem_range_lTensor_exteriorPower (hφ m)
   rw [homExtDeriv_apply, h, map_smul, LinearMap.smul_apply]
   exact sub_mem (c'.extDeriv_mem_range_lTensor_exteriorPower hD (hφ m)) (Submodule.smul_mem _ _
-    (ExteriorAlgebra.extendMulRight_mem_range hφ (lTensor_ι_mem_range (c m))))
+    (ExteriorAlgebra.extendMulRight_mem_range_lTensor_exteriorPower hφ
+      (ExteriorAlgebra.lTensor_ι_mem_range_lTensor_exteriorPower (c m))))
 
 /-- In degree zero, the exterior covariant derivative of `f : M → N` is the one-form
 `m ↦ ∇' (f m) - (f ⊗ 1) (∇m)` with values in `Hom(M, N)`. -/
@@ -305,6 +342,7 @@ theorem homExtDeriv_addLinearMap (c : ModuleConnection d M) (c' : ModuleConnecti
 /-- **The exterior covariant derivative is the exterior derivative of the Hom connection.** For `M`
 finitely generated and projective, `Hom(M, N) ⊗ ⋀Ω → Hom(M, N ⊗ ⋀Ω)` carries the exterior derivative
 of the connection `c.hom c'` on `Hom(M, N)` to `c.homExtDeriv c' hD`. -/
+@[simp]
 theorem rTensorHomToHomRTensor_extDeriv_hom [Module.Projective A M] [Module.Finite A M]
     (c : ModuleConnection d M) (c' : ModuleConnection d N) (hD : d.IsExtDeriv D)
     (x : (M →ₗ[A] N) ⊗[A] ExteriorAlgebra A Ω) :
@@ -312,20 +350,13 @@ theorem rTensorHomToHomRTensor_extDeriv_hom [Module.Projective A M] [Module.Fini
       c.homExtDeriv c' hD (rTensorHomToHomRTensor (.id A) M N (ExteriorAlgebra A Ω) x) := by
   induction x using TensorProduct.inductionOn with
   | tmul f ξ =>
-    -- Moving `ξ` past a one-form cancels the sign of the grade involution.
-    have h : extendMulRight ((involute (Q := (0 : QuadraticForm A Ω))).toLinearMap.lTensor N ∘ₗ
-        rTensorHomToHomRTensor (.id A) M N (ExteriorAlgebra A Ω) (f ⊗ₜ ξ)) ∘ₗ
-          (ExteriorAlgebra.ι A).lTensor M =
-        (LinearMap.mulRight A ξ).lTensor N ∘ₗ (ExteriorAlgebra.ι A).lTensor N ∘ₗ f.rTensor Ω := by
-      ext m ω
-      simp [ExteriorAlgebra.ι_mul_eq_involute_mul]
+    have h : rTensorHomToHomRTensor (.id A) M N (ExteriorAlgebra A Ω) (f ⊗ₜ ξ) =
+        (LinearMap.mulRight A ξ).lTensor N ∘ₗ
+          (TensorProduct.mk A N (ExteriorAlgebra A Ω)).flip 1 ∘ₗ f := by
+      ext m
+      simp
     ext m
-    have hm := LinearMap.congr_fun h (c m)
-    simp only [LinearMap.comp_apply] at hm
-    simp only [homExtDeriv_apply, hm, extDeriv_tmul, map_add, LinearMap.add_apply, map_sub,
-      rTensorHomToHomRTensor_apply, rTensorHomToHomRTensor_lTensor_apply,
-      rTensorHomToHomRTensor_hom]
-    abel
+    simp [h, homExtDeriv_mulRight]
   | add x y hx hy => simp only [map_add, hx, hy]
 
 end TauCeti.ModuleConnection

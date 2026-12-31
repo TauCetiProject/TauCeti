@@ -148,6 +148,7 @@ theorem extendMulRight_tmul_one (φ : M →ₗ[R] N ⊗[R] A) (m : M) :
   simp
 
 /-- The extension of `m ↦ f m ⊗ₜ 1` is `f ⊗ id`. -/
+@[simp]
 theorem extendMulRight_flip_mk_one_comp (f : M →ₗ[R] N) :
     extendMulRight ((TensorProduct.mk R N A).flip 1 ∘ₗ f) = f.rTensor A := by
   ext m a : 3
