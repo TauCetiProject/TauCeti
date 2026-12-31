@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 import Mathlib.RingTheory.RootsOfUnity.CyclotomicUnits
 import TauCeti.Algebra.Group.Hom.Instances
-import TauCeti.Algebra.Polynomial.Laurent.Detection
 import TauCeti.GroupTheory.OrderOfElement.Cauchy
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Range
 
@@ -118,15 +117,6 @@ public section
 noncomputable section
 
 namespace TauCeti
-
-/-- The unit group of a domain with infinitely many units has exponent zero. -/
-@[simp]
-theorem exponent_units_eq_zero (R : Type*) [CommRing R] [IsDomain R] [Infinite Rˣ] :
-    Monoid.exponent Rˣ = 0 := by
-  by_contra hn
-  apply (Units.val_zpow_injective_of_infinite R).ne (Int.natCast_ne_zero.mpr hn)
-  funext u
-  simp only [zpow_natCast, Monoid.pow_exponent_eq_one, zpow_zero]
 
 /-- A `k`-th root of unity, as an element of the subgroup `rootsOfUnity k M`, has `k`-th power
 `1`. -/
