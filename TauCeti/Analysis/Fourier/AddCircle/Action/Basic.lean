@@ -47,6 +47,33 @@ theorem isCircleMode_iff [VAdd (AddCircle T) Y] {u : Y → ℂ} :
       ∀ (y : Y) (t : AddCircle T), u (t +ᵥ y) = AddCircle.fourier k t * u y :=
   Iff.rfl
 
+section Modes
+
+variable [VAdd (AddCircle T) Y] {u v : Y → ℂ}
+
+theorem IsCircleMode.add (hu : IsCircleMode T k u) (hv : IsCircleMode T k v) :
+    IsCircleMode T k (u + v) := by
+  intro y t
+  rw [Pi.add_apply, hu, hv, Pi.add_apply, mul_add]
+
+theorem IsCircleMode.smul {R : Type*} [SMul R ℂ] [SMulCommClass R ℂ ℂ]
+    (hu : IsCircleMode T k u) (c : R) : IsCircleMode T k (c • u) := by
+  intro y t
+  rw [Pi.smul_apply, hu, Pi.smul_apply, mul_smul_comm]
+
+/-- Multiplication adds the mode indices. -/
+theorem IsCircleMode.mul {j : ℤ} (hu : IsCircleMode T k u) (hv : IsCircleMode T j v) :
+    IsCircleMode T (k + j) (u * v) := by
+  intro y t
+  rw [Pi.mul_apply, hu, hv, Pi.mul_apply, AddCircle.fourier_add, mul_mul_mul_comm]
+
+/-- Complex conjugation negates the mode index. -/
+theorem IsCircleMode.star (hu : IsCircleMode T k u) : IsCircleMode T (-k) (star u) := by
+  intro y t
+  rw [Pi.star_apply, hu, star_mul', Pi.star_apply, AddCircle.fourier_neg, Complex.star_def]
+
+end Modes
+
 /-- On the translation circle the index agrees with the index of the character. -/
 @[simp]
 theorem isCircleMode_fourier (T : ℝ) (k : ℤ) :
@@ -119,12 +146,14 @@ theorem IsCircleMode.orbitFourierProj_eq {u : C(Y, ℂ)} (hu : IsCircleMode T k 
   by_cases h : j = k <;> simp [h]
 
 /-- The fixed functions of a projection are exactly the functions of that mode. -/
+@[simp]
 theorem orbitFourierProj_eq_self_iff {u : C(Y, ℂ)} :
     orbitFourierProj T k u = u ↔ IsCircleMode T k u :=
   ⟨fun h ↦ h ▸ isCircleMode_orbitFourierProj k u, fun h ↦ by
     rw [h.orbitFourierProj_eq, ite_eq_left rfl]⟩
 
 /-- The range of the projection is the space of continuous functions of mode `k`. -/
+@[simp high] -- Apply before LinearMap.mem_range' expands membership in an arbitrary range.
 theorem mem_range_orbitFourierProj_iff {u : C(Y, ℂ)} :
     u ∈ LinearMap.range (orbitFourierProj T k).toLinearMap ↔ IsCircleMode T k u := by
   constructor
@@ -189,7 +218,7 @@ theorem eq_of_forall_orbitFourierProj_eq {u v : C(Y, ℂ)}
   simpa [g, sub_eq_zero] using ContinuousMap.congr_fun hg 0
 
 /-- A series of modes converging in the compact-open topology has unique summands. -/
-theorem orbitFourierProj_eq_of_hasSum {u : C(Y, ℂ)} {F : ℤ → C(Y, ℂ)}
+theorem _root_.HasSum.orbitFourierProj_eq {u : C(Y, ℂ)} {F : ℤ → C(Y, ℂ)}
     (h : HasSum F u) (hF : ∀ k, IsCircleMode T k (F k)) (j : ℤ) :
     orbitFourierProj T j u = F j := by
   have hs := (orbitFourierProj T j).hasSum h
