@@ -38,7 +38,9 @@ integrable for `a < 0 < b`: the class group is covered by the compact shells
 The logarithm of the norm pushes a Haar measure on the class group forward to a multiple of
 Lebesgue measure (`MeasureTheory.Measure.map_log_ideleClassNorm`). The factor
 `MeasureTheory.Measure.ideleClassNormOneVolume` is the volume of the norm-one classes, which appears
-in the residues of global zeta integrals and of Eisenstein series.
+in the residues of global zeta integrals and of Eisenstein series. The norm-one classes themselves
+are a null set, so inversion exchanges the integrals over `‖c‖ < 1` and `‖c‖ ≥ 1`
+(`MeasureTheory.Measure.setIntegral_comp_inv_setOf_ideleClassNorm_lt_one`).
 
 A Haar measure on the ideles, restricted to a fundamental domain for the principal ideles, also
 induces a Haar measure on the class group
@@ -303,13 +305,33 @@ theorem _root_.MeasureTheory.Measure.ideleClassNormOneVolume_pos
 
 /-- The norm-one idele classes are a null set of the idele class group. -/
 @[simp]
-theorem _root_.MeasureTheory.Measure.measure_ideleClassGroupNormOne (ν : Measure (IdeleClassGroup (𝓞 K) K))
-    [ν.IsHaarMeasure] : ν (normOne K) = 0 := by
+theorem _root_.MeasureTheory.Measure.measure_ideleClassGroupNormOne
+    (ν : Measure (IdeleClassGroup (𝓞 K) K)) [ν.IsHaarMeasure] : ν (normOne K) = 0 := by
   have h := congrArg (fun μ : Measure ℝ ↦ μ {0}) (ν.map_log_ideleClassNorm)
   simp only [map_apply continuous_log_ideleClassNorm.measurable (measurableSet_singleton _),
     smul_apply, Real.volume_singleton, smul_zero] at h
   refine measure_mono_null (fun c hc ↦ ?_) h
   simp [mem_normOne_iff.1 hc]
+
+/-- **Inversion carries the integral over `‖c‖ < 1` to that over `‖c‖ ≥ 1`**, for a Haar measure on
+the idele class group: the classes of norm one are a null set. -/
+theorem _root_.MeasureTheory.Measure.setIntegral_comp_inv_setOf_ideleClassNorm_lt_one
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (ν : Measure (IdeleClassGroup (𝓞 K) K)) [ν.IsHaarMeasure] (F : IdeleClassGroup (𝓞 K) K → E) :
+    ∫ c in {c | ((ideleClassNorm c : ℝ≥0) : ℝ) < 1}, F c⁻¹ ∂ν =
+      ∫ c in {c | 1 ≤ ((ideleClassNorm c : ℝ≥0) : ℝ)}, F c ∂ν := by
+  have : ν.Regular := .of_sigmaCompactSpace_of_isLocallyFiniteMeasure ν
+  have hpre : {c : IdeleClassGroup (𝓞 K) K | ((ideleClassNorm c : ℝ≥0) : ℝ) < 1} =
+      Inv.inv ⁻¹' {c | 1 < ((ideleClassNorm c : ℝ≥0) : ℝ)} := by
+    ext c
+    simp
+  rw [hpre, (Measure.measurePreserving_inv ν).setIntegral_preimage_emb
+    (MeasurableEquiv.inv (IdeleClassGroup (𝓞 K) K)).measurableEmbedding]
+  refine setIntegral_congr_set ?_
+  filter_upwards [measure_eq_zero_iff_ae_notMem.1 ν.measure_ideleClassGroupNormOne] with c hc
+  have hc1 : (1 : ℝ) ≠ ((ideleClassNorm c : ℝ≥0) : ℝ) := fun h ↦
+    hc (mem_normOne_iff.2 (Units.ext (NNReal.coe_injective h.symm)))
+  exact ⟨fun h ↦ le_of_lt h, fun h ↦ lt_of_le_of_ne h hc1⟩
 
 /-- For `ideleClassHaar K ν`, the product of the probability Haar measure on the norm-one classes
 and a measure `ν` on the norms, `ideleClassNormOneVolume` is the `ν`-measure of the interval

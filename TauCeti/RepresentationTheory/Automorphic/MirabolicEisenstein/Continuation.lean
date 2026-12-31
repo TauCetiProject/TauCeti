@@ -48,8 +48,8 @@ the theta function of `x ↦ Φ (x g)`.
 ## Main results
 
 * `TauCeti.GlobalNumberFields.mirabolicEisensteinContinuation_eq_mirabolicEisenstein`,
-  `TauCeti.GlobalNumberFields.mirabolicEisensteinContinuation_eq_mirabolicEisenstein_of_unitary`: it is the Eisenstein
-  series in the range of absolute convergence.
+  `TauCeti.GlobalNumberFields.mirabolicEisensteinContinuation_eq_mirabolicEisenstein_of_unitary`:
+  it is the Eisenstein series in the range of absolute convergence.
 * `TauCeti.GlobalNumberFields.mirabolicEisensteinContinuation_inverseTranspose`: the functional
   equation.
 * `TauCeti.GlobalNumberFields.meromorphic_mirabolicEisensteinContinuation`,
@@ -126,6 +126,7 @@ theorem mirabolicEisensteinContinuation_zero :
 
 /-- The continued mirabolic Eisenstein series for `Φ` and `x ↦ Φ (-x)` agree. In particular
 the series for the Fourier transform of `Φ` does not depend on the sign in its kernel. -/
+@[simp]
 theorem mirabolicEisensteinContinuation_comp_neg :
     mirabolicEisensteinContinuation ν η (fun x ↦ Φ (-x)) s =
       mirabolicEisensteinContinuation ν η Φ s := by
@@ -154,16 +155,6 @@ theorem mirabolicEisensteinContinuation_map_mul (γ : GL ι K) (g : GL ι 𝔸[K
     GeneralLinearGroup.ideleNorm_det_map, Units.val_mul, h, Units.val_one, NNReal.coe_one,
     Complex.ofReal_one, Complex.one_cpow, one_mul]
 
-omit [MeasurableSpace (IdeleClassGroup (𝓞 K) K)] in
-/-- The transform of `x ↦ Φ (x g)` is `|det g|⁻¹` times `y ↦ 𝓕 Φ (y ᵗg⁻¹)`. -/
-private theorem adelePiFourier_comp_vecMul_eq (g : GL ι 𝔸[K]) :
-    adelePiFourier K ι (fun x ↦ Φ (x ᵥ* (g : Matrix ι ι 𝔸[K]))) = fun y ↦
-      (((ideleNorm (GeneralLinearGroup.det g) : ℝ≥0) : ℝ) : ℂ)⁻¹ *
-        adelePiFourier K ι Φ (y ᵥ* (GeneralLinearGroup.inverseTranspose g : Matrix ι ι 𝔸[K])) := by
-  ext y
-  rw [adelePiFourier_comp_vecMul, GeneralLinearGroup.coe_inverseTranspose, vecMul_transpose,
-    Complex.real_smul, Complex.ofReal_inv]
-
 variable {Φ} in
 /-- **The functional equation of mirabolic Eisenstein series.** For `Φ ∈ S(𝔸^ι)`, its self-dual
 transform `𝓕 Φ` and every `s`, `E(ᵗg⁻¹, 1 - s, 𝓕 Φ, η⁻¹) = E(g, s, Φ, η)`. -/
@@ -179,15 +170,19 @@ theorem mirabolicEisensteinContinuation_inverseTranspose (hΦ : Φ ∈ adelePiSc
     rw [mul_inv η, ← normPow_neg, mul_assoc η⁻¹, ← normPow_add]
     congr 2
     ring
+  have hF : adelePiFourier K ι (fun x ↦ Φ (x ᵥ* (g : Matrix ι ι 𝔸[K]))) = fun y ↦
+      (((ideleNorm (GeneralLinearGroup.det g) : ℝ≥0) : ℝ) : ℂ)⁻¹ * adelePiFourier K ι Φ
+        (y ᵥ* (GeneralLinearGroup.inverseTranspose g : Matrix ι ι 𝔸[K])) := by
+    ext y
+    rw [adelePiFourier_comp_vecMul_eq_inverseTranspose, Complex.real_smul, Complex.ofReal_inv]
   rw [mirabolicEisensteinContinuation_def ν η, ← adelePiThetaMellin_adelePiFourier ν
-    (comp_vecMul_mem_adelePiSchwartzBruhat g hΦ), adelePiFourier_comp_vecMul_eq,
+    (comp_vecMul_mem_adelePiSchwartzBruhat g hΦ), hF,
     adelePiThetaMellin_const_mul ν _ fun y ↦ adelePiFourier K ι Φ
       (y ᵥ* (GeneralLinearGroup.inverseTranspose g : Matrix ι ι 𝔸[K])), hχ,
-    mirabolicEisensteinContinuation_def, GeneralLinearGroup.det_inverseTranspose, ← mul_assoc]
+    mirabolicEisensteinContinuation_def, GeneralLinearGroup.ideleNorm_det_inverseTranspose_cpow,
+    ← mul_assoc]
   congr 1
-  rw [map_inv, Units.val_inv_eq_inv_val, NNReal.coe_inv, Complex.ofReal_inv,
-    Complex.inv_cpow_ofReal_nonneg (NNReal.coe_nonneg _),
-    ← Complex.cpow_neg, neg_sub, Complex.cpow_sub _ _ hd, Complex.cpow_one, div_eq_mul_inv]
+  rw [neg_sub, Complex.cpow_sub _ _ hd, Complex.cpow_one, div_eq_mul_inv]
 
 end Algebra
 
@@ -207,13 +202,12 @@ theorem mirabolicEisensteinContinuation_eq_mirabolicEisenstein {η : HeckeCharac
 
 /-- For a unitary Hecke character the continued series is the mirabolic Eisenstein series for
 `Re s > 1`. -/
-theorem mirabolicEisensteinContinuation_eq_mirabolicEisenstein_of_unitary {η : HeckeCharacter K} {s : ℂ}
-    (hη : ∀ c, ‖(η c : ℂ)‖ = 1) (hΦ : Φ ∈ adelePiSchwartzBruhat K ι) (hs : 1 < s.re)
+theorem mirabolicEisensteinContinuation_eq_mirabolicEisenstein_of_unitary {η : HeckeCharacter K}
+    {s : ℂ} (hη : ∀ c, ‖(η c : ℂ)‖ = 1) (hΦ : Φ ∈ adelePiSchwartzBruhat K ι) (hs : 1 < s.re)
     (g : GL ι 𝔸[K]) :
     mirabolicEisensteinContinuation ν η Φ s g = mirabolicEisenstein ν η Φ s g := by
   cases isEmpty_or_nonempty ι
-  · simp [mirabolicEisensteinContinuation_def, mirabolicEisenstein_def,
-      adelePiThetaMellin_of_isEmpty, adelePiTheta_of_isEmpty]
+  · simp [mirabolicEisensteinContinuation_def, mirabolicEisenstein_def]
   · refine mirabolicEisensteinContinuation_eq_mirabolicEisenstein ν hΦ ?_ g
     rw [(shift_eq_zero_iff η).2 hη, zero_add]
     exact lt_mul_of_one_lt_right (Nat.cast_pos.2 Fintype.card_pos) hs
@@ -228,12 +222,6 @@ theorem mirabolicEisensteinContinuation_add (η : HeckeCharacter K) {Φ' : (ι �
     (comp_vecMul_mem_adelePiSchwartzBruhat g hΦ') (η * normPow K (Fintype.card ι * s))
   rw [Pi.add_def] at h
   simp only [mirabolicEisensteinContinuation_def, Pi.add_apply, h, mul_add]
-
-omit [MeasurableSpace (IdeleClassGroup (𝓞 K) K)] [BorelSpace (IdeleClassGroup (𝓞 K) K)] in
-/-- The factor `|a| ^ s` is entire in `s`. -/
-private theorem differentiable_ideleNorm_cpow (a : IdeleGroup (𝓞 K) K) :
-    Differentiable ℂ fun s : ℂ ↦ (((ideleNorm a : ℝ≥0) : ℝ) : ℂ) ^ s :=
-  differentiable_id.const_cpow (.inl (Complex.ofReal_ne_zero.2 (coe_ideleNorm_pos a).ne'))
 
 /-- The continued mirabolic Eisenstein series is holomorphic at every `s` for which neither
 `η ‖·‖ ^ (n s)` nor `η ‖·‖ ^ (n s - n)` is trivial. -/
@@ -274,7 +262,8 @@ theorem differentiable_mirabolicEisensteinContinuation_sub (w : ℂ)
       (normPow K w)).comp (differentiable_id.const_mul (Fintype.card ι : ℂ)))
   convert h using 2
   simp only [Pi.mul_apply, Function.comp_apply, id_eq, mirabolicEisensteinContinuation_def,
-    ← normPow_add, polarTerm_normPow, adelePiFourier_comp_vecMul_eq, zero_vecMul,
+    ← normPow_add, polarTerm_normPow, adelePiFourier_comp_vecMul_eq_inverseTranspose,
+    zero_vecMul, Complex.real_smul, Complex.ofReal_inv,
     Complex.cpow_sub _ _ hd, Complex.cpow_one, ← add_sub_assoc]
   ring
 
@@ -322,7 +311,7 @@ theorem tendsto_sub_mul_mirabolicEisensteinContinuation_neg_div (w : ℂ)
         (((ideleNorm (GeneralLinearGroup.det g) : ℝ≥0) : ℝ) : ℂ) ^ (-w / Fintype.card ι) * Φ 0 /
           Fintype.card ι))) := by
   cases isEmpty_or_nonempty ι
-  · simp [mirabolicEisensteinContinuation_def, adelePiThetaMellin_of_isEmpty]
+  · simp [mirabolicEisensteinContinuation_def]
   have hn : (Fintype.card ι : ℂ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
   have hE := (differentiable_mirabolicEisensteinContinuation_sub ν w hΦ g).continuous
   have hd := (differentiable_ideleNorm_cpow (GeneralLinearGroup.det g)).continuous
@@ -360,9 +349,7 @@ theorem tendsto_sub_mul_mirabolicEisensteinContinuation_one_sub_div (w : ℂ)
   have hres := ((tendsto_sub_mul_mirabolicEisensteinContinuation_neg_div ν (-w)
     (adelePiFourier_mem_adelePiSchwartzBruhat hΦ)
     (GeneralLinearGroup.inverseTranspose g)).comp hmap).neg
-  rw [neg_neg, GeneralLinearGroup.det_inverseTranspose, map_inv, Units.val_inv_eq_inv_val,
-    NNReal.coe_inv, Complex.ofReal_inv, Complex.inv_cpow_ofReal_nonneg (NNReal.coe_nonneg _),
-    ← Complex.cpow_neg, neg_neg, ← neg_div] at hres
+  rw [neg_neg, GeneralLinearGroup.ideleNorm_det_inverseTranspose_cpow, neg_neg, ← neg_div] at hres
   refine hres.congr fun s ↦ ?_
   rw [Function.comp_apply, normPow_neg, mirabolicEisensteinContinuation_inverseTranspose ν _ _ hΦ]
   ring

@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.Theta.Pi
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.PolarTerm
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
 import TauCeti.Analysis.Meromorphic.Continuation
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Determinant
 
 /-!
@@ -191,10 +190,10 @@ theorem adelePiThetaMellin_zero (ν : Measure (IdeleClassGroup (𝓞 K) K)) (χ 
   simpa using adelePiThetaMellin_const_mul ν 0 (fun _ : ι → 𝔸[K] ↦ (0 : ℂ)) χ
 
 /-- For empty `ι` the continued Mellin transform is `0`: the two polar terms cancel. -/
+@[simp]
 theorem adelePiThetaMellin_of_isEmpty [IsEmpty ι] (ν : Measure (IdeleClassGroup (𝓞 K) K))
     (f : (ι → 𝔸[K]) → ℂ) (χ : HeckeCharacter K) : adelePiThetaMellin ν f χ = 0 := by
-  simp [adelePiThetaMellin, adelePiThetaMellinTail, adelePiFourier_of_isEmpty,
-    adelePiTheta_of_isEmpty, mul_one χ]
+  simp [adelePiThetaMellin, adelePiThetaMellinTail, mul_one χ]
 
 section Haar
 
@@ -234,24 +233,6 @@ theorem adelePiThetaMellin_adelePiFourier (ν : Measure (IdeleClassGroup (𝓞 K
   simp only [neg_zero]
   ring
 
-/-- Inversion carries the integral over `‖c‖ < 1` to that over `‖c‖ ≥ 1`. -/
-private theorem setIntegral_lt_one_comp_inv (F : IdeleClassGroup (𝓞 K) K → ℂ) :
-    ∫ c in {c | 1 ≤ ((ideleClassNorm c : ℝ≥0) : ℝ)}ᶜ, F c⁻¹ ∂ν =
-      ∫ c in {c | 1 ≤ ((ideleClassNorm c : ℝ≥0) : ℝ)}, F c ∂ν := by
-  have : ν.Regular := .of_sigmaCompactSpace_of_isLocallyFiniteMeasure ν
-  have hpre : {c : IdeleClassGroup (𝓞 K) K | 1 ≤ ((ideleClassNorm c : ℝ≥0) : ℝ)}ᶜ =
-      Inv.inv ⁻¹' {c | 1 < ((ideleClassNorm c : ℝ≥0) : ℝ)} := by
-    ext c
-    simp
-  rw [hpre, (Measure.measurePreserving_inv ν).setIntegral_preimage_emb
-    (MeasurableEquiv.inv (IdeleClassGroup (𝓞 K) K)).measurableEmbedding]
-  -- the two sets differ by the null set of norm-one classes
-  refine setIntegral_congr_set ?_
-  filter_upwards [measure_eq_zero_iff_ae_notMem.1 ν.measure_ideleClassGroupNormOne] with c hc
-  have hc1 : (1 : ℝ) ≠ ((ideleClassNorm c : ℝ≥0) : ℝ) := fun h ↦
-    hc (IdeleClassGroup.mem_normOne_iff.2 (Units.ext (NNReal.coe_injective h.symm)))
-  exact ⟨fun h ↦ le_of_lt h, fun h ↦ lt_of_le_of_ne h hc1⟩
-
 /-- **In the range of absolute convergence `Λ(f, χ)` is the Mellin integral of the theta function**:
 for `f ∈ S(𝔸^ι)` and `χ` of shift greater than `n = #ι`, `∫ χ θ_f dν = Λ(f, χ)`. -/
 theorem integral_mul_adelePiTheta (hf : f ∈ adelePiSchwartzBruhat K ι) {χ : HeckeCharacter K}
@@ -286,10 +267,9 @@ theorem integral_mul_adelePiTheta (hf : f ∈ adelePiSchwartzBruhat K ι) {χ : 
   congr 1
   simp only [hG]
   rw [integral_add i3 (by exact i2.sub i1), integral_sub i2 i1, integral_const_mul,
-    integral_const_mul, setIntegral_lt_one_comp_inv, hUc, setIntegral_setOf_ideleClassNorm_lt_one ν h1,
-    setIntegral_setOf_ideleClassNorm_lt_one ν h2]
-  -- the integral of `G` over `‖c‖ ≥ 1` is the tail for `𝓕 f` by definition
-  rfl
+    integral_const_mul, hUc, ν.setIntegral_comp_inv_setOf_ideleClassNorm_lt_one G,
+    setIntegral_setOf_ideleClassNorm_lt_one ν h1, setIntegral_setOf_ideleClassNorm_lt_one ν h2]
+  simp only [G, n, adelePiThetaMellinTail_def]
 
 /-! ### Dependence on the character -/
 
@@ -311,8 +291,7 @@ theorem differentiable_adelePiThetaMellin_sub (hf : f ∈ adelePiSchwartzBruhat 
   convert h using 2 with s
   rw [adelePiThetaMellin, mul_normPow_inv_mul, mul_assoc χ, ← normPow_add, ← sub_eq_add_neg,
     add_sub_cancel_right]
-  -- only the composition with negation is left to evaluate
-  rfl
+  simp only [Pi.add_apply, Function.comp_apply]
 
 /-- `Λ(f, χ ‖·‖ ^ s)` is a meromorphic function of `s`. -/
 theorem meromorphic_adelePiThetaMellin (hf : f ∈ adelePiSchwartzBruhat K ι)
@@ -346,6 +325,7 @@ theorem differentiableAt_adelePiThetaMellin (hf : f ∈ adelePiSchwartzBruhat K 
 omit [BorelSpace (IdeleClassGroup (𝓞 K) K)] in
 /-- The Mellin transforms for `f` and `x ↦ f (-x)` agree. So `Λ(𝓕 f, χ)` does not depend on the sign
 in the kernel of the Fourier transform. -/
+@[simp]
 theorem adelePiThetaMellin_comp_neg (ν : Measure (IdeleClassGroup (𝓞 K) K))
     (f : (ι → 𝔸[K]) → ℂ) (χ : HeckeCharacter K) :
     adelePiThetaMellin ν (fun x ↦ f (-x)) χ = adelePiThetaMellin ν f χ := by
@@ -365,10 +345,8 @@ theorem adelePiThetaMellin_comp_vecMul_map [DecidableEq ι] (ν : Measure (Idele
         adelePiFourier K ι f (y ᵥ* ((GeneralLinearGroup.inverseTranspose γ).map
           (algebraMap K 𝔸[K]) : Matrix ι ι 𝔸[K])) := by
     ext y
-    rw [adelePiFourier_comp_vecMul, GeneralLinearGroup.ideleNorm_det_map,
-      GeneralLinearGroup.map_inverseTranspose, GeneralLinearGroup.coe_inverseTranspose,
-      vecMul_transpose]
-    simp
+    rw [adelePiFourier_comp_vecMul_eq_inverseTranspose, GeneralLinearGroup.ideleNorm_det_map,
+      GeneralLinearGroup.map_inverseTranspose, Units.val_one, NNReal.coe_one, inv_one, one_smul]
   simp only [adelePiThetaMellin, adelePiThetaMellinTail, hF, adelePiTheta_comp_vecMul_map,
     zero_vecMul]
 

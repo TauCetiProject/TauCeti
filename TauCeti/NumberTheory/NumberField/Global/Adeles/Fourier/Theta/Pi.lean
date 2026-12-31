@@ -111,6 +111,7 @@ theorem adelePiTheta_zero : adelePiTheta K (fun _ : ι → 𝔸[K] ↦ (0 : ℂ)
   | H a => simp
 
 /-- For empty `ι` the theta function is `0`, since `K^ι ∖ {0}` is empty. -/
+@[simp]
 theorem adelePiTheta_of_isEmpty [IsEmpty ι] (f : (ι → 𝔸[K]) → ℂ) : adelePiTheta K f = 0 := by
   have : IsEmpty {ξ : ι → K // ξ ≠ 0} := ⟨fun ξ ↦ ξ.property (Subsingleton.elim _ _)⟩
   ext c
@@ -132,6 +133,7 @@ theorem adelePiTheta_comp_smul (f : (ι → 𝔸[K]) → ℂ) (z : IdeleGroup (�
   | H a => simp only [← QuotientGroup.mk_mul, adelePiTheta_mk, mul_smul]
 
 /-- The theta functions of `f` and of `x ↦ f (-x)` agree. -/
+@[simp]
 theorem adelePiTheta_comp_neg (f : (ι → 𝔸[K]) → ℂ) :
     adelePiTheta K (fun x ↦ f (-x)) = adelePiTheta K f := by
   -- `-1` is a principal idele, so its class is trivial
@@ -277,17 +279,16 @@ theorem adelePiTheta_add {f g : (ι → 𝔸[K]) → ℂ} (hf : f ∈ adelePiSch
 theorem tsum_comp_smul_algebraMap_eq_add_adelePiTheta {f : (ι → 𝔸[K]) → ℂ}
     (hf : f ∈ adelePiSchwartzBruhat K ι) (a : IdeleGroup (𝓞 K) K) :
     ∑' ξ : ι → K, f (a • fun i ↦ algebraMap K 𝔸[K] (ξ i)) = f 0 + adelePiTheta K f a := by
-  have hs : Summable fun ξ : ι → K ↦ f (a • fun i ↦ algebraMap K 𝔸[K] (ξ i)) :=
-    ((Set.finite_singleton 0).summable_compl_iff (s := {(0 : ι → K)})).1
-      (summable_comp_smul_algebraMap hf a)
+  have hs := summable_algebraMap_of_mem_adelePiSchwartzBruhat
+    (comp_smul_mem_adelePiSchwartzBruhat a hf)
   have h0 : (a • fun _ : ι ↦ algebraMap K 𝔸[K] 0) = 0 := by
     ext1 i
     simp
-  rw [← hs.tsum_subtype_add_tsum_subtype_compl {(0 : ι → K)}, adelePiTheta_mk,
+  have he := (Equiv.subtypeEquivRight fun _ : ι → K ↦ Set.mem_compl_singleton_iff).tsum_eq
+    fun ξ : {ξ : ι → K // ξ ≠ 0} ↦ f (a • fun i ↦ algebraMap K 𝔸[K] (ξ.val i))
+  rw [← hs.tsum_subtype_add_tsum_subtype_compl {(0 : ι → K)}, adelePiTheta_mk, ← he,
     tsum_singleton (0 : ι → K) fun ξ ↦ f (a • fun i ↦ algebraMap K 𝔸[K] (ξ i))]
-  simp only [Pi.zero_apply, h0]
-  -- `K^ι ∖ {0}` is the complement of `{0}` by definition
-  rfl
+  simp only [Pi.zero_apply, h0, Equiv.subtypeEquivRight_apply_coe]
 
 /-- **Dilated Poisson summation on `𝔸_K^ι`.** For `f ∈ S(𝔸^ι)`, its self-dual transform `𝓕 f` and
 an idele `a`, `∑_{ξ ∈ K^ι} f (a ξ) = |a| ^ (-#ι) ∑_{ξ ∈ K^ι} 𝓕 f (a⁻¹ ξ)`. -/
@@ -296,7 +297,8 @@ theorem tsum_comp_smul_algebraMap {f : (ι → 𝔸[K]) → ℂ} (hf : f ∈ ade
     ∑' ξ : ι → K, f (a • fun i ↦ algebraMap K 𝔸[K] (ξ i)) =
       ((((ideleNorm a : ℝ≥0) : ℝ) : ℂ) ^ Fintype.card ι)⁻¹ *
         ∑' ξ : ι → K, adelePiFourier K ι f (a⁻¹ • fun i ↦ algebraMap K 𝔸[K] (ξ i)) := by
-  rw [← tsum_adelePiFourier_algebraMap (comp_smul_mem_adelePiSchwartzBruhat a hf), ← tsum_mul_left]
+  rw [← tsum_adelePiFourier_algebraMap (comp_smul_mem_adelePiSchwartzBruhat a hf),
+    ← tsum_mul_left]
   simp only [adelePiFourier_comp_smul, Complex.real_smul, Complex.ofReal_inv, Complex.ofReal_pow]
 
 /-- **The Riemann–Roch theorem for theta functions on `𝔸_K^ι`.** For `f ∈ S(𝔸^ι)`, its self-dual

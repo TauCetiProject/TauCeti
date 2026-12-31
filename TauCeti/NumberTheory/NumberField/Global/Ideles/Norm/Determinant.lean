@@ -5,16 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.Analysis.Calculus.FDeriv.Defs
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
+import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
 # The idele norm of the determinant of an adelic matrix
 
 For a number field `K` with adeles `𝔸` and a finite type `ι`, the function `g ↦ |det g|` on
-`GL_ι(𝔸)` is multiplicative, and by the product formula it is `1` on `GL_ι(K)`. This file records
-the two facts in the form in which they are used for functions on `GL_ι(K) \ GL_ι(𝔸)`.
+`GL_ι(𝔸)` is multiplicative, and by the product formula it is `1` on `GL_ι(K)`. On the
+scalar matrix of an idele `z` it is `|z| ^ #ι`, and it is inverted by `g ↦ ᵗg⁻¹`. This file records
+these facts in the form in which they are used for functions on `GL_ι(K) \ GL_ι(𝔸)`: for complex
+powers `|det g| ^ s`, which are entire in `s`.
 
 ## Main results
 
@@ -23,12 +27,21 @@ the two facts in the form in which they are used for functions on `GL_ι(K) \ GL
   for a complex exponent `s`.
 * `Matrix.GeneralLinearGroup.ideleNorm_det_scalar_cpow`: `|det z| ^ s = |z| ^ (n s)` for an idele
   `z`, read as a scalar matrix of size `n`.
+* `Matrix.GeneralLinearGroup.ideleNorm_det_inverseTranspose_cpow`:
+  `|det ᵗg⁻¹| ^ s = |det g| ^ (-s)`.
+* `TauCeti.GlobalNumberFields.differentiable_ideleNorm_cpow`: `|a| ^ s` is entire in `s`.
 -/
 
 public section
 
 open NumberField TauCeti.GlobalNumberFields
 open scoped NumberField.AdeleRing NNReal MatrixGroups
+
+/-- For an idele `a`, the function `s ↦ |a| ^ s` is entire. -/
+theorem TauCeti.GlobalNumberFields.differentiable_ideleNorm_cpow {K : Type*} [Field K]
+    [NumberField K] (a : IdeleGroup (𝓞 K) K) :
+    Differentiable ℂ fun s : ℂ ↦ (((ideleNorm a : ℝ≥0) : ℝ) : ℂ) ^ s :=
+  differentiable_id.const_cpow (.inl (Complex.ofReal_ne_zero.2 (coe_ideleNorm_pos a).ne'))
 
 namespace Matrix.GeneralLinearGroup
 
@@ -58,5 +71,12 @@ theorem ideleNorm_det_scalar_cpow (z : IdeleGroup (𝓞 K) K) (s : ℂ) :
       (((ideleNorm z : ℝ≥0) : ℝ) : ℂ) ^ (Fintype.card ι * s) := by
   rw [det_scalar, map_pow, Units.val_pow_eq_pow_val, NNReal.coe_pow, Complex.ofReal_pow,
     TauCeti.ofReal_pow_cpow (NNReal.coe_nonneg _)]
+
+/-- For the inverse transpose, `|det ᵗg⁻¹| ^ s = |det g| ^ (-s)`. -/
+theorem ideleNorm_det_inverseTranspose_cpow (g : GL ι 𝔸[K]) (s : ℂ) :
+    (((ideleNorm (det (inverseTranspose g)) : ℝ≥0) : ℝ) : ℂ) ^ s =
+      (((ideleNorm (det g) : ℝ≥0) : ℝ) : ℂ) ^ (-s) := by
+  rw [det_inverseTranspose, map_inv, Units.val_inv_eq_inv_val, NNReal.coe_inv, Complex.ofReal_inv,
+    Complex.inv_cpow_ofReal_nonneg (NNReal.coe_nonneg _), ← Complex.cpow_neg]
 
 end Matrix.GeneralLinearGroup

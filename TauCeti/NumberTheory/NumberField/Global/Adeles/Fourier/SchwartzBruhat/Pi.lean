@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.ToLin
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.Infinite.Pi
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.SelfDual
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
@@ -17,7 +18,7 @@ import TauCeti.Algebra.Group.AddChar.Basic
 import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.Analysis.Complex.Circle.BigOperators
 import TauCeti.Analysis.Fourier.ChangeOfVariables
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
+import TauCeti.Analysis.Matrix.GeneralLinearGroup.ContinuousLinearEquiv
 import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 import TauCeti.NumberTheory.NumberField.Discriminant.Basic
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Haar
@@ -79,14 +80,15 @@ transform `mixedPiFourier` of `(ℝ^{r₁} × ℂ^{r₂})^ι` for the trace pair
 * `TauCeti.GlobalNumberFields.comp_vecMul_mem_adelePiSchwartzBruhat`,
   `TauCeti.GlobalNumberFields.comp_smul_mem_adelePiSchwartzBruhat`,
   `TauCeti.GlobalNumberFields.comp_smul_row_mem_adeleSchwartzBruhat`: right multiplication by
-  `g ∈ GL_ι(𝔸_K)` and scaling by an idele preserve `S(𝔸_K^ι)`, and restriction to the line through a row of `g` lands in
-  `S(𝔸_K)`.
+  `g ∈ GL_ι(𝔸_K)` and scaling by an idele preserve `S(𝔸_K^ι)`, and restriction to the line through
+  a row of `g` lands in `S(𝔸_K)`.
 * `TauCeti.GlobalNumberFields.comp_eval_mem_adelePiSchwartzBruhat_iff`,
   `TauCeti.GlobalNumberFields.adelePiFourier_comp_eval`: for a single coordinate, `S(𝔸_K^ι)` and
   its transform are `S(𝔸_K)` and `adeleSelfDualFourier` read at that coordinate.
 * `TauCeti.GlobalNumberFields.adelePiFourier_adelePiTensor`,
   `TauCeti.GlobalNumberFields.adelePiFourier_adelePiTensor_prod`: the transform acts factorwise.
 * `TauCeti.GlobalNumberFields.adelePiFourier_comp_vecMul`,
+  `TauCeti.GlobalNumberFields.adelePiFourier_comp_vecMul_eq_inverseTranspose`,
   `TauCeti.GlobalNumberFields.adelePiFourier_comp_smul`: the transforms of `x ↦ f (x g)` for
   `g ∈ GL_ι(𝔸_K)` and of `x ↦ f (a x)` for an idele `a`.
 * `TauCeti.GlobalNumberFields.adelePiFourier_mem_adelePiSchwartzBruhat`,
@@ -532,6 +534,7 @@ theorem adelePiFourier_zero : adelePiFourier K ι 0 = 0 := by
   simpa using adelePiFourier_smul (K := K) (ι := ι) 0 0
 
 /-- For empty `ι` the transform is the identity: `𝔸_K^ι` is a point of mass one. -/
+@[simp]
 theorem adelePiFourier_of_isEmpty [IsEmpty ι] (f : (ι → 𝔸[K]) → ℂ) : adelePiFourier K ι f = f := by
   ext y
   rw [adelePiFourier_apply, Measure.pi_of_empty _ y, integral_dirac]
@@ -545,27 +548,36 @@ theorem adelePiFourier_comp_vecMul [DecidableEq ι] (g : GL ι 𝔸[K]) (f : (ι
     adelePiFourier K ι (fun x ↦ f (x ᵥ* (g : Matrix ι ι 𝔸[K]))) y =
       ((ideleNorm (Matrix.GeneralLinearGroup.det g) : ℝ≥0) : ℝ)⁻¹ •
         adelePiFourier K ι f ((↑g⁻¹ : Matrix ι ι 𝔸[K]) *ᵥ y) := by
-  let e : (ι → 𝔸[K]) ≃ₜ (ι → 𝔸[K]) :=
-    { toFun x := x ᵥ* (g : Matrix ι ι 𝔸[K])
-      invFun x := x ᵥ* (↑g⁻¹ : Matrix ι ι 𝔸[K])
-      left_inv x := by simp only [Matrix.vecMul_vecMul, Units.mul_inv, Matrix.vecMul_one]
-      right_inv x := by simp only [Matrix.vecMul_vecMul, Units.inv_mul, Matrix.vecMul_one]
-      continuous_toFun := by fun_prop
-      continuous_invFun := by fun_prop }
   -- right multiplication by `g` is left multiplication of column vectors by `gᵀ`
   have hμ := Measure.map_mulVec_addHaar_adeleRing (Measure.pi fun _ : ι ↦ adeleSelfDualHaar K)
     (Matrix.GeneralLinearGroup.inverseTranspose g)⁻¹
+  have hg (x : ι → 𝔸[K]) : Matrix.GeneralLinearGroup.toContinuousLinearEquiv
+      (Matrix.GeneralLinearGroup.inverseTranspose g)⁻¹ x = x ᵥ* (g : Matrix ι ι 𝔸[K]) := by
+    rw [Matrix.GeneralLinearGroup.toContinuousLinearEquiv_apply,
+      Matrix.GeneralLinearGroup.coe_inv_inverseTranspose, Matrix.mulVec_transpose]
+  have he := (Matrix.GeneralLinearGroup.toContinuousLinearEquiv
+    (Matrix.GeneralLinearGroup.inverseTranspose g)⁻¹).toHomeomorph.measurableEmbedding
+  rw [ContinuousLinearEquiv.coe_toHomeomorph, funext hg] at he
   simp only [Matrix.GeneralLinearGroup.coe_inv_inverseTranspose, Matrix.mulVec_transpose, map_inv,
     Matrix.GeneralLinearGroup.det_inverseTranspose, inv_inv] at hμ
   rw [ENNReal.smul_def] at hμ
   have h := VectorFourier.fourierIntegral_comp_of_map_eq_smul (adeleAddChar K) _
-    (dotProductBilin 𝔸[K] 𝔸[K]) f e.measurableEmbedding hμ (y := y)
+    (dotProductBilin 𝔸[K] 𝔸[K]) f he hμ (y := y)
     (z := (↑g⁻¹ : Matrix ι ι 𝔸[K]) *ᵥ y) fun x ↦ by
-      simp only [e, Homeomorph.homeomorph_mk_coe, Equiv.coe_fn_mk, dotProductBilin_apply_apply,
-        Matrix.dotProduct_mulVec, Matrix.vecMul_vecMul, Units.mul_inv, Matrix.vecMul_one]
+      simp only [dotProductBilin_apply_apply, Matrix.dotProduct_mulVec, Matrix.vecMul_vecMul,
+        Units.mul_inv, Matrix.vecMul_one]
   rw [ENNReal.coe_toReal, NNReal.coe_inv] at h
-  simpa only [adelePiFourier, Function.comp_def, e, Homeomorph.homeomorph_mk_coe,
-    Equiv.coe_fn_mk] using h
+  simpa only [adelePiFourier, Function.comp_def] using h
+
+/-- The Fourier transform of `x ↦ f (x g)`, for `g ∈ GL_ι(𝔸_K)`, in terms of row vectors: it is
+`y ↦ |det g|⁻¹ • 𝓕 f (y ᵗg⁻¹)`. -/
+theorem adelePiFourier_comp_vecMul_eq_inverseTranspose [DecidableEq ι] (g : GL ι 𝔸[K])
+    (f : (ι → 𝔸[K]) → ℂ) (y : ι → 𝔸[K]) :
+    adelePiFourier K ι (fun x ↦ f (x ᵥ* (g : Matrix ι ι 𝔸[K]))) y =
+      ((ideleNorm (Matrix.GeneralLinearGroup.det g) : ℝ≥0) : ℝ)⁻¹ • adelePiFourier K ι f
+        (y ᵥ* (Matrix.GeneralLinearGroup.inverseTranspose g : Matrix ι ι 𝔸[K])) := by
+  rw [adelePiFourier_comp_vecMul, Matrix.GeneralLinearGroup.coe_inverseTranspose,
+    Matrix.vecMul_transpose]
 
 /-- **The Fourier transform of a dilation by an idele** on `𝔸_K^ι`:
 `𝓕 (f (a ·)) (y) = |a| ^ (-#ι) • 𝓕 f (a⁻¹ y)`, where `|a|` is the idele norm. No integrability
@@ -588,6 +600,7 @@ theorem adelePiFourier_comp_smul (a : IdeleGroup (𝓞 K) K) (f : (ι → 𝔸[K
     NNReal.coe_pow] using h
 
 /-- The transform of `x ↦ f (-x)` is `y ↦ 𝓕 f (-y)`. No integrability hypothesis is needed. -/
+@[simp]
 theorem adelePiFourier_comp_neg (f : (ι → 𝔸[K]) → ℂ) (y : ι → 𝔸[K]) :
     adelePiFourier K ι (fun x ↦ f (-x)) y = adelePiFourier K ι f (-y) := by
   -- `-1` is a principal idele, so its norm is `1`

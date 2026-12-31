@@ -63,9 +63,11 @@ theorems' right-hand sides are evaluated with.
 
 ## Implementation notes
 
-The derivative hypothesis is phrased with Mathlib's `deriv` rather than a bundled `HasDerivAt`
-witness, so that the statement reads as the textbook formula `g z₀ / h'(z₀)`; `AnalyticAt`
-supplies differentiability, so a `HasDerivAt` witness converts with `HasDerivAt.deriv`.
+The derivative hypothesis of the residue and order theorems is phrased with Mathlib's `deriv` rather
+than a bundled `HasDerivAt` witness, so that the statement reads as the textbook formula
+`g z₀ / h'(z₀)`; `AnalyticAt` supplies differentiability, so a `HasDerivAt` witness converts with `HasDerivAt.deriv`.
+The limit `TauCeti.Contour.tendsto_sub_mul_add_div_of_hasDerivAt` assumes no analyticity, and takes
+the witness.
 
 ## References
 
