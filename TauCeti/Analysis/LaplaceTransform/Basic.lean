@@ -670,7 +670,8 @@ theorem eventually_hasLaplace_of_re_gt {E : Type*} [NormedAddCommGroup E]
 
 /-- If `F` is a Laplace transform near a real point `x`, then along the real axis its `k`-th
 complex derivative has derivative equal to the `k + 1`-st complex derivative at `x`. -/
-theorem hasDerivAt_iteratedDeriv_ofReal {E : Type*} [NormedAddCommGroup E]
+theorem _root_.Filter.Eventually.hasDerivAt_iteratedDeriv_ofReal {E : Type*}
+    [NormedAddCommGroup E]
     [NormedSpace ℂ E] {Φ : ℝ → E} {F : ℂ → E}
     {x : ℝ} (hF : ∀ᶠ z in 𝓝 (x : ℂ), HasLaplace Φ z (F z)) (k : ℕ) :
     HasDerivAt (fun u : ℝ ↦ iteratedDeriv k F u) (iteratedDeriv (k + 1) F x) x := by

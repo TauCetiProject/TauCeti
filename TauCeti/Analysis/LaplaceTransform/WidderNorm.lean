@@ -21,8 +21,8 @@ import TauCeti.Topology.Instances.RealVectorSpace
 The Widder norm of a function `r` on `(0, ∞)` with values in a normed space is
 `‖r‖_W = sup_{x > 0, k ≥ 0} x ^ (k + 1) / k! * ‖r⁽ᵏ⁾(x)‖`, an extended nonnegative real number.
 Suppose `Φ` takes values in a complex Banach space.
-If `Φ` is continuous on `[0, ∞)` with `Φ 0 = 0` and `r x = x * (𝓛Φ)(x)` for `x > 0`, so that `r` is
-the Laplace–Stieltjes transform of `Φ`, then `‖r‖_W ≤ K` iff `Φ` is `K`-Lipschitz on `[0, ∞)`.
+If `Φ` is continuous on `[0, ∞)` with `Φ 0 = 0` and `r x = x * (𝓛Φ)(x)` for `x > 0`,
+then `‖r‖_W ≤ K` iff `Φ` is `K`-Lipschitz on `[0, ∞)`.
 
 ## Main definitions
 
@@ -166,7 +166,7 @@ private theorem iteratedDeriv_succ_of_eq_smul {F : ℂ → E}
       (x : ℂ) • iteratedDeriv (k + 1) F x + ((k : ℂ) + 1) • iteratedDeriv k F x := by
   let G (n : ℕ) (u : ℝ) := iteratedDeriv n F u
   have hG (n : ℕ) {u : ℝ} (hu : 0 < u) : HasDerivAt (G n) (G (n + 1) u) u :=
-    hasDerivAt_iteratedDeriv_ofReal (eventually_hasLaplace_of_re_gt hF hu) n
+    (eventually_hasLaplace_of_re_gt hF hu).hasDerivAt_iteratedDeriv_ofReal n
   have heq (n : ℕ) : EqOn (iteratedDeriv n (G 0)) (G n) (Ioi 0) :=
     iteratedDeriv_eqOn_of_derivative_tower (F := G) isOpen_Ioi fun j _ _ hj ↦ hG j hj
   have hs : ContDiffOn ℝ (⊤ : ℕ∞) (G 0) (Ioi 0) := by
@@ -208,7 +208,7 @@ private theorem hasDerivAt_integral_gammaMeasure_comp_mul
   have hpow : HasDerivAt (fun x : ℝ ↦ (x : ℂ) ^ (k + 1) • iteratedDeriv k F x)
       (((t⁻¹ : ℝ) : ℂ) ^ k • iteratedDeriv (k + 1) r t⁻¹) t⁻¹ := by
     refine ((Complex.ofRealCLM.hasDerivAt.fun_pow (k + 1)).fun_smul
-      (hasDerivAt_iteratedDeriv_ofReal (eventually_hasLaplace_of_re_gt hF hx) k)).congr_deriv ?_
+      ((eventually_hasLaplace_of_re_gt hF hx).hasDerivAt_iteratedDeriv_ofReal k)).congr_deriv ?_
     rw [iteratedDeriv_succ_of_eq_smul hF hrF k hx]
     simp only [Complex.ofRealCLM_apply, Complex.ofReal_one, Nat.add_sub_cancel]
     push_cast
