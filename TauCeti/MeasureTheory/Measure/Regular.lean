@@ -64,6 +64,8 @@ measures given only through a domination bound, such as the variation of a sum o
 * `MeasureTheory.Measure.OuterRegular.finsetSum`, `MeasureTheory.Measure.WeaklyRegular.finsetSum`:
   a finite sum of outer (weakly) regular measures is outer (weakly) regular.
 * `MeasureTheory.Measure.Regular.add`: the sum of two regular measures is regular.
+* `MeasureTheory.Measure.OuterRegular.exists_isOpen_superset_forall_measure_sdiff_inter_le`:
+  an open approximation with local bounds on the excess over a measurable hull.
 * `MeasureTheory.Measure.OuterRegular.le_of_isOpen`: domination by an outer regular measure
   can be checked on open sets.
 * `MeasureTheory.Measure.le_of_forall_isCompact_subset`: domination of an inner regular measure
@@ -181,6 +183,45 @@ theorem InnerRegularWRT.add {p q : Set α → Prop} (hp : ∀ s t, p s → p t �
     _ ≤ μ (K ∪ L) + ν (K ∪ L) := by gcongr <;> simp
 
 variable [TopologicalSpace α]
+
+/-- Let `μ` be an outer regular measure. Consider a countable family of triples `(C n, W n, e n)`
+with `C n` of finite measure, `W n` open and `e n > 0`. The part of a set `A` in the
+union of the sets `C n ∩ W n` has an open neighborhood `U` such that, for every set `B`, the
+measure of the part of `U` in `B` outside the measurable hull of `A` is at most any common upper
+bound `b` of the numbers `e n` for which `W n` meets `B`. -/
+theorem OuterRegular.exists_isOpen_superset_forall_measure_sdiff_inter_le [OuterRegular μ]
+    {ι : Type*} [Countable ι] {C W : ι → Set α} {e : ι → ℝ≥0∞}
+    (hC : ∀ n, μ (C n) ≠ ∞) (hW : ∀ n, IsOpen (W n)) (he : ∀ n, e n ≠ 0)
+    (A : Set α) :
+    ∃ U, IsOpen U ∧ A ∩ ⋃ n, C n ∩ W n ⊆ U ∧ ∀ (B : Set α) (b : ℝ≥0∞),
+      (∀ n, (W n ∩ B).Nonempty → e n ≤ b) → μ ((U \ toMeasurable μ A) ∩ B) ≤ b := by
+  set H := toMeasurable μ A
+  obtain ⟨c, hc, hc₁⟩ := ENNReal.exists_pos_sum_of_countable' (ε := 1) one_ne_zero ι
+  -- open sets `V n` around `H ∩ C n` with small excess
+  choose V hHV hV _ hμV using fun n ↦ ((measurableSet_toMeasurable μ A).inter
+    (measurableSet_toMeasurable μ (C n))).exists_isOpen_sdiff_lt
+    (measure_ne_top_of_subset inter_subset_right (by rw [measure_toMeasurable]; exact hC n))
+    (mul_ne_zero (hc n).ne' (he n))
+  refine ⟨⋃ n, V n ∩ W n, isOpen_iUnion fun n ↦ (hV n).inter (hW n),
+    fun y ⟨hyA, hy⟩ ↦ ?_, fun B b hb ↦ ?_⟩
+  · obtain ⟨n, hyC, hyW⟩ := mem_iUnion.1 hy
+    exact mem_iUnion.2
+      ⟨n, hHV n ⟨subset_toMeasurable μ A hyA, subset_toMeasurable μ (C n) hyC⟩, hyW⟩
+  have hn (n : ι) : μ (((V n ∩ W n) \ H) ∩ B) ≤ c n * b := by
+    rcases (W n ∩ B).eq_empty_or_nonempty with hWB | hWB
+    · have hempty : ((V n ∩ W n) \ H) ∩ B = ∅ :=
+        subset_empty_iff.1 fun y hy ↦ hWB.subset ⟨hy.1.1.2, hy.2⟩
+      simp [hempty]
+    calc μ (((V n ∩ W n) \ H) ∩ B) ≤ μ (V n \ (H ∩ toMeasurable μ (C n))) :=
+          measure_mono fun y hy ↦ ⟨hy.1.1.1, fun h ↦ hy.1.2 h.1⟩
+      _ ≤ c n * e n := (hμV n).le
+      _ ≤ c n * b := by gcongr; exact hb n hWB
+  rw [iUnion_sdiff, iUnion_inter]
+  calc μ (⋃ n, ((V n ∩ W n) \ H) ∩ B) ≤ ∑' n, c n * b :=
+        (measure_iUnion_le _).trans (tsum_le_tsum hn)
+    _ ≤ b := by
+        rw [ENNReal.tsum_mul_right]
+        exact mul_le_of_le_one_left' hc₁.le
 
 /-- If `ν` is outer regular, then domination by `ν` can be checked on open sets. -/
 theorem OuterRegular.le_of_isOpen [OuterRegular ν] (h : ∀ U, IsOpen U → μ U ≤ ν U) : μ ≤ ν := by
