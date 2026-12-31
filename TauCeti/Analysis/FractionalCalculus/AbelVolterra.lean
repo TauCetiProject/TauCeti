@@ -142,8 +142,8 @@ private theorem posConvolution_resolvent_ae {α T : ℝ} (hα : 0 ≤ α) (c : �
       posConvolution (resolvent α c) (kernel α c) (.mul ℝ ℂ) volume := by
     rw [← posConvolution_flip, ContinuousLinearMap.flip_mul]
   filter_upwards [posConvolution_add_right_ae (lsmul ℝ ℂ).flip hf hk
-      (hr.posConvolution hk (.mul ℝ ℂ)), posConvolution_smul_assoc_ae hf hr hk,
-    posConvolution_smul_assoc_ae hf hk hr, ae_restrict_mem measurableSet_Ioc] with t h₁ h₂ h₃ ht
+      (hr.posConvolution hk (.mul ℝ ℂ)), hf.posConvolution_lsmul_assoc_ae hr hk,
+    hf.posConvolution_lsmul_assoc_ae hk hr, ae_restrict_mem measurableSet_Ioc] with t h₁ h₂ h₃ ht
   rw [h₂, h₃, hcomm, ← h₁, posConvolution_congr_ae _ .rfl hrk ht.2]
   exact ⟨rfl, rfl⟩
 

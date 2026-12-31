@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convolution
+import Mathlib.Analysis.Real.Cardinality
 import Mathlib.MeasureTheory.Integral.Prod
-import TauCeti.Analysis.Convolution.Basic
+import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Measure.Decomposition.Atomic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
@@ -15,10 +16,9 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 # Forward convolutions on a bounded interval
 
 The forward convolution `posConvolution f g L` of two functions on `ℝ` is
-`x ↦ ∫₀^x L (f t) (g (x - t)) dt` for `x > 0`, and `0` for `x ≤ 0`. Its values on `(0, T]` depend
-only on the values of `f` and `g` on `(0, T]`, so it is defined, almost everywhere, for functions
-that are integrable on `(0, T]` and not necessarily on `(0, ∞)`. This file gives the resulting
-calculus on `(0, T]`: integrability, additivity and associativity.
+`x ↦ ∫₀^x L (f t) (g (x - t)) dt` for `x > 0`, and `0` for `x ≤ 0`. For Lebesgue measure its values
+on `(0, T]` depend only on the values of `f` and `g` there. This file proves integrability,
+additivity and associativity on `(0, T]` without assuming integrability on the whole half-line.
 
 ## Main results
 
@@ -28,8 +28,8 @@ calculus on `(0, T]`: integrability, additivity and associativity.
   support lies in `(0, ∞)`, and for functions supported there it is the convolution.
 * `MeasureTheory.posConvolution_of_not_completeSpace`: it is `0` for values in an incomplete space.
 * `MeasureTheory.posConvolution_flip`: exchanging the two functions.
-* `MeasureTheory.posConvolution_eq_convolution_indicator_Ioc`: on `(-∞, T]` the forward convolution
-  is the convolution of the functions cut off to `(0, T]`.
+* `MeasureTheory.posConvolution_eq_convolution_indicator_Ioc`: at `x ≤ T` with `ν {x} = 0`, the
+  forward convolution is the convolution of the functions cut off to `(0, T]`.
 * `MeasureTheory.posConvolution_congr_ae`: at `x ≤ T` it depends only on the values almost
   everywhere on `(0, T]`.
 * `MeasureTheory.IntegrableOn.posConvolution`: integrability on `(0, T]`.
@@ -93,54 +93,51 @@ theorem posConvolution_flip (f : ℝ → E) (g : ℝ → E') (L : E →L[ℝ] E'
   rw [posConvolution_eq_convolution_indicator g f L.flip ν,
     posConvolution_eq_convolution_indicator f g L ν, convolution_flip]
 
-/-- At `x ≤ T` the forward convolution is the convolution of the functions cut off to
-`(0, T]`. -/
+/-- At `x ≤ T` with `ν {x} = 0`, the forward convolution is the convolution of the functions
+cut off to `(0, T]`. -/
 theorem posConvolution_eq_convolution_indicator_Ioc (f : ℝ → E) (g : ℝ → E')
-    (L : E →L[ℝ] E' →L[ℝ] F) (ν : Measure ℝ) [NullSingletonClass ν] (hx : x ≤ T) :
+    (L : E →L[ℝ] E' →L[ℝ] F) (ν : Measure ℝ) (hx : x ≤ T) (hν : ν {x} = 0) :
     posConvolution f g L ν x = ((Ioc 0 T).indicator f ⋆[L, ν] (Ioc 0 T).indicator g) x := by
-  symm
-  rw [posConvolution_eq_convolution_indicator f g L ν, ← Ioi_inter_Iic, inter_comm,
-    ← indicator_indicator, ← indicator_indicator,
-    convolution_indicator_eq_of_forall_sub_mem L, indicator_convolution_eq_of_forall_sub_mem L]
-  · exact fun t ht ↦ (sub_pos.mp (mem_Ioi.mp (support_indicator_subset ht))).le.trans hx
-  · intro t ht
-    rw [indicator_indicator] at ht
-    have ht' : 0 < t := (support_indicator_subset ht).2
-    exact (sub_le_self x ht'.le).trans hx
+  rw [← posConvolution_eq_convolution L ν (support_indicator_subset.trans Ioc_subset_Ioi_self)
+    (support_indicator_subset.trans Ioc_subset_Ioi_self)]
+  rcases le_or_gt x 0 with h | h
+  · simp [h]
+  rw [posConvolution_of_pos _ _ _ _ h, posConvolution_of_pos _ _ _ _ h,
+    intervalIntegral.integral_of_le h.le, intervalIntegral.integral_of_le h.le,
+    integral_Ioc_eq_integral_Ioo' hν, integral_Ioc_eq_integral_Ioo' hν]
+  apply setIntegral_congr_fun measurableSet_Ioo
+  intro t ht
+  simp only [indicator_of_mem (show t ∈ Ioc 0 T from ⟨ht.1, ht.2.le.trans hx⟩),
+    indicator_of_mem (show x - t ∈ Ioc 0 T from
+      ⟨sub_pos.mpr ht.2, (sub_le_self x ht.1.le).trans hx⟩)]
 
 variable {μ : Measure ℝ} [SFinite μ] [μ.IsAddRightInvariant]
 
--- All singletons have the same mass, and almost every one has mass zero.
-local instance : NullSingletonClass μ := by
-  obtain ⟨y, hy⟩ := (Measure.ae_measure_singleton_eq_zero (μ := volume) μ).exists
-  refine ⟨fun x ↦ ?_⟩
-  rw [← measure_preimage_add_right μ (x - y) {x},
-    show (· + (x - y)) ⁻¹' {x} = {y} by ext z; simp]
-  exact hy
+attribute [local instance] Measure.nullSingletonClass_of_isAddRightInvariant
 
 /-- The values of the forward convolution on `(-∞, T]` depend only on the values of the two
 functions almost everywhere on `(0, T]`. -/
 theorem posConvolution_congr_ae (L : E →L[ℝ] E' →L[ℝ] F)
     (hf : f =ᵐ[μ.restrict (Ioc 0 T)] f') (hg : g =ᵐ[μ.restrict (Ioc 0 T)] g')
     (hx : x ≤ T) : posConvolution f g L μ x = posConvolution f' g' L μ x := by
-  rw [posConvolution_eq_convolution_indicator_Ioc f g L μ hx,
-    posConvolution_eq_convolution_indicator_Ioc f' g' L μ hx,
+  rw [posConvolution_eq_convolution_indicator_Ioc f g L μ hx (measure_singleton x),
+    posConvolution_eq_convolution_indicator_Ioc f' g' L μ hx (measure_singleton x),
     convolution_congr L ((ae_eq_restrict_iff_indicator_ae_eq measurableSet_Ioc).1 hf)
       ((ae_eq_restrict_iff_indicator_ae_eq measurableSet_Ioc).1 hg)]
 
-variable {ν : Measure ℝ} [SFinite ν] [NullSingletonClass ν]
+variable {ν : Measure ℝ} [SFinite ν]
 
 /-- The forward convolution of two functions that are integrable on `(0, T]` is integrable on
 `(0, T]`. -/
 theorem IntegrableOn.posConvolution
     (hf : IntegrableOn f (Ioc 0 T) ν) (hg : IntegrableOn g (Ioc 0 T) μ)
-    (L : E →L[ℝ] E' →L[ℝ] F) : IntegrableOn (posConvolution f g L ν) (Ioc 0 T) μ :=
-  (((integrable_indicator_iff measurableSet_Ioc).2 hf).convolution_integrand L
-    ((integrable_indicator_iff measurableSet_Ioc).2 hg)).integral_prod_left.integrableOn.congr_fun
-    (fun _ hx ↦ (posConvolution_eq_convolution_indicator_Ioc f g L ν hx.2).symm)
-    measurableSet_Ioc
+    (L : E →L[ℝ] E' →L[ℝ] F) : IntegrableOn (posConvolution f g L ν) (Ioc 0 T) μ := by
+  refine ((hf.integrable_indicator measurableSet_Ioc).convolution_integrand L
+    (hg.integrable_indicator measurableSet_Ioc)).integral_prod_left.integrableOn.congr ?_
+  filter_upwards [ae_restrict_mem measurableSet_Ioc,
+    ae_restrict_of_ae (Measure.ae_measure_singleton_eq_zero ν)] with x hx hν
+  exact (posConvolution_eq_convolution_indicator_Ioc f g L ν hx.2 hν).symm
 
-omit [NullSingletonClass ν] in
 private theorem ae_convolutionExistsAt_indicator_Ioc (L : E →L[ℝ] E' →L[ℝ] F)
     (hf : IntegrableOn f (Ioc 0 T) ν)
     (hg : IntegrableOn g (Ioc 0 T) μ) :
@@ -157,9 +154,9 @@ theorem posConvolution_add_left_ae (L : E →L[ℝ] E' →L[ℝ] F)
     ∀ᵐ x ∂μ.restrict (Ioc 0 T), posConvolution (fun t ↦ f t + f' t) g L ν x =
       posConvolution f g L ν x + posConvolution f' g L ν x := by
   filter_upwards [ae_convolutionExistsAt_indicator_Ioc L hf hg,
-    ae_convolutionExistsAt_indicator_Ioc L hf' hg, ae_restrict_mem measurableSet_Ioc]
-    with x h h' hx
-  simp only [posConvolution_eq_convolution_indicator_Ioc _ _ L ν hx.2]
+    ae_convolutionExistsAt_indicator_Ioc L hf' hg, ae_restrict_mem measurableSet_Ioc,
+    ae_restrict_of_ae (Measure.ae_measure_singleton_eq_zero ν)] with x h h' hx hν
+  simp only [posConvolution_eq_convolution_indicator_Ioc _ _ L ν hx.2 hν]
   rw [← h.add_distrib h', ← indicator_add', Pi.add_def]
 
 /-- The forward convolution of functions that are integrable on `(0, T]` is additive in the second
@@ -170,9 +167,9 @@ theorem posConvolution_add_right_ae (L : E →L[ℝ] E' →L[ℝ] F)
     ∀ᵐ x ∂μ.restrict (Ioc 0 T), posConvolution f (fun t ↦ g t + g' t) L ν x =
       posConvolution f g L ν x + posConvolution f g' L ν x := by
   filter_upwards [ae_convolutionExistsAt_indicator_Ioc L hf hg,
-    ae_convolutionExistsAt_indicator_Ioc L hf hg', ae_restrict_mem measurableSet_Ioc]
-    with x h h' hx
-  simp only [posConvolution_eq_convolution_indicator_Ioc _ _ L ν hx.2]
+    ae_convolutionExistsAt_indicator_Ioc L hf hg', ae_restrict_mem measurableSet_Ioc,
+    ae_restrict_of_ae (Measure.ae_measure_singleton_eq_zero ν)] with x h h' hx hν
+  simp only [posConvolution_eq_convolution_indicator_Ioc _ _ L ν hx.2 hν]
   rw [← h.distrib_add h', ← indicator_add', Pi.add_def]
 
 /-- **Associativity of the forward convolution on a bounded interval**: for functions that are
@@ -204,10 +201,10 @@ theorem posConvolution_assoc_ae [CompleteSpace F] [CompleteSpace F'']
   have hkw : k =ᵐ[μ.restrict (Ioc 0 T)] w := (indicator_ae_eq_restrict hs).symm
   have hfg : posConvolution f g L μ =ᵐ[μ.restrict (Ioc 0 T)] u ⋆[L, μ] v := by
     filter_upwards [ae_restrict_mem measurableSet_Ioc] with x hx
-    exact posConvolution_eq_convolution_indicator_Ioc f g L μ hx.2
+    exact posConvolution_eq_convolution_indicator_Ioc f g L μ hx.2 (measure_singleton x)
   have hgk : posConvolution g k L₄ μ =ᵐ[μ.restrict (Ioc 0 T)] v ⋆[L₄, μ] w := by
     filter_upwards [ae_restrict_mem measurableSet_Ioc] with x hx
-    exact posConvolution_eq_convolution_indicator_Ioc g k L₄ μ hx.2
+    exact posConvolution_eq_convolution_indicator_Ioc g k L₄ μ hx.2 (measure_singleton x)
   have huv : support (u ⋆[L, μ] v) ⊆ Ioi 0 :=
     posConvolution_eq_convolution L μ hu hv ▸ support_posConvolution_subset u v L μ
   have hvw : support (v ⋆[L₄, μ] w) ⊆ Ioi 0 :=
@@ -225,14 +222,16 @@ open ContinuousLinearMap (lsmul) in
 /-- If the vector-valued function `f` and scalar kernels `k` and `r` are all integrable on
 `(0, T]`, then `(f * k) * r = f * (k * r)` almost everywhere there, even if the target space
 is incomplete. -/
-theorem posConvolution_smul_assoc_ae {𝕜 V : Type*} [RCLike 𝕜]
+theorem IntegrableOn.posConvolution_lsmul_assoc_ae {𝕜 V : Type*} [RCLike 𝕜]
     [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedSpace 𝕜 V] [IsScalarTower ℝ 𝕜 V]
     {f : ℝ → V} {k r : ℝ → 𝕜}
     (hf : IntegrableOn f (Ioc 0 T) μ) (hk : IntegrableOn k (Ioc 0 T) μ)
     (hr : IntegrableOn r (Ioc 0 T) μ) :
     ∀ᵐ t ∂μ.restrict (Ioc 0 T),
-      posConvolution (posConvolution f k (lsmul ℝ 𝕜).flip μ) r (lsmul ℝ 𝕜).flip μ t =
-        posConvolution f (posConvolution k r (.mul ℝ 𝕜) μ) (lsmul ℝ 𝕜).flip μ t := by
+      MeasureTheory.posConvolution (MeasureTheory.posConvolution f k (lsmul ℝ 𝕜).flip μ)
+        r (lsmul ℝ 𝕜).flip μ t =
+      MeasureTheory.posConvolution f (MeasureTheory.posConvolution k r (.mul ℝ 𝕜) μ)
+        (lsmul ℝ 𝕜).flip μ t := by
   by_cases hE : CompleteSpace V
   · exact posConvolution_assoc_ae _ _ _ _ (fun a b c ↦ by simp [mul_smul, smul_comm b c]) hf hk hr
   · simp [posConvolution_of_not_completeSpace hE]

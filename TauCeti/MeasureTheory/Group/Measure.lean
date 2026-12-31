@@ -15,6 +15,7 @@ import Mathlib.MeasureTheory.Integral.Lebesgue.Map
 import TauCeti.MeasureTheory.Group.Arithmetic
 -- Proof-only: pushing a measure forward along a measurable embedding.
 import TauCeti.MeasureTheory.Measure.AEMeasurable
+import TauCeti.MeasureTheory.Measure.Decomposition.Atomic
 -- Proof-only: product-measure factor cancellation.
 import TauCeti.MeasureTheory.Measure.Prod
 -- Proof-only: an open subgroup has finite index in a compact subgroup.
@@ -291,6 +292,22 @@ theorem measureReal_singleton_eq_of_isMulLeftInvariant {G : Type*} [Group G] [Me
     [MeasurableMul G] (μ : Measure G) [μ.IsMulLeftInvariant] (x : G) :
     μ.real {x} = μ.real {1} := by
   rw [measureReal_def, measure_singleton_eq_of_isMulLeftInvariant, measureReal_def]
+
+/-- An s-finite right-invariant measure on an uncountable group with measurable singletons
+gives every point mass zero. -/
+@[to_additive /-- An s-finite right-invariant measure on an uncountable additive group with
+measurable singletons gives every point mass zero. -/]
+theorem nullSingletonClass_of_isMulRightInvariant {G : Type*} [Group G] [Uncountable G]
+    [MeasurableSpace G] [MeasurableSingletonClass G]
+    (μ : Measure G) [SFinite μ] [μ.IsMulRightInvariant] : NullSingletonClass μ := by
+  refine ⟨fun x ↦ ?_⟩
+  by_contra hx
+  apply Set.not_countable_univ (α := G)
+  refine μ.countable_positiveSingletons.mono fun y _ ↦ ?_
+  rw [mem_positiveSingletons_iff]
+  have h := map_mul_right_eq_self μ (x⁻¹ * y)
+  rwa [← h, map_apply_of_aemeasurable (aemeasurable_of_map_eq_self h) (measurableSet_singleton y),
+    Set.preimage_mul_right_singleton, mul_inv_rev, inv_inv, mul_inv_cancel_left]
 
 /-- For a measure `μ` invariant under translation and a measurable set `K`, the measure of
 `K − {x, y} = (K − x) ∪ (K − y)` and that of the overlap `K ∩ (K + (x − y))` add up to
