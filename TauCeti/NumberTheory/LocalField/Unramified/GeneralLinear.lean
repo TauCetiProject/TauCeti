@@ -16,7 +16,7 @@ import TauCeti.GroupTheory.Index.Pi
 import TauCeti.GroupTheory.Index.Sup.Disjoint
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Index
 import TauCeti.GroupTheory.NoncommPiCoprod.Basic
-import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.CompactElements
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.GeneratedByCompactSubgroups
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Scalar
 
 /-!

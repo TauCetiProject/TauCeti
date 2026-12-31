@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Group.Matrix
-public import TauCeti.Topology.Algebra.Group.CompactElements
+public import TauCeti.Topology.Algebra.Group.GeneratedByCompactSubgroups
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Quasisimple
 
 /-!

@@ -6,14 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LocalField.Units.Decomposition
-public import TauCeti.Topology.Algebra.Group.CompactElements
+public import TauCeti.Topology.Algebra.Group.GeneratedByCompactSubgroups
 
 /-!
 # Compact elements of the multiplicative group of a local field
 
 Let `K` be a nonarchimedean local field. The group `U(K,0) = 𝒪[K]ˣ` is compact, and the normalized
 valuation `Kˣ → ℤ`, whose kernel it is, is trivial on compact elements because `ℤ` is discrete and
-torsion-free. So the compact elements of `Kˣ` are the units of the valuation ring.
+torsion-free. So the compact elements of `Kˣ` are the units of the valuation ring. Since `Kˣ` is
+commutative, these elements are the whole subgroup `TauCeti.generatedByCompactSubgroups Kˣ`.
 
 ## Main results
 
