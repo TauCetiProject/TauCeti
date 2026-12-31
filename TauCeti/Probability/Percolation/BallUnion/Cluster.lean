@@ -55,13 +55,13 @@ configurations.
   `MeasureTheory.Measure.measurable_clusterVolume`,
   `MeasureTheory.Measure.measurable_clusterBallCount`: the measurability of the events and
   quantities above.
+* `MeasureTheory.Measure.ball_half_subset_originCluster`,
+  `MeasureTheory.Measure.ofReal_le_clusterDiam`: one ball of radius `ρ ≥ R` centred in
+  `ball 0 (ρ / 2)` puts `ball 0 (R / 2)` in the cluster, whose diameter is then at least `R`.
 * `MeasureTheory.Measure.originCluster_subset_closedBall`,
   `MeasureTheory.Measure.clusterVolume_le_clusterDiam_pow_mul`: a cluster of finite diameter `D`
   lies in the closed ball of radius `D` about the origin, and in dimension `d` the volume of the
   cluster is at most `D ^ d` times that of the unit ball.
-* `MeasureTheory.Measure.ball_half_subset_originCluster`,
-  `MeasureTheory.Measure.ofReal_le_clusterDiam`: one ball of radius `ρ ≥ R` centred in
-  `ball 0 (ρ / 2)` puts `ball 0 (R / 2)` in the cluster, whose diameter is then at least `R`.
 
 ## References
 
