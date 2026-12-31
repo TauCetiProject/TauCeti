@@ -49,8 +49,8 @@ substitution rescales the parameter, and multiplying the kernel by a complex pow
 * `TauCeti.mellin_indicator_Ioi`, `TauCeti.mellin_indicator_Ici`: the Mellin transform of an
   open or closed upper-tail indicator is the upper Mellin integral.
 * `TauCeti.hasMellin_indicator_Ici_one`, `TauCeti.not_mellinConvergent_indicator_Ici_one`,
-  `TauCeti.mellinConvergent_neg_iff_integrable_exp_mul`, `TauCeti.mellin_ofReal_neg_eq_integral`:
-  the Mellin transform of the indicator of `[1, ∞)`, and real functions under `t = e^s`.
+  `TauCeti.mellinConvergent_iff_integrable_exp_pos_smul`, `TauCeti.mellin_eq_integral_exp_pos_smul`:
+  the Mellin transform of the indicator of `[1, ∞)`, and general functions under `t = e^v`.
 * `Complex.hasMellin_cpow_Ioi`: the Mellin transform of `t ^ a` restricted to `(1, ∞)` is
   `-1 / (s + a)` for `Re s + Re a < 0`.
 * `TauCeti.norm_mellin_indicator_Ioi_le_integral_rpow_mul_norm`: the norm of the upper Mellin
@@ -819,44 +819,29 @@ theorem mellin_eq_integral_exp_smul (f : ℝ → E) (s : ℂ) :
         exact h.symm
     _ = _ := by simp only [exp_smul_cpow_smul_comp_neg]
 
-/-- For a real function `k` and real order `q`, the Mellin transform at `-q` converges
-absolutely exactly when `s ↦ e^{-q s} k(e^s)` is integrable on `ℝ`, under `t = e^s`. -/
-theorem mellinConvergent_neg_iff_integrable_exp_mul (k : ℝ → ℝ) (q : ℝ) :
-    MellinConvergent (fun t ↦ (k t : ℂ)) (-(q : ℂ)) ↔
-      Integrable (fun s ↦ Real.exp (-q * s) * k (Real.exp s)) := by
-  rw [show (-(q : ℂ)) = ((-q : ℝ) : ℂ) by simp, mellinConvergent_ofReal_iff_integrable_exp_smul]
-  have hfun :
-      (fun u : ℝ ↦ Real.exp (-(-q) * u) • (k (Real.exp (-u)) : ℂ)) =
-        fun u ↦ ((Real.exp (q * u) * k (Real.exp (-u)) : ℝ) : ℂ) := by
-    ext u
-    simp [real_smul, ofReal_mul, ofReal_exp, neg_neg]
-  rw [hfun]
-  refine (Integrable.iff_ofReal (𝕜 := ℂ)).symm.trans ?_
-  rw [← integrable_comp_mul_left_iff
-    (fun s : ℝ ↦ Real.exp (-q * s) * k (Real.exp s)) (R := (-1 : ℝ)) (by norm_num)]
-  congr! 1
-  ext u
-  simp [mul_neg]
-  rfl -- Both sides are the same product.
+/-- Under the substitution `t = e^v`, absolute Mellin convergence of `f` at `s` is
+integrability of `v ↦ e^{sv} f(e^v)` on the real line. -/
+theorem mellinConvergent_iff_integrable_exp_pos_smul (f : ℝ → E) (s : ℂ) :
+    MellinConvergent f s ↔ Integrable (fun v : ℝ ↦ cexp (s * v) • f (Real.exp v)) := by
+  have hfun : (fun v : ℝ ↦ cexp (-s * ((-1 * v : ℝ) : ℂ)) • f (Real.exp (-(-1 * v)))) =
+      fun v : ℝ ↦ cexp (s * v) • f (Real.exp v) := by
+    funext v
+    simp only [neg_neg, ofReal_neg, neg_mul, mul_neg, one_mul]
+  rw [mellinConvergent_iff_integrable_exp_smul, ← hfun]
+  exact (integrable_comp_mul_left_iff
+    (fun u : ℝ ↦ cexp (-s * u) • f (Real.exp (-u))) (R := (-1 : ℝ)) (by norm_num)).symm
 
-/-- For a real function `k` and real order `q`, the Mellin transform at `-q` equals
-`∫_ℝ e^{-q s} k(e^s) ds` in `ℂ`, with no convergence hypothesis. -/
-theorem mellin_ofReal_neg_eq_integral (k : ℝ → ℝ) (q : ℝ) :
-    mellin (fun t ↦ (k t : ℂ)) (-(q : ℂ)) =
-      ∫ s : ℝ, ((Real.exp (-q * s) * k (Real.exp s) : ℝ) : ℂ) := by
-  rw [mellin_eq_integral_exp_smul]
-  have hfun : (fun u : ℝ ↦ cexp (-(-(q : ℂ)) * u) • (k (Real.exp (-u)) : ℂ)) =
-      fun u ↦ ((Real.exp (q * u) * k (Real.exp (-u)) : ℝ) : ℂ) := by
-    ext u
-    simp only [smul_eq_mul, neg_neg]
-    rw [← ofReal_mul, ← ofReal_exp, ← ofReal_mul]
+/-- The Mellin transform in logarithmic coordinates `t = e^v`:
+`𝓜f(s) = ∫_ℝ e^{sv} f(e^v) dv`. -/
+theorem mellin_eq_integral_exp_pos_smul (f : ℝ → E) (s : ℂ) :
+    mellin f s = ∫ v : ℝ, cexp (s * v) • f (Real.exp v) := by
+  rw [mellin_eq_integral_exp_smul,
+    ← integral_neg_eq_self (fun u : ℝ ↦ cexp (-s * u) • f (Real.exp (-u)))]
+  have hfun : (fun v : ℝ ↦ cexp (-s * ((-v : ℝ) : ℂ)) • f (Real.exp (-(-v)))) =
+      fun v : ℝ ↦ cexp (s * v) • f (Real.exp v) := by
+    funext v
+    simp only [neg_neg, ofReal_neg, neg_mul, mul_neg]
   rw [hfun]
-  have h := Measure.integral_comp_mul_left
-    (fun u : ℝ ↦ ((Real.exp (q * u) * k (Real.exp (-u)) : ℝ) : ℂ)) (-1)
-  rw [inv_neg, inv_one, abs_neg, abs_one, one_smul] at h
-  rw [← h]
-  refine integral_congr_ae (Filter.Eventually.of_forall fun s ↦ ?_)
-  simp [mul_comm]
 
 /-- If the Mellin transform of `f` converges absolutely at `1 - s`, then that of
 `t ↦ t⁻¹ f(t⁻¹)` converges absolutely at `s`. -/
