@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.AbelianVariety.End.Basic
 public import TauCeti.AlgebraicGeometry.AbelianVariety.TangentSpace
 public import TauCeti.LinearAlgebra.ExteriorPower.PairingDual
 public import TauCeti.LinearAlgebra.ExteriorPower.WedgePairing
+import TauCeti.AlgebraicGeometry.AbelianVariety.End.TangentSpace
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
 /-!
@@ -35,6 +37,9 @@ In degree `n = dim A`, these are the invariant volume forms of `A`.
   the same dimension.
 * `AbelianVariety.cotangentSpaceMap_apply`, `AbelianVariety.cotangentSpaceMap_toCotangent`: the
   pullback of cotangent vectors is induced by the pullback of germs at zero.
+* `AbelianVariety.cotangentSpaceMap_mulBy`, `AbelianVariety.map_cotangentSpaceMap_mulBy`: pulling
+  back along multiplication by `m` is multiplication by `m` on the cotangent space, and by `mⁿ` on
+  its `n`-th exterior power.
 * `AbelianVariety.exteriorPower_cotangentSpace_eq_zero_of_finrank_lt`: the exterior powers of the
   cotangent space vanish above the dimension of the tangent space.
 * `AbelianVariety.exteriorPowerCotangentEquiv_map`: pulling back along a homomorphism corresponds
@@ -129,6 +134,24 @@ theorem cotangentSpaceMap_comp (f : A ⟶ B) (g : B ⟶ C) :
       LinearMap.comp_apply, tangentSpaceEquivDual_tangentSpaceMap_apply,
       tangentSpaceEquivDual_tangentSpaceMap_apply]
 
+/-- The pullback of cotangent vectors along multiplication by `m` is multiplication by `m`. -/
+@[simp]
+theorem cotangentSpaceMap_mulBy (A : AbelianVariety K) (m : ℤ) :
+    cotangentSpaceMap (mulBy A m) = m • LinearMap.id :=
+  LinearMap.ext fun x ↦ cotangentSpace_ext fun v ↦ by
+    rw [← tangentSpaceEquivDual_tangentSpaceMap_apply, tangentSpaceMap_mulBy_apply, map_zsmul,
+      LinearMap.smul_apply, LinearMap.smul_apply, LinearMap.id_apply, map_zsmul]
+
+/-- **Pullback along multiplication by `m` on exterior powers**: `[m]^* ω = mⁿ ω` for `ω` in the
+`n`-th exterior power of the cotangent space. In degree `n = dim A` these are the invariant volume
+forms of `A`. -/
+-- Not `@[simp]`: `cotangentSpaceMap_mulBy` already simplifies the left-hand side.
+theorem map_cotangentSpaceMap_mulBy (A : AbelianVariety K) (m : ℤ) (n : ℕ) :
+    map n (cotangentSpaceMap (mulBy A m)) = m ^ n • LinearMap.id := by
+  rw [cotangentSpaceMap_mulBy, ← Int.cast_smul_eq_zsmul K, map_smul_eq_pow_smul, map_id,
+    ← Int.cast_pow]
+  exact LinearMap.ext fun x ↦ Int.cast_smul_eq_zsmul K (m ^ n) x
+
 /-! ### Exterior powers of the cotangent space as alternating forms -/
 
 variable (A) in
@@ -145,8 +168,10 @@ wedge product of the tangent vectors, regarded as functionals. -/
 theorem exteriorPowerCotangentEquiv_apply {n : ℕ} (ω : ⋀[K]^n A.CotangentSpace)
     (v : Fin n → A.TangentSpace) :
     A.exteriorPowerCotangentEquiv n ω v =
-      pairingDual K A.CotangentSpace n (ιMulti K n (A.tangentSpaceEquivDual ∘ v)) ω :=
-  toDualAlternatingEquiv_apply ω (A.tangentSpaceEquivDual ∘ v)
+      pairingDual K A.CotangentSpace n (ιMulti K n (A.tangentSpaceEquivDual ∘ v)) ω := by
+  rw [exteriorPowerCotangentEquiv, LinearEquiv.trans_apply, AlternatingMap.domLCongr_apply,
+    LinearEquiv.symm_symm, AlternatingMap.compLinearMap_apply, toDualAlternatingEquiv_apply]
+  simp only [LinearEquiv.coe_toLinearMap, Function.comp_def]
 
 /-- The alternating form of `ω₁ ∧ ⋯ ∧ ωₙ` is `(v₁, …, vₙ) ↦ det ⟨vⱼ, ωᵢ⟩`. -/
 @[simp]

@@ -69,20 +69,21 @@ theorem IsIsogeny.faltingsForm_map {f : A ⟶ B} (hf : IsIsogeny f) {n : ℕ}
       (Nat.cast_ne_zero.2 (AbelianVariety.deg_pos hf').ne')
     exact (LinearEquiv.bijective _).comp (hd.comp (LinearEquiv.bijective _))
   let F := LinearEquiv.ofBijective _ hbij
+  have hF : F.toLinearMap = hA.linearLift hB (toOverHom f) :=
+    LinearMap.ext fun v ↦ LinearEquiv.ofBijective_apply _ v
   have hpull (x : ⋀[ℂ]^n B.toAbelianVariety.CotangentSpace) :
       uniformizationFormEquiv hA n
           (map n (AbelianVariety.cotangentSpaceMap (toAbelianVarietyHom f)) x) =
         (uniformizationFormEquiv hB n x).compLinearMap F.toLinearMap := by
     ext v
-    rw [uniformizationFormEquiv_apply, AbelianVariety.exteriorPowerCotangentEquiv_map,
+    rw [hF, uniformizationFormEquiv_apply, AbelianVariety.exteriorPowerCotangentEquiv_map,
       AlternatingMap.compLinearMap_apply, AlternatingMap.compLinearMap_apply,
       uniformizationFormEquiv_apply]
     exact congrArg _ (funext fun i ↦
       (toAbelianVarietyTangentSpaceEquiv_linearLift hA hB f (v i)).symm)
-  have hF : F.toLinearMap = hA.linearLift hB (toOverHom f) :=
-    LinearMap.ext fun v ↦ LinearEquiv.ofBijective_apply _ v
-  have hle : A.periodLattice ≤ B.periodLattice.comap (F.toLinearMap.restrictScalars ℤ) :=
-    fun v hv ↦ hA.linearLift_mem_ker hB (toOverHom f) hv
+  have hle : A.periodLattice ≤ B.periodLattice.comap (F.toLinearMap.restrictScalars ℤ) := by
+    rw [hF]
+    exact fun v hv ↦ hA.linearLift_mem_ker hB (toOverHom f) hv
   rw [faltingsForm_def, faltingsForm_def, hpull, hpull, topFormInner_compLinearMap F hle,
     hF, hf.relIndex_periodLattice_eq_deg]
 

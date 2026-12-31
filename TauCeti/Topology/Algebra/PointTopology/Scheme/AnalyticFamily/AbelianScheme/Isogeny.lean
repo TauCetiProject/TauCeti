@@ -11,7 +11,7 @@ public import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.Abeli
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.AlgebraicGeometry.AbelianScheme.Isogeny.QuasiInverse
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Etale
-import TauCeti.Topology.Algebra.PointTopology.Scheme.AbelianScheme.AbelianVariety
+import TauCeti.Topology.Algebra.PointTopology.Scheme.AbelianScheme.Isogeny
 
 /-!
 # Isogenies of complex abelian schemes on period lattices
@@ -26,8 +26,6 @@ of the kernel of `A(ℂ) → B(ℂ)`.
 
 * `TauCeti.AlgebraicGeometry.AbelianScheme.IsIsogeny.exists_periodLatticeMap_comp_eq_deg_zsmul`: an
   isogeny is invertible up to its degree on the period lattices.
-* `TauCeti.AlgebraicGeometry.AbelianScheme.IsIsogeny.natCard_ker_mapMonoidHom_eq_deg`: the kernel of
-  an isogeny on complex points has `deg f` elements.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.IsIsogeny.relIndex_periodLattice_eq_deg`: the index of
   the period lattices under an isogeny is its degree.
 -/
@@ -56,24 +54,6 @@ theorem IsIsogeny.exists_periodLatticeMap_comp_eq_deg_zsmul {f : A ⟶ B} (hf : 
   · rw [← periodLatticeMap_comp, periodLatticeMap_eq_zsmul_iff, h₁]
   · rw [← periodLatticeMap_comp, periodLatticeMap_eq_zsmul_iff, h₂]
 
-/-- **The kernel of an isogeny on complex points** has as many elements as the degree. -/
-theorem IsIsogeny.natCard_ker_mapMonoidHom_eq_deg {f : A ⟶ B} (hf : IsIsogeny f) :
-    Nat.card (mapMonoidHom (R := ℂ) (toOverHom f)).ker =
-      AbelianVariety.deg (toAbelianVarietyHom f) := by
-  have hf' := (isIsogeny_toAbelianVarietyHom_iff f).2 hf
-  have := hf'.etale_of_charZero
-  rw [← hf'.natCard_ker_eq_deg ℂ]
-  refine (Nat.card_congr (Equiv.subtypeEquiv
-    (Additive.ofMul.trans ((A.pointsEquiv ℂ).toEquiv.trans Additive.toMul)) fun P ↦ ?_)).symm
-  -- The identification of the points is natural in `f`, so it matches the two kernels.
-  have key : AbelianVariety.Points.mapHom ℂ (toAbelianVarietyHom f) (.ofMul P) = 0 ↔
-      (mapMonoidHom (R := ℂ) (toOverHom f)).toAdditive (A.pointsEquiv ℂ (.ofMul P)) = 0 := by
-    rw [← pointsEquiv_mapHom, EmbeddingLike.map_eq_zero_iff (f := B.pointsEquiv ℂ)]
-  rw [← toMul_eq_one, AbelianVariety.Points.toMul_mapHom, toMul_ofMul,
-    MonoidHom.toAdditive_apply_apply, ofMul_eq_zero] at key
-  simpa only [MonoidHom.mem_ker, IsMonHom.monoidHom_apply, Equiv.trans_apply,
-    AddEquiv.toEquiv_eq_coe, AddEquiv.coe_toEquiv] using key
-
 /-- **The index of the period lattices under an isogeny is its degree**: the period lattice of `A`
 has index `deg f` in the preimage of the period lattice of `B` under the `ℂ`-linear lift of `f` to
 the uniformising spaces. -/
@@ -82,6 +62,7 @@ theorem IsIsogeny.relIndex_periodLattice_eq_deg {f : A ⟶ B} (hf : IsIsogeny f)
         (B.periodLattice.comap ((A.isUniformization_uniformization.linearLift
           B.isUniformization_uniformization (toOverHom f)).restrictScalars ℤ)).toAddSubgroup =
       AbelianVariety.deg (toAbelianVarietyHom f) := by
+  have := ((isIsogeny_toAbelianVarietyHom_iff f).2 hf).etale_of_charZero
   have h : (B.periodLattice.comap ((A.isUniformization_uniformization.linearLift
       B.isUniformization_uniformization (toOverHom f)).restrictScalars ℤ)).toAddSubgroup =
       B.uniformization.ker.comap (A.isUniformization_uniformization.linearLift
@@ -91,6 +72,6 @@ theorem IsIsogeny.relIndex_periodLattice_eq_deg {f : A ⟶ B} (hf : IsIsogeny f)
       mem_periodLattice_iff, AddSubgroup.mem_comap, LinearMap.toAddMonoidHom_coe,
       AddMonoidHom.mem_ker]
   rw [h, AddSubgroup.toIntSubmodule_toAddSubgroup, IsUniformization.relIndex_ker_linearLift,
-    hf.natCard_ker_mapMonoidHom_eq_deg]
+    hf.natCard_ker_mapMonoidHom_eq_deg ℂ]
 
 end TauCeti.AlgebraicGeometry.AbelianScheme

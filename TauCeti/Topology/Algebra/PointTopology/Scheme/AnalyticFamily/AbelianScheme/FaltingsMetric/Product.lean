@@ -123,7 +123,6 @@ theorem faltingsForm_prod {m n : ℕ}
     ext z
     exact ((hΛ (F.symm z)).trans (by rw [F.apply_symm_apply])).symm
   have := (A.prod B).discreteTopology_periodLattice
-  have := (A.prod B).isZLattice_periodLattice
   rw [faltingsForm_def, faltingsForm_def, faltingsForm_def,
     ← topFormInner_compLinearMap_of_eq F.symm hΛ',
     topFormInner_prod _ finSumFinEquiv (hval α β) (hval α' β')]

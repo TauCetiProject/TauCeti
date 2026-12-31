@@ -29,6 +29,7 @@ open MeasureTheory Module
 namespace ZLattice
 
 /-- **The covolume of a product of lattices** is the product of their covolumes. -/
+@[simp]
 theorem covolume_prod {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F]
     [NormedSpace ℝ F] [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F]

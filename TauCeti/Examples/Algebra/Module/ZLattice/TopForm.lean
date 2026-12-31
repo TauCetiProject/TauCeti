@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.ZLattice.TopForm
-public import TauCeti.Algebra.Module.ZLattice.PeriodMatrix
 
 /-!
 # Tests for the hermitian form of a lattice on top-degree forms
@@ -34,15 +33,17 @@ theorem topFormInner_det (τ : Matrix (Fin 1) (Fin 1) ℂ) (hτ : (τ.map Comple
     covolume_span_normalizedPeriodBasis, Basis.det_self, map_one, one_mul]
 
 /-- For the lattice `ℤ + iℤ`, the form `dz` has squared norm `1`. -/
-example (hτ : ((!![Complex.I] : Matrix (Fin 1) (Fin 1) ℂ).map Complex.im).det ≠ 0) :
-    topFormInner (Fin 1) (Submodule.span ℤ (Set.range (normalizedPeriodBasis !![Complex.I] hτ)))
+example :
+    topFormInner (Fin 1)
+      (Submodule.span ℤ (Set.range (normalizedPeriodBasis !![Complex.I] (by simp))))
       (Pi.basisFun ℂ (Fin 1)).det (Pi.basisFun ℂ (Fin 1)).det = 1 := by
   rw [topFormInner_det]
   simp
 
 /-- For the lattice `ℤ + 2iℤ`, the form `dz` has squared norm `2`. -/
-example (hτ : ((!![2 * Complex.I] : Matrix (Fin 1) (Fin 1) ℂ).map Complex.im).det ≠ 0) :
-    topFormInner (Fin 1) (Submodule.span ℤ (Set.range (normalizedPeriodBasis !![2 * Complex.I] hτ)))
+example :
+    topFormInner (Fin 1)
+      (Submodule.span ℤ (Set.range (normalizedPeriodBasis !![2 * Complex.I] (by simp))))
       (Pi.basisFun ℂ (Fin 1)).det (Pi.basisFun ℂ (Fin 1)).det = 2 := by
   rw [topFormInner_det]
   simp

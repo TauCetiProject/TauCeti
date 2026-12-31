@@ -90,15 +90,17 @@ theorem uniformizationFormEquiv_eq_compLinearMap (h : IsUniformization e) {n : �
     (α : ⋀[ℂ]^n A.toAbelianVariety.CotangentSpace) :
     uniformizationFormEquiv h n α =
       (A.toAbelianVariety.exteriorPowerCotangentEquiv n α).compLinearMap
-        (toAbelianVarietyTangentSpaceEquiv h).toLinearMap :=
-  (rfl)
+        (toAbelianVarietyTangentSpaceEquiv h).toLinearMap := by
+  rw [uniformizationFormEquiv, LinearEquiv.trans_apply, AlternatingMap.domLCongr_apply,
+    LinearEquiv.symm_symm]
 
 @[simp]
 theorem uniformizationFormEquiv_apply (h : IsUniformization e) {n : ℕ}
     (α : ⋀[ℂ]^n A.toAbelianVariety.CotangentSpace) (v : Fin n → V) :
     uniformizationFormEquiv h n α v = A.toAbelianVariety.exteriorPowerCotangentEquiv n α
-      fun i ↦ toAbelianVarietyTangentSpaceEquiv h (v i) :=
-  (rfl)
+      fun i ↦ toAbelianVarietyTangentSpaceEquiv h (v i) := by
+  simp only [uniformizationFormEquiv_eq_compLinearMap, AlternatingMap.compLinearMap_apply,
+    LinearEquiv.coe_toLinearMap]
 
 end Uniformization
 
@@ -274,6 +276,6 @@ theorem faltingsForm_self_eq_inv_two_pow_mul_norm_wedgeConj {n : ℕ}
       LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
   rw [faltingsForm_def, topFormInner_self_eq_inv_two_pow_mul_norm_wedgeConj A.periodLattice l',
     Fintype.card_fin, hl,
-    ← AlternatingMap.wedgeConj_compLinearMap, uniformizationFormEquiv_eq_compLinearMap]
+    ← AlternatingMap.wedgeConj_compLinearMap_apply, uniformizationFormEquiv_eq_compLinearMap]
 
 end TauCeti.AlgebraicGeometry.AbelianScheme

@@ -159,14 +159,16 @@ theorem _root_.ZLattice.volume_image_eq_measure_div_covolume (L : Submodule ℤ 
     ENNReal.mul_div_cancel_right (ZSpan.measure_fundamentalDomain_ne_zero _) hfin.ne]
 
 /-- **The covolume of a sublattice is the index times the covolume of the lattice**, for any Haar
-measure. This is Mathlib's `ZLattice.covolume_div_covolume_eq_relIndex'` without an inner product
-and for an arbitrary Haar measure. -/
+measure. The discrete `ℤ`-submodule `L₂` is full because it contains `L₁`. This is Mathlib's
+`ZLattice.covolume_div_covolume_eq_relIndex'` without an inner product and for an arbitrary Haar
+measure. -/
 theorem _root_.ZLattice.covolume_eq_relIndex_mul_covolume {L₁ L₂ : Submodule ℤ E}
-    [DiscreteTopology L₁] [IsZLattice ℝ L₁] [DiscreteTopology L₂] [IsZLattice ℝ L₂] (h : L₁ ≤ L₂)
+    [DiscreteTopology L₁] [IsZLattice ℝ L₁] [DiscreteTopology L₂] (h : L₁ ≤ L₂)
     (μ : Measure E := by volume_tac) [μ.IsAddHaarMeasure] :
     ZLattice.covolume L₁ μ =
       L₁.toAddSubgroup.relIndex L₂.toAddSubgroup * ZLattice.covolume L₂ μ := by
   classical
+  have : IsZLattice ℝ L₂ := IsZLattice.of_le h
   let b₂ := Free.chooseBasis ℤ L₂
   let b₁ : Basis (Free.ChooseBasisIndex ℤ L₂) ℤ L₁ := (Free.chooseBasis ℤ L₁).reindex <|
     Fintype.equivOfCardEq <| by
@@ -196,8 +198,7 @@ theorem _root_.ZLattice.covolume_le_covolume_of_le {L₁ L₂ : Submodule ℤ E}
     [IsZLattice ℝ L₁] [DiscreteTopology L₂] (h : L₁ ≤ L₂) (μ : Measure E := by volume_tac)
     [μ.IsAddHaarMeasure] :
     ZLattice.covolume L₂ μ ≤ ZLattice.covolume L₁ μ := by
-  have : IsZLattice ℝ L₂ :=
-    ⟨eq_top_iff.2 (IsZLattice.span_top (K := ℝ) (L := L₁) ▸ span_mono h)⟩
+  have : IsZLattice ℝ L₂ := IsZLattice.of_le h
   have h₁ := ZLattice.covolume_eq_relIndex_mul_covolume h μ
   -- The index is nonzero because the covolume of `L₁` is positive.
   have h₀ : L₁.toAddSubgroup.relIndex L₂.toAddSubgroup ≠ 0 := fun h₀ ↦

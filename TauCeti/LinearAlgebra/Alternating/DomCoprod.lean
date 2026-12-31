@@ -24,8 +24,10 @@ factor, is `ContinuousAlternatingMap.pairedWedge_apply_append_of_forall`.
 ## Main results
 
 * `AlternatingMap.domCoprod_apply_sumElim`: the value `a u ⊗ b v`.
-* `AlternatingMap.mul'_domCoprod_det_fst_snd`: the exterior product of the determinants of two
-  blocks of rows is the determinant of the matrix with these rows.
+* `AlternatingMap.mul'_domCoprod_apply_eq_mul`: exterior products of forms with values in an algebra
+  are proportional if the products of values on all shuffles are.
+* `Matrix.mul'_domCoprod_det_fst_snd`: the exterior product of the determinants of two blocks of
+  rows is the determinant of the matrix with these rows.
 -/
 
 public section
@@ -61,12 +63,38 @@ theorem domCoprod_apply_sumElim (a : M [⋀^ιa]→ₗ[R] N₁) (b : M [⋀^ιb]
   have h0 : a (fun i ↦ Sum.elim u v (σ (.inl i))) = 0 := h _ i j (by simp [hij])
   simp [domCoprod.summand_mk'', h0]
 
+/-- **Comparison of exterior products.** Let `a`, `b` and `a'`, `b'` be alternating forms with
+values in an algebra `S`, possibly linear over different rings. If for every permutation `σ` the
+products of the values of `a` and `b` on the vectors `w ∘ σ` are `c` times those of `a'` and `b'` on
+the vectors `w' ∘ σ`, then the exterior product of `a` and `b` on `w` is `c` times that of `a'` and
+`b'` on `w'`. -/
+theorem mul'_domCoprod_apply_eq_mul {R' S M' : Type*} [CommSemiring R'] [CommRing S] [Algebra R S]
+    [Algebra R' S] [AddCommMonoid M'] [Module R' M'] {a : M [⋀^ιa]→ₗ[R] S} {b : M [⋀^ιb]→ₗ[R] S}
+    {a' : M' [⋀^ιa]→ₗ[R'] S} {b' : M' [⋀^ιb]→ₗ[R'] S} {w : ιa ⊕ ιb → M} {w' : ιa ⊕ ιb → M'} {c : S}
+    (h : ∀ σ : Perm (ιa ⊕ ιb), a (fun i ↦ w (σ (.inl i))) * b (fun j ↦ w (σ (.inr j))) =
+      c * (a' (fun i ↦ w' (σ (.inl i))) * b' fun j ↦ w' (σ (.inr j)))) :
+    LinearMap.mul' R S (a.domCoprod b w) = c * LinearMap.mul' R' S (a'.domCoprod b' w') := by
+  simp only [domCoprod_apply, _root_.sum_apply, map_sum, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun σ _ ↦ ?_
+  induction σ using Quotient.inductionOn with | h σ
+  simp only [domCoprod.summand_mk'', _root_.smul_apply, MultilinearMap.domDomCongr_apply,
+    MultilinearMap.domCoprod_apply, coe_multilinearMap, Units.smul_def, map_zsmul,
+    LinearMap.mul'_apply, h σ, mul_smul_comm]
+
+end AlternatingMap
+
+namespace Matrix
+
+open AlternatingMap
+
+variable {ιa ιb S : Type*} [Fintype ιa] [Fintype ιb] [DecidableEq ιa] [DecidableEq ιb]
+  [CommRing S]
+
 /-- **The exterior product of two determinants is a determinant.** For matrices `P` and `Q` whose
 rows are the two blocks of rows of a square matrix, the exterior product of the determinant of the
 coordinates in the first block and the determinant of the coordinates in the second one, evaluated
 on the columns, is the determinant of the square matrix. -/
-theorem mul'_domCoprod_det_fst_snd {S : Type*} [CommRing S] (P : Matrix ιa (ιa ⊕ ιb) S)
-    (Q : Matrix ιb (ιa ⊕ ιb) S) :
+theorem mul'_domCoprod_det_fst_snd (P : Matrix ιa (ιa ⊕ ιb) S) (Q : Matrix ιb (ιa ⊕ ιb) S) :
     LinearMap.mul' S S
       (((Pi.basisFun S ιa).det.compLinearMap (LinearMap.fst S (ιa → S) (ιb → S))).domCoprod
         ((Pi.basisFun S ιb).det.compLinearMap (LinearMap.snd S (ιa → S) (ιb → S)))
@@ -86,10 +114,9 @@ theorem mul'_domCoprod_det_fst_snd {S : Type*} [CommRing S] (P : Matrix ιa (ιa
       exact (Pi.basisFun S ιa).det.map_coord_zero i (by simp [hw])
   have hD := eq_smul_basis_det E ((LinearMap.mul' S S).compAlternatingMap (D₁.domCoprod D₂))
   rw [h1, one_smul] at hD
-  refine (congrArg (· fun k ↦ (P.col k, Q.col k)) hD).trans ?_
-  rw [Basis.det_apply]
+  rw [← LinearMap.compAlternatingMap_apply, hD, Basis.det_apply]
   congr 1
   ext k l
   rcases k with k | k <;> simp [E, Basis.toMatrix_apply]
 
-end AlternatingMap
+end Matrix
