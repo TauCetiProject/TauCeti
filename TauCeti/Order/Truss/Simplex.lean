@@ -258,7 +258,6 @@ lemma length_eq (X : TBord) : length X = Fintype.card X.truss.sing :=
   (rfl)
 
 /-- The open 1-truss `𝕋(2k + 1, 1)` has length `k`. -/
-@[simp]
 lemma length_openOfCard (k : ℕ) : length (openOfCard k) = k := by
   have h : Fintype.card (openOfCard k).Carrier = 2 * k + 1 := Coord.card
   simpa [length] using (openOfCard k).truss.card_sing_of_card_eq (isOpen_openOfCard k) h
@@ -304,7 +303,6 @@ def ofLength (k : ℕ) : Open :=
 lemma ofLength_obj (k : ℕ) : (ofLength k).obj = openOfCard k :=
   (rfl)
 
-@[simp]
 lemma length_ofLength (k : ℕ) : length (ofLength k).obj = k :=
   length_openOfCard k
 
