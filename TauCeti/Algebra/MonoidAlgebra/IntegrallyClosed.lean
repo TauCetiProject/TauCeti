@@ -14,6 +14,7 @@ import Mathlib.RingTheory.Bialgebra.MonoidAlgebra
 import TauCeti.Algebra.MonoidAlgebra.Finite
 import TauCeti.Algebra.MonoidAlgebra.Polynomial
 import TauCeti.Algebra.MvPolynomial.Laurent.IntegrallyClosed
+import TauCeti.RingTheory.Flat.NonZeroDivisors
 import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
 import TauCeti.RingTheory.IntegralClosure.Transfer
 import TauCeti.RingTheory.Localization.FractionRing
@@ -113,15 +114,13 @@ integrally closed. -/
 `R` is integrally closed. -/]
 theorem IsIntegrallyClosed.of_monoidAlgebra (R M : Type*) [CommRing R] [CommMonoid M]
     [IsIntegrallyClosed (MonoidAlgebra R M)] : IsIntegrallyClosed R := by
-  refine Function.LeftInverse.isIntegrallyClosed_of_nonZeroDivisors_le
+  -- `to_additive` cannot translate the instance `Module.Free R (MonoidAlgebra R M)`, but it can
+  -- translate the basis.
+  have : Module.Free R (MonoidAlgebra R M) := .of_basis (MonoidAlgebra.basis M R)
+  exact Function.LeftInverse.isIntegrallyClosed_of_nonZeroDivisors_le
     (π := (Bialgebra.counitAlgHom R (MonoidAlgebra R M)).toLinearMap)
     (fun r ↦ by rw [AlgHom.toLinearMap_apply, AlgHom.commutes, Algebra.algebraMap_self_apply])
-    fun r hr ↦ ?_
-  rw [Submonoid.mem_comap, mem_nonZeroDivisors_iff_left]
-  intro x hx
-  rw [← Algebra.smul_def] at hx
-  ext m
-  exact mem_nonZeroDivisors_iff_left.mp hr (x.coeff m) (by simpa using congr(($hx).coeff m))
+    fun _ hr ↦ Submonoid.mem_comap.mpr (Module.Flat.algebraMap_mem_nonZeroDivisors hr)
 
 end TauCeti
 

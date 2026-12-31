@@ -11,9 +11,12 @@ public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.Polynomial.Eisenstein.Basic
 -- The statements only need the public imports above.
 import Mathlib.Algebra.CharP.Lemmas
+import Mathlib.RingTheory.Polynomial.RationalRoot
 import TauCeti.Algebra.Polynomial.Monic
+import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 import TauCeti.RingTheory.Localization.Away.Basic
 import TauCeti.RingTheory.Localization.Defs
+import TauCeti.RingTheory.Polynomial.ScaleRoots
 
 /-!
 # Integrally closed algebras and subrings
@@ -358,24 +361,17 @@ namespace Subring
 
 variable {A B : Type*} [CommRing A] [CommRing B]
 
-/-- Mathlib's `RingHom.comp_restrict`, stated for the algebra maps of the two subrings instead of
-their inclusions. -/
-private theorem algebraMap_comp_restrict (f : A →+* B) (S : Subring A) (T : Subring B)
-    (h : ∀ x ∈ S, f x ∈ T) :
-    (algebraMap T B).comp (f.restrict S T h) = f.comp (algebraMap S A) := by
-  ext x
-  rw [RingHom.comp_apply, RingHom.comp_apply, Algebra.algebraMap_ofSubsemiring_apply,
-    Algebra.algebraMap_ofSubsemiring_apply, RingHom.coe_restrict_apply]
-
 /-- **The preimage of an integrally closed subring is integrally closed**: if `S` is integrally
 closed in `B`, then `S.comap f` is integrally closed in `A` for every ring homomorphism
 `f : A →+* B`. -/
 instance isIntegrallyClosedIn_comap (f : A →+* B) (S : Subring B) [IsIntegrallyClosedIn S B] :
-    IsIntegrallyClosedIn (S.comap f) A :=
-  Subring.isIntegrallyClosedIn_iff.mpr fun _ hx ↦ Subring.mem_comap.mpr <|
+    IsIntegrallyClosedIn (S.comap f) A := by
+  refine Subring.isIntegrallyClosedIn_iff.mpr fun x hx ↦ Subring.mem_comap.mpr <|
     Subring.isIntegrallyClosedIn_iff.mp inferInstance <|
-      hx.map_of_comp_eq (f.restrict _ S fun _ ↦ Subring.mem_comap.mp) f
-        (algebraMap_comp_restrict ..)
+      (RingHom.IsIntegralElem.map hx f).of_range_le ?_
+  rw [← RingHom.map_range, Algebra.algebraMap_ofSubring, Algebra.algebraMap_ofSubring,
+    Subring.range_subtype, Subring.range_subtype]
+  exact Subring.map_le_iff_le_comap.mpr le_rfl
 
 /-- A subring `S` integrally closed in `A` contains every element `a` some positive power of which
 lies in `S`. -/
@@ -409,20 +405,16 @@ subring if its kernel is contained in that subring. -/
 theorem isIntegrallyClosedIn_map_of_ker_le (S : Subring A) [IsIntegrallyClosedIn S A]
     (f : A →+* B) (hf : Function.Surjective f) (hker : (RingHom.ker f : Set A) ⊆ S) :
     IsIntegrallyClosedIn (S.map f) B := by
-  classical
-  let g : S →+* S.map f := f.restrict S (S.map f) fun x hx ↦
-    Subring.mem_map.mpr ⟨x, hx, rfl⟩
-  have hg : Function.Surjective g := by
-    rintro ⟨_, a, ha, rfl⟩
-    exact ⟨⟨a, ha⟩, Subtype.ext (RingHom.coe_restrict_apply ..)⟩
-  refine Subring.isIntegrallyClosedIn_iff.mpr fun b ⟨q, hq, hqb⟩ ↦ ?_
+  refine Subring.isIntegrallyClosedIn_iff.mpr fun b hb ↦ ?_
   obtain ⟨a, rfl⟩ := hf b
-  obtain ⟨p, hpq, -, hp⟩ := Polynomial.lifts_and_natDegree_eq_and_monic
-    (Polynomial.mem_lifts_of_surjective hg q) hq
-  have hcomp : f.comp (algebraMap S A) = (algebraMap (S.map f) B).comp g :=
-    (algebraMap_comp_restrict ..).symm
+  -- `S` and `S.map f` have the same image in `B`, so `f a` is a root of a monic polynomial
+  -- with coefficients in `S`.
+  obtain ⟨p, hp, hpa⟩ : (f.comp (algebraMap S A)).IsIntegralElem (f a) := by
+    refine RingHom.IsIntegralElem.of_range_le hb ?_
+    rw [← RingHom.map_range, Algebra.algebraMap_ofSubring, Algebra.algebraMap_ofSubring,
+      Subring.range_subtype, Subring.range_subtype]
   have heval : f (Polynomial.aeval a p) = 0 := by
-    rw [Polynomial.aeval_def, Polynomial.hom_eval₂, hcomp, ← Polynomial.eval₂_map, hpq, hqb]
+    rw [Polynomial.aeval_def, Polynomial.hom_eval₂, hpa]
   have hmem : Polynomial.aeval a p ∈ S := hker (RingHom.mem_ker.mpr heval)
   by_cases hdeg : p.natDegree = 0
   · have hone : (1 : B) = 0 := by
@@ -450,19 +442,14 @@ theorem exists_map_mem_of_isIntegral {T R₀ : Subring A} (hT : T ≤ R₀) [IsI
     rw [hT']
     exact hx
   have hx₀ : x ∈ R₀ := Subring.isIntegrallyClosedIn_iff.mp inferInstance hx'.of_comp
-  let g : T →+* S := (f.comp (Subring.inclusion hT)).codRestrict S fun t ↦ by
-    rw [RingHom.comp_apply]
-    exact hf _ (by rw [Subring.coe_inclusion]; exact t.property)
-  have hg : (algebraMap S B).comp g = f.comp (Subring.inclusion hT) := by
-    ext t
-    rw [RingHom.comp_apply, Algebra.algebraMap_ofSubsemiring_apply, RingHom.codRestrict_apply]
   have hy : (Subring.inclusion hT).IsIntegralElem ⟨x, hx₀⟩ :=
     .of_map (FaithfulSMul.algebraMap_injective R₀ A)
       (by rwa [Algebra.algebraMap_ofSubsemiring_apply])
-  have hfy : ((algebraMap S B).comp g).IsIntegralElem (f ⟨x, hx₀⟩) := by
-    rw [hg]
-    exact hy.map f
-  exact ⟨hx₀, Subring.isIntegrallyClosedIn_iff.mp inferInstance hfy.of_comp⟩
+  refine ⟨hx₀, Subring.isIntegrallyClosedIn_iff.mp inferInstance ((hy.map f).of_range_le ?_)⟩
+  rw [Algebra.algebraMap_ofSubring, Subring.range_subtype]
+  rintro _ ⟨t, rfl⟩
+  rw [RingHom.comp_apply]
+  exact hf _ (by rw [Subring.coe_inclusion]; exact t.property)
 
 /-- Universal property of the integral closure of `Algebra.adjoin R s` in an `R`-algebra `A`: when a
 subring `U` is integrally closed in `A`, `(integralClosure (Algebra.adjoin R s) A).toSubring ≤ U`
@@ -471,12 +458,14 @@ theorem integralClosure_adjoin_toSubring_le_iff {R : Type*} [CommRing R] [Algebr
     {U : Subring A} {s : Set A} [IsIntegrallyClosedIn U A] :
     (integralClosure (Algebra.adjoin R s) A).toSubring ≤ U ↔
       (∀ r, algebraMap R A r ∈ U) ∧ s ⊆ U := by
-  simp only [Subring.integralClosure_le_iff, Subalgebra.algebraMap_def,
-    Algebra.algebraMap_self_apply]
-  refine ⟨fun h ↦ ⟨fun r ↦ h ⟨_, Subalgebra.algebraMap_mem _ r⟩,
-      fun z hz ↦ h ⟨z, Algebra.subset_adjoin hz⟩⟩, fun ⟨hR, hs⟩ r ↦ ?_⟩
-  exact Algebra.adjoin_induction (p := fun y _ ↦ y ∈ U) (fun z hz ↦ hs hz) hR
-    (fun _ _ _ _ ↦ U.add_mem) (fun _ _ _ _ ↦ U.mul_mem) r.property
+  have hadj : (integralClosure (Algebra.adjoin R s) A).toSubring ≤ U ↔
+      (Algebra.adjoin R s).toSubring ≤ U := by
+    rw [Subring.integralClosure_le_iff]
+    simp only [Subalgebra.algebraMap_def, Algebra.algebraMap_self_apply, Subtype.forall,
+      IsMemLE.le_iff_mem_imp_mem, Subalgebra.mem_toSubring]
+  rw [hadj, Algebra.adjoin_eq_ring_closure, Subring.closure_le, Set.union_subset_iff,
+    Set.range_subset_iff]
+  simp only [SetLike.mem_coe]
 
 end Subring
 
@@ -491,15 +480,13 @@ theorem isIntegrallyClosed_iff_forall_dvd_of_eval_scaleRoots_eq_zero {R : Type*}
   refine ⟨fun _ _ hp _ _ hb h ↦ IsIntegrallyClosedIn.dvd_of_eval_scaleRoots_eq_zero
     (A := FractionRing R) hp (IsLocalization.map_units (FractionRing R) ⟨_, hb⟩) h, fun hd ↦ ?_⟩
   refine (isIntegrallyClosed_iff (FractionRing R)).mpr fun {z} ⟨p, hp, hz⟩ ↦ ?_
-  obtain ⟨⟨a, b⟩, hzb⟩ := IsLocalization.surj (nonZeroDivisors R) z
-  dsimp only at hzb
+  obtain ⟨a, b, rfl⟩ := IsLocalization.exists_mk'_eq (nonZeroDivisors R) z
   have h : (p.scaleRoots b.val).eval a = 0 := by
     apply IsFractionRing.injective R (FractionRing R)
-    rw [← eval₂_at_apply, map_zero, ← hzb, mul_comm]
-    exact scaleRoots_eval₂_eq_zero _ hz
-  obtain ⟨c, hc⟩ := hd hp b.property h
-  refine ⟨c, (IsLocalization.map_units (FractionRing R) b).mul_right_cancel ?_⟩
-  rw [hzb, ← map_mul, mul_comm, ← hc]
+    rw [map_zero, ← aeval_algebraMap_apply_eq_algebraMap_eval]
+    exact scaleRoots_aeval_eq_zero_of_aeval_mk'_eq_zero (by rwa [aeval_def])
+  obtain ⟨c, rfl⟩ := hd hp b.property h
+  exact ⟨c, (IsLocalization.mk'_mul_cancel_left c b).symm⟩
 
 /-- **Descent of integral closedness along a divisibility-reflecting algebra.** If `A` is integrally
 closed, `algebraMap R A` carries nonzerodivisors of `R` to nonzerodivisors of `A`, and a
@@ -515,9 +502,7 @@ theorem IsIntegrallyClosed.of_forall_dvd_of_algebraMap_dvd {R A : Type*} [CommRi
   nontriviality A
   refine isIntegrallyClosed_iff_forall_dvd_of_eval_scaleRoots_eq_zero.mp ‹_›
     (hp.map (algebraMap R A)) (Submonoid.mem_comap.mp (hnzd hb)) ?_
-  rw [← Polynomial.map_scaleRoots _ _ _ (by simp [hp.leadingCoeff]),
-    Polynomial.eval_map_algebraMap, Polynomial.aeval_algebraMap_apply,
-    Polynomial.coe_aeval_eq_eval, h, map_zero]
+  rw [← Polynomial.map_eval_scaleRoots _ (hp.natDegree_map (algebraMap R A)), h, map_zero]
 
 end TauCeti
 
