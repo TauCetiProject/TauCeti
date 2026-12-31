@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Lie.UniversalEnveloping.InfinitesimalCharacter.Bas
 public import TauCeti.RepresentationTheory.GKModule.Hom
 public import TauCeti.RepresentationTheory.GKModule.Irreducible.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Aeval
-import TauCeti.RingTheory.Ideal.CodimensionOne
+import TauCeti.RingTheory.Ideal.FiniteCodimension
 
 /-!
 # Schur's lemma for admissible `(𝔤, K)`-modules and infinitesimal characters

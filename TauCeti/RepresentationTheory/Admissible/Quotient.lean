@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.Admissible
 public import TauCeti.RepresentationTheory.GFinite
 public import Mathlib.RepresentationTheory.Semisimple
-import Mathlib.RingTheory.TensorProduct.Finite
 import TauCeti.RepresentationTheory.Subrepresentation.Comap
 import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 
@@ -34,8 +33,6 @@ semisimple, since `K` is compact
 * `Representation.HasFiniteMultiplicities.finiteDimensional_of_finiteDimensional`: into a
   representation with finite multiplicities, the intertwining maps from a finite-dimensional
   representation form a finite-dimensional space.
-* `Representation.HasFiniteMultiplicities.exists_finiteDimensional_forall_apply_mem`: the images of
-  these intertwining maps lie in one finite-dimensional subspace.
 * `Representation.HasFiniteMultiplicities.isGFinite_of_commute`: finiteness of the orbits of a
   commuting action.
 * `Representation.HasFiniteMultiplicities.of_surjective`,
@@ -44,8 +41,6 @@ semisimple, since `K` is compact
 -/
 
 public section
-
-open scoped TensorProduct
 
 namespace Representation
 
@@ -96,16 +91,6 @@ theorem finiteDimensional_of_finiteDimensional (hρ : ρ.HasFiniteMultiplicities
   have : FiniteDimensional k (IntertwiningMap σ ρ ⧸ r.ker) :=
     r.quotKerEquivRange.symm.finiteDimensional
   exact Module.Finite.of_submodule_quotient r.ker
-
-/-- If `ρ` has finite multiplicities and `σ` is finite-dimensional, then the images of all
-intertwining maps `σ → ρ` lie in one finite-dimensional subspace. -/
-theorem exists_finiteDimensional_forall_apply_mem (hρ : ρ.HasFiniteMultiplicities)
-    [FiniteDimensional k W] (σ : Representation k G W) :
-    ∃ E : Submodule k V, FiniteDimensional k E ∧
-      ∀ (f : IntertwiningMap σ ρ) (w : W), f w ∈ E := by
-  have := hρ.finiteDimensional_of_finiteDimensional σ
-  exact ⟨LinearMap.range (TensorProduct.lift (IntertwiningMap.toLinearMapl σ ρ)), inferInstance,
-    fun f w ↦ ⟨f ⊗ₜ w, by simp⟩⟩
 
 /-- **Finite orbits of a commuting action.** Let `σ` be an action on `V` commuting with `ρ`, and let
 `v` be a `G`-finite vector for `ρ`. If the `σ`-orbit of `v` lies in a subrepresentation `P` of `ρ`

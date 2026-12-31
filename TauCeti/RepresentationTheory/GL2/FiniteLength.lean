@@ -15,7 +15,6 @@ import TauCeti.RepresentationTheory.GKModule.Compatible.Semisimple
 import TauCeti.RepresentationTheory.GKModule.InnerAdjoint
 import TauCeti.RepresentationTheory.GL2.CompactCartan.CasimirElement
 import TauCeti.RepresentationTheory.GL2.CompactWeight.WeightSpace.Admissible
-import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 
 /-!
 # Finite length of Harish-Chandra modules for `GL₂(ℝ)`
@@ -106,23 +105,18 @@ theorem IsCompatible.exists_finiteDimensional_forall_covBy_orthogonalAd
   refine ⟨⨆ m : S, M.compactWeightSpace m, inferInstance, fun N N' h hχ ↦ ?_⟩
   have := (isIrreducible_quotient_comap_incl_of_covBy h).nontrivial
   have hQ := ((hM.submodule N').quotient (N.comap N'.incl)).hasCompactWeights
-  obtain ⟨m, hm, hmY⟩ := hQ.exists_compactWeightSpace_ne_bot
+  obtain ⟨m, hm, hmY⟩ := hQ.exists_compactWeightSpace_ne_bot_and_lie_compactCartanY_eq_zero
   obtain ⟨q, hq, hq0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hm
   have hmS : m ∈ S := fun hm2 ↦ by
     have hΩ := (hχ.gl2Casimir_eq_smul q).symm.trans <|
       gl2Casimir_apply_of_lie_compactCartanY_eq_zero (hQ.lie_compactCartanH hq) (hmY hm2 q hq)
     simpa using (smul_left_injective ℂ hq0 hΩ).symm
   -- An `O(2)`-equivariant section of `N' → N' / N` carries `q` to a vector of weight `m`.
-  obtain ⟨s, hs⟩ := (N.comap N'.incl).mkQ.toIntertwiningMap.exists_comp_eq_id_of_surjective
-    (by simpa using (N.comap N'.incl).mkQ_surjective)
-  refine ⟨s q, Submodule.mem_iSup_of_mem (⟨m, hmS⟩ : S) ?_, (s q).property, fun hN ↦ hq0 ?_⟩
-  · refine mem_compactWeightSpace_iff.2 fun g hg ↦ ?_
-    rw [← submodule_ρ_apply_coe, ← s.isIntertwining, mem_compactWeightSpace_iff.1 hq g hg, map_smul]
-    rfl
-  · have hsq : (N.comap N'.incl).mkQ.toIntertwiningMap (s q) = q := congr($hs q)
-    rw [← hsq, Hom.coe_toIntertwiningMap, ← Hom.mem_ker, GKSubmodule.ker_mkQ,
-      GKSubmodule.mem_comap]
-    simpa using hN
+  obtain ⟨s, hs⟩ := exists_intertwiningMap_mkQ_eq_and_notMem N N'
+  refine ⟨s q, Submodule.mem_iSup_of_mem (⟨m, hmS⟩ : S) ?_, (s q).property, (hs q).2 hq0⟩
+  refine mem_compactWeightSpace_iff.2 fun g hg ↦ ?_
+  rw [← submodule_ρ_apply_coe, ← s.isIntertwining, mem_compactWeightSpace_iff.1 hq g hg, map_smul,
+    LieSubmodule.coe_smul]
 
 /-- **Finite generation and `Z`-finiteness for `GL₂(ℝ)`.** A compatible admissible
 `(𝔤𝔩₂(ℂ), O(2))`-module is finitely generated over `𝔤𝔩₂(ℂ)` if and only if its annihilator in the

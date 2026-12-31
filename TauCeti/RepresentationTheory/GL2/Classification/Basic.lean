@@ -13,7 +13,6 @@ import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Data.Fin.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Quadratic
 import TauCeti.RepresentationTheory.DiscreteSeries.GL2.Compatible
-import TauCeti.RepresentationTheory.GL2.CompactWeight.WeightSpace.Admissible
 import TauCeti.RepresentationTheory.PrincipalSeries.GL2.Compatible
 
 /-!
@@ -157,7 +156,7 @@ private theorem lift_ρ (hw : IsWeightFamily M S δ k w) (g : orthogonalGroup (F
       M.ρ g ((weightBasis k μ).constr ℂ w x) := by
   refine eq_of_supported (f := (weightBasis k μ).constr ℂ w ∘ₗ (((orthogonalSign g : ℂ) ^ δ.val) •
     orthogonalRep k μ g)) (g := M.ρ g ∘ₗ (weightBasis k μ).constr ℂ w) (fun ℓ hℓ ↦ ?_) hx
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, constr_weightVector]
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.smul_apply, constr_weightVector]
   exact constr_orthogonalRep_weightVector (hw.mem hℓ) (hw.reflect hℓ) g
 
 /-- **The map given by a family of weight vectors**, out of a `(𝔤𝔩₂(ℂ), O(2))`-module `P` on a Lie
@@ -388,7 +387,7 @@ private theorem exists_ladderCloses [Nontrivial V] (h : M.HasCompactWeights) {c 
     ∃ (k : ℂ) (m : ℕ) (δ : ZMod 2) (v : V), k * (k - 2) / 4 = c ∧ 1 ≤ k.re ∧ v ≠ 0 ∧
       v ∈ M.compactWeightSpace m ∧ LadderCloses M k m δ v ∧
         (m ≤ 1 ∨ δ = 0 ∧ k = m ∧ ⁅compactCartanY, v⁆ = 0) := by
-  obtain ⟨m, hm, hmY⟩ := h.exists_compactWeightSpace_ne_bot
+  obtain ⟨m, hm, hmY⟩ := h.exists_compactWeightSpace_ne_bot_and_lie_compactCartanY_eq_zero
   obtain ⟨v, hv, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hm
   obtain ⟨k, hk, hk1⟩ := exists_root c
   subst hk

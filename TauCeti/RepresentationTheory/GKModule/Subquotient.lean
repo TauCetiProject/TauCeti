@@ -39,6 +39,9 @@ The action of a compact Lie group `K` on a compatible module is semisimple
   semisimple `K`-action) of a Harish-Chandra module are Harish-Chandra modules.
 * `TauCeti.GKModule.isIrreducible_quotient_comap_incl_of_covBy`: for consecutive
   `(𝔤, K)`-submodules `N ⋖ N'`, the subquotient `N' / N` is irreducible.
+* `TauCeti.GKModule.exists_intertwiningMap_mkQ_eq_and_notMem`: if `K` acts semisimply on `N'`, then
+  the projection `N' → N' / (N ∩ N')` has a `K`-equivariant section, which sends nonzero vectors
+  outside `N`.
 * `TauCeti.GKModule.isSemisimpleRepresentation_submodule`: the action of `K` on a
   `(𝔤, K)`-submodule is semisimple if it is on the whole module (an instance).
 
@@ -106,6 +109,20 @@ theorem isIrreducible_quotient_comap_incl_of_covBy {N N' : GKSubmodule M} (h : N
   · refine GKSubmodule.ext fun q ↦ ?_
     obtain ⟨w, rfl⟩ := (N.comap N'.incl).mkQ_surjective q
     simpa using (hZ.1 (hE.ge w.property)).2
+
+/-- **Lifting from a subquotient.** If `K` acts semisimply on `N'`, then the projection
+`N' → N' / (N ∩ N')` has a `K`-equivariant section `s`, and `s` sends every nonzero vector to a
+vector of `N'` outside `N`. -/
+theorem exists_intertwiningMap_mkQ_eq_and_notMem (N N' : GKSubmodule M)
+    [(M.submodule N').ρ.IsSemisimpleRepresentation] :
+    ∃ s : IntertwiningMap ((M.submodule N').quotient (N.comap N'.incl)).ρ (M.submodule N').ρ,
+      ∀ q, (N.comap N'.incl).mkQ (s q) = q ∧ (q ≠ 0 → (s q : V) ∉ N) := by
+  obtain ⟨s, hs⟩ := (N.comap N'.incl).mkQ.toIntertwiningMap.exists_comp_eq_id_of_surjective
+    (by simpa using (N.comap N'.incl).mkQ_surjective)
+  have hsq (q) : (N.comap N'.incl).mkQ (s q) = q := by simpa using congr($hs q)
+  refine ⟨s, fun q ↦ ⟨hsq q, fun hq hN ↦ hq ?_⟩⟩
+  rw [← hsq q, ← Hom.mem_ker, GKSubmodule.ker_mkQ, GKSubmodule.mem_comap]
+  simpa using hN
 
 namespace IsHarishChandraModule
 

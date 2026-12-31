@@ -8,7 +8,7 @@ module
 public import Mathlib.Order.KrullDimension
 public import TauCeti.RepresentationTheory.GKModule.Irreducible.Basic
 import Mathlib.RingTheory.Length
-import TauCeti.Order.Atoms.Interval
+import TauCeti.Order.CompactlyGenerated
 
 /-!
 # Bounding the length of a `(𝔤, K)`-module by a subspace

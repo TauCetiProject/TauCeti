@@ -7,11 +7,12 @@ module
 
 public import TauCeti.RepresentationTheory.GKModule.CenterFinite
 public import TauCeti.RepresentationTheory.GKModule.Subquotient
+import Mathlib.RingTheory.TensorProduct.Finite
 import TauCeti.RepresentationTheory.Admissible.Quotient
 import TauCeti.RepresentationTheory.GKModule.Length
 import TauCeti.RepresentationTheory.GKModule.Schur
-import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
-import TauCeti.RingTheory.Ideal.CodimensionOne
+import TauCeti.RepresentationTheory.Isotypic.Decomposition
+import TauCeti.RingTheory.Ideal.FiniteCodimension
 
 /-!
 # Finite length of Harish-Chandra modules
@@ -156,20 +157,15 @@ theorem exists_finiteDimensional_forall_intertwiningMap_ne_zero
     ∃ E : Submodule k V, FiniteDimensional k E ∧ ∀ (N N' : GKSubmodule M)
       (f : IntertwiningMap τ ((M.submodule N').quotient (N.comap N'.incl)).ρ), f ≠ 0 →
         ∃ v ∈ E, v ∈ N' ∧ v ∉ N := by
-  obtain ⟨E, hE, hfE⟩ := hM.exists_finiteDimensional_forall_apply_mem τ
-  refine ⟨E, hE, fun N N' f hf ↦ ?_⟩
+  have := hM.finiteDimensional_of_finiteDimensional τ
+  refine ⟨M.ρ.isotypicComponent τ, range_evalTensor M.ρ τ ▸ inferInstance, fun N N' f hf ↦ ?_⟩
   obtain ⟨u, hu⟩ : ∃ u, f u ≠ 0 := by
     by_contra! h
     exact hf (IntertwiningMap.ext (LinearMap.ext h))
-  -- Since `K` acts semisimply, `N' → N' / (N ∩ N')` has a `K`-equivariant section `s`.
-  obtain ⟨s, hs⟩ := (N.comap N'.incl).mkQ.toIntertwiningMap.exists_comp_eq_id_of_surjective
-    (by simpa using (N.comap N'.incl).mkQ_surjective)
-  refine ⟨s (f u), by simpa using hfE (N'.incl.toIntertwiningMap.comp (s.comp f)) u,
-    (s (f u)).property, fun hN ↦ hu ?_⟩
-  have hsu : (N.comap N'.incl).mkQ.toIntertwiningMap (s (f u)) = f u := congr($hs (f u))
-  rw [← hsu, Hom.coe_toIntertwiningMap, ← Hom.mem_ker,
-    GKSubmodule.ker_mkQ, GKSubmodule.mem_comap]
-  simpa using hN
+  obtain ⟨s, hs⟩ := exists_intertwiningMap_mkQ_eq_and_notMem N N'
+  exact ⟨s (f u), by
+    simpa using apply_mem_isotypicComponent (N'.incl.toIntertwiningMap.comp (s.comp f)) u,
+    (s (f u)).property, (hs _).2 hu⟩
 
 section FiniteLength
 
