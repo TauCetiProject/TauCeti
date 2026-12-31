@@ -610,7 +610,7 @@ theorem inertiaDeg_eq_two_iff_exists_prod_eq_mod_eight_eq_five_mul_sq :
   constructor
   · rintro ⟨x, c, hx, hc⟩
     -- Square-class descent writes `c` as a rational square times a subset product.
-    obtain ⟨T, s, hcs⟩ := squareClass_of_sq_mem_fintype (fun i => (d i : ℚ)) r hr'
+    obtain ⟨T, s, hcs⟩ := squareClass_of_sq_mem_adjoin_range (fun i => (d i : ℚ)) r hr'
       (r := (c : ℚ)) (by rw [hx]; simp) (by rw [htop]; trivial)
     have hs : s ≠ 0 := by
       rintro rfl
