@@ -7,36 +7,36 @@ module
 
 public import Mathlib.LinearAlgebra.Dimension.DivisionRing
 public import Mathlib.LinearAlgebra.Dimension.Localization
-public import Mathlib.LinearAlgebra.FreeModule.PID
 public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.RingTheory.Localization.Module
+public import TauCeti.Algebra.Module.Projective.Complement
 import Mathlib.Algebra.Ring.Hom.InjSurj
+import Mathlib.LinearAlgebra.Matrix.Dual
+import TauCeti.LinearAlgebra.Matrix.Dual.Basic
 
 /-!
 # Specializing a basis of the module of linear relations
 
 Let `R` be a principal ideal domain and `f : ι → M` a finite family in a torsion-free `R`-module.
 The `R`-linear relations `c : ι → R` with `∑ i, c i • f i = 0` form the kernel of
-`Fintype.linearCombination R f`. This file shows that this relation module is a direct summand of
-`ι → R`, so that applying any ring homomorphism `φ : R →+* S` coordinatewise to a basis of the
-relations gives a family that is still linearly independent over `S`. For `R = K[X]` and
-`φ = Polynomial.evalRingHom ξ`, the specializations at every point `ξ` of a basis of the
-polynomial relations are linearly independent over `K`. When `M` is a vector space over the
-fraction field `F` of `R`, the relation module has rank `card ι - m`, where `m` is the dimension
-of the `F`-span of `f`.
+`Fintype.linearCombination R f`. The range of this map is finite and torsion-free, hence free, so
+the relation module is a direct summand of `ι → R`. This file shows that applying any ring
+homomorphism `φ : R →+* S` coordinatewise to a basis of a direct summand of `ι → R` gives a family
+that is still linearly independent over `S`. For `R = K[X]` and `φ = Polynomial.evalRingHom ξ`,
+the specializations at every point `ξ` of a basis of the polynomial relations are linearly
+independent over `K`. When `M` is a vector space over the fraction field `F` of `R`, the relation
+module has rank `card ι - m`, where `m` is the dimension of the `F`-span of `f`.
 
-This is Beukers' Lemma 3.1, which lifts linear relations among values of E-functions at an
-algebraic point to polynomial relations among the functions. The power-series form used there is
-in `TauCeti.RingTheory.PowerSeries.RelationBasis`.
+This is Beukers' Lemma 3.1, an input to his Theorem 3.2, which lifts linear relations among values
+of E-functions at an algebraic point to polynomial relations among the functions. The power-series
+form used there is in `TauCeti.RingTheory.PowerSeries.RelationBasis`.
 
 ## Main results
 
 * `Module.Basis.linearIndependent_ringHom_comp_of_isCompl`: a basis of a complemented submodule of
   `ι → R` stays linearly independent after applying a ring homomorphism coordinatewise.
-* `LinearMap.exists_isCompl_ker`: over a principal ideal domain, the kernel of a linear map from a
-  finite module to a torsion-free module has a complement.
 * `LinearMap.linearIndependent_ringHom_comp_basis_ker`: the specializations of a basis of the
-  kernel of a linear map `(ι → R) →ₗ[R] M` into a torsion-free module are linearly independent.
+  kernel of a linear map `(ι → R) →ₗ[R] M` with projective range are linearly independent.
 * `TauCeti.finrank_ker_linearCombination_add_finrank_span`: the rank of the relation module plus
   the dimension of the span over the fraction field is `card ι`.
 
@@ -61,61 +61,35 @@ theorem linearIndependent_ringHom_comp_of_isCompl (b : Basis κ R N) (h : IsComp
     LinearIndependent S fun j ↦ φ ∘ (b j : ι → R) := by
   classical
   have := Fintype.ofFinite ι
-  -- The coordinate functionals of `b`, extended by zero on `q`, form a dual family `w` to `b`
-  -- in `ι → R`; their images under `φ` give a dual family to the specialized vectors.
-  set w : κ → ι → R := fun j i ↦ b.coord j (N.projectionOnto q h (Pi.single i 1))
-  have hw (j l : κ) : ∑ i, w j i * (b l : ι → R) i = Finsupp.single l (1 : R) j := by
-    have := LinearMap.pi_apply_eq_sum_univ (b.coord j ∘ₗ N.projectionOnto q h) (b l : ι → R)
-    have hs (i : ι) : (fun i' ↦ if i = i' then (1 : R) else 0) = Pi.single i 1 := by
-      ext i'
-      simp [Pi.single_apply, eq_comm]
-    simp only [LinearMap.coe_comp, Function.comp_apply, projectionOnto_apply_left,
-      coord_apply, repr_self, hs, smul_eq_mul] at this
-    simp [w, this, mul_comm]
-  let Ψ : (ι → S) →ₗ[S] κ → S := LinearMap.pi fun j ↦
-    Fintype.linearCombination S fun i ↦ φ (w j i)
-  refine LinearIndependent.of_comp Ψ ?_
-  convert Pi.linearIndependent_single_one κ S using 1
-  ext l j
-  have := congrArg φ (hw j l)
-  simp only [map_sum, map_mul] at this
-  simp only [Ψ, LinearMap.pi_apply, Fintype.linearCombination_apply,
-    Function.comp_apply, smul_eq_mul, Pi.single_apply, Finsupp.single_apply] at this ⊢
-  simp_rw [mul_comm (φ ((b l : ι → R) _)), this, eq_comm (a := j)]
-  split_ifs <;> simp
+  -- The coordinate functionals of `b`, extended by zero on `q`, are dot products with vectors
+  -- `w j`, which pair diagonally with the `b l`; so do their images under `φ`.
+  let w (j : κ) : ι → R := (dotProductEquiv R ι).symm (b.coord j ∘ₗ N.projectionOnto q h)
+  have hw (l j : κ) : φ ∘ (b l : ι → R) ⬝ᵥ φ ∘ w j = φ (Finsupp.single l 1 j) := by
+    rw [← RingHom.map_dotProduct, dotProduct_comm, ← dotProductEquiv_apply_apply,
+      LinearEquiv.apply_symm_apply, LinearMap.comp_apply, projectionOnto_apply_left, coord_apply,
+      repr_self]
+  refine TauCeti.linearIndependent_of_dotProduct_diagonal (w := fun j ↦ φ ∘ w j)
+    (c := fun _ ↦ 1) (fun _ ↦ isRegular_one.right) (fun j ↦ ?_) (fun l j hlj ↦ ?_)
+  · rw [hw, Finsupp.single_eq_same, map_one]
+  · rw [hw, Finsupp.single_eq_of_ne hlj.symm, map_zero]
 
 end Module.Basis
 
 namespace LinearMap
 
-variable {R : Type*} [CommRing R] [IsDomain R] [IsPrincipalIdealRing R]
-
-/-- Over a principal ideal domain, the kernel of a linear map from a finite module to a
-torsion-free module has a complement: the image is finite and torsion-free, hence free, so the
-map onto its image splits. -/
-theorem exists_isCompl_ker {P M : Type*} [AddCommGroup P] [Module R P] [Module.Finite R P]
-    [AddCommGroup M] [Module R M] [IsTorsionFree R M] (g : P →ₗ[R] M) :
-    ∃ q : Submodule R P, IsCompl (ker g) q := by
-  obtain ⟨s, hs⟩ := Module.projective_lifting_property g.rangeRestrict LinearMap.id
-    g.surjective_rangeRestrict
-  have hinj : ker s = ⊥ := ker_eq_bot_of_inverse hs
-  have hT : IsIdempotentElem (s ∘ₗ g.rangeRestrict) :=
-    LinearMap.ext fun x ↦ congrArg s (LinearMap.congr_fun hs (g.rangeRestrict x))
-  refine ⟨range s, ?_⟩
-  have := (IsIdempotentElem.isCompl hT).symm
-  rwa [ker_comp_of_ker_eq_bot _ hinj, ker_rangeRestrict,
-    range_comp_of_range_eq_top _ (range_eq_top.mpr g.surjective_rangeRestrict)] at this
-
-/-- Let `g : (ι → R) →ₗ[R] M` be a linear map from a finite free module over a principal ideal
-domain to a torsion-free module, for instance `Fintype.linearCombination R f`, whose kernel is the
-module of linear relations among the `f i`. Applying any ring homomorphism `φ : R →+* S` to the
-coordinates of a basis of the kernel gives a family that is linearly independent over `S`. -/
-theorem linearIndependent_ringHom_comp_basis_ker {M : Type*} [AddCommGroup M] [Module R M]
-    [IsTorsionFree R M] {ι κ : Type*} [Finite ι] (g : (ι → R) →ₗ[R] M)
-    (b : Basis κ R (ker g)) {S : Type*} [CommSemiring S] (φ : R →+* S) :
-    LinearIndependent S fun j ↦ φ ∘ (b j : ι → R) :=
-  have := Fintype.ofFinite ι
-  b.linearIndependent_ringHom_comp_of_isCompl g.exists_isCompl_ker.choose_spec φ
+/-- Let `g : (ι → R) →ₗ[R] M` be a linear map with projective range, for instance
+`Fintype.linearCombination R f` with `f` a family in a torsion-free module over a principal ideal
+domain, whose kernel is the module of linear relations among the `f i`. Applying any ring
+homomorphism `φ : R →+* S` to the coordinates of a basis of the kernel gives a family that is
+linearly independent over `S`. -/
+theorem linearIndependent_ringHom_comp_basis_ker {R : Type*} [CommRing R] {M : Type*}
+    [AddCommGroup M] [Module R M] {ι κ : Type*} [Finite ι] (g : (ι → R) →ₗ[R] M)
+    [Module.Projective R (range g)] (b : Basis κ R (ker g)) {S : Type*} [CommSemiring S]
+    (φ : R →+* S) :
+    LinearIndependent S fun j ↦ φ ∘ (b j : ι → R) := by
+  obtain ⟨q, hq⟩ := isComplemented_ker_of_surjective g.rangeRestrict g.surjective_rangeRestrict
+  rw [ker_rangeRestrict] at hq
+  exact b.linearIndependent_ringHom_comp_of_isCompl hq φ
 
 end LinearMap
 
