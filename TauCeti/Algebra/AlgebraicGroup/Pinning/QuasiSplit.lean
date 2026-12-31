@@ -17,11 +17,12 @@ import TauCeti.RepresentationTheory.GaloisDescent.Span
 /-!
 # Pinnings of quasi-split groups
 
-Let `G` be a reductive group over a field `k` of characteristic zero, with a Borel subgroup `B` and
-a maximal torus `T` in `B`, both defined over `k`. So `G` is quasi-split. Over a finite Galois
-extension `L` of `k` which splits `T`, the group `G_L` has a pinning with torus `T_L` and Borel
-subgroup `B_L`. This file shows that the pinning can be chosen stable under the Galois group of `L`
-over `k`: every automorphism `σ` of `L` over `k` permutes the simple root vectors.
+Let `G` be a reductive group over a field `k` of characteristic zero, with a Borel subgroup `B` over
+`k` and a torus `T` in `B` over `k` which is a maximal torus over an algebraic closure of `k`. So
+`G` is quasi-split. Over a finite Galois extension `L` of `k` which splits `T`, the group `G_L` has a
+pinning with torus `T_L` and Borel subgroup `B_L`. This file shows that the pinning can be chosen
+stable under the Galois group of `L` over `k`: every automorphism `σ` of `L` over `k` permutes the
+simple root vectors.
 
 The torus and the Borel subgroup are stable because they are defined over `k`, so `σ` permutes the
 simple roots, through its action on the characters of `T_L`, and it carries the root space of `α` to
@@ -43,8 +44,8 @@ see `TauCeti.Pinning.comapOfIso_symm_trans_scalarConjIso_eq_reindex`.
 * `TauCeti.HopfIdeal.IsBorel.exists_pinning_scalarConj_eq_reindex`: the case of a torus and a Borel
   subgroup defined over `k`.
 * `TauCeti.HopfIdeal.IsBorel.exists_finiteGalois_pinning_scalarConj_eq_reindex`: a Borel subgroup
-  over `k` which contains a maximal torus over `k` gives a stable pinning over some finite Galois
-  extension of `k`.
+  over `k` which contains a closed subgroup over `k` that is a maximal torus over an algebraic
+  closure of `k` gives a stable pinning over some finite Galois extension of `k`.
 
 ## References
 
@@ -202,11 +203,11 @@ theorem IsBorel.exists_pinning_scalarConj_eq_reindex [Finite (L ≃ₐ[k] L)]
     (hT ▸ CommHopfAlgCat.baseChangeHopfIdeal_mono hBI)
     fun σ ↦ CommHopfAlgCat.mapBaseChangeHopfIdeal_baseChangeHopfIdeal σ B
 
-/-- **A Borel subgroup over `k` containing a maximal torus over `k` gives a Galois-stable pinning
-over a finite Galois extension.** Let `G` be a reductive group over a field `k` of characteristic
-zero, and let `B` be a Borel subgroup of `G` over `k` which contains a closed subgroup `S`,
-defined by `I`, which is a maximal torus over the algebraic closure of `k`. Then there are a
-finite Galois extension `E` of `k` and a pinning of `G_E` with torus `S_E` and Borel subgroup
+/-- **A Borel subgroup over `k` containing a geometrically maximal torus gives a Galois-stable
+pinning over a finite Galois extension.** Let `G` be a reductive group over a field `k` of
+characteristic zero, and let `B` be a Borel subgroup of `G` over `k` which contains a closed
+subgroup `S`, defined by `I`, which is a maximal torus over the algebraic closure of `k`. Then there
+are a finite Galois extension `E` of `k` and a pinning of `G_E` with torus `S_E` and Borel subgroup
 `B_E` whose conjugate by every element of the Galois group is one of its reindexings. -/
 theorem IsBorel.exists_finiteGalois_pinning_scalarConj_eq_reindex
     (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H)) (hB : B.IsBorel k H)

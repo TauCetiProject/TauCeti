@@ -19,9 +19,9 @@ vectors are the conjugates of those of `P`.
 The pinning is stable under `σ` if the conjugate is a reindexing of `P`, that is if `σ` preserves
 the torus, the Borel subgroup and the set of simple root vectors. If `G` is a split group over `k`
 and `P` comes from a pinning over `k`, then the conjugate is `P` itself. If a reductive group over a
-field of characteristic zero has a Borel subgroup over that field which contains a maximal torus
-over it, then over a finite Galois extension there is a pinning whose simple root vectors are
-permuted by every `σ`; see
+field of characteristic zero has a Borel subgroup over that field which contains a closed subgroup
+over it that is a maximal torus over an algebraic closure, then over a finite Galois extension there
+is a pinning whose simple root vectors are permuted by every `σ`; see
 `TauCeti.HopfIdeal.IsBorel.exists_finiteGalois_pinning_scalarConj_eq_reindex` in the file
 `TauCeti/Algebra/AlgebraicGroup/Pinning/QuasiSplit.lean`.
 

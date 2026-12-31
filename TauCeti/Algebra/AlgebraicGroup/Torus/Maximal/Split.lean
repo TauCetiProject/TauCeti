@@ -157,10 +157,10 @@ section Descent
 
 variable {F : Type u} [Field F] {G : CommHopfAlgCat.{u} F} [Algebra.FiniteType F G]
 
-/-- **A maximal torus splits over a finite Galois extension.** Let `I` cut out a closed subgroup of
-an affine group `G` of finite type over a field `F` which is a maximal torus of `G` over the
-algebraic closure of `F`. Then there is a finite Galois extension `E` of `F` over which this
-subgroup is the torus of a chosen split maximal torus of `G_E`. -/
+/-- **A geometrically maximal torus splits over a finite Galois extension.** Let `I` cut out
+a closed subgroup of an affine group `G` of finite type over a field `F` which is a maximal torus of
+`G` over the algebraic closure of `F`. Then there is a finite Galois extension `E` of `F` over which
+this subgroup is the torus of a chosen split maximal torus of `G_E`. -/
 theorem SplitMaximalTorus.exists_finiteGalois_definingIdeal_eq {I : HopfIdeal F G}
     (hI : HopfIdeal.IsMaximalTorus (AlgebraicClosure F)
       (CommHopfAlgCat.baseChange (K := AlgebraicClosure F) G)
