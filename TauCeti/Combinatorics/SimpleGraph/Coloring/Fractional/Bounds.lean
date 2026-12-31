@@ -169,11 +169,13 @@ private noncomputable def cliqueCoverFamily (G : SimpleGraph V) (C : Finset V) :
   open Classical in
   if G.IsClique (C : Set V) then C else ∅
 
+omit [Fintype V] in
 private theorem cliqueCoverFamily_of_isClique {C : Finset V} (hC : G.IsClique (C : Set V)) :
     cliqueCoverFamily G C = C := by
   classical
   exact ite_eq_left hC
 
+omit [Fintype V] in
 private theorem isClique_of_mem_cliqueCoverFamily {C : Finset V} {v : V}
     (hv : v ∈ cliqueCoverFamily G C) : G.IsClique (C : Set V) ∧ v ∈ C := by
   classical
@@ -181,8 +183,6 @@ private theorem isClique_of_mem_cliqueCoverFamily {C : Finset V} {v : V}
   split_ifs at hv with hC
   · exact ⟨hC, hv⟩
   · simp at hv
-
-variable [Fintype V] [DecidableEq V]
 
 /-- An optimal fractional colouring of the complement is a fractional cover of the clique-cover
 family, of the same total weight. -/
