@@ -100,9 +100,9 @@ theorem exists_pos_forall_le_mul_of_divMatrixGradient_eq_zero (ratio : ℝ) :
     (ae_mono (Measure.restrict_mono hsmall le_rfl) hv) hae
 
 omit [DecidableEq ι] in
-/-- A classical supersolution `-div(a ∇g) ≥ f` near a closed ball has a Sobolev representative on
-the ball which is a weak supersolution for a datum `h ∈ Lᵖ` with `‖h‖ₚ ≤ ‖f‖ₚ`. The proof takes
-the continuous function `h = min (-div(a ∇g)) 0`. -/
+/-- Let the coefficients `a` be `C¹` and `g` be `C²` near a closed ball, with `-div(a ∇g) ≥ f` on
+the ball for a function `f` in `Lᵖ`. Then `g` has a Sobolev representative on the ball which is a
+weak supersolution for a datum `h ∈ Lᵖ` with `‖h‖ₚ ≤ ‖f‖ₚ`. -/
 private theorem exists_w1p_ball_supersolution {U : Opens E} {a : E → Matrix ι ι ℝ} {f g : E → ℝ}
     {x₀ : E} {R : ℝ} {p : ℝ≥0} (hsub : closedBall x₀ R ⊆ U)
     (ha : ∀ i j, ContDiffOn ℝ 1 (fun x ↦ a x i j) U) (hg : ContDiffOn ℝ 2 g U)
@@ -126,6 +126,7 @@ private theorem exists_w1p_ball_supersolution {U : Opens E} {a : E → Matrix ι
       MemLp k q (μ.restrict B) :=
     hk.memLp_restrict_of_subset_isCompact (isCompact_closedBall x₀ R) measurableSet_ball
       ball_subset_closedBall q
+  -- The datum is the continuous function `h = min (-div(a ∇g)) 0`, which is bounded by `|f|`.
   let h (x : E) : ℝ := min (-divMatrixGradient a g x) 0
   have hh (q : ℝ≥0∞) : MemLp h q (μ.restrict B) :=
     hL q fun x hx ↦ (hdc.neg x hx).min continuousWithinAt_const
@@ -145,9 +146,10 @@ private theorem exists_w1p_ball_supersolution {U : Opens E} {a : E → Matrix ι
 include μ in
 /-- **The weak Harnack inequality for classical supersolutions.** Let `n` be the dimension, let
 `p ≥ 1` with `p > n / 2`, and let `s > 0` with `(n - 2) s < n`. There is `C > 0`, depending only on
-`λ`, `Λ`, `n`, `p`, `s` and the normalization of the Haar measure, such that every `C²` function `g`
-which is nonnegative on `ball x₀ (2 * R)` and satisfies `-div(a ∇g) ≥ f` there, for a function
-`f` in `Lᵖ`, obeys
+`λ`, `Λ`, `n`, `p`, `s` and the normalization of the Haar measure, with the following property. For
+`C¹` coefficients `a` which are uniformly elliptic on `ball x₀ (2 * R)` with lower constant `λ` and
+upper constant `Λ`, every `C²` function `g` which is nonnegative on `ball x₀ (2 * R)` and satisfies
+`-div(a ∇g) ≥ f` there, for a function `f` in `Lᵖ`, obeys
 
 `(⨍_{B(x₀, R)} g^s)^{1/s} ≤ C (g x + R^(2 - n/p) ‖f‖_{Lᵖ(B(x₀, 2R))} / λ)`
 
