@@ -55,8 +55,8 @@ variable {M N : Comod D (K.obj j).X}
 
 /-- Let `H` be the colimit, computed on underlying objects, of a filtered diagram of comonoids `K`
 of shape `J`, and let `M` and `N` be comodules over `K j`, where the underlying object of `M` is
-finitely presentable and `- ⊙ₗ N.X` preserves colimits of shape `J`. Every morphism between their corestrictions to `H` is a
-morphism between their corestrictions to some later `K k`. -/
+finitely presentable and `- ⊙ₗ N.X` preserves colimits of shape `J`. Every morphism between their
+corestrictions to `H` is a morphism between their corestrictions to some later `K k`. -/
 theorem _root_.CategoryTheory.Limits.IsColimit.exists_hom_corestrict
     [IsFinitelyPresentable.{w} M.X]
     [PreservesColimitsOfShape J (MonoidalLeftAction.actionRight C N.X)]
@@ -85,8 +85,9 @@ theorem _root_.CategoryTheory.Limits.IsColimit.exists_hom_corestrict
   simpa [MonoidalLeftAction.action_exchange] using hu
 
 /-- Let `H` be the colimit, computed on underlying objects, of a filtered diagram of comonoids `K`
-of shape `J`, where the action preserves colimits of shape `J` in each variable. Every comodule over `H` whose
-underlying object is finitely presentable is the corestriction of a comodule over some `K j`. -/
+of shape `J`, where the action preserves colimits of shape `J` in each variable. Every comodule over
+`H` whose underlying object is finitely presentable is the corestriction of a comodule over some
+`K j`. -/
 theorem _root_.CategoryTheory.Limits.IsColimit.exists_essImage_corestrict
     [∀ X : D, PreservesColimitsOfShape J (MonoidalLeftAction.actionRight C X)]
     [∀ X : C, PreservesColimitsOfShape J (MonoidalLeftAction.actionLeft D X)] (M : Comod D c.pt.X)

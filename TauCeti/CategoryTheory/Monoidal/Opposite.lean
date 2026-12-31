@@ -134,6 +134,13 @@ instance opMopOplaxMonoidal (F : C ⥤ D) [F.OplaxMonoidal] : F.opMop.OplaxMonoi
       unmop_tensorUnit, Quiver.Hom.unmop_mop, unmop_inv_rightUnitor] using
         OplaxMonoidal.left_unitality F (unmop X)
 
+/-- The cotensorators of the monoidal opposite of an oplax monoidal functor `F` are invertible if
+those of `F` are. -/
+instance isIso_δ_opMop (F : C ⥤ D) [F.OplaxMonoidal] (X Y : Cᴹᵒᵖ)
+    [IsIso (δ F (unmop Y) (unmop X))] : IsIso (δ F.opMop X Y) :=
+  -- By definition of `opMopOplaxMonoidal`, this is a cotensorator of `F`, in the opposite.
+  inferInstanceAs (IsIso (δ F (unmop Y) (unmop X)).mop)
+
 /-- Taking monoidal opposites preserves strong monoidal functors. -/
 @[instance_reducible]
 instance opMopMonoidal (F : C ⥤ D) [F.Monoidal] : F.opMop.Monoidal where

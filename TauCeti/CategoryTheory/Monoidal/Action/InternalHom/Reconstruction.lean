@@ -32,7 +32,8 @@ object comes from `A`, when
 
 * the preorder `J` which indexes the family `P j` is also nonempty, and `H` is the colimit, computed
   on underlying objects, as is automatic if the diagram of underlying objects has a colimit in `D`;
-* `ι` is strong monoidal and fully faithful, with values `ι.obj X` finitely presentable in `D`;
+* `ι` is fully faithful with invertible cotensorators, for instance a fully faithful strong monoidal
+  functor, and its values `ι.obj X` are finitely presentable in `D`;
 * `F` satisfies the monadicity hypotheses, on coequalizers of `F`-split pairs, on each `P j`;
 * the lineators of `F` at the objects `m j` are invertible, which is automatic when `A` is rigid;
 * the tensor product of `D` preserves colimits of shape `J` in each variable.
@@ -351,8 +352,8 @@ variable {A : Type u₁} [Category.{v₁} A] [MonoidalCategory A]
   {M : Type u₂} [Category.{v₁} M] [MonoidalLeftAction A M]
   {F : M ⥤ A} [F.LaxLeftLinear A] {J : Type w} [Preorder J] [IsDirectedOrder J] [Nonempty J]
   (E : RepresentableExhaustion F J)
-  {D : Type u₃} [Category.{v₃} D] [MonoidalCategory D] (ι : A ⥤ D) [ι.Monoidal] [ι.Full]
-  [ι.Faithful]
+  {D : Type u₃} [Category.{v₃} D] [MonoidalCategory D] (ι : A ⥤ D) [ι.OplaxMonoidal]
+  [∀ X Y : A, IsIso (Functor.OplaxMonoidal.δ ι X Y)] [ι.Full] [ι.Faithful]
   [∀ j, Monad.HasCoequalizerOfIsSplitPair ((E.P j).ι ⋙ F)]
   [∀ j, Monad.PreservesColimitOfIsSplitPair ((E.P j).ι ⋙ F)]
   [∀ j, Monad.ReflectsColimitOfIsSplitPair ((E.P j).ι ⋙ F)]
@@ -361,14 +362,16 @@ variable {A : Type u₁} [Category.{v₁} A] [MonoidalCategory A]
   [∀ X : D, PreservesColimitsOfShape J (tensorRight X)]
   [∀ X : A, IsFinitelyPresentable.{w} (ι.obj X)]
 
-/-- **Relative reconstruction** (Fargues–Scholze, Proposition VI.10.2, for the coalgebra).
-Let `E` be a representable exhaustion of `M` for `F : M ⥤ A`, indexed by a nonempty directed
-preorder `J`. Suppose that each `E.P j` has, and `F` preserves and reflects on it, coequalizers of
-`F`-split pairs, and that the lineators of `F` at `E.obj j` are invertible, for instance because `A`
-is rigid. Let `ι : A ⥤ D` be fully faithful and strong monoidal, with finitely presentable
-values, where the tensor product of `D` commutes with colimits of shape `J` in each variable. Then
-the functor from `M` to right comodules in `D` over the colimit of the comonoids `ι.obj (E.dual j)`,
-computed on underlying objects, is an equivalence onto the comodules whose underlying object is in the essential image of `ι`. -/
+/-- **Relative reconstruction** (Fargues–Scholze, Proposition VI.10.2, for the coalgebra). Let `E`
+be a representable exhaustion of `M` for `F : M ⥤ A`, indexed by a nonempty directed preorder `J`.
+Suppose that each `E.P j` has, and `F` preserves and reflects on it, coequalizers of `F`-split
+pairs, and that the lineators of `F` at `E.obj j` are invertible, for instance because `A` is rigid.
+Let `ι : A ⥤ D` be a fully faithful oplax monoidal functor with invertible cotensorators, for
+instance a strong monoidal one, and with finitely presentable values, where the tensor product of
+`D` commutes with colimits of shape `J` in each variable. Then the functor from `M` to right
+comodules in `D` over the colimit of the comonoids `ι.obj (E.dual j)`, computed on underlying
+objects, is an equivalence onto the comodules whose underlying object is in the essential image of
+`ι`. -/
 theorem RepresentableExhaustion.isEquivalence_lift_toComod
     {c : Cocone (E.endDual ⋙ ι.opMop.mapComon)} (hc : IsColimit ((Comon.forget Dᴹᵒᵖ).mapCocone c)) :
     ((ι.opMop.essImage.inverseImage (Comod.forget Dᴹᵒᵖ c.pt.X)).lift (E.toComod ι c)

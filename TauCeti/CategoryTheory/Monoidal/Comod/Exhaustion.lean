@@ -20,16 +20,17 @@ point `H`, the functor `G` factors through a functor from `M` to comodules over 
 functor. It is faithful if the functors on the pieces are.
 
 Suppose now that `H` is the colimit of `K`, computed on underlying objects, as is automatic if the
-diagram of underlying objects has a colimit in `C`. Suppose also that the functors on the pieces are full, that the
-objects `G.obj X` are finitely presentable, and that `- ⊙ₗ G.obj X` preserves colimits of shape `J`.
-Then the glued functor is full: a morphism of comodules over `H` is already a morphism over some
-`K j`. Suppose moreover that `J` is nonempty and that the action preserves colimits of shape `J` in
-each variable. Let `Q` be a property of objects of `D`, closed under isomorphisms, which holds for
-the objects `G.obj X` and implies finite presentability, and suppose that every comodule over `K j`
-whose underlying object satisfies `Q` comes from the `j`-th piece. If the functors on the pieces are
-also faithful, then `M` is equivalent to the category of comodules over `H` whose underlying object
-satisfies `Q`. This is the way in which a category with a fibre functor is reconstructed from its
-finite pieces in the relative reconstruction theorem of Fargues and Scholze.
+diagram of underlying objects has a colimit in `C`. Suppose also that the functors on the pieces are
+full, that the objects `G.obj X` are finitely presentable, and that `- ⊙ₗ G.obj X` preserves
+colimits of shape `J`. Then the glued functor is full: a morphism of comodules over `H` is already a
+morphism over some `K j`. Suppose moreover that `J` is nonempty and that the action preserves
+colimits of shape `J` in each variable. Let `Q` be a property of objects of `D`, closed under
+isomorphisms, which holds for the objects `G.obj X` and implies finite presentability, and suppose
+that every comodule over `K j` whose underlying object satisfies `Q` comes from the `j`-th piece. If
+the functors on the pieces are also faithful, then `M` is equivalent to the category of comodules
+over `H` whose underlying object satisfies `Q`. This is the way in which a category with a fibre
+functor is reconstructed from its finite pieces in the relative reconstruction theorem of Fargues
+and Scholze.
 
 ## Main definitions and results
 
@@ -336,11 +337,11 @@ variable [∀ X : D, PreservesColimitsOfShape J (MonoidalLeftAction.actionRight 
 include hQ hG hE
 
 /-- Let `c` be a cocone which is a colimit on underlying objects, where `J` is nonempty, and suppose
-that the action preserves colimits of shape `J` in each variable. Let `Q` be a property of objects of `D`, closed under
-isomorphisms, which implies finite presentability and holds for all `G.obj X`. If every comodule
-over `K j` whose underlying object satisfies `Q` comes from the `j`-th subcategory, for all `j`,
-then a comodule over the colimit comes from `M` if and only if its underlying object satisfies
-`Q`. -/
+that the action preserves colimits of shape `J` in each variable. Let `Q` be a property of objects
+of `D`, closed under isomorphisms, which implies finite presentability and holds for all `G.obj X`.
+If every comodule over `K j` whose underlying object satisfies `Q` comes from the `j`-th
+subcategory, for all `j`, then a comodule over the colimit comes from `M` if and only if its
+underlying object satisfies `Q`. -/
 theorem essImage_glue_iff (N : Comod D c.pt.X) : (E.glue c).essImage N ↔ Q N.X := by
   refine ⟨fun ⟨X, ⟨e⟩⟩ => Q.prop_of_iso ((forget D c.pt.X).mapIso e) (hG X), fun hN => ?_⟩
   have : IsFinitelyPresentable.{w} N.X := hQ _ hN
