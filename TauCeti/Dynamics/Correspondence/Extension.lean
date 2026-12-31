@@ -34,9 +34,11 @@ sections. Different regions can use different words, even of different lengths.
 * `TauCeti.foldr_apply_eq_foldr_apply_of_image_subset` gives independence on overlaps.
 * `TauCeti.exists_eigenfunction_extension_of_foldl_image_subset` gives existence and
   uniqueness on a union of stable sets.
-* `TauCeti.exists_eigenfunction_extension_of_eq_imp_intCast` uses uniform progress on
-  closed degree bands to extend up to the first integral walls. It supplies one
-  normalized product formula on each closed box inside this region.
+* `TauCeti.exists_eigenfunction_extension_of_isCompact` uses uniform progress on closed
+  degree bands to extend up to arbitrary walls, with one normalized product formula
+  on each closed box inside this region.
+* `TauCeti.exists_eigenfunction_extension_of_eq_imp_intCast` specializes this to the
+  first integral walls.
 
 The conclusions concern pointwise sections. To deduce regularity one needs to know
 that the pullbacks in the box formulas preserve regularity.
@@ -223,6 +225,79 @@ end Eigenfunctions
 
 section Degrees
 
+variable [Finite ι] {A : Type*} [AddCommGroup A] [LinearOrder A]
+  [IsOrderedAddMonoid A] [Archimedean A]
+  {E : ι → Type*} [∀ i, TopologicalSpace (E i)]
+  (p : ∀ i, E i → X × X) (d : ι → X → A) (c b : ι → A)
+  (hmono : ∀ i j e, d i (p j e).1 ≤ d i (p j e).2)
+
+include hmono
+
+variable {K : Type*} [CommSemiring K] [∀ x, AddCommMonoid (V x)] [∀ x, Module K (V x)]
+
+/-- Suppose every step weakly increases every degree and the gain in `d i` under `i`
+is positive on `(c i, b i]`. Assume compactness of the step spaces and lower
+semicontinuity of the gains over closed bands `[a, b i]` with `c i < a`.
+A simultaneous eigenfunction for commuting local operators with unit eigenvalues
+on a stable set containing the box `d i ≥ b i` extends uniquely to the region
+`d i > c i` for all `i`. A single normalized product computes the extension on
+each closed box with lower bounds strictly above the walls. -/
+theorem exists_eigenfunction_extension_of_isCompact
+    (hcompact : ∀ i a, c i < a →
+      IsCompact {e | d i (p i e).1 ∈ Icc a (b i)})
+    (hlsc : ∀ i a, c i < a →
+      LowerSemicontinuousOn (fun e ↦ d i (p i e).2 - d i (p i e).1)
+        {e | d i (p i e).1 ∈ Icc a (b i)})
+    (hstrict : ∀ i e, d i (p i e).1 ∈ Ioc (c i) (b i) → d i (p i e).1 < d i (p i e).2)
+    {U : ι → Module.End K (∀ x, V x)} {α : ι → Kˣ} {f : ∀ x, V x}
+    (hloc : ∀ i x, DependsOn (fun u ↦ U i u x) {y | x ~[range (p i)] y})
+    (hcomm : ∀ i j, Commute (U i) (U j))
+    (hs : ∀ i, SetRel.image (range (p i)) s ⊆ s)
+    (hbox : {x | ∀ i, b i ≤ d i x} ⊆ s)
+    (hf : ∀ i, ∀ x ∈ s, U i f x = α i • f x) :
+    let t := {x | ∀ i, c i < d i x}
+    ∃ g : ∀ x, V x, (∀ x ∈ s, g x = f x) ∧ (∀ i, ∀ x ∈ t, U i g x = α i • g x) ∧
+      (∀ h : ∀ x, V x, (∀ x ∈ s, h x = f x) → (∀ i, ∀ x ∈ t, U i h x = α i • h x) →
+        ∀ x ∈ t, h x = g x) ∧
+      ∀ a : ι → A, (∀ i, c i < a i) →
+        let box := {x | ∀ i, a i ≤ d i x}
+        ∃ w : List ι, w.foldl (fun c i ↦ SetRel.image (range (p i)) c) box ⊆ s ∧
+          ∀ x ∈ box, g x = (w.map α).prod⁻¹ • (w.map U).prod f x := by
+  let R (i : ι) : SetRel X X := range (p i)
+  have stable (a : ι → A) (j : ι) :
+      (R j).image {x | ∀ i, a i ≤ d i x} ⊆ {y | ∀ i, a i ≤ d i y} := by
+    rintro y ⟨z, hz, e, he⟩ i
+    have h := hmono i j e
+    rw [he] at h
+    exact (hz i).trans h
+  have reach (a : ι → A) (ha : ∀ i, c i < a i) :
+      ∃ w : List ι, w.foldl (fun b i ↦ (R i).image b) {x | ∀ i, a i ≤ d i x} ⊆ s := by
+    obtain ⟨w, hw⟩ := exists_foldl_image_subset_of_isCompact p d a b hmono
+      (fun i ↦ hcompact i _ (ha i)) (fun i ↦ hlsc i _ (ha i))
+      (fun i e he ↦ hstrict i e (Icc_subset_Ioc_left (ha i) he))
+    exact ⟨w, hw.trans hbox⟩
+  let t := {x | ∀ i, c i < d i x}
+  obtain ⟨g, hg, heig, huniq⟩ := exists_eigenfunction_extension_of_foldl_image_subset
+    (t := t) R hloc hcomm hs hf fun x hx ↦
+      ⟨{y | ∀ i, d i x ≤ d i y}, fun _ ↦ le_rfl, fun y hy i ↦ (hx i).trans_le (hy i),
+        stable (fun i ↦ d i x), reach (fun i ↦ d i x) hx⟩
+  refine ⟨g, hg, heig, huniq, fun a ha ↦ ?_⟩
+  obtain ⟨w, hw⟩ := reach a ha
+  refine ⟨w, hw, fun x hx ↦ ?_⟩
+  have h := list_prod_apply_eq_smul_of_foldl_image_subset (U := U) (f := f) (g := g)
+    (α := fun i ↦ (α i : K)) R w (fun i _ y _ ↦ hloc i y) (fun i _ ↦ stable a i)
+    (fun i _ y hy ↦ heig i y fun j ↦ (ha j).trans_le (hy j)) Subset.rfl
+    (fun y hy ↦ (hg y (hw hy)).symm) x hx
+  have hcoe : ((w.map α).prod : K) = (w.map fun i ↦ (α i : K)).prod := by
+    simpa only [Units.coeHom_apply, List.map_map, Function.comp_def] using
+      map_list_prod (Units.coeHom K) (w.map α)
+  rw [eq_inv_smul_iff, Units.smul_def, hcoe]
+  exact h.symm
+
+end Degrees
+
+section IntegralDegrees
+
 variable [Finite ι] {A : Type*} [AddCommGroupWithOne A] [LinearOrder A]
   [IsOrderedAddMonoid A] [Archimedean A]
   {E : ι → Type*} [∀ i, TopologicalSpace (E i)]
@@ -265,36 +340,12 @@ theorem exists_eigenfunction_extension_of_eq_imp_intCast
         let b := {x | ∀ i, a i ≤ d i x}
         ∃ w : List ι, w.foldl (fun c i ↦ SetRel.image (range (p i)) c) b ⊆ s ∧
           ∀ x ∈ b, g x = (w.map α).prod⁻¹ • (w.map U).prod f x := by
-  let R (i : ι) : SetRel X X := range (p i)
-  have stable (a : ι → A) (j : ι) :
-      (R j).image {x | ∀ i, a i ≤ d i x} ⊆ {y | ∀ i, a i ≤ d i y} := by
-    rintro y ⟨z, hz, e, he⟩ i
-    have h := hmono i j e
-    rw [he] at h
-    exact (hz i).trans h
-  have reach (a : ι → A) (ha : ∀ i, (m i : A) - 1 < a i) :
-      ∃ w : List ι, w.foldl (fun b i ↦ (R i).image b) {x | ∀ i, a i ≤ d i x} ⊆ s := by
-    obtain ⟨w, hw⟩ := exists_foldl_image_subset_of_eq_imp_intCast p d m η hη hmono hrigid
-      a ha (fun i ↦ hcompact i _ (ha i)) (fun i ↦ hlsc i _ (ha i))
-    exact ⟨w, hw.trans hbox⟩
-  let t := {x | ∀ i, (m i : A) - 1 < d i x}
-  obtain ⟨g, hg, heig, huniq⟩ := exists_eigenfunction_extension_of_foldl_image_subset
-    (t := t) R hloc hcomm hs hf fun x hx ↦
-      ⟨{y | ∀ i, d i x ≤ d i y}, fun _ ↦ le_rfl, fun y hy i ↦ (hx i).trans_le (hy i),
-        stable (fun i ↦ d i x), reach (fun i ↦ d i x) hx⟩
-  refine ⟨g, hg, heig, huniq, fun a ha ↦ ?_⟩
-  obtain ⟨w, hw⟩ := reach a ha
-  refine ⟨w, hw, fun x hx ↦ ?_⟩
-  have h := list_prod_apply_eq_smul_of_foldl_image_subset (U := U) (f := f) (g := g)
-    (α := fun i ↦ (α i : K)) R w (fun i _ y _ ↦ hloc i y) (fun i _ ↦ stable a i)
-    (fun i _ y hy ↦ heig i y fun j ↦ (ha j).trans_le (hy j)) Subset.rfl
-    (fun y hy ↦ (hg y (hw hy)).symm) x hx
-  have hcoe : ((w.map α).prod : K) = (w.map fun i ↦ (α i : K)).prod := by
-    simpa only [Units.coeHom_apply, List.map_map, Function.comp_def] using
-      map_list_prod (Units.coeHom K) (w.map α)
-  rw [eq_inv_smul_iff, Units.smul_def, hcoe]
-  exact h.symm
+  refine exists_eigenfunction_extension_of_isCompact p d (fun i ↦ (m i : A) - 1)
+    (fun i ↦ m i - η i) hmono hcompact hlsc ?_ hloc hcomm hs hbox hf
+  intro i e he
+  exact lt_of_eq_imp_intCast_of_mem_Ioo (hmono i i e) (hrigid i e)
+    (Ioc_subset_Ioo_right (sub_lt_self _ (hη i)) he)
 
-end Degrees
+end IntegralDegrees
 
 end TauCeti

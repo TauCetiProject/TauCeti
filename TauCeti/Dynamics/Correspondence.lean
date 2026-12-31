@@ -28,8 +28,10 @@ In particular the space of points itself needs no topology.
 `TauCeti.eventually_iterate_image_subset_of_eq_imp_intCast` applies this to coordinates that can
 stay fixed under their own correspondence only at integral values. It gives a common
 iteration bound for all ordered products, including individual correspondences.
-`TauCeti.exists_foldl_image_subset_of_eq_imp_intCast` gives a single word moving a whole
-box into the target box, even when each step can increase several coordinates.
+`TauCeti.exists_foldl_image_subset_of_isCompact` gives a single word moving a whole box
+into the target box under strict gain on each closed band, even when each step can
+increase several coordinates. `TauCeti.exists_foldl_image_subset_of_eq_imp_intCast`
+specializes this to bands between consecutive integers.
 -/
 
 public section
@@ -172,15 +174,41 @@ theorem eventually_iterate_image_subset_of_isCompact [Finite ι]
     rw [List.foldl_flatten, hw, List.foldl_map, List.foldl_const, List.length_replicate]
     exact hy
 
+/-- A single word carries the box with lower bounds `a i` into the box with lower
+bounds `b i`. Every step weakly increases every coordinate. On the compact space of
+`i`-steps starting with `d i` in `[a i, b i]`, the gain in `d i` is positive and
+lower semicontinuous. -/
+theorem exists_foldl_image_subset_of_isCompact [Finite ι]
+    (p : ∀ i, E i → X × X) (d : ι → X → A) (a b : ι → A)
+    (hmono : ∀ i j e, d i (p j e).1 ≤ d i (p j e).2)
+    (hcompact : ∀ i, IsCompact {e | d i (p i e).1 ∈ Icc (a i) (b i)})
+    (hlsc : ∀ i, LowerSemicontinuousOn (fun e ↦ d i (p i e).2 - d i (p i e).1)
+      {e | d i (p i e).1 ∈ Icc (a i) (b i)})
+    (hstrict : ∀ i e, d i (p i e).1 ∈ Icc (a i) (b i) → d i (p i e).1 < d i (p i e).2) :
+    ∃ w : List ι, w.foldl (fun c i ↦ SetRel.image (range (p i)) c)
+      {x | ∀ i, a i ≤ d i x} ⊆ {y | ∀ i, b i ≤ d i y} := by
+  classical
+  let := Fintype.ofFinite ι
+  let w := (Finset.univ : Finset ι).toList
+  have hw (i : ι) : i ∈ w := by simp [w]
+  obtain ⟨n, hn⟩ := (eventually_iterate_image_subset_of_isCompact p d a b
+    hmono hcompact hlsc hstrict).exists
+  refine ⟨(List.range n).flatMap (fun _ ↦ w), ?_⟩
+  rw [List.foldl_flatMap, List.foldl_const, List.length_range]
+  intro y hy i
+  exact hn w {x | ∀ j, a j ≤ d j x} (fun j _ x hx ↦ hx j) hy i (hw i)
+
 end OrderedGroup
 
-private theorem lt_of_eq_imp_intCast_of_mem_Icc [AddCommGroupWithOne A] [PartialOrder A]
-    [AddLeftMono A] {x y a η : A} {m : ℤ} (h : x ≤ y) (hrigid : x = y → ∃ k : ℤ, x = k)
-    (ha : (m : A) - 1 < a) (hη : 0 < η) (hx : x ∈ Icc a (m - η)) : x < y := by
+/-- A nondecreasing step that can fix only integral values strictly increases a
+coordinate lying between consecutive integers. -/
+theorem lt_of_eq_imp_intCast_of_mem_Ioo [AddCommGroupWithOne A] [PartialOrder A]
+    [AddLeftMono A] {x y : A} {m : ℤ} (h : x ≤ y) (hrigid : x = y → ∃ k : ℤ, x = k)
+    (hx : x ∈ Ioo ((m : A) - 1) m) : x < y := by
   refine h.lt_of_ne fun heq ↦ ?_
   obtain ⟨k, hk⟩ := hrigid heq
   have hgap : (m : A) - x ∈ Ioo 0 1 :=
-    ⟨sub_pos.mpr (hx.2.trans_lt (sub_lt_self _ hη)), sub_lt_comm.mp (ha.trans_le hx.1)⟩
+    ⟨sub_pos.mpr hx.2, sub_lt_comm.mp hx.1⟩
   have h01 := hgap.1.trans hgap.2
   let : ZeroLEOneClass A := ⟨h01.le⟩
   let : NeZero (1 : A) := ⟨h01.ne'⟩
@@ -224,8 +252,8 @@ theorem eventually_iterate_image_subset_of_eq_imp_intCast [Finite ι]
   have hstrict : ∀ i e, d i (p i e).1 ∈ Icc (m i - ν i) (m i - η i) →
       d i (p i e).1 < d i (p i e).2 := by
     intro i e he
-    exact lt_of_eq_imp_intCast_of_mem_Icc (hmono i e) (hrigid i e)
-      (sub_lt_sub_left (hν i) _) (hη i) he
+    exact lt_of_eq_imp_intCast_of_mem_Ioo (hmono i e) (hrigid i e)
+      (Icc_subset_Ioo (sub_lt_sub_left (hν i) _) (sub_lt_self _ (hη i)) he)
   filter_upwards [eventually_iterate_image_subset_of_isCompact p d _ _ hm hcompact hlsc hstrict]
     with n hn
   intro w s hs y hy
@@ -251,16 +279,9 @@ theorem exists_foldl_image_subset_of_eq_imp_intCast [Finite ι]
       {e | d i (p i e).1 ∈ Icc (a i) (m i - η i)}) :
     ∃ w : List ι, w.foldl (fun b i ↦ SetRel.image (range (p i)) b)
       {x | ∀ i, a i ≤ d i x} ⊆ {y | ∀ i, (m i : A) - η i ≤ d i y} := by
-  classical
-  let := Fintype.ofFinite ι
-  let w := (Finset.univ : Finset ι).toList
-  have hw (i : ι) : i ∈ w := by simp [w]
-  obtain ⟨n, hn⟩ := (eventually_iterate_image_subset_of_isCompact p d a
-    (fun i ↦ m i - η i) hmono hcompact hlsc fun i e ↦
-      lt_of_eq_imp_intCast_of_mem_Icc (hmono i i e) (hrigid i e) (ha i) (hη i)).exists
-  refine ⟨(List.range n).flatMap (fun _ ↦ w), ?_⟩
-  rw [List.foldl_flatMap, List.foldl_const, List.length_range]
-  intro y hy i
-  exact hn w {x | ∀ j, a j ≤ d j x} (fun j _ x hx ↦ hx j) hy i (hw i)
+  refine exists_foldl_image_subset_of_isCompact p d a (fun i ↦ m i - η i) hmono hcompact hlsc ?_
+  intro i e he
+  exact lt_of_eq_imp_intCast_of_mem_Ioo (hmono i i e) (hrigid i e)
+    (Icc_subset_Ioo (ha i) (sub_lt_self _ (hη i)) he)
 
 end TauCeti
