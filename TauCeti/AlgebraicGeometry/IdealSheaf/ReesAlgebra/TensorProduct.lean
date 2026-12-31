@@ -61,10 +61,11 @@ def IsAffineOpen.reesTopTensorEquiv :
     (Γ(((total).obj (J₀).reesAlgebra).obj.X, U)) ⊗[Γ(X, U)] M ≃ₗ[Γ(X, U)]
       PolynomialModule Γ(X, U) M :=
   let e := (J₀).reesAlgebraTotalSectionsEquiv hU
-  let v := (_root_.reesAlgebra ((J₀).ideal ⟨U, hU⟩)).val
-  let ev := LinearEquiv.ofBijective v.toLinearMap
-    ⟨Subtype.val_injective, fun p ↦ ⟨⟨p, by
-      simp [Scheme.IdealSheafData.ideal_top, mem_reesAlgebra_iff, Ideal.top_pow]⟩, rfl⟩⟩
+  let S := _root_.reesAlgebra ((J₀).ideal ⟨U, hU⟩)
+  let ev := LinearEquiv.ofTop S.toSubmodule (by
+    ext p
+    simp [S, Subalgebra.mem_toSubmodule, Scheme.IdealSheafData.ideal_top, mem_reesAlgebra_iff,
+      Ideal.top_pow])
   let w : Γ(((total).obj (J₀).reesAlgebra).obj.X, U) ≃ₗ[Γ(X, U)] Polynomial Γ(X, U) :=
     (@AlgEquiv.toLinearEquiv _ _ _ _ _ _
       (inferInstance : Module Γ(X, U) Γ(((total).obj (J₀).reesAlgebra).obj.X, U)) _ e).trans ev
