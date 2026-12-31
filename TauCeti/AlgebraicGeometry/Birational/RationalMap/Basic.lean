@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.Birational.RationalMap
+public import Mathlib.AlgebraicGeometry.Birational.Dominant
 public import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 
 /-!
@@ -55,8 +55,12 @@ definition, and a rational map defined everywhere is the rational map of a morph
 * `AlgebraicGeometry.Scheme.RationalMap.toRationalMap_toHom` and
   `AlgebraicGeometry.Scheme.Hom.toHom_toRationalMap`: `toHom` represents the rational map, and
   recovers a morphism from its rational map.
+* `AlgebraicGeometry.Scheme.RationalMap.toHom_eq_iff`: `toHom` is the only morphism representing the
+  rational map.
 * `AlgebraicGeometry.Scheme.RationalMap.domain_eq_top_iff`: for `X` reduced and `Y` separated, a
   rational map is defined everywhere exactly when it is the rational map of a morphism.
+* `AlgebraicGeometry.Scheme.Hom.isDominant_toRationalMap_iff`: the rational map of a morphism is
+  dominant exactly when the morphism is.
 -/
 
 public section
@@ -253,10 +257,30 @@ theorem Hom.toHom_toRationalMap [IsReduced X] [Y.IsSeparated] (g : X ⟶ Y) :
     (PartialMap.toRationalMap_eq_iff.1 g.toRationalMap.toRationalMap_toPartialMap)
   rw [RationalMap.toHom_def, h, homOfLE_ι_assoc, ← Scheme.topIso_hom, Iso.inv_hom_id_assoc]
 
+/-- `RationalMap.toHom f` is the only morphism whose rational map is `f`. -/
+theorem RationalMap.toHom_eq_iff [IsReduced X] [Y.IsSeparated] {f : X ⤏ Y} (hf : f.domain = ⊤)
+    {g : X ⟶ Y} : f.toHom hf = g ↔ g.toRationalMap = f := by
+  refine ⟨fun h ↦ h ▸ f.toRationalMap_toHom hf, ?_⟩
+  rintro rfl
+  exact g.toHom_toRationalMap
+
 /-- A rational map from a reduced scheme to a separated scheme is defined everywhere exactly
 when it is the rational map of a morphism. -/
 theorem RationalMap.domain_eq_top_iff [IsReduced X] [Y.IsSeparated] (f : X ⤏ Y) :
     f.domain = ⊤ ↔ ∃ g : X ⟶ Y, g.toRationalMap = f :=
   ⟨fun hf => ⟨f.toHom hf, f.toRationalMap_toHom hf⟩, fun ⟨g, hg⟩ => hg ▸ g.domain_toRationalMap⟩
+
+/-- The rational map of a morphism is dominant if and only if the morphism is. As a `simp` lemma it
+has high priority, to apply before `PartialMap.isDominant_toRationalMap_iff`. -/
+@[simp high]
+theorem Hom.isDominant_toRationalMap_iff (g : X ⟶ Y) :
+    g.toRationalMap.IsDominant ↔ IsDominant g := by
+  rw [PartialMap.isDominant_toRationalMap_iff, Hom.toPartialMap_hom]
+  exact IsDominant.comp_iff _ _
+
+/-- The morphism of a dominant rational map defined everywhere is dominant. -/
+instance RationalMap.isDominant_toHom [IsReduced X] [Y.IsSeparated] (f : X ⤏ Y) [f.IsDominant]
+    (hf : f.domain = ⊤) : IsDominant (f.toHom hf) := by
+  rwa [← Hom.isDominant_toRationalMap_iff, toRationalMap_toHom]
 
 end AlgebraicGeometry.Scheme

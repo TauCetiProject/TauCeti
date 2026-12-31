@@ -85,7 +85,8 @@ theorem hallInner_of_stableSchur_ribbonSchur {n : ℕ} (μ : n.Partition) (α : 
     hallInner R (of _ n (stableSchur R μ)) (ribbonSchur R α) =
       (#{T : StandardYoungTableau (YoungDiagram.ofPartition μ) |
           Composition.ofDescentSet n T.descents = α} : R) := by
-  rw [← fundamentalBasis_repr_toQuasisymmetricFunction, toQuasisymmetricFunction_of_stableSchur]
+  rw [← fundamentalBasis_repr_toQuasisymmetricFunction,
+    Nat.Partition.toQuasisymmetricFunction_of_stableSchur]
   simp [Finsupp.single_apply, sum_boole, eq_comm]
 
 /-- Expanding `C_n` in the Schur basis and applying Gessel's expansion writes `(ι ⊗ ι)(C_n)` as a
@@ -103,7 +104,7 @@ theorem map_toQuasisymmetricFunction_map_lof_stableCauchy_eq_sum_tableau (n : �
                 (Composition.ofDescentSet n Q.descents)) := by
   rw [map_lof_stableCauchy, map_sum]
   refine sum_congr rfl fun μ _ => ?_
-  rw [Algebra.TensorProduct.map_tmul, toQuasisymmetricFunction_of_stableSchur,
+  rw [Algebra.TensorProduct.map_tmul, Nat.Partition.toQuasisymmetricFunction_of_stableSchur,
     TensorProduct.sum_tmul]
   simp_rw [TensorProduct.tmul_sum]
 
@@ -185,7 +186,7 @@ private theorem sum_toQuasisymmetricFunction_of_stableSchur_filter (n p q : ℕ)
   rw [sum_filter]
   refine sum_congr rfl fun μ _ => ?_
   split_ifs with hμ
-  · rw [toQuasisymmetricFunction_of_stableSchur, TensorProduct.sum_tmul]
+  · rw [Nat.Partition.toQuasisymmetricFunction_of_stableSchur, TensorProduct.sum_tmul]
     simp_rw [TensorProduct.tmul_sum]
   · simp
 

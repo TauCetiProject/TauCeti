@@ -33,9 +33,9 @@ composition `α`.
 * `TauCeti.stableSymmetricToQuasisymmetric_stableSchur_shapePartition`: Gessel's expansion in the
   quasisymmetric functions of degree `|μ|`.
 * `TauCeti.SymmetricFunction.toQuasisymmetricFunction_of_stableSchur_shapePartition`: Gessel's
-  expansion in the ring of quasisymmetric functions.
-* `TauCeti.SymmetricFunction.toQuasisymmetricFunction_of_stableSchur`: the same expansion for the
-  Schur function of a partition of `n`.
+  expansion in the ring of quasisymmetric functions, and
+  `Nat.Partition.toQuasisymmetricFunction_of_stableSchur`, the same expansion for the Schur function
+  of a partition of `n`.
 * `SymmetricFunction.fundamentalBasis_repr_toQuasisymmetricFunction_of_stableSchur_shapePartition`:
   the fundamental coordinates of `ι(s_μ)` count the standard Young tableaux by descent composition.
 
@@ -79,20 +79,16 @@ theorem toQuasisymmetricFunction_of_stableSchur_shapePartition (μ : YoungDiagra
   rw [toQuasisymmetricFunction_of, stableSymmetricToQuasisymmetric_stableSchur_shapePartition,
     map_sum]
 
-/-- **Gessel's expansion of the Schur function of a partition**: for a partition `μ` of `n`, the
-image `ι(s_μ)` is the sum, over the standard Young tableaux `T` of shape `μ`, of the fundamental
-quasisymmetric function of the descent composition of `T`. -/
-theorem toQuasisymmetricFunction_of_stableSchur {n : ℕ} (μ : n.Partition) :
-    toQuasisymmetricFunction R (DirectSum.of _ n (stableSchur R μ)) =
-      ∑ T : StandardYoungTableau (YoungDiagram.ofPartition μ), DirectSum.of _ n
+/-- **Gessel's expansion, for a partition of `n`**: for a partition `ν` of `n`, the image `ι(s_ν)`
+of the Schur function `s_ν` is the sum, over the standard Young tableaux `T` of the diagram of `ν`,
+of the fundamental quasisymmetric function `F_α` of the composition `α` of `n` whose descent
+positions are the descents of `T`. -/
+theorem _root_.Nat.Partition.toQuasisymmetricFunction_of_stableSchur {n : ℕ} (ν : n.Partition) :
+    toQuasisymmetricFunction R (DirectSum.of _ n (stableSchur R ν)) =
+      ∑ T : StandardYoungTableau (YoungDiagram.ofPartition ν), DirectSum.of _ n
         (stableFundamentalQuasisymmetric R (Composition.ofDescentSet n T.descents)) := by
-  have h := toQuasisymmetricFunction_of_stableSchur_shapePartition (R := R)
-    (YoungDiagram.ofPartition μ)
-  rw [of_stableSchur_shapePartition_ofPartition] at h
-  rw [h]
-  refine Finset.sum_congr rfl fun T _ => DirectSum.of_eq_of_gradedMonoid_eq ?_
-  refine Sigma.ext (YoungDiagram.card_ofPartition μ) ?_
-  rw [YoungDiagram.card_ofPartition]
+  rw [← of_stableSchur_shapePartition_ofPartition,
+    toQuasisymmetricFunction_of_stableSchur_shapePartition, YoungDiagram.card_ofPartition]
 
 end SymmetricFunction
 
