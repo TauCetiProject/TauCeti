@@ -143,4 +143,10 @@ theorem choose_mul_doubleFactorial_succ (n j : ℕ) :
     choose_succ_succ' (n + 1), h₂]
   linear_combination (2 * j - 1)‼ * h₁
 
+/-- Splitting off two factors from a double factorial of index `2 * k + 3`. -/
+theorem doubleFactorial_two_mul_add_three (k : ℕ) :
+    (2 * k + 3)‼ = (2 * k + 3) * ((2 * k + 1) * (2 * k - 1)‼) := by
+  rw [show 2 * k + 3 = 2 * k + 1 + 2 by ring, doubleFactorial_add_two,
+    doubleFactorial_add_one]
+
 end Nat

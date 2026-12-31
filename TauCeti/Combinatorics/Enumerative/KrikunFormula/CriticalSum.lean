@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Basic.ENNReal.Real
 public import TauCeti.Combinatorics.Enumerative.KrikunFormula.Basic
 import Mathlib.Analysis.PSeries
 import TauCeti.Data.Nat.Choose.Central
+import TauCeti.Data.Nat.Factorial.DoubleFactorial
 import TauCeti.RingTheory.Binomial.DoubleFactorial
 import TauCeti.RingTheory.PowerSeries.EvalAt
 import TauCeti.RingTheory.PowerSeries.Lagrange.Binomial
@@ -35,6 +37,10 @@ Moreover `∑ₙ n · krikunNumber n p / (12√3)ⁿ` converges
 (`Nat.summable_natCast_mul_krikunNumber_mul_pow`): the mean number of inner vertices of a
 critical Boltzmann triangulation of the `p`-gon is finite.
 
+The sum is bundled as `TauCeti.criticalDiskPartition p ∈ ℝ≥0∞`, with the nonexistent
+triangulation of the `1`-gon without inner vertices excluded. It provides the weights of the
+step law of the critical peeling process.
+
 The proof uses the power series `B = 1 + X B^(3/2)`. By Lagrange inversion `krikunNumber n p` is,
 for `n ≥ 1`, a linear combination of the coefficients of `Xⁿ` in `B^(p - 1/2)` and `B^(p - 3/2)`,
 up to the factor `8ⁿ`. At `X = 8 / (12√3)` the value `y` of `B^(1/2)` satisfies
@@ -58,7 +64,7 @@ up to the factor `8ⁿ`. At `X = 8 / (12√3)` the value `y` of `B^(1/2)` satisf
 public section
 
 open Filter Asymptotics PowerSeries Real
-open scoped Nat
+open scoped ENNReal Nat
 
 namespace TauCeti
 
@@ -308,8 +314,7 @@ theorem hasSum_krikunNumber_mul_pow {p : ℕ} (hp : 2 ≤ p) :
       (6 ^ p * (2 * p - 5)‼ / (8 * √3 * p !)) := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hp
   have hdf : ((2 * k + 3)‼ : ℝ) = (2 * k + 3) * ((2 * k + 1) * (2 * k - 1)‼) := by
-    rw [show 2 * k + 3 = 2 * k + 1 + 2 by ring, Nat.doubleFactorial_add_two,
-      Nat.doubleFactorial_add_one]
+    rw [Nat.doubleFactorial_two_mul_add_three]
     push_cast
     ring
   have : (0 : ℝ) < (2 * k - 1)‼ := by exact_mod_cast Nat.doubleFactorial_pos _
@@ -341,5 +346,61 @@ theorem hasSum_krikunNumber_mul_pow {p : ℕ} (hp : 2 ≤ p) :
   push_cast
   field_simp
   ring
+
+/-! ### The critical partition function as an extended nonnegative real -/
+
+/-- **The critical partition function of the `p`-gon**,
+`Z(p) = ∑ₙ a(n, p) (12√3)⁻ⁿ`, where `a(n, p)` is given by Krikun's number, except at
+`(n, p) = (0, 1)`, where it is zero. -/
+noncomputable def criticalDiskPartition (p : ℕ) : ℝ≥0∞ :=
+  ∑' n : ℕ, ENNReal.ofReal
+    ((if n = 0 ∧ p = 1 then 0 else krikunNumber n p) * (12 * √3)⁻¹ ^ n)
+
+/-- Unfolding formula for `TauCeti.criticalDiskPartition`. -/
+theorem criticalDiskPartition_def (p : ℕ) :
+    criticalDiskPartition p =
+      ∑' n : ℕ, ENNReal.ofReal
+        ((if n = 0 ∧ p = 1 then 0 else krikunNumber n p) * (12 * √3)⁻¹ ^ n) :=
+  (rfl)
+
+/-- The critical partition function vanishes at perimeter zero. -/
+@[simp]
+theorem criticalDiskPartition_zero : criticalDiskPartition 0 = 0 := by
+  simp [criticalDiskPartition]
+
+private theorem tsum_ofReal_of_hasSum {f : ℕ → ℝ} {a : ℝ} (hf : ∀ n, 0 ≤ f n)
+    (h : HasSum f a) : ∑' n, ENNReal.ofReal (f n) = ENNReal.ofReal a := by
+  rw [← ENNReal.ofReal_tsum_of_nonneg hf h.summable, h.tsum_eq]
+
+/-- The critical partition function of the `1`-gon is `(2 - √3) / 4`. -/
+@[simp]
+theorem criticalDiskPartition_one :
+    criticalDiskPartition 1 = ENNReal.ofReal ((2 - √3) / 4) := by
+  rw [criticalDiskPartition_def]
+  refine tsum_ofReal_of_hasSum (fun n => ?_) ?_
+  · have := Nat.krikunNumber_nonneg n 1
+    split_ifs <;> positivity
+  · apply (hasSum_nat_add_iff' 1).mp
+    simpa using hasSum_krikunNumber_succ_one_mul_pow
+
+/-- The critical partition function of the `p`-gon for `p ≥ 2` is
+`6^p (2p - 5)‼ / (8√3 p!)`. -/
+theorem criticalDiskPartition_of_two_le {p : ℕ} (hp : 2 ≤ p) :
+    criticalDiskPartition p =
+      ENNReal.ofReal (6 ^ p * (2 * p - 5)‼ / (8 * √3 * p !)) := by
+  rw [criticalDiskPartition_def]
+  have hp1 : p ≠ 1 := by omega
+  simp only [hp1, and_false, ↓reduceIte]
+  exact tsum_ofReal_of_hasSum
+    (fun n => mul_nonneg (Nat.krikunNumber_nonneg n p) (by positivity))
+    (hasSum_krikunNumber_mul_pow hp)
+
+/-- The critical partition function is finite at every perimeter. -/
+theorem criticalDiskPartition_ne_top (p : ℕ) : criticalDiskPartition p ≠ ∞ := by
+  rcases p with _ | _ | p
+  · simp
+  · simp
+  · rw [criticalDiskPartition_of_two_le (by omega)]
+    exact ENNReal.ofReal_ne_top
 
 end TauCeti
