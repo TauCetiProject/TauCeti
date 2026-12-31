@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.SpecificGroups.CFSG.Sporadic.Presentation
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Conway.One
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Conway.Two.LeechVectors
+import TauCeti.Algebra.Group.Monoid
 import TauCeti.GroupTheory.SpecificGroups.Sporadic.Conway.Triangles
 import TauCeti.GroupTheory.SpecificGroups.Sporadic.Conway.Two.Stabilizer
 import TauCeti.GroupTheory.SpecificGroups.Sporadic.Conway.MatrixRelation
@@ -376,12 +377,7 @@ the power `wⁿ` in the form of repeated squaring. -/
 private theorem prod_map_tableWord {M : Type*} [Monoid M] (f : Fin 8 → M)
     (p : List (Fin 8) × List (Fin 8) × ℕ × Bool) :
     ((tableWord p).map f).prod = (p.1.map f).prod * npowBinRec p.2.2.1 (p.2.1.map f).prod := by
-  have h (n : ℕ) (x : M) : x ^ n = npowBinRec n x := by
-    induction n with
-    | zero => rw [pow_zero, npowBinRec_zero]
-    | succ n ih => rw [pow_succ, npowBinRec_succ, ih]
-  rw [tableWord, List.map_append, List.prod_append, List.map_flatten, List.prod_flatten,
-    List.map_replicate, List.map_replicate, List.prod_replicate, h]
+  simp [tableWord, List.map_flatten, List.prod_flatten, ← pow_eq_npowBinRec]
 
 /-- The sign of an entry `(u, w, n, s)` of `relatorTable`. -/
 private def tableSign (p : List (Fin 8) × List (Fin 8) × ℕ × Bool) : ℤˣ :=

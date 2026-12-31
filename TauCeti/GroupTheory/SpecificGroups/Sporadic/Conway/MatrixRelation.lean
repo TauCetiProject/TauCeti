@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Conway.One
 public import TauCeti.LinearAlgebra.Matrix.PackedMatrix
+import TauCeti.Data.Int.Divisibility
 import TauCeti.Data.ZMod.IntCast
 import TauCeti.LinearAlgebra.IntegralLattice.Isometry.CoordinateMatrix
 import TauCeti.LinearAlgebra.IntegralLattice.Rank24.Leech.Frame
@@ -45,7 +46,6 @@ every length. For every `m`, it is at most `4 ^ L`, and `2 * 4 ^ L < m` suffices
 * `TauCeti.Sporadic.Co0.list_prod_eq_unitsSMul_of_gcd_lt`: a product of isometries of the Leech
   lattice is `ε = ±1` as soon as the product of the packed matrices of four times their matrices is
   the scalar `ε * 4 ^ L` modulo `m`, for `2 * gcd (8 m) (4 ^ L) < m`.
-* `TauCeti.Sporadic.Co0.list_prod_eq_unitsSMul`: the same for `2 * 4 ^ L < m`.
 -/
 
 public section
@@ -112,20 +112,6 @@ private theorem toMatrixHom_list_prod (M : α → ℕ → ℕ → ℤ) (m : ℕ)
     PackedMatrix.toMatrix_ofFn_apply, RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.of_apply,
     eq_intCast, ZMod.natCast_toNat_emod]
 
-/-- Two integers of absolute value at most `8` are equal if `8 * m` divides `k` times their
-difference, for `2 * Nat.gcd (8 * m) k < m`. -/
-private theorem eq_of_eight_mul_dvd_mul_sub {m k : ℕ} (hm : 2 * Nat.gcd (8 * m) k < m) {a b : ℤ}
-    (ha : |a| ≤ 8) (hb : |b| ≤ 8) (h : 8 * (m : ℤ) ∣ k * (a - b)) : a = b := by
-  rw [abs_le] at ha hb
-  by_contra hab
-  have hd : 8 * m ∣ Nat.gcd (8 * m) k * (a - b).natAbs := by
-    rw [Nat.dvd_gcd_mul_iff_dvd_mul]
-    simpa [Int.natAbs_mul] using Int.natAbs_dvd_natAbs.mpr h
-  have hle := Nat.le_of_dvd (Nat.mul_pos (Nat.gcd_pos_of_pos_left k (by omega))
-    (Int.natAbs_pos.mpr (sub_ne_zero.mpr hab))) hd
-  have h16 := Nat.mul_le_mul_left (Nat.gcd (8 * m) k) (show (a - b).natAbs ≤ 16 by omega)
-  omega
-
 /-- If the product of the packed matrices of a word is the packed scalar matrix `ε * 4 ^ L`, then
 the product of the integer matrices is this scalar matrix modulo `m`. -/
 private theorem intCast_list_prod_apply_eq {m : ℕ} [NeZero m] {l : List α} {ε : ℤˣ}
@@ -144,7 +130,8 @@ private theorem intCast_list_prod_apply_eq {m : ℕ} [NeZero m] {l : List α} {�
       Nat.cast_zero]
 
 /-- The criterion of `list_prod_eq_unitsSMul_of_gcd_lt` for the integer matrices: a product of
-isometries is `ε` if the product of four times their matrices is `ε * 4 ^ L` modulo `m`. -/
+isometries is `ε` if the product of four times their matrices is `ε * 4 ^ L` modulo `m`, for
+`2 * Nat.gcd (8 * m) (4 ^ L) < m`. -/
 private theorem list_prod_eq_unitsSMul_of_intCast_eq
     (hM : ∀ a (j i : Fin 24), φ a (Pi.single j 1) i = (M a j i : ℚ) / 4)
     {m : ℕ} {l : List α} (hm : 2 * Nat.gcd (8 * m) (4 ^ l.length) < m) {ε : ℤˣ}
@@ -164,16 +151,25 @@ private theorem list_prod_eq_unitsSMul_of_intCast_eq
     exact_mod_cast (by rw [hq, ha, mul_left_comm] : (8 * P : ℚ) = 4 ^ l.length * a)
   -- Hence `a` and `8 * e` are equal: `8 * m` divides `4 ^ L` times their difference.
   have hae : 8 * e = a := by
-    refine eq_of_eight_mul_dvd_mul_sub hm ?_ ?_ ?_
-    · rw [he]
+    have he8 : |8 * e| ≤ 8 := by
+      rw [he]
       rcases Int.units_eq_one_or ε with rfl | rfl <;> split_ifs <;> simp
-    · have h8 : |(a : ℚ)| ≤ 8 := by
+    have ha8 : |a| ≤ 8 := by
+      have h8 : |(a : ℚ)| ≤ 8 := by
         rw [ha, abs_mul, Nat.abs_ofNat]
         linarith [abs_apply_single_le_one (l.map φ).prod j i]
       exact_mod_cast h8
-    · have hd := mul_dvd_mul_left 8 ((ZMod.intCast_eq_intCast_iff_dvd_sub _ _ _).mp (h i j))
-      rw [mul_sub, hPa, mul_left_comm, ← mul_sub] at hd
-      exact_mod_cast hd
+    have hd := mul_dvd_mul_left 8 ((ZMod.intCast_eq_intCast_iff_dvd_sub _ _ _).mp (h i j))
+    rw [mul_sub, hPa, mul_left_comm, ← mul_sub] at hd
+    refine sub_eq_zero.mp (Int.eq_zero_of_dvd_mul_of_gcd_mul_abs_lt hd ?_)
+    have hg : Int.gcd (8 * m) (4 ^ l.length) = Nat.gcd (8 * m) (4 ^ l.length) := by
+      exact_mod_cast Int.gcd_natCast_natCast (8 * m) (4 ^ l.length)
+    rw [hg, abs_of_nonneg (by positivity : (0 : ℤ) ≤ 8 * m)]
+    calc (Nat.gcd (8 * m) (4 ^ l.length) : ℤ) * |8 * e - a|
+        ≤ Nat.gcd (8 * m) (4 ^ l.length) * 16 := by
+          gcongr
+          exact (abs_sub _ _).trans (by linarith)
+      _ < 8 * m := by omega
   rw [← hae, Int.cast_mul, Int.cast_ofNat] at ha
   rw [Isometry.toMatrix'_apply, Isometry.toMatrix'_apply, Isometry.unitsSMul_apply, Pi.smul_apply,
     Pi.single_apply, ← mul_left_cancel₀ (OfNat.ofNat_ne_zero 8) ha, he]
@@ -193,21 +189,5 @@ theorem list_prod_eq_unitsSMul_of_gcd_lt
     (l.map φ).prod = Isometry.unitsSMul ε leechLattice := by
   have : NeZero m := ⟨by omega⟩
   exact list_prod_eq_unitsSMul_of_intCast_eq hM hm (intCast_list_prod_apply_eq h)
-
-/-- **A relation in `Co₀` from a computation with packed matrices modulo a large number.** Let
-`φ a` be isometries of the Leech lattice for which four times the matrix is the integer matrix
-`M a`, with `M a j i` the coordinate `i` of the image of `4 eⱼ`. If the packed matrices of the `M a`
-modulo `m`, multiplied along a word `l`, give the scalar matrix `ε * 4 ^ l.length` modulo `m`, and
-`2 * 4 ^ l.length < m`, then the product of the isometries along `l` is `ε`. This is a special case
-of `list_prod_eq_unitsSMul_of_gcd_lt`. -/
-theorem list_prod_eq_unitsSMul
-    (hM : ∀ a (j i : Fin 24), φ a (Pi.single j 1) i = (M a j i : ℚ) / 4)
-    {m : ℕ} [NeZero m] {l : List α} (hm : 2 * 4 ^ l.length < m) {ε : ℤˣ}
-    (h : (l.map fun a ↦ PackedMatrix.ofFn m 24 fun i j ↦ (M a j i % m).toNat).prod =
-      PackedMatrix.ofFn m 24 fun i j ↦ if i = j then ((ε : ℤ) * 4 ^ l.length % m).toNat else 0) :
-    (l.map φ).prod = Isometry.unitsSMul ε leechLattice :=
-  list_prod_eq_unitsSMul_of_intCast_eq hM
-    ((Nat.mul_le_mul_left 2 (Nat.gcd_le_right _ (by positivity))).trans_lt hm)
-    (intCast_list_prod_apply_eq h)
 
 end TauCeti.Sporadic.Co0
