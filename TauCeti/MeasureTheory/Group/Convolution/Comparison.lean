@@ -34,14 +34,14 @@ The convolution `(f ⋆ₘ[μ] g) x = ∫ y, f y * g (y⁻¹ * x) ∂μ` of scal
   indicators of finite sets counts the representations `a * b = x`, as `Finset.convolution`
   does.
 
+Consequently, for the counting measure the multiplicative energy
+`MeasureTheory.Measure.mulEnergy` of finite sets is Mathlib's `Finset.mulEnergy`
+(`MeasureTheory.Measure.mulEnergy_count`).
+
 For the counting measure, convolution with the normalised indicator of a finite set `A` is an
 average of translates over `A`, on the left in
 `MeasureTheory.measureReal_inv_smul_indicator_one_mconvolution_count_apply` and on the right in
 `MeasureTheory.mconvolution_measureReal_inv_smul_indicator_one_count_apply`.
-
-Consequently, for the counting measure the multiplicative energy
-`MeasureTheory.Measure.mulEnergy` of finite sets is Mathlib's `Finset.mulEnergy`
-(`MeasureTheory.Measure.mulEnergy_count`).
 -/
 
 public section

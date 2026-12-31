@@ -23,7 +23,9 @@ Let `A` and `S` be finite subsets of an arbitrary group, with `A` nonempty, and 
 `y ↦ 𝔼 a ∈ A, f (a⁻¹ * y)`, the convolution of `f` with the uniform probability on `A`. The
 Croot–Sisask lemma says that this average has many almost periods: a subset `T ⊆ S` with
 `#S ≤ 2 * K ^ k * #T` such that translating the average by any element of `T⁻¹ * T` changes it
-little. The exponent `k` depends only on the exponent of the norm and the accuracy `ε`.
+little. In the `ℓ^{2m}` statements the exponent `k` depends only on `m` and the accuracy `ε`; in the
+uniform statement, where `f` is built from finite sets `B` and `W`, it depends on `ε` and on
+`log (#B / #W)`.
 
 The statements involve only cardinalities, averages over finite sets and sums, with no measure and
 no countability assumption on the group. They are deduced from the theorems on groups with an
@@ -36,10 +38,11 @@ the counting measure is `σ`-finite and invariant; off that subgroup all the ave
 * `Finset.exists_subset_tsum_norm_expect_inv_mul_sub_pow_le`: almost periods in `ℓ^{2m}` of
   `y ↦ 𝔼 a ∈ A, f (a⁻¹ * y)`, with `k = ⌈256 m / ε²⌉₊`, when `#(S * A) ≤ K * #A`.
 * `Finset.exists_subset_tsum_norm_expect_mul_inv_sub_pow_le`: the right-handed version, for
-  `y ↦ 𝔼 a ∈ A, f (y * a⁻¹)` and right translations, when `#(A * S) ≤ K * #A`.
+  `y ↦ 𝔼 a ∈ A, f (y * a⁻¹)` and right translations, with the same `k`, when `#(A * S) ≤ K * #A`.
 * `Finset.exists_subset_abs_expect_convolution_sub_le`: uniform almost periods of the average over
   `w ∈ W` of `A.convolution B (y * w⁻¹) / #A`, which is the convolution of the uniform probability
-  on `A`, the indicator of `B` and the uniform probability on `W`.
+  on `A`, the indicator of `B` and the uniform probability on `W`, with `k = ⌈256 e² m / ε²⌉₊` for
+  `m = ⌈max 1 (log (#B / #W))⌉₊`, when `#(S * A) ≤ K * #A`.
 
 Each has an additive version.
 
