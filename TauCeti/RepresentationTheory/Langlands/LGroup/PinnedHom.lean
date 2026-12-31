@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Isogeny
 public import TauCeti.RepresentationTheory.Langlands.LGroup.ChangeOfPinning
-import TauCeti.Algebra.AlgebraicGroup.Isogeny.Basic
 import TauCeti.GroupTheory.CrossedCocycle.SemidirectLift
 
 /-!
@@ -185,6 +184,22 @@ theorem coe_pinnedHomKerEquiv_apply (χ : Multiplicative (X' ⧸ f.weightMap.ran
   rw [← coe_kernelPointsMulEquiv_apply h.comp_coordinateMap hker, pinnedHomKerEquiv,
     MulEquiv.trans_apply, MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply,
     coe_kerMapEquiv_apply]
+
+/-- An element of the kernel is the point of the torus given by the homomorphism `X' ⧸ f X → Kˣ`
+attached to it. -/
+@[simp]
+theorem inl_torusPoints_pinnedHomKerEquiv_symm (x : (pinnedHom K h L L' ha).ker) :
+    inl (M'.torusPoints (((pinnedHomKerEquiv K h L L' ha hker).symm x).comp
+      f.weightMap.range.mkQ.toAddMonoidHom.toMultiplicative)) = (x : LGroup L'.coordinate K) := by
+  rw [← coe_pinnedHomKerEquiv_apply K h L L' ha hker, MulEquiv.apply_symm_apply]
+
+/-- The parametrization of the kernel is natural in the coefficients. -/
+theorem mapValue_pinnedHomKerEquiv {K' : Type*} [CommRing K'] [Algebra R K'] (q : K →ₐ[R] K')
+    (χ : Multiplicative (X' ⧸ f.weightMap.range) →* Kˣ) :
+    mapValue _ q (pinnedHomKerEquiv K h L L' ha hker χ : LGroup L'.coordinate K) =
+      pinnedHomKerEquiv K' h L L' ha hker ((Units.map q.toMonoidHom).comp χ) := by
+  rw [coe_pinnedHomKerEquiv_apply, coe_pinnedHomKerEquiv_apply, mapValue_inl,
+    M'.mapValue_torusPoints, MonoidHom.comp_assoc]
 
 end Domain
 

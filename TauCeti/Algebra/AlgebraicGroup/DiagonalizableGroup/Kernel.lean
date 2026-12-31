@@ -95,10 +95,11 @@ theorem kernelHopfIdeal_eq_kerOfSurjective_of_range_eq_ker {H K : CommHopfAlgCat
     (hπ : Function.Surjective π) (hπ' : Function.Surjective π')
     (h : π'.comp φ.hom = (MonoidAlgebra.mapDomainBialgHom R p).comp π)
     (hker : HopfIdeal.kerOfSurjective π' hπ' ≤ CommHopfAlgCat.kernelHopfIdeal φ) {Q : Type*}
-    [Group Q] (q : N →* Q) (hq : Function.Surjective q) (hpq : p.range = q.ker)
-    (hs : Function.Surjective ((MonoidAlgebra.mapDomainBialgHom R q).comp π')) :
+    [Group Q] (q : N →* Q) (hq : Function.Surjective q) (hpq : p.range = q.ker) :
     CommHopfAlgCat.kernelHopfIdeal φ =
-      HopfIdeal.kerOfSurjective ((MonoidAlgebra.mapDomainBialgHom R q).comp π') hs := by
+      HopfIdeal.kerOfSurjective ((MonoidAlgebra.mapDomainBialgHom R q).comp π') (by
+        rw [BialgHom.coe_comp]
+        exact (MonoidAlgebra.mapDomainBialgHom_surjective_of_surjective R hq).comp hπ') := by
   have hφ : φ ≫ CommHopfAlgCat.ofHom π' =
       CommHopfAlgCat.ofHom π ≫ CommHopfAlgCat.ofHom (MonoidAlgebra.mapDomainBialgHom R p) :=
     CommHopfAlgCat.hom_ext h
@@ -111,7 +112,7 @@ theorem kernelHopfIdeal_eq_kerOfSurjective_of_range_eq_ker {H K : CommHopfAlgCat
   rw [← sup_eq_left.mpr hker, ← HopfIdeal.comapOfSurjective_map, hmap]
   ext x
   exact (HopfIdeal.mem_comapOfSurjective ..).trans <| (HopfIdeal.mem_kerOfSurjective _ _).trans
-    (HopfIdeal.mem_kerOfSurjective ((MonoidAlgebra.mapDomainBialgHom R q).comp π') hs).symm
+    (HopfIdeal.mem_kerOfSurjective ((MonoidAlgebra.mapDomainBialgHom R q).comp π') _).symm
 
 /-- The coordinate Hopf algebra of the kernel of `D(N) → D(M)` is the group algebra
 of the cokernel of `M → N`. -/

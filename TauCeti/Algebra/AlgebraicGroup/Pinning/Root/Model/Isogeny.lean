@@ -91,23 +91,19 @@ theorem kernelHopfIdeal_eq_kerOfSurjective :
   simp only [quotientCoordinateMap_def]
   exact DiagonalizableGroup.kernelHopfIdeal_eq_kerOfSurjective_of_range_eq_ker k _ T.surjective
     T'.surjective hφ (T'.definingIdeal_eq_kerOfSurjective ▸ hker) _
-    (M'.quotientCharacter_surjective _) (M.range_characterMap M' f) _
+    (M'.quotientCharacter_surjective _) (M.range_characterMap M' f)
 
 /-- **The points of the kernel.** Under the hypotheses of `kernelHopfIdeal_eq_kerOfSurjective`, the
 kernel of `Spec H' → Spec H` on `A`-points is the group of homomorphisms `X' ⧸ f X → Aˣ`. The
 point attached to `χ` is computed in the torus by `coe_kernelPointsMulEquiv_apply`. -/
 def kernelPointsMulEquiv (A : Type*) [CommRing A] [Algebra k A] :
     (Multiplicative (X' ⧸ f.weightMap.range) →* Aˣ) ≃* (BialgHom.mapDomain (A := A) φ.hom).ker :=
-  have h : (BialgHom.mapDomain (A := A) (M'.quotientCoordinateMap f.weightMap.range)).range =
-      (BialgHom.mapDomain (A := A) φ.hom).ker := by
+  (M'.quotientPointsMulEquiv _ A).trans <| MulEquiv.subgroupCongr <| by
     rw [← HopfIdeal.quotientPointsSubgroup_kerOfSurjective_eq_range _
       (M'.quotientCoordinateMap_surjective _) (CommAlgCat.of k A)]
     exact (congrArg (CommHopfAlgCat.quotientPointsSubgroup H' · (CommAlgCat.of k A))
       (kernelHopfIdeal_eq_kerOfSurjective hφ hker)).symm.trans
         (CommHopfAlgCat.quotientPointsSubgroup_kernelHopfIdeal_eq_ker_mapPointsFunctor φ _)
-  (DiagonalizableGroup.pointsMulEquiv (R := k)).symm.trans <|
-    (MonoidHom.ofInjective (BialgHom.mapDomain_injective_of_surjective _
-      (M'.quotientCoordinateMap_surjective _))).trans <| MulEquiv.subgroupCongr h
 
 /-- The point of the kernel attached to `χ : X' ⧸ f X → Aˣ` is the point of the torus given by `χ`
 on the classes of characters. -/
@@ -116,8 +112,8 @@ theorem coe_kernelPointsMulEquiv_apply {A : Type*} [CommRing A] [Algebra k A]
     (χ : Multiplicative (X' ⧸ f.weightMap.range) →* Aˣ) :
     (kernelPointsMulEquiv hφ hker A χ : WithConv (H' →ₐ[k] A)) =
       M'.torusPoints (χ.comp f.weightMap.range.mkQ.toAddMonoidHom.toMultiplicative) := by
-  rw [← M'.mapDomain_quotientCoordinateMap, kernelPointsMulEquiv, MulEquiv.trans_apply,
-    MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply, MonoidHom.ofInjective_apply]
+  rw [kernelPointsMulEquiv, MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply,
+    coe_quotientPointsMulEquiv_apply]
 
 /-- A point of the kernel is the point of the torus given by the homomorphism `X' ⧸ f X → Aˣ`
 attached to it. -/
@@ -170,8 +166,8 @@ theorem isCentralIsogeny_of_injective {T : SplitMaximalTorus k H r} {T' : SplitM
       hH'.geometricallyConnected
   obtain ⟨i, rfl⟩ := (M.mem_nontrivialAdjointWeights_iff _).mp hα
   refine (M'.mem_nontrivialAdjointWeights_iff _).mpr ⟨f.indexEquiv i, ?_⟩
-  rw [← M.characterMap_characterEquiv_root M']
-  rfl
+  rw [← M.characterMap_characterEquiv_root M', AddMonoidHom.toMultiplicative_apply_apply,
+    toAdd_ofAdd]
 
 variable [Algebra.Smooth k H] [Algebra.Smooth k H'] {p : Pinning k H r} {p' : Pinning k H' r'}
   {M : p.torus.RootModel p.borel b} {M' : p'.torus.RootModel p'.borel b'}

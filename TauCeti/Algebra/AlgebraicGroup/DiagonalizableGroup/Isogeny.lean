@@ -5,7 +5,8 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Isogeny.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Isogeny.Tangent
+import TauCeti.Algebra.AlgebraicGroup.Isogeny.Etale
 import TauCeti.Algebra.MonoidAlgebra.FaithfullyFlat
 import TauCeti.Algebra.MonoidAlgebra.Finite
 public import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
@@ -21,6 +22,9 @@ restriction: this criterion includes inseparable isogenies.
 
 The finiteness and faithful-flatness criteria for group-algebra maps supply the isogeny
 conditions. Cocommutativity of the target coordinate algebra makes its kernel central.
+
+Over a field of characteristic zero the kernel of such an isogeny is étale, so its differential is
+bijective (`derivationCompLieHom_mapDomainBialgHom_bijective`).
 
 ## References
 
@@ -60,5 +64,16 @@ theorem isCentralIsogeny_mapDomainBialgHom_iff [Nontrivial R] :
       (MonoidAlgebra.mapDomainRingHom_finite_iff_finite_quotient R p).mp hp.finite⟩
   · rintro ⟨hp, hfinite⟩
     exact isCentralIsogeny_mapDomainBialgHom_of_injective_of_finite_quotient R p hp
+
+/-- Over a field of characteristic zero, the differential of `D(N) → D(M)` is bijective if
+`p : M →* N` is injective with finite cokernel. -/
+theorem derivationCompLieHom_mapDomainBialgHom_bijective {k : Type u} [Field k] [CharZero k]
+    {B : Type*} [CommRing B] [Algebra k B] {p : M →* N} (hp : Function.Injective p)
+    [Finite (N ⧸ p.range)] :
+    Function.Bijective (derivationCompLieHom (B := B)
+      (MonoidAlgebra.mapDomainBialgHom k p)) := by
+  have h := (isCentralIsogeny_mapDomainBialgHom_of_injective_of_finite_quotient k p hp).isIsogeny
+  exact h.derivationCompLieHom_bijective_of_etaleKernel
+    h.algebraEtale_quotient_kernelHopfIdeal_of_charZero
 
 end TauCeti.DiagonalizableGroup

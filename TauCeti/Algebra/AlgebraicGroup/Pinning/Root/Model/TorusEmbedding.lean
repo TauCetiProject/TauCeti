@@ -22,7 +22,7 @@ isomorphism of based root data (`SplitMaximalTorus.RootModel.map_torusPoints`).
 A sublattice `S` of the weight lattice `X` cuts out the closed subgroup `D(X ⧸ S)` of the torus on
 which the characters in `S` are trivial. Its restriction map is
 `SplitMaximalTorus.RootModel.quotientCoordinateMap`, and its points are described by
-`SplitMaximalTorus.RootModel.mapDomain_quotientCoordinateMap`.
+`SplitMaximalTorus.RootModel.quotientPointsMulEquiv`.
 
 ## References
 
@@ -160,7 +160,7 @@ theorem quotientCoordinateMap_surjective : Function.Surjective (M.quotientCoordi
 
 /-- A homomorphism `χ : X ⧸ S → Aˣ`, as an `A`-point of `D(X ⧸ S)`, is the point of the torus given
 by `χ` on the classes of characters. -/
-theorem mapDomain_quotientCoordinateMap {A : Type*} [CommRing A] [Algebra k A]
+theorem mapDomain_quotientCoordinateMap {A : Type*} [CommSemiring A] [Algebra k A]
     (χ : Multiplicative (X ⧸ S) →* Aˣ) :
     BialgHom.mapDomain (M.quotientCoordinateMap S) (DiagonalizableGroup.pointsMulEquiv.symm χ) =
       M.torusPoints (χ.comp S.mkQ.toAddMonoidHom.toMultiplicative) := by
@@ -178,6 +178,27 @@ theorem mapDomain_quotientCoordinateMap {A : Type*} [CommRing A] [Algebra k A]
   rw [h]
   ext f
   rw [M.torusPoints_apply, BialgHom.mapDomain_apply_apply]
+
+/-- **The points of `D(X ⧸ S)`.** The homomorphisms `X ⧸ S → Aˣ` are the `A`-points of the group
+that lie in the closed subgroup `D(X ⧸ S)` of the torus. The point attached to `χ` is computed in
+the torus by `coe_quotientPointsMulEquiv_apply`. -/
+def quotientPointsMulEquiv (A : Type*) [CommSemiring A] [Algebra k A] :
+    (Multiplicative (X ⧸ S) →* Aˣ) ≃*
+      -- Unification does not find the group structure of the source on its own.
+      MonoidHom.range (G := WithConv (MonoidAlgebra k (Multiplicative (X ⧸ S)) →ₐ[k] A))
+        (BialgHom.mapDomain (A := A) (M.quotientCoordinateMap S)) :=
+  (DiagonalizableGroup.pointsMulEquiv (R := k)).symm.trans <| MonoidHom.ofInjective <|
+    BialgHom.mapDomain_injective_of_surjective _ (M.quotientCoordinateMap_surjective S)
+
+/-- The point attached to `χ : X ⧸ S → Aˣ` is the point of the torus given by `χ` on the classes of
+characters. -/
+@[simp]
+theorem coe_quotientPointsMulEquiv_apply {A : Type*} [CommSemiring A] [Algebra k A]
+    (χ : Multiplicative (X ⧸ S) →* Aˣ) :
+    (M.quotientPointsMulEquiv S A χ : WithConv (H →ₐ[k] A)) =
+      M.torusPoints (χ.comp S.mkQ.toAddMonoidHom.toMultiplicative) := by
+  rw [← mapDomain_quotientCoordinateMap, quotientPointsMulEquiv, MulEquiv.trans_apply,
+    MonoidHom.ofInjective_apply]
 
 end Quotient
 

@@ -68,6 +68,8 @@ construction of the Langlands dual group with its Galois action.
 * `RootPairing.Equiv.autFlip_mem_stabilizer_iff`: `autFlip P f` stabilizes a set of root indices,
   such as the support of a base and hence of its flip, exactly when `f` does.
 * `RootPairing.Equiv.autFlip_autCongr`: `autFlip` is natural for equivalences of root pairings.
+* `RootPairing.Equiv.autFlip_toHom_comp_flip`: `autFlip` turns automorphisms intertwined by a
+  morphism into automorphisms intertwined by its flip.
 * `RootPairing.Equiv.autFlip_mul_inv_mem_weylGroup`: `autFlip` preserves correspondence of
   automorphisms up to the Weyl group.
 
@@ -409,6 +411,21 @@ theorem autFlip_autCongr (e : P.Equiv Q) (f : P.Aut) :
     autFlip Q (e.autCongr f) = (Equiv.symm Q.flip P.flip e.flip).autCongr (autFlip P f) := by
   rw [autFlip_apply, autFlip_apply, ← map_inv, autCongr_apply, autCongr_apply, flip_comp,
     flip_comp, flip_symm, comp_assoc, symm_symm]
+
+/-- **`RootPairing.Equiv.autFlip` is natural in morphisms**: if a morphism `f : P → Q` intertwines
+the automorphisms `e` and `e'`, then `f.flip : Q.flip → P.flip` intertwines their duals. -/
+theorem autFlip_toHom_comp_flip {e : P.Aut} {e' : Q.Aut} {f : P.Hom Q}
+    (h : e'.toHom.comp f = f.comp e.toHom) :
+    (autFlip P e).toHom.comp f.flip = f.flip.comp (autFlip Q e').toHom := by
+  have hl : (e'⁻¹).toHom.comp e'.toHom = .id Q := by
+    rw [inv_eq_symm]
+    ext <;> simp
+  have hr : e.toHom.comp (e⁻¹).toHom = .id P := by
+    rw [inv_eq_symm]
+    ext <;> simp
+  rw [autFlip_apply, autFlip_apply, toHom_flip, toHom_flip, ← Hom.flip_comp, ← Hom.flip_comp,
+    ← Hom.comp_id _ _ (f.comp _), ← hl, Hom.comp_assoc, ← Hom.comp_assoc _ f, h, Hom.comp_assoc,
+    hr, Hom.id_comp]
 
 /-- **Dualizing preserves correspondence up to the Weyl group**: if `g'` and the conjugate `e g e⁻¹`
 differ by the Weyl group of `Q`, then their duals `autFlip Q g'` and `autFlip P g` correspond under

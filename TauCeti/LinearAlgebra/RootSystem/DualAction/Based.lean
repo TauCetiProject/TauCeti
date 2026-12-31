@@ -77,17 +77,8 @@ theorem dualGaloisAction_toHom_comp_flip {ι₂ M₂ N₂ : Type*} [AddCommGroup
     (h : (a' g : Q.Aut).toHom.comp f = f.comp (a g : P.Aut).toHom) :
     (b.dualGaloisAction a g : P.flip.Aut).toHom.comp f.flip =
       f.flip.comp (c.dualGaloisAction a' g : Q.flip.Aut).toHom := by
-  simp only [dualGaloisAction_apply, coe_basedAutFlip_apply, Equiv.autFlip_apply,
-    Equiv.toHom_flip, ← Hom.flip_comp]
-  refine congrArg Hom.flip ?_
-  have hl : ((a' g : Q.Aut)⁻¹).toHom.comp (a' g : Q.Aut).toHom = .id Q := by
-    rw [← Equiv.toHom_comp, ← Equiv.mul_eq_comp, inv_mul_cancel, Equiv.toHom_one]
-    rfl
-  have hr : (a g : P.Aut).toHom.comp ((a g : P.Aut)⁻¹).toHom = .id P := by
-    rw [← Equiv.toHom_comp, ← Equiv.mul_eq_comp, mul_inv_cancel, Equiv.toHom_one]
-    rfl
-  rw [← Hom.comp_id _ _ (f.comp _), ← hl, Hom.comp_assoc, ← Hom.comp_assoc _ f, h,
-    Hom.comp_assoc, hr, Hom.id_comp]
+  rw [dualGaloisAction_apply, dualGaloisAction_apply, coe_basedAutFlip_apply,
+    coe_basedAutFlip_apply, Equiv.autFlip_toHom_comp_flip h]
 
 /-- Dualizing the trivial based action gives the trivial action on the dual base. -/
 @[simp]
