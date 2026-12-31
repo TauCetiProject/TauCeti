@@ -166,7 +166,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {m n : ι}
 
 section
 
-variable [Semiring α] {Q R : Matrix ι ι α} {w : α}
+variable [NonAssocSemiring α] {Q R : Matrix ι ι α} {w : α}
 
 /-- Off the diagonal, row `n` of a shifted QR step is a multiple of row `n` of `Q` when
 row `n` of `R` vanishes off the diagonal. -/
@@ -213,7 +213,7 @@ end
 
 section
 
-variable [Semiring α] [StarRing α] {ρ κ : Type*} [Fintype ρ]
+variable [Semiring α] [Star α] {ρ κ : Type*} [Fintype ρ]
 variable {T : Matrix ρ κ α} {Q : Matrix ρ ι α} {R : Matrix ι κ α}
 
 /-- Recover the right factor of a QR factorization by multiplying by `Qᴴ`. -/
@@ -230,7 +230,7 @@ theorem sum_star_mul_apply_of_QR (hQ : Qᴴ * Q = 1)
 
 end
 
-variable [Ring α] [StarRing α] {T Q R : Matrix ι ι α} {w : α}
+variable [Ring α] [Star α] {T Q R : Matrix ι ι α} {w : α}
 
 /-- If column `n` of a matrix is supported on `m` and `n`, the diagonal entry `R n n`
 of its shifted QR factorization has just two contributions. -/
