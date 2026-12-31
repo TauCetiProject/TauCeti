@@ -69,6 +69,18 @@ theorem mk_mem_nearPairs {i j : Fin N} :
     s(i, j) ∈ nearPairs r Z ↔ i ≠ j ∧ dist (Z i).1 (Z j).1 ≤ r :=
   Sym2.fromRel_prop
 
+/-- The set of the near pairs is a Borel function of the configuration. -/
+@[fun_prop]
+theorem measurable_nearPairs [MeasurableSpace X] [OpensMeasurableSpace X]
+    [SecondCountableTopology X] [MeasurableSpace V] (r : ℝ) :
+    Measurable (nearPairs r : (Fin N → X × V) → Set (Sym2 (Fin N))) := by
+  refine measurable_set_iff.2 fun p ↦ ?_
+  induction p using Sym2.ind with
+  | mk i j =>
+    simp only [mk_mem_nearPairs]
+    exact measurable_const.and
+      (measurableSet_setOfPred.1 (measurableSet_le (by fun_prop) measurable_const))
+
 end NearPairs
 
 variable {d N : ℕ} {X : Type*} [NormedAddCommGroup X] [ProperSpace X] [MeasureSpace X]

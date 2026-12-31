@@ -43,18 +43,6 @@ open _root_.HardSphere FlatPositionSpace
 
 /-! ### Measurability -/
 
-/-- The set of the near pairs is a Borel function of the configuration. -/
-@[fun_prop]
-theorem measurable_nearPairs {N : ℕ} {X V : Type*} [PseudoMetricSpace X] [MeasurableSpace X]
-    [OpensMeasurableSpace X] [SecondCountableTopology X] [MeasurableSpace V] (r : ℝ) :
-    Measurable (nearPairs r : (Fin N → X × V) → Set (Sym2 (Fin N))) := by
-  refine measurable_set_iff.2 fun p ↦ ?_
-  induction p using Sym2.ind with
-  | mk i j =>
-    simp only [mk_mem_nearPairs]
-    exact measurable_const.and
-      (measurableSet_setOfPred.1 (measurableSet_le (by fun_prop) measurable_const))
-
 /-- The near partner is a Borel function of the configuration. -/
 @[fun_prop]
 theorem measurable_nearPartner {N : ℕ} {X V : Type*} [PseudoMetricSpace X] [MeasurableSpace X]
