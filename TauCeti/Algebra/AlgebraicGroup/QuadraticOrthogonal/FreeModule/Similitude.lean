@@ -299,6 +299,24 @@ theorem prodMap_pointsMulEquiv_comp_isoOfBasis_hom (A : Type w) [CommRing A] [Al
   exact Prod.ext (GeneralLinear.FreeModule.ProdGm.pointsMulEquivOfBasis_fst b _).symm
     (GeneralLinear.FreeModule.ProdGm.pointsMulEquivOfBasis_snd b _).symm
 
+/-- **The point of `GO(q)` induced by a similitude matrix**: through the basis `b`, a point of the
+matrix group of `q.basisRepr b` induces the point of `GO(q)` acting by its matrix in the basis
+`b.baseChange A`, with the same multiplier. -/
+theorem coe_pointsMulEquiv_comp_isoOfBasis_inv (A : Type w) [CommRing A] [Algebra R A]
+    (x : HopfAlgebra.points (R := R)
+      (H := QuadraticSimilitude.coordinateHopfAlgebra R n (q.basisRepr b)) (CommAlgCat.of R A)) :
+    (pointsMulEquiv q A (toConv (x.ofConv.comp ((isoOfBasis q b).inv.hom :
+        coordinateHopfAlgebra q →ₐ[R]
+          QuadraticSimilitude.coordinateHopfAlgebra R n (q.basisRepr b)))) :
+        ((A ⊗[R] V) ≃ₗ[A] (A ⊗[R] V)) × Aˣ) =
+      Prod.map (b.baseChange A).matrixLinearEquiv id
+        (QuadraticSimilitude.pointsMulEquiv R n (q.basisRepr b) (A := A) x :
+          GL (Fin n) A × Aˣ) :=
+  (prodMap_pointsMulEquiv_comp_isoOfBasis_hom q b A _).symm.trans <|
+    congrArg (fun y ↦ Prod.map (b.baseChange A).matrixLinearEquiv id
+      (QuadraticSimilitude.pointsMulEquiv R n (q.basisRepr b) (A := A) y : GL (Fin n) A × Aˣ))
+      (CommHopfAlgCat.toConv_comp_inv_comp_hom (isoOfBasis q b) x)
+
 /-- **`GO(q)` is the matrix group scheme of every basis**: for a basis `b` of `V`, the orthogonal
 similitude group scheme of `q` is isomorphic to that of the form `q.basisRepr b` on `Rⁿ`. -/
 noncomputable def groupSchemeIsoOfBasis :
@@ -310,6 +328,19 @@ theorem groupSchemeIsoOfBasis_def :
     groupSchemeIsoOfBasis q b =
       (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).mapIso (isoOfBasis q b).op :=
   (rfl)
+
+/-- **The comparison with the matrix group scheme is compatible with the inclusions**: through a
+basis `b` of `V`, the inclusion of `GO(q)` into `GL(V) × 𝔾_m` is the inclusion of the matrix group
+of `q.basisRepr b` into `GLₙ × 𝔾_m`. -/
+@[reassoc]
+theorem groupSchemeIsoOfBasis_hom_comp_inclusion :
+    (groupSchemeIsoOfBasis q b).hom ≫ QuadraticSimilitude.inclusion R n (q.basisRepr b) =
+      inclusion q ≫ (GeneralLinear.FreeModule.ProdGm.groupSchemeIsoOfBasis b).hom := by
+  rw [groupSchemeIsoOfBasis_def, GeneralLinear.FreeModule.ProdGm.groupSchemeIsoOfBasis_def,
+    inclusion_def, QuadraticSimilitude.inclusion_def, CommHopfAlgCat.quotientSpecι_def,
+    CommHopfAlgCat.quotientSpecι_def]
+  simp only [Functor.mapIso_hom, Iso.op_hom, ← Functor.map_comp, ← op_comp,
+    mkQuotient_comp_isoOfBasis_hom]
 
 end Basis
 
@@ -329,8 +360,9 @@ theorem comapOfSurjective_definingHopfIdeal_congr (e : q.IsometryEquiv q') :
   (HopfIdeal.comapOfSurjective_eq_iff_forall_mem_quotientPointsSubgroup _ _ _).mpr fun A p ↦ by
     rw [mem_quotientPointsSubgroup_definingHopfIdeal_iff,
       mem_quotientPointsSubgroup_definingHopfIdeal_iff,
-      ← GeneralLinear.FreeModule.ProdGm.pointsMulEquiv_comp_congr_hom e.toLinearEquiv,
-      ← QuadraticMap.IsometryEquiv.scalarExtension_toLinearEquiv,
+      ← GeneralLinear.FreeModule.ProdGm.prodMap_autCongr_pointsMulEquiv_comp_congr_hom
+        e.toLinearEquiv,
+      ← QuadraticMap.IsometryEquiv.scalarExtension_toLinearEquiv, Prod.map_apply', id_eq,
       QuadraticMap.IsometryEquiv.autCongr_mem_similitudeGroup_iff, Prod.mk.eta]
 
 /-- **Isometric quadratic modules have isomorphic groups of similitudes**, on coordinate Hopf
@@ -358,16 +390,17 @@ theorem similitudeGroupCongr_pointsMulEquiv_comp_congr_hom (e : q.IsometryEquiv 
     (e.scalarExtension A).similitudeGroupCongr (pointsMulEquiv q A (toConv (p.ofConv.comp
         ((congr e).hom.hom : coordinateHopfAlgebra q →ₐ[R] coordinateHopfAlgebra q')))) =
       pointsMulEquiv q' A p := by
-  have h := GeneralLinear.FreeModule.ProdGm.pointsMulEquiv_comp_congr_hom e.toLinearEquiv A
+  have h := GeneralLinear.FreeModule.ProdGm.prodMap_autCongr_pointsMulEquiv_comp_congr_hom
+    e.toLinearEquiv A
     (CommHopfAlgCat.quotientPointsHom _ (definingHopfIdeal q') (CommAlgCat.of R A) p)
   refine Subtype.ext (Prod.ext ?_ ?_)
   · rw [QuadraticMap.IsometryEquiv.coe_similitudeGroupCongr_fst, coe_pointsMulEquiv,
       coe_pointsMulEquiv, ← h, congr,
       CommHopfAlgCat.quotientPointsHom_comp_quotientIsoOfComapEq_hom,
-      QuadraticMap.IsometryEquiv.scalarExtension_toLinearEquiv]
+      QuadraticMap.IsometryEquiv.scalarExtension_toLinearEquiv, Prod.map_fst]
   · rw [QuadraticMap.IsometryEquiv.coe_similitudeGroupCongr_snd, coe_pointsMulEquiv,
       coe_pointsMulEquiv, ← h, congr,
-      CommHopfAlgCat.quotientPointsHom_comp_quotientIsoOfComapEq_hom]
+      CommHopfAlgCat.quotientPointsHom_comp_quotientIsoOfComapEq_hom, Prod.map_snd, id_eq]
 
 variable (q) in
 /-- Transport along the identity is the identity. -/
@@ -435,6 +468,19 @@ theorem groupSchemeCongr_symm (e : q.IsometryEquiv q') :
   rw [groupSchemeCongr_def, groupSchemeCongr_def, ← congr_symm, ← Functor.mapIso_symm,
     ← Iso.op_symm]
 
+/-- **Transport along an isometry is compatible with the inclusions** of the orthogonal similitude
+group schemes into the ambient group schemes `GL(V) × 𝔾_m`. -/
+@[reassoc]
+theorem groupSchemeCongr_hom_comp_inclusion (e : q.IsometryEquiv q') :
+    (groupSchemeCongr e).hom ≫ inclusion q' =
+      inclusion q ≫
+        (GeneralLinear.FreeModule.ProdGm.groupSchemeCongr e.toLinearEquiv).hom := by
+  rw [← Iso.eq_inv_comp, ← Category.assoc, ← Iso.comp_inv_eq, groupSchemeCongr_def,
+    GeneralLinear.FreeModule.ProdGm.groupSchemeCongr_def, inclusion_def, inclusion_def,
+    CommHopfAlgCat.quotientSpecι_def, CommHopfAlgCat.quotientSpecι_def]
+  simp only [Functor.mapIso_inv, Iso.op_inv, Iso.symm_inv, ← Functor.map_comp, ← op_comp,
+    mkQuotient_comp_congr_hom]
+
 end Congr
 
 /-! ### Base change -/
@@ -478,6 +524,55 @@ theorem baseChangeMap_mkQuotient_comp_baseChangeIso_hom :
       (ProdGm.baseChangeIso.{u, v, t} R V K).hom ≫
         CommHopfAlgCat.mkQuotient _ (definingHopfIdeal (q.scalarExtension K)) :=
   CommHopfAlgCat.baseChangeMap_mkQuotient_comp_quotientBaseChangeIsoOfMapEq_hom _ _ _ _
+
+/-- **The base-change isomorphism on points**: a point of `GO(q_K)` over a `K`-algebra `A` and the
+point of `GO(q)` over `A` that it induces are the same similitude, through the canonical isometry
+between the extension of `q_K` to `A` and `q_A`. -/
+@[simp]
+theorem pointsMulEquiv_comp_baseChangeIso_hom (A : Type w) [CommRing A] [Algebra R A]
+    [Algebra K A] [IsScalarTower R K A]
+    (p : HopfAlgebra.points (R := K) (H := coordinateHopfAlgebra (q.scalarExtension K))
+      (CommAlgCat.of K A)) :
+    pointsMulEquiv q A ((AlgHom.baseChangePointsMulEquiv (k := R) (K := K)
+        (A := coordinateHopfAlgebra q) (R := A)).symm
+        (toConv (p.ofConv.comp ((baseChangeIso.{u, v, t} q K).hom.hom :
+          CommHopfAlgCat.baseChange (K := K) (coordinateHopfAlgebra q) →ₐ[K]
+            coordinateHopfAlgebra (q.scalarExtension K))))) =
+      (QuadraticForm.cancelScalarExtension K A q).similitudeGroupCongr
+        (pointsMulEquiv (q.scalarExtension K) A p) := by
+  refine Subtype.ext (Prod.ext ?_ ?_)
+  · rw [QuadraticMap.IsometryEquiv.coe_similitudeGroupCongr_fst, coe_pointsMulEquiv,
+      coe_pointsMulEquiv, baseChangeIso,
+      CommHopfAlgCat.quotientPointsHom_comp_quotientBaseChangeIsoOfMapEq_hom,
+      ← GeneralLinear.FreeModule.ProdGm.baseChangePointsMulEquiv_comp_baseChangeIso_hom R V K A,
+      GeneralLinear.FreeModule.ProdGm.baseChangePointsMulEquiv_fst,
+      QuadraticForm.cancelScalarExtension_toLinearEquiv, ← LinearEquiv.autCongr_symm,
+      MulEquiv.apply_symm_apply]
+  · rw [QuadraticMap.IsometryEquiv.coe_similitudeGroupCongr_snd, coe_pointsMulEquiv,
+      coe_pointsMulEquiv, baseChangeIso,
+      CommHopfAlgCat.quotientPointsHom_comp_quotientBaseChangeIsoOfMapEq_hom,
+      ← GeneralLinear.FreeModule.ProdGm.baseChangePointsMulEquiv_comp_baseChangeIso_hom R V K A,
+      GeneralLinear.FreeModule.ProdGm.baseChangePointsMulEquiv_snd]
+
+/-- **The inverse of the base-change isomorphism on points**: a point of the base change of `GO(q)`
+over a `K`-algebra `A` induces the point of `GO(q_K)` with the same similitude, through the
+canonical isometry between the extension of `q_K` to `A` and `q_A`. -/
+@[simp]
+theorem similitudeGroupCongr_pointsMulEquiv_comp_baseChangeIso_inv (A : Type w) [CommRing A]
+    [Algebra R A] [Algebra K A] [IsScalarTower R K A]
+    (x : HopfAlgebra.points (R := K)
+      (H := CommHopfAlgCat.baseChange (K := K) (coordinateHopfAlgebra q)) (CommAlgCat.of K A)) :
+    (QuadraticForm.cancelScalarExtension K A q).similitudeGroupCongr
+        (pointsMulEquiv (q.scalarExtension K) A
+          (toConv (x.ofConv.comp ((baseChangeIso.{u, v, t} q K).inv.hom :
+            coordinateHopfAlgebra (q.scalarExtension K) →ₐ[K]
+              CommHopfAlgCat.baseChange (K := K) (coordinateHopfAlgebra q))))) =
+      pointsMulEquiv q A ((AlgHom.baseChangePointsMulEquiv (k := R) (K := K)
+        (A := coordinateHopfAlgebra q) (R := A)).symm x) :=
+  (pointsMulEquiv_comp_baseChangeIso_hom q K A _).symm.trans <|
+    congrArg (fun y ↦ pointsMulEquiv q A ((AlgHom.baseChangePointsMulEquiv (k := R) (K := K)
+      (A := coordinateHopfAlgebra q) (R := A)).symm y))
+      (CommHopfAlgCat.toConv_comp_inv_comp_hom (baseChangeIso.{u, v, t} q K) x)
 
 end BaseChange
 

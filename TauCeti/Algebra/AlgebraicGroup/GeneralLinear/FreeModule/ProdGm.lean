@@ -35,7 +35,8 @@ is `GL(K ⊗[R] V) × 𝔾_m`. All of them preserve the unit.
 * `TauCeti.GeneralLinear.FreeModule.ProdGm.isoOfBasis`,
   `TauCeti.GeneralLinear.FreeModule.ProdGm.congr` and
   `TauCeti.GeneralLinear.FreeModule.ProdGm.baseChangeIso`: the three comparisons, each with its
-  value on points.
+  value on points, and their versions `groupSchemeIsoOfBasis`, `groupSchemeCongr` and
+  `groupSchemeBaseChangeIso` for group schemes.
 -/
 
 public section
@@ -237,6 +238,31 @@ theorem pointsMulEquivOfBasis_comp_isoOfBasis_hom (A : Type w) [CommRing A] [Alg
     (fun φ ↦ pointsMulEquivOfBasis_mapValue_congr b φ.hom) (pointsMulEquiv R V A)
     (pointsMulEquivOfBasis b A) (fun _ φ ↦ pointsMulEquivOfBasis_mapValue_congr b φ) p
 
+/-- **The point of `GL(V) × 𝔾_m` induced by a matrix and a unit**: through the basis `b`, a point of
+`GLₙ × 𝔾_m` induces the point of `GL(V) × 𝔾_m` with the same action on `A ⊗[R] V` and the same
+unit. -/
+@[simp]
+theorem pointsMulEquiv_comp_isoOfBasis_inv (A : Type w) [CommRing A] [Algebra R A]
+    (x : HopfAlgebra.points (R := R) (H := ConstantFormSimilitude.ambientHopfAlgebra R n)
+      (CommAlgCat.of R A)) :
+    pointsMulEquiv R V A (toConv (x.ofConv.comp ((isoOfBasis b).inv.hom :
+        coordinateHopfAlgebra R V →ₐ[R] ConstantFormSimilitude.ambientHopfAlgebra R n))) =
+      pointsMulEquivOfBasis b A x :=
+  (pointsMulEquivOfBasis_comp_isoOfBasis_hom b A _).symm.trans
+    (congrArg _ (CommHopfAlgCat.toConv_comp_inv_comp_hom (isoOfBasis b) x))
+
+/-- **`GL(V) × 𝔾_m` is the matrix group scheme `GLₙ × 𝔾_m` through every basis** `b` of `V`. -/
+noncomputable def groupSchemeIsoOfBasis :
+    groupScheme R V ≅ (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).obj
+      (Opposite.op (ConstantFormSimilitude.ambientHopfAlgebra R n)) :=
+  (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).mapIso (isoOfBasis b).op
+
+/-- The comparison of group schemes is the spectrum of the comparison of coordinate algebras. -/
+theorem groupSchemeIsoOfBasis_def :
+    groupSchemeIsoOfBasis b =
+      (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).mapIso (isoOfBasis b).op :=
+  (rfl)
+
 end IsoOfBasis
 
 /-! ### Transport along linear equivalences -/
@@ -256,9 +282,9 @@ omit [Module.Free R V'] [Module.Finite R V'] in
 private theorem congrPointsMulEquiv_apply (A : Type w) [CommRing A] [Algebra R A]
     (p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R V) (CommAlgCat.of R A)) :
     congrPointsMulEquiv e A p =
-      (LinearEquiv.autCongr (e.baseChange R A V V') (pointsMulEquiv R V A p).1,
-        (pointsMulEquiv R V A p).2) := by
-  rw [congrPointsMulEquiv, MulEquiv.trans_apply, MulEquiv.prodCongr_apply, MulEquiv.refl_apply]
+      Prod.map (LinearEquiv.autCongr (e.baseChange R A V V')) id (pointsMulEquiv R V A p) := by
+  rw [congrPointsMulEquiv, MulEquiv.trans_apply, MulEquiv.prodCongr_apply, MulEquiv.refl_apply,
+    Prod.map_apply', id_eq]
 
 /-- Points of `GL(V') × 𝔾_m` and of `GL(V) × 𝔾_m` whose pairs correspond under conjugation by `e`
 still have this property after changing the value algebra. -/
@@ -277,7 +303,7 @@ private theorem pointsMulEquiv_mapValue_congr {A B : Type*} [CommRing A] [Algebr
 
 /-- **Transport of `GL(V) × 𝔾_m` along a linear equivalence** `V ≃ V'`, on coordinate Hopf algebras.
 On points it is conjugation on the first component and the identity on the unit
-(`pointsMulEquiv_comp_congr_hom`). -/
+(`prodMap_autCongr_pointsMulEquiv_comp_congr_hom`). -/
 noncomputable def congr : coordinateHopfAlgebra R V ≅ coordinateHopfAlgebra R V' :=
   CommHopfAlgCat.isoOfPoints (fun A ↦ ((A ⊗[R] V') ≃ₗ[A] (A ⊗[R] V')) × Aˣ)
     (fun A ↦ pointsMulEquiv R V' A) (fun A ↦ congrPointsMulEquiv e A)
@@ -286,13 +312,11 @@ noncomputable def congr : coordinateHopfAlgebra R V ≅ coordinateHopfAlgebra R 
 /-- **Transport along a linear equivalence is conjugation on points**: a point `(g, c)` of
 `GL(V') × 𝔾_m` is `(e g₀ e⁻¹, c₀)` for the point `(g₀, c₀)` of `GL(V) × 𝔾_m` that it induces. -/
 @[simp]
-theorem pointsMulEquiv_comp_congr_hom (A : Type w) [CommRing A] [Algebra R A]
+theorem prodMap_autCongr_pointsMulEquiv_comp_congr_hom (A : Type w) [CommRing A] [Algebra R A]
     (p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R V') (CommAlgCat.of R A)) :
-    (LinearEquiv.autCongr (e.baseChange R A V V') (pointsMulEquiv R V A
+    Prod.map (LinearEquiv.autCongr (e.baseChange R A V V')) id (pointsMulEquiv R V A
         (toConv (p.ofConv.comp ((congr e).hom.hom :
-          coordinateHopfAlgebra R V →ₐ[R] coordinateHopfAlgebra R V')))).1,
-      (pointsMulEquiv R V A (toConv (p.ofConv.comp ((congr e).hom.hom :
-        coordinateHopfAlgebra R V →ₐ[R] coordinateHopfAlgebra R V')))).2) =
+          coordinateHopfAlgebra R V →ₐ[R] coordinateHopfAlgebra R V')))) =
       pointsMulEquiv R V' A p := by
   rw [← congrPointsMulEquiv_apply]
   unfold congr
@@ -306,9 +330,9 @@ omit e in
 theorem congr_refl : congr (.refl R V) = Iso.refl (coordinateHopfAlgebra R V) :=
   Iso.ext <| CommHopfAlgCat.hom_ext_of_apply_points (fun A ↦ pointsMulEquiv R V A)
     (fun A ↦ (pointsMulEquiv R V A).injective) fun A p ↦ by
-      have h := pointsMulEquiv_comp_congr_hom (.refl R V) A p
-      rw [LinearEquiv.baseChange_refl, LinearEquiv.autCongr_refl, MulEquiv.refl_apply,
-        Prod.mk.eta] at h
+      have h := prodMap_autCongr_pointsMulEquiv_comp_congr_hom (.refl R V) A p
+      rw [LinearEquiv.baseChange_refl, LinearEquiv.autCongr_refl, MulEquiv.coe_refl, Prod.map_id,
+        id_eq] at h
       exact h
 
 /-- Transport respects composition of linear equivalences. -/
@@ -318,19 +342,51 @@ theorem congr_trans {V'' : Type v''} [AddCommGroup V''] [Module R V''] [Module.F
   Iso.ext <| CommHopfAlgCat.hom_ext_of_apply_points
     (fun A ↦ congrPointsMulEquiv (e.trans e') A)
     (fun A ↦ (congrPointsMulEquiv (e.trans e') A).injective) fun A p ↦ by
-      have h := pointsMulEquiv_comp_congr_hom e A
+      have h := prodMap_autCongr_pointsMulEquiv_comp_congr_hom e A
         (toConv (p.ofConv.comp ((congr e').hom.hom :
           coordinateHopfAlgebra R V' →ₐ[R] coordinateHopfAlgebra R V'')))
-      rw [congrPointsMulEquiv_apply, congrPointsMulEquiv_apply, pointsMulEquiv_comp_congr_hom,
-        ← pointsMulEquiv_comp_congr_hom e' A p, ← h, LinearEquiv.baseChange_trans,
-        ← LinearEquiv.autCongr_trans, MulEquiv.trans_apply, Iso.trans_hom,
-        CommHopfAlgCat.toConv_comp_comp_hom]
+      rw [congrPointsMulEquiv_apply, congrPointsMulEquiv_apply,
+        prodMap_autCongr_pointsMulEquiv_comp_congr_hom,
+        ← prodMap_autCongr_pointsMulEquiv_comp_congr_hom e' A p, ← h, LinearEquiv.baseChange_trans,
+        ← LinearEquiv.autCongr_trans, MulEquiv.coe_trans, Prod.map_map, Function.id_comp,
+        Iso.trans_hom, CommHopfAlgCat.toConv_comp_comp_hom]
 
 /-- The inverse of transport along `e` is transport along `e.symm`. -/
+@[simp]
 theorem congr_symm : (congr e).symm = congr e.symm :=
   Iso.ext ((Iso.hom_comp_eq_id (congr e)).1 (by
     rw [← Iso.trans_hom, ← congr_trans, LinearEquiv.self_trans_symm, congr_refl,
       Iso.refl_hom])).symm
+
+/-- **Transport of the group scheme `GL(V) × 𝔾_m` along a linear equivalence** `V ≃ V'`. -/
+noncomputable def groupSchemeCongr : groupScheme R V ≅ groupScheme R V' :=
+  (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).mapIso (congr e).symm.op
+
+/-- Transport of group schemes is the spectrum of transport of coordinate algebras. -/
+theorem groupSchemeCongr_def :
+    groupSchemeCongr e =
+      (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).mapIso (congr e).symm.op :=
+  (rfl)
+
+omit e in
+/-- Transport of group schemes along the identity is the identity. -/
+@[simp]
+theorem groupSchemeCongr_refl : groupSchemeCongr (.refl R V) = Iso.refl (groupScheme R V) := by
+  rw [groupSchemeCongr_def, congr_refl, Iso.refl_symm, Iso.op_refl, Functor.mapIso_refl]
+
+/-- Transport of group schemes respects composition of linear equivalences. -/
+@[simp]
+theorem groupSchemeCongr_trans {V'' : Type v''} [AddCommGroup V''] [Module R V'']
+    [Module.Free R V''] [Module.Finite R V''] (e' : V' ≃ₗ[R] V'') :
+    groupSchemeCongr (e.trans e') = groupSchemeCongr e ≪≫ groupSchemeCongr e' := by
+  rw [groupSchemeCongr_def, groupSchemeCongr_def, groupSchemeCongr_def, congr_trans,
+    Iso.trans_symm, Iso.op_trans, Functor.mapIso_trans]
+
+/-- The inverse of transport of group schemes along `e` is transport along `e.symm`. -/
+@[simp]
+theorem groupSchemeCongr_symm : (groupSchemeCongr e).symm = groupSchemeCongr e.symm := by
+  rw [groupSchemeCongr_def, groupSchemeCongr_def, ← congr_symm, ← Functor.mapIso_symm,
+    ← Iso.op_symm]
 
 end Congr
 
@@ -444,6 +500,20 @@ theorem baseChangePointsMulEquiv_comp_baseChangeIso_hom (A : Type w) [CommRing A
     baseChangePointsMulEquiv_mapValue_congr (pointsMulEquiv K (K ⊗[R] V) A)
     (baseChangePointsMulEquiv R V K A)
     (fun _ ↦ baseChangePointsMulEquiv_mapValue_congr) p
+
+/-- **The point of `GL(K ⊗[R] V) × 𝔾_m` induced by a point of the base change of `GL(V) × 𝔾_m`** has
+the same action on `A ⊗[K] (K ⊗[R] V)` and the same unit. -/
+@[simp]
+theorem pointsMulEquiv_comp_baseChangeIso_inv (A : Type w) [CommRing A] [Algebra R A]
+    [Algebra K A] [IsScalarTower R K A]
+    (x : HopfAlgebra.points (R := K)
+      (H := CommHopfAlgCat.baseChange (K := K) (coordinateHopfAlgebra R V)) (CommAlgCat.of K A)) :
+    pointsMulEquiv K (K ⊗[R] V) A (toConv (x.ofConv.comp ((baseChangeIso R V K).inv.hom :
+        coordinateHopfAlgebra K (K ⊗[R] V) →ₐ[K]
+          CommHopfAlgCat.baseChange (K := K) (coordinateHopfAlgebra R V)))) =
+      baseChangePointsMulEquiv R V K A x :=
+  (baseChangePointsMulEquiv_comp_baseChangeIso_hom R V K A _).symm.trans
+    (congrArg _ (CommHopfAlgCat.toConv_comp_inv_comp_hom (baseChangeIso R V K) x))
 
 end BaseChange
 
