@@ -47,6 +47,8 @@ The kernel is the sum of its homogeneous parts `TauCeti.dunklKernelPart`, which 
   particular under permutations.
 * `TauCeti.dunklKernel_add_const`: a diagonal translation multiplies the kernel by an exponential.
 * `TauCeti.norm_dunklKernel_le`: exponential growth.
+* `TauCeti.norm_dunklKernel_le_exp`: sharp growth for nonnegative real multiplicities, with
+  applications to the Laplace and Fourier kernels.
 * `TauCeti.dunklKernel_zero`: at `k = 0` the kernel is `exp (∑ᵢ zᵢ xᵢ)`.
 
 ## References
@@ -250,5 +252,37 @@ theorem dunklKernel_zero (z x : ι → ℂ) :
   refine (congrFun (eq_dunklKernel (by simp) (fun y ↦ (hd y).differentiableAt)
     (fun i y ↦ ?_) (by simp)) x).symm
   simp [(hd y).fderiv, Pi.single_apply, mul_comm]
+
+variable {a : ℝ}
+
+/-- For real nonnegative multiplicity, the maximum real part of the orbit pairings controls
+the kernel with constant one. -/
+theorem norm_dunklKernel_le_exp (ha : 0 ≤ a) {z x : ι → ℂ} {M : ℝ}
+    (hM : ∀ σ : Perm ι, (∑ i, z i * x (σ i)).re ≤ M) :
+    ‖dunklKernel a z x‖ ≤ Real.exp M := by
+  have hk : 0 ≤ (a : ℂ).re := ha
+  simpa using norm_le_exp_mul_of_dunklFun_eq (f := dunklKernel a z) (x := x) (z := z) ha
+    (fun σ ↦ (differentiable_dunklKernel hk z).continuous.comp_continuousOn (by fun_prop))
+    (fun _ _ _ ↦ differentiable_dunklKernel hk z _)
+    (fun _ _ _ i ↦ dunklFun_dunklKernel hk i z _)
+    (by simpa only [RCLike.re_eq_complex_re] using hM : ∀ σ : Perm ι,
+      RCLike.re (∑ i, z i * x (σ i)) ≤ M)
+
+/-- The Fourier kernel has modulus at most one on real inputs. -/
+theorem norm_dunklKernel_I_mul_le_one (ha : 0 ≤ a) (y x : ι → ℝ) :
+    ‖dunklKernel a (fun i ↦ Complex.I * y i) (fun i ↦ (x i : ℂ))‖ ≤ 1 := by
+  refine (norm_dunklKernel_le_exp ha (M := 0) ?_).trans_eq Real.exp_zero
+  intro σ
+  simp [Complex.re_sum, Complex.mul_re]
+
+/-- On the closed positive orthant, any common lower bound for the real parts of the
+spectral coordinates gives a Laplace kernel bound (in particular their minimum). -/
+theorem norm_dunklKernel_neg_le (ha : 0 ≤ a) {z : ι → ℂ} {x : ι → ℝ} (hx : 0 ≤ x)
+    {b : ℝ} (hz : ∀ i, b ≤ (z i).re) :
+    ‖dunklKernel a (-z) (fun i ↦ (x i : ℂ))‖ ≤ Real.exp (-(∑ i, x i) * b) := by
+  refine norm_dunklKernel_le_exp ha fun σ ↦ ?_
+  rw [Complex.re_sum, ← Equiv.sum_comp σ x, neg_mul, Finset.sum_mul, ← Finset.sum_neg_distrib]
+  refine Finset.sum_le_sum fun i _ ↦ ?_
+  simpa [Complex.mul_re, mul_comm] using neg_le_neg (mul_le_mul_of_nonneg_right (hz i) (hx (σ i)))
 
 end TauCeti

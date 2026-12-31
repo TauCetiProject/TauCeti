@@ -16,6 +16,7 @@ The Checks of the principal block (`TauCeti.principalBlockIdempotent`).
 
 * **`𝔽₂[S₃]`**: the augmentation of `1 + ρ + ρ²` is `3 = 1` and that of `ρ + ρ²` is `2 = 0`, so
   `1 + ρ + ρ²` is the principal block and `ρ + ρ²` is not.
+* **`𝔽₃[S₃]`**: the single block `1` is principal.
 * **`𝔽₂[C₃]` and `𝔽₄[C₃]`**: over every field of characteristic `2`, the principal block of
   `k[C₃]` is `1 + r + r²`, the averaging idempotent, since `3 = 1`.
 * **`G = 1`**: the principal block is `1`.
@@ -53,6 +54,12 @@ theorem blockTwoS₃_ne_principalBlockIdempotent :
     blockTwoS₃ ≠ principalBlockIdempotent (ZMod 2) S₃ := fun h =>
   (isBlockIdempotent_blockTwoS₃.eq_principalBlockIdempotent_iff.1 h) <| by
     rw [centerAugmentation_apply, augmentation_blockTwoS₃]
+
+/-! ### `𝔽₃[S₃]` -/
+
+/-- The single block `1` of `𝔽₃[S₃]` is principal. -/
+theorem principalBlockIdempotent_zmod_three_s₃ : principalBlockIdempotent (ZMod 3) S₃ = 1 :=
+  (isBlockIdempotent_iff_eq_one_zmod_three_s₃ _).1 (isBlockIdempotent_principalBlockIdempotent _ _)
 
 /-! ### `k[C₃]` in characteristic `2` -/
 

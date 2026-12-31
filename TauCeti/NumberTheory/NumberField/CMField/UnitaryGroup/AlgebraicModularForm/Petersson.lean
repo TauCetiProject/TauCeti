@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.InnerProduct
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.InvariantForm
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.Petersson
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Compact
@@ -48,6 +49,8 @@ functions with the invariant pairing of algebraic modular forms.
 * `TauCeti.FramedHermitianSpace.doubleCosetClassSum_inner_eq_mul_petersson`: for two forms of the
   same level and character and a unit vector, the class sum of the pointwise inner products is
   `d [K₀ : K]` times the Petersson product.
+* `TauCeti.FramedHermitianSpace.levelClassInnerProductSpace_inner_eq_mul_petersson`: when the level
+  is free, the class inner product itself is `d [K₀ : K]` times the Petersson product.
 
 ## References
 
@@ -300,6 +303,26 @@ theorem doubleCosetClassSum_inner_eq_mul_petersson (π : ContRepresentation ℂ 
   rw [V.petersson_adelicFunction_eq_classIntegral π hπ hu hi v v hφ.1 hφ'.1 hK,
     classIntegral_eq_doubleCosetClassSum hK_fix, inner_self_eq_norm_sq_to_K, hv]
   simp [field]
+
+/-- **The class inner product equals `d [K₀ : K]` times the Petersson product.** On a definite
+space, for a free unitary level `K` with character `χ`, irreducible unitary coefficients `π` of
+dimension `d`, and a unit vector `v`, the class inner product of two forms `f, g` of level `(K, χ)`
+is `d [K₀ : K]` times the Petersson product of their scalar functions `f_v, g_v`. -/
+theorem levelClassInnerProductSpace_inner_eq_mul_petersson (π : ContRepresentation ℂ H W)
+    (hπ : ∀ w, Continuous fun z ↦ π z w) (hu : π.IsUnitary)
+    (hi : π.toRepresentation.IsIrreducible) {v : W} (hv : ‖v‖ = 1)
+    {K : Subgroup Gf} (hK : IsUnitaryLevel K) {χ : K →* ℂ}
+    [Fintype (DoubleCoset.Quotient (V.finiteRationalPoints : Set Gf) (K : Set Gf))]
+    (hfree : ∀ q : DoubleCoset.Quotient (V.finiteRationalPoints : Set Gf) (K : Set Gf),
+      Nat.card (mackeySubgroup q.out K V.finiteRationalPoints) = 1)
+    (f g : V.algebraicModularFormsOfLevel π.toRepresentation K χ) :
+    letI := V.levelClassNormedAddCommGroup π.toRepresentation K χ
+    letI := V.levelClassInnerProductSpace π.toRepresentation K χ
+    ⟪f, g⟫_ℂ = finrank ℂ W * K.relIndex K₀ *
+      petersson quotHaar (adelicFunction π.toRepresentation (innerSL ℂ v).toLinearMap f.val.val)
+        (adelicFunction π.toRepresentation (innerSL ℂ v).toLinearMap g.val.val) := by
+  rw [V.levelClassInnerProductSpace_inner_eq_doubleCosetClassSum π.toRepresentation K χ f g hfree]
+  exact V.doubleCosetClassSum_inner_eq_mul_petersson π hπ hu hi hv hK f.prop g.prop
 
 end Unitary
 

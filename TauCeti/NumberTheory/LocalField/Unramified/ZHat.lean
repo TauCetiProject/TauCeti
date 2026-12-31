@@ -130,13 +130,13 @@ private theorem maximalUnramifiedFrobeniusLift_bijective :
     Function.Bijective (zHat.lift (maximalUnramifiedFrobenius K Ω) :
       zHat.{max u v} →ₜ* Gal(maximalUnramifiedExtension K Ω/K)) :=
   ⟨zHat.lift_injective_of_forall_orderOf _ (fun f ↦ Gal(maximalUnramifiedLevel K Ω f/K))
-      (fun f ↦ (maximalUnramifiedLevel K Ω f).restrictNormalContinuousMonoidHom)
+      (fun f ↦ (maximalUnramifiedLevel K Ω f).val.restrictNormalContinuousMonoidHom)
       (fun f ↦ by
         rw [IsGalois.card_aut_eq_finrank]
         exact (maximalUnramifiedLevelEquiv K Ω f).toLinearEquiv.finrank_eq.trans
           (finrank_unramifiedExtension f.ne_zero))
       (fun f ↦ by
-        rw [IntermediateField.restrictNormalContinuousMonoidHom_apply]
+        rw [IntermediateField.restrictNormalContinuousMonoidHom_val_apply]
         exact orderOf_restrict_maximalUnramifiedFrobenius K Ω f f.ne_zero),
     zHat.lift_surjective _ topologicalClosure_zpowers_maximalUnramifiedFrobenius⟩
 
@@ -214,9 +214,9 @@ private theorem restrictNormalHom_maximalUnramifiedGaloisGroupEquivZHat_symm (f 
         (maximalUnramifiedFrobenius K Ω ^ (zHat.toZMod f (Additive.ofMul a)).val) := by
   let E := maximalUnramifiedLevel K Ω f
   have := Module.Finite.equiv (maximalUnramifiedLevelEquiv K Ω f).toLinearEquiv.symm
-  let r := E.restrictNormalContinuousMonoidHom
-  rw [← IntermediateField.restrictNormalContinuousMonoidHom_apply,
-    ← IntermediateField.restrictNormalContinuousMonoidHom_apply]
+  let r := E.val.restrictNormalContinuousMonoidHom
+  rw [← IntermediateField.restrictNormalContinuousMonoidHom_val_apply,
+    ← IntermediateField.restrictNormalContinuousMonoidHom_val_apply]
   -- The inverse isomorphism is the lift of Frobenius, so `r` sends it to the lift of `r Frob`,
   -- an element of order `f`.
   have hsymm : (maximalUnramifiedGaloisGroupEquivZHat K Ω).symm.toContinuousMonoidHom =
@@ -224,7 +224,7 @@ private theorem restrictNormalHom_maximalUnramifiedGaloisGroupEquivZHat_symm (f 
     zHat.lift_unique _ _ (maximalUnramifiedGaloisGroupEquivZHat_symm_apply_gen K Ω)
   have hr : r (maximalUnramifiedFrobenius K Ω) ^ (f : ℕ) = 1 := by
     have he : orderOf (r (maximalUnramifiedFrobenius K Ω)) = (f : ℕ) := by
-      rw [IntermediateField.restrictNormalContinuousMonoidHom_apply]
+      rw [IntermediateField.restrictNormalContinuousMonoidHom_val_apply]
       exact orderOf_restrict_maximalUnramifiedFrobenius K Ω f f.ne_zero
     simpa only [he] using pow_orderOf_eq_one (r (maximalUnramifiedFrobenius K Ω))
   calc r ((maximalUnramifiedGaloisGroupEquivZHat K Ω).symm a)

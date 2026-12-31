@@ -86,12 +86,12 @@ private theorem frobeniusAlgEquivOfAlgebraic_lift_bijective :
     Function.Bijective (zHat.lift (_root_.FiniteField.frobeniusAlgEquivOfAlgebraic k L) :
       zHat.{v} →ₜ* Gal(L/k)) :=
   ⟨zHat.lift_injective_of_forall_orderOf _ (fun n ↦ Gal(frobeniusLevel k L n/k))
-    (fun n ↦ (frobeniusLevel k L n).restrictNormalContinuousMonoidHom)
+    (fun n ↦ (frobeniusLevel k L n).val.restrictNormalContinuousMonoidHom)
     (fun n ↦ by
       rw [IsGalois.card_aut_eq_finrank]
       exact finrank_fixedField_zpowers_frobeniusAlgEquivOfAlgebraic_pow k L n.ne_zero)
     (fun n ↦ by
-      rw [IntermediateField.restrictNormalContinuousMonoidHom_apply]
+      rw [IntermediateField.restrictNormalContinuousMonoidHom_val_apply]
       exact orderOf_restrictNormalHom_frobeniusAlgEquivOfAlgebraic k L n),
   zHat.lift_surjective _ (topologicalClosure_zpowers_frobeniusAlgEquivOfAlgebraic k L)⟩
 

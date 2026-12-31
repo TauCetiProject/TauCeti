@@ -218,7 +218,7 @@ theorem ofAdicCompletion_mem_range_ideleClassNormMap_fixedField_iff (H : Subgrou
     globalArtinMap_local, ofMul_eq_zero, ← localArtinAt_comp v (fixedField H).val,
     MonoidHom.comp_apply, localArtinAt_eq_map_normResidue v w, ← hρ, Group.Abelianization.map_of,
     Group.Abelianization.map_of, IntermediateField.restrictNormalHom_val,
-    abelianization_of_restrictNormalHom_fixedField_eq_one_iff, Subgroup.mem_comap]
+    Subgroup.abelianization_of_restrictNormalHom_fixedField_eq_one_iff, Subgroup.mem_comap]
 
 /-- **The conductor of a subextension at a finite place.** Let `L/K` be abelian, `H` a subgroup
 of `Gal(L/K)`, `v` a finite place of `K` and `w` a place of `L` above it. The exponent of `v` in

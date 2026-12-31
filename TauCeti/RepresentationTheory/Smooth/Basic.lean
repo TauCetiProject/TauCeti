@@ -13,9 +13,11 @@ public import TauCeti.RepresentationTheory.Subrepresentation
 public import TauCeti.RepresentationTheory.TorsionBy
 public import TauCeti.Topology.Algebra.Group.Basic
 public import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
+import Mathlib.LinearAlgebra.TensorProduct.Basis
 import Mathlib.RepresentationTheory.Rep.Basic
 import TauCeti.RepresentationTheory.Intertwining
 import TauCeti.RepresentationTheory.Quotient
+import TauCeti.Topology.Algebra.Group.LocallyConstant
 import TauCeti.Topology.Algebra.Group.OpenQuotient
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 import TauCeti.Topology.Algebra.Group.Subgroup
@@ -87,9 +89,13 @@ case.
 * `Representation.IsSmooth.isOpen_ker`,
   `Representation.IsSmooth.exists_isOpen_forall_le_stabilizer`: a smooth representation on a
   finitely generated module has open kernel, so it has an open subgroup fixing every vector.
+* `Representation.isLocallyConstant_of_isSmooth`: such a representation is a locally constant
+  function on the group.
 * `Representation.IsSmooth.comp`, `Representation.isSmooth_ofQuotient_iff`: smoothness passes
   to the restriction along a continuous homomorphism (in particular to subgroups), and descends
   iff it holds on `G ⧸ S` for a trivially acting normal subgroup `S`.
+* `Representation.instIsSmoothCompEquivMapOfInjectiveSymm`: a smooth representation of a subgroup of
+  `H` is smooth as a representation of the corresponding subgroup of `G`.
 * `Representation.instIsSmoothProd`, `Representation.instIsSmoothPi`,
   `Representation.instIsSmoothDirectSum`: binary products, finite products and direct sums of
   smooth representations are smooth.
@@ -223,6 +229,23 @@ theorem isSmooth_comp_continuousMulEquiv_iff {H : Type*} [Group H] [TopologicalS
 instance [IsSmooth ρ] (H : Subgroup G) : IsSmooth (ρ.comp H.subtype) :=
   IsSmooth.comp continuous_subtypeVal
 
+/-- A smooth representation of a subgroup `K` of `H` is smooth as a representation of the image of
+`K` in `G`. -/
+instance instIsSmoothCompEquivMapOfInjectiveSymm {H : Subgroup G} {K : Subgroup H}
+    (τ : Representation A K V) [IsSmooth τ] :
+    IsSmooth (τ.comp (K.equivMapOfInjective H.subtype H.subtype_injective).symm.toMonoidHom) := by
+  refine IsSmooth.comp (Topology.IsInducing.subtypeVal.continuous_iff.2
+    (Topology.IsInducing.subtypeVal.continuous_iff.2 (continuous_subtypeVal.congr fun k ↦ ?_)))
+  -- The element of `K` corresponding to `k` has image `k` in `G`.
+  exact ((K.coe_equivMapOfInjective_apply H.subtype H.subtype_injective _).symm.trans
+    (congrArg Subtype.val (MulEquiv.apply_symm_apply _ k))).symm
+
+/-- A smooth representation stays smooth after transport along an isomorphism of topological
+groups. -/
+instance [IsSmooth ρ] {H : Type*} [Group H] [TopologicalSpace H] (e : H ≃ₜ* G) :
+    IsSmooth (ρ.comp ((e : H ≃* G) : H →* G)) :=
+  (isSmooth_comp_continuousMulEquiv_iff e).2 ‹_›
+
 /-- For a smooth representation of a compact group, the stabilizer of every vector has finite
 index, since it is open. -/
 instance IsSmooth.finiteIndex_stabilizer [SeparatelyContinuousMul G] [CompactSpace G] [IsSmooth ρ]
@@ -256,6 +279,13 @@ vector, namely its kernel. -/
 theorem IsSmooth.exists_isOpen_forall_le_stabilizer [IsSmooth ρ] [Module.Finite A V] :
     ∃ U : Subgroup G, IsOpen (U : Set G) ∧ ∀ v, U ≤ ρ.stabilizer v :=
   ⟨ρ.ker, IsSmooth.isOpen_ker, fun v g hg ↦ by simp [MonoidHom.mem_ker.1 hg]⟩
+
+variable (ρ) in
+/-- A smooth representation on a finitely generated module is a locally constant function on the
+group. -/
+theorem isLocallyConstant_of_isSmooth [SeparatelyContinuousMul G] [IsSmooth ρ]
+    [Module.Finite A V] : IsLocallyConstant ρ :=
+  ρ.isLocallyConstant_of_isOpen_ker IsSmooth.isOpen_ker
 
 /-- A representation trivial on a normal subgroup `S` is smooth on `G ⧸ S` (in the quotient
 topology) if and only if it is smooth on `G`. -/
@@ -299,6 +329,26 @@ instance instIsSmoothDirectSum {ι : Type*} {V : ι → Type*} [∀ i, AddCommMo
     rw [stabilizer_directSum_eq_iInf_support]
     simp only [Subgroup.coe_iInf]
     exact x.support.finite_toSet.isOpen_biInter fun i _ ↦ IsSmooth.isOpen_stabilizer _
+
+/-- Tensoring a smooth representation on the left with a trivial representation on a
+free module preserves smoothness, even without separate continuity of multiplication.
+In a basis of the first factor the action is a direct sum of copies of the second. -/
+theorem IsSmooth.trivial_tprod {k M N : Type*} [CommSemiring k]
+    [AddCommMonoid M] [Module k M] [Module.Free k M] [AddCommMonoid N] [Module k N]
+    (σ : Representation k G N) [σ.IsSmooth] : ((trivial k G M).tprod σ).IsSmooth := by
+  classical
+  let b := Module.Free.chooseBasis k M
+  let ι := Module.Free.ChooseBasisIndex k M
+  let e := TensorProduct.equivFinsuppOfBasisLeft b (N := N) ≪≫ₗ finsuppLEquivDirectSum k N ι
+  let q : ((trivial k G M).tprod σ).IntertwiningMap (directSum fun _ : ι ↦ σ) :=
+    { toLinearMap := e.toLinearMap
+      isIntertwining' g := by
+        refine TensorProduct.ext' fun v u ↦ ?_
+        rw [LinearMap.comp_apply, LinearMap.comp_apply, tprod_apply, TensorProduct.map_tmul,
+          trivial_apply]
+        ext i
+        simp [e, directSum_apply, DirectSum.lmap_apply] }
+  exact IsSmooth.of_injective q e.injective
 
 /-- Every representation of a discrete group is smooth. -/
 instance [DiscreteTopology G] : IsSmooth ρ :=

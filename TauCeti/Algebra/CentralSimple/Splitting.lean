@@ -15,6 +15,9 @@ public import TauCeti.Algebra.CentralSimple.Degree
 -- `TauCeti.Algebra.matrixBaseChangeAlgEquiv` is what splits a matrix algebra, and this module also
 -- supplies the `Matrix` type occurring in every statement below.
 public import TauCeti.Algebra.Matrix.BaseChange
+-- `SeparableClosure K` and its separably closed instance occur in the type and the definition of
+-- `TauCeti.Algebra.sepClosureSplitting`.
+public import Mathlib.FieldTheory.IsSepClosed
 -- The finite-field matrix presentation, matrix composition, the action of matrices on column
 -- vectors, the dimension tower law, and quaternion and complex-number facts are used only in
 -- proofs and examples, like the simplicity of matrix rings and the descent of central simplicity
@@ -85,6 +88,8 @@ The dimension calculation `TauCeti.Algebra.finrank_eq_sq_of_algEquiv_matrix` liv
   divides the degree of every field splitting it.
 * `TauCeti.Algebra.isSplittingField_of_isSepClosed`: **a separably closed extension splits
   every finite-dimensional central simple algebra**.
+* `TauCeti.Algebra.sepClosureSplitting`: a chosen splitting of a finite-dimensional central
+  simple algebra over the separable closure of its base field.
 * `TauCeti.Algebra.isSplittingField_self_of_finite`: **over a finite field every central simple
   algebra is split by the base field**, so there is nothing to split.
 
@@ -302,6 +307,13 @@ separable closure of `K`. -/
 theorem isSplittingField_of_isSepClosed [IsSepClosed L] : IsSplittingField K A L :=
   (isSplittingField_iff_deg K A L).2
     (IsSimpleRing.nonempty_algEquiv_matrix_baseChange_of_isSepClosed K L A)
+
+/-- A chosen splitting of `A` over the separable closure of `K`, which exists by
+`TauCeti.Algebra.isSplittingField_of_isSepClosed`. -/
+noncomputable def sepClosureSplitting :
+    SeparableClosure K ⊗[K] A ≃ₐ[SeparableClosure K]
+      Matrix (Fin (deg K A)) (Fin (deg K A)) (SeparableClosure K) :=
+  (isSplittingField_of_isSepClosed K A (SeparableClosure K)).nonempty_algEquiv_matrix_deg.some
 
 /-- **Over a finite field every central simple algebra is split by the base field.** A finite
 central division algebra is its own base field (little Wedderburn), so the Wedderburn presentation

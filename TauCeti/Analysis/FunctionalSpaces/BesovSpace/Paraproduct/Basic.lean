@@ -33,7 +33,8 @@ with `|k - l| ≤ N`. These three classes partition all pairs, so on the truncat
 `S_M v` the decomposition is an identity (`TauCeti.BesovSpace.lowPass_smul_lowPass`). The choice
 `N = 1` is the decomposition `T_u v = ∑ⱼ S_{j-1} u · Δⱼ v`,
 `R(u, v) = ∑_{|j - k| ≤ 1} Δⱼ u · Δₖ v` of Bahouri–Chemin–Danchin; a larger gap is needed when the
-pieces of the partition have wider supports.
+pieces of the partition have wider supports. The paraproduct estimates hold for gaps with
+`φ.rOut ≤ 2^N φ.rIn`.
 
 The point of the decomposition is the spectral localization of its terms. The block `Δⱼ v`,
 `j ≥ 1`, has Fourier transform carried by the annulus `2^{j-1} φ.rIn ≤ ‖ξ‖ ≤ 2^j φ.rOut`, and
@@ -42,8 +43,11 @@ product `S_{j-N} u · Δⱼ v` is carried by an annulus of size `2^j`, with inne
 `2^{j-1} (φ.rIn - 2^{-N} φ.rOut)`. This is positive once `2^N φ.rIn > φ.rOut`, and then the terms
 of the paraproducts are spectrally localized in dyadic annuli
 (`TauCeti.BesovSpace.isVanishingOn_fourier_lowPass_smul_block`,
-`TauCeti.BesovSpace.isVanishingOn_fourier_block_smul_lowPass`). The terms of the resonant part are
-only localized in balls of radius `O(2^j)`
+`TauCeti.BesovSpace.isVanishingOn_fourier_block_smul_lowPass`). In the borderline case
+`2^N φ.rIn = φ.rOut`, for instance `N = 1`, `φ.rIn = 1` and `φ.rOut = 2`, the annuli degenerate to
+balls, but the low-frequency blocks of the terms are still small
+(`TauCeti.Analysis.FunctionalSpaces.BesovSpace.Paraproduct.Decay`). The terms of the resonant part
+are only localized in balls of radius `O(2^j)`
 (`TauCeti.BesovSpace.isVanishingOn_fourier_block_smul_sum_block`), which is why the resonant term
 needs positive total regularity. The products are located with the spectrum of a product of two
 band-limited functions (`MeasureTheory.Lp.isVanishingOn_fourier_smul`).

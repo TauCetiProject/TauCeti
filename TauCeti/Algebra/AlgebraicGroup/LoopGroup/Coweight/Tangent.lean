@@ -23,6 +23,8 @@ sum is direct by `TauCeti.Bialgebra.iSupIndep_tangentTensor`.
 
 ## Main results
 
+* `Derivation.adDerivation_loopPoint_tmul_of_mem_adjointWeightSpace`: `Ad(t^λ)` multiplies the
+  tangent vectors of weight `α` by `t^⟨α, λ⟩`.
 * `TauCeti.Bialgebra.adTangentValuedIn_loopPoint_principalPartSubmodule_eq_iSup`: the weight
   decomposition.
 
@@ -35,7 +37,7 @@ sum is direct by `TauCeti.Bialgebra.iSupIndep_tangentTensor`.
 
 public section
 
-open scoped LaurentSeries
+open scoped LaurentSeries TensorProduct
 
 -- The coefficientwise `k`-algebra structure on Laurent series, as in `loopGroup`.
 attribute [local instance 1100] HahnSeries.instAlgebra
@@ -47,6 +49,19 @@ open Derivation _root_.TauCeti.LaurentSeries
 variable {k : Type*} [CommRing k] {H : Type*} [CommRing H] [_root_.HopfAlgebra k H]
   [Module.Finite k (CotangentSpace k H)] [Module.Projective k (CotangentSpace k H)]
   {M : Type*} [CommGroup M] (π : H →ₐc[k] MonoidAlgebra k M) (ψ : M →* Multiplicative ℤ)
+
+/-- **`Ad(t^λ)` multiplies the tangent vectors of weight `α` by `t^⟨α, λ⟩`**: for `ξ ∈ 𝔤_α` and a
+Laurent series `f` over `R`, `Ad(t^λ) (f ⊗ ξ) = t^⟨α, λ⟩ f ⊗ ξ`. -/
+theorem _root_.Derivation.adDerivation_loopPoint_tmul_of_mem_adjointWeightSpace {R : Type*}
+    [CommRing R] [Algebra k R] (f : R⸨X⸩) {α : M}
+    {ξ : Module.Dual k (CotangentSpace k H)} (hξ : ξ ∈ adjointWeightSpace π α) :
+    adDerivation R⸨X⸩ ((CounitAlgebra.pointsMulEquiv k H R⸨X⸩).symm
+        (Cocharacter.loopPoint R (π.cocharacter ψ))) (tangentScalarExtensionEquiv (f ⊗ₜ[k] ξ)) =
+      tangentScalarExtensionEquiv
+        ((f * HahnSeries.single (DiagonalizableGroup.pairing α ψ) 1) ⊗ₜ[k] ξ) := by
+  rw [← BialgHom.mapDomain_loopPoint_cocharacter_id,
+    adDerivation_tmul_of_mem_adjointWeightSpace π _ _ hξ,
+    DiagonalizableGroup.loopPoint_apply_single]
 
 /-- **Weights of `Ad(t^λ) Lie(G)(t^(a - 1) R[t⁻¹])`.** The conjugate by `t^λ` of the tangent vectors
 with values in `t^(a - 1) R[t⁻¹]` is the sum of the submodules `t^(a + ⟨α, λ⟩ - 1) R[t⁻¹] ⊗ 𝔤_α`
@@ -60,9 +75,7 @@ theorem adTangentValuedIn_loopPoint_principalPartSubmodule_eq_iSup (R : Type*)
         (adjointWeightSpace π α) := by
   rw [← BialgHom.mapDomain_loopPoint_cocharacter_id, adTangentValuedIn_mapDomain_eq_iSup]
   refine iSup_congr fun α ↦ congrArg (tangentTensor · _) ?_
-  have h := congrArg Units.val (DiagonalizableGroup.pointsMulEquiv_loopPoint (k := k) R ψ α)
-  rw [DiagonalizableGroup.pointsMulEquiv_apply, DiagonalizableGroup.charOfPoint_apply_coe,
-    val_unitX_zpow] at h
-  rw [h, map_mulRight_single_one_principalPartSubmodule]
+  rw [DiagonalizableGroup.loopPoint_apply_single,
+    map_mulRight_single_one_principalPartSubmodule]
 
 end TauCeti.Bialgebra
