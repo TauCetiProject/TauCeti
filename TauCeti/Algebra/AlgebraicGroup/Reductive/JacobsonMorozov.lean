@@ -10,7 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.InvariantDerivation
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.SeparablyClosed
-import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie
+import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie.Basic
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.LieContainment
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Reductive
 import TauCeti.Algebra.AlgebraicGroup.Tangent.GroupLike
