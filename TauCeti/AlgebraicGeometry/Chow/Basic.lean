@@ -631,6 +631,25 @@ lemma equivIntOfUnique_cycleClass [Unique X] (α : cyclesOfDimension X 0) :
     equivIntOfUnique X (cycleClass α) = (α : AlgebraicCycle X ℤ) default :=
   (rfl)
 
+/-- On a scheme with exactly one point there are no classes of dimension `k ≠ 0`: the point has
+dimension zero. -/
+lemma subsingleton_of_ne_zero [Unique X] {k : ℤ} (hk : k ≠ 0) :
+    Subsingleton (ChowGroup X k) := by
+  refine ⟨fun a b ↦ ?_⟩
+  obtain ⟨α, rfl⟩ := cycleClass_surjective a
+  obtain ⟨β, rfl⟩ := cycleClass_surjective b
+  have hempty : pointsOfDimension X k = ∅ :=
+    Set.eq_empty_iff_forall_notMem.mpr fun x hx ↦ by
+      obtain ⟨n, hn, hnk⟩ := mem_pointsOfDimension.mp hx
+      rw [height_eq_zero.mpr fun y _ ↦ (Subsingleton.elim x y).le] at hn
+      exact hk (by rw [← hnk]; exact_mod_cast hn.symm)
+  have hzero (γ : cyclesOfDimension X k) : γ = 0 := by
+    have hγ := γ.property
+    rw [mem_cyclesOfDimension_iff, hempty, Set.subset_empty_iff, Function.support_eq_empty_iff]
+      at hγ
+    exact Subtype.ext (DFunLike.coe_injective hγ)
+  rw [hzero α, hzero β]
+
 /-- `CH_0(Spec K) ≃ ℤ` for a field `K`. -/
 noncomputable example (K : Type u) [Field K] : ChowGroup (Spec (.of K)) 0 ≃+ ℤ :=
   equivIntOfUnique _
