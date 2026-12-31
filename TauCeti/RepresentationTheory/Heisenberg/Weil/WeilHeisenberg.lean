@@ -9,6 +9,7 @@ public import TauCeti.GroupTheory.SpecificGroups.Heisenberg.HalfForm
 public import TauCeti.RepresentationTheory.Heisenberg.Weil.Normalized
 public import Mathlib.GroupTheory.SemidirectProduct
 import TauCeti.GroupTheory.SemidirectProduct
+import TauCeti.GroupTheory.SemidirectProduct.Lift
 
 /-!
 # The Weil–Heisenberg representation
@@ -23,7 +24,8 @@ for the Schrödinger operators `π`, forms a covariant pair with the Schrödinge
 `Ω(h, g) = π(h) W(g)` is a representation of `H(V) ⋊ Sp(V)` on `X → K`
 (`LinearMap.weilHeisenberg`), built as Mathlib's `SemidirectProduct.lift` into the unit group of
 `Module.End K (X → K)` via `Representation.asGroupHom`. It restricts to the Schrödinger
-representation on `H(V)`, to `W` on `Sp(V)`, and the central elements `(t, 0)` act by `ψ(t)`.
+representation on `H(V)` and to `W` on `Sp(V)`, and is the only representation that does
+(`LinearMap.eq_weilHeisenberg_iff`); the central elements `(t, 0)` act by `ψ(t)`.
 Applied to the normalized Weil representation (`LinearMap.IsNormalizedWeil`), this is the
 **Weil–Heisenberg representation** from which the representations of Heisenberg groups with
 symplectic symmetries in constructions of types for `p`-adic groups are pulled back.
@@ -126,6 +128,20 @@ theorem weilHeisenberg_comp_inr :
     (B.weilHeisenberg ψ W hW).comp SemidirectProduct.inr =
       LinearEquiv.automorphismGroup.toLinearMapMonoidHom.comp W :=
   MonoidHom.ext fun g ↦ by simp
+
+/-- **Uniqueness of the Weil–Heisenberg representation.** A representation of `H(V) ⋊ Sp(V)` is
+the Weil–Heisenberg representation built from `W` if and only if it restricts to the Schrödinger
+representation on `H(V)` and to `W` on `Sp(V)`. -/
+theorem eq_weilHeisenberg_iff
+    (ρ : Representation K (Heisenberg (B.polarizedForm - B.polarizedForm.flip) ⋊[heisenbergAction
+      (B.polarizedForm - B.polarizedForm.flip)]
+      isometryGroup (B.polarizedForm - B.polarizedForm.flip)) (X → K)) :
+    ρ = B.weilHeisenberg ψ W hW ↔
+      ρ.comp SemidirectProduct.inl = (B.schroedinger ψ K).comp
+          (heisenbergEquivHalfForm (B.polarizedForm - B.polarizedForm.flip)).toMonoidHom ∧
+        ρ.comp SemidirectProduct.inr = LinearEquiv.automorphismGroup.toLinearMapMonoidHom.comp W :=
+  ⟨by rintro rfl; simp, fun ⟨hl, hr⟩ ↦ SemidirectProduct.monoidHom_ext (by simp [hl])
+    (by simp [hr])⟩
 
 /-- **The central character.** The central element `(t, 0)` of `H(V)` acts on the
 Weil–Heisenberg representation by `ψ(t)`. -/
