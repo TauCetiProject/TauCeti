@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Asymptotics.Defs
-public import Mathlib.Analysis.Calculus.FDeriv.Defs
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
@@ -30,9 +30,12 @@ derivative decays like a power of `‖x‖`. This file integrates such a bound o
 * If `Df(x) = O(‖x‖ ^ (σ - 1))` with `σ > 0`, and `E` is proper, then `f(x) = O(‖x‖ ^ σ)`
   (`TauCeti.isBigO_rpow_of_isBigO_fderiv`), by integrating along rays from a fixed sphere.
 
-Both are used for maps whose derivative is close to a constant at infinity, such as the change of
-coordinates between two asymptotically Euclidean coordinate systems, to recover the map itself
-from its derivative up to a constant.
+The first two are used for maps whose derivative is close to a constant at infinity, such as the
+change of coordinates between two asymptotically Euclidean coordinate systems, to recover the map
+itself from its derivative up to a constant.
+
+In the other direction, if a function of a real variable and its derivative both have limits at
+`-∞`, or both at `+∞`, the limit of the derivative is `0`.
 
 ## Main results
 
@@ -49,6 +52,8 @@ from its derivative up to a constant.
 * `TauCeti.exists_isBigO_sub_rpow_of_isBigO_fderiv`: `f` converges at infinity at rate
   `‖x‖ ^ (-τ)`.
 * `TauCeti.isBigO_rpow_of_isBigO_fderiv`: `f` grows at most like `‖x‖ ^ σ`.
+* `TauCeti.eq_zero_of_tendsto_atBot_of_hasDerivAt`,
+  `TauCeti.eq_zero_of_tendsto_atTop_of_hasDerivAt`: the limit of the derivative is `0`.
 -/
 
 public section
@@ -59,6 +64,46 @@ open scoped Topology RealInnerProductSpace
 namespace TauCeti
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+section RealVariable
+
+/-- If a function on the real line has a limit at `-∞` and its derivative has a limit there, the
+limit of the derivative is `0`. -/
+theorem eq_zero_of_tendsto_atBot_of_hasDerivAt {f f' : ℝ → F} {a b : F}
+    (hd : ∀ᶠ x in atBot, HasDerivAt f (f' x) x)
+    (hf : Tendsto f atBot (𝓝 a)) (hf' : Tendsto f' atBot (𝓝 b)) : b = 0 := by
+  -- the increment `f x - f (x - 1)` tends both to `0` and to `b`
+  have h₀ : Tendsto (fun x ↦ f x - f (x - 1)) atBot (𝓝 0) := by
+    simpa [Function.comp_def, ← sub_eq_add_neg] using
+      hf.sub (hf.comp (tendsto_atBot_add_const_right atBot (-1) tendsto_id))
+  refine tendsto_nhds_unique (Metric.tendsto_nhds.2 fun ε hε ↦ ?_) h₀
+  obtain ⟨X, hX⟩ := eventually_atBot.1
+    (hd.and (hf'.eventually (Metric.closedBall_mem_nhds b (half_pos hε))))
+  filter_upwards [eventually_le_atBot X] with x hx
+  have h := (convex_Icc (x - 1) x).norm_image_sub_le_of_norm_hasDerivWithin_le
+    (f := fun y ↦ f y - y • b) (f' := fun y ↦ f' y - b) (C := ε / 2)
+    (fun y hy ↦ by
+      simpa using ((hX y (hy.2.trans hx)).1.fun_sub
+        ((hasDerivAt_id y).smul_const b)).hasDerivWithinAt)
+    (fun y hy ↦ by simpa [dist_eq_norm] using (hX y (hy.2.trans hx)).2)
+    (Set.left_mem_Icc.2 (by linarith)) (Set.right_mem_Icc.2 (by linarith))
+  rw [dist_eq_norm]
+  refine lt_of_le_of_lt (le_of_eq_of_le ?_ h) (by simpa using half_lt_self hε)
+  congr 1
+  module
+
+/-- If a function on the real line has a limit at `+∞` and its derivative has a limit there, the
+limit of the derivative is `0`. -/
+theorem eq_zero_of_tendsto_atTop_of_hasDerivAt {f f' : ℝ → F} {a b : F}
+    (hd : ∀ᶠ x in atTop, HasDerivAt f (f' x) x)
+    (hf : Tendsto f atTop (𝓝 a)) (hf' : Tendsto f' atTop (𝓝 b)) : b = 0 := by
+  refine neg_eq_zero.1 (eq_zero_of_tendsto_atBot_of_hasDerivAt (f := fun x ↦ f (-x))
+    (f' := fun x ↦ -f' (-x)) ?_ (hf.comp tendsto_neg_atBot_atTop)
+    (hf'.comp tendsto_neg_atBot_atTop).neg)
+  filter_upwards [tendsto_neg_atBot_atTop.eventually hd] with x hx
+  simpa [Function.comp_def] using hx.scomp x (hasDerivAt_neg x)
+
+end RealVariable
 
 section NormedSpace
 
