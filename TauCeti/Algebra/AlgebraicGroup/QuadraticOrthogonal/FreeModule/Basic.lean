@@ -383,11 +383,10 @@ theorem congr_trans (e : q.IsometryEquiv q') (e' : q'.IsometryEquiv q'') :
 
 /-- The inverse of transport along `e` is transport along `e.symm`. -/
 @[simp]
-theorem congr_symm (e : q.IsometryEquiv q') : (congr e).symm = congr e.symm := by
-  have he : e.trans e.symm = .refl q :=
-    DFunLike.ext _ _ fun x ↦ e.toLinearEquiv.symm_apply_apply x
-  exact Iso.ext ((Iso.hom_comp_eq_id (congr e)).1 (by
-    rw [← Iso.trans_hom, ← congr_trans, he, congr_refl, Iso.refl_hom])).symm
+theorem congr_symm (e : q.IsometryEquiv q') : (congr e).symm = congr e.symm :=
+  Iso.ext ((Iso.hom_comp_eq_id (congr e)).1 (by
+    rw [← Iso.trans_hom, ← congr_trans, QuadraticMap.IsometryEquiv.self_trans_symm, congr_refl,
+      Iso.refl_hom])).symm
 
 /-- **Isometric quadratic modules have isomorphic orthogonal group schemes.** -/
 noncomputable def groupSchemeCongr (e : q.IsometryEquiv q') : groupScheme q ≅ groupScheme q' :=

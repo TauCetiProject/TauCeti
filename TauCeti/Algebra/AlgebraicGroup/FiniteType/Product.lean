@@ -165,9 +165,9 @@ inclusion. -/
 theorem includeLeft_comp_tensorProductCongr_hom
     {H H' K K' : FiniteTypeCommHopfAlgCat.{u, v} R} (e : H ≅ H') (f : K ≅ K') :
     includeLeft H K ≫ (tensorProductCongr e f).hom = e.hom ≫ includeLeft H' K' :=
-  hom_ext <| by
-    rw [toBialgHom_comp, toBialgHom_tensorProductCongr_hom]
-    exact Bialgebra.TensorProduct.map_comp_includeLeft (toBialgHom e.hom) (toBialgHom f.hom)
+  (finiteTypeCommHopfAlgProperty R).ι.map_injective <|
+    _root_.CommHopfAlgCat.includeLeft_comp_tensorProductCongr_hom
+      ((finiteTypeCommHopfAlgProperty R).ι.mapIso e) ((finiteTypeCommHopfAlgProperty R).ι.mapIso f)
 
 /-- A tensor-product isomorphism carries the right coordinate inclusion to the right coordinate
 inclusion. -/
@@ -175,9 +175,9 @@ inclusion. -/
 theorem includeRight_comp_tensorProductCongr_hom
     {H H' K K' : FiniteTypeCommHopfAlgCat.{u, v} R} (e : H ≅ H') (f : K ≅ K') :
     includeRight H K ≫ (tensorProductCongr e f).hom = f.hom ≫ includeRight H' K' :=
-  hom_ext <| by
-    rw [toBialgHom_comp, toBialgHom_tensorProductCongr_hom]
-    exact Bialgebra.TensorProduct.map_comp_includeRight (toBialgHom e.hom) (toBialgHom f.hom)
+  (finiteTypeCommHopfAlgProperty R).ι.map_injective <|
+    _root_.CommHopfAlgCat.includeRight_comp_tensorProductCongr_hom
+      ((finiteTypeCommHopfAlgProperty R).ι.mapIso e) ((finiteTypeCommHopfAlgProperty R).ι.mapIso f)
 
 /-- The inverse of a tensor-product isomorphism carries the left coordinate inclusion to the
 left coordinate inclusion. -/

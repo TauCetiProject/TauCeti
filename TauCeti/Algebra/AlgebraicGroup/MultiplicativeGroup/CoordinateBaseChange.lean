@@ -59,9 +59,7 @@ theorem baseChangePointsMulEquiv_comp_coordinateHopfAlgebraBaseChangeIso_hom (A 
       pointsMulEquiv p := by
   have h : AddMonoidAlgebra.scalarTensorBialgEquiv R K (G := ℤ)
       ((1 : K) ⊗ₜ[R] (LaurentPolynomial.T 1 : R[T;T⁻¹])) = LaurentPolynomial.T 1 := by
-    rw [AddMonoidAlgebra.scalarTensorBialgEquiv_tmul, one_smul]
-    -- `T 1` is by definition `single 1 1`.
-    exact (AddMonoidAlgebra.mapAlgHom_single _ _ _).trans (by rw [map_one]; rfl)
+    rw [AddMonoidAlgebra.scalarTensorBialgEquiv_tmul, one_smul, LaurentPolynomial.mapAlgHom_T]
   ext
   rw [← ofConv_T_one, baseChangePointsMulEquiv_apply]
   exact congrArg p.ofConv h

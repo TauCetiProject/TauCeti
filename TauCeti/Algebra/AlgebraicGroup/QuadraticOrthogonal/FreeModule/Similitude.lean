@@ -251,11 +251,10 @@ theorem multiplicativeGroupPointsMulEquiv_comp_multiplierCoordinateMap (A : Type
         ((multiplierCoordinateMap q).hom : R[T;T⁻¹] →ₐ[R] coordinateHopfAlgebra q))) =
       (q.scalarExtension A).similitudeMultiplier (pointsMulEquiv q A p) := by
   rw [QuadraticMap.similitudeMultiplier_apply, coe_pointsMulEquiv,
-    GeneralLinear.FreeModule.ProdGm.pointsMulEquiv_snd, CommHopfAlgCat.quotientPointsHom_apply]
-  refine congrArg _ (WithConv.ofConv_injective (AlgHom.ext fun x ↦ ?_))
-  -- Both sides evaluate `p` on the class of `inr x`.
-  exact congrArg (fun φ : _root_.CommHopfAlgCat.of R R[T;T⁻¹] ⟶ coordinateHopfAlgebra q ↦
-    p.ofConv (φ.hom x)) (multiplierCoordinateMap_def q)
+    GeneralLinear.FreeModule.ProdGm.pointsMulEquiv_snd, CommHopfAlgCat.quotientPointsHom_apply,
+    multiplierCoordinateMap_def, CommHopfAlgCat.toConv_comp_comp_hom
+      (GeneralLinear.FreeModule.ProdGm.inr R V) (CommHopfAlgCat.mkQuotient _ (definingHopfIdeal q))
+      p]
 
 end Points
 
@@ -469,11 +468,10 @@ theorem congr_trans (e : q.IsometryEquiv q') (e' : q'.IsometryEquiv q'') :
 
 /-- The inverse of transport along `e` is transport along `e.symm`. -/
 @[simp]
-theorem congr_symm (e : q.IsometryEquiv q') : (congr e).symm = congr e.symm := by
-  have he : e.trans e.symm = .refl q :=
-    DFunLike.ext _ _ fun x ↦ e.toLinearEquiv.symm_apply_apply x
-  exact Iso.ext ((Iso.hom_comp_eq_id (congr e)).1 (by
-    rw [← Iso.trans_hom, ← congr_trans, he, congr_refl, Iso.refl_hom])).symm
+theorem congr_symm (e : q.IsometryEquiv q') : (congr e).symm = congr e.symm :=
+  Iso.ext ((Iso.hom_comp_eq_id (congr e)).1 (by
+    rw [← Iso.trans_hom, ← congr_trans, QuadraticMap.IsometryEquiv.self_trans_symm, congr_refl,
+      Iso.refl_hom])).symm
 
 /-- **Isometric quadratic modules have isomorphic orthogonal similitude group schemes.** -/
 noncomputable def groupSchemeCongr (e : q.IsometryEquiv q') : groupScheme q ≅ groupScheme q' :=
