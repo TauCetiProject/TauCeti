@@ -14,6 +14,8 @@ public import Mathlib.Algebra.Group.Subgroup.Pointwise
 For a map over the identity of the quotient, the induced map of kernels
 detects injectivity and computes the intersection of the image with the
 target kernel. The target is the product of its kernel and the image.
+Hence a homomorphism out of the target is determined by its restrictions to
+the kernel and to the image.
 -/
 
 public section
@@ -56,5 +58,15 @@ theorem range_inl_mul_range_eq_univ (h : Function.Surjective (T.rightHom.comp φ
   rw [← Subgroup.normal_mul T.inl.range φ.range, T.range_inl_eq_ker_rightHom,
     sup_comm, ← Subgroup.comap_map_eq, ← MonoidHom.range_comp,
     MonoidHom.range_eq_top_of_surjective _ h, Subgroup.comap_top, Subgroup.coe_top]
+
+/-- Two homomorphisms out of an extension are equal if they agree on the kernel and after
+composition with a homomorphism whose image maps onto the quotient. -/
+theorem hom_ext_of_surjective_comp {H : Type*} [Monoid H]
+    (h : Function.Surjective (T.rightHom.comp φ)) {F F' : E' →* H}
+    (hinl : F.comp T.inl = F'.comp T.inl) (hcomp : F.comp φ = F'.comp φ) : F = F' := by
+  ext t
+  obtain ⟨_, ⟨n, rfl⟩, _, ⟨x, rfl⟩, rfl⟩ :=
+    (T.range_inl_mul_range_eq_univ φ h).symm ▸ Set.mem_univ t
+  simpa using congr($(DFunLike.congr_fun hinl n) * $(DFunLike.congr_fun hcomp x))
 
 end GroupExtension
