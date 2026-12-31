@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.MinTensor.ContinuousMap.ZeroAtInfty
-public import TauCeti.Analysis.CStarAlgebra.MinTensor.Scalar
 public import TauCeti.Analysis.CStarAlgebra.Multiplier.ZeroAtInfty.Diagonal
 public import TauCeti.Topology.ContinuousMap.Mul
 
@@ -252,29 +251,23 @@ end MultiplierSlices
 
 variable [LocallyCompactSpace G] [T2Space G]
 
-open CStarTensorProduct MinTensorProduct in
+open MinTensorProduct in
 /-- The left counit slice is the tensor of the counit with the identity, followed by the
 left tensor unitor. -/
 theorem counitLeft_comp_zeroAtInftyProdCoeffEquiv :
     (counitLeft G).comp (zeroAtInftyProdCoeffEquiv G G ℂ).toNonUnitalStarAlgHom =
       (lidStarAlgEquiv C₀(G, ℂ)).toNonUnitalStarAlgHom.comp
-        (map (counit G) (.id ℂ C₀(G, ℂ))) := by
-  apply CStarTensorProduct.starAlgHom_ext (N := minCStarTensorNorm C₀(G, ℂ) C₀(G, ℂ))
-  intro f g
-  ext x
-  simp [lidStarAlgEquiv_apply]
+        (map (counit G) (.id ℂ C₀(G, ℂ))) :=
+  compNonUnitalStarAlgHom_prodMkRight_comp_zeroAtInftyProdCoeffEquiv (1 : G)
 
-open CStarTensorProduct MinTensorProduct in
+open MinTensorProduct in
 /-- The right counit slice is the tensor of the identity with the counit, followed by the
 right tensor unitor. -/
 theorem counitRight_comp_zeroAtInftyProdCoeffEquiv :
     (counitRight G).comp (zeroAtInftyProdCoeffEquiv G G ℂ).toNonUnitalStarAlgHom =
       (ridStarAlgEquiv C₀(G, ℂ)).toNonUnitalStarAlgHom.comp
-        (map (.id ℂ C₀(G, ℂ)) (counit G)) := by
-  apply CStarTensorProduct.starAlgHom_ext (N := minCStarTensorNorm C₀(G, ℂ) C₀(G, ℂ))
-  intro f g
-  ext x
-  simp [ridStarAlgEquiv_apply, mul_comm]
+        (map (.id ℂ C₀(G, ℂ)) (counit G)) :=
+  compNonUnitalStarAlgHom_prodMkLeft_comp_zeroAtInftyProdCoeffEquiv (1 : G)
 
 end Counit
 
@@ -340,13 +333,6 @@ def antipode : C₀(G, ℂ) ≃⋆ₐ[ℂ] C₀(G, ℂ) :=
 theorem antipode_apply (f : C₀(G, ℂ)) (x : G) : antipode G f x = f x⁻¹ := by
   simp [antipode]
 
-private theorem antipode_toNonUnitalStarAlgHom :
-    (antipode G).toNonUnitalStarAlgHom =
-      compNonUnitalStarAlgHom ℂ ℂ (Homeomorph.inv G).toCocompactMap := by
-  ext f : 1
-  ext x
-  simp
-
 /-- Inversion on the function algebra is involutive. -/
 theorem antipode_involutive : Function.Involutive (antipode G) := by
   intro f
@@ -398,17 +384,9 @@ variable [LocallyCompactSpace G] [RegularSpace G]
 @[simp]
 theorem multiplierStarAlgEquiv_antipodeMultiplier_apply (m : 𝓜(ℂ, C₀(G, ℂ))) (x : G) :
     multiplierStarAlgEquiv G (antipodeMultiplier G m) x = multiplierStarAlgEquiv G m x⁻¹ := by
-  let p := (Homeomorph.inv G).toCocompactMap
-  have hp : p.toContinuousMap.compMultiplier =
-      DoubleCentralizer.coeHom.comp (antipode G).toNonUnitalStarAlgHom := by
-    rw [antipode_toNonUnitalStarAlgHom]
-    exact p.compMultiplier_toContinuousMap
-  have he := NonUnitalStarAlgHom.eq_extendToMultiplier_of_apply_coe
-    p.toContinuousMap.isMultiplierNondegenerate_compMultiplier (antipodeMultiplier G) fun f => by
-      rw [hp]
-      simp
-  rw [congrFun he m]
-  simp [p]
+  simpa only [antipodeMultiplier, antipode, Homeomorph.symm_inv, Homeomorph.coe_inv] using
+    DoubleCentralizer.multiplierStarAlgEquiv_congr_congrLeftStarAlgEquiv_apply
+      (Homeomorph.inv G) m x
 
 /-- Pullback on multipliers along `x ↦ (x, x⁻¹)`. -/
 def rightInverseRestriction : 𝓜(ℂ, C₀(G × G, ℂ)) →⋆ₐ[ℂ] 𝓜(ℂ, C₀(G, ℂ)) :=
@@ -455,11 +433,9 @@ private theorem extendToMultiplier_compMultiplier_prodMk_eq_diagonalMultiplier_c
     MinTensorProduct.congr (congrLeftStarAlgEquiv ℂ ℂ e₁) (congrLeftStarAlgEquiv ℂ ℂ e₂)
   let ψ := (diagonalMultiplier G).comp (DoubleCentralizer.congr
     (coordinates.symm.trans (tensorCongr.trans coordinates))).toStarAlgHom
-  let q := (e₁.symm.prodCongr e₂.symm).toCocompactMap.comp (CocompactMap.diagonal G)
-  have hp : q.toContinuousMap = p := by
-    apply ContinuousMap.ext
-    intro x
-    simp [q, p]
+  let q := e₁.symm.toCocompactMap.prodMk e₂.symm.toContinuousMap
+  have hp : q.toContinuousMap = p :=
+    CocompactMap.prodMk_toContinuousMap _ _
   have h : (diagonalRestriction ℂ ℂ G).comp (coordinates.toNonUnitalStarAlgHom.comp
         tensorCongr.toNonUnitalStarAlgHom) =
       (compNonUnitalStarAlgHom ℂ ℂ q).comp coordinates.toNonUnitalStarAlgHom := by
@@ -473,12 +449,10 @@ private theorem extendToMultiplier_compMultiplier_prodMk_eq_diagonalMultiplier_c
   refine congrFun (NonUnitalStarAlgHom.eq_extendToMultiplier_of_apply_coe
     p.isMultiplierNondegenerate_compMultiplier ψ ?_)
   intro f
-  obtain ⟨u, rfl⟩ := coordinates.surjective f
+  obtain ⟨u, rfl⟩ := EquivLike.surjective coordinates f
   rw [← hp, q.compMultiplier_toContinuousMap]
-  change diagonalMultiplier G
-      (DoubleCentralizer.congr (coordinates.symm.trans (tensorCongr.trans coordinates))
-        (↑(coordinates u))) =
-    (compNonUnitalStarAlgHom ℂ ℂ q (coordinates u) : 𝓜(ℂ, C₀(G, ℂ)))
+  simp only [ψ, StarAlgHom.comp_apply, StarAlgEquiv.toStarAlgHom_apply,
+    NonUnitalStarAlgHom.comp_apply, DoubleCentralizer.coeHom_apply]
   rw [DoubleCentralizer.congr_coe, StarAlgEquiv.trans_apply, StarAlgEquiv.symm_apply_apply,
     StarAlgEquiv.trans_apply, diagonalMultiplier_coe]
   exact congrArg (DoubleCentralizer.coe ℂ) (DFunLike.congr_fun h u)
@@ -515,13 +489,10 @@ theorem rightInverseRestriction_zeroAtInftyProdCoeffEquiv_of_tmul (f g : C₀(G,
     rightInverseRestriction G
       (zeroAtInftyProdCoeffEquiv G G ℂ (of (minCStarTensorNorm _ _) (f ⊗ₜ g))) =
       (f * antipode G g : C₀(G, ℂ)) := by
-  rw [rightInverseRestriction_eq_diagonalMultiplier_comp, StarAlgHom.comp_apply]
-  change diagonalMultiplier G (DoubleCentralizer.congr _ _) = _
-  rw [DoubleCentralizer.congr_coe,
-    StarAlgEquiv.trans_apply, StarAlgEquiv.symm_apply_apply, StarAlgEquiv.trans_apply,
-    MinTensorProduct.congr_apply, MinTensorProduct.map_of_tmul, diagonalMultiplier_coe,
-    diagonalRestriction_zeroAtInftyProdCoeffEquiv_of_tmul]
-  rfl
+  apply EquivLike.injective (multiplierStarAlgEquiv G)
+  refine BoundedContinuousFunction.ext fun x => ?_
+  simp only [multiplierStarAlgEquiv_rightInverseRestriction_apply, multiplierStarAlgEquiv_coe,
+    toBCF_apply, zeroAtInftyProdCoeffEquiv_of_tmul_apply, smul_eq_mul, mul_apply, antipode_apply]
 
 open CStarTensorProduct MinTensorProduct in
 /-- The left inverse restriction multiplies the inverted first factor by the second factor. -/
@@ -529,13 +500,10 @@ theorem leftInverseRestriction_zeroAtInftyProdCoeffEquiv_of_tmul (f g : C₀(G, 
     leftInverseRestriction G
       (zeroAtInftyProdCoeffEquiv G G ℂ (of (minCStarTensorNorm _ _) (f ⊗ₜ g))) =
       (antipode G f * g : C₀(G, ℂ)) := by
-  rw [leftInverseRestriction_eq_diagonalMultiplier_comp, StarAlgHom.comp_apply]
-  change diagonalMultiplier G (DoubleCentralizer.congr _ _) = _
-  rw [DoubleCentralizer.congr_coe,
-    StarAlgEquiv.trans_apply, StarAlgEquiv.symm_apply_apply, StarAlgEquiv.trans_apply,
-    MinTensorProduct.congr_apply, MinTensorProduct.map_of_tmul, diagonalMultiplier_coe,
-    diagonalRestriction_zeroAtInftyProdCoeffEquiv_of_tmul]
-  rfl
+  apply EquivLike.injective (multiplierStarAlgEquiv G)
+  refine BoundedContinuousFunction.ext fun x => ?_
+  simp only [multiplierStarAlgEquiv_leftInverseRestriction_apply, multiplierStarAlgEquiv_coe,
+    toBCF_apply, zeroAtInftyProdCoeffEquiv_of_tmul_apply, smul_eq_mul, mul_apply, antipode_apply]
 
 end Inversion
 

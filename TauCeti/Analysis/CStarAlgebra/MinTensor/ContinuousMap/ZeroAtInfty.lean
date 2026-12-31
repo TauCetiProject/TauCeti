@@ -11,6 +11,7 @@ public import Mathlib.Topology.ContinuousMap.ZeroAtInftyUnitization
 public import TauCeti.Analysis.CStarAlgebra.MinTensor.Assoc
 public import TauCeti.Analysis.CStarAlgebra.MinTensor.Comm
 public import TauCeti.Analysis.CStarAlgebra.MinTensor.ContinuousMap.Equiv
+public import TauCeti.Analysis.CStarAlgebra.MinTensor.Scalar
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Curry
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Star
 import TauCeti.Topology.ContinuousMap.CompactlySupported
@@ -324,6 +325,32 @@ theorem zeroAtInftyProdCoeffEquiv_of_tmul_apply (f : C₀(X, ℂ)) (g : C₀(Y, 
     zeroAtInftyProdCoeffEquiv X Y B (of (minCStarTensorNorm C₀(X, ℂ) C₀(Y, B)) (f ⊗ₜ g)) p =
       f p.1 • g p.2 := by
   simp
+
+open ZeroAtInftyContinuousMap in
+/-- Evaluation at a point in the first tensor factor restricts product coordinates
+to the slice with that first coordinate. -/
+theorem compNonUnitalStarAlgHom_prodMkRight_comp_zeroAtInftyProdCoeffEquiv (a : X) :
+    (compNonUnitalStarAlgHom ℂ B (CocompactMap.prodMkRight a)).comp
+        (zeroAtInftyProdCoeffEquiv X Y B).toNonUnitalStarAlgHom =
+      (lidStarAlgEquiv C₀(Y, B)).toNonUnitalStarAlgHom.comp
+        (map (evalNonUnitalStarAlgHom ℂ ℂ a) (.id ℂ C₀(Y, B))) := by
+  apply CStarTensorProduct.starAlgHom_ext (N := minCStarTensorNorm C₀(X, ℂ) C₀(Y, B))
+  intro f g
+  ext y
+  simp [lidStarAlgEquiv_apply]
+
+open ZeroAtInftyContinuousMap in
+/-- Evaluation at a point in the second scalar tensor factor restricts product coordinates
+to the slice with that second coordinate. -/
+theorem compNonUnitalStarAlgHom_prodMkLeft_comp_zeroAtInftyProdCoeffEquiv (b : Y) :
+    (compNonUnitalStarAlgHom ℂ ℂ (CocompactMap.prodMkLeft b)).comp
+        (zeroAtInftyProdCoeffEquiv X Y ℂ).toNonUnitalStarAlgHom =
+      (ridStarAlgEquiv C₀(X, ℂ)).toNonUnitalStarAlgHom.comp
+        (map (.id ℂ C₀(X, ℂ)) (evalNonUnitalStarAlgHom ℂ ℂ b)) := by
+  apply CStarTensorProduct.starAlgHom_ext (N := minCStarTensorNorm C₀(X, ℂ) C₀(Y, ℂ))
+  intro f g
+  ext x
+  simp [ridStarAlgEquiv_apply, mul_comm]
 
 end Prod
 

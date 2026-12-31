@@ -154,6 +154,25 @@ end CompMultiplier
 
 end ContinuousMap
 
+namespace DoubleCentralizer
+
+/-- Conjugating a multiplier by reindexing along a homeomorphism reindexes its bounded
+continuous function. -/
+@[simp]
+theorem multiplierStarAlgEquiv_congr_congrLeftStarAlgEquiv_apply [LocallyCompactSpace X]
+    [RegularSpace X] [LocallyCompactSpace Y] [RegularSpace Y]
+    (e : X ≃ₜ Y) (m : 𝓜(ℂ, C₀(X, ℂ))) (y : Y) :
+    multiplierStarAlgEquiv Y (congr (congrLeftStarAlgEquiv ℂ ℂ e) m) y =
+      multiplierStarAlgEquiv X m (e.symm y) := by
+  obtain ⟨u, hu, -⟩ := exists_eventually_eq_one_norm_le_one (R := ℂ) y
+  have hy : u y = 1 := hu.self_of_nhds
+  have hx : congrLeftStarAlgEquiv ℂ ℂ e.symm u (e.symm y) = 1 := by simpa using hy
+  rw [multiplierStarAlgEquiv_apply_eq_fst_apply _ hy,
+    multiplierStarAlgEquiv_apply_eq_fst_apply _ hx, congr_apply_fst,
+    congrLeftStarAlgEquiv_symm, congrLeftStarAlgEquiv_apply]
+
+end DoubleCentralizer
+
 namespace CocompactMap
 
 variable [LocallyCompactSpace Y] [RegularSpace Y]
@@ -169,8 +188,8 @@ theorem extendToMultiplier_compMultiplier_coe (g : CocompactMap X Y) (f : C₀(Y
     g.toContinuousMap.compMultiplier.extendToMultiplier
         g.toContinuousMap.isMultiplierNondegenerate_compMultiplier (f : 𝓜(ℂ, C₀(Y, ℂ))) =
       (compNonUnitalStarAlgHom ℂ ℂ g f : 𝓜(ℂ, C₀(X, ℂ))) := by
-  rw [NonUnitalStarAlgHom.extendToMultiplier_coe, g.compMultiplier_toContinuousMap]
-  rfl
+  rw [NonUnitalStarAlgHom.extendToMultiplier_coe, g.compMultiplier_toContinuousMap,
+    NonUnitalStarAlgHom.comp_apply, DoubleCentralizer.coeHom_apply]
 
 end CocompactMap
 
