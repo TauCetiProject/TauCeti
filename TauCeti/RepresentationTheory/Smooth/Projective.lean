@@ -7,21 +7,30 @@ module
 
 public import Mathlib.CategoryTheory.Preadditive.Injective.Preserves
 public import Mathlib.CategoryTheory.Preadditive.Projective.Preserves
+public import TauCeti.RepresentationTheory.Smooth.Coinvariants
 public import TauCeti.RepresentationTheory.Smooth.CompactInduction.Frobenius
+public import TauCeti.RepresentationTheory.Smooth.Induction
 public import TauCeti.RepresentationTheory.Smooth.Invariants.Representable
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
-import Mathlib.Algebra.Category.ModuleCat.EpiMono
-import TauCeti.RepresentationTheory.Smooth.Averaging
+import TauCeti.RepresentationTheory.Smooth.Coinvariants.Exact
 import TauCeti.RepresentationTheory.Smooth.CompactInduction.Trivial
 import TauCeti.RepresentationTheory.Smooth.Invariants.Exact
+import TauCeti.RepresentationTheory.Smooth.Res.Exact
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.QuotientKerEquiv
 
 /-!
 # Projective and injective smooth representations
 
 Let `G` be a topological group. This file gives the basic projective objects of the category
 `SmoothRep A G` of smooth representations, and shows how projective and injective objects move
-between `G` and an open subgroup `H`: restriction to `H` preserves injective objects and
-`c-Ind_H^G` preserves projective objects.
+between `G` and a subgroup `H` or a quotient group.
+
+* Smooth induction `Ind_H^G` preserves injective objects. If it is exact, for instance if `G` is
+  locally profinite and `G ⧸ H` is compact, then restriction to `H` preserves projective objects.
+* If `H` is open, then restriction to `H` preserves injective objects and `c-Ind_H^G` preserves
+  projective objects.
+* For a normal subgroup `N`, the functor of coinvariants `V ↦ V_N` preserves projective objects. If
+  it is exact, then inflation from `G ⧸ N` preserves injective objects.
 
 For an open subgroup `U` of `G` and a commutative ring `A`, the permutation representation
 `A[G ⧸ U]` represents the functor of `U`-invariants, so it is projective exactly when taking
@@ -30,6 +39,16 @@ For an open subgroup `U` of `G` and a commutative ring `A`, the permutation repr
 
 ## Main results
 
+* `TauCeti.SmoothRep.preservesInjectiveObjects_indFunctor`: smooth induction preserves injective
+  objects.
+* `TauCeti.SmoothRep.preservesProjectiveObjects_resFunctor`: restriction to a subgroup preserves
+  projective objects if smooth induction preserves epimorphisms.
+* `TauCeti.SmoothRep.preservesProjectiveObjects_quotientToCoinvariantsFunctor`: coinvariants
+  preserve projective objects.
+* `TauCeti.SmoothRep.preservesInjectiveObjects_resFunctor_of_isQuotientMap`,
+  `TauCeti.SmoothRep.preservesInjectiveObjects_resFunctor_of_hasUnitProOrder`: inflation along a
+  quotient map preserves injective objects if the coinvariants of the kernel preserve monomorphisms,
+  for instance if the kernel is a directed union of compact subgroups of invertible pro-order.
 * `TauCeti.SmoothRep.preservesInjectiveObjects_resFunctor`: restriction to an open subgroup
   preserves injective objects.
 * `TauCeti.SmoothRep.preservesProjectiveObjects_cIndFunctor`: compact induction from an open
@@ -62,6 +81,71 @@ universe u v w v'
 namespace TauCeti.SmoothRep
 
 variable {G : Type v} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
+
+section Subgroup
+
+variable {A : Type u} [CommRing A] (H : Subgroup G)
+
+/-- **Smooth induction preserves injective objects**, being right adjoint to restriction, which
+preserves monomorphisms. -/
+instance preservesInjectiveObjects_indFunctor :
+    (indFunctor.{u, v, w} A H).PreservesInjectiveObjects :=
+  Functor.preservesInjectiveObjects_of_adjunction_of_preservesMonomorphisms
+    (resIndAdjunction.{u, v, w} A H)
+
+/-- **Restriction to a subgroup `H` preserves projective objects** if smooth induction from `H`
+preserves epimorphisms. For `G` locally profinite and `G ⧸ H` compact, this condition holds by
+`TauCeti.SmoothRep.preservesHomology_indFunctor_of_compactSpace`. -/
+instance preservesProjectiveObjects_resFunctor
+    [(indFunctor.{u, v, w} A H).PreservesEpimorphisms] :
+    (resFunctor.{max v w} A
+      (⟨H.subtype, continuous_subtypeVal⟩ : H →ₜ* G)).PreservesProjectiveObjects :=
+  Functor.preservesProjectiveObjects_of_adjunction_of_preservesEpimorphisms
+    (resIndAdjunction.{u, v, w} A H)
+
+end Subgroup
+
+section Quotient
+
+variable {A : Type u} [CommRing A]
+
+/-- **Coinvariants preserve projective objects**: the functor `V ↦ V_N` is left adjoint to inflation
+from `G ⧸ N`, which preserves epimorphisms. -/
+instance preservesProjectiveObjects_quotientToCoinvariantsFunctor (N : Subgroup G) [N.Normal] :
+    (quotientToCoinvariantsFunctor.{w} A N).PreservesProjectiveObjects :=
+  Functor.preservesProjectiveObjects_of_adjunction_of_preservesEpimorphisms
+    (quotientToCoinvariantsAdjunction.{w} A N)
+
+/-- **Inflation preserves injective objects** if the coinvariants of the kernel preserve
+monomorphisms: for a quotient map `φ : G →ₜ* Q`, restriction along `φ` is right adjoint to
+`V ↦ V_{ker φ}`. -/
+theorem preservesInjectiveObjects_resFunctor_of_isQuotientMap {Q : Type v'} [Group Q]
+    [TopologicalSpace Q] (φ : G →ₜ* Q) (hφ : Topology.IsQuotientMap φ)
+    [(quotientToCoinvariantsFunctor.{w} A (φ : G →* Q).ker).PreservesMonomorphisms] :
+    (resFunctor.{w} A φ).PreservesInjectiveObjects :=
+  let e := ContinuousMulEquiv.quotientKerEquivOfSurjective (φ : G →* Q) hφ.isStrictMap hφ.surjective
+  -- Up to the isomorphism `e : G ⧸ ker φ ≃ Q`, the map `φ` is the projection `G → G ⧸ ker φ`.
+  have h : e.toContinuousMonoidHom.comp (QuotientTopGroup.mk (φ : G →* Q).ker) = φ :=
+    ContinuousMonoidHom.ext fun x ↦
+      ContinuousMulEquiv.quotientKerEquivOfSurjective_apply_mk (φ : G →* Q) hφ.isStrictMap
+        hφ.surjective x
+  Functor.preservesInjectiveObjects_of_adjunction_of_preservesMonomorphisms <|
+    ((quotientToCoinvariantsAdjunction.{w} A (φ : G →* Q).ker).comp
+      (resEquiv.{w} A e).symm.toAdjunction).ofNatIsoRight
+        (resFunctorCompIso A _ _ ≪≫ resFunctorCongr A h)
+
+/-- **Inflation preserves injective objects** if the kernel of the quotient map `φ` is the union of
+a directed family of compact subgroups of invertible pro-order. This holds for the projection of a
+parabolic subgroup of a `p`-adic reductive group onto its Levi quotient if `p` is a unit in `A`. -/
+theorem preservesInjectiveObjects_resFunctor_of_hasUnitProOrder {Q : Type v'} [Group Q]
+    [TopologicalSpace Q] (φ : G →ₜ* Q) (hφ : Topology.IsQuotientMap φ) {ι : Type*}
+    {K : ι → Subgroup G} [∀ i, CompactSpace (K i)] (hK : Directed (· ≤ ·) K)
+    (hN : (φ : G →* Q).ker = ⨆ i, K i) (hA : ∀ i, HasUnitProOrder A (K i)) :
+    (resFunctor.{w} A φ).PreservesInjectiveObjects :=
+  have := preservesMonomorphisms_quotientToCoinvariantsFunctor.{w} hK hN hA
+  preservesInjectiveObjects_resFunctor_of_isQuotientMap φ hφ
+
+end Quotient
 
 section OpenSubgroup
 
