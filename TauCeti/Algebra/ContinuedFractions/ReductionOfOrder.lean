@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.ContinuedFractions.Determinant
 public import Mathlib.Analysis.Normed.Field.Lemmas
+public import TauCeti.Algebra.ContinuedFractions.ContinuantsRecurrence
 public import TauCeti.Algebra.LinearRecurrence.VariableCoefficient
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Topology.Bornology.BoundedOperation
@@ -106,6 +107,12 @@ theorem contFrac_h (a b : ℕ → K) : (contFrac a b).h = 0 := (rfl)
 @[simp]
 theorem contFrac_s_get? (a b : ℕ → K) (n : ℕ) :
     (contFrac a b).s.get? n = some ⟨a (n + 1), b (n + 1)⟩ := (rfl)
+
+/-- The infinite stream of `contFrac` always supplies its one-indexed coefficients. -/
+@[simp]
+theorem contFrac_paddedPair [One K] (a b : ℕ → K) (n : ℕ) :
+    (contFrac a b).paddedPair n = ⟨a (n + 1), b (n + 1)⟩ :=
+  GenContFract.paddedPair_of_get?_eq_some (contFrac_s_get? a b n)
 
 /-- The `n`-th 0-indexed partial numerator of `contFrac a b` is `a (n + 1)`. -/
 @[simp]
