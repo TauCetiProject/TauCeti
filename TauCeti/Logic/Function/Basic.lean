@@ -17,9 +17,11 @@ A function that is a retract of a bijection is bijective (`Function.bijective_of
 into a subtype whose values are those of an injective map is injective
 (`Function.Injective.of_val_eq`). Unique existence of a dependent function into subtypes is unique
 existence of a dependent function whose values satisfy the predicates
-(`Function.existsUnique_pi_subtype_iff`). A coordinatewise map `Pi.map f` between products of
-nonempty types is surjective, or bijective, exactly when every `f i` is (`Pi.map_surjective`,
-`Pi.map_bijective`), complementing Mathlib's `Pi.map_injective`.
+(`Function.existsUnique_pi_subtype_iff`). Unique existence of a point with a property that only
+points in the range of an injective map have can be tested on the source of the map
+(`Function.Injective.existsUnique_iff_of_forall_mem_range`). A coordinatewise map `Pi.map f` between
+products of nonempty types is surjective, or bijective, exactly when every `f i` is
+(`Pi.map_surjective`, `Pi.map_bijective`), complementing Mathlib's `Pi.map_injective`.
 
 If the range of `b` lies in the range of `a`, then `b` factors through `a` as
 `a ∘ (invFun a ∘ b) = b` (`Function.comp_invFun_comp_of_range_subset`). If moreover `a` is
@@ -76,6 +78,18 @@ theorem existsUnique_pi_subtype_iff {ι : Sort*} {α : ι → Sort*} {p : ∀ i,
   · rintro ⟨g, ⟨hg, hp⟩, huniq⟩
     exact ⟨fun i ↦ ⟨g i, hp i⟩, hg, fun f hf ↦ funext fun i ↦ Subtype.ext <|
       congrFun (huniq (fun i ↦ f i) ⟨hf, fun i ↦ (f i).property⟩) i⟩
+
+/-- If only points in the range of an injective map `f` satisfy `p`, then a unique point satisfies
+`p` if and only if a unique point of the source satisfies `p ∘ f`. For a bijective map this is
+`Function.Bijective.existsUnique_iff`. -/
+theorem Injective.existsUnique_iff_of_forall_mem_range {α : Sort*} {β : Type*} {f : α → β}
+    (hf : Injective f) {p : β → Prop} (hp : ∀ b, p b → b ∈ Set.range f) :
+    (∃! b, p b) ↔ ∃! a, p (f a) := by
+  refine ⟨fun ⟨b, hb, h⟩ ↦ ?_, fun ⟨a, ha, h⟩ ↦ ⟨f a, ha, fun b hb ↦ ?_⟩⟩
+  · obtain ⟨a, rfl⟩ := hp b hb
+    exact ⟨a, hb, fun c hc ↦ hf (h _ hc)⟩
+  · obtain ⟨c, rfl⟩ := hp b hb
+    exact congrArg f (h c hb)
 
 section invFun
 

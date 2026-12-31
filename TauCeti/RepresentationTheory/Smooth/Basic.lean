@@ -17,6 +17,7 @@ import Mathlib.LinearAlgebra.TensorProduct.Basis
 import Mathlib.RepresentationTheory.Rep.Basic
 import TauCeti.RepresentationTheory.Intertwining
 import TauCeti.RepresentationTheory.Quotient
+import TauCeti.Topology.Algebra.Group.LocallyConstant
 import TauCeti.Topology.Algebra.Group.OpenQuotient
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 import TauCeti.Topology.Algebra.Group.Subgroup
@@ -88,6 +89,8 @@ case.
 * `Representation.IsSmooth.isOpen_ker`,
   `Representation.IsSmooth.exists_isOpen_forall_le_stabilizer`: a smooth representation on a
   finitely generated module has open kernel, so it has an open subgroup fixing every vector.
+* `Representation.isLocallyConstant_of_isSmooth`: such a representation is a locally constant
+  function on the group.
 * `Representation.IsSmooth.comp`, `Representation.isSmooth_ofQuotient_iff`: smoothness passes
   to the restriction along a continuous homomorphism (in particular to subgroups), and descends
   iff it holds on `G ⧸ S` for a trivially acting normal subgroup `S`.
@@ -276,6 +279,13 @@ vector, namely its kernel. -/
 theorem IsSmooth.exists_isOpen_forall_le_stabilizer [IsSmooth ρ] [Module.Finite A V] :
     ∃ U : Subgroup G, IsOpen (U : Set G) ∧ ∀ v, U ≤ ρ.stabilizer v :=
   ⟨ρ.ker, IsSmooth.isOpen_ker, fun v g hg ↦ by simp [MonoidHom.mem_ker.1 hg]⟩
+
+variable (ρ) in
+/-- A smooth representation on a finitely generated module is a locally constant function on the
+group. -/
+theorem isLocallyConstant_of_isSmooth [SeparatelyContinuousMul G] [IsSmooth ρ]
+    [Module.Finite A V] : IsLocallyConstant ρ :=
+  ρ.isLocallyConstant_of_isOpen_ker IsSmooth.isOpen_ker
 
 /-- A representation trivial on a normal subgroup `S` is smooth on `G ⧸ S` (in the quotient
 topology) if and only if it is smooth on `G`. -/

@@ -191,6 +191,11 @@ It records the averaging inequality `a / b ≤ (a + a') / (b + b')` for `a ≤ c
 
 It records that distinct numbers `1 / (m + 1)` and `1 / (n + 1)`, for natural `m` and `n`, are at
 least `1 / ((n + 1) (n + 2))` apart (`TauCeti.one_div_mul_le_abs_one_div_sub_one_div`).
+
+It records that `K * (ε / (K + 1)) ≤ ε` for nonnegative `ε` and `K` (`TauCeti.mul_div_add_one_le`).
+
+It records that `n (1 / ((n + 1) c)) c < 1` for a natural number `n` and any `c`
+(`TauCeti.mul_one_div_mul_lt_one`).
 -/
 
 public section
@@ -902,6 +907,25 @@ theorem one_div_mul_le_abs_one_div_sub_one_div {K : Type*} [Field K] [LinearOrde
     refine le_trans ?_ (neg_le_abs _)
     rw [neg_sub, div_sub_div _ _ hn.ne' hm.ne', div_le_div_iff₀ (by positivity) (by positivity)]
     nlinarith [mul_pos hm hn, mul_nonneg hn.le (sub_nonneg.2 h1)]
+
+/-- A nonnegative quantity `ε` is at least `K * (ε / (K + 1))` for `0 ≤ K`: dividing by `K + 1`
+absorbs the constant `K` without assuming `K ≠ 0`. -/
+theorem mul_div_add_one_le {α : Type*} [Semifield α] [LinearOrder α] [IsStrictOrderedRing α]
+    {K ε : α} (hε : 0 ≤ ε) (hK : 0 ≤ K) : K * (ε / (K + 1)) ≤ ε := by
+  rw [mul_div_assoc', div_le_iff₀ (by positivity), mul_comm]
+  gcongr
+  exact le_add_of_nonneg_right zero_le_one
+
+/-- For a natural number `n` and any `c`, the value `ε = 1 / ((n + 1) c)` satisfies `n ε c < 1`.
+For `c ≠ 0` the left-hand side is `n / (n + 1)`, and for `c = 0` it is `0`. -/
+theorem mul_one_div_mul_lt_one {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] (n : ℕ) (c : K) :
+    n * (1 / ((n + 1) * c)) * c < 1 := by
+  rcases eq_or_ne c 0 with hc | hc
+  · simp [hc]
+  rw [show n * (1 / ((n + 1) * c)) * c = (n / (n + 1) : K) by field_simp,
+    div_lt_iff₀ (by positivity)]
+  linarith
 
 end TauCeti
 

@@ -24,11 +24,12 @@ import TauCeti.MeasureTheory.Measure.Prod
 
 `TauCeti.Probability.timeMeasure T` is Lebesgue measure on `(0,T]` in nonnegative real
 time, obtained by pulling back real Lebesgue measure along the coercion to `ℝ`.
-The origin has zero mass. Interval masses, monotonicity in the horizon and restriction to
-shorter horizons are recorded explicitly for time-product measures used in stochastic
-integration, and `TauCeti.Probability.sq_lintegral_timeMeasure_le` is the Cauchy–Schwarz inequality
-on a horizon; on `(0, t]` (and `(0, t] × Ω`), cutting off at `(s, ∞)` agrees almost everywhere
-with cutting off at `(s, t]` (`indicator_Ioi_ae_eq_indicator_Ioc_timeMeasure`,
+The origin has zero mass, and so has every other single time. Interval masses, monotonicity in the
+horizon and restriction to shorter horizons are recorded explicitly for time-product measures used
+in stochastic integration, and `TauCeti.Probability.sq_lintegral_timeMeasure_le` is the
+Cauchy–Schwarz inequality on a horizon; on `(0, t]` (and `(0, t] × Ω`), cutting off at `(s, ∞)`
+agrees almost everywhere with cutting off at `(s, t]`
+(`indicator_Ioi_ae_eq_indicator_Ioc_timeMeasure`,
 `indicator_Ioi_ae_eq_indicator_Ioc_timeMeasure_prod`). Integrals for time measure are interval
 integrals over `(0,T]` (`TauCeti.Probability.integral_timeMeasure`), and integrability against it
 is interval integrability (`TauCeti.Probability.integrable_timeMeasure_iff`). A function bounded by
@@ -83,6 +84,11 @@ theorem timeMeasure_def (T : ℝ≥0) :
 theorem timeMeasure_eq_nnvolume_restrict (T : ℝ≥0) :
     timeMeasure T = TauCeti.nnvolume.restrict (Ioc 0 T) := by
   rw [timeMeasure_def, TauCeti.nnvolume_def]
+
+/-- Every single time has zero mass. -/
+instance (T : ℝ≥0) : NullSingletonClass (timeMeasure T) := by
+  rw [timeMeasure_eq_nnvolume_restrict]
+  infer_instance
 
 /-- The mass of a measurable time set is its real Lebesgue mass within the horizon. -/
 theorem timeMeasure_apply (T : ℝ≥0) {s : Set ℝ≥0} (hs : MeasurableSet s) :
@@ -290,11 +296,6 @@ theorem lintegral_timeMeasure_le {T : ℝ≥0} {f : ℝ≥0 → ℝ≥0∞} {c :
 @[simp]
 theorem timeMeasure_zero : timeMeasure 0 = 0 := by
   simp [timeMeasure_def]
-
-/-- The initial time carries no mass, independently of the horizon. -/
-@[simp]
-theorem timeMeasure_singleton_zero (T : ℝ≥0) : timeMeasure T {0} = 0 := by
-  simp [timeMeasure_apply T (measurableSet_singleton 0)]
 
 /-- Restricting time measure again clips the horizon to the smaller endpoint. -/
 @[simp]
