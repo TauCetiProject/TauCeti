@@ -30,6 +30,8 @@ which is `0` by convention.
 * `LinearMap.pointwiseFinsum_apply`: the values of a pointwise finite sum.
 * `LinearMap.pointwiseFinsum_apply_eq_sum`: its value at `x` is the sum over any finite set outside
   of which the vectors `g i x` are zero.
+* `LinearMap.sum_smul_eq_sub_of_coordinates`: a difference of two semilinear images in terms of the
+  difference of their coefficients.
 -/
 
 public section

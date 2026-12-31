@@ -32,7 +32,9 @@ to the zeroth Witt coordinate. At length zero all modules are trivial.
 
 ## References
 
-* Adapted from the W2 drafts in `dadaurs/TauCeti`, directory `drafts/W2` at commit
+* Adapted from the W2 drafts in `dadaurs/TauCeti`, files `Affine.lean` and `PadicLift.lean` in
+  `AlgebraicGeometry/Descent/Perfection/VStack/WittVector` of
+  `drafts/W2/final/TauCeti` at commit
   `1818de12c886526fc8e7164b51a314b9d85dab2b`.
 
 * B. Bhatt and P. Scholze, *Projectivity of the Witt vector affine Grassmannian*, Invent. Math.

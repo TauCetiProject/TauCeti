@@ -12,6 +12,14 @@ public import Mathlib.Algebra.Category.Ring.Basic
 
 Restriction along a composite is successive restriction, and natural transformations
 commute with restriction on elements.
+
+## References
+
+* The two lemmas are adapted from `map_map_apply` and `natTrans_map_apply` in the W2 drafts in
+  `dadaurs/TauCeti`, file
+  `Algebra/Category/ModuleCat/FiniteProjective/Pseudofunctor/Presheaf.lean` of
+  `drafts/W2/final/TauCeti` at commit
+  `1818de12c886526fc8e7164b51a314b9d85dab2b`.
 -/
 
 public section

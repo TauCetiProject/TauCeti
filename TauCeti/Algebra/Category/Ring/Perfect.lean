@@ -39,6 +39,15 @@ maps of a diagram induce the `p`-th power map of its colimit. The zero ring is i
 * `TauCeti.corepresentableByUliftPerfectFpAlgebra`: a functor on the category is corepresented by
   the universe lift of `S` if its values on rings of characteristic `p` are naturally the ring
   homomorphisms from `S`, and its values on zero rings have exactly one element.
+* `TauCeti.PerfectFpRingCat p`: the category of these rings, and
+  `TauCeti.PerfectFpRingCat.structurePresheaf`, the presheaf `Spec A ↦ A` on its opposite.
+
+## References
+
+* `TauCeti.PerfectFpRingCat` and its presheaf are adapted from `dadaurs/TauCeti`, files
+  `TauCeti/Algebra/Category/Ring/PerfAlg.lean` and
+  `drafts/W2/final/TauCeti/AlgebraicGeometry/Descent/Perfection/VStack/WittVector/PadicLift.lean`,
+  at commit `1818de12c886526fc8e7164b51a314b9d85dab2b`.
 -/
 
 public section

@@ -17,6 +17,15 @@ Over a ring of characteristic `p`, restriction to any positive length reflects u
 Two truncated Witt vectors multiply to zero if the total number of their initial zero
 coordinates is at least the length. In particular each restriction from length `m + 1`
 to length `m > 0` has square-zero kernel, as needed to lift bases one coordinate at a time.
+Over a perfect ring, an element killed by `p ^ k` for `k` below the length is divisible by `p`.
+
+## References
+
+* `TruncatedWittVector.natCast_dvd_of_pow_mul_eq_zero` is adapted from the W2 drafts in
+  `dadaurs/TauCeti`, file
+  `AlgebraicGeometry/Descent/Perfection/VStack/WittVector/PadicLift.lean` of
+  `drafts/W2/final/TauCeti`
+  at commit `1818de12c886526fc8e7164b51a314b9d85dab2b`.
 -/
 
 public section

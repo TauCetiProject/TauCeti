@@ -43,7 +43,9 @@ it with `F.map u.op.toLoc` are expensive to check. Giving the comparison a type 
 
 ## References
 
-* Adapted from the W2 drafts in `dadaurs/TauCeti`, directory `drafts/W2` at commit
+* Adapted from the W2 drafts in `dadaurs/TauCeti`, file
+  `CategoryTheory/Sites/Descent/MapCompIso.lean` of
+  `drafts/W2/final/TauCeti` at commit
   `1818de12c886526fc8e7164b51a314b9d85dab2b`.
 
 * [Stacks Project, Tag 026A](https://stacks.math.columbia.edu/tag/026A) for descent data in a

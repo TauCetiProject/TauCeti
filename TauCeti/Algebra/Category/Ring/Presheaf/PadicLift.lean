@@ -25,7 +25,9 @@ corrections to a section of `R` using only gluing in `R'`.
 
 ## References
 
-* Adapted from the W2 drafts in `dadaurs/TauCeti`, directory `drafts/W2` at commit
+* `TauCeti.IsPadicLift` is adapted from the W2 drafts in `dadaurs/TauCeti`, file
+  `Algebra/Category/ModuleCat/FiniteProjective/Descent/PadicLift/Invariants.lean` of
+  `drafts/W2/final/TauCeti` at commit
   `1818de12c886526fc8e7164b51a314b9d85dab2b`.
 -/
 

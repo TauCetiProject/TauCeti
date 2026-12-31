@@ -23,6 +23,15 @@ spectra if every prime is the kernel of a member of the family.
 zero locus of an ideal to be closed.
 `PrimeSpectrum.comap_bot_mem_zeroLocus_iff` says that the point defined by a map to a domain lies in
 the zero locus of an ideal exactly when the map kills the ideal.
+`Ideal.eq_top_of_comap_jointly_surjective_of_forall_map_eq_top` says that a family of ring maps
+jointly surjective on spectra detects the unit ideal.
+
+## References
+
+* `Ideal.eq_top_of_comap_jointly_surjective_of_forall_map_eq_top` generalizes a result of the W2
+  drafts in `dadaurs/TauCeti`, file `RingTheory/RingHom/VCover/Ideal.lean` of
+  `drafts/W2/final/TauCeti`
+  at commit `1818de12c886526fc8e7164b51a314b9d85dab2b`.
 -/
 
 public section

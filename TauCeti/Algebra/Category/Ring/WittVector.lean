@@ -52,6 +52,9 @@ for every sheaf of rings `𝒪`, the sheaf `W(𝒪)` is the limit of the sheaves
   which `p = 0`, so its restriction to such rings preserves pushouts.
 * `CategoryTheory.Sheaf.wittVectorCone`, `CategoryTheory.Sheaf.isLimitWittVectorCone`: for a sheaf
   of commutative rings `𝒪`, the sheaf `W(𝒪)` is the limit of the sheaves `Wₙ(𝒪)`.
+* `TauCeti.PerfectFpRingCat.wittPresheaf`, `TauCeti.PerfectFpRingCat.truncatedWittPresheaf`: the
+  presheaves `Spec A ↦ W(A)` and `Spec A ↦ Wₙ(A)` on perfect affine schemes, with their reductions
+  `TauCeti.PerfectFpRingCat.wittReduction` and `TauCeti.PerfectFpRingCat.truncatedWittReduction`.
 
 ## References
 
@@ -59,6 +62,9 @@ for every sheaf of rings `𝒪`, the sheaf `W(𝒪)` is the limit of the sheaves
   internacional de topología algebraica (1958), 24–53, §2.
 * P. Berthelot, S. Bloch and H. Esnault, *On Witt vector cohomology for singular varieties*,
   Compos. Math. 143 (2007), §2.
+* The presheaves on perfect affine schemes are adapted from the W2 drafts in `dadaurs/TauCeti`,
+  file `AlgebraicGeometry/Descent/Perfection/VStack/WittVector/PadicLift.lean` of
+  `drafts/W2/final/TauCeti`, at commit `1818de12c886526fc8e7164b51a314b9d85dab2b`.
 -/
 
 public section

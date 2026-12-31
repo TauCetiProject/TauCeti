@@ -80,12 +80,19 @@ is, because the lift of `M ⧸ r M` maps isomorphically onto `M`.
   separated module without `r`-torsion is finite projective when its reduction is.
 * `LinearMap.bijective_of_baseChange_bijective`: a map to a flat module is bijective if its
   base change along a surjective ring map with nilpotent kernel is bijective.
+* `LinearMap.injective_of_surjective_of_ker_le_smul`: a surjection from a finite module onto a
+  projective module is injective if its kernel lies in `I M`, for `I` in the Jacobson radical.
+* `RingHom.exists_finite_projective_semilinear_lift`: finite projective modules lift along a
+  surjection with kernel `I` out of an `I`-adically complete ring.
 
 ## References
 
 * C. W. Curtis, I. Reiner, *Methods of Representation Theory, Vol. I*, §6.
 * T. Y. Lam, *A First Course in Noncommutative Rings*, §21 and §24.
 * [Stacks Project, Lemma 15.13.1](https://stacks.math.columbia.edu/tag/0D4A).
+* The last two results are adapted from the W2 drafts in `dadaurs/TauCeti`, file
+  `RingTheory/AdicCompletion/SpanSingleton.lean` of `drafts/W2/final/TauCeti`
+  at commit `1818de12c886526fc8e7164b51a314b9d85dab2b`.
 -/
 
 public section

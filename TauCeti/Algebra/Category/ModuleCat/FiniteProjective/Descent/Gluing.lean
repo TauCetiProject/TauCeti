@@ -32,7 +32,9 @@ finite projective modules over `R(S)` to descent data along `f` is fully faithfu
 
 ## References
 
-* Adapted from the W2 drafts in `dadaurs/TauCeti`, directory `drafts/W2` at commit
+* Adapted from the W2 drafts in `dadaurs/TauCeti`, file
+  `Algebra/Category/ModuleCat/FiniteProjective/Descent/Gluing.lean` of
+  `drafts/W2/final/TauCeti` at commit
   `1818de12c886526fc8e7164b51a314b9d85dab2b`.
 
 * [Stacks Project, Tag 023N](https://stacks.math.columbia.edu/tag/023N), the descent of morphisms of
@@ -45,7 +47,8 @@ open CategoryTheory.Functor (finiteProjectiveOver)
 
 open CategoryTheory Bicategory Opposite
 open CategoryTheory.Pseudofunctor (mapCompIso)
-open CategoryTheory.Pseudofunctor.DescentData (homApp homApp_comm objIsoMk toDescentData_map_eq_iff)
+open CategoryTheory.Pseudofunctor.DescentData (homApp homApp_comm homApp_eq objIsoMk
+  toDescentData_map_eq_iff)
 
 universe u v w t
 
@@ -182,20 +185,16 @@ theorem isSheafFor_of_full_of_faithful [((finiteProjectiveOver R).toDescentData 
   let e := ofModuleEquiv S R (R.obj (op S))
   let F := (finiteProjectiveOver R).toDescentData f
   obtain ⟨φ, hφ⟩ := F.map_surjective (scalarOfCompatible (F.obj M) c hc)
-  -- Evaluating the equality on component i computes the pullback of φ.
   have hφ' (i) : pullbackMap (f i) φ = scalar (pullbackObj (f i) M) (c i) :=
-    congrArg (fun g ↦ g.hom i) hφ
+    ((toDescentData_map_eq_iff φ _).mp hφ i).trans (homApp_eq _ i)
   refine ⟨e (linearMap φ (e.symm 1)), fun i ↦ ?_, fun a ha ↦ ?_⟩
-  · -- Express the equivalence as a linear functional to apply functional_oneTmul.
-    change (R.map (f i).op).hom (e.toLinearMap _) = _
-    rw [← functional_oneTmul, ← linearMap_map_oneTmul, hφ', linearMap_scalar, map_smul,
-      functional_oneTmul, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
-      map_one, smul_eq_mul, mul_one]
+  · rw [← LinearEquiv.coe_toLinearMap, ← functional_oneTmul, ← linearMap_map_oneTmul, hφ',
+      linearMap_scalar, map_smul, functional_oneTmul, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.apply_symm_apply, map_one, smul_eq_mul, mul_one]
   · have h : scalar M a = φ := by
-      refine F.map_injective (Pseudofunctor.DescentData.hom_ext fun i ↦ ?_)
-      -- Express the descent datum projections as pullbacks to apply pullbackMap_scalar.
-      change pullbackMap (f i) (scalar M a) = pullbackMap (f i) φ
-      rw [pullbackMap_scalar, ha, hφ']
+      refine F.map_injective (((toDescentData_map_eq_iff _ _).mpr fun i ↦ ?_).trans hφ.symm)
+      exact ((pullbackMap_scalar (f i) M a).trans (congrArg (scalar _) (ha i))).trans
+        (homApp_eq (scalarOfCompatible (F.obj M) c hc) i).symm
     rw [← h, linearMap_scalar, map_smul, LinearEquiv.apply_symm_apply, smul_eq_mul, mul_one]
 
 /-- When the base ring `R(S)` vanishes, descent along every family over `S` is effective. -/

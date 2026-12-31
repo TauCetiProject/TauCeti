@@ -143,6 +143,7 @@ of an ideal on a module, complementing `Mathlib/RingTheory/Ideal/Operations.lean
   finitely many elements `fᵢ` produces exactly the sums `∑ fᵢ • mᵢ`.
 * `Submodule.mem_span_singleton_smul_top_iff`: the action on `M` of the principal ideal `(r)`
   produces exactly the multiples `r • y`.
+* `TauCeti.mem_span_singleton_pow_smul_top_iff_exists`: the same for `(r) ^ k` and `r ^ k • y`.
 * `Submodule.span_smul_le_iff`, `Submodule.span_mul_span_mul_smul_le`: bounding the action of
   (products of) spanned ideals on a submodule by checking generators.
 * `Submodule.sup_pow_add_smul_le_sup`: `(I ⊔ J) ^ (m + n) • N` lies in `I ^ m • N ⊔ J ^ n • N`.
@@ -159,6 +160,13 @@ of an ideal on a module, complementing `Mathlib/RingTheory/Ideal/Operations.lean
   ideal, then the same holds with the ideal replaced by any power.
 * `Ideal.span_setOf_mul_eq_mul_eq_top`: if `I * J` is generated as a left ideal by `c` in a ring,
   the elements `u` with `u * c = a * b` for some `a ∈ I` and `b ∈ J` generate the unit left ideal.
+
+## References
+
+* `TauCeti.mem_span_singleton_pow_smul_top_iff_exists` is adapted from the W2 drafts in
+  `dadaurs/TauCeti`, file `RingTheory/AdicCompletion/SpanSingleton.lean` of
+  `drafts/W2/final/TauCeti`
+  at commit `1818de12c886526fc8e7164b51a314b9d85dab2b`.
 -/
 
 public section

@@ -26,7 +26,8 @@ which descends the reduction of a descent datum `D` to a finite projective modul
 and lifts the map from `N` to the invariant elements of the reduction of `D` to a map from `M` to
 the invariant elements of `D`. The extension of the latter to the members of the family is an
 isomorphism modulo `p`, hence an isomorphism. The obstructions to the lifts are additive cocycles
-with values in `R'`, and they vanish by effective descent for extensions of `R'` by itself.
+with values in `R'`. They vanish by effective descent for extensions of `R'` by itself when `f`
+detects the unit ideal of `R'(S)`.
 
 ## Main statements
 
@@ -37,7 +38,9 @@ with values in `R'`, and they vanish by effective descent for extensions of `R'`
 
 ## References
 
-* Adapted from the W2 drafts in `dadaurs/TauCeti`, directory `drafts/W2` at commit
+* Adapted from the W2 drafts in `dadaurs/TauCeti`, file
+  `Algebra/Category/ModuleCat/FiniteProjective/Descent/PadicLift/Effective.lean` of
+  `drafts/W2/final/TauCeti` at commit
   `1818de12c886526fc8e7164b51a314b9d85dab2b`.
 
 * B. Bhatt and P. Scholze, *Projectivity of the Witt vector affine Grassmannian*, Invent. Math.

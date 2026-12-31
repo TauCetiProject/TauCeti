@@ -74,6 +74,8 @@ integral ring maps have going up, so are integral ring homomorphisms surjective 
 * `RingHom.IsVCover.isPure`: a v-cover out of a valuation domain is pure.
 * `RingHom.IsVCover.of_isIntegral_of_comap_surjective`: integral ring homomorphisms that are
   surjective on prime spectra are v-covers, the affine case of proper surjections.
+* `RingHom.IsVCover.eq_top_of_forall_map_eq_top`: an ideal generating the unit ideal of every
+  member of a finite v-cover is the unit ideal.
 
 ## References
 
@@ -83,6 +85,9 @@ integral ring maps have going up, so are integral ring homomorphisms surjective 
   (2010), Definition 2.2 and Theorem 2.8.
 * B. Bhatt and A. Mathew, *The arc-topology*, Forum Math. Pi 9 (2021), Definition 1.1,
   Lemma 2.3 and Lemma 2.4.
+* `RingHom.IsVCover.eq_top_of_forall_map_eq_top` is adapted from the W2 drafts in
+  `dadaurs/TauCeti`, file `RingTheory/RingHom/VCover/Ideal.lean` of `drafts/W2/final/TauCeti`
+  at commit `1818de12c886526fc8e7164b51a314b9d85dab2b`.
 -/
 
 public section

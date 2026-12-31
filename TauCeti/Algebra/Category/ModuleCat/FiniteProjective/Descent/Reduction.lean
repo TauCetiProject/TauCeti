@@ -32,7 +32,9 @@ of elements over different members of the family can be compared in the one modu
 
 ## References
 
-* Adapted from the W2 drafts in `dadaurs/TauCeti`, directory `drafts/W2` at commit
+* Adapted from the W2 drafts in `dadaurs/TauCeti`, file
+  `Algebra/Category/ModuleCat/FiniteProjective/Descent/Reduction.lean` of
+  `drafts/W2/final/TauCeti` at commit
   `1818de12c886526fc8e7164b51a314b9d85dab2b`.
 
 * B. Bhatt and P. Scholze, *Projectivity of the Witt vector affine Grassmannian*, Invent. Math.

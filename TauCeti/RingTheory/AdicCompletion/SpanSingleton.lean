@@ -22,6 +22,14 @@ precomplete and Hausdorff `A`-modules in terms of the elements `r ^ k • z`, wi
 
 For `r = p` a natural number, `TauCeti.exists_forall_eq_add_pow_nsmul` and
 `TauCeti.eq_zero_of_forall_exists_eq_pow_nsmul` state the same with natural number multiples.
+
+## References
+
+* Adapted from the W2 drafts in `dadaurs/TauCeti`, files
+  `RingTheory/AdicCompletion/SpanSingleton.lean` and
+  `Algebra/Category/ModuleCat/FiniteProjective/Descent/PadicLift/Invariants.lean` of
+  `drafts/W2/final/TauCeti`
+  at commit `1818de12c886526fc8e7164b51a314b9d85dab2b`.
 -/
 
 public section

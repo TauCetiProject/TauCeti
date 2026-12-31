@@ -30,7 +30,10 @@ same composite to `S` an element `y u v` of `R(Y)`, naturally in `Y`, such that
 
 ## References
 
-* Adapted from the W2 drafts in `dadaurs/TauCeti`, directory `drafts/W2` at commit
+* `TauCeti.IsAddCocycle` and `TauCeti.SplitsCocycles` are adapted from the W2 drafts in
+  `dadaurs/TauCeti`, file
+  `Algebra/Category/ModuleCat/FiniteProjective/Descent/Cocycle.lean` of
+  `drafts/W2/final/TauCeti` at commit
   `1818de12c886526fc8e7164b51a314b9d85dab2b`.
 -/
 

@@ -66,7 +66,9 @@ which is slow, does not occur.
 
 ## References
 
-* Adapted from the W2 drafts in `dadaurs/TauCeti`, directory `drafts/W2` at commit
+* Adapted from the W2 drafts in `dadaurs/TauCeti`, file
+  `Algebra/Category/ModuleCat/FiniteProjective/Pseudofunctor/Presheaf.lean` of
+  `drafts/W2/final/TauCeti` at commit
   `1818de12c886526fc8e7164b51a314b9d85dab2b`.
 
 * [Stacks Project, Tag 00NV](https://stacks.math.columbia.edu/tag/00NV) for finite projective
