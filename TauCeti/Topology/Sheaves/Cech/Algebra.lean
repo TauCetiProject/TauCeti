@@ -174,10 +174,16 @@ theorem cechCohomologyPullbackGradedAlgHom_id (P : X.Presheaf (AlgCat.{u} R)) :
   apply GradedAlgHom.coe_toAlgHom_injective
   apply DirectSum.algHom_ext
   intro n a
+  let U := forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)
+  have h : Functor.whiskerRight (Presheaf.Pushforward.id P).inv U =
+      (Presheaf.Pushforward.id (P ⋙ U)).inv := by
+    apply NatTrans.ext
+    funext V
+    simp only [Functor.whiskerRight_app, Presheaf.Pushforward.id_inv_app]
+    exact U.map_id _
   simp only [GradedAlgHom.coe_toAlgHom, cechCohomologyPullbackGradedAlgHom_of,
     GradedAlgHom.id_apply]
-  exact congrArg (DirectSum.of _ n) (DFunLike.congr_fun (ModuleCat.hom_ext_iff.mp
-    (cechCohomologyPullback_id n (P ⋙ forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)))) a)
+  rw [h, cechCohomologyPullback_id, ModuleCat.id_apply]
 
 /-- Pullback with the composite coefficient map acts first along `g` and then along `f`. -/
 @[simp]
@@ -190,10 +196,17 @@ theorem cechCohomologyPullbackGradedAlgHom_comp (g : Y ⟶ Z) {T : Z.Presheaf (A
   apply GradedAlgHom.coe_toAlgHom_injective
   apply DirectSum.algHom_ext
   intro n a
+  let U := forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)
+  have h : Functor.whiskerRight (β ≫ (Presheaf.pushforward _ g).map α ≫
+      (Presheaf.Pushforward.comp f g Q).inv) U =
+      Functor.whiskerRight β U ≫ (Presheaf.pushforward _ g).map (Functor.whiskerRight α U) ≫
+        (Presheaf.Pushforward.comp f g (Q ⋙ U)).inv := by
+    apply NatTrans.ext
+    funext V
+    simp
   simp only [GradedAlgHom.coe_toAlgHom, GradedAlgHom.comp_apply,
     cechCohomologyPullbackGradedAlgHom_of]
-  rw [← ModuleCat.comp_apply, ← cechCohomologyPullback_comp]
-  rfl
+  rw [h, ← ModuleCat.comp_apply, ← cechCohomologyPullback_comp]
 
 end Presheaf
 
@@ -223,9 +236,8 @@ theorem constCechPullbackGradedAlgHom_id :
 theorem constCechPullbackGradedAlgHom_comp (g : Y ⟶ Z) :
     constCechPullbackGradedAlgHom (f ≫ g) R =
       (f.constCechPullbackGradedAlgHom R).comp (g.constCechPullbackGradedAlgHom R) := by
-  rw [constCechPullbackGradedAlgHom, locallyConstantAlgCatComap_comp,
+  simp only [constCechPullbackGradedAlgHom, locallyConstantAlgCatComap_comp,
     cechCohomologyPullbackGradedAlgHom_comp]
-  rfl
 
 end TopCat.Hom
 
@@ -275,7 +287,8 @@ def ofLocallyConstant : LocallyConstant X R →ₐ[R] constCechAlgebra X R :=
 theorem ofLocallyConstant_apply (a : LocallyConstant X R) :
     ofLocallyConstant X R a = DirectSum.of _ 0 (zeroEquiv X R a) := by
   rw [ofLocallyConstant, AlgHom.comp_apply, cechAlgebra.ofSections_apply, zeroEquiv_apply]
-  rfl
+  -- Sections over the top open are locally constant functions on Set.univ.
+  erw [AlgEquiv.toAlgHom_apply]
 
 /-- Distinct locally constant functions give distinct classes in the Čech algebra. -/
 theorem ofLocallyConstant_injective : Function.Injective (ofLocallyConstant X R) :=
@@ -310,6 +323,13 @@ theorem constCechPullback_zeroEquiv (a : LocallyConstant Y R) :
     (LocallyConstant.congrLeftₐ R (Homeomorph.Set.univ Y).symm a)).trans ?_
   apply congrArg (TauCeti.Topology.cechCohomologyZeroIso
     (TopCat.locallyConstantModuleCatSheaf X R)).hom.hom
-  exact f.locallyConstantAlgCatComap_app_apply R (Opposite.op ⊤) _
+  rw [Functor.whiskerRight_app, AlgCat.forget₂_module_map]
+  -- The underlying linear map acts on sections by the same function as the algebra map.
+  refine (f.locallyConstantAlgCatComap_app_apply R (Opposite.op ⊤) _).trans ?_
+  apply LocallyConstant.ext
+  intro x
+  -- Over the top open, the restriction sends x to ⟨f x, _⟩, so both sides evaluate a at f x.
+  erw [LocallyConstant.coe_comap_apply, LocallyConstant.congrLeftₐ_apply_apply R,
+    LocallyConstant.congrLeftₐ_apply_apply R, LocallyConstant.coe_comap_apply]
 
 end TopCat.Hom
