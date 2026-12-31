@@ -23,8 +23,8 @@ additive submonoid `S` of a lattice, the permitted exponents are precisely those
 unit group and the unit group of the monoid. `AddMonoidAlgebra.unitsEquiv` gives the additive
 version, with the additive unit group written multiplicatively.
 For an additive commutative group `Y`, `TauCeti.groupAlgebraUnit R y` is the monomial unit
-with exponent `y` and coefficient one. In the algebra of a group, `Ring.inverse` sends the basis
-element at `g` to the one at `g⁻¹` (`MonoidAlgebra.ringInverse_single_one`).
+with exponent `y` and coefficient one. In the algebra of a group, `Ring.inverse` inverts the
+exponent and the coefficient of a monomial (`MonoidAlgebra.ringInverse_single`).
 
 The support argument uses Mathlib's `TwoUniqueProds` and
 `MonoidAlgebra.coeff_mul_mul_of_uniqueMul`: a product with singleton support cannot have
@@ -81,16 +81,6 @@ theorem isUnit_single {a : M} {r : R} (ha : IsUnit a) (hr : IsUnit r) :
   exact isUnit_iff_exists.mpr ⟨single ((u⁻¹ : Mˣ) : M) ((v⁻¹ : Rˣ) : R),
     by simp [single_mul_single, one_def], by simp [single_mul_single, one_def]⟩
 
-/-- The inverse of the basis element at `g` in a group algebra is the basis element at `g⁻¹`. -/
-@[to_additive (dont_translate := R) (attr := simp) ringInverse_single_one
-  /-- The inverse of the basis element at `g` in the algebra of an additive group is the basis
-  element at `-g`. -/]
-theorem ringInverse_single_one {R G : Type*} [Semiring R] [Group G] (g : G) :
-    Ring.inverse (single g (1 : R)) = single g⁻¹ 1 :=
-  left_inv_eq_right_inv
-    (Ring.inverse_mul_cancel _ (isUnit_single (Group.isUnit g) isUnit_one))
-    (by simp [single_mul_single, one_def])
-
 /-- A monomial is a unit exactly when its exponent and coefficient are units. This does not
 require a domain or a unique-products hypothesis. -/
 @[to_additive (dont_translate := R) (attr := simp) isUnit_single_iff
@@ -119,6 +109,22 @@ theorem isUnit_single_iff [Nontrivial R] (a : M) (r : R) :
     exact ⟨u.isUnit, isUnit_iff_exists.mpr
       ⟨g.coeff ((u⁻¹ : Mˣ) : M), by simpa using hr, by simpa using hs⟩⟩
   · exact fun h ↦ isUnit_single h.1 h.2
+
+/-- The inverse of a monomial in a group algebra is the monomial with the inverse exponent and the
+inverse coefficient. Both sides vanish if the coefficient is not a unit. -/
+@[to_additive (dont_translate := R) (attr := simp)
+  /-- The inverse of a monomial in the algebra of an additive group is the monomial with the
+  opposite exponent and the inverse coefficient. Both sides vanish if the coefficient is not a
+  unit. -/]
+theorem ringInverse_single {R G : Type*} [Semiring R] [Group G] (g : G) (r : R) :
+    Ring.inverse (single g r) = single g⁻¹ (Ring.inverse r) := by
+  by_cases hr : IsUnit r
+  · exact left_inv_eq_right_inv
+      (Ring.inverse_mul_cancel _ (isUnit_single (Group.isUnit g) hr))
+      (by simp [single_mul_single, one_def, Ring.mul_inverse_cancel _ hr])
+  · have : Nontrivial R := not_subsingleton_iff_nontrivial.mp fun _ ↦ hr (isUnit_of_subsingleton r)
+    rw [Ring.inverse_non_unit _ hr, single_zero,
+      Ring.inverse_non_unit _ fun h ↦ hr ((isUnit_single_iff g r).mp h).2]
 
 /-- The coefficient unit and the unit exponent of a monomial unit are unique. -/
 theorem unitsSingle_injective [Nontrivial R] :

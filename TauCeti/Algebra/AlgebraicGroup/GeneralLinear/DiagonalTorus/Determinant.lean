@@ -63,7 +63,7 @@ theorem diagonalTorusCoordinateMap_ringInverse_det_genericMatrix (R : Type u) [C
       diagonalTorusCoordinateMap_determinantGroupLike,
       ← SplitTorus.prod_ofAdd_single_eq_weightCharacter, ← ofAdd_sum,
       ← Equiv.ulift.symm.sum_comp, Equiv.ulift_symm_apply]
-  rw [(isUnit_det_genericMatrix R n).map_ringInverse, hdet, MonoidAlgebra.ringInverse_single_one,
-    ofAdd_neg]
+  rw [(isUnit_det_genericMatrix R n).map_ringInverse, hdet, MonoidAlgebra.ringInverse_single,
+    Ring.inverse_one, ofAdd_neg]
 
 end TauCeti.GeneralLinear

@@ -248,6 +248,19 @@ theorem coe_classFunctionsEquivWeylInvariants_apply
   rw [classFunctionsEquivWeylInvariants, AlgEquiv.ofBijective_apply,
     BialgHom.coe_classFunctionsRestrict]
 
+/-- The class function which the inverse of `classFunctionsEquivWeylInvariants` assigns to a
+Weyl-invariant function on the diagonal torus restricts to that function. -/
+-- With plain `simp` this never applies: `simp` first reduces the carrier of `CommHopfAlgCat.of` in
+-- the type of the left side.
+@[simp↓]
+theorem diagonalTorusCoordinateMap_hom_classFunctionsEquivWeylInvariants_symm_apply
+    (p : BialgHom.weylInvariants (diagonalTorusCoordinateMap (R := R) (N := n)).hom
+      (diagonalTorusCoordinateMap_surjective R n)) :
+    (diagonalTorusCoordinateMap (R := R) (N := n)).hom
+        ((classFunctionsEquivWeylInvariants R n).symm p) =
+      (p : MonoidAlgebra R (Multiplicative (ULift.{u} (Fin n) →₀ ℤ))) := by
+  rw [← coe_classFunctionsEquivWeylInvariants_apply, AlgEquiv.apply_symm_apply]
+
 end Domain
 
 /-! ### The generic diagonal point -/
