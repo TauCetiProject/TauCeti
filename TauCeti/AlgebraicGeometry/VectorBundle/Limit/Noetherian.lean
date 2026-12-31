@@ -22,9 +22,9 @@ Let `f : X ⟶ S` be a proper flat morphism locally of finite presentation over 
 morphism and a finite locally free sheaf over a Noetherian affine scheme. So statements about vector
 bundles on proper flat families over an arbitrary base reduce to a Noetherian base.
 
-The base `S` is a limit of Noetherian affine schemes. The morphism `f` descends to a proper morphism
-over one of them, which becomes flat at a later stage, and `E` descends to a still later one. The
-analogue for line-bundle classes is in `TauCeti.AlgebraicGeometry.LineBundle.Limit.Noetherian`.
+The base `S` is a limit of Noetherian affine schemes. The morphism `f` descends to a proper flat
+morphism over one of them, and `E` descends to a later one. The analogue for line-bundle classes is
+in `TauCeti.AlgebraicGeometry.LineBundle.Limit.Noetherian`.
 
 ## Main results
 
@@ -55,15 +55,13 @@ theorem exists_isPullback_over_noetherian_of_finiteLocallyFreeSheaf {X S : Schem
   have (i : I) : IsAffine (D.obj i) := (hstage i).1
   have (i : I) : IsNoetherian (D.obj i) := (hstage i).2.1
   obtain ⟨i₀⟩ : Nonempty I := IsCofiltered.nonempty
-  -- The family descends to a proper model, which becomes flat at a later stage.
-  obtain ⟨i, X₀, f₀, _, _, a₀, H₀⟩ := hc.exists_isPullback_of_isProper i₀ f
-  have : Flat (pullback.snd f₀ (τ.app i)) := by
-    rw [← H₀.isoPullback_inv_snd]
-    infer_instance
-  obtain ⟨k, t, _⟩ := hc.exists_flat_pullback_snd f₀
-  obtain ⟨a₁, H₁, -⟩ := (Cone.mk _ τ).exists_isPullback_pullback_snd t H₀
-  -- The total space is the limit of the base changes of the flat model `f₁`.
-  let f₁ := pullback.snd f₀ (D.map t)
+  -- The family descends to a proper flat model `f₁`.
+  have : MorphismProperty.RespectsIso @Flat :=
+    MorphismProperty.IsStableUnderBaseChange.respectsIso
+  obtain ⟨k, X₁, f₁, _, _, a₁, _, H₁⟩ :=
+    hc.exists_isPullback_of_isProper_of_exists_pullback_snd i₀ @Flat
+      (fun _ _ f₀ _ _ _ ↦ hc.exists_flat_pullback_snd f₀) f ‹_›
+  -- The total space is the limit of the base changes of `f₁`.
   let j₀ : Over k := Over.mk (𝟙 k)
   have : CompactSpace ((D.pullbackOver f₁).obj j₀) := by
     dsimp; infer_instance

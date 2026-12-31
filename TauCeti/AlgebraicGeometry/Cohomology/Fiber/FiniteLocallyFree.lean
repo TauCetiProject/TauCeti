@@ -60,7 +60,6 @@ theorem upperSemicontinuous_fiberCohomologyFinrank_of_finiteLocallyFreeSheaf (n 
     UpperSemicontinuous (Scheme.Modules.fiberCohomologyFinrank E.obj f n) := by
   refine (upperSemicontinuous_fiberCohomologyFinrank_iff_openCover f E.obj S.affineCover
     n).mpr fun i ↦ ?_
-  have : IsAffine (S.affineCover.X i) := inferInstanceAs (IsAffine (Spec _))
   obtain ⟨S₀, _, _, X₀, f₀, _, _, E₀, a, b, H, ⟨φ⟩⟩ :=
     (pullback.snd f (S.affineCover.f i)).exists_isPullback_over_noetherian_of_finiteLocallyFreeSheaf
       ((FiniteLocallyFreeSheaf.pullback (pullback.fst f (S.affineCover.f i))).obj E)

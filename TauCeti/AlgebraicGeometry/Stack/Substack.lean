@@ -128,11 +128,11 @@ lemma top_prop {T : Scheme.{u}} (x : X.toSchPseudofunctor.obj (.mk (op T))) :
     (⊤ : Substack X).prop _ x :=
   trivial
 
-/-- A substack which contains all the objects over affine schemes contains all objects, since every
-scheme has an affine open cover. -/
+/-- A substack which contains all the objects over affine schemes contains all objects. -/
 theorem eq_top_of_forall_isAffine {Z : Substack X}
     (h : ∀ ⦃T : Scheme.{u}⦄ [_root_.AlgebraicGeometry.IsAffine T]
       (x : X.toSchPseudofunctor.obj (.mk (op T))), Z.prop _ x) : Z = ⊤ := by
+  -- Every scheme has an affine open cover.
   refine top_unique (le_iff.2 fun T x _ ↦ Z.isLocal.prop_of_covering
     (Scheme.ofArrows_opens_mem_fppfTopology (fun U : T.affineOpens ↦ (U : T.Opens))
       (_root_.AlgebraicGeometry.iSup_affineOpens_eq_top T)) ?_)

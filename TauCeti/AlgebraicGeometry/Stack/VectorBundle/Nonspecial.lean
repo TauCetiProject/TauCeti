@@ -21,10 +21,11 @@ substack* of `V` consists of the `(T ⟶ B, E)` such that `H¹(X_t, (E ⊗ V_T)_
 `t` of `T`, where `V_T` is the pullback of `V` to `X_T`.
 
 If `X` is proper, flat and locally of finite presentation over `B`, then the nonspecial substack is
-open in `Bun_n(X/B)`. Suppose moreover that the fibres of `X` over `B` have dimension at most one,
-and let `P` be a line bundle on `X` ample relatively to `B`. Then the nonspecial substacks of the
-twists `V ⊗ P^m` exhaust `Bun_n(X/B)`: a family over a quasi-compact base `T` lies in the substack
-of `V ⊗ P^m` for all large `m`.
+open in `Bun_n(X/B)`. Let moreover `P` be a line bundle on `X` ample relatively to `B`. Then the
+nonspecial substacks of the twists `V ⊗ P^m` exhaust `Bun_n(X/B)`: a family over a quasi-compact
+base `T` lies in the substack of `V ⊗ P^m` for all large `m`. If the fibres of `X` over `B` have
+dimension at most one, then the nonspecial substack grows when `V` is twisted by a line bundle
+globally generated relatively to `B`.
 
 If `X` is a curve over a field and `V` is a line bundle, the vector bundles on `X` which lie in one
 of these substacks are bounded below: vanishing of `H¹` after a twist by a line bundle gives a lower
@@ -171,12 +172,11 @@ theorem nonspecialLocus_subset_nonspecialLocus_tensor [LocallyOfFiniteType X.hom
   rw [← LineBundleClass.pullback_mk]
   exact hP.pullback_of_commSq (IsPullback.of_hasPullback T.hom X.hom).flip.toCommSq
 
-/-- Let `X` be proper, flat and locally of finite presentation over `B` with fibres of dimension at
-most one, and let `P` be a line bundle ample relatively to `B`. For a vector bundle `E` on `X_T`
-with `T` quasi-compact, the nonspecial locus of `E` with respect to `V ⊗ P^m` is all of `T` for all
-large `m`. -/
+/-- Let `X` be proper, flat and locally of finite presentation over `B`, and let `P` be a line
+bundle ample relatively to `B`. For a vector bundle `E` on `X_T` with `T` quasi-compact, the
+nonspecial locus of `E` with respect to `V ⊗ P^m` is all of `T` for all large `m`. -/
 theorem eventually_nonspecialLocus_tensor_objTensorPow_eq_univ [IsProper X.hom] [Flat X.hom]
-    [LocallyOfFinitePresentation X.hom] [RelativeDimensionLE 1 X.hom] {P : InvertibleSheaf X.left}
+    [LocallyOfFinitePresentation X.hom] {P : InvertibleSheaf X.left}
     (hP : (LineBundleClass.mk P).IsRelativelyAmple X.hom) {T : Over B} [CompactSpace T.left]
     (E : (vectorBundleStack n X).obj (.mk (op T))) :
     ∀ᶠ m in Filter.atTop, nonspecialLocus n X
@@ -255,7 +255,9 @@ theorem nonspecialSubstack_prop_iff_of_field [QuasiCompact X.hom] [QuasiSeparate
         (FiniteLocallyFreeSheaf.pullback (pullback.snd (Obj.base x) X.hom)).obj V).obj
           1) := by
   let : (pullback (Obj.base x) X.hom).Over (Spec (.of K)) := ⟨pullback.fst _ _⟩
-  rw [nonspecialSubstack_prop_iff, Set.eq_univ_iff_forall]
+  rw [nonspecialSubstack_prop_iff, Set.eq_univ_iff_forall, nonspecialLocus_def]
+  -- The source and the structure morphism of `Over.mk (Obj.base x)` are `Spec K` and `Obj.base x`,
+  -- and `↘` is the projection `pullback.fst` chosen above, by definition.
   exact (forall_congr' fun s : Spec (.of K) ↦
     FiniteLocallyFreeSheaf.mem_nonspecialLocus_iff_of_field (k := K)
       (Z := pullback (Obj.base x) X.hom) _ s).trans (forall_const _)
@@ -311,16 +313,17 @@ theorem nonspecialSubstack_le_nonspecialSubstack_tensor [LocallyOfFiniteType X.h
     nonspecialLocus_subset_nonspecialLocus_tensor V hP _
 
 variable (V) in
-/-- **Exhaustion.** Let `X` be proper, flat and locally of finite presentation over `B` with fibres
-of dimension at most one, and let `P` be a line bundle ample relatively to `B`. A family of vector
-bundles over a quasi-compact base lies in the nonspecial substack of `V ⊗ P^m` for all large `m`. -/
+/-- **Exhaustion.** Let `X` be proper, flat and locally of finite presentation over `B`, and let `P`
+be a line bundle ample relatively to `B`. A family of vector bundles over a quasi-compact base lies
+in the nonspecial substack of `V ⊗ P^m` for all large `m`. -/
 theorem eventually_nonspecialSubstack_prop [IsProper X.hom] [Flat X.hom]
-    [LocallyOfFinitePresentation X.hom] [RelativeDimensionLE 1 X.hom] {P : InvertibleSheaf X.left}
+    [LocallyOfFinitePresentation X.hom] {P : InvertibleSheaf X.left}
     (hP : (LineBundleClass.mk P).IsRelativelyAmple X.hom) {T : Scheme.{u}} [CompactSpace T]
     (x : (StackInGroupoids.sigmaOver (vectorBundleStack n X)).toSchPseudofunctor.obj
       (.mk (op T))) :
     ∀ᶠ m in Filter.atTop, (nonspecialSubstack n X
       (V ⊗ (InvertibleSheaf.toFiniteLocallyFree _).obj (P.objTensorPow m))).prop _ x := by
+  -- The source of `Over.mk (Obj.base x)` is `T` by definition.
   have : CompactSpace (Over.mk (Obj.base x)).left := ‹_›
   simpa only [nonspecialSubstack_prop_iff] using
     eventually_nonspecialLocus_tensor_objTensorPow_eq_univ V hP (Obj.fiber x)
@@ -329,7 +332,7 @@ variable (V) in
 /-- The nonspecial substacks of the twists `V ⊗ P^m` by powers of a line bundle ample relatively to
 `B` exhaust `Bun_n(X/B)`: a substack which contains all of them is the whole stack. -/
 theorem eq_top_of_forall_nonspecialSubstack_le [IsProper X.hom] [Flat X.hom]
-    [LocallyOfFinitePresentation X.hom] [RelativeDimensionLE 1 X.hom] {P : InvertibleSheaf X.left}
+    [LocallyOfFinitePresentation X.hom] {P : InvertibleSheaf X.left}
     (hP : (LineBundleClass.mk P).IsRelativelyAmple X.hom)
     {Z : Substack (StackInGroupoids.sigmaOver (vectorBundleStack n X))}
     (hZ : ∀ m, nonspecialSubstack n X
