@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AdicThickeningSystem.FormalCompletion
+public import TauCeti.AlgebraicGeometry.AdicThickeningSystem.FormalCompletion.Basic
 public import TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.Pullback
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Congr
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Flat
