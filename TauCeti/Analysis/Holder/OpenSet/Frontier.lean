@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Holder.OpenSet.Basic
+import TauCeti.Topology.Algebra.Indicator
 
 /-!
 # Elements of `C^{k,α}(Ω)` vanishing on the frontier
@@ -81,16 +82,12 @@ theorem mem_vanishingOnFrontierSubmodule_iff {f : CkHolderSpaceOn k α Ω F} :
 zero is continuous on `closure Ω`. -/
 theorem mem_vanishingOnFrontierSubmodule_iff_continuousOn_extend {f : CkHolderSpaceOn k α Ω F} :
     f ∈ vanishingOnFrontierSubmodule k α Ω F ↔ ContinuousOn f.extend (closure (Ω : Set E)) := by
-  refine ⟨fun hf x hx ↦ ?_, fun hf x hx ↦ ?_⟩
-  · rcases (closure_eq_self_union_frontier (Ω : Set E) ▸ hx : x ∈ (Ω : Set E) ∪ _) with hxΩ | hxF
-    · exact (f.contDiffOn_extend.continuousOn.continuousAt
-        (Ω.isOpen.mem_nhds hxΩ)).continuousWithinAt
-    -- At a frontier point, the extension vanishes nearby outside `Ω` and tends to `0` inside.
-    refine ContinuousAt.continuousWithinAt ?_
-    rw [ContinuousAt, f.extend_apply_of_mem_frontier hxF, ← nhdsWithin_univ,
-      ← union_compl_self (Ω : Set E), nhdsWithin_union]
-    exact (hf x hxF).sup <| tendsto_const_nhds.congr' <| eventually_nhdsWithin_of_forall
-      fun y hy ↦ (f.extend_apply_of_notMem hy).symm
+  refine ⟨fun hf ↦ ?_, fun hf x hx ↦ ?_⟩
+  · have h : (Ω : Set E).indicator f.extend = f.extend :=
+      indicator_eq_self.2 <| Function.support_subset_iff'.2 fun _ ↦ f.extend_apply_of_notMem
+    rw [← h]
+    exact (f.contDiffOn_extend.continuousOn.continuous_indicator_of_tendsto_frontier Ω.isOpen
+      hf).continuousOn
   · rw [← f.extend_apply_of_mem_frontier hx]
     exact (hf x (frontier_subset_closure hx)).tendsto.mono_left
       (nhdsWithin_mono x subset_closure)
