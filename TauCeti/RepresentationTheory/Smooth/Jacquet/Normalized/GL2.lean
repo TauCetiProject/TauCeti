@@ -112,8 +112,9 @@ theorem gl2NormalizedBigCellHom_app_hom_hom_apply
           (one_lt_natCard_residueField (K := F) (R := ℕ))
           (fun p ↦ ⟨_, conjModulus_unitriangularSubgroup_eq_zpow p⟩) r)).obj
             ((resFunctor A (continuousLeviProjection id F)).obj W))
-          isBigCell_gl2WeylElement hUN ho hc x) :=
-  normalizedBigCellHom_app_hom_hom_apply _ _ _ _ _ _ _ _ _ _ _ _ _ _ W x
+          isBigCell_gl2WeylElement hUN ho hc x) := by
+  rw [gl2NormalizedBigCellHom]
+  exact normalizedBigCellHom_app_hom_hom_apply _ _ _ _ _ _ _ _ _ _ _ _ _ _ W x
 
 /-- The classes from the big cell are in the kernel of the counit of normalized Frobenius
 reciprocity. -/
@@ -122,7 +123,7 @@ theorem gl2NormalizedBigCellHom_app_comp_counit_app
     (W : SmoothRep.{max v w} A (leviSubgroup (id : Fin 2 → Fin 2) F)) :
     (gl2NormalizedBigCellHom.{u, v, w} hUN ho hc hr).app W ≫
       (normalizedJacquetAdjunctionGL.{u, v, 0, w} A id r).counit.app W = 0 := by
-  rw [normalizedJacquetAdjunctionGL_def.{u, v, 0, w}]
+  rw [gl2NormalizedBigCellHom, normalizedJacquetAdjunctionGL_def.{u, v, 0, w}]
   exact normalizedBigCellHom_app_comp_counit_app _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ W
 
 /-- **The restriction-induction lemma for `GL₂`.** For a smooth representation `W` of the diagonal
@@ -136,7 +137,7 @@ theorem shortExact_gl2NormalizedBigCellHom_counit
   obtain ⟨K, hK, hNK, hKi⟩ :=
     exists_monotone_isOpen_isCompact_hasUnitProOrder_unitriangularSubgroup_eq_iSup (F := F)
       (id : Fin 2 → Fin 2) (FiniteField.isUnit_natCast_natCard_iff.1 (hr ▸ r.isUnit.pow 2))
-  simp only [normalizedJacquetAdjunctionGL_def.{u, v, 0, w}]
+  simp only [gl2NormalizedBigCellHom, normalizedJacquetAdjunctionGL_def.{u, v, 0, w}]
   exact shortExact_normalizedBigCellHom_counit _ _ _ _ _ _ _ _ _ _ _ _ _ hK.directed_le hNK
     (fun i ↦ (hKi i).1) (fun i ↦ (hKi i).2.1) (fun i ↦ (hKi i).2.2) _ _ _ W
 

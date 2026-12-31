@@ -53,7 +53,7 @@ measure, so that the coefficients can be any commutative ring.
   `w m w⁻¹ ∈ P` and `m U m⁻¹ ≤ N`.
 * `TauCeti.SmoothRep.relNorm_cellSection`: the relative norm of `f_{U,x}` from `U` to `V` is
   `f_{V,x}`.
-* `TauCeti.SmoothRep.relIndex_smul_mk_cellSection`: the dependence of the class on `U`.
+* `TauCeti.SmoothRep.relIndex_smul_mk_cellSection`: comparison of the classes for two subgroups `U`.
 * `TauCeti.SmoothRep.mk_ρ_cellSection`: the action on the classes of an element `m` that normalizes
   `N`, with `w m w⁻¹ ∈ P`.
 * `TauCeti.SmoothRep.mk_cellSection_eq_zero_iff`: the map `x ↦ [f_{U,x}]` is injective.
@@ -426,7 +426,7 @@ private theorem exists_mk_cellSection_eq_relIndex_smul (hUN : U ≤ N) (hVN : V 
   · rw [mk_cellSection_eq_relIndex_smul h inf_le_right hVN hDo hDc hVo hVc,
       Subgroup.inf_relIndex_right]
 
-/-- **The class of a cell section depends on `U` only through its volume**:
+/-- **Comparison of the classes of cell sections for two subgroups**:
 `[U : U ∩ V] • [f_{V,x}] = [V : U ∩ V] • [f_{U,x}]` for compact open subgroups `U` and `V` of
 `N`. -/
 theorem relIndex_smul_mk_cellSection (hUN : U ≤ N) (hVN : V ≤ N)
