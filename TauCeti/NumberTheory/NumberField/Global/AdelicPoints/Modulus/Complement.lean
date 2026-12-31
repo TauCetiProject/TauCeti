@@ -16,6 +16,7 @@ import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Dominant
 import TauCeti.MeasureTheory.Group.ModularCharacter
 import TauCeti.MeasureTheory.Measure.Haar.Complement
 import TauCeti.NumberTheory.NumberField.Countable
+import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.HopfIdeal
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Modulus.ModularCharacter
 
 /-!
@@ -83,21 +84,11 @@ local notation "𝔸" => CommAlgCat.of K (AdeleRing (𝓞 K) K)
 
 namespace HopfIdeal.IsComplement
 
-/-- Let `P = N ⋊ M`. Every adelic point of `P` is uniquely a product `n m` of adelic points `n` of
-`N` and `m` of `M`. This is `TauCeti.HopfIdeal.IsComplement.isComplement'_quotientPointsSubgroup`
-with the ambient group written as `TauCeti.AdelicPoints`, which carries the adelic topology, so that
-results on complementary subgroups of topological groups apply. -/
-theorem isComplement'_adelicPoints (hIJ : I.IsComplement J) (hI : I.IsNormal) :
-    Subgroup.IsComplement' (G := AdelicPoints (𝓞 K) K P)
-      (quotientPointsSubgroup P I 𝔸) (quotientPointsSubgroup P J 𝔸) :=
-  (hIJ.isComplement'_quotientPointsSubgroup hI.toIdeal_eq_span_coinvariants_counit_eq_zero
-    _).symm
-
 variable [Algebra.FiniteType K P]
 
 /-- Let `P = N ⋊ M`. The modulus `‖det Ad(x)‖` of `P` at `x = n m` is the modulus on `N` at `x`
 times the modular character of `M(𝔸_K)` at `m`. -/
-theorem adelicPoints_adjointModulus_mul_eq_mul_modularCharacter (hIJ : I.IsComplement J)
+private theorem adelicPoints_adjointModulus_mul_eq_mul_modularCharacter (hIJ : I.IsComplement J)
     (hI : I.IsNormal) (n : quotientPointsSubgroup P I 𝔸) (m : quotientPointsSubgroup P J 𝔸) :
     (AdelicPoints.adjointModulus K P (n * m : AdelicPoints (𝓞 K) K P) : ℝ≥0) =
       hI.adjointModulus (n * m : AdelicPoints (𝓞 K) K P) * modularCharacter m := by
@@ -139,7 +130,7 @@ theorem conjHaarChar_quotientPointsSubgroup_eq_adjointModulus (hIJ : I.IsComplem
       (hI.adjointModulus g : ℝ≥0) := by
   borelize ↥(quotientPointsSubgroup P J 𝔸)
   have := quotientPointsSubgroup_normal P I hI 𝔸
-  have hP := hIJ.isComplement'_adelicPoints hI
+  have hP := hIJ.isComplement'_adelicPoints (𝓞 K) hI
   obtain ⟨⟨(n : quotientPointsSubgroup P I 𝔸), (m : quotientPointsSubgroup P J 𝔸)⟩, hnm⟩ :=
     hP.surjective g
   dsimp only at hnm
@@ -160,7 +151,7 @@ theorem modularCharacter_mul (hIJ : I.IsComplement J) (hI : I.IsNormal)
       modularCharacter n * modularCharacter m * hI.adjointModulus m := by
   borelize ↥(quotientPointsSubgroup P I 𝔸) ↥(quotientPointsSubgroup P J 𝔸)
   have := quotientPointsSubgroup_normal P I hI 𝔸
-  rw [(hIJ.isComplement'_adelicPoints hI).modularCharacter_mul Subgroup.le_normalizer_of_normal,
+  rw [(hIJ.isComplement'_adelicPoints (𝓞 K) hI).modularCharacter_mul Subgroup.le_normalizer_of_normal,
     hIJ.conjHaarChar_quotientPointsSubgroup_eq_adjointModulus hI, Subgroup.coe_inclusion]
 
 section Measure
@@ -176,7 +167,7 @@ theorem isHaarMeasure_map_mul_prod_withDensity (hIJ : I.IsComplement J) (hI : I.
     ((ν.prod (μ.withDensity fun m ↦ ((hI.adjointModulus m : ℝ≥0) : ℝ≥0∞)⁻¹)).map
       fun x ↦ (x.1 : AdelicPoints (𝓞 K) K P) * x.2).IsHaarMeasure := by
   have := quotientPointsSubgroup_normal P I hI 𝔸
-  have h := (hIJ.isComplement'_adelicPoints hI).isHaarMeasure_map_mul_prod_withDensity
+  have h := (hIJ.isComplement'_adelicPoints (𝓞 K) hI).isHaarMeasure_map_mul_prod_withDensity
     Subgroup.le_normalizer_of_normal ν μ
   simp_rw [fun m : quotientPointsSubgroup P J 𝔸 ↦
     hIJ.conjHaarChar_quotientPointsSubgroup_eq_adjointModulus hI
@@ -223,7 +214,7 @@ theorem isMulRightInvariant_map_mul_of_unipotent_of_reductive
     (DFunLike.congr_fun
       (AdelicPoints.modularCharacter_quotientPointsSubgroup_eq_one_of_reductive hM))
   have := quotientPointsSubgroup_normal P I hI 𝔸
-  exact (hIJ.isComplement'_adelicPoints hI).isMulRightInvariant_map_mul
+  exact (hIJ.isComplement'_adelicPoints (𝓞 K) hI).isMulRightInvariant_map_mul
     Subgroup.le_normalizer_of_normal ν μ
 
 end HopfIdeal.IsComplement
