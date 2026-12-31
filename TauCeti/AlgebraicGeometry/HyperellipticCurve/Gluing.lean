@@ -36,36 +36,6 @@ universe u
 
 variable {R : Type u} [CommRing R] {g : ℕ} (W : Model R g)
 
-/-- Restriction from the chart at infinity, expressed in the first chart's coordinates. -/
-def infinityChartRestriction : W.infinityChart.ChartRing →ₐ[R] W.ChartOverlap :=
-  W.chartOverlapEquiv.toAlgHom.comp
-    (Algebra.algHom R W.infinityChart.ChartRing W.infinityChart.ChartOverlap)
-
-theorem infinityChartRestriction_apply (a : W.infinityChart.ChartRing) :
-    W.infinityChartRestriction a = W.chartOverlapEquiv
-      (algebraMap W.infinityChart.ChartRing W.infinityChart.ChartOverlap a) := (rfl)
-
-@[simp]
-theorem infinityChartRestriction_chartX :
-    W.infinityChartRestriction W.infinityChart.chartX = W.overlapInvX := by
-  rw [infinityChartRestriction_apply]
-  exact W.chartOverlapEquiv_overlapX
-
-@[simp]
-theorem infinityChartRestriction_chartY :
-    W.infinityChartRestriction W.infinityChart.chartY = W.overlapInvX ^ (g + 1) * W.overlapY := by
-  rw [infinityChartRestriction_apply]
-  exact W.chartOverlapEquiv_overlapY
-
-/-- Via `infinityChartRestriction`, the overlap ring is the localization of the
-infinity chart ring away from its first coordinate `x' = 1/x`. -/
-theorem isLocalization_away_infinityChartRestriction :
-    letI := W.infinityChartRestriction.toRingHom.toAlgebra
-    IsLocalization.Away W.infinityChart.chartX W.ChartOverlap := by
-  -- The transported algebra map is the composite defining infinityChartRestriction.
-  exact (IsLocalization.isLocalization_iff_of_ringEquiv
-    (Submonoid.powers W.infinityChart.chartX) W.chartOverlapEquiv.toRingEquiv).mp inferInstance
-
 /-- The overlap includes into the infinity chart as the principal open `D(x')`. -/
 instance : IsOpenImmersion (Spec.map (CommRingCat.ofHom W.infinityChartRestriction.toRingHom)) := by
   let := W.infinityChartRestriction.toRingHom.toAlgebra
