@@ -17,12 +17,12 @@ import TauCeti.NumberTheory.NumberField.Units.PrimeDegree
 # Candidate minimal polynomials for units in rank one
 
 Let `K` be a number field of unit rank one and degree `n`. A unit `v` generating `K` over `ℚ`
-whose value at a real infinite place lies between `1` and `B` has all its other conjugates of
+whose absolute value at a real infinite place lies in `(1, B]` has all its other conjugates of
 absolute value at most `1`, so its minimal polynomial over `ℤ` is a monic polynomial of degree
 `n` with constant coefficient `±1` whose coefficient of `X ^ (n - k)` is at most
 `C(n-1, k-1) B + C(n-1, k)` in absolute value. `unitCandidates K B` is the finite set of all such
-polynomials; the minimal polynomial of every generating unit in the interval belongs to it, and
-at prime degree every unit in the interval generates `K`.
+polynomials; the minimal polynomial of every such generating unit belongs to it, and
+at prime degree every unit with that absolute value bound generates `K`.
 
 In degree `2` the candidates are `X² + mX ± 1` with `|m| ≤ B + 1`; in degree `3` they are
 `X³ + aX² + bX ± 1` with `|a| ≤ B + 2` and `|b| ≤ 2B + 1`. The enumeration is intentionally an
@@ -108,20 +108,14 @@ theorem mem_unitCandidates_iff (f : ℤ[X]) (B : ℝ) :
             (Module.finrank ℚ K - 1).choose (k - 1) * B + (Module.finrank ℚ K - 1).choose k :=
   Set.Finite.mem_toFinset _
 
-/-- Every unit whose value at a real infinite place lies in `(1, B]` has its minimal polynomial
-in `unitCandidates K B` when the unit rank is one. Such a unit generates `K` over `ℚ`, because the
-degree of `K` is then prime. -/
+/-- Every unit whose absolute value at a real infinite place lies in `(1, B]` has its minimal
+polynomial in `unitCandidates K B` when the unit rank is one. Such a unit generates `K` over `ℚ`,
+because the degree of `K` is then prime. -/
 theorem minpoly_mem_unitCandidates (hr : rank K = 1) {w : InfinitePlace K} (hw : w.IsReal)
-    (v : (𝓞 K)ˣ) {B : ℝ}
-    (hlo : 1 < w.embedding_of_isReal hw (v : K))
-    (hhi : w.embedding_of_isReal hw (v : K) ≤ B) :
+    (v : (𝓞 K)ˣ) {B : ℝ} (hw1 : 1 < w v) (hwB : w v ≤ B) :
     minpoly ℤ (v : 𝓞 K) ∈ unitCandidates K B := by
   classical
   set n := Module.finrank ℚ K
-  have hwv : w v = w.embedding_of_isReal hw v :=
-    apply_eq_embedding_of_isReal_of_nonneg hw (zero_lt_one.trans hlo).le
-  have hw1 : 1 < w v := hwv ▸ hlo
-  have hwB : w v ≤ B := hwv ▸ hhi
   have hnot : v ∉ torsion K := fun hv ↦ hw1.ne' ((mem_torsion K).mp hv w)
   have hgen : Algebra.adjoin ℚ {((v : 𝓞 K) : K)} = ⊤ :=
     adjoin_eq_top_of_finrank_prime (finrank_prime_of_rank_eq_one_of_isReal hr hw) hnot

@@ -19,8 +19,9 @@ products (`Multiset.norm_prod_le'`), and to arbitrary multiset products when `�
 (`Multiset.norm_prod_le_pow_card`, `Multiset.norm_prod_map_le_pow_card`). These are the `Multiset`
 counterparts of `List.norm_prod_le` and `Finset.norm_prod_le`. If `‖(1 : α)‖ ≤ 1`, the triangle
 inequality bounds the elementary symmetric functions: `‖s.esymm k‖ ≤ (s.map norm).esymm k`
-(`Multiset.norm_esymm_le_esymm_map_norm`). Bounds for the factors also bound the products of the
-differences of the elements of a multiset.
+(`Multiset.norm_esymm_le_esymm_map_norm`). If `‖(1 : α)‖ = 1` and the elements of `s` have norm at
+most `M`, then `‖s.esymm k‖ ≤ s.card.choose k * M ^ k` (`Multiset.norm_esymm_le`).
+Bounds for the factors also bound the products of the differences of the elements of a multiset.
 
 ## Main results
 
@@ -30,6 +31,8 @@ differences of the elements of a multiset.
   `‖(s.map f).prod‖ ≤ B ^ s.card`.
 * `Multiset.norm_esymm_le_esymm_map_norm`: the triangle inequality for elementary symmetric
   functions.
+* `Multiset.norm_esymm_le`: the bound of the elementary symmetric functions by a uniform bound on
+  the elements.
 * `Multiset.norm_prod_map_prod_map_sub_erase_le`,
   `Multiset.norm_prod_map_prod_map_sub_filter_ne_le`: if `‖x‖ ≤ r` on `s`, the product of the
   differences over pairs of distinct positions, or (for `1 ≤ 2 * r`) over pairs of positions with
@@ -78,6 +81,26 @@ theorem norm_esymm_le_esymm_map_norm [SeminormedCommRing α] (h_one : ‖(1 : α
   rw [map_map]
   exact sum_map_le_sum_map _ _ fun t _ ↦
     le_prod_of_submultiplicative_of_nonneg norm norm_nonneg h_one norm_mul_le t
+
+/-- **Elementary symmetric functions are bounded by the elements.** If every element of a
+multiset `s` has norm at most `M`, then `‖s.esymm k‖ ≤ s.card.choose k * M ^ k`. Since the
+coefficients of `∏_{a ∈ s} (X - a)` are `± s.esymm k`, this bounds the coefficients of a monic
+polynomial by its roots. The proof generalizes the elementary-symmetric-function argument inside
+the proof of Mathlib's `Polynomial.coeff_le_of_roots_le` from normed fields. -/
+theorem norm_esymm_le [SeminormedCommRing α] [NormOneClass α] {s : Multiset α} {M : ℝ}
+    (hM : ∀ a ∈ s, ‖a‖ ≤ M) (k : ℕ) :
+    ‖s.esymm k‖ ≤ (card s).choose k * M ^ k := by
+  refine (s.norm_esymm_le_esymm_map_norm norm_one.le k).trans ?_
+  rw [esymm, powersetCard_map, map_map]
+  refine (sum_le_card_nsmul _ (M ^ k) fun r hr ↦ ?_).trans_eq ?_
+  · obtain ⟨t, ht, rfl⟩ := mem_map.1 hr
+    rw [mem_powersetCard] at ht
+    rw [Function.comp_apply, ← ht.2]
+    calc (t.map norm).prod ≤ (t.map fun _ ↦ M).prod :=
+          prod_map_le_prod_map₀ _ _ (fun a _ ↦ norm_nonneg a) fun a ha ↦
+            hM a (mem_of_le ht.1 ha)
+      _ = M ^ card t := by rw [map_const', prod_replicate]
+  · rw [card_map, card_powersetCard, nsmul_eq_mul]
 
 /-- If every element of `s` has norm at most `r`, then the product of the differences `x - y` over
 the ordered pairs of distinct positions of `s` has norm at most `(2 * r) ^ (n * (n - 1))`, where

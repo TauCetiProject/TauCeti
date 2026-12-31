@@ -34,7 +34,7 @@ theorem l1Norm_cyclotomic_le_two_pow_totient (n : ℕ) (R : Type*) [SeminormedRi
     · simp
     rw [cyclotomic_eq_prod_X_sub_primitiveRoots (Complex.isPrimitiveRoot_exp n hn),
       ← Complex.card_primitiveRoots n, ← Finset.prod_const]
-    exact (l1Norm_prod_X_sub_C_le _ id (M := fun _ ↦ 1) fun w hw ↦
+    exact (Finset.l1Norm_prod_X_sub_C_le _ id (M := fun _ ↦ 1) fun w hw ↦
       ((mem_primitiveRoots hn.bot_lt).mp hw).norm'_eq_one hn |>.le).trans_eq (by norm_num)
   have hLength : (cyclotomic n R).l1Norm ≤ (cyclotomic n ℂ).l1Norm := by
     simp only [← map_cyclotomic_int n R, ← map_cyclotomic_int n ℂ,

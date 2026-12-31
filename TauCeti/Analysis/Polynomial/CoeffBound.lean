@@ -36,13 +36,12 @@ has coefficient l¹-norm (and hence every coefficient) at most `h δ (1 + M + δ
 coefficients, such as a Hilbert class polynomial, from sufficiently precise approximations to
 its roots.
 
-The recovery step itself is the last part of the file. An integer polynomial is determined by
-intervals (in any preordered type with integer casts) around its coefficients that each contain a
-single integer, and over any seminormed ring with `‖1‖ = 1` and `NormSMulClass ℤ R` (such as `ℝ`,
-`ℂ`, or `ℤ`), two integer polynomials whose coefficients lie within a combined distance `< 1` of
-those of a common polynomial are equal. Consequently, if an integer polynomial `Q` maps to
-`∏ₖ (X - zₖ)` and the roots are known to precision `δ` as above, then `Q` is the only integer
-polynomial whose coefficients lie within `3 / 4` of those of the approximate product.
+The recovery step itself rests on a separation argument: over any seminormed ring with `1 ≤ ‖1‖`
+and `NormSMulClass ℤ R` (such as `ℝ`, `ℂ`, or `ℤ`), two integer polynomials whose coefficients lie
+within a combined distance `< 1` of those of a common polynomial are equal. Consequently, if an
+integer polynomial `Q` maps to `∏ₖ (X - zₖ)` and the roots are known to precision `δ` as above,
+then `Q` is the only integer polynomial whose coefficients lie within `3 / 4` of those of the
+approximate product.
 
 ## Main results
 
@@ -51,20 +50,18 @@ polynomial whose coefficients lie within `3 / 4` of those of the approximate pro
   remaining roots have norm at most `B`.
 * `Polynomial.norm_coeff_le_of_roots_erase_le`: every coefficient `p.coeff (n - k)` (`k ≤ n`) of
   a monic split polynomial with a root `w` and all remaining roots of norm at most `B`.
-* `Polynomial.l1Norm_mul_prod_X_sub_C_le`, `Polynomial.l1Norm_prod_X_sub_C_le`,
-  `Polynomial.norm_coeff_prod_X_sub_C_le`: multiplying by `∏ₖ (X - zₖ)` with `‖zₖ‖ ≤ Mₖ` scales
+* `Polynomial.l1Norm_mul_prod_X_sub_C_le`, `Finset.l1Norm_prod_X_sub_C_le`,
+  `Finset.norm_coeff_prod_X_sub_C_le`: multiplying by `∏ₖ (X - zₖ)` with `‖zₖ‖ ≤ Mₖ` scales
   the l¹-norm by at most `∏ₖ (1 + Mₖ)`, bounding the l¹-norm and coefficients of the product.
-* `Polynomial.l1Norm_prod_X_sub_C_sub_prod_X_sub_C_le`,
-  `Polynomial.norm_coeff_prod_X_sub_C_sub_prod_X_sub_C_le`: perturbing every root by at most `δ`
+* `Finset.l1Norm_prod_X_sub_C_sub_prod_X_sub_C_le`,
+  `Finset.norm_coeff_prod_X_sub_C_sub_prod_X_sub_C_le`: perturbing every root by at most `δ`
   changes the l¹-norm and each coefficient by at most `h δ (1 + M + δ) ^ (h - 1)`.
-* `Polynomial.l1Norm_prod_X_sub_C_sub_prod_X_sub_C_lt_one_div_four`,
-  `Polynomial.norm_coeff_prod_X_sub_C_sub_prod_X_sub_C_lt_one_div_four`: the perturbation is
+* `Finset.l1Norm_prod_X_sub_C_sub_prod_X_sub_C_lt_one_div_four`,
+  `Finset.norm_coeff_prod_X_sub_C_sub_prod_X_sub_C_lt_one_div_four`: the perturbation is
   below `1 / 4` once `4 h (2 + M) ^ (h - 1) δ < 1`.
-* `Polynomial.eq_of_coeff_mem_Icc`: an integer polynomial is the one whose coefficients are the
-  unique integers in intervals containing its coefficients.
 * `Polynomial.eq_of_norm_coeff_sub_add_norm_coeff_sub_lt_one`: two integer polynomials whose
   coefficients are within a combined distance `< 1` of those of a common polynomial are equal.
-* `Polynomial.eq_of_map_eq_prod_X_sub_C_of_norm_coeff_sub_le`: an integer polynomial
+* `Finset.eq_of_map_eq_prod_X_sub_C_of_norm_coeff_sub_le`: an integer polynomial
   `∏ₖ (X - zₖ)` is recovered from approximations `wₖ` to its roots at the precision above, as the
   only integer polynomial within `3 / 4` of `∏ₖ (X - wₖ)` coefficientwise.
 
@@ -142,17 +139,11 @@ theorem norm_coeff_le_of_roots_erase_le [NormOneClass R] {p : R[X]} {B : ℝ} (h
 
 end Roots
 
-section RootProduct
-
-open scoped Finset
-
-variable {R : Type*} [SeminormedCommRing R] {ι : Type*}
-
 /-- **Multiplying by a root product.** If `‖z i‖ ≤ M i` for every `i ∈ s`, multiplying a
 polynomial `Q` by `∏ i ∈ s, (X - C (z i))` scales its coefficient l¹-norm by at most
 `∏ i ∈ s, (1 + M i)`. -/
-theorem l1Norm_mul_prod_X_sub_C_le (Q : R[X]) (s : Finset ι) (z : ι → R) {M : ι → ℝ}
-    (hz : ∀ i ∈ s, ‖z i‖ ≤ M i) :
+theorem l1Norm_mul_prod_X_sub_C_le {R : Type*} [SeminormedCommRing R] {ι : Type*} (Q : R[X])
+    (s : Finset ι) (z : ι → R) {M : ι → ℝ} (hz : ∀ i ∈ s, ‖z i‖ ≤ M i) :
     (Q * ∏ i ∈ s, (X - C (z i))).l1Norm ≤ Q.l1Norm * ∏ i ∈ s, (1 + M i) := by
   classical
   induction s using Finset.induction_on with
@@ -164,6 +155,33 @@ theorem l1Norm_mul_prod_X_sub_C_le (Q : R[X]) (s : Finset ι) (z : ι → R) {M 
     rw [Finset.prod_insert ha, Finset.prod_insert ha, mul_comm (X - C (z a)), ← mul_assoc,
       mul_comm (1 + M a), ← mul_assoc]
     exact (l1Norm_mul_X_sub_C_le _ _).trans (by gcongr; exact this.trans hih)
+
+/-- **Integer polynomials near a common polynomial.** Let `P` and `Q` be integer polynomials and
+`A` a polynomial over a seminormed ring `R` with `1 ≤ ‖1‖` and `NormSMulClass ℤ R` (such as `ℝ`,
+`ℂ`, or `ℤ`). If for each `k ≤ max P.natDegree Q.natDegree` the distances from `P.coeff k` and
+from `Q.coeff k` to `A.coeff k` add up to less than `1`, then `P = Q`. -/
+theorem eq_of_norm_coeff_sub_add_norm_coeff_sub_lt_one {R : Type*} [SeminormedRing R]
+    [NormSMulClass ℤ R] (h₁ : 1 ≤ ‖(1 : R)‖) {P Q : ℤ[X]} (A : R[X])
+    (h : ∀ k ≤ max P.natDegree Q.natDegree,
+      ‖(P.coeff k : R) - A.coeff k‖ + ‖(Q.coeff k : R) - A.coeff k‖ < 1) :
+    P = Q := by
+  refine (ext_iff_natDegree_le (le_max_left _ _) (le_max_right _ _)).2 fun k hk ↦ ?_
+  have hlt : ‖((P.coeff k - Q.coeff k : ℤ) : R)‖ < 1 := by
+    rw [Int.cast_sub]
+    exact (norm_sub_le_norm_sub_add_norm_sub _ (A.coeff k) _).trans_lt
+      (by simpa [norm_sub_rev] using h k hk)
+  rw [norm_intCast_eq_abs_mul_norm_one] at hlt
+  have habs : ((|P.coeff k - Q.coeff k| : ℤ) : ℝ) < 1 :=
+    (le_mul_of_one_le_right (by positivity) h₁).trans_lt hlt
+  exact sub_eq_zero.mp (Int.abs_lt_one_iff.mp (by exact_mod_cast habs))
+
+end Polynomial
+
+namespace Finset
+
+section RootProduct
+
+variable {R : Type*} [SeminormedCommRing R] {ι : Type*}
 
 /-- **Coefficient length of a root product.** If `‖z i‖ ≤ M i` for every `i ∈ s`, the
 coefficient l¹-norm of `∏ i ∈ s, (X - C (z i))` is at most `∏ i ∈ s, (1 + M i)`. -/
@@ -272,47 +290,9 @@ theorem norm_coeff_prod_X_sub_C_sub_prod_X_sub_C_lt_one_div_four (s : Finset ι)
 
 end RootProduct
 
-section Recovery
-
-/-! ### Recovering integer polynomials -/
-
-open scoped Finset
-
-/-- **Recovery from coefficient intervals.** Let `P` and `Q` be integer polynomials and, for each
-`k ≤ max P.natDegree Q.natDegree`, let `[l k, u k]` be an interval (in a preordered type with
-integer casts) that contains `Q.coeff k` and contains no integer other than `P.coeff k`. Then
-`P = Q`.
-
-The hypothesis is on the exact coefficient `Q.coeff k`, not on an approximation to it; the width
-of the intervals plays no role beyond the uniqueness of the integer they contain. -/
-theorem eq_of_coeff_mem_Icc {α : Type*} [IntCast α] [Preorder α] {P Q : ℤ[X]} {l u : ℕ → α}
-    (hQ : ∀ k ≤ max P.natDegree Q.natDegree, (Q.coeff k : α) ∈ Set.Icc (l k) (u k))
-    (hP : ∀ k ≤ max P.natDegree Q.natDegree, ∀ m : ℤ, (m : α) ∈ Set.Icc (l k) (u k) →
-      m = P.coeff k) :
-    P = Q :=
-  (ext_iff_natDegree_le (le_max_left _ _) (le_max_right _ _)).2 fun k hk ↦
-    (hP k hk _ (hQ k hk)).symm
-
-/-- **Integer polynomials near a common polynomial.** Let `P` and `Q` be integer polynomials and
-`A` a polynomial over a seminormed ring `R` with `‖1‖ = 1` and `NormSMulClass ℤ R` (such as `ℝ`,
-`ℂ`, or `ℤ`). If for each `k ≤ max P.natDegree Q.natDegree` the distances from `P.coeff k` and
-from `Q.coeff k` to `A.coeff k` add up to less than `1`, then `P = Q`. -/
-theorem eq_of_norm_coeff_sub_add_norm_coeff_sub_lt_one {R : Type*} [SeminormedRing R]
-    [NormOneClass R] [NormSMulClass ℤ R] {P Q : ℤ[X]} (A : R[X])
-    (h : ∀ k ≤ max P.natDegree Q.natDegree,
-      ‖(P.coeff k : R) - A.coeff k‖ + ‖(Q.coeff k : R) - A.coeff k‖ < 1) :
-    P = Q := by
-  refine (ext_iff_natDegree_le (le_max_left _ _) (le_max_right _ _)).2 fun k hk ↦ ?_
-  have hlt : ‖((P.coeff k - Q.coeff k : ℤ) : R)‖ < 1 := by
-    rw [Int.cast_sub]
-    exact (norm_sub_le_norm_sub_add_norm_sub _ (A.coeff k) _).trans_lt
-      (by simpa [norm_sub_rev] using h k hk)
-  rw [norm_intCast_eq_abs_mul_norm_one, norm_one, mul_one] at hlt
-  exact sub_eq_zero.mp (Int.abs_lt_one_iff.mp (by exact_mod_cast hlt))
-
 /-- **Recovering an integer root product from approximate roots.** Let `Q` be an integer
 polynomial mapping to `∏ i ∈ s, (X - C (z i))` over a seminormed commutative ring `R` with
-`‖1‖ = 1` and `NormSMulClass ℤ R`, where `s` has `h` elements and `‖z i‖ ≤ M`, and let
+`1 ≤ ‖1‖` and `NormSMulClass ℤ R`, where `s` has `h` elements and `‖z i‖ ≤ M`, and let
 `‖w i - z i‖ ≤ δ` with `4 h (2 + M) ^ (h - 1) δ < 1`. Then `Q` is the only integer polynomial `P`
 each of whose coefficients of index at most `max P.natDegree Q.natDegree` lies within `3 / 4` of
 the corresponding coefficient of `∏ i ∈ s, (X - C (w i))`.
@@ -320,20 +300,18 @@ the corresponding coefficient of `∏ i ∈ s, (X - C (w i))`.
 In particular, rounding each coefficient of `∏ i ∈ s, (X - C (w i))` to a nearest integer produces
 such a `P`. -/
 theorem eq_of_map_eq_prod_X_sub_C_of_norm_coeff_sub_le {R : Type*} [SeminormedCommRing R]
-    [NormOneClass R] [NormSMulClass ℤ R] {ι : Type*} {P Q : ℤ[X]}
-    (s : Finset ι) (z w : ι → R) {M δ : ℝ}
+    [NormSMulClass ℤ R] {ι : Type*} {P Q : ℤ[X]}
+    (s : Finset ι) (z w : ι → R) {M δ : ℝ} (h₁ : 1 ≤ ‖(1 : R)‖)
     (hQ : Q.map (Int.castRingHom R) = ∏ i ∈ s, (X - C (z i)))
     (hz : ∀ i ∈ s, ‖z i‖ ≤ M) (hw : ∀ i ∈ s, ‖w i - z i‖ ≤ δ)
     (hδ : 4 * #s * (2 + M) ^ (#s - 1) * δ < 1)
     (hP : ∀ k ≤ max P.natDegree Q.natDegree,
       ‖(P.coeff k : R) - (∏ i ∈ s, (X - C (w i))).coeff k‖ ≤ 3 / 4) :
     P = Q := by
-  refine eq_of_norm_coeff_sub_add_norm_coeff_sub_lt_one (∏ i ∈ s, (X - C (w i))) fun k hk ↦ ?_
+  refine eq_of_norm_coeff_sub_add_norm_coeff_sub_lt_one h₁ (∏ i ∈ s, (X - C (w i))) fun k hk ↦ ?_
   have hQk : ‖(Q.coeff k : R) - (∏ i ∈ s, (X - C (w i))).coeff k‖ < 1 / 4 := by
     have := norm_coeff_prod_X_sub_C_sub_prod_X_sub_C_lt_one_div_four s z w hz hw hδ k
     rwa [coeff_sub, ← hQ, coeff_map, eq_intCast, norm_sub_rev] at this
   linarith [hP k hk]
 
-end Recovery
-
-end Polynomial
+end Finset
