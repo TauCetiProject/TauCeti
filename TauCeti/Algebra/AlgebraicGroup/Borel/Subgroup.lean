@@ -6,6 +6,9 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Basic
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Comap
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Image.Smooth
+import TauCeti.Algebra.AlgebraicGroup.Solvable.Reduced
 
 /-!
 # Borel subgroups inside closed subgroups
@@ -14,6 +17,9 @@ A Borel subgroup of an affine group that is contained in a closed subgroup is al
 Borel subgroup of that closed subgroup. More generally, a closed subgroup containing
 every smooth connected solvable subgroup has exactly the same Borel subgroups as the
 ambient group. This allows maximality arguments to pass to smaller ambient groups.
+
+The image of a smooth connected solvable closed subgroup under a homomorphism of affine groups
+is again smooth, connected and solvable (`TauCeti.HopfIdeal.IsBorelCandidate.comap`).
 
 Coordinate morphisms of closed immersions are surjective. The candidate comparison uses
 `CommHopfAlgCat.Hom.quotientIsoOfSurjective`, and the maximality comparison uses the
@@ -98,5 +104,26 @@ theorem isBorelOverAlgClosed_comapOfSurjective_iff (f : H ⟶ K)
   have hmaple : I.map g ≤ J := (map_le_iff_le_comapOfSurjective hf).mpr hIJ
   have hle := comapOfSurjective_mono g hf (hJ.2.le_of_le hImap hmaple)
   rwa [hIcomap] at hle
+
+section Image
+
+variable {k : Type u} [Field k] {H K : FiniteTypeCommHopfAlgCat.{u, u} k}
+
+/-- **The image of a Borel candidate is a Borel candidate**: the image under a homomorphism
+`G → G'` of a smooth, geometrically connected, geometrically solvable closed subgroup of `G` has
+these properties. The image is cut out by the inverse image of the ideal under the coordinate
+map. -/
+theorem IsBorelCandidate.comap {I : HopfIdeal k H} (hI : IsBorelCandidate k H I) (f : K ⟶ H) :
+    IsBorelCandidate k K (I.comap (FiniteTypeCommHopfAlgCat.toBialgHom f)) := by
+  let q := f.hom ≫ CommHopfAlgCat.mkQuotient H.obj I
+  have h : HopfIdeal.ker q.hom = I.comap (FiniteTypeCommHopfAlgCat.toBialgHom f) :=
+    CommHopfAlgCat.ker_comp_mkQuotient f.hom I
+  have : Algebra.FiniteType k K.obj := inferInstanceAs (Algebra.FiniteType k K)
+  rw [← h]
+  exact .mk (hI.smooth.image q) (hI.geometricallyConnected.image q)
+    (.of_injective_of_smooth (CommHopfAlgCat.imageι q) (CommHopfAlgCat.imageι_injective q)
+      ((smoothCommHopfAlgProperty_iff _).mp hI.smooth) hI.geometricallySolvable)
+
+end Image
 
 end TauCeti.HopfIdeal

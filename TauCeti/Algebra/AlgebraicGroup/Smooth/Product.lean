@@ -119,6 +119,12 @@ theorem _root_.CommHopfAlgCat.smooth_iteratedTensorProduct (R : Type u) [CommRin
       smoothCommHopfAlgProperty.tensorProduct X Y
         ((smoothCommHopfAlgProperty_iff _).mpr hX) ((smoothCommHopfAlgProperty_iff _).mpr hY)
 
+/-- A finite product of smooth affine groups is smooth. -/
+instance _root_.CommHopfAlgCat.instSmoothIteratedTensorProduct {R : Type u} [CommRing R]
+    {ι : Type*} [Finite ι] {H : ι → CommHopfAlgCat.{max u v} R} [h : ∀ i, Algebra.Smooth R (H i)] :
+    Algebra.Smooth R (CommHopfAlgCat.iteratedTensorProduct.{u, v} R H) :=
+  _root_.CommHopfAlgCat.smooth_iteratedTensorProduct R H h
+
 namespace FiniteTypeCommHopfAlgCat
 
 variable {R : Type u} [CommRing R]

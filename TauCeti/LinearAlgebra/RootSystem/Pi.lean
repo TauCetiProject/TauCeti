@@ -26,6 +26,8 @@ factor is.
 ## Main declarations
 
 * `RootPairing.pi`: the orthogonal sum of a finite family of root pairings.
+* `RootPairing.Equiv.weightEquiv_single_root`: the roots of a root pairing isomorphic to the
+  orthogonal sum, in terms of those of the factors.
 * `RootPairing.flip_pi`: the dual of an orthogonal sum is the orthogonal sum of the duals.
 * `RootPairing.pairing_pi_mk_mk` and `RootPairing.pairing_pi_of_ne`: a pairing of two roots of
   one factor is their pairing there, and roots of different factors are orthogonal.
@@ -109,6 +111,14 @@ theorem coe_root_pi : ⇑(pi P).root = fun i ↦ Pi.single i.1 ((P i.1).root i.2
 
 theorem coe_coroot_pi : ⇑(pi P).coroot = fun i ↦ Pi.single i.1 ((P i.1).coroot i.2) :=
   funext (coroot_pi P)
+
+/-- An isomorphism `e` from the orthogonal sum to a root pairing `Q` takes a root of one factor,
+extended by zero, to the root of `Q` with the corresponding index. -/
+theorem Equiv.weightEquiv_single_root {P : ∀ k, RootPairing (ι k) R (M k) (N k)}
+    {ι' M' N' : Type*} [AddCommGroup M'] [Module R M'] [AddCommGroup N'] [Module R N']
+    {Q : RootPairing ι' R M' N'} (e : (pi P).Equiv Q) (k : κ) (i : ι k) :
+    e.weightEquiv (Pi.single k ((P k).root i)) = Q.root (e.indexEquiv ⟨k, i⟩) := by
+  rw [Equiv.weightEquiv_apply, ← root_pi P ⟨k, i⟩, Hom.root_weightMap_apply]
 
 /-- A weight in one factor pairs with a coweight through the pairing of that factor. -/
 @[simp high]
