@@ -458,25 +458,25 @@ section Commutative
 
 variable [Coalgebra.IsCocomm R C]
 
+omit [Module.Projective R C] in
+/-- A homomorphism `L → G` from a commutative `L` factors through the centralizer of each composite
+`L' → L → G`. Commutativity of `L` is cocommutativity of its coordinate algebra. -/
+theorem centralizerHopfIdeal_comp_toIdeal_le_ker {C' : Type y} [CommRing C'] [Bialgebra R C']
+    [Module.Projective R C'] (ψ : C →ₐc[R] C') :
+    (centralizerHopfIdeal (ψ.comp π)).toIdeal ≤ RingHom.ker (π.toAlgHom : H →+* C) := by
+  have hle : (centralizerHopfIdeal (ψ.comp π)).toIdeal ≤
+      RingHom.ker ((toConv π.toAlgHom).ofConv : H →+* C) := by
+    rw [centralizerHopfIdeal_le_ker_iff]
+    intro B _ _ φ t
+    rw [← BialgHom.mapDomain_toConv, mapDomain_comp, MonoidHom.comp_apply]
+    exact (Commute.all (toConv φ) _).map (BialgHom.mapDomain π)
+  rwa [ofConv_toConv] at hle
+
 /-- **A homomorphism `L → G` from a commutative `L` factors through its own centralizer.**
 Commutativity of `L` is cocommutativity of its coordinate algebra. -/
 theorem centralizerHopfIdeal_toIdeal_le_ker :
     (centralizerHopfIdeal π).toIdeal ≤ RingHom.ker (π.toAlgHom : H →+* C) := by
-  have hle : (centralizerHopfIdeal π).toIdeal ≤
-      RingHom.ker ((toConv π.toAlgHom).ofConv : H →+* C) := by
-    rw [centralizerHopfIdeal_le_ker_iff]
-    intro B _ _ φ t
-    rw [← BialgHom.mapDomain_toConv]
-    exact (Commute.all (toConv φ) t).map (BialgHom.mapDomain π)
-  rwa [ofConv_toConv] at hle
-
-/-- A homomorphism `L → G` from a commutative `L` factors through the centralizer of each composite
-`L' → L → G`. -/
-theorem centralizerHopfIdeal_comp_toIdeal_le_ker {C' : Type y} [CommRing C'] [Bialgebra R C']
-    [Module.Projective R C'] (ψ : C →ₐc[R] C') :
-    (centralizerHopfIdeal (ψ.comp π)).toIdeal ≤ RingHom.ker (π.toAlgHom : H →+* C) :=
-  (HopfIdeal.toIdeal_le_toIdeal.mpr (centralizerHopfIdeal_comp_le π ψ)).trans
-    (centralizerHopfIdeal_toIdeal_le_ker π)
+  simpa only [BialgHom.id_comp] using centralizerHopfIdeal_comp_toIdeal_le_ker π (.id R C)
 
 end Commutative
 
@@ -493,11 +493,15 @@ theorem centralizerHopfIdeal_le_kerOfSurjective :
   exact RingHom.mem_ker.mp
     (centralizerHopfIdeal_toIdeal_le_ker π (HopfIdeal.mem_toIdeal.mpr hx))
 
+omit [Module.Projective R C] in
 /-- **A commutative closed subgroup `L` lies in the centralizer of each composite `L' → L → G`.** -/
 theorem centralizerHopfIdeal_comp_le_kerOfSurjective {C' : Type y} [CommRing C'] [Bialgebra R C']
     [Module.Projective R C'] (ψ : C →ₐc[R] C') :
-    centralizerHopfIdeal (ψ.comp π) ≤ HopfIdeal.kerOfSurjective π hπ :=
-  (centralizerHopfIdeal_comp_le π ψ).trans (centralizerHopfIdeal_le_kerOfSurjective π hπ)
+    centralizerHopfIdeal (ψ.comp π) ≤ HopfIdeal.kerOfSurjective π hπ := by
+  intro x hx
+  rw [HopfIdeal.mem_kerOfSurjective]
+  exact RingHom.mem_ker.mp
+    (centralizerHopfIdeal_comp_toIdeal_le_ker π ψ (HopfIdeal.mem_toIdeal.mpr hx))
 
 end CommutativeClosed
 
@@ -524,8 +528,7 @@ theorem mem_centralizerPoints_iff_centralizerHopfIdeal_le_ker {J : HopfIdeal R H
 /-- **A commutative closed subgroup centralizes each of its closed subgroups.** Here `J ≤ I` says
 that the closed subgroup cut out by `I` lies in the commutative one cut out by `J`. -/
 theorem centralizerHopfIdeal_mkBialgHom_le_of_le {I J : HopfIdeal R H} (hJI : J ≤ I)
-    [Coalgebra.IsCocomm R (H ⧸ J.toIdeal)] [Module.Projective R (H ⧸ J.toIdeal)]
-    [Module.Projective R (H ⧸ I.toIdeal)] :
+    [Coalgebra.IsCocomm R (H ⧸ J.toIdeal)] [Module.Projective R (H ⧸ I.toIdeal)] :
     centralizerHopfIdeal (Bialgebra.Quotient.mkBialgHom I.toIdeal : H →ₐc[R] H ⧸ I.toIdeal) ≤
       J := by
   let ψ : H ⧸ J.toIdeal →ₐc[R] H ⧸ I.toIdeal := (CommHopfAlgCat.quotientMapOfLe (.of R H) hJI).hom

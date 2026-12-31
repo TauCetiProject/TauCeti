@@ -17,6 +17,7 @@ import TauCeti.Algebra.HopfAlgebra.Subalgebra.Adjoin
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.Connected
 import TauCeti.AlgebraicGeometry.Frobenius.FieldPoints
 import TauCeti.AlgebraicGeometry.GroupScheme.Lang.Grp
+import TauCeti.GroupTheory.FixedSubgroup.Coset
 
 /-!
 # Lang's theorem for affine groups which need not be of finite type
@@ -252,13 +253,13 @@ private theorem exists_inv_mul_mapValue_ofId_mem_of_isSepClosed {K : Type u} [Fi
         CommHopfAlgCat.quotientPointsSubgroup H I (.of k K) := by
   -- By Lang's theorem for `S`, `g⁻¹ F(g) = s⁻¹ F(s)` for some `s ∈ S(K)`.
   obtain ⟨s, hs, hsg⟩ := exists_mem_quotientPointsSubgroup_inv_mul_frobeniusPoints_eq I hI hg
-  -- Hence the element `g s⁻¹` of the coset is fixed by the Frobenius, so it is rational.
-  have hfix : frobeniusPoints k 1 (g * s⁻¹) = g * s⁻¹ := by
-    rw [map_mul, map_inv, eq_mul_of_inv_mul_eq hsg]
-    group
+  -- Hence the coset of `g` contains an element fixed by the Frobenius, which is rational.
+  obtain ⟨c, hc, hfix⟩ :=
+    ((frobeniusPoints k 1).exists_mem_map_mul_eq_self_iff
+      (CommHopfAlgCat.quotientPointsSubgroup H I (.of k K)) g).mpr ⟨s, hs, by rw [hsg]⟩
   rw [← mem_fixedSubgroup, ← range_mapValue_ofId] at hfix
   obtain ⟨g₀, hg₀⟩ := hfix
-  exact ⟨g₀, by rw [hg₀, inv_mul_cancel_left]; exact inv_mem hs⟩
+  exact ⟨g₀, by rwa [hg₀, inv_mul_cancel_left]⟩
 
 /-- **Rational points of the cosets of a connected subgroup.** Let `S`, cut out by the Hopf ideal
 `I`, be a geometrically connected closed subgroup of an affine group `G` over a finite field `k`,

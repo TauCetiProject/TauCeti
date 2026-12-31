@@ -46,8 +46,8 @@ field, whose algebraic closure is Galois.
   consists of the elements `h` with `1 ⊗ h` in the Galois-stable Hopf ideal.
 * `TauCeti.CommHopfAlgCat.existsUnique_baseChangeHopfIdeal_eq_iff`: along such an extension, the
   base-changed Hopf ideals are exactly the Galois-stable ones, each descending uniquely.
-* `TauCeti.CommHopfAlgCat.existsUnique_baseChangeHopfIdeal_eq_iff_of_forall_apply_eq`: stability
-  under a single automorphism with fixed field `k`, for instance a Frobenius, is enough.
+* `TauCeti.CommHopfAlgCat.existsUnique_baseChangeHopfIdeal_eq_iff_of_forall_apply_eq_imp_mem_range`:
+  stability under a single automorphism with fixed field `k`, for instance a Frobenius, is enough.
 
 ## References
 
@@ -174,7 +174,7 @@ variable {H : _root_.CommHopfAlgCat.{v} k}
 an algebraic closure of a finite field `k`. A Hopf ideal of `L ⊗[k] H` is the base change of a Hopf
 ideal of `H`, which is then unique, exactly when it is fixed by the scalar-factor transport along
 the single automorphism `σ`. -/
-theorem existsUnique_baseChangeHopfIdeal_eq_iff_of_forall_apply_eq {σ : L ≃ₐ[k] L}
+theorem existsUnique_baseChangeHopfIdeal_eq_iff_of_forall_apply_eq_imp_mem_range {σ : L ≃ₐ[k] L}
     (hσ : ∀ x, σ x = x → x ∈ Set.range (algebraMap k L))
     (I : HopfIdeal L (baseChange (K := L) H)) :
     (∃! J : HopfIdeal k H, baseChangeHopfIdeal (K := L) J = I) ↔

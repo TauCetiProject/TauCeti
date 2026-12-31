@@ -124,17 +124,12 @@ theorem map_of_le {H : FiniteTypeCommHopfAlgCat.{u, u} k} {S I : HopfIdeal k H}
       (I.map (Bialgebra.Quotient.mkBialgHom S.toIdeal)) := by
   refine (isBorel_iff_isBorelOverAlgClosed_baseChange _ _ _).mpr ?_
   have hI := (isBorel_iff_isBorelOverAlgClosed_baseChange _ _ _).mp hI
-  let f : FiniteTypeCommHopfAlgCat.baseChange (K := AlgebraicClosure k) H ⟶
-      FiniteTypeCommHopfAlgCat.baseChange (K := AlgebraicClosure k)
-        (FiniteTypeCommHopfAlgCat.quotient H S) :=
-    ObjectProperty.homMk (CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.mkQuotient H.obj S))
-  refine IsBorelOverAlgClosed.of_comapOfSurjective f
+  refine IsBorelOverAlgClosed.of_comapOfSurjective
+    (FiniteTypeCommHopfAlgCat.baseChangeMap (K := AlgebraicClosure k)
+      (FiniteTypeCommHopfAlgCat.mkQuotient H S))
     (CommHopfAlgCat.baseChangeMap_surjective _ (CommHopfAlgCat.mkQuotient_surjective _ S)) ?_
-  have h := CommHopfAlgCat.baseChangeHopfIdeal_comapOfSurjective (K := AlgebraicClosure k)
-    (I.map (Bialgebra.Quotient.mkBialgHom S.toIdeal)) (CommHopfAlgCat.mkQuotient H.obj S)
-    (CommHopfAlgCat.mkQuotient_surjective _ S)
-  simp only [CommHopfAlgCat.hom_mkQuotient, comapOfSurjective_map_mkBialgHom hSI] at h
-  exact h ▸ hI
+  exact (CommHopfAlgCat.comapOfSurjective_baseChangeHopfIdeal_map_mkBialgHom
+    (K := AlgebraicClosure k) hSI).symm ▸ hI
 
 end HopfIdeal.IsBorel
 

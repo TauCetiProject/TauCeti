@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Equiv
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Point.Conjugation
+import TauCeti.Algebra.TensorProduct.MapLinear
 
 /-!
 # Conjugation of closed subgroups and base change
@@ -45,6 +46,7 @@ universe u v w x
 variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{v} k}
 
 /-- **Base change commutes with conjugation of closed subgroups.** -/
+@[simp]
 theorem baseChangeHopfIdeal_conjugate {K : Type w} [CommRing K] [Algebra k K] (I : HopfIdeal k H)
     (g : WithConv (H →ₐ[k] k)) :
     baseChangeHopfIdeal (K := K) (I.conjugate g) =
@@ -64,6 +66,7 @@ theorem baseChangeHopfIdeal_conjugate {K : Type w} [CommRing K] [Algebra k K] (I
 /-- **Transport of a conjugate.** Along an isomorphism `e : K₁ ≃ₐ[k] K₂` of scalar rings, the
 conjugate of a closed subgroup of `G_{K₁}` by `g ∈ G(K₁)` is carried to the conjugate by `e(g)` of
 the transported subgroup. -/
+@[simp]
 theorem mapBaseChangeHopfIdeal_conjugate {K₁ : Type w} {K₂ : Type x} [CommRing K₁] [CommRing K₂]
     [Algebra k K₁] [Algebra k K₂] (e : K₁ ≃ₐ[k] K₂) (I : HopfIdeal K₁ (baseChange (K := K₁) H))
     (g : WithConv (H →ₐ[k] K₁)) :
@@ -71,12 +74,12 @@ theorem mapBaseChangeHopfIdeal_conjugate {K₁ : Type w} {K₂ : Type x} [CommRi
       (mapBaseChangeHopfIdeal e I).conjugate
         (AlgHom.baseChangePointsMulEquiv (AlgHom.mapValue (e : K₁ →ₐ[k] K₂) g)) := by
   refine HopfIdeal.ext fun y ↦ ?_
-  have h := HopfAlgebra.pointConjugationAlgHom_baseChangePointsMulEquiv_map e.symm
+  have h := HopfAlgebra.pointConjugationAlgHom_baseChangePointsMulEquiv_map (e.symm : K₂ →ₐ[k] K₁)
     (AlgHom.mapValue (e : K₁ →ₐ[k] K₂) g) y
   have hg : AlgHom.mapValue (e.symm : K₂ →ₐ[k] K₁) (AlgHom.mapValue (e : K₁ →ₐ[k] K₂) g) = g := by
     ext a
     simp
-  rw [hg] at h
+  rw [hg, Algebra.TensorProduct.map_apply_eq_map, Algebra.TensorProduct.map_apply_eq_map] at h
   rw [mem_mapBaseChangeHopfIdeal_iff, HopfIdeal.mem_conjugate, HopfIdeal.mem_conjugate,
     mem_mapBaseChangeHopfIdeal_iff]
   exact iff_of_eq (congrArg (· ∈ I) h)

@@ -23,11 +23,12 @@ Let `k` be a finite field, `K` an algebraic extension of `k` and `σ` the Froben
 subgroups of `G_K`, and the ones defined over `k` are exactly the fixed ones. Lang's theorem turns
 statements about conjugacy under `G(K)` into statements over `k`.
 
-* *Existence.* Assume in addition that `K` is separably closed. Let `N` be a closed subgroup of `G_K`
-  such that `σ(N)` is conjugate to `N` by a `K`-point of a geometrically connected closed subgroup
-  `S` of `G`. Then some conjugate of `N` by a `K`-point of `S` is defined over `k`. More generally,
-  if one `K`-point of `S` conjugates every member of a family of closed subgroups to its transform
-  under `σ`, then one `K`-point of `S` conjugates all of them to subgroups defined over `k`.
+* *Existence.* Assume in addition that `K` is separably closed. Let `N` be a closed subgroup of
+  `G_K` such that `σ(N)` is conjugate to `N` by a `K`-point of a geometrically connected closed
+  subgroup `S` of `G`. Then some conjugate of `N` by a `K`-point of `S` is defined over `k`. More
+  generally, if one `K`-point of `S` conjugates every member of a family of closed subgroups to its
+  transform under `σ`, then one `K`-point of `S` conjugates all of them to subgroups defined over
+  `k`.
 * *Conjugacy.* Let `N` and `N'` be closed subgroups of `G` that are conjugate under `G(K)`. If the
   `K`-points normalizing `N` are the points of a geometrically connected closed subgroup of `G`,
   then `N` and `N'` are conjugate under `G(k)`.
@@ -73,7 +74,7 @@ theorem existsUnique_baseChangeHopfIdeal_eq_iff_mapBaseChangeHopfIdeal_eq [Finty
     (I : HopfIdeal K (CommHopfAlgCat.baseChange (K := K) H)) :
     (∃! J : HopfIdeal k H, CommHopfAlgCat.baseChangeHopfIdeal (K := K) J = I) ↔
       CommHopfAlgCat.mapBaseChangeHopfIdeal (frobeniusAlgEquivOfAlgebraic k K) I = I :=
-  CommHopfAlgCat.existsUnique_baseChangeHopfIdeal_eq_iff_of_forall_apply_eq
+  CommHopfAlgCat.existsUnique_baseChangeHopfIdeal_eq_iff_of_forall_apply_eq_imp_mem_range
     (fun x hx ↦ (pow_natCard_eq_self_iff_mem_range_algebraMap x).mp (by simpa using hx)) I
 
 /-- The Frobenius automorphism of `K` carries the conjugate of a closed subgroup of `G_K` by
@@ -159,8 +160,7 @@ theorem exists_conjugate_eq_of_baseChangeHopfIdeal_conjugate_eq [Finite k] {I J 
     ((CommHopfAlgCat.mem_quotientPointsSubgroup_iff_baseChangePointsMulEquiv_mem M _).mp hg₀)
   refine ⟨g₀, CommHopfAlgCat.baseChangeHopfIdeal_injective (K := K) ?_⟩
   rw [map_mul, map_inv, HopfIdeal.conjugate_mul] at h
-  rw [CommHopfAlgCat.baseChangeHopfIdeal_conjugate, ← hg, AlgHom.pointsBaseChange_def,
-    MonoidHom.comp_apply, MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+  rw [CommHopfAlgCat.baseChangeHopfIdeal_conjugate, ← hg, AlgHom.pointsBaseChange_apply,
     ← HopfIdeal.conjugate_conjugate_inv (HopfIdeal.conjugate _ _)
       (AlgHom.baseChangePointsMulEquiv g), h]
 

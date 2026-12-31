@@ -18,6 +18,7 @@ import TauCeti.Algebra.AlgebraicGroup.Borel.Torus
 import TauCeti.Algebra.AlgebraicGroup.Centralizer.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Frobenius.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
+import TauCeti.Algebra.AlgebraicGroup.Solvable.ClosedSubgroup
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Characteristic
 import TauCeti.Algebra.AlgebraicGroup.Torus.BaseChange
@@ -60,8 +61,9 @@ Closed subgroups are cut out by Hopf ideals, with the order reversed.
   a maximal torus over `k` exactly when it is one over the algebraic closure.
 * `TauCeti.HopfIdeal.IsBorel.exists_conjugate_eq_of_finite`: Borel subgroups over `k` are conjugate
   under `G(k)`.
-* `TauCeti.HopfIdeal.IsBorelCandidate.exists_mem_quotientPointsSubgroup_conjugate_eq_of_finite`: the
-  maximal tori of a smooth connected solvable subgroup are conjugate under its rational points.
+* `TauCeti.HopfIdeal.IsBorelCandidate.exists_mem_quotientPointsSubgroup_conjugate_eq_of_finite`: 
+  maximal tori of `G` that lie in a smooth connected solvable subgroup `B` are conjugate under
+  `B(k)`.
 * `TauCeti.BorelPair.nonempty_of_finite` and `TauCeti.BorelPair.exists_conjugate_eq_of_finite`:
   pairs of a maximal torus in a Borel subgroup exist over `k` and are conjugate under `G(k)`.
 
@@ -135,28 +137,26 @@ private theorem IsMaximalTorus.exists_conjugate_eq_baseChangeHopfIdeal {M : Hopf
       ∃ J : HopfIdeal k H, C.conjugate g = CommHopfAlgCat.baseChangeHopfIdeal J := by
   let K := AlgebraicClosure k
   let Q := FiniteTypeCommHopfAlgCat.quotient H M
-  let f : FiniteTypeCommHopfAlgCat.baseChange (K := K) H ⟶
-      FiniteTypeCommHopfAlgCat.baseChange (K := K) Q :=
-    ObjectProperty.homMk (CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.mkQuotient H.obj M))
   let φ := (CommHopfAlgCat.baseChangeMap (K := K) (CommHopfAlgCat.mkQuotient H.obj M)).hom
   have hφ : Function.Surjective φ :=
     CommHopfAlgCat.baseChangeMap_surjective _ (CommHopfAlgCat.mkQuotient_surjective _ M)
-  have hker (x : K ⊗[k] H) : x ∈ CommHopfAlgCat.baseChangeHopfIdeal (K := K) M ↔ φ x = 0 :=
-    CommHopfAlgCat.mem_baseChangeHopfIdeal_iff M x
   have hCφ : (C.map φ).comapOfSurjective φ hφ = C := by
     have : RingHomSurjective (φ : K ⊗[k] H →+* K ⊗[k] Q) := ⟨hφ⟩
-    rw [comapOfSurjective_map, sup_eq_left]
-    exact fun x hx ↦ hMC ((hker x).mpr ((mem_kerOfSurjective _ hφ).mp hx))
+    rw [comapOfSurjective_map, sup_eq_left,
+      CommHopfAlgCat.kerOfSurjective_baseChangeMap_mkQuotient]
+    exact hMC
   -- The existence theorem for `M` gives a maximal torus `J` of `M_K` over `k`.
   obtain ⟨-, J, -, hJ, -⟩ := exists_isBorel_isMaximalTorus_baseChange Q
-  obtain ⟨z, hz⟩ := (IsMaximalTorus.of_comapOfSurjective f hφ
+  obtain ⟨z, hz⟩ := (IsMaximalTorus.of_comapOfSurjective
+    (FiniteTypeCommHopfAlgCat.baseChangeMap (K := K) (FiniteTypeCommHopfAlgCat.mkQuotient H M)) hφ
     (hCφ.symm ▸ hC)).exists_conjugate_eq hJ
   refine ⟨toConv (z.ofConv.comp φ.toAlgHom), ?_,
     J.comapOfSurjective (CommHopfAlgCat.mkQuotient H.obj M).hom
       (CommHopfAlgCat.mkQuotient_surjective _ M), ?_⟩
   · rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
     intro x hx
-    rw [ofConv_toConv, AlgHom.comp_apply, BialgHom.coe_toAlgHom, (hker x).mp hx, map_zero]
+    rw [ofConv_toConv, AlgHom.comp_apply, BialgHom.coe_toAlgHom,
+      (CommHopfAlgCat.mem_baseChangeHopfIdeal_iff M x).mp hx, map_zero]
   · rw [CommHopfAlgCat.baseChangeHopfIdeal_comapOfSurjective, ← hz, ← conjugate_comapOfSurjective]
     exact congrArg (HopfIdeal.conjugate · _) hCφ.symm
 
@@ -172,11 +172,11 @@ theorem IsMaximalTorus.baseChange_of_finite {I : HopfIdeal k H} (hI : IsMaximalT
   have hMC : CommHopfAlgCat.baseChangeHopfIdeal (K := K)
       (BialgHom.centralizerHopfIdeal (Bialgebra.Quotient.mkBialgHom I.toIdeal)) ≤ C := by
     have : Coalgebra.IsCocomm K (CommHopfAlgCat.quotient G.obj C) := hC.torus.isCocomm K _
-    rw [BialgHom.baseChangeHopfIdeal_centralizerHopfIdeal_mkBialgHom]
+    rw [baseChangeHopfIdeal_centralizerHopfIdeal_mkBialgHom]
     exact centralizerHopfIdeal_mkBialgHom_le_of_le hCI
   -- So a point `g` centralizing `T_K` conjugates `C` to a torus `J` over `k`, which contains `T`.
   obtain ⟨g, hg, J, hJ⟩ := hC.exists_conjugate_eq_baseChangeHopfIdeal hMC
-  rw [BialgHom.baseChangeHopfIdeal_centralizerHopfIdeal_mkBialgHom] at hg
+  rw [baseChangeHopfIdeal_centralizerHopfIdeal_mkBialgHom] at hg
   have hgI := conjugate_eq_self_of_mem_centralizerPoints
     (mem_centralizerPoints_iff_mem_quotientPointsSubgroup.mpr hg)
   have hJK : IsMaximalTorus K G.obj (CommHopfAlgCat.baseChangeHopfIdeal J) := hJ ▸ hC.conjugate g
@@ -245,15 +245,14 @@ private theorem IsMaximalTorus.exists_conjugate_eq_of_isBorelCandidate_bot
   · refine geometricallyConnectedCommHopfAlgProperty.of_baseChange k K _
       ((geometricallyConnectedCommHopfAlgProperty K).prop_of_iso
         (CommHopfAlgCat.quotientBaseChangeIso (K := K) _) ?_)
-    exact (BialgHom.baseChangeHopfIdeal_centralizerHopfIdeal_mkBialgHom (S := K) I).symm ▸
+    exact (baseChangeHopfIdeal_centralizerHopfIdeal_mkBialgHom (S := K) I).symm ▸
       (IsMaximalTorus.isBorelCandidate_centralizerHopfIdeal (H := G) hI).geometricallyConnected
-  · rw [BialgHom.baseChangeHopfIdeal_centralizerHopfIdeal_mkBialgHom]
+  · rw [baseChangeHopfIdeal_centralizerHopfIdeal_mkBialgHom]
     exact (conjugate_eq_self_iff_mem_centralizerPoints_of_torus (H := G) hGr.isBorelCandidate
       hI.torus).trans mem_centralizerPoints_iff_mem_quotientPointsSubgroup
 
-/-- **Maximal tori over a finite field `k` of a smooth connected solvable subgroup `B` of `G` are
-conjugate under `B(k)`.** Here the two tori are maximal tori of `G`, for instance if `B` is a Borel
-subgroup of `G`. -/
+/-- **Maximal tori of `G` over a finite field `k` that lie in a smooth connected solvable subgroup
+`B` of `G` are conjugate under `B(k)`.** -/
 theorem IsBorelCandidate.exists_mem_quotientPointsSubgroup_conjugate_eq_of_finite
     {B I J : HopfIdeal k H} (hB : IsBorelCandidate k H B) (hI : IsMaximalTorus k H.obj I)
     (hJ : IsMaximalTorus k H.obj J) (hBI : B ≤ I) (hBJ : B ≤ J) :

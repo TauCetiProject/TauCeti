@@ -48,7 +48,8 @@ closed field the reduction of `G` stays reduced after any extension of scalars.
 * `TauCeti.HopfIdeal.isBorelOverAlgClosed_baseChangeHopfIdeal_iff`: a closed subgroup over an
   algebraically closed field is a Borel subgroup exactly when its base change is.
 * `TauCeti.HopfIdeal.IsBorelOverAlgClosed.mapBaseChangeHopfIdeal`: Borel subgroups are transported
-  along isomorphisms of algebraically closed extensions, in particular along automorphisms.
+  along isomorphisms of algebraically closed extensions, in particular along automorphisms. See
+  also `TauCeti.HopfIdeal.isBorelOverAlgClosed_mapBaseChangeHopfIdeal_iff`.
 * `TauCeti.HopfIdeal.IsBorel.isBorelOver` and `TauCeti.HopfIdeal.isBorelOver_iff_isBorel`: over a
   field, the Borel subgroups over the base are the Borel subgroups.
 * `TauCeti.HopfIdeal.isBorelOver_iff_isBorelOverAlgClosed`: the same comparison over an
@@ -133,35 +134,24 @@ theorem IsBorelOverAlgClosed.baseChange {H : FiniteTypeCommHopfAlgCat.{u, u} k}
     FiniteTypeCommHopfAlgCat.baseChangeMap (K := K) (FiniteTypeCommHopfAlgCat.mkQuotient H R)
   have hqK : Function.Surjective (FiniteTypeCommHopfAlgCat.toBialgHom qK) :=
     CommHopfAlgCat.baseChangeMap_surjective _ (CommHopfAlgCat.mkQuotient_surjective _ _)
-  have hcomap := CommHopfAlgCat.baseChangeHopfIdeal_comapOfSurjective (K := K)
-    (I.map (Bialgebra.Quotient.mkBialgHom R.toIdeal)) (CommHopfAlgCat.mkQuotient H.obj R)
-    (CommHopfAlgCat.mkQuotient_surjective _ _)
-  simp only [CommHopfAlgCat.hom_mkQuotient, comapOfSurjective_map_mkBialgHom hRI] at hcomap
   -- `toBialgHom qK` is the base change of the quotient map `H ⟶ H ⧸ R`, so `I_K` is the
   -- pullback along `qK` of the base change of the image of `I` in the reduction.
-  rw [hcomap]
+  rw [← CommHopfAlgCat.comapOfSurjective_baseChangeHopfIdeal_map_mkBialgHom hRI]
   refine (isBorelOverAlgClosed_comapOfSurjective_iff qK hqK (fun J hJ ↦ ?_) _).mpr hred
   -- A Borel candidate is smooth, hence reduced, so it is contained in the base change of `G_red`.
   have : Algebra.Smooth K (FiniteTypeCommHopfAlgCat.quotient _ J) :=
     (smoothCommHopfAlgProperty_iff _).mp hJ.smooth
   have : _root_.IsReduced ((K ⊗[k] H) ⧸ J.toIdeal) := isReduced_of_smooth K _
-  have hker : kerOfSurjective (FiniteTypeCommHopfAlgCat.toBialgHom qK) hqK =
-      CommHopfAlgCat.baseChangeHopfIdeal (K := K) R := by
-    ext x
-    rw [mem_kerOfSurjective, CommHopfAlgCat.mem_baseChangeHopfIdeal_iff]
-    -- Both sides apply the base change of the quotient map `H ⟶ H ⧸ R`, once bundled in
-    -- `FiniteTypeCommHopfAlgCat` and once in `CommHopfAlgCat`.
-    rfl
-  rw [hker]
-  exact CommHopfAlgCat.baseChangeHopfIdeal_reduction_le_of_isReduced_quotient J
+  -- `toBialgHom qK` is the base change of the quotient map, bundled in `FiniteTypeCommHopfAlgCat`.
+  exact (CommHopfAlgCat.kerOfSurjective_baseChangeMap_mkQuotient R hqK).le.trans
+    (CommHopfAlgCat.baseChangeHopfIdeal_reduction_le_of_isReduced_quotient J)
 
-omit [IsAlgClosed K] in
 /-- **Transport of Borel subgroups along an isomorphism of algebraically closed fields.** Let
-`e : K ≃ₐ[k] L` be an isomorphism of extensions of `k`, for instance an automorphism of an algebraic
-closure of `k`. The transport along `e` of a Borel subgroup of `G_K` is a Borel subgroup of
+`e : K ≃ₐ[R] L` be an isomorphism of `R`-algebras, for instance an automorphism of an algebraic
+closure of a field `R`. The transport along `e` of a Borel subgroup of `G_K` is a Borel subgroup of
 `G_L`. -/
-theorem IsBorelOverAlgClosed.mapBaseChangeHopfIdeal {L : Type u} [Field L] [Algebra k L]
-    (e : K ≃ₐ[k] L) {H : FiniteTypeCommHopfAlgCat.{u, u} k}
+theorem IsBorelOverAlgClosed.mapBaseChangeHopfIdeal {R K L : Type u} [CommRing R] [Field K]
+    [Field L] [Algebra R K] [Algebra R L] (e : K ≃ₐ[R] L) {H : FiniteTypeCommHopfAlgCat.{u, u} R}
     {I : HopfIdeal K (FiniteTypeCommHopfAlgCat.baseChange (K := K) H)}
     (hI : IsBorelOverAlgClosed K (FiniteTypeCommHopfAlgCat.baseChange (K := K) H) I) :
     IsBorelOverAlgClosed L (FiniteTypeCommHopfAlgCat.baseChange (K := L) H)
@@ -169,11 +159,21 @@ theorem IsBorelOverAlgClosed.mapBaseChangeHopfIdeal {L : Type u} [Field L] [Alge
   have : IsAlgClosed K := ((isBorelOverAlgClosed_iff _ _ _).mp hI).1
   have : IsAlgClosed L := .of_ringEquiv K L e.toRingEquiv
   let _ : Algebra K L := e.toRingHom.toAlgebra
-  have : IsScalarTower k K L := .of_algebraMap_eq fun c ↦ (e.commutes c).symm
+  have : IsScalarTower R K L := .of_algebraMap_eq fun c ↦ (e.commutes c).symm
   rw [FiniteTypeCommHopfAlgCat.mapBaseChangeHopfIdeal_eq_comapOfSurjective_baseChangeTowerIso e
     fun _ ↦ rfl]
   exact (hI.baseChange (K := L)).comapOfIso
-    (FiniteTypeCommHopfAlgCat.baseChangeTowerIso (E := K) k L H).symm
+    (FiniteTypeCommHopfAlgCat.baseChangeTowerIso (E := K) R L H).symm
+
+/-- Transport along an isomorphism of algebraically closed fields preserves and reflects Borel
+subgroups. -/
+theorem isBorelOverAlgClosed_mapBaseChangeHopfIdeal_iff {R K L : Type u} [CommRing R] [Field K]
+    [Field L] [Algebra R K] [Algebra R L] (e : K ≃ₐ[R] L) {H : FiniteTypeCommHopfAlgCat.{u, u} R}
+    {I : HopfIdeal K (FiniteTypeCommHopfAlgCat.baseChange (K := K) H)} :
+    IsBorelOverAlgClosed L (FiniteTypeCommHopfAlgCat.baseChange (K := L) H)
+        (CommHopfAlgCat.mapBaseChangeHopfIdeal e I) ↔
+      IsBorelOverAlgClosed K (FiniteTypeCommHopfAlgCat.baseChange (K := K) H) I :=
+  ⟨fun h ↦ by simpa using h.mapBaseChangeHopfIdeal e.symm, fun h ↦ h.mapBaseChangeHopfIdeal e⟩
 
 variable [IsAlgClosed k]
 

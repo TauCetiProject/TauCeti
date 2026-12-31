@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Equiv
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Basic
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.FiniteType
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Specialization
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Iso
 import TauCeti.Algebra.AlgebraicGroup.Torus.AlgebraicallyClosed
@@ -55,7 +54,8 @@ injective (`RingHom.injective_of_surjective_of_isNoetherianRing`), so `T_K = T'`
 * `TauCeti.HopfIdeal.isMaximalTorus_baseChangeHopfIdeal_map_of_le`: a closed subgroup which becomes
   a maximal torus over an extension field also does so inside every closed subgroup containing it.
 * `TauCeti.HopfIdeal.IsMaximalTorus.mapBaseChangeHopfIdeal`: maximal tori are transported along
-  isomorphisms of extension fields, in particular along automorphisms.
+  isomorphisms of extension fields, in particular along automorphisms. See also
+  `TauCeti.HopfIdeal.isMaximalTorus_mapBaseChangeHopfIdeal_iff`.
 
 ## References
 
@@ -204,23 +204,18 @@ theorem IsMaximalTorus.of_baseChange_of_isAlgebraic {L : Type u} [Field L] [Alge
 /-- Let `I` and `S` cut out closed subgroups of `G`, the first contained in the second. If the
 subgroup cut out by `I` becomes a maximal torus of `G` over an extension field `K`, then over `K` it
 is also a maximal torus of the subgroup cut out by `S`. -/
-theorem isMaximalTorus_baseChangeHopfIdeal_map_of_le {K : Type u} [Field K] [Algebra k K]
-    {H : FiniteTypeCommHopfAlgCat.{u, u} k} {S I : HopfIdeal k H}
+theorem isMaximalTorus_baseChangeHopfIdeal_map_of_le {R K : Type u} [CommRing R] [Field K]
+    [Algebra R K] {H : FiniteTypeCommHopfAlgCat.{u, u} R} {S I : HopfIdeal R H}
     (hI : IsMaximalTorus K (CommHopfAlgCat.baseChange H.obj)
       (CommHopfAlgCat.baseChangeHopfIdeal I)) (hSI : S ≤ I) :
     IsMaximalTorus K (CommHopfAlgCat.baseChange (FiniteTypeCommHopfAlgCat.quotient H S).obj)
       (CommHopfAlgCat.baseChangeHopfIdeal
         (I.map (Bialgebra.Quotient.mkBialgHom S.toIdeal))) := by
-  let f : FiniteTypeCommHopfAlgCat.baseChange (K := K) H ⟶
-      FiniteTypeCommHopfAlgCat.baseChange (K := K) (FiniteTypeCommHopfAlgCat.quotient H S) :=
-    ObjectProperty.homMk (CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.mkQuotient H.obj S))
-  refine IsMaximalTorus.of_comapOfSurjective f
+  refine IsMaximalTorus.of_comapOfSurjective
+    (FiniteTypeCommHopfAlgCat.baseChangeMap (K := K) (FiniteTypeCommHopfAlgCat.mkQuotient H S))
     (CommHopfAlgCat.baseChangeMap_surjective _ (CommHopfAlgCat.mkQuotient_surjective _ S)) ?_
-  have h := CommHopfAlgCat.baseChangeHopfIdeal_comapOfSurjective (K := K)
-    (I.map (Bialgebra.Quotient.mkBialgHom S.toIdeal)) (CommHopfAlgCat.mkQuotient H.obj S)
-    (CommHopfAlgCat.mkQuotient_surjective _ S)
-  simp only [CommHopfAlgCat.hom_mkQuotient, comapOfSurjective_map_mkBialgHom hSI] at h
-  exact h ▸ hI
+  exact (CommHopfAlgCat.comapOfSurjective_baseChangeHopfIdeal_map_mkBialgHom
+    (K := K) hSI).symm ▸ hI
 
 /-- **Transport of maximal tori along an isomorphism of extension fields.** Let `e : K ≃ₐ[R] L` be
 an `R`-algebra isomorphism of fields, for instance an automorphism of an algebraic closure of a
@@ -232,25 +227,23 @@ theorem IsMaximalTorus.mapBaseChangeHopfIdeal {R K L : Type u} [CommRing R] [Fie
     IsMaximalTorus L (CommHopfAlgCat.baseChange (K := L) H)
       (CommHopfAlgCat.mapBaseChangeHopfIdeal e I) := by
   let G : FiniteTypeCommHopfAlgCat.{u, u} R := FiniteTypeCommHopfAlgCat.of R H
-  have htorus {K L : Type u} [Field K] [Field L] [Algebra R K] [Algebra R L] (e : K ≃ₐ[R] L)
-      {J : HopfIdeal K (FiniteTypeCommHopfAlgCat.baseChange (K := K) G)}
-      (hJ : torusCommHopfAlgProperty K (FiniteTypeCommHopfAlgCat.quotient _ J)) :
-      torusCommHopfAlgProperty L (FiniteTypeCommHopfAlgCat.quotient
-        (FiniteTypeCommHopfAlgCat.baseChange (K := L) G)
-        (CommHopfAlgCat.mapBaseChangeHopfIdeal e J)) := by
-    let _ : Algebra K L := e.toRingHom.toAlgebra
-    have : IsScalarTower R K L := .of_algebraMap_eq fun c ↦ (e.commutes c).symm
-    rw [FiniteTypeCommHopfAlgCat.mapBaseChangeHopfIdeal_eq_comapOfSurjective_baseChangeTowerIso e
-      fun _ ↦ rfl]
-    exact (torusCommHopfAlgProperty L).prop_of_iso
-      (FiniteTypeCommHopfAlgCat.quotientIsoOfIso
-        (FiniteTypeCommHopfAlgCat.baseChangeTowerIso (E := K) R L G).symm _).symm
-      (torusCommHopfAlgProperty.quotient_baseChangeHopfIdeal L hJ)
-  refine (isMaximalTorus_iff _ _ _).mpr ⟨htorus e hI.torus, fun J hJ hJI ↦ ?_⟩
+  refine (isMaximalTorus_iff _ _ _).mpr
+    ⟨torusCommHopfAlgProperty.quotient_mapBaseChangeHopfIdeal (H := G) e hI.torus,
+      fun J hJ hJI ↦ ?_⟩
   -- A torus containing the transport of `I` comes from a torus containing `I`.
-  have h := ((isMaximalTorus_iff _ _ _).mp hI).2 _ (htorus e.symm hJ) (by
-    simpa using CommHopfAlgCat.mapBaseChangeHopfIdeal_mono e.symm hJI)
+  have h := ((isMaximalTorus_iff _ _ _).mp hI).2 _
+    (torusCommHopfAlgProperty.quotient_mapBaseChangeHopfIdeal (H := G) e.symm hJ) (by
+      simpa using CommHopfAlgCat.mapBaseChangeHopfIdeal_mono e.symm hJI)
   simpa using CommHopfAlgCat.mapBaseChangeHopfIdeal_mono e h
+
+/-- Transport along an isomorphism of extension fields preserves and reflects maximal tori. -/
+theorem isMaximalTorus_mapBaseChangeHopfIdeal_iff {R K L : Type u} [CommRing R] [Field K] [Field L]
+    [Algebra R K] [Algebra R L] (e : K ≃ₐ[R] L) {H : _root_.CommHopfAlgCat.{u} R}
+    [Algebra.FiniteType R H] {I : HopfIdeal K (CommHopfAlgCat.baseChange (K := K) H)} :
+    IsMaximalTorus L (CommHopfAlgCat.baseChange (K := L) H)
+        (CommHopfAlgCat.mapBaseChangeHopfIdeal e I) ↔
+      IsMaximalTorus K (CommHopfAlgCat.baseChange (K := K) H) I :=
+  ⟨fun h ↦ by simpa using h.mapBaseChangeHopfIdeal e.symm, fun h ↦ h.mapBaseChangeHopfIdeal e⟩
 
 end HopfIdeal
 

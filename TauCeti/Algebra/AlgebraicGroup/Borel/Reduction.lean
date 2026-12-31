@@ -10,9 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.IdentityComponent
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Reduction
 public import TauCeti.RingTheory.TensorProduct.Reduced
-import TauCeti.Algebra.AlgebraicGroup.Connected.Descent
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Reduction
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Contraction
 import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
@@ -40,7 +38,6 @@ comparison in `Borel.Subgroup`.
 
 public section
 
-open TauCeti.CommHopfAlgCat
 open scoped TensorProduct
 
 namespace TauCeti.HopfIdeal
@@ -69,19 +66,10 @@ theorem IsBorelCandidate.baseChangeHopfIdeal_identityComponent_reduction_le
     (hI : IsBorelCandidate K (FiniteTypeCommHopfAlgCat.baseChange (K := K) H) I) :
     CommHopfAlgCat.baseChangeHopfIdeal (K := K) (reduction k H).identityComponent ≤ I := by
   have : IsReduced ((K ⊗[k] H) ⧸ I.toIdeal) := isReduced_of_smoothCommHopfAlgProperty hI.smooth
-  let f (_ : Unit) : CommHopfAlgCat.baseChange (K := K) H.obj ⟶ CommHopfAlgCat.quotient _ I :=
-    CommHopfAlgCat.mkQuotient _ I
-  have hf (J : HopfIdeal k H) : CommHopfAlgCat.baseChangeHopfIdeal (K := K) J ≤ I ↔
-      J ≤ CommHopfAlgCat.contractHopfIdeal (CommHopfAlgCat.commonKernelHopfIdeal f) := by
-    rw [CommHopfAlgCat.le_contractHopfIdeal_commonKernelHopfIdeal_iff, ← toIdeal_le_toIdeal,
-      ← CommHopfAlgCat.mkQuotient_ker _ I]
-    exact (forall_const Unit).symm
-  -- The smallest closed `k`-subgroup whose base change contains the one cut out by `I` is
-  -- geometrically connected and lies in the reduction of `G`.
-  exact (hf _).mpr (identityComponent_le_of_le
-    ((hf _).mp (CommHopfAlgCat.baseChangeHopfIdeal_reduction_le_of_isReduced_quotient I))
-    (geometricallyConnectedCommHopfAlgProperty_quotient_contractHopfIdeal_commonKernelHopfIdeal
-      f fun _ ↦ hI.geometricallyConnected))
+  rw [baseChangeHopfIdeal_identityComponent]
+  exact identityComponent_le_of_le (H := FiniteTypeCommHopfAlgCat.baseChange (K := K) H)
+    (CommHopfAlgCat.baseChangeHopfIdeal_reduction_le_of_isReduced_quotient I)
+    hI.geometricallyConnected
 
 /-- A closed subgroup of the reduction is Borel there exactly when it is Borel in the
 original affine group. The statement also applies to nonreduced ambient groups. -/

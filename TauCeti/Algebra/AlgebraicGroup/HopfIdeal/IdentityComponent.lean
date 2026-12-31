@@ -6,9 +6,12 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Connected.Characteristic
+public import TauCeti.Algebra.AlgebraicGroup.FiniteType.BaseChange
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.LieAlgebra
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Basic
+import TauCeti.Algebra.AlgebraicGroup.Connected.Descent
 import TauCeti.Algebra.AlgebraicGroup.Connected.Irreducible
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Dimension
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.RationalPoint
@@ -31,6 +34,9 @@ when `N` is smooth. Conjugating `N` by a rational point `g` conjugates `N°`:
 normality of `N` implies normality of `N°` in `G`: the identity component is characteristic
 in `N`, and normality can be tested on rational points. Only this normality statement needs
 the base field to be algebraically closed; no connectedness of the ambient group is required.
+
+The identity component of a closed subgroup commutes with extension of the base field:
+`(N°)_K = (N_K)°`.
 
 ## References
 
@@ -128,6 +134,21 @@ theorem mkQuotient_comp_identityComponentQuotientIso_hom (I : HopfIdeal k H) :
           (HopfAlgebra.identityComponentHopfIdeal
             (k := k) (H := FiniteTypeCommHopfAlgCat.quotient H I)) := by
   exact (CommHopfAlgCat.mkQuotient H.obj I).mkQuotient_comp_quotientIsoOfSurjective_hom _ _
+
+/-- **The identity component of a closed subgroup commutes with extension of the base field**:
+`(N°)_K = (N_K)°` as closed subgroups of `G_K`. -/
+@[simp]
+theorem baseChangeHopfIdeal_identityComponent {K : Type u} [Field K] [Algebra k K]
+    (I : HopfIdeal k H) :
+    CommHopfAlgCat.baseChangeHopfIdeal (K := K) I.identityComponent =
+      identityComponent (H := FiniteTypeCommHopfAlgCat.baseChange (K := K) H)
+        (CommHopfAlgCat.baseChangeHopfIdeal (K := K) I) := by
+  ext x
+  rw [identityComponent, CommHopfAlgCat.baseChangeHopfIdeal_comapOfSurjective,
+    CommHopfAlgCat.baseChangeHopfIdeal_identityComponentHopfIdeal, mem_comapOfSurjective,
+    mem_identityComponent, ← CommHopfAlgCat.mkQuotient_comp_quotientBaseChangeIso_hom]
+  exact HopfAlgebra.apply_mem_identityComponentHopfIdeal_iff
+    (_root_.CommHopfAlgCat.ofIso (CommHopfAlgCat.quotientBaseChangeIso (K := K) I))
 
 /-- The identity component of a closed subgroup is geometrically connected. -/
 theorem geometricallyConnected_identityComponent (I : HopfIdeal k H) :
