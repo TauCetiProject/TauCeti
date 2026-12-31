@@ -9,10 +9,10 @@ public import Mathlib.Algebra.Lie.Sl2
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.InvariantDerivation
-import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.SeparablyClosed
+import TauCeti.Algebra.AlgebraicGroup.Center.Lie
+import TauCeti.Algebra.AlgebraicGroup.LinearlyReductive.CentralSubgroup
+import TauCeti.Algebra.AlgebraicGroup.Reductive.CompleteReducibility
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie.Basic
-import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.LieContainment
-import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Reductive
 import TauCeti.Algebra.AlgebraicGroup.Tangent.GroupLike
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Exponential
 import TauCeti.Algebra.Lie.Reductive.Basic
@@ -28,10 +28,11 @@ representation of `G`. This file shows that a nonzero nilpotent `N` is the nilpo
 `sl₂` triple in `Lie(G)`.
 
 This does not follow from `ad`-nilpotence of `N`: a central element is `ad`-nilpotent, but it is
-nilpotent only if it is zero, because the connected centre of `G` is a torus. In general `ad N` is
-nilpotent, so `N = z + y` with `z` central and `y` an `ad`-nilpotent element of the semisimple Lie
-algebra `[Lie(G), Lie(G)]`. The element `y` is nilpotent by the Jacobson–Morozov theorem for
-semisimple Lie algebras, hence so is `z = N - y`, and so `z = 0`.
+nilpotent only if it is zero, because the characters of `G` separate the Lie algebra of its centre
+and the differential of a character is zero on a nilpotent vector. In general `ad N` is nilpotent,
+so `N = z + y` with `z` central and `y` an `ad`-nilpotent element of the semisimple Lie algebra
+`[Lie(G), Lie(G)]`. The element `y` is nilpotent by the Jacobson–Morozov theorem for semisimple Lie
+algebras, hence so is `z = N - y`, and so `z = 0`.
 
 The theorem also applies to groups that are not reductive or not connected: it is enough that `N` is
 tangent to a reductive closed subgroup. For an L-group, whose dual group has the same Lie algebra,
@@ -85,20 +86,13 @@ element whose left-invariant derivation is locally nilpotent is zero. -/
 theorem eq_zero_of_mem_center (hH : reductiveCommHopfAlgProperty k H)
     (hN : ∀ x, ∃ n, (leftInvariantDerivation N)^[n] x = 0)
     (hc : N ∈ LieAlgebra.center k (Derivation k H (Bialgebra.CounitAlgebra k H k))) : N = 0 := by
-  have := hH.geometricallyConnected.connectedSpace
-  have := hH.hasCentralRadical_lieAlgebra
-  let I := FiniteTypeCommHopfAlgCat.solvableRadicalDefiningIdeal H
-  -- The centre is the Lie algebra of the solvable radical, which is a torus.
-  rw [← LieAlgebra.radical_eq_center,
-    ← FiniteTypeCommHopfAlgCat.lieIdeal_solvableRadicalDefiningIdeal_eq_radical H,
-    HopfIdeal.IsNormal.mem_lieIdeal_iff, ← HopfIdeal.mem_lieSubalgebra_iff] at hc
-  obtain ⟨d, rfl⟩ := (HopfIdeal.lieSubalgebra_eq_range (B := k) I ▸ hc :)
-  have hspan := (Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top (R := k)
-    (C := H ⧸ I.toIdeal)).mp <| (DiagonalizableGroup.groupLikeSpannedProperty_iff k _).mp
-      (hH.torus_solvableRadical.multiplicativeType k _).groupLikeSpanned
-  have hd : d = 0 := eq_zero_of_forall_exists_iterate_leftInvariantDerivation_eq_zero hspan
-    (exists_iterate_eq_zero_of_quotientLieHom I d hN)
-  rw [hd, map_zero]
+  refine hH.linearlyReductive.eq_zero_of_mem_lieSubalgebra_centerDefiningIdeal ?_ fun χ ↦
+    (CounitAlgebra.algEquivSelf k H k).injective ?_
+  · rwa [FiniteTypeCommHopfAlgCat.lieSubalgebra_centerDefiningIdeal_eq_center
+      hH.geometricallyConnected, LieIdeal.mem_toLieSubalgebra]
+  · rw [map_zero]
+    exact ((exists_iterate_leftInvariantDerivation_eq_zero_iff_of_isGroupLikeElem N
+      χ.isGroupLikeElem_val).1 (hN _)).eq_zero
 
 /-- **The Jacobson–Morozov theorem for a reductive group.** A tangent vector at the identity of a
 reductive group whose left-invariant derivation is locally nilpotent is zero or the nilpositive

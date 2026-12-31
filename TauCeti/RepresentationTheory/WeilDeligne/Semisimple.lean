@@ -10,14 +10,13 @@ public import TauCeti.RepresentationTheory.WeilDeligne.Basic
 import TauCeti.GroupTheory.Index.Map
 import TauCeti.RepresentationTheory.Subrepresentation.RelativeMaschke
 import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
-import TauCeti.RepresentationTheory.WeilDeligne.FiniteInertia
 
 /-!
 # Frobenius semisimple parameters are semisimple representations
 
-Let `(r, N)` be a finite-dimensional Weil–Deligne parameter over a field of characteristic zero
-whose inertia image is finite. If `r(Φ)` is semisimple for the elements `Φ` of nonzero degree, then
-`r` is a semisimple representation of the Weil group.
+Let `(r, N)` be a Weil–Deligne parameter over a field of characteristic zero whose inertia image is
+finite. The representation space may have infinite dimension. If `r(Φ)` is semisimple for the
+elements `Φ` of nonzero degree, then `r` is a semisimple representation of the Weil group.
 
 Indeed let `Φ` be an element whose degree generates the degree image. The elements that act through
 the powers of the semisimple operator `r(Φ)` form a subgroup of finite index, because the inertia
@@ -72,24 +71,28 @@ private theorem index_comap_zpowers_ne_zero (D : WeilDeligneParameter E W V deg 
     exact Nat.card_pos.ne'
 
 /-- **Frobenius semisimplicity implies semisimplicity.** In characteristic zero, the representation
-of the Weil group underlying a finite-dimensional Frobenius semisimple parameter with finite inertia
-image is semisimple. -/
+of the Weil group underlying a Frobenius semisimple parameter with finite inertia image is
+semisimple. -/
 theorem IsFrobeniusSemisimple.isSemisimpleRepresentation_r [CharZero E]
-    [FiniteDimensional E V] {D : WeilDeligneParameter E W V deg q}
-    (hD : D.IsFrobeniusSemisimple) (hI : (D.r '' (deg.ker : Set W)).Finite) :
+    {D : WeilDeligneParameter E W V deg q} (hD : D.IsFrobeniusSemisimple)
+    (hI : (D.r '' (deg.ker : Set W)).Finite) :
     D.r.IsSemisimpleRepresentation := by
-  obtain ⟨_, hx⟩ := (Subgroup.isCyclic_iff_exists_zpowers_eq deg.range).1 inferInstance
-  obtain ⟨Φ, rfl⟩ : _ ∈ deg.range := hx ▸ Subgroup.mem_zpowers _
+  -- If all degrees are zero, then `Φ = 1` generates the degree image and acts semisimply.
+  obtain ⟨Φ, hΦ, hs⟩ : ∃ Φ, Subgroup.zpowers (deg Φ) = deg.range ∧
+      Module.End.IsSemisimple (D.r Φ) := by
+    obtain ⟨_, hx⟩ := (Subgroup.isCyclic_iff_exists_zpowers_eq deg.range).1 inferInstance
+    obtain ⟨Φ, rfl⟩ : _ ∈ deg.range := hx ▸ Subgroup.mem_zpowers _
+    by_cases h : deg Φ = 1
+    · exact ⟨1, by rwa [map_one, ← h], by rw [map_one]; exact Module.End.isSemisimple_id⟩
+    · exact ⟨Φ, hx, hD.isSemisimple (toAdd_eq_zero.not.2 h)⟩
   -- The elements that act through the powers of the semisimple operator `r(Φ)`.
   let C : Subgroup W := (Subgroup.zpowers (D.r.toHomUnits Φ)).comap D.r.toHomUnits
-  have : NeZero (C.index : E) := ⟨Nat.cast_ne_zero.2 (D.index_comap_zpowers_ne_zero hI hx)⟩
+  have : NeZero (C.index : E) := ⟨Nat.cast_ne_zero.2 (D.index_comap_zpowers_ne_zero hI hΦ)⟩
   have : Representation.IsSemisimpleRepresentation (D.r.comp C.subtype) := by
     refine Representation.isSemisimpleRepresentation_of_forall_exists_eq_zpow
-      (g₀ := ⟨Φ, Subgroup.mem_comap.2 (Subgroup.mem_zpowers _)⟩) ?_ fun w ↦ ?_
-    · refine (D.isFrobeniusSemisimple_iff_isSemisimple_r hI (Φ := Φ) fun h ↦ ?_).1 hD
-      rwa [h, Subgroup.zpowers_one_eq_bot, eq_comm, MonoidHom.range_eq_bot_iff] at hx
-    · obtain ⟨n, hn⟩ := Subgroup.mem_zpowers_iff.1 (Subgroup.mem_comap.1 w.property)
-      exact ⟨n, by simpa [Units.ext_iff, ← map_zpow] using hn.symm⟩
+      (g₀ := ⟨Φ, Subgroup.mem_comap.2 (Subgroup.mem_zpowers _)⟩) hs fun w ↦ ?_
+    obtain ⟨n, hn⟩ := Subgroup.mem_zpowers_iff.1 (Subgroup.mem_comap.1 w.property)
+    exact ⟨n, by simpa [Units.ext_iff, ← map_zpow] using hn.symm⟩
   exact D.r.isSemisimpleRepresentation_of_comp_subtype C
 
 end TauCeti.WeilDeligneParameter

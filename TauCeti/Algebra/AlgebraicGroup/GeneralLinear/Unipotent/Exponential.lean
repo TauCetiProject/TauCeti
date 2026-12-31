@@ -89,8 +89,8 @@ theorem exists_iterate_leftInvariantDerivation_eq_zero (hX : IsNilpotent (tangen
     refine ⟨m, ?_⟩
     rw [iterate_leftInvariantDerivation_genericMatrix, hm]
     simp
-  · refine Bialgebra.exists_iterate_leftInvariantDerivation_eq_zero_of_isGroupLikeElem d
-      (determinantGroupLike R n).isGroupLikeElem_val.antipode ?_
+  · refine (Bialgebra.exists_iterate_leftInvariantDerivation_eq_zero_iff_of_isGroupLikeElem d
+      (determinantGroupLike R n).isGroupLikeElem_val.antipode).2 ?_
     rw [Derivation.apply_antipode, map_neg]
     refine IsNilpotent.neg ?_
     simpa only [trace_tangentMatrix, Bialgebra.CounitAlgebra.algEquivSelf_apply] using

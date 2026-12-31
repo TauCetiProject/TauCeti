@@ -203,11 +203,38 @@ theorem basePointsRepresentation_adjoint_expPoint_eq_expAd
       expAd x hx.exists_pow_apply_eq_zero y := by
   rw [expAd_apply x hx y, basePointsRepresentation_adjoint_expPoint hd hx]
 
+omit [Algebra ℚ H] in
+/-- Let `y` be an `ad`-nilpotent element of the Lie algebra of a closed subgroup, and suppose that
+its left-invariant derivation is locally nilpotent. Then `exp (ad y)` is the adjoint action of an
+`R`-point of that subgroup. -/
+theorem generalLinearEquiv_symm_expAd_mem_map_quotientPointsSubgroup
+    [Algebra ℚ R] [LieAlgebra ℚ (Module.Dual R (Bialgebra.CotangentSpace R H))]
+    {y : Module.Dual R (Bialgebra.CotangentSpace R H)} {J : HopfIdeal R H}
+    (hy : IsNilpotent (LieAlgebra.ad R (Module.Dual R (Bialgebra.CotangentSpace R H)) y))
+    (hd : ∀ a : H, ∃ n, (Bialgebra.leftInvariantDerivation
+      (Derivation.cotangentDualLieEquiv (R := R) (H := H) y))^[n] a = 0)
+    (hyJ : Derivation.cotangentDualLieEquiv (R := R) (H := H) y ∈ J.lieSubalgebra (B := R)) :
+    (LinearMap.GeneralLinearGroup.generalLinearEquiv R
+        (Module.Dual R (Bialgebra.CotangentSpace R H))).symm
+        (expAd y hy.exists_pow_apply_eq_zero).toLinearEquiv ∈
+      (CommHopfAlgCat.quotientPointsSubgroup (_root_.CommHopfAlgCat.of R H) J
+        (CommAlgCat.of R R)).map
+          (Comodule.basePointsRepresentation (R := R) (H := H)
+            (Module.Dual R (Bialgebra.CotangentSpace R H))).toHomUnits := by
+  let : Algebra ℚ H := ((algebraMap R H).comp (algebraMap ℚ R)).toAlgebra
+  refine ⟨toConv (Bialgebra.expPoint (Derivation.cotangentDualLieEquiv (R := R) (H := H) y) hd),
+    J.toConv_expPoint_mem_quotientPointsSubgroup hyJ hd, ?_⟩
+  apply (LinearMap.GeneralLinearGroup.generalLinearEquiv R
+    (Module.Dual R (Bialgebra.CotangentSpace R H))).injective
+  rw [MulEquiv.apply_symm_apply]
+  refine LinearEquiv.ext fun z ↦ ?_
+  simpa using basePointsRepresentation_adjoint_expPoint_eq_expAd hd hy z
+
 end General
 
 section KerInfRange
 
-variable {k : Type u} {H : Type v} [Field k] [CharZero k] [CommRing H] [HopfAlgebra k H]
+variable {k : Type u} {H : Type v} [Field k] [CharZero k] [CommRing H] [_root_.Bialgebra k H]
 
 /-- **Every element of `ker (ad e) ⊓ [e, 𝔤]` has a locally nilpotent left-invariant derivation.**
 No Killing or reductivity hypothesis is required: Jacobson's lemma shows nilpotence on every
@@ -226,7 +253,7 @@ theorem exists_iterate_leftInvariantDerivation_eq_zero_of_mem_ker_inf_range
     ((Comodule.differential (R := k) (H := H) (M := N)).comp
       (Derivation.cotangentDualLieEquiv (R := k) (H := H)).toLieHom) hy
 
-/-- The nilpositive element of an `sl₂` triple in the Lie algebra of an affine group has a locally
+/-- The nilpositive element of an `sl₂` triple in the Lie algebra of an affine monoid has a locally
 nilpotent left-invariant derivation. -/
 theorem _root_.IsSl2Triple.exists_iterate_leftInvariantDerivation_e_eq_zero
     {h e f : Derivation k H (Bialgebra.CounitAlgebra k H k)} (t : IsSl2Triple h e f) (x : H) :
@@ -245,32 +272,6 @@ section ExpAdSubgroup
 
 variable {k : Type u} {H : Type u} [Field k] [CharZero k] [CommRing H] [HopfAlgebra k H]
   [Module.Finite k (Bialgebra.CotangentSpace k H)]
-
-/-- Let `y` be an `ad`-nilpotent element of the Lie algebra of a closed subgroup, and suppose that
-its left-invariant derivation is locally nilpotent. Then `exp (ad y)` is the adjoint action of a
-rational point of that subgroup. -/
-theorem generalLinearEquiv_symm_expAd_mem_map_quotientPointsSubgroup
-    [LieAlgebra ℚ (Module.Dual k (Bialgebra.CotangentSpace k H))]
-    {y : Module.Dual k (Bialgebra.CotangentSpace k H)} {J : HopfIdeal k H}
-    (hy : IsNilpotent (LieAlgebra.ad k (Module.Dual k (Bialgebra.CotangentSpace k H)) y))
-    (hd : ∀ a : H, ∃ n, (Bialgebra.leftInvariantDerivation
-      (Derivation.cotangentDualLieEquiv (R := k) (H := H) y))^[n] a = 0)
-    (hyJ : Derivation.cotangentDualLieEquiv (R := k) (H := H) y ∈ J.lieSubalgebra (B := k)) :
-    (LinearMap.GeneralLinearGroup.generalLinearEquiv k
-        (Module.Dual k (Bialgebra.CotangentSpace k H))).symm
-        (expAd y hy.exists_pow_apply_eq_zero).toLinearEquiv ∈
-      (CommHopfAlgCat.quotientPointsSubgroup (_root_.CommHopfAlgCat.of k H) J
-        (CommAlgCat.of k k)).map
-          (Comodule.basePointsRepresentation (R := k) (H := H)
-            (Module.Dual k (Bialgebra.CotangentSpace k H))).toHomUnits := by
-  let : Algebra ℚ H := ((algebraMap k H).comp (algebraMap ℚ k)).toAlgebra
-  refine ⟨toConv (Bialgebra.expPoint (Derivation.cotangentDualLieEquiv (R := k) (H := H) y) hd),
-    J.toConv_expPoint_mem_quotientPointsSubgroup hyJ hd, ?_⟩
-  apply (LinearMap.GeneralLinearGroup.generalLinearEquiv k
-    (Module.Dual k (Bialgebra.CotangentSpace k H))).injective
-  rw [MulEquiv.apply_symm_apply]
-  refine LinearEquiv.ext fun z ↦ ?_
-  simpa using basePointsRepresentation_adjoint_expPoint_eq_expAd hd hy z
 
 /-- **Kostant's subgroup `expAdSubgroup k e` lies in the adjoint image of any closed subgroup whose
 Lie algebra contains `Lie(C_G(e))`.** -/

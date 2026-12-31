@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Semisimple
 public import Mathlib.RepresentationTheory.Semisimple
 public import TauCeti.RepresentationTheory.Subrepresentation
+import Mathlib.GroupTheory.Perm.Basic
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Basis.Triangular
 import TauCeti.RepresentationTheory.AsModule
@@ -171,19 +172,16 @@ theorem Representation.isSemisimpleRepresentation_of_forall_exists_eq_zpow {G : 
       ((Submodule.add_mem_iff_left T (hT ht)).1 hv)
     rw [h0, zero_add]
     exact Submodule.mem_map_of_mem ht
-  have hz (n : ℤ) : ∀ v ∈ T, ρ (g₀ ^ n) v ∈ T := by
-    induction n with
-    | zero => intro v hv; rwa [zpow_zero, map_one, one_apply_eq_self]
-    | succ n ih =>
-      intro v hv
-      rw [zpow_add_one, map_mul, mul_apply_eq_comp]
-      exact ih _ (hT hv)
-    | pred n ih =>
-      intro v hv
-      obtain ⟨u, hu, rfl⟩ := hmap hv
-      rw [zpow_sub_one, map_mul, mul_apply_eq_comp, Representation.inv_self_apply]
-      exact ih u hu
-  exact ⟨⟨T, fun g v hv ↦ by obtain ⟨n, hn⟩ := h g; exact hn ▸ hz n v hv⟩,
+  -- Hence so do all integer powers of `ρ g₀`, as permutations of `V`.
+  let π := (MulAction.toPermHom (Module.End k V)ˣ V).comp ρ.toHomUnits
+  have hπ (g : G) : ⇑(π g) = ρ g := rfl
+  have hbij : Set.BijOn (π g₀) T T := by
+    rw [hπ]
+    exact ⟨hT, (ρ.apply_bijective g₀).injective.injOn, hmap⟩
+  have hz (n : ℤ) : Set.MapsTo (ρ (g₀ ^ n)) T T := by
+    rw [← hπ, map_zpow]
+    exact (hbij.perm_zpow n).mapsTo
+  exact ⟨⟨T, fun g v hv ↦ by obtain ⟨n, hn⟩ := h g; exact hn ▸ hz n hv⟩,
     Subrepresentation.isCompl_toSubmodule.1 hST⟩
 
 /-- **The dual of a finite-dimensional semisimple representation is semisimple.** A
