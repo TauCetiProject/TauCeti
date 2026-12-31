@@ -43,9 +43,10 @@ large real point, and Lerch's uniqueness theorem applies.
 * `TauCeti.hasLaplace_circleIntegral_cexp_mul_smul`: the Laplace transform of
   `t ↦ ∮ u in C(c, R), e^{tu} • F u` at `s` is `∮ u in C(c, R), (s - u)⁻¹ • F u` when `s` lies to
   the right of the circle.
-* `TauCeti.ae_eq_sum_circleIntegral_of_hasLaplace`: inversion by residues almost everywhere.
-* `TauCeti.eq_sum_circleIntegral_of_hasLaplace`: inversion by residues at a point of right
-  continuity.
+* `Filter.Eventually.ae_eq_sum_circleIntegral_of_hasLaplace`: inversion by residues almost
+  everywhere.
+* `Filter.Eventually.eq_sum_circleIntegral_of_hasLaplace`: inversion by residues at a point of
+  right continuity.
 
 ## References
 
@@ -102,8 +103,9 @@ theorem hasLaplace_circleIntegral_cexp_mul_smul (F : ℂ → E) {c s : ℂ} {R :
     simp only [smul_smul, ← Complex.exp_add]
     congr 2
     ring
-  have hint := integrable_prod_cexp_neg_sub_mul_smul
-    (continuous_circleMap c R).measurable.aemeasurable (.of_forall hre) hs hG
+  have hint :=
+    (continuous_circleMap c R).measurable.aemeasurable.integrable_prod_cexp_neg_sub_mul_smul
+      (.of_forall hre) hs hG
   refine .intro ?_ ?_
   · simpa only [hlap] using hint.integral_prod_left
   · rw [integral_congr_ae (.of_forall hlap), hcirc, integral_integral_swap
@@ -121,7 +123,7 @@ absolutely at every large real `x`, with the value `F x`, let `F` be holomorphic
 `Z`, and let `F s → 0` as `s → ∞`. If the closed discs of radius `r > 0` about the points of `Z` are
 pairwise disjoint, then for almost every `t > 0` the value `f t` is the sum over `Z` of the residues
 of `e^{ts} F(s)`, written as circle integrals of radius `r`. -/
-theorem ae_eq_sum_circleIntegral_of_hasLaplace
+theorem _root_.Filter.Eventually.ae_eq_sum_circleIntegral_of_hasLaplace
     (hf : ∀ᶠ x : ℝ in atTop, HasLaplace f x (F x))
     (hF : DifferentiableOn ℂ F (↑Z)ᶜ) (hlim : Tendsto F (Bornology.cobounded ℂ) (𝓝 0))
     (hr : 0 < r) (hZ : (Z : Set ℂ).PairwiseDisjoint fun w ↦ closedBall w r) :
@@ -155,7 +157,7 @@ real `x`, with the value `F x`, let `F` be holomorphic off a finite set `Z`, and
 the closed discs of radius `r > 0` about the points of `Z` be pairwise disjoint. If `f` is
 continuous from the right at `t ≥ 0`, then `f t` is the sum over `Z` of the residues of
 `e^{ts} F(s)`, written as circle integrals of radius `r`. -/
-theorem eq_sum_circleIntegral_of_hasLaplace {t : ℝ}
+theorem _root_.Filter.Eventually.eq_sum_circleIntegral_of_hasLaplace {t : ℝ}
     (hf : ∀ᶠ x : ℝ in atTop, HasLaplace f x (F x))
     (hF : DifferentiableOn ℂ F (↑Z)ᶜ) (hlim : Tendsto F (Bornology.cobounded ℂ) (𝓝 0))
     (hr : 0 < r) (hZ : (Z : Set ℂ).PairwiseDisjoint fun w ↦ closedBall w r) (ht : 0 ≤ t)
@@ -179,7 +181,7 @@ theorem eq_sum_circleIntegral_of_hasLaplace {t : ℝ}
     continuous_finsetSum _ fun w hw ↦ (hcont w hw).const_smul _
   -- the two sides agree on a dense subset of `(t, ∞)`
   have hdense := Measure.dense_of_ae ((ae_restrict_iff' measurableSet_Ioi).1
-    (ae_eq_sum_circleIntegral_of_hasLaplace hf hF hlim hr hZ))
+    (hf.ae_eq_sum_circleIntegral_of_hasLaplace hF hlim hr hZ))
   refine tendsto_nhds_unique_of_frequently_eq hft hsum.continuousWithinAt ?_
   exact ((hdense.frequently_mem_nhdsWithin isOpen_Ioi).and_eventually
     eventually_mem_nhdsWithin).mono fun u hu ↦ hu.1 (ht.trans_lt hu.2)

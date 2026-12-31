@@ -29,7 +29,7 @@ functions weighted by the complex exponential kernel `t ↦ Complex.exp (-s * t)
 * `TauCeti.integrable_cexp_neg_mul_smul_of_re_le`: for a measure supported on `[0, ∞)`,
   integrability of `t ↦ exp (-s₀ * t) • f t` implies integrability of `t ↦ exp (-s * t) • f t`
   whenever `s₀.re ≤ s.re`.
-* `TauCeti.integrable_prod_cexp_neg_sub_mul_smul`: product integrability for a.e. measurable
+* `AEMeasurable.integrable_prod_cexp_neg_sub_mul_smul`: product integrability for a.e. measurable
   exponential rates with real parts uniformly below `Re s` a.e. and an integrable density.
 * `TauCeti.norm_cexp_neg_mul_smul_le_mul_exp`: a pointwise exponential bound on the integrand.
 * `TauCeti.integrable_cexp_neg_mul_smul_of_norm_le_mul_exp`: the integrand is integrable on
@@ -114,7 +114,8 @@ open Complex
 /-- The double integrand for the Laplace transform of a superposition of the exponentials
 `t ↦ e^{t u(θ)}` is integrable if `u` is a.e. measurable, `Re u(θ) ≤ a` almost everywhere,
 `a < Re s` and the density `G` is integrable with respect to the parameter measure `ν`. -/
-theorem integrable_prod_cexp_neg_sub_mul_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+theorem _root_.AEMeasurable.integrable_prod_cexp_neg_sub_mul_smul
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
     {α : Type*} [MeasurableSpace α] {ν : Measure α} {u : α → ℂ} {G : α → E}
     {a : ℝ} {s : ℂ} (hu : AEMeasurable u ν) (hua : ∀ᵐ θ ∂ν, (u θ).re ≤ a) (hs : a < s.re)
     (hG : Integrable G ν) :
