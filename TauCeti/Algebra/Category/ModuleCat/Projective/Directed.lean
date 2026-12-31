@@ -16,9 +16,11 @@ import Mathlib.Algebra.Ring.Shrink
 import Mathlib.RingTheory.Finiteness.Basic
 import Mathlib.SetTheory.Cardinal.Arithmetic
 import TauCeti.Algebra.Category.ModuleCat.Equivalence
+import TauCeti.Algebra.Category.ModuleCat.Subobject
 import TauCeti.Algebra.Homology.Ext.Equivalence
 import TauCeti.CategoryTheory.Preadditive.ModCat.Projective.Directed.Dimension
 import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj.Basic
+import TauCeti.CategoryTheory.Subobject.Equivalence
 import TauCeti.Order.CompactlyGenerated
 
 /-!
@@ -83,10 +85,7 @@ private lemma aleph_le_of_iSup_fg_eq_top {A : Type u} [Ring A] {M : Type v}
               le_of_lt (by have : Finite (s a) := (hs a).1.to_subtype; exact mk_lt_aleph0 (s a)))
         _ = #α := by rw [mul_eq_max hfin le_rfl, max_eq_left hfin]
         _ < κ := hlt
-  have hsr : (⊤ : Submodule A M).spanRank ≤ #t := by
-    rw [Submodule.spanRank]
-    exact ciInf_le' (fun u : {u : Set M // Submodule.span A u = ⊤} ↦ #u.val) ⟨t, hspan⟩
-  exact (hsr.trans_lt ht_lt).not_ge hcard
+  exact ((hspan ▸ Submodule.spanRank_span_le_card t).trans_lt ht_lt).not_ge hcard
 
 /-- The subobject of `E.functor.obj (ModuleCat.of A M)` represented by multiplication by `x`
 corresponds to the cyclic submodule `A ∙ x`. -/
@@ -100,27 +99,16 @@ private lemma mk_yoneda_toSpanSingleton_eq {A M : Type v} [Ring A] [AddCommGroup
         (ModuleCat.ofHom (LinearMap.toSpanSingleton A M x))) =
       (moduleCatEquivModCat.{v} A).submoduleOrderIsoSubobject (ModuleCat.of A M) (A ∙ x) := by
   let E := moduleCatEquivModCat.{v} A
-  let rMap := LinearMap.rangeRestrict (LinearMap.toSpanSingleton A M x)
-  let g := ModuleCat.ofHom rMap
-  have hrange : LinearMap.range (LinearMap.toSpanSingleton A M x) = A ∙ x :=
-    LinearMap.range_toSpanSingleton x
-  have : Mono g := (ModuleCat.mono_iff_injective _).2 fun a b hab ↦
-    (ModuleCat.mono_iff_injective _).1 hl (congrArg Subtype.val hab)
-  have : Epi g := (ModuleCat.epi_iff_surjective _).2 (LinearMap.surjective_rangeRestrict _)
-  have : IsIso g := isIso_of_mono_of_epi g
-  let eEq : ModuleCat.of A (LinearMap.range (LinearMap.toSpanSingleton A M x)) ≅
-      ModuleCat.of A (A ∙ x) :=
-    LinearEquiv.toModuleIso (LinearEquiv.ofEq _ _ hrange)
-  let e : (ModCat.yoneda (SingleObj Aᵐᵒᵖ)).obj (SingleObj.star Aᵐᵒᵖ) ≅
-      E.functor.obj (ModuleCat.of A (A ∙ x)) :=
-    (moduleCatEquivModCatSelfIso.{v} A).symm ≪≫ E.functor.mapIso (asIso g) ≪≫ E.functor.mapIso eEq
+  let f := ModuleCat.ofHom (LinearMap.toSpanSingleton A M x)
+  have h : Subobject.mk ((moduleCatEquivModCatSelfIso.{v} A).inv ≫ E.functor.map f) =
+      Subobject.mk (E.functor.map f) :=
+    Subobject.mk_eq_mk_of_comm _ _ (moduleCatEquivModCatSelfIso.{v} A).symm rfl
   have : Mono (ModuleCat.ofHom (A ∙ x).subtype) :=
     (ModuleCat.mono_iff_injective _).2 Subtype.val_injective
-  rw [E.submoduleOrderIsoSubobject_apply]
-  refine Subobject.mk_eq_mk_of_comm _ _ e ?_
-  dsimp only [e, Iso.trans_hom, Iso.symm_hom, Functor.mapIso_hom, asIso_hom, Category.assoc]
-  rw [Category.assoc, ← Functor.map_comp, ← Functor.map_comp]
-  rfl
+  rw [h, E.submoduleOrderIsoSubobject_apply, ← E.subobjectOrderIso_mk, ← E.subobjectOrderIso_mk]
+  refine congrArg _ ((ModuleCat.subobjectModule _).injective ?_)
+  rw [ModuleCat.subobjectModule_mk, ModuleCat.subobjectModule_mk, ModuleCat.hom_ofHom,
+    ModuleCat.hom_ofHom, LinearMap.range_toSpanSingleton, Submodule.range_subtype]
 
 /-- Under `[NoZeroSMulDivisors A M]`, any morphism `r` making `Hom(-, r) ≫ φ y = φ x` is epi
 in `SingleObj Aᵐᵒᵖ`. -/
@@ -138,30 +126,16 @@ private lemma epi_of_yoneda_toSpanSingleton_comp_eq
     Epi r := by
   let b : A := MulOpposite.unop r
   have hsmul : b • y = x := by
-    let X₀ := Opposite.op (SingleObj.star Aᵐᵒᵖ)
-    let ψ (m : M) := (moduleCatEquivModCatSelfIso.{v} A).inv ≫
-      (moduleCatEquivModCat.{v} A).functor.map (ModuleCat.ofHom (LinearMap.toSpanSingleton A M m))
     have hψ (m : M) (u : Aᵐᵒᵖ) :
-        ((ψ m).hom.app X₀).hom u = MulOpposite.unop u • m := by
-      have hu : ConcreteCategory.hom (X := (preadditiveYoneda.obj (SingleObj.star Aᵐᵒᵖ)).obj X₀)
-          (Y := AddCommGrpCat.of A) ((moduleCatEquivModCatSelfIso.{v} A).inv.hom.app X₀) u =
-          MulOpposite.unop u :=
-        moduleCatEquivModCatSelfIso_inv_hom_app_hom_apply A X₀ u
-      exact (congrArg (LinearMap.toSpanSingleton A M m) hu).trans
-        (LinearMap.toSpanSingleton_apply A M m (MulOpposite.unop u))
-    have hL : (((ModCat.yoneda (SingleObj Aᵐᵒᵖ)).map r ≫ ψ y).hom.app X₀).hom
-        (MulOpposite.op (1 : A)) = b • y := by
-      change ((ψ y).hom.app X₀).hom (MulOpposite.op (1 : A) ≫ r) = b • y
-      have hr1 : ((MulOpposite.op (1 : A) :
-          SingleObj.star Aᵐᵒᵖ ⟶ SingleObj.star Aᵐᵒᵖ) ≫ r : Aᵐᵒᵖ) = r :=
-        Category.id_comp r
-      rw [hr1, hψ y]
-    have hR : ((ψ x).hom.app X₀).hom (MulOpposite.op (1 : A)) = x := by
-      rw [hψ x]; exact one_smul A x
-    have happ := congrArg (fun f : (ModCat.yoneda (SingleObj Aᵐᵒᵖ)).obj (SingleObj.star Aᵐᵒᵖ) ⟶
-        (moduleCatEquivModCat.{v} A).functor.obj (ModuleCat.of A M) ↦
-      (f.hom.app X₀).hom (MulOpposite.op (1 : A))) hr
-    exact hL.symm.trans (happ.trans hR)
+        (((moduleCatEquivModCatSelfIso.{v} A).inv ≫ (moduleCatEquivModCat.{v} A).functor.map
+          (ModuleCat.ofHom (LinearMap.toSpanSingleton A M m))).hom.app
+            (Opposite.op (SingleObj.star Aᵐᵒᵖ))).hom u = MulOpposite.unop u • m :=
+      congrArg (LinearMap.toSpanSingleton A M m)
+        (moduleCatEquivModCatSelfIso_inv_hom_app_hom_apply A _ u)
+    have h := congrArg ModCat.yonedaHomEquiv hr
+    rw [ModCat.yonedaHomEquiv_comp, ModCat.yonedaHomEquiv_yoneda_map,
+      ModCat.yonedaHomEquiv_apply] at h
+    exact (hψ y r).symm.trans (h.trans ((hψ x _).trans (one_smul A x)))
   have hb : b ≠ 0 := fun hb0 ↦ hx0 (by rw [← hsmul, hb0, zero_smul])
   refine ⟨fun {Z} s₁ s₂ hs ↦ ?_⟩
   let c : A := MulOpposite.unop s₁ - MulOpposite.unop s₂
@@ -225,31 +199,6 @@ private theorem not_hasProjectiveDimensionLE_of_chain_span_singleton_of_sameUniv
     (fun {x y} r hr ↦ epi_of_yoneda_toSpanSingleton_comp_eq x.property.2 y.property.2 r hr) hcard'
     ((E.hasProjectiveDimensionLT_functor_obj_iff (ModuleCat.of A M) (n + 1)).2 hpd)
 
-/-- Restricting scalars along a ring equivalence does not change the underlying set of a span. -/
-private lemma span_compHom_ringEquiv_coe {A : Type u} [Ring A] {B : Type v} [Ring B]
-    {M : Type v} [AddCommGroup M] [Module A M] (e : B ≃+* A) (t : Set M) :
-    let _ : Module B M := Module.compHom M e.toRingHom
-    (Submodule.span B t : Set M) = (Submodule.span A t : Set M) := by
-  let _ : Module B M := Module.compHom M e.toRingHom
-  ext m
-  change m ∈ Submodule.span B t ↔ m ∈ Submodule.span A t
-  constructor
-  · intro hm
-    induction hm using Submodule.span_induction with
-    | mem x hx => exact Submodule.subset_span hx
-    | zero => exact Submodule.zero_mem _
-    | add _ _ _ _ h1 h2 => exact add_mem h1 h2
-    | smul r _ _ h1 => exact Submodule.smul_mem _ (e r) h1
-  · intro hm
-    induction hm using Submodule.span_induction with
-    | mem x hx => exact Submodule.subset_span hx
-    | zero => exact Submodule.zero_mem _
-    | add _ _ _ _ h1 h2 => exact add_mem h1 h2
-    | smul r y _ h1 =>
-      have hsm : (e.symm r) • y = r • y := by
-        change e (e.symm r) • y = r • y; rw [e.apply_symm_apply]
-      rw [← hsm]; exact Submodule.smul_mem _ (e.symm r) h1
-
 /-- **Osofsky's Theorem 7.4 / Jategaonkar's Theorem 4.9 (lower bound)**: let `M` be a left
 `A`-module with no nonzero scalar zero divisors, generated by a set `s` whose cyclic submodules
 are totally ordered by inclusion. If `M` cannot be generated by fewer than `ℵₙ` elements, then
@@ -274,21 +223,24 @@ theorem not_hasProjectiveDimensionLE_of_chain_span_singleton
   have : NoZeroSMulDivisors (Shrink.{v} A) M :=
     ⟨fun {a m} h ↦ (eq_zero_or_eq_zero_of_smul_eq_zero (show eR a • m = 0 from h)).imp
       (fun ha ↦ eR.injective (ha.trans eR.map_zero.symm)) id⟩
-  have hspan_top_eq (t : Set M) :
-      Submodule.span (Shrink.{v} A) t = ⊤ ↔ Submodule.span A t = ⊤ := by
-    simp only [← SetLike.coe_set_eq, Submodule.top_coe, span_compHom_ringEquiv_coe eR t]
-  have hcard' : ℵ_ n ≤ (⊤ : Submodule (Shrink.{v} A) M).spanRank := by
-    have hsr : (⊤ : Submodule (Shrink.{v} A) M).spanRank = (⊤ : Submodule A M).spanRank := by
-      simp only [Submodule.spanRank]
-      exact Equiv.iInf_congr (Equiv.subtypeEquivRight fun t ↦ hspan_top_eq t) fun _ ↦ rfl
-    rwa [hsr]
+  have := RingHomInvPair.of_ringEquiv eR
+  have := RingHomInvPair.of_ringEquiv_symm eR
+  let ι : M ≃ₛₗ[(eR : Shrink.{v} A →+* A)] M :=
+    { AddEquiv.refl M with map_smul' := fun _ _ ↦ rfl }
+  have hmap (t : Set M) : (Submodule.span (Shrink.{v} A) t).map ι.toLinearMap =
+      Submodule.span A t := by
+    rw [Submodule.map_span]; exact congrArg _ (Set.image_id t)
+  have hinj := Submodule.map_injective_of_injective (f := ι.toLinearMap) ι.injective
+  have hspan' : Submodule.span (Shrink.{v} A) s = ⊤ := hinj <| by
+    rw [hmap, hspan, Submodule.map_top, LinearEquiv.range]
+  have hcard' : ℵ_ n ≤ (⊤ : Submodule (Shrink.{v} A) M).spanRank :=
+    hcard.trans_eq (Submodule.spanRank_eq_of_equiv ι).symm
   have hchain' : ∀ x ∈ s, ∀ y ∈ s,
       (Shrink.{v} A) ∙ x ≤ (Shrink.{v} A) ∙ y ∨ (Shrink.{v} A) ∙ y ≤ (Shrink.{v} A) ∙ x := by
-    intro x hx y hy
-    simpa only [← SetLike.coe_subset_coe, span_compHom_ringEquiv_coe eR] using hchain x hx y hy
+    simpa only [← hmap, Submodule.map_le_map_iff_of_injective ι.injective] using hchain
   intro hpd
   exact not_hasProjectiveDimensionLE_of_chain_span_singleton_of_sameUniv
-    ((hspan_top_eq s).2 hspan) hchain' hcard'
+    hspan' hchain' hcard'
     (((ModuleCat.restrictScalarsEquivalenceOfRingEquiv eR).hasProjectiveDimensionLT_functor_obj_iff
       (ModuleCat.of A M) (n + 1)).2 hpd)
 
@@ -300,21 +252,9 @@ theorem succ_le_projectiveDimension_of_chain_span_singleton
     [NoZeroSMulDivisors A M] {s : Set M} (hspan : Submodule.span A s = ⊤)
     (hchain : ∀ x ∈ s, ∀ y ∈ s, A ∙ x ≤ A ∙ y ∨ A ∙ y ≤ A ∙ x)
     {n : ℕ} (hcard : ℵ_ n ≤ (⊤ : Submodule A M).spanRank) :
-    ((n + 1 : ℕ) : WithBot ℕ∞) ≤ projectiveDimension (ModuleCat.of A M) := by
-  by_contra hlt
-  push Not at hlt
-  have hle : projectiveDimension (ModuleCat.of A M) ≤ (n : WithBot ℕ∞) := by
-    cases hd : projectiveDimension (ModuleCat.of A M) with
-    | bot => exact bot_le
-    | coe d =>
-      rw [hd] at hlt
-      cases d with
-      | top => simp at hlt
-      | coe k =>
-        have hk : k < n + 1 := by exact_mod_cast hlt
-        exact_mod_cast Nat.lt_succ_iff.mp hk
-  exact not_hasProjectiveDimensionLE_of_chain_span_singleton hspan hchain hcard
-    ((projectiveDimension_le_iff _ n).1 hle)
+    ((n + 1 : ℕ) : WithBot ℕ∞) ≤ projectiveDimension (ModuleCat.of A M) :=
+  (projectiveDimension_ge_iff _ (n + 1)).2
+    (not_hasProjectiveDimensionLE_of_chain_span_singleton hspan hchain hcard)
 
 /-- **Osofsky's Theorem 7.4 / Jategaonkar's Theorem 4.9 (`ℵ_ ω` case)**: if `M` cannot be
 generated by fewer than `ℵ_ ω` elements, then `M` has infinite projective dimension. -/
@@ -324,19 +264,9 @@ theorem projectiveDimension_eq_top_of_chain_span_singleton
     (hchain : ∀ x ∈ s, ∀ y ∈ s, A ∙ x ≤ A ∙ y ∨ A ∙ y ≤ A ∙ x)
     (hcard : ℵ_ Ordinal.omega0 ≤ (⊤ : Submodule A M).spanRank) :
     projectiveDimension (ModuleCat.of A M) = ⊤ := by
-  refine eq_top_iff.mpr (le_of_forall_lt fun d hd ↦ ?_)
-  cases d with
-  | bot =>
-    have h0 := succ_le_projectiveDimension_of_chain_span_singleton hspan hchain (n := 0)
-      ((aleph_le_aleph.mpr zero_le).trans hcard)
-    exact (WithBot.bot_lt_coe _).trans_le h0
-  | coe d =>
-    cases d with
-    | top => exact (lt_irrefl _ hd).elim
-    | coe n =>
-      have hn := succ_le_projectiveDimension_of_chain_span_singleton hspan hchain (n := n)
-        ((aleph_le_aleph.mpr (Ordinal.natCast_lt_omega0 n).le).trans hcard)
-      exact (by exact_mod_cast Nat.lt_succ_self n :
-        ((n : WithBot ℕ∞) < ((n + 1 : ℕ) : WithBot ℕ∞))).trans_le hn
+  by_contra h
+  obtain ⟨n, hn⟩ := (projectiveDimension_ne_top_iff _).1 h
+  exact not_hasProjectiveDimensionLE_of_chain_span_singleton hspan hchain
+    ((aleph_le_aleph.mpr (Ordinal.natCast_lt_omega0 n).le).trans hcard) hn
 
 end TauCeti
