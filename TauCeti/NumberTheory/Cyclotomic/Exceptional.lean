@@ -44,6 +44,8 @@ fields (a real place, a totally real intersection with `ℚ(μ_{2^∞})`, an odd
   extension has noncyclic Galois group.
 * `TauCeti.IsExceptional.exists_apply_eq_inv`: over an exceptional field, every two-power
   cyclotomic extension has an automorphism inverting the roots of unity.
+* `TauCeti.IsExceptional.exists_apply_eq_inv_and_mem_range_of_apply_eq`: over an exceptional field
+  `F`, the nontrivial automorphism of `F(μ₄) / F` inverts the two-power roots of unity of `F(μ₄)`.
 * `TauCeti.IsExceptional.of_extension`: exceptionality descends from an extension to its base.
 * `TauCeti.IsExceptional.of_irreducible_cyclotomic`, `TauCeti.IsExceptional.rat`: a field over
   which `Φ_{2^ν}` is irreducible for some `ν ≥ 3` is exceptional; so is `ℚ`.
@@ -114,6 +116,59 @@ theorem exists_apply_eq_inv (h : IsExceptional F) (ν : ℕ) (L : Type*) [Field 
   obtain ⟨μ, hμ, hνμ⟩ := (h.eventually_not_isCyclic.and (eventually_ge_atTop ν)).exists
   exact IsCyclotomicExtension.exists_apply_eq_inv_of_dvd F (pow_dvd_pow 2 hνμ) _ L
     ((IsCyclotomicExtension.not_isCyclic_aut_two_pow_iff F _).1 hμ).1
+
+/-- **The involution of `F(μ₄)`.** Over an exceptional field `F`, let `E` be a fourth cyclotomic
+extension of `F`. For every `ν` there is an automorphism `ρ` of `E / F` that inverts the `2 ^ ν`-th
+roots of unity of `E` and whose fixed points lie in `F`.
+
+As `-1` is not a square in `F`, the extension `E / F` has degree two and `ρ` is its nontrivial
+automorphism. The roots of unity of `E` can have larger two-power order than four: for
+`F = ℚ(√2)`, `E = ℚ(μ₈)`, and `ρ` inverts all of its eighth roots of unity. -/
+theorem exists_apply_eq_inv_and_mem_range_of_apply_eq (h : IsExceptional F) (ν : ℕ) (E : Type*)
+    [Field E] [Algebra F E] [IsCyclotomicExtension {4} F E] :
+    ∃ ρ : Gal(E/F), (∀ ζ : E, ζ ^ 2 ^ ν = 1 → ρ ζ = ζ⁻¹) ∧
+      ∀ z : E, ρ z = z → z ∈ Set.range (algebraMap F E) := by
+  have := h.charZero
+  have : CharZero E := charZero_of_injective_algebraMap (algebraMap F E).injective
+  -- Restrict an automorphism of `L = E(μ_{2 ^ (ν + 2)}) = F(μ_{2 ^ (ν + 2)})` inverting its
+  -- `2 ^ (ν + 2)`-th roots of unity.
+  let L := CyclotomicField (2 ^ (ν + 2)) E
+  have : IsCyclotomicExtension {2 ^ (ν + 2)} F L := by
+    have hL := IsCyclotomicExtension.trans F E L (S := {4}) (T := {2 ^ (ν + 2)})
+      (algebraMap E L).injective
+    rw [Set.union_comm] at hL
+    exact (IsCyclotomicExtension.iff_union_of_dvd (S := {2 ^ (ν + 2)}) (n := 4) F L
+      ⟨_, rfl, by positivity, Dvd.intro_left (2 ^ ν) (by ring)⟩).2 hL
+  obtain ⟨σ, hσ⟩ := h.exists_apply_eq_inv (ν + 2) L
+  have : IsGalois F E := IsCyclotomicExtension.isGalois {4} F E
+  let ρ := σ.restrictNormal E
+  have hρ : ∀ ζ : E, ζ ^ 2 ^ (ν + 2) = 1 → ρ ζ = ζ⁻¹ := fun ζ hζ ↦
+    (algebraMap E L).injective <| by
+      rw [AlgEquiv.restrictNormal_commutes, hσ _ (by rw [← map_pow, hζ, map_one]), map_inv₀]
+  refine ⟨ρ, fun ζ hζ ↦ hρ ζ (by rw [pow_add, pow_mul, hζ, one_pow]), fun z hz ↦ ?_⟩
+  -- `ρ` inverts a primitive fourth root of unity, so it is not the identity, and it generates
+  -- `Gal(E / F)`, which embeds in `(ZMod 4)ˣ`.
+  have hζ4 := IsCyclotomicExtension.zeta_spec 4 F E
+  have hρ1 : ρ ≠ 1 := by
+    intro h1
+    have h4 := hρ _ ((hζ4.pow_eq_one_iff_dvd _).2 (Dvd.intro_left (2 ^ ν) (by ring)))
+    rw [h1, AlgEquiv.one_apply] at h4
+    refine hζ4.pow_ne_one_of_pos_of_lt two_ne_zero (by norm_num) ?_
+    rw [sq]
+    nth_rw 2 [h4]
+    exact mul_inv_cancel₀ (hζ4.ne_zero (by norm_num))
+  have : FiniteDimensional F E := IsCyclotomicExtension.finiteDimensional {4} F E
+  have hcard : Nat.card Gal(E/F) ≤ 2 :=
+    (Nat.card_le_card_of_injective _ (hζ4.autToPow_injective F)).trans (by
+      rw [Nat.card_eq_fintype_card, ZMod.card_units_eq_totient]
+      decide)
+  have htop : Subgroup.zpowers ρ = ⊤ := Subgroup.eq_top_of_le_card _ <| hcard.trans <| by
+    rw [Nat.card_zpowers]
+    have := orderOf_pos ρ
+    have : orderOf ρ ≠ 1 := fun h1 ↦ hρ1 (orderOf_eq_one_iff.1 h1)
+    omega
+  exact (IsGalois.mem_range_algebraMap_iff_fixed z).2 fun τ ↦
+    smul_eq_self_of_mem_zpowers (a := z) (htop ▸ Subgroup.mem_top τ) hz
 
 /-- **Exceptionality descends to the base.** If an extension `E` of `F` is exceptional, so is
 `F`. The converse fails: `ℚ` is exceptional but `ℚ(i)` is not. -/

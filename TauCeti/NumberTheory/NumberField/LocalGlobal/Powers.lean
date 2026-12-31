@@ -35,6 +35,8 @@ Over `ℚ`, the number `16` is an eighth power in `ℚ_p` for every odd `p`, but
 
 * `NumberField.mem_range_powMonoidHom_of_isPrimitiveRoot`: if `μ_n ⊆ K`, an element of `Kˣ` that is
   an `n`-th power in the completions at all finite places outside a finite set is an `n`-th power.
+* `NumberField.map_mem_range_powMonoidHom_of_isPrimitiveRoot`: if `L / K` is an extension of
+  number fields with `μ_n ⊆ L`, the image in `Lˣ` of such an element of `Kˣ` is an `n`-th power.
 * `NumberField.pow_torsionOrder_mem_range_powMonoidHom`: if `x ∈ Kˣ` is an `n`-th power in the
   completions at all finite places outside a finite set, then `x ^ w` is an `n`-th power in `Kˣ`.
 
@@ -105,6 +107,32 @@ theorem mem_range_powMonoidHom_of_isPrimitiveRoot {n : ℕ} [NeZero n] {ζ : K}
     have h := (eq_div_iff (pow_ne_zero p hck)).1 hi
     simpa [mul_pow, ← pow_mul, mul_comm j p] using h
 
+/-- **Local `n`-th powers become global over a field containing `μ_n`.** Let `L / K` be an
+extension of number fields such that `L` contains a primitive `n`-th root of unity, and let `S` be a
+finite set of finite places of `K`. If `x ∈ Kˣ` is an `n`-th power in `K_vˣ` for every finite place
+`v ∉ S`, then the image of `x` is an `n`-th power in `Lˣ`. -/
+theorem map_mem_range_powMonoidHom_of_isPrimitiveRoot {L : Type*} [Field L] [NumberField L]
+    [Algebra K L] {n : ℕ} [NeZero n] {ζ : L} (hζ : IsPrimitiveRoot ζ n)
+    {S : Set (HeightOneSpectrum (𝓞 K))} (hS : S.Finite) {x : Kˣ}
+    (hx : ∀ v ∉ S,
+      Units.map (algebraMap K (v.adicCompletion K)).toMonoidHom x ∈
+        (powMonoidHom n : (v.adicCompletion K)ˣ →* (v.adicCompletion K)ˣ).range) :
+    Units.map (algebraMap K L).toMonoidHom x ∈ (powMonoidHom n : Lˣ →* Lˣ).range := by
+  -- `x` is an `n`-th power in the completions of `L` outside the places above `S`
+  refine mem_range_powMonoidHom_of_isPrimitiveRoot hζ
+    (HeightOneSpectrum.primesAbove_finite (𝓞 K) (𝓞 L) hS) fun w hw ↦ ?_
+  let v : HeightOneSpectrum (𝓞 K) := w.under (𝓞 K)
+  have : w.asIdeal.LiesOver v.asIdeal := Ideal.over_under w.asIdeal
+  obtain ⟨c, hc⟩ := hx v fun h ↦ hw ((HeightOneSpectrum.mem_primesAbove_iff ..).2 h)
+  have hc' : (c : v.adicCompletion K) ^ n = algebraMap K (v.adicCompletion K) (x : K) := by
+    simpa using congrArg Units.val hc
+  have h : algebraMap (v.adicCompletion K) (w.adicCompletion L) c ^ n =
+      algebraMap L (w.adicCompletion L) (algebraMap K L x) := by
+    rw [← map_pow, hc', ← IsScalarTower.algebraMap_apply K (v.adicCompletion K),
+      ← IsScalarTower.algebraMap_apply K L]
+  exact ⟨Units.map (algebraMap (v.adicCompletion K) (w.adicCompletion L)).toMonoidHom c,
+    Units.ext (by simpa using h)⟩
+
 /-- **Everywhere local `n`-th powers of a number field.** Let `w` be the number of roots of unity
 of `K`, and let `S` be a finite set of finite places. If `x ∈ Kˣ` is an `n`-th power in `K_vˣ` for
 every finite place `v ∉ S`, then `x ^ w` is an `n`-th power in `Kˣ`. -/
@@ -116,23 +144,8 @@ theorem pow_torsionOrder_mem_range_powMonoidHom {n : ℕ} [NeZero n]
     x ^ NumberField.Units.torsionOrder K ∈ (powMonoidHom n : Kˣ →* Kˣ).range := by
   let L := CyclotomicField n K
   have : NumberField L := IsCyclotomicExtension.numberField {n} K L
-  -- `x` is an `n`-th power in the completions of `L = K(μ_n)` outside the places above `S`,
-  -- hence in `L`
-  obtain ⟨y, hy⟩ := mem_range_powMonoidHom_of_isPrimitiveRoot
-    (IsCyclotomicExtension.zeta_spec n K L)
-    (HeightOneSpectrum.primesAbove_finite (𝓞 K) (𝓞 L) hS)
-    (x := Units.map (algebraMap K L).toMonoidHom x) fun w hw ↦ by
-      let v : HeightOneSpectrum (𝓞 K) := w.under (𝓞 K)
-      have : w.asIdeal.LiesOver v.asIdeal := Ideal.over_under w.asIdeal
-      obtain ⟨c, hc⟩ := hx v fun h ↦ hw ((HeightOneSpectrum.mem_primesAbove_iff ..).2 h)
-      have hc' : (c : v.adicCompletion K) ^ n = algebraMap K (v.adicCompletion K) (x : K) := by
-        simpa using congrArg Units.val hc
-      have h : algebraMap (v.adicCompletion K) (w.adicCompletion L) c ^ n =
-          algebraMap L (w.adicCompletion L) (algebraMap K L x) := by
-        rw [← map_pow, hc', ← IsScalarTower.algebraMap_apply K (v.adicCompletion K),
-          ← IsScalarTower.algebraMap_apply K L]
-      exact ⟨Units.map (algebraMap (v.adicCompletion K) (w.adicCompletion L)).toMonoidHom c,
-        Units.ext (by simpa using h)⟩
+  obtain ⟨y, hy⟩ := map_mem_range_powMonoidHom_of_isPrimitiveRoot
+    (IsCyclotomicExtension.zeta_spec n K L) hS hx
   obtain ⟨d, hd, ⟨ζ, hζ⟩, z, hz⟩ := TauCeti.exists_pow_eq_pow_of_isCyclotomicExtension
     (n := n) (L := L) (x := (x : K)) (y := (y : L)) (by simpa using congrArg Units.val hy)
   have : NeZero d := ⟨ne_zero_of_dvd_ne_zero (NeZero.ne n) hd⟩
