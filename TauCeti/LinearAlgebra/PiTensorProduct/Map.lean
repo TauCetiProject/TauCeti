@@ -24,6 +24,8 @@ surjective, and that scaling every factor of a tensor map scales it by the produ
 
 * `TauCeti.PiTensorProduct.map_add_map_eq_map_update`: the sum of two tensor maps whose factors
   agree away from one index.
+* `TauCeti.PiTensorProduct.map_update_tprod`: an endomorphism acting in one slot changes only that
+  entry of a pure tensor.
 * `TauCeti.PiTensorProduct.map_of_isEmpty`: a tensor map over an empty index type is the
   identity.
 * `TauCeti.PiTensorProduct.map_map_of_leftInverse`: factorwise left inverses tensor to a left
@@ -56,6 +58,17 @@ theorem map_add_map_eq_map_update [DecidableEq ι] (f g : ∀ i, s i →ₗ[R] t
       PiTensorProduct.map (Function.update f k (f k + g k)) := by
   rw [PiTensorProduct.map_update_add, Function.update_eq_self,
     ← Function.eq_update_iff.2 ⟨rfl, fun i hi ↦ (h i hi).symm⟩]
+
+/-- An endomorphism `f` acting in the slot `j` changes only that entry of a pure tensor. This
+precedes `PiTensorProduct.map_tprod` as a simp lemma, which leaves a family with an update. -/
+@[simp high]
+theorem map_update_tprod [DecidableEq ι] (j : ι) (f : s j →ₗ[R] s j) (v : ∀ i, s i) :
+    PiTensorProduct.map (Function.update (fun _ ↦ LinearMap.id) j f) (PiTensorProduct.tprod R v) =
+      PiTensorProduct.tprod R (Function.update v j (f (v j))) := by
+  rw [PiTensorProduct.map_tprod]
+  congr 1
+  funext i
+  obtain rfl | hi := eq_or_ne i j <;> simp [*]
 
 /-- Over an empty index type, every tensor map of endomorphisms is the identity. -/
 @[simp]

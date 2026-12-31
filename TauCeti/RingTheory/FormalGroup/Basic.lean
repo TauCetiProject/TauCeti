@@ -32,6 +32,7 @@ difference `F(x, y) - y` of two points a unit multiple of `x`.
   `n`, for `e` of order at least `n ≥ 1`.
 * `FormalGroup.exists_eq_X_one_add_X_zero_mul`, `FormalGroup.exists_subst_sub_eq_mul`:
   `F(X, Y) = Y + X G(X, Y)` with `G(0, 0) = 1`, so `F(x, y) - y` is `x` times a unit.
+* `FormalGroup.exists_eq_X_zero_add_X_one_add_mul`: `F(X, Y) = X + Y + X Y G(X, Y)`.
 * `FormalGroup.le_order_subst_pair_sub`: if `F, G` and `(a₁, a₂), (b₁, b₂)` agree below degree `M`,
   then `F(a₁, a₂)` and `G(b₁, b₂)` agree below degree `M`.
 -/
@@ -154,6 +155,31 @@ theorem exists_eq_X_one_add_X_zero_mul (F : FormalGroup A) :
   rw [X_def 0, coeff_monomial_mul] at h
   simp [FormalGroup.coeff_single_zero, coeff_X, Finsupp.single_eq_single_iff] at h
   exact h.symm
+
+/-- A formal group law has the form `F(X, Y) = X + Y + X Y G(X, Y)`, since `F(X, 0) = X` and
+`F(0, Y) = Y`. -/
+theorem exists_eq_X_zero_add_X_one_add_mul (F : FormalGroup A) :
+    ∃ G : MvPowerSeries (Fin 2) A, F.toPowerSeries = X 0 + X 1 + X 0 * X 1 * G := by
+  classical
+  obtain ⟨G, -, hG⟩ := F.exists_eq_X_one_add_X_zero_mul
+  obtain ⟨H, hH⟩ : X 1 ∣ G - 1 := by
+    refine X_dvd_iff.mpr fun m hm ↦ ?_
+    have hm' : m = single 0 (m 0) := by
+      ext i
+      fin_cases i <;> simp [hm]
+    have hne : single (0 : Fin 2) (1 + m 0) ≠ single 1 1 := fun h ↦ by
+      simpa using DFunLike.congr_fun h 1
+    -- The coefficient of `X ^ m` in `G` is that of `X ^ (m + 1)` in `F(X, Y) = Y + X G(X, Y)`.
+    have h : coeff (single 0 1 + m) F.toPowerSeries = coeff m G := by
+      have hX : coeff (single 0 1 + m) (X 1 : MvPowerSeries (Fin 2) A) = 0 := by
+        rw [hm', ← Finsupp.single_add, coeff_X, ite_eq_right hne]
+      rw [hG, map_add, hX, X_def 0, coeff_add_monomial_mul]
+      simp
+    rw [map_sub, sub_eq_zero, ← h, hm', ← Finsupp.single_add, FormalGroup.coeff_single_zero,
+      coeff_one]
+    -- Both coefficients are `1` for `m = 0`, and `0` otherwise.
+    simp only [Finsupp.single_eq_zero, Nat.add_eq_left]
+  exact ⟨H, by rw [hG, eq_add_of_sub_eq hH]; ring⟩
 
 /-- Substituting series `x, y` without constant term into a formal group law, `F(x, y) - y` is the
 product of `x` with a series of constant coefficient `1`. -/
