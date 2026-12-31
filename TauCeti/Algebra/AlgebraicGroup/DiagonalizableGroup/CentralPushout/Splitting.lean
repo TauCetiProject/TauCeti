@@ -70,11 +70,10 @@ private noncomputable abbrev graph : H ⊗[R] MonoidAlgebra R Y →ₐc[R] Monoi
 private theorem graph_tmul (h : H) (a : MonoidAlgebra R Y) : graph f (h ⊗ₜ a) = f h * a := by
   simp
 
-private theorem mapDomainBialgHom_comp_graph {ε : H →ₐc[R] MonoidAlgebra R X}
-    (hf : (MonoidAlgebra.mapDomainBialgHom R p⁻¹).comp f = ε) :
-    (MonoidAlgebra.mapDomainBialgHom R p⁻¹).comp (graph f) = antidiagonal ε p := by
-  subst hf
-  exact BialgHom.coe_toAlgHom_injective <| Algebra.TensorProduct.ext' fun h a ↦ by simp
+private theorem mapDomainBialgHom_comp_graph :
+    (MonoidAlgebra.mapDomainBialgHom R p⁻¹).comp (graph f) =
+      antidiagonal ((MonoidAlgebra.mapDomainBialgHom R p⁻¹).comp f) p :=
+  BialgHom.coe_toAlgHom_injective <| Algebra.TensorProduct.ext' fun h a ↦ by simp
 
 end Graph
 
@@ -85,19 +84,21 @@ variable {H : Type*} [CommRing H] [HopfAlgebra R H] [Module.Flat R H]
   (hp : Function.Surjective p) (hj : Function.Injective j) (hjp : p.ker ≤ j.range)
   (f : H →ₐc[R] MonoidAlgebra R Y) (hf : (MonoidAlgebra.mapDomainBialgHom R p⁻¹).comp f = ε)
 
-include hj hjp hf in
+include hjp hf in
 private theorem graph_ι_mem_range (q : centralPushout hε hp) :
     (graph f).comp (ι hε hp) q ∈
       (MonoidAlgebra.mapDomainBialgHom R j : MonoidAlgebra R Z →ₐ[R] MonoidAlgebra R Y).range := by
   have hq : graph f (ι hε hp q) ∈ weightSpace (MonoidAlgebra R Y)
       (MonoidAlgebra.mapDomainBialgHom R p⁻¹).toCoalgHom 1 :=
     coalgHom_apply_mem_weightSpace (graph f).toCoalgHom
-      (by rw [← BialgHom.comp_toCoalgHom, mapDomainBialgHom_comp_graph f hf])
+      (by rw [← BialgHom.comp_toCoalgHom, mapDomainBialgHom_comp_graph, hf])
       ((mem_range_ι_iff hε hp).mp ⟨q, rfl⟩)
-  rw [weightSpace_mapDomainBialgHom, MonoidAlgebra.mem_supported] at hq
-  refine AlgHom.mem_range _ |>.mpr ⟨MonoidAlgebra.comapDomain j hj (graph f (ι hε hp q)), ?_⟩
-  rw [BialgHom.coe_toAlgHom, MonoidAlgebra.coe_mapDomainBialgHom, BialgHom.comp_apply]
-  exact MonoidAlgebra.mapDomain_comapDomain (hq.trans fun y hy ↦ hjp (by simpa using hy)) hj
+  rw [weightSpace_mapDomainBialgHom, MonoidAlgebra.supported_eq_span_single] at hq
+  rw [BialgHom.comp_apply, ← Subalgebra.mem_toSubmodule]
+  refine Submodule.span_le.mpr ?_ hq
+  rintro _ ⟨y, hy, rfl⟩
+  obtain ⟨z, rfl⟩ := hjp (by simpa using hy)
+  exact ⟨MonoidAlgebra.single z 1, by simp⟩
 
 /-- **The splitting given by an extension of the inverse of `D(X) → G` to `D(Y)`.** If
 `f : D(Y) → G` restricts to the inverse of `D(X) → G`, this is the coordinate map of the
@@ -106,7 +107,7 @@ homomorphism `D(Z) → (G × D(Y)) / D(X)` that sends the image of `t ∈ D(Y)` 
 noncomputable def splitting : centralPushout hε hp →ₐc[R] MonoidAlgebra R Z :=
   ((graph f).comp (ι hε hp)).codRestrictOfInjective (MonoidAlgebra.mapDomainBialgHom R j)
     (MonoidAlgebra.mapDomainBialgHom_injective_of_injective R hj)
-    (graph_ι_mem_range hε hp hj hjp f hf)
+    (graph_ι_mem_range hε hp hjp f hf)
 
 private theorem mapDomainBialgHom_splitting (q : centralPushout hε hp) :
     MonoidAlgebra.mapDomainBialgHom R j (splitting hε hp hj hjp f hf q) = graph f (ι hε hp q) := by

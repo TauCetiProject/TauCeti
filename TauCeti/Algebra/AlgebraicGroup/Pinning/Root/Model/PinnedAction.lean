@@ -233,19 +233,22 @@ theorem PinnedAction.pointsAction_cocharacterPoints
     ← map_inv, Subgroup.subtype_apply, RootPairing.Base.coe_basedAutFlip_apply]
 
 variable {N} in
-/-- Composing the cocharacter of the dual torus given by a weight `x` with `L.coordinate w` gives
-the cocharacter of the weight `(a w)⁻¹ • x`. The inverse appears because `L.coordinate w` is the
-coordinate map of the action of `w⁻¹` on the group. -/
+/-- Composing the cocharacter of the dual torus given by a weight `x` with `L.coordinate q` gives
+the cocharacter of the weight `(a q)⁻¹ • x`. The inverse appears because `L.coordinate q` is the
+coordinate map of the inverse of the action of `q` on the group. -/
 @[simp]
-theorem PinnedAction.cocharacter_comp_coordinate {W : Type*} [Group W] {a : W →* b.basedAut}
-    (L : N.PinnedAction (b.dualGaloisAction a)) (w : W) (x : X) :
-    (N.cocharacter x).comp (L.coordinate w).asIso.hom.hom =
-      N.cocharacter ((a w : P.Aut)⁻¹ • x) := by
-  have h := L.pointsAction_cocharacterPoints w⁻¹ x (LaurentPolynomial.genericUnit k)
-  rw [← toConv_cocharacter, ← toConv_cocharacter, CommHopfAlgCat.pointsAction_apply] at h
-  refine BialgHom.coe_toAlgHom_injective <| toConv_injective <| Eq.trans ?_ (h.trans ?_)
-  · simp [BialgHom.mapDomain_apply]
-  · simp [RootPairing.weightRepresentation_apply]
+theorem PinnedAction.cocharacter_comp_coordinate (L : N.PinnedAction (b.dualGaloisAction a))
+    (q : Q) (x : X) : (N.cocharacter x).comp (L.coordinate q).asIso.hom.hom =
+      N.cocharacter ((a q : P.Aut)⁻¹ • x) := by
+  have h : (CommHopfAlgCat.pointsAction L.coordinate _ q).symm
+      (toConv (N.cocharacter x).toAlgHom) =
+        toConv (N.cocharacter ((a q : P.Aut)⁻¹ • x)).toAlgHom := by
+    rw [MulEquiv.symm_apply_eq, toConv_cocharacter, toConv_cocharacter,
+      L.pointsAction_cocharacterPoints]
+    simp [RootPairing.weightRepresentation_apply]
+  rw [CommHopfAlgCat.pointsAction_symm_apply] at h
+  refine BialgHom.coe_toAlgHom_injective <| toConv_injective <| Eq.trans ?_ h
+  simp [BialgHom.mapDomain_apply]
 
 end Dual
 

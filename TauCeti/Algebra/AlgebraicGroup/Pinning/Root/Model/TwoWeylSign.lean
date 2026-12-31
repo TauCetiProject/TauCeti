@@ -146,7 +146,7 @@ section PinnedAction
 variable {ι X Y : Type*} [Finite ι] [AddCommGroup X] [AddCommGroup Y] {k : Type u} [CommRing k]
   [ConnectedSpace (PrimeSpectrum k)] {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
   [Algebra.Smooth k H] {r : ℕ} {P : RootDatum ι X Y} {b : P.Base} {p : Pinning k H r}
-  {N : p.torus.RootModel p.borel b.flip} {W : Type*} [Group W] {a : W →* b.basedAut}
+  {N : p.torus.RootModel p.borel b.flip} {W : Type*} [Monoid W] {a : W →* b.basedAut}
   (L : N.PinnedAction (b.dualGaloisAction a))
 
 /-- The action of `W` on `G'` fixes the cocharacter `2ρ`. -/
@@ -178,7 +178,7 @@ theorem isCentralPoint_twoWeylSign_of_pinning (N : p.torus.RootModel p.borel b.f
   have := p.reductive.reductiveCommHopfAlgProperty.geometricallyConnected.connectedSpace
   N.isCentralPoint_twoWeylSign
 
-variable {N : p.torus.RootModel p.borel b.flip} {W : Type*} [Group W] {a : W →* b.basedAut}
+variable {N : p.torus.RootModel p.borel b.flip} {W : Type*} [Monoid W] {a : W →* b.basedAut}
   (L : N.PinnedAction (b.dualGaloisAction a))
 
 /-- **Twisting elements and central cocharacters.** A character `θ` is a twisting element for the

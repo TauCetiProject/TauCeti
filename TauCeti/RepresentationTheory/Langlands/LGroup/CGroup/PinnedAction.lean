@@ -200,13 +200,27 @@ theorem continuous_prodMulEquiv_symm [TopologicalSpace K] [TopologicalSpace W] :
   rw [prodMulEquiv_def]
   exact Langlands.CGroup.continuous_prodMulEquiv_symm ..
 
+end CGroup
+
+end TauCeti.SplitMaximalTorus.RootModel.PinnedAction
+
+/-! ### Tori -/
+
+namespace TauCeti.SplitMaximalTorus.RootModel.PinnedAction.CGroup
+
+universe u v
+
+variable {ι X Y : Type*} [IsEmpty ι] [AddCommGroup X] [AddCommGroup Y] {k : Type u} [Field k]
+  {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] [Algebra.Smooth k H] {r : ℕ}
+  {P : RootDatum ι X Y} {b : P.Base} {p : Pinning k H r}
+  {N : p.torus.RootModel p.borel b.flip} {W : Type*} [Group W] {a : W →* b.basedAut}
+  (L : N.PinnedAction (b.dualGaloisAction a)) (K : Type v) [CommRing K] [Algebra k K]
+
 /-- For a torus, the C-group is the product of the L-group and `Kˣ`, by `[(t, z)] ↦ (t, z²)`. -/
-theorem prodMulEquiv_symm_mk_of_isEmpty [IsEmpty ι] (x : WithConv (H →ₐ[k] K) × Kˣ) :
+theorem prodMulEquiv_symm_mk_of_isEmpty (x : WithConv (H →ₐ[k] K) × Kˣ) :
     (prodMulEquiv L K (θ := 0)
       (RootPairing.Base.isTwistingElement_iff_of_isEmpty.mpr fun _ ↦ smul_zero _)).symm
         (Langlands.CGroup.mk _ _ _ K x) = (inl x.1, x.2 ^ 2) := by
   simp [N.cocharacterPoints_apply]
 
-end CGroup
-
-end TauCeti.SplitMaximalTorus.RootModel.PinnedAction
+end TauCeti.SplitMaximalTorus.RootModel.PinnedAction.CGroup
