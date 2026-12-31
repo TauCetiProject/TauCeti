@@ -11,10 +11,10 @@ import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.Gradient.Convolution
 import TauCeti.Analysis.Calculus.Gradient.LocalExtr
 import TauCeti.Analysis.Calculus.MeanValue.Lipschitz
+import TauCeti.Analysis.Holder.Lp
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Data.ENNReal.ParallelSum
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
-import TauCeti.MeasureTheory.Measure.Haar.Average
 
 /-!
 # Stam's inequality for the Fisher information of a sum
@@ -161,12 +161,14 @@ private theorem lintegral_lintegral_norm_smul_add_smul_gradient_sq_div {p q : F 
   field_simp
 
 /-- An integrable differentiable function with bounded gradient is bounded, being Lipschitz
-(`LipschitzWith.norm_le_of_integrable`). -/
+(`HolderWith.norm_le_add_eLpNorm_toReal` with exponent `1`). -/
 private theorem exists_abs_le_of_integrable {p : F → ℝ} {C : ℝ} (hpi : Integrable p)
     (hpd : Differentiable ℝ p) (hC : ∀ y, ‖∇ p y‖ ≤ C) : ∃ M, ∀ y, |p y| ≤ M := by
   have hL := lipschitzWith_of_norm_fderiv_le hpd fun y ↦
     (norm_gradient_eq_norm_fderiv p y).symm.trans_le (hC y)
-  exact ⟨_, fun y ↦ (Real.norm_eq_abs _).symm.trans_le (hL.norm_le_of_integrable hpi y)⟩
+  exact ⟨_, fun y ↦ (Real.norm_eq_abs _).symm.trans_le
+    (hL.holderWith.norm_le_add_eLpNorm_toReal one_ne_zero (memLp_one_iff_integrable.2 hpi)
+      one_pos y)⟩
 
 /-- **Stam's weighted Fisher information inequality.** Let `p` and `q` be differentiable
 probability densities on a finite-dimensional real inner product space, with bounded gradients.

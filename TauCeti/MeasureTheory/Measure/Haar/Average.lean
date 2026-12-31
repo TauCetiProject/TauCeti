@@ -35,8 +35,6 @@ volumes is explicit. This comparison is the basic step of stopping-time argument
   `∫_{B(x, ρ)} f ≤ K (ρ / R) ^ (dim E + 1) ∫_{B(x₀, R)} g`.
 * `TauCeti.mul_ofReal_div_pow_le_setLAverage_ball`: if `g ≥ δ` on `B(z, ρ) ⊆ B(c, r)`, the
   average of `g` over `B(c, r)` is at least `δ (ρ / r) ^ dim E`.
-* `LipschitzWith.norm_le_of_integrable`: a `K`-Lipschitz integrable function is bounded by
-  `K + (∫ ‖f‖) / μ(B(0, 1))`.
 -/
 
 public section
@@ -44,7 +42,7 @@ public section
 namespace TauCeti
 
 open MeasureTheory Metric Module
-open scoped ENNReal NNReal
+open scoped ENNReal
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
@@ -122,32 +120,5 @@ theorem mul_ofReal_div_pow_le_setLAverage_ball {g : E → ℝ≥0∞} {c z : E} 
         exact hδ.trans (setLAverage_ball_le g hρ hsub)
     _ = ⨍⁻ y in ball c r, g y ∂μ := by
         rw [mul_right_comm, hcancel, one_mul]
-
-/-- **An integrable Lipschitz function is bounded.** For an additive Haar measure `μ` on a
-finite-dimensional real normed space, a `K`-Lipschitz function `f` integrable for `μ` satisfies
-`‖f x‖ ≤ K + (∫ ‖f‖) / μ(B(0, 1))` everywhere. -/
-theorem _root_.LipschitzWith.norm_le_of_integrable {F : Type*} [NormedAddCommGroup F]
-    {K : ℝ≥0} {f : E → F} (hf : LipschitzWith K f) (hfi : Integrable f μ) (x : E) :
-    ‖f x‖ ≤ K + (∫ y, ‖f y‖ ∂μ) / μ.real (ball 0 1) := by
-  have hB : 0 < μ.real (ball (0 : E) 1) :=
-    ENNReal.toReal_pos (measure_ball_pos μ 0 one_pos).ne' measure_ball_lt_top.ne
-  have hBx : μ.real (ball x 1) = μ.real (ball 0 1) := by
-    rw [measureReal_def, measureReal_def, μ.addHaar_ball_center]
-  -- On the unit ball about `x`, `‖f‖` is at least `‖f x‖ - K`, and its integral there is at
-  -- most `∫ ‖f‖`.
-  have hle : ∀ y ∈ ball x 1, ‖f x‖ - K ≤ ‖f y‖ := fun y hy ↦ by
-    have h := (norm_sub_norm_le (f x) (f y)).trans (dist_eq_norm (f x) (f y) ▸ hf.dist_le_mul x y)
-    have : dist x y < 1 := by rwa [dist_comm]
-    nlinarith [K.coe_nonneg]
-  have hint : (‖f x‖ - K) * μ.real (ball (0 : E) 1) ≤ ∫ y, ‖f y‖ ∂μ := by
-    calc (‖f x‖ - K) * μ.real (ball (0 : E) 1)
-        = ∫ _ in ball x 1, (‖f x‖ - K) ∂μ := by
-          rw [setIntegral_const, hBx, smul_eq_mul, mul_comm]
-      _ ≤ ∫ y in ball x 1, ‖f y‖ ∂μ :=
-          setIntegral_mono_on (integrableOn_const measure_ball_lt_top.ne)
-            hfi.norm.integrableOn measurableSet_ball hle
-      _ ≤ ∫ y, ‖f y‖ ∂μ := setIntegral_le_integral hfi.norm (.of_forall fun _ ↦ norm_nonneg _)
-  rw [← sub_le_iff_le_add', le_div_iff₀ hB]
-  exact hint
 
 end TauCeti

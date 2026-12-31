@@ -35,8 +35,9 @@ a different object: the relative information of `μ` itself vanishes
 (`MeasureTheory.Measure.relativeFisherInformation_const`), whereas the Fisher information of the
 Lebesgue density of the one-dimensional standard Gaussian law is `1` (and `d` in dimension `d`).
 
-As for the location Fisher information, the definition is meant for positive differentiable
-densities; at a point where `h = 0` the integrand is `0` by the convention `a / 0 = 0`.
+As for the location Fisher information, the definition is meant for nonnegative differentiable
+densities. A zero of such a density is a minimum, where the gradient vanishes, so the integrand is
+`0` there.
 
 ## Main definitions
 
@@ -82,10 +83,12 @@ section Measurable
 variable [MeasurableSpace F]
 
 /-- The **relative Fisher information** `I(h μ ‖ μ) = ∫⁻ ‖∇h(x)‖² / h(x) dμ` of a density `h`
-against a measure `μ`, in `[0, ∞]`. It is meant for positive differentiable densities, for which it
-is the second moment of the relative score `∇ log h` against `h μ`
-(`MeasureTheory.Measure.relativeFisherInformation_eq_lintegral_gradient_log`); on other functions
-the junk values of `gradient` and of division make it meaningless. -/
+against a measure `μ`, in `[0, ∞]`. It is meant for nonnegative differentiable densities: at a
+zero of such a density, a minimum, the gradient vanishes and the integrand is `0`. For positive
+differentiable densities it is the second moment of the relative score `∇ log h` against `h μ`
+(`MeasureTheory.Measure.relativeFisherInformation_eq_lintegral_gradient_log`). On
+non-differentiable or signed functions the junk values of `gradient` and of division make it
+meaningless. -/
 def relativeFisherInformation (μ : Measure F) (h : F → ℝ) : ℝ≥0∞ :=
   ∫⁻ x, ENNReal.ofReal (‖∇ h x‖ ^ 2 / h x) ∂μ
 
