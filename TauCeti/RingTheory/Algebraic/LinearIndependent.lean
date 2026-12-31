@@ -18,8 +18,6 @@ import Mathlib.RingTheory.PowerBasis
 import Mathlib.RingTheory.FiniteType
 -- Proof-only: integral multiples of algebraic elements and finiteness of `R[x]` for integral `x`.
 import Mathlib.RingTheory.Algebraic.Integral
--- Proof-only: triple linear dependence.
-import TauCeti.LinearAlgebra.LinearIndependent.Triple
 
 /-!
 # Linear independence of powers and transcendence
@@ -34,8 +32,9 @@ Conversely, the powers of an element algebraic over a domain admit only boundedl
 independent members, so every sufficiently large finite family of its powers satisfies a
 nontrivial linear relation over the base ring. In an algebra without zero divisors, a nontrivial
 linear relation among the powers `f ^ q ^ j`, `j ≤ m`, of a nonzero `f` with `2 ≤ q` makes `f` a
-root of a nonzero polynomial of degree at most `q ^ m - 1`. In a ring of rank at most two over `R`,
-the elements `1, x, x ^ 2` are linearly dependent, which gives a quadratic relation for every `x`.
+root of a nonzero polynomial of degree at most `q ^ m - 1`. In a ring of rank at most `n` over
+`R`, the powers `1, x, …, x ^ n` are linearly dependent, and every `x` satisfies a relation of
+degree exactly `n`.
 
 ## Main results
 
@@ -51,9 +50,8 @@ the elements `1, x, x ^ 2` are linearly dependent, which gives a quadratic relat
 * `TauCeti.exists_natDegree_le_aeval_eq_zero_of_sum_smul_pow_pow_eq_zero`: a nontrivial linear
   relation among the powers `f ^ q ^ j`, `j ≤ m`, makes `f ≠ 0` a root of a nonzero polynomial of
   degree at most `q ^ m - 1`.
-* `TauCeti.exists_quadratic_eq_zero_of_rank_le_two`: in a ring of rank at most two over a
-  nontrivial ring `R`, such as a quadratic algebra, every element satisfies a quadratic relation
-  over `R` with nonzero leading coefficient.
+* `TauCeti.exists_sum_smul_pow_eq_zero_of_rank_le`: in a ring of rank at most `n` over a nontrivial
+  ring `R`, every element `x` satisfies a relation `∑ i ≤ n, c i • x ^ i = 0` with `c n ≠ 0`.
 * `TauCeti.exists_int_quadratic_eq_zero`: in a ring of dimension at most two over `ℚ`, every element
   is a root of a quadratic polynomial with integer coefficients and nonzero leading coefficient.
   This makes the Hirzebruch–Jung streams of reduced elements of degree-two fields purely periodic.
@@ -157,39 +155,44 @@ theorem exists_natDegree_le_aeval_eq_zero_of_sum_smul_pow_pow_eq_zero [NoZeroDiv
 
 end Semiring
 
-/-- **Quadratic relations in rank at most two**: if a ring `A` is a left module of rank at most two
-over a nontrivial ring `R`, with `(r • y) * z = r • (y * z)`, then every `x : A` satisfies a
-relation `a • x ^ 2 + b • x + c • 1 = 0` over `R` with `a ≠ 0`. In particular this holds for an
-algebra of rank at most two over a nontrivial commutative ring. -/
-theorem exists_quadratic_eq_zero_of_rank_le_two {R A : Type*} [Ring R] [Nontrivial R] [Ring A]
-    [Module R A] [IsScalarTower R A A] (hA : Module.rank R A ≤ 2) (x : A) :
-    ∃ a b c : R, a ≠ 0 ∧ a • x ^ 2 + b • x + c • (1 : A) = 0 := by
-  have hdep : ¬LinearIndependent R ![1, x, x ^ 2] := fun hli ↦ by
-    have h : (3 : ℕ) ≤ (2 : ℕ) := by exact_mod_cast (Module.le_rank_iff.2 ⟨_, hli⟩).trans hA
+/-- **Relations of degree `n` in rank at most `n`**: if a ring `A` is a left module of rank at most
+`n` over a nontrivial ring `R`, with `(r • y) * z = r • (y * z)`, then every `x : A` satisfies a
+relation `∑ i ≤ n, c i • x ^ i = 0` over `R` whose top coefficient `c n` is nonzero. In particular
+this holds for an algebra of rank at most `n` over a nontrivial commutative ring. -/
+theorem exists_sum_smul_pow_eq_zero_of_rank_le {R A : Type*} [Ring R] [Nontrivial R] [Ring A]
+    [Module R A] [IsScalarTower R A A] {n : ℕ} (hA : Module.rank R A ≤ n) (x : A) :
+    ∃ c : Fin (n + 1) → R, c (Fin.last n) ≠ 0 ∧ ∑ i, c i • x ^ (i : ℕ) = 0 := by
+  have hdep : ¬LinearIndependent R fun i : Fin (n + 1) ↦ x ^ (i : ℕ) := fun hli ↦ by
+    have h : n + 1 ≤ n := by exact_mod_cast (Module.le_rank_iff.2 ⟨_, hli⟩).trans hA
     omega
-  rw [LinearIndependent.triple_iff] at hdep
-  push Not at hdep
-  obtain ⟨c, b, a, hrel, hne⟩ := hdep
-  rcases ne_or_eq a 0 with ha | rfl
-  · exact ⟨a, b, c, ha, by rw [← hrel]; abel⟩
-  rw [zero_smul, add_zero] at hrel
-  -- A relation of lower degree is multiplied by `x` or `x ^ 2`.
-  rcases ne_or_eq b 0 with hb | rfl
-  · refine ⟨b, c, 0, hb, ?_⟩
-    simpa [add_mul, sq, add_comm, smul_mul_assoc] using congrArg (· * x) hrel
-  · rw [zero_smul, add_zero] at hrel
-    refine ⟨c, 0, 0, fun hc ↦ hne hc rfl rfl, ?_⟩
-    rw [zero_smul, zero_smul, add_zero, add_zero, ← one_mul (x ^ 2), ← smul_mul_assoc, hrel,
-      zero_mul]
+  obtain ⟨g, hg, i, hi⟩ := Fintype.not_linearIndependent_iff.1 hdep
+  -- If the top coefficient vanishes, shorten the relation, apply induction, and multiply by `x`.
+  clear hA hdep
+  induction n with
+  | zero => exact ⟨g, by rwa [show Fin.last 0 = i by omega], hg⟩
+  | succ n ih =>
+    by_cases hlast : g (Fin.last (n + 1)) = 0
+    · obtain ⟨j, rfl⟩ := Fin.exists_castSucc_eq.2 fun h : i = _ ↦ hi (h ▸ hlast)
+      obtain ⟨c, hc, hsum⟩ := ih (fun k ↦ g k.castSucc)
+        (by simpa [Fin.sum_univ_castSucc, hlast] using hg) j hi
+      refine ⟨Fin.cons 0 c, by simpa [← Fin.succ_last] using hc, ?_⟩
+      rw [Fin.sum_univ_succ]
+      simp only [Fin.cons_zero, zero_smul, zero_add, Fin.cons_succ, Fin.val_succ, pow_succ,
+        ← smul_mul_assoc, ← Finset.sum_mul, hsum, zero_mul]
+    · exact ⟨g, hlast, hg⟩
 
 /-- In a ring that is a `ℚ`-vector space of dimension at most two, every element `x` is a root of
 an integral quadratic polynomial with nonzero leading coefficient. -/
 theorem exists_int_quadratic_eq_zero {K : Type*} [Ring K] [Module ℚ K] [Module.Finite ℚ K]
     (hK : Module.finrank ℚ K ≤ 2) (x : K) :
     ∃ A B C : ℤ, A ≠ 0 ∧ (A : K) * x ^ 2 + B * x + C = 0 := by
-  have hrank : Module.rank ℤ K ≤ 2 := by
+  have hrank : Module.rank ℤ K ≤ (2 : ℕ) := by
     rw [← IsLocalization.rank_eq ℚ (nonZeroDivisors ℤ) le_rfl, ← Module.finrank_eq_rank]
     exact_mod_cast hK
-  simpa using exists_quadratic_eq_zero_of_rank_le_two hrank x
+  obtain ⟨c, hc, hsum⟩ := exists_sum_smul_pow_eq_zero_of_rank_le hrank x
+  refine ⟨c 2, c 1, c 0, hc, ?_⟩
+  rw [← hsum, Fin.sum_univ_three]
+  simp only [zsmul_eq_mul, Fin.val_zero, Fin.val_one, Fin.val_two, pow_zero, pow_one, mul_one]
+  abel
 
 end TauCeti
