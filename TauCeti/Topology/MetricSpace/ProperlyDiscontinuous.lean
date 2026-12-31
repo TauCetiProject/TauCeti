@@ -29,6 +29,8 @@ is a finite group.
   ball about a point, a scalar moving a point of the ball into the ball fixes the centre.
 * `TauCeti.exists_ball_disjoint_smul_of_notMem_stabilizer`: a small enough ball about a point is
   disjoint from each of its translates by a group element not fixing that point.
+* `IsCompact.exists_pos_forall_dist_smul_lt_imp_smul_eq_self`: uniformly over a compact
+  set, the scalars moving a given point sufficiently little have a common fixed point.
 -/
 
 public section
@@ -68,3 +70,19 @@ theorem exists_ball_disjoint_smul_of_notMem_stabilizer [LocallyCompactSpace X]
   exact hg (MulAction.mem_stabilizer_iff.mpr (hfix g hdis))
 
 end TauCeti
+
+/-- For a properly discontinuous action, the scalars moving a given point by sufficiently
+little have a common fixed point. The threshold is uniform on compact sets. -/
+theorem IsCompact.exists_pos_forall_dist_smul_lt_imp_smul_eq_self {X : Type*}
+    [PseudoMetricSpace X] [T2Space X] [LocallyCompactSpace X] {K : Set X} (hK : IsCompact K)
+    (G : Type*) [SMul G X] [ContinuousConstSMul G X] [ProperlyDiscontinuousSMul G X] :
+    ∃ ε > 0, ∀ x ∈ K, ∃ y : X, ∀ g : G, dist (g • x) x < ε → g • y = y := by
+  choose U hU hfix using ProperlyDiscontinuousSMul.exists_nhds_image_smul_eq_self G (T := X)
+  have hcover : K ⊆ ⋃ x, interior (U x) :=
+    fun x _ ↦ mem_iUnion.mpr ⟨x, mem_interior_iff_mem_nhds.mpr (hU x)⟩
+  obtain ⟨ε, hε, h⟩ := lebesgue_number_lemma_of_metric hK (fun _ ↦ isOpen_interior) hcover
+  refine ⟨ε, hε, fun x hx ↦ ?_⟩
+  obtain ⟨y, hy⟩ := h x hx
+  have hsub := hy.trans interior_subset
+  exact ⟨y, fun g hg ↦ hfix y g ⟨g • x, mem_image_of_mem _ (hsub (mem_ball_self hε)),
+    hsub (mem_ball.mpr hg)⟩⟩
