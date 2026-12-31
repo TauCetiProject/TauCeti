@@ -252,9 +252,7 @@ theorem _root_.AlgHom.exists_globalWeilToRelative_globalRealWeilMap_eq_conj {L :
     (isReal_comp_comp hτ M.toIntermediateField.val)
   refine ⟨c * d' * e, fun x ↦ ?_⟩
   rw [hc, globalRealWeilMap, hd, map_mul, map_mul, map_inv, hd', he, map_mul, map_mul]
-  simp only [mul_assoc, mul_inv_rev]
-  -- The two embeddings of `L` agree by associativity of the composition.
-  rfl
+  simp only [mul_assoc, mul_inv_rev, RingHom.comp_assoc, ← AlgHom.comp_toRingHom]
 
 /-- On `W_ℂ` the local Weil map at a real place is that of the embedding `τ`. -/
 @[simp]
