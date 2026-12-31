@@ -24,7 +24,8 @@ cosets (`QuotientGroup.finite_support_indicator_doubleCoset`).
 The space `H \ G / K` of double cosets of two subgroups carries the quotient topology
 (`DoubleCoset.instTopologicalSpaceQuotient`). The projection `G → H \ G / K` is an open quotient
 map, and so are the maps induced by an open quotient homomorphism `G → G'`
-(`DoubleCoset.isOpenQuotientMap_quotientMap`), in particular by enlarging `H` or `K`. Right
+(`DoubleCoset.isOpenQuotientMap_quotientMap`), in particular by enlarging `H` or `K`. For open `K`
+the space `H \ G / K` is discrete (`DoubleCoset.discreteTopology_quotient`). Right
 translation by `g` is a homeomorphism from `H \ G / K` to `H \ G / K'` when `K' = g⁻¹ K g`
 (`DoubleCoset.quotientMulRightHomeomorph`).
 
@@ -91,6 +92,17 @@ theorem isOpenQuotientMap_mk [SeparatelyContinuousMul G] : IsOpenQuotientMap (mk
   rw [key]
   exact isOpen_biUnion fun a _ ↦ isOpen_biUnion fun b _ ↦
     hW.preimage ((continuous_mul_const b).comp (continuous_const_mul a))
+
+/-- If `K` is open, then the space of double cosets `H \ G / K` is discrete. -/
+theorem discreteTopology_quotient [SeparatelyContinuousMul G] (hK : IsOpen (K : Set G)) :
+    DiscreteTopology (Quotient (H : Set G) K) := by
+  refine discreteTopology_iff_isOpen_singleton.2 fun q ↦ ?_
+  induction q using Quotient.inductionOn with | _ g
+  have h : mk H K '' ((g * ·) '' K) = {mk H K g} := by
+    refine Set.Subset.antisymm ?_ (Set.singleton_subset_iff.2 ⟨g, ⟨1, K.one_mem, mul_one g⟩, rfl⟩)
+    rintro _ ⟨_, ⟨k, hk, rfl⟩, rfl⟩
+    exact (eq.2 ⟨1, H.one_mem, k, hk, by simp⟩).symm
+  exact h ▸ (isOpenQuotientMap_mk H K).isOpenMap _ (isOpenMap_mul_left g _ hK)
 
 /-- A homomorphism `φ : G →* G'` that is an open quotient map and carries `H` into `H'` and `K` into
 `K'` induces an open quotient map `H \ G / K → H' \ G' / K'`. -/

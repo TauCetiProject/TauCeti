@@ -64,6 +64,8 @@ of traceless symmetric matrices. For `N = 2` the quotient is the upper half-plan
   scalars in `H`, `K A = K`.
 * `TauCeti.FiniteCartanMatrixModel.contractibleSpace_quotient_similitudeSubgroup`: the
   quotient `G ⧸ K A` is contractible.
+* `TauCeti.FiniteCartanMatrixModel.mem_generalLinear_similitudeSubgroup_iff_exists_orthogonalGroup`:
+  for `GL(N, ℝ)` the elements of `K A` are the nonzero real multiples of the elements of `O(N)`.
 
 ## References
 
@@ -359,6 +361,31 @@ theorem mem_generalLinear_similitudeSubgroup_iff {g : GL (Fin N) ℝ} :
     g ∈ (generalLinear N).similitudeSubgroup ↔
       ∃ c : ℝˣ, (g : Matrix (Fin N) (Fin N) ℝ)ᵀ * g = (c : ℝ) • 1 := by
   rw [mem_similitudeSubgroup_iff, val_generalLinear_π]
+
+/-- In `GL(N, ℝ)`, the elements of the subgroup `K A` are the nonzero real multiples of the elements
+of `O(N)`, with `O(N)` Mathlib's `Matrix.orthogonalGroup (Fin N) ℝ`. -/
+theorem mem_generalLinear_similitudeSubgroup_iff_exists_orthogonalGroup {g : GL (Fin N) ℝ} :
+    g ∈ (generalLinear N).similitudeSubgroup ↔
+      ∃ r : ℝˣ, ∃ k ∈ orthogonalGroup (Fin N) ℝ,
+        (g : Matrix (Fin N) (Fin N) ℝ) = (r : ℝ) • k := by
+  rw [mem_generalLinear_similitudeSubgroup_iff]
+  constructor
+  · rintro ⟨c, hc⟩
+    -- `c` is a diagonal entry of `gᵀ g`, so it is positive unless `N = 0`.
+    have hc' : (g : Matrix (Fin N) (Fin N) ℝ)ᵀ * g = |(c : ℝ)| • 1 := by
+      ext i j
+      have h : 0 ≤ (c : ℝ) := by
+        have hii : ((g : Matrix (Fin N) (Fin N) ℝ)ᵀ * g) i i = c := by simp [hc]
+        exact hii ▸ (posSemidef_conjTranspose_mul_self _).diag_nonneg (i := i)
+      rw [hc, abs_of_nonneg h]
+    have h0 : 0 < |(c : ℝ)| := abs_pos.2 c.ne_zero
+    refine ⟨Units.mk0 _ (Real.sqrt_pos.2 h0).ne', (√|(c : ℝ)|)⁻¹ • g, ?_, by
+      simp [smul_smul, (Real.sqrt_pos.2 h0).ne']⟩
+    rw [mem_orthogonalGroup_iff', transpose_smul, smul_mul_smul_comm, hc', smul_smul, ← mul_inv,
+      Real.mul_self_sqrt h0.le, inv_mul_cancel₀ h0.ne', one_smul]
+  · rintro ⟨r, k, hk, hg⟩
+    exact ⟨r * r, by rw [hg, transpose_smul, smul_mul_smul_comm,
+      (mem_orthogonalGroup_iff' _ _).1 hk, Units.val_mul]⟩
 
 /-- In `GL(N, ℝ)`, the subgroup `K A` is the group of orthogonal similitudes. -/
 @[simp]
