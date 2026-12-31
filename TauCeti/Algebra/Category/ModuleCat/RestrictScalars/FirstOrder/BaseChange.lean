@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.BaseChangeTwist.Basic
-public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars.FirstOrder.Mixed
+public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars.FirstOrder.Mixed.Basic
 public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars.FirstOrder.Twist
 
 import TauCeti.RingTheory.TensorProduct.MapMul

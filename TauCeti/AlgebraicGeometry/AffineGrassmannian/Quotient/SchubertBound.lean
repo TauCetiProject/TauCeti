@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
+public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.ConstantLoop
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Orbit
 public import TauCeti.LinearAlgebra.RootSystem.Chamber
 public import TauCeti.LinearAlgebra.RootSystem.Dominance
@@ -40,6 +41,8 @@ For `GL_n` and in terms of lattices this is
 * `TauCeti.SplitMaximalTorus.isSheaf_schubertSubfunctor`: `Gr_{≤μ}` is an fpqc sheaf.
 * `TauCeti.SplitMaximalTorus.positiveLoopPerm_mem_schubertSubfunctor_iff`: it is stable under
   positive loops.
+* `TauCeti.SplitMaximalTorus.isConstantLoopStable_schubertSubfunctor`: it is stable under constant
+  loops.
 * `TauCeti.SplitMaximalTorus.mem_schubertSubfunctor_obj_field_iff`: its points over a field.
 * `TauCeti.SplitMaximalTorus.RootGroups.eq_of_mem_positiveLoopOrbit_loopPoint_cocharacter`: the
   orbits of `t^μ` and `t^ν` for different dominant `μ` and `ν` are disjoint.
@@ -114,6 +117,13 @@ theorem positiveLoopPerm_mem_schubertSubfunctor_iff {A : ((CommAlgCat.{u} k)ᵒ�
   refine forall₄_congr fun K _ _ f ↦ exists_congr fun ν ↦ and_congr_right' (and_congr_right' ?_)
   rw [loopGrassmannian_map_positiveLoopPerm]
   exact positiveLoopPerm_mem_positiveLoopOrbit_iff _
+
+variable (T b μ) in
+/-- `Gr_{≤μ}` is stable under constant loops. -/
+theorem isConstantLoopStable_schubertSubfunctor {K : Type*} [Semiring K] [Bialgebra k K]
+    (π : H →ₐc[k] K) : IsConstantLoopStable π (T.schubertSubfunctor b μ) :=
+  isConstantLoopStable_of_forall_positiveLoopPerm_mem π fun g _ ↦
+    (positiveLoopPerm_mem_schubertSubfunctor_iff g).mpr
 
 /-- `Gr_{≤μ}` contains the orbit of `t^ν` for every dominant coweight `ν ≤ μ`. -/
 theorem positiveLoopOrbit_le_schubertSubfunctor (hν : ν ∈ dominantChamber P.flip b.flip)

@@ -6,12 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.GroupAction.ConjAct
-public import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
+import TauCeti.GroupTheory.FixedSubgroup.TwistedTransporter
 
 /-!
-# Conjugators between two elements
+# Conjugators between two elements or two families
 
-Given one conjugator, the centralizer parametrizes all the others.
+Given one conjugator, the centralizer parametrizes all the others. For two elements this is
+`TauCeti.centralizerEquivConjugators`. For two families `f g : ι → H`, a conjugator conjugates
+`f i` to `g i` for every `i`, and the centralizer of the range of `f` parametrizes the conjugators
+(`TauCeti.centralizerRangeEquivConjugators`).
 -/
 
 public section
@@ -44,30 +47,66 @@ theorem coe_centralizerEquivStabilizer_symm_apply (x : H)
     rw [← ofConjAct_centralizerEquivStabilizer_apply x ((centralizerEquivStabilizer x).symm u),
       MulEquiv.apply_symm_apply]
 
+section Family
+
+variable {ι : Type*} {f g : ι → H}
+
+/-- Let `y` conjugate `f i` to `g i` for every `i`. Then `y * u` does the same if and only if `u`
+centralizes the range of `f`. -/
+theorem forall_mul_conj_eq_iff_mem_centralizer_range (h : ∀ i, y * f i * y⁻¹ = g i) (u : H) :
+    (∀ i, y * u * f i * (y * u)⁻¹ = g i) ↔ u ∈ Subgroup.centralizer (Set.range f) := by
+  have transporter (x : H) : (∀ i, x * f i * x⁻¹ = g i) ↔
+      x ∈ twistedTransporter (fun _ : ι ↦ MonoidHom.id H) g f := by
+    rw [mem_twistedTransporter]
+    exact forall_congr' fun i ↦ mul_inv_eq_iff_eq_mul.trans eq_comm
+  have centralizer : u ∈ twistedCentralizer (fun _ : ι ↦ MonoidHom.id H) f ↔
+      u ∈ Subgroup.centralizer (Set.range f) := by
+    simp only [mem_twistedCentralizer, MonoidHom.id_apply, Subgroup.mem_centralizer_iff,
+      Set.forall_mem_range]
+  exact (transporter (y * u)).trans
+    ((mul_left_mem_twistedTransporter_iff ((transporter y).mp h) u).trans centralizer)
+
+/-- If `y` conjugates `f i` to `g i` for every `i`, then `u ↦ y * u` identifies the centralizer of
+the range of `f` with all elements that do so. -/
+def centralizerRangeEquivConjugators (h : ∀ i, y * f i * y⁻¹ = g i) :
+    Subgroup.centralizer (Set.range f) ≃ {z : H // ∀ i, z * f i * z⁻¹ = g i} :=
+  (Equiv.mulLeft y).subtypeEquiv fun u ↦ by
+    simpa only [Equiv.coe_mulLeft] using (forall_mul_conj_eq_iff_mem_centralizer_range h u).symm
+
+@[simp]
+theorem coe_centralizerRangeEquivConjugators_apply (h : ∀ i, y * f i * y⁻¹ = g i)
+    (u : Subgroup.centralizer (Set.range f)) :
+    (centralizerRangeEquivConjugators h u : H) = y * u := by
+  simp only [centralizerRangeEquivConjugators, Equiv.subtypeEquiv_apply, Equiv.coe_mulLeft]
+
+@[simp]
+theorem coe_centralizerRangeEquivConjugators_symm_apply (h : ∀ i, y * f i * y⁻¹ = g i)
+    (z : {z : H // ∀ i, z * f i * z⁻¹ = g i}) :
+    ((centralizerRangeEquivConjugators h).symm z : H) = y⁻¹ * z := by
+  simp only [centralizerRangeEquivConjugators, Equiv.subtypeEquiv_symm, Equiv.subtypeEquiv_apply,
+    Equiv.mulLeft_symm_apply]
+
+end Family
+
 /-- An element conjugating `x` to `w` identifies the centralizer of `x` with all such elements. -/
 def centralizerEquivConjugators (h : y * x * y⁻¹ = w) :
     Subgroup.centralizer {x} ≃ {z : H // z * x * z⁻¹ = w} :=
-  (centralizerEquivStabilizer x).toEquiv.trans <|
-    (MulAction.stabilizerEquivTransporter
-      (show toConjAct y • x = w by rw [toConjAct_smul, h])).trans
-      (toConjAct.toEquiv.subtypeEquiv fun z ↦ by simp [toConjAct_smul]).symm
+  (Equiv.mulLeft y).subtypeEquiv fun u ↦ by
+    simpa only [Equiv.coe_mulLeft, Set.range_const, forall_const] using
+      (forall_mul_conj_eq_iff_mem_centralizer_range (f := fun _ : Unit ↦ x)
+        (g := fun _ ↦ w) (fun _ ↦ h) u).symm
 
 @[simp]
 theorem coe_centralizerEquivConjugators_apply (h : y * x * y⁻¹ = w)
     (u : Subgroup.centralizer {x}) :
     (centralizerEquivConjugators h u : H) = y * u.val := by
-  have he := congrArg ofConjAct (MulAction.coe_stabilizerEquivTransporter_apply
-    (show toConjAct y • x = w by rw [toConjAct_smul, h]) (centralizerEquivStabilizer x u))
-  rw [map_mul, ofConjAct_toConjAct, ofConjAct_centralizerEquivStabilizer_apply] at he
-  -- The final subtype equivalence applies ofConjAct to the transporter.
-  exact he
+  simp only [centralizerEquivConjugators, Equiv.subtypeEquiv_apply, Equiv.coe_mulLeft]
 
 @[simp]
 theorem coe_centralizerEquivConjugators_symm_apply (h : y * x * y⁻¹ = w)
     (z : {z : H // z * x * z⁻¹ = w}) :
     ((centralizerEquivConjugators h).symm z).val = y⁻¹ * z.val := by
-  have he := coe_centralizerEquivConjugators_apply h ((centralizerEquivConjugators h).symm z)
-  rw [Equiv.apply_symm_apply] at he
-  exact (inv_mul_eq_iff_eq_mul.mpr he).symm
+  simp only [centralizerEquivConjugators, Equiv.subtypeEquiv_symm, Equiv.subtypeEquiv_apply,
+    Equiv.mulLeft_symm_apply]
 
 end TauCeti

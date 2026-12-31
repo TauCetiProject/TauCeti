@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.AbsoluteRoot.Conjugation
+public import TauCeti.LinearAlgebra.RootSystem.DualAction.Based
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.RootDatum
+import TauCeti.Algebra.Group.Action.Faithful
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Bases
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Transport
 
@@ -17,25 +19,30 @@ import TauCeti.LinearAlgebra.RootSystem.Weyl.Transport
 An absolute root datum `D` of a reductive group `G` over a field `k`
 (`TauCeti.AbsoluteRootData`) consists of a torus `T` of `G` which is maximal over an algebraic
 closure, and a based root datum `Ψ` with an identification of its weights with the characters of
-`T`. This file compares two of them, `D` and `D'`, for the same group.
+`T`. This file compares two of them: `D` for a group `G`, and `D'` for a group `G'`, through an
+isomorphism `ψ : G ≃ G'` over the algebraic closure. If `G' = G` and `ψ` is the identity, this
+compares the based root data of `G` given by two choices of a torus and a base. In general `ψ` is
+given by its coordinate map `e`, from the coordinate algebra of `G'` to that of `G`.
 
-Over the algebraic closure there is a point `g` of `G` with `T = g T' g⁻¹`, and conjugation by `g`
-identifies `X^*(T)` with `X^*(T')`. It matches the roots, and it matches the reflections because it
-matches the absolute Weyl groups, so it is an equivalence of root data. Another choice of `g`
-changes it by an element of the Weyl group. As the Weyl group permutes the bases simply
-transitively, exactly one of these equivalences matches the bases. This is the canonical equivalence
-`D.comparison D'`.
+Over the algebraic closure there is a point `g` of `G'` with `ψ(T) = g T' g⁻¹`, and `ψ` and
+conjugation by `g` identify `X^*(T)` with `X^*(T')`. This matches the roots, and it matches the
+reflections because it matches the absolute Weyl groups, so it is an equivalence of root data.
+Another choice of `g` changes it by an element of the Weyl group. As the Weyl group permutes the
+bases simply transitively, exactly one of these equivalences matches the bases. This is the
+canonical equivalence `D.comparison D' e`. It does not change if `ψ` is composed with an inner
+automorphism of `G`.
 
-If `σ` is an absolute Galois automorphism, then conjugation by `σ(g)` also identifies the two tori.
-So `D.comparison D'` intertwines the Galois actions on the characters of the tori up to the Weyl
-group, and the Galois actions on the based root data exactly. Hence the based root datum with its
-Galois action, from which the dual group and the `L`-group are constructed, depends only on `G`, up
-to a canonical isomorphism.
+Let `σ` be an absolute Galois automorphism for which `σ(ψ)` and `ψ` differ by an inner automorphism
+of `G`. If `ψ` is defined over `k`, this holds for all `σ`. Then `D.comparison D' e` intertwines the
+actions of `σ` on the characters of the tori up to the Weyl group, and the actions on the based root
+data exactly. Hence the based root datum with its Galois action, from which the dual group and the
+`L`-group are constructed, depends only on `G`, up to a canonical isomorphism, and it is the same
+for the inner forms of `G`.
 
 ## Main definitions
 
 * `TauCeti.AbsoluteRootData.IsConjugation`: an equivalence between two absolute root data is induced
-  by conjugation by a point of `G` over the algebraic closure.
+  by `ψ` and conjugation by a point over the algebraic closure.
 * `TauCeti.AbsoluteRootData.comparison`: the canonical equivalence of based root data.
 
 ## Main results
@@ -44,17 +51,24 @@ to a canonical isomorphism.
   root datum acts on the characters of the torus through the absolute Weyl group exactly when it
   belongs to the Weyl group of the root datum.
 * `TauCeti.AbsoluteRootData.isConjugation_self_iff`: the automorphisms of one absolute root datum
-  induced by conjugation are the Weyl group.
+  induced by conjugation through the identity of `G` are the Weyl group.
 * `TauCeti.AbsoluteRootData.existsUnique_isConjugation_map_base_eq`: exactly one equivalence is
   induced by conjugation and matches the bases.
 * `TauCeti.AbsoluteRootData.comparison_self`, `TauCeti.AbsoluteRootData.comp_comparison` and
   `TauCeti.AbsoluteRootData.symm_comparison`: the canonical equivalences are compatible.
+* `TauCeti.AbsoluteRootData.comparison_trans_conjIso`: the canonical equivalence only depends on `ψ`
+  up to inner automorphisms.
+* `TauCeti.AbsoluteRootData.comparison_conjIso`: the canonical equivalence of an absolute root datum
+  with itself through an inner automorphism is the identity.
 * `TauCeti.AbsoluteRootData.IsConjugation.torusGaloisAction_mul_inv_mem_weylGroup`: conjugations
-  intertwine the Galois actions on the root data of the tori up to the Weyl group.
+  intertwine the actions on the root data of the tori, up to the Weyl group, of the Galois
+  automorphisms which change `ψ` by an inner automorphism.
 * `TauCeti.AbsoluteRootData.autCongr_comparison_galoisAction`: the canonical equivalence intertwines
-  the Galois actions on the based root data.
-* `TauCeti.AbsoluteRootData.galoisAction_eq_one_congr`: whether a Galois automorphism acts trivially
-  on the based root datum depends only on the group.
+  the actions of these Galois automorphisms on the based root data, and
+  `TauCeti.AbsoluteRootData.autCongr_comparison_dualGaloisAction` states this for the duals.
+* `TauCeti.AbsoluteRootData.galoisAction_eq_one_congr`: a Galois automorphism which changes `ψ` by
+  an inner automorphism acts trivially on the based root datum of `D` exactly when it does on that
+  of `D'`.
 
 ## References
 
@@ -73,11 +87,15 @@ namespace TauCeti.AbsoluteRootData
 
 universe u
 
-variable {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
+variable {k : Type u} [Field k] {H H' H'' : FiniteTypeCommHopfAlgCat.{u, u} k}
   {ι X Y ι' X' Y' ι'' X'' Y'' : Type*} [AddCommGroup X] [AddCommGroup Y] [AddCommGroup X']
   [AddCommGroup Y'] [AddCommGroup X''] [AddCommGroup Y'']
-  (D : AbsoluteRootData H ι X Y) (D' : AbsoluteRootData H ι' X' Y')
-  (D'' : AbsoluteRootData H ι'' X'' Y'')
+  (D : AbsoluteRootData H ι X Y) (D' : AbsoluteRootData H' ι' X' Y')
+  (D'' : AbsoluteRootData H'' ι'' X'' Y'')
+  (e : CommHopfAlgCat.baseChange (K := AlgebraicClosure k) H'.obj ≅
+    CommHopfAlgCat.baseChange (K := AlgebraicClosure k) H.obj)
+  (e' : CommHopfAlgCat.baseChange (K := AlgebraicClosure k) H''.obj ≅
+    CommHopfAlgCat.baseChange (K := AlgebraicClosure k) H'.obj)
 
 /-! ### The absolute Weyl group -/
 
@@ -170,16 +188,9 @@ theorem characterMulEquiv_mem_absoluteWeylGroup_iff {f : D.rootDatum.Aut} :
   have hsmooth : Algebra.Smooth k H.obj := hH.1
   have hconn : ConnectedSpace (PrimeSpectrum (AlgebraicClosure k ⊗[k] H.obj)) :=
     hH.2.1.connectedSpace_algebraicClosureBaseChange
-  -- An automorphism acts on the weights through its weight map, which determines it.
-  have hinj : Function.Injective (MulDistribMulAction.toMulAut D.characterDatum.Aut (Multiplicative
-      (CommHopfAlgCat.additiveCharacterGroup (CommHopfAlgCat.quotient H.obj D.torus)))) :=
-    fun a b h ↦ Equiv.weightHom_injective _ <| LinearEquiv.ext fun m ↦
-      Multiplicative.ofAdd.injective <| by
-        simpa only [MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulEquiv_apply,
-          ← Multiplicative.ofAdd_smul, Equiv.weightHom_apply_eq_smul] using
-          DFunLike.congr_fun h (Multiplicative.ofAdd m)
   rw [key, BialgHom.weylGroup_eq_map_weylGroup (D.base.map D.characterDatumEquiv)
-    D.nontrivialAdjointWeights_taggedTorusRestriction hrefl, Subgroup.mem_map_iff_mem hinj,
+    D.nontrivialAdjointWeights_taggedTorusRestriction hrefl, Subgroup.mem_map_iff_mem
+      MulDistribMulAction.toMulAut_multiplicative_injective,
     ← D.characterDatumEquiv.map_weylGroup]
   exact Subgroup.mem_map_iff_mem
     (f := (D.characterDatumEquiv.autCongr : D.rootDatum.Aut →* D.characterDatum.Aut))
@@ -187,62 +198,79 @@ theorem characterMulEquiv_mem_absoluteWeylGroup_iff {f : D.rootDatum.Aut} :
 
 /-! ### Equivalences of root data induced by conjugation -/
 
-/-- An equivalence between two absolute root data of `G` is **induced by conjugation** if it is so
-on the characters of the tori: some point `g` of `G` over the algebraic closure satisfies
-`T = g T' g⁻¹`, and the weight map `X^*(T) → X^*(T')` is the pullback of characters along
-`T' → T`, `t ↦ g t g⁻¹`. -/
-def IsConjugation (e : D.rootDatum.Equiv D'.rootDatum) : Prop :=
-  HopfIdeal.IsCharacterConjugation D.isTorus D'.isTorus (D.characterMulEquiv D' e.weightEquiv)
+/-- Let `D` and `D'` be absolute root data of `G` and `G'`, with tori `T` and `T'`, and let `e` be
+the coordinate map of an isomorphism `ψ : G ≃ G'` over the algebraic closure. An equivalence `f`
+between `D` and `D'` is **induced by conjugation** through `ψ` if it is so on the characters of the
+tori: some point `g` of `G'` over the algebraic closure satisfies `ψ(T) = g T' g⁻¹`, and the weight
+map `X^*(T) → X^*(T')` is the pullback of characters along `T' → T`, `t ↦ ψ⁻¹(g t g⁻¹)`. For two
+absolute root data of the same group, `ψ` is usually the identity. -/
+def IsConjugation (f : D.rootDatum.Equiv D'.rootDatum) : Prop :=
+  HopfIdeal.IsCharacterConjugation e D.isTorus D'.isTorus (D.characterMulEquiv D' f.weightEquiv)
 
-variable {D D' D''}
+variable {D D' D'' e e'}
 
 /-- An equivalence of absolute root data is induced by conjugation exactly when it is so on the
 characters of the tori. -/
-theorem isConjugation_iff {e : D.rootDatum.Equiv D'.rootDatum} :
-    D.IsConjugation D' e ↔ HopfIdeal.IsCharacterConjugation D.isTorus D'.isTorus
-      (D.characterMulEquiv D' e.weightEquiv) :=
+theorem isConjugation_iff {f : D.rootDatum.Equiv D'.rootDatum} :
+    D.IsConjugation D' e f ↔ HopfIdeal.IsCharacterConjugation e D.isTorus D'.isTorus
+      (D.characterMulEquiv D' f.weightEquiv) :=
   Iff.rfl
 
-/-- **The automorphisms of an absolute root datum induced by conjugation are the Weyl group.** -/
+/-- **The automorphisms of an absolute root datum induced by conjugation through the identity of `G`
+are the Weyl group.** -/
 theorem isConjugation_self_iff {f : D.rootDatum.Aut} :
-    D.IsConjugation D f ↔ f ∈ D.rootDatum.weylGroup := by
+    D.IsConjugation D (.refl _) f ↔ f ∈ D.rootDatum.weylGroup := by
   rw [isConjugation_iff, HopfIdeal.isCharacterConjugation_self_iff,
     characterMulEquiv_mem_absoluteWeylGroup_iff]
 
 variable (D) in
-/-- The identity of an absolute root datum is induced by conjugation. -/
-theorem isConjugation_id : D.IsConjugation D (Equiv.id D.rootDatum) := by
+/-- The identity of an absolute root datum is induced by conjugation through the identity of `G`. -/
+theorem isConjugation_id : D.IsConjugation D (.refl _) (Equiv.id D.rootDatum) := by
   rw [← Equiv.one_eq_id]
   exact isConjugation_self_iff.mpr (one_mem _)
 
-/-- The inverse of an equivalence induced by conjugation is induced by conjugation. -/
-theorem IsConjugation.symm {e : D.rootDatum.Equiv D'.rootDatum} (h : D.IsConjugation D' e) :
-    D'.IsConjugation D (RootPairing.Equiv.symm _ _ e) := by
+/-- **Changing `ψ` by an inner automorphism of `G` does not change the equivalences induced by
+conjugation**: `ψ` and `ψ ∘ Ad(g)` induce the same ones. -/
+@[simp]
+theorem isConjugation_trans_conjIso_iff {f : D.rootDatum.Equiv D'.rootDatum}
+    (g : GaloisPoints k H.obj (AlgebraicClosure k)) :
+    D.IsConjugation D' (e ≪≫ GaloisPoints.conjIso g) f ↔ D.IsConjugation D' e f := by
+  rw [isConjugation_iff, HopfIdeal.isCharacterConjugation_trans_conjIso_iff, isConjugation_iff]
+
+/-- The inverse of an equivalence induced by conjugation through `ψ` is induced by conjugation
+through `ψ⁻¹`. -/
+theorem IsConjugation.symm {f : D.rootDatum.Equiv D'.rootDatum} (h : D.IsConjugation D' e f) :
+    D'.IsConjugation D e.symm (RootPairing.Equiv.symm _ _ f) := by
   rw [isConjugation_iff, Equiv.weightEquiv_symm, characterMulEquiv_symm]
   exact (isConjugation_iff.mp h).symm
 
-/-- Equivalences induced by conjugation compose. -/
-theorem IsConjugation.comp {f : D'.rootDatum.Equiv D''.rootDatum}
-    {e : D.rootDatum.Equiv D'.rootDatum} (hf : D'.IsConjugation D'' f)
-    (he : D.IsConjugation D' e) : D.IsConjugation D'' (Equiv.comp f e) := by
+/-- Equivalences induced by conjugation compose: if `f` is induced through `ψ : G ≃ G'` and `f'`
+through `ψ' : G' ≃ G''`, then the composite is induced through `ψ' ∘ ψ`. -/
+theorem IsConjugation.comp {f' : D'.rootDatum.Equiv D''.rootDatum}
+    {f : D.rootDatum.Equiv D'.rootDatum} (hf' : D'.IsConjugation D'' e' f')
+    (hf : D.IsConjugation D' e f) : D.IsConjugation D'' (e' ≪≫ e) (Equiv.comp f' f) := by
   rw [isConjugation_iff, Equiv.weightEquiv_comp, D.characterMulEquiv_trans D' D'']
-  exact (isConjugation_iff.mp he).trans (isConjugation_iff.mp hf)
+  exact (isConjugation_iff.mp hf).trans (isConjugation_iff.mp hf')
 
-/-- **Two equivalences induced by conjugation differ by an element of the Weyl group.** -/
-theorem IsConjugation.exists_weylGroup_comp_eq {e f : D.rootDatum.Equiv D'.rootDatum}
-    (he : D.IsConjugation D' e) (hf : D.IsConjugation D' f) :
-    ∃ w ∈ D'.rootDatum.weylGroup, Equiv.comp w e = f :=
-  ⟨Equiv.comp f (RootPairing.Equiv.symm _ _ e), isConjugation_self_iff.mp (hf.comp he.symm), by
+/-- **Two equivalences induced by conjugation through the same `ψ` differ by an element of the Weyl
+group.** -/
+theorem IsConjugation.exists_weylGroup_comp_eq {f f' : D.rootDatum.Equiv D'.rootDatum}
+    (hf : D.IsConjugation D' e f) (hf' : D.IsConjugation D' e f') :
+    ∃ w ∈ D'.rootDatum.weylGroup, Equiv.comp w f = f' := by
+  have h := hf'.comp hf.symm
+  rw [Iso.self_symm_id] at h
+  exact ⟨_, isConjugation_self_iff.mp h, by
     rw [Equiv.comp_assoc, RootPairing.Equiv.symm_comp_self, Equiv.id_comp]⟩
 
-variable (D D') in
-/-- **Any two absolute root data of a reductive group are equivalent through a conjugation.** The
-tori are conjugate over the algebraic closure. A conjugation matches the roots, and it matches the
-coroots because it matches the Weyl groups. -/
-theorem exists_isConjugation : ∃ e, D.IsConjugation D' e := by
+variable (D D' e) in
+/-- **Absolute root data of two groups which are isomorphic over the algebraic closure are
+equivalent through a conjugation.** The isomorphism carries the torus of `D` to a conjugate of that
+of `D'`. A conjugation matches the roots, and it matches the coroots because it matches the Weyl
+groups. -/
+theorem exists_isConjugation : ∃ f, D.IsConjugation D' e f := by
   have := D'.torus.finite_absoluteWeylGroup D'.isTorus
-  obtain ⟨u, hu⟩ := HopfIdeal.exists_isCharacterConjugation (hT := D.isTorus) (hT' := D'.isTorus)
-    D.isMaximalTorus_baseChange D'.isMaximalTorus_baseChange
+  obtain ⟨u, hu⟩ := HopfIdeal.exists_isCharacterConjugation e D.isMaximalTorus_baseChange
+    D'.isMaximalTorus_baseChange
   let g : X ≃ₗ[ℤ] X' := D.characterEquiv.trans
     ((MulEquiv.toAdditive u).toIntLinearEquiv.trans D'.characterEquiv.symm)
   have hg : D.characterMulEquiv D' g = u :=
@@ -259,123 +287,174 @@ theorem exists_isConjugation : ∃ e, D.IsConjugation D' e := by
         D'.torus.absoluteWeylGroup D'.isTorus := by
     rw [characterMulAut_apply, D'.characterMulEquiv_trans D D', D'.characterMulEquiv_trans D D,
       D.characterMulEquiv_symm, hg, ← HopfIdeal.isCharacterConjugation_self_iff]
-    exact (hu.symm.trans (HopfIdeal.isCharacterConjugation_self_iff.mpr
+    have h := (hu.symm.trans (HopfIdeal.isCharacterConjugation_self_iff.mpr
       (D.characterMulEquiv_reflection_mem_absoluteWeylGroup i))).trans hu
-  obtain ⟨e, he⟩ := exists_weightEquiv_eq_of_conj_mem D.rootDatum D'.rootDatum
+    rwa [Iso.refl_trans, Iso.self_symm_id] at h
+  obtain ⟨f, hf⟩ := exists_weightEquiv_eq_of_conj_mem D.rootDatum D'.rootDatum
     D'.characterMulAut_injective _ hrefl
     (fun j ↦ by
       rw [characterMulAut_apply]
       exact D'.characterMulEquiv_reflection_mem_absoluteWeylGroup j) hroot
-  exact ⟨e, by rwa [isConjugation_iff, he, hg]⟩
+  exact ⟨f, by rwa [isConjugation_iff, hf, hg]⟩
 
 /-- **An equivalence induced by conjugation intertwines the Galois actions on the root data of the
-tori up to the Weyl group.** -/
+tori up to the Weyl group**, for every absolute Galois automorphism `σ` which changes `ψ` by an
+inner automorphism, `σ(ψ) = ψ ∘ Ad(g)`. If `ψ` is defined over `k`, for instance the identity of
+`G`, then this holds for all `σ` with `g = 1`. -/
 theorem IsConjugation.torusGaloisAction_mul_inv_mem_weylGroup
-    {e : D.rootDatum.Equiv D'.rootDatum} (he : D.IsConjugation D' e)
-    (σ : Field.absoluteGaloisGroup k) :
-    D'.torusGaloisAction σ * (e.autCongr (D.torusGaloisAction σ))⁻¹ ∈ D'.rootDatum.weylGroup := by
-  -- `σ ∘ e ∘ σ⁻¹` is again induced by conjugation, so it differs from `e` by the Weyl group.
-  have h : D.IsConjugation D' (Equiv.comp (D'.torusGaloisAction σ)
-      (Equiv.comp e (RootPairing.Equiv.symm _ _ (D.torusGaloisAction σ)))) := by
-    rw [isConjugation_iff, Equiv.weightEquiv_comp, Equiv.weightEquiv_comp, Equiv.weightEquiv_symm,
+    {f : D.rootDatum.Equiv D'.rootDatum} (hf : D.IsConjugation D' e f)
+    {σ : Field.absoluteGaloisGroup k} {g : GaloisPoints k H.obj (AlgebraicClosure k)}
+    (hσ : e.hom.hom.scalarConj σ = (e.hom ≫ (GaloisPoints.conjIso g).hom).hom) :
+    D'.torusGaloisAction σ * (f.autCongr (D.torusGaloisAction σ))⁻¹ ∈ D'.rootDatum.weylGroup := by
+  -- `σ ∘ f ∘ σ⁻¹` is again induced by conjugation, so it differs from `f` by the Weyl group.
+  have h : D.IsConjugation D' e (Equiv.comp (D'.torusGaloisAction σ)
+      (Equiv.comp f (RootPairing.Equiv.symm _ _ (D.torusGaloisAction σ)))) := by
+    simp only [isConjugation_iff, Equiv.weightEquiv_comp, Equiv.weightEquiv_symm,
       D.characterMulEquiv_trans D' D', D.characterMulEquiv_trans D D', characterMulEquiv_symm,
-      characterMulEquiv_torusGaloisAction, characterMulEquiv_torusGaloisAction]
-    exact (isConjugation_iff.mp he).conj_galois σ
-  have h' := isConjugation_self_iff.mp (h.comp he.symm)
-  rwa [Equiv.comp_assoc, Equiv.comp_assoc, ← Equiv.inv_eq_symm, ← Equiv.autCongr_apply, map_inv,
-    ← Equiv.mul_eq_comp] at h'
+      characterMulEquiv_torusGaloisAction]
+    exact (isConjugation_iff.mp hf).conj_galois hσ
+  have h' := h.comp hf.symm
+  rw [Iso.self_symm_id] at h'
+  have h' := isConjugation_self_iff.mp h'
+  simpa only [Equiv.comp_assoc, ← Equiv.inv_eq_symm, ← Equiv.autCongr_apply, map_inv,
+    ← Equiv.mul_eq_comp] using h'
 
 /-! ### The canonical comparison -/
 
-variable (D D') in
-/-- Exactly one equivalence between two absolute root data of `G` is induced by conjugation and
+variable (D D' e) in
+/-- Exactly one equivalence between two absolute root data is induced by conjugation through `ψ` and
 matches the bases. -/
 theorem existsUnique_isConjugation_map_base_eq :
-    ∃! e : D.rootDatum.Equiv D'.rootDatum, D.IsConjugation D' e ∧ D.base.map e = D'.base := by
+    ∃! f : D.rootDatum.Equiv D'.rootDatum, D.IsConjugation D' e f ∧ D.base.map f = D'.base := by
   have := D'.finite_index
-  obtain ⟨e, he⟩ := D.exists_isConjugation D'
-  obtain ⟨⟨w, hw⟩, hwb, huniq⟩ := (D.base.map e).existsUnique_map_eq D'.base
-  refine ⟨Equiv.comp w e, ⟨(isConjugation_self_iff.mpr hw).comp he, ?_⟩, fun f hf ↦ ?_⟩
+  obtain ⟨f, hf⟩ := D.exists_isConjugation D' e
+  obtain ⟨⟨w, hw⟩, hwb, huniq⟩ := (D.base.map f).existsUnique_map_eq D'.base
+  refine ⟨Equiv.comp w f, ⟨?_, ?_⟩, fun f' hf' ↦ ?_⟩
+  · simpa only [Iso.refl_trans] using (isConjugation_self_iff.mpr hw).comp hf
   · rw [Base.map_comp]
     exact hwb
-  · obtain ⟨v, hv, rfl⟩ := he.exists_weylGroup_comp_eq hf.1
-    have hb := hf.2
+  · obtain ⟨v, hv, rfl⟩ := hf.exists_weylGroup_comp_eq hf'.1
+    have hb := hf'.2
     rw [Base.map_comp] at hb
     have hvw : v = w := congrArg Subtype.val (huniq ⟨v, hv⟩ hb)
     rw [hvw]
 
-variable (D D') in
-/-- **The canonical equivalence of the based root data of a reductive group** given by two absolute
-root data: the only equivalence which is induced by conjugation and matches the bases. -/
+variable (D D' e) in
+/-- **The canonical equivalence of based root data** given by absolute root data of two reductive
+groups `G` and `G'` and an isomorphism `ψ : G ≃ G'` over the algebraic closure with coordinate map
+`e`: the only equivalence which is induced by conjugation through `ψ` and matches the bases. For two
+absolute root data of the same group and `ψ` the identity, it identifies the based root data given
+by two choices of a maximal torus and a base. -/
 noncomputable def comparison : D.rootDatum.Equiv D'.rootDatum :=
-  (D.existsUnique_isConjugation_map_base_eq D').choose
+  (D.existsUnique_isConjugation_map_base_eq D' e).choose
 
-variable (D D') in
+variable (D D' e) in
 /-- The canonical equivalence is induced by conjugation. -/
-theorem isConjugation_comparison : D.IsConjugation D' (D.comparison D') :=
-  (D.existsUnique_isConjugation_map_base_eq D').choose_spec.1.1
+theorem isConjugation_comparison : D.IsConjugation D' e (D.comparison D' e) :=
+  (D.existsUnique_isConjugation_map_base_eq D' e).choose_spec.1.1
 
-variable (D D') in
+variable (D D' e) in
 /-- The canonical equivalence matches the bases. -/
 @[simp]
-theorem map_base_comparison : D.base.map (D.comparison D') = D'.base :=
-  (D.existsUnique_isConjugation_map_base_eq D').choose_spec.1.2
+theorem map_base_comparison : D.base.map (D.comparison D' e) = D'.base :=
+  (D.existsUnique_isConjugation_map_base_eq D' e).choose_spec.1.2
 
 /-- An equivalence is the canonical one exactly when it is induced by conjugation and matches the
 bases. -/
-theorem comparison_eq_iff {e : D.rootDatum.Equiv D'.rootDatum} :
-    D.comparison D' = e ↔ D.IsConjugation D' e ∧ D.base.map e = D'.base :=
-  ⟨fun h ↦ h ▸ ⟨D.isConjugation_comparison D', D.map_base_comparison D'⟩,
-    fun h ↦ ((D.existsUnique_isConjugation_map_base_eq D').choose_spec.2 e h).symm⟩
+theorem comparison_eq_iff {f : D.rootDatum.Equiv D'.rootDatum} :
+    D.comparison D' e = f ↔ D.IsConjugation D' e f ∧ D.base.map f = D'.base :=
+  ⟨fun h ↦ h ▸ ⟨D.isConjugation_comparison D' e, D.map_base_comparison D' e⟩,
+    fun h ↦ ((D.existsUnique_isConjugation_map_base_eq D' e).choose_spec.2 f h).symm⟩
 
 variable (D) in
-/-- The canonical equivalence of an absolute root datum with itself is the identity. -/
+/-- The canonical equivalence of an absolute root datum with itself through the identity of `G` is
+the identity. -/
 @[simp]
-theorem comparison_self : D.comparison D = Equiv.id D.rootDatum :=
+theorem comparison_self : D.comparison D (.refl _) = Equiv.id D.rootDatum :=
   comparison_eq_iff.mpr ⟨D.isConjugation_id, D.base.map_id⟩
 
-variable (D D' D'') in
+variable (D D' e) in
+/-- **The canonical equivalence only depends on `ψ` up to inner automorphisms of `G`**: `ψ` and
+`ψ ∘ Ad(g)` give the same one. -/
+@[simp]
+theorem comparison_trans_conjIso (g : GaloisPoints k H.obj (AlgebraicClosure k)) :
+    D.comparison D' (e ≪≫ GaloisPoints.conjIso g) = D.comparison D' e :=
+  comparison_eq_iff.mpr ⟨(isConjugation_trans_conjIso_iff g).mpr (D.isConjugation_comparison D' e),
+    D.map_base_comparison D' e⟩
+
+variable (D) in
+/-- The canonical equivalence of an absolute root datum with itself through an inner automorphism of
+`G` is the identity. -/
+@[simp]
+theorem comparison_conjIso (g : GaloisPoints k H.obj (AlgebraicClosure k)) :
+    D.comparison D (GaloisPoints.conjIso g) = Equiv.id D.rootDatum := by
+  rw [← Iso.refl_trans (GaloisPoints.conjIso g), comparison_trans_conjIso, comparison_self]
+
+variable (D D' D'' e e') in
 /-- **The canonical equivalences are compatible with composition.** -/
 @[simp]
 theorem comp_comparison :
-    Equiv.comp (D'.comparison D'') (D.comparison D') = D.comparison D'' :=
-  (comparison_eq_iff.mpr ⟨(D'.isConjugation_comparison D'').comp (D.isConjugation_comparison D'),
-    by rw [Base.map_comp, map_base_comparison, map_base_comparison]⟩).symm
+    Equiv.comp (D'.comparison D'' e') (D.comparison D' e) = D.comparison D'' (e' ≪≫ e) :=
+  (comparison_eq_iff.mpr
+    ⟨(D'.isConjugation_comparison D'' e').comp (D.isConjugation_comparison D' e),
+      by rw [Base.map_comp, map_base_comparison, map_base_comparison]⟩).symm
 
-variable (D D') in
+variable (D D' e) in
 /-- The inverse of the canonical equivalence is the canonical equivalence in the other direction. -/
 @[simp]
-theorem symm_comparison : RootPairing.Equiv.symm _ _ (D.comparison D') = D'.comparison D := by
-  have h := congrArg (fun e ↦ Equiv.comp e (RootPairing.Equiv.symm _ _ (D.comparison D')))
-    (D.comp_comparison D' D)
-  rwa [Equiv.comp_assoc, RootPairing.Equiv.self_comp_symm, Equiv.id_comp, comparison_self,
-    Equiv.comp_id, eq_comm] at h
+theorem symm_comparison :
+    RootPairing.Equiv.symm _ _ (D.comparison D' e) = D'.comparison D e.symm := by
+  have h := congrArg (fun f ↦ Equiv.comp f (RootPairing.Equiv.symm _ _ (D.comparison D' e)))
+    (D.comp_comparison D' D e e.symm)
+  simp only [Equiv.comp_assoc, RootPairing.Equiv.self_comp_symm, Equiv.id_comp, Iso.symm_self_id,
+    comparison_self, Equiv.comp_id] at h
+  exact h.symm
 
 variable (D D') in
-/-- **The canonical equivalence intertwines the Galois actions on the based root data.** So the
-based root datum of a reductive group with its Galois action does not depend on the torus, the base,
-or the presentation of the root datum. -/
-@[simp]
-theorem autCongr_comparison_galoisAction (σ : Field.absoluteGaloisGroup k) :
-    (D.comparison D').autCongr (D.galoisAction σ) = D'.galoisAction σ := by
-  have hbased : (D.comparison D').autCongr (D.galoisAction σ) ∈ D'.base.basedAut := by
-    rw [← D.map_base_comparison D', Base.autCongr_mem_basedAut_map_iff]
+/-- **The canonical equivalence intertwines the Galois actions on the based root data**, for every
+absolute Galois automorphism `σ` which changes `ψ` by an inner automorphism, `σ(ψ) = ψ ∘ Ad(g)`. So
+the based root datum of a reductive group with its Galois action does not depend on the torus, the
+base, or the presentation of the root datum, and it does not change under inner twists. -/
+theorem autCongr_comparison_galoisAction {σ : Field.absoluteGaloisGroup k}
+    {g : GaloisPoints k H.obj (AlgebraicClosure k)}
+    (hσ : e.hom.hom.scalarConj σ = (e.hom ≫ (GaloisPoints.conjIso g).hom).hom) :
+    (D.comparison D' e).autCongr (D.galoisAction σ) = D'.galoisAction σ := by
+  have hbased : (D.comparison D' e).autCongr (D.galoisAction σ) ∈ D'.base.basedAut := by
+    rw [← D.map_base_comparison D' e, Base.autCongr_mem_basedAut_map_iff]
     exact D.galoisAction_mem_basedAut σ
   refine ((D'.galoisAction_eq_iff hbased).mpr ?_).symm
   obtain ⟨w, hw, h⟩ := D.exists_weylGroup_mul_eq_galoisAction σ
-  have hw' : (D.comparison D').autCongr w ∈ D'.rootDatum.weylGroup :=
-    (D.comparison D').map_weylGroup ▸ Subgroup.mem_map_of_mem
-      ((D.comparison D').autCongr : D.rootDatum.Aut →* D'.rootDatum.Aut) hw
+  have hw' : (D.comparison D' e).autCongr w ∈ D'.rootDatum.weylGroup :=
+    (D.comparison D' e).map_weylGroup ▸ Subgroup.mem_map_of_mem
+      ((D.comparison D' e).autCongr : D.rootDatum.Aut →* D'.rootDatum.Aut) hw
   refine ⟨_, mul_mem hw' (inv_mem
-    ((D.isConjugation_comparison D').torusGaloisAction_mul_inv_mem_weylGroup σ)), ?_⟩
+    ((D.isConjugation_comparison D' e).torusGaloisAction_mul_inv_mem_weylGroup hσ)), ?_⟩
   rw [← h, map_mul, mul_inv_rev, inv_inv, mul_assoc, inv_mul_cancel_right]
 
 variable (D D') in
-/-- Whether an absolute Galois automorphism acts trivially on the based root datum depends only on
-the group. For instance, if `G` has a split maximal torus, then the action is trivial for the
-absolute root data of all other maximal tori too. -/
-theorem galoisAction_eq_one_congr (σ : Field.absoluteGaloisGroup k) :
+/-- **The canonical equivalence of the dual root data intertwines the dual Galois actions**, for
+every absolute Galois automorphism `σ` which changes `ψ` by an inner automorphism,
+`σ(ψ) = ψ ∘ Ad(g)`. So the dual based root datum with its Galois action, which determines the
+L-group, does not depend on the choices either, and it does not change under inner twists. -/
+theorem autCongr_comparison_dualGaloisAction {σ : Field.absoluteGaloisGroup k}
+    {g : GaloisPoints k H.obj (AlgebraicClosure k)}
+    (hσ : e.hom.hom.scalarConj σ = (e.hom ≫ (GaloisPoints.conjIso g).hom).hom) :
+    (RootPairing.Equiv.symm _ _ (D.comparison D' e).flip).autCongr
+        (D.base.dualGaloisAction D.basedGaloisAction σ : D.rootDatum.flip.Aut) =
+      D'.base.dualGaloisAction D'.basedGaloisAction σ :=
+  (D.base.coe_dualGaloisAction_of_autCongr _ (D.comparison D' e) (by
+    rw [coe_basedGaloisAction_apply, coe_basedGaloisAction_apply,
+      D.autCongr_comparison_galoisAction D' hσ])).symm
+
+variable (D D') in
+/-- Whether an absolute Galois automorphism `σ` acts trivially on the based root datum depends only
+on the group, and it does not change if the group is replaced by another one through an isomorphism
+`ψ` over the algebraic closure with `σ(ψ) = ψ ∘ Ad(g)`. For instance, if `G` has a split maximal
+torus, then the action is trivial for the absolute root data of all other maximal tori too. -/
+theorem galoisAction_eq_one_congr {σ : Field.absoluteGaloisGroup k}
+    {g : GaloisPoints k H.obj (AlgebraicClosure k)}
+    (hσ : e.hom.hom.scalarConj σ = (e.hom ≫ (GaloisPoints.conjIso g).hom).hom) :
     D.galoisAction σ = 1 ↔ D'.galoisAction σ = 1 := by
-  rw [← D.autCongr_comparison_galoisAction D', map_eq_one_iff _ (MulEquiv.injective _)]
+  rw [← D.autCongr_comparison_galoisAction D' hσ, map_eq_one_iff _ (MulEquiv.injective _)]
 
 end TauCeti.AbsoluteRootData
