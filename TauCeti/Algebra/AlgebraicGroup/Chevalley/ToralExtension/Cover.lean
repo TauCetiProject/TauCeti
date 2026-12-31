@@ -10,8 +10,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Weyl.Quotient
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.ToralExtension.SchemePoints
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.ToralExtension.Points
 import TauCeti.Algebra.Algebra.Hom
-import TauCeti.AlgebraicGeometry.FunctorOfPoints.GeometricPoints
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
+import TauCeti.AlgebraicGeometry.ResidueField
 
 /-!
 # The Weyl translates of the open cell cover the group scheme of a toral extension

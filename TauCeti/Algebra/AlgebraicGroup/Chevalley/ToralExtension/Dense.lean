@@ -53,7 +53,7 @@ root subgroups of `D` and by `T`. The proof uses the density of the big cell in 
 * `ToralExtension.ker_genericBigCellPoint`: the defining ideal of `G` is the kernel of evaluation at
   the generic point.
 * `ToralExtension.bigCellEval_injective`: the coordinate ring of `G` embeds in that of its big cell.
-* `ToralExtension.pointsInclusion_bigCellMul_mul_torusPoints` and
+* `ToralExtension.pointsInclusion_bigCellMul_mul_torusPoints_mem_range_bigCellMul` and
   `ToralExtension.exists_pointsInclusion_mul_torusPoints_eq_bigCellMul`: the big cell of `G` is the
   product of the big cell of `D` and `T`.
 * `ToralExtension.isDomain_coordinateHopfAlgebra`: the coordinate ring of `G` is an integral domain.
@@ -195,7 +195,7 @@ private theorem eval_bigCellMul_eq_zero {A : Type v} [CommRing A] [Algebra ℤ A
   rw [hx, map_zero]
 
 /-- The product of a big-cell point of `D` and a point of the larger torus is in the big cell. -/
-theorem pointsInclusion_bigCellMul_mul_torusPoints {A : Type v} [CommRing A]
+theorem pointsInclusion_bigCellMul_mul_torusPoints_mem_range_bigCellMul {A : Type v} [CommRing A]
     (y : D.negativePoints A × ((Fin t.rank → Aˣ) × D.positivePoints A)) (s : κ → Aˣ) :
     E.pointsInclusion A (D.bigCellMul A y) * E.torusPoints A s ∈ Set.range (E.bigCellMul A) := by
   classical
@@ -265,7 +265,7 @@ private theorem eval_mul_torusPoints_eq_zero {A : Type} [CommRing A] [Algebra �
       (D.pointsPresentation _) (D.pointsPresentation _)]
     obtain ⟨y, hy⟩ := D.map_genericBigCellPoint_mem_range_bigCellMul (RingHomClass.toRingHom i)
     rw [← hy]
-    obtain ⟨z, hz⟩ := E.pointsInclusion_bigCellMul_mul_torusPoints y _
+    obtain ⟨z, hz⟩ := E.pointsInclusion_bigCellMul_mul_torusPoints_mem_range_bigCellMul y _
     have h := E.eval_bigCellMul_eq_zero z hx
     rwa [hz, Subgroup.coe_mul, coe_pointsInclusion] at h
 

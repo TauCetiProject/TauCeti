@@ -103,6 +103,8 @@ theorem schemePointsMulEquiv_comp_quotientSpecι (P : IntegralPointsPresentation
     (CommHopfAlgCat.mkQuotient (coordinateHopfAlgebra ℤ n) I) q
   rw [hi, CommHopfAlgCat.quotientSpecι_def, h, schemePointsMulEquiv_mapMulEquivOfPresentation,
     coe_mulEquiv_apply]
+  -- The quotient point carries the coercion of a `GrpCat` element, which `rw` will not identify
+  -- with the plain convolution point the general-linear comparison is stated for.
   exact GeneralLinear.schemePointsMulEquiv_groupSchemePointMulEquiv (R := ℤ) n A _
 
 /-- The identification of scheme-valued points with matrices commutes with change of the value

@@ -12,7 +12,6 @@ import TauCeti.Algebra.AlgebraicGroup.Chevalley.ToralExtension.BigCell
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.Centralizer
 import TauCeti.RingTheory.Spectrum.Maximal.Units
 import TauCeti.RingTheory.Spectrum.Prime.Point
-import TauCeti.RingTheory.Valuation.Center
 
 /-!
 # Points of a toral extension
@@ -109,7 +108,7 @@ private theorem exists_eq_of_map (A L : Type*) [CommRing A] [IsDomain A] [Valuat
     apply IsFractionRing.injective A L
     rw [← GeneralLinear.IntegralPointsPresentation.coe_map_apply (E.pointsPresentation A)
       (E.pointsPresentation L) (algebraMap A L), h, map_zero, Subgroup.coe_mul, coe_pointsInclusion,
-      coe_torusPoints, Units.val_mul]
+      coe_torusPoints, Units.val_mul, Matrix.GeneralLinearGroup.coe_diagonal_apply]
     refine Matrix.BlockTriangular.mul (D.blockTriangular_of_mem_borelSubgroup L (inv_mem hb)) ?_ hij
     exact Matrix.blockTriangular_diagonal _
   obtain ⟨x, hx⟩ := E.mem_range_bigCellMul_of_blockTriangular htri
@@ -133,7 +132,7 @@ private theorem exists_inv_mul_mem_of_exists_eq {g : E.points A}
   obtain ⟨w, y, hy⟩ := D.exists_inv_mul_mem_range_bigCellMul A rep hrep g₀
   refine ⟨w, ?_⟩
   rw [← mul_assoc, ← map_inv, ← map_mul, ← hy]
-  exact E.pointsInclusion_bigCellMul_mul_torusPoints y s
+  exact E.pointsInclusion_bigCellMul_mul_torusPoints_mem_range_bigCellMul y s
 
 end Weyl
 
@@ -183,23 +182,22 @@ private theorem exists_eq_of_field {K : Type*} [Field K] (g : E.points K) :
     (algebraMap (t.BigCellCoordinateRing κ) L).comp (E.bigCellEval : _ →+* _)
   have hj : Function.Injective j := (IsFractionRing.injective _ L).comp E.bigCellEval_injective
   obtain ⟨p, l, hl⟩ := f.exists_comp_algebraMap_residueField_eq
-  obtain ⟨V, φ, ψ, hφ, hψ⟩ := j.exists_valuationSubring_comp_algebraMap_residueField_eq p.asIdeal
-    (by rw [(RingHom.injective_iff_ker_eq_bot j).mp hj]; exact bot_le)
-  rw [← hf, ← hl, GeneralLinear.IntegralPointsPresentation.map_comp _
-    (E.pointsPresentation p.asIdeal.ResidueField), MonoidHom.comp_apply]
+  obtain ⟨V, ψ, v, hv, hψ⟩ :=
+    GeneralLinear.IntegralPointsPresentation.exists_valuationSubring_map_eq E.pointsPresentation j
+      p.asIdeal ((RingHom.injective_iff_ker_eq_bot j).mp hj ▸ bot_le)
+      (E.pointsPresentation _).universalPoint
+  rw [← hf, ← (E.pointsPresentation _).map_map_of_comp_eq
+    (E.pointsPresentation p.asIdeal.ResidueField) _ hl]
   refine E.exists_eq_map l (E.exists_eq_of_map_of_isLocalHom ψ ?_)
-  rw [← MonoidHom.comp_apply, ← GeneralLinear.IntegralPointsPresentation.map_comp, hψ,
-    GeneralLinear.IntegralPointsPresentation.map_comp _ (E.pointsPresentation V)]
+  rw [← hψ]
   refine E.exists_eq_map _ (E.exists_eq_of_map V L ?_)
   -- Over the function field of the big cell the universal point is the generic point.
   obtain ⟨x, hx⟩ := E.map_genericBigCellPoint_mem_range_bigCellMul
     (algebraMap (t.BigCellCoordinateRing κ) L)
   obtain ⟨y, h₀⟩ := E.exists_pointsInclusion_mul_torusPoints_eq_bigCellMul x
   refine ⟨D.bigCellMul L y, x.2.1, ?_⟩
-  rw [← MonoidHom.comp_apply, ← GeneralLinear.IntegralPointsPresentation.map_comp, hφ,
-    GeneralLinear.IntegralPointsPresentation.map_comp _ (E.pointsPresentation _),
-    MonoidHom.comp_apply, ← AlgHom.toRingHom_eq_coe,
-    GeneralLinear.IntegralPointsPresentation.map_universalPoint, mulEquiv_bigCellEval, h₀, hx]
+  rw [hv, ← (E.pointsPresentation _).map_map_of_comp_eq (E.pointsPresentation _) _ rfl,
+    ← AlgHom.toRingHom_eq_coe, GeneralLinear.IntegralPointsPresentation.map_universalPoint, mulEquiv_bigCellEval, h₀, hx]
 
 /-- Generation over a local ring. -/
 private theorem exists_eq_of_isLocalRing {A : Type*} [CommRing A] [IsLocalRing A] (g : E.points A) :
@@ -282,8 +280,8 @@ private theorem exists_eq_of_isDomain {A : Type*} [CommRing A] [IsDomain A] (g :
     · rw [torusPointMap_apply, ← map_torusCharacter, ← torusPointMap_apply, hs', Pi.one_apply,
         map_one, Pi.one_apply]
     · rw [h, ← E.map_pointsInclusion (algebraMap (B v) L), ← E.map_torusPoints (algebraMap (B v) L),
-        ← map_mul, h', ← MonoidHom.comp_apply, ← GeneralLinear.IntegralPointsPresentation.map_comp,
-        ← IsScalarTower.algebraMap_eq]
+        ← map_mul, h', (E.pointsPresentation A).map_map_of_comp_eq _ _
+          (IsScalarTower.algebraMap_eq A (B v) L).symm]
   have hs (i : κ) : ∃ a : Aˣ, Units.map (algebraMap A L : A →* L) a = s i :=
     exists_units_map_eq_iff_forall_maximalSpectrum.mpr fun v => by
       obtain ⟨s', rfl⟩ := hB v

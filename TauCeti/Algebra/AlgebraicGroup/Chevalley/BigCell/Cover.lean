@@ -14,8 +14,8 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Isomorphism
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Points
-import TauCeti.AlgebraicGeometry.FunctorOfPoints.GeometricPoints
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
+import TauCeti.AlgebraicGeometry.ResidueField
 import TauCeti.RingTheory.Localization.Away.Basic
 
 /-!

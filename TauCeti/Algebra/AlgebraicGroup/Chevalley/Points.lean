@@ -18,7 +18,6 @@ import TauCeti.Algebra.AlgebraicGroup.Chevalley.Bruhat.Generation
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Bruhat.Multiplication
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.RankOne
 import TauCeti.RingTheory.Spectrum.Prime.Point
-import TauCeti.RingTheory.Valuation.Center
 
 /-!
 # Points of a Chevalley group scheme over local rings
@@ -219,17 +218,15 @@ private theorem map_residueField_universalPoint_mem
     (algebraMap t.BigCellCoordinateRing L).comp (D.evalRingHom D.genericBigCellPoint)
   have hj : Function.Injective j :=
     (IsFractionRing.injective t.BigCellCoordinateRing L).comp he'
-  obtain ⟨V, φ, ψ, hφ, hψ⟩ := j.exists_valuationSubring_comp_algebraMap_residueField_eq p
-    (by rw [(RingHom.injective_iff_ker_eq_bot j).mp hj]; exact bot_le)
-  rw [← D.map_mem_extendedElementarySubgroup_iff ψ, ← MonoidHom.comp_apply,
-    ← GeneralLinear.IntegralPointsPresentation.map_comp, hψ,
-    GeneralLinear.IntegralPointsPresentation.map_comp _ (D.pointsPresentation V)]
+  obtain ⟨V, ψ, v, hv, hψ⟩ :=
+    GeneralLinear.IntegralPointsPresentation.exists_valuationSubring_map_eq D.pointsPresentation j p
+      ((RingHom.injective_iff_ker_eq_bot j).mp hj ▸ bot_le) D.universalPoint
+  rw [← D.map_mem_extendedElementarySubgroup_iff ψ, ← hψ]
   refine D.map_extendedElementarySubgroup_le _ (Subgroup.mem_map_of_mem _
     (D.mem_extendedElementarySubgroup_of_map_mem V L ?_))
   -- Over the function field the universal point is the generic point of the big cell.
-  rw [← MonoidHom.comp_apply, ← GeneralLinear.IntegralPointsPresentation.map_comp, hφ,
-    GeneralLinear.IntegralPointsPresentation.map_comp _ (D.pointsPresentation _),
-    MonoidHom.comp_apply, map_evalRingHom_universalPoint]
+  rw [hv, ← (D.pointsPresentation _).map_map_of_comp_eq (D.pointsPresentation _) _ rfl,
+    map_evalRingHom_universalPoint]
   obtain ⟨x, hx⟩ := D.map_genericBigCellPoint_mem_range_bigCellMul
     (algebraMap t.BigCellCoordinateRing L)
   rw [← hx]
@@ -240,9 +237,8 @@ field in `ChevalleyDatum.extendedElementarySubgroup_eq_top`. -/
 private theorem mem_extendedElementarySubgroup_of_field {K : Type*} [Field K] (g : D.points K) :
     g ∈ D.extendedElementarySubgroup K := by
   obtain ⟨p, l, h⟩ := (D.evalRingHom g).exists_comp_algebraMap_residueField_eq
-  rw [← D.map_evalRingHom_universalPoint g, ← h, GeneralLinear.IntegralPointsPresentation.map_comp _
-    (D.pointsPresentation p.asIdeal.ResidueField), MonoidHom.comp_apply,
-    D.map_mem_extendedElementarySubgroup_iff]
+  rw [← D.map_evalRingHom_universalPoint g, ← (D.pointsPresentation _).map_map_of_comp_eq
+    (D.pointsPresentation p.asIdeal.ResidueField) _ h, D.map_mem_extendedElementarySubgroup_iff]
   exact D.map_residueField_universalPoint_mem p.asIdeal
 
 /-- **The Iwasawa decomposition** `G(L) = B(L) E(A)` for a valuation ring `A` with fraction field
