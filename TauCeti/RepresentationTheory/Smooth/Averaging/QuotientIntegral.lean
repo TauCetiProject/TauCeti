@@ -12,7 +12,7 @@ import TauCeti.RepresentationTheory.Coinvariants.Restriction
 /-!
 # Integration over `(H ∩ N) \ N` with values in a representation
 
-Let `G` be a topological group, `N` a nonarchimedean subgroup of `G`, and `H` a subgroup of `G`
+Let `G` be a group with a topology, `N` a nonarchimedean subgroup of `G`, and `H` a subgroup of `G`
 such that `H ∩ N` is closed in `N`, for instance a closed one. Let `N` be exhausted by
 compact open subgroups whose pro-orders are invertible in the coefficient ring `A`. Let `ρ` be a
 smooth representation of `G` on `E`, and `F : E → W` a linear map that is invariant under `H ∩ N`.
@@ -169,7 +169,7 @@ variable {A G E W : Type*} [CommRing A] [Group G] [TopologicalSpace G] [AddCommG
 
 section Average
 
-variable [SeparatelyContinuousMul G] {ρ : Representation A G E} [IsSmooth ρ] {F : E →ₗ[A] W}
+variable [SeparatelyContinuousMul N] {ρ : Representation A G E} [IsSmooth ρ] {F : E →ₗ[A] W}
   {U U' : CompactOpenSubgroup N} (hU : HasUnitProOrder A U.toSubgroup)
   (hU' : HasUnitProOrder A U'.toSubgroup) {f : E}
 
@@ -217,13 +217,12 @@ end Average
 
 section Integral
 
-variable [IsTopologicalGroup G] (ρ : Representation A G E) (F : E →ₗ[A] W)
+variable (ρ : Representation A G E) (F : E →ₗ[A] W)
   (hN : ∀ C : Set N, IsCompact C →
     ∃ U : CompactOpenSubgroup N, HasUnitProOrder A U.toSubgroup ∧ C ⊆ U)
   (hf : ∀ f, ∃ U : CompactOpenSubgroup N, IsSupportedOver ρ H F U f)
 
 include hN hf in
-omit [IsTopologicalGroup G] in
 private theorem exists_isSupportedOver {C : Set N} (hC : IsCompact C) (f g : E) :
     ∃ U : CompactOpenSubgroup N, HasUnitProOrder A U.toSubgroup ∧ C ⊆ U ∧
       IsSupportedOver ρ H F U f ∧ IsSupportedOver ρ H F U g := by
@@ -325,7 +324,7 @@ theorem quotientIntegral_congr {f g : E} (h : ∀ n : N, F (ρ n f) = F (ρ n g)
 /-- **Equivariance of the integral.** Let `P` normalize `N` and `H ∩ N`, let `p ∈ P`, and let `T`
 be an endomorphism of `W` with `F (ρ p (ρ n f)) = T (F (ρ n f))` for all `n ∈ N`. Then the integral
 of `ρ p f` is `T` of the integral of `f`, scaled by the relative conjugation modulus. -/
-theorem quotientIntegral_apply_apply_eq_smul {P : Subgroup G}
+theorem quotientIntegral_apply_apply_eq_smul [SeparatelyContinuousMul G] {P : Subgroup G}
     (hPN : P ≤ Subgroup.normalizer (N : Set G))
     (hPM : P ≤ Subgroup.normalizer ((H ⊓ N : Subgroup G) : Set G)) (p : P)
     (T : W →ₗ[A] W) {f : E} (hT : ∀ n : N, F (ρ p (ρ n f)) = T (F (ρ n f))) :
@@ -366,7 +365,7 @@ section Kernel
 
 variable {V : Type*} [AddCommGroup V] [Module A V] {σ : Representation A (H ⊓ N : Subgroup G) V}
 
-omit [IsTopologicalGroup G] [NonarchimedeanGroup N] in
+omit [NonarchimedeanGroup N] in
 include hN in
 /-- A vector in the span of the `σ m v - v` with `m ∈ H ∩ N` is in the span of those with
 `m ∈ H ∩ U`, for every sufficiently large compact open subgroup `U` of `N`. -/

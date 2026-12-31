@@ -42,8 +42,8 @@ characters agree, where `Subgroup.modulusChar` is formed with `q` and `u`.
 * `TauCeti.HaarMeasureWithValues.autModulus_mul_natCast`: comparison with the rational modulus.
 * `TauCeti.HaarMeasureWithValues.conjModulus_apply_eq_one_of_mem`: the modulus of conjugation is
   trivial on the compact open subgroups of `N`.
-* `TauCeti.HaarMeasureWithValues.isSmoothCharacter_conjModulus`: the modulus of conjugation is a
-  smooth character.
+* `TauCeti.HaarMeasureWithValues.isSmoothCharacter_conjModulus`: the modulus of conjugation on a
+  subgroup of a topological group is a smooth character.
 * `TauCeti.HaarMeasureWithValues.conjModulus_eq_modulusChar`: comparison with
   `Subgroup.modulusChar`.
 
@@ -217,7 +217,7 @@ end Rational
 
 section Conj
 
-variable [IsTopologicalGroup G] [Semiring A] {N P : Subgroup G}
+variable [SeparatelyContinuousMul G] [Semiring A] {N P : Subgroup G} [IsTopologicalGroup N]
   (hP : P ≤ Subgroup.normalizer (N : Set G)) {U₀ : OpenSubgroup N}
   (hU₀ : IsCompact (U₀ : Set N)) (h : HasUnitProOrder A U₀)
 
@@ -249,6 +249,14 @@ theorem conjModulus_apply_eq_one_of_mem {U : CompactOpenSubgroup N} {p : P} (hp 
   exact inv_eq_one.2 <|
     rightTranslationCharacter_apply_of_mem hU₀ h (U₁ := U.toOpenSubgroup) U.isCompact hpU
 
+end Conj
+
+section ConjSmooth
+
+variable [IsTopologicalGroup G] [Semiring A] {N P : Subgroup G}
+  (hP : P ≤ Subgroup.normalizer (N : Set G)) {U₀ : OpenSubgroup N}
+  (hU₀ : IsCompact (U₀ : Set N)) (h : HasUnitProOrder A U₀)
+
 /-- The conjugation modulus with coefficients is a smooth character: the elements of `P` close to
 `1` normalize `U₀`. -/
 theorem isSmoothCharacter_conjModulus : IsSmoothCharacter (conjModulus A hP hU₀ h) := by
@@ -264,7 +272,13 @@ theorem isSmoothCharacter_conjModulus : IsSmoothCharacter (conjModulus A hP hU�
   rw [SetLike.mem_coe, MonoidHom.mem_ker, conjModulus_apply]
   exact Units.ext key.symm
 
-variable [NonarchimedeanGroup N] [WeaklyLocallyCompactSpace N]
+end ConjSmooth
+
+section ConjRational
+
+variable [SeparatelyContinuousMul G] [Semiring A] {N P : Subgroup G} [NonarchimedeanGroup N]
+  [WeaklyLocallyCompactSpace N] (hP : P ≤ Subgroup.normalizer (N : Set G)) {U₀ : OpenSubgroup N}
+  (hU₀ : IsCompact (U₀ : Set N)) (h : HasUnitProOrder A U₀)
 
 /-- The conjugation modulus with coefficients is trivial where the rational one is. -/
 theorem conjModulus_apply_eq_one {p : P} (hp : N.conjModulus (Subgroup.inclusion hP p) = 1) :
@@ -282,6 +296,6 @@ theorem conjModulus_eq_modulusChar {q : ℕ} (hq : 1 < q)
     rw [Subgroup.modulusChar_apply_of_conjModulus_eq hP hq hN u hk, conjModulus_apply]
     exact autModulus_apply_eq_zpow hU₀ h hu (by rwa [← Subgroup.conjModulus_apply])
 
-end Conj
+end ConjRational
 
 end TauCeti.HaarMeasureWithValues

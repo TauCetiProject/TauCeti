@@ -46,8 +46,12 @@ noncomputable section
 
 namespace Representation
 
-variable {A G E : Type*} [CommRing A] [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
+variable {A G E : Type*} [CommRing A] [Group G] [TopologicalSpace G]
   [AddCommGroup E] [Module A E] {N : Subgroup G} (ρ : Representation A G E) [IsSmooth ρ]
+
+section Projector
+
+variable [SeparatelyContinuousMul N]
 
 /-- The averaging projector `e_U` of a compact open subgroup `U` of `N`, as a linear endomorphism of
 the module underlying a smooth representation of `G`. -/
@@ -109,10 +113,19 @@ theorem IntertwiningMap.map_averageOver {E' : Type*} [AddCommGroup E'] [Module A
     IntertwiningMap.map_smoothAverage ((ρ.comp N.subtype).comp U.toSubgroup.subtype) hU
       (T.res U.toSubgroup.subtype) f
 
+/-- A vector and its average over `U` have the same class in the coinvariants of `N`. -/
+theorem averageOver_sub_mem_ker :
+    averageOver ρ U hU f - f ∈ Coinvariants.ker (ρ.comp N.subtype) :=
+  coinvariantsKer_comp_le _ U.toSubgroup.subtype (smoothAverage_apply_sub_mem_ker _ hU f)
+
+end Projector
+
 /-- **Conjugation of averaging projectors.** For `g` in the normalizer of `N`, conjugating `U` by
 `g` conjugates its averaging projector: `e_{g U g⁻¹} ρ(g) = ρ(g) e_U`. -/
 @[simp]
-theorem averageOver_normalizerConj_smul (g : Subgroup.normalizer (N : Set G)) :
+theorem averageOver_normalizerConj_smul [SeparatelyContinuousMul G]
+    {U : CompactOpenSubgroup N} (hU : HasUnitProOrder A U.toSubgroup) (f : E)
+    (g : Subgroup.normalizer (N : Set G)) :
     averageOver ρ (N.normalizerConj g • U) (hU.smul_compactOpenSubgroup _) (ρ g f) =
       ρ g (averageOver ρ U hU f) := by
   have hmap : U.toSubgroup.map ((N.normalizerConj g).toMulEquiv : N →* N) =
@@ -128,10 +141,5 @@ theorem averageOver_normalizerConj_smul (g : Subgroup.normalizer (N : Set G)) :
   refine (map_smoothAverage_of_surjective hU _ e.surjective (ρ g) (fun u v ↦ ?_) f).symm
   simp only [MonoidHom.comp_apply, Subgroup.subtype_apply]
   rw [he, ← mul_apply_eq_comp, ← mul_apply_eq_comp, ← map_mul, ← map_mul, inv_mul_cancel_right]
-
-/-- A vector and its average over `U` have the same class in the coinvariants of `N`. -/
-theorem averageOver_sub_mem_ker :
-    averageOver ρ U hU f - f ∈ Coinvariants.ker (ρ.comp N.subtype) :=
-  coinvariantsKer_comp_le _ U.toSubgroup.subtype (smoothAverage_apply_sub_mem_ker _ hU f)
 
 end Representation

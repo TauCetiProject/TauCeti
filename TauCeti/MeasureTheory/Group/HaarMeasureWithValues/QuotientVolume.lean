@@ -7,21 +7,22 @@ module
 
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.AutModulus
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder.CompactOpenSubgroup
+public import TauCeti.Topology.Algebra.Nonarchimedean.Lattice
 import Mathlib.Tactic.Ring
 import TauCeti.GroupTheory.Index.SetMul
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
-import TauCeti.Topology.Algebra.Nonarchimedean.Lattice
 
 /-!
 # Volumes in `(H ∩ N) \ N` with values in a ring of coefficients
 
-Let `G` be a topological group, `N` a nonarchimedean subgroup of `G`, and `H` a subgroup of `G`
+Let `G` be a group with a topology, `N` a nonarchimedean subgroup of `G`, and `H` a subgroup of `G`
 such that `H ∩ N` is closed in `N`, for instance a closed one. For a compact open subgroup
 `U` of `N` whose pro-order is invertible in a commutative semiring `A`, the volume of the subset
 `(H ∩ N) \ (H ∩ N) U` of `(H ∩ N) \ N` is `μ_N(U) / μ_{H ∩ N}(H ∩ U)`, for `A`-valued Haar
 measures `μ_N` on `N` and `μ_{H ∩ N}` on `H ∩ N`. No invariant measure on the quotient is used. If
 a subgroup `P` normalizes `N` and `H ∩ N`, for instance `P = H` for `H` normalizing `N`, then
-conjugation by `p ∈ P` multiplies all these volumes by the value at `p` of a character of `P`.
+conjugation by `p ∈ P` multiplies all these volumes by the value at `p` of a character of `P`. For
+this the multiplication of `G` is assumed to be separately continuous.
 
 ## Main definitions
 
@@ -48,7 +49,8 @@ conjugation by `p ∈ P` multiplies all these volumes by the value at `p` of a c
   `TauCeti.HaarMeasureWithValues.relConjModulus_eq_one`: the character is trivial on the elements of
   `P ∩ N` that lie in a compact open subgroup of `N`, hence on `P ∩ N` if these subgroups cover `N`,
   and it is trivial if `N ≤ H`.
-* `TauCeti.HaarMeasureWithValues.isSmoothCharacter_relConjModulus`: the character is smooth.
+* `TauCeti.HaarMeasureWithValues.isSmoothCharacter_relConjModulus`: the character is smooth if `G` is
+  a topological group.
 
 ## References
 
@@ -58,14 +60,14 @@ conjugation by `p ∈ P` multiplies all these volumes by the value at `p` of a c
 
 public section
 
-open Set TauCeti Topology
+open Set TauCeti
 open scoped Pointwise
 
 noncomputable section
 
 namespace TauCeti.HaarMeasureWithValues
 
-variable {A G : Type*} [CommSemiring A] [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+variable {A G : Type*} [CommSemiring A] [Group G] [TopologicalSpace G]
   {N H : Subgroup G}
 
 /-! ### Volumes in `(H ∩ N) \ N` -/
@@ -211,7 +213,8 @@ end Volume
 
 section Conj
 
-variable [NonarchimedeanGroup N] {P : Subgroup G} (hPN : P ≤ Subgroup.normalizer (N : Set G))
+variable [SeparatelyContinuousMul G] [NonarchimedeanGroup N] {P : Subgroup G}
+  (hPN : P ≤ Subgroup.normalizer (N : Set G))
   (hPM : P ≤ Subgroup.normalizer ((H ⊓ N : Subgroup G) : Set G))
   (hH : IsClosed (H.subgroupOf N : Set N)) {U₀ : CompactOpenSubgroup N}
   (h₀ : HasUnitProOrder A U₀.toSubgroup)
@@ -287,9 +290,6 @@ theorem relConjModulus_apply_eq_one_of_mem {U : CompactOpenSubgroup N} {p : P} (
     ((Subgroup.coe_inclusion _ _).trans (Subgroup.coe_inclusion _ _).symm) U
   rw [hU] at hW
   -- so the rational modulus of conjugation on `H ∩ N`, a locally profinite group, is `1`
-  have : NonarchimedeanGroup (H ⊓ N : Subgroup G) := by
-    rw [(IsEmbedding.inclusion (inf_le_right : H ⊓ N ≤ N)).eq_induced]
-    exact nonarchimedeanGroup_induced (Subgroup.inclusion inf_le_right)
   have := (U.infTrace hH).isCompact.locallyCompactSpace_of_mem_nhds_of_group
     (U.infTrace hH).mem_nhds_one
   refine conjModulus_apply_eq_one _ _ _ ((Subgroup.conjModulus_apply _ _).trans <|
@@ -307,7 +307,8 @@ theorem subgroupOf_le_ker_relConjModulus (hN : ∀ n : N, ∃ U : CompactOpenSub
 trivial. -/
 theorem relConjModulus_eq_one (hNH : N ≤ H) : relConjModulus hPN hPM hH h₀ = 1 := by
   -- the two moduli are those of conjugation on equal subgroups
-  have key (M : Subgroup G) (hM : M = N) (hM' : P ≤ Subgroup.normalizer (M : Set G))
+  have key (M : Subgroup G) [IsTopologicalGroup M] (hM : M = N)
+      (hM' : P ≤ Subgroup.normalizer (M : Set G))
       {V : OpenSubgroup M} (hV : IsCompact (V : Set M)) (hVA : HasUnitProOrder A V) :
       conjModulus A hPN U₀.isCompact h₀ = conjModulus A hM' hV hVA := by
     subst hM
@@ -315,10 +316,15 @@ theorem relConjModulus_eq_one (hNH : N ≤ H) : relConjModulus hPN hPM hH h₀ =
   rw [relConjModulus]
   exact mul_inv_eq_one.2 (key _ (inf_of_le_right hNH) _ _ _)
 
-/-- The relative conjugation modulus is a smooth character. -/
-theorem isSmoothCharacter_relConjModulus : IsSmoothCharacter (relConjModulus hPN hPM hH h₀) :=
-  (isSmoothCharacter_conjModulus _ _ _).mul (isSmoothCharacter_conjModulus _ _ _).inv
-
 end Conj
+
+/-- The relative conjugation modulus is a smooth character. -/
+theorem isSmoothCharacter_relConjModulus [IsTopologicalGroup G] [NonarchimedeanGroup N]
+    {P : Subgroup G} (hPN : P ≤ Subgroup.normalizer (N : Set G))
+    (hPM : P ≤ Subgroup.normalizer ((H ⊓ N : Subgroup G) : Set G))
+    (hH : IsClosed (H.subgroupOf N : Set N)) {U₀ : CompactOpenSubgroup N}
+    (h₀ : HasUnitProOrder A U₀.toSubgroup) :
+    IsSmoothCharacter (relConjModulus hPN hPM hH h₀) :=
+  (isSmoothCharacter_conjModulus _ _ _).mul (isSmoothCharacter_conjModulus _ _ _).inv
 
 end TauCeti.HaarMeasureWithValues
