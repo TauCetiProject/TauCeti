@@ -25,8 +25,8 @@ a `p`-adic group and `p` invertible in `A`, every compact open `K` has an open n
 subgroup `N`. For a smooth representation `V` of `G × J` the invariants `V^N` are exact in `V`, but
 `V^K` need not be exact. This file shows that every finiteness condition that defines a Serre class
 of smooth representations of `J` nevertheless passes to the derived `K`-invariants. For instance,
-for a bounded below complex, if the derived `N`-invariants are Noetherian as representations of `J` in
-every cohomology degree, then so are the derived `K`-invariants.
+for a bounded below complex, if the derived `N`-invariants are Noetherian as representations of `J`
+in every cohomology degree, then so are the derived `K`-invariants.
 
 Precisely, let `P` be a Serre class of smooth representations of `J`. If `V^N` is in `P`, then so
 are all the derived invariants `Hⁿ(K, V)`. The proof does not use the Hochschild–Serre spectral
