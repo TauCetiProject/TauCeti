@@ -38,6 +38,9 @@ of two sets.
   whole set apart from finitely many points.
 * `TauCeti.isRelOpenExceptFinite_sUnion`: a member of a finite family of closed sets with
   finite pairwise intersections is relatively open in the union apart from finitely many points.
+* `TauCeti.IsArcBetween.subset_of_mem_of_notMem`: an arc in `G` that has a point other than its
+  endpoints in common with a closed set `Γ` lies in `Γ`, if apart from its endpoints it avoids the
+  limits of `G \ Γ` in `Γ`.
 -/
 
 public section
@@ -149,6 +152,11 @@ theorem isRelOpenExceptFinite_iff :
     IsRelOpenExceptFinite S G ↔ S ⊆ G ∧ (closure (G \ S) ∩ S).Finite :=
   Iff.rfl
 
+/-- The empty set is relatively open in every set. -/
+@[simp]
+theorem isRelOpenExceptFinite_empty (G : Set X) : IsRelOpenExceptFinite ∅ G :=
+  ⟨empty_subset G, by simp⟩
+
 namespace IsRelOpenExceptFinite
 
 /-- A set that is relatively open in `G` apart from finitely many points is a subset of `G`. -/
@@ -183,6 +191,16 @@ theorem union (hS : IsRelOpenExceptFinite S G) (hT : IsRelOpenExceptFinite T G) 
   rintro z ⟨hz, h | h⟩
   · exact Or.inl ⟨closure_mono (sdiff_subset_sdiff_right subset_union_left) hz, h⟩
   · exact Or.inr ⟨closure_mono (sdiff_subset_sdiff_right subset_union_right) hz, h⟩
+
+/-- The union of a finite family of sets that are relatively open in `G` apart from finitely many
+points has the same property. -/
+theorem sUnion {𝒜 : Set (Set X)} (h𝒜 : 𝒜.Finite) (h : ∀ A ∈ 𝒜, IsRelOpenExceptFinite A G) :
+    IsRelOpenExceptFinite (⋃₀ 𝒜) G := by
+  induction 𝒜, h𝒜 using Set.Finite.induction_on with
+  | empty => simp
+  | @insert A 𝒜 _ _ ih =>
+    rw [sUnion_insert]
+    exact (h A (mem_insert A 𝒜)).union (ih fun B hB ↦ h B (mem_insert_of_mem A hB))
 
 end IsRelOpenExceptFinite
 
@@ -222,6 +240,22 @@ theorem isRelOpenExceptFinite_of_union_eq {J₁ J₂ : Set X} (hJ : J₁ ∪ J�
   obtain ⟨hxS, hx₂⟩ := closure_minimal hsub (hS.inter hcl) hx
   exact ⟨hxS, hJσ ⟨hx₁, hx₂⟩⟩
 
+/-- Let `Γ` be a closed set such that all limits of points of `G \ Γ` in `Γ` belong to `F`. If an
+arc `τ` in `G` meets `F` exactly in its two endpoints and has a point outside `F` in common with
+`Γ`, then `τ ⊆ Γ`. -/
+theorem IsArcBetween.subset_of_mem_of_notMem [T2Space X] {Γ : Set X} (hτ : IsArcBetween x y τ)
+    (hτF : τ ∩ F ⊆ {x, y}) (hxy : {x, y} ⊆ F) (hτG : τ ⊆ G) (hΓ : IsClosed Γ)
+    (hΓF : closure (G \ Γ) ∩ Γ ⊆ F) {z : X} (hz : z ∈ τ) (hzΓ : z ∈ Γ) (hzF : z ∉ F) : τ ⊆ Γ := by
+  suffices hsub : τ \ {x, y} ⊆ Γ from hτ.closure_sdiff ▸ closure_minimal hsub hΓ
+  -- Otherwise the connected set `τ \ {x, y}` contains a limit of points of `G \ Γ` in `Γ`.
+  intro w hw
+  by_contra hwΓ
+  obtain ⟨v, hv, hvΓ, hvG⟩ := isPreconnected_closed_iff.1 hτ.isConnected_sdiff.isPreconnected Γ
+    (closure (G \ Γ)) hΓ isClosed_closure
+    (fun v hv ↦ or_iff_not_imp_left.2 fun h ↦ subset_closure ⟨hτG hv.1, h⟩)
+    ⟨z, ⟨hz, fun h ↦ hzF (hxy h)⟩, hzΓ⟩ ⟨w, hw, subset_closure ⟨hτG hw.1, hwΓ⟩⟩
+  exact hv.2 (hτF ⟨hv.1, hΓF ⟨hvG, hvΓ⟩⟩)
+
 /-- Let the closed set `B ⊆ G` have only points of `F` as limits of `G \ B`, and let `𝒯` be a family
 of arcs that cuts `B` at `F`. If another arc `τ` in `G` meets `F` exactly in its two endpoints and
 has a point outside `F` in common with a member `τ'` of `𝒯`, then `τ ⊆ τ'`. -/
@@ -229,25 +263,18 @@ theorem IsArcSubdivision.subset_of_mem_of_mem [T2Space X] {τ' : Set X}
     (h : IsArcSubdivision 𝒯 B F) (hB : closure (G \ B) ∩ B ⊆ F) (hτ : IsArcBetween x y τ)
     (hτF : τ ∩ F ⊆ {x, y}) (hxy : {x, y} ⊆ F) (hτG : τ ⊆ G) (hτ' : τ' ∈ 𝒯) {z : X} (hz : z ∈ τ)
     (hz' : z ∈ τ') (hzF : z ∉ F) : τ ⊆ τ' := by
-  suffices hsub : τ \ {x, y} ⊆ τ' from hτ.closure_sdiff ▸ closure_minimal hsub (h.isClosed hτ')
+  refine hτ.subset_of_mem_of_notMem hτF hxy hτG (h.isClosed hτ') ?_ hz hz' hzF
   -- The rest of the set `G` lies in a closed set that meets `τ'` only in `F`.
-  intro w hw
-  by_contra hwτ'
-  have hcover : τ \ {x, y} ⊆ τ' ∪ (closure (G \ B) ∪ ⋃₀ (𝒯 \ {τ'})) := by
-    intro v hv
+  have hsub : G \ τ' ⊆ closure (G \ B) ∪ ⋃₀ (𝒯 \ {τ'}) := by
+    rintro v ⟨hvG, hvτ'⟩
     by_cases hvB : v ∈ B
     · obtain ⟨ρ, hρ, hvρ⟩ := h.sUnion_eq.symm ▸ hvB
-      by_cases hρτ' : ρ = τ'
-      · exact Or.inl (hρτ' ▸ hvρ)
-      · exact Or.inr (Or.inr ⟨ρ, ⟨hρ, hρτ'⟩, hvρ⟩)
-    · exact Or.inr (Or.inl (subset_closure ⟨hτG hv.1, hvB⟩))
-  obtain ⟨v, hv, hvτ', hv'⟩ := isPreconnected_closed_iff.1 hτ.isConnected_sdiff.isPreconnected
-    _ _ (h.isClosed hτ')
-    (isClosed_closure.union (h.finite.sdiff.isClosed_sUnion fun ρ hρ ↦ h.isClosed hρ.1)) hcover
-    ⟨z, ⟨hz, fun h ↦ hzF (hxy h)⟩, hz'⟩ ⟨w, hw, (hcover hw).resolve_left hwτ'⟩
-  refine hv.2 (hτF ⟨hv.1, ?_⟩)
-  rcases hv' with hv' | ⟨ρ, hρ, hvρ⟩
-  · exact hB ⟨hv', h.subset hτ' hvτ'⟩
+      exact Or.inr ⟨ρ, ⟨hρ, fun hρτ' ↦ hvτ' (hρτ' ▸ hvρ)⟩, hvρ⟩
+    · exact Or.inl (subset_closure ⟨hvG, hvB⟩)
+  rintro v ⟨hv, hvτ'⟩
+  rcases closure_minimal hsub (isClosed_closure.union
+    (h.finite.sdiff.isClosed_sUnion fun ρ hρ ↦ h.isClosed hρ.1)) hv with hv | ⟨ρ, hρ, hvρ⟩
+  · exact hB ⟨hv, h.subset hτ' hvτ'⟩
   · exact h.pairwise_inter_subset hρ.1 hτ' hρ.2 ⟨hvρ, hvτ'⟩
 
 end TauCeti

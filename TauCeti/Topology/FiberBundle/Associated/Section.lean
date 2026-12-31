@@ -76,6 +76,15 @@ theorem sectionFunction_smul (s : ∀ b, AssociatedBundle G P F b) {b : B} (p : 
   apply (mk_bijective (G := G) (F := F) (op g • p)).1
   simp only [mk_sectionFunction, mk_smul, smul_inv_smul]
 
+/-- The representing function of a constant scalar multiple of a section is the scalar multiple of
+the representing function, for every scalar action on `F` commuting with the action of `G`. -/
+@[simp]
+theorem sectionFunction_const_smul {M : Type*} [SMul M F] [SMulCommClass G M F] (c : M)
+    (s : ∀ b, AssociatedBundle G P F b) (p : TotalSpace G P) :
+    sectionFunction (c • s) p = c • sectionFunction s p := by
+  obtain ⟨b, p⟩ := p
+  rw [sectionFunction_eq_iff, ← smul_mk, mk_sectionFunction, Pi.smul_apply]
+
 /-- The representing function in a local chart is the section coordinate acted on by the
 inverse principal coordinate. -/
 theorem sectionFunction_eq_inv_smul (s : ∀ b, AssociatedBundle G P F b) {b₀ b : B}

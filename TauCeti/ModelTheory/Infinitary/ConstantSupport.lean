@@ -259,6 +259,10 @@ theorem constantSupport_exsLast {k : ℕ} (φ : L[[γ]].BoundedFormulaInf ι α 
     (exsLast φ).constantSupport = φ.constantSupport := by simp [constantSupport]
 
 @[simp]
+theorem constantSupport_allsLast {k : ℕ} (φ : L[[γ]].BoundedFormulaInf ι α (n + k)) :
+    (allsLast φ).constantSupport = φ.constantSupport := by simp [constantSupport]
+
+@[simp]
 theorem constantSupport_iSup (φs : ι → L[[γ]].BoundedFormulaInf ι α n) :
     (iSup φs).constantSupport = ⋃ i, (φs i).constantSupport := by
   ext c

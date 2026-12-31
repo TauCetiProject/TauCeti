@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.
 public import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.Basic
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 public import TauCeti.Algebra.Group.Subgroup.FiniteRange
-public import TauCeti.RepresentationTheory.Langlands.LGroup.Coefficients
+public import TauCeti.RepresentationTheory.Langlands.LGroup.Coefficients.Basic
 import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.LocallyConstant
 import TauCeti.Algebra.AlgebraicGroup.Representation.FiniteOrder
 import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Naturality
@@ -202,19 +202,26 @@ theorem isSemisimple_inr_iff (w : W) :
   refine isSemisimplePoint_of_pow_eq_one hn ?_
   rw [← map_pow, ← map_pow, toFiniteForm_inr, hw, map_one, map_one]
 
+/-- After a change of coefficients, semisimplicity of an element of the L-group can be read off from
+the change of coefficients of its image in the finite form with group `σ(W)`. -/
+theorem isSemisimple_mapValue_iff_isSemisimplePoint {L : Type u} [Field L] [Algebra k L]
+    (f : K →ₐ[k] L) (x : LGroup σ K) :
+    IsSemisimple (mapValue σ f x) ↔
+      IsSemisimplePoint (AlgHom.mapValue f (toFiniteForm σ.subtype_comp_rangeRestrict x)) := by
+  rw [isSemisimple_def, ← mapValue_toFiniteForm]
+
 /-- **Change of coefficients preserves semisimple elements** of the L-group, if the field `K` is
 perfect. -/
 theorem IsSemisimple.mapValue [PerfectField K] {L : Type u} [Field L] [Algebra k L]
-    {x : LGroup σ K} (hx : IsSemisimple x) (f : K →ₐ[k] L) : IsSemisimple (mapValue σ f x) := by
-  rw [isSemisimple_def, ← mapValue_toFiniteForm]
-  exact ((isSemisimple_def x).mp hx).mapValue f
+    {x : LGroup σ K} (hx : IsSemisimple x) (f : K →ₐ[k] L) : IsSemisimple (mapValue σ f x) :=
+  (isSemisimple_mapValue_iff_isSemisimplePoint f x).mpr (((isSemisimple_def x).mp hx).mapValue f)
 
 /-- **Change of coefficients detects semisimple elements** of the L-group: an element of `G(K) ⋊ W`
 is semisimple if its image in `G(L) ⋊ W` is, for an extension `L` of `K`. -/
 theorem IsSemisimple.of_mapValue {L : Type u} [Field L] [Algebra k L] {x : LGroup σ K}
-    (f : K →ₐ[k] L) (hx : IsSemisimple (LGroup.mapValue σ f x)) : IsSemisimple x := by
-  rw [isSemisimple_def, ← mapValue_toFiniteForm] at hx
-  exact (isSemisimple_def x).mpr (.of_mapValue f hx)
+    (f : K →ₐ[k] L) (hx : IsSemisimple (LGroup.mapValue σ f x)) : IsSemisimple x :=
+  (isSemisimple_def x).mpr
+    (.of_mapValue f ((isSemisimple_mapValue_iff_isSemisimplePoint f x).mp hx))
 
 /-- Over a perfect field `K`, an element of `G(K) ⋊ W` is semisimple exactly when its image in
 `G(L) ⋊ W` is, for an extension `L` of `K`. -/
@@ -396,10 +403,7 @@ theorem isSemisimple_map_iff_of_surjective (hφ : Function.Surjective φ.hom) {x
     IsSemisimple (LGroup.map φ f h K x) ↔ IsSemisimple x := by
   have hw := pow_orderOf_eq_one (σ' (f x.right))
   -- A power of `w` that acts trivially on `G'` acts trivially on its closed subgroup `G`.
-  have hσ : σ x.right ^ orderOf (σ' (f x.right)) = 1 := by
-    have : Epi φ := ConcreteCategory.epi_of_surjective φ hφ
-    rw [← map_pow]
-    exact map_eq_one_of_epi φ (h _) (by rw [map_pow, map_pow, hw])
+  have hσ := pow_apply_eq_one_of_surjective φ f h hφ hw
   rw [isSemisimple_map_iff_twistedNorm h hσ' hw, BialgHom.mapDomain_apply,
     isSemisimplePoint_mapDomain_iff_of_surjective _ hφ, isSemisimple_iff_twistedNorm hσ' hσ]
 

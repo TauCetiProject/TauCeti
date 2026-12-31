@@ -30,8 +30,7 @@ For the unitary frames of a complex structure on a rank-four bundle and the cano
 
 ## Main definitions
 
-* `TauCeti.SpinCStructure.LiftDeterminantModel σ`: `ℂ` with `G` acting through `det ∘ σ` and
-  `Spinᶜ(n)` through `det`.
+* `TauCeti.SpinCStructure.LiftDeterminantModel σ`: `ℂ` with `G` acting through `det ∘ σ`.
 * `TauCeti.OrthonormalFrameLift.determinantLineExtendSpinCEquiv`: the fibrewise identification of
   the determinant line of `s.extendSpinC σ` with `P ×_{det ∘ σ} ℂ`.
 
@@ -68,8 +67,10 @@ local notation "hQn" => QuadraticMap.Nondegenerate.ne_zero (nondegenerate_realCl
 variable {G : Type} [Group G] [TopologicalSpace G]
 
 /-- The determinant model `ℂ` on which a group `G` acts through `det ∘ σ`, for a continuous
-homomorphism `σ : G →ₜ* Spinᶜ(n)`, and `Spinᶜ(n)` acts through its determinant character as on
-`TauCeti.SpinCStructure.DeterminantModel n`. -/
+homomorphism `σ : G →ₜ* Spinᶜ(n)`. The action of `Spinᶜ(n)` through its determinant character
+belongs to `TauCeti.SpinCStructure.DeterminantModel n` and is not copied to this synonym: for
+`G = Spinᶜ(n)` it would be a second action of the same group, in general different from the one
+through `σ`. -/
 @[expose] def LiftDeterminantModel (_σ : G →ₜ* spinCGroup (realCliffordForm n 0) hQn) : Type :=
   DeterminantModel n
 
@@ -87,25 +88,9 @@ instance instInnerProductSpace : InnerProductSpace ℂ (LiftDeterminantModel σ)
 instance instFiniteDimensional : FiniteDimensional ℂ (LiftDeterminantModel σ) :=
   inferInstanceAs (FiniteDimensional ℂ (DeterminantModel n))
 
-/-- `Spinᶜ(n)` acts on the model through its determinant character. -/
-instance instDistribMulActionSpinC :
-    DistribMulAction (spinCGroup (realCliffordForm n 0) hQn) (LiftDeterminantModel σ) :=
-  inferInstanceAs
-    (DistribMulAction (spinCGroup (realCliffordForm n 0) hQn) (DeterminantModel n))
-
-instance instContinuousSMulSpinC :
-    ContinuousSMul (spinCGroup (realCliffordForm n 0) hQn) (LiftDeterminantModel σ) :=
-  inferInstanceAs
-    (ContinuousSMul (spinCGroup (realCliffordForm n 0) hQn) (DeterminantModel n))
-
-instance instSMulCommClassSpinC :
-    SMulCommClass (spinCGroup (realCliffordForm n 0) hQn) ℂ (LiftDeterminantModel σ) :=
-  inferInstanceAs
-    (SMulCommClass (spinCGroup (realCliffordForm n 0) hQn) ℂ (DeterminantModel n))
-
 /-- `G` acts on the model through `σ`. -/
 instance instDistribMulAction : DistribMulAction G (LiftDeterminantModel σ) :=
-  DistribMulAction.compHom _ σ.toMonoidHom
+  DistribMulAction.compHom (DeterminantModel n) σ.toMonoidHom
 
 instance instSMulCommClass : SMulCommClass G ℂ (LiftDeterminantModel σ) where
   -- `g` acts as `σ g` (`smul_def`), and the scalars commute with `Spinᶜ(n)` on the underlying
@@ -118,13 +103,7 @@ instance instSMulCommClassReal : SMulCommClass G ℝ (LiftDeterminantModel σ) w
   smul_comm g c w := by rw [← Complex.coe_smul, ← Complex.coe_smul, smul_comm]
 
 instance instContinuousSMul : ContinuousSMul G (LiftDeterminantModel σ) :=
-  ⟨(continuous_smul (M := spinCGroup (realCliffordForm n 0) hQn)
-    (X := LiftDeterminantModel σ)).comp ((σ.continuous.comp continuous_fst).prodMk
-      continuous_snd)⟩
-
-/-- `g` acts on the model as `σ g`. -/
-theorem smul_def (g : G) (w : LiftDeterminantModel σ) : g • w = σ g • w :=
-  (rfl)
+  MulAction.continuousSMul_compHom (X := DeterminantModel n) (f := σ.toMonoidHom) σ.continuous
 
 variable {σ}
 
@@ -141,6 +120,12 @@ variable (σ) in
 /-- The identity of `ℂ`, from the determinant model of `Spinᶜ(n)` to the model of `σ`. -/
 def ofDeterminantModel : DeterminantModel n ≃L[ℂ] LiftDeterminantModel σ :=
   ContinuousLinearEquiv.refl ℂ (DeterminantModel n)
+
+variable (σ) in
+/-- `g` acts on the model of `σ` as `σ g` acts on the determinant model of `Spinᶜ(n)`. -/
+theorem smul_def (g : G) (w : LiftDeterminantModel σ) :
+    g • w = ofDeterminantModel σ (σ g • (ofDeterminantModel σ).symm w) :=
+  (rfl)
 
 @[simp]
 theorem toComplex_ofDeterminantModel (w : DeterminantModel n) :
@@ -184,26 +169,17 @@ variable {X : Type} [TopologicalSpace X] {F : Type*} [NormedAddCommGroup F] [Nor
 determinant line `(P ×_σ Spinᶜ(n)) ×_{det} ℂ` of `s.extendSpinC σ` is identified with the line
 `P ×_{det ∘ σ} ℂ` associated to `P` by the character `det ∘ σ` of `G`, by `[[p, 1], w] ↦ [p, w]`
 (`TauCeti.OrthonormalFrameLift.determinantLineExtendSpinCEquiv_mk_inl`). It is
-`TauCeti.PrincipalBundle.Extend.associatedContinuousLinearEquiv`; the determinant line of
+the inverse of `TauCeti.PrincipalBundle.Extend.associatedEquivOfEquivariant` for the model map
+`(TauCeti.SpinCStructure.LiftDeterminantModel.ofDeterminantModel σ).symm`; the determinant line of
 `s.extendSpinC σ` is by definition the associated bundle of `P ×_σ Spinᶜ(n)` with model
-`TauCeti.SpinCStructure.DeterminantModel n`, of which `LiftDeterminantModel σ` is a synonym. -/
+`TauCeti.SpinCStructure.DeterminantModel n`. -/
 def determinantLineExtendSpinCEquiv (x : X) :
     (s.extendSpinC (σ : G →* SpinCn) σ.continuous hσρ).determinantLine x ≃L[ℂ]
       AssociatedBundle G s.P (SpinCStructure.LiftDeterminantModel σ) x :=
-  PrincipalBundle.Extend.associatedContinuousLinearEquiv ℂ (P := s.P) (σ : G →* SpinCn) σ.continuous
-    (SpinCStructure.LiftDeterminantModel.smul_def σ) x
-
-/-- The identification of determinant lines sends `[[p, 1], w]` to `[p, w]`. -/
-@[simp]
-theorem determinantLineExtendSpinCEquiv_mk_inl {x : X} (p : s.P x)
-    (w : SpinCStructure.DeterminantModel n) :
-    s.determinantLineExtendSpinCEquiv σ hσρ x
-        (AssociatedBundle.mk SpinCn
-          (PrincipalBundle.Extend.inl (σ : G →* SpinCn) σ.continuous p) w) =
-      AssociatedBundle.mk G p (SpinCStructure.LiftDeterminantModel.ofDeterminantModel σ w) :=
-  -- `ofDeterminantModel σ` is the identity of the synonym `LiftDeterminantModel σ`.
-  PrincipalBundle.Extend.associatedContinuousLinearEquiv_inl (σ : G →* SpinCn) σ.continuous
-    (SpinCStructure.LiftDeterminantModel.smul_def σ) p _
+  (PrincipalBundle.Extend.associatedEquivOfEquivariant (P := s.P) (σ : G →* SpinCn) σ.continuous
+    (SpinCStructure.LiftDeterminantModel.ofDeterminantModel σ).symm
+    (fun g w ↦ (SpinCStructure.LiftDeterminantModel.ofDeterminantModel σ).symm_apply_eq.2
+      (SpinCStructure.LiftDeterminantModel.smul_def σ g w)) x).symm
 
 /-- The inverse identification of determinant lines sends `[p, w]` to `[[p, 1], w]`. -/
 @[simp]
@@ -212,19 +188,35 @@ theorem determinantLineExtendSpinCEquiv_symm_mk {x : X} (p : s.P x)
     (s.determinantLineExtendSpinCEquiv σ hσρ x).symm (AssociatedBundle.mk G p w) =
       AssociatedBundle.mk SpinCn (PrincipalBundle.Extend.inl (σ : G →* SpinCn) σ.continuous p)
         ((SpinCStructure.LiftDeterminantModel.ofDeterminantModel σ).symm w) :=
-  PrincipalBundle.Extend.associatedContinuousLinearEquiv_symm_mk (σ : G →* SpinCn) σ.continuous
-    (SpinCStructure.LiftDeterminantModel.smul_def σ) p w
+  PrincipalBundle.Extend.associatedEquivOfEquivariant_mk (σ : G →* SpinCn) σ.continuous _
+    (fun g w ↦ (SpinCStructure.LiftDeterminantModel.ofDeterminantModel σ).symm_apply_eq.2
+      (SpinCStructure.LiftDeterminantModel.smul_def σ g w)) p w
 
-/-- **The identification of determinant lines is continuous** on total spaces: it is the
-homeomorphism `PrincipalBundle.Extend.associatedHomeomorph` of associated bundles of the
-extension. -/
+/-- The identification of determinant lines sends `[[p, 1], w]` to `[p, w]`. -/
+@[simp]
+theorem determinantLineExtendSpinCEquiv_mk_inl {x : X} (p : s.P x)
+    (w : SpinCStructure.DeterminantModel n) :
+    s.determinantLineExtendSpinCEquiv σ hσρ x
+        (AssociatedBundle.mk SpinCn
+          (PrincipalBundle.Extend.inl (σ : G →* SpinCn) σ.continuous p) w) =
+      AssociatedBundle.mk G p (SpinCStructure.LiftDeterminantModel.ofDeterminantModel σ w) := by
+  rw [determinantLineExtendSpinCEquiv, PrincipalBundle.Extend.inl_def]
+  exact (PrincipalBundle.Extend.associatedEquivOfEquivariant_symm_mk (σ : G →* SpinCn)
+    σ.continuous _
+    (fun g w ↦ (SpinCStructure.LiftDeterminantModel.ofDeterminantModel σ).symm_apply_eq.2
+      (SpinCStructure.LiftDeterminantModel.smul_def σ g w)) p 1 w).trans
+    (by rw [one_smul, ContinuousLinearEquiv.symm_symm])
+
+/-- **The identification of determinant lines is continuous** on total spaces. -/
 theorem continuous_determinantLineExtendSpinCEquiv :
     Continuous fun v : TotalSpace (SpinCStructure.DeterminantModel n)
         (s.extendSpinC (σ : G →* SpinCn) σ.continuous hσρ).determinantLine ↦
       TotalSpace.mk' (SpinCStructure.LiftDeterminantModel σ) v.proj
         (s.determinantLineExtendSpinCEquiv σ hσρ v.proj v.snd) :=
-  PrincipalBundle.Extend.continuous_associatedContinuousLinearEquiv (P := s.P) (σ : G →* SpinCn)
-    σ.continuous (SpinCStructure.LiftDeterminantModel.smul_def σ)
+  PrincipalBundle.Extend.continuous_associatedEquivOfEquivariant_symm (P := s.P) (σ : G →* SpinCn)
+    σ.continuous _
+    (fun g w ↦ (SpinCStructure.LiftDeterminantModel.ofDeterminantModel σ).symm_apply_eq.2
+      (SpinCStructure.LiftDeterminantModel.smul_def σ g w))
 
 /-- **The first Chern class of the `Spinᶜ` structure induced by a lift** `s` along `σ` is the
 first Chern class of the line bundle `P ×_{det ∘ σ} ℂ` associated to the lift by the character

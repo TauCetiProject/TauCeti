@@ -49,7 +49,7 @@ theorem sum_prime_power_max_div_sub_zero_tail_le (S : Finset ℕ) (M : ℕ) (cap
   have hsum : ∑ n ∈ s, Λ n * max (a / (n : ℝ) - c n) 0 =
       ∑ p ∈ Nat.primesLE M with p ∈ S ∧ X < (p : ℝ), Real.log p *
         ∑ k ∈ Icc 1 (p.log M) with Odd k, max (a / ((p ^ k : ℕ) : ℝ) - cap p k) 0 := by
-    rw [sum_filter, Nat.sum_Icc_eq_sum_primesLE_sum_Icc_log (fun n hn ↦ by
+    rw [sum_filter, Nat.sum_Icc_eq_sum_primesLE_sum_Icc_log (fun n _ hn ↦ by
       simp [vonMangoldt_eq_zero_iff.mpr hn]), sum_filter]
     refine sum_congr rfl fun p hp ↦ ?_
     have hprime := Nat.prime_of_mem_primesLE hp
