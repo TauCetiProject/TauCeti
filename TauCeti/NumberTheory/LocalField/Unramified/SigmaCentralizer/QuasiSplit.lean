@@ -111,7 +111,7 @@ theorem den_eq_one_of_isBorel_sigmaCentralizer (hπ : Irreducible π) {S : Multi
   have hbot : (⊥ : Subalgebra E (CategoryTheory.End (FiniteIsocrystal.standardBlock (frobenius E)
       hπ.algebraMap_breve_ne_zero q.num q.den))) = ⊤ :=
     top_le_iff.1 (le_trans (fun x _ ↦ Subalgebra.mem_center_iff.2 fun y ↦
-      End.ext (h x.asHom y.asHom)) hcentral.out)
+      End.ext (by rw [End.mul_asHom, End.mul_asHom]; exact h x.asHom y.asHom)) hcentral.out)
   rw [Subalgebra.bot_eq_top_iff_finrank_eq_one, hfin] at hbot
   exact (Nat.pow_eq_one.1 hbot).resolve_right two_ne_zero
 

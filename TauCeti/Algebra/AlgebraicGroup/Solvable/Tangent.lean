@@ -5,12 +5,16 @@ Authors: Codex
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
+public import TauCeti.Algebra.AlgebraicGroup.Representation.Differential
 public import TauCeti.Algebra.AlgebraicGroup.Solvable.Lie
 public import TauCeti.Algebra.AlgebraicGroup.Solvable.LieKolchin
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.UpperTriangular.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Connected.GroupScheme
 import TauCeti.Algebra.AlgebraicGroup.FiniteType.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.BaseChange
+import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
+import TauCeti.Algebra.Lie.Solvable.Derived
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
 /-!
@@ -26,6 +30,11 @@ In characteristic zero this completes the equivalence between geometric solvabil
 geometrically connected group and solvability of its Lie algebra. The reverse implication
 is `geometricallySolvablePointsCommHopfAlgProperty.of_geometricallyConnected_of_isSolvable_lie`.
 This comparison is used when relating solvable group radicals to Lie-algebra radicals.
+
+Lie's theorem then applies to representations: over a field of characteristic zero, a nonzero
+subspace of a representation that is stable under the Lie algebra of a geometrically solvable
+subgroup contains a nonzero vector killed by all brackets
+(`geometricallySolvablePointsCommHopfAlgProperty.exists_ne_zero_forall_differential_lie_eq_zero`).
 
 Reducedness is essential in positive characteristic: geometric points alone do not detect
 infinitesimal groups. Connectedness is essential for the characteristic-zero converse,
@@ -115,6 +124,50 @@ theorem geometricallySolvablePointsCommHopfAlgProperty_iff_isSolvable_lieAlgebra
     let _ := hlie
     exact geometricallySolvablePointsCommHopfAlgProperty.of_geometricallyConnected_of_isSolvable_lie
       hconn
+
+attribute [local instance 100] LieRing.ofAssociativeRing in
+/-- **Lie's theorem for a solvable subgroup.** Let `I` cut out a geometrically solvable subgroup `B`
+of an affine group of finite type over a field of characteristic zero. Then a nonzero subspace of a
+representation that is stable under `Lie B` contains a nonzero vector that all brackets of elements
+of `Lie B` kill. The subgroup `B` need not be connected, and the subspace need not be
+finite-dimensional, because representations are locally finite. -/
+theorem
+    geometricallySolvablePointsCommHopfAlgProperty.exists_ne_zero_forall_differential_lie_eq_zero
+    {k : Type u} [Field k] [CharZero k] {H : FiniteTypeCommHopfAlgCat.{u, u} k} {I : HopfIdeal k H}
+    (hI : geometricallySolvablePointsCommHopfAlgProperty k
+      (FiniteTypeCommHopfAlgCat.quotient H I).obj)
+    {M : Type*} [AddCommGroup M] [Module k M] [Comodule k H M]
+    {V : Submodule k M} (hV0 : V ≠ ⊥)
+    (hV : ∀ z ∈ I.lieSubalgebra (B := k), ∀ v ∈ V,
+      Comodule.differential (R := k) (H := H) z v ∈ V) :
+    ∃ v ∈ V, v ≠ 0 ∧ ∀ x ∈ I.lieSubalgebra (B := k), ∀ y ∈ I.lieSubalgebra (B := k),
+      Comodule.differential (R := k) (H := H) ⁅x, y⁆ v = 0 := by
+  let L := I.lieSubalgebra (B := k)
+  have : LieAlgebra.IsSolvable L := by
+    have : Algebra.Smooth k (FiniteTypeCommHopfAlgCat.quotient H I) :=
+      (smoothCommHopfAlgProperty_iff _).mp (smoothCommHopfAlgProperty_of_charZero k _)
+    have := hI.isSolvable_lieAlgebra
+    exact (I.quotientLieEquiv (B := k)).surjective.lieAlgebra_isSolvable
+  let ρ := (Comodule.differential (R := k) (H := H) (M := M)).comp L.incl
+  let _ : LieRingModule L M := LieRingModule.compLieHom M ρ
+  have : LieModule k L M := LieModule.compLieHom M ρ
+  have hρ (z : L) (v : M) : ⁅z, v⁆ = Comodule.differential (R := k) (H := H) z v := by
+    rw [LieRingModule.compLieHom_apply, Module.End.lie_apply, LieHom.comp_apply,
+      LieSubalgebra.coe_incl]
+  -- Replace `V` by its intersection with a finite-dimensional subrepresentation that meets it.
+  obtain ⟨w, hwV, hw0⟩ := (Submodule.ne_bot_iff V).mp hV0
+  obtain ⟨N, hN, hwN⟩ := Subcomodule.exists_finite_subcomodule_mem (R := k) (C := H) w
+  let V' : LieSubmodule k L M :=
+    { V ⊓ N.toSubmodule with
+      lie_mem := fun {z v} hv ↦ by
+        rw [hρ]
+        exact ⟨hV z z.property v hv.1, N.differential_mem _ hv.2⟩ }
+  have : Module.Finite k V' := Submodule.finiteDimensional_inf_right V N.toSubmodule
+  have : Nontrivial V' := ⟨⟨w, hwV, hwN⟩, 0, fun h ↦ hw0 (congrArg Subtype.val h)⟩
+  obtain ⟨v, hv0, hv⟩ := exists_ne_zero_forall_lie_lie_eq_zero k L V'
+  refine ⟨v, v.property.1, fun h ↦ hv0 (Subtype.ext h), fun x hx y hy ↦ ?_⟩
+  have h := congrArg Subtype.val (hv ⟨x, hx⟩ ⟨y, hy⟩)
+  rwa [LieSubmodule.coe_bracket, hρ, LieSubalgebra.coe_bracket, LieSubmodule.coe_zero] at h
 
 end
 

@@ -40,8 +40,9 @@ namespace TauCeti
 
 variable {ι M : Type*} [Fintype ι] [AddCommMonoid M] {x y : ι → M} {c d : M}
 
-/-- **Two-valued vectors with the same sum are permutations of each other**, in a cancellative
-torsion-free commutative monoid. -/
+/-- **Two-valued vectors with the same sum are permutations of each other**: if `x` and `y` both
+take values in the same pair `{c, d}` of elements of a cancellative torsion-free commutative monoid
+and have the same sum, then `x` is a permutation of `y`. -/
 theorem exists_perm_eq_comp_of_sum_eq [IsCancelAdd M] [IsAddTorsionFree M]
     (hx : ∀ i, x i = c ∨ x i = d) (hy : ∀ i, y i = c ∨ y i = d)
     (h : ∑ i, x i = ∑ i, y i) : ∃ τ : Equiv.Perm ι, x = y ∘ τ := by

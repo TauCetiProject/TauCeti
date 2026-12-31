@@ -6,24 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Basic
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.IdentityComponent
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Parabolic.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Stabilizer
 public import TauCeti.Algebra.AlgebraicGroup.Representation.VectorStabilizer
-import TauCeti.Algebra.AlgebraicGroup.Borel.BaseChange
-import TauCeti.Algebra.AlgebraicGroup.Borel.Subgroup
-import TauCeti.Algebra.AlgebraicGroup.Connected.Descent
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.BaseChange
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Smooth
+import TauCeti.Algebra.AlgebraicGroup.Parabolic.IdentityComponent
 import TauCeti.Algebra.AlgebraicGroup.Parabolic.LinearlyReductive
+import TauCeti.Algebra.AlgebraicGroup.Parabolic.Subgroup
 import TauCeti.Algebra.AlgebraicGroup.Representation.Coinvariants
 import TauCeti.Algebra.AlgebraicGroup.Representation.Fixed
 import TauCeti.Algebra.AlgebraicGroup.Representation.Stabilizer.BaseChange
-import TauCeti.Algebra.AlgebraicGroup.Solvable.Tangent
 import TauCeti.Algebra.Coalgebra.Comodule.LinearHom.Basic
 import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
-import TauCeti.Algebra.Lie.Solvable.Derived
 
 /-!
 # Equivariance for a parabolic subgroup
@@ -46,10 +41,6 @@ the subgroup cut out by `I`, and `I = ⊥` says that it is the whole group.
 
 ## Main declarations
 
-* `TauCeti.HopfIdeal.IsParabolic.map_of_le`: a parabolic subgroup of `G` is a parabolic subgroup of
-  every closed subgroup of `G` containing it.
-* `TauCeti.HopfIdeal.IsParabolic.identityComponent`: the identity component of a parabolic subgroup
-  is parabolic.
 * `TauCeti.HopfIdeal.IsParabolic.coinvariants_eq_bot`: the functions on `G` invariant under a
   parabolic subgroup are the constants.
 * `TauCeti.HopfIdeal.IsParabolic.stabilizerHopfIdeal_eq_bot`: a vector fixed by a parabolic subgroup
@@ -60,9 +51,6 @@ the subgroup cut out by `I`, and `I = ⊥` says that it is the whole group.
   zero.
 * `TauCeti.HopfIdeal.IsParabolic.map_differential_of_mapsTo`: the infinitesimal version for a linear
   map on a subspace stable under the Lie algebra of a parabolic subgroup.
-* `TauCeti.HopfIdeal.IsBorelCandidate.exists_ne_zero_forall_differential_lie_eq_zero`: Lie's theorem
-  for the Lie algebra of a smooth connected solvable subgroup acting on a subspace of a
-  representation.
 * `TauCeti.HopfIdeal.IsParabolic.differential_comm_of_mapsTo`: if `Lie P` acts on a subspace by
   commuting operators, then so do the elements of `Lie G` that preserve the subspace.
 
@@ -81,76 +69,6 @@ open scoped TensorProduct
 namespace TauCeti.HopfIdeal
 
 universe u v w
-
-section MapOfLe
-
-variable {k : Type u} [Field k] {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
-  {I J : HopfIdeal k H}
-
-/-- A parabolic subgroup of an affine group of finite type is a parabolic subgroup of every closed
-subgroup containing it. In the order on Hopf ideals, `J ≤ I` says that the subgroup cut out by `J`
-contains the parabolic subgroup cut out by `I`. -/
-theorem IsParabolic.map_of_le (hI : IsParabolic k H I) (hJI : J ≤ I) :
-    IsParabolic k (CommHopfAlgCat.quotient H J)
-      (I.map (Bialgebra.Quotient.mkBialgHom J.toIdeal)) := by
-  let K := AlgebraicClosure k
-  obtain ⟨B, hB, hIB⟩ := hI.exists_le_isBorelOverAlgClosed
-  let q := CommHopfAlgCat.mkQuotient H J
-  let qK := CommHopfAlgCat.baseChangeMap (K := K) q
-  have hq : Function.Surjective q.hom := CommHopfAlgCat.mkQuotient_surjective H J
-  have hqK : Function.Surjective qK.hom := CommHopfAlgCat.baseChangeMap_surjective q hq
-  have hJB : CommHopfAlgCat.baseChangeHopfIdeal (K := K) J ≤ B :=
-    (CommHopfAlgCat.baseChangeHopfIdeal_mono hJI).trans hIB
-  refine (isParabolic_iff k _ _).mpr ⟨?_, B.map qK.hom, ?_, ?_⟩
-  · have h := hI.smooth
-    rw [← comapOfSurjective_map_mkBialgHom hJI, smoothCommHopfAlgProperty_iff] at h
-    exact (smoothCommHopfAlgProperty_iff _).mpr
-      ((q.smooth_quotient_comapOfSurjective_iff hq _).mp h)
-  · refine IsBorelOverAlgClosed.of_comapOfSurjective
-      (H := FiniteTypeCommHopfAlgCat.baseChange (K := K)
-        ⟨H, (finiteTypeCommHopfAlgProperty_iff H).2 inferInstance⟩)
-      (K := FiniteTypeCommHopfAlgCat.baseChange (K := K)
-        ⟨CommHopfAlgCat.quotient H J, (finiteTypeCommHopfAlgProperty_iff _).2 inferInstance⟩)
-      (ObjectProperty.homMk qK) hqK ?_
-    convert hB using 1
-    refine (comapOfSurjective_map B qK.hom hqK).trans (sup_eq_left.mpr ?_)
-    refine le_trans (fun x hx ↦ ?_) hJB
-    rw [CommHopfAlgCat.mem_baseChangeHopfIdeal_iff]
-    exact (mem_kerOfSurjective ..).mp hx
-  · exact (CommHopfAlgCat.baseChangeHopfIdeal_map q I).trans_le (map_mono _ hIB)
-
-/-- The identity component of a parabolic subgroup of an affine group of finite type is a parabolic
-subgroup. -/
-theorem IsParabolic.identityComponent {k : Type u} [Field k]
-    {H : FiniteTypeCommHopfAlgCat.{u, u} k} {I : HopfIdeal k H} (hI : IsParabolic k H.obj I) :
-    IsParabolic k H.obj I.identityComponent := by
-  let K := AlgebraicClosure k
-  obtain ⟨J, hJ, hIJ⟩ := hI.exists_le_isBorelOverAlgClosed
-  have : Algebra.Smooth k (CommHopfAlgCat.quotient H.obj I) :=
-    (smoothCommHopfAlgProperty_iff _).mp hI.smooth
-  refine (isParabolic_iff k _ _).mpr
-    ⟨(smoothCommHopfAlgProperty_iff _).mpr I.smooth_identityComponent, J, hJ, ?_⟩
-  have := ((isBorelOverAlgClosed_iff ..).mp hJ).2.prop.geometricallyConnected.connectedSpace
-  have : ConnectedSpace (PrimeSpectrum (CommHopfAlgCat.quotient _ J)) := this
-  -- Let `P` be cut out by `I`. The inclusion `φ` of the Borel subgroup in the geometric fibre
-  -- of `P` factors through the identity component, whose formation commutes with base change.
-  let φ := (CommHopfAlgCat.quotientBaseChangeIso (K := K) I).inv ≫
-    CommHopfAlgCat.quotientMapOfLe _ hIJ
-  have hφ : CommHopfAlgCat.baseChangeMap (K := K) (CommHopfAlgCat.mkQuotient H.obj I) ≫ φ =
-      CommHopfAlgCat.mkQuotient _ J := by
-    rw [← CommHopfAlgCat.mkQuotient_comp_quotientBaseChangeIso_hom, Category.assoc,
-      Iso.hom_inv_id_assoc, CommHopfAlgCat.mkQuotient_comp_quotientMapOfLe]
-  rw [← toIdeal_le_toIdeal, CommHopfAlgCat.baseChangeHopfIdeal_toIdeal, Ideal.map_le_iff_le_comap]
-  intro x hx
-  have h1 := CommHopfAlgCat.one_tmul_mem_baseChangeHopfIdeal (K := K)
-    ((mem_identityComponent I x).mp hx)
-  rw [CommHopfAlgCat.baseChangeHopfIdeal_identityComponentHopfIdeal] at h1
-  have h2 := HopfAlgebra.identityComponentHopfIdeal_toIdeal_le_ker φ.hom (mem_toIdeal.mpr h1)
-  have h3 := congrArg (·.hom ((1 : K) ⊗ₜ[k] x)) hφ
-  rw [CommHopfAlgCat.hom_comp, BialgHom.comp_apply, CommHopfAlgCat.baseChangeMap_apply_tmul] at h3
-  exact mem_toIdeal.mpr ((CommHopfAlgCat.mkQuotient_eq_zero_iff _ J _).mp (h3.symm.trans h2))
-
-end MapOfLe
 
 section Smooth
 
@@ -336,7 +254,12 @@ theorem IsParabolic.map_differential_of_mapsTo (hI : IsParabolic k H.obj I) {W :
     (Submodule.stabilizerHopfIdeal_eq_bot_iff W).mp <|
       (W.stabilizerHopfIdeal_corestrict_eq_bot_iff q).mpr fun y hy ↦
         Ideal.Quotient.eq_zero_iff_mem.mpr (le_identityComponent _ hy)
-  let i : W' →ₗ[k] W := (SMulMemClass.subtype W').codRestrict W fun x ↦ x.property
+  let i : W' →ₗ[k] W :=
+    (SMulMemClass.subtype W').codRestrict W fun y ↦ by
+      rw [SMulMemClass.subtype_apply]
+      exact Subcomodule.mem_ofSubmodule.mp y.property
+  have hi (y : W') : i y = ⟨y, Subcomodule.mem_ofSubmodule.mp y.property⟩ :=
+    Subtype.ext (by rw [LinearMap.codRestrict_apply, SMulMemClass.subtype_apply])
   have hval (e : Derivation k (H ⧸ S.toIdeal) (Bialgebra.CounitAlgebra k (H ⧸ S.toIdeal) k))
       (y : W') : ((Comodule.differential (R := k) (H := H ⧸ S.toIdeal) e y : W') : M) =
         Comodule.differential (R := k) (H := H) (derivationComp q e) (y : M) := by
@@ -350,23 +273,19 @@ theorem IsParabolic.map_differential_of_mapsTo (hI : IsParabolic k H.obj I) {W :
   let d' := (S.quotientLieEquiv (B := k)).symm ⟨d, hdS⟩
   have hd' : derivationComp q d' = d := by
     rw [← quotientLieHom_apply, quotientLieHom_quotientLieEquiv_symm]
+  let x' : W' := ⟨x, Subcomodule.mem_ofSubmodule.mpr x.property⟩
   have key := (hI.identityComponent.map_of_le hSI).map_differential_of_geometricallyConnected
     (H := FiniteTypeCommHopfAlgCat.quotient H S) (geometricallyConnected_identityComponent _)
-    (f := f ∘ₗ i) (fun e he y ↦ ?_) d' ⟨x, x.property⟩
-  · have h1 := hval d' ⟨x, x.property⟩
-    have h2 := Comodule.differential_corestrict N q d' (f x)
-    rw [hd'] at h1 h2
-    exact ((congrArg f (Subtype.ext h1)).symm.trans key).trans h2
+    (f := f ∘ₗ i) (fun e he y ↦ ?_) d' x'
+  · rw [LinearMap.comp_apply, LinearMap.comp_apply, hi, hi,
+      Comodule.differential_corestrict N q d', hd'] at key
+    simpa only [hval, hd'] using key
   · have he' : derivationComp q e ∈ I.lieSubalgebra (B := k) := by
-      rw [← lieSubalgebra_identityComponent]
-      rw [mem_lieSubalgebra_iff] at he ⊢
-      intro z hz
-      have h0 : e (Ideal.Quotient.mkₐ k S.toIdeal z) = 0 :=
-        he _ (mem_toIdeal.mpr (mem_map_of_mem q (mem_toIdeal.mp hz)))
-      rw [← quotientLieHom_apply, quotientLieHom_apply_apply, h0]
-      exact map_zero _
-    exact (congrArg f (Subtype.ext (hval e y))).trans ((hf _ he' (i y)).trans
-      (Comodule.differential_corestrict N q e (f (i y))).symm)
+      rwa [lieSubalgebra_map, LieSubalgebra.mem_comap, derivationCompLieHom_apply,
+        lieSubalgebra_identityComponent] at he
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, hi, hi,
+      Comodule.differential_corestrict N q e, ← hf _ he']
+    simp only [hval]
 
 /-- **A linear map that commutes with the Lie algebra of a parabolic subgroup commutes with the Lie
 algebra of the whole group**, for an affine group `G` of finite type over a field of characteristic
@@ -379,34 +298,8 @@ theorem IsParabolic.map_differential (hI : IsParabolic k H.obj I) {f : M →ₗ[
     f (Comodule.differential (R := k) (H := H) d m) =
       Comodule.differential (R := k) (H := H) d (f m) :=
   hI.map_differential_of_mapsTo (W := ⊤) (f := f.domRestrict ⊤) (fun _ _ _ _ ↦ Submodule.mem_top)
-    (fun d hd m ↦ hf d hd m) (fun _ _ ↦ Submodule.mem_top) ⟨m, Submodule.mem_top⟩
-
-attribute [local instance 100] LieRing.ofAssociativeRing in
-/-- **Lie's theorem for a smooth solvable subgroup.** Let `I` cut out a smooth, geometrically
-connected and geometrically solvable subgroup `B` of an affine group of finite type over a field of
-characteristic zero. Then a nonzero finite-dimensional subspace of a representation that is stable
-under `Lie B` contains a nonzero vector that all brackets of elements of `Lie B` kill. -/
-theorem IsBorelCandidate.exists_ne_zero_forall_differential_lie_eq_zero
-    (hI : IsBorelCandidate k H I) {V : Submodule k M} [Module.Finite k V] (hV0 : V ≠ ⊥)
-    (hV : ∀ z ∈ I.lieSubalgebra (B := k), ∀ v ∈ V,
-      Comodule.differential (R := k) (H := H) z v ∈ V) :
-    ∃ v ∈ V, v ≠ 0 ∧ ∀ x ∈ I.lieSubalgebra (B := k), ∀ y ∈ I.lieSubalgebra (B := k),
-      Comodule.differential (R := k) (H := H) ⁅x, y⁆ v = 0 := by
-  let L := I.lieSubalgebra (B := k)
-  have : LieAlgebra.IsSolvable L := by
-    have : Algebra.Smooth k (FiniteTypeCommHopfAlgCat.quotient H I) :=
-      (smoothCommHopfAlgProperty_iff _).mp hI.smooth
-    have := hI.geometricallySolvable.isSolvable_lieAlgebra
-    exact (I.quotientLieEquiv (B := k)).surjective.lieAlgebra_isSolvable
-  let ρ := (Comodule.differential (R := k) (H := H) (M := M)).comp L.incl
-  let _ : LieRingModule L M := LieRingModule.compLieHom M ρ
-  have : LieModule k L M := LieModule.compLieHom M ρ
-  let V' : LieSubmodule k L M := { V with lie_mem := fun {z v} hv ↦ hV z z.property v hv }
-  have : Module.Finite k V' := ‹Module.Finite k V›
-  have : Nontrivial V' := (Submodule.nontrivial_iff_ne_bot (p := V)).mpr hV0
-  obtain ⟨v, hv0, hv⟩ := exists_ne_zero_forall_lie_lie_eq_zero k L V'
-  exact ⟨v, v.property, fun h ↦ hv0 (Subtype.ext h),
-    fun x hx y hy ↦ congrArg Subtype.val (hv ⟨x, hx⟩ ⟨y, hy⟩)⟩
+    (fun d hd m ↦ by simpa only [LinearMap.domRestrict_apply] using hf d hd m)
+    (fun _ _ ↦ Submodule.mem_top) ⟨m, Submodule.mem_top⟩
 
 /-- **Commutation passes from the Lie algebra of a parabolic subgroup.** Let `G` be an affine group
 of finite type over a field of characteristic zero, let `I` cut out a parabolic subgroup `P`, and
@@ -427,9 +320,11 @@ theorem IsParabolic.differential_comm_of_mapsTo (hI : IsParabolic k H.obj I) {W 
   let ρ := Comodule.differential (R := k) (H := H) (M := M)
   -- An element `a` that commutes with `Lie P` on `W` commutes with every `z` that preserves `W`.
   have key (a z) (hz : ∀ v ∈ W, ρ z v ∈ W) (h : ∀ y ∈ I.lieSubalgebra (B := k), ∀ v ∈ W,
-      ρ a (ρ y v) = ρ y (ρ a v)) (v : M) (hv : v ∈ W) : ρ a (ρ z v) = ρ z (ρ a v) :=
-    hI.map_differential_of_mapsTo hW (f := (ρ a).domRestrict W)
-      (fun y hy v ↦ h y hy v v.property) hz ⟨v, hv⟩
+      ρ a (ρ y v) = ρ y (ρ a v)) (v : M) (hv : v ∈ W) : ρ a (ρ z v) = ρ z (ρ a v) := by
+    simpa only [LinearMap.domRestrict_apply] using
+      hI.map_differential_of_mapsTo hW (f := (ρ a).domRestrict W)
+        (fun y hy v ↦ by simpa only [LinearMap.domRestrict_apply] using h y hy v v.property)
+        hz ⟨v, hv⟩
   -- First take `a ∈ Lie P` and `z = d`, then `a = d` and `z = e`.
   exact key d e he (fun y hy v hv ↦
     (key y d hd (fun x hx v hv ↦ hcomm y hy x hx v hv) v hv).symm) v hv

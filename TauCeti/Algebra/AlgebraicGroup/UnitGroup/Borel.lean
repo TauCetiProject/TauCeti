@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Borel.Basic
 public import TauCeti.Algebra.AlgebraicGroup.UnitGroup.Geometry
 import TauCeti.Algebra.AlgebraicGroup.Borel.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Parabolic.Equivariant
+import TauCeti.Algebra.AlgebraicGroup.Solvable.Tangent
 import TauCeti.Algebra.AlgebraicGroup.UnitGroup.StandardComodule
 
 /-!
@@ -86,10 +87,13 @@ theorem commute_mul_mul_of_isBorel (hI : HopfIdeal.IsBorel k (coordinateHopfAlge
     ⟨by rw [← hρ, hv.1], fun x hx y hy ↦ by
       rw [hswap, hv.2 x hx y hy, map_zero, zero_add, hv.2 _ (L.lie_mem hx hy) z hz]⟩
   -- Lie's theorem for `C e` gives a nonzero `x ∈ W`. Choose `c` with `c x = e`.
-  obtain ⟨x, hxe, hx0, hx⟩ := hI.isBorelCandidate.exists_ne_zero_forall_differential_lie_eq_zero
-    (H := H) (V := LinearMap.eqLocus (LinearMap.mulRight k e) .id)
-    (Submodule.ne_bot_iff _ |>.mpr ⟨e, he.eq, he0⟩) fun z _ v hv ↦ (hρ z v e).symm.trans
-      (congrArg (ρ z) hv)
+  have hV {v : C} : v ∈ LinearMap.eqLocus (LinearMap.mulRight k e) .id ↔ v * e = v := by simp
+  obtain ⟨x, hxe, hx0, hx⟩ :=
+    hI.isBorelCandidate.geometricallySolvable.exists_ne_zero_forall_differential_lie_eq_zero
+      (H := H) (V := LinearMap.eqLocus (LinearMap.mulRight k e) .id)
+      ((Submodule.ne_bot_iff _).mpr ⟨e, hV.mpr he.eq, he0⟩) fun z _ v hv ↦ by
+        rw [hV, ← hρ, hV.mp hv]
+  rw [hV] at hxe
   have hxW : x ∈ W := ⟨hxe, hx⟩
   obtain ⟨c, hc⟩ := he' x hxe hx0
   -- Left multiplication by `x (e y e) c` preserves `W`.
