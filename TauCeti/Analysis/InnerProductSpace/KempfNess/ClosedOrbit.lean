@@ -225,6 +225,30 @@ private theorem exists_mul_expUnit_forall_size_le (hG : G.IsRealReductiveLinearG
   have htB : exp (t • B) v = v := ContinuousLinearMap.exp_apply_of_apply_eq_zero (by simp [hBv])
   rw [Units.val_mul, mul_apply_eq_comp, TauCeti.expUnit_coe, htB, hgv]
 
+/-- Let `v` be a minimal vector of a closed group `G`, and let `A n` be elements of the symmetric
+part of `G` whose norms tend to infinity and for which `A n / ‖A n‖` converges to `B`. If the
+vectors `exp (A n) v` are bounded, then `B v = 0`. -/
+private theorem apply_eq_zero_of_tendsto_inv_norm_smul (hG : IsClosed (G : Set (V →L[ℝ] V)ˣ))
+    (hv : v ∈ G.minimalVectors) {A : ℕ → V →L[ℝ] V} (hA : ∀ n, A n ∈ G.symmetricPart)
+    (hAn : Tendsto (fun n ↦ ‖A n‖) atTop atTop)
+    (hAB : Tendsto (fun n ↦ ‖A n‖⁻¹ • A n) atTop (𝓝 B)) {R : ℝ} (hR : ∀ n, ‖exp (A n) v‖ ≤ R) :
+    B v = 0 := by
+  have hB : B ∈ G.symmetricPart := (isClosed_symmetricPart hG).mem_of_tendsto hAB
+    (.of_forall fun n ↦ smul_mem_symmetricPart _ (hA n))
+  -- By monotonicity along exponential lines, `exp (t B) v` is bounded for `0 ≤ t`.
+  refine (mem_symmetricPart.1 hB).1.isSymmetric.apply_eq_zero_of_forall_norm_exp_smul_apply_le
+    (mem_minimalVectors.1 hv B hB) (C := R) fun t ht ↦ ?_
+  have hc : Continuous fun C : V →L[ℝ] V ↦ ‖exp (t • C) v‖ :=
+    ((ContinuousLinearMap.apply ℝ V v).continuous.comp
+      (exp_continuous.comp (continuous_const_smul t))).norm
+  refine le_of_tendsto ((hc.tendsto B).comp hAB) ?_
+  filter_upwards [hAn.eventually_ge_atTop t, hAn.eventually_gt_atTop 0] with n htn h0
+  have hn := smul_mem_symmetricPart ‖A n‖⁻¹ (hA n)
+  refine ((mem_symmetricPart.1 hn).1.isSymmetric.norm_exp_smul_apply_le_of_inner_eq_zero
+    (mem_minimalVectors.1 hv _ hn) ht htn).trans ?_
+  rw [smul_inv_smul₀ h0.ne']
+  exact hR n
+
 /-- The bounded part of the orbit of a minimal vector `v` consists of vectors `k (exp A v)` with
 `A` bounded. -/
 private theorem exists_forall_mem_orbit_exists_norm_le (hG : G.IsRealReductiveLinearGroup)
@@ -246,27 +270,12 @@ private theorem exists_forall_mem_orbit_exists_norm_le (hG : G.IsRealReductiveLi
   have hBp : B ∈ G.symmetricPart := (isClosed_symmetricPart hG.isClosed).mem_of_tendsto hφB
     (.of_forall fun n ↦ smul_mem_symmetricPart _ (hA _))
   have hBsa : IsSelfAdjoint B := (mem_symmetricPart.1 hBp).1
-  -- By monotonicity along exponential lines, `exp (t B) v` is bounded for `0 ≤ t`.
-  have hBv : B v = 0 := by
-    refine hBsa.isSymmetric.apply_eq_zero_of_forall_norm_exp_smul_apply_le
-      (mem_minimalVectors.1 hv B hBp) (C := R) fun t ht ↦ ?_
-    have hlim : Tendsto (fun n ↦ ‖exp (t • ‖A (φ n)‖⁻¹ • A (φ n)) v‖) atTop
-        (𝓝 ‖exp (t • B) v‖) := by
-      have hc : Continuous fun C : V →L[ℝ] V ↦ ‖exp (t • C) v‖ :=
-        ((ContinuousLinearMap.apply ℝ V v).continuous.comp
-          (exp_continuous.comp (continuous_const_smul t))).norm
-      exact (hc.tendsto B).comp hφB
-    refine le_of_tendsto hlim ?_
-    filter_upwards [eventually_ge_atTop ⌈t⌉₊] with n hn
-    have hin : ⟪(‖A (φ n)‖⁻¹ • A (φ n)) v, v⟫_ℝ = 0 :=
-      mem_minimalVectors.1 hv _ (smul_mem_symmetricPart _ (hA _))
-    have htn : t ≤ ‖A (φ n)‖ := (Nat.ceil_le.1 (hn.trans (hφ.id_le n))).trans (hAn _).le
-    refine (((IsSelfAdjoint.all _).smul
-      (hsa _)).isSymmetric.norm_exp_smul_apply_le_of_inner_eq_zero hin ht htn).trans ?_
-    rw [smul_inv_smul₀ (norm_ne_zero_iff.2 (hA0 _)),
-      ← ContinuousLinearMap.mem_unitarySubgroup_iff_forall_norm_apply_eq.1
+  have hBv : B v = 0 := apply_eq_zero_of_tendsto_inv_norm_smul hG.isClosed hv (fun n ↦ hA (φ n))
+    (tendsto_atTop_mono (fun n ↦ (hAn (φ n)).le)
+      (tendsto_natCast_atTop_atTop.comp hφ.tendsto_atTop)) hφB (R := R) fun n ↦ by
+      rw [← ContinuousLinearMap.mem_unitarySubgroup_iff_forall_norm_apply_eq.1
         (mem_inf.1 (hk (φ n))).2, hAw]
-    exact hwR _
+      exact hwR _
   -- The first order condition for `B` fails when `A n / ‖A n‖` is close to `B`.
   have hD : Tendsto (fun n ↦ (Fintype.card (Fin (Module.finrank ℝ V)) : ℝ) *
       ‖B - ‖A (φ n)‖⁻¹ • A (φ n)‖) atTop (𝓝 0) := by

@@ -109,22 +109,17 @@ theorem sum_mul_inner_pos_of_eigenbasis {V : Type*} [NormedAddCommGroup V] [Inne
   obtain ⟨j, hj, hmax⟩ := b.exists_opNorm_eq_of_eigenbasis hb
   simp only [Real.norm_eq_abs] at hj hmax
   have hn : 0 < ‖A‖ := norm_pos_iff.2 hA
-  -- `f` preserves signs and is increasing in the modulus
-  have hpos {x : ℝ} (hx : 0 ≤ x) : 0 ≤ f x := hodd.map_zero ▸ hf.monotone hx
-  have hneg {x : ℝ} (hx : x ≤ 0) : f x ≤ 0 := hodd.map_zero ▸ hf.monotone hx
-  have habs (x : ℝ) : |f x| = f |x| := by
-    rcases le_total 0 x with h | h
-    · rw [abs_of_nonneg h, abs_of_nonneg (hpos h)]
-    · rw [abs_of_nonpos h, abs_of_nonpos (hneg h), hodd x]
-  have hfj : 0 < |f (μ j)| := by
-    rw [habs, ← hj]
-    exact hodd.map_zero ▸ hf hn
-  have hfmax (i) : |f (μ i)| ≤ |f (μ j)| := by
-    rw [habs, habs]
-    exact hf.monotone (hmax i)
+  have hf0 : 0 < f ‖A‖ := hodd.map_zero ▸ hf hn
+  have hle (i) : |f (μ i)| ≤ f ‖A‖ := by
+    obtain ⟨h1, h2⟩ := abs_le.1 (hj ▸ hmax i)
+    exact abs_le.2 ⟨hodd ‖A‖ ▸ hf.monotone h1, hf.monotone h2⟩
+  have hnonneg (i) : 0 ≤ f (μ i) * μ i := (le_total 0 (μ i)).elim
+    (fun h ↦ mul_nonneg (hodd.map_zero ▸ hf.monotone h) h)
+    fun h ↦ mul_nonneg_of_nonpos_of_nonpos (hodd.map_zero ▸ hf.monotone h) h
+  have hfj : f (μ j) * μ j = f ‖A‖ * ‖A‖ := by
+    rcases abs_choice (μ j) with h | h <;> simp only [hj, h, hodd (μ j), neg_mul_neg]
   set D := B - ‖A‖⁻¹ • A with hD
-  have hterm (i) :
-      |f (μ i)| * (‖A‖⁻¹ * |μ i|) - |f (μ j)| * ‖D‖ ≤ f (μ i) * ⟪b i, B (b i)⟫_ℝ := by
+  have hterm (i) : ‖A‖⁻¹ * (f (μ i) * μ i) - f ‖A‖ * ‖D‖ ≤ f (μ i) * ⟪b i, B (b i)⟫_ℝ := by
     have hBi : ⟪b i, B (b i)⟫_ℝ = ⟪b i, D (b i)⟫_ℝ + ‖A‖⁻¹ * μ i := by
       rw [hD, sub_apply, smul_apply, hb, inner_sub_right, inner_smul_right, inner_smul_right,
         real_inner_self_eq_norm_sq, b.norm_eq_one]
@@ -132,25 +127,18 @@ theorem sum_mul_inner_pos_of_eigenbasis {V : Type*} [NormedAddCommGroup V] [Inne
     have hDi : |⟪b i, D (b i)⟫_ℝ| ≤ ‖D‖ := by
       simpa [b.norm_eq_one] using (abs_real_inner_le_norm (b i) (D (b i))).trans
         (mul_le_mul_of_nonneg_left (D.le_opNorm (b i)) (norm_nonneg _))
-    have h1 : -(|f (μ j)| * ‖D‖) ≤ f (μ i) * ⟪b i, D (b i)⟫_ℝ := by
-      refine (neg_le_neg ?_).trans (neg_abs_le _)
-      rw [abs_mul]
-      exact mul_le_mul (hfmax i) hDi (abs_nonneg _) (abs_nonneg _)
-    have h2 : f (μ i) * μ i = |f (μ i)| * |μ i| := by
-      rw [← abs_mul, eq_comm, abs_eq_self]
-      rcases le_total 0 (μ i) with h | h
-      · exact mul_nonneg (hpos h) h
-      · exact mul_nonneg_of_nonpos_of_nonpos (hneg h) h
-    rw [hBi, mul_add, mul_left_comm (f (μ i)), h2]
-    linarith
-  calc 0 < |f (μ j)| * (1 - Fintype.card ι * ‖D‖) := mul_pos hfj (sub_pos.2 hB)
-    _ = |f (μ j)| * (‖A‖⁻¹ * |μ j|) - Fintype.card ι * (|f (μ j)| * ‖D‖) := by
-      rw [← hj, inv_mul_cancel₀ hn.ne']
-      ring
-    _ ≤ ∑ i, |f (μ i)| * (‖A‖⁻¹ * |μ i|) - Fintype.card ι * (|f (μ j)| * ‖D‖) :=
-      sub_le_sub_right (Finset.single_le_sum (f := fun i ↦ |f (μ i)| * (‖A‖⁻¹ * |μ i|))
-        (fun i _ ↦ by positivity) (Finset.mem_univ j)) _
-    _ = ∑ i, (|f (μ i)| * (‖A‖⁻¹ * |μ i|) - |f (μ j)| * ‖D‖) := by
+    have h := neg_abs_le (f (μ i) * ⟪b i, D (b i)⟫_ℝ)
+    rw [abs_mul] at h
+    linarith [mul_le_mul (hle i) hDi (abs_nonneg _) hf0.le,
+      mul_add (f (μ i)) ⟪b i, D (b i)⟫_ℝ (‖A‖⁻¹ * μ i), congrArg (f (μ i) * ·) hBi]
+  calc 0 < f ‖A‖ * (1 - Fintype.card ι * ‖D‖) := mul_pos hf0 (sub_pos.2 hB)
+    _ = ‖A‖⁻¹ * (f (μ j) * μ j) - Fintype.card ι * (f ‖A‖ * ‖D‖) := by
+      rw [hfj]
+      field_simp
+    _ ≤ ∑ i, ‖A‖⁻¹ * (f (μ i) * μ i) - Fintype.card ι * (f ‖A‖ * ‖D‖) :=
+      sub_le_sub_right (Finset.single_le_sum (f := fun i ↦ ‖A‖⁻¹ * (f (μ i) * μ i))
+        (fun i _ ↦ mul_nonneg (inv_nonneg.2 hn.le) (hnonneg i)) (Finset.mem_univ j)) _
+    _ = ∑ i, (‖A‖⁻¹ * (f (μ i) * μ i) - f ‖A‖ * ‖D‖) := by
       rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
     _ ≤ _ := Finset.sum_le_sum fun i _ ↦ hterm i
 
