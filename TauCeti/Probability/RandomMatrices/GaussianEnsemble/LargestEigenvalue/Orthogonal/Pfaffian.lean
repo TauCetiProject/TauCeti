@@ -47,35 +47,6 @@ open MeasureTheory ProbabilityTheory Filter Topology Set
 
 namespace TauCeti.Probability
 
-/-- For independent standard Gaussian coordinates, the probability that no rescaled eigenvalue of
-the GOE lies in `(s, b]` is at least the probability that the largest one is at most `s`, and
-exceeds it by at most the probability that the largest one is larger than `b`. -/
-private theorem measureReal_forall_eigenvalues_notMem_Ioc_mem_Icc {n : ℕ} [NeZero n] {c : ℝ}
-    (hc : 0 ≤ c) (a s b : ℝ) :
-    let P : Measure (Fin n × Fin n → ℝ) := Measure.pi fun _ ↦ gaussianReal 0 1
-    let F (t : ℝ) : ℝ :=
-      P.real {G | c * ((⨆ i, (isHermitian_gaussianEnsemble 1 n G).eigenvalues i) - a) ≤ t}
-    P.real {G | ∀ i, c * ((isHermitian_gaussianEnsemble 1 n G).eigenvalues i - a) ∉ Ioc s b} ∈
-      Icc (F s) (F s + (1 - F b)) := by
-  intro P F
-  set M : (Fin n × Fin n → ℝ) → ℝ := fun G ↦
-    ⨆ i, (isHermitian_gaussianEnsemble 1 n G).eigenvalues i
-  have hle (G : Fin n × Fin n → ℝ) (i : Fin n) :
-      c * ((isHermitian_gaussianEnsemble 1 n G).eigenvalues i - a) ≤ c * (M G - a) :=
-    mul_le_mul_of_nonneg_left (sub_le_sub_right (le_ciSup (Finite.bddAbove_range _) i) a) hc
-  have hMm : AEMeasurable M P :=
-    (hasLaw_iSup_eigenvalues_gaussianEnsemble (.inl rfl) HasLaw.id).aemeasurable
-  have hb : NullMeasurableSet {G | c * (M G - a) ≤ b} P :=
-    nullMeasurableSet_le ((hMm.sub_const a).const_mul c) aemeasurable_const
-  refine ⟨measureReal_mono fun G hG i hi ↦ absurd hi.1 (not_lt.2 ((hle G i).trans hG)), ?_⟩
-  rw [← probReal_compl_eq_one_sub₀ hb]
-  refine (measureReal_mono fun G hG ↦ ?_).trans (measureReal_union_le _ _)
-  obtain ⟨i, hi⟩ := exists_eq_ciSup_of_finite
-    (f := fun i ↦ (isHermitian_gaussianEnsemble 1 n G).eigenvalues i)
-  have h := hG i
-  rw [hi, mem_Ioc, not_and, not_le] at h
-  exact (le_or_gt (c * (M G - a)) s).imp id fun hs ↦ not_le.2 (h hs)
-
 /-- **The Fredholm Pfaffian of the matrix Airy kernel on `(s, b]`** lies between `F₁(s)` and
 `F₁(s) + (1 - F₁(b))`, for the Tracy–Widom distribution function `F₁`. -/
 theorem fredholmPfaffian_goeAiryKernel_Ioc_mem_Icc (s b : ℝ) :
@@ -89,10 +60,14 @@ theorem fredholmPfaffian_goeAiryKernel_Ioc_mem_Icc (s b : ℝ) :
     (fun m : ℕ ↦ (HasLaw.id (μ := Measure.pi fun _ : Fin (2 * m) × Fin (2 * m) ↦
       gaussianReal 0 1)).goeMatrix_goeMeasure) (measurableSet_Ioc (a := s) (b := b))
     (Metric.isBounded_Ioc s b)).comp (tendsto_add_atTop_nat 1)
-  have h (k : ℕ) := measureReal_forall_eigenvalues_notMem_Ioc_mem_Icc (n := 2 * (k + 1))
+  have h (k : ℕ) := measureReal_forall_eigenvalues_gaussianEnsemble_notMem_Ioc_mem_Icc (β := 1)
+    (P := Measure.pi fun _ : Fin (2 * (k + 1)) × Fin (2 * (k + 1)) ↦ gaussianReal 0 1) id
     (c := ((2 * (k + 1) : ℕ) : ℝ) ^ (2 / 3 : ℝ)) (by positivity) 2 s b
-  exact ⟨le_of_tendsto_of_tendsto' (hF s) hgap fun k ↦ (h k).1,
-    le_of_tendsto_of_tendsto' hgap ((hF s).add ((hF b).const_sub 1)) fun k ↦ (h k).2⟩
+  refine ⟨le_of_tendsto_of_tendsto' (hF s) hgap fun k ↦ (h k).1,
+    le_of_tendsto_of_tendsto' hgap ((hF s).add ((hF b).const_sub 1)) fun k ↦ (h k).2.trans_eq ?_⟩
+  rw [← probReal_compl_eq_one_sub (measurableSet_le
+    ((measurable_iSup_eigenvalues_gaussianEnsemble.sub_const 2).const_mul _) measurable_const)]
+  simp only [id_eq, compl_ofPred, not_le]
 
 /-- **The Tracy–Widom distribution function `F₁` is the Fredholm Pfaffian of the matrix Airy kernel
 on `(s, ∞)`** (Tracy–Widom), as the limit of the Fredholm Pfaffians

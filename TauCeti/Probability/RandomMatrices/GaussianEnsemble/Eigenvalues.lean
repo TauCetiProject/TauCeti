@@ -81,6 +81,9 @@ permutations of the coordinates, gives the decreasing chamber mass `1 / n!`.
   `TauCeti.Probability.hasLaw_iSup_eigenvalues_gaussianEnsemble`: the largest eigenvalue of
   `TauCeti.Probability.gaussianEnsemble β n` is a measurable function of the array, and for
   `β = 1, 2` it has the law of the largest particle of the Gaussian beta gas.
+* `TauCeti.Probability.measureReal_forall_eigenvalues_gaussianEnsemble_notMem_Ioc_mem_Icc`: the
+  probability that no rescaled eigenvalue lies in `(s, b]`, compared with the distribution function
+  of the largest one.
 * `ProbabilityTheory.HasLaw.measureReal_iSup_eigenvalues_gaussianEnsemble_le`: for `β = 1, 2` the
   largest eigenvalue is at most `t` with the probability that all particles of the Hermite ensemble
   are at most `t`.
@@ -455,6 +458,29 @@ theorem hasLaw_iSup_eigenvalues_gaussianEnsemble {β : ℕ} (hβ : β = 1 ∨ β
   rw [betaGasMeasure_quadratic_eq_hermite, ← map_comp_eigenvalues_gaussianEnsemble hβ
     (.iSup measurable_pi_apply) fun σ y ↦ σ.iSup_comp (g := y)]
   exact (hasLaw_map measurable_iSup_eigenvalues_gaussianEnsemble.aemeasurable).comp hG
+
+/-- **Comparison of a gap probability with the law of the largest eigenvalue.** For a random array
+`G`, the probability that no rescaled eigenvalue `c (λᵢ - a)`, `0 ≤ c`, of
+`TauCeti.Probability.gaussianEnsemble β n G` lies in `(s, b]` is at least the probability that the
+largest one is at most `s`, and exceeds it by at most the probability that the largest one is larger
+than `b`. -/
+theorem measureReal_forall_eigenvalues_gaussianEnsemble_notMem_Ioc_mem_Icc {β : ℕ} [NeZero n]
+    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsFiniteMeasure P]
+    (G : Ω → Fin n × Fin n → ℝ) {c : ℝ} (hc : 0 ≤ c) (a s b : ℝ) :
+    P.real {ω | ∀ i, c * ((isHermitian_gaussianEnsemble β n (G ω)).eigenvalues i - a) ∉ Ioc s b} ∈
+      Icc (P.real {ω | c * ((⨆ i, (isHermitian_gaussianEnsemble β n (G ω)).eigenvalues i) - a) ≤ s})
+        (P.real {ω | c * ((⨆ i, (isHermitian_gaussianEnsemble β n (G ω)).eigenvalues i) - a) ≤ s} +
+          P.real
+            {ω | b < c * ((⨆ i, (isHermitian_gaussianEnsemble β n (G ω)).eigenvalues i) - a)}) := by
+  refine ⟨measureReal_mono fun ω hω i hi ↦ absurd hi.1 (not_lt.2 (le_trans ?_ hω)),
+    (measureReal_mono fun ω hω ↦ ?_).trans (measureReal_union_le _ _)⟩
+  · exact mul_le_mul_of_nonneg_left
+      (sub_le_sub_right (le_ciSup (Finite.bddAbove_range _) i) a) hc
+  · obtain ⟨i, hi⟩ := exists_eq_ciSup_of_finite
+      (f := fun i ↦ (isHermitian_gaussianEnsemble β n (G ω)).eigenvalues i)
+    have h := hω i
+    rw [hi, mem_Ioc, not_and, not_le] at h
+    exact (le_or_gt _ s).imp id h
 
 /-! ### Eigenvalue counts of the GUE -/
 

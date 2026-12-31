@@ -52,6 +52,8 @@ the kernel, which is the normalization in which the kernel has a scaling limit.
   and a primitive of the upper right entry; the same for the rescaled kernel in
   `TauCeti.Probability.hasDerivAt_goeRescaledKernel_zero_one` and
   `TauCeti.Probability.goeRescaledKernel_apply_one_one_eq_integral`.
+* `TauCeti.Probability.exists_forall_norm_goeRescaledKernel_le`: the rescaled kernel is bounded on
+  compact sets.
 * `TauCeti.Probability.kernelPfaffian_goeRescaledKernel`: the Pfaffians of the rescaled kernel.
 
 ## References
@@ -149,35 +151,20 @@ theorem goeKernel_apply_one_one_eq_integral (m : ℕ) (x y : ℝ) :
 second variable. -/
 theorem hasDerivAt_goeKernel_zero_one (m : ℕ) (x y : ℝ) :
     HasDerivAt (fun y ↦ goeKernel m x y 0 1) (goeKernel m x y 0 0) y := by
-  have hφ (k : ℕ) : HasDerivAt (hermiteEnsembleFunction (2 * m) k)
-      (deriv (hermiteEnsembleFunction (2 * m) k) y) y := by
-    rw [hermiteEnsembleFunction_eq_dilatedHermiteFunction]
-    exact (hasDerivAt_dilatedHermiteFunction _ k y).differentiableAt.hasDerivAt
-  have hi : Integrable (hermiteEnsembleFunction (2 * m) (2 * m)) := by
-    rw [hermiteEnsembleFunction_eq_dilatedHermiteFunction]
-    exact integrable_dilatedHermiteFunction _ _
-  simp only [goeKernel_apply_zero_one, goeKernel_apply_zero_zero, hermiteKernel_eq_sum]
-  exact (HasDerivAt.fun_sum fun k _ ↦ (hφ k).const_mul _).add
-    ((hi.hasDerivAt_meanPrimitive (hφ _).continuousAt).const_mul _)
+  rw [goeKernel_def]
+  exact hasDerivAt_skewHermiteKernel_zero_one _ m x y
 
 /-- The upper right entry of the GOE kernel is continuous. -/
 theorem continuous_goeKernel_zero_one (m : ℕ) :
     Continuous fun p : ℝ × ℝ ↦ goeKernel m p.1 p.2 0 1 := by
-  have hi : Integrable (hermiteEnsembleFunction (2 * m) (2 * m)) := by
-    rw [hermiteEnsembleFunction_eq_dilatedHermiteFunction]
-    exact integrable_dilatedHermiteFunction _ _
-  have hc := continuous_meanPrimitive hi
-  simp only [goeKernel_apply_zero_one, hermiteKernel_eq_sum]
-  fun_prop
+  rw [goeKernel_def]
+  exact continuous_skewHermiteKernel_zero_one _ m
 
 /-- The upper left entry of the GOE kernel is continuous. -/
 theorem continuous_goeKernel_zero_zero (m : ℕ) :
     Continuous fun p : ℝ × ℝ ↦ goeKernel m p.1 p.2 0 0 := by
-  have hc (k : ℕ) : Continuous (deriv (hermiteEnsembleFunction (2 * m) k)) := by
-    rw [hermiteEnsembleFunction_eq_dilatedHermiteFunction]
-    exact continuous_deriv_dilatedHermiteFunction _ k
-  simp only [goeKernel_apply_zero_zero]
-  fun_prop
+  rw [goeKernel_def]
+  exact continuous_skewHermiteKernel_zero_zero _ m
 
 /-- The GOE kernel is skew: `K(y, x)ᵀ = -K(x, y)`. -/
 theorem goeKernel_transpose (m : ℕ) (x y : ℝ) : (goeKernel m y x)ᵀ = -goeKernel m x y := by
@@ -320,6 +307,7 @@ theorem goeRescaledKernel_transpose (m : ℕ) (a h x y : ℝ) :
 
 /-- The lower left entry of the rescaled GOE kernel is the negative of the upper right one with the
 variables exchanged. -/
+@[simp]
 theorem goeRescaledKernel_apply_one_zero (m : ℕ) (a h x y : ℝ) :
     goeRescaledKernel m a h x y 1 0 = -goeRescaledKernel m a h y x 0 1 := by
   have := congrFun₂ (goeRescaledKernel_transpose m a h x y) 1 0
@@ -350,16 +338,39 @@ theorem continuous_goeRescaledKernel_zero_zero (m : ℕ) (a h : ℝ) :
   exact (((continuous_goeKernel_zero_zero m).comp (f := fun p : ℝ × ℝ ↦ (a + h * p.1, a + h * p.2))
     (by fun_prop)).const_mul _).mul_const _
 
-/-- For a step `h > 0`, the lower right entry of the rescaled GOE kernel is a primitive of the upper
-right one in the first variable, apart from its jump on the diagonal. -/
-theorem goeRescaledKernel_apply_one_one_eq_integral (m : ℕ) (a : ℝ) {h : ℝ} (hh : 0 < h)
-    (x y : ℝ) : goeRescaledKernel m a h x y 1 1 =
-      (∫ t in y..x, goeRescaledKernel m a h t y 0 1) - (SignType.sign (x - y) : ℝ) / 2 := by
+/-- **The lower right entry of the rescaled GOE kernel is a primitive of the upper right one** in
+the first variable, apart from its jump `-sign(h (x - y)) / 2` on the diagonal. The step `h` is an
+arbitrary real number; for `h > 0` the jump is `-sign(x - y) / 2`. -/
+theorem goeRescaledKernel_apply_one_one_eq_integral (m : ℕ) (a h x y : ℝ) :
+    goeRescaledKernel m a h x y 1 1 =
+      (∫ t in y..x, goeRescaledKernel m a h t y 0 1) - (SignType.sign (h * (x - y)) : ℝ) / 2 := by
   simp only [goeRescaledKernel_apply, cons_val_zero, cons_val_one, mul_one, one_mul]
-  rw [goeKernel_apply_one_one_eq_integral, add_sub_add_left_eq_sub, ← mul_sub, sign_mul,
-    sign_pos hh, one_mul, intervalIntegral.integral_const_mul]
+  rw [goeKernel_apply_one_one_eq_integral, add_sub_add_left_eq_sub, ← mul_sub,
+    intervalIntegral.integral_const_mul]
   exact congrArg (· - _) (intervalIntegral.smul_integral_comp_add_mul
     (fun t ↦ goeKernel m t (a + h * y) 0 1) _ _).symm
+
+/-- The entries of the rescaled GOE kernel are bounded on `[-R, R]²`, for every real step `h`. -/
+theorem exists_forall_norm_goeRescaledKernel_le (m : ℕ) (a h R : ℝ) (σ τ : Fin 2) :
+    ∃ C, ∀ x ∈ Set.Icc (-R) R, ∀ y ∈ Set.Icc (-R) R, ‖goeRescaledKernel m a h x y σ τ‖ ≤ C := by
+  have hc {f : ℝ × ℝ → ℝ} (hf : Continuous f) :
+      ∃ C, ∀ x ∈ Set.Icc (-R) R, ∀ y ∈ Set.Icc (-R) R, ‖f (x, y)‖ ≤ C := by
+    obtain ⟨C, hC⟩ := ((isCompact_Icc (a := -R) (b := R)).prod
+      (isCompact_Icc (a := -R) (b := R))).exists_bound_of_continuousOn hf.continuousOn
+    exact ⟨C, fun x hx y hy ↦ hC (x, y) ⟨hx, hy⟩⟩
+  obtain ⟨C, hC⟩ := hc (continuous_goeRescaledKernel_zero_one m a h)
+  fin_cases σ <;> fin_cases τ
+  · exact hc (continuous_goeRescaledKernel_zero_zero m a h)
+  · exact ⟨C, hC⟩
+  · exact ⟨C, fun x hx y hy ↦ by simpa using hC y hy x hx⟩
+  · refine ⟨C * (2 * R) + 1 / 2, fun x hx y hy ↦ ?_⟩
+    simp only [Fin.mk_one, goeRescaledKernel_apply_one_one_eq_integral]
+    have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC x hx y hy)
+    refine (norm_sub_le _ _).trans (add_le_add ?_ (abs_sign_div_two_le _))
+    refine (intervalIntegral.norm_integral_le_of_norm_le_const fun t ht ↦
+      hC t (Set.uIcc_subset_Icc hy hx (Set.uIoc_subset_uIcc ht)) y hy).trans ?_
+    exact mul_le_mul_of_nonneg_left ((abs_sub _ _).trans
+      (by linarith [abs_le.2 hx, abs_le.2 hy])) hC0
 
 /-- The entries of the rescaled GOE kernel are measurable. -/
 theorem measurable_goeRescaledKernel (m : ℕ) (a h : ℝ) (σ τ : Fin 2) :

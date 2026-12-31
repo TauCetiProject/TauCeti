@@ -13,9 +13,10 @@ import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 # Joint convergence in the index and the point
 
 A family of maps `F i` converges *jointly* to `f` along `l` if `F i y → f x` as `i → l` and `y → x`,
-for every `x`. The limit of such a family is continuous, even if the maps `F i` are not
-(`TauCeti.continuousOn_of_tendsto_prod`), and so the convergence is locally uniform. For a limit
-that is known to be continuous the two modes of convergence are equivalent
+for every `x`. Such convergence is locally uniform, for every filter `l`. If `l` is not the trivial
+filter, then the limit is also continuous, even if the maps `F i` are not
+(`TauCeti.continuousOn_of_tendsto_prod`). For a limit that is known to be continuous the two modes
+of convergence are equivalent
 (`IsOpen.tendstoLocallyUniformlyOn_iff_forall_tendsto_of_continuousOn`).
 
 ## Main results

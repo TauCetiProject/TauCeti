@@ -40,7 +40,8 @@ this curve, and the differential equation of `f` becomes one for the curve.
 * `TauCeti.SuperexponentialDecay.hasDerivAt_tailTranslate`: the curve `t ↦ f(· + t)` has derivative
   `t ↦ f'(· + t)` in `L²(0, ∞)`.
 * `TauCeti.SuperexponentialDecay.inner_tailTranslate_add_inner_tailTranslate`: integration by parts
-  in the inner product of two translates.
+  in the inner product of two translates; `inner_tailTranslate_integral_Ioi_add` in the same
+  namespace is its form for tail integrals.
 * `TauCeti.tailTranslate_comp_add_const`, `TauCeti.tailTranslate_const_mul`,
   `MeasureTheory.MemLp.tailTranslate_sub`: the curve of a translate, of a multiple and of a
   difference.
@@ -296,6 +297,22 @@ theorem inner_tailTranslate_add_inner_tailTranslate {g' : ℝ → ℝ} (hf : Sup
     (fun x _ ↦ ((hfd (x + s)).comp_add_const x s).fun_mul ((hgd (x + t)).comp_add_const x t))
     (h₁.add h₂) ((hf.comp_add_const s).mul (hg.comp_add_const t)).tendsto_zero
   simpa only [zero_add, zero_sub] using h
+
+/-- **Integration by parts for the translates of tail integrals.** For superexponentially decaying
+`f` and `g` with the tail integrals `F(s) = ∫ₛ^∞ f` and `G(s) = ∫ₛ^∞ g`,
+`∫₀^∞ (F(x + s) g(x + t) + f(x + s) G(x + t)) dx = F(s) G(t)`. -/
+theorem inner_tailTranslate_integral_Ioi_add (hf : SuperexponentialDecay f)
+    (hg : SuperexponentialDecay g) (s t : ℝ) :
+    ⟪TauCeti.tailTranslate (fun u ↦ ∫ x in Ioi u, f x) s, TauCeti.tailTranslate g t⟫ +
+      ⟪TauCeti.tailTranslate f s, TauCeti.tailTranslate (fun u ↦ ∫ x in Ioi u, g x) t⟫ =
+        (∫ x in Ioi s, f x) * ∫ x in Ioi t, g x := by
+  have h := hf.integral_Ioi.inner_tailTranslate_add_inner_tailTranslate hf.neg hg.integral_Ioi
+    hg.neg hf.hasDerivAt_integral_Ioi hg.hasDerivAt_integral_Ioi s t
+  have hneg {u : ℝ → ℝ} (r : ℝ) :
+      TauCeti.tailTranslate (fun x ↦ -u x) r = -TauCeti.tailTranslate u r := by
+    simpa only [neg_one_mul, neg_one_smul] using tailTranslate_const_mul u (-1) r
+  rw [hneg, hneg, inner_neg_left, inner_neg_right] at h
+  linarith
 
 /-- For a superexponentially decaying `f`, the integral of the curve `t ↦ f(· + t)` over `(s, ∞)` is
 the translate by `s` of the tail integral `x ↦ ∫ₓ^∞ f`. -/

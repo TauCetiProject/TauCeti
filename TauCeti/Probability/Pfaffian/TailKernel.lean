@@ -7,8 +7,9 @@ module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.MeasureTheory.Function.L2Space.TailConvergence
+import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.InnerProductSpace.Calculus
-import TauCeti.MeasureTheory.Integral.IntegralEqImproper
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.MeasureTheory.Integral.MeanPrimitive
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence.Joint
 
@@ -26,8 +27,11 @@ This file studies the matrix kernel `TauCeti.tailSkewKernel f g γ`,
 `K(x, y) = !![∂_y S(x, y), S(x, y); -S(y, x), ∫_y^x S(t, y) dt - sign(x - y) / 2]`,
 
 which is defined by the closed forms of its entries: inner products in `L²(0, ∞)` of the translates
-of `f`, `g`, their derivatives and their tail integrals. The closed forms show that the kernel is
-skew, `K(y, x)ᵀ = -K(x, y)`, and that its entries depend continuously on `f`, `g` and `γ`.
+of `f`, `g`, their derivatives and their tail integrals. The formula for the lower entries holds for
+all superexponentially decaying `f` and `g`. If `f` and `g` are moreover differentiable and their
+derivatives decay superexponentially, then the upper left entry is the derivative `∂_y S(x, y)`, and
+the kernel is skew, `K(y, x)ᵀ = -K(x, y)`. The entries depend continuously on `f`, `g`, their
+derivatives and `γ`.
 
 For the Gaussian orthogonal ensemble of size `N = 2m` the functions are the Hermite functions of
 index `N` and `N - 1` in the edge scaling and `γ` is half the integral of the first one; in the
@@ -43,7 +47,8 @@ limit `f = g = Ai` and `γ = 1`, which gives the matrix Airy kernel `TauCeti.goe
   right one in the second variable.
 * `TauCeti.tailSkewKernel_apply_one_one_eq_integral`: apart from its jump on the diagonal, the lower
   right entry is a primitive of the upper right one in the first variable.
-* `TauCeti.tailSkewKernel_transpose`: the kernel is skew.
+* `TauCeti.tailSkewKernel_transpose`: the kernel is skew, for differentiable `f` and `g` which decay
+  superexponentially together with their derivatives.
 * `TauCeti.tendstoLocallyUniformly_tailSkewKernel`: if `F n → f` and `G n → g`, together with their
   derivatives, with common exponential tails, and `γ n → γ`, then the kernels converge locally
   uniformly.
@@ -68,9 +73,12 @@ namespace TauCeti
 variable {f g : ℝ → ℝ} {γ : ℝ}
 
 /-- The **skew matrix kernel of two functions `f`, `g` on half-lines** and a number `γ`: with
-`S(x, y) = ½ ∫₀^∞ (g(x + t) f(y + t) + f(x + t) g(y + t)) dt + ½ g(x) (γ - ∫_y^∞ f)` it is
-`K(x, y) = !![∂_y S(x, y), S(x, y); -S(y, x), ∫_y^x S(t, y) dt - sign(x - y) / 2]`, where the
-diagonal entries are given by their closed forms. -/
+`S(x, y) = ½ ∫₀^∞ (g(x + t) f(y + t) + f(x + t) g(y + t)) dt + ½ g(x) (γ - ∫_y^∞ f)` the upper
+right entry is `S(x, y)` and the lower left one `-S(y, x)`. The diagonal entries are given by closed
+forms. For superexponentially decaying `f` and `g` the lower right one is
+`∫_y^x S(t, y) dt - sign(x - y) / 2` (`TauCeti.tailSkewKernel_apply_one_one_eq_integral`). If `f`
+and `g` are also differentiable with superexponentially decaying derivatives, the upper left one is
+`∂_y S(x, y)` (`TauCeti.hasDerivAt_tailSkewKernel_zero_one`). -/
 def tailSkewKernel (f g : ℝ → ℝ) (γ x y : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
   !![(⟪tailTranslate g x, tailTranslate (deriv f) y⟫ +
         ⟪tailTranslate f x, tailTranslate (deriv g) y⟫ + g x * f y) / 2,
@@ -82,6 +90,20 @@ def tailSkewKernel (f g : ℝ → ℝ) (γ x y : ℝ) : Matrix (Fin 2) (Fin 2) �
         ⟪tailTranslate (fun s ↦ ∫ t in Ioi s, g t) x, tailTranslate f y⟫ -
         ⟪tailTranslate (fun s ↦ ∫ t in Ioi s, f t) x, tailTranslate g y⟫) / 2 -
       (SignType.sign (x - y) : ℝ) / 2]
+
+/-- The defining formula of `TauCeti.tailSkewKernel`. -/
+theorem tailSkewKernel_def (f g : ℝ → ℝ) (γ x y : ℝ) : tailSkewKernel f g γ x y =
+    !![(⟪tailTranslate g x, tailTranslate (deriv f) y⟫ +
+          ⟪tailTranslate f x, tailTranslate (deriv g) y⟫ + g x * f y) / 2,
+      (⟪tailTranslate g x, tailTranslate f y⟫ + ⟪tailTranslate f x, tailTranslate g y⟫ +
+          g x * (γ - ∫ t in Ioi y, f t)) / 2;
+      -(⟪tailTranslate g y, tailTranslate f x⟫ + ⟪tailTranslate f y, tailTranslate g x⟫ +
+          g y * (γ - ∫ t in Ioi x, f t)) / 2,
+      (γ * ((∫ t in Ioi y, g t) - ∫ t in Ioi x, g t) +
+          (∫ t in Ioi x, g t) * (∫ t in Ioi y, f t) -
+          ⟪tailTranslate (fun s ↦ ∫ t in Ioi s, g t) x, tailTranslate f y⟫ -
+          ⟪tailTranslate (fun s ↦ ∫ t in Ioi s, f t) x, tailTranslate g y⟫) / 2 -
+        (SignType.sign (x - y) : ℝ) / 2] := (rfl)
 
 /-- The upper left entry of `TauCeti.tailSkewKernel`. -/
 theorem tailSkewKernel_apply_zero_zero (f g : ℝ → ℝ) (γ x y : ℝ) :
@@ -129,18 +151,6 @@ theorem hasDerivAt_tailSkewKernel_zero_one (hfd : Differentiable ℝ f) (hgd : D
   rw [tailSkewKernel_apply_zero_zero]
   simp
 
-/-- Integration by parts for the translates of the tail integrals of `f` and `g`. -/
-private theorem inner_tailTranslate_integral_Ioi_add (x y : ℝ) :
-    ⟪tailTranslate (fun s ↦ ∫ t in Ioi s, g t) x, tailTranslate f y⟫ +
-      ⟪tailTranslate g x, tailTranslate (fun s ↦ ∫ t in Ioi s, f t) y⟫ =
-        (∫ t in Ioi x, g t) * ∫ t in Ioi y, f t := by
-  have h := hg.integral_Ioi.inner_tailTranslate_add_inner_tailTranslate hg.neg hf.integral_Ioi
-    hf.neg hg.hasDerivAt_integral_Ioi hf.hasDerivAt_integral_Ioi x y
-  have hneg {u : ℝ → ℝ} (t : ℝ) : tailTranslate (fun s ↦ -u s) t = -tailTranslate u t := by
-    simpa only [neg_one_mul, neg_one_smul] using tailTranslate_const_mul u (-1) t
-  rw [hneg, hneg, inner_neg_left, inner_neg_right] at h
-  linarith
-
 /-- The closed form of the lower right entry without its jump has the upper right entry as its
 derivative in the first variable. -/
 private theorem hasDerivAt_tailSkewKernel_one_one_add_sign (γ x y : ℝ) :
@@ -184,14 +194,15 @@ theorem tailSkewKernel_apply_one_one_eq_integral (γ x y : ℝ) : tailSkewKernel
     (fun t _ ↦ hasDerivAt_tailSkewKernel_one_one_add_sign hf hg γ t y) (hc.intervalIntegrable y x)
   -- the closed form vanishes on the diagonal
   have h1 : tailSkewKernel f g γ y y 1 1 = 0 := by
-    have h0 := inner_tailTranslate_integral_Ioi_add hf hg y y
+    have h0 := hg.inner_tailTranslate_integral_Ioi_add hf y y
     rw [real_inner_comm (tailTranslate (fun s ↦ ∫ t in Ioi s, f t) y)] at h0
     rw [tailSkewKernel_apply_one_one, sub_self y, sign_zero, SignType.coe_zero]
     linarith
   rw [hI, h1, sub_self y, sign_zero, SignType.coe_zero]
   ring
 
-/-- The matrix kernel is skew: `K(y, x)ᵀ = -K(x, y)`. -/
+/-- For differentiable `f` and `g` which decay superexponentially together with their derivatives,
+the matrix kernel is skew: `K(y, x)ᵀ = -K(x, y)`. -/
 theorem tailSkewKernel_transpose (hfd : Differentiable ℝ f) (hgd : Differentiable ℝ g)
     (hf' : SuperexponentialDecay (deriv f)) (hg' : SuperexponentialDecay (deriv g)) (γ x y : ℝ) :
     (tailSkewKernel f g γ y x)ᵀ = -tailSkewKernel f g γ x y := by
@@ -207,8 +218,8 @@ theorem tailSkewKernel_transpose (hfd : Differentiable ℝ f) (hgd : Differentia
     linarith
   · exact tailSkewKernel_apply_one_zero f g γ y x
   · rw [tailSkewKernel_apply_one_zero, neg_neg]
-  · have h₁ := inner_tailTranslate_integral_Ioi_add hf hg x y
-    have h₂ := inner_tailTranslate_integral_Ioi_add hf hg y x
+  · have h₁ := hg.inner_tailTranslate_integral_Ioi_add hf x y
+    have h₂ := hg.inner_tailTranslate_integral_Ioi_add hf y x
     rw [real_inner_comm (tailTranslate (fun s ↦ ∫ t in Ioi s, f t) _) (tailTranslate g _)] at h₁ h₂
     rw [tailSkewKernel_apply_one_one, tailSkewKernel_apply_one_one, sign_sub_div_two_swap y x]
     linarith
@@ -268,25 +279,6 @@ end Regularity
 section Convergence
 
 variable {ι : Type*} {l : Filter ι} {a a' : ℝ} {F G : ι → ℝ → ℝ} {Γ : ι → ℝ}
-
-/-- Joint convergence at the first of two points. -/
-private theorem TendstoExpTail.tendsto_fst {E : Type*} [NormedAddCommGroup E] {u : ι → ℝ → E}
-    {u₀ : ℝ → E} (hu : TendstoExpTail a u u₀ l) (x y : ℝ) :
-    Tendsto (fun p : ι × (ℝ × ℝ) ↦ u p.1 p.2.1) (l ×ˢ 𝓝 (x, y)) (𝓝 (u₀ x)) :=
-  (hu.tendsto x).comp (tendsto_id.prodMap (continuous_fst.tendsto (x, y)))
-
-/-- Joint convergence at the second of two points. -/
-private theorem TendstoExpTail.tendsto_snd {E : Type*} [NormedAddCommGroup E] {u : ι → ℝ → E}
-    {u₀ : ℝ → E} (hu : TendstoExpTail a u u₀ l) (x y : ℝ) :
-    Tendsto (fun p : ι × (ℝ × ℝ) ↦ u p.1 p.2.2) (l ×ˢ 𝓝 (x, y)) (𝓝 (u₀ y)) :=
-  (hu.tendsto y).comp (tendsto_id.prodMap (continuous_snd.tendsto (x, y)))
-
-/-- Joint convergence of the inner products of translates by two points. -/
-private theorem TendstoExpTail.tendsto_inner {u v : ι → ℝ → ℝ} {u₀ v₀ : ℝ → ℝ} (ha : 0 < a)
-    (ha' : 0 < a') (hu : TendstoExpTail a u u₀ l) (hv : TendstoExpTail a' v v₀ l) (x y : ℝ) :
-    Tendsto (fun p : ι × (ℝ × ℝ) ↦ ⟪tailTranslate (u p.1) p.2.1, tailTranslate (v p.1) p.2.2⟫)
-      (l ×ˢ 𝓝 (x, y)) (𝓝 ⟪tailTranslate u₀ x, tailTranslate v₀ y⟫) :=
-  ((hu.tailTranslate ha).tendsto_fst x y).inner ((hv.tailTranslate ha').tendsto_snd x y)
 
 /-- Joint convergence of the upper left entry. -/
 private theorem tendsto_tailSkewKernel_zero_zero (ha : 0 < a) (ha' : 0 < a')

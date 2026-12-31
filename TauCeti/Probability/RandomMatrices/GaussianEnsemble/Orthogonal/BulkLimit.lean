@@ -223,7 +223,7 @@ private theorem eventually_abs_goeRescaledKernel_one_one_sub_le (hE : |E| < 2) {
     (continuous_goeRescaledKernel_zero_one m E _).comp (continuous_id.prodMk continuous_const)
   have hS' : Continuous fun s ↦ sineKernel s v :=
     continuous_sineKernel.comp (continuous_id.prodMk continuous_const)
-  rw [goeRescaledKernel_apply_one_one_eq_integral m E (goeStep_pos hE hm1),
+  rw [goeRescaledKernel_apply_one_one_eq_integral, sign_mul, sign_pos (goeStep_pos hE hm1), one_mul,
     goeSineKernel_apply_one_one, hS, sub_sub_sub_cancel_right,
     ← intervalIntegral.integral_sub (hF.intervalIntegrable _ _) (hS'.intervalIntegrable _ _)]
   have hbox {s : ℝ} (hs : s ∈ uIoc v u) : |s| ≤ R :=
@@ -385,8 +385,11 @@ private theorem eventually_abs_goeRescaledKernel_zero_zero_sub_le (hE : |E| < 2)
       _ ≤ ε / 2 := hsmall.le
   have h1' := abs_le.1 h1.le
   have h2' := abs_le.1 h2
-  rw [goeRescaledKernel_apply, cons_val_zero, mul_right_comm, ← pow_two, goeKernel_apply_zero_zero,
-    goeSineKernel_apply_zero_zero, mul_add]
+  have h00 : goeRescaledKernel m E (goeStep E m) u v 0 0 =
+      goeStep E m ^ 2 * goeKernel m (E + goeStep E m * u) (E + goeStep E m * v) 0 0 := by
+    rw [goeRescaledKernel_apply, cons_val_zero]
+    ring
+  rw [h00, goeKernel_apply_zero_zero, goeSineKernel_apply_zero_zero, mul_add]
   exact abs_le.2 ⟨by linarith [h1'.1, h2'.1], by linarith [h1'.2, h2'.2]⟩
 
 /-! ### The limit theorems -/
@@ -409,7 +412,7 @@ theorem tendstoLocallyUniformly_goeRescaledKernel_bulk (hE : |E| < 2) (σ τ : F
   · exact eventually_abs_goeRescaledKernel_zero_zero_sub_le hE R hε
   · simpa using h01
   · filter_upwards [h01] with m hm u v hu hv
-    simpa [goeRescaledKernel_apply_one_zero, sineKernel_comm u v, abs_sub_comm, neg_add_eq_sub]
+    simpa [sineKernel_comm u v, abs_sub_comm, neg_add_eq_sub]
       using hm v u hv hu
   · exact eventually_abs_goeRescaledKernel_one_one_sub_le hE hR hε
 
@@ -428,16 +431,17 @@ theorem tendstoLocallyUniformly_kernelPfaffian_goeRescaledKernel_bulk (hE : |E| 
     TendstoLocallyUniformly (fun (m : ℕ) (x : Fin k → ℝ) ↦
       kernelPfaffian (goeRescaledKernel m E (2 * π / ((2 * m : ℕ) * √(4 - E ^ 2)))) x)
       (kernelPfaffian goeSineKernel) atTop :=
-  tendstoLocallyUniformly_kernelPfaffian_goeRescaledKernel (eventually_goeStep_pos hE)
+  tendstoLocallyUniformly_kernelPfaffian_goeRescaledKernel
     (tendstoLocallyUniformly_goeRescaledKernel_bulk hE) k
 
 /-- The Pfaffians of the matrix sine kernel are nonnegative, being limits of correlation
 functions of the GOE. -/
 theorem kernelPfaffian_goeSineKernel_nonneg {k : ℕ} (x : Fin k → ℝ) :
     0 ≤ kernelPfaffian goeSineKernel x :=
-  kernelPfaffian_nonneg_of_tendstoLocallyUniformly_goeRescaledKernel
-    (eventually_goeStep_pos (E := 0) (by simp))
-    (tendstoLocallyUniformly_goeRescaledKernel_bulk (by simp)) x
+  kernelPfaffian_nonneg_of_tendsto_goeRescaledKernel
+    ((eventually_goeStep_pos (E := 0) (by simp)).mono fun _ ↦ le_of_lt)
+    fun i j σ τ ↦ (tendstoLocallyUniformly_goeRescaledKernel_bulk (E := 0) (by simp) σ τ).tendsto_at
+      (x i, x j)
 
 /-- **The bulk gap probability of the GOE** (Anderson–Guionnet–Zeitouni, §3.9). For `|E| < 2` and a
 bounded measurable `A`, the probability that no eigenvalue of the GOE of size `N = 2m`, rescaled

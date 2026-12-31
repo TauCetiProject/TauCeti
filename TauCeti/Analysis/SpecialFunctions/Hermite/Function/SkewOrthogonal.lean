@@ -50,6 +50,8 @@ to this family is a Pfaffian projection kernel of rank `2m`. Since `φ'₂ₖ` i
 * `TauCeti.skewHermiteKernel_apply_zero_one` and its companions: the entries of the kernel.
 * `TauCeti.skewHermiteKernel_apply_one_one_eq_integral`: the lower right entry is a primitive of the
   upper right one, minus `sign(x - y) / 2`.
+* `TauCeti.hasDerivAt_skewHermiteKernel_zero_one`: the upper left entry is the derivative of the
+  upper right one in the second variable.
 * `TauCeti.exists_kernelPfaffian_skewHermiteKernel_eq`: its Pfaffian at `2m` points.
 
 ## References
@@ -429,5 +431,31 @@ theorem skewHermiteKernel_apply_one_one_eq_integral (c : ℝ) (m : ℕ) (x y : �
     intervalIntegral.integral_finsetSum fun k _ ↦ Continuous.intervalIntegrable (by fun_prop) _ _]
   simp only [hincr, sum_sub_distrib]
   linear_combination h0
+
+/-- **The upper left entry of the skew-orthogonal Hermite kernel is the derivative of the upper
+right one** in the second variable. -/
+theorem hasDerivAt_skewHermiteKernel_zero_one (c : ℝ) (m : ℕ) (x y : ℝ) :
+    HasDerivAt (fun y ↦ skewHermiteKernel c m x y 0 1) (skewHermiteKernel c m x y 0 0) y := by
+  have hφ (k : ℕ) : HasDerivAt (dilatedHermiteFunction c k)
+      (deriv (dilatedHermiteFunction c k) y) y :=
+    (hasDerivAt_dilatedHermiteFunction c k y).differentiableAt.hasDerivAt
+  simp only [skewHermiteKernel_apply_zero_one, skewHermiteKernel_apply_zero_zero]
+  exact (HasDerivAt.fun_sum fun k _ ↦ (hφ k).const_mul _).add
+    (((integrable_dilatedHermiteFunction c _).hasDerivAt_meanPrimitive
+      (hφ _).continuousAt).const_mul _)
+
+/-- The upper right entry of the skew-orthogonal Hermite kernel is continuous. -/
+theorem continuous_skewHermiteKernel_zero_one (c : ℝ) (m : ℕ) :
+    Continuous fun p : ℝ × ℝ ↦ skewHermiteKernel c m p.1 p.2 0 1 := by
+  have hc := continuous_meanPrimitive (integrable_dilatedHermiteFunction c (2 * m))
+  simp only [skewHermiteKernel_apply_zero_one]
+  fun_prop
+
+/-- The upper left entry of the skew-orthogonal Hermite kernel is continuous. -/
+theorem continuous_skewHermiteKernel_zero_zero (c : ℝ) (m : ℕ) :
+    Continuous fun p : ℝ × ℝ ↦ skewHermiteKernel c m p.1 p.2 0 0 := by
+  have hc (k : ℕ) := continuous_deriv_dilatedHermiteFunction c k
+  simp only [skewHermiteKernel_apply_zero_zero]
+  fun_prop
 
 end TauCeti

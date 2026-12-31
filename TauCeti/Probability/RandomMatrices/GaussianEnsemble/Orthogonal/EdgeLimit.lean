@@ -10,6 +10,7 @@ public import TauCeti.Probability.Pfaffian.AiryKernel
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Pfaffian
 import TauCeti.Probability.RandomMatrices.GaussianEnsemble.AiryLimit
 import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Orthogonal.LocalScaling
+import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence.Congr
 
 /-!
@@ -29,10 +30,13 @@ In the edge variables the kernel of size `N` has a closed form in terms of the t
 Hermite functions `φ` and `χ` of indices `N` and `N - 1`: it is the kernel
 `TauCeti.tailSkewKernel φ χ γ` with `γ = ½ ∫ φ`. For the upper right entry this is the formula for
 the Hermite kernel as an integral along the diagonal, together with the rank-one term
-`m φ₂ₘ₋₁(x) (ε φ₂ₘ)(y)` of the GOE; the other entries are a derivative and a primitive of this
-one. The matrix Airy kernel is `TauCeti.tailSkewKernel Ai Ai 1`. Since `φ`, `χ` and their
-derivatives converge to `Ai` and `Ai'` with exponential bounds at `+∞`, and `½ ∫ φ → 1`, the limit
-follows from the continuity of `TauCeti.tailSkewKernel` in its parameters.
+`m φ₂ₘ₋₁(x) (ε φ₂ₘ)(y)` of the GOE. The other entries are determined by this one, `S(x, y)`: the
+upper left entry is its derivative `∂_y S(x, y)`, the lower left entry is `-S(y, x)`, and the lower
+right entry is its primitive `∫_y^x S(t, y) dt` minus the jump `sign(x - y) / 2`.
+
+The matrix Airy kernel is `TauCeti.tailSkewKernel Ai Ai 1`. Since `φ`, `χ` and their derivatives
+converge to `Ai` and `Ai'` with exponential bounds at `+∞`, and `½ ∫ φ → 1`, the limit follows from
+the continuity of `TauCeti.tailSkewKernel` in its parameters.
 
 ## Main results
 
@@ -81,21 +85,17 @@ private theorem goeRescaledKernel_edge_zero_one (m : ℕ) (x y : ℝ) :
       tailSkewKernel (edgeHermiteFunction (2 * m) (2 * m))
         (edgeHermiteFunction (2 * m - 1) (2 * m))
         ((∫ σ, edgeHermiteFunction (2 * m) (2 * m) σ) / 2) x y 0 1 := by
-  have hφ := superexponentialDecay_edgeHermiteFunction (2 * m) (2 * m)
-  have hχ := superexponentialDecay_edgeHermiteFunction (2 * m - 1) (2 * m)
   rcases eq_or_ne m 0 with rfl | hm
-  · rw [tailSkewKernel_apply_zero_one, hχ.inner_tailTranslate_tailTranslate hφ]
+  · rw [tailSkewKernel_apply_zero_one, (superexponentialDecay_edgeHermiteFunction
+      _ _).inner_tailTranslate_tailTranslate (superexponentialDecay_edgeHermiteFunction _ _)]
     simp [goeRescaledKernel_apply, edgeHermiteFunction_def]
   have hN0 : (0 : ℝ) < (2 * m : ℕ) := by exact_mod_cast (by omega : 0 < 2 * m)
   have hi : Integrable (edgeHermiteFunction (2 * m) (2 * m)) := by
     rw [funext (edgeHermiteFunction_eq_mul_dilatedHermiteFunction _ _)]
     exact ((integrable_dilatedHermiteFunction _ _).comp_add_right _).const_mul _
   -- the Hermite kernel
-  have h1 := rpow_mul_hermiteKernel_edge_eq_integral (2 * m) x y
-  simp only [add_comm x, add_comm y] at h1
-  rw [mul_comm x, mul_comm y, integral_add
-    (((hχ.comp_add_const x).mul (hφ.comp_add_const y)).integrableOn_Ioi 0)
-    (((hφ.comp_add_const x).mul (hχ.comp_add_const y)).integrableOn_Ioi 0)] at h1
+  have h1 := rpow_mul_hermiteKernel_edge_eq_inner (2 * m) x y
+  rw [mul_comm x, mul_comm y] at h1
   -- the rank-one term
   have h2 : meanPrimitive (hermiteEnsembleFunction (2 * m) (2 * m))
       (2 + ((2 * m : ℕ) : ℝ) ^ (-(2 / 3 : ℝ)) * y) =
@@ -124,8 +124,7 @@ private theorem goeRescaledKernel_edge_zero_one (m : ℕ) (x y : ℝ) :
     linear_combination (m : ℝ) * h4 + h5
   simp only [goeRescaledKernel_apply, goeKernel_apply_zero_one, cons_val_zero, cons_val_one,
     mul_one]
-  rw [mul_add, h1, hermiteEnsembleFunction_two_add_rpow_mul, h2, tailSkewKernel_apply_zero_one,
-    hχ.inner_tailTranslate_tailTranslate hφ, hφ.inner_tailTranslate_tailTranslate hχ]
+  rw [mul_add, h1, hermiteEnsembleFunction_two_add_rpow_mul, h2, tailSkewKernel_apply_zero_one]
   linear_combination edgeHermiteFunction (2 * m - 1) (2 * m) x *
     ((∫ σ, edgeHermiteFunction (2 * m) (2 * m) σ) / 2 -
           ∫ σ in Ioi y, edgeHermiteFunction (2 * m) (2 * m) σ) * h3
@@ -152,7 +151,8 @@ theorem goeRescaledKernel_edge_eq_tailSkewKernel (hm : m ≠ 0) :
       (superexponentialDecay_deriv_edgeHermiteFunction _ _) _ x y
   · exact h01 x y
   · rw [goeRescaledKernel_apply_one_zero, h01, tailSkewKernel_apply_one_zero]
-  · rw [goeRescaledKernel_apply_one_one_eq_integral m 2 (by positivity),
+  · have hstep : 0 < ((2 * m : ℕ) : ℝ) ^ (-(2 / 3 : ℝ)) := by positivity
+    rw [goeRescaledKernel_apply_one_one_eq_integral, sign_mul, sign_pos hstep, one_mul,
       tailSkewKernel_apply_one_one_eq_integral hφ hχ]
     simp only [h01]
 
@@ -195,15 +195,15 @@ theorem tendstoLocallyUniformly_kernelPfaffian_goeRescaledKernel_edge (k : ℕ) 
     TendstoLocallyUniformly (fun (m : ℕ) (x : Fin k → ℝ) ↦
       kernelPfaffian (goeRescaledKernel m 2 (((2 * m : ℕ) : ℝ) ^ (-(2 / 3 : ℝ)))) x)
       (kernelPfaffian goeAiryKernel) atTop :=
-  tendstoLocallyUniformly_kernelPfaffian_goeRescaledKernel eventually_edgeStep_pos
+  tendstoLocallyUniformly_kernelPfaffian_goeRescaledKernel
     tendstoLocallyUniformly_goeRescaledKernel_edge k
 
 /-- The Pfaffians of the matrix Airy kernel are nonnegative, being limits of correlation functions
 of the GOE. -/
 theorem kernelPfaffian_goeAiryKernel_nonneg (x : Fin k → ℝ) :
     0 ≤ kernelPfaffian goeAiryKernel x :=
-  kernelPfaffian_nonneg_of_tendstoLocallyUniformly_goeRescaledKernel eventually_edgeStep_pos
-    tendstoLocallyUniformly_goeRescaledKernel_edge x
+  kernelPfaffian_nonneg_of_tendsto_goeRescaledKernel (eventually_edgeStep_pos.mono fun _ ↦ le_of_lt)
+    fun i j σ τ ↦ (tendstoLocallyUniformly_goeRescaledKernel_edge σ τ).tendsto_at (x i, x j)
 
 /-- **The soft-edge limit of the correlation functions of the GOE, tested against functions.** For a
 measurable `f ≥ 0` on `ℝᵏ` with finite integral and bounded support, the expected sum of `f` over

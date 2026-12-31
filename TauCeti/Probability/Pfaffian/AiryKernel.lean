@@ -70,6 +70,16 @@ def goeAiryKernel (x y : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
           (∫ t in Ioi x, Real.airyAi t) * ∫ t in Ioi y, Real.airyAi t) / 2 -
             (SignType.sign (x - y) : ℝ) / 2]
 
+/-- The defining formula of `TauCeti.goeAiryKernel`. -/
+theorem goeAiryKernel_def (x y : ℝ) : goeAiryKernel x y =
+    !![deriv (airyKernel x) y + Real.airyAi x * Real.airyAi y / 2,
+        airyKernel x y + Real.airyAi x * (1 - ∫ t in Ioi y, Real.airyAi t) / 2;
+      -(airyKernel y x + Real.airyAi y * (1 - ∫ t in Ioi x, Real.airyAi t) / 2),
+        -(∫ t in Ioi x, airyKernel t y) + ((∫ t in Ioi y, Real.airyAi t) -
+          (∫ t in Ioi x, Real.airyAi t) +
+            (∫ t in Ioi x, Real.airyAi t) * ∫ t in Ioi y, Real.airyAi t) / 2 -
+              (SignType.sign (x - y) : ℝ) / 2] := (rfl)
+
 /-- The upper left entry of the matrix Airy kernel. -/
 theorem goeAiryKernel_apply_zero_zero (x y : ℝ) :
     goeAiryKernel x y 0 0 = deriv (airyKernel x) y + Real.airyAi x * Real.airyAi y / 2 := (rfl)
