@@ -62,28 +62,15 @@ include bF bG in
 /-- **Essential surjectivity.** The component functors of a band-preserving morphism of gerbes are
 essentially surjective (Olsson, Lemma 31.3). -/
 theorem essSurj (U : C) : (η.app (.mk (op U))).toFunctor.EssSurj :=
-  -- A morphism of gerbes is locally essentially surjective: over a covering sieve on which `F`
-  -- has objects `x`, the objects `η x` and the pullback of `z` are locally isomorphic.
-  have : η.IsLocallyEssSurj J := ⟨fun {U} z ↦ by
-    obtain ⟨R, hR, hx⟩ := IsGerbe.exists_covering_nonempty (F := F) (J := J) U
-    choose S hS e using fun (V : C) (f : V ⟶ U) (hf : R f) ↦ IsGerbe.exists_covering_iso (J := J)
-      ((η.app (.mk (op V))).toFunctor.obj (hx f hf).some) ((G.map f.op.toLoc).toFunctor.obj z)
-    refine ⟨Sieve.bind R fun V f hf ↦ S V f hf, J.bind_covering hR fun V f hf ↦ hS V f hf, ?_⟩
-    rintro W _ ⟨V, g, f, hf, hg, rfl⟩
-    exact ⟨(F.map g.op.toLoc).toFunctor.obj (hx f hf).some,
-      ⟨η.naturalityObjIso g.op.toLoc _ ≪≫ (e V f hf g hg).some ≪≫
-        ((Cat.Hom.toNatIso (G.mapComp' f.op.toLoc g.op.toLoc (g ≫ f).op.toLoc
-          (by rw [op_comp, Quiver.Hom.comp_toLoc]))).app z).symm⟩⟩⟩
-  StrongTrans.essSurj_of_isLocallyEssSurj (J := J) η (fullyFaithful bF bG η) U
+  StrongTrans.essSurj_of_isLocallyEssSurj (J := J) η
+    (fullyFaithful bF bG η (fun x y ↦ IsGerbe.exists_covering_iso (J := J) x y)) U
 
 include bF bG in
 /-- The component functors of a band-preserving morphism of gerbes are equivalences of
 categories (Olsson, Lemma 31.3). -/
 theorem isEquivalence (U : C) : (η.app (.mk (op U))).toFunctor.IsEquivalence :=
-  have := (fullyFaithful bF bG η U).full
-  have := (fullyFaithful bF bG η U).faithful
-  have := essSurj bF bG η U
-  { }
+  StrongTrans.isEquivalence_of_isLocallyEssSurj (J := J) η
+    (fullyFaithful bF bG η (fun x y ↦ IsGerbe.exists_covering_iso (J := J) x y)) U
 
 /-- **A band-preserving morphism of gerbes is an equivalence** of pseudofunctors (Olsson,
 Lemma 31.3). The components of its inverse are the chosen quasi-inverses of the components of

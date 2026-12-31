@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
+public import Mathlib.Algebra.Ring.Parity
 import Mathlib.Algebra.BigOperators.Group.Finset.Lemmas
 import Mathlib.Algebra.Group.Int.Even
 
@@ -21,8 +22,13 @@ Multiplying by a unit square does not change whether an element of a commutative
 (`IsUnit.isSquare_mul_iff_left`, `IsUnit.isSquare_mul_iff_right`, with `@[simp]` specializations
 `IsUnit.isSquare_sq_mul_iff`, `IsUnit.isSquare_mul_sq_iff`).
 
+A function on a commutative semigroup that is unchanged by multiplying by squares is constant on
+square classes (`IsSquare.apply_eq_of_mul_mul_self`).
+
 Consequently, if every factor of a finite product except one is a unit square, the product is a
 square if and only if the remaining factor is (`TauCeti.isSquare_prod_iff_of_isUnit_of_isSquare`).
+Likewise a finite product of powers of units is a square if and only if the product of the bases
+with odd exponent is (`TauCeti.isSquare_prod_pow_iff`).
 -/
 
 public section
@@ -61,6 +67,13 @@ theorem IsUnit.isSquare_mul_sq_iff (hu : IsUnit u) :
 
 end CommMonoid
 
+/-- A function on a commutative semigroup that is unchanged by multiplying by squares is constant
+on square classes: if `ab = c²`, then `f a = f (a b²) = f (b c²) = f b`. -/
+theorem IsSquare.apply_eq_of_mul_mul_self {S M : Type*} [CommSemigroup S] {f : S → M} {a b : S}
+    (h : IsSquare (a * b)) (hf : ∀ a s, f (a * (s * s)) = f a) : f a = f b := by
+  obtain ⟨c, hc⟩ := h
+  rw [← hf a b, ← hf b c, ← hc, mul_left_comm]
+
 namespace TauCeti
 
 /-- For integer powers of a common element `r` of a group, one of `r ^ m`, `r ^ n` and
@@ -85,5 +98,21 @@ theorem isSquare_prod_iff_of_isUnit_of_isSquare {M ι : Type*} [CommMonoid M] {s
     hu i (Finset.mem_of_mem_erase hi) (Finset.ne_of_mem_erase hi)).isSquare_mul_iff_right
     (Finset.isSquare_prod _ fun i hi ↦
       h i (Finset.mem_of_mem_erase hi) (Finset.ne_of_mem_erase hi))
+
+/-- A finite product of powers of units is a square if and only if the product of the bases with
+odd exponent is a square. -/
+theorem isSquare_prod_pow_iff {M ι : Type*} [CommMonoid M] {s : Finset ι} {f : ι → M}
+    (hf : ∀ i ∈ s, IsUnit (f i)) (e : ι → ℕ) :
+    IsSquare (∏ i ∈ s, f i ^ e i) ↔ IsSquare (∏ i ∈ s with Odd (e i), f i) := by
+  -- `f i ^ e i` is `f i` or `1`, according to the parity of `e i`, times a square.
+  have h : ∏ i ∈ s, f i ^ e i =
+      (∏ i ∈ s with Odd (e i), f i) * (∏ i ∈ s, f i ^ (e i / 2)) ^ 2 := by
+    rw [Finset.prod_filter, ← Finset.prod_pow, ← Finset.prod_mul_distrib]
+    refine Finset.prod_congr rfl fun i _ ↦ ?_
+    conv_lhs => rw [← Nat.div_add_mod (e i) 2]
+    rw [pow_add, pow_mul', mul_comm]
+    congr 1
+    rcases Nat.mod_two_eq_zero_or_one (e i) with h | h <;> simp [Nat.odd_iff, h]
+  rw [h, (IsUnit.prod_iff.mpr fun i hi ↦ (hf i hi).pow _).isSquare_mul_sq_iff]
 
 end TauCeti

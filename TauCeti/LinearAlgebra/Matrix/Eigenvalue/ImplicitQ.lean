@@ -40,6 +40,9 @@ needed. A unitary upper triangular matrix is diagonal.
   Hessenberg satisfies `U = Q * S` and `Uᴴ * H * U = Sᴴ * (R * Q + k • 1) * S` for a phase matrix
   `S`. This holds also when `k` is an eigenvalue of `H`; for order at least two the step then
   deflates (`Matrix.IsUnreducedHessenberg.shiftedQRStep_apply_last_of_det_eq_zero`).
+* `Matrix.IsUnreducedHessenberg.implicitQRStep_apply_last_of_det_eq_zero`: at an
+  eigenvalue shift, alignment with the first column of `H - k • 1` suffices for deflation
+  under a unitary similarity restoring upper Hessenberg form, even without QR data.
 
 ## References
 
@@ -125,3 +128,38 @@ theorem exists_phase_eq_shiftedQRStep {H Q R U : Matrix (Fin (n + 1)) (Fin (n + 
     simpa only [submatrix_apply, Fin.castSucc_mk] using hne
 
 end TauCeti
+
+/-- **Implicit deflation.** Let `H` be unreduced Hessenberg and `k` an eigenvalue.
+If `T` is unitary, `Tᴴ * H * T` is upper Hessenberg and the first column of `H - k • 1`
+is a multiple of that of `T`, the last row of `Tᴴ * H * T` is `(0, …, 0, k)`.
+Neither Hermitian symmetry nor a QR factorization is required. -/
+theorem Matrix.IsUnreducedHessenberg.implicitQRStep_apply_last_of_det_eq_zero
+    {K : Type*} [Field K] [StarRing K] {n : ℕ}
+    {H T : Matrix (Fin (n + 1)) (Fin (n + 1)) K}
+    (hH : H.IsUnreducedHessenberg) (k : K)
+    (hT : T ∈ unitary (Matrix (Fin (n + 1)) (Fin (n + 1)) K))
+    (hK : (Tᴴ * H * T).IsUpperHessenberg) (σ : K)
+    (hcol : ∀ i, (H - k • 1 : Matrix (Fin (n + 1)) (Fin (n + 1)) K) i 0 = σ * T i 0)
+    (hk : (H - k • 1).det = 0) :
+    (Tᴴ * H * T) (Fin.last n) = Pi.single (Fin.last n) k := by
+  let R := Tᴴ * (H - k • 1)
+  have hTT : T * Tᴴ = 1 := Unitary.mul_star_self_of_mem hT
+  have hQR : H - k • 1 = T * R := by
+    dsimp only [R]
+    rw [← Matrix.mul_assoc, hTT, Matrix.one_mul]
+  have hstep := TauCeti.shiftedQRStep_eq_conjTranspose_mul_mul k hT hQR
+  -- The intertwiner R has first column σ e₀, hence it is upper triangular.
+  have hKR : Tᴴ * H * T * R = R * H := by
+    rw [← hstep, Matrix.add_mul, Matrix.mul_assoc, ← hQR]
+    simp [Matrix.mul_sub]
+  have hR0 (i : Fin (n + 1)) (hi : i ≠ 0) : R i 0 = 0 := by
+    have ht : Tᴴ * T = 1 := Unitary.star_mul_self_of_mem hT
+    calc
+      R i 0 = σ * (Tᴴ * T) i 0 := by
+        simp only [R, Matrix.mul_apply, hcol, Finset.mul_sum, mul_left_comm σ]
+      _ = 0 := by rw [ht, one_apply_ne hi, mul_zero]
+  have hR := hK.isUpperTriangular_of_mul_eq_mul hH.isUpperHessenberg hKR hR0
+    (fun i j hij _ ↦ (isUnreducedHessenberg_fin_iff.mp hH).2 i j hij)
+  rw [← hstep]
+  exact hH.shiftedQRStep_apply_last_of_det_eq_zero k
+    (det_ne_zero_of_right_inverse hTT) hR hQR hk

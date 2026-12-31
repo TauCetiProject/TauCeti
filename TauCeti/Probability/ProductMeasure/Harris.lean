@@ -80,6 +80,7 @@ theorem integral_mul_integral_le_integral_mul_pi {κ : Type*} [Fintype κ] (P : 
 
 variable {ι : Type*} [DecidableEq ι] (P : ι → Measure Prop) [∀ i, IsProbabilityMeasure (P i)]
 
+omit [∀ i, IsProbabilityMeasure (P i)] in
 /-- For an upper set `A`, the probability that `A` holds once the coordinates outside `F` are
 resampled is monotone in the starting point. -/
 private theorem monotone_measureReal_piecewise_mem (F : Finset ι) {A : Set (ι → Prop)}

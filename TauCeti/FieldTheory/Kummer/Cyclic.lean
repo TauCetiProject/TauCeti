@@ -8,8 +8,15 @@ module
 public import Mathlib.FieldTheory.KummerExtension
 public import TauCeti.Algebra.Polynomial.XPow.SubC
 public import TauCeti.FieldTheory.Kummer.Character
+import Mathlib.FieldTheory.Galois.Abelian
 import TauCeti.Algebra.Algebra.Equiv
+import TauCeti.Algebra.Group.Subgroup.ZPowers
+import TauCeti.FieldTheory.Galois.Cyclic
+import TauCeti.FieldTheory.Galois.Hilbert90
+import TauCeti.FieldTheory.Galois.Trace
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
+import TauCeti.RingTheory.AdjoinRoot.Automorphism
+import TauCeti.RingTheory.AdjoinRoot.Basic
 
 /-!
 # Radical extensions over a field with enough roots of unity
@@ -34,6 +41,12 @@ for odd `n` without roots of unity (`irreducible_X_pow_sub_C_iff_forall_prime_of
 `n` with `Gal(L/K)` acting on `s` through the `n`-th roots of unity: Kummer extensions in the
 sense of Stichtenoth, Proposition 3.7.3.
 
+For a prime `p` and `n ≠ 0`, a cyclic extension `L / K` of degree `p ^ n` need not be contained in a
+cyclic extension of degree `p ^ (n + 1)`. If `K` contains a primitive `p`-th root of unity `ζ`,
+Albert's criterion says that it is exactly when `ζ` is the norm of an element of `L`. In
+characteristic `p` there is no obstruction
+(`TauCeti.ArtinSchreier.exists_isCyclic_finrank_eq_pow_succ`).
+
 ## Main results
 
 * `TauCeti.isSplittingField_X_pow_sub_C_of_adjoin_eq_top`: `L = K(s)` is a splitting field of
@@ -53,9 +66,16 @@ sense of Stichtenoth, Proposition 3.7.3.
 * `TauCeti.X_pow_sub_C_irreducible_of_isPrimitiveRoot`: `Xⁿ - b` is then irreducible, and
   `TauCeti.X_pow_sub_C_irreducible_iff_forall_prime_of_isPrimitiveRoot`,
   `TauCeti.X_pow_sub_C_irreducible_iff_of_isPrimitiveRoot` are the resulting criteria.
+* `TauCeti.exists_norm_eq_of_isCyclic`: if `M / K` is cyclic and `L` is an intermediate field, an
+  `[M : L]`-th root of unity in `K` is a norm from `L`.
+* `TauCeti.exists_isCyclic_finrank_eq_pow_succ_iff_exists_norm_eq`: Albert's criterion.
 
 ## References
 
+* A. A. Albert, *On normal Kummer fields over a non-modular field*, Trans. Amer. Math. Soc. 36
+  (1934), 885–892.
+* L. Gitin, J. Koenigsmann, B. Stock, *The Galois characterisation of p-adically closed fields — a
+  modern perspective*, arXiv:2602.08095, Lemma 3.26 (Albert's criterion for `n = 1`).
 * S. Lang, *Algebra*, Graduate Texts in Mathematics 211, Springer (2002), Chapter VI, §6 and
   §9, Theorem 9.1.
 * H. Stichtenoth, *Algebraic Function Fields and Codes*, 2nd ed., GTM 254, Springer, 2009,
@@ -110,12 +130,8 @@ primitive `[L : K]`-th root of unity, then `g` has order at least `[L : K]`, whi
 of automorphisms of `L/K`. -/
 theorem forall_mem_zpowers_of_apply_eq_mul [FiniteDimensional K L] {g : L ≃ₐ[K] L}
     (hζ : IsPrimitiveRoot ζ (finrank K L)) (hs : s ≠ 0) (hgs : g s = algebraMap K L ζ * s) :
-    ∀ σ, σ ∈ Subgroup.zpowers g := by
-  have hle : Nat.card (L ≃ₐ[K] L) ≤ Nat.card (Subgroup.zpowers g) := by
-    rw [Nat.card_zpowers, Nat.card_eq_fintype_card]
-    exact AlgEquiv.card_le.trans (finrank_le_orderOf_of_apply_eq_mul hζ hs hgs)
-  rw [Subgroup.eq_top_of_card_eq _ (le_antisymm (Subgroup.card_le_card_group _) hle)]
-  exact Subgroup.mem_top
+    ∀ σ, σ ∈ Subgroup.zpowers g :=
+  AlgEquiv.mem_zpowers_of_finrank_le_orderOf (finrank_le_orderOf_of_apply_eq_mul hζ hs hgs)
 
 /-- **An automorphism scaling a nonzero element by a primitive `[L : K]`-th root of unity makes a
 finite extension `L/K` Galois.** If `L/K` is finite, `g s = ζ • s` with `s ≠ 0` and `ζ ∈ K` a
@@ -123,11 +139,8 @@ primitive `[L : K]`-th root of unity, then `g` has order at least `[L : K]`, so 
 automorphisms. -/
 theorem isGalois_of_apply_eq_mul [FiniteDimensional K L] {g : L ≃ₐ[K] L}
     (hζ : IsPrimitiveRoot ζ (finrank K L)) (hs : s ≠ 0) (hgs : g s = algebraMap K L ζ * s) :
-    IsGalois K L := by
-  refine IsGalois.of_card_aut_eq_finrank K L (le_antisymm ?_ ?_)
-  · rw [Nat.card_eq_fintype_card]
-    exact AlgEquiv.card_le
-  · exact (finrank_le_orderOf_of_apply_eq_mul hζ hs hgs).trans (orderOf_le_card (x := g))
+    IsGalois K L :=
+  .of_finrank_le_orderOf (finrank_le_orderOf_of_apply_eq_mul hζ hs hgs)
 
 include hζ
 
@@ -276,11 +289,10 @@ theorem exists_pow_finrank_eq_algebraMap
   set m := finrank K L
   -- `s ^ m` is fixed by the generator `g` of `Gal(L/K)`, hence lies in `K`
   have hζm : (ζ ^ (n / m)) ^ m = 1 := by rw [← pow_mul, Nat.div_mul_cancel hdvd, hζ.pow_eq_one]
-  have hfix : g ∈ MulAction.stabilizer (L ≃ₐ[K] L) (s ^ m) := by
-    rw [MulAction.mem_stabilizer_iff, AlgEquiv.smul_def, map_pow, hgs, mul_pow, ← map_pow, hζm,
-      map_one, one_mul]
-  obtain ⟨c, hc⟩ := (IsGalois.mem_range_algebraMap_iff_fixed (s ^ m)).2 fun σ ↦
-    Subgroup.zpowers_le.2 hfix (hg σ)
+  have hfix : g (s ^ m) = s ^ m := by
+    rw [map_pow, hgs, mul_pow, ← map_pow, hζm, map_one, one_mul]
+  obtain ⟨c, hc⟩ :=
+    (g.apply_eq_self_iff_mem_range_algebraMap ((Subgroup.eq_top_iff' _).2 hg) _).1 hfix
   refine ⟨c, hc.symm, (algebraMap K L).injective ?_⟩
   rw [map_pow, hc, ← pow_mul, Nat.mul_div_cancel' hdvd, hs]
 
@@ -338,5 +350,124 @@ theorem X_pow_sub_C_irreducible_iff_of_isPrimitiveRoot :
     fun H ↦ X_pow_sub_C_irreducible_of_isPrimitiveRoot hζ fun p hp hpn ↦ H p hpn hp.ne_one⟩
 
 end NeZero
+
+/-! ### Embedding cyclic extensions in larger cyclic extensions -/
+
+section Embedding
+
+universe u
+
+omit hζ in
+/-- **A root of unity is a norm.** Let `M / K` be a cyclic extension and `L` an intermediate field.
+If `ζ ∈ K` is an `[M : L]`-th root of unity, not necessarily primitive, then `ζ` is the norm of an
+element of `L`. -/
+theorem exists_norm_eq_of_isCyclic {M : Type*} [Field M] [Algebra K M] [Algebra L M]
+    [IsScalarTower K L M] [IsGalois K M] [IsCyclic Gal(M/K)]
+    (hζ : ζ ^ finrank L M = 1) : ∃ b : L, Algebra.norm K b = ζ := by
+  obtain ⟨τ, hτ⟩ := isCyclic_iff_exists_zpowers_eq_top.1 ‹IsCyclic Gal(M/K)›
+  have : FiniteDimensional K M := IsGalois.finiteDimensional_of_zpowers_eq_top τ hτ
+  have : FiniteDimensional K L := .left K L M
+  have : FiniteDimensional L M := .right K L M
+  have : IsGalois L M := .tower_top_of_isGalois K L M
+  have : IsAbelianGalois K M := ⟨⟩
+  have : IsAbelianGalois K L := .tower_bot K L M
+  have hζ0 : ζ ≠ 0 := ne_zero_pow finrank_pos.ne' (hζ ▸ one_ne_zero)
+  -- `ρ = τ ^ [L : K]` generates `Gal(M/L)`.
+  set ρ : Gal(M/L) := τ.relativeGenerator L hτ with hρ
+  have hρtop : Subgroup.zpowers ρ = ⊤ := τ.zpowers_relativeGenerator L hτ
+  -- The norm of `ζ` from `M` to `L` is `ζ ^ [M : L] = 1`, so `ζ = ρ y / y` for some `y ≠ 0`.
+  obtain ⟨y, hy⟩ := (exists_smul_div_eq_iff_norm_eq_one ((Subgroup.eq_top_iff' _).1 hρtop)
+    (x := Units.mk0 (algebraMap L M (algebraMap K L ζ)) (by simpa using hζ0))).2 (by
+      rw [Units.val_mk0, Algebra.norm_algebraMap, ← map_pow, hζ, map_one])
+  have hρy : ρ y = algebraMap K M ζ * y := by
+    simpa [div_eq_iff, Units.ext_iff, ← IsScalarTower.algebraMap_apply] using hy
+  -- `τ y / y` is fixed by `ρ`, because `ρ` commutes with `τ`, so it is an element `b` of `L`.
+  have hcomm : ρ (τ y) = τ (ρ y) := by
+    simp only [hρ, AlgEquiv.relativeGenerator_apply, ← AlgEquiv.mul_apply, ← pow_succ, ← pow_succ']
+  obtain ⟨b, hb⟩ := (τ.relativeGenerator_apply_eq_self_iff L hτ (τ y / y)).1 (by
+    rw [← hρ, map_div₀, hcomm, hρy, map_mul, AlgEquiv.commutes, mul_div_mul_left _ _ (by
+      simpa using hζ0)])
+  -- The norm of `b` is the factor by which `τ ^ [L : K] = ρ` multiplies `y`.
+  have hσ : orderOf (τ.restrictNormal L) = finrank K L :=
+    AlgEquiv.orderOf_eq_finrank_of_forall_mem_zpowers <| (Subgroup.eq_top_iff' _).1 <|
+      Subgroup.zpowers_apply_eq_top_of_surjective
+        (AlgEquiv.restrictNormalHom_surjective (F := K) (K₁ := L) M) hτ
+  have hnorm := AlgEquiv.pow_finrank_apply_of_apply_eq_mul hσ
+    (fun x ↦ (τ.restrictNormal_commutes L x)) (y := y) (b := b) (by
+      rw [hb, div_mul_cancel₀ _ y.ne_zero])
+  rw [← AlgEquiv.relativeGenerator_apply τ L hτ, ← hρ, hρy] at hnorm
+  exact ⟨b, ((algebraMap K M).injective (mul_right_cancel₀ y.ne_zero hnorm)).symm⟩
+
+omit hζ in
+/-- The element of which a root is adjoined in Albert's criterion is not a `p`-th power. -/
+private theorem pow_ne_of_apply_eq_pow_mul {p : ℕ} [Fact p.Prime] (hζ : IsPrimitiveRoot ζ p)
+    (hn : n ≠ 0) (h : finrank K L = p ^ n) {σ : Gal(L/K)} {b c : L} (hb : Algebra.norm K b = ζ)
+    (hc0 : c ≠ 0) (hc : σ c = b ^ p * c) (e : L) : e ^ p ≠ c := by
+  rintro rfl
+  have hp : p.Prime := Fact.out
+  have : FiniteDimensional K L := finite_of_finrank_pos (h ▸ pow_pos hp.pos n)
+  have he0 : e ≠ 0 := ne_zero_pow hp.ne_zero hc0
+  have hb0 : b ≠ 0 := Algebra.norm_ne_zero_iff.1 (hb ▸ hζ.ne_zero hp.ne_zero)
+  -- `σ e` is a power of `ζ` times `b * e`. Compare the norms.
+  obtain ⟨i, -, hi⟩ := (hζ.map_of_injective (algebraMap K L).injective).eq_pow_of_pow_eq_one
+    (ξ := σ e / (b * e)) (by
+      rw [div_pow, ← map_pow, hc, mul_pow, div_self (mul_ne_zero (pow_ne_zero p hb0) hc0)])
+  have hζi : (ζ ^ i) ^ p ^ n = 1 := by
+    rw [← pow_mul, hζ.pow_eq_one_iff_dvd]
+    exact dvd_mul_of_dvd_right (dvd_pow_self p hn) i
+  have hN := congrArg (Algebra.norm K) ((eq_div_iff (mul_ne_zero hb0 he0)).1 hi)
+  rw [← map_pow, map_mul, Algebra.norm_algebraMap, h, Algebra.norm_eq_of_algEquiv] at hN
+  exact hζ.ne_one hp.one_lt (by simpa [hζi, hb, he0] using hN)
+
+omit hζ in
+/-- **Albert's criterion.** Let `K` contain a primitive `p`-th root of unity `ζ`, for a prime `p`,
+and let `L / K` be a cyclic extension of degree `p ^ n` with `n ≠ 0`. Then `L` is contained in a
+cyclic extension of `K` of degree `p ^ (n + 1)` if and only if `ζ` is a norm from `L`. For `n = 0`
+the norm condition always holds, but `K` need not have a cyclic extension of degree `p`. -/
+theorem exists_isCyclic_finrank_eq_pow_succ_iff_exists_norm_eq {p : ℕ} [Fact p.Prime]
+    (hζ : IsPrimitiveRoot ζ p) {L : Type u} [Field L] [Algebra K L] [IsGalois K L]
+    [IsCyclic Gal(L/K)] (hn : n ≠ 0) (h : finrank K L = p ^ n) :
+    (∃ (M : Type u) (_ : Field M) (_ : Algebra K M) (_ : Algebra L M) (_ : IsScalarTower K L M),
+      IsGalois K M ∧ IsCyclic Gal(M/K) ∧ finrank K M = p ^ (n + 1)) ↔
+      ∃ b : L, Algebra.norm K b = ζ := by
+  have hp : p.Prime := Fact.out
+  have : FiniteDimensional K L := finite_of_finrank_pos (h ▸ pow_pos hp.pos n)
+  refine ⟨fun ⟨M, _, _, _, _, _, _, hM⟩ ↦ ?_, fun ⟨b, hb⟩ ↦ ?_⟩
+  · have : FiniteDimensional K M := finite_of_finrank_pos (hM ▸ pow_pos hp.pos _)
+    have hLM : finrank L M = p := by
+      rw [← finrank_mul_finrank K L, h, pow_succ] at hM
+      exact Nat.eq_of_mul_eq_mul_left (pow_pos hp.pos n) hM
+    exact exists_norm_eq_of_isCyclic (L := L) (M := M) (hLM ▸ hζ.pow_eq_one)
+  obtain ⟨σ, hσ⟩ := IsCyclic.exists_generator (α := Gal(L/K))
+  have hb0 : b ≠ 0 := Algebra.norm_ne_zero_iff.1 (hb ▸ hζ.ne_zero hp.ne_zero)
+  -- `b ^ p` has norm one, so it is `σ c / c` for some `c ≠ 0`.
+  obtain ⟨c, hc⟩ := (exists_smul_div_eq_iff_norm_eq_one hσ (x := Units.mk0 b hb0 ^ p)).2 (by
+    rw [Units.val_pow_eq_pow_val, Units.val_mk0, map_pow, hb, hζ.pow_eq_one])
+  have hc : σ c = b ^ p * c := by
+    simpa [div_eq_iff, Units.ext_iff] using hc
+  let f : L[X] := X ^ p - C (c : L)
+  have : Fact (Irreducible f) := ⟨irreducible_X_pow_sub_C_of_prime hp
+    (pow_ne_of_apply_eq_pow_mul hζ hn h hb c.ne_zero hc)⟩
+  have hroot : AdjoinRoot.root f ^ p = AdjoinRoot.of f c := AdjoinRoot.root_X_pow_sub_C_pow p _
+  have hM : finrank L (AdjoinRoot f) = p :=
+    finrank_quotient_span_eq_natDegree.trans (natDegree_X_pow_sub_C _)
+  have hKM : finrank K (AdjoinRoot f) = p ^ (n + 1) := by
+    rw [← finrank_mul_finrank K L, h, hM, pow_succ]
+  have hroot0 : AdjoinRoot.root f ≠ 0 := root_X_pow_sub_C_ne_zero hp.one_lt _
+  -- `σ` extends to the field generated by a root `y` of `f` by `y ↦ b * y`.
+  obtain ⟨τ, hτ, hτy⟩ := AdjoinRoot.exists_algEquiv_semiconj_of_eval₂_eq_zero (f := f) σ
+    (z := AdjoinRoot.of f b * AdjoinRoot.root f) (by
+      simp only [f, eval₂_sub, eval₂_X_pow, eval₂_C, RingHom.comp_apply]
+      simp only [RingHom.coe_coe]
+      rw [hc, mul_pow, hroot, map_mul, map_pow, sub_self])
+  refine ⟨AdjoinRoot f, inferInstance, inferInstance, inferInstance, inferInstance,
+    and_assoc.1 ⟨AlgEquiv.isGalois_and_isCyclic_of_pow_ne_one hKM (τ := τ) fun h1 ↦ ?_, hKM⟩⟩
+  have := AlgEquiv.pow_finrank_apply_of_apply_eq_mul
+    (AlgEquiv.orderOf_eq_finrank_of_forall_mem_zpowers hσ) hτ hτy
+  rw [h, h1, hb, AlgEquiv.one_apply, eq_comm, mul_eq_right₀ hroot0,
+    map_eq_one_iff _ (algebraMap K _).injective] at this
+  exact hζ.ne_one hp.one_lt this
+
+end Embedding
 
 end TauCeti

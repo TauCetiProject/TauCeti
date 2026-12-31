@@ -16,8 +16,8 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 # Hamming balls in the binary cube and the Varshamov–Gilbert bound
 
 For a binary word `c : ι → Bool` and any `x` in a commutative semiring,
-`∑ y, x ^ hammingDist y c = (1 + x) ^ n`, where `n` is the number of coordinates
-(`TauCeti.sum_pow_hammingDist_eq`, in `TauCeti.InformationTheory.Hamming`). Taking
+`∑ y, x ^ hammingDist y c = (1 + x) ^ n`, where `n` is the number of coordinates (the binary case
+of `TauCeti.sum_pow_hammingDist_eq`, in `TauCeti.InformationTheory.Hamming`). Taking
 `x = exp (-2 t)` with `t ≥ 0` and bounding `cosh t ≤ exp (t² / 2)` gives the Chernoff bound for the
 Hamming ball of radius `r ≤ m / 2` in `Fin m → Bool`,
 
@@ -89,7 +89,8 @@ theorem card_hammingDist_le_two_pow_mul_exp {m : ℕ} (c : Fin m → Bool) (r : 
     _ ≤ ∑ ω : Fin m → Bool, exp (2 * t * r) * exp (-2 * t) ^ hammingDist ω c :=
         sum_le_sum fun ω _ ↦ hpt ω
     _ = exp (2 * t * r) * (1 + exp (-2 * t)) ^ m := by
-        rw [← mul_sum, sum_pow_hammingDist_eq, Fintype.card_fin]
+        rw [← mul_sum, sum_pow_hammingDist_eq, Fintype.card_fin, Fintype.card_bool]
+        norm_num
     _ ≤ exp (2 * t * r) * (2 * exp (t ^ 2 / 2 - t)) ^ m := by gcongr
     _ = 2 ^ m * exp (m * t ^ 2 / 2 - t * (m - 2 * r)) := by
         rw [mul_pow, ← exp_natCast_mul, mul_left_comm, ← exp_add]

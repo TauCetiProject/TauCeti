@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.QuotSMulTop
+public import TauCeti.RingTheory.FittingIdeal.BaseChange
 public import TauCeti.RingTheory.FittingIdeal.Span
 
 import TauCeti.RingTheory.FittingIdeal.Determinant
@@ -42,6 +43,8 @@ The two inclusions have different sources.
 
 * `TauCeti.fittingIdeal_quotient_smul_top`: `Fitt_k(M ⧸ I M) = ⨆ j, I ^ j * Fitt_{j + k}(M)`.
 * `TauCeti.fittingIdeal_quotSMulTop`: `Fitt_k(M ⧸ c M) = ⨆ j, (c ^ j) * Fitt_{j + k}(M)`.
+* `TauCeti.fittingIdeal_baseChange_quotient_smul_top`: the Fitting ideals of `M ⧸ I M` commute
+  with base change, `Fitt_k(S ⊗ M ⧸ (I S)(S ⊗ M)) = Fitt_k(M ⧸ I M) S`.
 
 ## References
 
@@ -52,6 +55,8 @@ The two inclusions have different sources.
 public section
 
 open Module
+
+open scoped TensorProduct
 
 namespace TauCeti
 
@@ -90,5 +95,15 @@ theorem fittingIdeal_quotSMulTop (c : R) (k : ℕ) :
   refine (fittingIdeal_congr (Submodule.quotEquivOfEq _ _
     (Submodule.ideal_span_singleton_smul c ⊤)).symm k).trans ?_
   simp_rw [fittingIdeal_quotient_smul_top, Ideal.span_singleton_pow]
+
+variable (M) in
+/-- **The Fitting ideals of `M ⧸ I M` commute with base change.** For an `R`-algebra `S` and an
+ideal `I` of `R`, `Fitt_k(S ⊗[R] M ⧸ (I S) (S ⊗[R] M)) = Fitt_k(M ⧸ I M) S`. -/
+theorem fittingIdeal_baseChange_quotient_smul_top (S : Type*) [CommRing S] [Algebra R S]
+    (I : Ideal R) (k : ℕ) :
+    fittingIdeal S (S ⊗[R] M ⧸ I.map (algebraMap R S) • (⊤ : Submodule S (S ⊗[R] M))) k =
+      (fittingIdeal R (M ⧸ I • (⊤ : Submodule R M)) k).map (algebraMap R S) := by
+  simp_rw [fittingIdeal_quotient_smul_top, Ideal.map_iSup, Ideal.map_mul, Ideal.map_pow,
+    fittingIdeal_baseChange]
 
 end TauCeti

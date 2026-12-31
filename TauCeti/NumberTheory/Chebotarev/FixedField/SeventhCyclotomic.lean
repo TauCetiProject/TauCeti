@@ -11,7 +11,7 @@ public import TauCeti.NumberTheory.NumberField.Cyclotomic.SeventhCyclotomic.Quad
 import TauCeti.NumberTheory.NumberField.Frobenius.Restriction
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Frobenius.Basic
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Ramification
-import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 
 /-!
 # Frobenius at three in the seventh cyclotomic field

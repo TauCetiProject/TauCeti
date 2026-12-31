@@ -7,7 +7,10 @@ module
 
 public import Mathlib.Dynamics.Ergodic.MeasurePreserving
 public import Mathlib.MeasureTheory.Measure.AEDisjoint
+public import Mathlib.MeasureTheory.Measure.SeparableMeasure
+public import Mathlib.MeasureTheory.Measure.Typeclasses.NoAtoms
 import TauCeti.MeasureTheory.Measure.AESubset
+import TauCeti.MeasureTheory.Measure.Atom
 
 /-!
 # Measure-preserving homomorphisms of measure algebras, on representatives
@@ -41,6 +44,13 @@ the indicator class of `θ s`, which is the subject of `TauCeti.IsMeasureAlgebra
 * `TauCeti.IsMeasureAlgebraHom.ae_eq_iff`: the class of `θ s` modulo null sets depends only on,
   and determines, the class of `s`.
 * `TauCeti.IsMeasureAlgebraHom.union_ae_eq`: compatibility with unions.
+* `TauCeti.IsMeasureAlgebraHom.measure_symmDiff`: preservation of the distance `μ (s ∆ t)` for
+  measurable sets of finite source measure.
+* `TauCeti.IsMeasureAlgebraHom.sdiff_ae_eq` and `TauCeti.IsMeasureAlgebraHom.symmDiff_ae_eq`:
+  compatibility with differences and symmetric differences of finite-measure measurable sets.
+* `TauCeti.IsMeasureAlgebraHom.isSeparable` and `TauCeti.IsMeasureAlgebraHom.noAtoms`: transfer of
+  separability and atomlessness along a homomorphism onto the finite measurable sets modulo null
+  sets (for atomlessness the target is σ-finite).
 * `TauCeti.IsMeasureAlgebraHom.exists_inverse`: a homomorphism that is onto up to null sets has an
   inverse homomorphism.
 * `TauCeti.IsMeasureAlgebraHom.measure_univ_le`: a σ-finite target of a homomorphism that is onto
@@ -59,7 +69,7 @@ the indicator class of `θ s`, which is the subject of `TauCeti.IsMeasureAlgebra
 public section
 
 open MeasureTheory Set Filter
-open scoped ENNReal
+open scoped ENNReal symmDiff
 
 namespace TauCeti
 
@@ -150,6 +160,94 @@ theorem union_ae_eq (hs : MeasurableSet s) (hμs : μ s ≠ ∞) (ht : Measurabl
     ((hθ.measurableSet hs hμs).union (hθ.measurableSet ht hμt)).nullMeasurableSet
     (hθ.measure_ne_top hst hμst)).symm
   rw [hθ.measure_eq hst hμst, hmeas]
+
+/-- A measure-preserving homomorphism of measure algebras preserves the measure of differences
+of measurable sets of finite source measure. Adapted from Tau Ceti PR #55876 by elorist. -/
+theorem measure_sdiff (hs : MeasurableSet s) (hμs : μ s ≠ ∞) (ht : MeasurableSet t)
+    (hμt : μ t ≠ ∞) : ν (θ s \ θ t) = μ (s \ t) := by
+  have h := measure_inter_add_sdiff₀ (θ s) (hθ.measurableSet ht hμt).nullMeasurableSet (μ := ν)
+  rw [hθ.measure_inter hs hμs ht hμt, hθ.measure_eq hs hμs,
+    ← measure_inter_add_sdiff₀ s ht.nullMeasurableSet] at h
+  exact (ENNReal.add_right_inj (ne_top_of_le_ne_top hμs (measure_mono inter_subset_left))).1 h
+
+/-- A measure-preserving homomorphism of measure algebras preserves the measure of symmetric
+differences of measurable sets of finite source measure, that is, the distance `μ (s ∆ t)`
+of the measure algebra. -/
+theorem measure_symmDiff (hs : MeasurableSet s) (hμs : μ s ≠ ∞) (ht : MeasurableSet t)
+    (hμt : μ t ≠ ∞) : ν (θ s ∆ θ t) = μ (s ∆ t) := by
+  rw [measure_symmDiff_eq (hθ.measurableSet hs hμs).nullMeasurableSet
+      (hθ.measurableSet ht hμt).nullMeasurableSet,
+    measure_symmDiff_eq hs.nullMeasurableSet ht.nullMeasurableSet, hθ.measure_sdiff hs hμs ht hμt,
+    hθ.measure_sdiff ht hμt hs hμs]
+
+/-- A measure-preserving homomorphism of measure algebras commutes a.e. with differences of
+measurable sets of finite source measure. -/
+theorem sdiff_ae_eq (hs : MeasurableSet s) (hμs : μ s ≠ ∞) (ht : MeasurableSet t)
+    (hμt : μ t ≠ ∞) : θ (s \ t) =ᵐ[ν] θ s \ θ t := by
+  have hst := hs.diff ht
+  have hμst : μ (s \ t) ≠ ∞ := ne_top_of_le_ne_top hμs (measure_mono sdiff_subset)
+  have hle := (hθ.ae_subset_iff hst hμst hs hμs).2 (EventuallySubset.of_subset sdiff_subset)
+  have hd := hθ.aedisjoint hst hμst ht hμt disjoint_sdiff_left.aedisjoint
+  have hle' : θ (s \ t) ≤ᵐ[ν] θ s \ θ t := by
+    filter_upwards [hle, hd.sdiff_ae_eq_left] with x hx hd' hxst
+    exact ⟨hx hxst, (hd'.2 hxst).2⟩
+  refine ae_eq_of_ae_subset_of_measure_ge hle' ?_
+    (hθ.measurableSet hst hμst).nullMeasurableSet ?_
+  · rw [hθ.measure_sdiff hs hμs ht hμt, hθ.measure_eq hst hμst]
+  · rw [hθ.measure_sdiff hs hμs ht hμt]
+    exact hμst
+
+/-- A measure-preserving homomorphism of measure algebras commutes a.e. with symmetric
+differences of measurable sets of finite source measure. -/
+theorem symmDiff_ae_eq (hs : MeasurableSet s) (hμs : μ s ≠ ∞) (ht : MeasurableSet t)
+    (hμt : μ t ≠ ∞) : θ (s ∆ t) =ᵐ[ν] θ s ∆ θ t := by
+  rw [symmDiff_def, symmDiff_def]
+  exact (hθ.union_ae_eq (hs.diff ht) (ne_top_of_le_ne_top hμs (measure_mono sdiff_subset))
+    (ht.diff hs) (ne_top_of_le_ne_top hμt (measure_mono sdiff_subset))).trans
+      ((hθ.sdiff_ae_eq hs hμs ht hμt).union (hθ.sdiff_ae_eq ht hμt hs hμs))
+
+/-- A homomorphism from a finite measure that is onto all measurable sets up to null sets
+preserves the total mass. -/
+theorem measure_univ_eq [IsFiniteMeasure μ]
+    (hsurj : ∀ t, MeasurableSet t → ∃ s, MeasurableSet s ∧ θ s =ᵐ[ν] t) :
+    ν univ = μ univ := by
+  obtain ⟨s, hs, hsu⟩ := hsurj univ .univ
+  refine le_antisymm ?_ ?_
+  · rw [← measure_congr hsu, hθ.measure_eq hs (MeasureTheory.measure_ne_top μ s)]
+    exact measure_mono (subset_univ s)
+  · rw [← hθ.measure_eq .univ (MeasureTheory.measure_ne_top μ univ)]
+    exact measure_mono (subset_univ _)
+
+/-- Separability transfers along a measure algebra homomorphism that is onto the finite
+measurable sets modulo null sets. -/
+theorem isSeparable [IsSeparable μ]
+    (hsurj : ∀ t, MeasurableSet t → ν t ≠ ∞ → ∃ s, MeasurableSet s ∧ μ s ≠ ∞ ∧ θ s =ᵐ[ν] t) :
+    IsSeparable ν := by
+  obtain ⟨𝒜, h𝒜c, h𝒜⟩ := exists_countable_measureDense μ
+  refine ⟨θ '' {a ∈ 𝒜 | μ a ≠ ∞}, (h𝒜c.mono (sep_subset _ _)).image θ, ?_, fun t ht hνt ε hε ↦ ?_⟩
+  · rintro _ ⟨a, ⟨ha, hμa⟩, rfl⟩
+    exact hθ.measurableSet (h𝒜.measurable a ha) hμa
+  obtain ⟨s, hs, hμs, hst⟩ := hsurj t ht hνt
+  obtain ⟨a, ha, hμa, hsa⟩ := h𝒜.fin_meas_approx hs hμs ε hε
+  refine ⟨θ a, mem_image_of_mem θ ⟨ha, hμa⟩, ?_⟩
+  rwa [← measure_congr (hst.symmDiff EventuallyEqSet.rfl),
+    hθ.measure_symmDiff hs hμs (h𝒜.measurable a ha) hμa]
+
+/-- Absence of atoms transfers to a σ-finite measure along a measure algebra homomorphism
+that is onto the finite measurable sets modulo null sets. -/
+theorem noAtoms [NoAtoms μ] [SigmaFinite ν]
+    (hsurj : ∀ t, MeasurableSet t → ν t ≠ ∞ → ∃ s, MeasurableSet s ∧ μ s ≠ ∞ ∧ θ s =ᵐ[ν] t) :
+    NoAtoms ν := by
+  refine ⟨fun t ht ↦ ?_⟩
+  obtain ⟨s, hs, hμs, hst⟩ := hsurj t ht.measurableSet ht.measure_ne_top
+  have hνt : ν t = μ s := (measure_congr hst).symm.trans (hθ.measure_eq hs hμs)
+  obtain ⟨u, hus, hu, hu0, hu'⟩ := NoAtoms.exists_measurable_subset_lt hs (hνt ▸ ht.pos)
+  have hμu := ne_top_of_le_ne_top hμs (measure_mono hus)
+  have htu : ν (t ∩ θ u) = μ u := by
+    rw [← measure_congr (hst.inter EventuallyEqSet.rfl), hθ.measure_inter hs hμs hu hμu,
+      inter_eq_right.mpr hus]
+  exact Measure.IsAtom.not_isAtom_of_exists
+    ⟨t ∩ θ u, inter_subset_left, by rwa [htu], by rwa [htu, hνt]⟩ ht
 
 /-- **Inverse of a measure algebra isomorphism.** If every measurable set of finite `ν`-measure
 agrees up to a null set with an image `θ s`, then `θ` represents an isomorphism of measure

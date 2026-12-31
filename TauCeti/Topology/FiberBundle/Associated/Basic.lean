@@ -41,6 +41,10 @@ exactly when the pairs differ by the action (`TauCeti.AssociatedBundle.mk_eq_mk_
 associated bundle is homeomorphic to the quotient of `P × F` by the orbit relation
 (`TauCeti.AssociatedBundle.quotientHomeomorph`).
 
+Any scalar action on `F` commuting with the action of `G` descends to the associated fibres.
+It acts by `m • [p, v] = [p, m • v]` (`TauCeti.AssociatedBundle.smul_mk`), independently of
+the choice of representative.
+
 ## Main definitions
 
 * `TauCeti.associatedBundleCore G P F`: the fibre bundle core glued from the transition functions
@@ -162,6 +166,26 @@ theorem baseSet_trivializationAt (b : B) :
     (trivializationAt F (AssociatedBundle G P F) b).baseSet = (trivializationAt G P b).baseSet := by
   rw [trivializationAt_eq_localTriv, associatedBundleCore_localTriv_baseSet]
 
+/-- **The charts of the associated bundle act by the group.** The preferred chart at `b` sends the
+point of the fibre over `x` with preferred coordinate `v` to `(x, g • v)`, where `g` is the
+coordinate change of `P` from its chart at `x` to its chart at `b`. For the class `[p, v]` of an
+arbitrary representative, see `TauCeti.AssociatedBundle.trivializationAt_mk`. -/
+theorem trivializationAt_apply (b x : B) (v : F) :
+    trivializationAt F (AssociatedBundle G P F) b ⟨x, v⟩ =
+      (x, (trivializationAt G P x).coordChange (trivializationAt G P b) x 1 • v) := by
+  rw [trivializationAt_eq_localTriv, FiberBundleCore.localTriv_apply, associatedBundleCore_indexAt]
+  exact Prod.ext rfl (associatedBundleCore_coordChange x b x v)
+
+/-- The inverse of the preferred chart at `b` sends `(x, v)` to the point of the fibre over `x`
+with preferred coordinate `g • v`, where `g` is the coordinate change of `P` from its chart at `b`
+to its chart at `x`. -/
+theorem trivializationAt_symm_apply (b : B) (q : B × F) :
+    (trivializationAt F (AssociatedBundle G P F) b).toOpenPartialHomeomorph.symm q =
+      ⟨q.1, (trivializationAt G P b).coordChange (trivializationAt G P q.1) q.1 1 • q.2⟩ := by
+  rw [trivializationAt_eq_localTriv, FiberBundleCore.localTriv_symm_apply,
+    associatedBundleCore_indexAt]
+  exact congrArg (TotalSpace.mk q.1) (associatedBundleCore_coordChange b q.1 q.1 q.2)
+
 /-- On overlaps of preferred charts, the coordinate change of the associated bundle acts on `F` by
 the transition function of `P`. -/
 theorem coordChange_trivializationAt {b b' x : B} (hb : x ∈ (trivializationAt G P b).baseSet)
@@ -186,6 +210,31 @@ noncomputable def mk {b : B} (p : P b) (v : F) : AssociatedBundle G P F b :=
 /-- The class map in the model coordinates of the preferred chart at its base point. -/
 theorem mk_def {b : B} (p : P b) (v : F) :
     mk G p v = @HSMul.hSMul G F F _ (trivializationAt G P b ⟨b, p⟩).2 v := (rfl)
+
+-- Commutation ensures independence of the representative. The stored coordinate alone
+-- does not need the proof. Prefer actions supplied by an existing module structure.
+/-- A scalar action commuting with the structure group acts on the associated fibres. -/
+instance (priority := 50) instSMul {M : Type*} [SMul M F] [_comm : SMulCommClass G M F]
+    (b : B) : SMul M (AssociatedBundle G P F b) :=
+  (associatedBundleCore G P F).smulFiber M b
+
+/-- A commuting scalar acts on the model coordinate of a class. This is an explicit rewrite
+rule because the vector bundle API simplifies scalar multiplication in the reverse direction. -/
+theorem smul_mk {M : Type*} [SMul M F] [SMulCommClass G M F] {b : B}
+    (p : P b) (m : M) (v : F) : m • mk G p v = mk G p (m • v) := by
+  rw [FiberBundleCore.fiber_smul, mk_def, mk_def]
+  exact (smul_comm (trivializationAt G P b ⟨b, p⟩).2 m v).symm
+
+/-- A commuting monoid action acts on the associated fibres. -/
+instance (priority := 50) instMulAction {M : Type*} [Monoid M] [MulAction M F]
+    [_comm : SMulCommClass G M F] (b : B) : MulAction M (AssociatedBundle G P F b) :=
+  (associatedBundleCore G P F).mulActionFiber M b
+
+/-- Right multiplication on the model fibre descends when it commutes with the action of `G`. -/
+@[simp]
+theorem op_smul_mk [Mul F] [SMulCommClass G Fᵐᵒᵖ F] {b : B} (p : P b) (v w : F) :
+    op w • mk G p v = mk G p (v * w) := by
+  rw [smul_mk, op_smul_eq_mul]
 
 /-- **The charts of the associated bundle.** In the preferred trivialization at `b'`, the class
 `[p, v]` over a point `b` of its base set has coordinate `(e p).2 • v`, where
@@ -254,6 +303,17 @@ theorem exists_mk {b : B} (v : AssociatedBundle G P F b) :
   let p := (FiberBundle.homeomorphAt G P b).symm 1
   obtain ⟨w, hw⟩ := (mk_bijective (F := F) p).2 v
   exact ⟨p, w, hw⟩
+
+/-- **Points as classes in the preferred section.** Over a point `b` of the base set of the
+preferred chart at `b'`, every point `v` of the associated bundle is the class of its coordinate in
+the associated chart at `b'`, taken in the point of `P` with coordinate `1` in the preferred
+trivialization of `P` at `b'`. -/
+theorem mk_symm_one_trivializationAt_snd [∀ b, Nonempty (P b)] {b' b : B}
+    (hb : b ∈ (trivializationAt G P b').baseSet) (v : AssociatedBundle G P F b) :
+    mk G ((trivializationAt G P b').symm b 1)
+      (trivializationAt F (AssociatedBundle G P F) b' ⟨b, v⟩).2 = v := by
+  obtain ⟨w, rfl⟩ := (mk_bijective (F := F) ((trivializationAt G P b').symm b 1)).surjective v
+  rw [trivializationAt_mk_symm_one_snd hb]
 
 /-- When the model fibre `F` is nonempty, every fibre of the associated bundle is nonempty. -/
 instance instNonempty [Nonempty F] (b : B) : Nonempty (AssociatedBundle G P F b) :=

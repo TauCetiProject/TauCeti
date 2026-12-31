@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.SpecificGroups.CFSG.BasicProperties.Sporadic.McLaughlin.Perfect
-public import TauCeti.GroupTheory.SpecificGroups.Sporadic.McLaughlin.Basic
+public import TauCeti.GroupTheory.SpecificGroups.Sporadic.McLaughlin.Presentation
 
 /-!
 # Perfectness of the McLaughlin permutation model

@@ -144,20 +144,8 @@ end Kink
 the four new slots. -/
 private def kinkMatching (e : PerfectMatching (Fin (4 * n))) (h : Fin (4 * n)) :
     PerfectMatching (Fin (4 * n) ⊕ Fin 4) :=
-  PerfectMatching.mk (kinkPerm e.val h)
-    (fun x => by
-      have hQ : ∀ z, Perm.sumCongr e.val (slotSmoothing true)
-          (Perm.sumCongr e.val (slotSmoothing true) z) = z := fun z => by
-        rcases z with y | t <;> simp only [Perm.sumCongr_apply, Sum.map_inl, Sum.map_inr,
-          e.apply_apply, slotSmoothing_apply_apply]
-      simp only [kinkPerm, Perm.mul_apply, swap_apply_self, hQ])
-    (fun x hx => by
-      rw [kinkPerm, Perm.mul_apply, Perm.mul_apply, swap_apply_eq_iff] at hx
-      rcases hy : swap (.inl (e.val h)) (.inr 0) x with y | t
-      · rw [hy, Perm.sumCongr_apply, Sum.map_inl] at hx
-        exact e.apply_ne y (Sum.inl_injective hx)
-      · rw [hy, Perm.sumCongr_apply, Sum.map_inr] at hx
-        exact slotSmoothing_ne true t (Sum.inr_injective hx))
+  PerfectMatching.congr (swap (.inl (e.val h)) (.inr 0))
+    (e.sumCongr (.mk _ (slotSmoothing_apply_apply true) (slotSmoothing_ne true)))
 
 /-- **The first Reidemeister move**: add a kink, with over-pair indicator `b`, to the arc of `D`
 ending at the half-edge `h`. The new crossing is `Fin.last n`. Its slot `0` is joined to `h`, its
@@ -211,7 +199,8 @@ private theorem reidemeisterOne_overPair :
 private theorem reidemeisterOne_edgePair_val :
     (D.reidemeisterOne h b).edgePair.val =
       (halfEdgeSuccEquiv n).permCongr (kinkPerm D.edgePair.val h) := by
-  simp [reidemeisterOne, kinkMatching, PerfectMatching.congr_val, PerfectMatching.val_mk]
+  simp only [reidemeisterOne, kinkMatching, PerfectMatching.congr_val,
+    PerfectMatching.sumCongr_val, PerfectMatching.val_mk, kinkPerm, permCongr_eq_mul, swap_inv]
 
 /-- The half-edge `h` is joined to slot `0` of the new crossing. -/
 @[simp] theorem reidemeisterOne_edgePair_inl_self :
@@ -299,6 +288,22 @@ smoothing that cuts off the loop of the kink, and the same number of circles oth
     reidemeisterOne_edgePair_val, ← Equiv.permCongr_mul, Equiv.orbitCount_permCongr,
     orbitCount_sumCongr_mul_kinkPerm _ isPerfectMatching_oppositeCrossingSlot]
   simp only [oppositeCrossingSlot_ne_slotSmoothing, ite_false, add_zero]
+
+/-- The component permutation on old half-edges takes three steps across the inserted kink
+and one step elsewhere. -/
+theorem componentPerm_iterate_reidemeisterOne (x : Fin (4 * n)) :
+    ((D.reidemeisterOne h b).componentPerm ^[
+        if x = h ∨ x = D.edgePair.val h then 3 else 1])
+        (halfEdgeSuccEquiv n (.inl x)) =
+      halfEdgeSuccEquiv n (.inl (D.componentPerm x)) := by
+  have hturn := crossingTurn_eq_permCongr_sumCongr (D.reidemeisterOne_halfEdge h b)
+  rcases eq_or_ne x h with rfl | hx
+  · simp [Function.iterate_succ_apply', hturn, Equiv.permCongr_apply,
+      oppositeCrossingSlot_apply]
+  rcases eq_or_ne x (D.edgePair.val h) with rfl | hx'
+  · simp [Function.iterate_succ_apply', hturn, Equiv.permCongr_apply,
+      oppositeCrossingSlot_apply]
+  · simp [hx, hx', PDCode.reidemeisterOne_edgePair_inl_of_ne, hturn, Equiv.permCongr_apply]
 
 /-- **The Kauffman bracket under the first Reidemeister move.** Adding a kink with over-pair
 indicator `b` multiplies the bracket by `-a ^ 3` if `b = true` and by `-a⁻¹ ^ 3` if `b = false`. -/

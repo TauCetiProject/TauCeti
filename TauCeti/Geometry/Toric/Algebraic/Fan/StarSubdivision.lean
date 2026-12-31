@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Toric.Algebraic.Cone.Barycenter
 public import TauCeti.Geometry.Toric.Algebraic.Fan.Subdivision.Basic
 
 import Mathlib.LinearAlgebra.Transvection.Basic
@@ -53,6 +54,13 @@ of the blow-down. Dually, the cones of the star subdivision lying over the cones
 containing `σ` are exactly those cones themselves, so away from the exceptional divisor the
 blow-down changes nothing.
 
+The star subdivision along `σ` is `Φ` itself exactly when `σ` is a ray. Along a ray `σ`, inside
+every cone `τ` of `Φ` containing `σ`, the only ray of `τ` in `σ` is `σ`, and the star subdivision
+of `τ` along a single ray `ρ` is the fan of faces of `τ`, since the new generator `u_ρ` is the
+primitive generator of `ρ`. Along a cone of dimension at least two the ray through `u_σ` is not a
+cone of `Φ`: it lies in `σ`, so it would be a face of `σ` containing `u_σ`, and such a face
+contains `σ`. Along the zero cone the construction has no cones at all.
+
 ## Main declarations
 
 * `TauCeti.Toric.starSubdivisionGenerator`: the ray generators of the star subdivision.
@@ -69,6 +77,8 @@ blow-down changes nothing.
   faces of the cone.
 * `TauCeti.Toric.Fan.inf_mem_starSubdivision_cones`: the star subdivision of a regular cone along
   rays of a face restricts to the star subdivision of that face.
+* `TauCeti.Toric.Fan.starSubdivision_singleton`: the star subdivision of a regular cone along a
+  single ray is the fan of faces of the cone.
 * `TauCeti.Toric.Fan.starSubdivisionAlong`: the star subdivision of a regular fan along one of its
   cones, with `TauCeti.Toric.Fan.mem_starSubdivisionAlong_cones` describing its cones.
 * `TauCeti.Toric.Fan.isRegular_starSubdivisionAlong` and
@@ -84,6 +94,12 @@ blow-down changes nothing.
   contains this ray exactly when the least cone of `Φ` containing it contains `σ`.
 * `TauCeti.Toric.Fan.not_le_leastCone_starSubdivisionAlong_iff`: the cones of the star subdivision
   lying over the cones of `Φ` not containing `σ` are those cones themselves.
+* `TauCeti.Toric.Fan.starSubdivisionAlong_cones_eq_empty_iff`: the star subdivision along `σ` has
+  no cones exactly when `σ` is the zero cone.
+* `TauCeti.Toric.Fan.starSubdivisionAlong_eq_self_iff`: the star subdivision along `σ` is the fan
+  itself exactly when `σ` is a ray.
+* `TauCeti.Toric.Fan.coe_toCone_starSubdivisionAlongRay_mem_cones_iff`: the ray through `u_σ` is
+  a cone of the original fan exactly when `σ` is a ray.
 
 ## References
 
@@ -532,6 +548,54 @@ theorem starSubdivision_isSubdivision (hA : A.Nonempty) :
       starSubdivisionCone_le hi A hτ.toIsToricCone S⟩
   support_eq := by rw [support_starSubdivision hi A hτ hA, support_ofCone]
 
+/-- The star subdivision of the fan of faces of a regular cone `τ` along a single ray `ρ` is that
+fan: the new generator is the primitive generator of `ρ` itself. -/
+@[simp]
+theorem starSubdivision_singleton (ρ : ToricRay τ) :
+    starSubdivision hi {ρ} hτ = ofCone hi hτ.toIsToricCone := by
+  have hgen (k : Option (ToricRay τ)) : starSubdivisionGenerator hi {ρ} hτ.toIsToricCone k =
+      starSubdivisionGenerator hi {ρ} hτ.toIsToricCone (some (k.getD ρ)) := by
+    cases k <;> simp
+  ext C
+  rw [mem_starSubdivision_cones, mem_ofCone_cones]
+  constructor
+  · rintro ⟨S, -, rfl⟩
+    -- Replacing `none` by `some ρ` does not change the cone, and gives an index set omitting
+    -- `none`, whose cone is a face of `τ`.
+    have hS : starSubdivisionCone hi {ρ} hτ.toIsToricCone S =
+        starSubdivisionCone hi {ρ} hτ.toIsToricCone ((fun k ↦ some (k.getD ρ)) '' S) := by
+      simp only [starSubdivisionCone_def, image_image]
+      exact congrArg _ (image_congr fun k _ ↦ congrArg i (hgen k))
+    rw [hS]
+    exact isFaceOf_starSubdivisionCone hi _ hτ (by simp)
+  · intro hC
+    by_cases hρC : ρ.toPointedCone ≤ C
+    · -- The face is spanned by the primitive generators of its rays, and `u_ρ` takes the place of
+      -- the generator of `ρ`.
+      have hface := hτ.faceOrderIso_symm_apply_toPointedCone hi (hτ.faceOrderIso hi ⟨C, hC⟩)
+      rw [OrderIso.symm_apply_apply, IsRegularCone.faceOrderIso_apply,
+        ToricRay.range_faceEmbedding] at hface
+      refine ⟨insert none (some '' {ν | ν.toPointedCone ≤ C} \ {some ρ}),
+        ⟨ρ, Finset.mem_singleton_self ρ, by simp⟩, ?_⟩
+      rw [starSubdivisionCone_def]
+      refine le_antisymm ?_ ?_
+      · refine Submodule.span_le.2 ?_
+        rintro _ ⟨_, ⟨k, hk, rfl⟩, rfl⟩
+        rw [hgen]
+        rcases hk with rfl | ⟨⟨ν, hν, rfl⟩, -⟩
+        · simpa using hρC (primitiveGenerator_mem hi hτ.toIsToricCone ρ)
+        · simpa using hν (primitiveGenerator_mem hi hτ.toIsToricCone ν)
+      · refine (le_of_eq hface).trans (Submodule.span_le.2 ?_)
+        rintro _ ⟨_, ⟨ν, hν, rfl⟩, rfl⟩
+        refine PointedCone.subset_hull ⟨_, ?_, rfl⟩
+        by_cases hνρ : ν = ρ
+        · subst hνρ
+          exact ⟨none, mem_insert _ _, by simp⟩
+        · exact ⟨some ν, mem_insert_of_mem _ ⟨⟨ν, hν, rfl⟩, by simpa using hνρ⟩,
+            starSubdivisionGenerator_some _ _ _ ν⟩
+    · exact (mem_starSubdivision_cones hi _ hτ).1 (mem_starSubdivision_cones_of_isFaceOf hi _ hτ hC
+        ⟨ρ, Finset.mem_singleton_self ρ, hρC⟩)
+
 end Fan
 
 /-! ### The star subdivision of a regular fan along a cone -/
@@ -723,45 +787,37 @@ theorem starSubdivisionAlong_ofCone (hi : IsIntegralLattice i) {τ : PointedCone
     have h := mem_starSubdivision_cones_map_faceEmbedding hi hτ hτ₀τ _ hC
     rwa [← ToricRay.faceFinset_eq_map hτ₀τ] at h
 
-/-! ### The ray through the sum of the primitive generators -/
+/-! ### The ray through the barycentre -/
 
 /-- Inside every cone `τ` of `Φ` containing `σ`, the star subdivision along `σ` uses the same new
-ray generator: the sum of the primitive generators of the rays of `σ`. -/
+ray generator: the barycentre of `σ`, the sum of the primitive generators of its rays. -/
 private theorem starSubdivisionGenerator_none_faceFinset {τ : PointedCone ℝ V}
     (hτ : τ ∈ Φ.cones) (hστ : σ ≤ τ) :
     starSubdivisionGenerator Φ.lattice
         (ToricRay.faceFinset (Φ.isFaceOf_of_le hτ hσ hστ) (Φ.isToricCone hσ).fg)
-        (Φ.isToricCone hτ) none =
-      ∑ ρ ∈ ToricRay.faceFinset (PointedCone.IsFaceOf.refl σ) (Φ.isToricCone hσ).fg,
-        primitiveGenerator Φ.lattice (Φ.isToricCone hσ) ρ := by
-  rw [ToricRay.faceFinset_eq_map (Φ.isFaceOf_of_le hτ hσ hστ) (PointedCone.IsFaceOf.refl σ),
+        (Φ.isToricCone hτ) none = barycenter Φ.lattice (Φ.isToricCone hσ) := by
+  rw [barycenter_of_isFaceOf Φ.lattice (Φ.isToricCone hσ) (PointedCone.IsFaceOf.refl σ),
+    ToricRay.faceFinset_eq_map (Φ.isFaceOf_of_le hτ hσ hστ) (PointedCone.IsFaceOf.refl σ),
     ← Option.map_none (f := ToricRay.faceEmbedding (Φ.isFaceOf_of_le hτ hσ hστ)),
     starSubdivisionGenerator_map_faceEmbedding, starSubdivisionGenerator_none]
 
-/-- The ray of the star subdivision of `Φ` along a nonzero cone `σ` through the sum `u_σ` of the
-primitive generators of the rays of `σ`. When `σ` has at least two rays this is the ray added by
-the star subdivision; when `σ` is a ray it is `σ` itself. -/
+/-- The ray of the star subdivision of `Φ` along a nonzero cone `σ` through the barycentre `u_σ`
+of `σ`, the sum of the primitive generators of its rays. When `σ` has at least two rays this is
+the ray added by the star subdivision; when `σ` is a ray it is `σ` itself. -/
 noncomputable def starSubdivisionAlongRay (hσ0 : σ ≠ ⊥) : (Φ.starSubdivisionAlong hΦ hσ).Ray :=
-  have hA := ToricRay.faceFinset_nonempty (PointedCone.IsFaceOf.refl σ) (Φ.isToricCone hσ).fg
-    (Φ.isToricCone hσ).salient hσ0
-  ⟨⟨PointedCone.hull ℝ {i (∑ ρ ∈ ToricRay.faceFinset (PointedCone.IsFaceOf.refl σ)
-      (Φ.isToricCone hσ).fg, primitiveGenerator Φ.lattice (Φ.isToricCone hσ) ρ)},
-    (Φ.mem_starSubdivisionAlong_cones hΦ hσ).2 (Or.inr ⟨σ, hσ, le_rfl,
-      hull_singleton_mem_starSubdivision_cones Φ.lattice _ (isRegular_iff.1 hΦ _ hσ) hA⟩)⟩, by
-    obtain ⟨ρ, hρ⟩ := hA
-    have h := (linearIndepOn_starSubdivisionGenerator Φ.lattice _ (Φ.isToricCone hσ)
-      ((isRegular_iff.1 hΦ _ hσ).linearIndependent_primitiveGenerator Φ.lattice)
-      (S := {none}) ⟨ρ, hρ, by simp⟩).ne_zero (mem_singleton none)
-    rw [starSubdivisionGenerator_none] at h
-    exact PointedCone.finrank_span_coe_hull_singleton h⟩
+  ⟨⟨PointedCone.hull ℝ {i (barycenter Φ.lattice (Φ.isToricCone hσ))},
+    (Φ.mem_starSubdivisionAlong_cones hΦ hσ).2 (Or.inr ⟨σ, hσ, le_rfl, by
+      rw [← starSubdivisionGenerator_none_faceFinset Φ hσ hσ le_rfl]
+      exact hull_singleton_mem_starSubdivision_cones Φ.lattice _ (isRegular_iff.1 hΦ _ hσ)
+        (ToricRay.faceFinset_nonempty _ (Φ.isToricCone hσ).fg (Φ.isToricCone hσ).salient hσ0)⟩)⟩,
+    PointedCone.finrank_span_coe_hull_singleton (by
+      simpa using Φ.lattice.injective.ne ((barycenter_eq_zero_iff _ _).not.2 hσ0))⟩
 
-/-- The cone of `Fan.starSubdivisionAlongRay` is the ray through the sum of the primitive generators
-of the rays of `σ`. -/
+/-- The cone of `Fan.starSubdivisionAlongRay` is the ray through the barycentre of `σ`. -/
 @[simp]
 theorem coe_toCone_starSubdivisionAlongRay (hσ0 : σ ≠ ⊥) :
     ((Φ.starSubdivisionAlongRay hΦ hσ hσ0).toCone : PointedCone ℝ V) =
-      PointedCone.hull ℝ {i (∑ ρ ∈ ToricRay.faceFinset (PointedCone.IsFaceOf.refl σ)
-        (Φ.isToricCone hσ).fg, primitiveGenerator Φ.lattice (Φ.isToricCone hσ) ρ)} :=
+      PointedCone.hull ℝ {i (barycenter Φ.lattice (Φ.isToricCone hσ))} :=
   (rfl)
 
 /-- A cone of the star subdivision of a cone `τ ⊇ σ` of `Φ` along the rays of `σ` whose generators
@@ -789,10 +845,9 @@ theorem starSubdivisionAlongRay_le_iff_le_leastCone (hσ0 : σ ≠ ⊥)
     rw [← Subtype.coe_le_coe, coe_toCone_starSubdivisionAlongRay,
       Submodule.span_singleton_le_iff_mem] at hu
     -- The face `σ ⊓ L` of `σ` contains `u_σ`, hence contains `σ`.
-    exact (hσt.le_of_isFaceOf_of_sum_primitiveGenerator_mem Φ.lattice
+    exact (eq_of_isFaceOf_of_barycenter_mem Φ.lattice hσt
       (Φ.inf_isFaceOf_left hσ (hsub.toFanHom.leastCone_mem C.property))
-      ⟨starSubdivisionGenerator_mem Φ.lattice _ hσt none, hsub.le_leastCone C.property hu⟩).trans
-        inf_le_right
+      ⟨barycenter_mem Φ.lattice hσt, hsub.le_leastCone C.property hu⟩).ge.trans inf_le_right
   · intro hσL
     obtain ⟨C, hC⟩ := C
     rcases (Φ.mem_starSubdivisionAlong_cones hΦ hσ).1 hC with ⟨hCΦ, hσC⟩ | ⟨τ, hτ, hστ, hCτ⟩
@@ -834,6 +889,109 @@ theorem not_le_leastCone_starSubdivisionAlong_iff (hσ0 : σ ≠ ⊥) {C : Point
         (isFaceOf_starSubdivisionCone Φ.lattice _ (isRegular_iff.1 hΦ _ hτ) hS)
   · rintro ⟨hCΦ, hσC⟩
     rwa [hsub.leastCone_eq_self hC hCΦ]
+
+/-! ### When the star subdivision along a cone changes the fan -/
+
+/-- Along a nonzero cone, the star subdivision of a regular fan contains the zero cone. -/
+theorem bot_mem_starSubdivisionAlong_cones (hσ0 : σ ≠ ⊥) :
+    (⊥ : PointedCone ℝ V) ∈ (Φ.starSubdivisionAlong hΦ hσ).cones :=
+  Φ.mem_starSubdivisionAlong_cones_of_not_le hΦ hσ (Φ.bot_mem hσ) fun h ↦ hσ0 (le_bot_iff.1 h)
+
+/-- The star subdivision of a regular fan along `σ` has no cones exactly when `σ` is the zero cone:
+along the zero cone every cone of the fan is replaced by the star subdivision along no rays. -/
+theorem starSubdivisionAlong_cones_eq_empty_iff :
+    (Φ.starSubdivisionAlong hΦ hσ).cones = ∅ ↔ σ = ⊥ := by
+  refine ⟨fun h ↦ by_contra fun hσ0 ↦ ?_, ?_⟩
+  · exact notMem_empty _ (h ▸ Φ.bot_mem_starSubdivisionAlong_cones hΦ hσ hσ0)
+  · rintro rfl
+    refine eq_empty_of_forall_notMem fun C hC ↦ ?_
+    rcases (Φ.mem_starSubdivisionAlong_cones hΦ hσ).1 hC with ⟨-, hC⟩ | ⟨τ, hτ, hστ, hC⟩
+    · exact hC bot_le
+    · obtain ⟨S, ⟨ρ, hρ, -⟩, -⟩ := (mem_starSubdivision_cones _ _ _).1 hC
+      exact ρ.toPointedCone_ne_bot (le_bot_iff.1 ((ToricRay.mem_faceFinset _ _).1 hρ))
+
+/-- Along a ray, the star subdivision of a regular fan is the fan itself. -/
+theorem starSubdivisionAlong_eq_self_of_finrank_eq_one
+    (h1 : Module.finrank ℝ (Submodule.span ℝ (σ : Set V)) = 1) :
+    Φ.starSubdivisionAlong hΦ hσ = Φ := by
+  -- Inside a cone `τ` of `Φ` containing `σ`, the only ray of `τ` contained in `σ` is `σ`.
+  have hlocal {τ : PointedCone ℝ V} (hτ : τ ∈ Φ.cones) (hστ : σ ≤ τ) :
+      ToricRay.faceFinset (Φ.isFaceOf_of_le hτ hσ hστ) (Φ.isToricCone hσ).fg =
+        {⟨⟨σ, Φ.isFaceOf_of_le hτ hσ hστ⟩, h1⟩} := by
+    ext ν
+    rw [ToricRay.mem_faceFinset, Finset.mem_singleton]
+    exact ToricRay.toPointedCone_le_toPointedCone_iff (Φ.isToricCone hτ).salient
+      (ρ := ⟨⟨σ, Φ.isFaceOf_of_le hτ hσ hστ⟩, h1⟩)
+  ext C
+  rw [mem_starSubdivisionAlong_cones]
+  constructor
+  · rintro (⟨hC, -⟩ | ⟨τ, hτ, hστ, hC⟩)
+    · exact hC
+    · rw [hlocal hτ hστ, starSubdivision_singleton, mem_ofCone_cones] at hC
+      exact Φ.mem_of_isFaceOf hτ hC
+  · intro hC
+    by_cases hσC : σ ≤ C
+    · refine Or.inr ⟨C, hC, hσC, ?_⟩
+      rw [hlocal hC hσC, starSubdivision_singleton, mem_ofCone_cones]
+    · exact Or.inl ⟨hC, hσC⟩
+
+/-- Along a cone of dimension at least two, the ray of the star subdivision through the sum `u_σ`
+of the primitive generators of the rays of `σ` is not a cone of the original fan: it would be a face
+of `σ` containing `u_σ`, hence would contain `σ`. -/
+theorem coe_toCone_starSubdivisionAlongRay_notMem_cones (hσ0 : σ ≠ ⊥)
+    (h2 : 2 ≤ Module.finrank ℝ (Submodule.span ℝ (σ : Set V))) :
+    ((Φ.starSubdivisionAlongRay hΦ hσ hσ0).toCone : PointedCone ℝ V) ∉ Φ.cones := by
+  have _ := Φ.lattice.finiteDimensional
+  have hdim := (Φ.starSubdivisionAlongRay hΦ hσ hσ0).finrank_span
+  rw [coe_toCone_starSubdivisionAlongRay] at hdim ⊢
+  intro hR
+  have hσt := Φ.isToricCone hσ
+  have hRσ : PointedCone.hull ℝ {i (barycenter Φ.lattice hσt)} ≤ σ :=
+    Submodule.span_le.2 (singleton_subset_iff.2 (barycenter_mem Φ.lattice hσt))
+  have hσR := (eq_of_isFaceOf_of_barycenter_mem Φ.lattice hσt
+    (Φ.isFaceOf_of_le hσ hR hRσ) (Submodule.subset_span (mem_singleton _))).ge
+  have := Submodule.finrank_mono (Submodule.span_mono (R := ℝ) (SetLike.coe_mono hσR))
+  omega
+
+/-- The ray of the star subdivision of a regular fan along a nonzero cone `σ` through the sum of the
+primitive generators of the rays of `σ` is a cone of the original fan exactly when `σ` is a ray. -/
+theorem coe_toCone_starSubdivisionAlongRay_mem_cones_iff (hσ0 : σ ≠ ⊥) :
+    ((Φ.starSubdivisionAlongRay hΦ hσ hσ0).toCone : PointedCone ℝ V) ∈ Φ.cones ↔
+      Module.finrank ℝ (Submodule.span ℝ (σ : Set V)) = 1 := by
+  have _ := Φ.lattice.finiteDimensional
+  refine ⟨fun h ↦ ?_, fun h1 ↦ ?_⟩
+  · have h0 := mt PointedCone.finrank_span_coe_eq_zero_iff.1 hσ0
+    by_contra h1
+    exact Φ.coe_toCone_starSubdivisionAlongRay_notMem_cones hΦ hσ hσ0 (by omega) h
+  · have h := (Φ.starSubdivisionAlongRay hΦ hσ hσ0).toCone.property
+    rw [coe_toCone_starSubdivisionAlongRay] at h ⊢
+    rwa [Φ.starSubdivisionAlong_eq_self_of_finrank_eq_one hΦ hσ h1] at h
+
+/-- Along a cone of dimension at least two, the star subdivision of a regular fan differs from the
+fan. -/
+theorem starSubdivisionAlong_ne_self (h2 : 2 ≤ Module.finrank ℝ (Submodule.span ℝ (σ : Set V))) :
+    Φ.starSubdivisionAlong hΦ hσ ≠ Φ := by
+  have hσ0 := PointedCone.ne_bot_of_finrank_span_coe_ne_zero (zero_lt_two.trans_le h2).ne'
+  intro heq
+  have h := (Φ.starSubdivisionAlongRay hΦ hσ hσ0).toCone.property
+  rw [coe_toCone_starSubdivisionAlongRay, heq] at h
+  exact Φ.coe_toCone_starSubdivisionAlongRay_notMem_cones hΦ hσ hσ0 h2
+    (by rwa [coe_toCone_starSubdivisionAlongRay])
+
+/-- The star subdivision of a regular fan along one of its cones is the fan itself exactly when
+the cone is a ray. -/
+theorem starSubdivisionAlong_eq_self_iff :
+    Φ.starSubdivisionAlong hΦ hσ = Φ ↔ Module.finrank ℝ (Submodule.span ℝ (σ : Set V)) = 1 := by
+  have _ := Φ.lattice.finiteDimensional
+  refine ⟨fun heq ↦ ?_, Φ.starSubdivisionAlong_eq_self_of_finrank_eq_one hΦ hσ⟩
+  by_contra h1
+  by_cases h0 : Module.finrank ℝ (Submodule.span ℝ (σ : Set V)) = 0
+  · have hσ0 := PointedCone.finrank_span_coe_eq_zero_iff.1 h0
+    have hempty := (Φ.starSubdivisionAlong_cones_eq_empty_iff hΦ hσ).2 hσ0
+    rw [heq] at hempty
+    exact notMem_empty σ (hempty ▸ hσ)
+  · exact Φ.starSubdivisionAlong_ne_self hΦ hσ (by omega) heq
+
 
 end Along
 

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Group.Arithmetic
 public import Mathlib.MeasureTheory.MeasurableSpace.Embedding
 public import TauCeti.Data.Finset.SubtypeNe
 
@@ -14,7 +15,9 @@ import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 # Splitting coordinates of measurable products
 
 The measurable equivalence `MeasurableEquiv.piSplitAt` separates one coordinate of a
-dependent product from its remaining coordinates. For products indexed by `Fin`,
+dependent product from its remaining coordinates. For distinct indices `i` and `j`,
+`MeasurableEquiv.piSplitAtSub` instead records the difference `x i - x j` of an assignment into an
+additive group together with its coordinates other than `i`. For products indexed by `Fin`,
 `MeasurableEquiv.piFinPair` extracts two coordinates and retains the ordered remainder.
 Its inverse reinserts the selected coordinates.
 
@@ -76,6 +79,47 @@ of its split. -/
   refine Function.update_eq_iff.mpr ⟨(piSplitAt_symm_apply_self i (t, p.2)).symm, ?_⟩
   intro j hj
   simp only [piSplitAt_symm_apply_ne i _ j hj]
+
+/-- **Relative coordinates of two coordinates.** For distinct `i` and `j`, an assignment
+`x : ι → β` corresponds to the difference `x i - x j` paired with its values at the indices other
+than `i`. -/
+def piSplitAtSub {ι β : Type*} [DecidableEq ι] [MeasurableSpace β] [AddGroup β]
+    [MeasurableAdd₂ β] [MeasurableSub₂ β] {i j : ι} (hij : i ≠ j) :
+    (ι → β) ≃ᵐ β × ({k // k ≠ i} → β) where
+  toFun x := (x i - x j, fun k ↦ x k)
+  invFun p := (piSplitAt i fun _ ↦ β).symm (p.1 + p.2 ⟨j, hij.symm⟩, p.2)
+  left_inv x := by
+    funext k
+    by_cases hk : k = i
+    · subst hk
+      simp
+    · simp [piSplitAt_symm_apply_ne _ _ k hk]
+  right_inv p := by
+    refine Prod.ext ?_ (funext fun k ↦ ?_)
+    · simp [piSplitAt_symm_apply_ne _ _ j hij.symm]
+    · simp [piSplitAt_symm_apply_ne _ _ _ k.property]
+  measurable_toFun := by
+    simp only [Equiv.coe_fn_mk]
+    fun_prop
+  measurable_invFun := by
+    simp only [Equiv.coe_fn_symm_mk]
+    fun_prop
+
+/-- `MeasurableEquiv.piSplitAtSub` reads off the difference of the two coordinates and the values
+at the indices other than `i`. -/
+@[simp]
+theorem piSplitAtSub_apply {ι β : Type*} [DecidableEq ι] [MeasurableSpace β] [AddGroup β]
+    [MeasurableAdd₂ β] [MeasurableSub₂ β] {i j : ι} (hij : i ≠ j) (x : ι → β) :
+    piSplitAtSub hij x = (x i - x j, fun k : {k // k ≠ i} ↦ x k) := (rfl)
+
+/-- The inverse of `MeasurableEquiv.piSplitAtSub` recovers the coordinate `i` as the difference
+plus the coordinate `j`. -/
+@[simp]
+theorem piSplitAtSub_symm_apply {ι β : Type*} [DecidableEq ι] [MeasurableSpace β]
+    [AddGroup β] [MeasurableAdd₂ β] [MeasurableSub₂ β] {i j : ι} (hij : i ≠ j)
+    (p : β × ({k // k ≠ i} → β)) :
+    (piSplitAtSub hij).symm p = (piSplitAt i fun _ ↦ β).symm (p.1 + p.2 ⟨j, hij.symm⟩, p.2) :=
+  (rfl)
 
 section FinsetSplitAt
 

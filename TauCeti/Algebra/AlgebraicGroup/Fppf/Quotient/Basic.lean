@@ -71,7 +71,7 @@ lifted by one universe because the category of commutative `R`-algebras itself l
 noncomputable def pointwiseQuotientPresheafGrp
     (H : _root_.CommHopfAlgCat.{u} R) (I : HopfIdeal R H) (hI : I.IsNormal) :
     Grp (((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ ⥤ Type (u + 1)) :=
-  groupFunctorGrp
+  Functor.toGrpObject
     (pointwiseQuotientPresheaf H I hI ⋙ GrpCat.uliftFunctor.{u + 1, u})
 
 /-- Unfold the pointwise quotient presheaf group object to the group object associated to its
@@ -79,7 +79,7 @@ group-valued functor. -/
 theorem pointwiseQuotientPresheafGrp_def
     (H : _root_.CommHopfAlgCat.{u} R) (I : HopfIdeal R H) (hI : I.IsNormal) :
     pointwiseQuotientPresheafGrp H I hI =
-      groupFunctorGrp
+      Functor.toGrpObject
         (pointwiseQuotientPresheaf H I hI ⋙ GrpCat.uliftFunctor.{u + 1, u}) := by
   rw [pointwiseQuotientPresheafGrp.eq_1]
 
@@ -87,7 +87,7 @@ theorem pointwiseQuotientPresheafGrp_def
 noncomputable def pointwiseQuotientPresheafGrpProjection
     (H : _root_.CommHopfAlgCat.{u} R) (I : HopfIdeal R H) (hI : I.IsNormal) :
     pointsPresheafGrp H ⟶ pointwiseQuotientPresheafGrp H I hI :=
-  groupFunctorGrpMap <| Functor.whiskerRight
+  Functor.toGrpObjectMap <| Functor.whiskerRight
     (pointwiseQuotientPresheafProjection H I hI) GrpCat.uliftFunctor.{u + 1, u}
 
 /-- The carrier of the pointwise quotient presheaf group object is the universe lift of the
@@ -131,7 +131,7 @@ theorem pointwiseQuotientPresheafGrpProjection_comp_eqToHom
     (H : _root_.CommHopfAlgCat.{u} R) (I : HopfIdeal R H) (hI : I.IsNormal) :
     pointwiseQuotientPresheafGrpProjection H I hI ≫
         eqToHom (pointwiseQuotientPresheafGrp_def H I hI) =
-      groupFunctorGrpMap (Functor.whiskerRight (pointwiseQuotientPresheafProjection H I hI)
+      Functor.toGrpObjectMap (Functor.whiskerRight (pointwiseQuotientPresheafProjection H I hI)
         GrpCat.uliftFunctor.{u + 1, u}) := by
   -- `Grp.forget` computes the underlying morphism of an `eqToHom` of group objects.
   have e : (eqToHom (pointwiseQuotientPresheafGrp_def H I hI)).hom.hom =

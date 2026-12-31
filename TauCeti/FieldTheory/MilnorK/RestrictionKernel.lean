@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.MilnorK.AlgebraicExtension
+public import TauCeti.FieldTheory.MilnorK.FinitelyGenerated
 public import TauCeti.FieldTheory.PExtension.Basic
 public import TauCeti.RingTheory.MilnorK.Grading
 
+import TauCeti.FieldTheory.IntermediateField.ScalarTower
 import TauCeti.RingTheory.CompositionSeries.Finrank
 import TauCeti.RingTheory.MilnorK.Transfer
 
@@ -39,6 +40,16 @@ finite extension of one has `p`-power degree
 `F^(p)`, every element of the kernel of `K_nᴹ(F) → K_nᴹ(F^(p))` is killed by an integer prime to
 `p`, and restriction to `F^(p)` is injective on `p`-primary torsion.
 
+For an arbitrary field extension `L / F`, the kernel of `K_nᴹ(F) → K_nᴹ(L)` is torsion
+(`TauCeti.MilnorK.isOfFinAddOrder_of_degreeMap_algebraMap_eq_zero`). A class that vanishes in
+`K_nᴹ(L)` already vanishes in `K_nᴹ(E)` for a finitely generated intermediate field `E`
+(`TauCeti.MilnorK.exists_fg_map_algebraMap_eq_zero`), and `E` is reached from `F` by adjoining
+finitely many elements one at a time. Adjoining an algebraic element `a` gives a finite extension,
+along which the kernel is killed by `[F⟮a⟯ : F]`. Adjoining a transcendental element gives the
+rational function field `F(t)`, and `K_nᴹ(F) → K_nᴹ(F(t))` is injective
+(`TauCeti.MilnorK.degreeMap_ratFunc_C_injective`). The same holds for a nonzero commutative
+`F`-algebra in place of `L`, by passing to one of its residue fields.
+
 ## Main results
 
 * `TauCeti.MilnorK.finrank_nsmul_eq_zero_of_degreeMap_algebraMap_eq_zero`: for a commutative
@@ -51,11 +62,15 @@ finite extension of one has `p`-power degree
   `P`-extension `L / F`, each element of the kernel is killed by a `P`-number.
 * `TauCeti.MilnorK.eq_zero_of_pow_nsmul_eq_zero_of_degreeMap_algebraMap_eq_zero`: for a
   `P`-extension `L / F` and a prime `q ∉ P`, the kernel has no `q`-primary torsion.
+* `TauCeti.MilnorK.isOfFinAddOrder_of_degreeMap_algebraMap_eq_zero`: for every field extension
+  `L / F`, and more generally every nonzero commutative `F`-algebra `L`, the kernel of
+  `K_nᴹ(F) → K_nᴹ(L)` is torsion.
 
 ## References
 
 * C. A. Weibel, *The K-book: An Introduction to Algebraic K-Theory*, Graduate Studies in
-  Mathematics 145 (2013), §III.7: Corollary 7.5.3, and the paragraph after Theorem 7.6.1.
+  Mathematics 145 (2013), §III.7: Corollary 7.5.3, and the paragraph after Theorem 7.6.1;
+  Chapter III, Example 6.1.3, for the arbitrary extensions.
 -/
 
 public section
@@ -174,5 +189,68 @@ theorem eq_zero_of_pow_nsmul_eq_zero_of_degreeMap_algebraMap_eq_zero {P : Set �
   have h := Nat.dvd_gcd (addOrderOf_dvd_of_nsmul_eq_zero hqx) (addOrderOf_dvd_of_nsmul_eq_zero hmx)
   rwa [((hq.coprime_iff_not_dvd.2 hqm).pow_left k).gcd_eq_one, Nat.dvd_one,
     AddMonoid.addOrderOf_eq_one_iff] at h
+
+/-! ### Arbitrary extensions -/
+
+/-- **Adjoining one element.** For a field extension `M / K` and `a ∈ M`, the kernel of
+`K_nᴹ(K) → K_nᴹ(K⟮a⟯)` is torsion. If `a` is algebraic over `K`, it is killed by `[K⟮a⟯ : K]`; if
+`a` is transcendental, then `K⟮a⟯` is the rational function field `K(t)` and restriction is
+injective. -/
+private theorem isOfFinAddOrder_of_degreeMap_algebraMap_adjoin_simple_eq_zero {K M : Type*}
+    [Field K] [Field M] [Algebra K M] (a : M) {n : ℕ} {x : degree K n}
+    (hx : degreeMap (algebraMap K K⟮a⟯) n x = 0) : IsOfFinAddOrder x := by
+  by_cases ha : IsIntegral K a
+  · have := adjoin.finiteDimensional ha
+    exact isOfFinAddOrder_iff_nsmul_eq_zero.2
+      ⟨finrank K K⟮a⟯, finrank_pos, finrank_nsmul_eq_zero_of_degreeMap_algebraMap_eq_zero hx⟩
+  · have ht : Transcendental K a := fun h ↦ ha h.isIntegral
+    -- `K⟮a⟯ ≃ K(t)` over `K`, and `K_nᴹ(K) → K_nᴹ(K(t))` is injective.
+    let e : K⟮a⟯ ≃ₐ[K] RatFunc K := (RatFunc.algEquivOfTranscendental a ht).symm
+    suffices x = 0 by rw [this]; exact IsOfFinAddOrder.zero
+    refine degreeMap_ratFunc_C_injective n ?_
+    rw [map_zero, ← RatFunc.algebraMap_eq_C, ← e.toAlgHom.comp_algebraMap, ← degreeMap_degreeMap,
+      hx, map_zero]
+
+/-- The kernel of `K_nᴹ(F) → K_nᴹ(E)` is torsion for a finitely generated intermediate field `E`
+of `L / F`: by induction on the generators, adjoining one element at a time. -/
+private theorem isOfFinAddOrder_of_degreeMap_algebraMap_eq_zero_of_fg {E : IntermediateField F L}
+    (hE : E.FG) {n : ℕ} {x : degree F n} (hx : degreeMap (algebraMap F E) n x = 0) :
+    IsOfFinAddOrder x := by
+  refine IntermediateField.induction_on_adjoin_fg (motive := fun E : IntermediateField F L ↦
+    ∀ x : degree F n, degreeMap (algebraMap F E) n x = 0 → IsOfFinAddOrder x) ?_ ?_ E hE x hx
+  · intro x hx
+    suffices x = 0 by rw [this]; exact IsOfFinAddOrder.zero
+    exact degreeMap_algebraMap_injective_of_algHom (botEquiv F L).toAlgHom n
+      (hx.trans (map_zero _).symm)
+  · intro K a ih x hx
+    have hy : degreeMap (algebraMap K K⟮a⟯) n (degreeMap (algebraMap F K) n x) = 0 := by
+      rw [degreeMap_algebraMap_degreeMap_algebraMap,
+        ← (restrictScalarsAlgEquiv F K⟮a⟯).toAlgHom.comp_algebraMap, ← degreeMap_degreeMap, hx,
+        map_zero]
+    obtain ⟨m, hm, hmx⟩ := isOfFinAddOrder_iff_nsmul_eq_zero.1
+      (isOfFinAddOrder_of_degreeMap_algebraMap_adjoin_simple_eq_zero a hy)
+    exact (ih (x := m • x) (by rw [map_nsmul, hmx])).of_nsmul hm.ne'
+
+/-- The kernel of restriction to a field extension `L / F` is torsion: reduce to a finitely
+generated intermediate field. -/
+private theorem isOfFinAddOrder_of_degreeMap_algebraMap_eq_zero_of_field {n : ℕ}
+    {x : degree F n} (hx : degreeMap (algebraMap F L) n x = 0) : IsOfFinAddOrder x := by
+  obtain ⟨E, hE, hxE⟩ := exists_fg_map_algebraMap_eq_zero (L := L) (x := (x : MilnorK F))
+    (by rw [← coe_degreeMap, hx, ZeroMemClass.coe_zero])
+  refine isOfFinAddOrder_of_degreeMap_algebraMap_eq_zero_of_fg hE ?_
+  exact Subtype.ext (by rw [coe_degreeMap, hxE, ZeroMemClass.coe_zero])
+
+/-- **The kernel of restriction to any field extension is torsion.** Let `A` be a nonzero
+commutative algebra over a field `F`, for instance a field extension of `F`. If the image in
+`K_nᴹ(A)` of a class `x ∈ K_nᴹ(F)` vanishes, then `x` has finite order. For a general `A`, the
+image of `x` also vanishes in `K_nᴹ(A ⧸ m)` for a maximal ideal `m`, and `A ⧸ m` is a field
+extension of `F`. -/
+theorem isOfFinAddOrder_of_degreeMap_algebraMap_eq_zero {A : Type*} [CommRing A] [Nontrivial A]
+    [Algebra F A] {n : ℕ} {x : degree F n} (hx : degreeMap (algebraMap F A) n x = 0) :
+    IsOfFinAddOrder x := by
+  obtain ⟨m, hm⟩ := Ideal.exists_maximal A
+  let := Ideal.Quotient.field m
+  refine isOfFinAddOrder_of_degreeMap_algebraMap_eq_zero_of_field (L := A ⧸ m) ?_
+  rw [← degreeMap_algebraMap_degreeMap_algebraMap A, hx, map_zero]
 
 end TauCeti.MilnorK

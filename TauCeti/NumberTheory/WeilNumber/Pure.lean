@@ -12,10 +12,10 @@ public import TauCeti.NumberTheory.WeilNumber.Basic
 public import TauCeti.LinearAlgebra.Charpoly.Roots
 public import TauCeti.LinearAlgebra.Charpoly.ExteriorPower
 public import TauCeti.LinearAlgebra.Charpoly.TensorProduct
+public import TauCeti.LinearAlgebra.SymmetricPower.Charpoly
 
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import TauCeti.Algebra.Polynomial.Splits
-import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import Mathlib.LinearAlgebra.Semisimple
 import TauCeti.LinearAlgebra.Charpoly.Quotient
 
@@ -54,10 +54,14 @@ space of dimension `d` is a Weil number of weight `d * n`.
 
 * `TauCeti.isPure_iff_forall_mem_aroots`: purity may be tested on the characteristic roots in
   any algebraically closed field over `K`.
+* `TauCeti.isPure_iff_forall_hasEigenvalue`: over an algebraically closed field, purity is a
+  condition on the eigenvalues.
 * `TauCeti.IsPure.isWeilNumber_of_mem_aroots`: every characteristic root of a pure endomorphism
   in any field over `K` is a Weil number of its weight.
 * `TauCeti.IsPure.isWeilNumber_of_hasEigenvalue`: every eigenvalue in `K` of a pure endomorphism
   is a Weil number of its weight.
+* `TauCeti.isPure_iff_of_charpoly_eq_map`: purity depends only on the characteristic polynomial, up
+  to an extension of the coefficient field.
 * `TauCeti.isPure_baseChange_iff`: purity is preserved and reflected by extension of scalars.
 * `TauCeti.isPure_conj_iff`: purity is invariant under conjugation by a linear equivalence.
 * `TauCeti.IsPure.isUnit`: a pure endomorphism is invertible.
@@ -65,12 +69,15 @@ space of dimension `d` is a Weil number of weight `d * n`.
 * `TauCeti.IsPure.of_injective`, `TauCeti.IsPure.of_surjective`: purity passes to subobjects and
   quotients.
 * `TauCeti.isPure_of_subsingleton`: every endomorphism of the zero space is pure of every weight.
+* `TauCeti.isPure_smul_one`: multiplication by a Weil number of weight `n` is pure of weight `n`.
 * `TauCeti.isPure_iff_of_exact`, `TauCeti.isPure_iff_restrict_and_mapQ`: purity along a short
   exact sequence, and on an invariant subspace and its quotient.
 * `TauCeti.isPure_prodMap_iff`: a direct sum is pure exactly when both summands are.
 * `TauCeti.IsPure.tensorProduct`: a tensor product of pure endomorphisms of weights `n` and `m` is
   pure of weight `n + m`.
 * `TauCeti.IsPure.exteriorPower`: the `r`-th exterior power of a pure endomorphism of weight `n`
+  is pure of weight `r * n`.
+* `TauCeti.IsPure.symmetricPower`: the `r`-th symmetric power of a pure endomorphism of weight `n`
   is pure of weight `r * n`.
 * `TauCeti.IsPure.isWeilNumber_det`: the determinant of a pure endomorphism of weight `n` of a
   space of dimension `d` is a Weil number of weight `d * n`.
@@ -110,12 +117,28 @@ theorem isPure_iff_forall_mem_aroots (Ω : Type*) [Field Ω] [IsAlgClosed Ω] [A
     (IsAlgClosed.lift : AlgebraicClosure K →ₐ[K] Ω), Multiset.forall_mem_map_iff]
   simp only [isWeilNumber_map_iff]
 
+/-- Over an algebraically closed field, an endomorphism is pure exactly when its eigenvalues are
+Weil numbers of the given weight. -/
+theorem isPure_iff_forall_hasEigenvalue [IsAlgClosed K] :
+    IsPure q n F ↔ ∀ μ, F.HasEigenvalue μ → IsWeilNumber q n μ := by
+  simp only [isPure_iff_forall_mem_aroots K, End.hasEigenvalue_iff_mem_aroots_charpoly]
+
+/-- Purity depends only on the characteristic polynomial, up to an extension `f : K → L` of the
+coefficient field: if the characteristic polynomial of `G` is the image under `f` of that of `F`,
+then `G` is pure of weight `n` exactly when `F` is. -/
+theorem isPure_iff_of_charpoly_eq_map {L W : Type*} [Field L] [Algebra ℚ L] [AddCommGroup W]
+    [Module L W] [FiniteDimensional L W] {G : End L W} (f : K →+* L)
+    (h : G.charpoly = F.charpoly.map f) : IsPure q n G ↔ IsPure q n F := by
+  let _ := f.toAlgebra
+  rw [← RingHom.algebraMap_toAlgebra f] at h
+  rw [isPure_iff_forall_mem_aroots (AlgebraicClosure L),
+    isPure_iff_forall_mem_aroots (AlgebraicClosure L), h, aroots_map]
+
 /-- Purity is preserved and reflected by extension of scalars to any field `L` over `K`. -/
 @[simp]
 theorem isPure_baseChange_iff (L : Type*) [Field L] [Algebra K L] [Algebra ℚ L] :
-    IsPure q n (F.baseChange L) ↔ IsPure q n F := by
-  rw [isPure_iff_forall_mem_aroots (AlgebraicClosure L),
-    isPure_iff_forall_mem_aroots (AlgebraicClosure L), LinearMap.charpoly_baseChange, aroots_map]
+    IsPure q n (F.baseChange L) ↔ IsPure q n F :=
+  isPure_iff_of_charpoly_eq_map (algebraMap K L) (F.charpoly_baseChange L)
 
 /-- Purity is invariant under conjugation by a linear equivalence. -/
 @[simp]
@@ -131,6 +154,16 @@ theorem isPure_of_subsingleton [Subsingleton V] : IsPure q n F := by
   rw [finrank_zero_of_subsingleton, Multiset.card_eq_zero] at hcard
   simp [hcard] at hα
 
+/-- Multiplication by a Weil `q`-number `c` of weight `n` is pure of weight `n`: its only
+characteristic root is `c`. -/
+theorem isPure_smul_one {c : K} (hc : IsWeilNumber q n c) : IsPure q n (c • 1 : End K V) := by
+  intro α hα
+  rw [(Module.finBasis K V).charpoly_of_apply (c • 1 : End K V) (a := fun _ ↦ c) (fun _ ↦ by simp),
+    Finset.prod_const, aroots_pow, aroots_X_sub_C, Multiset.mem_nsmul,
+    Multiset.mem_singleton] at hα
+  rw [hα.2, isWeilNumber_map_iff]
+  exact hc
+
 namespace IsPure
 
 /-- Every root of the characteristic polynomial of a pure endomorphism in a field `L` over `K`
@@ -145,10 +178,7 @@ theorem isWeilNumber_of_mem_aroots {L : Type*} [Field L] [Algebra K L] [Algebra 
 /-- Every eigenvalue in `K` of a pure endomorphism is a Weil number of its weight. -/
 theorem isWeilNumber_of_hasEigenvalue (h : IsPure q n F) {α : K} (hα : F.HasEigenvalue α) :
     IsWeilNumber q n α :=
-  h.isWeilNumber_of_mem_aroots <| by
-    rw [LinearMap.mem_aroots_charpoly_iff, ← eval_map_algebraMap, Algebra.algebraMap_self,
-      map_id]
-    exact (Module.End.hasEigenvalue_iff_isRoot_charpoly F α).mp hα
+  h.isWeilNumber_of_mem_aroots (F.hasEigenvalue_iff_mem_aroots_charpoly.mp hα)
 
 /-- A pure endomorphism is invertible: its characteristic roots are Weil numbers, hence
 nonzero. -/
@@ -247,6 +277,21 @@ theorem IsPure.exteriorPower (hF : IsPure q n F) (hq : 1 < q) (r : ℕ) :
   rw [Multiset.mem_powersetCard] at hs
   rw [← hs.2]
   exact IsWeilNumber.multiset_prod hq fun α hα ↦ hF α (Multiset.mem_of_le hs.1 hα)
+
+/-! ### Symmetric powers -/
+
+/-- If `F` is pure of weight `n` relative to `q > 1`, then `Sym^r F` is pure of weight `r * n`: its
+characteristic roots are the products of the unordered `r`-tuples of those of `F`, with
+repetitions allowed. The hypothesis `1 < q` is only needed for `r = 0`, where the sole
+characteristic root is `1`. -/
+theorem IsPure.symmetricPower (hF : IsPure q n F) (hq : 1 < q) (r : ℕ) :
+    IsPure q (r * n) (SymmetricPower.map (ι := Fin r) F) := by
+  intro γ hγ
+  obtain ⟨s, hs, rfl⟩ :=
+    (F.mem_aroots_charpoly_symmetricPower_map_iff (IsAlgClosed.splits _) r).1 hγ
+  have := IsWeilNumber.multiset_prod (s := (s : Multiset _)) hq fun α hα ↦
+    hF α (hs α (Sym.mem_coe.1 hα))
+  rwa [Sym.card_coe] at this
 
 /-! ### Determinants -/
 

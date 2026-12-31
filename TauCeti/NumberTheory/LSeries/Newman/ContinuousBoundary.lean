@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.Analysis.Complex.PowerSeries.Fejer
 import TauCeti.Analysis.LaplaceTransform.UniformStep
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.FloorStep
 import TauCeti.NumberTheory.LSeries.Newman.Tauberian
 import TauCeti.Topology.Order.OrderClosed
 
@@ -80,9 +81,7 @@ theorem exists_bounded_continuousOn_laplace_not_tendsto_intervalIntegral :
     intro z hz
     simpa [f] using hG_eq z hz
   have hint_nat (N : ℕ) : ∫ t in (0 : ℝ)..(N : ℝ), f t = ∑ n ∈ Finset.range N, c n := by
-    have hstep := intervalIntegral_floor_div (fun n ↦ (c n : ℂ)) one_pos N
-    apply Complex.ofReal_injective
-    simpa [f, intervalIntegral.integral_ofReal, Complex.ofReal_sum] using hstep
+    simpa [f] using intervalIntegral_floor_div c 1 N
   have hnot : ∀ L : ℂ, ¬ Tendsto (fun T : ℝ ↦ ∫ t in (0 : ℝ)..T, (f t : ℂ)) atTop (𝓝 L) :=
     fun _ hL ↦ TauCeti.not_tendsto_nhds_of_continuousAt_comp_eq Complex.continuous_re.continuousAt
       (fun N ↦ by simp [intervalIntegral.integral_ofReal, hint_nat])

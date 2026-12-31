@@ -7,9 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Manifold.ZeroCharge
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.Rescaling
-import TauCeti.AlgebraicTopology.Singular.LocalHomology.RegularValue
-import TauCeti.Analysis.Complex.UnitDisc.Manifold
-import TauCeti.LinearAlgebra.Complex.Determinant
+import TauCeti.Analysis.Calculus.FDeriv.Comp
 
 /-!
 # Zero charges of pseudoholomorphic discs through a regular zero
@@ -28,23 +26,33 @@ zero set `Z = f⁻¹(0)` is near `0` a submanifold of real codimension `2` with 
 real derivative `w ↦ L (w • ξ)` at `0`, of determinant the oriented area
 `Im (conj (L ξ) L (I • ξ))`. When this area is nonzero, `0` is an isolated zero of `f ∘ u`, and
 the discs `z ↦ u (r z)` of small radius `r` meet `Z` only at their centre, with zero charge the
-sign of the area (`TauCeti.preimage_eq_singleton_and_zeroCharge_eq_sign`): `+1` if the disc
-crosses `Z` positively, `-1` if negatively.
+sign of the area: `+1` if the disc crosses `Z` positively, `-1` if negatively. This holds for any
+disc `u` through a zero `p` of a function `g` on a real normed space, with real derivative `D` at
+the centre, the area being `Im (conj (L (D 1)) L (D I))`
+(`TauCeti.preimage_eq_singleton_and_zeroCharge_eq_sign`).
 
 **Negative charges detect non-complex tangent planes.** If `ker L` is not a complex subspace, the
 oriented area is negative in some direction `ξ`
-(`TauCeti.exists_im_conj_mul_apply_I_smul_neg`), and for a structure `J` of class `C²` near `0`
+(`TauCeti.exists_im_conj_mul_apply_neg`), and for a structure `J` of class `C²` near `0`
 a `J`-holomorphic disc with first jet `ξ` exists
 (`TauCeti.exists_fderiv_one_add_apply_fderiv_I_eq_zero_of_contDiffAt`). Such a disc has zero
-charge `-1` (`TauCeti.exists_zeroCharge_eq_neg_one`). Contrapositively, if every
+charge `-1` (`TauCeti.exists_zeroCharge_eq_neg_one`), as the case `J(0) = i` of the general
+statement below. Contrapositively, if every
 `J`-holomorphic disc through `0` meeting `Z` in a compact set has nonnegative zero charge, then
 `ker L` is stable under `i`: it is a complex hyperplane
 (`TauCeti.apply_I_smul_eq_zero_of_forall_zeroCharge_nonneg`). The integers of a positive
 cohomology assignment (`TauCeti.PositiveCohomologyAssignment`) are abstract charges, not zero
-charges of `f`; this result applies to such an assignment once its integers near a piece of its
-support cut out by a `C¹` submersion `f` to `ℂ` are identified with positive multiples of the zero
-charges of `f`. It is then the first-order part of the regularity of that support, in Taubes's
-reconstruction of pseudoholomorphic curves from such assignments.
+charges of `f`, but near a piece of its support cut out by a `C¹` submersion `f` to `ℂ` they are a
+fixed multiple of the zero charges of `f`; the discs of this file then determine the sign of the
+multiple, and give the first-order part of the regularity of that support, in Taubes's
+reconstruction of pseudoholomorphic curves from such assignments. For this, the structure is not
+assumed standard at the base point: for `J` on a real space `E` with `J(p)² = -1`, and a direction
+`ξ` in which the oriented area `Im (conj (L ξ) L (J(p) ξ))` is nonzero, there is a `J`-holomorphic
+disc through `p`, in any given neighbourhood of `p`, whose zero charge is the sign of this area
+(`TauCeti.exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_zeroCharge_eq_sign`). All these zero
+charges come from `TauCeti.preimage_eq_singleton_and_zeroCharge_eq_sign_det`: near a nondegenerate
+zero of `g : ℂ → ℂ`, with real derivative `D`, the zero charge of `z ↦ g (r z)` is
+`sign (det D)`.
 
 The orientation matters: replacing `f` by its conjugate `conj ∘ f` keeps the zero set but flips
 the sign of every transverse zero charge. For instance, if `L` is complex linear, every transverse
@@ -52,9 +60,9 @@ the sign of every transverse zero charge. For instance, if `L` is complex linear
 
 ## Main results
 
-* `TauCeti.preimage_eq_singleton_and_zeroCharge_eq_sign`: a small disc through a regular zero
-  with complex-linear first jet `ξ` meets `Z` only at its centre, with zero charge
-  `sign Im (conj (L ξ) L (I • ξ))`.
+* `TauCeti.exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_zeroCharge_eq_sign`: a
+  `J`-holomorphic disc through a regular zero `p` whose zero charge is the sign of the oriented
+  area `Im (conj (L ξ) L (J(p) ξ))` in a given direction `ξ`.
 * `TauCeti.exists_zeroCharge_eq_neg_one`: if `ker L` is not a complex subspace, some `J`-holomorphic
   disc through `0` has zero charge `-1`.
 * `TauCeti.apply_I_smul_eq_zero_of_forall_zeroCharge_nonneg`: if all `J`-holomorphic discs
@@ -77,78 +85,77 @@ namespace TauCeti
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
 
-/-- **The first jet of a pseudoholomorphic disc at a point where the structure is standard.** If
-`u` solves `∂ₛu + J(u) ∂ₜu = 0` at `z` and `J(u z)` is multiplication by `i`, then the real
-derivative of `u` at `z` is complex linear: `du(z) w = w • ∂ₛu(z)`. -/
-theorem fderiv_eq_restrictScalars_toSpanSingleton_of_add_apply_eq_zero {u : ℂ → F}
-    {J : F → F →L[ℝ] F} {z : ℂ} (hJ : ∀ v, J (u z) v = I • v)
-    (hu : fderiv ℝ u z 1 + J (u z) (fderiv ℝ u z I) = 0) :
-    fderiv ℝ u z =
-      (ContinuousLinearMap.toSpanSingleton ℂ (fderiv ℝ u z 1)).restrictScalars ℝ := by
-  set T := fderiv ℝ u z
-  -- Multiplying `T 1 + i T i = 0` by `i` gives `T i = i T 1`.
-  have hI : T I = I • T 1 := by
-    rw [hJ] at hu
-    linear_combination (norm := match_scalars <;> simp) (-I) • hu
-  refine ContinuousLinearMap.coe_injective (Complex.basisOneI.ext fun i ↦ ?_)
-  fin_cases i <;> simp [Complex.coe_basisOneI, hI]
+section PrescribedDirection
 
-/-- **The zero charge of a small disc through a regular zero.** Let `f : F → ℂ` vanish at `x`
-with real derivative `L` there, and let `u : ℂ → F` pass through `x` at `0` with complex-linear
-first jet `w ↦ w • ξ`. If the oriented area `a = Im (conj (L ξ) L (I • ξ))` is nonzero, then every
-disc `σ(z) = u (r z)` of small radius `r > 0` meets `f⁻¹(0)` only at its centre, with zero charge
-`sign a`. -/
-theorem preimage_eq_singleton_and_zeroCharge_eq_sign {f : C(F, ℂ)} {L : F →L[ℝ] ℂ} {x : F}
-    (hf : HasFDerivAt f L x) (hfx : f x = 0) {u : ℂ → F} {ξ : F}
-    (hu : HasFDerivAt u ((ContinuousLinearMap.toSpanSingleton ℂ ξ).restrictScalars ℝ) 0)
-    (hux : u 0 = x) (ha : (conj (L ξ) * L (I • ξ)).im ≠ 0) :
-    ∃ δ > 0, ∀ r : ℝ, 0 < r → r < δ → ∀ σ : C(𝔻, F), (∀ z : 𝔻, σ z = u (r * z)) →
-      σ ⁻¹' (f ⁻¹' {0}) = {0} ∧
-        f.zeroCharge σ = SignType.sign (conj (L ξ) * L (I • ξ)).im := by
-  set a := (conj (L ξ) * L (I • ξ)).im
-  set D := L.comp ((ContinuousLinearMap.toSpanSingleton ℂ ξ).restrictScalars ℝ)
-  have hD : HasFDerivAt (fun w ↦ f (u w)) D 0 := (hux ▸ hf).comp 0 hu
-  -- The determinant of `w ↦ r • D w` is `r² a`, through the values at `1` and `I`.
-  have hdet : ∀ r : ℝ, (r • D).det = r ^ 2 * a := fun r ↦ by
-    rw [ContinuousLinearMap.det, LinearMap.det_complex]
-    simp [D, a, Complex.mul_im]
-    ring
-  have hD0 : D.det ≠ 0 := by simpa using (hdet 1).trans_ne (by simpa using ha)
-  -- `0` is an isolated zero of `f ∘ u`.
-  obtain ⟨δ, hδ, hne⟩ := Metric.eventually_nhds_iff.1 (eventually_nhdsWithin_iff.1
-    (hD.eventually_ne (c := 0) ⟨_, (D.toContinuousLinearEquivOfDetNeZero hD0).antilipschitzWith⟩))
-  refine ⟨δ, hδ, fun r hr hrδ σ hσ ↦ ?_⟩
-  have hfib : σ ⁻¹' (f ⁻¹' {0}) = {0} := by
-    ext z
-    simp only [mem_preimage, mem_singleton_iff, hσ]
-    refine ⟨fun hz ↦ ?_, fun hz ↦ by rw [hz, Complex.UnitDisc.coe_zero, mul_zero, hux, hfx]⟩
-    by_contra h0
-    refine hne (y := (r : ℂ) * z)
-      (Complex.UnitDisc.mul_coe_mem_ball ((Complex.norm_of_nonneg hr.le).trans_lt hrδ) z) ?_ hz
-    exact mul_ne_zero (ofReal_ne_zero.2 hr.ne') (Complex.UnitDisc.coe_eq_zero.not.2 h0)
-  refine ⟨hfib, ?_⟩
-  have hfib' : (f.comp σ) ⁻¹' {0} = {0} := by
-    rw [ContinuousMap.coe_comp, preimage_comp, hfib]
-  -- The disc map `z ↦ f (u (r z))` has derivative `r • D` at the centre, of determinant `r² a`.
-  have hφ : HasFDerivAt (fun w : ℂ ↦ f (u (r * w))) (r • D) ((0 : 𝔻) : ℂ) := by
-    have hr' : HasFDerivAt (fun w : ℂ ↦ (r : ℂ) * w) (r • ContinuousLinearMap.id ℝ ℂ) 0 := by
-      convert (hasFDerivAt_id (𝕜 := ℝ) (0 : ℂ)).const_smul r using 1
-      funext w
-      simp [real_smul]
-    have hD' : HasFDerivAt (fun w ↦ f (u w)) D ((r : ℂ) * 0) := by rwa [mul_zero]
-    rw [Complex.UnitDisc.coe_zero]
-    have h := hD'.comp (0 : ℂ) hr'
-    rw [ContinuousLinearMap.comp_smul, ContinuousLinearMap.comp_id] at h
-    exact h
-  have h := (complexHomologicalOrientation ℂ).localIndex_comap_eq_sign_det
-    Complex.finrank_real_complex Complex.UnitDisc.isOpenEmbedding_coe IsOpenEmbedding.id
-    (f := f.comp σ) (x := 0) (.of_forall fun z ↦ by simp [hσ]) hφ
-    (by rw [hdet]; exact mul_ne_zero (by positivity) ha)
-  rw [HomologicalOrientation.comap_id, hdet, sign_mul, sign_pos (by positivity : 0 < r ^ 2),
-    one_mul] at h
-  rw [ContinuousMap.zeroCharge_eq_localDegree (complexHomologicalOrientation ℂ),
-    HomologicalOrientation.localDegree_eq_localIndex _ _
-    Complex.finrank_real_complex Complex.finrank_real_complex _ hfib', h]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {J : E → E →L[ℝ] E} {p : E} {W : Set E} {g : E → ℂ} {L : E →L[ℝ] ℂ} {ξ : E}
+
+/-- A pseudoholomorphic disc `u` on a ball `B(0, ε)` through a regular zero `p` of `g`, with image
+in `W`, and a radius `r < ε` such that `z ↦ g (u (r z))` vanishes only at the centre of the unit
+disc, with zero charge the sign of the oriented area `Im (conj (L ξ) L (J(p) ξ))`. -/
+private theorem exists_ball_fderiv_one_add_apply_fderiv_I_eq_zero_and_zeroCharge_eq_sign
+    (hJ : ContDiffAt ℝ 2 J p) (hJp : ∀ v, J p (J p v) = -v) (hW : W ∈ 𝓝 p)
+    (hg : HasFDerivAt g L p) (hgp : g p = 0) (ha : (conj (L ξ) * L (J p ξ)).im ≠ 0) :
+    ∃ ε > 0, ∃ u : ℂ → E, ContDiffOn ℝ 1 u (ball 0 ε) ∧ u 0 = p ∧ MapsTo u (ball 0 ε) W ∧
+      (∀ z ∈ ball (0 : ℂ) ε, fderiv ℝ u z 1 + J (u z) (fderiv ℝ u z I) = 0) ∧
+      ∃ r : ℝ, 0 < r ∧ r < ε ∧ ∀ b : C(𝔻, ℂ), (∀ z : 𝔻, b z = g (u (r * z))) →
+        b ⁻¹' {0} = {0} ∧
+          (ContinuousMap.id ℂ).zeroCharge b = SignType.sign (conj (L ξ) * L (J p ξ)).im := by
+  obtain ⟨ε, hε, u, huC, hu0, hu1, hCR⟩ :=
+    exists_fderiv_one_add_apply_fderiv_I_eq_zero_of_apply_apply_eq_neg hJ hJp ξ
+  have hud (z : ℂ) (hz : z ∈ ball (0 : ℂ) ε) : DifferentiableAt ℝ u z :=
+    (huC.differentiableOn one_ne_zero).differentiableAt (isOpen_ball.mem_nhds hz)
+  have h0 := mem_ball_self (x := (0 : ℂ)) hε
+  -- The first jet of `u` at `0` is `ξ`, `J(p) ξ`.
+  have hI : fderiv ℝ u 0 I = J p ξ := by
+    have h := congrArg (J p) (hCR 0 h0)
+    rw [hu0, hu1, map_add, hJp, map_zero, add_neg_eq_zero] at h
+    exact h.symm
+  obtain ⟨δ, hδ, hcharge⟩ := preimage_eq_singleton_and_zeroCharge_eq_sign hg hgp
+    (hud 0 h0).hasFDerivAt hu0 (by rwa [hu1, hI])
+  rw [hu1, hI] at hcharge
+  -- Shrink the ball so that `u` maps it into `W`, and choose a radius below `δ`.
+  obtain ⟨η, hη, hηW⟩ := Metric.mem_nhds_iff.1
+    (inter_mem (ball_mem_nhds 0 hε) ((hud 0 h0).continuousAt.preimage_mem_nhds (hu0.symm ▸ hW)))
+  set r := min δ η / 2
+  have hr : 0 < r := by positivity
+  have hrδ : r < δ := (half_lt_self (lt_min hδ hη)).trans_le (min_le_left _ _)
+  have hrη : r < η := (half_lt_self (lt_min hδ hη)).trans_le (min_le_right _ _)
+  exact ⟨η, hη, u, huC.mono fun z hz ↦ (hηW hz).1, hu0, fun z hz ↦ (hηW hz).2,
+    fun z hz ↦ hCR z (hηW hz).1, r, hr, hrη, hcharge r hr hrδ⟩
+
+/-- **A pseudoholomorphic disc through a regular zero with zero charge the sign of an oriented
+area.** Let `J`, on a finite-dimensional real normed space `E`, be of class `C²` near `p` with
+`J(p)² = -1`, let `W` be a neighbourhood of `p`, and let `g : E → ℂ` vanish at `p` with real
+derivative `L` there. If the oriented area `a = Im (conj (L ξ) L (J(p) ξ))` in the direction `ξ` is
+nonzero, there is a disc `u` through `p` with image in `W`, solving `∂ₛu + J(u) ∂ₜu = 0` on the
+unit disc, on which `g ∘ u` vanishes only at the centre, with zero charge `sign a`. -/
+theorem exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_zeroCharge_eq_sign
+    (hJ : ContDiffAt ℝ 2 J p) (hJp : ∀ v, J p (J p v) = -v) (hW : W ∈ 𝓝 p)
+    (hg : HasFDerivAt g L p) (hgp : g p = 0) (ha : (conj (L ξ) * L (J p ξ)).im ≠ 0) :
+    ∃ u : ℂ → E, u 0 = p ∧ DifferentiableOn ℝ u (ball 0 1) ∧ MapsTo u (ball 0 1) W ∧
+      (∀ z ∈ ball (0 : ℂ) 1, fderiv ℝ u z 1 + J (u z) (fderiv ℝ u z I) = 0) ∧
+      ∀ b : C(𝔻, ℂ), (∀ z : 𝔻, b z = g (u z)) → b ⁻¹' {0} = {0} ∧
+        (ContinuousMap.id ℂ).zeroCharge b = SignType.sign (conj (L ξ) * L (J p ξ)).im := by
+  obtain ⟨ε, -, u, huC, hu0, huW, hCR, r, hr, hrε, hcharge⟩ :=
+    exists_ball_fderiv_one_add_apply_fderiv_I_eq_zero_and_zeroCharge_eq_sign hJ hJp hW hg hgp ha
+  -- Rescale `u` to the unit disc: `z ↦ u (r z)`.
+  have hmaps (z : ℂ) (hz : z ∈ ball (0 : ℂ) 1) : (r : ℂ) * z ∈ ball (0 : ℂ) ε :=
+    Complex.UnitDisc.mul_coe_mem_ball ((Complex.norm_of_nonneg hr.le).trans_lt hrε)
+      (.mk z (mem_ball_zero_iff.1 hz))
+  have hud (z : ℂ) (hz : z ∈ ball (0 : ℂ) 1) : DifferentiableAt ℝ u (r * z) :=
+    (huC.differentiableOn one_ne_zero).differentiableAt (isOpen_ball.mem_nhds (hmaps z hz))
+  refine ⟨fun z ↦ u (r * z), by simp [hu0],
+    fun z hz ↦ ((hud z hz).comp z (by fun_prop)).differentiableWithinAt,
+    fun z hz ↦ huW (hmaps z hz), fun z hz ↦ ?_, hcharge⟩
+  -- The real rescaling multiplies the Cauchy–Riemann expression by `r`.
+  have h (v : ℂ) : fderiv ℝ (fun w ↦ u (r * w)) z v = r • fderiv ℝ u (r * z) v := by
+    have h := fderiv_comp_smul_apply (𝕜 := ℝ) u r z v
+    rw [map_smul] at h
+    simpa only [real_smul] using h
+  rw [h, h, map_smul, ← smul_add, hCR _ (hmaps z hz), smul_zero]
+
+end PrescribedDirection
 
 variable [FiniteDimensional ℂ F] {J : F → F →L[ℝ] F} {f : C(F, ℂ)} {L : F →L[ℝ] ℂ}
 
@@ -164,27 +171,21 @@ theorem exists_zeroCharge_eq_neg_one (hJ : ContDiffAt ℝ 2 J 0) (hJ0 : ∀ v, J
       (∀ z ∈ ball (0 : ℂ) ε, fderiv ℝ u z 1 + J (u z) (fderiv ℝ u z I) = 0) ∧
       ∃ r : ℝ, 0 < r ∧ r < ε ∧ ∃ σ : C(𝔻, F), (∀ z : 𝔻, σ z = u (r * z)) ∧
         σ ⁻¹' (f ⁻¹' {0}) = {0} ∧ f.zeroCharge σ = -1 := by
-  obtain ⟨ξ, hξ⟩ : ∃ ξ, (conj (L ξ) * L (I • ξ)).im < 0 :=
-    exists_im_conj_mul_apply_I_smul_neg (L := (L : F →ₗ[ℝ] ℂ)) hL hk hIk
-  obtain ⟨ε, hε, u, huC, hu0, hu1, hCR⟩ :=
-    exists_fderiv_one_add_apply_fderiv_I_eq_zero_of_contDiffAt hJ hJ0 ξ
-  have hu : HasFDerivAt u ((ContinuousLinearMap.toSpanSingleton ℂ ξ).restrictScalars ℝ) 0 := by
-    have hd := ((huC.differentiableOn one_ne_zero).differentiableAt
-      (ball_mem_nhds 0 hε)).hasFDerivAt
-    rwa [fderiv_eq_restrictScalars_toSpanSingleton_of_add_apply_eq_zero (by rwa [hu0])
-      (hCR 0 (mem_ball_self hε)), hu1] at hd
-  obtain ⟨δ, hδ, hσ⟩ := preimage_eq_singleton_and_zeroCharge_eq_sign hf hf0 hu hu0 hξ.ne
-  set r := min δ ε / 2
-  have hr : 0 < r := by positivity
-  have hrδ : r < δ := (half_lt_self (lt_min hδ hε)).trans_le (min_le_left _ _)
-  have hrε : r < ε := (half_lt_self (lt_min hδ hε)).trans_le (min_le_right _ _)
+  obtain ⟨ξ, hξ⟩ := exists_im_conj_mul_apply_neg (L := (L : F →ₗ[ℝ] ℂ))
+    (A := DistribSMul.toLinearMap ℝ F I) hL hk (by simpa using hIk)
+  simp only [DistribSMul.toLinearMap_apply, ContinuousLinearMap.coe_coe] at hξ
+  have hJp (v : F) : J 0 (J 0 v) = -v := by rw [hJ0, hJ0, smul_smul, I_mul_I, neg_one_smul]
+  obtain ⟨ε, hε, u, huC, hu0, -, hCR, r, hr, hrε, hcharge⟩ :=
+    exists_ball_fderiv_one_add_apply_fderiv_I_eq_zero_and_zeroCharge_eq_sign hJ hJp univ_mem hf
+      hf0 (ξ := ξ) (by rw [hJ0]; exact hξ.ne)
   -- The disc of radius `r` lies in the domain `ball 0 ε` of `u`.
   have hmaps : ∀ z : 𝔻, (r : ℂ) * z ∈ ball (0 : ℂ) ε :=
     Complex.UnitDisc.mul_coe_mem_ball ((Complex.norm_of_nonneg hr.le).trans_lt hrε)
   let σ : C(𝔻, F) := ⟨fun z ↦ u (r * z), huC.continuousOn.comp_continuous (by fun_prop) hmaps⟩
-  obtain ⟨hfib, hcharge⟩ := hσ r hr hrδ σ fun _ ↦ rfl
-  refine ⟨ε, hε, u, huC, hu0, hCR, r, hr, hrε, σ, fun _ ↦ rfl, hfib, ?_⟩
-  rw [hcharge, sign_neg hξ, SignType.coe_neg_one]
+  obtain ⟨hfib, hσ⟩ := hcharge (f.comp σ) fun _ ↦ rfl
+  refine ⟨ε, hε, u, huC, hu0, hCR, r, hr, hrε, σ, fun _ ↦ rfl, ?_, ?_⟩
+  · rwa [ContinuousMap.coe_comp, preimage_comp] at hfib
+  · rw [← ContinuousMap.id_zeroCharge_comp, hσ, hJ0, sign_neg hξ, SignType.coe_neg_one]
 
 /-- **Nonnegative zero charges force a complex tangent plane.** Let `J` be of class `C²` near `0`
 with `J(0) v = i v`, and let `f` vanish at `0` with real derivative `L` there, onto `ℂ`. Suppose

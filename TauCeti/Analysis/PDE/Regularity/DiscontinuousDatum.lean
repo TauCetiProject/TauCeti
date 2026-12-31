@@ -155,7 +155,7 @@ theorem exists_neg_iteratedGradient_eq_indicator_Ioo_and_not_exists_wkp_three (h
   have hf := memLp_indicator_Ioo_one_half (p := p)
   obtain ⟨u, ⟨hu0, hu⟩, -⟩ :=
     existsUnique_firstOrder_mem_w1p0Submodule_and_neg_mul_iteratedGradient_eq_of_Ioo hp
-      zero_lt_one aestronglyMeasurable_const zero_lt_one (ae_of_all _ fun _ => le_rfl)
+      aestronglyMeasurable_const zero_lt_one (ae_of_all _ fun _ => le_rfl)
       hf.toLp
   have hu' : ∀ᵐ t ∂volume.restrict (Ioo (0 : ℝ) 1),
       -Wkp.iteratedGradient 1 u t 1 = (Ioo (0 : ℝ) (1 / 2)).indicator 1 t := by

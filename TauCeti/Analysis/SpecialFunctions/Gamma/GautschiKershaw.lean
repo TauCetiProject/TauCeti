@@ -39,6 +39,11 @@ nonnegative difference, and nonnegative steps imply a nonpositive difference.
 * `Real.tendsto_log_Gamma_add_one_div_Gamma_add_sub_mul_digamma`: for all real `s` and `c`,
   `log (Γ(x + 1)/Γ(x + s)) − (1 − s) ψ(x + c) → 0` as `x → ∞`.
 * `Real.kershaw`: Kershaw's inequality.
+* `Real.add_one_div_four_add_le_sq_Gamma_add_one_div_Gamma_add_half`: for `x ≥ 0`,
+  `x + 1/4 + 1/(64 (x + 1)) ≤ (Γ(x + 1)/Γ(x + 1/2))²`, a lower bound at `s = 1/2` beyond
+  Gautschi's `x < (Γ(x + 1)/Γ(x + 1/2))²`, by the same step-and-limit argument with
+  `Γ(x + 1)/Γ(x + 1/2) ~ x^{1/2}` supplying the limit. It controls the gap between `√k` and the
+  mean length `√2 Γ((k + 1)/2)/Γ(k/2)` of a standard Gaussian vector in dimension `k`.
 
 The proofs are adapted from `Gamma_ratio_bounds`, `tendsto_log_Gamma_ratio_sub_digamma`,
 `nonneg_of_antitone_step_of_tendsto` and `Gamma_ratio_digamma_bounds` in
@@ -106,17 +111,21 @@ theorem tendsto_log_Gamma_add_one_div_Gamma_add_sub_mul_digamma (s c : ℝ) :
   refine h.congr fun x => ?_
   ring
 
-/-- The step `y ↦ y + 1` multiplies `Γ(y + 1)/Γ(y + s)` by `(y + 1)/(y + s)`, so it adds
-`log ((y + 1)/(y + s))` to its logarithm, for `y + 1 > 0` and `y + s > 0`. -/
+/-- The step `y ↦ y + 1` multiplies `Γ(y + 1)/Γ(y + s)` by `(y + 1)/(y + s)`, for `y + 1 > 0`
+and `y + s > 0`. -/
+private lemma Gamma_add_one_div_Gamma_add_step {y s : ℝ} (hy : 0 < y + 1) (hys : 0 < y + s) :
+    Gamma (y + 1 + 1) / Gamma (y + 1 + s) =
+      Gamma (y + 1) / Gamma (y + s) * ((y + 1) / (y + s)) := by
+  rw [add_right_comm y 1 s, Gamma_add_one hy.ne', Gamma_add_one hys.ne']
+  field_simp [(Gamma_pos_of_pos hys).ne']
+
+/-- The step `y ↦ y + 1` adds `log ((y + 1)/(y + s))` to `log (Γ(y + 1)/Γ(y + s))`, for
+`y + 1 > 0` and `y + s > 0`. -/
 private lemma log_Gamma_add_one_div_Gamma_add_step {y s : ℝ} (hy : 0 < y + 1) (hys : 0 < y + s) :
     log (Gamma (y + 1 + 1) / Gamma (y + 1 + s)) =
       log (Gamma (y + 1) / Gamma (y + s)) + log ((y + 1) / (y + s)) := by
-  have hΓ := Gamma_pos_of_pos hys
-  have hΓ1 := Gamma_pos_of_pos hy
-  rw [← log_mul (div_pos hΓ1 hΓ).ne' (div_pos (by linarith) hys).ne', add_right_comm y 1 s,
-    Gamma_add_one hy.ne', Gamma_add_one hys.ne']
-  congr 1
-  field_simp
+  rw [Gamma_add_one_div_Gamma_add_step hy hys,
+    log_mul (div_pos (Gamma_pos_of_pos hy) (Gamma_pos_of_pos hys)).ne' (div_pos hy hys).ne']
 
 /-- **Kershaw's inequality** (DLMF 5.6.5): for `x > 0` and `0 ≤ s ≤ 1`,
 `exp((1 − s) ψ(x + √s)) ≤ Γ(x + 1)/Γ(x + s) ≤ exp((1 − s) ψ(x + (s + 1)/2))`. -/
@@ -164,5 +173,48 @@ theorem kershaw {x s : ℝ} (hx : 0 < x) (hs₀ : 0 ≤ s) (hs₁ : s ≤ 1) :
       field_simp
       ring
     linarith
+
+/-- A lower bound for `Γ(x + 1)/Γ(x + 1/2)` that sharpens Gautschi's `x < (Γ(x + 1)/Γ(x + 1/2))²`:
+for `x ≥ 0`, `x + 1/4 + 1/(64 (x + 1)) ≤ (Γ(x + 1)/Γ(x + 1/2))²`. -/
+theorem add_one_div_four_add_le_sq_Gamma_add_one_div_Gamma_add_half {x : ℝ} (hx : 0 ≤ x) :
+    x + 1 / 4 + 1 / (64 * (x + 1)) ≤ (Gamma (x + 1) / Gamma (x + 1 / 2)) ^ 2 := by
+  set L : ℝ → ℝ := fun y => y + 1 / 4 + 1 / (64 * (y + 1)) with hLdef
+  set R : ℝ → ℝ := fun y => Gamma (y + 1) / Gamma (y + 1 / 2)
+  have hL {y : ℝ} (hy : 0 ≤ y) : 0 < L y := by positivity
+  -- The step `y ↦ y + 1` multiplies `R y` by `(y + 1)/(y + 1/2)`.
+  have hR {y : ℝ} (hy : 0 ≤ y) : R (y + 1) = R y * ((y + 1) / (y + 1 / 2)) :=
+    Gamma_add_one_div_Gamma_add_step (by positivity) (by positivity)
+  -- So `R y ^ 2 / L y` decreases under unit steps, since
+  -- `(y + 1) ^ 2 * L y ≤ (y + 1/2) ^ 2 * L (y + 1)`.
+  have hstep : ∀ y, x ≤ y → R (y + 1) ^ 2 / L (y + 1) ≤ R y ^ 2 / L y := by
+    intro y hxy
+    have hy : 0 ≤ y := hx.trans hxy
+    rw [hR hy, div_le_div_iff₀ (hL (by linarith)) (hL hy), mul_pow, mul_assoc]
+    refine mul_le_mul_of_nonneg_left ?_ (sq_nonneg _)
+    simp only [hLdef]
+    rw [div_pow, div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
+    field_simp
+    nlinarith
+  -- `R y ^ 2 ~ y` (from `R y ~ y ^ (1/2)`) and `L y ~ y`, so `R y ^ 2 / L y → 1`.
+  have hlim : Tendsto (fun y => R y ^ 2 / L y) atTop (𝓝 1) := by
+    have hR2 : (fun y => R y ^ 2) ~[atTop] id := by
+      refine ((isEquivalent_Gamma_add_one_div_Gamma_add (1 / 2)).pow 2).trans
+        (EventuallyEq.isEquivalent ?_)
+      filter_upwards [eventually_ge_atTop 0] with y hy
+      rw [Pi.pow_apply, ← rpow_natCast, ← rpow_mul hy]
+      norm_num
+    -- `L y - y = 1/4 + 1/(64 (y + 1))` is bounded.
+    have hLid : L ~[atTop] id := by
+      have hb : Tendsto (fun y : ℝ => 1 / 4 + 1 / (64 * (y + 1))) atTop (𝓝 (1 / 4 + 0)) :=
+        tendsto_const_nhds.add (tendsto_const_nhds.div_atTop
+          ((tendsto_atTop_add_const_right _ 1 tendsto_id).const_mul_atTop (by norm_num)))
+      refine ((hb.isBigO_one ℝ).trans_isLittleO (isLittleO_const_id_atTop (1 : ℝ))).congr_left
+        fun y => ?_
+      simp only [hLdef, Pi.sub_apply, id]
+      ring
+    exact (isEquivalent_iff_tendsto_one ((eventually_gt_atTop 0).mono fun y hy =>
+      (hL hy.le).ne')).1 (hR2.trans hLid.symm)
+  have h := TauCeti.le_of_add_one_le_of_tendsto hstep hlim
+  rwa [le_div_iff₀ (hL hx), one_mul] at h
 
 end Real

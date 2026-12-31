@@ -141,6 +141,14 @@ theorem extendScalars_frobenius_one_tmul (M : FrobeniusModuleCat σ) (m : M.carr
   exact (ModuleCat.ExtendScalars.map_tmul f M.linearization.hom 1 _).trans
     (congrArg _ (frobenius_apply M m).symm)
 
+/-- The canonical semilinear map to a scalar extension commutes with Frobenius. -/
+@[simp] theorem extendScalars_frobenius_oneTmul (M : FrobeniusModuleCat σ) (m : M.carrier) :
+    ((extendScalars f h).obj M).frobenius (ModuleCat.ExtendScalars.oneTmul f M.carrier m) =
+      ModuleCat.ExtendScalars.oneTmul f M.carrier (M.frobenius m) := by
+  -- The scalar extension and the carrier of its Frobenius module share the tensor product.
+  erw [ModuleCat.ExtendScalars.oneTmul_apply, ModuleCat.ExtendScalars.oneTmul_apply]
+  exact extendScalars_frobenius_one_tmul f h M m
+
 /-- The Frobenius of the base change sends `s ⊗ m` to `σ' s ⊗ F m`. -/
 @[simp]
 theorem extendScalars_frobenius_tmul (M : FrobeniusModuleCat σ) (s : S') (m : M.carrier) :
@@ -167,6 +175,17 @@ theorem extendScalars_frobenius_iterate_tmul_one (M : FrobeniusModuleCat σ)
     rw [map_one σ'] at hstep
     exact hstep.symm
   exact (hs.iterate_right j x).symm
+
+/-- On the scalar extension, the operator `f a F ^ n` sends `1 ⊗ m` to `1 ⊗ a F ^ n m`. -/
+theorem smul_extendScalars_frobenius_iterate_tmul_one (M : FrobeniusModuleCat σ) (a : S) (n : ℕ)
+    (m : M.carrier) :
+    f a • ((extendScalars f h).obj M).frobenius^[n] ((1 : S') ⊗ₜ[S,f] m) =
+      (1 : S') ⊗ₜ[S,f] (a • M.frobenius^[n] m) := by
+  -- The scalar `f a` moves across the tensor sign. As in `extendScalars_frobenius_tmul`, the goal
+  -- is not type-correct at reducible transparency, so the steps are chained with `Eq.trans`.
+  refine (congrArg (f a • ·) (extendScalars_frobenius_iterate_tmul_one f h M n m)).trans ?_
+  exact (ModuleCat.ExtendScalars.smul_one_tmul f _ _).trans
+    (ModuleCat.ExtendScalars.one_tmul_smul f _ a _).symm
 
 /-- A module map out of a base change commutes with the Frobenii as soon as it does on the
 elements `1 ⊗ m`, which span the base change. -/

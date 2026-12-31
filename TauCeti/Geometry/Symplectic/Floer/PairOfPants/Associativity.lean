@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.AssociativityPath
+import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Affine
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.End.Pullback
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
 
 /-!
@@ -78,12 +80,20 @@ stated, and `N`, `N'` are the neck data of the two compositions
   (`TauCeti.Floer.contMDiffAt_associativityPerturbation`, with
   `TauCeti.Floer.contMDiffAt_uncurry_associativityPerturbation_apply` for its components jointly
   in `τ`, the domain point in real coordinates and the target point,
-  `TauCeti.Floer.differentiableAt_associativityPerturbation_domain` for their differentiability in
-  the domain point, and
+  `TauCeti.Floer.contMDiffAt_uncurry_associativityPerturbation_apply_domain` for the same at a
+  fixed `τ`, `TauCeti.Floer.differentiableAt_associativityPerturbation_domain` for their
+  differentiability in the domain point, and
   `TauCeti.Floer.contDiffAt_uncurry_associativityPerturbation` for its components on a normed
-  space target, in real coordinates on the domain, with
+  space target, in real coordinates on the domain,
+  `TauCeti.Floer.contDiffOn_uncurry_associativityPerturbation` for the same off all three
+  punctures at once, and
   `TauCeti.Floer.contDiffAt_uncurry_associativityPerturbation_comp` jointly in a smooth family of
   parameters);
+* its end Hamiltonians, `H'_∞(t, y) = -Hout(-t, y)` on the output end and `H_i` on the input end
+  `i`, are of period one and jointly `C^n` when the `H i` and `Hout` are
+  (`TauCeti.Floer.periodic_elim_neg_comp_neg`,
+  `TauCeti.Floer.contDiff_uncurry_elim_neg_comp_neg` and, on a manifold,
+  `TauCeti.Floer.contMDiff_uncurry_elim_neg_comp_neg`, for inputs indexed by any type);
 * for `L > 4` its integrated curvature along any map is bounded uniformly in `τ` and `L`, by
   `∑ i, B i + Bout + 2 (BG + BG')` for bounds `B i`, `Bout`, `BG`, `BG'` of the Hamiltonians
   (`TauCeti.SmoothTwoForm.lintegral_enorm_hamiltonianCurvature_associativityPerturbation_le`,
@@ -427,13 +437,10 @@ whose only nonzero Hamiltonian is the output Hamiltonian `Hout`, at the end `∞
 theorem associativityPerturbation_eq_pairOfPantsPerturbation_single_inf (hL : 2 < L) (τ : ℝ)
     (hHout : Periodic Hout 1) {w : ℂ} (hw : 2 ≤ inf.endSign * (inf.endCoord w).re) :
     associativityPerturbation H Hout G G' L τ w =
-      pairOfPantsPerturbation (Pi.single inf Hout) w := by
-  funext y
-  rw [pairOfPantsPerturbation_eq_smul_endAngularForm hw, Pi.single_eq_same,
-    ← associativityPerturbation_zero_add_one_mul_comp_mul_eq_smul_endAngularForm_inf (H := H)
-      (G := G) (G' := G') hL τ hHout hw y]
-  ext v
-  simp
+      pairOfPantsPerturbation (Pi.single inf Hout) w :=
+  eq_pairOfPantsPerturbation_single_inf_of_cylindricalEndLift_inf
+    (fun _ x v hz ↦
+      associativityPerturbation_cylindricalEndLift_inf_of_le_neg_two hL τ hHout hz x v) hw
 
 /-- Beyond the height `2` of the output end, read in the positive end chart `φ'_∞`, the
 associativity family is the pair-of-pants datum whose only nonzero Hamiltonian is the output
@@ -479,15 +486,9 @@ theorem associativityPerturbation_add_mul_cylindricalEndLift_eq_puncturedSphereP
           associativityScale (Real.exp (-(2 * π * L)) / 4) τ i * zero.cylindricalEndLift z) x := by
   obtain ⟨hf₀, hf₃⟩ :=
     exp_neg_two_pi_mul_div_four_pos_and_three_mul_le_one (show 0 ≤ L by linarith)
-  have hd : associativityScale (Real.exp (-(2 * π * L)) / 4) τ i *
-      deriv zero.cylindricalEndLift z ≠ 0 :=
-    mul_ne_zero (associativityScale_ne_zero hf₀ τ i) (zero.deriv_cylindricalEndLift_ne_zero z)
   -- Every tangent vector of the sphere is the image of a tangent vector of the end.
-  refine ContinuousLinearMap.ext fun v ↦ ?_
-  obtain ⟨v, rfl⟩ : ∃ v', v = associativityScale (Real.exp (-(2 * π * L)) / 4) τ i *
-      (deriv zero.cylindricalEndLift z * v') :=
-    ⟨v / (associativityScale (Real.exp (-(2 * π * L)) / 4) τ i *
-      deriv zero.cylindricalEndLift z), by rw [← mul_assoc, mul_div_cancel₀ v hd]⟩
+  refine eq_of_forall_apply_mul_deriv_cylindricalEndLift (associativityScale_ne_zero hf₀ τ i)
+    (q := zero) (z := z) fun v ↦ ?_
   rw [associativityPerturbation_cylindricalEndLift_of_pos hL τ hH hz,
     puncturedSpherePerturbation_cylindricalEndLift_of_pos
       (pairwise_add_le_norm_associativityCenter_sub hf₀.le hf₃ τ)
@@ -506,11 +507,9 @@ theorem associativityPerturbation_cylindricalEndLift_inf_eq_puncturedSpherePertu
   obtain ⟨hf₀, hf₃⟩ :=
     exp_neg_two_pi_mul_div_four_pos_and_three_mul_le_one (show 0 ≤ L by linarith)
   -- Every tangent vector of the sphere is the image of a tangent vector of the end.
-  refine ContinuousLinearMap.ext fun v ↦ ?_
-  obtain ⟨v, rfl⟩ : ∃ v', v = deriv inf.cylindricalEndLift z * v' :=
-    ⟨v / deriv inf.cylindricalEndLift z,
-      (mul_div_cancel₀ v (inf.deriv_cylindricalEndLift_ne_zero z)).symm⟩
-  rw [associativityPerturbation_cylindricalEndLift_inf_of_le hL τ hHout hz,
+  refine eq_of_forall_apply_mul_deriv_cylindricalEndLift one_ne_zero (q := inf) (z := z)
+    fun v ↦ ?_
+  rw [one_mul, associativityPerturbation_cylindricalEndLift_inf_of_le hL τ hHout hz,
     puncturedSpherePerturbation_cylindricalEndLift_inf_of_le
       (norm_associativityCenter_add_le hf₀.le (by linarith) τ) hHout hz]
 
@@ -736,6 +735,25 @@ theorem contMDiffAt_uncurry_associativityPerturbation_apply {n : ℕ∞}
   exact ((contMDiffAt_associativityPerturbation hH hHs hHout hHouts hG hGs hG' hG's hL hq x).comp
     (q, x) hφ).clm_apply contMDiffAt_const
 
+/-- For `L > 4` and a fixed `τ`, off the input punctures of the configuration at `τ`, a component of
+the member `K_{L,τ}` of the associativity family, read in the real coordinates of the domain, is
+`C^n` jointly in the domain point and the target point. -/
+theorem contMDiffAt_uncurry_associativityPerturbation_apply_domain {n : ℕ∞}
+    (hH : ∀ i, Periodic (H i) 1)
+    (hHs : ∀ i, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) n (uncurry (H i))) (hHout : Periodic Hout 1)
+    (hHouts : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) n (uncurry Hout)) (hG : Periodic G 1)
+    (hGs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) n (uncurry G)) (hG' : Periodic G' 1)
+    (hG's : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) n (uncurry G')) (hL : 4 < L) {z : ℝ × ℝ}
+    (hz : ∀ i, Complex.equivRealProdCLM.symm z ≠
+      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i) (x : M) (v : ℂ) :
+    ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) n
+      (uncurry fun z x ↦
+        associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) x v)
+      (z, x) :=
+  (contMDiffAt_uncurry_associativityPerturbation_apply hH hHs hHout hHouts hG hGs hG' hG's hL v
+    (q := (τ, z)) hz x).comp (z, x)
+      (((contMDiffAt_const (c := τ)).prodMk_space contMDiffAt_fst).prodMk contMDiffAt_snd)
+
 /-- For `L > 4`, off the input punctures of the configuration at `τ`, a component of the
 associativity family, read in the real coordinates of the domain, is differentiable in the domain
 point. -/
@@ -791,6 +809,22 @@ theorem contDiffAt_uncurry_associativityPerturbation {n : ℕ∞} (hH : ∀ i, P
     ((Complex.equivRealProdCLM.symm.contDiff.comp contDiff_fst).prodMk
       contDiff_snd).contDiffAt).clm_apply contDiffAt_const
 
+/-- Off the three input punctures of the configuration at `τ`, the components of the associativity
+family on a normed space are `C^n` jointly in the domain point, in real coordinates, and the target
+point, for period-one `C^n` Hamiltonians and neck length `L > 4`. This is
+`contDiffAt_uncurry_associativityPerturbation` on the whole product of the plane minus the punctures
+with the target. -/
+theorem contDiffOn_uncurry_associativityPerturbation {n : ℕ∞} (hH : ∀ i, Periodic (H i) 1)
+    (hHs : ∀ i, ContDiff ℝ n (uncurry (H i))) (hHout : Periodic Hout 1)
+    (hHouts : ContDiff ℝ n (uncurry Hout)) (hG : Periodic G 1) (hGs : ContDiff ℝ n (uncurry G))
+    (hG' : Periodic G' 1) (hG's : ContDiff ℝ n (uncurry G')) (hL : 4 < L) (τ : ℝ) (v : ℂ) :
+    ContDiffOn ℝ n (uncurry fun z y ↦
+        associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) y v)
+      ({z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
+        associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i} ×ˢ univ) := fun q hq ↦
+  (contDiffAt_uncurry_associativityPerturbation hH hHs hHout hHouts hG hGs hG' hG's hL hq.1 q.2
+    v).contDiffWithinAt
+
 /-- Along a family of parameters `τ p`, `C^n` in `p` from a normed space, the components of the
 associativity family on a normed space are `C^n` jointly in `p`, the domain point, in real
 coordinates, and the target point, off the three input punctures of the configuration at `τ p`,
@@ -826,6 +860,67 @@ theorem contDiffAt_uncurry_associativityPerturbation_comp {n : ℕ∞} (hH : ∀
       hg).contDiffAt).clm_apply contDiffAt_const
 
 end SmoothProd
+
+section EndData
+
+variable {ι V : Type*} {H : ι → ℝ → V → ℝ} {Hout : ℝ → V → ℝ}
+
+/-- The end Hamiltonians of the associativity family, `H'_∞(t, y) = -Hout(-t, y)` on the output end
+`none` and `H_i` on the input end `some i`, are of period one when the `H i` and `Hout` are. -/
+theorem periodic_elim_neg_comp_neg (hH : ∀ i, Periodic (H i) 1) (hHout : Periodic Hout 1)
+    (e : Option ι) : Periodic (e.elim (fun t y ↦ -Hout (-t) y) H) 1 := by
+  cases e with
+  | none =>
+    have h := periodic_positiveEndHamiltonian (H := fun _ ↦ Hout) (q := inf) hHout
+    rwa [positiveEndHamiltonian_of_endSign_eq_neg_one _ endSign_inf] at h
+  | some i => exact hH i
+
+/-- The end Hamiltonians of the associativity family, `H'_∞(t, y) = -Hout(-t, y)` on the output end
+`none` and `H_i` on the input end `some i`, are jointly `C^n` on `ℝ × M` when the `H i` and `Hout`
+are. -/
+theorem contMDiff_uncurry_elim_neg_comp_neg {E E' M : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [TopologicalSpace E'] {I : ModelWithCorners ℝ E E'} [TopologicalSpace M]
+    [ChartedSpace E' M] {H : ι → ℝ → M → ℝ} {Hout : ℝ → M → ℝ} {n : WithTop ℕ∞}
+    (hHs : ∀ i, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) n (uncurry (H i)))
+    (hHouts : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) n (uncurry Hout)) (e : Option ι) :
+    ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) n (uncurry (e.elim (fun t y ↦ -Hout (-t) y) H)) := by
+  cases e with
+  | none =>
+    have h := contMDiff_uncurry_positiveEndHamiltonian (H := fun _ ↦ Hout) (q := inf) hHouts
+    rwa [positiveEndHamiltonian_of_endSign_eq_neg_one _ endSign_inf] at h
+  | some i => exact hHs i
+
+variable [NormedAddCommGroup V] [NormedSpace ℝ V]
+
+/-- The end Hamiltonians of the associativity family, `H'_∞(t, y) = -Hout(-t, y)` on the output end
+`none` and `H_i` on the input end `some i`, are jointly `C^n` when the `H i` and `Hout` are. -/
+theorem contDiff_uncurry_elim_neg_comp_neg {n : WithTop ℕ∞}
+    (hHs : ∀ i, ContDiff ℝ n (uncurry (H i))) (hHouts : ContDiff ℝ n (uncurry Hout))
+    (e : Option ι) : ContDiff ℝ n (uncurry (e.elim (fun t y ↦ -Hout (-t) y) H)) := by
+  cases e with
+  | none => exact hHouts.uncurry_neg_comp_neg
+  | some i => exact hHs i
+
+end EndData
+
+/-- **The associativity family in its end charts.** For `L > 2`, beyond the height `2` of every
+end of the configuration at `τ`, the associativity family read in the positive end chart of the end
+`e` is the end Hamiltonian times `dt`: `H i` on the input end `some i`, and
+`(t, y) ↦ -Hout (-t) y` on the output end `none`. -/
+theorem perturbationPullback_movingEndChart_associativityPerturbation (hL : 2 < L) (τ : ℝ)
+    (hH : ∀ i, Periodic (H i) 1) (hHout : Periodic Hout 1) (e : Option (Fin 3)) {ζ : ℝ × ℝ}
+    (hζ : 2 ≤ ζ.1) (v : ℝ × ℝ) :
+    perturbationPullback
+        (movingEndChart (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ)
+          (associativityScale (Real.exp (-(2 * π * L)) / 4) τ) e)
+        (fun z x ↦ associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) x
+          Complex.I) v ζ =
+      fun x ↦ v.2 * e.elim (fun t y ↦ -Hout (-t) y) H ζ.2 x :=
+  perturbationPullback_movingEndChart
+    (fun i _ y w hw ↦ associativityPerturbation_cylindricalEndLift_of_two_le hL τ (hH i) hw y w)
+    (fun _ y w hw ↦
+      associativityPerturbation_cylindricalEndLift_inf_of_le_neg_two hL τ hHout hw y w) e hζ v
 
 end TauCeti.Floer
 

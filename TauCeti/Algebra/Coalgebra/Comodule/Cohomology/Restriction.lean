@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Bialgebra.Hom
-public import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.Basic
-public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
+public import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.LongExactSequence
+public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict.Exact
 
 /-!
 # Restriction in the Hochschild cohomology of comodules
@@ -23,11 +23,19 @@ If `H` and `K` are flat over `R`, the Hochschild complexes compute rational coho
 On cochains the map is `id ⊗ φ ⊗ ⋯ ⊗ φ : M ⊗ H ⊗ ⋯ ⊗ H → M ⊗ K ⊗ ⋯ ⊗ K`. It commutes with all
 cofaces, because `φ` is compatible with the unit and the comultiplication.
 
+Restriction is natural in the comodule, so it is a natural transformation from `Hⁿ(H, -)` to
+`Hⁿ(K, -)` precomposed with corestriction along `φ`. For flat `H` and `K`, corestriction is exact,
+and restriction commutes with the connecting maps of the long exact sequences: together with
+naturality, restriction is a morphism of long exact sequences.
+
 ## Main definitions
 
 * `TauCeti.Comodule.Cohomology.cochainsRestrict`: the restriction map on Hochschild cochains.
 * `TauCeti.Comodule.Cohomology.cochainComplexRestrict`: the restriction map of Hochschild complexes.
 * `TauCeti.Comodule.Cohomology.cohomologyRestrict`: the restriction map on cohomology.
+* `TauCeti.Comodule.Cohomology.cochainComplexRestrictNatTrans`,
+  `TauCeti.Comodule.Cohomology.cohomologyRestrictNatTrans`: restriction as natural transformations
+  of functors on comodules.
 
 ## Main results
 
@@ -39,6 +47,10 @@ cofaces, because `φ` is compatible with the unit and the comultiplication.
   is the inclusion `M^G ⊆ M^N`.
 * `TauCeti.Comodule.Cohomology.isIso_cohomologyRestrict`: restriction along an isomorphism of
   bialgebras is an isomorphism.
+* `BialgHom.cohomologyRestrict_one_injective`: restriction in degree one is injective when
+  `id_M ⊗ φ` is injective.
+* `TauCeti.Comodule.Cohomology.δ_comp_cohomologyRestrict`: for flat `H` and `K`, restriction
+  commutes with the connecting maps.
 
 ## References
 
@@ -254,6 +266,27 @@ theorem coe_cohomologyZeroIso_hom_cohomologyRestrict (φ : H →ₐc[R] K)
 
 variable {M} {N : Type (max v w)} [AddCommGroup N] [Module R N] [Comodule R H N]
 
+/-- Restriction on first cohomology is injective if the induced map `id_M ⊗ φ` on degree-one
+cochains is injective. -/
+theorem _root_.BialgHom.cohomologyRestrict_one_injective (φ : H →ₐc[R] K)
+    (hφ : Function.Injective (φ.toCoalgHom.toLinearMap.lTensor M)) :
+    letI := Corestrict (M := M) φ.toCoalgHom
+    Function.Injective (cohomologyRestrict.{u, v, w} M φ 1).hom := by
+  let := Corestrict (M := M) φ.toCoalgHom
+  have hinj : Function.Injective (cochainsRestrict.{u, v, w} M φ 1) := by
+    rw [cochainsRestrict_succ, cochainsRestrict_zero, ← LinearMap.lTensor_def]
+    exact hφ
+  intro z z' he
+  obtain ⟨x, hx, rfl⟩ := exists_homologyπ_cocyclesMk_eq z
+  obtain ⟨y, hy, rfl⟩ := exists_homologyπ_cocyclesMk_eq z'
+  rw [cohomologyRestrict_homologyπ_cocyclesMk, cohomologyRestrict_homologyπ_cocyclesMk,
+    homologyπ_cocyclesMk_eq_iff] at he
+  obtain ⟨a, ha⟩ := he
+  refine (homologyπ_cocyclesMk_eq_iff x y hx hy).mpr ⟨a, hinj ?_⟩
+  rw [map_add, ← hochschildDifferential_cochainsRestrict, cochainsRestrict_zero,
+    LinearMap.id_apply]
+  exact ha
+
 /-- Restriction of cochains is natural in the coefficients. -/
 theorem cochainsRestrict_comp_cochainsMap (φ : H →ₐc[R] K) (f : Hom R H M N) (n : ℕ) :
     letI := Corestrict (M := M) φ.toCoalgHom
@@ -303,6 +336,63 @@ theorem cohomologyRestrict_naturality (φ : H →ₐc[R] K) (f : Hom R H M N) (n
         (HomologicalComplex.homologyMap_comp _ _ _)
 
 end Complex
+
+/-! ### Restriction as a natural transformation, and the connecting maps -/
+
+section LongExactSequence
+
+/-- The restriction maps of Hochschild complexes along a bialgebra morphism `φ : H → K`, as a
+natural transformation from the Hochschild complex functor of `H` to the Hochschild complex functor
+of `K` precomposed with corestriction along `φ`. -/
+def cochainComplexRestrictNatTrans (φ : H →ₐc[R] K) :
+    cochainComplexFunctor.{u, v, w} R H ⟶
+      ComoduleCat.corestrict φ.toCoalgHom ⋙ cochainComplexFunctor.{u, v, w} R K where
+  app M := cochainComplexRestrict.{u, v, w} M φ
+  naturality _ _ f := cochainComplexMap_comp_cochainComplexRestrict φ f
+
+/-- The components of `cochainComplexRestrictNatTrans` are the restriction maps
+`cochainComplexRestrict`. -/
+@[simp]
+theorem cochainComplexRestrictNatTrans_app (φ : H →ₐc[R] K) (M : ComoduleCat.{u, v, max v w} R H) :
+    (cochainComplexRestrictNatTrans φ).app M = cochainComplexRestrict.{u, v, w} M φ :=
+  (rfl)
+
+/-- The restriction maps on Hochschild cohomology along a bialgebra morphism `φ : H → K`, as a
+natural transformation from `Hⁿ(H, -)` to `Hⁿ(K, -)` precomposed with corestriction along `φ`.
+If `H` and `K` are flat over `R`, this is the restriction `Hⁿ(G, -) → Hⁿ(N, -)` in rational
+cohomology for the homomorphism `N → G` corresponding to `φ`. -/
+def cohomologyRestrictNatTrans (φ : H →ₐc[R] K) (n : ℕ) :
+    cohomologyFunctor.{u, v, w} R H n ⟶
+      ComoduleCat.corestrict φ.toCoalgHom ⋙ cohomologyFunctor.{u, v, w} R K n :=
+  Functor.whiskerRight (cochainComplexRestrictNatTrans φ) _
+
+/-- The components of `cohomologyRestrictNatTrans` are the restriction maps `cohomologyRestrict`. -/
+@[simp]
+theorem cohomologyRestrictNatTrans_app (φ : H →ₐc[R] K) (n : ℕ)
+    (M : ComoduleCat.{u, v, max v w} R H) :
+    (cohomologyRestrictNatTrans φ n).app M = cohomologyRestrict.{u, v, w} M φ n :=
+  (rfl)
+
+variable [Module.Flat R H] [Module.Flat R K] {X : ShortComplex (ComoduleCat.{u, v, max v w} R H)}
+  (hX : X.ShortExact)
+
+/-- **Restriction commutes with the connecting maps.** Let `φ : H → K` be a morphism of flat
+bialgebras and `0 ⟶ M₁ ⟶ M₂ ⟶ M₃ ⟶ 0` a short exact sequence of `H`-comodules, which stays short
+exact after corestriction along `φ`. Then restricting along `φ` the connecting map
+`Hⁱ(H, M₃) ⟶ Hʲ(H, M₁)` of the sequence gives the connecting map `Hⁱ(K, M₃) ⟶ Hʲ(K, M₁)` of the
+corestricted sequence, for `i + 1 = j`. -/
+@[reassoc]
+theorem δ_comp_cohomologyRestrict (φ : H →ₐc[R] K) (i j : ℕ) (hij : i + 1 = j) :
+    δ hX i j hij ≫ cohomologyRestrict.{u, v, w} X.X₁ φ j =
+      cohomologyRestrict.{u, v, w} X.X₃ φ i ≫
+        δ (hX.map_of_exact (ComoduleCat.corestrict φ.toCoalgHom)) i j hij :=
+  HomologicalComplex.HomologySequence.δ_naturality
+    (X.mapNatTrans (cochainComplexRestrictNatTrans φ))
+    (map_cochainComplexFunctor_shortExact hX)
+    (map_cochainComplexFunctor_shortExact
+      (hX.map_of_exact (ComoduleCat.corestrict φ.toCoalgHom))) i j hij
+
+end LongExactSequence
 
 end
 

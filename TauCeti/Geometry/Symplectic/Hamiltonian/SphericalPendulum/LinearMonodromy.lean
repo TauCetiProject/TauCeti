@@ -143,7 +143,7 @@ theorem mem_hamiltonianFlowStabilizer_sphericalPendulum_iff_mem_periodLattice
       isIntegrableSystem_sphericalPendulumEnergyMomentumMapVec.poissonBracket_eq_zero
       isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumMapVec
       (hκ.comp h.contMDiff)
-      (h.poissonBracket_comp_apply_eq_zero_of_mdifferentiable (hκ.mdifferentiable (by simp)))
+      (h.poissonBracket_comp_apply_eq_zero Subtype.val)
       (h.isCompleteVectorField_hamiltonianVectorField_comp_apply (hκ.of_le (by simp))) y) v).symm
 
 /-- **The period lattices do not depend on the open set of regular values.** If `U ⊆ V` are open

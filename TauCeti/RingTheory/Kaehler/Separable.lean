@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Etale.Field
 import TauCeti.LinearAlgebra.Dimension.FinrankOne
 import Mathlib.RingTheory.Algebraic.Integral
 import TauCeti.RingTheory.Derivation.IntermediateField
+import TauCeti.RingTheory.Unramified.Differentials
 
 /-!
 # Kähler differentials of separable elements
@@ -21,6 +22,8 @@ extensions.
 
 * `TauCeti.nontrivial_kaehlerDifferential`, `TauCeti.finrank_kaehlerDifferential_pos`: an
   essentially finite type transcendental field extension has nonzero Kähler differentials.
+* `TauCeti.nontrivial_kaehlerDifferential_of_injective_of_not_isField`: an essentially finite type
+  field extension containing an algebra which is not a field has nonzero Kähler differentials.
 * `TauCeti.isSeparable_of_finrank_kaehlerDifferential_eq_one`: a subfield containing an element
   with nonzero differential is a separating subfield when the differential module has dimension one.
 * `TauCeti.isSeparable_left_or_right_of_adjoin_eq_top`: if the differential module is
@@ -62,11 +65,9 @@ so its universal differential vanishes, and these differentials span `Ω[A⁄R]`
 Mathlib's `Algebra.FormallyUnramified.of_isSeparable` from field extensions to any commutative
 algebra over a commutative ring. -/
 theorem _root_.Algebra.FormallyUnramified.of_isSeparable' (R A : Type*) [CommRing R] [CommRing A]
-    [Algebra R A] [Algebra.IsSeparable R A] : Algebra.FormallyUnramified R A := by
-  refine ⟨(Submodule.subsingleton_iff A).mp (subsingleton_iff_bot_eq_top.mp ?_)⟩
-  rw [← span_range_derivation, eq_comm, Submodule.span_eq_bot]
-  rintro _ ⟨a, rfl⟩
-  exact D_eq_zero_of_isSeparable (Algebra.IsSeparable.isSeparable R a)
+    [Algebra R A] [Algebra.IsSeparable R A] : Algebra.FormallyUnramified R A :=
+  Algebra.FormallyUnramified.iff_forall_D_eq_zero.mpr fun a ↦
+    D_eq_zero_of_isSeparable (Algebra.IsSeparable.isSeparable R a)
 
 /-- An intermediate ring containing an element with nonzero differential makes a field
 extension formally unramified when its differential module has dimension one. -/
@@ -110,11 +111,8 @@ theorem isSeparable_left_or_right_of_adjoin_eq_top {R E₁ E₂ : Type*} [CommRi
     (D R F).map_mem_of_mem_adjoin (⊥ : Submodule F Ω[F⁄R]) h₁
       (by rintro _ ⟨a, rfl⟩; exact (Submodule.mem_bot F).mpr (h₂ a))
       (htop.symm ▸ IntermediateField.mem_top)
-  have hzero : (⊤ : Submodule F Ω[F⁄R]) = ⊥ := by
-    rw [← span_range_derivation R F, Submodule.span_eq_bot]
-    rintro _ ⟨y, rfl⟩
-    exact hD y
-  have : finrank F Ω[F⁄R] = 0 := by rw [← finrank_top F Ω[F⁄R], hzero, finrank_bot]
+  have := (Algebra.FormallyUnramified.iff_forall_D_eq_zero.mpr hD).subsingleton_kaehlerDifferential
+  have : finrank F Ω[F⁄R] = 0 := finrank_zero_of_subsingleton
   omega
 
 /-- If the universal derivation is nonzero, a field extension with a transcendental element
@@ -159,6 +157,18 @@ theorem finrank_kaehlerDifferential_pos : 0 < finrank F Ω[F⁄k] :=
   Module.finrank_pos_iff.mpr nontrivial_kaehlerDifferential
 
 end Transcendental
+
+variable (k) in
+/-- Let `F` be a field essentially of finite type over a field `k`. If `F` contains a `k`-algebra
+`A` which is not a field, then `Ω[F⁄k] ≠ 0`. -/
+theorem nontrivial_kaehlerDifferential_of_injective_of_not_isField [Algebra.EssFiniteType k F]
+    {A : Type*} [CommRing A] [Algebra k A] [Algebra A F] [IsScalarTower k A F]
+    (hAF : Function.Injective (algebraMap A F)) (hA : ¬ IsField A) : Nontrivial Ω[F⁄k] := by
+  have : Algebra.Transcendental k F := Algebra.transcendental_iff_not_isAlgebraic.mpr fun _ ↦ by
+    have := hAF.isDomain
+    have : Algebra.IsIntegral k A := .of_injective (IsScalarTower.toAlgHom k A F) hAF
+    exact hA (isField_of_isIntegral_of_isField' (Field.toIsField k))
+  exact nontrivial_kaehlerDifferential
 
 variable [PerfectField k]
 

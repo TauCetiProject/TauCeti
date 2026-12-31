@@ -12,8 +12,12 @@ public import Mathlib.RingTheory.Finiteness.Descent
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Descent
 public import TauCeti.AlgebraicGeometry.Descent.Affine
 public import TauCeti.AlgebraicGeometry.Descent.AffineMorphism
+public import TauCeti.AlgebraicGeometry.Morphisms.FpqcCover
 import TauCeti.AlgebraicGeometry.Morphisms.Affine.TargetLocal
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.TargetLocal
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.Descent
+import TauCeti.AlgebraicGeometry.Morphisms.LocalIso
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.DescentDatum.KernelPair
 
 /-!
 # Affine morphisms satisfy fpqc descent
@@ -29,9 +33,10 @@ data, `Y₀` is isomorphic to `Y` (`TauCeti.DescentDatum.Hom.descendIso`), so `Y
 
 Once affineness descends, so does every property of morphisms defined on affine targets by an
 affine source and a property of the ring map on global sections which codescends along faithfully
-flat ring maps. In particular closed immersions and finite morphisms satisfy fpqc descent. Being
-finite is local on the target, so finite morphisms also satisfy fppf descent, with no
-quasi-compactness hypothesis on the cover, by Mathlib's fpqc-to-fppf descent instance in
+flat ring maps. In particular closed immersions and finite morphisms satisfy fpqc descent. So do
+integral morphisms, which are the universally closed affine morphisms. Being finite is local on the
+target, so finite morphisms also satisfy fppf descent, with no quasi-compactness hypothesis on the
+cover, by Mathlib's fpqc-to-fppf descent instance in
 `Mathlib.AlgebraicGeometry.Morphisms.FlatDescent`.
 
 For a descent datum `D` on a scheme `X` affine over `S'`, relative to an affine flat `p`, the
@@ -48,14 +53,18 @@ one on a finite `S'`-scheme descends to a finite `S`-scheme.
 * `AlgebraicGeometry.HasAffineProperty.descendsAlong_surjective_inf_flat_inf_quasiCompact`: a
   property of morphisms given by `affineAnd Q`, for `Q` codescending along faithfully flat ring
   maps, satisfies fpqc descent.
-* `AlgebraicGeometry.IsClosedImmersion.descendsAlong_surjective_inf_flat_inf_quasiCompact` and
+* `AlgebraicGeometry.IsClosedImmersion.descendsAlong_surjective_inf_flat_inf_quasiCompact`,
+  `AlgebraicGeometry.IsIntegralHom.descendsAlong_surjective_inf_flat_inf_quasiCompact` and
   `AlgebraicGeometry.IsFinite.descendsAlong_surjective_inf_flat_inf_quasiCompact`: closed
-  immersions and finite morphisms satisfy fpqc descent.
-* `AlgebraicGeometry.IsFinite.descendsAlong_surjective_inf_flat_inf_locallyOfFinitePresentation`:
-  finite morphisms satisfy fppf descent.
-* `TauCeti.DescentDatum.Hom.mem_of_descendsAlong`: for `p` surjective, flat and quasi-compact,
-  if a descent datum on `X` is isomorphic to the canonical descent datum on `X₀ ×_S S'`, then
-  `X₀ ⟶ S` has every property of `X ⟶ S'` satisfying fpqc descent.
+  immersions, integral morphisms and finite morphisms satisfy fpqc descent.
+* `AlgebraicGeometry.IsFinite.descendsAlong_surjective_inf_flat_inf_locallyOfFinitePresentation`
+  and, in the namespace `AlgebraicGeometry.IsClosedImmersion`,
+  `descendsAlong_surjective_inf_flat_inf_locallyOfFinitePresentation`: finite morphisms and closed
+  immersions satisfy fppf descent.
+* `TauCeti.DescentDatum.Hom.mem_of_descendsAlong`: for `p` an fpqc cover
+  (`TauCeti.AlgebraicGeometry.IsFpqcCover`), if a descent datum on `X` is isomorphic to the
+  canonical descent datum on `X₀ ×_S S'`, then `X₀ ⟶ S` has every property of `X ⟶ S'` which is
+  local on the target and satisfies fpqc descent.
 * `TauCeti.DescentDatum.descended_hom_mem`: for `p` affine, flat and surjective, the descended
   scheme of a descent datum on `X` affine over `S'` has every property of `X ⟶ S'` satisfying
   fpqc descent; for instance it is a closed subscheme of `S` if `X` is one of `S'`
@@ -101,12 +110,8 @@ attribute [local instance] isStableUnderBaseChange_surjective_inf_flat
 `IsZariskiLocalAtTarget.descendsAlong_inf_quasiCompact` reduces fpqc descent to affine bases. -/
 private theorem isLocalIso_inf_surjective_le :
     (@IsLocalIso.{u} ⊓ @Surjective.{u} : MorphismProperty Scheme.{u}) ≤
-      (@Surjective ⊓ @Flat : MorphismProperty Scheme.{u}) := by
-  have : IsZariskiLocalAtSource @Flat.{u} :=
-    HasRingHomProperty.instIsZariskiLocalAtSource (Q := @RingHom.Flat)
-  have : ContainsIdentities @Flat.{u} :=
-    (inferInstance : IsMultiplicative @Flat.{u}).toContainsIdentities
-  exact fun _ _ f ⟨hf, hs⟩ ↦ ⟨hs, IsLocalIso.le_of_isZariskiLocalAtSource @Flat _ _ f hf⟩
+      (@Surjective ⊓ @Flat : MorphismProperty Scheme.{u}) :=
+  fun _ _ _ ⟨_, hs⟩ ↦ ⟨hs, inferInstance⟩
 
 /-- The affine case of the descent of affineness: if `p : S' ⟶ S` is a flat surjective morphism of
 affine schemes and the base change `S' ×_S Y` of `g : Y ⟶ S` is affine, then `Y` is affine. -/
@@ -171,6 +176,13 @@ instance IsClosedImmersion.descendsAlong_surjective_inf_flat_inf_quasiCompact :
     (Q := fun f ↦ Function.Surjective f) IsClosedImmersion.hasAffineProperty
     RingHom.surjective_respectsIso RingHom.FaithfullyFlat.codescendsAlong_surjective
 
+/-- **Integral morphisms satisfy fpqc descent.** A morphism whose base change along a surjective,
+flat and quasi-compact morphism is integral is integral. -/
+instance IsIntegralHom.descendsAlong_surjective_inf_flat_inf_quasiCompact :
+    DescendsAlong @IsIntegralHom.{u} (@Surjective ⊓ @Flat ⊓ @QuasiCompact) := by
+  rw [IsIntegralHom.eq_universallyClosed_inf_isAffineHom]
+  exact DescendsAlong.inf (P := @UniversallyClosed) (W := @IsAffineHom)
+
 /-- **Finite morphisms satisfy fpqc descent.** A morphism whose base change along a surjective,
 flat and quasi-compact morphism is finite is finite. -/
 instance IsFinite.descendsAlong_surjective_inf_flat_inf_quasiCompact :
@@ -182,14 +194,15 @@ instance IsFinite.descendsAlong_surjective_inf_flat_inf_quasiCompact :
 /-- **Finite morphisms satisfy fppf descent.** A morphism whose base change along a surjective,
 flat morphism locally of finite presentation is finite is itself finite. -/
 instance IsFinite.descendsAlong_surjective_inf_flat_inf_locallyOfFinitePresentation :
-    DescendsAlong @IsFinite.{u} (@Surjective ⊓ @Flat ⊓ @LocallyOfFinitePresentation) := by
-  -- Mathlib's fpqc-to-fppf instance is stated for a bundled `MorphismProperty`, which instance
-  -- search does not unify with `@IsFinite`, so the fpqc descent of finite morphisms is supplied
-  -- as a local instance.
-  let P : MorphismProperty Scheme.{u} := @IsFinite
-  have : P.DescendsAlong (@Surjective ⊓ @Flat ⊓ @QuasiCompact) :=
-    IsFinite.descendsAlong_surjective_inf_flat_inf_quasiCompact
-  exact (inferInstance : P.DescendsAlong (@Surjective ⊓ @Flat ⊓ @LocallyOfFinitePresentation))
+    DescendsAlong @IsFinite.{u} (@Surjective ⊓ @Flat ⊓ @LocallyOfFinitePresentation) :=
+  MorphismProperty.descendsAlong_surjective_inf_flat_inf_locallyOfFinitePresentation @IsFinite
+
+/-- **Closed immersions satisfy fppf descent.** A morphism whose base change along a surjective,
+flat morphism locally of finite presentation is a closed immersion is itself a closed immersion. -/
+instance IsClosedImmersion.descendsAlong_surjective_inf_flat_inf_locallyOfFinitePresentation :
+    DescendsAlong @IsClosedImmersion.{u} (@Surjective ⊓ @Flat ⊓ @LocallyOfFinitePresentation) :=
+  MorphismProperty.descendsAlong_surjective_inf_flat_inf_locallyOfFinitePresentation
+    @IsClosedImmersion
 
 section
 variable {S S' X Y : Scheme.{u}} {p : S' ⟶ S} {π : Y ⟶ X}
@@ -213,22 +226,21 @@ end AlgebraicGeometry
 
 namespace TauCeti.DescentDatum
 
+open TauCeti.AlgebraicGeometry
+
 universe u
 
-/-- **Properties of an effective descent.** Let `p : S' ⟶ S` be surjective, flat and quasi-compact,
-and `f` an isomorphism from the canonical descent datum on `X₀ ×_S S'` to a descent datum on
-`X ⟶ S'`. Every property of `X ⟶ S'` satisfying fpqc descent holds for `X₀ ⟶ S`. -/
-theorem Hom.mem_of_descendsAlong {S S' : Scheme.{u}} {p : S' ⟶ S} [Surjective p] [Flat p]
-    [QuasiCompact p] {X : Over S'} {D : DescentDatum p X} {X₀ : Over S}
-    (f : Hom (baseChange p X₀) D) [IsIso f.hom] {P : MorphismProperty Scheme.{u}}
-    [P.DescendsAlong (@Surjective ⊓ @Flat ⊓ @QuasiCompact)] (hX : P X.hom) : P X₀.hom := by
-  have : IsIso f.hom.left := (CategoryTheory.Over.forget _).map_isIso f.hom
-  -- `X` is the base change of `X₀` along `p`, through the isomorphism `f`.
-  have hpb : IsPullback X.hom (CategoryTheory.inv f.hom.left ≫ pullback.fst X₀.hom p) p X₀.hom :=
-    (IsPullback.of_hasPullback X₀.hom p).flip.of_iso (asIso f.hom.left) (Iso.refl _)
-      (Iso.refl _) (Iso.refl _) (by simp [Over.w f.hom]) (by simp) (by simp) (by simp)
-  exact of_isPullback_of_descendsAlong (Q := @Surjective ⊓ @Flat ⊓ @QuasiCompact) hpb
-    ⟨⟨inferInstance, inferInstance⟩, inferInstance⟩ hX
+/-- **Properties of an effective descent along an fpqc cover.** Let `p : S' ⟶ S` be an fpqc
+cover, for instance a surjective flat morphism which is quasi-compact or locally of finite
+presentation, and `f` an isomorphism from the canonical descent datum on `X₀ ×_S S'` to a descent
+datum on `X ⟶ S'`. Every property of `X ⟶ S'` which is local on the target and satisfies fpqc
+descent holds for `X₀ ⟶ S`. -/
+theorem Hom.mem_of_descendsAlong {S S' : Scheme.{u}} {p : S' ⟶ S} [IsFpqcCover p]
+    {X : Over S'} {D : DescentDatum p X} {X₀ : Over S} (f : Hom (baseChange p X₀) D)
+    [IsIso f.hom] {P : MorphismProperty Scheme.{u}} [IsZariskiLocalAtTarget P]
+    [P.DescendsAlong (@Surjective ⊓ @Flat ⊓ @QuasiCompact)] (hX : P X.hom) : P X₀.hom :=
+  have := IsFpqcCover.descendsAlong P
+  of_isPullback_of_descendsAlong (Q := @IsFpqcCover) f.isPullback_hom.flip inferInstance hX
 
 variable {S S' : Scheme.{u}} {p : S' ⟶ S} [IsAffineHom p] [Flat p] [Surjective p] {X : Over S'}
   (D : DescentDatum p X)

@@ -68,6 +68,25 @@ noncomputable def actionTensorLeftIso (m : M) (Y : C) :
       X ⊴ₗ (αₗ Y Z m).hom ≫ (αₗ X Y (Z ⊙ₗ m)).inv := by
   simpa using (IsIso.inv_eq_inv.mpr (associator_actionHom_hom_inv X Y Z m))
 
+/-- Acting by `X` on the action of a morphism `f` is the action of the whiskered morphism
+`X ◁ f`, up to the action associators. -/
+@[reassoc] theorem actionHomRight_actionHomLeft (X : C) {Y Z : C} (f : Y ⟶ Z) (m : M) :
+    X ⊴ₗ f ⊵ₗ m = (αₗ X Y m).inv ≫ (X ◁ f) ⊵ₗ m ≫ (αₗ X Z m).hom := by
+  simp
+
+/-- Naturality of a natural transformation, acted on by `c`. -/
+@[reassoc]
+theorem actionHomRight_naturality (c : C) {D : Type*} [Category* D] {F G : D ⥤ M}
+    (τ : F ⟶ G) {m m' : D} (g : m ⟶ m') : c ⊴ₗ F.map g ≫ c ⊴ₗ τ.app m' =
+      c ⊴ₗ τ.app m ≫ c ⊴ₗ G.map g :=
+  NatTrans.naturality_map τ g (actionLeft M c)
+
+/-- The interchange law of the action, acted on by `c`. -/
+@[reassoc]
+theorem actionHomRight_action_exchange (c : C) {w x : C} {y z : M} (f : w ⟶ x) (g : y ⟶ z) :
+    c ⊴ₗ w ⊴ₗ g ≫ c ⊴ₗ f ⊵ₗ z = c ⊴ₗ f ⊵ₗ y ≫ c ⊴ₗ x ⊴ₗ g :=
+  (map_of% action_exchange f g) (actionLeft M c)
+
 /-- The inverse tensor left unitor acts through the inverse action unitor. -/
 @[reassoc] theorem leftUnitor_inv_actionHom (X : C) (m : M) :
     (λ_ X).inv ⊵ₗ m = (λₗ (X ⊙ₗ m)).inv ≫ (αₗ (𝟙_ C) X m).inv := by

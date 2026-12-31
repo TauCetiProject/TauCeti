@@ -7,8 +7,11 @@ module
 
 public import Mathlib.LinearAlgebra.Finsupp.LSum
 public import Mathlib.LinearAlgebra.Basis.Defs
+public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.Algebra.Algebra.Equiv
 public import Mathlib.Algebra.Module.TransferInstance
+
+import TauCeti.Algebra.Group.Units.Basic
 
 /-!
 # Crossed products with noncommutative coefficients
@@ -18,10 +21,15 @@ with `σ_g σ_h = Ad(a(g,h)) σ_(gh)` and the noncommutative cocycle law. The au
 need not form an action. Its crossed product is the finite-support algebra with multiplication
 `(d[g])(e[h]) = d σ_g(e) a(g,h)[gh]`.
 
-We construct its left coefficient-module basis, scalar inclusion, and universal property.
-The coefficient algebra need not be commutative, and its inclusion need not be central.
-Only the base semiring acts centrally. This is the algebraic setting for Clifford theory over
-nonsplitting fields, where equivariant endomorphisms form a nonscalar division algebra.
+We construct its left coefficient-module basis, scalar inclusion, and universal property. We give
+the coefficients of the elements and of their products with `d[1]`, `Module.Free` and
+`Module.Finite` instances, `Module.rank` and `Module.finrank` of the crossed product, a
+characterization of when `[g]` is a unit over a monoid, and, over a group, the coefficients of
+products with `d[g]` and that every `[g]` is a unit. The
+coefficient algebra need not be commutative, and its inclusion need not be central. The scalars of
+the base semiring always act centrally; some coefficients may do so as well. This is the algebraic
+setting for Clifford theory over nonsplitting fields, where equivariant endomorphisms form a
+nonscalar division algebra.
 
 The coordinate construction follows the existing `TauCeti.CrossedProduct` construction for
 Galois cocycles, retaining the order of all noncommuting factors.
@@ -52,10 +60,10 @@ structure CrossedSystem where
   action : G → D ≃ₐ[k] D
   /-- The twisting units in the coefficient algebra. -/
   factor : G → G → Dˣ
-  /-- Left normalization of the factor. The identity acting trivially and the right
-  normalization follow from it (`TauCeti.CrossedSystem.action_one`,
-  `TauCeti.CrossedSystem.factor_one_right`). -/
-  factor_one_left (g : G) : factor 1 g = 1
+  /-- Normalization of the factor at `(1, 1)`. The identity acting trivially and both one-sided
+  normalizations follow from it (`TauCeti.CrossedSystem.action_one`,
+  `TauCeti.CrossedSystem.factor_one_left`, `TauCeti.CrossedSystem.factor_one_right`). -/
+  factor_one_one : factor 1 1 = 1
   /-- The automorphisms compose up to the specified inner conjugation. -/
   action_mul (g h : G) (d : D) :
     action g (action h d) * factor g h = factor g h * action (g * h) d
@@ -67,8 +75,6 @@ variable {k D G}
 
 namespace CrossedSystem
 
-attribute [simp] factor_one_left
-
 variable (c : CrossedSystem k D G)
 
 /-- The identity element acts trivially. -/
@@ -77,15 +83,24 @@ theorem action_one : c.action 1 = 1 := by
   ext d
   -- the composition law at `(1, 1)` makes `action 1` an idempotent automorphism
   have h := c.action_mul 1 1 d
-  rw [c.factor_one_left, Units.val_one, mul_one, one_mul, one_mul] at h
+  rw [c.factor_one_one, Units.val_one, mul_one, one_mul, one_mul] at h
   simpa using (c.action 1).injective h
+
+/-- Left normalization of the factor: `factor 1 g = 1`. -/
+@[simp]
+theorem factor_one_left (g : G) : c.factor 1 g = 1 := by
+  -- the cocycle law at `(1, 1, g)` makes `factor 1 g` an idempotent unit
+  have h := c.factor_assoc 1 1 g
+  rw [one_mul, one_mul, c.factor_one_one, c.action_one, Units.val_one, one_mul,
+    AlgEquiv.one_apply] at h
+  exact mul_eq_left.mp (Units.ext (by simpa [Units.val_mul] using h.symm))
 
 /-- Right normalization of the factor: `factor g 1 = 1`. -/
 @[simp]
 theorem factor_one_right (g : G) : c.factor g 1 = 1 := by
   -- the cocycle law at `(g, 1, 1)` makes `factor g 1` an idempotent unit
   have h := c.factor_assoc g 1 1
-  rw [mul_one, mul_one, c.factor_one_left, Units.val_one, map_one, one_mul] at h
+  rw [mul_one, mul_one, c.factor_one_one, Units.val_one, map_one, one_mul] at h
   exact mul_eq_right.mp (Units.ext (by simpa [Units.val_mul] using h))
 
 /-- The crossed-product algebra of a normalized crossed system, with finite-support
@@ -123,6 +138,31 @@ instance : IsScalarTower k D (Algebra c) where
 /-- The coefficient-module basis, with `basis c g` denoting `[g]`. -/
 noncomputable def basis : Module.Basis G D (Algebra c) :=
   .ofRepr ((equivFinsupp c).linearEquiv D)
+
+/-- Evaluation of `equivFinsupp` coincides with the coordinates in `basis c`. -/
+@[simp]
+theorem equivFinsupp_apply (a : Algebra c) : equivFinsupp c a = (basis c).repr a := (rfl)
+
+/-- The inverse of `equivFinsupp` coincides with `(basis c).repr.symm`. -/
+@[simp]
+theorem equivFinsupp_symm_apply (f : G →₀ D) :
+    (equivFinsupp c).symm f = (basis c).repr.symm f := (rfl)
+
+/-- The underlying finite-support coordinates coincide with the coordinates in `basis c`. -/
+@[simp]
+theorem toFinsupp_eq_repr {c : CrossedSystem k D G} (a : Algebra c) :
+    a.toFinsupp = (basis c).repr a := (rfl)
+
+/-- Constructing an element from coordinates is the inverse of `(basis c).repr`.
+Not marked `@[simp]`, since simplifying `ofFinsupp` breaks `simpNF` on the generated
+`ofFinsupp.injEq` and `ofFinsupp.sizeOf_spec` lemmas. -/
+theorem ofFinsupp_eq_repr_symm {c : CrossedSystem k D G} (f : G →₀ D) :
+    (ofFinsupp f : Algebra c) = (basis c).repr.symm f := (rfl)
+
+/-- The coordinates of `ofFinsupp f` in `basis c` are `f`. -/
+@[simp]
+theorem repr_ofFinsupp {c : CrossedSystem k D G} (f : G →₀ D) :
+    (basis c).repr (ofFinsupp f) = f := (rfl)
 
 noncomputable instance : Mul (Algebra c) where
   mul a b := ((basis c).repr a).sum fun g d => ((basis c).repr b).sum fun h e =>
@@ -267,16 +307,13 @@ theorem inc_injective : Function.Injective (inc c) := by
   have := congrArg (fun a => (basis c).repr a 1) h
   simpa [inc_apply] using this
 
-/-- Left multiplication by the coefficient inclusion is the coefficient-module action. -/
-theorem smul_def (d : D) (a : Algebra c) : d • a = inc c d * a := by
-  induction a using induction_on with
-  | zero => simp
-  | add a b ha hb => simp only [smul_add, mul_add, ha, hb]
-  | smul_basis g e => simp [inc_apply, smul_smul]
-
 /-- The identity basis element is the algebra identity. -/
 @[simp]
 theorem basis_one : basis c 1 = 1 := one_def.symm
+
+/-- Left multiplication by the coefficient inclusion is the coefficient-module action. -/
+theorem smul_def (d : D) (a : Algebra c) : d • a = inc c d * a := by
+  rw [inc_apply, basis_one, smul_mul_assoc, one_mul]
 
 /-- Multiplying by a coefficient on the right applies the corresponding automorphism. -/
 @[simp]
@@ -292,6 +329,119 @@ theorem basis_mul_basis (g h : G) :
   rw [← smul_def, ← one_smul D (basis c g), ← one_smul D (basis c h),
     smul_basis_mul_smul_basis]
   simp
+
+/-- The coefficients of `d[1]`. -/
+@[simp]
+theorem repr_inc (d : D) : (basis c).repr (inc c d) = Finsupp.single 1 d := by
+  rw [inc_apply, map_smul, Module.Basis.repr_self, Finsupp.smul_single_one]
+
+/-- The coefficients of the identity. -/
+@[simp]
+theorem repr_one : (basis c).repr 1 = Finsupp.single 1 1 := by
+  rw [← basis_one, Module.Basis.repr_self]
+
+/-- The coefficients of a scalar of the base semiring. -/
+@[simp]
+theorem repr_algebraMap (r : k) :
+    (basis c).repr (algebraMap k (Algebra c) r) = Finsupp.single 1 (algebraMap k D r) := by
+  rw [← (inc c).commutes, repr_inc]
+
+/-- Right multiplication by `d[1]` multiplies the coefficient at `g` by `σ_g d`. -/
+@[simp]
+theorem repr_mul_inc (a : Algebra c) (d : D) (g : G) :
+    (basis c).repr (a * inc c d) g = (basis c).repr a g * c.action g d := by
+  induction a using induction_on with
+  | zero => simp
+  | add a b ha hb => simp only [add_mul, map_add, add_apply, ha, hb]
+  | smul_basis h x =>
+    rw [inc_apply, smul_basis_mul_smul_basis]
+    by_cases hg : h = g
+    · subst hg; simp
+    · simp [hg]
+
+/-- Left multiplication by `d[1]` multiplies each coefficient by `d`. -/
+@[simp]
+theorem repr_inc_mul (d : D) (a : Algebra c) (g : G) :
+    (basis c).repr (inc c d * a) g = d * (basis c).repr a g := by
+  rw [← smul_def, map_smul, smul_apply, smul_eq_mul]
+
+/-- Over a monoid, the basis element at a unit index is a unit. -/
+theorem isUnit_basis_of_isUnit (c : CrossedSystem k D G) {g : G} (hg : IsUnit g) :
+    IsUnit (basis c g) := by
+  obtain ⟨u, rfl⟩ := hg
+  have hunit (d : Dˣ) : IsUnit (inc c d) := d.isUnit.map (inc c)
+  have key (x y : G) (hxy : x * y = 1) : basis c x * basis c y = inc c (c.factor x y) := by
+    rw [basis_mul_basis, hxy, basis_one, mul_one]
+  exact TauCeti.isUnit_of_isUnit_mul_of_isUnit_mul (y := basis c (↑u⁻¹ : G))
+    (by rw [key _ _ u.inv_mul]; exact hunit _)
+    (by rw [key _ _ u.mul_inv]; exact hunit _)
+
+/-- An additive endomorphism sending every `d[j]` to an element with zero identity coefficient
+cannot attain `1` when the coefficients are nontrivial. -/
+private theorem ne_one_of_repr_smul_basis_one_eq_zero [Nontrivial D]
+    (f : Algebra c →+ Algebra c)
+    (hf : ∀ (j : G) (d : D), (basis c).repr (f (d • basis c j)) 1 = 0) (a : Algebra c) :
+    f a ≠ 1 := by
+  have h0 : (basis c).repr (f a) 1 = 0 := by
+    induction a using induction_on with
+    | zero => simp
+    | add x y hx hy => simp [hx, hy]
+    | smul_basis j d => exact hf j d
+  intro h1
+  rw [h1, repr_one, Finsupp.single_eq_same] at h0
+  exact one_ne_zero h0
+
+/-- Over a nontrivial coefficient semiring, `[g]` is a unit if and only if `g` is a unit. -/
+@[simp]
+theorem isUnit_basis_iff [Nontrivial D] (g : G) : IsUnit (basis c g) ↔ IsUnit g := by
+  refine ⟨fun h ↦ ?_, isUnit_basis_of_isUnit c⟩
+  obtain ⟨⟨b, hb⟩, ⟨b', hb'⟩⟩ := isUnit_iff_exists_and_exists.1 h
+  refine isUnit_iff_exists_and_exists.2 ⟨?_, ?_⟩
+  · by_contra! hne
+    exact ne_one_of_repr_smul_basis_one_eq_zero (AddMonoidHom.mulLeft (basis c g)) (fun j d ↦ by
+      simp only [AddMonoidHom.coe_mulLeft]
+      rw [← one_smul D (basis c g), smul_basis_mul_smul_basis]
+      simp [hne j]) b hb
+  · by_contra! hne
+    exact ne_one_of_repr_smul_basis_one_eq_zero (AddMonoidHom.mulRight (basis c g)) (fun j d ↦ by
+      simp only [AddMonoidHom.coe_mulRight]
+      rw [← one_smul D (basis c g), smul_basis_mul_smul_basis]
+      simp [hne j]) b' hb'
+
+instance [Subsingleton D] : Subsingleton (Algebra c) :=
+  (equivFinsupp c).toEquiv.subsingleton
+
+instance : Module.Free D (Algebra c) :=
+  .of_basis (basis c)
+
+instance [Finite G] : Module.Finite D (Algebra c) :=
+  .of_basis (basis c)
+
+instance [Module.Free k D] : Module.Free k (Algebra c) :=
+  .of_equiv ((equivFinsupp c).linearEquiv k).symm
+
+instance [Module.Finite k D] [Finite G] : Module.Finite k (Algebra c) :=
+  .trans D (Algebra c)
+
+variable (c) in
+/-- `Module.rank k` of the crossed product is `#G * Module.rank k D` (with universe lifts),
+if the coefficient algebra is free over the base semiring and the base semiring has the strong
+rank condition. -/
+@[simp]
+theorem rank_eq_card_mul_rank [Module.Free k D] [StrongRankCondition k] :
+    Module.rank k (Algebra c) =
+      Cardinal.lift.{v} (Cardinal.mk G) * Cardinal.lift.{w} (Module.rank k D) := by
+  simpa only [rank_finsupp] using ((equivFinsupp c).linearEquiv k).rank_eq
+
+variable (c) in
+/-- `Module.finrank k` of the crossed product is `Nat.card G * Module.finrank k D`, if the
+coefficient algebra is free over the base semiring and the base semiring has the strong rank
+condition. Both sides are `0` when `G` is infinite. -/
+@[simp]
+theorem finrank_eq_card_mul_finrank [Module.Free k D] [StrongRankCondition k] :
+    Module.finrank k (Algebra c) = Nat.card G * Module.finrank k D := by
+  simp only [Module.finrank, rank_eq_card_mul_rank, Cardinal.toNat_mul, Cardinal.toNat_lift,
+    Nat.card]
 
 section Lift
 
@@ -401,7 +551,7 @@ end Semiring
 
 namespace CrossedSystem.Algebra
 
-variable {k D G} [Ring D] [_root_.Algebra k D] (c : CrossedSystem k D G)
+variable {k D G} [Ring D] [_root_.Algebra k D] {c : CrossedSystem k D G}
 
 noncomputable instance : AddCommGroup (Algebra c) :=
   Equiv.addCommGroup ⟨toFinsupp, ofFinsupp, fun _ ↦ rfl, fun _ ↦ rfl⟩
@@ -409,6 +559,67 @@ noncomputable instance : AddCommGroup (Algebra c) :=
 noncomputable instance : Ring (Algebra c) where
   __ := (inferInstance : Semiring (Algebra c))
   __ := (inferInstance : AddCommGroup (Algebra c))
+
+end CrossedSystem.Algebra
+
+namespace CrossedSystem.Algebra
+
+section Group
+
+variable {k : Type u} {D : Type v} {G : Type w} [CommSemiring k] [Group G] [Semiring D]
+  [_root_.Algebra k D] {c : CrossedSystem k D G}
+
+/-- The coefficients of the product of `a` with `e[h]` on the right. -/
+@[simp]
+theorem repr_mul_smul_basis (a : Algebra c) (e : D) (h g : G) :
+    (basis c).repr (a * (e • basis c h)) g =
+      (basis c).repr a (g * h⁻¹) * c.action (g * h⁻¹) e * c.factor (g * h⁻¹) h := by
+  induction a using induction_on with
+  | zero => simp
+  | add a b ha hb => simp only [add_mul, map_add, add_apply, ha, hb]
+  | smul_basis j x =>
+    rw [smul_basis_mul_smul_basis]
+    by_cases hj : j = g * h⁻¹
+    · subst hj; simp
+    · have hj' : j * h ≠ g := fun hg => hj (eq_mul_inv_of_mul_eq hg)
+      simp [hj, hj']
+
+/-- Right multiplication by `[h]` translates the coefficients and twists them by the factor. -/
+@[simp]
+theorem repr_mul_basis (a : Algebra c) (h g : G) :
+    (basis c).repr (a * basis c h) g =
+      (basis c).repr a (g * h⁻¹) * c.factor (g * h⁻¹) h := by
+  simpa using repr_mul_smul_basis a 1 h g
+
+/-- The coefficients of the product of `a` with `d[h]` on the left. -/
+@[simp]
+theorem repr_smul_basis_mul (a : Algebra c) (d : D) (h g : G) :
+    (basis c).repr ((d • basis c h) * a) g =
+      d * c.action h ((basis c).repr a (h⁻¹ * g)) * c.factor h (h⁻¹ * g) := by
+  induction a using induction_on with
+  | zero => simp
+  | add a b ha hb => simp only [mul_add, map_add, add_apply, ha, hb, add_mul]
+  | smul_basis j x =>
+    rw [smul_basis_mul_smul_basis]
+    by_cases hj : j = h⁻¹ * g
+    · subst hj; simp
+    · have hj' : h * j ≠ g := fun hg => hj (eq_inv_mul_of_mul_eq hg)
+      simp [hj, hj']
+
+/-- Left multiplication by `[h]` translates the coefficients, applies `σ_h` and multiplies by
+the factor. -/
+@[simp]
+theorem repr_basis_mul (a : Algebra c) (h g : G) :
+    (basis c).repr (basis c h * a) g =
+      c.action h ((basis c).repr a (h⁻¹ * g)) * c.factor h (h⁻¹ * g) := by
+  simpa using repr_smul_basis_mul a 1 h g
+
+/-- Over a group, each basis element of the crossed product is a unit. -/
+@[simp]
+theorem isUnit_basis (c : CrossedSystem k D G) (g : G) : IsUnit (basis c g) :=
+  isUnit_basis_of_isUnit c (Group.isUnit g)
+
+end Group
 
 end CrossedSystem.Algebra
 end TauCeti

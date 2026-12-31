@@ -25,6 +25,8 @@ twice its absolute value is `|a| + |b| - |b - a|`.
 * `TauCeti.max_zero_min_add`: `max 0 (min t (a + b)) = max 0 (min t a) + max 0 (min (t - a) b)`.
 * `TauCeti.abs_max_min_le`: the max-min clipping formula is bounded by `|M|` for any height `M`.
 * `TauCeti.abs_max_min_le_abs`: clipping at a nonnegative height does not increase absolute value.
+* `TauCeti.abs_max_neg_le_abs`: truncating from below at a nonpositive height does not increase
+  absolute value.
 * `TauCeti.max_neg_min_eq_self_of_abs_le`: clipping fixes elements in the symmetric interval.
 * `TauCeti.add_max_neg_min_nonneg`: clamping two elements with nonnegative sum to `[-r, r]` leaves
   a nonnegative sum.
@@ -33,6 +35,8 @@ twice its absolute value is `|a| + |b| - |b - a|`.
 * `TauCeti.two_nsmul_abs_max_zero_min_add_min_zero_max`: `2 • |u| = |a| + |b| - |b - a|`.
 * `TauCeti.min_le_min_add_min`: truncation at a height `0 ≤ b` is subadditive on nonnegative
   elements, `min w b ≤ min u b + min v b` for `w ≤ u + v`.
+* `TauCeti.add_max_sub_zero_eq_max`: `a + max (b - a) 0 = max a b`.
+* `TauCeti.monotone_max_sub_zero`: the positive part `x ↦ max (x - t) 0` of `x - t` is monotone.
 -/
 
 public section
@@ -59,6 +63,11 @@ theorem abs_max_min_le_abs {M : α} (hM : 0 ≤ M) (x : α) :
   rw [abs_le]
   constructor <;> grind [le_abs_self, neg_abs_le]
 
+/-- Truncating from below at a nonpositive height does not increase absolute value. -/
+theorem abs_max_neg_le_abs {M : α} (hM : 0 ≤ M) (x : α) : |max x (-M)| ≤ |x| := by
+  rw [abs_le]
+  constructor <;> grind [le_abs_self, neg_abs_le]
+
 /-- Clipping to a symmetric interval fixes every element whose absolute value is at most
 its height. -/
 @[simp]
@@ -70,6 +79,13 @@ theorem max_neg_min_eq_self_of_abs_le {M x : α} (h : |x| ≤ M) :
 theorem add_max_neg_min_nonneg {r a b : α} (h : 0 ≤ a + b) :
     0 ≤ max (-r) (min a r) + max (-r) (min b r) := by
   grind
+
+/-- Clamping both summands to the same symmetric interval does not increase the absolute
+value of their sum. -/
+theorem abs_max_neg_min_add_max_neg_min_le {r : α} (hr : 0 ≤ r) (a b : α) :
+    |max (-r) (min a r) + max (-r) (min b r)| ≤ |a + b| := by
+  rw [abs_le]
+  constructor <;> grind [le_abs_self, neg_abs_le]
 
 /-- The median `u = max 0 (min a b) + min 0 (max a b)` of `0`, `a` and `b` lies between `0` and
 `a`: `|u| + |a - u| = |a|`. -/
@@ -92,8 +108,20 @@ theorem two_nsmul_abs_max_zero_min_add_min_zero_max (a b : α) :
 
 /-- Truncation at a nonnegative height `b` is subadditive on nonnegative elements:
 `min w b ≤ min u b + min v b` whenever `w ≤ u + v`. -/
-theorem min_le_min_add_min {u v w b : α} (hu : 0 ≤ u) (hv : 0 ≤ v) (hb : 0 ≤ b)
+theorem min_le_min_add_min {α : Type*} [AddZeroClass α] [LinearOrder α]
+    [AddLeftMono α] [AddRightMono α] {u v w b : α} (hu : 0 ≤ u) (hv : 0 ≤ v) (hb : 0 ≤ b)
     (hw : w ≤ u + v) : min w b ≤ min u b + min v b := by
+  rw [min_add, add_min]
+  exact le_min (le_min ((min_le_left _ _).trans hw)
+    ((min_le_right _ _).trans (le_add_of_nonneg_left hu)))
+    ((min_le_right _ _).trans (le_add_of_nonneg_right (le_min hv hb)))
+
+/-- An element plus the positive part of the excess of another over it is their maximum. -/
+theorem add_max_sub_zero_eq_max (a b : α) : a + max (b - a) 0 = max a b := by
   grind
+
+/-- The positive part `x ↦ max (x - t) 0` of `x - t` is monotone in `x`. -/
+theorem monotone_max_sub_zero (t : α) : Monotone fun x : α ↦ max (x - t) 0 :=
+  fun _ _ hxy ↦ max_le_max (sub_le_sub_right hxy t) le_rfl
 
 end TauCeti

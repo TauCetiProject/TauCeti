@@ -9,6 +9,8 @@ public import TauCeti.FieldTheory.FunctionField.Hyperelliptic.Genus.Basic
 import TauCeti.FieldTheory.FunctionField.Different.Radical
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
 import TauCeti.AlgebraicGeometry.WeilDivisor.FiniteSum
+-- Proof-only: the place at infinity of `y ^ n = f(x)` for `n` prime to `deg f`.
+import TauCeti.FieldTheory.FunctionField.Radical.Infinity
 
 /-!
 # The different of an odd-degree squarefree polynomial model
@@ -48,15 +50,15 @@ theorem different_ratFunc_eq_zeros_add_of_sq_eq_of_odd (h2 : (2 : k) ≠ 0)
     (hgen : (RatFunc k)⟮(y : F)⟯ = ⊤)
     (hy : (y : F) ^ 2 = algebraMap (RatFunc k) F (algebraMap k[X] (RatFunc k) f))
     {P : Place k F} :
-    letI := (finiteDimensional_and_isSeparable_of_sq_eq h2 hf hodd.pos hgen hy).1
-    letI := (finiteDimensional_and_isSeparable_of_sq_eq h2 hf hodd.pos hgen hy).2
+    letI := (finiteDimensional_and_isSeparable_of_sq_eq h2 hgen hy).1
+    letI := (finiteDimensional_and_isSeparable_of_sq_eq h2 hgen hy).2
     P.restrict k (RatFunc k) = Place.infty k →
     Divisor.different k F (IsFunctionField.ratFunc k) =
       Divisor.zeros (isFunctionField_iff_functionField.mpr inferInstance) y +
         WeilDivisor.ofPoint P := by
-  obtain ⟨_, _⟩ := finiteDimensional_and_isSeparable_of_sq_eq h2 hf hodd.pos hgen hy
+  obtain ⟨_, _⟩ := finiteDimensional_and_isSeparable_of_sq_eq h2 hgen hy
   intro hP
-  have htot := P.isTotallyRamified_of_sq_eq_of_odd hodd hgen hy hP
+  have htot := P.isTotallyRamified_of_pow_eq_of_coprime hodd.coprime_two_left hgen hy hP
   refine WeilDivisor.ext fun Q ↦ ?_
   have hord := congrArg Q.ord hy
   rw [Q.ord_pow, Place.ord_algebraMap_restrict k (RatFunc k)] at hord
@@ -138,14 +140,14 @@ theorem different_ratFunc_eq_ofFinset_add_of_sq_eq_of_odd (h2 : (2 : k) ≠ 0)
     (hgen : (RatFunc k)⟮(y : F)⟯ = ⊤)
     (hy : (y : F) ^ 2 = algebraMap (RatFunc k) F (algebraMap k[X] (RatFunc k) f))
     {P : Place k F} :
-    letI := (finiteDimensional_and_isSeparable_of_sq_eq h2 hf hodd.pos hgen hy).1
-    letI := (finiteDimensional_and_isSeparable_of_sq_eq h2 hf hodd.pos hgen hy).2
+    letI := (finiteDimensional_and_isSeparable_of_sq_eq h2 hgen hy).1
+    letI := (finiteDimensional_and_isSeparable_of_sq_eq h2 hgen hy).2
     P.restrict k (RatFunc k) = Place.infty k →
     Divisor.different k F (IsFunctionField.ratFunc k) =
       WeilDivisor.ofFinset
         (Divisor.zeros (isFunctionField_iff_functionField.mpr inferInstance) y).support +
           WeilDivisor.ofPoint P := by
-  obtain ⟨_, _⟩ := finiteDimensional_and_isSeparable_of_sq_eq h2 hf hodd.pos hgen hy
+  obtain ⟨_, _⟩ := finiteDimensional_and_isSeparable_of_sq_eq h2 hgen hy
   intro hP
   classical
   let hF : IsFunctionField k F := isFunctionField_iff_functionField.mpr inferInstance

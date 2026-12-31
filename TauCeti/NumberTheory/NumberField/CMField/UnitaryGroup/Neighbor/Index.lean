@@ -21,7 +21,9 @@ Let `E` be a CM field, `L = Ôⁱ` the standard lattice
 (`TauCeti.finiteAdelicUnitaryGroup`). The *lattice index* of `γ` is
 `[L : L ∩ γ⁻¹L]`, expressed here as the relative index
 (`TauCeti.finiteAdelicUnitaryGroup.relIndexLattice`) of the preimage of `L` under
-`γ` in `L`.
+`γ` in `L`. It is finite, and it is the number of elements of the quotient
+`L / (L ∩ γ⁻¹L)`
+(`TauCeti.finiteAdelicUnitaryGroup.natCard_quotient_comap_addSubgroupOf_eq_relIndexLattice`).
 
 The main result is the neighbour index-drop inequality: if `z ∈ L`, if `γ z` is
 a neighbour vector at a finite place `w`, and if `ρ ∈ G_f` maps the neighbour of
@@ -87,6 +89,13 @@ theorem relIndexLattice_def (g : finiteAdelicUnitaryGroup E ι) :
         (((g : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom)).relIndex
         (FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι) := by
   rfl
+
+/-- The index of `L ∩ g⁻¹L`, as a subgroup of `L`, is the lattice index of `g`. -/
+theorem index_addSubgroupOf_comap_piIntegralAdeles (g : finiteAdelicUnitaryGroup E ι) :
+    (((FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι).comap
+      (((g : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom)).addSubgroupOf
+        (FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι)).index = relIndexLattice g := by
+  rw [relIndexLattice_def, AddSubgroup.relIndex]
 
 /-- `x` lies in the preimage of the standard lattice `L = Ôⁱ` under the matrix of `g` if and
 only if `g • x ∈ L`. -/
@@ -186,6 +195,22 @@ theorem relIndexLattice_ne_zero (g : finiteAdelicUnitaryGroup E ι) :
 theorem relIndexLattice_pos (g : finiteAdelicUnitaryGroup E ι) :
     0 < relIndexLattice g :=
   Nat.pos_of_ne_zero (relIndexLattice_ne_zero g)
+
+/-- `L ∩ g⁻¹L` has finite index in `L = Ôⁱ` (`relIndexLattice_ne_zero`). -/
+instance finiteIndex_comap_addSubgroupOf (g : finiteAdelicUnitaryGroup E ι) :
+    (((FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι).comap
+      (((g : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom)).addSubgroupOf
+        (FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι)).FiniteIndex :=
+  ⟨by rw [index_addSubgroupOf_comap_piIntegralAdeles]; exact relIndexLattice_ne_zero g⟩
+
+/-- The quotient `L / (L ∩ g⁻¹L)` of `L = Ôⁱ` has `[L : L ∩ g⁻¹L]` elements. -/
+theorem natCard_quotient_comap_addSubgroupOf_eq_relIndexLattice
+    (g : finiteAdelicUnitaryGroup E ι) :
+    Nat.card (FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι ⧸
+      ((FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι).comap
+        (((g : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom)).addSubgroupOf
+          (FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι)) = relIndexLattice g := by
+  rw [← AddSubgroup.index, index_addSubgroupOf_comap_piIntegralAdeles]
 
 /-! ### The neighbour index drop -/
 

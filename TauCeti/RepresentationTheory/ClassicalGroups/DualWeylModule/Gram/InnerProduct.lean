@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Matrix.PosDef
-public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Product
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Product.Basic
+import Mathlib.Analysis.Normed.Module.HahnBanach
+import Mathlib.LinearAlgebra.Matrix.Dual
 
 /-!
 # The Weyl module as a Hermitian inner product space
@@ -25,13 +27,18 @@ Its complexification makes the Weyl module a Hermitian inner product space.
 * `TauCeti.DualWeylModule.WeylCoord.toCoords`: the coordinates of a point of `WeylCoord N μ`, a
   linear equivalence with the function space.
 * `TauCeti.DualWeylModule.WeylCoord.innerCore`: the inner product core `xᴴ G y` in coordinates.
+* `TauCeti.DualWeylModule.WeylCoord.coordsDotProduct`: the linear form `v ↦ x ⬝ᵥ v.coords`.
 
 ## Main results
 
+* `TauCeti.DualWeylModule.WeylCoord.coords_arrowCongr_toLin'`: a matrix, as a linear map between two
+  coordinate spaces, multiplies the coordinates.
 * `TauCeti.DualWeylModule.WeylCoord.inner_eq` and `TauCeti.DualWeylModule.WeylCoord.norm_sq_eq`:
   `⟪x, y⟫ = star x ⬝ᵥ (G *ᵥ y)` and `‖x‖ ^ 2 = re (star x ⬝ᵥ (G *ᵥ x))` in coordinates.
 * `TauCeti.DualWeylModule.WeylCoord.inner_eq_map_rat`: the same with `G` the rational Gram matrix
   mapped to `ℂ`.
+* `RingEquiv.norm_ofCoords_comp_le_of_forall_norm_map_dotProduct_le`: recovering
+  `‖WeylCoord.ofCoords (σ ∘ ζ)‖` from pairings `σ (A ⬝ᵥ ζ)` with dual-unit covectors.
 
 ## Implementation notes
 
@@ -86,6 +93,9 @@ instance : AddCommGroup (WeylCoord N μ) := (equivFun N μ).addCommGroup
 /-- The coordinatewise `ℂ`-module structure of `WeylCoord N μ`. -/
 noncomputable instance : Module ℂ (WeylCoord N μ) := (equivFun N μ).addEquiv.module ℂ
 
+/-- The coordinatewise `ℚ`-module structure of `WeylCoord N μ`. -/
+noncomputable instance : Module ℚ (WeylCoord N μ) := (equivFun N μ).addEquiv.module ℚ
+
 /-- The coordinates of a point of `WeylCoord N μ`, a linear equivalence with the function space
 `(∀ τ, BoundedSSYT (N τ) (μ τ)) → ℂ`. -/
 noncomputable def toCoords : WeylCoord N μ ≃ₗ[ℂ] ((∀ τ, BoundedSSYT (N τ) (μ τ)) → ℂ) :=
@@ -129,11 +139,39 @@ theorem coords_sub (x y : WeylCoord N μ) : (x - y).coords = x.coords - y.coords
 theorem coords_smul (c : ℂ) (x : WeylCoord N μ) : (c • x).coords = c • x.coords := by
   exact (toCoords N μ).map_smul c x
 
+/-- Coordinates are `ℚ`-linear. -/
+@[simp]
+theorem coords_rat_smul (q : ℚ) (x : WeylCoord N μ) : (q • x).coords = q • x.coords := by
+  simpa using map_rat_smul (toCoords N μ) q x
+
 /-- `WeylCoord N μ` is finite dimensional over `ℂ`. -/
 instance [Finite Φ] : FiniteDimensional ℂ (WeylCoord N μ) :=
   (toCoords N μ).symm.finiteDimensional
 
 variable [Fintype Φ] [DecidableEq Φ]
+
+/-- **A matrix as a linear map between coordinate spaces.** The linear map
+`WeylCoord N μ → WeylCoord N' μ'` that a matrix `M` gives through `WeylCoord.toCoords` multiplies
+the coordinates by `M`. -/
+theorem coords_arrowCongr_toLin' {N' : Φ → ℕ} {μ' : Φ → YoungDiagram}
+    [DecidableEq (∀ τ, BoundedSSYT (N τ) (μ τ))]
+    (M : Matrix (∀ τ, BoundedSSYT (N' τ) (μ' τ)) (∀ τ, BoundedSSYT (N τ) (μ τ)) ℂ)
+    (x : WeylCoord N μ) :
+    ((toCoords N μ).symm.arrowCongr (toCoords N' μ').symm (toLin' M) x).coords = M *ᵥ x.coords := by
+  rw [LinearEquiv.arrowCongr_apply, LinearEquiv.symm_symm, toLin'_apply', mulVecLin_apply,
+    toCoords_apply, toCoords_symm_apply]
+
+/-- The linear form `v ↦ x ⬝ᵥ v.coords` on the Weyl coordinate space, for a coordinate vector
+`x`. -/
+noncomputable def coordsDotProduct (x : (∀ τ, BoundedSSYT (N τ) (μ τ)) → ℂ) :
+    WeylCoord N μ →ₗ[ℂ] ℂ :=
+  dotProductBilin ℂ ℂ x ∘ₗ (toCoords N μ).toLinearMap
+
+/-- `coordsDotProduct x v = x ⬝ᵥ v.coords`. -/
+@[simp]
+theorem coordsDotProduct_apply (x : (∀ τ, BoundedSSYT (N τ) (μ τ)) → ℂ) (v : WeylCoord N μ) :
+    coordsDotProduct x v = x ⬝ᵥ v.coords := by
+  simp [coordsDotProduct]
 
 variable (N μ) in
 /-- The inner product core `⟪x, y⟫ = star x ⬝ᵥ (G *ᵥ y)` of `WeylCoord N μ` in coordinates, for
@@ -182,3 +220,34 @@ theorem norm_sq_eq (x : WeylCoord N μ) :
 end WeylCoord
 
 end TauCeti.DualWeylModule
+
+namespace RingEquiv
+
+open TauCeti TauCeti.DualWeylModule
+
+/-- **Dual characterization of the Weyl Gram norm on conjugates.** If every covector `A` of dual
+norm at most `1` on `σ`-conjugates satisfies `‖σ (A ⬝ᵥ ζ)‖ ≤ K`, then
+`‖WeylCoord.ofCoords (σ ∘ ζ)‖ ≤ K`. -/
+theorem norm_ofCoords_comp_le_of_forall_norm_map_dotProduct_le
+    {Φ : Type*} [Fintype Φ] [DecidableEq Φ] {N : Φ → ℕ} {μ : Φ → YoungDiagram}
+    (σ : ℂ ≃+* ℂ) (ζ : (∀ τ, BoundedSSYT (N τ) (μ τ)) → ℂ) {K : ℝ}
+    (hζ : ∀ A : (∀ τ, BoundedSSYT (N τ) (μ τ)) → ℂ,
+      (∀ η : (∀ τ, BoundedSSYT (N τ) (μ τ)) → ℂ,
+        ‖σ (A ⬝ᵥ η)‖ ≤ ‖WeylCoord.ofCoords (N := N) (σ ∘ η)‖) →
+      ‖σ (A ⬝ᵥ ζ)‖ ≤ K) :
+    ‖WeylCoord.ofCoords (N := N) (σ ∘ ζ)‖ ≤ K := by
+  classical
+  obtain ⟨g, hg, hgu⟩ := exists_dual_vector'' ℂ (WeylCoord.ofCoords (N := N) (σ ∘ ζ))
+  obtain ⟨v, hv⟩ := (dotProductEquiv ℂ (∀ τ, BoundedSSYT (N τ) (μ τ))).surjective
+    (g.toLinearMap.comp (WeylCoord.toCoords N μ).symm.toLinearMap)
+  have hmap (η : (∀ τ, BoundedSSYT (N τ) (μ τ)) → ℂ) :
+      σ ((σ.symm ∘ v) ⬝ᵥ η) = g (WeylCoord.ofCoords (N := N) (σ ∘ η)) := by
+    have hσv : σ.toRingHom ∘ (σ.symm ∘ v) = v := by ext i; exact σ.apply_symm_apply _
+    rw [← RingEquiv.coe_toRingHom, RingHom.map_dotProduct, hσv]
+    simpa [dotProductEquiv] using congr_arg (fun f ↦ f (σ ∘ η)) hv
+  have hK := hζ (σ.symm ∘ v) fun η ↦ by
+    rw [hmap]
+    simpa using g.le_of_opNorm_le hg (WeylCoord.ofCoords (N := N) (σ ∘ η))
+  simpa [hmap, hgu] using hK
+
+end RingEquiv

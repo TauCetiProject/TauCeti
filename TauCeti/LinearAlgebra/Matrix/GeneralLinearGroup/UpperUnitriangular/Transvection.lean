@@ -15,16 +15,22 @@ For a ring `R` and `i < j`, the transvection `e_ij(c) = 1 + c Eᵢⱼ` is upper 
 file bundles it as an element `TauCeti.UpperUnitriangularGroup.transvection` of `Uₘ(R)` and
 transfers the basic API of `TauCeti.transvectionUnit`: injectivity in the parameter, additivity,
 inverses and the Chevalley commutator relation `[e_ij(c), e_jl(d)] = e_il(cd)`. It also records
-the effect of right multiplication by `e_ij(c)` on the entries of a matrix, a column operation.
+the effect of right multiplication by `e_ij(c)` on the entries of a matrix, a column operation, and
+splits off the transvection at a pair of indices `i < j` from an upper-unitriangular matrix.
 
 ## Main declarations
 
 * `TauCeti.UpperUnitriangularGroup.transvection`: the transvection `e_ij(c)`, `i < j`, as an
   element of `Uₘ(R)`.
+* `TauCeti.UpperUnitriangularGroup.upperUnitriangularEntries_transvection`: the entries of
+  `e_ij(c)` above the diagonal.
 * `TauCeti.UpperUnitriangularGroup.commutatorElement_transvection`: the Chevalley commutator
   relation in `Uₘ(R)`.
 * `TauCeti.UpperUnitriangularGroup.coe_mul_transvection_apply`: right multiplication by
   `e_ij(c)` adds `c` times column `i` to column `j`.
+* `TauCeti.UpperUnitriangularGroup.exists_eq_mul_transvectionUnit`,
+  `TauCeti.UpperUnitriangularGroup.exists_eq_transvectionUnit_mul`: splitting off the transvection
+  at a pair of indices `i < j`, on the right and on the left.
 -/
 
 public section
@@ -69,6 +75,18 @@ theorem coe_transvection_apply_of_ne (hij : i < j) (c : R) {a b : m} (h : ¬(i =
       (1 : Matrix m m R) a b := by
   rw [coe_transvection, coe_transvectionUnit_eq_one_add_single, Matrix.add_apply,
     single_apply_of_ne _ _ _ _ _ h, add_zero]
+
+/-- The only nonzero entry above the diagonal of `e_ij(c)` is `c`, at `(i, j)`. -/
+@[simp]
+theorem upperUnitriangularEntries_transvection (hij : i < j) (c : R) :
+    upperUnitriangularEntries (transvection hij c : upperUnitriangularGroup m R) =
+      Pi.single ⟨(i, j), hij⟩ c := by
+  ext p
+  rw [upperUnitriangularEntries_apply]
+  by_cases h : p = ⟨(i, j), hij⟩
+  · rw [h, Pi.single_eq_same, coe_transvection_apply_same]
+  · rw [Pi.single_eq_of_ne h, coe_transvection_apply_of_ne _ _ fun h' ↦
+      h (Subtype.ext (Prod.ext h'.1.symm h'.2.symm)), one_apply_ne p.property.ne]
 
 /-- The value of `u (e_ij(c) - 1) v` is `u i * c * v j`. -/
 theorem dotProduct_transvection_sub_one_mulVec (hij : i < j) (c : R) (u v : m → R) :
@@ -124,5 +142,32 @@ theorem coe_mul_transvection_apply (g : upperUnitriangularGroup m R) (hij : i < 
         if l = j then ((g : GL m R) : Matrix m m R) k i * c else 0 := by
   simpa only [Subgroup.coe_mul, coe_transvection] using
     coe_mul_transvectionUnit_apply (g : GL m R) hij.ne c k l
+
+/-- For `i < j`, an upper-unitriangular matrix is the product of one whose `(i, j)` entry vanishes
+and, on the right, the transvection at `(i, j)`. -/
+theorem exists_eq_mul_transvectionUnit (hij : i < j) {u : GL m R}
+    (hu : u ∈ upperUnitriangularGroup m R) :
+    ∃ u₀ ∈ upperUnitriangularGroup m R, (u₀ : Matrix m m R) i j = 0 ∧
+      u = u₀ * transvectionUnit hij.ne ((u : Matrix m m R) i j) := by
+  have ht := (transvection hij (-(u : Matrix m m R) i j)).property
+  rw [coe_transvection] at ht
+  refine ⟨_, mul_mem hu ht, ?_, ?_⟩
+  · rw [coe_mul_transvectionUnit_apply, ite_eq_left rfl, (mem_iff.1 hu).apply_diag, one_mul,
+      add_neg_cancel]
+  · rw [mul_assoc, ← transvectionUnit_add, neg_add_cancel, transvectionUnit_zero, mul_one]
+
+/-- For `i < j`, an upper-unitriangular matrix is the product of the transvection at `(i, j)` and,
+on the right, an upper-unitriangular matrix whose `(i, j)` entry vanishes. -/
+theorem exists_eq_transvectionUnit_mul (hij : i < j) {u : GL m R}
+    (hu : u ∈ upperUnitriangularGroup m R) :
+    ∃ u₀ ∈ upperUnitriangularGroup m R, (u₀ : Matrix m m R) i j = 0 ∧
+      u = transvectionUnit hij.ne ((u : Matrix m m R) i j) * u₀ := by
+  have ht := (transvection hij (-(u : Matrix m m R) i j)).property
+  rw [coe_transvection] at ht
+  refine ⟨_, mul_mem ht hu, ?_, ?_⟩
+  · rw [Units.val_mul, coe_transvectionUnit_eq_one_add_single, add_mul, one_mul,
+      Matrix.add_apply, Matrix.single_mul_apply_same, (mem_iff.1 hu).apply_diag, mul_one,
+      add_neg_cancel]
+  · rw [← mul_assoc, ← transvectionUnit_add, add_neg_cancel, transvectionUnit_zero, one_mul]
 
 end TauCeti.UpperUnitriangularGroup

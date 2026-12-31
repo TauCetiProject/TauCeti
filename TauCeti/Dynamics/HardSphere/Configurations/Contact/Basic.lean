@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Sym.Sym2
 public import TauCeti.Data.Sym.Sym2
 public import TauCeti.Dynamics.HardSphere.Configurations
+import TauCeti.Data.Fin.Basic
 
 /-!
 # Contact pairs in hard-sphere phase space
@@ -15,6 +16,10 @@ public import TauCeti.Dynamics.HardSphere.Configurations
 Contact pairs record the distinct particle labels whose positions are exactly one diameter apart.
 A contact matching has no two different contact pairs sharing a particle. The definitions apply
 to arbitrary pseudometric positions and arbitrary velocity labels.
+
+Particles added without contacts (`Fin.append Z Z'`) change neither the contact pairs nor whether
+these form a matching (`TauCeti.HardSphere.contactPairs_append`,
+`TauCeti.HardSphere.isContactMatching_append_iff`).
 
 The contact partner of a particle `i` (`TauCeti.HardSphere.contactPartner`) is a particle at
 contact with `i`, or `i` itself when there is none. For a contact matching it is the unique
@@ -93,24 +98,89 @@ theorem isContactMatching_congr {ε : ℝ} {Z Z' : Fin N → X × V} (h : ∀ i,
     IsContactMatching ε Z ↔ IsContactMatching ε Z' := by
   rw [isContactMatching_iff, isContactMatching_iff, contactPairs_congr h]
 
+/-- Changing the sign of the velocities keeps the contact pairs. -/
+@[simp]
+theorem contactPairs_negVelocities [Neg V] (ε : ℝ) (Z : Fin N → X × V) :
+    contactPairs ε (negVelocities Z) = contactPairs ε Z :=
+  contactPairs_congr fun i ↦ by rw [negVelocities_apply]
+
+/-- Changing the sign of the velocities keeps contact matchings. -/
+@[simp]
+theorem isContactMatching_negVelocities [Neg V] {ε : ℝ} (Z : Fin N → X × V) :
+    IsContactMatching ε (negVelocities Z) ↔ IsContactMatching ε Z :=
+  isContactMatching_congr fun i ↦ by rw [negVelocities_apply]
+
 /-- Relabelling preserves contact matchings. -/
 theorem IsContactMatching.comp {ε : ℝ} {Z : Fin N → X × V} (hM : IsContactMatching ε Z)
     (e : Equiv.Perm (Fin N)) : IsContactMatching ε (Z ∘ e) := by
-  rw [isContactMatching_iff, contactPairs_comp]
-  rintro _ ⟨p, hp, rfl⟩ _ ⟨q, hq, rfl⟩ hpq a ha haq
-  have hne : p ≠ q := fun h ↦ hpq (h ▸ rfl)
-  obtain ⟨b, hb, rfl⟩ := Sym2.mem_map.1 ha
-  obtain ⟨c, hc, hcb⟩ := Sym2.mem_map.1 haq
-  rw [e.symm.injective hcb] at hc
-  exact (isContactMatching_iff ε Z).1 hM hp hq hne b hb hc
+  rw [isContactMatching_iff, contactPairs_comp,
+    Sym2.pairwise_disjoint_entries_image_map_iff e.symm.injective]
+  exact (isContactMatching_iff ε Z).1 hM
 
-/-- Translating all positions leaves the unordered contact pairs unchanged. -/
-theorem contactPairs_translate {Y : Type*} [SeminormedAddCommGroup Y]
-    (ε : ℝ) (Z : Fin N → Y × V) (a : Y) :
-    contactPairs ε (fun i ↦ (a + (Z i).1, (Z i).2)) = contactPairs ε Z := by
+/-- Two given particles are at contact in a larger configuration exactly when they are at contact
+among the given ones. -/
+theorem mk_castAdd_mem_contactPairs_append {ε : ℝ} {s m : ℕ} {Z : Fin s → X × V}
+    {Z' : Fin m → X × V} {i j : Fin s} :
+    s(Fin.castAdd m i, Fin.castAdd m j) ∈ contactPairs ε (Fin.append Z Z') ↔
+      s(i, j) ∈ contactPairs ε Z := by
+  simp
+
+/-- When no added particle is at contact with another particle, the contact pairs are those of the
+given particles. -/
+theorem contactPairs_append {ε : ℝ} {s m : ℕ} {Z : Fin s → X × V} {Z' : Fin m → X × V}
+    (h : ∀ i k, dist (Z i).1 (Z' k).1 ≠ ε) (h' : ∀ k l, k ≠ l → dist (Z' k).1 (Z' l).1 ≠ ε) :
+    contactPairs ε (Fin.append Z Z') = Sym2.map (Fin.castAdd m) '' contactPairs ε Z := by
+  have hr (k : Fin m) : Fin.natAdd s k ∉ Set.range (Fin.castAdd m) := by
+    simp [Fin.castAdd_ne_natAdd]
+  ext p
+  induction p using Sym2.ind with
+  | mk a b =>
+    refine Fin.addCases (fun i ↦ ?_) (fun k ↦ ?_) a <;>
+      refine Fin.addCases (fun j ↦ ?_) (fun l ↦ ?_) b
+    · rw [mk_castAdd_mem_contactPairs_append, ← Sym2.map_mk,
+        (Sym2.map.injective (Fin.castAdd_injective s m)).mem_set_image]
+    · exact iff_of_false (by simpa using h i l)
+        fun hq ↦ Sym2.notMem_of_mem_image_map (hr _) hq (Sym2.mem_mk_right _ _)
+    · exact iff_of_false (by simpa [dist_comm] using h j k)
+        fun hq ↦ Sym2.notMem_of_mem_image_map (hr _) hq (Sym2.mem_mk_left _ _)
+    · exact iff_of_false (by simpa using fun hkl ↦ h' k l hkl)
+        fun hq ↦ Sym2.notMem_of_mem_image_map (hr _) hq (Sym2.mem_mk_left _ _)
+
+/-- If the contact pairs are those of the given particles, then they form a matching exactly when
+those of the given particles do. -/
+theorem isContactMatching_append_iff {ε : ℝ} {s m : ℕ} {Z : Fin s → X × V} {Z' : Fin m → X × V}
+    (h : contactPairs ε (Fin.append Z Z') = Sym2.map (Fin.castAdd m) '' contactPairs ε Z) :
+    IsContactMatching ε (Fin.append Z Z') ↔ IsContactMatching ε Z := by
+  rw [isContactMatching_iff, isContactMatching_iff, h,
+    Sym2.pairwise_disjoint_entries_image_map_iff (Fin.castAdd_injective s m)]
+
+/-- A common translation of the positions keeps the contact pairs. -/
+@[simp]
+theorem contactPairs_translatePositions {Y : Type*} [SeminormedAddCommGroup Y] (ε : ℝ) (y : Y)
+    (Z : Fin N → Y × V) : contactPairs ε (translatePositions y Z) = contactPairs ε Z := by
   ext q
   induction q using Sym2.ind with
-  | mk i j => simp only [mk_mem_contactPairs, dist_eq_norm, add_sub_add_left_eq_sub]
+  | mk i j => simp only [mk_mem_contactPairs, translatePositions_apply, dist_eq_norm,
+      add_sub_add_right_eq_sub]
+
+/-- A common translation of the positions keeps contact matchings. -/
+@[simp]
+theorem isContactMatching_translatePositions {Y : Type*} [SeminormedAddCommGroup Y] {ε : ℝ}
+    (y : Y) (Z : Fin N → Y × V) :
+    IsContactMatching ε (translatePositions y Z) ↔ IsContactMatching ε Z := by
+  rw [isContactMatching_iff, isContactMatching_iff, contactPairs_translatePositions]
+
+/-- A common boost of the velocities keeps the contact pairs. -/
+@[simp]
+theorem contactPairs_boostVelocities [Add V] (ε : ℝ) (c : V) (Z : Fin N → X × V) :
+    contactPairs ε (boostVelocities c Z) = contactPairs ε Z :=
+  contactPairs_congr fun i ↦ by rw [boostVelocities_apply]
+
+/-- A common boost of the velocities keeps contact matchings. -/
+@[simp]
+theorem isContactMatching_boostVelocities [Add V] {ε : ℝ} (c : V) (Z : Fin N → X × V) :
+    IsContactMatching ε (boostVelocities c Z) ↔ IsContactMatching ε Z :=
+  isContactMatching_congr fun i ↦ by rw [boostVelocities_apply]
 
 /-- A configuration with at most one contact pair has a contact matching. -/
 theorem isContactMatching_of_subsingleton {ε : ℝ} {Z : Fin N → X × V}
@@ -162,10 +232,15 @@ theorem contactPartner_of_contactPairs_eq_empty {ε : ℝ} {Z : Fin N → X × V
     (h : contactPairs ε Z = ∅) (i : Fin N) : contactPartner ε Z i = i :=
   contactPartner_of_not_exists fun ⟨j, hj⟩ ↦ by simp [h] at hj
 
+/-- The contact partner depends only on the contact pairs. -/
+theorem contactPartner_eq_of_contactPairs_eq {ε : ℝ} {Z Z' : Fin N → X × V}
+    (h : contactPairs ε Z = contactPairs ε Z') : contactPartner ε Z = contactPartner ε Z' := by
+  rw [contactPartner, contactPartner, h]
+
 /-- The contact partner depends only on the positions. -/
 theorem contactPartner_congr {ε : ℝ} {Z Z' : Fin N → X × V} (h : ∀ i, (Z i).1 = (Z' i).1) :
-    contactPartner ε Z = contactPartner ε Z' := by
-  rw [contactPartner, contactPartner, contactPairs_congr h]
+    contactPartner ε Z = contactPartner ε Z' :=
+  contactPartner_eq_of_contactPairs_eq (contactPairs_congr h)
 
 /-- For a contact matching, relabelling by `e` conjugates the partner function by `e`. -/
 theorem contactPartner_comp {ε : ℝ} {Z : Fin N → X × V} (hM : IsContactMatching ε Z)

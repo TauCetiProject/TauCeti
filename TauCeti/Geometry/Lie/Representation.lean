@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.Algebra.LieGroup
+public import Mathlib.Geometry.Manifold.Algebra.SMul
 public import Mathlib.RepresentationTheory.Continuous.Basic
 
 import Mathlib.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
@@ -28,6 +29,8 @@ Lie-group homomorphisms (`TauCeti.Lie.contMDiff_of_continuous_monoidHom`) yields
   finite-dimensional real Lie group is smooth as an operator-valued map.
 * `ContRepresentation.contMDiff_apply`: the joint action `(g, v) ↦ π g v` of a continuous
   finite-dimensional representation of a finite-dimensional real Lie group is smooth.
+* `ContinuousSMul.contMDiffSMul`: every continuous linear action of a finite-dimensional real Lie
+  group on a finite-dimensional real vector space is smooth.
 -/
 
 public section
@@ -75,3 +78,22 @@ theorem contMDiff_apply (π : ContRepresentation 𝕜 G V) (hπ : Continuous π)
   exact (hR.comp contMDiff_fst).clm_apply contMDiff_snd
 
 end ContRepresentation
+
+/-- **Every continuous linear action of a finite-dimensional real Lie group on a finite-dimensional
+real vector space is smooth.** This is the form of `ContRepresentation.contMDiff_apply` for actions
+given by instances. It is a theorem since the model `I` of the group is not determined by the
+hypotheses. -/
+theorem ContinuousSMul.contMDiffSMul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℝ E H)
+    {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
+    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+    [DistribMulAction G V] [SMulCommClass G ℝ V] [ContinuousSMul G V] :
+    ContMDiffSMul I 𝓘(ℝ, V) ∞ G V where
+  contMDiff_smul := by
+    let π : ContRepresentation ℝ G V := .ofMonoidHom
+      (((Module.End.toContinuousLinearMap V : (V →ₗ[ℝ] V) ≃ₐ[ℝ] (V →L[ℝ] V)) :
+        (V →ₗ[ℝ] V) →* (V →L[ℝ] V)).comp (Representation.ofDistribMulAction ℝ G V))
+    have hπ (g : G) (v : V) : π g v = g • v := rfl
+    have hcont : Continuous π := continuous_clm_apply.2 fun v ↦
+      (continuous_id.smul continuous_const).congr fun g ↦ (hπ g v).symm
+    simpa only [hπ] using π.contMDiff_apply (I := I) hcont

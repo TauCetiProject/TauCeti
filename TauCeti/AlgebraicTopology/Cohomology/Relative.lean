@@ -66,6 +66,8 @@ A map of pairs `(X, A) ⟶ (Y, B)` induces maps from the relative cochains and c
   naturality `TopPair.singularCohomologyδ_naturality`.
 * `TopPair.isIso_singularCohomologyMap_map_of_isZero`: if `Hⁿ(X, A)` and `Hⁿ⁺¹(X, A)` vanish,
   restriction `Hⁿ(X) ⟶ Hⁿ(A)` is an isomorphism.
+* `TopPair.shortExact_singularCohomology_of_injective`: the long exact sequence of a pair splits
+  where relative cohomology injects into absolute cohomology.
 * `TopPair.singularCohomologyπ_singularCohomologyMap_ofSubsetMap`: the map to absolute cohomology
   is natural under maps of pairs induced by continuous maps.
 * `TopPair.singularCohomologyChainCoefficientMap`: the change of chain coefficients
@@ -86,6 +88,10 @@ A map of pairs `(X, A) ⟶ (Y, B)` induces maps from the relative cochains and c
   `TopCat.singularCohomologyComplRestrict_apply_singularCohomologyComplRestrict` and its
   compatibility `TopCat.singularCohomologyπ_singularCohomologyComplRestrict_apply` with the maps to
   absolute cohomology.
+* `TopCat.isIso_singularCohomologyComplRestrict_of_isIso_ofSubsetMap`: that restriction is an
+  isomorphism once a map `g : P ⟶ X` identifies both groups, compatibly, with those of pairs in
+  `P` related by an isomorphism. This is a formal square argument; the maps induced by `g` are
+  typically isomorphisms by excision along an open embedding, as for a tube about a closed set.
 
 ## References
 
@@ -622,6 +628,24 @@ lemma isIso_singularCohomologyMap_map_of_isZero {n : ℕ}
     (P.singularCohomology_exact_subspace R k M n (n + 1)).epi_f (h₁.eq_of_tgt _ _)
   isIso_of_mono_of_epi _
 
+/-- **Splitting the long exact sequence of a pair.** If relative cohomology injects into the
+cohomology of the ambient space of `P = (X, A)` in degrees `n` and `n + 1`, then
+`0 → Hⁿ(X, A) → Hⁿ(X) → Hⁿ(A) → 0` is exact. -/
+theorem shortExact_singularCohomology_of_injective {n : ℕ}
+    (h : Function.Injective (P.singularCohomologyπ R k M n))
+    (h' : Function.Injective (P.singularCohomologyπ R k M (n + 1))) :
+    (ShortComplex.mk (P.singularCohomologyπ R k M n) (TopCat.singularCohomologyMap P.map n)
+      (P.singularCohomologyπ_comp_singularCohomologyMap R k M n)).ShortExact := by
+  have := (ModuleCat.mono_iff_injective _).2 h
+  have := (ModuleCat.mono_iff_injective _).2 h'
+  -- The connecting morphism vanishes, since it is followed by an injective map to zero.
+  have hδ : P.singularCohomologyδ R k M n (n + 1) = 0 :=
+    zero_of_comp_mono (P.singularCohomologyπ R k M (n + 1))
+      (P.singularCohomologyδ_comp_singularCohomologyπ R k M n (n + 1))
+  exact { exact := P.singularCohomology_exact_space R k M n
+          mono_f := ‹_›
+          epi_g := (P.singularCohomology_exact_subspace R k M n (n + 1)).epi_f hδ }
+
 variable {P R k M}
 
 /-- The morphism of cochain sequences `C*(Y, B) ⟶ C*(Y) ⟶ C*(B)` to `C*(X, A) ⟶ C*(X) ⟶ C*(A)`
@@ -828,5 +852,36 @@ lemma singularCohomologyπ_singularCohomologyComplRestrict_apply {S T : Set X} (
       (TopPair.ofSubset Sᶜ).singularCohomologyπ R k M n a := by
   rw [← ConcreteCategory.comp_apply,
     TopPair.singularCohomologyMap_ofSubsetMap_id_comp_singularCohomologyπ]
+
+variable (R k M) in
+/-- **Restriction between supports through a square of isomorphisms.** Let `g : P ⟶ X`, with
+`A ⊆ A'` in `P` and `S ⊆ T` in `X`, carry `A` off `T` and `A'` off `S`. If the maps
+`Hⁿ(X, X ∖ T) ⟶ Hⁿ(P, A)` and `Hⁿ(X, X ∖ S) ⟶ Hⁿ(P, A')` induced by `g` and the restriction
+`Hⁿ(P, A') ⟶ Hⁿ(P, A)` are isomorphisms, then so is the restriction
+`Hⁿ(X, X ∖ S) ⟶ Hⁿ(X, X ∖ T)`, since both composites `Hⁿ(X, X ∖ S) ⟶ Hⁿ(P, A)` of the square are
+induced by `g`. The maps induced by `g` are typically isomorphisms by excision along an open
+embedding (`TopPair.isIso_singularCohomologyMap_ofSubsetMap_of_isOpenEmbedding`), as for a tube
+about a closed set. -/
+lemma isIso_singularCohomologyComplRestrict_of_isIso_ofSubsetMap {S T : Set X} {P : TopCat.{w}}
+    (g : P ⟶ X) {A A' : Set P} (hA : A ⊆ A') (hST : S ⊆ T) (hgA : Set.MapsTo g A Tᶜ)
+    (hgA' : Set.MapsTo g A' Sᶜ) (n : ℕ)
+    (hT : IsIso (TopPair.singularCohomologyMap (R := R) (k := k) (M := M)
+      (TopPair.ofSubsetMap g hgA) n))
+    (hS : IsIso (TopPair.singularCohomologyMap (R := R) (k := k) (M := M)
+      (TopPair.ofSubsetMap g hgA') n))
+    (hAA' : IsIso (TopPair.singularCohomologyMap (R := R) (k := k) (M := M)
+      (TopPair.ofSubsetMap (𝟙 P) hA) n)) :
+    IsIso (singularCohomologyComplRestrict R k M hST n) := by
+  have hsq := congrArg (TopPair.singularCohomologyMap (R := R) (k := k) (M := M) · n)
+    ((TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq (g := 𝟙 P) hA hgA' (hgA'.mono_left hA)
+        (Category.id_comp g)).trans
+      (TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq (g := g) (g' := 𝟙 X) hgA
+        (mapsTo_id_compl hST) (hgA'.mono_left hA) (Category.comp_id g)).symm)
+  simp only [TopPair.singularCohomologyMap_comp] at hsq
+  have : IsIso (singularCohomologyComplRestrict R k M hST n ≫
+      TopPair.singularCohomologyMap (TopPair.ofSubsetMap g hgA) n) := by
+    rw [singularCohomologyComplRestrict, ← hsq]
+    infer_instance
+  exact IsIso.of_isIso_comp_right _ (TopPair.singularCohomologyMap (TopPair.ofSubsetMap g hgA) n)
 
 end TopCat

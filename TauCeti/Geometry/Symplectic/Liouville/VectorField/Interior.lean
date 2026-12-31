@@ -17,7 +17,7 @@ The Liouville field `Z` of a one-form `α`, `ι_Z dα = α`, on a manifold with 
 to the interior of `M`: the restriction of `Z` to the interior is the Liouville field of the
 restriction of `α` (`TauCeti.interior_restrictInterior_mextDeriv_mpullback`). This is how a
 Liouville domain with boundary is studied through its interior, a manifold without boundary; see
-`TauCeti.isLiouvilleVectorField_mextDeriv_of_interior_eq` for the Liouville vector field of
+`TauCeti.isLiouvilleVectorField_of_interior_eq` for the Liouville vector field of
 `dα` determined by the Liouville field of `α`.
 
 ## Main results

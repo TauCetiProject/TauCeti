@@ -8,7 +8,8 @@ module
 public import Mathlib.Analysis.Convolution
 public import Mathlib.Analysis.LConvolution
 public import Mathlib.Combinatorics.Additive.Convolution
-public import TauCeti.MeasureTheory.Group.Convolution.Basic
+public import Mathlib.Combinatorics.Additive.Energy
+public import TauCeti.MeasureTheory.Group.Convolution.Energy
 
 /-!
 # Comparison of `MeasureTheory.mconvolution` with Mathlib's convolutions
@@ -29,15 +30,14 @@ The convolution `(f ⋆ₘ[μ] g) x = ∫ y, f y * g (y⁻¹ * x) ∂μ` of scal
   indicators of finite sets counts the representations `a * b = x`, as `Finset.convolution`
   does.
 
-The first comparison concerns nonnegative real functions, whose convolution is nonnegative
-(`MeasureTheory.mconvolution_nonneg`). The last one specialises the convolution of indicators of
-arbitrary sets `A` and `B`, `(1_A ⋆ₘ[μ] 1_B) x = μ.real (A ∩ x • B⁻¹)` whenever `A ∩ x • B⁻¹` is
-measurable (`MeasureTheory.mconvolution_indicator_apply`), to the counting measure.
+Consequently, for the counting measure the multiplicative energy
+`MeasureTheory.Measure.mulEnergy` of finite sets is Mathlib's `Finset.mulEnergy`
+(`MeasureTheory.Measure.mulEnergy_count`).
 -/
 
 public section
 
-open scoped ENNReal Pointwise
+open scoped ENNReal Pointwise Combinatorics.Additive
 
 namespace MeasureTheory
 
@@ -63,12 +63,6 @@ theorem ofReal_mconvolution_apply [Mul G] [Inv G] {f g : G → ℝ} {μ : Measur
   rw [mconvolution_def, mlconvolution_def, ofReal_integral_eq_lintegral_ofReal hfgx hfg]
   exact lintegral_congr_ae hmul
 
-/-- The convolution of nonnegative real functions is nonnegative. -/
-theorem mconvolution_nonneg [Mul G] [Inv G] {f g : G → ℝ} {μ : Measure G} (hf : 0 ≤ f)
-    (hg : 0 ≤ g) : 0 ≤ f ⋆ₘ[μ] g := fun x ↦ by
-  rw [Pi.zero_apply, mconvolution_def]
-  exact integral_nonneg fun y ↦ mul_nonneg (hf y) (hg _)
-
 /-- On a commutative group, written additively and read on `Multiplicative`, the convolution is
 Mathlib's convolution `MeasureTheory.convolution` along multiplication. -/
 theorem mconvolution_map_ofAdd_apply {A : Type*} [AddCommGroup A] [MeasurableSpace A]
@@ -81,23 +75,6 @@ theorem mconvolution_map_ofAdd_apply {A : Type*} [AddCommGroup A] [MeasurableSpa
   rw [mconvolution_def, convolution_def, he.integral_map]
   simp [neg_add_eq_sub]
 
-/-- The convolution of the indicators of `A` and `B` at `x` is the measure of the set
-`A ∩ x • B⁻¹` of `y ∈ A` with `y⁻¹ * x ∈ B`, read in `ℝ` by `MeasureTheory.measureReal`, so that it
-is `0` when that set has infinite measure. Only the measurability of `A ∩ x • B⁻¹` is needed.
-The computation is adapted from Tau Ceti's earlier proof of the counting-measure case
-`MeasureTheory.mconvolution_indicator_count`, which is now derived from this lemma. -/
-theorem mconvolution_indicator_apply [Group G] {A B : Set G} {μ : Measure G} {x : G}
-    (h : MeasurableSet (A ∩ x • B⁻¹)) :
-    (A.indicator (1 : G → 𝕜) ⋆ₘ[μ] B.indicator 1) x = μ.real (A ∩ x • B⁻¹) := by
-  have hind : (fun y ↦ A.indicator (1 : G → 𝕜) y * B.indicator 1 (y⁻¹ * x)) =
-      (A ∩ x • B⁻¹).indicator 1 := by
-    ext y
-    rw [Set.inter_indicator_one, Pi.mul_apply]
-    congr 1
-    exact Set.indicator_const_eq_indicator_const (by simp [Set.mem_smul_set_iff_inv_smul_mem])
-  rw [mconvolution_def, hind, Pi.one_def, integral_indicator_const _ h]
-  simp [Algebra.smul_def]
-
 /-- The convolution of indicators of finite sets with respect to the counting measure counts the
 representations `a * b = x` with `a ∈ A` and `b ∈ B`, as `Finset.convolution` does. -/
 theorem mconvolution_indicator_count [Group G] [MeasurableSingletonClass G] [DecidableEq G]
@@ -106,8 +83,28 @@ theorem mconvolution_indicator_count [Group G] [MeasurableSingletonClass G] [Dec
       (A.convolution B x : 𝕜) := by
   have hcoe : (A : Set G) ∩ x • (B : Set G)⁻¹ = ((A ∩ x • B⁻¹ : Finset G) : Set G) := by
     rw [Finset.coe_inter, Finset.coe_smul_finset, Finset.coe_inv]
-  rw [mconvolution_indicator_apply (hcoe ▸ Finset.measurableSet _), hcoe, measureReal_def,
-    count_apply_finset, Finset.card_inter_smul_inv]
+  rw [indicator_one_mconvolution_indicator_one_apply (hcoe ▸ Finset.measurableSet _), hcoe,
+    measureReal_def, count_apply_finset, Finset.card_inter_smul_inv]
   simp
+
+/-- For the counting measure, the multiplicative energy of finite sets is `Finset.mulEnergy`. -/
+@[simp]
+theorem Measure.mulEnergy_count [Group G] [MeasurableSingletonClass G] [DecidableEq G]
+    (A B : Finset G) :
+    (count : Measure G).mulEnergy A B = Eₘ[A, B] := by
+  have h0 : ∀ x ∉ ((A * B : Finset G) : Set G), (A.convolution B x : ℝ) ^ 2 = 0 := by
+    intro x hx
+    rw [Finset.mem_coe, ← Finset.convolution_eq_zero] at hx
+    simp [hx]
+  have hint : IntegrableOn (fun x ↦ (A.convolution B x : ℝ) ^ 2) ((A * B : Finset G) : Set G)
+      count := by
+    rw [← Set.biUnion_of_singleton ((A * B : Finset G) : Set G)]
+    exact (integrableOn_finite_biUnion (Finset.finite_toSet _)).2 fun x _ ↦
+      integrableOn_singleton (hx := by simp)
+  simp only [mulEnergy_def, mconvolution_indicator_count (𝕜 := ℝ)]
+  rw [← setIntegral_eq_integral_of_forall_compl_eq_zero h0, setIntegral_finset _ hint,
+    Finset.mulEnergy_eq_sum_sq']
+  simp [Finset.convolution]
+
 
 end MeasureTheory

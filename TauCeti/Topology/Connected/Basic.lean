@@ -19,6 +19,10 @@ A preconnected set covered by a family of pairwise disjoint open sets lies in ea
 family that it meets. This is the form in which connectedness is used to show that a region
 contained in a union of disjoint open cells lies in a single cell.
 
+A union of a directed family of preconnected sets is preconnected
+(`IsPreconnected.iUnion_of_directed`). In particular, a directed family of preconnected sets
+covering the space makes the space preconnected (`TauCeti.preconnectedSpace_of_directed_iUnion`).
+
 A preconnected set meeting an open parametrized image lies in that image when it admits
 continuous coordinates which are a left inverse of the parametrization
 (`IsPreconnected.subset_image_of_leftInvOn`).
@@ -32,8 +36,10 @@ intersection graph (`TauCeti.isPreconnected_iUnion_iff_reflTransGen`). Likewise,
 covering a preconnected set and each meeting it are joined by chains of members overlapping inside
 the set (`IsPreconnected.reflTransGen_of_subset_biUnion`). The preimage of a connected subset of
 the range of a closed continuous map with preconnected fibres is connected
-(`IsClosedMap.isConnected_preimage`). The fibres `V ∩ f ⁻¹' {v}` of a map in a set
-`V` are all preconnected once those over points of `f '' V` are, the others being empty
+(`IsClosedMap.isConnected_preimage`). For an open map with preconnected fibres, the preimage of a
+preconnected subset of the range is preconnected (`IsOpenMap.isPreconnected_preimage`). The fibres
+`V ∩ f ⁻¹' {v}` of a map in a set `V` are all preconnected once those over points of `f '' V` are,
+the others being empty
 (`TauCeti.isPreconnected_inter_preimage_singleton_of_forall_mem_image`).
 
 The same principle selects a limit: a function which tends to a finite subset of a Hausdorff
@@ -44,8 +50,12 @@ chooses one of its points.
 
 An open set is not preconnected exactly when it is the union of two disjoint nonempty open sets
 (`IsOpen.not_isPreconnected_iff`), as for clopen sets in Mathlib.
+Likewise a closed set is preconnected exactly when it is not the union of two disjoint nonempty
+closed sets (`IsClosed.isPreconnected_iff_forall_disjoint`).
 In a normal space two disjoint open sets can cover a closed set that fails to be preconnected
-while each meeting it (`IsClosed.exists_isOpen_disjoint_of_not_isPreconnected`).
+while each meeting it (`IsClosed.exists_isOpen_disjoint_of_not_isPreconnected`). The same holds for
+compact sets in an R₁ space, for instance in a Hausdorff space
+(`IsCompact.exists_isOpen_disjoint_of_not_isPreconnected`).
 
 For `f` continuously mapping a preconnected set `s` into `u`, with `x ∈ s` and
 `t ∈ closure s` at which `f` is continuous within `s`, `f t` lies in the closure of
@@ -76,6 +86,9 @@ point `s` either vanishes identically or has no zero other than that point
 (`TauCeti.eq_zero_of_eventually_eq_zero_of_forall_eventually`). No continuity is needed: the set
 of points near which `s` vanishes is open and closed.
 
+The quotient of a preconnected space by any setoid, such as an orbit space, is preconnected
+(`Quotient.instPreconnectedSpace`).
+
 In a `T₁` space, the connected component `connectedComponentIn s x` of a point isolated in `s` is
 the point itself (`TauCeti.connectedComponentIn_eq_singleton`): the component is covered by the
 open sets `{x}ᶜ` and a neighbourhood of `x` meeting `s` only at `x`, whose intersection misses `s`.
@@ -98,6 +111,20 @@ Original copyright (c) 2026 Mei contributors; original author: Codex.
 public section
 
 open Filter Function Set Topology
+
+/-- A union of a directed family of preconnected sets is preconnected. -/
+theorem IsPreconnected.iUnion_of_directed {α : Type*} [TopologicalSpace α]
+    {ι : Sort*} {s : ι → Set α} (hdir : Directed (· ⊆ ·) s) (hs : ∀ i, IsPreconnected (s i)) :
+    IsPreconnected (⋃ i, s i) := by
+  rw [← Set.sUnion_range]
+  exact IsPreconnected.sUnion_directed hdir.directedOn_range (forall_mem_range.mpr hs)
+
+/-- If a directed family of preconnected sets covers a space, the space is preconnected. -/
+theorem TauCeti.preconnectedSpace_of_directed_iUnion {X : Type*} [TopologicalSpace X]
+    {ι : Sort*} {s : ι → Set X} (hdir : Directed (· ⊆ ·) s) (hs : ∀ i, IsPreconnected (s i))
+    (hcover : ⋃ i, s i = univ) : PreconnectedSpace X := by
+  rw [preconnectedSpace_iff_univ, ← hcover]
+  exact IsPreconnected.iUnion_of_directed hdir hs
 
 variable {α ι : Type*} [TopologicalSpace α]
 
@@ -274,6 +301,21 @@ theorem IsOpen.not_isPreconnected_iff {s : Set α} (hs : IsOpen s) :
     obtain ⟨z, -, hza, hzb⟩ := h a b ha hb subset_rfl ⟨x, Or.inl hx, hx⟩ ⟨y, Or.inr hy, hy⟩
     exact disjoint_left.1 hab hza hzb
 
+/-- A closed set is preconnected if and only if it is not the union of two disjoint nonempty
+closed sets. -/
+theorem IsClosed.isPreconnected_iff_forall_disjoint {s : Set α} (hs : IsClosed s) :
+    IsPreconnected s ↔ ∀ c d : Set α, IsClosed c → IsClosed d → Disjoint c d → c ∪ d = s →
+      c.Nonempty → d.Nonempty → False := by
+  rw [isPreconnected_closed_iff]
+  refine ⟨?_, fun H u v hu hv huv hsu hsv ↦ ?_⟩
+  · rintro h c d hc hd hcd rfl ⟨x, hx⟩ ⟨y, hy⟩
+    obtain ⟨z, -, hzc, hzd⟩ := h c d hc hd subset_rfl ⟨x, Or.inl hx, hx⟩ ⟨y, Or.inr hy, hy⟩
+    exact disjoint_left.1 hcd hzc hzd
+  · by_contra hne
+    refine H (s ∩ u) (s ∩ v) (hs.inter hu) (hs.inter hv) ?_ ?_ hsu hsv
+    · rwa [disjoint_iff_inter_eq_empty, ← inter_inter_distrib_left, ← not_nonempty_iff_eq_empty]
+    · rw [← inter_union_distrib_left, inter_eq_left.2 huv]
+
 /-- In a normal space a closed set that is not preconnected admits a cover by two disjoint
 open sets, each meeting it. -/
 theorem IsClosed.exists_isOpen_disjoint_of_not_isPreconnected [NormalSpace α] {s : Set α}
@@ -288,6 +330,28 @@ theorem IsClosed.exists_isOpen_disjoint_of_not_isPreconnected [NormalSpace α] {
   obtain ⟨y, hys, hyu⟩ := not_subset.1 hsu
   exact ⟨U, V, hU, hV, hUV, hsuv.trans (union_subset_union huU hvV),
     ⟨x, hxs, huU ((hsuv hxs).resolve_right hxv)⟩, ⟨y, hys, hvV ((hsuv hys).resolve_left hyu)⟩⟩
+
+/-- In an R₁ space a compact set that is not preconnected admits a cover by two disjoint open sets,
+each meeting it. -/
+theorem IsCompact.exists_isOpen_disjoint_of_not_isPreconnected [R1Space α] {s : Set α}
+    (hs : IsCompact s) (h : ¬IsPreconnected s) :
+    ∃ U V : Set α, IsOpen U ∧ IsOpen V ∧ Disjoint U V ∧ s ⊆ U ∪ V ∧
+      (s ∩ U).Nonempty ∧ (s ∩ V).Nonempty := by
+  simp only [IsPreconnected, not_forall, exists_prop] at h
+  obtain ⟨u, v, hu, hv, huv, ⟨x, hxs, hxu⟩, ⟨y, hys, hyv⟩, hsuv⟩ := h
+  -- the disjoint compact sets `s \ u` and `s \ v` have disjoint neighbourhoods
+  have hcl : closure (s \ v) ⊆ u :=
+    (hs.diff hv).closure_subset_of_isOpen hu (sdiff_subset_iff.2 (union_comm u v ▸ huv))
+  obtain ⟨U, V, hU, hV, hsU, hsV, hUV⟩ := SeparatedNhds.of_isCompact_isCompact_isClosed
+    (hs.diff hu) (hs.diff hv).closure isClosed_closure (disjoint_sdiff_left.mono_right hcl)
+  have hsV' : s \ v ⊆ V := subset_closure.trans hsV
+  refine ⟨U, V, hU, hV, hUV, fun z hz ↦ ?_, ⟨y, hys, hsU ⟨hys, fun hyu ↦ ?_⟩⟩,
+    ⟨x, hxs, hsV' ⟨hxs, fun hxv ↦ ?_⟩⟩⟩
+  · by_cases hzu : z ∈ u
+    · exact .inr (hsV' ⟨hz, fun hzv ↦ hsuv ⟨z, hz, hzu, hzv⟩⟩)
+    · exact .inl (hsU ⟨hz, hzu⟩)
+  · exact hsuv ⟨y, hys, hyu, hyv⟩
+  · exact hsuv ⟨x, hxs, hxu, hxv⟩
 
 namespace TauCeti
 
@@ -423,6 +487,35 @@ theorem IsClosedMap.isConnected_preimage {β : Type*} [TopologicalSpace β] {f :
   have hc := hr.isCoinducing.isConnected_preimage_of_isClosed hfib' isClosed_univ isConnected_univ
   rw [preimage_univ, ← connectedSpace_iff_univ] at hc
   exact isConnected_iff_connectedSpace.2 hc
+
+/-- **Preimages of preconnected sets under an open map with preconnected fibres.** If an open map
+`f` has preconnected fibres over the points of a preconnected set `s` contained in its range, then
+`f ⁻¹' s` is preconnected. No continuity is needed. This is the analogue of
+`IsClosedMap.isConnected_preimage` for open maps, and it extends Mathlib's
+`IsPreconnected.preimage_of_isOpenMap` from injective maps to maps with preconnected fibres. -/
+theorem IsOpenMap.isPreconnected_preimage {β : Type*} [TopologicalSpace β] {f : α → β}
+    {s : Set β} (ho : IsOpenMap f) (hfib : ∀ y ∈ s, IsPreconnected (f ⁻¹' {y}))
+    (hs : IsPreconnected s) (hsf : s ⊆ range f) : IsPreconnected (f ⁻¹' s) := by
+  intro u v hu hv hsuv ⟨a, has, hau⟩ ⟨b, hbs, hbv⟩
+  by_contra hne
+  -- The images of `u` and `v` are open and cover `s`, so they meet over some `f c ∈ s`.
+  obtain ⟨_, hcs, ⟨c, hcu, rfl⟩, ⟨d, hdv, hdc⟩⟩ := hs (f '' u) (f '' v) (ho u hu) (ho v hv)
+    (fun y hy ↦ by
+      obtain ⟨z, rfl⟩ := hsf hy
+      exact (hsuv hy).imp (mem_image_of_mem f) (mem_image_of_mem f))
+    ⟨f a, has, mem_image_of_mem f hau⟩ ⟨f b, hbs, mem_image_of_mem f hbv⟩
+  -- The fibre over `f c` meets both `u` and `v`, so it meets their intersection.
+  have hfs {z : α} (hz : z ∈ f ⁻¹' {f c}) : z ∈ f ⁻¹' s :=
+    preimage_mono (singleton_subset_iff.2 hcs) hz
+  obtain ⟨z, hz, hzuv⟩ := hfib _ hcs u v hu hv (fun z hz ↦ hsuv (hfs hz))
+    ⟨c, rfl, hcu⟩ ⟨d, hdc, hdv⟩
+  exact hne ⟨z, hfs hz, hzuv⟩
+
+/-- The quotient of a preconnected space by any setoid is preconnected, as the image of the
+quotient map. This is the preconnected analogue of Mathlib's `Quotient.instConnectedSpace`. -/
+instance Quotient.instPreconnectedSpace {s : Setoid α} [PreconnectedSpace α] :
+    PreconnectedSpace (Quotient s) :=
+  Quotient.mk_surjective.denseRange.preconnectedSpace continuous_quot_mk
 
 namespace TauCeti
 

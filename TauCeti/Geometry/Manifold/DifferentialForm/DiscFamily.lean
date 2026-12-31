@@ -79,8 +79,6 @@ discs, and that value is a pairing of `Θₖ` with fixed test functions.
   quantized pairings common to the discs of a submersive family in a manifold.
 * `TauCeti.continuous_integral_mul_apply_mfderiv`: the smoothed pairings of a `C¹` family of discs
   depend continuously on the parameter.
-* `TauCeti.contMDiff_orderedFlowOf_comp`: a disc moved by the flows of compactly supported fields
-  is a smooth family of discs.
 * `TauCeti.exists_forall_exists_int_eventually_eq_mul_of_orderedFlowOf`: stabilization of quantized
   pairings common to the discs obtained by flowing a smooth disc.
 
@@ -171,8 +169,8 @@ theorem exists_forall_integral_mul_apply_mfderiv_eq_sum_integral_mul_inChartAt
   have hGΩ (y : Y) : MapsTo (extChartAt I y ∘ F) (Ωc y) (Ω' y) :=
     fun x hx ↦ (extChartAt I y).map_source hx.2
   have hGs (y : Y) : ∀ x ∈ Ωc y, Surjective (fderiv ℝ (extChartAt I y ∘ F) x) := fun x hx ↦ by
-    have h := (isRegularPoint_iff_surjective_fderiv_extChartAt (x₀ := x)
-      ((hF.mdifferentiableOn (by simp)).mdifferentiableAt (Ω.isOpen.mem_nhds hx.1))
+    have h := (isRegularPoint_iff_surjective_fderiv_extChartAt 𝓘(ℝ, X × ℂ) I (x₀ := x)
+      (hF.continuousOn.continuousAt (Ω.isOpen.mem_nhds hx.1))
       (mem_chart_source _ x) (by rw [← extChartAt_source (I := I)]; exact hx.2)).1
       (isRegularPoint_iff.2 (hsurj x hx.1))
     simpa [extChartAt_model_space_eq_id] using h
@@ -249,25 +247,6 @@ theorem exists_int_eventually_eq_mul_of_contMDiffOn_of_surjective_mfderiv {ι : 
       (hlim y.val (ξ y s) (hξ y s).1 (hξ y s).2.1 (hξ y s).2.2 _)).congr' hck
   exact hconv.exists_eventually_eq_mul_intCast hint
 
-omit [FiniteDimensional ℝ X] [MeasurableSpace X] [BorelSpace X] [MeasurableSpace E]
-  [BorelSpace E] in
-/-- **Discs moved by flows form a smooth family.** Flowing a smooth disc `σ` in a
-finite-dimensional boundaryless Hausdorff manifold `Y` along finitely many smooth vector fields `V`,
-all vanishing outside one compact set, gives a smooth family of discs
-`(t, z) ↦ φ^V_t (σ z)` (`TauCeti.orderedFlowOf`). -/
-theorem contMDiff_orderedFlowOf_comp [T2Space Y] {σ : ℂ → Y} (hσ : ContMDiff 𝓘(ℝ, ℂ) I ∞ σ)
-    {d : ℕ} {V : Fin d → (y : Y) → TangentSpace I y} {C : Set Y} (hC : IsCompact C)
-    (hV : ∀ i, ContMDiff I I.tangent ∞ fun y ↦ (⟨y, V i y⟩ : TangentBundle I Y))
-    (hVC : ∀ i, ∀ y ∉ C, V i y = 0) :
-    ContMDiff 𝓘(ℝ, (Fin d → ℝ) × ℂ) I ∞ fun p : (Fin d → ℝ) × ℂ ↦ orderedFlowOf V p.1 (σ p.2) := by
-  have hc : ∀ i, IsCompleteVectorField (V i) := fun i ↦
-    isCompleteVectorField_of_isCompact_of_eq_zero_off ((hV i).of_le (by simp)) hC (hVC i)
-  have h : ContMDiff (𝓘(ℝ, Fin d → ℝ).prod 𝓘(ℝ, ℂ)) I ∞
-      fun p : (Fin d → ℝ) × ℂ ↦ orderedFlowOf V p.1 (σ p.2) :=
-    (contMDiff_orderedFlowOf_uncurry le_top hV hc).comp
-      (contMDiff_fst.prodMk (hσ.comp contMDiff_snd))
-  rwa [← modelWithCornersSelf_prod, chartedSpaceSelf_prod] at h
-
 omit [FiniteDimensional ℝ X] [MeasurableSpace X] [BorelSpace X] in
 /-- **Stabilization of quantized pairings of a disc moved by flows.** Let `σ` be a smooth disc in a
 finite-dimensional boundaryless Hausdorff manifold `Y` and `ψ` a smooth compactly supported cutoff
@@ -302,7 +281,8 @@ theorem exists_forall_exists_int_eventually_eq_mul_of_orderedFlowOf [T2Space Y] 
     exists_forall_eventually_isSubmersionAt_orderedFlowOf_comp (I := I)
       (hψc.isCompact.image hσ.continuous) isOpen_univ (subset_univ _) hσ
   set F : (Fin d → ℝ) × ℂ → Y := fun p ↦ orderedFlowOf V p.1 (σ p.2)
-  have hF : ContMDiff 𝓘(ℝ, (Fin d → ℝ) × ℂ) I ∞ F := contMDiff_orderedFlowOf_comp hσ hC hV hVC
+  have hF : ContMDiff 𝓘(ℝ, (Fin d → ℝ) × ℂ) I ∞ F :=
+    contMDiff_orderedFlowOf_comp le_top hσ hC hV hVC
   -- The open set where the family is a submersion contains `{0} × supp ψ`.
   let Ω : Opens ((Fin d → ℝ) × ℂ) :=
     ⟨interior {p | Manifold.IsSubmersionAt (𝓘(ℝ, Fin d → ℝ).prod 𝓘(ℝ, ℂ)) I ∞ F p}, isOpen_interior⟩

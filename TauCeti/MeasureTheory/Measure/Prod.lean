@@ -18,6 +18,7 @@ public import TauCeti.Analysis.Normed.Operator.LinearIsometryEquiv.Prod
 public import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
 import TauCeti.MeasureTheory.Measure.Atom
+import TauCeti.MeasureTheory.Measure.Prod.Extension
 import TauCeti.MeasureTheory.Measure.Typeclasses.NoAtoms
 
 /-!
@@ -29,7 +30,9 @@ over `x`, when `β` is finite, and symmetrically for the second marginal. Mathli
 the extended masses (`MeasureTheory.measure_preimage_fst_singleton_eq_sum`); this file states it
 for the real masses `Measure.real`. Restricting the first factor to a measurable set `s` restricts
 the product to `s ×ˢ univ` when only the second factor is s-finite
-(`MeasureTheory.Measure.restrict_prod_eq_prod_univ_of_measurableSet`). A set of zero
+(`MeasureTheory.Measure.restrict_prod_eq_prod_univ_of_measurableSet`), and symmetrically for the
+second factor (`MeasureTheory.Measure.prod_restrict_eq_univ_prod_of_measurableSet`,
+`MeasureTheory.Measure.ae_prod_restrict_iff`). A set of zero
 first-marginal mass carries no mass in any rectangle over it
 (`MeasureTheory.Measure.measure_prod_eq_zero_of_fst_eq_zero`). The graph
 `{z | z.2 = f z.1}` of a measurable function is null for `μ.prod ν` whenever `ν` gives no mass to
@@ -49,8 +52,20 @@ Projecting a measurable restriction of a product weights the first factor by the
 its vertical sections (`map_fst_restrict_prod_eq_withDensity`). Rectangle bounds also give
 finite masses of rectangles with sides of finite measure
 (`MeasureTheory.Measure.prod_prod_ne_top`), finite interval-selection masses and a
-local-finiteness criterion for projected restrictions away from an initial endpoint. A product of
-counting measures gives mass one to every point (`MeasureTheory.Measure.count_prod_count_singleton`,
+local-finiteness criterion for projected restrictions away from an initial endpoint.
+
+For any measure `μ` and a countable `ι`, the product `μ ⊗ count` with counting measure is the
+sum of the images of `μ` under the slices `x ↦ (x, i)`
+(`MeasureTheory.Measure.prod_count_eq_sum_map`), and, when singletons of `ι` are measurable,
+its restriction to `univ ×ˢ {i}` is the image under the `i`-th slice
+(`MeasureTheory.Measure.restrict_prod_count_univ_prod_singleton`).
+Hence each slice is quasi-measure-preserving
+(`MeasureTheory.quasiMeasurePreserving_prodMk_right_count`), a property holds
+`μ ⊗ count`-almost everywhere exactly when it holds on almost every point of every slice
+(`MeasureTheory.ae_prod_count_iff`), and the integral of an almost everywhere measurable
+nonnegative function is the sum of the integrals of its slices
+(`MeasureTheory.lintegral_prod_count`). A product of counting measures gives mass one to every
+point (`MeasureTheory.Measure.count_prod_count_singleton`,
 `MeasureTheory.Measure.count_prod_count_real_singleton`).
 Partitioning an arbitrary measure on `X × ι` into countable singleton slices `univ ×ˢ {i}` and
 projecting onto `X` sums back to `μ.map Prod.fst`
@@ -109,6 +124,10 @@ Finally, for a measurable map `f` into an additive group, the law of `f z.1 - f 
 `μ.prod μ` is symmetric (`MeasureTheory.Measure.map_neg_map_sub_prod_self`): swapping the two
 identical factors negates the difference.
 
+The symmetric difference of the cylinders over `s` in the first coordinate and over `t` in the
+second has `μ.prod ν`-mass `μ s * ν tᶜ + μ sᶜ * ν t`
+(`MeasureTheory.Measure.prod_symmDiff_preimage_fst_snd`).
+
 If the second factor has a negation-invariant law, negating the second coordinate exactly when
 the first satisfies a measurable predicate preserves the product measure
 (`MeasureTheory.Measure.measurePreserving_prod_skew_neg`). The reflection `(x, y) ↦ (-x, y)` of a
@@ -142,6 +161,9 @@ For a measurable relation, suppose that each forward fiber over `A` lies in `B` 
 has measure at least `a`. If each reverse fiber has measure at most `b`, then
 `a * μ A ≤ b * ν B` (`MeasureTheory.mul_measure_le_of_fiber_bounds`). The sets
 `A` and `B` need not be measurable.
+If neither factor charges points, almost every point of a subset of a closed rectangle
+`Set.Icc a b ×ˢ Set.Icc c d` lies in the open rectangle `Set.Ioo a b ×ˢ Set.Ioo c d`
+(`MeasureTheory.ae_restrict_mem_Ioo_prod_Ioo`).
 
 A product `μ.prod ν` of σ-finite measures has no atoms when `ν` has none
 (`MeasureTheory.Measure.prod.instNoAtoms_snd`): the second marginal of the product on a set of
@@ -276,6 +298,43 @@ theorem map_fst_restrict_prod_apply {α β : Type*} [MeasurableSpace α]
     restrict_apply (hs.prod MeasurableSet.univ)]
   simp only [Set.prod_inter_prod, Set.univ_inter]
 
+/-- Projecting a joint measure restricted to `u ×ˢ A` assigns mass `μ (u ×ˢ (t ∩ A))`
+to each measurable set `t` in the second coordinate. -/
+@[simp]
+theorem map_snd_restrict_prod_apply {α β : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] (μ : Measure (α × β)) (u : Set α) (A : Set β)
+    {t : Set β} (ht : MeasurableSet t) :
+    ((μ.restrict (u ×ˢ A)).map Prod.snd) t = μ (u ×ˢ (t ∩ A)) := by
+  rw [map_apply measurable_snd ht, ← Set.univ_prod,
+    restrict_apply (MeasurableSet.univ.prod ht)]
+  simp only [Set.prod_inter_prod, Set.univ_inter]
+
+/-- The first marginal of a measure finite on compact sets remains finite on compact sets
+when the second coordinate is restricted to a subset of a compact set. -/
+theorem isFiniteMeasureOnCompacts_map_fst_restrict_prod {G F : Type*}
+    [TopologicalSpace G] [MeasurableSpace G] [OpensMeasurableSpace G] [R1Space G]
+    [TopologicalSpace F] [MeasurableSpace F]
+    (μ : Measure (G × F)) [IsFiniteMeasureOnCompacts μ] {T K : Set F}
+    (hK : IsCompact K) (hTK : T ⊆ K) :
+    IsFiniteMeasureOnCompacts ((μ.restrict (Set.univ ×ˢ T)).map Prod.fst) := by
+  refine ⟨fun A hA ↦ (measure_mono subset_closure).trans_lt ?_⟩
+  rw [map_fst_restrict_prod_apply μ Set.univ T isClosed_closure.measurableSet, Set.inter_univ]
+  exact (measure_mono (Set.prod_mono Set.Subset.rfl hTK)).trans_lt
+    (hA.closure.prod hK).measure_lt_top
+
+/-- The second marginal of a measure finite on compact sets remains finite on compact sets
+when the first coordinate is restricted to a subset of a compact set. -/
+theorem isFiniteMeasureOnCompacts_map_snd_restrict_prod {G F : Type*}
+    [TopologicalSpace G] [MeasurableSpace G] [TopologicalSpace F]
+    [MeasurableSpace F] [OpensMeasurableSpace F] [R1Space F]
+    (μ : Measure (G × F)) [IsFiniteMeasureOnCompacts μ] {C L : Set G}
+    (hL : IsCompact L) (hCL : C ⊆ L) :
+    IsFiniteMeasureOnCompacts ((μ.restrict (C ×ˢ Set.univ)).map Prod.snd) := by
+  refine ⟨fun K hK ↦ (measure_mono subset_closure).trans_lt ?_⟩
+  rw [map_snd_restrict_prod_apply μ C Set.univ isClosed_closure.measurableSet, Set.inter_univ]
+  exact (measure_mono (Set.prod_mono hCL Set.Subset.rfl)).trans_lt
+    (hL.prod hK.closure).measure_lt_top
+
 /-- The mass of a rectangle under a product measure is bounded by the product of its masses,
 without measurability or s-finiteness assumptions. -/
 theorem prod_prod_le {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
@@ -298,6 +357,26 @@ theorem restrict_prod_eq_prod_univ_of_measurableSet {α β : Type*} [MeasurableS
   ext z
   by_cases hz : z.1 ∈ s <;> simp [hz]
 
+/-- Restricting the second factor of a product measure to a measurable set `t` restricts the
+product to `univ ×ˢ t`. Only the second measure needs to be s-finite. -/
+theorem prod_restrict_eq_univ_prod_of_measurableSet {α β : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] (μ : Measure α) (ν : Measure β) [SFinite ν] {t : Set β}
+    (ht : MeasurableSet t) : μ.prod (ν.restrict t) = (μ.prod ν).restrict (Set.univ ×ˢ t) := by
+  rw [← withDensity_indicator_one ht, prod_withDensity_right (measurable_one.indicator ht),
+    ← withDensity_indicator_one (MeasurableSet.univ.prod ht)]
+  congr 1
+  ext z
+  by_cases hz : z.2 ∈ t <;> simp [hz]
+
+/-- A property holds almost everywhere for `μ ⊗ ν|ₜ` exactly when it holds for `μ ⊗ ν`-almost every
+point whose second coordinate lies in the measurable set `t`. -/
+theorem ae_prod_restrict_iff {α β : Type*} [MeasurableSpace α] [MeasurableSpace β] {μ : Measure α}
+    {ν : Measure β} [SFinite ν] {t : Set β} (ht : MeasurableSet t) {p : α × β → Prop} :
+    (∀ᵐ z ∂μ.prod (ν.restrict t), p z) ↔ ∀ᵐ z ∂μ.prod ν, z.2 ∈ t → p z := by
+  rw [prod_restrict_eq_univ_prod_of_measurableSet μ ν ht,
+    ae_restrict_iff' (MeasurableSet.univ.prod ht)]
+  simp
+
 /-- A rectangle whose sides have finite measure has finite product mass, without measurability or
 s-finiteness assumptions. -/
 theorem prod_prod_ne_top {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
@@ -319,6 +398,40 @@ theorem count_prod_count_real_singleton {α β : Type*} [MeasurableSpace α]
     [MeasurableSingletonClass α] [MeasurableSpace β] [MeasurableSingletonClass β] [Countable β]
     (z : α × β) : ((count : Measure α).prod (count : Measure β)).real {z} = 1 := by
   rw [measureReal_def, count_prod_count_singleton, ENNReal.toReal_one]
+
+/-- **Slices of a product with counting measure.** For any measure `μ` and a countable `ι`,
+`μ ⊗ count` is the sum over `i` of the images of `μ` under the slices `x ↦ (x, i)`. -/
+theorem prod_count_eq_sum_map {α ι : Type*} [MeasurableSpace α] [MeasurableSpace ι] [Countable ι]
+    (μ : Measure α) :
+    μ.prod (count : Measure ι) = sum fun i ↦ μ.map fun x ↦ (x, i) := by
+  rw [count, prod_sum_right]
+  simp_rw [prod_dirac_eq_map]
+
+/-- The image of `μ` under the slice `x ↦ (x, i)` is dominated by `μ ⊗ count`. -/
+theorem map_prodMk_right_le_prod_count {α ι : Type*} [MeasurableSpace α] [MeasurableSpace ι]
+    [Countable ι] (μ : Measure α) (i : ι) :
+    μ.map (fun x ↦ (x, i)) ≤ μ.prod (count : Measure ι) := by
+  rw [prod_count_eq_sum_map]
+  exact le_sum (fun i ↦ μ.map fun x ↦ (x, i)) i
+
+/-- Restricting `μ ⊗ count` to the slice `univ ×ˢ {i}` gives the image of `μ` under
+`x ↦ (x, i)`. -/
+theorem restrict_prod_count_univ_prod_singleton {α ι : Type*} [MeasurableSpace α]
+    [MeasurableSpace ι] [Countable ι] [MeasurableSingletonClass ι] (μ : Measure α) (i : ι) :
+    (μ.prod (count : Measure ι)).restrict (Set.univ ×ˢ {i}) = μ.map fun x ↦ (x, i) := by
+  have hs : MeasurableSet (Set.univ ×ˢ {i} : Set (α × ι)) :=
+    MeasurableSet.univ.prod (measurableSet_singleton i)
+  ext t ht
+  rw [restrict_apply ht, prod_count_eq_sum_map, Measure.sum_apply _ (ht.inter hs),
+    tsum_eq_single i fun j hj ↦ ?_, map_apply measurable_prodMk_right (ht.inter hs),
+    map_apply measurable_prodMk_right ht]
+  · congr 1
+    ext x
+    simp
+  · rw [map_apply measurable_prodMk_right (ht.inter hs)]
+    convert measure_empty (μ := μ)
+    ext x
+    simp [hj]
 
 /-- A bounded right-closed interval paired with a finite-mass selection has finite product
 mass when the first measure is locally finite. The second measure need not be s-finite. -/
@@ -655,6 +768,26 @@ theorem measure_symmDiff_preimage_swap_of_preimage_swap_eq {X : Type*} [Measurab
       (measurePreserving_swap (μ := μ) (ν := μ)).measure_preimage_emb
         MeasurableEquiv.prodComm.measurableEmbedding _
 
+open scoped symmDiff in
+/-- For an s-finite measure `ν`, the `μ.prod ν`-mass of the symmetric difference of the cylinders
+over `s` in the first coordinate and over `t` in the second is `μ s * ν tᶜ + μ sᶜ * ν t`. Only `s`
+needs to be null measurable. -/
+theorem prod_symmDiff_preimage_fst_snd {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    (μ : Measure α) (ν : Measure β) [SFinite ν] {s : Set α} (hs : NullMeasurableSet s μ)
+    (t : Set β) :
+    (μ.prod ν) ((Prod.fst ⁻¹' s) ∆ (Prod.snd ⁻¹' t)) = μ s * ν tᶜ + μ sᶜ * ν t := by
+  have hinter : (Prod.fst ⁻¹' s) ∆ (Prod.snd ⁻¹' t) ∩ Prod.fst ⁻¹' s = s ×ˢ tᶜ := by
+    ext p
+    simp only [Set.mem_symmDiff, Set.mem_inter_iff, Set.mem_preimage, Set.mem_prod,
+      Set.mem_compl_iff]
+    tauto
+  have hdiff : (Prod.fst ⁻¹' s) ∆ (Prod.snd ⁻¹' t) \ Prod.fst ⁻¹' s = sᶜ ×ˢ t := by
+    ext p
+    simp only [Set.mem_symmDiff, Set.mem_sdiff, Set.mem_preimage, Set.mem_prod, Set.mem_compl_iff]
+    tauto
+  rw [← measure_inter_add_sdiff₀ _ (hs.preimage quasiMeasurePreserving_fst), hinter, hdiff,
+    prod_prod, prod_prod]
+
 /-- If a randomization `f` realizes a nonzero finite law, its noise is a probability measure. -/
 theorem isProbabilityMeasure_of_map_prod_eq {Ω β δ ξ : Type*} [MeasurableSpace Ω]
     [MeasurableSpace β] [MeasurableSpace δ] [MeasurableSpace ξ] {μ : Measure Ω} [IsFiniteMeasure μ]
@@ -741,6 +874,33 @@ theorem Measure.quasiMeasurePreserving_prodMap_fst_fst {α β γ δ : Type*} [Me
   ⟨(measurable_fst.prodMap measurable_fst).aemeasurable, by
     rw [Measure.map_prodMap_fst_fst]
     exact Measure.smul_absolutelyContinuous⟩
+
+/-- The slice `x ↦ (x, i)` is quasi-measure-preserving from `μ` to `μ ⊗ count`. -/
+theorem quasiMeasurePreserving_prodMk_right_count {α ι : Type*} [MeasurableSpace α]
+    [MeasurableSpace ι] [Countable ι] (μ : Measure α) (i : ι) :
+    QuasiMeasurePreserving (fun x ↦ (x, i)) μ (μ.prod (Measure.count : Measure ι)) :=
+  ⟨measurable_prodMk_right.aemeasurable,
+    Measure.absolutelyContinuous_of_le (Measure.map_prodMk_right_le_prod_count μ i)⟩
+
+/-- A property holds `μ ⊗ count`-almost everywhere exactly when it holds `μ`-almost everywhere on
+every slice. -/
+theorem ae_prod_count_iff {α ι : Type*} [MeasurableSpace α] [MeasurableSpace ι] [Countable ι]
+    {μ : Measure α} {P : α × ι → Prop} :
+    (∀ᵐ z ∂μ.prod (Measure.count : Measure ι), P z) ↔ ∀ i, ∀ᵐ x ∂μ, P (x, i) :=
+  ⟨fun h i ↦ (quasiMeasurePreserving_prodMk_right_count μ i).ae h, fun h ↦
+    (Measure.quasiMeasurePreserving_fst.ae (ae_all_iff.2 h)).mono fun z hz ↦ hz z.2⟩
+
+/-- **Tonelli for a countable counting measure.** The integral over `μ ⊗ count` of an almost
+everywhere measurable function `f : α × ι → ℝ≥0∞` is the sum over `i` of the integrals of its
+slices. -/
+theorem lintegral_prod_count {α ι : Type*} [MeasurableSpace α] [MeasurableSpace ι] [Countable ι]
+    {μ : Measure α} {f : α × ι → ℝ≥0∞}
+    (hf : AEMeasurable f (μ.prod (Measure.count : Measure ι))) :
+    ∫⁻ z, f z ∂μ.prod (Measure.count : Measure ι) = ∑' i, ∫⁻ x, f (x, i) ∂μ := by
+  rw [Measure.prod_count_eq_sum_map, lintegral_sum_measure]
+  exact tsum_congr fun i ↦ lintegral_map'
+    (hf.mono_measure (Measure.map_prodMk_right_le_prod_count μ i))
+    measurable_prodMk_right.aemeasurable
 
 /-- Exchanging the first two factors of a triple product `(a, (b, c)) ↦ (b, (a, c))` carries
 `μ.prod (ν.prod ξ)` to `ν.prod (μ.prod ξ)`. Only the two exchanged measures need to be s-finite. -/
@@ -1012,5 +1172,20 @@ theorem mul_measure_le_of_fiber_bounds {α β : Type*} [MeasurableSpace α] [Mea
         have hz : (fun u ↦ (u, v)) ⁻¹' T = ∅ :=
           Set.eq_empty_of_forall_notMem fun _ h ↦ hv h.2
         simp [hz]
+
+/-- If neither measure charges points, almost every point of a subset of a closed rectangle lies in
+the open rectangle. -/
+theorem ae_restrict_mem_Ioo_prod_Ioo {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    [TopologicalSpace α] [PartialOrder α] [OrderClosedTopology α] [OpensMeasurableSpace α]
+    [TopologicalSpace β] [PartialOrder β] [OrderClosedTopology β] [OpensMeasurableSpace β]
+    {μ : Measure α} {ν : Measure β} [NullSingletonClass μ] [NullSingletonClass ν]
+    {s : Set (α × β)} {a b : α} {c d : β} (hs : s ⊆ Set.Icc a b ×ˢ Set.Icc c d) :
+    ∀ᵐ p ∂(μ.prod ν).restrict s, p ∈ Set.Ioo a b ×ˢ Set.Ioo c d := by
+  have h : Set.Ioo a b ×ˢ Set.Ioo c d =ᵐ[μ.prod ν] Set.Icc a b ×ˢ Set.Icc c d :=
+    Measure.set_prod_ae_eq Ioo_ae_eq_Icc Ioo_ae_eq_Icc
+  refine ae_restrict_of_ae_restrict_of_subset hs ?_
+  filter_upwards [ae_restrict_of_ae h.mem_iff,
+    ae_restrict_mem (measurableSet_Icc.prod measurableSet_Icc)] with p hp hpI
+  exact hp.mpr hpI
 
 end MeasureTheory

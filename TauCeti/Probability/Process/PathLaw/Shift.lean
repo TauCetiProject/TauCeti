@@ -9,7 +9,9 @@ public import TauCeti.Probability.Process.PathLaw.Basic
 public import Mathlib.Probability.IdentDistrib
 public import Mathlib.Probability.Process.HittingTime
 public import Mathlib.Dynamics.BirkhoffSum.Average
-import Mathlib.Dynamics.FixedPoints.Basic
+import TauCeti.Probability.Process.HittingTime.Basic
+import TauCeti.Probability.Process.HittingTime.Shift
+import TauCeti.Probability.Process.StoppedValue.Basic
 
 /-!
 # Path-space reindexing and iterates of the one-sided shift
@@ -18,7 +20,7 @@ This file records the elementary path-space API for iterating the one-sided shif
 `TauCeti.Probability.shift`: the shift-invariant σ-algebra on path space is built on them, as are
 comparisons of finite-dimensional path laws after discarding an initial block. Under the action
 of the iterates of the shift, `n` reindexes coordinates by `k ↦ k + n`
-(`iterateMulAct_shift_smul_eq_comp`).
+(`iterateMulAct_shift_smul_eq_comp`). Every iterate is surjective (`shift_iterate_surjective`).
 
 It also records how *shift-fixed sets* behave under time reindexing:
 `preimage_reindex_eq_of_preimage_shift_eq_of_eventually_add` shows that a reindexing which is
@@ -32,6 +34,9 @@ Partial sums of a path split along the shift (`sum_range_add_eq_add_sum_shift_it
 over the first `j + k` coordinates is the sum over the first `j` plus the sum over the first `k`
 coordinates of the path shifted `j` times. So the two partial sums of the path agree when the
 shifted one vanishes, and only then in a cancellative monoid (`sum_range_add_eq_left_iff`).
+Likewise, in a monoid that need not be commutative, the ordered product of the first `j + k`
+coordinates is the ordered product of the first `j` times that of the first `k` coordinates of the
+path shifted `j` times (`prod_ofFn_add_eq_mul_prod_shift_iterate`).
 
 Along the shift, the Birkhoff average of an observable of the coordinate `r` is the average of
 that observable over the coordinates `r, r + 1, …` (`birkhoffAverage_shift_comp_eval`).
@@ -43,7 +48,15 @@ Hitting times of the coordinate process commute with the shift up to a delay of 
 entrance after time `m + 1` is entrance after time `m` by the shifted path, plus one
 (`hittingAfter_coord_succ`). This is the pathwise identity behind first-step analysis of Markov
 chains. Its iterate `hittingAfter_coord_add` compares entrance after time `m + n` with entrance
-after time `m` by the path seen from time `n`, as strong Markov arguments need.
+after time `m` by the path seen from time `n`, as strong Markov arguments need. In particular, a
+path that does not enter `s` at a time in `[m, m + n)` enters it after time `m` at time `n` plus the
+entrance time after time `m` of the path seen from time `n`
+(`hittingAfter_eq_hittingAfter_shift_iterate_add`).
+
+A path can be restarted at a random time `τ` over and over. For a measurable `τ`, the states and
+times of all the restarts are jointly measurable (`measurable_prodMk_iterate_stoppedValue`). When
+the first `k` of these times are finite, the `k`-th restarted path is the path seen from their sum,
+by the general `MeasureTheory.iterate_stoppedValue_iterate`.
 
 The shift-specialized statements reuse the general time-reindexing path-law lemmas
 (`measurable_reindex`, `map_reindex_pathLaw`, `map_reindex_prefixProj_pathLaw`) from
@@ -74,6 +87,12 @@ theorem shift_iterate_apply (n k : ℕ) (x : ℕ → α) :
       rw [Function.iterate_succ_apply]
       simpa [shift_apply, Nat.add_assoc] using ih k (shift α x)
 
+omit [MeasurableSpace α] in
+/-- Every iterate of the one-sided shift is surjective: any path is the future, from time `n` on,
+of some path. -/
+theorem shift_iterate_surjective (n : ℕ) : Function.Surjective ((shift α)^[n]) :=
+  fun y => ⟨fun k => y (k - n), funext fun k => by simp⟩
+
 /-- The partial sum of `ω` over `range (j + k)` is the partial sum over `range j` plus the
 partial sum over `range k` of `ω` shifted `j` times. -/
 theorem sum_range_add_eq_add_sum_shift_iterate {G : Type*} [AddCommMonoid G] (ω : ℕ → G) (j k : ℕ) :
@@ -95,6 +114,16 @@ theorem sum_range_add_eq_left_iff {G : Type*} [AddCancelCommMonoid G] {ω : ℕ 
     ∑ i ∈ Finset.range (j + k), ω i = ∑ i ∈ Finset.range j, ω i ↔
       ∑ i ∈ Finset.range k, (shift G)^[j] ω i = 0 := by
   rw [sum_range_add_eq_add_sum_shift_iterate, add_eq_left]
+
+/-- The ordered product of the first `j + k` coordinates of `ω` is the ordered product of the first
+`j` coordinates times the ordered product of the first `k` coordinates of `ω` shifted `j` times.
+The monoid need not be commutative. -/
+theorem prod_ofFn_add_eq_mul_prod_shift_iterate {G : Type*} [Monoid G] (ω : ℕ → G) (j k : ℕ) :
+    (List.ofFn fun i : Fin (j + k) => ω i).prod =
+      (List.ofFn fun i : Fin j => ω i).prod *
+        (List.ofFn fun i : Fin k => (shift G)^[j] ω i).prod := by
+  simp only [List.ofFn_add, List.prod_append, shift_iterate_apply, Fin.val_castLE,
+    Fin.val_natAdd, add_comm _ j]
 
 omit [MeasurableSpace α] in
 /-- The `n`th shift iterate is the coordinate reindexing `k ↦ k + n`. -/
@@ -277,22 +306,7 @@ by one step, delayed by one step. Both sides are `⊤` when the path never enter
 `m + 1`. -/
 theorem hittingAfter_coord_succ (s : Set α) (m : ℕ) (x : ℕ → α) :
     Function.hittingAfter x s (m + 1) = Function.hittingAfter (shift α x) s m + 1 := by
-  refine eq_of_forall_ge_iff fun c => ?_
-  induction c using WithTop.recTopCoe with
-  | top => simp
-  | coe i =>
-    rw [Function.hittingAfter_le_iff]
-    cases i with
-    | zero =>
-      simp only [Set.mem_Icc, nonpos_iff_eq_zero]
-      refine ⟨fun ⟨_, hj, _⟩ => absurd (hj.1.trans_eq hj.2) m.not_succ_le_zero,
-        fun h => absurd h (not_le.2 (lt_of_lt_of_le (by simp) le_add_self))⟩
-    | succ i =>
-      rw [WithTop.coe_add, WithTop.coe_one, WithTop.add_le_add_iff_right WithTop.one_ne_top,
-        Function.hittingAfter_le_iff]
-      refine ⟨fun ⟨j, hj, hjs⟩ => ⟨j - 1, ⟨by grind, by grind⟩, ?_⟩,
-        fun ⟨j, hj, hjs⟩ => ⟨j + 1, ⟨by grind, by grind⟩, hjs⟩⟩
-      rwa [shift_apply, Nat.sub_add_cancel (by grind)]
+  rw [funext (shift_apply x), ← WithTop.coe_one, Function.hittingAfter_add]
 
 omit [MeasurableSpace α] in
 /-- Entrance into `s` after time `m + n` by a path is entrance after time `m` by the path seen
@@ -300,11 +314,27 @@ from time `n`, delayed by `n` steps. Both sides are `⊤` when the path never en
 `m + n`. -/
 theorem hittingAfter_coord_add (s : Set α) (m n : ℕ) (x : ℕ → α) :
     Function.hittingAfter x s (m + n) = Function.hittingAfter ((shift α)^[n] x) s m + n := by
-  induction n generalizing x with
-  | zero => simp
-  | succ n ih =>
-    rw [← add_assoc, hittingAfter_coord_succ, ih, Function.iterate_succ_apply, Nat.cast_succ,
-      add_assoc]
+  rw [funext (shift_iterate_apply n · x), Nat.cast_withTop, Function.hittingAfter_add]
+
+omit [MeasurableSpace α] in
+/-- If a path does not enter `s` at a time in `[m, m + n)`, then its entrance time into `s` after
+time `m` is that of the path seen from time `n`, plus `n`. -/
+theorem hittingAfter_eq_hittingAfter_shift_iterate_add {s : Set α} {x : ℕ → α} {m n : ℕ}
+    (hn : ((m + n : ℕ) : WithTop ℕ) ≤ Function.hittingAfter x s m) :
+    Function.hittingAfter x s m = Function.hittingAfter ((shift α)^[n] x) s m + n := by
+  rw [← hittingAfter_coord_add,
+    Function.hittingAfter_eq_of_le_hittingAfter (Nat.le_add_right m n) hn]
+
+/-- The states and the times of the iterated restarts of a path at a measurable time `τ` are
+jointly measurable functions of the path. An infinite time is read as `0`. -/
+theorem measurable_prodMk_iterate_stoppedValue {τ : (ℕ → α) → WithTop ℕ} (hτ : Measurable τ) :
+    Measurable fun ω => (fun k => (stoppedValue (fun n => (shift α)^[n]) τ)^[k] ω 0,
+      fun k => (τ ((stoppedValue (fun n => (shift α)^[n]) τ)^[k] ω)).untopD 0) := by
+  have hθ : Measurable (stoppedValue (fun n => (shift α)^[n]) τ) :=
+    measurable_stoppedValue_of_countable (fun n => measurable_shift_iterate n) hτ
+  exact (Measurable.of_eval fun k => (measurable_pi_apply 0).comp (hθ.iterate k)).prodMk
+    (.of_eval fun k => (Measurable.of_discrete (f := fun t : WithTop ℕ => t.untopD 0)).comp
+      (hτ.comp (hθ.iterate k)))
 
 end Probability
 

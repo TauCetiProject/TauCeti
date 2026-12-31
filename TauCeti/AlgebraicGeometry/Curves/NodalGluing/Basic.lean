@@ -460,6 +460,14 @@ theorem Marking.mem_specialPoints_iff {L : Type*} {m : Marking d L} {i : ι} {x 
   Iff.rfl
 
 variable {d} in
+/-- With finitely many flag pairs and marks, every component carries finitely many special
+points. -/
+theorem Marking.finite_specialPoints [Finite Flag] {L : Type*} [Finite L] (m : Marking d L)
+    (i : ι) : (m.specialPoints i).Finite :=
+  Set.Finite.preimage sigma_mk_injective.injOn
+    ((flagPointSet_finite d).union (finite_range m.point))
+
+variable {d} in
 /-- The marks of `m` relabelled along an embedding `e : L' ↪ L` of labels: the mark `l` is the
 mark `e l` of `m`. Forgetting the mark `none` of marks labelled by `Option L` is relabelling along
 `Function.Embedding.some`. -/

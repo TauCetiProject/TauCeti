@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.TopologicalCombinatorics.Cells
+import TauCeti.Algebra.Order.Antidiag.Pi
 import TauCeti.Data.Fin.Tuple.Spacing
 import Mathlib.Data.Fin.Tuple.Sort
 
 /-!
-# Counting Kuhn cells
+# Counting Kuhn cells and grid points
 
 The `N`-th staircase subdivision of the `n`-simplex has `N ^ n` cells. In cumulative
 coordinates, a cell is a weakly increasing vector in `[0, N)` together with a step order
@@ -20,6 +21,9 @@ the cumulative coordinates and the step order, proving `card_kuhnCells`.
 
 The membership criterion `mem_kuhnCells_iff_prefixSum` also tests whether a proposed
 staircase extension of a face stays inside the simplex.
+
+The grid itself has `(N + n).choose n` points (`card_simplexGrid`): they are the ways to write `N`
+as an ordered sum of `n + 1` natural numbers.
 
 The subdivision is due to H. W. Kuhn, *Some combinatorial lemmas in topology* (1960).
 The counting argument is adapted from the unmerged TauCetiProject/TauCeti#56844, using
@@ -48,13 +52,7 @@ private def kuhnCellOfWord {n : ℕ} (N : ℕ) (f : Fin n → ℤ) :
 private theorem prefixSum_kuhnCellOfWord_castSucc {n : ℕ} (N : ℕ) (f : Fin n → ℤ)
     (i : Fin n) :
     prefixSum (i.val + 1) (kuhnCellOfWord N f).1 = f (Tuple.sort f i) := by
-  have hfilter : univ.filter (fun j : Fin (n + 1) => j.val < i.val + 1) =
-      Iic i.castSucc := by
-    simpa only [Nat.lt_succ_iff, Fin.le_iff_val_le_val, Fin.val_castSucc] using
-      (filter_ge_eq_Iic (a := i.castSucc))
-  simpa only [kuhnCellOfWord, prefixSum_def, hfilter, Fin.snoc_castSucc,
-    Function.comp_apply, sub_zero] using
-    sum_Iic_tupleSpacings (0 : ℤ) N (f ∘ Tuple.sort f) i.castSucc
+  simp [kuhnCellOfWord]
 
 private theorem kuhnCellOfWord_mem {n N : ℕ} {f : Fin n → ℤ}
     (hf : f ∈ Fintype.piFinset (fun _ : Fin n ↦ Ico (0 : ℤ) (N : ℤ))) :
@@ -99,17 +97,10 @@ private theorem kuhnCellOfWord_kuhnCellWord {n N : ℕ}
       rw [← congrFun hword i, ← congrFun hword j, Function.comp_apply, Function.comp_apply]
       exact heq
     exact Fin.rev_le_rev.mpr (ht hij hbase).le
-  refine Prod.ext (eq_of_forall_prefixSum_eq fun k ↦ ?_) ?_
-  · cases k with
-    | zero => simp
-    | succ k =>
-      by_cases hk : k < n
-      · let i : Fin n := ⟨k, hk⟩
-        rw [prefixSum_kuhnCellOfWord_castSucc N (kuhnCellWord (v, σ)) i, ← hπ]
-        exact congrFun hword i
-      · rw [prefixSum_of_le (by omega : n + 1 ≤ k + 1),
-          prefixSum_of_le (by omega : n + 1 ≤ k + 1), hsum]
-        simp [kuhnCellOfWord]
+  refine Prod.ext (eq_of_sum_eq_of_forall_prefixSum_eq (by simp [kuhnCellOfWord, hsum])
+    fun i ↦ ?_) ?_
+  · rw [prefixSum_kuhnCellOfWord_castSucc, ← hπ]
+    exact congrFun hword i
   · ext i
     simp [kuhnCellOfWord, ← hπ, π]
 
@@ -121,5 +112,21 @@ private theorem kuhnCellOfWord_kuhnCellWord {n N : ℕ}
         (fun _ ↦ kuhnCellWord_mem) (fun _ ↦ kuhnCellOfWord_mem)
         (fun _ ↦ kuhnCellOfWord_kuhnCellWord) (fun f _ ↦ kuhnCellWord_kuhnCellOfWord N f)
     _ = N ^ n := by simp
+
+/-- The grid of the `N`-th subdivision of the `n`-simplex has `(N + n).choose n` points. -/
+@[simp] theorem card_simplexGrid (n N : ℕ) : (simplexGrid n N).card = (N + n).choose n := by
+  -- the grid points are the functions `Fin (n + 1) → ℕ` with sum `N`, cast to `ℤ`
+  have h : simplexGrid n N = (piAntidiag univ N).image fun f => ((↑) : ℕ → ℤ) ∘ f := by
+    ext x
+    simp only [mem_simplexGrid, mem_image, mem_piAntidiag, mem_univ, implies_true, and_true]
+    constructor
+    · rintro ⟨hx, hsum⟩
+      lift x to Fin (n + 1) → ℕ using hx
+      exact ⟨x, by simpa [← Nat.cast_sum] using hsum, rfl⟩
+    · rintro ⟨f, rfl, rfl⟩
+      simp
+  rw [h, card_image_of_injective _ (Nat.cast_injective (R := ℤ)).comp_left,
+    card_piAntidiag_nat_eq_choose, card_fin, Nat.add_right_comm, Nat.add_sub_cancel, Nat.add_comm n,
+    Nat.choose_symm_add]
 
 end TauCeti.TopologicalCombinatorics

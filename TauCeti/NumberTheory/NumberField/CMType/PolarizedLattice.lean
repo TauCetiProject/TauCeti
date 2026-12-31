@@ -11,8 +11,10 @@ public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
 public import Mathlib.RingTheory.Trace.Basic
 public import TauCeti.Algebra.Module.Lattice
 public import TauCeti.Algebra.Module.Submodule.Pointwise
+public import TauCeti.NumberTheory.NumberField.CMType.PeriodMap
 public import TauCeti.NumberTheory.NumberField.CMType.RealTensor
 public import TauCeti.NumberTheory.NumberField.CMType.Reflex.Basic
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # Polarized CM lattices
@@ -61,8 +63,13 @@ these homotheties, and they preserve principality.
   `E_{ξ / (u conj u)}` is `u I^#`.
 * `TauCeti.nondegenerate_traceRiemannForm`: `E_ξ` is nondegenerate for a unit `ξ` of an étale
   algebra.
+* `TauCeti.CMType.algebraMap_trace_mul_star_dotProduct_mulVec`: the trace form of a matrix `A`
+  over `E` in the coordinates of `Φ`, `Tr_{E/ℚ}(ξ zᴴ A y) = ∑_{φ ∈ Φ} 2 Re(φ(ξ) φ(z)ᴴ φ(A) φ(y))`
+  for `y, z ∈ Eⁿ`.
 * `TauCeti.CMType.baseChange_traceRiemannForm_apply`: the real scalar extension of `E_ξ` in the
   coordinates of `Φ`.
+* `TauCeti.CMType.baseChange_traceRiemannForm_complexScalarHom_mul_mul`:
+  `E_ξ(z u, z v) = |z|² E_ξ(u, v)` for the complex scalars defined by `Φ`.
 * `TauCeti.CMType.forall_pos_baseChange_traceRiemannForm_iff`: `E_ξ(u, J u) > 0` for all `u ≠ 0`
   if and only if `Im φ(ξ) > 0` for all `φ ∈ Φ`.
 * `TauCeti.CMType.PolarizedLattice.isPrincipallyPolarized_smul_iff`: homothety preserves
@@ -199,6 +206,25 @@ theorem algebraMap_traceRiemannForm_apply (Φ : CMType E)
     ← finsum_set_coe_eq_finsum_mem]
   simp only [map_mul, hstar, ← SetLike.coe_sort_coe]
 
+open Matrix in
+/-- **The trace form of a matrix through a CM type**: if every complex embedding of `E` carries the
+conjugation of `E` to complex conjugation, then for `ξ ∈ E`, a matrix `A` over `E` and
+`y, z ∈ Eⁿ`, `Tr_{E/ℚ}(ξ zᴴ A y) = ∑_{φ ∈ Φ} 2 Re(φ(ξ) φ(z)ᴴ φ(A) φ(y))`. -/
+theorem algebraMap_trace_mul_star_dotProduct_mulVec {n : Type*} [Fintype n] (Φ : CMType E)
+    (hstar : ∀ (φ : E →+* ℂ) (x : E), φ (star x) = conj (φ x)) (ξ : E) (A : Matrix n n E)
+    (y z : n → E) :
+    algebraMap ℚ ℝ (Algebra.trace ℚ E (ξ * (star z ⬝ᵥ A *ᵥ y))) =
+      ∑ᶠ φ : Φ, 2 * ((φ : E →+* ℂ) ξ *
+        (star (Φ.vecEmbedding z φ) ⬝ᵥ A.map φ *ᵥ Φ.vecEmbedding y φ)).re := by
+  have := Fintype.ofFinite Φ
+  rw [algebraMap_trace_eq_two_mul_re_typeTrace Φ, typeTrace_apply, ← finsum_set_coe_eq_finsum_mem]
+  simp only [← SetLike.coe_sort_coe]
+  rw [finsum_eq_sum_of_fintype, finsum_eq_sum_of_fintype, Complex.re_sum, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun φ _ ↦ ?_
+  have hy : Φ.vecEmbedding y φ = (φ : E →+* ℂ) ∘ y := funext (vecEmbedding_apply y φ)
+  have hz : star (Φ.vecEmbedding z φ) = (φ : E →+* ℂ) ∘ star z := funext fun i ↦ by simp [hstar]
+  rw [hy, hz, map_mul, RingHom.map_dotProduct_mulVec]
+
 /-- **The real Riemann form in the coordinates of a CM type.** Under the type coordinates
 `ℝ ⊗[ℚ] E ≅ ℂ^Φ`, the real scalar extension of `E_ξ` is
 `E_ξ(u, v) = 2 Re ∑_{φ ∈ Φ} φ(ξ) u_φ conj v_φ`. -/
@@ -230,6 +256,21 @@ theorem baseChange_traceRiemannForm_apply (Φ : CMType E)
         ring
       simp only [this, ← Finset.mul_sum, Complex.re_ofReal_mul]
       ring
+
+/-- The complex scalars defined by `Φ` are similitudes of the real Riemann form:
+`E_ξ(z u, z v) = |z|² E_ξ(u, v)`. In particular `E_ξ` is invariant under the complex structure of
+`Φ`. -/
+theorem baseChange_traceRiemannForm_complexScalarHom_mul_mul (Φ : CMType E)
+    (hstar : ∀ (φ : E →+* ℂ) (x : E), φ (star x) = conj (φ x)) (ξ : E) (z : ℂ) (u v : ℝ ⊗[ℚ] E) :
+    (traceRiemannForm ξ).baseChange ℝ (Φ.complexScalarHom z * u) (Φ.complexScalarHom z * v) =
+      Complex.normSq z * (traceRiemannForm ξ).baseChange ℝ u v := by
+  have := Fintype.ofFinite Φ
+  simp only [baseChange_traceRiemannForm_apply Φ hstar, finsum_eq_sum_of_fintype]
+  rw [mul_left_comm, ← Complex.re_ofReal_mul (Complex.normSq z), Finset.mul_sum]
+  refine congrArg (fun w : ℂ ↦ 2 * w.re) (Finset.sum_congr rfl fun φ _ ↦ ?_)
+  simp only [map_mul, realTensorEquiv_complexScalarHom, Pi.mul_apply,
+    Complex.normSq_eq_conj_mul_self]
+  ring
 
 /-- The real Riemann form evaluated on a vector and its image under the complex structure of
 `Φ`: `E_ξ(u, J u) = 2 ∑_{φ ∈ Φ} Im φ(ξ) |u_φ|²`, where `J u = i u` in the type coordinates. -/

@@ -336,7 +336,7 @@ most one, every solution `w ∈ H¹₀` on the annulus of `-div (b ∇w) = f - d
 (`TauCeti.exists_affineIsometryEquiv_graph_of_mem_frontier_annulus`), so this is the global
 estimate on a domain with `C^{1,α}` boundary. -/
 private theorem exists_ae_norm_gradient_le {α β : ℝ≥0} (hβ : 0 < β) (hβ1 : β < 1) (hβα : β ≤ α)
-    (hα1 : α ≤ 1) {q : ℝ≥0∞} (hq : 2 ≤ q) (hβq : (β : ℝ) ≤ 1 - ((n : ℝ) + 1) / q.toReal)
+    (hα1 : α ≤ 1) {q : ℝ≥0∞} (hq : q ≠ 0) (hβq : (β : ℝ) ≤ 1 - ((n : ℝ) + 1) / q.toReal)
     (lam Lam : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {w : W1p0 volume (unitAnnulus (n := n)) 2}
       {b : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {G : E → E} {f : E → ℝ} {Kb KG : ℝ≥0},
@@ -355,9 +355,10 @@ private theorem exists_ae_norm_gradient_le {α β : ℝ≥0} (hβ : 0 < β) (hβ
   obtain ⟨C, hC, H⟩ := exists_holderOnWith_gradient_closure_of_isBounded hβ hβ1 hβα hq hβq
     (Ω := unitAnnulus (n := n)) (isBounded_ball.subset unitAnnulus_subset_ball)
     (fun x hx => by
+      have : Fact (Module.finrank ℝ E = n + 1) := ⟨finrank_euclideanSpace_fin⟩
       rw [coe_unitAnnulus] at hx
       simpa only [← SetLike.mem_coe, coe_unitAnnulus] using
-        exists_affineIsometryEquiv_graph_of_mem_frontier_annulus (by norm_num) (by norm_num) hx
+        exists_affineIsometryEquiv_graph_of_mem_frontier_annulus (F := E) (n := n) (by norm_num) hx
           hα1) lam Lam 1
   refine ⟨C, hC, fun {w b G f Kb KG} hb hbh hKb hG hf hw => ?_⟩
   obtain ⟨g, hg, -, hgb⟩ := H (hb.mono_set closure_unitAnnulus_subset)
@@ -421,7 +422,7 @@ private theorem exists_correction (ν : E) (hν : ‖ν‖ = 1) {α : ℝ≥0} (
   have hβ : 0 < β := lt_min hα (by norm_num)
   have hβ1 : β < 1 := (min_le_right _ _).trans_lt (by norm_num)
   obtain ⟨κ', hκ', H⟩ := exists_ae_norm_gradient_le (n := n) hβ hβ1 (min_le_left _ _) hα1
-    (q := ⊤) le_top (by simp [hβ1.le]) lam Lam
+    (q := ⊤) ENNReal.top_ne_zero (by simp [hβ1.le]) lam Lam
   -- The volume factor in the `L²` bound of the correction field.
   set V : ℝ := (measureUnivNNReal (volume.restrict (unitAnnulus (n := n) : Set E)) : ℝ) ^
     ((2 : ℝ≥0∞).toReal⁻¹)
@@ -616,12 +617,13 @@ private theorem exists_drift_correction {α : ℝ≥0} (hα : 0 < α)
     (NNReal.coe_le_coe.2 (min_le_right _ _)).trans (Real.coe_toNNReal _ hδ.le).le
   -- Morrey's `C^{1,β}` estimate on the annulus, which has smooth boundary.
   obtain ⟨κ', hκ', H⟩ := exists_holderOnWith_gradient_closure_of_isBounded_of_morreyNormPow_le
-    hβ (min_le_left _ _) hα1 hq2.le hβq (Ω := unitAnnulus (n := n))
+    hβ (min_le_left _ _) hα1 (two_pos.trans hq2).ne' hβq (Ω := unitAnnulus (n := n))
     (isBounded_ball.subset unitAnnulus_subset_ball)
     (fun x hx => by
+      have : Fact (Module.finrank ℝ E = n + 1) := ⟨finrank_euclideanSpace_fin⟩
       rw [coe_unitAnnulus] at hx
       simpa only [← SetLike.mem_coe, coe_unitAnnulus] using
-        exists_affineIsometryEquiv_graph_of_mem_frontier_annulus (by norm_num) (by norm_num) hx
+        exists_affineIsometryEquiv_graph_of_mem_frontier_annulus (F := E) (n := n) (by norm_num) hx
           hα1.le) lam Lam 1
   have hp : 1 ≤ q / 2 :=
     (ENNReal.le_div_iff_mul_le (by simp) (by simp)).2 (by simpa using hq2.le)

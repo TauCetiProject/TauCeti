@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.BilinearForm.IsometryEquiv
+public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
 public import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 import TauCeti.LinearAlgebra.BilinearForm.Ideals
 public import Mathlib.LinearAlgebra.QuadraticForm.IsometryEquiv
-public import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Isometry
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.SesquilinearForm.Orthogonal
@@ -56,6 +58,9 @@ bilinear forms, which is the input to the normal forms of one-relator pro-`2` gr
   is the diagonal matrix of its self-pairings.
 * `LinearMap.BilinForm.iIsOrtho.equivalent_weightedSumSquares`: an orthogonal basis
   identifies the associated quadratic form with a weighted sum of squares.
+* `LinearMap.BilinForm.iIsOrtho.equivalent_baseChange_weightedSumSquares`: an orthogonal family
+  of `finrank R M` vectors with self-pairings nonzero in a field `K` diagonalizes the base change
+  of the form to `K`.
 * `LinearMap.BilinForm.iIsOrtho.dvd_apply`: divisibility from diagonal values.
 * `LinearMap.BilinForm.isUnit_two_of_iIsOrtho_toBilin'_hyperbolic`: an orthogonal basis of the
   hyperbolic plane forces `2` to be a unit.
@@ -136,6 +141,29 @@ theorem iIsOrtho.equivalent_weightedSumSquares
     simp only [LinearMap.toFun_eq_coe, LinearEquiv.coe_toLinearMap, Module.Basis.equivFun_apply,
       smul_eq_mul]
     rw [mul_comm, pow_two]
+
+open TensorProduct in
+/-- An orthogonal family of `finrank R M` vectors in a free module, whose self-pairings stay
+nonzero in a field `K`, becomes an orthogonal basis of `K ⊗[R] M`. So it identifies the quadratic
+form of the base change of the form to `K` with the weighted sum of squares of the images of its
+self-pairings. -/
+theorem iIsOrtho.equivalent_baseChange_weightedSumSquares {R K M ι : Type*} [CommRing R]
+    [Field K] [Algebra R K] [AddCommGroup M] [Module R M] [Module.Free R M] [Module.Finite R M]
+    [Fintype ι] {B : LinearMap.BilinForm R M} {v : ι → M} (hv : B.iIsOrtho v)
+    (hv0 : ∀ j, algebraMap R K (B (v j) (v j)) ≠ 0) (hcard : Fintype.card ι = Module.finrank R M) :
+    (B.baseChange K).toQuadraticMap.Equivalent
+      (QuadraticMap.weightedSumSquares K fun j ↦ algebraMap R K (B (v j) (v j))) := by
+  have := (algebraMap R K).domain_nontrivial
+  have hv0' (j : ι) : B.baseChange K ((1 : K) ⊗ₜ v j) ((1 : K) ⊗ₜ v j) ≠ 0 := by
+    rw [baseChange_one_tmul_one_tmul]
+    exact hv0 j
+  let bb := basisOfLinearIndependentOfCardEqFinrank' _
+    (linearIndependent_of_iIsOrtho hv.baseChange hv0') (by rw [Module.finrank_baseChange, hcard])
+  have hbb : (B.baseChange K).iIsOrtho bb := by
+    rw [coe_basisOfLinearIndependentOfCardEqFinrank']
+    exact hv.baseChange
+  convert hbb.equivalent_weightedSumSquares using 3 with j
+  rw [coe_basisOfLinearIndependentOfCardEqFinrank', baseChange_one_tmul_one_tmul]
 
 open LinearMap (BilinForm)
 open Module

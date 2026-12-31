@@ -21,7 +21,10 @@ magnitude than either operand, so all three terms are integer multiples of its q
 
 If subtracting a summand from the rounded sum is inexact,
 `IsRoundToNearest.exponents_of_round_add_sub_not_mem_numbers` bounds its exponent
-relative to the other summand and both rounded outputs.
+relative to the other summand and both rounded outputs. Whether exact or not, rounding the
+difference `a - rnd (a + b)` costs at most the rounding error of the sum when `b` is a number
+(`IsRoundToNearest.abs_round_sub_round_add_sub_le`), which bounds the correction computed by
+Kahan's compensated summation.
 
 ## References
 
@@ -57,6 +60,15 @@ theorem abs_sub_add_le_min (h : F.IsRoundToNearest rnd) (ha : a ∈ F.numbers)
   · simpa only [abs_sub_comm b, add_sub_cancel_right] using h.abs_sub_le (a + b) hb
   · simpa only [abs_sub_comm a, add_sub_cancel_left] using h.abs_sub_le (a + b) ha
 
+/-- Subtracting a rounded sum `rnd (a + b)` from its first summand and rounding again costs
+at most the rounding error of the sum, when the second summand `b` is a number: `-b` is a
+candidate at that distance. The first summand `a` may be any real. -/
+theorem abs_round_sub_round_add_sub_le (h : F.IsRoundToNearest rnd) (a : ℝ)
+    (hb : b ∈ F.numbers) :
+    |rnd (a - rnd (a + b)) - (a - rnd (a + b))| ≤ |rnd (a + b) - (a + b)| := by
+  have hd := h.abs_sub_le (a - rnd (a + b)) (F.neg_mem_numbers_iff.2 hb)
+  rwa [show -b - (a - rnd (a + b)) = rnd (a + b) - (a + b) by ring] at hd
+
 /-- **The error of a rounded sum is representable.** Any tie rule is allowed. Outside the
 finite range this uses saturation, as specified by `IsRoundToNearest`. -/
 theorem add_sub_mem_numbers (h : F.IsRoundToNearest rnd) (ha : a ∈ F.numbers)
@@ -80,8 +92,9 @@ theorem add_sub_mem_numbers (h : F.IsRoundToNearest rnd) (ha : a ∈ F.numbers)
   refine (mem_numbers_iff_exists_int_mul_quantum heΩ).2 ⟨m + n - k, ?_⟩
   rw [Int.cast_sub, Int.cast_add, sub_mul, add_mul, ← hm, ← hn, ← hk, he]
 
--- When the sum saturates, subtracting b from the endpoint leaves at most |a|.
-private theorem abs_sub_le_of_maxFinite_le (h : F.IsRoundToNearest rnd) (hb : b ∈ F.numbers)
+/-- When the sum saturates, subtracting the second summand from the endpoint leaves at most the
+magnitude of the first. -/
+theorem abs_round_add_sub_le_of_maxFinite_le (h : F.IsRoundToNearest rnd) (hb : b ∈ F.numbers)
     (hΩ : F.maxFinite ≤ |a + b|) : |rnd (a + b) - b| ≤ |a| := by
   rcases le_abs.mp hΩ with hp | hn
   · rw [h.eq_maxFinite_of_le hp, abs_of_nonneg (sub_nonneg.mpr (F.isGreatest_numbers.2 hb))]
@@ -125,7 +138,7 @@ theorem exponents_of_round_add_sub_not_mem_numbers (h : F.IsRoundToNearest rnd)
       rintro rfl
       exact hs (by simpa)
     have ea := exponent_le_emax_of_abs_le_maxFinite ha0 (F.abs_le_maxFinite ha)
-    have := exponent_mono (F := F) hd0 (h.abs_sub_le_of_maxFinite_le hb hΩ)
+    have := exponent_mono (F := F) hd0 (h.abs_round_add_sub_le_of_maxFinite_le hb hΩ)
     refine ⟨?_, ?_, ?_, fun he ↦ False.elim ?_⟩ <;> omega
 
 end IsRoundToNearest

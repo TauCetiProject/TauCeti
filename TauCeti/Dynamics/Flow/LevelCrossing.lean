@@ -49,7 +49,9 @@ level. They use neither smoothness nor transversality.
 
 ## Main results
 
-* `Flow.continuousOn_levelCrossingTime`: the crossing time is continuous on `S`.
+* `Flow.continuousOn_levelCrossingTime`: the crossing time is continuous on `S`, and so, for a
+  continuous `f`, on all points whose orbits cross the level with `f` strictly decreasing along
+  them (`Flow.continuousOn_levelCrossingTime_of_continuous`).
 * `Flow.exists_apply_flow_eq_of_mem_unstableSet`, `Flow.exists_apply_flow_eq_of_mem_stableSet`:
   an orbit leaving or arriving at a point meets the levels between its value and that point's.
 * `Flow.lt_levelCrossingTime_iff`, `Flow.levelCrossingTime_lt_iff`: the orbit lies above the level
@@ -436,5 +438,17 @@ theorem bijOn_flow_levelCrossingTime (hex' : ∀ x ∈ S, ∃ t, f (φ t x) = c'
       (by rw [φ.map_zero_apply]; exact hy.2) t).trans (φ.map_zero_apply y)
 
 end InvariantSet
+
+/-- For a continuous `f`, the crossing time of a level `c` is continuous on the points whose orbits
+cross `c` with `f` strictly decreasing along them. -/
+theorem continuousOn_levelCrossingTime_of_continuous (hf : Continuous f) :
+    ContinuousOn (levelCrossingTime φ f c)
+      {x | (StrictAnti fun t ↦ f (φ t x)) ∧ ∃ t, f (φ t x) = c} := by
+  -- These points form an invariant set: flowing shifts the parametrization of the orbit.
+  refine continuousOn_levelCrossingTime (fun t x hx ↦ ⟨fun a b hab ↦ ?_, ?_⟩) hf.continuousOn
+    (fun x hx ↦ hx.1) fun x hx ↦ hx.2
+  · simpa only [← φ.map_add] using hx.1 (add_lt_add_left hab t)
+  · obtain ⟨s, hs⟩ := hx.2
+    exact ⟨s - t, by rwa [← φ.map_add, sub_add_cancel]⟩
 
 end Flow

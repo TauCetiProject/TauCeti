@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Cohomology.EulerCharacteristic.FiniteSup
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.ExteriorPower.Stalk
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Cokernels
 import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
+import TauCeti.AlgebraicGeometry.Modules.Stalk.Iso
 import TauCeti.AlgebraicGeometry.VectorBundle.Stalk
 import TauCeti.RingTheory.FittingIdeal.Length
 import Mathlib.AlgebraicGeometry.Noetherian
@@ -31,7 +32,7 @@ determinant.
 
 ## References
 
-* The Stacks Project, Lemma 33.44.8, Tag 0DJ5 (degree and determinant).
+* The Stacks Project, Lemma 33.44.9, Tag 0DJ5 (degree and determinant).
 * W. Fulton, *Intersection Theory*, Appendix A.2 (cokernel length and determinant).
 -/
 
@@ -85,7 +86,7 @@ theorem length_stalk_cokernel_exteriorPower_top (f : E ⟶ F)
   let c : cokernel f' ≅ cokernel (C := X.Modules) g := cokernel.mapIso f' g _ _ hcomm
   have hc : Module.length (X.presheaf.stalk x) ((cokernel f').presheaf.stalk x) =
       Module.length (X.presheaf.stalk x) ((cokernel (C := X.Modules) g).presheaf.stalk x) :=
-    (PresheafOfModules.stalkLinearEquivCommRing x ((toPresheafOfModules X).mapIso c)).length_eq
+    length_stalk_congr c x
   rw [hc, ← (Hom.cokernelStalkLinearEquiv g x).length_eq, e.length_eq,
     ← (f.hom.cokernelStalkLinearEquiv x).length_eq]
   exact (f.hom.stalkₗ x).length_quotient_range_exteriorPower_top
@@ -110,18 +111,7 @@ theorem eulerCharBelow_cokernel_exteriorPower_top (k : Type u) [Field k]
     have := krullDimLE_of_coheight_le (hX x)
     exact length_stalk_cokernel_exteriorPower_top f x (hE x) (hF x)
       (f.hom.stalkₗ_injective_of_mono x)
-  have hfin' : {x : X | Nontrivial
-      ((cokernel ((FiniteLocallyFreeSheaf.exteriorPower X n).map f).hom).presheaf.stalk
-        x)}.Finite := by
-    refine hfin.subset fun x hx ↦ ?_
-    by_contra h
-    have hsub := not_nontrivial_iff_subsingleton.mp h
-    have hzero := (hlen x).trans (Module.length_eq_zero_iff.mpr hsub)
-    exact not_nontrivial_iff_subsingleton.mpr (Module.length_eq_zero_iff.mp hzero) hx
-  rw [eulerCharBelow_eq_finsum_of_finite_support k _ hfin' m,
-    eulerCharBelow_eq_finsum_of_finite_support k _ hfin m]
-  congr 1
-  exact finsum_congr fun x ↦ by rw [hlen x]
+  exact eulerCharBelow_eq_of_length_stalk_eq k _ _ hlen hfin m
 
 end
 

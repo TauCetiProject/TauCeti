@@ -12,6 +12,7 @@ import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Convex.ContinuousFDeriv
 import TauCeti.Analysis.Convex.FenchelMoreau
+import TauCeti.Analysis.Convex.Function.Basic
 import TauCeti.Analysis.Convex.Legendre.Basic
 
 /-!
@@ -50,33 +51,24 @@ theorem Differentiable.strictConvexOn_legendreTransformToReal_of_superlinear
     (hd : Differentiable ℝ H) (hs : Tendsto (fun p ↦ H p / ‖p‖) (cocompact E) atTop) :
     StrictConvexOn ℝ univ (legendreTransformToReal H) := by
   have hmax := hd.continuous.lowerSemicontinuous.isGreatest_legendreTransformToReal hs
-  refine ⟨convex_univ, fun x _ y _ hxy a b ha hb hab ↦ ?_⟩
-  obtain ⟨p, hp⟩ := (hmax (a • x + b • y)).1
+  have hfin := hd.continuous.lowerSemicontinuous.fenchelConjugate_coe_ne_top_of_superlinear hs
+  refine convex_univ.strictConvexOn_of_forall_exists_add_lt fun x _ => ?_
+  obtain ⟨p, hp⟩ := (hmax x).1
   have hle (q : E) : ⟪p, q⟫_ℝ - H p ≤ legendreTransformToReal H q :=
     (hmax q).2 (mem_range_self p)
-  have hfin := hd.continuous.lowerSemicontinuous.fenchelConjugate_coe_ne_top_of_superlinear hs
   have hsupport (q : E) (he : ⟪p, q⟫_ℝ - H p = legendreTransformToReal H q) :
       q ∈ subdifferential (innerₗ E) (fun z ↦ (H z : EReal)) p :=
     (add_legendreTransformToReal_eq_inner_iff_mem_subdifferential (hfin q)).1
       (sub_eq_iff_eq_add'.1 he).symm
-  -- Equality in the convexity bound forces both endpoint tilts to support H at p.
-  simp only [← hp, inner_add_right, real_inner_smul_right, smul_eq_mul]
-  have hne : ⟪p, x⟫_ℝ - H p ≠ legendreTransformToReal H x ∨
-      ⟪p, y⟫_ℝ - H p ≠ legendreTransformToReal H y := by
-    by_contra! h
-    have hsub := subsingleton_subdifferential_of_differentiableAt
-      (f := fun z ↦ (H z : EReal)) (x := p) (Eventually.of_forall fun _ ↦ EReal.coe_ne_top _)
-      (by simpa only [EReal.toReal_coe] using hd p)
-    exact hxy (hsub (hsupport x h.1) (hsupport y h.2))
+  have hsub := subsingleton_subdifferential_of_differentiableAt
+    (f := fun z ↦ (H z : EReal)) (x := p) (Eventually.of_forall fun _ ↦ EReal.coe_ne_top _)
+    (by simpa only [EReal.toReal_coe] using hd p)
+  refine ⟨innerₗ E p, fun y _ hy => ?_⟩
   calc
-    _ = a * (⟪p, x⟫_ℝ - H p) + b * (⟪p, y⟫_ℝ - H p) := by
-      linear_combination H p * hab
-    _ < _ := by
-      rcases hne with hx | hy
-      · exact add_lt_add_of_lt_of_le (mul_lt_mul_of_pos_left ((hle x).lt_of_ne hx) ha)
-          (mul_le_mul_of_nonneg_left (hle y) hb.le)
-      · exact add_lt_add_of_le_of_lt (mul_le_mul_of_nonneg_left (hle x) ha.le)
-          (mul_lt_mul_of_pos_left ((hle y).lt_of_ne hy) hb)
+    _ = ⟪p, y⟫_ℝ - H p := by
+      rw [← hp, innerₗ_apply_apply, inner_sub_right]
+      ring
+    _ < _ := (hle y).lt_of_ne fun he => hy (hsub (hsupport y he) (hsupport x hp))
 
 /-- For a convex superlinear Hamiltonian, strict convexity of its real Legendre transform
 is equivalent to differentiability of the Hamiltonian. -/

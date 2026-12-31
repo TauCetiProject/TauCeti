@@ -12,9 +12,10 @@ public import Mathlib.Data.Set.Card
 # Extended natural numbers as extended nonnegative reals
 
 The `WithTop.recTopCoe` expression used for extended hitting-time means agrees with the
-canonical coercion from `ℕ∞` to `ℝ≥0∞`. The `toReal` of an element `v` of `ℕ∞`, cast to `ℝ≥0∞`,
-is the real cast of `v.toNat`. For a finite set `s`, casting `s.encard` to `ℝ≥0∞` agrees with
-the natural cast of `s.ncard` (`Set.Finite.toENNReal_encard`).
+canonical coercion from `ℕ∞` to `ℝ≥0∞`, which commutes with finite sums
+(`ENat.toENNReal_sum`). The `toReal` of an element `v` of `ℕ∞`, cast to `ℝ≥0∞`, is the real cast
+of `v.toNat`. For a finite set `s`, casting `s.encard` to `ℝ≥0∞` agrees with the natural cast of
+`s.ncard` (`Set.Finite.toENNReal_encard`).
 -/
 
 public section
@@ -41,6 +42,12 @@ namespace ENat
 @[simp]
 theorem toReal_toENNReal (v : ℕ∞) : (v : ℝ≥0∞).toReal = (v.toNat : ℝ) := by
   induction v using ENat.recTopCoe <;> simp
+
+/-- The coercion from `ℕ∞` to `ℝ≥0∞` commutes with finite sums. -/
+@[simp, norm_cast]
+theorem toENNReal_sum {ι : Type*} (s : Finset ι) (f : ι → ℕ∞) :
+    ((∑ i ∈ s, f i : ℕ∞) : ℝ≥0∞) = ∑ i ∈ s, (f i : ℝ≥0∞) :=
+  map_sum toENNRealRingHom f s
 
 end ENat
 

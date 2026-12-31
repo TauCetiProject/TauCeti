@@ -35,8 +35,8 @@ unique, for instance `IsLocalization.Away.awayToAwayRight`).
 
 ## References
 
-* [Stacks Project, Lemma 10.24.1 (Tag 00EJ)](https://stacks.math.columbia.edu/tag/00EJ) for the
-  sheaf property, and the proof of Lemma 15.93.1 (Tag 091Q) for this sequence.
+* [Stacks Project, Lemma 10.24.2 (Tag 00EJ)](https://stacks.math.columbia.edu/tag/00EJ) for the
+  sheaf property, and the proof of Lemma 15.94.2 (Tag 091Q) for this sequence.
 -/
 
 public section

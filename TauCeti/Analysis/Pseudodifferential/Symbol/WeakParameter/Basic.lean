@@ -53,10 +53,15 @@ The symbol at the spectral parameter `λ` is `a(x, ξ, λ⁻¹)`. This is the cl
   `TauCeti.WeakParameterSymbol.bddAbove_seminorm_iteratedDerivSymbol` and
   `TauCeti.WeakParameterSymbol.exists_bound_iteratedDerivSymbol` say that the seminorms and the
   estimates on compact sets of the latter are bounded uniformly in `r`.
+  `TauCeti.WeakParameterSymbol.exists_forall_seminorm_apply_iteratedDerivSymbol_le` is the same
+  for the images under a continuous linear map between spaces of symbols.
   `TauCeti.WeakParameterSymbol.eval` is the value at an arbitrary `r`, zero for `r ∉ R`, with
   estimates uniform in `r ∈ ℂ` (`TauCeti.WeakParameterSymbol.exists_bound_eval`).
 * `TauCeti.WeakParameterSymbol.inclusion`: the class grows with `m` and with `d`, and it is a
   complex vector space.
+* `TauCeti.WeakParameterSymbol.HasCompactSpatialSupport`: the symbol vanishes outside a compact set
+  of positions, for every frequency and parameter; its values then have compact spatial support
+  (`TauCeti.WeakParameterSymbol.HasCompactSpatialSupport.eval`).
 * `TauCeti.WeakParameterSymbol.ofSymbol`: a symbol independent of the parameter is weakly
   parameter-dependent for every anisotropy; its higher parameter derivatives vanish.
 * `TauCeti.WeakParameterSymbol.ofIteratedDerivSymbol`,
@@ -70,7 +75,9 @@ The symbol at the spectral parameter `λ` is `a(x, ξ, λ⁻¹)`. This is the cl
   rule in `r` (`TauCeti.WeakParameterSymbol.iteratedDerivSymbol_comp`, from
   `ContinuousLinearMap.iteratedDeriv_of_bilinear` applied to `ContinuousLinearMap.compL`), each
   term `∂_r^i b ∘ ∂_r^(j - i) a` having order `m' + d i + m + d (j - i) = m' + m + d j`.
-  Composition is bilinear, commutes with the order inclusions and is associative.
+  Composition is bilinear, commutes with the order inclusions and is associative, and the
+  pointwise power `b ^ k`, `k ≠ 0`, has order `k m`
+  (`TauCeti.WeakParameterSymbol.exists_forall_coefficient_eq_pow`).
 * `TauCeti.WeakParameterSymbol.shiftedLaplacianNormalizedResolvent`: on a sector
   `Re r ≤ c ‖r‖`, `c < 1`, of reciprocal parameters, the normalized resolvent symbol
   `(1 - r (1 + ‖ξ‖²))⁻¹` of `1 - Δ` has frequency order `0` and anisotropy `2`. Its `j`-th
@@ -298,6 +305,13 @@ theorem coefficient_iteratedDerivSymbol (a : WeakParameterSymbol n R V W d m) (j
     (hr : r ∈ R) (p : CoordinateSpace n × CoordinateSpace n) :
     (a.iteratedDerivSymbol j hr).coefficient p = iteratedDeriv j (a.coefficient p) r := (rfl)
 
+/-- At a position where a symbol vanishes for all parameters, so do its parameter derivatives. -/
+theorem coefficient_iteratedDerivSymbol_eq_zero {a : WeakParameterSymbol n R V W d m}
+    {p : CoordinateSpace n × CoordinateSpace n} (h : ∀ r, a.coefficient p r = 0) (j : ℕ)
+    {r : ℂ} (hr : r ∈ R) :
+    (a.iteratedDerivSymbol j hr).coefficient p = 0 := by
+  simp [funext h]
+
 @[simp]
 theorem iteratedDerivSymbol_zero (j : ℕ) {r : ℂ} (hr : r ∈ R) :
     (0 : WeakParameterSymbol n R V W d m).iteratedDerivSymbol j hr = 0 :=
@@ -383,6 +397,21 @@ theorem bddAbove_seminorm_iteratedDerivSymbol (a : WeakParameterSymbol n R V W d
   rintro _ ⟨r, rfl⟩
   exact Symbol.seminorm_le_bound K α β _ hC fun x hx ξ => hCb x hx ξ r r.property
 
+/-- **Uniform estimates for images.** A continuous linear map `L` between spaces of symbols sends
+the `j`-th parameter derivatives `∂_r^j a(·, ·, r)`, `r ∈ R`, to symbols whose seminorms are bounded
+uniformly in `r`: they form a bounded set of symbols. -/
+theorem exists_forall_seminorm_apply_iteratedDerivSymbol_le {V' W' : Type*} [NormedAddCommGroup V']
+    [NormedSpace ℂ V'] [NormedAddCommGroup W'] [NormedSpace ℂ W'] {μ : ℝ}
+    (a : WeakParameterSymbol n R V W d m) (j : ℕ)
+    (L : Symbol n V W (m + d * j) →L[ℂ] Symbol n V' W' μ)
+    (K : TopologicalSpace.Compacts (CoordinateSpace n)) (α β : List (Fin n)) :
+    ∃ C, ∀ r (hr : r ∈ R), Symbol.seminorm K α β (L (a.iteratedDerivSymbol j hr)) ≤ C := by
+  obtain ⟨s, C, hC, h⟩ := Symbol.exists_seminorm_apply_le_sum L K α β
+  choose D hD using fun i : TopologicalSpace.Compacts (CoordinateSpace n) × List (Fin n) ×
+    List (Fin n) ↦ a.bddAbove_seminorm_iteratedDerivSymbol j i.1 i.2.1 i.2.2
+  exact ⟨C * ∑ i ∈ s, D i, fun r hr ↦ (h _).trans <| mul_le_mul_of_nonneg_left
+    (Finset.sum_le_sum fun i _ ↦ hD i ⟨⟨r, hr⟩, rfl⟩) hC⟩
+
 /-- **Uniform estimates on compact sets.** The `j`-th parameter derivatives
 `∂_r^j a(·, ·, r)`, `r ∈ R`, form a family of symbols of order `m + d j` whose estimates on a
 compact set `K` of positions hold with constants independent of `r`. -/
@@ -440,13 +469,39 @@ theorem eval_of_notMem (a : WeakParameterSymbol n R V W d m) {r : ℂ} (hr : r �
     a.eval r = 0 :=
   Symbol.ext (funext fun p => a.coefficient_of_notMem p r hr)
 
-/-- If `a` vanishes at the positions outside a compact set, for every frequency and parameter, then
-so do its values. -/
-theorem hasCompactSpatialSupport_eval (a : WeakParameterSymbol n R V W d m)
-    {K : Set (CoordinateSpace n)} (hK : IsCompact K)
-    (ha : ∀ x ∉ K, ∀ ξ r, a.coefficient (x, ξ) r = 0) (r : ℂ) :
-    (a.eval r).HasCompactSpatialSupport :=
-  Symbol.hasCompactSpatialSupport_iff.2 ⟨K, hK, fun x hx ξ => ha x hx ξ r⟩
+/-- A weakly parameter-dependent symbol is determined by its values at all parameters. -/
+theorem ext_eval {a b : WeakParameterSymbol n R V W d m} (h : ∀ r, a.eval r = b.eval r) :
+    a = b := by
+  ext1
+  funext p r
+  rw [← coefficient_eval, h, coefficient_eval]
+
+/-- A weakly parameter-dependent symbol has compact spatial support if it vanishes, for every
+frequency and every parameter, at every position outside some compact set. -/
+def HasCompactSpatialSupport (a : WeakParameterSymbol n R V W d m) : Prop :=
+  ∃ K : Set (CoordinateSpace n), IsCompact K ∧ ∀ x ∉ K, ∀ ξ r, a.coefficient (x, ξ) r = 0
+
+theorem hasCompactSpatialSupport_iff {a : WeakParameterSymbol n R V W d m} :
+    a.HasCompactSpatialSupport ↔ ∃ K : Set (CoordinateSpace n), IsCompact K ∧
+      ∀ x ∉ K, ∀ ξ r, a.coefficient (x, ξ) r = 0 :=
+  Iff.rfl
+
+/-- Only the parameters in `R` matter for compact spatial support, since the coefficient vanishes
+off `R`. -/
+theorem hasCompactSpatialSupport_iff_forall_mem {a : WeakParameterSymbol n R V W d m} :
+    a.HasCompactSpatialSupport ↔ ∃ K : Set (CoordinateSpace n), IsCompact K ∧
+      ∀ x ∉ K, ∀ ξ, ∀ r ∈ R, a.coefficient (x, ξ) r = 0 := by
+  refine ⟨fun ⟨K, hK, hKa⟩ ↦ ⟨K, hK, fun x hx ξ r _ ↦ hKa x hx ξ r⟩,
+    fun ⟨K, hK, hKa⟩ ↦ ⟨K, hK, fun x hx ξ r ↦ ?_⟩⟩
+  by_cases hr : r ∈ R
+  · exact hKa x hx ξ r hr
+  · exact a.coefficient_of_notMem _ r hr
+
+/-- The values of a symbol with compact spatial support have compact spatial support. -/
+protected theorem HasCompactSpatialSupport.eval {a : WeakParameterSymbol n R V W d m}
+    (ha : a.HasCompactSpatialSupport) (r : ℂ) : (a.eval r).HasCompactSpatialSupport :=
+  let ⟨K, hK, hKa⟩ := ha
+  Symbol.hasCompactSpatialSupport_iff.2 ⟨K, hK, fun x hx ξ ↦ hKa x hx ξ r⟩
 
 @[simp]
 theorem eval_zero (r : ℂ) : (0 : WeakParameterSymbol n R V W d m).eval r = 0 :=
@@ -865,6 +920,18 @@ theorem comp_assoc {U' : Type*} [NormedAddCommGroup U'] [NormedSpace ℂ U']
   ext p r
   simp [ContinuousLinearMap.comp_assoc]
 
+/-- The pointwise power `b ^ k`, for `k ≠ 0`, of a weakly parameter-dependent symbol of order `m`
+is one of order `k m`. -/
+theorem exists_forall_coefficient_eq_pow (b : WeakParameterSymbol n R V V d m) {k : ℕ}
+    (hk : k ≠ 0) : ∃ c : WeakParameterSymbol n R V V d (k * m),
+      ∀ p r, c.coefficient p r = b.coefficient p r ^ k := by
+  induction k, Nat.one_le_iff_ne_zero.2 hk using Nat.le_induction with
+  | base => exact ⟨b.inclusion (by simp) le_rfl, by simp⟩
+  | succ k hk' ih =>
+    obtain ⟨c, hc⟩ := ih (Nat.one_le_iff_ne_zero.1 hk')
+    refine ⟨(c.comp b).inclusion (by push_cast; linarith) le_rfl, fun p r ↦ ?_⟩
+    rw [coefficient_inclusion, coefficient_comp, hc, pow_succ, ContinuousLinearMap.mul_def]
+
 /-- A weakly parameter-dependent symbol `ψ(x) B(r, x, ξ)`, cut off on the output by `ψ`, vanishes
 at the positions outside the support of `ψ`, at every `r ∈ ℂ`. -/
 theorem coefficient_ofSymbol_ofSpatial_comp_eq_zero_of_notMem_tsupport
@@ -876,16 +943,15 @@ theorem coefficient_ofSymbol_ofSpatial_comp_eq_zero_of_notMem_tsupport
   · simp [hr, image_eq_zero_of_notMem_tsupport hx]
   · exact coefficient_of_notMem _ _ _ hr
 
-/-- For a compactly supported cutoff `ψ`, the values at every `r ∈ ℂ` of the weakly
-parameter-dependent symbol `ψ(x) B(r, x, ξ)`, cut off on the output by `ψ`, have compact spatial
-support. -/
-theorem hasCompactSpatialSupport_eval_ofSymbol_ofSpatial_comp
+/-- For a compactly supported cutoff `ψ`, the weakly parameter-dependent symbol `ψ(x) B(r, x, ξ)`,
+cut off on the output by `ψ`, has compact spatial support. -/
+theorem hasCompactSpatialSupport_ofSymbol_ofSpatial_comp
     {ψ : CoordinateSpace n → ℝ} (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ)
-    (B : WeakParameterSymbol n R V W d m) (r : ℂ) :
-    (((ofSymbol (Symbol.ofSpatial (fun x => ψ x • ContinuousLinearMap.id ℂ W)
-      (hψ.smul contDiff_const))).comp B).eval r).HasCompactSpatialSupport :=
-  hasCompactSpatialSupport_eval _ hψc.isCompact
-    (fun _ hx ξ r => coefficient_ofSymbol_ofSpatial_comp_eq_zero_of_notMem_tsupport hψ B hx ξ r) r
+    (B : WeakParameterSymbol n R V W d m) :
+    ((ofSymbol (Symbol.ofSpatial (fun x => ψ x • ContinuousLinearMap.id ℂ W)
+      (hψ.smul contDiff_const))).comp B).HasCompactSpatialSupport :=
+  ⟨_, hψc.isCompact,
+    fun _ hx ξ r => coefficient_ofSymbol_ofSpatial_comp_eq_zero_of_notMem_tsupport hψ B hx ξ r⟩
 
 end Comp
 
@@ -1127,7 +1193,8 @@ private theorem exists_norm_mixedDeriv_resolventDeriv_le {c : ℝ} (hc : c < 1) 
       ContinuousLinearMap.id ℂ V
   rcases eq_or_ne α [] with rfl | hα
   · rw [mixedDeriv_nil_comp_snd F]
-    refine (norm_coordinateDeriv_le β ((hs.smul contDiff_const).of_le (mod_cast le_top)) ξ).trans ?_
+    refine (norm_coordinateDeriv_le β
+      ((hs.smul contDiff_const).of_le (mod_cast le_top)).contDiffAt).trans ?_
     refine ((hs.of_le (mod_cast le_top)).contDiffAt.norm_iteratedFDeriv_smul_const_le _).trans ?_
     refine (mul_le_of_le_one_right (norm_nonneg _) ContinuousLinearMap.norm_id_le).trans ?_
     exact hC ⟨r, hr⟩ ξ

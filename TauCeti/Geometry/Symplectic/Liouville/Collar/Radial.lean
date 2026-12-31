@@ -106,9 +106,11 @@ private theorem mvfderiv_collarRadial_apply :
   intro x hx
   obtain ⟨p, hp, rfl⟩ := Φ.image_source_eq_target ▸ hx
   have hp1 : p.1 ∈ Ioo (-ε) ε := (mem_source_iff_of_collar hs).1 hp
-  refine mvfderiv_apply_eq_of_comp_flowOf_eventuallyEq hv
+  have hγ := isMIntegralCurveAt_flowOf hv (mem_flowDomain_zero (hv (Φ p)))
+  refine (hγ.mvfderiv_apply_eq_of_comp_flowOf_eventuallyEq (a := 1)
     ((contMDiffOn_collarRadial _ hx).mdifferentiableWithinAt (by simp) |>.mdifferentiableAt
-      (Φ.open_target.mem_nhds hx)) ?_
+      (Φ.open_target.mem_nhds hx)) ?_).trans (one_mul _)
+  simp only [one_mul]
   filter_upwards [(isOpen_Ioo.preimage (continuous_const_add p.1)).mem_nhds
     (show p.1 + 0 ∈ Ioo (-ε) ε by simpa using hp1)] with u hu
   -- Flowing `Φ (t, s) = φₜ(ι s)` for the time `u` gives `Φ (t + u, s)`, where `ρ` is `e^{t + u}`.

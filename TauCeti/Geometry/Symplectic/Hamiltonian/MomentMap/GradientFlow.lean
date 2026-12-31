@@ -361,10 +361,11 @@ theorem exists_strong_deformation_retraction_negGradientStableSet
     (hCcrit : C ⊆ criticalPoints I' (fun y ↦ ‖T (μ y)‖ ^ 2)) :
     ∃ r : C(negGradientStableSet I' (fun y ↦ ‖T (μ y)‖ ^ 2) C, C),
       (∀ p, r (ContinuousMap.inclusion
-        (subset_negGradientStableSet (h.contMDiff_two_norm_apply_sq T) hCcrit) p) = p) ∧
+        (subset_negGradientStableSet (fun y _ ↦ h.contMDiff_two_norm_apply_sq T y) hCcrit) p) = p) ∧
       (ContinuousMap.id _).HomotopicRel
         ((ContinuousMap.inclusion
-          (subset_negGradientStableSet (h.contMDiff_two_norm_apply_sq T) hCcrit)).comp r)
+          (subset_negGradientStableSet (fun y _ ↦ h.contMDiff_two_norm_apply_sq T y)
+            hCcrit)).comp r)
         {x | (x : M) ∈ C} := by
   obtain ⟨hf, hcomp, c, hc, hloj⟩ :=
     contMDiff_and_isCompleteVectorField_and_exists_lojasiewicz h hσ hG T hC hCb
@@ -386,12 +387,12 @@ variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimens
   {𝔤₁ 𝔤₂ : Type*} [LieRing 𝔤₁] [LieAlgebra ℝ 𝔤₁] [FiniteDimensional ℝ 𝔤₁]
   [LieRing 𝔤₂] [LieAlgebra ℝ 𝔤₂] [FiniteDimensional ℝ 𝔤₂]
   {M₁ : Type*} [TopologicalSpace M₁] [ChartedSpace H' M₁] [IsManifold I' ∞ M₁] [T2Space M₁]
-  [BoundarylessManifold I' M₁] [RiemannianBundle (fun x : M₁ ↦ TangentSpace I' x)]
+  [RiemannianBundle (fun x : M₁ ↦ TangentSpace I' x)]
   [IsContMDiffRiemannianBundle I' 1 E' (fun x : M₁ ↦ TangentSpace I' x)]
   {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] [FiniteDimensional ℝ F']
   {G' : Type*} [TopologicalSpace G'] {J' : ModelWithCorners ℝ F' G'}
   {M₂ : Type*} [TopologicalSpace M₂] [ChartedSpace G' M₂] [IsManifold J' ∞ M₂] [T2Space M₂]
-  [BoundarylessManifold J' M₂] [RiemannianBundle (fun y : M₂ ↦ TangentSpace J' y)]
+  [RiemannianBundle (fun y : M₂ ↦ TangentSpace J' y)]
   [IsContMDiffRiemannianBundle J' 1 F' (fun y : M₂ ↦ TangentSpace J' y)]
   {σ₁ : SmoothTwoForm I' M₁} {a₁ : InfinitesimalAction 𝔤₁ I' M₁} {μ₁ : M₁ → Module.Dual ℝ 𝔤₁}
   {σ₂ : SmoothTwoForm J' M₂} {a₂ : InfinitesimalAction 𝔤₂ J' M₂} {μ₂ : M₂ → Module.Dual ℝ 𝔤₂}

@@ -226,6 +226,29 @@ lemma app_mapFunctor₂_app {φ φ' : F ⟶ G} (Γ : φ ⟶ φ') {U : C} (A : Ob
         φ'.mapPullHom (A.D.hom (a ≫ A.f i) a a' rfl w.symm) := by
   rw [mapFunctor₂_app, app_ofDescentDataMap, mapDescentData₂_app_hom]
 
+/-- The isomorphisms `toObjFunctorCompMapFunctorIso` are natural in the strong transformation: they
+intertwine `mapFunctor₂ J Γ U` with the components of `Γ`. -/
+lemma mapFunctor₂_app_comp_toObjFunctorCompMapFunctorIso_hom_app {φ φ' : F ⟶ G} (Γ : φ ⟶ φ')
+    {U : C} (M : F.obj (.mk (op U))) :
+    (mapFunctor₂.{w} J Γ U).app ((toObjFunctor.{w} J F U).obj M) ≫
+        (toObjFunctorCompMapFunctorIso.{w} J φ' U).hom.app M =
+      (toObjFunctorCompMapFunctorIso.{w} J φ U).hom.app M ≫
+        (toObjFunctor.{w} J G U).map ((Γ.as.app (.mk (op U))).toNatTrans.app M) := by
+  refine hom_ext fun T i j b b' w ↦ ?_
+  cases i; cases j
+  obtain rfl : b = b' := by simpa using w
+  refine (comp_app ((mapFunctor₂.{w} J Γ U).app _)
+    ((toObjFunctorCompMapFunctorIso.{w} J φ' U).hom.app M) (j := PUnit.unit) b b b w rfl w).trans
+      (Eq.trans ?_ (comp_app ((toObjFunctorCompMapFunctorIso.{w} J φ U).hom.app M)
+        ((toObjFunctor.{w} J G U).map _) (j := PUnit.unit) b b b w rfl w).symm)
+  rw [app_mapFunctor₂_app, app_toObjFunctorCompMapFunctorIso_hom_app_self,
+    app_toObjFunctorCompMapFunctorIso_hom_app_self, app_toObjFunctor_map_self,
+    DescentData.hom_self _ _ _ rfl, mapPullHom_id]
+  have h := congrArg (fun m ↦ m.toNatTrans.app M) (Γ.as.naturality (𝟙 U).op.toLoc)
+  simp only [Cat.Hom₂.comp_app, Cat.whiskerLeft_app, Cat.whiskerRight_app] at h
+  rw [Category.comp_id]
+  exact (Functor.map_comp _ _ _).symm.trans ((congrArg _ h).trans (Functor.map_comp _ _ _))
+
 /-- `mapFunctor₂` sends identity modifications to identities. -/
 @[simp]
 lemma mapFunctor₂_id (φ : F ⟶ G) (U : C) : mapFunctor₂.{w} J (𝟙 φ) U = 𝟙 _ := by
@@ -763,5 +786,18 @@ lemma toStackificationCompStackificationMapIso_inv_as_app_toNatTrans_app (φ : F
     ((toStackificationCompStackificationMapIso.{w, v', u'} J φ).inv.as.app a).toNatTrans.app M =
       (toObjFunctorCompMapFunctorIso.{w} J φ a.as.unop).inv.app M :=
   (rfl)
+
+/-- The isomorphisms `toStackificationCompStackificationMapIso` are natural in the strong
+transformation. -/
+-- The left-hand side uses `StrongTrans.whiskerLeft` rather than `◁`: with the latter, unifying the
+-- universe levels of the two bicategories of pseudofunctors times out.
+@[reassoc]
+lemma toStackificationCompStackificationMapIso_naturality {φ φ' : F ⟶ G} (Γ : φ ⟶ φ') :
+    StrongTrans.whiskerLeft (toStackification.{w, v', u'} J F) (stackificationMap₂.{w} J Γ) ≫
+        (toStackificationCompStackificationMapIso.{w, v', u'} J φ').hom =
+      (toStackificationCompStackificationMapIso.{w, v', u'} J φ).hom ≫
+        Γ ▷ toStackification.{w, v', u'} J G := by
+  ext a M
+  exact mapFunctor₂_app_comp_toObjFunctorCompMapFunctorIso_hom_app.{w} Γ M
 
 end TauCeti.Stack

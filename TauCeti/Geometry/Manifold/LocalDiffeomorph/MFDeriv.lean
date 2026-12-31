@@ -14,10 +14,12 @@ import Mathlib.Geometry.Manifold.MFDeriv.FDeriv
 import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Geometry.Manifold.IsManifold.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Topology.OpenPartialHomeomorph.Composition
 
 /-!
 # Differentials of a partial diffeomorphism
@@ -42,6 +44,9 @@ at `f x`.
 
 * `IsLocalDiffeomorphAt.finrank_eq`: a local diffeomorphism of nonzero regularity has source
   and target model spaces of equal dimension.
+* `IsLocalDiffeomorphAt.finiteDimensional_iff`, `IsLocalDiffeomorphAt.completeSpace_iff`: the
+  source and target model spaces of a local diffeomorphism of nonzero regularity are
+  finite-dimensional at the same time, and complete at the same time.
 * `IsLocalDiffeomorphAt.mfderivToContinuousLinearEquiv_symm_mfderiv_apply`,
   `IsLocalDiffeomorphAt.mfderiv_mfderivToContinuousLinearEquiv_symm_apply`: the inverse of the
   differential of a local diffeomorphism, `(df_x)⁻¹`, undoes `df_x` on either side.
@@ -52,6 +57,8 @@ at `f x`.
 * `OpenPartialHomeomorph.mfderiv_symm_apply_of_hasMFDerivAt_id`: if an open partial homeomorphism
   into its model space has the identity as differential at a point sent to `0`, so does its inverse
   at `0`.
+* `OpenPartialHomeomorph.mfderiv_symm_comp_subtype_apply_of_hasMFDerivAt_id`: the restriction of
+  such an inverse to a subspace `V` has the inclusion of `V` as differential at `0`.
 * `OpenPartialHomeomorph.mvfderiv_eq_fderiv_symm_trans_comp`: for open partial homeomorphisms
   `ψ₁`, `ψ₂` into normed spaces, the differential of `ψ₂` is that of `ψ₁` followed by the
   derivative of the transition `ψ₂ ∘ ψ₁⁻¹`.
@@ -64,6 +71,8 @@ at `f x`.
 * `PartialDiffeomorph.mfderivWithin_source`: the differential within the source is the differential.
 * `PartialDiffeomorph.mfderiv_symm_apply_mfderiv_apply`: the differential of the inverse undoes the
   differential.
+* `PartialDiffeomorph.mfderiv_symm_apply_eq_of_mfderiv_apply_eq`: the inverse of a partial
+  diffeomorphism carrying `X` to `Y` carries `Y` to `X` on its target.
 * `PartialDiffeomorph.isInteriorPoint_of_mem_source`: the source of a partial diffeomorphism
   of positive order into a boundaryless manifold consists of interior points.
 * `PartialDiffeomorph.tangentMap_symm_apply` and `PartialDiffeomorph.tangentMap_apply_symm`:
@@ -72,6 +81,9 @@ at `f x`.
   the inverse.
 * `PartialDiffeomorph.isInvertible_mfderiv`: the differential at a point of the source is a
   linear equivalence.
+* `PartialDiffeomorph.mdifferentiableAt_comp_symm`,
+  `PartialDiffeomorph.mdifferentiableAt_comp_symm_iff`: a map is differentiable at a point of the
+  source exactly when its coordinate expression `f ∘ Φ⁻¹` is differentiable at the image point.
 * `PartialDiffeomorph.mfderiv_symm_trans_apply_mfderiv_apply`: for partial diffeomorphisms `Φ₁`,
   `Φ₂` out of the same manifold, the differential of `Φ₂ ∘ Φ₁⁻¹` carries that of `Φ₁` to that of
   `Φ₂`.
@@ -131,6 +143,23 @@ theorem IsLocalDiffeomorphAt.finrank_eq {f : M → N} {x : M}
     Module.finrank 𝕜 E = Module.finrank 𝕜 F := by
   simpa only [TauCeti.finrank_tangentSpace] using
     (hf.mfderivToContinuousLinearEquiv hn).toLinearEquiv.finrank_eq
+
+/-- The model spaces of two manifolds related by a local diffeomorphism of nonzero regularity at a
+point are finite-dimensional at the same time. -/
+theorem IsLocalDiffeomorphAt.finiteDimensional_iff {f : M → N} {x : M}
+    (hf : IsLocalDiffeomorphAt I J n f x) (hn : n ≠ 0) :
+    FiniteDimensional 𝕜 E ↔ FiniteDimensional 𝕜 F :=
+  -- The tangent spaces are the model spaces by definition.
+  let A : E ≃L[𝕜] F := hf.mfderivToContinuousLinearEquiv hn
+  Module.Finite.equiv_iff A.toLinearEquiv
+
+/-- The model spaces of two manifolds related by a local diffeomorphism of nonzero regularity at a
+point are complete at the same time. -/
+theorem IsLocalDiffeomorphAt.completeSpace_iff {f : M → N} {x : M}
+    (hf : IsLocalDiffeomorphAt I J n f x) (hn : n ≠ 0) : CompleteSpace E ↔ CompleteSpace F :=
+  -- The tangent spaces are the model spaces by definition.
+  let A : E ≃L[𝕜] F := hf.mfderivToContinuousLinearEquiv hn
+  completeSpace_congr (e := A.toEquiv) A.isUniformEmbedding
 
 /-- A local diffeomorphism of nonzero regularity forces linear coordinates on the two
 model spaces to have the same number of components. -/
@@ -193,6 +222,20 @@ theorem mfderiv_symm_apply_of_hasMFDerivAt_id (e : OpenPartialHomeomorph M E) {x
     rw [hsymm0, he.mfderiv]
     rfl
   exact (h₁ _).symm.trans (e.mfderiv_apply_mfderiv_symm_apply h0 hed hes w)
+
+/-- **Restricted inverse charts.** Let `e` be an open partial homeomorphism from `M` into its model
+space with `e x = 0` and the identity as differential at `x`, and let `V` be a subspace of the model
+space. The restriction `v ↦ e.symm v` of the inverse to `V` has the inclusion of `V` as
+differential at `0`. This is `OpenPartialHomeomorph.mfderiv_symm_apply_of_hasMFDerivAt_id` composed
+with the inclusion. -/
+theorem mfderiv_symm_comp_subtype_apply_of_hasMFDerivAt_id (e : OpenPartialHomeomorph M E) {x : M}
+    (hx : x ∈ e.source) (hex : e x = 0) (hes : MDifferentiableAt 𝓘(𝕜, E) I e.symm 0)
+    (he : HasMFDerivAt I 𝓘(𝕜, E) e x (ContinuousLinearMap.id 𝕜 E)) (V : Submodule 𝕜 E) (v : V) :
+    mfderiv 𝓘(𝕜, V) I (fun v : V ↦ e.symm (v : E)) 0 v = (v : E) := by
+  have h := mfderiv_comp_apply (I := 𝓘(𝕜, V)) (I' := 𝓘(𝕜, E)) (I'' := I) (f := V.subtypeL)
+    (g := e.symm) (0 : V) hes V.subtypeL.mdifferentiableAt v
+  rw [V.subtypeL.mfderiv_eq] at h
+  exact h.trans (e.mfderiv_symm_apply_of_hasMFDerivAt_id hx hex hes he v)
 
 section Transition
 
@@ -345,6 +388,18 @@ theorem mfderiv_symm_apply_mfderiv_apply (Φ : PartialDiffeomorph I J M N n) (hn
   Φ.toOpenPartialHomeomorph.mfderiv_symm_apply_mfderiv_apply hx (Φ.mdifferentiableAt hn hx)
     (Φ.symm.mdifferentiableAt hn (Φ.map_source hx)) v
 
+/-- If a partial diffeomorphism of positive order carries `X` to `Y` on its source, its inverse
+carries `Y` to `X` on its target. -/
+theorem mfderiv_symm_apply_eq_of_mfderiv_apply_eq (Φ : PartialDiffeomorph I J M N n)
+    (hn : n ≠ 0) {X : (x : M) → TangentSpace I x} {Y : (y : N) → TangentSpace J y}
+    (hXY : ∀ x ∈ Φ.source, mfderiv I J Φ x (X x) = Y (Φ x))
+    {y : N} (hy : y ∈ Φ.target) :
+    mfderiv J I Φ.symm y (Y y) = X (Φ.symm y) := by
+  obtain ⟨x, hx, rfl⟩ : ∃ x ∈ Φ.source, Φ x = y := ⟨_, Φ.map_target hy, Φ.right_inv hy⟩
+  rw [← hXY x hx, Φ.mfderiv_symm_apply_mfderiv_apply hn hx]
+  -- The tangent spaces at `x` and at `Φ⁻¹ (Φ x) = x` are both the model space `E`.
+  exact congrArg (fun z ↦ (X z : E)) (Φ.left_inv hx).symm
+
 /-- A partial diffeomorphism of positive order into a boundaryless manifold has only
 interior points in its source. -/
 theorem isInteriorPoint_of_mem_source [BoundarylessManifold J N]
@@ -383,6 +438,29 @@ equivalence. -/
 theorem isInvertible_mfderiv (Φ : PartialDiffeomorph I J M N n) (hn : n ≠ 0) {x : M}
     (hx : x ∈ Φ.source) : (mfderiv I J Φ x).IsInvertible :=
   (Φ.isLocalDiffeomorphAt I J n hx).isInvertible_mfderiv hn
+
+section CompSymm
+
+variable {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G] {H'' : Type*} [TopologicalSpace H'']
+  {K : ModelWithCorners 𝕜 G H''} {P : Type*} [TopologicalSpace P] [ChartedSpace H'' P]
+
+/-- A map `f` is differentiable at a point `x` of the source of a partial diffeomorphism `Φ` of
+nonzero regularity exactly when its coordinate expression `f ∘ Φ⁻¹` is differentiable at
+`Φ x`. -/
+theorem mdifferentiableAt_comp_symm_iff (Φ : PartialDiffeomorph I J M N n) (hn : n ≠ 0)
+    {f : M → P} {x : M} (hx : x ∈ Φ.source) :
+    MDifferentiableAt J K (f ∘ Φ.symm) (Φ x) ↔ MDifferentiableAt I K f x :=
+  ((Φ.symm.isLocalDiffeomorphAt J I n (Φ.map_source hx)).mdifferentiableAt_comp_iff hn).trans
+    (by rw [symm_toPartialEquiv, Φ.toPartialEquiv.left_inv hx])
+
+/-- A map `f` differentiable at a point `x` of the source of a partial diffeomorphism `Φ` of
+nonzero regularity has a coordinate expression `f ∘ Φ⁻¹` differentiable at `Φ x`. -/
+theorem mdifferentiableAt_comp_symm (Φ : PartialDiffeomorph I J M N n) (hn : n ≠ 0) {f : M → P}
+    {x : M} (hx : x ∈ Φ.source) (hf : MDifferentiableAt I K f x) :
+    MDifferentiableAt J K (f ∘ Φ.symm) (Φ x) :=
+  (Φ.mdifferentiableAt_comp_symm_iff hn hx).2 hf
+
+end CompSymm
 
 /-- For partial diffeomorphisms `Φ₁` and `Φ₂` out of the same manifold whose sources contain `x`,
 the differential of the transition `Φ₂ ∘ Φ₁⁻¹` at `Φ₁ x` carries the differential of `Φ₁` at `x`
@@ -509,14 +587,10 @@ theorem mvfderiv_eq_zero_iff_fderiv_comp_symm_eq_zero (ψ : PartialDiffeomorph I
     mvfderiv I f x = 0 ↔ fderiv 𝕜 (f ∘ ψ.symm) (ψ x) = 0 := by
   refine ⟨ψ.fderiv_comp_symm_eq_zero hn hx hf, fun h ↦ ?_⟩
   -- Near `x`, `f` is its coordinate expression read through `ψ`.
-  have hev : f =ᶠ[𝓝 x] (f ∘ ψ.symm) ∘ ψ :=
-    eventually_of_mem (ψ.open_source.mem_nhds hx) fun y hy ↦ by simp [ψ.left_inv hy]
-  have hf' := hf
-  rw [← ψ.left_inv hx] at hf'
-  have hg : MDifferentiableAt 𝓘(𝕜, G') 𝓘(𝕜, G) (f ∘ ψ.symm) (ψ x) :=
-    hf'.comp (ψ x) (ψ.symm.mdifferentiableAt hn (ψ.map_source hx))
+  have hev : f =ᶠ[𝓝 x] (f ∘ ψ.symm) ∘ ψ := ψ.toOpenPartialHomeomorph.eventuallyEq_comp_symm_comp hx
   rw [hev.mvfderiv_eq,
-    TauCeti.mvfderiv_comp_eq_zero_iff_of_isInvertible hg (ψ.isInvertible_mfderiv hn hx),
+    TauCeti.mvfderiv_comp_eq_zero_iff_of_isInvertible (ψ.mdifferentiableAt_comp_symm hn hx hf)
+      (ψ.isInvertible_mfderiv hn hx),
     mvfderiv_eq_fderiv, h, ContinuousLinearMap.zero_comp]
 
 /-- **The chain rule for transitions.** For partial diffeomorphisms `ψ`, `χ`, `φ` into normed

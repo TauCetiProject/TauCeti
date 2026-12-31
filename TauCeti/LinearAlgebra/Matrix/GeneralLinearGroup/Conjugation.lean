@@ -15,6 +15,8 @@ public import Mathlib.GroupTheory.GroupAction.ConjAct
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 -- Non-public: `isNilpotent_sum` is used only in a proof.
 import Mathlib.RingTheory.Nilpotent.Basic
+-- Non-public: `Submodule.span_image_Iio_eq_span_image_Iio` is used only in a proof.
+import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
 # Conjugation invariants in the general linear group
@@ -42,6 +44,13 @@ matrices can be decided on the linear maps, for instance through Jordan-chain ba
 * `Matrix.GeneralLinearGroup.inv_mulVec_mulVec`, `Matrix.GeneralLinearGroup.mulVec_inv_mulVec`:
   `g⁻¹ (g v) = v` and `g (g⁻¹ v) = v`; `Matrix.GeneralLinearGroup.inv_mulVec_eq_of_mulVec_eq`:
   a vector fixed by `g` is fixed by `g⁻¹`.
+* `Matrix.GeneralLinearGroup.mul_mulVec_inv_mulVec`: `(A g) (g⁻¹ v) = A v` for a rectangular
+  matrix `A`.
+* `Matrix.GeneralLinearGroup.fun_mulVec_apply_eq_sum_inv_mulVec`: the same change of basis,
+  expanded along a row, for a family of vectors `v x`.
+* `Matrix.GeneralLinearGroup.inv_mulVec_mem_span_of_forall_sub_mem_span`: if `g` is unitriangular
+  on the vectors `e_b`, `b < l`, indexed by a well-founded preorder, then `g⁻¹` maps their span into
+  itself.
 * `Matrix.GeneralLinearGroup.ne_zero_of_mulVec_eq_smul`: `g` acts on a nonzero eigenvector by a
   nonzero scalar.
 * `Matrix.GeneralLinearGroup.coe_mul_coe_inv_mul_mul_coe_mul_coe_inv`: `g (g⁻¹ X h) h⁻¹ = X` for a
@@ -117,6 +126,24 @@ theorem mulVec_inv_mulVec [Semiring R] (g : GL n R) (v : n → R) :
     (g : Matrix n n R) *ᵥ ((g⁻¹ : GL n R) *ᵥ v) = v := by
   rw [mulVec_mulVec, Units.mul_inv, one_mulVec]
 
+/-- **Change of basis in the source.** `(A g) (g⁻¹ v) = A v` for a rectangular matrix `A`,
+`g ∈ GL n R` and a vector `v`. -/
+theorem mul_mulVec_inv_mulVec {m : Type*} [Semiring R] (g : GL n R) (A : Matrix m n R)
+    (v : n → R) :
+    (A * (g : Matrix n n R)) *ᵥ ((g⁻¹ : GL n R) *ᵥ v) = A *ᵥ v := by
+  rw [← mulVec_mulVec, mulVec_inv_mulVec]
+
+/-- **Change of basis in the source, for a family of vectors.** Coordinate `i` of `A *ᵥ v x`, as a
+function of `x`, is the combination of the coordinate functions of `g⁻¹ *ᵥ v x` by row `i` of
+`A g`. -/
+theorem fun_mulVec_apply_eq_sum_inv_mulVec {α m : Type*} [Semiring R] (g : GL n R)
+    (A : Matrix m n R) (v : α → n → R) (i : m) :
+    (fun x ↦ (A *ᵥ v x) i) =
+      ∑ j, (A * (g : Matrix n n R)) i j • fun x ↦ ((g⁻¹ : GL n R) *ᵥ v x) j := by
+  funext x
+  rw [← mul_mulVec_inv_mulVec g A, mulVec_apply_eq_sum]
+  simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+
 /-- An invertible matrix acts on a nonzero eigenvector by a nonzero scalar. -/
 theorem ne_zero_of_mulVec_eq_smul [Semiring R] {g : GL n R} {v : n → R} {c : R} (hv : v ≠ 0)
     (hc : (g : Matrix n n R) *ᵥ v = c • v) : c ≠ 0 := by
@@ -139,6 +166,22 @@ theorem inv_mulVec_eq_of_mulVec_eq [Semiring R] {g : GL n R} {v : n → R}
     (hv : (g : Matrix n n R) *ᵥ v = v) : (g⁻¹ : GL n R) *ᵥ v = v := by
   conv_lhs => rw [← hv]
   exact inv_mulVec_mulVec g v
+
+/-- Let the vectors `e_b` be indexed by a well-founded preorder, such as `ℕ`. If `g ∈ GL n R` is
+unitriangular on the `e_b`, `b < l`, that is `g e_b - e_b` lies in the span of the `e_c`, `c < b`,
+then `g⁻¹` maps the span of the `e_b`, `b < l`, into itself. -/
+theorem inv_mulVec_mem_span_of_forall_sub_mem_span [CommRing R] {κ : Type*} [Preorder κ]
+    [WellFoundedLT κ] (e : κ → n → R) {l : κ} {g : GL n R}
+    (hg : ∀ b < l, (g : Matrix n n R) *ᵥ e b - e b ∈ Submodule.span R (e '' Set.Iio b))
+    {v : n → R} (hv : v ∈ Submodule.span R (e '' Set.Iio l)) :
+    (g⁻¹ : GL n R) *ᵥ v ∈ Submodule.span R (e '' Set.Iio l) := by
+  -- The images `g e_b`, `b < l`, span the same submodule as the `e_b`, so `v = g w` for some `w`
+  -- in that span.
+  have h := Submodule.span_image_Iio_eq_span_image_Iio
+    (z := fun b ↦ (g : Matrix n n R).mulVecLin (e b)) l hg
+  rw [← h, ← Set.image_image, Submodule.span_image] at hv
+  obtain ⟨w, hw, rfl⟩ := hv
+  rwa [mulVecLin_apply, inv_mulVec_mulVec]
 
 /-- Right multiplication of row vectors by `g ∈ GL n R` is inverted by `g⁻¹`: solving
 `a ᵥ* g = y` for the row vector `a` gives `y ᵥ* g⁻¹`. -/

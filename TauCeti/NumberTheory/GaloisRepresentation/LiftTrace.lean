@@ -7,10 +7,17 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.RepresentationTheory.Semisimple
+public import Mathlib.RingTheory.FiniteLength
 public import TauCeti.RepresentationTheory.Character.DiagonalRep
+public import TauCeti.RepresentationTheory.Character.Twist
+public import TauCeti.RepresentationTheory.Matrix.Lattice.Basic
+public import TauCeti.RepresentationTheory.OfGL
 -- Non-public: used only inside proofs.
 import TauCeti.Data.Matrix.Block
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Diagonal
 import TauCeti.LinearAlgebra.Matrix.Spanning
+import TauCeti.LinearAlgebra.Pi.Sum
+import TauCeti.RepresentationTheory.Intertwining.Cancellation
 import TauCeti.RepresentationTheory.Semisimple.CharacterTwist
 import TauCeti.RepresentationTheory.Semisimple.SemiprimeSpan
 import TauCeti.RepresentationTheory.Semisimple.TraceForm
@@ -38,27 +45,49 @@ over `K` whose trace pairing is nondegenerate on its span, with
 `tr R'(g) = f(ψ(g) tr R₀(g) + ∑_{e < t} χ(g)^e)`, is conjugate to the image under `f` of the
 block-diagonal representation `g ↦ diag(ψ(g) R₀(g), ⊕_e χ(g)^e)` over `O`
 (`MonoidHom.exists_mul_eq_mul_map_fromBlocks_of_trace_eq`): it has a block-diagonal lattice.
+Over any monoid and commutative rings `O → K`, if `R'` has lift trace `(ψ, R, t)` and `R₀` is a
+lattice over `O` in `R`, the block-diagonal representation `MonoidHom.liftBlockRep` of models
+`χ', ψ'` over `O` is a lattice in `R'` in the sense of `MonoidHom.IsLatticeIn`
+(`MonoidHom.HasLiftTrace.isLatticeIn_liftBlockRep`). With the conjugacy above this gives the
+lattice from the traces (`MonoidHom.isLatticeIn_liftBlockRep_of_trace_eq`), also when the trace
+is given as `ψ(g) tr R(g) + ∑_{e < t} χ(g)^e` for a representation `R` with lattice `R₀`
+(`MonoidHom.IsLatticeIn.isLatticeIn_liftBlockRep_of_trace_eq`).
 
 ## Main definitions
 
 * `MonoidHom.HasLiftTrace`: `u` is isomorphic to `(R ⊗ ψ) ⊕ ⊕_{e < t} χ^e`.
+* `MonoidHom.liftBlockRep`: the block-diagonal representation `g ↦ diag(ψ(g) R(g), ⊕_e χ(g)^e)`.
 
 ## Main results
 
 * `MonoidHom.HasLiftTrace.trace_eq`: a representation with lift trace `(ψ, R, t)` has the trace
   `ψ · tr R + ∑_{e < t} χ^e`.
+* `MonoidHom.hasLiftTrace_iff_nonempty_equiv_charTwist_prod`: for a group over a commutative
+  semiring, `u` has lift trace `(ψ, R, t)` relative to `χ` exactly when its action on column
+  vectors is equivalent as a group representation to the product of the twist of `R` by `ψ`
+  and the diagonal representation of the first `t` powers of `χ`.
+* `MonoidHom.HasLiftTrace.nonempty_equiv_summands`: for a group over a commutative ring, two
+  matrix representations occurring in lift traces of the same representation with the same
+  characters and a common diagonal string of finite module length are equivalent.
 * `MonoidHom.HasLiftTrace.of_trace_eq` and `MonoidHom.hasLiftTrace_iff_trace_eq`: **in
   characteristic zero, for semisimple `u` and `R`, having lift trace `(ψ, R, t)` is the trace
   identity.**
 * `MonoidHom.exists_mul_eq_mul_map_fromBlocks_of_trace_eq`: in characteristic zero, a
   representation with nondegenerate trace pairing and the trace of a twisted spanning lattice plus
   `t` powers of `χ` has a block-diagonal lattice.
+* `MonoidHom.HasLiftTrace.isLatticeIn_liftBlockRep`: a lift trace and a lattice of `R` give the
+  block-diagonal lattice, over any monoid and commutative rings.
+* `MonoidHom.isLatticeIn_liftBlockRep_of_trace_eq`,
+  `MonoidHom.IsLatticeIn.isLatticeIn_liftBlockRep_of_trace_eq`: the block-diagonal lattice from
+  the trace of a twisted spanning lattice or of a twisted representation with a lattice.
 
 ## References
 
 * The folder `grh` of https://github.com/lsernau/grh-lean at commit
   72fead102f663d5c7a407964a13dc0cf9d977207: `New.Selmer.HasLiftTrace`, the form on traces, and
   `New.Selmer.exists_blockDiagonal_lattice`.
+* The uniqueness of the summand uses Krull–Schmidt cancellation through
+  `Representation.nonempty_prod_equiv_prod_iff`.
 -/
 
 public section
@@ -101,7 +130,120 @@ theorem HasLiftTrace.trace_eq {u : G →* Matrix (ι ⊕ Fin t) (ι ⊕ Fin t) K
   rw [hconj, trace_units_conj]
   simp [trace_fromBlocks]
 
+/-- The block-diagonal representation `g ↦ diag(ψ(g) R(g), χ(g)^0, …, χ(g)^(t-1))` of the twist
+`R ⊗ ψ` and the first `t` powers of `χ`, over a commutative semiring `K`. -/
+noncomputable def liftBlockRep (χ ψ : G →* K) (R : G →* Matrix ι ι K) (t : ℕ) :
+    G →* Matrix (ι ⊕ Fin t) (ι ⊕ Fin t) K :=
+  (fromBlocksRingHom ι (Fin t) K).toMonoidHom.comp
+    ((smulMonoidHom.comp (ψ.prod R)).prod (χ.diagonalRep t))
+
+/-- Evaluation of `MonoidHom.liftBlockRep`. -/
+@[simp]
+theorem liftBlockRep_apply (χ ψ : G →* K) (R : G →* Matrix ι ι K) (g : G) :
+    liftBlockRep χ ψ R t g = fromBlocks (ψ g • R g) 0 0 (χ.diagonalRep t g) := by
+  simp [liftBlockRep]
+
 end CommSemiring
+
+section Cancellation
+
+open Representation
+
+variable [Group G]
+
+/-- Over a commutative semiring, a matrix representation of a group has lift trace `(ψ, R, t)`
+relative to `χ` exactly when its action on column vectors is equivalent to the product of
+the twist of `R` by `ψ` and the diagonal action of the first `t` powers of `χ`. -/
+theorem hasLiftTrace_iff_nonempty_equiv_charTwist_prod [CommSemiring K]
+    {u : G →* Matrix (ι ⊕ Fin t) (ι ⊕ Fin t) K} {χ ψ : G →* K}
+    {R : G →* Matrix ι ι K} :
+    u.HasLiftTrace χ ψ R ↔ Nonempty ((ofGL u.toHomUnits).Equiv
+      ((charTwist ψ.toHomUnits (ofGL R.toHomUnits)).prod (ofGL (χ.diagonalRep t).toHomUnits))) := by
+  let separate : (ofGL (liftBlockRep χ ψ R t).toHomUnits).Equiv
+      ((charTwist ψ.toHomUnits (ofGL R.toHomUnits)).prod (ofGL (χ.diagonalRep t).toHomUnits)) :=
+    Representation.Equiv.mk (LinearEquiv.sumArrowLequivProdArrow ι (Fin t) K K) fun g ↦ by
+      apply LinearMap.ext
+      intro v
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Representation.prod_apply,
+        LinearMap.prodMap_apply, charTwist_apply_apply, ofGL_apply, coe_toHomUnits,
+        Matrix.toLin'_apply', Matrix.mulVecLin_apply, liftBlockRep_apply, fromBlocks_mulVec,
+        zero_mulVec, add_zero, zero_add, smul_mulVec,
+        LinearEquiv.sumArrowLequivProdArrow_apply_sumElim,
+        LinearEquiv.sumArrowLequivProdArrow_apply v]
+  rw [hasLiftTrace_iff]
+  constructor
+  · rintro ⟨P, hP⟩
+    have hP' (g : G) : P * (liftBlockRep χ ψ R t).toHomUnits g = u.toHomUnits g * P := by
+      apply Units.ext
+      simpa only [Units.val_mul, coe_toHomUnits, liftBlockRep_apply] using (hP g).symm
+    exact ⟨(P.ofGLIntertwiner hP').symm.trans separate⟩
+  · rintro ⟨h⟩
+    obtain ⟨P, hP⟩ := (h.trans separate.symm).exists_conj_ofGL
+    refine ⟨P, fun g ↦ ?_⟩
+    simpa only [Units.val_mul, coe_toHomUnits, liftBlockRep_apply] using
+      congrArg Units.val (eq_mul_inv_iff_mul_eq.mp (hP g))
+
+/-- Over a commutative ring, let a group representation have lift traces `(ψ, R, t)` and
+`(ψ, S, t)` relative to the same `χ`. If the common diagonal summand on `Kᵗ` has finite
+module length, then `R` and `S` are equivalent on column vectors. -/
+theorem HasLiftTrace.nonempty_equiv_summands [CommRing K]
+    {u : G →* Matrix (ι ⊕ Fin t) (ι ⊕ Fin t) K} {χ ψ : G →* K}
+    {R S : G →* Matrix ι ι K} (hR : u.HasLiftTrace χ ψ R)
+    (hS : u.HasLiftTrace χ ψ S) (hfin : IsFiniteLength K (Fin t → K)) :
+    Nonempty ((ofGL R.toHomUnits).Equiv (ofGL S.toHomUnits)) := by
+  obtain ⟨eR⟩ := hasLiftTrace_iff_nonempty_equiv_charTwist_prod.mp hR
+  obtain ⟨eS⟩ := hasLiftTrace_iff_nonempty_equiv_charTwist_prod.mp hS
+  obtain ⟨hnoeth, hart⟩ := isFiniteLength_iff_isNoetherian_isArtinian.mp hfin
+  let _ : IsNoetherian K (Fin t → K) := hnoeth
+  let _ : IsArtinian K (Fin t → K) := hart
+  have hprod := (Representation.Equiv.prodComm _ _).trans
+    (eR.symm.trans (eS.trans (Representation.Equiv.prodComm _ _)))
+  obtain ⟨e⟩ := (nonempty_prod_equiv_prod_iff (ofGL (χ.diagonalRep t).toHomUnits)).mp ⟨hprod⟩
+  exact ⟨by simpa only [charTwist_inv_charTwist] using e.charTwist ψ.toHomUnits⁻¹⟩
+
+end Cancellation
+
+section Lattice
+
+variable [Monoid G] {O : Type*} [CommRing O]
+
+variable [CommRing K] [Algebra O K]
+
+/-- **Block-diagonal lattices from lift traces.** Let `R'` have lift trace `(ψ, R, t)` relative to
+`χ`, let `R₀` be a lattice over `O` in `R`, and `χ', ψ' : G →* O` models of `χ, ψ`. Then the
+block-diagonal representation `g ↦ diag(ψ'(g) R₀(g), χ'(g)^0, …, χ'(g)^(t-1))` over `O` is a
+lattice in `R'`. -/
+theorem HasLiftTrace.isLatticeIn_liftBlockRep {R' : G →* Matrix (ι ⊕ Fin t) (ι ⊕ Fin t) K}
+    {χ ψ : G →* K} {R : G →* Matrix ι ι K} (h : R'.HasLiftTrace χ ψ R)
+    {R₀ : G →* Matrix ι ι O} (hR₀ : R₀.IsLatticeIn R) {χ' ψ' : G →* O}
+    (hχ : ∀ g, algebraMap O K (χ' g) = χ g) (hψ : ∀ g, algebraMap O K (ψ' g) = ψ g) :
+    (liftBlockRep χ' ψ' R₀ t).IsLatticeIn R' := by
+  obtain ⟨P, hP⟩ := h
+  obtain ⟨Q, hQ⟩ := isLatticeIn_iff.1 hR₀
+  -- conjugate first by `P`, then by `diag(Q, 1)`
+  let B : GL (ι ⊕ Fin t) K := TauCeti.fromBlocksGL (Q, 1)
+  refine isLatticeIn_iff.2 ⟨P * B, fun g ↦ ?_⟩
+  have hP' : (P⁻¹ : GL (ι ⊕ Fin t) K).val * R' g * P =
+      fromBlocks (ψ g • R g) 0 0 (χ.diagonalRep t g) := by
+    rw [mul_assoc, hP g, ← mul_assoc, Units.inv_mul, one_mul]
+  have hB : (B⁻¹ : GL (ι ⊕ Fin t) K).val = fromBlocks (Q⁻¹ : GL ι K) 0 0 1 := by
+    rw [← map_inv, TauCeti.coe_fromBlocksGL]
+    simp
+  calc ((P * B)⁻¹ : GL (ι ⊕ Fin t) K).val * R' g * (P * B).val
+      = (B⁻¹ : GL (ι ⊕ Fin t) K).val * ((P⁻¹ : GL (ι ⊕ Fin t) K).val * R' g * P) * B := by
+        rw [_root_.mul_inv_rev, Units.val_mul, Units.val_mul]
+        simp only [mul_assoc]
+    _ = _ := by
+        rw [hP', hB, TauCeti.coe_fromBlocksGL, liftBlockRep_apply, fromBlocks_map,
+          fromBlocks_multiply, fromBlocks_multiply]
+        have hR : ψ g • ((Q : Matrix ι ι K)⁻¹ * R g * Q) = (ψ' g • R₀ g).map (algebraMap O K) := by
+          rw [← coe_units_inv, hQ g]
+          ext i j
+          simp [← hψ]
+        simp [hR, ← hχ]
+
+end Lattice
+
 
 variable [Group G] [Field K] [CharZero K]
 
@@ -175,5 +317,45 @@ theorem exists_mul_eq_mul_map_fromBlocks_of_trace_eq
     (ψ := (f : O →* K).comp ψ) (R := R) fun g ↦ by simp [htr g, R, AddMonoidHom.map_trace]
   refine ⟨P, fun g ↦ ?_⟩
   simpa [R, fromBlocks_map, Matrix.map_smul', diagonalRep_comp_ringHom] using hP g
+
+/-- **Block-diagonal lattices, integral form.** Over a field `K` of characteristic zero and an
+`O`-algebra structure on `K`, let `χ, ψ : G →* O` be characters and `R₀ : G →* Matrix ι ι O` a
+representation such that the matrices `ψ(g) R₀(g)` span `M_ι(O)`. Let `R'` be a matrix
+representation over `K` whose trace pairing is nondegenerate on the span of its image, with
+`tr R'(g) = ψ(g) tr R₀(g) + ∑_{e < t} χ(g)^e` in `K`. Then the block-diagonal representation
+`g ↦ diag(ψ(g) R₀(g), χ(g)^0, …, χ(g)^(t-1))` over `O` is a lattice in `R'`. -/
+theorem isLatticeIn_liftBlockRep_of_trace_eq {O : Type*} [CommRing O] [Algebra O K]
+    (R' : G →* Matrix (ι ⊕ Fin t) (ι ⊕ Fin t) K)
+    (hR' : ∀ M ∈ Submodule.span K (Set.range R'), (∀ g, (M * R' g).trace = 0) → M = 0)
+    (χ ψ : G →* O) (R₀ : G →* Matrix ι ι O)
+    (hspan : Submodule.span O (Set.range fun g ↦ ψ g • R₀ g) = ⊤)
+    (htr : ∀ g, (R' g).trace =
+      algebraMap O K (ψ g * (R₀ g).trace + ∑ e : Fin t, χ g ^ (e : ℕ))) :
+    (liftBlockRep χ ψ R₀ t).IsLatticeIn R' := by
+  obtain ⟨P, hP⟩ :=
+    exists_mul_eq_mul_map_fromBlocks_of_trace_eq R' hR' (algebraMap O K) χ ψ R₀ hspan htr
+  refine isLatticeIn_iff.2 ⟨P, fun g ↦ ?_⟩
+  rw [mul_assoc, hP g, ← mul_assoc, Units.inv_mul, one_mul, liftBlockRep_apply]
+
+/-- **Block-diagonal lattices.** Over a field `K` of characteristic zero, let `R₀` be a lattice
+over `O` in a representation `R : G →* Matrix ι ι K`, and `χ', ψ' : G →* O` models of characters
+`χ, ψ : G →* K` such that the matrices `ψ'(g) R₀(g)` span `M_ι(O)`. Let `R'` be a matrix
+representation over `K` whose trace pairing is nondegenerate on the span of its image, with
+`tr R'(g) = ψ(g) tr R(g) + ∑_{e < t} χ(g)^e`. Then the block-diagonal representation
+`g ↦ diag(ψ'(g) R₀(g), χ'(g)^0, …, χ'(g)^(t-1))` over `O` is a lattice in `R'`. -/
+theorem IsLatticeIn.isLatticeIn_liftBlockRep_of_trace_eq {O : Type*} [CommRing O]
+    [Algebra O K] {R : G →* Matrix ι ι K} {R₀ : G →* Matrix ι ι O} (hR₀ : R₀.IsLatticeIn R)
+    (R' : G →* Matrix (ι ⊕ Fin t) (ι ⊕ Fin t) K)
+    (hR' : ∀ M ∈ Submodule.span K (Set.range R'), (∀ g, (M * R' g).trace = 0) → M = 0)
+    {χ ψ : G →* K} {χ' ψ' : G →* O} (hχ : ∀ g, algebraMap O K (χ' g) = χ g)
+    (hψ : ∀ g, algebraMap O K (ψ' g) = ψ g)
+    (hspan : Submodule.span O (Set.range fun g ↦ ψ' g • R₀ g) = ⊤)
+    (htr : ∀ g, (R' g).trace = ψ g * (R g).trace + ∑ e : Fin t, χ g ^ (e : ℕ)) :
+    (liftBlockRep χ' ψ' R₀ t).IsLatticeIn R' :=
+  MonoidHom.isLatticeIn_liftBlockRep_of_trace_eq R' hR' χ' ψ' R₀ hspan fun g ↦ by
+    obtain ⟨P, hP⟩ := isLatticeIn_iff.1 hR₀
+    have hR : (R g).trace = algebraMap O K (R₀ g).trace := by
+      rw [← trace_units_conj' P (R g), hP g, ← AddMonoidHom.map_trace]
+    simp [htr, hR, hχ, hψ]
 
 end MonoidHom
