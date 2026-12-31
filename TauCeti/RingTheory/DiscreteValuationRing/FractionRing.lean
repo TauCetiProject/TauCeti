@@ -86,9 +86,10 @@ theorem IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit
 `K`, every element of `Kˣ` is the image of a unit of `R` times a power of `u`. This is
 `IsDiscreteValuationRing.exists_units_eq_smul_zpow_of_irreducible` in the group `Kˣ`. -/
 theorem IsDiscreteValuationRing.exists_eq_unitsMap_mul_zpow_of_irreducible {R K : Type*}
-    [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] [Field K] [Algebra R K]
+    [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] [CommRing K] [Algebra R K]
     [IsFractionRing R K] {ϖ : R} (hϖ : Irreducible ϖ) {u : Kˣ} (hu : (u : K) = algebraMap R K ϖ)
     (x : Kˣ) : ∃ (e : ℤ) (v : Rˣ), x = Units.map (algebraMap R K) v * u ^ e := by
+  let := IsFractionRing.toField R (K := K)
   obtain ⟨e, v, h⟩ := exists_units_eq_smul_zpow_of_irreducible hϖ x.ne_zero
   exact ⟨e, v, Units.ext (by simp [h, hu, Units.smul_def, Algebra.smul_def])⟩
 

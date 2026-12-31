@@ -310,7 +310,7 @@ theorem eq_zero_of_forall_map_perfectField_eq_zero {A : Type u} [CommRing A] [Is
 reduced ring with `p = 0`, an ideal of `A` is contained in the kernel of `f` exactly when it is
 contained in the kernels of the composites of `f` with the maps from `B` to perfect fields of
 characteristic `p`. -/
-theorem _root_.RingHom.le_ker_iff_forall_perfectField {A : Type*} {B : Type u} [CommRing A]
+theorem _root_.RingHom.le_ker_iff_forall_perfectField {A : Type*} {B : Type u} [Semiring A]
     [CommRing B] [IsReduced B] {p : ℕ} [Fact p.Prime] (hp : (p : B) = 0) (f : A →+* B)
     {I : Ideal A} :
     I ≤ RingHom.ker f ↔ ∀ ⦃K : Type u⦄ [Field K] [CharP K p] [PerfectRing K p] (φ : B →+* K),

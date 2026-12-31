@@ -14,7 +14,6 @@ import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.Perfect.PerfectClosure
 import TauCeti.RingTheory.WittVector.Defs
 import TauCeti.RingTheory.WittVector.FractionRing
-import TauCeti.RingTheory.WittVector.MapEquiv
 
 /-!
 # Bounds on the minors of Witt vector lattices are closed conditions
@@ -46,21 +45,21 @@ variable {p : ℕ} [Fact p.Prime] {A : Type u} [CommRing A]
 
 local notation "𝕎" => WittVector p
 
+open scoped _root_.WittVector in
 /-- **Bounds on minors are closed conditions.** For a lattice `Λ` over `A`, coordinates `c` and an
 integer `m` there is an ideal `I` of `A` such that a ring map `f : A → A'` to a perfect ring with
 `p = 0` carries the module of minors of `Λ` on `c` into `p ^ m W(A')` exactly when it kills `I`. -/
 theorem exists_ideal_minorSpan_le_iff {ι κ : Type*} [Finite ι] [Fintype κ] [DecidableEq κ]
     (Λ : ProjectiveLattice (𝕎 A) (Localization.Away (p : 𝕎 A)) (ι → Localization.Away (p : 𝕎 A)))
     (c : κ → ι) (m : ℤ) :
-    ∃ I : Ideal A, ∀ {A' : Type u} [CommRing A'] [PerfectRing A' p]
-      [FaithfulSMul (𝕎 A') (Localization.Away (p : 𝕎 A'))] (_ : (p : A') = 0) (f : A →+* A')
+    ∃ I : Ideal A, ∀ {A' : Type*} [CommRing A'] [PerfectRing A' p] (_ : (p : A') = 0) (f : A →+* A')
       (hξ : IsUnit (algebraMap (𝕎 A') (Localization.Away (p : 𝕎 A')) p)),
       minorSpan (Λ.awayNatCastBaseChange (WittVector.map f)) c ≤
         Submodule.span (𝕎 A') {((hξ.unit ^ m : (Localization.Away (p : 𝕎 A'))ˣ) :
           Localization.Away (p : 𝕎 A'))} ↔ I ≤ RingHom.ker f := by
   choose I hI using fun d : Localization.Away (p : 𝕎 A) ↦
-    WittVector.exists_ideal_awayNatCastMap_mem_span_zpow_iff d m
-  refine ⟨⨆ d ∈ minorSpan Λ c, I d, fun {A'} _ _ _ hA' f hξ ↦ ?_⟩
+    d.exists_ideal_awayNatCastMap_mem_span_zpow_iff m
+  refine ⟨⨆ d ∈ minorSpan Λ c, I d, fun {A'} _ _ hA' f hξ ↦ ?_⟩
   rw [minorSpan_awayNatCastBaseChange, Submodule.span_le, Set.image_subset_iff, iSup₂_le_iff]
   exact forall₂_congr fun d _ ↦ hI d hA' f hξ
 

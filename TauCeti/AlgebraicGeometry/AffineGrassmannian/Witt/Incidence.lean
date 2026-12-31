@@ -13,7 +13,7 @@ import TauCeti.RingTheory.FittingIdeal.BaseChange
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.Perfect.PerfectClosure
 import TauCeti.RingTheory.WittVector.Defs
-import TauCeti.RingTheory.WittVector.MapEquiv
+import TauCeti.RingTheory.WittVector.Units
 
 /-!
 # Inclusions of Witt vector lattices are closed conditions
@@ -106,11 +106,12 @@ theorem wittIncidenceIdeal_le_iff {J : Ideal A} :
 
 variable [Finite ι]
 
+open scoped WittVector in
 /-- **Inclusion of Witt vector lattices is a closed condition.** For a ring map `f : A → A'` to a
 perfect ring with `p = 0`, the base change of `Λ` along `W(f)` is contained in that of `Λ'` exactly
 when `f` kills the ideal `wittIncidenceIdeal Λ Λ'`. -/
 theorem wittIncidenceIdeal_le_ker_iff {A' : Type*} [CommRing A'] [PerfectRing A' p]
-    [FaithfulSMul (𝕎 A') (Localization.Away (p : 𝕎 A'))] (hA' : (p : A') = 0) (f : A →+* A') :
+    (hA' : (p : A') = 0) (f : A →+* A') :
     wittIncidenceIdeal Λ Λ' ≤ RingHom.ker f ↔
       Λ.awayNatCastBaseChange (WittVector.map f) ≤ Λ'.awayNatCastBaseChange (WittVector.map f) := by
   rw [← toSubmodule_le_toSubmodule, toSubmodule_awayNatCastBaseChange_le_iff,

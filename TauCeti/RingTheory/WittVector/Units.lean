@@ -14,6 +14,7 @@ import TauCeti.Algebra.Regular.SMul
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.Jacobson.Basic
 import TauCeti.RingTheory.Perfect.Basic
+import TauCeti.RingTheory.WittVector.Defs
 
 /-!
 # The Teichmüller splitting and units of Witt vectors
@@ -90,6 +91,8 @@ since `𝕎 R ⧸ (p) ≅ R` (`WittVector.prime_p_iff_isDomain`).
   in `𝕎 R[1/p]` if `R` is reduced, in particular if `R` is perfect for `p`.
 * `WittVector.associated_p_pow_iff`: over a perfect ring, `x` is `p ^ n` times a unit iff
   `x₀ = ⋯ = x_{n-1} = 0` and `xₙ` is a unit.
+* `WittVector.map_mem_span_p_pow_iff`: for a ring map `f` to a perfect ring with `p = 0`, `W(f) x`
+  is divisible by `p ^ n` exactly when `f` kills the first `n` Witt coordinates of `x`.
 * `RingHom.injective_of_not_isNilpotent_natCast`: for a perfect field `k` of characteristic `p`,
   any ring homomorphism `φ : 𝕎 k →+* K` is injective when `(p : K)` is not nilpotent.
 * `WittVector.prime_p_iff_isDomain`: over a perfect ring, `p` is a prime element of `𝕎 R` iff `R`
@@ -424,6 +427,16 @@ theorem prime_p_iff_isDomain [PerfectRing R p] : Prime (p : 𝕎 R) ↔ IsDomain
   exact quotientPEquiv.toMulEquiv.isDomain_iff
 
 end CharP
+
+/-- For a ring map `f : R → S` to a perfect ring with `p = 0`, the image `W(f) x` of a Witt vector
+is divisible by `p ^ n` exactly when `f` kills the first `n` coordinates of `x`. -/
+theorem map_mem_span_p_pow_iff {S : Type*} [CommRing S] [PerfectRing S p] (hS : (p : S) = 0)
+    (f : R →+* S) (x : 𝕎 R) (n : ℕ) :
+    map f x ∈ Ideal.span {(p ^ n : 𝕎 S)} ↔ ∀ i < n, x.coeff i ∈ RingHom.ker f := by
+  rcases subsingleton_or_nontrivial S with hs | hs
+  · simp [RingHom.mem_ker, Subsingleton.elim (map f x) 0, Subsingleton.elim _ (0 : S)]
+  · have : CharP S p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr hS
+    simp [mem_span_p_pow_iff_le_coeff_eq_zero, map_coeff, RingHom.mem_ker]
 
 /-- If `R` is reduced, then `p` is a nonzerodivisor of `𝕎 R`. No hypothesis on `p` in `R` is needed,
 and `R` may be the zero ring. -/

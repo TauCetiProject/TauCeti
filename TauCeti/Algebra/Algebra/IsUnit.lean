@@ -135,7 +135,7 @@ theorem span_unit_zpow_antitone {R A : Type*} [CommSemiring R] [Semiring A] [Alg
     Submodule.mem_span_singleton.mpr ⟨a ^ (k - m).toNat, ?_⟩
   rw [h.val_unit_zpow_eq_mul_algebraMap_pow_of_le hmk, Algebra.smul_def, Algebra.commutes]
 
-variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A] [FaithfulSMul R A] {a : R}
+variable {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [FaithfulSMul R A] {a : R}
 
 /-- Let `A` be an algebra containing `R` and `a ∈ R` a non-unit that becomes a unit in `A`. Then
 `a ^ k R ⊆ a ^ m R` exactly when `m ≤ k`. -/
@@ -146,14 +146,14 @@ theorem span_unit_zpow_le_iff (h : IsUnit (algebraMap R A a))
   refine ⟨fun hle ↦ ?_, fun hmk ↦ h.span_unit_zpow_antitone hmk⟩
   obtain ⟨r, hr⟩ := Submodule.mem_span_singleton.mp
     ((Submodule.span_singleton_le_iff_mem _ _).mp hle)
-  have hr' : algebraMap R A r = ((h.unit ^ (k - m) : Aˣ) : A) := by
-    rw [zpow_sub, Units.val_mul, Units.eq_mul_inv_iff_mul_eq, ← hr, Algebra.smul_def]
-  -- So `a ^ (m - k)` divides `1`.
-  have h1 := ((FaithfulSMul.algebraMap_injective R A).val_inv_zpow_mul_algebraMap_mem_range_iff
-    h.unit_spec.symm (m - k) 1).mp ⟨r, by
-      rw [map_one, mul_one, hr', ← zpow_neg, neg_sub]⟩
   by_contra! hlt
-  exact ha ((isUnit_pow_iff (by omega : (m - k).toNat ≠ 0)).mp (isUnit_of_dvd_one h1))
+  -- Otherwise `a ^ (m - k)` divides `1`.
+  have h1 : 1 = a ^ (m - k).toNat * r :=
+    ((FaithfulSMul.algebraMap_injective R A).val_zpow_mul_algebraMap_eq_iff_of_le
+      h.unit_spec.symm hlt.le).mp <| by
+        rw [map_one, mul_one, ← hr, Algebra.smul_def, Algebra.commutes]
+  exact ha ((isUnit_pow_iff (by omega : (m - k).toNat ≠ 0)).mp
+    (isUnit_of_dvd_one (Dvd.intro r h1.symm)))
 
 /-- Let `A` be an algebra containing `R` and `a ∈ R` a non-unit that becomes a unit in `A`. Then
 the submodules `a ^ m R` for different integers `m` are different. -/

@@ -352,19 +352,20 @@ theorem exists_mem_semiInfiniteWittLatticeSubfunctor_hasWittRelativePositionLE_i
 
 section Field
 
-variable {k : Type u} [Field k] [CharP k p] [PerfectRing k p]
-  {hk : isReducedFpAlgebra p (CommRingCat.of k)}
+variable {k : Type u} [Field k] {hk : isReducedFpAlgebra p (CommRingCat.of k)}
 
+open scoped _root_.WittVector in
 /-- Over a perfect field `k`, the points of `S_{≤a}` are the lattices over `W(k)` of semi-infinite
 position at most `a`. -/
-theorem mem_semiInfiniteLEWittLatticeSubfunctor_field_iff
+theorem mem_semiInfiniteLEWittLatticeSubfunctor_field_iff [PerfectRing k p]
     {Λ : (wittLatticeFunctor p n).obj ⟨CommRingCat.of k, hk⟩} :
     Λ ∈ (semiInfiniteLEWittLatticeSubfunctor p a).obj ⟨CommRingCat.of k, hk⟩ ↔
       HasSemiInfinitePositionLE (B := 𝕎 k) (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 k)) a Λ :=
+  have : CharP k p :=
+    (CharP.charP_iff_prime_eq_zero Fact.out).mpr (isReducedFpAlgebra_iff.mp hk).2
   ⟨fun h ↦ by simpa only [WittVector.map_id, awayNatCastBaseChange_id] using h (RingHom.id k),
     fun h _ _ _ _ φ ↦ h.awayNatCastBaseChange _ _⟩
 
-omit [CharP k p] [PerfectRing k p] in
 /-- **The strata exhaust the points over fields.** Over a field `k`, perfect or not, every lattice
 lies in `S_a` for exactly one `a`. -/
 theorem existsUnique_mem_semiInfiniteWittLatticeSubfunctor
@@ -383,7 +384,6 @@ theorem existsUnique_mem_semiInfiniteWittLatticeSubfunctor
       exact (hZ φ).mpr ha
   exact ⟨a, h, fun b hb ↦ eq_of_mem_semiInfiniteWittLatticeSubfunctor hb h⟩
 
-omit [CharP k p] [PerfectRing k p] in
 /-- **The closed subfunctor `S_{≤a}` as a union of strata.** Over a field `k`, perfect or not, a
 lattice lies in `S_{≤a}` exactly when it lies in `S_b` for some `b` below `a` in the dominance
 order. -/
