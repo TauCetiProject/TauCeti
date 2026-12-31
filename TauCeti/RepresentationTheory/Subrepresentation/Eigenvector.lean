@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Irreducible
 public import TauCeti.RepresentationTheory.Irreducible
 public import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
+import Mathlib.RingTheory.Jacobson.Semiprimary
 import TauCeti.RepresentationTheory.LinearCharacter.Extension
 
 /-!
@@ -25,6 +26,11 @@ An irreducible representation with a nonzero common eigenvector is a line, since
 it is a nonzero subrepresentation. It suffices that the vector is an eigenvector of a set of
 generators: the elements of a monoid having a given vector as an eigenvector form a submonoid, and
 in a group they form the subgroup `Representation.eigenSubgroup`.
+
+An eigenvector of a single operator `ρ g` need not span a subrepresentation. If `ρ` is semisimple,
+however, some equivariant projection onto an irreducible subrepresentation does not vanish on it, so
+the eigenvalues of `ρ g` are those of `g` on the irreducible subrepresentations
+(`Representation.hasEigenvalue_iff_exists_isIrreducible`).
 
 ## Main definitions
 
@@ -49,6 +55,8 @@ in a group they form the subgroup `Representation.eigenSubgroup`.
   eigenvectors.
 * `Representation.exists_basis_forall_apply_eq_smul`: such a representation has a basis of
   common eigenvectors.
+* `Representation.hasEigenvalue_iff_exists_isIrreducible`: the eigenvalues of an operator of a
+  semisimple representation are those on the irreducible subrepresentations.
 -/
 
 public section
@@ -56,6 +64,7 @@ public section
 namespace Representation
 
 open Module
+open scoped MonoidAlgebra
 
 variable {k G V : Type*} [Field k] [Monoid G] [AddCommGroup V] [Module k V]
   (ρ : Representation k G V)
@@ -174,6 +183,42 @@ theorem isSemisimpleRepresentation_of_span_eq_top {S : Set V}
   exact Submodule.mem_span_singleton_self v
 
 /-! ### Eigenbases of semisimple representations of commutative monoids -/
+
+/-! ### Eigenvalues of one operator -/
+
+omit ρ in
+/-- An operator `ρ g` of a semisimple representation, possibly of infinite dimension, has exactly
+the eigenvalues of `g` on the irreducible subrepresentations. -/
+theorem hasEigenvalue_iff_exists_isIrreducible {ρ : Representation k G V}
+    [ρ.IsSemisimpleRepresentation] {g : G} {α : k} :
+    End.HasEigenvalue (ρ g) α ↔ ∃ τ : Subrepresentation ρ,
+      τ.toRepresentation.IsIrreducible ∧ End.HasEigenvalue (τ.toRepresentation g) α := by
+  refine ⟨fun h ↦ ?_, fun ⟨τ, _, h⟩ ↦ ?_⟩
+  · obtain ⟨v, hv⟩ := h.exists_hasEigenvector
+    -- Some maximal subrepresentation `C` does not contain `v`. Project onto a complement `τ` of `C`.
+    obtain ⟨C, hC, hvC⟩ : ∃ C : Subrepresentation ρ, IsCoatom C ∧ v ∉ C := by
+      have := (isSemisimpleRepresentation_iff_isSemisimpleModule_asModule ρ).mp ‹_›
+      have hv0 : ρ.asModuleEquiv.symm v ∉ jacobson k[G] ρ.asModule := by
+        rw [IsSemisimpleModule.jacobson_eq_bot, Submodule.mem_bot, LinearEquiv.map_eq_zero_iff]
+        exact hv.2
+      obtain ⟨m, hm, hvm⟩ : ∃ m : Submodule k[G] ρ.asModule,
+          IsCoatom m ∧ ρ.asModuleEquiv.symm v ∉ m := by
+        simpa [jacobson, Submodule.mem_sInf] using hv0
+      exact ⟨.ofSubmodule' m,
+        (Subrepresentation.subrepresentationSubmoduleOrderIso.symm.isCoatom_iff m).2 hm,
+        Subrepresentation.mem_ofSubmodule'_iff.not.2 hvm⟩
+    obtain ⟨τ, hτ⟩ := exists_isCompl C
+    have hc := Subrepresentation.isCompl_toSubmodule.2 hτ.symm
+    refine ⟨τ, isIrreducible_toRepresentation_of_isAtom (hτ.symm.isAtom_iff_isCoatom.2 hC),
+      End.hasEigenvalue_of_hasEigenvector (x := τ.toSubmodule.projectionOnto C.toSubmodule hc v)
+        ⟨End.mem_eigenspace_iff.2 ?_, fun h0 ↦
+          hvC ((Submodule.projectionOnto_apply_eq_zero_iff hc).1 h0)⟩⟩
+    rw [← (Subrepresentation.isIntertwiningMap_projectionOnto hτ.symm).isIntertwining,
+      hv.apply_eq_smul, map_smul]
+  · obtain ⟨v, hv⟩ := h.exists_hasEigenvector
+    refine End.hasEigenvalue_of_hasEigenvector (x := (v : V))
+      ⟨End.mem_eigenspace_iff.2 ?_, fun h0 ↦ hv.2 (Subtype.ext h0)⟩
+    simpa using congrArg Subtype.val hv.apply_eq_smul
 
 variable [IsMulCommutative G] [IsAlgClosed k] [FiniteDimensional k V]
 

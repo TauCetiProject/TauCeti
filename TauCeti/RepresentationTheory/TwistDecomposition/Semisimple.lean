@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Irreducible
 public import TauCeti.RepresentationTheory.Semisimplification
 public import TauCeti.RepresentationTheory.TwistDecomposition.Basic
 

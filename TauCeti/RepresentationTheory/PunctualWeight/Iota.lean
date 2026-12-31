@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.WeilNumber.Weight.IotaDecomposition
 public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.RepresentationTheory.Semisimplification
 
+import Mathlib.Algebra.DirectSum.LinearMap
 import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 import TauCeti.LinearAlgebra.Eigenspace.Smul
 import TauCeti.RepresentationTheory.Irreducible
@@ -114,15 +115,13 @@ theorem exists_forall_toSubmodule_eq_weightFiltration [ρ.IsSemisimpleRepresenta
       (W r).toSubmodule = End.weightFiltration (ρ (Φ x)) (iotaWeight ι (q ^ (d x : ℕ))) r := by
   obtain ⟨S, hS⟩ := exists_forall_toSubmodule_eq_iotaWeightPart h
   have h0 (x : X) : ¬End.HasEigenvalue (ρ (Φ x)) 0 := fun h0 ↦ by
-    obtain ⟨τ, hτ, hτ0⟩ := (ρ.hasEigenvalue_iff_exists_isIrreducible).1 h0
+    obtain ⟨τ, hτ, hτ0⟩ := hasEigenvalue_iff_exists_isIrreducible.1 h0
     obtain ⟨β, hβ⟩ := h τ hτ
     exact (hβ x 0 hτ0).ne_zero rfl
-  refine ⟨fun r ↦ ⟨⨆ β ≤ r, (S β).toSubmodule, fun g v hv ↦ ?_⟩, fun x r ↦ ?_⟩
-  · have hle : ⨆ β ≤ r, (S β).toSubmodule ≤ (⨆ β ≤ r, (S β).toSubmodule).comap (ρ g) :=
-      iSup₂_le fun β hβ w hw ↦ Submodule.mem_iSup_of_mem β <|
-        Submodule.mem_iSup_of_mem hβ ((S β).apply_mem_toSubmodule g hw)
-    exact hle hv
-  · simp only [weightFiltration_iotaWeight_eq_biSup (h0 x), hS x]
+  refine ⟨fun r ↦ ⟨⨆ β ≤ r, (S β).toSubmodule, fun g _ hv ↦
+    LinearMap.mapsTo_biSup_of_mapsTo (Set.Iic r) (fun β _ hw ↦ (S β).apply_mem_toSubmodule g hw) hv⟩,
+    fun x r ↦ ?_⟩
+  simp only [weightFiltration_iotaWeight_eq_biSup (h0 x), hS x]
 
 /-- Suppose that each irreducible subrepresentation of the semisimple representation `ρ` is
 punctually `ι`-pure of some real weight. Then every `ρ g` preserves the filtration of each `ρ (Φ x)`

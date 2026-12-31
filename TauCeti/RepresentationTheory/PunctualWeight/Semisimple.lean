@@ -10,7 +10,6 @@ public import TauCeti.RepresentationTheory.PunctualWeight.Basic
 public import TauCeti.RepresentationTheory.Semisimplification
 
 import TauCeti.NumberTheory.WeilNumber.Twist
-import TauCeti.RepresentationTheory.Irreducible
 
 /-!
 # The weight filtration of a semisimple representation
