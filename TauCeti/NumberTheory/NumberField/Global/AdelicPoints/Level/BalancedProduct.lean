@@ -71,8 +71,8 @@ theorem balancedProductToClassSet_mk (U : Subgroup (FiniteAdelicPoints R K H)) (
     balancedProductToClassSet
         (.mk (WithConv (H →ₐ[K] K)) e (x : FiniteAdelicPoints R K H ⧸ U)) =
       DoubleCoset.mk (finiteDiagonal R K H).range U x := by
-  rw [balancedProductToClassSet, BalancedProduct.orbitProj_mk]
-  exact doubleCosetEquivOrbitRelQuotient_symm_mk U x
+  rw [balancedProductToClassSet, BalancedProduct.orbitProj_mk, ← Quotient.mk''_eq_mk,
+    doubleCosetEquivOrbitRelQuotient_symm_mk]
 
 /-- Every double coset is attained when `E` is nonempty. -/
 theorem balancedProductToClassSet_surjective [Nonempty E]

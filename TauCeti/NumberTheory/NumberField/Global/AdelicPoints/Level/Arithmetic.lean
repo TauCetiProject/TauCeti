@@ -315,15 +315,19 @@ instance (Kinf : Subgroup (InfinitePoints K H)) :
 theorem rational_smul_infinitePoints_mk (Kinf : Subgroup (InfinitePoints K H))
     (γ : WithConv (H →ₐ[K] K)) (g : InfinitePoints K H) :
     γ • (g : InfinitePoints K H ⧸ Kinf) =
-      ((infiniteDiagonal K H γ * g : InfinitePoints K H) : InfinitePoints K H ⧸ Kinf) :=
-  (rfl)
+      ((infiniteDiagonal K H γ * g : InfinitePoints K H) : InfinitePoints K H ⧸ Kinf) := by
+  rw [MulAction.Quotient.smul_mk, rational_smul_infinitePoints_def]
 
 instance : ContinuousConstSMul (WithConv (H →ₐ[K] K)) (InfinitePoints K H) :=
-  ⟨fun γ ↦ continuous_const_mul (infiniteDiagonal K H γ)⟩
+  ⟨fun γ ↦ by
+    simpa only [rational_smul_infinitePoints_def] using
+      continuous_const_mul (infiniteDiagonal K H γ)⟩
 
 instance (Kinf : Subgroup (InfinitePoints K H)) :
     ContinuousConstSMul (WithConv (H →ₐ[K] K)) (InfinitePoints K H ⧸ Kinf) :=
-  ⟨fun γ ↦ continuous_const_smul (infiniteDiagonal K H γ)⟩
+  ⟨fun γ ↦ (continuous_const_smul (infiniteDiagonal K H γ)).congr fun q ↦ by
+    induction q using QuotientGroup.induction_on with | H g =>
+    rw [rational_smul_infinitePoints_mk, MulAction.Quotient.smul_mk, smul_eq_mul]⟩
 
 /-- The left action of the rational points on `G(K_∞)` commutes with right multiplication. -/
 instance : SMulCommClass (InfinitePoints K H)ᵐᵒᵖ (WithConv (H →ₐ[K] K)) (InfinitePoints K H) :=

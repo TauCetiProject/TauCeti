@@ -84,9 +84,8 @@ private theorem isOpenQuotientMap_balancedProductMk :
       (QuotientGroup.isOpenQuotientMap_mk (N := U))).comp
         (prodContinuousMulEquiv R K H).toHomeomorph.isOpenQuotientMap) using 1
   ext x
-  exact congrArg (fun p ↦ BalancedProduct.mk (WithConv (H →ₐ[K] K))
-    (p.1 : InfinitePoints K H ⧸ Kinf) (p.2 : FiniteAdelicPoints R K H ⧸ U))
-      (prodContinuousMulEquiv_apply x).symm
+  rw [Function.comp_apply, Function.comp_apply, ContinuousMulEquiv.toHomeomorph_eq_ofClass,
+    Homeomorph.coe_ofClass, prodContinuousMulEquiv_apply, Prod.map_apply]
 
 /-- Two adelic points have the same class in `X_U` exactly when their components modulo `K_∞` and
 `U` lie in the same orbit of `G(K)`. -/
@@ -117,8 +116,8 @@ noncomputable def balancedProductHomeomorph :
   ((isOpenQuotientMap_mk U Kinf).isQuotientMap.homeomorph
       (f := ⟨_, continuous_mk U Kinf⟩)).symm.trans <|
     (Homeomorph.Quotient.congrRight fun x y ↦ by
-      rw [Setoid.ker_def, Setoid.ker_def]
-      exact mk_eq_mk_iff_balancedProductMk).trans <|
+      rw [Setoid.ker_def, Setoid.ker_def, ContinuousMap.coe_mk, ContinuousMap.coe_mk,
+        mk_eq_mk_iff_balancedProductMk]).trans <|
     (isOpenQuotientMap_balancedProductMk U Kinf).isQuotientMap.homeomorph
       (f := ⟨_, (isOpenQuotientMap_balancedProductMk U Kinf).continuous⟩)
 
@@ -326,8 +325,8 @@ noncomputable def fiberHomeomorph [Subsingleton (ClassSet U)] (Kinf : Subgroup (
 @[simp]
 theorem fiberHomeomorph_apply [Subsingleton (ClassSet U)] (y : FiniteAdelicPoints R K H)
     (q : orbitRel.Quotient (levelArithmetic y U) (InfinitePoints K H ⧸ Kinf)) :
-    fiberHomeomorph Kinf hU y q = fiberMap U Kinf y q :=
-  (rfl)
+    fiberHomeomorph Kinf hU y q = fiberMap U Kinf y q := by
+  rw [fiberHomeomorph, IsEmbedding.toHomeomorphOfSurjective_apply]
 
 /-- For a single class the inverse homeomorphism sends the class of the adelic point `(g, y)` to the
 class of `g`. -/
