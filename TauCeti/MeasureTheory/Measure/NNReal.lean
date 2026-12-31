@@ -17,6 +17,9 @@ under the inclusion into `ℝ` is Lebesgue measure restricted to `[0,∞)`. It i
 finite and atomless; in particular, counting `(0,t]` or `[0,t]` gives the same length.
 Pushing any measure finite on compact subsets of the half-line to `ℝ` gives finite mass to
 every closed initial interval (`MeasureTheory.Measure.map_coe_nnreal_Iic_ne_top`).
+A measure on `ℝ` carried by `[0,∞)` is recovered from its pushforward to `ℝ≥0` under
+`Real.toNNReal` (`MeasureTheory.Measure.map_coe_map_toNNReal_of_ae_nonneg`), so integrals against
+the two measures agree (`MeasureTheory.integral_map_toNNReal_of_ae_nonneg`).
 
 This explicit reference measure is useful for intensities of temporal random measures,
 without installing a global `MeasureSpace ℝ≥0` instance. More generally, pulling any measure on
@@ -55,6 +58,13 @@ theorem map_coe_nnreal_Iic_ne_top (μ : Measure ℝ≥0) [IsFiniteMeasureOnCompa
   intro p hp
   exact ⟨bot_le, by exact_mod_cast hp.trans (Real.le_coe_toNNReal r)⟩
 
+/-- A measure on `ℝ` carried by `[0, ∞)` is unchanged by pushing it forward to `ℝ≥0` along
+`Real.toNNReal` and then back to `ℝ` along the inclusion. -/
+theorem map_coe_map_toNNReal_of_ae_nonneg {ν : Measure ℝ} (hν : ∀ᵐ x ∂ν, 0 ≤ x) :
+    (ν.map Real.toNNReal).map ((↑) : ℝ≥0 → ℝ) = ν := by
+  have h : ((↑) : ℝ≥0 → ℝ) ∘ Real.toNNReal =ᵐ[ν] id := hν.mono fun x hx ↦ Real.coe_toNNReal x hx
+  rw [map_map measurable_coe_nnreal_real measurable_real_toNNReal, map_congr h, map_id]
+
 /-- Pulling a measure on `ℝ` restricted to `(a, b]` back to `ℝ≥0` is the restriction of its
 pullback to `(a, b]`. -/
 theorem comap_coe_nnreal_restrict_Ioc (μ : Measure ℝ) (a b : ℝ≥0) :
@@ -65,6 +75,13 @@ theorem comap_coe_nnreal_restrict_Ioc (μ : Measure ℝ) (a b : ℝ≥0) :
   congr 1
 
 end MeasureTheory.Measure
+
+/-- For a measure carried by `Ici 0`, integrating a function on `ℝ` is unchanged by pushing
+the measure forward along `Real.toNNReal` and restricting the function to `ℝ≥0`. -/
+theorem MeasureTheory.integral_map_toNNReal_of_ae_nonneg {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {ν : Measure ℝ} (hν : ∀ᵐ x ∂ν, 0 ≤ x) (f : ℝ → E) :
+    ∫ x : ℝ≥0, f x ∂(ν.map Real.toNNReal) = ∫ x, f x ∂ν := by
+  rw [← NNReal.isClosedEmbedding_coe.integral_map f, Measure.map_coe_map_toNNReal_of_ae_nonneg hν]
 
 namespace TauCeti
 
