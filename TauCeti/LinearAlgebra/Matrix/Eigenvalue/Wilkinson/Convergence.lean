@@ -18,10 +18,12 @@ Wilkinson's shift (`TauCeti.wilkinsonShift`) of the trailing `2 × 2` block of t
 has last subdiagonal entry tending to `0`. For reduced Hermitian inputs the same conclusion holds
 if the last row of every iterate vanishes before its last two entries.
 
-Let `b` be the last subdiagonal entry of an iterate and `b'` the one before it. If `r` is the last
-diagonal entry of the triangular factor of the step, then `|r|² ≤ |b b'| / √2` and `|r|² ≤ 2 |b|²`,
-and the entries `b₁`, `b₁'` of the next iterate satisfy `|b₁| ≤ |r|` and `|b₁ b₁'| ≤ |r b|`. So
-`b² b'` decreases in absolute value at least by the factor `√2` at each step, and it bounds
+Let `b` be the last subdiagonal entry of an iterate and `e` the Euclidean norm of the part of
+the penultimate row outside the trailing `2 × 2` block. For a tridiagonal iterate, `e` is the
+absolute value of the preceding subdiagonal entry, or `0` in order two. If `r` is the last
+diagonal entry of the triangular factor of the step, then `|r|² ≤ |b| e / √2` and `|r|² ≤ 2 |b|²`.
+The corresponding quantities `b₁` and `e₁` for the next iterate satisfy `|b₁| ≤ |r|` and
+`|b₁| e₁ ≤ |r b|`. Thus `|b|² e` decreases by at least a factor of `√2` at each step and bounds
 `|b₁|³`. If the current iterate is unreduced and the shift is an eigenvalue, the step deflates
 and the last subdiagonal entry remains `0` thereafter.
 
