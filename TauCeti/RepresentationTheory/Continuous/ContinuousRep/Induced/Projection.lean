@@ -30,6 +30,8 @@ resulting isomorphism does not depend on `S` (`TauCeti.ContinuousRep.tprodIndIso
 
 * `TauCeti.ContinuousRep.tprodIndIso`: the projection formula
   `ρ ⊗ Ind_H^Γ σ ≅ Ind_H^Γ (Res_H ρ ⊗ σ)` as an isomorphism of continuous representations.
+* `TauCeti.ContinuousRep.indTwistIso`: the case of a character `χ` of `Γ`, for any subgroup `H`: the
+  twist of `Ind_H^Γ σ` by `χ` is induced from the twist of `σ` by `χ|_H`.
 -/
 
 public section
@@ -120,6 +122,54 @@ theorem tprodIndIso_tmul_apply [LocallyCompactSpace Γ] [TopologicalSpace (M ⊗
     ((ρ.res (ContinuousMonoidHom.subgroupSubtype H)).tprod σ) hH hS
   rw [tprodIndIso, Iso.ofEquiv_apply]
   exact tprodIndLinearEquiv_tmul_apply hH hS ρ σ m f x
+
+section Twist
+
+variable {Γ A U : Type*} [Group Γ] [TopologicalSpace Γ] [IsTopologicalGroup Γ]
+  [LocallyCompactSpace Γ] [CommRing A] [TopologicalSpace A] [AddCommGroup U] [Module A U]
+  [TopologicalSpace U] [IsTopologicalAddGroup U] [ContinuousSMul A U] {H : Subgroup Γ}
+
+/-- **The projection formula for a character**: the twist of `Ind_H^Γ σ` by a continuous character
+`χ` of `Γ` is induced from the twist of `σ` by the restriction of `χ` to `H`. A function `f`
+corresponds to `x ↦ χ x • f x`. In contrast to `TauCeti.ContinuousRep.tprodIndIso`, neither the
+index of `H` nor the module `U` has to be finite. -/
+noncomputable def indTwistIso (σ : ContinuousRep H A U) (χ : Γ →ₜ* Aˣ) :
+    Iso ((ind H σ).twist χ) (ind H (σ.twist (χ.comp (ContinuousMonoidHom.subgroupSubtype H)))) where
+  toRepresentationEquiv := .mk
+    { toFun f := ⟨⟨fun x ↦ (χ x : A) • (f : C(Γ, U)) x, by fun_prop⟩, (mem_indV _).2 fun h x ↦ by
+        simp [(mem_indV _).1 f.property h x, mul_smul, smul_comm (χ x : A)]⟩
+      map_add' f g := Subtype.ext (ContinuousMap.ext fun x ↦ smul_add _ _ _)
+      map_smul' a f := Subtype.ext (ContinuousMap.ext fun x ↦ smul_comm _ _ _)
+      invFun f := ⟨⟨fun x ↦ (↑(χ x)⁻¹ : A) • (f : C(Γ, U)) x, by fun_prop⟩,
+        (mem_indV _).2 fun h x ↦ by
+          simp [(mem_indV _).1 f.property h x, smul_smul, ← Units.val_mul]⟩
+      left_inv f := Subtype.ext (ContinuousMap.ext fun x ↦ by
+        simp [smul_smul, ← Units.val_mul])
+      right_inv f := Subtype.ext (ContinuousMap.ext fun x ↦ by
+        simp [smul_smul, ← Units.val_mul]) } fun g ↦
+    LinearMap.ext fun f ↦ Subtype.ext (ContinuousMap.ext fun x ↦ by simp [mul_smul])
+  continuous_toFun := by
+    refine Continuous.subtype_mk (ContinuousMap.continuous_of_continuous_uncurry _ ?_) _
+    exact (Units.continuous_val.comp (χ.continuous.comp continuous_snd)).smul
+      ((continuous_subtypeVal.comp continuous_fst).eval continuous_snd)
+  continuous_invFun := by
+    refine Continuous.subtype_mk (ContinuousMap.continuous_of_continuous_uncurry _ ?_) _
+    exact (Units.continuous_val.comp (χ.continuous.inv.comp continuous_snd)).smul
+      ((continuous_subtypeVal.comp continuous_fst).eval continuous_snd)
+
+@[simp]
+theorem indTwistIso_apply_apply (σ : ContinuousRep H A U) (χ : Γ →ₜ* Aˣ) (f : indV H σ) (x : Γ) :
+    (indTwistIso σ χ f : C(Γ, U)) x = (χ x : A) • (f : C(Γ, U)) x :=
+  (rfl)
+
+@[simp]
+theorem indTwistIso_symm_apply_apply (σ : ContinuousRep H A U) (χ : Γ →ₜ* Aˣ)
+    (f : indV H (σ.twist (χ.comp (ContinuousMonoidHom.subgroupSubtype H)))) (x : Γ) :
+    ((indTwistIso σ χ).symm f : C(Γ, U)) x = (↑(χ x)⁻¹ : A) • (f : C(Γ, U)) x := by
+  obtain ⟨f, rfl⟩ := (indTwistIso σ χ).surjective f
+  simp [smul_smul, ← Units.val_mul]
+
+end Twist
 
 end ContinuousRep
 

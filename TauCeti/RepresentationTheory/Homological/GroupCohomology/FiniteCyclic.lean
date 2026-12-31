@@ -130,6 +130,8 @@ Frobenius.
 * `Rep.FiniteCyclicGroup.map_groupCohomologyπEven_two`: a homomorphism of finite cyclic groups
   sending `g` to `g' ^ d`, with `d · |G| = m · |G'|`, sends the class of `b` to the class of
   `m • b`.
+* `Rep.FiniteCyclicGroup.prod_smul_eq_one_iff_exists_div_smul`: Hilbert 90 for an action on a
+  commutative group `M` with `H¹(G, M) = 0`: the elements of norm `1` are the `y / g • y`.
 
 ## References
 
@@ -970,5 +972,37 @@ theorem addOrderOf_groupCohomologyπEven_one
       (by rw [smul_eq_mul, eq_comm])
   exact Nat.dvd_antisymm (addOrderOf_dvd_iff_nsmul_eq_zero.2 ((key _).2 dvd_rfl))
     ((key _).1 (addOrderOf_nsmul_eq_zero _))
+
+end Rep.FiniteCyclicGroup
+
+namespace Rep.FiniteCyclicGroup
+
+/-- **Hilbert 90 for a cyclic group with vanishing `H¹`.** Let a finite cyclic group `G` with
+generator `g` act on a commutative group `M` with `H¹(G, M) = 0`. The product of the conjugates of
+`x : M` is `1` exactly when `x = y / g • y` for some `y`. -/
+theorem prod_smul_eq_one_iff_exists_div_smul {G M : Type} [Group G] [Fintype G] [CommGroup M]
+    [MulDistribMulAction G M] [Subsingleton (groupCohomology (Rep.ofMulDistribMulAction G M) 1)]
+    {g : G} (hg : ∀ h, h ∈ Subgroup.zpowers g) {x : M} :
+    ∏ h : G, h • x = 1 ↔ ∃ y : M, y / g • y = x := by
+  classical
+  refine ⟨fun hx ↦ ?_, ?_⟩
+  · let : IsCyclic G := ⟨⟨g, hg⟩⟩
+    let := IsCyclic.commGroup (α := G)
+    let A := Rep.ofMulDistribMulAction G M
+    let a : A := Rep.toAdditive.symm (Additive.ofMul x)
+    have ha : A.norm.asHom.hom a = 0 := by
+      rw [Rep.norm_apply]
+      exact (Representation.norm_ofMulDistribMulAction_eq (Additive.ofMul x)).trans hx
+    obtain ⟨b, hb⟩ :=
+      (groupCohomologyπOdd_eq_zero_iff A g hg 1 odd_one ⟨a, ha⟩).mp (Subsingleton.elim _ _)
+    -- Read the additive coboundary `g b - b` in the multiplicative group `M`.
+    have hb' : A.ρ g b - b = a := hb
+    refine ⟨(Rep.toAdditive b).toMul⁻¹, ?_⟩
+    rw [smul_inv', inv_div_inv]
+    exact congrArg (fun c : A ↦ (Rep.toAdditive c).toMul) hb'
+  · rintro ⟨y, rfl⟩
+    simp only [smul_div', Finset.prod_div_distrib, smul_smul]
+    rw [div_eq_one]
+    exact ((Group.mulRight_bijective g).prod_comp fun h ↦ h • y).symm
 
 end Rep.FiniteCyclicGroup

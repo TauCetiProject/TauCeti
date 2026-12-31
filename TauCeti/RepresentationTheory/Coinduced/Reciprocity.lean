@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Coinduced
+import TauCeti.RepresentationTheory.FiniteIndex
+import TauCeti.RepresentationTheory.Induction.Basic
 
 /-!
 # Frobenius reciprocity for coinduced representations
@@ -23,10 +25,18 @@ universe. Here it is stated for unbundled representations over a commutative sem
 itself over any semiring. The semilinear analogue, for actions given by type classes and the
 inclusion of a submonoid, is in `TauCeti.RepresentationTheory.Coinduced.Semilinear.Reciprocity`.
 
+For a subgroup `S` of finite index the coinduced representation is also the induced one
+(`Representation.indCoindEquiv`), which gives the reciprocity on the other side: a `G`-equivariant
+map from `σ.coind S.subtype` to `τ` is determined by its composite with the map `W → σ.coind`
+sending `w` to the function supported on `S` with the value `w` at `1`, and every `S`-equivariant
+map from `σ` to the restriction of `τ` arises in this way.
+
 ## Main definitions
 
 * `Representation.IntertwiningMap.coindLift`: the map `v ↦ (g ↦ f (ρ g v))`.
 * `Representation.coindLiftEquiv`: Frobenius reciprocity, as a linear equivalence.
+* `Representation.coindResEquiv`: for a subgroup of finite index, Frobenius reciprocity for maps out
+  of a coinduced representation.
 
 ## Main results
 
@@ -133,5 +143,55 @@ theorem coindLiftEquiv_symm_apply (Φ : IntertwiningMap ρ (σ.coind φ)) :
   (rfl)
 
 end CommSemiring
+
+section FiniteIndex
+
+variable {k G V W : Type*} [CommRing k] [Group G] [AddCommGroup V] [Module k V]
+  [AddCommGroup W] [Module k W] {S : Subgroup G} [S.FiniteIndex]
+
+/-- **Frobenius reciprocity for maps out of a coinduced representation**: for a subgroup `S` of
+finite index in `G`, the `G`-equivariant maps from `ρ.coind S.subtype` to `τ` correspond to the
+`S`-equivariant maps from `ρ` to the restriction of `τ`. A map `F` corresponds to `v ↦ F f`, where
+`f` is the function supported on `S` with the value `v` at `1`
+(`Representation.coindResEquiv_apply_eq`). -/
+noncomputable def coindResEquiv (ρ : Representation k S V) (τ : Representation k G W) :
+    IntertwiningMap (ρ.coind S.subtype) τ ≃ₗ[k] IntertwiningMap ρ (τ.comp S.subtype) :=
+  letI := Classical.decRel (QuotientGroup.rightRel S)
+  (Equiv.intertwiningMapCongr (indCoindEquiv ρ).symm (Equiv.refl τ)).trans
+    { toFun F := ⟨F.toLinearMap ∘ₗ IndV.mk S.subtype ρ 1, fun s ↦ LinearMap.ext fun v ↦
+        (congrArg F (ind_apply_map_mk_one S.subtype ρ s v)).symm.trans (F.isIntertwining _ _ _ _)⟩
+      map_add' _ _ := rfl
+      map_smul' _ _ := rfl
+      invFun f := ⟨IndV.lift S.subtype f.toLinearMap f.isIntertwining',
+        IndV.lift_comp_ind S.subtype f.toLinearMap f.isIntertwining'⟩
+      left_inv F := IntertwiningMap.ext <| IndV.hom_ext_of_comp_mk_one S.subtype
+        (IndV.lift_comp_ind S.subtype _ _) F.isIntertwining' <| LinearMap.ext fun v ↦
+          (IndV.lift_mk S.subtype _ _ 1 v).trans (by simp)
+      right_inv f := IntertwiningMap.ext <| LinearMap.ext fun v ↦
+        (IndV.lift_mk S.subtype _ _ 1 v).trans (by simp) }
+
+/-- The map corresponding to `F` takes at `f 1` the value `F f`, for a function `f` supported
+on `S`. -/
+theorem coindResEquiv_apply_eq (ρ : Representation k S V) (τ : Representation k G W)
+    (F : IntertwiningMap (ρ.coind S.subtype) τ) {f : ρ.coindV S.subtype}
+    (hf : ∀ x ∉ S, f.val x = 0) : coindResEquiv ρ τ F (f.val 1) = F f := by
+  let _ := Classical.decRel (QuotientGroup.rightRel S)
+  -- Both sides are `F` at the image of the generator `⟦1 ⊗ f 1⟧` of the tensor model, the function
+  -- supported on `S` with the value `f 1` at `1`.
+  have hF : coindResEquiv ρ τ F (f.val 1) =
+      F (indCoindEquiv ρ (IndV.mk S.subtype ρ 1 (f.val 1))) :=
+    Equiv.intertwiningMapCongr_apply (indCoindEquiv ρ).symm (Equiv.refl τ) F _
+  rw [hF, indCoindEquiv_apply]
+  refine congrArg F (Subtype.ext (funext fun x ↦ ?_))
+  refine (congrFun (TauCeti.indToCoind_mk (A := _root_.Rep.of ρ) (1 : G) (f.val 1)) x).trans ?_
+  by_cases hx : x ∈ S
+  · have h := _root_.Rep.indToCoindAux_mul_snd (A := _root_.Rep.of ρ) (1 : G) 1 (f.val 1) ⟨x, hx⟩
+    rw [_root_.Rep.indToCoindAux_self, mul_one] at h
+    exact h.trans (by simpa using (f.property ⟨x, hx⟩ 1).symm)
+  · rw [hf x hx]
+    refine _root_.Rep.indToCoindAux_of_not_rel _ _ _ fun h ↦ hx ?_
+    simpa using QuotientGroup.rightRel_apply.1 h
+
+end FiniteIndex
 
 end Representation
