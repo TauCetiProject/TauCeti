@@ -83,6 +83,8 @@ taking invariants under it.
 
 ## Main results
 
+* `Representation.IntertwiningMap.apply_map_apply`: an intertwining map `l` out of the restriction
+  of `ρ` along `f : H →* G` sends `ρ (f h) v` to `h (l v)`.
 * `Representation.IntertwiningMap.lcomp_comp_toLinearMap`: following an intertwining map into a
   conjugation representation by `lcomp u` is `compl₂` with `u` on the underlying bilinear maps.
 * `Representation.IntertwiningMap.equivLinearMapAsModule_apply`: the attached module map acts
@@ -416,6 +418,14 @@ section Restriction
 variable {A G H V W U : Type*} [Semiring A] [Monoid G] [Monoid H]
   [AddCommMonoid V] [Module A V] [AddCommMonoid W] [Module A W] [AddCommMonoid U] [Module A U]
   {ρ : Representation A G V} {σ : Representation A G W} {τ : Representation A G U}
+
+/-- An intertwining map `l` out of the restriction of `ρ` along `f : H →* G` satisfies
+`l (ρ (f h) v) = J h (l v)`. This is `Representation.IntertwiningMap.isIntertwining` with the action
+of `H` on the source written through `ρ`. -/
+theorem apply_map_apply {f : H →* G} {J : Representation A H W} (l : IntertwiningMap (ρ.comp f) J)
+    (h : H) (v : V) : l (ρ (f h) v) = J h (l v) :=
+  -- The restriction `ρ.comp f` sends `h` to `ρ (f h)` by definition.
+  l.isIntertwining _ _ h v
 
 /-- **Restriction of an intertwining map** along a monoid homomorphism `f : H →* G`: the same
 linear map intertwines the restricted representations `ρ ∘ f` and `σ ∘ f` of `H`. This is the
