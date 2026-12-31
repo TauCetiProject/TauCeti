@@ -295,12 +295,13 @@ theorem ChartedSpace.secondCountable_of_lindelof (H X : Type*) [TopologicalSpace
     fun x ↦ chart_source_mem_nhds H x
   exact ChartedSpace.secondCountable_of_countable_cover H hsU hsc
 
-/-- A Lindelöf charted space over `H` injects into `ℕ × H`, as a set: number countably many charts
-whose domains cover the space, and read each point in the first component of a pair as the number of
-a chart around it, and in the second as its image under that chart. -/
+/-- A Lindelöf charted space over `H` injects into `ℕ × H`, as a set. This bounds its cardinality in
+terms of that of `H`, whatever the universe of the space. -/
 theorem ChartedSpace.exists_injective_nat_prod_of_lindelof (H X : Type*) [TopologicalSpace H]
     [TopologicalSpace X] [ChartedSpace H X] [LindelofSpace X] :
     ∃ g : X → ℕ × H, Function.Injective g := by
+  -- Number the charts of a countable cover, and send a point to the number of a chart around it and
+  -- to its image under that chart.
   obtain ⟨s, hsc, hsU⟩ := LindelofSpace.elim_nhds_subcover (fun x : X ↦ (chartAt H x).source)
     fun x ↦ chart_source_mem_nhds H x
   have := hsc.to_subtype
@@ -315,8 +316,7 @@ theorem ChartedSpace.exists_injective_nat_prod_of_lindelof (H X : Type*) [Topolo
   rw [← h₁] at hy h₂
   exact (chartAt H (c x)).injOn (hxc x) hy h₂
 
-/-- A Lindelöf charted space over a `v`-small model space is `v`-small, since it injects into
-`ℕ × H`. -/
+/-- A Lindelöf charted space over a `v`-small model space is `v`-small. -/
 theorem ChartedSpace.small_of_lindelof (H X : Type*) [TopologicalSpace H] [Small.{v} H]
     [TopologicalSpace X] [ChartedSpace H X] [LindelofSpace X] : Small.{v} X :=
   have ⟨_, hg⟩ := ChartedSpace.exists_injective_nat_prod_of_lindelof H X

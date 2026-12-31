@@ -11,13 +11,15 @@ import Mathlib.Topology.Homeomorph.TransferInstance
 import TauCeti.Geometry.Manifold.PullbackGroupoid
 
 /-!
-# Diffeomorphism classes of manifolds form a small type
+# Diffeomorphism classes of Lindelöf manifolds form a small type
 
-The manifolds in a universe do not form a small type, but their diffeomorphism classes do: a
-Lindelöf charted space over `H` injects into `ℕ × H`, so it is diffeomorphic to one whose points
-form a subset of `ℕ × H`. The theorem `ModelWithCorners.small_quotient_of_diffeomorph` states
-this for manifolds with a map to a fixed type `X`, and for any equivalence relation that identifies
-`(M, f)` and `(N, g)` whenever a diffeomorphism `M → N` carries `g` to `f`.
+The Lindelöf manifolds in a universe that are modelled on a fixed space `H` do not form a small
+type, but their diffeomorphism classes do: a Lindelöf charted space over `H` injects into `ℕ × H`,
+so it is diffeomorphic to one whose points form a subset of `ℕ × H`. The theorem
+`ModelWithCorners.small_quotient_of_diffeomorph` states this for Lindelöf manifolds with a map to a
+fixed type `X`, and for any equivalence relation that identifies `(M, f)` and `(N, g)` whenever a
+diffeomorphism `M → N` carries `g` to `f`. The Lindelöf condition cannot be dropped: the discrete
+spaces in a universe are manifolds of dimension zero, and there is one for each cardinal.
 
 This applies to bordism, where cycles that are diffeomorphic over `X` are bordant. If the model
 space `H` lies in `Type`, then the bordism classes of cycles in any universe form a type that is
