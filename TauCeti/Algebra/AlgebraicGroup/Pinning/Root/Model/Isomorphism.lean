@@ -94,10 +94,11 @@ theorem characterCongr_characterEquiv_root (g : P.Equiv P') (i : ι) :
   rw [characterCongr_characterEquiv, RootPairing.Equiv.weightEquiv_apply,
     RootPairing.Hom.root_weightMap_apply]
 
-/-- For an equivalence of root data this is the isomorphism `characterCongr`. -/
+/-- For the map of weights of an equivalence of root data, `characterMap` is the isomorphism
+`characterCongr`. -/
 @[simp]
-theorem characterMap_toHom (g : P.Equiv P') :
-    M.characterMap M' g.toHom = M.characterCongr M' g := by
+theorem characterMap_weightMap_toHom (g : P.Equiv P') :
+    M.characterMap M' g.toHom.weightMap = M.characterCongr M' g := by
   refine AddMonoidHom.ext fun x ↦ ?_
   obtain ⟨x, rfl⟩ := M.characterEquiv.surjective x
   simp
@@ -143,8 +144,8 @@ theorem characterCongr_map (g : P.Equiv P') (h : b.map g = b') :
 by `characterMap`. -/
 theorem hom_characterCoordinateRingIso_characterCongr (g : P.Equiv P') :
     (SplitTorus.characterCoordinateRingIso k (M.characterCongr M' g)).hom.hom =
-      MonoidAlgebra.mapDomainBialgHom k (M.characterMap M' g.toHom).toMultiplicative := by
-  rw [SplitTorus.hom_characterCoordinateRingIso_hom, characterMap_toHom]
+      MonoidAlgebra.mapDomainBialgHom k (M.characterMap M' g.toHom.weightMap).toMultiplicative := by
+  rw [SplitTorus.hom_characterCoordinateRingIso_hom, characterMap_weightMap_toHom]
   refine MonoidAlgebra.bialgHom_ext (fun χ ↦ ?_) (Subsingleton.elim _ _)
   simp
 
@@ -226,8 +227,8 @@ theorem IsPinnedIso.hom_comp_coordinateMap (h : M.IsPinnedIso M' g e) :
 root data underlying `g`. -/
 theorem IsPinnedIso.coordinateMap_comp_hom (h : M.IsPinnedIso M' g e) :
     p'.torus.coordinateMap.hom.comp e.hom.hom =
-      (MonoidAlgebra.mapDomainBialgHom k (M.characterMap M' g.toHom).toMultiplicative).comp
-        p.torus.coordinateMap.hom := by
+      (MonoidAlgebra.mapDomainBialgHom k
+        (M.characterMap M' g.toHom.weightMap).toMultiplicative).comp p.torus.coordinateMap.hom := by
   rw [← hom_characterCoordinateRingIso_characterCongr, ← _root_.CommHopfAlgCat.hom_comp,
     ← _root_.CommHopfAlgCat.hom_comp, h.hom_comp_coordinateMap]
 

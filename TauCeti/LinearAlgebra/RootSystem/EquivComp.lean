@@ -142,9 +142,15 @@ theorem comp_symm_toHom_of_toHom_comp {ι₄ M₄ N₄ : Type*} [AddCommGroup M�
     {e' : S.Equiv S'} {f : P.Hom S} {g : Q.Hom S'} (h : e'.toHom.comp f = g.comp e.toHom) :
     f.comp (RootPairing.Equiv.symm P Q e).toHom =
       (RootPairing.Equiv.symm S S' e').toHom.comp g := by
-  rw [← Hom.comp_id _ _ f, ← toHom_id, ← symm_comp_self e', toHom_comp, Hom.comp_assoc,
-    Hom.comp_assoc, ← Hom.comp_assoc _ f, h, Hom.comp_assoc, ← toHom_comp, self_comp_symm, toHom_id,
-    Hom.id_comp]
+  have hs : e.toHom.comp (RootPairing.Equiv.symm P Q e).toHom = .id Q := by simp [← toHom_comp]
+  have hs' : (RootPairing.Equiv.symm S S' e').toHom.comp e'.toHom = .id S := by
+    simp [← toHom_comp]
+  calc f.comp (RootPairing.Equiv.symm P Q e).toHom
+    _ = (((RootPairing.Equiv.symm S S' e').toHom.comp e'.toHom).comp f).comp
+          (RootPairing.Equiv.symm P Q e).toHom := by simp [hs']
+    _ = ((RootPairing.Equiv.symm S S' e').toHom.comp (g.comp e.toHom)).comp
+          (RootPairing.Equiv.symm P Q e).toHom := by rw [Hom.comp_assoc _ _ f, h]
+    _ = (RootPairing.Equiv.symm S S' e').toHom.comp g := by simp [hs]
 
 /-- Inverting an equivalence of root pairings twice gives it back. -/
 @[simp]

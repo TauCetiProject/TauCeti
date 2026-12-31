@@ -83,7 +83,7 @@ structure IsPinnedHom (f : P.Hom P') (φ : H ⟶ H') : Prop where
   indexEquiv_mem_support_iff : ∀ i, f.indexEquiv i ∈ b'.support ↔ i ∈ b.support
   /-- The homomorphism restricts to the homomorphism of tori given by `f`. -/
   coordinateMap_comp_hom : p'.torus.coordinateMap.hom.comp φ.hom =
-    (MonoidAlgebra.mapDomainBialgHom k (M.characterMap M' f).toMultiplicative).comp
+    (MonoidAlgebra.mapDomainBialgHom k (M.characterMap M' f.weightMap).toMultiplicative).comp
       p.torus.coordinateMap.hom
   /-- The homomorphism maps the Borel subgroup into the Borel subgroup. -/
   hom_mem_borel : ∀ x ∈ p.borel, φ.hom x ∈ p'.borel
@@ -126,13 +126,21 @@ theorem IsPinnedHom.comp (h' : M'.IsPinnedHom M'' f' φ') (h : M.IsPinnedHom M' 
     rw [RootPairing.Hom.comp_indexEquiv_apply, h'.indexEquiv_mem_support_iff,
       h.indexEquiv_mem_support_iff]
   coordinateMap_comp_hom := by
-    rw [_root_.CommHopfAlgCat.hom_comp, ← BialgHom.comp_assoc, h'.coordinateMap_comp_hom,
-      BialgHom.comp_assoc, h.coordinateMap_comp_hom, ← BialgHom.comp_assoc,
-      ← MonoidAlgebra.mapDomainBialgHom_comp, ← M.characterMap_comp_characterMap M' M'']
-    refine congrArg (fun q ↦ (MonoidAlgebra.mapDomainBialgHom k q).comp _) ?_
-    refine MonoidHom.ext fun x ↦ ?_
-    simp only [MonoidHom.comp_apply, AddMonoidHom.toMultiplicative_apply_apply,
-      AddMonoidHom.comp_apply, toAdd_ofAdd]
+    have hc : (M.characterMap M'' (f'.comp f).weightMap).toMultiplicative =
+        (M'.characterMap M'' f'.weightMap).toMultiplicative.comp
+          (M.characterMap M' f.weightMap).toMultiplicative := by
+      have hw : (f'.comp f).weightMap = f'.weightMap ∘ₗ f.weightMap := by ext; simp
+      refine MonoidHom.ext fun x ↦ ?_
+      simp [hw, -characterMap_comp_characterMap, ← M.characterMap_comp_characterMap M' M'']
+    calc p''.torus.coordinateMap.hom.comp (φ ≫ φ').hom
+      _ = (p''.torus.coordinateMap.hom.comp φ'.hom).comp φ.hom := by
+        rw [_root_.CommHopfAlgCat.hom_comp, BialgHom.comp_assoc]
+      _ = (MonoidAlgebra.mapDomainBialgHom k
+            (M'.characterMap M'' f'.weightMap).toMultiplicative).comp
+              (p'.torus.coordinateMap.hom.comp φ.hom) := by
+        rw [h'.coordinateMap_comp_hom, BialgHom.comp_assoc]
+      _ = _ := by
+        rw [h.coordinateMap_comp_hom, hc, MonoidAlgebra.mapDomainBialgHom_comp, BialgHom.comp_assoc]
   hom_mem_borel x hx := h'.hom_mem_borel _ (h.hom_mem_borel x hx)
   dualCotangentMap_simpleRootVector i j hij := by
     rw [RootPairing.Hom.comp_indexEquiv_apply] at hij
