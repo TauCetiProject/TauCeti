@@ -36,6 +36,9 @@ the generic fibre of the naive local model and its base changes by linear algebr
   a point for `D.baseChange K` exactly when it is one for `D`.
 * `TauCeti.AlgebraicGeometry.NaiveModelDatum.isPullback_baseChangeHom`: the naive local model of the
   base change is the base change of the naive local model.
+* `TauCeti.AlgebraicGeometry.NaiveModelDatum.isPullback_fst_comp_baseChangeHom`: for `R → K → L`,
+  the base change to `L` of the naive local model of `D.baseChange K` is the base change to `L` of
+  the naive local model of `D`.
 
 ## References
 
@@ -180,5 +183,17 @@ theorem isPullback_baseChangeHom :
     IsPullback (D.baseChangeHom K) (D.baseChange K).scheme.hom D.scheme.hom
       (Spec.algebraMap R K) :=
   (D.affineLiftEquiv K).isPullback_lift
+
+/-- **Transitivity of base change.** For `R → K → L`, the fibre product of the naive local model of
+`D.baseChange K` with `Spec L` over `Spec K` is the fibre product of the naive local model of `D`
+with `Spec L` over `Spec R`. -/
+theorem isPullback_fst_comp_baseChangeHom (L : Type u) [CommRing L] [Algebra R L] [Algebra K L]
+    [IsScalarTower R K L] :
+    IsPullback
+      (pullback.fst (D.baseChange K).scheme.hom (Spec.algebraMap K L) ≫ D.baseChangeHom K)
+      (pullback.snd (D.baseChange K).scheme.hom (Spec.algebraMap K L)) D.scheme.hom
+      (Spec.algebraMap R L) := by
+  rw [← Spec.algebraMap_comp_algebraMap R K L]
+  exact (IsPullback.of_hasPullback _ _).paste_horiz (D.isPullback_baseChangeHom K)
 
 end TauCeti.AlgebraicGeometry.NaiveModelDatum

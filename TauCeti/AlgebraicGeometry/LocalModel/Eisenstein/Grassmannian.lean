@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.LocalModel.Eisenstein.Pair
 public import TauCeti.LinearAlgebra.LinearMap.Range
+public import TauCeti.LinearAlgebra.LinearMap.RestrictScalars
 public import TauCeti.LinearAlgebra.TensorProduct.Quotient.SMulTop
 public import TauCeti.RingTheory.Grassmannian.Comap
 public import TauCeti.RingTheory.Grassmannian.DeterminantLocus
@@ -276,10 +277,7 @@ theorem map_grassmannianMap (f : A →ₐ[R] B) (K : G(n, A ⊗[O] P; A)) :
       | add x y hx hy => simp only [map_add, hx, hy]
     rw [SetLike.mem_coe, Submodule.mem_comap, hc]
     exact rTensor_mem_map (f.restrictScalars O) hx
-  · clear hx
-    induction x with
-    | tmul a p => simp
-    | add x y hx hy => simp only [map_add, hx, hy]
+  · exact (LinearMap.rTensor_baseChange f x (Algebra.lsmul R R P u)).symm
 
 end Map
 

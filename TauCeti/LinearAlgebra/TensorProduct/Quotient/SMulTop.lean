@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Quotient
-public import Mathlib.RingTheory.Flat.Basic
+import TauCeti.LinearAlgebra.LinearMap.RestrictScalars
 import TauCeti.LinearAlgebra.TensorProduct.Submodule.Image
-import TauCeti.RingTheory.Flat.Ideal
 import TauCeti.RingTheory.TensorProduct.PartitionQuotient
 
 /-!
@@ -24,9 +23,7 @@ Mathlib's `QuotSMulTop.tensorQuotSMulTopEquivQuotSMulTop`, and for `N = R` it is
 
 For a module `P` over an `R`-algebra `O` and `u : O`, the image of the `R`-linear map
 `Algebra.lsmul R R P u` is `(u) • P`, and `(O ⧸ (u)) ⊗[O] P` is the quotient of `P` by it, as an
-`R`-module (`TensorProduct.quotSpanTensorEquivQuotRangeLsmul`). If `P` is flat over `O` and the
-annihilator of `u` in `O` is contained in `(v)`, then the elements of `P` annihilated by `u` lie in
-`(v) • P` (`LinearMap.ker_lsmul_le_range_lsmul`).
+`R`-module (`TensorProduct.quotSpanTensorEquivQuotRangeLsmul`).
 
 If `O → R` is a retraction of `R → O` whose kernel is `(v)`, then `A ⊗[O] P` is the quotient of
 `A ⊗[R] P` by the image of multiplication by `v` on `P`, for every `R`-algebra `A`
@@ -82,39 +79,10 @@ theorem factor_tensorQuotSMulTopEquiv {J : Ideal R} (h : I ≤ J)
 
 end TensorProduct
 
-/-- Multiplication by `u : O` commutes with `O`-linear maps, as an identity of `R`-linear maps. -/
-theorem LinearMap.restrictScalars_comp_lsmul (R : Type*) {O P Q : Type*} [CommSemiring R]
-    [Semiring O] [Algebra R O] [AddCommMonoid P] [Module R P] [Module O P] [IsScalarTower R O P]
-    [AddCommMonoid Q] [Module R Q] [Module O Q] [IsScalarTower R O Q] (f : P →ₗ[O] Q) (u : O) :
-    f.restrictScalars R ∘ₗ Algebra.lsmul R R P u =
-      Algebra.lsmul R R Q u ∘ₗ f.restrictScalars R := by
-  ext x
-  simp
-
 section RangeLsmul
 
 variable (R : Type*) {O P : Type*} [CommRing R] [CommRing O] [Algebra R O]
   [AddCommGroup P] [Module R P] [Module O P] [IsScalarTower R O P]
-
-/-- For a module `P` over an `R`-algebra `O`, the image of multiplication by `u : O` on `P`, as an
-`R`-linear map, is the submodule `(u) • P`. -/
-theorem LinearMap.range_lsmul_eq_restrictScalars_span_smul_top (u : O) :
-    range (Algebra.lsmul R R P u) =
-      (Ideal.span {u} • (⊤ : Submodule O P)).restrictScalars R := by
-  ext x
-  simp [Submodule.ideal_span_singleton_smul, Submodule.mem_smul_pointwise_iff_exists]
-
-/-- If every element of `O` annihilated by `u` is a multiple of `v`, then in a flat `O`-module `P`
-every element annihilated by `u` is a multiple of `v`. -/
-theorem LinearMap.ker_lsmul_le_range_lsmul [Module.Flat O P] {u v : O}
-    (huv : ∀ x, u * x = 0 → x ∈ Ideal.span {v}) :
-    ker (Algebra.lsmul R R P u) ≤ range (Algebra.lsmul R R P v) := by
-  intro x hx
-  have hx' : x ∈ torsionBy O P u := by simpa using hx
-  rw [Module.Flat.torsionBy_eq_annihilator_smul_top] at hx'
-  rw [range_lsmul_eq_restrictScalars_span_smul_top, restrictScalars_mem]
-  refine smul_mono_left (fun a ha ↦ huv a ?_) hx'
-  rwa [mem_annihilator_span_singleton, smul_eq_mul, mul_comm] at ha
 
 variable (P) in
 /-- For a module `P` over an `R`-algebra `O` and `u : O`, the extension of scalars of `P` to

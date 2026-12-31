@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.LocalModel.Drinfeld.Regular
 public import TauCeti.AlgebraicGeometry.LocalModel.Eisenstein.Grassmannian
 public import TauCeti.AlgebraicGeometry.LocalModel.Naive.BaseChange
+public import TauCeti.LinearAlgebra.TensorProduct.Invariant
 
 import TauCeti.RingTheory.Grassmannian.Range
 
@@ -119,15 +120,6 @@ theorem eisensteinDetPoly_def [Module.Finite O D] [Module.Projective O D] :
 
 variable {A : Type u} [CommRing A] [Algebra R A] {r : ℕ}
 
-omit [Algebra O R] [IsScalarTower R O R] in
-/-- A submodule of `A ⊗[R] D` stable under left multiplication by `D` is stable under `O`. -/
-theorem mem_invtSubmodule_baseChange_lsmul {N : Submodule A (A ⊗[R] D)}
-    (hN : ∀ d : D, N ∈ Module.End.invtSubmodule ((mulLeft R d).baseChange A)) (x : O) :
-    N ∈ Module.End.invtSubmodule ((Algebra.lsmul R R D x).baseChange A) := by
-  convert hN (algebraMap O D x)
-  ext d
-  simp [Algebra.smul_def]
-
 /-- **The moduli problem of the Eisenstein model.** A submodule `N` of `A ⊗[R] D` with projective
 quotient `L` of rank `n + r` is an Eisenstein point if it is stable under left multiplication by
 `D`, the elements `b k` of `O'` have the determinant polynomial
@@ -149,7 +141,7 @@ structure IsEisensteinPoint (N : G(n + r, A ⊗[R] D; A)) : Prop where
     exteriorPower.map (n + 1) (N.toSubmodule.mapQ N.toSubmodule
       ((Algebra.lsmul R R D u).baseChange A)
       ((Module.End.mem_invtSubmodule _).1
-        (mem_invtSubmodule_baseChange_lsmul mem_invtSubmodule u))) = 0
+        (N.toSubmodule.mem_invtSubmodule_baseChange_lsmul_iff u |>.2 (mem_invtSubmodule _)))) = 0
 
 omit [IsScalarTower R O R] in
 /-- **Base change of Eisenstein points.** The base change of an Eisenstein point over `A` along a
@@ -167,7 +159,8 @@ theorem IsEisensteinPoint.map {N : G(n + r, A ⊗[R] D; A)} (hN : IsEisensteinPo
     simpa using rTensor_mem_map f (hN.range_le ⟨1 ⊗ₜ d, baseChange_tmul ..⟩)
   exteriorPower_map_eq_zero :=
     exteriorPower_map_mapQ_map_eq_zero f
-      (mem_invtSubmodule_baseChange_lsmul hN.mem_invtSubmodule u) hN.exteriorPower_map_eq_zero
+      ((Submodule.mem_invtSubmodule_baseChange_lsmul_iff _ u).2 (hN.mem_invtSubmodule _))
+      hN.exteriorPower_map_eq_zero
 
 section Points
 
@@ -373,19 +366,6 @@ instance isProjectiveOver_eisensteinModel_left {σ : O' →ₐ[O] O'}
   have := h.moduleFinite
   inferInstance
 
-/-- The base change of the Eisenstein model to an `R`-algebra `K` is that of the Drinfeld local
-model. -/
-private theorem isPullback_fst_baseChangeHom {σ : O' →ₐ[O] O'}
-    (h : CyclicAlgebraPresentation σ π n D) (b : κ → O') (K : Type u) [CommRing K] [Algebra R K]
-    [Algebra O K] [IsScalarTower O R K] :
-    IsPullback (pullback.fst (eisensteinModel R h b).hom (Spec.algebraMap R K) ≫
-        (drinfeldDatum h b).baseChangeHom R)
-      (pullback.snd (eisensteinModel R h b).hom (Spec.algebraMap R K))
-      (drinfeldDatum h b).scheme.hom (Spec.algebraMap O K) := by
-  rw [← Spec.algebraMap_comp_algebraMap O R K]
-  exact (IsPullback.of_hasPullback _ _).paste_horiz
-    ((drinfeldDatum h b).isPullback_baseChangeHom R)
-
 variable {G : Type*} [Group G] [Finite G] [MulSemiringAction G O'] [SMulCommClass G O O']
   [Algebra.IsFiniteEtaleTorsor G O O'] {g : G} (hg : ∀ x, x ∈ Subgroup.zpowers g)
   (hn : orderOf g = n) (h : CyclicAlgebraPresentation (MulSemiringAction.toAlgHom O O' g) π n D)
@@ -419,7 +399,7 @@ theorem smooth_pullback_snd_eisensteinModel_hom {K : Type u} [CommRing K] [Algeb
   have : IsScalarTower O R K := IsScalarTower.restrictScalars O R K
   rw [← IsScalarTower.algebraMap_apply] at hπ
   have := smooth_pullback_snd_drinfeldDatum_scheme_hom hg hn h hb hπ
-  rw [← (isPullback_fst_baseChangeHom R h b K).isoPullback_hom_snd]
+  rw [← ((drinfeldDatum h b).isPullback_fst_comp_baseChangeHom R K).isoPullback_hom_snd]
   infer_instance
 
 /-- The base change of the Eisenstein model to a discrete valuation ring over `R` in which the image
@@ -434,7 +414,8 @@ theorem isNormalScheme_pullback_eisensteinModel_hom
   have : IsScalarTower O R S := IsScalarTower.restrictScalars O R S
   rw [← IsScalarTower.algebraMap_apply] at hπ
   have := isNormalScheme_pullback_drinfeldDatum_scheme_hom hg hn h hb S hπ
-  exact .of_isOpenImmersion (isPullback_fst_baseChangeHom R h b S).isoPullback.hom
+  exact .of_isOpenImmersion
+    ((drinfeldDatum h b).isPullback_fst_comp_baseChangeHom R S).isoPullback.hom
 
 /-- The Eisenstein model over a discrete valuation ring `R` in which the image of `π` is not zero is
 normal, if `O' / O` is a finite étale torsor under a cyclic group of order `n` with generator `g`,

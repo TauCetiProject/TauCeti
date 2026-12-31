@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 import TauCeti.LinearAlgebra.TensorProduct.Kernel
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.LinearAlgebra.TensorProduct.Quotient.SMulTop
+import TauCeti.RingTheory.Flat.Ideal
 
 /-!
 # Eisenstein pairs
