@@ -192,6 +192,7 @@ private theorem colorable_length_of_gain_eq_zero
     simpa [p, C, hidx] using List.findIdx_getElem (xs := L) (p := p w) (w := hlt w)
   exact C.property hvmem hwmem hadj.ne hadj
 
+variable (G) in
 /-- **The greedy chromatic bound.** For a finite graph `G` with `n` vertices,
 `χ(G) ≤ H_n χ_f(G)`, where `H_n = 1 + 1/2 + ⋯ + 1/n`. Applied to the complement, this bounds the
 clique cover number by `H_n` times the fractional clique cover number. On the empty vertex type
