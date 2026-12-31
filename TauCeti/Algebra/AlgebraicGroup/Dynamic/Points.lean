@@ -373,6 +373,13 @@ theorem pointsHom_apply (l : H →ₐc[R] LaurentPolynomial R) (u : Aˣ) :
   exact congrArg (BialgHom.mapDomain l)
     (MultiplicativeGroup.pointsMulEquiv_symm_apply (R := R) u)
 
+/-- The points of a cocharacter `l` followed by a morphism `f` are the images under `f` of the
+points of `l`. -/
+theorem pointsHom_comp {K : Type*} [Semiring K] [Bialgebra R K] (l : H →ₐc[R] LaurentPolynomial R)
+    (f : K →ₐc[R] H) (u : Aˣ) :
+    pointsHom A (l.comp f) u = BialgHom.mapDomain f (pointsHom A l u) := by
+  rw [pointsHom_apply, pointsHom_apply, BialgHom.mapDomain_comp, MonoidHom.comp_apply]
+
 variable (R H A) in
 /-- The trivial cocharacter has trivial values. -/
 @[simp]

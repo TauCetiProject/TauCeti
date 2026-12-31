@@ -29,7 +29,8 @@ For a Borel pair this supplies the geometric lattices for the absolute based roo
 and its integral dual. A pinning supplies such a pair. Existence of a model for a given
 datum is a separate question. A model can be transported along an isomorphism of based root data
 (`TauCeti.SplitMaximalTorus.RootModel.map`); so a group with a model whose datum is isomorphic to
-its dual also has a model for the dual datum.
+its dual also has a model for the dual datum. For the realization given by a system of root groups
+see `TauCeti.Algebra.AlgebraicGroup.Pinning.RootModel.RootGroups`.
 -/
 
 public section
@@ -205,6 +206,36 @@ of `P`. -/
     (M.map e h).weylGroupEquiv = M.weylGroupEquiv.trans e.weylGroupEquiv := (rfl)
 
 end Map
+
+section Copy
+
+variable {T' : SplitMaximalTorus R H r} {B' : HopfIdeal R H}
+
+/-- The same realization for a torus and a subgroup which are equal to the given ones, for example
+for those of a pinning which is constructed from `T` and `B`. -/
+def copy (hT : T' = T) (hB : B' = B) : T'.RootModel B' b where
+  characterEquiv := M.characterEquiv
+  range_root_eq := by
+    subst hT
+    exact M.range_root_eq
+  isSimpleRoot_root_iff := by
+    subst hT hB
+    exact M.isSimpleRoot_root_iff
+  weylGroupEquiv := (MulEquiv.subgroupCongr (by subst hT; rfl)).trans M.weylGroupEquiv
+  weylGroupEquiv_apply w x := by
+    subst hT
+    exact M.weylGroupEquiv_apply w x
+
+/-- The copy has the same identification of characters. -/
+@[simp] theorem copy_characterEquiv (hT : T' = T) (hB : B' = B) :
+    (M.copy hT hB).characterEquiv = M.characterEquiv := (rfl)
+
+/-- The copy identifies the Weyl groups in the same way. -/
+@[simp] theorem copy_weylGroupEquiv (hT : T' = T) (hB : B' = B) :
+    (M.copy hT hB).weylGroupEquiv =
+      (MulEquiv.subgroupCongr (by subst hT; rfl)).trans M.weylGroupEquiv := (rfl)
+
+end Copy
 
 end RootModel
 
