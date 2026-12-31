@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.PrincipalLevel
 public import TauCeti.NumberTheory.ModularForms.SlashActionRat
 import TauCeti.Algebra.Group.Subgroup.ZPowers
+import TauCeti.Data.Setoid.Basic
 import TauCeti.Data.ZMod.Units
 import TauCeti.GroupTheory.DoubleCoset.Map
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.DoubleCosetGL
@@ -207,16 +208,12 @@ def rationalComponentsPrincipalLevelEquiv :
       inv_mul_eq_iff_eq_mul, mul_neg_one, ← (componentsPrincipalLevelEquiv N).apply_eq_iff_eq,
       ← (componentsPrincipalLevelEquiv N).apply_eq_iff_eq, componentsPrincipalLevelEquiv_ratJ_mul]
     exact or_congr_right eq_comm
-  Equiv.ofBijective
-    (Quotient.lift (fun g ↦ (componentsPrincipalLevelEquiv N (DoubleCoset.mk glPosRat _ g) :
-        (ZMod N)ˣ ⧸ Subgroup.zpowers (-1 : (ZMod N)ˣ)))
-      fun _ _ h ↦ (key _ _).1 (DoubleCoset.eq''.2 h)) <| by
-    constructor
-    · rintro ⟨g⟩ ⟨h⟩ hgh
-      exact (key g h).2 hgh
-    · rintro ⟨a⟩
-      obtain ⟨⟨g⟩, rfl⟩ := (componentsPrincipalLevelEquiv N).surjective a
-      exact ⟨DoubleCoset.mk glRat _ g, rfl⟩
+  Setoid.surjectiveKerEqEquiv (DoubleCoset.setoid _ _)
+    ⟨fun g ↦ (componentsPrincipalLevelEquiv N (DoubleCoset.mk glPosRat _ g) :
+        (ZMod N)ˣ ⧸ Subgroup.zpowers (-1 : (ZMod N)ˣ)),
+      QuotientGroup.mk_surjective.comp
+        ((componentsPrincipalLevelEquiv N).surjective.comp Quotient.mk_surjective),
+      Setoid.ext fun g h ↦ Setoid.ker_def.trans ((key g h).symm.trans DoubleCoset.eq'')⟩
 
 /-- The index in `(ℤ/N)^×/{±1}` of the double coset of `g` for `GL₂(ℚ)` is the class of its index in
 `(ℤ/N)^×` for `GL₂(ℚ)^+`. -/
@@ -224,7 +221,7 @@ def rationalComponentsPrincipalLevelEquiv :
 theorem rationalComponentsPrincipalLevelEquiv_mk (g : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) :
     rationalComponentsPrincipalLevelEquiv N (DoubleCoset.mk glRat _ g) =
       (componentsPrincipalLevelEquiv N (DoubleCoset.mk glPosRat _ g) : _ ⧸ _) :=
-  (rfl)
+  Setoid.surjectiveKerEqEquiv_apply_mk _ _ g
 
 /-- If `det g` is the image of `ε ∈ Ôˣ`, then the double coset of `g` for `GL₂(ℚ)` at principal
 level `N` is indexed by the class of `ε` in `(ℤ/N)^×/{±1}`. -/
