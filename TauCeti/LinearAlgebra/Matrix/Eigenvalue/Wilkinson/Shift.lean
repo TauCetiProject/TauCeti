@@ -121,8 +121,8 @@ theorem wilkinsonShift_spec :
     have := (sq_eq_sq_iff_abs_eq_abs _ _).2 he
     nlinarith
 
-/-- Wilkinson's shift differs from the last diagonal entry `c` by at most the off-diagonal
-entry. -/
+/-- Wilkinson's shift differs from the last diagonal entry `c` by at most the absolute
+value of the off-diagonal entry. -/
 theorem abs_sub_wilkinsonShift_le : |c - wilkinsonShift a b c| ≤ |b| := by
   obtain ⟨hroot, hle, -⟩ := wilkinsonShift_spec a b c
   rw [show c - (a + c - wilkinsonShift a b c) = wilkinsonShift a b c - a by ring] at hle

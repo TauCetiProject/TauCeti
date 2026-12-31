@@ -160,6 +160,86 @@ end Accumulated
 
 variable {n α : Type*} [Fintype n] [DecidableEq n]
 
+section ShiftedFactors
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {m n : ι}
+
+section
+
+variable [Semiring α] {Q R : Matrix ι ι α} {w : α}
+
+/-- Off the diagonal, row `n` of a shifted QR step is a multiple of row `n` of `Q` when
+row `n` of `R` vanishes off the diagonal. -/
+theorem shiftedQRStep_apply_of_diagonal_row (hRn : ∀ j, j ≠ n → R n j = 0) {j : ι} (hj : j ≠ n) :
+    (R * Q + w • 1) n j = R n n * Q n j := by
+  rw [Matrix.add_apply, Matrix.mul_apply,
+    Fintype.sum_eq_single n fun i hi ↦ by rw [hRn i hi, zero_mul]]
+  simp [hj.symm]
+
+end
+
+section
+
+variable [CommRing α] {T Q R : Matrix ι ι α} {w : α}
+
+/-- If row `n` is supported on `m` and `n` before and after a shifted QR step and row `n`
+of `R` is diagonal, the product of entries `(n, m)` and `(m, j)` factors through `T n m` for
+`j` outside that support. -/
+theorem shiftedQRStep_apply_mul_of_sparse_row (hTn : ∀ j, j ≠ m → j ≠ n → T n j = 0)
+    (hRn : ∀ j, j ≠ n → R n j = 0) (hQR : T - w • 1 = Q * R)
+    (hSn : ∀ j, j ≠ m → j ≠ n → (R * Q + w • 1) n j = 0) {j : ι} (hjm : j ≠ m)
+    (hjn : j ≠ n) :
+    (R * Q + w • 1) n m * (R * Q + w • 1) m j = R n n * (T n m * Q m j) := by
+  set S := R * Q + w • 1 with hS
+  have hr {i : ι} (hi : i ≠ n) : R n n * Q n i = S n i :=
+    (shiftedQRStep_apply_of_diagonal_row hRn hi).symm
+  rcases eq_or_ne m n with rfl | hmn
+  · rw [mul_left_comm, hr hjn, hSn j hjm hjn, mul_zero, mul_zero]
+  have hQS : Q * S = T * Q := by
+    rw [hS, Matrix.mul_add, ← Matrix.mul_assoc, ← hQR, Matrix.sub_mul]
+    simp
+  have h := congr_fun₂ hQS n j
+  rw [Matrix.mul_apply, Matrix.mul_apply, Fintype.sum_eq_add (f := fun i ↦ T n i * Q i j) m n hmn
+    fun i hi ↦ by rw [hTn i hi.1 hi.2, zero_mul]] at h
+  have h' := congrArg (R n n * ·) h
+  simp only [Finset.mul_sum] at h'
+  rw [Fintype.sum_eq_add m n hmn fun i hi ↦ by
+    rw [← mul_assoc, hr hi.2, hSn i hi.1 hi.2, zero_mul], hSn j hjm hjn] at h'
+  rw [mul_zero, mul_zero, add_zero, ← mul_assoc, hr hmn, mul_add,
+    mul_left_comm (R n n) (T n n), hr hjn, hSn j hjm hjn, mul_zero, add_zero] at h'
+  exact h'
+
+end
+
+variable [Ring α] [StarRing α] {T Q R : Matrix ι ι α} {w : α}
+
+/-- Recover the right factor of a shifted QR factorization by multiplying by `Qᴴ`. -/
+theorem conjTranspose_mul_sub_smul_one_of_shiftedQR (hQ : Q ∈ unitary (Matrix ι ι α))
+    (hQR : T - w • 1 = Q * R) : Qᴴ * (T - w • 1) = R := by
+  rw [hQR, ← Matrix.mul_assoc, ← star_eq_conjTranspose, Unitary.star_mul_self_of_mem hQ,
+    Matrix.one_mul]
+
+/-- Compute the right factor entrywise by summing products of entries of `Qᴴ` and `T - w • 1`. -/
+theorem sum_star_mul_apply_of_shiftedQR (hQ : Q ∈ unitary (Matrix ι ι α))
+    (hQR : T - w • 1 = Q * R) (j : ι) :
+    ∑ i, star (Q i n) * (T - w • 1) i j = R n j := by
+  simpa only [Matrix.mul_apply, conjTranspose_apply] using
+    congr_fun₂ (conjTranspose_mul_sub_smul_one_of_shiftedQR hQ hQR) n j
+
+/-- If row `n` of a Hermitian matrix is supported on `m` and `n`, the diagonal entry `R n n`
+of its shifted QR factorization has just two contributions. -/
+theorem shiftedQRFactor_apply_diag_of_sparse_row (hmn : m ≠ n) (hT : T.IsHermitian)
+    (hTn : ∀ j, j ≠ m → j ≠ n → T n j = 0) (hQ : Q ∈ unitary (Matrix ι ι α))
+    (hQR : T - w • 1 = Q * R) :
+    R n n = star (Q m n) * star (T n m) + star (Q n n) * (T n n - w) := by
+  rw [← sum_star_mul_apply_of_shiftedQR hQ hQR, Fintype.sum_eq_add m n hmn fun i hi ↦ ?_]
+  · simp only [Matrix.sub_apply, Matrix.smul_apply, one_apply_ne hmn, one_apply_eq, hT.apply,
+      smul_eq_mul, mul_zero, mul_one, sub_zero]
+  · rw [Matrix.sub_apply, ← hT.apply, hTn i hi.1 hi.2]
+    simp [hi.2]
+
+end ShiftedFactors
+
 section Step
 
 variable [CommRing α]
@@ -179,8 +259,7 @@ theorem shiftedQRStep_eq_conjTranspose_mul_mul {H Q R : Matrix n n α} (s : α)
     (hQ : Q ∈ unitary (Matrix n n α)) (hQR : H - s • 1 = Q * R) :
     R * Q + s • 1 = Qᴴ * H * Q := by
   have hs : Qᴴ * Q = 1 := Unitary.star_mul_self_of_mem hQ
-  have hR : R = Qᴴ * (H - s • 1) := by
-    rw [hQR, ← Matrix.mul_assoc, hs, Matrix.one_mul]
+  have hR := (conjTranspose_mul_sub_smul_one_of_shiftedQR hQ hQR).symm
   simp [hR, Matrix.mul_sub, Matrix.sub_mul, hs]
 
 /-- A shifted QR step `R * Q + k • 1` from `H - k • 1 = Q * R` with `Q` unitary is Hermitian
@@ -250,6 +329,12 @@ theorem mul_accumulatedQ [LT n] (h : IsQRIteration A B Q R) (k : ℕ) :
 theorem eq_conjTranspose_mul_mul [LT n] (h : IsQRIteration A B Q R) (k : ℕ) :
     B k = (accumulatedQ Q k)ᴴ * A * accumulatedQ Q k :=
   h.zero ▸ eq_star_mul_mul_of_succ_eq_star_mul_mul h.succ_eq_conjTranspose_mul_mul k
+
+/-- All iterates of a QR iteration started at a Hermitian matrix are Hermitian. -/
+theorem isHermitian [LT n] (h : IsQRIteration A B Q R) (hA : A.IsHermitian) (k : ℕ) :
+    (B k).IsHermitian := by
+  rw [h.eq_conjTranspose_mul_mul]
+  exact isHermitian_conjTranspose_mul_mul _ hA
 
 /-- The accumulated factors of a QR iteration are a QR factorization of the powers of `A`:
 `A ^ k = P k * U k` for `P k = Q 0 * ⋯ * Q (k - 1)` and `U k = R (k - 1) * ⋯ * R 0`. -/

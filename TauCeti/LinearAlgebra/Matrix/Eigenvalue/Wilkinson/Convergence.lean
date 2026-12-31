@@ -6,23 +6,24 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.Eigenvalue.HessenbergQRStep
-public import TauCeti.LinearAlgebra.Matrix.Eigenvalue.WilkinsonShift
+public import TauCeti.LinearAlgebra.Matrix.Eigenvalue.Wilkinson.Shift
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import TauCeti.Analysis.Matrix.UnitaryGroup.SchurHorn
 
 /-!
 # Convergence of the QR algorithm with Wilkinson's shift
 
-The QR algorithm for a Hermitian tridiagonal matrix, shifted at every step by Wilkinson's shift
-(`TauCeti.wilkinsonShift`) of the trailing `2 × 2` block of the current iterate, always converges:
-the last subdiagonal entry of the iterates tends to `0`.
+The QR algorithm for an unreduced Hermitian tridiagonal matrix, shifted at every step by
+Wilkinson's shift (`TauCeti.wilkinsonShift`) of the trailing `2 × 2` block of the current iterate,
+has last subdiagonal entry tending to `0`. For reduced Hermitian inputs the same conclusion holds
+if the last row of every iterate vanishes before its last two entries.
 
 Let `b` be the last subdiagonal entry of an iterate and `b'` the one before it. If `r` is the last
 diagonal entry of the triangular factor of the step, then `|r|² ≤ |b b'| / √2` and `|r|² ≤ 2 |b|²`,
 and the entries `b₁`, `b₁'` of the next iterate satisfy `|b₁| ≤ |r|` and `|b₁ b₁'| ≤ |r b|`. So
 `b² b'` decreases in absolute value at least by the factor `√2` at each step, and it bounds
-`|b₁|³`. No shift needs to be excluded: at a shift that is an eigenvalue the step deflates, and the
-last subdiagonal entry is `0` from then on.
+`|b₁|³`. If the current iterate is unreduced and the shift is an eigenvalue, the step deflates
+and the last subdiagonal entry remains `0` thereafter.
 
 ## Main results
 
@@ -57,28 +58,8 @@ section Step
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {T Q R : Matrix ι ι 𝕜} {w : ℝ} {m n : ι}
 
-/-- The last row of the triangular factor in terms of the last column of the unitary factor. -/
-private theorem sum_star_mul_sub_apply (hQ : Q ∈ unitaryGroup ι 𝕜)
-    (hQR : T - (w : 𝕜) • 1 = Q * R) (j : ι) :
-    ∑ i, star (Q i n) * (T - (w : 𝕜) • 1) i j = R n j := by
-  have h : Qᴴ * (T - (w : 𝕜) • 1) = R := by
-    rw [hQR, ← Matrix.mul_assoc, ← star_eq_conjTranspose, mem_unitaryGroup_iff'.1 hQ,
-      Matrix.one_mul]
-  simpa only [Matrix.mul_apply, conjTranspose_apply] using congr_fun₂ h n j
-
-/-- The last diagonal entry of the triangular factor. -/
-private theorem apply_last_eq (hmn : m ≠ n) (hT : T.IsHermitian)
-    (hTn : ∀ j, j ≠ m → j ≠ n → T n j = 0) (hQ : Q ∈ unitaryGroup ι 𝕜)
-    (hQR : T - (w : 𝕜) • 1 = Q * R) :
-    R n n = star (Q m n) * star (T n m) + star (Q n n) * (T n n - w) := by
-  rw [← sum_star_mul_sub_apply hQ hQR, Fintype.sum_eq_add m n hmn fun i hi ↦ ?_]
-  · simp only [Matrix.sub_apply, Matrix.smul_apply, one_apply_ne hmn, one_apply_eq, hT.apply,
-      smul_eq_mul, mul_zero, mul_one, sub_zero]
-  · rw [Matrix.sub_apply, ← hT.apply, hTn i hi.1 hi.2]
-    simp [hi.2]
-
-/-- The equation of the last but one row, multiplied by the distance of the shift to the last
-diagonal entry. -/
+/-- The equation of the last but one row, multiplied by the signed difference between the shift
+and the last diagonal entry. -/
 private theorem mul_sum_eq_mul_apply_last (hT : T.IsHermitian)
     (hTn : ∀ j, j ≠ m → j ≠ n → T n j = 0) (hQ : Q ∈ unitaryGroup ι 𝕜)
     (hRn : R n m = 0) (hQR : T - (w : 𝕜) • 1 = Q * R)
@@ -89,7 +70,7 @@ private theorem mul_sum_eq_mul_apply_last (hT : T.IsHermitian)
     intro i hi
     have him : i ≠ m := by simpa using hi
     rw [hTn i him him, star_zero, mul_zero]
-  have h := sum_star_mul_sub_apply (n := n) hQ hQR m
+  have h := sum_star_mul_apply_of_shiftedQR (n := n) hQ hQR m
   rw [← Finset.sum_add_sum_compl {m, n}, Finset.sum_pair hmn, hRn] at h
   have hs : ∑ i ∈ ({m, n}ᶜ : Finset ι), star (Q i n) * (T - (w : 𝕜) • 1) i m =
       ∑ i ∈ {m, n}ᶜ, star (Q i n) * star (T m i) := by
@@ -102,40 +83,11 @@ private theorem mul_sum_eq_mul_apply_last (hT : T.IsHermitian)
   rw [hs] at h
   simp only [Matrix.sub_apply, Matrix.smul_apply, one_apply_eq, one_apply_ne hmn.symm, smul_eq_mul,
     mul_one, mul_zero, sub_zero] at h
-  rw [apply_last_eq hmn hT hTn hQ hQR]
+  rw [shiftedQRFactor_apply_diag_of_sparse_row hmn hT hTn hQ hQR]
   linear_combination ((w : 𝕜) - T n n) * h + star (Q m n) * hw'
 
-/-- The last row of the next iterate off the diagonal. -/
-private theorem step_apply_last (hRn : ∀ j, j ≠ n → R n j = 0) {j : ι} (hj : j ≠ n) :
-    (R * Q + (w : 𝕜) • 1) n j = R n n * Q n j := by
-  rw [Matrix.add_apply, Matrix.mul_apply,
-    Fintype.sum_eq_single n fun i hi ↦ by rw [hRn i hi, zero_mul]]
-  simp [hj.symm]
-
-/-- The product of the last subdiagonal entry of the next iterate with an earlier entry of the row
-above it. -/
-private theorem step_apply_last_mul (hTn : ∀ j, j ≠ m → j ≠ n → T n j = 0)
-    (hRn : ∀ j, j ≠ n → R n j = 0) (hQR : T - (w : 𝕜) • 1 = Q * R)
-    (hSn : ∀ j, j ≠ m → j ≠ n → (R * Q + (w : 𝕜) • 1) n j = 0) {j : ι} (hjm : j ≠ m)
-    (hjn : j ≠ n) :
-    (R * Q + (w : 𝕜) • 1) n m * (R * Q + (w : 𝕜) • 1) m j = R n n * (T n m * Q m j) := by
-  set S := R * Q + (w : 𝕜) • 1 with hS
-  have hr {i : ι} (hi : i ≠ n) : R n n * Q n i = S n i := (step_apply_last hRn hi).symm
-  rcases eq_or_ne m n with rfl | hmn
-  · rw [mul_left_comm, hr hjn, hSn j hjm hjn, mul_zero, mul_zero]
-  have hQS : Q * S = T * Q := by
-    rw [hS, Matrix.mul_add, ← Matrix.mul_assoc, ← hQR, Matrix.sub_mul]
-    simp
-  have h := congr_fun₂ hQS n j
-  rw [Matrix.mul_apply, Matrix.mul_apply, Fintype.sum_eq_add (f := fun i ↦ T n i * Q i j) m n hmn
-    fun i hi ↦ by rw [hTn i hi.1 hi.2, zero_mul]] at h
-  have h' := congrArg (R n n * ·) h
-  simp only [Finset.mul_sum] at h'
-  rw [Fintype.sum_eq_add m n hmn fun i hi ↦ by
-    rw [← mul_assoc, hr hi.2, hSn i hi.1 hi.2, zero_mul], hSn j hjm hjn] at h'
-  linear_combination h' - S m j * hr hmn + T n n * hr hjn + T n n * hSn j hjm hjn
-
-/-- The two bounds for the square `P` of the last diagonal entry of the triangular factor. -/
+/-- The two bounds for `P = ‖r‖²`, where `r` is the last diagonal entry of the triangular
+factor. -/
 private theorem sq_le_and_le_of_bounds {B E P X u v : ℝ} (hP0 : 0 ≤ P) (hE : 0 ≤ E) (hX : 0 ≤ X)
     (huv : u + v = 1) (hXB : X ≤ B) (h1 : B * P ≤ X * (E * u)) (h2 : P ≤ (B + X) * v) :
     P ^ 2 ≤ B * E / 2 ∧ P ≤ 2 * B := by
@@ -188,7 +140,7 @@ private theorem norm_apply_last_bounds (hT : T.IsHermitian)
           refine norm_sum_le_of_le _ fun i _ ↦ ?_
           rw [norm_mul, norm_star, norm_star, mul_comm]
       _ ≤ _ := Finset.sum_mul_sq_le_sq_mul_sq _ _ _
-  · rw [apply_last_eq hmn hT hTn hQ hQR]
+  · rw [shiftedQRFactor_apply_diag_of_sparse_row hmn hT hTn hQ hQR]
     calc _ ≤ (‖T n m‖ * ‖Q m n‖ + |RCLike.re (T n n) - w| * ‖Q n n‖) ^ 2 := by
           gcongr
           refine (norm_add_le _ _).trans_eq ?_
@@ -199,7 +151,7 @@ private theorem norm_apply_last_bounds (hT : T.IsHermitian)
           nlinarith [sq_nonneg (‖T n m‖ * ‖Q n n‖ - |RCLike.re (T n n) - w| * ‖Q m n‖)]
 
 /-- One step with Wilkinson's shift: with `b` the last subdiagonal entry and `e²` the squared norm
-of the rest of the row above it, `b⁴ e²` is at least halved and bounds `|b₁|⁶` for the next last
+of the rest of the row above it, `|b|⁴ e²` is at least halved and bounds `|b₁|⁶` for the next last
 subdiagonal entry `b₁`. -/
 private theorem step_bounds (hmn : m ≠ n) (hT : T.IsHermitian)
     (hTn : ∀ j, j ≠ m → j ≠ n → T n j = 0) (hQ : Q ∈ unitaryGroup ι 𝕜)
@@ -212,7 +164,7 @@ private theorem step_bounds (hmn : m ≠ n) (hT : T.IsHermitian)
   subst hS
   obtain ⟨h1, h2⟩ := norm_apply_last_bounds hT hTn hQ (hRn m hmn) hQR hw
   have hb : ‖(R * Q + (w : 𝕜) • 1) n m‖ ^ 2 ≤ ‖R n n‖ ^ 2 := by
-    rw [step_apply_last hRn hmn, norm_mul]
+    rw [shiftedQRStep_apply_of_diagonal_row hRn hmn, norm_mul]
     gcongr
     exact mul_le_of_le_one_right (norm_nonneg _) (entry_norm_bound_of_unitary hQ _ _)
   have hrow : ∑ j ∈ {m, n}ᶜ, ‖Q m j‖ ^ 2 ≤ 1 := by
@@ -224,8 +176,8 @@ private theorem step_bounds (hmn : m ≠ n) (hT : T.IsHermitian)
           rw [Finset.mul_sum, Finset.mul_sum]
           refine Finset.sum_congr rfl fun j hj ↦ ?_
           obtain ⟨hjm, hjn⟩ : j ≠ m ∧ j ≠ n := by simpa using hj
-          rw [← mul_pow, ← norm_mul, step_apply_last_mul hTn hRn hQR hSn hjm hjn, norm_mul,
-            norm_mul, mul_pow, mul_pow, mul_assoc]
+          rw [← mul_pow, ← norm_mul, shiftedQRStep_apply_mul_of_sparse_row hTn hRn hQR hSn hjm hjn,
+            norm_mul, norm_mul, mul_pow, mul_pow, mul_assoc]
       _ ≤ _ := mul_le_of_le_one_right (by positivity) hrow
   constructor
   · calc _ ≤ (‖R n n‖ ^ 2) ^ 3 := by gcongr
@@ -312,8 +264,9 @@ theorem tendsto_wilkinson_of_isHermitian (hA : A.IsHermitian) (hU : A.IsUnreduce
           (hk i ▸ h.sub_smul_one_eq_mul i) rfl).2
         rw [hi _ (Fin.castSucc_ne_last _), norm_zero, zero_pow two_ne_zero, mul_zero] at hr
         refine .inr fun j hj ↦ ?_
-        rw [hk i, step_apply_last hR hj, norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1
-          (le_antisymm hr (sq_nonneg _))), zero_mul]
+        rw [hk i, shiftedQRStep_apply_of_diagonal_row hR hj,
+          norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm hr (sq_nonneg _))),
+          zero_mul]
   refine h.tendsto_wilkinson_of_apply_last_eq_zero hA hk fun i j ↦ ?_
   rcases hshape i with hi | hi
   · exact isUpperHessenberg_fin_iff.1 hi.isUpperHessenberg _ _ (by simp)
