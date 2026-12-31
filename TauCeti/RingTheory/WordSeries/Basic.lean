@@ -321,6 +321,26 @@ open Classical in
 @[simp] theorem coeff_X (w : FreeMonoid ι) (i : ι) :
     coeff w (X i : WordSeries ι R) = if w = FreeMonoid.of i then 1 else 0 := coeff_monomial ..
 
+open Classical in
+/-- Multiplying on the left by a letter shifts the coefficients of the words that start with this
+letter. The coefficients of the other nonempty words are zero. -/
+@[simp] theorem coeff_of_mul_X_mul (i j : ι) (w : FreeMonoid ι) (f : WordSeries ι R) :
+    coeff (FreeMonoid.of i * w) (X j * f) = if i = j then coeff w f else 0 := by
+  split_ifs with h
+  · simp [h, X_def]
+  · refine coeff_monomial_mul_of_not_dvd (fun ⟨v, hv⟩ => h ?_) 1 f
+    simpa [FreeMonoid.ext_iff] using congrArg (·.toList.head?) hv
+
+open Classical in
+/-- Multiplying on the right by a letter shifts the coefficients of the words that end with this
+letter. The coefficients of the other nonempty words are zero. -/
+@[simp] theorem coeff_mul_of_mul_X (i j : ι) (w : FreeMonoid ι) (f : WordSeries ι R) :
+    coeff (w * FreeMonoid.of i) (f * X j) = if i = j then coeff w f else 0 := by
+  split_ifs with h
+  · simp [h, X_def]
+  · refine coeff_mul_monomial_of_forall_ne (fun v hv => h ?_) f 1
+    simpa [eq_comm] using congrArg (·.toList.getLast?) hv
+
 /-- A product of letter series is the monomial of the displayed word, in the same order. -/
 theorem list_prod_X (w : List ι) :
     (w.map (X (R := R))).prod = monomial (FreeMonoid.ofList w) 1 := by

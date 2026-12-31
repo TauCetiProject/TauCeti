@@ -152,13 +152,9 @@ theorem isIso_singularHomologyKunneth_of_flat
     flat_singularChainComplex_X X M (fun _ ↦ flat_of_flat_singularHomology_zero X M) p
   -- `Hₚ(X; M)` is by definition the homology of the singular chain complex `C(X; M)`.
   have (p : ℕ) : Module.Flat k (((toSSet.obj X).chainComplex M).homology p) := hX p
-  have (p : ℕ) : Module.Flat k
-      (cokernel (((toSSet.obj X).chainComplex M).iCycles p) : ModuleCat.{w} k) :=
-    ((toSSet.obj X).chainComplex M).flat_cokernel_iCycles_of_flat_homology p
-      (fun _ _ ↦ inferInstance) (fun _ _ ↦ inferInstance)
   rw [singularHomologyKunneth_def, ← eilenbergZilberHomotopyEquiv_inv]
   -- The instances are passed explicitly, as in `TopCat.mono_singularHomologyKunneth`.
-  exact @IsIso.comp_isIso _ _ _ _ _ _ _ (isIso_homologyKunneth_of_flat_homology_left
+  exact @IsIso.comp_isIso _ _ _ _ _ _ _ (ChainComplex.isIso_homologyKunneth_of_flat_homology_left
     ((toSSet.obj X).chainComplex M) ((toSSet.obj Y).chainComplex N) n)
     ((eilenbergZilberHomotopyEquiv X Y M N).toHomologyIso n).isIso_inv
 

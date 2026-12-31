@@ -48,8 +48,6 @@ runs through.
   `L ^ H`, multiplied by the order of `D(Q) ∩ H`, is the local degree of `Q` over the base.
 * `Ideal.ramificationIdx_mul_inertiaDeg_under_fixedField_eq_relIndex`: the local degree below
   `L ^ H` is `[D(Q) : D(Q) ∩ H]`.
-* `Ideal.inertiaDeg_under_fixedField_eq_one_of_stabilizer_le`: if `D(Q) ≤ H`, the residue
-  degree below `L ^ H` is one.
 * `Ideal.ramificationIdx_under_fixedField_mul_card_inf`: the ramification index below `L ^ H`,
   multiplied by the order of `I(Q) ∩ H`, is the ramification index of `Q` over the base.
 * `Ideal.ramificationIdx_under_fixedField_eq_relIndex`: the ramification index below `L ^ H` is
@@ -141,15 +139,6 @@ theorem ramificationIdx_mul_inertiaDeg_under_fixedField_eq_relIndex
   simp only [Subgroup.relIndex_bot_left, bot_inf_eq] at hidx
   rw [inf_comm, hcardD, ← hmul, mul_comm] at hidx
   exact Nat.eq_of_mul_eq_mul_right Nat.card_pos hidx.symm
-
-/-- **Above the decomposition group the residue degree is one.** If `H` contains the
-decomposition group `D(Q)`, then the prime below `Q` in `L ^ H` has residue degree one over
-`𝓞 K`. -/
-theorem inertiaDeg_under_fixedField_eq_one_of_stabilizer_le (Q : Ideal (𝓞 L)) [Q.IsPrime]
-    {H : Subgroup (L ≃ₐ[K] L)} (hH : MulAction.stabilizer (L ≃ₐ[K] L) Q ≤ H) :
-    (Q.under (𝓞 ↥(fixedField H))).inertiaDeg (𝓞 K) = 1 :=
-  (mul_eq_one.1 <| (ramificationIdx_mul_inertiaDeg_under_fixedField_eq_relIndex Q H).trans
-    (Subgroup.relIndex_eq_one.2 hH)).2
 
 omit [IsGalois K L] in
 /-- **The ramification index below a fixed field.** For any subgroup `H` and `E = L ^ H`, the

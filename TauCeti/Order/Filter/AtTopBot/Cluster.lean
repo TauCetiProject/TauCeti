@@ -6,12 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Basic.Real.Basic
+public import Mathlib.Algebra.Order.Group.Abs
 public import Mathlib.Data.Finset.Max
 public import Mathlib.Order.Filter.AtTopBot.Defs
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Order.Filter.AtTopBot.Basic
+import Mathlib.Order.Filter.AtTopBot.Group
 import Mathlib.Order.Filter.AtTopBot.Monoid
 import Mathlib.Order.Filter.Finite
 import Mathlib.Data.Finset.Prod
+import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
@@ -24,7 +28,11 @@ to infinity, such that every point of `T (φ n)` lies within a fixed distance `D
 (`TauCeti.exists_strictMono_forall_mem_exists_abs_sub_le_of_card_le`). The proof inducts on the
 bound: the least point of `T k` either stays within bounded distance of the least height of the
 others, or drifts away from it and becomes a new height. Heights drifting apart in this way are
-eventually in order (`TauCeti.eventually_forall_le_of_tendsto_sub_atTop`).
+eventually in order (`TauCeti.eventually_forall_le_of_tendsto_sub_atTop`), and the distance of any
+two of them tends to infinity (`TauCeti.tendsto_abs_sub_atTop_of_ne`), also for heights spread over
+several ends, at the same end (`TauCeti.tendsto_abs_sub_atTop_of_sigma_ne`). Any finitely many
+heights can be moved to the positive end by a common shift
+(`TauCeti.exists_forall_tendsto_sub_atTop`).
 -/
 
 public section
@@ -32,6 +40,49 @@ public section
 open Filter
 
 namespace TauCeti
+
+section OrderedGroup
+
+variable {ι α G : Type*} [AddCommGroup G] [LinearOrder G] {l : Filter α}
+
+/-- **The distances of drifting heights tend to infinity.** If `σ j n - σ i n → ∞` for all `i < j`,
+then `|σ i n - σ j n| → ∞` for all `i ≠ j`. -/
+theorem tendsto_abs_sub_atTop_of_ne [LinearOrder ι] {σ : ι → α → G}
+    (hσ : ∀ i j, i < j → Tendsto (fun n ↦ σ j n - σ i n) l atTop) {i j : ι} (hij : i ≠ j) :
+    Tendsto (fun n ↦ |σ i n - σ j n|) l atTop := by
+  rcases lt_or_gt_of_ne hij with h | h
+  · simp only [abs_sub_comm (σ i _)]
+    exact tendsto_abs_atTop_atTop.comp (hσ i j h)
+  · exact tendsto_abs_atTop_atTop.comp (hσ j i h)
+
+/-- **The distances of drifting heights at the same end tend to infinity.** Let the heights
+`σ b i n` be indexed by an end `b` and an index `i` in a linear order depending on `b`. If
+`σ b j n - σ b i n → ∞` for all `b` and all `i < j`, then any two different heights at the same end
+have distance tending to infinity. -/
+theorem tendsto_abs_sub_atTop_of_sigma_ne {β : Type*} {κ : β → Type*} [∀ b, LinearOrder (κ b)]
+    {σ : ∀ b, κ b → α → G}
+    (hσ : ∀ b i j, i < j → Tendsto (fun n ↦ σ b j n - σ b i n) l atTop) {i j : Σ b, κ b}
+    (hij : i ≠ j) (h : i.1 = j.1) :
+    Tendsto (fun n ↦ |σ i.1 i.2 n - σ j.1 j.2 n|) l atTop := by
+  obtain ⟨b, i⟩ := i
+  obtain ⟨b', j⟩ := j
+  obtain rfl : b = b' := h
+  exact tendsto_abs_sub_atTop_of_ne (hσ b) fun h ↦ hij (congrArg (Sigma.mk b) h)
+
+/-- **Finitely many heights can be moved to the positive end.** For finitely many families of
+heights `σ i n` there are shifts `c n` with `σ i n - c n → ∞` for all `i`, along every filter along
+which some function `g` tends to infinity. -/
+theorem exists_forall_tendsto_sub_atTop [IsOrderedAddMonoid G] [Finite ι] {g : α → G}
+    (hg : Tendsto g l atTop) (σ : ι → α → G) :
+    ∃ c : α → G, ∀ i, Tendsto (fun n ↦ σ i n - c n) l atTop := by
+  have := Fintype.ofFinite ι
+  refine ⟨fun n ↦ -(∑ i, |σ i n|) - g n, fun i ↦ tendsto_atTop_mono (fun n ↦ ?_) hg⟩
+  have h : -σ i n ≤ ∑ i, |σ i n| := (neg_le_abs _).trans
+    (Finset.single_le_sum (f := fun i ↦ |σ i n|) (fun i _ ↦ abs_nonneg _) (Finset.mem_univ i))
+  calc g n ≤ σ i n + ∑ i, |σ i n| + g n := le_add_of_nonneg_left (neg_le_iff_add_nonneg'.1 h)
+    _ = σ i n - (-(∑ i, |σ i n|) - g n) := by abel
+
+end OrderedGroup
 
 /-- **Drifting heights are eventually in order.** If `σ j n - σ i n → ∞` for all `i < j < m`, then
 for all large `n` the heights `σ 0 n, …, σ (m - 1) n` are nondecreasing. -/

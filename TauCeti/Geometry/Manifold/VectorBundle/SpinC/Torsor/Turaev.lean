@@ -26,7 +26,9 @@ correspond to the classes of `Spinᶜ` structures inducing the given orientation
 preserves the induced orientation, gives an action on classes of vector fields
 (`TauCeti.VectorFieldClass.addAction`), characterized by `𝔰(a +ᵥ v) = a +ᵥ 𝔰(v)`. Any two classes
 of vector fields differ by a unique element of `H²(M; ℤ)`, so they form a torsor when there are any
-(`TauCeti.VectorFieldClass.addTorsor`).
+(`TauCeti.VectorFieldClass.addTorsor`). The first Chern classes of their `Spinᶜ` structures differ
+by twice that element, up to a universal sign
+(`TauCeti.VectorFieldClass.firstChernClass_toSpinCIsoClass_eq_add_vsub`).
 
 The action depends on the orientations of `V` and `ℝ³` used to define `𝔰`, and the model with
 corners cannot be inferred. So the action and the torsor are definitions with these as explicit
@@ -45,6 +47,8 @@ arguments, not global instances.
   and differences of classes of vector fields are computed on their `Spinᶜ` structures.
 * `TauCeti.VectorFieldClass.existsUnique_vadd_eq`: two classes of vector fields differ by a unique
   class of `H²(M; ℤ)`.
+* `TauCeti.VectorFieldClass.firstChernClass_toSpinCIsoClass_eq_add_vsub`: the first Chern classes of
+  two classes of vector fields differ by twice the difference class, up to a universal sign.
 * `TauCeti.VectorFieldClass.toSpinCIsoClass_eq_iff_firstChernClass_eq`: when `H²(M; ℤ)` has no
   element of order two, two classes of vector fields have the same `Spinᶜ` structure exactly when
   the first Chern classes agree.
@@ -170,6 +174,26 @@ theorem vsub_eq_iff [Nonempty (VectorFieldClass F V)] (a : H²(M; ℤ)) (v w : V
     w -ᵥ v = a ↔ a +ᵥ toSpinCIsoClass s o hF v = toSpinCIsoClass s o hF w :=
   letI := addTorsor IM (V := V) s o hEM hF
   (eq_vadd_iff_vsub_eq w a v).symm.trans (eq_comm.trans (vadd_eq_iff IM s o hEM hF a v w))
+
+omit [SecondCountableTopology M] in
+/-- **First Chern classes and the difference class.** For two classes `v` and `w` of nowhere
+vanishing sections, `c₁(𝔰(w)) = c₁(𝔰(v)) + 2 ε (w - v)` in `H²(M; ℤ)`, for the universal sign
+`ε = TauCeti.circleBundleTransitionSign` relating the transition classes of circle bundles, through
+which `H²(M; ℤ)` acts, to first Chern classes. -/
+theorem firstChernClass_toSpinCIsoClass_eq_add_vsub (v w : VectorFieldClass F V) :
+    haveI : Nonempty (VectorFieldClass F V) := ⟨v⟩
+    haveI := IM.secondCountableTopology
+    haveI := ChartedSpace.secondCountable_of_sigmaCompact HM M
+    letI := addTorsor IM (V := V) s o hEM hF
+    (toSpinCIsoClass s o hF w).firstChernClass = (toSpinCIsoClass s o hF v).firstChernClass +
+      (2 * (circleBundleTransitionSign : ℤ)) •
+        ((TopCat.of M).uliftIntCohomologyIso 2).inv (w -ᵥ v) := by
+  have : Nonempty (VectorFieldClass F V) := ⟨v⟩
+  have := IM.secondCountableTopology
+  have := ChartedSpace.secondCountable_of_sigmaCompact HM M
+  let := addTorsor IM (V := V) s o hEM hF
+  rw [← (vsub_eq_iff IM s o hEM hF (w -ᵥ v) v w).1 rfl,
+    SpinCStructure.IsoClass.firstChernClass_vadd]
 
 end Action
 

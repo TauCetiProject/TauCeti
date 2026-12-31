@@ -201,6 +201,7 @@ theorem baseChange_units_map_charSumNorm (z : Mˣ) :
       ((ofMulDistribMulAction (M ≃ₐ[F] M) Mˣ).baseChange O).charSum
         (χ.comp (AlgEquiv.restrictNormalHom L)) ((1 : O) ⊗ₜ Additive.ofMul z) := by
   classical
+  have : IsGalois L M := .tower_top_of_isGalois F L M
   rw [charSumNorm_eq_sum, map_sum, charSum_apply,
     ← Finset.sum_fiberwise Finset.univ (AlgEquiv.restrictNormalHom (K₁ := M) L)]
   refine Finset.sum_congr rfl fun σ _ ↦ ?_
@@ -208,10 +209,9 @@ theorem baseChange_units_map_charSumNorm (z : Mˣ) :
   have h : Units.map (algebraMap L M : L →* M) (σ • Units.map (Algebra.norm L) z) =
       ∏ δ ∈ Finset.univ.filter (fun δ : M ≃ₐ[F] M ↦ AlgEquiv.restrictNormalHom L δ = σ),
         δ • z := by
-    ext
-    simp only [Units.coe_map, AlgEquiv.smul_units_def, Units.coe_prod]
-    exact (MonoidHom.prod_fiber_apply_eq_algebraMap_norm _
-      (fun δ x ↦ AlgEquiv.restrictNormal_commutes δ L x) σ (z : M)).symm
+    rw [Algebra.unitsMap_norm_eq_normUnits]
+    exact (MonoidHom.prod_fiber_smul_eq_unitsMap_smul_normUnits _
+      (fun δ x ↦ AlgEquiv.restrictNormal_commutes δ L x) σ z).symm
   simp only [map_smul, LinearMap.baseChange_tmul, AddMonoidHom.coe_toIntLinearMap,
     MonoidHom.toAdditive_apply_apply, toMul_ofMul]
   rw [h]

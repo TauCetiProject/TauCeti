@@ -46,6 +46,8 @@ used (for instance in `TauCeti.FourierRestrictionSpace.dualEquiv`).
 
 * `TauCeti.eLpNorm_sqrt_smul_eq_eLpNorm_withDensity` — the underlying seminorm identity: the
   `L²(μ)` seminorm of `√w · g` equals the `L²(w·μ)` seminorm of `g`.
+* `TauCeti.eLpNorm_withDensity_inv_norm_sq` — for the weight `w = |e|⁻²` this is
+  `‖f‖_{L²(|e|⁻²·μ)} = ‖f / e‖_{L²(μ)}`.
 * `TauCeti.coeFn_weightL2Isometry` — the forward map is multiplication by `√w`.
 * `TauCeti.coeFn_weightL2Isometry_symm` — the inverse map is multiplication by `(√w)⁻¹`.
 * `TauCeti.coeFn_weightL2MulIsometry` — the map `weightL2MulIsometry` is multiplication by `w'`.
@@ -84,6 +86,21 @@ theorem eLpNorm_sqrt_smul_eq_eLpNorm_withDensity (hwm : AEMeasurable w μ) {g : 
   rcases le_or_gt 0 (w x) with hx | hx
   · simp [eNorm_smul, Real.eNorm_of_nonneg, mul_pow, ← ENNReal.ofReal_pow, hx]
   · simp [Real.sqrt_eq_zero'.2 hx.le, ENNReal.ofReal_of_nonpos hx.le]
+
+variable {μ} in
+/-- For the weight `|e|⁻²`, the seminorm of `f` in `L²(|e|⁻²·μ)` is the seminorm of `f / e` in
+`L²(μ)`. Where `e` vanishes, both the weight and `f / e` are `0`. -/
+theorem eLpNorm_withDensity_inv_norm_sq {K : Type*} [NormedDivisionRing K] {f e : α → K}
+    (hf : AEStronglyMeasurable f μ) (he : AEStronglyMeasurable e μ) :
+    eLpNorm f 2 (μ.withDensity fun x ↦ ENNReal.ofReal (‖e x‖ ^ 2)⁻¹) =
+      eLpNorm (fun x ↦ f x / e x) 2 μ := by
+  have hw : AEMeasurable (fun x ↦ (‖e x‖ ^ 2)⁻¹) μ := (he.norm.aemeasurable.pow_const 2).inv
+  rw [← eLpNorm_norm f (hf.mono_ac (withDensity_absolutelyContinuous _ _)),
+    ← eLpNorm_sqrt_smul_eq_eLpNorm_withDensity μ _ hw hf.norm]
+  refine eLpNorm_congr_norm_ae (hw.sqrt.aestronglyMeasurable.smul hf.norm) (hf.div₀ he)
+    (.of_forall fun x ↦ ?_)
+  rw [norm_smul, Real.sqrt_inv, Real.sqrt_sq (norm_nonneg _), norm_inv, norm_norm, norm_norm,
+    norm_div, div_eq_inv_mul]
 
 /-- The forward direction `√w · f` of a class in `L²(w·μ)` is in `L²(μ)`. -/
 private theorem memLp_sqrt_smul (hwpos : ∀ᵐ x ∂μ, 0 < w x) (hwm : AEMeasurable w μ)

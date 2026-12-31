@@ -90,6 +90,8 @@ off-diagonal entries of the intersection matrix.
   `ι ≫ g`, so does every pullback along a morphism `g` contracting the curve;
 * `LineBundleClass.intersectionNumber_eq_zero_of_isEmpty`: every class has intersection number
   zero with an empty scheme;
+* `LineBundleClass.intersectionNumber_mk_toInvertibleSheaf_eq_zero_of_comap_eq_top`: an effective
+  Cartier divisor whose inverse image on `C` is empty has intersection number zero with `C`;
 * `LineBundleClass.intersectionNumber_mk_toInvertibleSheaf`: `(-D · C) = -dim_k Γ(D ∩ C)` for an
   effective Cartier divisor `D` meeting a proper curve `C` properly;
 * `LineBundleClass.intersectionNumber_mk_toInvertibleSheaf_eq_neg_natCard_of_etale`: over a
@@ -250,6 +252,13 @@ theorem intersectionNumber_mk_toInvertibleSheaf_eq_neg_natCard_of_etale [IsSepCl
   rw [intersectionNumber_def, hI.pullback_mk_toInvertibleSheaf hI', eulerDegree_mk,
     hI'.eulerDegree_toInvertibleSheaf k _ default,
     ← Scheme.Hom.natCard_source_eq_finrank_of_etale, hcard]
+
+/-- **Divisors missing the curve.** If the inverse image on `C` of an effective Cartier ideal `I`
+is the unit ideal, then `I` has intersection number zero with `C`. -/
+theorem intersectionNumber_mk_toInvertibleSheaf_eq_zero_of_comap_eq_top {I : X.IdealSheafData}
+    (hI : I.IsEffectiveCartier) (hι : I.comap ι = ⊤) :
+    intersectionNumber k ι (mk hI.toInvertibleSheaf) = 0 := by
+  rw [intersectionNumber_def, hI.pullback_mk_toInvertibleSheaf_eq_one hι, eulerDegree_one]
 
 section Effective
 

@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.GroupAction.Primitive
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Held.Transversal
 import all TauCeti.GroupTheory.SpecificGroups.Sporadic.Held.Transversal
 import TauCeti.GroupTheory.GroupAction.Primitive.Basic
+import TauCeti.GroupTheory.Perm.Table.BinaryWord
 
 /-!
 # Primitivity of the permutation model of the Held group
@@ -32,10 +33,11 @@ For each point `x` other than `0` there is an explicit word in the generators `H
 that fixes `0` and sends the representative of the set of `x` to `x`. For the set of `33` these
 are the words of the second level of the transversal of
 `TauCeti.GroupTheory.SpecificGroups.Sporadic.Held.Transversal`, with the check made there; this
-file reads that private table and the evaluation of words from there. The `1921` words for the
-other three sets are new, and were found by a breadth-first search on ordered pairs of points. All
-of them are private computation data: only the kernel-checked evaluations of the words at two
-points enter the proofs. Neither the order of the model nor its simplicity is asserted here.
+file reads that private table and the tables of the inverse generators from there. The `1921`
+words for the other three sets are new, and were found by a breadth-first search on ordered pairs
+of points. All of them are private computation data: only the kernel-checked evaluations of the
+words at two points enter the proofs. Neither the order of the model nor its simplicity is
+asserted here.
 
 The argument is that of `TauCeti.GroupTheory.SpecificGroups.CFSG.BasicProperties.Tits.Primitive`
 for the model of the Tits group, with one word for each point in place of a table of depths.
@@ -321,8 +323,8 @@ private noncomputable def stabilizerWordsHigh : List ℕ :=
      0x0000000000000000000000000000000d5aaedbb50007f7ef7500036b5ebb000016ef7600fb6daaeb01aeaaeafb]
 
 /-- The words for the points of the sets of `1`, `2` and `78`: field `x` of width `40` encodes a
-word, read by `word`, that fixes the point `0` and sends the representative of the set of `x` to
-the point `x`. The field is `0` for the point `0` and for the points of the set of `33`, whose
+word (`TauCeti.binaryWord`) that fixes the point `0` and sends the representative of the set of `x`
+to the point `x`. The field is `0` for the point `0` and for the points of the set of `33`, whose
 words are those of the second level of the transversal. Each entry of the two lists holds nine
 consecutive fields, the first of them in its lowest `40` bits, and is one digit in base `2 ^ 360`
 of the number. -/
@@ -351,10 +353,11 @@ private theorem mem_map_fst_levelWords_one : ∀ x : Fin 2058, x ≠ 0 → subor
 
 /-- The finite check for the other three sets: the word of a point `x` fixes the point `0` and
 sends the representative of the set of `x` to `x`. -/
-private theorem word_stabilizerWords_apply : ∀ x : Fin 2058, x ≠ 0 → suborbit x ≠ 0 →
-    word (Nat.bitField 40 stabilizerWords x) 0 = 0 ∧
-      word (Nat.bitField 40 stabilizerWords x) (suborbitRep (suborbit x)) = x :=
-  (finProdFinEquiv (m := 42) (n := 49)).forall_congr_right.mp <|
+private theorem binaryWord_stabilizerWords_apply : ∀ x : Fin 2058, x ≠ 0 → suborbit x ≠ 0 →
+    binaryWord a b (Nat.bitField 40 stabilizerWords x) 0 = 0 ∧
+      binaryWord a b (Nat.bitField 40 stabilizerWords x) (suborbitRep (suborbit x)) = x := by
+  simp only [Equiv.Perm.binaryWord_apply_eq_iff]
+  exact (finProdFinEquiv (m := 42) (n := 49)).forall_congr_right.mp <|
     Prod.forall.mpr (by decide +kernel)
 
 /-- The four sets have `136`, `425`, `1360` and `136` points. -/
@@ -375,26 +378,24 @@ private theorem eq_empty_or_eq_univ_of_dvd : ∀ s : Finset (Fin 4),
 
 /-- Every point other than `0` is the image of the representative of its set under a word that
 fixes the point `0`. -/
-private theorem exists_word_apply {x : Fin 2058} (hx : x ≠ 0) :
-    ∃ w, word w 0 = 0 ∧ word w (suborbitRep (suborbit x)) = x := by
+private theorem exists_binaryWord_apply {x : Fin 2058} (hx : x ≠ 0) :
+    ∃ w, binaryWord a b w 0 = 0 ∧ binaryWord a b w (suborbitRep (suborbit x)) = x := by
   by_cases h : suborbit x = 0
   · -- The set of `33`: the word is in the second level of the transversal, checked there.
     obtain ⟨p, hp, hpx⟩ := List.mem_map.mp (mem_map_fst_levelWords_one x hx h)
-    obtain ⟨hword, -⟩ := levelCheck_eq_true_iff.mp (levelCheck_eq_true 1 (by decide))
-    obtain ⟨h1, h0⟩ := hword p hp
     refine ⟨p.2, ?_, ?_⟩
-    · rw [← basePoint_zero, ← Equiv.Perm.smul_def]
-      exact h0 0 Nat.one_pos
-    · rw [h, suborbitRep_zero, ← Equiv.Perm.smul_def]
-      exact Fin.ext (h1.trans hpx)
-  · exact ⟨_, word_stabilizerWords_apply x hx h⟩
+    · rw [← basePoint_zero]
+      exact ((levelWords_spec 1 (by decide)).1 p hp).2.2 0 Nat.one_pos
+    · rw [h, suborbitRep_zero]
+      exact Fin.ext ((val_binaryWord_apply (by decide) hp).trans hpx)
+  · exact ⟨_, binaryWord_stabilizerWords_apply x hx h⟩
 
 /-- Every point other than `0` lies in the orbit of the representative of its set under the
 stabilizer of `0`. -/
 private theorem mem_orbit_suborbitRep {x : Fin 2058} (hx : x ≠ 0) :
     x ∈ orbit (stabilizer He (0 : Fin 2058)) (suborbitRep (suborbit x)) := by
-  obtain ⟨w, h0, hw⟩ := exists_word_apply hx
-  refine mem_orbit_iff.mpr ⟨⟨⟨word w, word_mem w⟩, mem_stabilizer_iff.mpr ?_⟩, ?_⟩
+  obtain ⟨w, h0, hw⟩ := exists_binaryWord_apply hx
+  refine mem_orbit_iff.mpr ⟨⟨⟨_, binaryWord_mem a_mem b_mem w⟩, mem_stabilizer_iff.mpr ?_⟩, ?_⟩
   · rw [Subgroup.mk_smul, Equiv.Perm.smul_def, h0]
   · rw [Subgroup.mk_smul, Subgroup.mk_smul, Equiv.Perm.smul_def, hw]
 

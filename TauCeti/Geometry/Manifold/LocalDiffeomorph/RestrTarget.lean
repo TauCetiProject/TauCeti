@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 
 /-!
 # Restricting the target of a partial diffeomorphism
@@ -13,13 +14,20 @@ public import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 `PartialDiffeomorph.restrOpen` cuts the source of a partial diffeomorphism down to an open set.
 This file provides the same operation on the target: `PartialDiffeomorph.restrTarget` restricts a
 partial diffeomorphism to the points of its source that it sends into an open set. It is used to
-shrink a chart to a neighbourhood described in its coordinates.
+shrink a chart to a neighbourhood described in its coordinates; in particular, every point of a
+manifold without boundary has a chart centred at it whose target is a ball.
 
 ## Main definitions
 
 * `PartialDiffeomorph.restrTarget`: the restriction of a partial diffeomorphism to the points sent
   into an open set `t`. It has the same forward and inverse maps, source `Φ.source ∩ Φ ⁻¹' t` and
   target `Φ.target ∩ t`.
+
+## Main results
+
+* `TauCeti.exists_partialDiffeomorph_target_eq_ball`: on a manifold without boundary, every point
+  has a chart with values in the model vector space which sends it to `0` and whose target is a ball
+  around `0`.
 -/
 
 public section
@@ -74,3 +82,28 @@ theorem restrTarget_target (ht : IsOpen t) :
   Φ.symm.restrOpen_source ht
 
 end PartialDiffeomorph
+
+namespace TauCeti
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {H : Type*} [TopologicalSpace H] (I : ModelWithCorners 𝕜 E H) [I.Boundaryless]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] (n : WithTop ℕ∞) [IsManifold I n M]
+
+/-- Every point `x` of a `C^n` manifold without boundary has a `C^n` chart with values in the model
+vector space which sends `x` to `0` and whose target is a ball around `0`. -/
+theorem exists_partialDiffeomorph_target_eq_ball (x : M) :
+    ∃ κ : PartialDiffeomorph I 𝓘(𝕜, E) M E n,
+      x ∈ κ.source ∧ κ x = 0 ∧ ∃ r > 0, κ.target = Metric.ball 0 r := by
+  let φ := (chartAt H x).centeredPartialDiffeomorph (I := I) (n := n)
+    (IsManifold.chart_mem_maximalAtlas x) x
+  have hxφ : x ∈ φ.source := by simp [φ]
+  have hφx : φ x = 0 := (chartAt H x).centeredPartialDiffeomorph_self _ x
+  obtain ⟨r, hr, hrφ⟩ := Metric.mem_nhds_iff.1 (φ.open_target.mem_nhds (hφx ▸ φ.map_source hxφ))
+  refine ⟨φ.restrTarget (Metric.ball 0 r) Metric.isOpen_ball, ?_,
+    by rw [φ.coe_restrTarget, hφx], r, hr, ?_⟩
+  · rw [φ.restrTarget_source]
+    exact ⟨hxφ, by simpa [hφx] using hr⟩
+  · rw [φ.restrTarget_target, inter_eq_right.2 hrφ]
+
+end TauCeti

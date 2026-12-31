@@ -13,6 +13,7 @@ import TauCeti.Algebra.Category.ModuleCat.Kernels
 import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 import TauCeti.Algebra.Homology.HomologySequenceLemmas
 import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
+import Mathlib.Topology.Homeomorph.Lemmas
 
 /-!
 # The first-plus comparison for singular cochains
@@ -23,7 +24,7 @@ that vanishes on a covering sieve has a primitive vanishing on the same sieve.
 
 ## References
 
-The locally zero primitive and comparison are adapted from
+The locally zero primitive and comparison are adapted from the Formal Conjectures authors’
 [SubdivisionCochain.lean](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicTopology/Singular/Sheaf/SubdivisionCochain.lean#L1113-L1260).
 -/
 
@@ -111,24 +112,23 @@ private theorem coveringSieveFamily_restrict_eq_zero_iff {V : Opens X}
       ∀ I : S.Arrow, (SSet.chainComplexMap
         (toSSet.map (TopCat.ofHom (ContinuousMap.subtypeVal (coveringSieveFamily X S I))))
           R).f n ≫ g = 0 := by
+  have h (I : S.Arrow) : (I.Y : Set X) ⊆ Set.range (Subtype.val : V → X) := by
+    intro x hx
+    exact ⟨⟨x, I.f.le hx⟩, rfl⟩
   let e (I : S.Arrow) : TopCat.of (coveringSieveFamily X S I) ≅ (Opens.toTopCat X).obj I.Y :=
-    TopCat.isoOfHomeo
-      { toFun := fun x ↦ ⟨x.val.val, x.property⟩
-        invFun := fun x ↦ ⟨⟨x.val, I.f.le x.property⟩, x.property⟩
-        left_inv := fun _ ↦ rfl
-        right_inv := fun _ ↦ rfl
-        continuous_toFun := by fun_prop
-        continuous_invFun := by fun_prop }
+    TopCat.isoOfHomeo (Topology.IsEmbedding.subtypeVal.homeomorphOfSubsetRange (h I))
   have ha (I : S.Arrow) :
       TopCat.ofHom (ContinuousMap.subtypeVal (coveringSieveFamily X S I)) =
         (e I).hom ≫ (Opens.toTopCat X).map I.f := by
-    ext x
-    rfl
+    apply TopCat.ext
+    intro x
+    erw [TopCat.comp_app]
+    apply Subtype.ext
+    exact (Topology.IsEmbedding.subtypeVal.homeomorphOfSubsetRange_apply_coe (h I) x).symm
   have hb (I : S.Arrow) :
       (Opens.toTopCat X).map I.f =
         (e I).inv ≫ TopCat.ofHom (ContinuousMap.subtypeVal (coveringSieveFamily X S I)) := by
-    ext x
-    rfl
+    rw [ha I, ← Category.assoc, Iso.inv_hom_id, Category.id_comp]
   constructor
   · intro h I
     rw [ha I, toSSet.map_comp, ← SSet.chainComplexMap_f_comp, Category.assoc, h I, comp_zero]
@@ -241,18 +241,5 @@ instance quasiIso_singularCochainRawToPlusComplex [UnivLE.{u, w}] (V : Opens X) 
   have : Epi f := HomologicalComplex.epi_of_epi_f _ fun n ↦ inferInstance
   exact (TauCeti.kernelSequence_shortExact f).quasiIso_g_iff.2
     (X.acyclic_kernel_singularCochainRawToPlusComplex R k M V)
-
-section Abelian
-
-variable {C : Type v} [Category.{w} C] [Limits.HasCoproducts.{u} C] [Abelian C]
-  (X : TopCat.{u}) (R : C) (k : Type r) [Ring k] [Linear k C] (M : C)
-
-/-- The raw complex on an open set is its canonical singular cochain complex. -/
-theorem singularCochainRawComplex_eq (V : Opens X) :
-    X.singularCochainRawComplex R k M V =
-      ((Opens.toTopCat X).obj V).singularCochainComplex R k M :=
-  X.singularCochainPresheafComplex_evaluation_obj R k M V
-
-end Abelian
 
 end TopCat

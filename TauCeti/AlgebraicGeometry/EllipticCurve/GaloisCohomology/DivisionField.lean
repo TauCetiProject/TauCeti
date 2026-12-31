@@ -154,11 +154,7 @@ theorem natCard_torsionBy_of_divisionField_le [W.IsElliptic] (hm : (m : K) ≠ 0
     simpa using (map_ne_zero (algebraMap K (SeparableClosure K))).2 hm
   have h := (W⁄(SeparableClosure K)).natCard_torsionBy hmK
   rw [Int.natAbs_natCast] at h
-  rw [← AddSubgroup.card_map_of_injective hinj, hmap]
-  -- `h` is stated with the classical decidable equality on `Kˢ`; the two group laws agree.
-  convert h with P
-  simp only [AddSubgroup.torsionBy.nsmul_iff]
-  convert Iff.rfl
+  rw [← AddSubgroup.card_map_of_injective hinj, hmap, h]
 
 /-! ### The Galois group of `K(E[m])` -/
 

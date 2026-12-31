@@ -94,6 +94,14 @@ theorem _root_.RingHom.isLeftPerfectRing_of_surjective [IsLeftPerfectRing A] (f 
     have hb' : b = f ∘ a := funext fun i ↦ (hab i).symm
     rw [hb', ← List.map_map, ← map_list_prod, hn, map_zero]
 
+open TwoSidedIdeal in
+/-- A quotient of a left perfect ring by a two-sided ideal is left perfect. -/
+instance _root_.TwoSidedIdeal.Quotient.isLeftPerfectRing [IsLeftPerfectRing A]
+    (I : TwoSidedIdeal A) : IsLeftPerfectRing (A ⧸ I) :=
+  (Quotient.mkRingHom I).isLeftPerfectRing_of_surjective (by
+    rw [Quotient.coe_mkRingHom]
+    exact TwoSidedIdeal.Quotient.mk_surjective I)
+
 /-- **A finite product of left perfect rings is left perfect.** -/
 instance IsLeftPerfectRing.pi {ι : Type*} [Finite ι] (L : ι → Type*) [∀ i, Ring (L i)]
     [∀ i, IsLeftPerfectRing (L i)] : IsLeftPerfectRing (∀ i, L i) where

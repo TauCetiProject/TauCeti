@@ -38,7 +38,7 @@ On the closed ball `closedBall x₀ R` with `B_{2R} = ball x₀ (2R) ⊆ Ω`, th
   `G = -F` is `1`-Lipschitz, so for `β ≤ α ≤ 1` it is `α`-Hölder on `B_{2R}` with constant
   `(4R)^{1-α}`, and with this constant the data term `[G]_α R^{α-β}` is `4^{1-α} R^{1-β}`.
 * **The scalar slot** (`exists_holderOnWith_preciseRepresentative_gradient_scalarDatum`).
-  For `2 ≤ q ≤ ∞` with `β ≤ 1 - (n + 1) / q`, the data term `R^{1-(n+1)/q-β} ‖1‖_{L^q(B_{2R})}` is
+  For `0 < q ≤ ∞` with `β ≤ 1 - (n + 1) / q`, the data term `R^{1-(n+1)/q-β} ‖1‖_{L^q(B_{2R})}` is
   `(ω 2^{n+1})^{1/q} R^{1-β}`, with `ω` the volume of the unit ball: the gain `R^{(n+1)/q}` of
   the norm of the constant datum exactly offsets the loss `R^{-(n+1)/q}` in the exponent.
 
@@ -136,7 +136,8 @@ theorem exists_holderOnWith_preciseRepresentative_gradient_divergenceDatum
           (closedBall x₀ R) := by
   obtain ⟨C, hC, h⟩ :=
     exists_holderOnWith_preciseRepresentative_gradient_of_holderOnWith_matrixBilinearForm_of_memLp
-      (n := n) hβ hβ1 hβα (q := ⊤) le_top (by simpa using hβ1.le) (lam := 1) (Lam := 1) (M := 0)
+      (n := n) hβ hβ1 hβα (q := ⊤) ENNReal.top_ne_zero (by simpa using hβ1.le)
+      (lam := 1) (Lam := 1) (M := 0)
   refine ⟨C, hC, fun {Ω u} hu {x₀ R} hR hΩ => ?_⟩
   have hball : thickening R (closedBall x₀ R) = ball x₀ (2 * R) := by
     rw [thickening_closedBall hR hR.le, two_mul]
@@ -169,14 +170,14 @@ theorem exists_holderOnWith_preciseRepresentative_gradient_divergenceDatum
   simpa only [hK, eLpNorm_zero, ENNReal.toReal_zero, mul_zero, add_zero] using hH
 
 /-- **The Schauder estimate for the torsion function, with the datum in the scalar slot.** Let
-`0 < β < 1`, `2 ≤ q ≤ ∞` and `β ≤ 1 - (n + 1) / q`, where `(n + 1) / ∞ = 0`, and let `ω` be the
+`0 < β < 1`, `0 < q ≤ ∞` and `β ≤ 1 - (n + 1) / q`, where `(n + 1) / ∞ = 0`, and let `ω` be the
 volume of the unit ball. There is `C ≥ 0` such that for every open `Ω ⊆ ℝ^{n+1}` and every
 `u ∈ H¹(Ω)` equal to the torsion function, if `ball x₀ (2R) ⊆ Ω` then the precise representative
 of `∇u` is `β`-Hölder on `closedBall x₀ R` with constant
 `C ((ω 2^{n+1})^{1/q} R^{1-β} + R^{-(n+1)/2-β} ‖∇u‖_{L²(Ω)})`. The first term is the data term
 `R^{1-(n+1)/q-β} ‖1‖_{L^q(ball x₀ (2R))}` of the general estimate for `f = 1`. -/
 theorem exists_holderOnWith_preciseRepresentative_gradient_scalarDatum
-    {β : ℝ≥0} {q : ℝ≥0∞} (hβ : 0 < β) (hβ1 : β < 1) (hq : 2 ≤ q)
+    {β : ℝ≥0} {q : ℝ≥0∞} (hβ : 0 < β) (hβ1 : β < 1) (hq : q ≠ 0)
     (hβq : (β : ℝ) ≤ 1 - ((n : ℝ) + 1) / q.toReal) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))} {u : W1p volume Ω 2},
       W1p.value u =ᵐ[volume.restrict Ω] ballTorsionFunction (Fin (n + 1)) →
@@ -217,7 +218,7 @@ theorem exists_holderOnWith_preciseRepresentative_gradient_scalarDatum
       congr 1
       push_cast
       ring
-    rw [hball, Measure.toReal_eLpNorm_const_ball volume (1 : ℝ) (lt_of_lt_of_le two_pos hq).ne' x₀
+    rw [hball, Measure.toReal_eLpNorm_const_ball volume (1 : ℝ) hq x₀
       (by positivity), norm_one, one_mul, finrank_euclideanSpace_fin, ← hRe, mul_pow]
     simp (disch := positivity) only [Real.mul_rpow]
     ring

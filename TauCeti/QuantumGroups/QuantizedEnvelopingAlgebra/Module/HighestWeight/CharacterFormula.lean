@@ -31,10 +31,12 @@ where `∘` is the dot action, `w ∘ λ = w (λ + ρ) - ρ`. The Weyl group can
 finitely many terms are nonzero for each `ν`. In particular the character depends only on `λ`, and
 it is the character of the module `V(λ)`. For `λ = 0` the module `V(0)` is one-dimensional, and the
 formula is the denominator identity: a recursion for the dimensions of the components of Lusztig's
-algebra `f`.
+algebra `f`. The recursion does not involve the field or `q`, so the characters of `M(λ)` and `V(λ)`
+are the same for all fields and all generic parameters.
 
-The proof is that of Kac. By `exists_finrank_weightSpace_eq_finsum_vermaMultiplicity` the character
-of `M` is `∑_μ c(μ) ch M(μ)`, where `c(μ) ≠ 0` only if the quantum Casimir has the same scalar on
+The proof of the character formula is that of Kac. By
+`exists_finrank_weightSpace_eq_finsum_vermaMultiplicity` the character of `M` is
+`∑_μ c(μ) ch M(μ)`, where `c(μ) ≠ 0` only if the quantum Casimir has the same scalar on
 `M(μ)` and `M(λ)`. The character of `M` is invariant under the simple reflections, so `c` changes
 sign under the dot action of each of them. The orbit of each `μ` with `c(μ) ≠ 0` then contains a
 dominant weight `μ'` with `c(μ') ≠ 0`, and the scalar of the quantum Casimir gives `μ' = λ`.
@@ -48,6 +50,10 @@ dominant weight `μ'` with `c(μ') ≠ 0`, and the scalar of the quantum Casimir
 * `finrank_weightSpace_irreducibleIntegrable_eq_finsum_weylGroup`, in the same namespace: the case
   of `V(λ)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.finsum_weylGroup_vermaMultiplicity`: the denominator identity.
+* `TauCeti.QuantizedEnvelopingAlgebra.vermaMultiplicity_eq_vermaMultiplicity`,
+  `TauCeti.QuantizedEnvelopingAlgebra.finrank_weightSpace_vermaModule_eq_finrank`,
+  `TauCeti.QuantizedEnvelopingAlgebra.finrank_weightSpace_irreducibleIntegrable_eq_finrank`: the
+  weight multiplicities of `M(λ)` and `V(λ)` are the same for all fields and all generic parameters.
 
 ## References
 
@@ -141,5 +147,88 @@ theorem finsum_weylGroup_vermaMultiplicity [DecidableEq X] (hq : IsGenericQuantu
   simp only [VermaModule.finrank_weightSpace_eq_vermaMultiplicity hq.ne_zero, sub_neg_eq_add,
     finrank_weightSpace_irreducibleIntegrable_zero hq, neg_eq_zero] at h
   rw [← h, Nat.cast_ite, Nat.cast_one, Nat.cast_zero]
+
+/-! ### Independence of the field and of the parameter -/
+
+omit [Finite ι] in
+/-- Only finitely many terms of the denominator identity `finsum_weylGroup_vermaMultiplicity` are
+nonzero. -/
+theorem finite_setOf_vermaMultiplicity_dotAction_ne_zero (hq : IsGenericQuantumParameter q)
+    (ξ : X) : {w : D.weylGroup | vermaMultiplicity D q (D.dotAction w 0 + ξ) ≠ 0}.Finite := by
+  refine (finite_setOf_weightSpace_vermaModule_dotAction_ne_bot hq D.isDominant_zero (-ξ)).subset
+    fun w hw hbot => hw ?_
+  have h := VermaModule.finrank_weightSpace_eq_vermaMultiplicity (D := D) hq.ne_zero
+    (D.dotAction w 0) (-ξ)
+  rwa [hbot, finrank_bot, sub_neg_eq_add, eq_comm] at h
+
+variable {K' : Type*} [Field K'] {q' : K'}
+
+/-- **The multiplicities `P ξ = dim M(0)_(-ξ)` do not depend on the field or on the generic
+parameter.** The denominator identity determines them by induction on the height of `ξ`. -/
+theorem vermaMultiplicity_eq_vermaMultiplicity (hq : IsGenericQuantumParameter q)
+    (hq' : IsGenericQuantumParameter q') (ξ : X) :
+    vermaMultiplicity D q ξ = vermaMultiplicity D q' ξ := by
+  classical
+  -- It suffices to consider `ξ ∈ Q⁺`.
+  suffices key : ∀ γ : ι →₀ ℕ,
+      vermaMultiplicity D q (D.degreeWeight γ) = vermaMultiplicity D q' (D.degreeWeight γ) by
+    by_cases h : ∃ γ : ι →₀ ℕ, D.degreeWeight γ = ξ
+    · obtain ⟨γ, rfl⟩ := h
+      exact key γ
+    · rw [not_ne_iff.mp fun h0 => h (exists_degreeWeight_eq_of_vermaMultiplicity_ne_zero hq h0),
+        not_ne_iff.mp fun h0 => h (exists_degreeWeight_eq_of_vermaMultiplicity_ne_zero hq' h0)]
+  intro γ
+  induction hn : γ.degree using Nat.strong_induction_on generalizing γ with
+  | _ n ih
+  subst hn
+  -- In the denominator identity at `γ`, the terms with `w ≠ 1` have smaller height.
+  have hterm (w : D.weylGroup) (hw : w ≠ 1) :
+      vermaMultiplicity D q (D.dotAction w 0 + D.degreeWeight γ) =
+        vermaMultiplicity D q' (D.dotAction w 0 + D.degreeWeight γ) := by
+    obtain ⟨c, hc, hcw⟩ := D.isDominant_zero.exists_dotAction_add_eq w
+    have hc0 : 0 < c.degree :=
+      (Nat.pos_of_ne_zero (D.weylCoxeterSystem.length_eq_zero_iff.not.mpr hw)).trans_le hc
+    by_cases h : ∃ δ : ι →₀ ℕ, D.degreeWeight δ = D.dotAction w 0 + D.degreeWeight γ
+    · obtain ⟨δ, hδ⟩ := h
+      have hsum : γ = δ + c := D.degreeWeight_injective <| by
+        rw [map_add, hδ, add_right_comm, hcw, zero_add]
+      rw [← hδ]
+      exact ih _ (by rw [hsum, map_add]; omega) δ rfl
+    · rw [not_ne_iff.mp fun h0 => h (exists_degreeWeight_eq_of_vermaMultiplicity_ne_zero hq h0),
+        not_ne_iff.mp fun h0 => h (exists_degreeWeight_eq_of_vermaMultiplicity_ne_zero hq' h0)]
+  have h := (finsum_weylGroup_vermaMultiplicity (D := D) hq (D.degreeWeight γ)).trans
+    (finsum_weylGroup_vermaMultiplicity (D := D) hq' (D.degreeWeight γ)).symm
+  rw [← sub_eq_zero, ← finsum_sub_distrib
+    ((finite_setOf_vermaMultiplicity_dotAction_ne_zero hq (D.degreeWeight γ)).subset
+      fun w hw h0 => hw (by simp only [h0, Nat.cast_zero, mul_zero]))
+    ((finite_setOf_vermaMultiplicity_dotAction_ne_zero hq' (D.degreeWeight γ)).subset
+      fun w hw h0 => hw (by simp only [h0, Nat.cast_zero, mul_zero])),
+    finsum_eq_single _ (1 : D.weylGroup) fun w hw => by rw [hterm w hw, sub_self]] at h
+  simpa [sub_eq_zero] using h
+
+/-- **The weight multiplicities of `M(λ)` are the same for all fields and all generic parameters.**
+-/
+theorem finrank_weightSpace_vermaModule_eq_finrank (hq : IsGenericQuantumParameter q)
+    (hq' : IsGenericQuantumParameter q') (lam mu : X) :
+    finrank K (weightSpace D q (VermaModule D q lam) mu) =
+      finrank K' (weightSpace D q' (VermaModule D q' lam) mu) := by
+  rw [VermaModule.finrank_weightSpace_eq_vermaMultiplicity hq.ne_zero,
+    VermaModule.finrank_weightSpace_eq_vermaMultiplicity hq'.ne_zero,
+    vermaMultiplicity_eq_vermaMultiplicity hq hq']
+
+/-- **The weight multiplicities of `V(λ)` are the same for all fields and all generic parameters.**
+If `λ` is not dominant, then `V(λ) = 0`. -/
+theorem finrank_weightSpace_irreducibleIntegrable_eq_finrank (hq : IsGenericQuantumParameter q)
+    (hq' : IsGenericQuantumParameter q') (lam mu : X) :
+    finrank K (weightSpace D q (IrreducibleIntegrable D q lam) mu) =
+      finrank K' (weightSpace D q' (IrreducibleIntegrable D q' lam) mu) := by
+  by_cases hlam : D.IsDominant lam
+  · refine Nat.cast_injective (R := ℤ) ?_
+    rw [finrank_weightSpace_irreducibleIntegrable_eq_finsum_weylGroup hq hlam,
+      finrank_weightSpace_irreducibleIntegrable_eq_finsum_weylGroup hq' hlam]
+    simp only [finrank_weightSpace_vermaModule_eq_finrank hq hq']
+  · have := subsingleton_irreducibleIntegrable_of_not_isDominant hq hlam
+    have := subsingleton_irreducibleIntegrable_of_not_isDominant hq' hlam
+    rw [finrank_zero_of_subsingleton, finrank_zero_of_subsingleton]
 
 end TauCeti.QuantizedEnvelopingAlgebra

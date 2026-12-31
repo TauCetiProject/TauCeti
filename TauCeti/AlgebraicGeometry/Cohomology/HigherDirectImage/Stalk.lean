@@ -12,6 +12,7 @@ import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Affine
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Restrict
 import TauCeti.AlgebraicGeometry.Modules.Restriction.Stalk
 import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
+import TauCeti.AlgebraicGeometry.Modules.Restriction.Point
 
 /-!
 # The stalks and the support of higher direct images
@@ -20,7 +21,10 @@ Let `f : X ⟶ Y` be a morphism of schemes and `M` a sheaf of modules on `X`. Th
 `R^q f_* M` are supported in the closure of the image of `f`
 (`AlgebraicGeometry.Scheme.Hom.setOf_nontrivial_stalk_higherDirectImage_subset`). If `M` is
 quasi-coherent, then for `q > 0` their stalks vanish at each point with a neighbourhood over which
-`f` is affine (`AlgebraicGeometry.Scheme.Hom.subsingleton_stalk_higherDirectImage_succ`).
+`f` is affine (`AlgebraicGeometry.Scheme.Hom.subsingleton_stalk_higherDirectImage_succ`). So if
+`f` is affine over an open containing every point other than `y`, then `R^q f_* M`, for `q > 0`,
+vanishes as soon as its global sections do
+(`AlgebraicGeometry.Scheme.Hom.isZero_higherDirectImage_succ_of_isAffineHom_morphismRestrict`).
 -/
 
 public section
@@ -64,5 +68,18 @@ theorem subsingleton_stalk_higherDirectImage_succ (M : X.Modules) [M.IsQuasicohe
     Subsingleton (((f.higherDirectImage (q + 1)).obj M).presheaf.stalk y) :=
   f.subsingleton_stalk_higherDirectImage_of_isZero M (q + 1)
     ((f ∣_ U).isZero_higherDirectImage_succ_of_isAffineHom _ q) hy
+
+/-- **Higher direct images along a morphism affine away from one fibre.** Let `f` be affine over
+an open `U` of `Y` containing every point other than `y`, and `M` quasi-coherent. For `q > 0`, the
+higher direct image `R^q f_* M` vanishes as soon as it has no nonzero global section. -/
+theorem isZero_higherDirectImage_succ_of_isAffineHom_morphismRestrict (M : X.Modules)
+    [M.IsQuasicoherent] (q : ℕ) {U : Y.Opens} {y : Y} (hU : (U : Set Y)ᶜ ⊆ {y})
+    [IsAffineHom (f ∣_ U)] [Subsingleton Γ((f.higherDirectImage (q + 1)).obj M, ⊤)] :
+    IsZero ((f.higherDirectImage (q + 1)).obj M) := by
+  -- `R^q f_* M` vanishes over `U`, so it is supported at `y`.
+  have := Scheme.Modules.isQuasicoherent_restrictFunctor (f ⁻¹ᵁ U).ι M
+  exact Scheme.Modules.isZero_of_isZero_restrict_of_compl_subset_singleton _ hU
+    (((f ∣_ U).isZero_higherDirectImage_succ_of_isAffineHom _ q).of_iso
+      ((f.higherDirectImageRestrictIso U (q + 1)).app M))
 
 end AlgebraicGeometry.Scheme.Hom

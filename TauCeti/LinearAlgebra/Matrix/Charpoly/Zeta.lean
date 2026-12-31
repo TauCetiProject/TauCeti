@@ -34,7 +34,7 @@ its homological zeta function `exp (∑ₖ L (φ ^ k) Xᵏ / k)` is the alternat
 
 `exp (∑ₖ L (φ ^ k) Xᵏ / k) = ∏ᵢ det (1 - X fᵢ) ^ (-1) ^ (i + 1)`
 
-(`LinearMap.subst_exp_mul_prod_even_eq_prod_odd`, stated without inverses). The left side is
+(`Finset.subst_exp_mul_prod_even_eq_prod_odd`, stated without inverses). The left side is
 defined for every map, whether or not its fixed points are isolated; when they are, and all the
 iterates are nondegenerate, the Lefschetz fixed point theorem identifies `L (φ ^ k)` with the
 signed count of the fixed points of `φ ^ k`, and the left side becomes the dynamical zeta
@@ -61,9 +61,9 @@ surface of genus one acting on `H₁` by `A` is
 * `LinearMap.logOf_reverse_charpoly`, `LinearMap.subst_exp_mul_reverse_charpoly`,
   `LinearMap.subst_exp_eq_inv_reverse_charpoly`: the same for an endomorphism of a finite free
   module.
-* `LinearMap.subst_exp_mul_prod_even_eq_prod_odd`, `LinearMap.subst_exp_eq_prod_odd_mul_inv`: the
-  homological zeta function of a graded endomorphism is the alternating product of the
-  `det (1 - X fᵢ)`.
+* `Finset.subst_exp_mul_prod_even_eq_prod_odd`, `Finset.subst_exp_eq_prod_odd_mul_inv`: the
+  alternating product formula for a finite family of endomorphisms with assigned degrees.
+  For a family indexed by `Fin (n + 1)`, take `s = Finset.univ` and `d = Fin.val`.
 * `Matrix.subst_exp_det_one_sub_pow_mul_fin_two`: for a `2 × 2` matrix,
   `exp (∑ₙ det (1 - A ^ n) Xⁿ / n) = det (1 - X A) / ((1 - X) (1 - det A X))`.
 * `Matrix.coeff_coe_charpolyRev_mul_mk_one_sq_fin_two`: for `det A = 1` and `n ≠ 0`, the
@@ -244,23 +244,30 @@ theorem subst_exp_eq_inv_reverse_charpoly {K V : Type*} [Field K] [Algebra ℚ K
     (by rw [constantCoeff_coe_reverse_charpoly]; exact one_ne_zero)).2
     f.subst_exp_mul_reverse_charpoly
 
-/-- **The homological zeta function of a graded endomorphism.** Let `fᵢ` be endomorphisms of finite
-free modules `Vᵢ`, for `i` in a finite set `s` of degrees, with Lefschetz numbers
-`L k = ∑ᵢ (-1) ^ i tr (fᵢ ^ k)`. Then `exp (∑ₖ L k Xᵏ / k)` is the alternating product
-`∏ᵢ det (1 - X fᵢ) ^ (-1) ^ (i + 1)`, stated without inverses: multiplied by the factors of even
-degree it is the product of the factors of odd degree. -/
-theorem subst_exp_mul_prod_even_eq_prod_odd (s : Finset ℕ) {V : ℕ → Type*}
-    [∀ i, AddCommGroup (V i)] [∀ i, Module R (V i)] [∀ i, Module.Free R (V i)]
-    [∀ i, Module.Finite R (V i)] (f : ∀ i, Module.End R (V i)) :
+end LinearMap
+
+namespace Finset
+
+open LinearMap
+
+variable {ι : Type*} (s : Finset ι) (d : ι → ℕ) {V : ι → Type*} [∀ i, AddCommGroup (V i)]
+
+/-- **The homological zeta function of a graded endomorphism.** For each label `i ∈ s`, let `fᵢ`
+act on a finite free module `Vᵢ` in degree `d i`. Distinct labels may have the same degree.
+With `L k = ∑_{i ∈ s} (-1) ^ (d i) tr (fᵢ ^ k)`, the series `exp (∑ₖ L k Xᵏ / k)` multiplied
+by the factors `det (1 - X fᵢ)` of even degree is the product of the factors of odd degree. -/
+theorem subst_exp_mul_prod_even_eq_prod_odd {R : Type*} [CommRing R] [Algebra ℚ R]
+    [∀ i, Module R (V i)] [∀ i, Module.Free R (V i)] [∀ i, Module.Finite R (V i)]
+    (f : ∀ i, Module.End R (V i)) :
     (exp R).subst
-        (PowerSeries.mk fun k ↦ (k : ℚ)⁻¹ • ∑ i ∈ s, (-1) ^ i * trace R (V i) (f i ^ k)) *
-        ∏ i ∈ s with Even i, ((f i).charpoly.reverse : R⟦X⟧) =
-      ∏ i ∈ s with Odd i, ((f i).charpoly.reverse : R⟦X⟧) := by
+        (PowerSeries.mk fun k ↦ (k : ℚ)⁻¹ • ∑ i ∈ s, (-1) ^ d i * trace R (V i) (f i ^ k)) *
+        ∏ i ∈ s with Even (d i), ((f i).charpoly.reverse : R⟦X⟧) =
+      ∏ i ∈ s with Odd (d i), ((f i).charpoly.reverse : R⟦X⟧) := by
   set L : R⟦X⟧ :=
-    PowerSeries.mk fun k ↦ (k : ℚ)⁻¹ • ∑ i ∈ s, (-1) ^ i * trace R (V i) (f i ^ k)
+    PowerSeries.mk fun k ↦ (k : ℚ)⁻¹ • ∑ i ∈ s, (-1) ^ d i * trace R (V i) (f i ^ k)
   have hL : constantCoeff L = 0 := by
     simp [L]
-  have hc (t : Finset ℕ) := constantCoeff_prod_coe_reverse_charpoly t f
+  have hc (t : Finset ι) := constantCoeff_prod_coe_reverse_charpoly t f
   rw [← logOf_inj (by rw [map_mul, constantCoeff_subst_exp hL, hc, one_mul]) (hc _),
     logOf_mul (constantCoeff_subst_exp hL) (hc _), logOf_subst_exp hL,
     logOf_prod fun i _ ↦ constantCoeff_coe_reverse_charpoly (f i),
@@ -268,32 +275,21 @@ theorem subst_exp_mul_prod_even_eq_prod_odd (s : Finset ℕ) {V : ℕ → Type*}
   simp only [logOf_reverse_charpoly]
   -- Compare coefficients: the terms of even degree cancel, those of odd degree remain.
   ext k
-  have he : ∑ i ∈ s with Even i, (-1 : R) ^ i * trace R (V i) (f i ^ k) =
-      ∑ i ∈ s with Even i, trace R (V i) (f i ^ k) :=
-    Finset.sum_congr rfl fun i hi ↦ by rw [(Finset.mem_filter.1 hi).2.neg_one_pow, one_mul]
-  have ho : ∑ i ∈ s with ¬Even i, (-1 : R) ^ i * trace R (V i) (f i ^ k) =
-      -∑ i ∈ s with Odd i, trace R (V i) (f i ^ k) := by
-    rw [← Finset.sum_neg_distrib]
-    refine Finset.sum_congr (by simp only [Nat.not_even_iff_odd]) fun i hi ↦ ?_
-    rw [(Finset.mem_filter.1 hi).2.neg_one_pow, neg_one_mul]
-  simp only [L, map_add, map_sum, coeff_mk]
-  rw [← Finset.sum_filter_add_sum_filter_not s Even, he, ho]
-  simp only [smul_add, smul_neg, Finset.smul_sum, Finset.sum_neg_distrib]
+  simp only [L, map_add, map_sum, coeff_mk, neg_one_pow_eq_ite, ite_mul, one_mul, neg_one_mul,
+    sum_ite, Nat.not_even_iff_odd, smul_add, _root_.smul_neg, smul_sum, sum_neg_distrib]
   abel
 
 /-- **The homological zeta function of a graded endomorphism** over a field of characteristic
-zero: `exp (∑ₖ L k Xᵏ / k)` is the product of the `det (1 - X fᵢ)` of odd degree divided by the
-product of those of even degree. -/
-theorem subst_exp_eq_prod_odd_mul_inv {K : Type*} [Field K] [Algebra ℚ K] (s : Finset ℕ)
-    {V : ℕ → Type*} [∀ i, AddCommGroup (V i)] [∀ i, Module K (V i)]
+zero. For `L k = ∑_{i ∈ s} (-1) ^ (d i) tr (fᵢ ^ k)`, the series `exp (∑ₖ L k Xᵏ / k)` is the
+product of `det (1 - X fᵢ)` for `d i` odd divided by the product for `d i` even. -/
+theorem subst_exp_eq_prod_odd_mul_inv {K : Type*} [Field K] [Algebra ℚ K] [∀ i, Module K (V i)]
     [∀ i, FiniteDimensional K (V i)] (f : ∀ i, Module.End K (V i)) :
     (exp K).subst
-        (PowerSeries.mk fun k ↦ (k : ℚ)⁻¹ • ∑ i ∈ s, (-1) ^ i * trace K (V i) (f i ^ k)) =
-      (∏ i ∈ s with Odd i, ((f i).charpoly.reverse : K⟦X⟧)) *
-        (∏ i ∈ s with Even i, ((f i).charpoly.reverse : K⟦X⟧))⁻¹ := by
-  have hc : constantCoeff (∏ i ∈ s with Even i, ((f i).charpoly.reverse : K⟦X⟧)) ≠ 0 := by
-    rw [constantCoeff_prod_coe_reverse_charpoly]
-    exact one_ne_zero
-  rw [← subst_exp_mul_prod_even_eq_prod_odd, mul_assoc, PowerSeries.mul_inv_cancel _ hc, mul_one]
+        (PowerSeries.mk fun k ↦ (k : ℚ)⁻¹ • ∑ i ∈ s, (-1) ^ d i * trace K (V i) (f i ^ k)) =
+      (∏ i ∈ s with Odd (d i), ((f i).charpoly.reverse : K⟦X⟧)) *
+        (∏ i ∈ s with Even (d i), ((f i).charpoly.reverse : K⟦X⟧))⁻¹ :=
+  (PowerSeries.eq_mul_inv_iff_mul_eq
+    (by rw [constantCoeff_prod_coe_reverse_charpoly]; exact one_ne_zero)).2
+    (s.subst_exp_mul_prod_even_eq_prod_odd d f)
 
-end LinearMap
+end Finset
