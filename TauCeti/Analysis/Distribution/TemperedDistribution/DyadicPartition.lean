@@ -70,13 +70,6 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
 
 namespace IsDyadicFamily
 
-/-- Each piece of a dyadic family is a Schwartz function. -/
-private theorem exists_schwartzMap_coe_eq (hψ : IsDyadicFamily ψ) (j : ℕ) :
-    ∃ σ : 𝓢(E, ℂ), ⇑σ = fun ξ ↦ (ψ j ξ : ℂ) :=
-  ⟨((hψ.hasCompactSupport j).comp_left Complex.ofReal_zero).toSchwartzMap
-    (Complex.ofRealCLM.contDiff.comp (hψ.contDiff j)),
-    funext (HasCompactSupport.toSchwartzMap_toFun _ _)⟩
-
 variable [MeasurableSpace E] [BorelSpace E]
 
 /-- **Kernels of symbols cut off by a dyadic family.** For every real `m` there is a constant `C`
