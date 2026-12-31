@@ -189,9 +189,9 @@ end Modes
 
 section Center
 
-variable {m : ℕ} [Invertible (Fintype.card (Fin (m + 1)) : K)]
-  {Φ : LinearMap.BilinForm K (sl (Fin (m + 1)) K)} {hΦ : Φ.lieInvariant (sl (Fin (m + 1)) K)}
-  {hΦs : Φ.IsSymm} {a : K} (h : (2 * a) • Φ = killingForm K (sl (Fin (m + 1)) K))
+variable {m : ℕ} {Φ : LinearMap.BilinForm K (sl (Fin (m + 1)) K)}
+  {hΦ : Φ.lieInvariant (sl (Fin (m + 1)) K)} {hΦs : Φ.IsSymm} {a : K}
+  (h : (2 * a) • Φ = killingForm K (sl (Fin (m + 1)) K))
 
 local notation "Û" => CompletedEnveloping Φ hΦ hΦs a
 local notation "Z" => Subalgebra.center K Û
@@ -242,8 +242,10 @@ theorem slCriticalCenterEquiv_criticalSugawaraMode [NeZero m] (r : ℤ) :
     slCriticalCenterEquiv h (criticalSugawaraMode hΦ hΦs h r) =
       (2 * (m + 1) : K)⁻¹ • LaurentCoordinateAlgebra.coord 0 (-r - 2) := by
   have hm : (2 * (m + 1) : K) ≠ 0 := mul_ne_zero two_ne_zero (Nat.cast_add_one_ne_zero m)
+  have hc : (2 * Fintype.card (Fin (m + 1)) : K) = 2 * (m + 1) := by
+    rw [Fintype.card_fin, Nat.cast_succ]
   have h2 := slCriticalTraceMode_two (hΦ := hΦ) (hΦs := hΦs) h (r + 1)
-  rw [add_sub_cancel_right, Fintype.card_fin, Nat.cast_succ] at h2
+  rw [add_sub_cancel_right, hc] at h2
   have h3 := slCriticalCenterEquiv_slCriticalTraceMode (hΦ := hΦ) (hΦs := hΦs) h 0 (r + 1)
   rw [Fin.val_zero, zero_add, h2, show -(r + 1) - 1 = -r - 2 by ring] at h3
   exact (eq_inv_smul_iff₀ hm).2 <| (AlgHom.map_smul_of_tower
@@ -446,8 +448,7 @@ theorem sugawaraOperCoordinate_slCentralCharacter [TopologicalSpace K] [Discrete
 coordinate and `a_φ` the automorphism of `Û` substituting `φ`. If `χ_q ∘ a_φ⁻¹ = χ_q'`, then the
 multiple `3 / (n (n ^ 2 - 1)) q' 0` is obtained from `3 / (n (n ^ 2 - 1)) q 0` by the law
 `p ↦ (φ')² p(φ) - (1/2) {φ, t}` of projective connections, for `n = m + 1 ≥ 2`. -/
-theorem operCoordChange_of_slCentralCharacter_comp [Invertible (2 : K)] (φ : FormalCoordinate K)
-    {q q' : Fin m → K⸨X⸩}
+theorem operCoordChange_of_slCentralCharacter_comp (φ : FormalCoordinate K) {q q' : Fin m → K⸨X⸩}
     (hq : (slCentralCharacter h q).comp (Subalgebra.centerCongr
         (coordinateCompletedEnvelopingAut Φ hΦ hΦs a φ.substAlgEquiv).symm).toAlgHom =
       slCentralCharacter h q') :
