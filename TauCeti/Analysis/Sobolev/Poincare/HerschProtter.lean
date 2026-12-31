@@ -14,9 +14,12 @@ import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Analysis.Calculus.FDeriv.InfDist
+import TauCeti.Analysis.Calculus.FDeriv.Integrable.Lipschitz
 import TauCeti.Analysis.Convex.ConcaveDerivative
 import TauCeti.Analysis.Convex.Distance
 import TauCeti.Analysis.Normed.Operator.Holder
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Basic
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Topology.MetricSpace.HausdorffDistance
 
 /-!
@@ -33,7 +36,7 @@ Convexity is necessary: the inequality fails for a punctured disc.
 
 The domain may be unbounded. The inequality follows from the concavity of the distance `d` to
 the complement of `Ω` by testing against the vector field `c cot(c d) ∇d`, where
-`c = π / (2R)`; this use of the vector field is an arrangement specific to this formalization.
+`c = π / (2R)`.
 
 ## References
 
@@ -41,7 +44,8 @@ the complement of `Ω` by testing against the vector field `c cot(c d) ∇d`, wh
   Proc. Amer. Math. Soc. 81 (1981), 65–70.
 * J. Hersch, *Sur la fréquence fondamentale d'une membrane vibrante: évaluations par défaut et
   principe de maximum*, Z. Angew. Math. Phys. 11 (1960), 387–413.
-* L. Brasco, *On principal frequencies and isoperimetric ratios in convex sets*, Theorem 1.2.
+* L. Brasco, *On principal frequencies and inradius in convex sets*, arXiv:1808.09684 (2018),
+  Theorem 1.2, p. 3 (at p = 2, π₂ = π by (2.1)).
 -/
 
 public section
@@ -50,14 +54,6 @@ open Metric Set MeasureTheory Filter
 open scoped NNReal Topology
 
 namespace TauCeti
-
-private theorem hasDerivAt_mul_cos_div_sin {c t : ℝ} (hs : Real.sin (c * t) ≠ 0) :
-    HasDerivAt (fun t ↦ c * (Real.cos (c * t) / Real.sin (c * t)))
-      (-c ^ 2 - (c * (Real.cos (c * t) / Real.sin (c * t))) ^ 2) t := by
-  have hlin : HasDerivAt (fun t : ℝ ↦ c * t) c t := by
-    simpa using (hasDerivAt_id t).const_mul c
-  refine ((hlin.cos.div hlin.sin hs).const_mul c).congr_deriv ?_
-  field_simp
 
 private theorem trig_bounds {R t α : ℝ} (hR : 0 < R) (hα : 0 < α) (ht : t ∈ Icc α R) :
     0 < Real.sin (Real.pi / (2 * R) * t) ∧ 0 ≤ Real.cos (Real.pi / (2 * R) * t) := by
@@ -112,14 +108,13 @@ private theorem sum_fderiv_clamped_le {Ω : Set E} {R α c : ℝ} {φ : E → �
     (hsin : ∀ x ∈ tsupport φ, Real.sin (c * infDist x Ωᶜ) ≠ 0)
     (hφ : Differentiable ℝ φ) {x : E} (hd : DifferentiableAt ℝ (fun y ↦ infDist y Ωᶜ) x)
     (hxΩ : x ∈ tsupport φ → x ∈ Ω) :
-    ∑ k, fderiv ℝ (fun y ↦ c * (Real.cos (c * min (max (infDist y Ωᶜ) α) R) /
-          Real.sin (c * min (max (infDist y Ωᶜ) α) R)) * (φ y * φ y)) x
+    ∑ k, fderiv ℝ (fun y ↦ c * Real.cot (c * min (max (infDist y Ωᶜ) α) R) * (φ y * φ y)) x
           (stdOrthonormalBasis ℝ E k) *
         fderiv ℝ (fun y ↦ infDist y Ωᶜ) x (stdOrthonormalBasis ℝ E k) ≤
       ‖fderiv ℝ φ x‖ ^ 2 - c ^ 2 * φ x ^ 2 := by
   let b := stdOrthonormalBasis ℝ E
   let d : E → ℝ := fun y ↦ infDist y Ωᶜ
-  let g : ℝ → ℝ := fun t ↦ c * (Real.cos (c * t) / Real.sin (c * t))
+  let g : ℝ → ℝ := fun t ↦ c * Real.cot (c * t)
   -- Abbreviate the orthonormal basis, the distance and the cotangent weight by the local
   -- definitions above; folding them into local definitions is definitional.
   change ∑ k, fderiv ℝ (fun y ↦ g (min (max (d y) α) R) * (φ y * φ y)) x (b k) *
@@ -129,7 +124,15 @@ private theorem sum_fderiv_clamped_le {Ω : Set E} {R α c : ℝ} {φ : E → �
       refine norm_fderiv_infDist_eq_one hne ?_ hd
       rw [hΩ.isClosed_compl.closure_eq]
       exact fun h ↦ h (hxΩ hx)
-    rw [fderiv_clamped_comp_mul_sq hd (hφ x) (hasDerivAt_mul_cos_div_sin (hsin x hx))
+    have hg : HasDerivAt g (-c ^ 2 - g (d x) ^ 2) (d x) := by
+      have hlin : HasDerivAt (fun t : ℝ ↦ c * t) c (d x) := by
+        simpa using (hasDerivAt_id (d x)).const_mul c
+      refine (((Real.hasDerivAt_cot (hsin x hx)).comp (d x) hlin).const_mul c).congr_deriv ?_
+      rw [Real.inv_sin_sq_eq_one_add_cot_sq (hsin x hx)]
+      -- Unfold the local definitions `g` and `d`; this is definitional.
+      change _ = -c ^ 2 - (c * Real.cot (c * infDist x Ωᶜ)) ^ 2
+      ring
+    rw [fderiv_clamped_comp_mul_sq hd (hφ x) hg
       (clamped_infDist_eventuallyEq hΩ hR (hxΩ hx) (hpos x hx))]
     have hA : ‖fderiv ℝ φ x‖ ^ 2 = ∑ k, fderiv ℝ φ x (b k) ^ 2 := b.norm_dual _
     have hB : ‖fderiv ℝ d x‖ ^ 2 = ∑ k, fderiv ℝ d x (b k) ^ 2 := b.norm_dual _
@@ -155,36 +158,6 @@ private theorem sum_fderiv_clamped_le {Ω : Set E} {R α c : ℝ} {φ : E → �
 
 end Inner
 
-section Integral
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
-
-private theorem integrable_fderiv_mul_fderiv
-    {η u : E → ℝ} {C D : ℝ≥0} (hη : LipschitzWith C η) (hu : LipschitzWith D u)
-    (hηc : HasCompactSupport η) (v : E) :
-    Integrable (fun x ↦ fderiv ℝ η x v * fderiv ℝ u x v) μ := by
-  let K := tsupport η
-  have hK : IsCompact K := hηc
-  have hcont (f : E → ℝ) : Measurable (fun x ↦ fderiv ℝ f x v) :=
-    measurable_fderiv_apply_const ℝ f v
-  refine Integrable.mono' (g := K.indicator fun _ ↦ (C * ‖v‖) * (D * ‖v‖)) ?_ ?_ ?_
-  · rw [integrable_indicator_iff hK.measurableSet]
-    exact ContinuousOn.integrableOn_compact hK continuousOn_const
-  · exact ((hcont η).mul (hcont u)).aestronglyMeasurable
-  · refine .of_forall fun x ↦ ?_
-    by_cases hx : x ∈ K
-    · rw [indicator_of_mem hx, norm_mul]
-      have h1 : ‖fderiv ℝ η x‖ ≤ C := norm_fderiv_le_of_lipschitz ℝ hη
-      have h2 : ‖fderiv ℝ u x‖ ≤ D := norm_fderiv_le_of_lipschitz ℝ hu
-      gcongr
-      · exact ((fderiv ℝ η x).le_opNorm v).trans (by gcongr)
-      · exact ((fderiv ℝ u x).le_opNorm v).trans (by gcongr)
-    · rw [indicator_of_notMem hx, fderiv_of_notMem_tsupport ℝ hx]
-      simp
-
-end Integral
-
 section IntegralEstimate
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
@@ -201,8 +174,7 @@ private theorem integral_sq_le_of_clamped {Ω : Set E} {R α c : ℝ} {φ : E �
     (hI0 : Integrable (fun x ↦ φ x ^ 2) μ)
     (hI1 : Integrable (fun x ↦ ‖fderiv ℝ φ x‖ ^ 2) μ)
     {η : E → ℝ}
-    (hηdef : η = fun y ↦ c * (Real.cos (c * min (max (infDist y Ωᶜ) α) R) /
-          Real.sin (c * min (max (infDist y Ωᶜ) α) R)) * (φ y * φ y))
+    (hηdef : η = fun y ↦ c * Real.cot (c * min (max (infDist y Ωᶜ) α) R) * (φ y * φ y))
     {C : ℝ≥0} (hηL : LipschitzWith C η) (hηc : HasCompactSupport η)
     (hηΩ : tsupport η ⊆ Ω) (hη0 : ∀ x, 0 ≤ η x) :
     c ^ 2 * ∫ x, φ x ^ 2 ∂μ ≤ ∫ x, ‖fderiv ℝ φ x‖ ^ 2 ∂μ := by
@@ -210,11 +182,11 @@ private theorem integral_sq_le_of_clamped {Ω : Set E} {R α c : ℝ} {φ : E �
   let d : E → ℝ := fun y ↦ infDist y Ωᶜ
   have hdL : LipschitzWith 1 d := lipschitz_infDist_pt (s := Ωᶜ)
   have hId (k) : Integrable (fun x ↦ fderiv ℝ η x (b k) * fderiv ℝ d x (b k)) μ :=
-    integrable_fderiv_mul_fderiv hηL hdL hηc (b k)
+    hηL.integrable_fderiv_apply_mul_fderiv_apply_of_hasCompactSupport hηc hdL (b k)
   have hnonneg : 0 ≤ ∫ x, ∑ k, fderiv ℝ η x (b k) * fderiv ℝ d x (b k) ∂μ := by
     rw [integral_finsetSum _ fun k _ ↦ hId k]
     exact Finset.sum_nonneg fun k _ ↦
-      hΩc.concaveOn_infDist_compl.integral_fderiv_mul_fderiv_nonneg hΩ hdL hηL hηc hηΩ hη0 (b k)
+      hΩc.concaveOn_infDist_compl.integral_fderiv_mul_fderiv_nonneg hΩ hηL hηc hηΩ hη0 (b k)
   have hle : (∫ x, ∑ k, fderiv ℝ η x (b k) * fderiv ℝ d x (b k) ∂μ) ≤
       ∫ x, ‖fderiv ℝ φ x‖ ^ 2 - c ^ 2 * φ x ^ 2 ∂μ := by
     apply integral_mono_ae (integrable_finsetSum _ fun k _ ↦ hId k)
@@ -244,10 +216,10 @@ private theorem exists_lower_clamp {Ω : Set E} {R : ℝ} {φ : E → ℝ}
   · have h1 := min_le_left δ R
     linarith [hδK x hx]
 
-private theorem lipschitzOnWith_mul_cos_div_sin {R α : ℝ} (hR : 0 < R) (hα : 0 < α) :
+private theorem lipschitzOnWith_mul_cot {R α : ℝ} (hR : 0 < R) (hα : 0 < α) :
     ∃ K, LipschitzOnWith K
-      (fun t ↦ Real.pi / (2 * R) *
-        (Real.cos (Real.pi / (2 * R) * t) / Real.sin (Real.pi / (2 * R) * t))) (Icc α R) := by
+      (fun t ↦ Real.pi / (2 * R) * Real.cot (Real.pi / (2 * R) * t)) (Icc α R) := by
+  simp_rw [Real.cot_eq_cos_div_sin]
   apply ContDiffOn.exists_lipschitzOnWith (n := 1) _ one_ne_zero (convex_Icc α R) isCompact_Icc
   apply contDiffOn_const.mul
   apply ContDiffOn.div
@@ -255,6 +227,42 @@ private theorem lipschitzOnWith_mul_cos_div_sin {R α : ℝ} (hR : 0 < R) (hα :
   · fun_prop
   · intro t ht
     exact (trig_bounds hR hα ht).1.ne'
+
+/-- The cotangent weight `c cot(c d) φ²`, with `c = π / (2R)` and the distance `d` to `Ωᶜ`
+clamped to `[α, R]`, is a nonnegative Lipschitz function with compact support in `tsupport φ`. -/
+private theorem exists_lipschitzWith_cot_weight [NormedSpace ℝ E] {Ω : Set E} {R α : ℝ}
+    {φ η : E → ℝ} (hRpos : 0 < R) (hα : 0 < α) (hαR : α ≤ R) (hφ : ContDiff ℝ 1 φ)
+    (hφc : HasCompactSupport φ)
+    (hηdef : η = fun y ↦ Real.pi / (2 * R) *
+      Real.cot (Real.pi / (2 * R) * min (max (infDist y Ωᶜ) α) R) * (φ y * φ y)) :
+    (∃ C, LipschitzWith C η) ∧ HasCompactSupport η ∧ tsupport η ⊆ tsupport φ ∧
+      ∀ x, 0 ≤ η x := by
+  subst hηdef
+  let g : ℝ → ℝ := fun t ↦ Real.pi / (2 * R) * Real.cot (Real.pi / (2 * R) * t)
+  let e : E → ℝ := fun y ↦ min (max (infDist y Ωᶜ) α) R
+  have hemem (x : E) : e x ∈ Icc α R := ⟨le_min (le_max_right _ _) hαR, min_le_right _ _⟩
+  have hsupp : tsupport (fun y ↦ g (e y) * (φ y * φ y)) ⊆ tsupport φ :=
+    (tsupport_mul_subset_right (g := fun y ↦ φ y * φ y)).trans tsupport_mul_subset_left
+  refine ⟨?_, hφc.of_isClosed_subset (isClosed_tsupport _) hsupp, hsupp, fun x ↦ ?_⟩
+  · obtain ⟨K, hK⟩ := lipschitzOnWith_mul_cot hRpos hα
+    obtain ⟨L, hL⟩ : ∃ L, LipschitzWith L (fun x ↦ φ x * φ x) :=
+      ContDiff.lipschitzWith_of_hasCompactSupport
+        (hφc.comp_left (g := fun t : ℝ ↦ t * t) (by simp)) (hφ.mul hφ) one_ne_zero
+    have he : LipschitzWith 1 e := ((lipschitz_infDist_pt (s := Ωᶜ)).max_const α).min_const R
+    have hge : LipschitzOnWith K (fun x ↦ g (e x)) univ := by
+      simpa [Function.comp_def] using
+        hK.comp he.lipschitzOnWith (s := univ) (fun x _ ↦ hemem x)
+    obtain ⟨C, hC⟩ := hge.exists_lipschitzWith_mul_of_hasCompactSupport hL
+      (hφc.comp_left (g := fun t : ℝ ↦ t * t) (by simp)) (subset_univ _)
+    refine ⟨C, ?_⟩
+    convert hC using 1
+    funext x
+    exact mul_comm _ _
+  · obtain ⟨hs, hc⟩ := trig_bounds hRpos hα (hemem x)
+    have hc0 : 0 < Real.pi / (2 * R) := by positivity
+    refine mul_nonneg (mul_nonneg hc0.le ?_) (mul_self_nonneg _)
+    rw [Real.cot_eq_cos_div_sin]
+    exact div_nonneg hc hs.le
 
 end Construction
 
@@ -284,8 +292,6 @@ theorem Convex.sq_pi_div_two_mul_mul_integral_sq_le_integral_sq_norm_fderiv
     have hl : (∫ x, φ x ^ 2 ∂μ) = 0 := by simp [h0]
     rw [hl, mul_zero]
     exact integral_nonneg fun x ↦ sq_nonneg _
-  let d : E → ℝ := fun y ↦ infDist y Ωᶜ
-  have hdL : LipschitzWith 1 d := lipschitz_infDist_pt (s := Ωᶜ)
   have hne : Ωᶜ.Nonempty := by
     by_contra h
     have huniv : Ω = univ := compl_empty_iff.1 (not_nonempty_iff_eq_empty.1 h)
@@ -293,35 +299,11 @@ theorem Convex.sq_pi_div_two_mul_mul_integral_sq_le_integral_sq_norm_fderiv
     linarith
   have hdR : ∀ y ∈ Ω, infDist y Ωᶜ ≤ R := fun y _ ↦ hR y _ ball_infDist_compl_subset
   have hRpos : 0 < R := (hΩ.infDist_compl_pos hne (hφΩ hx₀)).trans_le (hdR x₀ (hφΩ hx₀))
+  -- Clamp the distance below by some `α > 0` on `tsupport φ` and test with the cotangent weight.
   obtain ⟨α, hα, hαR, hαK⟩ := exists_lower_clamp hΩ hne hφc hφΩ hRpos
-  set c := Real.pi / (2 * R)
-  let g : ℝ → ℝ := fun t ↦ c * (Real.cos (c * t) / Real.sin (c * t))
-  let e : E → ℝ := fun y ↦ min (max (d y) α) R
-  let η : E → ℝ := fun y ↦ g (e y) * (φ y * φ y)
-  have hemem (x : E) : e x ∈ Icc α R := ⟨le_min (le_max_right _ _) hαR, min_le_right _ _⟩
-  have hηsupp : tsupport η ⊆ tsupport φ :=
-    (tsupport_mul_subset_right (g := fun y ↦ φ y * φ y)).trans tsupport_mul_subset_left
-  have hηc : HasCompactSupport η := hφc.of_isClosed_subset (isClosed_tsupport η) hηsupp
-  have hη0 : ∀ x, 0 ≤ η x := by
-    intro x
-    obtain ⟨hs, hc⟩ := trig_bounds hRpos hα (hemem x)
-    dsimp only [η, g]
-    have hc0 : 0 < c := by simp only [c]; positivity
-    exact mul_nonneg (mul_nonneg hc0.le (div_nonneg hc hs.le)) (mul_self_nonneg _)
-  obtain ⟨K, hK⟩ := lipschitzOnWith_mul_cos_div_sin hRpos hα
-  have hsqL : ∃ L, LipschitzWith L (fun x ↦ φ x * φ x) :=
-    ContDiff.lipschitzWith_of_hasCompactSupport
-      (hφc.comp_left (g := fun t : ℝ ↦ t * t) (by simp)) (hφ.mul hφ) one_ne_zero
-  obtain ⟨L, hL⟩ := hsqL
-  have he : LipschitzWith 1 e := (hdL.max_const α).min_const R
-  have hge : LipschitzOnWith K (fun x ↦ g (e x)) univ := by
-    simpa [Function.comp_def] using
-      hK.comp he.lipschitzOnWith (s := univ) (fun x _ ↦ hemem x)
-  obtain ⟨C, hC⟩ := hge.exists_lipschitzWith_mul_of_hasCompactSupport hL
-    (hφc.comp_left (g := fun t : ℝ ↦ t * t) (by simp)) (subset_univ _)
-  have hηL : LipschitzWith C η := by
-    simpa only [η, mul_comm] using hC
-  have hsin : ∀ x ∈ tsupport φ, Real.sin (c * infDist x Ωᶜ) ≠ 0 := fun x hx ↦
-    (trig_bounds hRpos hα ⟨(hαK x hx).le, hdR x (hφΩ hx)⟩).1.ne'
+  obtain ⟨⟨C, hηL⟩, hηc, hηsupp, hη0⟩ :=
+    exists_lipschitzWith_cot_weight (Ω := Ω) hRpos hα hαR hφ hφc rfl
+  have hsin : ∀ x ∈ tsupport φ, Real.sin (Real.pi / (2 * R) * infDist x Ωᶜ) ≠ 0 :=
+    fun x hx ↦ (trig_bounds hRpos hα ⟨(hαK x hx).le, hdR x (hφΩ hx)⟩).1.ne'
   exact integral_sq_le_of_clamped hΩc hΩ hne hdR hαK hsin hφd hφΩ hI0 hI1 rfl hηL hηc
     (hηsupp.trans hφΩ) hη0

@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.Normed.Module.Convex
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 public import Mathlib.Topology.MetricSpace.Thickening
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Module
 import TauCeti.Analysis.Convex.Parallel
 import TauCeti.Topology.MetricSpace.HausdorffDistance
 import TauCeti.Topology.MetricSpace.Thickening
@@ -15,10 +17,11 @@ import TauCeti.Topology.MetricSpace.Thickening
 /-!
 # Distance to a convex set
 
-Distance to a convex set is a convex function. Conversely, the distance
-to the complement of a convex set is concave on that set (`Convex.concaveOn_infDist_compl`).
-Its epigraph describes the closed parallel sets with a variable radius, so convexity allows
-Prékopa–Leindler to be applied to their masses.
+Distance to a convex set is a convex function. Its epigraph describes the closed parallel
+sets with a variable radius, so convexity allows Prékopa–Leindler to be applied to their masses.
+
+The distance to the complement of a convex set is concave on that set
+(`Convex.concaveOn_infDist_compl`); no openness is required.
 No closedness, completeness or existence of a nearest point is required.
 
 Every ball about a point outside the closure of a convex set contains points whose distance to the
@@ -118,7 +121,8 @@ theorem Convex.concaveOn_infDist_compl {E : Type*} [SeminormedAddCommGroup E] [N
   apply hw
   have heq : a • (x + (infDist x sᶜ / D) • (w - z)) +
       b • (y + (infDist y sᶜ / D) • (w - z)) = w := by
-    rw [smul_add, smul_add, smul_smul, smul_smul, add_add_add_comm, ← add_smul, hsum, one_smul]
-    exact add_sub_cancel z w
+    -- `z` was introduced by `set`, so unfolding it is definitional.
+    rw [show z = a • x + b • y from rfl]
+    linear_combination (norm := module) hsum • (w - (a • x + b • y))
   rw [← heq]
   exact hs (key x hx) (key y hy) ha hb hab
