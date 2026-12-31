@@ -78,7 +78,7 @@ theorem linearOrderAmalgamPred_def (q : linearOrderAmalgamCarrier (B := B) g) :
 
 /-- Comparison within a cut of the base: the original orders are used within each factor, and the
 first factor precedes the second. -/
-private def tieLE (q r : linearOrderAmalgamCarrier (B := B) g) : Prop :=
+def tieLE (q r : linearOrderAmalgamCarrier (B := B) g) : Prop :=
   match q, r with
   | .inl b, .inl b' => b ≤ b'
   | .inr c, .inr c' => (c : C) ≤ c'
@@ -92,7 +92,7 @@ def linearOrderAmalgamLE (q r : linearOrderAmalgamCarrier (B := B) g) : Prop :=
     linearOrderAmalgamPred f g q = linearOrderAmalgamPred f g r ∧ tieLE g q r
 
 /-- The amalgam comparison: strictly nested cuts, or equal cuts compared within the factor. -/
-private theorem linearOrderAmalgamLE_def (q r : linearOrderAmalgamCarrier (B := B) g) :
+theorem linearOrderAmalgamLE_def (q r : linearOrderAmalgamCarrier (B := B) g) :
     linearOrderAmalgamLE f g q r ↔
       linearOrderAmalgamPred f g q ⊂ linearOrderAmalgamPred f g r ∨
         linearOrderAmalgamPred f g q = linearOrderAmalgamPred f g r ∧ tieLE g q r :=
