@@ -19,9 +19,10 @@ and equivalences lift along it with a prescribed source: for every vertex `x₀`
 equivalence `e : p x₀ ⟶ y₁` of `Y` there is an equivalence `e' : x₀ ⟶ x₁` of `X` with
 `p e' = e`. When `Y` is a quasicategory these are exactly the fibrations of the Joyal model
 structure (Joyal's theorem, HTT Corollary 2.4.6.5); that comparison is not proved here, and for
-other targets the two notions need not agree. Categorical fibrations are the maps along which
-relative left Kan extensions and relative colimits are formed: inner horn lifting alone does not
-suffice, since equivalences also have to lift.
+other targets the two notions need not agree. Relative colimits and relative left Kan extensions
+are defined along any inner fibration (HTT Definitions 4.3.1.1 and 4.3.2.2). Some results about
+them need equivalences to lift as well, and are stated for categorical fibrations, for instance the
+restriction of diagrams along a relative left Kan extension (HTT Lemma 4.3.2.7).
 
 Isomorphisms are categorical fibrations, and categorical fibrations are closed under composition.
 A map to a terminal simplicial set is a categorical fibration exactly when its source is a
@@ -59,7 +60,7 @@ object has no lift.
 
 ## References
 
-* J. Lurie, *Higher Topos Theory*, Corollary 2.4.6.5 (printed p. 137) and §4.3.2.
+* J. Lurie, *Higher Topos Theory*, Corollary 2.4.6.5 (printed p. 137), §4.3.1 and §4.3.2.
 -/
 
 public section

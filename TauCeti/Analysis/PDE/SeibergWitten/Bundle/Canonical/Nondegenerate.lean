@@ -36,9 +36,8 @@ bijectivity on smooth sections and on Sobolev spaces, which is proved in
 ## Smoothness assumptions
 
 Both theorems assume that the principal bundle of the canonical `Spinᶜ` structure and its frame map
-`hs` are smooth. Taubes's 1994 paper does not make these assumptions, and the library does not yet
-prove them. The module docstring of `TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Dirac`
-explains why.
+`hs` are smooth, because `J` is only assumed continuous. Both hold when `J` is smooth; the
+module docstring of `TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Dirac` names the theorems.
 
 ## References
 
@@ -146,7 +145,7 @@ the kernel of the gauge-fixed linearization at `(A, √r u₀)`
 (`TauCeti.SpinCStructure.gaugeFixedLinearization`), is zero.
 
 The principal bundle of the canonical `Spinᶜ` structure and its frame map `hs` are assumed smooth,
-which the library does not yet prove; see the module docstring. -/
+which holds when `J` is smooth; see the module docstring. -/
 theorem exists_forall_eq_zero_of_gaugeFixedLinearization_sqrt_smul_canonicalSpinor_eq_zero
     (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2) (hu₀ : u ≠ 0) (hA' : IsConnectionForm A') :
     ∃ R, ∀ r ≥ R, ∀ (θ : SmoothForm IB B ℝ 1) (φ : ∀ y, (s_J).halfSpinorBundle o hQ b ρ hρ 1 y),
@@ -168,7 +167,7 @@ function `f`, a smooth self-dual two-form `β` and a smooth negative spinor `χ`
 (`TauCeti.SpinCStructure.gaugeFixedLinearization`) of every smooth variation `(θ, φ)` all vanish.
 
 The principal bundle of the canonical `Spinᶜ` structure and its frame map `hs` are assumed smooth,
-which the library does not yet prove; see the module docstring. -/
+which holds when `J` is smooth; see the module docstring. -/
 theorem
     exists_forall_eq_zero_of_forall_integral_inner_gaugeFixedLinearization_canonicalSpinor_eq_zero
     [MeasurableSpace B] [BorelSpace B] (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2) (hu₀ : u ≠ 0)
