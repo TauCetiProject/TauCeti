@@ -137,11 +137,7 @@ theorem geometricCharacterMap_geometricCharacterBaseChange (f : H ⟶ L)
     val_geometricCharacterBaseChange, val_geometricCharacterMap]
   induction χ.val using TensorProduct.inductionOn with
   | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul a h =>
-    rw [Algebra.TensorProduct.map_tmul,
-      Bialgebra.TensorProduct.baseChangeTowerBialgEquiv_symm_tmul, baseChangeMap_apply_tmul,
-      baseChangeMap_apply_tmul, baseChangeMap_apply_tmul, Algebra.TensorProduct.map_tmul,
-      Bialgebra.TensorProduct.baseChangeTowerBialgEquiv_symm_tmul, AlgHom.id_apply, AlgHom.id_apply]
+  | tmul a h => simp
 
 variable (hH : Submodule.span (AlgebraicClosure k)
   (Set.range (GroupLike.val (R := AlgebraicClosure k) (A := AlgebraicClosure k ⊗[k] H))) = ⊤)

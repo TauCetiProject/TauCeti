@@ -411,6 +411,19 @@ theorem continuous_congr [TopologicalSpace K] [TopologicalSpace W] [TopologicalS
     (hf : Continuous f) : Continuous (congr e f h K) :=
   (continuous_map e.inv f.toMonoidHom _ K hf).congr fun x ↦ (congr_apply e f h K x).symm
 
+/-- Let `W'` act on `G`, and let `W` act through `f₂` and through its conjugate `f₁ = γ⁻¹ f₂ γ` for
+an element `γ` of `W'`. Then the action of `γ` intertwines the two actions of `W`. This is the
+compatibility that `TauCeti.Langlands.LGroup.congr` asks for, with the identity of `W`. -/
+theorem asIso_hom_comp_eq_of_conj {σ₁ σ₂ : W →* Aut H} {τ : W' →* Aut H} {f₁ f₂ : W →* W'}
+    (h₁ : ∀ w, (τ (f₁ w)).asIso.hom ≫ 𝟙 H = 𝟙 H ≫ (σ₁ w).asIso.hom)
+    (h₂ : ∀ w, (τ (f₂ w)).asIso.hom ≫ 𝟙 H = 𝟙 H ≫ (σ₂ w).asIso.hom) {γ : W'}
+    (hf : ∀ w, f₁ w = γ⁻¹ * f₂ w * γ) (w : W) :
+    (σ₁ w).asIso.hom ≫ (τ γ).asIso.hom = (τ γ).asIso.hom ≫ (σ₂ (MulEquiv.refl W w)).asIso.hom := by
+  have h₁ := h₁ w
+  have h₂ := h₂ w
+  rw [Category.comp_id, Category.id_comp] at h₁ h₂
+  simp [← h₁, ← h₂, hf, mul_assoc]
+
 /-- **Conjugate homomorphisms of the acting groups.** Let `W'` act on `G`, and let `W` act through
 `f₂` and through its conjugate `f₁ = γ⁻¹ f₂ γ` for an element `γ` of `W'`. The action of `γ` on `G`
 gives an isomorphism of the two L-groups for `W`. In the L-group for `W'` it becomes conjugation
@@ -419,11 +432,8 @@ theorem map_congr_eq_conj {σ₁ σ₂ : W →* Aut H} {τ : W' →* Aut H} {f�
     (h₁ : ∀ w, (τ (f₁ w)).asIso.hom ≫ 𝟙 H = 𝟙 H ≫ (σ₁ w).asIso.hom)
     (h₂ : ∀ w, (τ (f₂ w)).asIso.hom ≫ 𝟙 H = 𝟙 H ≫ (σ₂ w).asIso.hom) {γ : W'}
     (hf : ∀ w, f₁ w = γ⁻¹ * f₂ w * γ) (x : LGroup σ₁ K) :
-    map (𝟙 H) f₂ h₂ K (congr (τ γ).asIso (.refl W) (fun w ↦ by
-        have h₁ := h₁ w
-        have h₂ := h₂ w
-        rw [Category.comp_id, Category.id_comp] at h₁ h₂
-        simp [← h₁, ← h₂, hf, mul_assoc]) K x) =
+    map (𝟙 H) f₂ h₂ K
+        (congr (τ γ).asIso (.refl W) (asIso_hom_comp_eq_of_conj h₁ h₂ hf) K x) =
       inr γ * map (𝟙 H) f₁ h₁ K x * (inr γ)⁻¹ := by
   have hγ : pointsAction τ K γ x.left = BialgHom.mapDomain (τ γ).asIso.inv.hom x.left := by
     rw [pointsAction_apply, Aut.inv_asIso, Iso.symm_hom]
