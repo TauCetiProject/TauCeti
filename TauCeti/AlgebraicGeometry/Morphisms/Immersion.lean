@@ -44,14 +44,17 @@ The construction uses Mathlib's `Scheme.Hom.liftCoborder`, `IsOpenImmersion.lift
 
 For a quasi-compact immersion `i`, the ideal sheaf of the closed immersion `i.liftCoborder` into
 the open `i.coborderRange` is the restriction of the ideal sheaf `ker i`
-(`Scheme.Hom.ker_liftCoborder`). The underlying set of `i.coborderRange` is `coborder (Set.range i)`
-(`Scheme.Hom.coe_coborderRange`). For a closed immersion, this open is all of `Y`
-(`Scheme.Hom.coborderRange_eq_top`). For a closed immersion followed by an open immersion, the open
-contains the image of the open immersion (`Scheme.Hom.opensRange_le_coborderRange_comp`). For a
-pullback square of an immersion `i` along `f`, with base change `i'`, the preimage under `f` of
-`i.coborderRange` lies in `i'.coborderRange` (`Scheme.Hom.preimage_coborderRange_le`), and `i'`
-factors through the closed immersion `Scheme.Hom.liftPreimageCoborder` into that preimage, the base
-change of `i.liftCoborder` (`Scheme.Hom.isPullback_liftPreimageCoborder`).
+(`Scheme.Hom.ker_liftCoborder`). For every immersion `i`, the closed subscheme of `i.coborderRange`
+defined by this ideal sheaf is isomorphic to the source of `i`, so the two have the same properties
+over any base (`Scheme.Hom.property_ker_liftCoborder_subschemeι_comp_iff`). The underlying set of
+`i.coborderRange` is `coborder (Set.range i)` (`Scheme.Hom.coe_coborderRange`). For a closed
+immersion, this open is all of `Y` (`Scheme.Hom.coborderRange_eq_top`). For a closed immersion
+followed by an open immersion, the open contains the image of the open immersion
+(`Scheme.Hom.opensRange_le_coborderRange_comp`). For a pullback square of an immersion `i` along
+`f`, with base change `i'`, the preimage under `f` of `i.coborderRange` lies in `i'.coborderRange`
+(`Scheme.Hom.preimage_coborderRange_le`), and `i'` factors through the closed immersion
+`Scheme.Hom.liftPreimageCoborder` into that preimage, the base change of `i.liftCoborder`
+(`Scheme.Hom.isPullback_liftPreimageCoborder`).
 
 For a Jacobson ring `R` which is not a field and a field `K` containing `R`, the morphism
 `Spec K ⟶ Spec R` onto the generic point is not an immersion
@@ -129,6 +132,16 @@ theorem ker_liftCoborder (i : Z ⟶ Y) [IsImmersion i] [QuasiCompact i] :
   rw [← (IsImmersion.isPullback_toImage_liftCoborder i).flip.isoPullback_hom_fst,
     ker_comp_of_isIso, IdealSheafData.ker_fst_of_isClosedImmersion, imageι,
     IdealSheafData.ker_subschemeι]
+
+/-- Let `i : Z ⟶ Y` be an immersion and `p : Y ⟶ X`. The closed subscheme of `i.coborderRange`
+defined by the ideal sheaf of `i.liftCoborder` is isomorphic to `Z`, so its structure morphism to
+`X` has a property that respects isomorphisms, such as flatness, exactly when `i ≫ p` has it. -/
+theorem property_ker_liftCoborder_subschemeι_comp_iff (Q : MorphismProperty Scheme.{u})
+    [Q.RespectsIso] (i : Z ⟶ Y) [IsImmersion i] (p : Y ⟶ X) :
+    Q (i.liftCoborder.ker.subschemeι ≫ i.coborderRange.ι ≫ p) ↔ Q (i ≫ p) := by
+  have h : i.liftCoborder.toImage ≫ i.liftCoborder.ker.subschemeι = i.liftCoborder :=
+    i.liftCoborder.toImage_imageι
+  rw [← Q.cancel_left_of_respectsIso i.liftCoborder.toImage, reassoc_of% h, liftCoborder_ι_assoc]
 
 /-- The underlying set of the open `i.coborderRange` is the coborder of the range of `i`. -/
 @[simp]
