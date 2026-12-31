@@ -29,8 +29,8 @@ Checks of `TauCeti.RoughForm.pullbackAlong`.
   every continuous one-form is locally `Lᵖ` for `1 ≤ p < 2` (`memLpLocForm_pullbackAlong_sqrtAbs`).
 * The map `f(x) = |x|^{-1/2} x` of the plane is in `W^{1,p}_loc` exactly for `p < 4`
   (`isSobolevMap_radialSqrt_iff`). For the area form `ω = dy₀ ∧ dy₁`
-  (`riemannianVolumeForm_plane_apply`), `f^♯ω = J_f dx₀ ∧ dx₁` with `J_f = |x|⁻¹ / 2`
-  (`pullbackAlong_radialSqrt_ae_eq`), which is locally `L^q` exactly for `q < 2`
+  (`riemannianVolumeForm_plane_apply`), `f^♯ω = J_f dx₀ ∧ dx₁` almost everywhere, with
+  `J_f = |x|⁻¹ / 2` (`pullbackAlong_radialSqrt_ae_eq`), which is locally `L^q` exactly for `q < 2`
   (`memLpLocForm_pullbackAlong_radialSqrt_iff`). The critical exponents satisfy `2 = 4 / 2`, as in
   `TauCeti.IsSobolevMap.memLpLocForm_pullbackAlong` for two-forms.
 -/
@@ -133,24 +133,6 @@ private theorem ae_ne_zero_and_eq_fderiv (h : HasWeakMFDerivMap 𝓘(ℝ, ℝ²)
   filter_upwards [h2, Measure.ae_ne volume (0 : ℝ²)] with x hx hx0
   exact ⟨hx0, hx.trans (fderiv_norm_rpow_smul_self_of_ne _ hx0).symm⟩
 
-/-- On the plane `‖x‖ ^ s` is locally `Lᵖ` exactly for `p` below the critical exponent `-2 / s`. -/
-private theorem memLpLoc_norm_rpow_plane_iff {p r : ℝ≥0∞} {s : ℝ}
-    (hs : s * r.toReal = -2) : MemLpLoc p univ (fun x : ℝ² ↦ ‖x‖ ^ s) ↔ p < r := by
-  have hr : r ≠ ∞ := by
-    rintro rfl
-    simp at hs
-  have key {q : ℝ≥0∞} (hq : q ≠ ∞) : MemLpLoc q univ (fun x : ℝ² ↦ ‖x‖ ^ s) ↔ q < r := by
-    rw [memLpLoc_norm_rpow_iff Filter.univ_mem hq, finrank_euclideanSpace_fin,
-      ← ENNReal.toReal_lt_toReal hq hr]
-    have hr0 : 0 ≤ r.toReal := ENNReal.toReal_nonneg
-    have hs0 : s < 0 := by nlinarith
-    push_cast
-    rw [← hs]
-    exact mul_lt_mul_left_of_neg hs0
-  rcases eq_or_ne p ∞ with rfl | hp
-  · exact iff_of_false (fun h ↦ lt_irrefl r ((key hr).1 (h.mono_exponent le_top))) not_top_lt
-  · exact key hp
-
 /-- The map `x ↦ |x|^{-1/2} x` of the plane is in `W^{1,p}_loc` exactly for `p < 4`. -/
 theorem isSobolevMap_radialSqrt_iff {p : ℝ≥0∞} :
     IsSobolevMap 𝓘(ℝ, ℝ²) 𝓘(ℝ, ℝ²) p radialSqrt ↔ p < 4 := by
@@ -158,7 +140,8 @@ theorem isSobolevMap_radialSqrt_iff {p : ℝ≥0∞} :
   rw [isSobolevMap_iff_memLpLocM_mfderivNorm continuous_radialSqrt h
       (isContinuousTangentNorm_modelSpace ℝ²) (isContinuousTangentNorm_modelSpace ℝ²),
     memLpLocM_modelWithCornersSelf_iff,
-    ← memLpLoc_norm_rpow_plane_iff (s := -(1 / 2)) (by norm_num)]
+    ← memLpLoc_norm_rpow_iff_lt (E := ℝ²) (μ := volume) (s := -(1 / 2)) Filter.univ_mem
+      (by norm_num)]
   -- Off the origin `‖Df x‖ = ‖x‖ ^ (-1/2)`, the stretch in the direction orthogonal to `x`.
   have hnorm : mfderivNorm (I := 𝓘(ℝ, ℝ²)) (J := 𝓘(ℝ, ℝ²)) (fun _ ↦ normSeminorm ℝ ℝ²)
       (fun _ ↦ normSeminorm ℝ ℝ²) radialSqrt Df =ᵐ[volume.restrict univ]
@@ -170,7 +153,8 @@ theorem isSobolevMap_radialSqrt_iff {p : ℝ≥0∞} :
     norm_num
   exact ⟨fun H ↦ H.congr_ae hnorm, fun H ↦ H.congr_ae hnorm.symm⟩
 
-/-- The Jacobian of `x ↦ |x|^{-1/2} x` is `|x|⁻¹ / 2`, for every weak differential. -/
+/-- For every weak differential, the Jacobian of `x ↦ |x|^{-1/2} x` is almost everywhere
+`|x|⁻¹ / 2`. -/
 theorem orientedJacobianAlong_radialSqrt_ae_eq
     (h : HasWeakMFDerivMap 𝓘(ℝ, ℝ²) 𝓘(ℝ, ℝ²) radialSqrt Df) :
     ∀ᶠ x in Manifold.ae 𝓘(ℝ, ℝ²) ℝ²,
@@ -184,8 +168,8 @@ theorem orientedJacobianAlong_radialSqrt_ae_eq
   norm_num
   ring
 
-/-- For `f(x) = |x|^{-1/2} x` and the area form of the plane, `f^♯(dy₀ ∧ dy₁) = J_f dx₀ ∧ dx₁` with
-`J_f = |x|⁻¹ / 2`, for every weak differential of `f`. -/
+/-- For `f(x) = |x|^{-1/2} x`, the area form of the plane and every weak differential of `f`,
+`f^♯(dy₀ ∧ dy₁) = J_f dx₀ ∧ dx₁` almost everywhere, with `J_f = |x|⁻¹ / 2`. -/
 theorem pullbackAlong_radialSqrt_ae_eq
     (h : HasWeakMFDerivMap 𝓘(ℝ, ℝ²) 𝓘(ℝ, ℝ²) radialSqrt Df) :
     ∀ᶠ x in Manifold.ae 𝓘(ℝ, ℝ²) ℝ²,
@@ -217,7 +201,8 @@ theorem memLpLocForm_pullbackAlong_radialSqrt_iff {q : ℝ≥0∞}
     rw [norm_smul, Real.norm_of_nonneg (by positivity), Real.rpow_neg_one]
     ring
   rw [memLpLocForm_modelWithCornersSelf_iff,
-    ← memLpLoc_norm_rpow_plane_iff (s := -1) (by norm_num)]
+    ← memLpLoc_norm_rpow_iff_lt (E := ℝ²) (μ := volume) (s := -1) Filter.univ_mem
+      (by norm_num)]
   have hmeas : Measurable fun x : ℝ² ↦ ‖x‖ ^ (-1 : ℝ) := measurable_norm.pow_const _
   refine Iff.trans ⟨fun H ↦ H.congr_ae hω, fun H ↦ H.congr_ae hω.symm⟩
     ⟨fun H ↦ (H.const_smul (2 / ‖L‖)).of_le hmeas.aestronglyMeasurable (.of_forall fun x ↦ ?_),
