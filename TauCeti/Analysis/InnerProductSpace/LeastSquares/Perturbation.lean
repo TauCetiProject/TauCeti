@@ -32,22 +32,23 @@ namespace LinearMap
 variable {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
 
 private theorem fit_and_residual_bounds {d r s e : F} {t : ℝ}
-    (ht : 0 ≤ t) (hd : re ⟪d, r⟫_𝕜 ≤ ‖d‖ * t) (hs : ⟪d, s⟫_𝕜 = 0) (he : r - s = d - e) :
+    (ht : 0 ≤ t) (hd : re ⟪d, r⟫_𝕜 ≤ ‖d‖ * t) (hs : 0 ≤ re ⟪d, s⟫_𝕜)
+    (he : r - s = d - e) :
     ‖d‖ ≤ t + ‖e‖ ∧ ‖r - s‖ ^ 2 ≤ t ^ 2 + ‖e‖ ^ 2 := by
-  have hi : re ⟪d, e⟫_𝕜 = ‖d‖ ^ 2 - re ⟪d, r⟫_𝕜 := by
+  have hi : ‖d‖ ^ 2 - re ⟪d, r⟫_𝕜 ≤ re ⟪d, e⟫_𝕜 := by
     have he' : e = d - (r - s) := by rw [he, sub_sub_cancel]
-    simp only [he', inner_sub_right, hs, sub_zero, map_sub, inner_self_eq_norm_sq]
+    simp only [he', inner_sub_right, map_sub, inner_self_eq_norm_sq]
+    linarith only [hs]
   constructor
   · have hu := re_inner_le_norm (𝕜 := 𝕜) d e
-    rw [hi] at hu
     by_cases h : d = 0
     · subst d
       rw [norm_zero]
       exact add_nonneg ht (norm_nonneg _)
     apply le_of_mul_le_mul_left _ (norm_pos_iff.mpr h)
-    linarith
-  · rw [he, norm_sub_sq (𝕜 := 𝕜), hi]
-    linarith only [hd, sq_nonneg (‖d‖ - t)]
+    linarith only [hi, hu, hd]
+  · rw [he, norm_sub_sq (𝕜 := 𝕜)]
+    linarith only [hi, hd, sq_nonneg (‖d‖ - t)]
 
 variable [AddCommGroup E] [Module 𝕜 E]
 
@@ -66,7 +67,8 @@ theorem IsLeastSquares.perturbation {A B : E →ₗ[𝕜] F} {b c : F} {x y : E}
   have hs := Submodule.inner_right_of_mem_orthogonal (mem_range_self B (y - x))
     (isLeastSquares_iff_sub_mem_orthogonal_range.mp hy)
   refine fit_and_residual_bounds (by positivity)
-    ((RCLike.re_le_norm _).trans (TauCeti.norm_inner_le_of_relative h hr)) hs ?_
+    ((RCLike.re_le_norm _).trans (TauCeti.norm_inner_le_of_norm_sub_le_of_inner_eq_zero h hr))
+    (by simp only [hs, map_zero, le_refl]) ?_
   rw [map_sub]
   abel
 

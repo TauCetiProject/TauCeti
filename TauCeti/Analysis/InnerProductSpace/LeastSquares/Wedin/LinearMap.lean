@@ -21,8 +21,8 @@ map converts the fit estimate into a bound for the solution itself.
 
 ## References
 
-* N. J. Higham, *Accuracy and Stability of Numerical Algorithms*, second edition,
-  SIAM, 2002, Theorem 19.1, pp. 392–393.
+* N. J. Higham, *Accuracy and Stability of Numerical Algorithms*, 1st ed.,
+  SIAM, 1996, Theorem 19.1 (Wedin), pp. 392–393.
 -/
 
 public section
@@ -34,7 +34,7 @@ variable {𝕜 E F : Type*} [RCLike 𝕜]
   [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [FiniteDimensional 𝕜 F]
 
 private theorem solution_estimate {M μ ε X Y R : ℝ}
-    (hμ : 0 < μ) (hM : 0 < M) (hκ : M / μ * ε < 1)
+    (hμ : 0 < μ) (hM : M ≠ 0) (hκ : M / μ * ε < 1)
     (h : (1 - M / μ * ε) * μ * Y ≤ M / μ * ε * R + (ε * (M * X + R) + ε * M * X)) :
     Y ≤ M / μ * ε / (1 - M / μ * ε) * (2 * X + (M / μ + 1) * R / M) := by
   have hpos := sub_pos.mpr hκ
@@ -62,12 +62,15 @@ variable {A D : E →ₗ[𝕜] F} {b f : F} {x y : E}
 private theorem fit_and_residual_of_condTwo
     (hA : Function.Injective A) (hD : ‖toContinuousLinearMap D‖ ≤ ε * ‖toContinuousLinearMap A‖)
     (hx : A.IsLeastSquares b x)
-    (hy : (A + D).IsLeastSquares (b + f) y)
-    (hδ : 0 ≤ A.condTwo * ε) :
-    ‖(A + D) (y - x)‖ ≤
-      A.condTwo * ε * ‖b - A x‖ + ‖f - D x‖ ∧
+    (hy : (A + D).IsLeastSquares (b + f) y) :
+    0 ≤ A.condTwo * ε ∧
+      ‖(A + D) (y - x)‖ ≤
+        A.condTwo * ε * ‖b - A x‖ + ‖f - D x‖ ∧
       ‖(b - A x) - (b + f - (A + D) y)‖ ^ 2 ≤
         (A.condTwo * ε * ‖b - A x‖) ^ 2 + ‖f - D x‖ ^ 2 := by
+  have hδ : 0 ≤ A.condTwo * ε := by
+    rw [condTwo_def, div_mul_eq_mul_div, mul_comm ‖toContinuousLinearMap A‖]
+    exact div_nonneg ((norm_nonneg (toContinuousLinearMap D)).trans hD) A.minimalStretch_nonneg
   have hd := hx.perturbation hy hδ (by
     rw [LinearMap.add_apply, add_sub_cancel_left]
     exact norm_apply_le_condTwo_mul hA hD _)
@@ -75,7 +78,7 @@ private theorem fit_and_residual_of_condTwo
       f - D x := by rw [LinearMap.add_apply]; abel
   obtain ⟨hdx, hdr⟩ := hd
   rw [he] at hdx hdr
-  exact ⟨hdx, hdr⟩
+  exact ⟨hδ, hdx, hdr⟩
 
 /-- Wedin's residual bound holds even if the original solution is zero or the perturbed
 map loses injectivity. -/
@@ -86,10 +89,7 @@ theorem norm_residual_sub_le
     (hy : (A + D).IsLeastSquares (b + f) y) :
     ‖(b - A x) - (b + f - (A + D) y)‖ ≤
       (1 + 2 * A.condTwo) * ε * ‖b‖ := by
-  have hδ : 0 ≤ A.condTwo * ε := by
-    rw [condTwo_def, div_mul_eq_mul_div, mul_comm ‖toContinuousLinearMap A‖]
-    exact div_nonneg ((norm_nonneg (toContinuousLinearMap D)).trans hD) A.minimalStretch_nonneg
-  have hdr := (fit_and_residual_of_condTwo hA hD hx hy hδ).2
+  obtain ⟨hδ, -, hdr⟩ := fit_and_residual_of_condTwo hA hD hx hy
   have hr : ‖b - A x‖ ≤ ‖b‖ := by
     simpa using (LinearMap.isLeastSquares_def.mp hx) 0
   have ha : ‖A x‖ ≤ ‖b‖ := by
@@ -114,15 +114,14 @@ theorem norm_leastSquares_sub_le
   have hμ := A.minimalStretch_pos_iff.mpr hA
   have hM := hμ.trans_le A.minimalStretch_le_norm
   have hε := nonneg_of_mul_nonneg_left ((norm_nonneg (toContinuousLinearMap D)).trans hD) hM
-  have hδ := mul_nonneg A.condTwo_nonneg hε
-  have hdx := (fit_and_residual_of_condTwo hA hD hx hy hδ).1
+  obtain ⟨-, hdx, -⟩ := fit_and_residual_of_condTwo hA hD hx hy
   have hb : ‖b‖ ≤ ‖toContinuousLinearMap A‖ * ‖x‖ + ‖b - A x‖ := by
     have ht := norm_le_norm_add_norm_sub' b (A x)
     exact ht.trans (add_le_add_left ((toContinuousLinearMap A).le_opNorm x) _)
   have hu := (le_norm_add_apply_of_norm_le hD (y - x)).trans hdx
   rw [norm_sub_rev y x, condTwo_def] at hu
   rw [condTwo_def] at hκ ⊢
-  apply solution_estimate hμ hM hκ
+  apply solution_estimate hμ hM.ne' hκ
   refine hu.trans (add_le_add le_rfl ((norm_sub_le _ _).trans (add_le_add
     (hf.trans (mul_le_mul_of_nonneg_left hb hε)) ?_)))
   exact ((toContinuousLinearMap D).le_opNorm x).trans

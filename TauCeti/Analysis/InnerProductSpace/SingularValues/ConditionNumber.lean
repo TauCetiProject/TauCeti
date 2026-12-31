@@ -46,8 +46,9 @@ theorem condTwo_of_subsingleton [Subsingleton E] (A : E →ₗ[𝕜] F) : A.cond
 
 @[simp]
 theorem condTwo_id [Nontrivial E] : (id : E →ₗ[𝕜] E).condTwo = 1 := by
-  rw [condTwo_def, minimalStretch_id, div_one]
-  exact ContinuousLinearMap.norm_id
+  have hid : toContinuousLinearMap (id : E →ₗ[𝕜] E) = ContinuousLinearMap.id 𝕜 E :=
+    ContinuousLinearMap.ext fun _ ↦ by simp
+  rw [condTwo_def, minimalStretch_id, div_one, hid, ContinuousLinearMap.norm_id]
 
 /-- A noninjective map has zero minimal stretch and hence zero condition number. -/
 @[simp]

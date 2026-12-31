@@ -23,8 +23,8 @@ the residual term, so a consistent problem loses one power of the condition numb
 
 ## References
 
-* N. J. Higham, *Accuracy and Stability of Numerical Algorithms*, second edition,
-  SIAM, 2002, Theorem 19.1, pp. 392–393.
+* N. J. Higham, *Accuracy and Stability of Numerical Algorithms*, 1st ed.,
+  SIAM, 1996, Theorem 19.1 (Wedin), pp. 392–393.
 -/
 
 public section
