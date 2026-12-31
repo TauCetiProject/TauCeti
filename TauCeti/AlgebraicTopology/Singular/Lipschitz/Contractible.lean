@@ -150,10 +150,14 @@ theorem quasiIso_chainComplexMap_lipschitzSingularSubcomplex_ι_of_leftInverse_o
     let L := ContinuousMap.Homotopy.affineOfConvex hs F (.const X (f x))
     have hL : LocallyLipschitz L := ContinuousMap.Homotopy.locallyLipschitz_affineOfConvex hs hf
       (LipschitzWith.const (f x)).locallyLipschitz
-    exact quasiIso_chainComplexMap_lipschitzSingularSubcomplex_ι_of_contraction R x
-      (((ContinuousMap.Homotopy.refl G).comp L).cast
-        (ContinuousMap.ext fun y ↦ hgf y) (ContinuousMap.ext fun _ ↦ hgf x))
-      (hg.comp hL)
+    let K : Homotopy (𝟙 (of X)) (ofHom (ContinuousMap.const X x)) :=
+      ((ContinuousMap.Homotopy.refl G).comp L).cast
+        (ContinuousMap.ext fun y ↦ hgf y) (ContinuousMap.ext fun _ ↦ hgf x)
+    have hK : ⇑K = g ∘ L := by
+      ext
+      simp [K, G]
+    exact quasiIso_chainComplexMap_lipschitzSingularSubcomplex_ι_of_contraction R x K
+      (hK ▸ hg.comp hL)
 
 /-- A convex subset of a real normed space has the same Lipschitz and ordinary singular
 homology. -/

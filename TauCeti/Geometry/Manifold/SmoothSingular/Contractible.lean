@@ -43,11 +43,11 @@ positive-degree smooth singular homology
 and corners: the contraction stays in `range I` because `I '' U` does. A star-convex open subset of
 a normed space `V` is the case `I = 𝓘(ℝ, V)`.
 
-These are the base cases of the Mayer–Vietoris induction (`TauCeti.mayerVietoris_induction`) that
-compares smooth with continuous singular homology on manifolds with corners: the empty open set,
-and the open sets of the model space with convex image, which form a basis closed under
-intersection. The steps for unions are those for an affinely stable subcomplex of the singular
-simplices, in `TauCeti.AlgebraicTopology.Singular.MayerVietoris.Subcomplex`.
+The comparison of smooth with continuous singular homology on a manifold with corners
+(`TauCeti.Geometry.Manifold.SmoothSingular.Smoothing`) uses the criterion
+`TauCeti.quasiIso_chainComplexMap_smoothSingularSubcomplex_ι_of_contMDiff`, for the nonempty open
+sets of the manifold with convex image in a chart. The results on open sets of the model space are
+not used there.
 
 On a nonempty star-convex open set `U` with `I.symm c ∈ U`,
 `TauCeti.smoothSingularChainHomotopyEquivOfStarConvex_inv` identifies the homotopy inverse with the
