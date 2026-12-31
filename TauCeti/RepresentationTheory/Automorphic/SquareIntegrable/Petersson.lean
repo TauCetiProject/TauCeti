@@ -31,12 +31,14 @@ This is the input for the semisimplicity of such a space.
 Skew-adjointness is integration by parts: the integral of the derivative of `conj f * f'` along
 `x ↦ x exp(tX)` vanishes, because right translation preserves `ν`.
 
-The central character has to be unitary, and so does every character by which a group element acts:
-if `f ≠ 0` is square integrable and a right translate of `f` is `c f`, then `‖c‖ = 1`
-(`norm_eq_one_of_rightTranslate_eq_smul`). In particular the twist of a nonzero automorphic form
-with unitary central character by a character that is not unitary on the centre, such as a nonzero
-real power of the norm, is not square integrable (`not_memLp_norm_mulCharacter`). For these two
-statements the derivatives play no role.
+Suppose that `ν` is invariant under right translation and positive on nonempty open sets. If `f ≠ 0`
+is square integrable and a right translate of `f` is `c f`, then `‖c‖ = 1`
+(`norm_eq_one_of_rightTranslate_eq_smul`). So let `y` act on `f ≠ 0` by the scalar `c`, for instance
+a central `y`, and let `θ` be a character with `‖θ y‖ ‖c‖ ≠ 1`, such as a nonzero real power of the
+norm if `‖c‖ = 1`. Then `θ f` is not square integrable over `Δ \ (G × D)` for any subgroup `Δ` under
+which it has a unitary character (`not_memLp_norm_mulCharacter`). Such a `Δ` does not contain `y`:
+it can be the group `Γ` of rational points, but not `Γ Z`. For these two statements the derivatives
+of the functions play no role.
 
 ## Main definitions
 
@@ -44,14 +46,16 @@ statements the derivatives play no role.
 
 ## Main results
 
-* `TauCeti.adelicSmoothFunctions.isPosDef_peterssonForm`: it is hermitian and positive definite.
+* `TauCeti.adelicSmoothFunctions.isPosDef_peterssonForm`: it is hermitian, and positive
+  definite if `ν` is positive on nonempty open sets.
 * `TauCeti.adelicSmoothFunctions.isInvariantSesqForm_peterssonForm`: it is invariant under right
-  translation.
-* `TauCeti.adelicSmoothFunctions.peterssonForm_lie_one_tmul_left`: the real Lie algebra acts by
-  skew-adjoint operators, and `TauCeti.adelicSmoothFunctions.peterssonForm_lie_left`: the adjoint of
-  the action of `Z` in the complexified Lie algebra is that of `-conj Z`.
-* `TauCeti.adelicSmoothFunctions.not_memLp_norm_mulCharacter`: a twist that is not unitary on the
-  centre is not square integrable.
+  translation if `ν` is.
+* `TauCeti.adelicSmoothFunctions.peterssonForm_lie_one_tmul_left`: for a right invariant measure the
+  real Lie algebra acts by skew-adjoint operators, and
+  `TauCeti.adelicSmoothFunctions.peterssonForm_lie_left`: the adjoint of the action of `Z` in the
+  complexified Lie algebra is that of `-conj Z`.
+* `TauCeti.adelicSmoothFunctions.not_memLp_norm_mulCharacter`: if `y` acts on `f` by a scalar and
+  on the twist `θ f` by one that is not of absolute value one, then `θ f` is not square integrable.
 * `TauCeti.adelicSmoothFunctions.peterssonForm_mulCharacter`: multiplication by a unitary character
   preserves the form.
 
@@ -164,6 +168,7 @@ def peterssonForm : smoothSquareIntegrable I χ ν →ₗ⋆[ℂ] smoothSquareIn
         (integrable_conj_apply_out_mul_apply_out f.property f₂.property))
     (fun c f f' ↦ by simp [mul_left_comm _ c, integral_const_mul])
 
+@[simp]
 theorem peterssonForm_apply (f f' : smoothSquareIntegrable I χ ν) :
     peterssonForm I χ ν f f' = ∫ q, conj (f.val.val q.out) * f'.val.val q.out ∂ν :=
   (rfl)
@@ -236,8 +241,9 @@ theorem isInvariantSesqForm_peterssonForm :
         (smoothSquareIntegrable_le_leftEquivariant I χ ν f'.property)) (MulOpposite.op y)
 
 omit [CompleteSpace E] in
-/-- Let `f ≠ 0` have a unitary character under `Δ` and be square integrable. If a right translate of
-`f` is a multiple `c f`, then `‖c‖ = 1`. Nothing is assumed about the derivatives of `f`. -/
+/-- Let `ν` be invariant under right translation and positive on nonempty open sets, and let `f ≠ 0`
+have a unitary character under `Δ` and be square integrable. If a right translate of `f` is a
+multiple `c f`, then `‖c‖ = 1`. Nothing is assumed about the derivatives of `f`. -/
 theorem norm_eq_one_of_rightTranslate_eq_smul [ν.IsOpenPosMeasure]
     {f : adelicSmoothFunctions I G D} (hf : f ∈ leftEquivariant I (Circle.toUnits.comp χ))
     (hL : MemLp (fun q : orbitRel.Quotient Δ (G × D) ↦ ‖f.val q.out‖) 2 ν) (hf0 : f ≠ 0)
@@ -252,9 +258,9 @@ theorem norm_eq_one_of_rightTranslate_eq_smul [ν.IsOpenPosMeasure]
     ((mul_eq_right₀ (integral_norm_sq_apply_out_pos hf hL hf0).ne').1 h)
 
 omit [CompleteSpace E] in
-/-- **Nonunitary twists are not square integrable.** Let `y` act on `f ≠ 0` by the scalar `c`, and
-let `θ f` have a unitary character under `Δ`. If `‖θ y‖ ‖c‖ ≠ 1`, then `θ f` is not square
-integrable. -/
+/-- **Nonunitary twists are not square integrable.** Let `ν` be invariant under right translation
+and positive on nonempty open sets. Let `y` act on `f ≠ 0` by the scalar `c`, and let `θ f` have a
+unitary character under `Δ`. If `‖θ y‖ ‖c‖ ≠ 1`, then `θ f` is not square integrable. -/
 theorem not_memLp_norm_mulCharacter [ν.IsOpenPosMeasure] {θ : smoothCharacters I G D}
     {f : adelicSmoothFunctions I G D}
     (hf : mulCharacter θ f ∈ leftEquivariant I (Circle.toUnits.comp χ)) (hf0 : f ≠ 0)
@@ -275,8 +281,8 @@ section Lie
 variable [ContinuousConstSMul D D]
   [SMulInvariantMeasure (G × D)ᵐᵒᵖ (orbitRel.Quotient Δ (G × D)) ν]
 
-/-- **The real Lie algebra acts by skew-adjoint operators for the Petersson form**:
-`⟨X f, f'⟩ = -⟨f, X f'⟩`. -/
+/-- **The real Lie algebra acts by skew-adjoint operators for the Petersson form** if the measure is
+invariant under right translation: `⟨X f, f'⟩ = -⟨f, X f'⟩`. -/
 theorem peterssonForm_lie_one_tmul_left (X : GroupLieAlgebra I G)
     (f f' : smoothSquareIntegrable I χ ν) :
     peterssonForm I χ ν ⁅(1 : ℂ) ⊗ₜ[ℝ] X, f⁆ f' =
@@ -309,7 +315,8 @@ theorem peterssonForm_lie_one_tmul_left (X : GroupLieAlgebra I G)
     rw [expFlow_apply, hq, conj_apply_out_mk_mul_apply_out_mk hχ hχ']
 
 /-- **The adjoint of the action of the complexified Lie algebra for the Petersson form**:
-`⟨Z f, f'⟩ = -⟨f, conj Z f'⟩`, for the conjugation of `ℂ ⊗ 𝔤` that fixes `𝔤`. -/
+if the measure is invariant under right translation, then `⟨Z f, f'⟩ = -⟨f, conj Z f'⟩`, for the
+conjugation of `ℂ ⊗ 𝔤` that fixes `𝔤`. -/
 theorem peterssonForm_lie_left (Z : ℂ ⊗[ℝ] GroupLieAlgebra I G)
     (f f' : smoothSquareIntegrable I χ ν) :
     peterssonForm I χ ν ⁅Z, f⁆ f' =

@@ -34,7 +34,8 @@ representative.
 ## Main definitions
 
 * `TauCeti.adelicSmoothFunctions.smoothSquareIntegrable I χ ν`: the space described above, with its
-  structure of a module for the complexified Lie algebra.
+  structure of a module for the complexified Lie algebra, which it gets from
+  `TauCeti.adelicSmoothFunctions.smoothSquareIntegrableLieSubmodule I χ ν`.
 * `TauCeti.adelicSmoothFunctions.smoothSquareIntegrableRepresentation I χ ν`: the action of `G × D`
   on it by right translation.
 
@@ -228,26 +229,43 @@ theorem derivedAction_mem_smoothSquareIntegrable (hf : f ∈ smoothSquareIntegra
   simpa only [representation_ι_apply, lie_eq_derivedAction] using
     representation_mem_smoothSquareIntegrable hf (_root_.UniversalEnvelopingAlgebra.ι ℂ X)
 
+variable (I χ ν) in
+/-- The space `smoothSquareIntegrable I χ ν` as a module for the complexified Lie algebra. -/
+def smoothSquareIntegrableLieSubmodule :
+    LieSubmodule ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) (adelicSmoothFunctions I G D) where
+  toSubmodule := smoothSquareIntegrable I χ ν
+  lie_mem {X _} hf := by
+    rw [lie_eq_derivedAction]
+    exact derivedAction_mem_smoothSquareIntegrable hf X
+
+@[simp]
+theorem mem_smoothSquareIntegrableLieSubmodule :
+    f ∈ smoothSquareIntegrableLieSubmodule I χ ν ↔ f ∈ smoothSquareIntegrable I χ ν :=
+  Iff.rfl
+
+@[simp]
+theorem smoothSquareIntegrableLieSubmodule_toSubmodule :
+    (smoothSquareIntegrableLieSubmodule I χ ν).toSubmodule = smoothSquareIntegrable I χ ν := by rfl
+
 /-- The complexified Lie algebra acts on `smoothSquareIntegrable I χ ν` by right
 differentiation. -/
-instance : LieRingModule (ℂ ⊗[ℝ] GroupLieAlgebra I G) (smoothSquareIntegrable I χ ν) where
-  bracket X f :=
-    ⟨derivedAction I G D X f.val, derivedAction_mem_smoothSquareIntegrable f.property X⟩
-  add_lie X Y f := Subtype.ext <| by simp
-  lie_add X f f' := Subtype.ext <| by simp
-  leibniz_lie X Y f := Subtype.ext <| by simp [LieRing.of_associative_ring_bracket]
+instance : LieRingModule (ℂ ⊗[ℝ] GroupLieAlgebra I G) (smoothSquareIntegrable I χ ν) :=
+  inferInstanceAs <| LieRingModule (ℂ ⊗[ℝ] GroupLieAlgebra I G)
+    (smoothSquareIntegrableLieSubmodule I χ ν)
 
 /-- The Lie bracket on `smoothSquareIntegrable I χ ν` is right differentiation. -/
 @[simp]
 theorem coe_lie_smoothSquareIntegrable (X : ℂ ⊗[ℝ] GroupLieAlgebra I G)
     (f : smoothSquareIntegrable I χ ν) :
     (⁅X, f⁆ : smoothSquareIntegrable I χ ν).val = derivedAction I G D X f.val :=
-  (rfl)
+  -- the bracket is that of `smoothSquareIntegrableLieSubmodule`, by definition of the instance
+  (LieSubmodule.coe_bracket (smoothSquareIntegrableLieSubmodule I χ ν) X f).trans
+    (lie_eq_derivedAction X f.val)
 
 /-- The space `smoothSquareIntegrable I χ ν` is a complex Lie module. -/
-instance : LieModule ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) (smoothSquareIntegrable I χ ν) where
-  smul_lie c X f := Subtype.ext <| by simp
-  lie_smul c X f := Subtype.ext <| by simp
+instance : LieModule ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) (smoothSquareIntegrable I χ ν) :=
+  inferInstanceAs <| LieModule ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)
+    (smoothSquareIntegrableLieSubmodule I χ ν)
 
 /-! ### Criteria for membership -/
 
