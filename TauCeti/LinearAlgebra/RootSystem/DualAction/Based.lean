@@ -17,7 +17,7 @@ base recovers `RootPairing.dualGaloisAction` by `subtype_comp_dualGaloisAction`.
 
 Dualization commutes with restriction along a homomorphism and with equivalences
 of based root pairings (`coe_dualGaloisAction_of_autCongr`). It turns equivariant morphisms into
-equivariant morphisms (`dualGaloisAction_toHom_comp_flip`). Applying it
+equivariant morphisms (`RootPairing.Base.dualGaloisAction_toHom_comp_flip`). Applying it
 twice recovers the original action, so the dual action is trivial exactly
 when the original one is.
 

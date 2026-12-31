@@ -48,9 +48,10 @@ over `f` (`TauCeti.SplitMaximalTorus.RootModel.IsPinnedHom`).
 * `TauCeti.SplitMaximalTorus.RootModel.injective_of_weightMap_injective` and
   `TauCeti.SplitMaximalTorus.RootModel.IsPinnedHom.injective`: over a field of characteristic zero,
   a morphism of root data that is injective on weights gives a dominant homomorphism.
-* `RootModel.isCentralIsogeny_of_weightMap_injective_of_coweightMap_injective` and
-  `TauCeti.SplitMaximalTorus.RootModel.IsPinnedHom.isCentralIsogeny`: over a field of characteristic
-  zero, a morphism of root data that is injective on both lattices gives a central isogeny.
+* `TauCeti.SplitMaximalTorus.RootModel.IsPinnedHom.isCentralIsogeny`: over a field of characteristic
+  zero, a pinned homomorphism over a morphism of root data that is injective on both lattices is a
+  central isogeny. This is a case of the theorem on homomorphisms of reductive groups that restrict
+  to the homomorphism of tori given by such a morphism.
 * `TauCeti.SplitMaximalTorus.RootModel.definingIdeal_le_kernelHopfIdeal`: then the torus contains
   the kernel, as `TauCeti.SplitMaximalTorus.RootModel.kernelHopfIdeal_eq_kerOfSurjective` requires.
 

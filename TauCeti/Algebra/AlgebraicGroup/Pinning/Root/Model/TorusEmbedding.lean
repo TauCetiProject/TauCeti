@@ -17,18 +17,18 @@ This gives the torus maps used both to compare Galois actions and
 to evaluate cocharacters of the dual group in Buzzard–Gee §2.1.
 Each coweight gives an algebraic cocharacter over the original base ring.
 The torus embedding is compatible with transport of the root model along an
-isomorphism of based root data (`SplitMaximalTorus.RootModel.map_torusPoints`).
+isomorphism of based root data (`TauCeti.SplitMaximalTorus.RootModel.map_torusPoints`).
 
 A sublattice `S` of the weight lattice `X` cuts out the closed subgroup `D(X ⧸ S)` of the torus on
 which the characters in `S` are trivial. Its restriction map is
-`SplitMaximalTorus.RootModel.quotientCoordinateMap`, and its points are described by
-`SplitMaximalTorus.RootModel.quotientPointsMulEquiv`.
+`TauCeti.SplitMaximalTorus.RootModel.quotientCoordinateMap`, and its points are described by
+`TauCeti.SplitMaximalTorus.RootModel.quotientPointsMulEquiv`.
 
 A homomorphism of weight lattices, for example that of a morphism of root data, gives a homomorphism
-of the character lattices of the tori (`SplitMaximalTorus.RootModel.characterMap`), whose effect on
-points is `SplitMaximalTorus.RootModel.mapDomain_torusPointsMulEquiv`. A homomorphism of the ambient
-groups that restricts to it on the tori has the same effect on their points
-(`SplitMaximalTorus.RootModel.mapDomain_torusPoints`).
+of the character lattices of the tori (`TauCeti.SplitMaximalTorus.RootModel.characterMap`), whose
+effect on points is `TauCeti.SplitMaximalTorus.RootModel.mapDomain_torusPointsMulEquiv`. A
+homomorphism of the ambient groups that restricts to it on the tori has the same effect on their
+points (`TauCeti.SplitMaximalTorus.RootModel.mapDomain_torusPoints`).
 
 ## References
 

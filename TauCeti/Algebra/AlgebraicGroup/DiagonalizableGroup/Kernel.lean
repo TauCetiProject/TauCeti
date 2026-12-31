@@ -21,9 +21,10 @@ For a homomorphism `p : M →* N` of commutative groups, the kernel of
 the quotient coordinate maps, so it identifies the kernel as a closed subgroup, rather
 than merely identifying its abstract coordinate algebra.
 
-More generally, `kernelHopfIdeal_eq_kerOfSurjective_of_range_eq_ker` computes the kernel of a
-homomorphism of affine groups that restricts to `D(N) → D(M)` on closed diagonalizable subgroups,
-if `D(N)` contains this kernel.
+More generally,
+`TauCeti.DiagonalizableGroup.kernelHopfIdeal_eq_kerOfSurjective_of_range_eq_ker` computes the kernel
+of a homomorphism of affine groups that restricts to `D(N) → D(M)` on closed diagonalizable
+subgroups, if `D(N)` contains this kernel.
 
 The construction works over any commutative ring and does not require finite generation
 of either character group. Over a nonzero base the kernel is finite exactly when the
