@@ -6,16 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Torsion
+public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.LocalRing.RingHom.Basic
 public import Mathlib.RingTheory.Nilpotent.Basic
 public import Mathlib.RingTheory.Spectrum.Maximal.Defs
 
 import Mathlib.Algebra.Group.Submonoid.Operations
+import Mathlib.RingTheory.Finiteness.Basic
 import Mathlib.RingTheory.Ideal.Operations
-import Mathlib.RingTheory.LocalRing.ResidueField.Basic
+import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
 import Mathlib.Tactic.LinearCombination
 import TauCeti.GroupTheory.Coset.Fiber
 import TauCeti.RingTheory.Jacobson.Basic
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Finite
 
 /-!
 # Units along ring homomorphisms
@@ -56,7 +59,8 @@ for `A' → A''` exactly when it holds for `A → A''`
 
 A homomorphism of local rings that reaches every residue class of its target is local
 (`IsLocalHom.of_forall_exists_sub_mem_maximalIdeal`): its composite with the residue map is a
-surjection onto a field, whose kernel can only be the maximal ideal.
+surjection onto a field, whose kernel can only be the maximal ideal. So is every homomorphism from a
+local ring to a local ring with finite residue field (`RingHom.isLocalHom_of_finite_residueField`).
 
 Along a local homomorphism to a commutative local ring only the unit ideal extends to the unit ideal
 (`RingHom.map_eq_top_iff_of_isLocalHom`). Hence, in a commutative square
@@ -255,4 +259,15 @@ theorem IsLocalHom.of_forall_exists_sub_mem_maximalIdeal {R S : Type*} [CommRing
     obtain ⟨r, hr⟩ := h s
     refine ⟨r, (sub_eq_zero.1 ?_).symm⟩
     rwa [RingHom.comp_apply, ← map_sub, IsLocalRing.residue_eq_zero_iff]
+  exact isLocalHom_of_comp f (IsLocalRing.residue S)
+
+/-- Every ring homomorphism `f` from a local ring to a local ring with finite residue field is a
+local homomorphism. -/
+theorem RingHom.isLocalHom_of_finite_residueField {R S : Type*} [CommRing R] [IsLocalRing R]
+    [CommRing S] [IsLocalRing S] [_root_.Finite (IsLocalRing.ResidueField S)] (f : R →+* S) :
+    IsLocalHom f := by
+  -- The residue field of `S` is finite, hence integral, over `R`.
+  let := ((IsLocalRing.residue S).comp f).toAlgebra
+  have : IsLocalHom ((IsLocalRing.residue S).comp f) :=
+    TauCeti.IsLocalRing.isLocalHom_algebraMap_of_isIntegral R (IsLocalRing.ResidueField S)
   exact isLocalHom_of_comp f (IsLocalRing.residue S)

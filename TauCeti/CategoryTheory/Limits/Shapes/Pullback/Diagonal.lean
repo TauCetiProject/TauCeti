@@ -8,7 +8,7 @@ module
 public import Mathlib.CategoryTheory.Limits.Shapes.Diagonal
 
 /-!
-# Kernel pairs and diagonals under base change
+# Kernel pairs and diagonals under base change and functors
 
 Let `f : Y ⟶ X` and `g : Z ⟶ X`. If the base change `pullback.snd f g : Y ×_X Z ⟶ Z` of `f`
 along `g` is a monomorphism (for instance an isomorphism), then the part of `Y ×_X Y` over `Z`
@@ -25,6 +25,10 @@ A fibre product `X₁ ×_Y X₂` of `f : X₁ ⟶ Y` and `g : X₂ ⟶ Y` is the
 diagonal `Y ⟶ Y × Y` along `f × g : X₁ × X₂ ⟶ Y × Y` (`CategoryTheory.IsPullback.isPullback_diag`).
 In particular this holds for kernel pairs. The product `X₁ × X₂` is any product cone, so that the
 statement applies to the image of a product under a functor preserving it.
+
+A functor `F` sends the diagonal of `f : X ⟶ Y` to the diagonal of `F.map f`, up to the comparison
+morphism `F(X ×_Y X) ⟶ F X ×_{F Y} F X`
+(`CategoryTheory.Limits.map_diagonal_comp_pullbackComparison`).
 -/
 
 public section
@@ -58,6 +62,14 @@ theorem pullback.fst_eq_comp_diagonal_of_mono_snd (f : Y ⟶ X) (g : Z ⟶ X) [H
   have key : k ≫ pullback.fst f f = k ≫ pullback.snd f f := by
     simpa using congrArg (· ≫ pullback.fst f g) hl
   apply pullback.hom_ext <;> simp [key]
+
+/-- The image under a functor `F` of the diagonal of `f : X ⟶ Y`, followed by the comparison
+morphism `F(X ×_Y X) ⟶ F X ×_{F Y} F X`, is the diagonal of `F.map f`. -/
+@[reassoc (attr := simp)]
+theorem map_diagonal_comp_pullbackComparison {D : Type*} [Category* D] (F : C ⥤ D) (f : X ⟶ Y)
+    [HasPullback f f] [HasPullback (F.map f) (F.map f)] :
+    F.map (pullback.diagonal f) ≫ pullbackComparison F f f = pullback.diagonal (F.map f) := by
+  ext1 <;> simp [← Functor.map_comp]
 
 end Limits
 
