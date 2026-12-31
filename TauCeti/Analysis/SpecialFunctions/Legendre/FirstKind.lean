@@ -79,10 +79,11 @@ complex `μ`.
   evaluated at `(1 - z) / 2` (DLMF 14.7.1).
 * `Complex.ferrersP_legendreEquation`, `Complex.associatedLegendreP_legendreEquation`: both solve
   the associated Legendre equation, on `D`, respectively `U` (DLMF 14.2.2, 14.21.1).
-* `Complex.ferrersP_neg_order_eq_hypergeometric`: for `1 - z ∈ slitPlane`,
+* `Complex.ferrersP_neg_order_eq_mul_regularizedGaussHypergeometric`: for `1 - z ∈ slitPlane`,
   `ferrersP ν (-μ) z = 2^{-μ} (1 - z²)^{μ/2} F`, where
   `F = 𝐅(ν + μ + 1, μ - ν; μ + 1; (1 - z)/2)`.
-* `Complex.associatedLegendreP_neg_order_eq_hypergeometric`: for `z - 1 ∈ slitPlane`,
+* `Complex.associatedLegendreP_neg_order_eq_mul_regularizedGaussHypergeometric`:
+  for `z - 1 ∈ slitPlane`,
   `P^{-μ}_ν(z) = 2^{-μ} (z - 1)^{μ/2} (z + 1)^{μ/2} F` with the same `F`.
 
 ## Implementation notes
@@ -512,7 +513,7 @@ private theorem regularizedGaussHypergeometric_legendre_neg_order (ν z μ : ℂ
 /-- The Ferrers function of the first kind of **order** `-μ`, for every `ν`:
 `ferrersP ν (-μ) z = 2^{-μ} (1 - z²)^{μ/2} 𝐅(ν + μ + 1, μ - ν; μ + 1; (1 - z)/2)`. If
 `1 - z ∈ slitPlane` and `1 + z ∉ slitPlane`, both sides have the junk value `0`. -/
-theorem ferrersP_neg_order_eq_hypergeometric (ν μ : ℂ) {z : ℂ}
+theorem ferrersP_neg_order_eq_mul_regularizedGaussHypergeometric (ν μ : ℂ) {z : ℂ}
     (hz : 1 - z ∈ slitPlane) :
     ferrersP ν (-μ) z = (2 ^ μ)⁻¹ * (1 - z ^ 2) ^ (μ / 2) *
       𝐅 (ν + μ + 1) (μ - ν) (μ + 1) ((1 - z) / 2) := by
@@ -526,7 +527,7 @@ theorem ferrersP_neg_order_eq_hypergeometric (ν μ : ℂ) {z : ℂ}
 /-- The associated Legendre function of the first kind of **order** `-μ`, for
 every `ν`:
 `P^{-μ}_ν(z) = 2^{-μ} (z - 1)^{μ/2} (z + 1)^{μ/2} 𝐅(ν + μ + 1, μ - ν; μ + 1; (1 - z)/2)`. -/
-theorem associatedLegendreP_neg_order_eq_hypergeometric (ν μ : ℂ) {z : ℂ}
+theorem associatedLegendreP_neg_order_eq_mul_regularizedGaussHypergeometric (ν μ : ℂ) {z : ℂ}
     (hz : z - 1 ∈ slitPlane) :
     associatedLegendreP ν (-μ) z =
       (2 ^ μ)⁻¹ * ((z - 1) ^ (μ / 2) * (z + 1) ^ (μ / 2)) *

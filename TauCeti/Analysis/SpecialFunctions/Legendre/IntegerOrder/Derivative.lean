@@ -15,8 +15,9 @@ import TauCeti.RingTheory.Polynomial.Pochhammer
 # Legendre functions of the first kind of integer order as derivatives
 
 For `m : ℕ` and every complex degree `ν`, the Ferrers function and the associated Legendre function
-of the first kind of order `m` are
-elementary factors times the `m`-th derivative of the function of order `0` (DLMF 14.6.1, 14.6.3):
+of the first kind of order `m` are elementary factors times the `m`-th derivative of the function
+of order `0` (DLMF 14.6.1, 14.6.3). The first identity holds for `1 - z ∈ slitPlane` and the
+second for `z - 1 ∈ slitPlane`.
 
 `ferrersP ν m z = (-1)^m (1 - z²)^{m/2} (d/dz)^m ferrersP ν 0 z`,
 `P^m_ν(z) = (z - 1)^{m/2} (z + 1)^{m/2} (d/dz)^m P_ν(z)`.
@@ -35,8 +36,9 @@ formulas hold for every `ν`. In the second formula `(z - 1)^{m/2} (z + 1)^{m/2}
 
 ## Implementation notes
 
-The proof uses the hypergeometric formulas `Complex.ferrersP_nat_order_eq_hypergeometric`
-and `Complex.associatedLegendreP_nat_order_eq_hypergeometric` from
+The proof uses the hypergeometric formulas
+`Complex.ferrersP_nat_order_eq_mul_regularizedGaussHypergeometric`
+and `Complex.associatedLegendreP_nat_order_eq_mul_regularizedGaussHypergeometric` from
 `TauCeti.Analysis.SpecialFunctions.Legendre.IntegerOrder.Basic` (DLMF 14.3.4 and 14.3.8).
 The derivatives are those of the regularized Gauss function (DLMF 15.5.2). For `1 + z ∉ slitPlane`
 all functions here have the junk value `0`, and so have their derivatives, because the ray
@@ -92,7 +94,8 @@ every `ν`: `ferrersP ν m z = (-1)^m (1 - z²)^{m/2} (d/dz)^m ferrersP ν 0 z`.
 theorem ferrersP_nat_order_eq_iteratedDeriv (ν : ℂ) (m : ℕ) {z : ℂ} (hz : 1 - z ∈ slitPlane) :
     ferrersP ν m z =
       (-1) ^ m * (1 - z ^ 2) ^ ((m : ℂ) / 2) * iteratedDeriv m (ferrersP ν 0) z := by
-  rw [ferrersP_nat_order_eq_hypergeometric ν m hz, iteratedDeriv_ferrersP_zero_order]
+  rw [ferrersP_nat_order_eq_mul_regularizedGaussHypergeometric ν m hz,
+    iteratedDeriv_ferrersP_zero_order]
   ring
 
 /-- The associated Legendre function of the first kind of **integer order as a derivative**
@@ -102,7 +105,7 @@ theorem associatedLegendreP_nat_order_eq_iteratedDeriv (ν : ℂ) (m : ℕ) {z :
     (hz : z - 1 ∈ slitPlane) :
     associatedLegendreP ν m z = (z - 1) ^ ((m : ℂ) / 2) * (z + 1) ^ ((m : ℂ) / 2) *
       iteratedDeriv m (associatedLegendreP ν 0) z := by
-  rw [associatedLegendreP_nat_order_eq_hypergeometric ν m hz,
+  rw [associatedLegendreP_nat_order_eq_mul_regularizedGaussHypergeometric ν m hz,
     iteratedDeriv_associatedLegendreP_zero_order]
   ring
 
