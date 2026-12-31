@@ -24,7 +24,9 @@ positive end charts `φ'_q` (`TauCeti.Floer.positiveEndChart`), whose domain is 
 * For `2 < p < ∞`, the continuous representative of an element of `W^{1,p}_0(S, V)` tends to zero
   along every end, uniformly in the angular coordinate
   (`TauCeti.Floer.tendstoUniformly_continuousValue_comp_positiveEndChart`), because it is small off
-  a compact subset of `S`, which the end chart leaves.
+  a compact subset of `S`, which the end chart leaves. So adding it to a map does not change the
+  uniform limits of the loops of the map along the ends
+  (`TauCeti.Floer.tendstoUniformly_add_continuousValue_comp_positiveEndChart`).
 
 ## References
 
@@ -101,5 +103,16 @@ theorem tendstoUniformly_continuousValue_comp_positiveEndChart (hp : 2 < p) (hpt
   filter_upwards [eventually_ge_atTop N] with s hs t
   rw [Pi.zero_apply, dist_zero_left]
   exact hlt _ (by simpa using hN (s, t) hs)
+
+/-- **Adding an element of `W^{1,p}` does not change the limits of the loops along the ends.** Let
+`2 < p < ∞`. If the loops of `w` along the end `q` converge uniformly to `y`, then so do those of
+`w + ξ`, for the continuous representative `ξ` of an element of `W^{1,p}_0(S, V)`. -/
+theorem tendstoUniformly_add_continuousValue_comp_positiveEndChart (hp : 2 < p) (hpt : p ≠ ∞)
+    {w : ℝ × ℝ → V} (x : W1p V thricePuncturedSphereReal cylindricalWeight p) (q : Puncture)
+    {y : ℝ → V} (hwy : TendstoUniformly (fun s t ↦ (w ∘ positiveEndChart q) (s, t)) y atTop) :
+    TendstoUniformly (fun s t ↦
+      ((fun z ↦ w z + continuousValue p hasBoundedGeometry_cylindricalWeight x z) ∘
+        positiveEndChart q) (s, t)) y atTop := by
+  simpa using hwy.fun_add (tendstoUniformly_continuousValue_comp_positiveEndChart hp hpt x q)
 
 end TauCeti.Floer

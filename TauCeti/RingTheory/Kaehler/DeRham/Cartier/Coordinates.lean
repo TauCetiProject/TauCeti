@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Kaehler.DeRham.Cartier.Euler
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.Data.Nat.ModEq
+import TauCeti.RingTheory.Kaehler.DeRham.Coordinates
 import TauCeti.LinearAlgebra.End.Basic
 import TauCeti.RingTheory.Derivation.Basic
 import TauCeti.RingTheory.Derivation.PMonomialOperator
@@ -104,7 +105,7 @@ private theorem eulerLie_monomialForm (hp : (p : A) = 0) (i : ι) (c : frobenius
       weight a S i • monomialForm b s c a S := by
   have hc : (s i • b.dualDerivation i) (c : A) = 0 :=
     apply_eq_zero_of_mem_frobeniusImage p hp _ c.property
-  rw [monomialForm, eulerLie_def, Derivation.deRhamLieDeriv_smul, ← eulerLie_def,
+  rw [monomialForm, eulerLie_smul,
     eulerLie_basis hb, Derivation.leibniz, hc,
     Derivation.smul_apply_prod_pow_of_apply_eq _ (b.dualDerivation_apply_of_kaehlerD_eq hb i),
     ← Nat.cast_smul_eq_nsmul A]
@@ -129,7 +130,7 @@ theorem smul_basis_mem_range_of_not_dvd (c : frobeniusImage R A p) (a : ι → �
     (hz : extDeriv R A (((c : A) * ∏ j, s j ^ a j) • b.ExteriorAlgebra S) = 0) {i : ι}
     (hi : ¬ p ∣ a i + if i ∈ S then 1 else 0) :
     ((c : A) * ∏ j, s j ^ a j) • b.ExteriorAlgebra S ∈ LinearMap.range (extDeriv R A) := by
-  have h := deRhamLieDeriv_pow_sub_one_mem_range (s i • b.dualDerivation i) (p := p) hz
+  have h := Derivation.deRhamLieDeriv_pow_sub_one_mem_range (s i • b.dualDerivation i) (p := p) hz
   rwa [← eulerLie_def, ← monomialForm, eulerLie_pow_monomialForm hb (CharP.cast_eq_zero A p),
     ← Nat.cast_smul_eq_nsmul A, Nat.cast_pow, natCast_pow_sub_one_eq_ite, weight,
     ite_eq_right hi, one_smul] at h
@@ -149,9 +150,11 @@ private theorem exists_weightProjection (T : Finset ι) :
   | insert k T _ ih =>
     obtain ⟨P, hd, hP, hm⟩ := ih
     refine ⟨(1 - eulerLie b s k ^ (p - 1)) * P, fun z ↦ ?_, fun z hz ↦ ?_, fun c a S ↦ ?_⟩
-    · simp [eulerLie_def, extDeriv_deRhamLieDeriv_pow, hd]
+    · have hc := Function.Commute.iterate_right (extDeriv_eulerLie b s k) (p - 1)
+      simp [pow_apply_eq_iterate, hc (P z), hd]
     · have hz' : extDeriv R A (P z) = 0 := by rw [hd, hz, map_zero]
-      have h := deRhamLieDeriv_pow_sub_one_mem_range (s k • b.dualDerivation k) (p := p) hz'
+      have h := Derivation.deRhamLieDeriv_pow_sub_one_mem_range
+        (s k • b.dualDerivation k) (p := p) hz'
       rw [← eulerLie_def] at h
       convert add_mem (hP z hz) h using 1
       simp [sub_add]
@@ -397,13 +400,12 @@ theorem cartierEquiv_mem_cohomologyGrading_iff (β : Finset ι → frobeniusImag
 theorem inverseCartier_eq_cartierEquiv (x : ExteriorAlgebra A Ω[A⁄R]) :
     inverseCartier p R A x = cartierEquiv hb hs fun S ↦
       ⟨b.ExteriorAlgebra.repr x S ^ p, pow_mem_frobeniusImage R A p _⟩ := by
-  conv_lhs => rw [← b.ExteriorAlgebra.sum_repr x, map_sum]
-  rw [cartierEquiv_apply]
-  simp_rw [inverseCartier_smul, inverseCartier_basis hb, inverseCartier_algebraMap, ← map_mul]
-  rw [← map_sum]
+  obtain ⟨θ, h, hθ⟩ := exists_inverseCartier_eq_mk_and_repr_eq p hb x
+  rw [h, cartierEquiv_apply]
   congr 1
-  refine Subtype.ext ?_
-  simp [cartierSum_apply, Algebra.smul_def]
+  refine Subtype.ext (b.ExteriorAlgebra.ext_elem fun S ↦ ?_)
+  simp [hθ, cartierSum_apply, cartierForm_def, smul_smul, Finsupp.single_apply,
+    Finset.prod_pow, mul_comm]
 
 omit [LinearOrder ι] [Fintype ι] in
 include hb hs in

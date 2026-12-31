@@ -47,13 +47,7 @@ theorem deRhamLieDeriv_prod_ι_D_X (hE : ∀ j, E (X j) = c j • X j) (l : List
     E.deRhamLieDeriv E.D_apply_algebraMap_eq_zero
         ((l.map fun j ↦ ExteriorAlgebra.ι _ (D R (MvPolynomial σ R) (X j))).prod) =
       (l.map c).sum • (l.map fun j ↦ ExteriorAlgebra.ι _ (D R (MvPolynomial σ R) (X j))).prod := by
-  induction l with
-  | nil => simp
-  | cons j l ih =>
-    rw [List.map_cons, List.prod_cons, Derivation.deRhamLieDeriv_mul, ih,
-      Derivation.deRhamLieDeriv_ι, Derivation.kaehlerLieDeriv_D, hE, Derivation.map_smul,
-      LinearMap.map_smul_of_tower, smul_mul_assoc, mul_smul_comm, List.map_cons, List.sum_cons,
-      add_smul]
+  exact Derivation.deRhamLieDeriv_prod_ι_D hE l
 
 /-- The monomial form `X ^ a • dX_{s₁} ∧ ⋯ ∧ dX_{sₖ}` of `mvPolynomialFormBasis` is an eigenvector
 of the Lie derivative along a derivation `E` with `E (X j) = w j • X j` for natural weights `w`,

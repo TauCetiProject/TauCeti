@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.Cohomology.Fibration.Disk
 public import TauCeti.AlgebraicTopology.Cohomology.WeakHomotopyEquivalence
 public import TauCeti.AlgebraicTopology.Singular.Fibration.CellFiber
 public import TauCeti.AlgebraicTopology.Cohomology.Fibration.SkeletonPair
+import TauCeti.Topology.CWComplex.Classical.Zero
 
 /-!
 # The first page of the cohomological Serre spectral sequence
@@ -71,6 +72,8 @@ treated here.
   (`TauCeti.TopCat.preimageSkeletonPairSingularCohomologyIsoPi_hom_coefficient_naturality`).
 * `TauCeti.TopCat.serreCohomologySpectralSequenceFirstPageXIsoPi`: the object `E₁^{n,q}` of the
   first page of the cohomological Serre spectral sequence is `∏ⱼ Hq(Fⱼ)`.
+* `TauCeti.TopCat.fiberIsoPreimageSkeletonLTOne`: over a CW complex with a single zero-cell, the
+  fibre over it is the first stage `p⁻¹(skeletonLT C 1)` of the filtration.
 
 ## References
 
@@ -361,6 +364,34 @@ lemma serreCohomologySpectralSequenceFirstPageXIsoPi_hom_π (n q : ℕ) (s t : �
         TopPair.singularCohomologyMap (cellDiskPullbackPairMap p C n j) (q + n) ≫
         (cellDiskPullbackPairSingularCohomologyIso hp R k M n q j).inv := by
   simp [serreCohomologySpectralSequenceFirstPageXIsoPi]
+
+/-! ### The fibre over a single zero-cell -/
+
+section ZeroCell
+
+variable {C : Set B} [CWComplex C] [Subsingleton (cell C 0)]
+
+variable (p) in
+omit hp in
+/-- **The fibre over the only zero-cell is the first stage of the filtration.** If a CW complex `C`
+in the base of `p : E ⟶ B` has a single zero-cell `j`, then its zero-skeleton is the point `χⱼ(0)`,
+and the fibre of `p` over it is `p⁻¹(skeletonLT C 1)`. -/
+def fiberIsoPreimageSkeletonLTOne (j : cell C 0) :
+    p.fiber (map 0 j 0) ≅
+      _root_.TopCat.of (p ⁻¹' (skeletonLT C ((1 : ℕ) : ℕ∞) : Set B) : Set E) :=
+  _root_.TopCat.isoOfHomeo <| Homeomorph.setCongr <| by
+    rw [Nat.cast_one, skeletonLT_one_eq_singleton j]
+
+variable (p) in
+omit hp in
+/-- The identification of the fibre over the only zero-cell with the first stage of the filtration
+is the identity on the points of `E`. -/
+@[simp]
+lemma coe_fiberIsoPreimageSkeletonLTOne_hom_apply (j : cell C 0) (x : p.fiber (map 0 j 0)) :
+    ((fiberIsoPreimageSkeletonLTOne p j).hom x : E) = x.val :=
+  (rfl)
+
+end ZeroCell
 
 end TopCat
 

@@ -36,6 +36,8 @@ The action on `G` can be given by a homomorphism `β : Γ →* MulAut G` instead
   kernel as on `G`.
 * `MonoidHom.pointsMulEquiv_pointsAction_diagonalizableAction`: the action on points is the dual
   action on homomorphisms.
+* `MonoidHom.diagonalizableAction_hom_comp_mapDomain_iff`: over a nontrivial ring, a homomorphism of
+  character groups is equivariant exactly when the induced homomorphism of Hopf algebras is.
 
 ## References
 
@@ -142,5 +144,20 @@ theorem diagonalizableAction_hom_comp_mapDomain {β' : Γ' →* MulAut G'} {f : 
         (β.diagonalizableAction R γ).asIso.hom := by
   ext g
   simp [h]
+
+variable {β} {R} in
+/-- Over a nontrivial ring, `R[f] : R[G'] → R[G]` intertwines the actions of `γ'` and `γ` exactly
+when `f : G' →* G` intertwines `β' γ'` with `β γ`. -/
+theorem diagonalizableAction_hom_comp_mapDomain_iff [Nontrivial R] {β' : Γ' →* MulAut G'}
+    {f : G' →* G} {γ : Γ} {γ' : Γ'} :
+    (β'.diagonalizableAction R γ').asIso.hom ≫
+          _root_.CommHopfAlgCat.ofHom (MonoidAlgebra.mapDomainBialgHom R f) =
+        _root_.CommHopfAlgCat.ofHom (MonoidAlgebra.mapDomainBialgHom R f) ≫
+          (β.diagonalizableAction R γ).asIso.hom ↔
+      ∀ g, f (β' γ' g) = β γ (f g) := by
+  refine ⟨fun h g ↦ ?_, diagonalizableAction_hom_comp_mapDomain R⟩
+  have hg := DFunLike.congr_fun (congrArg _root_.CommHopfAlgCat.Hom.hom h)
+    (MonoidAlgebra.single g 1)
+  exact MonoidAlgebra.single_left_injective (one_ne_zero (α := R)) (by simpa using hg)
 
 end MonoidHom

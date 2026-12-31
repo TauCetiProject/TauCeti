@@ -15,7 +15,7 @@ import TauCeti.LinearAlgebra.End.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.RingTheory.Kaehler.DeRham.Cartier.Euler
 import TauCeti.RingTheory.Kaehler.DeRham.Coordinates
-import TauCeti.RingTheory.Kaehler.DeRham.Polynomial.Basic
+import TauCeti.RingTheory.Kaehler.DeRham.Polynomial.LieDerivative
 import TauCeti.RingTheory.Kaehler.MvPolynomial
 
 /-!
@@ -95,11 +95,6 @@ private noncomputable abbrev eulerOp (i : σ) :
     Module.End A (ExteriorAlgebra (MvPolynomial σ A) Ω[MvPolynomial σ A⁄A]) :=
   (euler i).deRhamLieDeriv (euler i).D_apply_algebraMap_eq_zero
 
-private theorem deRhamLieDeriv_euler (i : σ) :
-    (euler (A := A) i).deRhamLieDeriv (euler i).D_apply_algebraMap_eq_zero =
-      eulerLie (mvPolynomialBasis A σ) X i := by
-  rw [eulerLie_def, KaehlerDifferential.dualDerivation_mvPolynomialBasis]
-
 /-! ### The monomial basis and weights -/
 
 section Basis
@@ -113,10 +108,11 @@ private def weight (x : (σ →₀ ℕ) × Finset σ) (i : σ) : ℕ :=
 
 private theorem eulerOp_formBasis (i : σ) (x : (σ →₀ ℕ) × Finset σ) :
     eulerOp i (mvPolynomialFormBasis A σ x) = (weight x i : A) • mvPolynomialFormBasis A σ x := by
-  rw [mvPolynomialFormBasis_apply, Derivation.deRhamLieDeriv_smul, deRhamLieDeriv_euler,
-    eulerLie_basis (fun k ↦ (mvPolynomialBasis_apply A σ k).symm), smul_apply, smul_eq_mul,
-    X_mul_pderiv_monomial]
-  split_ifs <;> simp [weight, *, add_smul, mul_smul, Nat.cast_smul_eq_nsmul]
+  rw [deRhamLieDeriv_mvPolynomialFormBasis (w := Pi.single i 1) fun j ↦ by
+      rw [smul_apply, pderiv_X, smul_eq_mul]
+      obtain rfl | h := eq_or_ne j i <;> simp [*],
+    ← Nat.cast_smul_eq_nsmul A, Finsupp.weight_single_index, smul_eq_mul, mul_one,
+    Finset.sum_pi_single', weight]
 
 private theorem eulerOp_pow_formBasis (i : σ) (n : ℕ) (x : (σ →₀ ℕ) × Finset σ) :
     (eulerOp i ^ n) (mvPolynomialFormBasis A σ x) =
@@ -141,13 +137,15 @@ omit hp in
 private theorem extDeriv_proj (i : σ)
     (z : ExteriorAlgebra (MvPolynomial σ A) Ω[MvPolynomial σ A⁄A]) :
     extDeriv A (MvPolynomial σ A) (proj p i z) = proj p i (extDeriv A (MvPolynomial σ A) z) := by
-  simp [proj, extDeriv_deRhamLieDeriv_pow]
+  have hc := Function.Commute.iterate_right
+    ((euler (A := A) i).extDeriv_deRhamLieDeriv (euler i).D_apply_algebraMap_eq_zero) (p - 1)
+  simp [proj, eulerOp, pow_apply_eq_iterate, hc z]
 
 /-- On a closed form `z`, `z - proj p i z = Lᵢ ^ (p - 1) z` is exact, by the Cartan formula. -/
 private theorem sub_proj_mem_range {z : ExteriorAlgebra (MvPolynomial σ A) Ω[MvPolynomial σ A⁄A]}
     (hz : extDeriv A (MvPolynomial σ A) z = 0) (i : σ) :
     z - proj p i z ∈ LinearMap.range (extDeriv A (MvPolynomial σ A)) := by
-  simpa [proj] using deRhamLieDeriv_pow_sub_one_mem_range (euler i) (p := p) hz
+  simpa [proj] using Derivation.deRhamLieDeriv_pow_sub_one_mem_range (euler i) (p := p) hz
 
 variable [LinearOrder σ]
 

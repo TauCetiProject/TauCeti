@@ -8,13 +8,11 @@ module
 public import Mathlib.RingTheory.FiniteType
 public import Mathlib.RingTheory.Kaehler.Basic
 public import TauCeti.RingTheory.Derivation.Frobenius.Basic
-import Mathlib.Algebra.Algebra.Epi
 import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
-import Mathlib.RingTheory.Noetherian.Nilpotent
-import Mathlib.RingTheory.Unramified.Basic
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.RingTheory.Kaehler.DualDerivation
 import TauCeti.RingTheory.Kaehler.Finiteness
+import TauCeti.RingTheory.Unramified.Epi
 
 /-!
 # Differential generators generate over the Frobenius image
@@ -59,9 +57,9 @@ theorem eq_top_of_span_kaehlerD_eq_top
     rw [← KaehlerDifferential.span_range_derivation, eq_comm, Submodule.span_eq_bot]
     rintro _ ⟨a, rfl⟩
     exact congr($h a)
-  have hI : IsNilpotent (KaehlerDifferential.ideal B A) := by
-    rw [(KaehlerDifferential.ideal_fg B A).isNilpotent_iff_le_nilradical,
-      ← KaehlerDifferential.span_range_eq_ideal, Ideal.span_le]
+  have hsurj : Function.Surjective (algebraMap B A) := by
+    apply Algebra.FormallyUnramified.surjective_algebraMap_of_ideal_le_nilradical
+    rw [← KaehlerDifferential.span_range_eq_ideal, Ideal.span_le]
     rintro _ ⟨a, rfl⟩
     have hp0 : (p : A ⊗[B] A) = 0 := natCast_eq_zero_of_algebra (CharP.cast_eq_zero A p) _
     have ha : (1 : A) ⊗ₜ[B] (a ^ p) = (a ^ p) ⊗ₜ[B] 1 :=
@@ -69,15 +67,8 @@ theorem eq_top_of_span_kaehlerD_eq_top
     refine ⟨p, ?_⟩
     rw [TauCeti.sub_pow_eq_pow_sub_pow_of_natCast_mul_eq_zero hp (by rw [hp0, zero_mul])]
     simp [Algebra.TensorProduct.tmul_pow, ha]
-  have hepi : Algebra.IsEpi B A := by
-    refine (Algebra.isEpi_iff_forall_one_tmul_eq B A).2 fun a ↦ ?_
-    have h := Algebra.FormallyUnramified.ext (R := B) (A := A) _ hI
-      (g₁ := (Algebra.TensorProduct.includeRight : A →ₐ[B] A ⊗[B] A))
-      (g₂ := Algebra.TensorProduct.includeLeft) fun x ↦
-        Ideal.Quotient.eq.2 (KaehlerDifferential.one_smul_sub_smul_one_mem_ideal B x)
-    exact congr($h a)
   refine eq_top_iff.2 fun a _ ↦ ?_
-  obtain ⟨b, rfl⟩ := Algebra.isEpi_iff_surjective_algebraMap_of_finite.1 hepi a
+  obtain ⟨b, rfl⟩ := hsurj a
   exact b.property
 
 /-- **Differential generators generate over the Frobenius image.** If `A` is of finite type over

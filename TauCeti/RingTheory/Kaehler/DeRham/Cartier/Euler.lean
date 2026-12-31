@@ -29,9 +29,8 @@ shared by the Cartier isomorphism in coordinates
 
 ## Main results
 
-* `TauCeti.KaehlerDeRham.extDeriv_deRhamLieDeriv_pow`,
-  `TauCeti.KaehlerDeRham.deRhamLieDeriv_pow_succ_mem_range`: powers of any de Rham Lie derivative
-  commute with `d` and send closed forms to exact forms.
+* `eulerLie_algebraMap`, `eulerLie_smul`, `eulerLie_mul` and `extDeriv_eulerLie`:
+  action on scalars and products and commutation with the exterior differential.
 * `TauCeti.KaehlerDeRham.eulerLie_basis`: `eulerLie b s i` acts on `b.ExteriorAlgebra S` by the
   indicator of `i ∈ S`.
 * `TauCeti.KaehlerDeRham.cartierLift_basis`: the local lift on any wedge basis element.
@@ -44,43 +43,6 @@ public section
 open KaehlerDifferential CliffordAlgebra Finset
 
 namespace TauCeti.KaehlerDeRham
-
-section CartanHomotopy
-
-variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
-
-/-- Every power of a de Rham Lie derivative commutes with `extDeriv`. The derivation need not be
-`R`-linear. -/
-theorem extDeriv_deRhamLieDeriv_pow {k : Type*} [CommRing k] [Algebra k A] (D : Derivation k A A)
-    (hD : ∀ r : R, KaehlerDifferential.D R A (D (algebraMap R A r)) = 0) (n : ℕ)
-    (z : ExteriorAlgebra A Ω[A⁄R]) :
-    extDeriv R A ((D.deRhamLieDeriv hD ^ n) z) = (D.deRhamLieDeriv hD ^ n) (extDeriv R A z) := by
-  rw [pow_apply_eq_iterate, pow_apply_eq_iterate]
-  exact Function.Commute.iterate_right (D.extDeriv_deRhamLieDeriv hD) n z
-
-/-- By the Cartan homotopy formula, any positive power of the de Rham Lie derivative along an
-`R`-derivation sends a closed form to an exact form. -/
-theorem deRhamLieDeriv_pow_succ_mem_range (D : Derivation R A A) (n : ℕ)
-    {z : ExteriorAlgebra A Ω[A⁄R]} (hz : extDeriv R A z = 0) :
-    (D.deRhamLieDeriv D.D_apply_algebraMap_eq_zero ^ (n + 1)) z ∈
-      LinearMap.range (extDeriv R A) := by
-  refine ⟨(D.deRhamLieDeriv D.D_apply_algebraMap_eq_zero ^ n)
-    (contractLeft D.liftKaehlerDifferential z), ?_⟩
-  rw [extDeriv_deRhamLieDeriv_pow, pow_succ, mul_apply_eq_comp,
-    Derivation.deRhamLieDeriv_eq_extDeriv_contractLeft_add, hz, map_zero, add_zero]
-
-/-- For a prime `p`, the `(p - 1)`-st power of the de Rham Lie derivative along an `R`-derivation
-sends a closed form to an exact form. -/
-theorem deRhamLieDeriv_pow_sub_one_mem_range (D : Derivation R A A) {p : ℕ} [Fact p.Prime]
-    {z : ExteriorAlgebra A Ω[A⁄R]} (hz : extDeriv R A z = 0) :
-    (D.deRhamLieDeriv D.D_apply_algebraMap_eq_zero ^ (p - 1)) z ∈
-      LinearMap.range (extDeriv R A) := by
-  obtain ⟨n, hn⟩ : ∃ n, p - 1 = n + 1 :=
-    ⟨p - 2, by have := (Fact.out : p.Prime).two_le; omega⟩
-  rw [hn]
-  exact deRhamLieDeriv_pow_succ_mem_range D n hz
-
-end CartanHomotopy
 
 section EulerBasis
 
@@ -98,6 +60,31 @@ theorem eulerLie_def (i : ι) :
         (s i • b.dualDerivation i).D_apply_algebraMap_eq_zero :=
   (rfl)
 
+/-- The Euler operator acts on scalars by the Euler derivation. -/
+@[simp]
+theorem eulerLie_algebraMap (i : ι) (a : A) :
+    eulerLie b s i (algebraMap A (ExteriorAlgebra A Ω[A⁄R]) a) =
+      algebraMap A _ ((s i • b.dualDerivation i) a) := by
+  rw [eulerLie_def, Derivation.deRhamLieDeriv_algebraMap]
+
+/-- Leibniz rule for a scalar multiple. -/
+@[simp]
+theorem eulerLie_smul (i : ι) (a : A) (z : ExteriorAlgebra A Ω[A⁄R]) :
+    eulerLie b s i (a • z) =
+      (s i • b.dualDerivation i) a • z + a • eulerLie b s i z := by
+  rw [eulerLie_def, Derivation.deRhamLieDeriv_smul]
+
+/-- Leibniz rule on the exterior algebra. -/
+@[simp]
+theorem eulerLie_mul (i : ι) (x y : ExteriorAlgebra A Ω[A⁄R]) :
+    eulerLie b s i (x * y) = eulerLie b s i x * y + x * eulerLie b s i y := by
+  rw [eulerLie_def, Derivation.deRhamLieDeriv_mul]
+
+/-- Euler operators commute with the exterior differential. -/
+theorem extDeriv_eulerLie (i : ι) (z : ExteriorAlgebra A Ω[A⁄R]) :
+    extDeriv R A (eulerLie b s i z) = eulerLie b s i (extDeriv R A z) := by
+  rw [eulerLie_def, Derivation.extDeriv_deRhamLieDeriv]
+
 variable {b s} (hb : ∀ i, D R A (s i) = b i)
 
 include hb in
@@ -110,28 +97,20 @@ theorem eulerLie_ι [DecidableEq ι] (i j : ι) :
   split_ifs with h <;> simp [h]
 
 include hb in
-/-- `eulerLie b s i` multiplies a product of coordinate differentials by the multiplicity of `i`. -/
-theorem eulerLie_list_prod [DecidableEq ι] (i : ι) (l : List ι) :
-    eulerLie b s i ((l.map fun j ↦ ExteriorAlgebra.ι A (b j)).prod) =
-      (l.count i : A) • (l.map fun j ↦ ExteriorAlgebra.ι A (b j)).prod := by
-  induction l with
-  | nil => simp [eulerLie_def]
-  | cons j l ih =>
-    rw [List.map_cons, List.prod_cons, eulerLie_def, Derivation.deRhamLieDeriv_mul, ← eulerLie_def,
-      ih, eulerLie_ι hb, List.count_cons]
-    simp only [smul_mul_assoc, mul_smul_comm, ← add_smul, beq_iff_eq]
-    congr 1
-    split_ifs <;> simp [add_comm]
-
-include hb in
 /-- `eulerLie b s i` acts on the wedge basis element `b.ExteriorAlgebra S` by `1` if `i ∈ S` and
 `0` otherwise. -/
 theorem eulerLie_basis [LinearOrder ι] (i : ι) (S : Finset ι) :
     eulerLie b s i (b.ExteriorAlgebra S) = (if i ∈ S then 1 else 0 : A) • b.ExteriorAlgebra S := by
-  rw [b.exteriorAlgebra_eq_prod_map_sort, List.map_map, Function.comp_def, eulerLie_list_prod hb,
-    ← Multiset.coe_count, Finset.sort_eq, Multiset.count_eq_of_nodup S.nodup]
-  simp only [Finset.mem_val]
-  split_ifs <;> simp
+  have hE (j : ι) : (s i • b.dualDerivation i) (s j) = (Pi.single i 1 : ι → R) j • s j := by
+    rw [smul_apply, b.dualDerivation_apply_of_kaehlerD_eq hb, Pi.single_apply]
+    split_ifs with h <;> simp [h]
+  have hsum : (S.sort.map (Pi.single i 1 : ι → R)).sum = if i ∈ S then 1 else 0 := by
+    rw [← Finset.sort_val, Multiset.sum_map_sort, ← Finset.sum_eq_multiset_sum,
+      Finset.sum_pi_single']
+  rw [b.exteriorAlgebra_eq_prod_map_sort, List.map_map, Function.comp_def, eulerLie_def]
+  simp_rw [← hb]
+  rw [Derivation.deRhamLieDeriv_prod_ι_D hE, hsum]
+  split <;> simp
 
 end EulerBasis
 
@@ -175,14 +154,15 @@ include hb in
 /-- The forms `(∏ i ∈ S, s i ^ (p - 1)) ds_S` are closed. -/
 theorem cartierForm_mem_cycles (S : Finset ι) :
     cartierForm b s p S ∈ (isDGAlgebra R A).cycles := by
-  rw [cartierForm_eq_prod]
-  refine Subalgebra.list_prod_mem _ fun ω hω ↦ ?_
-  obtain ⟨j, -, rfl⟩ := List.mem_map.1 hω
-  rw [← hb j]
-  exact pow_smul_ι_D_mem_cycles (s j) (p - 1)
+  have h := prod_pow_smul_prod_ι_D_mem_cycles (R := R) (S.sort.map s) (p - 1)
+  have hs : (S.sort.map s).prod = ∏ j ∈ S, s j := by
+    rw [← Finset.sort_val, Multiset.prod_map_sort, Finset.prod_eq_multiset_prod]
+  simpa only [hs, Finset.prod_pow, cartierForm_def, b.exteriorAlgebra_eq_prod_map_sort,
+    List.map_map, Function.comp_def, hb] using h
 
 variable (b s p) in
 /-- The local Cartier lift sends a wedge basis element to its Cartier form. -/
+@[simp]
 theorem cartierLift_basis [Fact p.Prime] [CharP A p] (S : Finset ι) :
     cartierLift p b s (b.ExteriorAlgebra S) = cartierForm b s p S := by
   rw [cartierForm_eq_prod, b.exteriorAlgebra_eq_prod_map_sort, map_list_prod, List.map_map,

@@ -11,7 +11,7 @@ public import TauCeti.FieldTheory.Kummer.Character
 import Mathlib.FieldTheory.Galois.Abelian
 import TauCeti.Algebra.Algebra.Equiv
 import TauCeti.Algebra.Group.Subgroup.ZPowers
-import TauCeti.FieldTheory.Galois.Cyclic
+import TauCeti.FieldTheory.Galois.Cyclic.Basic
 import TauCeti.FieldTheory.Galois.Hilbert90
 import TauCeti.FieldTheory.Galois.Trace
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs

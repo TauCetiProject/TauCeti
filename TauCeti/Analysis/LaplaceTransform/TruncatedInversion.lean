@@ -13,13 +13,15 @@ import Mathlib.Analysis.SpecialFunctions.Exp
 
 Symmetric vertical truncations reduce to symmetric Fourier truncations of the damped input.
 The normalization is the one used in Montgomery–Vaughan, *Multiplicative Number Theory I*, §5.1;
-the reduction follows Sneiderman's `PrimeNumberTheoremAnd/LaplaceInversion.lean`.
+the reduction follows Sneiderman's `PrimeNumberTheoremAnd/LaplaceInversion.lean`. Consequently any
+pointwise convergence theorem for truncated Fourier inversion transfers to the truncated inverse
+Laplace integrals.
 -/
 
 public section
 
-open Complex MeasureTheory Real
-open scoped FourierTransform
+open Complex Filter MeasureTheory Real
+open scoped FourierTransform Topology
 
 namespace TauCeti
 
@@ -59,5 +61,16 @@ theorem intervalIntegral_bilateralLaplace_eq_fourier (g : ℝ → E) (c x T : �
   simp_rw [hint, intervalIntegral.integral_smul]
   rw [smul_comm, one_div, intervalIntegral.inv_smul_integral_comp_div
     (f := fun t ↦ 𝐞 (t * x) • 𝓕 (fun u : ℝ ↦ Real.exp (-c * u) • g u) t), neg_div]
+
+/-- If truncated Fourier inversion of `u ↦ e^{-cu} g(u)` at `x` converges to `l`, then the
+symmetric truncations of the inverse two-sided Laplace integral of `g` on the line `Re s = c`
+converge at `x` to `e^{cx} l`. -/
+theorem tendsto_truncated_laplaceInv_of_tendsto_fourierInv {g : ℝ → E} {c x : ℝ} {l : E}
+    (h : Tendsto (fun T : ℝ ↦ ∫ t in -T..T,
+      𝐞 (t * x) • 𝓕 (fun u : ℝ ↦ Real.exp (-c * u) • g u) t) atTop (𝓝 l)) :
+    Tendsto (fun T : ℝ ↦ (1 / (2 * π)) • ∫ y in -T..T, Complex.exp ((c + y * I) * x) •
+      (∫ u : ℝ, Complex.exp (-(c + y * I) * u) • g u)) atTop (𝓝 (Real.exp (c * x) • l)) :=
+  ((h.comp (tendsto_id.atTop_div_const (by positivity : (0 : ℝ) < 2 * π))).const_smul
+    (Real.exp (c * x))).congr fun T ↦ (intervalIntegral_bilateralLaplace_eq_fourier g c x T).symm
 
 end TauCeti
