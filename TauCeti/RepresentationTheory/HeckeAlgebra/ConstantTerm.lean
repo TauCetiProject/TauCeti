@@ -16,9 +16,10 @@ import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 Let `K` and `H` be subgroups of a group `G`, and let `f` be a Hecke function of level `K` with
 values in a commutative semiring `A`. The *constant term* of `f` along `H` at `g : G` is the finite
-sum `∑ f(g n)` over `n ∈ H ⧸ (K ∩ H)`. This file reduces linear relations between constant terms of
-`f` to relations between constant terms of `G`-invariant kernels `κ` on `G ⧸ K` with values in
-`ℝ≥0∞`, that is, sums of `κ(x₀, g x)` over the `H`-orbit of the base point `x₀`.
+sum `∑ f(g n)` over `n ∈ H ⧸ (K ∩ H)`. This file reduces a relation `a S(g) = b S(g')` with natural
+coefficients between two constant terms of `f` to the same relation for all `G`-invariant kernels
+`κ` on `G ⧸ K` with values in `ℝ≥0∞`, whose constant terms are the sums of `κ(x₀, g x)` over the
+`H`-orbit of the base point `x₀`.
 
 The point is that the values of `f` are arbitrary, while sums in `ℝ≥0∞` can be compared by
 analytic means. For each value `c` of `f`, the indicator function of `f(x⁻¹ y) = c` is an invariant
