@@ -440,8 +440,9 @@ private theorem exists_isSliding_id_start {φ : PartialDiffeomorph I 𝓘(ℝ, P
 in the domain of a foliation chart: every time interval of radius `δ` is mapped into the domain of
 one foliation chart. -/
 private theorem exists_pos_forall_isFoliationChart [FiniteDimensional ℝ E]
-    [BoundarylessManifold I M] [FiniteDimensional ℝ P] [FiniteDimensional ℝ Q] (hP : finrank ℝ P = k)
-    (hPQ : finrank ℝ P + finrank ℝ Q = finrank ℝ E) (hγ : ContinuousOn γ (Icc 0 1)) :
+    [BoundarylessManifold I M] [FiniteDimensional ℝ P] [FiniteDimensional ℝ Q]
+    (hP : finrank ℝ P = k) (hPQ : finrank ℝ P + finrank ℝ Q = finrank ℝ E)
+    (hγ : ContinuousOn γ (Icc 0 1)) :
     ∃ δ > 0, ∀ σ ∈ Icc (0 : ℝ) 1, ∃ φ : PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) 1,
       F.IsFoliationChart φ ∧ ∀ u ∈ Icc (0 : ℝ) 1, |u - σ| < δ → γ u ∈ φ.source := by
   choose φ _ hφ hφγ _ _ using fun t : ℝ ↦
