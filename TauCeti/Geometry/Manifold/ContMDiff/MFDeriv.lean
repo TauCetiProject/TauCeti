@@ -5,11 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Module.ContinuousInverse
 public import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 public import TauCeti.Analysis.Calculus.ContDiff.TendstoAt
+import TauCeti.Geometry.Manifold.ContMDiff.LeftInverse
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.VectorField.Regularity
+import TauCeti.Topology.VectorBundle.Coordinates
+import TauCeti.Topology.VectorBundle.Coordinates.Apply
 
 /-!
 # Regularity of differentials applied to sections and of derivatives in families
@@ -56,7 +60,9 @@ its regularity at a point also loses one derivative.
   between manifolds form a jointly `C^n` map when `n + 1 ≤ m`.
 
 Applying the differential of a `C^(n+1)` map to a `C^n` tangent section gives a `C^n`
-tangent field along the map (`ContMDiffAt.mfderiv_apply_sectionAlong`).
+tangent field along the map (`ContMDiffAt.mfderiv_apply_sectionAlong`). Conversely, where the
+differential has a continuous linear left inverse, the regularity of a tangent field can be tested
+on its image (`ContMDiffAt.sectionAlong_of_mfderiv`).
 
 ## Formal sources
 
@@ -124,6 +130,40 @@ theorem ContMDiff.mfderiv_apply_sectionAlong (hf : ContMDiff I J m f)
     ContMDiff IP (J.prod 𝓘(𝕜, F)) n
       (fun y ↦ Bundle.TotalSpace.mk' F (f (b y)) (mfderiv I J f (b y) (s y))) :=
   fun x ↦ (hf (b x)).mfderiv_apply_sectionAlong (hs x) hnm
+
+/-- A tangent field `s` along a `C^n` map `b` is `C^n` at `x` if its image under the differential
+of a map `f` that is `C^m` at `b x` is, provided `n + 1 ≤ m` and the differential of `f` at `b x`
+has a continuous linear left inverse. For `b = id` this is a statement about vector fields. It is a
+converse of `ContMDiffAt.mfderiv_apply_sectionAlong`. -/
+theorem ContMDiffAt.sectionAlong_of_mfderiv [CompleteSpace E] (hf : ContMDiffAt I J m f (b x))
+    (hb : ContMDiffAt IP I n b x) (hnm : n + 1 ≤ m) (hinj : (mfderiv I J f (b x)).HasLeftInverse)
+    (hs : ContMDiffAt IP J.tangent n
+      (fun y ↦ (⟨f (b y), mfderiv I J f (b y) (s y)⟩ : TangentBundle J N)) x) :
+    ContMDiffAt IP I.tangent n (fun y ↦ (⟨b y, s y⟩ : TangentBundle I M)) x := by
+  -- In tangent-bundle charts, the differential is a smooth family of split injections.
+  have hA := (hf.mfderiv_const hnm).comp x hb
+  have hx := FiberBundle.mem_baseSet_trivializationAt' (F := E) (E := TangentSpace I) (b x)
+  have hy := FiberBundle.mem_baseSet_trivializationAt' (F := F) (E := TangentSpace J) (f (b x))
+  have hleft : (inTangentCoordinates I J id f (mfderiv I J f) (b x) (b x)).HasLeftInverse :=
+    (ContinuousLinearMap.hasLeftInverse_inCoordinates_iff hx hy).2 hinj
+  refine Bundle.contMDiffAt_totalSpace_iff.mpr ⟨hb, ?_⟩
+  apply ContMDiffAt.of_clm_apply
+    (A := inTangentCoordinates I J id f (mfderiv I J f) (b x) ∘ b)
+    (hA := hA) (h := hleft)
+  refine (Bundle.contMDiffAt_totalSpace_iff.mp hs).2.congr_of_eventuallyEq ?_
+  have hsrc := hb.continuousAt.preimage_mem_nhds
+    ((trivializationAt E (TangentSpace I) (b x)).open_baseSet.mem_nhds hx)
+  have htgt := (hf.continuousAt.comp hb.continuousAt).preimage_mem_nhds
+    ((trivializationAt F (TangentSpace J) (f (b x))).open_baseSet.mem_nhds hy)
+  -- Applying the coordinate differential to the source coordinates gives the target coordinates.
+  filter_upwards [hsrc, htgt] with y hy₁ hy₂
+  rw [Set.mem_preimage] at hy₁
+  rw [Set.mem_preimage, Function.comp_apply] at hy₂
+  have h := ContinuousLinearMap.inCoordinates_apply_continuousLinearMapAt
+    (F' := F) (W := (TangentSpace J : N → Type _)) (y₀ := f (b x)) hy₁
+    (mfderiv I J f (b y)) (s y)
+  rwa [Bundle.Trivialization.continuousLinearMapAt_apply_of_mem 𝕜 _ hy₁,
+    Bundle.Trivialization.continuousLinearMapAt_apply_of_mem 𝕜 _ hy₂] at h
 
 end SectionAlong
 
