@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Centralizer.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.UnipotentRadical
 public import TauCeti.Algebra.AlgebraicGroup.Solvable.MaximalTorus
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Character
+import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Restriction
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Kernel
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
@@ -126,47 +127,42 @@ theorem mem_centralizerPointsSubgroup_of_conjugate_eq_self_of_mem_quotientPoints
   have hq : Function.Surjective q := Bialgebra.Quotient.mkBialgHom_surjective (R := k) B.toIdeal
   let πB : Q →ₐc[k] MonoidAlgebra k X := Bialgebra.Quotient.liftBialgHom B.toIdeal π
     fun x hx ↦ (HopfIdeal.mem_kerOfSurjective π hπ).mp (hBπ hx)
-  have hπq (y : H) : πB (q y) = π y := by
-    rw [Bialgebra.Quotient.mkBialgHom_apply]
+  have hπq : πB.comp q = π := BialgHom.ext fun y ↦ by
+    rw [BialgHom.comp_apply, Bialgebra.Quotient.mkBialgHom_apply]
     exact Bialgebra.Quotient.liftBialgHom_mk B.toIdeal π _ y
-  have hπB : Function.Surjective πB := .of_comp (g := q) (by simpa only [Function.comp_def, hπq])
+  have hπB : Function.Surjective πB := by
+    rw [← hπq, BialgHom.coe_comp] at hπ
+    exact hπ.of_comp
   obtain ⟨m, hmn⟩ := hnB
   obtain rfl : BialgHom.mapDomain q m = n := by
     rw [← hmn, CommHopfAlgCat.coe_quotientPointsHom, CommHopfAlgCat.hom_mkQuotient]
-  lift BialgHom.mapDomain q m to π.normalizerPoints hπ using
-    (mem_normalizerPoints ..).mpr hnπ with g hgm
-  have hg := normalizerCharacterHom_comp π hπ g⁻¹
-  rw [InvMemClass.coe_inv, inv_inv, hgm] at hg
-  rw [hgm]
-  refine (CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker ..).mpr <|
-    (centralizerHopfIdeal_le_ker_iff_comp_pointConjugationAlgHom_eq _ _).mpr
-      (AlgHom.ext fun x ↦ ?_)
-  -- Replace `x` by a function `y` with the same restriction to `D(X)`, whose restriction to `B` is
-  -- a class function.
+  -- As a point of `B`, the point `m` normalizes `D(X)`.
+  have hm : m ∈ πB.normalizerPoints hπB := by
+    have hker : HopfIdeal.kerOfSurjective π hπ =
+        (HopfIdeal.kerOfSurjective πB hπB).comapOfSurjective q hq := by
+      ext y
+      rw [HopfIdeal.mem_comapOfSurjective, HopfIdeal.mem_kerOfSurjective,
+        HopfIdeal.mem_kerOfSurjective, ← BialgHom.comp_apply, hπq]
+    rw [hker, BialgHom.mapDomain_apply, HopfIdeal.conjugate_comapOfSurjective] at hnπ
+    exact (mem_normalizerPoints ..).mpr ((HopfIdeal.comapOfSurjective_eq_comapOfSurjective_iff ..).mp hnπ)
+  -- Every function on `D(X)` is the restriction of a class function on `B`, so `m` acts trivially.
   have hspan : DiagonalizableGroup.groupLikeSpannedProperty k
       (FiniteTypeCommHopfAlgCat.quotient Q (HopfIdeal.kerOfSurjective πB hπB)) :=
     (DiagonalizableGroup.groupLikeSpannedProperty_iff k _).mpr <|
       (Subcoalgebra.groupLikeSetSpan_eq_top_iff_of_coalgEquiv
         (HopfIdeal.kerLiftBialgEquiv πB hπB).toCoalgEquiv).mpr
           (MonoidAlgebra.groupLikeSetSpan_eq_top k X)
-  obtain ⟨c, hc, hcx⟩ :=
-    HopfIdeal.exists_mem_classFunctions_sub_mem_of_groupLikeSpanned hspan (q x)
-  rw [HopfIdeal.mem_kerOfSurjective, map_sub, hπq, sub_eq_zero] at hcx
-  obtain ⟨y, rfl⟩ := hq c
-  have hgz (z : H) : π (HopfAlgebra.pointConjugationAlgHom (BialgHom.mapDomain q m) z) =
-      MonoidAlgebra.domCongr k k (normalizerCharacterHom π hπ g⁻¹) (π z) := by
-    simpa only [AlgHom.comp_apply, BialgHom.coe_toAlgHom, AlgEquiv.coe_toAlgHom] using
-      DFunLike.congr_fun hg z
-  have hm : q (HopfAlgebra.pointConjugationAlgHom (BialgHom.mapDomain q m) y) =
-      HopfAlgebra.pointConjugationAlgHom m (q y) := by
-    simpa only [AlgHom.comp_apply, BialgHom.coe_toAlgHom] using
-      DFunLike.congr_fun (comp_pointConjugationAlgHom_mapDomain q m) y
-  -- Conjugation by `n` acts on `D(X)` through its characters, and fixes the restriction of `y`.
-  rw [AlgHom.comp_apply, BialgHom.coe_toAlgHom]
-  calc π (HopfAlgebra.pointConjugationAlgHom (BialgHom.mapDomain q m) x)
-      = π (HopfAlgebra.pointConjugationAlgHom (BialgHom.mapDomain q m) y) := by
-        rw [hgz, hgz, ← hπq y, hcx]
-    _ = πB (HopfAlgebra.pointConjugationAlgHom m (q y)) := by rw [← hm, hπq]
-    _ = π x := by rw [HopfAlgebra.pointConjugationAlgHom_apply_of_mem_classFunctions hc, hcx]
+  have hw : normalizerCharacterHom πB hπB ⟨m, hm⟩ = 1 := by
+    ext x
+    obtain ⟨y, hy⟩ := hπB (MonoidAlgebra.single x 1)
+    obtain ⟨c, hc, hcy⟩ := HopfIdeal.exists_mem_classFunctions_sub_mem_of_groupLikeSpanned hspan y
+    rw [HopfIdeal.mem_kerOfSurjective, map_sub, sub_eq_zero, hy] at hcy
+    have h := mem_weylInvariants_iff.mp (map_mem_weylInvariants πB hπB hc) _
+      ((mem_weylGroup_iff_exists_normalizerCharacterHom_eq ..).mpr ⟨⟨m, hm⟩, rfl⟩)
+    rw [hcy, MonoidAlgebra.domCongr_single] at h
+    exact MonoidAlgebra.of_injective h
+  rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker, ← hπq]
+  exact centralizerHopfIdeal_comp_le_ker πB q
+    ((normalizerCharacterHom_eq_one_iff_centralizerHopfIdeal_le_ker πB hπB _).mp hw)
 
 end BialgHom
