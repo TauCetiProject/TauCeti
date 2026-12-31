@@ -151,62 +151,49 @@ variable {K : Type*} [DivisionRing K] [CharZero K]
 /-- Raising the lower index of `C(r + t, r)` by one multiplies it by `t / (r + 1)`. -/
 theorem cast_add_choose_add_one (r t : ℕ) :
     ((r + t).choose (r + 1) : K) = (r + t).choose r * t / (r + 1) := by
-  -- Every term is a natural cast, so the identity is the cast of the one in `ℚ`.
-  have h : ((r + t).choose (r + 1) : ℚ) = (r + t).choose r * t / (r + 1) := by
-    rw [eq_div_iff (cast_add_one_ne_zero r)]
-    have h := cast_choose_mul_sub (R := ℚ) (r + t) r
-    push_cast at h
-    linear_combination -h
-  have hK := congrArg (Rat.cast : ℚ → K) h
-  push_cast at hK
-  exact hK
+  rw [eq_div_iff (cast_add_one_ne_zero r)]
+  have h := choose_succ_right_eq (r + t) r
+  rw [Nat.add_sub_cancel_left] at h
+  exact_mod_cast congrArg (Nat.cast : ℕ → K) h
 
 /-- Raising the lower index of `C(r + t, r)` by two multiplies it by
 `t (t - 1) / ((r + 1) (r + 2))`. -/
 theorem cast_add_choose_add_two (r t : ℕ) :
     ((r + t).choose (r + 2) : K) = (r + t).choose r * t * (t - 1) / ((r + 1) * (r + 2)) := by
-  -- Every term is a natural cast, so the identity is the cast of the one in `ℚ`.
-  have h : ((r + t).choose (r + 2) : ℚ) =
-      (r + t).choose r * t * (t - 1) / ((r + 1) * (r + 2)) := by
-    rw [eq_div_iff (by positivity)]
-    have h1 := cast_choose_mul_sub (R := ℚ) (r + t) r
-    have h2 := cast_choose_mul_sub (R := ℚ) (r + t) (r + 1)
+  rw [eq_div_iff (by exact_mod_cast (Nat.mul_pos r.succ_pos (r + 1).succ_pos).ne')]
+  -- Without the division, the identity is the cast of one between integers.
+  have h : ((r + t).choose (r + 2) : ℤ) * ((r + 1) * (r + 2)) =
+      (r + t).choose r * t * (t - 1) := by
+    have h1 := cast_choose_mul_sub (R := ℤ) (r + t) r
+    have h2 := cast_choose_mul_sub (R := ℤ) (r + t) (r + 1)
     push_cast at h1 h2
-    linear_combination -((r : ℚ) + 1) * h2 - ((t : ℚ) - 1) * h1
-  exact_mod_cast congrArg (Rat.cast : ℚ → K) h
+    linear_combination -((r : ℤ) + 1) * h2 - ((t : ℤ) - 1) * h1
+  exact_mod_cast congrArg (Int.cast : ℤ → K) h
 
 /-- Lowering the lower index of `C(r + t, r)` by one, for `1 ≤ r`, multiplies it by
 `r / (t + 1)`. -/
 theorem cast_add_choose_sub_one {r : ℕ} (hr : 1 ≤ r) (t : ℕ) :
     ((r + t).choose (r - 1) : K) = (r + t).choose r * r / (t + 1) := by
-  -- Every term is a natural cast, so the identity is the cast of the one in `ℚ`.
-  have h : ((r + t).choose (r - 1) : ℚ) = (r + t).choose r * r / (t + 1) := by
-    rw [eq_div_iff (cast_add_one_ne_zero t)]
-    have h := cast_choose_mul_sub (R := ℚ) (r + t) (r - 1)
-    rw [Nat.sub_add_cancel hr, cast_sub hr] at h
-    push_cast at h
-    linear_combination h
-  have hK := congrArg (Rat.cast : ℚ → K) h
-  push_cast at hK
-  exact hK
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hr
+  rw [Nat.add_sub_cancel, eq_div_iff (cast_add_one_ne_zero t), cast_succ]
+  exact (cast_choose_succ_mul m t).symm
 
 /-- Lowering the lower index of `C(r + t, r)` by two, for `2 ≤ r`, multiplies it by
 `r (r - 1) / ((t + 1) (t + 2))`. -/
 theorem cast_add_choose_sub_two {r : ℕ} (hr : 2 ≤ r) (t : ℕ) :
     ((r + t).choose (r - 2) : K) = (r + t).choose r * r * (r - 1) / ((t + 1) * (t + 2)) := by
-  -- Every term is a natural cast, so the identity is the cast of the one in `ℚ`.
-  have h : ((r + t).choose (r - 2) : ℚ) =
-      (r + t).choose r * r * (r - 1) / ((t + 1) * (t + 2)) := by
-    rw [eq_div_iff (by positivity)]
-    have h1 := cast_choose_mul_sub (R := ℚ) (r + t) (r - 1)
-    have h2 := cast_choose_mul_sub (R := ℚ) (r + t) (r - 2)
-    rw [Nat.sub_add_cancel (by omega : 1 ≤ r), cast_sub (by omega : 1 ≤ r)] at h1
-    rw [show r - 2 + 1 = r - 1 by omega, cast_sub hr] at h2
-    push_cast at h1 h2
-    linear_combination ((t : ℚ) + 1) * h2 + ((r : ℚ) - 1) * h1
-  have hK := congrArg (Rat.cast : ℚ → K) h
-  push_cast [Nat.cast_sub (by omega : 1 ≤ r)] at hK
-  exact_mod_cast hK
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hr
+  rw [Nat.add_sub_cancel,
+    eq_div_iff (by exact_mod_cast (Nat.mul_pos t.succ_pos (t + 1).succ_pos).ne')]
+  -- Without the division, the identity is the cast of one between integers.
+  have h : ((m + 2 + t).choose m : ℤ) * ((t + 1) * (t + 2)) =
+      (m + 2 + t).choose (m + 2) * (m + 2 : ℕ) * ((m + 2 : ℕ) - 1) := by
+    have h1 := cast_choose_succ_mul (R := ℤ) (m + 1) t
+    have h2 := cast_choose_succ_mul (R := ℤ) m (t + 1)
+    rw [show m + 1 + (t + 1) = m + 2 + t by omega] at h2
+    push_cast at h1 h2 ⊢
+    linear_combination -((t : ℤ) + 1) * h2 - ((m : ℤ) + 1) * h1
+  exact_mod_cast congrArg (Int.cast : ℤ → K) h
 
 end DivisionRing
 

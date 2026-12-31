@@ -10,7 +10,7 @@ import Mathlib.Data.Nat.Choose.Cast
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
-import TauCeti.Data.Finset.PowersetSmallSum
+import TauCeti.Algebra.BigOperators.Finset.Powerset
 import TauCeti.Data.Nat.Choose.Cast
 
 /-!
@@ -42,7 +42,8 @@ to the exclusion of exterior-power realizations of Eulerian rows of length at le
   above the least.
 * `TauCeti.hasEulerianExteriorWeights.occupancy_ratios_sum_eq_eulerianNumber_two`: the five
   occupancy ratios at the weight `s + 2` add up to `A(n, 2)`.
-* `TauCeti.mul_div_mul_mul_div_le_mul` and `TauCeti.mul_div_mul_mul_div_lt_mul`: the product bound.
+* `TauCeti.mul_div_add_one_mul_mul_div_add_one_le_mul` and
+  `TauCeti.mul_div_add_one_mul_mul_div_add_one_lt_mul`: the product bound.
 
 ## References
 
@@ -296,7 +297,7 @@ theorem occupancy_ratios_sum_eq_eulerianNumber_two (h : hasEulerianExteriorWeigh
     omega
   have hr1 := one_le_of_forall_sum_le hmin hv hr
   have hW := wedgeMultiplicity_sum_add_two_eq_of_forall_sum_le hmin hv hr
-  have hrow := h.multiplicity_add_natCast two_pos
+  have hrow := h.multiplicity_nat_of_pos two_pos
   rw [Nat.cast_ofNat] at hrow
   rw [hrow, ← ht, ← hd] at hW
   have e4 : ((if 2 ≤ r then (r + t).choose (r - 2) else 0 : ℕ) : ℚ) =
@@ -327,7 +328,7 @@ end hasEulerianExteriorWeights
 /-- **The product bound for occupancy ratios.** For natural numbers `a, b, r, t`, the product of
 `a t / (r + 1)` and `b r / (t + 1)` is at most `a b`; this bounds the product of the two occupancy
 ratios `R_a` and `R_b` by `h(v - 1) h(v + 1)`. -/
-theorem mul_div_mul_mul_div_le_mul (a b r t : ℕ) :
+theorem mul_div_add_one_mul_mul_div_add_one_le_mul (a b r t : ℕ) :
     (a * t / (r + 1) : ℚ) * (b * r / (t + 1)) ≤ a * b := by
   rw [div_mul_div_comm, div_le_iff₀ (by positivity)]
   have : (0 : ℚ) ≤ a * b := by positivity
@@ -336,7 +337,7 @@ theorem mul_div_mul_mul_div_le_mul (a b r t : ℕ) :
 /-- **The strict product bound for occupancy ratios.** If `a` and `b` are positive, the product of
 `a t / (r + 1)` and `b r / (t + 1)` is less than `a b`; this bounds the product of the two
 occupancy ratios `R_a` and `R_b` strictly by `h(v - 1) h(v + 1)` when both are positive. -/
-theorem mul_div_mul_mul_div_lt_mul {a b : ℕ} (ha : 0 < a) (hb : 0 < b) (r t : ℕ) :
+theorem mul_div_add_one_mul_mul_div_add_one_lt_mul {a b : ℕ} (ha : 0 < a) (hb : 0 < b) (r t : ℕ) :
     (a * t / (r + 1) : ℚ) * (b * r / (t + 1)) < a * b := by
   rw [div_mul_div_comm, div_lt_iff₀ (by positivity)]
   have : (0 : ℚ) < a * b := by positivity

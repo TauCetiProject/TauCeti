@@ -63,7 +63,7 @@ theorem multiplicity_nat (h : hasEulerianExteriorWeights w k n d s) {q : ℕ} (h
 
 /-- Above the left endpoint, the multiplicity at `s + q` is `d` times the Eulerian number
 `A(n, q)`, including the zero multiplicities beyond the row. -/
-theorem multiplicity_add_natCast (h : hasEulerianExteriorWeights w k n d s) {q : ℕ} (hq : 0 < q) :
+theorem multiplicity_nat_of_pos (h : hasEulerianExteriorWeights w k n d s) {q : ℕ} (hq : 0 < q) :
     wedgeMultiplicity w k (s + q) = d * eulerianNumber n q := by
   rcases lt_or_ge q n with hqn | hqn
   · exact h.multiplicity_nat hqn
