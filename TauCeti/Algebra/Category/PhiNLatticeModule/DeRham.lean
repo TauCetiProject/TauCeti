@@ -53,6 +53,7 @@ bijective and identify the filtrations.
 
 ## Main results
 
+* `TauCeti.DeRhamPhiNModule.isNilpotent_monodromy`: the monodromy is nilpotent.
 * `TauCeti.DeRhamPhiNModule.ofFilteredDescent_eq_of_irreducible`: the object does not depend on the
   uniformizer of `B_dR⁺` used to build it.
 * `TauCeti.DeRhamPhiNModule.lattice_ofFilteredDescent`: the lattice is the image of
@@ -90,6 +91,13 @@ abbrev DeRhamPhiNModule :=
 namespace DeRhamPhiNModule
 
 variable {p}
+
+/-- **The monodromy of a filtered `(φ, N)`-module over `ℂ_p` is nilpotent.** -/
+theorem isNilpotent_monodromy (M : DeRhamPhiNModule.{u} p) : IsNilpotent M.monodromy :=
+  PhiNLatticeModule.isNilpotent_monodromy (e := (p : ℚ_[p])) (fun h ↦ by
+    obtain ⟨n, hn, hp⟩ := isOfFinOrder_iff_pow_eq_one.1 h
+    exact (Nat.one_lt_pow hn.ne' (Fact.out : p.Prime).one_lt).ne' (mod_cast hp))
+    (map_natCast _ p) M
 
 variable {K : IntermediateField ℚ_[p] (PadicAlgCl p)} {D D' : Type*} [AddCommGroup D]
   [Module K D] [AddCommGroup D'] [Module K D']

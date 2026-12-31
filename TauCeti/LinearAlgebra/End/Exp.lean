@@ -61,6 +61,8 @@ commit `3d2e9c869ee44c41ae9c7b5c6e2042898430d0ca` (Apache 2.0).
   endomorphisms intertwines their exponentials.
 * `Module.End.locallyNilpotentExp_apply_sub_self_mem`: the exponential moves `x` by an element of
   every submodule containing the vectors `fⁿ (f x)`.
+* `Module.End.locallyNilpotentExp_apply_mem_iff`: the exponential preserves every submodule stable
+  under `f`, and so does its inverse.
 * `Module.End.exists_restrict_toRatLinearMap_pow_eq_zero`: a vector killed by `f ^ n` lies in an
   `f`-stable `ℚ`-subspace on which `f ^ n` vanishes.
 * `Module.End.exists_pow_locallyNilpotentExp_sub_one_apply_eq_zero`: the exponential of a locally
@@ -226,6 +228,23 @@ theorem locallyNilpotentExp_symm :
   obtain ⟨k, hk⟩ := hf x
   rw [locallyNilpotentExp_symm_apply_eq_sum f hf hk,
     locallyNilpotentExp_apply_eq_sum (-f) _ ((neg_pow_apply_eq_zero_iff f k x).2 hk)]
+
+/-- **The exponential preserves stable submodules**, in both directions. A submodule which is stable
+under `f`, and whose coefficient semiring carries a compatible `ℚ`-action, contains the exponential
+of `f` at `x` exactly when it contains `x`. -/
+theorem locallyNilpotentExp_apply_mem_iff {K : Type*} [Semiring K] [Module K M] [SMul ℚ K]
+    [IsScalarTower ℚ K M] {S : Submodule K M} (hS : ∀ y ∈ S, f y ∈ S) {x : M} :
+    locallyNilpotentExp f hf x ∈ S ↔ x ∈ S := by
+  have key {g : Module.End R M} (hg : ∀ x, ∃ n, (g ^ n) x = 0) (hgS : ∀ y ∈ S, g y ∈ S) {y : M}
+      (hy : y ∈ S) : locallyNilpotentExp g hg y ∈ S :=
+    sub_add_cancel (locallyNilpotentExp g hg y) y ▸ S.add_mem
+      (locallyNilpotentExp_apply_sub_self_mem g hg S fun n ↦ by
+        rw [_root_.pow_apply_eq_iterate]
+        exact Set.MapsTo.iterate hgS n (hgS y hy)) hy
+  refine ⟨fun h ↦ ?_, key hf hS⟩
+  rw [← (locallyNilpotentExp f hf).symm_apply_apply x, locallyNilpotentExp_symm]
+  exact key _ (fun y hy ↦ by
+    simpa using S.smul_of_tower_mem (-1 : ℚ) (hS y hy)) h
 
 /-- **Naturality of the exponential.** An additive map `g` with `g ∘ f = f' ∘ g` carries the
 exponential of `f` to that of `f'`. The two endomorphisms may be linear over different semirings. -/
