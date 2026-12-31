@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Analysis.Fourier.AddCircleMulti
 import Mathlib.MeasureTheory.Constructions.Pi
+import TauCeti.Analysis.Fourier.Kronecker
+import TauCeti.Analysis.Fourier.Monomial
+import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
 /-!
 # Fourier coefficients of square-integrable functions on the unit cube
@@ -24,6 +27,12 @@ measure, and the half-open cube differs from the closed one by a null set.
 This lets the completeness of Fourier series be used for functions given in coordinates on a
 fundamental domain of a lattice, such as the sections of a flat line over a torus written in
 lattice coordinates.
+
+The exponentials `exp (2πi ⟨k, x⟩)`, `k ∈ ℤᵈ`, are orthonormal on the cube
+(`TauCeti.UnitAddTorus.setIntegral_unitCube_cexp`), which is the orthonormality of the Fourier
+monomials on the torus read in the coordinates of the cube. The Fourier coefficients over the cube
+of continuous functions are defined (`Continuous.integrableOn_unitCube_cexp_mul`) and linear in
+finite combinations (`TauCeti.UnitAddTorus.setIntegral_unitCube_cexp_mul_sum`).
 -/
 
 public section
@@ -151,5 +160,58 @@ theorem ae_eq_zero_of_forall_setIntegral_cexp_mul_eq_zero {g : ℝ × ℝ → �
     ring_nf
   rw [← he.map_eq, Filter.EventuallyEq, e.measurableEmbedding.ae_map_iff]
   exact hge
+
+end TauCeti.UnitAddTorus
+
+/-! ### Fourier coefficients over the unit cube -/
+
+namespace TauCeti.UnitAddTorus
+
+open _root_.UnitAddTorus
+
+variable {d : Type*} [Fintype d]
+
+/-- **The exponentials are orthonormal on the unit cube**: the integral of `exp (2πi ⟨k, x⟩)` over
+`[0, 1]ᵈ` is `1` for `k = 0` and `0` for every other `k ∈ ℤᵈ`. This is
+`TauCeti.UnitAddTorus.integral_mFourier`, read on the cube. It is a pre-order `simp` lemma, so that
+it fires before `Set.pi_univ_Icc` rewrites the cube as an interval of functions. -/
+@[simp↓]
+theorem setIntegral_unitCube_cexp (k : d → ℤ) :
+    ∫ x in univ.pi (fun _ ↦ Icc (0 : ℝ) 1), cexp (2 * π * I * ∑ i, (k i : ℂ) * x i) =
+      if k = 0 then 1 else 0 := by
+  have h := measurePreserving_coe_pi_Icc (d := d)
+  simp_rw [← mFourier_coe_apply]
+  rw [← integral_mFourier k, ← h.map_eq,
+    integral_map h.aemeasurable (mFourier k).continuous.aestronglyMeasurable]
+
+end TauCeti.UnitAddTorus
+
+/-- A continuous function on `ℝᵈ`, multiplied by an exponential `exp (-2πi ⟨μ, x⟩)`, is integrable
+on the unit cube `[0, 1]ᵈ`. -/
+theorem Continuous.integrableOn_unitCube_cexp_mul {d : Type*} [Fintype d] {g : (d → ℝ) → ℂ}
+    (hg : Continuous g) (μ : d → ℂ) :
+    IntegrableOn (fun x ↦ cexp (-(2 * π * I * ∑ i, μ i * x i)) * g x)
+      (univ.pi fun _ ↦ Icc (0 : ℝ) 1) :=
+  ((by fun_prop : Continuous fun x : d → ℝ ↦ cexp (-(2 * π * I * ∑ i, μ i * x i))).mul
+    hg).continuousOn.integrableOn_compact (isCompact_univ_pi fun _ ↦ isCompact_Icc)
+
+namespace TauCeti.UnitAddTorus
+
+variable {d : Type*} [Fintype d]
+
+/-- The Fourier coefficients `∫ exp (-2πi ⟨μ, x⟩) g(x) dx` over the unit cube are linear on finite
+combinations of continuous functions. -/
+theorem setIntegral_unitCube_cexp_mul_sum {κ : Type*} [Fintype κ] {g : κ → (d → ℝ) → ℂ}
+    (hg : ∀ k, Continuous (g k)) (c : κ → ℂ) (μ : d → ℂ) :
+    ∫ x in univ.pi (fun _ ↦ Icc (0 : ℝ) 1),
+        cexp (-(2 * π * I * ∑ i, μ i * x i)) * ∑ k, c k * g k x =
+      ∑ k, c k * ∫ x in univ.pi (fun _ ↦ Icc (0 : ℝ) 1),
+        cexp (-(2 * π * I * ∑ i, μ i * x i)) * g k x := by
+  have h (x : d → ℝ) : cexp (-(2 * π * I * ∑ i, μ i * x i)) * ∑ k, c k * g k x =
+      ∑ k, c k * (cexp (-(2 * π * I * ∑ i, μ i * x i)) * g k x) :=
+    (Finset.mul_sum _ _ _).trans (Finset.sum_congr rfl fun k _ ↦ mul_left_comm _ _ _)
+  rw [integral_congr_ae (ae_of_all _ h), integral_finsetSum _ fun k _ ↦
+    ((hg k).integrableOn_unitCube_cexp_mul μ).const_mul (c k)]
+  exact Finset.sum_congr rfl fun k _ ↦ integral_const_mul _ _
 
 end TauCeti.UnitAddTorus
