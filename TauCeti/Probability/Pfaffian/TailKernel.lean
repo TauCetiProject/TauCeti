@@ -270,14 +270,14 @@ section Convergence
 variable {ι : Type*} {l : Filter ι} {a a' : ℝ} {F G : ι → ℝ → ℝ} {Γ : ι → ℝ}
 
 /-- Joint convergence at the first of two points. -/
-private theorem TendstoExpTail.tendsto_fst {u : ι → ℝ → ℝ} {u₀ : ℝ → ℝ}
-    (hu : TendstoExpTail a u u₀ l) (x y : ℝ) :
+private theorem TendstoExpTail.tendsto_fst {E : Type*} [NormedAddCommGroup E] {u : ι → ℝ → E}
+    {u₀ : ℝ → E} (hu : TendstoExpTail a u u₀ l) (x y : ℝ) :
     Tendsto (fun p : ι × (ℝ × ℝ) ↦ u p.1 p.2.1) (l ×ˢ 𝓝 (x, y)) (𝓝 (u₀ x)) :=
   (hu.tendsto x).comp (tendsto_id.prodMap (continuous_fst.tendsto (x, y)))
 
 /-- Joint convergence at the second of two points. -/
-private theorem TendstoExpTail.tendsto_snd {u : ι → ℝ → ℝ} {u₀ : ℝ → ℝ}
-    (hu : TendstoExpTail a u u₀ l) (x y : ℝ) :
+private theorem TendstoExpTail.tendsto_snd {E : Type*} [NormedAddCommGroup E] {u : ι → ℝ → E}
+    {u₀ : ℝ → E} (hu : TendstoExpTail a u u₀ l) (x y : ℝ) :
     Tendsto (fun p : ι × (ℝ × ℝ) ↦ u p.1 p.2.2) (l ×ˢ 𝓝 (x, y)) (𝓝 (u₀ y)) :=
   (hu.tendsto y).comp (tendsto_id.prodMap (continuous_snd.tendsto (x, y)))
 
@@ -286,10 +286,7 @@ private theorem TendstoExpTail.tendsto_inner {u v : ι → ℝ → ℝ} {u₀ v�
     (ha' : 0 < a') (hu : TendstoExpTail a u u₀ l) (hv : TendstoExpTail a' v v₀ l) (x y : ℝ) :
     Tendsto (fun p : ι × (ℝ × ℝ) ↦ ⟪tailTranslate (u p.1) p.2.1, tailTranslate (v p.1) p.2.2⟫)
       (l ×ˢ 𝓝 (x, y)) (𝓝 ⟪tailTranslate u₀ x, tailTranslate v₀ y⟫) :=
-  ((hu.tendsto_tailTranslate ha x).comp
-    (tendsto_id.prodMap (continuous_fst.tendsto (x, y)))).inner
-      ((hv.tendsto_tailTranslate ha' y).comp
-        (tendsto_id.prodMap (continuous_snd.tendsto (x, y))))
+  ((hu.tailTranslate ha).tendsto_fst x y).inner ((hv.tailTranslate ha').tendsto_snd x y)
 
 /-- Joint convergence of the upper left entry. -/
 private theorem tendsto_tailSkewKernel_zero_zero (ha : 0 < a) (ha' : 0 < a')
