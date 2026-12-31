@@ -41,7 +41,8 @@ this form.
 * `TauCeti.IsDyadicFamily.exists_lt_add_of_mem_tsupport` and
   `TauCeti.IsDyadicFamily.exists_mul_eq_zero`: finite overlap, between two families.
 * `TauCeti.IsDyadicFamily.exists_sum_norm_iteratedFDeriv_le`: the sums of the norms of the
-  derivatives of the pieces are bounded.
+  derivatives of the pieces are bounded; `TauCeti.IsDyadicFamily.exists_sum_sq_le`: so are the sums
+  of the squares of the pieces.
 * `TauCeti.IsDyadicFamily.exists_eq_sum_Ico_mul`: a piece of a family is the sum of its products
   with the nearby pieces of a partition.
 * `TauCeti.IsDyadicFamily.sum_of_forall_mem`: sums of neighbouring pieces form a dyadic family.
@@ -176,6 +177,17 @@ theorem exists_sum_norm_iteratedFDeriv_le (hψ : IsDyadicFamily ψ) (k : ℕ) :
         Finset.sum_le_card_nsmul _ _ _ fun j _ ↦
           (hB j ξ).trans (div_le_self hB0 (one_le_pow₀ (one_le_pow₀ one_le_two)))
     _ ≤ L * B := by rw [nsmul_eq_mul]; exact mul_le_mul_of_nonneg_right (mod_cast hcard) hB0
+
+/-- **Bounded sums of squares.** The sums `∑ⱼ ψⱼ(ξ)²` of the pieces of a dyadic family over finite
+sets of indices are bounded uniformly in `ξ`. -/
+theorem exists_sum_sq_le (hψ : IsDyadicFamily ψ) :
+    ∃ C : ℝ, ∀ (t : Finset ℕ) (ξ : E), ∑ j ∈ t, ψ j ξ ^ 2 ≤ C := by
+  obtain ⟨C, hC⟩ := hψ.exists_sum_norm_iteratedFDeriv_le 0
+  simp only [norm_iteratedFDeriv_zero] at hC
+  refine ⟨C ^ 2, fun t ξ ↦ ?_⟩
+  calc ∑ j ∈ t, ψ j ξ ^ 2 = ∑ j ∈ t, ‖ψ j ξ‖ ^ 2 := by simp
+    _ ≤ (∑ j ∈ t, ‖ψ j ξ‖) ^ 2 := Finset.sum_sq_le_sq_sum_of_nonneg fun _ _ ↦ norm_nonneg _
+    _ ≤ C ^ 2 := by gcongr; exact hC t ξ
 
 /-- **Sums of neighbouring pieces.** If the finite sets `S j` contain only indices within `L` of
 `j`, then the sums `∑_{k ∈ S j} ψₖ` of pieces of a dyadic family form a dyadic family. -/

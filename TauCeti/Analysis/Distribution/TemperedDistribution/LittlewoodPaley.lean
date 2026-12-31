@@ -10,11 +10,11 @@ public import Mathlib.Analysis.Distribution.Support
 public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.Enlarged
 public import TauCeti.Analysis.Fourier.LittlewoodPaley.Kernel
 public import TauCeti.Analysis.Distribution.TemperedDistribution.ChangeOfVariables
+public import TauCeti.Analysis.Distribution.TemperedDistribution.DyadicPartition
 public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Distribution.TemperedDistribution.Bernstein
 import TauCeti.Analysis.Distribution.TemperedDistribution.Convolution
-import TauCeti.Analysis.Distribution.TemperedDistribution.DyadicPartition
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Distribution.TemperedDistribution.Support
@@ -189,7 +189,8 @@ blocks `Δⱼ u`.
   in `j` (`SchwartzMap.eLpNorm_littlewoodPaleyLowPass_le`).
 * `TemperedDistribution.littlewoodPaleyBlockLp` and
   `TemperedDistribution.toTemperedDistribution_littlewoodPaleyBlockLp`: the blocks as bounded
-  operators on `Lᵖ`, `1 ≤ p ≤ ∞`.
+  operators on `Lᵖ`, `1 ≤ p ≤ ∞`, a case of those of a smooth dyadic family
+  (`TauCeti.IsDyadicFamily.blockLp`, `TemperedDistribution.blockLp_inhomogeneousLittlewoodPaley`).
 * `TemperedDistribution.littlewoodPaleyBlockLp_ae_eq_fourierMultiplierCLM`: on a function in
   `Lᵖ ∩ L²`, the block in `Lᵖ` agrees almost everywhere with the `L²` Fourier multiplier with
   symbol `ψⱼ`.
@@ -1034,20 +1035,15 @@ variable (F) in
 /-- The `j`-th Littlewood–Paley block as a bounded operator on `Lᵖ`, for `1 ≤ p ≤ ∞`. -/
 noncomputable def littlewoodPaleyBlockLp [CompleteSpace F] (p : ℝ≥0∞) [Fact (1 ≤ p)] (j : ℕ) :
     Lp F p (volume : Measure E) →L[ℂ] Lp F p (volume : Measure E) :=
-  let hC := (exists_littlewoodPaleyBlock_eq_and_norm_le (F := F) φ).choose_spec
-  let i : Lp F p (volume : Measure E) →ₗ[ℂ] 𝓢'(E, F) :=
-    (Lp.toTemperedDistributionCLM F volume p).toLinearMap
-  let B : Lp F p (volume : Measure E) →ₗ[ℂ] 𝓢'(E, F) :=
-    (littlewoodPaleyBlock F φ j).toLinearMap ∘ₗ i
-  have hmem : ∀ u, B u ∈ LinearMap.range i :=
-    fun u ↦ let ⟨g, hg, _⟩ := hC j u; ⟨g, hg.symm⟩
-  let T₀ := LinearMap.codRestrictOfInjective B i Lp.toTemperedDistribution_injective hmem
-  T₀.mkContinuous (exists_littlewoodPaleyBlock_eq_and_norm_le (F := F) φ).choose fun u ↦ by
-    obtain ⟨g, hg, hgn⟩ := hC j u
-    have hT₀ : (T₀ u : 𝓢'(E, F)) = littlewoodPaleyBlock F φ j (u : 𝓢'(E, F)) :=
-      LinearMap.codRestrictOfInjective_comp_apply B i Lp.toTemperedDistribution_injective hmem u
-    have hug : T₀ u = g := Lp.toTemperedDistribution_injective (hT₀.trans hg)
-    simpa only [hug] using hgn
+  φ.isDyadicPartition_inhomogeneousLittlewoodPaley.toIsDyadicFamily.blockLp F p j
+
+/-- The blocks on `Lᵖ` of the inhomogeneous partition of a bump function, as a dyadic family, are
+its Littlewood–Paley blocks. -/
+@[simp]
+theorem blockLp_inhomogeneousLittlewoodPaley [CompleteSpace F] (p : ℝ≥0∞) [Fact (1 ≤ p)] (j : ℕ) :
+    φ.isDyadicPartition_inhomogeneousLittlewoodPaley.toIsDyadicFamily.blockLp F p j =
+      littlewoodPaleyBlockLp F φ p j := by
+  rw [littlewoodPaleyBlockLp]
 
 /-- The tempered distribution of `littlewoodPaleyBlockLp F φ p j u` is
 `littlewoodPaleyBlock F φ j (u : 𝓢'(E, F))`. -/
@@ -1056,9 +1052,8 @@ theorem toTemperedDistribution_littlewoodPaleyBlockLp [CompleteSpace F] {p : ℝ
     (j : ℕ) (u : Lp F p (volume : Measure E)) :
     (littlewoodPaleyBlockLp F φ p j u : 𝓢'(E, F)) =
       littlewoodPaleyBlock F φ j (u : 𝓢'(E, F)) := by
-  dsimp only [littlewoodPaleyBlockLp]
-  exact LinearMap.codRestrictOfInjective_comp_apply _
-    (Lp.toTemperedDistributionCLM F volume p).toLinearMap Lp.toTemperedDistribution_injective _ u
+  rw [littlewoodPaleyBlockLp, TauCeti.IsDyadicFamily.toTemperedDistribution_blockLp,
+    littlewoodPaleyBlock_apply]
 
 /-- **Littlewood–Paley blocks preserve the `Lᵖ` closure of Schwartz functions.** If `f ∈ Lᵖ` lies in
 the `Lᵖ` closure of the Schwartz functions and its block `Δⱼ f` is represented by `v ∈ Lᵖ`, then
@@ -1245,14 +1240,8 @@ theorem littlewoodPaleyBlockLp_ae_eq_fourierMultiplierCLM {p : ℝ≥0∞} [Fact
     (hm : m =ᵐ[volume] fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ))
     {f : Lp H p (volume : Measure E)} {f' : Lp H 2 (volume : Measure E)}
     (hf : f =ᵐ[volume] f') :
-    littlewoodPaleyBlockLp H φ p j f =ᵐ[volume] Lp.fourierMultiplierCLM H m f' := by
-  have hψ := φ.memLp_top_ofReal_inhomogeneousLittlewoodPaley j volume
-  have hm' : m = hψ.toLp _ := Lp.ext (hm.trans hψ.coeFn_toLp.symm)
-  refine Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.1 ?_
-  rw [toTemperedDistribution_littlewoodPaleyBlockLp,
-    Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.2 hf, littlewoodPaleyBlock_apply,
-    Lp.fourierMultiplierCLM_toTemperedDistribution_eq f'
-      (φ.hasTemperateGrowth_ofReal_inhomogeneousLittlewoodPaley j) hψ, ← hm']
+    littlewoodPaleyBlockLp H φ p j f =ᵐ[volume] Lp.fourierMultiplierCLM H m f' :=
+  TauCeti.IsDyadicFamily.blockLp_ae_eq_fourierMultiplierCLM _ j hm hf
 
 /-- **The Littlewood–Paley blocks of an `L²` function are square summable.** There is `C ≥ 0`,
 depending only on `H` and `φ`, such that the blocks `Δⱼ f` of every `f ∈ L²` are `L²` functions with

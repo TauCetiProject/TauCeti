@@ -90,8 +90,8 @@ defined, it agrees with Mathlib's multipliers.
 * `MeasureTheory.Lp.tendsto_fourierMultiplierCLM_apply_self`: symbols uniformly bounded and
   tending to `1` almost everywhere give `T_{m i} f → f` in `L²`.
 * `MeasureTheory.Lp.tendsto_sum_fourierMultiplierCLM_of_tendsto`: if the partial sums of the
-  symbols are uniformly bounded and converge to `1` almost everywhere, the partial sums of the
-  multipliers converge to the identity in `L²`.
+  symbols are uniformly bounded and converge to `1` almost everywhere along a countably generated
+  filter, the partial sums of the multipliers converge to the identity in `L²`.
 * `MeasureTheory.Lp.hasDerivAt_fourierMultiplierCLM_toLp_apply`: if symbols `m s` depending on a
   real parameter are differentiable in `s` at almost every frequency, with derivative `a ξ m' ξ`
   and increments bounded by `C ‖a ξ‖ |s - t|`, then `s ↦ T_{m s} f` has derivative `T_{m'} h` in
@@ -631,15 +631,16 @@ theorem tendsto_fourierMultiplierCLM_apply_self {ι : Type*} {l : Filter ι}
   rwa [fourierMultiplierCLM_of_ae_eq_const h1.coeFn_toLp, one_smul, id_apply] at h
 
 /-- If the partial sums `∑_{i ∈ t N} ψᵢ` of symbols are uniformly bounded by `C` and converge
-to `1` almost everywhere, then the partial sums `∑_{i ∈ t N} T_{m i} f` of the Fourier multipliers
-with these symbols converge to `f` in `L²` for every `f ∈ L²`. -/
-theorem tendsto_sum_fourierMultiplierCLM_of_tendsto {ι : Type*}
-    {ψ : ι → E → ℂ} {m : ι → Lp ℂ ∞ (volume : Measure E)}
-    (hm : ∀ i, m i =ᵐ[volume] ψ i) (t : ℕ → Finset ι) {C : ℝ}
+to `1` almost everywhere along a countably generated filter `l` on a countable type, then the
+partial sums `∑_{i ∈ t N} T_{m i} f` of the Fourier multipliers with these symbols converge to `f`
+in `L²` along `l` for every `f ∈ L²`. -/
+theorem tendsto_sum_fourierMultiplierCLM_of_tendsto {ι κ : Type*} [Countable κ] {l : Filter κ}
+    [l.IsCountablyGenerated] {ψ : ι → E → ℂ} {m : ι → Lp ℂ ∞ (volume : Measure E)}
+    (hm : ∀ i, m i =ᵐ[volume] ψ i) (t : κ → Finset ι) {C : ℝ}
     (hle : ∀ N ξ, ‖∑ i ∈ t N, ψ i ξ‖ ≤ C)
-    (hlim : ∀ᵐ ξ ∂(volume : Measure E), Tendsto (fun N ↦ ∑ i ∈ t N, ψ i ξ) atTop (𝓝 1))
+    (hlim : ∀ᵐ ξ ∂(volume : Measure E), Tendsto (fun N ↦ ∑ i ∈ t N, ψ i ξ) l (𝓝 1))
     (f : Lp F 2 (volume : Measure E)) :
-    Tendsto (fun N ↦ ∑ i ∈ t N, fourierMultiplierCLM F (m i) f) atTop (𝓝 f) := by
+    Tendsto (fun N ↦ ∑ i ∈ t N, fourierMultiplierCLM F (m i) f) l (𝓝 f) := by
   -- The partial sums are the multipliers with the symbols `∑_{i ∈ t N} ψᵢ`.
   have hae : ∀ᵐ ξ ∂(volume : Measure E), ∀ N, (∑ i ∈ t N, m i) ξ = ∑ i ∈ t N, ψ i ξ := by
     refine ae_all_iff.2 fun N ↦ ?_
@@ -647,7 +648,7 @@ theorem tendsto_sum_fourierMultiplierCLM_of_tendsto {ι : Type*}
       with ξ h₁ h₂
     rw [h₁]
     exact Finset.sum_congr rfl fun i hi ↦ h₂ i hi
-  have h := tendsto_fourierMultiplierCLM_apply_self (F := F) (l := atTop)
+  have h := tendsto_fourierMultiplierCLM_apply_self (F := F) (l := l)
     (m := fun N ↦ ∑ i ∈ t N, m i) (C := C) (Eventually.of_forall fun N ↦ by
       filter_upwards [hae] with ξ hξ
       rw [hξ N]
