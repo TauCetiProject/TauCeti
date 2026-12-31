@@ -36,7 +36,8 @@ theorem mapValue_mapDomain_gaPointsMulEquiv_symm {R H A B : Type*} [CommSemiring
 /-- The point of `G` with coordinate map `φ ∘ x : H → R[s] → B` is `x(b)`, for `b` the value of `φ`
 at the generator `s`. -/
 theorem mapValue_toConv_toAlgHom_eq_mapDomain_gaPointsMulEquiv_symm {R H B : Type*}
-    [CommSemiring R] [Semiring H] [Bialgebra R H] [CommSemiring B] [Algebra R B] (x : H →ₐc[R] SymmetricAlgebra R R)
+    [CommSemiring R] [Semiring H] [Bialgebra R H] [CommSemiring B] [Algebra R B]
+    (x : H →ₐc[R] SymmetricAlgebra R R)
     (φ : SymmetricAlgebra R R →ₐ[R] B) :
     AlgHom.mapValue φ (toConv x.toAlgHom) =
       x.mapDomain (gaPointsMulEquiv.symm (.ofAdd (φ (SymmetricAlgebra.ι R R 1)))) := by
