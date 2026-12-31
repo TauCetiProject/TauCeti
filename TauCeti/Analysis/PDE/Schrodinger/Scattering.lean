@@ -18,7 +18,8 @@ time set `I`, the profile integral `∫_I S(-s) Φ(s) ds` makes sense in `L²` e
 no integrable `L²`-valued representative. The bounded linear map
 `TauCeti.schrodingerProfileIntegralL` gives this interpretation. Its value on the forcing
 cut off at time `t` is the profile of the retarded integral at `t`. These profiles converge
-strongly to the full integral as `t → ∞`.
+strongly to the full integral as `t → ∞`, with the error controlled by the dual Strichartz
+norm of the forcing on `I ∩ [t,∞)`.
 
 The uniform bound comes from `TauCeti.schrodingerRetardedL` and unitarity. We pass from
 Bochner integrals to the whole dual space by
@@ -176,5 +177,21 @@ theorem norm_schrodingerProfileIntegralL_le (Φ : Forcing) :
     (.of_forall fun t ↦ ?_)
   rw [schrodingerPropagator_def, norm_phasePropagator_apply]
   exact (schrodingerRetardedL p r' I Φ).norm_coe_le_norm t
+
+include hE hq hn hqr hI in
+/-- The distance from the retarded profile at time `t` to the full profile integral is
+bounded by the retarded operator norm times the forcing norm on `I ∩ [t,∞)`. -/
+theorem norm_schrodingerPropagator_neg_schrodingerRetardedL_sub_schrodingerProfileIntegralL_le
+    (Φ : Forcing) (t : ℝ) :
+    ‖schrodingerPropagator ℂ (-t) (schrodingerRetardedL p r' I Φ t) -
+      schrodingerProfileIntegralL p r' hE hq hn hqr hI Φ‖ ≤
+        ‖schrodingerRetardedL (E := E) p r' I‖ *
+          (eLpNorm Φ p ((volume.restrict I).restrict (Ici t))).toReal := by
+  rw [schrodingerPropagator_neg_schrodingerRetardedL hE hq hn hqr hI, norm_sub_rev, ← map_sub,
+    sub_eq_of_eq_add' (Lp.indicatorMultiplication_add_compl
+      (𝕜 := ℂ) (measurableSet_Iio (a := t)) Φ).symm]
+  refine (norm_schrodingerProfileIntegralL_le hE hq hn hqr hI _).trans
+    (((schrodingerRetardedL p r' I).le_opNorm _).trans_eq ?_)
+  rw [Lp.norm_def, Lp.eLpNorm_indicatorMultiplication, compl_Iio]
 
 end TauCeti

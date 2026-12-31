@@ -107,22 +107,15 @@ theorem IsNLSSolution.norm_sub_schrodingerPropagator_le (hu : IsNLSSolution μ �
       schrodingerProfileIntegralL p r' hE hq hn hqr measurableSet_Ici Φ)‖ ≤
         ‖schrodingerRetardedL (E := E) p r' (Ici 0)‖ *
           (eLpNorm Φ p (volume.restrict (Ici t))).toReal := by
-  let A := schrodingerProfileIntegralL p r' hE hq hn hqr measurableSet_Ici (E := E) (I := Ici 0)
-  let past := Lp.indicatorMultiplication ℂ p (measurableSet_Iio (a := t)) Φ
-  let tail := Lp.indicatorMultiplication ℂ p (measurableSet_Iio (a := t)).compl Φ
-  have hsplit : A Φ - A past = A tail := by
-    rw [← map_sub, sub_eq_of_eq_add' (Lp.indicatorMultiplication_add_compl
-      (𝕜 := ℂ) (measurableSet_Iio (a := t)) Φ).symm]
-  have hnorm : ‖tail‖ = (eLpNorm Φ p (volume.restrict (Ici t))).toReal := by
-    rw [Lp.norm_def, Lp.eLpNorm_indicatorMultiplication,
-      Measure.restrict_restrict_of_subset (by rw [compl_Iio]; exact Ici_subset_Ici.mpr ht.1),
-      compl_Iio]
+  have h := norm_schrodingerPropagator_neg_schrodingerRetardedL_sub_schrodingerProfileIntegralL_le
+    hE hq hn hqr measurableSet_Ici Φ t
+  rw [Measure.restrict_restrict_of_subset (Ici_subset_Ici.mpr ht.1)] at h
   rw [← norm_phasePropagator_neg_sub laplacianSymbol,
     hu.schrodingerPropagator_neg_eq hE hq hn hqr measurableSet_Ici Subset.rfl ht
-      (Ioc_subset_Ioi_self.trans Ioi_subset_Ici_self) hrep]
-  rw [sub_sub_sub_cancel_left, ← smul_sub, hsplit, norm_smul, Complex.norm_I, one_mul, ← hnorm]
-  exact (norm_schrodingerProfileIntegralL_le hE hq hn hqr measurableSet_Ici tail).trans
-    ((schrodingerRetardedL p r' (Ici 0)).le_opNorm tail)
+      (Ioc_subset_Ioi_self.trans Ioi_subset_Ici_self) hrep,
+    ← schrodingerPropagator_neg_schrodingerRetardedL hE hq hn hqr measurableSet_Ici]
+  rw [sub_sub_sub_cancel_left, ← smul_sub, norm_smul, Complex.norm_I, one_mul, norm_sub_rev]
+  exact h
 
 end Dual
 
