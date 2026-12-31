@@ -19,7 +19,7 @@ constant, independently of smoothness and summability.
 * `TauCeti.ApproximationScheme.approxNorm_map_le` transfers the bound to Pietsch's quasi-norm.
 * `TauCeti.ApproximationScheme.approxNormDyadic_map_le` requires only preservation of the
   dyadic levels to transfer the bound to the dyadic quasi-norm.
-* `TauCeti.ApproximationScheme.mapsTo_approxSpace` gives the resulting inclusion.
+* `TauCeti.ApproximationScheme.mapsTo_approxSpace` requires only dyadic level preservation.
 -/
 
 public section
@@ -61,13 +61,16 @@ theorem approxNormDyadic_map_le (h : ∀ k : ℕ, Set.MapsTo T (A.level (2 ^ k))
   refine add_le_add (hT f) ?_
   exact A.weightedError_map_le B hT (fun k ↦ 2 ^ (s * k)) (fun k ↦ 2 ^ k) h q f
 
-/-- A bounded additive map preserving the levels sends each approximation space into the
+/-- A bounded additive map preserving dyadic levels sends each approximation space into the
 corresponding approximation space, even over different scalar fields. -/
-theorem mapsTo_approxSpace (h : ∀ n, Set.MapsTo T (A.level n) (B.level n))
+theorem mapsTo_approxSpace (h : ∀ k : ℕ, Set.MapsTo T (A.level (2 ^ k)) (B.level (2 ^ k)))
     (s : ℝ) (q : ℝ≥0∞) :
     Set.MapsTo T (A.approxSpace s q) (B.approxSpace s q) := by
   intro f hf
-  exact mem_approxSpace_iff.2 ((A.approxNorm_map_le B hT h s q f).trans_lt
-    (ENNReal.mul_lt_top ENNReal.coe_lt_top (mem_approxSpace_iff.1 hf)))
+  rcases eq_or_ne q 0 with rfl | hq
+  · simp [approxSpace_exponent_zero]
+  rw [SetLike.mem_coe, mem_approxSpace_iff_approxNormDyadic_lt_top hq] at hf ⊢
+  exact (A.approxNormDyadic_map_le B hT h s q f).trans_lt
+    (ENNReal.mul_lt_top ENNReal.coe_lt_top hf)
 
 end TauCeti.ApproximationScheme
