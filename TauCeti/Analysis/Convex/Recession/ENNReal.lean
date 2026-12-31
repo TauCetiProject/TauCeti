@@ -139,7 +139,7 @@ private theorem apply_le_add_liminf_mul_sub (hf : ConvexOn ℝ≥0 univ f) {x y 
     calc (z - y) / z * f x = (z - y) * f x / z := ENNReal.mul_div_right_comm.symm
       _ ≤ ((z - x) * f y + (x - y) * f z) / z := by
         gcongr
-        exact hf.sub_mul_apply_le hyx hxz.le hz.ne
+        exact hf.sub_mul_apply_le (mem_univ y) (mem_univ z) hyx hxz.le hz.ne
       _ = (z - x) / z * f y + f z / z * (x - y) := by
         rw [ENNReal.add_div, ENNReal.mul_div_right_comm, mul_comm (x - y),
           ENNReal.mul_div_right_comm]
@@ -160,8 +160,7 @@ theorem tendsto_div_derivAtTop (hf : ConvexOn ℝ≥0 univ f) :
   · obtain ⟨y, hy, hfy⟩ := h
     set L := liminf (fun z ↦ f z / z) (𝓝[<] ∞) with hL
     have hlim : Tendsto (fun z ↦ f y / z + L) (𝓝[<] ∞) (𝓝 L) := by
-      simpa using ((ENNReal.Tendsto.const_div (tendsto_id (α := ℝ≥0∞) (x := 𝓝 ∞))
-        (Or.inr hfy)).mono_left nhdsWithin_le_nhds).add_const L
+      simpa using (ENNReal.tendsto_const_div_nhdsLT_top hfy).add_const L
     have hle : ∀ᶠ z in 𝓝[<] ∞, f z / z ≤ f y / z + L := by
       filter_upwards [Ioo_mem_nhdsLT hy.lt_top] with z hz
       calc f z / z ≤ (f y + L * (z - y)) / z := by
@@ -243,11 +242,8 @@ theorem derivAtTop_eq_zero_iff (hf : ConvexOn ℝ≥0 univ f) {y : ℝ≥0∞} (
     (hfy : f y ≠ ∞) : derivAtTop f = 0 ↔ AntitoneOn f (Iio ∞) := by
   refine ⟨fun h x _ z hz hxz ↦ ?_, fun h ↦ derivAtTop_eq_of_tendsto ?_⟩
   · simpa [h] using hf.apply_le_add_derivAtTop_mul_sub hxz hz.ne
-  · have hlim : Tendsto (fun z ↦ f y / z) (𝓝[<] ∞) (𝓝 0) := by
-      simpa using (ENNReal.Tendsto.const_div (tendsto_id (α := ℝ≥0∞) (x := 𝓝 ∞))
-        (Or.inr hfy)).mono_left nhdsWithin_le_nhds
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim
-      (.of_forall fun _ ↦ zero_le) ?_
+  · refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
+      (ENNReal.tendsto_const_div_nhdsLT_top hfy) (.of_forall fun _ ↦ zero_le) ?_
     filter_upwards [Ioo_mem_nhdsLT hy.lt_top] with z hz
     exact ENNReal.div_le_div_right (h hy.lt_top hz.2 hz.1.le) z
 
@@ -260,9 +256,10 @@ theorem tendsto_ofReal_rightDeriv_derivAtTop (hf : ConvexOn ℝ≥0 univ f)
       (𝓝 (derivAtTop f)) := by
   obtain ⟨a, ha⟩ := eventually_atTop.1 (h.and (eventually_ge_atTop 0))
   have hconv := hf.convexOn_toReal_comp_ofReal (convex_Ici a) (Ici_subset_Ici.2 (ha a le_rfl).2)
-    fun x hx ↦ (ha x hx).1
+    (mapsTo_univ _ _) fun x hx ↦ (ha x hx).1
   rw [derivAtTop_eq_toENNReal_recessionConstant
     (h.mono fun x hx ↦ (ENNReal.ofReal_toReal hx).symm)]
-  exact (EReal.continuous_toENNReal.tendsto _).comp hconv.tendsto_rightDeriv_recessionConstant
+  simpa only [Function.comp_def, EReal.real_coe_toENNReal] using
+    (EReal.continuous_toENNReal.tendsto _).comp hconv.tendsto_rightDeriv_recessionConstant
 
 end ConvexOn

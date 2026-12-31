@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Convex.Function
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
-import TauCeti.Analysis.Convex.ENNReal
+import Mathlib.Analysis.Convex.NNReal
 
 /-!
 # Measurability of convex functions on `[0, ∞]`
@@ -27,14 +27,7 @@ point `∞`. -/
 theorem ConvexOn.measurable_ennreal {f : ℝ≥0∞ → ℝ≥0∞} (hf : ConvexOn ℝ≥0 univ f) :
     Measurable f := by
   refine ENNReal.measurable_of_measurable_nnreal (measurable_of_Iic fun c ↦ ?_)
-  refine OrdConnected.measurableSet ⟨fun y (hy : f y ≤ c) z (hz : f z ≤ c) x hx ↦ ?_⟩
-  rcases (hx.1.trans hx.2).eq_or_lt with rfl | hyz
-  · rwa [le_antisymm hx.2 hx.1]
-  have hyz' : (z : ℝ≥0∞) - y ≠ 0 := (tsub_pos_of_lt (ENNReal.coe_lt_coe.2 hyz)).ne'
-  have hyx : (y : ℝ≥0∞) ≤ x := mod_cast hx.1
-  have hxz : (x : ℝ≥0∞) ≤ z := mod_cast hx.2
-  refine (ENNReal.mul_le_mul_iff_right hyz' (by simp)).1 ?_
-  calc ((z : ℝ≥0∞) - y) * f x ≤ (z - x) * f y + (x - y) * f z :=
-        hf.sub_mul_apply_le hyx hxz ENNReal.coe_ne_top
-    _ ≤ (z - x) * c + (x - y) * c := by gcongr
-    _ = (z - y) * c := by rw [← add_mul, tsub_add_tsub_cancel hxz hyx]
+  refine OrdConnected.measurableSet ⟨fun y hy z hz x hx ↦ ?_⟩
+  obtain ⟨a, b, ha, hb, hab, rfl⟩ := NNReal.Icc_subset_segment hx
+  simpa [ENNReal.smul_def] using
+    (hf.convex_le c ⟨mem_univ (y : ℝ≥0∞), hy⟩ ⟨mem_univ (z : ℝ≥0∞), hz⟩ ha hb hab).2

@@ -11,8 +11,10 @@ import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
 /-!
 # The singular part and densities
 
-For `μ` and `ν` dominated by a measure `ξ`, the singular part of `μ` with respect to `ν` is the
-restriction of `μ` to the set where the density of `ν` with respect to `ξ` vanishes
+Let `μ` and `ν` be dominated by a measure `ξ`, such that `μ` has a Lebesgue decomposition with
+respect to `ν` and `ν` has one with respect to `ξ` (for instance when all three are σ-finite). Then
+the singular part of `μ` with respect to `ν` is the restriction of `μ` to the set where the density
+of `ν` with respect to `ξ` vanishes
 (`MeasureTheory.Measure.singularPart_eq_restrict_setOf_rnDeriv_eq_zero`).
 
 ## Densities that the singular part does not see
@@ -72,8 +74,10 @@ namespace Measure
 instance singularPart.instSFinite [SFinite μ] : SFinite (μ.singularPart ν) :=
   sfinite_of_absolutelyContinuous (singularPart_le μ ν).absolutelyContinuous
 
-/-- If `μ` and `ν` are dominated by `ξ`, the singular part of `μ` with respect to `ν` is the
-restriction of `μ` to the set where the density of `ν` with respect to `ξ` vanishes. -/
+/-- If `μ` and `ν` are dominated by `ξ`, `μ` has a Lebesgue decomposition with respect to `ν` and
+`ν` has one with respect to `ξ` (for instance when all three are σ-finite), the singular part of `μ`
+with respect to `ν` is the restriction of `μ` to the set where the density of `ν` with respect to
+`ξ` vanishes. -/
 theorem singularPart_eq_restrict_setOf_rnDeriv_eq_zero {ξ : Measure α}
     [μ.HaveLebesgueDecomposition ν] [ν.HaveLebesgueDecomposition ξ] (hμ : μ ≪ ξ) (hν : ν ≪ ξ) :
     μ.singularPart ν = μ.restrict {x | ν.rnDeriv ξ x = 0} := by

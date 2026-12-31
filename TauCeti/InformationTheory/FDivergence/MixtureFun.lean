@@ -235,7 +235,8 @@ private theorem mixtureFun_le_of_ne_zero (hf : ConvexOn ℝ≥0 univ f) {u v p�
   rw [mixtureFun_of_add_eq_one (mod_cast hsum) (ENNReal.coe_ne_zero.2 hq),
     mixtureFun_of_add_eq_one (mod_cast h₁) (ENNReal.coe_ne_zero.2 hq₁),
     mixtureFun_of_add_eq_one (mod_cast h₂) (ENNReal.coe_ne_zero.2 hq₂)]
-  have h := hf.add_mul_apply_div_le (u * q₁) (v * q₂) (p₁ / q₁) (p₂ / q₂)
+  have h := hf.add_mul_apply_div_le (u * q₁) (v * q₂) (mem_univ (p₁ / q₁ : ℝ≥0∞))
+    (mem_univ (p₂ / q₂ : ℝ≥0∞))
   have hcancel (w p : ℝ≥0) {q : ℝ≥0} (hq : q ≠ 0) :
       ((w * q : ℝ≥0) : ℝ≥0∞) * (p / q) = (w * p : ℝ≥0) := by
     rw [← ENNReal.coe_div hq, ← ENNReal.coe_mul, mul_assoc, mul_div_cancel₀ _ hq]
@@ -256,14 +257,16 @@ private theorem mixtureFun_mul_add_le (hf : ConvexOn ℝ≥0 univ f) {u v p q : 
     mixtureFun_of_add_eq_one (mod_cast hpq) (ENNReal.coe_ne_zero.2 hq),
     ← ENNReal.coe_div huq, ← ENNReal.coe_div hq]
   have hx : (u * p + v) / (u * q) = p / q + v / (u * q) := by field_simp
+  have hc : ((u * q : ℝ≥0) : ℝ≥0∞) * (v / (u * q) : ℝ≥0) = v := by
+    rw [← ENNReal.coe_mul, mul_div_cancel₀ _ huq]
   calc ((u * q : ℝ≥0) : ℝ≥0∞) * f ((u * p + v) / (u * q) : ℝ≥0)
       ≤ (u * q : ℝ≥0) * (f (p / q : ℝ≥0) + derivAtTop f * (v / (u * q) : ℝ≥0)) := by
         rw [hx, ENNReal.coe_add]
         gcongr
         exact hf.apply_add_le_add_derivAtTop_mul _ ENNReal.coe_ne_top
     _ = u * (q * f (p / q : ℝ≥0)) + v * derivAtTop f := by
-        rw [mul_add, ENNReal.coe_mul, mul_assoc, mul_left_comm _ (derivAtTop f), ← ENNReal.coe_mul,
-          ← ENNReal.coe_mul, mul_div_cancel₀ _ huq, mul_comm (derivAtTop f)]
+        rw [mul_add, mul_left_comm _ (derivAtTop f), hc, ENNReal.coe_mul]
+        ring
 
 /-- The mixture function of a convex function is convex on `[0, 1]`. -/
 theorem convexOn_mixtureFun (hf : ConvexOn ℝ≥0 univ f) :

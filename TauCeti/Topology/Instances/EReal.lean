@@ -147,9 +147,8 @@ theorem tendsto_coe_mul_add_of_tendsto_one_of_tendsto_zero {α : Type*} {l : Fil
   have hmul : Tendsto (fun s ↦ (V s : EReal) * (r s : EReal)) l (𝓝 (L * (1 : ℝ))) :=
     EReal.Tendsto.mul hV (EReal.tendsto_coe.2 hr) (.inr (EReal.coe_ne_bot _))
       (.inr (EReal.coe_ne_top _)) (.inr (by simp)) (.inr (by simp))
-  have hsum := (EReal.continuousAt_add (.inr (EReal.coe_ne_bot 0))
-    (.inr (EReal.coe_ne_top 0))).tendsto.comp (hmul.prodMk_nhds (EReal.tendsto_coe.2 he))
-  simpa [Function.comp_def] using hsum
+  simpa using EReal.Tendsto.add hmul (EReal.tendsto_coe.2 he) (.inr (EReal.coe_ne_bot 0))
+    (.inr (EReal.coe_ne_top 0))
 
 /-- For real `a ≥ 0`, the ratios `⌈a * n⌉₊ / n` tend to `a` in `EReal`. -/
 theorem tendsto_natCeil_mul_div_atTop {a : ℝ} (ha : 0 ≤ a) :

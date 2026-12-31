@@ -72,34 +72,33 @@ theorem recessionConstant_eq_of_tendsto {U : ℝ → ℝ} {L : EReal}
     recessionConstant U = L :=
   h.limsup_eq
 
+/-- If the slopes of `U` measured from the point `(a, c)` have a limit at infinity, then the slopes
+measured from any other point `(b, d)` have the same limit. -/
+private theorem tendsto_sub_div_sub_atTop_of_tendsto {U : ℝ → ℝ} {c a : ℝ} (d b : ℝ) {L : EReal}
+    (h : Tendsto (fun s : ℝ ↦ (((U s - c) / (s - a) : ℝ) : EReal)) atTop (𝓝 L)) :
+    Tendsto (fun s : ℝ ↦ (((U s - d) / (s - b) : ℝ) : EReal)) atTop (𝓝 L) := by
+  have hinv : Tendsto (fun s : ℝ ↦ (s - b)⁻¹) atTop (𝓝 0) :=
+    tendsto_inv_atTop_zero.comp (tendsto_atTop_add_const_right atTop (-b) tendsto_id)
+  have hr : Tendsto (fun s : ℝ ↦ 1 + (b - a) * (s - b)⁻¹) atTop (𝓝 1) := by
+    simpa using (hinv.const_mul (b - a)).const_add 1
+  have he : Tendsto (fun s : ℝ ↦ (c - d) * (s - b)⁻¹) atTop (𝓝 0) := by
+    simpa using hinv.const_mul (c - d)
+  refine (EReal.tendsto_coe_mul_add_of_tendsto_one_of_tendsto_zero h hr he).congr' ?_
+  filter_upwards [eventually_gt_atTop a, eventually_gt_atTop b] with s hsa hsb
+  have := sub_ne_zero.2 hsa.ne'
+  have := sub_ne_zero.2 hsb.ne'
+  congr 1
+  field_simp
+  ring
+
 /-- The slopes at infinity of `U` do not depend on the point they are measured from:
 `(U(s) - c) / (s - a)` and `U(s) / s` have the same limit as `s → ∞`, if any. -/
 theorem tendsto_sub_div_sub_atTop_iff {U : ℝ → ℝ} {c a : ℝ} {L : EReal} :
     Tendsto (fun s : ℝ ↦ (((U s - c) / (s - a) : ℝ) : EReal)) atTop (𝓝 L) ↔
-      Tendsto (fun s : ℝ ↦ ((U s / s : ℝ) : EReal)) atTop (𝓝 L) := by
-  have hinv (b : ℝ) : Tendsto (fun s : ℝ ↦ (s - b)⁻¹) atTop (𝓝 0) :=
-    tendsto_inv_atTop_zero.comp (tendsto_atTop_add_const_right atTop (-b) tendsto_id)
-  constructor <;> intro h
-  · have hr : Tendsto (fun s : ℝ ↦ 1 - a * s⁻¹) atTop (𝓝 1) := by
-      simpa using (tendsto_inv_atTop_zero.const_mul a).const_sub 1
-    have he : Tendsto (fun s : ℝ ↦ c * s⁻¹) atTop (𝓝 0) := by
-      simpa using tendsto_inv_atTop_zero.const_mul c
-    refine (EReal.tendsto_coe_mul_add_of_tendsto_one_of_tendsto_zero h hr he).congr' ?_
-    filter_upwards [eventually_gt_atTop 0, eventually_gt_atTop a] with s hs hsa
-    have := sub_ne_zero.2 hsa.ne'
-    congr 1
-    field_simp
-    ring
-  · have hr : Tendsto (fun s : ℝ ↦ 1 + a * (s - a)⁻¹) atTop (𝓝 1) := by
-      simpa using ((hinv a).const_mul a).const_add 1
-    have he : Tendsto (fun s : ℝ ↦ -c * (s - a)⁻¹) atTop (𝓝 0) := by
-      simpa using (hinv a).const_mul (-c)
-    refine (EReal.tendsto_coe_mul_add_of_tendsto_one_of_tendsto_zero h hr he).congr' ?_
-    filter_upwards [eventually_gt_atTop 0, eventually_gt_atTop a] with s hs hsa
-    have := sub_ne_zero.2 hsa.ne'
-    congr 1
-    field_simp
-    ring
+      Tendsto (fun s : ℝ ↦ ((U s / s : ℝ) : EReal)) atTop (𝓝 L) :=
+  ⟨fun h ↦ by simpa only [sub_zero] using tendsto_sub_div_sub_atTop_of_tendsto 0 0 h,
+    fun h ↦ tendsto_sub_div_sub_atTop_of_tendsto (c := 0) (a := 0) c a
+      (by simpa only [sub_zero] using h)⟩
 
 /-- The recession constant of `r ↦ r log r` is `⊤`: its slopes `log s` are unbounded. -/
 theorem recessionConstant_mul_log : recessionConstant (fun r ↦ r * Real.log r) = ⊤ := by

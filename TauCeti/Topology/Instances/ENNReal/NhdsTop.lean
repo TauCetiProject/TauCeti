@@ -16,6 +16,7 @@ The filter `𝓝[<] ∞` on `ℝ≥0∞` describes finite values that tend to `�
 ## Main results
 
 * `ENNReal.map_ofReal_atTop`: `map ENNReal.ofReal atTop = 𝓝[<] ∞`.
+* `ENNReal.tendsto_const_div_nhdsLT_top`: `a / z` tends to `0` as `z → ∞`, for `a ≠ ∞`.
 * `ENNReal.tendsto_sub_div_self_nhdsLT_top`: `(z - a) / z` tends to `1` as `z → ∞`, for `a ≠ ∞`.
 
 ## Provenance
@@ -47,14 +48,18 @@ theorem map_ofReal_atTop : map ENNReal.ofReal atTop = 𝓝[<] ∞ := by
   simpa [ofReal_toReal hy.2.ne] using
     ha y.toReal ((ofReal_le_iff_le_toReal hy.2.ne).1 hy.1.le)
 
+/-- For `a ≠ ∞`, `a / z` tends to `0` as `z → ∞` through finite values. -/
+theorem tendsto_const_div_nhdsLT_top {a : ℝ≥0∞} (ha : a ≠ ∞) :
+    Tendsto (fun z ↦ a / z) (𝓝[<] ∞) (𝓝 0) := by
+  simpa using (Tendsto.const_div (tendsto_id (α := ℝ≥0∞) (x := 𝓝 ∞))
+    (Or.inr ha)).mono_left nhdsWithin_le_nhds
+
 /-- For `a ≠ ∞`, `(z - a) / z` tends to `1` as `z → ∞` through finite values. -/
 theorem tendsto_sub_div_self_nhdsLT_top {a : ℝ≥0∞} (ha : a ≠ ∞) :
     Tendsto (fun z ↦ (z - a) / z) (𝓝[<] ∞) (𝓝 1) := by
-  have hinv : Tendsto (fun z : ℝ≥0∞ ↦ a / z) (𝓝[<] ∞) (𝓝 0) := by
-    simpa using (Tendsto.const_div (tendsto_id (α := ℝ≥0∞) (x := 𝓝 ∞))
-      (Or.inr ha)).mono_left nhdsWithin_le_nhds
   have hlim : Tendsto (fun z ↦ 1 - a / z) (𝓝[<] ∞) (𝓝 1) := by
-    simpa using Tendsto.sub tendsto_const_nhds hinv (Or.inl one_ne_top)
+    simpa using Tendsto.sub tendsto_const_nhds (tendsto_const_div_nhdsLT_top ha)
+      (Or.inl one_ne_top)
   refine hlim.congr' ?_
   filter_upwards [Ioo_mem_nhdsLT zero_lt_top] with z hz
   rw [ENNReal.sub_div fun _ _ ↦ hz.1.ne', ENNReal.div_self hz.1.ne' hz.2.ne]
