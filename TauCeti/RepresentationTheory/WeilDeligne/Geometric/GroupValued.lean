@@ -65,7 +65,8 @@ by a Frobenius lift.
   preserve geometric parameters, and closed immersions reflect them.
 * `TauCeti.HopfAlgebra.isGeometricHom_conj_comp_iff`,
   `TauCeti.HopfAlgebra.isGeometricHom_mapValue_comp_iff`,
-  `TauCeti.HopfAlgebra.isGeometricHom_baseChangePointsMulEquiv_comp_iff`: invariance under
+  `TauCeti.HopfAlgebra.isGeometricHom_baseChangePointsMulEquiv_comp_iff`,
+  `TauCeti.HopfAlgebra.isGeometricHom_pointsBaseChange_comp_iff`: invariance under
   conjugation and under change of the coefficient field.
 
 ## References
@@ -169,6 +170,15 @@ theorem isGeometricHom_baseChangePointsMulEquiv_comp_iff {F : Type*} [Field F] [
       WithConv (H →ₐ[k] K) →* WithConv (F ⊗[k] H →ₐ[F] K)).comp φ) q ↔
       IsGeometricHom φ q :=
   forall_congr' fun _ ↦ isMixedPoint_baseChangePointsMulEquiv_iff
+
+/-- Extending both the group and the points of a parameter along a homomorphism `k → K` of
+coefficient fields does not change whether the parameter is geometric. For a field automorphism of
+`k` this is the invariance of geometricity under transport of the coefficients. -/
+@[simp]
+theorem isGeometricHom_pointsBaseChange_comp_iff [Algebra ℚ k] {φ : W →* WithConv (H →ₐ[k] k)} :
+    IsGeometricHom ((AlgHom.pointsBaseChange K).comp φ) q ↔ IsGeometricHom φ q := by
+  rw [AlgHom.pointsBaseChange_def, MonoidHom.comp_assoc, MulEquiv.toMonoidHom_eq_coe,
+    isGeometricHom_baseChangePointsMulEquiv_comp_iff, isGeometricHom_mapValue_comp_iff]
 
 end Monoid
 

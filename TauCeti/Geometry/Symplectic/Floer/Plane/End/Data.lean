@@ -29,6 +29,12 @@ a map of the plane which stays in a compact set on the end.
   symplectic form, or tamed by it, at the points where the structures on the plane are.
 * `TauCeti.Floer.PSSPlane.contDiff_and_periodic_endData`: the regularity and the periodicity of the
   end data.
+* `TauCeti.Floer.PSSPlane.apply_realChart_positive_cylindricalEndLift_eq`: a function which is
+  `g(t)` on the end of a plane with end sign `ε` is `g(ε t)` on the end of the positive plane.
+* `TauCeti.Floer.PSSPlane.apply_realChart_positive_cylindricalEndLift_eq_of_negative`: a function
+  which is `g(t)` on the end of the negative plane is `g(-t)` on the end of the positive plane.
+* `TauCeti.SymplecticForm.contDiff_and_periodic_and_compatible_endData_negative`: the regularity,
+  the periodicity and the compatibility of the data on the end of the negative plane.
 * `TauCeti.Floer.PSSPlane.exists_forall_norm_almostComplexStructure_le_of_periodic_end`: structures
   `J(z, x)` which are periodic on the end are bounded along a map with values in a compact set
   there.
@@ -43,7 +49,7 @@ a map of the plane which stays in a compact set on the end.
 public section
 
 open Set Function
-open TauCeti.Complex (realChart)
+open TauCeti.Complex (realChart realChart_mk)
 
 namespace TauCeti
 
@@ -80,6 +86,28 @@ theorem contDiff_and_periodic_endData {X : Type*} [NormedAddCommGroup X] [Normed
       (by simpa using hKH) hH hKs hKt,
     contDiff_uncurry_endStructure_of_eq (fun ζ hζ ↦ hJeq ζ hζ.le) hJ,
     periodic_endStructure_of_eq hJeq⟩
+
+/-- A function on the plane which is `g(t)` at the image of `(s, t)` under the end lift of the PSS
+plane `p` with end sign `ε`, for `ε s ≥ T₀`, is `g(ε t)` at the image of `(s, t)` under that of the
+positive plane for `s ≥ T₀`. -/
+theorem apply_realChart_positive_cylindricalEndLift_eq (p : PSSPlane) {X : Type*} {f : ℝ × ℝ → X}
+    {g : ℝ → X} {T₀ : ℝ}
+    (hfg : ∀ ζ : ℝ × ℝ, T₀ ≤ p.endSign * ζ.1 → f (realChart p.cylindricalEndLift ζ) = g ζ.2)
+    {ζ : ℝ × ℝ} (hζ : T₀ ≤ ζ.1) :
+    f (realChart positive.cylindricalEndLift ζ) = g (p.endSign * ζ.2) := by
+  rw [← hfg (p.endSign * ζ.1, p.endSign * ζ.2) (by rwa [← mul_assoc, endSign_mul_endSign, one_mul])]
+  exact congrArg f <|
+    (p.realChart_positive_cylindricalEndLift_eq ζ.1 ζ.2).trans (realChart_mk _ _ _).symm
+
+/-- A function on the plane which is `g(t)` at the image of `(s, t)` under the end lift of the
+negative plane for `s ≤ -T₀` is `g(-t)` at the image of `(s, t)` under that of the positive plane
+for `s ≥ T₀`. -/
+theorem apply_realChart_positive_cylindricalEndLift_eq_of_negative {X : Type*} {f : ℝ × ℝ → X}
+    {g : ℝ → X} {T₀ : ℝ}
+    (hfg : ∀ ζ : ℝ × ℝ, ζ.1 ≤ -T₀ → f (realChart negative.cylindricalEndLift ζ) = g ζ.2)
+    {ζ : ℝ × ℝ} (hζ : T₀ ≤ ζ.1) : f (realChart positive.cylindricalEndLift ζ) = g (-ζ.2) := by
+  simpa using negative.apply_realChart_positive_cylindricalEndLift_eq
+    (fun ζ hζ ↦ hfg ζ (by rw [endSign_negative] at hζ; linarith)) hζ
 
 /-- **`J` is bounded along `u`** when it is continuous along a continuous `u`, and equal on the end
 `‖w‖ > r` to a continuous family `J_q(t)` of period one while `u` takes values in a compact set. -/
@@ -137,6 +165,41 @@ theorem tames_endStructure_of_eq {W : Type*} [AddCommGroup W] [Module ℝ W]
     (t : ℝ) : ω.Tames (Je t x) := by
   rw [← hJeq (T₀, t) le_rfl]
   exact hJt _
+
+/-- **The end data of a plane with an output end.** Let the perturbation `K` be `H(t) dt` and the
+structures `J` be `J_e(t)` on the end of the negative plane, for a `1`-periodic `H`, and let `J` be
+compatible with `ω`. If `K` is `Cⁿ` and `J` is `Cᵐ`, then `H` is `Cⁿ` and `J_e` is `Cᵐ`, and `J_e`
+has period one and is compatible with `ω`. -/
+theorem contDiff_and_periodic_and_compatible_endData_negative {V : Type*}
+    [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V] {ω : SymplecticForm V}
+    {K : ℂ → V → ℂ →L[ℝ] ℝ} {H : ℝ → V → ℝ} {T₀ : ℝ}
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Je : ℝ → V → AlmostComplexStructure V}
+    {m n : WithTop ℕ∞}
+    (hKH : ∀ w x, w ≠ 0 → (negative.endCoord w).re ≤ -T₀ →
+      K w x = H (negative.endCoord w).im x • negative.endAngularForm w)
+    (hH : Periodic H 1)
+    (hJeq : ∀ ζ : ℝ × ℝ, ζ.1 ≤ -T₀ → J (realChart negative.cylindricalEndLift ζ) = Je ζ.2)
+    (hKs : ContDiff ℝ n (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1))
+    (hKt : ContDiff ℝ n (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I))
+    (hJ : ContDiff ℝ m
+      (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
+    (hJc : ∀ z x, ω.Compatible (J z x)) :
+    ContDiff ℝ n (uncurry H) ∧
+      ContDiff ℝ m (fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap) ∧
+      Periodic Je 1 ∧ ∀ t x, ω.Compatible (Je t x) := by
+  have hH' : Periodic (fun t x ↦ -H (-t) x) 1 := by simpa using negative.periodic_endSign_mul hH
+  have hJeq' (ζ : ℝ × ℝ) (hζ : T₀ ≤ ζ.1) :
+      J (realChart positive.cylindricalEndLift ζ) = Je (-ζ.2) :=
+    apply_realChart_positive_cylindricalEndLift_eq_of_negative hJeq hζ
+  obtain ⟨hHs, hJe, hJp⟩ := contDiff_and_periodic_endData (Je := fun t ↦ Je (-t))
+    (eq_smul_endAngularForm_positive_of_negative hKH) hH' hJeq' hKs hKt hJ
+  have hneg {k : WithTop ℕ∞} : ContDiff ℝ k fun p : ℝ × V ↦ (-p.1, p.2) :=
+    contDiff_fst.neg.prodMk contDiff_snd
+  refine ⟨?_, ?_, fun t ↦ ?_, fun t x ↦ ?_⟩
+  · simpa [comp_def, uncurry_def] using (hHs.comp hneg).neg
+  · simpa [comp_def] using hJe.comp hneg
+  · simpa [add_comm] using hJp.sub_eq (-t)
+  · simpa using compatible_endStructure_of_eq (Je := fun t ↦ Je (-t)) (hJc · x) hJeq' (-t)
 
 end SymplecticForm
 

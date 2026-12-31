@@ -35,7 +35,8 @@ pulled-back path fibration `f^*P_b B → P_b B` sends the chains over `S` into t
 (`TauCeti.cubicalChainModuleLinearMap_toMoorePathFrom_mem_pathFromChainSkeleton`), and it is linear
 over the loop algebra. For the characteristic map of an `n`-cell and the boundary sphere this places
 the chains of the pulled-back pair, compared with `D^n × Ω_b B` in
-`TauCeti.AlgebraicTopology.DGLocalSystem.Path.Pullback`, inside the `n`-th and `(n - 1)`-th stages.
+`TauCeti.AlgebraicTopology.DGLocalSystem.Path.Pullback.Basic`, inside the `n`-th and `(n - 1)`-th
+stages.
 
 This is the filtration of the target along which a semi-free model of `C_*(P_b B; R)` over
 `C_*(Ω_b B; R)` is built one skeleton at a time, as in Brown's twisted tensor products: free

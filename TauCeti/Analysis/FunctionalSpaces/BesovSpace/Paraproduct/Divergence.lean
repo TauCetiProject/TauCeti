@@ -161,11 +161,11 @@ theorem not_tendsto_lowPass_smul_lowPass (u : BesovSpace ℂ φ s ∞ q)
 
 /-- **The resonant series of a function with non-integrable square diverges.** Let
 `u ∈ B^s_{∞,q}` have as tempered distribution a real `Lᵖ` function `f` whose square is not locally
-integrable, and let the gap `N` satisfy `φ.rOut < 2 ^ N * φ.rIn`. Then the truncated resonant sums
+integrable, and let the gap `N` satisfy `φ.rOut ≤ 2 ^ N * φ.rIn`. Then the truncated resonant sums
 `∑_{j < M} Δⱼ u · ∑_{k < M, |k - j| ≤ N} Δₖ u` of Bony's decomposition of `S_M u · S_M u` do not
 converge in `𝓢'(E, ℂ)`. -/
 theorem not_tendsto_sum_block_smul_sum_block {N : ℕ}
-    (hN : φ.rOut < 2 ^ N * φ.rIn) (u : BesovSpace ℂ φ s ∞ q)
+    (hN : φ.rOut ≤ 2 ^ N * φ.rIn) (u : BesovSpace ℂ φ s ∞ q)
     {f : Lp ℂ p (volume : Measure E)} (hf : u.toDistr = f) (hreal : ∀ᵐ x, conj (f x) = f x)
     (hsq : ¬LocallyIntegrable (fun x ↦ f x * f x) volume) (T : 𝓢'(E, ℂ)) :
     ¬Tendsto (fun M ↦ ((∑ j ∈ Finset.range M, (u.block j •
@@ -187,13 +187,13 @@ theorem not_tendsto_sum_block_smul_sum_block {N : ℕ}
 /-- **The resonant series of `‖x‖ ^ (-n/2)` diverges.** In dimension `n ≥ 1`, the function
 `‖x‖ ^ (-n/2)` cut off outside the unit ball defines an element `u` of `𝒞^{-n/2}` whose truncated
 resonant sums `∑_{j < M} Δⱼ u · ∑_{k < M, |k - j| ≤ N} Δₖ u` do not converge in `𝓢'(E, ℂ)`, for
-every gap `N` with `φ.rOut < 2 ^ N * φ.rIn`. The total regularity of the pair `(u, u)` is `-n`. -/
+every gap `N` with `φ.rOut ≤ 2 ^ N * φ.rIn`. The total regularity of the pair `(u, u)` is `-n`. -/
 theorem exists_not_tendsto_sum_block_smul_sum_block [Nontrivial E] (φ : ContDiffBump (0 : E)) :
     ∃ u : BesovSpace ℂ φ (-(Module.finrank ℝ E / 2 : ℝ)) ∞ ∞,
       (∃ g : Lp ℂ 1 (volume : Measure E), g =ᵐ[volume]
           (Metric.ball (0 : E) 1).indicator
             (fun x ↦ ((‖x‖ ^ (-(Module.finrank ℝ E / 2 : ℝ)) : ℝ) : ℂ)) ∧ u.toDistr = g) ∧
-      ∀ N : ℕ, φ.rOut < 2 ^ N * φ.rIn → ∀ T : 𝓢'(E, ℂ),
+      ∀ N : ℕ, φ.rOut ≤ 2 ^ N * φ.rIn → ∀ T : 𝓢'(E, ℂ),
         ¬Tendsto (fun M ↦ ((∑ j ∈ Finset.range M, (u.block j •
           ∑ k ∈ (Finset.range M).filter (fun k ↦ k ≤ j + N ∧ j ≤ k + N), u.block k :
             Lp ℂ ∞ (volume : Measure E)) : Lp ℂ ∞ (volume : Measure E)) : 𝓢'(E, ℂ)))

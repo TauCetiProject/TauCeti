@@ -48,8 +48,8 @@ differentiability criterion for maps whose tangent maps preserve inner products.
   Riemannian bundle as a continuous Riemannian bundle.
 * `IsContMDiffRiemannianBundle.of_discreteTopology`: over a discrete base, inner products on the
   fibres always form a `C^n` Riemannian bundle.
-* `IsContMDiffRiemannianBundle.tangentOneOfInfty`: a smooth metric on the tangent bundle is of
-  class `C¹`.
+* `IsContMDiffRiemannianBundle.tangentOneOfInfty`, `IsContMDiffRiemannianBundle.tangentTwoOfInfty`:
+  a smooth metric on the tangent bundle is of class `C¹` and `C²`.
 * `IsContMDiffRiemannianBundle.vectorSpace`,
   `TauCeti.instIsContinuousRiemannianBundleInnerProductSpace`: the standard metric of an inner
   product space is analytic, in particular continuous.
@@ -312,6 +312,13 @@ needed by `leviCivitaConnection`, which otherwise exceeds its limit. -/
 theorem tangentOneOfInfty [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] :
     IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x) :=
   of_le (n := ∞) (by exact_mod_cast le_top)
+
+/-- A smooth Riemannian metric on the tangent bundle is of class `C²`. This is an instance of
+`IsContMDiffRiemannianBundle.of_le`, for use as a local instance where instance search does not find
+it, as on homogeneous spaces. -/
+theorem tangentTwoOfInfty [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] :
+    IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x) :=
+  of_le (n := ∞) (by simp)
 
 end Tangent
 

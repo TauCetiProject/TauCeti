@@ -8,9 +8,12 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Data.ZMod.Defs
 public import Mathlib.GroupTheory.Abelianization.Defs
+public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import Mathlib.LinearAlgebra.InvariantBasisNumber
 public import TauCeti.GroupTheory.SurfaceGroup.Basic
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.ZMod.Basic
+import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import Mathlib.LinearAlgebra.Pi
 import TauCeti.GroupTheory.Torsion.Basic
@@ -47,6 +50,9 @@ characteristic zero.
 * `TauCeti.SurfaceGroup.isEmpty_nonorientable_succ_zero_mulEquiv_orientable_zero`: the closed
   nonorientable surface group `S⁻(g + 1, 0)` is not isomorphic to any closed orientable surface
   group `S⁺(h, 0)`.
+* `TauCeti.SurfaceGroup.Orientable.finrank_addMonoidHom_of_mulEquiv`: the characters of the
+  closed orientable surface group of genus `g` with values in a commutative ring `R` form an
+  `R`-module of rank `2 g`.
 
 ## References
 
@@ -100,6 +106,34 @@ theorem closedAbelianizationEquiv_symm_ofAdd_single_inl {g : ℕ} (i : Fin g) (n
 theorem closedAbelianizationEquiv_symm_ofAdd_single_inr {g : ℕ} (i : Fin g) (n : ℤ) :
     (closedAbelianizationEquiv g).symm (.ofAdd (Pi.single (.inr i) n)) = .of (b g 0 i) ^ n := by
   simp [MulEquiv.symm_apply_eq, ← ofAdd_zsmul, ← Pi.single_mul_right]
+
+open Module in
+/-- **The characters of a closed orientable surface group** of genus `g` with values in a
+commutative ring `R`, for instance the real ones, form an `R`-module of rank `2 g`: a character is
+determined by its values at the generators `aᵢ` and `bᵢ`, which are arbitrary. -/
+theorem finrank_addMonoidHom_of_mulEquiv {R : Type*} [CommRing R] [StrongRankCondition R] {g : ℕ}
+    {Γ : Type*} [Group Γ] (e : Orientable g 0 ≃* Γ) : finrank R (Additive Γ →+ R) = 2 * g := by
+  let L : (Additive Γ →+ R) →ₗ[R] (Fin g ⊕ Fin g → R) :=
+    { toFun f := Sum.elim (fun i ↦ f (.ofMul (e (a g 0 i)))) fun i ↦ f (.ofMul (e (b g 0 i)))
+      map_add' _ _ := funext (Sum.rec (fun _ ↦ rfl) fun _ ↦ rfl)
+      map_smul' _ _ := funext (Sum.rec (fun _ ↦ rfl) fun _ ↦ rfl) }
+  have hL : Function.Bijective L := by
+    refine ⟨fun f f' h ↦ ?_, fun v ↦ ?_⟩
+    · have h' : f.toMultiplicativeRight.comp e.toMonoidHom =
+          f'.toMultiplicativeRight.comp e.toMonoidHom := by
+        refine hom_ext (fun i ↦ ?_) (fun i ↦ ?_) fun j ↦ j.elim0
+        · simpa [L] using congrArg Multiplicative.ofAdd (congrFun h (.inl i))
+        · simpa [L] using congrArg Multiplicative.ofAdd (congrFun h (.inr i))
+      refine AddMonoidHom.ext fun x ↦ ?_
+      simpa using DFunLike.congr_fun h' (e.symm x.toMul)
+    · let φ : Orientable g 0 →* Multiplicative R :=
+        lift (fun i ↦ .ofAdd (v (.inl i))) (fun i ↦ .ofAdd (v (.inr i))) Fin.elim0
+          (by simp [orientableWord_def])
+      refine ⟨(φ.comp e.symm.toMonoidHom).toAdditiveLeft, funext (Sum.rec (fun i ↦ ?_) fun i ↦ ?_)⟩
+      · simp [L, φ]
+      · simp [L, φ]
+  rw [(LinearEquiv.ofBijective L hL).finrank_eq, finrank_fintype_fun_eq_card, Fintype.card_sum,
+    Fintype.card_fin, two_mul]
 
 end Orientable
 

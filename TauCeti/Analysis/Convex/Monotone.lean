@@ -49,6 +49,7 @@ decreases in `t > 0`.
 * `ConcaveOn.antitoneOn_div_of_nonneg`: for `f` concave and nonnegative on `(0, ∞)`, `x ↦ f x / x`
   is nonincreasing on `(0, ∞)`.
 * `ConcaveOn.apply_mul_le_mul_apply`: for such `f`, `f (s * x) ≤ s * f x` for `s ≥ 1` and `x > 0`.
+* `ConcaveOn.div_mul_min_le`: for such `f`, `f m / m * min t m ≤ f t` for `m, t > 0`.
 * `ConcaveOn.mul_sub_le_mul_sub`: for `f` concave on `(0, ∞)`, `s ≥ 1` and `0 < t ≤ T`,
   `t * (f (s * T) - f T) ≤ T * (f (s * t) - f t)`.
 -/
@@ -168,6 +169,17 @@ theorem apply_mul_le_mul_apply {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [I
   rw [div_le_div_iff₀ hsx hx] at h
   have hle : f (s * x) * x ≤ s * f x * x := by linarith
   exact le_of_mul_le_mul_right hle hx
+
+/-- A function concave and nonnegative on `(0, ∞)` lies above the minimum of the constant `f m` and
+the line through the origin and `(m, f m)`: `f m / m * min t m ≤ f t` for `m, t > 0`. -/
+theorem div_mul_min_le {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+    {f : 𝕜 → 𝕜} {m t : 𝕜} (hf : ConcaveOn 𝕜 (Ioi 0) f) (hf₀ : ∀ x, 0 < x → 0 ≤ f x)
+    (hm : 0 < m) (ht : 0 < t) : f m / m * min t m ≤ f t := by
+  rcases le_total t m with htm | hmt
+  · rw [min_eq_left htm, ← le_div_iff₀ ht]
+    exact hf.antitoneOn_div_of_nonneg hf₀ (mem_Ioi.2 ht) (mem_Ioi.2 hm) htm
+  · rw [min_eq_right hmt, div_mul_cancel₀ _ hm.ne']
+    exact hf.monotoneOn_Ioi_of_nonneg hf₀ (mem_Ioi.2 hm) (mem_Ioi.2 ht) hmt
 
 /-- For `f` concave on `(0, ∞)`, `s ≥ 1` and `0 < t ≤ T`, the increment of `f` over `[t, s * t]`,
 divided by `t`, is at least its increment over `[T, s * T]`, divided by `T`. -/
