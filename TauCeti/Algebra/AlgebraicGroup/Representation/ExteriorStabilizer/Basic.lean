@@ -26,7 +26,7 @@ existence of a stabilizing line, together with its unique subgroup character, is
 
 * `TauCeti.Comodule.map_endOfPoint_baseChange_range_exteriorPowerMap_finrank_eq_iff`: a point
   stabilizes the top exterior line of a subspace exactly when it stabilizes the subspace. This holds
-  for a finite free submodule with finite free quotient over a commutative ring.
+  for a finite free submodule with free quotient over a commutative ring.
 
 ## References
 
@@ -47,13 +47,13 @@ variable {R : Type u} [CommRing R] {H : Type v} [CommSemiring H] [HopfAlgebra R 
 
 attribute [local instance] exteriorPower
 
-/-- Let `W` be a finite free submodule with finite free quotient of a representation `V`, for
+/-- Let `W` be a finite free submodule with free quotient of a representation `V`, for
 example a subspace of a finite-dimensional representation over a field. A point stabilizes the
 scalar extension of the top exterior line of `W` exactly when it stabilizes the scalar extension of
 `W`. The line is the image of `⋀ᵈ W` in the representation `⋀ᵈ V`, where `d` is the rank of `W`.
 This holds over every commutative value algebra, including nonreduced ones. -/
 theorem map_endOfPoint_baseChange_range_exteriorPowerMap_finrank_eq_iff (W : Submodule R V)
-    [Module.Free R W] [Module.Finite R W] [Module.Free R (V ⧸ W)] [Module.Finite R (V ⧸ W)]
+    [Module.Free R W] [Module.Finite R W] [Module.Free R (V ⧸ W)]
     (A : Type*) [CommRing A] [Algebra R A] (g : WithConv (H →ₐ[R] A)) :
     ((LinearMap.range (_root_.exteriorPower.map (Module.finrank R W) W.subtype)).baseChange A).map
         (endOfPoint (⋀[R]^(Module.finrank R W) V) g.ofConv) =

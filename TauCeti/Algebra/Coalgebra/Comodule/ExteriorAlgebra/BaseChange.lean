@@ -80,8 +80,9 @@ theorem map_endOfPoint_baseChange_range_exteriorPowerMap_eq_iff (W : Submodule R
   -- Both submodules land on the scalar extension of `(W.map ι) ^ n` in `A ⊗ ⋀ M`.
   have hsame : ((LinearMap.range (_root_.exteriorPower.map n W.subtype)).baseChange A).map s =
       (((W.baseChange A).map (ExteriorAlgebra.ι A)) ^ n).map e.toLinearMap := by
-    rw [← Submodule.baseChange_map, exteriorPower.map_subtype_range_map, Submodule.map_pow,
-      ← Submodule.map_comp, hι, ← Submodule.baseChange_map, Submodule.baseChange_pow]
+    rw [← Submodule.baseChange_map, exteriorPower.map_subtype_range_map, Submodule.range_subtype,
+      Submodule.map_pow, ← Submodule.map_comp, hι, ← Submodule.baseChange_map,
+      Submodule.baseChange_pow]
   have hs : s ∘ₗ endOfPoint (⋀[R]^n M) g = endOfPoint (ExteriorAlgebra R M) g ∘ₗ s := by
     simpa using baseChange_comp_endOfPoint (Hom.exteriorPowerSubtype R H M n) g
   have hT : e.toLinearMap ∘ₗ (ExteriorAlgebra.map (endOfPoint M g)).toLinearMap =

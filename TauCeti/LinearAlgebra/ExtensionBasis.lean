@@ -40,8 +40,8 @@ the matrix is upper (uni)triangular as soon as both diagonal blocks are.
   of a vector on the two blocks.
 * `TauCeti.extensionBasis_repr_castAdd_of_mem` and `TauCeti.extensionBasis_repr_natAdd_of_mem`: the
   same for an ambient vector known to lie in the submodule, whose second-block coordinates vanish.
-* `Submodule.exists_basis_span_image_eq_of_free`: a finite free submodule with finite free quotient
-  is spanned by a subset of a basis.
+* `Submodule.exists_basis_span_image_eq_of_free`: a finite free submodule with free quotient is
+  spanned by a finite subset of a basis, not necessarily indexed by `Fin (m + n)`.
 * `TauCeti.toMatrixAlgEquiv_extensionBasis_castAdd_castAdd`,
   `TauCeti.toMatrixAlgEquiv_extensionBasis_natAdd_castAdd` and
   `TauCeti.toMatrixAlgEquiv_extensionBasis_natAdd_natAdd`: the blocks of the matrix of an
@@ -119,19 +119,23 @@ theorem extensionBasis_repr_natAdd_of_mem (p : Submodule R V) (bp : Basis (Fin m
   rw [extensionBasis_repr_natAdd, Submodule.mkQ_apply,
     (Submodule.Quotient.mk_eq_zero p).mpr hx, map_zero, FunLike.coe_zero, Pi.zero_apply]
 
-/-- A submodule `M` of `V` such that `M` and `V ⧸ M` are finite free is a coordinate summand for a
-basis of `V`; the number of basis vectors that span it is its rank. -/
-theorem _root_.Submodule.exists_basis_span_image_eq_of_free (M : Submodule R V) [Module.Free R M]
-    [Module.Finite R M] [Module.Free R (V ⧸ M)] [Module.Finite R (V ⧸ M)] :
-    ∃ (n : ℕ) (b : Basis (Fin n) R V) (s : Finset (Fin n)),
-      Submodule.span R (b '' (s : Set (Fin n))) = M ∧ s.card = Module.finrank R M := by
+universe u in
+/-- A finite free submodule `M` of `V` with free quotient is a coordinate summand for a basis of
+`V`, indexed by a linearly ordered type; the number of basis vectors that span it is its rank. -/
+theorem _root_.Submodule.exists_basis_span_image_eq_of_free {R : Type*} {V : Type u} [CommRing R]
+    [AddCommGroup V] [Module R V] (M : Submodule R V) [Module.Free R M] [Module.Finite R M]
+    [Module.Free R (V ⧸ M)] :
+    ∃ (ι : Type u) (_ : LinearOrder ι) (b : Basis ι R V) (s : Finset ι),
+      Submodule.span R (b '' (s : Set ι)) = M ∧ s.card = Module.finrank R M := by
   rcases subsingleton_or_nontrivial R with _ | _
   · have := Module.subsingleton R V
-    exact ⟨1, .ofRepr default, Finset.univ, Subsingleton.elim _ _, by simp⟩
-  refine ⟨_, extensionBasis M (Module.finBasis R M) (Module.finBasis R (V ⧸ M)),
-    Finset.univ.map (Fin.castAddEmb _), ?_, by simp⟩
+    exact ⟨PUnit, inferInstance, .ofRepr default, Finset.univ, Subsingleton.elim _ _, by simp⟩
+  classical
+  let bM := Module.finBasis R M
+  refine ⟨_, linearOrderOfSTO WellOrderingRel, bM.sumQuot (Module.Free.chooseBasis R (V ⧸ M)),
+    Finset.univ.map .inl, ?_, by simp⟩
   rw [Finset.coe_map, Set.image_image, Finset.coe_univ, Set.image_univ]
-  simp only [Fin.castAddEmb_apply, extensionBasis_castAdd, Basis.span_range_coe]
+  simp only [Function.Embedding.inl_apply, Basis.sumQuot_inl, Basis.span_range_coe]
 
 section Matrix
 

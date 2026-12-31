@@ -18,7 +18,7 @@ For a subspace `W` of dimension `d`, the submodule `(W.map (ExteriorAlgebra.ι k
 is its top exterior line inside the exterior algebra of the ambient space. After extension
 to any commutative value algebra, a linear automorphism stabilizes this line exactly when
 it stabilizes the extended subspace. No reducedness assumption on the value algebra is needed. The
-last statement holds more generally for a finite free submodule with finite free quotient over a
+last statement holds more generally for a finite free submodule with free quotient over a
 commutative ring.
 
 This supplies the linear-algebra step in Chevalley's realization of a closed subgroup as a
@@ -114,19 +114,18 @@ theorem nonempty_basis_topExteriorLine_baseChange (W : Submodule k V)
       {(b.baseChange A).ExteriorAlgebra s} := Set.range_const
   exact ⟨hr ▸ c⟩
 
-/-- Let `W` be a finite free submodule of `V` with finite free quotient, for example a subspace of a
+/-- Let `W` be a finite free submodule of `V` with free quotient, for example a subspace of a
 finite-dimensional vector space. Over any commutative value algebra, an automorphism stabilizes the
 top exterior line of the extension of `W` if and only if it stabilizes that extension. The exponent
 is the rank over the original ring, so this also applies to the zero value algebra. -/
 theorem map_topExteriorLine_baseChange_eq_iff {R V : Type*} [CommRing R]
     [AddCommGroup V] [Module R V] (W : Submodule R V) [Module.Free R W] [Module.Finite R W]
-    [Module.Free R (V ⧸ W)] [Module.Finite R (V ⧸ W)]
-    (A : Type*) [CommRing A] [Algebra R A] (f : A ⊗[R] V ≃ₗ[A] A ⊗[R] V) :
+    [Module.Free R (V ⧸ W)] (A : Type*) [CommRing A] [Algebra R A] (f : A ⊗[R] V ≃ₗ[A] A ⊗[R] V) :
     (((W.baseChange A).map (ExteriorAlgebra.ι A)) ^ Module.finrank R W).map
         (ExteriorAlgebra.map f.toLinearMap).toLinearMap =
       ((W.baseChange A).map (ExteriorAlgebra.ι A)) ^ Module.finrank R W ↔
         (W.baseChange A).map f.toLinearMap = W.baseChange A := by
-  obtain ⟨n, b, s, hW, hs⟩ := W.exists_basis_span_image_eq_of_free
+  obtain ⟨ι, _, b, s, hW, hs⟩ := W.exists_basis_span_image_eq_of_free
   have hWA : W.baseChange A = span A ((b.baseChange A) '' (s : Set _)) := by
     rw [← hW, Submodule.baseChange_span, Set.image_image]
     congr 1

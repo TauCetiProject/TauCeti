@@ -7,11 +7,11 @@ module
 
 public import Mathlib.RingTheory.Valuation.ValuationRing
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.SemiInvariant.Basic
+import Mathlib.RingTheory.UniqueFactorizationDomain.Multiplicity
 import TauCeti.Algebra.Algebra.Tower
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Translation
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell.FieldPoints
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.SemiInvariant.Integrality
-import Mathlib.RingTheory.UniqueFactorizationDomain.Multiplicity
 
 /-!
 # The Iwasawa decomposition after a large extension of the base

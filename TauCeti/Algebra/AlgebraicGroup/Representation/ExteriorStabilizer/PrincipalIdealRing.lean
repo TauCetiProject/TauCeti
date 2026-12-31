@@ -83,7 +83,7 @@ theorem exists_comodule_mem_quotientPointsSubgroup_iff [IsDomain R] [IsPrincipal
     exact Ideal.Quotient.eq_zero_iff_mem.trans (I.mem_definingSubspace W x).symm
   have : Module.IsTorsionFree R (W ⧸ I.definingSubspace W) :=
     hq ▸ LinearMap.isTorsionFree_quotient_ker q
-  obtain ⟨n, b, s, hbs, hs⟩ := (I.definingSubspace W).exists_basis_span_image_eq_of_free
+  obtain ⟨ι, _, b, s, hbs, hs⟩ := (I.definingSubspace W).exists_basis_span_image_eq_of_free
   let d := Module.finrank R (I.definingSubspace W)
   let := Comodule.exteriorPower R H W d
   let v := b.exteriorPower d ⟨s, hs⟩
@@ -92,8 +92,9 @@ theorem exists_comodule_mem_quotientPointsSubgroup_iff [IsDomain R] [IsPrincipal
   have hline : LinearMap.range (_root_.exteriorPower.map d (I.definingSubspace W).subtype) =
       R ∙ v := by
     refine Submodule.map_injective_of_injective (⋀[R]^d W).injective_subtype ?_
-    rw [exteriorPower.map_subtype_range_map, Submodule.map_span, Set.image_singleton,
-      Submodule.subtype_apply, hv, ← b.map_ι_span_pow_eq_span_exteriorAlgebra, hbs, hs]
+    rw [exteriorPower.map_subtype_range_map, Submodule.range_subtype, Submodule.map_span,
+      Set.image_singleton, Submodule.subtype_apply, hv,
+      ← b.map_ι_span_pow_eq_span_exteriorAlgebra, hbs, hs]
   refine ⟨⋀[R]^d W, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
     v, Module.isUnimodular_of_apply_eq_one (f := (b.exteriorPower d).coord ⟨s, hs⟩)
       (by simp [v]), fun A g ↦ ?_⟩
