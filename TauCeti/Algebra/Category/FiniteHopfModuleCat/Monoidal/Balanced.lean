@@ -142,7 +142,7 @@ is `balancedCategory b`. -/
 theorem balancingElementEquivBalancedCategory_apply (b : r.BalancingElement) :
     balancingElementEquivBalancedCategory r b = balancedCategory b := by
   rw [balancedCategory_def]
-  exact HopfModuleCat.balancingElementEquivBalancedCategoryFullSubcategory_apply _ b
+  exact HopfModuleCat.balancingElementEquivBalancedCategoryFullSubcategory_apply b _
 
 variable (T : @BalancedCategory (FiniteHopfModuleCat k H) _ _ (braidedCategory r))
 
@@ -152,7 +152,7 @@ theorem coe_balancingElementEquivBalancedCategory_symm_v {A : FiniteHopfModuleCa
     (e : H ≃ₗ[H] A) :
     (((balancingElementEquivBalancedCategory r).symm T).v : H) =
       e.symm ((T.twist.inv.app A).hom.hom (e 1)) :=
-  HopfModuleCat.coe_balancingElementEquivBalancedCategoryFullSubcategory_symm_v _ T e
+  HopfModuleCat.coe_balancingElementEquivBalancedCategoryFullSubcategory_symm_v T _ e
 
 /-- The inverse of the balancing element of a twist `θ` on finite-dimensional modules is the value
 of `θ` at `1`, computed on any copy of the regular module. -/
@@ -160,21 +160,21 @@ theorem coe_balancingElementEquivBalancedCategory_symm_v_inv {A : FiniteHopfModu
     (e : H ≃ₗ[H] A) :
     (↑((balancingElementEquivBalancedCategory r).symm T).v⁻¹ : H) =
       e.symm ((T.twist.hom.app A).hom.hom (e 1)) :=
-  HopfModuleCat.coe_balancingElementEquivBalancedCategoryFullSubcategory_symm_v_inv _ T e
+  HopfModuleCat.coe_balancingElementEquivBalancedCategoryFullSubcategory_symm_v_inv T _ e
 
 /-- Every twist on the category of finite-dimensional modules over a finite-dimensional bialgebra is
 the action of the inverse of its balancing element. -/
 theorem twist_hom_app_hom_hom_apply (M : FiniteHopfModuleCat k H) (m : M) :
     (T.twist.hom.app M).hom.hom m =
       (↑((balancingElementEquivBalancedCategory r).symm T).v⁻¹ : H) • m :=
-  HopfModuleCat.fullSubcategory_twist_hom_app_hom_hom_apply _ T M m
+  HopfModuleCat.fullSubcategory_twist_hom_app_hom_hom_apply T _ M m
 
 /-- The inverse of every twist on the category of finite-dimensional modules over a
 finite-dimensional bialgebra is the action of its balancing element. -/
 theorem twist_inv_app_hom_hom_apply (M : FiniteHopfModuleCat k H) (m : M) :
     (T.twist.inv.app M).hom.hom m =
       (((balancingElementEquivBalancedCategory r).symm T).v : H) • m :=
-  HopfModuleCat.fullSubcategory_twist_inv_app_hom_hom_apply _ T M m
+  HopfModuleCat.fullSubcategory_twist_inv_app_hom_hom_apply T _ M m
 
 end Finite
 

@@ -86,18 +86,18 @@ universe u v
 
 variable {k : Type u} [Field k] {H : Type v} [Ring H] [Bialgebra k H] {r : RMatrix k H}
 
-/-- Let `f` and `g` be the actions of elements `a` and `b` of `H` on modules `M` and `N`. Then
-`f ⊗ g` is the action of `a ⊗ b` on `M ⊗ N`. -/
-private theorem tensorEquiv_tensorMap_eq_tensorPairAction {M N : HopfModuleCat k H} {a b : H}
-    {f : M →ₗ[H] M} {g : N →ₗ[H] N} (hf : ∀ m, f m = a • m) (hg : ∀ n, g n = b • n)
+/-- Let `f` and `g` be the actions of elements `a` and `b` of `H` on modules `M` and `N`, braided by
+`r`. Then the double braiding after `f ⊗ g` is the action of `(R₂₁ R) (a ⊗ b)` on `M ⊗ N`. -/
+private theorem tensorEquiv_tensorHom_comp_braiding_braiding {M N : HopfModuleCat k H} {a b : H}
+    {f : M ⟶ M} {g : N ⟶ N} (hf : ∀ m, f.hom m = a • m) (hg : ∀ n, g.hom n = b • n)
     (x : Tensor k H M N) :
-    tensorEquiv k H M N (tensorMap k H f g x) =
-      tensorPairAction k M N (a ⊗ₜ[k] b) (tensorEquiv k H M N x) := by
-  have hf' : f.restrictScalars k = Algebra.lsmul k k M a :=
-    LinearMap.ext fun m => by rw [LinearMap.restrictScalars_apply, hf, Algebra.lsmul_coe]
-  have hg' : g.restrictScalars k = Algebra.lsmul k k N b :=
-    LinearMap.ext fun n => by rw [LinearMap.restrictScalars_apply, hg, Algebra.lsmul_coe]
-  rw [tensorEquiv_tensorMap, hf', hg', tensorPairAction_tmul_eq_map]
+    letI := braidedCategory r
+    tensorEquiv k H M N (((f ⊗ₘ g) ≫ (β_ M N).hom ≫ (β_ N M).hom).hom x) =
+      tensorPairAction k M N ((r.monodromy : H ⊗[k] H) * a ⊗ₜ[k] b) (tensorEquiv k H M N x) := by
+  simp only [hom_comp, LinearMap.comp_apply, tensorHom_hom, braidedCategory_braiding_hom_hom,
+    LinearEquiv.coe_toLinearMap]
+  rw [BialgebraModule.tensorEquiv_braiding_braiding,
+    tensorEquiv_tensorMap_eq_tensorPairAction k H hf hg, map_mul, mul_apply_eq_comp]
 
 /-- The balanced structure on all modules over a bialgebra `H`, braided by an R-matrix `r`, defined
 by a balancing element `v` of `r`: the twist of a module is the action of `v⁻¹`. Not an instance, as
@@ -117,13 +117,9 @@ def balancedCategory (b : r.BalancingElement) :
     twist_tensor M N := by
       refine hom_ext (LinearMap.ext fun x => (tensorEquiv k H M N).injective ?_)
       -- The double braiding after `θ_M ⊗ θ_N` is the action of `(R₂₁ R) (v⁻¹ ⊗ v⁻¹) = Δ(v⁻¹)`.
-      rw [hom_comp, hom_comp, LinearMap.comp_apply, LinearMap.comp_apply,
-        braidedCategory_braiding_hom_hom, braidedCategory_braiding_hom_hom,
-        LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap,
-        BialgebraModule.tensorEquiv_braiding_braiding, tensorHom_hom,
-        tensorEquiv_tensorMap_eq_tensorPairAction (a := ↑b.v⁻¹) (b := ↑b.v⁻¹) (fun _ => rfl)
-          (fun _ => rfl),
-        ← mul_apply_eq_comp, ← map_mul, ← b.comul_v_inv, ← tensorAction_apply, ← tensorEquiv_smul]
+      rw [tensorEquiv_tensorHom_comp_braiding_braiding (a := ↑b.v⁻¹) (b := ↑b.v⁻¹)
+          (fun m => by simp) (fun n => by simp),
+        ← b.comul_v_inv, ← tensorAction_apply, ← tensorEquiv_smul]
       -- The twist of `M ⊗ N` is by definition the action of `v⁻¹`.
       rfl }
 
@@ -151,9 +147,9 @@ theorem balancedCategory_twist_inv_app_hom_apply (b : r.BalancingElement) (M : H
 section FullSubcategory
 
 variable {P : ObjectProperty (HopfModuleCat k H)} [P.IsMonoidal] {A : P.FullSubcategory}
-  (e : H ≃ₗ[H] A.obj)
   (T : @BalancedCategory P.FullSubcategory _ _
     (@ObjectProperty.fullBraidedSubcategory _ _ _ P _ (braidedCategory r)))
+  (e : H ≃ₗ[H] A.obj)
 
 /-- Let `θ` be a twist on a full monoidal subcategory of modules that contains a copy `A` of the
 regular module, braided by `r`, and let `z` be the value of `θ` at `1` on `A`. Then
@@ -166,19 +162,15 @@ private theorem comul_symm_twist_hom_app :
   -- The twist is the action of `z` on every object.
   have hz (M : P.FullSubcategory) (m : M.obj) : (T.twist.hom.app M).hom.hom m =
       e.symm ((T.twist.hom.app A).hom.hom (e 1)) • m :=
-    ModuleCat.fullSubcategory_natTrans_id_app_hom_hom_apply e T.twist.hom M m
+    e.fullSubcategory_natTrans_id_app_hom_hom_apply T.twist.hom M m
   -- The balancing axiom on `A ⊗ A`, evaluated at `e 1 ⊗ e 1`. The module underlying `A ⊗ A` is by
-  -- definition `Tensor k H A.obj A.obj` (`HopfModuleCat.tensorObj_def`), and a composite of
-  -- morphisms is applied one map at a time.
+  -- definition `Tensor k H A.obj A.obj` (`HopfModuleCat.tensorObj_def`).
   have h := congrArg (fun φ => tensorEquiv k H A.obj A.obj (φ.hom.hom (tmul k H (e 1) (e 1))))
     (T.twist_tensor A A)
   simp only [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.tensorHom_def,
-    ObjectProperty.homMk_hom, HopfModuleCat.hom_comp, tensorHom_hom, LinearMap.comp_apply,
-    ObjectProperty.fullBraidedSubcategory_braiding_hom_hom] at h
-  rw [braidedCategory_braiding_hom_hom, LinearEquiv.coe_toLinearMap,
-    BialgebraModule.tensorEquiv_braiding_braiding,
-    tensorEquiv_tensorMap_eq_tensorPairAction (hz A) (hz A), ← mul_apply_eq_comp, ← map_mul,
-    hz (A ⊗ A), tensorEquiv_smul, tensorAction_apply] at h
+    ObjectProperty.homMk_hom, ObjectProperty.fullBraidedSubcategory_braiding_hom_hom] at h
+  rw [tensorEquiv_tensorHom_comp_braiding_braiding (hz A) (hz A), hz (A ⊗ A), tensorEquiv_smul,
+    tensorAction_apply] at h
   simp only [tensorEquiv_tmul, tensorPairAction_map_one_tmul_map_one] at h
   exact (TensorProduct.congr (e.restrictScalars k) (e.restrictScalars k)).injective h
 
@@ -186,22 +178,23 @@ private theorem comul_symm_twist_hom_app :
 `A` of the regular module: the inverse of the value of `θ` at `1` on `A`. -/
 private def balancingElementOfFullSubcategory : r.BalancingElement where
   v := ⟨e.symm ((T.twist.inv.app A).hom.hom (e 1)), e.symm ((T.twist.hom.app A).hom.hom (e 1)),
-    ModuleCat.fullSubcategory_natIso_id_inv_app_mul_hom_app e T.twist,
-    ModuleCat.fullSubcategory_natIso_id_hom_app_mul_inv_app e T.twist⟩
-  v_mem_center := ModuleCat.fullSubcategory_natTrans_id_app_mem_center e T.twist.inv
-  comul_v := (r.comul_inv_eq_monodromy_mul_tmul_iff _).1 (comul_symm_twist_hom_app e T)
+    e.fullSubcategory_natIso_id_inv_app_mul_hom_app T.twist,
+    e.fullSubcategory_natIso_id_hom_app_mul_inv_app T.twist⟩
+  v_mem_center := e.fullSubcategory_natTrans_id_app_mem_center T.twist.inv
+  -- The inverse of the unit `v` is by definition the value of `θ` at `1`.
+  comul_v := (r.comul_inv_eq_monodromy_mul_tmul_iff _).1 (comul_symm_twist_hom_app T e)
 
-/-- The balancing element `balancingElementOfFullSubcategory e T` is the value of the inverse twist
+/-- The balancing element `balancingElementOfFullSubcategory T e` is the value of the inverse twist
 at `1`. -/
 private theorem coe_balancingElementOfFullSubcategory_v :
-    ((balancingElementOfFullSubcategory e T).v : H) =
+    ((balancingElementOfFullSubcategory T e).v : H) =
       e.symm ((T.twist.inv.app A).hom.hom (e 1)) :=
   (rfl)
 
-/-- The inverse of the balancing element `balancingElementOfFullSubcategory e T` is the value of
+/-- The inverse of the balancing element `balancingElementOfFullSubcategory T e` is the value of
 the twist at `1`. -/
 private theorem coe_balancingElementOfFullSubcategory_v_inv :
-    (↑(balancingElementOfFullSubcategory e T).v⁻¹ : H) =
+    (↑(balancingElementOfFullSubcategory T e).v⁻¹ : H) =
       e.symm ((T.twist.hom.app A).hom.hom (e 1)) :=
   (rfl)
 
@@ -217,7 +210,7 @@ def balancingElementEquivBalancedCategoryFullSubcategory :
     letI := braidedCategory r
     letI := balancedCategory b
     P.fullBalancedSubcategory
-  invFun := balancingElementOfFullSubcategory e
+  invFun T := balancingElementOfFullSubcategory T e
   left_inv b := by
     let := braidedCategory r
     let := balancedCategory b
@@ -227,19 +220,20 @@ def balancingElementEquivBalancedCategoryFullSubcategory :
       e.symm_apply_apply, smul_eq_mul, mul_one]
   right_inv T := by
     let := braidedCategory r
-    let := balancedCategory (balancingElementOfFullSubcategory e T)
+    let := balancedCategory (balancingElementOfFullSubcategory T e)
     refine BalancedCategory.ext (Iso.ext (NatTrans.ext (funext fun M =>
       ObjectProperty.hom_ext _ (hom_ext (LinearMap.ext fun m => ?_)))))
     rw [ObjectProperty.twist_hom_app_hom]
     simp only [Functor.id_obj, balancedCategory_twist_hom_app_hom_apply,
       coe_balancingElementOfFullSubcategory_v_inv]
-    exact (ModuleCat.fullSubcategory_natTrans_id_app_hom_hom_apply e T.twist.hom M m).symm
+    exact (e.fullSubcategory_natTrans_id_app_hom_hom_apply T.twist.hom M m).symm
 
 /-- The balanced structure of a balancing element `b` under
 `balancingElementEquivBalancedCategoryFullSubcategory` is the restriction of
 `balancedCategory b`. -/
 @[simp]
-theorem balancingElementEquivBalancedCategoryFullSubcategory_apply (b : r.BalancingElement) :
+theorem balancingElementEquivBalancedCategoryFullSubcategory_apply (b : r.BalancingElement)
+    (e : H ≃ₗ[H] A.obj) :
     balancingElementEquivBalancedCategoryFullSubcategory r e b =
       letI := braidedCategory r
       letI := balancedCategory b
@@ -249,7 +243,7 @@ theorem balancingElementEquivBalancedCategoryFullSubcategory_apply (b : r.Balanc
 `balancingElementOfFullSubcategory`. -/
 private theorem balancingElementEquivBalancedCategoryFullSubcategory_symm_apply :
     (balancingElementEquivBalancedCategoryFullSubcategory r e).symm T =
-      balancingElementOfFullSubcategory e T :=
+      balancingElementOfFullSubcategory T e :=
   (rfl)
 
 /-- The balancing element of a twist `θ` on a full monoidal subcategory of modules is the value of
@@ -260,7 +254,7 @@ theorem coe_balancingElementEquivBalancedCategoryFullSubcategory_symm_v {A' : P.
       e'.symm ((T.twist.inv.app A').hom.hom (e' 1)) := by
   rw [balancingElementEquivBalancedCategoryFullSubcategory_symm_apply,
     coe_balancingElementOfFullSubcategory_v,
-    ModuleCat.symm_fullSubcategory_natTrans_id_app_hom_hom_apply_one e T.twist.inv e']
+    e.symm_fullSubcategory_natTrans_id_app_hom_hom_apply_one T.twist.inv e']
 
 /-- The inverse of the balancing element of a twist `θ` on a full monoidal subcategory of modules is
 the value of `θ` at `1`, computed on any copy `A'` of the regular module in the subcategory. -/
@@ -270,23 +264,23 @@ theorem coe_balancingElementEquivBalancedCategoryFullSubcategory_symm_v_inv
       e'.symm ((T.twist.hom.app A').hom.hom (e' 1)) := by
   rw [balancingElementEquivBalancedCategoryFullSubcategory_symm_apply,
     coe_balancingElementOfFullSubcategory_v_inv,
-    ModuleCat.symm_fullSubcategory_natTrans_id_app_hom_hom_apply_one e T.twist.hom e']
+    e.symm_fullSubcategory_natTrans_id_app_hom_hom_apply_one T.twist.hom e']
 
 /-- Every twist on a full monoidal subcategory of modules that contains a copy of the regular module
 is the action of the inverse of its balancing element. -/
 theorem fullSubcategory_twist_hom_app_hom_hom_apply (M : P.FullSubcategory) (m : M.obj) :
     (T.twist.hom.app M).hom.hom m =
       (↑((balancingElementEquivBalancedCategoryFullSubcategory r e).symm T).v⁻¹ : H) • m := by
-  rw [coe_balancingElementEquivBalancedCategoryFullSubcategory_symm_v_inv e T e]
-  exact ModuleCat.fullSubcategory_natTrans_id_app_hom_hom_apply e T.twist.hom M m
+  rw [coe_balancingElementEquivBalancedCategoryFullSubcategory_symm_v_inv T e e]
+  exact e.fullSubcategory_natTrans_id_app_hom_hom_apply T.twist.hom M m
 
 /-- The inverse of every twist on a full monoidal subcategory of modules that contains a copy of the
 regular module is the action of its balancing element. -/
 theorem fullSubcategory_twist_inv_app_hom_hom_apply (M : P.FullSubcategory) (m : M.obj) :
     (T.twist.inv.app M).hom.hom m =
       (((balancingElementEquivBalancedCategoryFullSubcategory r e).symm T).v : H) • m := by
-  rw [coe_balancingElementEquivBalancedCategoryFullSubcategory_symm_v e T e]
-  exact ModuleCat.fullSubcategory_natTrans_id_app_hom_hom_apply e T.twist.inv M m
+  rw [coe_balancingElementEquivBalancedCategoryFullSubcategory_symm_v T e e]
+  exact e.fullSubcategory_natTrans_id_app_hom_hom_apply T.twist.inv M m
 
 end FullSubcategory
 

@@ -25,7 +25,8 @@ with the native tensor action.
 `tensorEquiv` identifies the underlying `R`-module with the native tensor product; `tmul`
 constructs pure tensors. `tensorBasis` transports a pair of bases to a pure-tensor basis of the
 coproduct module, with coordinate formulas for pure tensors. `tensorMap` tensors native
-`H`-linear intertwiners.
+`H`-linear intertwiners. If these are the actions of `a` and `b` on the two factors, their tensor
+product is the action of `a ⊗ b` (`tensorEquiv_tensorMap_eq_tensorPairAction`).
 If `n` is in the `R`-span of a set `t`, then `m ⊗ n` is in the `H`-span of the tensors `m ⊗ n'` with
 `n' ∈ t` (`tmul_mem_span_image_left`), and likewise in the first factor
 (`tmul_mem_span_image_right`).
@@ -351,6 +352,18 @@ noncomputable def tensorMap (f : M →ₗ[H] M') (g : N →ₗ[H] N') :
     tensorEquiv R H M' N' (tensorMap R H f g x) =
       TensorProduct.map (f.restrictScalars R) (g.restrictScalars R)
         (tensorEquiv R H M N x) := by rfl
+
+/-- If the `H`-linear endomorphisms `f` and `g` are the actions of elements `a` and `b` of `H` on
+modules `M` and `N`, then `f ⊗ g` is the action of `a ⊗ b` on `M ⊗ N`. -/
+theorem tensorEquiv_tensorMap_eq_tensorPairAction {a b : H} {f : M →ₗ[H] M} {g : N →ₗ[H] N}
+    (hf : ∀ m, f m = a • m) (hg : ∀ n, g n = b • n) (x : Tensor R H M N) :
+    tensorEquiv R H M N (tensorMap R H f g x) =
+      tensorPairAction R M N (a ⊗ₜ[R] b) (tensorEquiv R H M N x) := by
+  have hf' : f.restrictScalars R = Algebra.lsmul R R M a :=
+    LinearMap.ext fun m => by rw [LinearMap.restrictScalars_apply, hf, Algebra.lsmul_coe]
+  have hg' : g.restrictScalars R = Algebra.lsmul R R N b :=
+    LinearMap.ext fun n => by rw [LinearMap.restrictScalars_apply, hg, Algebra.lsmul_coe]
+  rw [tensorEquiv_tensorMap, hf', hg', tensorPairAction_tmul_eq_map]
 
 /-- A tensor intertwiner acts on pure tensors by its two component maps. -/
 @[simp] theorem tensorMap_tmul (f : M →ₗ[H] M') (g : N →ₗ[H] N') (m : M) (n : N) :
