@@ -40,7 +40,7 @@ characteristic polynomial being an Eisenstein polynomial up to scaling.
 ## Main results
 
 * `TauCeti.GL2.mem_extendedIwahori_iff`: `H = Z I ∪ Z I w_ϖ⁻¹`.
-* `TauCeti.GL2.atkinLehnerUnitGL_mem_normalizer_map_iwahori`,
+* `TauCeti.GL2.atkinLehnerUnitGL_mem_normalizer_map_iwahori_of_isUniformizer`,
   `TauCeti.GL2.extendedIwahori_le_normalizer_map_iwahori`: `w_ϖ` and `H` normalize `I`.
 * `TauCeti.GL2.relIndex_center_sup_map_iwahori_extendedIwahori`: `[H : Z I] = 2`.
 * `TauCeti.GL2.inv_mul_mul_mem_extendedIwahori_iff_mem_center_sup_map_iwahori`: a conjugate of
@@ -99,23 +99,25 @@ theorem atkinLehnerUnitGL_mem_extendedIwahori {ϖ : Fˣ} (hϖ : IsUniformizer F 
   Subgroup.mem_sup_right (Subgroup.subset_closure ⟨ϖ, hϖ, rfl⟩)
 
 /-- The Atkin–Lehner element of a uniformizer normalizes the Iwahori subgroup. -/
-theorem atkinLehnerUnitGL_mem_normalizer_map_iwahori {ϖ : Fˣ} (hϖ : IsUniformizer F ϖ) :
+theorem atkinLehnerUnitGL_mem_normalizer_map_iwahori_of_isUniformizer {ϖ : Fˣ}
+    (hϖ : IsUniformizer F ϖ) :
     atkinLehnerUnitGL ϖ ∈ Subgroup.normalizer (𝓘 : Set (GL (Fin 2) F)) := by
   obtain ⟨r, hr, hrϖ⟩ := (isUniformizer_iff_exists_irreducible F ϖ).1 hϖ
-  exact TauCeti.atkinLehnerUnitGL_mem_normalizer_map_iwahori hr.maximalIdeal_eq hrϖ.symm
+  exact atkinLehnerUnitGL_mem_normalizer_map_iwahori hr.maximalIdeal_eq hrϖ.symm
 
 /-- The extended Iwahori subgroup normalizes the Iwahori subgroup. -/
 theorem extendedIwahori_le_normalizer_map_iwahori :
     extendedIwahori F ≤ Subgroup.normalizer (𝓘 : Set (GL (Fin 2) F)) :=
   sup_le (sup_le (Subgroup.center_le_normalizer _) Subgroup.le_normalizer) <|
     (Subgroup.closure_le _).2 fun _ ⟨_, hϖ, hw⟩ ↦
-      hw ▸ atkinLehnerUnitGL_mem_normalizer_map_iwahori hϖ
+      hw ▸ atkinLehnerUnitGL_mem_normalizer_map_iwahori_of_isUniformizer hϖ
 
 private theorem atkinLehner_mul_mul_mem {ϖ : Fˣ} (hϖ : IsUniformizer F ϖ) {g : GL (Fin 2) F}
     (hg : g ∈ 𝓩 ⊔ 𝓘) : atkinLehnerUnitGL ϖ * g * atkinLehnerUnitGL ϖ ∈ 𝓩 ⊔ 𝓘 := by
   obtain ⟨z, hz, i, hi, rfl⟩ := Subgroup.mem_sup_of_normal_left.1 hg
   have hi' : (atkinLehnerUnitGL ϖ)⁻¹ * i * atkinLehnerUnitGL ϖ ∈ 𝓘 :=
-    (Subgroup.mem_normalizer_iff''.1 (atkinLehnerUnitGL_mem_normalizer_map_iwahori hϖ) i).1 hi
+    (Subgroup.mem_normalizer_iff''.1
+      (atkinLehnerUnitGL_mem_normalizer_map_iwahori_of_isUniformizer hϖ) i).1 hi
   have : atkinLehnerUnitGL ϖ * (z * i) * atkinLehnerUnitGL ϖ =
       z * (atkinLehnerUnitGL ϖ * atkinLehnerUnitGL ϖ) *
         ((atkinLehnerUnitGL ϖ)⁻¹ * i * atkinLehnerUnitGL ϖ) := by

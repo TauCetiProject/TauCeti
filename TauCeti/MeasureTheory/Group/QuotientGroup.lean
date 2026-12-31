@@ -188,7 +188,8 @@ theorem relIndex_mul_measure_image_mk {N U V : Subgroup G} [N.Normal] [Measurabl
     rw [Subgroup.coe_map, coe_mk']
   rw [e] at hU ⊢
   rw [e, ← h]
-  have hV := Subgroup.measurableSet_of_isFiniteRelIndex (Subgroup.map_mono hUV) hU
+  have : ((U.map (mk' N)).subgroupOf (V.map (mk' N))).FiniteIndex := ⟨Subgroup.relIndex_ne_zero⟩
+  have hV := Subgroup.measurableSet_of_countable_quotient (Subgroup.map_mono hUV) hU
   exact Subgroup.relIndex_mul_measure_of_le (Subgroup.map_mono hUV) hV hU μ
 
 end QuotientGroup
