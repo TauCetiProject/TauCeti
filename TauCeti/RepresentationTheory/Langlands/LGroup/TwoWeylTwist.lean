@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Pinning.RootModel.CocharacterTwist
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.CocharacterTwist
 public import TauCeti.RepresentationTheory.Langlands.LHom.CocycleTwist
 
 /-!

@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.ConjFinite
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import TauCeti.RepresentationTheory.Character.Basic
+import TauCeti.Algebra.Group.ConjFinite
 
 /-!
 # Class functions
@@ -427,11 +428,7 @@ classes, weighted by the sizes of those classes. This converts group sums into s
 columns of a character table. -/
 theorem sum_eq_sum_conjClasses [Fintype G] [Fintype (ConjClasses G)] (f : ClassFunction k G) :
     ∑ g : G, f.val g = ∑ C : ConjClasses G, (Nat.card C.carrier : k) * toConjClasses f C := by
-  classical
-  simp_rw [← toConjClasses_mk f, Finset.sum_comp,
-    Finset.image_univ_of_surjective ConjClasses.mk_surjective,
-    ConjClasses.carrier_eq_preimage_mk, Nat.card_eq_fintype_card, Fintype.card_subtype]
-  simp
+  simp_rw [← toConjClasses_mk f, ConjClasses.sum_comp_mk, nsmul_eq_mul]
 
 end ClassFunction
 
