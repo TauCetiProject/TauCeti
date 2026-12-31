@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.Descent
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.BaseChange
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.BaseChange
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.BaseChange.Basic
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Map
 
 /-!
@@ -40,10 +40,10 @@ The group and coordinate maps depend on `τ`, but their induced cohomology maps 
 `TauCeti/AlgebraicGeometry/EllipticCurve/GaloisCohomology/EmbeddingIndependence.lean` prove
 independence of this choice.
 
-The main result is that restriction is compatible with the Kummer maps
-(`WeierstrassCurve.torsionRes_kummerMap`): the restriction of the Kummer class of `P ∈ E(K)` is
-the Kummer class over `L` of the image of `P` in `E(L)`. This is what lets the image of a
-local Kummer map serve as the local condition at `L` of the `m`-Selmer group.
+The main result is that, for `W` an elliptic curve and `m` invertible in `K`, restriction is
+compatible with the Kummer maps (`WeierstrassCurve.torsionRes_kummerMap`): the restriction of the
+Kummer class of `P ∈ E(K)` is the Kummer class over `L` of the image of `P` in `E(L)`. This is what
+lets the image of a local Kummer map serve as the local condition at `L` of the `m`-Selmer group.
 
 ## Main definitions
 

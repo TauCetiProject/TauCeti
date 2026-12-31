@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.Selmer.Nu
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.AbelianVariety.Points
 import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.Algebra.Module.Torsion.Basic
-import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.BaseChangeTower
+import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.BaseChange.Tower
 
 /-!
 # Selmer and Shafarevich–Tate groups of an elliptic curve and of its abelian variety

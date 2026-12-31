@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Inertia
 public import TauCeti.AlgebraicGeometry.EllipticCurve.TateModule.Galois
 public import TauCeti.NumberTheory.LocalField.Unramified.Inertia.Basic
 
-import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.BaseChange
+import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.BaseChange.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.IntegralModel.ValuativeExtension
 import TauCeti.NumberTheory.LocalField.FiniteExtension.IntermediateField
 

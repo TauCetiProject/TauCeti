@@ -26,9 +26,10 @@ and the inverse-limit topology on `T_ℓ E`, with no hypothesis on `K / F`. The 
 torsion point are integral over `F` — the abscissa is a root of a division polynomial and the
 ordinate then solves the Weierstrass equation — so an automorphism near `σ` moves each torsion
 point as `σ` does. When `K` is a separable closure of `F` and `ℓ` is invertible in `F`, the Tate
-module is free of rank two (`WeierstrassCurve.finrank_tateModule`), so this is the classical
-two-dimensional `ℓ`-adic representation; its matrices in `GL₂(ℤ_ℓ)` depend on a choice of basis,
-so it is stated basis-free, on `T_ℓ E` itself.
+module is free of rank two (`WeierstrassCurve.free_tateModule`,
+`WeierstrassCurve.finrank_tateModule`), so this is the classical two-dimensional `ℓ`-adic
+representation; its matrices in `GL₂(ℤ_ℓ)` depend on a choice of basis, so it is stated basis-free,
+on `T_ℓ E` itself.
 
 ## Main definitions
 

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.BaseChange
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.BaseChange.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.TateModule.Galois
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.IsSepClosed
@@ -21,7 +21,7 @@ closures. Applying `f` to coordinates maps the points of `W` over `K` to the poi
 
 If `K` is separably closed, `ℓ` is invertible in `K` and `W⁄K` is an elliptic curve, this is an
 isomorphism, for every field `Ω`: the `ℓ ^ n`-torsion points of `W` over `Ω` all come from `K`
-(`WeierstrassCurve.torsionMapAlong_bijective`). If `F` and `L` are fields, it intertwines
+(`WeierstrassCurve.torsionBaseChange_bijective`). If `F` and `L` are fields, it intertwines
 `g ∈ Gal(K/F)` with `σ ∈ Gal(Ω/L)` as soon as `f ∘ g = σ ∘ f`. So if `W` is an elliptic curve over a
 number field `F`, `L` is the completion of `F` at a place and `f` is an embedding of algebraic
 closures, then the restriction of the `ℓ`-adic representation of `W` to the corresponding
@@ -91,19 +91,17 @@ separably closed and `ℓ` invertible in `K`, an embedding `f : K → Ω` into a
 on the `ℓ ^ n`-torsion points of `W` when `W⁄K` is an elliptic curve. -/
 theorem levelMap_pointBaseChange_bijective (hℓ : (ℓ : K) ≠ 0) (n : ℕ) :
     Function.Bijective (TateModule.levelMap (p := ℓ) (W.pointBaseChange L f) n) := by
-  -- The level map is `torsionMapAlong`, followed by the identification of its target curve
-  -- `(W⁄K).map f` with `(W⁄L)⁄Ω`.
+  -- The level map is `torsionBaseChange`, followed by the identification of `W⁄Ω` with `(W⁄L)⁄Ω`.
   let c := AddEquiv.cast (M := fun V : WeierstrassCurve Ω ↦ V.toAffine.Point)
-    ((W.map_baseChange f).trans (W.baseChange_baseChange (A := L) Ω).symm)
+    (W.baseChange_baseChange (A := L) Ω).symm
   have h : ⇑(TateModule.levelMap (p := ℓ) (W.pointBaseChange L f) n) =
-      AddEquiv.torsionByCongr c ((ℓ ^ n : ℕ) : ℤ) ∘
-        (W⁄K).torsionMapAlong (f : K →+* Ω) ((ℓ ^ n : ℕ) : ℤ) := by
+      AddEquiv.torsionByCongr c ((ℓ ^ n : ℕ) : ℤ) ∘ W.torsionBaseChange f ((ℓ ^ n : ℕ) : ℤ) := by
     refine funext fun x ↦ Subtype.ext ?_
-    rw [TateModule.levelMap_apply, pointBaseChange_eq_cast_mapAlong, Function.comp_apply,
-      AddEquiv.torsionByCongr_apply_coe, coe_torsionMapAlong_apply]
+    rw [TateModule.levelMap_apply, pointBaseChange_apply, Function.comp_apply,
+      AddEquiv.torsionByCongr_apply_coe, coe_torsionBaseChange_apply]
   rw [h]
   exact (AddEquiv.bijective _).comp
-    ((W⁄K).torsionMapAlong_bijective (f : K →+* Ω) (by simpa using pow_ne_zero n hℓ))
+    (W.torsionBaseChange_bijective f (by simpa using pow_ne_zero n hℓ))
 
 /-- **The Tate module does not change under extension of a separably closed field**: for `K`
 separably closed and `ℓ` invertible in `K`, the base-change map `T_ℓ W → T_ℓ (W⁄L)` is
