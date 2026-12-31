@@ -24,8 +24,8 @@ bound outside a small event.
 
 ## σ-finiteness
 
-By Markov's inequality, a measure for which countably many functions with values in `ℝ≥0∞` have
-finite integrals, and are almost nowhere all zero, is σ-finite
+By Markov's inequality, a measure for which countably many a.e. measurable functions
+with values in `ℝ≥0∞` have finite integrals, and are almost nowhere all zero, is σ-finite
 (`MeasureTheory.sigmaFinite_of_ae_exists_ne_zero`).
 -/
 
@@ -66,8 +66,8 @@ theorem meas_ge_le_add_div_of_forall_exists {S : Ω → ℝ≥0∞} {R : Set Ω}
 
 end TauCeti
 
-/-- **A criterion for σ-finiteness.** If countably many functions with values in `ℝ≥0∞` have finite
-integrals and almost everywhere at least one of them is nonzero, then the measure is σ-finite. -/
+/-- **A criterion for σ-finiteness.** If countably many a.e. measurable functions into
+`ℝ≥0∞` have finite integrals and a.e. at least one is nonzero, the measure is σ-finite. -/
 theorem MeasureTheory.sigmaFinite_of_ae_exists_ne_zero {X ι : Type*} [MeasurableSpace X]
     {μ : Measure X} [Countable ι] {f : ι → X → ℝ≥0∞} (hf : ∀ i, AEMeasurable (f i) μ)
     (hfin : ∀ i, ∫⁻ x, f i x ∂μ ≠ ∞) (h : ∀ᵐ x ∂μ, ∃ i, f i x ≠ 0) : SigmaFinite μ := by

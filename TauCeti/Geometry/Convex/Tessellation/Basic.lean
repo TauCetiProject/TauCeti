@@ -478,12 +478,12 @@ open Classical in
 /-- The **zero cell** of a set of cells `T`: a cell having the origin in its interior, and the
 singleton `{0}` if there is none. For a tessellation there is at most one such cell
 (`TauCeti.IsTessellation.zeroCell_eq`). -/
-def zeroCell (T : Set (NonemptyCompacts E)) : NonemptyCompacts E :=
+def _root_.Set.zeroCell (T : Set (NonemptyCompacts E)) : NonemptyCompacts E :=
   if h : ∃ K ∈ T, (0 : E) ∈ interior (K : Set E) then h.choose else {0}
 
 open Classical in
 /-- The defining choice of the zero cell, including the fallback when no cell qualifies. -/
-theorem zeroCell_def (T : Set (NonemptyCompacts E)) :
+theorem _root_.Set.zeroCell_def (T : Set (NonemptyCompacts E)) :
     zeroCell T = if h : ∃ K ∈ T, (0 : E) ∈ interior (K : Set E) then h.choose else {0} :=
   (rfl)
 

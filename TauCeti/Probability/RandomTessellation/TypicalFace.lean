@@ -13,6 +13,7 @@ public import TauCeti.Probability.RandomTessellation.Basic
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.MeasureTheory.Integral.Lebesgue.Markov
 import TauCeti.Probability.RandomMeasure.SFinite
+import TauCeti.Topology.Algebra.Module.SecondCountable
 import TauCeti.Probability.ConditionalProbability
 
 /-!
@@ -217,6 +218,51 @@ theorem IsStationaryTessellation.map_shift_intensity_faceMeasure
   rw [hs.map_shift_faceMeasure_eq hX k x] at h
   exact h.symm.trans h'
 
+variable [ContinuousSMul ℝ E] [T2Space E]
+
+/-- Almost every cell of a random tessellation, for the intensity measure of the cells, has nonempty
+interior. -/
+theorem IsRandomTessellation.ae_interior_nonempty_intensity_faceMeasure
+    (hX : IsRandomTessellation P X) :
+    ∀ᵐ (K : NonemptyCompacts E) ∂Measure.intensity P fun ω ↦ faceMeasure (finrank ℝ E) (X ω),
+      (interior (K : Set E)).Nonempty := by
+  obtain rfl | _ := hX.eq_zero_or_finiteDimensional
+  · simp [Measure.intensity_def]
+  have := LocallyCompactSpace.of_finiteDimensional_of_complete ℝ E
+  have := SecondCountableTopology.of_locallyCompact_module ℝ E
+  have hA : MeasurableSet {K : NonemptyCompacts E | (interior (K : Set E)).Nonempty} :=
+    measurableSet_setOf_interior_nonempty
+  rw [ae_iff, ← compl_ofPred,
+    (hX.measurable_faceMeasure _).aemeasurable.intensity_apply_eq_zero_iff
+      hA.compl.nullMeasurableSet]
+  filter_upwards [hX.ae_isTessellation] with ω hω
+  exact hω.faceMeasure_finrank_eq_zero_iff.2 fun K hK h ↦ h (hω.interior_nonempty K hK)
+
+/-- Under an s-finite base measure the intensity of the `k`-faces is s-finite, even if the mean
+number of faces meeting a compact set is infinite. -/
+theorem IsRandomTessellation.sFinite_intensity_faceMeasure [SFinite P]
+    (hX : IsRandomTessellation P X) (k : ℕ) :
+    SFinite (Measure.intensity P fun ω ↦ faceMeasure k (X ω)) := by
+  obtain rfl | _ := hX.eq_zero_or_finiteDimensional
+  · simpa [Measure.intensity_def] using inferInstanceAs (SFinite (0 : Measure (NonemptyCompacts E)))
+  have := LocallyCompactSpace.of_finiteDimensional_of_complete ℝ E
+  have := SecondCountableTopology.of_locallyCompact_module ℝ E
+  have := borelSpace_nonemptyCompacts E
+  have hA (n : ℕ) : MeasurableSet
+      {F : NonemptyCompacts E | ((F : Set E) ∩ compactCovering E n).Nonempty} :=
+    (NonemptyCompacts.isClosed_inter_nonempty_of_isClosed
+      (isCompact_compactCovering E n).isClosed).measurableSet
+  refine (hX.measurable_faceMeasure k).aemeasurable.sFinite_intensity
+    ⟨_, fun n ↦ ⟨hA n, ?_⟩, ?_⟩
+  · filter_upwards [hX.ae_isTessellation] with ω hω
+    rw [faceMeasure_apply k _ (hA n), Ne, ENat.toENNReal_eq_top, encard_eq_top_iff, not_infinite,
+      inter_comm]
+    exact hω.finite_setOf_tessFaces_inter_nonempty k (isCompact_compactCovering E n)
+  · refine eq_univ_of_forall fun F ↦ ?_
+    obtain ⟨x, hx⟩ := F.nonempty
+    obtain ⟨n, hn⟩ := exists_mem_compactCovering x
+    exact mem_iUnion.2 ⟨n, x, hx, hn⟩
+
 end Stationary
 
 section Window
@@ -393,23 +439,6 @@ theorem IsStationaryTessellation.map_centredFaceMeasure_recentre
     ext x
     simp [hK]
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- Almost every cell of a random tessellation, for the intensity measure of the cells, has nonempty
-interior. -/
-theorem IsRandomTessellation.ae_interior_nonempty_intensity_faceMeasure
-    (hX : IsRandomTessellation P X) :
-    ∀ᵐ (K : NonemptyCompacts E) ∂Measure.intensity P fun ω ↦ faceMeasure (finrank ℝ E) (X ω),
-      (interior (K : Set E)).Nonempty := by
-  obtain rfl | _ := hX.eq_zero_or_finiteDimensional
-  · simp [Measure.intensity_def]
-  have hA : MeasurableSet {K : NonemptyCompacts E | (interior (K : Set E)).Nonempty} :=
-    measurableSet_setOf_interior_nonempty
-  rw [ae_iff, ← compl_ofPred,
-    (hX.measurable_faceMeasure _).aemeasurable.intensity_apply_eq_zero_iff
-      hA.compl.nullMeasurableSet]
-  filter_upwards [hX.ae_isTessellation] with ω hω
-  exact hω.faceMeasure_finrank_eq_zero_iff.2 fun K hK h ↦ h (hω.interior_nonempty K hK)
-
 omit [FiniteDimensional ℝ E] in
 /-- If, for some window with nonempty interior, the mean number of cells of a stationary random
 tessellation with centre in the window is finite, then the measure `P` is σ-finite. -/
@@ -444,29 +473,6 @@ theorem IsStationaryTessellation.sigmaFinite_of_centredFaceMeasure_ne_top
     obtain ⟨n, hn⟩ := exists_nat_ge ‖c K‖
     refine ⟨n, fun h ↦ ?_⟩
     exact hω.faceMeasure_finrank_eq_zero_iff.1 h K hK (mem_closedBall_zero_iff.2 hn)
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- The mean number of `k`-faces of a random tessellation is an s-finite measure on the nonempty
-compact sets, although the mean number of `k`-faces meeting a bounded set may be infinite. -/
-theorem IsRandomTessellation.sFinite_intensity_faceMeasure [SFinite P]
-    (hX : IsRandomTessellation P X) (k : ℕ) :
-    SFinite (Measure.intensity P fun ω ↦ faceMeasure k (X ω)) := by
-  obtain rfl | _ := hX.eq_zero_or_finiteDimensional
-  · simpa [Measure.intensity_def] using inferInstanceAs (SFinite (0 : Measure (NonemptyCompacts E)))
-  have := borelSpace_nonemptyCompacts E
-  have hA (n : ℕ) : MeasurableSet
-      {F : NonemptyCompacts E | ((F : Set E) ∩ Metric.closedBall 0 n).Nonempty} :=
-    (NonemptyCompacts.isClosed_inter_nonempty_of_isClosed Metric.isClosed_closedBall).measurableSet
-  refine (hX.measurable_faceMeasure k).aemeasurable.sFinite_intensity
-    ⟨_, fun n ↦ ⟨hA n, ?_⟩, ?_⟩
-  · filter_upwards [hX.ae_isTessellation] with ω hω
-    rw [faceMeasure_apply k _ (hA n), Ne, ENat.toENNReal_eq_top, encard_eq_top_iff, not_infinite,
-      inter_comm]
-    exact hω.finite_setOf_tessFaces_inter_nonempty k (isCompact_closedBall 0 (n : ℝ))
-  · refine eq_univ_of_forall fun F ↦ ?_
-    obtain ⟨x, hx⟩ := F.nonempty
-    obtain ⟨n, hn⟩ := exists_nat_ge ‖x‖
-    exact mem_iUnion.2 ⟨n, x, hx, mem_closedBall_zero_iff.2 hn⟩
 
 end Window
 

@@ -58,13 +58,18 @@ theorem tsum_measure_inter (hT : IsTessellation T) (S : Set E) :
       |>.nullMeasurableSet
 
 omit [FiniteDimensional ℝ E] in
+/-- The union of the frontiers of the cells of a tessellation is Haar-null. -/
+theorem addHaar_biUnion_frontier (hT : IsTessellation T) :
+    μ (⋃ K ∈ T, frontier (K : Set E)) = 0 := by
+  have := hT.finiteDimensional
+  exact (measure_biUnion_null_iff hT.countable).2 fun K hK ↦ (hT.convex K hK).addHaar_frontier μ
+
+omit [FiniteDimensional ℝ E] in
 /-- The points in the interior of no cell of a tessellation form a null set for every additive Haar
 measure: they lie on the countably many boundaries of the convex cells. -/
 theorem measure_setOf_forall_notMem_interior (hT : IsTessellation T) :
     μ {x | ∀ K ∈ T, x ∉ interior (K : Set E)} = 0 := by
-  have := hT.finiteDimensional
-  refine measure_mono_null (fun x hx ↦ ?_) ((measure_biUnion_null_iff hT.countable).2
-    fun K hK ↦ (hT.convex K hK).addHaar_frontier μ)
+  refine measure_mono_null (fun x hx ↦ ?_) (hT.addHaar_biUnion_frontier μ)
   obtain ⟨K, hK, hxK⟩ := hT.exists_mem x
   exact mem_biUnion hK ⟨subset_closure hxK, hx K hK⟩
 
