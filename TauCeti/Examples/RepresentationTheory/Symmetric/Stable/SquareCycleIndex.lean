@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Symmetric.Stable.CycleIndex.Cyclic
 public import TauCeti.RepresentationTheory.Symmetric.Stable.CycleIndex.Dihedral
 import TauCeti.Algebra.GroupAction.TypeTags
+import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.GroupTheory.GroupAction.Orbit.CycleType
 import TauCeti.GroupTheory.Perm.OrbitCount.Colouring
 
@@ -77,7 +78,9 @@ example :
   rw [Nat.card_congr Multiplicative.toAdd, Nat.card_zmod, Nat.card_fin,
     ← Multiplicative.ofAdd.sum_comp] at h
   simp only [horbit] at h
-  have h4 (f : ZMod 4 → ℕ) : ∑ i, f i = f 0 + f 1 + f 2 + f 3 := Fin.sum_univ_four f
+  have h4 (f : ZMod 4 → ℕ) : ∑ i, f i = f 0 + f 1 + f 2 + f 3 := by
+    rw [← (ZMod.finEquiv 4).toEquiv.sum_comp, Fin.sum_univ_four]
+    simp [ZMod.finEquiv_apply]
   rw [h4, addOrderOf_zero, h₁, h₂, h₃] at h
   omega
 

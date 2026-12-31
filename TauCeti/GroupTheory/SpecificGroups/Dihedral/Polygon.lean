@@ -12,7 +12,6 @@ import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.GroupAction.TypeTags
 import TauCeti.Data.ZMod.Count
 import TauCeti.GroupTheory.GroupAction.Orbit.CycleType
-import TauCeti.GroupTheory.Perm.Involution
 
 /-!
 # The dihedral group acting on the vertices of a polygon
