@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.ReesAlgebra.Sections
 public import TauCeti.AlgebraicGeometry.RelativeSpec.BaseChange
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 import TauCeti.AlgebraicGeometry.RelativeSpec.ClosedImmersion
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Iso
 
 /-!
 # The relative spectrum of the Rees algebra
@@ -69,6 +70,38 @@ theorem isPullback_comp_eqToHom_reesSpecToBase {P Z : Scheme.{u}}
 /-- The affine Rees scheme is affine over its base. -/
 instance isAffineHom_reesSpecToBase : IsAffineHom I.reesSpecToBase :=
   inferInstanceAs (IsAffineHom ((total).obj I.reesAlgebra).obj.relativeSpecToBase)
+
+/-- For `f : Y ⟶ X`, the projection to the affine Rees scheme of `I` from the relative spectrum of
+the pullback `⨁ₙ f^* Iⁿ` of the Rees algebra. -/
+def reesSpecPullbackFst :
+    ((total).obj ((GradedQuasicoherentAlgebra.pullback f).obj I.reesAlgebra)).obj.relativeSpec ⟶
+      I.reesSpec :=
+  (CommMon.relativeSpecMap ((GradedQuasicoherentAlgebra.pullbackToQuasicoherentAlgebraIso f).hom.app
+      I.reesAlgebra).hom ≫ relativeSpecPullbackFst ((total).obj I.reesAlgebra) f) ≫
+    eqToHom I.reesSpec_def.symm
+
+/-- The projection from the relative spectrum of the pulled back Rees algebra is the projection of
+the base-changed relative spectrum, after comparison of the pullback with the direct sum. -/
+theorem reesSpecPullbackFst_def :
+    I.reesSpecPullbackFst f =
+      (CommMon.relativeSpecMap
+        ((GradedQuasicoherentAlgebra.pullbackToQuasicoherentAlgebraIso f).hom.app
+          I.reesAlgebra).hom ≫ relativeSpecPullbackFst ((total).obj I.reesAlgebra) f) ≫
+        eqToHom I.reesSpec_def.symm :=
+  (rfl)
+
+/-- The relative spectrum of the pullback of the Rees algebra along `f` is the base change of the
+affine Rees scheme. -/
+theorem isPullback_reesSpecPullbackFst :
+    IsPullback (I.reesSpecPullbackFst f)
+      ((total).obj ((GradedQuasicoherentAlgebra.pullback f).obj
+        I.reesAlgebra)).obj.relativeSpecToBase I.reesSpecToBase f := by
+  let φ := ((GradedQuasicoherentAlgebra.pullbackToQuasicoherentAlgebraIso f).hom.app
+    I.reesAlgebra).hom
+  have h := (isPullback_relativeSpecPullbackFst ((total).obj I.reesAlgebra) f).precomp_iso
+    (asIso (CommMon.relativeSpecMap φ))
+  rw [asIso_hom, CommMon.relativeSpecMap_relativeSpecToBase] at h
+  exact I.isPullback_comp_eqToHom_reesSpecToBase h
 
 /-- The affine Rees scheme of the extended ideal maps into the base change of the affine Rees
 scheme by taking the relative spectrum of the pullback comparison on Rees algebras. -/

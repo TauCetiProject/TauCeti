@@ -7,9 +7,9 @@ module
 
 public import TauCeti.AlgebraicGeometry.DeformationToNormalCone.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
-import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
-import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant.BasicOpen
-import TauCeti.RingTheory.ReesAlgebra.Extended.Lift
+public import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant.BasicOpen
+public import TauCeti.RingTheory.ReesAlgebra.Extended.Lift
+import TauCeti.AlgebraicGeometry.Sites.SmallAffineZariski
 
 /-!
 # The universal property of the deformation space of a closed subscheme
@@ -28,8 +28,8 @@ algebra (`Ideal.extendedReesAlgebra.lift`): it sends `a t`, for `a ∈ I(U)`, to
 ## Main declarations
 
 * `AlgebraicGeometry.Scheme.IdealSheafData.deformationSpaceLift`: the morphism `T ⟶ M`, with
-  `deformationSpaceLift_toBase`, `deformationSpaceLift_appTop_parameter` and
-  `comp_deformationSpaceLift`.
+  `deformationSpaceLift_toBase`, `deformationSpaceLift_appTop_parameter`,
+  `comp_deformationSpaceLift` and the formula `ι_deformationSpaceLift` over an affine open.
 * `AlgebraicGeometry.Scheme.IdealSheafData.deformationSpace_hom_ext`: uniqueness.
 
 ## References
@@ -126,25 +126,12 @@ section Lift
 variable (q : T ⟶ Y) (s : Γ(T, ⊤)) [IsSchemeTheoreticallyDominant (T.basicOpen s).ι]
   (h : I.comap q ≤ ofIdealTop (Ideal.span {s}))
 
-include h in
-/-- The functions pulled back from `I(U)` are divisible by `s`. -/
-private lemma res_dvd_app (U : Y.AffineZariskiSite) (a : Γ(Y, U.toOpens)) (ha : a ∈ I.idealOn U) :
-    T.presheaf.map (homOfLE (le_top : q ⁻¹ᵁ U.toOpens ≤ ⊤)).op s ∣ q.app U.toOpens a := by
-  refine res_dvd_of_forall_mem s _ fun x hx ↦ ?_
-  obtain ⟨_, ⟨V, hV, rfl⟩, hxV, hVU : V ≤ q ⁻¹ᵁ U.toOpens⟩ :=
-    T.isBasis_affineOpens.exists_subset_of_mem_open hx (q ⁻¹ᵁ U.toOpens).isOpen
-  refine ⟨V, hVU, hxV, ?_⟩
-  have h' := IdealSheafData.ideal_le_comap_ideal_of_le_map (le_map_iff_comap_le.mpr h)
-    ⟨U.toOpens, U.property⟩ ⟨V, hV⟩ hVU ha
-  rw [Ideal.mem_comap, ofIdealTop_ideal, Ideal.map_span, Set.image_singleton,
-    Ideal.mem_span_singleton] at h'
-  exact h'
-
 /-- The ring homomorphism from the extended Rees algebra of `I(U)` to the functions on `q⁻¹ U`. -/
 private def liftSections (U : Y.AffineZariskiSite) :
     I.extendedReesPresheaf.obj (op U) ⟶ Γ(T, q ⁻¹ᵁ U.toOpens) :=
   CommRingCat.ofHom (Ideal.extendedReesAlgebra.lift (I := I.idealOn U) (q.app U.toOpens).hom
-    (res_mem_nonZeroDivisors s (q ⁻¹ᵁ U.toOpens)) (I.res_dvd_app q s h U))
+    (res_mem_nonZeroDivisors s (q ⁻¹ᵁ U.toOpens))
+    (I.res_dvd_app_of_comap_le q s h ⟨U.toOpens, U.property⟩))
 
 private lemma liftSections_naturality ⦃U V : Y.AffineZariskiSite⦄ (i : U ⟶ V) :
     I.liftSections q s h V ≫
@@ -156,6 +143,9 @@ private lemma liftSections_naturality ⦃U V : Y.AffineZariskiSite⦄ (i : U ⟶
         T.presheaf.map (homOfLE (le_top : q ⁻¹ᵁ U.toOpens ≤ ⊤)).op s :=
     (congrArg _ (I.extendedReesPresheaf_map_tInv i)).trans
       (Ideal.extendedReesAlgebra.lift_tInv _ _ _)
+  -- In the three goals, `I.extendedReesPresheaf.obj (op U)` is by definition the extended Rees
+  -- algebra of `I(U)`, and `liftSections` is by definition `Ideal.extendedReesAlgebra.lift`. The
+  -- terms below are stated with the latter.
   refine CommRingCat.hom_ext
     (Ideal.extendedReesAlgebra.ringHom_ext_of_mem_nonZeroDivisors (RingHom.ext fun r ↦ ?_) ?_ ?_)
   · have h₁ : I.liftSections q s h V
@@ -192,14 +182,26 @@ lemma deformationSpaceLift_toBase :
   relativeGluingDataLift_toBase _ _ _ _ fun _ ↦
     CommRingCat.hom_ext (Ideal.extendedReesAlgebra.lift_comp_algebraMap _ _ _)
 
+/-- Over an affine open `U` of `Y`, the morphism `deformationSpaceLift I q s h` is the spectrum of
+the homomorphism from the extended Rees algebra of `I(U)` to the functions on `q⁻¹ U` given by its
+universal property, followed by the chart over `U`. -/
+@[reassoc]
+lemma ι_deformationSpaceLift (U : Y.AffineZariskiSite) :
+    (q ⁻¹ᵁ U.toOpens).ι ≫ I.deformationSpaceLift q s h =
+      (q ⁻¹ᵁ U.toOpens).toSpecΓ ≫
+        Spec.map (CommRingCat.ofHom (Ideal.extendedReesAlgebra.lift (q.app U.toOpens).hom
+          (res_mem_nonZeroDivisors s (q ⁻¹ᵁ U.toOpens))
+          (I.res_dvd_app_of_comap_le q s h ⟨U.toOpens, U.property⟩))) ≫ I.deformationSpaceChart U :=
+  ι_relativeGluingDataLift I.coequifibered_toExtendedReesPresheaf q (I.liftSections q s h)
+    (I.liftSections_naturality q s h) U
+
 /-- The morphism `deformationSpaceLift I q s h` pulls the parameter back to `s`. -/
 @[simp]
 lemma deformationSpaceLift_appTop_parameter :
     (I.deformationSpaceLift q s h).appTop I.deformationSpaceParameter = s :=
   function_ext_of_preimage q fun U ↦
-    (I.apply_tInv (ι_relativeGluingDataLift I.coequifibered_toExtendedReesPresheaf q
-      (I.liftSections q s h) (I.liftSections_naturality q s h) U)).symm.trans
-        (Ideal.extendedReesAlgebra.lift_tInv _ _ _)
+    (I.apply_tInv (I.ι_deformationSpaceLift q s h U)).symm.trans
+      (Ideal.extendedReesAlgebra.lift_tInv _ _ _)
 
 /-- The composite of `deformationSpaceLift I q s h` with the morphism to the affine line over `Y` is
 given by `q` and `s`. -/

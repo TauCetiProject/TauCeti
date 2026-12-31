@@ -42,9 +42,6 @@ of the relative spectrum: `CategoryTheory.CommMon.relativeSpecLift` is an instan
 * `Scheme.AffineZariskiSite.relativeGluingDataFunction`: the function given by a compatible family
   of elements. A function is determined by its pullbacks to the charts
   (`relativeGluingData_function_ext`).
-* `Scheme.AffineZariskiSite.hom_ext_of_preimage` and
-  `Scheme.AffineZariskiSite.function_ext_of_preimage`: for `q : T ⟶ X`, morphisms from `T` and
-  functions on `T` are determined by their restrictions to the `q⁻¹ U`.
 
 ## References
 
@@ -66,26 +63,6 @@ noncomputable section
 
 variable {X T : Scheme.{u}} {F : X.AffineZariskiSiteᵒᵖ ⥤ CommRingCat.{u}}
   {α : (toOpensFunctor X).op ⋙ X.presheaf ⟶ F} (H : α.Coequifibered)
-
-/-! ### Restriction to the inverse images of the affine opens -/
-
-/-- For `q : T ⟶ X`, morphisms from `T` are equal if they agree on the inverse images of the affine
-opens of `X`. -/
-lemma hom_ext_of_preimage (q : T ⟶ X) {Z : Scheme.{u}} {f g : T ⟶ Z}
-    (h : ∀ U : X.AffineZariskiSite, (q ⁻¹ᵁ U.toOpens).ι ≫ f = (q ⁻¹ᵁ U.toOpens).ι ≫ g) : f = g :=
-  Scheme.Cover.hom_ext (T.openCoverOfIsOpenCover (fun U : X.AffineZariskiSite ↦ q ⁻¹ᵁ U.toOpens)
-    (q.iSup_preimage_eq_top (iSup_affineOpens_eq_top X))) _ _ h
-
-/-- For `q : T ⟶ X`, global functions on `T` are equal if they agree on the inverse images of the
-affine opens of `X`. -/
-lemma function_ext_of_preimage (q : T ⟶ X) {s t : Γ(T, ⊤)}
-    (h : ∀ U : X.AffineZariskiSite,
-      T.presheaf.map (homOfLE (le_top : q ⁻¹ᵁ U.toOpens ≤ ⊤)).op s =
-        T.presheaf.map (homOfLE (le_top : q ⁻¹ᵁ U.toOpens ≤ ⊤)).op t) : s = t := by
-  refine T.IsSheaf.section_ext fun x _ ↦ ?_
-  obtain ⟨U : X.AffineZariskiSite, hxU⟩ := TopologicalSpace.Opens.mem_iSup.mp
-    ((q.iSup_preimage_eq_top (iSup_affineOpens_eq_top X)).ge (Set.mem_univ x))
-  exact ⟨q ⁻¹ᵁ U.toOpens, le_top, hxU, h U⟩
 
 /-! ### Functions on the glued scheme -/
 
@@ -184,8 +161,8 @@ def relativeGluingDataFunction : Γ((relativeGluingData H).glued, ⊤) :=
                     fun _ ↦ (Scheme.ΓSpecIso (F.obj (op U))).inv (s U) := by
                 rw [AffineSpace.comp_toSpecMvPolyIntEquiv_symm, Function.comp_def, ← hs i]
                 simp only [← ConcreteCategory.comp_apply, Scheme.ΓSpecIso_inv_naturality]
-              exact (congrArg (· ≫ _) (relativeGluingData_functor_map H i)).trans
-                (h.trans (Category.comp_id _).symm) } })
+              rw [Functor.const_obj_map, Category.comp_id, ← h]
+              exact congrArg (· ≫ _) (relativeGluingData_functor_map H i) } })
     (ULift.up ())
 
 /-- On the chart over `U`, the function `relativeGluingDataFunction H s hs` is the element `s U` of

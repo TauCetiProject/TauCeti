@@ -346,16 +346,15 @@ theorem comap_deformationSpaceToBase_le :
   rw [ideal_map_of_isAffineHom, Ideal.mem_comap, ofIdealTop_ideal, Ideal.map_span,
     Set.image_singleton, Ideal.mem_span_singleton]
   -- In the extended Rees algebra, `a = t⁻¹ (a t)`.
-  let e := (I.deformationSpaceSectionsIso U').commRingCatIsoToRingEquiv
   let at' : (I.idealOn U').extendedReesAlgebra :=
     ⟨LaurentPolynomial.C a * LaurentPolynomial.T 1,
       Ideal.C_mul_T_mem_extendedReesAlgebra_iff.mpr (by simpa using ha)⟩
   have h : algebraMap _ _ a = Ideal.extendedReesAlgebra.tInv (I.idealOn U') * at' :=
     (Ideal.extendedReesAlgebra.C_mul_T_one_mul_tInv _).symm.trans (mul_comm _ _)
-  refine ⟨e.symm at', e.injective ?_⟩
-  rw [map_mul, e.apply_symm_apply]
-  exact (I.deformationSpaceSectionsIso_hom_toBase_app U' a).trans (h.trans
-    (congrArg (· * at') (I.deformationSpaceSectionsIso_hom_parameter U').symm))
+  refine ⟨(I.deformationSpaceSectionsIso U').inv at',
+    (ConcreteCategory.bijective_of_isIso (I.deformationSpaceSectionsIso U').hom).injective ?_⟩
+  rw [map_mul, CommRingCat.inv_hom_apply, deformationSpaceSectionsIso_hom_parameter]
+  exact (I.deformationSpaceSectionsIso_hom_toBase_app U' a).trans h
 
 end
 

@@ -57,6 +57,11 @@ private lemma reesSectionsHom_apply (U : Y.AffineZariskiSite)
       Ideal.toExtendedRees (I.idealOn U) (I.reesAlgebraTotalSectionsEquiv U.property x) :=
   rfl
 
+private lemma reesSectionsHom_algebraMap (U : Y.AffineZariskiSite) (r : Γ(Y, U.toOpens)) :
+    I.reesSectionsHom U (algebraMap _ _ r) =
+      algebraMap Γ(Y, U.toOpens) (I.idealOn U).extendedReesAlgebra r := by
+  rw [reesSectionsHom_apply, AlgEquiv.commutes, AlgHom.commutes]
+
 private lemma reesSectionsHom_naturality {U V : Y.AffineZariskiSite} (i : U ⟶ V)
     (x : Γ(((total).obj I.reesAlgebra).obj.X, V.toOpens)) :
     I.reesSectionsHom U
@@ -95,14 +100,18 @@ lemma deformationSpaceToReesSpec_toBase :
   have h : eqToHom I.reesSpec_def.symm ≫ I.reesSpecToBase =
       ((total).obj I.reesAlgebra).obj.relativeSpecToBase := by
     rw [reesSpecToBase_def, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
+  -- By definition, `deformationSpaceToReesSpec` is a composite with this transport, and the
+  -- projections of the relative spectrum and of the deformation space are the structure morphisms
+  -- of the glued schemes.
   refine (Category.assoc _ _ _).trans <| (congrArg (_ ≫ ·) h).trans <|
     relativeGluingDataMap_toBase _ _ ?_
   refine NatTrans.ext (funext fun U ↦ CommRingCat.hom_ext (RingHom.ext fun r ↦ ?_))
+  -- By definition, the component at `U` of the composite is the structure map of the sections of
+  -- `⨁ₙ Iⁿ`, which is the algebra map, followed by `reesSectionsHom`, and the structure map of the
+  -- extended Rees algebras is the algebra map.
   exact (congrArg (I.reesSectionsHom U.unop) (ConcreteCategory.congr_hom
-    (((total).obj I.reesAlgebra).obj.toSectionsPresheaf_app (op U.unop.toOpens)) r)).trans <|
-      (congrArg (Ideal.toExtendedRees (I.idealOn U.unop))
-        ((I.reesAlgebraTotalSectionsEquiv U.unop.property).commutes r)).trans
-          ((Ideal.toExtendedRees (I.idealOn U.unop)).commutes r)
+    (((total).obj I.reesAlgebra).obj.toSectionsPresheaf_app (op U.unop.toOpens)) r)).trans
+      (I.reesSectionsHom_algebraMap U.unop r)
 
 /-! ### Charts -/
 
