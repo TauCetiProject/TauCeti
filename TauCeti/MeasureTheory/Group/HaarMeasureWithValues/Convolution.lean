@@ -43,8 +43,7 @@ for instance `ℤ[1/p]` for a `p`-adic group.
 * `TauCeti.HaarMeasureWithValues.support_convolution_subset`:
   `supp (f₁ ⋆ f₂) ⊆ supp f₁ · supp f₂`.
 * `TauCeti.HaarMeasureWithValues.convolution_compactlySupportedRep_left`,
-  `TauCeti.HaarMeasureWithValues.convolution_compactlySupportedRep_right`,
-  `TauCeti.HaarMeasureWithValues.convolution_compactlySupportedRightRep`: convolution commutes
+  `TauCeti.HaarMeasureWithValues.convolution_compactlySupportedRep_right`: convolution commutes
   with left translation of the first factor and with right translation of the second.
 * `TauCeti.HaarMeasureWithValues.biInvariant_convolution`: if `f₁` is `J₁`-bi-invariant and `f₂` is
   `J₂`-bi-invariant, then `f₁ ⋆ f₂` is `J₁ ∩ J₂`-bi-invariant.
@@ -244,17 +243,6 @@ theorem convolution_compactlySupportedRep_right (g : Gᵐᵒᵖ) (f₁ f₂ : co
   ext y
   simp [mul_assoc]
 
-/-- **Convolution commutes with right translation of the second factor**:
-`f₁ ⋆ (g · f₂) = g · (f₁ ⋆ f₂)`, where `(g · f)(x) = f(xg)`. -/
-theorem convolution_compactlySupportedRightRep (g : G) (f₁ f₂ : compactlySupported A G A) :
-    μ.convolution f₁ (compactlySupportedRightRep A G A g f₂) =
-      compactlySupportedRightRep A G A g (μ.convolution f₁ f₂) := by
-  ext x
-  rw [convolution_apply, compactlySupportedRightRep_apply_coe, convolution_apply]
-  congr 1
-  ext y
-  simp [mul_assoc]
-
 /-- **Level of a convolution**: if `f₁` is `J₁`-bi-invariant and `f₂` is `J₂`-bi-invariant, then
 `f₁ ⋆ f₂` is `J₁ ∩ J₂`-bi-invariant. -/
 theorem biInvariant_convolution {J₁ J₂ : Subgroup G} {f₁ f₂ : compactlySupported A G A}
@@ -266,10 +254,10 @@ theorem biInvariant_convolution {J₁ J₂ : Subgroup G} {f₁ f₂ : compactlyS
       compactlySupported.ext fun y ↦ by simpa using h₁.mul_left y hu.1
     simpa [hf] using congrArg (fun f : compactlySupported A G A ↦ (f : LocallyConstant G A) x)
       (μ.convolution_compactlySupportedRep_left u⁻¹ f₁ f₂).symm
-  · have hf : compactlySupportedRightRep A G A u f₂ = f₂ :=
+  · have hf : compactlySupportedRep A Gᵐᵒᵖ G A (MulOpposite.op u)⁻¹ f₂ = f₂ :=
       compactlySupported.ext fun y ↦ by simpa using h₂.mul_right y hu.2
     simpa [hf] using congrArg (fun f : compactlySupported A G A ↦ (f : LocallyConstant G A) x)
-      (μ.convolution_compactlySupportedRightRep u f₁ f₂).symm
+      (μ.convolution_compactlySupportedRep_right (MulOpposite.op u)⁻¹ f₁ f₂).symm
 
 /-- The integrand `(y, z) ↦ f₁(z) f₂(z⁻¹y) f₃(y⁻¹x)` comparing the two bracketings of a triple
 convolution at `x`. -/

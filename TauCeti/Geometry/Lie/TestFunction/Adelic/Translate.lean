@@ -217,8 +217,13 @@ theorem rightTranslate_convolution (y : G × Gf) (F F' : AdelicTestFunction I G 
   | tmul a f =>
     induction F' using TensorProduct.inductionOn with
     | add F₁ F₂ h₁ h₂ => simp only [map_add, h₁, h₂]
-    | tmul b k => simp only [convolution_tmul, rightTranslate_tmul,
-        LieTestFunction.rightTranslate_convolution, ν.convolution_compactlySupportedRightRep]
+    | tmul b k =>
+      -- Right translation by `y.2` is the action of `op y.2⁻¹` in the opposite group.
+      have h (l : compactlySupported ℂ Gf ℂ) : compactlySupportedRightRep ℂ Gf ℂ y.2 l =
+          compactlySupportedRep ℂ Gfᵐᵒᵖ Gf ℂ (MulOpposite.op y.2⁻¹) l :=
+        compactlySupported.ext fun x ↦ by simp
+      simp only [convolution_tmul, rightTranslate_tmul, h,
+        LieTestFunction.rightTranslate_convolution, ν.convolution_compactlySupportedRep_right]
 
 end Convolution
 
