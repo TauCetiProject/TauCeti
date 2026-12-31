@@ -56,6 +56,14 @@ theorem pointsMulEquiv_torusPointsMulEquiv (t : Multiplicative X →* Rˣ)
   -- The inverse multiplicative equivalence applies the inverse lattice map under `ofAdd`.
   rfl
 
+/-- The point of `t` takes the value `t x` at the character of the weight `x`. -/
+@[simp]
+theorem charOfPoint_torusPointsMulEquiv_characterEquiv (t : Multiplicative X →* Rˣ) (x : X) :
+    DiagonalizableGroup.charOfPoint (M.torusPointsMulEquiv t).ofConv
+      (.ofAdd (M.characterEquiv x)) = t (.ofAdd x) := by
+  rw [← DiagonalizableGroup.pointsMulEquiv_apply, pointsMulEquiv_torusPointsMulEquiv,
+    LinearEquiv.symm_apply_apply]
+
 /-- The value of the point of `t` on a character in the split coordinates. -/
 @[simp]
 theorem torusPointsMulEquiv_apply_single (t : Multiplicative X →* Rˣ)
@@ -88,6 +96,12 @@ def torusPoints : (Multiplicative X →* Rˣ) →* WithConv (H →ₐ[k] R) :=
 theorem torusPoints_apply (t : Multiplicative X →* Rˣ) (f : H) :
     (M.torusPoints t).ofConv f = (M.torusPointsMulEquiv t).ofConv (T.coordinateMap.hom f) := by
   rw [torusPoints, MonoidHom.comp_apply, BialgHom.mapDomain_apply_apply, MulEquiv.coe_toMonoidHom]
+
+/-- The inclusion of the torus on points is the map induced by the restriction of coordinate
+functions to the torus. -/
+theorem torusPoints_eq_mapDomain (t : Multiplicative X →* Rˣ) :
+    M.torusPoints t = BialgHom.mapDomain T.coordinateMap.hom (M.torusPointsMulEquiv t) := by
+  rw [torusPoints, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
 
 /-- The points of the maximal torus, in the coordinates of the root datum, are its points in the
 original split coordinates. -/
@@ -141,6 +155,18 @@ and then including the result in the group. -/
 theorem cocharacterPoints_apply (y : Y) (u : Rˣ) :
     M.cocharacterPoints y u = M.torusPoints (P.cocharacterHom y u) :=
   (rfl)
+
+/-- The zero coweight gives the trivial cocharacter. -/
+@[simp]
+theorem cocharacterPoints_zero : M.cocharacterPoints (R := R) 0 = 1 := by
+  ext1 u
+  rw [cocharacterPoints_apply, RootPairing.cocharacterHom_zero, one_apply, map_one, one_apply]
+
+/-- The cocharacter on points is natural in the coefficient ring. -/
+theorem mapValue_cocharacterPoints (f : R →ₐ[k] S) (y : Y) (u : Rˣ) :
+    f.mapValue (M.cocharacterPoints y u) = M.cocharacterPoints y (Units.map f.toMonoidHom u) := by
+  rw [cocharacterPoints_apply, cocharacterPoints_apply, mapValue_torusPoints,
+    RootPairing.comp_cocharacterHom]
 
 /-- The cocharacter is the algebraic map from the multiplicative group obtained by pairing
 the given coweight with characters of the split torus. -/

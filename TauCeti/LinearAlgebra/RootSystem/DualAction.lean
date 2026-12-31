@@ -37,8 +37,12 @@ action is built.
   transport along equivalences of root pairings (`RootPairing.Equiv.autFlip_autCongr`), and
   dualizing twice gives back `μ`.
 
-All statements hold for root pairings over an arbitrary commutative ring and an arbitrary group
-`Γ`; those not about the kernel or the image only need `Γ` to be a monoid.
+The statements hold for root pairings over an arbitrary commutative ring, with two exceptions. The
+one on dominance of coweights (`RootPairing.Base.coweightEquiv_apply_mem_dominantChamber_flip_iff`)
+needs a preorder on the ring. The one on `2ρ^∨`
+(`RootPairing.Base.coweightEquiv_symm_twoWeylVector_flip`) needs characteristic zero and finitely
+many roots. The group `Γ` is arbitrary, and the statements not about the kernel or the image only
+need `Γ` to be a monoid.
 
 ## Main definitions
 
@@ -54,6 +58,8 @@ All statements hold for root pairings over an arbitrary commutative ring and an 
   weights from `RootPairing.weightRepresentation` and the dual action preserve the pairing.
 * `RootPairing.Base.coweightEquiv_apply_mem_dominantChamber_flip_iff`: a based automorphism
   preserves dominance of coweights.
+* `RootPairing.Base.coweightEquiv_symm_twoWeylVector_flip`: a based automorphism fixes the sum
+  `2ρ^∨` of the positive coroots.
 * `RootPairing.dualGaloisAction_apply`: the dual action of `σ` is `RootPairing.Equiv.autFlip`
   applied to its action, so the `RootPairing.Equiv.autFlip` lemmas, such as
   `RootPairing.Equiv.weightEquiv_autFlip` and `RootPairing.Equiv.toLinearMap_weightEquiv_autFlip`,
@@ -107,6 +113,15 @@ theorem coweightEquiv_apply_mem_dominantChamber_flip_iff [Preorder R] {σ : P.Au
   -- The based automorphism of `P.flip` given by `σ` carries `σ⁻¹ x` to `x`.
   rw [← smul_mem_dominantChamber_iff_of_mem_basedAut (autFlip_mem_basedAut_flip_iff.mpr hσ),
     Equiv.autFlip_smul_coweight, LinearEquiv.symm_apply_apply]
+
+/-- **A based automorphism fixes `2ρ^∨`**, the sum of the positive coroots. This is
+`RootPairing.Base.smul_twoWeylVector_of_mem_basedAut` for the dual pairing. -/
+theorem coweightEquiv_symm_twoWeylVector_flip [CharZero R] [Finite ι] {σ : P.Aut}
+    (hσ : σ ∈ b.basedAut) :
+    σ.coweightEquiv.symm (TauCeti.twoWeylVector P.flip b.flip) =
+      TauCeti.twoWeylVector P.flip b.flip := by
+  rw [← Equiv.autFlip_smul_coweight,
+    smul_twoWeylVector_of_mem_basedAut (autFlip_mem_basedAut_flip_iff.mpr hσ)]
 
 variable (b) in
 /-- The based automorphisms of the dual base are the images under `RootPairing.Equiv.autFlip` of

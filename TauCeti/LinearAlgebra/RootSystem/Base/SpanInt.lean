@@ -30,6 +30,8 @@ Mathlib's `RootPairing.Base.induction_reflect` on `P`.
   an integer value on a weight that its reflection moves by an element of the root lattice.
 * `RootPairing.Base.rootSpan_addMonoidHom_ext`: an additive map out of the root lattice is
   determined by its values on the simple roots.
+* `RootPairing.Base.apply_ofAdd_root_eq_one`: a homomorphism on the weight space, written
+  multiplicatively, that is trivial on the simple roots is trivial on all roots.
 * `RootPairing.Base.isCrystallographic`: a root pairing which has a base is crystallographic.
 * `RootPairing.Base.root_mem_span_int_of_reflectionPerm_eq`: the roots of `Q` lie in the `ℤ`-span
   of `{Q.root i : i ∈ b.support}`.
@@ -69,6 +71,17 @@ theorem Base.rootSpan_addMonoidHom_ext {ι R M N G : Type*} [CommRing R] [AddCom
   AddMonoidHom.eq_of_eqOn_dense (by
     rw [← Submodule.span_int_eq_addSubgroupClosure, b.spanIntRootSupport,
       Submodule.top_toAddSubgroup]) (Set.forall_mem_image.2 h)
+
+/-- A homomorphism on the weight space, written multiplicatively, that is trivial on the simple
+roots is trivial on every root. For a root datum, the homomorphisms to the units of an algebra are
+the points of the torus. -/
+theorem Base.apply_ofAdd_root_eq_one {ι R M N G : Type*} [CommRing R] [AddCommGroup M]
+    [Module R M] [AddCommGroup N] [Module R N] {P : RootPairing ι R M N} (b : P.Base)
+    [Monoid G] {t : Multiplicative M →* G}
+    (ht : ∀ i ∈ b.support, t (.ofAdd (P.root i)) = 1) (i : ι) : t (.ofAdd (P.root i)) = 1 := by
+  have h : t.toAdditiveRight.comp (P.rootSpan ℤ).subtype.toAddMonoidHom = 0 :=
+    b.rootSpan_addMonoidHom_ext fun i hi ↦ by simp [ht i hi]
+  simpa using DFunLike.congr_fun h (P.rootSpanMem ℤ i)
 
 /-- **A root pairing which has a base is crystallographic**: its pairings `⟨αⱼ, αᵢ^∨⟩` are integers,
 over every commutative ring of scalars. So `[P.IsCrystallographic]` need not be assumed when a base
