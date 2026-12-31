@@ -12,6 +12,8 @@ public import TauCeti.Geometry.Lie.Exponential.Derivative.Formula
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.ChangeOfVariables
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.MeasureTheory.Function.Jacobian
+import Mathlib.RingTheory.Norm.Transitivity
+import TauCeti.Analysis.Normed.Algebra.RealField
 import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
 import TauCeti.Analysis.InnerProductSpace.Gram.ChangeOfFamily
 import TauCeti.Analysis.Normed.Algebra.OneSubExpNegDivSelf.Analytic
@@ -19,6 +21,8 @@ import TauCeti.Geometry.Lie.Adjoint.ContinuousAut
 import TauCeti.Geometry.Lie.AutomaticSmoothness
 import TauCeti.Geometry.Lie.Exponential.LocalInverse
 import TauCeti.Geometry.Lie.Functor
+import TauCeti.Geometry.Lie.RestrictScalars
+import TauCeti.Geometry.Lie.Tangent.RestrictScalars
 import TauCeti.Geometry.Manifold.Polish
 import TauCeti.Geometry.Manifold.Riemannian.LieGroup.Haar
 import TauCeti.Geometry.Manifold.Riemannian.LieGroup.LeftInvariant
@@ -26,6 +30,7 @@ import TauCeti.MeasureTheory.Group.ModularCharacter
 import TauCeti.MeasureTheory.Measure.ChangeOfVariables
 import TauCeti.MeasureTheory.Measure.Haar.InnerAutomorphism
 import TauCeti.MeasureTheory.Measure.Haar.MulEquivHaarChar
+import TauCeti.RingTheory.Norm.NormedField
 
 /-!
 # Haar measure in exponential coordinates
@@ -100,6 +105,9 @@ local field are in `TauCeti.Geometry.Lie.Haar.LocalField`.
 * `TauCeti.Lie.coe_modularCharacter_eq_abs_det_tangentAd` and
   `TauCeti.Lie.isMulRightInvariant_iff_abs_det_tangentAd_eq_one`: the modular character of `G` is
   `g ↦ |det Ad g|`, and `G` is unimodular if and only if it is trivial.
+* `TauCeti.Lie.coe_modularCharacter_eq_norm_det_adjoint_pow`: the modular character of a Lie group
+  over `𝕜 = ℝ` or `ℂ`, or any normed field `𝕜` over `ℝ`, is `g ↦ ‖det Ad g‖ ^ [𝕜 : ℝ]`, for the
+  determinant over `𝕜`.
 * `TauCeti.Lie.abs_det_tangentAd_eq_one_of_isMulRightInvariant` and
   `TauCeti.Lie.exponentialDensity_neg_of_isMulRightInvariant`: on a unimodular group,
   `|det Ad g| = 1` for every `g` and `j` is even.
@@ -491,6 +499,37 @@ theorem exponentialDensity_neg_of_isMulRightInvariant [MeasurableSpace G] [Borel
   have : T2Space G := I.t2Space_of_lieGroup ∞
   have : BoundarylessManifold I G := ContMDiffMul.boundarylessManifold
   rw [exponentialDensity_neg, abs_det_tangentAd_eq_one_of_isMulRightInvariant μ, one_mul]
+
+/-- **The modular character of a real or complex Lie group**, over the field `𝕜` of definition: on a
+Lie group over a normed field `𝕜` that is a normed `ℝ`-algebra, such as a complex Lie group, it is
+`Δ g = ‖det Ad g‖ ^ [𝕜 : ℝ]`, for the determinant over `𝕜` of the adjoint action on the Lie algebra
+over `𝕜`. -/
+theorem coe_modularCharacter_eq_norm_det_adjoint_pow {𝕜 E H G : Type*}
+    [NontriviallyNormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [TopologicalSpace H] (I : ModelWithCorners 𝕜 E H) [I.Boundaryless]
+    [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
+    [SecondCountableTopology G] [IsTopologicalGroup G] [LocallyCompactSpace G] (g : G) :
+    (Measure.modularCharacter g : ℝ) =
+      ‖LinearMap.det (adjointContinuousLinearMap (I := I) g).toLinearMap‖ ^
+        Module.finrank ℝ 𝕜 := by
+  have := NormedAlgebra.Real.finiteDimensional 𝕜
+  have := NormedAlgebra.Real.completeSpace 𝕜
+  have := FiniteDimensional.of_locallyCompact_manifold G I
+  let _ : NormedSpace ℝ E := .restrictScalars ℝ 𝕜 E
+  have : IsScalarTower ℝ 𝕜 E := .restrictScalars ℝ 𝕜 E
+  have : FiniteDimensional ℝ E := .trans ℝ 𝕜 E
+  have : LieGroup (I.restrictScalars ℝ) ∞ G := .restrictScalars ℝ
+  -- `Ad g` over `𝕜` and over `ℝ`, as operators on the model space `E`, which the Lie algebras are
+  -- by definition.
+  let A : E →ₗ[𝕜] E := (adjointContinuousLinearMap (I := I) g).toLinearMap
+  let B : E →ₗ[ℝ] E := (tangentAd (I := I.restrictScalars ℝ) g).toLinearEquiv.toLinearMap
+  have hB : B = A.restrictScalars ℝ := LinearMap.ext fun v ↦
+    (tangentAd_apply g v).trans <|
+      (DFunLike.congr_fun (adjointContinuousLinearMap_restrictScalars ℝ g) v).trans <|
+        ContinuousLinearMap.restrictScalarsTangent_apply _ v
+  have hdet : |LinearMap.det B| = ‖LinearMap.det A‖ ^ Module.finrank ℝ 𝕜 := by
+    rw [hB, LinearMap.det_restrictScalars, abs_algebraNorm_eq_norm_pow]
+  exact (coe_modularCharacter_eq_abs_det_tangentAd (I.restrictScalars ℝ) g).trans hdet
 
 end ModularCharacter
 

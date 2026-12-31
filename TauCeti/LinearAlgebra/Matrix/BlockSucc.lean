@@ -30,25 +30,27 @@ the last basis vector.
 
 * `Matrix.blockSucc`: a square matrix placed in the upper-left block of the next size, with the
   last row and column of the identity matrix.
-* `Matrix.blockSuccMonoidHom`: the same map, bundled as a monoid homomorphism.  It is *not*
-  additive: the last diagonal entry is `1` for every `M`, so `blockSucc 0` is not `0`.
+* `Matrix.blockSuccMonoidHom`: the same map, bundled as a monoid homomorphism.  When
+  `[Nontrivial k]`, it is *not* additive: the last diagonal entry is `1` for every `M`, so
+  `blockSucc 0` is not `0`.
 
 ## Main results
 
 * `Matrix.submatrix_blockSucc_castSucc`: the upper-left block of the extension is the original
   matrix.
-* `Matrix.map_blockSucc`: extending a matrix commutes with ring homomorphisms of its entries.
+* `Matrix.blockSucc_diagonal`: extending a diagonal matrix appends `1` to its diagonal.
+* `Matrix.range_blockSucc`: the range of `Matrix.blockSucc` consists of the matrices whose last row
+  and column agree with those of the identity matrix.
+* `Matrix.map_blockSucc`: extending a matrix commutes with entrywise maps preserving `0` and `1`.
+* `Matrix.transpose_blockSucc` and `Matrix.conjTranspose_blockSucc`: extending a matrix commutes
+  with transpose and conjugate transpose.
+* `Matrix.blockSucc_mul_diagonal_snoc`: `blockSucc M` commutes with `diagonal (Fin.snoc 1 s)`.
 * `Matrix.blockSucc_mulVec`: the extended matrix acts on the first `n` coordinates by `M` and
   fixes the last one.
-* `Matrix.transpose_blockSucc`: extending a matrix commutes with transposing it, the last row and
-  column of the identity matrix being exchanged with each other.
-* `Matrix.conjTranspose_blockSucc`: the same for the conjugate transpose.
-* `Matrix.blockSucc_mul_diagonal_snoc`: `blockSucc M` commutes with `diagonal (Fin.snoc 1 s)`.
 * `Matrix.trace_blockSucc` and `Matrix.det_blockSucc`: the trace grows by one and the determinant
   is unchanged.
 * `Matrix.submatrix_fromBlocks_finSumUnitEquiv_symm`: `blockSucc M` is the block matrix
-  `fromBlocks M 0 0 1` on `Fin n ⊕ Unit` reindexed along `TauCeti.finSumUnitEquiv n`, the bijection
-  `Fin n ⊕ Unit ≃ Fin (n + 1)` keeping the first `n` indices and sending the extra one to the last.
+  `fromBlocks M 0 0 1` on `Fin n ⊕ Unit` reindexed along `TauCeti.finSumUnitEquiv n`.
 -/
 
 public section
@@ -59,9 +61,9 @@ namespace Matrix
 
 variable {k : Type u} {n : ℕ}
 
-section Semiring
+section ZeroOne
 
-variable [Semiring k]
+variable [Zero k] [One k]
 
 /-- A square matrix of size `n`, placed in the upper-left block of a square matrix of size `n + 1`
 whose last row and column are those of the identity matrix. -/
@@ -95,18 +97,19 @@ theorem submatrix_blockSucc_castSucc (M : Matrix (Fin n) (Fin n) k) :
   ext i j
   simp
 
+/-- Extending a diagonal matrix appends `1` to its diagonal. -/
+@[simp]
+theorem blockSucc_diagonal (d : Fin n → k) :
+    blockSucc (diagonal d) = diagonal (Fin.snoc d 1) := by
+  ext i j
+  induction i using Fin.lastCases <;> induction j using Fin.lastCases <;>
+    simp [Matrix.diagonal_apply, Fin.castSucc_ne_last, (Fin.castSucc_ne_last _).symm]
+
 @[simp]
 theorem blockSucc_one : blockSucc (1 : Matrix (Fin n) (Fin n) k) = 1 := by
-  ext i j
-  induction i using Fin.lastCases with
-  | last =>
-    induction j using Fin.lastCases with
-    | last => simp
-    | cast j => simp [(Fin.castSucc_lt_last j).ne']
-  | cast i =>
-    induction j using Fin.lastCases with
-    | last => simp [(Fin.castSucc_lt_last i).ne]
-    | cast j => simp [Matrix.one_apply, Fin.castSucc_inj]
+  rw [← diagonal_one, blockSucc_diagonal, ← diagonal_one]
+  congr 1
+  exact Fin.snoc_init_self (fun _ : Fin (n + 1) => (1 : k))
 
 /-- The image of stabilization consists of matrices whose last row and column
 agree with those of the identity matrix. -/
@@ -122,92 +125,71 @@ theorem range_blockSucc :
   · rintro ⟨hr, hc⟩
     refine ⟨M.submatrix Fin.castSucc Fin.castSucc, ?_⟩
     ext i j
-    induction i using Fin.lastCases with
-    | last =>
-      rw [congrFun hr j]
-      induction j using Fin.lastCases <;> simp [Ne.symm (Fin.castSucc_ne_last _)]
-    | cast i =>
-      induction j using Fin.lastCases with
-      | last => simpa [Ne.symm (Fin.castSucc_ne_last _)] using (congrFun hc i.castSucc).symm
-      | cast j => simp
+    induction i using Fin.lastCases <;> induction j using Fin.lastCases
+    · simpa using (congrFun hr (Fin.last n)).symm
+    · next j => simpa [Ne.symm (Fin.castSucc_ne_last j)] using (congrFun hr j.castSucc).symm
+    · next i => simpa [Ne.symm (Fin.castSucc_ne_last i)] using (congrFun hc i.castSucc).symm
+    · simp
 
-/-- **Extending a matrix commutes with applying a ring homomorphism to its entries**, since the
-new entries `0` and `1` are preserved. -/
-@[simp]
-theorem map_blockSucc {l : Type*} [Semiring l] {F : Type*} [FunLike F k l] [RingHomClass F k l]
-    (f : F) (M : Matrix (Fin n) (Fin n) k) :
-    (blockSucc M).map f = blockSucc (M.map f) := by
+/-- `Matrix.blockSucc` is injective. -/
+theorem blockSucc_injective : Function.Injective (blockSucc (k := k) (n := n)) :=
+  Function.LeftInverse.injective (g := fun M => submatrix M Fin.castSucc Fin.castSucc)
+    submatrix_blockSucc_castSucc
+
+/-- `blockSucc M` is the block matrix `diag(M, 1)` on `Fin n ⊕ Unit` reindexed along
+`TauCeti.finSumUnitEquiv n`. -/
+theorem submatrix_fromBlocks_finSumUnitEquiv_symm (M : Matrix (Fin n) (Fin n) k) :
+    (fromBlocks M 0 0 (1 : Matrix Unit Unit k)).submatrix (TauCeti.finSumUnitEquiv n).symm
+      (TauCeti.finSumUnitEquiv n).symm = blockSucc M := by
   ext i j
-  induction i using Fin.lastCases with
-  | last =>
-    induction j using Fin.lastCases with
-    | last => simp
-    | cast j => simp
-  | cast i =>
-    induction j using Fin.lastCases with
-    | last => simp
-    | cast j => simp
+  induction i using Fin.lastCases <;> induction j using Fin.lastCases <;> simp
 
-/-- Applying a ring homomorphism entrywise to `diagonal (Fin.snoc 1 s)` maps only the last
-diagonal entry `s`. -/
-theorem map_diagonal_snoc_one {l : Type*} [Semiring l] {F : Type*} [FunLike F k l]
-    [RingHomClass F k l] (f : F) (s : k) :
-    (diagonal (Fin.snoc (1 : Fin n → k) s)).map f = diagonal (Fin.snoc 1 (f s)) := by
-  rw [Matrix.diagonal_map (map_zero f)]
-  exact congrArg diagonal ((Fin.comp_snoc f 1 s).trans (by rw [map_comp_one]))
+/-- Extending a matrix commutes with applying an entrywise function that preserves `0` and `1`. -/
+@[simp]
+theorem map_blockSucc {l : Type*} [Zero l] [One l] {f : k → l} (h₀ : f 0 = 0) (h₁ : f 1 = 1)
+    (M : Matrix (Fin n) (Fin n) k) :
+    (blockSucc M).map f = blockSucc (M.map f) := by
+  rw [← submatrix_fromBlocks_finSumUnitEquiv_symm, ← submatrix_fromBlocks_finSumUnitEquiv_symm,
+    ← submatrix_map, fromBlocks_map, Matrix.map_zero f h₀, Matrix.map_zero f h₀,
+    Matrix.map_one f h₀ h₁]
 
-/-- **Extending a matrix commutes with transposing it**: the last row and the last column of
-`Matrix.blockSucc M` are those of the identity matrix, so transposing exchanges them with each
-other and transposes the upper-left block.  This is what carries orthogonality of a matrix to
-orthogonality of its extension. -/
+/-- Extending a matrix commutes with transposing it. -/
 @[simp]
 theorem transpose_blockSucc (M : Matrix (Fin n) (Fin n) k) :
     (blockSucc M)ᵀ = blockSucc Mᵀ := by
-  ext i j
-  induction i using Fin.lastCases with
-  | last =>
-    induction j using Fin.lastCases with
-    | last => simp
-    | cast j => simp
-  | cast i =>
-    induction j using Fin.lastCases with
-    | last => simp
-    | cast j => simp
+  rw [← submatrix_fromBlocks_finSumUnitEquiv_symm, ← submatrix_fromBlocks_finSumUnitEquiv_symm,
+    transpose_submatrix, fromBlocks_transpose, transpose_zero, transpose_zero, transpose_one]
 
-/-- Extending a matrix commutes with taking its conjugate transpose, the last row and column being
-those of the identity matrix.  This carries the contravariance of the conjugate transpose along the
-block inclusion. -/
+end ZeroOne
+
+section AddCommMonoid
+
+variable [AddCommMonoid k] [One k]
+
+/-- Extending a matrix adds `1` to its trace. -/
+@[simp]
+theorem trace_blockSucc (M : Matrix (Fin n) (Fin n) k) :
+    (blockSucc M).trace = M.trace + 1 := by
+  simp [Matrix.trace, Matrix.diag, Fin.sum_univ_castSucc]
+
+end AddCommMonoid
+
+section NonAssocSemiring
+
+variable [NonAssocSemiring k]
+
+/-- Extending a matrix commutes with taking its conjugate transpose. -/
 @[simp]
 theorem conjTranspose_blockSucc [StarRing k] (M : Matrix (Fin n) (Fin n) k) :
     (blockSucc M)ᴴ = blockSucc Mᴴ := by
-  ext i j
-  induction i using Fin.lastCases with
-  | last =>
-    induction j using Fin.lastCases with
-    | last => simp
-    | cast j => simp
-  | cast i =>
-    induction j using Fin.lastCases with
-    | last => simp
-    | cast j => simp
+  rw [conjTranspose, transpose_blockSucc, map_blockSucc (star_zero _) (star_one _), conjTranspose]
 
-/-- Extending a product is the product of the extensions: the last row and column of
-`Matrix.blockSucc M` are those of the identity matrix, so the extra index contributes only its own
-diagonal entry.  This is what makes `Matrix.blockSuccMonoidHom` and hence the block inclusion
-`TauCeti.glBlockSucc` multiplicative. -/
+/-- Extending a product is the product of the extensions. -/
 theorem blockSucc_mul (M N : Matrix (Fin n) (Fin n) k) :
     blockSucc (M * N) = blockSucc M * blockSucc N := by
-  ext i j
-  rw [Matrix.mul_apply, Fin.sum_univ_castSucc]
-  induction i using Fin.lastCases with
-  | last =>
-    induction j using Fin.lastCases with
-    | last => simp
-    | cast j => simp
-  | cast i =>
-    induction j using Fin.lastCases with
-    | last => simp
-    | cast j => simp [Matrix.mul_apply]
+  rw [← submatrix_fromBlocks_finSumUnitEquiv_symm, ← submatrix_fromBlocks_finSumUnitEquiv_symm,
+    ← submatrix_fromBlocks_finSumUnitEquiv_symm, submatrix_mul_equiv, fromBlocks_multiply]
+  simp
 
 /-- `Matrix.blockSucc M` commutes with the diagonal matrix `diag(1, …, 1, s)` scaling the last
 coordinate by `s`. -/
@@ -215,20 +197,10 @@ theorem blockSucc_mul_diagonal_snoc (M : Matrix (Fin n) (Fin n) k) (s : k) :
     blockSucc M * diagonal (Fin.snoc 1 s) = diagonal (Fin.snoc 1 s) * blockSucc M := by
   ext i j
   rw [mul_diagonal, diagonal_mul]
-  induction i using Fin.lastCases with
-  | last =>
-    induction j using Fin.lastCases with
-    | last => simp
-    | cast j => simp
-  | cast i =>
-    induction j using Fin.lastCases with
-    | last => simp
-    | cast j => simp
+  induction i using Fin.lastCases <;> induction j using Fin.lastCases <;> simp
 
-/-- The upper-left block embedding of matrices, bundled as a monoid homomorphism.  It is unital
-because the last row and column of `Matrix.blockSucc M` are those of the identity matrix, and for
-the same reason it is not additive. -/
-def blockSuccMonoidHom (k : Type u) (n : ℕ) [Semiring k] :
+/-- The upper-left block embedding of matrices, bundled as a monoid homomorphism. -/
+def blockSuccMonoidHom (k : Type u) (n : ℕ) [NonAssocSemiring k] :
     Matrix (Fin n) (Fin n) k →* Matrix (Fin (n + 1)) (Fin (n + 1)) k where
   toFun := blockSucc
   map_one' := blockSucc_one
@@ -239,60 +211,25 @@ theorem blockSuccMonoidHom_apply (M : Matrix (Fin n) (Fin n) k) :
     blockSuccMonoidHom k n M = blockSucc M :=
   (rfl)
 
-/-- Extending a matrix loses no information: `Matrix.blockSucc` is injective, because the
-upper-left block of `Matrix.blockSucc M` is `M`.  Use it to transfer an equation between extended
-matrices back to the original size; `TauCeti.glBlockSucc_injective` is the group-level form. -/
-theorem blockSucc_injective : Function.Injective (blockSucc (k := k) (n := n)) := by
-  intro M N h
-  ext i j
-  simpa using congrArg (fun A => A i.castSucc j.castSucc) h
-
 /-- The extended matrix acts by `M` on the first `n` coordinates and fixes the last one. -/
 @[simp]
 theorem blockSucc_mulVec (M : Matrix (Fin n) (Fin n) k) (v : Fin (n + 1) → k) :
     blockSucc M *ᵥ v = Fin.snoc (M *ᵥ Fin.init v) (v (Fin.last n)) := by
   funext i
   rw [Matrix.mulVec, dotProduct, Fin.sum_univ_castSucc]
-  induction i using Fin.lastCases with
-  | last => simp
-  | cast i => simp [Matrix.mulVec, dotProduct, Fin.init]
+  induction i using Fin.lastCases <;> simp [Matrix.mulVec, dotProduct, Fin.init]
 
-/-- Extending a matrix adds `1` to its trace: the new diagonal entry is the last diagonal entry of
-the identity matrix. -/
-@[simp]
-theorem trace_blockSucc (M : Matrix (Fin n) (Fin n) k) :
-    (blockSucc M).trace = M.trace + 1 := by
-  simp [Matrix.trace, Matrix.diag, Fin.sum_univ_castSucc]
-
-/-- `blockSucc M` is the block matrix `diag(M, 1)` on `Fin n ⊕ Unit` reindexed along
-`TauCeti.finSumUnitEquiv n`. -/
-theorem submatrix_fromBlocks_finSumUnitEquiv_symm (M : Matrix (Fin n) (Fin n) k) :
-    (fromBlocks M 0 0 (1 : Matrix Unit Unit k)).submatrix (TauCeti.finSumUnitEquiv n).symm
-      (TauCeti.finSumUnitEquiv n).symm = blockSucc M := by
-  ext i j
-  induction i using Fin.lastCases <;> induction j using Fin.lastCases <;>
-    simp [blockSucc_castSucc_castSucc, blockSucc_castSucc_last, blockSucc_last_castSucc,
-      blockSucc_last_last]
-
-end Semiring
+end NonAssocSemiring
 
 section CommRing
 
 variable [CommRing k]
 
-/-- Extending a matrix leaves its determinant unchanged, so it takes matrices of determinant `1`
-to matrices of determinant `1`. -/
+/-- Extending a matrix leaves its determinant unchanged. -/
 @[simp]
 theorem det_blockSucc (M : Matrix (Fin n) (Fin n) k) : (blockSucc M).det = M.det := by
-  have hsub : (blockSucc M).submatrix (Fin.last n).succAbove (Fin.last n).succAbove = M := by
-    ext i j
-    simp
-  rw [Matrix.det_succ_row _ (Fin.last n),
-    Finset.sum_eq_single (Fin.last n) (fun j _ hj => ?_) fun h => absurd (Finset.mem_univ _) h]
-  · rw [hsub, blockSucc_last_last, mul_one, Fin.val_last,
-      Even.neg_one_pow (⟨n, rfl⟩ : Even (n + n)), one_mul]
-  · obtain ⟨j, rfl⟩ := Fin.eq_castSucc_of_ne_last hj
-    simp
+  rw [← submatrix_fromBlocks_finSumUnitEquiv_symm, det_submatrix_equiv_self,
+    det_fromBlocks_zero₂₁, det_one, mul_one]
 
 end CommRing
 

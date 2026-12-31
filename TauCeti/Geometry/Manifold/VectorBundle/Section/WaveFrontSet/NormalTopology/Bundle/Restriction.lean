@@ -206,15 +206,14 @@ theorem restrictCLM_densityReading_smulSectionDualCLM_restrictDualCLM {U : Opens
 
 namespace BundleDensityWaveFrontSpace
 
-variable [LindelofSpace M] {Γ : Set (CotangentBundle I M)}
+variable {Γ : Set (CotangentBundle I M)}
 
 variable (𝕜) in
 /-- **Restriction to an open subset is continuous in the normal topology.** For an open subset `U`
 of `M`, the restriction `T ↦ T|_U` (`TauCeti.BundleTest.restrictDualCLM`) of functionals on the
 tests of `V` is a continuous linear map from `𝓓'_Γ` to the functionals on the tests of `V|_U` with
 wave front set in `Γ ∩ T*U`, for the normal topologies. The set `Γ` is arbitrary. -/
-def restrictCLM (U : Opens M) [LindelofSpace U] :
-    BundleDensityWaveFrontSpace F V 𝕜 Γ →L[𝕜]
+def restrictCLM (U : Opens M) : BundleDensityWaveFrontSpace F V 𝕜 Γ →L[𝕜]
       BundleDensityWaveFrontSpace F ((⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) *ᵖ V) 𝕜
         (CotangentBundle.openInclusion U ⁻¹' Γ) :=
   let A : BundleDensityWaveFrontSpace F V 𝕜 Γ →ₗ[𝕜]
@@ -254,8 +253,7 @@ def restrictCLM (U : Opens M) [LindelofSpace U] :
 -- side, so tagging this theorem is a `simpNF` violation.
 /-- The restriction `TauCeti.BundleTest.BundleDensityWaveFrontSpace.restrictCLM` is
 `TauCeti.BundleTest.restrictDualCLM`. -/
-theorem toFunctional_restrictCLM (U : Opens M) [LindelofSpace U]
-    (u : BundleDensityWaveFrontSpace F V 𝕜 Γ) :
+theorem toFunctional_restrictCLM (U : Opens M) (u : BundleDensityWaveFrontSpace F V 𝕜 Γ) :
     (restrictCLM 𝕜 U u).toFunctional =
       restrictDualCLM (I := I) (F := F) (V := V) u.toFunctional :=
   toFunctional_mk _ _
@@ -271,8 +269,7 @@ include hΓ hcone hΓ0 in
 functionals on the tests of `V|_U` with wave front set in `Γ ∩ T*U` to `𝓓'_Γ`, namely `T ↦ χ T`
 extended by zero, which recovers a functional from its restriction to `U` on the tests supported
 where `χ = 1`. It is the pushforward along the inclusion of `U` with the cutoff `χ`. -/
-private theorem exists_extendCLM {U : Opens M} [LindelofSpace U] (χ : C^∞⟮I, U; ℝ⟯)
-    (hχ : HasCompactSupport χ) :
+private theorem exists_extendCLM {U : Opens M} (χ : C^∞⟮I, U; ℝ⟯) (hχ : HasCompactSupport χ) :
     ∃ L : BundleDensityWaveFrontSpace F ((⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) *ᵖ V) 𝕜
         (CotangentBundle.openInclusion U ⁻¹' Γ) →L[𝕜] BundleDensityWaveFrontSpace F V 𝕜 Γ,
       ∀ (u : BundleDensityWaveFrontSpace F V 𝕜 Γ) (r : BundleTest I F V),
@@ -308,8 +305,7 @@ include hΓ hcone hΓ0 in
 `M`, closed in the complement of the zero section, and let the open sets `U i` cover `M`. A map `f`
 into `𝓓'_Γ` is continuous exactly when all the restrictions `a ↦ f a|_{U i}` are. -/
 theorem continuous_iff_forall_continuous_restrictCLM {ι X : Type*} [tX : TopologicalSpace X]
-    {U : ι → Opens M} [∀ i, LindelofSpace (U i)] (hU : ⨆ i, U i = ⊤)
-    {f : X → BundleDensityWaveFrontSpace F V 𝕜 Γ} :
+    {U : ι → Opens M} (hU : ⨆ i, U i = ⊤) {f : X → BundleDensityWaveFrontSpace F V 𝕜 Γ} :
     Continuous f ↔ ∀ i, Continuous fun a ↦ restrictCLM 𝕜 (U i) (f a) := by
   refine ⟨fun hf i ↦ (restrictCLM 𝕜 (U i)).continuous.comp hf, fun hf ↦
     continuous_of_forall_exists_isVanishingOn_sub fun x ↦ ?_⟩
@@ -332,8 +328,7 @@ include hΓ hcone hΓ0 in
 restrictions to the `U i` embed `𝓓'_Γ` in the product of the corresponding spaces on the `U i`: a
 functional is determined by its restrictions, and the normal topology is the coarsest one for which
 all the restrictions are continuous. -/
-theorem isEmbedding_pi_restrictCLM {ι : Type*} {U : ι → Opens M} [∀ i, LindelofSpace (U i)]
-    (hU : ⨆ i, U i = ⊤) :
+theorem isEmbedding_pi_restrictCLM {ι : Type*} {U : ι → Opens M} (hU : ⨆ i, U i = ⊤) :
     Topology.IsEmbedding fun (u : BundleDensityWaveFrontSpace F V 𝕜 Γ) i ↦
       restrictCLM 𝕜 (U i) u := by
   let Φ := fun (u : BundleDensityWaveFrontSpace F V 𝕜 Γ) i ↦ restrictCLM 𝕜 (U i) u
@@ -351,7 +346,7 @@ include hΓ hcone hΓ0 in
 `M`, closed in the complement of the zero section, and let the open sets `U i` cover `M`. A net
 converges in `𝓓'_Γ` exactly when all its restrictions to the `U i` converge. -/
 theorem tendsto_nhds_iff_forall_restrictCLM {ι κ : Type*} {U : ι → Opens M}
-    [∀ i, LindelofSpace (U i)] (hU : ⨆ i, U i = ⊤) {l : Filter κ}
+    (hU : ⨆ i, U i = ⊤) {l : Filter κ}
     {f : κ → BundleDensityWaveFrontSpace F V 𝕜 Γ} {u : BundleDensityWaveFrontSpace F V 𝕜 Γ} :
     Tendsto f l (𝓝 u) ↔
       ∀ i, Tendsto (fun a ↦ restrictCLM 𝕜 (U i) (f a)) l (𝓝 (restrictCLM 𝕜 (U i) u)) :=

@@ -164,8 +164,6 @@ theorem range_toFunctional :
 
 section Topology
 
-variable [LindelofSpace M]
-
 /-- The contraction with a smooth section `s` of `V`, as a linear map into `𝓓'_Γ(M)`. Its
 continuous version for the normal topology is
 `TauCeti.BundleTest.BundleDensityWaveFrontSpace.contractCLM`. -/

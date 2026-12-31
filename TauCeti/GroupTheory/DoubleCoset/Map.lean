@@ -297,6 +297,16 @@ theorem quotientMap_injective (hH : H'.comap φ = H) (hK : K.map φ = K') :
     rw [Subgroup.mem_comap, map_mul, map_mul, hy]
     simpa [mul_assoc] using ha
 
+/-- The map induced by `φ` is injective when `φ` has a left inverse `ψ` that carries `H'` into `H`
+and `K'` into `K`. -/
+theorem quotientMap_injective_of_leftInverse {ψ : G' →* G} (hψφ : Function.LeftInverse ψ φ)
+    (hH : H ≤ H'.comap φ) (hK : K ≤ K'.comap φ) (hH' : H' ≤ H.comap ψ) (hK' : K' ≤ K.comap ψ) :
+    Function.Injective (quotientMap φ hH hK) := by
+  have hid : ψ.comp φ = MonoidHom.id G := MonoidHom.ext hψφ
+  refine Function.LeftInverse.injective (g := quotientMap ψ hH' hK') fun q ↦ ?_
+  have h := congrFun (quotientMap_comp hH hK hH' hK') q
+  simpa only [hid, quotientMap_id, id_eq, Function.comp_apply] using h.symm
+
 /-- A homomorphism whose kernel lies in `H` reflects membership in double cosets: `φ x` lies in the
 double coset of `φ a` for the images of `H` and `K` exactly when `x` lies in `HaK`. -/
 theorem map_mem_doubleCoset_map_iff (hφ : φ.ker ≤ H) {a x : G} :

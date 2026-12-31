@@ -43,6 +43,9 @@ of `f` with respect to `q_(i,-1-n)`, so the gradient is the variational derivati
   coordinates `q_(i,j)`.
 * `TauCeti.LaurentCoordinateAlgebra.evalFirstOrder_eq_of_derivation`: continuous derivations
   of the coordinate algebra are vector fields on tuples of Laurent series.
+* `TauCeti.LaurentCoordinateAlgebra.evalFirstOrder_apply_eq_evalFirstOrder`: the first variations of
+  the image of a function under a continuous homomorphism are determined by those of the images of
+  the coordinates.
 * `TauCeti.LaurentCoordinateAlgebra.snd_evalFirstOrder_eq_sum_residueProductPairing`: the linear
   term is the residue pairing with the gradient.
 * `TauCeti.LaurentCoordinateAlgebra.gradient_mul`: the Leibniz rule for the gradient.
@@ -180,6 +183,17 @@ theorem evalFirstOrder_eq_of_derivation
 theorem continuous_evalFirstOrder [TopologicalSpace (DualNumber R)] :
     Continuous (evalFirstOrder (k := k) q u hq hu) :=
   continuous_eval _
+
+/-- Let `φ` be a continuous homomorphism of coordinate algebras such that the values at `q + ε u` of
+the images of the coordinates are the coefficients of `q' + ε u'`. Then the value of `φ f` at
+`q + ε u` is the value of `f` at `q' + ε u'`. -/
+theorem evalFirstOrder_apply_eq_evalFirstOrder {ι' : Type*} {q' u' : ι' → R⸨X⸩}
+    (hq' : ∃ N, IsPoleBound q' N) (hu' : ∃ N, IsPoleBound u' N)
+    {φ : LaurentCoordinateAlgebra ι' k →ₐ[k] LaurentCoordinateAlgebra ι k} (hφ : Continuous φ)
+    (h : ∀ i j, evalFirstOrder q u hq hu (φ (coord i j)) =
+      inl ((q' i).coeff j) + inr ((u' i).coeff j)) (f : LaurentCoordinateAlgebra ι' k) :
+    evalFirstOrder q u hq hu (φ f) = evalFirstOrder q' u' hq' hu' f :=
+  eval_apply_eq_eval _ _ hφ (fun i j ↦ (h i j).trans (by simp)) f
 
 end EvalFirstOrder
 

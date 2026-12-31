@@ -56,8 +56,7 @@ variable {E H X E' H' Y : Type*}
   [TopologicalSpace X] [ChartedSpace H X] [T2Space X] [IsManifold I ∞ X]
   {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
   {U : X → Type*} [∀ x, AddCommGroup (U x)] [∀ x, Module ℝ (U x)]
-  [∀ x, TopologicalSpace (U x)] [∀ x, IsTopologicalAddGroup (U x)]
-  [∀ x, ContinuousSMul ℝ (U x)] [TopologicalSpace (TotalSpace G U)]
+  [∀ x, TopologicalSpace (U x)] [TopologicalSpace (TotalSpace G U)]
   [FiberBundle G U] [VectorBundle ℝ G U] [ContMDiffVectorBundle ∞ G U I]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   {𝕜 : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ]
@@ -70,10 +69,10 @@ variable [NormedAddCommGroup E'] [InnerProductSpace ℝ E'] [FiniteDimensional �
   {V : Y → Type*} [∀ y, AddCommGroup (V y)] [∀ y, Module ℝ (V y)]
   [∀ y, TopologicalSpace (V y)] [TopologicalSpace (TotalSpace F V)]
   [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V J]
-  {f : C^∞⟮I, X; J, Y⟯} {ϕ : ∀ x, ((ContinuousMap.ofClass f) *ᵖ V) x →L[ℝ] U x}
-  (hϕ : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] G)) ∞
-    (fun x ↦ TotalSpace.mk' (F →L[ℝ] G)
-      (E := fun x ↦ ((ContinuousMap.ofClass f) *ᵖ V) x →L[ℝ] U x) x (ϕ x)))
+  {f : C^∞⟮I, X; J, Y⟯} {ϕ : ∀ x, ((ContinuousMap.ofClass f) *ᵖ V) x →ₗ[ℝ] U x}
+  (hϕ : ContMDiff (I.prod 𝓘(ℝ, F)) (I.prod 𝓘(ℝ, G)) ∞
+    (fun p : TotalSpace F ((ContinuousMap.ofClass f) *ᵖ V) ↦
+      (⟨p.proj, ϕ p.proj p.snd⟩ : TotalSpace G U)))
   {T : BundleTest I G U →L_c[ℝ] 𝕜}
 
 /-- **Hörmander's wave front bound for a pushforward through a bundle morphism.** If `f` is proper

@@ -120,13 +120,8 @@ theorem affineDeligneLusztigPoints_iwahoriWeylLift_nonempty_of_hasReductionPath
     exact permutationGL_swap_mul_mul_iwahoriWeylLift_mem_doubleCoset_of_lt hϖ hu hw hx
   · rw [MonoidHom.id_apply, hs]
     exact iwahoriWeylLift_mul_mul_permutationGL_swap_mem_doubleCoset_of_lt hϖ hu hw hx
-  · obtain ⟨x, hx, h⟩ :=
-      exists_mem_upperTriangularCongruenceSubgroup_permutationGL_swap_mul_mul_mem_doubleCoset
-        (maximalIdeal O) k.castSucc k.succ
-    obtain ⟨y, hy, z, hz, h⟩ := DoubleCoset.mem_doubleCoset.1 h
-    refine ⟨_, Subgroup.mem_map_of_mem _ hx, DoubleCoset.mem_doubleCoset.2
-      ⟨_, Subgroup.mem_map_of_mem _ hy, _, Subgroup.mem_map_of_mem _ hz, ?_⟩⟩
-    simpa [hs, map_permutationGL] using congrArg (GeneralLinearGroup.map (algebraMap O L)) h
+  · simpa [affineSimpleReflection_some] using
+      exists_mem_iwahori_affineSimpleReflection_mul_mul_mem_doubleCoset hu (some k)
   · rw [MonoidHom.id_apply, ← map_inv, Equiv.swap_inv] at hw
     exact
       iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_lt_or_lt_or_swap_mul_eq_mul_swap hw

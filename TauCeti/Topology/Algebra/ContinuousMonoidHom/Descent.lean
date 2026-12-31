@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.Commutator.Basic
 public import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
+import Mathlib.GroupTheory.Abelianization.Defs
 
 /-!
 # Descent of continuous group homomorphisms
@@ -23,6 +25,10 @@ quotient-map hypothesis ensures that the descended homomorphism is continuous.
   homomorphism.
 * `ContinuousMonoidHom.homEquivOfIsQuotientMap` identifies continuous homomorphisms out of the
   quotient with continuous homomorphisms upstairs that kill the quotient kernel.
+* `ContinuousMonoidHom.homEquivOfKerLeCommutator` identifies them with all continuous homomorphisms
+  upstairs when the target is commutative and the quotient kernel lies in the commutator subgroup.
+  `ContinuousMonoidHom.homMulEquivOfKerLeCommutator` is the multiplicative equivalence for a
+  commutative topological monoid as target.
 -/
 
 public section
@@ -125,5 +131,59 @@ theorem homEquivOfIsQuotientMap_symm_apply (p : G →ₜ* Q) (hp : IsQuotientMap
   rw [(homEquivOfIsQuotientMap p hp).apply_symm_apply]
   apply Subtype.ext
   rw [homEquivOfIsQuotientMap_apply_coe, liftOfIsQuotientMap_comp]
+
+section Commutator
+
+variable {M : Type*} [CommMonoid M] [TopologicalSpace M]
+
+/-- Precomposition with a quotient homomorphism `p : G →ₜ* Q` whose kernel lies in the commutator
+subgroup identifies continuous homomorphisms from `Q` and from `G` to a commutative monoid. -/
+noncomputable def homEquivOfKerLeCommutator (p : G →ₜ* Q) (hp : IsQuotientMap p)
+    (hker : (p : G →* Q).ker ≤ commutator G) : (Q →ₜ* M) ≃ (G →ₜ* M) :=
+  (homEquivOfIsQuotientMap p hp).trans <| Equiv.subtypeUnivEquiv fun f ↦
+    hker.trans <| (Group.Abelianization.commutator_le_ker (f : G →* M).toHomUnits).trans
+      (MonoidHom.ker_toHomUnits _).le
+
+/-- The equivalence `homEquivOfKerLeCommutator p` is precomposition with `p`. -/
+@[simp]
+theorem homEquivOfKerLeCommutator_apply (p : G →ₜ* Q) (hp : IsQuotientMap p)
+    (hker : (p : G →* Q).ker ≤ commutator G) (f : Q →ₜ* M) :
+    homEquivOfKerLeCommutator p hp hker f = f.comp p := by
+  simp [homEquivOfKerLeCommutator]
+
+/-- The inverse of `homEquivOfKerLeCommutator p` sends `f` to the homomorphism with value `f x` at
+`p x`. -/
+@[simp]
+theorem homEquivOfKerLeCommutator_symm_apply (p : G →ₜ* Q) (hp : IsQuotientMap p)
+    (hker : (p : G →* Q).ker ≤ commutator G) (f : G →ₜ* M) (x : G) :
+    (homEquivOfKerLeCommutator p hp hker).symm f (p x) = f x := by
+  simp [homEquivOfKerLeCommutator]
+
+variable [ContinuousMul M]
+
+/-- Precomposition with a quotient homomorphism `p : G →ₜ* Q` whose kernel lies in the commutator
+subgroup is a multiplicative equivalence between the continuous homomorphisms from `Q` and from `G`
+to a commutative topological monoid. -/
+noncomputable def homMulEquivOfKerLeCommutator (p : G →ₜ* Q) (hp : IsQuotientMap p)
+    (hker : (p : G →* Q).ker ≤ commutator G) : (Q →ₜ* M) ≃* (G →ₜ* M) where
+  __ := homEquivOfKerLeCommutator p hp hker
+  map_mul' _ _ := ContinuousMonoidHom.ext fun _ ↦ by simp
+
+/-- The isomorphism `homMulEquivOfKerLeCommutator p` is precomposition with `p`. -/
+@[simp]
+theorem homMulEquivOfKerLeCommutator_apply (p : G →ₜ* Q) (hp : IsQuotientMap p)
+    (hker : (p : G →* Q).ker ≤ commutator G) (f : Q →ₜ* M) :
+    homMulEquivOfKerLeCommutator p hp hker f = f.comp p :=
+  homEquivOfKerLeCommutator_apply p hp hker f
+
+/-- The inverse of `homMulEquivOfKerLeCommutator p` sends `f` to the homomorphism with value `f x`
+at `p x`. -/
+@[simp]
+theorem homMulEquivOfKerLeCommutator_symm_apply (p : G →ₜ* Q) (hp : IsQuotientMap p)
+    (hker : (p : G →* Q).ker ≤ commutator G) (f : G →ₜ* M) (x : G) :
+    (homMulEquivOfKerLeCommutator p hp hker).symm f (p x) = f x :=
+  homEquivOfKerLeCommutator_symm_apply p hp hker f x
+
+end Commutator
 
 end ContinuousMonoidHom
