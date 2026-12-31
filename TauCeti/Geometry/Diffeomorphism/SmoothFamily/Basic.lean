@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Diffeomorphism.Evaluation
-public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Comp
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Curry
 
 /-!
@@ -45,7 +44,7 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
   {G : Type*} [TopologicalSpace G] {J : ModelWithCorners 𝕜 F G}
   {N : Type*} [TopologicalSpace N] [ChartedSpace G N]
-  {n : ℕ∞ω} [CompactSpace M] [IsManifold I n M] [IsManifold J n N] [IsManifold I' n P]
+  {n : ℕ∞ω}
 
 /-- A family of diffeomorphisms whose adjoint is jointly `C^n`. -/
 @[expose]
@@ -73,6 +72,8 @@ theorem ext {f g : SmoothFamily (I := I) (I' := I') (J := J) (P := P) (M := M) (
     (h : ∀ p, f.val p = g.val p) : f = g :=
   Subtype.ext (funext h)
 
+variable [CompactSpace M] [IsManifold I n M] [IsManifold J n N] [IsManifold I' n P]
+
 /-- A smooth family bundled by `Diffeomorph.ofSmoothFamily`. -/
 noncomputable def ofSmoothFamily
     (f : SmoothFamily (I := I) (I' := I') (J := J) (P := P) (M := M) (N := N) (n := n)) :
@@ -87,6 +88,8 @@ theorem ofSmoothFamily_apply
   Diffeomorph.ofSmoothFamily_apply f.val f.property p
 
 end SmoothFamily
+
+variable [CompactSpace M] [IsManifold I n M] [IsManifold J n N] [IsManifold I' n P]
 
 /-- `ofSmoothFamily` is a bijection from jointly smooth families onto continuous families with
 jointly smooth adjoints. -/
@@ -120,6 +123,7 @@ theorem ofSmoothFamilyEquiv_symm_apply
 variable [LocallyCompactSpace E]
 
 /-- The adjoint of every continuous family of diffeomorphisms is jointly continuous. -/
+omit [ChartedSpace H' P] [IsManifold I' n P] in
 theorem continuous_adjoint (f : C(P, M ≃ₘ^n⟮I, J⟯ N)) :
     Continuous fun z : P × M ↦ f z.1 z.2 := by
   fun_prop
@@ -127,6 +131,7 @@ theorem continuous_adjoint (f : C(P, M ≃ₘ^n⟮I, J⟯ N)) :
 namespace SmoothFamily
 
 /-- The topology on smooth families induced by the joint weak Whitney topology on adjoints. -/
+omit [CompactSpace M] [LocallyCompactSpace E] in
 @[instance_reducible]
 noncomputable def jointWeakWhitneyTopology :
     TopologicalSpace (SmoothFamily (I := I) (I' := I') (J := J) (P := P) (M := M) (N := N)
@@ -134,6 +139,7 @@ noncomputable def jointWeakWhitneyTopology :
   .induced adjoint ContMDiffMap.manifoldWeakWhitneyTopology
 
 /-- The joint weak Whitney topology is induced by the adjoint. -/
+omit [CompactSpace M] [LocallyCompactSpace E] in
 theorem isInducing_adjoint :
     @IsInducing (SmoothFamily (I := I) (I' := I') (J := J) (P := P) (M := M) (N := N) (n := n))
       C^n⟮I'.prod I, P × M; J, N⟯ jointWeakWhitneyTopology
@@ -144,6 +150,7 @@ theorem isInducing_adjoint :
 
 /-- The topology on smooth families induced by compact-open convergence in the diffeomorphism
 space. -/
+omit [LocallyCompactSpace E] in
 @[instance_reducible]
 noncomputable def compactOpenTopology :
     TopologicalSpace (SmoothFamily (I := I) (I' := I') (J := J) (P := P) (M := M) (N := N)
@@ -151,6 +158,7 @@ noncomputable def compactOpenTopology :
   .induced ofSmoothFamily ContinuousMap.compactOpen
 
 /-- The compact-open topology is induced by `ofSmoothFamily`. -/
+omit [LocallyCompactSpace E] in
 theorem isInducing_ofSmoothFamily :
     @IsInducing (SmoothFamily (I := I) (I' := I') (J := J) (P := P) (M := M) (N := N) (n := n))
       C(P, M ≃ₘ^n⟮I, J⟯ N) compactOpenTopology ContinuousMap.compactOpen ofSmoothFamily := by

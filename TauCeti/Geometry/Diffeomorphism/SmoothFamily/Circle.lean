@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.Circle.Basic
 public import TauCeti.Geometry.Diffeomorphism.SmoothFamily.Basic
+public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Comp
 public import TauCeti.Geometry.Manifold.ContMDiffMap.WeakWhitney.Evaluation
 public import TauCeti.KnotTheory.SmoothCircle
 import Mathlib.Analysis.Calculus.Deriv.Abs
@@ -119,8 +120,6 @@ theorem absRotationFamily_notMem_range_ofSmoothFamily :
 part of `θ^(k+1)` divided by `k+1`. -/
 private noncomputable def oscillatingPhase (k : ℕ) (θ : Circle) : ℝ :=
   ((θ ^ (k + 1) : Circle) : ℂ).im / ((k + 1 : ℕ) : ℝ)
-
-attribute [local instance] finrank_real_complex_fact'
 
 private theorem contMDiff_oscillatingPhase (k : ℕ) :
     ContMDiff (𝓡 1) 𝓘(ℝ) ∞ (oscillatingPhase k) := by
@@ -274,8 +273,6 @@ private theorem hasDerivAt_oscillatingRotationFamily_zero (k : ℕ) (z : Circle)
 private noncomputable def circleTestCurve :
     C^∞⟮𝓘(ℝ), ℝ; (𝓡 1).prod (𝓡 1), Circle × Circle⟯ :=
   ⟨fun t ↦ (Circle.exp t, 1), contMDiff_circleExp.prodMk contMDiff_const⟩
-
-attribute [local instance] finrank_real_complex_fact'
 
 private noncomputable def circleCoe : C^∞⟮𝓡 1, Circle; 𝓘(ℝ, ℂ), ℂ⟯ :=
   ⟨Subtype.val, contMDiff_coe_sphere⟩
