@@ -199,24 +199,33 @@ theorem IsCompatible.submodule (hM : M.IsCompatible ι) (P : GKSubmodule M) :
     (M.submodule P).IsCompatible ι :=
   hM.of_injective P.incl P.incl_injective
 
+omit [NormedAlgebra ℝ k] [Module ℝ 𝔤] [TopologicalSpace K] in
+variable (M) in
+/-- Every vector lies in a `K`-stable subspace with a finite basis whose coordinates are
+restrictions of linear forms on `V`. -/
+private theorem exists_basis_forall_dual_apply_eq (v : V) :
+    ∃ (P : Subrepresentation M.ρ) (n : ℕ) (b : Module.Basis (Fin n) k P.toSubmodule)
+      (c : Fin n → Module.Dual k V), v ∈ P ∧ ∀ i (w : P.toSubmodule), c i w = b.repr w i := by
+  obtain ⟨P, hP, hv⟩ := (M.ρ.isGFinite_iff_exists_subrepresentation v).1 (M.isGFinite v)
+  let b := Module.finBasis k P.toSubmodule
+  choose c hc using fun i ↦ (b.coord i).exists_extend
+  refine ⟨P, _, b, c, hv, fun i w ↦ ?_⟩
+  rw [← b.coord_apply, ← hc, LinearMap.comp_apply, Submodule.subtype_apply]
+
 /-- The matrix coefficients of a compatible `(𝔤, K)`-module composed with inversion are smooth. The
 inversion of `K` need not be smooth. -/
 private theorem IsCompatible.contMDiff_inv (hM : M.IsCompatible ι) (f : Module.Dual k V) (v : V) :
     ContMDiff I 𝓘(ℝ, k) ∞ fun g ↦ f (M.ρ g⁻¹ v) := by
   -- On a finite-dimensional `K`-stable subspace, `g⁻¹` acts by the inverse matrix.
-  obtain ⟨P, hP, hv⟩ := (M.ρ.isGFinite_iff_exists_subrepresentation v).1 (M.isGFinite v)
-  let b := Module.finBasis k P.toSubmodule
+  obtain ⟨P, n, b, c, hv, hc⟩ := exists_basis_forall_dual_apply_eq M v
   let A (g : K) := LinearMap.toMatrix b b (P.toRepresentation g)
   have hA (i j) : ContMDiff I 𝓘(ℝ, k) ∞ fun g ↦ A g i j := by
-    obtain ⟨c, hc⟩ := (b.coord i).exists_extend
-    have h (g : K) : c (M.ρ g (b j)) = A g i j := by
-      simp only [A, LinearMap.toMatrix_apply]
-      rw [← b.coord_apply, ← hc, LinearMap.comp_apply, Submodule.subtype_apply,
-        P.coe_toRepresentation_apply]
-    simpa only [h] using hM.contMDiff c (b j)
+    have h (g : K) : c i (M.ρ g (b j)) = A g i j := by
+      simp only [A, LinearMap.toMatrix_apply, ← hc, P.coe_toRepresentation_apply]
+    simpa only [h] using hM.contMDiff (c i) (b j)
   have hmul (g : K) : A g⁻¹ * A g = 1 := by
     rw [← LinearMap.toMatrix_mul, ← map_mul, inv_mul_cancel, map_one, LinearMap.toMatrix_one]
-  let F (B : Fin _ → Fin _ → k) : k :=
+  let F (B : Fin n → Fin n → k) : k :=
     ∑ i, (∑ j, (Matrix.of B)⁻¹ i j * b.repr ⟨v, hv⟩ j) * f (b i)
   have hF (g : K) : ContDiffAt ℝ ∞ F (Matrix.of.symm (A g)) := by
     refine .sum fun i _ ↦ .mul (.sum fun j _ ↦ .mul ?_ contDiffAt_const) contDiffAt_const
@@ -234,7 +243,7 @@ private theorem IsCompatible.contMDiff_inv (hM : M.IsCompatible ι) (f : Module.
       ← b.sum_repr (P.toRepresentation g⁻¹ ⟨v, hv⟩)]
     simp only [F, Equiv.apply_symm_apply, h, AddSubmonoidClass.coe_finsetSum, SetLike.val_smul,
       map_sum, map_smul, smul_eq_mul]
-  have hAof : ContMDiff I 𝓘(ℝ, Fin _ → Fin _ → k) ∞ fun g ↦ Matrix.of.symm (A g) :=
+  have hAof : ContMDiff I 𝓘(ℝ, Fin n → Fin n → k) ∞ fun g ↦ Matrix.of.symm (A g) :=
     contMDiff_pi_module_iff.2 fun i ↦ contMDiff_pi_module_iff.2 fun j ↦ by
       simpa only [Matrix.of_symm_apply] using hA i j
   simp only [hfF]
@@ -244,13 +253,9 @@ private theorem IsCompatible.contMDiff_inv (hM : M.IsCompatible ι) (f : Module.
 differential at `1` changes its sign. -/
 private theorem IsCompatible.hasDifferential_inv (hM : M.IsCompatible ι) (f : Module.Dual k V)
     (v : V) : HasDifferential (I := I) (fun g ↦ f (M.ρ g⁻¹ v)) fun X ↦ -f ⁅ι X, v⁆ := by
-  obtain ⟨P, hP, hv⟩ := (M.ρ.isGFinite_iff_exists_subrepresentation v).1 (M.isGFinite v)
-  let b := Module.finBasis k P.toSubmodule
-  choose c hc using fun i ↦ (b.coord i).exists_extend
+  obtain ⟨P, n, b, c, hv, hc⟩ := exists_basis_forall_dual_apply_eq M v
   have hsum (w : P.toSubmodule) : ∑ i, c i w • (b i : V) = w := by
-    have hcP (i) : c i w = b.repr w i := by
-      rw [← b.coord_apply, ← hc, LinearMap.comp_apply, Submodule.subtype_apply]
-    simpa only [hcP, AddSubmonoidClass.coe_finsetSum, SetLike.val_smul] using
+    simpa only [hc, AddSubmonoidClass.coe_finsetSum, SetLike.val_smul] using
       congrArg Subtype.val (b.sum_repr w)
   have hinv (g : K) : ∑ i, c i (M.ρ g⁻¹ v) • (b i : V) = M.ρ g⁻¹ v := by
     simpa only [P.coe_toRepresentation_apply] using hsum (P.toRepresentation g⁻¹ ⟨v, hv⟩)
@@ -262,19 +267,23 @@ private theorem IsCompatible.hasDifferential_inv (hM : M.IsCompatible ι) (f : M
   have h2 := HasDifferential.sum Finset.univ fun i ↦
     (isCompatible_iff_hasDifferential.1 hM f (b i)).mul (hd i)
   have e1 : (fun g ↦ ∑ i, f (b i) * c i (M.ρ g⁻¹ v)) = fun g ↦ f (M.ρ g⁻¹ v) :=
-    funext fun g ↦ by simpa [mul_comm] using congr(f $(hinv g))
+    funext fun g ↦ by
+      simpa only [map_sum, map_smul, smul_eq_mul, mul_comm] using congr(f $(hinv g))
   have e2 : (fun g ↦ ∑ i, f (M.ρ g (b i)) * c i (M.ρ g⁻¹ v)) = fun _ ↦ f v := funext fun g ↦ by
-    simpa [mul_comm] using congr(f (M.ρ g $(hinv g)))
+    simpa only [map_sum, map_smul, smul_eq_mul, mul_comm, Representation.self_inv_apply] using
+      congr(f (M.ρ g $(hinv g)))
   have e3 (X) : ∑ i, f ⁅ι X, (b i : V)⁆ * c i v = f ⁅ι X, v⁆ := by
-    simpa [mul_comm, lie_sum] using congr(f ⁅ι X, $(hsum ⟨v, hv⟩)⁆)
+    simpa only [lie_sum, lie_smul, map_sum, map_smul, smul_eq_mul, mul_comm] using
+      congr(f ⁅ι X, $(hsum ⟨v, hv⟩)⁆)
   rw [e1] at h1
   rw [e2] at h2
   refine ⟨h1.1, fun X ↦ (h1.2 X).trans ?_⟩
   have h3 : ∑ i, (f (M.ρ 1 (b i)) • d i X + c i (M.ρ 1⁻¹ v) • f ⁅ι X, (b i : V)⁆) = 0 :=
     (h2.2 X).symm.trans ((HasDifferential.const (f v)).2 X)
   have h4 : ∑ i, f (b i) * d i X = -f ⁅ι X, v⁆ := by
-    refine eq_neg_of_add_eq_zero_left ?_
-    simpa [Finset.sum_add_distrib, ← e3 X, mul_comm] using h3
+    simp only [map_one, inv_one, one_apply_eq_self, smul_eq_mul, Finset.sum_add_distrib,
+      mul_comm (c _ v), e3] at h3
+    exact eq_neg_of_add_eq_zero_left h3
   exact h4
 
 /-- **The contragredient of a compatible `(𝔤, K)`-module is compatible.** As for the other
