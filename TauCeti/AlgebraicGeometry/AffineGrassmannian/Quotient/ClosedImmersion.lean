@@ -36,10 +36,12 @@ the latter is composed with `uliftFunctor`.
 
 ## Main results
 
-* `TauCeti.HopfAlgebra.isClosedImmersion_loopGrassmannian_of_mono_of_surjective`,
+* `TauCeti.HopfAlgebra.isClosedImmersion_loopGrassmannian_of_mono_loopGrassmannianMap`,
+  `TauCeti.HopfAlgebra.isClosedImmersion_loopGrassmannian_of_mono_of_surjective`,
   `TauCeti.HopfAlgebra.isClosedImmersion_loopGrassmannian_of_mono`: monomorphisms from
-  proper schemes to `Gr_G` are closed immersions, for a closed subgroup `G` of `GLₙ` and for `G`
-  flat of finite type over a Dedekind domain.
+  proper schemes to `Gr_G` are closed immersions, if some homomorphism `G ⟶ GLₙ` induces a
+  monomorphism of loop Grassmannians, for a closed subgroup `G` of `GLₙ`, and for `G` flat of finite
+  type over a Dedekind domain.
 * `CommHopfAlgCat.Hom.isClosedImmersion_comp_loopGrassmannianMap`,
   `CommHopfAlgCat.Hom.isClosedSubfunctor_image_loopGrassmannianMap`: the comparison along a
   homomorphism that induces a monomorphism of loop Grassmannians.
@@ -93,6 +95,17 @@ namespace TauCeti.HopfAlgebra
 
 variable {H : _root_.CommHopfAlgCat.{u} k}
 
+/-- Let `ψ` be a homomorphism from the coordinate Hopf algebra of `GLₙ` that induces a monomorphism
+of loop Grassmannians `Gr_G ⟶ Gr_{GLₙ}`, and let `X` be a proper scheme over `k`. Every monomorphism
+from `X` to the loop Grassmannian of `G` is a closed immersion. -/
+theorem isClosedImmersion_loopGrassmannian_of_mono_loopGrassmannianMap [IsProper X.hom] {n : ℕ}
+    (ψ : GeneralLinear.coordinateHopfAlgebra k n ⟶ H) [Mono ψ.loopGrassmannianMap]
+    (p : (CommAlgCat.pointsFunctor k).obj X ⋙ uliftFunctor.{u + 1} ⟶
+      (loopGrassmannian k H).obj) [Mono p] :
+    FunctorOfPoints.IsClosedImmersion p := by
+  have : Mono ψ.loopGrassmannianMap.hom := (sheafToPresheaf _ _).map_mono ψ.loopGrassmannianMap
+  exact (FunctorOfPoints.isClosedImmersion_generalLinear (p ≫ ψ.loopGrassmannianMap.hom)).of_comp
+
 /-- **Proper schemes in the loop Grassmannian of a linear group are closed.** Let `G` be a closed
 subgroup of `GLₙ` over a commutative ring `k`, given by a surjection `ψ` from the coordinate Hopf
 algebra of `GLₙ`, and let `X` be a proper scheme over `k`. Every monomorphism from `X` to the loop
@@ -101,10 +114,9 @@ theorem isClosedImmersion_loopGrassmannian_of_mono_of_surjective [IsProper X.hom
     {ψ : GeneralLinear.coordinateHopfAlgebra k n ⟶ H} (hψ : Function.Surjective ψ.hom)
     (p : (CommAlgCat.pointsFunctor k).obj X ⋙ uliftFunctor.{u + 1} ⟶
       (loopGrassmannian k H).obj) [Mono p] :
-    FunctorOfPoints.IsClosedImmersion p := by
+    FunctorOfPoints.IsClosedImmersion p :=
   have := ψ.mono_loopGrassmannianMap_of_formallyUnramified (.of_surjective _ hψ) (.of_surjective hψ)
-  have : Mono ψ.loopGrassmannianMap.hom := (sheafToPresheaf _ _).map_mono ψ.loopGrassmannianMap
-  exact (FunctorOfPoints.isClosedImmersion_generalLinear (p ≫ ψ.loopGrassmannianMap.hom)).of_comp
+  isClosedImmersion_loopGrassmannian_of_mono_loopGrassmannianMap ψ p
 
 /-- **Proper schemes in a loop Grassmannian are closed.** Let `G` be a flat affine group scheme of
 finite type over a Dedekind domain `k`, for instance over a field, and `X` a proper scheme over `k`.

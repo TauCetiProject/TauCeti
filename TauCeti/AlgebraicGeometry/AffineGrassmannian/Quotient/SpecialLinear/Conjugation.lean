@@ -97,7 +97,7 @@ theorem isClosedImmersion_comp_loopGrassmannianMap_conjugationMap {k : Type u} [
   have : Mono (conjugationMap n k).loopGrassmannianMap := by
     obtain rfl | h := eq_or_ne n 0
     · -- Here `0` is invertible in `k`, so all `k`-algebras are zero.
-      have : Subsingleton k := 
+      have : Subsingleton k :=
         subsingleton_of_zero_eq_one (by simpa using hn)
       have := Module.subsingleton k (coordinateHopfAlgebra k 0)
       have h := Function.surjective_to_subsingleton (conjugationMap 0 k).hom

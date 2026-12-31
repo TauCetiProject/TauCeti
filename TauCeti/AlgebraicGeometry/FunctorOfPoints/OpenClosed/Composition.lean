@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.MorphismProperty.Representable
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Subfunctor
 import Mathlib.RingTheory.Localization.Ideal
 import TauCeti.CategoryTheory.Subfunctor.Comp
+import TauCeti.CategoryTheory.Subfunctor.Image
 import TauCeti.CategoryTheory.Subfunctor.Pullback
 import TauCeti.RingTheory.Localization.Away.Gluing
 
@@ -217,31 +218,6 @@ theorem IsOpenSubfunctor.image_ι {G : Subfunctor F} (hG : IsOpenSubfunctor G)
 
 /-! ### Composites of open and of closed immersions -/
 
-/-- Let `p : F' ⟶ F` be a monomorphism of presheaves and `q : F'' ⟶ F'` any morphism. If `F'` is
-identified with the subfunctor `range p` of `F`, then `range q`, regarded as a subfunctor of
-`range p`, is the range of `q ≫ p`. -/
-private theorem image_ι_preimage_range (q : F'' ⟶ F') (p : F' ⟶ F) [Mono p] :
-    ((Subfunctor.range q).preimage (inv (Subfunctor.toRange p))).image (Subfunctor.range p).ι =
-      Subfunctor.range (q ≫ p) := by
-  let e : F' ≅ (Subfunctor.range p).toFunctor := asIso (Subfunctor.toRange p)
-  ext X x
-  simp only [Subfunctor.image_obj, Subfunctor.preimage_obj, Subfunctor.range_obj,
-    Set.mem_image, Set.mem_preimage, Set.mem_range, NatTrans.comp_app_apply]
-  constructor
-  · rintro ⟨y, ⟨z, hz⟩, rfl⟩
-    refine ⟨z, ?_⟩
-    rw [hz, ← Subfunctor.toRange_app_val]
-    exact congrArg (fun y ↦ (Subfunctor.range p).ι.app X y) (e.inv_hom_id_app_apply X y)
-  · rintro ⟨z, rfl⟩
-    exact ⟨e.hom.app X (q.app X z), ⟨z, (e.hom_inv_id_app_apply X _).symm⟩, rfl⟩
-
-/-- For a monomorphism `p`, the range of `q` is the preimage under `p` of the range of `q ≫ p`. -/
-private theorem range_eq_preimage_range_comp (q : F'' ⟶ F') (p : F' ⟶ F) [Mono p] :
-    Subfunctor.range q = (Subfunctor.range (q ≫ p)).preimage p := by
-  rw [Subfunctor.range_comp]
-  exact Subfunctor.ext (funext fun X ↦ (Set.preimage_image_eq _
-    ((mono_iff_injective (p.app X)).1 inferInstance)).symm)
-
 /-- An isomorphism of presheaves is an open immersion: it is bijective, with range all of `F`. -/
 theorem IsOpenImmersion.of_isIso (p : F' ⟶ F) [IsIso p] :
     IsOpenImmersion p where
@@ -263,8 +239,8 @@ theorem IsOpenImmersion.comp {q : F'' ⟶ F'} {p : F' ⟶ F} (hq : IsOpenImmersi
     hq.injective X (hp.injective X (by simpa only [NatTrans.comp_app_apply] using h))
   isOpenSubfunctor_range := by
     have := hp.mono
-    exact image_ι_preimage_range q p ▸
-      hp.isOpenSubfunctor_range.image_ι (hq.isOpenSubfunctor_range.preimage _)
+    rw [Subfunctor.range_comp, ← Subfunctor.image_ι_preimage_inv_toRange]
+    exact hp.isOpenSubfunctor_range.image_ι (hq.isOpenSubfunctor_range.preimage _)
 
 /-- If `q ≫ p` is an open immersion and `p` is a monomorphism, `q` is an open immersion: it is
 injective since `q ≫ p` is, and its range is the preimage under `p` of the open range of
@@ -272,8 +248,9 @@ injective since `q ≫ p` is, and its range is the preimage under `p` of the ope
 theorem IsOpenImmersion.of_comp {q : F'' ⟶ F'} {p : F' ⟶ F} [Mono p]
     (hqp : IsOpenImmersion (q ≫ p)) : IsOpenImmersion q where
   injective X _ _ h := hqp.injective X (by simp [h])
-  isOpenSubfunctor_range :=
-    range_eq_preimage_range_comp q p ▸ hqp.isOpenSubfunctor_range.preimage p
+  isOpenSubfunctor_range := by
+    rw [← Subfunctor.preimage_image_eq (Subfunctor.range q) p, ← Subfunctor.range_comp]
+    exact hqp.isOpenSubfunctor_range.preimage p
 
 /-- An isomorphism of presheaves is a closed immersion: it is bijective, with range all of `F`. -/
 theorem IsClosedImmersion.of_isIso (p : F' ⟶ F) [IsIso p] : IsClosedImmersion p where
@@ -294,16 +271,17 @@ theorem IsClosedImmersion.comp {q : F'' ⟶ F'} {p : F' ⟶ F} (hq : IsClosedImm
     hq.injective X (hp.injective X (by simpa only [NatTrans.comp_app_apply] using h))
   isClosedSubfunctor_range := by
     have := hp.mono
-    exact image_ι_preimage_range q p ▸
-      hp.isClosedSubfunctor_range.image_ι (hq.isClosedSubfunctor_range.preimage _)
+    rw [Subfunctor.range_comp, ← Subfunctor.image_ι_preimage_inv_toRange]
+    exact hp.isClosedSubfunctor_range.image_ι (hq.isClosedSubfunctor_range.preimage _)
 
 /-- If `q ≫ p` is a closed immersion and `p` is a monomorphism, `q` is a closed immersion: its range
 is the preimage under `p` of the closed range of `q ≫ p`. -/
 theorem IsClosedImmersion.of_comp {q : F'' ⟶ F'} {p : F' ⟶ F} [Mono p]
     (hqp : IsClosedImmersion (q ≫ p)) : IsClosedImmersion q where
   injective X _ _ h := hqp.injective X (by simp [h])
-  isClosedSubfunctor_range :=
-    range_eq_preimage_range_comp q p ▸ hqp.isClosedSubfunctor_range.preimage p
+  isClosedSubfunctor_range := by
+    rw [← Subfunctor.preimage_image_eq (Subfunctor.range q) p, ← Subfunctor.range_comp]
+    exact hqp.isClosedSubfunctor_range.preimage p
 
 /-- A closed immersion of presheaves remains one when the values are lifted to a larger universe. -/
 theorem IsClosedImmersion.whiskerRight_uliftFunctor {p : F' ⟶ F} (hp : IsClosedImmersion p) :

@@ -261,7 +261,7 @@ theorem mem_representationBoundedLoops_dual_iff [Module.Finite k V] [Module.Proj
   obtain ⟨v, rfl⟩ := (Module.evalEquiv k V).surjective Φ
   exact h φ v
 
-/-! ### The loops of cocharacters -/
+/-! ### The determinant representation -/
 
 section Determinant
 
@@ -284,6 +284,8 @@ theorem mem_representationBoundedLoops_determinantComodule_iff {n : ℕ} {a : �
     fun hg φ v ↦ h φ v ▸ Submodule.smul_mem _ _ hg⟩
 
 end Determinant
+
+/-! ### The loops of cocharacters -/
 
 section Weight
 

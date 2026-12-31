@@ -16,8 +16,9 @@ A subfunctor equal to the range of a monomorphism is isomorphic to its source
 (`CategoryTheory.Subfunctor.isoOfRangeEq`); in particular pulling a subfunctor `U` back to a
 subfunctor `G` gives `G ⊓ U` (`CategoryTheory.Subfunctor.preimageιIso`), and the preimage of a
 subfunctor along an isomorphism is isomorphic to it. The range of the inclusion of two subfunctors
-is a preimage (`CategoryTheory.Subfunctor.range_homOfLe`). Image and preimage form a Galois
-connection (`CategoryTheory.Subfunctor.gc_image_preimage`), so preimages are monotone
+is a preimage (`CategoryTheory.Subfunctor.range_homOfLe`). Along a monomorphism the preimage of an
+image is the subfunctor itself (`CategoryTheory.Subfunctor.preimage_image_eq`). Image and preimage
+form a Galois connection (`CategoryTheory.Subfunctor.gc_image_preimage`), so preimages are monotone
 (`CategoryTheory.Subfunctor.preimage_mono`). Preimages commute with intersections and unions
 (`CategoryTheory.Subfunctor.preimage_inf`, `CategoryTheory.Subfunctor.preimage_sup`), the
 preimage of a subfunctor under its own inclusion is everything
@@ -77,6 +78,23 @@ theorem image_preimage_eq_range_inf (G : Subfunctor F) (p : F' ⟶ F) :
   simp only [image_obj, preimage_obj, min_obj, range_obj, Set.mem_image, Set.mem_preimage,
     Set.mem_inter_iff, Set.mem_range]
   exact ⟨fun ⟨y, hy, hyx⟩ ↦ ⟨⟨y, hyx⟩, hyx ▸ hy⟩, fun ⟨⟨y, hyx⟩, hx⟩ ↦ ⟨y, hyx ▸ hx, hyx⟩⟩
+
+/-- Along a monomorphism `p`, the preimage of the image of `G` is `G`. -/
+@[simp]
+theorem preimage_image_eq (G : Subfunctor F') (p : F' ⟶ F) [Mono p] :
+    (G.image p).preimage p = G :=
+  Subfunctor.ext (funext fun X ↦ Set.preimage_image_eq _
+    ((mono_iff_injective (p.app X)).1 inferInstance))
+
+/-- A monomorphism `p : F' ⟶ F` identifies `F'` with the subfunctor `range p` of `F`. If a
+subfunctor `G` of `F'` is regarded in this way as a subfunctor of `range p`, its image in `F` is the
+image of `G` along `p`. -/
+theorem image_ι_preimage_inv_toRange (G : Subfunctor F') (p : F' ⟶ F) [Mono p] :
+    (G.preimage (inv (toRange p))).image (range p).ι = G.image p := by
+  have h : G.preimage (inv (toRange p)) = G.image (toRange p) := by
+    conv_lhs => rw [← preimage_image_eq G (toRange p), ← preimage_comp, IsIso.inv_hom_id,
+      preimage_id]
+  rw [h, ← image_comp, toRange_ι]
 
 /-- Pulling a subfunctor `U` back to a subfunctor `G` gives the subfunctor `G ⊓ U`, up to
 isomorphism. -/

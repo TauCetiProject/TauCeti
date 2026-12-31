@@ -34,6 +34,8 @@ A point `x ∈ X(A)` lies in `G` iff its restrictions to all residue fields of `
 
 ## Main declarations
 
+* `TauCeti.CommAlgCat.mem_range_pointsFunctor_map_iff`: a point of `X` comes from a point of `Y`
+  along `f : Y ⟶ X` iff its scheme map factors through `f`.
 * `TauCeti.CommAlgCat.openPoints`: the subfunctor of points landing in an open `U`, an open
   subfunctor by `TauCeti.CommAlgCat.isOpenSubfunctor_openPoints`.
 * `TauCeti.FunctorOfPoints.IsOpenSubfunctor.opens`: the open of `X` cut out by an open subfunctor,
@@ -88,6 +90,16 @@ theorem pointHom_map {A B : CommAlgCat.{u} R} (x : ((pointsFunctor R).obj X).obj
     pointHom (((pointsFunctor R).obj X).map φ.op.op x) =
       Spec.map (CommRingCat.ofHom φ.hom.toRingHom) ≫ pointHom x :=
   (rfl)
+
+/-- A point `x` of `X` with values in `A` comes from a point of `Y` along `f : Y ⟶ X` iff its scheme
+map `Spec A ⟶ X` factors through `f`; the factorization is then a map over `Spec R`. -/
+theorem mem_range_pointsFunctor_map_iff {Y : Over (Spec (CommRingCat.of R))} (f : Y ⟶ X)
+    {A : CommAlgCat.{u} R} (x : ((pointsFunctor R).obj X).obj (op (op A))) :
+    x ∈ (Subfunctor.range ((pointsFunctor R).map f)).obj _ ↔
+      ∃ g : Spec (CommRingCat.of A) ⟶ Y.left, g ≫ f.left = pointHom x := by
+  refine ⟨fun ⟨y, hy⟩ ↦ ⟨pointHom y, congrArg pointHom hy⟩, fun ⟨g, hg⟩ ↦ ?_⟩
+  have h : g ≫ Y.hom = pointHom x ≫ X.hom := by rw [← Over.w f, reassoc_of% hg]
+  exact ⟨Over.homMk g (h.trans (Over.w x)), Over.OverMorphism.ext hg⟩
 
 /-! ### Residue-field points -/
 
