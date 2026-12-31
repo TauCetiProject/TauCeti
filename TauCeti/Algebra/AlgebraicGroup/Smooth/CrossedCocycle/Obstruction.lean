@@ -100,7 +100,7 @@ theorem exists_map_mapValue_eq_of_forall_exists_of_subsingleton_H2
     ((tensorEquivCongruenceSubgroup A hI).trans (MulEquiv.subgroupCongr hker)) fun γ m ↦ ?_
   refine Subtype.ext ?_
   have h := coe_tensorEquivCongruenceSubgroup_semidirectAdjoint hI hψ ρ ⟨c γ, γ⟩ (hg γ) m
-  rw [← adjointRepresentation_eq_semidirectAdjoint] at h
+  rw [← c.adjointRepresentation_eq_semidirectAdjoint rfl] at h
   rw [MonoidHom.coe_kerConj_apply]
   -- `MulEquiv.subgroupCongr` does not change the point, and `Γ` acts trivially on `I`.
   exact h

@@ -76,12 +76,27 @@ theorem adjointRepresentation_apply (γ : Γ) (z : A ⊗[k] 𝔤) :
   simp only [adjointRepresentation_eq_semidirectAdjoint_id, semidirectAdjoint_apply,
     tangentAction_apply, MonoidHom.id_apply]
 
-/-- If `Γ` is a group, then `γ` acts as the element `(c γ, γ)` of the semidirect product with
-`Γ`. -/
-theorem adjointRepresentation_eq_semidirectAdjoint {Γ : Type*} [Group Γ] {ρ : Γ →* Aut H}
-    (c : CrossedCocycle (pointsAction ρ A)) (γ : Γ) :
-    c.adjointRepresentation γ = semidirectAdjoint ρ A ⟨c γ, γ⟩ :=
-  LinearMap.ext fun z ↦ by rw [adjointRepresentation_apply, semidirectAdjoint_apply]
+/-- Let a group `Q` act on `G`, and let `q` be an element of `Q` that acts on `G` as `γ` does. Then
+`γ` acts as the element `(c γ, q)` of the semidirect product with `Q`. If `Γ` is a group, then this
+applies to `Q = Γ` and `q = γ`. -/
+theorem adjointRepresentation_eq_semidirectAdjoint {Q : Type*} [Group Q] {ρ' : Q →* Aut H} {γ : Γ}
+    {q : Q} (hρ : ρ γ = ρ' q) : c.adjointRepresentation γ = semidirectAdjoint ρ' A ⟨c γ, q⟩ :=
+  LinearMap.ext fun z ↦ by
+    simp only [adjointRepresentation_apply, semidirectAdjoint_apply, tangentAction_apply, hρ]
+
+/-- If `Γ` acts on `G` through a homomorphism `η` to a group `Q`, then the adjoint representation of
+a crossed cocycle `c` is the restriction of the adjoint representation of `G(A) ⋊ Q` along
+`γ ↦ (c γ, η γ)`. The module `TauCeti.CrossedCocycle.twistedCoadjointInvariants` is defined with
+this restriction. -/
+theorem semidirectAdjoint_comp_toSemidirectHom {Q : Type*} [Group Q] {ρ : Q →* Aut H} {η : Γ →* Q}
+    (c : CrossedCocycle ((pointsAction ρ A).comp η)) :
+    (semidirectAdjoint ρ A).comp c.toSemidirectHom =
+      (c.map (.id _) (α' := pointsAction (ρ.comp η) A) fun γ x ↦ by
+        rw [pointsAction_comp, MonoidHom.id_apply, MonoidHom.id_apply]).adjointRepresentation := by
+  refine MonoidHom.ext fun γ ↦ ?_
+  rw [adjointRepresentation_eq_semidirectAdjoint _ (MonoidHom.comp_apply ρ η γ),
+    MonoidHom.comp_apply]
+  exact congrArg _ (SemidirectProduct.ext (by simp) (by simp))
 
 /-- The action of `γ` in the adjoint representation of `c` depends only on `c γ` and on the action
 of `γ` on `G`. In particular, inflation of crossed cocycles is inflation of representations. -/
