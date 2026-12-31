@@ -52,20 +52,21 @@ of the union of the `G_K^w` with `w > 0` is the absolute first ramification grou
 finite Galois level lies in `G_1`, and that restriction maps it onto every `G_1`. The residue field
 being perfect, this is **wild inertia** `P_K`.
 
-The following separation and pro-`p` results need no perfect residue field. Over a henselian discrete valuation ring
-each finite level, Galois or not, is a faithful action on a discrete valuation ring, the integral
-closure of `A`: its upper groups vanish eventually. Hence `G_K^u` fixes every finite Galois level
-for large `u`. Since every neighbourhood of `1` in the Krull topology contains the restriction
-kernel of such a level, **`G_K^u` converges to `1`**, and in particular the `G_K^u` have trivial
-intersection. Moreover, at each finite level the first lower group `G_1` is a `p`-group for `p` the
-residue characteristic, trivial in residue characteristic zero. Hence the absolute first
-ramification group is **pro-`p`**, and trivial in residue characteristic zero; when the residue
-field is perfect these are statements about wild inertia `P_K`. Over an imperfect residue field they
-concern only the elements restricting into every `G_1`, which need not be all of wild inertia.
+The following separation and pro-`p` results need no perfect residue field. Over a henselian
+discrete valuation ring each finite level, Galois or not, is a faithful action on a discrete
+valuation ring, the integral closure of `A`: its upper groups vanish eventually. Hence `G_K^u` fixes
+every finite Galois level for large `u`. Since every neighbourhood of `1` in the Krull topology
+contains the restriction kernel of such a level, **`G_K^u` converges to `1`**, and in particular the
+`G_K^u` have trivial intersection. Moreover, at each finite level the first lower group `G_1` is a
+`p`-group for `p` the residue characteristic, trivial in residue characteristic zero. Hence the
+absolute first ramification group is **pro-`p`**, and trivial in residue characteristic zero; when
+the residue field is perfect these are statements about wild inertia `P_K`. Over an imperfect
+residue field they concern only the elements restricting into every `G_1`, which need not be all of
+wild inertia.
 
 Suppose again that the residue field of `A` is perfect. For a field `L` between `K` and a finite
-Galois level `M`, the transition function `ψ_{L/K} = φ_{M/L} ∘ ψ_{M/K}` satisfies Serre's integral formula
-`ψ_{L/K}(u) = (1 / f) ∫_0^u [Gal(M/K) : Gal(M/K)^t Gal(M/L)] dt`
+Galois level `M`, the transition function `ψ_{L/K} = φ_{M/L} ∘ ψ_{M/K}` satisfies Serre's
+integral formula `ψ_{L/K}(u) = (1 / f) ∫_0^u [Gal(M/K) : Gal(M/K)^t Gal(M/L)] dt`
 (`TauCeti.IsLocalRing.herbrandFun_inverseHerbrandFun_eq_integral_div_finrank`). Restriction to `M`
 is surjective with kernel inside the subgroup `G_L` of `G_K` fixing `L`, and it maps `G_K^t` onto
 `Gal(M/K)^t`, so the preimage of `Gal(M/K)^t Gal(M/L)` is `G_K^t G_L` and the two indices agree
