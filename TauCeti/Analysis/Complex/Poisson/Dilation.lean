@@ -127,12 +127,8 @@ theorem poissonDilation_pos_iff {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ < 1)
     (hf₀ : 0 ≤ᵐ[AddCircle.haarAddCircle] f) (x : UnitAddCircle) :
     0 < poissonDilation ρ f x ↔ ¬ f =ᵐ[AddCircle.haarAddCircle] 0 := by
   have hr : ‖(ρ : ℂ)‖ < 1 := (Complex.norm_of_nonneg hρ0).trans_lt hρ1
-  have hK (t : UnitAddCircle) : 0 < poissonKernel 0 (ρ : ℂ) (AddCircle.toCircle t) := by
-    have ht : ‖(AddCircle.toCircle t : ℂ)‖ = 1 := Circle.norm_coe _
-    have hne := sub_ne_zero.mpr (ne_of_apply_ne norm (ht.trans_ne hr.ne'))
-    rw [poissonKernel_def, sub_zero, sub_zero, ht]
-    exact div_pos (sub_pos.mpr (pow_lt_pow_left₀ hr (norm_nonneg _) two_ne_zero))
-      (pow_pos (norm_pos_iff.mpr hne) 2)
+  have hK (t : UnitAddCircle) : 0 < poissonKernel 0 (ρ : ℂ) (AddCircle.toCircle t) :=
+    poissonKernel_pos (by simpa using hr)
   have hi : Integrable (fun t ↦ poissonKernel 0 (ρ : ℂ) (AddCircle.toCircle (x - t)) * f t)
       AddCircle.haarAddCircle :=
     ((HasCompactSupport.of_compactSpace _).convolutionExists_left (lsmul ℝ ℝ)
