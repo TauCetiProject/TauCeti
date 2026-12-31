@@ -138,11 +138,13 @@ theorem hasSum_vacuumCoeff_cosetRep_of_conjPlace_eq [Unique ι] (hw : w.conjPlac
   have hf : ∀ k ∈ integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι {w},
       W.vacuumCoeff M b k = W.vacuumCoeff M b 1 := by
     intro k hk
-    rw [W.vacuumCoeff_eq_inv_of_mem_integralAdelicUnitaryGroup M b (Subgroup.mem_inf.1 hk).1,
-      hb k ?_, W.vacuumCoeff_one]
-    rwa [hw, Set.pair_eq_singleton]
+    have hk' : k ∈ integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι {w, w.conjPlace} := by
+      rwa [hw, Set.pair_eq_singleton]
+    rw [W.vacuumCoeff_eq_inv_of_mem_integralAdelicUnitaryGroup (n := ι) M b
+        (Subgroup.mem_inf.1 hk).1,
+      hb k hk', W.vacuumCoeff_one (n := ι)]
   have h := hasSum_comp_cosetRep_of_conjPlace_eq (f := W.vacuumCoeff M b) hw hf
-  rwa [W.vacuumCoeff_one] at h
+  rwa [W.vacuumCoeff_one (n := ι)] at h
 
 /-- **The complex vacuum sum at a place fixed by conjugation, as a coset sum.** Under the
 hypotheses of `hasSum_vacuumCoeff_cosetRep_of_conjPlace_eq`,
@@ -153,7 +155,7 @@ theorem cosetSum_vacuumCoeff_pair_of_conjPlace_eq [Unique ι] (hw : w.conjPlace 
       b.val (detNormOneIdele E k) = 1) :
     cosetSum (W.vacuumCoeff M b) {w, w.conjPlace} = 1 :=
   (W.hasSum_vacuumCoeff_cosetRep_of_conjPlace_eq hw M b hb).tsum_eq.symm.trans
-    (cosetSum_def _ _).symm
+    (cosetSum_def (W.vacuumCoeff M b) {w, w.conjPlace}).symm
 
 /-- At a split finite place `w` in rank one, let `ϖ` be a uniformizer, `g` its image in the
 finite adelic unitary group, and `M` a positive natural exponent. If the automorphic character
