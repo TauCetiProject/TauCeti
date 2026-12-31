@@ -10,6 +10,7 @@ public import TauCeti.Topology.Algebra.Module.Alternating.Bidegree
 import Mathlib.Analysis.Calculus.AddTorsor.AffineMap
 import TauCeti.Analysis.Calculus.DifferentialForm.Wedge
 import TauCeti.Analysis.Calculus.FDeriv.Comp
+import TauCeti.Topology.Algebra.ContinuousAffineMap
 
 /-!
 # Superforms
@@ -269,11 +270,8 @@ theorem superformPullback_apply (f : E' →ᴬ[𝕜] E) (α : E → (E × E) [�
 @[simp]
 theorem superformPullback_id (α : E → (E × E) [⋀^Fin n]→L[𝕜] F) :
     (ContinuousAffineMap.id 𝕜 E).superformPullback α = α := by
-  have h (w : E) : (ContinuousAffineMap.id 𝕜 E).contLinear w = w := by
-    simpa using (ContinuousAffineMap.id 𝕜 E).contLinear_apply_vsub w 0
   ext x v
-  rw [superformPullback_apply]
-  simp only [h, coe_id, id_eq, Prod.mk.eta]
+  simp
 
 /-- The pullback along a composite is the composite of the pullbacks, in the opposite order. -/
 theorem superformPullback_comp (f : E' →ᴬ[𝕜] E) (g : E'' →ᴬ[𝕜] E')

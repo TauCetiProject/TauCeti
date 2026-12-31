@@ -14,6 +14,7 @@ import TauCeti.Analysis.Calculus.DifferentialForm.Integral
 import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Affine
 import TauCeti.MeasureTheory.Measure.Haar.OfBasis
+import TauCeti.Topology.Algebra.ContinuousAffineMap
 
 /-!
 # The integral of a superform
@@ -192,10 +193,7 @@ basis `b'` it is multiplied by the absolute value of the determinant of `b'` in 
 theorem superformIntegral_eq_abs_det_smul (b' : Basis (Fin r) ℝ E)
     (α : E → (E × E) [⋀^Fin n]→L[ℝ] F) :
     b'.superformIntegral h α = |b.det b'| • b.superformIntegral h α := by
-  have hid : ⇑(ContinuousAffineMap.id ℝ E).contLinear = id := by
-    ext w
-    simpa using (ContinuousAffineMap.id ℝ E).contLinear_apply_vsub w 0
-  simpa [hid] using b.superformIntegral_superformPullback h b' (ContinuousAffineMap.id ℝ E) α
+  simpa using b.superformIntegral_superformPullback h b' (ContinuousAffineMap.id ℝ E) α
 
 /-- **Stokes' theorem for superforms.** The integral of the exterior derivative along any linear map
 `P : E × E → E`, in particular of `d'β` and of `d''β`, vanishes for a `C¹` superform `β` with
