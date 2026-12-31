@@ -45,6 +45,8 @@ the empty one and the mixed volume of the empty family is `vol {0} = 1` (`mixedV
 * `TauCeti.mixedVolume_comp_perm`: the mixed volume is symmetric in its arguments.
 * `TauCeti.mixedVolume_const`: the mixed volume of `n` copies of a nonempty convex set `P` is
   `n!` times `volume.real P`.
+* `TauCeti.mixedVolume_segment_zero`: the mixed volume of `n` segments `[0, v k]` is the volume of
+  the parallelepiped they span.
 
 ## References
 
@@ -112,5 +114,24 @@ theorem mixedVolume_const {n : ℕ} {P : Set (Fin n → ℝ)} (hP : Convex ℝ P
   rw [mixedVolume_def, hpol, Finset.sum_mul]
   refine Finset.sum_congr rfl fun I _ => ?_
   simp [hP.nsmul_eq_smul hne, Measure.real, Measure.addHaar_smul, mul_assoc]
+
+/-- The mixed volume of `n` segments `[0, v k]` in `ℝⁿ` is the volume of the parallelepiped spanned
+by the `v k`. -/
+theorem mixedVolume_segment_zero {n : ℕ} (v : Fin n → Fin n → ℝ) :
+    mixedVolume (fun k => segment ℝ 0 (v k)) = volume.real (parallelepiped ℝ v) := by
+  rw [mixedVolume_def, Fintype.sum_eq_single Finset.univ fun I hI => ?_]
+  · rw [parallelepiped_eq_sum_segment, Finset.card_univ, Fintype.card_fin,
+      Even.neg_one_pow ⟨n, rfl⟩, one_mul]
+  -- A sum of fewer than `n` segments lies in a proper subspace, so it is null.
+  have hspan : Submodule.span ℝ (I.image v : Set (Fin n → ℝ)) ≠ ⊤ :=
+    (span_lt_top_of_card_lt_finrank <| by
+      simpa using Finset.card_image_le.trans_lt ((Finset.card_lt_iff_ne_univ I).2 hI)).ne
+  have hsub : ∑ i ∈ I, segment ℝ 0 (v i) ⊆ Submodule.span ℝ (I.image v : Set (Fin n → ℝ)) := by
+    intro x hx
+    obtain ⟨g, hg, rfl⟩ := (Set.mem_finsetSum _ _ _).1 hx
+    exact Submodule.sum_mem _ fun i hi => (Submodule.convex _).segment_subset (zero_mem _)
+      (Submodule.subset_span (Finset.mem_coe.2 (Finset.mem_image_of_mem v hi))) (hg hi)
+  rw [measureReal_def, measure_mono_null hsub (Measure.addHaar_submodule volume _ hspan),
+    ENNReal.toReal_zero, mul_zero]
 
 end TauCeti

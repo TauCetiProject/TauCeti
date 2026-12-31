@@ -49,9 +49,9 @@ broken geodesic, so it maps the region of `Mⁿ⁺¹` over a set of free loops t
 compatibly with the broken geodesic maps
 (`TauCeti.Manifold.freeLoopRegionMap_comp_repeatFirstVertex`). It is smooth, and the frontier of the
 region lies on the energy level of the cut-off, so no critical point lies on it when the cut-off is
-a regular value. The direct maps between the DG Morse complexes of these regions are taken along
-Morse–Smale maps `ψⁿ` homotopic to `ιⁿ`. There are two constructions of them, with the direct limit
-over `n`:
+a regular value. There are three constructions of direct maps between these regions, with the direct
+limit over `n`. The first two are maps of DG Morse complexes, taken along Morse–Smale maps `ψⁿ`
+homotopic to `ιⁿ`, and the third one consists of maps in homology:
 
 * `TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.DGMorse.DirectLimit` evaluates the
   continuation configurations along the track of a homotopy from the evaluation map of the source to
@@ -60,9 +60,13 @@ over `n`:
   unit is `1`;
 * `TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.DGMorse.Colimit` needs evaluation maps
   which also send the images of the critical points under `ψⁿ` to `γ₀`, so they are chosen
-  compatibly with all the `ψⁿ`, and takes the colimit of the DG Morse complexes.
+  compatibly with all the `ψⁿ`, and takes the colimit of the DG Morse complexes;
+* `TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.DGMorse.CellSystem` uses the direct maps
+  in homology of `ιⁿ` itself, characterized by a lifting property, with no map `ψⁿ`. They depend on
+  chains on the Latour cells of each DG Morse datum. It takes the direct limit of the homologies,
+  for coefficients in any commutative ring.
 
-For the second one, this file supplies, for coefficients in any ring:
+For the construction in the file `Colimit`, this file supplies, for coefficients in any ring:
 
 * Morse functions on all the powers `Mⁿ⁺¹` with Morse–Smale pseudo-gradients, whose strict sublevels
   at a common cut-off are the energy carriers, the cut-off being a regular value of all of them
@@ -105,6 +109,8 @@ the same Morse functions and the same critical points.
   critical points to the base loop.
 * `TauCeti.Manifold.exists_forall_isMorseSmale_setOf_lt_eq_cyclicDiscreteEnergyStrictSublevel`: the
   Morse–Smale data on all the manifolds `Mⁿ⁺¹`.
+* `TauCeti.DGMorseRegionDatum.isSublevelRegion_freeLoopRegion`: over such a union, the region is a
+  sublevel region of every DG Morse datum with the energy carrier as strict sublevel.
 * `TauCeti.Manifold.exists_dgMorseRegionDatum_freeLoopRegion`: DG Morse data at a regular value.
 * `TauCeti.Manifold.exists_forall_exists_dgMorseRegionDatum_freeLoopRegion`: DG Morse data at a
   common level for all the approximations.
@@ -484,8 +490,24 @@ variable
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [IsRiemannianManifold I M] [CompactSpace M] {r : ℝ}
-  (hr : ∀ q : M, IsNormalDomain I M q (ball 0 r)) (k : Type) [CommRing k]
-  (γ₀ : MooreFreeLoopSpace M)
+  (hr : ∀ q : M, IsNormalDomain I M q (ball 0 r))
+
+/-- **The region over a union of path components of the free loop space is a sublevel region** of
+every DG Morse datum whose Morse function has the energy carrier as strict sublevel at some
+level. -/
+theorem _root_.TauCeti.DGMorseRegionDatum.isSublevelRegion_freeLoopRegion {c : ℝ}
+    (hc : √(2 * c) < r) {n : ℕ} {S : Set (MooreFreeLoopSpace M)}
+    (hS : ∀ γ ∈ S, pathComponent γ ⊆ S) {Y : Type*} [TopologicalSpace Y]
+    {φ : C(freeLoopRegion hr hc n S, Y)} {y₀ : Y} {k : Type} [CommRing k]
+    (D : DGMorseRegionDatum (Fin (n + 1) → E) φ y₀ k) {b : ℝ}
+    (hD : {q | D.morseFunction q < b} =
+      (BoundarylessModel.homeomorph _ _).symm ⁻¹' cyclicDiscreteEnergyStrictSublevel 1 c) :
+    D.IsSublevelRegion :=
+  DGMorseRegionDatum.isSublevelRegion_iff.2
+    ⟨b, hD ▸ fun _ hq ↦ ((mem_freeLoopRegion hr hc).1 hq).choose,
+      fun _ hq _ hq' ↦ mem_freeLoopRegion_of_joinedIn hr hc hS (hD ▸ hq') hq⟩
+
+variable (k : Type) [CommRing k] (γ₀ : MooreFreeLoopSpace M)
 
 /-- **DG Morse data on the energy carriers of the free loop space.** Let `M` be a closed Riemannian
 manifold, `c` a cut-off with `√(2c) < r` which is a regular value of the energy on `Mⁿ⁺¹`, and `γ₀`

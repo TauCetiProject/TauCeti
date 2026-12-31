@@ -11,6 +11,7 @@ public import TauCeti.Combinatorics.ElectricalNetwork.Energy
 public import TauCeti.Probability.MarkovChain.DirichletForm
 import TauCeti.Data.ENNReal.Operations
 import TauCeti.Probability.MarkovChain.MeanHittingTime.SpectralGap
+import TauCeti.Probability.MarkovChain.Spectral.GapEigenvalue
 import TauCeti.Probability.Moments.Variance
 
 /-!
@@ -29,6 +30,12 @@ inequality `∑ x, c x * (f x - m) ^ 2 ≤ (max_y E_y τ_z) * D(f)`, and hence
 `1 ≤ γ * max_y E_y τ_z` when there are at least two vertices. With one vertex the walk does not
 move, `γ` is the junk value `0` and the bound fails.
 
+The spectral gap is itself an eigenvalue: when two vertices have positive weight, `γ` is the least
+`l` for which the equations `∑ y, c x y * (f x - f y) = l * c x * f x` at all vertices `x` have a
+solution `f` that is not constant on the vertices of positive weight. On a preconnected network with
+at least two vertices these are the nonconstant solutions. So the gap of a small network can be
+computed exactly.
+
 In the other direction `γ * π(B) * ∑ x, c x * f x ^ 2 ≤ D(f)` for every `f` vanishing on `B`.
 Applied to an eigenfunction of the principal Dirichlet eigenvalue `λ_B`, the least energy of such
 an `f` with `∑ x, c x * f x ^ 2 = 1`, this gives `γ * π(B) ≤ λ_B`, that is, `γ ≤ λ_B / π(B)` when
@@ -41,6 +48,12 @@ then `π(B) = 1`, the gap can be positive, and `λ_B` is the junk value `0`.
 
 * `TauCeti.ElectricalNetwork.dirichletForm_walk`: the Dirichlet form of the walk is `D(f) / c_G`.
 * `TauCeti.ElectricalNetwork.variance_stationaryMeasure`: the variance under `π`.
+* `TauCeti.ElectricalNetwork.spectralGap_mul_sum_weight_mul_sub_sq_le_dirichletEnergy`:
+  `γ * ∑ x, c x * (f x - m) ^ 2 ≤ D(f)`.
+* `TauCeti.ElectricalNetwork.isLeast_spectralGap`: if two vertices have positive weight, `γ` is the
+  least eigenvalue with an eigenfunction that is not constant on the vertices of positive weight.
+* `TauCeti.ElectricalNetwork.isLeast_spectralGap_of_preconnected`: on a preconnected network with at
+  least two vertices, `γ` is the least eigenvalue with a nonconstant eigenfunction.
 * `TauCeti.ElectricalNetwork.sum_weight_mul_sq_le_iSup_meanHittingTime_mul`:
   `∑ x, c x * f x ^ 2 ≤ (max_y E_y τ_B) * D(f)` for `f` vanishing on `B`.
 * `TauCeti.ElectricalNetwork.sum_weight_mul_sq_le_meanHittingTime_mul`: the Poincaré inequality
@@ -92,6 +105,17 @@ theorem dirichletForm_walk (f : V → ℝ) :
     sum_div]
   exact sum_congr rfl fun x _ => sum_congr rfl fun y _ => by ring
 
+variable {N} in
+/-- The variance of `f` under the stationary measure is nonzero exactly when `f` is not constant on
+the vertices of positive weight. -/
+theorem variance_stationaryMeasure_ne_zero_iff :
+    Var[f; N.stationaryMeasure] ≠ 0 ↔ ∃ x y, 0 < N.weight x ∧ 0 < N.weight y ∧ f x ≠ f y := by
+  rcases N.totalWeight_nonneg.eq_or_lt with h0 | hpos
+  · simp [variance_stationaryMeasure, N.totalWeight_eq_zero_iff.1 h0.symm]
+  have := N.isProbabilityMeasure_stationaryMeasure hpos
+  simp only [variance_ne_zero_iff_exists_ne, stationaryMeasure_singleton,
+    ENNReal.ofReal_ne_zero_iff, div_pos_iff_of_pos_right hpos]
+
 /-! ### Weighted sums of squares and the energy -/
 
 /-- If the mean hitting time of `B` is at most `T` from every vertex outside `B`, then
@@ -141,6 +165,55 @@ theorem sum_weight_mul_sq_le_meanHittingTime_mul (hN : N.graph.Preconnected) (z 
     div_le_div_iff_of_pos_right hpos] at h
 
 /-! ### The spectral gap -/
+
+/-- **The Poincaré inequality of the spectral gap in terms of the network.** On every finite
+network, for the spectral gap `γ` of the walk and every `f`, with `m = (∑ x, c x * f x) / c_G` the
+weighted average of `f`, `γ * ∑ x, c x * (f x - m) ^ 2 ≤ D(f)`. -/
+theorem spectralGap_mul_sum_weight_mul_sub_sq_le_dirichletEnergy (f : V → ℝ) :
+    N.walk.spectralGap N.stationaryMeasure *
+      ∑ x, N.weight x * (f x - (∑ y, N.weight y * f y) / N.totalWeight) ^ 2 ≤
+        N.dirichletEnergy f := by
+  rcases N.totalWeight_nonneg.eq_or_lt with h0 | hpos
+  · simpa [N.totalWeight_eq_zero_iff.1 h0.symm] using N.dirichletEnergy_nonneg f
+  have h := Kernel.spectralGap_mul_variance_le_dirichletForm (κ := N.walk)
+    (π := N.stationaryMeasure) f
+  rwa [variance_stationaryMeasure, dirichletForm_walk, ← mul_div_assoc,
+    div_le_div_iff_of_pos_right hpos] at h
+
+/-- **The spectral gap of a network is an eigenvalue.** If two vertices have positive weight, then
+the spectral gap of the walk is the least `l` for which some `f`, not constant on the vertices of
+positive weight, solves `∑ y, c x y * (f x - f y) = l * c x * f x` at every vertex `x`. -/
+theorem isLeast_spectralGap (h : ∃ x y, x ≠ y ∧ 0 < N.weight x ∧ 0 < N.weight y) :
+    IsLeast {l : ℝ | ∃ f : V → ℝ, (∃ x y, 0 < N.weight x ∧ 0 < N.weight y ∧ f x ≠ f y) ∧
+        ∀ x, ∑ y, N.cond x y * (f x - f y) = l * N.weight x * f x}
+      (N.walk.spectralGap N.stationaryMeasure) := by
+  classical
+  obtain ⟨a, b, hab, ha, hb⟩ := h
+  have hpos : 0 < N.totalWeight := N.totalWeight_pos_iff.2 ⟨a, ha⟩
+  have hleast := N.isReversible_walk.isLeast_spectralGap
+    ⟨Pi.single a 1, variance_stationaryMeasure_ne_zero_iff.2 ⟨a, b, ha, hb, by simp [hab.symm]⟩⟩
+  convert hleast using 1
+  refine Set.ext fun l => exists_congr fun f => and_congr
+    variance_stationaryMeasure_ne_zero_iff.symm ?_
+  -- At a vertex of weight zero the equation for the network reads `0 = 0`.
+  refine Iff.trans (forall_congr' fun x => ?_) ae_iff_of_countable.symm
+  rw [stationaryMeasure_singleton, ENNReal.ofReal_ne_zero_iff, div_pos_iff_of_pos_right hpos]
+  rcases (N.weight_nonneg x).eq_or_lt with hw | hw
+  · simp [← hw, N.weight_eq_zero_iff.1 hw.symm]
+  · simp only [hw, true_imp_iff, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
+      Kernel.transitionMatrix_mulVec]
+    rw [N.sub_integral_walk_eq_iff hw, finsum_eq_sum_of_fintype]
+
+/-- **The spectral gap of a preconnected network is an eigenvalue.** On a finite preconnected
+network with at least two vertices, the spectral gap of the walk is the least `l` for which some
+nonconstant `f` solves `∑ y, c x y * (f x - f y) = l * c x * f x` at every vertex `x`. -/
+theorem isLeast_spectralGap_of_preconnected [Nontrivial V] (hN : N.graph.Preconnected) :
+    IsLeast {l : ℝ | ∃ f : V → ℝ, (∃ x y, f x ≠ f y) ∧
+        ∀ x, ∑ y, N.cond x y * (f x - f y) = l * N.weight x * f x}
+      (N.walk.spectralGap N.stationaryMeasure) := by
+  obtain ⟨a, b, hab⟩ := exists_pair_ne V
+  have hw := N.weight_pos_of_preconnected hN
+  simpa [hw] using N.isLeast_spectralGap ⟨a, b, hab, hw a, hw b⟩
 
 /-- **The spectral gap of a network from hitting times.** On a finite preconnected network with at
 least two vertices, the spectral gap `γ` of the walk satisfies `1 ≤ γ * max_y E_y τ_z` for every
