@@ -14,51 +14,46 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.GroupTheory.GroupAction.Free
 import TauCeti.MeasureTheory.Group.FundamentalDomain.OrbitSum
 import TauCeti.NumberTheory.NumberField.Countable
-import TauCeti.NumberTheory.NumberField.Units.Basic
 
 /-!
 # Fibre integration of Eisenstein–Kronecker series over the unit torus
 
 Let `K` be a totally complex number field of degree `2d`, `Φ` a CM type of `K`, `Γ` a group of units
-of finite index, `Λ ⊆ K` a fractional `𝓞 K`-module and `t ∈ K`. The Eisenstein series over unit
-orbits `E^μ(t, s; Λ, Γ)` of an infinity type `μ` trivial on `Γ` sums over the `Γ`-orbits in
-`Λ + Γ t`, which for `d > 1` are infinite, so it is not a lattice sum. This file writes it as an
-integral of lattice sums over the torus `Γ \ {r ∈ (0, ∞)^Φ : ∏_σ r_σ = 1}`, on which a unit `γ`
-acts by multiplying `r_σ` by `|σ(γ)|²`. For `μ = β - α` critical for `Φ`, `Γ` without roots of
-unity except `1`, and `Re s` in the half-plane of absolute convergence,
+of finite index, `Λ ⊆ K` a nonzero fractional `𝓞 K`-module and `t ∈ K`. The Eisenstein series over
+unit orbits `E^μ(t, s; Λ, Γ)` of an infinity type `μ` trivial on `Γ` sums over the `Γ`-orbits of
+nonzero elements of `Λ + Γ t`, which for `d > 1` are infinite, so it is not a lattice sum. This file
+writes it as an integral of lattice sums over the torus `Γ \ {r ∈ (0, ∞)^Φ : ∏_σ r_σ = 1}`, on
+which a unit `γ` acts by multiplying `r_σ` by `|σ(γ)|²`. For `μ = β - α` critical for `Φ`, `Γ`
+without roots of unity except `1`, and `Re s` in the half-plane of absolute convergence,
 
 ```text
 ∏_σ Γ(α_σ + s) · E^{(β, α)}(t, s; Λ, Γ)
-  = d ∑_{t'} ∫_{Γ \ {∏ r = 1}} Γ(|α| + ds) K^{β + α}(H_r; t', 0, |α| + ds; Λ)
-      ∏_σ r_σ^(α_σ + s) ∏ dr_σ / r_σ,
+  = d ∑_{t'} ∫_F Γ(|α| + ds) K^{β + α}(H_r; t', 0, |α| + ds; Λ) ∏_σ r_σ^(α_σ + s) ∏ dr_σ / r_σ,
 ```
 
-where `t'` runs over the finitely many classes of `Γ t` modulo `Λ`, the product of the `dr_σ / r_σ`
+where `F` is a fundamental domain for the action of `Γ` on `{∏ r = 1}`, `t'` runs over
+representatives of the finitely many classes of `Γ t` modulo `Λ`, the product of the `dr_σ / r_σ`
 omits one coordinate, and `K^ν(H_r; z, w, s; Λ)` is the Eisenstein–Kronecker series of the diagonal
-Hermitian form `H_r(u, v) = ∑_σ r_σ u_σ conj v_σ` on `ℂ^Φ`. This is Lemma 3.26 of Kings and Sprang;
-the powers of `π` that they carry on the right cancel. Since the Eisenstein–Kronecker series
-continue to all `s`, it is the source of the continuation of `E^μ` to its critical value at `s = 0`;
-the continuation is not treated here.
+Hermitian form `H_r(u, v) = ∑_σ r_σ u_σ conj v_σ` on `ℂ^Φ`. A unit can permute the classes of `Γ t`
+modulo `Λ`, so the sum of the integrands over `t'` is a function on the quotient torus, but a single
+integrand need not be. This is Lemma 3.26 of Kings and Sprang; the powers of `π` that they carry on
+the right cancel. Since the Eisenstein–Kronecker series continue to all `s`, it is the source of the
+continuation of `E^μ` to its critical value at `s = 0`; the continuation is not treated here.
 
 The torus is parametrized by the logarithmic space of Dirichlet's unit theorem, `logSpace K`: the
 point `y` gives the `r` with `r_σ = exp(y_w)` for `σ` above a place `w ≠ w₀`, and `Γ` acts by
 translation by its logarithms. Integrals over the quotient are integrals over a fundamental domain
 `F` for the logarithms of `Γ`, which exists by
-`TauCeti.NumberField.Units.exists_isAddFundamentalDomain_map_logEmbedding`.
+`Subgroup.exists_isAddFundamentalDomain_map_logEmbedding`.
 
 ## Main definitions
 
 * `TauCeti.EisensteinKronecker.productOnePoint Φ y`: the point `r` of the torus `∏_σ r_σ = 1` with
   logarithmic coordinates `y`.
-* `TauCeti.EisensteinKronecker.numeratorIndex Φ μ`: the multi-index `μ(conj σ) - μ(σ)`, which is
-  `β + α` for `μ = β - α` critical for `Φ`.
-* `TauCeti.EisensteinKronecker.evaluationLattice Φ Λ`: the image of `Λ` in `ℂ^Φ`.
 
 ## Main results
 
 * `TauCeti.EisensteinKronecker.productOnePoint_logEmbedding_add`: the action of units on the torus.
-* `TauCeti.EisensteinKronecker.unitOrbitTerm_eq_prod_mul_prod`: the summand of the orbit series in
-  the coordinates of `ℂ^Φ`.
 * `TauCeti.EisensteinKronecker.card_mul_prod_Gamma_mul_unitOrbitSeries_eq`: the fibre integration
   formula for every `Γ` of finite index, with the number of roots of unity in `Γ` as a factor, and
   every infinity type trivial on `Γ` with constant conjugate sum and `μ(σ) ≤ μ(conj σ)` on `Φ`.
@@ -125,61 +120,7 @@ theorem productOnePoint_logEmbedding_add (u : (𝓞 K)ˣ) (y : logSpace K) :
     Real.exp_add, IsTotallyComplex.mult_eq, InfinitePlace.apply]
   rw [Nat.cast_ofNat, two_mul, Real.exp_add, Real.exp_log h0, sq]
 
-/-! ### The numerator index and the summand of the orbit series -/
-
-/-- The multi-index `ν_σ = μ(conj σ) - μ(σ)` on `Φ`, truncated at zero. For `μ = β - α` critical for
-`Φ` it is `β + α` (`TauCeti.EisensteinKronecker.numeratorIndex_eq_of_isCriticalFor`). -/
-def numeratorIndex (μ : AlgebraicInfinityType K) (σ : Φ) : ℕ :=
-  (μ (star σ.val) - μ σ.val).toNat
-
-omit [NumberField K] in
-theorem numeratorIndex_def (μ : AlgebraicInfinityType K) (σ : Φ) :
-    numeratorIndex Φ μ σ = (μ (star σ.val) - μ σ.val).toNat :=
-  (rfl)
-
-variable {Φ} {μ : AlgebraicInfinityType K}
-
-omit [NumberField K] in
-/-- For `μ = β - α` critical for `Φ`, the numerator index is `β + α`. -/
-theorem numeratorIndex_eq_of_isCriticalFor (h : μ.IsCriticalFor Φ) (σ : Φ) :
-    numeratorIndex Φ μ σ =
-      μ.dualIndex Φ ⟨star σ.val, by simp⟩ + μ.valueIndex Φ σ := by
-  rw [numeratorIndex_def, h.apply_eq_neg_valueIndex σ,
-    h.apply_eq_dualIndex ⟨star σ.val, by simp⟩]
-  omega
-
-variable [Fintype Φ]
-
-/-- **The summand of the orbit series in the coordinates of `ℂ^Φ`.** If `μ(σ) ≤ μ(conj σ)` for
-`σ ∈ Φ`, then `x^μ |N(x)|^(-s) = conj(x)^ν ∏_σ |σ(x)|^(-2 (s - μ(σ)))`, with
-`ν = numeratorIndex Φ μ`. -/
-theorem unitOrbitTerm_eq_prod_mul_prod (hμ : ∀ σ ∈ Φ, μ σ ≤ μ (star σ)) (s : ℂ) (x : Kˣ) :
-    unitOrbitTerm μ s x = (∏ σ : Φ, conj (σ.val (x : K)) ^ numeratorIndex Φ μ σ) *
-      ∏ σ : Φ, ((‖σ.val (x : K)‖ ^ 2 : ℝ) : ℂ) ^ (-(s - μ σ.val)) := by
-  have hprod (f : (K →+* ℂ) → ℂ) : ∏ σ, f σ = ∏ σ : Φ, f σ.val * f (star σ.val) := by
-    rw [Φ.prod_ringHom_eq_prod_infinitePlace, ← Φ.equivInfinitePlace.prod_comp]
-    simp
-  have hnorm : ((|(Algebra.norm ℚ (x : K) : ℝ)| : ℝ) : ℂ) ^ (-s) =
-      ∏ σ : Φ, ((‖σ.val (x : K)‖ ^ 2 : ℝ) : ℂ) ^ (-s) := by
-    have := CMType.nonempty_iff_isTotallyComplex.mp ⟨Φ⟩
-    rw [← ofReal_prod_cpow _ fun _ _ ↦ by positivity, ← Rat.cast_abs,
-      ← InfinitePlace.prod_eq_abs_norm, ← Φ.equivInfinitePlace.prod_comp]
-    simp [IsTotallyComplex.mult_eq]
-  rw [unitOrbitTerm_def, AlgebraicInfinityType.coe_embeddingCharacter_apply, hprod, hnorm,
-    ← prod_mul_distrib, ← prod_mul_distrib]
-  refine prod_congr rfl fun σ _ ↦ ?_
-  have h0 : σ.val (x : K) ≠ 0 := by simp
-  have hc : conj (σ.val (x : K)) ≠ 0 := by simp
-  have hN : ((‖σ.val (x : K)‖ ^ 2 : ℝ) : ℂ) = σ.val x * conj (σ.val x) := by
-    rw [mul_conj', ofReal_pow]
-  have hN0 : ((‖σ.val (x : K)‖ ^ 2 : ℝ) : ℂ) ≠ 0 := by rw [hN]; exact mul_ne_zero h0 hc
-  have hstar : star σ.val (x : K) = conj (σ.val (x : K)) := rfl
-  have hν : conj (σ.val (x : K)) ^ numeratorIndex Φ μ σ =
-      conj (σ.val (x : K)) ^ μ (star σ.val) / conj (σ.val (x : K)) ^ μ σ.val := by
-    rw [← zpow_natCast, numeratorIndex_def,
-      Int.toNat_of_nonneg (sub_nonneg.2 (hμ _ σ.property)), zpow_sub₀ hc]
-  rw [neg_sub, sub_eq_add_neg, cpow_add _ _ hN0, cpow_intCast, hstar, hν, hN, mul_zpow]
-  field_simp
+variable {Φ} {μ : AlgebraicInfinityType K} [Fintype Φ]
 
 /-! ### The fibre integrand of one lattice vector -/
 
@@ -193,15 +134,15 @@ the product-one torus with logarithmic coordinates `y`: with `a_σ = s - μ(σ)`
 `Γ(∑_σ a_σ) conj(k)^ν / H_r(k, k)^(∑_σ a_σ) ∏_σ r_σ^a_σ`, and `0` for `k = 0`. -/
 private def fibreIntegrand (s : ℂ) (k : K) (y : logSpace K) : ℂ :=
   Gamma (∑ σ : Φ, (s - μ σ.val)) *
-    kroneckerTerm (productOnePoint Φ y) (numeratorIndex Φ μ) 0 0 (∑ σ : Φ, (s - μ σ.val))
+    kroneckerTerm (productOnePoint Φ y) (μ.numeratorIndex Φ) 0 0 (∑ σ : Φ, (s - μ σ.val))
       (Φ.evaluation k) *
     ∏ σ : Φ, (productOnePoint Φ y σ : ℂ) ^ (s - μ σ.val)
 
 private theorem fibreIntegrand_zero (s : ℂ) (y : logSpace K) :
     fibreIntegrand Φ μ s 0 y = 0 := by
-  have : kroneckerTerm (productOnePoint Φ y) (numeratorIndex Φ μ) 0 0 (∑ σ : Φ, (s - μ σ.val))
+  have : kroneckerTerm (productOnePoint Φ y) (μ.numeratorIndex Φ) 0 0 (∑ σ : Φ, (s - μ σ.val))
       (Φ.evaluation (0 : K)) = 0 := by
-    simpa using kroneckerTerm_neg_self (productOnePoint Φ y) (numeratorIndex Φ μ) 0 0
+    simpa using kroneckerTerm_neg_self (productOnePoint Φ y) (μ.numeratorIndex Φ) 0 0
       (∑ σ : Φ, (s - μ σ.val))
   rw [fibreIntegrand, this, mul_zero, zero_mul]
 
@@ -217,10 +158,10 @@ private theorem fibreIntegrand_smul (hμ : ∀ σ ∈ Φ, μ σ ≤ μ (star σ)
   have hux : Φ.evaluation ((u • x : Kˣ) : K) = c * Φ.evaluation (x : K) := by
     ext σ
     simp [c, Units.smul_def, Algebra.smul_def]
-  have hkr (S : ℂ) := kroneckerTerm_mul (productOnePoint Φ y) (numeratorIndex Φ μ) 0 0 S hc
+  have hkr (S : ℂ) := kroneckerTerm_mul (productOnePoint Φ y) (μ.numeratorIndex Φ) 0 0 S hc
     (Φ.evaluation (x : K))
   -- The factors `conj(u)^ν` and `|u|^(-2 a)` cancel, because their product is `u^μ |N(u)|^(-s)`.
-  have hone : (∏ σ, conj (c σ) ^ numeratorIndex Φ μ σ) *
+  have hone : (∏ σ, conj (c σ) ^ μ.numeratorIndex Φ σ) *
       ∏ σ, ((‖c σ‖ ^ 2 : ℝ) : ℂ) ^ (-(s - μ σ.val)) = 1 := by
     have h₁ := unitOrbitTerm_smul μ s u 1
     rw [hu, Units.val_one, one_mul, unitOrbitTerm_eq_prod_mul_prod hμ] at h₁
@@ -248,7 +189,7 @@ private theorem exists_measurePreserving_productOnePoint_eq :
   obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero (Fintype.card_ne_zero (α := InfinitePlace K))
   let e₀ : Fin (n + 1) ≃ InfinitePlace K := (Fintype.equivFinOfCardEq hn).symm
   let e := (Equiv.swap (Fin.last n) (e₀.symm w₀)).trans e₀
-  obtain ⟨φ, hφ, hφe⟩ := exists_measurePreserving_logSpaceExtend_eq_snoc e (by simp [e])
+  obtain ⟨φ, hφ, hφe⟩ := e.exists_measurePreserving_logSpaceExtend_eq_snoc (by simp [e])
   refine ⟨n, e.trans Φ.equivInfinitePlace.symm, φ, hφ, fun y ↦ funext fun i ↦ ?_⟩
   rw [Function.comp_apply, productOnePoint_apply, ← Φ.equivInfinitePlace_apply, ← hφe,
     Equiv.trans_apply, Equiv.apply_symm_apply]
@@ -258,9 +199,9 @@ of `integral_Gamma_mul_kroneckerTerm_mul_prod_cpow_exp_snoc`. -/
 private theorem fibreIntegrand_eq (s : ℂ) (k : K) {n : ℕ} (e : Fin (n + 1) ≃ Φ) {y : logSpace K}
     {r : Fin (n + 1) → ℝ} (hr : productOnePoint Φ y ∘ e = r) :
     fibreIntegrand Φ μ s k y = Gamma (∑ i, (s - μ (e i).val)) *
-      kroneckerTerm r (numeratorIndex Φ μ ∘ e) 0 0 (∑ i, (s - μ (e i).val))
+      kroneckerTerm r (μ.numeratorIndex Φ ∘ e) 0 0 (∑ i, (s - μ (e i).val))
         (Φ.evaluation k ∘ e) * ∏ i, (r i : ℂ) ^ (s - μ (e i).val) := by
-  have h := kroneckerTerm_comp_equiv (productOnePoint Φ y) (numeratorIndex Φ μ) 0 0
+  have h := kroneckerTerm_comp_equiv (productOnePoint Φ y) (μ.numeratorIndex Φ) 0 0
     (∑ σ : Φ, (s - μ σ.val)) e (Φ.evaluation k)
   rw [hr] at h
   rw [fibreIntegrand, e.sum_comp fun σ ↦ s - μ σ.val, ← h, ← hr]
@@ -282,16 +223,16 @@ private theorem integrable_fibreIntegrand_and_integral_eq (hμ : ∀ σ ∈ Φ, 
   have hcard : (Fintype.card Φ : ℂ) = n + 1 := by simp [← Fintype.card_congr e]
   constructor
   · rw [← hφ.integrable_comp_emb φ.measurableEmbedding]
-    refine (integrable_Gamma_mul_kroneckerTerm_mul_prod_cpow_exp_snoc (numeratorIndex Φ μ ∘ e)
+    refine (integrable_Gamma_mul_kroneckerTerm_mul_prod_cpow_exp_snoc (μ.numeratorIndex Φ ∘ e)
       hx ha).congr (.of_forall fun y ↦ ?_)
     exact (fibreIntegrand_eq s _ e (hr y)).symm
   · rw [← hφ.integral_comp' , hcard]
     simp_rw [fun y ↦ fibreIntegrand_eq (μ := μ) s (x : K) e (hr y)]
-    refine (integral_Gamma_mul_kroneckerTerm_mul_prod_cpow_exp_snoc (numeratorIndex Φ μ ∘ e)
+    refine (integral_Gamma_mul_kroneckerTerm_mul_prod_cpow_exp_snoc (μ.numeratorIndex Φ ∘ e)
       hx ha).trans ?_
     rw [unitOrbitTerm_eq_prod_mul_prod hμ, prod_mul_distrib, mul_left_comm]
     simp only [Pi.zero_apply, zero_add, Function.comp_apply, CMType.evaluation_apply]
-    rw [e.prod_comp fun σ ↦ conj (σ.val (x : K)) ^ numeratorIndex Φ μ σ,
+    rw [e.prod_comp fun σ ↦ conj (σ.val (x : K)) ^ μ.numeratorIndex Φ σ,
       e.prod_comp fun σ ↦ Gamma (s - μ σ.val),
       e.prod_comp fun σ ↦ ((‖σ.val (x : K)‖ ^ 2 : ℝ) : ℂ) ^ (-(s - μ σ.val))]
 
@@ -306,22 +247,21 @@ private theorem exists_integral_norm_fibreIntegrand_eq (hμ : ∀ σ ∈ Φ, μ 
   refine ⟨((n : ℝ) + 1)⁻¹ * (‖Gamma (∑ i, (s - μ (e i).val))‖ /
     Real.Gamma (∑ i, (s - μ (e i).val).re) * ∏ i, Real.Gamma (s - μ (e i).val).re), fun x ↦ ?_⟩
   have hx (i) : (0 : Fin (n + 1) → ℂ) i + (Φ.evaluation (x : K) ∘ e) i ≠ 0 := by simp
-  have h := integral_norm_Gamma_mul_kroneckerTerm_mul_prod_cpow_exp_snoc (numeratorIndex Φ μ ∘ e)
+  have h := integral_norm_Gamma_mul_kroneckerTerm_mul_prod_cpow_exp_snoc (μ.numeratorIndex Φ ∘ e)
     hx ha
   rw [← hφ.integral_comp']
   simp_rw [fun y ↦ fibreIntegrand_eq (μ := μ) s (x : K) e (hr y)]
   rw [mul_assoc, eq_inv_mul_iff_mul_eq₀ (by positivity)]
   refine h.trans ?_
-  rw [unitOrbitTerm_eq_prod_mul_prod hμ, norm_mul, norm_prod, norm_prod, prod_mul_distrib,
-    mul_assoc]
-  simp only [Pi.zero_apply, zero_add, Function.comp_apply, CMType.evaluation_apply, norm_pow,
-    Complex.norm_conj]
-  rw [e.prod_comp fun σ ↦ ‖σ.val (x : K)‖ ^ numeratorIndex Φ μ σ, mul_left_comm (∏ σ : Φ, _),
-    ← e.prod_comp fun σ ↦ ‖((‖σ.val (x : K)‖ ^ 2 : ℝ) : ℂ) ^ (-(s - μ σ.val))‖]
-  congr 4
-  have h0 (i) : (e i).val (x : K) ≠ 0 := by simp
-  exact funext fun i ↦ by
-    rw [norm_cpow_eq_rpow_re_of_pos (pow_pos (norm_pos_iff.2 (h0 i)) 2), neg_re]
+  have hpow (σ : Φ) : ‖((‖σ.val (x : K)‖ ^ 2 : ℝ) : ℂ) ^ (-(s - μ σ.val))‖ =
+      (‖σ.val (x : K)‖ ^ 2) ^ (-(s - μ σ.val).re) := by
+    have h0 : σ.val (x : K) ≠ 0 := by simp
+    rw [norm_cpow_eq_rpow_re_of_pos (pow_pos (norm_pos_iff.2 h0) 2), neg_re]
+  simp only [unitOrbitTerm_eq_prod_mul_prod hμ, norm_mul, norm_prod, norm_pow, Complex.norm_conj,
+    hpow, prod_mul_distrib, Pi.zero_apply, zero_add, Function.comp_apply, CMType.evaluation_apply]
+  rw [e.prod_comp fun σ ↦ ‖σ.val (x : K)‖ ^ μ.numeratorIndex Φ σ,
+    e.prod_comp fun σ ↦ (‖σ.val (x : K)‖ ^ 2) ^ (-(s - μ σ.val).re)]
+  ring
 
 end FibreIntegrand
 
@@ -331,66 +271,22 @@ section Unfolding
 
 omit [NumberField K] [Fintype Φ]
 
-variable (Φ) in
-/-- The image `{(σ(k))_{σ ∈ Φ} : k ∈ Λ}` in `ℂ^Φ` of an `𝓞 K`-submodule `Λ ⊆ K`, as a
-`ℤ`-submodule. -/
-def evaluationLattice (Λ : Submodule (𝓞 K) K) : Submodule ℤ (Φ → ℂ) :=
-  (Λ.restrictScalars ℤ).map (Φ.evaluation : K →+ (Φ → ℂ)).toIntLinearMap
-
-@[simp]
-theorem mem_evaluationLattice {Λ : Submodule (𝓞 K) K} {v : Φ → ℂ} :
-    v ∈ evaluationLattice Φ Λ ↔ ∃ k ∈ Λ, Φ.evaluation k = v :=
-  Iff.rfl
-
 /-- The Eisenstein–Kronecker series of the image of `Λ` in `ℂ^Φ` with `w = 0`, as a sum over
 `Λ`. -/
 theorem kroneckerSeries_evaluationLattice_eq_tsum [Fintype Φ] [DecidableEq Φ]
     [Nonempty (K →+* ℂ)] (h : Φ → ℝ) (Λ : Submodule (𝓞 K) K) (ν : Φ → ℕ) (z : Φ → ℂ) (s : ℂ) :
-    kroneckerSeries h (evaluationLattice Φ Λ) ν z 0 s =
+    kroneckerSeries h (Φ.evaluationLattice Λ) ν z 0 s =
       ∑' l : Λ, kroneckerTerm h ν 0 0 s (z + Φ.evaluation (l : K)) := by
   have : Nonempty Φ := (Set.ne_empty_iff_nonempty.1 Φ.coe_ne_empty).to_subtype
   have hinj : Function.Injective (Φ.evaluation : K →+ (Φ → ℂ)).toIntLinearMap :=
     Φ.evaluation.injective
-  rw [kroneckerSeries_eq_tsum]
-  refine ((Submodule.equivMapOfInjective _ hinj (Λ.restrictScalars ℤ)).toEquiv.tsum_eq _).symm.trans
-    (tsum_congr fun l ↦ kroneckerTerm_zero_right h ν z s _)
-
-variable {Γ : Subgroup (𝓞 K)ˣ} {Λ : Submodule (𝓞 K) K} {t : K} {ι : Type*} {t' : ι → K}
-
-/-- **Splitting the support into cosets.** If the `t'_i` represent the classes of `Γ t` modulo `Λ`,
-the nonzero points of `Λ + Γ t` are the nonzero points of the disjoint cosets `t'_i + Λ`. So for
-`φ` vanishing at `0`, summing `φ` over the support of the orbit series is summing `φ(t'_i + l)` over
-all `i` and `l ∈ Λ`. -/
-private theorem hasSum_indicator_unitOrbitSupport_iff {E : Type*} [AddCommMonoid E]
-    [TopologicalSpace E] {φ : K → E} (hφ : φ 0 = 0) (h₁ : ∀ i, ∃ γ ∈ Γ, t' i - γ • t ∈ Λ)
-    (h₂ : ∀ γ ∈ Γ, ∃ i, γ • t - t' i ∈ Λ) (h₃ : ∀ i j, t' i - t' j ∈ Λ → i = j) {S : E} :
-    HasSum (fun x : Kˣ ↦ (unitOrbitSupport Γ Λ t).indicator (fun x ↦ φ x) x) S ↔
-      HasSum (fun p : ι × Λ ↦ φ (t' p.1 + p.2)) S := by
-  classical
-  let g : K → E := {k | ∃ γ ∈ Γ, k - γ • t ∈ Λ}.indicator φ
-  have hinj : Function.Injective fun p : ι × Λ ↦ t' p.1 + p.2 := fun p q hpq ↦ by
-    have hpq : t' p.1 + p.2 = t' q.1 + q.2 := hpq
-    have h : p.1 = q.1 := h₃ _ _ <| by
-      rw [show t' p.1 - t' q.1 = q.2 - p.2 by linear_combination hpq]
-      exact Λ.sub_mem q.2.property p.2.property
-    exact Prod.ext h (Subtype.ext (add_left_cancel (h ▸ hpq)))
-  have hval : (fun x : Kˣ ↦ (unitOrbitSupport Γ Λ t).indicator (fun x ↦ φ x) x) =
-      g ∘ ((↑) : Kˣ → K) := by
-    funext x
-    simp only [g, Set.indicator_apply, mem_unitOrbitSupport, Function.comp_apply,
-      Set.mem_ofPred_eq]
-  have hpair : (fun p : ι × Λ ↦ φ (t' p.1 + p.2)) = g ∘ fun p : ι × Λ ↦ t' p.1 + p.2 := by
-    funext p
-    obtain ⟨γ, hγ, hi⟩ := h₁ p.1
-    refine (Set.indicator_of_mem (?_ : t' p.1 + p.2 ∈ _) φ).symm
-    exact ⟨γ, hγ, by simpa [add_sub_right_comm] using Λ.add_mem hi p.2.property⟩
-  rw [hval, hpair, Units.val_injective.hasSum_iff fun k hk ↦ ?_, hinj.hasSum_iff fun k hk ↦ ?_]
-  · refine Set.indicator_of_notMem (?_ : k ∉ {k | ∃ γ ∈ Γ, k - γ • t ∈ Λ}) φ
-    rintro ⟨γ, hγ, h⟩
-    obtain ⟨i, hi⟩ := h₂ γ hγ
-    exact hk ⟨(i, ⟨k - t' i, by simpa using Λ.add_mem h hi⟩), add_sub_cancel _ _⟩
-  · have hk0 : k = 0 := by_contra fun h ↦ hk ⟨Units.mk0 k h, rfl⟩
-    simp [g, hk0, hφ]
+  let e := (Λ.restrictScalarsEquiv ℤ (𝓞 K) K).symm.toEquiv.trans
+    (Submodule.equivMapOfInjective _ hinj (Λ.restrictScalars ℤ)).toEquiv
+  have he (l : Λ) : (e l : Φ → ℂ) = Φ.evaluation (l : K) :=
+    (Submodule.coe_equivMapOfInjective_apply _ hinj _ _).trans
+      (congrFun (AddMonoidHom.coe_toIntLinearMap _) _)
+  rw [kroneckerSeries_eq_tsum, Φ.evaluationLattice_def, ← e.tsum_eq]
+  simp only [he, kroneckerTerm_zero_right h ν z]
 
 end Unfolding
 
@@ -409,37 +305,6 @@ private theorem lt_re_of_one_add_div_two_lt {w : ℤ}
   have h₁ : (μ σ : ℝ) ≤ μ (star σ) := by exact_mod_cast hμ σ hσ
   have h₂ : (μ σ : ℝ) + μ (star σ) = w := by exact_mod_cast hw σ
   linarith
-
-omit [Fintype Φ] [DecidableEq Φ] in
-/-- The logarithmic embedding restricts to a homomorphism on a group `Γ` of units with countable
-image `log Γ` and finite kernel, with as many elements as there are roots of unity in `Γ`. -/
-private theorem exists_logEmbedding_restrict (Γ : Subgroup (𝓞 K)ˣ) :
-    ∃ ℓ : Additive Γ →+ logSpace K, (∀ γ : Γ, ℓ (.ofMul γ) = logEmbedding K (.ofMul γ.val)) ∧
-      ℓ.range = Γ.toAddSubgroup.map (logEmbedding K) ∧
-      Nat.card ℓ.ker = Nat.card ↥(Γ ⊓ torsion K) ∧ Finite ℓ.ker ∧ Countable ℓ.range := by
-  let ℓ : Additive Γ →+ logSpace K := (logEmbedding K).comp Γ.subtype.toAdditive
-  let e : ℓ.ker ≃ ↥(Γ ⊓ torsion K) :=
-    { toFun u := ⟨u.val.toMul.val, u.val.toMul.property, logEmbedding_eq_zero_iff.1 u.property⟩
-      invFun v := ⟨.ofMul ⟨v.val, v.property.1⟩, logEmbedding_eq_zero_iff.2 v.property.2⟩
-      left_inv _ := rfl
-      right_inv _ := rfl }
-  have : Finite ↥(Γ ⊓ torsion K) :=
-    .of_injective _ (Subgroup.inclusion_injective (inf_le_right : Γ ⊓ torsion K ≤ torsion K))
-  have : Countable (𝓞 K)ˣ := Units.val_injective.countable
-  have : Countable (Additive Γ) := inferInstanceAs (Countable Γ)
-  refine ⟨ℓ, fun _ ↦ rfl, ?_, Nat.card_congr e, .of_equiv _ e.symm,
-    ℓ.rangeRestrict_surjective.countable⟩
-  ext y
-  exact ⟨fun ⟨u, hu⟩ ↦ ⟨.ofMul u.toMul.val, u.toMul.property, hu⟩,
-    fun ⟨u, hu, hy⟩ ↦ ⟨.ofMul ⟨u.toMul, hu⟩, hy⟩⟩
-
-omit [Fintype Φ] [DecidableEq Φ] in
-/-- Integrating in `y` commutes with restricting the parameter `x` to a set. -/
-private theorem integral_indicator_apply {X E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [MeasurableSpace (logSpace K)] (ρ : Measure (logSpace K)) (S : Set X)
-    (g : X → logSpace K → E) (x : X) :
-    ∫ y, S.indicator (fun x ↦ g x y) x ∂ρ = S.indicator (fun x ↦ ∫ y, g x y ∂ρ) x := by
-  by_cases hx : x ∈ S <;> simp [hx]
 
 open scoped Classical in
 /-- The fibre integrals over `F` of the vectors of the support of the orbit series: they are
@@ -461,8 +326,14 @@ private theorem summable_and_hasSum_setIntegral_fibreIntegrand [Γ.FiniteIndex]
   have hcard : (Fintype.card Φ : ℂ) ≠ 0 := by
     have : Nonempty Φ := Φ.equivInfinitePlace.nonempty
     exact Nat.cast_ne_zero.2 Fintype.card_ne_zero
-  obtain ⟨ℓ, hℓ, hrange, hker, _, _⟩ := exists_logEmbedding_restrict Γ
-  rw [← hrange] at hF
+  -- `Additive Γ` and `Γ.toAddSubgroup` are the same additive group.
+  let ℓ : Additive Γ →+ logSpace K := (logEmbedding K).domRestrict Γ.toAddSubgroup
+  have hℓ (γ : Γ) : ℓ (.ofMul γ) = logEmbedding K (.ofMul γ.val) :=
+    (logEmbedding K).domRestrict_apply Γ.toAddSubgroup _
+  have hker : Nat.card ℓ.ker = Nat.card ↥(Γ ⊓ torsion K) := Γ.card_ker_domRestrict_logEmbedding
+  have : Finite ℓ.ker := Γ.finite_ker_domRestrict_logEmbedding
+  have : Countable ℓ.range := Γ.countable_range_domRestrict_logEmbedding
+  rw [← (logEmbedding K).domRestrict_range Γ.toAddSubgroup] at hF
   let f : Kˣ → logSpace K → ℂ := fun x y ↦
     (unitOrbitSupport Γ Λ t).indicator (fun x ↦ fibreIntegrand Φ μ s (x : K) y) x
   have hf_mem {x : Kˣ} (hx : x ∈ unitOrbitSupport Γ Λ t) : f x = fibreIntegrand Φ μ s (x : K) :=
@@ -474,8 +345,8 @@ private theorem summable_and_hasSum_setIntegral_fibreIntegrand [Γ.FiniteIndex]
     by_cases hx : x ∈ unitOrbitSupport Γ Λ t
     · rw [hf_mem hx, hf_mem ((smul_mem_unitOrbitSupport_iff γ.property).2 hx), hℓ]
       exact fibreIntegrand_smul hμ s (hμΓ γ.property) x y
-    · rw [hf_notMem hx, hf_notMem ((smul_mem_unitOrbitSupport_iff γ.property).not.2 hx)]
-      rfl
+    · rw [hf_notMem hx, hf_notMem ((smul_mem_unitOrbitSupport_iff γ.property).not.2 hx),
+        Pi.zero_apply, Pi.zero_apply]
   have hint (x : Kˣ) : Integrable (f x) := by
     by_cases hx : x ∈ unitOrbitSupport Γ Λ t
     · exact hf_mem hx ▸ (integrable_fibreIntegrand_and_integral_eq hμ hs' x).1
@@ -492,14 +363,15 @@ private theorem summable_and_hasSum_setIntegral_fibreIntegrand [Γ.FiniteIndex]
     by_cases hq : q.out ∈ unitOrbitSupport Γ Λ t
     · rw [hf_mem hq, Set.indicator_of_mem hq, hC]
     · simp [hf_notMem hq, Set.indicator_of_notMem hq]
-  have : IsCancelSMul Γ Kˣ := .of_smul_eq Γ.subtype Subtype.val_injective rfl
+  have : IsCancelSMul Γ Kˣ :=
+    .of_smul_eq Γ.subtype Subtype.val_injective (Subgroup.smul_def _ _).symm
   have h := hF.hasSum_setIntegral_of_smul hf (fun q ↦ hint q.out) hsum
   simp only [hval, tsum_mul_left, ← unitOrbitSeries_def, hker, nsmul_eq_mul] at h
   rw [mul_left_comm] at h
   refine ⟨(hF.summable_setIntegral_norm_of_smul hf (fun q ↦ hint q.out) hsum).congr fun x ↦ ?_,
-    h.congr_fun fun x ↦ (integral_indicator_apply _ _ _ x).symm⟩
+    h.congr_fun fun x ↦ (integral_indicator₂ _ _ _ _ x).symm⟩
   simp only [f, norm_indicator_eq_indicator_norm]
-  exact integral_indicator_apply _ _ _ x
+  exact integral_indicator₂ _ _ _ _ x
 
 open scoped Classical in
 /-- **Fibre integration of Eisenstein–Kronecker series.** Let `Γ` be a unit group of finite index,
@@ -522,7 +394,7 @@ theorem card_mul_prod_Gamma_mul_unitOrbitSeries_eq [Γ.FiniteIndex]
     (Nat.card ↥(Γ ⊓ torsion K) : ℂ) *
         ((∏ σ : Φ, Gamma (s - μ σ.val)) * unitOrbitSeries μ Γ Λ t s) =
       Fintype.card Φ * ∑ i, ∫ y in F, Gamma (∑ σ : Φ, (s - μ σ.val)) *
-        kroneckerSeries (productOnePoint Φ y) (evaluationLattice Φ Λ) (numeratorIndex Φ μ)
+        kroneckerSeries (productOnePoint Φ y) (Φ.evaluationLattice Λ) (μ.numeratorIndex Φ)
           (Φ.evaluation (t' i)) 0 (∑ σ : Φ, (s - μ σ.val)) *
         ∏ σ : Φ, (productOnePoint Φ y σ : ℂ) ^ (s - μ σ.val) := by
   have hs' := lt_re_of_one_add_div_two_lt hw hμ hs
@@ -538,7 +410,7 @@ theorem card_mul_prod_Gamma_mul_unitOrbitSeries_eq [Γ.FiniteIndex]
   -- Each coset contributes the integral of its Eisenstein–Kronecker series.
   have hcoset (i : ι) : ∑' l : Λ, ∫ y in F, fibreIntegrand Φ μ s (t' i + l) y =
       ∫ y in F, Gamma (∑ σ : Φ, (s - μ σ.val)) *
-        kroneckerSeries (productOnePoint Φ y) (evaluationLattice Φ Λ) (numeratorIndex Φ μ)
+        kroneckerSeries (productOnePoint Φ y) (Φ.evaluationLattice Λ) (μ.numeratorIndex Φ)
           (Φ.evaluation (t' i)) 0 (∑ σ : Φ, (s - μ σ.val)) *
         ∏ σ : Φ, (productOnePoint Φ y σ : ℂ) ^ (s - μ σ.val) := by
     have hint (l : Λ) : IntegrableOn (fibreIntegrand Φ μ s (t' i + l)) F := by
@@ -574,7 +446,7 @@ theorem prod_Gamma_mul_unitOrbitSeries_eq_of_isCriticalFor [Γ.FiniteIndex]
     (hF : IsAddFundamentalDomain (Γ.toAddSubgroup.map (logEmbedding K)) F volume) :
     (∏ σ : Φ, Gamma (μ.valueIndex Φ σ + s)) * unitOrbitSeries μ Γ Λ t s =
       Fintype.card Φ * ∑ i, ∫ y in F, Gamma (∑ σ : Φ, μ.valueIndex Φ σ + Fintype.card Φ * s) *
-        kroneckerSeries (productOnePoint Φ y) (evaluationLattice Φ Λ)
+        kroneckerSeries (productOnePoint Φ y) (Φ.evaluationLattice Λ)
           (fun σ ↦ μ.dualIndex Φ ⟨star σ.val, by simp⟩ + μ.valueIndex Φ σ)
           (Φ.evaluation (t' i)) 0 (∑ σ : Φ, μ.valueIndex Φ σ + Fintype.card Φ * s) *
         ∏ σ : Φ, (productOnePoint Φ y σ : ℂ) ^ (μ.valueIndex Φ σ + s) := by
@@ -585,9 +457,9 @@ theorem prod_Gamma_mul_unitOrbitSeries_eq_of_isCriticalFor [Γ.FiniteIndex]
     rw [hμ.apply_eq_neg_valueIndex σ]
     push_cast
     ring
-  have hν : numeratorIndex Φ μ = fun σ ↦
+  have hν : μ.numeratorIndex Φ = fun σ ↦
       μ.dualIndex Φ ⟨star σ.val, by simp⟩ + μ.valueIndex Φ σ :=
-    funext fun σ ↦ numeratorIndex_eq_of_isCriticalFor hμ σ
+    funext fun σ ↦ hμ.numeratorIndex_eq σ
   have hS : ∑ σ : Φ, (μ.valueIndex Φ σ + s) =
       ((∑ σ : Φ, μ.valueIndex Φ σ : ℕ) : ℂ) + Fintype.card Φ * s := by
     rw [sum_add_distrib, sum_const, card_univ, nsmul_eq_mul, Nat.cast_sum]

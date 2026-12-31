@@ -40,6 +40,8 @@ moved inside the integral using absolute summability, which is the integrability
   restricted measure times counting measure to the original measure.
 * `MeasureTheory.IsFundamentalDomain.integral_quotient_eq_of_ae_eq_tsum`: Weil's integration
   formula on the measured orbit quotient.
+* `MeasureTheory.IsFundamentalDomain.summable_setIntegral_norm_smul`: the integrals over a
+  fundamental domain of the translates of an integrable function are absolutely summable.
 * `MeasureTheory.IsFundamentalDomain.integral_eq_setIntegral_tsum`: the integral of an integrable
   function is the integral over a fundamental domain of its orbit sum.
 * `MeasureTheory.IsFundamentalDomain.setLIntegral_eNorm_sq_le_of_hasSum_smul`: the `L²` bound of the
@@ -156,6 +158,20 @@ section Unfolding
 variable {G α E : Type*} [Group G] [MulAction G α] [MeasurableSpace α] [Countable G]
   [MeasurableConstSMul G α] [NormedAddCommGroup E] [NormedSpace ℝ E] {s : Set α} {μ : Measure α}
   [SMulInvariantMeasure G α μ]
+
+omit [NormedSpace ℝ E] in
+/-- For a fundamental domain `s` of a countable group `G`, the integrals over `s` of the
+translates of an integrable function are absolutely summable. -/
+@[to_additive /-- For a fundamental domain `s` of a countable additive group `G`, the integrals
+over `s` of the translates of an integrable function are absolutely summable. -/]
+theorem summable_setIntegral_norm_smul (hs : IsFundamentalDomain G s μ) {f : α → E}
+    (hf : Integrable f μ) : Summable fun g : G ↦ ∫ x in s, ‖f (g • x)‖ ∂μ := by
+  have hm (g : G) : AEStronglyMeasurable (fun x ↦ f (g • x)) (μ.restrict s) :=
+    (hf.1.comp_quasiMeasurePreserving (measurePreserving_smul g μ).quasiMeasurePreserving).restrict
+  simp_rw [fun g ↦ integral_norm_eq_lintegral_eNorm (hm g)]
+  refine ENNReal.summable_toReal ?_
+  rw [← hs.lintegral_eq_tsum'' fun x ↦ ‖f x‖ₑ]
+  exact hf.2.ne
 
 /-- **Unfolding.** For a fundamental domain `s` of a countable group `G` and an integrable
 function `f`, the integral of `f` is the integral over `s` of the orbit sum

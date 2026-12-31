@@ -36,6 +36,8 @@ complex. In particular `ℚ` has no CM type.
   `Φ`; this makes `CMType E` an `InvolutiveStar`.
 * `TauCeti.CMType.evaluation Φ`: simultaneous evaluation `E →+* (Φ → ℂ)`,
   `a ↦ (φ(a))_{φ ∈ Φ}`, at the embeddings of `Φ`.
+* `TauCeti.CMType.evaluationLattice Φ Λ`: the image in `Φ → ℂ` of a submodule `Λ` of `E` under
+  this evaluation, as a `ℤ`-submodule.
 * `TauCeti.CMType.ofPair φ`: the CM type `{φ}` when the embeddings are exactly `φ` and its
   distinct conjugate, as for an imaginary quadratic field.
 * `TauCeti.CMType.induced Φ₀ f`: the CM type induced along `f : E₀ →+* E` by a CM type `Φ₀` on
@@ -236,6 +238,24 @@ noncomputable def evaluation (Φ : CMType E) : E →+* Φ → ℂ :=
 @[simp]
 theorem evaluation_apply (Φ : CMType E) (a : E) (φ : Φ) : Φ.evaluation a φ = (φ : E →+* ℂ) a :=
   (rfl)
+
+/-- The image `{(φ(a))_{φ ∈ Φ} : a ∈ Λ}` in `Φ → ℂ` of a submodule `Λ` of `E`, such as a fractional
+ideal of a number field, as a `ℤ`-submodule. -/
+noncomputable def evaluationLattice {R : Type*} [Ring R] [Module R E] (Φ : CMType E)
+    (Λ : Submodule R E) : Submodule ℤ (Φ → ℂ) :=
+  (Λ.restrictScalars ℤ).map (Φ.evaluation : E →+ (Φ → ℂ)).toIntLinearMap
+
+theorem evaluationLattice_def {R : Type*} [Ring R] [Module R E] (Φ : CMType E)
+    (Λ : Submodule R E) : Φ.evaluationLattice Λ =
+      (Λ.restrictScalars ℤ).map (Φ.evaluation : E →+ (Φ → ℂ)).toIntLinearMap :=
+  (rfl)
+
+@[simp]
+theorem mem_evaluationLattice {R : Type*} [Ring R] [Module R E] {Φ : CMType E}
+    {Λ : Submodule R E} {v : Φ → ℂ} :
+    v ∈ Φ.evaluationLattice Λ ↔ ∃ a ∈ Λ, Φ.evaluation a = v := by
+  simp only [evaluationLattice_def, Submodule.mem_map, Submodule.restrictScalars_mem,
+    AddMonoidHom.coe_toIntLinearMap, AddMonoidHom.coe_ofClass]
 
 /-! ### The complementary type -/
 

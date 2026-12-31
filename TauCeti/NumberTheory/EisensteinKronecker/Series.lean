@@ -101,7 +101,7 @@ theorem conj_hermitianPairing (z w : ι → ℂ) :
 
 /-- **Coordinatewise scaling of the diagonal Hermitian form.** Multiplying both arguments by `c`
 multiplies the `i`-th coefficient by `‖cᵢ‖²`: `H_{|c|² h}(z, w) = H_h(c z, c w)`. -/
-theorem hermitianPairing_normSq_mul (c z w : ι → ℂ) :
+theorem hermitianPairing_norm_sq_mul (c z w : ι → ℂ) :
     hermitianPairing (fun i ↦ ‖c i‖ ^ 2 * h i) z w = hermitianPairing h (c * z) (c * w) := by
   simp only [hermitianPairing_apply, Pi.mul_apply, map_mul, ofReal_mul, ofReal_pow, ← mul_conj']
   exact sum_congr rfl fun _ _ ↦ by ring
@@ -232,7 +232,7 @@ theorem kroneckerTerm_mul {c : ι → ℂ} (hc : ∀ i, c i ≠ 0) (l : ι → �
     exact prod_congr rfl fun i _ ↦ by
       rw [Pi.mul_apply, Pi.mul_apply, ← mul_add, map_mul, mul_pow]
   unfold kroneckerTerm
-  simp only [hiff, hprod, hermitianPairing_normSq_mul, mul_add]
+  simp only [hiff, hprod, hermitianPairing_norm_sq_mul, mul_add]
   split_ifs
   · rw [mul_zero]
   · ring
@@ -241,7 +241,8 @@ theorem kroneckerTerm_mul {c : ι → ℂ} (hc : ∀ i, c i ≠ 0) (l : ι → �
 theorem kroneckerTerm_comp_equiv {κ : Type*} [Fintype κ] [DecidableEq κ] (e : κ ≃ ι)
     (l : ι → ℂ) :
     kroneckerTerm (h ∘ e) (ν ∘ e) (z ∘ e) (w ∘ e) s (l ∘ e) = kroneckerTerm h ν z w s l := by
-  have hiff : l ∘ e = -(z ∘ e) ↔ l = -z := e.surjective.injective_comp_right.eq_iff' rfl
+  have hiff : l ∘ e = -(z ∘ e) ↔ l = -z := by
+    rw [← Pi.neg_comp, e.surjective.injective_comp_right.eq_iff]
   have hH (u v : ι → ℂ) : hermitianPairing (h ∘ e) (u ∘ e) (v ∘ e) = hermitianPairing h u v := by
     simp only [hermitianPairing_apply, Function.comp_apply]
     exact e.sum_comp fun i ↦ (h i : ℂ) * u i * conj (v i)

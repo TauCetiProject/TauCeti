@@ -41,6 +41,8 @@ type is the CM type induced from the negative support below.
   `TauCeti.GlobalNumberFields.AlgebraicInfinityType.derivIndex`,
   `TauCeti.GlobalNumberFields.AlgebraicInfinityType.dualIndex`: the indices `α = -μ` and
   `a = α - 1` on `Φ`, and `β = μ` on `ιΦ`.
+* `TauCeti.GlobalNumberFields.AlgebraicInfinityType.numeratorIndex μ Φ`: the multi-index
+  `μ(conj σ) - μ(σ)` on `Φ`, truncated at zero, which is `β + α` for `μ = β - α` critical for `Φ`.
 * `TauCeti.GlobalNumberFields.AlgebraicInfinityType.ofIndices Φ a β`: the critical type
   `β - (a + 1)` for `Φ`.
 * `TauCeti.GlobalNumberFields.AlgebraicInfinityType.criticalIndexEquiv Φ`: the critical types for
@@ -211,6 +213,16 @@ theorem dualIndex_def (μ : AlgebraicInfinityType K) (Φ : CMType K) (σ : ↥(s
     μ.dualIndex Φ σ = (μ σ).toNat :=
   (rfl)
 
+/-- The multi-index `ν_σ = μ(conj σ) - μ(σ)` on `Φ`, truncated at zero. For `μ = β - α` critical for
+`Φ` it is `β + α`
+(`TauCeti.GlobalNumberFields.AlgebraicInfinityType.IsCriticalFor.numeratorIndex_eq`). -/
+def numeratorIndex (μ : AlgebraicInfinityType K) (Φ : CMType K) (σ : Φ) : ℕ :=
+  (μ (star σ.val) - μ σ.val).toNat
+
+theorem numeratorIndex_def (μ : AlgebraicInfinityType K) (Φ : CMType K) (σ : Φ) :
+    μ.numeratorIndex Φ σ = (μ (star σ.val) - μ σ.val).toNat :=
+  (rfl)
+
 namespace IsCriticalFor
 
 variable {μ : AlgebraicInfinityType K} {Φ : CMType K}
@@ -227,6 +239,13 @@ theorem apply_eq_dualIndex (h : μ.IsCriticalFor Φ) (σ : ↥(star Φ)) :
     μ σ = μ.dualIndex Φ σ := by
   have := h.apply_nonneg σ.property
   rw [dualIndex_def]
+  omega
+
+/-- For `μ = β - α` critical for `Φ`, the numerator index is `β + α`. -/
+theorem numeratorIndex_eq (h : μ.IsCriticalFor Φ) (σ : Φ) :
+    μ.numeratorIndex Φ σ = μ.dualIndex Φ ⟨star σ.val, by simp⟩ + μ.valueIndex Φ σ := by
+  rw [numeratorIndex_def, h.apply_eq_neg_valueIndex σ,
+    h.apply_eq_dualIndex ⟨star σ.val, by simp⟩]
   omega
 
 theorem valueIndex_pos (h : μ.IsCriticalFor Φ) (σ : Φ) : 0 < μ.valueIndex Φ σ := by
