@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import TauCeti.Algebra.Star.Grading.Clifford
-public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Complex
+public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Complex.Basic
 public import TauCeti.Analysis.CStarAlgebra.Module.FredholmPair
 
 /-!
