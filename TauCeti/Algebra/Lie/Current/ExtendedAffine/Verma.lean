@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Current.ExtendedAffine.Completion
+public import TauCeti.RingTheory.GradedAlgebra.Generators
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.LinearAlgebra.Eigenspace.IntCast
@@ -40,11 +41,12 @@ This file gives its basic structure.
 * **The grading by `d`.** Write `v` for the generator. Let `M_n` be the span of the vectors
   `x¹_{-m₁} ⋯ xᵏ_{-mₖ} v` with `mᵢ ≥ 0` and `m₁ + ⋯ + mₖ = n`
   (`TauCeti.CurrentAlgebra.extendedVermaDegreeSpan`). Then `d` acts on `M_n` by `δ - n`, and the
-  `M_n` span `M(χ, δ)` (`TauCeti.CurrentAlgebra.iSup_extendedVermaDegreeSpan`), over every
+  `M_n` span `M(χ, δ)` (`TauCeti.CurrentAlgebra.iSup_extendedVermaDegreeSpan_eq_top`), over every
   commutative ring. The mode `x_m = x ⊗ t^m` maps `M_n` into `M_{n - m}` if `m ≤ n`, and the
   currents of order greater than `n` kill `M_n`; see
   `TauCeti.CurrentAlgebra.toExtendedEnveloping_envelopingι_single_smul_mem_extendedVermaDegreeSpan`
-  and `TauCeti.CurrentAlgebra.toExtendedEnveloping_envelopingι_smul_eq_zero_of_lt`.
+  and
+  `toExtendedEnveloping_envelopingι_smul_eq_zero_of_mem_extendedVermaDegreeSpan`.
 * If `M(χ, δ)` is torsion-free as an abelian group, for example if `R` is a `ℚ`-algebra, then `M_n`
   is exactly the eigenspace of `d` for `δ - n`, and `M(χ, δ)` is the direct sum of these eigenspaces
   (`TauCeti.CurrentAlgebra.extendedVermaDegreeSpan_eq_eigenspace`,
@@ -137,6 +139,29 @@ theorem extendedOrderLeftIdeal_le_extendedVermaLeftIdeal :
     extendedOrderLeftIdeal Φ hΦ hΦs a 1 ≤ extendedVermaLeftIdeal Φ hΦ hΦs a χ δ :=
   le_sup_left.trans le_sup_left
 
+/-- The elements `x ⊗ 1 - χ x` with `x ∈ B` lie in the defining left ideal. -/
+theorem toExtendedEnveloping_envelopingι_one_tmul_sub_algebraMap_mem_extendedVermaLeftIdeal
+    (x : B) : toExtendedEnveloping Φ hΦ hΦs a (envelopingι c a (1 ⊗ₜ (x : L))) -
+      algebraMap R UK' (χ x) ∈ extendedVermaLeftIdeal Φ hΦ hΦs a χ δ :=
+  Submodule.mem_sup_left (Submodule.mem_sup_right (Submodule.subset_span ⟨x, rfl⟩))
+
+/-- The element `d - δ` lies in the defining left ideal. -/
+theorem ι_degreeElement_sub_algebraMap_mem_extendedVermaLeftIdeal :
+    dU - algebraMap R UK' δ ∈ extendedVermaLeftIdeal Φ hΦ hΦs a χ δ :=
+  Submodule.mem_sup_right (Submodule.subset_span rfl)
+
+/-- A left ideal contains `extendedVermaLeftIdeal` exactly when it contains the currents of positive
+order, the elements `x ⊗ 1 - χ x` for `x ∈ B`, and `d - δ`. -/
+theorem extendedVermaLeftIdeal_le_iff {I : Submodule UK' UK'} :
+    extendedVermaLeftIdeal Φ hΦ hΦs a χ δ ≤ I ↔
+      (∀ u ∈ orderSubmodule R L 1, toExtendedEnveloping Φ hΦ hΦs a (envelopingι c a u) ∈ I) ∧
+        (∀ x : B, toExtendedEnveloping Φ hΦ hΦs a (envelopingι c a (1 ⊗ₜ (x : L))) -
+          algebraMap R UK' (χ x) ∈ I) ∧
+        dU - algebraMap R UK' δ ∈ I := by
+  rw [extendedVermaLeftIdeal_def, sup_le_iff, sup_le_iff, extendedOrderLeftIdeal_le_iff,
+    Submodule.span_le, Set.range_subset_iff, Submodule.span_singleton_le_iff_mem, and_assoc]
+  rfl
+
 /-- The class of `u` in the extended Verma module is `u v`. -/
 @[simp]
 theorem mk_eq_smul_extendedVermaGenerator (u : UK') :
@@ -172,14 +197,14 @@ theorem toExtendedEnveloping_envelopingι_one_tmul_smul_extendedVermaGenerator (
     toExtendedEnveloping Φ hΦ hΦs a (envelopingι c a (1 ⊗ₜ (x : L))) • v = χ x • v := by
   rw [← sub_eq_zero, ← algebraMap_smul UK' (χ x) v, ← sub_smul,
     smul_extendedVermaGenerator_eq_zero_iff]
-  exact Submodule.mem_sup_left (Submodule.mem_sup_right (Submodule.subset_span ⟨x, rfl⟩))
+  exact toExtendedEnveloping_envelopingι_one_tmul_sub_algebraMap_mem_extendedVermaLeftIdeal x
 
 /-- The degree element `d` acts on the generator by `δ`. -/
 @[simp]
 theorem ι_degreeElement_smul_extendedVermaGenerator : dU • v = δ • v := by
   rw [← sub_eq_zero, ← algebraMap_smul UK' δ v, ← sub_smul,
     smul_extendedVermaGenerator_eq_zero_iff]
-  exact Submodule.mem_sup_right (Submodule.subset_span rfl)
+  exact ι_degreeElement_sub_algebraMap_mem_extendedVermaLeftIdeal
 
 section Lift
 
@@ -213,14 +238,9 @@ theorem IsExtendedVermaVector.smul_eq_zero {m : N} (hm : IsExtendedVermaVector �
   obtain ⟨h₁, hB, hd⟩ := hm
   suffices extendedVermaLeftIdeal Φ hΦ hΦs a χ δ ≤ LinearMap.ker (LinearMap.toSpanSingleton UK' N m)
     from by simpa using this hu
-  refine sup_le (sup_le (extendedOrderLeftIdeal_le_iff.2 fun u hu ↦ by simpa using h₁ u hu)
-    (Submodule.span_le.2 ?_)) (Submodule.span_le.2 ?_)
-  · rintro _ ⟨x, rfl⟩
-    rw [SetLike.mem_coe, LinearMap.mem_ker, LinearMap.toSpanSingleton_apply, sub_smul, hB x,
-      sub_self]
-  · rintro _ rfl
-    rw [SetLike.mem_coe, LinearMap.mem_ker, LinearMap.toSpanSingleton_apply, sub_smul, hd,
-      sub_self]
+  refine extendedVermaLeftIdeal_le_iff.2 ⟨fun u hu ↦ by simpa using h₁ u hu, fun x ↦ ?_, ?_⟩
+  · rw [LinearMap.mem_ker, LinearMap.toSpanSingleton_apply, sub_smul, hB x, sub_self]
+  · rw [LinearMap.mem_ker, LinearMap.toSpanSingleton_apply, sub_smul, hd, sub_self]
 
 /-- The generator satisfies the extended Verma relations. -/
 theorem isExtendedVermaVector_extendedVermaGenerator :
@@ -301,6 +321,21 @@ theorem ι_degreeElement_smul_toExtendedEnveloping_envelopingι_single_smul (m :
   rw [sub_eq_iff_eq_add'] at h
   rw [smul_smul, h, add_smul, mul_smul, smul_assoc]
 
+/-- **The commutator relation of two currents on a vector**:
+`u u' w = u' u w + ⁅u, u'⁆ w + a Res(u du') w` in every `U'`-module. -/
+theorem toExtendedEnveloping_envelopingι_smul_toExtendedEnveloping_envelopingι_smul (u u' : C)
+    (w : N) :
+    toExtendedEnveloping Φ hΦ hΦs a (envelopingι c a u) •
+        toExtendedEnveloping Φ hΦ hΦs a (envelopingι c a u') • w =
+      toExtendedEnveloping Φ hΦ hΦs a (envelopingι c a u') •
+          toExtendedEnveloping Φ hΦ hΦs a (envelopingι c a u) • w +
+        (toExtendedEnveloping Φ hΦ hΦs a (envelopingι c a ⁅u, u'⁆) • w +
+          algebraMap R UK' (a * residuePairing R L Φ u u') • w) := by
+  have h := congrArg (toExtendedEnveloping Φ hΦ hΦs a)
+    (envelopingι_mul_sub_mul_residuePairing Φ hΦ hΦs a u u')
+  rw [map_sub, map_mul, map_mul, map_add, AlgHom.commutes, sub_eq_iff_eq_add'] at h
+  rw [smul_smul, h, add_smul, add_smul, mul_smul]
+
 end Lift
 
 variable (Φ hΦ hΦs a χ δ) in
@@ -329,18 +364,22 @@ variable (Φ hΦ hΦs a χ δ) in
 lists of nonpositive modes `x_{-m} = x ⊗ t^{-m}` whose depths `mᵢ ≥ 0` add up to `n`. The degree
 element `d` acts on it by `δ - n` (`TauCeti.CurrentAlgebra.extendedVermaDegreeSpan_le_eigenspace`),
 and these spans exhaust the module
-(`TauCeti.CurrentAlgebra.iSup_extendedVermaDegreeSpan`). -/
+(`TauCeti.CurrentAlgebra.iSup_extendedVermaDegreeSpan_eq_top`). -/
 def extendedVermaDegreeSpan (n : ℕ) : Submodule R M :=
-  Submodule.span R {w | ∃ l : List (ℕ × L), (l.map Prod.fst).sum = n ∧ (mono l) • v = w}
+  (GradedAlgebra.wordSpan R (fun p : ℕ × L ↦ μ[-(p.1 : ℤ), p.2]) Prod.fst n).map
+    ((LinearMap.toSpanSingleton UK' M v).restrictScalars R)
 
 theorem extendedVermaDegreeSpan_def (n : ℕ) : extendedVermaDegreeSpan Φ hΦ hΦs a χ δ n =
-    Submodule.span R {w | ∃ l : List (ℕ × L), (l.map Prod.fst).sum = n ∧ (mono l) • v = w} :=
-  (rfl)
+    Submodule.span R {w | ∃ l : List (ℕ × L), (l.map Prod.fst).sum = n ∧ (mono l) • v = w} := by
+  rw [extendedVermaDegreeSpan, GradedAlgebra.wordSpan_def, Submodule.map_span]
+  congr 1
+  ext w
+  simp
 
 /-- The monomial vector of a list of nonpositive modes whose depths add up to `n` lies in `M_n`. -/
 theorem list_prod_smul_extendedVermaGenerator_mem_extendedVermaDegreeSpan (l : List (ℕ × L)) :
     (mono l) • v ∈ extendedVermaDegreeSpan Φ hΦ hΦs a χ δ (l.map Prod.fst).sum :=
-  Submodule.subset_span ⟨l, rfl, rfl⟩
+  Submodule.mem_map_of_mem (GradedAlgebra.prod_mem_wordSpan _ _ l)
 
 /-- The generator lies in `M_0`. -/
 theorem extendedVermaGenerator_mem_extendedVermaDegreeSpan_zero :
@@ -353,22 +392,19 @@ theorem toExtendedEnveloping_envelopingι_single_neg_smul_mem_extendedVermaDegre
     (k : ℕ) (x : L) {w : M}
     (hw : w ∈ extendedVermaDegreeSpan Φ hΦ hΦs a χ δ n) :
     μ[-(k : ℤ), x] • w ∈ extendedVermaDegreeSpan Φ hΦ hΦs a χ δ (n + k) := by
-  induction hw using Submodule.span_induction with
-  | mem w hw =>
-    obtain ⟨l, rfl, rfl⟩ := hw
-    rw [smul_smul, ← List.prod_cons, add_comm]
-    exact list_prod_smul_extendedVermaGenerator_mem_extendedVermaDegreeSpan ((k, x) :: l)
-  | zero => simp
-  | add w w' _ _ hw hw' => simpa only [smul_add] using add_mem hw hw'
-  | smul r w _ hw => simpa only [smul_comm _ r w] using Submodule.smul_mem _ r hw
+  obtain ⟨u, hu, rfl⟩ := hw
+  rw [add_comm]
+  exact ⟨_, SetLike.mul_mem_graded (GradedAlgebra.mem_wordSpan_self
+    (fun p : ℕ × L ↦ μ[-(p.1 : ℤ), p.2]) Prod.fst (k, x)) hu, by simp [mul_smul]⟩
 
 /-- **The degree element acts on `M_n` by `δ - n`.** -/
 theorem extendedVermaDegreeSpan_le_eigenspace (n : ℕ) :
     extendedVermaDegreeSpan Φ hΦ hΦs a χ δ n ≤
       (Algebra.lsmul R R M dU).eigenspace (δ - n) := by
-  refine Submodule.span_le.2 ?_
-  rintro _ ⟨l, rfl, rfl⟩
-  rw [SetLike.mem_coe, Module.End.mem_eigenspace_iff, Algebra.lsmul_apply]
+  refine Submodule.map_le_iff_le_comap.2 ((GradedAlgebra.wordSpan_le_iff _ _).2 ?_)
+  rintro l rfl
+  rw [Submodule.mem_comap, LinearMap.restrictScalars_apply, LinearMap.toSpanSingleton_apply,
+    Module.End.mem_eigenspace_iff, Algebra.lsmul_apply]
   induction l with
   | nil => simp
   | cons p l ih =>
@@ -388,22 +424,13 @@ theorem ι_degreeElement_smul_mem_extendedVermaDegreeSpan {n : ℕ} {w : M}
   rw [h]
   exact Submodule.smul_mem _ _ hw
 
-/-- The commutator relation of two currents, applied to a vector of the extended Verma module. -/
-private theorem envelopingι_smul_envelopingι_smul (u u' : C) (w : M) :
-    ι' u • ι' u' • w =
-      ι' u' • ι' u • w + (ι' ⁅u, u'⁆ • w + (a * residuePairing R L Φ u u') • w) := by
-  have h := congrArg (toExtendedEnveloping Φ hΦ hΦs a)
-    (envelopingι_mul_sub_mul_residuePairing Φ hΦ hΦs a u u')
-  rw [map_sub, map_mul, map_mul, map_add, AlgHom.commutes, sub_eq_iff_eq_add'] at h
-  beta_reduce
-  rw [smul_smul, h, add_smul, add_smul, mul_smul, algebraMap_smul]
-
 /-- **The currents of order greater than `n` kill `M_n`.** In particular the mode `x_k` kills `M_n`
 for `k > n`. -/
-theorem toExtendedEnveloping_envelopingι_smul_eq_zero_of_lt {n : ℕ} {k : ℤ} (hk : (n : ℤ) < k)
-    {u : C} (hu : u ∈ orderSubmodule R L k) {w : M}
+theorem toExtendedEnveloping_envelopingι_smul_eq_zero_of_mem_extendedVermaDegreeSpan {n : ℕ}
+    {k : ℤ} (hk : (n : ℤ) < k) {u : C} (hu : u ∈ orderSubmodule R L k) {w : M}
     (hw : w ∈ extendedVermaDegreeSpan Φ hΦ hΦs a χ δ n) :
     toExtendedEnveloping Φ hΦ hΦs a (envelopingι c a u) • w = 0 := by
+  rw [extendedVermaDegreeSpan_def] at hw
   induction hw using Submodule.span_induction with
   | mem w hw =>
     obtain ⟨l, rfl, rfl⟩ := hw
@@ -418,7 +445,8 @@ theorem toExtendedEnveloping_envelopingι_smul_eq_zero_of_lt {n : ℕ} {k : ℤ}
       rw [List.map_cons, List.sum_cons, Nat.cast_add] at hk
       have hp : single (-(p.1 : ℤ)) (1 : R) ⊗ₜ p.2 ∈ orderSubmodule R L (-(p.1 : ℤ)) :=
         single_tmul_mem_orderSubmodule R L le_rfl 1 p.2
-      rw [List.map_cons, List.prod_cons, mul_smul, envelopingι_smul_envelopingι_smul,
+      rw [List.map_cons, List.prod_cons, mul_smul,
+        toExtendedEnveloping_envelopingι_smul_toExtendedEnveloping_envelopingι_smul,
         ih hu (by omega), ih (lie_mem_orderSubmodule R L hu hp) (by omega),
         residuePairing_eq_zero_of_mem_orderSubmodule R L Φ hu hp (by omega)]
       simp
@@ -428,11 +456,12 @@ theorem toExtendedEnveloping_envelopingι_smul_eq_zero_of_lt {n : ℕ} {k : ℤ}
 
 /-- **The modes are homogeneous for the depth**: `x_m` maps `M_{j + m}` into `M_j`, for every
 integer `m`. For `m > 0` this lowers the depth by `m`; the modes `x_m` with `m > n` kill `M_n`
-(`TauCeti.CurrentAlgebra.toExtendedEnveloping_envelopingι_smul_eq_zero_of_lt`). -/
+(`toExtendedEnveloping_envelopingι_smul_eq_zero_of_mem_extendedVermaDegreeSpan`). -/
 theorem toExtendedEnveloping_envelopingι_single_smul_mem_extendedVermaDegreeSpan {n j : ℕ} {m : ℤ}
     (h : (n : ℤ) = j + m) (x : L) {w : M}
     (hw : w ∈ extendedVermaDegreeSpan Φ hΦ hΦs a χ δ n) :
     μ[m, x] • w ∈ extendedVermaDegreeSpan Φ hΦ hΦs a χ δ j := by
+  rw [extendedVermaDegreeSpan_def] at hw
   induction hw using Submodule.span_induction with
   | mem w hw =>
     obtain ⟨l, rfl, rfl⟩ := hw
@@ -445,11 +474,13 @@ theorem toExtendedEnveloping_envelopingι_single_smul_mem_extendedVermaDegreeSpa
       have hl := list_prod_smul_extendedVermaGenerator_mem_extendedVermaDegreeSpan (Φ := Φ)
         (hΦ := hΦ) (hΦs := hΦs) (a := a) (χ := χ) (δ := δ) l
       rw [List.map_cons, List.sum_cons, Nat.cast_add] at h
-      rw [List.map_cons, List.prod_cons, mul_smul, envelopingι_smul_envelopingι_smul]
+      rw [List.map_cons, List.prod_cons, mul_smul,
+        toExtendedEnveloping_envelopingι_smul_toExtendedEnveloping_envelopingι_smul,
+        algebraMap_smul]
       refine add_mem ?_ (add_mem ?_ ?_)
       · -- The mode acts on the shorter monomial first: it kills it or lowers its depth.
         rcases lt_or_ge ((l.map Prod.fst).sum : ℤ) m with hm | hm
-        · rw [toExtendedEnveloping_envelopingι_smul_eq_zero_of_lt hm
+        · rw [toExtendedEnveloping_envelopingι_smul_eq_zero_of_mem_extendedVermaDegreeSpan hm
             (single_tmul_mem_orderSubmodule R L le_rfl 1 x) hl, smul_zero]
           exact zero_mem _
         · obtain ⟨i, hi⟩ := Int.eq_ofNat_of_zero_le (sub_nonneg.2 hm)
@@ -476,8 +507,8 @@ private theorem envelopingι_smul_mem_iSup (u : C) {w : M}
   | mem n w hw =>
     -- Modulo the currents of order greater than `n`, which kill `w`, the current is a finite sum
     -- of modes `x_m` with `m ≤ n`.
-    have h := toExtendedEnveloping_envelopingι_smul_eq_zero_of_lt (lt_add_one (n : ℤ))
-      (sub_ofLoop_trunc_mem_orderSubmodule R L (n + 1) u) hw
+    have h := toExtendedEnveloping_envelopingι_smul_eq_zero_of_mem_extendedVermaDegreeSpan
+      (lt_add_one (n : ℤ)) (sub_ofLoop_trunc_mem_orderSubmodule R L (n + 1) u) hw
     rw [map_sub, map_sub, sub_smul, sub_eq_zero] at h
     rw [h]
     have hu := ofLoop_trunc_mem_truncSubmodule R L (n + 1) u
@@ -495,7 +526,8 @@ private theorem envelopingι_smul_mem_iSup (u : C) {w : M}
   | add w w' _ _ hw hw' => simpa only [smul_add] using add_mem hw hw'
 
 /-- **The spans `M_n` exhaust the extended Verma module**, over every commutative ring. -/
-theorem iSup_extendedVermaDegreeSpan : ⨆ n, extendedVermaDegreeSpan Φ hΦ hΦs a χ δ n = ⊤ := by
+theorem iSup_extendedVermaDegreeSpan_eq_top :
+    ⨆ n, extendedVermaDegreeSpan Φ hΦ hΦs a χ δ n = ⊤ := by
   set T := ⨆ n, extendedVermaDegreeSpan Φ hΦ hΦs a χ δ n
   -- The currents and `d` map `T` into itself, and they generate `U'`.
   have hU (y : CentralQuotient R (centralElement c) a) {w : M} (hw : w ∈ T) :
@@ -524,9 +556,9 @@ theorem iSup_extendedVermaDegreeSpan : ⨆ n, extendedVermaDegreeSpan Φ hΦ hΦ
 
 /-- **The eigenspaces of `d` for the values `δ - n` span the extended Verma module**, over every
 commutative ring. -/
-theorem iSup_eigenspace_extendedVermaModule :
+theorem iSup_eigenspace_extendedVermaModule_eq_top :
     ⨆ n : ℕ, (Algebra.lsmul R R M dU).eigenspace (δ - n) = ⊤ :=
-  eq_top_iff.2 (iSup_extendedVermaDegreeSpan (χ := χ).ge.trans
+  eq_top_iff.2 (iSup_extendedVermaDegreeSpan_eq_top (χ := χ).ge.trans
     (iSup_mono extendedVermaDegreeSpan_le_eigenspace))
 
 /-- `M_0` is spanned by the products of constant currents `x ⊗ 1` applied to the generator. -/
@@ -571,23 +603,15 @@ theorem eigenspace_extendedVermaModule_eq_bot [IsDomain R] [Module.IsTorsionFree
     (hμ : ∀ n : ℕ, μ ≠ δ - n) : (Dv).eigenspace μ = ⊥ :=
   eq_bot_mono Module.End.eigenspace_le_maxGenEigenspace <|
     (Dv).maxGenEigenspace_eq_bot_of_iSup_eq_top (W := fun n : ℕ ↦ (Dv).eigenspace (δ - n))
-      (fun _ ↦ Module.End.eigenspace_le_maxGenEigenspace) iSup_eigenspace_extendedVermaModule
-      fun n _ ↦ (hμ n).symm
+      (fun _ ↦ Module.End.eigenspace_le_maxGenEigenspace)
+      iSup_eigenspace_extendedVermaModule_eq_top fun n _ ↦ (hμ n).symm
 
 /-- The eigenspaces of `d` for the values `δ - n` are independent when the extended Verma module is
-torsion-free as an abelian group: they are the eigenspaces of `d - δ` at the integers `-n`. -/
+torsion-free as an abelian group. -/
 private theorem iSupIndep_eigenspace_extendedVermaModule [HasUniqueDiv M] :
     iSupIndep fun n : ℕ ↦ (Dv).eigenspace (δ - n) := by
-  generalize Dv = f
-  have h (n : ℕ) : f.eigenspace (δ - n) =
-      (f - δ • (1 : Module.End R M)).eigenspace ((-n : ℤ) : R) := by
-    ext w
-    rw [Module.End.mem_eigenspace_iff, Module.End.mem_eigenspace_iff, LinearMap.sub_apply,
-      LinearMap.smul_apply, one_apply_eq_self, sub_eq_iff_eq_add, ← add_smul, Int.cast_neg,
-      Int.cast_natCast, neg_add_eq_sub]
-  rw [funext h]
-  exact (Module.End.iSupIndep_eigenspace_intCast (f - δ • (1 : Module.End R M))).comp
-    (f := fun n : ℕ ↦ (-n : ℤ)) fun m n h ↦ by simpa using h
+  simpa only [Function.comp_def, Int.cast_natCast] using
+    ((Dv).iSupIndep_eigenspace_sub_intCast δ).comp Nat.cast_injective
 
 /-- **The eigenspaces of the degree element.** If the extended Verma module is torsion-free as an
 abelian group, for example over a `ℚ`-algebra, the eigenspace of `d` for the value `δ - n` is
@@ -596,14 +620,14 @@ generator. -/
 theorem extendedVermaDegreeSpan_eq_eigenspace [HasUniqueDiv M] (n : ℕ) :
     extendedVermaDegreeSpan Φ hΦ hΦs a χ δ n = (Dv).eigenspace (δ - n) :=
   congrFun ((iSupIndep_eigenspace_extendedVermaModule.le_iff_eq_of_iSup_eq_top
-    iSup_extendedVermaDegreeSpan).1 extendedVermaDegreeSpan_le_eigenspace) n
+    iSup_extendedVermaDegreeSpan_eq_top).1 extendedVermaDegreeSpan_le_eigenspace) n
 
 /-- **The extended Verma module is the direct sum of the eigenspaces of `d`** for the values
 `δ - n` with `n ∈ ℕ`, if it is torsion-free as an abelian group, for example over a `ℚ`-algebra. -/
 theorem isInternal_eigenspace_extendedVermaModule [HasUniqueDiv M] :
     DirectSum.IsInternal fun n : ℕ ↦ (Dv).eigenspace (δ - n) :=
   DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top
-    iSupIndep_eigenspace_extendedVermaModule iSup_eigenspace_extendedVermaModule
+    iSupIndep_eigenspace_extendedVermaModule iSup_eigenspace_extendedVermaModule_eq_top
 
 /-- **The top eigenspace.** If the extended Verma module is torsion-free as an abelian group, for
 example over a `ℚ`-algebra, the eigenspace of `d` for `δ` is spanned by the products of constant
