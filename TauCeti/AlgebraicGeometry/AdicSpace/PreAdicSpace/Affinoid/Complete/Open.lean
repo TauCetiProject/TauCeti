@@ -280,17 +280,12 @@ noncomputable abbrev ofDiscrete :
 end OfDiscrete
 
 /-- An isomorphism `e : C₁.space ≅ C₂.space` between complete Hausdorff affinoid pre-adic spaces
-induces a ring isomorphism `C₂.Ring ≃+* C₁.Ring` on global sections. -/
+induces a ring isomorphism `C₂.Ring ≃+* C₁.Ring` on global sections: the specialisation of
+`TauCeti.ValuationSpectrum.presentationLimitRingEquivOfIso` to the underlying spectra. -/
 noncomputable def ringEquivOfIso {X Y : PreAdicSpace.{u}} (C₁ : CompleteAffinoidOpen X)
     (C₂ : CompleteAffinoidOpen Y) (e : C₁.space ≅ C₂.space) : C₂.Ring ≃+* C₁.Ring :=
-  RingEquiv.ofRingHom (presentationLimitHomPairHom C₂.pairOfDefinition C₁.pairOfDefinition
-      C₂.pair C₁.pair C₂.le_plus C₁.le_plus e.hom).toRingHom
-    (presentationLimitHomPairHom C₁.pairOfDefinition C₂.pairOfDefinition
-      C₁.pair C₂.pair C₁.le_plus C₂.le_plus e.inv).toRingHom
-    (by rw [← Pair.Hom.toRingHom_comp, ← presentationLimitHomPairHom_comp, e.hom_inv_id,
-      presentationLimitHomPairHom_id, Pair.Hom.toRingHom_id])
-    (by rw [← Pair.Hom.toRingHom_comp, ← presentationLimitHomPairHom_comp, e.inv_hom_id,
-      presentationLimitHomPairHom_id, Pair.Hom.toRingHom_id])
+  presentationLimitRingEquivOfIso C₂.pairOfDefinition C₂.pair.plus _ C₂.le_plus
+    C₁.pairOfDefinition C₁.pair.plus _ C₁.le_plus e
 
 /-- The underlying ring homomorphism of `ringEquivOfIso C₁ C₂ e` is the global-sections
 homomorphism induced by `e.hom`. -/
@@ -298,7 +293,8 @@ homomorphism induced by `e.hom`. -/
     (C₂ : CompleteAffinoidOpen Y) (e : C₁.space ≅ C₂.space) :
     (ringEquivOfIso C₁ C₂ e : C₂.Ring →+* C₁.Ring) =
       (presentationLimitHomPairHom C₂.pairOfDefinition C₁.pairOfDefinition
-        C₂.pair C₁.pair C₂.le_plus C₁.le_plus e.hom).toRingHom := by ext; rfl
+        C₂.pair C₁.pair C₂.le_plus C₁.le_plus e.hom).toRingHom := by
+  rw [ringEquivOfIso, coe_presentationLimitRingEquivOfIso, presentationLimitHomPairHom_toRingHom]
 
 section OfRationalLocalization
 
