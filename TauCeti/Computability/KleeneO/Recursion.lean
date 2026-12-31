@@ -35,8 +35,8 @@ oracle `Y : Set ℕ`, we prove:
   `b ∈ O^Y → StarLT Y x b → StarLT Y (add a x) (add a b)`;
 * ordinal addition for `a ∈ O^Y`:
   `Denotes Y a α → Denotes Y b β → Denotes Y (add a b) (α + β)`;
-* left cancellation for `a ∈ O^Y`: `y ∈ O^Y → add a x = add a y → x = y` and
-  `y ∈ O^Y → StarLT Y (add a x) (add a y) → StarLT Y x y`;
+* left cancellation for every `a : ℕ`: `add a y ∈ O^Y → add a x = add a y → x = y` and
+  `add a y ∈ O^Y → StarLT Y (add a x) (add a y) → StarLT Y x y`;
 * inversion for every positive `a ≥ 1`: `add a b ∈ O^Y ↔ a ∈ O^Y ∧ b ∈ O^Y`, and if
   `add a b` denotes `γ` then `b` denotes some `β ≤ γ` (with `add a b ∈ O^Y → b ∈ O^Y` holding
   for all `a : ℕ`).
@@ -740,17 +740,26 @@ theorem kleeneO_right_of_kleeneO_add {a b : ℕ} (hab : KleeneO Y (add a b)) : K
     exact (add_zero_left_spec hg).1 b rfl
   · exact ((kleeneO_add_iff ha).mp hab).2
 
-/-- **Left cancellation** of notation addition on `O^Y`: `add a x = add a y` implies `x = y`. -/
-theorem add_left_cancel_of_kleeneO {a x y : ℕ} (ha : KleeneO Y a) (hy : KleeneO Y y)
-    (h : add a x = add a y) : x = y :=
-  add_left_cancel_of_kleeneO_aux ha
-    (kleeneO_right_of_kleeneO_add (h ▸ kleeneO_add ha hy)) hy h
+/-- **Left cancellation** of notation addition: if `add a y ∈ O^Y`, then `add a x = add a y`
+implies `x = y` (for every `a : ℕ`, including `a = 0`). -/
+theorem add_left_cancel_of_kleeneO {a x y : ℕ} (hay : KleeneO Y (add a y))
+    (h : add a x = add a y) : x = y := by
+  rcases Nat.eq_zero_or_pos a with rfl | ha
+  · obtain ⟨γ, hg⟩ := kleeneO_iff.mp hay
+    exact (add_zero_left_spec hg).2.1 x y h rfl
+  · obtain ⟨haO, hyO⟩ := (kleeneO_add_iff ha).mp hay
+    exact add_left_cancel_of_kleeneO_aux haO ((kleeneO_add_iff ha).mp (h ▸ hay)).2 hyO h
 
-/-- **Left cancellation** for notation addition on `O^Y`: `add a x <* add a y` implies `x <* y`. -/
-theorem starLT_of_add_starLT_add {a x y : ℕ} (ha : KleeneO Y a) (hy : KleeneO Y y)
-    (h : StarLT Y (add a x) (add a y)) : StarLT Y x y :=
-  starLT_of_add_starLT_add_aux ha
-    (kleeneO_right_of_kleeneO_add (of_starLT (kleeneO_add ha hy) h)) hy h
+/-- **Left cancellation** for notation addition under `<*`: if `add a y ∈ O^Y`, then
+`add a x <* add a y` implies `x <* y` (for every `a : ℕ`, including `a = 0`). -/
+theorem starLT_of_add_starLT_add {a x y : ℕ} (hay : KleeneO Y (add a y))
+    (h : StarLT Y (add a x) (add a y)) : StarLT Y x y := by
+  rcases Nat.eq_zero_or_pos a with rfl | ha
+  · obtain ⟨γ, hg⟩ := kleeneO_iff.mp hay
+    exact (add_zero_left_spec hg).2.2 x y rfl h
+  · obtain ⟨haO, hyO⟩ := (kleeneO_add_iff ha).mp hay
+    exact starLT_of_add_starLT_add_aux haO
+      ((kleeneO_add_iff ha).mp (of_starLT hay h)).2 hyO h
 
 /-- If `a ∈ O^Y`, then `ordinalOf Y b ≤ ordinalOf Y (add a b)` for every code `b`. -/
 theorem ordinalOf_le_ordinalOf_add {a b : ℕ} (ha : KleeneO Y a) :
