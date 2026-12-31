@@ -25,7 +25,8 @@ the identity morphism is the case `smallEtaleBaseChangeId` of
 ## References
 
 * [Stacks Project, Remark 21.14.4 (08J6)](https://stacks.math.columbia.edu/tag/08J6), for the
-  pullback of cohomology along a morphism of sites.
+  identification `RΓ(X_ét, F) = RΓ(Y_ét, Rf_* F)`, through which the pullback of cohomology can also
+  be described (`CategoryTheory.Sheaf.H.pullback_eq_unit_comp`).
 -/
 
 public section

@@ -38,6 +38,8 @@ covered.
 * `ProbabilityTheory.IsLocalMartingale.add`, `ProbabilityTheory.IsLocalMartingale.sub`: sums and
   differences of processes which are locally càdlàg martingales, in the sense of
   `ProbabilityTheory.IsLocalMartingale`, are again of this kind.
+* `ProbabilityTheory.IsLocalMartingale.stopIndicator`: if `X` is of this kind and `τ` is a stopping
+  time, then `1_{τ > ⊥} X^τ` is of this kind.
 * `MeasureTheory.IsStronglyProgressive.locally_martingale_stopIndicator` and
   `MeasureTheory.IsStronglyProgressive.locally_martingale_stoppedProcess`: a strongly progressive
   local martingale with almost surely right-continuous paths, stopped at any stopping time, is a
@@ -153,6 +155,13 @@ protected theorem sub (hX : IsLocalMartingale X ℱ P) (hY : IsLocalMartingale Y
     IsLocalMartingale (X - Y) ℱ P := by
   simpa only [sub_eq_add_neg] using hX.add hY.neg
 
+/-- If `X` is locally a càdlàg martingale and `τ` is a stopping time, then `1_{τ > ⊥} X^τ` is
+locally a càdlàg martingale. No usual conditions are needed. -/
+protected theorem stopIndicator (hX : IsLocalMartingale X ℱ P) {τ : Ω → WithTop ι}
+    (hτ : IsStoppingTime ℱ τ) : IsLocalMartingale (stopIndicator τ X) ℱ P :=
+  isLocalMartingale_iff.2 <| isStable_iff_stopIndicator.1
+    ℱ.isStable_martingale_isCadlag.locally X (isLocalMartingale_iff.1 hX) τ hτ
+
 end ProbabilityTheory.IsLocalMartingale
 
 namespace MeasureTheory.IsStronglyProgressive
@@ -188,11 +197,10 @@ theorem locally_martingale_stoppedProcess (hp : IsStronglyProgressive ℱ X)
     {τ : Ω → WithTop ι} (hτ : IsStoppingTime ℱ τ) :
     Locally (fun Y ↦ Martingale Y ℱ P) ℱ (MeasureTheory.stoppedProcess X τ) P := by
   have hreg := (hp.locally_iff_locally_isStronglyProgressive_ae_isRightContinuous hc _).1 hM
-  refine ⟨hreg.localSeq, hreg.isLocalizingSequence_localSeq, fun n ↦ ?_⟩
-  have hn := hreg.stoppedProcess_localSeq n
-  rw [stoppedProcess_indicator_comm', stoppedProcess_stoppedProcess, inf_comm,
-    ← stoppedProcess_stoppedProcess, ← stoppedProcess_indicator_comm',
-    ← stoppedProcess_indicator_comm']
+  refine locally_iff_stopIndicator.2
+    ⟨hreg.localSeq, hreg.isLocalizingSequence_localSeq, fun n ↦ ?_⟩
+  have hn := hreg.stopIndicator_localSeq n
+  rw [stopIndicator_stoppedProcess]
   exact hn.1.stoppedProcess_of_sigmaFiniteFiltration hn.2.1 hn.2.2 hτ
 
 end LinearOrder

@@ -207,7 +207,8 @@ theorem eq_stableMacdonaldJ
     apply add_right_cancel (b := (1 - a) • stableMacdonaldP q t lam)
     rw [this, stableMacdonaldJ_def, ← add_smul, add_sub_cancel, one_smul]
   refine eq_stableMacdonaldP (c := ∑ i ∈ range n, (q ^ (ofPartition lam).rowLen i - 1) *
-    (↑t⁻¹ : R) ^ (i + 1)) hsep ?_ (fun μ ↦ not_imp_comm.mp ?_) ?_
+    (↑t⁻¹ : R) ^ (i + 1)) (fun ν hν ↦ sub_ne_zero.1 (hsep ν hν).ne_zero) ?_
+    (fun μ ↦ not_imp_comm.mp ?_) ?_
   · simp [hf, stableMsymmBasis_repr_stableMacdonaldP_self hsep, a]
   · intro hm
     simp [hdom μ hm, stableMsymmBasis_repr_stableMacdonaldP_eq_zero q t hm]
