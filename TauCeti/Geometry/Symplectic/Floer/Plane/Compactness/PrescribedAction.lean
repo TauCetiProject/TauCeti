@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Asymptotic
 public import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Plane.End.Lift
-import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Symplectic.Floer.Compactness.NoBubbling.Subsequence
 import TauCeti.Geometry.Symplectic.Floer.ExponentialDecay
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Regularity
+import TauCeti.Geometry.Symplectic.Floer.Plane.End.Data
 import TauCeti.Topology.MetricSpace.Pseudo.Basic
 
 /-!
@@ -44,10 +45,19 @@ continuation neck.
 * `TauCeti.SymplecticForm.mem_floerPlanes_perturbation_negative`: the planes of the negative PSS
   plane, in terms of the action of its own Hamiltonian.
 * `TauCeti.SymplecticForm.contDiff_of_mem_floerPlanes`: Floer planes are as regular as the data.
+* In the same namespace,
+  `eq_perturbation_and_isComplexLinearMap_and_setLIntegral_ne_top_of_mem_floerPlanes`: far out on
+  the end a Floer plane solves the Floer equation of the positive PSS plane, with finite energy.
 * In the same namespace, `exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_of_floer_plane`:
   a finite-energy solution in `B` converges to an orbit exponentially fast in `C¹`, and in action.
+* In the same namespace, `isFloerHalfCylinder_comp_realChart_of_mem_floerPlanes`: read in the end
+  lift, a Floer plane is a Floer half-cylinder.
 * In the same namespace, `hamiltonianAction_comp_realChart_mem_Icc_of_mem_floerPlanes`: the action
   window.
+* In the same namespace, `exists_mem_floerPlanes_of_tendstoLocallyUniformly`: if Floer planes for
+  data with the same end converge in `C¹`, locally uniformly on the plane, to a solution in `B` for
+  one of the data, of energy at most `E`, then the actions of the limit along the end tend to some
+  `b ∈ [a - E, a]`.
 * `TauCeti.SymplecticForm.exists_subseq_tendstoLocallyUniformly_fderiv_floerPlanes`: compactness up
   to breaking at the end.
 
@@ -176,7 +186,7 @@ theorem mem_floerPlanes_perturbation_negative (hH : Periodic H 1) :
       (periodic_comp_realChart_cylindricalEndLift negative u s)]
     congr 1
     funext t
-    simp [TauCeti.Complex.realChart_apply, cylindricalEndLift_negative, ← map_neg]
+    simp [← realChart_negative_cylindricalEndLift_neg]
   rw [mem_floerPlanes, ← tendsto_comp_neg_atBot_iff]
   simp only [h, tendsto_neg_iff]
 
@@ -197,23 +207,9 @@ theorem floerPlanes_max_zero :
   rw [mem_floerPlanes, mem_floerPlanes, ENNReal.ofReal_max, ENNReal.ofReal_zero,
     max_eq_left zero_le]
 
-/-- **Solutions of the Floer equation on the plane are as regular as the data.** If `J(z, x)` is of
-class `C^ℓ` and the perturbation of class `C^{ℓ + 1}`, `ℓ ≤ ∞`, then every `C¹` solution is of class
-`C^ℓ`. This is elliptic regularity,
-`TauCeti.SymplecticForm.contDiffOn_of_isComplexLinearMap_perturbedFDeriv`. -/
-private theorem contDiff_of_floer_plane {ℓ : ℕ∞} {Ks Kt : ℝ × ℝ → V → ℝ}
-    (hKs : ContDiff ℝ (ℓ + 1) (uncurry Ks)) (hKt : ContDiff ℝ (ℓ + 1) (uncurry Kt))
-    (hJ : ContDiff ℝ ℓ
-      (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
-    (hu : ContDiff ℝ 1 u)
-    (hfl : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
-      (ω.perturbedFDeriv Ks Kt u z : ℝ × ℝ →ₗ[ℝ] V)) : ContDiff ℝ ℓ u :=
-  contDiffOn_univ.1 (ω.contDiffOn_of_isComplexLinearMap_perturbedFDeriv isOpen_univ isOpen_univ
-    hJ.contDiffOn hKs.contDiffOn hKt.contDiffOn (fun _ _ ↦ mem_univ _) hu.contDiffOn
-    fun z _ ↦ hfl z)
-
 /-- **Floer planes are as regular as the data.** If `J(z, x)` is of class `C^ℓ` and the perturbation
-of class `C^{ℓ + 1}`, `ℓ ≤ ∞`, then every Floer plane is of class `C^ℓ`. -/
+of class `C^{ℓ + 1}`, `ℓ ≤ ∞`, then every Floer plane is of class `C^ℓ`. This is elliptic
+regularity, `TauCeti.SymplecticForm.contDiff_of_isComplexLinearMap_perturbedFDeriv`. -/
 theorem contDiff_of_mem_floerPlanes {ℓ : ℕ∞}
     (hKs : ContDiff ℝ (ℓ + 1) (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1))
     (hKt : ContDiff ℝ (ℓ + 1)
@@ -221,7 +217,7 @@ theorem contDiff_of_mem_floerPlanes {ℓ : ℕ∞}
     (hJ : ContDiff ℝ ℓ
       (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
     (hu : u ∈ ω.floerPlanes K J H B E a) : ContDiff ℝ ℓ u :=
-  contDiff_of_floer_plane hKs hKt hJ (contDiff_one_of_mem_floerPlanes hu)
+  ω.contDiff_of_isComplexLinearMap_perturbedFDeriv hJ hKs hKt (contDiff_one_of_mem_floerPlanes hu)
     (isComplexLinearMap_of_mem_floerPlanes hu)
 
 /-! ### The end of a solution -/
@@ -283,6 +279,82 @@ theorem isComplexLinearMap_perturbedFDeriv_comp_realChart_of_mem_floerPlanes
         (u ∘ realChart positive.cylindricalEndLift) ζ : ℝ × ℝ →ₗ[ℝ] V) :=
   isComplexLinearMap_comp_realChart_of_floer_plane hKH hH hHd hJeq
     (contDiff_one_of_mem_floerPlanes hu) (isComplexLinearMap_of_mem_floerPlanes hu) hζ
+
+/-- **A Floer plane far out on the end.** Let `K` be equal to `H(t) dt` beyond the height `T₀` of
+the end. On the part `‖w‖ > exp (2π max T₀ 2)` of the plane, `K` is the perturbation of the positive
+PSS plane of `H`. So there a Floer plane for `K` solves the Floer equation of that PSS plane, with
+finite energy. -/
+theorem eq_perturbation_and_isComplexLinearMap_and_setLIntegral_ne_top_of_mem_floerPlanes
+    (hKH : ∀ w x, w ≠ 0 → T₀ ≤ (positive.endCoord w).re →
+      K w x = H (positive.endCoord w).im x • positive.endAngularForm w)
+    (hu : u ∈ ω.floerPlanes K J H B E a) :
+    (∀ z, Real.exp (2 * Real.pi * max T₀ 2) < ‖Complex.equivRealProdCLM.symm z‖ →
+      K (Complex.equivRealProdCLM.symm z) =
+        positive.perturbation H (Complex.equivRealProdCLM.symm z)) ∧
+    (∀ z, Real.exp (2 * Real.pi * max T₀ 2) < ‖Complex.equivRealProdCLM.symm z‖ →
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
+        (ω.perturbedFDeriv
+          (fun z x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u z :
+            ℝ × ℝ →ₗ[ℝ] V)) ∧
+    ∫⁻ z in {z | Real.exp (2 * Real.pi * max T₀ 2) < ‖Complex.equivRealProdCLM.symm z‖},
+      ENNReal.ofReal (ω.floerEnergyDensity
+        (fun z x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
+        u z) ≠ ⊤ := by
+  have hK (z : ℝ × ℝ)
+      (hz : Real.exp (2 * Real.pi * max T₀ 2) < ‖Complex.equivRealProdCLM.symm z‖) :
+      K (Complex.equivRealProdCLM.symm z) =
+        positive.perturbation H (Complex.equivRealProdCLM.symm z) :=
+    positive.eq_perturbation_of_exp_le_norm (T₀ := T₀) (by simpa using hKH) le_rfl hz.le
+  refine ⟨hK, fun z hz ↦ ?_, ?_⟩
+  · rw [ω.perturbedFDeriv_congr u
+      (Ks' := fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+      (Kt' := fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
+      (by simp only [hK z hz]) (by simp only [hK z hz])]
+    exact isComplexLinearMap_of_mem_floerPlanes hu z
+  · rw [setLIntegral_congr_fun (measurableSet_lt measurable_const (by fun_prop)) fun z hz ↦
+      congrArg ENNReal.ofReal (ω.floerEnergyDensity_congr_perturbation u
+        (Ks' := fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+        (Kt' := fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
+        (by simp only [hK z hz]) (by simp only [hK z hz]))]
+    exact ne_top_of_le_ne_top ENNReal.ofReal_ne_top ((setLIntegral_le_lintegral _ _).trans
+      (lintegral_floerEnergyDensity_le_of_mem_floerPlanes hu))
+
+/-- **The end of a Floer plane is a Floer half-cylinder.** Let `K` be equal to `H(t) dt` beyond the
+height `T₀` of the end, for a `1`-periodic Hamiltonian `H`, let the perturbation and `J(z, x)` be
+smooth, and suppose that beyond `T₀` the structures `J(z, x)` read in the end lift `φ` are
+`J_e(t, x)`. If the loops of a Floer plane `u` in `B`, of energy at most `E`, converge uniformly to
+`y` along the end, then `u ∘ φ` is a Floer half-cylinder in `B` for `(H, J_e)` on `s > T₀`, of
+energy at most `E` and with end `y`. -/
+theorem isFloerHalfCylinder_comp_realChart_of_mem_floerPlanes
+    (hKH : ∀ w x, w ≠ 0 → T₀ ≤ (positive.endCoord w).re →
+      K w x = H (positive.endCoord w).im x • positive.endAngularForm w)
+    (hH : Periodic H 1) {Je : ℝ → V → AlmostComplexStructure V}
+    (hJeq : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (realChart positive.cylindricalEndLift ζ) = Je ζ.2)
+    (hKs : ContDiff ℝ (⊤ : ℕ∞) (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1))
+    (hKt : ContDiff ℝ (⊤ : ℕ∞)
+      (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I))
+    (hJ : ContDiff ℝ (⊤ : ℕ∞)
+      (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
+    (hu : u ∈ ω.floerPlanes K J H B E a) {y : ℝ → V}
+    (huy : TendstoUniformly (fun s t ↦ (u ∘ realChart positive.cylindricalEndLift) (s, t)) y
+      atTop) :
+    ω.IsFloerHalfCylinder H Je B E T₀ y (u ∘ realChart positive.cylindricalEndLift) := by
+  have hHs : ContDiff ℝ 1 (uncurry H) :=
+    contDiff_uncurry_of_forall_eq_smul_endAngularForm (p := positive) (T₀ := T₀)
+      (by simpa using hKH) hH (hKs.of_le (by simp)) (hKt.of_le (by simp))
+  have hHd (t : ℝ) : Differentiable ℝ (H t) :=
+    (hHs.differentiable one_ne_zero).comp (differentiable_const t |>.prodMk differentiable_id)
+  exact ⟨⟨((contDiff_of_mem_floerPlanes (hKs.of_le (by simp)) (hKt.of_le (by simp)) hJ hu).comp
+      (contDiff_realChart positive.contDiff_cylindricalEndLift)).contDiffOn,
+    fun s _ ↦ periodic_comp_realChart_cylindricalEndLift positive u s,
+    fun _ _ _ ↦ apply_mem_of_mem_floerPlanes hu _,
+    fun z hz ↦ isComplexLinearMap_perturbedFDeriv_comp_realChart_of_mem_floerPlanes hKH hH hHd hJeq
+      hu (le_of_lt hz.1),
+    (setLIntegral_floerEnergyDensity_comp_realChart_le hKH hH hHd
+      (contDiff_one_of_mem_floerPlanes hu)).trans
+        (lintegral_floerEnergyDensity_le_of_mem_floerPlanes hu)⟩, huy⟩
 
 /-- **The actions on the end of a Floer plane.** Let `K` be equal to `H(t) dt` beyond the height
 `T₀` of the end, for a `1`-periodic `C¹` Hamiltonian `H`, and suppose that there the structures
@@ -366,18 +438,14 @@ theorem exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_of_floer_plane
             (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (y t))‖ ≤
               C * Real.exp (-(κ * s)) := by
   have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
-  have hHs := contDiff_uncurry_of_forall_eq_smul_endAngularForm (p := positive) (T₀ := T₀)
-    (by simpa using hKH) hH (hKs.of_le (hle (n := 3))) (hKt.of_le (hle (n := 3)))
+  obtain ⟨hHs, hJe, hJeper⟩ := contDiff_and_periodic_endData hKH hH hJeq (hKs.of_le (hle (n := 3)))
+    (hKt.of_le (hle (n := 3))) (hJ.of_le (hle (n := 2)))
   have hHd (t : ℝ) : Differentiable ℝ (H t) :=
     (hHs.differentiable (by norm_num)).comp (differentiable_const t |>.prodMk differentiable_id)
-  have hJe : ContDiff ℝ 2 fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap :=
-    contDiff_uncurry_endStructure_of_eq (fun ζ hζ ↦ hJeq ζ hζ.le) (hJ.of_le (hle (n := 2)))
-  have hJeper : Periodic Je 1 :=
-    periodic_of_forall_comp_eq (realChart_cylindricalEndLift_add_one positive T₀)
-      fun t ↦ hJeq (T₀, t) le_rfl
   -- Read in the end lift, `u` is a Floer half-cylinder of finite energy.
-  have hvs := ((contDiff_of_floer_plane (hKs.of_le (by simp)) (hKt.of_le (by simp)) hJ hu hfl).comp
-    (contDiff_realChart positive.contDiff_cylindricalEndLift)).contDiffOn (s := Ioi T₀ ×ˢ univ)
+  have hvs := ((ω.contDiff_of_isComplexLinearMap_perturbedFDeriv hJ (hKs.of_le (by simp))
+    (hKt.of_le (by simp)) hu hfl).comp
+      (contDiff_realChart positive.contDiff_cylindricalEndLift)).contDiffOn (s := Ioi T₀ ×ˢ univ)
   have hvfl (ζ : ℝ × ℝ) (hζ : T₀ ≤ ζ.1) :=
     isComplexLinearMap_comp_realChart_of_floer_plane hKH hH hHd hJeq hu hfl hζ
   have hvE := setLIntegral_floerEnergyDensity_comp_realChart_le (ω := ω) hKH hH hHd hu
@@ -436,6 +504,65 @@ theorem exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_of_mem_floerPl
   exact ⟨y, hyper, hy, hyB,
     tendsto_nhds_unique hA (tendsto_hamiltonianAction_of_mem_floerPlanes hu), hexp⟩
 
+/-- **The action at the end of a limit of Floer planes.** Let `(K_c, J_c)` be data indexed by a set
+of `c`, with the same end: every `K_c` is equal to `H(t) dt` beyond the height `T₀` of the end, for
+a `1`-periodic Hamiltonian `H`, and beyond `T₀` the structures `J_c(z, x)` read in the end lift are
+`J_e(t, x)`, tamed by `ω` for `x` in the compact set `B`. Let every perturbation `K_c` and every
+`J_c` be smooth. Suppose that the suspended Hamiltonian vector field of `H` is globally Lipschitz,
+so that its evolution is defined, and that every `1`-periodic orbit of `H` in `B` is nondegenerate.
+
+Let `u_n` be Floer planes in `B` for the data at `c_n`, with energy at most `E`, `E ≥ 0`, whose
+actions along the end tend to `a`. If they converge in `C¹`, locally uniformly on the plane, to a
+solution `v` in `B` of the Floer equation for one of the data `(K_c, J_c)`, of energy at most `E`,
+then the actions of `v` along the end tend to some `b ∈ [a - E, a]`. -/
+theorem exists_mem_floerPlanes_of_tendstoLocallyUniformly {Q : Type*}
+    {K : Q → ℂ → V → ℂ →L[ℝ] ℝ} {J : Q → ℝ × ℝ → V → AlmostComplexStructure V}
+    (hKH : ∀ c w x, w ≠ 0 → T₀ ≤ (positive.endCoord w).re →
+      K c w x = H (positive.endCoord w).im x • positive.endAngularForm w)
+    (hH : Periodic H 1) (hB : IsCompact B) (hJet : ∀ t, ∀ x ∈ B, ω.Tames (Je t x))
+    (hJeq : ∀ c, ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J c (realChart positive.cylindricalEndLift ζ) = Je ζ.2)
+    {L : ℝ≥0} (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
+    (hnd : ∀ y : ℝ → V, Periodic y 1 →
+      (∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) → (∀ t, y t ∈ B) →
+      IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hL 0 1) (y 0))
+    (hKs : ∀ c, ContDiff ℝ (⊤ : ℕ∞) (uncurry fun z x ↦ K c (Complex.equivRealProdCLM.symm z) x 1))
+    (hKt : ∀ c, ContDiff ℝ (⊤ : ℕ∞)
+      (uncurry fun z x ↦ K c (Complex.equivRealProdCLM.symm z) x Complex.I))
+    (hJ : ∀ c, ContDiff ℝ (⊤ : ℕ∞)
+      (fun p : (ℝ × ℝ) × V ↦ (J c p.1 p.2).toLinearMap.toContinuousLinearMap))
+    (hE₀ : 0 ≤ E) {c : ℕ → Q} {u : ℕ → ℝ × ℝ → V}
+    (hu : ∀ n, u n ∈ ω.floerPlanes (K (c n)) (J (c n)) H B E a) {c₀ : Q} {v : ℝ × ℝ → V}
+    (hv : ContDiff ℝ 1 v) (hvB : ∀ z, v z ∈ B)
+    (hvfl : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J c₀ z (v z))
+      (ω.perturbedFDeriv (fun z x ↦ K c₀ (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K c₀ (Complex.equivRealProdCLM.symm z) x Complex.I) v z : ℝ × ℝ →ₗ[ℝ] V))
+    (hvE : ∫⁻ z, ENNReal.ofReal (ω.floerEnergyDensity
+      (fun z x ↦ K c₀ (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ K c₀ (Complex.equivRealProdCLM.symm z) x Complex.I) v z) ≤ ENNReal.ofReal E)
+    (hconv : TendstoLocallyUniformly u v atTop)
+    (hdconv : TendstoLocallyUniformly (fun n ↦ fderiv ℝ (u n)) (fderiv ℝ v) atTop) :
+    ∃ b ∈ Icc (a - E) a, v ∈ ω.floerPlanes (K c₀) (J c₀) H B E b := by
+  have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
+  have hHs := contDiff_uncurry_of_forall_eq_smul_endAngularForm (p := positive) (T₀ := T₀)
+    (by simpa using hKH c₀) hH ((hKs c₀).of_le (hle (n := 1))) ((hKt c₀).of_le (hle (n := 1)))
+  obtain ⟨y, -, -, -, hyA, -⟩ :=
+    exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_of_floer_plane (hKH c₀) hH hB hJet
+      (hJeq c₀) hL hnd (hKs c₀) (hKt c₀) (hJ c₀) hv hvB hvfl
+      (ne_top_of_le_ne_top ENNReal.ofReal_ne_top hvE)
+  refine ⟨_, ?_, mem_floerPlanes.2 ⟨hv, hvB, hvfl, hvE, hyA⟩⟩
+  -- At every height the action of the loop of `v` is the limit of those of the `u_n`.
+  refine isClosed_Icc.mem_of_tendsto hyA ((eventually_gt_atTop T₀).mono fun s hs ↦ ?_)
+  refine isClosed_Icc.mem_of_tendsto
+    (ω.tendsto_comp_and_tendsto_hamiltonianAction_of_tendstoLocallyUniformlyOn hHs.continuous
+      isOpen_univ hv.contDiffOn
+      (.of_forall fun n ↦ (contDiff_one_of_mem_floerPlanes (hu n)).contDiffOn)
+      (tendstoLocallyUniformlyOn_univ.2 hconv) (tendstoLocallyUniformlyOn_univ.2 hdconv)
+      isOpen_univ (contDiff_realChart positive.contDiff_cylindricalEndLift).contDiffOn
+      (mapsTo_univ _ _) (s := s) fun _ _ ↦ mem_univ _).2 (.of_forall fun n ↦ ?_)
+  exact hamiltonianAction_comp_realChart_mem_Icc_of_mem_floerPlanes (hKH _) hH hHs hJet (hJeq _)
+    hE₀ (hu n) (contDiff_of_mem_floerPlanes (ℓ := 2) ((hKs _).of_le (by simp))
+      ((hKt _).of_le (by simp)) ((hJ _).of_le (hle (n := 2))) (hu n)) hs
+
 /-- **Compactness of Floer planes, up to breaking at the end.** Let `K` be equal to `H(t) dt` beyond
 the height `T₀` of the end, for a `1`-periodic Hamiltonian `H`, and let the perturbation and
 `J(z, x)` be smooth, with `J(z, x)` tamed by `ω` for `x` in a compact set `B`. Suppose that beyond
@@ -466,10 +593,6 @@ theorem exists_subseq_tendstoLocallyUniformly_fderiv_floerPlanes
       TendstoLocallyUniformly (fun n ↦ u (φ n)) v atTop ∧
       TendstoLocallyUniformly (fun n ↦ fderiv ℝ (u (φ n))) (fderiv ℝ v) atTop := by
   have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
-  have hHs := contDiff_uncurry_of_forall_eq_smul_endAngularForm (p := positive) (T₀ := T₀)
-    (by simpa using hKH) hH (hKs.of_le (hle (n := 1))) (hKt.of_le (hle (n := 1)))
-  have hJet (t : ℝ) (x : V) (hx : x ∈ B) : ω.Tames (Je t x) := by
-    simpa only [hJeq (T₀, t) le_rfl] using hJt (realChart positive.cylindricalEndLift (T₀, t)) x hx
   have huE (n : ℕ) := lintegral_floerEnergyDensity_le_of_mem_floerPlanes (hu n)
   obtain ⟨φ, v, hφ, hv, hvB, hvfl, hvE, hconv, hdconv⟩ :=
     ω.exists_subseq_tendstoLocallyUniformlyOn_fderiv_of_setLIntegral_floerEnergyDensity_le
@@ -478,29 +601,18 @@ theorem exists_subseq_tendstoLocallyUniformly_fderiv_floerPlanes
       (fun n z _ ↦ apply_mem_of_mem_floerPlanes (hu n) z)
       (fun n z _ ↦ isComplexLinearMap_of_mem_floerPlanes (hu n) z)
       fun C _ _ ↦ ⟨E, fun n ↦ (setLIntegral_le_lintegral _ _).trans (huE n)⟩
-  have hv₁ := (contDiffOn_univ.1 hv).of_le (hle (n := 1))
-  -- The energy is lower semicontinuous, so the limit has finite energy and converges to an orbit.
+  -- The energy is lower semicontinuous.
   replace hvE := (hvE univ subset_rfl MeasurableSet.univ).trans
     (liminf_le_of_frequently_le' (.of_forall fun n ↦ by simpa using huE (φ n)))
   rw [setLIntegral_univ] at hvE
-  obtain ⟨y, -, -, -, hyA, -⟩ :=
-    exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_of_floer_plane hKH hH hB hJet hJeq hL
-      hnd hKs hKt hJ hv₁ (fun z ↦ hvB (mem_univ z)) (fun z ↦ hvfl z (mem_univ z))
-      (ne_top_of_le_ne_top ENNReal.ofReal_ne_top hvE)
-  refine ⟨φ, hφ, _, ?_, v, mem_floerPlanes.2 ⟨hv₁, fun z ↦ hvB (mem_univ z),
-    fun z ↦ hvfl z (mem_univ z), hvE, hyA⟩, tendstoLocallyUniformlyOn_univ.1 hconv,
-    tendstoLocallyUniformlyOn_univ.1 hdconv⟩
-  -- At every height the action of the loop of `v` is the limit of those of the `u_n`.
-  refine isClosed_Icc.mem_of_tendsto hyA ((eventually_gt_atTop T₀).mono fun s hs ↦ ?_)
-  refine isClosed_Icc.mem_of_tendsto
-    (ω.tendsto_comp_and_tendsto_hamiltonianAction_of_tendstoLocallyUniformlyOn hHs.continuous
-      isOpen_univ hv₁.contDiffOn
-      (.of_forall fun n ↦ (contDiff_one_of_mem_floerPlanes (hu (φ n))).contDiffOn) hconv hdconv
-      isOpen_univ (contDiff_realChart positive.contDiff_cylindricalEndLift).contDiffOn
-      (mapsTo_univ _ _) (s := s) fun _ _ ↦ mem_univ _).2 (.of_forall fun n ↦ ?_)
-  exact hamiltonianAction_comp_realChart_mem_Icc_of_mem_floerPlanes hKH hH hHs hJet hJeq hE₀
-    (hu (φ n)) (contDiff_of_mem_floerPlanes (ℓ := 2) (hKs.of_le (by simp)) (hKt.of_le (by simp))
-      (hJ.of_le (hle (n := 2))) (hu (φ n))) hs
+  rw [tendstoLocallyUniformlyOn_univ] at hconv hdconv
+  obtain ⟨b, hb, hvb⟩ := exists_mem_floerPlanes_of_tendstoLocallyUniformly
+    (K := fun _ : Unit ↦ K) (J := fun _ ↦ J) (fun _ ↦ hKH) hH hB
+    (fun t x hx ↦ ω.tames_endStructure_of_eq (fun z ↦ hJt z x hx) hJeq t) (fun _ ↦ hJeq) hL hnd
+    (fun _ ↦ hKs) (fun _ ↦ hKt) (fun _ ↦ hJ) hE₀ (c := fun _ ↦ ()) (fun n ↦ hu (φ n)) (c₀ := ())
+    ((contDiffOn_univ.1 hv).of_le (hle (n := 1))) (fun z ↦ hvB (mem_univ z))
+    (fun z ↦ hvfl z (mem_univ z)) hvE hconv hdconv
+  exact ⟨φ, hφ, b, hb, v, hvb, hconv, hdconv⟩
 
 end SymplecticForm
 

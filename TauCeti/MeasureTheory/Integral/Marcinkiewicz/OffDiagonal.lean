@@ -37,8 +37,9 @@ argument below. Typical applications are the Hardy–Littlewood–Sobolev inequa
 
 The operator `T` need not act on all measurable functions: the hypotheses concern a class `P` of
 functions that contains the truncations `v 1_S` of the given `v`. This may be the class of all
-a.e. measurable functions, or `L^{p₀} ∩ L^{p₁}`, the case treated further in
-`TauCeti.MeasureTheory.Integral.Marcinkiewicz.Intersection`.
+a.e. measurable functions, or `L^{p₀} ∩ L^{p₁}` or `L^{p₀} + L^{p₁}`, the cases treated further in
+`TauCeti.MeasureTheory.Integral.Marcinkiewicz.Intersection` and
+`TauCeti.MeasureTheory.Integral.Marcinkiewicz.Sum`.
 
 ## The argument
 

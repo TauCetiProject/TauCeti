@@ -71,7 +71,8 @@ def meshNode (t₀ : ℝ) (h : ℕ → ℝ) (n : ℕ) : ℝ := t₀ + ∑ i ∈ 
 theorem meshNode_def (t₀ : ℝ) (h : ℕ → ℝ) (n : ℕ) :
     meshNode t₀ h n = t₀ + ∑ i ∈ range n, h i := (rfl)
 
-/-- The distance from the first node to the `n`-th node is the sum of the first `n` steps. -/
+/-- The signed displacement from the first node to the `n`-th node is the sum of the first `n`
+steps, which may have any sign. -/
 theorem meshNode_sub_self (t₀ : ℝ) (h : ℕ → ℝ) (n : ℕ) :
     meshNode t₀ h n - t₀ = ∑ i ∈ range n, h i := by
   rw [meshNode_def, add_sub_cancel_left]

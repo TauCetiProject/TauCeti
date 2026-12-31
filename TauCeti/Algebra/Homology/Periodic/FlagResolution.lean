@@ -131,14 +131,10 @@ private lemma exists_extensionProductIter_isIso_Qh_map (k : ℕ) :
     -- homology of `X`, with zero differential.
     have (i : ZMod n) : Projective (X.homology i) :=
       projective_iff_hasProjectiveDimensionLT_one.mpr (hX i)
-    let e (i : ZMod n) : X.homology i ⟶ X.cycles i := Projective.factorThru (𝟙 _) (X.homologyπ i)
-    have := X.quasiIso_fromGraded e fun i ↦ by
-      rw [Projective.factorThru_comp]
-      infer_instance
-    refine ⟨_, (HomotopyCategory.quotient C _).map (X.fromGraded e),
-      ⟨graded _ fun i ↦ X.homology i, fun i ↦ inferInstanceAs (Projective (X.homology i)),
+    refine ⟨_, (HomotopyCategory.quotient C _).map X.fromHomologyComplex,
+      ⟨X.homologyComplex, fun i ↦ inferInstanceAs (Projective (X.homology i)),
         fun _ _ ↦ rfl, ⟨Iso.refl _⟩⟩, ?_⟩
-    have : IsIso ((DerivedCategory.Q C n).map (X.fromGraded e)) := inferInstance
+    have : IsIso ((DerivedCategory.Q C n).map X.fromHomologyComplex) := inferInstance
     rwa [← DerivedCategory.quotient_comp_Qh, Functor.comp_map] at this
   | succ k ih =>
     intro X hX

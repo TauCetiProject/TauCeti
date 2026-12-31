@@ -10,7 +10,10 @@ public import Mathlib.FieldTheory.Relrank
 public import TauCeti.FieldTheory.Galois.FixedField
 
 import TauCeti.FieldTheory.Galois.Basic
+import TauCeti.FieldTheory.Galois.IsGaloisGroup
 import TauCeti.FieldTheory.Normal.Embeddings
+import TauCeti.GroupTheory.GroupAction.Orbit.Finset
+import TauCeti.RingTheory.Invariant.Basic
 
 /-!
 # Fixed fields of subgroups of finite index
@@ -45,6 +48,8 @@ of moduli are shown to be finite over `ℚ`: the stabilizer of an object in a fi
   minimal polynomial.
 * `IntermediateField.natDegree_minpoly_fixedField_eq_index_stabilizer`: the degree of `x` over
   `M^U` is the index of its stabilizer in `U`.
+* `IntermediateField.natDegree_minpoly_eq_index_stabilizer`: in a Galois extension `M / K`, the
+  degree of `x` over `K` is the index of its stabilizer in `Gal(M/K)`.
 * `IntermediateField.isSeparable_fixedField_of_isIntegral`: every element integral over `M^U` is
   separable over it.
 * `IntermediateField.isGalois_fixedField_of_isAlgebraic`: if `M` is algebraic over `M^U` (in
@@ -105,39 +110,13 @@ private theorem orbit_subset_rootSet_minpoly (hx : IsIntegral (fixedField U) x) 
   rintro _ ⟨u, rfl⟩
   exact mem_rootSet.mpr ⟨minpoly.ne_zero hx, aeval_smul_eq_zero U (minpoly.aeval _ x) u⟩
 
--- The product of `X - y` over a finite `U`-orbit is fixed by `U`, so it has a monic lift to
--- `fixedField U` of the same degree.
-private theorem exists_monic_map_eq_prod_orbit (hx : (orbit U x).Finite) :
-    ∃ q : (fixedField U)[X], q.map (algebraMap (fixedField U) M) = ∏ y ∈ hx.toFinset, (X - C y) ∧
-      q.Monic := by
-  classical
-  set s := hx.toFinset
-  have hs : ∀ y, y ∈ s ↔ y ∈ orbit U x := fun y ↦ Set.Finite.mem_toFinset hx
-  have hinv (u : U) : (∏ y ∈ s, (X - C y)).map (MulSemiringAction.toRingHom U M u) =
-      ∏ y ∈ s, (X - C y) := by
-    rw [Polynomial.map_prod]
-    simp_rw [Polynomial.map_sub, map_X, map_C, MulSemiringAction.toRingHom_apply]
-    refine Finset.prod_nbij' (u • ·) (u⁻¹ • ·) (fun y hy ↦ ?_) (fun y hy ↦ ?_)
-      (fun y _ ↦ inv_smul_smul u y) (fun y _ ↦ smul_inv_smul u y) fun y _ ↦ rfl
-    · exact (hs _).mpr (mem_orbit_of_mem_orbit (α := M) u ((hs y).mp hy))
-    · exact (hs _).mpr (mem_orbit_of_mem_orbit (α := M) u⁻¹ ((hs y).mp hy))
-  have hlifts : ∏ y ∈ s, (X - C y) ∈ lifts (algebraMap (fixedField U) M) := by
-    refine (lifts_iff_coeff_lifts _).mpr fun n ↦
-      ⟨⟨(∏ y ∈ s, (X - C y)).coeff n, (mem_fixedField_iff _ _).mpr fun u hu ↦ ?_⟩, rfl⟩
-    simpa [coeff_map] using congrArg (fun p : M[X] ↦ p.coeff n) (hinv ⟨u, hu⟩)
-  obtain ⟨q, hq, -, hmonic⟩ := lifts_and_natDegree_eq_and_monic hlifts
-    (monic_prod_of_monic _ _ fun y _ ↦ monic_X_sub_C y)
-  exact ⟨q, hq, hmonic⟩
-
 /-- **An element with a finite orbit is integral over the fixed field**: it is a root of the
 product of `X - y` over its orbit, whose coefficients are fixed by `U`. -/
 theorem isIntegral_fixedField_of_finite_orbit (hx : (orbit U x).Finite) :
     IsIntegral (fixedField U) x := by
   classical
-  obtain ⟨q, hq, hmonic⟩ := exists_monic_map_eq_prod_orbit hx
-  refine ⟨q, hmonic, ?_⟩
-  rw [← eval_map, hq, eval_prod]
-  exact Finset.prod_eq_zero (hx.mem_toFinset.mpr (mem_orbit_self x)) (by simp)
+  exact hx.toFinset.isIntegral_of_forall_smul_eq_of_mem (G := U) hx.smul_orbit_toFinset
+    (hx.mem_toFinset.mpr (mem_orbit_self x))
 
 /-- An element integral over the fixed field of `U` has a finite `U`-orbit, contained in the roots
 of its minimal polynomial. -/
@@ -158,7 +137,9 @@ theorem map_minpoly_fixedField_eq_prod_orbit (hx : (orbit U x).Finite) :
     (minpoly (fixedField U) x).map (algebraMap (fixedField U) M) =
       ∏ y ∈ hx.toFinset, (X - C y) := by
   classical
-  obtain ⟨q, hq, _⟩ := exists_monic_map_eq_prod_orbit hx
+  obtain ⟨q, hq⟩ := (Polynomial.mem_lifts _).mp
+    (TauCeti.Algebra.IsInvariant.prod_X_sub_C_mem_lifts (A := fixedField U) (G := U)
+      fun u _ hy ↦ hx.mem_toFinset.mpr (mem_orbit_of_mem_orbit u (hx.mem_toFinset.mp hy)))
   have hint := isIntegral_fixedField_of_finite_orbit hx
   have hmonic : ((minpoly (fixedField U) x).map (algebraMap (fixedField U) M)).Monic :=
     (minpoly.monic hint).map _
@@ -207,6 +188,13 @@ theorem natDegree_minpoly_fixedField_eq_index_stabilizer :
     simp
   · rw [minpoly.eq_zero (mt finite_orbit_of_isIntegral_fixedField hx), natDegree_zero,
       Set.Infinite.ncard hx]
+
+/-- **The degree of an element of a Galois extension is the index of its stabilizer** in the Galois
+group. The extension may be infinite. -/
+theorem natDegree_minpoly_eq_index_stabilizer [IsGalois K M] (x : M) :
+    (minpoly K x).natDegree = (stabilizer Gal(M/K) x).index := by
+  rw [← adjoin.finrank (Algebra.IsIntegral.isIntegral x), finrank_eq_fixingSubgroup_index,
+    fixingSubgroup_adjoin_simple]
 
 /-- **Elements integral over a fixed field are separable over it**, whatever the
 characteristic: the minimal polynomial is a product of distinct linear factors. -/

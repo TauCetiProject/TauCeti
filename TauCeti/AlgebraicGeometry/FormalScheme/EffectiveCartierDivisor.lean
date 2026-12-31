@@ -214,7 +214,8 @@ theorem isEffectiveCartier_iff_forall_exists_stalkIdeal_eq_span_singleton [X.IsL
     𝒥.IsEffectiveCartier ↔ ∀ x : X, ∃ t ∈ nonZeroDivisors ↑(X.presheaf.stalk x),
       𝒥.stalkIdeal (R := X.sheaf) x = Ideal.span {t} := by
   refine ⟨fun h ↦ h.exists_stalkIdeal_eq_span_singleton, fun h x ↦ ?_⟩
-  obtain ⟨U, hx, S, -, h𝒥⟩ := exists_finite_stalkIdeal_eq_span (R := X.sheaf) (N := 𝒥) x
+  obtain ⟨U, hx, S, -, h𝒥⟩ :=
+    (isFiniteType_iff_exists_finite_stalkIdeal_eq_span (R := X.sheaf) (N := 𝒥)).mp inferInstance x
   exact exists_isLocalEquation_of_stalkIdeal_eq_span_singleton hx h𝒥 (h x)
 
 /-- **Effective Cartier divisors are the regular immersions of codimension one.** Let `f : Z ⟶ X` be
@@ -276,13 +277,9 @@ private theorem exists_isLocalEquation_ker_ofSpfMap_quotientMk (𝔞 : Ideal A) 
       p ∈ V ∧ IsLocalEquation (R := (ofSpf A).sheaf) (ker (ofSpfMap (Ideal.Quotient.mk 𝔞)
         (QuotientRing.isOpenQuotientMap_mk 𝔞).continuous)) t := by
   refine exists_isLocalEquation_of_stalkIdeal_eq_span_singleton (U := ⊤) trivial
-    (S := (Spf.topSectionsIso A).inv '' 𝔞) (fun q _ ↦ ?_)
+    (S := (Spf.topSectionsIso A).inv '' 𝔞)
+    (fun q _ ↦ stalkIdeal_ker_ofSpfMap_quotientMk_eq_span 𝔞.span_eq q)
     ((exists_stalkIdeal_ker_ofSpfMap_quotientMk_iff 𝔞 p).mpr h)
-  refine (stalkIdeal_ker_ofSpfMap_quotientMk 𝔞 q).trans ?_
-  -- `Ideal.map` is by definition the span of the image
-  refine congrArg Ideal.span ?_
-  exact (Set.image_congr fun a _ ↦ (Spf.germ_topSectionsIso_inv q a).symm).trans
-    (Set.image_image _ _ _).symm
 
 /-- **Effective Cartier divisors on a formal spectrum.** For a noetherian adic ring `A` and an ideal
 `𝔞`, the ideal sheaf of the closed formal subscheme `Spf (A ⧸ 𝔞) → Spf A` is effective Cartier

@@ -282,7 +282,8 @@ theorem finrank_cuspForm_map_mapGL_of_odd (hH : -1 ∉ H) {k : ℤ} (hk : Odd k)
 /-! ### Weight one -/
 
 /-- The weight-one divisor, for `-1 ∉ H`: there is an integer `d = deg D_1` with
-`2 d - c_reg = 2 g - 2`, `dim S_1 - dim M_1 = d - c_reg + 1 - g` and `dim S_1 ≤ d - c_reg + 1`. -/
+`2 d - c_reg = 2 g - 2`, `dim S_1 - dim M_1 = d - c_reg + 1 - g` and
+`dim S_1 ≤ max 0 (d - c_reg + 1)`. -/
 private theorem exists_degree_weight_one (hH : -1 ∉ H) :
     ∃ d : ℤ, 2 * d - Nat.card {C : (H.map sl2zToPSL2R).CuspOrbit //
           C.IsRegular (H.map (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ)))} =

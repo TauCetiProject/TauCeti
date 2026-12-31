@@ -57,6 +57,9 @@ its open subset where the coordinate `Y` of `𝔸¹` does not vanish.
 
 ## Main results
 
+* `TauCeti.MvPolynomial.natDegree_multiWeightHilbertPolynomial_ofList_sup_span_le_of_natDegree_le`,
+  `factorial_mul_coeff_multiWeightHilbertPolynomial_ofList_sup_span_le_of_natDegree_le`: the two
+  bounds below, given `deg f ≤ n - s` in place of positive entries of `D`.
 * `TauCeti.MvPolynomial.natDegree_multiWeightHilbertPolynomial_ofList_sup_span_le`: the
   Hilbert–Samuel polynomial of `J` has degree at most `dim K[X] ⧸ J`.
 * `TauCeti.MvPolynomial.factorial_mul_coeff_multiWeightHilbertPolynomial_ofList_sup_span_le`:
@@ -148,6 +151,42 @@ private theorem multiWeightHilbertPolynomial_ofList_sup_span_le (hw₁ : ∀ k i
       mul_zero] at hcoeff
     exact hcoeff.trans hrhs
   · rwa [← h, show Ps.length = n - s - r by omega] at hcoeff
+
+/-- **The Hilbert–Samuel polynomial of `I₀ + (F)` has degree at most its dimension, given the
+degree of `f`.** In the notation of this file, if `deg f ≤ n - s` and `dim K[X] ⧸ J ≤ r`, then
+`deg g ≤ r`. The bound `deg f ≤ n - s` holds when `D` has positive entries
+(`TauCeti.MvPolynomial.natDegree_multiWeightHilbertPolynomial_ofList_le`), and for `I₀ = 0`. -/
+theorem natDegree_multiWeightHilbertPolynomial_ofList_sup_span_le_of_natDegree_le
+    (hw₁ : ∀ k i, w k i ≤ 1) (hw : ∀ i, ∃ k, ∀ k', k' ≠ k → w k' i = 0)
+    (hpos : ∀ i, ∃ k, w k i ≠ 0) {Qs : List (MvPolynomial σ K)}
+    (hQs : IsWeaklyRegular (MvPolynomial σ K) Qs) {D : κ → ℕ}
+    (hf : (multiWeightHilbertPolynomial w (Ideal.ofList Qs) D).natDegree ≤
+      Nat.card σ - Qs.length)
+    {c : ℕ} (F : Submodule K (MvPolynomial σ K)) (hF : F ≤ multiWeightFiltration K w (c • D))
+    {r : ℕ} (hr : ringKrullDim
+      (MvPolynomial σ K ⧸ Ideal.ofList Qs ⊔ Ideal.span (F : Set (MvPolynomial σ K))) ≤ r) :
+    (multiWeightHilbertPolynomial w
+        (Ideal.ofList Qs ⊔ Ideal.span (F : Set (MvPolynomial σ K))) D).natDegree ≤ r :=
+  (multiWeightHilbertPolynomial_ofList_sup_span_le hw₁ hw hpos hQs hf F hF hr).1
+
+/-- **Philippon's upper bound, given the degree of `f`.** In the notation of this file, if
+`deg f ≤ n - s` and `dim K[X] ⧸ J ≤ r`, then `r! g_r ≤ c^(n - s - r) (n - s)! f_{n - s}`. The
+bound `deg f ≤ n - s` holds when `D` has positive entries
+(`TauCeti.MvPolynomial.natDegree_multiWeightHilbertPolynomial_ofList_le`), and for `I₀ = 0`. -/
+theorem factorial_mul_coeff_multiWeightHilbertPolynomial_ofList_sup_span_le_of_natDegree_le
+    (hw₁ : ∀ k i, w k i ≤ 1) (hw : ∀ i, ∃ k, ∀ k', k' ≠ k → w k' i = 0)
+    (hpos : ∀ i, ∃ k, w k i ≠ 0) {Qs : List (MvPolynomial σ K)}
+    (hQs : IsWeaklyRegular (MvPolynomial σ K) Qs) {D : κ → ℕ}
+    (hf : (multiWeightHilbertPolynomial w (Ideal.ofList Qs) D).natDegree ≤
+      Nat.card σ - Qs.length)
+    {c : ℕ} (F : Submodule K (MvPolynomial σ K)) (hF : F ≤ multiWeightFiltration K w (c • D))
+    {r : ℕ} (hr : ringKrullDim
+      (MvPolynomial σ K ⧸ Ideal.ofList Qs ⊔ Ideal.span (F : Set (MvPolynomial σ K))) ≤ r) :
+    (r.factorial : ℚ) * (multiWeightHilbertPolynomial w
+        (Ideal.ofList Qs ⊔ Ideal.span (F : Set (MvPolynomial σ K))) D).coeff r ≤
+      c ^ (Nat.card σ - Qs.length - r) * (Nat.card σ - Qs.length).factorial *
+        (multiWeightHilbertPolynomial w (Ideal.ofList Qs) D).coeff (Nat.card σ - Qs.length) :=
+  (multiWeightHilbertPolynomial_ofList_sup_span_le hw₁ hw hpos hQs hf F hF hr).2
 
 /-- **The Hilbert–Samuel polynomial of `I₀ + (F)` has degree at most its dimension.** Over an
 infinite field, with `σ` finite and block weights in which every variable has a positive weight,

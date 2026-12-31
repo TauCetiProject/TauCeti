@@ -54,6 +54,9 @@ are minimal imperfect, and are not Berge, so not minimum imperfect.
   `SimpleGraph.IsMinimalImperfect.five_le_natCard`: every vertex has at least `ω(G)` neighbours,
   and `G` has at least five vertices.
 * `SimpleGraph.IsMinimalImperfect.not_neighborSet_subset`: no vertex is dominated by another one.
+* `SimpleGraph.isPerfect_iff_of_natCard_le_five`,
+  `SimpleGraph.colorable_compl_indepNum_iff_of_natCard_le_five`: among graphs on at most five
+  vertices only the pentagon is imperfect, and only it needs more than `α(G)` covering cliques.
 * `SimpleGraph.IsMinimalImperfect.indepNum_mul_cliqueNum_lt_natCard`: Gasparian's bound
   `α(G) · ω(G) < |V|`.
 * `SimpleGraph.isMinimalImperfect_compl_iff`, `SimpleGraph.isMinimumImperfect_compl_iff`: both
@@ -380,6 +383,49 @@ theorem IsMinimalImperfect.exists_iso_cycleGraph_of_degree_eq_two (hG : G.IsMini
   have hcard := hs.isClique.card_le_cliqueNum.trans (hG.cliqueNum_le_degree v)
   rw [hs.card_eq, hv] at hcard
   omega
+
+/-! ### Graphs on at most five vertices -/
+
+/-- Up to isomorphism the pentagon is the only imperfect graph on at most five vertices. -/
+theorem isPerfect_iff_of_natCard_le_five [Finite V] (hV : Nat.card V ≤ 5) :
+    G.IsPerfect ↔ ¬Nonempty (G ≃g cycleGraph 5) := by
+  refine ⟨fun hG ⟨e⟩ ↦ not_isPerfect_cycleGraph_of_odd le_rfl (by decide)
+    (e.isPerfect_iff.mp hG), fun h ↦ ?_⟩
+  by_contra hG
+  -- A minimal imperfect induced subgraph already uses all five vertices.
+  obtain ⟨s, hs⟩ := exists_finset_isMinimalImperfect_induce hG
+  have huniv : (s : Set V) = Set.univ := by
+    by_contra hne
+    have hcard := hs.five_le_natCard
+    rw [Nat.card_coe_set_eq] at hcard
+    exact (Set.ncard_lt_card hne).not_ge (hV.trans hcard)
+  rw [huniv] at hs
+  have hmin := G.induceUnivIso.isMinimalImperfect_iff.mp hs
+  -- Both clique numbers are at least two and their sum is strictly below five.
+  have htri : G.CliqueFree 3 := by
+    intro t ht
+    have hcl := ht.isClique.card_le_cliqueNum
+    rw [ht.card_eq] at hcl
+    have hi := hmin.compl.two_le_cliqueNum
+    rw [cliqueNum_compl] at hi
+    have := hmin.cliqueNum_add_indepNum_lt_natCard
+    omega
+  obtain ⟨n, hn, -, ⟨e⟩⟩ := hmin.exists_iso_cycleGraph_of_cliqueFree_three htri
+  have he := Nat.card_congr e.toEquiv
+  rw [Nat.card_fin] at he
+  have hn5 : n = 5 := by omega
+  subst hn5
+  exact h ⟨e⟩
+
+/-- On at most five vertices a graph admits a cover by as many cliques as its independence
+number exactly when it is not isomorphic to the pentagon. -/
+theorem colorable_compl_indepNum_iff_of_natCard_le_five [Finite V] (hV : Nat.card V ≤ 5) :
+    Gᶜ.Colorable G.indepNum ↔ ¬Nonempty (G ≃g cycleGraph 5) := by
+  refine ⟨fun hc ⟨e⟩ ↦ ?_, fun h ↦
+    ((isPerfect_iff_of_natCard_le_five hV).mpr h).colorable_compl_indepNum⟩
+  have hmin := e.isMinimalImperfect_iff.mpr
+    (isMinimalImperfect_cycleGraph_of_odd le_rfl (by decide))
+  exact hmin.compl.not_colorable_cliqueNum (by rwa [cliqueNum_compl])
 
 /-! ### Minimum imperfect graphs -/
 

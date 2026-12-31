@@ -63,7 +63,9 @@ intertwines the conjugation action with the action of `Γ_root` on `P∨ / Q∨`
 * `RootPairing.iterate_eq_conjExtendedAffineWeylGroup_pow`: the iterates of the conjugation by `g`
   are the conjugations by the powers of `g`.
 * `RootPairing.mem_periodicPts_of_eq_conjExtendedAffineWeylGroup`: every element of the extended
-  affine Weyl group is periodic under conjugation by an automorphism of finite order.
+  affine Weyl group is periodic under conjugation by an automorphism of finite order;
+  `RootPairing.mem_periodicPts_conjExtendedAffineWeylGroup` is the case of a finite root system,
+  where every automorphism has finite order.
 * `RootPairing.twistedNorm_apply_zero_sub_sum_mem_corootSpan`: if `σ` acts on the translation parts
   modulo `ℤΦ^∨` as an automorphism `δ` of `P`, the translation part of the `n`-th twisted norm of
   `w` is, modulo `ℤΦ^∨`, the sum of the translates `δⁱ (w 0)` for `i < n`. This holds in the
@@ -75,6 +77,8 @@ intertwines the conjugation action with the action of `Γ_root` on `P∨ / Q∨`
 * `RootPairing.image_coweightAffineHom_fundamentalAlcove`: a based automorphism preserves the
   fundamental alcove; `RootPairing.image_coweightAffineHom_closedFundamentalAlcove` is the version
   for the closed alcove.
+* `RootPairing.Base.affineSimpleRoot_map_coweightAffineHom`: a based automorphism permutes the
+  affine simple roots.
 * `RootPairing.image_coweightAffineHom_neg_fundamentalAlcove`: a based automorphism preserves the
   opposite `-A` of the fundamental alcove.
 * `RootPairing.map_basedAut_le_normalizer_fundamentalAlcoveStabilizer`: the based automorphisms
@@ -233,6 +237,14 @@ theorem mem_periodicPts_of_eq_conjExtendedAffineWeylGroup
   rw [Function.IsPeriodicPt, Function.IsFixedPt, iterate_eq_conjExtendedAffineWeylGroup_pow hσ, h,
     map_one, MulAut.one_apply]
 
+/-- Every element of the extended affine Weyl group of a finite root system is periodic under
+conjugation by an automorphism. -/
+theorem mem_periodicPts_conjExtendedAffineWeylGroup [Finite ι] [P.IsRootSystem] (g : P.Aut)
+    (f : P.extendedAffineWeylGroup) :
+    f ∈ Function.periodicPts (P.conjExtendedAffineWeylGroup g).toMonoidHom :=
+  have := P.finite_aut
+  P.mem_periodicPts_of_eq_conjExtendedAffineWeylGroup (isOfFinOrder_of_finite g) (fun _ ↦ rfl) f
+
 variable {P} in
 /-- **The translation part of a twisted norm.** If `σ` acts on the translation parts modulo the
 coroot lattice as `δ`, the translation part of `w · σ w ⋯ σ^(n-1) w` is, modulo the coroot lattice,
@@ -322,6 +334,17 @@ private lemma coweightAffineHom_apply_mem_closedFundamentalAlcove {g : P.Aut}
   rw [mem_closedFundamentalAlcove] at hx ⊢
   simp only [coweightAffineHom_apply, Equiv.root'_coweightEquiv_symm_apply, hθ]
   exact ⟨fun i hi ↦ hx.1 _ (hsupp i hi), hx.2⟩
+
+omit [Preorder R] in
+/-- **A based automorphism `δ` permutes the affine simple roots** as it permutes the affine nodes:
+it fixes `1 - θ` and carries `αᵢ` to `α_{δ i}`. -/
+theorem Base.affineSimpleRoot_map_coweightAffineHom {δ : P.Aut} (hδ : δ ∈ b.basedAut)
+    (k : Option b.support) (x : N) :
+    b.affineSimpleRoot (k.map (b.basedAutSupportPerm ⟨δ, hδ⟩)) (P.coweightAffineHom δ x) =
+      b.affineSimpleRoot k x := by
+  rcases k with _ | i
+  · simp [Equiv.root'_coweightEquiv_symm_apply, (indexEquiv_symm_highestRoot_and_mem_support hδ).1]
+  · simp [Equiv.root'_coweightEquiv_symm_apply]
 
 /-- **A based automorphism preserves the fundamental alcove.** -/
 theorem image_coweightAffineHom_fundamentalAlcove {g : P.Aut} (hg : g ∈ b.basedAut) :

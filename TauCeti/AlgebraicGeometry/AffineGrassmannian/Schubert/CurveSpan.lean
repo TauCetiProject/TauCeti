@@ -381,11 +381,8 @@ theorem single_sub_single_mem_span_curveTangentMatrices_diagonal {x : R⸨X⸩}
     rw [hg', transvectionUnit_inv]
   have hX : IsUnit (algebraMap R⟦X⟧ R⸨X⸩ PowerSeries.X) := IsLocalization.Away.algebraMap_isUnit _
   have hfix : g' • diagonal lam hX = diagonal lam hX := by
-    refine toSubmodule_injective ?_
-    rw [toSubmodule_GL_smul, toSubmodule_diagonal]
-    refine (mem_diagonalLatticeStabilizer_iff_map_eq
-      (FaithfulSMul.algebraMap_injective R⟦X⟧ R⸨X⸩) _).mp <| mem_diagonalLatticeStabilizer.mpr <|
-        mem_diagonalLatticeSubalgebra_iff_forall_lt.mpr fun a b hab ↦ ?_
+    refine map_smul_diagonal_eq_iff.mpr <| mem_diagonalLatticeStabilizer.mpr <|
+      mem_diagonalLatticeSubalgebra_iff_forall_lt.mpr fun a b hab ↦ ?_
     -- The only entry off the diagonal is at `(j, i)`, where `λⱼ ≤ λᵢ`.
     have hne : a ≠ b := fun h ↦ hab.ne (h ▸ rfl)
     have hji : ¬(j = a ∧ i = b) := fun h ↦ hab.not_ge (h.1 ▸ h.2 ▸ hle)
