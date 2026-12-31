@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.LocalField.Basic
+public import Mathlib.NumberTheory.LocalField.Basic
+public import Mathlib.Topology.Algebra.Group.Matrix
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
-public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.LocalField
 import TauCeti.Algebra.Ring.Card
 import TauCeti.Data.Nat.Cast.IsUnit
