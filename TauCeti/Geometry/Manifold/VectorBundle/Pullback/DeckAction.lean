@@ -27,11 +27,15 @@ identified with `V (φ x)`, so `Γ` acts on sections of `W` by `η ↦ η ∘ g�
 `TauCeti.deckFiberEquiv : W (g⁻¹ • x) ≃ W x`.
 
 The fibre maps and the action on sections are linear over any semiring (commutative for the action)
-over which the isomorphisms `Ψ x` are, and the action on one-forms and the regularity statements
-are over any nontrivially normed field. To let `Γ` act on the real-linear one-forms with values in
-complex bundles, as for real Cauchy–Riemann operators, use the isomorphisms
-`(Ψ x).restrictScalars' ℝ`; the fibre maps stay complex linear by
-`TauCeti.deckFiberEquiv_restrictScalars'`.
+over which the isomorphisms `Ψ x` are, and the action on one-forms is over any nontrivially normed
+field `𝕜`. To let `Γ` act on the real-linear one-forms with values in complex bundles, as for real
+Cauchy–Riemann operators, use the isomorphisms `(Ψ x).restrictScalars' ℝ`; the fibre maps stay
+complex linear by `TauCeti.deckFiberEquiv_restrictScalars'`.
+
+For the regularity statements `V` and `W` are vector bundles over `𝕜` with the same complete model
+fibre, and `φ`, `Ψ` and the action of `Γ` have the regularity stated in each of them. The regularity
+of one-forms also needs `𝕜` to be complete and `M` to be a `C¹` manifold with finite-dimensional
+model space.
 
 The sections pulled back from `V` are invariant (`TauCeti.deckSectionRepresentation_symm_comp`).
 Conversely, when `Γ` is transitive on the fibres of `φ`, every invariant section is pulled back from
@@ -56,7 +60,9 @@ a section of `V`
   everywhere, the actions preserve `Cⁿ` sections and forms
   (`TauCeti.contMDiff_deckSectionRepresentation`, `TauCeti.contMDiff_deckFormRepresentation`).
 * `TauCeti.isSmoothSectionMap_deckSectionRepresentation`,
-  `TauCeti.isSmoothSectionMap_deckFormRepresentation`: the actions are by smooth maps of sections.
+  `TauCeti.isSmoothSectionMap_deckFormRepresentation`: over `ℝ`, when `φ`, `Ψ` and the action of `Γ`
+  are smooth, the actions are by smooth maps of sections, for one-forms if the model space of `M` is
+  finite-dimensional.
 
 ## References
 
@@ -287,7 +293,8 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E] [Nor
 /-- The fibre maps `TauCeti.deckFiberEquiv` preserve `Cⁿ` regularity at a point: if `b` is a map to
 `M` which is `Cⁿ` at `p₀`, and `w p` is a vector over `g⁻¹ • b p` depending `Cⁿ` on `p` at `p₀`,
 then its image over `b p` is `Cⁿ` in `p` at `p₀`. The action of `Γ` and the map `φ` are assumed `Cⁿ`
-as well, and the isomorphism `Ψ` is assumed `Cⁿ` at `g⁻¹ • b p₀` and at `b p₀`. -/
+as well, the isomorphism `Ψ` is assumed `Cⁿ` at `g⁻¹ • b p₀` and at `b p₀`, and the model fibre is
+assumed complete. -/
 theorem contMDiffAt_deckFiberEquiv [CompleteSpace F] {E'' H'' P : Type*} [NormedAddCommGroup E'']
     [NormedSpace 𝕜 E''] [TopologicalSpace H''] {K : ModelWithCorners 𝕜 E'' H''}
     [TopologicalSpace P] [ChartedSpace H'' P] (g : Γ) {b : P → M} {p₀ : P}
@@ -319,7 +326,7 @@ theorem contMDiffAt_deckFiberEquiv [CompleteSpace F] {E'' H'' P : Type*} [Normed
     (hΨ₂.clm_bundle_equiv_symm.comp p₀ hb).clm_bundle_apply h₃
 
 /-- If a section is `Cⁿ` at `g⁻¹ • x`, its image under the deck action of `g` is `Cⁿ` at `x`, when
-`Ψ` is `Cⁿ` at these two points. -/
+the action and `φ` are `Cⁿ` and `Ψ` is `Cⁿ` at these two points. -/
 theorem contMDiffAt_deckSectionRepresentation [CompleteSpace F] (g : Γ) {x : M}
     (hΨ₁ : ContMDiffAt I (I.prod 𝓘(𝕜, F →L[𝕜] F)) n (fun x ↦
       TotalSpace.mk' (F →L[𝕜] F) (E := fun x ↦ W x →L[𝕜] ((φ : M → N) *ᵖ V) x) x
@@ -336,8 +343,9 @@ theorem contMDiffAt_deckSectionRepresentation [CompleteSpace F] (g : Γ) {x : M}
 
 omit [ContMDiffConstSMul I n Γ M] in
 /-- If a one-form is `Cⁿ` at `g⁻¹ • x`, its image under the deck action of `g` is `Cⁿ` at `x` when
-`Ψ` is `Cⁿ` at these two points and `Γ` acts by `Cᵐ` maps with `n + 1 ≤ m`: one derivative of the
-action of `g⁻¹` is used. -/
+`φ` is `Cⁿ`, `Ψ` is `Cⁿ` at these two points and `Γ` acts by `Cᵐ` maps with `n + 1 ≤ m`: one
+derivative of the action of `g⁻¹` is used. The scalar field is assumed complete and the model space
+of `M` finite-dimensional. -/
 theorem contMDiffAt_deckFormRepresentation [ContMDiffConstSMul I 1 Γ M] {m : ℕ∞ω}
     [ContMDiffConstSMul I m Γ M] [CompleteSpace 𝕜] [CompleteSpace F]
     [FiniteDimensional 𝕜 E] [IsManifold I 1 M]
@@ -394,8 +402,9 @@ variable (hΨ : ContMDiff I (I.prod 𝓘(𝕜, F →L[𝕜] F)) n fun x ↦
 
 include hΨ
 
-/-- The fibre maps `TauCeti.deckFiberEquiv` carry `Cⁿ` families of vectors, over a `Cⁿ` map `b` to
-`M`, to `Cⁿ` families. -/
+/-- If `φ`, the isomorphism `Ψ` and the action of `Γ` are `Cⁿ`, the fibre maps
+`TauCeti.deckFiberEquiv` carry `Cⁿ` families of vectors, over a `Cⁿ` map `b` to `M`, to `Cⁿ`
+families. -/
 theorem contMDiff_deckFiberEquiv [CompleteSpace F] {E'' H'' P : Type*} [NormedAddCommGroup E'']
     [NormedSpace 𝕜 E''] [TopologicalSpace H''] {K : ModelWithCorners 𝕜 E'' H''}
     [TopologicalSpace P] [ChartedSpace H'' P] (g : Γ) {b : P → M}
@@ -405,7 +414,8 @@ theorem contMDiff_deckFiberEquiv [CompleteSpace F] {E'' H'' P : Type*} [NormedAd
       TotalSpace.mk' F (b p) (deckFiberEquiv hφ Ψ g (b p) (w p)) :=
   fun p ↦ contMDiffAt_deckFiberEquiv hφ g (hΨ _) (hΨ _) (hb p) (hw p)
 
-/-- The deck action takes `Cⁿ` sections to `Cⁿ` sections. -/
+/-- If `φ`, the isomorphism `Ψ` and the action of `Γ` are `Cⁿ`, the deck action takes `Cⁿ` sections
+to `Cⁿ` sections. -/
 theorem contMDiff_deckSectionRepresentation [CompleteSpace F] (g : Γ) {s : ∀ x, W x}
     (hs : ContMDiff I (I.prod 𝓘(𝕜, F)) n fun x ↦ TotalSpace.mk' F x (s x)) :
     ContMDiff I (I.prod 𝓘(𝕜, F)) n fun x ↦
@@ -413,8 +423,9 @@ theorem contMDiff_deckSectionRepresentation [CompleteSpace F] (g : Γ) {s : ∀ 
   fun _ ↦ contMDiffAt_deckSectionRepresentation hφ g (hΨ _) (hΨ _) (hs _)
 
 omit [ContMDiffConstSMul I n Γ M] in
-/-- The deck action takes `Cⁿ` one-forms to `Cⁿ` one-forms when `Γ` acts by `Cᵐ` maps with
-`n + 1 ≤ m`. -/
+/-- If `φ` and the isomorphism `Ψ` are `Cⁿ` and `Γ` acts by `Cᵐ` maps with `n + 1 ≤ m`, the deck
+action takes `Cⁿ` one-forms to `Cⁿ` one-forms. The scalar field is assumed complete and the model
+space of `M` finite-dimensional. -/
 theorem contMDiff_deckFormRepresentation [ContMDiffConstSMul I 1 Γ M] {m : ℕ∞ω}
     [ContMDiffConstSMul I m Γ M] [CompleteSpace 𝕜] [CompleteSpace F]
     [FiniteDimensional 𝕜 E] [IsManifold I 1 M]
@@ -443,13 +454,16 @@ variable [NormedSpace ℝ E] [NormedSpace ℝ E'] {J : ModelWithCorners ℝ E' H
 
 include hΨ
 
-/-- The deck action of `g` on sections is a smooth map of sections covering `x ↦ g⁻¹ • x`. -/
+/-- If `φ`, the isomorphism `Ψ` and the action of `Γ` are smooth, the deck action of `g` on sections
+is a smooth map of sections covering `x ↦ g⁻¹ • x`. -/
 theorem isSmoothSectionMap_deckSectionRepresentation (g : Γ) :
     IsSmoothSectionMap E F F (fun x : M ↦ g⁻¹ • x) (deckSectionRepresentation hφ Ψ g) where
   map_smul_fun f s := deckSectionRepresentation_smul hφ Ψ g f s
   contMDiff_apply s := contMDiff_deckSectionRepresentation hφ hΨ g s.contMDiff
 
-/-- The deck action of `g` on one-forms is a smooth map of sections covering `x ↦ g⁻¹ • x`. -/
+/-- If `φ`, the isomorphism `Ψ` and the action of `Γ` are smooth and the model space of `M` is
+finite-dimensional, the deck action of `g` on one-forms is a smooth map of sections covering
+`x ↦ g⁻¹ • x`. -/
 theorem isSmoothSectionMap_deckFormRepresentation [FiniteDimensional ℝ E]
     [IsManifold 𝓘(ℝ, E) 1 M] (g : Γ) :
     IsSmoothSectionMap E (E →L[ℝ] F) (E →L[ℝ] F) (fun x : M ↦ g⁻¹ • x)

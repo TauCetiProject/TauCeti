@@ -69,7 +69,8 @@ variable {ι : Type*} [Fintype ι] {W : ι → Type*} [∀ i, AddCommGroup (W i)
 include hσ
 
 omit [Fintype ι] in
-/-- **An equivariant operator is Fredholm exactly when all its isotypic blocks are.** -/
+/-- **An equivariant operator is Fredholm exactly when all its isotypic blocks are**, over a finite
+complete family of irreducible representations. -/
 theorem isFredholm_iff_forall_isotypicMap [Finite ι] :
     T.toContinuousLinearMap.IsFredholm ↔ ∀ i, (T.isotypicMap (σ i)).IsFredholm := by
   have := Fintype.ofFinite ι

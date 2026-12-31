@@ -20,10 +20,12 @@ bundle of `u` and `V` that of `v`. Then `Γ` acts on sections of `W` by `η ↦ 
 (`TauCeti.deckSectionRepresentation`) and on `W`-valued one-forms by `θ ↦ θ ∘ d(g⁻¹)`
 (`TauCeti.deckFormRepresentation`), for the isomorphisms `Ψ x` with scalars restricted to `ℝ`.
 
-If `Γ` acts by pseudoholomorphic maps, the action on one-forms preserves the type `(0,1)`. If also
-`φ` is pseudoholomorphic, and `D'` is an operator on `W` which corresponds under `Ψ` to the pullback
-`φ*D` of a real Cauchy–Riemann operator `D` on `V`, then `D'` commutes with the two actions, on
-every section differentiable at the point
+If `g⁻¹` acts by a pseudoholomorphic map, the action of `g` on one-forms preserves the type `(0,1)`.
+Suppose also that `Γ` acts by smooth maps, that `φ` is smooth and pseudoholomorphic, that `V` is a
+smooth bundle of finite rank and `Ψ` a smooth isomorphism of bundles, and that `D'` is an operator
+on `W` which corresponds under `Ψ` to the pullback `φ*D` of a real Cauchy–Riemann operator `D` on
+`V`. Then `D'` commutes with the actions of `g`: `D' (g η) = g (D' η)` at `x` for every section `η`
+differentiable at `g⁻¹ • x`
 (`TauCeti.apply_deckSectionRepresentation_of_eq_cauchyRiemannOperatorPullback`).
 
 ## Main results
@@ -98,11 +100,12 @@ variable [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J ∞ N]
 include hΨ
 
 /-- **Cauchy–Riemann operators pulled back along an invariant map commute with the deck action.**
-Let `Γ` act on `M` by pseudoholomorphic maps, let `φ : M → N` be pseudoholomorphic and invariant,
-and let `D'` be an operator on `W ≅ φ*V` which corresponds to the pullback `φ*D` of a real
-Cauchy–Riemann operator `D` on `V`. Then `D' (g η) = g (D' η)` at `x`, for the actions
-`g η = η ∘ g⁻¹` on sections and `g θ = θ ∘ d(g⁻¹)` on forms and every section `η` differentiable at
-`g⁻¹ • x`. -/
+Let `Γ` act on `M` by smooth maps, with `g⁻¹` acting pseudoholomorphically, let `φ : M → N` be
+smooth, pseudoholomorphic and invariant, let `Ψ : W ≅ φ*V` be a smooth isomorphism of bundles,
+complex linear on the fibres, and let `D'` be an operator on `W` which corresponds under `Ψ` to
+the pullback `φ*D` of a real Cauchy–Riemann operator `D` on `V`. Then `D' (g η) = g (D' η)` at `x`,
+for the actions `g η = η ∘ g⁻¹` on sections and `g θ = θ ∘ d(g⁻¹)` on forms and every section `η`
+differentiable at `g⁻¹ • x`. -/
 theorem apply_deckSectionRepresentation_of_eq_cauchyRiemannOperatorPullback
     [IsManifold I ∞ M] [∀ y, ContinuousSMul ℂ (V y)] [ContMDiffVectorBundle ∞ F V J]
     {j : SmoothAlmostComplexStructure I M} {j' : SmoothAlmostComplexStructure J N}

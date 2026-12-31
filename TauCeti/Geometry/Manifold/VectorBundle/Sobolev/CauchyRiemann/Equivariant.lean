@@ -199,9 +199,10 @@ theorem isFredholm_restrictEigenspace_sobolevIntertwiningMap :
     (T := sobolevIntertwiningMap A hρ hρ' h01 hD hDs hDρ volume hp_top k)
     (isFredholm_sobolevSuccL A hD hDs hp hp_top k) hg
 
-/-- **The index splits along an involution**: `ind D = ind D_+ + ind D_-`, for the restrictions of
-an equivariant smooth real Cauchy–Riemann operator to the invariant and to the anti-invariant
-sections and forms of an element `g` with `g * g = 1`. -/
+/-- **The index splits along an involution**: `ind D = ind D_+ + ind D_-`, for the realization
+`W^{k+1,p} → W^{k,p}`, `1 < p < ∞`, of an equivariant smooth real Cauchy–Riemann operator and its
+restrictions to the invariant and to the anti-invariant sections and forms of an element `g` with
+`g * g = 1`. -/
 theorem index_sobolevSuccL_eq_index_restrictEigenspace_add :
     -- `Submodule.addCommGroup` on eigenspaces, given directly: under the local bundle instances
     -- above, instance search for it fails or exceeds the default budget.
