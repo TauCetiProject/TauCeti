@@ -213,6 +213,17 @@ theorem kleenePlus_add_kleenePlus_le_spectralProjector {s : n}
   exact le_sup (f := fun s ↦ A.kleenePlus i s + A.kleenePlus s j)
     (mem_filter.mpr ⟨mem_univ _, hs⟩)
 
+/-- If `s` is the only critical node, the spectral projector is the sum of the column and the
+row of the Kleene plus at `s`. -/
+theorem spectralProjector_apply_of_isCriticalNode_iff {s : n}
+    (h : ∀ i, A.IsCriticalNode i ↔ i = s) (j l : n) :
+    A.spectralProjector j l = A.kleenePlus j s + A.kleenePlus s l := by
+  classical
+  have hfilter : univ.filter A.IsCriticalNode = {s} := by
+    ext i
+    simp [h]
+  rw [spectralProjector_apply, hfilter, sup_singleton]
+
 /-- A value bounds a spectral-projector entry if and only if it bounds the sum of the two
 Kleene-plus entries through each critical node. -/
 @[simp]

@@ -22,9 +22,9 @@ cyclicity is `1`.
 
 * `slowConvergence = [[-1/4, -1], [0, 0]]` is the matrix of Baccelli, Cohen, Olsder and Quadrat,
   Example 3.110, third item, with `η = 1/4`. It is irreducible, its only critical node is `1`, its
-  critical cyclicity is `1`, and its spectral projector is `[[-1, -1], [0, 0]]`. The entry
-  `(0, 0)` of its power `A ^ (k + 1)` is `max (-(k + 1) / 4) (-1)`, so the powers are the
-  spectral projector exactly from `k = 4` on.
+  critical cyclicity is `1`, and its spectral projector is `[[-1, -1], [0, 0]]`. For `k ≥ 1`
+  the entry `(0, 0)` of its power `A ^ k` is `max (-k / 4) (-1)`, so the powers are the
+  spectral projector exactly from the exponent `4` on.
 * `normalizedThree = [[0, -3, ε], [ε, ε, 2], [-1, ε, -2]]` is the irreducible matrix
   `irreducibleThree` with its maximum cycle mean `1` subtracted from every finite entry. Its only
   critical node is `0`, its powers are its spectral projector from `k = 4` on, and its third
@@ -39,9 +39,6 @@ cyclicity is `1`.
   cycle mean `0`, critical cyclicity `1` and spectral projector `diag(ε, 0)`, but its powers
   `diag(-k, 0)` are never the spectral projector: the irreducibility hypothesis of the criterion
   cannot be dropped.
-* The matrix `bcoqExample` of Baccelli, Cohen, Olsder and Quadrat, Example 3.95, has eventually
-  constant powers, so its critical cyclicity is `1` (`Matrix.criticalCyclicity_dvd`), as the gcds
-  `1` of its two critical components predict.
 
 ## References
 
@@ -132,12 +129,9 @@ theorem criticalCyclicity_slowConvergence : slowConvergence.criticalCyclicity = 
 /-- The spectral projector of `slowConvergence` is `[[-1, -1], [0, 0]]`. -/
 theorem spectralProjector_slowConvergence : spectralProjector slowConvergence =
     !![((-1 : ℝ) : WithBot ℝ), ((-1 : ℝ) : WithBot ℝ); 0, 0] := by
-  classical
-  have hfilter : univ.filter slowConvergence.IsCriticalNode = {1} := by
-    ext i
-    simp [isCriticalNode_slowConvergence_iff]
   ext j l
-  rw [spectralProjector_apply, hfilter, sup_singleton, kleenePlus_slowConvergence]
+  rw [spectralProjector_apply_of_isCriticalNode_iff fun _ ↦ isCriticalNode_slowConvergence_iff,
+    kleenePlus_slowConvergence]
   fin_cases j <;> fin_cases l <;> simp [slowConvergence_def]
 
 /-- The powers of `slowConvergence` are its spectral projector exactly from the exponent `4` on:
@@ -207,21 +201,22 @@ theorem mpPow_normalizedThree_two : mpPow normalizedThree 2 =
     !![0, ((-3 : ℝ) : WithBot ℝ), ((-1 : ℝ) : WithBot ℝ);
       1, ⊥, 0;
       ((-1 : ℝ) : WithBot ℝ), ((-4 : ℝ) : WithBot ℝ), ((-4 : ℝ) : WithBot ℝ)] := by
+  rw [normalizedThree_def, mpPow_map_add, mpPow_irreducibleThree_two]
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [mpPow_succ, mpMul_apply, normalizedThree_eq, Fin.univ_succ, ← WithBot.coe_one,
-      ← WithBot.coe_ofNat, ← WithBot.coe_zero, ← WithBot.coe_add] <;> norm_num
+    simp [← WithBot.coe_nsmul, ← WithBot.coe_one, ← WithBot.coe_ofNat, ← WithBot.coe_add] <;>
+    norm_num
 
 /-- The third power of `normalizedThree`. -/
 theorem mpPow_normalizedThree_three : mpPow normalizedThree 3 =
     !![0, ((-3 : ℝ) : WithBot ℝ), ((-1 : ℝ) : WithBot ℝ);
       1, ((-2 : ℝ) : WithBot ℝ), ((-2 : ℝ) : WithBot ℝ);
       ((-1 : ℝ) : WithBot ℝ), ((-4 : ℝ) : WithBot ℝ), ((-2 : ℝ) : WithBot ℝ)] := by
-  rw [mpPow_succ, mpPow_normalizedThree_two]
+  rw [normalizedThree_def, mpPow_map_add, mpPow_irreducibleThree_three]
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [mpMul_apply, normalizedThree_eq, Fin.univ_succ, ← WithBot.coe_one,
-      ← WithBot.coe_ofNat, ← WithBot.coe_zero, ← WithBot.coe_add] <;> norm_num
+    simp [← WithBot.coe_nsmul, ← WithBot.coe_one, ← WithBot.coe_ofNat, ← WithBot.coe_add] <;>
+    norm_num
 
 /-- The Kleene plus of `normalizedThree`. -/
 theorem kleenePlus_normalizedThree : kleenePlus normalizedThree =
@@ -249,12 +244,9 @@ theorem spectralProjector_normalizedThree : spectralProjector normalizedThree =
     !![0, ((-3 : ℝ) : WithBot ℝ), ((-1 : ℝ) : WithBot ℝ);
       1, ((-2 : ℝ) : WithBot ℝ), 0;
       ((-1 : ℝ) : WithBot ℝ), ((-4 : ℝ) : WithBot ℝ), ((-2 : ℝ) : WithBot ℝ)] := by
-  classical
-  have hfilter : univ.filter normalizedThree.IsCriticalNode = {0} := by
-    ext i
-    simp [isCriticalNode_normalizedThree_iff]
   ext j l
-  rw [spectralProjector_apply, hfilter, sup_singleton, kleenePlus_normalizedThree]
+  rw [spectralProjector_apply_of_isCriticalNode_iff fun _ ↦ isCriticalNode_normalizedThree_iff,
+    kleenePlus_normalizedThree]
   fin_cases j <;> fin_cases l <;>
     norm_num [← WithBot.coe_one, ← WithBot.coe_ofNat, ← WithBot.coe_zero,
       ← WithBot.coe_add] <;>
@@ -288,8 +280,8 @@ theorem mpPow_normalizedThree_four :
       ← WithBot.coe_ofNat, ← WithBot.coe_zero, ← WithBot.coe_add] <;> norm_num
 
 /-- The powers of `normalizedThree` are its spectral projector exactly from the exponent `4` on.
-Below `4`, the powers have the entry `⊥` at `(0, 1)`, `(0, 2)` and `(1, 1)`, and the entry `-2`
-instead of `0` at `(1, 2)`. -/
+The entries `(0, 1)`, `(0, 2)` and `(1, 1)` are `⊥` at the exponents `0`, `1` and `2`
+respectively, and the entry `(1, 2)` is `-2` instead of `0` at the exponent `3`. -/
 theorem mpPow_normalizedThree_eq_spectralProjector_iff {k : ℕ} :
     mpPow normalizedThree k = spectralProjector normalizedThree ↔ 4 ≤ k := by
   refine ⟨fun h ↦ ?_, fun hk ↦ ?_⟩
@@ -340,6 +332,7 @@ example : (univ : Finset (Fin 3)).lcm irreducibleThree.criticalPattern.period = 
 /-! ### The swap -/
 
 /-- Every entry of the spectral projector of the swap is `0`. -/
+@[simp]
 theorem spectralProjector_swap_apply (j l : Fin 2) : spectralProjector swap j l = 0 := by
   classical
   have hfilter : univ.filter swap.IsCriticalNode = univ := by
@@ -353,10 +346,9 @@ theorem spectralProjector_swap_apply (j l : Fin 2) : spectralProjector swap j l 
 `⊥` at `(0, 1)`, and the odd powers are the swap, with the entry `⊥` at `(0, 0)`. -/
 theorem mpPow_swap_ne_spectralProjector (k : ℕ) : mpPow swap k ≠ spectralProjector swap := by
   intro h
-  have h01 := congrFun₂ h 0 1
-  have h00 := congrFun₂ h 0 0
-  rw [mpPow_swap, spectralProjector_swap_apply] at h01 h00
-  split_ifs at h01 h00 <;> simp_all
+  obtain ⟨i, j, hij⟩ := exists_mpPow_swap_eq_bot k
+  rw [h, spectralProjector_swap_apply] at hij
+  simp at hij
 
 /-- The convergence criterion `Matrix.eventually_eq_spectralProjector_iff` predicts, from the
 critical cyclicity `2`, that the powers of the swap are not eventually its spectral projector. -/
@@ -379,12 +371,10 @@ theorem kleenePlus_diagTwo {a b : ℝ} (ha : a ≤ 0) (hb : b ≤ 0) :
 /-- The spectral projector of `diag(-1, 0)` is `diag(ε, 0)`. -/
 theorem spectralProjector_diagTwo_neg_one_zero :
     spectralProjector (diagTwo (-1) 0) = !![⊥, ⊥; ⊥, 0] := by
-  classical
-  have hfilter : univ.filter (diagTwo (-1) 0).IsCriticalNode = {1} := by
-    ext i
-    simp [isCriticalNode_diagTwo_iff (by norm_num : (-1 : ℝ) < 0)]
   ext j l
-  rw [spectralProjector_apply, hfilter, sup_singleton, kleenePlus_diagTwo (by norm_num) le_rfl]
+  rw [spectralProjector_apply_of_isCriticalNode_iff
+    fun _ ↦ isCriticalNode_diagTwo_iff (by norm_num : (-1 : ℝ) < 0),
+    kleenePlus_diagTwo (by norm_num) le_rfl]
   fin_cases j <;> fin_cases l <;> simp [diagTwo_def]
 
 /-- No power `diag(-k, 0)` of `diag(-1, 0)` is its spectral projector `diag(ε, 0)`. -/
@@ -410,16 +400,5 @@ example :
     ∀ᶠ k in atTop, mpPow (diagTwo (-1) 0) k 1 1 = spectralProjector (diagTwo (-1) 0) 1 1 :=
   eventually_mpPow_apply_eq_spectralProjector (isGreatest_cycleMeans_diagTwo (by norm_num))
     (criticalCyclicity_diagTwo _ _) (by simp [spectralProjector_diagTwo_neg_one_zero])
-
-/-! ### The critical cyclicity of the matrix of Baccelli, Cohen, Olsder and Quadrat -/
-
-/-- The critical cyclicity of `bcoqExample` is `1`: its powers are constant from the exponent `3`
-on, so `1` is an eventual period (`Matrix.criticalCyclicity_dvd`). -/
-theorem criticalCyclicity_bcoqExample : bcoqExample.criticalCyclicity = 1 :=
-  Nat.dvd_one.mp <| criticalCyclicity_dvd (p := 1) (μ := 0) <|
-    eventually_atTop.mpr ⟨3, fun k hk ↦ by
-      rw [bcoqExample.mpPow_add_eq_of_le mpPow_bcoqExample_four hk]
-      ext
-      simp⟩
 
 end TauCeti.MaxPlus.Examples
