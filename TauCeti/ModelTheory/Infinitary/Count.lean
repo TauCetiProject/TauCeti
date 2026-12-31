@@ -16,11 +16,12 @@ For a first-order formula `φ` in one free variable, the first-order sentence
 relativizes Mathlib's `FirstOrder.Language.Sentence.cardGe`, which counts all elements, to the
 solution set of `φ`.
 
-No first-order sentence says that infinitely many elements satisfy `φ`, but a countable
-conjunction does. For `k : ℕ∞`, the `L_{ω₁ω}` sentence `FirstOrder.Language.Formula.cardEq φ k`
-says that exactly `k` elements satisfy `φ`: it is the conjunction, over all natural numbers `n`,
-of `cardGe φ n` when `n ≤ k` and of its negation otherwise. A structure satisfies it exactly when
-the extended cardinality `Set.encard` of the solution set of `φ` is `k`.
+In general no first-order sentence says that infinitely many elements satisfy `φ`, for instance when
+`φ` is `P x` for a unary predicate `P`, but a countable conjunction does. For `k : ℕ∞`, the
+`L_{ω₁ω}` sentence `FirstOrder.Language.Formula.cardEq φ k` says that exactly `k` elements satisfy
+`φ`: it is the conjunction, over all natural numbers `n`, of `cardGe φ n` when `n ≤ k` and of its
+negation otherwise. A structure satisfies it exactly when the extended cardinality `Set.encard` of
+the solution set of `φ` is `k`.
 
 These sentences describe structures up to the number of elements of each kind. For instance, in
 the language of one unary predicate `P`, a countable structure is determined up to isomorphism by

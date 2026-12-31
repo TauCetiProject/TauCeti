@@ -18,8 +18,10 @@ The functions of finite energy form a vector space, the domain of the energy
 (`energyLimit_add_add_energyLimit_sub`). On this domain the level forms `E_m(u, v)` converge, by
 polarisation from the convergence of the level energies, and their limit is a symmetric positive
 semidefinite bilinear form `E(u, v)` (`energyFormLimit`) with `E(f, f) = E(f)`. It is the form
-that appears in the Gauss–Green formula: for a function `v` with a Laplacian and `u` of finite
-energy, the limit of the level forms computed there is `E(u, v)`.
+that appears in the Gauss–Green formula: for a function `v` with a Laplacian and `u` continuous and
+of finite energy, the limit of the level forms computed there is `E(u, v)`
+(`TauCeti.SierpinskiGasket.IsLaplacianOn.energyFormLimit_eq` in
+`TauCeti.Analysis.SierpinskiGasket.GaussGreen`).
 
 The form is self-similar, `E(u, v) = (5/3) ∑ᵢ E(u ∘ Fᵢ, v ∘ Fᵢ)` (`energyFormLimit_eq_sum`), and
 its restriction to a level is exact on the functions `v` whose energy is already attained at that

@@ -9,8 +9,8 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
-import TauCeti.Analysis.SpecialFunctions.Exp.Image
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
+import TauCeti.MeasureTheory.Integral.Exp.Substitution
 
 /-!
 # The sine substitution with an inverse square-root weight
@@ -120,14 +120,6 @@ theorem integral_cos_smul_comp_sin_eq_integral_exp_neg_smul (k : ℝ → E) :
     (fun θ hθ ↦ cos_nonneg_of_mem_Icc ⟨by linarith [hθ.1, pi_pos], hθ.2.le⟩)
     (by positivity)
   rw [sin_zero, sin_pi_div_two, integral_Icc_eq_integral_Ioo, integral_Icc_eq_integral_Ioo] at h1
-  have h2 : ∫ t in Ioi 0, exp (-t) • k (exp (-t)) = ∫ r in Ioo 0 1, k r := by
-    have himg : (fun t ↦ exp (-t)) '' Ioi 0 = Ioo 0 1 := by
-      simp only [Real.image_exp_neg_Ioi, neg_zero, exp_zero]
-    rw [← himg, integral_image_eq_integral_abs_deriv_smul measurableSet_Ioi
-      (fun t _ ↦ ((hasDerivAt_neg t).exp).hasDerivWithinAt)
-      (fun s _ t _ h ↦ neg_injective (exp_injective h))]
-    refine setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
-    simp [abs_of_pos (exp_pos _)]
-  rw [integral_Ioc_eq_integral_Ioo, h1, h2]
+  rw [integral_Ioc_eq_integral_Ioo, h1, integral_comp_exp_neg_Ioi, neg_zero, exp_zero]
 
 end TauCeti

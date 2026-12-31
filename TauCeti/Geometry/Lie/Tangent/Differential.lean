@@ -40,6 +40,12 @@ identify the tangent Lie algebra of `G × K` with the product of those of `G` an
   inclusions of the factors have the linear projections and inclusions as differentials.
 * `MonoidHom.prodMk_groupLieAlgebraMap_fst_groupLieAlgebraMap_snd`: an element of the tangent Lie
   algebra of `G × K` is the pair of its two projections.
+* `MonoidHom.mdifferentiableAt_inl`, `MonoidHom.mdifferentiableAt_inr`: the inclusions of the
+  factors are differentiable.
+* `MonoidHom.groupLieAlgebraMap_apply_eq_add_of_prod`: the differential of a homomorphism out of
+  `G × K` is the sum of the differentials of its restrictions to the two factors.
+* `MonoidHom.groupLieAlgebraMap_prodMap`: the differential of a product of homomorphisms is the
+  product of their differentials.
 -/
 
 public section
@@ -155,6 +161,14 @@ so `GroupLieAlgebra (I.prod J) (G × K)` is `GroupLieAlgebra I G × GroupLieAlge
 
 variable {J : ModelWithCorners 𝕜 F HK}
 
+/-- The inclusion `G → G × K` of the first factor is differentiable. -/
+theorem mdifferentiableAt_inl {g : G} : MDifferentiableAt I (I.prod J) (inl G K) g :=
+  mdifferentiableAt_id.prodMk mdifferentiableAt_const
+
+/-- The inclusion `K → G × K` of the second factor is differentiable. -/
+theorem mdifferentiableAt_inr {k : K} : MDifferentiableAt J (I.prod J) (inr G K) k :=
+  mdifferentiableAt_const.prodMk mdifferentiableAt_id
+
 /-- The differential of the first projection `G × K → G` is the first linear projection. -/
 theorem groupLieAlgebraMap_fst :
     (fst G K).groupLieAlgebraMap (I.prod J) I =
@@ -238,5 +252,37 @@ theorem
   rw [groupLieAlgebraMap_fst, groupLieAlgebraMap_snd, groupLieAlgebraMap_inl,
     groupLieAlgebraMap_inr]
   exact Prod.ext (add_zero _) (zero_add _)
+
+/-- **The differential of a homomorphism out of a product.** For `μ : G × K →* G'` differentiable
+at the identity, `dμ ζ = d(μ ∘ inl) (d fst ζ) + d(μ ∘ inr) (d snd ζ)`: the differential is the sum
+of the differentials of the restrictions of `μ` to the two factors, applied to the two components
+of `ζ`. -/
+theorem groupLieAlgebraMap_apply_eq_add_of_prod {E' H' : Type*} [NormedAddCommGroup E']
+    [NormedSpace 𝕜 E'] [TopologicalSpace H'] {I' : ModelWithCorners 𝕜 E' H'} {G' : Type*}
+    [TopologicalSpace G'] [ChartedSpace H' G'] [Group G'] (μ : G × K →* G')
+    (hμ : MDifferentiableAt (I.prod J) I' μ 1) (ζ : GroupLieAlgebra (I.prod J) (G × K)) :
+    μ.groupLieAlgebraMap (I.prod J) I' ζ =
+      (μ.comp (inl G K)).groupLieAlgebraMap I I' ((fst G K).groupLieAlgebraMap (I.prod J) I ζ) +
+        (μ.comp (inr G K)).groupLieAlgebraMap J I'
+          ((snd G K).groupLieAlgebraMap (I.prod J) J ζ) := by
+  rw [groupLieAlgebraMap_comp μ _ hμ mdifferentiableAt_inl,
+    groupLieAlgebraMap_comp μ _ hμ mdifferentiableAt_inr, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.comp_apply, ← map_add,
+    groupLieAlgebraMap_inl_groupLieAlgebraMap_fst_add_groupLieAlgebraMap_inr_groupLieAlgebraMap_snd]
+
+/-- **The differential of a product of homomorphisms** `φ × ψ : G × K → G' × K'` at the identity is
+the product `dφ × dψ` of their differentials, for `φ` and `ψ` differentiable at the identity. -/
+theorem groupLieAlgebraMap_prodMap {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+    [TopologicalSpace H'] {I' : ModelWithCorners 𝕜 E' H'} {G' : Type*} [TopologicalSpace G']
+    [ChartedSpace H' G'] [Group G'] {F' HK' : Type*} [NormedAddCommGroup F'] [NormedSpace 𝕜 F']
+    [TopologicalSpace HK'] {J' : ModelWithCorners 𝕜 F' HK'} {K' : Type*} [TopologicalSpace K']
+    [ChartedSpace HK' K'] [Group K'] (φ : G →* G') (ψ : K →* K')
+    (hφ : MDifferentiableAt I I' φ 1) (hψ : MDifferentiableAt J J' ψ 1) :
+    (φ.prodMap ψ).groupLieAlgebraMap (I.prod J) (I'.prod J') =
+      (φ.groupLieAlgebraMap I I').prodMap (ψ.groupLieAlgebraMap J J') := by
+  rw [groupLieAlgebraMap, coe_prodMap]
+  -- The tangent spaces of `G × K` at `1` and of `G' × K'` at `(φ 1, ψ 1)` are the products of the
+  -- tangent Lie algebras of the factors by definition.
+  exact mfderiv_prodMap (p := (1, 1)) hφ hψ
 
 end MonoidHom

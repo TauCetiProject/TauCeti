@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SierpinskiGasket.Energy.Limit
-public import TauCeti.Analysis.SierpinskiGasket.LevelForm
+public import TauCeti.Analysis.SierpinskiGasket.Energy.Form
 public import TauCeti.Analysis.SierpinskiGasket.Measure
 public import TauCeti.Analysis.SierpinskiGasket.NormalDerivative
+import TauCeti.Analysis.SierpinskiGasket.LaplaceEquation
 
 /-!
 # The Gauss–Green formula on the Sierpiński gasket
@@ -24,29 +24,42 @@ level `m`. The three corners contribute the normal derivatives. At the other ver
 `L_m v` is close to `-(2/3) 3^(-m) φ`, so they contribute a quadrature sum for `-∫ u φ dμ`
 (`tendsto_smul_sum_vertices_sdiff`).
 
+If `u` has finite energy as well, the limit is the energy form `E(u, v)`, so that
+`E(u, v) = ∑ᵢ u(pᵢ) ∂ₙv(pᵢ) - ∫_K u φ dμ` (`IsLaplacianOn.energyFormLimit_eq`). For `u` vanishing at
+the corners this is the weak form `E(u, v) = -∫_K u φ dμ` of Poisson's equation `Δv = φ`.
+
 Since the level forms are symmetric, exchanging `u` and `v` gives the Gauss–Green formula
 `∫ (u Δv - v Δu) dμ = ∑ᵢ (u ∂ₙv - v ∂ₙu)(pᵢ)`
 (`IsLaplacianOn.integral_mul_sub_mul_eq_sum_normalDerivative`), and `u = 1` gives
-`∫ Δv dμ = ∑ᵢ ∂ₙv(pᵢ)` (`IsLaplacianOn.integral_laplacian_eq_sum_normalDerivative`). Taking `u = v`,
-the energy of `v` is `∑ᵢ v(pᵢ) ∂ₙv(pᵢ) - ∫ v Δv dμ` (`IsLaplacianOn.energyLimit_eq`), in particular
-finite. Applied to the difference of two functions with the same Laplacian and the same corner
-values, it shows that the difference has no energy, so that the Dirichlet problem for Poisson's
-equation has at most one solution (`IsLaplacianOn.eqOn_of_forall_corner_eq`).
+`∫ Δv dμ = ∑ᵢ ∂ₙv(pᵢ)` (`IsLaplacianOn.integral_laplacian_eq_sum_normalDerivative`). Taking for `u`
+the harmonic function `h` with value `1` at one corner `pᵢ` and `0` at the other two gives the
+normal derivative of `v` at `pᵢ` from the corner values of `v` and the integral `∫ h Δv dμ`
+(`IsLaplacianOn.normalDerivative_eq_add_integral`).
+
+Taking `u = v` in the limit of the level forms, the energy of `v` is
+`∑ᵢ v(pᵢ) ∂ₙv(pᵢ) - ∫ v Δv dμ` (`IsLaplacianOn.energyLimit_eq`), in particular finite. Applied to
+the difference of two functions with the same Laplacian and the same corner values, this shows that
+the difference has no energy, so that the Dirichlet problem for Poisson's equation has at most one
+solution (`IsLaplacianOn.eqOn_of_forall_corner_eq`).
 
 ## Main results
 
 * `TauCeti.SierpinskiGasket.IsLaplacianOn.tendsto_energyForm`: the limit of the level forms.
+* `TauCeti.SierpinskiGasket.IsLaplacianOn.energyFormLimit_eq`: the energy form against a function
+  with a Laplacian.
 * `TauCeti.SierpinskiGasket.IsLaplacianOn.integral_mul_sub_mul_eq_sum_normalDerivative`: the
   Gauss–Green formula.
 * `TauCeti.SierpinskiGasket.IsLaplacianOn.energyLimit_eq`: the energy of a function with a
   Laplacian.
 * `TauCeti.SierpinskiGasket.IsLaplacianOn.eqOn_of_forall_corner_eq`: uniqueness in the Dirichlet
   problem for Poisson's equation.
+* `TauCeti.SierpinskiGasket.IsLaplacianOn.normalDerivative_eq_add_integral`: the normal derivatives
+  from the corner values and integrals of the Laplacian against harmonic functions.
 
 ## References
 
 * J. Kigami, *Harmonic calculus on p.c.f. self-similar sets*, Trans. Amer. Math. Soc. 335
-  (1993), 721–755, Theorem 6.5, Lemma 6.8, Theorem 6.9 and Proposition 7.3.
+  (1993), 721–755, Lemma 6.4, Theorem 6.5, Lemma 6.8, Theorem 6.9 and Proposition 7.3.
 * R. S. Strichartz, *Analysis on fractals*, Notices Amer. Math. Soc. 46 (1999), 1199–1208,
   eq. (10) and Theorem 1.
 -/
@@ -163,6 +176,23 @@ theorem integral_mul_sub_mul_eq_sum_normalDerivative (hK : sierpinskiIFS.IsAttra
   rw [integral_sub huφ hvψ, Finset.sum_sub_distrib]
   linarith
 
+/-- **Normal derivatives as integrals.** Let `h` be harmonic and continuous on the gasket `K`, with
+value `1` at the corner `pᵢ` and `0` at the other two. If `Δv = φ` on `K`, then
+`∂ₙv(pᵢ) = 2 v(pᵢ) - v(pᵢ₊₁) - v(pᵢ₊₂) + ∫ h φ dμ`. The first three terms are the normal derivative
+at `pᵢ` of the harmonic function with the corner values of `v`. -/
+theorem normalDerivative_eq_add_integral (hK : sierpinskiIFS.IsAttractor K)
+    (hμ : sierpinskiIFS.IsSelfSimilarMeasure (fun _ ↦ 3⁻¹) μ) (hv : IsLaplacianOn K v φ)
+    {h : Plane → ℝ} (hh : IsHarmonic h) (hc : ContinuousOn h K) {i : Fin 3}
+    (hi : h ∘ corner = Pi.single i 1) :
+    normalDerivative v i =
+      2 * v (corner i) - v (corner (i + 1)) - v (corner (i + 2)) + ∫ x in K, h x * φ x ∂μ := by
+  have hb (j : Fin 3) : h (corner j) = if j = i then 1 else 0 := by
+    simpa [Pi.single_apply] using congrFun hi j
+  have hG := (hh.isLaplacianOn_zero hc).integral_mul_sub_mul_eq_sum_normalDerivative hK hμ hv
+  simp only [Pi.zero_apply, mul_zero, sub_zero, hh.normalDerivative_eq, hb] at hG
+  rw [hG]
+  fin_cases i <;> simp [Fin.sum_univ_three] <;> ring
+
 /-- **The divergence theorem.** The integral of the Laplacian of `v` over the gasket is the sum of
 the normal derivatives of `v` at the three corners. -/
 theorem integral_laplacian_eq_sum_normalDerivative (hK : sierpinskiIFS.IsAttractor K)
@@ -190,6 +220,19 @@ theorem energyLimit_ne_top (hK : sierpinskiIFS.IsAttractor K) (hv : IsLaplacianO
     (by simp [ENNReal.mul_inv_cancel])
   rw [hv.energyLimit_eq hK hνs]
   exact ENNReal.ofReal_ne_top
+
+/-- **The Gauss–Green formula for the energy form.** If `Δv = φ` on the gasket `K`, then
+`E(u, v) = ∑ᵢ u(pᵢ) ∂ₙv(pᵢ) - ∫ u φ dμ` for every `u` of finite energy continuous on `K` (Kigami,
+Proposition 7.3). Every function of finite energy agrees on the vertices with one that is also
+continuous on `K` (`exists_continuousOn_eqOn_of_energyLimit_ne_top`). -/
+theorem energyFormLimit_eq (hK : sierpinskiIFS.IsAttractor K)
+    (hμ : sierpinskiIFS.IsSelfSimilarMeasure (fun _ ↦ 3⁻¹) μ) (hv : IsLaplacianOn K v φ)
+    (u : energyDomain) (hu : ContinuousOn (u : Plane → ℝ) K) :
+    energyFormLimit u ⟨v, mem_energyDomain.2 (hv.energyLimit_ne_top hK)⟩ =
+      ∑ i, (u : Plane → ℝ) (corner i) * normalDerivative v i -
+        ∫ x in K, (u : Plane → ℝ) x * φ x ∂μ :=
+  tendsto_nhds_unique (SierpinskiGasket.tendsto_energyForm u ⟨v, _⟩)
+    (hv.tendsto_energyForm hK hμ hu)
 
 omit [IsProbabilityMeasure μ] in
 /-- **Uniqueness in the Dirichlet problem for Poisson's equation.** Two functions with the same

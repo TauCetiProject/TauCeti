@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Group.QuasiInvariant
 import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
+import TauCeti.MeasureTheory.Function.MemLpLoc
 
 /-!
 # The invariant measure on `ℍ` and the Lebesgue measure on `ℂ`
@@ -37,6 +38,9 @@ by `g` has density `(Im (g⁻¹ • τ) / Im τ)²`, which for `g ∈ SL(2, ℝ)
   integral is at most `M²` times the invariant one.
 * `UpperHalfPlane.aestronglyMeasurable_comp_ofComplex`: almost everywhere strong measurability
   passes from the invariant measure to the Lebesgue measure.
+* `UpperHalfPlane.locallyIntegrable_iff_locallyIntegrableOn_comp_ofComplex`: local integrability on
+  `ℍ` for the invariant measure is local integrability on the upper half-plane of `ℂ` for the
+  Lebesgue measure.
 * the `NullSingletonClass` instance for `volume : Measure ℍ`: points, hence countable sets, are
   null.
 * `UpperHalfPlane.volume_setOf_re_mem_and_lt_im`: for `A > 0`, the region
@@ -201,6 +205,32 @@ theorem aestronglyMeasurable_comp_ofComplex {E : Type*} [TopologicalSpace E] {f 
     simp
   rw [hcomp]
   exact hf.mono_ac comap_absolutelyContinuous_volume
+
+/-- **Local integrability on `ℍ`**: a function on `ℍ` is locally integrable for the invariant
+measure `dx dy / y²` exactly when, read through `ofComplex`, it is locally integrable on the upper
+half-plane of `ℂ` for the Lebesgue measure. -/
+theorem locallyIntegrable_iff_locallyIntegrableOn_comp_ofComplex {E : Type*}
+    [NormedAddCommGroup E] {f : ℍ → E} :
+    LocallyIntegrable f ↔ LocallyIntegrableOn (f ∘ ofComplex) upperHalfPlaneSet := by
+  have hcomp : (f ∘ ofComplex) ∘ UpperHalfPlane.coe = f := funext fun z ↦ by simp
+  -- The density `(Im τ)⁻²` is continuous and positive, so it does not affect local integrability.
+  have hdensity : LocallyIntegrable f ↔
+      LocallyIntegrable f (Measure.comap UpperHalfPlane.coe volume) := by
+    have hvol : (volume : Measure ℍ) = (Measure.comap UpperHalfPlane.coe volume).withDensity
+        fun τ ↦ ENNReal.ofReal (τ.im ^ 2)⁻¹ := by
+      rw [volume_def]
+      congr 1 with τ
+      simp [← ENNReal.ofReal_coe_nnreal]
+    rw [← locallyIntegrableOn_univ, ← locallyIntegrableOn_univ,
+      ← TauCeti.memLpLoc_one_iff_locallyIntegrableOn isOpen_univ.isLocallyClosed,
+      ← TauCeti.memLpLoc_one_iff_locallyIntegrableOn isOpen_univ.isLocallyClosed, hvol,
+      TauCeti.memLpLoc_withDensity_iff
+        (by fun_prop (disch := exact fun τ _ ↦ (pow_pos τ.im_pos 2).ne'))
+        fun τ _ ↦ inv_pos.2 (pow_pos τ.im_pos 2)]
+  -- The embedding identifies neighbourhoods in `ℍ` with neighbourhoods within its range.
+  rw [hdensity, ← range_coe, LocallyIntegrableOn, forall_mem_range]
+  simp only [LocallyIntegrable, ← isOpenEmbedding_coe.isEmbedding.map_nhds_eq,
+    measurableEmbedding_coe.integrableAtFilter_iff_comap, hcomp]
 
 /-- **The invariant lintegral over a vertical strip as an iterated integral.** For a measurable set
 `S` of real parts and a height `A ≥ 0`, the integral of an almost everywhere measurable

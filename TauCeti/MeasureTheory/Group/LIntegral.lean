@@ -24,6 +24,11 @@ variables `x = b(p) y k⁻¹`, averaged over an s-finite measure on the translat
 variable `x` (`MeasureTheory.lintegral_mul_lintegral_translate`). The proof combines Tonelli's
 theorem with left and right invariance of `μ`.
 
+For a left invariant measure, the integral over a set `K` of averages of a function over left
+translates by elements of a set `C` is bounded by an integral over `C * K`
+(`MeasureTheory.setLIntegral_lintegral_mul_left_le`, additive form
+`MeasureTheory.setLIntegral_lintegral_add_left_le`).
+
 When the right translates of a set `K` by a countable family cover `G`, the integral
 over `G` is at most the integral over `K` of the sum over the translates
 (`MeasureTheory.lintegral_le_setLIntegral_tsum_mul`, additive form
@@ -38,6 +43,15 @@ measurable.
 Conversely, if the left translates `y i * B` of a measurable set are disjoint and `f x` is at most
 `c` times `f` at every point of `x * B`, then `(∑ᵢ f (y i)) * μ B ≤ c * ∫ f dμ`
 (`MeasureTheory.tsum_mul_measure_le_lintegral`).
+
+For a left-invariant measure, the measure of the part of `t` that right multiplication by `x`
+sends into `s`, integrated over `x`, is `μ s * μ t`
+(`MeasureTheory.lintegral_measure_preimage_mul_right_inter`, additive form
+`MeasureTheory.lintegral_measure_preimage_add_right_inter`).
+Similarly, for measurable `A` and `B` the measures `μ (A ∩ x • B⁻¹)` of the sets of
+representations `x = a * b` with `a ∈ A`, `b ∈ B` depend measurably on `x`
+(`MeasureTheory.measurable_measure_inter_smul_inv`) and integrate to `μ A * μ B`
+(`MeasureTheory.lintegral_measure_inter_smul_inv`), with no finiteness assumption.
 
 This file also records `MeasureTheory.lintegral_inv_eq_self_of_aemeasurable` and
 `MeasureTheory.lintegral_neg_eq_self_of_aemeasurable`: on a `MeasurableSingletonClass`, an
@@ -83,6 +97,25 @@ theorem lintegral_mul_lintegral_translate {G P : Type*} [Group G] [MeasurableSpa
       lintegral_lintegral_swap (by fun_prop)
     _ = ∫⁻ x, (∫⁻ h, g ((b h.1)⁻¹ * (x * h.2)) ∂π) * f x ∂μ :=
       lintegral_congr fun x ↦ lintegral_mul_const _ (by fun_prop)
+
+open scoped Pointwise in
+/-- **Averages over left translates.** Let `μ` be a left invariant s-finite measure on `G`, and let
+`φ` take values in `C` almost everywhere for an s-finite measure `ρ`. Then the integral over `K` of
+`g ↦ ∫ F(φ(a) g) dρ(a)` is at most the total mass of `ρ` times the integral of `F` over `C * K`. -/
+@[to_additive /-- **Averages over left translates.** Let `μ` be a left invariant s-finite measure on
+`G`, and let `φ` take values in `C` almost everywhere for an s-finite measure `ρ`. Then the integral
+over `K` of `g ↦ ∫ F(φ(a) + g) dρ(a)` is at most the total mass of `ρ` times the integral of `F`
+over `C + K`. -/]
+theorem setLIntegral_lintegral_mul_left_le {G α : Type*} [Group G] [MeasurableSpace G]
+    [MeasurableMul₂ G] [MeasurableSpace α] (μ : Measure G) [μ.IsMulLeftInvariant] [SFinite μ]
+    {ρ : Measure α} [SFinite ρ] {φ : α → G} (hφ : Measurable φ) {C : Set G}
+    (hC : ∀ᵐ a ∂ρ, φ a ∈ C) (K : Set G) {F : G → ℝ≥0∞} (hF : Measurable F) :
+    ∫⁻ g in K, ∫⁻ a, F (φ a * g) ∂ρ ∂μ ≤ ρ Set.univ * ∫⁻ g in C * K, F g ∂μ := by
+  rw [lintegral_lintegral_swap (by fun_prop), mul_comm, ← lintegral_const]
+  refine lintegral_mono_ae (hC.mono fun a ha ↦ ?_)
+  rw [(measurePreserving_mul_left μ (φ a)).setLIntegral_comp_emb
+    (measurableEmbedding_mulLeft (φ a)) F K]
+  exact lintegral_mono_set (Set.image_subset_iff.2 fun g hg ↦ Set.mul_mem_mul ha hg)
 
 /-- For a kernel `k` of finite integral, a finite function `g` and a right-invariant measure `μ`
 with restriction `ν` to `Ω`, the integral of `(x, y) ↦ k (y / x) * g x` over `Ω × Ω` against the
@@ -169,6 +202,80 @@ theorem lintegral_inv_eq_self_of_aemeasurable {G : Type*} [Inv G] [MeasurableSpa
   have h := lintegral_map' (μ := μ) (by rwa [Measure.map_inv_eq_self μ]) μ.aemeasurable_inv
   rw [Measure.map_inv_eq_self μ] at h
   exact h.symm
+
+/-- For a left-invariant s-finite measure `μ` and measurable sets `s` and `t`, the measure of the
+part of `t` that right multiplication by `x` sends into `s`, integrated over `x`, is `μ s * μ t`:
+Tonelli's theorem for the set of pairs `(x, y)` with `y * x ∈ s` and `y ∈ t`. -/
+@[to_additive /-- For a left-invariant s-finite measure `μ` and measurable sets `s` and `t`, the
+measure of the part of `t` that translation by `x` sends into `s`, integrated over `x`, is
+`μ s * μ t`: Tonelli's theorem for the set of pairs `(x, y)` with `y + x ∈ s` and `y ∈ t`. -/]
+theorem lintegral_measure_preimage_mul_right_inter {G : Type*} [Group G] [MeasurableSpace G]
+    [MeasurableMul₂ G] (μ : Measure G) [SFinite μ] [μ.IsMulLeftInvariant] {s t : Set G}
+    (hs : MeasurableSet s) (ht : MeasurableSet t) :
+    ∫⁻ x, μ ((· * x) ⁻¹' s ∩ t) ∂μ = μ s * μ t := by
+  have hS : MeasurableSet {p : G × G | p.2 * p.1 ∈ s ∧ p.2 ∈ t} :=
+    ((measurable_snd.mul measurable_fst) hs).inter (measurable_snd ht)
+  -- Integrate the indicator of the set of pairs in either order.
+  refine (Measure.prod_apply hS).symm.trans ((Measure.prod_apply_symm hS).trans ?_)
+  rw [← lintegral_indicator_const ht]
+  refine lintegral_congr fun y ↦ ?_
+  by_cases hy : y ∈ t
+  · simp only [Set.indicator_of_mem hy, Set.preimage_ofPred_eq, hy, and_true]
+    exact measure_preimage_mul μ y s
+  · simp [hy]
+
+section InterSmulInv
+
+open Set
+open scoped Pointwise
+
+variable {G : Type*} {mG : MeasurableSpace G} [Group G] {μ : Measure G} {A B : Set G}
+  [MeasurableMul₂ G] [MeasurableInv G] [SFinite μ] [μ.IsMulLeftInvariant]
+
+omit [SFinite μ] [μ.IsMulLeftInvariant] in
+@[to_additive]
+private theorem measurableSet_setOf_mem_and_inv_mul_mem (hA : MeasurableSet A)
+    (hB : MeasurableSet B) : MeasurableSet {p : G × G | p.2 ∈ A ∧ p.2⁻¹ * p.1 ∈ B} :=
+  (measurable_snd hA).inter ((measurable_snd.inv.mul measurable_fst) hB)
+
+omit [MeasurableMul₂ G] [MeasurableInv G] [SFinite μ] [μ.IsMulLeftInvariant] in
+@[to_additive]
+private theorem preimage_prodMk_setOf_mem_and_inv_mul_mem (A B : Set G) (x : G) :
+    Prod.mk x ⁻¹' {p : G × G | p.2 ∈ A ∧ p.2⁻¹ * p.1 ∈ B} = A ∩ x • B⁻¹ := by
+  ext y
+  simp [mem_smul_set_iff_inv_smul_mem]
+
+omit [μ.IsMulLeftInvariant] in
+/-- For measurable `A` and `B`, the measure `μ (A ∩ x • B⁻¹)` of the set of `a ∈ A` with
+`a⁻¹ * x ∈ B`, whose real part `μ.real (A ∩ x • B⁻¹)` is the convolution of indicators
+`MeasureTheory.indicator_one_mconvolution_indicator_one_apply`, depends measurably on `x`. -/
+@[to_additive /-- For measurable `A` and `B`, the measure `μ (A ∩ (x +ᵥ -B))` of the set of
+`a ∈ A` with `-a + x ∈ B` depends measurably on `x`. -/]
+theorem measurable_measure_inter_smul_inv (hA : MeasurableSet A) (hB : MeasurableSet B) :
+    Measurable fun x : G ↦ μ (A ∩ x • B⁻¹) := by
+  simpa only [preimage_prodMk_setOf_mem_and_inv_mul_mem] using
+    measurable_measure_prodMk_left (ν := μ) (measurableSet_setOf_mem_and_inv_mul_mem hA hB)
+
+/-- The measures `μ (A ∩ x • B⁻¹)` of the sets of representations `x = a * b` with `a ∈ A` and
+`b ∈ B` integrate to `μ A * μ B`. This is the `ℝ≥0∞`-valued form of
+`MeasureTheory.integral_indicator_one_mconvolution_indicator_one` and needs no finiteness. -/
+@[to_additive /-- The measures `μ (A ∩ (x +ᵥ -B))` of the sets of representations `x = a + b`
+with `a ∈ A` and `b ∈ B` integrate to `μ A * μ B`. -/]
+theorem lintegral_measure_inter_smul_inv (hA : MeasurableSet A) (hB : MeasurableSet B) :
+    ∫⁻ x, μ (A ∩ x • B⁻¹) ∂μ = μ A * μ B := by
+  have hE := measurableSet_setOf_mem_and_inv_mul_mem hA hB
+  have hslice (y : G) : μ ((·, y) ⁻¹' {p : G × G | p.2 ∈ A ∧ p.2⁻¹ * p.1 ∈ B}) =
+      A.indicator (fun _ ↦ μ B) y := by
+    by_cases hy : y ∈ A
+    · rw [indicator_of_mem hy, ← measure_preimage_mul μ y⁻¹ B]
+      congr 1
+      ext x
+      simp [hy]
+    · simp [hy]
+  simp_rw [← preimage_prodMk_setOf_mem_and_inv_mul_mem A B, ← Measure.prod_apply hE,
+    Measure.prod_apply_symm hE, hslice, lintegral_indicator_const hA, mul_comm]
+
+end InterSmulInv
 
 end MeasureTheory
 

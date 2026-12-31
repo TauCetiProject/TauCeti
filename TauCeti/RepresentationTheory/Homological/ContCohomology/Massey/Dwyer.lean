@@ -67,7 +67,9 @@ namespace TauCeti.ContCohomology
 
 open UpperUnitriangularGroup
 
-variable {Γ : Type*} [Group Γ] [TopologicalSpace Γ] {R : Type*} [Ring R] [TopologicalSpace R]
+section
+
+variable {Γ : Type*} [Monoid Γ] [TopologicalSpace Γ] {R : Type*} [Ring R] [TopologicalSpace R]
   {n : ℕ} {χ : Fin n → Γ → R}
 
 /-! ### From defining systems to matrices -/
@@ -152,11 +154,11 @@ private theorem liftMatrix_apply_castSucc_succ (D : DefiningSystem Γ R n χ) (h
     ((liftMatrix D c g : GL (Fin (n + 1)) R) : Matrix (Fin (n + 1)) (Fin (n + 1)) R)
       i.castSucc i.succ = χ i g := by
   rw [coe_liftMatrix, liftEntries_apply_of_ne D c g (Fin.castSucc_lt_succ (i := i)).ne
-    (Fin.not_castSucc_eq_zero_and_succ_eq_last hn i), D.entry_castSucc_succ]
+    (Fin.not_castSucc_eq_zero_and_succ_eq_last (by omega) i), D.entry_castSucc_succ]
 
 /-! ### From lifts to defining systems -/
 
-omit [Group Γ] in
+omit [Monoid Γ] in
 /-- The defining system formed by the entries away from the diagonal and the corner of a family
 `L g` of upper-unitriangular matrices, whose entries are continuous, which multiply like a
 homomorphism away from the corner, and whose adjacent entries are the inputs. Its entries are
@@ -180,7 +182,8 @@ def DefiningSystem.ofLift [Mul Γ] (hn : 2 ≤ n) (L : Γ → upperUnitriangular
     · simpa only [ite_eq_right hij] using continuous_const
   entry_castSucc_succ i := by
     funext g
-    rw [ite_eq_left ⟨Fin.castSucc_lt_succ, Fin.not_castSucc_eq_zero_and_succ_eq_last hn i⟩, hχ]
+    rw [ite_eq_left ⟨Fin.castSucc_lt_succ,
+      Fin.not_castSucc_eq_zero_and_succ_eq_last (by omega) i⟩, hχ]
   entry_mul i j hij hc g h := by
     rw [ite_eq_left ⟨hij, hc⟩, ite_eq_left ⟨hij, hc⟩, ite_eq_left ⟨hij, hc⟩, hmul g h i j hij hc,
       UpperUnitriangularGroup.mul_apply_of_lt (L g) (L h) hij]
@@ -195,7 +198,7 @@ def DefiningSystem.ofLift [Mul Γ] (hn : 2 ≤ n) (L : Γ → upperUnitriangular
     · exact absurd hij (not_lt.2 h)
     · exact hc ⟨h0, hl⟩
 
-omit [Group Γ] in
+omit [Monoid Γ] in
 /-- The entries of `DefiningSystem.ofLift` strictly above the diagonal and away from the corner
 are those of the lift. -/
 theorem DefiningSystem.ofLift_entry [Mul Γ] (hn : 2 ≤ n)
@@ -270,6 +273,11 @@ theorem DefiningSystem.value_eq_neg_toAdd_cornerFactorSet [NeZero n] (D : Defini
   rw [Finset.mem_Ioo] at hm
   rw [coe_liftMatrix, coe_liftMatrix, liftEntries_apply_of_ne D 0 g hm.1.ne h1,
     liftEntries_apply_of_ne D 0 h hm.2.ne h2]
+
+end
+
+variable {Γ : Type*} [Group Γ] [TopologicalSpace Γ] {R : Type*} [Ring R] [TopologicalSpace R]
+  {n : ℕ} {χ : Fin n → Γ → R}
 
 /-- For a discrete `R`, the homomorphism `D.toQuotientLift` is continuous: its kernel is open. -/
 theorem DefiningSystem.isOpen_ker_toQuotientLift [DiscreteTopology R]
@@ -408,7 +416,7 @@ noncomputable def DefiningSystem.ofQuotientLift [SeparatelyContinuousMul Γ]
           Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R)) = QuotientGroup.mk u := by
         rw [QuotientGroup.out_eq', hu]
       exact (mk_eq_mk_iff.1 hout _ _ Fin.castSucc_lt_succ
-        (Fin.not_castSucc_eq_zero_and_succ_eq_last hn i)).trans (hχ i))
+        (Fin.not_castSucc_eq_zero_and_succ_eq_last (by omega) i)).trans (hχ i))
 
 /-- Away from the diagonal and the corner, the entries at `g` of
 `TauCeti.ContCohomology.DefiningSystem.ofQuotientLift` are the entries of any representative of

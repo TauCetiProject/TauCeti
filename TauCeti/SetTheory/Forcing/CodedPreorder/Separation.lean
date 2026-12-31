@@ -159,24 +159,6 @@ section Ground
 variable (hM : M.IsTransitive) [M ⊨ Theory.zf] {α : Type*} [Finite α]
 include hM
 
-/-- The truth lemma at a formula with parameters and one further variable, assigned the ground
-names `v` and `τ`. -/
-private theorem realize_toExtension_sumElim_iff {G : PFilter P.Cond}
-    (hG : G.IsGeneric P.codedDenseSets) (φ : Language.set.Formula (α ⊕ Fin 1))
-    (v : α → P.groundNames) (τ : P.groundNames) :
-    φ.Realize (Sum.elim (PName.toExtension (G : Set P.Cond) ∘ v)
-        ![PName.toExtension (G : Set P.Cond) τ]) ↔
-      ∃ p ∈ G, PName.Forces P.groundNames φ (Sum.elim v ![τ]) Fin.elim0 p := by
-  have h : PName.toExtension (G : Set P.Cond) ∘ Sum.elim v ![τ] = Sum.elim
-      (PName.toExtension (G : Set P.Cond) ∘ v) ![PName.toExtension (G : Set P.Cond) τ] := by
-    rw [Sum.comp_elim]
-    congr 1
-    funext i
-    rw [Fin.fin_one_eq_zero i]
-    rfl
-  rw [← realize_toExtension_iff_exists_forces hM hG, h, Formula.Realize]
-  exact iff_of_eq (congrArg _ (Subsingleton.elim _ _))
-
 /-- Forcing of a formula with parameters assigned the ground names `v`, as a relation between a
 condition and the code of the name assigned to the further variable, is definable over the
 ground. -/
@@ -234,16 +216,16 @@ theorem mk_val_decodeName_sepCode_forces {G : PFilter P.Cond}
   · rintro ⟨π, p, hp, ⟨q, hπ, hpq⟩, ⟨τ, ⟨-, hτ⟩, hF⟩, rfl⟩
     refine ⟨⟨π, q, G.mem_of_le hpq hp, hπ, rfl⟩, PName.mem_extension_iff.2 ⟨τ, τ.prop, by rw [hτ]⟩,
       ?_⟩
-    convert (realize_toExtension_sumElim_iff hM hG φ v τ).2 ⟨p, hp, hF⟩
-    rw [PName.coe_toExtension, hτ]
+    convert (realize_sumElim_toExtension_iff hM hG φ v ![τ]).2 ⟨p, hp, hF⟩
+    exact congrArg (fun a ↦ ![a]) (Subtype.ext (by simp [PName.coe_toExtension, hτ]))
   · rintro ⟨⟨π, q, hq, hπ, rfl⟩, hz, hφ⟩
     -- The name coded by `π` is a ground name, and some condition of `G` below `q` forces `φ` of it.
     have hπM : π ∈ M := hM.mem_of_pair_mem_left (hM.mem_trans hπ hxM)
     have hπ' : P.IsNameCode π := (hx.of_pair_mem hπ).1
     let τ : P.groundNames := ⟨P.decodeName π, decodeName_mem_groundNames hπM hπ'⟩
-    obtain ⟨p, hp, hF⟩ := (realize_toExtension_sumElim_iff hM hG φ v τ).1 <| by
+    obtain ⟨p, hp, hF⟩ := (realize_sumElim_toExtension_iff hM hG φ v ![τ]).1 <| by
       convert hφ
-      exact PName.coe_toExtension ..
+      exact congrArg (fun a ↦ ![a]) (Subtype.ext (PName.coe_toExtension ..))
     obtain ⟨r, hr, hrp, hrq⟩ := G.directed p hp q hq
     exact ⟨π, r, hr, ⟨q, hπ, hrq⟩, ⟨τ, ⟨hπ', rfl⟩, hF.mono hrp⟩, rfl⟩
 
