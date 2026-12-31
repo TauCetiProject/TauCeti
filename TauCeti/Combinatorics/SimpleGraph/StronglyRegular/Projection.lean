@@ -55,7 +55,8 @@ private theorem toEuclideanLin_eq_starProjection_of_formula {E : Matrix V V ℝ}
   have hsym : (toEuclideanLin E).IsSymmetric := by
     rw [hL]
     exact (((isSymmetric_toEuclideanLin_iff.mpr (G.isHermitian_adjMatrix ℝ)).sub
-      (LinearMap.IsSymmetric.id.smul rfl)).sub (C.starProjection_isSymmetric.smul rfl)).smul rfl
+      (LinearMap.IsSymmetric.id.smul (conj_trivial _))).sub
+      (C.starProjection_isSymmetric.smul (conj_trivial _))).smul (conj_trivial _)
   have hmem (x : EuclideanSpace ℝ V) : toEuclideanLin E x ∈ K := by
     refine Submodule.mem_inf.mpr ⟨?_, C.starProjection_apply_eq_zero_iff.mp ?_⟩
     · refine (G.adjEigenspace_def a).symm ▸ Module.End.mem_eigenspace_iff.mpr ?_
