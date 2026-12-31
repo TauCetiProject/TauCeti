@@ -23,7 +23,9 @@ that is a homomorphism `r : A ⟶ B` with `r ∘ i = [n]` for some `n ≠ 0`
 
 Given `r`, the complement is the image of the endomorphism `[n] - i ∘ r` of `A`. So over an
 arbitrary field Poincaré's reducibility theorem for an abelian subvariety `i : B ⟶ A` is the
-existence of the homomorphism `r`. The group law on homomorphisms is written multiplicatively.
+existence of the homomorphism `r`, which is proved in
+`TauCeti.AlgebraicGeometry.AbelianVariety.PoincareReducibility`. The group law on homomorphisms is
+written multiplicatively.
 
 ## References
 

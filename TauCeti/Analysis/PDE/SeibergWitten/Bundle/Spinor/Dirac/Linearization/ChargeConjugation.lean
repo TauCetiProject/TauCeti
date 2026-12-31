@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.DifferentialForm.AbelianDeformation.ChargeConjugation
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.MonopoleMap.ChargeConjugation
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Linearization.Elliptic
 
@@ -34,11 +35,14 @@ Scaling the spinor `ψ` to zero joins `ℒ` to the direct sum of `T = (2 div, d�
 `Θ` is real linear, the relation holds along the whole path, so that the determinant lines at its
 two ends can be compared.
 
+The identification `(f, ω) ↦ (f, κ ω)` of the targets of `T`
+(`TauCeti.SpinCStructure.abelianDeformationTargetChargeConjEquiv`), through which the operators `T`
+of `s` and `s'` agree (`TauCeti.SpinCStructure.abelianDeformationSection_chargeConj`), concerns
+only differential forms, and is in
+`TauCeti.Analysis.PDE.SeibergWitten.Bundle.DifferentialForm.AbelianDeformation.ChargeConjugation`.
+
 ## Main definitions
 
-* `TauCeti.SpinCStructure.abelianDeformationTargetChargeConjEquiv`: the isomorphism
-  `(f, ω) ↦ (f, κ ω)` of the sections of `ℝ ⊕ Λ⁺_s` and `ℝ ⊕ Λ⁺_{s'}`, the targets of the abelian
-  deformation operators.
 * `TauCeti.SpinCStructure.variationChargeConjEquiv`: charge conjugation `(θ, φ) ↦ (-θ, Θ φ)` of
   variations.
 * `TauCeti.SpinCStructure.gaugeFixedTargetChargeConjEquiv`: the isomorphism
@@ -46,8 +50,6 @@ two ends can be compared.
 
 ## Main results
 
-* `TauCeti.SpinCStructure.abelianDeformationSection_chargeConj`: the abelian deformation operators
-  of `s` and `s'` agree through `κ`.
 * `TauCeti.SpinCStructure.gaugeFixedPotentialSection_chargeConj`: the relation for the terms of
   order zero.
 * `TauCeti.SpinCStructure.gaugeFixedLinearizationSection_chargeConj`: the relation for the
@@ -113,40 +115,6 @@ local notation "Λ⁺" => TwoFormModel.selfDual o hQ b
 local notation "Λ¹B" => fun x : B ↦ TangentSpace IB x [⋀^Fin 1]→L[ℝ] Trivial B ℝ x
 
 /-! ### The isomorphisms of sections -/
-
-variable (o hQ b) in
-/-- The isomorphism `(f, ω) ↦ (f, κ ω)` of the smooth sections of `ℝ ⊕ Λ⁺_s` and of
-`ℝ ⊕ Λ⁺_{s'}`, for the charge conjugate `s'` of `s`. -/
-def abelianDeformationTargetChargeConjEquiv :
-    Cₛ^∞⟮IB; ℝ × Λ⁺, Trivial B ℝ ×ᵇ s.selfDualTwoFormBundle o hQ b⟯ ≃ₗ[C^∞⟮IB, B; ℝ⟯]
-      Cₛ^∞⟮IB; ℝ × Λ⁺, Trivial B ℝ ×ᵇ s.chargeConj.selfDualTwoFormBundle o hQ b⟯ :=
-  ContMDiffSection.prodCongr (.refl _ _) (s.selfDualChargeConjSectionLinearEquiv o hQ b)
-
-omit [FiniteDimensional ℝ EB] [T2Space B] in
-/-- The isomorphism `(f, ω) ↦ (f, κ ω)` is the direct sum of the identity on functions and of the
-identification `κ` of smooth self-dual two-forms. -/
-theorem abelianDeformationTargetChargeConjEquiv_def :
-    s.abelianDeformationTargetChargeConjEquiv o hQ b =
-      ContMDiffSection.prodCongr (.refl _ _) (s.selfDualChargeConjSectionLinearEquiv o hQ b) :=
-  (rfl)
-
-omit [FiniteDimensional ℝ EB] [T2Space B] in
-/-- The value of `(f, ω) ↦ (f, κ ω)` at a point. -/
-@[simp]
-theorem abelianDeformationTargetChargeConjEquiv_apply
-    (u : Cₛ^∞⟮IB; ℝ × Λ⁺, Trivial B ℝ ×ᵇ s.selfDualTwoFormBundle o hQ b⟯) (x : B) :
-    s.abelianDeformationTargetChargeConjEquiv o hQ b u x =
-      ((u x).1, s.selfDualTwoFormBundleChargeConjEquiv o hQ b x (u x).2) := by
-  simp [abelianDeformationTargetChargeConjEquiv]
-
-omit [FiniteDimensional ℝ EB] [T2Space B] in
-/-- The value of the inverse `(f, ω) ↦ (f, κ⁻¹ ω)` at a point. -/
-@[simp]
-theorem abelianDeformationTargetChargeConjEquiv_symm_apply
-    (u : Cₛ^∞⟮IB; ℝ × Λ⁺, Trivial B ℝ ×ᵇ s.chargeConj.selfDualTwoFormBundle o hQ b⟯) (x : B) :
-    (s.abelianDeformationTargetChargeConjEquiv o hQ b).symm u x =
-      ((u x).1, (s.selfDualTwoFormBundleChargeConjEquiv o hQ b x).symm (u x).2) := by
-  simp [abelianDeformationTargetChargeConjEquiv]
 
 /-- **Charge conjugation of variations** `(θ, φ) ↦ (-θ, Θ φ)`, where `θ` is the variation of the
 coordinate of the connections `A + i θ`. -/
@@ -250,19 +218,6 @@ local instance instIsContinuousRiemannianBundleTangentSpaceLinearizationChargeCo
     IsContinuousRiemannianBundle EB (fun x : B ↦ TangentSpace IB x) :=
   IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
     (IB := IB) (n := ∞) (F := EB) (V := fun x : B ↦ TangentSpace IB x)
-
-omit [T2Space B] in
-/-- **The abelian deformation operator of the charge conjugate** is that of `s`, through the
-identification of the self-dual two-forms: `T_{s'} θ = (2 div θ♯, κ d⁺θ)`. -/
-theorem abelianDeformationSection_chargeConj
-    (θ : Cₛ^∞⟮IB; EB [⋀^Fin 1]→L[ℝ] ℝ, Λ¹B⟯) :
-    s.chargeConj.abelianDeformationSection o hQ b
-        (s.contMDiff_fiberwiseMap_frameFiber_chargeConj hs) θ =
-      s.abelianDeformationTargetChargeConjEquiv o hQ b
-        (s.abelianDeformationSection o hQ b hs θ) := by
-  ext x : 1
-  simp only [abelianDeformationTargetChargeConjEquiv_apply, abelianDeformationSection_apply,
-    selfDualDerivSection_apply, selfDualPartSection_apply, selfDualPartForm_chargeConj]
 
 variable [ContMDiffFiberBundle ∞ SpinC s.P IB IC]
 

@@ -25,10 +25,11 @@ determinant of the `p × p` matrix whose rows are the vectors `x i` restricted t
 in `s`, listed in increasing order. The subsets are indexed by Mathlib's `Set.powersetCard ι p`,
 the index type of the induced basis of the exterior power.
 
-The coordinates are those of the exterior product `x 0 ∧ ⋯ ∧ x (p - 1)` in the basis of
-`⋀[R]^p (ι → R)` induced by the standard basis. Consequently a change of the family by a square
-matrix multiplies all coordinates by its determinant, and over an integral domain they vanish
-identically exactly when the family is linearly dependent. Plücker coordinates give the point in
+For finite `ι`, the standard basis induces a basis of `⋀[R]^p (ι → R)`. In that basis,
+the exterior product `x 0 ∧ ⋯ ∧ x (p - 1)` has these coordinates. For arbitrary `ι`,
+a change of the family by a square matrix multiplies all coordinates by its determinant.
+Over an integral domain, they vanish identically exactly when the family is linearly dependent.
+Plücker coordinates give the point in
 projective space attached to a subspace of `K^ι`, and heights of subspaces are heights of these
 points.
 
@@ -455,17 +456,17 @@ theorem det_mul_conjTranspose_eq_sum_plucker_mul_star [StarRing R] [Fintype ι]
 
 /-- Over an integral domain, the Plücker coordinates of a family are not all zero exactly when
 it is linearly independent. -/
-theorem plucker_ne_zero_iff [IsDomain R] [Finite ι] (x : Fin p → ι → R) :
+theorem plucker_ne_zero_iff [IsDomain R] (x : Fin p → ι → R) :
     plucker x ≠ 0 ↔ LinearIndependent R x := by
   classical
   constructor
   · intro h
     obtain ⟨s, hs⟩ := Function.ne_iff.1 h
-    exact (Matrix.linearIndependent_row_iff_exists_det_submatrix_ne_zero
-      (A := Matrix.of x)).2 ⟨(ofFinEmbEquiv.symm s).toEmbedding, hs⟩
+    rw [plucker_apply] at hs
+    exact LinearIndependent.of_comp (LinearMap.funLeft R R (ofFinEmbEquiv.symm s))
+      (Matrix.linearIndependent_rows_of_det_ne_zero hs)
   · intro hx
-    obtain ⟨e, he⟩ := (Matrix.linearIndependent_row_iff_exists_det_submatrix_ne_zero
-      (A := Matrix.of x)).1 hx
+    obtain ⟨e, he⟩ := LinearIndependent.exists_det_submatrix_ne_zero (A := Matrix.of x) hx
     obtain ⟨σ, hσ⟩ := e.exists_perm_forall_det_submatrix_eq_sign_mul_plucker (R := R)
     refine Function.ne_iff.2 ⟨ofFinEmb p ι e, ?_⟩
     intro h

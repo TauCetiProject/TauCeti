@@ -62,9 +62,10 @@ characteristic,
 χ(φₙ) = χ(Hₙ(φ)) · χ(φ | Bₙ) · χ(φ | Bₘ)
 ```
 
-(`HomologicalComplex.charpoly_f_eq_charpoly_homologyMap_mul`). For a chain complex indexed by `ℕ`
-with finite-dimensional terms, the alternating products of these identities telescope
-(`ChainComplex.prod_charpoly_f_mul_prod_charpoly_homologyMap_mul`), and when `Kₙ₊₁ ⟶ Kₙ` vanishes
+(`HomologicalComplex.charpoly_f_eq_charpoly_homologyMap_mul`). For a chain complex indexed by `ℕ`,
+assume only that the terms through degree `n` are finite-dimensional. The alternating products
+telescope except for `χ(φ | Bₙ)` (`ChainComplex.prod_charpoly_f_mul_prod_charpoly_homologyMap_mul`).
+The image `Bₙ` lies in `Kₙ`, so `Kₙ₊₁` need not be finite-dimensional. When `Kₙ₊₁ ⟶ Kₙ` vanishes,
 
 ```text
 ∏ᵢ₌₀ⁿ χ(φᵢ) ^ (-1) ^ i = ∏ᵢ₌₀ⁿ χ(Hᵢ(φ)) ^ (-1) ^ i,
@@ -288,89 +289,92 @@ theorem charpoly_f_succ (n : ℕ) [Module.Finite k (K.X (n + 1))] :
   HomologicalComplex.charpoly_f_eq_charpoly_homologyMap_mul φ (by simp)
     (ChainComplex.next_nat_succ n)
 
-variable [∀ i, Module.Finite k (K.X i)]
-
-/-- Up to degree `n`, the product of the characteristic polynomials of a chain endomorphism `φ`
-on the terms of even degree and on the homology in odd degree, and the product of those on the
-terms of odd degree and on the homology in even degree, agree up to the characteristic polynomial
-of `φ` on the boundaries `im (Kₙ₊₁ ⟶ Kₙ)`: this factor multiplies the second product when `n` is
-even and the first when `n` is odd. -/
-theorem prod_charpoly_f_mul_prod_charpoly_homologyMap_mul (n : ℕ) :
-    (∏ i ∈ Finset.range (n + 1) with Even i, (φ.f i).hom.charpoly) *
-        (∏ i ∈ Finset.range (n + 1) with Odd i, (homologyMap φ i).hom.charpoly) *
+/-- Suppose the terms of `K` through degree `n` are finite-dimensional. The product of the
+characteristic polynomials of `φ` on the even terms and odd homology through degree `n` and
+the product on the odd terms and even homology agree up to the characteristic polynomial of
+`φ` on `im (Kₙ₊₁ ⟶ Kₙ)`: this factor multiplies the second product when `n` is even and the first
+when `n` is odd. -/
+theorem prod_charpoly_f_mul_prod_charpoly_homologyMap_mul (n : ℕ)
+    (hfinite : ∀ i ≤ n, Module.Finite k (K.X i)) :
+    letI := fun i : Fin (n + 1) ↦ hfinite i.val i.is_le
+    letI := hfinite n le_rfl
+    (∏ i : Fin (n + 1) with Even i.val, (φ.f i.val).hom.charpoly) *
+        (∏ i : Fin (n + 1) with Odd i.val, (homologyMap φ i.val).hom.charpoly) *
         (if Even n then 1 else (φ.boundaryMap (n + 1) n).charpoly) =
-      (∏ i ∈ Finset.range (n + 1) with Odd i, (φ.f i).hom.charpoly) *
-        (∏ i ∈ Finset.range (n + 1) with Even i, (homologyMap φ i).hom.charpoly) *
+      (∏ i : Fin (n + 1) with Odd i.val, (φ.f i.val).hom.charpoly) *
+        (∏ i : Fin (n + 1) with Even i.val, (homologyMap φ i.val).hom.charpoly) *
         (if Even n then (φ.boundaryMap (n + 1) n).charpoly else 1) := by
   simp only [Finset.prod_filter]
   induction n with
-  | zero => simp [charpoly_f_zero]
+  | zero =>
+    let _ := hfinite 0 le_rfl
+    simp [charpoly_f_zero]
   | succ n ih =>
-    rw [Finset.prod_range_succ _ (n + 1), Finset.prod_range_succ _ (n + 1),
-      Finset.prod_range_succ _ (n + 1), Finset.prod_range_succ _ (n + 1), charpoly_f_succ]
+    let _ := hfinite (n + 1) le_rfl
+    specialize ih fun i hi ↦ hfinite i (hi.trans n.le_succ)
+    simp only [Fin.prod_univ_castSucc (n := n + 1), Fin.val_castSucc, Fin.val_last,
+      charpoly_f_succ φ n]
     by_cases hn : Even n <;>
       simp only [hn, Nat.even_add_one, ← Nat.not_even_iff_odd, not_true_eq_false,
         not_false_eq_true, ↓reduceIte, mul_one] at ih ⊢ <;>
       linear_combination (homologyMap φ (n + 1)).hom.charpoly *
         (φ.boundaryMap (n + 2) (n + 1)).charpoly * ih
 
-/-- **The Hopf trace formula, determinant form.** If the terms of `K` are finite-dimensional and
-the differential `Kₙ₊₁ ⟶ Kₙ` vanishes, then up to degree `n` the alternating products of the
-characteristic polynomials of a chain endomorphism `φ` on the terms and on the homology of `K`
-agree: `∏ᵢ χ(φᵢ) ^ (-1) ^ i = ∏ᵢ χ(Hᵢ(φ)) ^ (-1) ^ i`, stated without inverses. -/
-theorem prod_charpoly_f_mul_prod_charpoly_homologyMap {n : ℕ} (hn : K.d (n + 1) n = 0) :
-    (∏ i ∈ Finset.range (n + 1) with Even i, (φ.f i).hom.charpoly) *
-        ∏ i ∈ Finset.range (n + 1) with Odd i, (homologyMap φ i).hom.charpoly =
-      (∏ i ∈ Finset.range (n + 1) with Odd i, (φ.f i).hom.charpoly) *
-        ∏ i ∈ Finset.range (n + 1) with Even i, (homologyMap φ i).hom.charpoly := by
+/-- **The Hopf trace formula, determinant form.** If the terms of `K` through degree `n` are
+finite-dimensional and the differential `Kₙ₊₁ ⟶ Kₙ` vanishes, then up to degree `n` the alternating
+products of the characteristic polynomials of a chain endomorphism `φ` on the terms and on the
+homology of `K` agree: `∏ᵢ χ(φᵢ) ^ (-1) ^ i = ∏ᵢ χ(Hᵢ(φ)) ^ (-1) ^ i`, stated without inverses. -/
+theorem prod_charpoly_f_mul_prod_charpoly_homologyMap {n : ℕ}
+    (hfinite : ∀ i ≤ n, Module.Finite k (K.X i)) (hn : K.d (n + 1) n = 0) :
+    letI := fun i : Fin (n + 1) ↦ hfinite i.val i.is_le
+    (∏ i : Fin (n + 1) with Even i.val, (φ.f i.val).hom.charpoly) *
+        ∏ i : Fin (n + 1) with Odd i.val, (homologyMap φ i.val).hom.charpoly =
+      (∏ i : Fin (n + 1) with Odd i.val, (φ.f i.val).hom.charpoly) *
+        ∏ i : Fin (n + 1) with Even i.val, (homologyMap φ i.val).hom.charpoly := by
+  let _ := hfinite n le_rfl
   simpa only [φ.charpoly_boundaryMap_eq_one hn, ite_self, mul_one] using
-    prod_charpoly_f_mul_prod_charpoly_homologyMap_mul φ n
+    prod_charpoly_f_mul_prod_charpoly_homologyMap_mul φ n hfinite
 
-/-- **The Hopf trace formula, in the form `det (1 - X φ)`.** If the terms of `K` are
-finite-dimensional and the differential `Kₙ₊₁ ⟶ Kₙ` vanishes, then up to degree `n` the
-alternating products of the polynomials `det (1 - X φ)` of a chain endomorphism `φ` on the terms
-and on the homology of `K` agree, stated without inverses. -/
+/-- **The Hopf trace formula, in the form `det (1 - X φ)`.** If the terms of `K` through degree
+`n` are finite-dimensional and the differential `Kₙ₊₁ ⟶ Kₙ` vanishes, the alternating products of
+the polynomials `det (1 - X φ)` on the terms and on the homology through degree `n` agree, stated
+without inverses. -/
 theorem prod_reverse_charpoly_f_mul_prod_reverse_charpoly_homologyMap {n : ℕ}
-    (hn : K.d (n + 1) n = 0) :
-    (∏ i ∈ Finset.range (n + 1) with Even i, (φ.f i).hom.charpoly.reverse) *
-        ∏ i ∈ Finset.range (n + 1) with Odd i, (homologyMap φ i).hom.charpoly.reverse =
-      (∏ i ∈ Finset.range (n + 1) with Odd i, (φ.f i).hom.charpoly.reverse) *
-        ∏ i ∈ Finset.range (n + 1) with Even i, (homologyMap φ i).hom.charpoly.reverse := by
+    (hfinite : ∀ i ≤ n, Module.Finite k (K.X i)) (hn : K.d (n + 1) n = 0) :
+    letI := fun i : Fin (n + 1) ↦ hfinite i.val i.is_le
+    (∏ i : Fin (n + 1) with Even i.val, (φ.f i.val).hom.charpoly.reverse) *
+        ∏ i : Fin (n + 1) with Odd i.val, (homologyMap φ i.val).hom.charpoly.reverse =
+      (∏ i : Fin (n + 1) with Odd i.val, (φ.f i.val).hom.charpoly.reverse) *
+        ∏ i : Fin (n + 1) with Even i.val, (homologyMap φ i.val).hom.charpoly.reverse := by
   simpa only [reverse_mul_of_domain, reverse_prod_of_domain] using
-    congrArg reverse (prod_charpoly_f_mul_prod_charpoly_homologyMap φ hn)
+    congrArg reverse (prod_charpoly_f_mul_prod_charpoly_homologyMap φ hfinite hn)
 
 open PowerSeries in
-/-- **The homological zeta function from the chains.** Let the terms of `K` be finite-dimensional
-over a field of characteristic zero, and let the differential `Kₙ₊₁ ⟶ Kₙ` vanish. Let
+/-- **The homological zeta function from the chains.** Let the terms of `K` through degree `n` be
+finite-dimensional over a field of characteristic zero, and let `Kₙ₊₁ ⟶ Kₙ` vanish. Let
 `L j = ∑ᵢ (-1) ^ i tr (Hᵢ(φ) ^ j)`, the sum over the degrees `i ≤ n`, be the Lefschetz numbers of
 the action of a chain endomorphism `φ` on the homology of `K`. Then `exp (∑ⱼ L j Xʲ / j)` is the
-alternating product `∏ᵢ det (1 - X φᵢ) ^ (-1) ^ (i + 1)` over the terms of `K`, stated without
-inverses: multiplied by the factors of even degree it is the product of the factors of odd
-degree. -/
-theorem subst_exp_mul_prod_even_eq_prod_odd [Algebra ℚ k] {n : ℕ} (hn : K.d (n + 1) n = 0) :
-    (exp k).subst (PowerSeries.mk fun j ↦ (j : ℚ)⁻¹ • ∑ i ∈ Finset.range (n + 1),
-        (-1) ^ i * trace k (K.homology i) ((homologyMap φ i).hom ^ j)) *
-        ∏ i ∈ Finset.range (n + 1) with Even i, ((φ.f i).hom.charpoly.reverse : k⟦X⟧) =
-      ∏ i ∈ Finset.range (n + 1) with Odd i, ((φ.f i).hom.charpoly.reverse : k⟦X⟧) := by
-  set E := (exp k).subst (PowerSeries.mk fun j ↦ (j : ℚ)⁻¹ • ∑ i ∈ Finset.range (n + 1),
-    (-1) ^ i * trace k (K.homology i) ((homologyMap φ i).hom ^ j))
-  set B := ∏ i ∈ Finset.range (n + 1) with Odd i, ((φ.f i).hom.charpoly.reverse : k⟦X⟧)
-  set B' := ∏ i ∈ Finset.range (n + 1) with Odd i, ((homologyMap φ i).hom.charpoly.reverse : k⟦X⟧)
-  -- the trace–determinant formula on the homology
-  have hH : E * ∏ i ∈ Finset.range (n + 1) with Even i,
-      ((homologyMap φ i).hom.charpoly.reverse : k⟦X⟧) = B' :=
-    (Finset.range (n + 1)).subst_exp_mul_prod_even_eq_prod_odd _root_.id fun i ↦
-      (homologyMap φ i).hom
-  -- the determinant form of the Hopf trace formula, read in `k⟦X⟧`
+alternating product `∏ᵢ det (1 - X φᵢ) ^ (-1) ^ (i + 1)` over the same degrees, stated without
+inverses: multiplied by the even factors it is the product of the odd factors. -/
+theorem subst_exp_mul_prod_even_eq_prod_odd [Algebra ℚ k] {n : ℕ}
+    (hfinite : ∀ i ≤ n, Module.Finite k (K.X i)) (hn : K.d (n + 1) n = 0) :
+    letI := fun i : Fin (n + 1) ↦ hfinite i.val i.is_le
+    (exp k).subst (PowerSeries.mk fun j ↦ (j : ℚ)⁻¹ • ∑ i : Fin (n + 1),
+        (-1) ^ i.val * trace k (K.homology i.val) ((homologyMap φ i.val).hom ^ j)) *
+        ∏ i : Fin (n + 1) with Even i.val, ((φ.f i.val).hom.charpoly.reverse : k⟦X⟧) =
+      ∏ i : Fin (n + 1) with Odd i.val, ((φ.f i.val).hom.charpoly.reverse : k⟦X⟧) := by
+  let _ := fun i : Fin (n + 1) ↦ hfinite i.val i.is_le
+  let s := (Finset.univ : Finset (Fin (n + 1)))
+  let f (i : Fin (n + 1)) : Module.End k (K.homology i.val) := (homologyMap φ i.val).hom
+  have hH := s.subst_exp_mul_prod_even_eq_prod_odd Fin.val f
   have hC := congrArg (Polynomial.coeToPowerSeries.ringHom (R := k))
-    (prod_reverse_charpoly_f_mul_prod_reverse_charpoly_homologyMap φ hn)
+    (prod_reverse_charpoly_f_mul_prod_reverse_charpoly_homologyMap φ hfinite hn)
   simp only [map_mul, map_prod, Polynomial.coeToPowerSeries.ringHom_apply] at hC
-  -- `B'` has constant coefficient one, so it can be cancelled.
-  have hB' : B' ≠ 0 := ne_zero_of_map (f := PowerSeries.constantCoeff (R := k))
-    ((LinearMap.constantCoeff_prod_coe_reverse_charpoly _ fun i ↦ (homologyMap φ i).hom).trans_ne
-      one_ne_zero)
-  refine mul_right_cancel₀ hB' ?_
-  linear_combination E * hC + B * hH
+  -- The odd homology product has constant coefficient one, so it can be cancelled.
+  have hB := LinearMap.constantCoeff_prod_coe_reverse_charpoly (s.filter fun i ↦ Odd i.val) f
+  refine mul_right_cancel₀ (ne_zero_of_map (f := PowerSeries.constantCoeff (R := k))
+    (hB.trans_ne one_ne_zero)) ?_
+  rw [mul_assoc, hC, mul_left_comm, hH]
 
 end ChainComplex
 

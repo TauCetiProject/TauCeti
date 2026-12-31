@@ -22,7 +22,8 @@ import TauCeti.MeasureTheory.Integral.ContinuousMap
 # Measurability of measure-valued maps
 
 This file supplies general-purpose measurability results for maps into the Giry measurable space
-of measures.
+of measures, and for families of measures whose values on measurable sets are only almost everywhere
+measurable.
 
 ## Main results
 
@@ -37,6 +38,10 @@ of measures.
   without finite total mass.
 * `Measurable.measure_biUnion_of_countable` — the measure of the union of a random subfamily of a
   countable family of measurable sets is measurable, for measures which need not be s-finite.
+* `MeasurableSet.aemeasurable_measure_prodMk_left` — for a family of measures `μ a` whose value on
+  each measurable set is almost everywhere measurable and whose masses are almost everywhere finite,
+  the measures of the sections `μ a (Prod.mk a ⁻¹' t)` of a measurable set `t` are almost everywhere
+  measurable.
 * `MeasureTheory.Measure.measurable_restrict_preimage_Iio` — restriction to a strict sublevel
   set of a measurable function is jointly measurable in the level and the measure.
 * `TauCeti.MeasureTheory.measurable_sum_smul_dirac` — a countable mixture of Dirac measures at
@@ -55,6 +60,8 @@ of measures.
 * `MeasureTheory.StronglyMeasurable.integral_measure` — integrating a fixed strongly measurable
   function is strongly measurable in the measure, with the probability-measure specialization
   `MeasureTheory.StronglyMeasurable.integral_probabilityMeasure`.
+* `TauCeti.MeasureTheory.measurable_integral_mul_eval` — the array of the second moments
+  `∫ x, x i * x j ∂P` depends measurably on the law `P` of a random family;
 * `MeasureTheory.StronglyMeasurable.setIntegral_measure` — integrating a fixed strongly
   measurable function over a fixed measurable set is strongly measurable along a measurable family
   of measures.
@@ -242,6 +249,14 @@ theorem MeasureTheory.StronglyMeasurable.integral_probabilityMeasure {α E : Typ
     StronglyMeasurable fun P : ProbabilityMeasure α ↦ ∫ x, f x ∂(P : Measure α) :=
   hf.integral_measure.comp_measurable measurable_subtypeVal
 
+/-- The array of the second moments `∫ x, x i * x j ∂P` of a law `P` on `ι → 𝕜` is a measurable
+function of `P`. The index type `ι` is arbitrary. -/
+theorem TauCeti.MeasureTheory.measurable_integral_mul_eval {ι 𝕜 : Type*} [RCLike 𝕜] :
+    Measurable fun (P : ProbabilityMeasure (ι → 𝕜)) (p : ι × ι) ↦
+      ∫ x, x p.1 * x p.2 ∂(P : Measure (ι → 𝕜)) :=
+  Measurable.of_eval fun p ↦ (StronglyMeasurable.integral_probabilityMeasure
+    (by fun_prop : Measurable fun x : ι → 𝕜 ↦ x p.1 * x p.2).stronglyMeasurable).measurable
+
 /-- Integrating a fixed strongly measurable function over a fixed measurable set is strongly
 measurable along a measurable family of measures, such as a random measure. -/
 @[fun_prop]
@@ -278,6 +293,40 @@ theorem Measurable.measure_biUnion_of_countable {α β ι : Type*} [MeasurableSp
   · simp only [subset_def, Finset.mem_coe, ofPred_forall]
     exact .iInter fun i ↦ .iInter fun _ ↦ hs i
   · exact (Measure.measurable_coe (F.measurableSet_biUnion fun i _ ↦ hB i)).comp hμ
+
+/-- For a family of measures `μ` with `ν`-almost everywhere measurable values on measurable sets and
+`ν`-almost everywhere finite total mass, the section measures `a ↦ μ a (Prod.mk a ⁻¹' t)` of a
+measurable set `t ⊆ α × β` are `ν`-almost everywhere measurable. The proof adapts Mathlib's
+`ProbabilityTheory.Kernel.measurable_kernel_prodMk_left_of_finite`, the analogous result for a
+measurable kernel all of whose slices are finite. -/
+theorem MeasurableSet.aemeasurable_measure_prodMk_left {α β : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] {μ : α → Measure β} {ν : Measure α} {t : Set (α × β)}
+    (ht : MeasurableSet t)
+    (hμ : ∀ s, MeasurableSet s → AEMeasurable (fun a ↦ μ a s) ν)
+    (hμfin : ∀ᵐ a ∂ν, μ a univ ≠ ∞) :
+    AEMeasurable (fun a ↦ μ a (Prod.mk a ⁻¹' t)) ν := by
+  induction t, ht
+    using MeasurableSpace.induction_on_inter generateFrom_prod.symm isPiSystem_prod with
+  | empty => simp [aemeasurable_const]
+  | basic t ht =>
+    simp only [mem_image2, mem_ofPred_eq] at ht
+    obtain ⟨t₁, ht₁, t₂, ht₂, rfl⟩ := ht
+    have heq : (fun a ↦ μ a (Prod.mk a ⁻¹' (t₁ ×ˢ t₂))) = t₁.indicator fun a ↦ μ a t₂ := by
+      ext a
+      by_cases ha : a ∈ t₁ <;> simp [ha]
+    rw [heq]
+    exact (hμ t₂ ht₂).indicator ht₁
+  | compl t htm iht =>
+    refine ((hμ univ .univ).sub iht).congr ?_
+    filter_upwards [hμfin] with a ha
+    rw [Pi.sub_apply, preimage_compl,
+      measure_compl (measurable_prodMk_left htm) (measure_ne_top_of_subset (subset_univ _) ha)]
+  | iUnion f hdisj hf_meas ih =>
+    have heq (a : α) : μ a (Prod.mk a ⁻¹' ⋃ i, f i) = ∑' i, μ a (Prod.mk a ⁻¹' f i) := by
+      rw [preimage_iUnion, measure_iUnion (hdisj.mono fun _ _ ↦ .preimage _)
+        fun i ↦ measurable_prodMk_left (hf_meas i)]
+    simp_rw [heq]
+    exact AEMeasurable.tsum ih
 
 namespace MeasureTheory.Measure
 
