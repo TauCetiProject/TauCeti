@@ -46,9 +46,11 @@ integral:
   σ-finite on every level (`MeasureTheory.Martingale.restrict`);
 * a martingale `X` with values in a Banach space, frozen at a fixed date `w`, `t ↦ X (min w t)`,
   is a martingale (`MeasureTheory.Martingale.const_min`);
-* if a real martingale `Y` vanishes up to a date `r`, then multiplying it by a random variable
-  known at time `r` gives a martingale, provided every product is integrable, as it is for a
-  bounded multiplier (`MeasureTheory.Martingale.mul_left_of_eq_zero`).
+* if a Banach-valued martingale vanishes up to a date `r`, then pairing it by a continuous bilinear
+  map with a random variable known at time `r` gives a martingale, provided every pairing is
+  integrable, as it is for a bounded random variable
+  (`MeasureTheory.Martingale.bilin_left_of_eq_zero`); for real martingales and multiplication this
+  is `MeasureTheory.Martingale.mul_left_of_eq_zero`.
 
 Together they show that a position chosen at `r`, times the change of a martingale over
 `(r, r']`, is a martingale whenever this product is integrable at every time. For a Banach-valued
@@ -838,7 +840,7 @@ theorem Martingale.exists_finiteDimensional_martingale_up_to {𝕜 : Type*} [RCL
 /-- If a Banach-valued martingale `Z` vanishes up to a date `r`, and `ξ` is a random variable known
 at time `r` whose pairing with every `Z t` by a continuous bilinear map is integrable, then these
 pairings form a martingale. -/
-private theorem Martingale.bilin_left_of_forall_le_eq_zero [SigmaFiniteFiltration μ ℱ]
+theorem Martingale.bilin_left_of_eq_zero [SigmaFiniteFiltration μ ℱ]
     {F G : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
     [CompleteSpace G] {Z : ι → Ω → E} (hZ : Martingale Z ℱ μ) (B : F →L[ℝ] E →L[ℝ] G)
     {ξ : Ω → F} {r : ι} (hZ₀ : ∀ t ≤ r, Z t = 0) (hξ : StronglyMeasurable[ℱ r] ξ)
@@ -868,7 +870,7 @@ such that every product `a * Y t` is integrable, then `t ↦ a * Y t` is a marti
 theorem Martingale.mul_left_of_eq_zero [SigmaFiniteFiltration μ ℱ] {a : Ω → ℝ} {r : ι}
     (hY : Martingale Y ℱ μ) (hY₀ : ∀ t ≤ r, Y t = 0) (ha : StronglyMeasurable[ℱ r] a)
     (hmul : ∀ t, Integrable (a * Y t) μ) : Martingale (fun t ↦ a * Y t) ℱ μ :=
-  hY.bilin_left_of_forall_le_eq_zero (.mul ℝ ℝ) hY₀ ha hmul
+  hY.bilin_left_of_eq_zero (.mul ℝ ℝ) hY₀ ha hmul
 
 /-- **The integral of one step against a martingale.** For dates `σ ≤ ρ` and a random variable `ξ`
 known at time `σ`, the pairing of `ξ` with the increment of a martingale `X` over the part of
@@ -879,7 +881,7 @@ theorem Martingale.bilin_min_sub_min [SigmaFiniteFiltration μ ℱ] {F G : Type*
     (hσρ : σ ≤ ρ) (hξ : StronglyMeasurable[ℱ σ] ξ)
     (hint : ∀ t, Integrable (fun ω ↦ B (ξ ω) (X (min ρ t) ω - X (min σ t) ω)) μ) :
     Martingale (fun t ω ↦ B (ξ ω) (X (min ρ t) ω - X (min σ t) ω)) ℱ μ :=
-  ((hX.const_min ρ).sub (hX.const_min σ)).bilin_left_of_forall_le_eq_zero B
+  ((hX.const_min ρ).sub (hX.const_min σ)).bilin_left_of_eq_zero B
     (fun t ht ↦ by simp [min_eq_right ht, min_eq_right (ht.trans hσρ)]) hξ hint
 
 /-- Conditioning an increment restricted to an event known at its starting date truncates
