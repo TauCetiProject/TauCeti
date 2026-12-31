@@ -13,6 +13,7 @@ public import TauCeti.Analysis.Sobolev.BesselPotential.ZeroAtInfty
 import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Multilinear
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNormContinuity
 import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Basic
 
 /-!
@@ -316,29 +317,17 @@ theorem continuousOn_lpNorm_fderiv_of_toZeroAtInfty_eq_complexificationOfReal
     (contDiff_of_toZeroAtInfty_eq_complexificationOfReal _ (k := 1) (by push_cast; linarith)
       (hV t ht)).differentiable one_ne_zero
   -- The derivatives at two times differ by at most `C` times the distance of the `Hˢ` paths.
-  have hdist {t t' : ℝ} (ht : t ∈ I) (ht' : t' ∈ I) :
-      lpNorm (fderiv ℝ (V t) - fderiv ℝ (V t')) ∞ volume ≤ C * ‖W t - W t'‖ := by
-    have hrep (x : E) : toZeroAtInfty (by linarith) (W t - W t') x =
-        complexificationOfRealₗᵢ X ((V t - V t') x) :=
-      toZeroAtInfty_sub_eq_complexificationOfReal _ (hV t ht) (hV t' ht') x
-    refine (lpNorm_mono_real (memLp_top_const (C * ‖W t - W t'‖)) fun x ↦ ?_).trans ?_
-    · rw [Pi.sub_apply, ← fderiv_sub (hd t ht x) (hd t' ht' x)]
-      exact hC hrep x
-    · simp [lpNorm_const ENNReal.top_ne_zero (NeZero.ne _), abs_of_nonneg hC₀]
-  intro t ht
-  rw [ContinuousWithinAt, tendsto_iff_norm_sub_tendsto_zero]
-  refine squeeze_zero' (g := fun t' ↦ C * ‖W t' - W t‖) (.of_forall fun _ ↦ norm_nonneg _)
-    (eventually_nhdsWithin_of_forall fun t' ht' ↦ ?_) ?_
-  · rw [Real.norm_eq_abs, abs_sub_le_iff]
-    constructor
-    · linarith [lpNorm_le_lpNorm_add_lpNorm_sub' (f := fderiv ℝ (V t'))
-        (memLp_top_fderiv_of_toZeroAtInfty_eq_complexificationOfReal hs (hV t ht)) le_top,
-        hdist ht' ht]
-    · rw [← norm_sub_rev]
-      linarith [lpNorm_le_lpNorm_add_lpNorm_sub' (f := fderiv ℝ (V t))
-        (memLp_top_fderiv_of_toZeroAtInfty_eq_complexificationOfReal hs (hV t' ht')) le_top,
-        hdist ht ht']
-  · simpa using (((hW t ht).sub_const (W t)).norm.const_mul C)
+  refine continuousOn_lpNorm_of_lpNorm_sub_le (L := C) le_top hW
+    (fun t ht ↦ memLp_top_fderiv_of_toZeroAtInfty_eq_complexificationOfReal hs (hV t ht))
+    fun t ht t' ht' ↦ ?_
+  have hrep (x : E) : toZeroAtInfty (by linarith) (W t - W t') x =
+      complexificationOfRealₗᵢ X ((V t - V t') x) :=
+    toZeroAtInfty_sub_eq_complexificationOfReal _ (hV t ht) (hV t' ht') x
+  rw [dist_eq_norm]
+  refine (lpNorm_mono_real (memLp_top_const (C * ‖W t - W t'‖)) fun x ↦ ?_).trans ?_
+  · rw [Pi.sub_apply, ← fderiv_sub (hd t ht x) (hd t' ht' x)]
+    exact hC hrep x
+  · simp [lpNorm_const ENNReal.top_ne_zero (NeZero.ne _), abs_of_nonneg hC₀]
 
 /-! ### Conjugation and the real part of fields -/
 

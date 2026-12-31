@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Incompressible.LogGradientEstimate
 public import TauCeti.Analysis.PDE.Incompressible.NavierStokesHsSolution.Continuation
 import TauCeti.Analysis.ODE.Gronwall.Majorant
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNormContinuity
 
 /-!
 # The Beale–Kato–Majda criterion
@@ -37,8 +38,8 @@ with `K` depending only on `s` and `E`. Its proof combines three facts.
 * The energy inequality `‖u(t)‖₂ ≤ ‖u(a)‖₂` (`TauCeti.IsNavierStokesHsSolution.eLpNorm_le`).
 
 Together they give `z(t) ≤ z(a) + K ∫ₐᵗ (1 + ‖u(a)‖₂ + ‖Ω‖_∞ (1 + z))` for `z = log⁺ ‖u‖_{Hˢ}`, and
-Grönwall's inequality with the integrable kernel `K ‖Ω‖_∞`
-(`TauCeti.le_mul_exp_integral_of_le_add_integral_mul`) bounds `z`. A bounded `Hˢ` norm on
+Grönwall's inequality for an integrand under the majorant `K (1 + ‖u(a)‖₂) + K ‖Ω‖_∞ + K ‖Ω‖_∞ z`
+(`TauCeti.le_add_integral_mul_exp_integral_of_le_add_integral`) bounds `z`. A bounded `Hˢ` norm on
 `[a, T)` is enough for the continuation (`TauCeti.exists_gt_isNavierStokesHsSolution_of_norm_le`).
 
 ## Main declarations
@@ -104,27 +105,15 @@ theorem continuousOn_lpNorm_vorticity (h : IsNavierStokesHsSolution hs ν a b u 
     refine memLp_top_of_bound hc.aestronglyMeasurable (2 * (C * ‖w t‖)) (.of_forall fun x ↦ ?_)
     exact (norm_vorticity_le _ x).trans (by gcongr; exact hC (hu t ht) x)
   -- The vorticities at two times differ by at most `2 C` times the distance of the `Hˢ` paths.
-  have hdist {t t' : ℝ} (ht : t ∈ Icc a b) (ht' : t' ∈ Icc a b) :
-      lpNorm (vorticity (u t) - vorticity (u t')) ∞ volume ≤ 2 * C * ‖w t - w t'‖ := by
-    refine (lpNorm_mono_real (memLp_top_const (2 * C * ‖w t - w t'‖)) fun x ↦ ?_).trans ?_
-    · rw [Pi.sub_apply, ← vorticity_sub (hd t ht x) (hd t' ht' x)]
-      refine (norm_vorticity_le _ x).trans ?_
-      rw [mul_assoc]
-      gcongr
-      exact hC (toZeroAtInfty_sub_eq_complexificationOfReal _ (hu t ht) (hu t' ht')) x
-    · simp [lpNorm_const ENNReal.top_ne_zero (NeZero.ne _), abs_of_nonneg hC₀]
-  intro t ht
-  rw [ContinuousWithinAt, tendsto_iff_norm_sub_tendsto_zero]
-  refine squeeze_zero' (g := fun t' ↦ 2 * C * ‖w t' - w t‖) (.of_forall fun _ ↦ norm_nonneg _)
-    (eventually_nhdsWithin_of_forall fun t' ht' ↦ ?_) ?_
-  · rw [Real.norm_eq_abs, abs_sub_le_iff]
-    constructor
-    · linarith [lpNorm_le_lpNorm_add_lpNorm_sub' (f := vorticity (u t')) (hmem t ht) le_top,
-        hdist ht' ht]
-    · rw [← norm_sub_rev]
-      linarith [lpNorm_le_lpNorm_add_lpNorm_sub' (f := vorticity (u t)) (hmem t' ht') le_top,
-        hdist ht ht']
-  · simpa using (((hw t ht).sub_const (w t)).norm.const_mul (2 * C))
+  refine continuousOn_lpNorm_of_lpNorm_sub_le (L := 2 * C) le_top hw hmem fun t ht t' ht' ↦ ?_
+  rw [dist_eq_norm]
+  refine (lpNorm_mono_real (memLp_top_const (2 * C * ‖w t - w t'‖)) fun x ↦ ?_).trans ?_
+  · rw [Pi.sub_apply, ← vorticity_sub (hd t ht x) (hd t' ht' x)]
+    refine (norm_vorticity_le _ x).trans ?_
+    rw [mul_assoc]
+    gcongr
+    exact hC (toZeroAtInfty_sub_eq_complexificationOfReal _ (hu t ht) (hu t' ht')) x
+  · simp [lpNorm_const ENNReal.top_ne_zero (NeZero.ne _), abs_of_nonneg hC₀]
 
 end IsNavierStokesHsSolution
 

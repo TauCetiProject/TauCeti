@@ -177,28 +177,6 @@ private theorem laplacian_lineDerivOp_eq_sum (b : OrthonormalBasis ι ℝ E) {T 
   rw [sub_eq_add_neg (∂_{b k} (T j)), lineDerivOp_add, lineDerivOp_neg, ← sub_eq_add_neg,
     lineDerivOp_comm _ v, lineDerivOp_comm _ v]
 
-/-- **The low frequencies, measured by the field itself.** For `δ > d (1/p - 1/q) + 1` in dimension
-`d`, the operator `J^{-δ} ∂_v` is bounded from `Lᵖ` to `L^q`. -/
-private theorem exists_besselPotential_neg_lineDerivOp_eq_and_norm_le (p r : ℝ≥0∞) [Fact (1 ≤ p)]
-    [Fact (1 ≤ r)] (hpr : p ≤ r) (v : E) {δ : ℝ}
-    (hδ : Module.finrank ℝ E * (p.toReal⁻¹ - r.toReal⁻¹) + 1 < δ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ f : Lp F p (volume : Measure E), ∃ g : Lp F r (volume : Measure E),
-      besselPotential E F (-δ) (∂_{v} (f : 𝓢'(E, F))) = g ∧ ‖g‖ ≤ C * ‖f‖ := by
-  -- The composite `Lᵖ → B^0_{p,∞} → B^{-1}_{p,∞} → B^{δ-1}_{p,∞} → B^{δ-1-d(1/p-1/r)}_{r,∞} → L^r`.
-  let φ : ContDiffBump (0 : E) := default
-  let S : Lp F p (volume : Measure E) →L[ℂ] Lp F r (volume : Measure E) :=
-    BesovSpace.toLpCLM F φ r ∞ (by linarith) ∘L
-      BesovSpace.inclusionOfExponentLE F φ ∞ hpr ∘L
-      (BesovSpace.besselPotentialEquiv F φ p ∞ (-δ)
-        (by ring : δ - 1 = -1 - -δ)).toContinuousLinearMap ∘L
-      BesovSpace.lineDerivCLM F φ p ∞ (by norm_num : (-1 : ℝ) = 0 - 1) v ∘L
-      BesovSpace.ofLpCLM F φ p
-  refine ⟨‖S‖, norm_nonneg _, fun f ↦ ⟨S f, ?_, S.le_opNorm f⟩⟩
-  simp only [S, ContinuousLinearMap.comp_apply, BesovSpace.coe_toLpCLM,
-    BesovSpace.toDistr_inclusionOfExponentLE, ContinuousLinearEquiv.coe_coe,
-    BesovSpace.toDistr_besselPotentialEquiv, BesovSpace.toDistr_lineDerivCLM,
-    BesovSpace.toDistr_ofLpCLM]
-
 /-- **The estimate with the low frequencies left open.** Let `s > d / p + 1` and let `T` and `a` be
 as in `TauCeti.exists_lineDerivOp_toDistr_eq_and_norm_le_mul_posLog`. For every `n`, if the low
 frequencies `J^{-2n} ∂_v Tⱼ` form an `L^∞` function `h₂`, then `∂_v Tⱼ` is an `L^∞` function `h`
@@ -426,8 +404,8 @@ private theorem exists_besselPotential_lineDerivOp_compLp_componentL_eq_and_norm
     (le_top : (2 : ℝ≥0∞) ≤ ∞) (δ := 2 * n) <| by
       simp only [ENNReal.toReal_ofNat, ENNReal.toReal_top, inv_zero, sub_zero]
       linarith [(Nat.cast_nonneg (Module.finrank ℝ E) : (0 : ℝ) ≤ Module.finrank ℝ E)]
-  obtain ⟨K₃, hK₃, hlow₃⟩ := exists_besselPotential_neg_lineDerivOp_eq_and_norm_le (E := E)
-    (F := ℂ) 2 ∞ le_top (b l) (δ := 2 * n) <| by
+  obtain ⟨K₃, hK₃, hlow₃⟩ := exists_besselPotential_neg_lineDerivOp_eq_and_norm_le_of_lt (E := E)
+    ℂ (le_top : (2 : ℝ≥0∞) ≤ ∞) (b l) (δ := 2 * n) <| by
       simp only [ENNReal.toReal_ofNat, ENNReal.toReal_top, inv_zero, sub_zero]
       linarith [(Nat.cast_nonneg (Module.finrank ℝ E) : (0 : ℝ) ≤ Module.finrank ℝ E)]
   set c : ℝ := √(Module.finrank ℝ E / 2)
