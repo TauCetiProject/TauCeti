@@ -59,7 +59,7 @@ a sum of indicators, takes the value of that cell. For a monotone sequence, the 
 * `TauCeti.exists_mem_Icc_castSucc_succ_of_map_zero_of_map_last`: every point of `[a, b]` lies in
   a cell of a family from `a` to `b ≠ a`;
 * `Monotone.mem_Icc_iff_exists_mem_Icc_castSucc_succ`: the closed cells of a monotone family
-  cover exactly the interval between its first and last entries;
+  with at least one cell cover exactly the interval between its first and last entries;
 * `Monotone.mem_Icc_of_map_zero_of_map_last`: every point of a monotone subdivision from `a` to
   `b` lies in `Icc a b`;
 * `Monotone.mem_uIcc_of_map_zero_of_map_last`: every point of a monotone subdivision from `a` to

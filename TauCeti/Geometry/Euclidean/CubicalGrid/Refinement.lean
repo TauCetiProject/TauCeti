@@ -18,8 +18,9 @@ Subdividing each edge into `r` equal pieces indexes the children of a cell by on
 offset per varying axis. Their closed carriers cover the parent, including shared
 boundaries. For the triadic grids take `n = 3 ^ k` and `r = 3 ^ j`.
 
-The covering holds for any monotone tick positions in a linear order. The uniform grid
-of the unit cube has its ticks at `i / n`.
+For positive `r`, the covering holds for any tick positions in a linear order that are
+monotone up to the last tick of the refined grid. The uniform grid of the unit cube has
+its ticks at `i / n`.
 -/
 
 public section
@@ -102,17 +103,22 @@ fixed axes. -/
       (∀ i : ↥c.1.val, x i ∈ Set.Icc (f (c.2.1 i).val) (f ((c.2.1 i).val + 1))) ∧
       ∀ i : ↥(c.1.valᶜ), x i = f (c.2.2 i).val := Iff.rfl
 
-/-- For monotone tick positions and a positive factor `r`, a cell of the grid keeping every
-`r`th tick is the union of its closed children. -/
+/-- For tick positions monotone up to the last tick `n * r` of the refined grid and a positive
+factor `r`, a cell of the grid keeping every `r`th tick is the union of its closed children. -/
 @[simp] theorem iUnion_carrierOfTicks_child [LinearOrder α] (c : Cell m n q) {f : ℕ → α}
-    (hf : Monotone f) (hr : 0 < r) :
+    (hf : MonotoneOn f (Set.Iic (n * r))) (hr : 0 < r) :
     (⋃ a : ↥c.1.val → Fin r, (c.child a).carrierOfTicks f) =
       c.carrierOfTicks fun i ↦ f (i * r) := by
-  have hedge (e : ℕ) (y : α) : y ∈ Set.Icc (f (e * r)) (f ((e + 1) * r)) ↔
+  have hedge (e : Fin n) (y : α) : y ∈ Set.Icc (f (e * r)) (f ((e + 1) * r)) ↔
       ∃ a : Fin r, y ∈ Set.Icc (f (a.val + r * e)) (f (a.val + r * e + 1)) := by
+    have hle (j : Fin (r + 1)) : j.val + r * e ≤ n * r := by
+      calc
+        j.val + r * e ≤ r + r * e := Nat.add_le_add_right j.is_le _
+        _ = (e + 1) * r := by ring
+        _ ≤ n * r := Nat.mul_le_mul_right r e.isLt
     have hs : Monotone fun j : Fin (r + 1) ↦ f (j.val + r * e) :=
-      fun _ _ h ↦ hf (Nat.add_le_add_right h _)
-    rw [Nat.succ_mul, Nat.mul_comm e, Nat.add_comm _ r]
+      fun i j h ↦ hf (hle i) (hle j) (Nat.add_le_add_right h _)
+    rw [Nat.succ_mul, Nat.mul_comm e.val, Nat.add_comm _ r]
     simpa [Nat.succ_add] using
       hs.mem_Icc_iff_exists_mem_Icc_castSucc_succ (x := y) hr.ne'
   ext x
@@ -137,7 +143,7 @@ theorem carrier_eq_carrierOfTicks (c : Cell m n q) :
   have hf : Monotone fun i : ℕ ↦ (i : ℝ) / (n * r : ℕ) :=
     Nat.mono_cast.div_const (Nat.cast_nonneg _)
   simp only [carrier_eq_carrierOfTicks]
-  rw [iUnion_carrierOfTicks_child c hf hr]
+  rw [iUnion_carrierOfTicks_child c (hf.monotoneOn _) hr]
   simp only [Nat.cast_mul, mul_div_mul_right _ _ hr']
 
 end TauCeti.CubicalGrid.Cell
