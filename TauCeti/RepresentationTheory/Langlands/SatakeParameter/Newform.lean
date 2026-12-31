@@ -78,7 +78,8 @@ theorem EigenformAwayFromLevel.hasSatakeParameterAt_finiteRepresentation
       p = primeUnit ((primePlace hp).adicCompletion ℚ) hp := by
     rw [map_natCast, Units.val_mk0]
   have hfix := fun g ↦ f.finiteRightTranslation_ofAdicCompletionGL_adelicLift hp hpN (g := g)
-  have hz : (Finset.univ.val.map fun j ↦ (z j : ℂ)) = (z 0 : ℂ) ::ₘ {(z 1 : ℂ)} := rfl
+  have hz : (Finset.univ.val.map fun j ↦ (z j : ℂ)) = (z 0 : ℂ) ::ₘ {(z 1 : ℂ)} := by
+    simp [Fin.univ_succ]
   rw [f.finiteRepresentation_def]
   refine Representation.hasSatakeParameterAt_cyclicSubrepresentation _ hϖ hπ
     f.adelicLift_ne_zero hfix z fun i hi ↦ ?_
@@ -95,16 +96,15 @@ theorem EigenformAwayFromLevel.hasSatakeParameterAt_finiteRepresentation
     have hsqrt : (√(p : ℝ) : ℂ) * (((p : ℝ) ^ (-(1 / 2) : ℝ) : ℝ) : ℂ) = 1 := by
       rw [Real.sqrt_eq_rpow, ← Complex.ofReal_mul, ← Real.rpow_add hp0]
       simp
-    have h := smul_heckeOperator_adelize_eigenformAwayFromLevel hp hpN f
-    rw [← f.adelicLift_def, ← hsum] at h
-    rw [hcard, finiteRightTranslation_comp_ofAdicCompletionGL, hdiag, ← heckeOperator_def,
-      ← one_smul ℂ (heckeOperator hp f.adelicLift), ← hsqrt, mul_smul, h, smul_smul]
+    have h : heckeOperator hp f.adelicLift = ((√(p : ℝ) : ℂ) * (z 0 + z 1)) • f.adelicLift := by
+      have h := smul_heckeOperator_adelize_eigenformAwayFromLevel hp hpN f
+      rw [← f.adelicLift_def, ← hsum] at h
+      rw [mul_smul, ← h, smul_smul, hsqrt, one_smul]
+    rw [hcard, finiteRightTranslation_comp_ofAdicCompletionGL, hdiag, ← heckeOperator_def, h]
     simp
   · -- the scalar matrix `p`
-    rw [Representation.doubleCosetOperator_apply_of_mem_normalizer
-      (Subgroup.center_le_normalizer _ (minusculeDiag_self_mem_center _ 2))
-      (Representation.mem_weightSpace_comp_subgroup_subtype_one_iff.2 hfix),
-      minusculeDiag_of_le _ le_rfl]
+    rw [Representation.doubleCosetOperator_minusculeDiag_apply_of_le _ _ le_rfl
+      (Representation.mem_weightSpace_comp_subgroup_subtype_one_iff.2 hfix)]
     funext x
     rw [MonoidHom.comp_apply, ofAdicCompletionGL_scalar, finiteRightTranslation_apply,
       ofFinite_scalar, f.adelicLift_mul_scalar,
@@ -157,7 +157,7 @@ theorem roots_charpoly_of_hasSatakeParameterAt (f : Newform N k) (hp : p.Prime)
     (Units.coeHom _).map_isConj (h.isConj ht)
   rw [charpoly_eq_of_isConj hconj, GeneralLinearGroup.coe_diagonal_apply, roots_charpoly_diagonal,
     hz]
-  rfl
+  simp [Fin.univ_succ]
 
 end Newform
 

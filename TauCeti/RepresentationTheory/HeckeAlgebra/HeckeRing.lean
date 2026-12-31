@@ -42,8 +42,8 @@ For a locally profinite group, the corner forms of these isomorphisms are in
   through the Hecke algebra of level `K`.
 * `Subgroup.HeckeFunctionAlgebra.indicatorDoubleCoset_mul_indicatorDoubleCoset`: the convolution of
   two indicators in terms of multiplicities.
-* `Subgroup.HeckeFunctionAlgebra.indicatorDoubleCoset_mul_of_mem_normalizer`: multiplication by the
-  double coset of an element that normalizes `K`.
+* `Subgroup.HeckeFunctionAlgebra.indicatorDoubleCoset_mul_indicatorDoubleCoset_of_mem_normalizer`:
+  multiplication by the double coset of an element that normalizes `K`.
 * `TauCeti.HeckeAlgebraLevel.coe_rightAction_toHeckeRingAlgEquiv_symm_single_mk`: the right
   action of a double coset on invariants as a Hecke operator.
 
@@ -150,7 +150,7 @@ theorem indicatorDoubleCoset_mul_indicatorDoubleCoset (g₁ g₂ : G) :
   simp only [indicatorDoubleCoset_mul_indicatorDoubleCoset_apply]
 
 /-- If `z` normalizes `K`, then `1_{K z K} * 1_{K g K} = 1_{K z g K}`. -/
-theorem indicatorDoubleCoset_mul_of_mem_normalizer {z : G}
+theorem indicatorDoubleCoset_mul_indicatorDoubleCoset_of_mem_normalizer {z : G}
     (hz : z ∈ Subgroup.normalizer (K : Set G)) (g : G) :
     indicatorDoubleCoset K A z * indicatorDoubleCoset K A g = indicatorDoubleCoset K A (z * g) := by
   apply (toHeckeRingAlgEquiv K A).injective

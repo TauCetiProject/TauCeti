@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.Scalar
 import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.Level.Congruence
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue.Level
 
 /-!
 # Adelization at the levels `K₀(N)` and `K₁(N)`
@@ -218,30 +219,6 @@ theorem centralCharacter_levelCharacter (χ : (ZMod N)ˣ →* ℂˣ) (ε : (inte
 -- `ℚ_p` is a `ℚ`-algebra as an adic completion of `ℚ` and as a field of characteristic zero; the
 -- lemmas on finite adeles use the former structure.
 attribute [-instance] DivisionRing.toRatAlgebra in
-/-- The finite idele `p⁻¹ z` is everywhere integral, where `z` has component `p` at the place `p`
-and `1` elsewhere. -/
-private theorem unitEmbedding_inv_mul_unitsOfAdicCompletion_mem_integralUnits {p : ℕ}
-    (hp : p.Prime) {u : ((primePlace hp).adicCompletion ℚ)ˣ}
-    (hu : (u : (primePlace hp).adicCompletion ℚ) = p) :
-    (FiniteAdeleRing.unitEmbedding ℤ ℚ (Units.mk0 (p : ℚ) (Nat.cast_ne_zero.2 hp.ne_zero)))⁻¹ *
-      unitsOfAdicCompletion ℚ (primePlace hp) u ∈ integralUnits ℤ ℚ := by
-  set q : ℚˣ := Units.mk0 (p : ℚ) (Nat.cast_ne_zero.2 hp.ne_zero)
-  refine mem_integralUnits_iff.2 fun v ↦ ?_
-  rw [← coe_unitsProj_apply, map_mul, map_inv, unitsProj_unitEmbedding]
-  obtain rfl | hv := eq_or_ne v (primePlace hp)
-  · have : Units.map (algebraMap ℚ ((primePlace hp).adicCompletion ℚ)).toMonoidHom q = u :=
-      Units.ext (by simp [q, hu])
-    rw [this, unitsProj_unitsOfAdicCompletion]
-    simp
-  · have := valuation_natGenerator_of_ne (R := ℤ) hv
-    rw [show natGenerator (primePlace hp) = p from natGenerator_primesEquiv_symm _] at this
-    have h' : Valued.v (algebraMap ℚ (v.adicCompletion ℚ) p) = 1 :=
-      (v.valuedAdicCompletion_eq_valuation' _).trans this
-    rw [unitsProj_unitsOfAdicCompletion_of_ne hv, mul_one]
-    simpa [q] using h'
-
--- As in the previous lemma, use the `ℚ`-algebra structure of an adic completion on `ℚ_p`.
-attribute [-instance] DivisionRing.toRatAlgebra in
 /-- **The central character with nebentypus `χ` at a prime `p ∤ N`** takes the value `χ(p)` at the
 idele with component `p` at the place `p` and `1` elsewhere. -/
 theorem centralCharacter_levelCharacter_unitsOfAdicCompletion (χ : (ZMod N)ˣ →* ℂˣ)
@@ -252,8 +229,22 @@ theorem centralCharacter_levelCharacter_unitsOfAdicCompletion (χ : (ZMod N)ˣ �
       χ (ZMod.unitOfCoprime p hpN) := by
   set q : ℚˣ := Units.mk0 (p : ℚ) (Nat.cast_ne_zero.2 hp.ne_zero)
   set z := unitsOfAdicCompletion ℚ (primePlace hp) u
-  have hmem : (FiniteAdeleRing.unitEmbedding ℤ ℚ q)⁻¹ * z ∈ integralUnits ℤ ℚ :=
-    unitEmbedding_inv_mul_unitsOfAdicCompletion_mem_integralUnits hp hu
+  -- `q⁻¹ z` is integral everywhere, since `q` is a unit away from `p`
+  have hmem : (FiniteAdeleRing.unitEmbedding ℤ ℚ q)⁻¹ * z ∈ integralUnits ℤ ℚ := by
+    have hq : FiniteAdeleRing.unitEmbedding ℤ ℚ q ∈
+        sIntegralUnits ℤ ℚ ({primePlace hp} : Finset (HeightOneSpectrum ℤ)) := by
+      refine mem_sIntegralUnits_iff.2 fun v hv ↦ ?_
+      have h := valuation_natGenerator_of_ne (R := ℤ) (v := primePlace hp) (by simpa using hv)
+      have hgen : natGenerator (primePlace hp) = p := natGenerator_primesEquiv_symm _
+      rw [hgen] at h
+      rw [← coe_unitsProj_apply, unitsProj_unitEmbedding]
+      have h' : Valued.v (algebraMap ℚ (v.adicCompletion ℚ) p) = 1 :=
+        (v.valuedAdicCompletion_eq_valuation' _).trans h
+      simpa [q] using h'
+    have hu' : Units.map (algebraMap ℚ ((primePlace hp).adicCompletion ℚ)).toMonoidHom q = u :=
+      Units.ext (by simp [q, hu])
+    have h := inv_mem (prod_unitsOfAdicCompletion_inv_mul_mem_integralUnits hq)
+    rwa [Finset.prod_singleton, unitsProj_unitEmbedding, hu', _root_.mul_inv_rev, inv_inv] at h
   rw [← range_units_map_val_eq_integralUnits] at hmem
   obtain ⟨ε, hε⟩ := hmem
   have hz : IdeleGroup.ofFiniteIdele ℤ ℚ z = IdeleGroup.unitEmbedding ℤ ℚ q *
@@ -270,20 +261,16 @@ theorem centralCharacter_levelCharacter_unitsOfAdicCompletion (χ : (ZMod N)ˣ �
   congr 1
   rw [inv_eq_iff_mul_eq_one, mul_comm]
   refine Units.ext ?_
-  have h1 := integralAdelesToZMod_congr N (x := (p : integralAdeles ℤ ℚ) * ε) (y := 1)
-      fun v hvN ↦ by
-    have hv : v ≠ primePlace hp := fun h ↦ not_span_le_asIdeal_primePlace hp hpN (h ▸ hvN)
-    have := congrArg (unitsProj ℚ v) hε
-    rw [map_mul, map_inv, unitsProj_unitsOfAdicCompletion_of_ne hv, mul_one,
-      unitsProj_unitEmbedding] at this
-    have h2 : ((ε : integralAdeles ℤ ℚ) : FiniteAdeleRing ℤ ℚ) v = (p : v.adicCompletion ℚ)⁻¹ := by
-      simpa [q] using congrArg Units.val this
-    have h3 : (p : FiniteAdeleRing ℤ ℚ) v = (p : v.adicCompletion ℚ) := by
-      rw [← map_natCast (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)),
-        FiniteAdeleRing.algebraMap_apply]
-      exact map_natCast (algebraMap ℚ (v.adicCompletion ℚ)) p
-    rw [MulMemClass.coe_mul, FiniteAdeleRing.mul_apply, h2]
-    simp [h3, hp.ne_zero]
+  -- `p ε = z` has component `1` at the places dividing `N`
+  have hpε : (((p : integralAdeles ℤ ℚ) * ε : integralAdeles ℤ ℚ) : FiniteAdeleRing ℤ ℚ) =
+      ofAdicCompletion ℚ (primePlace hp) u := by
+    simpa [q, z] using congrArg Units.val (eq_inv_mul_iff_mul_eq.1 hε)
+  have h1 := congrArg (quotientCompletedIdealEquivZMod N)
+    (quotientMk_completedIdeal_eq_of_forall_integralProj_eq (K := ℚ) (N := Ideal.span {(N : ℤ)})
+      (x := (p : integralAdeles ℤ ℚ) * ε) (y := 1) fun v hvN ↦ Subtype.ext <| by
+        have hv : v ≠ primePlace hp := fun h ↦ not_span_le_asIdeal_primePlace hp hpN (h ▸ hvN)
+        rw [coe_integralProj_apply, hpε, ofAdicCompletion_apply_of_ne ℚ hv, map_one,
+          OneMemClass.coe_one])
   simpa using h1
 
 end AdelicGL2

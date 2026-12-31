@@ -143,6 +143,7 @@ theorem glEquiv_scalar (z : (AdeleRing ℤ ℚ)ˣ) :
   · simp [Matrix.diagonal_apply_ne _ hij, Prod.zero_eq_mk]
 
 /-- The scalar matrix of a finite idele, as a matrix of finite part. -/
+@[simp]
 theorem ofFinite_scalar (z : (FiniteAdeleRing ℤ ℚ)ˣ) :
     ofFinite (GeneralLinearGroup.scalar (Fin 2) z) =
       GeneralLinearGroup.scalar (Fin 2) (IdeleGroup.ofFiniteIdele ℤ ℚ z) :=

@@ -115,7 +115,7 @@ theorem hasSphericalCharacter_cyclicSubrepresentation (ρ : Representation A G V
   have hθw (g : H) : σ.doubleCosetOperator K g w = θ (indicatorDoubleCoset K A g) • w := by
     refine Subtype.ext ?_
     exact (doubleCosetOperator_apply_map (ρ := σ) (ρ' := ρ.comp ι) S.toSubmodule.subtype
-      (fun _ _ _ ↦ rfl) w).trans (hθ g)
+      (fun _ _ _ ↦ by simp [σ, S]) w).trans (hθ g)
   -- the projector onto the `K`-fixed vectors sends the translates of `w` by `H` to its line
   have hline (h : H) : smoothAverage (σ.comp K.subtype) hC (σ h w) ∈ Submodule.span A {w} := by
     have := uOperator_mem_span_of_doubleCosetOperator_mem_span (ρ := σ) (hC := hC) hw (g := h)

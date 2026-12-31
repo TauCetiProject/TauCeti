@@ -10,7 +10,6 @@ public import TauCeti.RepresentationTheory.HeckeAlgebra.HeckeRing
 public import TauCeti.RepresentationTheory.HeckeAlgebra.Spherical.Character
 public import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import Mathlib.Analysis.Convex.SpecificFunctions.Deriv
-import TauCeti.Algebra.Order.BigOperators.Majorization.Monotone
 import TauCeti.Analysis.Convex.HardyLittlewoodPolya
 import TauCeti.LinearAlgebra.Eigenspace.Character
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Composition
@@ -63,23 +62,6 @@ section Exponents
 
 variable {n : ℕ}
 
-/-- For monotone integer vectors, strict majorization decreases the distance to a constant
-vector. -/
-private theorem sum_sub_sq_lt_of_majorizes {a b : Fin n → ℤ} (ha : Monotone a) (hb : Monotone b)
-    (h : Majorizes a b) (hab : a ≠ b) (c : ℤ) : ∑ i, (a i - c) ^ 2 < ∑ i, (b i - c) ^ 2 := by
-  have hφ : StrictConvexOn ℝ Set.univ fun x : ℝ ↦ (x - c) ^ 2 := by
-    simpa [Function.comp_def, sub_eq_add_neg] using
-      (_root_.Even.strictConvexOn_pow even_two two_ne_zero).translate_left (-(c : ℝ))
-  have h' : Majorizes (fun i ↦ (a i : ℝ)) (fun i ↦ (b i : ℝ)) :=
-    (StrictMono.majorizes_comp_iff (f := (Int.castAddHom ℝ)) Int.cast_strictMono).2 h
-  have hlt := (h'.sum_le_sum_of_convexOn hφ.convexOn fun _ ↦ Set.mem_univ _).lt_of_ne fun he ↦ by
-    obtain ⟨σ, hσ⟩ := (h'.sum_eq_sum_iff_of_strictConvexOn hφ fun _ ↦ Set.mem_univ _).1 he
-    have hσ' : a = b ∘ σ := funext fun i ↦ Int.cast_injective (α := ℝ) (congrFun hσ i)
-    refine hab (h.eq_of_monovary ?_ (ha.monovary hb))
-    rw [hσ']
-    exact (majorizes_comp_perm_right_iff σ).2 (.refl b)
-  exact_mod_cast hlt
-
 /-- If a monotone integer vector `a` with entries at least `c` is not the constant vector `c`, then
 subtracting `1` from its entries greater than `c`, which are those from some index `i₀` on, gives a
 monotone vector with entries at least `c` that is closer to `c`. -/
@@ -131,6 +113,27 @@ variable {R K : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
   {A : Type*} [CommRing A] [Algebra ℚ A] {ϖ : R} {π : Kˣ}
   {S : Subalgebra A ((integralGL R K (Fin n)).HeckeFunctionAlgebra A)}
 
+omit [Finite (IsLocalRing.ResidueField R)] in
+/-- If the Cartan exponents of `y` are strictly majorized by those of `x`, then they are closer to
+every constant vector. -/
+private theorem sum_cartanExponents_sub_sq_lt {x y : GL (Fin n) K}
+    (h : Majorizes (GeneralLinearGroup.cartanExponents y R)
+      (GeneralLinearGroup.cartanExponents x R))
+    (hne : GeneralLinearGroup.cartanExponents y R ≠ GeneralLinearGroup.cartanExponents x R)
+    (c : ℤ) : ∑ i, (GeneralLinearGroup.cartanExponents y R i - c) ^ 2 <
+      ∑ i, (GeneralLinearGroup.cartanExponents x R i - c) ^ 2 := by
+  have hφ : StrictConvexOn ℝ Set.univ fun t : ℝ ↦ (t - c) ^ 2 := by
+    simpa [Function.comp_def, sub_eq_add_neg] using
+      (_root_.Even.strictConvexOn_pow even_two two_ne_zero).translate_left (-(c : ℝ))
+  have hcast : StrictMono (Int.castAddHom ℝ) := Int.cast_strictMono
+  have hlt := ((hcast.majorizes_comp_iff).2 h).sum_lt_sum_of_strictConvexOn hφ
+    (fun _ ↦ Set.mem_univ _)
+    ((hcast.monotone.comp (GeneralLinearGroup.monotone_cartanExponents y)).monovary
+      (hcast.monotone.comp (GeneralLinearGroup.monotone_cartanExponents x)))
+    (hcast.injective.comp_left.ne hne)
+  simp only [Function.comp_apply, Int.coe_castAddHom] at hlt
+  exact_mod_cast hlt
+
 /-- **The leading term of a product of double cosets.** Suppose that the Cartan exponents of `g h`
 are the sums of those of `g` and `h`. A subalgebra that contains the double cosets of `g` and `h`,
 and all those whose exponents are strictly majorized by the exponents of `g h`, contains the double
@@ -178,16 +181,17 @@ private theorem indicatorDoubleCoset_mul_mem {g h : GL (Fin n) K}
         ← (GeneralLinearGroup.cartanExponents_eq_cartanExponents_iff _ _).2 hz']
       exact GeneralLinearGroup.majorizes_cartanExponents_mul y z
     · exact (GeneralLinearGroup.cartanExponents_eq_cartanExponents_iff _ _).1 he
-  convert (Subalgebra.toSubmodule S).add_mem (show F ∈ S from mul_mem hg hh)
+  have hFS : F ∈ S := mul_mem hg hh
+  convert add_mem ((Subalgebra.mem_toSubmodule S).2 hFS)
     ((Subalgebra.toSubmodule S).smul_mem (-1) hrest) using 1
   ext x
   simp
 
 omit [Algebra ℚ A] in
-/-- A subalgebra that contains the double cosets of `η_1, …, η_n` and of `η_n⁻¹` contains the double
-cosets of the powers of `η_n`. -/
+/-- A subalgebra that contains the double cosets of `η_n` and `η_n⁻¹` contains the double cosets of
+the powers of `η_n`. For `n = 0` this needs no assumption on `η_n`, which is `1`. -/
 private theorem indicatorDoubleCoset_minusculeDiag_self_zpow_mem
-    (hS : ∀ j ∈ Set.Icc 1 n, indicatorDoubleCoset _ A (minusculeDiag π n j) ∈ S)
+    (hS : 0 < n → indicatorDoubleCoset _ A (minusculeDiag π n n) ∈ S)
     (hS' : indicatorDoubleCoset _ A (minusculeDiag π n n)⁻¹ ∈ S) (c : ℤ) :
     indicatorDoubleCoset (integralGL R K (Fin n)) A (minusculeDiag π n n ^ c) ∈ S := by
   have hz := Subgroup.center_le_normalizer (integralGL R K (Fin n) : Set (GL (Fin n) K))
@@ -196,15 +200,16 @@ private theorem indicatorDoubleCoset_minusculeDiag_self_zpow_mem
     rcases Nat.eq_zero_or_pos n with rfl | hn
     · rw [Subsingleton.elim (minusculeDiag π 0 0) 1, indicatorDoubleCoset_one]
       exact one_mem S
-    · exact hS n ⟨hn, le_rfl⟩
+    · exact hS hn
   induction c with
   | zero => simpa only [zpow_zero, indicatorDoubleCoset_one] using one_mem S
   | succ c ih =>
-    rw [add_comm, _root_.zpow_add, _root_.zpow_one, ← indicatorDoubleCoset_mul_of_mem_normalizer hz]
+    rw [add_comm, _root_.zpow_add, _root_.zpow_one,
+      ← indicatorDoubleCoset_mul_indicatorDoubleCoset_of_mem_normalizer hz]
     exact mul_mem h1 ih
   | pred c ih =>
     rw [sub_eq_neg_add, _root_.zpow_add, _root_.zpow_neg_one,
-      ← indicatorDoubleCoset_mul_of_mem_normalizer (inv_mem hz)]
+      ← indicatorDoubleCoset_mul_indicatorDoubleCoset_of_mem_normalizer (inv_mem hz)]
     exact mul_mem hS' ih
 
 omit [Algebra ℚ A] in
@@ -258,14 +263,12 @@ theorem eq_top_of_indicatorDoubleCoset_minusculeDiag_mem (hϖ : Irreducible ϖ)
         (indicatorDoubleCoset_mem_of_cartanExponents_eq (he'.trans he.symm) (hS _ (by grind)))
         (fun y hy hya ↦ ?_) (by rw [hprod, hcd ha, hcd hmono, he', sub_add_cancel]))
       rw [hprod, hcd ha] at hy hya
-      exact IH _ (hlt (sum_sub_sq_lt_of_majorizes
-        (GeneralLinearGroup.monotone_cartanExponents y) ha hy hya c)) y c (hy.le_apply hc) rfl
+      exact IH _ (hlt (sum_cartanExponents_sub_sq_lt hy hya c)) y c (hy.le_apply hc) rfl
     · push Not at hne
       refine indicatorDoubleCoset_mem_of_cartanExponents_eq ?_
-        (indicatorDoubleCoset_minusculeDiag_self_zpow_mem hS hS' c)
+        (indicatorDoubleCoset_minusculeDiag_self_zpow_mem (fun hn ↦ hS n ⟨hn, le_rfl⟩) hS' c)
       have hd : minusculeDiag π n n ^ c = GeneralLinearGroup.diagonal fun _ : Fin n ↦ π ^ c := by
-        rw [minusculeDiag_of_le π le_rfl, ← map_zpow]
-        rfl
+        rw [minusculeDiag_of_le π le_rfl, ← map_zpow, ← diagGL_const]
       rw [hd, hcd monotone_const]
       exact funext hne
   refine eq_top_iff.2 fun f _ ↦ mem_of_forall_indicatorDoubleCoset_mem
@@ -305,46 +308,33 @@ private theorem Representation.exists_algHom_doubleCosetOperator_eq_smul_of_ne_z
       (indicatorDoubleCoset _ k g) w : V) =
         ρ.doubleCosetOperator (integralGL R K (Fin n)) g v := by
     rw [Representation.coe_heckeAction_apply, Representation.heckeOp_indicatorDoubleCoset]
-  have hmem {T : Module.End k (Representation.weightSpace
-      (ρ.comp (integralGL R K (Fin n)).subtype) 1)} :
-      T w ∈ Submodule.span k {w} ↔ (T w : V) ∈ Submodule.span k {v} := by
+  have hmem {f : (integralGL R K (Fin n)).HeckeFunctionAlgebra k} :
+      ρ.heckeAction _ f w ∈ Submodule.span k {w} ↔
+        (ρ.heckeAction _ f w : V) ∈ Submodule.span k {v} := by
     simp [Submodule.mem_span_singleton, Subtype.ext_iff, w]
-  -- the Hecke functions of which `v` is an eigenvector
-  let S : Subalgebra k ((integralGL R K (Fin n)).HeckeFunctionAlgebra k) :=
-    { carrier := {f | ρ.heckeAction _ f w ∈ Submodule.span k {w}}
-      mul_mem' := fun {f f'} hf hf' ↦ by
-        obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1 hf'
-        rw [Set.mem_ofPred_eq, map_mul, mul_apply_eq_comp, ← hc, map_smul]
-        exact Submodule.smul_mem _ _ hf
-      add_mem' := fun hf hf' ↦ by
-        rw [Set.mem_ofPred_eq, map_add]
-        exact Submodule.add_mem _ hf hf'
-      algebraMap_mem' := fun c ↦ by
-        rw [Set.mem_ofPred_eq, AlgHom.commutes, Module.algebraMap_end_apply]
-        exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self w) }
-  have hz := Subgroup.center_le_normalizer (integralGL R K (Fin n) : Set (GL (Fin n) K))
-    (minusculeDiag_self_mem_center π n)
-  have hS : S = ⊤ := by
-    refine eq_top_of_indicatorDoubleCoset_minusculeDiag_mem hϖ hπ (fun j hj ↦ hmem.2 ?_) (hmem.2 ?_)
-    · rw [hT]
-      exact h j hj
-    · rw [hT, Representation.doubleCosetOperator_apply_of_mem_normalizer (inv_mem hz) hvw]
-      obtain ⟨c, hc⟩ : ∃ c : k, c • v = ρ (minusculeDiag π n n) v := by
-        rcases Nat.eq_zero_or_pos n with rfl | hn
-        · exact ⟨1, by simp [Subsingleton.elim (minusculeDiag π 0 0) 1]⟩
-        · rw [← Representation.doubleCosetOperator_apply_of_mem_normalizer hz hvw]
-          exact Submodule.mem_span_singleton.1 (h n ⟨hn, le_rfl⟩)
-      have hc0 : c ≠ 0 := by
-        rintro rfl
-        rw [zero_smul] at hc
-        exact hv0 ((ρ.apply_bijective _).injective (hc.symm.trans (map_zero _).symm))
-      refine Submodule.mem_span_singleton.2
-        ⟨c⁻¹, (ρ.apply_bijective (minusculeDiag π n n)).injective ?_⟩
-      rw [map_smul, ← hc, smul_smul, inv_mul_cancel₀ hc0, one_smul, ← mul_apply_eq_comp,
-        ← map_mul, mul_inv_cancel, map_one, one_apply_eq_self]
-  obtain ⟨θ, hθ⟩ := AlgHom.exists_forall_apply_eq_smul
-    (ρ.heckeAction (integralGL R K (Fin n))) hw0 fun f ↦
-      show f ∈ S from hS ▸ Algebra.mem_top
+  -- `v` is also an eigenvector of `η_n⁻¹`
+  have hinv : ρ (minusculeDiag π n n)⁻¹ v ∈ Submodule.span k {v} := by
+    have hη : ρ (minusculeDiag π n n) v ∈ Submodule.span k {v} := by
+      rcases Nat.eq_zero_or_pos n with rfl | hn
+      · simp [Subsingleton.elim (minusculeDiag π 0 0) 1]
+      · rw [minusculeDiag_of_le π le_rfl,
+          ← Representation.doubleCosetOperator_minusculeDiag_apply_of_le ρ π le_rfl hvw]
+        exact h n ⟨hn, le_rfl⟩
+    obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1 hη
+    have hcv : c • ρ (minusculeDiag π n n)⁻¹ v = v := by
+      rw [← map_smul, hc, Representation.inv_self_apply]
+    have hc0 : c ≠ 0 := by
+      rintro rfl
+      exact hv0 (by simpa using hcv.symm)
+    exact Submodule.mem_span_singleton.2 ⟨c⁻¹, (inv_smul_eq_iff₀ hc0).2 hcv.symm⟩
+  obtain ⟨θ, hθ⟩ := (ρ.heckeAction (integralGL R K (Fin n)))
+    |>.exists_forall_apply_eq_smul_of_adjoin_eq_top (adjoin_indicatorDoubleCoset_minusculeDiag hϖ hπ)
+      hw0 <| by
+        refine Set.forall_mem_insert.2 ⟨hmem.2 ?_, Set.forall_mem_image.2 fun j hj ↦ hmem.2 ?_⟩
+        · rwa [hT, Representation.doubleCosetOperator_apply_of_mem_normalizer
+            (inv_mem (Subgroup.center_le_normalizer _ (minusculeDiag_self_mem_center π n))) hvw]
+        · rw [hT]
+          exact h j hj
   exact ⟨θ, fun g ↦ (hT g).symm.trans (congrArg Subtype.val (hθ _))⟩
 
 open HeckeRing.GLn in

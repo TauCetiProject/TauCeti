@@ -51,7 +51,7 @@ of newforms over `ℚ` are treated here.
 A scalar Satake parameter `c` of `π_f` at `p` has `|c| = 1`, because its determinant is `χ(p)`. So
 the normalised eigenvalue `λ(p) = 2 c` has `|λ(p)|² = 4`, but on average over the primes `|λ(p)|²`
 is at most `1`
-(`TauCeti.Langlands.not_eventually_map_unitaryEigenvalue_satakeParameters_eq_pair_self`). The
+(`TauCeti.Langlands.not_eventually_exists_map_unitaryEigenvalue_satakeParameters_eq_pair_self`). The
 parameter of `μ ∘ det` has the eigenvalues `μ(ϖ_v) q_v ^ ((m - 1) / 2 - j)`, which are not all
 equal. This holds at every place, whereas a scalar parameter of `π_f` is excluded only at infinitely
 many primes.
@@ -99,15 +99,14 @@ theorem not_eventually_exists_hasSatakeParameterAt_finiteRepresentation_scalar (
       f.finiteRepresentation.HasSatakeParameterAt v (GeneralLinearGroup.scalar (Fin 2) c) := by
   intro h
   let e : HeightOneSpectrum (𝓞 ℚ) ≃ HeightOneSpectrum ℤ := primesEquiv.trans primesEquiv.symm
-  refine not_eventually_map_unitaryEigenvalue_satakeParameters_eq_pair_self f ?_
+  refine not_eventually_exists_map_unitaryEigenvalue_satakeParameters_eq_pair_self f ?_
   filter_upwards [e.injective.tendsto_cofinite.eventually h,
     eventually_coprime_absNorm_asIdeal (NeZero.ne N)] with v ⟨c, hc⟩ hvN
   have he : e v = primePlace (prime_absNorm_asIdeal v) :=
     congrArg primesEquiv.symm (Subtype.ext (absNorm_asIdeal v).symm)
   rw [he] at hc
   refine ⟨c, (f.roots_charpoly_of_hasSatakeParameterAt _ hvN hc).symm.trans ?_⟩
-  rw [GeneralLinearGroup.coe_scalar, scalar_apply, roots_charpoly_diagonal]
-  rfl
+  simp [roots_charpoly_diagonal]
 
 /-- **The representation of a newform is not a weak lift along the scalars.** Let `φ` be an
 L-homomorphism from `ᴸGL_n` to `ᴸGL₂` whose matrix part is scalar. For no representation `π` of
