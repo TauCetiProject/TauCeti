@@ -18,7 +18,8 @@ import TauCeti.Analysis.Matrix.PosSemidef.Determinant
 
 For a positive operator `A` on an inner product space of finite dimension `n` over `ℝ` or `ℂ`, the
 determinant and the trace satisfy `n * (det A) ^ (1 / n) ≤ tr A`, with equality only for multiples
-of the identity. This file reads the equality case for operators of determinant one.
+of the identity. This file states the inequality, and reads the equality case for operators of
+determinant one.
 
 A positive operator whose determinant is bounded below and whose trace is bounded above is
 uniformly elliptic: its smallest eigenvalue is at least `det A / (tr A) ^ (n - 1)`, because the
@@ -29,6 +30,9 @@ trace, then `‖A‖` is at least a multiple of `‖L‖²`.
 
 ## Main declarations
 
+* `LinearMap.IsPositive.finrank_mul_re_det_rpow_le_re_trace`: `n * (det A) ^ (1 / n) ≤ tr A`.
+* `LinearMap.IsPositive.re_det_le_one_of_re_trace_le_finrank`: a positive operator of trace at most
+  `n` has determinant at most `1`.
 * `LinearMap.IsPositive.eq_one_of_re_det_eq_one_of_re_trace_le_finrank`: a positive operator of
   determinant one and trace at most `n` is the identity.
 * `ContinuousLinearMap.IsPositive.det_nonneg`: a positive continuous linear operator on a
@@ -176,6 +180,30 @@ theorem ContinuousLinearMap.IsPositive.mul_norm_sq_le_of_sum_inner_le {E ι : Ty
     _ = _ := by rw [mul_pow]; ring
 
 open scoped ComplexOrder
+
+/-- **The determinant–trace inequality for a positive operator.** On an inner product space of
+finite dimension `n` over `ℝ` or `ℂ`, a positive operator `A` satisfies
+`n * (re (det A)) ^ (1 / n) ≤ re (tr A)`. For `n = 0` both sides are `0`. -/
+theorem LinearMap.IsPositive.finrank_mul_re_det_rpow_le_re_trace {𝕜 E : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [FiniteDimensional 𝕜 E]
+    {A : E →ₗ[𝕜] E} (hA : A.IsPositive) :
+    finrank 𝕜 E * re A.det ^ (finrank 𝕜 E : ℝ)⁻¹ ≤ re (LinearMap.trace 𝕜 E A) := by
+  let b := stdOrthonormalBasis 𝕜 E
+  have h := ((LinearMap.posSemidef_toMatrix_iff b).2 hA).card_mul_re_det_rpow_le_re_trace
+  rwa [LinearMap.det_toMatrix b.toBasis A, ← LinearMap.trace_eq_matrix_trace 𝕜 b.toBasis A,
+    Fintype.card_fin] at h
+
+/-- A positive operator on an `n`-dimensional inner product space whose trace has real part at most
+`n` has a determinant of real part at most `1`. -/
+theorem LinearMap.IsPositive.re_det_le_one_of_re_trace_le_finrank {𝕜 E : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [FiniteDimensional 𝕜 E]
+    {A : E →ₗ[𝕜] E} (hA : A.IsPositive) (htr : re (LinearMap.trace 𝕜 E A) ≤ finrank 𝕜 E) :
+    re A.det ≤ 1 := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · simp [LinearMap.det_eq_one_of_subsingleton]
+  have hn : (0 : ℝ) < finrank 𝕜 E := Nat.cast_pos.2 finrank_pos
+  refine not_lt.1 fun hlt ↦ (hA.finrank_mul_re_det_rpow_le_re_trace.trans htr).not_gt ?_
+  exact lt_mul_of_one_lt_right hn (Real.one_lt_rpow hlt (by positivity))
 
 /-- A positive operator on an `n`-dimensional inner product space whose determinant has real part
 one and whose trace has real part at most `n` is the identity. -/
