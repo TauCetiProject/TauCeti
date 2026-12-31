@@ -8,8 +8,8 @@ module
 public import Mathlib.AlgebraicGeometry.Geometrically.Connected
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Exactness
 import Mathlib.CategoryTheory.Functor.ReflectsIso.Balanced
+import TauCeti.AlgebraicGeometry.FiniteEtale.Clopen
 import TauCeti.AlgebraicGeometry.FiniteEtale.MorphismProperty
-import TauCeti.AlgebraicGeometry.Pullback.Carrier
 import TauCeti.CategoryTheory.Functor.FullOfGraph
 import TauCeti.Topology.Connected.Clopen
 
@@ -77,19 +77,7 @@ theorem exists_mono_pullback_iso_of_geometricallyConnected (f : T ⟶ S) [Geomet
     ⟨j.hom.left.isClosedMap.isClosed_range, j.hom.left.isOpenEmbedding.isOpen_range⟩
   obtain ⟨U, hU, hUj⟩ := hg.isCoinducing.exists_isClopen_preimage_eq_of_isPreconnected
     (fun y ↦ (g.isConnected_preimage_singleton y).isPreconnected) hj
-  let i := clopenSubschemeι (Y := Y) ⟨U, hU.isOpen⟩ hU.isClosed
-  -- The base change of `i` is an open immersion with image `g ⁻¹' U`, the image of `j`.
-  have hrange : Set.range ((pullback f).map i).hom.left = Set.range j.hom.left := by
-    have h := Scheme.Pullback.range_fst_of_isPullback (Over.isPullback_pullback_map_left f i.hom)
-    rw [range_clopenSubschemeι_hom_left] at h
-    rw [pullback_map_hom, ← hUj]
-    exact h
-  let e := IsOpenImmersion.isoOfRangeEq ((pullback f).map i).hom.left j.hom.left hrange
-  have he : e.hom ≫ j.hom.left = ((pullback f).map i).hom.left :=
-    IsOpenImmersion.isoOfRangeEq_hom_fac _ _ hrange
-  refine ⟨_, i, ObjectProperty.isoMk _ (Over.isoMk e ?_), inferInstance, ?_⟩
-  · rw [← Over.w j.hom, reassoc_of% he, Over.w]
-  · exact ObjectProperty.hom_ext _ (Over.OverMorphism.ext he)
+  exact exists_mono_pullback_iso_of_isClopen f Y j hU hUj
 
 /-- **Base change along a geometrically connected morphism is full.** If `f : T ⟶ S` is
 universally open and geometrically connected, every morphism `Y ×_S T ⟶ Y' ×_S T` over `T` between

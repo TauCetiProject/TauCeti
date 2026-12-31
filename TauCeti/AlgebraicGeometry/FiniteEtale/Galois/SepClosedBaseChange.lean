@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Homomorphism
 import TauCeti.AlgebraicGeometry.FiniteEtale.GeometricallyConnected
+import TauCeti.AlgebraicGeometry.FiniteEtale.Proper
 import TauCeti.AlgebraicGeometry.Geometrically.SepClosed
 
 /-!
@@ -24,10 +26,13 @@ Let `k` be a separably closed field, `X` a scheme over `k` and `X' = X ×_k T` i
 * If moreover every finite étale `X'`-scheme is the base change of a finite étale `X`-scheme, then
   `π₁(X', x) → π₁(X, y)` is bijective.
 
-No finiteness hypothesis on `X` is needed and the characteristic is arbitrary. For `T = Spec L`
-with `k ⊆ L` algebraically closed of characteristic zero and `X` of finite type, base change is an
-equivalence. The essential surjectivity in that statement is not proved here; it fails for some
-non-proper `X` in positive characteristic.
+No finiteness hypothesis on `X` is needed and the characteristic is arbitrary. If `X` is proper
+and `T = Spec L` for a separably closed extension field `L` of `k`, then every finite étale
+`X'`-scheme is the base change of a finite étale `X`-scheme
+(`TauCeti.FiniteEtaleScheme.essSurj_pullback_of_isProper`), so base change is an equivalence of
+categories and `π₁(X', x) → π₁(X, y)` is bijective. For `k ⊆ L` algebraically closed of
+characteristic zero the same holds for every `X` of finite type; that case is not proved here. It
+fails for some non-proper `X` in positive characteristic.
 
 `X'` is given by a cartesian square, so that the results apply to every model of the product.
 
@@ -38,6 +43,10 @@ non-proper `X` in positive characteristic.
 * `TauCeti.FiniteEtaleScheme.mapAutFiber_surjective_of_isSepClosed`: surjectivity on `π₁`.
 * `TauCeti.FiniteEtaleScheme.mapAutFiber_bijective_of_isSepClosed_of_essSurj`: bijectivity on `π₁`
   when base change along `g` is essentially surjective.
+* `TauCeti.FiniteEtaleScheme.isEquivalence_pullback_of_isProper` and
+  `TauCeti.FiniteEtaleScheme.mapAutFiber_bijective_of_isProper`: for `X` proper over `k`,
+  base change to a separably closed extension field is an equivalence on finite étale schemes and an
+  isomorphism on `π₁`.
 
 ## References
 
@@ -102,5 +111,33 @@ theorem mapAutFiber_bijective_of_isSepClosed_of_essSurj (H : IsPullback g p' p t
   ⟨mapAutFiber_injective_of_retractClosure_eq_top g
     (pullback g).retractClosure_essImage_eq_top h,
     mapAutFiber_surjective_of_isSepClosed H h⟩
+
+section Proper
+
+variable {k K : Type u} [Field k] [IsSepClosed k] [Field K] [IsSepClosed K] [Algebra k K]
+  {X X' : Scheme.{u}} {p : X ⟶ Spec (.of k)} [IsProper p] {p' : X' ⟶ Spec (.of K)} {g : X' ⟶ X}
+
+/-- **Finite étale covers of a proper scheme do not change under extension of a separably
+closed base field.** Let `X` be proper over a separably closed field `k` and `X'` its base change to
+a separably closed extension field `K`. Base change along `X' ⟶ X` is an equivalence between the
+categories of finite étale schemes over `X` and over `X'`. The characteristic is arbitrary. -/
+theorem isEquivalence_pullback_of_isProper (H : IsPullback g p' p (Spec.algebraMap k K)) :
+    (pullback g).IsEquivalence :=
+  have := essSurj_pullback_of_isProper H
+  have := (fullyFaithfulPullbackOfIsSepClosed H).faithful
+  have := (fullyFaithfulPullbackOfIsSepClosed H).full
+  { }
+
+/-- **The fundamental group of a proper scheme does not change under extension of a separably
+closed base field.** Let `X` be connected and proper over a separably closed field `k` and `X'` its
+base change to a separably closed extension field `K`. Then `π₁(X', x) → π₁(X, y)` is bijective. The
+characteristic is arbitrary. -/
+theorem mapAutFiber_bijective_of_isProper [ConnectedSpace X] {Ω : Type u} [Field Ω]
+    [IsSepClosed Ω] (H : IsPullback g p' p (Spec.algebraMap k K)) {x : Spec (.of Ω) ⟶ X'}
+    {y : Spec (.of Ω) ⟶ X} (h : x ≫ g = y) : Function.Bijective (mapAutFiber g h) :=
+  have := essSurj_pullback_of_isProper H
+  mapAutFiber_bijective_of_isSepClosed_of_essSurj H h
+
+end Proper
 
 end TauCeti.FiniteEtaleScheme

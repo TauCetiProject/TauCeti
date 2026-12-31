@@ -9,6 +9,8 @@ public import Mathlib.AlgebraicGeometry.PullbackCarrier
 public import Mathlib.RingTheory.Jacobson.Radical
 public import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
 import Mathlib.RingTheory.Spectrum.Prime.RingHom
+import TauCeti.AlgebraicGeometry.Scheme.Opens
+import TauCeti.RingTheory.Jacobson.Integral
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 
 /-!
@@ -25,6 +27,12 @@ of the base change `X ×_R (R ⧸ J) ⟶ X`, is all of `X`
 its maximal ideal, this inverse image is the closed fibre. In the same way, for an arbitrary ring
 `R`, an open subset containing the fibres over all maximal ideals is all of `X`
 (`TauCeti.AlgebraicGeometry.eq_top_of_forall_isMaximal_pullback_fst_mem`).
+
+For the ring of global functions on `X` over a local ring `R`, this means that a function invertible
+at no point of the closed fibre lies in the Jacobson radical
+(`TauCeti.AlgebraicGeometry.mem_ringJacobson_of_forall_notMem_basicOpen`), and that these functions
+form the Jacobson radical when `Γ(X, 𝒪_X)` is integral over `R`
+(`TauCeti.AlgebraicGeometry.mem_ringJacobson_iff_forall_notMem_basicOpen`).
 -/
 
 public section
@@ -86,5 +94,56 @@ theorem eq_top_of_forall_isMaximal_pullback_fst_mem {R : Type u} [CommRing R] {X
     rw [Scheme.Pullback.range_fst]
     exact (PrimeSpectrum.residueField_comap ⟨m, hm.isPrime⟩).ge hy
   exact hxy.mem_open W.isOpen (hW m z)
+
+section IsLocalRing
+
+open IsLocalRing
+
+variable {R : Type u} [CommRing R] [IsLocalRing R] {X : Scheme.{u}} (f : X ⟶ Spec (.of R))
+
+/-- **Functions vanishing on the closed fibre.** Let `f : X ⟶ Spec R` be a closed map to the
+spectrum of a local ring, for instance a universally closed morphism. A global function on `X` which
+is invertible at no point of the closed fibre lies in the Jacobson radical of `Γ(X, 𝒪_X)`. -/
+theorem mem_ringJacobson_of_forall_notMem_basicOpen (hf : IsClosedMap f) {a : Γ(X, ⊤)}
+    (ha : ∀ x, f x = closedPoint R → x ∉ X.basicOpen a) : a ∈ Ring.jacobson Γ(X, ⊤) := by
+  refine Ring.mem_jacobson_iff.mpr fun b ↦ ?_
+  suffices htop : ⊤ ≤ X.basicOpen (a * b + 1) by
+    simpa using (X.isUnit_res_iff_le_basicOpen le_rfl _).mpr htop
+  intro x _
+  obtain ⟨y, hxy, hy⟩ := hf.specializingMap (specializes_closedPoint (f x))
+  refine hxy.mem_open (X.basicOpen (a * b + 1)).isOpen ?_
+  by_contra h
+  have h1 : y ∈ X.basicOpen (a * b + 1 + a * -b) := by
+    rw [mul_neg, add_neg_cancel_comm, X.basicOpen_one]
+    trivial
+  obtain h' | h' := X.basicOpen_add_le _ _ h1
+  · exact h h'
+  · rw [X.basicOpen_mul] at h'
+    exact ha y hy h'.1
+
+/-- **The Jacobson radical of the ring of functions.** Let `f : X ⟶ Spec R` be a closed map to the
+spectrum of a local ring such that `Γ(X, 𝒪_X)` is integral over `R`, for instance a proper morphism
+over a Noetherian local ring. The Jacobson radical of `Γ(X, 𝒪_X)` consists of the functions which
+are invertible at no point of the closed fibre. -/
+theorem mem_ringJacobson_iff_forall_notMem_basicOpen (hf : IsClosedMap f)
+    (hΓ : ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom.IsIntegral) (a : Γ(X, ⊤)) :
+    a ∈ Ring.jacobson Γ(X, ⊤) ↔ ∀ x, f x = closedPoint R → x ∉ X.basicOpen a := by
+  refine ⟨fun ha x hx ↦ ?_, mem_ringJacobson_of_forall_notMem_basicOpen f hf⟩
+  let := ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom.toAlgebra
+  have : Algebra.IsIntegral R Γ(X, ⊤) := ⟨hΓ⟩
+  rw [← TauCeti.Ring.radical_map_maximalIdeal_eq_jacobson R] at ha
+  -- The functions which are not invertible at `x` form a prime ideal `P`, containing `m`.
+  let P : Ideal Γ(X, ⊤) := (maximalIdeal (X.presheaf.stalk x)).comap
+    (X.presheaf.germ ⊤ x trivial).hom
+  have hP (b : Γ(X, ⊤)) : b ∈ P ↔ x ∉ X.basicOpen b := by
+    rw [X.mem_basicOpen _ _ trivial]
+    exact Iff.rfl
+  refine (hP a).mp (((inferInstance : P.IsPrime).radical_le_iff.mpr ?_) ha)
+  refine Ideal.map_le_iff_le_comap.mpr fun r hr ↦ (hP _).mpr ?_
+  rw [RingHom.algebraMap_toAlgebra, CommRingCat.hom_comp, RingHom.comp_apply,
+    ← Scheme.Hom.preimage_basicOpen_top, Scheme.Hom.mem_preimage, hx, basicOpen_eq_of_affine]
+  exact fun h ↦ h hr
+
+end IsLocalRing
 
 end TauCeti.AlgebraicGeometry

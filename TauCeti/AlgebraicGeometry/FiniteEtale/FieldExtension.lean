@@ -6,13 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.SeparableClosure
-public import TauCeti.AlgebraicGeometry.FiniteEtale.Basic
+public import Mathlib.FieldTheory.IsSepClosed
+public import TauCeti.AlgebraicGeometry.FiniteEtale.Fiber
 public import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 public import TauCeti.FieldTheory.IntermediateField.FilteredColimit
 import TauCeti.AlgebraicGeometry.Limits.FieldExtension.Basic
 import Mathlib.RingTheory.Etale.Field
 import TauCeti.AlgebraicGeometry.FiniteEtale.IterateFrobenius
 import TauCeti.AlgebraicGeometry.FiniteEtale.CofilteredLimit
+import TauCeti.AlgebraicGeometry.Morphisms.Unramified.Connected
+import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
 /-!
 # Finite étale covers descend from algebraic to finite separable field extensions
@@ -31,6 +34,11 @@ subextensions `L` of `K`, the cover descends to some `L ×_k X`
 
 The finite étale `k`-scheme of the statement is `W = Spec E`, with the `K`-point given by the
 inclusion of `E` in `K`.
+
+If `k` is separably closed, the `K`-point of `W` comes from a `k`-point, so every finite étale cover
+of `X_K` is the base change of a finite étale cover of `X`
+(`TauCeti.FiniteEtaleScheme.essSurj_pullback_of_isAlgebraic_of_isSepClosed`). In that case `K / k`
+is purely inseparable.
 
 ## References
 
@@ -151,5 +159,33 @@ theorem exists_isPullback_of_isAlgebraic (sq : IsPullback v u (Spec.algebraMap k
     apply pullback.hom_ext <;> simp [φ]
   · rw [Category.assoc, reassoc_of% hbj, pullback.lift_fst, haj]
   · rw [Category.assoc, pullback.condition, reassoc_of% hj']
+
+/-- **Finite étale covers and algebraic extensions of a separably closed field.** Let `X` be a
+quasi-compact quasi-separated scheme over a separably closed field `k`, and `T` its base change to
+an algebraic extension `K` of `k`. Every finite étale `T`-scheme is the base change of a finite
+étale `X`-scheme. -/
+theorem essSurj_pullback_of_isAlgebraic_of_isSepClosed [IsSepClosed k]
+    (sq : IsPullback v u (Spec.algebraMap k K) p) : (pullback u).EssSurj := by
+  refine ⟨fun Y ↦ ?_⟩
+  obtain ⟨W, ω, _, _, w, hw, B, β, _, _, a, -, sqB, -⟩ :=
+    exists_isPullback_of_isAlgebraic sq Y.obj.hom (𝟙 X) (Y.obj.hom ≫ u) (by simp)
+  -- The `K`-point `w` of the finite étale `k`-scheme `W` comes from a `k`-point `w₀`.
+  have : FormallyUnramified (Over.mk ω).hom := inferInstanceAs (FormallyUnramified ω)
+  have : LocallyOfFiniteType (Over.mk ω).hom := inferInstanceAs (LocallyOfFiniteType ω)
+  obtain ⟨w₀, hw₀⟩ := (Over.specOverMap_comp_bijective_of_isSepClosed (Over.mk ω)
+    (Algebra.ofId k K)).surjective (Over.homMk w hw)
+  have hw₀' : Spec.algebraMap k K ≫ w₀.left = w := by
+    simpa using congrArg CommaMorphism.left hw₀
+  let t : X ⟶ Limits.pullback ω p := pullback.lift (p ≫ w₀.left) (𝟙 X) (by
+    have h : w₀.left ≫ ω = Spec.algebraMap k k := Over.w w₀
+    rw [Category.assoc, h, Spec.algebraMap_self, Category.comp_id, Category.id_comp])
+  have ht : u ≫ t = pullback.lift (v ≫ w) u (by rw [Category.assoc, hw, sq.w]) := by
+    apply pullback.hom_ext
+    · simp only [t, Category.assoc, pullback.lift_fst, ← hw₀', sq.w_assoc]
+    · simp [t]
+  let e : (pullback (u ≫ t)).obj (ofHom β) ≅ Y := by
+    rw [← ht] at sqB
+    exact ObjectProperty.isoMk _ (Over.isoMk sqB.isoPullback.symm sqB.isoPullback_inv_snd)
+  exact ⟨(pullback t).obj (ofHom β), ⟨(pullbackComp u t).symm.app _ ≪≫ e⟩⟩
 
 end TauCeti.FiniteEtaleScheme
