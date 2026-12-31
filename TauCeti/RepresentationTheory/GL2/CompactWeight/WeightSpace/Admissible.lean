@@ -16,11 +16,11 @@ import TauCeti.RepresentationTheory.Isotypic.Decomposition
 The compact weight spaces of an admissible `(𝔤𝔩₂(ℂ), O(2))`-module are finite-dimensional. This is
 Frobenius reciprocity for the subgroup `SO(2)` of `O(2)`, made explicit with the modules
 `TauCeti.CompactWeightModule` of compact weights: a vector `v` of weight `ℓ` gives, for each sign
-`(-1) ^ δ`, an `O(2)`-equivariant map from the twist by `det ^ δ` of the compact weights that sends
-the weight vectors `v_ℓ` and `v_{-ℓ}` to `v` and `(-1) ^ δ A v`, where `A = diag(1, -1)`. The
-sum of the two maps sends `v_ℓ` to `2 v`, also when `ℓ = 0`. The vector `v_ℓ` lies in a
-finite-dimensional subrepresentation, on which the equivariant maps to an admissible module form a
-finite-dimensional space.
+`(-1) ^ δ`, an `O(2)`-equivariant map from the twist by `det ^ δ` of the compact weights. With
+`A = diag(1, -1)`, for `ℓ ≠ 0` this map sends the weight vectors `v_ℓ` and `v_{-ℓ}` to `v` and
+`(-1) ^ δ A v`, and for `ℓ = 0` it sends `v_0` to `v + (-1) ^ δ A v`. In both cases the sum of the
+two maps sends `v_ℓ` to `2 v`. The vector `v_ℓ` lies in a finite-dimensional subrepresentation, on
+which the equivariant maps to an admissible module form a finite-dimensional space.
 
 ## Main results
 
