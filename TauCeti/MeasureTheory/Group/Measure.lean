@@ -293,6 +293,22 @@ theorem measureReal_singleton_eq_of_isMulLeftInvariant {G : Type*} [Group G] [Me
     μ.real {x} = μ.real {1} := by
   rw [measureReal_def, measure_singleton_eq_of_isMulLeftInvariant, measureReal_def]
 
+/-- An s-finite left-invariant measure on an uncountable group with measurable singletons
+gives every point mass zero. -/
+@[to_additive /-- An s-finite left-invariant measure on an uncountable additive group with
+measurable singletons gives every point mass zero. -/]
+theorem nullSingletonClass_of_isMulLeftInvariant {G : Type*} [Group G] [Uncountable G]
+    [MeasurableSpace G] [MeasurableSingletonClass G]
+    (μ : Measure G) [SFinite μ] [μ.IsMulLeftInvariant] : NullSingletonClass μ := by
+  refine ⟨fun x ↦ ?_⟩
+  by_contra hx
+  apply Set.not_countable_univ (α := G)
+  refine μ.countable_positiveSingletons.mono fun y _ ↦ ?_
+  rw [mem_positiveSingletons_iff]
+  have h := map_mul_left_eq_self μ (y * x⁻¹)
+  rwa [← h, map_apply_of_aemeasurable (aemeasurable_of_map_eq_self h) (measurableSet_singleton y),
+    Set.preimage_mul_left_singleton, mul_inv_rev, inv_inv, inv_mul_cancel_right]
+
 /-- An s-finite right-invariant measure on an uncountable group with measurable singletons
 gives every point mass zero. -/
 @[to_additive /-- An s-finite right-invariant measure on an uncountable additive group with
