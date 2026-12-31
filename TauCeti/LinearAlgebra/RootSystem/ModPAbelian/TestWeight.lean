@@ -272,8 +272,7 @@ theorem rootTangentBound_eq_saturatedStringLength (hω : L.IsMinusculeTestFamily
     L.rootTangentBound ω μ lam α = P.flip.saturatedStringLength b.flip μ lam α := by
   have := b.flip.isReduced
   have hmem : lam ∈ P.flip.saturatedSet b.flip μ :=
-    (mem_saturatedSet_iff_rootLE fun i hi ↦ Int.eq_ofNat_of_zero_le
-      ((RootPairing.mem_dominantChamber _ _ _).mp hlam i hi)).mpr hle
+    (mem_saturatedSet_iff_rootLE_of_mem_dominantChamber hlam).mpr hle
   obtain ⟨n, hn⟩ := Int.eq_ofNat_of_zero_le (hω.rootTangentBound_nonneg hlam hle α)
   rw [hn, Nat.cast_inj]
   refine eq_of_forall_le_iff fun m ↦ ?_

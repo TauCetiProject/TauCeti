@@ -7,10 +7,13 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
-public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.RepresentationBound.Basic
+public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.RepresentationBound.FinkelbergMirkovic
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Tangent.Basic
 import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Coweight.Tangent
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.HighestWeight
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RationalPoints
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Representation
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Weyl
 
 /-!
 # Root tangent vectors in a representation bound
@@ -26,12 +29,13 @@ then the bound `t^d` for the inverse loops on `V` implies that the exponents of 
 `d + ⟨α_i + x, lam⟩`. If `|⟨y, α_i^∨⟩| ≤ 1` for all weights `y` of `V`, this applies to all weights
 `x` of `V` with `⟨x, α_i^∨⟩ = -1`. There is no condition on the characteristic of the field `k`.
 
-The condition on the weights of `V` holds for the module `∇(ω)` of a minuscule weight `ω`
-(`BialgHom.isMinuscule_of_weightSpace_oppositeParabolicInduced_ne_bot`), which appears in
-the Finkelberg–Mirković bound. That `∇(ω)` is not zero is not proved here, and there is no statement
-on the tangent vectors of the Finkelberg–Mirković bound. In the other direction, closed subfunctors
-which contain orbits have the tangent vectors of the affine root curves
-(`TauCeti.SplitMaximalTorus.RootGroups.loopGrassmannianDeformation_mem_of_mem_lattice`).
+The condition on the weights of `V` holds for the module `∇(ν)` of a minuscule dominant weight `ν`.
+This module is not zero because `ν` is dominant, so the weights in the Weyl orbit of `ν` occur. As
+`∇(ν)` appears in the Finkelberg–Mirković bound of a coweight `μ`, this bounds the root tangent
+vectors of the Finkelberg–Mirković bound at `t^lam`: for `x` in the orbit of `ν` with
+`⟨x, α_i^∨⟩ = -1` the exponents of `f` are at least `⟨α_i, lam⟩ - (⟨ν, μ⟩ - ⟨x, lam⟩)`. In the other
+direction, closed subfunctors which contain orbits have the tangent vectors of the affine root
+curves (`TauCeti.SplitMaximalTorus.RootGroups.loopGrassmannianDeformation_mem_of_mem_lattice`).
 
 ## Main results
 
@@ -45,6 +49,8 @@ In the namespace `TauCeti.SplitMaximalTorus.RootGroups`:
 
 * `mem_lattice_of_loopGrassmannianDeformation_mem_representationBound`: the bound on root tangent
   vectors from a representation with short root strings.
+* `mem_lattice_of_loopGrassmannianDeformation_mem_finkelbergMirkovicBound`: the bound on root
+  tangent vectors of the Finkelberg–Mirković bound from a minuscule dominant weight.
 
 ## References
 
@@ -202,6 +208,44 @@ theorem mem_lattice_of_loopGrassmannianDeformation_mem_representationBound {V : 
   have hp := P.toLinearMap.pairing_coweightCocharacter (.ofAdd (P.root i + x)) lam
   rw [toAdd_ofAdd] at hp
   rwa [← hp, ofAdd_add]
+
+include D in
+/-- **A minuscule weight bounds the root tangent vectors of the Finkelberg–Mirković bound.** Let `G`
+be connected over a field and let `ψ` be positive on the simple roots. Let `ν` be a minuscule
+dominant weight, let `x` be a weight in the Weyl orbit of `ν` with `⟨x, α_i^∨⟩ = -1`, and let
+`ξ ≠ 0` lie in the root space of `α_i`. If the deformation `(1 + ε f ξ) t^lam` of `t^lam` satisfies
+the Finkelberg–Mirković bound of `μ`, then all exponents of `f` are at least
+`⟨α_i, lam⟩ - (⟨ν, μ⟩ - ⟨x, lam⟩)`. The coweights `lam` and `μ` are arbitrary. -/
+theorem mem_lattice_of_loopGrassmannianDeformation_mem_finkelbergMirkovicBound
+    [ConnectedSpace (PrimeSpectrum H)] [Finite ι] [P.IsReduced] {b : P.Base}
+    {ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ}
+    (hψ : ∀ i ∈ b.support, 0 < pairing (.ofAdd (P.root i)) ψ) {ν x : ULift.{u} (Fin r) →₀ ℤ}
+    (hν : ν ∈ dominantChamber P b) (hmin : P.IsMinuscule ν)
+    (hx : x ∈ MulAction.orbit P.weylGroup ν) {i : ι} (hxi : P.coroot' i x = -1)
+    {ξ : Module.Dual k (Bialgebra.CotangentSpace k H)}
+    (hξ : ξ ∈ adjointWeightSpace T.coordinateMap.hom (.ofAdd (P.root i))) (hξ₀ : ξ ≠ 0)
+    {R : Type u} [CommRing R] [Algebra k R] {f : R⸨X⸩} {lam μ : Y}
+    (h : loopGrassmannianDeformation (loopGrassmannianClass (loopPoint R (T.cocharacter P lam)))
+      (tangentScalarExtensionEquiv (f ⊗ₜ[k] ξ)) ∈
+        (finkelbergMirkovicBound b T.coordinateMap.hom ψ μ).obj (op (op (.of k R[ε])))) :
+    f ∈ lattice k R (P.toLinearMap (P.root i) lam -
+      (P.toLinearMap ν μ - P.toLinearMap x lam)) := by
+  have := D.algebraSmooth
+  have hW (i : ι) (_ : i ∈ b.support) := D.exists_mem_weylGroup_reflection i
+  -- The module `∇(ν)` is not zero, and all its weights are minuscule.
+  obtain ⟨χ, hχ, -⟩ := D.existsUnique_groupLike_liftBialgHom_eq_single (ψ := ψ⁻¹)
+    (fun i ↦ by simpa using P.pairing_ofAdd_root_ne_zero_of_forall_mem_support hψ i) (.ofAdd ν)
+  have hf := D.mem_lattice_of_loopGrassmannianDeformation_mem_representationBound
+    (fun y hy ↦ isMinuscule_iff.mp
+      (BialgHom.isMinuscule_of_weightSpace_oppositeParabolicInduced_ne_bot (P := P)
+        (fun _ hα ↦ (D.nontrivialAdjointWeights_subset_range_root hα).imp fun _ ↦ Eq.symm) hψ
+        T.surjective hW hχ hmin hy) i)
+    (BialgHom.weightSpace_oppositeParabolicInduced_ne_bot_of_mem_orbit (P := P) T.surjective hW hχ
+      ((D.oppositeParabolicInduced_ne_bot_iff_mem_dominantChamber hψ hχ).mpr hν) hx)
+    hxi hξ hξ₀ (mem_finkelbergMirkovicBound_iff.mp h ν hν χ hχ)
+  convert hf using 2
+  rw [map_add, LinearMap.add_apply]
+  ring
 
 end SplitMaximalTorus.RootGroups
 
