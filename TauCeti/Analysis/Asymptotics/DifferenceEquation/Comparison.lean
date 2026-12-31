@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.Normed.Field.Basic
 import Mathlib.Analysis.Asymptotics.Lemmas
 import Mathlib.Analysis.SpecificLimits.Normed
+import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.LinearRecurrence.VariableCoefficient
 
 /-!
@@ -23,7 +24,8 @@ over a normed field, with arbitrary coefficients. The Casoratian
 (`TauCeti.casoratian_add_one_of_difference_eq_zero`). Bounds on `‖g n‖` therefore control how two
 solutions of given sizes can compare: below a large solution, a relatively small solution is
 exponentially small; and two solutions that are both small compared with `‖g n‖` are
-proportional.
+proportional. Two solutions whose Casoratian does not vanish span all solutions, and a solution
+that is smaller than one other solution is smaller than every solution not proportional to it.
 
 ## Main results
 
@@ -33,6 +35,10 @@ proportional.
 * `TauCeti.exists_eventuallyEq_const_mul_of_isBigO_pow`: if `‖g n‖ ≥ γ` for large `n`, a solution
   that is `O(rⁿ)` with `r ^ 2 < γ` is, for large `n`, a constant multiple of any eventually nonzero
   solution of the same size.
+* `TauCeti.exists_eventuallyEq_mul_add_mul_of_casoratian_ne_zero`: every solution is, for large
+  `n`, a linear combination of two solutions whose Casoratian does not vanish.
+* `TauCeti.isLittleO_of_not_eventuallyEq_const_mul`: if `w₁ = o(w₂)` for two solutions, then
+  `w₁ = o(w)` for every solution `w` that is not eventually a constant multiple of `w₁`.
 -/
 
 public section
@@ -159,5 +165,94 @@ theorem exists_eventuallyEq_const_mul_of_isBigO_pow {𝕜 : Type*} [NormedField 
     exact isLittleO_irrefl (.of_forall fun m ↦ (pow_pos hγ0 m).ne') (hO.trans_isLittleO hCo)
   exact exists_eventuallyEq_const_mul_of_casoratian hw₁0
     (eventually_atTop.2 ⟨n₁, hCzero⟩)
+
+/-! ### All solutions from two solutions -/
+
+/-- Two solutions of `y (n + 2) + f n * y (n + 1) + g n * y n = 0` for `n ≥ n₀` that agree at `n₀`
+and `n₀ + 1` agree for all `n ≥ n₀`. -/
+private theorem eq_of_difference_eq_zero {R : Type*} [Ring R] {f g w v : ℕ → R} {n₀ : ℕ}
+    (hw : ∀ n, n₀ ≤ n → w (n + 2) + f n * w (n + 1) + g n * w n = 0)
+    (hv : ∀ n, n₀ ≤ n → v (n + 2) + f n * v (n + 1) + g n * v n = 0)
+    (h₀ : w n₀ = v n₀) (h₁ : w (n₀ + 1) = v (n₀ + 1)) {n : ℕ} (hn : n₀ ≤ n) : w n = v n := by
+  suffices h : w n = v n ∧ w (n + 1) = v (n + 1) from h.1
+  induction n, hn using Nat.le_induction with
+  | base => exact ⟨h₀, h₁⟩
+  | succ n hn ih =>
+    refine ⟨ih.2, ?_⟩
+    have h := (hw n hn).trans (hv n hn).symm
+    rw [ih.1, ih.2] at h
+    exact add_right_cancel (add_right_cancel h)
+
+/-- **Two solutions with nonzero Casoratian span all solutions.** Let `w₁`, `w₂` and `w` be
+solutions of `w (n + 2) + f n * w (n + 1) + g n * w n = 0` for large `n`. If the Casoratian
+`w₁ n * w₂ (n + 1) - w₁ (n + 1) * w₂ n` does not vanish for large `n`, then `w` is eventually a
+linear combination of `w₁` and `w₂`. -/
+theorem exists_eventuallyEq_mul_add_mul_of_casoratian_ne_zero {K : Type*} [Field K]
+    {f g w₁ w₂ w : ℕ → K}
+    (hw₁ : ∀ᶠ n in atTop, w₁ (n + 2) + f n * w₁ (n + 1) + g n * w₁ n = 0)
+    (hw₂ : ∀ᶠ n in atTop, w₂ (n + 2) + f n * w₂ (n + 1) + g n * w₂ n = 0)
+    (hw : ∀ᶠ n in atTop, w (n + 2) + f n * w (n + 1) + g n * w n = 0)
+    (hC : ∃ᶠ n in atTop, w₁ n * w₂ (n + 1) - w₁ (n + 1) * w₂ n ≠ 0) :
+    ∃ c₁ c₂ : K, w =ᶠ[atTop] fun n ↦ c₁ * w₁ n + c₂ * w₂ n := by
+  obtain ⟨n₁, hn₁⟩ := eventually_atTop.1 (hw₁.and (hw₂.and hw))
+  obtain ⟨n₀, hC₀, hn₀⟩ := (hC.and_eventually (eventually_ge_atTop n₁)).exists
+  set C := w₁ n₀ * w₂ (n₀ + 1) - w₁ (n₀ + 1) * w₂ n₀ with hC_def
+  refine ⟨(w n₀ * w₂ (n₀ + 1) - w (n₀ + 1) * w₂ n₀) / C,
+    (w₁ n₀ * w (n₀ + 1) - w₁ (n₀ + 1) * w n₀) / C, eventually_atTop.2 ⟨n₀, fun n hn ↦ ?_⟩⟩
+  refine eq_of_difference_eq_zero (fun n hn ↦ (hn₁ n (hn₀.trans hn)).2.2)
+    (v := fun n ↦ (w n₀ * w₂ (n₀ + 1) - w (n₀ + 1) * w₂ n₀) / C * w₁ n +
+      (w₁ n₀ * w (n₀ + 1) - w₁ (n₀ + 1) * w n₀) / C * w₂ n) (fun n hn ↦ ?_) ?_ ?_ hn
+  · linear_combination (w n₀ * w₂ (n₀ + 1) - w (n₀ + 1) * w₂ n₀) / C * (hn₁ n (hn₀.trans hn)).1 +
+      (w₁ n₀ * w (n₀ + 1) - w₁ (n₀ + 1) * w n₀) / C * (hn₁ n (hn₀.trans hn)).2.1
+  · field_simp
+    rw [hC_def]
+    ring
+  · field_simp
+    rw [hC_def]
+    ring
+
+/-- **A solution of smaller order is recessive.** Let `w₁`, `w₂` and `w` be solutions of
+`w (n + 2) + f n * w (n + 1) + g n * w n = 0` for large `n` with `w₁ = o(w₂)`. If `w` is not
+eventually a constant multiple of `w₁`, then `w₁ = o(w)`. -/
+theorem isLittleO_of_not_eventuallyEq_const_mul {𝕜 : Type*} [NormedField 𝕜] {f g w₁ w₂ w : ℕ → 𝕜}
+    (hw₁ : ∀ᶠ n in atTop, w₁ (n + 2) + f n * w₁ (n + 1) + g n * w₁ n = 0)
+    (hw₂ : ∀ᶠ n in atTop, w₂ (n + 2) + f n * w₂ (n + 1) + g n * w₂ n = 0)
+    (hw : ∀ᶠ n in atTop, w (n + 2) + f n * w (n + 1) + g n * w n = 0) (ho : w₁ =o[atTop] w₂)
+    (hne : ¬∃ c : 𝕜, w =ᶠ[atTop] fun n ↦ c * w₁ n) : w₁ =o[atTop] w := by
+  by_cases hC : ∃ᶠ n in atTop, w₁ n * w₂ (n + 1) - w₁ (n + 1) * w₂ n ≠ 0
+  · -- `w = c₁ w₁ + c₂ w₂` with `c₂ ≠ 0`, so `w₂ = O(w)`
+    obtain ⟨c₁, c₂, hc⟩ := exists_eventuallyEq_mul_add_mul_of_casoratian_ne_zero hw₁ hw₂ hw hC
+    have hc₂ : c₂ ≠ 0 := by
+      rintro rfl
+      exact hne ⟨c₁, hc.trans (.of_forall fun n ↦ by simp)⟩
+    have ho' : (fun n ↦ c₁ * w₁ n) =o[atTop] fun n ↦ c₂ * w₂ n :=
+      (ho.const_mul_left c₁).trans_isBigO (isBigO_self_const_mul hc₂ w₂ atTop)
+    exact ho.trans_isBigO ((isBigO_self_const_mul hc₂ w₂ atTop).trans
+      (ho'.right_isBigO_add.congr' .rfl hc.symm))
+  · -- otherwise `w₁` is a multiple of `w₂`, and it vanishes for large `n`
+    suffices h : w₁ =ᶠ[atTop] fun _ ↦ 0 from (isLittleO_zero w atTop).congr' h.symm .rfl
+    obtain ⟨n₀, hn₀⟩ := eventually_atTop.1 (hw₁.and (hw₂.and (not_frequently.1 hC)))
+    have hC₀ : w₁ n₀ * w₂ (n₀ + 1) = w₁ (n₀ + 1) * w₂ n₀ :=
+      sub_eq_zero.1 (not_not.1 (hn₀ n₀ le_rfl).2.2)
+    by_cases h2 : w₂ n₀ = 0 ∧ w₂ (n₀ + 1) = 0
+    · have hz : w₂ =ᶠ[atTop] fun _ ↦ 0 := eventually_atTop.2 ⟨n₀, fun n hn ↦
+        eq_of_difference_eq_zero (v := 0) (fun n hn ↦ (hn₀ n hn).2.1) (fun n _ ↦ by simp)
+          h2.1 h2.2 hn⟩
+      exact isLittleO_zero_right_iff.1 (ho.congr' .rfl hz)
+    · obtain ⟨c, h₀, h₁⟩ : ∃ c, w₁ n₀ = c * w₂ n₀ ∧ w₁ (n₀ + 1) = c * w₂ (n₀ + 1) := by
+        rcases not_and_or.1 h2 with h | h
+        · exact ⟨w₁ n₀ / w₂ n₀, by field_simp, by field_simp; linear_combination -hC₀⟩
+        · exact ⟨w₁ (n₀ + 1) / w₂ (n₀ + 1), by field_simp; linear_combination hC₀, by field_simp⟩
+      have hc : w₁ =ᶠ[atTop] fun n ↦ c * w₂ n := eventually_atTop.2 ⟨n₀, fun n hn ↦
+        eq_of_difference_eq_zero (v := fun n ↦ c * w₂ n) (fun n hn ↦ (hn₀ n hn).1)
+          (fun n hn ↦ by linear_combination c * (hn₀ n hn).2.1) h₀ h₁ hn⟩
+      rcases eq_or_ne c 0 with rfl | hc0
+      · simpa using hc
+      have hz : ∀ᶠ n in atTop, w₂ n = 0 := by
+        by_contra h
+        exact isLittleO_irrefl (not_eventually.1 h)
+          ((isLittleO_const_mul_left_iff hc0).1 (ho.congr' hc .rfl))
+      filter_upwards [hc, hz] with n h h'
+      rw [h, h', mul_zero]
 
 end TauCeti
