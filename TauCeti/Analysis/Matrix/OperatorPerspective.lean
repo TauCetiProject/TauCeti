@@ -32,6 +32,8 @@ For a real function `f` and positive definite matrices `C` and `D`, the operator
 * `TauCeti.opMean_map_le_map_opMean`: for `f` operator convex on `(0, ∞)`, a positive linear
   map `Φ` and positive definite `A`, `B` with `Φ A` positive definite,
   `opMean f (Φ A) (Φ B) ≤ Φ (opMean f A B)`.
+* `TauCeti.IsOperatorConcaveOn.sum_smul_opMean_le`, `TauCeti.IsOperatorConcaveOn.map_opMean_le`: the
+  reversed inequalities for `f` operator concave on `(0, ∞)`.
 
 ## Implementation notes
 
@@ -111,6 +113,16 @@ theorem IsOperatorConvexOn.opMean_sum_smul_le (hf : IsOperatorConvexOn f (Ioi 0)
   exact ((hD j₀).smul (lt_of_le_of_ne (hθ j₀) (Ne.symm hj₀))).add_posSemidef
     (posSemidef_sum _ fun j _ ↦ (hD j).posSemidef.smul (hθ j))
 
+/-- **Joint concavity of the operator perspective.** For `f` operator concave on `(0, ∞)`,
+positive definite `C j` and `D j` and weights `θ j ≥ 0`,
+`∑ θ j • opMean f (D j) (C j) ≤ opMean f (∑ θ j • D j) (∑ θ j • C j)`. -/
+theorem IsOperatorConcaveOn.sum_smul_opMean_le (hf : IsOperatorConcaveOn f (Ioi 0)) {J : Type*}
+    [Fintype J] {θ : J → ℝ} (hθ : ∀ j, 0 ≤ θ j) {C D : J → Matrix ι ι ℂ}
+    (hC : ∀ j, (C j).PosDef) (hD : ∀ j, (D j).PosDef) :
+    ∑ j, θ j • opMean f (D j) (C j) ≤ opMean f (∑ j, θ j • D j) (∑ j, θ j • C j) := by
+  simpa only [opMean_neg, smul_neg, Finset.sum_neg_distrib, neg_le_neg_iff] using
+    (isOperatorConcaveOn_iff.1 hf).opMean_sum_smul_le hθ hC hD
+
 /-- **The Effros–Ebadian–Nikoufar–Gharakhanlu theorem.** `f` is operator convex on `(0, ∞)` iff
 its operator perspective `(C, D) ↦ D^(1/2) f(D^(-1/2) C D^(-1/2)) D^(1/2) = opMean f D C` is
 jointly convex on pairs of positive definite matrices of every size. -/
@@ -180,5 +192,15 @@ theorem opMean_map_le_map_opMean (hf : IsOperatorConvexOn f (Ioi 0))
   rw [hΨ, hΨ, conjSqrt_conjSqrt_ringInverse A B hA'] at h
   rw [opMean_def, opMean_def]
   exact (conjSqrt_le_iff hΦA').2 h
+
+/-- **Operator concave perspectives under positive maps.** For `f` operator concave on `(0, ∞)`, a
+positive linear map `Φ` and positive definite `A`, `B` with `Φ A` positive definite,
+`Φ (opMean f A B) ≤ opMean f (Φ A) (Φ B)`. -/
+theorem IsOperatorConcaveOn.map_opMean_le (hf : IsOperatorConcaveOn f (Ioi 0))
+    (Φ : Matrix n n ℂ →ₗ[ℂ] Matrix m m ℂ) (hΦ : ∀ X, X.PosSemidef → (Φ X).PosSemidef)
+    {A B : Matrix n n ℂ} (hA : A.PosDef) (hB : B.PosDef) (hΦA : (Φ A).PosDef) :
+    Φ (opMean f A B) ≤ opMean f (Φ A) (Φ B) := by
+  simpa only [opMean_neg, map_neg, neg_le_neg_iff] using
+    opMean_map_le_map_opMean (isOperatorConcaveOn_iff.1 hf) Φ hΦ hA hB hΦA
 
 end TauCeti

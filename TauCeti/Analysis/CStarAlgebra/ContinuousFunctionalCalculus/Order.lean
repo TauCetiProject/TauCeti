@@ -34,6 +34,7 @@ algebras with a real continuous functional calculus (`IsStrictlyPositive.add_non
   nonnegative element to a strictly positive element (on either side) yields a strictly positive
   element in any real-CFC star-ordered algebra.
 * `TauCeti.convex_setOf_isStrictlyPositive`: `{p : A | IsStrictlyPositive p}` is convex over `ℝ`.
+* `isStrictlyPositive_add_smul_one`: `a + ε • 1` is strictly positive for `0 ≤ a` and `0 < ε`.
 * `IsSelfAdjoint.le_norm_smul_one`: a self-adjoint element of a unital C⋆-algebra is at most
   its norm times `1`.
 -/
@@ -101,6 +102,12 @@ from C⋆-algebras to any algebra with a real continuous functional calculus). -
 theorem IsStrictlyPositive.nonneg_add_of_cfc {a b : A} (ha : 0 ≤ a) (hb : IsStrictlyPositive b) :
     IsStrictlyPositive (a + b) :=
   add_comm b a ▸ hb.add_nonneg_of_cfc ha
+
+/-- Adding a positive multiple of `1` to a nonnegative element gives a strictly positive element. -/
+theorem isStrictlyPositive_add_smul_one {a : A} (ha : 0 ≤ a) {ε : ℝ} (hε : 0 < ε) :
+    IsStrictlyPositive (a + ε • 1) :=
+  have : IsOrderedModule ℝ A := TauCeti.isOrderedModule_of_cfc
+  .nonneg_add_of_cfc ha (isStrictlyPositive_one.smul hε)
 
 /-- The cone `{p : A | IsStrictlyPositive p}` of strictly positive elements is convex over `ℝ`. -/
 theorem TauCeti.convex_setOf_isStrictlyPositive : Convex ℝ {p : A | IsStrictlyPositive p} := by
