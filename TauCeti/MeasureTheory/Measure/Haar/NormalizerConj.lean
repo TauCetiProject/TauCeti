@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Group.ModularCharacter
 public import TauCeti.MeasureTheory.Measure.Haar.IndexRatio
 public import TauCeti.Topology.Algebra.Group.Conjugacy
 public import TauCeti.Topology.Instances.NNReal
+import TauCeti.MeasureTheory.Measure.Haar.InnerAutomorphism
 
 /-!
 # Haar measures of a subgroup under conjugation by its normaliser
@@ -41,6 +43,8 @@ If instead `U` is a locally profinite subgroup, then `χ(t)` is the conjugation 
 
 ## Main results
 
+* `Subgroup.conjHaarChar_inclusion_le_normalizer`: on `U` itself `χ` is the modular character of
+  `U`.
 * `MeasureTheory.Measure.measure_preimage_mul_normalizerConj` computes the measure of a
   preimage under a conjugation followed by a left translation.
 * `MeasureTheory.Measure.measure_image_normalizerConj_eq_conjHaarChar_mul`,
@@ -100,6 +104,15 @@ theorem _root_.Subgroup.conjHaarChar_apply (g : normalizer (U : Set G)) :
 /-- The Haar character of conjugation takes positive values. -/
 theorem _root_.Subgroup.conjHaarChar_pos (g : normalizer (U : Set G)) : 0 < U.conjHaarChar g :=
   mulEquivHaarChar_pos _
+
+/-- On `U` itself the Haar character of conjugation is the modular character of `U`. -/
+@[simp]
+theorem _root_.Subgroup.conjHaarChar_inclusion_le_normalizer (u : U) :
+    U.conjHaarChar (Subgroup.inclusion le_normalizer u) = modularCharacter u := by
+  rw [conjHaarChar_apply, ← mulEquivHaarChar_conj]
+  congr 1
+  ext x
+  simp
 
 /-- Left translation after conjugation scales the measure of a preimage by
 the reciprocal of the Haar character of conjugation. -/

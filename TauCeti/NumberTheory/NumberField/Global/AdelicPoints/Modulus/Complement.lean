@@ -50,7 +50,8 @@ the complement is reductive by
 ## Main results
 
 * `TauCeti.HopfIdeal.IsComplement.conjHaarChar_quotientPointsSubgroup_eq_adjointModulus`: the
-  modulus `δ(m)` is the factor by which conjugation by `m` scales Haar measures of `N(𝔸_K)`.
+  modulus `δ(g)` is the factor by which conjugation by `g ∈ P(𝔸_K)` scales Haar measures of
+  `N(𝔸_K)`.
 * `TauCeti.HopfIdeal.IsComplement.isHaarMeasure_map_mul_prod_withDensity`: the left Haar measure
   `δ(m)⁻¹ dn dm`.
 * `TauCeti.HopfIdeal.IsComplement.modularCharacter_mul`,
@@ -127,25 +128,28 @@ theorem adelicPoints_adjointModulus_mul (hIJ : I.IsComplement J) (hI : I.IsNorma
     AdelicPoints.modularCharacter_quotientPointsSubgroup_eq_adjointModulus, Units.val_mul]
 
 /-- **The modulus is the Haar character of conjugation.** Let `P = N ⋊ M`. Conjugation by an adelic
-point `g` of `M` scales the Haar measures of `N(𝔸_K)` by `‖det(Ad(g) | Lie N)‖`. As `N` is normal,
+point `g` of `P` scales the Haar measures of `N(𝔸_K)` by `‖det(Ad(g) | Lie N)‖`. As `N` is normal,
 every adelic point of `P` lies in the normalizer of `N(𝔸_K)`. -/
 theorem conjHaarChar_quotientPointsSubgroup_eq_adjointModulus (hIJ : I.IsComplement J)
     (hI : I.IsNormal) [MeasurableSpace (quotientPointsSubgroup P I 𝔸)]
     [BorelSpace (quotientPointsSubgroup P I 𝔸)]
-    (g : Subgroup.normalizer (quotientPointsSubgroup P I 𝔸 : Set (AdelicPoints (𝓞 K) K P)))
-    (hg : (g : AdelicPoints (𝓞 K) K P) ∈ quotientPointsSubgroup P J 𝔸) :
+    (g : Subgroup.normalizer (quotientPointsSubgroup P I 𝔸 : Set (AdelicPoints (𝓞 K) K P))) :
     Subgroup.conjHaarChar (G := AdelicPoints (𝓞 K) K P) (quotientPointsSubgroup P I 𝔸) g =
       (hI.adjointModulus g : ℝ≥0) := by
   borelize ↥(quotientPointsSubgroup P J 𝔸)
   have := quotientPointsSubgroup_normal P I hI 𝔸
-  let m : quotientPointsSubgroup P J 𝔸 := ⟨g, hg⟩
-  have hgm : Subgroup.inclusion Subgroup.le_normalizer_of_normal m = g :=
-    Subtype.ext (Subgroup.coe_inclusion _ m)
-  have h := hIJ.adelicPoints_adjointModulus_mul hI 1 m
-  rw [OneMemClass.coe_one, one_mul] at h
-  rw [← hgm, (hIJ.isComplement'_adelicPoints hI).conjHaarChar_inclusion_eq_div,
-    AdelicPoints.modularCharacter_eq_adjointModulus, h, Subgroup.coe_inclusion]
-  exact mul_div_cancel_right₀ _ (Measure.modularCharacterFun_pos m).ne'
+  have hP := hIJ.isComplement'_adelicPoints hI
+  obtain ⟨⟨(n : quotientPointsSubgroup P I 𝔸), (m : quotientPointsSubgroup P J 𝔸)⟩, hnm⟩ :=
+    hP.surjective g
+  dsimp only at hnm
+  have hg : g = Subgroup.inclusion Subgroup.le_normalizer n *
+      Subgroup.inclusion Subgroup.le_normalizer_of_normal m := Subtype.ext hnm.symm
+  -- Compare the two formulas for the modular character of `P(𝔸)` at `n m`.
+  have h := hP.modularCharacter_mul Subgroup.le_normalizer_of_normal n m
+  rw [AdelicPoints.modularCharacter_eq_adjointModulus, hIJ.adelicPoints_adjointModulus_mul hI,
+    hnm, mul_right_comm] at h
+  rw [hg, map_mul, Subgroup.conjHaarChar_inclusion_le_normalizer, ← hg]
+  exact (mul_right_cancel₀ (Measure.modularCharacterFun_pos m).ne' h).symm
 
 /-- **The modular character of a semidirect product over the adeles.** Let `P = N ⋊ M`. Then
 `Δ_P(n m) = Δ_N(n) Δ_M(m) ‖det(Ad(m) | Lie N)‖` for adelic points `n` of `N` and `m` of `M`. -/
@@ -156,7 +160,7 @@ theorem modularCharacter_mul (hIJ : I.IsComplement J) (hI : I.IsNormal)
   borelize ↥(quotientPointsSubgroup P I 𝔸) ↥(quotientPointsSubgroup P J 𝔸)
   have := quotientPointsSubgroup_normal P I hI 𝔸
   rw [(hIJ.isComplement'_adelicPoints hI).modularCharacter_mul Subgroup.le_normalizer_of_normal,
-    hIJ.conjHaarChar_quotientPointsSubgroup_eq_adjointModulus hI _ m.property,
+    hIJ.conjHaarChar_quotientPointsSubgroup_eq_adjointModulus hI,
     Subgroup.coe_inclusion]
 
 section Measure
@@ -176,7 +180,7 @@ theorem isHaarMeasure_map_mul_prod_withDensity (hIJ : I.IsComplement J) (hI : I.
     Subgroup.le_normalizer_of_normal ν μ
   simp_rw [fun m : quotientPointsSubgroup P J 𝔸 ↦
     hIJ.conjHaarChar_quotientPointsSubgroup_eq_adjointModulus hI
-      (Subgroup.inclusion Subgroup.le_normalizer_of_normal m) m.property,
+      (Subgroup.inclusion Subgroup.le_normalizer_of_normal m),
     Subgroup.coe_inclusion] at h
   exact h
 
