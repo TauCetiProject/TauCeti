@@ -401,6 +401,6 @@ theorem isComplexLinearMap_perturbedMFDeriv_exchange_one_iff {H : Puncture → �
   rw [hJz]
   have hP (v : ℂ) := Floer.component_eq_neg_comp_one_sub (Floer.exchangePerturbation_one hH) v
   exact σ.isComplexLinearMap_perturbedMFDeriv_comp_const_sub_iff u (1, 0) z _
-    (fun w ↦ congrFun (congrFun (hP 1) w)) fun w ↦ congrFun (congrFun (hP Complex.I) w)
+    (congrFun (hP 1) z) (congrFun (hP Complex.I) z)
 
 end TauCeti.SmoothTwoForm.Compatible
