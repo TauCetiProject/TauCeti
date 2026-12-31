@@ -138,6 +138,9 @@ the chart `D₊(X₀)`, the function `X₁ / X₀` on that chart going to `X`.
 * `TauCeti.AlgebraicGeometry.projectiveLine.germToFunctionField_affineCoordinate_zero` and
   `TauCeti.AlgebraicGeometry.projectiveLine.germToFunctionField_affineCoordinate_one`: the
   generic germs of the two affine coordinates are `t` and `t⁻¹`, where `t = X₁ / X₀`.
+* `TauCeti.AlgebraicGeometry.projectiveLine.germToFunctionField_chartSectionsEquiv_symm_X`: on
+  either chart `D₊(Xᵢ)`, the function `X` of the chart ring `R[X]` has the same generic germ as
+  the affine coordinate of that chart.
 * `TauCeti.AlgebraicGeometry.projectiveLine.natDegree_dehomogenize_le` and
   `TauCeti.AlgebraicGeometry.projectiveLine.dehomogenize_eq_zero_iff`: dehomogenizing a form of
   degree `j` gives a polynomial of degree at most `j`, and is injective on such forms.
@@ -730,6 +733,15 @@ theorem chartSectionsEquiv_apply (i : Fin 2) (a : Γ(projectiveLine R, awayι R 
       awayEquivPolynomial R i ((Scheme.ΓSpecIso _).hom (((awayι R i).appIso ⊤).hom a)) :=
   (rfl)
 
+/-- The inverse of `chartSectionsEquiv` rehomogenizes a polynomial and extends it from the chart
+to the functions on `D₊(Xᵢ)`. -/
+theorem chartSectionsEquiv_symm_apply (i : Fin 2) (p : R[X]) :
+    (chartSectionsEquiv R i).symm p =
+      ((awayι R i).appIso ⊤).inv ((Scheme.ΓSpecIso _).inv ((awayEquivPolynomial R i).symm p)) := by
+  apply (chartSectionsEquiv R i).injective
+  rw [RingEquiv.apply_symm_apply, chartSectionsEquiv_apply, Iso.inv_hom_id_apply,
+    Iso.inv_hom_id_apply, AlgEquiv.apply_symm_apply]
+
 /-- The function `X` on the chart `D₊(Xᵢ)` restricts along the chart to the other coordinate over
 `Xᵢ`. -/
 theorem chartSectionsEquiv_symm_X (i : Fin 2) :
@@ -1082,14 +1094,22 @@ local notation "U(" i ")" =>
   (Proj.basicOpen (SymmetricAlgebra.homogeneousSubmodule R (Fin 2 → R)) (coord R i) :
     Scheme.Opens (projectiveLine R))
 
+/-- The function `X` of the chart ring `R[X]` of `D₊(Xᵢ)`, carried to the functions on the chart
+by `chartSectionsEquiv`, and the affine coordinate of that chart have the same germ in the
+function field. -/
+theorem germToFunctionField_chartSectionsEquiv_symm_X (i : Fin 2) :
+    (projectiveLine R).germToFunctionField (awayι R i ''ᵁ ⊤) ((chartSectionsEquiv R i).symm X) =
+      (projectiveLine R).germToFunctionField U(i) (affineCoordinate R i) := by
+  rw [chartSectionsEquiv_symm_X_eq_affineCoordinate]
+  exact TopCat.Presheaf.germ_res_apply (projectiveLine R).presheaf
+    (eqToHom (image_awayι_top R i)) _ _ _
+
 /-- The coordinate on `D₊(X₀)` has generic germ `X₁ / X₀`. -/
 @[simp]
 theorem germToFunctionField_affineCoordinate_zero :
     (projectiveLine R).germToFunctionField U(0) (affineCoordinate R 0) = coordinateFunction R := by
   rw [← functionFieldEquiv_symm_X_eq_coordinateFunction, functionFieldEquiv_symm_X,
-    chartSectionsEquiv_symm_X_eq_affineCoordinate]
-  exact (TopCat.Presheaf.germ_res_apply (projectiveLine R).presheaf
-    (eqToHom (image_awayι_top R 0)) _ _ _).symm
+    germToFunctionField_chartSectionsEquiv_symm_X]
 
 /-- The coordinate on `D₊(X₁)` has generic germ `X₀ / X₁`. -/
 @[simp]

@@ -36,6 +36,9 @@ decay; with it the stages of negative exponent are zero as soon as `H` is unboun
   invariant under `Γ`.
 * `TauCeti.adelicSmoothFunctions.uniformModerateGrowth I H Γ`: the functions of uniform moderate
   growth which are left invariant under `Γ`.
+* `TauCeti.adelicSmoothFunctions.uniformModerateGrowthSubrepresentation I Γ K`,
+  `TauCeti.adelicSmoothFunctions.uniformModerateGrowthFiniteSubrepresentation I Γ K`: the same
+  space for a height `K`, as a representation of `G × D` and of `D` by right translation.
 
 ## Main results
 
@@ -175,22 +178,20 @@ variable (I) in
 whose derivatives are `O(H ^ N)` on `G × D`. -/
 def uniformGrowthStage (H : G × D → ℝ) (Γ : Subgroup (G × D)) (J : Subgroup D) (N : ℝ) :
     Submodule ℂ (adelicSmoothFunctions I G D) :=
-  (level I G J).toSubmodule.comap (adelicSmoothFunctions I G D).val.toLinearMap ⊓
-    (leftInvariant I Γ ⊓ uniformGrowth I H N)
+  leftInvariantLevel I Γ J ⊓ uniformGrowth I H N
 
 theorem mem_uniformGrowthStage {f : adelicSmoothFunctions I G D} :
     f ∈ uniformGrowthStage I H Γ J N ↔
-      f.val ∈ level I G J ∧ f ∈ leftInvariant I Γ ∧ f ∈ uniformGrowth I H N :=
-  Iff.rfl
+      f.val ∈ level I G J ∧ f ∈ leftInvariant I Γ ∧ f ∈ uniformGrowth I H N := by
+  rw [uniformGrowthStage, Submodule.mem_inf, mem_leftInvariantLevel_iff, and_comm (a := f ∈ _),
+    and_assoc]
 
 /-- The stages increase if the level or the group `Γ` shrinks, or if the weight `H ^ N` grows up
 to a constant factor. -/
 theorem uniformGrowthStage_le (hΓ : Γ' ≤ Γ) (hJ : J' ≤ J)
     (h : (fun x ↦ H x ^ N) =O[⊤] fun x ↦ H' x ^ N') :
-    uniformGrowthStage I H Γ J N ≤ uniformGrowthStage I H' Γ' J' N' := fun _ hf ↦ by
-  obtain ⟨hfJ, hfΓ, hfN⟩ := mem_uniformGrowthStage.1 hf
-  exact mem_uniformGrowthStage.2 ⟨level_antitone hJ hfJ, mem_leftInvariant_iff.2 fun γ hγ ↦
-    mem_leftInvariant_iff.1 hfΓ γ (hΓ hγ), uniformGrowth_le h hfN⟩
+    uniformGrowthStage I H Γ J N ≤ uniformGrowthStage I H' Γ' J' N' :=
+  inf_le_inf (leftInvariantLevel_anti hΓ hJ) (uniformGrowth_le h)
 
 /-- For a height at least one, the stages increase if the level or the group `Γ` shrinks, or if the
 exponent grows. -/
@@ -202,10 +203,9 @@ theorem uniformGrowthStage_mono (hH : ∀ x, 1 ≤ H x) (hΓ : Γ' ≤ Γ) (hJ :
 theorem representation_mem_uniformGrowthStage {f : adelicSmoothFunctions I G D}
     (hf : f ∈ uniformGrowthStage I H Γ J N)
     (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) :
-    representation ℂ _ (adelicSmoothFunctions I G D) u f ∈ uniformGrowthStage I H Γ J N := by
-  obtain ⟨hJ, hΓ, hN⟩ := mem_uniformGrowthStage.1 hf
-  exact mem_uniformGrowthStage.2 ⟨representation_mem_level hJ u,
-    representation_mem_leftInvariant hΓ u, representation_mem_uniformGrowth hN u⟩
+    representation ℂ _ (adelicSmoothFunctions I G D) u f ∈ uniformGrowthStage I H Γ J N :=
+  Submodule.mem_inf.2 ⟨representation_mem_leftInvariantLevel (Submodule.mem_inf.1 hf).1 u,
+    representation_mem_uniformGrowth (Submodule.mem_inf.1 hf).2 u⟩
 
 /-- If the translate of `H ^ N` by `y` is `O(H' ^ N')`, right translation by `y` maps the stage of
 level `J` for the weight `H ^ N` to the stage of level `y_f J y_f⁻¹` for the weight `H' ^ N'`, where
@@ -213,10 +213,9 @@ level `J` for the weight `H ^ N` to the stage of level `y_f J y_f⁻¹` for the 
 theorem rightTranslate_mem_uniformGrowthStage [ContinuousConstSMul (ConjAct D) D]
     (y : G × D) (hy : (fun x ↦ H (x * y) ^ N) =O[⊤] fun x ↦ H' x ^ N')
     {f : adelicSmoothFunctions I G D} (hf : f ∈ uniformGrowthStage I H Γ J N) :
-    rightTranslate I G D y f ∈ uniformGrowthStage I H' Γ (MulAut.conj y.2 • J) N' := by
-  obtain ⟨hJ, hΓ, hN⟩ := mem_uniformGrowthStage.1 hf
-  exact mem_uniformGrowthStage.2 ⟨rightTranslate_mem_level hJ y,
-    rightTranslate_mem_leftInvariant hΓ y, rightTranslate_mem_uniformGrowth y hy hN⟩
+    rightTranslate I G D y f ∈ uniformGrowthStage I H' Γ (MulAut.conj y.2 • J) N' :=
+  Submodule.mem_inf.2 ⟨rightTranslate_mem_leftInvariantLevel (Submodule.mem_inf.1 hf).1 y,
+    rightTranslate_mem_uniformGrowth y hy (Submodule.mem_inf.1 hf).2⟩
 
 /-! ### Uniform moderate growth -/
 
@@ -344,5 +343,53 @@ theorem rightTranslate_mem_uniformModerateGrowth [ContinuousConstSMul (ConjAct D
     rightTranslate_mem_uniformGrowth y ?_ (uniformGrowth_monotone hH (le_max_left N 0) hN)⟩
   exact (isBigO_refl _ _).comp_mul_right_rpow_of_le (le_max_right N 0)
     (fun x ↦ zero_le_one.trans (hH x)) y fun x ↦ (Real.le_norm_self _).trans (h x)
+
+section Subrepresentation
+
+variable [ContinuousConstSMul (ConjAct D) D]
+
+variable (I Γ) in
+/-- The functions of uniform moderate growth for a height `K` which are left invariant under `Γ`, as
+a subrepresentation of the right translations by `G × D`. -/
+def uniformModerateGrowthSubrepresentation (K : GroupHeight (G × D)) :
+    Subrepresentation (rightTranslate I G D) where
+  toSubmodule := uniformModerateGrowth I K Γ
+  apply_mem_toSubmodule y _ := rightTranslate_mem_uniformModerateGrowth K.one_le y
+    ((HasModerateGrowth.iff_isBigO K.nonneg).2
+      ⟨1, zero_le_one, by simpa using K.isBigO_rpow_comp_mul_right 1 y⟩)
+
+@[simp]
+theorem uniformModerateGrowthSubrepresentation_toSubmodule (K : GroupHeight (G × D)) :
+    (uniformModerateGrowthSubrepresentation I Γ K).toSubmodule = uniformModerateGrowth I K Γ :=
+  (rfl)
+
+@[simp]
+theorem mem_uniformModerateGrowthSubrepresentation {K : GroupHeight (G × D)}
+    {f : adelicSmoothFunctions I G D} :
+    f ∈ uniformModerateGrowthSubrepresentation I Γ K ↔ f ∈ uniformModerateGrowth I K Γ :=
+  Iff.rfl
+
+variable (I Γ) in
+/-- The restriction of `uniformModerateGrowthSubrepresentation` to the right translations by `D`. -/
+def uniformModerateGrowthFiniteSubrepresentation (K : GroupHeight (G × D)) :
+    Subrepresentation (finiteRightTranslate I G D) where
+  toSubmodule := (uniformModerateGrowthSubrepresentation I Γ K).toSubmodule
+  apply_mem_toSubmodule t f hf := by
+    simpa only [rightTranslate_one_mk] using
+      (uniformModerateGrowthSubrepresentation I Γ K).apply_mem_toSubmodule (1, t) hf
+
+@[simp]
+theorem uniformModerateGrowthFiniteSubrepresentation_toSubmodule (K : GroupHeight (G × D)) :
+    (uniformModerateGrowthFiniteSubrepresentation I Γ K).toSubmodule =
+      uniformModerateGrowth I K Γ :=
+  (rfl)
+
+@[simp]
+theorem mem_uniformModerateGrowthFiniteSubrepresentation {K : GroupHeight (G × D)}
+    {f : adelicSmoothFunctions I G D} :
+    f ∈ uniformModerateGrowthFiniteSubrepresentation I Γ K ↔ f ∈ uniformModerateGrowth I K Γ :=
+  Iff.rfl
+
+end Subrepresentation
 
 end TauCeti.adelicSmoothFunctions

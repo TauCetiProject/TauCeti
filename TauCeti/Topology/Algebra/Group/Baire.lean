@@ -46,8 +46,6 @@ first-countable groups and topological vector spaces use the Baire category theo
 
 ## Main results
 
-* `Subgroup.exists_isOpen_of_iUnion_eq_univ` (and its additive form): if a Baire group is the union
-  of countably many closed subgroups, then one of them is open.
 * `BaireMeasurableSet.mul_inv_mem_nhds_one`, `BaireMeasurableSet.div_mem_nhds_one`,
   `BaireMeasurableSet.inv_mul_mem_nhds_one` (and additive forms): Pettis's theorem in a Baire
   topological group.
@@ -59,6 +57,8 @@ first-countable groups and topological vector spaces use the Baire category theo
   every Borel-measurable group homomorphism from a Baire Borel topological group (in particular any
   Polish group or any locally compact Hausdorff group) to a separable topological group with
   measurable open sets is continuous.
+* `Subgroup.exists_isOpen_of_iUnion_eq_univ` / `AddSubgroup.exists_isOpen_of_iUnion_eq_univ`: if a
+  Baire group is the union of countably many closed subgroups, then one of them is open.
 * `TauCeti.baireSpace_of_complete_isUniformGroup` /
   `TauCeti.baireSpace_of_complete_isUniformAddGroup`: a complete uniform group with countably
   generated neighbourhood filter at the identity is a Baire space.
@@ -89,15 +89,16 @@ theorem IsSigmaCompact.isMeagre_of_group {G : Type*} [Group G] [TopologicalSpace
   rw [isNowhereDense_iff_forall_notMem_nhds]
   exact fun _ _ h ↦ hG ((hK n).closure.locallyCompactSpace_of_mem_nhds_of_group h)
 
-/-- If a Baire group is the union of countably many closed subgroups, then one of them is open. -/
-@[to_additive /-- If an additive Baire group is the union of countably many closed subgroups, then
-one of them is open. -/]
-theorem Subgroup.exists_isOpen_of_iUnion_eq_univ {G ι : Type*} [Group G] [TopologicalSpace G]
-    [SeparatelyContinuousMul G] [BaireSpace G] [Countable ι] {K : ι → Subgroup G}
-    (hK : ∀ i, IsClosed (K i : Set G)) (h : ⋃ i, (K i : Set G) = univ) :
-    ∃ i, IsOpen (K i : Set G) :=
-  let ⟨i, _, hg⟩ := nonempty_interior_of_iUnion_of_closed hK h
-  ⟨i, (K i).isOpen_of_mem_nhds (mem_interior_iff_mem_nhds.1 hg)⟩
+/-- If a group that is a Baire space is the union of countably many closed subgroups, then one of
+the subgroups is open. -/
+@[to_additive /-- If an additive group that is a Baire space is the union of countably many closed
+subgroups, then one of the subgroups is open. -/]
+theorem Subgroup.exists_isOpen_of_iUnion_eq_univ {G : Type*} [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] [BaireSpace G] {ι : Sort*} [Countable ι] {H : ι → Subgroup G}
+    (hc : ∀ i, IsClosed (H i : Set G)) (hu : ⋃ i, (H i : Set G) = univ) :
+    ∃ i, IsOpen (H i : Set G) := by
+  obtain ⟨i, x, hx⟩ := nonempty_interior_of_iUnion_of_closed hc hu
+  exact ⟨i, (H i).isOpen_of_mem_nhds (mem_interior_iff_mem_nhds.1 hx)⟩
 
 namespace BaireMeasurableSet
 

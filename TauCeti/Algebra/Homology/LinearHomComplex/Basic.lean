@@ -57,6 +57,8 @@ complexes.
   of an element of the `R`-linear Hom complex.
 * `CochainComplex.HomComplex.Cochain.ext_linearHomComplex`: a cochain from a complex of modules
   to the Hom complex of two complexes of modules is determined by its values on pairs of elements.
+* `TauCeti.linearHomComplex_hom_ext`: likewise, a morphism of complexes into the Hom complex of
+  two complexes of modules is determined by its values on pairs of elements.
 
 The cochain modules, the differential `δ`, its `R`-linearity and the Leibniz rule for composition
 are supplied by Mathlib.
@@ -398,3 +400,18 @@ theorem ext_linearHomComplex {R : Type v} [CommRing R]
     Cochain.ext _ _ fun a b hab => ModuleCat.hom_ext <| LinearMap.ext fun y => h p q hpq x a b hab y
 
 end CochainComplex.HomComplex.Cochain
+
+namespace TauCeti
+
+/-- Two morphisms from a complex of modules to the `R`-linear Hom complex of two complexes of
+modules agree as soon as their values agree on all pairs of elements. -/
+theorem linearHomComplex_hom_ext {R : Type v} [CommRing R]
+    {N L M : CochainComplex (ModuleCat.{v} R) ℤ} {φ ψ : N ⟶ linearHomComplex R L M}
+    (h : ∀ (p a b : ℤ) (hab : a + p = b) (x : N.X p) (f : L.X a),
+      (((φ.f p).hom x : Cochain L M p).v a b hab).hom f =
+        (((ψ.f p).hom x : Cochain L M p).v a b hab).hom f) :
+    φ = ψ :=
+  HomologicalComplex.hom_ext _ _ fun p => ModuleCat.hom_ext <| LinearMap.ext fun x =>
+    Cochain.ext _ _ fun a b hab => ModuleCat.hom_ext <| LinearMap.ext fun f => h p a b hab x f
+
+end TauCeti
