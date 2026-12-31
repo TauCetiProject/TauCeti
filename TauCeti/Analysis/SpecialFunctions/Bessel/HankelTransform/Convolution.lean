@@ -21,8 +21,8 @@ Translating the first factor instead involves exchanging the integrals. We give 
 pointwise wherever the double integral converges absolutely.
 
 `hankelTranslation_add` gives pointwise additivity when both weighted integrands are integrable.
-`hankelConvolution_add_left` and `hankelConvolution_add_right` give additivity in each factor
-when both double integrands are integrable.
+`hankelConvolution_add_left` requires only integrability of the two outer integrands in the
+superposition formula. `hankelConvolution_add_right` assumes both double integrands are integrable.
 
 ## References
 
@@ -139,15 +139,13 @@ theorem hankelConvolution_smul_right (ν : ℝ) (c : ℂ) (f g : ℝ → ℂ) :
   funext x
   simp [hankelConvolution_eq_integral_hankelTranslation, mul_left_comm _ c, integral_const_mul]
 
-/-- Hankel convolution is additive in the first factor under absolute convergence. -/
+/-- Additivity in the first factor requires only integrability of both outer integrands. -/
 theorem hankelConvolution_add_left {f' : ℝ → ℂ}
-    (hf : Integrable (Function.uncurry fun y z ↦ f y * g z * hankelTriangleKernel ν x y z)
-      ((hankelMeasure ν).prod (hankelMeasure ν)))
-    (hf' : Integrable (Function.uncurry fun y z ↦ f' y * g z * hankelTriangleKernel ν x y z)
-      ((hankelMeasure ν).prod (hankelMeasure ν))) :
+    (hf : Integrable (fun y ↦ f y * hankelTranslation ν y g x) (hankelMeasure ν))
+    (hf' : Integrable (fun y ↦ f' y * hankelTranslation ν y g x) (hankelMeasure ν)) :
     hankelConvolution ν (f + f') g x = hankelConvolution ν f g x + hankelConvolution ν f' g x := by
-  simp only [hankelConvolution_def, Pi.add_apply, add_mul]
-  exact integral_integral_add hf hf'
+  simp only [hankelConvolution_eq_integral_hankelTranslation, Pi.add_apply, add_mul]
+  exact integral_add hf hf'
 
 /-- Hankel convolution is additive in the second factor under absolute convergence. -/
 theorem hankelConvolution_add_right {g' : ℝ → ℂ}
