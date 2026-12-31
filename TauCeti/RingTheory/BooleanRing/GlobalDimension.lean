@@ -168,7 +168,7 @@ theorem prod_mul_prod_eq_zero_of_iSupIndep {n : ℕ} {f : Finset ι → R}
   -- and each `e k` for `k ∈ s(μ)`.
   set c := ∏ μ : Fin (n + 1) → Fin 2, f (δ μ) * ∏ k ∈ δ μ, e k
   have hcg (μ : Fin (n + 1) → Fin 2) : c * (f (δ μ) * ∏ k ∈ δ μ, e k) = c :=
-    prod_mul_of_mem (fun μ ↦ f (δ μ) * ∏ k ∈ δ μ, e k) (mem_univ μ)
+    prod_mul_of_mem (fun μ ↦ f (δ μ) * ∏ k ∈ δ μ, e k) (mem_univ μ) (BooleanRing.mul_self _)
   have hcN (μ : Fin (n + 1) → Fin 2) : c * ∏ k ∈ δ μ, e k = c := by
     nth_rw 1 [← hcg μ]
     rw [mul_assoc, mul_assoc, BooleanRing.mul_self, hcg μ]
@@ -177,7 +177,7 @@ theorem prod_mul_prod_eq_zero_of_iSupIndep {n : ℕ} {f : Finset ι → R}
     rw [mul_assoc, mul_right_comm (f (δ μ)), BooleanRing.mul_self, hcg μ]
   have hce (μ : Fin (n + 1) → Fin 2) (i : Fin (n + 1)) : c * e (τ (i, μ i)) = c := by
     nth_rw 1 [← hcN μ]
-    rw [mul_assoc, prod_mul_of_mem e (hδ_mem μ i), hcN μ]
+    rw [mul_assoc, prod_mul_of_mem e (hδ_mem μ i) (BooleanRing.mul_self _), hcN μ]
   -- So `∑_μ c f(s(μ)) y_{s(μ)}` is the boundary of the cycle `∑_μ c [s(μ)]`, hence zero.
   have hsum : ∑ μ : Fin (n + 1) → Fin 2,
       c • (f (δ μ) • differential e (single (δ μ) (∏ k ∈ δ μ, e k))) = 0 := by

@@ -435,13 +435,13 @@ theorem differential_single_prod (s : Finset ι) :
 /-- The boundary `y_s = d(x_s)` has coefficient `N(s)` at each face `s \ {i}` of `s`. -/
 theorem differential_single_prod_apply_erase {s : Finset ι} {i : ι} (hi : i ∈ s) :
     differential e (single s (∏ k ∈ s, e k)) (s.erase i) = ∏ k ∈ s, e k := by
-  rw [differential_single_apply_erase hi, Finset.prod_mul_of_mem e hi]
+  rw [differential_single_apply_erase hi, Finset.prod_mul_of_mem e hi (BooleanRing.mul_self _)]
 
 /-- The boundary `y_s = d(x_s)` is killed by `1 - e j` for every `j ∈ s`. -/
 theorem one_sub_smul_differential_single_prod {s : Finset ι} {j : ι} (hj : j ∈ s) :
     (1 - e j) • differential e (single s (∏ k ∈ s, e k)) = 0 := by
   rw [← map_smul, smul_single, smul_eq_mul, mul_comm]
-  simp [mul_sub, Finset.prod_mul_of_mem e hj]
+  simp [mul_sub, Finset.prod_mul_of_mem e hj (BooleanRing.mul_self _)]
 
 /-- Multiplying the boundary `y_s = d(x_s)` by `a` is multiplying it by `a N(s)`. -/
 theorem mul_prod_smul_differential_single_prod (a : R) (s : Finset ι) :
