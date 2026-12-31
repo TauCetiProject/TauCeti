@@ -10,7 +10,8 @@ public import TauCeti.Algebra.DualNumber.Units
 /-!
 # First-order deformations of characters
 
-Let `R` be a commutative ring and `δ : G →* Rˣ` a character of a monoid `G`. A *first-order
+Let `R` be a commutative ring and `δ : G →* Rˣ` a character of a monoid `G` (a `MulOneClass`
+suffices). A *first-order
 deformation* of `δ` is a character `δ' : G →* R[ε]ˣ` with values in the units of the dual numbers
 that reduces to `δ` modulo `ε`. For an additive character `ψ : G → R`, the character
 
@@ -24,16 +25,22 @@ of `δ` are parametrized by the additive characters `Hom(G, R)`, the tangent spa
 deformation problem of `δ`. Products of deformations add the parameters
 (`MonoidHom.dualNumberDeformation_mul_dualNumberDeformation`), and the coefficient change
 `ε ↦ c ε` multiplies them by `c` (`MonoidHom.unitsMap_map_comp_dualNumberDeformation`).
+Restricting `ψ` and the deformation by matching conditions gives
+`MonoidHom.dualNumberDeformationSubtypeEquiv`.
 
-This is the normalization `ψ ↦ δ (1 + ε ψ)` under which the extensions of a character `δ` of a
-`p`-adic group by itself, and the first-order deformations of the rank-one `(φ, Γ)`-module
-`R(δ)`, are identified with `Hom(Kˣ, E)` or `Hom(T(K), E)`.
+This is the normalization `ψ ↦ δ (1 + ε ψ)` under which, for a `p`-adic field `K`, the
+self-extensions of a locally analytic character `δ` of `Kˣ` (resp. of the diagonal torus `T(K)`)
+are identified with `Hom(Kˣ, E)` (resp. `Hom(T(K), E)`); separately, the first-order deformations
+of the rank-one `(φ, Γ)`-module `R(δ)` attached to a character `δ` of `Kˣ` are identified with
+`Hom(Kˣ, E)`.
 
 ## Main definitions
 
 * `MonoidHom.dualNumberDeformation δ ψ`: the deformation `δ (1 + ε ψ)`.
 * `MonoidHom.dualNumberDeformationEquiv δ`: the bijection between the additive characters and the
   characters with values in `R[ε]ˣ` that reduce to `δ`.
+* `MonoidHom.dualNumberDeformationSubtypeEquiv δ h`: its restriction to directions and lifts
+  satisfying conditions `P` and `Q` with `P ψ ↔ Q (δ (1 + ε ψ))`.
 
 ## Main results
 
@@ -57,7 +64,7 @@ open TrivSqZeroExt TauCeti
 
 namespace MonoidHom
 
-variable {G R : Type*} [Monoid G] [CommRing R]
+variable {G R : Type*} [MulOneClass G] [CommRing R]
 
 /-- The **first-order deformation** `δ (1 + ε ψ)` of a character `δ : G →* Rˣ` in the direction of
 an additive character `ψ`: the character `g ↦ δ(g) (1 + ε ψ(g))` with values in the units of the
@@ -117,13 +124,8 @@ theorem dualNumberDeformation_mul_dualNumberDeformation (δ δ' : G →* Rˣ)
     (ψ ψ' : Additive G →+ R) :
     δ.dualNumberDeformation ψ * δ'.dualNumberDeformation ψ' =
       (δ * δ').dualNumberDeformation (ψ + ψ') := by
-  ext g : 1
-  apply Units.ext
-  apply TrivSqZeroExt.ext
-  · simp
-  · simp only [mul_apply, Units.val_mul, DualNumber.snd_mul, fst_dualNumberDeformation_apply,
-      snd_dualNumberDeformation_apply, add_apply]
-    ring
+  rw [dualNumberDeformation, dualNumberDeformation, dualNumberDeformation, ← MonoidHom.comp_mul]
+  congr 1
 
 /-- The trivial deformation of a scalar unit character, multiplied by `δ (1 + ε ψ)`, gives the
 deformation of the product in the same direction. -/
@@ -135,7 +137,7 @@ theorem unitsMap_algebraMap_comp_mul_dualNumberDeformation (χ δ : G →* Rˣ)
 
 /-- The coefficient change `R[ε] → R[ε]` induced by an `R`-linear map `f : R → R` (for instance
 `ε ↦ c ε`) carries `δ (1 + ε ψ)` to `δ (1 + ε f(ψ))`. -/
-theorem unitsMap_map_comp_dualNumberDeformation (f : R →ₗ[R] R) (δ : G →* Rˣ)
+theorem unitsMap_map_comp_dualNumberDeformation (δ : G →* Rˣ) (f : R →ₗ[R] R)
     (ψ : Additive G →+ R) :
     (Units.map (TrivSqZeroExt.map f : DualNumber R →* DualNumber R)).comp
         (δ.dualNumberDeformation ψ) =
@@ -161,16 +163,10 @@ theorem exists_dualNumberDeformation_eq (δ' : G →* (DualNumber R)ˣ) :
 @[simp]
 theorem dualNumberDeformation_inj {δ δ' : G →* Rˣ} {ψ ψ' : Additive G →+ R} :
     δ.dualNumberDeformation ψ = δ'.dualNumberDeformation ψ' ↔ δ = δ' ∧ ψ = ψ' := by
-  refine ⟨fun h ↦ ?_, fun ⟨hδ, hψ⟩ ↦ hδ ▸ hψ ▸ rfl⟩
-  have hδ : δ = δ' := by
-    rw [← unitsMap_fstHom_comp_dualNumberDeformation δ ψ, h,
-      unitsMap_fstHom_comp_dualNumberDeformation]
-  refine ⟨hδ, ?_⟩
-  subst hδ
-  ext g
-  have hg := congrArg (fun χ : G →* (DualNumber R)ˣ ↦ (χ g : DualNumber R).snd) h
-  simp only [snd_dualNumberDeformation_apply] at hg
-  exact (Units.mul_right_inj (δ g)).1 hg
+  rw [dualNumberDeformation, dualNumberDeformation,
+    MonoidHom.cancel_left (dualNumberUnitsMulEquiv R).symm.injective,
+    ← DFunLike.coe_fn_eq (f := δ.prod _), MonoidHom.coe_prod, MonoidHom.coe_prod, Function.prod_inj,
+    DFunLike.coe_fn_eq, DFunLike.coe_fn_eq, AddMonoidHom.toMultiplicativeRight.injective.eq_iff]
 
 /-- For fixed `δ`, the deformation `δ (1 + ε ψ)` determines `ψ`. -/
 theorem dualNumberDeformation_injective (δ : G →* Rˣ) :
@@ -201,19 +197,53 @@ theorem dualNumberDeformation_dualNumberDeformationEquiv_symm_apply (δ : G →*
     δ.dualNumberDeformation (δ.dualNumberDeformationEquiv.symm δ') = δ' :=
   congrArg Subtype.val (δ.dualNumberDeformationEquiv.apply_symm_apply δ')
 
+/-- The direction attached to a lift `δ'` of `δ` is the normalized infinitesimal coefficient
+`ψ(g) = δ(g)⁻¹ · b` of `δ'(g) = δ(g) + b ε`. -/
+@[simp]
+theorem dualNumberDeformationEquiv_symm_apply (δ : G →* Rˣ)
+    (δ' : {δ' : G →* (DualNumber R)ˣ //
+      (Units.map (fstHom R R R : DualNumber R →* R)).comp δ' = δ}) (x : Additive G) :
+    δ.dualNumberDeformationEquiv.symm δ' x =
+      ((δ x.toMul)⁻¹ : Rˣ) * ((δ' : G →* (DualNumber R)ˣ) x.toMul : DualNumber R).snd := by
+  have h := congrArg (fun χ : G →* (DualNumber R)ˣ ↦ (χ x.toMul : DualNumber R).snd)
+    (δ.dualNumberDeformation_dualNumberDeformationEquiv_symm_apply δ')
+  simp only [snd_dualNumberDeformation_apply, ofMul_toMul] at h
+  rw [← h, Units.inv_mul_cancel_left]
+
+/-- The restriction of `δ.dualNumberDeformationEquiv` to the directions satisfying `P` and the
+lifts satisfying `Q`, when `δ (1 + ε ψ)` satisfies `Q` exactly when `ψ` satisfies `P`. -/
+def dualNumberDeformationSubtypeEquiv (δ : G →* Rˣ) {P : (Additive G →+ R) → Prop}
+    {Q : (G →* (DualNumber R)ˣ) → Prop} (h : ∀ ψ, P ψ ↔ Q (δ.dualNumberDeformation ψ)) :
+    {ψ // P ψ} ≃ {δ' : G →* (DualNumber R)ˣ //
+      Q δ' ∧ (Units.map (fstHom R R R : DualNumber R →* R)).comp δ' = δ} :=
+  (δ.dualNumberDeformationEquiv.subtypeEquiv (q := fun δ' ↦ Q δ'.val) h).trans <|
+    (Equiv.subtypeSubtypeEquivSubtypeInter _ Q).trans (Equiv.subtypeEquivRight fun _ ↦ and_comm)
+
+@[simp]
+theorem coe_dualNumberDeformationSubtypeEquiv_apply (δ : G →* Rˣ)
+    {P : (Additive G →+ R) → Prop} {Q : (G →* (DualNumber R)ˣ) → Prop}
+    (h : ∀ ψ, P ψ ↔ Q (δ.dualNumberDeformation ψ)) (ψ : {ψ // P ψ}) :
+    (δ.dualNumberDeformationSubtypeEquiv h ψ : G →* (DualNumber R)ˣ) =
+      δ.dualNumberDeformation ψ :=
+  (rfl)
+
+/-- The inverse of the restricted equivalence is the unrestricted inverse. -/
+@[simp]
+theorem coe_dualNumberDeformationSubtypeEquiv_symm_apply (δ : G →* Rˣ)
+    {P : (Additive G →+ R) → Prop} {Q : (G →* (DualNumber R)ˣ) → Prop}
+    (h : ∀ ψ, P ψ ↔ Q (δ.dualNumberDeformation ψ))
+    (δ' : {δ' : G →* (DualNumber R)ˣ //
+      Q δ' ∧ (Units.map (fstHom R R R : DualNumber R →* R)).comp δ' = δ}) :
+    ((δ.dualNumberDeformationSubtypeEquiv h).symm δ' : Additive G →+ R) =
+      δ.dualNumberDeformationEquiv.symm ⟨δ', δ'.property.right⟩ :=
+  (rfl)
+
 /-- `δ (1 + ε ψ)` is trivial at `g` exactly when `δ(g) = 1` and `ψ(g) = 0`. -/
+@[simp]
 theorem dualNumberDeformation_apply_eq_one_iff (δ : G →* Rˣ) (ψ : Additive G →+ R) (g : G) :
     δ.dualNumberDeformation ψ g = 1 ↔ δ g = 1 ∧ ψ (Additive.ofMul g) = 0 := by
-  rw [Units.ext_iff, TrivSqZeroExt.ext_iff, Units.ext_iff]
-  simp only [fst_dualNumberDeformation_apply, snd_dualNumberDeformation_apply, Units.val_one,
-    fst_one, snd_one]
-  constructor
-  · rintro ⟨h₁, h₂⟩
-    rw [h₁, one_mul] at h₂
-    exact ⟨h₁, h₂⟩
-  · rintro ⟨h₁, h₂⟩
-    rw [h₁, h₂, mul_zero]
-    exact ⟨rfl, rfl⟩
+  rw [← (dualNumberUnitsMulEquiv R).map_eq_one_iff,
+    dualNumberUnitsMulEquiv_dualNumberDeformation_apply, Prod.mk_eq_one, ofAdd_eq_one]
 
 /-- The kernel of `δ (1 + ε ψ)` is the intersection of the kernels of `δ` and of `ψ`. -/
 theorem ker_dualNumberDeformation {G : Type*} [Group G] (δ : G →* Rˣ) (ψ : Additive G →+ R) :

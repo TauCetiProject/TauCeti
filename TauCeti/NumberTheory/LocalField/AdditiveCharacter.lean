@@ -75,8 +75,10 @@ characters of a split torus.
   `TauCeti.addLogDeriv_surjective`: the logarithmic derivative, its kernel (a line) and its
   surjectivity.
 * `TauCeti.finrank_continuousAddHom_units`: `dim_E Hom(Kˣ, E) = 1 + [K : ℚ_p]`; in particular
-  not every continuous character is smooth
-  (`TauCeti.locallyConstantAddHom_units_lt_continuousAddHom`).
+  not every continuous character is smooth, even with values in any nontrivial `ℚ_p`-algebra `E`
+  with continuous `ℚ_p`-scalar multiplication
+  (`TauCeti.exists_continuous_not_isLocallyConstant_units`,
+  `TauCeti.locallyConstantAddHom_units_lt_continuousAddHom`).
 * `TauCeti.finrank_comap_addLogDeriv`: the characters whose logarithmic derivative lies in a
   subspace `V` of `Hom_{ℚ_p}(K, E)` form a space of dimension `1 + dim V`.
 
@@ -377,19 +379,6 @@ theorem finrank_continuousAddHom_units :
     finrank E (continuousAddHom (Additive Kˣ) E E) = 1 + finrank ℚ_[p] K :=
   Module.finrank_eq_of_rank_eq (by rw [rank_continuousAddHom_units p K E]; norm_cast)
 
-variable (p K E) in
-include p in
-/-- Not every continuous character of `Kˣ` is smooth: the smooth line is a proper subspace of the
-`(1 + [K : ℚ_p])`-dimensional space of continuous characters. -/
-theorem locallyConstantAddHom_units_lt_continuousAddHom :
-    locallyConstantAddHom (Additive Kˣ) E E < continuousAddHom (Additive Kˣ) E E := by
-  have := charZero_of_algebra_padic p E
-  refine lt_of_le_of_ne (locallyConstantAddHom_le_continuousAddHom _ _ _) fun h ↦ ?_
-  have hK : 0 < finrank ℚ_[p] K := finrank_pos
-  have h' := finrank_continuousAddHom_units p K E
-  rw [← h, finrank_locallyConstantAddHom_units] at h'
-  omega
-
 variable (p K) in
 /-- The continuous characters of `Kˣ` whose logarithmic derivative lies in a subspace `V` of
 `Hom_{ℚ_p}(K, E)` form a space of dimension `1 + dim V`: the smooth line together with a lift of
@@ -401,5 +390,43 @@ theorem finrank_comap_addLogDeriv (V : Submodule E (K →ₗ[ℚ_[p]] E)) :
     finrank_ker_addLogDeriv, add_comm]
 
 end Continuous
+
+section NotSmooth
+
+variable [FinitePadicExtension K p] (E : Type*) [CommRing E] [Nontrivial E] [Algebra ℚ_[p] E]
+  [TopologicalSpace E] [ContinuousSMul ℚ_[p] E]
+
+variable (p) in
+include p in
+/-- Not every continuous character of `Kˣ` is smooth: since the smooth line is a proper subspace of
+the `(1 + [K : ℚ_p])`-dimensional space of continuous `ℚ_p`-valued characters, some continuous
+`ℚ_p`-valued character is not locally constant, and composing it with the injection `ℚ_p → E`
+keeps it so. -/
+theorem exists_continuous_not_isLocallyConstant_units :
+    ∃ ψ : Additive Kˣ →+ E, Continuous ψ ∧ ¬IsLocallyConstant ψ := by
+  have hlt : locallyConstantAddHom (Additive Kˣ) ℚ_[p] ℚ_[p] <
+      continuousAddHom (Additive Kˣ) ℚ_[p] ℚ_[p] := by
+    refine lt_of_le_of_ne (locallyConstantAddHom_le_continuousAddHom _ _ _) fun h ↦ ?_
+    have hK : 0 < finrank ℚ_[p] K := finrank_pos
+    have h' := finrank_continuousAddHom_units p K ℚ_[p]
+    rw [← h, finrank_locallyConstantAddHom_units] at h'
+    omega
+  obtain ⟨ψ, hψ, hψ'⟩ := exists_mem_notMem_of_lt hlt
+  exact ⟨(algebraMap ℚ_[p] E).toAddMonoidHom.comp ψ,
+    (continuous_algebraMap ℚ_[p] E).comp (mem_continuousAddHom.1 hψ), fun h ↦
+      hψ' (mem_locallyConstantAddHom.2 (h.desc (g := algebraMap ℚ_[p] E) _
+        (algebraMap ℚ_[p] E).injective))⟩
+
+variable (p) in
+include p in
+/-- The smooth characters of `Kˣ` form a proper subspace of the continuous ones. -/
+theorem locallyConstantAddHom_units_lt_continuousAddHom [ContinuousAdd E]
+    [ContinuousConstSMul E E] :
+    locallyConstantAddHom (Additive Kˣ) E E < continuousAddHom (Additive Kˣ) E E :=
+  let ⟨ψ, hψ, hψ'⟩ := exists_continuous_not_isLocallyConstant_units p K E
+  lt_iff_le_and_exists_mem_notMem.2 ⟨locallyConstantAddHom_le_continuousAddHom _ _ _, ψ,
+    mem_continuousAddHom.2 hψ, fun h ↦ hψ' (mem_locallyConstantAddHom.1 h)⟩
+
+end NotSmooth
 
 end TauCeti
