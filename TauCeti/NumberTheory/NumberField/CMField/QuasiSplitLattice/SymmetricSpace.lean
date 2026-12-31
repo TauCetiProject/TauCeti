@@ -116,8 +116,9 @@ theorem positive_union_negative : positive Φ n ∪ negative Φ n = Set.univ :=
   Set.eq_univ_of_forall definite
 
 variable (Φ n) in
-/-- **The symmetric space is the disjoint union of its two halves**, for `n ≥ 1`. -/
-theorem isCompl_positive_negative [NumberField F] [NeZero n] :
+/-- **The symmetric space is the disjoint union of its two halves**, for `n ≥ 1` and a field with
+a complex embedding, such as a number field. -/
+theorem isCompl_positive_negative [Nonempty (F →+* ℂ)] [NeZero n] :
     IsCompl (positive Φ n) (negative Φ n) := by
   refine ⟨Set.disjoint_left.mpr fun W hp hn ↦ ?_,
     codisjoint_iff.mpr (positive_union_negative Φ n)⟩
