@@ -24,6 +24,8 @@ derivation passes to its scalar extension, and it is reflected whenever `a ↦ 1
 
 Symmetrically, an `R`-derivation `D` of `A` gives the `R`-derivation `Derivation.rTensor B D`, that
 is `D ⊗ id`, of `A ⊗[S] B`, for every `S`-algebra `B` over a semiring `S` mapping to `R`.
+For an `R`-module `M` the operator `D ⊗ id` of `A ⊗[R] M` satisfies the Leibniz rule for scalars in
+`A` (`Derivation.toLinearMap_rTensor_smul`).
 -/
 
 public section
@@ -148,6 +150,15 @@ theorem baseChange_smul (a : A) (D : Derivation R A A) :
   apply baseChange_ext
   intro b
   simp [Algebra.TensorProduct.tmul_mul_tmul, smul_eq_mul]
+
+/-- **The Leibniz rule for scalars**: the operator `D ⊗ id` of `A ⊗[R] M` satisfies
+`(D ⊗ id) (a • m) = a • (D ⊗ id) m + D a • m`. -/
+theorem toLinearMap_rTensor_smul {M : Type*} [AddCommMonoid M] [Module R M]
+    (D : Derivation R A A) (a : A) (m : A ⊗[R] M) :
+    (D : A →ₗ[R] A).rTensor M (a • m) = a • (D : A →ₗ[R] A).rTensor M m + D a • m := by
+  induction m with
+  | add m m' h h' => simp only [smul_add, map_add, h, h', add_add_add_comm]
+  | tmul b m => simp [smul_tmul', add_tmul, mul_comm]
 
 section RTensor
 
