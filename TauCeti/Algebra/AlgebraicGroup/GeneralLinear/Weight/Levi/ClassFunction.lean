@@ -230,6 +230,7 @@ theorem classFunctionsRestrict_weightLeviDiagonalCoordinateMap_bijective :
   ⟨classFunctionsRestrict_weightLeviDiagonalCoordinateMap_injective w,
     classFunctionsRestrict_weightLeviDiagonalCoordinateMap_surjective w⟩
 
+variable (R) in
 /-- **Integral Chevalley restriction for the weight Levis of `GL_N`**, as an isomorphism. Over a
 domain, in particular over `ℤ`, restriction to the diagonal torus `T` identifies the class functions
 of the Levi `M` with the functions on `T` invariant under the Weyl group of `T` in `M`. -/
@@ -246,7 +247,7 @@ diagonal torus. -/
 @[simp]
 theorem coe_classFunctionsEquivWeylInvariantsWeightLevi_apply
     (f : HopfAlgebra.classFunctions R (weightLeviCoordinateHopfAlgebra R w)) :
-    (classFunctionsEquivWeylInvariantsWeightLevi w f :
+    (classFunctionsEquivWeylInvariantsWeightLevi R w f :
         MonoidAlgebra R (Multiplicative (ULift.{u} (Fin N) →₀ ℤ))) =
       (weightLeviDiagonalCoordinateMap R w).hom f := by
   rw [classFunctionsEquivWeylInvariantsWeightLevi, AlgEquiv.ofBijective_apply,

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Determinant.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Weight
+import TauCeti.Algebra.MonoidAlgebra.RingInverse
 
 /-!
 # The restriction of the determinant to the diagonal torus of `GLₙ`
@@ -62,10 +63,7 @@ theorem diagonalTorusCoordinateMap_ringInverse_det_genericMatrix (R : Type u) [C
       diagonalTorusCoordinateMap_determinantGroupLike,
       ← SplitTorus.prod_ofAdd_single_eq_weightCharacter, ← ofAdd_sum,
       ← Equiv.ulift.symm.sum_comp, Equiv.ulift_symm_apply]
-  refine ((isUnit_det_genericMatrix R n).map (diagonalTorusCoordinateMap (R := R)
-    (N := n)).hom).mul_left_cancel ?_
-  rw [← map_mul, Ring.mul_inverse_cancel _ (isUnit_det_genericMatrix R n), map_one, hdet,
-    MonoidAlgebra.single_mul_single, ← ofAdd_add, add_neg_cancel, ofAdd_zero, one_mul,
-    MonoidAlgebra.one_def]
+  rw [(isUnit_det_genericMatrix R n).map_ringInverse, hdet, MonoidAlgebra.ringInverse_single_one,
+    ofAdd_neg]
 
 end TauCeti.GeneralLinear

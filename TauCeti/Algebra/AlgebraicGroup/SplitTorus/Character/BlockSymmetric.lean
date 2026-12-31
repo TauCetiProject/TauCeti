@@ -11,7 +11,8 @@ public import Mathlib.Algebra.Polynomial.BigOperators
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Character.Relabel
 public import TauCeti.GroupTheory.Perm.FiberSubgroup
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Character.Laurent
-import TauCeti.RingTheory.MvPolynomial.PermInvariant.Generators
+import TauCeti.Algebra.MonoidAlgebra.RingInverse
+import TauCeti.RingTheory.MvPolynomial.PermInvariant.FiberSubgroup.Generators
 import TauCeti.RingTheory.Polynomial.Vieta
 
 /-!
@@ -70,9 +71,12 @@ theorem mem_adjoin_of_forall_domCongr_characterRelabel_eq (f : sigma → κ)
       (∏ i, MvPolynomial.X i : MvPolynomial sigma R))
     rw [map_mul, map_one, LaurentRing.algebraMap_eq_toLaurent,
       toMultiplicativeAlgEquiv_toLaurent] at h
-    refine inv_unique h ?_
+    refine ((Ring.eq_mul_inverse_iff_mul_eq _ 1 _ (.of_mul_eq_one _ h)).2
+      ((mul_comm _ _).trans h)).trans ?_
+    rw [one_mul]
     simp only [map_prod, MvPolynomial.aeval_X, ← MonoidAlgebra.of_apply]
-    rw [← map_prod, ← map_mul, ← ofAdd_sum, ← ofAdd_add, add_neg_cancel, ofAdd_zero, map_one]
+    rw [← map_prod, ← ofAdd_sum, ofAdd_neg]
+    exact MonoidAlgebra.ringInverse_single_one _
   · rintro _ ⟨⟨k, j⟩, rfl⟩
     dsimp only
     rw [SetLike.mem_coe, Subalgebra.mem_comap, AlgEquiv.toAlgHom_apply,
