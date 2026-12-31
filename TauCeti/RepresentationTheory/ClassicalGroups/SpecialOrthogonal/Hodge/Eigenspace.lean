@@ -17,11 +17,11 @@ import TauCeti.RepresentationTheory.Subrepresentation.GenEigenspace
 
 The Hodge star `⋆` of `ℂ²ʳ`, for the dot product and the volume of the standard basis, is a complex
 linear endomorphism of the middle exterior power `⋀ʳ ℂ²ʳ` with square `(-1) ^ (r * r) = η ^ 2`,
-where `η = (-1) ^ (r * (r - 1) / 2) * (-I) ^ r`. Since `⋆` commutes with `SO(2r)`, its eigenspaces
-for `η` and `-η` are subrepresentations, and the middle exterior power is their direct sum. For
-`0 < r` an orthogonal reflection exchanges them, so both have half of its dimension and both `η`
-and `-η` are eigenvalues. For `r = 0` the Hodge star is the identity of the line `⋀⁰`, `η = 1`, and
-the eigenspace for `-η` is zero.
+where `η = (-1) ^ (r * (r - 1) / 2) * (-I) ^ r` is the scalar `TauCeti.hodgeEigenvalue r`. Since `⋆`
+commutes with `SO(2r)`, its eigenspaces for `η` and `-η` are subrepresentations, and the middle
+exterior power is their direct sum. For `0 < r` an orthogonal reflection exchanges them, so both
+have half of its dimension and both `η` and `-η` are eigenvalues. For `r = 0` the Hodge star is the
+identity of the line `⋀⁰`, `η = 1`, and the eigenspace for `-η` is zero.
 
 The signs are fixed by the isotropic basis `uᵢ, vᵢ` of `TauCeti.isotropicBasis`: the vector
 `u₀ ∧ ⋯ ∧ u_(r-1)` has eigenvalue `η`, and, for `0 < r`, replacing `u_(r-1)` by `v_(r-1)` gives a
@@ -31,7 +31,6 @@ vector with eigenvalue `-η`. These are the vectors whose weights are computed i
 
 ## Main definitions
 
-* `TauCeti.hodgeEigenvalue r`: the scalar `η`.
 * `TauCeti.hodgeEigenspace r ε`: for a sign `ε`, the eigenspace of `⋆` for `ε * η`, as a
   subrepresentation of the middle exterior power.
 * `TauCeti.hodgeProjection r ε`: the equivariant projection onto it along the other eigenspace.
@@ -43,8 +42,8 @@ vector with eigenvalue `-η`. These are the vectors whose weights are computed i
 * `TauCeti.hodgeProjection_toLinearMap`: `hodgeProjection` is the projection attached to this
   decomposition.
 * `TauCeti.two_mul_finrank_hodgeEigenspace`: for `0 < r`, each has half the dimension of `⋀ʳ ℂ²ʳ`.
-* `TauCeti.stdHodgeStar_isotropicWedge` and `TauCeti.stdHodgeStar_isotropicWedgeFlip`: the
-  eigenvalues of the two wedges above.
+* `TauCeti.isotropicWedge_mem_hodgeEigenspace` and
+  `TauCeti.isotropicWedgeFlip_mem_hodgeEigenspace`: the eigenspaces of the two wedges above.
 -/
 
 public section
@@ -56,27 +55,6 @@ open Matrix Module Complex exteriorPower
 namespace TauCeti
 
 variable (r : ℕ)
-
-/-- The scalar `η = (-1) ^ (r * (r - 1) / 2) * (-I) ^ r`, the eigenvalue of the Hodge star of `ℂ²ʳ`
-on the wedge `u₀ ∧ ⋯ ∧ u_(r-1)` of the isotropic basis. -/
-def hodgeEigenvalue : ℂ := (-1) ^ (r * (r - 1) / 2) * (-I) ^ r
-
-/-- The formula for `hodgeEigenvalue`. -/
-theorem hodgeEigenvalue_def : hodgeEigenvalue r = (-1) ^ (r * (r - 1) / 2) * (-I) ^ r := (rfl)
-
-/-- `η * η = (-1) ^ (r * r)`, the scalar by which `⋆⋆` acts on the middle exterior power. -/
-theorem hodgeEigenvalue_mul_self : hodgeEigenvalue r * hodgeEigenvalue r = (-1) ^ (r * r) := by
-  have h : (-1 : ℂ) ^ (r * r) = (-1) ^ r := by
-    rcases Nat.even_or_odd r with hr | hr
-    · rw [(hr.mul_right r).neg_one_pow, hr.neg_one_pow]
-    · rw [(hr.mul hr).neg_one_pow, hr.neg_one_pow]
-  rw [h, hodgeEigenvalue_def, mul_mul_mul_comm, ← mul_pow, ← mul_pow]
-  simp
-
-/-- The scalar `η` is nonzero. -/
-@[simp]
-theorem hodgeEigenvalue_ne_zero : hodgeEigenvalue r ≠ 0 := by
-  simp [hodgeEigenvalue_def]
 
 private theorem neg_mul_hodgeEigenvalue (ε : ℤˣ) :
     ((-ε : ℤˣ) : ℂ) * hodgeEigenvalue r = -(ε * hodgeEigenvalue r) := by
@@ -170,6 +148,7 @@ theorem hodgeProjection_toLinearMap (ε : ℤˣ) :
     hneg (Submodule.projection_apply_mem hc.symm x), add_zero]
 
 /-- The projection `hodgeProjection r ε` takes its values in `hodgeEigenspace r ε`. -/
+@[simp↓]
 theorem hodgeProjection_mem (ε : ℤˣ) (x : ⋀[ℂ]^r (Fin (2 * r) → ℂ)) :
     hodgeProjection r ε x ∈ hodgeEigenspace r ε := by
   rw [← Representation.IntertwiningMap.toLinearMap_apply, hodgeProjection_toLinearMap]
@@ -197,6 +176,7 @@ theorem hodgeProjection_add_hodgeProjection_neg (ε : ℤˣ) (x : ⋀[ℂ]^r (Fi
 
 variable {r} in
 /-- The projection onto one Hodge eigenspace vanishes exactly on the other one. -/
+@[simp]
 theorem hodgeProjection_eq_zero_iff {ε : ℤˣ} {x : ⋀[ℂ]^r (Fin (2 * r) → ℂ)} :
     hodgeProjection r ε x = 0 ↔ x ∈ hodgeEigenspace r (-ε) := by
   rw [← Representation.IntertwiningMap.toLinearMap_apply, hodgeProjection_toLinearMap]
@@ -260,66 +240,6 @@ theorem two_mul_finrank_hodgeEigenspace (hr : 0 < r) (ε : ℤˣ) :
     hodgeEigenspace_toSubmodule, neg_mul_hodgeEigenvalue] at hadd
   rw [hodgeEigenspace_toSubmodule, two_mul, ← hadd]
   exact congrArg _ heq.symm
-
-/-- **The Hodge star on wedges of the isotropic basis**. Let `σ` be a permutation of the indices of
-`isotropicBasis r` which respects the pairs `{uᵢ, vᵢ}`. The wedge of the vectors at the indices
-`σ (inl i)`, which takes one vector from each pair, is an eigenvector of the Hodge star with
-eigenvalue `sign σ * η`. -/
-theorem stdHodgeStar_ιMulti_isotropicBasis (σ : Equiv.Perm (Fin r ⊕ Fin r))
-    (hσ : ∀ x, σ x.swap = (σ x).swap) :
-    stdHodgeStar ℂ (two_mul r).symm (ιMulti ℂ r fun i ↦ isotropicBasis r (σ (.inl i))) =
-      ((Equiv.Perm.sign σ : ℤ) * hodgeEigenvalue r) •
-        ιMulti ℂ r fun i ↦ isotropicBasis r (σ (.inl i)) := by
-  have hb (x) : (isotropicBasis r).reindex σ.symm x = isotropicBasis r (σ x) := by simp
-  have hdot (x y) : (dotProductBilin ℂ ℂ) (isotropicBasis r (σ x)) (isotropicBasis r (σ y)) =
-      if x = y.swap then 1 else 0 := by
-    rw [dotProductBilin_apply_apply, isotropicBasis_dotProduct]
-    simp only [← hσ, σ.apply_eq_iff_eq]
-  have h := hodgeStar_ιMulti_basis_inl (dotProductBilin ℂ ℂ)
-    (dotProductBilin_isPerfPair ℂ (Fin (2 * r))).bijective_left
-    (Pi.basisFun ℂ (Fin (2 * r))).exteriorPowerFinrankEquiv ((isotropicBasis r).reindex σ.symm)
-    (c := fun i ↦ isotropicBasis r (σ (.inl i))) (fun i j ↦ by simp [hb, hdot])
-    (fun i j ↦ by simp [hb, hdot]) ((two_mul r).symm.trans (finrank_fin_fun ℂ).symm)
-  rw [Basis.wedgePairing_exteriorPowerFinrankEquiv_ιMulti _ _ (two_mul r).symm] at h
-  let e : Fin r ⊕ Fin r ≃ Fin (2 * r) := finSumFinEquiv.trans (finCongr (two_mul r).symm)
-  have hperm : Fin.append ((isotropicBasis r).reindex σ.symm ∘ Sum.inl)
-        ((isotropicBasis r).reindex σ.symm ∘ Sum.inr) ∘ Fin.cast (two_mul r) =
-      (Fin.append (isotropicBasis r ∘ Sum.inl) (isotropicBasis r ∘ Sum.inr) ∘
-        Fin.cast (two_mul r)) ∘ e.permCongr σ := by
-    have happ (f : Fin r ⊕ Fin r → Fin (2 * r) → ℂ) (x) :
-        Fin.append (f ∘ Sum.inl) (f ∘ Sum.inr) (Fin.cast (two_mul r) (e x)) = f x := by
-      rcases x with i | i <;> simp [e, -Fin.natAdd_eq_addNat]
-    funext x
-    obtain ⟨x, rfl⟩ := e.surjective x
-    simp only [Function.comp_apply, happ, hb, Equiv.permCongr_apply, Equiv.symm_apply_apply]
-  rw [hperm, AlternatingMap.map_perm, det_append_isotropicBasis, Equiv.Perm.sign_permCongr,
-    ← hodgeEigenvalue_def, Units.smul_def, zsmul_eq_mul] at h
-  simpa only [stdHodgeStar_def, Function.comp_def, hb] using h
-
-/-- The Hodge star multiplies `u₀ ∧ ⋯ ∧ u_(r-1)` by `η`. -/
-@[simp]
-theorem stdHodgeStar_isotropicWedge :
-    stdHodgeStar ℂ (two_mul r).symm (isotropicWedge r le_rfl) =
-      hodgeEigenvalue r • isotropicWedge r le_rfl := by
-  simpa [isotropicWedge_def] using stdHodgeStar_ιMulti_isotropicBasis r 1 fun _ ↦ rfl
-
-/-- The Hodge star of `ℂ²ʳ⁺²` multiplies `u₀ ∧ ⋯ ∧ u_(r-1) ∧ v_r` by `-η`. -/
-@[simp]
-theorem stdHodgeStar_isotropicWedgeFlip :
-    stdHodgeStar ℂ (two_mul (r + 1)).symm (isotropicWedgeFlip r) =
-      -hodgeEigenvalue (r + 1) • isotropicWedgeFlip r := by
-  have hf : (fun i ↦ isotropicBasis (r + 1)
-      (Equiv.swap (.inl (Fin.last r)) (.inr (Fin.last r)) (.inl i))) =
-      Fin.snoc (fun i : Fin r ↦ isotropicBasis (r + 1) (.inl i.castSucc))
-        (isotropicBasis (r + 1) (.inr (Fin.last r))) := by
-    refine funext <| Fin.lastCases (by simp) fun i ↦ ?_
-    rw [Equiv.swap_apply_of_ne_of_ne (by simp [Fin.castSucc_ne_last]) (by simp), Fin.snoc_castSucc]
-  have h := stdHodgeStar_ιMulti_isotropicBasis (r + 1)
-    (Equiv.swap (.inl (Fin.last r)) (.inr (Fin.last r))) fun x ↦ by
-      simp only [Equiv.swap_apply_def]
-      rcases x with i | i <;> by_cases hi : i = Fin.last r <;> simp [hi]
-  rw [hf, ← isotropicWedgeFlip_def, Equiv.Perm.sign_swap (by simp)] at h
-  simpa using h
 
 /-- The wedge `u₀ ∧ ⋯ ∧ u_(r-1)` lies in the Hodge eigenspace of sign `1`. -/
 theorem isotropicWedge_mem_hodgeEigenspace :

@@ -9,8 +9,10 @@ public import Mathlib.LinearAlgebra.ExteriorPower.HodgeStar
 public import TauCeti.LinearAlgebra.BilinearForm.Isometry.Basic
 public import TauCeti.LinearAlgebra.ExteriorPower.WedgePairing
 public import TauCeti.LinearAlgebra.Matrix.Dual.Basic
-import TauCeti.LinearAlgebra.BilinearForm.Isometry.Bijective
+import TauCeti.Data.Fin.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.ExteriorStar
+import TauCeti.LinearAlgebra.PerfectPairing.Basis
+import Mathlib.RingTheory.FiniteType
 
 /-!
 # Functoriality and the square of the Hodge star
@@ -81,6 +83,7 @@ theorem discr_smul_hodgeStar_hodgeStar (hsymm : B.IsSymm) (hkl : k + l = finrank
 /-- **The Hodge star of the second argument of the wedge pairing**:
 `B.discr vol * vol (x ∧ ⋆y) = ⟨x, y⟩`, where `⟨x, y⟩` is the form induced by `B`. For a form of
 discriminant one this is the identity `vol (x ∧ ⋆y) = ⟨x, y⟩`. -/
+@[simp↓]
 theorem discr_mul_wedgePairing_hodgeStar (hkl : k + l = finrank R M) (x y : ⋀[R]^k M) :
     B.discr vol * wedgePairing vol hkl x (hodgeStar B hB vol hkl y) = B.exteriorPower k x y := by
   rw [← exteriorPower_hodgeStar_apply B hB, discr_mul_exteriorPower_hodgeStar_hodgeStar]
@@ -117,27 +120,25 @@ theorem hodgeStar_ιMulti_basis_inl (b : Basis (Fin k ⊕ Fin l) R M) {c : Fin l
     exact Subsingleton.elim _ _
   -- Order the basis `b` by listing the vectors `b (inl i)` first, and take its dual basis for `B`.
   let b' : Basis (Fin (k + l)) R M := b.reindex finSumFinEquiv
-  let c' : Basis (Fin (k + l)) R M := b'.dualBasis.map (LinearEquiv.ofBijective B hB).symm
-  have hne (i : Fin k) (j : Fin l) : Fin.castAdd l i ≠ Fin.natAdd k j := by
-    simp [Fin.ext_iff]
-    omega
-  have hc' (i) : B (c' i) = b'.dualBasis i := by simp [c']
+  have := LinearMap.IsPerfPair.of_bijective B hB
+  let c' : Basis (Fin (k + l)) R M := B.leftDualBasis b'
+  have hc' (i) : B (c' i) = b'.dualBasis i := b'.ext fun j ↦ by
+    simp [c', Finsupp.single_apply, eq_comm]
   have hc (j : Fin l) : c' (Fin.natAdd k j) = c j := hB.injective <| b.ext fun x ↦ by
-    rcases x with i | i <;> simp [hc', b', hinl, hinr, hne, Finsupp.single_apply, eq_comm]
+    rcases x with i | i <;> simp [hc', b', hinl, hinr, Finsupp.single_apply, eq_comm]
   let I : Set.powersetCard (Fin (k + l)) k :=
     Set.powersetCard.ofFinEmbEquiv (Fin.castAddOrderEmb l)
-  let J : Set.powersetCard (Fin (k + l)) l :=
-    Set.powersetCard.ofFinEmbEquiv (Fin.natAddOrderEmb k)
-  have hIJ : (J : Finset (Fin (k + l)))ᶜ = I := by
-    ext x
-    obtain ⟨x, rfl⟩ := finSumFinEquiv.surjective x
-    rcases x with i | i <;> simp [I, J, hne, (hne _ _).symm, Set.powersetCard.mem_coe_iff]
+  let J : Set.powersetCard (Fin (k + l)) l := TauCeti.topBlock rfl
+  have hIJ : (J : Finset (Fin (k + l)))ᶜ = I :=
+    (congrArg Subtype.val (TauCeti.ofFinEmbEquiv_castLE_eq_compl_topBlock rfl)).symm
+  have hJi (i : Fin l) : Set.powersetCard.ofFinEmbEquiv.symm J i = Fin.natAdd k i :=
+    Fin.ext (TauCeti.val_ofFinEmbEquiv_symm_topBlock rfl i)
   have hI : b'.exteriorPower k I = ιMulti R k (b ∘ Sum.inl) := by
     simp [ιMulti_family, I, b', Function.comp_def]
   have hJ : b'.exteriorPower l J = ιMulti R l (b ∘ Sum.inr) := by
-    simp [ιMulti_family, J, b', Function.comp_def]
+    simp [ιMulti_family, hJi, b', Function.comp_def]
   have hJc : c'.exteriorPower l J = ιMulti R l c := by
-    simp [ιMulti_family, J, hc, Function.comp_def]
+    simp [ιMulti_family, hJi, hc, Function.comp_def]
   have hdisj : Disjoint (I : Finset (Fin (k + l))) J := hIJ ▸ disjoint_compl_left
   have h := hodgeStar_basis_exteriorPower B hB vol hkl b' c' hc' I J hIJ
   have hvol := wedgePairing_basis_exteriorPower vol hkl b' I J

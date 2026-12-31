@@ -9,6 +9,7 @@ public import Mathlib.Basic.Complex.Basic
 public import TauCeti.Data.Fin.Sum
 public import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.QuadraticForm
 public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.HyperbolicPair
+import TauCeti.LinearAlgebra.BilinearForm.Dual.Family
 import TauCeti.LinearAlgebra.Matrix.Dual.Basic
 import TauCeti.GroupTheory.Perm.Inversion
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
@@ -91,17 +92,18 @@ theorem isotropicBasis_inr (i : Fin r) :
 
 /-- **The dot products of the isotropic basis**: `uᵢ ⬝ᵥ vⱼ = vⱼ ⬝ᵥ uᵢ = δᵢⱼ`, and all the products
 `uᵢ ⬝ᵥ uⱼ` and `vᵢ ⬝ᵥ vⱼ` vanish. -/
+@[simp]
 theorem isotropicBasis_dotProduct (x y : Fin r ⊕ Fin r) :
     isotropicBasis r x ⬝ᵥ isotropicBasis r y = if x = y.swap then 1 else 0 := by
   rw [coe_isotropicBasis, isotropicFun_dotProduct]
 
 /-- The coordinate of a vector at `uᵢ` is its dot product with `vᵢ`, and its coordinate at `vᵢ` is
 its dot product with `uᵢ`. -/
+@[simp]
 theorem isotropicBasis_repr_apply (v : Fin (2 * r) → ℂ) (x : Fin r ⊕ Fin r) :
-    (isotropicBasis r).repr v x = isotropicBasis r x.swap ⬝ᵥ v := by
-  have h := congrArg (isotropicBasis r x.swap ⬝ᵥ ·) ((isotropicBasis r).sum_repr v)
-  simpa only [dotProduct_sum, dotProduct_smul, isotropicBasis_dotProduct, Sum.swap_inj,
-    smul_eq_mul, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq, Finset.mem_univ, ite_true] using h
+    (isotropicBasis r).repr v x = isotropicBasis r x.swap ⬝ᵥ v :=
+  (isotropicBasis r).repr_apply_eq_apply_of_dual (B := (dotProductBilin ℂ ℂ).flip)
+    (v := isotropicBasis r ∘ Sum.swap) (fun i j ↦ by simp [eq_comm]) v x
 
 /-- **The volume of the isotropic basis**: the determinant of `u₀, …, u_(r-1), v₀, …, v_(r-1)`, in
 this order, against the standard basis is `(-1) ^ (r * (r - 1) / 2) * (-I) ^ r`. -/

@@ -57,6 +57,9 @@ power.
   product, and the value of every alternating map on it, by `det A`.
 * `exteriorPower.map_ιMulti_eq_det_smul`: an endomorphism acting on a family of `n` vectors through
   a square matrix `A` multiplies its exterior product by `det A`.
+* `exteriorPower.map_ιMulti_castLE_eq_prod_smul`: an endomorphism acting on a family of vectors
+  through an upper triangular matrix multiplies the exterior product of the first `k` of them by
+  the product of the first `k` diagonal entries.
 * `AlternatingMap.map_col_eq_sum_det_submatrix`: expansion of an alternating `k`-form on the
   columns of a matrix in terms of `k × k` minors, via the standard exterior-power basis.
 
@@ -287,6 +290,29 @@ theorem map_ιMulti_eq_det_smul {A : Matrix (Fin n) (Fin n) R} {f : M →ₗ[R] 
     map n f (ιMulti R n v) = A.det • ιMulti R n v := by
   rw [map_apply_ιMulti, ← A.det_transpose, ← ιMulti_sum_smul]
   exact congrArg _ (funext h)
+
+/-- If an endomorphism `f` acts on a family `v` of `r` vectors through an upper triangular matrix
+`A`, that is `f (v j) = ∑ i, A i j • v i`, then `f` multiplies the exterior product of the first `k`
+vectors by the product of the first `k` diagonal entries of `A`. No independence of `v` is
+needed. -/
+theorem map_ιMulti_castLE_eq_prod_smul {r k : ℕ} {A : Matrix (Fin r) (Fin r) R}
+    (hA : A.IsUpperTriangular) {f : M →ₗ[R] M} {v : Fin r → M}
+    (hf : ∀ j, f (v j) = ∑ i, A i j • v i) (hk : k ≤ r) :
+    map k f (ιMulti R k fun i ↦ v (i.castLE hk)) =
+      (∏ i : Fin k, A (i.castLE hk) (i.castLE hk)) • ιMulti R k fun i ↦ v (i.castLE hk) := by
+  have hA' : (A.submatrix (Fin.castLE hk) (Fin.castLE hk)).IsUpperTriangular :=
+    fun i j hij ↦ hA hij
+  refine (map_ιMulti_eq_det_smul (A := A.submatrix (Fin.castLE hk) (Fin.castLE hk))
+    fun j ↦ ?_).trans (by simp only [Matrix.det_of_isUpperTriangular hA', Matrix.submatrix_apply])
+  rw [hf]
+  refine (Fintype.sum_of_injective _ (Fin.castLE_injective hk) _ _ (fun i hi ↦ ?_)
+    fun i ↦ rfl).symm
+  -- An index outside `Fin k` is larger than `j`.
+  have hij : j.castLE hk < i := by
+    by_contra h
+    exact hi ⟨⟨i, (Fin.le_def.1 (not_lt.1 h)).trans_lt j.isLt⟩, rfl⟩
+  have h0 : A i (j.castLE hk) = 0 := hA hij
+  rw [h0, zero_smul]
 
 /-- For a finite linearly ordered basis `b` of `M`, the induced trivialisation of the
 degree-`Module.finrank R M` exterior power sending its exterior-power basis vector to `1`. -/

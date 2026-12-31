@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.Block
+public import TauCeti.LinearAlgebra.ExteriorPower.Isotropic
 public import TauCeti.RepresentationTheory.ClassicalGroups.SpecialOrthogonal.Isotropic.Basic
 public import TauCeti.RepresentationTheory.ExteriorPower
 import TauCeti.LinearAlgebra.ExteriorPower.Basis
-import TauCeti.LinearAlgebra.ExteriorPower.Triangular
 import TauCeti.LinearAlgebra.Matrix.Triangular
 
 /-!
@@ -17,7 +16,7 @@ import TauCeti.LinearAlgebra.Matrix.Triangular
 
 Let `uᵢ, vᵢ` be the isotropic basis `TauCeti.isotropicBasis r` of `ℂ²ʳ`. This file shows that the
 wedges `u₀ ∧ ⋯ ∧ u_(k-1)`, for `k ≤ r`, and, for `1 ≤ r`, the wedge
-`u₀ ∧ ⋯ ∧ u_(r-2) ∧ v_(r-1)` are nonzero common eigenvectors of the elements of `SO(2r)` which
+`u₀ ∧ ⋯ ∧ u_(r-2) ∧ v_(r-1)` are common eigenvectors of the elements of `SO(2r)` which
 stabilize the isotropic flag `⟨u₀⟩ ⊆ ⟨u₀, u₁⟩ ⊆ ⋯ ⊆ ⟨u₀, …, u_(r-1)⟩`. Such an element `g` is
 given on the `uⱼ` by an upper triangular matrix `A`, with `g uⱼ = ∑ᵢ Aᵢⱼ uᵢ`, and its eigenvalues
 are
@@ -26,12 +25,8 @@ are
 
 For the element of `TauCeti.isotropicTorus` with parameters `t` these are `t₀ ⋯ t_(k-1)` and
 `t₀ ⋯ t_(r-2) * t_(r-1)⁻¹`. In the middle degree `k = r` they are the weights `ε₁ + ⋯ + ε_r` and
-`ε₁ + ⋯ + ε_(r-1) - ε_r`, twice the two half-spin weights.
-
-## Main definitions
-
-* `TauCeti.isotropicWedge r hk`: the wedge `u₀ ∧ ⋯ ∧ u_(k-1)`.
-* `TauCeti.isotropicWedgeFlip r`: the wedge `u₀ ∧ ⋯ ∧ u_(r-1) ∧ v_r` in `⋀ʳ⁺¹ ℂ²ʳ⁺²`.
+`ε₁ + ⋯ + ε_(r-1) - ε_r`, twice the two half-spin weights. The wedges are
+`TauCeti.isotropicWedge` and `TauCeti.isotropicWedgeFlip`, which are nonzero.
 
 ## Main results
 
@@ -50,48 +45,7 @@ open Matrix Module exteriorPower
 
 namespace TauCeti
 
-variable (r : ℕ) {k : ℕ}
-
-/-- The wedge `u₀ ∧ ⋯ ∧ u_(k-1)` of the first `k ≤ r` vectors `uᵢ` of `isotropicBasis r`. -/
-def isotropicWedge (hk : k ≤ r) : ⋀[ℂ]^k (Fin (2 * r) → ℂ) :=
-  ιMulti ℂ k fun i ↦ isotropicBasis r (.inl (i.castLE hk))
-
-/-- `isotropicWedge` is the exterior product of the first `k` vectors `uᵢ`. -/
-theorem isotropicWedge_def (hk : k ≤ r) :
-    isotropicWedge r hk = ιMulti ℂ k fun i ↦ isotropicBasis r (.inl (i.castLE hk)) :=
-  (rfl)
-
-/-- The wedge `u₀ ∧ ⋯ ∧ u_(k-1)` is nonzero. -/
-@[simp]
-theorem isotropicWedge_ne_zero (hk : k ≤ r) : isotropicWedge r hk ≠ 0 :=
-  (ιMulti_ne_zero_iff _).2 <| (isotropicBasis r).linearIndependent.comp _ <|
-    Sum.inl_injective.comp (Fin.castLE_injective hk)
-
-/-- The wedge `u₀ ∧ ⋯ ∧ u_(r-1) ∧ v_r` in the middle exterior power of `ℂ²ʳ⁺²`, obtained from
-`u₀ ∧ ⋯ ∧ u_r` by replacing the last factor with its dual vector in `isotropicBasis (r + 1)`. -/
-def isotropicWedgeFlip : ⋀[ℂ]^(r + 1) (Fin (2 * (r + 1)) → ℂ) :=
-  ιMulti ℂ (r + 1) (Fin.snoc (fun i : Fin r ↦ isotropicBasis (r + 1) (.inl i.castSucc))
-    (isotropicBasis (r + 1) (.inr (Fin.last r))))
-
-/-- `isotropicWedgeFlip` is the exterior product of the family `u₀, …, u_(r-1), v_r`. -/
-theorem isotropicWedgeFlip_def :
-    isotropicWedgeFlip r =
-      ιMulti ℂ (r + 1) (Fin.snoc (fun i : Fin r ↦ isotropicBasis (r + 1) (.inl i.castSucc))
-        (isotropicBasis (r + 1) (.inr (Fin.last r)))) :=
-  (rfl)
-
-/-- The wedge `u₀ ∧ ⋯ ∧ u_(r-1) ∧ v_r` is nonzero. -/
-@[simp]
-theorem isotropicWedgeFlip_ne_zero : isotropicWedgeFlip r ≠ 0 := by
-  let f : Fin (r + 1) → Fin (r + 1) ⊕ Fin (r + 1) :=
-    Fin.snoc (fun i ↦ .inl i.castSucc) (.inr (Fin.last r))
-  have hf : Function.Injective f :=
-    Fin.snoc_injective_iff.2 ⟨Sum.inl_injective.comp (Fin.castSucc_injective r), by simp⟩
-  have h := (isotropicBasis (r + 1)).linearIndependent.comp f hf
-  rw [Fin.comp_snoc] at h
-  exact (ιMulti_ne_zero_iff _).2 h
-
-variable {r}
+variable {r k : ℕ}
 
 /-- **The weight of `u₀ ∧ ⋯ ∧ u_(k-1)`**: if `g ∈ SO(2r)` acts on the vectors `uⱼ` by
 `g uⱼ = ∑ᵢ Aᵢⱼ uᵢ` with `A` upper triangular, then it multiplies `u₀ ∧ ⋯ ∧ u_(k-1)` by the product
