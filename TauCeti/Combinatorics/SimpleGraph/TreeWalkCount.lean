@@ -12,6 +12,7 @@ public import Mathlib.Data.Nat.ModEq
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Combinatorics.Graph.Serre.OfSimpleGraph
 import TauCeti.Combinatorics.PlanarMatching.HalfDiagram
+import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 import TauCeti.Combinatorics.SimpleGraph.Metric
 
 /-!
@@ -51,6 +52,11 @@ the open ball `G.ball v ((ℓ / 2 : ℕ) + 1 : ℕ∞)` induces an acyclic subgr
 * `SimpleGraph.adjMatrix_pow_apply_eq_treeWalkCount_of_isAcyclic`: adjacency-matrix power equality
   `(G.adjMatrix α ^ ℓ) v v = (treeWalkCount d ℓ 0 : α)` over any semiring `α` under regularity and
   local acyclicity.
+* `SimpleGraph.card_mul_treeWalkCount_le_trace_adjMatrix_pow`,
+  `SimpleGraph.IsRegularOfDegree.trace_adjMatrix_pow_le`: for a finite graph on `N` vertices,
+  `N t ≤ tr (A ^ ℓ)` with `t = treeWalkCount d ℓ 0` when the minimum degree is at least `d`, and
+  `tr (A ^ ℓ) ≤ N t + b d ^ ℓ` when the graph is `d`-regular and `b` is the number of vertices `v`
+  such that `G.ball v ((ℓ / 2 : ℕ) + 1 : ℕ∞)` does not induce an acyclic subgraph.
 
 ## References
 
@@ -525,6 +531,36 @@ theorem adjMatrix_pow_apply_eq_treeWalkCount_of_isAcyclic {α : Type*} [Semiring
     (G.adjMatrix α ^ ℓ) v v = (treeWalkCount d ℓ 0 : α) := by
   rw [G.adjMatrix_pow_apply_eq_card_walk ℓ v v]
   exact congrArg Nat.cast (G.card_walk_eq_treeWalkCount_of_isAcyclic hd v ℓ hAcyc)
+
+/-- In a finite simple graph of minimum degree at least `d`, the trace of the `ℓ`-th power of the
+adjacency matrix over an ordered semiring is at least `treeWalkCount d ℓ 0` times the number of
+vertices. -/
+theorem card_mul_treeWalkCount_le_trace_adjMatrix_pow {α : Type*} [Semiring α] [PartialOrder α]
+    [IsOrderedRing α] {d : ℕ} (hd : ∀ w, d ≤ G.degree w) (ℓ : ℕ) :
+    (Fintype.card V * treeWalkCount d ℓ 0 : α) ≤ (G.adjMatrix α ^ ℓ).trace := by
+  rw [Matrix.trace, ← nsmul_eq_mul, ← card_univ, ← sum_const]
+  exact sum_le_sum fun v _ ↦ G.treeWalkCount_le_adjMatrix_pow_apply hd v ℓ
+
+variable {G} in
+/-- In a finite `d`-regular graph, the trace of the `ℓ`-th power of the adjacency matrix over an
+ordered semiring exceeds `treeWalkCount d ℓ 0` times the number of vertices by at most `d ^ ℓ` for
+each vertex `v` such that `G.ball v ((ℓ / 2 : ℕ) + 1 : ℕ∞)` does not induce an acyclic subgraph. -/
+theorem IsRegularOfDegree.trace_adjMatrix_pow_le {α : Type*} [Semiring α] [PartialOrder α]
+    [IsOrderedRing α] {d : ℕ} (hd : G.IsRegularOfDegree d) (ℓ : ℕ) :
+    (G.adjMatrix α ^ ℓ).trace ≤ Fintype.card V * treeWalkCount d ℓ 0 +
+      {v | ¬(G.induce (G.ball v ((ℓ / 2 : ℕ) + 1))).IsAcyclic}.ncard * (d : α) ^ ℓ := by
+  classical
+  have key (v : V) : (G.adjMatrix α ^ ℓ) v v ≤ treeWalkCount d ℓ 0 +
+      if ¬(G.induce (G.ball v ((ℓ / 2 : ℕ) + 1))).IsAcyclic then (d : α) ^ ℓ else 0 := by
+    by_cases h : (G.induce (G.ball v ((ℓ / 2 : ℕ) + 1))).IsAcyclic
+    · rw [ite_eq_right (not_not.2 h), add_zero,
+        G.adjMatrix_pow_apply_eq_treeWalkCount_of_isAcyclic hd v ℓ h]
+    · rw [ite_eq_left h]
+      exact (G.adjMatrix_pow_apply_le (fun w ↦ (hd w).le) ℓ v v).trans
+        (le_add_of_nonneg_left (Nat.cast_nonneg _))
+  refine (sum_le_sum fun v _ ↦ key v).trans_eq ?_
+  rw [sum_add_distrib, sum_const, card_univ, nsmul_eq_mul, ← sum_filter, sum_const, nsmul_eq_mul,
+    Set.ncard_eq_toFinset_card', Set.toFinset_ofPred]
 
 end Fintype
 

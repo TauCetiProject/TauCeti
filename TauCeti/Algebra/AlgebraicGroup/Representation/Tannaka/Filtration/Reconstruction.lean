@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors, Richard Eager
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Functor
-public import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.Filtration
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.LeviDecomposition.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.Filtration.Graded
+import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.Grading
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Unipotent
 
 /-!
@@ -45,6 +47,10 @@ for a fixed `A`.
 * `BialgHom.parabolicFunctorIsoFilteredTensorAutFunctor`,
   `BialgHom.leviFunctorIsoGradedTensorAutFunctor` and
   `BialgHom.unipotentFunctorIsoTrivialOnGradedTensorAutFunctor`: the isomorphisms of group functors.
+* `BialgHom.coe_filteredToGradedTensorAut_of_eq_fgPointTensorIsoHom`: over any commutative
+  semiring, the graded action of a parabolic point is the action of its limit.
+* `BialgHom.filteredToGradedTensorAut_parabolicEquivFilteredTensorAut`: for `H` flat over
+  a noetherian ring, passing to the associated graded corresponds to the limit in the Levi.
 
 ## References
 
@@ -61,6 +67,22 @@ open CategoryTheory TauCeti TauCeti.Cocharacter TauCeti.Tannaka
 namespace BialgHom
 
 universe u v
+
+/-- Over a commutative semiring, if a parabolic point acts by a given filtered tensor
+automorphism, its limit acts by the associated graded automorphism. -/
+theorem coe_filteredToGradedTensorAut_of_eq_fgPointTensorIsoHom
+    {R : Type u} [CommSemiring R] {H : Type v} [Semiring H] [HopfAlgebra R H]
+    (l : H →ₐc[R] LaurentPolynomial R) {A : Type u} [CommSemiring A] [Algebra R A]
+    (g : parabolic A l) {η : l.filteredTensorAut A} (hη : η.val = fgPointTensorIsoHom R H A g) :
+    (l.filteredToGradedTensorAut A η).val = fgPointTensorIsoHom R H A (limit A l g) := by
+  -- On a vector of weight `a` both sides are the component of weight `a` of its image under `g`.
+  refine scalarExtensionComponent_ext R H A _ _ fun M ↦
+    l.linearMap_ext_of_baseChange_cocharacterWeightSpace fun a x hx ↦ ?_
+  have hx' := Submodule.baseChange_mono A (l.cocharacterWeightSpace_le_weightFiltration M le_rfl) hx
+  rw [l.scalarExtensionComponent_filteredToGradedTensorAut_of_mem _ M hx]
+  simp only [hη, scalarExtensionComponent_fgPointTensorIsoHom]
+  rw [l.baseChange_cocharacterWeightProj_endOfPoint g hx',
+    l.baseChange_cocharacterWeightProj_of_mem hx]
 
 section Points
 
@@ -192,6 +214,18 @@ group of tensor automorphisms of the fibre functor that are trivial on graded pi
 noncomputable abbrev unipotentEquivTrivialOnGradedTensorAut (A : Type u) [CommRing A]
     [Algebra k A] : unipotent A l ≃* l.trivialOnGradedTensorAut A :=
   subgroupEquivOfComapEq (l.comap_fgPointTensorIsoHom_trivialOnGradedTensorAut_of_flat A)
+
+/-- Under reconstruction, passing to the associated graded takes a parabolic point to
+its Levi limit. -/
+@[simp]
+theorem filteredToGradedTensorAut_parabolicEquivFilteredTensorAut
+    (A : Type u) [CommSemiring A] [Algebra k A] (g : parabolic A l) :
+    l.filteredToGradedTensorAut A (l.parabolicEquivFilteredTensorAut A g) =
+      l.leviEquivGradedTensorAut A (limitToLevi A l g) := by
+  apply Subtype.ext
+  rw [coe_subgroupEquivOfComapEq_apply, ← fgPointTensorIsoHom_apply, coe_limitToLevi_apply]
+  apply l.coe_filteredToGradedTensorAut_of_eq_fgPointTensorIsoHom g
+  rw [coe_subgroupEquivOfComapEq_apply, fgPointTensorIsoHom_apply]
 
 end Reconstruction
 

@@ -210,7 +210,6 @@ theorem exists_forall_ge_exists_rightInverse_jetOperator_cappedEndGluing_w1p
           (ConformalSobolev.areaMeasure cappedDomain cappedCylindricalWeight) M').comp
             (ConformalSobolev.W1p V cappedDomain cappedCylindricalWeight p).subtypeL).comp
               Q = ContinuousLinearMap.id ℝ _ ∧ ‖Q‖ ≤ C := by
-  obtain ⟨τ, -, hτ⟩ := exists_forall_norm_transferCoeff_cappedBandChart_endCutoff_le (V := V)
   have ha := cappedBandChart.isLpScale_areaScale
     hasBoundedGeometry_cappedCylindricalWeight.isWeight
     (zero_lt_one.trans_le Fact.out).ne' hpt
@@ -220,7 +219,6 @@ theorem exists_forall_ge_exists_rightInverse_jetOperator_cappedEndGluing_w1p
     (fun x ↦ by rw [coe_cappedFarEndTransferW1p, ConformalBandChart.areaTransfer_apply,
       ConformalBandChart.areaLpEquiv_def])
     (memLp_areaTransferCoeff_cappedBandChart_endCutoff hp le_rfl)
-    (fun ζ ↦ (norm_areaTransferCoeff_cappedBandChart_le hp _ ζ).trans (hτ 1 le_rfl ζ))
     (fun _ hζ ↦ areaTransferCoeff_cappedBandChart_endCutoff_of_add_one_le hζ) hM hN
     (by simpa only [cappedBandChart_chart] using hMG) hNG hQ₁ hQ₂ B
 
