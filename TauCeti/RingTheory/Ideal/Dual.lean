@@ -40,6 +40,28 @@ namespace Ideal
 
 variable {R : Type*} [CommSemiring R] (I : Ideal R) {x : R}
 
+/-- Multiplication by a scalar, regarded as a linear form on the ideal. -/
+def dualMul : R →ₗ[R] Module.Dual R I :=
+  LinearMap.toSpanSingleton R _ I.subtype
+
+theorem dualMul_eq (r : R) : I.dualMul r = r • I.subtype :=
+  LinearMap.toSpanSingleton_apply _ _ _ _
+
+@[simp]
+theorem dualMul_apply (r : R) (j : I) : I.dualMul r j = r * (j : R) := by
+  simp [dualMul_eq]
+
+@[simp]
+theorem dualMul_one : I.dualMul 1 = I.subtype := by
+  simp [dualMul_eq]
+
+/-- Multiplication on an ideal containing a regular element detects scalars. -/
+theorem dualMul_injective_of_isRegular (hx : x ∈ I) (hr : IsRegular x) :
+    Function.Injective I.dualMul := by
+  intro r z h
+  apply hr.right
+  simpa only [dualMul_apply] using LinearMap.congr_fun h ⟨x, hx⟩
+
 variable {N : Type*} [AddCommMonoid N] [Module R N]
 
 /-- For a linear map on an ideal, scaling its value at `j` by `x` gives the same result

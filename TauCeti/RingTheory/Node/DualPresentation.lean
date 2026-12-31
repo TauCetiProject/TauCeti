@@ -62,29 +62,6 @@ local notation "d" => (coordY γ δ s t - algebraMap A R t)
 local notation "cJ" => (Subtype.mk c (coordX_sub_mem_sectionIdeal γ δ s t) : J)
 local notation "dJ" => (Subtype.mk d (coordY_sub_mem_sectionIdeal γ δ s t) : J)
 
-/-- Multiplication on the section ideal, regarded as an element of its dual. -/
-def sectionDualMul : R →ₗ[R] Module.Dual R J :=
-  LinearMap.toSpanSingleton R (Module.Dual R J) (J).subtype
-
-theorem sectionDualMul_eq (r : R) : sectionDualMul γ δ s t r = r • (J).subtype :=
-  LinearMap.toSpanSingleton_apply _ _ _ _
-
-@[simp]
-theorem sectionDualMul_apply (r : R) (j : J) :
-    sectionDualMul γ δ s t r j = r * (j : R) := by
-  simp [sectionDualMul_eq]
-
-@[simp]
-theorem sectionDualMul_one : sectionDualMul γ δ s t 1 = (J).subtype := by
-  simp [sectionDualMul_eq]
-
-/-- Multiplication on the ideal detects elements of the node ring. -/
-theorem sectionDualMul_injective : Function.Injective (sectionDualMul γ δ s t) := by
-  intro r z h
-  apply (isRegular_coordY_sub γ δ s t).right
-  simpa only [sectionDualMul_apply] using
-    LinearMap.congr_fun h dJ
-
 /-- Knudsen's second generator of `Hom_R(J,R)`, multiplication by `b/d` on `J`. -/
 def sectionDualGenerator : Module.Dual R J :=
   LinearMap.codRestrictOfInjective (b • (J).subtype) (LinearMap.mulLeft R d)

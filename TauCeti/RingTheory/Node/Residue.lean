@@ -108,22 +108,22 @@ theorem sectionDualCorrection_mul (r z : R) :
 /-- Multiplying the dual generator by a node-ring element contributes a multiplication
 map and scales the remaining generator by the value on the section. -/
 theorem smul_sectionDualGenerator (z : R) :
-    z • ε = sectionDualMul γ δ s t (K z) + ev z • ε := by
+    z • ε = (J).dualMul (K z) + ev z • ε := by
   ext j
   have h := (J).smul_linearMap_apply (ε) (sectionIdealProjection γ δ s t z).property j
   simp only [smul_eq_mul, Subtype.coe_eta] at h
   rw [coe_sectionIdealProjection, sub_mul] at h
-  simp only [LinearMap.smul_apply, LinearMap.add_apply, sectionDualMul_apply, smul_eq_mul,
+  simp only [LinearMap.smul_apply, LinearMap.add_apply, Ideal.dualMul_apply, smul_eq_mul,
     Algebra.smul_def, sectionDualCorrection_apply]
   rw [mul_comm (ε _), ← h, sub_add_cancel]
 
 /-! ### Normal coordinates over the coefficient ring -/
 
 private def ofCoords : R × A →ₗ[A] D :=
-  ((sectionDualMul γ δ s t).restrictScalars A).coprod (LinearMap.toSpanSingleton A D (ε))
+  ((J).dualMul.restrictScalars A).coprod (LinearMap.toSpanSingleton A D (ε))
 
 private theorem ofCoords_apply (p : R × A) :
-    ofCoords γ δ s t p = sectionDualMul γ δ s t p.1 + p.2 • ε := by
+    ofCoords γ δ s t p = (J).dualMul p.1 + p.2 • ε := by
   simp [ofCoords]
 
 private theorem ofCoords_surjective : Function.Surjective (ofCoords γ δ s t) := by
@@ -132,7 +132,7 @@ private theorem ofCoords_surjective : Function.Surjective (ofCoords γ δ s t) :
   refine ⟨(z 0 - K (z 1), -ev (z 1)), ?_⟩
   rw [sectionDualPresentation_def, smul_sectionDualGenerator, ofCoords_apply]
   ext j
-  simp only [map_sub, LinearMap.add_apply, LinearMap.sub_apply, sectionDualMul_apply,
+  simp only [map_sub, LinearMap.add_apply, LinearMap.sub_apply, Ideal.dualMul_apply,
     LinearMap.smul_apply, Submodule.subtype_apply, smul_eq_mul, Algebra.smul_def, map_neg, neg_mul]
   abel
 
@@ -149,7 +149,9 @@ private theorem ofCoords_injective : Function.Injective (ofCoords γ δ s t) := 
   have hα : α = 0 := by
     simpa [hj'] using (mem_sectionIdeal_iff γ δ s t).mp j.property
   subst α
-  exact Prod.ext (sectionDualMul_injective γ δ s t (by simpa [ofCoords_apply] using h)) rfl
+  have hinj := (J).dualMul_injective_of_isRegular (coordY_sub_mem_sectionIdeal γ δ s t)
+    (isRegular_coordY_sub γ δ s t)
+  exact Prod.ext (hinj (by simpa [ofCoords_apply] using h)) rfl
 
 /-- The unique normal coordinates of a form on the section ideal. The first coordinate
 multiplies the inclusion and the second is the coefficient of Knudsen's generator. -/
@@ -160,7 +162,7 @@ def sectionDualEquiv : D ≃ₗ[A] R × A :=
 local notation "E" => sectionDualEquiv γ δ s t
 
 theorem sectionDualEquiv_symm_apply (p : R × A) :
-    (E).symm p = sectionDualMul γ δ s t p.1 + p.2 • ε :=
+    (E).symm p = (J).dualMul p.1 + p.2 • ε :=
   ofCoords_apply γ δ s t p
 
 @[simp]
@@ -175,8 +177,8 @@ theorem sectionDualEquiv_eq_iff (h : D) (p : R × A) :
   simp only [sectionDualEquiv_symm_apply_apply]
 
 @[simp]
-theorem sectionDualEquiv_sectionDualMul (r : R) :
-    E (sectionDualMul γ δ s t r) = (r, 0) := by
+theorem sectionDualEquiv_dualMul (r : R) :
+    E ((J).dualMul r) = (r, 0) := by
   simp [sectionDualEquiv_eq_iff]
 
 @[simp]
@@ -220,7 +222,7 @@ theorem sectionDualResidue_sectionDualGenerator : ρ (ε) = 1 := by
   simp [sectionDualResidue_apply]
 
 @[simp]
-theorem sectionDualResidue_sectionDualMul (r : R) : ρ (sectionDualMul γ δ s t r) = 0 := by
+theorem sectionDualResidue_dualMul (r : R) : ρ ((J).dualMul r) = 0 := by
   simp [sectionDualResidue_apply]
 
 @[simp]
@@ -242,10 +244,10 @@ theorem sectionDualResidue_sectionDualPresentation (z : Fin 2 → R) :
 /-- The residue is characterized by vanishing on multiplication maps and taking
 Knudsen's generator to one. -/
 theorem eq_sectionDualResidue_iff (f : D →ₗ[A] A) :
-    f = ρ ↔ (∀ r, f (sectionDualMul γ δ s t r) = 0) ∧ f (ε) = 1 := by
+    f = ρ ↔ (∀ r, f ((J).dualMul r) = 0) ∧ f (ε) = 1 := by
   constructor
   · rintro rfl
-    exact ⟨sectionDualResidue_sectionDualMul γ δ s t,
+    exact ⟨sectionDualResidue_dualMul γ δ s t,
       sectionDualResidue_sectionDualGenerator γ δ s t⟩
   · rintro ⟨hm, hε⟩
     ext h
@@ -257,9 +259,9 @@ theorem sectionDualResidue_surjective : Function.Surjective (ρ) :=
   fun α ↦ ⟨α • ε, by simp⟩
 
 /-- The forms of residue zero are exactly the multiplication maps. -/
-theorem exact_sectionDualMul_sectionDualResidue :
-    Function.Exact ((sectionDualMul γ δ s t).restrictScalars A) (ρ) := by
-  have hm : (sectionDualMul γ δ s t).restrictScalars A =
+theorem exact_dualMul_sectionDualResidue :
+    Function.Exact ((J).dualMul.restrictScalars A) (ρ) := by
+  have hm : (J).dualMul.restrictScalars A =
       (E).symm.toLinearMap ∘ₗ LinearMap.inl A R A := by
     refine LinearMap.ext fun r ↦ ?_
     simp [LinearEquiv.eq_symm_apply]
@@ -278,14 +280,14 @@ theorem not_exists_sectionDualResidue_rightInverse_smul [Nontrivial A] :
 
 /-! ### The actual quotient by multiplication maps -/
 
-local notation "Q" => D ⧸ LinearMap.range (sectionDualMul γ δ s t)
+local notation "Q" => D ⧸ LinearMap.range (Ideal.dualMul J)
 
 /-- The residue line of the polynomial section, trivialized by the dual generator. -/
 def sectionDualResidueEquiv : Q ≃ₗ[A] A :=
-  (Submodule.Quotient.restrictScalarsEquiv A (LinearMap.range (sectionDualMul γ δ s t))).symm.trans
+  (Submodule.Quotient.restrictScalarsEquiv A (LinearMap.range (J).dualMul)).symm.trans
     ((Submodule.quotEquivOfEq _ _
-      (LinearMap.range_restrictScalars (sectionDualMul γ δ s t)).symm).trans
-      ((exact_sectionDualMul_sectionDualResidue γ δ s t).linearEquivOfSurjective
+      (LinearMap.range_restrictScalars (J).dualMul).symm).trans
+      ((exact_dualMul_sectionDualResidue γ δ s t).linearEquivOfSurjective
         (sectionDualResidue_surjective γ δ s t)))
 
 @[simp]
@@ -294,7 +296,7 @@ theorem sectionDualResidueEquiv_mk (h : D) :
   rw [sectionDualResidueEquiv, LinearEquiv.trans_apply,
     Submodule.Quotient.restrictScalarsEquiv_symm_mk, LinearEquiv.trans_apply,
     Submodule.quotEquivOfEq_mk, ← LinearEquiv.eq_symm_apply]
-  exact ((exact_sectionDualMul_sectionDualResidue γ δ s t).linearEquivOfSurjective_symm_apply
+  exact ((exact_dualMul_sectionDualResidue γ δ s t).linearEquivOfSurjective_symm_apply
     (sectionDualResidue_surjective γ δ s t) h).symm
 
 @[simp]
