@@ -27,7 +27,8 @@ operations on the function `f`.
 * `TauCeti.frameDeriv_clm_comp`, `TauCeti.frameDerivWord_clm_comp`: derivatives commute with
   postcomposition with a continuous linear map.
 * `TauCeti.frameDeriv_const_smul`, `TauCeti.frameDerivWord_const_smul`: derivatives commute with
-  multiplication by a constant.
+  multiplication by a constant; `TauCeti.frameDeriv_const_smul_field` needs no differentiability
+  for a scalar from a division semiring.
 * `TauCeti.tsupport_frameDerivWord_subset`: iterated derivatives do not enlarge supports.
 -/
 
@@ -142,6 +143,16 @@ theorem frameDeriv_const_smul {R : Type*} [Monoid R] [DistribMulAction R F] [SMu
   have h (g : M → F) : ⇑(c • ContinuousLinearMap.id 𝕜 F) ∘ g = c • g := funext fun x ↦ by
     rw [comp_apply, smul_apply, ContinuousLinearMap.id_apply, Pi.smul_apply]
   rw [← h, frameDeriv_clm_comp V j _ hf, h]
+
+/-- A version of `TauCeti.frameDeriv_const_smul` without differentiability hypothesis, for a scalar
+in a division semiring such as the base field: the derivative along a vector field commutes with
+multiplication by any constant. -/
+theorem frameDeriv_const_smul_field {R : Type*} [DivisionSemiring R] [Module R F]
+    [SMulCommClass 𝕜 R F] [ContinuousConstSMul R F] (V : ι → Π x : M, TangentSpace I x) (j : ι)
+    (c : R) (f : M → F) :
+    frameDeriv I V j (c • f) = c • frameDeriv I V j f :=
+  funext fun x ↦ by
+    rw [Pi.smul_apply, frameDeriv_apply, frameDeriv_apply, mvfderiv_const_smul_field, smul_apply]
 
 section Word
 
