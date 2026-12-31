@@ -14,8 +14,9 @@ import TauCeti.GroupTheory.GroupAction.Quotient.Basic
 
 For any subgroup `S ≤ G`, identify the coinvariant carrier of `Ind_S^G A` with the
 finitely supported functions `G ⧸ S →₀ A`. The coordinate at `g⁻¹S` is the right-coset
-coordinate at `Sg` in `Representation.IndV.ofCosetFinsupp`. This convention matters
-because Mathlib's induced action sends `⟦h ⊗ a⟧` to `⟦h g⁻¹ ⊗ a⟧`.
+coordinate at `Sg` in `Representation.IndV.ofCosetFinsupp`. The formula
+`Rep.indLeftCosetCoinvariantEquiv_apply_eq_retract` reads it by translating and retracting.
+This convention matters because Mathlib's induced action sends `⟦h ⊗ a⟧` to `⟦h g⁻¹ ⊗ a⟧`.
 
 The action formula expresses the usual permutation of left cosets with a correction
 by the subgroup action. The generator and inverse-single formulas identify the
@@ -51,8 +52,8 @@ variable {k : Type u} {G : Type v} [CommRing k] [Group G]
 variable {S : Subgroup G}
 
 /-- The free left-coset model of induction, relabelling the direct sum over right cosets
-by `Sg ↦ g⁻¹S`. -/
-noncomputable def indLeftCosetCoinvariantEquiv (A : Rep.{max w u} k S) :
+by `Sg ↦ g⁻¹S`. The carrier of `A` may live in any universe. -/
+noncomputable def indLeftCosetCoinvariantEquiv (A : Rep.{w} k S) :
     ind S.subtype A ≃ₗ[k] (G ⧸ S →₀ A) :=
   let e := Equiv.cast (congrArg (fun H : Subgroup G ↦ Quotient (rightRel H)) S.range_subtype)
   -- Keep the proof at `Function.Bijective` so both `ofBijective` evaluation lemmas match.
@@ -62,29 +63,22 @@ noncomputable def indLeftCosetCoinvariantEquiv (A : Rep.{max w u} k S) :
         Representation.IndV.ofCosetFinsupp_surjective S.subtype A.ρ⟩)).symm.trans
     (Finsupp.domLCongr (e.trans (quotientRightRelEquivQuotientLeftRel S)))
 
-/-- Replacing the range of the subgroup inclusion by the subgroup preserves `Quotient.out`. -/
-private theorem out_cast_rightRel {T : Subgroup G} (h : T = S) (q : Quotient (rightRel S)) :
-    ((Equiv.cast (congrArg (fun H : Subgroup G ↦ Quotient (rightRel H)) h)).symm q).out =
-      q.out := by
-  subst T
-  rfl
-
-/-- Read a coordinate by translating its representative to the identity and retracting. -/
-private theorem indLeftCosetCoinvariantEquiv_apply_eq_retract (A : Rep.{max w u} k S)
+/-- To read the coordinate of `x` at `g⁻¹S`, translate `x` by the chosen representative of
+the right coset `Sg` and retract to `A`. This is for explicit rewriting so that `simp` keeps
+arbitrary vectors in left-coset coordinates. -/
+theorem indLeftCosetCoinvariantEquiv_apply_eq_retract (A : Rep.{w} k S)
     (x : ind S.subtype A) (q : G ⧸ S) :
     indLeftCosetCoinvariantEquiv A x q =
       Representation.IndV.retract S.subtype_injective A.ρ
         (Representation.ind S.subtype A.ρ
           ((quotientRightRelEquivQuotientLeftRel S).symm q).out x) := by
-  rw [indLeftCosetCoinvariantEquiv, LinearEquiv.trans_apply, Finsupp.domLCongr_apply,
-    Finsupp.domCongr_apply, Finsupp.equivMapDomain_apply,
-    ← Representation.IndV.retract_ind_ofCosetFinsupp S.subtype_injective A.ρ,
-    LinearEquiv.apply_ofBijective_symm_apply, Equiv.symm_trans_apply,
-    out_cast_rightRel S.range_subtype]
+  obtain ⟨v, rfl⟩ := Representation.IndV.ofCosetFinsupp_surjective S.subtype A.ρ x
+  rw [← out_cast_rightRel S.range_subtype, Representation.IndV.retract_ind_ofCosetFinsupp]
+  simp [indLeftCosetCoinvariantEquiv]
 
 /-- The induced action permutes left cosets by `g⁻¹` and applies the corresponding
 subgroup correction to each value. -/
-theorem indLeftCosetCoinvariantEquiv_ρ_apply (A : Rep.{max w u} k S) (g : G)
+theorem indLeftCosetCoinvariantEquiv_ρ_apply (A : Rep.{w} k S) (g : G)
     (x : ind S.subtype A) (q : G ⧸ S) :
     indLeftCosetCoinvariantEquiv A ((ind S.subtype A).ρ g x) q =
       A.ρ (rightCosetFactor (S := S)
@@ -97,7 +91,7 @@ theorem indLeftCosetCoinvariantEquiv_ρ_apply (A : Rep.{max w u} k S) (g : G)
     Subgroup.coe_subtype, rightCosetFactor_mul_out, map_mul, mul_apply_eq_comp]
 
 /-- Induced intertwiners act on the values of the free left-coset model. -/
-theorem indLeftCosetCoinvariantEquiv_indMap {A B : Rep.{max w u} k S} (f : A ⟶ B)
+theorem indLeftCosetCoinvariantEquiv_indMap {A B : Rep.{w} k S} (f : A ⟶ B)
     (x : ind S.subtype A) (q : G ⧸ S) :
     indLeftCosetCoinvariantEquiv B ((indMap S.subtype f).hom x) q =
       f.hom (indLeftCosetCoinvariantEquiv A x q) := by
@@ -107,21 +101,19 @@ theorem indLeftCosetCoinvariantEquiv_indMap {A B : Rep.{max w u} k S} (f : A ⟶
 -- Normalize the induced carrier in the statement so simp can match it after reducing `Rep.ind`.
 /-- The inverse left-coset model sends a single vector to its chosen coinvariant generator. -/
 @[simp]
-theorem indLeftCosetCoinvariantEquiv_symm_single (A : Rep.{max w u} k S)
+theorem indLeftCosetCoinvariantEquiv_symm_single (A : Rep.{w} k S)
     (q : G ⧸ S) (a : A) :
     (dsimp% only ((indLeftCosetCoinvariantEquiv A).symm (Finsupp.single q a))) =
       Representation.IndV.mk S.subtype A.ρ
         ((quotientRightRelEquivQuotientLeftRel S).symm q).out a := by
-  rw [indLeftCosetCoinvariantEquiv, LinearEquiv.symm_trans_apply, LinearEquiv.symm_symm,
-    Finsupp.domLCongr_symm, Finsupp.domLCongr_single, LinearEquiv.ofBijective_apply,
-    Representation.IndV.ofCosetFinsupp_single, Equiv.symm_trans_apply,
-    out_cast_rightRel S.range_subtype]
+  rw [← out_cast_rightRel S.range_subtype]
+  simp [indLeftCosetCoinvariantEquiv, Representation.IndV.ofCosetFinsupp_single]
 
 -- Normalize the induced carrier and generator so simp can match them in importing modules.
 /-- An arbitrary coinvariant generator becomes a single vector at `g⁻¹S`; its value is corrected
 by the inverse of the right-coset factor of `g`. -/
 @[simp]
-theorem indLeftCosetCoinvariantEquiv_mk (A : Rep.{max w u} k S) (g : G) (a : A) :
+theorem indLeftCosetCoinvariantEquiv_mk (A : Rep.{w} k S) (g : G) (a : A) :
     (dsimp% only [Representation.IndV.mk, LinearMap.comp_apply, TensorProduct.mk_apply]
       (indLeftCosetCoinvariantEquiv A (Representation.IndV.mk S.subtype A.ρ g a))) =
       Finsupp.single ((g⁻¹ : G) : G ⧸ S) (A.ρ (rightCosetFactor (S := S) g)⁻¹ a) := by
@@ -133,7 +125,7 @@ theorem indLeftCosetCoinvariantEquiv_mk (A : Rep.{max w u} k S) (g : G) (a : A) 
 
 -- This comparison is not a simp rule: computations should stay in the left-coset model.
 /-- At finite index, the coordinate at a left coset is the product coordinate at its inverse. -/
-theorem indLeftCosetCoinvariantEquiv_apply [S.FiniteIndex] (A : Rep.{max w u} k S)
+theorem indLeftCosetCoinvariantEquiv_apply [S.FiniteIndex] (A : Rep.{w} k S)
     (x : ind S.subtype A) (q : G ⧸ S) :
     indLeftCosetCoinvariantEquiv A x q =
       Representation.indVEquivPi A.ρ x ((quotientRightRelEquivQuotientLeftRel S).symm q) := by
