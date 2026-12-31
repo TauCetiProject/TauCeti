@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Sites.LocallyBijective
 public import TauCeti.CategoryTheory.CosetPresheaf
+import TauCeti.Algebra.Category.Grp.Ulift
 import TauCeti.CategoryTheory.Sites.EpiMono
 import TauCeti.CategoryTheory.Sites.LocallyBijective
 import TauCeti.CategoryTheory.Sites.Whiskering
@@ -288,12 +289,6 @@ theorem π_app_eq_iff_equalizerSieve_mem (X : Cᵒᵖ) (g g' : G.obj X) :
   exact Presheaf.app_eq_iff_equalizerSieve_mem J (toSheafify J (cosetPresheaf i))
     ((cosetSheaf.{w'} J i).isSheaf_obj_comp (forget (Type (max w w')))).isSeparated _ _
 
-private lemma exists_ulift_map_eq_iff {A B : GrpCat.{w}} (φ : A ⟶ B) (b : B) :
-    (∃ a : ULift.{w'} A, GrpCat.uliftFunctor.map φ a = ULift.up.{w'} b) ↔
-      b ∈ φ.hom.range :=
-  ⟨fun ⟨a, ha⟩ ↦ ⟨a.down, congrArg ULift.down ha⟩,
-    fun ⟨a, ha⟩ ↦ ⟨⟨a⟩, congrArg ULift.up ha⟩⟩
-
 /-- Two classes coincide exactly when their difference locally lifts along the
 universe-lifted group morphism. -/
 theorem π_app_eq_iff_imageSieve_mem (X : Cᵒᵖ) (g g' : G.obj X) :
@@ -309,7 +304,8 @@ theorem π_app_eq_iff_imageSieve_mem (X : Cᵒᵖ) (g g' : G.obj X) :
   -- Rewriting must see through the underlying type of the lifted group to ULift.
   erw [Presheaf.imageSieve_apply, Functor.whiskerRight_app, Functor.comp_map]
   -- The lifted restriction map sends an up to the up of the restricted section.
-  refine Iff.trans ?_ (exists_ulift_map_eq_iff.{w', w} (i.app (op Y)) (G.map f.op (g⁻¹ * g'))).symm
+  refine Iff.trans ?_
+    (GrpCat.exists_ulift_map_eq_iff.{w, w'} (i.app (op Y)) (G.map f.op (g⁻¹ * g'))).symm
   rw [map_mul, map_inv]
 
 /-- **Fibres of the projection, when the cosets are separated.** If the coset presheaf is

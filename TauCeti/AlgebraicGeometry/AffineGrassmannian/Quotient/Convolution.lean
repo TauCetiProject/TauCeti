@@ -105,6 +105,15 @@ theorem convolutionGrassmannian_map_mk {A B : (CommAlgCat.{u} k)ᵒᵖᵒᵖ} (f
     (twistedProductProjection (positiveLoopToLoopSheaf k H)
       (positiveLoopGrassmannianAction k H)).hom f p).symm
 
+private lemma positiveLoopGrassmannianAction_smul {A : (CommAlgCat.{u} k)ᵒᵖᵒᵖ}
+    (h : (positiveLoopGroupSheaf k H).obj.obj A)
+    (x : (positiveLoopGrassmannianAction k H).sheaf.obj.obj A) :
+    h • x = (positiveLoopToLoop k H).app A.unop.unop h.down •
+      (show (loopGrassmannian k H).obj.obj A from x) :=
+  (compHomFunctor_obj_smul (positiveLoopToLoopSheaf k H) (loopGrassmannianAction k H) h x).trans
+    (ULift.smul_def (ULift.up.{u + 1} ((positiveLoopToLoop k H).app A.unop.unop h.down))
+      (show (loopGrassmannian k H).obj.obj A from x))
+
 /-- Two representatives determine the same section precisely when they differ by a positive
 loop, acting on the right on the first entry and inversely on the second. -/
 theorem convolutionGrassmannianMk_eq_iff (A : (CommAlgCat.{u} k)ᵒᵖᵒᵖ)
@@ -117,8 +126,10 @@ theorem convolutionGrassmannianMk_eq_iff (A : (CommAlgCat.{u} k)ᵒᵖᵒᵖ)
     (positiveLoopGrassmannianAction k H)
     (fun _ _ _ e ↦ ULift.ext (positiveLoopToLoop_app_injective k H _ (congrArg ULift.down e))) A
     (ULift.up g) (ULift.up g') x x').trans
-      ⟨fun ⟨h, hg, hx⟩ ↦ ⟨h.down, congrArg ULift.down hg, hx⟩,
-        fun ⟨h, hg, hx⟩ ↦ ⟨ULift.up h, congrArg ULift.up hg, hx⟩⟩
+      ⟨fun ⟨h, hg, hx⟩ ↦ ⟨h.down, congrArg ULift.down hg,
+        (positiveLoopGrassmannianAction_smul k H h x').symm.trans hx⟩,
+        fun ⟨h, hg, hx⟩ ↦ ⟨ULift.up h, congrArg ULift.up hg,
+          (positiveLoopGrassmannianAction_smul k H (ULift.up h) x').trans hx⟩⟩
 
 /-- Recover a twisted pair from its two positions when the first position lifts to `g`. -/
 @[simp]
@@ -203,11 +214,19 @@ variable {F : Sheaf (CommAlgCat.fpqcTopology k) (Type (max (u + 1) v))}
     φ.app A (ULift.up (g * (positiveLoopToLoop k H).app A.unop.unop h), x) =
       φ.app A (ULift.up g, (positiveLoopToLoop k H).app A.unop.unop h • x))
 
+include hφ in
+private lemma convolution_balanced (A : (CommAlgCat.{u} k)ᵒᵖᵒᵖ)
+    (g : (loopGroupSheaf k H).obj.obj A) (h : (positiveLoopGroupSheaf k H).obj.obj A)
+    (x : (positiveLoopGrassmannianAction k H).sheaf.obj.obj A) :
+    φ.app A (g * (positiveLoopToLoopSheaf k H).hom.app A h, x) = φ.app A (g, h • x) := by
+  rw [positiveLoopGrassmannianAction_smul]
+  exact hφ A g.down h.down x
+
 /-- Descend a balanced map on `LG × Gr_G` to the convolution Grassmannian. -/
 def convolutionGrassmannianDesc : convolutionGrassmannian k H ⟶ F :=
   twistedProductDesc (positiveLoopToLoopSheaf k H) (positiveLoopGrassmannianAction k H)
     (ObjectProperty.homMk φ)
-    fun A g h x ↦ hφ A g.down h.down x
+    (convolution_balanced k H (F := F) φ hφ)
 
 /-- The quotient projection followed by descent recovers the balanced map. -/
 @[reassoc (attr := simp)]
@@ -216,7 +235,7 @@ theorem convolutionGrassmannianProjection_desc :
       (convolutionGrassmannianDesc k H (F := F) φ hφ).hom = φ :=
   congrArg (·.hom) (twistedProductProjection_desc (positiveLoopToLoopSheaf k H)
     (positiveLoopGrassmannianAction k H)
-    (F := F) (ObjectProperty.homMk φ) fun A g h x ↦ hφ A g.down h.down x)
+    (F := F) (ObjectProperty.homMk φ) (convolution_balanced k H (F := F) φ hφ))
 
 /-- Evaluating a descended map on a representative recovers the given balanced map. -/
 @[simp]
@@ -226,7 +245,7 @@ theorem convolutionGrassmannianDesc_app_mk (A : (CommAlgCat.{u} k)ᵒᵖᵒᵖ)
       (convolutionGrassmannianMk k H A g x) = φ.app A (ULift.up g, x) := by
   exact twistedProductDesc_app_projection (positiveLoopToLoopSheaf k H)
     (positiveLoopGrassmannianAction k H) (F := F)
-    (ObjectProperty.homMk φ) (fun A g h x ↦ hφ A g.down h.down x) A (ULift.up g) x
+    (ObjectProperty.homMk φ) (convolution_balanced k H (F := F) φ hφ) A (ULift.up g) x
 
 /-- Maps out of the convolution Grassmannian are determined by their values on pairs. -/
 theorem convolutionGrassmannian_hom_ext {f g : convolutionGrassmannian k H ⟶ F}
