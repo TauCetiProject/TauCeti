@@ -38,6 +38,8 @@ covered.
 * `ProbabilityTheory.IsLocalMartingale.add`, `ProbabilityTheory.IsLocalMartingale.sub`: sums and
   differences of processes which are locally càdlàg martingales, in the sense of
   `ProbabilityTheory.IsLocalMartingale`, are again of this kind.
+* `ProbabilityTheory.IsLocalMartingale.stopIndicator`: if `X` is of this kind and `τ` is a stopping
+  time, then `1_{τ > ⊥} X^τ` is of this kind.
 * `MeasureTheory.IsStronglyProgressive.locally_martingale_stopIndicator` and
   `MeasureTheory.IsStronglyProgressive.locally_martingale_stoppedProcess`: a strongly progressive
   local martingale with almost surely right-continuous paths, stopped at any stopping time, is a
@@ -152,6 +154,13 @@ martingale. No usual conditions are needed. -/
 protected theorem sub (hX : IsLocalMartingale X ℱ P) (hY : IsLocalMartingale Y ℱ P) :
     IsLocalMartingale (X - Y) ℱ P := by
   simpa only [sub_eq_add_neg] using hX.add hY.neg
+
+/-- If `X` is locally a càdlàg martingale and `τ` is a stopping time, then `1_{τ > ⊥} X^τ` is
+locally a càdlàg martingale. No usual conditions are needed. -/
+protected theorem stopIndicator (hX : IsLocalMartingale X ℱ P) {τ : Ω → WithTop ι}
+    (hτ : IsStoppingTime ℱ τ) : IsLocalMartingale (stopIndicator τ X) ℱ P :=
+  isLocalMartingale_iff.2 <| isStable_iff_stopIndicator.1
+    ℱ.isStable_martingale_isCadlag.locally X (isLocalMartingale_iff.1 hX) τ hτ
 
 end ProbabilityTheory.IsLocalMartingale
 

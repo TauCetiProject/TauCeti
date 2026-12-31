@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.AbelianRestriction
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.ArtinMap
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.FiniteArtinMap
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.LocalArtin.Norm
@@ -41,6 +42,8 @@ at `M` (`NumberField.IdeleClassGroup.globalArtinMap_ideleClassNormMap_eq_decompo
   of `N_{F/K}(c)` is the image in `G_K^ab` of the absolute Artin symbol of `c`.
 * `Units.finiteIdeleArtinMap_unitsMap_finiteAdeleNorm`: the same for the global Artin maps on
   finite ideles.
+* `Units.finiteIdeleArtinMap_unitsMap_finiteAdeleNorm_of_isAlgClosed`: the same for automorphisms of
+  an algebraically closed extension of `F`, for example `ℂ`.
 * `NumberField.IdeleClassGroup.globalArtinMap_ideleClassNormMap_eq_decompositionRestrict`: the same
   for the Artin symbol of a finite Galois extension `M/K`.
 
@@ -130,5 +133,24 @@ theorem _root_.Units.finiteIdeleArtinMap_unitsMap_finiteAdeleNorm
       exact QuotientGroup.mk_inv _ _)
   rw [ideleClassNormMap_mk, Units.ideleNormMap_ofFiniteIdele] at h
   rw [h, map_inv, QuotientGroup.mk_inv, inv_inv]
+
+/-- **Norm functoriality of the global Artin map, in an algebraically closed field.** Let `F/K` be a
+finite extension of number fields and `M` an algebraically closed extension of `F`, for example
+`M = ℂ`. If the finite idele `a` of `F` has the Artin symbol of `σ ∈ Gal(M/F)`, then `N_{F/K} a` has
+the Artin symbol of `σ` as an automorphism over `K`. -/
+theorem _root_.Units.finiteIdeleArtinMap_unitsMap_finiteAdeleNorm_of_isAlgClosed
+    {M : Type*} [Field M] [IsAlgClosed M] [Algebra K M] [Algebra F M] [IsScalarTower K F M]
+    (a : (FiniteAdeleRing (𝓞 F) F)ˣ) {σ : Gal(M/F)}
+    (hσ : absoluteGaloisGroupAbelianizationRestrict F M σ = finiteIdeleArtinMap F a) :
+    finiteIdeleArtinMap K (Units.map (finiteAdeleNorm K F) a) =
+      absoluteGaloisGroupAbelianizationRestrict K M (σ.restrictScalars K) := by
+  let i : AlgebraicClosure K →ₐ[K] AlgebraicClosure F := IsAlgClosed.lift
+  let _ : Algebra (AlgebraicClosure K) (AlgebraicClosure F) := i.toRingHom.toAlgebra
+  have : IsScalarTower K (AlgebraicClosure K) (AlgebraicClosure F) :=
+    .of_algebraMap_eq fun x ↦ (i.commutes x).symm
+  obtain ⟨ρ, hρ⟩ := QuotientGroup.mk_surjective (finiteIdeleArtinMap F a)
+  rw [σ.absoluteGaloisGroupAbelianizationRestrict_restrictScalars, hσ,
+    a.finiteIdeleArtinMap_unitsMap_finiteAdeleNorm ρ hρ, ← hρ]
+  exact (TopologicalAbelianization.map_mk _ _ ρ).symm
 
 end TauCeti.ClassFieldTheory

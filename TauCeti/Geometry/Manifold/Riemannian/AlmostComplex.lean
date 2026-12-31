@@ -59,6 +59,9 @@ smooth differential forms:
   `TauCeti.SmoothAlmostComplexStructure.norm_sq_eq_two_of_inner_eq_kahlerTwoForm`: the two-vector
   representing `J.kahlerTwoForm` in an isometric frame has squared norm `dim M / 2`, so norm `√2`
   on a four-manifold.
+* `TauCeti.SmoothAlmostComplexStructure.alternatingFormInner_kahlerTwoForm_self` and
+  `TauCeti.SmoothAlmostComplexStructure.alternatingFormInner_kahlerTwoForm_self_eq_two`:
+  `⟨ω, ω⟩ = dim M / 2` at every point, so `⟨ω, ω⟩ = 2` on a four-manifold.
 * `TauCeti.SmoothAlmostComplexStructure.kahlerTwoForm_ne_zero`: the Kähler two-form is nonzero on
   a nonempty manifold modelled on a nonzero space.
 * `TauCeti.SmoothAlmostComplexStructure.inner_almostComplexStructureAt_almostComplexStructureAt`:
@@ -302,6 +305,29 @@ theorem norm_sq_eq_two_of_inner_eq_kahlerTwoForm {J : SmoothAlmostComplexStructu
     (hΩ : ∀ u w, ⟪Ω, exteriorPower.ιMulti ℝ 2 ![τ u, τ w]⟫ = (J.kahlerTwoForm hJ).val x ![u, w]) :
     ‖Ω‖ ^ 2 = 2 := by
   rw [norm_sq_of_inner_eq_kahlerTwoForm hJ hΩ, Fact.out (p := finrank ℝ U = 4)]
+  norm_num
+
+/-- **The squared norm of the Kähler form**: `⟨ω, ω⟩ = dim M / 2` at every point, for a fibrewise
+orthogonal almost complex structure `J`. -/
+@[simp]
+theorem alternatingFormInner_kahlerTwoForm_self (J : SmoothAlmostComplexStructure I M)
+    (hJ : ∀ (x : M) (u w : TangentSpace I x), ⟪J x u, J x w⟫ = ⟪u, w⟫) (x : M) :
+    alternatingFormInner (TangentSpace I x) 2 ((J.kahlerTwoForm hJ).val x)
+      ((J.kahlerTwoForm hJ).val x) = finrank ℝ (TangentSpace I x) / 2 := by
+  let _ : FiniteDimensional ℝ (TangentSpace I x) :=
+    VectorBundle.finiteDimensional ℝ E (TangentSpace I) x
+  rw [ContinuousAlternatingMap.alternatingFormInner_self_eq_norm_sq]
+  exact norm_sq_of_inner_eq_kahlerTwoForm hJ (τ := .refl ℝ _) fun u w ↦
+    inner_alternatingFormEquiv_symm_ιMulti _ _
+
+/-- **The Kähler form has norm `√2` on a four-manifold**: `⟨ω, ω⟩ = 2` at every point, for a
+fibrewise orthogonal almost complex structure `J`. -/
+theorem alternatingFormInner_kahlerTwoForm_self_eq_two (J : SmoothAlmostComplexStructure I M)
+    (hJ : ∀ (x : M) (u w : TangentSpace I x), ⟪J x u, J x w⟫ = ⟪u, w⟫) (x : M)
+    [Fact (finrank ℝ (TangentSpace I x) = 4)] :
+    alternatingFormInner (TangentSpace I x) 2 ((J.kahlerTwoForm hJ).val x)
+      ((J.kahlerTwoForm hJ).val x) = 2 := by
+  rw [alternatingFormInner_kahlerTwoForm_self, Fact.out (p := finrank ℝ (TangentSpace I x) = 4)]
   norm_num
 
 @[simp]

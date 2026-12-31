@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.LieGroup
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Automorphic.Data
 public import TauCeti.Topology.Algebra.PointTopology.Separation
 import TauCeti.Geometry.Lie.AutomaticSmoothness
-import TauCeti.Geometry.Manifold.Immersion.Differential
 
 /-!
 # Lie group structures at the infinite places
@@ -17,8 +16,9 @@ import TauCeti.Geometry.Manifold.Immersion.Differential
 For each infinite place the matrix embedding supplies a real Lie group structure on
 the local points. The maximal compact subgroup specified by the automorphic data
 inherits the structure of an embedded Lie subgroup. Both real model spaces are
-finite-dimensional and complete. Between any two choices of models the identity
-on each of the two groups is a diffeomorphism.
+finite-dimensional and complete. The identity on the local points is a diffeomorphism
+even when the models come from different automorphic data. For fixed data the same
+holds on the chosen maximal compact subgroup.
 -/
 
 public section
@@ -102,8 +102,10 @@ theorem lieModels_def :
   (rfl)
 
 /-- The real model space for the full group is finite-dimensional. -/
-instance (m : d.LieModels w) : FiniteDimensional ℝ m.E :=
-  m.isLieGroupAtlas.isImmersion.finiteDimensional_tangentSpace 1 (by simp)
+instance (m : d.LieModels w) : FiniteDimensional ℝ m.E := by
+  have h := m.isLieGroupAtlas.isImmersion.isImmersionAt 1
+  have : FiniteDimensional ℝ (m.E × h.complement) := h.equiv.symm.toLinearEquiv.finiteDimensional
+  exact Module.Finite.of_surjective (LinearMap.fst ℝ m.E h.complement) LinearMap.fst_surjective
 
 instance (m : d.LieModels w) : FiniteDimensional ℝ m.F := m.compactSubgroupData.finiteDimensional
 
@@ -122,10 +124,14 @@ instance (m : d.LieModels w) : LieGroup 𝓘(ℝ, m.F) ∞ (d.compactSubgroup w)
 
 namespace LieModels
 
-variable {d w} (m m' : d.LieModels w)
+variable {d w} (m : d.LieModels w)
+
+section
+
+variable {d' : AutomorphicData K H} (m' : d'.LieModels w)
 
 /-- The identity on the local points is smooth in both directions between any two
-choices of models at the same infinite place. -/
+choices of models at the same infinite place, even for different matrix embeddings. -/
 def diffeomorph :
     Diffeomorph 𝓘(ℝ, m.E) 𝓘(ℝ, m'.E)
       (InfiniteLocalPoints K H w) (InfiniteLocalPoints K H w) ∞ :=
@@ -142,6 +148,10 @@ theorem diffeomorph_symm_apply (g : InfiniteLocalPoints K H w) :
     (m.diffeomorph m').symm g = g := by
   rw [diffeomorph, ContinuousMulEquiv.coe_toDiffeomorph_symm]
   rfl
+
+end
+
+variable (m' : d.LieModels w)
 
 /-- The induced Lie group structures on the chosen maximal compact subgroup are
 diffeomorphic by the identity. -/
