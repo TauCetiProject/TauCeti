@@ -78,21 +78,21 @@ theorem ContRepresentation.tendsto_expect_character_of_hasProd_det
       HasProd (fun i ↦ (LinearMap.det (1 - (N i : ℂ) ^ (-s) • (π (x i) : V →ₗ[ℂ] V)))⁻¹)
         ((s - 1) ^ (-c) * M s)) :
     Tendsto (fun n ↦ 𝔼 i ∈ range n, π.character hπ (x i)) atTop (𝓝 c) := by
-  have hχ := hmono.tendsto_sum_range_mul_log_div hB
-    (fun i ↦ π.norm_character_apply_le hπ hu (x i))
-    (π.tendsto_finsum_character_mul_log_div_of_hasProd_det hπ hu hN hM₀ hM₀0 hprod₀ hM hM0 hprod)
-  have hcount : Tendsto (fun n : ℕ ↦ (n : ℂ) * (Real.log (N n) / (N n : ℂ))) atTop (𝓝 1) := by
-    have h := tendsto_ofReal_iff.mpr (tendsto_ncard_mul_log_div_of_hasProd_inv_one_sub
-      hN hM₀ hM₀0 hprod₀)
-    suffices Tendsto (fun r : ℝ ↦ (∑ᶠ _i ∈ {i | (N i : ℝ) ≤ r}, (1 : ℂ)) *
-        (Real.log r : ℂ) / r) atTop (𝓝 1) by
-      simpa using hmono.tendsto_sum_range_mul_log_div hB (f := fun _ ↦ 1)
-        (fun _ ↦ le_refl ‖(1 : ℂ)‖) this
-    simpa only [Set.finsum_mem_const, nsmul_eq_mul, mul_one, Complex.ofReal_div,
-      Complex.ofReal_mul, Complex.ofReal_natCast, Complex.ofReal_one] using h
-  have ht := hχ.div hcount one_ne_zero
-  rw [div_one] at ht
+  have hχ := hmono.tendsto_log_div_smul_sum_range hB
+    (fun i ↦ π.norm_character_apply_le hπ hu (x i)) (c := (c : ℂ)) (by
+      simpa only [Complex.real_smul, Complex.ofReal_div, div_mul_eq_mul_div, mul_comm] using
+        π.tendsto_finsum_character_mul_log_div_of_hasProd_det hπ hu hN hM₀ hM₀0 hprod₀ hM hM0 hprod)
+  have hcount : Tendsto (fun n ↦ Real.log (N n) / N n * (n : ℝ)) atTop (𝓝 1) := by
+    suffices Tendsto (fun r : ℝ ↦ (Real.log r / r) • ∑ᶠ _i ∈ {i | (N i : ℝ) ≤ r}, (1 : ℝ))
+        atTop (𝓝 1) by
+      simpa using hmono.tendsto_log_div_smul_sum_range hB (f := fun _ ↦ 1)
+        (fun _ ↦ le_refl ‖(1 : ℝ)‖) this
+    simpa only [Set.finsum_mem_const, nsmul_eq_mul, mul_one, smul_eq_mul, div_mul_eq_mul_div,
+      mul_comm (Real.log _)] using
+      tendsto_ncard_mul_log_div_of_hasProd_inv_one_sub hN hM₀ hM₀0 hprod₀
+  have ht := (hcount.inv₀ one_ne_zero).smul hχ
+  rw [inv_one, one_smul] at ht
   refine ht.congr' ?_
   filter_upwards [hcount.eventually_ne one_ne_zero] with n hn
-  rw [Pi.div_apply, mul_div_mul_right _ _ (right_ne_zero_of_mul hn), expect_eq_sum_div_card,
-    card_range]
+  rw [← mul_smul, mul_inv_rev, inv_mul_cancel_right₀ (left_ne_zero_of_mul hn)]
+  simp [Complex.real_smul, expect_eq_sum_div_card, div_eq_inv_mul]

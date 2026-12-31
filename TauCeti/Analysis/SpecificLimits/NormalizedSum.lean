@@ -28,7 +28,7 @@ discarded tails of truncated random variables to an almost sure bound on their n
 partial sums, as in the truncation argument for the Hartman–Wintner law of the iterated
 logarithm.
 
-`Monotone.tendsto_sum_range_mul_log_div` transfers an asymptotic at scale `x / log x`
+`Monotone.tendsto_log_div_smul_sum_range` transfers an asymptotic at scale `x / log x`
 from full level cutoffs to prefixes of a sequence with bounded level multiplicities.
 
 ## References
@@ -130,12 +130,13 @@ end TauCeti
 
 /-- For bounded summands in norm order with bounded ties, the limiting constant in the
 `x / log x` asymptotic is unchanged when passing from full norm cutoffs to prefixes. -/
-theorem Monotone.tendsto_sum_range_mul_log_div {N : ℕ → ℕ} {B : ℕ}
+theorem Monotone.tendsto_log_div_smul_sum_range {N : ℕ → ℕ} {B : ℕ}
     (hmono : Monotone N) (hB : ∀ i, N i < N (i + B))
-    {f : ℕ → ℂ} {C : ℝ} (hf : ∀ i, ‖f i‖ ≤ C) {c : ℂ}
-    (h : Tendsto (fun r : ℝ ↦ (∑ᶠ (i) (_ : (N i : ℝ) ≤ r), f i) * (Real.log r : ℂ) / r)
+    {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+    {f : ℕ → E} {C : ℝ} (hf : ∀ i, ‖f i‖ ≤ C) {c : E}
+    (h : Tendsto (fun r : ℝ ↦ (Real.log r / r) • ∑ᶠ (i) (_ : (N i : ℝ) ≤ r), f i)
       atTop (𝓝 c)) :
-    Tendsto (fun n ↦ (∑ i ∈ range n, f i) * (Real.log (N n) / (N n : ℂ))) atTop (𝓝 c) := by
+    Tendsto (fun n ↦ (Real.log (N n) / N n) • ∑ i ∈ range n, f i) atTop (𝓝 c) := by
   have hN : Tendsto N atTop atTop := by
     refine (tendsto_atTop_atTop_iff_of_monotone hmono).mpr fun b ↦ ?_
     induction b with
@@ -144,13 +145,11 @@ theorem Monotone.tendsto_sum_range_mul_log_div {N : ℕ → ℕ} {B : ℕ}
       obtain ⟨i, hi⟩ := ih
       exact ⟨i + B, Nat.succ_le_of_lt (hi.trans_lt (hB i))⟩
   have hNr : Tendsto (fun n ↦ (N n : ℝ)) atTop atTop := tendsto_natCast_atTop_atTop.comp hN
-  have hlog : Tendsto (fun n ↦ (Real.log (N n) : ℂ) / (N n : ℂ)) atTop (𝓝 0) := by
-    simpa [Function.comp_def] using Complex.continuous_ofReal.continuousAt.tendsto.comp
-      (Real.isLittleO_log_id_atTop.tendsto_div_nhds_zero.comp hNr)
+  have hlog : Tendsto (fun n ↦ Real.log (N n) / N n) atTop (𝓝 0) :=
+    Real.isLittleO_log_id_atTop.tendsto_div_nhds_zero.comp hNr
   have hmono' : Monotone (fun n ↦ (N n : ℝ)) := Nat.mono_cast.comp hmono
-  have herr := isBoundedUnder_le_mul_tendsto_zero
-    (f := fun n ↦ (∑ᶠ (i) (_ : (N i : ℝ) ≤ N n), f i) - ∑ i ∈ range n, f i)
+  have herr := hlog.zero_smul_isBoundedUnder_le
+    (g := fun n ↦ (∑ᶠ (i) (_ : (N i : ℝ) ≤ N n), f i) - ∑ i ∈ range n, f i)
     (isBoundedUnder_of ⟨B * C, hmono'.norm_finsum_sub_sum_range_le
-      (fun i ↦ Nat.cast_lt.mpr (hB i)) hf⟩) hlog
-  simpa only [Function.comp_def, Complex.ofReal_natCast, sub_mul, mul_div_assoc,
-    sub_sub_cancel, sub_zero] using (h.comp hNr).sub herr
+      (fun i ↦ Nat.cast_lt.mpr (hB i)) hf⟩)
+  simpa only [Function.comp_def, smul_sub, sub_sub_cancel, sub_zero] using (h.comp hNr).sub herr
