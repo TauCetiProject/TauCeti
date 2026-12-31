@@ -39,6 +39,8 @@ orthogonal.
 * `TauCeti.dunklPairing_comm`, `TauCeti.isSymm_dunklPairing`: the pairing is symmetric.
 * `TauCeti.dunklPairing_eq_zero_of_isHomogeneous`: homogeneous polynomials of different degrees
   are orthogonal.
+* `TauCeti.dunklPairing_eq_sum_homogeneousComponent`: the pairing is the sum of the pairings of
+  the homogeneous components of the same degree.
 * `TauCeti.dunklPairing_zero`: at multiplicity zero the Dunkl pairing is the jet pairing.
 
 ## References
@@ -182,6 +184,21 @@ theorem dunklPairing_eq_zero_of_isHomogeneous (k : R) {m n : ℕ} {p q : MvPolyn
   · exact key hp hq h
   · rw [dunklPairing_comm]
     exact key hq hp h
+
+/-- The Dunkl pairing is the sum of the pairings of the homogeneous components of the same degree,
+`[p, q]_k = ∑ₘ [pₘ, qₘ]_k`, by the orthogonality of different degrees. -/
+theorem dunklPairing_eq_sum_homogeneousComponent (k : R) (p q : MvPolynomial σ R) :
+    dunklPairing k p q = ∑ m ∈ Finset.range (p.totalDegree + 1),
+      dunklPairing k (homogeneousComponent m p) (homogeneousComponent m q) := by
+  conv_lhs => rw [← sum_homogeneousComponent p, ← sum_homogeneousComponent q]
+  rw [map_sum (dunklPairing k), LinearMap.sum_apply]
+  refine Finset.sum_congr rfl fun a _ ↦ ?_
+  rw [map_sum]
+  refine Finset.sum_eq_single a (fun b _ hba ↦ ?_) fun ha ↦ ?_
+  · exact dunklPairing_eq_zero_of_isHomogeneous k (homogeneousComponent_isHomogeneous _ p)
+      (homogeneousComponent_isHomogeneous _ q) (Ne.symm hba)
+  · rw [Finset.mem_range, not_lt] at ha
+    rw [homogeneousComponent_eq_zero a q (by omega), map_zero]
 
 /-- At multiplicity zero the Dunkl pairing is the Fischer pairing `(p(∂) q)(0)`, that is, the jet
 pairing of `p` with `q` viewed as a power series. -/
