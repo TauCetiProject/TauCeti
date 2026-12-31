@@ -164,17 +164,25 @@ theorem unipotentRadicalPointsOfInfinitePlacesFinite_def (P : HopfIdeal K G) :
       (infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K G : _ →* _) :=
   (rfl)
 
+theorem coe_unipotentRadicalPointsOfInfinitePlacesFinite (P : HopfIdeal K G) :
+    (unipotentRadicalPointsOfInfinitePlacesFinite P : Set _) =
+      infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K G '' unipotentRadicalPoints P := by
+  rw [unipotentRadicalPointsOfInfinitePlacesFinite_def, Subgroup.coe_map, MonoidHom.coe_ofClass]
+
 @[simp]
-theorem infinitePlacesFiniteContinuousMulEquiv_mem_unipotentRadicalPointsOfInfinitePlacesFinite_iff
-    (P : HopfIdeal K G) (x : AdelicPoints (𝓞 K) K G) :
-    infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K G x ∈
-      unipotentRadicalPointsOfInfinitePlacesFinite P ↔ x ∈ unipotentRadicalPoints P :=
-  Subgroup.mem_map_iff_mem (infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K G).injective
+theorem mem_unipotentRadicalPointsOfInfinitePlacesFinite_iff {P : HopfIdeal K G}
+    {g : (∀ w, InfiniteLocalPoints K G w) × FiniteAdelicPoints (𝓞 K) K G} :
+    g ∈ unipotentRadicalPointsOfInfinitePlacesFinite P ↔
+      (infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K G).symm g ∈ unipotentRadicalPoints P := by
+  rw [← SetLike.mem_coe, coe_unipotentRadicalPointsOfInfinitePlacesFinite]
+  refine ⟨?_, fun h ↦ ⟨_, h, ContinuousMulEquiv.apply_symm_apply _ g⟩⟩
+  rintro ⟨x, hx, rfl⟩
+  rwa [ContinuousMulEquiv.symm_apply_apply]
 
 theorem isClosed_unipotentRadicalPointsOfInfinitePlacesFinite (P : HopfIdeal K G) :
     IsClosed (unipotentRadicalPointsOfInfinitePlacesFinite P : Set
       ((∀ w, InfiniteLocalPoints K G w) × FiniteAdelicPoints (𝓞 K) K G)) := by
-  rw [unipotentRadicalPointsOfInfinitePlacesFinite_def, Subgroup.coe_map]
+  rw [coe_unipotentRadicalPointsOfInfinitePlacesFinite]
   exact (infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K G).toHomeomorph.isClosedMap _
     (isClosed_unipotentRadicalPoints P)
 
