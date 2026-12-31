@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.ClosedImmersion
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.GlobalPoints
@@ -50,6 +51,8 @@ correspond to `∏_v GL_ι(𝒪_v)`.
 * `TauCeti.AdelicPoints.pointsMulEquiv_finiteDiagonal`,
   `TauCeti.AdelicPoints.map_pointsMulEquiv_range_finiteDiagonal`: reading points as matrices
   carries the rational diagonal to the diagonal embedding `GLₙ(K) → GLₙ(𝔸_{K,f})`.
+* `TauCeti.AdelicPoints.map_snd_onPoints`: for a closed immersion of an affine group into `GLₙ`, the
+  finite component of the matrix of an adelic point is the matrix of its finite component.
 * `IsDedekindDomain.FiniteAdeleRing.generalLinearGroupContinuousMulEquiv`: the same isomorphism on
   invertible matrices over the finite adeles indexed by any finite type `ι`, given by the local
   components (`FiniteAdeleRing.generalLinearGroupContinuousMulEquiv_apply`); it sends a rational
@@ -281,6 +284,17 @@ theorem map_pointsMulEquiv_range_finiteDiagonal :
     (GeneralLinear.pointsMulEquiv (R := K) (A := K) n).toMonoidHom
     (GeneralLinear.pointsMulEquiv n).surjective]
   exact congrArg MonoidHom.range (MonoidHom.ext pointsMulEquiv_finiteDiagonal)
+
+/-- The finite component of the matrix of an adelic point is the matrix of its finite component. -/
+theorem map_snd_onPoints {H : Type*} [Semiring H] [Bialgebra K H]
+    (e : GeneralLinear.ClosedImmersion K H) (x : AdelicPoints R K H) :
+    Matrix.GeneralLinearGroup.map
+      (RingHom.snd (NumberField.InfiniteAdeleRing K) (FiniteAdeleRing R K))
+      (e.onPoints (NumberField.AdeleRing R K) x) =
+        e.onPoints (FiniteAdeleRing R K) (finiteProjection R K H x) := by
+  refine Matrix.GeneralLinearGroup.ext fun i j ↦ ?_
+  rw [Matrix.GeneralLinearGroup.map_apply, e.onPoints_apply, e.onPoints_apply,
+    finiteProjection_apply_apply, RingHom.coe_snd]
 
 end AdelicPoints
 
