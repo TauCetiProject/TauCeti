@@ -7,21 +7,20 @@ module
 
 public import TauCeti.Probability.LevyProcesses.Reflected
 public import TauCeti.Probability.LevyProcesses.SpectrallyPositive.Basic
-import TauCeti.Data.ENNReal.Operations
 
 /-!
 # Examples: the strong Markov property of the reflected process
 
 Instances of `TauCeti.IsLevyProcessInLaw.reflected_strongMarkov` and
-`TauCeti.IsLevyProcessInLaw.reflected_strongMarkov_of_eq_zero` for the coordinate process on the
-space of real càdlàg paths.
+`TauCeti.IsLevyProcessInLaw.reflected_runningInf_strongMarkov_firstPassageBelow` for the coordinate
+process on the space of real càdlàg paths.
 
 * The strong Markov property of the path reflected at its running infimum, under a law for which the
   coordinate process is spectrally positive, for a general filtration and an almost surely finite
   stopping time.
-* The reflected path of a Lévy process vanishes at the first-passage time below a level `-a`. If
-  this time is almost surely finite, the reflected path starts afresh from `0` there: what follows
-  is independent of the past and distributed as the whole reflected path.
+* The reflected path of a Lévy process vanishes at the first-passage time below a level `-a`. On the
+  event that this time is finite, the reflected path starts afresh from `0` there: what follows is
+  independent of the past and distributed as the whole reflected path.
 -/
 
 public section
@@ -45,30 +44,22 @@ example (hQ : IsSpectrallyPositive (fun t (x : Cadlag ℝ) ↦ x t) Q)
     (hA : MeasurableSet[hτ.measurableSpace] A) :
     ∫⁻ x in A, G (fun t ↦ reflected x ((τ x).untopA + t)) ∂Q =
       ∫⁻ x in A, ∫⁻ y, G (reflectFrom (reflected x (τ x).untopA) y) ∂Q ∂Q :=
-  hQ.isLevyProcess.reflected_strongMarkov (Y := id) hℱ hind hτ hfin hG hA
+  hQ.isLevyProcess.reflected_strongMarkov (Y := id) hℱ hind hτ hA (ae_restrict_of_ae hfin) hG
 
-/-- If the first-passage time `T` of a Lévy process below `-a` is almost surely finite, then the
-reflected path starts afresh from `0` at `T`: its path after `T` is independent of the past at `T`,
-with the law of the whole reflected path. -/
+/-- The reflected path of a Lévy process starts afresh from `0` at its first-passage time `T` below
+`-a`: on the event that `T` is finite, its path after `T` is independent of the past at `T`, with
+the law of the whole reflected path. -/
 example (hX : IsLevyProcess (fun t (x : Cadlag ℝ) ↦ x t) Q) {a : ℝ}
-    (hfin : ∀ᵐ x ∂Q, firstPassageBelow a x ≠ ⊤) {G : (ℝ≥0 → ℝ) → ℝ≥0∞} (hG : Measurable G)
-    {A : Set (Cadlag ℝ)}
+    {G : (ℝ≥0 → ℝ) → ℝ≥0∞} (hG : Measurable G) {A : Set (Cadlag ℝ)}
     (hA : MeasurableSet[((adapted_canonicalFiltration ℝ).isStoppingTime_firstPassageBelow
       a).measurableSpace] A) :
-    ∫⁻ x in A, G (fun t ↦ reflected x ((firstPassageBelow a x).toNNReal + t)) ∂Q =
-      Q A * ∫⁻ x, G (reflected x) ∂Q := by
+    ∫⁻ x in A ∩ {x | firstPassageBelow a x ≠ ⊤},
+        G (fun t ↦ reflected x ((firstPassageBelow a x).toNNReal + t)) ∂Q =
+      Q (A ∩ {x | firstPassageBelow a x ≠ ⊤}) * ∫⁻ x, G (reflected x) ∂Q :=
   have := hX.isProbabilityMeasure
-  obtain ⟨hℱ, hind, hT⟩ := (canonicalFiltration ℝ).isStoppingTime_firstPassageBelow (Q := Q)
+  hX.reflected_runningInf_strongMarkov_firstPassageBelow (Y := fun x ↦ x)
     (adapted_canonicalFiltration ℝ).stronglyAdapted
-    fun s t hst ↦ hX.hasIndepIncrements.indep_comap_sub_canonicalFiltration hX.ae_eval_zero hst
-  have huntop : ∀ᵐ x ∂Q.restrict A,
-      WithTop.untopA (firstPassageBelow a x) = (firstPassageBelow a x).toNNReal :=
-    ae_restrict_of_ae <| hfin.mono fun _ ↦ ENNReal.untopA_eq_toNNReal
-  calc ∫⁻ x in A, G (fun t ↦ reflected x ((firstPassageBelow a x).toNNReal + t)) ∂Q
-      = ∫⁻ x in A, G (fun t ↦ reflected x (WithTop.untopA (firstPassageBelow a x) + t)) ∂Q :=
-        lintegral_congr_ae <| huntop.mono fun _ hx ↦ by simp only [hx]
-    _ = Q A * ∫⁻ x, G (reflected x) ∂Q :=
-        hX.reflected_strongMarkov_of_eq_zero (Y := id) hℱ hind (hT a) hfin hG hA <|
-          huntop.mono fun x hx ↦ by rw [hx, id_eq, reflected_firstPassageBelow]
+    (fun _ _ hst ↦ hX.hasIndepIncrements.indep_comap_sub_canonicalFiltration hX.ae_eval_zero hst)
+    hA (hG.comp measurable_fst)
 
 end TauCeti.Examples.LevyReflected
