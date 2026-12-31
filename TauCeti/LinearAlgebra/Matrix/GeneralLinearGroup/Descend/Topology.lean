@@ -8,26 +8,24 @@ module
 public import Mathlib.RingTheory.Algebraic.Defs
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Descend
+public import TauCeti.Topology.Algebra.Group.CompactlyGenerated
 
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 import Mathlib.Topology.Algebra.Group.Units
-import Mathlib.Topology.Algebra.OpenSubgroup
 import Mathlib.Topology.Baire.LocallyCompactRegular
 import TauCeti.Data.Matrix.Basic
-import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 
 /-!
 # Baire descent of coefficient fields
 
 Let `L / K` be an algebraic extension of topological fields whose finite intermediate fields are
-countably many and closed in `L`. If `ρ : Γ →* GL ι L` is continuous on a compact Baire group, or
-just has compact image, then `entryField K ρ` is finite over `K`.
+countably many and closed in `L`. If `ρ : Γ →* GL ι L` is continuous on a compactly generated Baire
+group, or just has compact image, then `entryField K ρ` is finite over `K`.
 
 The finite intermediate fields `E` give closed subgroups `H_E` of the `g` for which `ρ g` lies in
-the units of `E.matrix`, and they form a countable closed cover of `Γ`. By Baire category one
-`H_{E₀}` has nonempty interior, so it is open, hence of finite index as `Γ` is compact.
-Adjoining to `E₀` the finitely many entries of `ρ` at coset representatives gives a finite
-extension of `K` containing all entries.
+the units of `E.matrix`, and they form a countable directed closed cover of `Γ`. By Baire category
+one of them is open, and since `Γ` is compactly generated, one of them is all of `Γ`
+(`TauCeti.IsCompactlyGeneratedGroup.exists_eq_top_of_directed_of_isClosed`).
 
 A continuous homomorphism descends continuously along an injective ring homomorphism whose
 inverse on its range is continuous. This includes inducing maps and maps into discrete rings.
@@ -36,8 +34,8 @@ inverse on its range is continuous. This includes inducing maps and maps into di
 
 * `TauCeti.CoefficientDescent.continuous_descend`: a continuous homomorphism descends continuously
   if the injective coefficient map has continuous inverse on its range.
-* `TauCeti.CoefficientDescent.finiteDimensional_entryField_of_countable`: the case of a compact
-  Baire group `Γ` with separately continuous multiplication and `ρ` continuous.
+* `TauCeti.CoefficientDescent.finiteDimensional_entryField_of_countable`: the case of a
+  compactly generated Baire group `Γ` with separately continuous multiplication and `ρ` continuous.
 * `TauCeti.CoefficientDescent.finiteDimensional_entryField_of_isCompact`: the case of `ρ` with
   compact image, for `L` a topological ring.
 
@@ -74,12 +72,13 @@ theorem continuous_descend {Γ n R K : Type*} [Group Γ] [TopologicalSpace Γ] [
 variable {ι L K : Type*} [Fintype ι] [DecidableEq ι] [Field L] [TopologicalSpace L]
   [Field K] [Algebra K L] [Algebra.IsAlgebraic K L] {Γ : Type*} [Group Γ]
 
-/-- **Baire-category coefficient-field descent.** Let `Γ` be a compact Baire group with separately
-continuous multiplication and `L / K` an algebraic extension whose finite intermediate fields are
+/-- **Baire-category coefficient-field descent.** Let `Γ` be a compactly generated Baire group with
+separately continuous multiplication, for example a compact group or the Weil group of a
+nonarchimedean local field, and `L / K` an algebraic extension whose finite intermediate fields are
 countably many and closed in `L`. The entries of a continuous `ρ : Γ →* GL ι L` generate a finite
 extension of `K`. -/
-theorem finiteDimensional_entryField_of_countable [TopologicalSpace Γ] [CompactSpace Γ]
-    [SeparatelyContinuousMul Γ] [BaireSpace Γ]
+theorem finiteDimensional_entryField_of_countable [TopologicalSpace Γ]
+    [SeparatelyContinuousMul Γ] [BaireSpace Γ] (hΓ : IsCompactlyGeneratedGroup Γ)
     (hcount : {E : IntermediateField K L | FiniteDimensional K E}.Countable)
     (hclosed : ∀ E : IntermediateField K L, FiniteDimensional K E → IsClosed (E : Set L))
     {ρ : Γ →* GL ι L} (hρ : Continuous ρ) : FiniteDimensional K (entryField K ρ) := by
@@ -108,26 +107,20 @@ theorem finiteDimensional_entryField_of_countable [TopologicalSpace Γ] [Compact
     refine ⟨⟨IntermediateField.adjoin K s, inferInstance⟩, hmem.mpr fun i j ↦ ?_⟩
     exact ⟨IntermediateField.subset_adjoin K s ⟨(true, i, j), rfl⟩,
       IntermediateField.subset_adjoin K s ⟨(false, i, j), rfl⟩⟩
-  -- By Baire category some `H E₀` has nonempty interior, hence is open of finite index.
-  obtain ⟨E₀, x, hx⟩ := nonempty_interior_of_iUnion_of_closed hHclosed hcover
-  have : Finite (Γ ⧸ H E₀) :=
-    (H E₀).quotient_finite_of_isOpen ((H E₀).isOpen_of_mem_nhds (mem_interior_iff_mem_nhds.mp hx))
-  let T : Set L := Set.range fun p : (Γ ⧸ H E₀) × ι × ι ↦
-    (ρ (Quotient.out p.1) : Matrix ι ι L) p.2.1 p.2.2
-  have : Finite T := Set.finite_range _
-  have : FiniteDimensional K E₀.val := E₀.property
-  have : FiniteDimensional K (IntermediateField.adjoin K T) := inferInstance
-  let E : IntermediateField K L := E₀.val ⊔ IntermediateField.adjoin K T
-  have hle : entryField K ρ ≤ E := (entryField_le_iff ..).mpr fun _ hx ↦ by
+  have hdir : Directed (· ≤ ·) H := fun E F ↦
+    have : FiniteDimensional K E.val := E.property
+    have : FiniteDimensional K F.val := F.property
+    ⟨⟨E.val ⊔ F.val, E.val.finiteDimensional_sup F.val⟩,
+      fun g hg ↦ hmem.2 fun i j ↦ (hmem.1 hg i j).imp (le_sup_left (a := E.val) ·)
+        (le_sup_left (a := E.val) ·),
+      fun g hg ↦ hmem.2 fun i j ↦ (hmem.1 hg i j).imp (le_sup_right (b := F.val) ·)
+        (le_sup_right (b := F.val) ·)⟩
+  -- By Baire category some `H E` is the whole group.
+  obtain ⟨E, hE⟩ := hΓ.exists_eq_top_of_directed_of_isClosed hHclosed hdir hcover
+  have hle : entryField K ρ ≤ E.val := (entryField_le_iff ..).mpr fun _ hx ↦ by
     obtain ⟨g, i, j, rfl⟩ := mem_entries_iff.mp hx
-    -- Write `g = r * (r⁻¹ * g)` with `r` the representative of the coset of `g`.
-    let r : Γ := Quotient.out (QuotientGroup.mk g : Γ ⧸ H E₀)
-    have hrg : r⁻¹ * g ∈ H E₀ := QuotientGroup.eq.mp (Quotient.out_eq _)
-    rw [← mul_inv_cancel_left r g, map_mul, Units.val_mul]
-    refine mul_apply_mem (s := E) (fun i k ↦ ?_) (fun k j ↦ ?_) i j
-    · exact le_sup_right (a := E₀.val)
-        (IntermediateField.subset_adjoin K T ⟨(QuotientGroup.mk g, i, k), rfl⟩)
-    · exact le_sup_left (b := IntermediateField.adjoin K T) (hmem.mp hrg k j).1
+    exact (hmem.1 (hE ▸ Subgroup.mem_top g) i j).1
+  have : FiniteDimensional K E.val := E.property
   exact FiniteDimensional.of_injective (IntermediateField.inclusion hle).toLinearMap
     (IntermediateField.inclusion_injective hle)
 
@@ -141,8 +134,8 @@ theorem finiteDimensional_entryField_of_isCompact [IsTopologicalRing L]
   -- Pass to the image of `ρ`, a compact topological group, hence Baire.
   let H : Subgroup (GL ι L) := ρ.range
   have : CompactSpace H := isCompact_iff_compactSpace.mp hρ
-  have := finiteDimensional_entryField_of_countable hcount hclosed (ρ := H.subtype)
-    continuous_subtypeVal
+  have := finiteDimensional_entryField_of_countable
+    isCompactlyGeneratedGroup_of_compactSpace hcount hclosed (ρ := H.subtype) continuous_subtypeVal
   have hle : entryField K ρ ≤ entryField K H.subtype := by
     rw [entryField_le_iff]
     intro _ hx
