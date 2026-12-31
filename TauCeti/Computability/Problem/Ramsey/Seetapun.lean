@@ -82,9 +82,9 @@ theorem exists_infinite_pair_monochromatic_not_turingReducible_join {α : Type*}
     hGcoh.exists_finite_ne_of_forall_exists_eq (Set.mapsTo_univ (fun y => c (x, y)) G)
       Set.finite_univ fun a _ =>
         ⟨Nat.pair x (e a).val, by ext y; simp [R, Nat.unpair_pair, (e a).isLt]⟩
-  obtain ⟨a, H₀, hH₀sub, hH₀inf, hH₀hom, hH₀avoid⟩ :=
+  obtain ⟨a, -, H₀, hH₀sub, hH₀inf, hH₀hom, hH₀avoid⟩ :=
     hGcoh.infinite.exists_infinite_subset_monochromatic_not_turingReducible_join
-      hGavoid limCol
+      hGavoid (Set.mapsTo_univ limCol G) Set.finite_univ
   have hHlim : ∀ x ∈ H₀, {y ∈ H₀ | ¬ c (x, y) = a}.Finite := fun x hx =>
     (hlim x).subset fun y ⟨hyH, hnp⟩ => ⟨hH₀sub hyH, by simpa [hH₀hom x hx] using hnp⟩
   obtain ⟨H, -, hHinf, hHhom, hH_red⟩ :=

@@ -24,7 +24,9 @@ any sets `A, C : Set ℕ` with `¬ (C ≤_T A)` and any (not necessarily computa
 `c : ℕ → α`, there exist a color `a : α` and an infinite `c`-homogeneous set `H` such that
 `¬ (C ≤_T H ⊕ A)`
 (`TauCeti.ReverseMathematics.exists_infinite_monochromatic_not_turingReducible_join`). More
-generally, any infinite reservoir `S` with `¬ (C ≤_T S ⊕ A)` contains such a homogeneous set
+generally, for any infinite reservoir `S` with `¬ (C ≤_T S ⊕ A)` and any coloring `c : ℕ → α`
+mapping `S` into a finite set `T`, `S` contains an infinite `c`-homogeneous subset `H` with color
+in `T` such that `¬ (C ≤_T H ⊕ A)`
 (`Set.Infinite.exists_infinite_subset_monochromatic_not_turingReducible_join`).
 
 The two-color case argues by contradiction using forcing conditions `(F₀, F₁, m, L, P)` over a
@@ -45,7 +47,8 @@ induction on the number of colors via `Nat.nth`.
 * `TauCeti.ReverseMathematics.exists_infinite_monochromatic_not_turingReducible_join`: strong cone
   avoidance for any finite coloring `c : ℕ → α`.
 * `Set.Infinite.exists_infinite_subset_monochromatic_not_turingReducible_join`: strong cone
-  avoidance inside any infinite reservoir `S` with `¬ (C ≤_T S ⊕ A)`.
+  avoidance inside any infinite reservoir `S` with `¬ (C ≤_T S ⊕ A)` for colorings mapping `S`
+  into a finite set `T`.
 
 ## References
 
@@ -397,9 +400,9 @@ private theorem RT1Cond.consistent_F₀_iUnion {A C B₀ B₁ : Set ℕ} {seq : 
     let H₀ : Set ℕ := ⋃ t, ((seq t).F₀ : Set ℕ)
     ((seq s).F₀ : Set ℕ) ⊆ H₀ ∧ H₀ ⊆ ((seq s).F₀ : Set ℕ) ∪ (seq s).L :=
   Monotone.subset_iUnion_and_iUnion_subset_union
-    (F := fun t => ((seq t).F₀ : Set ℕ)) (R := fun s => (seq s).L)
-    (fun _ _ h => Finset.coe_subset.2 (hmono h).1)
-    (fun _ _ hst x ht hs => (hmono hst).2.2.2.2.2.1 x ht hs) s
+    (F := fun t => ((seq t).F₀ : Set ℕ))
+    (fun _ _ h => Finset.coe_subset.2 (hmono h).1) s
+    (fun _ hst x ht hs => (hmono hst).2.2.2.2.2.1 x ht hs)
 
 private noncomputable def rt1Cofinals {A C B₀ B₁ : Set ℕ} (hcov : B₀ ∪ B₁ = Set.univ)
     (hnone : ∀ H : Set ℕ, H.Infinite → (H ⊆ B₀ ∨ H ⊆ B₁) →
@@ -512,19 +515,21 @@ theorem TauCeti.ReverseMathematics.exists_infinite_monochromatic_not_turingReduc
   exact ⟨e.symm a, H, hHinf, fun x hx => by simpa using congrArg e.symm (hHhom x hx), hHavoid⟩
 
 /-- **Strong cone avoidance for `RT¹` inside an infinite reservoir:** if `S` is infinite,
-`¬ (C ≤_T S ⊕ A)`, and `c : ℕ → α` is any finite coloring, then `S` contains an infinite
-`c`-homogeneous subset `H` such that `¬ (C ≤_T H ⊕ A)`. -/
+`¬ (C ≤_T S ⊕ A)`, and `c : ℕ → α` maps `S` into a finite set `T`, then there exist a color
+`a ∈ T` and an infinite `c`-homogeneous subset `H ⊆ S` such that `¬ (C ≤_T H ⊕ A)`. -/
 theorem Set.Infinite.exists_infinite_subset_monochromatic_not_turingReducible_join
-    {α : Type*} [Finite α] {S A C : Set ℕ} (hS : S.Infinite)
-    (hCSA : ¬ TuringReducible C.oracle (S.join A).oracle) (c : ℕ → α) :
-    ∃ a : α, ∃ H ⊆ S, H.Infinite ∧ (∀ x ∈ H, c x = a) ∧
+    {α : Type*} {S A C : Set ℕ} (hS : S.Infinite)
+    (hCSA : ¬ TuringReducible C.oracle (S.join A).oracle) {c : ℕ → α} {T : Set α}
+    (hc : Set.MapsTo c S T) (hT : T.Finite) :
+    ∃ a ∈ T, ∃ H ⊆ S, H.Infinite ∧ (∀ x ∈ H, c x = a) ∧
       ¬ TuringReducible C.oracle (H.join A).oracle := by
-  obtain ⟨a, K, hKinf, hKhom, hKavoid⟩ :=
+  have : Finite T := hT.to_subtype
+  obtain ⟨⟨a, haT⟩, K, hKinf, hKhom, hKavoid⟩ :=
     TauCeti.ReverseMathematics.exists_infinite_monochromatic_not_turingReducible_join hCSA
-      (fun n => c (Nat.nth (· ∈ S) n))
-  refine ⟨a, Nat.nth (· ∈ S) '' K, ?_, hKinf.image (Nat.nth_strictMono hS).injective.injOn,
+      (fun n => (⟨c (Nat.nth (· ∈ S) n), hc (Nat.nth_mem_of_infinite hS n)⟩ : T))
+  refine ⟨a, haT, Nat.nth (· ∈ S) '' K, ?_, hKinf.image (Nat.nth_strictMono hS).injective.injOn,
     ?_, fun hred => hKavoid (hred.trans turingReducible_image_nth_join)⟩
   · rintro _ ⟨n, -, rfl⟩
     exact Nat.nth_mem_of_infinite hS n
   · rintro _ ⟨n, hn, rfl⟩
-    exact hKhom n hn
+    exact congrArg Subtype.val (hKhom n hn)

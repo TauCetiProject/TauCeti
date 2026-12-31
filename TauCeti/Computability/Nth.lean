@@ -7,9 +7,7 @@ module
 
 public import Mathlib.Data.Nat.Nth
 public import TauCeti.Computability.TuringDegree
-import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.Order.Interval.Finset.Nat
 import TauCeti.Computability.RE
 import TauCeti.Computability.RecursiveIn
 
@@ -55,11 +53,8 @@ theorem TuringReducible.image_nth {S H : Set ℕ} {g : ℕ →. ℕ}
     TuringReducible (Nat.nth (· ∈ S) '' H).oracle g := by
   classical
   rcases S.finite_or_infinite with hfin | hS
-  · have hsub : Nat.nth (· ∈ S) '' H ⊆ insert 0 S := by
-      rintro _ ⟨n, -, rfl⟩
-      by_cases hlt : n < hfin.toFinset.card
-      · exact Or.inr (Nat.nth_mem_of_lt_card hfin hlt)
-      · exact Or.inl (Nat.nth_of_card_le hfin (Nat.le_of_not_lt hlt))
+  · have hsub : Nat.nth (· ∈ S) '' H ⊆ insert 0 S :=
+      (Set.image_subset_range (Nat.nth (· ∈ S)) H).trans Nat.range_nth_subset
     exact ((hfin.insert 0).subset hsub).computablePred.oracle_turingReducible g
   · have hcount : ComputableIn {g} fun x : ℕ => Nat.count (· ∈ S) x :=
       S.computableIn_count_mem.subst (by simpa using hSg)

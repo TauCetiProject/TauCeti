@@ -8,6 +8,7 @@ module
 public import TauCeti.Computability.Hierarchy.Basic
 public import TauCeti.Computability.SingleOracle.BitString
 public import TauCeti.SetTheory.Descriptive.WellFoundedTree
+import TauCeti.Computability.Primrec.Tree
 
 /-!
 # Finite stems and bounded agreement against join prefixes
@@ -26,26 +27,13 @@ convergent computation relative to `G ⊕ A`.
 * `Set.isSigma_zero_agreesAt_joinBits`,
   `Set.isSigma_zero_agreesAt_joinBits_initialSegment_lor`: `Σ⁰₀` certificates for bounded
   agreement against `A.joinBits`.
-* `Set.ExtendsBits.not_mem_eval_indicator_of_agreesAt_compl`: a finite witness agreeing with
-  `1 - C.indicator 1 k` rules out computing `C.indicator 1 k`.
-* `TauCeti.Oracle.Single.Code.exists_le_forall_agreesAt_joinBits_of_mem_eval`,
-  `TauCeti.Oracle.Single.Code.exists_agreesAt_joinBits_initialSegment_of_mem_eval`: extracting a
-  uniform prefix-agreement bound and a finite-stem witness code from a convergent run relative to
-  `G ⊕ A`.
+* `TauCeti.Oracle.Single.Code.exists_agreesAt_joinBits_initialSegment_of_mem_eval`: extracting a
+  finite-stem witness code from a convergent run relative to `G ⊕ A`.
 -/
 
 public section
 
 open TauCeti.Oracle.Single TauCeti.ArithmeticalHierarchy
-
-private theorem primrec₂_initialSegment_testBit :
-    Primrec₂ fun (d n : ℕ) => Descriptive.Tree.initialSegment d.testBit n :=
-  ((Primrec.list_map (Primrec.list_range.comp Primrec.snd)
-    (Primrec.nat_testBit.comp (Primrec.fst.comp Primrec.fst) Primrec.snd).to₂).to₂).of_eq
-    fun d n => by
-      rw [Descriptive.Tree.initialSegment_def, ← List.map_coe_finRange_eq_range,
-        List.map_map, ← List.ofFn_eq_map]
-      rfl
 
 namespace Set
 
@@ -103,46 +91,14 @@ theorem isSigma_zero_agreesAt_joinBits_initialSegment_lor (A : Set ℕ) (c₀ : 
     (Primrec.nat_lor.comp (Primrec.const c₀) Primrec.snd).of_eq fun _ => by rw [Nat.lor_eq]
   have hbits : Primrec fun p : (ℕ × ℕ) × ℕ =>
       (Descriptive.Tree.initialSegment (c₀ ||| p.2).testBit p.1.2, p.1.2, e, p.1.1, v) :=
-    (primrec₂_initialSegment_testBit.comp hlor (Primrec.snd.comp Primrec.fst)).pair
+    (Primrec.nat_testBit.initialSegment.comp hlor (Primrec.snd.comp Primrec.fst)).pair
       ((Primrec.snd.comp Primrec.fst).pair
         ((Primrec.const e).pair ((Primrec.fst.comp Primrec.fst).pair (Primrec.const v))))
   exact A.isSigma_zero_agreesAt_joinBits.preimage hbits.computableIn
 
-/-- If `e` agrees with `1 - C.indicator 1 k` on `k` against `A.joinBits w`, then it cannot output
-`C.indicator 1 k` on `k` relative to `G ⊕ A` for any `G` extending `w`. -/
-theorem ExtendsBits.not_mem_eval_indicator_of_agreesAt_compl {A C G : Set ℕ} {w : List Bool}
-    {e : Code} {k fuel : ℕ} (hbits : G.ExtendsBits w)
-    (hag : Code.AgreesAt (Code.bitAnswers (A.joinBits w)) fuel e
-      (fun _ => 1 - C.indicator 1 k) k) :
-    C.indicator 1 k ∉ Code.eval (G.join A).oracle e k := by
-  intro hmem
-  obtain ⟨dH, hdH, hout⟩ := Code.agreesAt_iff.1 hag
-  have hwrong : 1 - C.indicator 1 k ∈ Code.eval (G.join A).oracle e k :=
-    hout ▸ Code.mem_eval_oracle_of_evaln_bitAnswers hbits.join_joinBits hdH
-  have heq := Part.mem_unique hwrong hmem
-  by_cases hk : k ∈ C <;> simp [hk] at heq
-
 end Set
 
 namespace TauCeti.Oracle.Single.Code
-
-/-- From a convergent run of `e` on `G ⊕ A` outputting `v` at `k`, extract a length bound `M ≥ m`
-such that every length-`M` prefix `w` extended by `G` witnesses agreement against `A.joinBits w`
-with fuel `M`. -/
-theorem exists_le_forall_agreesAt_joinBits_of_mem_eval {A G : Set ℕ} {e : Code} {k v : ℕ}
-    (hmem : v ∈ Code.eval (G.join A).oracle e k) (m : ℕ) :
-    ∃ M ≥ m, ∀ w : List Bool, w.length = M → G.ExtendsBits w →
-      Code.AgreesAt (Code.bitAnswers (A.joinBits w)) M e (fun _ => v) k := by
-  obtain ⟨δ, fuel, dH, hδ, hdH, hout⟩ :=
-    Code.exists_append_evaln_bitAnswers_of_mem_eval_oracle (Set.extendsBits_nil _) hmem
-  rw [List.nil_append] at hδ hdH
-  refine ⟨max (max m fuel) δ.length, (le_max_left m fuel).trans (le_max_left _ _),
-    fun w hlen hbits => ?_⟩
-  have hpre : δ <+: A.joinBits w :=
-    hδ.prefix_of_length_le hbits.join_joinBits (by simp [hlen]; omega)
-  exact Code.agreesAt_bitAnswers_of_prefix_of_le hpre
-    ((le_max_right m fuel).trans (le_max_left _ _))
-    ((Code.agreesAt_iff_of_evaln_eq_some hdH).2 hout)
 
 /-- Extract a finite oracle witness from a convergent run of `e` on `G ⊕ A`, where `F ⊆ G` and
 every new element `x ∈ G \ F` lies in `L ∩ [m, ∞)`. -/

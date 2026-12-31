@@ -133,9 +133,9 @@ private theorem CohCond.consistent_iUnion {R : ℕ → Set ℕ} {seq : ℕ → C
     (seq s).Consistent (⋃ t, ((seq t).F : Set ℕ)) :=
   Monotone.subset_iUnion_and_iUnion_subset_union
     (F := fun t => ((seq t).F : Set ℕ))
-    (R := fun s => cohReservoir R (seq s).σ ∩ Set.Ici (seq s).m)
-    (fun _ _ h => Finset.coe_subset.2 (hmono h).1)
-    (fun _ _ hst x ht hs => ((hmono hst).2.2.2 x ht hs).symm) s
+    (fun _ _ h => Finset.coe_subset.2 (hmono h).1) s
+    (R := cohReservoir R (seq s).σ ∩ Set.Ici (seq s).m)
+    (fun _ hst x ht hs => ((hmono hst).2.2.2 x ht hs).symm)
 
 /-! ### Diagonalization step -/
 
