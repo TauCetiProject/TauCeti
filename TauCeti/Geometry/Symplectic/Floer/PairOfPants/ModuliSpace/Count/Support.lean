@@ -12,7 +12,6 @@ import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Curvature.Family
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.CapClass.Finite
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Levels
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Manifold
-import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 
 /-!
 # The classes of Floer pairs of pants in a closed symplectic manifold

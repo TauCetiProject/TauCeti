@@ -59,7 +59,8 @@ shift.
 
 A coefficient for which there are infinitely many solutions is `0` by convention. For monotone
 manifolds see `TauCeti.SmoothTwoForm.finite_rigidFloerPairOfPantsFamilySpace`. If the numbers of
-solutions are finite, the operation is additive in the parameter set.
+solutions over two parameter sets are finite and there is no rigid solution over their intersection,
+the operation over the union is the sum of the two operations.
 
 ## Main definitions
 
@@ -85,7 +86,7 @@ In the namespace `TauCeti.SmoothTwoForm`:
   `pairOfPantsFamilyKernel_vadd_left` and `pairOfPantsFamilyKernel_vadd_right` for one input and the
   output.
 * `pairOfPantsFamilyKernel_union`, `pairOfPantsFamilyProduct_union`: additivity in the parameter
-  set.
+  set, for finite sets of rigid solutions and if there is none over the overlap.
 * `pairOfPantsFamilyProduct_apply_val`: the coefficients of the operation.
 * `coeff_coordinates_pairOfPantsFamilyProduct_basis`: the matrix of the operation.
 * `pairOfPantsFamilyProduct_mem_potentialFiltration`: the shift of the action filtration.

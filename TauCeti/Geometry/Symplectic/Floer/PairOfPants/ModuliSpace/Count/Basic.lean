@@ -25,16 +25,18 @@ counts `n(x_0, x_1; x_∞; A)` are the coefficients of the pair-of-pants product
   dimension of `M`.
 * Recapping the orbits by classes `B_q` shifts the class: the count in the class `A` becomes the
   count in the class `A + B_0 + B_1 - B_∞` for the original caps.
-* For smooth tame data with nondegenerate orbits, only finitely many classes of area less than a
-  given `L` have a nonzero count, also if the areas of the spherical classes are dense in `ℝ`.
+* For smooth tame data with isolated orbits, for instance nondegenerate ones, only finitely many
+  classes of area less than a given `L` have a nonzero count, also if the areas of the spherical
+  classes are dense in `ℝ`.
 
 The count is `Set.ncard`, which is `0` for an infinite set, so it is the number of solutions only
 when there are finitely many. This file proves the finiteness for positively spherically monotone
 manifolds, for data as in `TauCeti.SmoothTwoForm.isCompact_setOf_isFloerPairOfPants_index_eq_zero`,
-if the rigid solutions are isolated. In that case the rigid solutions with given orbits all have the
-same class, so one coefficient at most is nonzero, and it is the number of all rigid solutions.
-Regular data have isolated rigid solutions, by the implicit function theorem. This is not proved
-here: isolation is a hypothesis.
+if the rigid solutions are isolated and the one-periodic orbits of the `H_q` are nondegenerate, not
+only isolated. In that case the rigid solutions with given orbits all have the same class, so one
+coefficient at most is nonzero, and it is the number of all rigid solutions. Regular data have
+isolated rigid solutions, by the implicit function theorem. This is not proved here: isolation is a
+hypothesis.
 
 One choice of data is a constant family over a point, and the count is that of
 `TauCeti.SmoothTwoForm.pairOfPantsFamilyCount` for this family. The properties listed above are
