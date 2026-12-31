@@ -110,9 +110,10 @@ theorem topology_eq {t₁ t₂ : TopologicalSpace O} (h₁ : @IsCompleteDVRBase 
 
 variable [CommRing O'] [IsDomain O'] [IsDiscreteValuationRing O'] [TopologicalSpace O']
 
-/-- Local ring homomorphisms between complete discrete valuation bases are continuous; the
-residue characteristics may differ. In particular every ring isomorphism between complete
-discrete valuation bases is a homeomorphism. -/
+/-- Local ring homomorphisms between complete discrete valuation bases are continuous. The
+residue characteristics `p` and `q` are then automatically equal, since the residue fields embed;
+the separate parameter only spares callers that proof. In particular every ring isomorphism
+between complete discrete valuation bases is a homeomorphism. -/
 theorem continuous_of_isLocalHom {q : ℕ} (h : IsCompleteDVRBase p O)
     (h' : IsCompleteDVRBase q O') (f : O →+* O') [IsLocalHom f] : Continuous f :=
   h.isAdic.continuous_of_map_le h'.isAdic (map_maximalIdeal_le f)
@@ -144,19 +145,21 @@ theorem _root_.RingEquiv.isCompleteDVRBase_iff [CommRing O'] [IsDomain O']
     (he' : Continuous e.symm) : IsCompleteDVRBase p O ↔ IsCompleteDVRBase p O' :=
   ⟨fun h ↦ h.of_ringEquiv e he he', fun h ↦ h.of_ringEquiv e.symm he' he⟩
 
-/-- A discrete topology on a discrete valuation ring is never adic for the maximal ideal: the
-zero ideal would contain a power of the nonzero maximal ideal. -/
+/-- A discrete valuation ring with the discrete topology is not a complete discrete valuation
+base, for any `p`. -/
 theorem not_isCompleteDVRBase_of_discreteTopology [DiscreteTopology O] :
     ¬ IsCompleteDVRBase p O := fun h ↦ by
+  -- The zero ideal would contain a power of the nonzero maximal ideal.
   obtain ⟨n, -, hn⟩ := h.isAdic.hasBasis_nhds_zero.mem_iff.mp
     ((isOpen_discrete ({0} : Set O)).mem_nhds rfl)
   have hbot : maximalIdeal O ^ n = ⊥ := (Submodule.eq_bot_iff _).mpr fun x hx ↦ hn hx
   exact pow_ne_zero n (IsDiscreteValuationRing.not_a_field O) hbot
 
-/-- The indiscrete topology on a discrete valuation ring is never adic for the maximal ideal:
-the maximal ideal would be open, hence everything. -/
+/-- A discrete valuation ring with the indiscrete topology is not a complete discrete valuation
+base, for any `p`. -/
 theorem not_isCompleteDVRBase_of_indiscreteTopology [IndiscreteTopology O] :
     ¬ IsCompleteDVRBase p O := fun h ↦ by
+  -- The maximal ideal would be open, hence empty or everything.
   have hopen := (IndiscreteTopology.isOpen_iff _).mp (h.isAdic.isOpen_pow 1)
   rw [pow_one] at hopen
   rcases hopen with h₀ | h₁
