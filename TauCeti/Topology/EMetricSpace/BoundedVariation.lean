@@ -622,8 +622,8 @@ theorem eVariationOn.add_le :
 theorem eVariationOn.finsetSum_le {κ E : Type*} [AddCommMonoid E] [PseudoEMetricSpace E]
     [IsIsometricVAdd E E] [IsIsometricVAdd Eᵃᵒᵖ E] (F : Finset κ) (f : κ → α → E) :
     eVariationOn (∑ k ∈ F, f k) s ≤ ∑ k ∈ F, eVariationOn (f k) s :=
-  Finset.le_sum_of_subadditive (eVariationOn · s) (by simp [eVariationOn.constant_on])
-    (fun _ _ ↦ eVariationOn.add_le) F f
+  Finset.le_sum_of_subadditive (fun g : α → E ↦ eVariationOn g s)
+    (by simp [eVariationOn.constant_on]) (fun _ _ ↦ eVariationOn.add_le) F f
 
 /-- The sum of two bounded-variation functions has bounded variation. -/
 theorem BoundedVariationOn.add (hf : BoundedVariationOn f s) (hg : BoundedVariationOn g s) :
