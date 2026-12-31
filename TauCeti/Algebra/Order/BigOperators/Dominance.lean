@@ -93,6 +93,8 @@ The pairing `⟨2ρ, ν⟩ = ∑_{i < j} (νᵢ - νⱼ)` of a vector with the s
 * `TauCeti.twoRhoPairing_ite_mem`: the pairing of a vector with two values in any order. If its
   values are `m` and `m + 1` and it is antitone, see
   `TauCeti.twoRhoPairing_eq_card_mul_card_compl`.
+* `TauCeti.card_filter_eq_of_sum_ite_eq`: two vectors with values in `{m, m + 1}` and the same sum
+  take the value `m` equally often.
 * `TauCeti.Dominates.twoRhoPairing_le`, `TauCeti.Dominates.twoRhoPairing_lt`,
   `TauCeti.Dominates.twoRhoPairing_eq_iff`: monotonicity of `⟨2ρ, ·⟩` along dominance, with
   equality only for equal vectors.
@@ -629,6 +631,21 @@ theorem twoRhoPairing_eq_card_mul_card_compl {μ : Fin n → ℤ} (hμ : Antiton
   conv_lhs => rw [h]
   rw [twoRhoPairing_ite_mem_of_forall_lt hJ, compl_compl, add_sub_cancel_left, nsmul_one, mul_comm,
     Nat.cast_mul]
+
+/-- If a vector `μ` with values in `{m, m + 1}` has the same sum as the vector with entries `m` on
+`P` and `m + 1` outside `P`, then it takes the value `m` at `#P` indices. -/
+theorem card_filter_eq_of_sum_ite_eq {ι : Type*} [Fintype ι] [DecidableEq ι] {μ : ι → ℤ} {m : ℤ}
+    (hm : ∀ i, μ i = m ∨ μ i = m + 1) {P : Finset ι}
+    (h : ∑ i, (if i ∈ P then m else m + 1) = ∑ i, μ i) : #{i | μ i = m} = #P := by
+  have h₁ : (#{i | μ i = m} : ℤ) = ∑ i, (m + 1 - μ i) := by
+    rw [card_filter, Nat.cast_sum]
+    refine sum_congr rfl fun i _ ↦ ?_
+    have := hm i
+    split_ifs <;> omega
+  have h₂ : (#P : ℤ) = ∑ i, (m + 1 - if i ∈ P then m else m + 1) := by
+    simp [sub_ite]
+  rw [sum_sub_distrib] at h₁ h₂
+  omega
 
 end Pairing
 

@@ -15,7 +15,6 @@ import TauCeti.Algebra.Algebra.IsUnit
 import TauCeti.FieldTheory.IntermediateField.Adjoin.AlgebraicIndependent
 import TauCeti.LinearAlgebra.Matrix.Echelon.KernelBasis
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Unipotent
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.Order.Monotone.Basic
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
 import TauCeti.RingTheory.WittVector.MapEquiv
@@ -326,21 +325,6 @@ private theorem exists_finset_of_hasRelativePosition {E M : Type*} [Field E] [Ch
   · refine hasRelativePosition_iff.2 ⟨_, ?_, rfl⟩
     rw [mul_smul, map_smul_standard, awayNatCastBaseChange_GL_smul, awayNatCastBaseChange_standard]
 
-/-- If a vector `μ` with values in `{m, m + 1}` has the same sum as the vector with entries `m` on
-`P` and `m + 1` outside `P`, then it takes the value `m` at `#P` indices. -/
-private theorem card_filter_eq_of_sum_eq {μ : Fin n → ℤ} {m : ℤ}
-    (hm : ∀ i, μ i = m ∨ μ i = m + 1) {P : Finset (Fin n)}
-    (h : ∑ i, (if i ∈ P then m else m + 1) = ∑ i, μ i) : #{i | μ i = m} = #P := by
-  have h₁ : (#{i | μ i = m} : ℤ) = ∑ i, (m + 1 - μ i) := by
-    rw [card_filter, Nat.cast_sum]
-    refine sum_congr rfl fun i _ ↦ ?_
-    have := hm i
-    split_ifs <;> omega
-  have h₂ : (#P : ℤ) = ∑ i, (m + 1 - if i ∈ P then m else m + 1) := by
-    simp [sub_ite]
-  rw [sum_sub_distrib] at h₁ h₂
-  omega
-
 end Descent
 
 /-! ### Chains -/
@@ -399,7 +383,7 @@ private theorem IsDefinedOverAdjoin.exists_of_hasRelativePositionLE_of_forall_eq
       AlgHom.comp_algebraMap] at h₂
   · have h₁ := twoRhoPairing_ite_mem P m (m + 1)
     have h₂ := twoRhoPairing_eq_card_mul_card_compl hμ hm
-    rw [card_compl, card_filter_eq_of_sum_eq hm
+    rw [card_compl, card_filter_eq_of_sum_ite_eq hm
       ((hP.hasRelativePositionLE_iff_majorizes (WittVector.irreducible p)).1 h).sum,
       ← card_compl] at h₂
     rw [sub_add_cancel_left, smul_eq_mul, mul_neg_one] at h₁

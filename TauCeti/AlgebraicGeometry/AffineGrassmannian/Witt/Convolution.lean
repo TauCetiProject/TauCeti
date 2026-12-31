@@ -107,14 +107,14 @@ theorem wittConsStandard_app_apply_zero
     (Λ : (FunctorToTypes.pi fun _ : Fin d ↦ perfectAlgebraWittLatticeFunctor.{u, w} p n k).obj S) :
     (wittConsStandard p k n d).app S Λ 0 =
       standard (𝕎 S.obj) (Localization.Away (p : 𝕎 S.obj)) (Fin n) :=
-  (rfl)
+  (congrFun (wittConsStandard_app_apply Λ) 0).trans (Fin.cons_zero _ _)
 
 /-- The remaining lattices of `wittConsStandard p k n d Λ` are those of `Λ`. -/
 @[simp]
 theorem wittConsStandard_app_apply_succ
     (Λ : (FunctorToTypes.pi fun _ : Fin d ↦ perfectAlgebraWittLatticeFunctor.{u, w} p n k).obj S)
     (i : Fin d) : (wittConsStandard p k n d).app S Λ i.succ = Λ i :=
-  (rfl)
+  (congrFun (wittConsStandard_app_apply Λ) i.succ).trans (Fin.cons_succ _ _ i)
 
 /-- A tuple of lattices starts with the standard lattice exactly when it is of the form
 `wittConsStandard p k n d Λ`. -/
@@ -202,7 +202,7 @@ theorem wittConvolutionMap_app_apply (x : (wittConvolution k μ).toFunctor.obj S
 theorem wittConvolutionMap_app_apply_last {μ : Fin (d + 1) → Fin n → ℤ}
     (x : (wittConvolution k μ).toFunctor.obj S) :
     (wittConvolutionMap k μ).app S x = x.val (Fin.last d) :=
-  (rfl)
+  (wittConvolutionMap_app_apply x).trans (wittConsStandard_app_apply_succ x.val (Fin.last d))
 
 /-- The convolution map takes values in the locus of relative position at most `∑ i, μ i` to the
 standard lattice, for bounds `μ i` which are ordered the same way, for example antitone. -/
