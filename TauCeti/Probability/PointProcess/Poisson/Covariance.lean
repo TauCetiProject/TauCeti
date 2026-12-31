@@ -94,8 +94,9 @@ variable {Ω E S : Type*} [MeasurableSpace Ω] [MeasurableSpace E] [MeasurableSp
 open _root_.ProbabilityTheory.Kernel Measure
 
 /-- The second moment measure of a superposition of clusters, for a σ-finite intensity `Θ` and an
-s-finite cluster kernel `η`. These two conditions are removed in `lintegral_prod_self`. -/
-private theorem lintegral_prod_self_of_sigmaFinite [SigmaFinite Θ] [IsSFiniteKernel η]
+s-finite cluster kernel `η`. The mixture `ν` need not be σ-finite. -/
+theorem IsPoissonRandomMeasure.lintegral_prod_self_of_sigmaFinite
+    [SigmaFinite Θ] [IsSFiniteKernel η]
     (hM : IsPoissonRandomMeasure P M Θ) (hν : Θ.bind η = ν) {C : Set (S × S)}
     (hC : MeasurableSet C) :
     ∫⁻ ω, ((M ω).bind η).prod ((M ω).bind η) C ∂P =
@@ -126,14 +127,14 @@ theorem IsPoissonRandomMeasure.lintegral_prod_self [SigmaFinite ν]
     {C : Set (S × S)} (hC : MeasurableSet C) :
     ∫⁻ ω, ((M ω).bind η).prod ((M ω).bind η) C ∂P =
       ∫⁻ p, (η p).prod (η p) C ∂Θ + ν.prod ν C := by
-  -- the truncated clusters form an s-finite kernel, and almost all clusters are not changed
-  let ζ : Kernel E S := (truncKernel ν).comap η η.measurable
-  have hζ : ∀ᵐ p ∂Θ, ζ p = η p := (ae_mem_windowFinite η.aemeasurable hν).mono fun p hp ↦ by
-    rw [Kernel.comap_apply, truncKernel_apply hp]
+  have : SigmaFinite (Measure.intensity Θ η) := by
+    rw [Measure.intensity_def, hν]
+    infer_instance
+  obtain ⟨ζ, _, hζ⟩ := Measure.exists_isSFiniteKernel_ae_eq η.aemeasurable (P := Θ)
   have hζν : Θ.bind ζ = ν := (Measure.bind_congr_right hζ).trans hν
   -- `Θ` is σ-finite on the set of points with a nonzero cluster
   have := sigmaFinite_restrict_ne_zero_of_bind hζν
-  have h := lintegral_prod_self_of_sigmaFinite (hM.restrict ζ.measurableSet_ne_zero)
+  have h := (hM.restrict ζ.measurableSet_ne_zero).lintegral_prod_self_of_sigmaFinite
     ((ζ.bind_restrict_ne_zero Θ).trans hζν) hC
   simp_rw [ζ.bind_restrict_ne_zero] at h
   rw [setLIntegral_eq_of_support_subset fun p hp ↦ fun h ↦ hp (by simp [h])] at h

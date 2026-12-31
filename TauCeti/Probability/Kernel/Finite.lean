@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Kernel.WithDensity
-public import TauCeti.MeasureTheory.Measure.GiryMonad
-public import TauCeti.MeasureTheory.Measure.IntegerValued.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 
@@ -96,52 +94,11 @@ theorem isSFiniteKernel_of_iUnion_eq_univ (κ : Kernel α β) {s : ℕ → Set �
   rw [h_sum]
   infer_instance
 
-/-! ### Truncating measures that are infinite on a spanning set -/
+/-! ### Restricting to nonzero kernel values -/
 
-section Truncation
+section Support
 
-variable {S : Type*} [MeasurableSpace S] (ν : Measure S) [SigmaFinite ν]
-
-open Measure
-
-/-- The evaluation kernel `μ ↦ μ` from `Measure S` to `S`, set to zero outside `windowFinite ν`.
-This truncation supplies the s-finiteness required by `Kernel.prod_apply`. -/
-noncomputable def truncKernel : Kernel (Measure S) S :=
-  ⟨truncToWindows ν, measurable_truncToWindows ν⟩
-
-theorem coe_truncKernel : ⇑(truncKernel ν) = truncToWindows ν := by rfl
-
-variable {ν}
-
-/-- Truncation preserves measures finite on every spanning set. -/
-@[simp] theorem truncKernel_apply {μ : Measure S} (h : μ ∈ windowFinite ν) :
-    truncKernel ν μ = μ :=
-  truncToWindows_of_mem h
-
-/-- Truncation sends all other measures to zero. -/
-@[simp] theorem truncKernel_apply_of_notMem {μ : Measure S} (h : μ ∉ windowFinite ν) :
-    truncKernel ν μ = 0 :=
-  truncToWindows_of_notMem h
-
-/-- Each truncated measure is finite on every spanning set. -/
-theorem truncKernel_apply_lt_top (μ : Measure S) (n : ℕ) :
-    truncKernel ν μ (spanningSets ν n) < ∞ :=
-  truncToWindows_apply_lt_top μ n
-
-/-- Truncation preserves integer-valued measures. -/
-theorem isIntegerValued_truncKernel {μ : Measure S} (hμ : μ.IsIntegerValued) :
-    (truncKernel ν μ).IsIntegerValued := by
-  by_cases h : μ ∈ windowFinite ν
-  · rwa [truncKernel_apply h]
-  · rw [truncKernel_apply_of_notMem h]
-    exact Measure.isIntegerValued_zero
-
-instance : IsSFiniteKernel (truncKernel ν) :=
-  Kernel.isSFiniteKernel_of_iUnion_eq_univ _ (measurableSet_spanningSets ν)
-    (iUnion_spanningSets ν) fun μ n ↦ (truncKernel_apply_lt_top μ n).ne
-
-instance (μ : Measure S) : SigmaFinite (truncKernel ν μ) :=
-  inferInstanceAs (SigmaFinite (truncToWindows ν μ))
+variable {S : Type*} [MeasurableSpace S] {ν : Measure S} [SigmaFinite ν]
 
 /-- The set where a kernel gives a nonzero measure is measurable. -/
 theorem measurableSet_ne_zero (η : Kernel α S) : MeasurableSet {p | η p ≠ 0} := by
@@ -179,7 +136,7 @@ theorem sigmaFinite_restrict_ne_zero_of_bind {Θ : Measure α} {η : Kernel α S
     exact (measure_spanningSets_lt_top ν n).ne
   exact Measure.sigmaFinite_restrict_iUnion_of_sigmaFinite
 
-end Truncation
+end Support
 
 end ProbabilityTheory.Kernel
 

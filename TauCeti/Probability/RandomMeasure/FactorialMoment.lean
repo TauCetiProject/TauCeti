@@ -7,7 +7,6 @@ module
 
 public import Mathlib.MeasureTheory.Measure.WithDensity
 public import Mathlib.Topology.Compactness.SigmaCompact
-public import TauCeti.MeasureTheory.Measure.GiryMonad
 public import TauCeti.MeasureTheory.Measure.FactorialMeasure
 public import TauCeti.MeasureTheory.Measure.PointMeasure.Basic
 public import TauCeti.Probability.RandomMeasure.Intensity
@@ -17,7 +16,9 @@ import TauCeti.Data.Nat.Factorial.Basic
 import Mathlib.Probability.Kernel.Composition.Prod
 import Mathlib.MeasureTheory.Function.AEEqOfLIntegral
 import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Measure.AEMeasurable
 import TauCeti.MeasureTheory.Measure.BooleanPartition
+import TauCeti.MeasureTheory.Measure.GiryMonad
 import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.Probability.Kernel.Finite
 import TauCeti.MeasureTheory.Measure.PointMeasure.Factorial
@@ -491,79 +492,73 @@ section Pairs
 open ProbabilityTheory ProbabilityTheory.Kernel TauCeti
 
 variable {S : Type*} [MeasurableSpace S]
-variable (ν : Measure S) [SigmaFinite ν]
+variable {W : ℕ → Set S}
 
-/-- The second factorial power of an integer-valued measure truncated to the spanning sets of ν. -/
-private noncomputable def truncPairs (ξ : {μ : Measure S // μ.IsIntegerValued}) :
-    Measure (Fin 2 → S) :=
-  (truncKernel ν ξ).factorialMeasure 2
-
-/-- The product of a truncated integer-valued measure with itself is the sum of its second
-factorial power and its image on the diagonal. -/
-private theorem truncPairs_add (ξ : {μ : Measure S // μ.IsIntegerValued})
+private theorem factorialMeasure_two_add_preimage {μ : Measure S}
+    (hi : μ.IsIntegerValued) (hu : ⋃ n, W n = univ) (hf : ∀ n, μ (W n) < ∞)
     {C : Set (Fin 2 → S)} (hC : MeasurableSet C) :
-    truncPairs ν ξ C + truncKernel ν ξ ((fun x _ ↦ x) ⁻¹' C) =
-      (truncKernel ν ξ).prod (truncKernel ν ξ) (MeasurableEquiv.finTwoArrow.symm ⁻¹' C) := by
-  rw [← Measure.map_apply (by fun_prop) hC, truncPairs, ← add_apply,
-    (isIntegerValued_truncKernel (ν := ν) ξ.property).factorialMeasure_two_add_map,
+    μ.factorialMeasure 2 C + μ ((fun x _ ↦ x) ⁻¹' C) =
+      μ.prod μ (MeasurableEquiv.finTwoArrow.symm ⁻¹' C) := by
+  have : SigmaFinite μ := ⟨⟨⟨W, fun _ ↦ trivial, hf, hu⟩⟩⟩
+  rw [← Measure.map_apply (by fun_prop) hC, ← add_apply, hi.factorialMeasure_two_add_map,
     ← (measurePreserving_finTwoArrow _).symm.measure_preimage_equiv]
 
-/-- On a set of finite mass the second factorial power is a difference of measurable functions. -/
-private theorem measurable_truncPairs : Measurable (truncPairs ν) := by
+/-- Partition by the first coordinate so the diagonal has finite mass on each piece. -/
+private theorem measurable_factorialMeasure_two_kernel {α : Type*} [MeasurableSpace α]
+    (κ : Kernel α S) (hi : ∀ a, (κ a).IsIntegerValued)
+    (hm : ∀ n, MeasurableSet (W n)) (hu : ⋃ n, W n = univ)
+    (hf : ∀ a n, κ a (W n) < ∞) :
+    Measurable fun a ↦ (κ a).factorialMeasure 2 := by
+  have := Kernel.isSFiniteKernel_of_iUnion_eq_univ κ hm hu fun a n ↦ (hf a n).ne
   refine Measure.measurable_of_measurable_coe _ fun C hC ↦ ?_
-  let B (n : ℕ) : Set (Fin 2 → S) := univ.pi fun _ ↦ spanningSets ν n
-  have hB (n : ℕ) : MeasurableSet (B n) := .univ_pi fun _ ↦ measurableSet_spanningSets ν n
-  have hBmono : Monotone B := fun _ _ h ↦ Set.pi_mono fun _ _ ↦ monotone_spanningSets ν h
-  have hBU : ⋃ n, C ∩ B n = C := by
-    rw [← inter_iUnion, iUnion_univ_pi_of_monotone fun _ ↦ monotone_spanningSets ν,
-      iUnion_spanningSets, Set.pi_univ, inter_univ]
-  have hsup (ξ : {μ : Measure S // μ.IsIntegerValued}) :
-      truncPairs ν ξ C = ⨆ n, truncPairs ν ξ (C ∩ B n) := by
-    rw [← Monotone.measure_iUnion fun _ _ h ↦ inter_subset_inter_right C (hBmono h), hBU]
-  simp_rw [hsup]
-  refine .iSup fun n ↦ ?_
-  have hCn := hC.inter (hB n)
-  have hdiag : MeasurableSet ((fun (x : S) (_ : Fin 2) ↦ x) ⁻¹' (C ∩ B n)) :=
-    measurableSet_preimage (by fun_prop) hCn
-  have hfin (ξ : {μ : Measure S // μ.IsIntegerValued}) :
-      truncKernel ν ξ ((fun x _ ↦ x) ⁻¹' (C ∩ B n)) ≠ ∞ :=
-    ((measure_mono (s := (fun (x : S) (_ : Fin 2) ↦ x) ⁻¹' (C ∩ B n))
-      fun x hx ↦ hx.2 0 trivial).trans_lt (truncKernel_apply_lt_top _ n)).ne
-  simp_rw [fun ξ ↦ ENNReal.eq_sub_of_add_eq (hfin ξ) (truncPairs_add ν ξ hCn),
-    ← Kernel.prod_apply]
-  exact ((((truncKernel ν) ×ₖ (truncKernel ν)).measurable_coe
-    (MeasurableEquiv.finTwoArrow.symm.measurable hCn)).sub
-      ((truncKernel ν).measurable_coe hdiag)).comp measurable_subtypeVal
-
-variable {ρ : Measure S} [SigmaFinite ρ]
+  let B (n : ℕ) := C ∩ (fun x : Fin 2 → S ↦ x 0) ⁻¹' W n
+  have hB (n : ℕ) : MeasurableSet (B n) := hC.inter (measurable_pi_apply 0 (hm n))
+  have hd : ∀ n, MeasurableSet (disjointed B n) := .disjointed hB
+  have hsum (a : α) : (κ a).factorialMeasure 2 C =
+      ∑' n, (κ a).factorialMeasure 2 (disjointed B n) := by
+    rw [← measure_iUnion (disjoint_disjointed B) hd, iUnion_disjointed]
+    simp only [B, ← inter_iUnion, ← preimage_iUnion, hu, preimage_univ, inter_univ]
+  simp_rw [hsum]
+  refine Measurable.tsum fun n ↦ ?_
+  have hdiag : MeasurableSet ((fun (x : S) (_ : Fin 2) ↦ x) ⁻¹' disjointed B n) :=
+    measurableSet_preimage (by fun_prop) (hd n)
+  have hfin (a : α) : κ a ((fun x _ ↦ x) ⁻¹' disjointed B n) ≠ ∞ :=
+    ((measure_mono (s := (fun (x : S) (_ : Fin 2) ↦ x) ⁻¹' disjointed B n)
+      fun _ hx ↦ (disjointed_subset B n hx).2).trans_lt (hf a n)).ne
+  simp_rw [fun a ↦ ENNReal.eq_sub_of_add_eq (hfin a)
+    (factorialMeasure_two_add_preimage (hi a) hu (hf a) (hd n)), ← Kernel.prod_apply]
+  exact ((κ ×ₖ κ).measurable_coe
+    (MeasurableEquiv.finTwoArrow.symm.measurable (hd n))).sub (κ.measurable_coe hdiag)
 
 variable {α : Type*} [MeasurableSpace α] {Q : Measure α} {Z : α → Measure S}
 
 /-- An almost everywhere measurable random measure with integer values almost surely and
-almost surely finite mass on each spanning set of `ρ` has an almost everywhere measurable
-second factorial power. -/
+almost surely finite mass on each set of a countable measurable cover has an almost everywhere
+measurable second factorial power. -/
 theorem aemeasurable_factorialMeasure_two (hZ : AEMeasurable Z Q)
-    (hi : ∀ᵐ a ∂Q, (Z a).IsIntegerValued) (hw : ∀ᵐ a ∂Q, Z a ∈ windowFinite ρ) :
+    (hi : ∀ᵐ a ∂Q, (Z a).IsIntegerValued) (hm : ∀ n, MeasurableSet (W n))
+    (hu : ⋃ n, W n = univ) (hw : ∀ᵐ a ∂Q, ∀ n, Z a (W n) < ∞) :
     AEMeasurable (fun a ↦ (Z a).factorialMeasure 2) Q := by
-  obtain ⟨Y, hY, hmem, hae⟩ := hZ.exists_ae_eq_range_subset
-    (t := {μ | μ.IsIntegerValued}) hi ⟨0, isIntegerValued_zero⟩
-  have hm : Measurable (fun a ↦
-      (⟨Y a, hmem (mem_range_self a)⟩ : {μ : Measure S // μ.IsIntegerValued})) :=
-    hY.subtype_mk
-  refine ((measurable_truncPairs ρ).comp hm).aemeasurable.congr ?_
-  filter_upwards [hw, hae] with a ha he
-  simp only [Function.comp_apply, truncPairs, ← he, truncKernel_apply ha]
+  let D := {μ : Measure S | μ.IsIntegerValued ∧ ∀ n, μ (W n) < ∞}
+  obtain ⟨Y, hY, hae⟩ := hZ.exists_measurable_subtype (s := D) (hi.and hw)
+    ⟨0, isIntegerValued_zero, by simp⟩
+  let κ : Kernel D S := ⟨Subtype.val, measurable_subtypeVal⟩
+  have hp := measurable_factorialMeasure_two_kernel κ (fun μ ↦ μ.property.1) hm hu
+    (fun μ ↦ μ.property.2)
+  exact (hp.comp hY).aemeasurable.congr (hae.symm.mono fun a ha ↦
+    congrArg (fun μ : Measure S ↦ μ.factorialMeasure 2) ha)
 
 /-- For an almost everywhere measurable random measure with integer values almost surely and
-almost surely finite mass on each spanning set of `ρ`, the second moment measure is the
-sum of the second factorial moment measure and the image of the intensity on the diagonal. -/
+almost surely finite mass on each set of a countable measurable cover, the second moment measure
+is the sum of the second factorial moment measure and the image of the intensity on the diagonal. -/
 theorem factorialMomentMeasure_two_add_intensity (hZ : AEMeasurable Z Q)
-    (hi : ∀ᵐ a ∂Q, (Z a).IsIntegerValued) (hw : ∀ᵐ a ∂Q, Z a ∈ windowFinite ρ)
+    (hi : ∀ᵐ a ∂Q, (Z a).IsIntegerValued) (hm : ∀ n, MeasurableSet (W n))
+    (hu : ⋃ n, W n = univ) (hw : ∀ᵐ a ∂Q, ∀ n, Z a (W n) < ∞)
     {C : Set (Fin 2 → S)} (hC : MeasurableSet C) :
     Q.factorialMomentMeasure Z 2 C + Q.intensity Z ((fun x _ ↦ x) ⁻¹' C) =
       ∫⁻ a, (Z a).prod (Z a)
         (MeasurableEquiv.finTwoArrow.symm ⁻¹' C) ∂Q := by
-  have hp := aemeasurable_factorialMeasure_two hZ hi hw
+  have hp := aemeasurable_factorialMeasure_two hZ hi hm hu hw
   have hdiag : MeasurableSet ((fun (x : S) (_ : Fin 2) ↦ x) ⁻¹' C) :=
     measurableSet_preimage (by fun_prop) hC
   rw [factorialMomentMeasure_def, Measure.bind_apply hC hp]
@@ -573,7 +568,7 @@ theorem factorialMomentMeasure_two_add_intensity (hZ : AEMeasurable Z Q)
   rw [← lintegral_add_left' hpC]
   refine lintegral_congr_ae ?_
   filter_upwards [hw, hi] with a ha hai
-  simpa only [truncPairs, truncKernel_apply ha] using truncPairs_add ρ ⟨Z a, hai⟩ hC
+  exact factorialMeasure_two_add_preimage hai hu ha hC
 
 end Pairs
 
