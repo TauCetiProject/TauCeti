@@ -430,6 +430,7 @@ end TauCeti.HopfAlgebra
 namespace CommHopfAlgCat.Hom
 
 open TauCeti TauCeti.HopfAlgebra TauCeti.CategoryTheory
+open scoped LaurentSeries
 
 universe u v
 
@@ -476,6 +477,17 @@ theorem loopGrassmannianMap_app_projection_app (φ : H ⟶ K) (A : ((CommAlgCat.
         (ULift.up (((TauCeti.CommHopfAlgCat.loopGroupFunctor k).map φ.op).app A.unop.unop g)) :=
   cosetSheaf.map_app_π_app.{u + 1, max u v} (CommAlgCat.fpqcTopology k)
     (i := positiveLoopToLoopPresheaf k K) (i' := positiveLoopToLoopPresheaf k H) _ _ A g
+
+/-- The induced map sends the class of a loop `g` over an algebra `R` to the class of `g ∘ φ`. -/
+@[simp]
+theorem loopGrassmannianMap_app_loopGrassmannianClass (φ : H ⟶ K) {R : Type u} [CommRing R]
+    [Algebra k R] (g : WithConv (K →ₐ[k] R⸨X⸩)) :
+    (loopGrassmannianMap φ).hom.app (op (op (.of k R))) (loopGrassmannianClass g) =
+      loopGrassmannianClass (BialgHom.mapDomain φ.hom g) := by
+  rw [loopGrassmannianClass_def, loopGrassmannianClass_def]
+  -- `exact`, not `rw`: the group `(loopGroup k K).obj R` is `WithConv (K →ₐ[k] R⸨X⸩)` only after
+  -- unfolding.
+  exact loopGrassmannianMap_app_projection_app φ (op (op (.of k R))) g
 
 /-- The induced map preserves base points. -/
 @[simp]
