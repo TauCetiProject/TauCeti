@@ -29,7 +29,8 @@ automorphic forms.
 
 * `R(a)` commutes with the enveloping algebra and with right translation by `G`.
 * `R(a)` preserves left invariance under a subgroup `Γ` of `G × D`, for instance the group of
-  rational points, and it preserves uniform moderate growth with the same exponent.
+  rational points, and it preserves uniform moderate growth with the same exponent. The operators of
+  a Hecke pair `(D, J)`, which are finite sums over cosets of `J`, preserve left invariance too.
 * If `a` is left invariant under a subgroup `J`, then `R(a) f` has level `J`. The normalized
   indicator `e_J` of a compact open subgroup projects onto the functions of level `J`.
 * If the double coset `J g J` is the disjoint union of the cosets `t i J`, then
@@ -135,13 +136,20 @@ theorem integratedAction_rightTranslate [Monoid G] [ContMDiffMul I ∞ G] (g : G
         fun t f ↦ (finiteRightTranslate_rightTranslate t g f).symm) a f).symm
 
 /-- The finite Hecke operators preserve left invariance under a subgroup `Γ` of `G × D`. -/
-theorem integratedAction_mem_leftInvariant [Group G] [ContMDiffMul I ∞ G]
+theorem integratedAction_mem_leftInvariant [Group G]
     {Γ : Subgroup (G × D)} {f : adelicSmoothFunctions I G D} (hf : f ∈ leftInvariant I Γ) :
     integratedAction ν (finiteRightTranslate I G D) a f ∈ leftInvariant I Γ :=
-  integratedAction_mem ν _ (fun t f hf ↦ by
-    simpa using rightTranslate_mem_leftInvariant hf (1, t)) a hf
+  integratedAction_mem ν _ (fun t _ hf ↦ finiteRightTranslate_mem_leftInvariant hf t) a hf
 
 end SeparatelyContinuousMul
+
+/-- The Hecke operators of functions on `D` preserve left invariance under a subgroup `Γ` of
+`G × D`. -/
+theorem heckeOperator_mem_leftInvariant [ContinuousConstSMul (ConjAct D) D] [Group G]
+    {Γ : Subgroup (G × D)} {J : Subgroup D} (b : D → ℂ) {f : adelicSmoothFunctions I G D}
+    (hf : f ∈ leftInvariant I Γ) :
+    (finiteRightTranslate I G D).heckeOperator J b f ∈ leftInvariant I Γ :=
+  heckeOperator_apply_mem (fun t _ _ hf ↦ finiteRightTranslate_mem_leftInvariant hf t) hf
 
 section TopologicalGroup
 
