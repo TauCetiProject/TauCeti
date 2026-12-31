@@ -200,8 +200,7 @@ theorem HopfIdeal.IsNormal.isGeometricallyReductive_iff_of_moduleFinite
 over a field is geometrically reductive exactly when its identity component is. -/
 theorem FiniteTypeCommHopfAlgCat.isGeometricallyReductive_iff_identityComponent
     (H : FiniteTypeCommHopfAlgCat.{u, u} k) :
-    IsGeometricallyReductive k H ↔ IsGeometricallyReductive k
-      (H ⧸ (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H)).toIdeal) := by
+    IsGeometricallyReductive k H ↔ IsGeometricallyReductive k (identityComponent H) := by
   have := moduleFinite_coinvariants_of_le_identityComponentHopfIdeal H _ le_rfl
   exact (isNormal_identityComponentHopfIdeal H).isGeometricallyReductive_iff_of_moduleFinite
 
