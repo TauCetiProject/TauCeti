@@ -24,8 +24,9 @@ cocharacter of `G`, the orbit map is then the chart of `Gr_G` around the point `
 This file defines the big cell and its translates, as subfunctors on all commutative `k`-algebras,
 and the maps onto them. It proves that these maps are injective, for every affine group `G`, and
 that they are all open immersions as soon as the big cell is an open subfunctor. That the big cell
-is open is proved for `GL_n` and `SL_n` over every commutative ring in
-`TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.BigCell.GeneralLinear`. It is not open for
+is open is proved over every commutative ring for `GL_n` in
+`TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.BigCell.GeneralLinear` and for `SL_n` in
+`TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.BigCell.SpecialLinear`. It is not open for
 every affine group: for an infinite product of copies of `𝔾ₘ`, it is the locus where the degrees of
 all components vanish, an infinite intersection of open subfunctors that is not open.
 
