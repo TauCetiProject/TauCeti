@@ -125,7 +125,7 @@ theorem _root_.ContMDiffAt.eventually_norm_extChartAt_sub_le_of_firstJet_eq {ε 
       rw [hc, extChartAt_symm_apply_of_mem_baseSet _ hze]
       exact congrArg (TotalSpace.mk _) ((e.symmL_apply (R := ℝ) hze 0).symm.trans (map_zero _))
     simp only [Function.comp_apply, hcz, hz]
-  have key := hA.eventually_norm_sub_le_of_apply_eq hB h' hz L.antilipschitzWith hε
+  have key := hA.eventually_norm_sub_le_of_apply_eq hB h' hz L.toHomeomorph.isInducing hε
   have hct : Tendsto c (𝓝 (zeroSection F V b)) (𝓝 (extChartAt I b b, 0)) :=
     hc0 ▸ continuousAt_extChartAt (I := I.prod 𝓘(ℝ, F)) (zeroSection F V b)
   have hs := extChartAt_source_mem_nhds (I := I.prod 𝓘(ℝ, F)) (zeroSection F V b)

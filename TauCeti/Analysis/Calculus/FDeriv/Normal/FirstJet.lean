@@ -21,7 +21,7 @@ with the same normal derivative, then `f (z, ξ) - g (z, ξ) = o(‖ξ‖)`, uni
 derivative is needed. The maps may agree only on part of the zero section, such as over a compact
 set of base points; the estimate then holds over that part.
 
-If moreover the derivative of `g` is bounded below, then two points `p` and `q` near `(x, 0)` with
+If moreover the derivative of `g` is inducing, then two points `p` and `q` near `(x, 0)` with
 `f p = g q` satisfy `q - p = o(‖ξ‖)`, where `ξ` is the normal component of `p`
 (`HasStrictFDerivAt.eventually_norm_sub_le_of_apply_eq`). For instance, the coordinates of a point
 in two tubes around a submanifold with the same first jet along it differ by `o(‖ξ‖)`.
@@ -30,7 +30,6 @@ in two tubes around a submanifold with the same first jet along it differ by `o(
 public section
 
 open Asymptotics Filter Topology
-open scoped NNReal
 
 variable {𝕜 E N G : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [NormedAddCommGroup N] [NormedSpace 𝕜 N] [NormedAddCommGroup G] [NormedSpace 𝕜 G]
@@ -56,17 +55,16 @@ theorem HasStrictFDerivAt.isLittleO_sub_snd {f g : E × N → G} {f' g' : E × N
 
 /-- **Coordinates for maps with the same first jet along the zero section.** Let `f` and `g` be
 strictly differentiable at `(x, 0)` with the same derivative in the normal directions, let them
-agree on the zero section near `x`, and let the derivative of `g` be antilipschitz. Then for every
+agree on the zero section near `x`, and let the derivative of `g` be inducing. Then for every
 `ε > 0`, points `p = (z, ξ)` and `q` near `(x, 0)` with `f p = g q` satisfy `‖q - p‖ ≤ ε * ‖ξ‖`. -/
 theorem HasStrictFDerivAt.eventually_norm_sub_le_of_apply_eq {f g : E × N → G}
     {f' g' : E × N →L[𝕜] G} {x : E} (hf : HasStrictFDerivAt f f' (x, 0))
     (hg : HasStrictFDerivAt g g' (x, 0)) (h' : ∀ ξ, f' (0, ξ) = g' (0, ξ))
-    (h₀ : ∀ᶠ z in 𝓝 x, f (z, 0) = g (z, 0)) {K : ℝ≥0} (hK : AntilipschitzWith K g') {ε : ℝ}
-    (hε : 0 < ε) :
+    (h₀ : ∀ᶠ z in 𝓝 x, f (z, 0) = g (z, 0)) (hg' : IsInducing g') {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ p : (E × N) × (E × N) in 𝓝 ((x, 0), (x, 0)), f p.1 = g p.2 →
       ‖p.2 - p.1‖ ≤ ε * ‖p.1.2‖ := by
   -- `‖q - p‖` is at most a multiple of `‖g q - g p‖ = ‖f p - g p‖`, which is `o(‖ξ‖)`.
-  obtain ⟨C, hC, hCb⟩ := (hg.isTheta_sub (hK.isInducing g'.continuous)).isBigO_symm.exists_pos
+  obtain ⟨C, hC, hCb⟩ := (hg.isTheta_sub hg').isBigO_symm.exists_pos
   have hswap : Tendsto (fun p : (E × N) × (E × N) ↦ (p.2, p.1)) (𝓝 ((x, 0), (x, 0)))
       (𝓝 ((x, 0), (x, 0))) := (continuous_swap.tendsto ((x, (0 : N)), (x, (0 : N))))
   have hfst : Tendsto (fun p : (E × N) × (E × N) ↦ p.1) (𝓝 ((x, 0), (x, 0))) (𝓝 (x, 0)) :=
