@@ -63,9 +63,12 @@ give two more.
   weight.
 * `TauCeti.sum_sub_sum_eq_of_forall_sum_le`: the total weight of any subset of the same size exceeds
   the least by the excess over `v` of its members plus the deficit from `v` of the indices lighter
-  than `v` that it omits.
+  than `v` that it omits; `TauCeti.sum_sub_sum_eq_of_forall_sum_le'` is the dual for the greatest
+  total weight.
 * `TauCeti.sum_eq_sum_add_one_iff_of_forall_sum_le`: the subsets of total weight one above the
-  least are those that omit one index of weight `v - 1` or take one index of weight `v + 1`.
+  least are those that omit one index of weight `v - 1` or take one index of weight `v + 1`;
+  `TauCeti.sum_eq_sum_sub_one_iff_of_forall_sum_le'` is the dual for the total weight one below the
+  greatest.
 * `TauCeti.wedgeMultiplicity_sum_add_one_of_forall_sum_le`: the weight one above the least occurs
   with multiplicity `h(v - 1) * h(v).choose (r + 1) + h(v + 1) * h(v).choose (r - 1)`;
   `TauCeti.wedgeMultiplicity_sum_sub_one_of_forall_sum_le'` is the dual for the weight one below
@@ -434,6 +437,20 @@ theorem sum_sub_sum_eq_of_forall_sum_le
   rw [hneg]
   linarith
 
+/-- Let `T` be a subset of greatest total weight among those of its size, with lightest weight `v'`.
+For a subset `U` of the same size, the amount by which the total weight of `U` falls short of that
+of `T` is the total deficit from `v'` of the members of `U` that are not heavier than `v'`, plus the
+total excess over `v'` of the indices heavier than `v'` that `U` omits. -/
+theorem sum_sub_sum_eq_of_forall_sum_le'
+    (hT : ∀ S : Finset (Fin m), S.card = T.card → ∑ a ∈ S, w a ≤ ∑ a ∈ T, w a)
+    {v' : ℤ} (hv' : IsLeast (w '' T) v') {U : Finset (Fin m)} (hU : U.card = T.card) :
+    ∑ a ∈ T, w a - ∑ a ∈ U, w a = ∑ a ∈ U \ ({a | v' < w a} : Finset (Fin m)), (v' - w a) +
+      ∑ a ∈ ({a | v' < w a} : Finset (Fin m)) \ U, (w a - v') := by
+  -- Negating the weights exchanges subsets of greatest and least total weight.
+  obtain ⟨hT', hv''⟩ := forall_sum_neg_le_and_isGreatest hT hv'
+  simpa only [Finset.sum_neg_distrib, neg_sub_neg, neg_lt_neg_iff] using
+    sum_sub_sum_eq_of_forall_sum_le hT' hv'' hU
+
 /-- If a subset `U` omits some index lighter than `v`, and the excess over `v` of its members not
 lighter than `v` plus the deficit from `v` of the indices lighter than `v` it omits is one, then
 it omits a single such index `a`, of weight `v - 1`, and all its members have weight at most `v`.
@@ -578,6 +595,31 @@ theorem sum_eq_sum_add_one_iff_of_forall_sum_le
     exact Or.inr
       (exists_take_of_sum_sdiff_eq_one hid.symm (Finset.sdiff_eq_empty_iff_subset.mp hne))
 
+/-- Negating weights: the weight `c` below `-b` is the negation of the weight `c` above `b`. -/
+private theorem neg_eq_neg_sub_iff (a b c : ℤ) : -a = -b - c ↔ a = b + c := by omega
+
+/-- Negating weights: the weight `c` above `-b` is the negation of the weight `c` below `b`. -/
+private theorem neg_eq_neg_add_iff (a b c : ℤ) : -a = -b + c ↔ a = b - c := by omega
+
+/-- The two ways a subset can fall short of the greatest total weight by one. Let `T` be a subset of
+greatest total weight among those of its size, with lightest weight `v'`. A subset `U` of the same
+size has total weight one less than `T` exactly when either it omits a single index `a` heavier
+than `v'`, of weight `v' + 1`, and otherwise lies between the indices heavier than `v'` and those
+of weight at least `v'`; or it contains a single index `b` lighter than `v'`, of weight `v' - 1`,
+and otherwise lies between the same two sets. -/
+theorem sum_eq_sum_sub_one_iff_of_forall_sum_le'
+    (hT : ∀ S : Finset (Fin m), S.card = T.card → ∑ a ∈ S, w a ≤ ∑ a ∈ T, w a)
+    {v' : ℤ} (hv' : IsLeast (w '' T) v') {U : Finset (Fin m)} (hU : U.card = T.card) :
+    ∑ a ∈ U, w a = ∑ a ∈ T, w a - 1 ↔
+      (∃ a, w a = v' + 1 ∧ U ⊆ ({a | v' ≤ w a} : Finset (Fin m)).erase a ∧
+        ({a | v' < w a} : Finset (Fin m)).erase a ⊆ U) ∨
+      (∃ b, w b = v' - 1 ∧ U ⊆ insert b ({a | v' ≤ w a} : Finset (Fin m)) ∧
+        insert b ({a | v' < w a} : Finset (Fin m)) ⊆ U) := by
+  -- Negating the weights exchanges subsets of greatest and least total weight.
+  obtain ⟨hT', hv''⟩ := forall_sum_neg_le_and_isGreatest hT hv'
+  simpa only [Finset.sum_neg_distrib, neg_eq_neg_sub_iff, neg_eq_neg_add_iff, neg_lt_neg_iff,
+    neg_le_neg_iff] using sum_eq_sum_add_one_iff_of_forall_sum_le hT' hv'' hU
+
 /-- The `k`-subsets omitting an index of weight `v - 1`, containing every other index lighter
 than `v` and otherwise only indices of weight `v`, number
 `#{a | w a = v - 1} * (#{a | w a = v}).choose (k - #{a | w a < v} + 1)`. -/
@@ -685,12 +727,6 @@ theorem wedgeMultiplicity_sum_add_one_of_forall_sum_le
     have haL : a ∈ ({a | w a < v} : Finset (Fin m)) := by simp; omega
     have := hUa.1.1 (hUb.2 (Finset.mem_insert_of_mem haL))
     simp at this
-
-/-- Negating weights: the weight `c` below `-b` is the negation of the weight `c` above `b`. -/
-private theorem neg_eq_neg_sub_iff (a b c : ℤ) : -a = -b - c ↔ a = b + c := by omega
-
-/-- Negating weights: the weight `c` above `-b` is the negation of the weight `c` below `b`. -/
-private theorem neg_eq_neg_add_iff (a b c : ℤ) : -a = -b + c ↔ a = b - c := by omega
 
 /-- Let `T` be a subset of greatest total weight among those of its size `k`, with lightest
 weight `v'`, and let `r' = k - #{a | v' < w a}` be its number of members of weight `v'`. The
