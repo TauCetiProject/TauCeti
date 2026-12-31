@@ -240,7 +240,7 @@ theorem isTopologicallyNilpotent_of_aeval_eq_zero {S : Type*} [Ring S] [Algebra 
     Ideal.map_le_iff_le_comap.2 fun a ha ↦
       IsTopologicallyNilpotent.mem_topologicalNilradical_iff.2 ((hiff _).1 (hI a ha))
   exact (hiff _).2 <| IsTopologicallyNilpotent.mem_topologicalNilradical_iff.1 <|
-    isRadical_topologicalNilradical _ ⟨_, hle (hF.pow_natDegree_mem_map_adjoin ht)⟩
+    TauCeti.isRadical_topologicalNilradical _ ⟨_, hle (hF.pow_natDegree_mem_map_adjoin ht)⟩
 
 /-- A monic divisor of a polynomial distinguished at a radical ideal is distinguished at that
 ideal. Follows from Mathlib's `Polynomial.coeff_mem_radical_span_coeff_of_dvd`. -/

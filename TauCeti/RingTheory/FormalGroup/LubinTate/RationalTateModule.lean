@@ -121,7 +121,8 @@ theorem finrank_rationalTateModule {f : O[X]}
     hg.exists_pow_succ_smul_topNilpotentPoint_eq_zero_and_ne_zero hπ hf hS (hsplit 1)
   rw [pow_zero, one_smul] at hy'
   obtain ⟨z, -, hzy⟩ := FormalModule.exists_mem_rationalTateModule_coe_zero_eq (E := K)
-    (fun k _ h ↦ hg.exists_uniformizer_smul_topNilpotentPoint_eq hπ hf (hsplit (k + 1)) h) hy
+    (fun k _ h ↦
+      hg.exists_smul_eq_of_pow_smul_topNilpotentPoint_eq_zero hπ hf (hsplit (k + 1)) h) hy
   -- Then `t = π • z` has `t 0 = 0` and `t 1 = y ≠ 0`, and it spans the Tate module.
   have ht₀ : ((π • z : (hg.formalModule hπ).universalCover π S) :
       ℕ → (hg.formalGroup hπ).TopNilpotentPoint S) 0 = 0 := by

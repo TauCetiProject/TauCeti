@@ -44,7 +44,7 @@ parity `n` has.
   indiscrete.
 * `Prod.isTopologicallyNilpotent_iff` : an element of a product is topologically nilpotent exactly
   when both of its components are.
-* `isRadical_topologicalNilradical` : the topological nilradical is a radical ideal.
+* `TauCeti.isRadical_topologicalNilradical` : the topological nilradical is a radical ideal.
 * `TauCeti.isClosed_topologicalNilradical` : the topological nilradical is closed in a linearly
   topologised commutative ring with continuous translations.
 * `IsTopologicallyNilpotent.mem_jacobson`, `topologicalNilradical_le_jacobson` : if an
@@ -210,7 +210,7 @@ end Prod
 
 /-- The topological nilradical of a linearly topologized ring is a radical ideal. Compare
 `isTopologicallyNilpotent_pow_iff`, which needs multiplication to be separately continuous. -/
-theorem isRadical_topologicalNilradical (R : Type*) [CommRing R] [TopologicalSpace R]
+theorem TauCeti.isRadical_topologicalNilradical (R : Type*) [CommRing R] [TopologicalSpace R]
     [IsLinearTopology R R] : (topologicalNilradical R).IsRadical := by
   rintro a ⟨n, hn⟩
   rw [IsTopologicallyNilpotent.mem_topologicalNilradical_iff] at hn ⊢

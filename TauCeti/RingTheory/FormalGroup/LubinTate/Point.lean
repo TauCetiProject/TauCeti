@@ -47,8 +47,8 @@ For a Lubin–Tate series, in the namespace `TauCeti.IsLubinTateSeries`:
 * `exists_pow_succ_smul_topNilpotentPoint_eq_zero_and_ne_zero`: points of exact level `m + 1` exist
   if `S` contains `O`, `π` is topologically nilpotent in `S` and the iterate of index `m + 1` of a
   Lubin–Tate polynomial splits.
-* `exists_uniformizer_smul_topNilpotentPoint_eq`: over a domain in which that iterate splits, the
-  points killed by `π ^ m` are divisible by `π`.
+* `exists_smul_eq_of_pow_smul_topNilpotentPoint_eq_zero`: over a domain in which that
+  iterate splits, the points killed by `π ^ m` are divisible by `π`.
 
 ## References
 
@@ -206,7 +206,7 @@ theorem exists_pow_succ_smul_topNilpotentPoint_eq_zero_and_ne_zero [FaithfulSMul
 
 /-- If the iterate of index `m + 1` of a Lubin–Tate polynomial for `π` splits over a domain `S`,
 then every point killed by `π ^ m` is divisible by `π`. -/
-theorem exists_uniformizer_smul_topNilpotentPoint_eq [IsDomain S] {f : O[X]}
+theorem exists_smul_eq_of_pow_smul_topNilpotentPoint_eq_zero [IsDomain S] {f : O[X]}
     (hf : IsLubinTatePolynomial π (Nat.card (ResidueField O)) f) {m : ℕ}
     (hsplit : ((f.comp^[m + 1] X).map (algebraMap O S)).Splits)
     {y : (hg.formalGroup hπ).TopNilpotentPoint S}

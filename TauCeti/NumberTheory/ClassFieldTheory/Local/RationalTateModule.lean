@@ -80,9 +80,8 @@ abbrev CompletedIntegersUniversalCover : Type _ :=
   (hg.formalModule hπ).universalCover π (CompletedIntegers K)
 
 /-- The universal cover of a Lubin–Tate formal module is a vector space over `K = 𝒪[K][1/π]`. -/
-@[instance_reducible]
-def completedIntegersUniversalCoverModule : Module K (CompletedIntegersUniversalCover hπ hg) :=
-  have := hπ.isLocalizationAway_fractionRing (K := K)
+abbrev completedIntegersUniversalCoverModule : Module K (CompletedIntegersUniversalCover hπ hg) :=
+  haveI := hπ.isLocalizationAway_fractionRing (K := K)
   (hg.formalModule hπ).universalCoverModule π (CompletedIntegers K) K
 
 attribute [local instance] completedIntegersUniversalCoverModule
@@ -119,14 +118,13 @@ theorem universalCoverGaloisRepresentation_apply (σ : Field.absoluteGaloisGroup
 
 /-- The rational Tate module over `𝒪_C` of the Lubin–Tate formal module of `g`: the points of the
 universal cover whose zeroth coordinate is killed by a power of `π`. -/
-def completedIntegersRationalTateModule : Submodule K (CompletedIntegersUniversalCover hπ hg) :=
-  have := hπ.isLocalizationAway_fractionRing (K := K)
+abbrev completedIntegersRationalTateModule : Submodule K (CompletedIntegersUniversalCover hπ hg) :=
+  haveI := hπ.isLocalizationAway_fractionRing (K := K)
   (hg.formalModule hπ).rationalTateModule π (CompletedIntegers K) K
 
 variable {hπ hg} in
 /-- A point of the universal cover lies in the rational Tate module exactly when its zeroth
 coordinate is killed by a power of `π`. -/
-@[simp]
 theorem mem_completedIntegersRationalTateModule {x : CompletedIntegersUniversalCover hπ hg} :
     letI := (hg.formalModule hπ).topNilpotentPointModule (CompletedIntegers K)
     x ∈ completedIntegersRationalTateModule hπ hg ↔ ∃ k : ℕ,
