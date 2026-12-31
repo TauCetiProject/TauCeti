@@ -39,6 +39,8 @@ only over the empty face.
 * `Set.IsConvexPolytope.faceRank_eq_add_one_of_covBy`: the rank increases by one along covers.
 * `Set.IsConvexPolytope.ncard_Ioo_eq_two`: the diamond property.
 * `Set.IsConvexPolytope.isThin_face`: the face lattice of a polytope is thin.
+* `Set.IsConvexPolytope.exists_isExposed_finrank_vectorSpan_eq`: a nonempty polytope has a face of
+  every dimension up to its own.
 
 ## References
 
@@ -143,6 +145,22 @@ theorem isThin_face (hP : IsConvexPolytope P) : IsThin (Face P) :=
   isThin_iff_ncard_Ioo.mpr fun _ _ _ hxy hyz =>
     hP.ncard_Ioo_eq_two (hxy.le.trans hyz.le) <| by
       rw [hP.faceRank_eq_add_one_of_covBy hyz, hP.faceRank_eq_add_one_of_covBy hxy]
+
+/-- **A polytope has faces of every dimension.** A nonempty convex polytope in a finite-dimensional
+space has a nonempty face of every dimension `k` up to its own. -/
+theorem exists_isExposed_finrank_vectorSpan_eq (hP : IsConvexPolytope P) (hne : P.Nonempty)
+    {k : ℕ} (hk : k ≤ Module.finrank ℝ (vectorSpan ℝ P)) :
+    ∃ F, IsExposed ℝ P F ∧ F.Nonempty ∧ Module.finrank ℝ (vectorSpan ℝ F) = k := by
+  let := hP.gradeMinOrderFace
+  -- In the graded face lattice, the top face `P` lies above a face of every smaller grade.
+  obtain ⟨F, -, hF⟩ := TauCeti.exists_le_grade_eq (x := (⊤ : Face P)) (k := k + 1)
+    (by rw [hP.grade_eq_faceRank, Face.coe_top, hne.faceRank_eq]; omega)
+  rw [hP.grade_eq_faceRank] at hF
+  have hFne : (F : Set E).Nonempty := by
+    by_contra h
+    simp [not_nonempty_iff_eq_empty.mp h] at hF
+  rw [hFne.faceRank_eq] at hF
+  exact ⟨F, F.property, hFne, by omega⟩
 
 end IsConvexPolytope
 
