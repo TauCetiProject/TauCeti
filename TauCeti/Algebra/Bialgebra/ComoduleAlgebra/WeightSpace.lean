@@ -96,9 +96,9 @@ theorem weightProj_corestrict_mem {R H M A : Type*} [CommSemiring R] [Semiring H
     letI := Corestrict (A := A) π
     weightProj R M A m a ∈ J := by
   let := Comodule.Corestrict (M := A) π.toCoalgHom
-  have h := weightProj_mem_subcomodule ((idealSubcomodule J hJ).corestrict π.toCoalgHom) m
-    ((Subcomodule.mem_corestrict _ _ a).mpr (mem_idealSubcomodule.mpr ha))
-  rw [Subcomodule.mem_corestrict, mem_idealSubcomodule] at h
+  have h := weightProj_mem_subcomodule ((J.toSubcomodule hJ).corestrict π.toCoalgHom) m
+    ((Subcomodule.mem_corestrict _ _ a).mpr (Ideal.mem_toSubcomodule.mpr ha))
+  rw [Subcomodule.mem_corestrict, Ideal.mem_toSubcomodule] at h
   rwa [toComodule_corestrict]
 
 /-! ### Weights and points -/

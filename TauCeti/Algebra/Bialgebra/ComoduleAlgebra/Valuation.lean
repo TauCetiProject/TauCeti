@@ -12,11 +12,11 @@ import TauCeti.RingTheory.Valuation.ValuationSubring
 /-!
 # Orbit closures and valuation rings
 
-Let `G = Spec H` act on `Spec A` from the right, by a comodule algebra structure on `A`, and let `x`
-be a rational point of `Spec A`. The closure of the orbit of `x` is the zero locus of the kernel of
-the orbit map `A → H`. This file proves the valuative description of this closure: if it meets a
-closed subscheme `V(J)`, then a point of the orbit with values in a field specializes to a point of
-`V(J)` along a valuation ring. The valuation can have any rank.
+Let the affine monoid scheme `G = Spec H` act on `Spec A` from the right, by a comodule algebra
+structure on `A`, and let `x` be a rational point of `Spec A`. The closure of the orbit of `x` is
+the zero locus of the kernel of the orbit map `A → H`. This file proves the valuative description of
+this closure: if it meets a closed subscheme `V(J)`, then a point of the orbit with values in a
+field specializes to a point of `V(J)` along a valuation ring. The valuation can have any rank.
 
 ## Main results
 

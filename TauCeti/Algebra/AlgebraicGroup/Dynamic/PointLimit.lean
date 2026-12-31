@@ -12,10 +12,10 @@ public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.WeightSpace
 /-!
 # Limits of points along a cocharacter
 
-Let the affine group `G = Spec H` act on `Spec A` from the right, by a comodule algebra structure on
-`A`. Let `λ : 𝔾ₘ → G` be a cocharacter. A point `q` of `Spec A` is the **limit of the point `p`
-along `λ`** if the morphism `t ↦ p · λ(t)` from `𝔾ₘ` to `Spec A` extends to the affine line, with
-the value `q` at `t = 0`.
+Let the affine monoid scheme `G = Spec H`, for example an affine group, act on `Spec A` from the
+right, by a comodule algebra structure on `A`. Let `λ : 𝔾ₘ → G` be a cocharacter. A point `q` of
+`Spec A` is the **limit of the point `p` along `λ`** if the morphism `t ↦ p · λ(t)` from `𝔾ₘ` to
+`Spec A` extends to the affine line, with the value `q` at `t = 0`.
 
 The action is a right action, so for the action `p · g = g⁻¹ p g` of `G` on itself by conjugation
 the translate of `p` by `λ(t)` is `λ(t)⁻¹ p λ(t)`. The dynamic parabolic subgroup `P(λ)` asks for

@@ -12,11 +12,13 @@ public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 /-!
 # Cartan decompositions over valuation rings
 
-Let `D(X) → G` be a homomorphism from a diagonalizable group to an affine group over a field `k`,
-for example the diagonal torus of `GLₙ`
+Let `D(X) → G` be a homomorphism from a diagonalizable group to an affine monoid scheme over a
+commutative ring `k`. The main case is that `G` is an affine group over a field, for example `GLₙ`
+with its diagonal torus
 (`TauCeti.GeneralLinear.hasCartanDecomposition_diagonalTorusCoordinateMap`). Let `V` be a valuation
-ring of a field `K` over `k`. The Cartan decomposition says that `G(K) = G(V) D(X)(K) G(V)`. This
-file defines the property that this holds for all such `K` and `V`.
+ring of a field `K`, and an algebra over `k`. The Cartan decomposition says that
+`G(K) = G(V) D(X)(K) G(V)`. This file defines the property that this holds for all such `K` and
+`V`.
 
 The Hilbert–Mumford criterion is for an action of a group `G` of finite type on an affine scheme of
 finite type over an algebraically closed field. If `X` is finitely generated, then this property is
@@ -27,8 +29,8 @@ more than one.
 
 ## Main definitions
 
-* `BialgHom.HasCartanDecomposition`: the Cartan decomposition over all valuation rings that contain
-  the base field.
+* `BialgHom.HasCartanDecomposition`: the Cartan decomposition over all valuation rings that are
+  algebras over the base.
 
 ## Main results
 

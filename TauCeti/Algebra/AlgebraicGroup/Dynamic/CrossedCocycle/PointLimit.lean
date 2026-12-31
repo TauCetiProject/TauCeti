@@ -37,7 +37,7 @@ public section
 open CategoryTheory WithConv TauCeti TauCeti.Cocharacter TauCeti.CommHopfAlgCat
 open TauCeti.ComoduleAlgebra TauCeti.CrossedCocycle TauCeti.crossedCocycleFunctor
 
-universe u v w
+universe u v w x
 
 namespace CategoryTheory.Functor.CorepresentableBy
 
@@ -48,7 +48,7 @@ local notation "𝐏[" k ", " K "]" => HopfAlgebra.pointsFunctor (R := k) (H := 
 local notation "natural[" ρ "]" =>
   fun _ _ f q x ↦ mapValue_pointsAction ρ (CommAlgCat.Hom.hom f) q x
 
-variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{u} k} {Q : Type v} [Monoid Q]
+variable {k : Type x} [CommRing k] {H : _root_.CommHopfAlgCat.{u} k} {Q : Type v} [Monoid Q]
   {ρ : Q →* Aut H} {Γ : Type w} [Monoid Γ] {η : Γ →* Q} {A : CommAlgCat.{u} k}
   (e : (crossedCocycleFunctor 𝐏[k, H] (fun R ↦ (pointsAction ρ R).comp η)
     fun _ _ f γ x ↦ mapValue_pointsAction ρ (CommAlgCat.Hom.hom f) (η γ) x).CorepresentableBy A)
@@ -65,16 +65,6 @@ private theorem comp_homEquiv_symm_hom_eq_iff (f : S →ₐ[k] T)
     (e.homEquiv_symm_comp_eq_iff_forall_map_apply (CommAlgCat.ofHom f)).trans <|
       forall_congr' fun γ ↦
         Eq.congr_left (HopfAlgebra.pointsFunctor_map_eq_mapValue (CommAlgCat.ofHom f) (c γ))
-
-/-- The case `ν = 𝟙 _` of the comparison of translates with gauge transforms. -/
-private theorem pointAct_homEquiv_symm_eq_iff {c d : CrossedCocycle ((pointsAction ρ S).comp η)}
-    {g : WithConv (H →ₐ[k] S)} :
-    letI := (gaugeAction 𝐏[k, H] (fun R ↦ pointsAction ρ R) natural[ρ] (𝟙 _) η e).toComoduleAlgebra
-    ((e.homEquiv (Y := .of k S)).symm c).hom.pointAct g = ((e.homEquiv (Y := .of k S)).symm d).hom ↔
-      g⁻¹ • c = d :=
-  -- The component of the identity `𝟙 _` at `S` sends `g` to `g`, by definition.
-  e.pointAct_homEquiv_symm_eq_iff_inv_smul_eq (S := .of k S) (φ := fun R ↦ pointsAction ρ R)
-    (ν := 𝟙 _)
 
 /-- **Limits of crossed cocycles and limits of points.** Let `Spec A` represent the crossed cocycles
 of `Γ` with values in `Spec H`. The crossed cocycle `d` is the limit of `c` along the cocharacter
@@ -96,7 +86,12 @@ theorem isCocharacterLimit_oppositeCocharacter_iff {l : H →ₐc[k] LaurentPoly
   have hpoint : (i.comp ((e.homEquiv (Y := .of k S)).symm c).hom).pointAct
       (genericPoint S l.oppositeCocharacter) =
         ((e.homEquiv (Y := .of k (LaurentPolynomial S))).symm (genericPoint S l • ci)).hom := by
-    rw [hci, genericPoint_oppositeCocharacter, pointAct_homEquiv_symm_eq_iff, inv_inv]
+    have h : (genericPoint S l)⁻¹⁻¹ • ci = genericPoint S l • ci := by rw [inv_inv]
+    rw [hci, genericPoint_oppositeCocharacter]
+    -- The component of the identity `𝟙 _` at `S[T;T⁻¹]` sends each point to itself, by definition.
+    exact (e.pointAct_homEquiv_symm_eq_iff_inv_smul_eq (S := .of k (LaurentPolynomial S))
+      (φ := fun R ↦ pointsAction ρ R) (ν := 𝟙 _) (c := ci) (d := genericPoint S l • ci)
+      (g := (genericPoint S l)⁻¹)).mpr h
   have hval (γ : Γ) : (genericPoint S l • ci) γ = genericPoint S l * constPoint S (c γ) *
       (pointsAction ρ (LaurentPolynomial S) (η γ) (genericPoint S l))⁻¹ := by
     rw [CrossedCocycle.smul_apply, map_apply, MonoidHom.comp_apply, constPoint_apply,

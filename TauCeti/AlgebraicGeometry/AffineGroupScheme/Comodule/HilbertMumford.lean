@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.HilbertMumford
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Action
 public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Basic
-import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Quotient
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Orbit
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.FiniteType
 import TauCeti.AlgebraicGeometry.GroupAction.ClosedOrbit
@@ -108,7 +107,7 @@ theorem isClosed_orbit_iff_forall_isCocharacterLimit (hπ : π.HasCartanDecompos
       (SchemeAction.orbit_subset_orbitClosure 𝐆[k, H] y (SchemeAction.left_apply_mem_orbit _ y a))
   -- The criterion gives a limit `z` of `x` in the closed orbit of `y`.
   obtain ⟨ψ, g, s, hs, hsJ⟩ := (exists_isCocharacterLimit_iff_sup_ker_ne_top hπ
-    (fun _ ↦ coact_mem_map_includeLeft_ker (orbitAlgHom H r) (coact_orbitAlgHom r)) q).mpr
+    (fun _ ↦ (orbitAlgHom H r).coact_mem_map_includeLeft_ker (coact_orbitAlgHom r)) q).mpr
       fun htop ↦ RingHom.ker_ne_top (r : A →+* k) (top_le_iff.mp (htop ▸ sup_le hr' hker))
   obtain ⟨z, hz, -⟩ := existsUnique_toUnit_comp_eq_algSpec_map k (CommAlgCat.ofHom s)
   have hzx : z.left a ∈ SchemeAction.orbit 𝐆[k, H] x := by
