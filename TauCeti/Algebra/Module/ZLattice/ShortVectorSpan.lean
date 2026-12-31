@@ -20,11 +20,11 @@ its successive minima strictly below `r`. In particular, thresholds below opposi
 minima of a lattice and its inner-product dual leave a common perpendicular to the two spans.
 Such a vector makes the Fourier phase constant on the short lattice vectors while translating the
 short dual-lattice vectors in a direction orthogonal to them.
-In a real seminormed space, if every point has distance at most `r` from some point of `L`,
-then the vectors of `L` of norm less than any `s > 2r` span the real span of `L`. In particular,
-a basis of the span can be selected from these short vectors. The real span of such an `L` is dense,
-so in a finite-dimensional real normed space it is everything, and the last successive minimum is at
-most twice the covering radius.
+In a real seminormed space, if every point has distance at most `r` from some point of `L`, then the
+vectors of `L` of norm less than any `s > 2r` span the real span of `L`. In particular, a basis of
+the span can be selected from these short vectors. The real span of such an `L` is dense, so in a
+finite-dimensional real normed space it is everything, and every successive minimum is at most twice
+the covering radius.
 
 The use of the two short-vector spans is from W. Banaszczyk, *New bounds in some transference
 theorems in the geometry of numbers*, Math. Ann. 296 (1993), proof of Theorem 2.1.
@@ -157,12 +157,12 @@ theorem successiveMin_closedBall_lt_iff (L : Submodule ℤ E)
     exact (ConvexBody.mem_smul_iff_norm_le_of_coe_eq_closedBall hK hj₀).mpr
       (hj k (Finset.mem_univ _))
 
-/-- If every point lies within distance `r` of a vector of `L`, then the last successive minimum of
+/-- If every point lies within distance `r` of a vector of `L`, then every successive minimum of
 `L` for the norm is at most `2 * r`. The subgroup need not be discrete; that it spans follows from
 the covering hypothesis. -/
-theorem successiveMin_last_le_two_mul_of_cover {L : Submodule ℤ E} {r : ℝ} (hn : 0 < finrank ℝ E)
-    (hcover : ∀ u : E, ∃ x ∈ L, ‖u - x‖ ≤ r) :
-    successiveMin L (ConvexBody.closedUnitBall E) ⟨finrank ℝ E - 1, by omega⟩ ≤ 2 * r := by
+theorem successiveMin_le_two_mul_of_cover {L : Submodule ℤ E} {r : ℝ}
+    (hcover : ∀ u : E, ∃ x ∈ L, ‖u - x‖ ≤ r) (i : Fin (finrank ℝ E)) :
+    successiveMin L (ConvexBody.closedUnitBall E) i ≤ 2 * r := by
   simp only [← dist_eq_norm] at hcover
   have hspan : span ℝ (L : Set E) = ⊤ := by
     rw [← (isClosed_of_finiteDimensional (span ℝ (L : Set E))).submodule_topologicalClosure_eq]
@@ -173,7 +173,7 @@ theorem successiveMin_last_le_two_mul_of_cover {L : Submodule ℤ E} {r : ℝ} (
   refine le_of_forall_gt fun t ht ↦ ?_
   rw [hbody, successiveMin_closedBall_lt_iff L hspan,
     shortVectorSpan_eq_span_of_exists_dist_le L ht hcover, hspan, finrank_top]
-  omega
+  exact i.isLt
 
 end Minima
 

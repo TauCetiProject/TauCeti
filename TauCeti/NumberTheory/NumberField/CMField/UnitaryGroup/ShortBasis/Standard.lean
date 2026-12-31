@@ -105,6 +105,9 @@ theorem exists_sub_mem_integralAdeles_norm_sub_embedding_le {d : E} (hd₀ : d �
     WithLp.toLp 2 fun p ↦ (z p.2 - p.2.embedding r) / p.2.embedding d
   obtain ⟨a, ha, hu⟩ := W.exists_mem_lattice_norm_sub_archCoords_inv_smul_le hd₀ hd u
   rw [firstMinimum_standard, Fintype.card_unit, Nat.cast_one, mul_one, mul_one] at hu
+  have hsq : (finrank ℚ E : ℝ) / 2 ≤ finrank ℚ E ^ 2 / 2 := by
+    gcongr
+    exact_mod_cast Nat.le_self_pow two_ne_zero _
   obtain ⟨c, hc⟩ := mem_lattice_standard_iff.mp ha ()
   refine ⟨r + a (), ?_, fun w ↦ ?_⟩
   · have hc' : algebraMap E 𝔸ᶠ[E] (a ()) ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E :=
@@ -115,7 +118,7 @@ theorem exists_sub_mem_integralAdeles_norm_sub_embedding_le {d : E} (hd₀ : d �
       ring
     rw [heq]
     exact sub_mem (neg_mem hr) hc'
-  · have hw := (PiLp.norm_apply_le (u - W.archCoords (d⁻¹ • a)) ((), w)).trans hu
+  · have hw := (PiLp.norm_apply_le (u - W.archCoords (d⁻¹ • a)) ((), w)).trans (hu.trans hsq)
     have hd' : w.embedding d ≠ 0 := (map_ne_zero _).mpr hd₀
     rw [PiLp.sub_apply, archCoords_apply_eq_embedding _ hW] at hw
     simp only [u, Pi.smul_apply, smul_eq_mul, map_mul, map_inv₀] at hw
