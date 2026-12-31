@@ -77,10 +77,8 @@ conjugate to such a transposition by an element of length zero.
   `TauCeti.ADLV.dimension_wittIwahoriLocus_eq_of_eq`: the dimension recurrence. The lower bound for
   `dim X_w(b)` that it gives when the length drops is
   `TauCeti.ADLV.natCast_add_one_le_dimension_wittIwahoriLocus_of_lt`.
-* `TauCeti.ADLV.dimension_wittIwahoriLocus_eq_of_twistedReduces` and
-  `TauCeti.ADLV.exists_natCast_le_dimension_wittIwahoriLocus_of_twistedReduces`: along a reduction
-  of `w` to `y` by conjugations, the dimension is constant if the length is, and in general
-  `dim X_y(b) + (ℓ(w) - ℓ(y)) / 2 ≤ dim X_w(b)`.
+* `TauCeti.ADLV.exists_natCast_le_dimension_wittIwahoriLocus_of_twistedReduces`: if `w` reduces to
+  `y` by conjugations, then `dim X_y(b) + (ℓ(w) - ℓ(y)) / 2 ≤ dim X_w(b)`.
 
 ## References
 
@@ -756,31 +754,6 @@ theorem dimension_wittIwahoriLocus_eq_of_eq {t : Option (Fin n)}
     rw [hr, ← mul_assoc] at this
     exact this.symm
   · rw [h, hr]
-
-/-- **Reductions that preserve the length preserve the dimension.** Suppose that `w` is carried to
-`y` by conjugations with simple reflections of the affine Weyl group, none of which increases the
-length, and that `ℓ(w) ≤ ℓ(y)`, so that all of them preserve the length. Then `X_w(b)` and `X_y(b)`
-have the same dimension. -/
-theorem dimension_wittIwahoriLocus_eq_of_twistedReduces
-    (h : (MonoidHom.id _).TwistedReduces
-      (fun w ↦ (diagonalRootBase.{v} n).iwahoriWeylLength
-        (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) w))
-      (affineSimpleReflection n) w y)
-    (hle : (diagonalRootBase.{v} n).iwahoriWeylLength
-        (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) w) ≤
-      (diagonalRootBase.{v} n).iwahoriWeylLength
-        (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) y)) :
-    dimension (wittIwahoriLocus.{w} r b w).toFunctor =
-      dimension (wittIwahoriLocus.{w} r b y).toFunctor := by
-  rw [MonoidHom.twistedReduces_iff_reflTransGen] at h
-  induction h using Relation.ReflTransGen.head_induction_on with
-  | refl => rfl
-  | @head w w' hstep hred ih =>
-    have hred := (MonoidHom.twistedReduces_iff_reflTransGen.2 hred).length_le
-    obtain ⟨t, rfl, ht⟩ := MonoidHom.twistedReductionStep_iff.1 hstep
-    rw [← ih (ht.trans hle)]
-    simp only [MonoidHom.id_apply, inv_affineSimpleReflection] at ht hred ⊢
-    exact dimension_wittIwahoriLocus_eq_of_eq (ht.antisymm (hle.trans hred))
 
 /-- **Lower bounds for the dimension along reductions.** Suppose that `w` is carried to `y` by
 conjugations with simple reflections of the affine Weyl group, none of which increases the length.

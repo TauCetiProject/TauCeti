@@ -16,9 +16,7 @@ the extended affine Weyl group `ℤ ^ (n + 1) ⋊ S_(n+1)`, and its finite facto
 automorphism `σ` of the based root datum
 (`finiteFactor_diagonalExtendedAffineWeylGroupMulEquiv_inr_mul_inl_mul_inr`). This file
 expresses the lengths of `x t_a y` and, for `σ = 1`, of its finite factor `y x` by the Coxeter
-lengths of permutations, and it states when `x t_a y` reduces to `y x t_a` by conjugations with
-adjacent transpositions. The statement for a general root datum is
-`RootPairing.Base.twistedReduces_finiteFactor_mul_iff`.
+lengths of permutations.
 
 ## Main results
 
@@ -27,8 +25,6 @@ adjacent transpositions. The statement for a general root datum is
   lengths of `x t_a y` and of its finite factor for `σ = 1`. For `y = 1`, and every `σ`, these are
   `iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_inr_mul_inl` and
   `ncard_inversions_finiteFactor_diagonalExtendedAffineWeylGroupMulEquiv_inr_mul_inl`.
-* `TauCeti.GeneralLinear.twistedReduces_inr_mul_inl_mul_inr_iff`: `x t_a y` reduces to `y x t_a` by
-  adjacent transpositions exactly when `ℓ(y x) + ℓ(y) = ℓ(x)`.
 
 ## References
 
@@ -82,49 +78,6 @@ theorem ncard_inversions_finiteFactor_diagonalExtendedAffineWeylGroupMulEquiv_in
   rw [finiteFactor_diagonalExtendedAffineWeylGroupMulEquiv_inr_mul_inl_mul_inr 1 ha hy, inv_one,
     map_one, MulAut.one_apply, ← map_mul, ← map_mul, ← map_mul,
     ncard_inversions_diagonalExtendedAffineWeylGroupMulEquiv_inr]
-
-/-- **Reduction of `x t_a y` to `y x t_a`** in `ℤ ^ (n + 1) ⋊ S_(n+1)`, for a decreasing vector `a`
-and permutations `x` and `y` such that no inversion of `y⁻¹` is orthogonal to `a`. There is a
-sequence of conjugations by adjacent transpositions, none of which increases the length, exactly
-when `ℓ(y x) + ℓ(y) = ℓ(x)`. -/
-theorem twistedReduces_inr_mul_inl_mul_inr_iff :
-    (MonoidHom.id _).TwistedReduces
-        (fun w ↦ (diagonalRootBase.{u} n).iwahoriWeylLength
-          (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) w))
-        (fun k : Fin n ↦ inr (swap k.castSucc k.succ))
-        (inr x * inl a * inr y) (inr (y * x) * inl a) ↔
-      (permCoxeterSystem (n + 1)).length (y * x) + (permCoxeterSystem (n + 1)).length y =
-        (permCoxeterSystem (n + 1)).length x := by
-  classical
-  have h :=
-    isMinimalInFiniteCoset_diagonalExtendedAffineWeylGroupMulEquiv_inl_mul_inr_iff.{u}.2 ⟨ha, hy⟩
-  rw [diagonalExtendedAffineWeylGroupMulEquiv_inl_mul_inr] at h
-  have key := (diagonalRootBase.{u} n).twistedReduces_finiteFactor_mul_iff 1
-    (diagonalExtendedAffineWeylGroupMulEquiv _ (.inr x * .inl a * .inr y))
-  rw [ncard_inversions_finiteFactor_diagonalExtendedAffineWeylGroupMulEquiv_inr_mul_inl_mul_inr ha
-      _ hy,
-    finiteFactor_diagonalExtendedAffineWeylGroupMulEquiv_inr_mul_inl_mul_inr 1 ha hy, inv_one,
-    map_one, MulAut.one_apply, ← map_mul, ← map_mul, ← map_mul,
-    diagonalExtendedAffineWeylGroupMulEquiv_inr_mul_inl_mul_inr, h.normalFormLeft_eq,
-    h.normalFormRight_eq, h.normalFormCocharacter_eq,
-    ncard_inversions_diagonalExtendedAffineWeylGroupMulEquiv_inr,
-    ncard_inversions_diagonalExtendedAffineWeylGroupMulEquiv_inr,
-    ← diagonalExtendedAffineWeylGroupMulEquiv_inr_mul_inl_mul_inr] at key
-  have hsource : diagonalExtendedAffineWeylGroupMulEquiv.{u} (n + 1) (inr (y * x) * inl a) =
-      (diagonalRootDatum _).weylGroupToExtendedAffine
-          ((diagonalRootDatum _).extendedAffineWeylGroupToWeylGroup
-            (diagonalExtendedAffineWeylGroupMulEquiv _ (.inr (y * x)))) *
-        (diagonalRootDatum _).cocharacterTranslation (.ofAdd fun i ↦ (a i.down).toAdd) := by
-    simp
-  rw [← key, ← hsource]
-  refine (MonoidHom.twistedReduces_map_iff
-    (ι := (diagonalExtendedAffineWeylGroupMulEquiv.{u} (n + 1)).toMonoidHom)
-    (MulEquiv.injective _) (fun x ↦ ?_) ?_).symm
-  · simp
-  · ext g
-    simp only [MulEquiv.coe_toMonoidHom,
-      diagonalExtendedAffineWeylGroupMulEquiv_inr_swap_castSucc_succ, Set.mem_range,
-      Subtype.exists, mem_diagonalRootBase_support, exists_prop, exists_exists_eq_and]
 
 end
 

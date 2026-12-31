@@ -321,15 +321,21 @@ theorem dimension_wittIwahoriLocus_inr_mul_inl_mul_inr
     dimension (wittIwahoriLocus.{w} r b (inr x * inl a * inr y)).toFunctor =
       dimension (wittIwahoriLocus.{w} r b (inr (y * x) * inl a)).toFunctor := by
   classical
+  -- The two elements are the products of `y⁻¹` and `y x t_a y` in the two orders.
+  have hxy' : inr y⁻¹ * (inr (y * x) * inl a * inr y) = (inr x * inl a * inr y : 𝒲) := by
+    simp [mul_assoc]
+  have hyx : inr (y * x) * inl a * inr y * inr y⁻¹ = (inr (y * x) * inl a : 𝒲) := by simp
   have h₁ :=
     iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_inr_mul_inl_mul_inr_add_length.{0}
       ha x hy
-  have h₂ := iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_inr_mul_inl.{0} ha (y * x)
-  have hle : ℓ(inr x * inl a * inr y) ≤ ℓ(inr (y * x) * inl a) := by omega
-  -- The reduction preserves the length, and adjacent transpositions are affine simple reflections.
-  have h := ((twistedReduces_inr_mul_inl_mul_inr_iff.{0} ha x hy).2 hxy).hasReductionPath hle
-  exact dimension_wittIwahoriLocus_eq_of_twistedReduces.{0}
-    (h.of_forall_exists_eq fun j ↦ ⟨some j, affineSimpleReflection_some j⟩).twistedReduces hle
+  have h₂ :=
+    iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_inr_mul_inl_mul_inr_add_length.{0}
+      ha (y * x) hy
+  have h₃ := iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_inr_mul_inl.{0} ha (y * x)
+  have h₄ := iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_inr.{0} n y⁻¹
+  rw [CoxeterSystem.length_inv] at h₄
+  rw [← hxy', dimension_wittIwahoriLocus_mul_comm.{0} (by rw [hxy']; omega) (by rw [hyx]; omega),
+    hyx]
 
 /-- **`x t_a y` and `y x t_a` have advantage over each other**, for a decreasing vector `a` and
 permutations `x` and `y` such that no inversion of `y⁻¹` is orthogonal to `a` and
