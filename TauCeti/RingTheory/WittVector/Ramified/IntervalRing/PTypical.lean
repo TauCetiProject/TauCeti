@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 public import TauCeti.Algebra.CharP.RingHom
-public import TauCeti.Analysis.SpecialFunctions.Pow.NNRat
+public import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Basic
 public import TauCeti.RingTheory.WittVector.Ramified.GaussNorm.PTypical
 public import TauCeti.RingTheory.WittVector.IntervalRing.Basic
@@ -52,13 +52,16 @@ variable
     (hc : (c : ℝ) ∈ Set.Ioo 0 1) (hr : 0 < r) (hs : 0 < s)
     (hϖ : ϖ ≠ 0) (hϖ' : v (algebraMap B K ϖ) < 1)
 
+-- The side conditions in the following notations are proof terms, because a notation cannot contain
+-- a tactic block and a public statement cannot refer to a private lemma.
 /-- The image of `p` in `K` is zero, because `B` has characteristic `p`. -/
 local notation "hπ" => Eq.trans (IsScalarTower.algebraMap_apply O B K p)
-  (Eq.trans (congrArg (algebraMap B K) (RingHom.natCast_mem_ker (algebraMap O B) p)) (map_zero _))
+  (Eq.trans (congrArg (algebraMap B K)
+    (Iff.mp RingHom.mem_ker (RingHom.natCast_mem_ker (algebraMap O B) p))) (map_zero _))
 
 /-- The radius `c ^ r⁻¹` lies in `(0, 1)` for `0 < r`. -/
-local notation "hrad[" hr "]" => NNReal.rpow_inv_mem_Ioo
-  (And.imp (Iff.mp NNReal.coe_pos) (Iff.mp NNReal.coe_lt_one) hc) hr
+local notation "hrad[" hr "]" => NNReal.rpow_mem_Ioo
+  (And.imp (Iff.mp NNReal.coe_pos) (Iff.mp NNReal.coe_lt_one) hc) (Iff.mpr inv_pos hr)
 
 /-- The `p`-typical interval ring at the radii `c ^ r⁻¹` and `c ^ s⁻¹`. -/
 local notation "P[" hr ", " hs "]" => WittVector.IntervalRing p hv hϖ hϖ' hrad[hr] hrad[hs]
@@ -83,7 +86,7 @@ theorem norm_toIntervalRing_bounds (hrs : r ≤ s) (x : RamifiedWittVector (p : 
   have hs := hr.trans_le hrs
   have hc' : c < 1 := by exact_mod_cast hc.2
   have he : (f : K → ℝ) ∘ IsScalarTower.toAlgHom O B K = fun a ↦ (v (algebraMap B K a) : ℝ) :=
-    funext hf
+    funext fun a ↦ by simpa using hf a
   rw [toIntervalRing_apply, norm_algebraMap_intervalRing, WittVector.norm_algebraMap_intervalRing,
     coe_mapBounded, gaussNorm_map, gaussNorm_map]
   rw [he, gaussNorm_eq_gaussValuation_rpow_inv_rpow hq hv hc' hr,

@@ -33,11 +33,12 @@ ramified Witt vectors with `π` inverted, for the norm
 ```
 
 If `(A, A⁺)` is a perfectoid Tate pair with pseudouniformizer `ϖ`, then the ring that is completed
-is `W(A⁺)[1 / π, 1 / [ϖ]]` by `TauCeti.RamifiedWittVector.isLocalizationAway_boundedSubalgebra`,
-so `B_[r,s]` is the ring of functions on the annulus with exponents in `[r, s]` of the relative
-period domain of `Spa(A, A⁺)`. The definition does not involve `ϖ` or `A⁺`. For the
-`p`-typical interval rings over a perfect field (`TauCeti.WittVector.IntervalRing`), the endpoints
-are the radii `c ^ (1 / r)` and `c ^ (1 / s)` instead of the exponents; see
+is `W(A⁺)[1 / π, 1 / [ϖ]]` by `TauCeti.RamifiedWittVector.isLocalizationAway_intervalLocalization`
+in `TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Integral`, so `B_[r,s]` is the ring of
+functions on the annulus with exponents in `[r, s]` of the relative period domain of `Spa(A, A⁺)`.
+The definition does not involve `ϖ` or `A⁺`. For the `p`-typical interval rings over a perfect
+field (`TauCeti.WittVector.IntervalRing`), the endpoints are the radii `c ^ (1 / r)` and
+`c ^ (1 / s)` instead of the exponents; see
 `TauCeti.RamifiedWittVector.gaussNorm_eq_gaussValuation_rpow_inv_rpow`.
 
 The completion is taken from *bounded* vectors, not from all vectors for which `|x|_r` and `|x|_s`
@@ -406,7 +407,6 @@ theorem norm_teichmuller_intervalRing (a : A) :
     ‖algebraMap Wᵇ B (boundedTeichmuller _ _ hπ a)‖ = max (f a ^ r) (f a ^ s) := by
   simp [hr, hs]
 
-variable {hpow hπ hc hr hs} in
 /-- If `f(1) = 0`, that is `f = 0`, the interval ring is zero. -/
 theorem subsingleton_intervalRing (h : f 1 = 0) : Subsingleton B := by
   have h1 := norm_teichmuller_intervalRing hpow hπ hc hr hs 1
@@ -564,9 +564,10 @@ theorem continuous_toIntervalRing [TopologicalSpace (RamifiedWittVector π R)] {
         (isPowerBounded_iff_norm_le_one_intervalRing ..).2 (norm_toIntervalRing_le_one ..)
   have hg {x : W R} (hx : IsTopologicallyNilpotent (toIntervalRing hpow hπ hc hr hs hR x)) :
       g x ∈ (Ideal.span {(⟨algebraMap O B π, _⟩ : powerBoundedSubring B)}).radical :=
-    hJ.isTopologicallyNilpotent_iff_mem_radical.1 (isTopologicallyNilpotent_mk _ hx)
-  refine continuous_subtypeVal.comp <| hI.continuous_of_map_le_radical hJ
-    (Submodule.fg_span (by simp)) (f := g) ?_
+    hJ.isTopologicallyNilpotent_iff_mem_radical.1 <|
+      isTopologicallyNilpotent_mk (g x).property (by simpa [g] using hx)
+  refine (continuous_subtypeVal.comp <| hI.continuous_of_map_le_radical hJ
+    (Submodule.fg_span (by simp)) (f := g) ?_).congr fun x ↦ by simp [g]
   rw [Ideal.map_le_iff_le_comap, Ideal.span_le, Set.insert_subset_iff, Set.singleton_subset_iff]
   refine ⟨hg ?_, hg (tendsto_pow_atTop_nhds_zero_of_norm_lt_one ?_)⟩
   · rw [AlgHom.commutes]
@@ -614,7 +615,7 @@ theorem toIntervalRing_map_inclusion {A₁ A' : Subalgebra O A}
     toIntervalRing hpow hπ hc hr hs hA' (map (Subalgebra.inclusion hle) x) =
       toIntervalRing hpow hπ hc hr hs
         (fun a ↦ by simpa using hA' (Subalgebra.inclusion hle a)) x :=
-  toIntervalRing_map hpow hπ hc hr hs hA' (Subalgebra.inclusion hle) (fun _ ↦ rfl) x
+  toIntervalRing_map hpow hπ hc hr hs hA' (Subalgebra.inclusion hle) (fun _ ↦ by simp) x
 
 end Integral
 

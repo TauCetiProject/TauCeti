@@ -8,8 +8,8 @@ module
 public import TauCeti.RingTheory.WittVector.Ramified.GaussNorm.PowMul
 public import Mathlib.RingTheory.Localization.Away.Basic
 
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.Order.Archimedean.Basic
-import TauCeti.RingTheory.Localization.Defs
 
 /-!
 # Bounded ramified Witt vectors
@@ -62,9 +62,9 @@ localization depends neither on `A⁺` nor on `ϖ`.
   of the Frobenius contains all multiples of `π`, for every `A`.
 * `TauCeti.RamifiedWittVector.exists_boundedTeichmuller_pow_mul_eq_mapBounded`: multiplication by a
   power of `[ϖ]` makes a bounded vector integral if `f(ϖ) < 1`.
-* `TauCeti.RamifiedWittVector.exists_boundedTeichmuller_pow_mul_boundedVerschiebung_pow_eq`: for
-  `A = R[1/ϖ]`, some product `[ϖ] ^ k V ^ n [a]` is `V ^ n [b]` with `b ∈ R`, without a hypothesis
-  on `f(ϖ)`.
+* `TauCeti.RamifiedWittVector.exists_boundedTeichmuller_pow_mul_boundedVerschiebung_pow_eq`: if
+  `a ϖ ^ k` comes from `R`, then `[ϖ] ^ k V ^ n [a]` is `V ^ n [b]` with `b ∈ R`, without a
+  hypothesis on `f(ϖ)`.
 * `TauCeti.RamifiedWittVector.isLocalizationAway_boundedSubalgebra`: the bounded vectors are
   `W(A⁺)[1 / [ϖ]]`.
 
@@ -610,9 +610,7 @@ theorem isLocalizationAway_boundedSubalgebra {ϖ : R}
     letI := (mapBounded (π := π) (f := f) hf hπ hR).toRingHom.toAlgebra
     IsLocalization.Away (teichmuller ϖ : W R) Wᵇ := by
   let := (mapBounded (π := π) (f := f) hf hπ hR).toRingHom.toAlgebra
-  have hmap (x : W R) : algebraMap (W R) Wᵇ x = mapBounded hf hπ hR x := by
-    rw [RingHom.algebraMap_toAlgebra]
-    simp
+  have hmap := AlgHom.algebraMap_toAlgebra_apply (mapBounded (π := π) (f := f) hf hπ hR)
   obtain ⟨n, hn⟩ := hker
   refine IsLocalization.Away.mk _ ?_ (fun x ↦ ?_) fun x y h ↦ ⟨n, ?_⟩
   · rw [hmap, mapBounded_teichmuller]
@@ -628,21 +626,22 @@ theorem isLocalizationAway_boundedSubalgebra {ϖ : R}
     rw [← map_pow, coeff_teichmuller_mul, coeff_teichmuller_mul, hm, pow_succ, mul_assoc,
       mul_assoc, hn _ _ hi]
 
-omit [Algebra O R] [IsScalarTower O R A] in
-/-- **Powers of `[ϖ]` clear the denominators of `V ^ n [a]`**, for `a ∈ A = R[1/ϖ]`: some product
-`[ϖ] ^ k V ^ n [a]` is `V ^ n [b]` with `b ∈ R`. -/
-theorem exists_boundedTeichmuller_pow_mul_boundedVerschiebung_pow_eq (ϖ : R)
-    [IsLocalization.Away ϖ A] (n : ℕ) (a : A) :
-    ∃ (k : ℕ) (b : R), boundedTeichmuller hf hO hπ (algebraMap R A ϖ) ^ k *
+/-- **Powers of `[ϖ]` clear the denominators of `V ^ n [a]`** if a power of `ϖ` clears the
+denominator of `a ∈ A`, that is, `a ϖ ^ k` comes from `R`: then `[ϖ] ^ k V ^ n [a]` is `V ^ n [b']`
+for some `b' ∈ R`. If `A = R[1/ϖ]`, the assumption holds for all `a` by
+`IsLocalization.Away.surj`. -/
+theorem exists_boundedTeichmuller_pow_mul_boundedVerschiebung_pow_eq {R : Type*} [CommSemiring R]
+    [Algebra R A] {ϖ b : R} {k : ℕ} {a : A} (h : a * algebraMap R A ϖ ^ k = algebraMap R A b)
+    (n : ℕ) :
+    ∃ b' : R, boundedTeichmuller hf hO hπ (algebraMap R A ϖ) ^ k *
         (boundedVerschiebung hf hO hπ ^ n) (boundedTeichmuller (π := π) (f := f) hf hO hπ a) =
-      (boundedVerschiebung hf hO hπ ^ n) (boundedTeichmuller hf hO hπ (algebraMap R A b)) := by
-  -- `A` is also the localization of `R` away from `ϖ ^ (q ^ n)`
-  have : IsLocalization.Away (ϖ ^ q ^ n) A := by
-    simpa [IsLocalization.Away, Submonoid.map_powers] using
-      (Submonoid.powers ϖ).isLocalization_map_powMonoidHom A (pow_ne_zero n Nat.card_pos.ne')
-  obtain ⟨k, b, hb⟩ := IsLocalization.Away.surj (ϖ ^ q ^ n) a
-  refine ⟨k, b, ?_⟩
-  rw [← boundedVerschiebung_pow_boundedTeichmuller_pow_mul, ← hb, map_pow, ← pow_mul, mul_comm a]
+      (boundedVerschiebung hf hO hπ ^ n) (boundedTeichmuller hf hO hπ (algebraMap R A b')) := by
+  -- `a ϖ ^ (q ^ n k)` also comes from `R`, as `k ≤ q ^ n k`
+  obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_le
+    (Nat.le_mul_of_pos_left k (pow_pos (Nat.card_pos (α := ResidueField O)) n))
+  refine ⟨b * ϖ ^ m, ?_⟩
+  rw [← boundedVerschiebung_pow_boundedTeichmuller_pow_mul, hm, map_mul (algebraMap R A), ← h,
+    map_pow, pow_add, mul_comm _ a, mul_assoc]
 
 end Localization
 
