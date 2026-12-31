@@ -7,9 +7,8 @@ module
 
 public import TauCeti.RingTheory.HochschildHomology.Etale.BaseChange
 public import TauCeti.RingTheory.HochschildHomology.HKR.Basic
-import Mathlib.RingTheory.Etale.Kaehler
 import Mathlib.RingTheory.RingHom.Etale
-import TauCeti.RingTheory.Kaehler.BaseChange
+import TauCeti.RingTheory.Kaehler.FormallyEtale
 import TauCeti.RingTheory.Kaehler.UnramifiedBase
 
 /-!
@@ -92,8 +91,9 @@ theorem hochschildCommHomologyBaseChange_tmul_homologyπ_hochschildCommAntisymme
 variable [Algebra.WeaklyEtale A B]
 
 variable (k A B) in
-/-- The common-universe case of `KaehlerDifferential.mapBaseChange_bijective_of_weaklyEtale`. This is
-the base change of Hochschild homology in degree one, where `HH₁` is the module of differentials. -/
+/-- The common-universe case of `KaehlerDifferential.mapBaseChange_bijective_of_weaklyEtale`. This
+is the base change of Hochschild homology in degree one, where `HH₁` is the module of
+differentials. -/
 private theorem mapBaseChange_bijective_of_weaklyEtale_aux :
     Bijective (KaehlerDifferential.mapBaseChange k A B) := by
   have h : ⇑(KaehlerDifferential.mapBaseChange k A B) = hochschildCommHomologyOneEquiv k B ∘
@@ -114,29 +114,6 @@ section Forms
 
 open _root_.KaehlerDifferential
 
-/-- Let `A' → B'` map to `A → B` over `k`, with `A` and `B` formally étale over `A'` and `B'`. If the
-differentials of `B'` over `k` are the base change of those of `A'`, the differentials of `B` are
-the base change of those of `A`. This is used for the change of universe in
-`KaehlerDifferential.mapBaseChange_bijective_of_weaklyEtale`, and stated for general rings to keep
-the instances on `ULift` out of the proof. -/
-private theorem isBaseChange_map_of_formallyEtale {k A' B' A B : Type*} [CommRing k] [CommRing A']
-    [CommRing B'] [CommRing A] [CommRing B] [Algebra k A'] [Algebra k B'] [Algebra k A]
-    [Algebra k B] [Algebra A' B'] [Algebra A B] [Algebra A' A] [Algebra B' B] [Algebra A' B]
-    [IsScalarTower k A' B'] [IsScalarTower k A B] [IsScalarTower k A' A] [IsScalarTower k B' B]
-    [IsScalarTower A' A B] [IsScalarTower A' B' B] [Algebra.FormallyEtale A' A]
-    [Algebra.FormallyEtale B' B] (h : Bijective (mapBaseChange k A' B')) :
-    IsBaseChange B (map k k A B) := by
-  have h' : IsBaseChange B' (map k k A' B') := .of_equiv (.ofBijective _ h) (by simp)
-  have := IsScalarTower.to₁₂₄ k A' A B
-  have e : (map k k A B).restrictScalars A' ∘ₗ map k k A' A =
-      (map k k B' B).restrictScalars A' ∘ₗ map k k A' B' :=
-    Derivation.liftKaehlerDifferential_unique _ _ <| by
-      ext
-      simp [← IsScalarTower.algebraMap_apply]
-  refine (isBaseChange_of_formallyEtale k A' A).of_comp ?_
-  rw [e]
-  exact h'.comp (isBaseChange_of_formallyEtale k B' B)
-
 variable (k : Type u) (A : Type v) (B : Type w) [CommRing k] [CommRing A] [CommRing B] [Algebra k A]
   [Algebra k B] [Algebra A B] [IsScalarTower k A B] [Algebra.WeaklyEtale A B]
 
@@ -156,15 +133,13 @@ theorem _root_.KaehlerDifferential.mapBaseChange_bijective_of_weaklyEtale :
   have : Algebra.Etale (ULift.{max u v w} B) B :=
     RingHom.etale_algebraMap.1 (.of_bijective ULift.down_bijective)
   have h : IsBaseChange B (map (ULift.{max u v w} k) (ULift.{max u v w} k) A B) :=
-    isBaseChange_map_of_formallyEtale (mapBaseChange_bijective_of_weaklyEtale_aux
-      (ULift.{max u v w} k) (ULift.{max u v w} A) (ULift.{max u v w} B))
+    isBaseChange_map_of_formallyEtale (isBaseChange_map_iff_bijective_mapBaseChange.2
+      (mapBaseChange_bijective_of_weaklyEtale_aux
+        (ULift.{max u v w} k) (ULift.{max u v w} A) (ULift.{max u v w} B)))
   -- The differentials over the lift of `k` are those over `k`.
-  have h : IsBaseChange B (map k k A B) :=
+  exact isBaseChange_map_iff_bijective_mapBaseChange.1 <|
     (IsBaseChange.iff_of_equiv_comm (equivOfFormallyUnramifiedBase (ULift.{max u v w} k) k A)
       (equivOfFormallyUnramifiedBase (ULift.{max u v w} k) k B) (by ext; simp)).1 h
-  convert h.equiv.bijective using 1
-  exact congrArg DFunLike.coe (kaehlerBaseChange_linearMap_ext (L₂ := h.equiv.toLinearMap)
-    fun a ↦ by simp [IsBaseChange.equiv_tmul])
 
 /-- **Differential forms along a weakly étale algebra**: for `B` weakly étale over `A`, pullback
 `Ωⁿ_(A/k) → Ωⁿ_(B/k)` exhibits `Ωⁿ_(B/k)` as the base change of `Ωⁿ_(A/k)` along `A → B`. For `B`
