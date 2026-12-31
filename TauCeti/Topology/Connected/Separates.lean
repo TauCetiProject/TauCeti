@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Connected.LocallyConnected
 public import Mathlib.Topology.Connected.TotallyDisconnected
+import TauCeti.Topology.Connected.Complement
 
 /-!
 # Sets that separate two points
@@ -30,9 +31,17 @@ component is contained in the intersection of the clopen sets containing it, and
 * `Set.separates_iff_exists_isClopen`: separation in terms of clopen subsets of the complement.
 * `IsClosed.separates_iff_exists_isOpen`: a closed set separates two points if and only if its
   complement is the union of two disjoint open sets, each containing one of the points.
+* `IsClosed.isOpen_setOf_separates`: the points that a closed set separates from a given point form
+  an open set.
+* `Set.Separates.separates_or_separates`: if a set separates `p` from `q`, it separates every point
+  outside it from `p` or from `q`.
 * `Set.Separates.preimage`: separation pulls back along continuous maps.
 * `Set.Separates.inter_nonempty`: a preconnected set containing two points meets every set that
   separates them.
+* `IsPreconnected.subset_left_of_subset_union_of_disjoint_closure`: a preconnected subset of the
+  union of two separated sets lies in the one that it meets.
+* `IsPreconnected.union_subset_of_compl_eq_union`: comparison of the sides of two sets that cut a
+  preconnected space.
 * `TauCeti.not_isPreconnected_compl_iff_exists_separates`: the complement of a set is not
   preconnected if and only if the set separates some two points.
 * `Set.separates_iff_notMem_connectedComponentIn`: if the space of components of the complement of a
@@ -46,7 +55,7 @@ public section
 
 open Set Topology
 
-variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] {s t c : Set X} {p q : X}
+variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] {s t c : Set X} {p q x : X}
 
 namespace Set
 
@@ -120,6 +129,15 @@ protected theorem mono (h : s.Separates p q) (hst : s ⊆ t) (hp : p ∉ t) (hq 
   exact separates_iff_exists_isClopen.2
     ⟨hp, hq, _, ha.preimage (continuous_inclusion (compl_subset_compl.2 hst)), hpa, hqa⟩
 
+/-- If a set separates `p` from `q`, then it separates every point outside it from `p` or from
+`q`. -/
+theorem separates_or_separates (h : s.Separates p q) (hx : x ∉ s) :
+    s.Separates p x ∨ s.Separates x q := by
+  obtain ⟨u, v, hp, hq, huv, hu, hv⟩ := separates_def.1 h
+  rcases huv.ge hx with hxu | hxv
+  · exact .inr (separates_def.2 ⟨u, v, hxu, hq, huv, hu, hv⟩)
+  · exact .inl (separates_def.2 ⟨u, v, hp, hxv, huv, hu, hv⟩)
+
 /-- Separation pulls back along a map `f`: if `t` separates `f p` and `f q`, then `f ⁻¹' t`
 separates `p` and `q`. It is enough that `f` is continuous on the complement of `f ⁻¹' t`. For the
 inclusion of a subspace, this says that separation in a space gives separation in the subspace. -/
@@ -173,6 +191,31 @@ theorem separates_iff_notMem_connectedComponentIn
 
 end Set
 
+/-- If a preconnected set lies in the union of two sets `u` and `v`, neither of which meets the
+closure of the other, and meets `u`, then it lies in `u`. -/
+theorem IsPreconnected.subset_left_of_subset_union_of_disjoint_closure {u v : Set X}
+    (hs : IsPreconnected s) (huv : Disjoint (closure u) v) (hvu : Disjoint u (closure v))
+    (hsuv : s ⊆ u ∪ v) (hsu : (s ∩ u).Nonempty) : s ⊆ u := by
+  obtain ⟨p, hps, hpu⟩ := hsu
+  refine fun q hq ↦ (hsuv hq).resolve_right fun hqv ↦ ?_
+  have h : (u ∪ v)ᶜ.Separates p q := ⟨u, v, hpu, hqv, (compl_compl _).symm, huv, hvu⟩
+  obtain ⟨x, hxs, hx⟩ := h.inter_nonempty hs hps hq
+  exact hx (hsuv hxs)
+
+/-- **Comparison of sides.** In a preconnected space let the complement of a preconnected set `c` be
+the union of two sets `a` and `b`, neither of which meets the closure of the other, and let the
+complement of a set `c'` be the union of two such sets `a'` and `b'`. If `c'` lies in `a`, and
+`c ∪ b` meets `b'`, then `c ∪ b` lies in `b'`. -/
+theorem IsPreconnected.union_subset_of_compl_eq_union [PreconnectedSpace X] {a b a' b' c' : Set X}
+    (hc : IsPreconnected c) (h : cᶜ = a ∪ b) (hab : Disjoint (closure a) b)
+    (hba : Disjoint a (closure b)) (h' : c'ᶜ = a' ∪ b') (hab' : Disjoint (closure a') b')
+    (hba' : Disjoint a' (closure b')) (hc' : c' ⊆ a) (hne : ((c ∪ b) ∩ b').Nonempty) :
+    c ∪ b ⊆ b' := by
+  refine (hc.union_of_compl_eq_union h hab hba).subset_left_of_subset_union_of_disjoint_closure
+    hba'.symm hab'.symm ?_ hne
+  rw [union_comm b' a', ← h', subset_compl_comm, compl_union, h]
+  exact fun x hx ↦ ⟨.inl (hc' hx), hba.notMem_of_mem_left (hc' hx) ∘ (subset_closure ·)⟩
+
 /-- Separation is invariant under homeomorphisms. -/
 @[simp]
 theorem Homeomorph.separates_image_iff (e : X ≃ₜ Y) :
@@ -196,6 +239,13 @@ theorem IsClosed.separates_iff_exists_isOpen (hs : IsClosed s) : s.Separates p q
       mem_image_of_mem _ hpa, mem_image_of_mem _ (mem_compl hqa)⟩
   · rintro ⟨u, v, hu, hv, huv, h, hp, hq⟩
     exact ⟨u, v, hp, hq, h, huv.closure_left hv, huv.closure_right hu⟩
+
+/-- The points that a closed set separates from a given point form an open set. -/
+theorem IsClosed.isOpen_setOf_separates (hs : IsClosed s) (p : X) :
+    IsOpen {y | s.Separates p y} := by
+  refine isOpen_iff_forall_mem_open.2 fun y hy ↦ ?_
+  obtain ⟨u, v, hu, hv, huv, h, hp, hy⟩ := hs.separates_iff_exists_isOpen.1 hy
+  exact ⟨v, fun z hz ↦ hs.separates_iff_exists_isOpen.2 ⟨u, v, hu, hv, huv, h, hp, hz⟩, hv, hy⟩
 
 /-- In a locally connected space, a closed set separates two points outside it if and only if they
 lie in different connected components of its complement. -/

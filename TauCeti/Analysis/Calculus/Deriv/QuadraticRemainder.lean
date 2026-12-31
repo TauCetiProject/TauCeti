@@ -9,8 +9,10 @@ public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 import Mathlib.Analysis.Asymptotics.Lemmas
+import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Analysis.Calculus.Deriv.MeanValue
+import TauCeti.Analysis.Calculus.IteratedDeriv.Within
 
 /-!
 # Quadratic remainders at a corner
@@ -117,5 +119,32 @@ theorem exists_sq_bounds_of_isLittleO_of_contDiffOn {K : ℝ → ℝ} {C D : ℝ
       ring
     rw [heq, abs_div, abs_of_pos (by positivity : (0 : ℝ) < 2 * s), div_le_iff₀ (by positivity)]
     nlinarith [mul_nonneg hM0 (sq_nonneg s)]
+
+/-- If `f` is C² on `[0, 1]`, then `t ↦ f |t|` has an expansion at zero given by the right
+derivative of `f`, and the regularity on `(0, 1]` required for quadratic variations. -/
+theorem _root_.ContDiffOn.isLittleO_contDiffOn_bounded_comp_abs {f : ℝ → ℝ}
+    (hf : ContDiffOn ℝ 2 f (Icc 0 1)) :
+    (fun t ↦ f |t| - (f 0 - -derivWithin f (Icc 0 1) 0 * |t|)) =o[𝓝 0] (fun t ↦ t) ∧
+      ContDiffOn ℝ 2 (fun t ↦ f |t|) (Ioc 0 1) ∧
+      ∃ M, ∀ t ∈ Ioc (0 : ℝ) 1, |iteratedDerivWithin 2 (fun t ↦ f |t|) (Ioc 0 1) t| ≤ M := by
+  have heq : Set.EqOn (fun t ↦ f |t|) f (Ioc 0 1) := fun t ht ↦ congrArg f (abs_of_pos ht.1)
+  refine ⟨?_, (hf.mono Set.Ioc_subset_Icc_self).congr heq, ?_⟩
+  · have h := (hf.differentiableOn two_ne_zero 0 (by simp)).hasDerivWithinAt.isLittleO
+    have habs : Tendsto (fun t : ℝ ↦ |t|) (𝓝 0) (𝓝 0) := by
+      simpa using (continuous_abs (G := ℝ)).tendsto 0
+    have ht : Tendsto (fun t : ℝ ↦ |t|) (𝓝 0) (𝓝[Icc 0 1] 0) :=
+      tendsto_nhdsWithin_iff.2 ⟨habs, (habs.eventually (gt_mem_nhds zero_lt_one)).mono
+        fun t ht ↦ ⟨abs_nonneg t, le_of_lt ht⟩⟩
+    refine ((h.comp_tendsto ht).congr (fun t ↦ ?_) fun t ↦ ?_).of_abs_right
+    · simp only [Function.comp_apply, sub_zero, smul_eq_mul]
+      ring
+    · simp
+  · obtain ⟨M, hM⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := 1)).exists_bound_of_continuousOn
+      (hf.continuousOn_iteratedDerivWithin (m := 2) le_rfl (uniqueDiffOn_Icc zero_lt_one))
+    refine ⟨M, fun t ht ↦ ?_⟩
+    rw [iteratedDerivWithin_congr heq ht,
+      hf.iteratedDerivWithin_eq_of_subset (k := 2) le_rfl Set.Ioc_subset_Icc_self
+        (uniqueDiffOn_Ioc 0 1) (uniqueDiffOn_Icc zero_lt_one) ht]
+    exact hM t (Set.Ioc_subset_Icc_self ht)
 
 end TauCeti

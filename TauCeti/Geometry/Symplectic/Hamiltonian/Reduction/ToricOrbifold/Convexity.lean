@@ -58,6 +58,7 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsToricOrbifoldPres
 * `convex_range`: the image of `μ` is convex.
 * `isPreconnected_image_preimage_singleton`: the fibres of the induced map on `P / K` are
   preconnected.
+* `isCompact_range_toContinuousLinearMap`: the image of `μ` is compact.
 * `isMinOn_of_isLocalMin`: a local minimum of a component of `μ` is a global minimum.
 
 ## References
@@ -220,6 +221,17 @@ theorem continuous_toContinuousLinearMap_quotient (h : σ.IsToricOrbifoldPresent
     Continuous fun q ↦ (LinearMap.toContinuousLinearMap (μ' q) : StrongDual ℝ ET) := by
   refine isQuotientMap_quotient_mk'.continuous_iff.2 ?_
   exact h.contMDiff_toContinuousLinearMap.continuous.congr fun x ↦ congrArg _ (hμ' x).symm
+
+omit [I.Boundaryless] [CompactSpace T] [IP.Boundaryless] in
+/-- **The moment image of a compact toric orbifold is compact**, read in the continuous dual of
+`𝔱`. -/
+theorem isCompact_range_toContinuousLinearMap [CompactSpace (Quotient (orbitRel π.ker P))]
+    (h : σ.IsToricOrbifoldPresentation I π μ) :
+    IsCompact (range fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ ET)) := by
+  obtain ⟨μ', hμ'⟩ := h.exists_forall_quotientMk_eq
+  convert isCompact_range (h.continuous_toContinuousLinearMap_quotient hμ') using 1
+  rw [← Quotient.mk_surjective.range_comp]
+  exact congrArg range (funext fun y ↦ congrArg _ (hμ' y).symm)
 
 variable [CompactSpace (Quotient (orbitRel π.ker P))]
   [PreconnectedSpace (Quotient (orbitRel π.ker P))]

@@ -13,6 +13,7 @@ import TauCeti.Algebra.Category.ModuleCat.Annihilated
 
 For a basic setup `S` over a commutative ring `V` and any category `J`, the following instances
 give closure of the almost zero modules in `ModuleCat V` under diagrams of shape `J`.
+Both use `TauCeti.Almost.BasicSetup.almostZero_eq_isTorsionBySet` to apply the ideal results.
 
 * `TauCeti.Almost.BasicSetup.almostZero_isClosedUnderLimitsOfShape` gives closure under limits,
   including products for discrete shapes.
@@ -22,7 +23,6 @@ give closure of the almost zero modules in `ModuleCat V` under diagrams of shape
 ## References
 
 * O. Gabber and L. Ramero, *Almost ring theory*, §2.4, Lemma 2.4.2.
-* The reduction to ideal torsion follows `TauCeti.Almost.BasicSetup.almostZero_isSerreClass`.
 -/
 
 public section
@@ -34,12 +34,6 @@ open CategoryTheory
 namespace TauCeti.Almost.BasicSetup
 
 variable {V : Type u} [CommRing V] (S : BasicSetup V)
-
-/-- Rewrite the object property once to apply both ideal closure theorems. -/
-private theorem almostZero_eq_isTorsionBySet :
-    (S.almostZero : ObjectProperty (ModuleCat.{v} V)) =
-      fun M : ModuleCat.{v} V ↦ Module.IsTorsionBySet V M (S.ideal : Set V) :=
-  funext fun M ↦ propext ((S.almostZero_iff M).trans isAlmostZero_iff_isTorsionBySet)
 
 /-- A limit of almost zero modules is almost zero for any diagram shape. -/
 instance almostZero_isClosedUnderLimitsOfShape (J : Type*) [Category* J] :

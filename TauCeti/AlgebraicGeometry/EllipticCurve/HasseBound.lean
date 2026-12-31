@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Real.Sqrt
 public import TauCeti.AlgebraicGeometry.EllipticCurve.PointCount
-import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Frobenius.Trace
+import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Frobenius.Trace.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.SingularPointCount
 
 /-!
