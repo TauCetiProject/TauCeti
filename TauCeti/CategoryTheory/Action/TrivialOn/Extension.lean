@@ -147,6 +147,7 @@ theorem trivialOnSet_of_distTriang_right {f : M'.V ⟶ M.V} (q : M ⟶ M'')
     (hT : Triangle.mk f q.hom δ.hom ∈ distTriang C)
     (hfin : ∀ g ∈ S, ∃ n : ℕ, IsUnit (n : End M''.V) ∧ M''.ρ g ^ n = 1)
     (h' : trivialOnSet C S M') (h : trivialOnSet C S M) : trivialOnSet C S M'' :=
+  -- The object under the shift of `M'` is `M'.V⟦1⟧`, by `Functor.mapAction_obj_V`.
   trivialOnSet_of_distTriang q δ (rot_of_distTriang _ hT) hfin h (trivialOnSet_mapAction_obj _ h')
 
 /-- **Triviality on the first object of a distinguished triangle.** Let the first and the third
@@ -158,7 +159,9 @@ theorem trivialOnSet_of_distTriang_left (f : M' ⟶ M) {q : M.V ⟶ M''.V}
     (hT : Triangle.mk f.hom q δ.hom ∈ distTriang C)
     (hfin : ∀ g ∈ S, ∃ n : ℕ, IsUnit (n : End M'.V) ∧ M'.ρ g ^ n = 1)
     (h : trivialOnSet C S M) (h'' : trivialOnSet C S M'') : trivialOnSet C S M' :=
-  -- After the shift, `M'` is the middle object of the triangle, rotated twice.
+  -- After the shift, `M'` is the middle object of the triangle, rotated twice. The object and the
+  -- morphism under the images of `M'` and `f` are `M'.V⟦1⟧` and `f.hom⟦1⟧'`, by definition of
+  -- `Functor.mapAction`.
   (trivialOnSet_mapAction_obj_iff (shiftFunctor C (1 : ℤ))).mp <|
     trivialOnSet_of_exact δ (((shiftFunctor C (1 : ℤ)).mapAction G).map f)
       (Triangle.coyoneda_exact₁ _ hT)

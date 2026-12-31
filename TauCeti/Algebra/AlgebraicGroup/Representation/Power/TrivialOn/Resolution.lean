@@ -143,7 +143,8 @@ theorem isTrivialOn_mrange_repFactorProjective_of_isLeftResolution (h𝔞 : IsAd
     T.isTrivialOn (MonoidHom.mrange φ) I A ((repFactorProjective R H i).obj V) := by
   rw [isTrivialOn_repFactorProjective_iff]
   have hF : IsEquivariantlyExact (repFactorProjective R H () ⋙ T.actionAt Unit A) :=
-    hT.corestrict _
+    -- `repFactorProjective` is corestriction along `includeFactor`, by definition.
+    hT.corestrict (includeFactor R (fun _ : Unit ↦ H) ()).hom.toCoalgHom
   have hfin (V : (FGComoduleCat.isProjective.{u, u, u} R H).FullSubcategory) :=
     exists_isUnit_ρ_mulSingle_pow_eq_one h𝔞 h𝔞j hK fun _ ↦ hφ ((repFactorProjective R H ()).obj V)
   let Q := (T.isTrivialOn (MonoidHom.mrange φ) Unit A).inverseImage (repFactorProjective R H ())

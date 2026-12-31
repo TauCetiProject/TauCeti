@@ -239,6 +239,7 @@ theorem isTrivialOn_repFactorProjective_iff
       T.isTrivialOn P Unit A ((repFactorProjective R H ()).obj V) := by
   rw [← isTrivialOn_repPullbackProjective_iff (f := fun _ : Unit ↦ i)
     (Function.injective_of_subsingleton _)]
+  -- The two functors in the comparison are applied to `V` successively, by `Functor.comp_obj`.
   exact ((T.isTrivialOn P I A).prop_iff_of_iso
     ((repFactorProjectivePullbackIso R H (fun _ : Unit ↦ i) ()).app V)).symm
 
