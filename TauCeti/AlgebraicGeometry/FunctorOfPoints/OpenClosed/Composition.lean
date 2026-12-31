@@ -7,11 +7,11 @@ module
 
 public import Mathlib.CategoryTheory.MorphismProperty.Representable
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Subfunctor
+public import TauCeti.CategoryTheory.Subfunctor.Ulift
 import Mathlib.RingTheory.Localization.Ideal
 import TauCeti.CategoryTheory.Subfunctor.Comp
 import TauCeti.CategoryTheory.Subfunctor.Image
 import TauCeti.CategoryTheory.Subfunctor.Pullback
-import TauCeti.CategoryTheory.Subfunctor.Ulift
 import TauCeti.RingTheory.Localization.Away.Gluing
 
 /-!
@@ -41,6 +41,8 @@ subfunctors are closed, and open subfunctors of open subfunctors are open.
   `TauCeti.FunctorOfPoints.IsClosedImmersion.of_isIso`,
   `TauCeti.FunctorOfPoints.IsClosedImmersion.comp`,
   `TauCeti.FunctorOfPoints.IsClosedImmersion.of_comp`: the same for closed immersions.
+* `TauCeti.FunctorOfPoints.isClosedSubfunctor_ulift_iff`: a subfunctor is closed exactly when it is
+  closed after lifting the values to a larger universe.
 * `TauCeti.FunctorOfPoints.IsClosedImmersion.whiskerRight_uliftFunctor`,
   `TauCeti.FunctorOfPoints.IsClosedImmersion.exists_iso_comp_uliftFunctor`: closed immersions
   remain closed when the values are lifted to a larger universe, and every closed immersion into
@@ -284,14 +286,25 @@ theorem IsClosedImmersion.of_comp {q : F'' ⟶ F'} {p : F' ⟶ F} [Mono p]
     rw [← Subfunctor.preimage_image_eq (Subfunctor.range q) p, ← Subfunctor.range_comp]
     exact hqp.isClosedSubfunctor_range.preimage p
 
+/-- A subfunctor is closed exactly when it is closed after lifting the values to a larger
+universe. -/
+@[simp]
+theorem isClosedSubfunctor_ulift_iff {G : Subfunctor F} :
+    IsClosedSubfunctor G.ulift.{w'} ↔ IsClosedSubfunctor G := by
+  simp only [isClosedSubfunctor_iff]
+  refine forall_congr' fun A ↦ ULift.forall.trans <| forall_congr' fun x ↦
+    exists_congr fun I ↦ forall₂_congr fun B φ ↦ iff_congr ?_ Iff.rfl
+  -- By definition `F ⋙ uliftFunctor` sends `φ` to the map `ULift.up x ↦ ULift.up (F.map φ x)`.
+  exact G.mem_ulift_obj_iff (ULift.up.{w'} (F.map φ.op.op x))
+
 /-- A closed immersion of presheaves remains one when the values are lifted to a larger universe. -/
 theorem IsClosedImmersion.whiskerRight_uliftFunctor {p : F' ⟶ F} (hp : IsClosedImmersion p) :
     IsClosedImmersion (Functor.whiskerRight p uliftFunctor.{w'}) where
+  -- By definition the components of the whiskered map are `ULift.map (p.app X)`.
   injective X := ULift.map_injective.2 (hp.injective X)
   isClosedSubfunctor_range := by
-    rw [← Subfunctor.ulift_range]
-    exact (isClosedSubfunctor_iff _).2 fun A x ↦
-      (isClosedSubfunctor_iff _).1 hp.isClosedSubfunctor_range A x.down
+    rw [← Subfunctor.ulift_range, isClosedSubfunctor_ulift_iff]
+    exact hp.isClosedSubfunctor_range
 
 /-- A presheaf with a closed immersion into the lift of `F` to a larger universe is itself, up to
 isomorphism, the lift of a closed subfunctor of `F`. -/
@@ -301,13 +314,15 @@ theorem IsClosedImmersion.exists_iso_comp_uliftFunctor
     ∃ S : Subfunctor F, IsClosedSubfunctor S ∧ ∃ e : G ≅ S.toFunctor ⋙ uliftFunctor.{w'},
       e.hom ≫ Functor.whiskerRight S.ι uliftFunctor.{w'} = p := by
   have := hp.mono
+  -- By definition `F ⋙ uliftFunctor` sends `f` to the map `ULift.up x ↦ ULift.up (F.map f x)`, so
+  -- the sections `x` with `ULift.up x` in the range of `p` form a subfunctor of `F`.
   let S : Subfunctor F :=
     { obj A := {x | ULift.up x ∈ (Subfunctor.range p).obj A}
       map f _ hx := (Subfunctor.range p).map f hx }
-  have hS : IsClosedSubfunctor S := (isClosedSubfunctor_iff S).2 fun A x ↦
-    (isClosedSubfunctor_iff _).1 hp.isClosedSubfunctor_range A (ULift.up x)
   have h : Subfunctor.range p = S.ulift :=
     Subfunctor.ext (funext fun A ↦ Set.ext fun x ↦ (S.mem_ulift_obj_iff x).symm)
+  have hS : IsClosedSubfunctor S :=
+    isClosedSubfunctor_ulift_iff.1 (h ▸ hp.isClosedSubfunctor_range)
   exact ⟨S, hS, Subfunctor.isoOfRangeEq p h ≪≫ S.uliftToFunctorIso, by simp⟩
 
 end TauCeti.FunctorOfPoints

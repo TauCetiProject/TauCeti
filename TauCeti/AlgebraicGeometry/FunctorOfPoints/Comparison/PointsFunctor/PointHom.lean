@@ -18,6 +18,8 @@ points of `X` whose underlying morphism factors through `g` are the restrictions
 ## Main declarations
 
 * `TauCeti.CommAlgCat.pointHom`: the morphism of schemes underlying a point.
+* `TauCeti.CommAlgCat.pointHom_map`, `TauCeti.CommAlgCat.pointHom_pointsFunctor_map_app`: the
+  morphism underlying the restriction of a point, and underlying its image in another scheme.
 * `TauCeti.CommAlgCat.mem_range_pointsFunctor_map_iff`: a point of `X` comes from a point of `Y`
   along `f : Y ⟶ X` iff its scheme map factors through `f`.
 * `TauCeti.CommAlgCat.pointOfHom`: a morphism of schemes `g : Spec B ⟶ X` as a point of `X`, for the
@@ -52,15 +54,29 @@ theorem pointHom_map {A B : CommAlgCat.{u} R} (x : ((pointsFunctor R).obj X).obj
       Spec.map (CommRingCat.ofHom φ.hom.toRingHom) ≫ pointHom x :=
   (rfl)
 
+/-- A morphism `f : Y ⟶ X` over `Spec R` acts on points by composing their scheme maps with `f`. -/
+@[simp]
+theorem pointHom_pointsFunctor_map_app {Y : Over (Spec (CommRingCat.of R))} (f : Y ⟶ X)
+    {A : CommAlgCat.{u} R} (y : ((pointsFunctor R).obj Y).obj (op (op A))) :
+    pointHom (((pointsFunctor R).map f).app _ y) = pointHom y ≫ f.left :=
+  (rfl)
+
 /-- A point `x` of `X` with values in `A` comes from a point of `Y` along `f : Y ⟶ X` iff its scheme
 map `Spec A ⟶ X` factors through `f`; the factorization is then a map over `Spec R`. -/
 theorem mem_range_pointsFunctor_map_iff {Y : Over (Spec (CommRingCat.of R))} (f : Y ⟶ X)
     {A : CommAlgCat.{u} R} (x : ((pointsFunctor R).obj X).obj (op (op A))) :
     x ∈ (Subfunctor.range ((pointsFunctor R).map f)).obj _ ↔
       ∃ g : Spec (CommRingCat.of A) ⟶ Y.left, g ≫ f.left = pointHom x := by
-  refine ⟨fun ⟨y, hy⟩ ↦ ⟨pointHom y, congrArg pointHom hy⟩, fun ⟨g, hg⟩ ↦ ?_⟩
-  have h : g ≫ Y.hom = pointHom x ≫ X.hom := by rw [← Over.w f, reassoc_of% hg]
-  exact ⟨Over.homMk g (h.trans (Over.w x)), Over.OverMorphism.ext hg⟩
+  refine ⟨?_, fun ⟨g, hg⟩ ↦ ?_⟩
+  · rintro ⟨y, rfl⟩
+    exact ⟨pointHom y, (pointHom_pointsFunctor_map_app f y).symm⟩
+  · have h : g ≫ Y.hom = ((algSpec (CommRingCat.of R)).obj (op A)).hom := by
+      rw [← Over.w f, reassoc_of% hg]
+      exact Over.w x
+    let y : ((pointsFunctor R).obj Y).obj (op (op A)) := Over.homMk g h
+    have hy : pointHom y = g := Over.homMk_left (U := (algSpec (CommRingCat.of R)).obj (op A)) g h
+    exact ⟨y, Over.OverMorphism.ext <| (pointHom_pointsFunctor_map_app f y).trans <| by
+      rw [hy, hg]⟩
 
 /-! ### Points given by morphisms of schemes -/
 
@@ -93,6 +109,7 @@ theorem exists_map_pointOfHom_eq {B : CommRingCat.{u}} (g : Spec B ⟶ X.left)
     ∃ φ : algOfHom g ⟶ A, (∀ b : B, φ.hom b = ψ.hom b) ∧
       ((pointsFunctor R).obj X).map φ.op.op (pointOfHom g) = y := by
   let _ := algebraOfHom g
+  -- By definition of `algebraOfHom`, the structure map of `B` is the preimage of `g ≫ X.hom`.
   have halg : Spec.map (CommRingCat.ofHom (algebraMap R B)) = g ≫ X.hom := Spec.map_preimage _
   have hR : CommRingCat.ofHom (algebraMap R B) ≫ ψ =
       CommRingCat.ofHom (algebraMap R A) := Spec.map_injective <| by

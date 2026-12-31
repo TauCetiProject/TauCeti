@@ -102,9 +102,8 @@ theorem exists_map_comp_eq (h : F.IsIndSchemeOf P) {X : Over (Spec (CommRingCat.
       rw [Subfunctor.iSup_obj, Set.mem_iUnion]
       exact ⟨i, y, hy⟩)
   have := (hcl i).mono
-  have hr : Subfunctor.range p ≤ Subfunctor.range (α.app i) := by
-    rintro A _ ⟨x, rfl⟩
-    exact (hi ▸ Set.mem_univ x : x ∈ (G i).obj A)
+  have hr : Subfunctor.range p ≤ Subfunctor.range (α.app i) :=
+    (Subfunctor.preimage_eq_top_iff _ _).1 hi
   exact ⟨Y.obj i, (fullyFaithfulPointsFunctor R).preimage
     (Subfunctor.lift p hr ≫ (Subfunctor.isoOfRangeEq (α.app i) rfl).inv), α.app i, hP i, hcl i,
     by simp⟩
@@ -136,13 +135,16 @@ theorem of_isClosedImmersion (h : F.IsIndSchemeOf P)
   have hι' (i : I) : Mono (ι i) := Over.mono_of_mono_left _
   have hsq {i j : I} (f : i ⟶ j) :
       y i ≫ p = (pointsFunctor R).map (ι i ≫ X.map f) ≫ α.app j := by
-    rw [(hpb i).w, Functor.map_comp, Category.assoc]
-    exact congrArg _ ((α.naturality f).trans (Category.comp_id _)).symm
+    have hα' : (pointsFunctor R).map (X.map f) ≫ α.app j = α.app i := by
+      simpa using α.naturality f
+    rw [(hpb i).w, Functor.map_comp, Category.assoc, hα']
   let t {i j : I} (f : i ⟶ j) : Z i ⟶ Z j :=
     (fullyFaithfulPointsFunctor R).preimage ((hpb j).lift _ _ (hsq f))
   have ht {i j : I} (f : i ⟶ j) : t f ≫ ι j = ι i ≫ X.map f :=
     (pointsFunctor R).map_injective <| by
       rw [Functor.map_comp, Functor.FullyFaithful.map_preimage, IsPullback.lift_snd]
+  have hty {i j : I} (f : i ⟶ j) : (pointsFunctor R).map (t f) ≫ y j = y i := by
+    rw [Functor.FullyFaithful.map_preimage, IsPullback.lift_fst]
   let D : I ⥤ Over (Spec (CommRingCat.of R)) :=
     { obj := Z
       map := t
@@ -151,9 +153,7 @@ theorem of_isClosedImmersion (h : F.IsIndSchemeOf P)
         rw [← cancel_mono (ι k), Category.assoc, ht, ht, reassoc_of% ht, X.map_comp] }
   let β : D ⋙ pointsFunctor R ⟶ (const I).obj G :=
     { app := y
-      naturality i j f := by
-        exact (congrArg (· ≫ y j) (Functor.FullyFaithful.map_preimage _ _)).trans
-          (((hpb j).lift_fst _ _ _).trans (Category.comp_id _).symm) }
+      naturality i j f := by simpa [D] using hty f }
   refine .of_isColimit (c := Cocone.mk G β) ?_
     (fun i ↦ QuasiCompact.compactSpace_of_compactSpace (ι i).left)
     (fun i ↦ hP (ι i) (hPX i)) fun i j f ↦ ?_
