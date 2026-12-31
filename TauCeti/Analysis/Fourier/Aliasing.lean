@@ -78,6 +78,14 @@ theorem sampleDFT_add (N : ℕ) [NeZero N] (f g : ℝ → ℂ) (k : ℤ) :
       (fun j : ZMod N ↦ f (2 * π * j.val / N)) + fun j : ZMod N ↦ g (2 * π * j.val / N) := rfl
   rw [sampleDFT_def, sampleDFT_def, sampleDFT_def, h, map_add, Pi.add_apply, mul_add]
 
+/-- The trapezoidal value respects subtraction in the sampled function. -/
+theorem sampleDFT_sub (N : ℕ) [NeZero N] (f g : ℝ → ℂ) (k : ℤ) :
+    sampleDFT N (f - g) k = sampleDFT N f k - sampleDFT N g k := by
+  -- the samples of `f - g` are the difference of the samples, by definition of `-` on functions
+  have h : (fun j : ZMod N ↦ (f - g) (2 * π * j.val / N)) =
+      (fun j : ZMod N ↦ f (2 * π * j.val / N)) - fun j : ZMod N ↦ g (2 * π * j.val / N) := rfl
+  rw [sampleDFT_def, sampleDFT_def, sampleDFT_def, h, map_sub, Pi.sub_apply, mul_sub]
+
 /-- The trapezoidal value is homogeneous in the sampled function. -/
 theorem sampleDFT_smul (N : ℕ) [NeZero N] (c : ℂ) (f : ℝ → ℂ) (k : ℤ) :
     sampleDFT N (c • f) k = c * sampleDFT N f k := by
@@ -164,10 +172,8 @@ theorem norm_sampleDFT_sub_le {N : ℕ} [NeZero N] (f g : ℝ → ℂ) {ε : ℕ
   have hdiff : sampleDFT N f k - sampleDFT N g k =
       (N : ℂ)⁻¹ * ∑ j : ZMod N, ZMod.stdAddChar (-(j * (k : ZMod N))) *
         (f (2 * π * j.val / N) - g (2 * π * j.val / N)) := by
-    simp only [sampleDFT_def, ZMod.dft_apply, smul_eq_mul]
-    rw [← mul_sub, ← Finset.sum_sub_distrib]
-    congr 1
-    exact Finset.sum_congr rfl fun _ _ ↦ (mul_sub _ _ _).symm
+    rw [← sampleDFT_sub]
+    simp only [sampleDFT_def, ZMod.dft_apply, smul_eq_mul, Pi.sub_apply]
   rw [hdiff, norm_mul, norm_inv, Complex.norm_natCast]
   refine mul_le_mul_of_nonneg_left ?_ (by positivity)
   calc
