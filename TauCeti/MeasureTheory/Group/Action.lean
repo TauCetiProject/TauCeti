@@ -207,7 +207,8 @@ instance _root_.MulAction.orbitRel.Quotient.instMeasurableConstSMul {H L X : Typ
     [MeasurableConstSMul L X] : MeasurableConstSMul L (MulAction.orbitRel.Quotient H X) :=
   ⟨fun l ↦ measurable_from_quotient.2 (measurable_quotient_mk''.comp (measurable_const_smul l))⟩
 
-/-- The permutation of the `H`-orbits by an element of the normalizer of `H` is measurable. -/
+/-- The permutation of the `H`-orbits by an element `t` of the normalizer of `H` is measurable. The
+inverse permutation is the one by `t⁻¹`, so it is measurable as well. -/
 theorem _root_.Subgroup.measurable_normalizerOrbitRelQuotientEquiv {G X : Type*} [Group G]
     [MulAction G X] [MeasurableSpace X] [MeasurableConstSMul G X] (H : Subgroup G)
     (t : Subgroup.normalizer (H : Set G)) :

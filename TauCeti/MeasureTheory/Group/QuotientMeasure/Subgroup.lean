@@ -372,12 +372,13 @@ theorem measure_image_mk_smul_eq_mul
     { toEquiv := TauCeti.MulAction.normalizerOrbitRelQuotientEquiv H t
       measurable_toFun := H.measurable_normalizerOrbitRelQuotientEquiv t
       measurable_invFun := by
-        -- The inverse is the translation by `t⁻¹`.
-        have h := H.measurable_normalizerOrbitRelQuotientEquiv (X := G) t⁻¹
-        convert h using 1
-        ext q
-        induction q using Quotient.inductionOn
-        simp }
+        -- The inverse is the permutation by `t⁻¹`.
+        have hinv : ⇑(TauCeti.MulAction.normalizerOrbitRelQuotientEquiv (X := G) H t).symm =
+            TauCeti.MulAction.normalizerOrbitRelQuotientEquiv H t⁻¹ :=
+          funext <| Quotient.ind fun g ↦ by
+            rw [TauCeti.MulAction.normalizerOrbitRelQuotientEquiv_symm_apply,
+              TauCeti.MulAction.normalizerOrbitRelQuotientEquiv_apply, Subgroup.coe_inv]
+        exact hinv ▸ H.measurable_normalizerOrbitRelQuotientEquiv t⁻¹ }
   have he : ⇑e = TauCeti.MulAction.normalizerOrbitRelQuotientEquiv H t := MeasurableEquiv.coe_mk ..
   have himage : Quotient.mk (orbitRel H G) '' ((t : G) • S) =
       e '' (Quotient.mk (orbitRel H G) '' S) := by
