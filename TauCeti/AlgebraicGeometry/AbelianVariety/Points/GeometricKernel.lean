@@ -101,8 +101,8 @@ theorem factorization_natCard_ker_mapHom_congr (f : A ⟶ B) {Ω L : Type u} [Fi
   have hℓk : ((ℓ ^ k : ℕ) : K) ≠ 0 := by simpa using pow_ne_zero k hℓ
   have hkP : ℓ ^ k • P = 0 := congrArg Subtype.val hk
   obtain ⟨Q, rfl⟩ := mem_range_map_of_nsmul_eq_zero ψ hℓk hkP
-  have hQ : mapHom Ω f Q = 0 := map_injective ψ (by rw [map_mapHom, hP, map_zero])
-  exact ⟨⟨⟨Q, hQ⟩, k, Subtype.ext (map_injective ψ (by simpa using hkP))⟩,
+  have hQ : mapHom Ω f Q = 0 := map_injective ψ ψ.injective (by rw [map_mapHom, hP, map_zero])
+  exact ⟨⟨⟨Q, hQ⟩, k, Subtype.ext (map_injective ψ ψ.injective (by simpa using hkP))⟩,
     Subtype.ext (Subtype.ext (coe_kerMap_apply ψ f _))⟩
 
 end TauCeti.AlgebraicGeometry.AbelianVariety.Points

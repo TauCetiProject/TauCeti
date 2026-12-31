@@ -167,9 +167,8 @@ theorem isDefectGroup_blockOneS₃_iff_sylow_centralizer_one {D : Subgroup S₃}
     IsDefectGroup (ZMod 2) 2 (blockOneS₃ : MonoidAlgebra (ZMod 2) S₃) D ↔
       ∃ S : Sylow 2 (Subgroup.centralizer {(1 : S₃)}),
         D = (S : Subgroup (Subgroup.centralizer {(1 : S₃)})).map (Subgroup.subtype _) := by
-  have hφ : centerAugmentation (ZMod 2) S₃ blockOneS₃ = 1 := by
-    rw [blockOneS₃_eq_principalBlockIdempotent, centerAugmentation_principalBlockIdempotent]
-  rw [isDefectClass_blockOneS₃_one.isDefectGroup_iff isBlockIdempotent_blockOneS₃ hφ]
+  rw [isDefectClass_blockOneS₃_one.isDefectGroup_iff isBlockIdempotent_blockOneS₃
+    centerAugmentation_blockOneS₃]
   simp only [ConjClasses.mk_eq_mk_iff_isConj, isConj_one_left, exists_eq_left]
 
 end TauCeti.Examples.DefectClass

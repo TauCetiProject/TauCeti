@@ -22,7 +22,7 @@ import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Surjective
 import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Translation.Basic
 import TauCeti.AlgebraicGeometry.LineBundle.Cube.Theorem
 import TauCeti.AlgebraicGeometry.LineBundle.FieldExtension
-import TauCeti.AlgebraicGeometry.LineBundle.TrivialLocus
+import TauCeti.AlgebraicGeometry.LineBundle.TrivialLocus.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RationalPoint
 import TauCeti.AlgebraicGeometry.RationalPoint.Finite.Fiber
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.Slice
@@ -164,14 +164,6 @@ section Sum
 
 variable {A B C : AbelianVariety K} (i : B ⟶ A) (j : C ⟶ A)
 
-/-- The addition map `B × C ⟶ A`, `(b, c) ↦ i b + j c`, on points. -/
-private lemma comp_toOverHom_fst_comp_mul_snd_comp {T : Over (Spec (.of K))}
-    (x : T ⟶ (prod B C).toOver) :
-    x ≫ Hom.toOverHom ((prod.fst B C ≫ i) * (prod.snd B C ≫ j)) =
-      ((x ≫ Hom.toOverHom (prod.fst B C)) ≫ Hom.toOverHom i) *
-        ((x ≫ Hom.toOverHom (prod.snd B C)) ≫ Hom.toOverHom j) := by
-  simp only [Hom.toOverHom_mul, Hom.toOverHom_comp, MonObj.comp_mul, Category.assoc]
-
 /-- Over a separably closed field, the addition map `B × C ⟶ A`, `(b, c) ↦ i b + j c`, is
 finite if `j` is finite, for instance a closed immersion, and only finitely many rational points `b`
 of `B` satisfy `i b ∈ j (C(K))`. -/
@@ -199,10 +191,7 @@ theorem isFinite_toSchemeHom_fst_comp_mul_snd_comp [IsSepClosed K] [IsFinite (Ho
     (fun y ↦ ⟨⟨y.val ≫ Hom.toOverHom (prod.fst B C), (y.val ≫ Hom.toOverHom (prod.snd B C))⁻¹, ?_⟩,
       y.val ≫ Hom.toOverHom (prod.snd B C), hbc y⟩) fun y y' hy ↦ Subtype.ext ?_
   · rw [GrpObj.inv_comp, hbc y, inv_inv]
-  · rw [← cancel_mono (eqToHom (prod_toOver B C))]
-    ext1
-    · simpa using congr(($hy).1.val)
-    · simpa using congr(($hy).2.val)
+  · exact prod.toOver_hom_ext congr(($hy).1.val) congr(($hy).2.val)
 
 /-- Over a separably closed field, the addition map `B × C ⟶ A`, `(b, c) ↦ i b + j c`, is surjective
 if for some `n ≠ 0` it takes the value `n a` for every rational point `a` of `A`: the points `n a`
@@ -247,8 +236,9 @@ private theorem exists_isClosedImmersion_isIsogeny_prod_of_isAlgClosed [IsAlgClo
   refine ⟨_, j, hj, (isIsogeny_iff _).mpr ⟨?_, ?_⟩⟩
   · -- The points of `B` which `i` maps to `C(K) ⊆ Z` lie in the finite group `K(i^* c)`.
     have : IsFinite (Hom.toOverHom i).left := hi
-    have := GroupScheme.finite_pairingKernel_of_isAmple B.toOver
-      (hc.pullback (Hom.toOverHom i).left)
+    have : Finite (pairingKernel (LineBundleClass.pullback (Hom.toOverHom i).left c) (𝟙_ _)) :=
+      GroupScheme.finite_pairingKernel_of_isRelativelyAmple B.toOver
+        ((hc.pullback (Hom.toOverHom i).left).isRelativelyAmple _) (𝟙 _)
     refine isFinite_toSchemeHom_fst_comp_mul_snd_comp i j ((Set.toFinite (pairingKernel
       (LineBundleClass.pullback (Hom.toOverHom i).left c) (𝟙_ _) : Set _)).subset ?_)
     rintro b ⟨q, hq⟩

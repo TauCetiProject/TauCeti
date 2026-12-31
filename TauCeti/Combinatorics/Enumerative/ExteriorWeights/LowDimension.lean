@@ -11,7 +11,7 @@ import TauCeti.Data.Finset.Card
 import TauCeti.Data.Nat.Choose.Basic
 
 /-!
-# Eulerian exterior weights for rows of length two and three
+# Eulerian exterior weights for rows of length two, three and four
 
 Let `w` be a list of `m` integer weights and `1 < k`. Suppose that the multiplicities of the
 `k`th exterior power of the corresponding diagonal representation form the Eulerian row
@@ -19,7 +19,8 @@ Let `w` be a list of `m` integer weights and `1 < k`. Suppose that the multiplic
 (`TauCeti.hasEulerianExteriorWeights`). For a smooth ample hypersurface in an abelian variety
 of dimension `n`, this is the constraint that the Hodge–Tate weights impose on a convolution
 group acting through an exterior power. This file derives the shape that every solution must
-have for `n = 2` when `k + 1 < m` and, after the normalization `2 k ≤ m`, for `n = 3`.
+have for `n = 2` when `k + 1 < m` and, after the normalization `2 k ≤ m`, for `n = 3`, and shows
+that there is no solution for `n = 4` when `1 < k < m - 1`.
 
 * For `n = 2` and `k + 1 < m` the row is `d, d`. Then `m = 2 k`, `d = (2 k - 1).choose k`, and
   all weights but one are equal, the remaining one being adjacent to them.
@@ -29,21 +30,27 @@ have for `n = 2` when `k + 1 < m` and, after the normalization `2 k ≤ m`, for 
   `TauCeti.exceptionalPair j` with `j ≥ 1`, `d` is the exceptional degree
   `TauCeti.exceptionalDegree j`, and all weights but two are equal, the remaining two lying one
   on either side of them.
+* For `n = 4` the row is `d, 11 d, 11 d, d`, and no weights realize it, whatever `d`.
 
-Both proofs start from the width equation `TauCeti.hasEulerianExteriorWeights.width_eq`, which
-bounds how far the weights spread, and compare the two endpoint multiplicities computed by
-`TauCeti.hasEulerianExteriorWeights.eq_choose` and its dual with the total dimension
-`m.choose k = n! d`.
+All three proofs start from the width equation `TauCeti.hasEulerianExteriorWeights.width_eq`,
+which bounds how far the weights spread. For `n = 2` and `n = 3` it suffices to compare the two
+endpoint multiplicities computed by `TauCeti.hasEulerianExteriorWeights.eq_choose` and its dual
+with the total dimension `m.choose k = n! d`. For `n = 4` the proof compares the endpoint
+multiplicities `d` with the two interior ones `11 d`, computed by
+`TauCeti.hasEulerianExteriorWeights.mul_eulerianNumber_one_eq` and its dual. Dividing by `d`
+turns each interior entry into a sum of two binomial ratios, and every spread of the weights that
+the width equation allows violates one of these ratio equations.
 
 ## Main results
 
 * `TauCeti.surface_exterior_classification`: the case `n = 2`, assuming `k + 1 < m`.
 * `TauCeti.threefold_exterior_classification`: the case `n = 3`.
+* `TauCeti.fourfold_exterior_obstruction`: the case `n = 4`, assuming `1 < k` and `k + 1 < m`.
 
 ## References
 
 * Brian Lawrence and Will Sawin, *The Shafarevich conjecture for hypersurfaces in abelian
-  varieties*, Appendix B, Lemmas B.4–B.8.
+  varieties*, Appendix B, Lemmas B.4–B.9.
 -/
 
 public section
@@ -290,5 +297,188 @@ theorem threefold_exterior_classification (hk : 1 < k) (hkm : 2 * k ≤ m)
       obtain ⟨j, hj, hm, hkj, hdj⟩ := threefold_pell hk hkm htotal hdl
       obtain ⟨hshape, hlow, hhigh⟩ := shape_of_sum_le_card (w := w) (v := v) (by omega) (by omega)
       exact ⟨j, hj, hm, hkj, hdj, v, hshape, hlow.trans hc, hhigh.trans hc'⟩
+
+/-! ### Rows of length four -/
+
+/-- Bounds on the deficit `L = ∑_{w a < v} (v - w a)` of the indices lighter than `v`, in terms of
+their number `c` and the number `c₁` of indices of weight `v - 1`: `c₁ ≤ c ≤ L`, `2 c ≤ L + c₁`,
+and `L = c` if all of them have weight `v - 1`. -/
+private theorem deficit_bounds (v : ℤ) :
+    #{a | w a = v - 1} ≤ #{a | w a < v} ∧
+      (#{a | w a < v} : ℤ) ≤ ∑ a with w a < v, (v - w a) ∧
+      2 * (#{a | w a < v} : ℤ) ≤ ∑ a with w a < v, (v - w a) + #{a | w a = v - 1} ∧
+      (#{a | w a = v - 1} < #{a | w a < v} ∨
+        ∑ a with w a < v, (v - w a) = #{a | w a < v}) :=
+  ⟨Finset.card_le_card fun a ha => by
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ha ⊢
+      omega,
+    Finset.card_filter_lt_le_sum_sub _ w v, Finset.two_mul_card_filter_lt_le_sum_sub_add _ w v,
+    Finset.card_filter_eq_sub_one_lt_or_sum_sub_eq _ w v⟩
+
+/-- The bounds of `deficit_bounds` for the excess `U = ∑_{v' < w a} (w a - v')` of the indices
+heavier than `v'`, their number and the number of indices of weight `v' + 1`. -/
+private theorem excess_bounds (v' : ℤ) :
+    #{a | w a = v' + 1} ≤ #{a | v' < w a} ∧
+      (#{a | v' < w a} : ℤ) ≤ ∑ a with v' < w a, (w a - v') ∧
+      2 * (#{a | v' < w a} : ℤ) ≤ ∑ a with v' < w a, (w a - v') + #{a | w a = v' + 1} ∧
+      (#{a | w a = v' + 1} < #{a | v' < w a} ∨
+        ∑ a with v' < w a, (w a - v') = #{a | v' < w a}) :=
+  ⟨Finset.card_le_card fun a ha => by
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ha ⊢
+      omega,
+    Finset.card_filter_gt_le_sum_sub _ w v', Finset.two_mul_card_filter_gt_le_sum_sub_add _ w v',
+    Finset.card_filter_eq_add_one_lt_or_sum_sub_eq _ w v'⟩
+
+/-- The arithmetic of rows of length four when the lightest and heaviest `k`-subsets share their
+pivot weight `v = v'`. Here `r` and `r'` are their numbers of members of weight `v`, `t` and `t'`
+the numbers of indices of weight `v` they omit, `c` and `c'` the numbers of indices below and
+above `v`, `a₁` and `b₁` those at `v - 1` and `v + 1`, and `L` and `U` the deficit and the excess.
+The equations `hQ` and `hQ'` are the second and third entries `11 d` of the row with the
+binomial ratios cleared, and `L + U = 3` is the width equation. -/
+private theorem fourfold_eq_aux {r t r' t' c c' a₁ b₁ : ℕ} {L U : ℤ}
+    (hrt : r + t = r' + t') (hc : r + c = r' + c')
+    (hQ : 11 * ((r + 1) * (t + 1)) = a₁ * t * (t + 1) + b₁ * r * (r + 1))
+    (hQ' : 11 * ((r' + 1) * (t' + 1)) = b₁ * t' * (t' + 1) + a₁ * r' * (r' + 1))
+    (hadj : r' + 1 = r → r = t + 1) (hadj' : r + 1 = r' → r' = t' + 1)
+    (ha : a₁ ≤ c) (hcL : (c : ℤ) ≤ L) (h2c : 2 * (c : ℤ) ≤ L + a₁) (hac : a₁ < c ∨ L = c)
+    (hb : b₁ ≤ c') (hcU : (c' : ℤ) ≤ U) (h2c' : 2 * (c' : ℤ) ≤ U + b₁) (hbc : b₁ < c' ∨ U = c')
+    (hLU : L + U = 3) : False := by
+  -- The hypotheses are symmetric under exchanging the two sides, so we may assume `L ≤ U`.
+  wlog hle : L ≤ U generalizing r t r' t' c c' a₁ b₁ L U
+  · exact this hrt.symm hc.symm hQ' hQ hadj' hadj hb hcU h2c' hbc ha hcL h2c hac (by omega)
+      (by omega)
+  obtain ⟨l, rfl⟩ : ∃ l : ℕ, L = l := ⟨L.toNat, by omega⟩
+  obtain ⟨u, rfl⟩ : ∃ u : ℕ, U = u := ⟨U.toNat, by omega⟩
+  norm_cast at hcL h2c hac hcU h2c' hbc hLU hle
+  -- Most cases cancel the two ratio equations to linear ones.
+  have hcancel (z : ℕ) {x y : ℕ} (h : x * (z + 1) = y * (z + 1)) : x = y :=
+    Nat.eq_of_mul_eq_mul_right (Nat.succ_pos z) h
+  obtain rfl : u = 3 - l := by omega
+  rcases (show l = 0 ∨ l = 1 by omega) with rfl | rfl
+  · -- No index below `v`; the excess `3` is one index at `v + 3`, indices at `v + 1` and
+    -- `v + 2`, or three indices at `v + 1`.
+    obtain ⟨rfl, rfl⟩ : c = 0 ∧ a₁ = 0 := by omega
+    rcases (show c' = 1 ∧ b₁ = 0 ∨ c' = 2 ∧ b₁ = 1 ∨ c' = 3 ∧ b₁ = 3 by omega) with
+      ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    · simp at hQ
+    · have e1 : 11 * (t + 1) = r := hcancel r (by linarith)
+      have e2 : 11 * (r' + 1) = t' := hcancel t' (by linarith)
+      omega
+    · have e1 : 11 * (t + 1) = 3 * r := hcancel r (by linarith)
+      have e2 : 11 * (r' + 1) = 3 * t' := hcancel t' (by linarith)
+      omega
+  · -- One index at `v - 1`; the excess `2` is one index at `v + 2` or two at `v + 1`.
+    obtain ⟨rfl, rfl⟩ : c = 1 ∧ a₁ = 1 := by omega
+    rcases (show c' = 1 ∧ b₁ = 0 ∨ c' = 2 ∧ b₁ = 2 by omega) with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    · have e1 : 11 * (r + 1) = t := hcancel t (by linarith)
+      have e2 : 11 * (t' + 1) = r' := hcancel r' (by linarith)
+      omega
+    · obtain rfl := hadj (by omega)
+      nlinarith
+
+/-- The arithmetic of rows of length four when the lightest and heaviest `k`-subsets have
+different pivot weights, necessarily `v` and `v' = v + 1`. Here `e` and `e'` are the numbers of
+indices of weight `v` and `v + 1`, `c` and `c'` the numbers below `v` and above `v + 1`, `a₁` and
+`b₁` those at `v - 1` and `v + 2`, and `L` and `U` the deficit and the excess. The hypotheses
+`hQ` and `hQ'` are the second and third entries `11 d` of the row with the binomial ratios
+cleared, and `L + U + k = 3` is the width equation. -/
+private theorem fourfold_lt_aux {k e e' c c' a₁ b₁ d : ℕ} {L U : ℤ} (hk : 1 < k)
+    (hre : k - c ≤ e) (hre' : k - c' ≤ e') (hde : d = e.choose (k - c))
+    (hde' : d = e'.choose (k - c'))
+    (hQ : 11 * ((k - c + 1) * (e - (k - c) + 1)) =
+      a₁ * (e - (k - c)) * (e - (k - c) + 1) + e' * (k - c) * (k - c + 1))
+    (hQ' : 11 * ((k - c' + 1) * (e' - (k - c') + 1)) =
+      b₁ * (e' - (k - c')) * (e' - (k - c') + 1) + e * (k - c') * (k - c' + 1))
+    (ha : a₁ ≤ c) (hcL : (c : ℤ) ≤ L) (h2c : 2 * (c : ℤ) ≤ L + a₁) (hac : a₁ < c ∨ L = c)
+    (hb : b₁ ≤ c') (hcU : (c' : ℤ) ≤ U) (h2c' : 2 * (c' : ℤ) ≤ U + b₁) (hbc : b₁ < c' ∨ U = c')
+    (hw : L + U + k = 3) : False := by
+  -- The hypotheses are symmetric under exchanging the two sides, so we may assume `c' ≤ c`.
+  wlog hcc : c' ≤ c generalizing e e' c c' a₁ b₁ L U
+  · exact this hre' hre hde' hde hQ' hQ hb hcU h2c' hbc ha hcL h2c hac (by omega) (by omega)
+  obtain rfl : c' = 0 := by omega
+  obtain rfl : b₁ = 0 := by omega
+  rcases (show k = 3 ∧ c = 0 ∧ a₁ = 0 ∨ k = 2 ∧ c = 1 ∧ a₁ = 1 by omega) with
+    ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
+  · -- `k = 3` and all weights are `v` or `v + 1`: both ratio equations are linear.
+    norm_num at hQ hQ' hre hre'
+    omega
+  · -- `k = 2`, one index at `v - 1`: then `d = e = e'.choose 2` forces `e' = 11` and `e = 55`.
+    norm_num at hQ hQ' hre hre' hde hde'
+    have h2 : e'.choose 2 * 2 = e' * (e' - 1) := by simpa using Nat.choose_succ_right_eq e' 1
+    rw [← hde', hde] at h2
+    have h3 : 11 * (e' - 1) = 2 * e := by omega
+    obtain rfl : e' = 11 := (Nat.eq_of_mul_eq_mul_left (by omega : 0 < e' - 1) (by linarith)).symm
+    obtain rfl : e = 55 := by omega
+    norm_num at hQ
+
+/-- The case `2 k ≤ m` of `TauCeti.fourfold_exterior_obstruction`, given a lightest `k`-subset
+`S` with heaviest weight `v` and a heaviest `k`-subset `T` with lightest weight `v'`. -/
+private theorem fourfold_exterior_obstruction_of_extremal (hk : 1 < k) (hkm : 2 * k ≤ m)
+    (h : hasEulerianExteriorWeights w k 4 d s) (hd : 0 < d) {S T : Finset (Fin m)}
+    (hS : S.card = k) (hSs : ∑ a ∈ S, w a = s) (hT : T.card = k)
+    (hTs : ∑ a ∈ T, w a = s + (4 : ℕ) - 1) {v v' : ℤ} (hv : IsGreatest (w '' S) v)
+    (hv' : IsLeast (w '' T) v') : False := by
+  -- The extremal data on both sides: the counts `d` of the extremal subsets, the second and
+  -- third entries `11 d` of the row, and the width equation.
+  have hr := card_filter_lt_lt_card_of_forall_sum_le (h.forall_sum_le_of_sum_eq hS hSs) hv
+  have hr' := card_filter_gt_lt_card_of_forall_sum_le' (h.forall_sum_le_of_sum_eq' hT hTs) hv'
+  rw [hS] at hr
+  rw [hT] at hr'
+  have hE1 := h.eq_choose hS hSs hv
+  have hE1' := h.eq_choose' hT hTs hv'
+  have hQ := h.eulerianNumber_one_mul_eq hS hSs hv
+  have hQ' := h.eulerianNumber_one_mul_eq' hT hTs hv'
+  rw [show eulerianNumber 4 1 = 11 by rw [eulerianNumber_one_right]; rfl] at hQ hQ'
+  have hre (e r : ℕ) (her : d = e.choose r) : r ≤ e := by
+    by_contra hre
+    rw [Nat.choose_eq_zero_of_lt (by omega)] at her
+    omega
+  -- Equal adjacent binomial coefficients `e.choose r = e.choose r' = d`, `r' = r + 1`, force
+  -- `r' = e - r`.
+  have hadj (e r r' : ℕ) (her : d = e.choose r) (her' : d = e.choose r') (hr : r + 1 = r') :
+      r' = e - r' + 1 := by
+    have := Nat.choose_succ_right_eq e r
+    rw [hr, ← her, ← her'] at this
+    have := Nat.eq_of_mul_eq_mul_left hd this
+    omega
+  have hwidth := h.width_eq hS hSs hT hTs hv hv'
+  push_cast at hwidth
+  obtain ⟨ha, hcL, h2c, hac⟩ := deficit_bounds (w := w) v
+  obtain ⟨hb, hcU, h2c', hbc⟩ := excess_bounds (w := w) v'
+  rcases (h.le_of_mem_image_of_sum_eq hkm hS hSs hT hTs hv.1 hv'.1).lt_or_eq with hlt | rfl
+  · -- Different pivot weights: the width `k (v' - v) ≤ 3` with `k ≥ 2` forces `v' = v + 1`.
+    obtain rfl : v' = v + 1 := by nlinarith
+    rw [add_sub_cancel_right] at hQ'
+    exact fourfold_lt_aux hk (hre _ _ hE1) (hre _ _ hE1') hE1 hE1' hQ hQ' ha hcL h2c hac hb hcU
+      h2c' hbc (by rw [add_sub_cancel_left, mul_one] at hwidth; exact hwidth)
+  · -- Equal pivot weights.
+    have := hre _ _ hE1
+    have := hre _ _ hE1'
+    exact fourfold_eq_aux (by omega) (by omega) hQ hQ' (hadj _ _ _ hE1' hE1)
+      (hadj _ _ _ hE1 hE1') ha hcL h2c hac hb hcU h2c' hbc (by simpa using hwidth)
+
+/-- The case `2 k ≤ m` of `TauCeti.fourfold_exterior_obstruction`. -/
+private theorem fourfold_exterior_obstruction_of_two_mul_le (hk : 1 < k) (hkm : 2 * k ≤ m) :
+    ¬ hasEulerianExteriorWeights w k 4 d s := by
+  intro h
+  obtain ⟨hd, -⟩ := h.exists_extremal hkm
+  obtain ⟨S, hS, hSs⟩ := h.exists_card_eq_sum_eq four_pos hd
+  obtain ⟨T, hT, hTs⟩ := h.exists_card_eq_sum_eq' four_pos hd
+  obtain ⟨j, hj, hjS⟩ := S.exists_max_image w (Finset.card_pos.mp (by omega))
+  obtain ⟨j', hj', hjT⟩ := T.exists_min_image w (Finset.card_pos.mp (by omega))
+  exact fourfold_exterior_obstruction_of_extremal hk hkm h hd hS hSs hT hTs
+    ⟨Set.mem_image_of_mem w hj, by rintro _ ⟨a, ha, rfl⟩; exact hjS a ha⟩
+    ⟨Set.mem_image_of_mem w hj', by rintro _ ⟨a, ha, rfl⟩; exact hjT a ha⟩
+
+/-- **No Eulerian exterior weights for rows of length four** (Lawrence–Sawin, Lemma B.9). If
+`1 < k < m - 1`, the multiplicities of the `k`th exterior power of integer weights `w` are never
+the row `d, 11 d, 11 d, d` at four consecutive integers with none elsewhere, for any `d`. -/
+theorem fourfold_exterior_obstruction (hk : 1 < k) (hkm : k + 1 < m) :
+    ¬ hasEulerianExteriorWeights w k 4 d s := by
+  intro h
+  rcases le_or_gt (2 * k) m with hkm' | hkm'
+  · exact fourfold_exterior_obstruction_of_two_mul_le hk hkm' h
+  · exact fourfold_exterior_obstruction_of_two_mul_le (k := m - k) (by omega) (by omega)
+      (h.compl (by omega))
 
 end TauCeti
