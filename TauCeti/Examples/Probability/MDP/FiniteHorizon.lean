@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Probability.Distributions.Geometric
+public import Mathlib.Probability.UniformOn
 public import TauCeti.Probability.MDP.FiniteHorizon
-import Mathlib.Probability.Distributions.Geometric
-import TauCeti.Topology.UnitInterval.Half
+public import TauCeti.Topology.UnitInterval.Half
+import TauCeti.Probability.Distributions.Geometric.Basic
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
 /-!
 # Checks for backward induction
@@ -68,8 +71,11 @@ example {S A : Type*} [MeasurableSpace S] [MeasurableSpace A] [Countable S]
 /-! ### A two-period inventory problem -/
 
 /-- The demand of one period: `0`, `1` or `2` units, each with probability `1/3`. -/
-private def demand : PMF (Fin 3) :=
-  PMF.ofFintype (fun _ ↦ 3⁻¹) (by simp [ENNReal.mul_inv_cancel])
+private def demand : PMF (Fin 3) := (uniformOn (Set.univ : Set (Fin 3))).toPMF
+
+/-- Each demand has probability `1/3`. -/
+private theorem demand_apply (d : Fin 3) : demand d = 3⁻¹ := by
+  simp [demand, Measure.toPMF_apply]
 
 /-- The stock available for sale: an order fills the stock `s` up to the capacity `2`. -/
 private def available (s : Fin 3) (order : Bool) : Fin 3 := if order then 2 else s
@@ -88,26 +94,51 @@ def inventory : MDP (Fin 3) Bool where
   rewardBound := 6
   abs_reward_le s order := by
     fin_cases s <;> cases order <;>
-      norm_num [demand, available, Fin.sum_univ_three, abs_le]
+      norm_num [demand_apply, available, Fin.sum_univ_three, abs_le]
+
+/-- The next stock is what the demand, uniform on `0, 1, 2`, leaves of the available stock, which is
+`2` after an order and `s` without one. -/
+theorem trans_inventory (s : Fin 3) (order : Bool) :
+    inventory.trans s order = (uniformOn (Set.univ : Set (Fin 3))).toPMF.map
+      fun d ↦ ⟨(if order then 2 else s : Fin 3) - d, by omega⟩ := (rfl)
+
+/-- After an order every stock is the next one with probability `1/3`. -/
+@[simp]
+theorem trans_inventory_true_apply (s t : Fin 3) : inventory.trans s true t = 3⁻¹ := by
+  rw [trans_inventory, PMF.map_apply, tsum_fintype]
+  fin_cases t <;> simp [Measure.toPMF_apply, Fin.sum_univ_three]
+
+/-- The transition probabilities without an order: row `s` is the law of the next stock. -/
+@[simp]
+theorem trans_inventory_false_apply (s t : Fin 3) :
+    inventory.trans s false t = !![1, 0, 0; 2 / 3, 1 / 3, 0; 1 / 3, 1 / 3, 1 / 3] s t := by
+  rw [trans_inventory, PMF.map_apply, tsum_fintype]
+  fin_cases s <;> fin_cases t <;>
+    simp [Measure.toPMF_apply, Fin.sum_univ_three, ENNReal.mul_inv_cancel,
+      ENNReal.div_eq_inv_mul, mul_two]
+
+/-- The rewards in `inventory` are bounded by `6`. -/
+@[simp]
+theorem rewardBound_inventory : inventory.rewardBound = 6 := (rfl)
 
 /-- The mean reward of an order is `1 + 2 * s`. -/
 @[simp]
 theorem reward_inventory_true (s : Fin 3) : inventory.reward s true = 1 + 2 * s := by
-  simp [inventory, demand, available, Fin.sum_univ_three]
+  simp [inventory, demand_apply, available, Fin.sum_univ_three]
   ring
 
 /-- The mean rewards without an order are `0, 4, 6`. -/
 @[simp]
 theorem reward_inventory_false (s : Fin 3) : inventory.reward s false = ![0, 4, 6] s := by
-  fin_cases s <;> norm_num [inventory, demand, available, Fin.sum_univ_three]
+  fin_cases s <;> norm_num [inventory, demand_apply, available, Fin.sum_univ_three]
 
 /-- The expected next value in the inventory problem is the average over the three demands. -/
 private theorem expect_inventory (v : Fin 3 → ℝ) (s : Fin 3) (order : Bool) :
     inventory.expect v s order = (∑ d, v (unsold (available s order) d)) / 3 := by
   rw [inventory.expect_eq_integral_of_trans_eq_map (f := unsold (available s order)) rfl
     (measurable_of_countable _) (measurable_of_countable _).aestronglyMeasurable,
-    PMF.integral_eq_sum]
-  simp [demand, ← mul_sum, div_eq_inv_mul]
+    demand, Measure.toPMF_toMeasure, Probability.integral_uniformOn_univ]
+  simp [div_eq_inv_mul]
 
 /-- After an order the next stock is `0`, `1` or `2`, each with probability `1/3`. -/
 @[simp]
@@ -281,6 +312,14 @@ def stPetersburg : MDP ℕ Unit where
   rewardBound := 0
   abs_reward_le _ _ := by simp
 
+/-- The next state in `stPetersburg` is `2 ^ k` for a geometric `k` of success probability `1/2`. -/
+theorem trans_stPetersburg (s : ℕ) (a : Unit) :
+    stPetersburg.trans s a = (geometricMeasure unitInterval.half).toPMF.map (2 ^ ·) := (rfl)
+
+/-- The rewards in `stPetersburg` are bounded by `0`. -/
+@[simp]
+theorem rewardBound_stPetersburg : stPetersburg.rewardBound = 0 := (rfl)
+
 /-- The reward in `stPetersburg` is `0`. -/
 @[simp]
 theorem reward_stPetersburg (s : ℕ) (a : Unit) : stPetersburg.reward s a = 0 := (rfl)
@@ -296,15 +335,22 @@ theorem expect_stPetersburg (v : ℕ → ℝ) (s : ℕ) (a : Unit) :
   rw [unitInterval.coe_half, smul_eq_mul, pow_succ]
   norm_num
 
+/-- The transition laws of `stPetersburg` have infinite mean: `g n = n` is not integrable. -/
+theorem not_integrable_natCast_stPetersburg (s : ℕ) (a : Unit) :
+    ¬Integrable (fun n : ℕ ↦ (n : ℝ)) (stPetersburg.trans s a).toMeasure := fun h ↦ by
+  rw [trans_stPetersburg, ← PMF.toMeasure_map _ _ (measurable_of_countable _),
+    Measure.toPMF_toMeasure] at h
+  -- Along the geometric law, `g` is `2 ^ k`, at the boundary of the integrable powers.
+  have h2 : Integrable (fun k : ℕ ↦ (2 : ℝ) ^ k) (geometricMeasure unitInterval.half) := by
+    simpa [Function.comp_def] using h.comp_measurable (measurable_of_countable _)
+  have := (Probability.integrable_pow_geometricMeasure_iff unitInterval.half_ne_zero 2).1 h2
+  norm_num [unitInterval.coe_half] at this
+
 /-- For the unbounded terminal value `g n = n`, the integral that defines the expected next value in
 `stPetersburg` is `0`. -/
 theorem expect_natCast_stPetersburg (s : ℕ) (a : Unit) :
     stPetersburg.expect (fun n ↦ (n : ℝ)) s a = 0 := by
-  have h (k : ℕ) : (1 / 2 : ℝ) ^ (k + 1) * ((2 ^ k : ℕ) : ℝ) = 1 / 2 := by
-    rw [pow_succ, Nat.cast_pow, mul_right_comm, ← mul_pow]
-    norm_num
-  simp only [expect_stPetersburg, h, tsum_const]
-  simp
+  rw [expect_eq_integral, integral_undef (not_integrable_natCast_stPetersburg s a)]
 
 /-- The expected next value in `stPetersburg` of the truncation `min n (2 ^ m)` is at least
 `(m + 1) / 2`, so these values are unbounded in `m`, while the integral for `g n = n` itself is
@@ -325,16 +371,5 @@ theorem le_expect_min_stPetersburg (m s : ℕ) (a : Unit) :
   refine le_trans (le_of_eq ?_) (hs.sum_le_tsum (range (m + 1)) fun k _ ↦ by positivity)
   rw [sum_congr rfl h]
   simp [div_eq_mul_inv]
-
-/-- The transition laws of `stPetersburg` have infinite mean: `g n = n` is not integrable. -/
-theorem not_integrable_natCast_stPetersburg (s : ℕ) (a : Unit) :
-    ¬Integrable (fun n : ℕ ↦ (n : ℝ)) (stPetersburg.trans s a).toMeasure := fun h ↦ by
-  -- Otherwise the truncation at `1`, whose integral is positive, would integrate to at most `0`.
-  have hmin : Integrable (fun n : ℕ ↦ min (n : ℝ) (2 ^ 0)) (stPetersburg.trans s a).toMeasure :=
-    h.inf (integrable_const _)
-  have hle := stPetersburg.expect_mono hmin h fun n ↦ min_le_left _ _
-  rw [expect_natCast_stPetersburg] at hle
-  have := (le_expect_min_stPetersburg 0 s a).trans hle
-  norm_num at this
 
 end TauCeti.Examples.MDPFiniteHorizon
