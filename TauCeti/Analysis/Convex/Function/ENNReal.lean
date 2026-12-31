@@ -11,7 +11,6 @@ public import Mathlib.Topology.Semicontinuity.Defs
 import TauCeti.Analysis.Convex.FenchelMoreau
 import TauCeti.Basic.ENNReal.NNRat
 import TauCeti.Basic.NNReal.NNRat
-import TauCeti.Data.NNRat.Lemmas
 
 /-!
 # Affine inequalities for convex functions on `[0, ∞]`
@@ -154,7 +153,8 @@ private lemma exists_nnrat_affine_le_of_ne_top (hφ : ConvexOn ℝ≥0 s φ)
   obtain ⟨b, d, hle, hlt⟩ := exists_rat_affine_le hφ hlsc hs hyt
   -- Write `b` and `d` as differences of nonnegative rationals, with `r ≥ 1` to cover `x = ∞`.
   have hsub (e : ℚ) : (e : ℝ) = e.toNNRat - (-e).toNNRat := by
-    simpa using congrArg (Rat.cast (K := ℝ)) e.coe_toNNRat_sub_coe_toNNRat_neg.symm
+    have h : (e.toNNRat : ℚ) - (-e).toNNRat = e := max_zero_sub_max_neg_zero_eq_self e
+    simpa using congrArg (Rat.cast (K := ℝ)) h.symm
   rw [hsub b, hsub d] at hlt
   simp only [hsub b, hsub d] at hle
   refine ⟨b.toNNRat + 1, d.toNNRat, (-b).toNNRat + 1, (-d).toNNRat, fun x hx ↦ ?_, ?_⟩

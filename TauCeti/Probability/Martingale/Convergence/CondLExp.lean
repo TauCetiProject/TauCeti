@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Function.ConditionalExpectation.LebesgueBochner
 import Mathlib.Probability.Martingale.Convergence
 import Mathlib.Probability.Process.PartitionFiltration
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Semicontinuous
+import TauCeti.MeasureTheory.Function.ConditionalLExpectation
 import TauCeti.MeasureTheory.Function.ConditionalLExpectation.Jensen
 import TauCeti.MeasureTheory.MeasurableSpace.Card
 
@@ -62,37 +63,48 @@ variable {Ω : Type*} {m₀ : MeasurableSpace Ω} {P : Measure Ω} [IsFiniteMeas
 namespace TauCeti.MeasureTheory
 
 /-- **Lévy's upward theorem** for `[0, ∞]`-valued functions: if `X` has a finite integral,
-`E[X | ℱ n]` converges almost everywhere to `E[X | ⨆ n, ℱ n]`. -/
-theorem tendsto_ae_condLExp (hX : AEMeasurable X P) (hXi : ∫⁻ ω, X ω ∂P ≠ ∞)
-    (ℱ : Filtration ℕ m₀) :
+`E[X | ℱ n]` converges almost everywhere to `E[X | ⨆ n, ℱ n]`. The function `X` need not be
+measurable. -/
+theorem tendsto_ae_condLExp (hXi : ∫⁻ ω, X ω ∂P ≠ ∞) (ℱ : Filtration ℕ m₀) :
     ∀ᵐ ω ∂P, Tendsto (fun n ↦ P⁻[X | ℱ n] ω) atTop (𝓝 (P⁻[X | ⨆ n, ℱ n] ω)) := by
-  filter_upwards [tendsto_ae_condExp (μ := P) (ℱ := ℱ) fun ω ↦ (X ω).toReal,
-    ae_all_iff.2 fun n ↦ toReal_condLExp (ℱ n) hX hXi, toReal_condLExp (⨆ n, ℱ n) hX hXi,
-    ae_all_iff.2 fun n ↦ condLExp_ne_top (mΩ := ℱ n) hXi,
-    condLExp_ne_top (mΩ := ⨆ n, ℱ n) hXi] with ω hω hn hsup hn_top hsup_top
-  rw [← ENNReal.tendsto_toReal_iff hn_top hsup_top]
-  simpa only [hn, hsup] using hω
+  -- For an almost everywhere measurable function this is the theorem for real-valued functions.
+  have key {Y : Ω → ℝ≥0∞} (hY : AEMeasurable Y P) (hYi : ∫⁻ ω, Y ω ∂P ≠ ∞) :
+      ∀ᵐ ω ∂P, Tendsto (fun n ↦ P⁻[Y | ℱ n] ω) atTop (𝓝 (P⁻[Y | ⨆ n, ℱ n] ω)) := by
+    filter_upwards [tendsto_ae_condExp (μ := P) (ℱ := ℱ) fun ω ↦ (Y ω).toReal,
+      ae_all_iff.2 fun n ↦ toReal_condLExp (ℱ n) hY hYi, toReal_condLExp (⨆ n, ℱ n) hY hYi,
+      ae_all_iff.2 fun n ↦ condLExp_ne_top (mΩ := ℱ n) hYi,
+      condLExp_ne_top (mΩ := ⨆ n, ℱ n) hYi] with ω hω hn hsup hn_top hsup_top
+    rw [← ENNReal.tendsto_toReal_iff hn_top hsup_top]
+    simpa only [hn, hsup] using hω
+  -- Apply it to `E[X | ⨆ n, ℱ n]`, which has the same conditional expectations as `X`.
+  have hle : ⨆ n, ℱ n ≤ m₀ := iSup_le ℱ.le
+  filter_upwards [key (measurable_condLExp' (⨆ n, ℱ n) P X).aemeasurable
+      (by rwa [lintegral_condLExp hle]),
+    ae_all_iff.2 fun n ↦ condLExp_condLExp_of_le (P := P) (X := X) (le_iSup (fun n ↦ ℱ n) n) hle]
+    with ω hω hn
+  simpa only [hn, condLExp_eq_self hle P (measurable_condLExp _ P X)] using hω
 
 end TauCeti.MeasureTheory
 
 /-- **Convex functions of conditional expectations along a filtration.** Let `φ` be convex and
 lower semicontinuous on a closed set `s ⊆ [0, ∞]` and let `X` have values in `s` and a finite
-integral. Then `∫⁻ φ (E[X | ℱ n])` converges to `∫⁻ φ (E[X | ⨆ n, ℱ n])`, finite or not. -/
+integral. Then `∫⁻ φ (E[X | ℱ n])` converges to `∫⁻ φ (E[X | ⨆ n, ℱ n])`, finite or not. The
+function `X` need not be measurable. -/
 theorem ConvexOn.tendsto_lintegral_comp_condLExp (hφ : ConvexOn ℝ≥0 s φ)
-    (hlsc : LowerSemicontinuousOn φ s) (hs : IsClosed s) (hX : AEMeasurable X P)
-    (hXi : ∫⁻ ω, X ω ∂P ≠ ∞) (hXs : ∀ᵐ ω ∂P, X ω ∈ s) (ℱ : Filtration ℕ m₀) :
+    (hlsc : LowerSemicontinuousOn φ s) (hs : IsClosed s) (hXi : ∫⁻ ω, X ω ∂P ≠ ∞)
+    (hXs : ∀ᵐ ω ∂P, X ω ∈ s) (ℱ : Filtration ℕ m₀) :
     Tendsto (fun n ↦ ∫⁻ ω, φ (P⁻[X | ℱ n] ω) ∂P) atTop
       (𝓝 (∫⁻ ω, φ (P⁻[X | ⨆ n, ℱ n] ω) ∂P)) := by
   have hsup : ⨆ n, ℱ n ≤ m₀ := iSup_le ℱ.le
-  have hmem (n : ℕ) : ∀ᵐ ω ∂P, P⁻[X | ℱ n] ω ∈ s := hφ.1.condLExp_mem hs (ℱ.le n) hX hXs
+  have hmem (n : ℕ) : ∀ᵐ ω ∂P, P⁻[X | ℱ n] ω ∈ s := hφ.1.condLExp_mem hs (ℱ.le n) hXs
   refine tendsto_of_le_liminf_of_limsup_le ?_ (limsup_le_of_le (by isBoundedDefault)
     (.of_forall fun n ↦ hφ.lintegral_comp_condLExp_mono hlsc hs (le_iSup (fun n ↦ ℱ n) n) hsup
-      hX hXs))
+      hXs))
   calc ∫⁻ ω, φ (P⁻[X | ⨆ n, ℱ n] ω) ∂P
       ≤ ∫⁻ ω, liminf (fun n ↦ φ (P⁻[X | ℱ n] ω)) atTop ∂P := by
         refine lintegral_mono_ae ?_
-        filter_upwards [TauCeti.MeasureTheory.tendsto_ae_condLExp hX hXi ℱ, ae_all_iff.2 hmem,
-          hφ.1.condLExp_mem hs hsup hX hXs] with ω hω hn hmem_sup
+        filter_upwards [TauCeti.MeasureTheory.tendsto_ae_condLExp hXi ℱ, ae_all_iff.2 hmem,
+          hφ.1.condLExp_mem hs hsup hXs] with ω hω hn hmem_sup
         exact (LowerSemicontinuousWithinAt.le_liminf (hlsc _ hmem_sup)).trans
           (liminf_le_liminf_of_le (tendsto_nhdsWithin_iff.2 ⟨hω, .of_forall hn⟩))
     _ ≤ liminf (fun n ↦ ∫⁻ ω, φ (P⁻[X | ℱ n] ω) ∂P) atTop :=
@@ -127,6 +139,6 @@ theorem exists_filtration_finite_tendsto_lintegral_comp_condLExp (hX : AEMeasura
     have hXY : X =ᵐ[P] Y := hX.ae_eq_mk
     filter_upwards [condLExp_congr_ae (mΩ := m) hXY, hXY] with ω h1 h2
     rw [hℱ, h1, hY, h2]
-  exact hlim ▸ hφ.tendsto_lintegral_comp_condLExp hlsc hs hX hXi hXs ℱ
+  exact hlim ▸ hφ.tendsto_lintegral_comp_condLExp hlsc hs hXi hXs ℱ
 
 end TauCeti.MeasureTheory

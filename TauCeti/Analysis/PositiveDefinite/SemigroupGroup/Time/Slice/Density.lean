@@ -9,6 +9,7 @@ public import Mathlib.Data.NNRat.Encodable
 public import TauCeti.Analysis.CompletelyMonotone.FiniteDifference.Laplace
 public import TauCeti.Analysis.CompletelyMonotone.FiniteDifference.Rational
 public import TauCeti.Analysis.PositiveDefinite.SemigroupGroup.Time.Slice.Measure
+import TauCeti.Basic.ENNReal.NNRat
 
 /-!
 # The fibrewise spatial densities of a Berg--Christensen--Ressel positive-definite function
@@ -193,14 +194,10 @@ private theorem exists_seq_nnrat_tendsto (t : ℝ≥0) :
   have hlt : ∀ n : ℕ, ∃ r : ℚ≥0, t < (r : ℝ≥0) ∧
       ((r : ℝ≥0) : ℝ) < (t : ℝ) + 1 / ((n : ℝ) + 1) := by
     intro n
-    have hpos : (0 : ℝ) < 1 / ((n : ℝ) + 1) := by positivity
-    have hgap : (t : ℝ) < (t : ℝ) + 1 / ((n : ℝ) + 1) := by linarith
-    obtain ⟨q, hq₁, hq₂⟩ := exists_rat_btwn hgap
-    have hq₀ : (0 : ℚ) ≤ q := by exact_mod_cast t.coe_nonneg.trans hq₁.le
-    have hcast : ((q.toNNRat : ℝ≥0) : ℝ) = (q : ℝ) := by
-      have hstep : ((q.toNNRat : ℝ≥0) : ℝ) = ((q.toNNRat : ℚ) : ℝ) := by norm_cast
-      rw [hstep, Rat.coe_toNNRat _ hq₀]
-    exact ⟨q.toNNRat, by rw [← NNReal.coe_lt_coe, hcast]; exact hq₁, by rw [hcast]; exact hq₂⟩
+    have hgap : t < t + 1 / ((n : ℝ≥0) + 1) := lt_add_of_pos_right t (by positivity)
+    obtain ⟨q, hq₁, hq₂⟩ := ENNReal.lt_iff_exists_nnrat_btwn.1 (ENNReal.coe_lt_coe.2 hgap)
+    rw [← ENNReal.coe_nnratCast, ENNReal.coe_lt_coe] at hq₁ hq₂
+    exact ⟨q, hq₁, by exact_mod_cast NNReal.coe_lt_coe.2 hq₂⟩
   choose r hr₁ hr₂ using hlt
   refine ⟨r, hr₁, ?_⟩
   have hup : Tendsto (fun n : ℕ ↦ (t : ℝ) + 1 / ((n : ℝ) + 1)) atTop (𝓝 ((t : ℝ) + 0)) :=
