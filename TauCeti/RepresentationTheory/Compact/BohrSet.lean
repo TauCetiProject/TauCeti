@@ -26,8 +26,9 @@ invariance, closedness, and, for finitely many positive widths, that a Bohr set 
 of `1`.
 
 Restricting to irreducible models loses nothing. A finite-dimensional continuous unitary
-representation splits orthogonally into irreducible blocks, and its displacement is the largest
-displacement of its blocks, so its Bohr sets are Bohr sets of irreducible models.
+representation splits orthogonally into irreducible blocks, and its displacement is the supremum of
+the displacements of its blocks (which is zero for the zero representation, where there are no
+blocks). So its Bohr sets of nonnegative width are Bohr sets of irreducible models.
 
 ## Main definitions
 
@@ -194,7 +195,8 @@ theorem exists_norm_sub_one_eq_iSup (hu : IsUnitary σ) (hσ : Continuous σ) :
     simpa using (ContRepresentation.subrepresentation σ _ (hU i) x - 1).le_opNorm ⟨v, hv⟩
   have hbdd : BddAbove (Set.range fun i ↦ ‖(π i).rep x - 1‖) := Set.finite_range _ |>.bddAbove
   refine le_antisymm ?_ (Real.iSup_le (fun i ↦ ?_) (norm_nonneg _))
-  · refine ContinuousLinearMap.opNorm_le_of_orthogonalFamily horth hint.submodule_iSup_eq_top
+  · refine ContinuousLinearMap.opNorm_le_of_orthogonalFamily horth
+      (top_unique (hint.submodule_iSup_eq_top.ge.trans (Submodule.le_topologicalClosure _)))
       (fun i v hv ↦ ?_) (Real.iSup_nonneg fun _ ↦ norm_nonneg _) fun i v hv ↦ ?_
     · simpa using sub_mem (hU i x v hv) hv
     · exact (hblock i v hv).trans (by gcongr; exact le_ciSup hbdd i)
@@ -202,10 +204,10 @@ theorem exists_norm_sub_one_eq_iSup (hu : IsUnitary σ) (hσ : Continuous σ) :
     refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun v ↦ ?_
     simpa using (σ x - 1).le_opNorm v
 
-/-- **Bohr sets of unitary representations are Bohr sets of irreducible models.** For a
-finite-dimensional continuous unitary representation `σ` there are finitely many irreducible
-models `π i` such that, for every width `r ≥ 0`, the set `{x | ‖σ x - 1‖ ≤ r}` is the Bohr set of
-the `π i` with constant width `r`. -/
+/-- **Bohr sets of nonnegative width of unitary representations are Bohr sets of irreducible
+models.** For a finite-dimensional continuous unitary representation `σ` there are finitely many
+irreducible models `π i` such that, for every width `r ≥ 0`, the set `{x | ‖σ x - 1‖ ≤ r}` is the
+Bohr set of the `π i` with constant width `r`. -/
 theorem exists_setOf_norm_sub_one_le_eq_unitaryBohrSet (hu : IsUnitary σ) (hσ : Continuous σ) :
     ∃ (n : ℕ) (π : Fin n → IrrepModel 𝕜 G),
       ∀ r, 0 ≤ r → {x | ‖σ x - 1‖ ≤ r} = unitaryBohrSet π fun _ ↦ r := by

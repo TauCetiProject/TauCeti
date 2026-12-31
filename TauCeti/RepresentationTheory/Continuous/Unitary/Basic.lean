@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.RepresentationTheory.Continuous.Basic
 public import TauCeti.RepresentationTheory.Continuous.Subrepresentation
-import TauCeti.Analysis.CStarAlgebra.Basic
 import TauCeti.Analysis.Normed.Ring.Basic
 
 /-!
@@ -259,23 +258,31 @@ theorem adjoint_eq_inv (hπ : IsUnitary π) (g : G) :
 theorem star_eq_inv (hπ : IsUnitary π) (g : G) : star (π g) = π g⁻¹ := by
   rw [ContinuousLinearMap.star_eq_adjoint, hπ.adjoint_eq_inv]
 
+omit [CompleteSpace V] in
 /-- The displacement of `a⁻¹ * b` under a unitary representation is the operator-norm distance
 between the action operators of `a` and `b`: `‖π (a⁻¹ * b) - 1‖ = ‖π b - π a‖`. -/
 theorem norm_map_inv_mul_sub_one (hπ : IsUnitary π) (a b : G) :
     ‖π (a⁻¹ * b) - 1‖ = ‖π b - π a‖ := by
-  rw [map_mul, ← hπ.star_eq_inv, CStarRing.norm_star_mul_sub_one_of_mem_unitary (hπ.mem_unitary a)]
+  have h : (hπ.toLinearIsometryEquiv a : V →L[𝕜] V) * (π (a⁻¹ * b) - 1) = π b - π a := by
+    ext v
+    simp
+  rw [← h, ContinuousLinearMap.opNorm_linearIsometryEquiv_mul]
 
+omit [CompleteSpace V] in
 /-- The displacement of a unitary representation is symmetric: `‖π x⁻¹ - 1‖ = ‖π x - 1‖`. -/
 theorem norm_map_inv_sub_one (hπ : IsUnitary π) (x : G) : ‖π x⁻¹ - 1‖ = ‖π x - 1‖ := by
-  rw [← hπ.star_eq_inv]
-  exact TauCeti.norm_star_sub_one (π x)
+  simpa [norm_sub_rev] using hπ.norm_map_inv_mul_sub_one x 1
 
+omit [CompleteSpace V] in
 /-- The displacement of a unitary representation is invariant under conjugation:
 `‖π (g * x * g⁻¹) - 1‖ = ‖π x - 1‖`. -/
 theorem norm_map_conj_sub_one (hπ : IsUnitary π) (g x : G) :
     ‖π (g * x * g⁻¹) - 1‖ = ‖π x - 1‖ := by
-  rw [map_mul, map_mul, ← hπ.star_eq_inv]
-  exact CStarRing.norm_unitary_conj_sub_one ⟨π g, hπ.mem_unitary g⟩ (π x)
+  have h : (π x - 1) * (hπ.toLinearIsometryEquiv g⁻¹ : V →L[𝕜] V) = π (x * g⁻¹) - π g⁻¹ := by
+    ext v
+    simp
+  rw [← ContinuousLinearMap.opNorm_mul_linearIsometryEquiv (π x - 1) (hπ.toLinearIsometryEquiv g⁻¹),
+    h, ← hπ.norm_map_inv_mul_sub_one, inv_inv, mul_assoc]
 
 omit [CompleteSpace V] in
 /-- Conjugating a bounded linear operator by a unitary group action preserves the operator-norm
