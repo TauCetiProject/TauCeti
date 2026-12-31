@@ -244,8 +244,8 @@ theorem subsingleton_image_modelsOf_infiniteCoinfiniteSentence :
     ⟨by rw [hc.1.encard_eq, hd.1.encard_eq], by rw [hc.2.encard_eq, hd.2.encard_eq]⟩)
 
 /-- Uncountably many configurations on `ℕ` model `infiniteCoinfiniteSentence`: those with a finite
-predicate or a finite complement are countably many, while the coding space is homeomorphic to
-Cantor space. -/
+predicate or a finite complement are countably many, while there are continuum many
+configurations on `ℕ`. -/
 theorem not_countable_modelsOf_infiniteCoinfiniteSentence :
     ¬ (modelsOf (V := ℕ) infiniteCoinfiniteSentence).Countable := by
   intro h
@@ -261,9 +261,8 @@ theorem not_countable_modelsOf_infiniteCoinfiniteSentence :
     · exact Or.inr h₂
     exact Or.inl (Or.inl (mem_modelsOf_infiniteCoinfiniteSentence.2 ⟨h₁, h₂⟩))
   have := countable_univ_iff.1 huniv
-  have : Countable (ℕ → Bool) := unaryPredicateHomeomorph.symm.injective.countable
-  rw [← Cardinal.mk_le_aleph0_iff, Cardinal.mk_arrow] at this
-  exact Cardinal.aleph0_lt_continuum.not_ge (by simpa using this)
+  exact Cardinal.aleph0_lt_continuum.not_ge ((RelationalConfiguration.mk_eq_continuum
+    unaryPredicateLanguage ℕ one_ne_zero unaryPredicateSymb).symm.trans_le Cardinal.mk_le_aleph0)
 
 /-- **A minimally unbounded isomorphism class.** Some rank with values below `ω₁` is minimally
 unbounded on the models on `ℕ` of `infiniteCoinfiniteSentence`, although they form a single

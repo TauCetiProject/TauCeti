@@ -28,9 +28,9 @@ On any back-and-forth scattered set `K` of configurations on `ℕ`, an isolating
 with minimal unboundedness for every isolating rank
 (`TauCeti.IsIsolatingRank.minimallyUncountableOn_iff_minimallyUnboundedOn`), and minimal
 unboundedness does not depend on the choice of isolating rank
-(`TauCeti.IsIsolatingRank.minimallyUnboundedOn_iff`). Isomorphism invariance of the rank is what
-ties the two notions together: an invariant rank with values below `ω₁` is minimally unbounded
-only on sets meeting uncountably many isomorphism classes
+(`TauCeti.IsIsolatingRank.minimallyUnboundedOn_iff`). This agreement needs the rank to be
+isomorphism invariant: an invariant rank with values below `ω₁` is minimally unbounded only on sets
+meeting uncountably many isomorphism classes
 (`TauCeti.MinimallyUnboundedOn.not_countable_image`), whereas any set meeting some isomorphism
 class in an uncountable set is minimally unbounded for some rank
 (`TauCeti.exists_minimallyUnboundedOn_of_not_countable_inter`), even if it meets only that class.
