@@ -51,7 +51,8 @@ weight `k`, the character of `𝔷` is `∏_(k = 2, …, n) ∏_(j ≥ 0) (1 - q
 (`TauCeti.CurrentAlgebra.hasProd_finrank_center_inf_vacuumDegreePiece_sl`).
 
 The counterpart of the results on the quadratic state for the center of the completed enveloping
-algebra is in `TauCeti.Algebra.Lie.Current.Sugawara.FeiginFrenkel`.
+algebra is in `TauCeti.Algebra.Lie.Current.Sugawara.FeiginFrenkel`, and that of the results on
+`sl n` is in `TauCeti.Algebra.Lie.Current.Sugawara.SpecialLinear`.
 
 ## Main results
 
