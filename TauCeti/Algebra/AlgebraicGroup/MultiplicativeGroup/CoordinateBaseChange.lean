@@ -22,7 +22,8 @@ over `K`. It is the `𝔾_m` companion of
 ## Main declarations
 
 * `TauCeti.MultiplicativeGroup.coordinateHopfAlgebraBaseChangeIso`: the isomorphism of coordinate
-  Hopf algebras. It preserves the unit of a point
+  Hopf algebras. It sends `1 ⊗ T n` to `T n`
+  (`coordinateHopfAlgebraBaseChangeIso_hom_one_tmul_T`), and preserves the unit of a point
   (`baseChangePointsMulEquiv_comp_coordinateHopfAlgebraBaseChangeIso_hom`).
 * `TauCeti.MultiplicativeGroup.groupSchemeBaseChangeIso`: the isomorphism of group schemes.
 -/
@@ -47,6 +48,16 @@ noncomputable abbrev coordinateHopfAlgebraBaseChangeIso :
       _root_.CommHopfAlgCat.of K K[T;T⁻¹] :=
   _root_.CommHopfAlgCat.isoMk (AddMonoidAlgebra.scalarTensorBialgEquiv R K (G := ℤ))
 
+/-- The base-change isomorphism of the coordinate Hopf algebra of `𝔾_m` sends `1 ⊗ T n` to `T n`. -/
+theorem coordinateHopfAlgebraBaseChangeIso_hom_one_tmul_T (n : ℤ) :
+    ((coordinateHopfAlgebraBaseChangeIso.{u, t} R K).hom.hom :
+        K ⊗[R] R[T;T⁻¹] →ₐ[K] K[T;T⁻¹]) ((1 : K) ⊗ₜ[R] (LaurentPolynomial.T n : R[T;T⁻¹])) =
+      LaurentPolynomial.T n := by
+  -- By definition the isomorphism is the bialgebra equivalence `scalarTensorBialgEquiv`, bundled.
+  change AddMonoidAlgebra.scalarTensorBialgEquiv R K (G := ℤ)
+    ((1 : K) ⊗ₜ[R] (LaurentPolynomial.T n : R[T;T⁻¹])) = LaurentPolynomial.T n
+  rw [AddMonoidAlgebra.scalarTensorBialgEquiv_tmul, one_smul, LaurentPolynomial.mapAlgHom_T]
+
 /-- **The base-change isomorphism of `𝔾_m` preserves the unit of a point**: a point of `𝔾_m` over
 `K` with values in a `K`-algebra `A`, and the point of `𝔾_m` over `R` that it induces, are the same
 unit of `A`. -/
@@ -57,12 +68,9 @@ theorem baseChangePointsMulEquiv_comp_coordinateHopfAlgebraBaseChangeIso_hom (A 
         ((coordinateHopfAlgebraBaseChangeIso.{u, t} R K).hom.hom :
           K ⊗[R] R[T;T⁻¹] →ₐ[K] K[T;T⁻¹]))) =
       pointsMulEquiv p := by
-  have h : AddMonoidAlgebra.scalarTensorBialgEquiv R K (G := ℤ)
-      ((1 : K) ⊗ₜ[R] (LaurentPolynomial.T 1 : R[T;T⁻¹])) = LaurentPolynomial.T 1 := by
-    rw [AddMonoidAlgebra.scalarTensorBialgEquiv_tmul, one_smul, LaurentPolynomial.mapAlgHom_T]
   ext
-  rw [← ofConv_T_one, baseChangePointsMulEquiv_apply]
-  exact congrArg p.ofConv h
+  rw [← ofConv_T_one, baseChangePointsMulEquiv_apply, ofConv_toConv, AlgHom.comp_apply,
+    coordinateHopfAlgebraBaseChangeIso_hom_one_tmul_T]
 
 end Coordinate
 

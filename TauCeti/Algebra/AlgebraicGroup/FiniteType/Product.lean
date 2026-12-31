@@ -87,6 +87,14 @@ theorem ι_mapIso_tensorProductCongr
         ((finiteTypeCommHopfAlgProperty R).ι.mapIso f) :=
   (rfl)
 
+/-- The morphism of commutative Hopf algebras underlying `tensorProductCongr e f`. -/
+theorem ι_map_tensorProductCongr_hom
+    {H H' K K' : FiniteTypeCommHopfAlgCat.{u, v} R} (e : H ≅ H') (f : K ≅ K') :
+    (finiteTypeCommHopfAlgProperty R).ι.map (tensorProductCongr e f).hom =
+      (_root_.CommHopfAlgCat.tensorProductCongr ((finiteTypeCommHopfAlgProperty R).ι.mapIso e)
+        ((finiteTypeCommHopfAlgProperty R).ι.mapIso f)).hom :=
+  congrArg Iso.hom (ι_mapIso_tensorProductCongr e f)
+
 /-- The bialgebra map underlying `tensorProductCongr e f` is the tensor product of the bialgebra
 maps underlying `e` and `f`. -/
 @[simp]
@@ -165,8 +173,11 @@ inclusion. -/
 theorem includeLeft_comp_tensorProductCongr_hom
     {H H' K K' : FiniteTypeCommHopfAlgCat.{u, v} R} (e : H ≅ H') (f : K ≅ K') :
     includeLeft H K ≫ (tensorProductCongr e f).hom = e.hom ≫ includeLeft H' K' :=
-  (finiteTypeCommHopfAlgProperty R).ι.map_injective <|
-    _root_.CommHopfAlgCat.includeLeft_comp_tensorProductCongr_hom
+  (finiteTypeCommHopfAlgProperty R).ι.map_injective <| by
+    rw [Functor.map_comp, Functor.map_comp, ι_map_tensorProductCongr_hom]
+    -- By definition, the inclusion of the finite-type category carries `includeLeft` to
+    -- `CommHopfAlgCat.includeLeft`.
+    exact _root_.CommHopfAlgCat.includeLeft_comp_tensorProductCongr_hom
       ((finiteTypeCommHopfAlgProperty R).ι.mapIso e) ((finiteTypeCommHopfAlgProperty R).ι.mapIso f)
 
 /-- A tensor-product isomorphism carries the right coordinate inclusion to the right coordinate
@@ -175,8 +186,11 @@ inclusion. -/
 theorem includeRight_comp_tensorProductCongr_hom
     {H H' K K' : FiniteTypeCommHopfAlgCat.{u, v} R} (e : H ≅ H') (f : K ≅ K') :
     includeRight H K ≫ (tensorProductCongr e f).hom = f.hom ≫ includeRight H' K' :=
-  (finiteTypeCommHopfAlgProperty R).ι.map_injective <|
-    _root_.CommHopfAlgCat.includeRight_comp_tensorProductCongr_hom
+  (finiteTypeCommHopfAlgProperty R).ι.map_injective <| by
+    rw [Functor.map_comp, Functor.map_comp, ι_map_tensorProductCongr_hom]
+    -- By definition, the inclusion of the finite-type category carries `includeRight` to
+    -- `CommHopfAlgCat.includeRight`.
+    exact _root_.CommHopfAlgCat.includeRight_comp_tensorProductCongr_hom
       ((finiteTypeCommHopfAlgProperty R).ι.mapIso e) ((finiteTypeCommHopfAlgProperty R).ι.mapIso f)
 
 /-- The inverse of a tensor-product isomorphism carries the left coordinate inclusion to the
