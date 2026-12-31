@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
+import TauCeti.Analysis.Normed.Lp.PiLp.Dist
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Geometry.Euclidean.PlaneProjection.AveragingConstant
 import TauCeti.MeasureTheory.Measure.RieszCapacity.Interval
@@ -44,8 +45,7 @@ example {α : ℝ} (hα : α < 1) :
         (EuclideanSpace.single (0 : Fin 2))).map (planeLineProj θ)) =
       ENNReal.ofReal (√π * Real.Gamma ((1 - α) / 2) / Real.Gamma (1 - α / 2)) *
         ENNReal.ofReal (2 / ((1 - α) * (2 - α))) := by
-  have hiso : Isometry (EuclideanSpace.single (0 : Fin 2) : ℝ → EuclideanSpace ℝ (Fin 2)) :=
-    Isometry.of_dist_eq (PiLp.dist_single_same 2 (fun _ => ℝ) 0)
+  have hiso := PiLp.isometry_single 2 (fun _ : Fin 2 => ℝ) 0
   rw [setLIntegral_energy_map_planeLineProj, setLIntegral_abs_cos_rpow_eq_ofReal_Gamma hα,
     hiso.energy_map hiso.isClosedEmbedding.measurableEmbedding,
     energy_volume_restrict_Icc hα zero_le_one]

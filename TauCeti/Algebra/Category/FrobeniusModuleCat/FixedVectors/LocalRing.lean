@@ -12,7 +12,7 @@ public import TauCeti.Algebra.Category.FrobeniusModuleCat.FixedVectors.Basic
 import Mathlib.LinearAlgebra.Dimension.Free
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.AdicCompletion.Noetherian
-import TauCeti.RingTheory.AdicCompletion.SemilinearFixedPoints
+import TauCeti.RingTheory.AdicCompletion.Semilinear.FixedPoints
 import TauCeti.RingTheory.LocalRing.Frobenius.FixedVectors
 import TauCeti.RingTheory.LocalRing.Frobenius.Lift
 

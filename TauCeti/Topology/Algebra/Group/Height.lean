@@ -48,6 +48,8 @@ heights are equivalent (`TauCeti.GroupHeight.hasModerateGrowth_of_compactSpace`)
   `TauCeti.GroupHeight.hasModerateGrowth_comp_inv`: a height is polynomially dominated by its
   translates and by its composition with inversion. By `TauCeti.HasRapidDecay.comp`, translations
   and inversion therefore preserve the functions of rapid decay with respect to a height.
+* `TauCeti.GroupHeight.hasModerateGrowth_self_comp_inv`: conversely, the composition with inversion
+  is polynomially dominated by the height.
 * `TauCeti.GroupHeight.exists_mul_rpow_le`: `H (x * y) ^ N ≤ C * (H x ^ N * H y ^ M)` for every real
   exponent `N`, with `M` depending on `N`.
 * `TauCeti.GroupHeight.exists_forall_mem_mul_le`: multiplication by a compact set changes a height
@@ -288,6 +290,12 @@ theorem hasModerateGrowth_comp_inv : HasModerateGrowth (fun x ↦ H x⁻¹) H :=
   refine (HasModerateGrowth.iff_nat fun x ↦ H.one_le x⁻¹).2 ⟨C, N, fun x ↦ ?_⟩
   rw [Real.norm_of_nonneg (H.nonneg x)]
   simpa using hC x⁻¹
+
+/-- The composition of a height with inversion is polynomially dominated by the height. -/
+theorem hasModerateGrowth_self_comp_inv : HasModerateGrowth H fun x ↦ H x⁻¹ := by
+  obtain ⟨C, N, -, hC⟩ := H.exists_inv_le
+  exact (HasModerateGrowth.iff_nat H.one_le).2 ⟨C, N, fun x ↦ by
+    simpa only [Real.norm_of_nonneg (H.nonneg x⁻¹)] using hC x⟩
 
 /-- Polynomial domination of heights on a product passes to their restrictions to the first
 factor. -/

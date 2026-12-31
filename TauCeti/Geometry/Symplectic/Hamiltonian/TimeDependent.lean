@@ -96,6 +96,8 @@ the autonomous Hamiltonian vector field.
 * `TauCeti.SymplecticForm.periodicOrbitsIn`: the set of one-periodic orbits with values in a given
   set. `TauCeti.SymplecticForm.finite_periodicOrbitsIn`: if all one-periodic orbits with values in a
   compact set are nondegenerate, there are finitely many.
+  `TauCeti.SymplecticForm.periodicOrbitsIn.addConst`: the orbits of `H` are those of `H + c(t)`,
+  for a function `c` of time.
 
 See McDuff--Salamon, *Introduction to Symplectic Topology*, the discussion of time-dependent
 Hamiltonian vector fields and flows.
@@ -549,6 +551,26 @@ theorem apply_mem (x : omega.periodicOrbitsIn H C) (t : ℝ) : x.val t ∈ C :=
 /-- An orbit in `C` is continuous. -/
 theorem continuous (x : omega.periodicOrbitsIn H C) : Continuous x.val :=
   continuous_iff_continuousAt.2 fun t ↦ (hasDerivAt x t).continuousAt
+
+/-- **Adding a function of time to the Hamiltonian**: the one-periodic orbits of `H` in `C` are
+those of `H + c(t)`, for a function `c` of time. This is the bijection that keeps every loop. -/
+def addConst (c : ℝ → ℝ) :
+    omega.periodicOrbitsIn H C ≃ omega.periodicOrbitsIn (fun t x ↦ H t x + c t) C :=
+  Equiv.subtypeEquivRight fun x ↦ by
+    simp only [mem_periodicOrbitsIn, hamiltonianVectorField_add_const]
+
+/-- The bijection between the orbits of `H` and of `H + c(t)` keeps the loops. -/
+@[simp]
+theorem coe_addConst (c : ℝ → ℝ) (x : omega.periodicOrbitsIn H C) :
+    (addConst c x : ℝ → V) = x :=
+  (rfl)
+
+/-- The inverse of the bijection between the orbits of `H` and of `H + c(t)` keeps the loops. -/
+@[simp]
+theorem coe_addConst_symm (c : ℝ → ℝ)
+    (y : omega.periodicOrbitsIn (fun t x ↦ H t x + c t) C) :
+    ((addConst c).symm y : ℝ → V) = y :=
+  (rfl)
 
 end periodicOrbitsIn
 
