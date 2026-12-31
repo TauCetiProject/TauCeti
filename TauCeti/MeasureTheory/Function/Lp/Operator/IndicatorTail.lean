@@ -28,18 +28,18 @@ open scoped ENNReal
 
 namespace MeasureTheory.Lp
 
-variable {α E : Type*} {m : MeasurableSpace α} {μ : Measure α} {p : ℝ≥0∞} [Fact (1 ≤ p)]
-  [NormedAddCommGroup E] [NormedSpace ℝ E]
+variable {α 𝕜 E : Type*} {m : MeasurableSpace α} {μ : Measure α} {p : ℝ≥0∞} [Fact (1 ≤ p)]
+  [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
 
 /-- **Uniformly small tails.** For `p < ∞` and a decreasing family of measurable sets `s i` with
 empty intersection, the cut-offs to `s i` of the classes in a finite-dimensional space `K` of `Lᵖ`
 classes are eventually at most `θ` times the norms of the classes, for every `θ > 0`. -/
 theorem eventually_forall_norm_indicatorMultiplication_le_mul {ι : Type*} [Preorder ι]
-    [IsCountablyGenerated (atTop : Filter ι)] (hp : p ≠ ∞) (K : Submodule ℝ (Lp E p μ))
-    [FiniteDimensional ℝ K] {s : ι → Set α} (hs : ∀ i, MeasurableSet (s i)) (hanti : Antitone s)
+    [IsCountablyGenerated (atTop : Filter ι)] (hp : p ≠ ∞) (K : Submodule 𝕜 (Lp E p μ))
+    [FiniteDimensional 𝕜 K] {s : ι → Set α} (hs : ∀ i, MeasurableSet (s i)) (hanti : Antitone s)
     (hempty : ⋂ i, s i = ∅) {θ : ℝ} (hθ : 0 < θ) :
-    ∀ᶠ i in atTop, ∀ f ∈ K, ‖indicatorMultiplication ℝ p (hs i) f‖ ≤ θ * ‖f‖ := by
-  let A (i : ι) : K →L[ℝ] Lp E p μ := (indicatorMultiplication ℝ p (hs i)).comp K.subtypeL
+    ∀ᶠ i in atTop, ∀ f ∈ K, ‖indicatorMultiplication 𝕜 p (hs i) f‖ ≤ θ * ‖f‖ := by
+  let A (i : ι) : K →L[𝕜] Lp E p μ := (indicatorMultiplication 𝕜 p (hs i)).comp K.subtypeL
   have hA : Tendsto (fun i ↦ ‖A i‖) atTop (𝓝 0) :=
     ContinuousLinearMap.tendsto_opNorm_zero_of_forall_tendsto_zero fun f ↦
       tendsto_zero_iff_norm_tendsto_zero.2

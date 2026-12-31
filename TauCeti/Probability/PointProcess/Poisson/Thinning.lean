@@ -24,8 +24,10 @@ import TauCeti.Probability.PointProcess.Poisson.IntegerValued
 Selecting occurrences from a marked Poisson random measure on `X × E` according to disjoint
 measurable subsets produces mutually independent random measures on `X`; for composition-product
 intensities `Λ ⊗ₘ κ`, each projected slice is a Poisson random measure whose intensity weights `Λ`
-by the corresponding section masses. Combining this splitting mechanism with the Poisson Marking
-Theorem (`IsPoissonRandomMeasure.exists_isMarkovKernel_marking`) yields independent thinning of an
+by the corresponding section masses. For a marking in law (`TauCeti.Probability.IsMarking`) by marks
+`true` and `false` this is the thinning theorem `IsPoissonRandomMeasure.thinning`. Combining this
+splitting mechanism with the Poisson Marking Theorem
+(`IsPoissonRandomMeasure.exists_isMarkovKernel_marking`) yields independent thinning of an
 uncoloured Poisson random measure `N` on a standard Borel space via realization-level Markov
 kernels:
 
@@ -83,6 +85,24 @@ theorem IsPoissonRandomMeasure.map_fst_restrict_univ_prod_compProd [SFinite Λ] 
     IsPoissonRandomMeasure P (fun ω ↦ ((M ω).restrict (univ ×ˢ B)).map Prod.fst)
       (Λ.withDensity fun x ↦ κ x B) := by
   simpa using hM.map_fst_restrict_compProd (MeasurableSet.univ.prod hB)
+
+/-- **The thinning theorem for markings in law** (Last–Penrose, Corollary 5.9). If `M` is a marking
+of a Poisson random measure `N` with s-finite intensity `Λ` by marks `true` and `false` with laws
+`κ x`, then the retained points (mark `true`) and the deleted points (mark `false`) are independent
+Poisson random measures, with intensities `κ x {true} Λ(dx)` and `κ x {false} Λ(dx)`. -/
+theorem IsPoissonRandomMeasure.thinning {N : Ω → Measure X} {M : Ω → Measure (X × Bool)}
+    {κ : Kernel X Bool} [SFinite Λ] [IsMarkovKernel κ] (hN : IsPoissonRandomMeasure P N Λ)
+    (hM : IsMarking P N M κ) :
+    IsPoissonRandomMeasure P (fun ω ↦ ((M ω).restrict (univ ×ˢ {true})).map Prod.fst)
+        (Λ.withDensity fun x ↦ κ x {true}) ∧
+      IsPoissonRandomMeasure P (fun ω ↦ ((M ω).restrict (univ ×ˢ {false})).map Prod.fst)
+        (Λ.withDensity fun x ↦ κ x {false}) ∧
+      IndepFun (fun ω ↦ ((M ω).restrict (univ ×ˢ {true})).map Prod.fst)
+        (fun ω ↦ ((M ω).restrict (univ ×ˢ {false})).map Prod.fst) P := by
+  have h := hN.isPoissonRandomMeasure_of_isMarking hM
+  exact ⟨h.map_fst_restrict_univ_prod_compProd .of_discrete,
+    h.map_fst_restrict_univ_prod_compProd .of_discrete,
+    h.indepFun_map_fst_restrict_univ_prod .of_discrete .of_discrete (by simp)⟩
 
 end MarkedProjection
 

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.ODE.Hill.Floquet
 import Mathlib.Analysis.Complex.CauchyIntegral
-import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.ODE.Hill.Discriminant
 import TauCeti.Analysis.ODE.Hill.Variation
 
@@ -340,48 +339,13 @@ theorem iteratedDeriv_two_hillDiscriminant_re_pos (hQ : Continuous Q) {lam : ℝ
 /-- For continuous `Q`, `Δ(λ) → +∞` as `λ → -∞` through the reals. -/
 theorem tendsto_hillDiscriminant_re_atBot_atTop (hQ : Continuous Q) :
     Tendsto (fun lam : ℝ ↦ (hillDiscriminant Q lam).re) atBot atTop := by
-  obtain ⟨C, -, hC⟩ := norm_hillDiscriminant_sub_two_mul_cos_le hQ
   have hsqrt : Tendsto (fun lam : ℝ ↦ √(-lam)) atBot atTop :=
     Real.tendsto_sqrt_atTop.comp tendsto_neg_atBot_atTop
   refine tendsto_atTop_mono' atBot ?_ hsqrt
-  filter_upwards [hsqrt.eventually_ge_atTop (max 1 (2 * C))] with lam hlam
-  set t := √(-lam) with t_def
-  have ht : 1 ≤ t := le_of_max_le_left hlam
-  have htC : 2 * C ≤ t := le_of_max_le_right hlam
-  have hlam0 : lam ≤ 0 := by
-    have := Real.sqrt_pos.1 (lt_of_lt_of_le one_pos ht)
-    linarith
-  have hnorm : 1 ≤ ‖(lam : ℂ)‖ := by
-    rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonpos hlam0, ← Real.sq_sqrt (by linarith :
-      0 ≤ -lam)]
-    nlinarith
-  have h := hC lam hnorm
-  have hcos : Complex.cos (π * Complex.sqrt lam) = (Real.cosh (π * t) : ℂ) := by
-    rw [Complex.sqrt_ofReal_of_nonpos hlam0, ← mul_assoc, Complex.cos_mul_I, Complex.ofReal_cosh]
-    push_cast
-    rw [t_def]
-  rw [hcos, Complex.sqrt_ofReal_of_nonpos hlam0] at h
-  simp only [Complex.mul_im, Complex.ofReal_re, Complex.I_im, mul_one, Complex.ofReal_im,
-    Complex.I_re, mul_zero, add_zero, norm_mul, Complex.norm_real, Complex.norm_I,
-    Real.norm_eq_abs, abs_of_nonneg (Real.sqrt_nonneg _)] at h
-  -- `Re Δ ≥ 2 cosh(πt) - C e^{πt}/t ≥ e^{πt}/2 ≥ t`.
-  have hre : 2 * Real.cosh (π * t) - (hillDiscriminant Q lam).re ≤
-      C * Real.exp (π * t) / t := by
-    refine le_trans ?_ h
-    have := Complex.abs_re_le_norm (hillDiscriminant Q lam - 2 * (Real.cosh (π * t) : ℂ))
-    simp only [Complex.sub_re, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im,
-      mul_zero, sub_zero, Complex.re_ofNat, Complex.im_ofNat] at this
-    linarith [neg_abs_le ((hillDiscriminant Q lam).re - 2 * Real.cosh (π * t))]
-  have hcosh : Real.exp (π * t) ≤ 2 * Real.cosh (π * t) := by
-    rw [Real.cosh_eq]
-    linarith [Real.exp_pos (-(π * t))]
-  have hCt : C * Real.exp (π * t) / t ≤ Real.exp (π * t) / 2 := by
-    rw [div_le_iff₀ (by linarith)]
-    nlinarith [Real.exp_pos (π * t)]
-  have hexp : 2 * t ≤ Real.exp (π * t) := by
-    nlinarith [Real.add_one_le_exp (π * t), mul_le_mul_of_nonneg_right Real.two_le_pi
-      (by linarith : (0 : ℝ) ≤ t)]
-  linarith
+  filter_upwards [eventually_exp_div_two_le_hillDiscriminant_re hQ] with lam hlam
+  refine le_trans ?_ hlam
+  linarith [Real.add_one_le_exp (π * √(-lam)),
+    mul_le_mul_of_nonneg_right Real.two_le_pi (Real.sqrt_nonneg (-lam))]
 
 /-- **Monotonicity of the discriminant on the bands** (Levitan–Sargsjan, §1.4): for continuous
 `Q` and real `λ`, `Δ′(λ) ≠ 0` where `|Δ(λ)| < 2`; `Δ′′(λ) < 0` where `Δ(λ) = 2` and `Δ′(λ) = 0`;

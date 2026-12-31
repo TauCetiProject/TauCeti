@@ -43,6 +43,9 @@ Laurent-polynomial points-to-units equivalence is `TauCeti.laurentEvalEquiv` fro
 * `TauCeti.DiagonalizableGroup.cocharPoints`: the cocharacter of `D(M)` at `ψ`, on points.
 * `TauCeti.DiagonalizableGroup.powEnd`: the `n`-th power endomorphism of `𝔾ₘ`, on points.
 * `TauCeti.DiagonalizableGroup.pairing`: the character–cocharacter pairing `⟨m, ψ⟩ : ℤ`.
+* `TauCeti.DiagonalizableGroup.exists_forall_comp_eq_and_pairing_eq`: averaging a cocharacter `ψ`
+  over a group `W` of automorphisms of `M` gives a `W`-invariant cocharacter, whose pairing with a
+  `W`-invariant character `x` is `|W| ⟨x, ψ⟩`.
 * `TauCeti.DiagonalizableGroup.charPoints_comp_cocharPoints`: the pairing is realized as the
   composite endomorphism `character m ∘ cocharacter ψ = powEnd ⟨m, ψ⟩`.
 * `LinearMap.coweightCocharacter`: the cocharacter `m ↦ B m y` of `D(M)` given by an element `y : N`
@@ -231,6 +234,25 @@ theorem pairing_zpow_right (m : M) (ψ : M →* Multiplicative ℤ) (n : ℤ) :
 @[simp]
 theorem pairing_one_right (m : M) : pairing m (1 : M →* Multiplicative ℤ) = 0 := by
   simp only [pairing_def, one_apply, toAdd_one]
+
+/-- **Averaging a cocharacter over a group of automorphisms.** Let the character `x` of `D(M)` be
+fixed by a subgroup `W` of the automorphisms of `M`. For every cocharacter `ψ` of `D(M)` there is a
+`W`-invariant cocharacter `ψ'` with `⟨x, ψ'⟩ = |W| ⟨x, ψ⟩`, namely the product of the translates of
+`ψ` if `W` is finite. If `W` is infinite, then `Nat.card W = 0` and `ψ' = 1` has this property. -/
+theorem exists_forall_comp_eq_and_pairing_eq (W : Subgroup (MulAut M)) {x : M}
+    (hx : ∀ w ∈ W, w x = x) (ψ : M →* Multiplicative ℤ) :
+    ∃ ψ' : M →* Multiplicative ℤ, (∀ w ∈ W, ψ'.comp w.toMonoidHom = ψ') ∧
+      pairing x ψ' = Nat.card W * pairing x ψ := by
+  cases finite_or_infinite W
+  swap
+  · exact ⟨1, fun _ _ ↦ MonoidHom.one_comp _, by simp⟩
+  have := Fintype.ofFinite W
+  refine ⟨∏ w : W, ψ.comp (w : MulAut M).toMonoidHom, fun w hw ↦ ?_, ?_⟩
+  · refine MonoidHom.ext fun y ↦ ?_
+    simp only [MonoidHom.comp_apply, _root_.prod_apply]
+    exact Fintype.prod_equiv (Equiv.mulRight (⟨w, hw⟩ : W)) _ _ fun _ ↦ by simp
+  · have h (w : W) : ψ ((w : MulAut M) x) = ψ x := congrArg ψ (hx w w.property)
+    simp [pairing_def, _root_.prod_apply, h]
 
 /-- **The pairing is realized as a power endomorphism of `𝔾ₘ`.** Composing the character `m`
 after the cocharacter `ψ` is the `⟨m, ψ⟩`-power endomorphism of `𝔾ₘ`, so on points it is

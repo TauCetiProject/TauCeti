@@ -25,6 +25,11 @@ For a homeomorphism `f`, the forward sets `W^s_ε(x)` have entropy at most the s
 the entropies of the two-sided sets `W^s_ε(y) ∩ W^u_ε(y)` of points whose orbit stays within `ε` of
 that of `y` at all integer times (`Homeomorph.coverEntropy_localStableSet_le_iSup`).
 
+If the sets `W^s_ε(x)` have entropy less than `b`, then the points that follow the orbit of `x`
+within `ε` for a finite time `n` are covered, at every scale, by at most `C * exp b ^ n` Bowen
+balls, with `C` independent of `n` and `x`
+(`TauCeti.exists_forall_coverMincard_le_mul_exp_pow`).
+
 ## Proof
 
 Let `K` exceed the exponential growth rates of the sets tracking an orbit. By compactness there is
@@ -237,6 +242,18 @@ private theorem exists_forall_hasCoding_localStableSet (hT : Continuous T) {ε :
       simpa only [← iterate_add_apply] using hw (k + m) (by omega)) hK hδ
     fun x ↦ (hN x).imp fun m ⟨hm₀, hm, E, hE, hw⟩ ↦
       ⟨hm₀, hm, E, hE, fun n hn w hwn ↦ hw w (hanti hn hwn)⟩
+
+/-- **Covering the points that track an orbit segment** (Bowen). Let `T` be a continuous map of a
+compact space such that every set `localStableSet T y ε`, `ε ≥ 0`, has entropy less than `b`. For
+every scale `δ > 0` there is `C` such that, for all `n` and `x`, the points that stay `ε`-close to
+the orbit of `x` for the time `n` are covered by at most `C * exp b ^ n` Bowen balls of radius
+`δ`. -/
+theorem exists_forall_coverMincard_le_mul_exp_pow (hT : Continuous T) {ε : ℝ} (hε : 0 ≤ ε)
+    {b : EReal} (hb : ∀ y, coverEntropy T (localStableSet T y ε) < b) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ C : ℕ, 0 < C ∧ ∀ n x, (coverMincard T {w | ∀ k < n, dist (T^[k] x) (T^[k] w) ≤ ε}
+      {p | dist p.1 p.2 < δ} n : ℝ≥0∞) ≤ C * EReal.exp b ^ n := by
+  obtain ⟨C, hC₀, hC⟩ := exists_forall_hasCoding_localStableSet hT hε hb hδ
+  exact ⟨C, hC₀, fun n x ↦ (hC n x).coverMincard_le⟩
 
 /-- **Entropy at a fixed scale** (Bowen). For a continuous map `T` of a compact space and
 `ε ≥ 0`, the topological entropy of a set `F` is at most its entropy at the entourage
