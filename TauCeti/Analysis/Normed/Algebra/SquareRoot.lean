@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.Algebra.Equiv
 public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Analysis.Analytic.Binomial
 import Mathlib.Analysis.Analytic.Binomial
+import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.Topology.Algebra.Star.RealModule
 
 /-!
@@ -66,6 +67,8 @@ analyticity of `CFC.sqrt` at strictly positive elements is proved.
   complex analytic on the same ball.
 * `TauCeti.eventually_sqrtNearOne_fixed`: a map continuous at `1` and reversing products
   fixes the square root of every fixed element sufficiently close to `1`.
+* `Units.eventually_exists_mul_self_eq_and_map_eq_inv`: a unit near `1` inverted by an endomorphism
+  of the unit group has a square root near `1` inverted by it.
 * `ContinuousAlgHom.map_sqrtNearOne`, `ContinuousAlgEquiv.map_sqrtNearOne`: naturality under
   continuous algebra homomorphisms and isomorphisms.
 -/
@@ -257,6 +260,31 @@ theorem eventually_sqrtNearOne_fixed {adj : A → A} (hc : ContinuousAt adj 1)
     hadj.eventually eventually_sqrtNearOne_mul_self] with a hs hu ha
   rw [← hmul, hs, ha] at hu
   exact hu.symm
+
+/-- **Square roots of units inverted by an endomorphism.** Let `σ` be an endomorphism of the unit
+group of a real Banach algebra, continuous at `1`. Every unit `h` sufficiently close to `1` with
+`σ h = h⁻¹` is the square of a unit `k` close to `1` with `σ k = k⁻¹`. -/
+theorem _root_.Units.eventually_exists_mul_self_eq_and_map_eq_inv {σ : Aˣ →* Aˣ}
+    (hσ : ContinuousAt σ 1) {V : Set Aˣ} (hV : V ∈ 𝓝 1) :
+    ∀ᶠ h in 𝓝 (1 : Aˣ), σ h = h⁻¹ → ∃ k ∈ V, k * k = h ∧ σ k = k⁻¹ := by
+  have hval : Tendsto ((↑) : Aˣ → A) (𝓝 1) (𝓝 1) := Units.continuous_val.tendsto 1
+  have hroot : Tendsto (sqrtNearOne A) (𝓝 1) (𝓝 1) := by
+    simpa only [sqrtNearOne_one] using (continuousAt_sqrtNearOne (A := A)).tendsto
+  have hσ' : Tendsto σ (𝓝 1) (𝓝 1) := by simpa only [map_one] using hσ.tendsto
+  have hinv : Tendsto (·⁻¹) (𝓝 (1 : Aˣ)) (𝓝 1) := by
+    simpa only [inv_one] using (continuous_inv (G := Aˣ)).tendsto 1
+  -- Near `1` the units `σ k` and `k⁻¹` are the square roots near `1` of their squares.
+  have hV' := (eventually_mem_set.2 hV).and <|
+    ((hval.comp hσ').eventually eventually_sqrtNearOne_mul_self).and
+      ((hval.comp hinv).eventually eventually_sqrtNearOne_mul_self)
+  have himage := Units.isOpenEmbedding_val.isOpenMap.image_mem_nhds hV'
+  rw [Units.val_one] at himage
+  filter_upwards [(hroot.comp hval) himage,
+    hval.eventually eventually_mul_self_sqrtNearOne] with h ⟨k, ⟨hkV, hσk, hk⟩, hkh⟩ hsq hh
+  have hkk : k * k = h := Units.ext <| by rw [Units.val_mul, hkh, Function.comp_apply, hsq]
+  refine ⟨k, hkV, hkk, Units.ext ?_⟩
+  simp only [Function.comp_apply, ← Units.val_mul, ← map_mul, ← mul_inv_rev, hkk] at hσk hk
+  rw [← hσk, hh, hk]
 
 end TauCeti
 

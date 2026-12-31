@@ -40,6 +40,10 @@ bounded below, to leave some `xₖ` uncovered by them. The remaining balls, thos
   the probability that one ball of the model contains `ball x r`;
   `TauCeti.Probability.IsPoissonRandomMeasure.one_sub_expNeg_le_measure_ball_subset_ball_ne_zero`:
   its lower bound by the tail moment of the radius.
+* `IsPoissonRandomMeasure.measure_mem_and_dist_lt_mul_ne_zero_eq_one_sub_expNeg`: the probability
+  that some ball of radius `ρ ∈ s` contains `x` within a given fraction of its radius;
+  `IsPoissonRandomMeasure.measure_mem_and_dist_lt_mul_ne_zero_eq_one_sub_expNeg_of_nontrivial`:
+  the same probability in terms of a moment of the radius, in positive dimension.
 * `IsPoissonRandomMeasure.measure_lt_radius_and_dist_lt_ne_zero_eq_one_sub_expNeg`:
   the probability that some ball of radius `ρ > a` contains `x` within half its radius.
 * `TauCeti.Probability.IsPoissonRandomMeasure.ae_ballUnion_eq_univ`,
@@ -91,6 +95,32 @@ theorem IsPoissonRandomMeasure.measure_ball_subset_ball_ne_zero_eq_one_sub_expNe
   rw [h.measure_apply_ne_zero_eq_one_sub_expNeg (measurableSet_setOf_ball_subset_ball x r),
     Measure.coe_nnreal_smul_apply, hset, hint]
 
+/-- **One ball containing a point well inside.** In a Poisson Boolean model, some ball of radius
+`ρ ∈ s` whose centre has distance less than `ρ * t` from `x` exists with probability
+`1 - exp (-γ ∫_s m(B(0, ρ t)) ν(dρ))`, for every measurable set `s` and every real `t`. -/
+theorem IsPoissonRandomMeasure.measure_mem_and_dist_lt_mul_ne_zero_eq_one_sub_expNeg
+    (h : IsPoissonRandomMeasure P N (γ • m.prod ν)) (x : E) {s : Set ℝ} (hs : MeasurableSet s)
+    (t : ℝ) :
+    P {ω | N ω {p | p.2 ∈ s ∧ dist x p.1 < p.2 * t} ≠ 0} =
+      1 - ENNReal.expNeg (γ * ∫⁻ ρ in s, m (ball 0 (ρ * t)) ∂ν) := by
+  have hA : MeasurableSet {p : E × ℝ | p.2 ∈ s ∧ dist x p.1 < p.2 * t} :=
+    (measurable_snd hs).inter
+      (measurableSet_lt (measurable_const.dist measurable_fst) (measurable_snd.mul_const _))
+  rw [h.measure_apply_ne_zero_eq_one_sub_expNeg hA, Measure.coe_nnreal_smul_apply,
+    prod_apply_setOf_mem_and_dist_lt_mul_eq_lintegral]
+
+/-- In a Poisson Boolean model on a space of dimension `d ≥ 1`, for measurable `s` and `t ≥ 0`, some
+ball of radius `ρ ∈ s` whose centre has distance less than `ρ * t` from `x` exists with probability
+`1 - exp (-γ m(B(0, t)) ∫_s (max ρ 0) ^ d ν(dρ))`. -/
+theorem IsPoissonRandomMeasure.measure_mem_and_dist_lt_mul_ne_zero_eq_one_sub_expNeg_of_nontrivial
+    [Nontrivial E] (h : IsPoissonRandomMeasure P N (γ • m.prod ν)) (x : E) {s : Set ℝ}
+    (hs : MeasurableSet s) {t : ℝ} (ht : 0 ≤ t) :
+    P {ω | N ω {p | p.2 ∈ s ∧ dist x p.1 < p.2 * t} ≠ 0} =
+      1 - ENNReal.expNeg (γ * (m (ball 0 t) * ∫⁻ ρ in s, ENNReal.ofReal ρ ^ finrank ℝ E ∂ν)) := by
+  rw [h.measure_mem_and_dist_lt_mul_ne_zero_eq_one_sub_expNeg x hs t,
+    ← prod_apply_setOf_mem_and_dist_lt_mul_eq_lintegral m ν s x t,
+    prod_apply_setOf_mem_and_dist_lt_mul_of_nontrivial m ν s x ht]
+
 /-- In a Poisson Boolean model on a space of dimension `d ≥ 1`, some ball contains `ball x r` with
 probability at least `1 - exp (-γ 2⁻ᵈ m(B(0, 1)) ∫_{[2r, ∞)} ρ ^ d ν(dρ))`: every ball of radius
 `ρ ≥ 2 * r` whose centre has distance less than `ρ / 2` from `x` contains it. -/
@@ -102,22 +132,12 @@ theorem IsPoissonRandomMeasure.one_sub_expNeg_le_measure_ball_subset_ball_ne_zer
   have hball : m (ball (0 : E) 2⁻¹) = 2⁻¹ ^ finrank ℝ E * m (ball 0 1) := by
     rw [addHaar_ball m 0 (by norm_num), ENNReal.ofReal_pow (by norm_num),
       ENNReal.ofReal_inv_of_pos two_pos, ENNReal.ofReal_ofNat]
-  let A : Set (E × ℝ) := {p | p.2 ∈ Ici (2 * r) ∧ dist x p.1 < p.2 * 2⁻¹}
-  have hA : MeasurableSet A := by
-    simp only [A]
-    exact (measurable_snd measurableSet_Ici).inter
-      (measurableSet_lt (measurable_const.dist measurable_fst) (measurable_snd.mul_const _))
-  calc
-    _ = P {ω | N ω A ≠ 0} := by
-      rw [h.measure_apply_ne_zero_eq_one_sub_expNeg hA, Measure.coe_nnreal_smul_apply]
-      simp only [A]
-      rw [prod_apply_setOf_mem_and_dist_lt_mul_of_nontrivial m ν (Ici (2 * r)) x (by norm_num),
-        hball, radiusTail_def]
-    _ ≤ _ := by
-      refine measure_mono fun ω hω h0 ↦ hω (measure_mono_null (fun p hp ↦ ?_) h0)
-      simp only [A, mem_ofPred_eq, mem_Ici] at hp
-      obtain ⟨h1, h2⟩ := hp
-      exact ball_subset_ball' (by linarith)
+  rw [radiusTail_def, ← hball,
+    ← h.measure_mem_and_dist_lt_mul_ne_zero_eq_one_sub_expNeg_of_nontrivial x measurableSet_Ici
+      (by norm_num : (0 : ℝ) ≤ 2⁻¹)]
+  refine measure_mono fun ω hω h0 ↦ hω (measure_mono_null (fun p hp ↦ ?_) h0)
+  rw [mem_ofPred_eq, mem_Ici] at hp
+  exact ball_subset_ball' (by linarith [hp.1, hp.2])
 
 /-- In a Poisson Boolean model, some ball of radius `ρ > a` whose centre has distance less than
 `ρ / 2` from `x` exists with probability `1 - exp (-γ ∫_{(a, ∞)} m(B(0, ρ / 2)) ν(dρ))`. -/
@@ -125,14 +145,8 @@ theorem IsPoissonRandomMeasure.measure_lt_radius_and_dist_lt_ne_zero_eq_one_sub_
     (h : IsPoissonRandomMeasure P N (γ • m.prod ν)) (x : E) (a : ℝ) :
     P {ω | N ω {p | a < p.2 ∧ dist x p.1 < p.2 / 2} ≠ 0} =
       1 - ENNReal.expNeg (γ * ∫⁻ ρ in Ioi a, m (ball 0 (ρ / 2)) ∂ν) := by
-  have hm : MeasurableSet {p : E × ℝ | p.1 ∈ ball x (p.2 / 2)} :=
-    measurableSet_lt (measurable_fst.dist measurable_const) (measurable_snd.div_const 2)
-  have hint := prod_apply_setOf_mem_and_mem (μ := m) (ν := ν) (Ioi a)
-    (t := fun ρ ↦ ball x (ρ / 2)) hm
-  simp only [mem_ball', mem_Ioi, addHaar_ball_center m x] at hint hm
-  have hA : MeasurableSet {p : E × ℝ | a < p.2 ∧ dist x p.1 < p.2 / 2} :=
-    (measurableSet_lt measurable_const measurable_snd).inter hm
-  rw [h.measure_apply_ne_zero_eq_one_sub_expNeg hA, Measure.coe_nnreal_smul_apply, hint]
+  simpa only [mem_Ioi, div_eq_mul_inv] using
+    h.measure_mem_and_dist_lt_mul_ne_zero_eq_one_sub_expNeg x measurableSet_Ioi 2⁻¹
 
 /-! ### The covering dichotomy -/
 
