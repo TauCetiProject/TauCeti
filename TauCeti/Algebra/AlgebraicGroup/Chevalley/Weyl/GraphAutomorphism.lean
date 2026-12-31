@@ -242,6 +242,7 @@ theorem weylProjection_weylSubgroupGraphAut (hσ : σ ∈ t.diagramSymmetry) (K 
 nontrivial commutative ring: the identification of the Weyl quotient with the Weyl group intertwines
 the graph automorphism of the Weyl subgroup with conjugation by the diagram automorphism of the root
 datum. -/
+@[simp]
 theorem weylSubgroupQuotientMulEquiv_mk_weylSubgroupGraphAut (hσ : σ ∈ t.diagramSymmetry)
     (A : Type v) [CommRing A] [Nontrivial A] (n : (t.scChevalleyDatum ht).weylSubgroup A) :
     (t.scChevalleyDatum ht).weylSubgroupQuotientMulEquiv A
@@ -267,6 +268,7 @@ theorem weylSubgroupQuotientMulEquiv_mk_weylSubgroupGraphAut (hσ : σ ∈ t.dia
 
 /-- The graph automorphism of the Weyl subgroup permutes the letters of a word in the pinned simple
 Weyl lifts. -/
+@[simp]
 theorem weylSubgroupGraphAut_list_prod_simpleWeylLift (hσ : σ ∈ t.diagramSymmetry) (A : Type v)
     [CommRing A] (l : List (Fin t.rank)) :
     t.weylSubgroupGraphAut ht hσ A (l.map ((t.scChevalleyDatum ht).simpleWeylLift A)).prod =
@@ -275,6 +277,7 @@ theorem weylSubgroupGraphAut_list_prod_simpleWeylLift (hσ : σ ∈ t.diagramSym
 
 /-- The action of the diagram automorphism on the Weyl group permutes the letters of a word in the
 simple reflections. -/
+@[simp]
 theorem weylGroupEquiv_diagramAut_simplyConnectedWeylWordProd (hσ : σ ∈ t.diagramSymmetry)
     (l : List (Fin t.rank)) :
     (t.diagramAut ht hσ).weylGroupEquiv (t.simplyConnectedWeylWordProd ht l) =
@@ -303,11 +306,10 @@ theorem exists_chevalleyGraphAut_map_eq_and_weylSubgroupQuotientMulEquiv_eq_iff
     rw [coe_weylSubgroupGraphAut, ChevalleyDatum.coe_weylSubgroupMap]
   constructor
   · rintro ⟨n, hn, rfl⟩
-    rw [← t.weylSubgroupQuotientMulEquiv_mk_weylSubgroupGraphAut ht hσ A n]
+    -- `n = γ_σ (G(φ) n)`, and `G(φ)` acts trivially on the Weyl quotient.
     rw [hF, SetLike.coe_eq_coe] at hn
     conv_rhs => rw [← hn]
     rw [weylSubgroupQuotientMulEquiv_mk_weylSubgroupGraphAut,
-      weylSubgroupQuotientMulEquiv_mk_weylSubgroupGraphAut,
       ChevalleyDatum.weylSubgroupQuotientMulEquiv_mk_weylSubgroupMap]
   · intro hw
     obtain ⟨l, hl, rfl⟩ := (t.simplyConnectedWeylCoxeterSystem ht).exists_isReduced w

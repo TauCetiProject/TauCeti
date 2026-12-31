@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Frobenius.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.SimplyConnected
+public import TauCeti.GroupTheory.FixedSubgroup
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.DiagramAutomorphism.Root.Subgroup
 public import TauCeti.LinearAlgebra.Basis.DiagonalTorus.CharacterMap
 import TauCeti.Algebra.Group.End
@@ -23,7 +24,8 @@ endomorphism `φ` of the value ring, is `G(φ ^ r)` (`iterate_chevalleyGraphAut_
 particular the `r`-th power of the graph–Frobenius map `γ_σ ∘ Frob_{p ^ k}` is `Frob_{p ^ (k * r)}`
 (`chevalleyGraphAut_comp_frobenius_pow`). The graph–field maps, and in particular the
 graph–Frobenius maps, are natural in the value ring (`map_chevalleyGraphAut_comp_map`,
-`map_comp_chevalleyGraphAut_comp_frobenius`).
+`map_comp_chevalleyGraphAut_comp_frobenius`), so they carry fixed points to fixed points
+(`map_fixedSubgroup_chevalleyGraphAut_comp_map_le`).
 
 `chevalleyGraphAut` uses the independently constructed full-weight lattice symmetry
 `scToralDiagramAutPoints`. The proved equality
@@ -387,6 +389,21 @@ theorem map_chevalleyGraphAut_comp_map (hσ : σ ∈ t.diagramSymmetry) {A : Typ
     ← GeneralLinear.IntegralPointsPresentation.map_comp,
     ← GeneralLinear.IntegralPointsPresentation.map_comp, h']
 
+/-- A homomorphism `f` of value rings that intertwines the endomorphisms `φ` and `ψ` carries the
+points fixed by `γ_σ ∘ G(φ)` to points fixed by `γ_σ ∘ G(ψ)`. -/
+theorem map_fixedSubgroup_chevalleyGraphAut_comp_map_le (hσ : σ ∈ t.diagramSymmetry) {A : Type v}
+    {B : Type v'} [CommRing A] [CommRing B] {f : A →+* B} {φ : A →+* A} {ψ : B →+* B}
+    (h : ∀ x, ψ (f x) = f (φ x)) :
+    (fixedSubgroup ((t.chevalleyGraphAut ht hσ A).toMonoidHom.comp
+        (((t.scChevalleyDatum ht).pointsPresentation A).map
+          ((t.scChevalleyDatum ht).pointsPresentation A) φ))).map
+        (((t.scChevalleyDatum ht).pointsPresentation A).map
+          ((t.scChevalleyDatum ht).pointsPresentation B) f) ≤
+      fixedSubgroup ((t.chevalleyGraphAut ht hσ B).toMonoidHom.comp
+        (((t.scChevalleyDatum ht).pointsPresentation B).map
+          ((t.scChevalleyDatum ht).pointsPresentation B) ψ)) :=
+  map_fixedSubgroup_le _ (MonoidHom.ext (t.map_chevalleyGraphAut_comp_map ht hσ h))
+
 /-- **An iterate of a graph–field map is a field map.** If `σ ^ n = 1`, the `n`-th iterate of
 `γ_σ ∘ G(φ)`, for an endomorphism `φ` of the value ring, is `G(φ ^ n)`, because the two factors
 commute. -/
@@ -427,6 +444,8 @@ theorem chevalleyGraphAut_comp_frobenius_pow (hσ : σ ∈ t.diagramSymmetry) (p
   have hφ : iterateFrobenius A p k ^ r = iterateFrobenius A p (k * r) := RingHom.ext fun a => by
     rw [RingHom.coe_pow, coe_iterateFrobenius_mul]
   simp only [ChevalleyDatum.frobenius_def, ← hφ]
+  -- The one definitional step, forced by the statement: `Monoid.End G` unfolds to `G →* G`, so the
+  -- iterated map, coerced as an element of `Monoid.End G`, is the one of the lemma below.
   exact congrFun (t.iterate_chevalleyGraphAut_comp_map ht hσ (iterateFrobenius A p k) hr) g
 
 /-- A homomorphism of value rings intertwines the graph–Frobenius maps `γ_σ ∘ Frob_{p ^ k}` of

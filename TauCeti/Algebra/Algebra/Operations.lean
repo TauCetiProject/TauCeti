@@ -79,7 +79,7 @@ strictly decreasing chain of `O`-lattices, so `aⁿ` lies in `O` exactly when `n
 * `Submodule.algebraMap_zpow_mem_span_singleton_zpow_iff`, `Submodule.algebraMap_zpow_mem_one_iff`:
   for a nonzero nonunit `a` of `O ⊆ E`, `aᵐ ∈ O ∙ aⁿ` exactly when `n ≤ m`, and `aⁿ` lies in `O`
   exactly when `0 ≤ n`.
-* `Submodule.algebraMap_zpow_mul_algebraMap_eq_iff`: for such `a` and units `u`, `v` of `O`,
+* `TauCeti.algebraMap_zpow_mul_algebraMap_eq_iff`: for such `a` and units `u`, `v` of `O`,
   `aᵐ u = aⁿ v` exactly when `m = n` and `u = v`.
 * `Submodule.mul_mul_map_mem_of_mem_mul`, `Submodule.prod_mul_map_mem_of_forall_mem`: if
   multiplying by `x i` carries the image of each `M i` under a ring homomorphism `f` into a
@@ -338,16 +338,21 @@ theorem algebraMap_zpow_mem_one_iff [FaithfulSMul O E] {a : O} (ha : a ≠ 0) (h
   rw [one_eq_span, ← zpow_zero (algebraMap O E a)]
   exact algebraMap_zpow_mem_span_singleton_zpow_iff ha hu
 
+end Submodule
+
+namespace TauCeti
+
 /-- If `a` is a nonzero nonunit of `O ⊆ E`, then the product `aᵐ u` with a unit `u` of `O`
 determines the exponent `m` and the unit `u`. -/
-theorem algebraMap_zpow_mul_algebraMap_eq_iff [FaithfulSMul O E] {a : O} (ha : a ≠ 0)
-    (hu : ¬ IsUnit a) {m n : ℤ} {u v : Oˣ} :
+theorem algebraMap_zpow_mul_algebraMap_eq_iff {O E : Type*} [CommRing O] [Field E]
+    [Algebra O E] [FaithfulSMul O E] {a : O} (ha : a ≠ 0) (hu : ¬ IsUnit a) {m n : ℤ} {u v : Oˣ} :
     algebraMap O E a ^ m * algebraMap O E u = algebraMap O E a ^ n * algebraMap O E v ↔
       m = n ∧ u = v := by
   have hinj := FaithfulSMul.algebraMap_injective O E
   have key {m n : ℤ} {u v : Oˣ} (h : algebraMap O E a ^ m * algebraMap O E u =
       algebraMap O E a ^ n * algebraMap O E v) : n ≤ m := by
-    rw [← algebraMap_zpow_mem_span_singleton_zpow_iff (E := E) ha hu, mem_span_singleton]
+    rw [← Submodule.algebraMap_zpow_mem_span_singleton_zpow_iff (E := E) ha hu,
+      Submodule.mem_span_singleton]
     refine ⟨(v * u⁻¹ : Oˣ), ?_⟩
     rw [Algebra.smul_def, Units.val_mul, map_mul, mul_right_comm, mul_comm (algebraMap O E v), ← h,
       mul_assoc, ← map_mul, Units.mul_inv, map_one, mul_one]
@@ -356,4 +361,4 @@ theorem algebraMap_zpow_mul_algebraMap_eq_iff [FaithfulSMul O E] {a : O} (ha : a
   exact ⟨rfl, Units.ext (hinj (mul_left_cancel₀
     (zpow_ne_zero _ ((map_ne_zero_iff _ hinj).mpr ha)) h))⟩
 
-end Submodule
+end TauCeti

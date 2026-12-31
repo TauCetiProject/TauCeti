@@ -105,8 +105,10 @@ private theorem surjOn_commutatorMap_subsystemPoints {n : ℕ} (hn : σ ^ n = 1)
   have hsub : {γ | d β < d γ} ⊆ {γ | c < d γ} := Set.ofPred_subset_ofPred.mpr fun γ hγ ↦ hβ.trans hγ
   have hρ (c : ℚ) : (t.scChevalleyDatum ht).subsystemPoints {γ | c < d γ} A ≤
       ((t.scChevalleyDatum ht).subsystemPoints {γ | c < d γ} A).comap Φ :=
-    t.subsystemPoints_le_comap_chevalleyGraphAut_comp_map ht hσ φ fun γ hγ ↦ by
-      simpa only [Set.mem_ofPred_eq, hd, weightDegree_root_diagramRootPerm] using hγ
+    Subgroup.map_le_iff_le_comap.mp <|
+      (t.scChevalleyDatum ht).map_subsystemPoints_le_of_map_range_rootSubgroupPoints_le
+        (t.map_range_rootSubgroupPoints_chevalleyGraphAut_comp_map_le ht hσ φ) fun γ hγ ↦ by
+          simpa only [Set.mem_ofPred_eq, hd, weightDegree_root_diagramRootPerm] using hγ
   have hlt : {γ | d β < d γ}.ncard < s :=
     hs ▸ Set.ncard_lt_ncard ⟨hsub, fun h ↦ lt_irrefl _ (Set.ofPred_subset_ofPred.mp h β hβ)⟩
   have ih' := ih _ hlt (hc.trans hβ.le) rfl

@@ -106,11 +106,6 @@ local notation "ι" => GeneralLinear.IntegralPointsPresentation.map
 variable {φ : O →+* O} {φK : K →+* K} (hφ : ∀ x, φK (algebraMap O K x) = algebraMap O K (φ x))
 include hφ
 
-/-- The map `𝒢(O) → 𝒢(K)` carries `𝒢(O)^F` into `𝒢(K)^F`. -/
-theorem map_fixedSubgroup_chevalleyGraphAut_comp_map_le :
-    (fixedSubgroup Φ[O, φ]).map ι ≤ fixedSubgroup Φ[K, φK] := by
-  exact map_fixedSubgroup_le _ (MonoidHom.ext (t.map_chevalleyGraphAut_comp_map ht hσ hφ))
-
 /-! ### The Iwasawa decomposition -/
 
 section Iwasawa
@@ -159,6 +154,7 @@ theorem exists_mem_negativePoints_mul_torusPoints_mul_map_eq_of_chevalleyGraphAu
       (RootPairing.mem_fixedWeylGroup_iff_weylGroupEquiv_eq.mp <|
         RootPairing.mem_fixedWeylGroup_iff.mpr <|
           RootPairing.commute_longestElement_of_mem_basedAut (diagramAut_mem_basedAut ht hσ))
+  replace hnF : Φ[O, φ] n = n := by rwa [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
   let m := (t.scChevalleyDatum ht).weylSubgroupMap O (algebraMap O K) n
   have hm : (m : (t.scChevalleyDatum ht).points K) = ι n :=
     ChevalleyDatum.coe_weylSubgroupMap _ O _ n
@@ -169,8 +165,7 @@ theorem exists_mem_negativePoints_mul_torusPoints_mul_map_eq_of_chevalleyGraphAu
   have hconj := (t.scChevalleyDatum ht).map_positivePoints_conj_eq_negativePoints K m (by
     rw [hmw, inversions_longestElement])
   have hmF : Φ[K, φK] (ι n) = ι n := by
-    rw [← t.map_chevalleyGraphAut_comp_map ht hσ hφ]
-    exact congrArg _ hnF
+    rw [← t.map_chevalleyGraphAut_comp_map ht hσ hφ, hnF]
   obtain ⟨b, hb, k, hk, h⟩ := t.exists_mem_borelSubgroup_mul_map_eq_of_chevalleyGraphAut_map_eq ht
     hσ hφ hn hadd hmul (g := (ι n)⁻¹ * g) (by rw [map_mul, map_inv, hmF, hg])
   obtain ⟨u, hu, s, rfl⟩ := ((t.scChevalleyDatum ht).mem_borelSubgroup_iff K).mp hb
@@ -178,8 +173,7 @@ theorem exists_mem_negativePoints_mul_torusPoints_mul_map_eq_of_chevalleyGraphAu
     ((t.scChevalleyDatum ht).weylSubgroup_le_normalizer_range_torusPoints K m.property) _).mp
       ⟨s, rfl⟩
   have hnk : Φ[O, φ] (n * k) = n * k := by
-    rw [map_mul, hk]
-    exact congrArg (· * k) hnF
+    rw [map_mul, hk, hnF]
   refine ⟨_, hconj.le ⟨u, hu, rfl⟩, s', n * k, hnk, ?_⟩
   rw [hs', map_mul, ← mul_inv_cancel_left (ι n) g, ← h, ← hm]
   simp [mul_assoc]
@@ -206,7 +200,7 @@ theorem chevalleyGraphAut_map_torusPoints_zpow_eq_iff (l : Fin t.rank → ℤ) :
     exact π.ne_zero (hπ.trans (map_zero _))
   rw [chevalleyGraphAut_map_torusPoints_eq_iff]
   refine forall_congr' fun i ↦ ?_
-  have h := Submodule.algebraMap_zpow_mul_algebraMap_eq_iff (E := K) hp hpu (m := l i)
+  have h := algebraMap_zpow_mul_algebraMap_eq_iff (E := K) hp hpu (m := l i)
     (n := l (σ i)) (u := 1) (v := 1)
   simp only [Units.val_one, map_one, mul_one, and_true] at h
   rw [eq_comm (a := l (σ i)), ← h, Units.ext_iff]
@@ -288,7 +282,8 @@ private theorem exists_conj_torusPoints_zpow_eq (c : Kˣ) {m : Fin t.rank → �
       (RootPairing.mem_fixedWeylGroup_iff_weylGroupEquiv_eq.mp <|
         RootPairing.mem_fixedWeylGroup_iff.mpr hw')
   obtain ⟨l, hl, hlm⟩ := exists_conj_torusPoints_zpow_eq_of_weylSubgroup ht k c m
-  refine ⟨l, ChevalleyDatum.mem_dominantCocharacters_iff _ |>.mpr fun i ↦ ?_, k, hk, hl⟩
+  refine ⟨l, ChevalleyDatum.mem_dominantCocharacters_iff _ |>.mpr fun i ↦ ?_, k,
+    by rwa [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom], hl⟩
   rw [hlm]
   exact hdom _ ((t.mem_support_simplyConnectedBase ht).mpr (by simp))
 
@@ -319,7 +314,7 @@ private theorem exists_eq_zpow_mul_of_chevalleyGraphAut_map_torusPoints_eq {s : 
   have h (i : Fin t.rank) : m i = m (σ i) ∧ Units.map (φ : O →* O) (r i) = r (σ i) := by
     have h := (chevalleyGraphAut_map_torusPoints_eq_iff ht hσ φK s).mp hs i
     rw [hr i, hr (σ i), Units.ext_iff] at h
-    rw [← Submodule.algebraMap_zpow_mul_algebraMap_eq_iff (E := K) hp.ne_zero hp.not_isUnit]
+    rw [← algebraMap_zpow_mul_algebraMap_eq_iff (E := K) hp.ne_zero hp.not_isUnit]
     simpa [hπ, hφ, hφp] using h
   refine ⟨m, fun i ↦ (h i).1.symm, (t.scChevalleyDatum ht).torusPoints O r,
     (chevalleyGraphAut_map_torusPoints_eq_iff ht hσ φ r).mpr fun i ↦ (h i).2, ?_⟩
