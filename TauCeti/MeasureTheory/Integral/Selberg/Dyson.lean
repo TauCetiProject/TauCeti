@@ -8,12 +8,11 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.Data.Nat.Choose.Multinomial
 import Mathlib.Algebra.Order.BigOperators.Group.LocallyFinite
-import Mathlib.Analysis.Complex.MeanValue
 import TauCeti.Algebra.BigOperators.Pi
+import TauCeti.Analysis.Complex.MeanValue
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
 import TauCeti.Data.Nat.Choose.Multinomial
 import TauCeti.LinearAlgebra.Lagrange
-import TauCeti.MeasureTheory.Integral.Circle.Average
 
 /-!
 # Dyson's constant term identity and Dyson's integral
@@ -55,53 +54,7 @@ open scoped Real
 
 namespace TauCeti
 
-/-! ### The product recursion -/
-
-section Algebra
-
-variable {ι K : Type*} [Fintype ι] [DecidableEq ι] [CommSemiring K]
-
-/-- If `∑_j ∏_{i ≠ j} R i = ∏_i R i`, then `∏_i R i ^ a i`, for positive exponents, is the sum over
-`j` of the same product with `a j` lowered by one. -/
-private theorem prod_pow_eq_sum_sub_single {R : ι → K}
-    (hR : ∑ j, ∏ i ∈ univ.erase j, R i = ∏ i, R i) {a : ι → ℕ} (ha : ∀ i, a i ≠ 0) :
-    ∏ i, R i ^ a i = ∑ j, ∏ i, R i ^ (a - Pi.single j 1 : ι → ℕ) i := by
-  have h (j : ι) : ∏ i, R i ^ (a - Pi.single j 1 : ι → ℕ) i =
-      (∏ i, R i ^ (a i - 1)) * ∏ i ∈ univ.erase j, R i := by
-    rw [← mul_prod_erase _ _ (mem_univ j), ← mul_prod_erase _ (fun i ↦ R i ^ (a i - 1))
-      (mem_univ j), Pi.sub_apply, Pi.single_eq_same, mul_assoc, ← prod_mul_distrib]
-    congr 1
-    refine prod_congr rfl fun i hi ↦ ?_
-    rw [Pi.sub_apply, Pi.single_eq_of_ne (ne_of_mem_erase hi), tsub_zero, pow_sub_one_mul (ha i)]
-  simp only [h]
-  rw [← mul_sum, hR, ← prod_mul_distrib]
-  exact prod_congr rfl fun i _ ↦ (pow_sub_one_mul (ha i) _).symm
-
-end Algebra
-
 /-! ### The constant term identity -/
-
-/-- The mean over a circle of `∏ j, (1 - exp ((y j - x) I)) ^ m j`, a polynomial in `exp (-x I)`, is
-its value `1` at `0`. -/
-private theorem integral_prod_one_sub_exp {ι : Type*} [Fintype ι] (y : ι → ℝ) (m : ι → ℕ) :
-    ∫ x in Set.Icc (-π) π, ∏ j, (1 - exp ((y j - x) * I)) ^ m j = 2 * π := by
-  set f : ℂ → ℂ := fun w ↦ ∏ j, (1 - exp (y j * I) * w) ^ m j with hf
-  have hfd : Differentiable ℂ f := by fun_prop
-  have h₁ (x : ℝ) : ∏ j, (1 - exp ((y j - x) * I)) ^ m j = f (circleMap 0 1 (-x)) := by
-    simp only [hf, circleMap, zero_add, ofReal_one, one_mul, ← exp_add]
-    refine prod_congr rfl fun j _ ↦ ?_
-    congr 3
-    push_cast
-    ring
-  have h₂ : Real.circleAverage f 0 1 = 1 := by
-    rw [hfd.diffContOnCl.circleAverage]
-    simp [hf]
-  rw [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le (by linarith [Real.pi_pos])]
-  simp only [h₁]
-  rw [intervalIntegral.integral_comp_neg (fun x ↦ f (circleMap 0 1 x)), neg_neg]
-  rw [circleAverage_eq_integral_neg_pi_pi, inv_smul_eq_iff₀ (by positivity)] at h₂
-  rw [h₂]
-  simp
 
 /-- The uniform measure of mass `2π` on `[-π, π]`. -/
 local notation "μ" => (volume.restrict (Set.Icc (-π) π) : Measure ℝ)
@@ -171,7 +124,7 @@ private theorem integral_dyson_pi (n : ℕ) (a : Fin n → ℕ) :
         rw [integral_dyson_succAbove hk, ih, Nat.multinomial_univ_eq_comp_succAbove hk]
         ring
       · have ha (i) : a i ≠ 0 := fun hi ↦ h ⟨i, hi⟩
-        simp only [fun θ : Fin (n + 1) → ℝ ↦ prod_pow_eq_sum_sub_single
+        simp only [fun θ : Fin (n + 1) → ℝ ↦ Fintype.prod_pow_eq_sum_sub_single
           (Lagrange.sum_prod_erase_prod_one_sub_div fun i ↦ exp_ne_zero (θ i * I)) ha]
         have hpos : 0 < ∑ i, a i := sum_pos (fun i _ ↦ Nat.pos_of_ne_zero (ha i)) univ_nonempty
         rw [integral_finsetSum _ fun j _ ↦ integrable_dyson _,
@@ -232,7 +185,7 @@ theorem integral_dyson_natCast (n b : ℕ) :
     refine prod_congr rfl fun j _ ↦ prod_congr rfl fun k _ ↦ ?_
     split_ifs
     · rw [ofReal_pow, ← cpow_natCast, Nat.cast_mul, Nat.cast_ofNat]
-    · rfl
+    · exact Complex.ofReal_one.symm
   simp only [hI]
   have hb : Gamma (1 + b) = b.factorial := by rw [add_comm, Gamma_nat_eq_factorial]
   have hbn : Gamma (1 + b * n) = (n * b).factorial := by
