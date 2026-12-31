@@ -176,19 +176,18 @@ lemma preimage_id_subset {T : Over S} {Z' Z : Closeds T.left} (hZ : (Z' : Set T.
   intro x hx
   exact hZ (by simpa using hx)
 
-/-- A morphism to an open `V ⊆ T` whose composite with `V ⟶ T` factors through `T ∖ Z` factors
-through `V ∖ Z`. -/
-lemma exists_comp_overOpensι_eq {T : Over S} {Z : Closeds T.left} (V : T.left.Opens)
-    {Y : Over S} (g₁ : Y ⟶ overOpens T Z.compl)
-    (g₂ : Y ⟶ overOpens T V) (hg : g₁ ≫ overOpensι T Z.compl = g₂ ≫ overOpensι T V) :
-    ∃ c : Y ⟶ overOpens (overOpens T V) (Z.preimage V.ι.continuous).compl,
-      c ≫ overOpensι _ _ = g₂ := by
-  have hg' : g₁.left ≫ Scheme.Opens.ι Z.compl = g₂.left ≫ V.ι := by
+/-- Let `f : V ⟶ T` be a morphism of `S`-schemes and `Z ⊆ T` closed. A morphism to `V` whose
+composite with `f` factors through `T ∖ Z` factors through `V ∖ f⁻¹ Z`. -/
+lemma exists_comp_overOpensι_eq {T V : Over S} (f : V ⟶ T) {Z : Closeds T.left}
+    {Y : Over S} (g₁ : Y ⟶ overOpens T Z.compl) (g₂ : Y ⟶ V)
+    (hg : g₁ ≫ overOpensι T Z.compl = g₂ ≫ f) :
+    ∃ c : Y ⟶ overOpens V (Z.preimage f.left.continuous).compl, c ≫ overOpensι _ _ = g₂ := by
+  have hg' : g₁.left ≫ Scheme.Opens.ι Z.compl = g₂.left ≫ f.left := by
     simpa using congrArg CommaMorphism.left hg
-  let l := (isPullback_morphismRestrict V.ι Z.compl).lift g₁.left g₂.left hg'
-  have hl : l ≫ (V.ι ⁻¹ᵁ Z.compl).ι = g₂.left := IsPullback.lift_snd _ _ _ _
-  exact ⟨Over.homMk l ((reassoc_of% hl) (V.ι ≫ T.hom) |>.trans (Over.w g₂)),
-    Over.OverMorphism.ext hl⟩
+  let l := (isPullback_morphismRestrict f.left Z.compl).lift g₁.left g₂.left hg'
+  have hl : l ≫ (f.left ⁻¹ᵁ Z.compl).ι = g₂.left := IsPullback.lift_snd _ _ _ _
+  -- `(Z.preimage _).compl` is definitionally `f.left ⁻¹ᵁ Z.compl`, so `l` and `hl` typecheck for it
+  exact ⟨Over.homMk l ((reassoc_of% hl) V.hom |>.trans (Over.w g₂)), Over.OverMorphism.ext hl⟩
 
 /-- For closed `Z' ⊆ Z ⊆ T`, the complement of the trace of `Z` on `T ∖ Z'` is `T ∖ Z`: the
 restriction `(T ∖ Z') ∖ Z ⟶ T ∖ Z` of the inclusion of `T ∖ Z'` is an isomorphism. -/
