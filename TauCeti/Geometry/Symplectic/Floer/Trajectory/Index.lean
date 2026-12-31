@@ -13,7 +13,6 @@ public import TauCeti.Geometry.Symplectic.Floer.Trajectory.ModuliSpace
 public import TauCeti.Topology.Homotopy.CylinderLoops
 import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.Cylinder.Basic
-import TauCeti.Geometry.Symplectic.Floer.CylinderAction.CapClass
 
 /-!
 # The class, the index and the energy of a Floer trajectory

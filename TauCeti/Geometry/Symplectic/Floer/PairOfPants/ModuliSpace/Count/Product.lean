@@ -11,9 +11,9 @@ public import TauCeti.Geometry.Symplectic.Floer.NovikovRing
 public import TauCeti.RingTheory.NovikovModule.Bilinear
 public import TauCeti.RingTheory.NovikovModule.Grading
 public import TauCeti.RingTheory.NovikovModule.Topology
+import TauCeti.Geometry.Symplectic.Floer.Cap.NovikovModule
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Curvature.Cylindrical
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Energy
-import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 
 /-!
 # The mod-two pair-of-pants product in a closed symplectic manifold
@@ -342,24 +342,17 @@ theorem pairOfPantsKernel_mem_novikovModule
     (p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .one t)) :
     pairOfPantsKernel hσ hc hHs K J p₀ p₁ ∈
       NovikovModule (ZMod 2) (CappedOrbit.hamiltonianAction (c := c) hσ ha (hHs .inf)) := by
-  have : Finite (contractiblePeriodicSolutions
-      (fun t ↦ σ.hamiltonianVectorField (H .inf t)) 1) :=
-    (hσ.isNondegenerate.finite_contractiblePeriodicSolutions_hamiltonianVectorField
-      ((hHs .inf).of_le (by simp)) fun γ hγ ↦
-        hnd .inf γ (contractiblePeriodicSolutions_subset hγ)).to_subtype
   -- Fix a reference cap `k y` of every output orbit `y`.
   let k (y : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H .inf t)) 1) :
     OrbitCapClass a c y := Classical.arbitrary _
-  refine (mem_iff_forall_finite_vadd_lt
-    (CappedOrbit.hamiltonianAction_vadd_eq_sub hσ ha (hHs .inf)) k _).2 fun y C ↦ ?_
-  -- The recapping `B` of the output has the count in the class `-B` as its coefficient.
+  refine (CappedOrbit.mem_novikovModule_hamiltonianAction_iff hσ ha (hHs .inf)
+    (fun γ hγ ↦ hnd .inf γ (contractiblePeriodicSolutions_subset hγ)) k _).2 fun y L ↦ ?_
+  -- The output with its cap changed by `-A` has the count in the class `A` as its coefficient.
   let p : ∀ q, CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H q t) :=
     Puncture.rec p₀ p₁ ⟨y, k y⟩
-  refine ((finite_setOf_pairOfPantsCount_ne_zero_and_area_lt hσ ha hc hK hKH hH hHs hJ hJt hJe hnd
-    (fun q ↦ (p q).2) C).image Neg.neg).subset fun B ⟨hne, hC⟩ ↦ ⟨-B, ⟨?_, ?_⟩, neg_neg B⟩
-  · exact fun h₀ ↦ hne ((pairOfPantsKernel_vadd_inf hσ hc hHs K J (fun q ↦ (p q).2) B).trans
-      (by simp [h₀]))
-  · simpa using hC
+  exact (finite_setOf_pairOfPantsCount_ne_zero_and_area_lt hσ ha hc hK hKH hH hHs hJ hJt hJe hnd
+    (fun q ↦ (p q).2) L).subset fun A ⟨hne, hL⟩ ↦ ⟨fun h₀ ↦ hne
+      ((pairOfPantsKernel_vadd_inf hσ hc hHs K J (fun q ↦ (p q).2) (-A)).trans (by simp [h₀])), hL⟩
 
 variable [∀ q, Finite (contractiblePeriodicSolutions
   (fun t ↦ σ.hamiltonianVectorField (H q t)) 1)]

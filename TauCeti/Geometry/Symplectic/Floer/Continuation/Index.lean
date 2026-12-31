@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.LoopLimit
 public import TauCeti.Geometry.Symplectic.Floer.Cap.PantsGlue
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.FiniteEnergyCylinder
 public import TauCeti.Topology.Homotopy.CylinderLoops
-import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.Cylinder.Basic
 import TauCeti.Geometry.Symplectic.Floer.CylinderAction.CapClass
 
 /-!

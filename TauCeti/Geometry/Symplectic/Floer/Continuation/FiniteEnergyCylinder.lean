@@ -284,12 +284,12 @@ theorem exists_forall_abs_setIntegral_hamiltonianCurvature_le
       by_contra! h
       exact hz.2 ⟨h, hz.1.2⟩
     obtain h | h := hz'
-    · have hev : H =ᶠ[𝓝 z] fun w ↦ H₀ w.2 := eventually_of_mem
-        ((isOpen_Iio.preimage continuous_fst).mem_nhds h) fun w (hw : w.1 < -r) ↦ (hr₀ w hw.le).1
-      rw [ω.hamiltonianCurvature_congr_of_eventuallyEq .rfl hev, hamiltonianCurvature_cylindrical]
-    · have hev : H =ᶠ[𝓝 z] fun w ↦ H₁ w.2 := eventually_of_mem
-        ((isOpen_Ioi.preimage continuous_fst).mem_nhds h) fun w (hw : r < w.1) ↦ (hr₁ w hw.le).1
-      rw [ω.hamiltonianCurvature_congr_of_eventuallyEq .rfl hev, hamiltonianCurvature_cylindrical]
+    · exact ω.hamiltonianCurvature_eq_zero_of_cylindrical (.of_forall fun _ _ ↦ rfl)
+        (eventually_of_mem (Iio_mem_nhds h) fun s (hs : s < -r) t ↦
+          (hr₀ (s, t) hs.le).1.trans (hr₀ (z.1, t) h.le).1.symm) z.2 (u z)
+    · exact ω.hamiltonianCurvature_eq_zero_of_cylindrical (.of_forall fun _ _ ↦ rfl)
+        (eventually_of_mem (Ioi_mem_nhds h) fun s (hs : r < s) t ↦
+          (hr₁ (s, t) hs.le).1.trans (hr₁ (z.1, t) h.le).1.symm) z.2 (u z)
   refine ⟨B * volume.real D, fun u hu ↦ ⟨?_, ?_⟩⟩
   · exact ((hcont.comp (continuous_id.prodMk hu)).continuousOn.integrableOn_compact hDc
       ).of_forall_sdiff_eq_zero (MeasurableSet.univ.prod measurableSet_Icc) (hzero u)

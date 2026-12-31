@@ -12,8 +12,8 @@ public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Index
 public import TauCeti.RingTheory.NovikovModule.Grading
 public import TauCeti.RingTheory.NovikovModule.KernelMap
 public import TauCeti.RingTheory.NovikovModule.Topology
+import TauCeti.Geometry.Symplectic.Floer.Cap.NovikovModule
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Contractible
-import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 
 /-!
 # The mod-two Floer continuation map in a closed symplectic manifold
@@ -307,22 +307,13 @@ theorem floerContinuationKernel_mem_novikovModule
     (p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H₁ t)) :
     floerContinuationKernel hσ hc hD.contMDiff_left hD.contMDiff_right H J p₁ ∈
       NovikovModule (ZMod 2)
-        (CappedOrbit.hamiltonianAction (c := c) hσ ha hD.contMDiff_left) := by
-  have : Finite (contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H₀ t)) 1) :=
-    (hσ.isNondegenerate.finite_contractiblePeriodicSolutions_hamiltonianVectorField
-      (hD.contMDiff_left.of_le (by simp)) fun γ hγ ↦
-        hnd₀ γ (contractiblePeriodicSolutions_subset hγ)).to_subtype
-  -- Fix a reference cap `k y` of every orbit `y`.
-  let k (y : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H₀ t)) 1) :
-    OrbitCapClass a c y := Classical.arbitrary _
-  refine (mem_iff_forall_finite_vadd_lt
-    (CappedOrbit.hamiltonianAction_vadd_eq_sub hσ ha hD.contMDiff_left) k _).2 fun y C ↦ ?_
-  -- The recapping `B` of the output has the count in the class `-B` as its coefficient.
-  refine ((finite_setOf_continuationCylinderCount_ne_zero_and_area_lt hnd₀ hnd₁ hσ ha hc hD
-    (k y) p₁.2 C).image Neg.neg).subset fun B ⟨hne, hC⟩ ↦ ⟨-B, ⟨?_, ?_⟩, neg_neg B⟩
-  · exact fun h₀ ↦ hne ((floerContinuationKernel_vadd_right hσ hc hD.contMDiff_left
-      hD.contMDiff_right H J p₁.1 p₁.2 y (k y) B).trans (by simp [h₀]))
-  · simpa using hC
+        (CappedOrbit.hamiltonianAction (c := c) hσ ha hD.contMDiff_left) :=
+  -- The output with its cap changed by `-A` has the count in the class `A` as its coefficient.
+  (CappedOrbit.mem_novikovModule_hamiltonianAction_iff hσ ha hD.contMDiff_left
+    (fun γ hγ ↦ hnd₀ γ (contractiblePeriodicSolutions_subset hγ)) (fun _ ↦ Classical.arbitrary _)
+      _).2 fun _ L ↦ (finite_setOf_continuationCylinderCount_ne_zero_and_area_lt hnd₀ hnd₁ hσ ha hc
+        hD _ p₁.2 L).subset fun A ⟨hne, hL⟩ ↦ ⟨fun h₀ ↦ hne (by
+          rw [← Sigma.eta p₁, floerContinuationKernel_vadd_right, neg_neg, h₀, Nat.cast_zero]), hL⟩
 
 variable [Finite (contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H₀ t)) 1)]
   [Finite (contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H₁ t)) 1)]
@@ -408,16 +399,9 @@ theorem coeff_coordinates_floerContinuationMap_basis
           y₀).coeff B =
       continuationCylinderCount hσ hc hD.contMDiff_left hD.contMDiff_right H J (κ₀ y₀) (κ₁ y₁)
         (-B) := by
-  classical
-  have := Fintype.ofFinite
-    (contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H₁ t)) 1)
-  rw [floerContinuationMap, novikovKernelMap_apply,
-    coordinates_kernelMap (CappedOrbit.hamiltonianAction_vadd_eq_sub hσ ha hD.contMDiff_right)
-      (CappedOrbit.hamiltonianAction_vadd_eq_sub hσ ha hD.contMDiff_left) _ _
-      (fun B x₁ κ₁ x₀ κ₀ ↦ floerContinuationKernel_vadd_vadd hσ hc hD.contMDiff_left
-        hD.contMDiff_right H J x₁ κ₁ x₀ κ₀ B) κ₁ κ₀, coordinates_basis]
-  simp only [Pi.single_apply, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_univ,
-    ite_true, coordinates_coeff]
+  rw [floerContinuationMap, novikovKernelMap_apply, coordinates_kernelMap_basis _ _ _ _
+    fun B x₁ κ₁ x₀ κ₀ ↦ floerContinuationKernel_vadd_vadd hσ hc hD.contMDiff_left
+      hD.contMDiff_right H J x₁ κ₁ x₀ κ₀ B, coordinates_coeff]
   exact floerContinuationKernel_vadd_right hσ hc hD.contMDiff_left hD.contMDiff_right H J y₁ (κ₁ y₁)
     y₀ (κ₀ y₀) B
 
