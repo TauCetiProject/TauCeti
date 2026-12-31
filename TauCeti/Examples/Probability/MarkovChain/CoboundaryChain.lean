@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Examples.Probability.MarkovChain.WeakLumpability
 public import TauCeti.Probability.Kernel.Matrix.Invariance
 public import TauCeti.Probability.MarkovChain.Examples.Cycle
 public import TauCeti.Probability.MarkovChain.RegenerativeVariance
@@ -21,8 +22,9 @@ the transitions: `f y - ∫ f ∂π = u y - u z` whenever the chain can step fro
 illustrate this.
 
 * The chain on `{0, 1, 2}` with steps `0 → 1 → 2` and from `2` to `0` or `1` with probability `1/2`
-  each is irreducible and aperiodic, with invariant law `(1/5, 2/5, 2/5)`. For every `f` the
-  regenerative variance is `2 (2 f 0 - f 1 - f 2) ^ 2 / 125`
+  each is irreducible and aperiodic, with invariant law `(1/5, 2/5, 2/5)`. This is also the law
+  `TauCeti.Examples.WeakLumpability.irreversibleLaw` of another example, which is reused here. For
+  every `f` the regenerative variance is `2 (2 f 0 - f 1 - f 2) ^ 2 / 125`
   (`regenerativeVariance_coboundaryChain`). It is `8/125` for the indicator of `0`, and it vanishes
   for `f = (0, 1, -1)`, which is not constant. For that `f` the function `u = (0, 0, -1)` is the
   first-entrance solution of the Poisson equation at `0`
@@ -43,9 +45,12 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory TauCeti.Probability
-open scoped Matrix NNReal ENNReal
+open scoped Matrix NNReal
 
 namespace TauCeti.Examples.CoboundaryChain
+
+open WeakLumpability (irreversibleLaw irreversibleLaw_singleton irreversibleWeights_apply
+  integral_irreversibleLaw)
 
 /-! ### The chain -/
 
@@ -74,49 +79,20 @@ theorem coboundaryChain_real_singleton (i j : Fin 3) :
     (coboundaryChain i).real {j} = coboundaryMatrix i j := by
   simp [coboundaryChain, measureReal_def]
 
-/-- The stationary weights `(1/5, 2/5, 2/5)`. -/
-def coboundaryWeights : Fin 3 → ℝ≥0 := ![1 / 5, 2 / 5, 2 / 5]
-
-/-- The stationary weights sum to one. -/
-theorem sum_coboundaryWeights : ∑ i, (coboundaryWeights i : ℝ≥0∞) = 1 := by
-  norm_cast
-  simp [coboundaryWeights, Fin.sum_univ_three]
-  norm_num
-
-/-- The stationary law `(1/5, 2/5, 2/5)` of `coboundaryChain`. -/
-def coboundaryStationary : Measure (Fin 3) :=
-  (PMF.ofFintype (fun i => (coboundaryWeights i : ℝ≥0∞)) sum_coboundaryWeights).toMeasure
-
-instance : IsProbabilityMeasure coboundaryStationary := by
-  unfold coboundaryStationary; infer_instance
-
-/-- The masses of `coboundaryStationary` are the weights `coboundaryWeights`. -/
-@[simp]
-theorem coboundaryStationary_real_singleton (i : Fin 3) :
-    coboundaryStationary.real {i} = coboundaryWeights i := by
-  simp [coboundaryStationary, measureReal_def, PMF.ofFintype_apply]
-
-/-- The law `coboundaryStationary` is invariant for `coboundaryChain`. -/
-theorem invariant_coboundaryChain : coboundaryChain.Invariant coboundaryStationary := by
-  rw [coboundaryChain, coboundaryStationary,
-    Matrix.rowStochastic.invariant_toKernel_toMeasure_iff_vecMul]
-  simp only [PMF.ofFintype_apply, ENNReal.toNNReal_coe]
+/-- The law `(1/5, 2/5, 2/5)`, which is also the stationary law of the chain
+`TauCeti.Examples.WeakLumpability.irreversibleChain`, is invariant for `coboundaryChain`. -/
+theorem invariant_coboundaryChain : coboundaryChain.Invariant irreversibleLaw := by
+  rw [coboundaryChain, Matrix.rowStochastic.invariant_toKernel_iff_vecMul]
+  simp only [irreversibleLaw_singleton, ENNReal.toNNReal_coe]
   funext j
   fin_cases j <;> simp [Matrix.vecMul, dotProduct, Fin.sum_univ_three, coboundaryMatrix,
-    coboundaryWeights] <;> norm_num
+    irreversibleWeights_apply] <;> norm_num
 
 /-- Integrals against a row of `coboundaryChain`. -/
 theorem integral_coboundaryChain (f : Fin 3 → ℝ) (i : Fin 3) :
     ∫ j, f j ∂coboundaryChain i = ![f 1, f 2, (f 0 + f 1) / 2] i := by
   rw [integral_fintype .of_finite]
   fin_cases i <;> simp [Fin.sum_univ_three, coboundaryMatrix]
-  ring
-
-/-- Integrals against the stationary law of `coboundaryChain`. -/
-theorem integral_coboundaryStationary (f : Fin 3 → ℝ) :
-    ∫ i, f i ∂coboundaryStationary = (f 0 + 2 * f 1 + 2 * f 2) / 5 := by
-  rw [integral_fintype .of_finite]
-  simp [Fin.sum_univ_three, coboundaryWeights]
   ring
 
 /-- The chain `coboundaryChain` is irreducible. -/
@@ -146,46 +122,45 @@ theorem isAperiodic_coboundaryChain : coboundaryChain.IsAperiodic := by
 /-- **The first-entrance solution of the Poisson equation of `coboundaryChain`.** At the reference
 state `x` its value at `y` is `h y - h x`, where `h` is the solution that vanishes at `0`. -/
 theorem poissonSolution_coboundaryChain (f : Fin 3 → ℝ) (x y : Fin 3) :
-    coboundaryChain.poissonSolution coboundaryStationary f x y =
+    coboundaryChain.poissonSolution irreversibleLaw f x y =
       (![0, 2 * (f 1 + f 2 - 2 * f 0), 4 * f 2 - 3 * f 0 - f 1] y -
         ![0, 2 * (f 1 + f 2 - 2 * f 0), 4 * f 2 - 3 * f 0 - f 1] x) / 5 := by
   -- The solution vanishes at `x`, and the Poisson equation gives its other two values.
-  have hx := coboundaryChain.poissonSolution_self coboundaryStationary f x
+  have hx := coboundaryChain.poissonSolution_self irreversibleLaw f x
   have h := invariant_coboundaryChain.poissonSolution_sub_integral (f := f) .of_finite x
-  generalize coboundaryChain.poissonSolution coboundaryStationary f x = s at hx h ⊢
+  generalize coboundaryChain.poissonSolution irreversibleLaw f x = s at hx h ⊢
   have h0 := h 0
   have h1 := h 1
-  simp [integral_coboundaryChain, integral_coboundaryStationary] at h0 h1
+  simp [integral_coboundaryChain, integral_irreversibleLaw] at h0 h1
   suffices s y - s x = _ by rwa [hx, sub_zero] at this
   fin_cases x <;> fin_cases y <;> simp <;> linarith only [h0, h1]
 
 /-- **The regenerative variance of `coboundaryChain`.** For every `f`, and from each of the three
 reference states, it is `2 (2 f 0 - f 1 - f 2) ^ 2 / 125`. -/
 theorem regenerativeVariance_coboundaryChain (f : Fin 3 → ℝ) (x : Fin 3) :
-    coboundaryChain.regenerativeVariance coboundaryStationary f x =
+    coboundaryChain.regenerativeVariance irreversibleLaw f x =
       2 * (2 * f 0 - f 1 - f 2) ^ 2 / 125 := by
   rw [invariant_coboundaryChain.regenerativeVariance_eq_integral_sq_sub_sq
     ((coboundaryChain.isRecurrent_of_finite x).memLp_two_cycleSum_of_finite_support
       (Set.toFinite _))]
-  simp only [integral_coboundaryStationary, integral_coboundaryChain,
-    poissonSolution_coboundaryChain]
+  simp only [integral_irreversibleLaw, integral_coboundaryChain, poissonSolution_coboundaryChain]
   fin_cases x <;> simp <;> ring
 
 -- The indicator of `0` has regenerative variance `8/125`.
 example (x : Fin 3) :
-    coboundaryChain.regenerativeVariance coboundaryStationary (({0} : Set (Fin 3)).indicator 1) x =
+    coboundaryChain.regenerativeVariance irreversibleLaw (({0} : Set (Fin 3)).indicator 1) x =
       8 / 125 := by
   simp [regenerativeVariance_coboundaryChain]
   norm_num
 
 /-- The regenerative variance of `(0, 1, -1)` vanishes, although this function is not constant. -/
 theorem regenerativeVariance_coboundaryChain_eq_zero (x : Fin 3) :
-    coboundaryChain.regenerativeVariance coboundaryStationary ![0, 1, -1] x = 0 := by
+    coboundaryChain.regenerativeVariance irreversibleLaw ![0, 1, -1] x = 0 := by
   simp [regenerativeVariance_coboundaryChain]
 
 /-- For `f = (0, 1, -1)` the first-entrance solution at `0` is `u = (0, 0, -1)`. -/
 theorem poissonSolution_coboundaryChain_zero :
-    coboundaryChain.poissonSolution coboundaryStationary (![0, 1, -1] : Fin 3 → ℝ) 0 =
+    coboundaryChain.poissonSolution irreversibleLaw (![0, 1, -1] : Fin 3 → ℝ) 0 =
       ![0, 0, -1] := by
   funext y
   rw [poissonSolution_coboundaryChain]
@@ -201,7 +176,7 @@ theorem ae_sum_range_coboundaryChain (ν : Measure (Fin 3)) :
   have h := invariant_coboundaryChain.ae_sum_range_sub_eq_of_regenerativeVariance_eq_zero
     ((coboundaryChain.isRecurrent_of_finite 0).memLp_two_cycleSum_of_finite_support
       (Set.toFinite _)) (regenerativeVariance_coboundaryChain_eq_zero 0) ν
-  simpa [poissonSolution_coboundaryChain_zero, integral_coboundaryStationary] using h
+  simpa [poissonSolution_coboundaryChain_zero, integral_irreversibleLaw] using h
 
 /-! ### The deterministic cycle -/
 
