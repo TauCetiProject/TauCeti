@@ -25,7 +25,8 @@ existence of a stabilizing line, together with its unique subgroup character, is
 ## Main statements
 
 * `TauCeti.Comodule.map_endOfPoint_baseChange_range_exteriorPowerMap_finrank_eq_iff`: a point
-  stabilizes the top exterior line of a subspace exactly when it stabilizes the subspace.
+  stabilizes the top exterior line of a subspace exactly when it stabilizes the subspace. This holds
+  for a finite free submodule with finite free quotient over a commutative ring.
 
 ## References
 
@@ -41,20 +42,22 @@ universe u v w
 
 namespace TauCeti.Comodule
 
-variable {k : Type u} [Field k] {H : Type v} [CommSemiring H] [HopfAlgebra k H]
-  {V : Type*} [AddCommGroup V] [Module k V] [Module.Finite k V] [Comodule k H V]
+variable {R : Type u} [CommRing R] {H : Type v} [CommSemiring H] [HopfAlgebra R H]
+  {V : Type*} [AddCommGroup V] [Module R V] [Comodule R H V]
 
 attribute [local instance] exteriorPower
 
-/-- Over a field, a point stabilizes the scalar extension of the top exterior line of a subspace
-`W` of a finite-dimensional representation `V` exactly when it stabilizes the scalar extension of
-`W`. The line is the image of `⋀ᵈ W` in the representation `⋀ᵈ V`, where `d = dim W`. This holds
-over every commutative value algebra, including nonreduced ones. -/
-theorem map_endOfPoint_baseChange_range_exteriorPowerMap_finrank_eq_iff (W : Submodule k V)
-    (A : Type*) [CommRing A] [Algebra k A] (g : WithConv (H →ₐ[k] A)) :
-    ((LinearMap.range (_root_.exteriorPower.map (Module.finrank k W) W.subtype)).baseChange A).map
-        (endOfPoint (⋀[k]^(Module.finrank k W) V) g.ofConv) =
-      (LinearMap.range (_root_.exteriorPower.map (Module.finrank k W) W.subtype)).baseChange A ↔
+/-- Let `W` be a finite free submodule with finite free quotient of a representation `V`, for
+example a subspace of a finite-dimensional representation over a field. A point stabilizes the
+scalar extension of the top exterior line of `W` exactly when it stabilizes the scalar extension of
+`W`. The line is the image of `⋀ᵈ W` in the representation `⋀ᵈ V`, where `d` is the rank of `W`.
+This holds over every commutative value algebra, including nonreduced ones. -/
+theorem map_endOfPoint_baseChange_range_exteriorPowerMap_finrank_eq_iff (W : Submodule R V)
+    [Module.Free R W] [Module.Finite R W] [Module.Free R (V ⧸ W)] [Module.Finite R (V ⧸ W)]
+    (A : Type*) [CommRing A] [Algebra R A] (g : WithConv (H →ₐ[R] A)) :
+    ((LinearMap.range (_root_.exteriorPower.map (Module.finrank R W) W.subtype)).baseChange A).map
+        (endOfPoint (⋀[R]^(Module.finrank R W) V) g.ofConv) =
+      (LinearMap.range (_root_.exteriorPower.map (Module.finrank R W) W.subtype)).baseChange A ↔
     (W.baseChange A).map (endOfPoint V g.ofConv) = W.baseChange A := by
   rw [map_endOfPoint_baseChange_range_exteriorPowerMap_eq_iff, ← pointsAction_toLinearMap,
     Submodule.map_topExteriorLine_baseChange_eq_iff]

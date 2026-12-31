@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.TensorProduct.Tower
+public import Mathlib.LinearAlgebra.TensorProduct.Basic
 import TauCeti.LinearAlgebra.Span.Image2
 
 /-!
-# Linear maps on tensor products, tested on generators
+# Surjectivity of a linear map on a tensor product, tested on generators
 
 Let `φ : M ⊗[S] N → P` be a linear map. Its values lie in every subset of `P` closed under addition
 that contains the values at the pure tensors. If `M`, `N` and `P` are also modules over a semiring
@@ -17,17 +17,11 @@ that contains the values at the pure tensors. If `M`, `N` and `P` are also modul
 only if the values `φ (a ⊗ₜ b)`, for `a` and `b` in sets that generate `M` and `N` over `R`,
 generate `P` over `R`.
 
-Let `A` be an `R`-algebra and `v ∈ M`. The scalar extension to `A` of the line `R v` is the line of
-`1 ⊗ v`. So an `A`-linear map `A ⊗ M → A ⊗ N` carries it into the scalar extension of `R w` if and
-only if it maps `1 ⊗ v` to some `c ⊗ w`.
-
 ## Main results
 
 * `TensorProduct.apply_mem_of_forall_tmul`: the values of an additive map on `M ⊗[S] N` lie in every
   subset closed under addition that contains the values at the pure tensors.
 * `LinearMap.surjective_iff_span_image2_tmul_eq_top`: surjectivity tested on generators over `R`.
-* `Submodule.map_baseChange_span_singleton_le_iff`: linear maps between the scalar extensions of two
-  lines.
 -/
 
 public section
@@ -74,11 +68,3 @@ theorem LinearMap.surjective_iff_span_image2_tmul_eq_top [AddCommMonoid P] [Modu
     | smul_mem r x hx =>
       obtain ⟨a, -, b, -, rfl⟩ := hx
       exact ⟨(r • a) ⊗ₜ b, hl r a b⟩
-
-/-- An `A`-linear map `f : A ⊗ M → A ⊗ N` carries the scalar extension of the line of `v` into the
-scalar extension of the line of `w` if and only if `f (1 ⊗ v) = c ⊗ w` for some `c` in `A`. -/
-theorem Submodule.map_baseChange_span_singleton_le_iff {R A M N : Type*} [CommSemiring R]
-    [Semiring A] [Algebra R A] [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
-    {f : A ⊗[R] M →ₗ[A] A ⊗[R] N} {v : M} {w : N} :
-    ((R ∙ v).baseChange A).map f ≤ (R ∙ w).baseChange A ↔ ∃ c : A, f (1 ⊗ₜ v) = c ⊗ₜ w := by
-  simp [baseChange_span, map_span, mem_span_singleton, TensorProduct.smul_tmul', eq_comm]

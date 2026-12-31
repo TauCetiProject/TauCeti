@@ -22,14 +22,14 @@ import TauCeti.Algebra.AlgebraicGroup.Representation.ExteriorStabilizer.Principa
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Cocharacter
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Morphism
-import TauCeti.LinearAlgebra.TensorProduct.Span
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Span
 
 /-!
 # Semi-invariant functions for a dynamic parabolic subgroup
 
 Let `λ` be a cocharacter of an affine group `G` over a commutative ring `R`, with dynamic parabolic
-`P(λ)` and opposite unipotent subgroup `U(-λ)`. A function `f` on `G` is a *parabolic
-semi-invariant* for `λ` (`TauCeti.Cocharacter.IsParabolicSemiInvariant`) if `f(1) = 1`, if
+`P(λ)` and opposite unipotent subgroup `U(-λ)`. A function `f` on `G` is a *separating parabolic
+semi-invariant* for `λ` (`TauCeti.Cocharacter.IsSeparatingParabolicSemiInvariant`) if `f(1) = 1`, if
 `f(g p) = f(g) f(p)` for `p` in `P(λ)` and `f(λ(s) g) = f(λ(s)) f(g)`, and if over an algebraically
 closed field the only element of `U(-λ)` that fixes `f` under right translation is `1`.
 
@@ -38,24 +38,26 @@ matrices. In general `f` is the matrix coefficient `g ↦ φ(g v)` of a vector `
 stabilizer `P(λ)`, for a functional `φ` of the same weight as `v` with `φ(v) = 1`.
 
 Such a function exists when `R` is a principal ideal domain, `G` is smooth and `P(λ)` is a parabolic
-subgroup (`TauCeti.Cocharacter.exists_isParabolicSemiInvariant`). Chevalley's theorem over `R`
-provides `v`. The last property uses that `G/P(λ)` is proper: if `u ∈ U(-λ)` moves `v` but not the
-values `φ(g v)`, then the component `w` of `u v - v` of highest weight for `-λ` (lowest weight for
-`λ`) spans a line in the closure of the orbit of the line of `v`, so in the orbit. But
-`φ` vanishes on the orbit of `w`, and not on `v`.
+subgroup (`TauCeti.Cocharacter.exists_isSeparatingParabolicSemiInvariant`). Chevalley's theorem over
+`R` provides `v`. The last property uses that `G/P(λ)` is proper: if `u ∈ U(-λ)` moves `v` but not
+the values `φ(g v)`, then the component `w` of `u v - v` of highest weight for `-λ` (lowest weight
+for `λ`) spans a line in the closure of the orbit of the line of `v`, so in the orbit. But `φ`
+vanishes on the orbit of `w`, and not on `v`.
 
 ## Main definitions and results
 
-* `TauCeti.Cocharacter.IsParabolicSemiInvariant`: parabolic semi-invariant functions.
-* `TauCeti.Cocharacter.IsParabolicSemiInvariant.isUnit_apply` and
-  `TauCeti.Cocharacter.IsParabolicSemiInvariant.apply_eq_one_of_mem_unipotent`: they are invertible
-  on `P(λ)` and equal to `1` on `U(-λ)`.
+* `TauCeti.Cocharacter.IsSeparatingParabolicSemiInvariant`: separating parabolic
+  semi-invariant functions.
+* `TauCeti.Cocharacter.IsSeparatingParabolicSemiInvariant.isUnit_apply` and
+  `TauCeti.Cocharacter.IsSeparatingParabolicSemiInvariant.apply_eq_one_of_mem_unipotent`: they are
+  invertible on `P(λ)` and equal to `1` on `U(-λ)`.
 * `TauCeti.Comodule.basePointsRepresentation_eq_of_matrixCoefficient_eq`: the separation property
   for a matrix coefficient on a projective orbit with parabolic stabilizer.
-* `TauCeti.Cocharacter.isParabolicSemiInvariant_matrixCoefficient`: the matrix coefficient of a
-  weight vector whose line has stabilizer `P(λ)`, for a functional of the same weight, is a
-  parabolic semi-invariant.
-* `TauCeti.Cocharacter.exists_isParabolicSemiInvariant`: existence over a principal ideal domain.
+* `TauCeti.Cocharacter.isSeparatingParabolicSemiInvariant_matrixCoefficient`: the matrix
+  coefficient of a weight vector whose line has stabilizer `P(λ)`, for a functional of the same
+  weight, is a separating parabolic semi-invariant.
+* `TauCeti.Cocharacter.exists_isSeparatingParabolicSemiInvariant`: existence over a principal ideal
+  domain.
 
 ## References
 
@@ -134,11 +136,12 @@ namespace TauCeti.Cocharacter
 
 variable {R : Type u} [CommRing R] {H : Type u} [CommRing H] [HopfAlgebra R H]
 
-/-- A function `f` on an affine group `G` over `R` is a **parabolic semi-invariant** for the
-cocharacter `λ` if `f(1) = 1`, it transforms by the character `f|_{P(λ)}` under right translation by
-the dynamic parabolic and by the character `f ∘ λ` under left translation by `λ`, and only the
-trivial element of `U(-λ)` fixes it under right translation, over algebraically closed fields. -/
-structure IsParabolicSemiInvariant (l : H →ₐc[R] LaurentPolynomial R) (f : H) : Prop where
+/-- A function `f` on an affine group `G` over `R` is a **separating parabolic semi-invariant** for
+the cocharacter `λ` if `f(1) = 1`, it transforms by the character `f|_{P(λ)}` under right
+translation by the dynamic parabolic and by the character `f ∘ λ` under left translation by `λ`, and
+only the trivial element of `U(-λ)` fixes it under right translation, over algebraically closed
+fields. -/
+structure IsSeparatingParabolicSemiInvariant (l : H →ₐc[R] LaurentPolynomial R) (f : H) : Prop where
   /-- The function is normalized by `f(1) = 1`. -/
   counit_eq_one : Coalgebra.counit (R := R) f = 1
   /-- Right translation by a point `p` of `P(λ)` multiplies `f` by `f(p)`. -/
@@ -154,30 +157,31 @@ structure IsParabolicSemiInvariant (l : H →ₐc[R] LaurentPolynomial R) (f : H
     {u : WithConv (H →ₐ[R] k)}, u ∈ unipotent k l.oppositeCocharacter →
       (∀ x : WithConv (H →ₐ[R] k), (x * u).ofConv f = x.ofConv f) → u = 1
 
-namespace IsParabolicSemiInvariant
+namespace IsSeparatingParabolicSemiInvariant
 
 variable {l : H →ₐc[R] LaurentPolynomial R} {f : H}
 
 /-- A semi-invariant function takes the value `1` at the unit of the group. -/
-theorem apply_one (hf : IsParabolicSemiInvariant l f) {A : Type*} [CommRing A] [Algebra R A] :
+theorem apply_one (hf : IsSeparatingParabolicSemiInvariant l f) {A : Type*} [CommRing A]
+    [Algebra R A] :
     (1 : WithConv (H →ₐ[R] A)).ofConv f = 1 := by
   rw [AlgHom.convOne_apply, hf.counit_eq_one, map_one]
 
 /-- The values of a semi-invariant function at a point of `P(λ)` and at its inverse are inverse to
 each other. -/
-theorem apply_mul_apply_inv (hf : IsParabolicSemiInvariant l f) {A : Type u} [CommRing A]
+theorem apply_mul_apply_inv (hf : IsSeparatingParabolicSemiInvariant l f) {A : Type u} [CommRing A]
     [Algebra R A] {p : WithConv (H →ₐ[R] A)} (hp : p ∈ parabolic A l) :
     p.ofConv f * p⁻¹.ofConv f = 1 := by
   rw [← hf.apply_mul_of_mem_parabolic _ (inv_mem hp), mul_inv_cancel, hf.apply_one]
 
 /-- A semi-invariant function is invertible on `P(λ)`. -/
-theorem isUnit_apply (hf : IsParabolicSemiInvariant l f) {A : Type u} [CommRing A]
+theorem isUnit_apply (hf : IsSeparatingParabolicSemiInvariant l f) {A : Type u} [CommRing A]
     [Algebra R A] {p : WithConv (H →ₐ[R] A)} (hp : p ∈ parabolic A l) : IsUnit (p.ofConv f) :=
   .of_mul_eq_one _ (hf.apply_mul_apply_inv hp)
 
 /-- A semi-invariant function takes the value `1` on the opposite unipotent subgroup `U(-λ)`: along
 the conjugates `λ(t) u λ(t)⁻¹`, which tend to `1` as `t → ∞`, it is constant. -/
-theorem apply_eq_one_of_mem_unipotent (hf : IsParabolicSemiInvariant l f) {A : Type u}
+theorem apply_eq_one_of_mem_unipotent (hf : IsSeparatingParabolicSemiInvariant l f) {A : Type u}
     [CommRing A] [Algebra R A] {u : WithConv (H →ₐ[R] A)}
     (hu : u ∈ unipotent A l.oppositeCocharacter) : u.ofConv f = 1 := by
   have h1 : (conjugate A l.oppositeCocharacter u).ofConv f =
@@ -199,11 +203,11 @@ theorem apply_eq_one_of_mem_unipotent (hf : IsParabolicSemiInvariant l f) {A : T
   rw [h1] at this
   simpa using this
 
-end IsParabolicSemiInvariant
+end IsSeparatingParabolicSemiInvariant
 
-/-- The separation property in `IsParabolicSemiInvariant` for the matrix coefficient `g ↦ φ(g v)` of
-a weight vector `v` whose line has stabilizer `P(λ)`, over an algebraically closed field over which
-`P(λ)` contains a Borel subgroup. -/
+/-- The separation property in `IsSeparatingParabolicSemiInvariant` for the matrix coefficient
+`g ↦ φ(g v)` of a weight vector `v` whose line has stabilizer `P(λ)`, over an algebraically closed
+field over which `P(λ)` contains a Borel subgroup. -/
 private theorem eq_one_of_forall_mul_apply_matrixCoefficient_eq [Algebra.Smooth R H]
     (l : H →ₐc[R] LaurentPolynomial R) {V : Type u} [AddCommGroup V] [Module R V]
     [Comodule R H V] [Module.Finite R V] {v : V}
@@ -256,15 +260,15 @@ private theorem eq_one_of_forall_mul_apply_matrixCoefficient_eq [Algebra.Smooth 
   have hP : u ∈ parabolic k l := (hstab k u).mpr <| by
     rw [Submodule.baseChange_span, Set.image_singleton, TensorProduct.mk_apply,
       Submodule.map_span, Set.image_singleton, key]
-  refine (disjoint_unipotent_parabolic_oppositeCocharacter l.oppositeCocharacter).le_bot ⟨hu, ?_⟩
-  simpa using hP
+  exact Subgroup.disjoint_def.mp
+    (disjoint_unipotent_parabolic_oppositeCocharacter l.oppositeCocharacter) hu (by simpa using hP)
 
-/-- **Matrix coefficients that are parabolic semi-invariants.** Let `V` be a finite representation
-of a smooth affine group `G`, let `λ` be a cocharacter such that `P(λ)` is a parabolic subgroup, and
-let `v ∈ V` be a vector of weight `n` such that `P(λ)` is the stabilizer of the line of `v`. If `φ`
-is a functional with `φ(v) = 1` and `πₙ` is the projection onto weight `n`, then the matrix
-coefficient `g ↦ φ(πₙ(g v))` is a parabolic semi-invariant for `λ`. -/
-theorem isParabolicSemiInvariant_matrixCoefficient [Algebra.Smooth R H]
+/-- **Matrix coefficients that are separating parabolic semi-invariants.** Let `V` be a finite
+representation of a smooth affine group `G`, let `λ` be a cocharacter such that `P(λ)` is a
+parabolic subgroup, and let `v ∈ V` be a vector of weight `n` such that `P(λ)` is the stabilizer of
+the line of `v`. If `φ` is a functional with `φ(v) = 1` and `πₙ` is the projection onto weight `n`,
+then the matrix coefficient `g ↦ φ(πₙ(g v))` is a separating parabolic semi-invariant for `λ`. -/
+theorem isSeparatingParabolicSemiInvariant_matrixCoefficient [Algebra.Smooth R H]
     {l : H →ₐc[R] LaurentPolynomial R}
     (hl : HopfIdeal.IsParabolicOver R (.of R H) (parabolicDefiningHopfIdeal l))
     {V : Type u} [AddCommGroup V] [Module R V] [Comodule R H V] [Module.Finite R V] {v : V}
@@ -272,7 +276,7 @@ theorem isParabolicSemiInvariant_matrixCoefficient [Algebra.Smooth R H]
       p ∈ parabolic A l ↔ ((R ∙ v).baseChange A).map (Comodule.endOfPoint V p.ofConv) =
         (R ∙ v).baseChange A)
     {n : ℤ} (hv : v ∈ l.cocharacterWeightSpace V n) {φ : Module.Dual R V} (hφ : φ v = 1) :
-    IsParabolicSemiInvariant l
+    IsSeparatingParabolicSemiInvariant l
       (Comodule.matrixCoefficient (C := H) (φ ∘ₗ l.cocharacterWeightProj V n) v) := by
   let ℓ : Module.Dual R V := φ ∘ₗ l.cocharacterWeightProj V n
   have hℓ : ℓ v = 1 := by simp [ℓ, l.cocharacterWeightProj_of_mem hv, hφ]
@@ -298,13 +302,13 @@ theorem isParabolicSemiInvariant_matrixCoefficient [Algebra.Smooth R H]
     rw [baseChangeHopfIdeal_parabolicDefiningHopfIdeal] at hle
     exact eq_one_of_forall_mul_apply_matrixCoefficient_eq l hstab hv hℓ hB hle hu h
 
-/-- **Existence of parabolic semi-invariants.** Let `G` be a smooth affine group over a principal
-ideal domain and `λ` a cocharacter such that `P(λ)` is a parabolic subgroup. There is a parabolic
-semi-invariant function for `λ`. -/
-theorem exists_isParabolicSemiInvariant [IsDomain R] [IsPrincipalIdealRing R] [Algebra.Smooth R H]
-    (l : H →ₐc[R] LaurentPolynomial R)
+/-- **Existence of separating parabolic semi-invariants.** Let `G` be a smooth affine group over a
+principal ideal domain and `λ` a cocharacter such that `P(λ)` is a parabolic subgroup. There is a
+separating parabolic semi-invariant function for `λ`. -/
+theorem exists_isSeparatingParabolicSemiInvariant [IsDomain R] [IsPrincipalIdealRing R]
+    [Algebra.Smooth R H] (l : H →ₐc[R] LaurentPolynomial R)
     (hl : HopfIdeal.IsParabolicOver R (.of R H) (parabolicDefiningHopfIdeal l)) :
-    ∃ f : H, IsParabolicSemiInvariant l f := by
+    ∃ f : H, IsSeparatingParabolicSemiInvariant l f := by
   have := Algebra.FiniteType.isNoetherianRing R H
   have : Module.Flat R H := inferInstance
   have : Algebra.Smooth R (CommHopfAlgCat.quotient (.of R H) (parabolicDefiningHopfIdeal l)) :=
@@ -323,6 +327,6 @@ theorem exists_isParabolicSemiInvariant [IsDomain R] [IsPrincipalIdealRing R] [A
     ((hP _).mp (levi_le_parabolic (genericPoint_mem_levi (A := R) l))).le
   obtain ⟨φ, hφ⟩ := Module.isUnimodular_iff.mp hv
   obtain ⟨n, hvn⟩ := l.exists_mem_cocharacterWeightSpace_of_endOfPoint_genericPoint_eq hφ hcl
-  exact ⟨_, isParabolicSemiInvariant_matrixCoefficient hl (fun A _ _ p ↦ hP p) hvn hφ⟩
+  exact ⟨_, isSeparatingParabolicSemiInvariant_matrixCoefficient hl (fun A _ _ p ↦ hP p) hvn hφ⟩
 
 end TauCeti.Cocharacter

@@ -12,12 +12,12 @@ import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell.FieldPoints
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
 /-!
-# The stabilizer of a parabolic semi-invariant function
+# The stabilizer of a separating parabolic semi-invariant function
 
-Let `f` be a parabolic semi-invariant function for a cocharacter `λ` of a smooth affine group `G`,
-and let `k` be an algebraically closed field over which `G` is connected. If right translation by
-`q ∈ G(k)` multiplies `f` by a constant, then `q ∈ P(λ)`
-(`TauCeti.Cocharacter.IsParabolicSemiInvariant.mem_parabolic_of_forall_apply_mul_eq`).
+Let `f` be a separating parabolic semi-invariant function for a cocharacter `λ` of a smooth affine
+group `G`, and let `k` be an algebraically closed field over which `G` is connected. If right
+translation by `q ∈ G(k)` multiplies `f` by a constant, then `q ∈ P(λ)`
+(`TauCeti.Cocharacter.IsSeparatingParabolicSemiInvariant.mem_parabolic_of_forall_apply_mul_eq`).
 
 A generic point `y` of `G` and its translate `y q` both lie in the big cell, say `y = u₁ p₁` and
 `y q = u₂ p₂` with `uᵢ ∈ U(-λ)` and `pᵢ ∈ P(λ)`. The hypothesis says that `u₁⁻¹ u₂` multiplies `f`
@@ -36,17 +36,18 @@ open WithConv TauCeti TauCeti.Cocharacter TauCeti.HopfAlgebra
 
 universe u
 
-namespace TauCeti.Cocharacter.IsParabolicSemiInvariant
+namespace TauCeti.Cocharacter.IsSeparatingParabolicSemiInvariant
 
 variable {R : Type u} [CommRing R] {H : Type u} [CommRing H] [HopfAlgebra R H]
   {l : H →ₐc[R] LaurentPolynomial R} {f : H}
 
 /-- **The stabilizer of a semi-invariant function is the parabolic subgroup.** Let `f` be a
-parabolic semi-invariant function for the cocharacter `λ` of a smooth affine group `G`, connected
-over the algebraically closed field `k`. A point `q ∈ G(k)` such that right translation by `q`
-multiplies `f` by a constant `d` lies in `P(λ)(k)`. -/
+separating parabolic semi-invariant function for the cocharacter `λ` of a smooth affine group `G`,
+connected over the algebraically closed field `k`. A point `q ∈ G(k)` such that right translation by
+`q` multiplies `f` by a constant `d` lies in `P(λ)(k)`. -/
 theorem mem_parabolic_of_forall_apply_mul_eq [Algebra.Smooth R H]
-    (hf : IsParabolicSemiInvariant l f) {k : Type u} [Field k] [Algebra R k] [IsAlgClosed k]
+    (hf : IsSeparatingParabolicSemiInvariant l f) {k : Type u} [Field k] [Algebra R k]
+    [IsAlgClosed k]
     [ConnectedSpace (PrimeSpectrum (k ⊗[R] H))] {q : WithConv (H →ₐ[R] k)} (d : k)
     (h : ∀ x : WithConv (H →ₐ[R] k), (x * q).ofConv f = d * x.ofConv f) :
     q ∈ parabolic k l := by
@@ -87,4 +88,4 @@ theorem mem_parabolic_of_forall_apply_mul_eq [Algebra.Smooth R H]
   rw [this, h1, mul_one]
   exact mul_mem (inv_mem hp₁) hp₂
 
-end TauCeti.Cocharacter.IsParabolicSemiInvariant
+end TauCeti.Cocharacter.IsSeparatingParabolicSemiInvariant

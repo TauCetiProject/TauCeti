@@ -84,8 +84,10 @@ theorem baseChangePointsMulEquiv_comp_rightTranslationAlgHom {A : Type*} [CommSe
         (rightTranslationAlgHom (AlgHom.baseChangePointsMulEquiv (K := S) g))) =
       AlgHom.baseChangePointsMulEquiv (K := S)
         (x * AlgHom.mapValue (IsScalarTower.toAlgHom R S A) g) := by
-  rw [comp_rightTranslationAlgHom, map_mul, AlgHom.mapValue_baseChangePointsMulEquiv]
-  congr 3
+  have h : (Algebra.ofId S A).restrictScalars R = IsScalarTower.toAlgHom R S A := by
+    ext
+    simp
+  rw [comp_rightTranslationAlgHom, map_mul, AlgHom.mapValue_baseChangePointsMulEquiv, h]
 
 variable {S} in
 /-- The value `h(x g)`, for an `A`-valued point `x` and an `S`-valued point `g`, is the value at `x`

@@ -17,14 +17,15 @@ import Mathlib.RingTheory.UniqueFactorizationDomain.Multiplicity
 # The Iwasawa decomposition after a large extension of the base
 
 Let `R` be a noetherian domain with fraction field `K`, let `λ` be a cocharacter of a smooth affine
-group `G` over `R` with a parabolic semi-invariant function `f`, and let `g ∈ G(K)`. For a nonzero
-`ϖ ∈ R`, think of a uniformizer, the function `x ↦ f(x g)` is `c F` for a constant `c ∈ Kˣ` and a
-function `F` on `G` that is not divisible by `ϖ`.
+group `G` over `R` with a separating parabolic semi-invariant function `f`, and let `g ∈ G(K)`. For
+a nonzero `ϖ ∈ R`, think of a uniformizer, the function `x ↦ f(x g)` is `c F` for a constant
+`c ∈ Kˣ` and a function `F` on `G` that is not divisible by `ϖ`.
 
 Let `V` be a valuation ring over `R` with algebraically closed fraction field `L`, and let
 `x ∈ G(V)` be a generic point of `G` such that `F(x)` is a unit for all such `F`; in other words,
 `x` reduces to the generic point of the special fibre. Then `g = h p` with `h ∈ G(V)` and
-`p ∈ P(λ)(L)` (`TauCeti.Cocharacter.IsParabolicSemiInvariant.exists_mapValue_mul_eq_mapValue`).
+`p ∈ P(λ)(L)`
+(`TauCeti.Cocharacter.IsSeparatingParabolicSemiInvariant.exists_mapValue_mul_eq_mapValue`).
 
 Indeed, `x g` is a generic point, so it lies in the big cell, `x g = u p` with `u ∈ U(-λ)(L)` and
 `p ∈ P(λ)(L)`. For `y ∈ G(V)` the quotient `f(y u) = f(y x g) / f(x g) = F(y x) / F(x)` is integral.
@@ -42,7 +43,7 @@ open WithConv TauCeti TauCeti.Cocharacter TauCeti.HopfAlgebra
 
 universe u
 
-namespace TauCeti.Cocharacter.IsParabolicSemiInvariant
+namespace TauCeti.Cocharacter.IsSeparatingParabolicSemiInvariant
 
 variable {R : Type u} [CommRing R] {H : Type u} [CommRing H] {K : Type u} [Field K]
   [Algebra R K] [IsFractionRing R K]
@@ -51,7 +52,8 @@ variable {R : Type u} [CommRing R] {H : Type u} [CommRing H] {K : Type u} [Field
 /-- For `g ∈ G(K)`, the function `x ↦ f(x g)` is a nonzero constant times a function `F` on `G` that
 is not divisible by `ϖ`. -/
 private theorem exists_primitive_translate [IsDomain H] [IsNoetherianRing H]
-    (hf : IsParabolicSemiInvariant l f) {ϖ : R} (hϖ0 : ϖ ≠ 0) (hϖ : ¬ IsUnit (algebraMap R H ϖ))
+    (hf : IsSeparatingParabolicSemiInvariant l f) {ϖ : R} (hϖ0 : ϖ ≠ 0)
+    (hϖ : ¬ IsUnit (algebraMap R H ϖ))
     (g : WithConv (H →ₐ[R] K)) :
     ∃ F : H, ¬ algebraMap R H ϖ ∣ F ∧ ∃ c : K, c ≠ 0 ∧
       ∀ {A : Type u} [CommRing A] [Algebra R A] [Algebra K A] [IsScalarTower R K A]
@@ -96,7 +98,8 @@ values on the functions that are not divisible by `ϖ`. Every `g ∈ G(K)` is a 
 `TauCeti.Cocharacter.exists_mapValue_ofId_mul_eq` uses this property to find a rational point in the
 reduction of the coset `h P(λ)`. -/
 theorem exists_mapValue_mul_eq_mapValue [IsNoetherianRing R] [Algebra.Smooth R H]
-    (hf : IsParabolicSemiInvariant l f) {ϖ : R} (hϖ0 : ϖ ≠ 0) (hϖ : ¬ IsUnit (algebraMap R H ϖ))
+    (hf : IsSeparatingParabolicSemiInvariant l f) {ϖ : R} (hϖ0 : ϖ ≠ 0)
+    (hϖ : ¬ IsUnit (algebraMap R H ϖ))
     {x : WithConv (H →ₐ[R] V)} (hx : Function.Injective x.ofConv)
     (hxu : ∀ F, ¬ algebraMap R H ϖ ∣ F → IsUnit (x.ofConv F)) (g : WithConv (H →ₐ[R] K)) :
     ∃ h : WithConv (H →ₐ[R] V), ∃ p ∈ parabolic L l,
@@ -142,4 +145,4 @@ theorem exists_mapValue_mul_eq_mapValue [IsNoetherianRing R] [Algebra.Smooth R H
     rw [← this, map_mul ι, mul_comm, AlgHom.mapValue_apply ι (y * _), ofConv_toConv,
       AlgHom.comp_apply]
 
-end TauCeti.Cocharacter.IsParabolicSemiInvariant
+end TauCeti.Cocharacter.IsSeparatingParabolicSemiInvariant

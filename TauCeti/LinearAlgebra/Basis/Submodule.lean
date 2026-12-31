@@ -9,7 +9,6 @@ public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.LinearAlgebra.Basis.VectorSpace
 public import TauCeti.LinearAlgebra.Basis.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
-import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 import TauCeti.LinearAlgebra.LinearIndependent.Fin
 import TauCeti.LinearAlgebra.Span.Basic
 
@@ -23,9 +22,6 @@ to arbitrary subspaces. The basis is assembled from bases of the subspace and of
 Equivalently, in that basis the subspace is cut out by the vanishing of the remaining coordinates.
 Any finite-dimensional subspace of dimension `e` is also the range of a linear map from `kᵉ` with a
 linear left inverse, which gives linear coordinates on it.
-
-Over a commutative ring, a finite free submodule with finite free quotient is spanned by
-a subset of a `Fin n`-indexed basis (`Submodule.exists_basis_span_image_eq_of_free`).
 
 Two finite-dimensional subspaces admit bases sharing an initial basis of their intersection, whose
 combined complementary parts complete a basis of their sum. This gives compatible
@@ -41,26 +37,6 @@ public section
 open Submodule TauCeti
 
 namespace Submodule
-
-/-- A submodule `M` of `W` such that `M` and `W ⧸ M` are finite free is a coordinate summand for a
-basis of `W`; the number of basis vectors that span it is its rank. -/
-theorem exists_basis_span_image_eq_of_free {R W : Type*} [CommRing R]
-    [AddCommGroup W] [Module R W] (M : Submodule R W) [Module.Free R M] [Module.Finite R M]
-    [Module.Free R (W ⧸ M)] [Module.Finite R (W ⧸ M)] :
-    ∃ (n : ℕ) (b : Module.Basis (Fin n) R W) (s : Finset (Fin n)),
-      span R (b '' (s : Set (Fin n))) = M ∧ s.card = Module.finrank R M := by
-  rcases subsingleton_or_nontrivial R with _ | _
-  · have := Module.subsingleton R W
-    exact ⟨1, .ofRepr default, Finset.univ, Subsingleton.elim _ _, by simp⟩
-  let bM := Module.finBasis R M
-  let b := bM.sumQuot (Module.finBasis R (W ⧸ M))
-  let e := finSumFinEquiv (m := Module.finrank R M) (n := Module.finrank R (W ⧸ M))
-  let s := Finset.univ.map (Function.Embedding.inl.trans e.toEmbedding)
-  refine ⟨_, b.reindex e, s, ?_, by simp [s]⟩
-  have h : b.reindex e '' (s : Set _) = Set.range fun i ↦ (bM i : W) := by
-    ext x
-    simp [b, s]
-  rw [h, bM.span_range_coe]
 
 variable {k V : Type*} [DivisionRing k] [AddCommMonoid V] [Module k V]
 

@@ -34,13 +34,14 @@ orbits in projective space.
 * `TauCeti.HopfIdeal.endOfPoint_mapsTo_comapSubspace`: points of the closed subgroup preserve
   `comapSubspace I Φ` after scalar extension to a flat value algebra.
 * `TauCeti.HopfIdeal.endOfPoint_mapsTo_comapSubspace_of_flat_quotient`: points of a flat closed
-  subgroup preserve `comapSubspace I Φ` after scalar extension to any value algebra.
+  subgroup preserve `comapSubspace I Φ` after scalar extension to any value algebra
+  (`TauCeti.HopfIdeal.endOfPoint_mapsTo_definingSubspace_of_flat_quotient` for the defining
+  subspace).
 * `TauCeti.HopfIdeal.mem_quotientPointsSubgroup_iff_mapsTo_comapSubspace`: conversely, a point
-  preserving it lies in the closed subgroup, when the range of `Φ` contains generators of `I`.
+  preserving `comapSubspace I Φ` lies in the closed subgroup, when the range of `Φ` contains
+  generators of `I`.
 * `TauCeti.HopfIdeal.mem_quotientPointsSubgroup_iff_mapsTo_definingSubspace`: the case of a
   regular subcomodule `V` with `Φ` its inclusion, Chevalley's construction.
-* `TauCeti.HopfIdeal.endOfPoint_mapsTo_definingSubspace_of_flat_quotient`: points of a flat closed
-  subgroup preserve its defining subspace after scalar extension to any value algebra.
 * `TauCeti.HopfIdeal.exists_finite_subcomodule_stabilizer`: a closed subgroup with finitely
   generated defining ideal is the stabilizer of a subspace of a finite regular subcomodule.
 * `TauCeti.HopfIdeal.stabilizerHopfIdeal_comapSubspace`,
@@ -198,8 +199,7 @@ theorem endOfPoint_mapsTo_comapSubspace_of_flat_quotient
     rw [LinearMap.baseChange_tmul, Submodule.subtype_apply, TensorProduct.tmul_eq_smul_one_tmul,
       map_smul, CommHopfAlgCat.quotientPointsHom_apply, ofConv_toConv]
     refine Submodule.smul_mem _ a (h ▸ ⟨φ.ofConv.toLinearMap.rTensor _ t, ?_⟩)
-    exact (LinearMap.congr_fun (LinearMap.lTensor_comp_rTensor _ _ _) t).trans
-      (LinearMap.congr_fun (LinearMap.rTensor_comp_lTensor _ _ _) t).symm
+    exact (LinearMap.rTensor_baseChange φ.ofConv t _).symm
 
 /-- If the image of a comodule morphism `Φ` to the regular representation contains generators
 of the defining ideal, a point preserving the vectors that `Φ` sends into that ideal lies in the
@@ -297,6 +297,23 @@ theorem mem_quotientPointsSubgroup_iff_mapsTo_definingSubspace
   ⟨I.endOfPoint_mapsTo_definingSubspace V A g,
     I.mem_quotientPointsSubgroup_of_mapsTo_definingSubspace V hgen A g⟩
 
+/-- If the points of the subgroup preserve the scalar-extended defining subspace, the subgroup is
+its full stabilizer, with equality rather than just preservation. -/
+private theorem mem_quotientPointsSubgroup_iff_map_definingSubspace_eq_of_forall_mapsTo
+    (I : HopfIdeal k H) (V : Subcomodule k H H)
+    (hgen : I.toIdeal ≤ Ideal.span ((V : Set H) ∩ (I : Set H))) (A : CommAlgCat.{w} k)
+    (h : ∀ g ∈ CommHopfAlgCat.quotientPointsSubgroup H I A,
+      Set.MapsTo (Comodule.endOfPoint V g.ofConv)
+        ((I.definingSubspace V).baseChange A) ((I.definingSubspace V).baseChange A))
+    (g : HopfAlgebra.points (R := k) (H := H) A) :
+    g ∈ CommHopfAlgCat.quotientPointsSubgroup H I A ↔
+      ((I.definingSubspace V).baseChange A).map (Comodule.endOfPoint V g.ofConv) =
+        (I.definingSubspace V).baseChange A :=
+  ⟨fun hg ↦ Comodule.map_endOfPoint_eq_of_mapsTo V g g⁻¹ (mul_inv_cancel g) _ (h g hg)
+      (h g⁻¹ (inv_mem hg)),
+    fun hg ↦ I.mem_quotientPointsSubgroup_of_mapsTo_definingSubspace V hgen A g
+      fun _ hx ↦ hg ▸ Submodule.mem_map_of_mem hx⟩
+
 /-- The subgroup is the full stabilizer, with equality rather than just preservation of the
 scalar-extended subspace. -/
 theorem mem_quotientPointsSubgroup_iff_map_definingSubspace_eq
@@ -305,17 +322,21 @@ theorem mem_quotientPointsSubgroup_iff_map_definingSubspace_eq
     (A : CommAlgCat.{w} k) [Module.Flat k A] (g : HopfAlgebra.points (R := k) (H := H) A) :
     g ∈ CommHopfAlgCat.quotientPointsSubgroup H I A ↔
       ((I.definingSubspace V).baseChange A).map (Comodule.endOfPoint V g.ofConv) =
-        (I.definingSubspace V).baseChange A := by
-  constructor
-  · intro hg
-    exact Comodule.map_endOfPoint_eq_of_mapsTo V g g⁻¹ (mul_inv_cancel g) _
-      (I.endOfPoint_mapsTo_definingSubspace V A g hg)
-      (I.endOfPoint_mapsTo_definingSubspace V A g⁻¹ (inv_mem hg))
-  · intro hg
-    apply I.mem_quotientPointsSubgroup_of_mapsTo_definingSubspace V hgen A g
-    intro x hx
-    rw [← hg]
-    exact Submodule.mem_map_of_mem hx
+        (I.definingSubspace V).baseChange A :=
+  I.mem_quotientPointsSubgroup_iff_map_definingSubspace_eq_of_forall_mapsTo V hgen A
+    (I.endOfPoint_mapsTo_definingSubspace V A) g
+
+/-- A flat closed subgroup is the full stabilizer of its defining subspace over every value algebra,
+flat or not. -/
+theorem mem_quotientPointsSubgroup_iff_map_definingSubspace_eq_of_flat_quotient
+    (I : HopfIdeal k H) [Module.Flat k (CommHopfAlgCat.quotient H I)] (V : Subcomodule k H H)
+    (hgen : I.toIdeal ≤ Ideal.span ((V : Set H) ∩ (I : Set H)))
+    (A : CommAlgCat.{w} k) (g : HopfAlgebra.points (R := k) (H := H) A) :
+    g ∈ CommHopfAlgCat.quotientPointsSubgroup H I A ↔
+      ((I.definingSubspace V).baseChange A).map (Comodule.endOfPoint V g.ofConv) =
+        (I.definingSubspace V).baseChange A :=
+  I.mem_quotientPointsSubgroup_iff_map_definingSubspace_eq_of_forall_mapsTo V hgen A
+    (I.endOfPoint_mapsTo_definingSubspace_of_flat_quotient V A) g
 
 end Ring
 

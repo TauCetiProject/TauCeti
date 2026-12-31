@@ -90,9 +90,14 @@ theorem exists_algHom_coeff_eq_mul_pow [IsAlgClosed L] {R H : Type*} [CommRing R
       ∃ h, ∃ n > 0, (F h).coeff n = 1 := by
   classical
   let ψ : V[X] →ₐ[R] L[X] := mapAlgHom (IsScalarTower.toAlgHom R V L)
-  have hψ : Function.Injective ψ := map_injective _ (FaithfulSMul.algebraMap_injective V L)
-  have hψr (p : L[X]) : p ∈ Set.range ψ ↔ ∀ n, p.coeff n ∈ Set.range (algebraMap V L) :=
-    lifts_iff_coeff_lifts (f := algebraMap V L) p
+  have hψc : ⇑ψ = Polynomial.map (algebraMap V L) := by
+    ext1 p
+    simp [ψ]
+  have hψ : Function.Injective ψ := by
+    rw [hψc]
+    exact map_injective _ (FaithfulSMul.algebraMap_injective V L)
+  have hψr (p : L[X]) : p ∈ Set.range ψ ↔ ∀ n, p.coeff n ∈ Set.range (algebraMap V L) := by
+    rw [hψc, ← lifts_iff_set_range, lifts_iff_coeff_lifts]
   obtain ⟨S, hS⟩ := Algebra.FiniteType.out (R := R) (A := H)
   -- Integrality can be tested on the coefficients of finitely many generators.
   have hlift (E' : H →ₐ[R] L[X])

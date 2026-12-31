@@ -48,6 +48,9 @@ and about `U ∩ κ(p)` on `R / p`, as in arguments by induction on the height.
   embedded in `K` only when it is a field.
 * `ValuationSubring.IsCenteredAt.dominates_of_isLocalization`: a valuation subring centred at `p`
   dominates the localization at `p`.
+* `Ideal.exists_valuationSubring_algHom_isUnit_iff`: for a prime `P` of an `R`-algebra `H` lying
+  over the maximal ideal of `R`, a valuation subring dominating `R` that contains the image of `H`,
+  with the elements outside `P` as units.
 * `ValuationSubring.Dominates.comap_dominates_quotient`: if `W ∘ U` dominates `R` and `W` is
   centred at `p`, then `U ∩ κ(p)` dominates `R / p`.
 * `ValuationRing.exists_valuationSubring_residue_eq`: a local homomorphism from a valuation ring to
@@ -170,6 +173,33 @@ theorem IsCenteredAt.dominates_of_isLocalization {B : Type*} [CommRing B] [Algeb
     [IsScalarTower B S K] : A.Dominates S :=
   (IsLocalization.AtPrime.map_eq_maximalIdeal P S ▸
     h.map_of_isLocalization P.primeCompl disjoint_compl_left).dominates
+
+/-- **A dominating valuation with prescribed units.** Let `H` be an algebra over the local ring `R`,
+with a map to a field `L`, and let `P` be a prime of `H` that lies over the maximal ideal of `R` and
+contains the kernel of `H → L`. There is a valuation subring `V` of `L` that dominates `R` and
+contains the image of `H`, such that an element of `H` is a unit in `V` exactly when it is not in
+`P`. -/
+theorem _root_.Ideal.exists_valuationSubring_algHom_isUnit_iff {H L : Type*} [CommRing H]
+    [Algebra R H] [Field L] [Algebra H L] [Algebra R L] [IsScalarTower R H L] (P : Ideal H)
+    [P.IsPrime] [P.LiesOver (maximalIdeal R)] (hP : RingHom.ker (algebraMap H L) ≤ P) :
+    ∃ (V : ValuationSubring L) (_ : Algebra R V) (_ : IsScalarTower R V L)
+      (_ : IsLocalHom (algebraMap R V)) (x : H →ₐ[R] V),
+      (∀ h, (x h : L) = algebraMap H L h) ∧ ∀ h, IsUnit (x h) ↔ h ∉ P := by
+  obtain ⟨V, hV⟩ := P.exists_valuationSubring_isCenteredAt hP
+  have hVR : V.Dominates R := hV.under.dominates_iff.mpr (P.over_def (maximalIdeal R)).symm
+  let : Algebra R V :=
+    ((algebraMap R L).codRestrict V hVR.isCenteredAt.algebraMap_mem).toAlgebra
+  have hRV (r : R) : ((algebraMap R V r : V) : L) = algebraMap R L r := by
+    rw [RingHom.algebraMap_toAlgebra, RingHom.codRestrict_apply]
+  have : IsScalarTower R V L := .of_algebraMap_eq fun r ↦ (hRV r).symm
+  let x : H →ₐ[R] V :=
+    { (algebraMap H L).codRestrict V hV.algebraMap_mem with
+      commutes' r := Subtype.ext <| (IsScalarTower.algebraMap_apply R H L r).symm.trans
+        (hRV r).symm }
+  have hx (h : H) : (x h : L) = algebraMap H L h := RingHom.codRestrict_apply _ _ _ h
+  refine ⟨V, inferInstance, inferInstance, dominates_iff_isLocalHom.mp hVR, x, hx, fun h ↦ ?_⟩
+  rw [← hV.algebraMap_mem_nonunits_iff, ← hx, coe_mem_nonunits_iff, mem_maximalIdeal,
+    _root_.mem_nonunits_iff, not_not]
 
 /-- **Domination by a composite descends to the quotient** (Novacoski–Spivakovsky, Lemma 2.3):
 if the composite `W ∘ U` of a valuation subring `W` of `K` with a valuation subring `U` of its

@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.ExteriorAlgebra.Subspace
 public import TauCeti.LinearAlgebra.ExteriorPower.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import TauCeti.LinearAlgebra.Basis.Submodule
+import TauCeti.LinearAlgebra.ExtensionBasis
 
 /-!
 # The top exterior line of a subspace
