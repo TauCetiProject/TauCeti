@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.Pi.Bimodule
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.RightDual
-import TauCeti.Algebra.Group.Action.Basic
 import TauCeti.Algebra.GroupWithZero.Pi
 import TauCeti.Algebra.Group.Pi.Lemmas
 
@@ -34,6 +33,8 @@ noncomputable section
 
 open MulOpposite
 
+attribute [local instance low] Classical.decEq
+
 namespace TauCeti
 
 open scoped TauCeti.BimoduleRightDual
@@ -42,41 +43,6 @@ variable (k I : Type*)
 local notation "S" => I → k
 local notation "K" => (fun _ : I ↦ k)
 local notation "ε" => (fun i : I ↦ (Pi.single i (1 : k) : I → k))
-
-/-- Classical equality for the vertex coordinates. -/
-local instance vertexComponentsDecidableEq : DecidableEq I := Classical.decEq I
-
-namespace PiBimodule
-
-/-- Ground scalars act through the right vertex action, so they commute with the left action. -/
-scoped instance (priority := 100) leftSMulCommClass [Monoid k] (M : Type*) [SMul k M]
-    [SMul (I → k) M] [MulAction (I → k)ᵐᵒᵖ M] [IsScalarTower k (I → k)ᵐᵒᵖ M]
-    [SMulCommClass (I → k) (I → k)ᵐᵒᵖ M] : SMulCommClass S k M :=
-  smulCommClass_of_isScalarTower Sᵐᵒᵖ
-
-/-- For the opposite vertex algebra, left multiplication by a ground scalar on
-coefficients commutes with the right vertex action. -/
-scoped instance (priority := 100) rightSMulCommClass [Monoid k] (M : Type*) [SMul k M]
-    [MulAction (I → k)ᵐᵒᵖ M] [IsScalarTower k (I → k)ᵐᵒᵖ M] : SMulCommClass Sᵐᵒᵖ k M where
-  smul_comm s c x := by
-    rw [← smul_one_smul Sᵐᵒᵖ c x, ← mul_smul, mul_smul_one, smul_assoc]
-
-variable [Semiring k] (M : Type*) [AddCommMonoid M] [Module k M]
-  [Module (I → k) M] [Module (I → k)ᵐᵒᵖ M] [SMulCommClass (I → k) (I → k)ᵐᵒᵖ M]
-
-/-- The right action on the compressed vector uses only its source coordinate. -/
-theorem projectVertex_op_smul_of_isScalarTower [IsScalarTower k (I → k)ᵐᵒᵖ M]
-    (i j : I) (s : Sᵐᵒᵖ) (x : M) :
-    projectVertex K k M i j (s • x) = s.unop j • projectVertex K k M i j x := by
-  apply Subtype.ext
-  rw [Submodule.coe_smul, coe_projectVertex, coe_projectVertex]
-  rw [← mul_smul, ← smul_comm (ε i) (s.unop j), ← smul_assoc (s.unop j) (op (ε j)) x]
-  congr 1
-  apply congrArg (· • x)
-  apply unop_injective
-  rw [unop_mul, unop_smul, unop_op, Pi.smul_single_one, ← Pi.single_mul_right, mul_one]
-
-end PiBimodule
 
 section Dual
 
@@ -94,12 +60,10 @@ local notation "D" => BimoduleRightDual S M
 
 private def fromVertexDual (i j : I) (h : Module.Dual k (vertexComponent K k M i j)) : D where
   toFun x := Pi.single (M := fun _ : I ↦ k) j (h (projectVertex K k M i j x))
-  map_add' x y := by ext l; by_cases hl : l = j <;> simp [hl]
+  map_add' x y := by simp [Pi.single_add]
   map_smul' a x := by
-    ext l
-    simp only [projectVertex_op_smul_of_isScalarTower, map_smul, RingHom.id_apply,
-      MulOpposite.smul_eq_mul_unop, Pi.mul_apply, smul_eq_mul]
-    by_cases hl : l = j <;> simp [hl, mul_comm]
+    simp [projectVertex_op_smul_of_isScalarTower, MulOpposite.smul_eq_mul_unop,
+      ← Pi.single_mul_left, smul_eq_mul, mul_comm]
 
 private theorem fromVertexDual_mem (i j : I) (h : Module.Dual k (vertexComponent K k M i j)) :
     fromVertexDual k I M i j h ∈ vertexComponent K k D j i := by
@@ -107,8 +71,7 @@ private theorem fromVertexDual_mem (i j : I) (h : Module.Dual k (vertexComponent
   constructor
   · apply LinearMap.ext
     intro x
-    ext l
-    by_cases hl : l = j <;> simp [fromVertexDual, LinearMap.smul_apply, hl]
+    simp [fromVertexDual, LinearMap.smul_apply, ← Pi.single_mul]
   · apply LinearMap.ext
     intro x
     rw [op_smul_apply]
@@ -133,17 +96,11 @@ def vertexDualEquiv (i j : I) :
     have hval := LinearMap.congr_fun hf.1 x
     have harg (y : M) : f.val (ε i • y) = f.val y :=
       (op_smul_apply S M (ε i) f.val y).symm.trans (LinearMap.congr_fun hf.2 y)
-    ext l
     simp only [fromVertexDual, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.comp_apply,
       LinearMap.proj_apply, LinearMap.restrictScalars_apply, Submodule.coe_subtype,
-      coe_projectVertex]
-    rw [harg, map_smul]
-    have hh := congrFun hval l
-    simp only [LinearMap.smul_apply, smul_eq_mul, Pi.mul_apply] at hh
-    by_cases hl : l = j
-    · subst l
-      simp [MulOpposite.smul_eq_mul_unop]
-    · simpa [hl] using hh
+      coe_projectVertex, harg, map_smul, MulOpposite.smul_eq_mul_unop, Pi.mul_apply,
+      unop_op, Pi.single_eq_same, mul_one]
+    simpa only [LinearMap.smul_apply, smul_eq_mul, ← Pi.single_mul_left, one_mul] using hval
   right_inv h := by
     apply LinearMap.ext
     intro x
@@ -160,10 +117,10 @@ theorem vertexDualEquiv_apply (i j : I) (f : vertexComponent K k D j i)
 
 /-- The inverse component equivalence extends a scalar form by endpoint compression,
 with its value supported at the original source vertex. -/
-@[simp] theorem vertexDualEquiv_symm_apply [decEq : DecidableEq I] (i j : I)
+@[simp] theorem vertexDualEquiv_symm_apply [DecidableEq I] (i j : I)
     (h : Module.Dual k (vertexComponent K k M i j)) (x : M) :
     ((vertexDualEquiv k I M i j).symm h).val x =
-      @Pi.single I (fun _ ↦ k) _ decEq j (h (projectVertex K k M i j x)) := by
+      Pi.single j (h (projectVertex K k M i j x)) := by
   simp only [Pi.single_decidableEq]
   rfl
 
