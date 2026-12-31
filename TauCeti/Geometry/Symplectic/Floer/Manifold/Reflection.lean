@@ -88,6 +88,8 @@ The reflected data are stated through the pointwise hypotheses `K∨_s w x = -K_
   `TauCeti.SmoothTwoForm.setIntegral_floerEnergyDensity_comp_neg_univ_prod_Ico`: the same for the
   Bochner integral over the strip `ℝ × [0, 1)`, in which the energy bounds of compactness are
   stated.
+* `TauCeti.SmoothTwoForm.tendsto_tangentBundle_mfderiv_atBot_of_comp_neg`: convergence of the
+  derivatives at a negative end follows from that of the reflected map at its positive end.
 
 ## References
 
@@ -271,6 +273,41 @@ theorem setIntegral_floerEnergyDensity_comp_neg_univ_prod_Ico (ω : SmoothTwoFor
   rw [floerEnergyDensity_comp_neg_eq_comp_neg_add ω u hs ht hu hKs hKt]
   conv_lhs => rw [← hpre]
   exact (hg.setIntegral_preimage_emb hemb _ _).trans (setIntegral_congr_set hae)
+
+open Filter Topology in
+/-- **The derivatives at a negative end, from the reflected end.** Let `v(s, t) = u(-s, -t)` be the
+reflection of a map `u`. If the derivatives of `v` converge, as `s → ∞`, to those of the stationary
+cylinder over the reversed loop `t ↦ x(-t)` for the reflected Hamiltonian `-F(-t)`, then those of
+`u` converge, as `s → -∞`, to those of the stationary cylinder over `x` for `F`. So the convergence
+at the positive end of a Floer half-cylinder
+(`TauCeti.SmoothTwoForm.IsNondegenerate.tendsto_tangentBundle_mfderiv_atTop_of_floer`), applied to
+the reflection, gives that at a negative end. -/
+theorem tendsto_tangentBundle_mfderiv_atBot_of_comp_neg {ω : SmoothTwoForm I M} {F : ℝ → M → ℝ}
+    {u : ℝ × ℝ → M} {x : ℝ → M}
+    (h : ∀ (t : ℝ) (w : ℝ × ℝ), Tendsto
+      (fun z ↦ (⟨u (-z), mfderiv 𝓘(ℝ, ℝ × ℝ) I (fun z ↦ u (-z)) z w⟩ : TangentBundle I M))
+        (atTop ×ˢ 𝓝 t)
+        (𝓝 ⟨x (-t), w.2 • ω.hamiltonianVectorField (fun y ↦ -F (-t) y) (x (-t))⟩))
+    (t : ℝ) (w : ℝ × ℝ) :
+    Tendsto (fun z ↦ (⟨u z, mfderiv 𝓘(ℝ, ℝ × ℝ) I u z w⟩ : TangentBundle I M))
+      (atBot ×ˢ 𝓝 t) (𝓝 ⟨x t, w.2 • ω.hamiltonianVectorField (F t) (x t)⟩) := by
+  have h := (h (-t) (-w)).comp (tendsto_neg_atBot_atTop.prodMap (continuous_neg.tendsto t))
+  have hlim : (⟨x (- -t), (-w).2 • ω.hamiltonianVectorField (fun y ↦ -F (- -t) y) (x (- -t))⟩ :
+      TangentBundle I M) = ⟨x t, w.2 • ω.hamiltonianVectorField (F t) (x t)⟩ := by
+    rw [neg_neg]
+    have hX : ω.hamiltonianVectorField (fun y ↦ -F t y) (x t) =
+        -ω.hamiltonianVectorField (F t) (x t) := hamiltonianVectorField_neg (f := F t) _
+    rw [hX, Prod.snd_neg, neg_smul_neg]
+  rw [hlim] at h
+  refine h.congr fun z ↦ ?_
+  -- The derivative of the reflected map at `-z` on `-w` is that of `u` at `z` on `w`.
+  have hz (y : ℝ × ℝ) : (⟨u (-y), mfderiv 𝓘(ℝ, ℝ × ℝ) I (fun z ↦ u (-z)) y (-w)⟩ :
+      TangentBundle I M) = ⟨u (-y), mfderiv 𝓘(ℝ, ℝ × ℝ) I u (-y) w⟩ := by
+    refine congrArg (Bundle.TotalSpace.mk _) ?_
+    rw [mfderiv_comp_neg]
+    exact neg_eq_iff_eq_neg.2 (map_neg (mfderiv 𝓘(ℝ, ℝ × ℝ) I u (-y)) w)
+  refine (hz (-z)).trans ?_
+  rw [neg_neg]
 
 /-! ### Point reflections with an arbitrary centre -/
 
