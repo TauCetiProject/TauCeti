@@ -52,6 +52,8 @@ component of `y`, and the weighted average over the first step from `y` is the b
   a probability measure when the capacity is positive.
 * `TauCeti.ElectricalNetwork.capacity_eq_sum_cond_mul_of_harmonicAt`: the capacity is the current
   that a potential equal to `1` on `A`, to `0` on `B` and harmonic elsewhere sends out of `A`.
+* `TauCeti.ElectricalNetwork.capacity_singleton_union_of_forall_mem_support`: the capacities from a
+  cut vertex `x` to sets on two different sides of it add up.
 * `TauCeti.ElectricalNetwork.capacity_eq_dirichletEnergy`: the capacity is the Dirichlet energy of
   the equilibrium potential.
 * `TauCeti.ElectricalNetwork.capacity_comm` and
@@ -158,6 +160,57 @@ theorem capacity_eq_sum_cond_mul_of_harmonicAt {f : V → ℝ}
     ⟨x, Or.inl (mem_coe.2 hx), (N.reachable_of_cond_pos hc).symm⟩
     ((eqOn_hitBefore (fun v hv _ => hfA v hv) hfB).mono Set.inter_subset_left)
     (fun v _ hv => hf v hv) fun v _ hv => harmonicAt_hitBefore_of_notMem_union hv]
+
+/-- **Conductances in parallel at a cut vertex.** If every walk from a vertex of `A` to a vertex of
+`B` passes through `x`, and `x` lies in neither set, then
+`cap({x}, A ∪ B) = cap({x}, A) + cap({x}, B)`. No connectivity is assumed. -/
+theorem capacity_singleton_union_of_forall_mem_support [DecidableEq V] (hxA : x ∉ A) (hxB : x ∉ B)
+    (h : ∀ a ∈ A, ∀ b ∈ B, ∀ p : N.graph.Walk a b, x ∈ p.support) :
+    N.capacity {x} (A ∪ B) = N.capacity {x} A + N.capacity {x} B := by
+  classical
+  -- `S` is the side of `A`: the vertices reached from `A` without meeting `x`.
+  let S : Set V := {v | ∃ a ∈ A, ∃ p : N.graph.Walk a v, x ∉ p.support}
+  have hxS : x ∉ S := fun ⟨_, _, p, hp⟩ => hp p.end_mem_support
+  have hAS : ∀ a ∈ A, a ∈ S := fun a ha =>
+    ⟨a, ha, .nil, by simpa using (ne_of_mem_of_not_mem ha hxA).symm⟩
+  have hS : ∀ u ∈ S, ∀ v ∉ S, v ≠ x → N.cond u v = 0 := by
+    rintro u ⟨a, ha, p, hp⟩ v hv hvx
+    refine N.cond_eq_zero_of_not_adj (fun huv => hv (huv ▸ ⟨a, ha, p, hp⟩)) fun hadj => hv ?_
+    exact ⟨a, ha, p.concat hadj, by simp [SimpleGraph.Walk.support_concat, hp, hvx.symm]⟩
+  -- `T` is the rest of the network without `x`, which contains `B`.
+  let T : Set V := {v | v ∉ S ∧ v ≠ x}
+  have hxT : x ∉ T := fun hx => hx.2 rfl
+  have hBT : ∀ b ∈ B, b ∈ T := fun b hb =>
+    ⟨fun ⟨a, ha, p, hp⟩ => hp (h a ha b hb p), ne_of_mem_of_not_mem hb hxB⟩
+  have hT : ∀ u ∈ T, ∀ v ∉ T, v ≠ x → N.cond u v = 0 := fun u hu v hv hvx => by
+    rw [N.symm, hS v (by_contra fun hvS => hv ⟨hvS, hvx⟩) u hu.1 hu.2]
+  let f (v : V) : ℝ := if v ∈ S then N.hitBefore {x} A v else 1
+  let g (v : V) : ℝ := if v ∈ T then N.hitBefore {x} B v else 1
+  have hf {v : V} (hv : v ∉ (({x} : Finset V) ∪ A : Set V)) : N.HarmonicAt f v := by
+    rw [Set.mem_union, not_or, coe_singleton] at hv
+    exact harmonicAt_ite_hitBefore (fun u hu => hAS u hu.2) hS hv.1 hv.2
+  have hg {v : V} (hv : v ∉ (({x} : Finset V) ∪ B : Set V)) : N.HarmonicAt g v := by
+    rw [Set.mem_union, not_or, coe_singleton] at hv
+    exact harmonicAt_ite_hitBefore (fun u hu => hBT u hu.2) hT hv.1 hv.2
+  have hfA : ∀ v ∈ A, f v = 0 := fun v hv => by simp [f, hAS v hv, hv]
+  have hgB : ∀ v ∈ B, g v = 0 := fun v hv => by simp [g, hBT v hv, hv]
+  have hfx : f x = 1 := ite_eq_right hxS
+  have hgx : g x = 1 := ite_eq_right hxT
+  -- `f + g - 1` is `1` at `x`, vanishes on `A ∪ B` and is harmonic elsewhere.
+  rw [capacity_eq_sum_cond_mul_of_harmonicAt (f := fun v => (f + g) v + -1), sum_singleton,
+    capacity_eq_sum_cond_mul_of_harmonicAt (f := f) (by simpa using hfx) hfA fun v => hf,
+    capacity_eq_sum_cond_mul_of_harmonicAt (f := g) (by simpa using hgx) hgB fun v => hg,
+    sum_singleton, sum_singleton, ← sum_add_distrib]
+  · exact sum_congr rfl fun v _ => by simp only [Pi.add_apply]; ring
+  · simp [hfx, hgx]
+  · intro v hv
+    rcases mem_union.1 hv with hv | hv
+    · simp [hfA v hv, g, T, hAS v hv]
+    · simp [hgB v hv, f, (hBT v hv).1]
+  · intro v hv
+    simp only [coe_union, Set.mem_union, not_or] at hv
+    rw [harmonicAt_add_const_iff]
+    exact (hf (by simp_all)).add (hg (by simp_all))
 
 open Matrix in
 /-- Outside `B`, the Laplacian of the equilibrium potential `P_·(τ_x < τ_B)` is `cap({x}, B)` at
