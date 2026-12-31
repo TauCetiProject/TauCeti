@@ -79,8 +79,7 @@ public theorem preBlochInvSymbol_two_notMem_exteriorBlochGroup_rat :
   have hv : padicValRat 2 2 = 1 := by simpa using padicValRat.self (p := 2) one_lt_two
   norm_num [s, v, hu, hv] at h2
 
-/-- The inversion symbol at two has nonzero exterior boundary. Its second summand
-has diagonal boundary, so the first summand already has nonzero exterior boundary. -/
+/-- Over `ℚ` the pre-Bloch symbol `[2]` has nonzero exterior boundary. -/
 public theorem preBlochSymbol_two_notMem_exteriorBlochGroup_rat :
     preBlochSymbol (2 : ℚ) ∉ exteriorBlochGroup ℚ := by
   intro h

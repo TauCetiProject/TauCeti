@@ -158,8 +158,9 @@ theorem Valid.sub (hc : c.Valid z) (hd : d.Valid w) : (c - d).Valid (z - w) := b
 theorem Valid.zsmul (hc : c.Valid z) (n : ℤ) : (n • c).Valid (n • z) := by
   rw [valid_iff, map_zsmul, valid_iff.mp hc]
 
-/-- Subtracting the reflected pair certifies equality of two representatives of the
-universal class. -/
+/-- For an admissible pair `(x, y)`, subtracting the reflected five-term relation certifies
+`[x] + [1 - x] = [y] + [1 - y]` in the pre-Bloch group. Over a field, both sums represent
+the universal class. -/
 theorem valid_reflection {x y : A} (h : IsFiveTermAdmissible x y) :
     Valid (A := A) (Finsupp.single ⟨(x, y), h⟩ 1 - Finsupp.single ⟨(1 - y, 1 - x), h.one_sub⟩ 1,
       0) (preBlochRawSymbol x + preBlochRawSymbol (1 - x) -
