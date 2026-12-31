@@ -871,6 +871,17 @@ theorem MeasureTheory.Filtration.measurable_fst_predictable {ι Ω : Type*} {m :
   simpa only [Set.prod_univ] using
     measurableSet_predictable_Ioi_prod (𝓕 := ℱ) (i := t) MeasurableSet.univ
 
+/-- A strongly predictable process, set to zero outside a measurable set of times, is strongly
+predictable. -/
+theorem MeasureTheory.IsStronglyPredictable.indicator_of_measurableSet {ι Ω E : Type*}
+    {m : MeasurableSpace Ω} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
+    [SecondCountableTopology ι] [MeasurableSpace ι] [BorelSpace ι] [TopologicalSpace E] [Zero E]
+    {ℱ : Filtration ι m} {H : ι → Ω → E} (hH : IsStronglyPredictable ℱ H) {S : Set ι}
+    (hS : MeasurableSet S) : IsStronglyPredictable ℱ (S.indicator H) := by
+  convert hH.indicator (ℱ.measurable_fst_predictable hS) using 1
+  ext t ω
+  by_cases ht : t ∈ S <;> simp [Function.curry, ht]
+
 /-- A predictably measurable function, extended by zero outside a measurable set of times,
 defines a strongly predictable process. In particular, the time predicate can impose a
 deterministic maturity cutoff without any continuity assumption at maturity. -/

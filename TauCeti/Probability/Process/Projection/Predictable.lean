@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Process.Predictable.Time
-public import TauCeti.Probability.Process.Projection.Basic
+public import TauCeti.Probability.Process.Projection.Optional
 import TauCeti.Probability.Process.Projection.Uniqueness
 import TauCeti.Probability.Process.SectionTheorem.Predictable
 import TauCeti.Probability.Process.StoppedValue.Basic
@@ -50,6 +50,8 @@ thus the process `E[X_0 | 𝓕_0]`, `E[X_{n+1} | 𝓕_n]`.
   uniqueness and monotonicity of the predictable projection up to indistinguishability, for an
   s-finite measure. Monotonicity requires the stopped values of both processes, set to zero where
   the time is infinite, to be integrable at every predictable time.
+* `MeasureTheory.IsOptionalProjection.isPredictableProjection_iff`: a process and its optional
+  projection have the same predictable projections.
 * `MeasureTheory.IsPredictableProjection.ae_eq_condExp`,
   `MeasureTheory.IsPredictableProjection.ae_eq_condExp_of_covBy`: the predictable projection at a
   deterministic time, and at a time which covers another one.
@@ -161,6 +163,28 @@ theorem ae_eq_condExp [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [Orde
     [FirstCountableTopology ι] {𝓕 : Filtration ι mΩ} (h : IsPredictableProjection 𝓕 P X Y) (t : ι) :
     Y t =ᵐ[P] P[X t | 𝓕.leftMeasurableSpace fun _ ↦ t] := by
   simpa using h.indicator_stoppedValue_ae_eq _ (IsPredictableTime.const 𝓕 t)
+
+/-! ### Optional and predictable projections -/
+
+/-- Let `Z` be an optional projection of `X`, for a measure which is σ-finite on `𝓕_⊥`, for instance
+finite. Then the predictable projections of `Z` are those of `X`. -/
+theorem _root_.MeasureTheory.IsOptionalProjection.isPredictableProjection_iff [CompleteSpace E]
+    [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] {𝓕 : Filtration ι mΩ}
+    [SigmaFinite (P.trim (𝓕.le ⊥))] {Z : ι → Ω → E} (hZ : IsOptionalProjection 𝓕 P X Z) :
+    IsPredictableProjection 𝓕 P Z Y ↔ IsPredictableProjection 𝓕 P X Y := by
+  have key (τ : Ω → WithTop ι) (hτ : IsPredictableTime 𝓕 τ) :
+      P[{ω | τ ω ≠ ⊤}.indicator (stoppedValue Z τ) | 𝓕.leftMeasurableSpace τ] =ᵐ[P]
+        P[{ω | τ ω ≠ ⊤}.indicator (stoppedValue X τ) | 𝓕.leftMeasurableSpace τ] := by
+    have hle := hτ.isStoppingTime.measurableSpace_le
+    have hlt := hτ.isStoppingTime.leftMeasurableSpace_le
+    have : SigmaFinite (P.trim hle) :=
+      sigmaFiniteTrim_mono hle ((𝓕.bot_le_leftMeasurableSpace τ).trans hlt)
+    exact (condExp_congr_ae (hZ.indicator_stoppedValue_ae_eq τ hτ.isStoppingTime)).trans
+      (condExp_condExp_of_le hlt hle)
+  exact ⟨fun h ↦ ⟨h.stronglyMeasurable, fun τ hτ ↦
+      (h.indicator_stoppedValue_ae_eq τ hτ).trans (key τ hτ)⟩,
+    fun h ↦ ⟨h.stronglyMeasurable, fun τ hτ ↦
+      (h.indicator_stoppedValue_ae_eq τ hτ).trans (key τ hτ).symm⟩⟩
 
 /-! ### Uniqueness and monotonicity -/
 

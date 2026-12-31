@@ -98,6 +98,12 @@ theorem bot_le_leftMeasurableSpace (𝓕 : Filtration ι m) (τ : Ω → WithTop
     𝓕 ⊥ ≤ 𝓕.leftMeasurableSpace τ :=
   (leftMeasurableSpace_le_iff.1 le_rfl).1
 
+/-- The strict past of a random time grows with the filtration. -/
+theorem leftMeasurableSpace_mono_filtration {𝓖 : Filtration ι m} (h : 𝓕 ≤ 𝓖)
+    (τ : Ω → WithTop ι) : 𝓕.leftMeasurableSpace τ ≤ 𝓖.leftMeasurableSpace τ :=
+  leftMeasurableSpace_le_iff.2 ⟨(h ⊥).trans (𝓖.bot_le_leftMeasurableSpace τ), fun t _ hA ↦
+    (leftMeasurableSpace_le_iff.1 le_rfl).2 t _ (h t _ hA)⟩
+
 /-- An event known at time `t` belongs to the strict past of `τ` once restricted to `{t < τ}`. -/
 theorem measurableSet_leftMeasurableSpace_inter_const_lt {t : ι} (hA : MeasurableSet[𝓕 t] A) :
     MeasurableSet[𝓕.leftMeasurableSpace τ] (A ∩ {ω | t < τ ω}) :=
@@ -277,6 +283,18 @@ theorem Filtration.measurable_leftMeasurableSpace (𝓕 : Filtration ι m) (τ :
   cases x with
   | top => simp
   | coe t => exact 𝓕.measurableSet_leftMeasurableSpace_const_lt τ t
+
+/-- The value of a strongly predictable process at a random time `τ`, on `{τ ≤ t}`, is strongly
+measurable for the strict past of `τ`. -/
+theorem IsStronglyPredictable.stronglyMeasurable_indicator_Iic_stoppedValue_left {E : Type*}
+    [TopologicalSpace E] [Zero E] {X : ι → Ω → E} (hX : IsStronglyPredictable 𝓕 X)
+    (τ : Ω → WithTop ι) (t : ι) :
+    StronglyMeasurable[𝓕.leftMeasurableSpace τ] ({ω | τ ω ≤ t}.indicator (stoppedValue X τ)) := by
+  have hsub : {ω | τ ω ≤ t} ⊆ {ω | τ ω ≠ ⊤} := fun ω hω ↦
+    (lt_of_le_of_lt hω (WithTop.coe_lt_top t)).ne
+  rw [← inter_eq_left.2 hsub, ← indicator_indicator]
+  exact (hX.stronglyMeasurable_indicator_stoppedValue_left τ).indicator
+    (𝓕.measurable_leftMeasurableSpace τ measurableSet_Iic)
 
 /-- For a stopping time `σ`, an event `A` known at `σ` and any random time `τ`, the event
 `A ∩ {σ < τ}` belongs to the strict past of `τ`. -/

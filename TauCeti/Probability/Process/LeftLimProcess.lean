@@ -10,6 +10,7 @@ public import Mathlib.Probability.Process.Predictable
 public import Mathlib.Probability.Process.Stopping
 public import Mathlib.Topology.Order.Cadlag
 public import TauCeti.Topology.Order.Announces
+public import TauCeti.Topology.Order.HasNoJumps
 import Mathlib.Topology.Order.AtTopBotIxx
 import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Probability.Process.Progressive
@@ -60,6 +61,8 @@ finitely many jumps of norm larger than a given `c > 0`.
   strongly adapted process whose paths have left limits is predictable.
 * `MeasureTheory.StronglyAdapted.isStronglyProgressive_jump`: the jumps of a strongly adapted càdlàg
   process form a strongly progressive process.
+* `IsCadlag.hasNoJumps_iff_leftLimProcess_eq`: a càdlàg path has no jumps
+  (`TauCeti.HasNoJumps`) if and only if it is equal to its left-limit process.
 * `IsCadlag.finite_setOf_lt_norm_jump`: up to any time, a càdlàg path has only finitely many jumps
   of norm larger than `c > 0`.
 
@@ -354,6 +357,21 @@ theorem _root_.IsCadlag.finite_setOf_lt_norm_jump {ι Ω E : Type*}
     (t : ι) : ({s | c < ‖X s ω - leftLimProcess X s ω‖} ∩ Iic t).Finite := by
   simpa only [dist_eq_norm_sub'] using hX.finite_setOf_dist_gt_of_tendsto_coe_Iio
     (fun s ↦ tendsto_coe_Iio_leftLimProcess (hX.tendsto_nhdsLT s)) hc t
+
+/-- A càdlàg path has no jumps if and only if it is equal to its left-limit process at every
+time. -/
+theorem _root_.IsCadlag.hasNoJumps_iff_leftLimProcess_eq [TopologicalSpace ι] [OrderTopology ι]
+    [TopologicalSpace E] [T2Space E] {X : ι → Ω → E} {ω : Ω} (hX : IsCadlag (X · ω)) :
+    TauCeti.HasNoJumps (X · ω) ↔ ∀ t, X t ω = leftLimProcess X t ω := by
+  rw [hX.hasNoJumps_iff]
+  refine forall_congr' fun t ↦ ?_
+  by_cases hcov : ∃ s, s ⋖ t
+  · obtain ⟨s, hs⟩ := hcov
+    rw [leftLimProcess_of_covBy hs,
+      leftLim_eq_of_eq_bot _ (nhdsLT_eq_bot_iff.2 (.inr ⟨s, hs⟩))]
+    exact ⟨fun h ↦ h.2 s hs, fun h ↦ ⟨rfl, fun r hr ↦ hr.unique_left hs ▸ h⟩⟩
+  · rw [leftLimProcess_of_not_covBy (not_exists.1 hcov), eq_comm]
+    exact and_iff_left fun s hs ↦ absurd ⟨s, hs⟩ hcov
 
 /-- The jumps `X t - X₋ t` of a strongly adapted càdlàg process form a strongly progressive
 process. -/

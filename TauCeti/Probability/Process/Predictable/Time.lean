@@ -91,6 +91,12 @@ theorem measurableSet_predictable_le (hτ : IsPredictableTime 𝓕 τ) :
     MeasurableSet[𝓕.predictable] {p : ι × Ω | τ p.2 ≤ p.1} :=
   isPredictableTime_iff.1 hτ
 
+/-- A random time which is predictable for a filtration is predictable for every larger
+filtration. -/
+theorem mono_filtration {𝓖 : Filtration ι m} (hτ : IsPredictableTime 𝓕 τ) (h : 𝓕 ≤ 𝓖) :
+    IsPredictableTime 𝓖 τ :=
+  Filtration.predictable_mono h _ hτ
+
 /-- A predictable time is a stopping time. -/
 theorem isStoppingTime (hτ : IsPredictableTime 𝓕 τ) : IsStoppingTime 𝓕 τ :=
   fun t ↦ 𝓕.measurable_prodMk_predictable t hτ.measurableSet_predictable_le

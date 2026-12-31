@@ -1,0 +1,166 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Probability.Martingale.Basic
+public import TauCeti.Probability.Process.LeftLimProcess
+public import TauCeti.Probability.Process.Projection.Predictable
+import TauCeti.Probability.Martingale.ContinuousStopping
+import TauCeti.Probability.Martingale.PredictableTime
+import TauCeti.Probability.Process.Predictable.Basic
+
+/-!
+# The predictable projection of a martingale
+
+Let `M` be a càdlàg martingale with values in a Banach space, for a finite measure. The value of `M`
+at a predictable time `τ` is best predicted, just before `τ`, by its left value `M_{τ−}`. In terms
+of projections: for every time `t`, the predictable projection of `M 1_{[⊥, t]}` is `M₋ 1_{[⊥, t]}`,
+where `M₋` is the left-limit process (`MeasureTheory.leftLimProcess`). The predictable projection of
+`M` itself is `M₋` if the variables `M_τ 1_{τ < ∞}` are integrable at the predictable times `τ`,
+and in particular if time has a largest element. The optional projection of an adapted càdlàg
+process is the process itself, so the two projections of a martingale differ by its jumps.
+
+If `M` is predictable, then it is its own predictable projection. By uniqueness of the projection,
+`M = M₋` up to indistinguishability: a predictable càdlàg martingale has no jumps. This is why the
+martingale part of a decomposition into a martingale and a predictable process is unique up to a
+martingale without jumps.
+
+The filtration is arbitrary: it need be neither right-continuous nor complete. Time is a
+conditionally complete linear order with a least element and a second-countable order topology. It
+may have gaps, in which case the jump at a time with an immediate predecessor is the increment from
+that predecessor.
+
+## Main results
+
+* `MeasureTheory.Martingale.isPredictableProjection_indicator_Iic`: the predictable projection of
+  `M 1_{[⊥, t]}` is `M₋ 1_{[⊥, t]}`.
+* `MeasureTheory.Martingale.isPredictableProjection_leftLimProcess`: the predictable projection of
+  `M` is `M₋`, if `M_τ 1_{τ < ∞}` is integrable for every predictable time `τ`.
+* `MeasureTheory.Martingale.indist_leftLimProcess_of_isStronglyPredictable`,
+  `MeasureTheory.Martingale.ae_hasNoJumps_of_isStronglyPredictable`: a predictable càdlàg martingale
+  has no jumps.
+
+## References
+
+* M. Métivier, *Semimartingales: a Course on Stochastic Processes*, 13.7 and 14.5.
+* S. He, J. Wang and J. Yan, *Semimartingale Theory and Stochastic Calculus*, Chapter V.
+
+## Provenance
+
+The statements `isPredictableProjection_indicator_Iic` and `ae_hasNoJumps_of_isStronglyPredictable`
+are adapted from brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: files
+`BrownianMotion/GeneralTheory/PredictableProjection.lean` and
+`BrownianMotion/GeneralTheory/MartingalePredictable.lean` by Rémy Degenne. They are proved there
+under the usual conditions, and the absence of jumps through an exhaustion of the jumps by
+predictable times.
+-/
+
+public section
+
+open Filter Function ProbabilityTheory Set
+open scoped Topology
+
+namespace MeasureTheory.Martingale
+
+/-- The value at `τ` of `Y 1_{[⊥, t]}`, set to `0` where `τ` is infinite, is `Y_τ 1_{τ ≤ t}`. -/
+private theorem indicator_stoppedValue_indicator_Iic {ι Ω E : Type*} [LinearOrder ι] [Nonempty ι]
+    [Zero E] (Y : ι → Ω → E) (τ : Ω → WithTop ι) (t : ι) :
+    {ω | τ ω ≠ ⊤}.indicator (stoppedValue ((Iic t).indicator Y) τ) =
+      {ω | τ ω ≤ t}.indicator (stoppedValue Y τ) := by
+  ext ω
+  cases h : τ ω with
+  | top => simp [h]
+  | coe s => by_cases hs : s ≤ t <;> simp [h, hs, stoppedValue]
+
+variable {ι Ω E : Type*} [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι]
+  [OrderTopology ι] [SecondCountableTopology ι] {mΩ : MeasurableSpace Ω} {P : Measure Ω}
+  [IsFiniteMeasure P] [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  {𝓕 : Filtration ι mΩ} {M : ι → Ω → E}
+
+/-- The values at the predictable times of a càdlàg martingale restricted to `[⊥, t]` are
+integrable. -/
+private theorem integrable_indicator_stoppedValue_indicator_Iic (hM : Martingale M 𝓕 P)
+    (hc : ∀ ω, IsCadlag (M · ω)) (t : ι) {τ : Ω → WithTop ι} (hτ : IsPredictableTime 𝓕 τ) :
+    Integrable ({ω | τ ω ≠ ⊤}.indicator (stoppedValue ((Iic t).indicator M) τ)) P := by
+  rw [indicator_stoppedValue_indicator_Iic]
+  exact hM.integrable_indicator_stoppedValue (.of_forall fun ω ↦ (hc ω).isRightContinuous)
+    hτ.isStoppingTime t
+
+/-- **The predictable projection of a martingale is its left-limit process** (Métivier 14.5), on
+every interval `[⊥, t]`: if `M` is a càdlàg martingale, then `M₋ 1_{[⊥, t]}` is a predictable
+projection of `M 1_{[⊥, t]}`. -/
+theorem isPredictableProjection_indicator_Iic (hM : Martingale M 𝓕 P)
+    (hc : ∀ ω, IsCadlag (M · ω)) (t : ι) :
+    IsPredictableProjection 𝓕 P ((Iic t).indicator M) ((Iic t).indicator (leftLimProcess M)) := by
+  borelize ι
+  refine ⟨(hM.stronglyAdapted.isStronglyPredictable_leftLimProcess_of_isCadlag
+    hc).indicator_of_measurableSet measurableSet_Iic, fun τ hτ ↦ ?_⟩
+  rw [indicator_stoppedValue_indicator_Iic, indicator_stoppedValue_indicator_Iic]
+  exact (hM.condExp_indicator_stoppedValue_ae_eq_leftLimProcess_of_isPredictableTime hc hτ t).symm
+
+/-- **The predictable projection of a martingale is its left-limit process**, if the variables
+`M_τ 1_{τ < ∞}` are integrable at the predictable times `τ`. This holds for instance if `M` is
+closed by an integrable variable. See
+`MeasureTheory.Martingale.isPredictableProjection_indicator_Iic` for the version on `[⊥, t]`, which
+needs no integrability. -/
+theorem isPredictableProjection_leftLimProcess (hM : Martingale M 𝓕 P)
+    (hc : ∀ ω, IsCadlag (M · ω)) (hint : ∀ τ, IsPredictableTime 𝓕 τ →
+      Integrable ({ω | τ ω ≠ ⊤}.indicator (stoppedValue M τ)) P) :
+    IsPredictableProjection 𝓕 P M (leftLimProcess M) := by
+  obtain ⟨u, hu⟩ := exists_seq_tendsto (atTop : Filter ι)
+  -- every process is the pointwise limit of its restrictions to the intervals `[⊥, u n]`
+  have hlim (Y : ι → Ω → E) (s : ι) (ω : Ω) :
+      Tendsto (fun n ↦ (Iic (u n)).indicator Y s ω) atTop (𝓝 (Y s ω)) := by
+    refine tendsto_const_nhds.congr' ?_
+    filter_upwards [hu.eventually_ge_atTop s] with n hn
+    rw [indicator_of_mem (mem_Iic.2 hn)]
+  convert IsProjection.limUnder (Z := M)
+    (fun n ↦ hM.isPredictableProjection_indicator_Iic hc (u n))
+    (fun n τ hτ ↦ (hM.integrable_indicator_stoppedValue_indicator_Iic hc _ hτ).aestronglyMeasurable)
+    (fun τ hτ ↦ ⟨_, (hint τ hτ).norm, fun n ↦ .of_forall fun ω ↦ ?_⟩)
+    (fun τ _ ↦ .of_forall fun ω ↦ ?_) using 1
+  · ext s ω
+    exact (hlim _ s ω).limUnder_eq.symm
+  · by_cases h : τ ω = ⊤
+    · simp [h]
+    · by_cases h' : (τ ω).untopA ≤ u n <;> simp [h, h', stoppedValue]
+  · by_cases h : τ ω = ⊤
+    · simp [h]
+    · simpa [h, stoppedValue] using hlim M _ ω
+
+/-- If time has a largest element, the predictable projection of a càdlàg martingale is its
+left-limit process. -/
+theorem isPredictableProjection_leftLimProcess_of_orderTop [OrderTop ι] (hM : Martingale M 𝓕 P)
+    (hc : ∀ ω, IsCadlag (M · ω)) : IsPredictableProjection 𝓕 P M (leftLimProcess M) := by
+  simpa using hM.isPredictableProjection_indicator_Iic hc ⊤
+
+/-- A predictable càdlàg martingale is indistinguishable from its left-limit process. -/
+theorem indist_leftLimProcess_of_isStronglyPredictable (hM : Martingale M 𝓕 P)
+    (hpred : IsStronglyPredictable 𝓕 M) (hc : ∀ ω, IsCadlag (M · ω)) :
+    M ≡ᵐ[P] leftLimProcess M := by
+  borelize ι
+  -- on `[⊥, t]`, both processes are predictable projections of `M`
+  have key (t : ι) : (Iic t).indicator M ≡ᵐ[P] (Iic t).indicator (leftLimProcess M) :=
+    IsPredictableProjection.indist
+      ((ProjectionSetting.isCompatible_predictable 𝓕).isProjection_self (fun _ _ ↦ inferInstance)
+        (hpred.indicator_of_measurableSet measurableSet_Iic)
+        fun _ hτ ↦ hM.integrable_indicator_stoppedValue_indicator_Iic hc t hτ)
+      (hM.isPredictableProjection_indicator_Iic hc t)
+  obtain ⟨u, hu⟩ := exists_seq_tendsto (atTop : Filter ι)
+  filter_upwards [ae_all_iff.2 fun n ↦ key (u n)] with ω hω s
+  obtain ⟨n, hn⟩ := (hu.eventually_ge_atTop s).exists
+  simpa only [indicator_of_mem (mem_Iic.2 hn)] using hω n s
+
+/-- **A predictable càdlàg martingale has no jumps** (Métivier 13.7): almost every path is
+continuous and takes the same value at `s` and `t` whenever `t` covers `s`. -/
+theorem ae_hasNoJumps_of_isStronglyPredictable (hM : Martingale M 𝓕 P)
+    (hpred : IsStronglyPredictable 𝓕 M) (hc : ∀ ω, IsCadlag (M · ω)) :
+    ∀ᵐ ω ∂P, TauCeti.HasNoJumps (M · ω) := by
+  filter_upwards [hM.indist_leftLimProcess_of_isStronglyPredictable hpred hc] with ω hω
+  exact (hc ω).hasNoJumps_iff_leftLimProcess_eq.2 hω
+
+end MeasureTheory.Martingale
