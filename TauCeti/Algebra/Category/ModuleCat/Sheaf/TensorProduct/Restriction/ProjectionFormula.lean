@@ -13,13 +13,13 @@ public import TauCeti.CategoryTheory.Monoidal.Closed.ProjectionFormula
 
 For a small site and a sheaf of commutative rings, let `F` denote restriction of
 module sheaves to the slice over `X`. Given `a : L ⊣ F`, the isomorphism
-`SheafOfModules.overProjectionIso` identifies `L (A ⊗ F B)` with `L A ⊗ B`.
+`CategoryTheory.Sheaf.overProjectionIso` identifies `L (A ⊗ F B)` with `L A ⊗ B`.
 It specializes `CategoryTheory.Adjunction.projectionIsoRight`.
 
 To compute the unit followed by the image of the projection map, use
 `(a.homEquiv_unit _ _ _).symm.trans (a.homEquiv_projectionIsoRight_hom_app A B)`.
 Given also `b : F ⊣ G`, the mate
-`ihomLeftAdjointObjEquiv b a A (overProjectionIso R X a A)` compares internal Homs.
+`ihomLeftAdjointObjEquiv b a A (R.overProjectionIso X a A)` compares internal Homs.
 Its evaluation formula is `ihomLeftAdjointObjEquiv_hom_app_comp_counit`.
 
 ## References
@@ -35,8 +35,9 @@ universe u
 
 noncomputable section
 
-namespace SheafOfModules
+namespace CategoryTheory.Sheaf
 
+open SheafOfModules
 open TauCeti.SheafOfModules (ringCatSheaf monoidalCategory monoidalClosed symmetricCategory)
 
 variable {C : Type u} [SmallCategory C] {J : GrothendieckTopology C}
@@ -75,6 +76,6 @@ abbrev overProjectionIso :
     overFunctor (ringCatSheaf R) X ⋙ tensorLeft A ⋙ L ≅ tensorLeft (L.obj A) :=
   a.projectionIsoRight A
 
-end SheafOfModules
+end CategoryTheory.Sheaf
 
 end
