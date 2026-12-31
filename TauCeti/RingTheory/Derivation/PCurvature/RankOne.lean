@@ -169,18 +169,17 @@ theorem rankOne_pCurvature_eq (D : Derivation R A A) (a b : A) :
   simp
   ring
 
-/-- The `p`-curvature of the rank-one operator `D + a` (with `p`-th power operator `D^[p] + b`)
-vanishes if and only if `a ^ p + D^[p - 1] a = b`. -/
+/-- If a connection on `A` acts as `D + a` along `D` and as `D^[p] + b` along `D^[p]`, its
+`p`-curvature vanishes if and only if `a ^ p + D^[p - 1] a = b`. -/
 theorem rankOne_pCurvature_eq_zero_iff (D : Derivation R A A) (a b : A) :
     (D.toLinearMap + LinearMap.mulLeft R a) ^ p =
         (D.pPow p).toLinearMap + LinearMap.mulLeft R b ↔
       a ^ p + D^[p - 1] a = b := by
-  rw [← sub_eq_zero, rankOne_pCurvature_eq]
-  exact ⟨fun h ↦ sub_eq_zero.mp (by simpa using LinearMap.congr_fun h 1),
-    fun h ↦ by rw [h, sub_self]; ext c; simp⟩
+  rw [← sub_eq_zero, rankOne_pCurvature_eq, LinearMap.mulLeft_eq_zero_iff, sub_eq_zero]
 
-/-- The `p`-curvature of the rank-one operator `D - a` (with `p`-th power operator `D^[p] - b`)
-is multiplication by `-(a ^ p + D^[p - 1] a - b)`. -/
+/-- If a connection on `A` acts as `D - a` along `D` and as `D^[p] - b` along `D^[p]`, its
+`p`-curvature `(D - a) ^ p - (D^[p] - b)` at `D` is multiplication by
+`-(a ^ p + D^[p - 1] a - b)`. -/
 theorem rankOne_pCurvature_sub_eq (D : Derivation R A A) (a b : A) :
     (D.toLinearMap - LinearMap.mulLeft R a) ^ p -
         ((D.pPow p).toLinearMap - LinearMap.mulLeft R b) =
@@ -194,28 +193,17 @@ theorem rankOne_pCurvature_sub_eq (D : Derivation R A A) (a b : A) :
     rw [sub_eq_add_neg, hmul]
   rw [h1, h2, rankOne_pCurvature_eq, hmul]
   congr 1
-  have hneg : (-a) ^ p = -(a ^ p) := by
-    rcases (Fact.out : p.Prime).eq_two_or_odd' with rfl | hodd
-    · rw [neg_sq]
-      exact eq_neg_of_add_eq_zero_left (by
-        rw [← two_mul, ← Nat.cast_two, CharP.cast_eq_zero A 2, zero_mul])
-    · exact hodd.neg_pow a
-  have hiter : D^[p - 1] (-a) = -(D^[p - 1] a) := by
-    induction p - 1 with
-    | zero => simp
-    | succ k ih => rw [Function.iterate_succ_apply', Function.iterate_succ_apply', ih, map_neg]
-  rw [hneg, hiter]
+  rw [neg_pow, neg_one_pow_char, neg_one_mul, iterate_map_neg D]
   ring
 
-/-- The `p`-curvature of the rank-one operator `D - a` (with `p`-th power operator `D^[p] - b`)
-vanishes if and only if `a ^ p + D^[p - 1] a = b`. -/
+/-- If a connection on `A` acts as `D - a` along `D` and as `D^[p] - b` along `D^[p]`, its
+`p`-curvature vanishes if and only if `a ^ p + D^[p - 1] a = b`. -/
 theorem rankOne_pCurvature_sub_eq_zero_iff (D : Derivation R A A) (a b : A) :
     (D.toLinearMap - LinearMap.mulLeft R a) ^ p =
         (D.pPow p).toLinearMap - LinearMap.mulLeft R b ↔
       a ^ p + D^[p - 1] a = b := by
-  rw [← sub_eq_zero, rankOne_pCurvature_sub_eq, neg_eq_zero]
-  exact ⟨fun h ↦ sub_eq_zero.mp (by simpa using LinearMap.congr_fun h 1),
-    fun h ↦ by rw [h, sub_self]; ext c; simp⟩
+  rw [← sub_eq_zero, rankOne_pCurvature_sub_eq, neg_eq_zero,
+    LinearMap.mulLeft_eq_zero_iff, sub_eq_zero]
 
 /-- **A horizontal unit forces zero `p`-curvature.** If a unit `u` is killed by both `D + a` and
 `D^[p] + b`, the rank-one connection acting by these operators has vanishing `p`-curvature:
