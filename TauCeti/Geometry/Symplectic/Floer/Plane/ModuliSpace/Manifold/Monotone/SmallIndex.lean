@@ -372,8 +372,8 @@ theorem exists_subseq_tendsto_isFloerPlane_of_index_eq_zero {u : ℕ → ℝ × 
 
 /-- **The rigid Floer planes form a compact set in a monotone manifold.** Under the assumptions of
 `exists_subseq_tendsto_isFloerPlane_of_index_eq_zero`, the Floer planes of index `0` with the orbit
-`x` form a compact subset of `C(ℂ, M)`. For regular data this set is also discrete, so it is finite,
-and the Piunikhin–Salamon–Schwarz chains count its elements. -/
+`x` form a compact subset of `C(ℂ, M)`. The Piunikhin–Salamon–Schwarz chains count its elements for
+regular data, for which the set is also discrete. -/
 theorem isCompact_setOf_isFloerPlane_index_eq_zero :
     IsCompact {f : C(ℝ × ℝ, M) | ∃ hu : IsFloerPlane σ p K J x.val f,
       hu.index a hσ hc hHs = 0} := by

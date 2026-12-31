@@ -251,6 +251,11 @@ no path-connectedness. -/
 protected theorem vsub_self (q : OrbitCapClass ω c x) : q -ᵥ q = 0 := by
   rw [vsub_def, SphericalCapClass.vsub_self, neg_zero]
 
+/-- Two orbit cap classes are equal exactly when they differ by zero. Unlike the torsor lemma
+`vsub_eq_zero_iff_eq`, this needs no path-connectedness. -/
+protected theorem vsub_eq_zero_iff_eq {q' q : OrbitCapClass ω c x} : q' -ᵥ q = 0 ↔ q' = q := by
+  rw [vsub_def, neg_eq_zero, SphericalCapClass.vsub_eq_zero_iff_eq, EmbeddingLike.apply_eq_iff_eq]
+
 /-- The classes of the period group by which orbit cap classes differ add up. Unlike the torsor
 lemma `vsub_add_vsub_cancel`, this needs no path-connectedness. -/
 @[simp]
