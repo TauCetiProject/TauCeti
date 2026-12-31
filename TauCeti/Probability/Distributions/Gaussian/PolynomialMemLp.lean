@@ -138,6 +138,16 @@ theorem tendsto_eval_mul_gaussianPDFReal_cocompact (μ : ℝ) (v : ℝ≥0) (q :
   simpa [Real.rpow_natCast, abs_of_nonneg (gaussianPDFReal_nonneg μ v _)] using
     TauCeti.Probability.tendsto_rpow_abs_sub_mul_gaussianPDFReal_cocompact μ v k
 
+/-- A real polynomial times a Gaussian density is bounded in absolute value. -/
+theorem exists_abs_eval_mul_gaussianPDFReal_le (μ : ℝ) (v : ℝ≥0) (q : ℝ[X]) :
+    ∃ B : ℝ, ∀ x, |q.eval x * gaussianPDFReal μ v x| ≤ B := by
+  have hc : Continuous (gaussianPDFReal μ v) :=
+    continuous_iff_continuousAt.mpr fun x ↦
+      (Probability.hasDerivAt_gaussianPDFReal μ v x).continuousAt
+  have ht := (tendsto_eval_mul_gaussianPDFReal_cocompact μ v q).abs
+  obtain ⟨B, hB⟩ := (ht.isCompact_insert_range_of_cocompact (q.continuous.mul hc).abs).bddAbove
+  exact ⟨B, fun x ↦ hB (Set.mem_insert_of_mem _ (Set.mem_range_self x))⟩
+
 /-- A real polynomial evaluated pointwise, times a Gaussian envelope
 `exp (-(x - μ)²/(2v))` of positive variance `v` centered at `μ`, is Lebesgue-integrable:
 the envelope is `√(2πv)` times the density `gaussianPDFReal μ v`. -/

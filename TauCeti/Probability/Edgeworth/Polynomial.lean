@@ -435,14 +435,7 @@ theorem tendsto_edgeworthApproximation_atTop (p : ℕ → ℝ[X]) (j n : ℕ) :
 and the evaluation point, as required by Esseen's smoothing inequality. -/
 theorem exists_abs_edgeworthDensity_le (p : ℕ → ℝ[X]) (j : ℕ) :
     ∃ M : ℝ, ∀ n x, |edgeworthDensity p j n x| ≤ M := by
-  have h (q : ℝ[X]) : ∃ B : ℝ, ∀ x, |q.eval x * gaussianPDFReal 0 1 x| ≤ B := by
-    have hc : Continuous (gaussianPDFReal 0 1) :=
-      continuous_iff_continuousAt.mpr fun x ↦
-        (Probability.hasDerivAt_gaussianPDFReal 0 1 x).continuousAt
-    have ht := (tendsto_eval_mul_gaussianPDFReal_cocompact 0 1 q).abs
-    obtain ⟨B, hB⟩ := (ht.isCompact_insert_range_of_cocompact (q.continuous.mul hc).abs).bddAbove
-    exact ⟨B, fun x ↦ hB (Set.mem_insert_of_mem _ (Set.mem_range_self x))⟩
-  choose B hB using h
+  choose B hB using exists_abs_eval_mul_gaussianPDFReal_le 0 1
   refine ⟨B 1 + ∑ r ∈ Icc 1 j, B (derivative (p r) - X * p r), fun n x ↦ ?_⟩
   rw [edgeworthDensity_def, add_mul, one_mul, sum_mul]
   refine (abs_add_le _ _).trans (add_le_add (by simpa using hB 1 x)
