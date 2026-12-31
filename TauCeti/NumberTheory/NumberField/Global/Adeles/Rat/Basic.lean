@@ -89,8 +89,8 @@ theorem ratRealComponent_apply (a : AdeleRing R ℚ) :
     ratRealComponent a =
       InfinitePlace.Completion.extensionEmbeddingOfIsReal Rat.isReal_infinitePlace
         (a.1 Rat.infinitePlace) := by
-  rw [ratRealComponent, RingHom.comp_apply, RingHom.coe_fst]
-  exact InfiniteAdeleRing.ratContinuousAlgEquiv_apply a.1
+  rw [ratRealComponent, RingHom.comp_apply, RingHom.coe_fst, RingHom.coe_coe,
+    InfiniteAdeleRing.ratContinuousAlgEquiv_apply]
 
 /-- The adele ring of `ℚ` is `ℝ × 𝔸_f`, by the real component and the finite part: the only infinite
 place of `ℚ` is real. -/

@@ -40,7 +40,9 @@ place. If `G` is smooth, then the isomorphism is a diffeomorphism from the real 
 ## Main results
 
 * `TauCeti.Algebra.WeilRestriction.realPointsContinuousMulEquiv_apply_apply`: the value of the
-  isomorphism at an infinite place.
+  isomorphism at an infinite place;
+  `TauCeti.Algebra.WeilRestriction.productMap_pointsMulEquiv_realPointsContinuousMulEquiv_symm`
+  characterizes its inverse.
 * `TauCeti.Algebra.WeilRestriction.realPointsContinuousMulEquiv_rationalToReal`: compatibility with
   the embeddings of rational points.
 * `TauCeti.Algebra.WeilRestriction.realPointsContinuousMulEquiv_mapDomain_mapBialgHom`: naturality.
@@ -154,8 +156,7 @@ private theorem infiniteAdeleBaseChangeAlgEquiv_lTensor_apply (t : K ⊗[ℚ] �
     rw [coe_infiniteAdeleBaseChangeAlgEquiv]
     simp [mul_comm]
   | add x y hx hy =>
-    simp only [map_add, ← hx, ← hy]
-    exact Pi.add_apply _ _ w
+    simp only [map_add, InfiniteAdeleRing.add_apply, ← hx, ← hy]
 
 /-- **The isomorphism at an infinite place.** A real point `x` of `Res_{K/ℚ} G` corresponds to a
 point of `G` over `K ⊗ ℝ`. The component at `w` of the associated infinite adelic point is the
@@ -169,6 +170,17 @@ theorem realPointsContinuousMulEquiv_apply_apply (x : WithConv (WeilRestriction 
   rw [realPointsContinuousMulEquiv, ContinuousMulEquiv.trans_apply,
     ratInfinitePointsContinuousMulEquiv_symm_apply, ← infiniteAdeleBaseChangeAlgEquiv_lTensor_apply,
     ← pointsMulEquiv_mapValue_apply, ← infinitePointsContinuousMulEquiv_apply]
+
+/-- **The inverse at an infinite place.** The real point of `Res_{K/ℚ} G` attached to an infinite
+adelic point `y` corresponds to the point of `G` over `K ⊗ ℝ` whose image under `K ⊗ ℝ → K_w` is the
+component of `y` at `w`, for every infinite place `w`. -/
+@[simp]
+theorem productMap_pointsMulEquiv_realPointsContinuousMulEquiv_symm (y : InfinitePoints K H)
+    (h : H) (w : InfinitePlace K) :
+    Algebra.TensorProduct.productMap (algebraMap K w.Completion).toRatAlgHom
+        (InfinitePlace.Completion.ofReal w).toRatAlgHom
+        (pointsMulEquiv ℚ K H ℝ ((realPointsContinuousMulEquiv K H).symm y) h) = y h w := by
+  rw [← realPointsContinuousMulEquiv_apply_apply, ContinuousMulEquiv.apply_symm_apply]
 
 /-- The isomorphism `(Res_{K/ℚ} G)(ℝ) ≃ G(K_∞)` carries the inclusion of the rational points of
 `Res_{K/ℚ} G`, which are the points of `G` over `K`, to the diagonal embedding of `G(K)`. -/

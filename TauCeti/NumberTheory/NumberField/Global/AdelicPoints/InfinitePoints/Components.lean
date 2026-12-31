@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.InfinitePoints.Basic
 public import TauCeti.Topology.Algebra.Group.Connected
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.NormedAlgebra
+import TauCeti.RingTheory.FiniteType.Generators
 import TauCeti.Topology.Algebra.PointTopology.RealComponents
 import TauCeti.Topology.Connected.Pi
 
@@ -48,7 +49,7 @@ public section
 
 open NumberField
 
-open scoped NumberField.InfinitePlace.Completion TensorProduct
+open scoped NumberField.InfinitePlace.Completion
 
 namespace TauCeti.AdelicPoints
 
@@ -102,16 +103,10 @@ variable [Semiring H] [Bialgebra K H] [Algebra.FiniteType K H]
 /-- The points of an affine monoid or group of finite type over the completion at an infinite place
 have finitely many connected components. -/
 instance instFiniteConnectedComponentsInfiniteLocalPoints (w : InfinitePlace K) :
-    Finite (ConnectedComponents (InfiniteLocalPoints K H w)) := by
+    Finite (ConnectedComponents (InfiniteLocalPoints K H w)) :=
   -- This is the instance for points with values in a finite-dimensional real algebra. It is
   -- recorded separately because the real algebra structure of `K_w` is only a scoped instance.
-  -- Mathlib's `Algebra.FiniteType.baseChange` is only for commutative `H`.
-  have : Algebra.FiniteType w.Completion (w.Completion ⊗[K] H) := by
-    classical
-    obtain ⟨s, hs⟩ := Algebra.FiniteType.out (R := K) (A := H)
-    exact ⟨s.image (1 ⊗ₜ[K] ·), by
-      rw [Finset.coe_image, Algebra.TensorProduct.adjoin_one_tmul_image_eq_top _ hs]⟩
-  infer_instance
+  inferInstance
 
 /-- **The infinite adelic points of an affine monoid or group of finite type over a number field
 have finitely many connected components.** Only the finiteness of the set of infinite places is

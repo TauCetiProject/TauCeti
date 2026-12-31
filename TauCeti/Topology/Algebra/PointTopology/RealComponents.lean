@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Algebra.PointTopology.Presentation
+import TauCeti.Algebra.RingQuot.Abelianization
 import TauCeti.Geometry.RealAlgebraic.Semialgebraic.Components
 import TauCeti.Topology.Algebra.PointTopology.Functoriality
 import TauCeti.Topology.Algebra.PointTopology.WeilRestriction
@@ -20,7 +21,8 @@ affine algebraic group this gives the finiteness of the component group of its r
 points, independently of a matrix embedding.
 
 It suffices that the coordinate algebra becomes of finite type after base change to `B`.
-It need not be commutative, since the points factor through a commutative quotient of it.
+It need not be commutative, since `B` is commutative and
+the points are therefore those of the abelianization `RingQuot (TauCeti.commRel A)`.
 The homeomorphism `baseChangeHomeomorph` identifies the original points with those after
 base change. The points over `B` are the real points of the Weil restriction from `B` to `ℝ`, by
 `Algebra.WeilRestriction.basePointsHomeomorph`. Over `ℝ`,
@@ -66,21 +68,19 @@ private theorem finite_connectedComponents_moduleTopology (k A B : Type*) [CommS
   let : TopologicalSpace B := moduleTopology ℝ B
   have : IsModuleTopology ℝ B := ⟨rfl⟩
   have : IsTopologicalRing B := IsModuleTopology.isTopologicalRing ℝ B
-  -- Since `B` is commutative, all points factor through a commutative quotient `C` of `A`, namely the
-  -- image of `A` in the functions on the set of points.
-  obtain ⟨C, _, _, g, hg, h⟩ : ∃ (C : Type _) (_ : CommSemiring C) (_ : Algebra k C) (g : A →ₐ[k] C),
-      Function.Surjective g ∧ Function.Surjective fun x : C →ₐ[k] B ↦ x.comp g :=
-    let f : A →ₐ[k] (A →ₐ[k] B) → B := AlgHom.pi id
-    ⟨f.range, inferInstance, inferInstance, f.rangeRestrict, f.rangeRestrict_surjective,
-      fun x ↦ ⟨(Pi.evalAlgHom k _ x).comp f.range.val, by ext; simp [f]⟩⟩
+  -- Since `B` is commutative, the points of `A` are the points of its abelianization `C`.
+  let C := RingQuot (commRel A)
+  let g : A →ₐ[k] C := RingQuot.mkAlgHom k (commRel A)
   -- `Algebra.TensorProduct.map_surjective` needs `k` to be a ring. The map is `LinearMap.lTensor B g`
   -- by definition.
   have : Algebra.FiniteType B (B ⊗[k] C) :=
     .of_surjective (Algebra.TensorProduct.map (.id B B) g)
-      (LinearMap.lTensor_surjective B (g := g.toLinearMap) hg)
+      (LinearMap.lTensor_surjective B (g := g.toLinearMap) (RingQuot.mkAlgHom_surjective k _))
   have := finite_connectedComponents_real (Algebra.WeilRestriction ℝ B (B ⊗[k] C))
   let e := (Algebra.WeilRestriction.basePointsHomeomorph ℝ B (B ⊗[k] C)).trans
     (baseChangeHomeomorph k B C B)
+  have h : Function.Surjective fun x : C →ₐ[k] B ↦ x.comp g := fun x ↦
+    ⟨(commRelAlgHomEquiv A k B).symm x, commRelAlgHomEquiv_symm_comp_mkAlgHom x⟩
   exact ((continuous_comap g).comp e.continuous).finite_connectedComponents_of_surjective
     (h.comp e.surjective)
 
