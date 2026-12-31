@@ -13,7 +13,7 @@ public import TauCeti.AlgebraicGeometry.RationalPoint.Frobenius
 import TauCeti.AlgebraicGeometry.GroupScheme.Separated
 import TauCeti.AlgebraicGeometry.RationalPoint.Finite.Basic
 import TauCeti.AlgebraicGeometry.Scheme.OverPoints
-import TauCeti.AlgebraicGeometry.ValuativeCriterion
+import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Separated
 import TauCeti.FieldTheory.Finite.Polynomial
 
 /-!

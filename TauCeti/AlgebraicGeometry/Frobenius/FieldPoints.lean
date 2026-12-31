@@ -12,7 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Frobenius.FiniteField
 public import TauCeti.AlgebraicGeometry.Frobenius.GroupScheme
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import TauCeti.AlgebraicGeometry.RationalPoint.FixedField
-import TauCeti.AlgebraicGeometry.ValuativeCriterion
+import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Separated
 import TauCeti.FieldTheory.Finite.FrobeniusFixed
 
 /-!

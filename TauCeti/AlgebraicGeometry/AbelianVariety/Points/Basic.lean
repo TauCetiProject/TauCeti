@@ -13,7 +13,7 @@ public import TauCeti.AlgebraicGeometry.RationalPoint.Galois
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import TauCeti.AlgebraicGeometry.RationalPoint.FixedField
 import TauCeti.AlgebraicGeometry.Scheme.OverPoints
-import TauCeti.AlgebraicGeometry.ValuativeCriterion
+import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Separated
 import TauCeti.CategoryTheory.Monoidal.Cartesian.CommGrp.Points
 
 /-!

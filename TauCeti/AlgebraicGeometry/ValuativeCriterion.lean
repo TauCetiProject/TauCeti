@@ -10,7 +10,7 @@ public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
 import TauCeti.Algebra.Ring.Hom
-import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
+import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Separated
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
@@ -63,10 +63,8 @@ closed pieces.
 * `AlgebraicGeometry.UniversallyClosed.exists_specMap_comp_left_eq`: over a valuation ring `R`
   with fraction field `K`, every `K`-point of a universally closed scheme over `R` extends to a
   section.
-* `CategoryTheory.Over.specOverMap_comp_surjective` and
-  `CategoryTheory.Over.specOverMap_comp_injective`: extension of points of a universally closed
-  scheme from the fraction field of a valuation ring, and uniqueness of points of a separated scheme
-  over any injective ring map.
+* `CategoryTheory.Over.specOverMap_comp_surjective`: extension of points of a universally closed
+  scheme from the fraction field of a valuation ring.
 * `CategoryTheory.Over.specOverMap_comp_bijective`: for a universally closed and separated scheme
   `X` over any ring `R`, and a valuation ring `O` over `R` with fraction field `M`, restriction
   from the `O`-points of `X` to its `M`-points is bijective.
@@ -326,23 +324,6 @@ theorem _root_.CategoryTheory.Over.specOverMap_comp_surjective {R O M : Type u} 
   refine ⟨Over.homMk l.l l.fac_right, Over.OverMorphism.ext ?_⟩
   rw [Over.comp_left, specOverMap_left, AlgHom.toRingHom_eq_coe, IsScalarTower.coe_toAlgHom]
   exact l.fac_left
-
-open TauCeti.AlgebraicGeometry in
-/-- **Points of a separated scheme are determined over a larger ring.** Let `X` be a separated
-scheme over `Spec R`, and `f : O → M` an injective homomorphism of `R`-algebras. An `O`-valued point
-of `X` over `R` is determined by the `M`-valued point it induces. -/
-theorem _root_.CategoryTheory.Over.specOverMap_comp_injective {R O M : Type u} [CommRing R]
-    [CommRing O] [CommRing M] [Algebra R O] [Algebra R M] (X : Over (Spec (.of R)))
-    [IsSeparated X.hom] (f : O →ₐ[R] M) (hf : Function.Injective f) :
-    Function.Injective fun p : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R O))) ⟶ X ↦
-      specOverMap f ≫ p := by
-  intro p q hpq
-  have : IsSchemeTheoreticallyDominant (Spec.map (CommRingCat.ofHom f.toRingHom)) :=
-    (isSchemeTheoreticallyDominant_SpecMap_iff _).2 hf
-  refine Over.OverMorphism.ext (TauCeti.ext_of_isSchemeTheoreticallyDominant
-    (Spec.map (CommRingCat.ofHom f.toRingHom)) X.hom ((Over.w p).trans (Over.w q).symm) ?_)
-  have h := congrArg Over.Hom.left hpq
-  rwa [Over.comp_left, Over.comp_left, specOverMap_left] at h
 
 open TauCeti.AlgebraicGeometry in
 /-- **Points over a valuation ring and over its fraction field.** Let `X` be a universally closed

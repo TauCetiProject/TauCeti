@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Group.Affine
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.Valuation.ValuationRing
+import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Separated
 import TauCeti.AlgebraicGeometry.ValuativeCriterion
 
 /-!
