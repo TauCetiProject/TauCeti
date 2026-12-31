@@ -42,8 +42,6 @@ nontrivial cyclic group, as for a normalized `ℤᵐ⁰`-valuation.
   when `ϖ ∣ r`, and `v r = 1` exactly when `ϖ ∤ r`.
 * `TauCeti.IsDiscreteValuationRing.maximalIdeal_valuation_isEquiv_of_eq_integer`: the valuation of
   a discrete valuation ring that is the valuation ring of `v` is equivalent to `v`.
-* `Valuation.Integers.isEquiv_comap_valuation_maximalIdeal_of_isLocalHom`: a discrete valuation ring
-  dominating the valuation ring of `K` restricts to the valuation class of `K`.
 * `Valuation.valuationSubring_isDiscreteValuationRing_of_surjective`: for a surjective valuation
   from a field into a linearly ordered commutative group with zero `Γ₀` with `Γ₀ˣ` nontrivial and
   cyclic, the valuation ring is a discrete valuation ring.
@@ -139,35 +137,6 @@ theorem valuation_algebraMap_eq_one_iff_not_dvd (hϖ : Irreducible ϖ) (r : R) :
     (valuation_le_one (K := K) _ r).lt_iff_ne, not_not]
 
 end Irreducible
-
-namespace Valuation.Integers
-
-variable {K M O S Γ₀ : Type*} [Field K] [Field M] [LinearOrderedCommGroupWithZero Γ₀]
-  [CommRing O] [Algebra O K] [CommRing S] [IsDomain S] [IsDiscreteValuationRing S]
-  [Algebra S M] [IsFractionRing S M]
-
-/-- If a discrete valuation ring `S` dominates the ring of integers `O` of `v`, the valuation
-of `S` restricts along the compatible field embedding to a valuation equivalent to `v`. -/
-theorem isEquiv_comap_valuation_maximalIdeal_of_isLocalHom {v : Valuation K Γ₀}
-    (hv : v.Integers O) {f : K →+* M} {g : O →+* S} [IsLocalHom g]
-    (h : (algebraMap S M).comp g = f.comp (algebraMap O K)) :
-    ((valuation M (IsDiscreteValuationRing.maximalIdeal S)).comap f).IsEquiv v := by
-  let : Algebra K M := f.toAlgebra
-  let : Algebra O S := g.toAlgebra
-  have : IsLocalHom (algebraMap O S) := ‹IsLocalHom g›
-  have := hv.hom_inj.isDomain
-  have := ValuationRing.of_integers v hv
-  have := hv.isFractionRing
-  refine Valuation.isEquiv_of_val_le_one fun x ↦ ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
-  · obtain ⟨a, rfl⟩ := TauCeti.ValuationRing.isInteger_of_isInteger_algebraMap
-      (R := O) (K := K) (IsFractionRing.injective S M) h
-      (IsDiscreteValuationRing.exists_lift_of_le_one hx)
-    exact hv.map_le_one a
-  · obtain ⟨a, rfl⟩ := hv.exists_of_le_one hx
-    rw [Valuation.comap_apply, ← RingHom.comp_apply, ← h, RingHom.comp_apply]
-    exact valuation_le_one _ _
-
-end Valuation.Integers
 
 namespace Valuation
 

@@ -7,9 +7,9 @@ module
 
 public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Completion
 public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
-import Mathlib.GroupTheory.ArchimedeanDensely
 import Mathlib.Topology.UniformSpace.CompleteSeparated
-import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
+import TauCeti.RingTheory.DiscreteValuationRing.Valuation
+import TauCeti.RingTheory.Valuation.ValuationRing.Basic
 import TauCeti.Topology.Algebra.Valued.WithVal
 
 /-!
@@ -25,7 +25,7 @@ public section
 
 namespace IsDedekindDomain.HeightOneSpectrum
 
-open IsDiscreteValuationRing WithZero
+open IsDiscreteValuationRing
 
 variable {A E R K : Type*} [CommRing A] [IsDedekindDomain A]
   [Field E] [Algebra A E] [IsFractionRing A E]
@@ -42,25 +42,10 @@ include h
 /-- A field embedding compatible with a local map on the valuation rings is a uniform
 embedding for the valuation topologies. -/
 theorem isUniformEmbedding_of_isLocalHom :
-    IsUniformEmbedding (WithVal.toVal w ∘ f) := by
-  have he :=
-    (adicCompletionIntegers.integers E v).isEquiv_comap_valuation_maximalIdeal_of_isLocalHom h
-  have hu := Valuation.isUniformInducing_withValMap Valued.v w f he
-  have hc : ∀ r : K, r ≠ 0 → ∃ a, a ≠ 0 ∧ (w) (f a) ≤ (w) r := by
-    intro r hr
-    obtain ⟨a, ha⟩ := v.valuedAdicCompletion_surjective E (WithZero.exp (-1))
-    have ha0 : a ≠ 0 := by
-      rintro rfl
-      simp [exp_ne_zero.symm] at ha
-    have hlt : (w) (f a) < 1 := he.lt_one_iff_lt_one.mpr (by rw [ha]; simp)
-    obtain ⟨n, hn⟩ := exists_pow_lt₀ hlt (Units.mk0 ((w) r) ((w).ne_zero_iff.mpr hr))
-    exact ⟨a ^ n, pow_ne_zero _ ha0, by rw [map_pow, map_pow]; exact hn.le⟩
-  -- Transport through WithVal leaves the underlying field map unchanged.
-  have hcomp : WithVal.map Valued.v w f ∘ (WithVal.uniformEquiv rfl Valuation.IsEquiv.refl).symm =
-      WithVal.toVal w ∘ f := funext fun _ ↦ rfl
-  rw [← hcomp]
-  exact IsUniformInducing.isUniformEmbedding <| (hu hc).comp
-    (WithVal.uniformEquiv rfl Valuation.IsEquiv.refl).symm.isUniformInducing
+    IsUniformEmbedding (WithVal.toVal w ∘ f) :=
+  Valuation.isUniformEmbedding_toVal_comp_of_isEquiv w f <|
+    (adicCompletionIntegers.integers E v).isEquiv_comap_of_isLocalHom
+      (TauCeti.IsDiscreteValuationRing.integers_valuation_maximalIdeal K) h
 
 /-- The closure of the original field in the target is precisely the image of its completion. -/
 theorem closure_range_eq_range_adicCompletion :
@@ -84,13 +69,14 @@ theorem preimage_closure_range_eq_range_adicCompletionIntegers :
   constructor
   · rintro ⟨x, hx⟩
     have he :=
-      (adicCompletionIntegers.integers E v).isEquiv_comap_valuation_maximalIdeal_of_isLocalHom h
+      (adicCompletionIntegers.integers E v).isEquiv_comap_of_isLocalHom
+        (TauCeti.IsDiscreteValuationRing.integers_valuation_maximalIdeal K) h
     have hx' : Valued.v x ≤ 1 := he.le_one_iff_le_one.mp
       (by rw [Valuation.comap_apply, hx]; exact valuation_le_one _ _)
-    let a : v.adicCompletionIntegers E := ⟨x, hx'⟩
+    obtain ⟨a, rfl⟩ := (adicCompletionIntegers.integers E v).exists_of_le_one hx'
     refine ⟨a, IsFractionRing.injective R K ?_⟩
     exact (DFunLike.congr_fun h a).trans hx
   · rintro ⟨a, rfl⟩
-    exact ⟨a, (DFunLike.congr_fun h a).symm⟩
+    exact ⟨algebraMap _ _ a, (DFunLike.congr_fun h a).symm⟩
 
 end IsDedekindDomain.HeightOneSpectrum
