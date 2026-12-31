@@ -6,14 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Moments.SubGaussian
+public import TauCeti.Analysis.SpecialFunctions.Exp.Chord
 import Mathlib.Probability.Distributions.Bernoulli
 import TauCeti.Algebra.Order.Group.Bounds
-import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
-import TauCeti.Analysis.SpecialFunctions.Exp.Chord
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.Bounded
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.Order
 import TauCeti.MeasureTheory.Function.LpSeminorm.Exp
+import TauCeti.MeasureTheory.Function.SpecialFunctions.ExpChord
+import TauCeti.Probability.Moments.SubGaussian.Basic
 
 /-!
 # Hoeffding's lemma: oscillation and conditional forms
@@ -32,13 +33,17 @@ conditional distributions. So it needs no standard Borel space.
   probability space has centered exponential moment at most `exp ((C / 2) ^ 2 * t ^ 2 / 2)`.
 * `Real.chord_exp_mul_le_exp`: the value at `0` of the chord of `x ↦ exp (t * x)` over `[a, b]` is
   at most `exp (((b - a) / 2) ^ 2 * t ^ 2 / 2)`.
+* `Real.expChordIntercept_le_exp`: the same bound for the intercept of the chord, `a = b` and
+  `b < a` included.
 * `MeasureTheory.Integrable.condExp_exp_mul_le`: the conditional exponential moment of an integrable
-  and conditionally centered variable with values in `[A, A + c]`, where `A` is known conditionally.
+  and conditionally centered variable with values in `[A, A + c]`, where `A` is known conditionally,
+  is at most `exp ((|c| / 2) ^ 2 * t ^ 2 / 2)` at the rate `t`.
 * `TauCeti.Probability.integrable_exp_mul_of_mem_Icc_of_condExp_eq_zero`: such a variable has
   exponential moments at every rate, on a finite measure space.
-* `TauCeti.Probability.hasCondSubgaussianMGF_of_mem_Icc_of_condExp_eq_zero`: the conditional lemma
-  for a fixed interval and Mathlib's kernel predicate, on a standard Borel space with a finite
-  measure.
+* `TauCeti.Probability.hasCondSubgaussianMGF_of_predictable_mem_Icc_of_condExp_eq_zero`: the
+  conditional lemma for Mathlib's kernel predicate, on a standard Borel space with a finite measure,
+  and `TauCeti.Probability.hasCondSubgaussianMGF_of_mem_Icc_of_condExp_eq_zero`, its case of a fixed
+  interval.
 
 ## References
 
@@ -137,6 +142,21 @@ theorem _root_.Real.chord_exp_mul_le_exp (a b t : ℝ) :
     positivity
   · exact chord_exp_mul_le_exp_of_lt hab t
 
+/-- The intercept of the chord of `x ↦ exp (t * x)` over `[a, b]` is at most
+`exp (((b - a) / 2) ^ 2 * t ^ 2 / 2)`, for all real `a`, `b` and `t`. -/
+theorem _root_.Real.expChordIntercept_le_exp (t a b : ℝ) :
+    expChordIntercept t a b ≤ exp ((‖b - a‖₊ / 2) ^ 2 * t ^ 2 / 2) := by
+  rcases lt_trichotomy a b with h | rfl | h
+  · rw [expChordIntercept_of_lt h]
+    exact chord_exp_mul_le_exp a b t
+  · refine le_trans ?_ (one_le_exp (by positivity))
+    have h := mul_le_mul_of_nonneg_left (one_sub_le_exp_neg (t * a)) (exp_pos (t * a)).le
+    rw [← exp_add, add_neg_cancel, exp_zero] at h
+    rw [expChordIntercept_self]
+    linarith only [h]
+  · rw [expChordIntercept_of_gt h]
+    positivity
+
 /-- On a finite measure space, an integrable and conditionally centered variable with values in
 `[A, A + c]`, where `A` is known conditionally, has exponential moments at every rate, because it
 takes values in `[-c, c]`. -/
@@ -145,23 +165,10 @@ theorem integrable_exp_mul_of_mem_Icc_of_condExp_eq_zero [IsFiniteMeasure μ] {m
     (hbound : ∀ᵐ ω ∂μ, X ω ∈ Set.Icc (A ω) (A ω + c)) (hmean : μ[X | m] =ᵐ[μ] 0) (t : ℝ) :
     Integrable (fun ω ↦ exp (t * X ω)) μ := by
   refine integrable_exp_mul_of_mem_Icc (a := -c) (b := c) hX.aemeasurable ?_
-  filter_upwards [hX.abs_sub_condExp_le hm hA hbound, hmean] with ω h h0
-  rw [h0, Pi.zero_apply, sub_zero] at h
+  filter_upwards [hX.abs_sub_condExp_le hm hA (hA.add aestronglyMeasurable_const) hbound, hmean]
+    with ω h h0
+  rw [h0, Pi.zero_apply, sub_zero, Pi.add_apply, add_sub_cancel_left] at h
   exact abs_le.1 h
-
-/-- The slope of the chord of `x ↦ exp (t * x)` over an interval `[a, a + c]` that contains `0` is
-at most `exp (|t| * c) / c` in absolute value. -/
-private theorem abs_exp_sub_exp_div_le {a c : ℝ} (h : 0 ∈ Set.Icc a (a + c)) (t : ℝ) :
-    |(exp (t * (a + c)) - exp (t * a)) / c| ≤ exp (|t| * c) / c := by
-  have hc : 0 ≤ c := by linarith [h.1, h.2]
-  have he {x : ℝ} (hx : |x| ≤ c) : exp (t * x) ≤ exp (|t| * c) := by
-    simpa using exp_mul_le_exp_abs_mul_mul_exp_of_abs_sub_le (c := t) (u := x) (v := 0)
-      (by simpa using hx)
-  have h1 := he (x := a) (abs_le.2 ⟨by linarith [h.2], h.1.trans hc⟩)
-  have h2 := he (x := a + c) (abs_le.2 ⟨by linarith [h.2], by linarith [h.1]⟩)
-  rw [abs_div, abs_of_nonneg hc]
-  exact div_le_div_of_nonneg_right (abs_le.2 ⟨by linarith [exp_pos (t * (a + c))],
-    by linarith [exp_pos (t * a)]⟩) hc
 
 /-- The bound of `MeasureTheory.Integrable.condExp_exp_mul_le` for a finite measure and a
 sub-σ-algebra. -/
@@ -173,43 +180,41 @@ private theorem condExp_exp_mul_le_of_isFiniteMeasure [IsFiniteMeasure μ] {m : 
     filter_upwards [hmean, hX.condExp_mem_Icc hm hA (hA.add aestronglyMeasurable_const) hbound]
       with ω h0 h
     rwa [h0] at h
-  rcases le_or_gt c 0 with hc | hc
-  · have hX0 : ∀ᵐ ω ∂μ, exp (t * X ω) = 1 := by
-      filter_upwards [hbound, hA0] with ω hω h0
-      rw [exp_eq_one_iff, mul_eq_zero]
-      exact Or.inr (by linarith [hω.1, hω.2, h0.1, h0.2])
-    refine (condExp_congr_ae hX0).trans_le ?_
-    rw [condExp_const hm]
-    exact .of_forall fun _ ↦ one_le_exp (by positivity)
   -- The chord of `x ↦ exp (t * x)` over `[A, A + c]` is `p + s * x`, with `p` and `s` bounded and
   -- known conditionally.
-  let p : Ω → ℝ := fun ω ↦ ((A ω + c) * exp (t * A ω) - A ω * exp (t * (A ω + c))) / c
-  let s : Ω → ℝ := fun ω ↦ (exp (t * (A ω + c)) - exp (t * A ω)) / c
-  have hs : AEStronglyMeasurable[m] s μ :=
-    (show Continuous fun a : ℝ ↦ (exp (t * (a + c)) - exp (t * a)) / c by fun_prop)
-      |>.comp_aestronglyMeasurable hA
-  have hp : AEStronglyMeasurable[m] p μ :=
-    (show Continuous fun a : ℝ ↦ ((a + c) * exp (t * a) - a * exp (t * (a + c))) / c by fun_prop)
-      |>.comp_aestronglyMeasurable hA
-  have hsb : ∀ᵐ ω ∂μ, ‖s ω‖ ≤ exp (|t| * c) / c := by
-    filter_upwards [hA0] with ω h using abs_exp_sub_exp_div_le h t
+  let p : Ω → ℝ := fun ω ↦ expChordIntercept t (A ω) (A ω + c)
+  let s : Ω → ℝ := fun ω ↦ expChordSlope t (A ω) (A ω + c)
+  have hs : AEStronglyMeasurable[m] s μ := by
+    obtain ⟨A', hA', h⟩ := hA
+    exact ⟨fun ω ↦ expChordSlope t (A' ω) (A' ω + c), (Measurable.expChordSlope measurable_const
+      hA'.measurable (hA'.measurable.add_const c)).stronglyMeasurable,
+      h.mono fun ω h ↦ by simp only [s, h]⟩
+  have hp : AEStronglyMeasurable[m] p μ := by
+    obtain ⟨A', hA', h⟩ := hA
+    exact ⟨fun ω ↦ expChordIntercept t (A' ω) (A' ω + c), (Measurable.expChordIntercept
+      measurable_const hA'.measurable (hA'.measurable.add_const c)).stronglyMeasurable,
+      h.mono fun ω h ↦ by simp only [p, h]⟩
+  have hsb : ∀ᵐ ω ∂μ, ‖s ω‖ ≤ |t| * exp (|t| * c) := by
+    filter_upwards [hA0] with ω h
+    have he {x : ℝ} (hx : |x| ≤ c) : t * x ≤ |t| * c :=
+      (le_abs_self _).trans ((abs_mul t x).trans_le (mul_le_mul_of_nonneg_left hx (abs_nonneg t)))
+    refine (abs_expChordSlope_le _ _ _).trans
+      (mul_le_mul_of_nonneg_left (exp_le_exp.2 (max_le (he ?_) (he ?_))) (abs_nonneg t))
+    · exact abs_le.2 ⟨by linarith [h.2], by linarith [h.1, h.2]⟩
+    · exact abs_le.2 ⟨by linarith [h.1, h.2], by linarith [h.1]⟩
+  have hpX : ∀ᵐ ω ∂μ, exp (t * X ω) ≤ p ω + s ω * X ω := hbound.mono fun ω h ↦
+    (exp_mul_le_add_mul_and_add_mul_le_exp_mul t (A ω) (A ω + c) (X ω)).1 h.1 h.2
   have hpb : ∀ᵐ ω ∂μ, ‖p ω‖ ≤ exp ((‖c‖₊ / 2) ^ 2 * t ^ 2 / 2) := by
     filter_upwards [hA0] with ω h
-    have h1 : 0 ≤ p ω := div_nonneg (sub_nonneg.2 <|
-      (mul_nonpos_of_nonpos_of_nonneg h.1 (exp_pos _).le).trans
-        (mul_nonneg h.2 (exp_pos _).le)) hc.le
-    rw [Real.norm_of_nonneg h1]
-    simpa only [add_sub_cancel_left] using chord_exp_mul_le_exp (A ω) (A ω + c) t
+    have h1 := (exp_mul_le_add_mul_and_add_mul_le_exp_mul t (A ω) (A ω + c) 0).1 h.1 h.2
+    rw [mul_zero, mul_zero, add_zero] at h1
+    rw [Real.norm_of_nonneg ((exp_pos 0).le.trans h1)]
+    simpa only [add_sub_cancel_left] using expChordIntercept_le_exp t (A ω) (A ω + c)
   have hpint : Integrable p μ := .of_bound (hp.mono hm) _ hpb
   have hsX : Integrable (s • X) μ := hX.bdd_mul (hs.mono hm) hsb
-  have hchord : (fun ω ↦ exp (t * X ω)) ≤ᵐ[μ] p + s • X := by
-    filter_upwards [hbound] with ω hω
-    have h := exp_mul_le_add_mul (lt_add_of_pos_right (A ω) hc) hω t
-    rw [add_sub_cancel_left] at h
-    rwa [Pi.add_apply, Pi.smul_apply', smul_eq_mul]
   filter_upwards [condExp_mono (m := m)
       (integrable_exp_mul_of_mem_Icc_of_condExp_eq_zero (mΩ := mΩ) hm hX hA hbound hmean t)
-      (hpint.add hsX) hchord, condExp_add hpint hsX m, condExp_of_aestronglyMeasurable' hm hp hpint,
+      (hpint.add hsX) hpX, condExp_add hpint hsX m, condExp_of_aestronglyMeasurable' hm hp hpint,
     TauCeti.MeasureTheory.condExp_smul_eq_zero_of_condExp_eq_zero hs hsX hX hmean, hpb]
     with ω h1 h2 h3 h4 h5
   simp only [h2, Pi.add_apply, h3, h4, Pi.zero_apply, add_zero] at h1
@@ -218,9 +223,10 @@ private theorem condExp_exp_mul_le_of_isFiniteMeasure [IsFiniteMeasure μ] {m : 
 /-- **Conditional Hoeffding's lemma on a predictable interval**, without regular conditional
 distributions: the conditional exponential moment of an integrable, conditionally centered random
 variable with values in `[A, A + c]`, where the end `A` is known conditionally and the width `c` is
-constant. Neither `m ≤ mΩ` nor finiteness of `μ` is assumed. Without `m ≤ mΩ` the left side is `0`
-by Mathlib's convention, so the inequality says nothing about a conditional moment. It is also `0`
-when `μ` is infinite, because `exp (t X)` is then not integrable. -/
+constant, is at most `exp ((|c| / 2) ^ 2 * t ^ 2 / 2)` at every rate `t`, almost everywhere. Neither
+`m ≤ mΩ` nor finiteness of `μ` is assumed. Without `m ≤ mΩ` the left side is `0` by Mathlib's
+convention, so the inequality says nothing about a conditional moment. It is also `0` when `μ` is
+infinite, because `exp (t X)` is then not integrable. -/
 theorem _root_.MeasureTheory.Integrable.condExp_exp_mul_le {m : MeasurableSpace Ω} {X A : Ω → ℝ}
     {c : ℝ} (hX : Integrable X μ) (hA : AEStronglyMeasurable[m] A μ)
     (hbound : ∀ᵐ ω ∂μ, X ω ∈ Set.Icc (A ω) (A ω + c)) (hmean : μ[X | m] =ᵐ[μ] 0) (t : ℝ) :
@@ -234,25 +240,28 @@ theorem _root_.MeasureTheory.Integrable.condExp_exp_mul_le {m : MeasurableSpace 
     hexp
   exact condExp_exp_mul_le_of_isFiniteMeasure (mΩ := mΩ) hm hX hA hbound hmean t
 
+/-- **Conditional Hoeffding's lemma for Mathlib's kernel predicate, on a predictable interval.** On
+a standard Borel space with a finite measure, an integrable and conditionally centered random
+variable with values in `[A, A + c]`, where the end `A` is known conditionally and the width `c` is
+constant, is conditionally sub-Gaussian with parameter `(‖c‖₊ / 2) ^ 2`. -/
+theorem hasCondSubgaussianMGF_of_predictable_mem_Icc_of_condExp_eq_zero [StandardBorelSpace Ω]
+    [IsFiniteMeasure μ] {m : MeasurableSpace Ω} (hm : m ≤ mΩ) {X A : Ω → ℝ} {c : ℝ}
+    (hX : Integrable X μ) (hA : AEStronglyMeasurable[m] A μ)
+    (hbound : ∀ᵐ ω ∂μ, X ω ∈ Set.Icc (A ω) (A ω + c)) (hmean : μ[X | m] =ᵐ[μ] 0) :
+    HasCondSubgaussianMGF m hm X ((‖c‖₊ / 2) ^ 2) μ :=
+  hasCondSubgaussianMGF_iff_condExp_exp_mul_le.2
+    ⟨integrable_exp_mul_of_mem_Icc_of_condExp_eq_zero (mΩ := mΩ) hm hX hA hbound hmean,
+      fun t ↦ by simpa using hX.condExp_exp_mul_le (mΩ := mΩ) hA hbound hmean t⟩
+
 /-- An almost everywhere measurable and conditionally centered random variable whose values lie in
 `[a, b]` is conditionally sub-Gaussian with parameter `(‖b - a‖₊ / 2) ^ 2`, on a standard Borel
 space with a finite measure. -/
 theorem hasCondSubgaussianMGF_of_mem_Icc_of_condExp_eq_zero [StandardBorelSpace Ω]
     [IsFiniteMeasure μ] {m : MeasurableSpace Ω} (hm : m ≤ mΩ) {X : Ω → ℝ} {a b : ℝ}
     (hX : AEMeasurable X μ) (hbound : ∀ᵐ ω ∂μ, X ω ∈ Set.Icc a b) (hmean : μ[X | m] =ᵐ[μ] 0) :
-    HasCondSubgaussianMGF m hm X ((‖b - a‖₊ / 2) ^ 2) μ := by
-  have hint (t : ℝ) : Integrable (fun ω ↦ exp (t * X ω)) μ :=
-    integrable_exp_mul_of_mem_Icc hX hbound
-  rw [HasCondSubgaussianMGF]
-  refine Kernel.HasSubgaussianMGF.of_rat (fun t ↦ ?_) fun q ↦ ?_
-  · rw [condExpKernel_comp_trim (mΩ := mΩ) hm]
-    exact hint t
-  · have h := (Integrable.of_mem_Icc a b hX hbound).condExp_exp_mul_le (mΩ := mΩ) (m := m)
-      (A := fun _ ↦ a) (c := b - a) aestronglyMeasurable_const
-      (by simpa only [add_sub_cancel] using hbound) hmean q
-    filter_upwards [condExp_ae_eq_trim_integral_condExpKernel (mΩ := mΩ) hm (hint q),
-      (stronglyMeasurable_condExp.ae_le_trim_iff hm stronglyMeasurable_const).2 h] with ω h1 h2
-    rw [h1] at h2
-    simpa [mgf] using h2
+    HasCondSubgaussianMGF m hm X ((‖b - a‖₊ / 2) ^ 2) μ :=
+  hasCondSubgaussianMGF_of_predictable_mem_Icc_of_condExp_eq_zero (mΩ := mΩ) hm (A := fun _ ↦ a)
+    (.of_mem_Icc a b hX hbound) aestronglyMeasurable_const
+    (by simpa only [add_sub_cancel] using hbound) hmean
 
 end TauCeti.Probability

@@ -7,7 +7,6 @@ module
 
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondJensen
-import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.Order
 
 /-!
@@ -18,15 +17,17 @@ For a function `w` with values in `[0, a]` and a sub-σ-algebra `m`, the conditi
 `a (w + E[w | m])`. Integrating over an event `B` of `m`, where `w` and `E[w | m]` have the same
 integral, bounds the second moment of the centred term on `B` by `2 a ∫_B E[w | m]`.
 
-If the values of `w` lie in an interval of constant width `c` whose end is known conditionally, then
-the centred term is at most `c` in absolute value.
+Let `w` be integrable, and let the measure be σ-finite on `m`. If the values of `w` lie almost
+everywhere in an interval whose ends are known conditionally, then the centred term is almost
+everywhere at most the width of the interval in absolute value.
 
 ## Main results
 
 * `TauCeti.MeasureTheory.integral_sq_indicator_sub_condExp_le`: for `w` with values in `[0, a]`
   and `B` measurable for `m`, `∫_B (w - E[w | m])² ≤ 2 a ∫_B E[w | m]`.
-* `MeasureTheory.Integrable.abs_sub_condExp_le`: for integrable `w` with values in `[A, A + c]`,
-  where `A` is almost everywhere strongly `m`-measurable, `|w - E[w | m]| ≤ c` almost everywhere.
+* `MeasureTheory.Integrable.abs_sub_condExp_le`: for integrable `w` with values in `[A, B]`,
+  where `A` and `B` are almost everywhere strongly `m`-measurable and the measure is σ-finite on
+  `m`, `|w - E[w | m]| ≤ B - A` almost everywhere.
 -/
 
 public section
@@ -75,14 +76,14 @@ theorem integral_sq_indicator_sub_condExp_le [IsFiniteMeasure μ] (hm : m ≤ m�
         ring
 
 /-- Let `m` be a sub-σ-algebra on which `μ` is σ-finite. If an integrable function `X` takes values
-in `[A, A + c]`, where `A` is almost everywhere strongly `m`-measurable and `c` is constant, then
-`|X - E[X | m]| ≤ c` almost everywhere. -/
-theorem _root_.MeasureTheory.Integrable.abs_sub_condExp_le {X A : Ω → ℝ} {c : ℝ}
-    (hX : Integrable X μ) (hm : m ≤ m₀) [SigmaFinite (μ.trim hm)] (hA : AEStronglyMeasurable[m] A μ)
-    (hbound : ∀ᵐ ω ∂μ, X ω ∈ Set.Icc (A ω) (A ω + c)) : ∀ᵐ ω ∂μ, |X ω - μ[X | m] ω| ≤ c := by
-  filter_upwards [hbound, hX.condExp_mem_Icc hm hA (hA.add aestronglyMeasurable_const) hbound]
-    with ω h h'
-  simpa only [Real.dist_eq, add_sub_cancel_left] using Real.dist_le_of_mem_Icc h h'
+in `[A, B]`, where `A` and `B` are almost everywhere strongly `m`-measurable, then
+`|X - E[X | m]| ≤ B - A` almost everywhere. -/
+theorem _root_.MeasureTheory.Integrable.abs_sub_condExp_le {X A B : Ω → ℝ} (hX : Integrable X μ)
+    (hm : m ≤ m₀) [SigmaFinite (μ.trim hm)] (hA : AEStronglyMeasurable[m] A μ)
+    (hB : AEStronglyMeasurable[m] B μ) (hbound : ∀ᵐ ω ∂μ, X ω ∈ Set.Icc (A ω) (B ω)) :
+    ∀ᵐ ω ∂μ, |X ω - μ[X | m] ω| ≤ B ω - A ω := by
+  filter_upwards [hbound, hX.condExp_mem_Icc hm hA hB hbound] with ω h h'
+  simpa only [Real.dist_eq] using Real.dist_le_of_mem_Icc h h'
 
 end MeasureTheory
 

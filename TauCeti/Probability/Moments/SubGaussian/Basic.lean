@@ -9,9 +9,7 @@ public import Mathlib.Probability.Moments.SubGaussian
 import Mathlib.Probability.Moments.MGFAnalytic
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import TauCeti.Analysis.Calculus.DerivativeTest
-import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Integral.Bochner.Fatou
-import TauCeti.MeasureTheory.Measure.Tilted
 import TauCeti.Probability.Moments.Basic
 
 /-!
@@ -36,13 +34,13 @@ proxy is sub-Gaussian with the same proxy; in particular a fixed proxy survives 
 approximation (`ProbabilityTheory.HasSubgaussianMGF.of_forall_exists_abs_sub_le`), so a Lipschitz
 function inherits the concentration of its smooth approximations.
 
-Let `S` be almost everywhere strongly measurable for a sub-σ-algebra `m`. An increment `X` whose
-conditional exponential moment given `m` at the rate `t` is at most `K` multiplies the
-moment-generating function at `t` by at most `K`
-(`ProbabilityTheory.mgf_add_le_of_condExp_exp_mul_le`). So if `S` is sub-Gaussian, `X` has
-exponential moments at every rate, and the conditional ones are at most `exp (w * t ^ 2 / 2)`, then
-`S + X` is sub-Gaussian and `w` adds to the variance proxy
-(`ProbabilityTheory.HasSubgaussianMGF.add_of_condExp_exp_mul_le`).
+Let `S` be sub-Gaussian and almost everywhere strongly measurable for a sub-σ-algebra `m`. If `X`
+has exponential moments at every rate, and the conditional ones given `m` are at most
+`exp (w * t ^ 2 / 2)`, then `S + X` is sub-Gaussian and `w` adds to the variance proxy
+(`ProbabilityTheory.HasSubgaussianMGF.add_of_condExp_exp_mul_le`). On a standard Borel space with a
+finite measure, these two conditions on `X` are equivalent to Mathlib's kernel predicate
+`ProbabilityTheory.HasCondSubgaussianMGF`
+(`ProbabilityTheory.hasCondSubgaussianMGF_iff_condExp_exp_mul_le`).
 -/
 
 public section
@@ -52,39 +50,23 @@ open scoped NNReal Topology
 
 namespace ProbabilityTheory
 
-/-- Let `S` be almost everywhere strongly measurable for a sub-σ-algebra `m`. If the conditional
-exponential moment of `X` given `m` at the rate `t` is at most `K`, then the moment-generating
-function of `S + X` at `t` is at most `K` times that of `S`. The exponentials of `t S` and `t X` are
-assumed integrable. That of `t (S + X)` need not be: otherwise the left side is `0` by convention.
-The measure need not be finite. -/
-theorem mgf_add_le_of_condExp_exp_mul_le {Ω : Type*} {m mΩ : MeasurableSpace Ω} {μ : Measure Ω}
-    {S X : Ω → ℝ} {t K : ℝ} (hm : m ≤ mΩ) (hSm : AEStronglyMeasurable[m] S μ)
-    (hS : Integrable (fun ω ↦ exp (t * S ω)) μ) (hX : Integrable (fun ω ↦ exp (t * X ω)) μ)
-    (hXm : μ[fun ω ↦ exp (t * X ω) | m] ≤ᵐ[μ] fun _ ↦ K) :
-    mgf (fun ω ↦ S ω + X ω) μ t ≤ K * mgf S μ t := by
-  -- `μ` is σ-finite on `m`, because it integrates the exponential of an `m`-measurable function.
-  obtain ⟨S', hS'm, hS'⟩ := hSm
-  have hS'int : Integrable (fun ω ↦ exp (t * S' ω)) μ :=
-    hS.congr (hS'.mono fun ω h ↦ by simp only [h])
-  have : SigmaFinite (μ.trim hm) := @Measure.sigmaFinite_of_integrable_exp _ m _ _ <|
-    hS'int.trim hm (Real.continuous_exp.comp_stronglyMeasurable (hS'm.const_mul t))
-  rcases eq_zero_or_neZero μ with rfl | hμ
-  · simp
-  have hK : 0 ≤ K := by
-    obtain ⟨ω, h0, h1⟩ := ((condExp_nonneg (m := m) (μ := μ) (.of_forall fun ω ↦
-      (exp_pos (t * X ω)).le)).and hXm).exists
-    exact h0.trans h1
-  by_cases hSX : Integrable (fun ω ↦ exp (t * (S ω + X ω))) μ
-  swap
-  · rw [mgf, integral_undef hSX]
-    exact mul_nonneg hK mgf_nonneg
-  simp only [mgf, mul_add, exp_add] at hSX ⊢
-  refine TauCeti.MeasureTheory.integral_mul_le_of_condExp_le hm
-    (Real.continuous_exp.comp_aestronglyMeasurable
-      (AEStronglyMeasurable.const_mul ⟨S', hS'm, hS'⟩ t)) hS hX hSX ?_
-  filter_upwards [hXm] with ω hω
-  rw [mul_comm K]
-  exact mul_le_mul_of_nonneg_left hω (exp_pos _).le
+/-- On a standard Borel space with a finite measure, a random variable is conditionally sub-Gaussian
+in the sense of Mathlib's kernel predicate if and only if it has exponential moments at every rate
+and its conditional exponential moments at every rate `t` are at most `exp (c * t ^ 2 / 2)` almost
+everywhere. The exceptional set may depend on `t`. -/
+theorem hasCondSubgaussianMGF_iff_condExp_exp_mul_le {Ω : Type*} {m mΩ : MeasurableSpace Ω}
+    [StandardBorelSpace Ω] {μ : Measure Ω} [IsFiniteMeasure μ] {hm : m ≤ mΩ} {X : Ω → ℝ} {c : ℝ≥0} :
+    HasCondSubgaussianMGF m hm X c μ ↔ (∀ t, Integrable (fun ω ↦ exp (t * X ω)) μ) ∧
+      ∀ t, μ[fun ω ↦ exp (t * X ω) | m] ≤ᵐ[μ] fun _ ↦ exp (c * t ^ 2 / 2) := by
+  refine ⟨fun h ↦ ⟨h.integrable_exp_mul, h.ae_condExp_le⟩, fun ⟨hint, h⟩ ↦ ?_⟩
+  rw [HasCondSubgaussianMGF]
+  refine Kernel.HasSubgaussianMGF.of_rat (fun t ↦ ?_) fun q ↦ ?_
+  · rw [condExpKernel_comp_trim (mΩ := mΩ) hm]
+    exact hint t
+  · filter_upwards [condExp_ae_eq_trim_integral_condExpKernel (mΩ := mΩ) hm (hint q),
+      (stronglyMeasurable_condExp.ae_le_trim_iff hm stronglyMeasurable_const).2 (h q)] with ω h1 h2
+    rw [h1] at h2
+    exact h2
 
 end ProbabilityTheory
 
@@ -123,11 +105,10 @@ theorem add_of_condExp_exp_mul_le {Ω : Type*} {m mΩ : MeasurableSpace Ω} {μ 
     (hSm : AEStronglyMeasurable[m] S μ) (hX : ∀ t, Integrable (fun ω ↦ exp (t * X ω)) μ)
     (hXm : ∀ t, μ[fun ω ↦ exp (t * X ω) | m] ≤ᵐ[μ] fun _ ↦ exp (w * t ^ 2 / 2)) :
     HasSubgaussianMGF (fun ω ↦ S ω + X ω) (v + w) μ := by
-  have hint (t : ℝ) : Integrable (fun ω ↦ exp (t * (S ω + X ω))) μ :=
-    TauCeti.integrable_exp_mul_add_of_integrable_exp_two_mul (hS.integrable_exp_mul _) (hX _)
-  refine ⟨hint, fun t ↦ ?_⟩
-  calc mgf (fun ω ↦ S ω + X ω) μ t ≤ exp (w * t ^ 2 / 2) * mgf S μ t :=
-        mgf_add_le_of_condExp_exp_mul_le hm hSm (hS.integrable_exp_mul t) (hX t) (hXm t)
+  have h (t : ℝ) := TauCeti.integrable_exp_mul_and_mgf_add_le_of_condExp_exp_mul_le hm hSm
+    (hS.integrable_exp_mul t) (hX t) (hXm t)
+  refine ⟨fun t ↦ (h t).1, fun t ↦ ?_⟩
+  calc mgf (fun ω ↦ S ω + X ω) μ t ≤ exp (w * t ^ 2 / 2) * mgf S μ t := (h t).2
     _ ≤ exp (w * t ^ 2 / 2) * exp (v * t ^ 2 / 2) :=
         mul_le_mul_of_nonneg_left (hS.mgf_le t) (exp_pos _).le
     _ = exp ((v + w : ℝ≥0) * t ^ 2 / 2) := by rw [← exp_add, NNReal.coe_add]; ring_nf

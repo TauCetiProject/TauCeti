@@ -33,7 +33,9 @@ Let `g` be integrable with values in an ordered Banach space, let `μ` be σ-fin
 `m`, and let `f` be almost everywhere strongly `m`-measurable. If `f ≤ g` almost everywhere, then
 `f ≤ μ[g | m]` almost everywhere (`MeasureTheory.Integrable.ae_le_condExp`), and likewise for upper
 bounds (`MeasureTheory.Integrable.condExp_ae_le`) and for intervals
-(`MeasureTheory.Integrable.condExp_mem_Icc`). Here `f` need not be integrable.
+(`MeasureTheory.Integrable.condExp_mem_Icc`). Here `f` need not be integrable. A constant upper
+bound of the conditional expectation of a nonnegative function is nonnegative
+(`MeasureTheory.nonneg_of_condExp_le`).
 -/
 
 public section
@@ -117,6 +119,14 @@ theorem ae_le_condExp_of_forall_setIntegral_le {Ω : Type*} {m mΩ : MeasurableS
     (iUnion_spanningSets (μ.trim hm)) (fun n ↦ hf _ (measurableSet_spanningSets _ n) (hfin n))
     (fun _ ↦ integrable_condExp.integrableOn) fun n s hs hsA ↦
       (h s hs ((measure_mono hsA).trans_lt (hfin n))).trans_eq (setIntegral_condExp hm hg hs).symm
+
+/-- A constant that is almost everywhere an upper bound of the conditional expectation of a
+nonnegative function is nonnegative, if the measure is not `0`. -/
+theorem nonneg_of_condExp_le {Ω : Type*} {m : MeasurableSpace Ω} [MeasurableSpace Ω]
+    {μ : Measure Ω} [NeZero μ] {f : Ω → ℝ} {K : ℝ} (hf : 0 ≤ᵐ[μ] f)
+    (h : μ[f | m] ≤ᵐ[μ] fun _ ↦ K) : 0 ≤ K :=
+  let ⟨_, h0, h1⟩ := ((condExp_nonneg (m := m) hf).and h).exists
+  h0.trans h1
 
 section Bounds
 
