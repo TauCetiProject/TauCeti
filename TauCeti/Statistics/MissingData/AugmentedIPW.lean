@@ -11,7 +11,6 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Function.UniformIntegrable
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.L1Space.Division
-import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import TauCeti.MeasureTheory.Function.LpSeminorm.PosPart
 import TauCeti.Probability.Kernel.Disintegration.AEStronglyMeasurable
@@ -207,28 +206,30 @@ theorem integral_aipwScore_sub (Q : Measure (Bool × X × ℝ)) [IsFiniteMeasure
   ring
 
 /-- **Double robustness.** Let `Q` be missing at random with propensity `π₀`, let `Y` be
-integrable, and let `m₀(X)` be an integrable version of `E[Y | X]`. The augmented estimating
-function is unbiased for `E Y` when the propensity is correct and bounded below almost surely
-by a positive constant, for every `m` with `m(X)` integrable, and when the regression is correct,
-for every a.e. measurable `π(X)` bounded below almost surely by a positive constant. This case
-needs no lower bound on `π₀`. -/
+integrable. With the correct propensity bounded below almost surely by a positive constant,
+the score is unbiased for every integrable `m(X)`. With an integrable regression
+`m₀(X) = E[Y | X]`, it is unbiased for every a.e. measurable `π(X)` bounded below almost surely
+by a positive constant, without a lower bound on `π₀`. -/
 theorem integral_aipwScore_eq (Q : Measure (Bool × X × ℝ)) [IsFiniteMeasure Q]
-    (π₀ m₀ : X → ℝ) (hmar : IsMissingAtRandom Q π₀)
-    (hY : Integrable (fun w : Bool × X × ℝ ↦ w.2.2) Q)
-    (hreg : ∀ A : Set X, MeasurableSet A →
-      ∫ w in {w | w.2.1 ∈ A}, w.2.2 ∂Q = ∫ w in {w | w.2.1 ∈ A}, m₀ w.2.1 ∂Q)
-    (hm₀i : Integrable (fun w : Bool × X × ℝ ↦ m₀ w.2.1) Q) :
+    (π₀ : X → ℝ) (hmar : IsMissingAtRandom Q π₀)
+    (hY : Integrable (fun w : Bool × X × ℝ ↦ w.2.2) Q) :
     (∀ δ > 0, (∀ᵐ w ∂Q, δ ≤ π₀ w.2.1) → ∀ m : X → ℝ,
       Integrable (fun w : Bool × X × ℝ ↦ m w.2.1) Q →
         ∫ w, aipwScore m π₀ (observe w) ∂Q = ∫ w, w.2.2 ∂Q) ∧
+    ∀ m₀ : X → ℝ, (∀ A : Set X, MeasurableSet A →
+      ∫ w in {w | w.2.1 ∈ A}, w.2.2 ∂Q = ∫ w in {w | w.2.1 ∈ A}, m₀ w.2.1 ∂Q) →
+    Integrable (fun w : Bool × X × ℝ ↦ m₀ w.2.1) Q →
     ∀ π : X → ℝ, AEMeasurable (fun w : Bool × X × ℝ ↦ π w.2.1) Q →
       ∀ δ' > 0, (∀ᵐ w ∂Q, δ' ≤ π w.2.1) →
       ∫ w, aipwScore m₀ π (observe w) ∂Q = ∫ w, w.2.2 ∂Q := by
-  refine ⟨fun δ hδ hπ₀ m hm ↦ ?_, fun π hπm δ' hδ' hπ ↦ ?_⟩
-  · have := integral_aipwScore_sub Q π₀ m₀ m π₀ hmar hY hreg hm
-      (hmar.measurable.comp (by fun_prop)).aemeasurable δ hδ
-      hπ₀ hm₀i
-    simpa [sub_eq_zero] using this
+  refine ⟨fun δ hδ hπ₀ m hm ↦ ?_, fun m₀ hreg hm₀i π hπm δ' hδ' hπ ↦ ?_⟩
+  · have hi := integrable_ite_div hY hm (π := π₀)
+      (hmar.measurable.comp (by fun_prop)).aemeasurable hδ hπ₀
+    simp_rw [aipwScore_observe]
+    rw [integral_add hm hi, hmar.integral_ite_eq (fun p ↦ (p.2 - m p.1) / π₀ p.1),
+      ← eq_sub_iff_add_eq', ← integral_sub hY hm]
+    refine integral_congr_ae (hπ₀.mono fun w hw ↦ ?_)
+    exact mul_div_cancel₀ _ (hδ.trans_le hw).ne'
   · have := integral_aipwScore_sub Q π₀ m₀ m₀ π hmar hY hreg hm₀i hπm δ' hδ' hπ hm₀i
     simpa [sub_eq_zero] using this
 
@@ -392,14 +393,13 @@ theorem IsMissingAtRandom.ofReal_mul_le_of_le_mul_abs_integral_aipwScore_sub
       ∫ w in {w | w.2.1 ∈ A}, w.2.2 ∂Q = ∫ w in {w | w.2.1 ∈ A}, m₀ w.2.1 ∂Q)
     {m π : X → ℝ} (hπ : AEMeasurable (fun w : Bool × X × ℝ ↦ π w.2.1) Q)
     (hδ : 0 < δ) (hπδ : ∀ᵐ w ∂Q, δ ≤ π w.2.1)
-    (hu : eLpNorm (fun w : Bool × X × ℝ ↦ m w.2.1 - m₀ w.2.1) q Q ≠ ∞) {t ε : ℝ}
+    (hm : Integrable (fun w : Bool × X × ℝ ↦ m w.2.1) Q) {t ε : ℝ}
     (h : ε ≤ t * |∫ w, aipwScore m π (observe w) ∂Q - ∫ w, w.2.2 ∂Q|) :
     ENNReal.ofReal (δ * ε) ≤
       ENNReal.ofReal t * eLpNorm (fun w : Bool × X × ℝ ↦ m w.2.1 - m₀ w.2.1) q Q *
         eLpNorm (fun w : Bool × X × ℝ ↦ π w.2.1 - π₀ w.2.1) p Q := by
   have hbias := abs_integral_aipwScore_sub_le (p := p) (q := q) Q π₀ m₀ m π hmar hY hreg
-    (hm₀i.of_eLpNorm_sub_lt_top (ENNReal.HolderConjugate.one_le q p) (lt_top_iff_ne_top.2 hu))
-    hπ δ hδ hπδ hm₀i
+    hm hπ δ hδ hπδ hm₀i
   have hδδ : ENNReal.ofReal δ * ENNReal.ofReal δ⁻¹ = 1 := by
     rw [← ENNReal.ofReal_mul hδ.le, mul_inv_cancel₀ hδ.ne', ENNReal.ofReal_one]
   rw [ENNReal.ofReal_mul hδ.le]

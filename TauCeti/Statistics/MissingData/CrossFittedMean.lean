@@ -8,6 +8,7 @@ module
 public import TauCeti.Statistics.MissingData.AugmentedIPW
 public import TauCeti.Statistics.Semiparametric.CrossFitting
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.LpSeminorm
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 
 /-!
 # Cross-fitted estimation of a missing mean
@@ -22,7 +23,8 @@ of folds independent of `n`.
 Assume i.i.d. full observations, integrable `Y`, square-integrable residual `Y - m₀(X)` and
 joint measurability of each fit in the training data and covariate. If the fitted propensities
 are eventually bounded below almost surely by a constant `δ > 0`, both fitted nuisances are
-consistent in `L²`, and the product of their errors is `o_P(n^{-1/2})`, then the estimator is
+consistent in `L²`, and the product of their errors in conjugate norms
+is `o_P(n^{-1/2})`, then the estimator is
 asymptotically linear: up to `o_P(1)`, `√n (μ̂ - E Y)` is `n^{-1/2} ∑ᵢ (φ_{m₀,π₀}(Oᵢ) - E Y)`, as if
 the nuisances were known.
 
@@ -68,7 +70,8 @@ Use deterministic splits with a fixed number `K` of folds independent of `n`.
 The nuisance estimates `(m̂, π̂) = fit n k` are jointly measurable in the observed training data
 outside fold `k` and the covariate, with `π̂ ≥ δ` almost surely for all sufficiently large `n`
 for a constant `δ > 0`. If on every fold the `L²` errors of `m̂` and `π̂` tend to `0` in probability
-and their product is `o_P(n^{-1/2})`, then the average of the estimating function `φ_{m̂,π̂}`
+and `‖m̂ - m₀‖_q ‖π̂ - π₀‖_p = o_P(n^{-1/2})` for Hölder conjugates `p, q`, then the average of
+the estimating function `φ_{m̂,π̂}`
 satisfies `√n (average - E Y) = n^{-1/2} ∑ᵢ (φ_{m₀,π₀}(Oᵢ) - E Y) + o_P(1)`, where `Oᵢ` is the
 observed part of `(Rᵢ, Xᵢ, Yᵢ)`. -/
 theorem crossFittedAverage_aipwScore_asymptotically_linear {Ω : Type*} [MeasurableSpace Ω]
@@ -91,12 +94,13 @@ theorem crossFittedAverage_aipwScore_asymptotically_linear {Ω : Type*} [Measura
     (hπconv : ∀ k : Fin K, ∀ ε : ℝ≥0∞, 0 < ε → Tendsto (fun n ↦ μ {ω | ε ≤
       eLpNorm (fun w : Bool × X × ℝ ↦
         (fit n k fun j ↦ observe (W j.val ω)).2 w.2.1 - π₀ w.2.1) 2 Q}) atTop (𝓝 0))
+    {p q : ℝ≥0∞} [p.HolderConjugate q]
     (hrate : ∀ k : Fin K, ∀ ε : ℝ≥0∞, 0 < ε → Tendsto (fun (n : ℕ) ↦ μ {ω | ε ≤
       ENNReal.ofReal √n *
         eLpNorm (fun w : Bool × X × ℝ ↦
-          (fit n k fun j ↦ observe (W j.val ω)).1 w.2.1 - m₀ w.2.1) 2 Q *
+          (fit n k fun j ↦ observe (W j.val ω)).1 w.2.1 - m₀ w.2.1) q Q *
         eLpNorm (fun w : Bool × X × ℝ ↦
-          (fit n k fun j ↦ observe (W j.val ω)).2 w.2.1 - π₀ w.2.1) 2 Q}) atTop (𝓝 0)) :
+          (fit n k fun j ↦ observe (W j.val ω)).2 w.2.1 - π₀ w.2.1) p Q}) atTop (𝓝 0)) :
     TendstoInMeasure μ (fun (n : ℕ) ω ↦
       √n * (crossFittedAverage (s n) (fit n) (fun h ↦ aipwScore h.1 h.2)
           (fun i ↦ observe (W i ω)) - ∫ w, w.2.2 ∂Q)
@@ -110,7 +114,7 @@ theorem crossFittedAverage_aipwScore_asymptotically_linear {Ω : Type*} [Measura
   have := hiid.iIndepFun.isProbabilityMeasure
   have hπ₀δ := ae_le_of_tendsto_measure_eLpNorm_sub two_ne_zero
     (hπδ ((s 1).fold 0)) (hπconv ((s 1).fold 0))
-  have hmean := (integral_aipwScore_eq Q π₀ m₀ hmar hY hreg hm₀i).1 δ hδ hπ₀δ m₀ hm₀i
+  have hmean := (integral_aipwScore_eq Q π₀ hmar hY).1 δ hδ hπ₀δ m₀ hm₀i
   have hobs (n : ℕ) (k : Fin K) : Measurable fun p : ((s n).training k → Bool × X × ℝ) ×
       (Bool × X × ℝ) ↦ ((fun j ↦ observe (p.1 j), (observe p.2).2.1) :
         ((s n).training k → Bool × X × ℝ) × X) := by fun_prop
@@ -135,10 +139,10 @@ theorem crossFittedAverage_aipwScore_asymptotically_linear {Ω : Type*} [Measura
     simp only [Set.mem_union, Set.mem_ofPred_eq, sub_zero, top_le_iff] at hω ⊢
     refine or_iff_not_imp_right.2 fun hu ↦ ?_
     rw [hmean, norm_mul, Real.norm_of_nonneg (Real.sqrt_nonneg _), Real.norm_eq_abs] at hω
-    exact hmar.ofReal_mul_le_of_le_mul_abs_integral_aipwScore_sub (p := 2) (q := 2)
+    exact hmar.ofReal_mul_le_of_le_mul_abs_integral_aipwScore_sub (p := p) (q := q)
       hY hm₀i hreg
       (((hfitπ n k).comp measurable_prodMk_left).comp
         (measurable_fst.comp measurable_snd)).aemeasurable
-      hδ hpos hu hω
+      hδ hpos (hm₀i.of_eLpNorm_sub_lt_top one_le_two (lt_top_iff_ne_top.2 hu)) hω
 
 end TauCeti
