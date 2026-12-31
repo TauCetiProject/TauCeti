@@ -89,11 +89,9 @@ theorem stabilizerHopfIdeal_eq_of_range_orbitCoordinates_eq
     stabilizerHopfIdeal k H v = I := by
   refine le_antisymm (range_orbitCoordinates_le_coinvariants_iff.mp hv.le)
     (HopfIdeal.toIdeal_le_toIdeal.mp ?_)
-  rw [hI, Ideal.span_le]
-  rintro h ⟨hh, hε⟩
-  have hmem := HopfIdeal.sub_algebraMap_counit_mem_of_mem_coinvariants
-    (range_orbitCoordinates_le_coinvariants_iff.mpr le_rfl (hv.ge hh))
-  rwa [hε, map_zero, sub_zero] at hmem
+  rw [hI]
+  refine (Ideal.span_mono ?_).trans (HopfIdeal.span_coinvariants_counit_eq_zero_le _)
+  exact fun h hh ↦ ⟨range_orbitCoordinates_le_coinvariants_iff.mpr le_rfl (hv.ge hh.1), hh.2⟩
 
 /-- **The orbit map on the quotient, on functions.** If the closed subgroup `N` cut out by `I` fixes
 `v`, the orbit map `G → V` of `v` factors through the spectrum of the functions invariant under
