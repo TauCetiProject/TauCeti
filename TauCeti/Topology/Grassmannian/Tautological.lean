@@ -345,8 +345,9 @@ noncomputable def quotientProjection (V : finiteGrassmannian 𝕜 r N) :
 @[simp] theorem ker_quotientProjection (V : finiteGrassmannian 𝕜 r N) :
     V.quotientProjection.ker = V.val := by
   ext x
-  rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, Subtype.ext_iff, coe_quotientProjection_apply,
-    Submodule.coe_zero, sub_eq_zero, eq_comm, Submodule.starProjection_eq_self_iff]
+  simp only [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, Subtype.ext_iff,
+    coe_quotientProjection_apply, Submodule.coe_zero, sub_eq_zero]
+  rw [eq_comm, Submodule.starProjection_eq_self_iff]
   simp
 
 /-- The quotient projection fixes vectors already in the complementary fibre. -/

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Topology.Grassmannian.StarProjection.Basic
 public import TauCeti.Topology.VectorBundle.Pullback
-import Mathlib.Topology.Algebra.Module.Equiv.Submodule
+import TauCeti.Topology.Algebra.Module.Equiv.Submodule
 import TauCeti.Topology.FiberBundle.Pullback
 import TauCeti.Topology.VectorBundle.Hom
 
@@ -73,11 +73,15 @@ def orthogonalTautologicalEquiv (h : k + q = N) (V : finiteGrassmannian 𝕜 k N
 
 @[simp] theorem coe_orthogonalTautologicalEquiv_apply (h : k + q = N)
     (V : finiteGrassmannian 𝕜 k N) (x : TautologicalOrthogonal 𝕜 k N V) :
-    (orthogonalTautologicalEquiv h V x).val = x.val := (rfl)
+    (orthogonalTautologicalEquiv h V x).val = x.val := by
+  unfold orthogonalTautologicalEquiv
+  apply ContinuousLinearEquiv.coe_ofEq_apply
 
 @[simp] theorem coe_orthogonalTautologicalEquiv_symm_apply (h : k + q = N)
     (V : finiteGrassmannian 𝕜 k N) (x : Tautological 𝕜 q N (orthogonalHomeomorph h V)) :
-    ((orthogonalTautologicalEquiv h V).symm x).val = x.val := (rfl)
+    ((orthogonalTautologicalEquiv h V).symm x).val = x.val := by
+  rw [← coe_orthogonalTautologicalEquiv_apply h V ((orthogonalTautologicalEquiv h V).symm x),
+    ContinuousLinearEquiv.apply_symm_apply]
 
 /-- The orthogonal complement bundle is the pullback of the tautological bundle
 along orthogonal complementation, linearly on each fibre. -/
@@ -90,6 +94,8 @@ def orthogonalTautologicalHomeomorph (h : k + q = N) :
     (fun V : finiteGrassmannian 𝕜 k N ↦ 1 - V.toEuclidean.starProjection)).continuous
   refine Pullback.continuous_iff.2 ⟨continuous_fst.comp hc, ?_⟩
   apply (isEmbedding_totalSpace_range _ _).continuous_iff.mpr
+  -- Unfold the pullback lift and the range bundle embedding to expose the base point
+  -- and the underlying vector, so the fibre coercion lemma applies to the second component.
   change Continuous fun p : TotalSpace (Fin (N - k) → 𝕜) (TautologicalOrthogonal 𝕜 k N) ↦
     (orthogonalHomeomorph h p.proj, (orthogonalTautologicalEquiv h p.proj p.snd).val)
   simp only [coe_orthogonalTautologicalEquiv_apply]
