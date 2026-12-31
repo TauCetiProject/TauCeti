@@ -19,6 +19,7 @@ import TauCeti.FieldTheory.FunctionField.AffineModel.OrderOfVanishing
 import TauCeti.FieldTheory.FunctionField.Divisor.Center
 import TauCeti.FieldTheory.FunctionField.Place.Center
 import TauCeti.FieldTheory.FunctionField.Place.OfLaurentSeries
+import TauCeti.RingTheory.Ideal.Basic
 import TauCeti.RingTheory.Ideal.MinimalPrime.Between
 import TauCeti.RingTheory.Intersection.Proper
 import TauCeti.RingTheory.KrullDimension.Basic
@@ -321,8 +322,10 @@ private theorem finrank_mul_toNat_localMultiplicity_eq_finsum_of_isMaximal
       simp only [hnone, finsum_false, finsum_zero]
     simp only [h0, mul_zero, finsum_zero, hqp, and_false, finsum_false]
 
-/-- **The multiplicity of an isolated point of a fibre as a sum of orders at places.** Let `p` be an
-isolated point of the fibre `t = ε`, and let `t - ε` be a nonzerodivisor on `A_p ⧸ I A_p`.
+/-- **The multiplicity of a fibre at a minimal prime as a sum of orders at places.** Let `p` be a
+prime minimal over `I + (t - ε)`, that is, the generic point of an irreducible component of the
+fibre `t = ε`, for instance an isolated closed point of the fibre. Let `t - ε` be a nonzerodivisor
+on `A_p ⧸ I A_p`.
 The multiplicity of the fibre at `p` times the residue degree `[A ⧸ p : k]` is the sum, over the
 horizontal components `V(q)`, of the multiplicity of `V(I)` along `V(q)` times the sum of the orders
 of `t - ε` at the places of `V(q)` centred at `p`, weighted by the degrees of the places.
@@ -356,11 +359,13 @@ theorem finrank_mul_toNat_localMultiplicity_eq_finsum {p : PrimeSpectrum A}
   simp +contextual only [hnone, finsum_false, finsum_zero, mul_zero]
 
 variable (I) in
-/-- **Conservation of number**, for a finite set `s` of isolated points of the fibre `t = ε`
-at which `t - ε` is a nonzerodivisor on `V(I)`: the multiplicities of the fibre at the points of
-`s`, weighted by the residue degrees, and the orders of `t - ε` at its zeros on the horizontal
-components not centred at a point of `s`, weighted by the degrees of the places and the
-multiplicities of the components, add up to the horizontal degree. -/
+/-- **Conservation of number**, for a finite set `s` of primes minimal over `I + (t - ε)`, that is,
+of generic points of irreducible components of the fibre `t = ε`, for instance isolated closed
+points of the fibre, at which `t - ε` is a nonzerodivisor on `V(I)`: the multiplicities of the fibre
+at the points of `s`, weighted by the residue degrees, and the orders of `t - ε` at its zeros on the
+horizontal components not centred at a point of `s`, weighted by the degrees of the places and the
+multiplicities of the components, add up to the horizontal degree. The points of `s` that are not
+closed contribute zero, since their residue degrees are infinite and count as zero. -/
 theorem sum_finrank_mul_toNat_localMultiplicity_add_finsum (s : Finset (PrimeSpectrum A))
     (hs : ∀ p ∈ s, p.asIdeal ∈ (I ⊔ Ideal.span {t - algebraMap k A ε}).minimalPrimes)
     (hreg : ∀ p ∈ s, IsSMulRegular (Localization.AtPrime p.asIdeal ⧸
@@ -531,15 +536,6 @@ private theorem IsLostZero.exists_mem_minimalPrimes (hq : IsHorizontalComponent 
     exact hne ((Ideal.isMaximal_of_lt_of_krullDimLE_one this).eq_of_le hmax.ne_top hrp)
   exact ((Ideal.isMaximal_of_lt_of_krullDimLE_one hlt).eq_of_le hmax.ne_top hr'p).ge
 
-omit [Algebra.FiniteType k A] in
-/-- A function `t` has at most one value at a point. -/
-private theorem subsingleton_setOf_sub_algebraMap_mem (t : A) (p : Ideal A) [p.IsPrime] :
-    {ε : k | t - algebraMap k A ε ∈ p}.Subsingleton := by
-  refine fun ε hε ε' hε' ↦ (algebraMap k (A ⧸ p)).injective ?_
-  rw [← Ideal.Quotient.mk_algebraMap, ← Ideal.Quotient.mk_algebraMap,
-    ← (Ideal.Quotient.mk_eq_mk_iff_sub_mem _ _).mpr (Set.mem_ofPred.mp hε),
-    (Ideal.Quotient.mk_eq_mk_iff_sub_mem _ _).mpr (Set.mem_ofPred.mp hε')]
-
 /-- Only finitely many fibres have lost zeros. -/
 theorem finite_setOf_exists_isLostZero (I : Ideal A) (t : A) :
     {ε : k | ∃ q, IsHorizontalComponent k I t q ∧ ∃ P, IsLostZero I t ε q P}.Finite := by
@@ -562,8 +558,7 @@ theorem finite_setOf_exists_isLostZero (I : Ideal A) (t : A) :
         (P.valuation_lt_one_iff_ord_pos (hq.transcendental_algebraMap_sub ε).ne_zero).mpr hε
     exact Set.Subsingleton.finite fun ε hε ε' hε' ↦
       P.eq_of_valuation_sub_lt_one (hval hε) (hval hε')
-  · have := hp.1.1
-    exact (subsingleton_setOf_sub_algebraMap_mem t p).finite
+  · exact (subsingleton_setOf_sub_algebraMap_mem hp.1.1.ne_top t).finite
   · rintro ε ⟨P, hP⟩
     by_cases hA : ∀ a, algebraMap A (FractionRing (A ⧸ q.asIdeal)) a ∈ P.integers
     · obtain ⟨q', hq', p, hp, h⟩ := hP.exists_mem_minimalPrimes hq hA
@@ -578,8 +573,7 @@ theorem finite_setOf_not_isRegularAtIsolatedPoints [IsNoetherianRing A] (I : Ide
     {ε : k | ¬IsRegularAtIsolatedPoints I t ε}.Finite := by
   refine ((associatedPrimes.finite A (A ⧸ I)).biUnion
     (t := fun p ↦ {ε : k | t - algebraMap k A ε ∈ p}) fun p hp ↦ ?_).subset fun ε hε ↦ ?_
-  · have := hp.isPrime
-    exact (subsingleton_setOf_sub_algebraMap_mem t p).finite
+  · exact (subsingleton_setOf_sub_algebraMap_mem hp.isPrime.ne_top t).finite
   by_contra hass
   refine Set.mem_ofPred.mp hε (isRegularAtIsolatedPoints_iff.mpr fun p _ _ ↦ ?_)
   have hreg : IsSMulRegular (A ⧸ I) (t - algebraMap k A ε) := by

@@ -22,7 +22,7 @@ coefficient of its Laurent series.
 
 More generally, an algebra map `φ : A → k⸨X⸩` from a commutative `k`-algebra, for instance a formal
 branch of an affine variety, embeds the fraction field of `A ⧸ ker φ` into `k⸨X⸩`, and so gives a
-place of this field.
+place of this field when some quotient `φ a / φ b` has order one.
 
 ## Main definitions
 
@@ -35,8 +35,9 @@ place of this field.
 * `TauCeti.Place.mem_integers_ofLaurentSeries_iff`: `f` is integral exactly when `φ f` has
   nonnegative order.
 * `TauCeti.Place.degree_ofLaurentSeries`: the place has degree one.
-* `AlgHom.exists_ord_algebraMap_eq_order`: for an algebra map `φ : A → k⸨X⸩`, the order of
-  `φ a` is the order of `a` at a place of the fraction field of `A ⧸ ker φ`.
+* `AlgHom.exists_ord_algebraMap_eq_order`: for an algebra map `φ : A → k⸨X⸩` such that some
+  quotient `φ a / φ b` has order one, the order of every `φ a` is the order of `a` at a place of the
+  fraction field of `A ⧸ ker φ`.
 -/
 
 public section
