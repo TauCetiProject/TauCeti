@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Algebra.AlgebraicGroup.MatrixMonoid.Bialgebra
+public import TauCeti.Algebra.MvPolynomial.Lift
+public import TauCeti.Data.Matrix.Basic
 public import Mathlib.RingTheory.Bialgebra.Convolution
 
 /-!
@@ -45,6 +48,10 @@ determinant localization.
 * `TauCeti.MatrixMonoid.algHom_ext_pointToMatrix` and
   `TauCeti.MatrixMonoid.bialgEquiv_ext_genericMatrix`: morphisms out of the coordinate bialgebra
   are determined by the image of the generic matrix.
+* `TauCeti.MatrixMonoid.familyPointsEquiv`: the points of the affine space `Mat_ν ^ κ` are the
+  families of matrices indexed by `κ`.
+* `BialgHom.pointMatrix`: for a representation of an affine monoid scheme on `k ^ ν`, given by a
+  homomorphism of bialgebras out of the coordinate bialgebra, the matrix by which a point acts.
 
 ## References
 
@@ -238,6 +245,64 @@ theorem bialgEquiv_ext_genericMatrix {B : Type*} [CommSemiring B] [Bialgebra R B
 
 end Points
 
+section FamilyPoints
+
+variable (k κ ν R : Type*) [CommSemiring k] [CommSemiring R] [Algebra k R]
+
+/-- The points of the affine space `Mat_ν ^ κ` with values in `R` are the families of matrices with
+entries in `R`, indexed by `κ`. -/
+noncomputable def familyPointsEquiv : (MvPolynomial (κ × ν × ν) k →ₐ[k] R) ≃ (κ → Matrix ν ν R) :=
+  ((matrixTupleCoords κ ν ν R).trans (MvPolynomial.aevalEquiv (κ × ν × ν) k R)).symm
+
+variable {k κ ν R}
+
+/-- The matrices of a point have the values of the point at the coordinate functions as entries. -/
+@[simp]
+theorem familyPointsEquiv_apply_apply (p : MvPolynomial (κ × ν × ν) k →ₐ[k] R) (c : κ) (i j : ν) :
+    familyPointsEquiv k κ ν R p c i j = p (.X (c, i, j)) := by
+  rw [familyPointsEquiv, Equiv.symm_trans_apply, matrixTupleCoords_symm_apply,
+    MvPolynomial.aevalEquiv_symm_apply]
+
+/-- The point of a family of matrices evaluates the coordinate functions at the entries. -/
+@[simp]
+theorem familyPointsEquiv_symm_apply_X (X : κ → Matrix ν ν R) (c : κ) (i j : ν) :
+    (familyPointsEquiv k κ ν R).symm X (.X (c, i, j)) = X c i j := by
+  rw [← familyPointsEquiv_apply_apply, Equiv.apply_symm_apply]
+
+/-- The identification of points with families of matrices is natural in the algebra of values. -/
+theorem familyPointsEquiv_comp {R' : Type*} [CommSemiring R'] [Algebra k R'] (f : R →ₐ[k] R')
+    (p : MvPolynomial (κ × ν × ν) k →ₐ[k] R) (c : κ) :
+    familyPointsEquiv k κ ν R' (f.comp p) c = (familyPointsEquiv k κ ν R p c).map f :=
+  Matrix.ext fun i j ↦ by simp
+
+end FamilyPoints
+
 end MatrixMonoid
 
 end TauCeti
+
+namespace BialgHom
+
+open TauCeti.MatrixMonoid
+
+variable {k ν : Type*} [CommRing k] [Fintype ν] [DecidableEq ν]
+  {A R R' : Type*} [Semiring A] [Bialgebra k A] [CommSemiring R] [Algebra k R]
+  [CommSemiring R'] [Algebra k R'] (ψ : coordinateBialgebra k ν →ₐc[k] A)
+
+/-- For a representation `ψ` of `G = Spec A` on `k ^ ν`, the matrix by which a point of `G` with
+values in `R` acts on `R ^ ν`. -/
+noncomputable def pointMatrix : WithConv (A →ₐ[k] R) →* Matrix ν ν R :=
+  (pointsMulEquiv k ν R).toMonoidHom.comp (mapDomain ψ)
+
+/-- The matrix of a point has the values of the matrix coefficients at the point as entries. -/
+@[simp]
+theorem pointMatrix_apply (g : WithConv (A →ₐ[k] R)) (i j : ν) :
+    ψ.pointMatrix g i j = g.ofConv (ψ (coordinateBialgebraAlgEquiv k ν (.X (i, j)))) := by
+  simp [pointMatrix]
+
+/-- The matrix of a point is natural in the algebra of values. -/
+theorem pointMatrix_mapValue (f : R →ₐ[k] R') (g : WithConv (A →ₐ[k] R)) :
+    ψ.pointMatrix (AlgHom.mapValue f g) = (ψ.pointMatrix g).map f :=
+  Matrix.ext fun i j ↦ by simp
+
+end BialgHom
