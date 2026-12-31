@@ -1203,6 +1203,12 @@ theorem rpow_mul_pow_le_rpow_of_log_le {x q B d e : ℝ} {k : ℕ} (hx : 1 ≤ x
     ← Real.exp_add, Real.rpow_def_of_pos hx₀, Real.exp_le_exp]
   nlinarith [mul_le_mul_of_nonpos_right hk hqlog, mul_le_mul_of_nonneg_right he hlog]
 
+/-- A real power is continuous on any set avoiding zero, or on any set if the exponent
+is nonnegative. -/
+theorem continuousOn_rpow_const {s : Set ℝ} {p : ℝ} (h : 0 ∉ s ∨ 0 ≤ p) :
+    ContinuousOn (fun x : ℝ ↦ x ^ p) s :=
+  continuousOn_id.rpow_const fun _ hx ↦ h.imp_left fun h0 he ↦ h0 (he ▸ hx)
+
 /-- Continuity on `(0, ∞)` of a power-weighted composition `t ↦ t ^ q * g (c * t ^ p + φ)`
 for any continuous function `g : ℝ → ℝ`. -/
 theorem continuousOn_rpow_mul_comp_add {c p q φ : ℝ} {g : ℝ → ℝ} (hg : Continuous g) :
