@@ -90,7 +90,7 @@ theorem isPullbackAlong_classifiedKernelData (h : g ≫ f = f') :
     Scheme.Modules.AffineSubmoduleData.IsPullbackAlong
       ((Scheme.Modules.pullbackCompIsoOfEq hπ).hom.app (tilde M))
       (classifiedKernelData f hf) (classifiedKernelData f' hf') := by
-  rw [classifiedKernelData_eq, classifiedKernelData_eq]
+  rw [classifiedKernelData_def, classifiedKernelData_def]
   refine π.isPullbackAlong_pullbackTildeSubmoduleData M _ _ g hπ _ _ fun U V hVU ↦ ?_
   let := π.sectionsAlgebra U
   let := π'.sectionsAlgebra V

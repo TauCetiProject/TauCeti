@@ -631,7 +631,9 @@ theorem pullback_map_pullbackCompIsoOfEq_hom_app_comp_pullbackCompIsoOfEq_hom_ap
   have hn := (Scheme.Modules.pullbackCompIsoOfEq hfg).hom.naturality
     (eqToHom (pullback_obj_obj h E))
   simp only [Functor.comp_map, eqToHom_map] at hn
-  have ha := Scheme.Modules.pullback_map_pullbackCompIsoOfEq_hom_app_comp hfg hgh hl hl' E.obj
+  have ha :=
+    Scheme.Modules.pullback_map_pullbackCompIsoOfEq_hom_app_comp_pullbackCompIsoOfEq_hom_app
+      hfg hgh hl hl' E.obj
   simp only [ObjectProperty.FullSubcategory.comp_hom, pullback_map_hom,
     pullbackCompIsoOfEq_hom_app_hom, Category.assoc, Functor.map_comp,
     eqToHom_map, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]

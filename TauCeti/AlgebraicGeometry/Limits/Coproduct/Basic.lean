@@ -90,8 +90,8 @@ theorem isClopen_range_sigmaι (i : σ) : IsClopen (Set.range (Sigma.ι X i)) :=
   rw [h]
   exact isOpen_iUnion fun j ↦ isOpen_iUnion fun _ ↦ (Sigma.ι X j).isOpenEmbedding.isOpen_range
 
-/-- **Each summand of a coproduct of schemes is a basic open.** It is the nonvanishing locus of the
-global function which is `1` on this summand and `0` on the others. -/
+/-- **Each summand of a coproduct of schemes is a basic open**: it is the nonvanishing locus of some
+global function on the coproduct. -/
 theorem exists_basicOpen_eq_opensRange_sigmaι (i : σ) :
     ∃ g : Γ(∐ X, ⊤), (∐ X).basicOpen g = (Sigma.ι X i).opensRange :=
   (∐ X).exists_basicOpen_eq_of_isCompl

@@ -32,9 +32,10 @@ The construction commutes with arbitrary base change
 (`Module.Grassmannian.map_pullbackStableClassifiedQuotientIso_hom_comp`). Its rank at `y` is the
 index of the summand containing `f y` (`Module.Grassmannian.rank_stableClassifiedQuotient`), and on
 the summand of rank `r` it is the quotient classified by the Grassmannian `G(r, M)`
-(`Module.Grassmannian.stableClassifiedQuotientCompSigmaιIso`). If `M` is a finite module, the
-determinant of the universal quotient is ample: this is the ampleness of the Plücker line bundle on
-each of the finitely many summands (`Module.Grassmannian.isAmple_det_stableClassifiedQuotient`).
+(`Module.Grassmannian.stableClassifiedQuotientCompSigmaιIso`). If `f` is affine and `Y`
+is quasi-compact over `Spec R`, the determinant of the classified quotient is ample: this is the
+ampleness of the Plücker line bundle over each of the finitely many summands
+(`Module.Grassmannian.isAmple_det_stableClassifiedQuotient`).
 
 Short exact sequences between classified quotients for two different modules `M` and `M'` reduce to
 linear algebra of the classified kernels over affine opens
@@ -117,7 +118,7 @@ def stableClassifiedKernelData :
 /-- The classified kernels are the submodule of `π^* M~` which the stable submodules of
 `Γ(Y, U) ⊗[R] M` classified by `f` define
 (`AlgebraicGeometry.Scheme.Hom.pullbackTildeSubmoduleData`). -/
-theorem stableClassifiedKernelData_eq :
+theorem stableClassifiedKernelData_def :
     stableClassifiedKernelData d t f hf = π.pullbackTildeSubmoduleData (.of R M)
       (fun U ↦ letI := π.sectionsAlgebra U
         stableCoproductKernel d t (U.property.fromSpec ≫ f)
@@ -324,8 +325,9 @@ theorem map_pullbackStableClassifiedQuotientIso_hom_comp {Y' Y'' : Scheme.{u}}
           hf'' (by rw [← hl, Category.assoc, h, h'])).hom := by
   subst hl
   -- The isomorphisms of quotients compose because the identifications of the pullbacks of `M~` do.
-  have hχ := Scheme.Modules.pullback_map_pullbackCompIsoOfEq_hom_app_comp (rfl : k ≫ g = k ≫ g) hπ
-    hπ' (by rw [Category.assoc, hπ, hπ']) (tilde (ModuleCat.of R M))
+  have hχ :=
+    Scheme.Modules.pullback_map_pullbackCompIsoOfEq_hom_app_comp_pullbackCompIsoOfEq_hom_app
+      (rfl : k ≫ g = k ≫ g) hπ hπ' (by rw [Category.assoc, hπ, hπ']) (tilde (ModuleCat.of R M))
   rw [Scheme.Modules.pullbackCompIsoOfEq_rfl] at hχ
   have key := Scheme.Modules.AffineSubmoduleData.IsPullbackAlong.quotientIso_comp hχ.symm
     (isPullbackAlong_stableClassifiedKernelData d t f hf g hπ hf' h)
@@ -456,26 +458,28 @@ theorem pullback_mk_det_stableClassifiedQuotient {Y' : Scheme.{u}} {π' : Y' ⟶
   have hπ : g ≫ π = π' := by rw [← hf, ← hf', ← h, Category.assoc]
   exact LineBundleClass.pullback_mk_det g (pullbackStableClassifiedQuotientIso d t f hf g hπ hf' h)
 
-/-- **The determinant of the classified quotient is ample.** Let `M` be a finite `R`-module and let
-`f` be an affine morphism to the coproduct of the stable quotient Grassmannians of `M`, for instance
-the identity or a closed immersion. Then the determinant of the quotient classified by `f` is
-ample. -/
-theorem isAmple_det_stableClassifiedQuotient [Module.Finite R M] [IsAffineHom f] :
+/-- **The determinant of the classified quotient is ample.** Let `π : Y ⟶ Spec R` be quasi-compact
+and let `f` be an affine morphism over `Spec R` from `Y` to the coproduct of the stable quotient
+Grassmannians of `M`, for instance a closed immersion. Then the determinant of the quotient
+classified by `f` is ample. -/
+theorem isAmple_det_stableClassifiedQuotient [QuasiCompact π] [IsAffineHom f] :
     (LineBundleClass.mk (stableClassifiedQuotient d t f hf).det).IsAmple := by
-  rw [← pullback_mk_det_stableClassifiedQuotient d t (𝟙 _) (Category.id_comp _) f hf
-    (Category.comp_id f)]
-  refine LineBundleClass.IsAmple.pullback ?_ f
-  rw [LineBundleClass.isAmple_iff_forall_isAmple_pullback_sigmaι]
+  rw [LineBundleClass.isAmple_iff_forall_isAmple_pullback_fst_sigmaι f]
   intro r
-  have hc : 𝟙 _ ≫ (schemeStableLocus (r : ℕ) t).subschemeι ≫ toSpec R M r =
-    (schemeStableLocus (r : ℕ) t).subschemeι ≫ toSpec R M r := Category.id_comp _
-  rw [pullback_mk_det_stableClassifiedQuotient d t (𝟙 _) (Category.id_comp _) _
-      (comp_sigmaι_schemeStableLocusCoproductToSpec d t r (𝟙 _) hc)
-      ((Category.comp_id _).trans (Category.id_comp _).symm),
+  -- `c` is the restriction of `f` to a morphism to the summand of rank `r`
+  let c := pullback.snd f
+    (Sigma.ι (fun r : Fin (d + 1) ↦ (schemeStableLocus (r : ℕ) t).subscheme) r)
+  have : IsAffineHom c :=
+    isAffineHom_isStableUnderBaseChange.of_isPullback (.of_hasPullback f _) ‹_›
+  have hc : c ≫ (schemeStableLocus (r : ℕ) t).subschemeι ≫ toSpec R M r =
+      pullback.fst f (Sigma.ι _ r) ≫ π := by
+    rw [← ι_schemeStableLocusCoproductToSpec, ← pullback.condition_assoc, hf]
+  rw [pullback_mk_det_stableClassifiedQuotient d t f hf _
+      (comp_sigmaι_schemeStableLocusCoproductToSpec d t r c hc) pullback.condition,
     LineBundleClass.mk_eq_mk_iff.mpr ⟨(SheafOfModules.isInvertible _).ι.mapIso
-      (FiniteLocallyFreeSheaf.detCongr (stableClassifiedQuotientCompSigmaιIso d t r (𝟙 _) hc))⟩]
+      (FiniteLocallyFreeSheaf.detCongr (stableClassifiedQuotientCompSigmaιIso d t r c hc))⟩]
   exact (isRelativelyAmple_det_classifiedQuotient (R := CommRingCat.of R) (M := ModuleCat.of R M)
-    (𝟙 _ ≫ (schemeStableLocus (r : ℕ) t).subschemeι) ((Category.assoc _ _ _).trans hc)).isAmple
+    (c ≫ (schemeStableLocus (r : ℕ) t).subschemeι) ((Category.assoc _ _ _).trans hc)).isAmple
 
 end Ample
 

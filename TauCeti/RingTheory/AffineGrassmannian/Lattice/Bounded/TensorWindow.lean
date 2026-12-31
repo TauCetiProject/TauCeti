@@ -272,7 +272,7 @@ variable {A}
 
 /-- For `v ∈ X ^ (-N) A⟦X⟧ⁿ`, the class of `v` in the window `[-N-1,N+1)` agrees with the
 coefficientwise lift of its class in the window `[-N,N)`, modulo the submodule which `K` gives. -/
-theorem mk_sub_baseChange_mk_mem_map_comap
+theorem mk_sub_baseChange_windowTransition_mk_mem_map_comap
     (K : Submodule A (A ⊗[R] HahnModule.latticeQuotient R (Fin n → R) (-(N : ℤ)) N))
     (v : piLattice A (Fin n) (-(N : ℤ))) :
     (piLatticeQuotientTensorEquiv R A (Fin n) (-((N : ℤ) + 1)) ((N : ℤ) + 1)).symm

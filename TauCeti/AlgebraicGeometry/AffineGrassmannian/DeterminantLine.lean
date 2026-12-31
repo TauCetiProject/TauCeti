@@ -17,8 +17,8 @@ Let `R` be a commutative ring. The chart of pole order `N` of the loop Grassmann
 `X ^ N A⟦X⟧ⁿ ⊆ Λ ⊆ X ^ (-N) A⟦X⟧ⁿ`. The quotients `X ^ (-N) A⟦X⟧ⁿ / Λ` are finite projective over
 `A` and glue to a finite locally free sheaf `Q_N` on the chart, the universal quotient
 (`TauCeti.AffineGrassmannian.latticeChartQuotient`). Its determinant is the *determinant line*
-(`TauCeti.AffineGrassmannian.latticeChartDeterminant`), with the positive convention: it is the
-determinant of the quotient of the standard lattice by `Λ`, not its dual.
+(`TauCeti.AffineGrassmannian.latticeChartDeterminant`), with the positive convention: at the point
+of `Λ` it is the determinant of the quotient `X ^ (-N) A⟦X⟧ⁿ / Λ`, not its dual.
 
 For a morphism `f` over `Spec R` from `Y` to the chart, the sections of `f^* Q_N` over an affine
 open `U` of `Y` are `X ^ (-N) Γ(Y, U)⟦X⟧ⁿ / Λ_U`, where `Λ_U` is the lattice of `U`
@@ -69,7 +69,7 @@ def latticeChartQuotient : FiniteLocallyFreeSheaf (latticeChart R n N) :=
   stableClassifiedQuotient _ _ (𝟙 _) (Category.id_comp (latticeChartToSpec R n N))
 
 /-- The universal quotient on the chart is the quotient classified by the identity of the chart. -/
-theorem latticeChartQuotient_eq :
+theorem latticeChartQuotient_def :
     latticeChartQuotient R n N =
       stableClassifiedQuotient _ _ (𝟙 _) (Category.id_comp (latticeChartToSpec R n N)) :=
   (rfl)
@@ -85,7 +85,7 @@ def latticeChartQuotientπ :
 /-- The projection onto the universal quotient on the chart is the projection onto the quotient
 classified by the identity of the chart. -/
 theorem latticeChartQuotientπ_comp_eqToHom :
-    latticeChartQuotientπ R n N ≫ eqToHom (congrArg _ (latticeChartQuotient_eq R n N)) =
+    latticeChartQuotientπ R n N ≫ eqToHom (congrArg _ (latticeChartQuotient_def R n N)) =
       stableClassifiedQuotientπ _ _ (𝟙 _) (Category.id_comp (latticeChartToSpec R n N)) :=
   Category.comp_id _
 
@@ -359,7 +359,7 @@ theorem exists_shortExact_latticeChartQuotient {R : Type u} [CommRing R] {n N : 
       ((sectionsStableClassifiedQuotientEquiv _ _ _ hf' hU).injective ?_)
     rw [sectionsStableClassifiedQuotientEquiv_π_app, sectionsStableClassifiedQuotientEquiv_π_app,
       eq_comm, Submodule.Quotient.eq, hK U hU]
-    exact mk_sub_baseChange_mk_mem_map_comap R n N _ v
+    exact mk_sub_baseChange_windowTransition_mk_mem_map_comap R n N _ v
   · let := π.sectionsAlgebra U
     refine (comp_app_sectionsPullbackLatticeChartQuotientEquiv_symm_mk _ hf' hb hU v).trans ?_
     rw [π.pullbackTildeSectionsEquiv_naturality]

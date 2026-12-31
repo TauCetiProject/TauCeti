@@ -110,7 +110,7 @@ def classifiedKernelData : ((Scheme.Modules.pullback π).obj (tilde M)).AffineSu
 
 /-- The classified kernels are the submodule of `π^* M~` which the points `N_U` of
 `G(k, Γ(Y, U) ⊗[R] M)` define (`AlgebraicGeometry.Scheme.Hom.pullbackTildeSubmoduleData`). -/
-theorem classifiedKernelData_eq :
+theorem classifiedKernelData_def :
     classifiedKernelData f hf = π.pullbackTildeSubmoduleData M
       (fun U ↦ letI := π.sectionsAlgebra U; (sectionsPoint f hf U.property).toSubmodule)
       fun U V h ↦ toSubmodule_sectionsPoint_eq_span f hf U.property V.property h :=
