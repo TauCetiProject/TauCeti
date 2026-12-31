@@ -12,6 +12,7 @@ public import TauCeti.Combinatorics.Matroid.ChowRing.Augmented
 public import TauCeti.Combinatorics.Matroid.ChowRing.Basic
 public import TauCeti.Combinatorics.Matroid.Flat.Interval
 public import TauCeti.LinearAlgebra.Graded.LinearMap
+import TauCeti.Algebra.Algebra.Hom.LiftMulLeft
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.RingTheory.GradedAlgebra.TensorProduct
 import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
@@ -561,41 +562,13 @@ private noncomputable def minorSection :
   Algebra.TensorProduct.lift (contractSection F) (restrictSection F) fun a b ↦
     Commute.all (contractSection F a) (restrictSection F b)
 
-/-- For a proper flat `F`, two algebra maps out of `C(M)` agree as soon as they agree on the
-classes `x_G` for `G ≠ F` and on the classes `y_e`: the linear relation of an element outside `F`
-expresses `x_F` through these. -/
-private theorem algHom_ext_of_ne_top (hF : F ≠ ⊤) {A : Type*} [Ring A] [Algebra R A]
-    {f g : M.AugmentedChowRing R →ₐ[R] A} (hx : ∀ G, G ≠ F → f (x G) = g (x G))
-    (hy : ∀ e, f (y e) = g (y e)) : f = g := by
-  refine algHom_ext fun G ↦ ?_
-  rcases eq_or_ne G F with rfl | hG
-  · obtain ⟨i, hiE, hiG⟩ : ∃ i ∈ M.E, i ∉ G := by
-      by_contra! h
-      exact hF (le_antisymm le_top fun i hi ↦ h i hi)
-    have hs : {G' : M.Flat | i ∉ G'}.Finite := toFinite _
-    have key : x G =
-        y i - ∑ᶠ G' ∈ {G' : M.Flat | i ∉ G'} \ {G}, (x G' : M.AugmentedChowRing R) := by
-      rw [y_eq_finsum hiE, ← finsum_mem_add_sdiff (singleton_subset_iff.2
-        (show G ∈ {G' : M.Flat | i ∉ G'} from hiG)) hs, finsum_mem_singleton, add_sub_cancel_right]
-    rw [key, map_sub, map_sub, TauCeti.map_finsum_mem _ _ (hs.subset sdiff_subset),
-      TauCeti.map_finsum_mem _ _ (hs.subset sdiff_subset), hy]
-    exact congrArg _ (finsum_mem_congr rfl fun G' hG' ↦ hx G' hG'.2)
-  · exact hx G hG
-
 private theorem minorSection_minorPullback (a : M.AugmentedChowRing R) :
     minorSection F (minorPullback R F a) = Ideal.Quotient.mk _ a := by
   -- The `1` produced by `map_one` for `contractSection` and `restrictSection` is not syntactically
   -- the `1` of the multiplication in the quotient, so neither `rw [one_mul]` nor
   -- `simp only [one_mul]` fires; `one_mul` and `mul_one` are applied with their arguments given.
-  by_cases hF : F = ⊤
-  · -- For the top flat, `x_F = 0` and the quotient is trivial.
-    subst hF
-    have : annX (R := R) (⊤ : M.Flat) = ⊤ :=
-      eq_top_iff.2 fun a _ ↦ by simp
-    have := Ideal.Quotient.subsingleton_iff.2 this
-    exact Subsingleton.elim _ _
   have : (minorSection F).comp (minorPullback R F) = Ideal.Quotient.mkₐ R (annX (R := R) F) := by
-    refine algHom_ext_of_ne_top F hF (fun G hG ↦ ?_) fun e ↦ ?_
+    refine algHom_ext_of_x_ne_of_y (F := F) (fun G hG ↦ ?_) fun e ↦ ?_
     · by_cases hGF : G ≤ F
       · have h : G < F := lt_of_le_of_ne hGF hG
         rw [AlgHom.comp_apply, minorPullback_x_of_lt F h, minorSection,
@@ -620,25 +593,31 @@ private theorem minorSection_minorPullback (a : M.AugmentedChowRing R) :
       rw [restrictSection_y, Ideal.Quotient.mkₐ_eq_mk]
   exact DFunLike.congr_fun this a
 
+/-- `x_F` kills the kernel of the pullback. -/
+private theorem x_mul_eq_zero_of_minorPullback_eq_zero (a : M.AugmentedChowRing R)
+    (ha : minorPullback R F a = 0) : x F * a = 0 := by
+  have h := minorSection_minorPullback F a
+  rw [ha, map_zero, eq_comm, Ideal.Quotient.eq_zero_iff_mem] at h
+  exact LinearMap.mem_ker.1 h
+
 variable (R) in
 /-- The pushforward attached to a flat `F`: the linear map `A(M ／ F) ⊗ C(M ↾ F) → C(M)` sending
 the pullback `φ(a)` of a class `a` to `x_F a`
-(`Matroid.AugmentedChowRing.minorPushforward_minorPullback`). On a lifted monomial it is
+(`Matroid.AugmentedChowRing.minorPushforward_minorPullback`), obtained by descending
+multiplication by `x_F` along the pullback (`AlgHom.liftMulLeft`). On a lifted monomial it is
 multiplication by `x_F`. -/
 noncomputable def minorPushforward :
     (M ／ (F : Set α)).ChowRing R ⊗[R] (M ↾ (F : Set α)).AugmentedChowRing R →ₗ[R]
       M.AugmentedChowRing R :=
-  ((annX F).liftQ (LinearMap.mulLeft (M.AugmentedChowRing R) (x F)) le_rfl).restrictScalars
-    R ∘ₗ (minorSection F).toLinearMap
+  (minorPullback R F).liftMulLeft (minorPullback_surjective F) (x F)
+    (x_mul_eq_zero_of_minorPullback_eq_zero F)
 
 /-- The pushforward of the pullback of `a` is `x_F a`. Since the pullback is surjective, this
 characterizes the pushforward. -/
 @[simp]
 theorem minorPushforward_minorPullback (a : M.AugmentedChowRing R) :
-    minorPushforward R F (minorPullback R F a) = x F * a := by
-  simp only [minorPushforward, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
-    minorSection_minorPullback, LinearMap.restrictScalars_apply, ← Ideal.Quotient.mk_eq_mk,
-    Submodule.liftQ_apply, LinearMap.mulLeft_apply]
+    minorPushforward R F (minorPullback R F a) = x F * a :=
+  AlgHom.liftMulLeft_apply _ _ _ _ a
 
 /-- The lifted monomial formula: on the pure tensor of the classes of polynomials `p` and `q`, the
 pushforward is `x_F` times the product of their lifts to `C(M)`, obtained by sending `x_H` to
@@ -658,32 +637,25 @@ theorem minorPushforward_unique
     {f : (M ／ (F : Set α)).ChowRing R ⊗[R] (M ↾ (F : Set α)).AugmentedChowRing R →ₗ[R]
       M.AugmentedChowRing R}
     (hf : ∀ a, f (minorPullback R F a) = x F * a) : f = minorPushforward R F :=
-  LinearMap.ext fun b ↦ by
-    obtain ⟨a, rfl⟩ := minorPullback_surjective F b
-    rw [hf, minorPushforward_minorPullback]
+  AlgHom.eq_liftMulLeft (minorPullback R F) (minorPullback_surjective F) (x F)
+    (x_mul_eq_zero_of_minorPullback_eq_zero F) hf
 
 @[simp]
-theorem minorPushforward_one : minorPushforward R F 1 = (x F : M.AugmentedChowRing R) := by
-  -- `map_one` cannot be used for `φ(1) = 1`: instance synthesis finds `RingHomClass` but not
-  -- `OneHomClass` for `minorPullback`, whose target's `One` instance comes from the tensor
-  -- product rather than from its semiring structure. The underlying ring map is used instead.
-  rw [← mul_one (x F), ← minorPushforward_minorPullback]
-  exact congrArg _ (minorPullback R F).toRingHom.map_one.symm
+theorem minorPushforward_one : minorPushforward R F 1 = (x F : M.AugmentedChowRing R) :=
+  AlgHom.liftMulLeft_one _ _ _ _
 
 /-- The projection formula: the pushforward is linear over `C(M)`, acting on
 `A(M ／ F) ⊗ C(M ↾ F)` through the pullback. -/
 theorem minorPushforward_minorPullback_mul (a : M.AugmentedChowRing R)
     (b : (M ／ (F : Set α)).ChowRing R ⊗[R] (M ↾ (F : Set α)).AugmentedChowRing R) :
-    minorPushforward R F (minorPullback R F a * b) = a * minorPushforward R F b := by
-  obtain ⟨b, rfl⟩ := minorPullback_surjective F b
-  rw [← map_mul, minorPushforward_minorPullback, minorPushforward_minorPullback, mul_left_comm]
+    minorPushforward R F (minorPullback R F a * b) = a * minorPushforward R F b :=
+  AlgHom.liftMulLeft_map_mul _ _ _ _ a b
 
 /-- The pullback of the pushforward of `b` is `φ(x_F) b`. -/
 theorem minorPullback_minorPushforward
     (b : (M ／ (F : Set α)).ChowRing R ⊗[R] (M ↾ (F : Set α)).AugmentedChowRing R) :
-    minorPullback R F (minorPushforward R F b) = minorPullback R F (x F) * b := by
-  obtain ⟨a, rfl⟩ := minorPullback_surjective F b
-  rw [minorPushforward_minorPullback, map_mul]
+    minorPullback R F (minorPushforward R F b) = minorPullback R F (x F) * b :=
+  AlgHom.apply_liftMulLeft _ _ _ _ b
 
 /-- The pushforward raises degrees by one, for the grading of `A(M ／ F) ⊗ C(M ↾ F)` by total
 degree. -/

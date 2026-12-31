@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Combinatorics.Matroid.Minor.Contract
 public import Mathlib.Order.KrullDimension
 public import TauCeti.Combinatorics.Matroid.Flat.Lattice
+import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Combinatorics.Matroid.Minor.Rank
 import TauCeti.Combinatorics.Matroid.Rank.ENat
 import TauCeti.Order.Grade.Height
@@ -224,25 +225,13 @@ instance instFiniteContract [Finite M.Flat] : Finite (M ／ (F : Set α)).Flat :
 
 /-! ### Reindexing sums over flats -/
 
-/-- A sum over a set `S`, of a family vanishing on the elements of `S` outside the range of an
-injective map `g`, is the sum over the preimage of `S` under `g`. -/
-private lemma finsum_mem_eq_finsum_mem_preimage {β γ N : Type*} [AddCommMonoid N] {g : β → γ}
-    (hg : Function.Injective g) (S : Set γ) (f : γ → N) (hf : ∀ c ∈ S, c ∉ range g → f c = 0) :
-    ∑ᶠ c ∈ S, f c = ∑ᶠ b ∈ g ⁻¹' S, f (g b) := by
-  rw [← finsum_mem_image hg.injOn]
-  refine finsum_mem_inter_support_eq' _ _ _ fun c hc ↦ ⟨fun hcS ↦ ?_, ?_⟩
-  · obtain ⟨b, rfl⟩ : c ∈ range g := by_contra fun h ↦ hc (hf c hcS h)
-    exact ⟨b, hcS, rfl⟩
-  · rintro ⟨b, hb, rfl⟩
-    exact hb
-
 /-- A sum over a set `S` of flats of `M`, of a family vanishing on the flats of `S` not below `G`,
 is the sum over the corresponding flats of `M ↾ G`. -/
 lemma finsum_mem_eq_finsum_mem_restrict {N : Type*} [AddCommMonoid N] (G : M.Flat)
     (S : Set M.Flat) (f : M.Flat → N) (hf : ∀ H ∈ S, ¬H ≤ G → f H = 0) :
     ∑ᶠ H ∈ S, f H = ∑ᶠ X ∈ {X : (M ↾ (G : Set α)).Flat | ((iicOrderIso G).symm X : M.Flat) ∈ S},
       f ((iicOrderIso G).symm X) :=
-  finsum_mem_eq_finsum_mem_preimage (g := fun X ↦ ((iicOrderIso G).symm X : M.Flat))
+  TauCeti.finsum_mem_eq_finsum_mem_preimage (g := fun X ↦ ((iicOrderIso G).symm X : M.Flat))
     (fun _ _ h ↦ (iicOrderIso G).symm.injective (Subtype.ext h)) S f fun H hHS hH ↦
       hf H hHS fun hHG ↦ hH ⟨iicOrderIso G ⟨H, hHG⟩, by simp⟩
 
@@ -252,7 +241,7 @@ lemma finsum_mem_eq_finsum_mem_contract {N : Type*} [AddCommMonoid N] (F : M.Fla
     (S : Set M.Flat) (f : M.Flat → N) (hf : ∀ H ∈ S, ¬F ≤ H → f H = 0) :
     ∑ᶠ H ∈ S, f H = ∑ᶠ X ∈ {X : (M ／ (F : Set α)).Flat | ((iciOrderIso F).symm X : M.Flat) ∈ S},
       f ((iciOrderIso F).symm X) :=
-  finsum_mem_eq_finsum_mem_preimage (g := fun X ↦ ((iciOrderIso F).symm X : M.Flat))
+  TauCeti.finsum_mem_eq_finsum_mem_preimage (g := fun X ↦ ((iciOrderIso F).symm X : M.Flat))
     (fun _ _ h ↦ (iciOrderIso F).symm.injective (Subtype.ext h)) S f fun H hHS hH ↦
       hf H hHS fun hFH ↦ hH ⟨iciOrderIso F ⟨H, hFH⟩, by simp⟩
 
