@@ -22,7 +22,9 @@ method these elements of a group algebra cut out one character among several up 
 
 If `R` is a domain, then an algebra map `χ : A →ₐ[R] R` can be separated from finitely many other
 algebra maps by one element of `A`, at which they vanish but `χ` does not
-(`AlgHom.exists_apply_ne_zero_and_forall_mem_apply_eq_zero`).
+(`AlgHom.exists_apply_ne_zero_and_forall_mem_apply_eq_zero`). In particular two distinct algebra
+maps from `A` to a field `F` over `F` are separated by an element with the values `1` and `0`
+(`AlgHom.exists_apply_eq_one_and_apply_eq_zero_of_ne`).
 
 ## Provenance
 
@@ -72,3 +74,11 @@ theorem AlgHom.exists_apply_ne_zero_and_forall_mem_apply_eq_zero {R A : Type*} [
   refine ⟨a, by simpa using hχ, fun ψ hψ ↦ ?_⟩
   simpa using Subalgebra.mem_supportedIdeal.mp ha ⟨ψ, Finset.mem_insert_of_mem hψ⟩
     fun h ↦ hs (Subtype.mk.inj h ▸ hψ)
+
+/-- Two distinct algebra maps to a field are separated by an element: if `φ ψ : A →ₐ[F] F` are
+distinct, some `f : A` has `φ f = 1` and `ψ f = 0`. -/
+theorem AlgHom.exists_apply_eq_one_and_apply_eq_zero_of_ne {F A : Type*} [Field F] [Semiring A]
+    [Algebra F A] (φ : A →ₐ[F] F) {ψ : A →ₐ[F] F} (h : φ ≠ ψ) : ∃ f : A, φ f = 1 ∧ ψ f = 0 := by
+  obtain ⟨a, ha, h₀⟩ := AlgHom.exists_apply_ne_zero_and_forall_mem_apply_eq_zero
+    (Finset.notMem_singleton.mpr h)
+  exact ⟨(φ a)⁻¹ • a, by simp [ha], by simp [h₀ ψ (Finset.mem_singleton_self ψ)]⟩

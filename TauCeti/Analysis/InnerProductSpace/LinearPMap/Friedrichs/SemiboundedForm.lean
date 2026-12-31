@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.FormCore
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SemiboundedForm
+import TauCeti.LinearAlgebra.LinearPMap.Basic
 
 /-!
 # The closed form of a symmetric operator bounded below
@@ -35,6 +36,13 @@ the limit of `⟪S xₙ, yₙ⟫_𝕜` (Kato, Chapter VI, §1.4, Theorem 1.17).
 * `LinearPMap.isLowerBound_friedrichsClosedForm`, `LinearPMap.isClosed_friedrichsClosedForm` and
   `LinearPMap.dense_domain_friedrichsClosedForm`.
 * `LinearPMap.operator_friedrichsClosedForm`: the closed form represents the Friedrichs extension.
+* `LinearPMap.mem_graph_friedrichsExtension_iff_mem_domain_closedForm_and_mem_graph_adjoint` and
+  `LinearPMap.mem_domain_friedrichsExtension_iff_mem_domain_closedForm_and_mem_domain_adjoint`: the
+  domain of the Friedrichs extension is the intersection of the form domain with the domain of the
+  adjoint `S†`, and the extension acts there as `S†`.
+* `LinearPMap.domain_friedrichsExtension_le_domain_friedrichsClosedForm`,
+  `LinearPMap.friedrichsClosedForm_form_eq_inner`: on the domain of the Friedrichs extension `T`,
+  the closed form is `q(x, v) = ⟪T x, v⟫_𝕜`.
 * `LinearPMap.IsFormCore.dense_toFormSpace`: a form core is dense in every form space.
 * `LinearPMap.mem_domain_friedrichsClosedForm_iff`: the form domain consists of the limits of
   sequences that are Cauchy for the form.
@@ -44,6 +52,8 @@ the limit of `⟪S xₙ, yₙ⟫_𝕜` (Kato, Chapter VI, §1.4, Theorem 1.17).
 ## References
 
 * T. Kato, *Perturbation Theory for Linear Operators*, Springer (1995), Chapter VI, §1.3 and §1.4.
+* G. Teschl, *Mathematical Methods in Quantum Mechanics*, 2nd ed., AMS (2014), §2.3,
+  Theorems 2.12 and 2.13.
 -/
 
 public section
@@ -149,6 +159,59 @@ theorem operator_friedrichsClosedForm (hdense : Dense (S.domain : Set E)) :
       friedrichsExtension hS hdense :=
   (SemiboundedForm.operator_ofModel _ _ _ _ _ (denseRange_friedrichsInclusion hS hdense)).trans
     (friedrichsExtension_eq_closedFormOperator hS hdense).symm
+
+/-- **The Friedrichs extension is the adjoint on the form domain.** A pair `(x, h)` lies on the
+graph of the Friedrichs extension of `S` exactly when `x` lies in the form domain of `S` and
+`(x, h)` lies on the graph of `S†`. -/
+theorem mem_graph_friedrichsExtension_iff_mem_domain_closedForm_and_mem_graph_adjoint
+    (hdense : Dense (S.domain : Set E)) {x h : E} :
+    (x, h) ∈ (friedrichsExtension hS hdense).graph ↔
+      x ∈ (friedrichsClosedForm hS).domain ∧ (x, h) ∈ S.adjoint.graph := by
+  rw [domain_friedrichsClosedForm, mem_graph_friedrichsExtension_iff]
+  constructor
+  · rintro ⟨u, hu, hform⟩
+    exact ⟨⟨u, hu⟩, le_graph_of_le (friedrichsExtension_le_adjoint hS hdense)
+      ((mem_graph_friedrichsExtension_iff hS hdense).2 ⟨u, hu, hform⟩)⟩
+  · rintro ⟨⟨u, rfl⟩, hadj⟩
+    refine ⟨u, rfl, fun v ↦ ?_⟩
+    -- Both sides are continuous in `v`, so it is enough to take `v` in the domain of `S`.
+    refine (denseRange_toFriedrichsSpace hS).induction_on v
+      (isClosed_eq (by fun_prop) (by fun_prop)) fun y ↦ ?_
+    obtain ⟨z, hz, hzh⟩ := S.adjoint.mem_graph_iff.1 hadj
+    simp only [ContinuousLinearMap.coe_coe] at hz hzh
+    rw [friedrichsForm_toFriedrichsSpace_right, friedrichsInclusion_toFriedrichsSpace, ← hzh,
+      adjoint_isFormalAdjoint hdense z y, hz]
+
+/-- **The domain of the Friedrichs extension** is the intersection of the form domain of `S` with
+the domain of `S†`. -/
+theorem mem_domain_friedrichsExtension_iff_mem_domain_closedForm_and_mem_domain_adjoint
+    (hdense : Dense (S.domain : Set E)) {x : E} :
+    x ∈ (friedrichsExtension hS hdense).domain ↔
+      x ∈ (friedrichsClosedForm hS).domain ∧ x ∈ S.adjoint.domain := by
+  simp only [mem_domain_iff, exists_and_left,
+    mem_graph_friedrichsExtension_iff_mem_domain_closedForm_and_mem_graph_adjoint]
+
+/-- The domain of the Friedrichs extension lies in the domain of the closed form. -/
+theorem domain_friedrichsExtension_le_domain_friedrichsClosedForm
+    (hdense : Dense (S.domain : Set E)) :
+    (friedrichsExtension hS hdense).domain ≤ (friedrichsClosedForm hS).domain := by
+  rw [← operator_friedrichsClosedForm hS hdense]
+  exact SemiboundedForm.domain_operator_le _ _
+
+/-- On the domain of the Friedrichs extension `T`, the closed form is the pairing with `T`:
+`q(x, v) = ⟪T x, v⟫_𝕜`. -/
+@[simp]
+theorem friedrichsClosedForm_form_eq_inner (hdense : Dense (S.domain : Set E))
+    (x : (friedrichsExtension hS hdense).domain) (v : (friedrichsClosedForm hS).domain) :
+    (friedrichsClosedForm hS).form
+        ⟨x, domain_friedrichsExtension_le_domain_friedrichsClosedForm hS hdense x.property⟩ v =
+      ⟪friedrichsExtension hS hdense x, (v : E)⟫_𝕜 := by
+  -- This is `SemiboundedForm.form_eq_inner_operator` for the operator of the closed form.
+  have hx : (x : E) ∈ ((friedrichsClosedForm hS).operator
+      (dense_domain_friedrichsClosedForm hS hdense)).domain :=
+    (operator_friedrichsClosedForm hS hdense).symm ▸ x.property
+  exact (SemiboundedForm.form_eq_inner_operator _ _ ⟨(x : E), hx⟩ v).trans <| by
+    rw [LinearPMap.congr_fun (operator_friedrichsClosedForm hS hdense) hx x.property]
 
 /-! ### Form cores -/
 

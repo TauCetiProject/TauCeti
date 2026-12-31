@@ -71,7 +71,7 @@ same injectivity comparison (`LinearMap.injective_rTensor_iff_injective_rTensor_
 * `LinearEquiv.tensorProductCongrOfBaseChange`: the tensor product of equivalences of
   scalar-extended modules, transported to scalar extensions of the coefficient tensor products.
 * `TensorProduct.congrIntModule`: `A`-linear equivalence between tensor products `A ⊗[ℤ] M`
-  built from any two `ℤ`-module structures on a ring `A`.
+  built from any two `ℤ`-module structures on a semiring `A`.
 * `LinearMap.baseChangeₛₗ`: a `σ`-semilinear map `M → M'` and a ring homomorphism `τ : A → B`
   restricting to `σ` give the `τ`-semilinear map `A ⊗[R] M → B ⊗[S] M'`. This respects composition
   (`LinearMap.baseChangeₛₗ_comp_baseChangeₛₗ`) and commuting squares of linear and semilinear maps
@@ -418,6 +418,12 @@ theorem comm_distribBaseChange (x : B ⊗[R] (P ⊗[R] Q)) :
         LinearEquiv.coe_toLinearMap, comm_tmul, ← LinearEquiv.symm_apply_eq,
         distribBaseChange_symm_tmul, one_mul]
 
+/-- `TensorProduct.AlgebraTensorModule.comm_distribBaseChange` on a pure tensor `b ⊗ z`. -/
+theorem comm_distribBaseChange_tmul (b : B) (z : P ⊗[R] Q) :
+    TensorProduct.comm B (B ⊗[R] P) (B ⊗[R] Q) (distribBaseChange R B P Q (b ⊗ₜ[R] z)) =
+      distribBaseChange R B Q P (b ⊗ₜ[R] TensorProduct.comm R P Q z) := by
+  rw [comm_distribBaseChange, LinearMap.baseChange_tmul, LinearEquiv.coe_toLinearMap]
+
 end DistribBaseChange
 
 /-- Tensor cancellation commutes with tensoring a `B`-linear map on the right, for any
@@ -633,10 +639,10 @@ end Invertible
 
 section IntModule
 
-/-- Any two `ℤ`-module structures on a ring `A` (such as `AddCommGroup.toIntModule A`
+/-- Any two `ℤ`-module structures on a semiring `A` (such as `AddCommGroup.toIntModule A`
 and `Algebra.toModule` from an `Algebra ℤ A` instance) yield `A`-linearly isomorphic tensor
 products `A ⊗[ℤ] M`. -/
-def congrIntModule (A M : Type*) [Ring A] [AddCommMonoid M] [Module ℤ M]
+def congrIntModule (A M : Type*) [Semiring A] [AddCommMonoid M] [Module ℤ M]
     (m₁ m₂ : Module ℤ A) [@SMulCommClass ℤ A A m₁.toSMul _]
     [@SMulCommClass ℤ A A m₂.toSMul _] :
     (@TensorProduct ℤ _ A M _ _ m₁ _) ≃ₗ[A] (@TensorProduct ℤ _ A M _ _ m₂ _) := by
@@ -646,7 +652,7 @@ def congrIntModule (A M : Type*) [Ring A] [AddCommMonoid M] [Module ℤ M]
 /-- `TensorProduct.congrIntModule` sends a pure tensor `a ⊗ₜ[ℤ] x` to the corresponding pure
 tensor for the target `ℤ`-module structure. -/
 @[simp]
-theorem congrIntModule_tmul (A M : Type*) [Ring A] [AddCommMonoid M] [Module ℤ M]
+theorem congrIntModule_tmul (A M : Type*) [Semiring A] [AddCommMonoid M] [Module ℤ M]
     (m₁ m₂ : Module ℤ A) [@SMulCommClass ℤ A A m₁.toSMul _]
     [@SMulCommClass ℤ A A m₂.toSMul _] (a : A) (x : M) :
     congrIntModule A M m₁ m₂ (@TensorProduct.tmul ℤ _ A M _ _ m₁ _ a x) =
@@ -656,7 +662,7 @@ theorem congrIntModule_tmul (A M : Type*) [Ring A] [AddCommMonoid M] [Module ℤ
 
 /-- The inverse of `TensorProduct.congrIntModule` swaps the two `ℤ`-module structures. -/
 @[simp]
-theorem congrIntModule_symm (A M : Type*) [Ring A] [AddCommMonoid M] [Module ℤ M]
+theorem congrIntModule_symm (A M : Type*) [Semiring A] [AddCommMonoid M] [Module ℤ M]
     (m₁ m₂ : Module ℤ A) [@SMulCommClass ℤ A A m₁.toSMul _]
     [@SMulCommClass ℤ A A m₂.toSMul _] :
     (congrIntModule A M m₁ m₂).symm = congrIntModule A M m₂ m₁ := by

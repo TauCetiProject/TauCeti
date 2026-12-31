@@ -13,9 +13,8 @@ public import TauCeti.NumberTheory.LocalField.NormalizedValuation
 public import TauCeti.Topology.Algebra.Group.LocallyConstant
 public import TauCeti.Topology.Algebra.Module.GeneralLinearGroup
 public import TauCeti.Topology.Algebra.Module.ModuleTopology
-import TauCeti.Algebra.Module.LocalizedModule.Submodule
 import TauCeti.NumberTheory.LocalField.Topology
-import TauCeti.Topology.Algebra.Module.LatticeTopology
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 
 /-!
 # Lattices over a nonarchimedean local field
@@ -49,8 +48,9 @@ topological commutative ring.
 * `Submodule.isOpen_of_span_eq_top`, `Submodule.isOpen_preimage_val_span`: every `𝒪[E]`-submodule of
   `V` is open in its `E`-span, also when `V` is infinite-dimensional. In particular the
   `𝒪[E]`-span of an `E`-basis is open (`Module.Basis.isOpen_span_range`).
-* `Submodule.IsFullLattice.isOpen`, `Submodule.IsFullLattice.isClosed`,
-  `Submodule.IsFullLattice.isCompact`: a lattice is open, closed and compact.
+* `Submodule.isClosed_of_isValuativeTopology`: every `𝒪[E]`-submodule of `V` is closed.
+* `Submodule.IsFullLattice.isOpen`, `Submodule.IsFullLattice.isCompact`: a lattice is open and
+  compact.
 * `Submodule.exists_isFullLattice_superset_of_isCompact`,
   `Submodule.exists_isFullLattice_subset_of_mem_nhds`: every compact subset of `V` lies in a
   lattice, and every neighbourhood of `0` contains one.
@@ -104,25 +104,11 @@ variable {E V : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E] [IsValuat
   [AddCommGroup V] [Module E V] [Module 𝒪[E] V] [IsScalarTower 𝒪[E] E V]
   [TopologicalSpace V] [IsModuleTopology E V]
 
-open TauCeti Topology Filter in
 /-- **A spanning submodule is open.** An `𝒪[E]`-submodule of `V` that spans `V` over `E` is open.
 Neither the submodule nor `V` need be finitely generated. -/
 theorem isOpen_of_span_eq_top {M : Submodule 𝒪[E] V} (hM : span E (M : Set V) = ⊤) :
-    IsOpen (M : Set V) := by
-  -- the module topology is finer than the lattice topology for the discrete topology on `M`
-  let S := nonZeroDivisors 𝒪[E]
-  have := M.isLocalizedModule_subtype_of_span_eq_top S hM
-  let _ : TopologicalSpace M := ⊥
-  have : DiscreteTopology M := ⟨rfl⟩
-  have := isTopologicalAddGroup_latticeTopology S M.subtype
-  have := continuousSMul_latticeTopology S M.subtype E <|
-    mem_of_superset (Valuation.isOpen_integer.mem_nhds (zero_mem 𝒪[E])) fun x hx ↦ ⟨⟨x, hx⟩, rfl⟩
-  have hle : moduleTopology E V ≤ latticeTopology S M.subtype :=
-    moduleTopology_le (τA := latticeTopology S M.subtype) E V
-  have h : IsOpen[latticeTopology S M.subtype] (range M.subtype) :=
-    isOpen_range_latticeTopology fun _ ↦ isOpen_discrete _
-  rw [eq_moduleTopology E V]
-  simpa using h.mono hle
+    IsOpen (M : Set V) :=
+  IsModuleTopology.isOpen_of_span_eq_top Valuation.isOpen_integer hM
 
 /-- The `𝒪[E]`-span of an `E`-basis of `V` is open. -/
 theorem _root_.Module.Basis.isOpen_span_range {ι : Type*} (b : Basis ι E V) :
@@ -137,16 +123,20 @@ theorem isOpen_preimage_val_span (M : Submodule 𝒪[E] V) :
   isOpen_of_span_eq_top (M := M.comap ((span E (M : Set V)).subtype.restrictScalars 𝒪[E]))
     span_span_coe_preimage
 
+/-- **A submodule is closed.** Every `𝒪[E]`-submodule `M` of `V` is closed: it is an open subgroup
+of its `E`-span, which is closed in `V`. Neither `M` nor `V` need be finitely generated. -/
+theorem isClosed_of_isValuativeTopology (M : Submodule 𝒪[E] V) : IsClosed (M : Set V) := by
+  have : IsTopologicalAddGroup V := IsModuleTopology.isTopologicalAddGroup E V
+  -- `M` and its `E`-span have by definition the same elements as their additive subgroups
+  exact AddSubgroup.isClosed_of_isOpen_addSubgroupOf (H := M.toAddSubgroup)
+    (K := (span E (M : Set V)).toAddSubgroup) subset_span
+    (span E (M : Set V)).isClosed_of_isModuleTopology M.isOpen_preimage_val_span
+
 variable (L : Submodule 𝒪[E] V) [IsFullLattice E L]
 
 /-- **A lattice is open.** -/
 theorem IsFullLattice.isOpen : IsOpen (L : Set V) :=
   isOpen_of_span_eq_top (IsFullLattice.span_eq_top (A := E) (M := L))
-
-/-- **A lattice is closed**, being an open subgroup. -/
-theorem IsFullLattice.isClosed : IsClosed (L : Set V) := by
-  have : IsTopologicalAddGroup V := IsModuleTopology.isTopologicalAddGroup E V
-  exact AddSubgroup.isClosed_of_isOpen L.toAddSubgroup (IsFullLattice.isOpen L)
 
 omit L [IsFullLattice E L] in
 /-- **Every compact set lies in a lattice.** -/
@@ -287,32 +277,20 @@ noncomputable def _root_.Module.Basis.stabilizerContinuousMulEquivGL (b : Basis 
     MulAction.stabilizer (V ≃ₗ[E] V) (L : Set V) ≃ₜ* GL ι R where
   __ := b.stabilizerMulEquivGL E
   continuous_toFun := by
-    let b' := b.extendOfIsFullLattice E
-    let e := TauCeti.generalLinearContinuousMulEquiv (K := E) (V := V)
-    -- Read in `E`, the matrix of `g` in `b` is the matrix of `g` in the ambient basis `b'`.
+    -- Read in `E`, the matrix of `g` in `b` is the matrix of `g` in the ambient basis.
     refine (Topology.IsInducing.subtypeVal.matrix_map.units_map
       (f := (algebraMap R E).mapMatrix.toMonoidHom)).continuous_iff.mpr ?_
-    refine ((Continuous.units_map (LinearMap.toMatrixAlgEquiv b').toMonoidHom
-      (IsModuleTopology.continuous_of_linearMap (LinearMap.toMatrix b' b').toLinearMap)).comp
-      ((map_continuous e.symm).comp continuous_subtypeVal)).congr fun g =>
-        Units.ext (Matrix.ext fun i j => ?_)
-    -- Entrywise, this is the formula `b.map_stabilizerMulEquivGL_apply` for the matrix of `g`.
-    simpa [b', e, LinearMap.toMatrixAlgEquiv_apply, LinearMap.toMatrix_apply] using
-      congr_fun₂ (b.map_stabilizerMulEquivGL_apply g).symm i j
+    refine ((map_continuous (b.extendOfIsFullLattice E).matrixLinearContinuousMulEquiv.symm).comp
+      continuous_subtypeVal).congr fun g => Units.ext ?_
+    simpa using (b.map_stabilizerMulEquivGL_apply g).symm
   continuous_invFun := by
-    have : ContinuousAdd (Module.End E V) := IsModuleTopology.toContinuousAdd E _
-    let b' := b.extendOfIsFullLattice E
-    let e := TauCeti.generalLinearContinuousMulEquiv (K := E) (V := V)
-    -- The automorphism attached to `u` is the linear map with matrix `u` in the basis `b'`.
-    refine Continuous.subtype_mk (((map_continuous e).comp
-      ((Continuous.units_map (Matrix.toLinAlgEquiv b').toMonoidHom
-        (IsModuleTopology.continuous_of_linearMap (Matrix.toLin b' b').toLinearMap)).comp
+    -- The automorphism attached to `u` is the linear map with matrix `u` in the ambient basis.
+    refine Continuous.subtype_mk (((map_continuous
+      (b.extendOfIsFullLattice E).matrixLinearContinuousMulEquiv).comp
       (Continuous.units_map (algebraMap R E).mapMatrix.toMonoidHom
-        (continuous_id.matrix_map continuous_subtypeVal)))).congr fun u =>
-      LinearEquiv.toLinearMap_injective (LinearMap.ext fun v => ?_)) _
-    -- On each vector, this is the formula `b.stabilizerMulEquivGL_symm_apply` for the automorphism.
-    simpa [b', e, Matrix.toLinAlgEquiv_apply, Matrix.toLin_apply] using
-      congr($(b.stabilizerMulEquivGL_symm_apply (K := E) u) v).symm
+        (continuous_id.matrix_map continuous_subtypeVal))).congr fun u =>
+      LinearEquiv.ext fun v => ?_) _
+    simpa using congr($(b.stabilizerMulEquivGL_symm_apply (K := E) u) v).symm
 
 /-- The topological isomorphism `b.stabilizerContinuousMulEquivGL` has the matrix isomorphism
 `b.stabilizerMulEquivGL E` as its underlying multiplicative equivalence. -/
@@ -370,7 +348,7 @@ theorem IsFullLattice.isCompact_setOf_mapsTo : IsCompact {f : Module.End E V | M
       ext f
       simp [MapsTo]
     rw [h]
-    exact isClosed_biInter fun x _ => (IsFullLattice.isClosed L).preimage
+    exact isClosed_biInter fun x _ => L.isClosed_of_isValuativeTopology.preimage
       (IsModuleTopology.continuous_of_linearMap (LinearMap.applyₗ x : Module.End E V →ₗ[E] V))
   refine ((isCompact_univ_pi fun _ => IsFullLattice.isCompact L).image
     (IsModuleTopology.continuous_of_linearMap (b.constr E).toLinearMap)).of_isClosed_subset

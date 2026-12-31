@@ -10,7 +10,7 @@ import TauCeti.Geometry.Manifold.TangentCone.Parametrization
 import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Crossing
 import TauCeti.Geometry.Manifold.Morse.Stable.Compactification
-import TauCeti.Geometry.Manifold.Morse.Stable.UnstableCompactification
+import TauCeti.Geometry.Manifold.Morse.Stable.Unstable.Compactification
 
 /-!
 # The gluing equations of a broken half-trajectory

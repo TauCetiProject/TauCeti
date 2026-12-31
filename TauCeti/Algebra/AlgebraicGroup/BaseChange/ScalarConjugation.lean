@@ -22,6 +22,9 @@ change of a point with values in the ground ring commutes with the scalar automo
 (`TauCeti.AlgHom.pointsBaseChange_smul`). For points with values in the scalars, see
 `AlgEquiv.baseChangePointsMulEquiv_mapValue_smul`.
 
+For a composite of two isomorphisms after base change,
+`CategoryTheory.Iso.inv_comp_scalarConj_trans` computes the transport of scalar conjugation.
+
 If the ground field is the fixed field of the scalar automorphisms, for instance over a Galois
 extension of fields, an isomorphism of scalar extensions fixed by all scalar conjugations is defined
 over the ground field (`TauCeti.CommHopfAlgCat.galoisDescendIso`).
@@ -58,60 +61,69 @@ theorem pointsBaseChange_smul {k K A : Type*} [CommSemiring k] [CommSemiring K] 
 
 end TauCeti.AlgHom
 
+namespace TauCeti.SemilinearAut
+
+/-- Over the scalar ring itself the standard semilinear action on points agrees
+with scalar transport along the identity model. -/
+theorem toPointsAut_standard_eq_scalarActionOnPoints
+    {k K : Type*} [CommSemiring k] [CommSemiring K] [Algebra k K]
+    (A : Type*) [Semiring A] [Bialgebra k A] (σ : K ≃ₐ[k] K) :
+    (standard A σ).toPointsAut = (BialgEquiv.refl K (K ⊗[k] A)).scalarActionOnPoints K σ := by
+  ext x : 1
+  apply (BialgEquiv.refl K (K ⊗[k] A)).point_ext
+  intro a
+  rw [BialgEquiv.refl_apply, toPointsAut_standard_one_tmul,
+    BialgEquiv.scalarActionOnPoints_refl_apply_tmul, one_smul]
+
+end TauCeti.SemilinearAut
+
+/-- Scalar conjugation of a coordinate map agrees with scalar conjugation of the
+point it defines over the extended value algebra. -/
+theorem AlgHom.toConv_scalarConj {k K H G : Type*}
+    [CommSemiring k] [CommSemiring K] [Algebra k K] [Semiring H] [Bialgebra k H]
+    [CommSemiring G] [Algebra k G] (σ : K ≃ₐ[k] K) (f : K ⊗[k] H →ₐ[K] K ⊗[k] G) :
+    toConv (f.scalarConj σ) =
+      (BialgEquiv.refl K (K ⊗[k] H)).scalarActionOnPoints (K ⊗[k] G)
+        (ScalarAut.toAlgAut σ) (toConv f) := by
+  apply (BialgEquiv.refl K (K ⊗[k] H)).point_ext
+  intro h
+  simp [ScalarAut.toAlgAut_apply, ScalarAut.tensorProductMap_eq_smul]
+
 namespace TauCeti.CommHopfAlgCat
 
 universe u
 
+section Geometric
+
+universe v w
+
+open _root_.CommHopfAlgCat (ofHom hom_ofHom)
+
+variable {k : Type u} {L : Type w} [CommRing k] [CommRing L] [Algebra k L]
+  {H H' H'' : _root_.CommHopfAlgCat.{v} k}
+
+/-- **Composition of geometric isomorphisms.** If `e` and `f` represent `ψ` and `η` in coordinates,
+the automorphism of `η ∘ ψ` is the composite of the transport of the automorphism of `η`
+through `ψ` with that of `ψ`. Coordinate maps reverse the order of composition. -/
+-- The transport formula expands the expression, so it is used explicitly.
+theorem _root_.CategoryTheory.Iso.inv_comp_scalarConj_trans
+    (e : baseChange (K := L) H' ≅ baseChange (K := L) H)
+    (f : baseChange (K := L) H'' ≅ baseChange (K := L) H') (σ : L ≃ₐ[k] L) :
+    (f ≪≫ e).inv ≫ ofHom ((f ≪≫ e).hom.hom.scalarConj σ) =
+      (e.inv ≫ (f.inv ≫ ofHom (f.hom.hom.scalarConj σ)) ≫ e.hom) ≫
+        (e.inv ≫ ofHom (e.hom.hom.scalarConj σ)) := by
+  have h : ofHom ((f ≪≫ e).hom.hom.scalarConj σ) =
+      ofHom (f.hom.hom.scalarConj σ) ≫ ofHom (e.hom.hom.scalarConj σ) := by
+    apply _root_.CommHopfAlgCat.hom_ext
+    simp only [Iso.trans_hom, hom_ofHom, _root_.CommHopfAlgCat.hom_comp,
+      BialgHom.scalarConj_comp]
+  rw [h, Iso.trans_inv]
+  simp only [Category.assoc, Iso.hom_inv_id_assoc]
+
+end Geometric
+
 variable {k K : Type u} [CommRing k] [CommRing K] [Algebra k K]
   {H G : _root_.CommHopfAlgCat.{u} k}
-
-/-- A scalar automorphism transports points of a scalar-extended group with values in a
-scalar-extended algebra. -/
-noncomputable def scalarConjPoints (σ : K ≃ₐ[k] K)
-    {A : Type u} [CommRing A] [Algebra k A] :
-    WithConv (K ⊗[k] H →ₐ[K] K ⊗[k] A) →*
-      WithConv (K ⊗[k] H →ₐ[K] K ⊗[k] A) :=
-  let e := AlgHom.baseChangePointsMulEquiv (k := k) (K := K) (A := H) (R := K ⊗[k] A)
-  e.toMonoidHom.comp <|
-    (AlgHom.mapValue (H := H) (ScalarAut.toAlgAut σ).toAlgHom).comp e.symm.toMonoidHom
-
-/-- Scalar conjugation on a point applies the automorphism to its values on the original
-coordinate algebra. -/
-@[simp]
-theorem scalarConjPoints_apply_one_tmul (σ : K ≃ₐ[k] K)
-    {A : Type u} [CommRing A] [Algebra k A]
-    (x : WithConv (K ⊗[k] H →ₐ[K] K ⊗[k] A)) (h : H) :
-    (scalarConjPoints (H := H) σ x).ofConv (1 ⊗ₜ h) = σ • x.ofConv (1 ⊗ₜ h) := by
-  suffices ScalarAut.toAlgAut σ (x.ofConv (1 ⊗ₜ h)) = σ • x.ofConv (1 ⊗ₜ h) by
-    simpa [scalarConjPoints, AlgHom.mapValue_apply] using this
-  exact (ScalarAut.smul_def σ (x.ofConv (1 ⊗ₜ h))).symm
-
-/-- Scalar conjugation of a coordinate morphism agrees with scalar conjugation of its
-universal point. -/
-theorem toConv_scalarConj_toAlgHom (σ : K ≃ₐ[k] K)
-    (f : K ⊗[k] H →ₐc[K] K ⊗[k] G) :
-    toConv (f.scalarConj σ).toAlgHom = scalarConjPoints (H := H) σ (toConv f.toAlgHom) := by
-  apply WithConv.ext
-  apply (AlgHom.liftEquiv k K H _).symm.injective
-  ext h
-  simp only [AlgHom.liftEquiv_symm_apply, BialgHom.coe_toAlgHom,
-    BialgHom.scalarConj_one_tmul, scalarConjPoints_apply_one_tmul]
-
-/-- Extending a ground-ring point to a scalar-extended value algebra commutes with scalar
-conjugation. -/
-theorem scalarConjPoints_mapValue_ofId (σ : K ≃ₐ[k] K)
-    (g : WithConv (K ⊗[k] H →ₐ[K] K)) :
-    scalarConjPoints (H := H) σ
-        (AlgHom.mapValue (Algebra.ofId K (K ⊗[k] G)) g) =
-      AlgHom.mapValue (Algebra.ofId K (K ⊗[k] G)) ((SemilinearAut.standard H σ).toPointsAut g) := by
-  apply WithConv.ext
-  apply (AlgHom.liftEquiv k K H _).symm.injective
-  ext h
-  simp only [AlgHom.liftEquiv_symm_apply, scalarConjPoints_apply_one_tmul,
-    AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply,
-    SemilinearAut.toPointsAut_standard_one_tmul, Algebra.ofId_apply,
-    Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply,
-    ScalarAut.smul_tmul]
 
 /-- Scalar conjugation carries the conjugate of a morphism to the conjugate of the
 transported morphism by the transported point. -/
@@ -124,12 +136,19 @@ theorem scalarConj_innerConjugation (σ : K ≃ₐ[k] K)
         _root_.CommHopfAlgCat.ofHom (f.hom.scalarConj σ)).hom := by
   apply BialgHom.coe_toAlgHom_injective
   apply WithConv.toConv_injective
-  rw [toConv_scalarConj_toAlgHom]
+  rw [BialgHom.scalarConj_toAlgHom, AlgHom.toConv_scalarConj,
+    SemilinearAut.toPointsAut_standard_eq_scalarActionOnPoints]
   simp only [_root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_ofHom,
     _root_.CommHopfAlgCat.innerConjugationIso_hom_hom]
   rw [HopfAlgebra.toConv_comp_pointConjugationBialgEquiv,
     HopfAlgebra.toConv_comp_pointConjugationBialgEquiv]
-  simp only [map_mul, map_inv, scalarConjPoints_mapValue_ofId, ← toConv_scalarConj_toAlgHom]
+  have hσ : Function.Semiconj (Algebra.ofId K (K ⊗[k] G)) σ
+      (ScalarAut.toAlgAut σ) := by
+    intro r
+    simp only [Algebra.ofId_apply, Algebra.TensorProduct.algebraMap_apply,
+      Algebra.algebraMap_self, RingHom.id_apply, ScalarAut.toAlgAut_tmul]
+  simp only [map_mul, map_inv, BialgEquiv.scalarActionOnPoints_mapValue _ _ _ _ hσ,
+    ← AlgHom.toConv_scalarConj, BialgHom.scalarConj_toAlgHom]
 
 section GaloisDescent
 

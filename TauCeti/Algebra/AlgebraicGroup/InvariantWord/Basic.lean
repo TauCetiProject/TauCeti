@@ -10,7 +10,10 @@ public import Mathlib.Algebra.Category.CommAlgCat.Basic
 public import Mathlib.GroupTheory.FreeGroup.Basic
 public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
+import Mathlib.Algebra.Algebra.Shrink
+import TauCeti.Algebra.MvPolynomial.AevalOfCommute
 import TauCeti.GroupTheory.FreeGroup.Basic
+import TauCeti.GroupTheory.SemidirectProduct
 import TauCeti.RingTheory.Ideal.Maps
 
 /-!
@@ -46,6 +49,11 @@ homomorphisms on invariant functions.
 * `TauCeti.InvariantWordAlgebra.ι_comp_eq`: compatibility with reindexing.
 * `TauCeti.InvariantWordAlgebra.reindex` and `TauCeti.InvariantWordAlgebra.ι_reindex`: the pullback
   of invariant functions along a reindexing as a homomorphism of algebras, and its class.
+* `TauCeti.InvariantWordAlgebra.componentFunctions` and
+  `TauCeti.InvariantWordAlgebra.ι_componentFunctions`: the invariant functions that depend only on
+  the coordinates in `Q`, and their classes, which are constants.
+* `TauCeti.InvariantWordAlgebra.componentFunctions_surjective_of_subsingleton`: for trivial `N`,
+  and `k` small in the universe of the coefficient algebras, these are all invariant functions.
 * `TauCeti.InvariantWordAlgebra.lift`: the homomorphism induced by a compatible family.
 * `TauCeti.InvariantWordAlgebra.lift_ι` and `TauCeti.InvariantWordAlgebra.lift_comp_ι`: its value on
   generator classes.
@@ -271,6 +279,14 @@ theorem reindex_apply (g : Fin m → Fin n) (f : invariants N φ hφ m) (R : Com
     (x : Fin n → (points N φ hφ).obj R) : (reindex N φ hφ g f).val R x = f.val R (x ∘ g) :=
   (rfl)
 
+/-- Successive reindexings compose. -/
+@[simp]
+theorem reindex_reindex {l : ℕ} (g : Fin m → Fin n) (h : Fin l → Fin m)
+    (f : invariants N φ hφ l) :
+    reindex N φ hφ g (reindex N φ hφ h f) = reindex N φ hφ (g ∘ h) f := by
+  ext R x
+  simp only [reindex_apply, Function.comp_assoc]
+
 /-- The class of the pullback of `f` along `g` at `γ` is the class of `f` at `γ ∘ g`. -/
 @[simp]
 theorem ι_reindex (γ : Fin n → Γ) (g : Fin m → Fin n) (f : invariants N φ hφ m) :
@@ -299,6 +315,15 @@ theorem substitute_apply (t : Fin m → FreeGroup (Fin n)) (f : invariants N φ 
     (substitute N φ hφ t f).val R x = f.val R (FreeGroup.lift x ∘ t) :=
   (rfl)
 
+/-- Successive substitutions of words compose. -/
+@[simp]
+theorem substitute_substitute {l : ℕ} (s : Fin m → FreeGroup (Fin n))
+    (t : Fin l → FreeGroup (Fin m)) (f : invariants N φ hφ l) :
+    substitute N φ hφ s (substitute N φ hφ t f) =
+      substitute N φ hφ (FreeGroup.lift s ∘ t) f := by
+  ext R x
+  simp only [substitute_apply, FreeGroup.lift_comp_lift_comp]
+
 /-- The class of the pullback of `f` along the words `t` at `γ` is the class of `f` at the values
 of the words in `γ`. -/
 @[simp]
@@ -313,6 +338,80 @@ theorem substitute_of_comp (g : Fin m → Fin n) :
   ext f R x
   rw [substitute_apply, reindex_apply]
   exact congrArg (f.val R) (funext fun i ↦ FreeGroup.lift_apply_of)
+
+/-- The functions on tuples in `N ⋊ Q` that depend only on the coordinates in `Q`. They are natural
+in the algebra, and conjugation by points of `N` does not change them. The indicator function of `s`
+gives the idempotent of the component `s` of `(N ⋊ Q)ⁿ`. -/
+def componentFunctions : ((Fin n → Q) → k) →ₐ[k] invariants N φ hφ n :=
+  (AlgHom.pi fun R : CommAlgCat.{a} k ↦ AlgHom.pi fun x : Fin n → (points N φ hφ).obj R ↦
+    (Algebra.ofId k R).comp (Pi.evalAlgHom k _ fun i ↦ (x i).right)).codRestrict _ fun g ↦
+      mem_invariants.mpr ⟨
+        fun a x ↦ (a.hom.commutes _).trans <| congrArg (fun s ↦ algebraMap k _ (g s)) <|
+          funext fun i ↦ (points_map_right N φ hφ a (x i)).symm,
+        fun R y x ↦ congrArg (fun s ↦ algebraMap k R (g s)) <|
+          funext fun i ↦ SemidirectProduct.conj_inl_right y (x i)⟩
+
+@[simp]
+theorem componentFunctions_apply (g : (Fin n → Q) → k) (R : CommAlgCat.{a} k)
+    (x : Fin n → (points N φ hφ).obj R) :
+    (componentFunctions N φ hφ g).val R x = algebraMap k R (g fun i ↦ (x i).right) :=
+  (rfl)
+
+/-- The pullback along words `t` of a function of the coordinates in `Q` is the function of the
+values of the words `t` in these coordinates. -/
+@[simp]
+theorem substitute_componentFunctions (t : Fin m → FreeGroup (Fin n)) (g : (Fin m → Q) → k) :
+    substitute N φ hφ t (componentFunctions N φ hφ g) =
+      componentFunctions N φ hφ fun s ↦ g (FreeGroup.lift s ∘ t) := by
+  ext R x
+  rw [substitute_apply, componentFunctions_apply, componentFunctions_apply]
+  exact congrArg (fun s ↦ algebraMap k R (g s)) <| funext fun i ↦
+    FreeGroup.hom_map_lift SemidirectProduct.rightHom x (t i)
+
+/-- The pullback along a reindexing of a function of the coordinates in `Q`. -/
+@[simp]
+theorem reindex_componentFunctions (ζ : Fin m → Fin n) (g : (Fin m → Q) → k) :
+    reindex N φ hφ ζ (componentFunctions N φ hφ g) =
+      componentFunctions N φ hφ fun s ↦ g (s ∘ ζ) := by
+  ext R x
+  simp only [reindex_apply, componentFunctions_apply, Function.comp_def]
+
+/-- The class at `γ` of a function of the coordinates in `Q` is its value at `q ∘ γ`. -/
+@[simp]
+theorem ι_componentFunctions (γ : Fin n → Γ) (g : (Fin n → Q) → k) :
+    ι N φ hφ q γ (componentFunctions N φ hφ g) = algebraMap k _ (g (q ∘ γ)) := by
+  rw [← (ι N φ hφ q γ).commutes]
+  refine ι_comp_eq γ id _ _ fun R x hx ↦ ?_
+  rw [componentFunctions_apply]
+  exact congrArg (fun s ↦ algebraMap k R (g s)) (funext hx)
+
+/-- Two invariant functions that agree on the component `s` of `(N ⋊ Q)ⁿ` have the same product with
+the idempotent of this component. -/
+theorem componentFunctions_single_mul_eq_of_forall [DecidableEq (Fin n → Q)] {s : Fin n → Q}
+    {f h : invariants N φ hφ n}
+    (e : ∀ R (x : Fin n → (points N φ hφ).obj R), (∀ i, (x i).right = s i) →
+      f.val R x = h.val R x) :
+    componentFunctions N φ hφ (Pi.single s 1) * f =
+      componentFunctions N φ hφ (Pi.single s 1) * h := by
+  ext R x
+  simp only [MulMemClass.coe_mul, Pi.mul_apply, componentFunctions_apply]
+  by_cases hx : (fun i ↦ (x i).right) = s
+  · rw [e R x (congrFun hx)]
+  · rw [Pi.single_eq_of_ne hx, map_zero, zero_mul, zero_mul]
+
+variable {N φ hφ} in
+/-- If `N` is trivial and `k` is small in the universe of the coefficient algebras, the invariant
+functions on `(N ⋊ Q)ⁿ` are the functions on `Qⁿ`. -/
+theorem componentFunctions_surjective_of_subsingleton [∀ R, Subsingleton (N.obj R)]
+    [Small.{a} k] : Function.Surjective (componentFunctions N φ hφ (n := n)) := fun f ↦ by
+  -- The base ring, in the universe of the coefficient algebras.
+  let K : CommAlgCat.{a} k := .of k (Shrink.{a} k)
+  refine ⟨fun s ↦ Shrink.algEquiv k k (f.val K fun i ↦ SemidirectProduct.inr (s i)), ?_⟩
+  ext R x
+  let j : K ⟶ R := CommAlgCat.ofHom ((Algebra.ofId k R).comp (Shrink.algEquiv k k).toAlgHom)
+  rw [componentFunctions_apply]
+  refine ((mem_invariants.mp f.property).1 j _).trans (congrArg (f.val R) (funext fun i ↦ ?_))
+  exact SemidirectProduct.ext (Subsingleton.elim _ _) (points_map_right N φ hφ j _)
 
 /-- Two classes have the form `ι γ f` and `ι γ f'` with one common tuple `γ`. -/
 private theorem exists_ι_eq_ι {n₁ n₂ : ℕ} (γ₁ : Fin n₁ → Γ) (γ₂ : Fin n₂ → Γ)
@@ -364,15 +463,39 @@ theorem adjoin_range_ι (q : Γ →* Q) :
   induction x using induction_on with
   | ι γ f => exact Algebra.subset_adjoin (Set.mem_iUnion₂.mpr ⟨_, γ, f, rfl⟩)
 
-/-- The evaluation of the polynomial variables kills all algebra and word relations. -/
-private theorem span_relation_le_ker {B : Type*} [CommSemiring B] [Algebra k B]
+variable {N φ hφ} in
+/-- The values of a compatible family commute, because they are values at one common tuple. -/
+private theorem commute_of_compat {B : Type*} [Semiring B] [Algebra k B]
+    (F : ∀ {n}, (Fin n → Γ) → invariants N φ hφ n →ₐ[k] B)
+    (compat : ∀ {m n} (γ : Fin n → Γ) (t : Fin m → FreeGroup (Fin n))
+      (f : invariants N φ hφ m) (h : invariants N φ hφ n),
+      (∀ R (x : Fin n → (points N φ hφ).obj R), (∀ i, (x i).right = q (γ i)) →
+        f.val R (FreeGroup.lift x ∘ t) = h.val R x) → F (FreeGroup.lift γ ∘ t) f = F γ h)
+    (γ : Fin m → Γ) (δ : Fin n → Γ) (f : invariants N φ hφ m) (h : invariants N φ hφ n) :
+    Commute (F γ f) (F δ h) := by
+  have key {l : ℕ} (ζ : Fin l → Fin (m + n)) (f : invariants N φ hφ l) :
+      F (Fin.append γ δ ∘ ζ) f = F (Fin.append γ δ) (reindex N φ hφ ζ f) := by
+    simpa [Function.comp_def] using compat (Fin.append γ δ) (FreeGroup.of ∘ ζ) f
+      (reindex N φ hφ ζ f) fun R x _ ↦ by simp [Function.comp_def]
+  have hγ : Fin.append γ δ ∘ Fin.castAdd n = γ := funext (Fin.append_left γ δ)
+  have hδ : Fin.append γ δ ∘ Fin.natAdd m = δ := funext (Fin.append_right γ δ)
+  have hf := key (Fin.castAdd n) f
+  have hh := key (Fin.natAdd m) h
+  rw [hγ] at hf
+  rw [hδ] at hh
+  rw [hf, hh]
+  exact (Commute.all _ _).map _
+
+/-- The evaluation at the values of a compatible family kills all algebra and word relations. -/
+private theorem relIdeal_le_ker {B : Type*} [Semiring B] [Algebra k B]
     (F : ∀ {n}, (Fin n → Γ) → invariants N φ hφ n →ₐ[k] B)
     (compat : ∀ {m n} (γ : Fin n → Γ) (t : Fin m → FreeGroup (Fin n))
       (f : invariants N φ hφ m) (h : invariants N φ hφ n),
       (∀ R (x : Fin n → (points N φ hφ).obj R), (∀ i, (x i).right = q (γ i)) →
         f.val R (FreeGroup.lift x ∘ t) = h.val R x) → F (FreeGroup.lift γ ∘ t) f = F γ h) :
     relIdeal N φ hφ q ≤
-      RingHom.ker (aeval (R := k) fun p : Generator N φ hφ Γ => F p.2.1 p.2.2).toRingHom := by
+      RingHom.ker (aevalOfCommute (R := k) (fun p : Generator N φ hφ Γ ↦ F p.2.1 p.2.2)
+        fun _ _ ↦ commute_of_compat F compat _ _ _ _).toRingHom := by
   refine Ideal.span_le.mpr fun p hp => ?_
   rw [SetLike.mem_coe]
   cases hp with
@@ -381,11 +504,13 @@ private theorem span_relation_le_ker {B : Type*} [CommSemiring B] [Algebra k B]
   | mul γ f h => exact (RingHom.sub_mem_ker_iff_eq _).mpr (by simp)
   | word γ t f h pull =>
     exact (RingHom.sub_mem_ker_iff_eq _).mpr (by
-      simpa only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, aeval_X] using compat γ t f h pull)
+      simpa only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, aevalOfCommute_X] using
+        compat γ t f h pull)
 
 variable {N φ hφ} in
-/-- A compatible family of algebra homomorphisms induces an algebra homomorphism. -/
-def lift (q : Γ →* Q) {B : Type*} [CommSemiring B] [Algebra k B]
+/-- A compatible family of algebra homomorphisms induces an algebra homomorphism. The algebra of
+values does not have to be commutative, because the values of a compatible family commute. -/
+def lift (q : Γ →* Q) {B : Type*} [Semiring B] [Algebra k B]
     (F : ∀ {n}, (Fin n → Γ) → invariants N φ hφ n →ₐ[k] B)
     (compat : ∀ {m n} (γ : Fin n → Γ) (t : Fin m → FreeGroup (Fin n))
       (f : invariants N φ hφ m) (h : invariants N φ hφ n),
@@ -393,27 +518,13 @@ def lift (q : Γ →* Q) {B : Type*} [CommSemiring B] [Algebra k B]
         f.val R (FreeGroup.lift x ∘ t) = h.val R x) → F (FreeGroup.lift γ ∘ t) f = F γ h) :
     InvariantWordAlgebra N φ hφ q →ₐ[k] B :=
   Ideal.Quotient.liftₐ (relIdeal N φ hφ q)
-    (aeval (R := k) fun p : Generator N φ hφ Γ => F p.2.1 p.2.2)
-    fun _ hp => RingHom.mem_ker.mp (span_relation_le_ker N φ hφ F compat hp)
-
-variable {N φ hφ} in
-private theorem lift_mk {B : Type*} [CommSemiring B] [Algebra k B]
-    (F : ∀ {n}, (Fin n → Γ) → invariants N φ hφ n →ₐ[k] B)
-    (compat : ∀ {m n} (γ : Fin n → Γ) (t : Fin m → FreeGroup (Fin n))
-      (f : invariants N φ hφ m) (h : invariants N φ hφ n),
-      (∀ R (x : Fin n → (points N φ hφ).obj R), (∀ i, (x i).right = q (γ i)) →
-        f.val R (FreeGroup.lift x ∘ t) = h.val R x) → F (FreeGroup.lift γ ∘ t) f = F γ h)
-    (p : MvPolynomial (Generator N φ hφ Γ) k) :
-    lift q F compat (mk N φ hφ q p) =
-      aeval (R := k) (fun p : Generator N φ hφ Γ => F p.2.1 p.2.2) p :=
-  have e := Ideal.Quotient.liftₐ_comp (relIdeal N φ hφ q)
-    (aeval (R := k) fun p : Generator N φ hφ Γ => F p.2.1 p.2.2)
-    fun _ hp => RingHom.mem_ker.mp (span_relation_le_ker N φ hφ F compat hp)
-  (AlgHom.comp_apply _ _ p).symm.trans (AlgHom.congr_fun e p)
+    (aevalOfCommute (R := k) (fun p : Generator N φ hφ Γ ↦ F p.2.1 p.2.2)
+      fun _ _ ↦ commute_of_compat F compat _ _ _ _)
+    fun _ hp ↦ RingHom.mem_ker.mp (relIdeal_le_ker N φ hφ F compat hp)
 
 variable {N φ hφ} in
 /-- The induced homomorphism takes each generator class to its prescribed value. -/
-@[simp] theorem lift_ι {B : Type*} [CommSemiring B] [Algebra k B]
+@[simp] theorem lift_ι {B : Type*} [Semiring B] [Algebra k B]
     (F : ∀ {n}, (Fin n → Γ) → invariants N φ hφ n →ₐ[k] B)
     (compat : ∀ {m n} (γ : Fin n → Γ) (t : Fin m → FreeGroup (Fin n))
       (f : invariants N φ hφ m) (h : invariants N φ hφ n),
@@ -421,11 +532,14 @@ variable {N φ hφ} in
         f.val R (FreeGroup.lift x ∘ t) = h.val R x) → F (FreeGroup.lift γ ∘ t) f = F γ h)
     (γ : Fin n → Γ) (f : invariants N φ hφ n) :
     lift q F compat (ι N φ hφ q γ f) = F γ f := by
-  rw [ι_apply, lift_mk, aeval_X]
+  have e := Ideal.Quotient.liftₐ_comp (relIdeal N φ hφ q) _
+    fun _ hp ↦ RingHom.mem_ker.mp (relIdeal_le_ker N φ hφ F compat hp)
+  rw [ι_apply]
+  exact (AlgHom.congr_fun e (X ⟨n, γ, f⟩)).trans (aevalOfCommute_X _ _ _)
 
 variable {N φ hφ} in
 /-- The induced homomorphism restricts to the prescribed homomorphism at each tuple. -/
-@[simp] theorem lift_comp_ι {B : Type*} [CommSemiring B] [Algebra k B]
+@[simp] theorem lift_comp_ι {B : Type*} [Semiring B] [Algebra k B]
     (F : ∀ {n}, (Fin n → Γ) → invariants N φ hφ n →ₐ[k] B)
     (compat : ∀ {m n} (γ : Fin n → Γ) (t : Fin m → FreeGroup (Fin n))
       (f : invariants N φ hφ m) (h : invariants N φ hφ n),
@@ -452,7 +566,7 @@ variable {Γ' Γ'' : Type*} [Group Γ'] [Group Γ''] {q' : Γ' →* Q} {q'' : Γ
 variable {N φ hφ} in
 /-- If a family `F` for `Γ'` is compatible with word substitution as in `lift`, then so is the
 family `γ ↦ F (g ∘ γ)` for a homomorphism `g : Γ →* Γ'` over `Q`. -/
-theorem comp_freeGroupLift_comp_eq {B : Type*} [CommSemiring B] [Algebra k B]
+theorem comp_freeGroupLift_comp_eq {B : Type*} [Semiring B] [Algebra k B]
     (F : ∀ {n}, (Fin n → Γ') → invariants N φ hφ n →ₐ[k] B)
     (compat : ∀ {m n} (γ : Fin n → Γ') (t : Fin m → FreeGroup (Fin n))
       (f : invariants N φ hφ m) (h : invariants N φ hφ n),
@@ -500,7 +614,7 @@ variable {N φ hφ} in
 /-- The homomorphism that a compatible family `F` for `Γ'` induces, after the homomorphism that `g`
 induces, is the homomorphism of the family `γ ↦ F (g ∘ γ)`. -/
 @[simp]
-theorem lift_comp_map {B : Type*} [CommSemiring B] [Algebra k B]
+theorem lift_comp_map {B : Type*} [Semiring B] [Algebra k B]
     (F : ∀ {n}, (Fin n → Γ') → invariants N φ hφ n →ₐ[k] B)
     (compat : ∀ {m n} (γ : Fin n → Γ') (t : Fin m → FreeGroup (Fin n))
       (f : invariants N φ hφ m) (h : invariants N φ hφ n),
@@ -517,7 +631,7 @@ variable {N φ hφ} in
 /-- The value of the homomorphism that a compatible family `F` for `Γ'` induces, at an element that
 comes from `Γ`. -/
 @[simp]
-theorem lift_map {B : Type*} [CommSemiring B] [Algebra k B]
+theorem lift_map {B : Type*} [Semiring B] [Algebra k B]
     (F : ∀ {n}, (Fin n → Γ') → invariants N φ hφ n →ₐ[k] B)
     (compat : ∀ {m n} (γ : Fin n → Γ') (t : Fin m → FreeGroup (Fin n))
       (f : invariants N φ hφ m) (h : invariants N φ hφ n),

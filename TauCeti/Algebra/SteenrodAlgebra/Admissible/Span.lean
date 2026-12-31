@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
 public import TauCeti.Algebra.SteenrodAlgebra.AdemFamily
 public import TauCeti.Algebra.SteenrodAlgebra.Admissible.Sequence
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
+import TauCeti.Algebra.BigOperators.Group.List.Filter
 
 /-!
 # The Adem relations reduce products to admissible ones
@@ -111,21 +113,11 @@ theorem IsAdemFamily.span_prod_eq_toSubmodule_adjoin (hT : IsAdemFamily p fun i 
     refine Subalgebra.list_prod_mem _ fun x hx ↦ ?_
     obtain ⟨i, -, rfl⟩ := List.mem_map.1 hx
     exact Algebra.subset_adjoin ⟨i, rfl⟩
-  have hfilter (l : List ℕ) : ((l.filter (· ≠ 0)).map T).prod = (l.map T).prod := by
-    induction l with
-    | nil => rfl
-    | cons i l ih => by_cases hi : i = 0 <;> simp_all
-  have : IsTrans ℕ fun i j ↦ p * j ≤ i := ⟨fun a b c hab hbc ↦ by
-    rcases p.eq_zero_or_pos with rfl | hp
-    · simp
-    · exact hbc.trans ((Nat.le_mul_of_pos_left b hp).trans hab)⟩
-  rw [Algebra.adjoin_eq_span, Submodule.span_le]
-  intro x hx
-  obtain ⟨l, hl, rfl⟩ := Submonoid.exists_list_of_mem_closure hx
-  obtain ⟨l, rfl⟩ : l ∈ Set.range (List.map T) := by rwa [Set.range_list_map]
+  rw [Algebra.toSubmodule_adjoin_range, Submodule.span_le]
+  rintro _ ⟨l, rfl⟩
   refine Submodule.span_le.2 ?_ (hT.prod_mem_chainSpan (R := R) l)
   rintro _ ⟨m, ⟨-, -, hm⟩, rfl⟩
-  exact Submodule.subset_span ⟨⟨m.filter (· ≠ 0), isAdmissibleSequence_iff.2
-    ⟨hm.sublist List.filter_sublist, by simp⟩⟩, hfilter m⟩
+  exact Submodule.subset_span ⟨⟨m.filter (· ≠ 0), .filter_ne_zero_of_isChain hm⟩,
+    List.prod_map_filter_of_ne fun i _ h hi ↦ h (hi ▸ hT₀)⟩
 
 end TauCeti

@@ -43,6 +43,8 @@ This file provides the cast to a ground ring of Mathlib's unit-valued sign chara
   the action of the scalar sign `(-1) ^ n`.
 * `TauCeti.neg_one_pow_smul_mem`: the power `(-1) ^ j` from the scalars preserves every additive
   subgroup.
+* `TauCeti.neg_one_pow_smul_eq_neg_one_pow_smul`: the sign `(-1) ^ j` acts in the same way
+  whichever ring of scalars it is taken in.
 * `TauCeti.neg_one_pow_mul_succ_div_two_succ`: the signs of successive triangular numbers, as
   natural-number powers of `-1`.
 * `TauCeti.neg_one_pow_mul_succ_div_two_mul_neg_one_pow_mul_succ_div_two`: the signs of the
@@ -215,6 +217,14 @@ theorem neg_one_pow_smul_mem {R M S : Type*} [Ring R] [AddCommGroup M] [Module R
     [SetLike S M] [NegMemClass S M] {H : S} {x : M} (hx : x ∈ H) (j : ℕ) :
     ((-1 : R) ^ j) • x ∈ H := by
   rcases neg_one_pow_eq_or R j with h | h <;> simp [h, hx]
+
+/-- The sign `(-1) ^ j` acts on a module in the same way whichever ring of scalars it is taken in,
+for instance as a complex and as a real scalar on a complex vector space. No compatibility between
+the two actions is needed, since both act as `a` or `-a`. -/
+theorem neg_one_pow_smul_eq_neg_one_pow_smul (R : Type uR) {S A : Type*} [Ring R] [Ring S]
+    [AddCommGroup A] [Module R A] [Module S A] (j : ℕ) (a : A) :
+    (-1 : S) ^ j • a = (-1 : R) ^ j • a := by
+  rcases j.even_or_odd with h | h <;> simp [h.neg_one_pow]
 
 end NegOnePowSMul
 

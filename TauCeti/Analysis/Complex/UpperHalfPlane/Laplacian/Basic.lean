@@ -382,11 +382,8 @@ private theorem slash_firstOrder_coeff (k : ℤ) (z : ℍ) :
   have hD : denom g z ≠ 0 := denom_ne_zero g z
   have hDc : (starRingEnd ℂ) (denom g z) ≠ 0 := (map_ne_zero _).2 hD
   have hy : (z.im : ℂ) ≠ 0 := ofReal_ne_zero.2 z.im_ne_zero
-  have hrel : denom g z - (starRingEnd ℂ) (denom g z) = 2 * I * (g 1 0 : ℂ) * z.im := by
-    rw [denom, map_add, map_mul, conj_ofReal, conj_ofReal, add_sub_add_right_eq_sub, ← mul_sub,
-      sub_conj, coe_im]
-    push_cast
-    ring
+  have hrel : denom g z - (starRingEnd ℂ) (denom g z) = 2 * I * (g 1 0 : ℂ) * z.im :=
+    denom_sub_conj_denom g z
   field_simp
   linear_combination ((k : ℂ) * (g : Matrix (Fin 2) (Fin 2) ℝ).det * I) * hrel +
     (2 * (k : ℂ) * (g : Matrix (Fin 2) (Fin 2) ℝ).det * (g 1 0 : ℂ) * z.im) * I_sq

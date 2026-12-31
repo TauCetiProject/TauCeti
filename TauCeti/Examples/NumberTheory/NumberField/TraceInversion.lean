@@ -22,7 +22,8 @@ import TauCeti.RingTheory.Localization.Away.Basic
 * For `F = ℚ(i)`, where `discr F = -4`, the integer `6` is not admissible but `12` is, although a
   localization of a ring away from `6` is also a localization away from `12`. The condition is on
   the chosen integer, not on the coefficient ring. The coefficient ring has rank two over
-  `ℤ[1/12]`.
+  `ℤ[1/12]`. Inverting `2` already makes `ℤ[i]` étale over `ℤ`, but `ℤ[i]` itself is not étale:
+  its Kähler differentials over `ℤ` are nonzero.
 * For `F = ℚ(∛2)`, where `𝓞 F = ℤ[∛2]` and `discr F = -108 = -2² · 3³`, the admissible integers
   are the positive multiples of `108`; neither `36` nor `54` is admissible. The integer `108`
   gives the coefficient ring `ℤ[∛2][1/6]`, of rank three over `ℤ[1/108]`.
@@ -90,6 +91,30 @@ example {A R : Type*} [CommRing A] [Algebra ℤ A] [CommRing R]
     (Polynomial.cyclotomic.irreducible_rat (by norm_num)) using 2
   · decide
   · convert this; exact Subsingleton.elim _ _
+
+-- `ℤ[i][1/Δ]` is étale over `ℤ` exactly when `2 ∣ Δ`, as `2` is the only prime factor of
+-- `discr ℚ(i) = -4`. So `Δ = 2` and `Δ = 6` already give étale rings, although they fail the trace
+-- inversion condition, while `Δ = 1` does not.
+example {R : Type*} [CommRing R] [Algebra (𝓞 (CyclotomicField 4 ℚ)) R] {Δ : ℤ}
+    [IsLocalization.Away (algebraMap ℤ (𝓞 (CyclotomicField 4 ℚ)) Δ) R] :
+    Algebra.Etale ℤ R ↔ 2 ∣ Δ := by
+  rw [etale_localization_away_iff (CyclotomicField 4 ℚ) (𝓞 (CyclotomicField 4 ℚ)) (Δ := Δ),
+    WorkedExamples.discr_cyclotomicField_four]
+  refine ⟨fun h ↦ h 2 Int.prime_two (by norm_num), fun h p hp hp4 ↦ ?_⟩
+  have : p ∣ 2 ^ 2 := by simpa using hp4
+  exact (hp.dvd_of_dvd_pow this).trans h
+
+-- Without inverting the discriminant, `ℤ[i]` has nonzero Kähler differentials over `ℤ`, so it is
+-- not étale: the prime `2` ramifies.
+example : Nontrivial Ω[𝓞 (CyclotomicField 4 ℚ)⁄ℤ] := by
+  have : IsLocalization.Away (algebraMap ℤ (𝓞 (CyclotomicField 4 ℚ)) 1)
+      (𝓞 (CyclotomicField 4 ℚ)) :=
+    IsLocalization.away_of_isUnit_of_bijective _ (by rw [map_one]; exact isUnit_one)
+      Function.bijective_id
+  rw [← not_subsingleton_iff_nontrivial, ← Algebra.formallyUnramified_iff,
+    formallyUnramified_localization_away_iff (CyclotomicField 4 ℚ) (𝓞 (CyclotomicField 4 ℚ))
+      (Δ := 1), WorkedExamples.discr_cyclotomicField_four]
+  exact fun h ↦ Int.prime_two.not_dvd_one (h 2 Int.prime_two (by norm_num))
 
 /-! ### The cube root of two -/
 

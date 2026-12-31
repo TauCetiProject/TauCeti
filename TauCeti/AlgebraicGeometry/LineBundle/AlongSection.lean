@@ -26,6 +26,9 @@ along `e`, then local lifts of a fixed generator of `e^* L` glue to a nowhere va
 section, and `L` is trivial
 (`TauCeti.AlgebraicGeometry.LineBundleClass.eq_one_of_pullback_ι_eq_one`). This is how the
 seesaw principle over an affine base is glued over a general base.
+
+A section of `π` along which a class is trivial induces such a section of every base change of `π`
+(`TauCeti.AlgebraicGeometry.LineBundleClass.exists_comp_eq_id_pullback_eq_one_of_isPullback`).
 -/
 
 public section
@@ -111,6 +114,15 @@ open _root_.AlgebraicGeometry.Scheme.Modules
 open TauCeti.AlgebraicGeometry.Scheme.Modules
 
 variable {X S : Scheme.{u}}
+
+/-- A section `e` of `π : X ⟶ S` along which a line-bundle class `c` is trivial induces a section of
+every base change `q : Y ⟶ T` of `π`, along which the pullback of `c` to `Y` is trivial. -/
+theorem exists_comp_eq_id_pullback_eq_one_of_isPullback {Y T : Scheme.{u}} {π : X ⟶ S} {e : S ⟶ X}
+    (he : e ≫ π = 𝟙 S) {c : LineBundleClass X} (hec : pullback e c = 1) {t : T ⟶ S} {g : Y ⟶ X}
+    {q : Y ⟶ T} (H : IsPullback g q π t) :
+    ∃ e' : T ⟶ Y, e' ≫ q = 𝟙 T ∧ pullback e' (pullback g c) = 1 :=
+  ⟨H.lift (t ≫ e) (𝟙 T) (by simp [he]), H.lift_snd _ _ _, by
+    rw [pullback_comp, H.lift_fst, ← pullback_comp, hec, pullback_one]⟩
 
 /-- **Triviality is local on the base, given triviality along a section.** Let `π : X ⟶ S` have a
 section `e` and satisfy `π_* 𝒪_X = 𝒪_S`, in the form that every `π.app V` is surjective. If a

@@ -95,15 +95,12 @@ closure of the records `TauCeti.IsAdaptedPseudoGradient.parametrizedRecord` of t
 intersection from `p` to `r`, hence a homeomorphism. It carries the boundary of `H(p, r)` onto the
 records of the ends of that intersection, the edge points and the broken configurations
 (`exists_homeomorph_morseParametrizedSpace_closure_parametrizedRecords`, in the namespace
-`IsParametrizedMorseSmalePair`). These are collared and finitely many in the closure
-(`IsParametrizedMorseSmalePair.isCollared_parametrizedEndRecords`,
-`IsParametrizedMorseSmalePair.finite_parametrizedEndRecords`, in
-`TauCeti.Geometry.Manifold.Morse.Boundary.ParametrizedPair`), so the boundary of `H(p, r)` is
-collared and finite (`IsParametrizedMorseSmalePair.isCollared_morseParametrizedSpaceBoundary`,
-`IsParametrizedMorseSmalePair.finite_morseParametrizedSpaceBoundary`). These are the collar and
-boundary inputs, for the parametrized spaces of dimension one, of the existence theorem for
-representing parametrized chain systems
-(`TauCeti.ParametrizedChainSystem.exists_isRepresenting_of_subsingleton_units`).
+`IsParametrizedMorseSmalePair`). These are finitely many in the closure
+(`IsParametrizedMorseSmalePair.finite_parametrizedEndRecords`, in
+`TauCeti.Geometry.Manifold.Morse.Boundary.ParametrizedPair`). Along homotopies of maps that need not
+be diffeomorphisms, the corner charts of
+`TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Parametrized.Corner` show that the boundary of
+a parametrized space is collared in every dimension, and finite in dimension one.
 
 ## Main results
 
@@ -124,8 +121,6 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsParametrizedMorseSmalePair`:
 * `exists_homeomorph_morseParametrizedSpace_closure_parametrizedRecords`: in dimension one,
   reading two levels and the parameter identifies the parametrized space with the compactified
   parametrized intersection.
-* `isCollared_morseParametrizedSpaceBoundary`, `finite_morseParametrizedSpaceBoundary`: in
-  dimension one, the boundary of the parametrized space is collared and finite.
 
 ## References
 
@@ -672,58 +667,6 @@ theorem exists_homeomorph_morseParametrizedSpace_closure_parametrizedRecords [Co
   refine ⟨Θ, hΘ, fun w ↦ ?_⟩
   rw [hΘ]
   exact h.mem_morseParametrizedSpaceBoundary_iff h₀ h₁ hf₀ hΦF hind hgap₀ hgap₁ w
-
-/-- **The boundary of a one-dimensional parametrized space is collared.** Let `(X₀, X₁)` be
-Morse–Smale pseudo-gradients adapted to Morse functions on a compact boundaryless manifold, and
-`F` a smooth Morse–Smale family of maps with a smooth family of inverses, whose pairs on the edges
-`λ = 0` and `λ = 1` are transverse, agreeing on `[0, 1] × M` with the homotopy `Φ`. Record the
-configurations on countably many levels `c₀` and `c₁` containing no critical value of `f₀` and of
-`f₁` respectively, dense below `f₀ p` and above `f₁ r`. If `ind p = ind r`, the boundary of the
-parametrized space `H(p, r)` along `Φ`, made of its configurations on the edges and of its
-once-broken configurations, has a collar: an open embedding `∂H(p, r) × [0, 1) → H(p, r)` which is
-the inclusion at depth `0`. This is the collar hypothesis of
-`TauCeti.ParametrizedChainSystem.exists_isRepresenting_of_subsingleton_units` for the parametrized
-spaces of dimension one. -/
-theorem isCollared_morseParametrizedSpaceBoundary [Countable ι]
-    (hF : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) ∞ (uncurry F)) {G : ℝ → M → M}
-    (hG : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) ∞ (uncurry G)) (hGF : ∀ s y, G s (F s y) = y)
-    (hFG : ∀ s w, F s (G s w) = w) (hedge : HasTransverseEdges hX₀ hX₁ F)
-    (hc₀ : ∀ i (x : criticalPoints 𝓘(ℝ, E) f₀), c₀ i ≠ f₀ x)
-    (hc₁ : ∀ i (x : criticalPoints 𝓘(ℝ, E) f₁), c₁ i ≠ f₁ x)
-    (hdense₀ : Iio (f₀ p) ⊆ closure (range c₀)) (hdense₁ : Ioi (f₁ r) ⊆ closure (range c₁))
-    (hind : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₁ r) :
-    IsCollared (Subtype.val : hX₀.morseParametrizedSpaceBoundary Φ hX₁ hf₁ c₀ c₁ p r →
-      hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ p r) := by
-  -- Two levels of the families, just below `f₀ p` and just above `f₁ r`.
-  obtain ⟨j₀, hgap₀⟩ := hf₀.exists_mem_preimage_Iio_forall_lt_of_subset_closure_range hdense₀
-  obtain ⟨j₁, hgap₁⟩ := hf₁.exists_mem_preimage_neg_Iio_forall_gt_of_subset_closure_range hdense₁
-  -- Transport the collar of the records of the ends along the reading of the levels.
-  obtain ⟨Θ, -, hΘB⟩ := h.exists_homeomorph_morseParametrizedSpace_closure_parametrizedRecords
-    h₀ h₁ hf₀ hΦF hF hG hGF hFG hedge hc₀ hc₁ hind hgap₀ hgap₁
-  exact (h.isCollared_parametrizedEndRecords h₀ h₁ hf₀ hf₁ hF.continuous hind j₀.property hgap₀
-    (lt_apply_of_mem j₁) hgap₁ hF hG hGF hFG p.property r.property hedge).of_homeomorph Θ hΘB
-
-/-- **The boundary of a one-dimensional parametrized space is finite.** Under the hypotheses of
-`IsParametrizedMorseSmalePair.isCollared_morseParametrizedSpaceBoundary`, the configurations on
-the edges and the once-broken configurations from `p` to `r` are finitely many, being the ends of
-the compactified one-dimensional parametrized intersection. -/
-theorem finite_morseParametrizedSpaceBoundary [Countable ι]
-    (hF : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) ∞ (uncurry F)) {G : ℝ → M → M}
-    (hG : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) ∞ (uncurry G)) (hGF : ∀ s y, G s (F s y) = y)
-    (hFG : ∀ s w, F s (G s w) = w) (hedge : HasTransverseEdges hX₀ hX₁ F)
-    (hc₀ : ∀ i (x : criticalPoints 𝓘(ℝ, E) f₀), c₀ i ≠ f₀ x)
-    (hc₁ : ∀ i (x : criticalPoints 𝓘(ℝ, E) f₁), c₁ i ≠ f₁ x)
-    (hdense₀ : Iio (f₀ p) ⊆ closure (range c₀)) (hdense₁ : Ioi (f₁ r) ⊆ closure (range c₁))
-    (hind : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₁ r) :
-    (hX₀.morseParametrizedSpaceBoundary Φ hX₁ hf₁ c₀ c₁ p r).Finite := by
-  obtain ⟨j₀, hgap₀⟩ := hf₀.exists_mem_preimage_Iio_forall_lt_of_subset_closure_range hdense₀
-  obtain ⟨j₁, hgap₁⟩ := hf₁.exists_mem_preimage_neg_Iio_forall_gt_of_subset_closure_range hdense₁
-  obtain ⟨Θ, -, hΘB⟩ := h.exists_homeomorph_morseParametrizedSpace_closure_parametrizedRecords
-    h₀ h₁ hf₀ hΦF hF hG hGF hFG hedge hc₀ hc₁ hind hgap₀ hgap₁
-  -- The reading carries the boundary injectively into the finitely many records of the ends.
-  refine ((h.finite_parametrizedEndRecords h₀ h₁ hf₀ hf₁ hF.continuous hind j₀.property hgap₀
-    (lt_apply_of_mem j₁) hgap₁ hF hG hGF hFG p.property r.property hedge).preimage
-      (Subtype.val_injective.comp Θ.injective).injOn).subset fun w hw ↦ (hΘB w).1 hw
 
 end IsParametrizedMorseSmalePair
 

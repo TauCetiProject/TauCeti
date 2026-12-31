@@ -79,12 +79,7 @@ theorem tensor_mem_range_comap_of_baseChange
   have hleft : TensorProduct.comm K M N z ∈ LinearMap.range (Q₀.subtype.rTensor M) := by
     apply tensor_mem_range_comap_rTensor_of_forall_tensorComponent_mem Q
     intro φ
-    have hcomm :
-        AlgebraTensorModule.distribBaseChange K L N M ((1 : L) ⊗ₜ[K] TensorProduct.comm K M N z) =
-          TensorProduct.comm L (L ⊗[K] M) (L ⊗[K] N)
-            (AlgebraTensorModule.distribBaseChange K L M N ((1 : L) ⊗ₜ[K] z)) := by
-      simpa using (AlgebraTensorModule.comm_distribBaseChange ((1 : L) ⊗ₜ[K] z)).symm
-    rw [hcomm, ← ht, ← TensorProduct.map_comm,
+    rw [← AlgebraTensorModule.comm_distribBaseChange_tmul, ← ht, ← TensorProduct.map_comm,
       LinearMap.tensorComponent_map]
     exact (LinearMap.tensorComponent ((Module.Dual.baseChange L φ).comp P.subtype)
       (TensorProduct.comm L P Q t)).property

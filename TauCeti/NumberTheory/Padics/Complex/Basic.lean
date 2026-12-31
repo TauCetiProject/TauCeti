@@ -18,6 +18,7 @@ import Mathlib.RingTheory.Adjoin.Field
 import Mathlib.RingTheory.Valuation.Integral
 import TauCeti.Analysis.Normed.Field.Approximation
 import TauCeti.Analysis.Normed.Field.Basic
+import TauCeti.FieldTheory.IsAlgClosed.Factor
 import TauCeti.RingTheory.Valuation.Integers
 import TauCeti.Topology.Algebra.Valued.NormedValued
 
@@ -65,6 +66,9 @@ nilpotence of `ζ - 1` for `p`-th roots of unity, and packages the ring of integ
 * `PadicComplex.mem_range_coe_of_isIntegral`, `PadicComplex.mem_range_coe_algHom`: every element
   of `ℂ_[p]` integral over `ℚ_[p]` (and in particular the image of any element algebraic over
   `ℚ_[p]` under a `ℚ_[p]`-algebra map into `ℂ_[p]`) lies in the image of `PadicAlgCl p`.
+* `PadicComplex.existsUnique_algHom_algebraMap_comp_eq`: a ring homomorphism into `ℂ_[p]` from an
+  algebraic `ℤ_[p]`-algebra, compatible with `ℤ_[p] → ℂ_[p]`, factors uniquely through
+  `PadicAlgCl p`.
 * `PadicComplex.dense_setOf_isAlgebraic`: the algebraic numbers are dense in `ℂ_[p]`.
 * `PadicComplex.separableSpace`: `ℂ_[p]` is a separable space.
 * `PadicComplex.denselyNormedField`: the completed field `ℂ_[p]` is densely normed.
@@ -237,6 +241,31 @@ theorem mem_range_coe_algHom {R : Type*} [Ring R] [Algebra ℚ_[p] R]
     (γ : R →ₐ[ℚ_[p]] ℂ_[p]) {r : R} (hr : IsAlgebraic ℚ_[p] r) :
     γ r ∈ Set.range ((↑) : PadicAlgCl p → ℂ_[p]) :=
   mem_range_coe_of_isIntegral (hr.isIntegral.map γ)
+
+variable {p} in
+/-- A ring homomorphism `γ : R →+* ℂ_[p]` from an algebraic `ℤ_[p]`-algebra `R` that extends the
+canonical map `ℤ_[p] → ℂ_[p]` factors uniquely through a `ℤ_[p]`-algebra homomorphism
+`δ : R →ₐ[ℤ_[p]] PadicAlgCl p`. -/
+theorem existsUnique_algHom_algebraMap_comp_eq {R : Type*} [Ring R] [Algebra ℤ_[p] R]
+    [Algebra.IsAlgebraic ℤ_[p] R] (γ : R →+* ℂ_[p])
+    (hγ : ∀ c : ℤ_[p],
+      γ (algebraMap ℤ_[p] R c) = algebraMap ℚ_[p] ℂ_[p] (algebraMap ℤ_[p] ℚ_[p] c)) :
+    ∃! δ : R →ₐ[ℤ_[p]] PadicAlgCl p,
+      (algebraMap (PadicAlgCl p) ℂ_[p]).comp (δ : R →+* PadicAlgCl p) = γ := by
+  have : UniformContinuousConstSMul ℤ_[p] (PadicAlgCl p) := ⟨fun c ↦ by
+    simpa only [algebraMap_smul] using
+      uniformContinuous_const_smul (M := ℚ_[p]) (X := PadicAlgCl p) (algebraMap ℤ_[p] ℚ_[p] c)⟩
+  have : IsScalarTower ℤ_[p] (PadicAlgCl p) ℂ_[p] :=
+    UniformSpace.Completion.instIsScalarTower ℤ_[p] (PadicAlgCl p) (PadicAlgCl p)
+  have : FaithfulSMul ℤ_[p] (PadicAlgCl p) := .trans ℤ_[p] ℚ_[p] (PadicAlgCl p)
+  let γ' : R →ₐ[ℤ_[p]] ℂ_[p] := { γ with
+    commutes' c := (hγ c).trans <| by
+      rw [IsScalarTower.algebraMap_apply ℤ_[p] (PadicAlgCl p) ℂ_[p],
+        IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] (PadicAlgCl p),
+        ← IsScalarTower.algebraMap_apply ℚ_[p] (PadicAlgCl p) ℂ_[p]] }
+  refine (existsUnique_congr fun δ ↦ ?_).mp
+    (TauCeti.IsAlgClosed.existsUnique_algHom_comp_eq ℤ_[p] R (PadicAlgCl p) ℂ_[p] γ')
+  exact AlgHom.ext_iff.trans RingHom.ext_iff.symm
 
 variable {p} in
 /-- Any `k`-th root (`k ≠ 0`) in `ℂ_[p]` of an element of `PadicAlgCl p` already lies in

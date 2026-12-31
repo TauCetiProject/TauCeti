@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.Topology.Algebra.UniformMulAction
 public import Mathlib.Topology.MetricSpace.Completion
 public import Mathlib.Topology.MetricSpace.IsometricSMul
+import TauCeti.Algebra.Group.Pointwise.Set.Pow
 
 /-!
 # Isometric actions: subgroups, completions, continuity and displacement estimates
@@ -32,11 +33,14 @@ as for `ℂ_p`.
 
 For a group acting by isometries, `TauCeti.dist_conj_smul` computes the displacement of a point
 `y` by a conjugate `σ g σ⁻¹`: it is the displacement of `σ⁻¹ • y` by `g`.
-The product and commutator displacement bounds control short elements of isometric actions.
+The product and commutator displacement bounds control short elements of isometric actions;
+`TauCeti.dist_smul_le_of_mem_pow` bounds the displacement by a product of `k` elements.
 In a commutative group with isometric right translation, `TauCeti.dist_add_sub_eq` records that
 translating by `c - c₀` preserves distances to `c₀` and `c`.
 With isometric left and right translations, `TauCeti.ediam_image_inv` and `TauCeti.ediam_image_neg`
-show that inverting or negating a function preserves its oscillation on any set.
+show that inverting or negating a function preserves its oscillation on any set. In the additive
+case the sign action of `ℤˣ`, in which `-1` negates, is isometric
+(`Int.instIsIsometricSMulUnits`).
 `Metric.injOn_eball_of_forall_add_le_edist_smul` gives ball injectivity for maps whose fibers
 are contained in the orbits when every nonidentity displacement bounds the doubled radius.
 
@@ -82,6 +86,13 @@ through the restricted action `(m : s) • x = (m : M) • x` when `M` does. -/
 instance SetLike.isIsometricSMul {S : Type*} [SetLike S M] [SMul M X] [IsIsometricSMul M X]
     (s : S) : IsIsometricSMul s X :=
   ⟨fun m ↦ isometry_smul X (m : M)⟩
+
+/-- The sign action on an additive group with a bi-invariant extended pseudometric is
+isometric. -/
+instance Int.instIsIsometricSMulUnits {E : Type*} [AddGroup E] [PseudoEMetricSpace E]
+    [IsIsometricVAdd E E] [IsIsometricVAdd Eᵃᵒᵖ E] : IsIsometricSMul ℤˣ E where
+  isometry_smul u x y := by
+    obtain rfl | rfl := Int.units_eq_one_or u <;> simp [Units.smul_def]
 
 /-- An isometric action fixing `0` preserves the norm. -/
 @[simp]
@@ -138,7 +149,7 @@ end IsometryEquiv
 
 namespace TauCeti
 
-open scoped commutatorElement
+open scoped commutatorElement Pointwise
 
 /-- In a group acting by isometries, a conjugate `σ g σ⁻¹` moves `y` as far as `g` moves
 `σ⁻¹ • y`. -/
@@ -153,6 +164,15 @@ theorem dist_mul_smul_le {G Y : Type*} [Semigroup G] [PseudoMetricSpace Y] [Semi
     dist ((g * h) • y) y ≤ dist (g • y) y + dist (h • y) y := by
   simpa only [mul_smul, dist_smul, add_comm] using
     dist_triangle (g • h • y) (g • y) y
+
+/-- For an isometric action, a product of `k` elements each moving `x` a distance at most `ε`
+moves `x` a distance at most `k ε`. -/
+theorem dist_smul_le_of_mem_pow {M X : Type*} [Monoid M] [PseudoMetricSpace X] [MulAction M X]
+    [IsIsometricSMul M X] {x : X} {ε : ℝ} {k : ℕ} {g : M}
+    (hg : g ∈ {γ : M | dist (γ • x) x ≤ ε} ^ k) : dist (g • x) x ≤ k * ε := by
+  rw [← nsmul_eq_mul]
+  exact Set.le_nsmul_of_mem_pow (d := fun g : M ↦ dist (g • x) x) (by simp)
+    (fun a b ↦ dist_mul_smul_le a b x) (fun _ h ↦ h) k hg
 
 /-- A commutator moves a point by at most twice the sum of the factor displacements. -/
 theorem dist_commutatorElement_smul_le {G Y : Type*} [Group G] [PseudoMetricSpace Y]

@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Over
 public import TauCeti.CategoryTheory.Sites.Over.Sigma.Restrict
 import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent
 import TauCeti.AlgebraicGeometry.AlgebraicSpace.EtaleLocal.Descent
-import TauCeti.AlgebraicGeometry.AlgebraicSpace.FpqcSeparated
+import TauCeti.AlgebraicGeometry.AlgebraicSpace.Fpqc.Separated
 
 /-!
 # Invariant properties of group algebraic spaces over fields
@@ -22,10 +22,10 @@ automorphism group at a point of an algebraic stack has it, although the point h
 over different fields.
 
 A group algebraic space over `k` is given by the presheaf of groups `G` on schemes over `Spec k`.
-Examples of invariant properties are being trivial, and being smooth or étale over the field, or
-more generally having étale locally a property of morphisms of schemes which is étale local on the
-source and on the target, stable under base change and under postcomposition with open immersions,
-and satisfies fpqc descent (`GroupSpaceProperty.isInvariant_etaleLocal`).
+Examples of invariant properties are being trivial, and being smooth, étale or unramified over the
+field, or more generally having étale locally a property of morphisms of schemes which is étale
+local on the source and on the target, stable under base change and under postcomposition with open
+immersions, and satisfies fpqc descent (`GroupSpaceProperty.isInvariant_etaleLocal`).
 The group of `k`-points is not invariant: triviality has to be asked for the sections of `G` over
 all schemes over `k`.
 
@@ -143,6 +143,10 @@ theorem isInvariant_etaleLocal_smooth : (etaleLocal @Smooth.{u}).IsInvariant :=
 
 /-- Being étale is an invariant property of group algebraic spaces over fields. -/
 theorem isInvariant_etaleLocal_etale : (etaleLocal @Etale.{u}).IsInvariant :=
+  isInvariant_etaleLocal _
+
+/-- Being unramified is an invariant property of group algebraic spaces over fields. -/
+theorem isInvariant_etaleLocal_unramified : (etaleLocal @Unramified.{u}).IsInvariant :=
   isInvariant_etaleLocal _
 
 end GroupSpaceProperty

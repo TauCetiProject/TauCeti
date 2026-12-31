@@ -8,9 +8,9 @@ module
 public import TauCeti.QuantumGroups.HalfAlgebra.CanonicalElement
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Hopf
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.InverseHalves
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.TensorPositivePiece
 import TauCeti.Algebra.OreExtension.TensorProduct
 import TauCeti.Data.Finsupp.Antidiagonal
-import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.QuantumGroups.HalfAlgebra.Braiding
 import TauCeti.QuantumGroups.HalfAlgebra.SkewDerivative.Separation
 import TauCeti.RingTheory.TensorProduct.Maps
@@ -21,7 +21,8 @@ import TauCeti.RingTheory.TensorProduct.SecondFactor
 
 Let `U = QuantizedEnvelopingAlgebra D q` over a field, with `q ≠ 0` and no `qᵢ² = 1`. For a degree
 `ν = ∑ nᵢ αᵢ` this file defines the components in `U⁻_(-ν) ⊗ U⁺_ν` of two families, whose sums over
-`ν` are inverse to each other (this is not proved here).
+`ν` are inverse to each other (`sum_lusztigQuasiRComponent_mul_quasiRComponent`, proved in
+`TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.QuasiRMatrix.Inverse`).
 
 * `Θ^L_ν`, the component of Lusztig's quasi-R-matrix, with
   `Θ^L_(αᵢ) = -(qᵢ - qᵢ⁻¹) Fᵢ ⊗ Eᵢ`. It is the image of the canonical element of Lusztig's form for
@@ -50,6 +51,12 @@ the hexagon identities of the braiding built from `Θ`. The Cartan datum is arbi
   `αᵢ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.lusztigQuasiRComponent_mem_range`,
   `TauCeti.QuantizedEnvelopingAlgebra.quasiRComponent_mem_range`: they lie in `U_(-ν) ⊗ U_ν`.
+* `TauCeti.QuantizedEnvelopingAlgebra.lusztigQuasiRComponent_mem_range_negativeHalf_positiveHalf`,
+  `TauCeti.QuantizedEnvelopingAlgebra.quasiRComponent_mem_range_negativeHalf_positiveHalf`: they
+  lie in `U⁻_(-ν) ⊗ U⁺_ν`.
+* `TauCeti.QuantizedEnvelopingAlgebra.lusztigQuasiRComponent_mem_tensorPositivePiece`,
+  `TauCeti.QuantizedEnvelopingAlgebra.quasiRComponent_mem_tensorPositivePiece`: they lie in
+  `U ⊗ U⁺_ν`.
 * `TauCeti.QuantizedEnvelopingAlgebra.e_tmul_one_mul_lusztigQuasiRComponent_add_single_add`,
   `TauCeti.QuantizedEnvelopingAlgebra.one_tmul_f_mul_lusztigQuasiRComponent_add_single_add`,
   `TauCeti.QuantizedEnvelopingAlgebra.commute_k_tmul_k_lusztigQuasiRComponent`: the identity
@@ -103,6 +110,17 @@ variable {ι K : Type*} [Field K] [DecidableEq ι] {χ : ι → ι → K} {hχ :
 local notation "Θ₀" => halfCanonicalElement χ hχ n hn
 local notation "L₀" => halfRemove χ hχ
 local notation "R₀" => halfRemoveRight χ hχ
+
+/-- `map_halfCanonicalElement_mem_range` for two algebra maps. -/
+private theorem algHom_map_halfCanonicalElement_mem_range {ν : ι →₀ ℕ} {S T : Submodule K A}
+    (ha : ∀ z ∈ halfGradedPiece χ hχ ν, a z ∈ S) (hb : ∀ z ∈ halfGradedPiece χ hχ ν, b z ∈ T) :
+    Algebra.TensorProduct.map a b (Θ₀ ν) ∈
+      LinearMap.range (TensorProduct.map S.subtype T.subtype) := by
+  rw [← AlgHom.toLinearMap_apply, Algebra.TensorProduct.toLinearMap_map,
+    TensorProduct.AlgebraTensorModule.map_eq]
+  exact map_halfCanonicalElement_mem_range hn _ _
+    (by simpa only [AlgHom.toLinearMap_apply] using ha)
+    (by simpa only [AlgHom.toLinearMap_apply] using hb)
 
 variable {a} {i : ι} {x y y' : A}
 
@@ -165,17 +183,6 @@ private theorem commute_map_halfCanonicalElement_snd {b : Half χ hχ →ₐ[K] 
   simpa [Commute, SemiconjBy, comm_map_halfCanonicalElement] using
     congrArg (Algebra.TensorProduct.comm K A A) (commute_map_halfCanonicalElement hn a h hν).eq
 
-variable (a) in
-private theorem map_halfCanonicalElement_mem {ν : ι →₀ ℕ} {S T : Submodule K A}
-    (ha : ∀ z ∈ halfGradedPiece χ hχ ν, a z ∈ S) (hb : ∀ z ∈ halfGradedPiece χ hχ ν, b z ∈ T) :
-    Algebra.TensorProduct.map a b (Θ₀ ν) ∈
-      LinearMap.range (TensorProduct.map S.subtype T.subtype) := by
-  classical
-  rw [halfCanonicalElement_eq_sum _ (Module.finBasis K (halfGradedPiece χ hχ ν)), map_sum]
-  refine Submodule.sum_mem _ fun j _ => ?_
-  rw [Algebra.TensorProduct.map_tmul]
-  exact ⟨⟨_, ha _ (Submodule.coe_mem _)⟩ ⊗ₜ ⟨_, hb _ (Submodule.coe_mem _)⟩, rfl⟩
-
 end Canonical
 
 variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [DecidableEq ι]
@@ -225,8 +232,26 @@ theorem lusztigQuasiRComponent_mem_range (ν : ι →₀ ℕ) :
     lusztigQuasiRComponent hq hq2 ν ∈ LinearMap.range (TensorProduct.map
       (gradedPiece D q (-Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)).subtype
       (gradedPiece D q (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)).subtype) :=
-  map_halfCanonicalElement_mem _ _ _ (fun _ hz => negativeHalf_mem_gradedPiece hz)
+  algHom_map_halfCanonicalElement_mem_range _ _ _ (fun _ hz => negativeHalf_mem_gradedPiece hz)
     fun _ hz => positiveHalf_mem_gradedPiece hz
+
+/-- `Θ^L_ν ∈ U⁻_(-ν) ⊗ U⁺_ν`, where `U⁻_(-ν)` and `U⁺_ν` are the images of the elements of degree
+`ν` of the half algebra in the two halves of `U`. -/
+theorem lusztigQuasiRComponent_mem_range_negativeHalf_positiveHalf (ν : ι →₀ ℕ) :
+    lusztigQuasiRComponent hq hq2 ν ∈ LinearMap.range (TensorProduct.map
+      ((halfGradedPiece _ (cartanBraiding_symm D q) ν).map
+        (negativeHalf D q).toLinearMap).subtype
+      ((halfGradedPiece _ (cartanBraiding_symm D q) ν).map
+        (positiveHalf D q).toLinearMap).subtype) :=
+  algHom_map_halfCanonicalElement_mem_range _ _ _
+    (fun z hz => Submodule.mem_map.2 ⟨z, hz, AlgHom.toLinearMap_apply _ _⟩)
+    fun z hz => Submodule.mem_map.2 ⟨z, hz, AlgHom.toLinearMap_apply _ _⟩
+
+/-- `Θ^L_ν ∈ U ⊗ U⁺_ν`, for `q ≠ 0` and no `qᵢ² = 1`. -/
+theorem lusztigQuasiRComponent_mem_tensorPositivePiece (ν : ι →₀ ℕ) :
+    lusztigQuasiRComponent hq hq2 ν ∈ tensorPositivePiece D q ν :=
+  mem_tensorPositivePiece_of_mem_range
+    (lusztigQuasiRComponent_mem_range_negativeHalf_positiveHalf hq hq2 ν)
 
 private theorem e_mul_negativeHalf (i : ι)
     (z : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
@@ -332,8 +357,29 @@ theorem quasiRComponent_mem_range (ν : ι →₀ ℕ) :
     quasiRComponent hq hq2 ν ∈ LinearMap.range (TensorProduct.map
       (gradedPiece D q (-Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)).subtype
       (gradedPiece D q (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)).subtype) :=
-  map_halfCanonicalElement_mem _ _ _ (fun _ hz => negativeHalfInv_mem_gradedPiece hq hz)
+  algHom_map_halfCanonicalElement_mem_range _ _ _
+    (fun _ hz => negativeHalfInv_mem_gradedPiece hq hz)
     fun _ hz => positiveHalfInv_mem_gradedPiece hq hz
+
+/-- `Θ_ν ∈ U⁻_(-ν) ⊗ U⁺_ν`, where `U⁻_(-ν)` and `U⁺_ν` are the images of the elements of degree
+`ν` of the half algebra in the two halves of `U`. -/
+theorem quasiRComponent_mem_range_negativeHalf_positiveHalf (ν : ι →₀ ℕ) :
+    quasiRComponent hq hq2 ν ∈ LinearMap.range (TensorProduct.map
+      ((halfGradedPiece _ (cartanBraiding_symm D q) ν).map
+        (negativeHalf D q).toLinearMap).subtype
+      ((halfGradedPiece _ (cartanBraiding_symm D q) ν).map
+        (positiveHalf D q).toLinearMap).subtype) :=
+  algHom_map_halfCanonicalElement_mem_range _ _ _
+    (fun z hz => Submodule.mem_map.2 ⟨_, halfEquivInv_symm_mem_halfGradedPiece _ _ _ hz, by
+      rw [AlgHom.toLinearMap_apply, negativeHalfInv_apply]⟩)
+    fun z hz => Submodule.mem_map.2 ⟨_, halfEquivInv_symm_mem_halfGradedPiece _ _ _ hz, by
+      rw [AlgHom.toLinearMap_apply, positiveHalfInv_apply]⟩
+
+/-- `Θ_ν ∈ U ⊗ U⁺_ν`, for `q ≠ 0` and no `qᵢ² = 1`. -/
+theorem quasiRComponent_mem_tensorPositivePiece (ν : ι →₀ ℕ) :
+    quasiRComponent hq hq2 ν ∈ tensorPositivePiece D q ν :=
+  mem_tensorPositivePiece_of_mem_range
+    (quasiRComponent_mem_range_negativeHalf_positiveHalf hq hq2 ν)
 
 /-- `Θ_ν` commutes with the torus elements `K_y ⊗ K_y`. -/
 theorem commute_k_tmul_k_quasiRComponent (ν : ι →₀ ℕ) (y : Y) :
@@ -494,8 +540,7 @@ private theorem place_eq_sum (g a b : H →ₐ[K] V) (s : ι → V) (t : (ι →
         del_place_eq_zero hq hq2 a (by omega)]
       simp
     · obtain ⟨μ, rfl⟩ : ∃ μ, ν = μ + Finsupp.single i 1 :=
-        ⟨ν - Finsupp.single i 1, (tsub_add_cancel_of_le
-          (Finsupp.single_le_iff.2 (Nat.one_le_iff_ne_zero.2 hi))).symm⟩
+        ⟨ν - Finsupp.single i 1, (Finsupp.sub_add_single_one_cancel hi).symm⟩
       apply (isUnit_inv_pow_symmetrizer_sub_inv hq hq2 i).smul_left_cancel.1
       rw [smul_del_place hq hq2, ih _ (by simp) μ rfl, smul_sum]
       simp only [del_place_mul hq hq2, smul_add, sum_add_distrib]

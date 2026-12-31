@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex.Stabilizer
 public import TauCeti.Geometry.Symplectic.AtiyahBott.PrincipalBundle
 import Mathlib.LinearAlgebra.Quotient.Bilinear
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.BoundarylessStokes
@@ -42,7 +43,9 @@ descended form is the wedge-and-integration pairing `([a], [b]) ↦ ∫_Σ κ(a 
   `Ω([a], [b]) = Ω(a, b)`. It is alternating
   (`TauCeti.PrincipalBundle.adCohomologyOne.atiyahBottForm_isAlt`) and invariant under the
   isomorphisms `H¹_A ≃ H¹_(Φ_u^* A)` induced by gauge transformations
-  (`TauCeti.PrincipalBundle.adCohomologyOne.atiyahBottForm_gaugeEquiv`).
+  (`TauCeti.PrincipalBundle.adCohomologyOne.atiyahBottForm_gaugeEquiv`). In particular the
+  stabilizer of `A` acts on `H¹_A(Σ; ad P)` by isometries of the form
+  (`TauCeti.PrincipalBundle.adCohomologyOne.atiyahBottForm_stabilizerRep`).
 
 When the curvature of `A` takes values in the centre of `𝔤`, for instance for a flat
 connection, and `κ` is nondegenerate, the descended form is nondegenerate, which is twisted Poincaré
@@ -63,6 +66,8 @@ the cup product of that local system is not proved here.
 * `TauCeti.PrincipalBundle.adCohomologyOne.atiyahBottForm_isAlt`: the descended form is
   alternating.
 * `TauCeti.PrincipalBundle.adCohomologyOne.atiyahBottForm_gaugeEquiv`: it is gauge invariant.
+* `TauCeti.PrincipalBundle.adCohomologyOne.atiyahBottForm_stabilizerRep`: it is invariant under the
+  representation of the stabilizer of `A`.
 
 ## References
 
@@ -197,6 +202,18 @@ theorem atiyahBottForm_gaugeEquiv (hκs : ∀ u v, κ u v = κ v u) (hA : IsConn
   obtain ⟨b, rfl⟩ := mk_surjective hβ hA y
   rw [gaugeEquiv_mk, gaugeEquiv_mk, atiyahBottForm_mk_mk, atiyahBottForm_mk_mk]
   exact PrincipalBundle.atiyahBottForm_gaugePullback hκ o u a b
+
+/-- **The stabilizer of a connection preserves the Atiyah–Bott form on its first cohomology**:
+`Ω(u · x, u · y) = Ω(x, y)` for `x`, `y` in `H¹_A(Σ; ad P)` and `u` in the stabilizer of `A`. -/
+@[simp]
+theorem atiyahBottForm_stabilizerRep (hκs : ∀ u v, κ u v = κ v u) (hA : IsConnectionForm A)
+    (u : gaugeStabilizer A) (x y : adCohomologyOne hβ hA) :
+    atiyahBottForm hκ o hβ hκs hA (stabilizerRep hβ hA u x) (stabilizerRep hβ hA u y) =
+      atiyahBottForm hκ o hβ hκs hA x y := by
+  obtain ⟨a, rfl⟩ := mk_surjective hβ hA x
+  obtain ⟨b, rfl⟩ := mk_surjective hβ hA y
+  rw [stabilizerRep_mk, stabilizerRep_mk, atiyahBottForm_mk_mk, atiyahBottForm_mk_mk]
+  exact PrincipalBundle.atiyahBottForm_gaugePullback hκ o (u : gaugeGroup G P IB IG)⁻¹ a b
 
 end adCohomologyOne
 
