@@ -118,8 +118,8 @@ noncomputable def arrowIso :
       (ofSheafMap_def (F := ⟨𝒢.R, isSheaf_R hX⟩) (G := ⟨𝒢.X, hX⟩) ⟨𝒢.t⟩).symm)
 
 variable {𝒢} in
-/-- The projection `X ⟶ [X/R]` sends a section `x` of `X` to the image in the quotient stack of the
-object `x` of the prestack of `𝒢`. -/
+/-- For a morphism of sheaves `α : F ⟶ X`, the composite `F ⟶ X ⟶ [X/R]` sends a section `x` of `F`
+to the image in the quotient stack of the object `α x` of the prestack of `𝒢`. -/
 lemma objApp_ofSheafMap_comp_π {F : Sheaf Scheme.fppfTopology (Type u)} (α : F ⟶ ⟨𝒢.X, hX⟩)
     {T : LocallyDiscrete Scheme.{u}ᵒᵖ} (x : F.obj.obj T.as) :
     Pseudofunctor.StrongTrans.objApp (P := F.obj) (ofSheafMap α ≫ π 𝒢 hX) x =
