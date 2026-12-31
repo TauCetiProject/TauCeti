@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.IsUniformGroup.Defs
-public import TauCeti.Analysis.Normed.Unbundled.RingSeminorm
+public import Mathlib.Topology.UniformSpace.Cauchy
 public import TauCeti.RingTheory.LocalRing.ResidueField.FrobeniusFixed
 
 import Mathlib.Analysis.Normed.Group.Ultra
