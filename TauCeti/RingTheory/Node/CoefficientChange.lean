@@ -9,8 +9,8 @@ public import TauCeti.RingTheory.Node.Bidual
 public import Mathlib.RingTheory.TensorProduct.Maps
 import Mathlib.Tactic.DSimpPercent
 import Mathlib.RingTheory.PolynomialAlgebra
+import TauCeti.Algebra.TensorProduct.Ideal
 import TauCeti.RingTheory.AdjoinRoot.Basic
-import TauCeti.RingTheory.TensorProduct.Quotient
 
 /-!
 # Changing coefficients at a pointed node
@@ -244,16 +244,15 @@ local notation "E" => baseChange B γ δ s t
 section ideal. -/
 theorem range_baseChange_subtype_sectionIdeal :
     LinearMap.range ((E).toLinearMap.comp incl) = (J').restrictScalars B := by
-  have h : (E).toAlgHom.baseChangeRingHom = mapRingHom γ δ s t ι :=
+  have h : (E : B ⊗[A] R →+* R').comp Algebra.TensorProduct.includeRightRingHom =
+      mapRingHom γ δ s t ι :=
     RingHom.ext fun x ↦ by simp
-  have hsub : ((J).restrictScalars A).subtype = (J).subtype.restrictScalars A := rfl
-  ext y
-  rw [Submodule.restrictScalars_mem, ← map_sectionIdeal γ δ s t ι, ← h]
-  rw [LinearMap.mem_range, (E).toAlgHom.mem_map_baseChangeRingHom_iff (E).surjective]
-  simp only [LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, LinearMap.baseChange_eq_lTensor,
-    AlgEquiv.toAlgHom_apply, hsub]
-  -- Restricting scalars leaves the underlying module of the ideal unchanged.
-  rfl
+  have hincl : incl = AlgebraTensorModule.lTensor B B ((J).subtype.restrictScalars A) := by
+    ext
+    simp
+  rw [LinearMap.range_comp, hincl]
+  apply Ideal.map_range_lTensor_eq J E
+  rw [h, map_sectionIdeal]
 
 /-- The section ideal commutes with arbitrary change of coefficients. -/
 def sectionIdealBaseChange : B ⊗[A] J ≃ₗ[B] J' :=
