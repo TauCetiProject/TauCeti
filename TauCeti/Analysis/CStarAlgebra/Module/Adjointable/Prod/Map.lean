@@ -257,7 +257,7 @@ theorem prodAssoc_apply (z : C⋆ᵐᵒᵈ(A, C⋆ᵐᵒᵈ(A, E × F) × G)) :
   ofSurjective_apply ..
 
 @[simp]
-theorem symm_prodAssoc_apply (z : C⋆ᵐᵒᵈ(A, E × C⋆ᵐᵒᵈ(A, F × G))) :
+theorem prodAssoc_symm_apply (z : C⋆ᵐᵒᵈ(A, E × C⋆ᵐᵒᵈ(A, F × G))) :
     (prodAssoc A E F G).symm z = (equiv A (C⋆ᵐᵒᵈ(A, E × F) × G)).symm
       ((equiv A (E × F)).symm (z.1, z.2.1), z.2.2) :=
   (symm_apply_eq _).2 <| (equiv A _).injective <| Prod.ext (by simp)
@@ -272,7 +272,7 @@ theorem conjStarAlgEquiv_prodAssoc_prodMap (T : AdjointableMap A E E) (U : Adjoi
 
 variable (A E F) in
 /-- A zero summand can be dropped: `(x, 0) ↦ x` is a module unitary `E ⊕ F → E` when `F = 0`. This
-is the module unitary underlying `Equiv.prodUnique`. -/
+is the module-unitary version of `Equiv.prodUnique`. -/
 noncomputable def prodUnique [Subsingleton F] :
     CStarModuleUnitary A C⋆ᵐᵒᵈ(A, E × F) E :=
   ofSurjective (fun z ↦ z.1) (fun x ↦ ⟨(equiv A (E × F)).symm (x, 0), by simp⟩)
@@ -285,7 +285,7 @@ theorem prodUnique_apply [Subsingleton F] (z : C⋆ᵐᵒᵈ(A, E × F)) :
   ofSurjective_apply ..
 
 @[simp]
-theorem symm_prodUnique_apply [Subsingleton F] (x : E) :
+theorem prodUnique_symm_apply [Subsingleton F] (x : E) :
     (prodUnique A E F).symm x = (equiv A (E × F)).symm (x, 0) :=
   (symm_apply_eq _).2 <| by simp
 

@@ -418,7 +418,7 @@ variable [CompleteSpace F]
 theorem norm_tmul_le (x : E) (y : F) : ‖tmul E φ x y‖ ≤ ‖x‖ * ‖y‖ := by
   refine le_of_sq_le_sq ?_ (by positivity)
   rw [CStarModule.norm_sq_eq A, inner_tmul_tmul]
-  refine (AdjointableMap.norm_inner_starHom_apply_le φ _ y).trans_eq ?_
+  refine (AdjointableMap.norm_inner_starHom_apply_le φ _ y y).trans_eq ?_
   rw [MulOpposite.norm_unop, ← CStarModule.norm_sq_eq Bᵐᵒᵖ]
   ring
 

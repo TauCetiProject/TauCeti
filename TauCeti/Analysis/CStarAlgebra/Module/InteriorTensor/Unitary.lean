@@ -178,7 +178,7 @@ theorem prodLeftUnitary_tmul (x : C⋆ᵐᵒᵈ(Bᵐᵒᵖ, E × E')) (y : F) :
 
 /-- The inverse of the distributivity unitary is `(z, z') ↦ (i₁ ⊗ 1) z + (i₂ ⊗ 1) z'`, for the
 coordinate inclusions `i₁`, `i₂`. -/
-theorem symm_prodLeftUnitary_apply
+theorem prodLeftUnitary_symm_apply
     (z : C⋆ᵐᵒᵈ(A, InteriorTensorProduct E φ × InteriorTensorProduct E' φ)) :
     (prodLeftUnitary E E' φ).symm z = rTensor φ (AdjointableMap.inl Bᵐᵒᵖ E E') z.1 +
       rTensor φ (AdjointableMap.inr Bᵐᵒᵖ E E') z.2 := by
@@ -244,7 +244,7 @@ private theorem norm_compAux_le (y : F) (t : E ⊗[ℂ] C) : ‖TensorProduct.li
   rw [CStarModule.norm_sq_eq A, inner_compAux, mul_pow,
     CStarModule.norm_sq_eq Cᵐᵒᵖ (x := ofTensor E _ t),
     inner_ofTensor_ofTensor]
-  refine (AdjointableMap.norm_inner_starHom_apply_le χ _ y).trans_eq ?_
+  refine (AdjointableMap.norm_inner_starHom_apply_le χ _ y y).trans_eq ?_
   rw [norm_unop]
   ring
 
@@ -343,7 +343,7 @@ theorem compUnitary_tmul_tmul (x : E) (c : C) (y : F) :
   rw [compUnitary, unitaryOfInner_tmul, compPre_tmul, compMap_tmul]
 
 /-- The inverse of the composition unitary sends `x ⊗ χ(c) y` to `x ⊗ c ⊗ y`. -/
-theorem symm_compUnitary_tmul (x : E) (c : C) (y : F) :
+theorem compUnitary_symm_tmul (x : E) (c : C) (y : F) :
     (compUnitary E ψ χ).symm (tmul E (χ.comp ψ) x (χ c y)) = tmul _ χ (tmul E _ x c) y :=
   (compUnitary E ψ χ).symm_apply_eq.2 (compUnitary_tmul_tmul ψ χ x c y).symm
 

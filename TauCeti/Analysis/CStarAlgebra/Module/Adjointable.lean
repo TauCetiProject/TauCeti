@@ -62,7 +62,7 @@ generation, nor nontriviality of the modules is assumed; in particular the zero 
   `AdjointableMap A E F` is complete when `E` and `F` are complete, and `AdjointableMap A E E` is a
   unital C⋆-algebra with its spectral `PartialOrder`, `StarOrderedRing`, and continuous functional
   calculus.
-* `TauCeti.AdjointableMap.norm_inner_starHom_apply_le`: `‖⟪y, φ b y⟫_A‖ ≤ ‖b‖ ‖y‖²` for a
+* `TauCeti.AdjointableMap.norm_inner_starHom_apply_le`: `‖⟪x, φ b y⟫_A‖ ≤ ‖x‖ ‖b‖ ‖y‖` for a
   `*`-homomorphism `φ` from a C⋆-algebra into `AdjointableMap A E E`.
 * `TauCeti.AdjointableMap.exists_coe_eq_iff` and
   `TauCeti.AdjointableMap.mem_range_toContinuousLinearMap_iff`: a plain function (respectively a
@@ -961,11 +961,11 @@ a complete Hilbert C⋆-module `E` (including the zero module). -/
 noncomputable instance instCStarAlgebra [CompleteSpace E] :
     CStarAlgebra (AdjointableMap A E E) where
 
-/-- The estimate `‖⟪y, φ b y⟫_A‖ ≤ ‖b‖ ‖y‖²` for a `*`-homomorphism `φ` from a C⋆-algebra into the
-adjointable operators on a complete Hilbert C⋆-module. -/
+/-- The estimate `‖⟪x, φ b y⟫_A‖ ≤ ‖x‖ ‖b‖ ‖y‖` for a `*`-homomorphism `φ` from a C⋆-algebra into
+the adjointable operators on a complete Hilbert C⋆-module. -/
 theorem norm_inner_starHom_apply_le [CompleteSpace E] {B : Type*} [NonUnitalCStarAlgebra B]
-    (φ : B →⋆ₙₐ[ℂ] AdjointableMap A E E) (b : B) (y : E) :
-    ‖inner A y (φ b y)‖ ≤ ‖y‖ * (‖b‖ * ‖y‖) :=
+    (φ : B →⋆ₙₐ[ℂ] AdjointableMap A E E) (b : B) (x y : E) :
+    ‖inner A x (φ b y)‖ ≤ ‖x‖ * (‖b‖ * ‖y‖) :=
   (CStarModule.norm_inner_le E).trans <| by
     gcongr
     exact (le_opNorm _ _).trans <| by
