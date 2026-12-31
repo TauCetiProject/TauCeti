@@ -13,6 +13,7 @@ import Mathlib.Algebra.CharP.Reduced
 import Mathlib.Data.Nat.Factorization.Basic
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Algebra.NatCast
+import TauCeti.RingTheory.Jacobson.Basic
 
 /-!
 # Invertible integers and the residue characteristic of a local ring
@@ -29,9 +30,13 @@ ideal because iterated Frobenius on the residue field is injective.
 
 * `IsLocalRing.isUnit_natCast_iff_not_dvd`: `n` is a unit of a local ring `R` exactly when
   the residue characteristic of `R` does not divide `n`.
-* `IsLocalRing.isUnit_natCast_of_odd`: if `2` is not a unit of `R`, every odd natural number is.
-* `IsLocalRing.natCast_ne_zero_of_not_isUnit_two`: if moreover `2 ≠ 0` in an `R`-algebra without
+* `IsLocalRing.isUnit_natCast_of_coprime_of_not_isUnit`: if `p` is not a unit of `R`, every
+  natural number coprime to `p` is.
+* `IsLocalRing.natCast_ne_zero_of_not_isUnit`: if moreover `p ≠ 0` in an `R`-algebra without
   zero divisors, every nonzero natural number is nonzero there.
+* `IsLocalRing.exists_intCast_div_natCast_eq_algebraMap`: if `p` is not a unit of `R`, an integer
+  divided by a natural number coprime to `p` lies in the image of `R` in every `R`-algebra that
+  is a division ring.
 * `IsLocalRing.natCast_ne_zero_of_residueField_natCast_ne_zero`: a natural number that is nonzero in
   the residue field of `R` is nonzero in every nontrivial `R`-algebra.
 * `IsLocalRing.natCast_dvd_natCast_iff_ordProj_dvd`: in a local ring `R` of characteristic `0`
@@ -61,27 +66,42 @@ theorem isUnit_natCast_iff_not_dvd {R : Type*} [CommRing R] [IsLocalRing R]
     IsUnit (n : R) ↔ ¬ ringChar (IsLocalRing.ResidueField R) ∣ n := by
   rw [← IsLocalRing.residue_ne_zero_iff_isUnit, map_natCast, ne_eq, ← ringChar.spec]
 
-/-- If `2` is not a unit of a commutative local ring, every odd natural number is a unit: the
-residue characteristic divides `2` and is not `1`, so it does not divide an odd number. -/
-theorem isUnit_natCast_of_odd {R : Type*} [CommRing R] [IsLocalRing R] (h2 : ¬IsUnit (2 : R))
-    {n : ℕ} (hn : Odd n) : IsUnit (n : R) := by
-  rw [← Nat.cast_ofNat, isUnit_natCast_iff_not_dvd, not_not] at h2
-  rw [isUnit_natCast_iff_not_dvd]
-  intro h
-  exact CharP.ringChar_ne_one (Nat.eq_one_of_dvd_coprimes (Nat.coprime_two_right.mpr hn) h h2)
+/-- If a natural number `p` is not a unit of a commutative local ring `R`, every natural number
+coprime to `p` is a unit: `p` lies in the maximal ideal, which is the Jacobson radical of `R`. -/
+theorem isUnit_natCast_of_coprime_of_not_isUnit {R : Type*} [CommRing R] [IsLocalRing R]
+    {p n : ℕ} (hp : ¬IsUnit (p : R)) (hn : p.Coprime n) : IsUnit (n : R) :=
+  TauCeti.Ring.isUnit_natCast_of_coprime_of_mem_jacobson
+    (by rw [ringJacobson_eq_maximalIdeal]; exact (mem_maximalIdeal _).2 hp) hn
 
-/-- If `2` is not a unit of a commutative local ring `R` but is nonzero in an `R`-algebra `A`
-without zero divisors, then every nonzero natural number is nonzero in `A`: its odd part is a unit
+/-- If a natural number `p` is not a unit of a commutative local ring `R` but is nonzero in an
+`R`-algebra `A` without zero divisors, then every nonzero natural number is nonzero in `A`: the
+residue characteristic `q` divides `p`, so it is nonzero in `A`, and the prime-to-`q` part is a unit
 of `R`. -/
-theorem natCast_ne_zero_of_not_isUnit_two {R A : Type*} [CommRing R] [IsLocalRing R] [Semiring A]
-    [NoZeroDivisors A] [Algebra R A] (h2 : ¬IsUnit (2 : R)) (h2A : (2 : A) ≠ 0) {n : ℕ}
+theorem natCast_ne_zero_of_not_isUnit {R A : Type*} [CommRing R] [IsLocalRing R] [Semiring A]
+    [NoZeroDivisors A] [Algebra R A] {p : ℕ} (h : ¬IsUnit (p : R)) (hpA : (p : A) ≠ 0) {n : ℕ}
     (hn : n ≠ 0) : (n : A) ≠ 0 := by
-  have : Nontrivial A := ⟨⟨2, 0, h2A⟩⟩
-  obtain ⟨k, o, ho, rfl⟩ := Nat.exists_eq_two_pow_mul_odd hn
-  have hu := (isUnit_natCast_of_odd h2 ho).map (algebraMap R A)
+  have : Nontrivial A := ⟨⟨p, 0, hpA⟩⟩
+  rw [isUnit_natCast_iff_not_dvd, not_not] at h
+  obtain ⟨c, rfl⟩ := h
+  have hq : (ringChar (ResidueField R) : A) ≠ 0 := fun hq ↦ hpA (by rw [Nat.cast_mul, hq, zero_mul])
+  obtain ⟨k, o, ho, rfl⟩ := Nat.exists_eq_pow_mul_and_not_dvd hn _
+    (CharP.ringChar_ne_one (R := ResidueField R))
+  have hu := (isUnit_natCast_iff_not_dvd.2 ho).map (algebraMap R A)
   rw [map_natCast] at hu
   push_cast
-  exact mul_ne_zero (pow_ne_zero _ h2A) hu.ne_zero
+  exact mul_ne_zero (pow_ne_zero _ hq) hu.ne_zero
+
+/-- If a natural number `p` is not a unit of a commutative local ring `R`, then in an `R`-algebra
+`K` that is a division ring, an integer divided by a natural number coprime to `p` is the image of
+an element of `R`. -/
+theorem exists_intCast_div_natCast_eq_algebraMap {R K : Type*} [CommRing R] [IsLocalRing R]
+    [DivisionRing K] [Algebra R K] {p : ℕ} (hp : ¬IsUnit (p : R)) (N : ℤ) {D : ℕ}
+    (hD : p.Coprime D) : ∃ c : R, (N : K) / D = algebraMap R K c := by
+  obtain ⟨u, hu⟩ := isUnit_natCast_of_coprime_of_not_isUnit hp hD
+  refine ⟨N * ↑u⁻¹, ?_⟩
+  have h : (D : K) * algebraMap R K ↑u⁻¹ = 1 := by
+    rw [← map_natCast (algebraMap R K), ← hu, ← map_mul, Units.mul_inv, map_one]
+  rw [map_mul, map_intCast, div_eq_mul_inv, inv_eq_of_mul_eq_one_right h]
 
 /-- A natural number that is nonzero in the residue field of a local ring `R` is a unit of `R`, so
 it is nonzero in every nontrivial `R`-algebra. For `R` the valuation ring of a field, this applies

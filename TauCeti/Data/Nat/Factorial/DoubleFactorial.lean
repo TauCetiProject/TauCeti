@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Nat.Choose.Basic
 public import Mathlib.Data.Nat.Factorial.DoubleFactorial
+import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.Order.Ring.Pow
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.LinearCombination
@@ -17,13 +18,14 @@ import Mathlib.Tactic.Ring
 # Odd double factorials
 
 The odd double factorial `(2n - 1)‼ = 1 · 3 ⋯ (2n - 1)` is the `2n`-th moment of a standard
-Gaussian. This file records ten elementary facts about it:
+Gaussian. This file records eleven elementary facts about it:
 
 * `Nat.odd_doubleFactorial_two_mul_sub_one`: `(2n - 1)‼` is odd;
 * `Nat.factorial_two_mul_eq_mul_doubleFactorial`: `(2n)! = 2 ^ n n! (2n - 1)‼`;
 * `Nat.factorial_two_mul_add_one_eq_mul_doubleFactorial`: `(2n + 1)! = 2 ^ n n! (2n + 1)‼`;
 * `Nat.doubleFactorial_two_mul_add_sub_one`: `(2(n + m) - 1)‼` is `(2n - 1)‼` times the `m` odd
   numbers `2n + 1, …, 2(n + m) - 1`;
+* `Nat.odd_prod_range_two_mul_add_one`: a product of consecutive odd numbers is odd;
 * `Nat.choose_two_mul_mul_doubleFactorial_le`: `C(2m, 2l) (2(m - l) - 1)‼ ≤ (2m - 1)‼ C(m, l)`;
 * `Nat.doubleFactorial_two_mul_sub_one_le_pow`: `(2n - 1)‼ ≤ n ^ n`;
 * `Nat.factorial_le_doubleFactorial_two_mul_sub_one`: `n! ≤ (2n - 1)‼`;
@@ -68,17 +70,6 @@ theorem factorial_two_mul_add_one_eq_mul_doubleFactorial (n : ℕ) :
     (2 * n + 1)! = 2 ^ n * n ! * (2 * n + 1)‼ := by
   rw [factorial_eq_mul_doubleFactorial, doubleFactorial_two_mul]
   ring
-
-/-- `(2(n + m) - 1)‼` is `(2n - 1)‼` times the next `m` odd numbers
-`2n + 1, …, 2(n + m) - 1`. -/
-theorem doubleFactorial_two_mul_add_sub_one (n m : ℕ) :
-    (2 * (n + m) - 1)‼ = (2 * n - 1)‼ * ∏ k ∈ Finset.range m, (2 * (n + k) + 1) := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    rw [Finset.prod_range_succ, ← mul_assoc, ← ih, show 2 * (n + (m + 1)) - 1 = 2 * (n + m) + 1 by
-      omega, doubleFactorial_add_one]
-    ring
 
 /-- `C(2m, 2l) (2(m - l) - 1)‼ ≤ (2m - 1)‼ C(m, l)`. For `l ≤ m`, multiplying out the factorials
 turns this into `2 ^ l l! ≤ (2l)!`; for `m < l` the left side vanishes. -/
@@ -159,6 +150,19 @@ theorem doubleFactorial_two_mul_sub_one_mul_prod {m n : ℕ} (hmn : m ≤ n) :
         Nat.doubleFactorial_add_one, show 2 * (n - (m + 1)) + 1 = 2 * n - 2 * m - 1 by omega]
     rw [Finset.prod_range_succ, ← ih (by omega), step]
     ac_rfl
+
+/-- `(2(n + m) - 1)‼` is `(2n - 1)‼` times the next `m` odd numbers `2n + 1, …, 2(n + m) - 1`:
+the ascending form of `Nat.doubleFactorial_two_mul_sub_one_mul_prod`. -/
+theorem doubleFactorial_two_mul_add_sub_one (n m : ℕ) :
+    (2 * (n + m) - 1)‼ = (2 * n - 1)‼ * ∏ k ∈ Finset.range m, (2 * (n + k) + 1) := by
+  rw [← doubleFactorial_two_mul_sub_one_mul_prod (m := m) (n := n + m) (by omega),
+    Nat.add_sub_cancel, ← Finset.prod_range_reflect]
+  exact congrArg _ (Finset.prod_congr rfl fun k hk ↦ by have := Finset.mem_range.1 hk; omega)
+
+/-- A product `∏_{k < m} (2(n + k) + 1)` of consecutive odd numbers is odd. -/
+theorem odd_prod_range_two_mul_add_one (n m : ℕ) :
+    Odd (∏ k ∈ Finset.range m, (2 * (n + k) + 1)) :=
+  Finset.prod_induction _ Odd (fun _ _ ha hb ↦ ha.mul hb) odd_one fun _ _ ↦ odd_two_mul_add_one _
 
 /-- The numbers `C(n, 2j) (2j - 1)‼` of involutions of `n` letters with `j` transpositions satisfy
 the recurrence obtained by removing the last letter, together with its partner if it has one. -/
