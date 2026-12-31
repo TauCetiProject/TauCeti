@@ -24,7 +24,8 @@ morphism over `K`. This gives the following facts about points.
 * `AbelianVariety.Points.natCard_ker_mapHom_eq_natCard_comp_eq`: the kernel of `A(L) → B(L)` has as
   many elements as the set of lifts of the image of any `L`-valued point of `A`.
 * `AbelianVariety.Points.finite_ker_mapHom`: if `f` is finite, then the kernel of `A(L) → B(L)` is
-  finite for every `K`-algebra `L` that is a domain.
+  finite for every reduced `K`-algebra `L` whose spectrum has finitely many connected components,
+  for instance a domain.
 * `AbelianVariety.Points.mem_range_map_of_mapHom_eq_map`: if `f` is unramified, then the points in
   the fibre over a point with values in a separably closed field `Ω` have values in `Ω`.
 * `AbelianVariety.Points.mapHom_surjective_of_isAlgClosed`: if `f` is surjective, for instance an
@@ -78,17 +79,20 @@ theorem natCard_ker_mapHom_eq_natCard_comp_eq (f : A ⟶ B) {L : Type u} [CommRi
         (mapHom L f P).toMul.left} :=
   Nat.card_congr (((mapHom L f).fiberEquivKer P).symm.trans (fiberEquiv f _))
 
-/-- The kernel of a finite homomorphism of abelian varieties on points with values in a domain, for
-instance a field, is finite. -/
+/-- The kernel of a finite homomorphism of abelian varieties on points with values in a reduced ring
+whose spectrum has finitely many connected components, for instance a domain, is finite. -/
 theorem finite_ker_mapHom (f : A ⟶ B) [IsFinite (Hom.toSchemeHom f)] (L : Type u) [CommRing L]
-    [IsDomain L] [Algebra K L] : Finite (mapHom L f).ker := by
-  -- over the fraction field `F`, the kernel is the fibre over `0` by definition
-  let F := FractionRing L
-  have : Finite (mapHom F f).ker := (fiberEquiv f 0).finite_iff.mpr
-    ((Hom.toSchemeHom f).finite_comp_eq (0 : B.Points F).toMul.left)
-  -- a point with values in `L` is determined by its values in `F`
-  exact .of_injective _
-    (kerMap_injective (IsScalarTower.toAlgHom K L F) (IsFractionRing.injective L F) f)
+    [IsReduced L] [Finite (ConnectedComponents (PrimeSpectrum L))] [Algebra K L] :
+    Finite (mapHom L f).ker := by
+  -- the underlying space of `Spec L` is the prime spectrum of `L`, by definition
+  have : Finite (ConnectedComponents (Spec (.of L))) :=
+    inferInstanceAs (Finite (ConnectedComponents (PrimeSpectrum L)))
+  -- the zero of `B(L)` is the zero of `B(K)`, viewed over `L`
+  have h0 : (0 : B.Points L).toMul.left =
+      Spec.map (CommRingCat.ofHom (Algebra.ofId K L).toRingHom) ≫ (0 : B.Points K).toMul.left := by
+    rw [← map_zero (map (Algebra.ofId K L)), toMul_map_left]
+  -- the kernel is the fibre over `0` by definition
+  exact (fiberEquiv f 0).finite_iff.mpr (h0 ▸ (Hom.toSchemeHom f).finite_comp_eq_comp _ _)
 
 /-- **The fibres of an unramified homomorphism do not change under extension of a separably closed
 field.** Let `f : A ⟶ B` be unramified, for instance étale, and `ψ : Ω → L` a homomorphism of

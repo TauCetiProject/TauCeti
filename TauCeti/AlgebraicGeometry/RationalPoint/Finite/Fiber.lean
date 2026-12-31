@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import TauCeti.AlgebraicGeometry.Fibers.Finite
+import TauCeti.AlgebraicGeometry.Morphisms.Integral.Connected
 import TauCeti.AlgebraicGeometry.RationalPoint.Finite.Affine
 import TauCeti.CategoryTheory.Comma.Over.Lift
 
@@ -22,6 +23,8 @@ homomorphism of group schemes this says that its kernel has finitely many `Ω`-v
 
 * `AlgebraicGeometry.Scheme.Hom.finite_comp_eq`: a quasi-compact, locally quasi-finite morphism has
   finitely many `Ω`-valued points above each `Ω`-valued point of the target.
+* `AlgebraicGeometry.Scheme.Hom.finite_comp_eq_comp`: more generally, such a morphism has finitely
+  many lifts of a constant morphism from a reduced scheme with finitely many connected components.
 * `CategoryTheory.Over.Hom.finite_rationalFiber`: the same for rational points of schemes over a
   field.
 -/
@@ -50,6 +53,33 @@ theorem AlgebraicGeometry.Scheme.Hom.finite_comp_eq {X Y : Scheme.{u}} (f : X �
   simpa only [F, Over.homMk_left, pullback.lift_fst] using
     congrArg (fun s : 𝟙_ (Over (Spec (.of Ω))) ⟶ Over.mk (pullback.snd f y) ↦
       s.left ≫ pullback.fst f y) h
+
+/-- **A constant morphism from a reduced scheme with finitely many connected components has finitely
+many lifts along a quasi-compact, locally quasi-finite morphism.** Let `f : X ⟶ Y` be such a
+morphism, `s : Spec K ⟶ Y` a point with values in a field and `φ : T ⟶ Spec K` with `T` reduced and
+with finitely many connected components. Then there are finitely many `v : T ⟶ X` with
+`v ≫ f = φ ≫ s`. -/
+theorem AlgebraicGeometry.Scheme.Hom.finite_comp_eq_comp {X Y : Scheme.{u}} (f : X ⟶ Y)
+    [LocallyQuasiFinite f] [QuasiCompact f] {K : Type u} [Field K] (s : Spec (.of K) ⟶ Y)
+    {T : Scheme.{u}} [IsReduced T] [Finite (ConnectedComponents T)] (φ : T ⟶ Spec (.of K)) :
+    Finite {v : T ⟶ X // v ≫ f = φ ≫ s} := by
+  -- restrict to the residue field at one point of each connected component
+  choose t ht using ConnectedComponents.surjective_coe (X := T)
+  let q (c : ConnectedComponents T) : Spec (.of (T.residueField (t c))) ⟶ T :=
+    T.fromSpecResidueField (t c)
+  have (c : ConnectedComponents T) := f.finite_comp_eq (q c ≫ φ ≫ s)
+  let F (v : {v : T ⟶ X // v ≫ f = φ ≫ s}) (c : ConnectedComponents T) :
+      {x : Spec (.of (T.residueField (t c))) ⟶ X // x ≫ f = q c ≫ φ ≫ s} :=
+    ⟨q c ≫ v.val, by rw [Category.assoc, v.property]⟩
+  refine Finite.of_injective F fun v w h ↦ Subtype.ext ?_
+  -- lifts are morphisms into the fibre over `s`, which is finite over `K`
+  have hvw : pullback.lift v.val φ v.property = pullback.lift w.val φ w.property :=
+    TauCeti.AlgebraicGeometry.ext_of_isReduced_of_isIntegralHom (pullback.snd f s) (by simp) q
+      (fun x ↦ ⟨x, IsLocalRing.closedPoint (T.residueField (t x)),
+        ConnectedComponents.coe_eq_coe'.mp <|
+          (congrArg _ (T.fromSpecResidueField_apply _ _)).trans (ht x)⟩)
+      fun c ↦ by ext1 <;> simp [show q c ≫ v.val = q c ≫ w.val from congr(($h c).val)]
+  simpa using congr($hvw ≫ pullback.fst f s)
 
 /-- A quasi-compact, locally quasi-finite morphism of schemes over a field has finitely many
 rational lifts of a fixed rational point. -/

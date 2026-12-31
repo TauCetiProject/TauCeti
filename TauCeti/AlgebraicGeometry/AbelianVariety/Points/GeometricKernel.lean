@@ -18,9 +18,9 @@ import TauCeti.AlgebraicGeometry.Morphisms.Integral.FieldPoints
 
 Let `f : A ⟶ B` be a homomorphism of abelian varieties over a field `K` and `Ω` an algebraically
 closed extension of `K`. The order of the kernel of `A(Ω) → B(Ω)` does not change when `Ω` is
-replaced by an extension that is a domain (`AbelianVariety.Points.natCard_ker_mapHom_congr`). If `f`
-is finite, then the geometric points of its kernel do not change under such an extension; otherwise
-both kernels are infinite.
+replaced by a reduced `Ω`-algebra with connected spectrum, for instance a domain
+(`AbelianVariety.Points.natCard_ker_mapHom_congr`). If `f` is finite, then the geometric points of
+its kernel do not change under such an extension; otherwise both kernels are infinite.
 
 If `Ω` is only separably closed, then the kernel can acquire new points, but none of order prime to
 the characteristic: the `ℓ`-adic valuation of the order does not change, for `ℓ` nonzero in `K`
@@ -51,11 +51,15 @@ private theorem natCard_ker_mapHom_eq_zero_of_not_isFinite {f : A ⟶ B}
 
 /-- **The order of the kernel on geometric points is invariant under extension of scalars.** For an
 algebraically closed extension `Ω` of `K` and a homomorphism `ψ : Ω → L` of `K`-algebras to a
-domain, the kernels of `A(Ω) → B(Ω)` and `A(L) → B(L)` have the same number of elements. If they are
-infinite, both sides are `0`. -/
+reduced ring with connected spectrum, for instance a domain, the kernels of `A(Ω) → B(Ω)` and
+`A(L) → B(L)` have the same number of elements. If they are infinite, both sides are `0`. -/
 theorem natCard_ker_mapHom_congr (f : A ⟶ B) {Ω L : Type u} [Field Ω] [IsAlgClosed Ω]
-    [Algebra K Ω] [CommRing L] [IsDomain L] [Algebra K L] (ψ : Ω →ₐ[K] L) :
+    [Algebra K Ω] [CommRing L] [IsReduced L] [ConnectedSpace (PrimeSpectrum L)] [Algebra K L]
+    (ψ : Ω →ₐ[K] L) :
     Nat.card (mapHom Ω f).ker = Nat.card (mapHom L f).ker := by
+  have := PrimeSpectrum.nonempty_iff_nontrivial.mp (inferInstance : Nonempty (PrimeSpectrum L))
+  -- the underlying space of `Spec L` is the prime spectrum of `L`, by definition
+  have : ConnectedSpace (Spec (.of L)) := inferInstanceAs (ConnectedSpace (PrimeSpectrum L))
   by_cases hf : IsFinite (Hom.toSchemeHom f)
   · -- extension of scalars along `ψ` maps the lifts of `0` bijectively onto the lifts of `0`
     have h0 : Spec.map (CommRingCat.ofHom ψ.toRingHom) ≫ (mapHom Ω f 0).toMul.left =
@@ -68,13 +72,15 @@ theorem natCard_ker_mapHom_congr (f : A ⟶ B) {Ω L : Type u} [Field Ω] [IsAlg
 
 /-- **Over a separably closed field, the prime-to-characteristic part of the order of the kernel is
 invariant under extension of scalars.** Let `Ω` be a separably closed extension of `K` and
-`ψ : Ω → L` a homomorphism of `K`-algebras to a domain. For `ℓ` nonzero in `K`, the orders of the
-kernels of `A(Ω) → B(Ω)` and `A(L) → B(L)` have the same `ℓ`-adic valuation. If `Ω` is algebraically
-closed, the orders are equal (`natCard_ker_mapHom_congr`). -/
+`ψ : Ω → L` a homomorphism of `K`-algebras to a reduced ring with connected spectrum, for instance a
+domain. For `ℓ` nonzero in `K`, the orders of the kernels of `A(Ω) → B(Ω)` and `A(L) → B(L)` have
+the same `ℓ`-adic valuation. If `Ω` is algebraically closed, the orders are equal
+(`natCard_ker_mapHom_congr`). -/
 theorem factorization_natCard_ker_mapHom_congr (f : A ⟶ B) {Ω L : Type u} [Field Ω] [IsSepClosed Ω]
-    [Algebra K Ω] [CommRing L] [IsDomain L] [Algebra K L] (ψ : Ω →ₐ[K] L) {ℓ : ℕ}
-    (hℓ : (ℓ : K) ≠ 0) :
+    [Algebra K Ω] [CommRing L] [IsReduced L] [ConnectedSpace (PrimeSpectrum L)] [Algebra K L]
+    (ψ : Ω →ₐ[K] L) {ℓ : ℕ} (hℓ : (ℓ : K) ≠ 0) :
     (Nat.card (mapHom Ω f).ker).factorization ℓ = (Nat.card (mapHom L f).ker).factorization ℓ := by
+  have := PrimeSpectrum.nonempty_iff_nontrivial.mp (inferInstance : Nonempty (PrimeSpectrum L))
   by_cases hp : ℓ.Prime
   swap
   · rw [Nat.factorization_eq_zero_of_not_prime _ hp, Nat.factorization_eq_zero_of_not_prime _ hp]

@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Integral.Normal
 import TauCeti.AlgebraicGeometry.Morphisms.CodimensionOne.Normal
 import TauCeti.AlgebraicGeometry.Morphisms.Epi
 import TauCeti.AlgebraicGeometry.Morphisms.Integral.Affine
+import TauCeti.AlgebraicGeometry.Morphisms.Integral.Connected
 import TauCeti.AlgebraicGeometry.Normalization.Normal
 import TauCeti.AlgebraicGeometry.ResidueField
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver
@@ -21,9 +22,12 @@ An integral morphism between integral schemes with normal target is an isomorphi
 canonical morphism from the function field of the target lifts. For a possibly disconnected
 normal target, lifts of all field-valued points also imply integrality of the target.
 
-Points with values in an algebraically closed field lift along every surjective integral morphism
-(`AlgebraicGeometry.Scheme.Hom.exists_comp_eq_of_isIntegralHom`), and the lifts of a given point do
-not change when the field is extended
+A point with values in an algebraically closed field lifts along an integral morphism exactly when
+it lies in the image
+(`AlgebraicGeometry.Scheme.Hom.exists_comp_eq_iff_mem_range_of_isIntegralHom`), so always when the
+morphism is surjective (`AlgebraicGeometry.Scheme.Hom.exists_comp_eq_of_isIntegralHom`). Its lifts
+do not change when they are pulled back to a connected reduced scheme, for instance when the field
+is extended
 (`AlgebraicGeometry.Scheme.Hom.bijective_comp_of_isIntegralHom`).
 -/
 
@@ -74,50 +78,72 @@ theorem isIso_of_isIntegralHom_of_fieldValuedPoint_lifts [IsIntegral X] [IsNorma
   obtain ⟨x, hx⟩ := h Y.functionField (Y.fromSpecStalk (genericPoint Y))
   exact f.isIso_of_isIntegralHom_of_section_genericPoint x hx
 
-/-- **Points with values in an algebraically closed field lift along integral surjections**, without
-extending the field. -/
-theorem exists_comp_eq_of_isIntegralHom [IsIntegralHom f] [Surjective f] {K : Type u} [Field K]
-    [IsAlgClosed K] (t : Spec (.of K) ⟶ Y) : ∃ x : Spec (.of K) ⟶ X, x ≫ f = t := by
+/-- **Integral morphisms lift geometric points.** Let `f : X ⟶ Y` be an integral morphism and `K`
+an algebraically closed field. A point `t : Spec K ⟶ Y` lifts along `f` to a `K`-valued point of `X`
+exactly when its image point is in the image of `f`. The version for morphisms locally of finite
+type is `AlgebraicGeometry.Scheme.Hom.exists_comp_eq_iff_mem_range`. -/
+theorem exists_comp_eq_iff_mem_range_of_isIntegralHom [IsIntegralHom f] {K : Type u} [Field K]
+    [IsAlgClosed K] (t : Spec (.of K) ⟶ Y) :
+    (∃ x : Spec (.of K) ⟶ X, x ≫ f = t) ↔ t (closedPoint K) ∈ Set.range f := by
+  refine ⟨?_, fun ⟨a, ha⟩ ↦ ?_⟩
+  · rintro ⟨x, rfl⟩
+    exact ⟨_, (x.comp_apply f _).symm⟩
   -- the fibre product is the spectrum of a nonzero integral `K`-algebra, which maps to `K`
   obtain ⟨R, φ, i, hi, h⟩ := f.exists_isPullback_specMap_of_isIntegralHom t
-  have : Surjective (Spec.map φ) := MorphismProperty.of_isPullback h ‹_›
   have : Nontrivial R := PrimeSpectrum.nonempty_iff_nontrivial.mp
-    ⟨((Spec.map φ).surjective default).choose⟩
+    ⟨(Scheme.exists_preimage_of_isPullback h _ _ ha).choose⟩
   obtain ⟨χ, hχ⟩ := φ.hom.exists_ringHom_comp_eq_of_isIntegral (RingHom.id K) hi
     (by rw [(RingHom.injective_iff_ker_eq_bot _).mp φ.hom.injective]; exact bot_le)
   have hφχ : φ ≫ CommRingCat.ofHom χ = 𝟙 _ := CommRingCat.hom_ext hχ
   exact ⟨Spec.map (CommRingCat.ofHom χ) ≫ i, by
     simp [h.w, ← Spec.map_comp_assoc, hφχ]⟩
 
-/-- **Lifts of an algebraically closed point along an integral morphism do not change under
-extension of the field.** Let `f : X ⟶ Y` be integral, `s : Spec Ω ⟶ Y` with `Ω` algebraically
-closed and `φ : Spec Ω' ⟶ Spec Ω` for a field, or only a domain, `Ω'`. Then `u ↦ φ ≫ u` is a
-bijection from the lifts of `s` to `X` onto the lifts of `φ ≫ s`. The version for unramified
-morphisms, where `Ω` need only be separably closed, is
-`AlgebraicGeometry.Scheme.Hom.bijective_comp_of_formallyUnramified`. -/
-theorem bijective_comp_of_isIntegralHom [IsIntegralHom f] {Ω Ω' : Type u} [Field Ω]
-    [IsAlgClosed Ω] [CommRing Ω'] [IsDomain Ω'] (φ : Spec (.of Ω') ⟶ Spec (.of Ω))
+/-- **Points with values in an algebraically closed field lift along integral surjections**, without
+extending the field. -/
+theorem exists_comp_eq_of_isIntegralHom [IsIntegralHom f] [Surjective f] {K : Type u} [Field K]
+    [IsAlgClosed K] (t : Spec (.of K) ⟶ Y) : ∃ x : Spec (.of K) ⟶ X, x ≫ f = t :=
+  (f.exists_comp_eq_iff_mem_range_of_isIntegralHom t).mpr (f.surjective _)
+
+/-- **Lifts of an algebraically closed point along an integral morphism do not change when they are
+pulled back to a connected reduced scheme.** Let `f : X ⟶ Y` be integral, `s : Spec Ω ⟶ Y` with `Ω`
+algebraically closed and `φ : T ⟶ Spec Ω` with `T` connected and reduced, for instance the spectrum
+of a field or of a domain. Then `u ↦ φ ≫ u` is a bijection from the lifts of `s` to `X` onto the
+lifts of `φ ≫ s`. The version for unramified morphisms, where `Ω` need only be separably closed and
+`T` need not be reduced, is
+`AlgebraicGeometry.Scheme.Hom.bijective_comp_of_connectedSpace_of_formallyUnramified`. -/
+theorem bijective_comp_of_isIntegralHom [IsIntegralHom f] {Ω : Type u} [Field Ω] [IsAlgClosed Ω]
+    {T : Scheme.{u}} [IsReduced T] [ConnectedSpace T] (φ : T ⟶ Spec (.of Ω))
     (s : Spec (.of Ω) ⟶ Y) :
     Function.Bijective fun u : {u : Spec (.of Ω) ⟶ X // u ≫ f = s} ↦
-      (⟨φ ≫ u.val, by rw [Category.assoc, u.property]⟩ :
-        {v : Spec (.of Ω') ⟶ X // v ≫ f = φ ≫ s}) := by
-  refine ⟨fun u v h ↦ Subtype.ext ((cancel_epi φ).mp congr(($h).val)), ?_⟩
+      (⟨φ ≫ u.val, by rw [Category.assoc, u.property]⟩ : {v : T ⟶ X // v ≫ f = φ ≫ s}) := by
+  -- restrict to the residue field at a point of `T`
+  let j : Spec (.of (T.residueField (Classical.arbitrary T))) ⟶ T := T.fromSpecResidueField _
+  refine ⟨fun u v h ↦ Subtype.ext ((cancel_epi (j ≫ φ)).mp ?_), ?_⟩
+  · simpa only [Category.assoc] using congr(j ≫ ($h).val)
   rintro ⟨v, hv⟩
   -- the fibre of `f` over `s` is the spectrum of an integral `Ω`-algebra `R`
   obtain ⟨R, ρ, i, hρ, h⟩ := f.exists_isPullback_specMap_of_isIntegralHom s
-  obtain ⟨g, rfl⟩ := Spec.map_surjective φ
+  obtain ⟨g, hg⟩ := Spec.map_surjective (j ≫ φ)
   let := ρ.hom.toAlgebra
   let := g.hom.toAlgebra
   have : Algebra.IsIntegral Ω R := ⟨hρ⟩
-  -- points of `Spec R` with values in `Ω` and in `Ω'` are its underlying scheme points
-  have hw : (h.lift v _ hv).IsOver (Spec (.of Ω)) := ⟨h.lift_snd v _ hv⟩
+  -- points of `Spec R` with values in `Ω` and in the residue field are its underlying scheme points
+  have hw : (j ≫ h.lift v φ hv).IsOver (Spec (.of Ω)) :=
+    ⟨by rw [Category.assoc]; exact congr(j ≫ $(h.lift_snd v φ hv)).trans hg.symm⟩
   obtain ⟨⟨u, hu⟩, huw⟩ := (specOverPointEquivPrimeSpectrum Ω R Ω).surjective
-    (specOverPointEquivPrimeSpectrum Ω R Ω' ⟨_, hw⟩)
-  have hgu : Spec.map g ≫ u = h.lift v _ hv := congrArg Subtype.val <|
-    (specOverPointEquivPrimeSpectrum Ω R Ω').injective <|
-      (specOverPointEquivPrimeSpectrum_specMap_comp (Algebra.ofId Ω Ω') u).trans huw
+    (specOverPointEquivPrimeSpectrum Ω R (T.residueField _) ⟨_, hw⟩)
+  have hgu : Spec.map g ≫ u = j ≫ h.lift v φ hv := congrArg Subtype.val <|
+    (specOverPointEquivPrimeSpectrum Ω R (T.residueField _)).injective <|
+      (specOverPointEquivPrimeSpectrum_specMap_comp (Algebra.ofId Ω (T.residueField _)) u).trans huw
   have huρ : u ≫ Spec.map ρ = 𝟙 _ := hu.comp_over.trans (Spec.map_id _)
+  -- so `φ ≫ u` and `v` agree at one point of `T`, hence everywhere
+  have : IsIntegralHom (Spec.map ρ) := IsIntegralHom.SpecMap_iff.mpr hρ
+  have hu' : φ ≫ u = h.lift v φ hv :=
+    TauCeti.AlgebraicGeometry.ext_of_isReduced_of_isIntegralHom (Spec.map ρ)
+      (by rw [Category.assoc, huρ, Category.comp_id, h.lift_snd]) (fun _ : Unit ↦ j)
+      (fun x ↦ ⟨(), closedPoint _, by simp [PreconnectedSpace.connectedComponent_eq_univ]⟩)
+      fun _ ↦ by rw [← hgu, hg, Category.assoc]
   exact ⟨⟨u ≫ i, by rw [Category.assoc, h.w, reassoc_of% huρ]⟩,
-    Subtype.ext (by dsimp only; rw [reassoc_of% hgu, h.lift_fst])⟩
+    Subtype.ext (by dsimp only; rw [reassoc_of% hu', h.lift_fst])⟩
 
 end AlgebraicGeometry.Scheme.Hom
