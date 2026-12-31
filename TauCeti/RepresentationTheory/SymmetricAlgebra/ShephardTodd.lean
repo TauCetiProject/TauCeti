@@ -72,8 +72,9 @@ unramified at the primes of height one
 over `S^G` by purity. Every element of `G` lies in the inertia group of the irrelevant ideal of `S`,
 and where `S^H` is unramified over `S^G` the inertia group is contained in `H`.
 
-For an action with finite effective group, the equivalence holds if the pseudoreflection
-subgroup of the effective group has order invertible in `K`.
+Suppose the effective group `G ⧸ ker ρ` is finite and its pseudoreflection subgroup has order
+invertible in `K`. Then `Sym(V*)^G` is a polynomial algebra if and only if the pseudoreflections
+together with `ker ρ` generate `G`.
 
 ## Main results
 
