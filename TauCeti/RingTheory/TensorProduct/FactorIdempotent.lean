@@ -26,14 +26,14 @@ studies the case where the evaluation is the projection onto a direct factor of 
 `1 ⊗ a` acts as `φ a`. Such an element is unique, and is an idempotent
 (`AlgHom.factorIdempotent`).
 
-There are two sources of such points.
+Every point of `A` in `L` is a direct factor if `L ⊗[K] A` is unramified over `L` and essentially of
+finite type. There are two main cases.
 
-* If the prime spectrum of `L` is preconnected, for instance if `L` is a domain, and `L ⊗[K] A` is a
-  finite product of copies of `L`, every point is a direct factor, and the idempotent is the
-  coordinate idempotent.
-* If `A` is unramified over `K` and essentially of finite type, for instance a finite separable
-  field extension of `K`, every point in every `L` is a direct factor, although `L ⊗[K] A` need not
-  be a product of copies of `L`. For `K = ℚ` and `A = L = ℚ(∛2)`, the identity is such a point.
+* `L ⊗[K] A` is a finite product of copies of `L`. If moreover the prime spectrum of `L` is
+  preconnected, for instance if `L` is a domain, the idempotent is the coordinate idempotent.
+* `A` is unramified over `K` and essentially of finite type, for instance a finite separable
+  field extension of `K`, this applies to every `L`, although `L ⊗[K] A` need not be a product of
+  copies of `L`. For `K = ℚ` and `A = L = ℚ(∛2)`, the identity is such a point.
 
 ## Main definitions
 
@@ -45,6 +45,10 @@ There are two sources of such points.
 
 * `AlgHom.mul_factorIdempotent`: every `t` acts on the idempotent as its value at `φ`.
 * `AlgHom.eq_factorIdempotent`: the uniqueness of the idempotent.
+* `AlgHom.isBaseChangeFactor_of_formallyUnramified_tensorProduct`: every point is a direct factor if
+  `L ⊗[K] A` is unramified over `L` and essentially of finite type.
+* `AlgHom.isBaseChangeFactor_of_isFiniteSplit`: every point is a direct factor if `L ⊗[K] A` is a
+  finite product of copies of `L`.
 * `AlgHom.isBaseChangeFactor_of_formallyUnramified`, `AlgHom.isBaseChangeFactor_of_isSeparable`:
   every point of an unramified algebra essentially of finite type, in particular of a finite
   separable field extension, is a direct factor.
@@ -52,9 +56,8 @@ There are two sources of such points.
   idempotent at `φ` has value `0` at every other point.
 * `AlgHom.factorIdempotent_smul_eq_zero_iff`: for the structure map `A → L` and an `A`-module `M`,
   the idempotent kills exactly the kernel of the canonical map `L ⊗[K] M → L ⊗[A] M`.
-* `AlgHom.isBaseChangeFactor_of_isFiniteSplit`, `AlgHom.tensorProductEquivPi_symm_single_one`: over
-  a splitting ring with preconnected prime spectrum, every point is a direct factor, and the
-  idempotent is the coordinate idempotent.
+* `AlgHom.tensorProductEquivPi_symm_single_one`: over a splitting ring with preconnected prime
+  spectrum, the idempotent is the coordinate idempotent.
 -/
 
 public section
@@ -64,7 +67,9 @@ open Algebra.TensorProduct
 
 namespace AlgHom
 
-variable {K A L : Type*} [CommRing K] [CommRing A] [Algebra K A] [CommRing L] [Algebra K L]
+section Semiring
+
+variable {K A L : Type*} [CommSemiring K] [CommSemiring A] [Algebra K A] [CommRing L] [Algebra K L]
 
 /-- The evaluation `L ⊗[K] A → L`, `c ⊗ a ↦ c * φ a`, at a point `φ : A →ₐ[K] L` is the projection
 onto a direct factor of `L ⊗[K] A`: some element with value `1` is multiplied by `φ a` under
@@ -136,6 +141,35 @@ theorem liftEquivRight_factorIdempotent_of_ne [PreconnectedSpace (PrimeSpectrum 
 
 end Idempotent
 
+/-- **Every point is a direct factor if the scalar extension is unramified.** If `L ⊗[K] A` is
+unramified over `L` and essentially of finite type, then its evaluation at a point `φ` of `A` in `L`
+is the projection onto a direct factor. Nothing is assumed of `A` over `K`, or of the prime spectrum
+of `L`. -/
+theorem isBaseChangeFactor_of_formallyUnramified_tensorProduct
+    [Algebra.FormallyUnramified L (L ⊗[K] A)] [Algebra.EssFiniteType L (L ⊗[K] A)] :
+    φ.IsBaseChangeFactor := by
+  -- The idempotent of the locus where the identity and the evaluation at `φ` agree.
+  let e : L ⊗[K] A →ₐ[L] L := liftEquivRight K L A L φ
+  let f : L ⊗[K] A →ₐ[L] L ⊗[K] A := AlgHom.id L _
+  let g : L ⊗[K] A →ₐ[L] L ⊗[K] A := (Algebra.ofId L _).comp e
+  refine ⟨Algebra.FormallyUnramified.equalizerIdempotent f g, fun a ↦ ?_, ?_⟩
+  · refine (Algebra.FormallyUnramified.apply_mul_equalizerIdempotent f g (1 ⊗ₜ a)).trans ?_
+    simp [g, e, Algebra.ofId_apply, Algebra.smul_def]
+  · have h : e.comp f = e.comp g := AlgHom.ext fun t ↦ (e.commutes (e t)).symm
+    exact (Algebra.FormallyUnramified.map_equalizerIdempotent f g e).trans <| by
+      rw [h, Algebra.FormallyUnramified.equalizerIdempotent_self]
+
+/-- **Over a splitting ring every point is a direct factor.** The prime spectrum of `L` need not be
+preconnected. -/
+instance isBaseChangeFactor_of_isFiniteSplit [Algebra.IsFiniteSplit L (L ⊗[K] A)] :
+    φ.IsBaseChangeFactor :=
+  φ.isBaseChangeFactor_of_formallyUnramified_tensorProduct
+
+end Semiring
+
+variable {K A L : Type*} [CommRing K] [CommRing A] [Algebra K A] [CommRing L] [Algebra K L]
+  (φ : A →ₐ[K] L)
+
 section Module
 
 attribute [local instance low] TauCeti.CentralBaseChange.module
@@ -176,17 +210,8 @@ essentially of finite type, for instance a finite separable field extension of `
 evaluation of `L ⊗[K] A` at a point in any `K`-algebra `L` is the projection onto a direct
 factor. -/
 instance isBaseChangeFactor_of_formallyUnramified [Algebra.FormallyUnramified K A]
-    [Algebra.EssFiniteType K A] : φ.IsBaseChangeFactor := by
-  -- The idempotent of the locus where `a ↦ 1 ⊗ a` and `a ↦ φ a ⊗ 1` agree.
-  let f : A →ₐ[K] L ⊗[K] A := includeRight
-  let g : A →ₐ[K] L ⊗[K] A := includeLeft.comp φ
-  refine ⟨Algebra.FormallyUnramified.equalizerIdempotent f g, fun a ↦ ?_, ?_⟩
-  · refine (Algebra.FormallyUnramified.apply_mul_equalizerIdempotent f g a).trans ?_
-    simp [g, Algebra.smul_def]
-  · let e := (liftEquivRight K L A L φ).restrictScalars K
-    have h : e.comp f = e.comp g := by ext; simp [e, f, g]
-    exact (Algebra.FormallyUnramified.map_equalizerIdempotent f g e).trans <| by
-      rw [h, Algebra.FormallyUnramified.equalizerIdempotent_self]
+    [Algebra.EssFiniteType K A] : φ.IsBaseChangeFactor :=
+  φ.isBaseChangeFactor_of_formallyUnramified_tensorProduct
 
 /-- **Every embedding of a finite separable field extension is a direct factor.** -/
 instance isBaseChangeFactor_of_isSeparable {F E L : Type*} [Field F] [Field E] [Algebra F E]
@@ -199,26 +224,18 @@ section Split
 
 open TauCeti.Algebra.IsFiniteSplit
 
-variable [PreconnectedSpace (PrimeSpectrum L)] [Algebra.IsFiniteSplit L (L ⊗[K] A)]
-
-private theorem one_tmul_mul_tensorProductEquivPi_symm_single_one [DecidableEq (A →ₐ[K] L)]
-    (a : A) : (1 : L) ⊗ₜ[K] a * (tensorProductEquivPi K L A).symm (Pi.single φ 1) =
-      φ a • (tensorProductEquivPi K L A).symm (Pi.single φ 1) := by
-  rw [AlgEquiv.mul_symm_single_one, tensorProductEquivPi_tmul, one_mul, ← Algebra.smul_def]
-
-/-- **Over a splitting ring with preconnected prime spectrum every point is a direct factor.** -/
-instance isBaseChangeFactor_of_isFiniteSplit : φ.IsBaseChangeFactor := by
-  classical
-  exact ⟨_, one_tmul_mul_tensorProductEquivPi_symm_single_one φ, by
-    rw [← TensorProduct.tensorProductEquivPi_apply, AlgEquiv.apply_symm_apply, Pi.single_eq_same]⟩
+variable [Algebra.IsFiniteSplit L (L ⊗[K] A)] [PreconnectedSpace (PrimeSpectrum L)]
 
 /-- Over a splitting ring with preconnected prime spectrum, the idempotent at `φ` is the coordinate
 idempotent at `φ`. -/
 @[simp]
 theorem tensorProductEquivPi_symm_single_one [DecidableEq (A →ₐ[K] L)] :
     (tensorProductEquivPi K L A).symm (Pi.single φ 1) = φ.factorIdempotent :=
-  eq_factorIdempotent (one_tmul_mul_tensorProductEquivPi_symm_single_one φ) <| by
-    rw [← TensorProduct.tensorProductEquivPi_apply, AlgEquiv.apply_symm_apply, Pi.single_eq_same]
+  eq_factorIdempotent
+    (fun a ↦ by
+      rw [AlgEquiv.mul_symm_single_one, tensorProductEquivPi_tmul, one_mul, ← Algebra.smul_def])
+    (by rw [← TensorProduct.tensorProductEquivPi_apply, AlgEquiv.apply_symm_apply,
+      Pi.single_eq_same])
 
 /-- Over a splitting ring with preconnected prime spectrum, the coordinates of the idempotent at `φ`
 are `1` at `φ` and `0` at every other point. -/

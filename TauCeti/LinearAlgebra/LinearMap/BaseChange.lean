@@ -25,7 +25,9 @@ The `A`-linear extension `A ⊗[R] M → N` of a surjective `R`-linear map from 
 is the restriction to `A ⊗[R] M` of the `B`-linear extension
 (`LinearMap.liftBaseChange_rTensor_algebraLinearMap`). For the identity of `N` it describes the map
 `P ⊗[A] (A ⊗[R] N) ≃ P ⊗[R] N → P ⊗[B] N`
-(`TensorProduct.AlgebraTensorModule.mapOfCompatibleSMul_cancelBaseChange_tmul`).
+(`TensorProduct.AlgebraTensorModule.mapOfCompatibleSMul_cancelBaseChange_tmul`). The canonical map
+`B ⊗[R] M → B ⊗[A] M` is natural in the `A`-module `M`
+(`TensorProduct.AlgebraTensorModule.baseChange_comp_mapOfCompatibleSMul`).
 
 If the composites of linear maps in two sets `s` and `t` lie in `u`, the same holds for the spans
 over `A` of their extensions of scalars (`LinearMap.comp_mem_span_image_baseChangeHom`).
@@ -131,6 +133,18 @@ theorem mapOfCompatibleSMul_cancelBaseChange_tmul {R A B N P : Type*} [CommSemir
   | tmul a n =>
     rw [cancelBaseChange_tmul, mapOfCompatibleSMul_tmul, LinearMap.liftBaseChange_tmul,
       LinearMap.id_apply, ← algebraMap_smul B a p, ← algebraMap_smul B a n, smul_tmul]
+
+/-- **The canonical map `B ⊗[R] M → B ⊗[A] M` is natural in `M`.** Let `f : M → N` be `A`-linear and
+let `g : M → N` be the same map regarded as an `R`-linear map. Then the scalar extensions of `g`
+over `R` and of `f` over `A` form a commutative square with the canonical maps. -/
+theorem baseChange_comp_mapOfCompatibleSMul {R A B M N : Type*} [CommSemiring R] [CommSemiring A]
+    [CommSemiring B] [Algebra R B] [Algebra A B] [AddCommMonoid M] [Module R M] [Module A M]
+    [AddCommMonoid N] [Module R N] [Module A N] [CompatibleSMul A R B M] [CompatibleSMul A R B N]
+    (f : M →ₗ[A] N) (g : M →ₗ[R] N) (h : ∀ m, g m = f m) :
+    f.baseChange B ∘ₗ mapOfCompatibleSMul A R B B M =
+      mapOfCompatibleSMul A R B B N ∘ₗ g.baseChange B := by
+  ext m
+  simp [h]
 
 end TensorProduct.AlgebraTensorModule
 

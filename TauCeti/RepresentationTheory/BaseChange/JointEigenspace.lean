@@ -93,6 +93,9 @@ projective over `k`. If `E` is a field, this is not needed, by
 * `Representation.isInternal_baseChangeJointEigenspace`: the joint eigenspaces form an internal
   direct sum, if the prime spectrum of `L` is preconnected and `L ⊗[k] E` is a finite product of
   copies of `L`.
+* `Representation.intertwiningMap_apply_mem_baseChangeJointEigenspace_of_forall_comp_eq`: an
+  intertwining map from the joint eigenspace at `φ` to `L ⊗[k] ρ` takes values in that eigenspace,
+  if `E` is central in the endomorphisms of `L ⊗[k] ρ` and `φ.IsBaseChangeFactor`.
 * `Representation.intertwiningMap_apply_mem_baseChangeJointEigenspace`: an intertwining map from the
   joint eigenspace at `φ` to `L ⊗[k] ρ` takes values in that eigenspace, if `E` is central in the
   endomorphisms of `ρ`, `L` is projective over `k`, and `φ.IsBaseChangeFactor`.
@@ -127,8 +130,8 @@ namespace Representation
 
 section Defs
 
-variable {k E L G V : Type*} [CommRing k] [Semiring E] [Algebra k E] [CommRing L] [Algebra k L]
-  [Monoid G] [AddCommGroup V] [Module k V]
+variable {k E L G V : Type*} [CommSemiring k] [Semiring E] [Algebra k E] [CommRing L]
+  [Algebra k L] [Monoid G] [AddCommMonoid V] [Module k V]
 
 /-- The **joint eigenspace** of `L ⊗[k] ρ` at a `k`-algebra map `φ : E → L`, for a `k`-algebra
 `E` acting on `ρ` through `α`: the subrepresentation of the vectors on which every `e : E` acts as
@@ -157,8 +160,8 @@ section Module
 
 Here `V` is an `E`-module, and `α` is its action. -/
 
-variable {k E L G V : Type*} [CommRing k] [CommRing E] [Algebra k E] [CommRing L] [Algebra k L]
-  [Monoid G] [AddCommGroup V] [Module k V] [Module E V] [IsScalarTower k E V]
+variable {k E L G V : Type*} [CommSemiring k] [CommSemiring E] [Algebra k E] [CommRing L]
+  [Algebra k L] [Monoid G] [AddCommMonoid V] [Module k V] [Module E V] [IsScalarTower k E V]
   {ρ : Representation k G V} {α : E →ₐ[k] IntertwiningMap ρ ρ} {φ : E →ₐ[k] L}
 
 private theorem baseChange_apply_eq_smul (hα : ∀ e v, α e v = e • v) (e : E) (x : L ⊗[k] V) :
@@ -196,8 +199,8 @@ end Module
 
 section Projection
 
-variable {k E L G V : Type*} [CommRing k] [CommRing E] [Algebra k E] [CommRing L] [Algebra k L]
-  [Monoid G] [AddCommGroup V] [Module k V] (ρ : Representation k G V)
+variable {k E L G V : Type*} [CommSemiring k] [CommSemiring E] [Algebra k E] [CommRing L]
+  [Algebra k L] [Monoid G] [AddCommMonoid V] [Module k V] (ρ : Representation k G V)
   (α : E →ₐ[k] IntertwiningMap ρ ρ) (φ : E →ₐ[k] L) [φ.IsBaseChangeFactor]
 
 /-- **The projection of `L ⊗[k] ρ` onto the joint eigenspace at `φ`**, if the evaluation
@@ -254,9 +257,13 @@ theorem baseChangeJointEigenspaceProjection_apply_coe_of_ne [PreconnectedSpace (
     smul_eq_of_mem (fun _ _ ↦ rfl) x.property, AlgHom.liftEquivRight_factorIdempotent_of_ne h,
     zero_smul, ZeroMemClass.coe_zero]
 
-/-- An intertwining map from the joint eigenspace at `φ` to `L ⊗[k] ρ` takes values in that
-eigenspace if the scalar extensions of the `α e` are central. -/
-private theorem intertwiningMap_apply_mem_of_forall_comp_eq
+/-- **Every intertwining map from the joint eigenspace at `φ` to `L ⊗[k] ρ` takes values in that
+eigenspace if `E` is central after scalar extension**, that is, if the scalar extensions of the
+`α e` commute with all the endomorphisms of `L ⊗[k] ρ`. The evaluation `L ⊗[k] E → L` at `φ` is
+assumed to be the projection onto a direct factor, but `L` need not be projective over `k`. If it
+is, then it is enough that `E` commutes with all the endomorphisms of `ρ`, by
+`Representation.intertwiningMap_apply_mem_baseChangeJointEigenspace`. -/
+theorem intertwiningMap_apply_mem_baseChangeJointEigenspace_of_forall_comp_eq
     (hα : ∀ (F : IntertwiningMap (baseChange L ρ) (baseChange L ρ)) (e : E),
       F.comp ((α e).baseChange L) = ((α e).baseChange L).comp F)
     (f : IntertwiningMap (ρ.baseChangeJointEigenspace α φ).toRepresentation (baseChange L ρ))
@@ -279,7 +286,7 @@ theorem intertwiningMap_apply_mem_baseChangeJointEigenspace [Module.Projective k
     (f : IntertwiningMap (ρ.baseChangeJointEigenspace α φ).toRepresentation (baseChange L ρ))
     (x : (ρ.baseChangeJointEigenspace α φ).toSubmodule) :
     f x ∈ ρ.baseChangeJointEigenspace α φ :=
-  intertwiningMap_apply_mem_of_forall_comp_eq
+  intertwiningMap_apply_mem_baseChangeJointEigenspace_of_forall_comp_eq
     (fun F e ↦ IntertwiningMap.comp_baseChange_eq_baseChange_comp (fun f ↦ (hα f e).eq) F) f x
 
 /-- **There are no nonzero intertwining maps between the joint eigenspaces at `φ ≠ ψ`**, if `L` is
@@ -498,8 +505,8 @@ variable {k E L G V : Type*} [CommRing k] [Field E] [Algebra k E] [CommRing L] [
 
 /-- **The coefficient ring acts faithfully on a joint eigenspace**, if `V` is nonzero, `E` is a
 field and the evaluation `L ⊗[k] E → L` at `φ` is the projection onto a direct factor: the joint
-eigenspace at `φ` maps onto the scalar extension of `V` along `φ`, which is a nonzero free
-`L`-module. -/
+eigenspace at `φ` maps onto the scalar extension of `V` along `φ`, which is a free `L`-module, and
+is nonzero if `L` is nontrivial. -/
 theorem faithfulSMul_baseChangeJointEigenspace [Nontrivial V] (φ : E →ₐ[k] L)
     [hφ : φ.IsBaseChangeFactor] : FaithfulSMul L (ρ.baseChangeJointEigenspace α φ).toSubmodule := by
   cases subsingleton_or_nontrivial L
@@ -550,7 +557,7 @@ theorem nonempty_equiv_baseChangeJointEigenspace_iff [Nontrivial V]
     f.toLinearEquiv.injective (Subtype.ext ?_)
   -- The vector `f x` lies in both joint eigenspaces, so `e` acts on it as `φ e` and as `ψ e`.
   have hmem : (f x : L ⊗[k] V) ∈ ρ.baseChangeJointEigenspace α φ := by
-    simpa using intertwiningMap_apply_mem_of_forall_comp_eq
+    simpa using intertwiningMap_apply_mem_baseChangeJointEigenspace_of_forall_comp_eq
       (fun F e ↦
         IntertwiningMap.comp_baseChange_eq_baseChange_comp_of_field E (fun f ↦ (hα f e).eq) F)
       ((ρ.baseChangeJointEigenspace α ψ).subtype.comp f.toIntertwiningMap) x
