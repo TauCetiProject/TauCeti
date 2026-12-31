@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Group.Hom.TwistedNorm.Straight
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.Dimension.Basic
 public import TauCeti.GroupTheory.TwistedConjClasses
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Iwahori
-import TauCeti.Algebra.Ring.Frobenius.Lift
+import TauCeti.NumberTheory.HeckeStacks.ADLV.Dimension.Basic
 import TauCeti.NumberTheory.HeckeStacks.ADLV.FieldExtension
 import TauCeti.NumberTheory.HeckeStacks.ADLV.Straight
 import TauCeti.RingTheory.WittVector.Complete
@@ -114,8 +114,8 @@ theorem mem_wittIwahoriLocus_iff_of_isStraight {k : Type u} [CommRing k]
   obtain ⟨g', hg', hgg'⟩ :=
     exists_twistedConjugate_eq_of_mem_affineDeligneLusztigPoints_of_isStraight hw
     (Localization.awayNatCastMap_algebraMap p _) hr
-    ((IsLocalRing.residue _).map_pow_endomorphism_apply WittVector.residue_frobenius r)
-    (WittVector.irreducible p) (map_natCast _ p) (IsUnit.unit_spec _) h
+    (WittVector.residue_frobenius_pow r) (WittVector.irreducible p) (map_natCast _ p)
+    (IsUnit.unit_spec _) h
   rw [← wittFrobeniusGL_def] at hg'
   rw [QuotientGroup.eq, iwahori, (WittVector.irreducible p).maximalIdeal_eq] at hgg'
   exact ⟨g', hg', forall_smul_standardChain_eq_iff.2 hgg'⟩
@@ -154,27 +154,22 @@ theorem dimension_wittIwahoriLocus_le_zero_of_isStraight :
   have : IsAlgClosed E := (algebraicClosure.isAlgClosure k K).isAlgClosed
   have : CharP E p := (algebraMap E K).charP (algebraMap E K).injective p
   have hE : CommAlgCat.isPerfectFpAlgebra p (.of k E) :=
-    CommAlgCat.isPerfectFpAlgebra_iff.2 ⟨inferInstanceAs (PerfectRing E p), CharP.cast_eq_zero E p⟩
+    CommAlgCat.isPerfectFpAlgebra_of_perfectRing k E
   rw [← wittMapGL_wittMapGL (S := E) K, ← wittMapGL_iwahoriWeylLift E K] at hg
   obtain ⟨h, rfl⟩ := mem_range_wittMapGL_of_twistedConjugate_eq hr K hg
   have hh : (wittFrobeniusGL p _ r E).twistedConjugate (wittMapGL E b) h =
       iwahoriWeylLift (ϖ E).unit w := wittMapGL_injective K <| by
-    rw [← hg, map_twistedConjugate _ (MonoidHom.ext (wittMapGL_wittFrobeniusGL K r))]
+    rw [← hg, twistedConjugate_wittMapGL]
   let φ : (⟨.of k E, hE⟩ : PerfectFpAlgCat.{w} p k) ⟶ ⟨.of k K, hK⟩ :=
     ObjectProperty.homMk (CommAlgCat.ofHom E.val)
   let y : (wittIwahoriLocus.{w} r b w).toFunctor.obj ⟨.of k E, hE⟩ :=
     ⟨_, smul_standardChain_mem_wittIwahoriLocus_of_twistedConjugate_eq hh⟩
   refine ⟨_, Field.toIsField E, y, ?_, inferInstanceAs (Algebra.IsAlgebraic k E)⟩
   rw [← pointSet.mk_map (Field.toIsField E) (Field.toIsField K) φ y]
-  refine congrArg (pointSet.mk _) (Subtype.ext (funext fun i ↦ ?_))
+  refine congrArg (pointSet.mk _) (Subtype.ext ?_)
   -- the ring homomorphism which underlies `φ` is the inclusion of `E`
   have hφ : (φ.hom.hom : E →+* K) = algebraMap E K := rfl
-  rw [Subfunctor.toFunctor_map_val, FunctorToTypes.pi_map_apply,
-    perfectAlgebraWittLatticeFunctor_map_apply, hφ]
-  -- the member `i` of the flag `y` is `h • standardChain (ϖ E) i`
-  refine (awayNatCastBaseChange_GL_smul _ _ _).trans ?_
-  rw [awayNatCastBaseChange_standardChain _ _ (ϖ K), ← wittMapGL_def]
-  exact hgΛ i
+  exact (wittIwahoriLocus_toFunctor_map_smul_standardChain hφ _).trans (funext hgΛ)
 
 /-- For straight `w`, the dimension of `X_w(b)` is nonnegative if and only if `b` is `σ`-conjugate
 to `m_w` over a given algebraically closed field `K` containing `k`. -/
@@ -182,18 +177,9 @@ private theorem dimension_wittIwahoriLocus_nonneg_iff_of_isStraight (K : Type w)
     [IsAlgClosed K] [Algebra k K] [CharP K p] :
     0 ≤ dimension (wittIwahoriLocus.{w} r b w).toFunctor ↔
       TwistedConjClasses.mk (wittFrobeniusGL p _ r K) (wittMapGL K b) =
-        .mk _ (iwahoriWeylLift (ϖ K).unit w) := by
-  have : CharP k p := (algebraMap k K).charP (algebraMap k K).injective p
-  refine dimension_nonneg_iff.trans ⟨?_, fun h ↦ ?_⟩
-  · rintro ⟨L, hL, ⟨y⟩⟩
-    obtain ⟨L, _, _, _, hL, y, -⟩ := (pointSet.mk hL y).exists_isAlgClosed_mk_eq_toENat_trdeg_eq
-    have h := (nonempty_wittIwahoriLocus_obj_iff_of_isStraight hr hw).1 ⟨_, y.property⟩
-    rw [← wittMapGL_iwahoriWeylLift k] at h ⊢
-    exact (twistedConjClasses_mk_wittMapGL_eq_mk_wittMapGL_iff_of_isAlgClosed L K).1 h
-  · have hK : CommAlgCat.isPerfectFpAlgebra p (.of k K) := CommAlgCat.isPerfectFpAlgebra_iff.2
-      ⟨inferInstanceAs (PerfectRing K p), CharP.cast_eq_zero K p⟩
-    exact ⟨⟨.of k K, hK⟩, Field.toIsField K,
-      ((nonempty_wittIwahoriLocus_obj_iff_of_isStraight hr hw).2 h).to_subtype⟩
+        .mk _ (iwahoriWeylLift (ϖ K).unit w) :=
+  dimension_wittIwahoriLocus_nonneg_iff_of_forall_nonempty_iff
+    (fun _ _ _ _ _ ↦ nonempty_wittIwahoriLocus_obj_iff_of_isStraight hr hw) K
 
 /-- **The dimension of `X_w(b)` for straight `w`.** Let `b ∈ GL_(n+1)(W(k)[1/p])` for a field `k`,
 let `σ` be the `r`-th power of the Frobenius, `r ≠ 0`, and let `w` be straight with monomial lift
