@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Order.ZeroLEOne
 public import Mathlib.Data.Nat.Cast.Defs
 public import Mathlib.Order.WellFoundedSet
 
@@ -39,6 +38,8 @@ the ascending chain condition is constant below some index, for any preorder of 
   eventually constant.
 * `Antitone.exists_forall_le_eq`: an antitone family in a partial order with `WellFoundedGT` is
   constant below some index.
+* `Monotone.isPWO_range`: the range of a monotone map from a well-quasi-ordered type is partially
+  well-ordered.
 * `Set.isPWO_range_natCast`: the natural numbers form a partially well-ordered set in a preordered
   additive monoid with one.
 -/
@@ -107,14 +108,18 @@ theorem IsWF.antitone_chain_condition (hs : s.IsWF) {f : ℕ → α} (hf : ∀ j
 
 end PartialOrder
 
+/-- The range of a monotone map from a well-quasi-ordered type is partially well-ordered. -/
+theorem _root_.Monotone.isPWO_range {ι α : Type*} [Preorder ι] [WellQuasiOrderedLE ι] [Preorder α]
+    {f : ι → α} (hf : Monotone f) : (range f).IsPWO := by
+  simpa using (isPWO_of_wellQuasiOrderedLE univ).image_of_monotone hf
+
 /-- The natural numbers form a partially well-ordered set in a preordered additive monoid with
 one. -/
 theorem isPWO_range_natCast (α : Type*) [AddMonoidWithOne α] [Preorder α] [AddLeftMono α]
     [ZeroLEOneClass α] : (range ((↑) : ℕ → α)).IsPWO := by
-  have h : Monotone ((↑) : ℕ → α) := monotone_nat_of_le_succ fun n ↦ by
-    rw [Nat.cast_succ]
-    exact le_add_of_nonneg_right zero_le_one
-  simpa using (isPWO_of_wellQuasiOrderedLE (univ : Set ℕ)).image_of_monotone h
+  refine Monotone.isPWO_range (monotone_nat_of_le_succ fun n ↦ ?_)
+  rw [Nat.cast_succ]
+  exact le_add_of_nonneg_right zero_le_one
 
 end Set
 
