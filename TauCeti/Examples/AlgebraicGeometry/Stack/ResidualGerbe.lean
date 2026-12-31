@@ -40,8 +40,7 @@ variable (K : Type u) [Field K]
 
 /-- The closed substack `Spec K` of `Spec K[ε]` is not all of `Spec K[ε]`. -/
 theorem ofMono_residuePoint_ne_top : Substack.ofMono (residuePoint K) ≠ ⊤ := by
-  rw [Ne, Substack.ofMono_eq_top_iff, residuePoint_def, isIso_SpecMap_iff,
-    ConcreteCategory.isIso_iff_bijective]
+  rw [Ne, Substack.ofMono_eq_top_iff, residuePoint_def, isIso_SpecMap_iff]
   -- The map `K[ε] ⟶ K` is not injective, since it sends `ε` to `0`.
   intro h
   have hε : (DualNumber.eps : DualNumber K) = 0 := h.injective (by simp)
