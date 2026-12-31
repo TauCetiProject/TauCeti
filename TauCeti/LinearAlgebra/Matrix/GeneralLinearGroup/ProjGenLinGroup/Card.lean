@@ -11,9 +11,9 @@ import Mathlib.Algebra.GroupWithZero.Units.Fintype
 -- proofs only.
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
--- Non-public: `Matrix.GeneralLinearGroup.scalar_injective` identifies the centre with `Rˣ`, in the
+-- Non-public: `Matrix.GeneralLinearGroup.scalarEquivCenter` identifies the centre with `Rˣ`, in the
 -- proofs only.
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Center.Basic
 
 /-!
 # The order of the projective general linear group
@@ -54,9 +54,8 @@ variable [Nonempty n]
 /-- For nonempty `n`, the centre of `GL n R` has as many elements as `Rˣ`: it is the image of the
 injective scalar embedding. -/
 theorem GeneralLinearGroup.card_center :
-    Nat.card (Subgroup.center (GL n R)) = Nat.card Rˣ := by
-  rw [GeneralLinearGroup.center_eq_range_scalar]
-  exact (Nat.card_congr (MonoidHom.ofInjective GeneralLinearGroup.scalar_injective).toEquiv).symm
+    Nat.card (Subgroup.center (GL n R)) = Nat.card Rˣ :=
+  (Nat.card_congr (GeneralLinearGroup.scalarEquivCenter n R).toEquiv).symm
 
 /-- In positive dimension the kernel of the integral projective quotient has order two. -/
 theorem ProjGenLinGroup.card_ker_mk_int :
