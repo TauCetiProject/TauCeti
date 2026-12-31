@@ -371,10 +371,13 @@ private theorem exists_toFrobeniusInvariants_eq
     {b : frobeniusInvariants hpow hπ hc hr le_rfl} (hb : ‖b‖ ≤ 1) :
     ∃ x, toFrobeniusInvariants hpow hπ hc hr le_rfl x = b := by
   let I := frobeniusInvariants hpow hπ hc hr le_rfl
-  have hna : IsNonarchimedean (normRingSeminorm I) := IsUltrametricDist.norm_add_le_max
-  let U : Subalgebra O I := hna.unitClosedBall fun a ↦ norm_algebraMap_intervalRing_le_one a
+  have hna : IsNonarchimedean (normRingSeminorm I) := fun x y ↦ by
+    simpa only [normRingSeminorm_apply] using IsUltrametricDist.norm_add_le_max x y
+  let U : Subalgebra O I := hna.unitClosedBall fun a ↦ by
+    simpa using norm_algebraMap_intervalRing_le_one a
+  have hU {x : I} : x ∈ U ↔ ‖x‖ ≤ 1 := by rw [hna.mem_unitClosedBall, normRingSeminorm_apply]
   let T : W A₀ →ₐ[O] U := (toFrobeniusInvariants hpow hπ hc hr le_rfl).codRestrict U
-    fun x ↦ hna.mem_unitClosedBall.2 (norm_toFrobeniusInvariants_le_one x)
+    fun x ↦ hU.2 (norm_toFrobeniusInvariants_le_one x)
   have : IsAdicComplete (Ideal.span {π}) (W A₀) := (IsAdicComplete.span_algebraMap_iff π).1
     (isAdicComplete_span_algebraMap_self (Subtype.ext hπ))
   have : IsHausdorff (Ideal.span {π}) U := ⟨fun y hy ↦ by
@@ -384,14 +387,12 @@ private theorem exists_toFrobeniusInvariants_eq
     rw [SModEq.zero, Ideal.span_singleton_pow, Submodule.mem_span_singleton_smul_top_iff] at hn
     obtain ⟨z, rfl⟩ := hn
     have h : ‖((π ^ n • z : U) : I)‖ = c ^ n * ‖(z : I)‖ := by simp [Algebra.smul_def]
-    exact h.trans_le <|
-      mul_le_of_le_one_right (pow_nonneg hc.1.le n) (hna.mem_unitClosedBall.1 z.property)⟩
+    exact h.trans_le (mul_le_of_le_one_right (pow_nonneg hc.1.le n) (hU.1 z.property))⟩
   have hT (y : U) : ∃ x z, y - T x = π • z := by
-    obtain ⟨e, b', hb', h⟩ :=
-      exists_sub_teichmuller_eq_smul hlift (hna.mem_unitClosedBall.1 y.property)
-    exact ⟨teichmuller e, ⟨b', hna.mem_unitClosedBall.2 hb'⟩, Subtype.ext h⟩
+    obtain ⟨e, b', hb', h⟩ := exists_sub_teichmuller_eq_smul hlift (hU.1 y.property)
+    exact ⟨teichmuller e, ⟨b', hU.2 hb'⟩, Subtype.ext h⟩
   obtain ⟨x, hx⟩ := (T : W A₀ →+ U).surjective_of_forall_exists_sub_eq_smul (map_smul T π) hT
-    ⟨b, hna.mem_unitClosedBall.2 hb⟩
+    ⟨b, hU.2 hb⟩
   exact ⟨x, congrArg Subtype.val hx⟩
 
 section Complete

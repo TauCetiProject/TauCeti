@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.WittVector.Frobenius
 public import TauCeti.RingTheory.WittVector.Ramified.PTypical
 import Mathlib.RingTheory.MvPolynomial.Tower
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Basic
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.MvPolynomial.RegularSequence
 import TauCeti.RingTheory.Polynomial.AdicEvaluation
@@ -78,7 +79,7 @@ public section
 
 namespace TauCeti
 
-open IsLocalRing MvPolynomial
+open _root_.IsLocalRing MvPolynomial
 
 namespace RamifiedWittVector
 
@@ -208,8 +209,7 @@ theorem frobenius_eq_id_iff :
   · have hq : 1 < q := Finite.one_lt_card
     have hπ : π ∈ maximalIdeal O :=
       (Fact.out : maximalIdeal O = Ideal.span {π}) ▸ Ideal.mem_span_singleton_self π
-    have hu : IsUnit (1 - π ^ (q - 1)) := isUnit_one_sub_self_of_mem_nonunits _
-      ((mem_maximalIdeal _).1 (Ideal.pow_mem_of_mem _ hπ _ (Nat.sub_pos_of_lt hq)))
+    have hu := IsLocalRing.isUnit_one_sub_pow_of_mem_maximalIdeal hπ (Nat.sub_pos_of_lt hq).ne'
     refine (hu.map (algebraMap O A)).mul_left_eq_zero.1 ?_
     simp [mul_sub, mul_pow_sub_one (Nat.ne_zero_of_lt hq), h]
 

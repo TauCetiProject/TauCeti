@@ -61,10 +61,12 @@ theorem IsPowMul.exists_mem_frobeniusFixedSubalgebra_apply_sub_le [CommRing A] [
     · exact h1.trans_le ha
     · exact (le_max_right _ _).trans_eq (hpow.apply_pow_sub_self hna hq h1).symm
   let N : RingNorm A := { RingSeminorm.ofClass f with
-    eq_zero_of_map_eq_zero' := fun _ ↦ hf.eq_of_apply_eq_zero }
-  let : NormedCommRing A :=
-    N.toNormedCommRingOfUniformity (N.uniformity_eq_of_hasBasis_nhds_zero hf)
-  have hnorm (x : A) : ‖x‖ = f x := N.norm_toNormedCommRingOfUniformity _ x
+    eq_zero_of_map_eq_zero' := fun x hx ↦ hf.eq_of_apply_eq_zero (by simpa using hx) }
+  -- By definition, the underlying function of `N` is `f`.
+  have hN (x : A) : N x = f x := rfl
+  let : NormedCommRing A := N.toNormedCommRingOfUniformity
+    (N.uniformity_eq_of_hasBasis_nhds_zero (by simpa only [hN] using hf))
+  have hnorm (x : A) : ‖x‖ = f x := (N.norm_toNormedCommRingOfUniformity _ x).trans (hN x)
   have : IsUltrametricDist A := IsUltrametricDist.isUltrametricDist_of_isNonarchimedean_norm
     fun x y ↦ by simpa only [hnorm] using hna x y
   rw [← hnorm] at ha

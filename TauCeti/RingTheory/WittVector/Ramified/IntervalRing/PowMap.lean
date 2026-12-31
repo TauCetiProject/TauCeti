@@ -71,14 +71,14 @@ noncomputable def rootSeminorm (n : ℕ) : RingSeminorm A :=
       inv_le_one_of_one_le₀ (Nat.one_le_cast.2 (Nat.one_le_pow _ _ Nat.card_pos))⟩
 
 theorem rootSeminorm_apply (n : ℕ) (a : A) :
-    rootSeminorm O f n a = f a ^ ((q ^ n : ℕ) : ℝ)⁻¹ :=
-  RingSeminorm.rpow_apply ..
+    rootSeminorm O f n a = f a ^ ((q ^ n : ℕ) : ℝ)⁻¹ := by
+  rw [rootSeminorm, RingSeminorm.rpow_apply, RingSeminorm.coe_ofClass]
 
 /-- The seminorm `f ^ (1 / qⁿ)` has the same order on `A` as `f`. -/
 @[simp]
 theorem rootSeminorm_le_rootSeminorm_iff {n : ℕ} {a b : A} :
-    rootSeminorm O f n a ≤ rootSeminorm O f n b ↔ f a ≤ f b :=
-  RingSeminorm.rpow_le_rpow_iff ..
+    rootSeminorm O f n a ≤ rootSeminorm O f n b ↔ f a ≤ f b := by
+  rw [rootSeminorm, RingSeminorm.rpow_le_rpow_iff, RingSeminorm.coe_ofClass]
 
 end NonUnitalRing
 
@@ -89,12 +89,13 @@ variable [Ring A] [RingSeminormClass F A ℝ] (hpow : IsPowMul f)
 include hpow in
 /-- The seminorm `f ^ (1 / qⁿ)` is power-multiplicative if `f` is. -/
 theorem isPowMul_rootSeminorm (n : ℕ) : IsPowMul (rootSeminorm O f n) :=
-  IsPowMul.ringSeminormRpow (f := RingSeminorm.ofClass f) hpow _
+  IsPowMul.ringSeminormRpow (f := RingSeminorm.ofClass f) (by rwa [RingSeminorm.coe_ofClass]) _
 
 include hpow in
 /-- The `qⁿ`-th power map is isometric from `f` to `f ^ (1 / qⁿ)`. -/
-theorem rootSeminorm_pow (n : ℕ) (a : A) : rootSeminorm O f n (a ^ q ^ n) = f a :=
-  IsPowMul.ringSeminormRpow_inv_natCast_pow (f := RingSeminorm.ofClass f) hpow _ a
+theorem rootSeminorm_pow (n : ℕ) (a : A) : rootSeminorm O f n (a ^ q ^ n) = f a := by
+  rw [rootSeminorm, IsPowMul.ringSeminormRpow_inv_natCast_pow (by rwa [RingSeminorm.coe_ofClass]),
+    RingSeminorm.coe_ofClass]
 
 end Ring
 
