@@ -27,6 +27,7 @@ linear automorphism `diag(1, d)`.
 * `Matrix.SpecialLinearGroup.smul_fin_two_apply`: the coordinates of `g • v` for `g ∈ SL(2, R)`.
 * `Matrix.SpecialLinearGroup.map_smul_comp`, `Matrix.SpecialLinearGroup.toLin'_map_comp`: base
   change of matrices is compatible with the action on vectors.
+* `Matrix.SpecialLinearGroup.generalLinearEquiv_toLin_toGL`: `SL_n(R)` acts through `GL_n(R)`.
 * `Matrix.SpecialLinearGroup.toLin'_equiv_apply`: `toLin'_equiv A` is the map `v ↦ A *ᵥ v`.
 * `Matrix.SpecialLinearGroup.toLin'_conjDiagonal`: `conjDiagonal d` is conjugation by `diag(1, d)`.
 -/
@@ -59,6 +60,16 @@ theorem toLin'_map_comp {R S : Type*} [CommRing R] [CommRing S] {n : Type*} [Fin
     [DecidableEq n] (f : R →+* S) (g : SpecialLinearGroup n R) (v : n → R) :
     toLin' (map f g) (f ∘ v) = f ∘ (g • v) :=
   (toLin'_apply _ _).trans (map_smul_comp f g v)
+
+/-- An element of `SL_n(R)` acts on `n → R` as its image in `GL_n(R)` does. -/
+@[simp]
+theorem generalLinearEquiv_toLin_toGL {R : Type*} [CommRing R] {n : Type*} [Fintype n]
+    [DecidableEq n] (g : SpecialLinearGroup n R) :
+    LinearMap.GeneralLinearGroup.generalLinearEquiv R _ (GeneralLinearGroup.toLin (toGL g)) =
+      toLin' g :=
+  LinearEquiv.toLinearMap_injective <| by
+    rw [toLin'_to_linearMap, LinearMap.GeneralLinearGroup.generalLinearEquiv_to_linearMap,
+      GeneralLinearGroup.coe_toLin, coe_GL_coe_matrix]
 
 /-- The isomorphism from `SL(n, R)` to the special linear group of `n → R` sends `A` to the map
 `v ↦ A *ᵥ v`. -/
@@ -106,12 +117,7 @@ variable {R : Type*} [CommRing R]
 conjugation by `diag(1, d)`. -/
 theorem toLin'_conjDiagonal (d : Rˣ) (g : SL(2, R)) :
     toLin' (conjDiagonal d g) = scaleSnd d * toLin' g * (scaleSnd d)⁻¹ := by
-  have h (g : SL(2, R)) : toLin' g =
-      LinearMap.GeneralLinearGroup.generalLinearEquiv R _ (GeneralLinearGroup.toLin (toGL g)) :=
-    LinearEquiv.toLinearMap_injective <| by
-      rw [toLin'_to_linearMap, LinearMap.GeneralLinearGroup.generalLinearEquiv_to_linearMap,
-        GeneralLinearGroup.coe_toLin, coe_GL_coe_matrix]
-  rw [h, h, toGL_conjDiagonal, scaleSnd]
+  rw [← generalLinearEquiv_toLin_toGL, ← generalLinearEquiv_toLin_toGL, toGL_conjDiagonal, scaleSnd]
   simp only [map_mul, map_inv]
 
 end Matrix.SpecialLinearGroup
