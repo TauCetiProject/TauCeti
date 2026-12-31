@@ -222,7 +222,7 @@ def extendChartCLM (x : G) :
       -- On the functions supported in a fixed compact set this is the closed graph theorem.
       refine (TestFunction.continuous_iff_continuous_comp f).2 fun K hK ↦ ?_
       let L := f ∘ₗ (TestFunction.ofSupportedInCLM ℂ hK).toLinearMap
-      refine ContMDiffMap.continuous_of_forall_continuous_apply (L.restrictScalars ℝ) fun y ↦ ?_
+      refine (L.restrictScalars ℝ).continuous_of_forall_continuous_contMDiffMap_apply fun y ↦ ?_
       by_cases hy : y ∈ (chartAt H x).source
       · have hL (ψ) : L ψ y = ψ (extChartAt I x y) := by
           simpa [L, f] using extendByZero_chartEquiv_symm_apply_of_mem I x

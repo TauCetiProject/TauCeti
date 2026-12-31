@@ -48,9 +48,9 @@ within-set derivatives. Analytic regularity is excluded.
   `C^r` map.
 * `ContMDiffMap.completeSpace_manifoldWeakWhitney`: the weak Whitney space of vector-valued `C^r`
   maps is complete.
-* `ContMDiffMap.continuous_of_forall_continuous_apply`: a linear map from a Fréchet space to this
-  space is continuous as soon as all point evaluations of its values are. This is the closed graph
-  theorem.
+* `LinearMap.continuous_of_forall_continuous_contMDiffMap_apply`: a linear map from a Fréchet
+  space to this space is continuous as soon as all point evaluations of its values are. This is the
+  closed graph theorem.
 
 ## References
 
@@ -186,10 +186,10 @@ theorem completeSpace_manifoldWeakWhitney [CompleteSpace F] {n : ℕ∞ω} [IsMa
 complete metrizable topological vector space, to the `C^n` functions on a `σ`-compact manifold with
 values in a Banach space, for finite or smooth regularity `n`. If `v ↦ L v x` is continuous for
 every point `x`, then `L` is continuous for the weak Whitney topology. -/
-theorem continuous_of_forall_continuous_apply [SigmaCompactSpace M] [CompleteSpace F] {n : ℕ∞ω}
-    [IsManifold I n M] [ENat.LEInfty n] {V : Type*} [AddCommGroup V] [Module 𝕜 V] [UniformSpace V]
-    [IsUniformAddGroup V] [CompleteSpace V] [(𝓝 (0 : V)).IsCountablyGenerated] [T0Space V]
-    [ContinuousSMul 𝕜 V] (L : V →ₗ[𝕜] C^n⟮I, M; 𝓘(𝕜, F), F⟯)
+theorem _root_.LinearMap.continuous_of_forall_continuous_contMDiffMap_apply
+    [SigmaCompactSpace M] [CompleteSpace F] {n : ℕ∞ω} [IsManifold I n M] [ENat.LEInfty n]
+    {V : Type*} [AddCommGroup V] [Module 𝕜 V] [UniformSpace V] [IsUniformAddGroup V]
+    [CompleteSpace V] [(𝓝 (0 : V)).IsCountablyGenerated] [T0Space V] [ContinuousSMul 𝕜 V] (L : V →ₗ[𝕜] C^n⟮I, M; 𝓘(𝕜, F), F⟯)
     (hL : ∀ x, Continuous fun v ↦ L v x) : Continuous L := by
   let _ : UniformSpace C^n⟮I, M; 𝓘(𝕜, F), F⟯ := IsTopologicalAddGroup.rightUniformSpace _
   have : IsUniformAddGroup C^n⟮I, M; 𝓘(𝕜, F), F⟯ := isUniformAddGroup_of_addCommGroup

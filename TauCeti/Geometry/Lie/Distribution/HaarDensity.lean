@@ -12,7 +12,6 @@ public import TauCeti.RepresentationTheory.GFinite
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Complete
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.ManifoldFamily
-import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.LocallyConvex.Basic
 import TauCeti.RepresentationTheory.Compact.HeckeAlgebra.Action
 
