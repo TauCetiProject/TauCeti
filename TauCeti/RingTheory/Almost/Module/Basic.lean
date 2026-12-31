@@ -61,6 +61,10 @@ All almost vanishing statements about almost modules, such as the almost acyclic
   `TauCeti.Almost.Module.acyclic_mapHomologicalComplex_toAlmost_iff`: a short complex or
   homological complex of `V`-modules becomes exact (or acyclic) in `Almost.Module S` iff its
   homology is almost zero.
+* `TauCeti.Almost.BasicSetup.isAlmostIso_homologyMap`: an almost epimorphism, an almost
+  isomorphism and an almost monomorphism in three consecutive degrees give an almost
+  isomorphism on homology. `TauCeti.Almost.BasicSetup.isAlmostIso_homologyMap_of_piMap`
+  applies this to coordinatewise comparisons of products.
 * `TauCeti.Almost.Module.isZero_of_ideal_eq_bot`: for the zero setup `(V, 0)` every almost module is
   zero.
 
@@ -195,6 +199,55 @@ theorem acyclic_mapHomologicalComplex_toAlmost_iff {ι : Type*} {c : ComplexShap
     (((toAlmost S).mapHomologicalComplex c).obj K).Acyclic ↔
       ∀ i : ι, S.IsAlmostZero (K.homology i) := by
   simp_rw [HomologicalComplex.acyclic_iff, exactAt_mapHomologicalComplex_toAlmost_iff]
+
+end Module
+
+namespace BasicSetup
+
+variable {S}
+
+/-- An almost epimorphism at the previous degree, an almost isomorphism at `i` and an
+almost monomorphism at the next degree induce an almost isomorphism on homology at `i`. -/
+theorem isAlmostIso_homologyMap {ι : Type*} {c : ComplexShape ι}
+    {K L : HomologicalComplex (ModuleCat.{u} V) c} (f : K ⟶ L) (i : ι)
+    (hprev : S.IsAlmostZero (L.X (c.prev i) ⧸ LinearMap.range (f.f (c.prev i)).hom))
+    (hi : S.IsAlmostIso (f.f i).hom)
+    (hnext : S.IsAlmostZero (LinearMap.ker (f.f (c.next i)).hom)) :
+    S.IsAlmostIso (HomologicalComplex.homologyMap f i).hom := by
+  let φ := (HomologicalComplex.shortComplexFunctor (ModuleCat.{u} V) c i).map f
+  let F := Module.toAlmost S
+  have : IsIso (ShortComplex.homologyMap (F.mapShortComplex.map φ)) :=
+    ShortComplex.isIso_homologyMap_of_epi_of_isIso_of_mono' (F.mapShortComplex.map φ)
+      ((Module.epi_toAlmost_map_iff S (f.f (c.prev i))).mpr hprev)
+      ((Module.isIso_toAlmost_map_iff S (f.f i)).mpr hi)
+      ((Module.mono_toAlmost_map_iff S (f.f (c.next i))).mpr hnext)
+  exact (Module.isIso_toAlmost_map_iff S _).mp
+    (IsIso.of_isIso_fac_left (ShortComplex.mapHomologyIso_hom_naturality φ F).symm)
+
+/-- A comparison of complexes that acts coordinatewise by almost isomorphisms in product
+presentations induces an almost isomorphism on homology. The index set can change with the
+degree, as for the products of sections on intersections in a Čech complex. -/
+theorem isAlmostIso_homologyMap_of_piMap {ι : Type*} {c : ComplexShape ι}
+    {K L : HomologicalComplex (ModuleCat.{u} V) c} (f : K ⟶ L) (i : ι)
+    {J : ι → Type u} {M N : ∀ j, J j → ModuleCat.{u} V}
+    (eK : ∀ j, ModuleCat.of V (∀ a, M j a) ≅ K.X j)
+    (eL : ∀ j, ModuleCat.of V (∀ a, N j a) ≅ L.X j)
+    (g : ∀ j a, M j a →ₗ[V] N j a)
+    (comm : ∀ j, (eK j).hom ≫ f.f j = ModuleCat.ofHom (LinearMap.piMap (g j)) ≫ (eL j).hom)
+    (hg : ∀ j a, S.IsAlmostIso (g j a)) :
+    S.IsAlmostIso (HomologicalComplex.homologyMap f i).hom := by
+  have h (j : ι) : S.IsAlmostIso (f.f j).hom := by
+    have : IsIso ((Module.toAlmost S).map (ModuleCat.ofHom (LinearMap.piMap (g j)))) :=
+      (Module.isIso_toAlmost_map_iff S _).mpr (isAlmostIso_piMap (hg j))
+    have w := congrArg (Module.toAlmost S).map (comm j)
+    rw [Functor.map_comp, Functor.map_comp] at w
+    exact (Module.isIso_toAlmost_map_iff S _).mp (IsIso.of_isIso_fac_left w)
+  exact isAlmostIso_homologyMap f i (isAlmostIso_iff.mp (h (c.prev i))).2 (h i)
+    (isAlmostIso_iff.mp (h (c.next i))).1
+
+end BasicSetup
+
+namespace Module
 
 /-- The inclusion `m ⊆ V` becomes an isomorphism of almost modules. -/
 instance isIso_toAlmost_map_subtype :
