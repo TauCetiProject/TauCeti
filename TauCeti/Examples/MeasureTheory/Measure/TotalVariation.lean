@@ -15,7 +15,7 @@ public import Mathlib.Probability.UniformOn
 /-!
 # Worked examples: event excess and total variation distance
 
-The *excess* of a measure `μ` over a measure `ν` is the largest event difference
+The *excess* of a measure `μ` over a measure `ν` is the supremum of the event differences
 `⨆ (A) (_ : MeasurableSet A), μ A - ν A`, truncated in `ℝ≥0∞`. These examples evaluate it, and
 Mathlib's total variation distance `etvDist`, in small cases, using the general results of
 `TauCeti.MeasureTheory.Measure.TotalVariation`:

@@ -24,8 +24,8 @@ variation of the signed measure `μ - ν` on the whole space. With this normaliz
 between two probability measures lies in `[0, 2]`: it is the signed-measure norm `‖μ - ν‖`, twice
 the distance `sup_A |μ A - ν A|` that some authors use instead.
 
-This file expresses `etvDist` through measurable events. It is the sum of the largest excess
-`μ A - ν A` and the largest excess `ν A - μ A`, so eventwise bounds
+This file expresses `etvDist` through measurable events. For finite measures it is the sum of the
+largest excess `μ A - ν A` and the largest excess `ν A - μ A`, so eventwise bounds
 
 ```text
 μ A ≤ ν A + c,    ν A ≤ μ A + d    (A measurable)
@@ -71,9 +71,9 @@ estimates into total-variation estimates.
   `MeasureTheory.tvDist_eq_measureReal_univ_add_sub_two_mul_measureReal_inf` is its real-valued form
   for finite measures, with twice the shared mass subtracted;
 * `MeasureTheory.etvDist_add_measure_univ_eq_two_mul_iSup_sub_add`: for any two measures,
-  `etvDist μ ν` plus the mass of `μ` is twice the largest excess of `μ` over `ν` plus the mass of
-  `ν`; `MeasureTheory.tvDist_eq_two_mul_iSup_measureReal_sub_add` is its real-valued form for finite
-  measures, with the difference of the masses as a correction;
+  `etvDist μ ν` plus the mass of `μ` is twice the supremum of the excesses of `μ` over `ν` plus the
+  mass of `ν`; `MeasureTheory.tvDist_eq_two_mul_iSup_measureReal_sub_add` is its real-valued form
+  for finite measures, with the difference of the masses as a correction;
 * `MeasureTheory.iSup_measure_sub_comm`, `MeasureTheory.etvDist_eq_two_mul_iSup_sub`: for finite
   measures of equal total mass, the two one-sided excesses agree and `etvDist μ ν` is twice either
   of them; `MeasureTheory.tvDist_eq_two_mul_iSup_measureReal_sub` and
@@ -197,7 +197,7 @@ theorem iSup_measure_sub_eq_iSup_measurableSet (μ ν : Measure α) :
         (toMeasurable ν A) (measurableSet_toMeasurable ν A)
 
 omit [IsFiniteMeasure μ] [IsFiniteMeasure ν] in
-/-- Bounding the largest excess `μ B - ν B` over measurable events `B` by `c` implies
+/-- Bounding the supremum of the excesses `μ B - ν B` over measurable events `B` by `c` implies
 `μ A ≤ ν A + c` for every set `A`, measurable or not. -/
 theorem measure_le_add_of_iSup_sub_le {c : ℝ≥0∞}
     (h : (⨆ (B : Set α) (_ : MeasurableSet B), μ B - ν B) ≤ c) (A : Set α) :
@@ -314,8 +314,9 @@ theorem etvDist_add_two_mul_measure_univ_inf (μ ν : Measure α) :
 
 omit [IsFiniteMeasure μ] [IsFiniteMeasure ν] in
 /-- For any two measures, the total variation distance plus the total mass of `μ` is twice the
-largest excess `μ A - ν A` over measurable events plus the total mass of `ν`. If one of the measures
-is infinite, both sides are `∞`. For equal finite masses see `etvDist_eq_two_mul_iSup_sub`. -/
+supremum of the excesses `μ A - ν A` over measurable events plus the total mass of `ν`. If one of
+the measures is infinite, both sides are `∞`. For equal finite masses see
+`etvDist_eq_two_mul_iSup_sub`. -/
 theorem etvDist_add_measure_univ_eq_two_mul_iSup_sub_add (μ ν : Measure α) :
     etvDist μ ν + μ univ =
       2 * (⨆ (A : Set α) (_ : MeasurableSet A), μ A - ν A) + ν univ := by
