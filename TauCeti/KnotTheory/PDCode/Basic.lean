@@ -261,7 +261,7 @@ theorem oppositeCrossingSlot_ne (slot : Fin 4) :
   fin_cases slot <;> decide
 
 /-- Reading a crossing clockwise commutes with passing to the opposite slot. -/
-theorem neg_oppositeCrossingSlot (slot : Fin 4) :
+@[simp] theorem neg_oppositeCrossingSlot (slot : Fin 4) :
     -TauCeti.PDCode.oppositeCrossingSlot slot = TauCeti.PDCode.oppositeCrossingSlot (-slot) := by
   rw [TauCeti.PDCode.oppositeCrossingSlot_apply, TauCeti.PDCode.oppositeCrossingSlot_apply]
   revert slot

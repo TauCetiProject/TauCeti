@@ -300,9 +300,7 @@ def reflectPlane (D : OrientedPDCode n) : OrientedPDCode n where
   toPDCode := D.toPDCode.reflectPlane
   orientation := D.orientation
   orientation_edgePair := D.orientation_edgePair
-  orientation_oppositeCrossingSlot i slot := by
-    simp only [PDCode.reflectPlane_halfEdge_apply, Fin.neg_oppositeCrossingSlot]
-    exact D.orientation_oppositeCrossingSlot i (-slot)
+  orientation_oppositeCrossingSlot := by simp
   crossinglessComponents := D.crossinglessComponents
   card_crossinglessComponents := D.card_crossinglessComponents
 

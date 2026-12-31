@@ -70,15 +70,19 @@ is not proved here.
   components.
 * `TauCeti.OrientedPDCode.reidemeisterEquiv_of_crossingSlot_rotations`: reading each
   crossing from a chosen slot gives a Reidemeister equivalent code.
-* `TauCeti.OrientedPDCode.not_reidemeisterEquiv_rightHandedTrefoilPDCode_unknot` and
-  `TauCeti.OrientedPDCode.not_reidemeisterEquiv_rightHandedTrefoilPDCode_mirror`: the right-handed
-  trefoil is neither Reidemeister equivalent to the unknot nor to its mirror image.
+* `TauCeti.OrientedPDCode.not_reidemeisterEquiv_rightHandedTrefoilPDCode_unknot`: the
+  right-handed trefoil is not Reidemeister equivalent to the unknot.
 * `TauCeti.OrientedPDCode`'s
   `not_reidemeisterEquiv_rightHandedTrefoilPDCode_of_jonesPolynomial_eq_invert`: no diagram whose
-  Jones polynomial is the inverted trefoil polynomial is equivalent to the right-handed trefoil;
-  the two statements below are its specializations.
-* `TauCeti.OrientedPDCode.not_reidemeisterEquiv_rightHandedTrefoilPDCode_reflectPlane`: nor to the
-  reflection of the plane of its diagram.
+  Jones polynomial is the inverted trefoil polynomial is Reidemeister equivalent to the
+  right-handed trefoil. Its specializations are
+  `not_reidemeisterEquiv_rightHandedTrefoilPDCode_mirror` and
+  `not_reidemeisterEquiv_rightHandedTrefoilPDCode_reflectPlane`.
+* `TauCeti.OrientedPDCode.not_reidemeisterEquiv_rightHandedTrefoilPDCode_mirror`: the right-handed
+  trefoil is not Reidemeister equivalent to its mirror image.
+* `TauCeti.OrientedPDCode.not_reidemeisterEquiv_rightHandedTrefoilPDCode_reflectPlane`: the
+  right-handed trefoil is not Reidemeister equivalent to the reflection of the plane of its
+  diagram.
 
 ## References
 
@@ -377,10 +381,10 @@ theorem not_reidemeisterEquiv_rightHandedTrefoilPDCode_unknot (o : Bool) :
   simp [← T_zero] at h0
 
 /-- **The inverted trefoil polynomial obstructs equivalence with the right-handed trefoil**: no
-chain of Reidemeister moves turns the right-handed trefoil into any diagram whose Jones polynomial
-is `t⁻¹ + t⁻³ - t⁻⁴`, because the coefficient of `t²` already separates that series from
-`t + t³ - t⁴`. Both the chirality and the plane-reflection statements below are this one
-specialized along the respective Jones inversion lemma. -/
+chain of Reidemeister moves turns the right-handed trefoil, whose Jones polynomial is
+`t + t³ - t⁴`, into any diagram whose Jones polynomial is `t⁻¹ + t⁻³ - t⁻⁴`. The chirality and
+plane-reflection statements below are its specializations along the respective Jones inversion
+lemmas. -/
 theorem not_reidemeisterEquiv_rightHandedTrefoilPDCode_of_jonesPolynomial_eq_invert
     {D : OrientedPDCode n}
     (hD : D.jonesPolynomial = invert rightHandedTrefoilPDCode.jonesPolynomial) :
