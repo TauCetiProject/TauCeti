@@ -24,6 +24,8 @@ finite sets of coordinates gives a basis of the product uniformity.
   right-uniform (additive) group with the discrete topology has the discrete uniformity. Stated
   as a theorem, not an instance: together with Mathlib's `DiscreteUniformity → DiscreteTopology`
   instance it would form a resolution cycle.
+* `DiscreteTopology.exists_discreteUniformity` : a discrete topology is the topology of a discrete
+  uniformity.
 * `Pi.hasBasis_uniformity_of_discreteUniformity` : on a product of spaces with the discrete
   uniformity, the relations "agree on a finite set of coordinates" form a basis of the
   uniformity.
@@ -48,6 +50,14 @@ theorem IsRightUniformGroup.discreteUniformity {G : Type*} [Group G] [UniformSpa
   rw [discreteUniformity_iff_eq_principal_setRelId, uniformity_eq_comap_nhds_one G, nhds_discrete,
     comap_pure]
   simp [SetRel.id, Set.ext_iff, div_eq_one, eq_comm]
+
+/-- A discrete topology is the topology of a discrete uniformity. Destructuring this with `rfl`
+gives a discrete space the discrete uniformity without a second topology on it. -/
+theorem DiscreteTopology.exists_discreteUniformity (X : Type*) [t : TopologicalSpace X]
+    [DiscreteTopology X] :
+    ∃ u : UniformSpace X, u.toTopologicalSpace = t ∧ @DiscreteUniformity X u :=
+  ⟨⊥, UniformSpace.toTopologicalSpace_bot.trans DiscreteTopology.eq_bot.symm,
+    @DiscreteUniformity.mk X ⊥ rfl⟩
 
 /-- On a product of spaces with the discrete uniformity, the relations "agree on the finite set
 `S` of coordinates" form a basis of the product uniformity. -/

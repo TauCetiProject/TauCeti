@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Analysis.Normed.Algebra.Spectrum
 public import TauCeti.Dynamics.Entropy.Language
-public import TauCeti.Dynamics.SymbolicDynamics.FiniteType
+public import TauCeti.Dynamics.SymbolicDynamics.FiniteType.Shift
+import Mathlib.Dynamics.TopologicalEntropy.Semiconj
 import TauCeti.Analysis.Asymptotics.ExpGrowth
 import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Growth
 
@@ -41,6 +42,7 @@ comparisons are in `TauCeti.Dynamics.SymbolicDynamics.FiniteType`.
 * `TauCeti.log_spectralRadius_le_coverEntropy_shift_of_card_sftAdmissibleWords_le`: the lower
   bound `log ρ` for any set whose words bound the admissible words up to a shift and a factor.
 * `TauCeti.coverEntropy_shift_sftOneSided`: the entropy formula, for every relation `A`.
+* `TauCeti.coverEntropy_sftShift`: the same formula for the shift as a map of the subshift.
 * `TauCeti.coverEntropyInf_shift_sftOneSided`: the same formula for the `liminf` entropy.
 
 ## References
@@ -118,6 +120,14 @@ theorem coverEntropy_shift_sftOneSided [UniformSpace α] [DiscreteUniformity α]
   rw [coverEntropy_shift_nat_eq_expGrowthSup, ← expGrowthSup_comp_add L 1,
     ← Matrix.expGrowthSup_sum_pow_mulVec_eq (sftTransitionMatrix_nonneg A)]
   exact expGrowthSup_monotone hLN
+
+omit [DecidableEq α] in
+/-- For a finite discrete alphabet and any relation `A`, the shift of the one-sided subshift of
+finite type, as a map of the subshift, has topological entropy `log (spectralRadius ℝ M)` for the
+`0`-`1` transition matrix `M` of `A`. -/
+theorem coverEntropy_sftShift [UniformSpace α] [DiscreteUniformity α] (A : α → α → Bool) :
+    coverEntropy (sftShift A) univ = ENNReal.log (spectralRadius ℝ (sftTransitionMatrix ℝ A)) := by
+  rw [sftShift_eq_restrict, coverEntropy_restrict, coverEntropy_shift_sftOneSided]
 
 omit [DecidableEq α] in
 /-- The `liminf` topological entropy of a subshift of finite type is also
