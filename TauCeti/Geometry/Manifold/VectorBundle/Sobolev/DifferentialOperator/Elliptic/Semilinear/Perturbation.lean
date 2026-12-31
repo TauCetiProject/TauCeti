@@ -93,14 +93,25 @@ variable {ι κ : Type*} [Fintype ι] [Fintype κ]
   {r s t : ℝ} {N : Type*} [NormedAddCommGroup N] [NormedSpace ℝ N] [FiniteDimensional ℝ N]
   (T : N →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, W⟯)
 
+/-- The target order `t` is at most the source order `r`. -/
+private theorem le_of_add_natCast_eq (h : t + (m + 1 : ℕ) = r) : t ≤ r :=
+  (le_add_of_nonneg_right (Nat.cast_nonneg _)).trans_eq h
+
 variable (hL) in
 /-- The map `(u, g) ↦ L u - Q (u, u) + T g` from `H^r(V) × N` to `H^t(W)`. -/
 private def quadraticMap (hr : finrank ℝ (CoordinateSpace n) < 2 * r) (h : t + (m + 1 : ℕ) = r)
     (p : A.sobolevSpace r × N) : B.sobolevSpace t :=
   A.sobolevDifferentialOperatorCLM B hL h.le p.1 -
-    B.inclusion (by push_cast at h; linarith [m.cast_nonneg (α := ℝ)])
+    B.inclusion (le_of_add_natCast_eq h)
       (A.sobolevBilinOfFinrankLtTwoMulL A B Q hr p.1 p.1) +
     LinearMap.toContinuousLinearMap (B.ofContMDiffSection t ∘ₗ T) p.2
+
+/-- The value of the map at a smooth section is `L u - Q (u, u) + T g`. -/
+private theorem quadraticMap_ofContMDiffSection (hr : finrank ℝ (CoordinateSpace n) < 2 * r)
+    (h : t + (m + 1 : ℕ) = r) (g : N) :
+    quadraticMap hL Q A B T hr h (A.ofContMDiffSection r u, g) =
+      B.ofContMDiffSection t (L u - (Q.clmApply u).clmApply u + T g) := by
+  simp [quadraticMap]
 
 private theorem contDiff_quadraticMap (hr : finrank ℝ (CoordinateSpace n) < 2 * r)
     (h : t + (m + 1 : ℕ) = r) : ContDiff ℝ ∞ (quadraticMap hL Q A B T hr h) := by
@@ -113,13 +124,15 @@ private theorem contDiff_quadraticMap (hr : finrank ℝ (CoordinateSpace n) < 2 
 
 /-- The realization of the linearization at a smooth section between Sobolev spaces. -/
 private theorem sobolevDifferentialOperatorCLM_quadraticLinearization
-    (hr : finrank ℝ (CoordinateSpace n) < 2 * r) (h : t + (m + 1 : ℕ) = r) (hle : t ≤ r)
+    (hr : finrank ℝ (CoordinateSpace n) < 2 * r) (h : t + (m + 1 : ℕ) = r)
     (v : A.sobolevSpace r) :
     A.sobolevDifferentialOperatorCLM B
         (quadraticLinearization_mem_differentialOperators Q u hL) h.le v =
       A.sobolevDifferentialOperatorCLM B hL h.le v -
-        B.inclusion hle (A.sobolevBilinOfFinrankLtTwoMulL A B Q hr (A.ofContMDiffSection r u) v +
-          A.sobolevBilinOfFinrankLtTwoMulL A B Q hr v (A.ofContMDiffSection r u)) := by
+        B.inclusion (le_of_add_natCast_eq h)
+          (A.sobolevBilinOfFinrankLtTwoMulL A B Q hr (A.ofContMDiffSection r u) v +
+            A.sobolevBilinOfFinrankLtTwoMulL A B Q hr v (A.ofContMDiffSection r u)) := by
+  have hle := le_of_add_natCast_eq h
   let q := A.sobolevBilinOfFinrankLtTwoMulL A B Q hr
   let w := A.ofContMDiffSection r u
   refine congrFun ((A.denseRange_ofContMDiffSection r).equalizer
@@ -135,7 +148,7 @@ private theorem fderiv_quadraticMap (hr : finrank ℝ (CoordinateSpace n) < 2 * 
       (A.sobolevDifferentialOperatorCLM B
         (quadraticLinearization_mem_differentialOperators Q u hL) h.le).coprod
         (LinearMap.toContinuousLinearMap (B.ofContMDiffSection t ∘ₗ T)) := by
-  have hle : t ≤ r := by push_cast at h; linarith [m.cast_nonneg (α := ℝ)]
+  have hle := le_of_add_natCast_eq h
   let q := A.sobolevBilinOfFinrankLtTwoMulL A B Q hr
   let w := A.ofContMDiffSection r u
   have hq : HasFDerivAt (fun p : A.sobolevSpace r × N ↦ q p.1 p.1)
@@ -149,7 +162,7 @@ private theorem fderiv_quadraticMap (hr : finrank ℝ (CoordinateSpace n) < 2 * 
   refine hd.fderiv.trans (ContinuousLinearMap.ext fun p ↦ ?_)
   simp only [add_apply, sub_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_fst',
     ContinuousLinearMap.coe_snd', ContinuousLinearMap.flip_apply, ContinuousLinearMap.coprod_apply]
-  rw [sobolevDifferentialOperatorCLM_quadraticLinearization (hL := hL) Q u A B hr h hle,
+  rw [sobolevDifferentialOperatorCLM_quadraticLinearization (hL := hL) Q u A B hr h,
     add_comm (q p.1 w)]
 
 /-- The solutions `(u, 0)` in `H^r × N` with smooth right-hand side are smooth. -/
@@ -158,7 +171,7 @@ private theorem exists_ofContMDiffSection_eq_of_quadraticMap_eq
     (h : t + (m + 1 : ℕ) = r) {u : A.sobolevSpace r} {f : Cₛ^∞⟮I₀; G, W⟯}
     (hu : quadraticMap hL Q A B T hr h (u, 0) = B.ofContMDiffSection t f) :
     ∃ v, A.ofContMDiffSection r v = u ∧ L v = (Q.clmApply v).clmApply v + f := by
-  have hle : t ≤ r := by push_cast at h; linarith [m.cast_nonneg (α := ℝ)]
+  have hle := le_of_add_natCast_eq h
   have hid : -LinearMap.id ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯
       Cₛ^∞⟮I₀; G, W⟯ Cₛ^∞⟮I₀; G, W⟯ 0 :=
     neg_mem (LinearMap.id.restrictScalars_mem_differentialOperators_zero (R := ℝ))
@@ -177,9 +190,8 @@ private theorem exists_ofContMDiffSection_eq_of_quadraticMap_eq
     SquareChartPartition.toDistribution_sobolevDifferentialOperatorCLM,
     SquareChartPartition.toDistribution_ofContMDiffSection] at hd
   obtain ⟨v, rfl⟩ := hLe.exists_ofContMDiffSection_eq_of_add_bilin A B Q m.succ_pos hr hd
-  refine ⟨v, rfl, B.ofContMDiffSection_injective t ?_⟩
-  rw [map_add, ← hu]
-  simp [quadraticMap]
+  rw [quadraticMap_ofContMDiffSection, map_zero, add_zero] at hu
+  exact ⟨v, rfl, sub_eq_iff_eq_add'.1 (B.ofContMDiffSection_injective t hu)⟩
 
 /-- The linearization on smooth sections and `T` span if the derivative on Sobolev spaces is
 onto. -/
@@ -273,9 +285,8 @@ theorem exists_isNowhereDense_forall_range_quadraticLinearization_sup_eq_top
     ContMDiffSection.ext fun x ↦ by rw [hu]; simp
   have hsurj := hc hcZ (A.ofContMDiffSection r u, 0)
     ⟨subset_closure ⟨_, by simpa using huC, by simp⟩, rfl⟩ (by
-      have hu' := congrArg (B.ofContMDiffSection (r - (m + 1 : ℕ))) hu
-      simp only [map_add, map_sum, map_smul, map_neg, hqv, smul_neg, Finset.sum_neg_distrib] at hu'
-      simp [quadraticMap, hu'])
+      rw [quadraticMap_ofContMDiffSection, hu]
+      simp [hqv])
   rw [fderiv_quadraticMap] at hsurj
   exact hT₀ ▸ range_sup_eq_top_of_surjective Q u A B T₀ hLe ht hsurj
 
