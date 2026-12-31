@@ -51,8 +51,8 @@ theorem iterate_cartierLiftOneForm_sub (P : Derivation k B B) {p : ℕ} [Fact p.
     rw [P.iterate_apply_mul_of_apply_eq_zero ha, ← mul_sub, hc, mul_neg, mul_pow]
 
 /-- **Katz's local Cartier-lifting identity on `1`-forms (`b = 1`)**: for derivations `P, Q`
-agreeing on `R` (as do their `p`-th powers) with `Q` killing the coordinates `x i` whose
-differentials form the basis `b`,
+satisfying the Kähler lift condition for relative Lie derivatives, agreeing on `R` (as do their
+`p`-th powers), and with `Q` killing the coordinates `x i` whose differentials form the basis `b`,
 `∑_{k + ℓ = p - 1} L_P^k ι_{P - Q} L_Q^ℓ (ℱ(ω)) - ι_{P^p - Q^p}(ℱ(ω)) + ℱ(ι_{P - Q}(ω)) = 0`
 in `ExteriorAlgebra B Ω[B⁄R]` ([Kat72, Proposition 3.5.0, Calculation 3.5.5]). -/
 theorem sum_antidiagonal_deRhamLieDeriv_contractLeft_cartierLift_ι {k R B σ : Type*}
@@ -83,22 +83,18 @@ theorem sum_antidiagonal_deRhamLieDeriv_contractLeft_cartierLift_ι {k R B σ : 
   have hpow : ∀ n (s : B),
       (P.deRhamLieDeriv hP ^ n) (algebraMap B (ExteriorAlgebra B Ω[B⁄R]) s) =
         algebraMap B (ExteriorAlgebra B Ω[B⁄R]) (P^[n] s) := by
-    intro n
-    induction n with
-    | zero => intro s; rfl
-    | succ n ih =>
-      intro s
-      rw [pow_succ', mul_apply_eq_comp, ih, deRhamLieDeriv_algebraMap,
-        Function.iterate_succ_apply']
+    intro n s
+    rw [pow_apply_eq_iterate]
+    exact (Function.Semiconj.iterate_right
+      (fun s ↦ (P.deRhamLieDeriv_algebraMap hP s).symm) n s).symm
   have hu : ∀ i, (subRelative P Q hPQ).liftKaehlerDifferential (b i) = P (x i) := fun i ↦ by
     rw [hb i, Derivation.liftKaehlerDifferential_comp_D, subRelative_apply, hx i, sub_zero]
   have hv : ∀ i, (subRelative (P.pPow p) (Q.pPow p) hPQp).liftKaehlerDifferential (b i) =
       P^[p] (x i) := fun i ↦ by
-    rw [hb i, Derivation.liftKaehlerDifferential_comp_D, subRelative_apply, pPow_apply, pPow_apply]
-    obtain ⟨m, hm⟩ := Nat.exists_eq_add_one_of_ne_zero (Fact.out : p.Prime).ne_zero
-    rw [hm, Function.iterate_succ_apply Q, hx i, iterate_map_zero, sub_zero]
-  rw [hsum, cartierLift_ι, CliffordAlgebra.contractLeft_ι, CliffordAlgebra.contractLeft_ι,
-    CliffordAlgebra.contractLeft_ι, hpow, cartierLift_algebraMap, ← map_sub, ← map_add,
-    P.iterate_cartierLiftOneForm_sub hu hv ω, neg_add_cancel, map_zero]
+    rw [hb i, Derivation.liftKaehlerDifferential_comp_D, subRelative_apply,
+      Q.pPow_apply_eq_zero_of_apply_eq_zero p (hx i), sub_zero, pPow_apply]
+  rw [hsum]
+  simp only [cartierLift_ι, CliffordAlgebra.contractLeft_ι, hpow, cartierLift_algebraMap]
+  rw [← map_sub, ← map_add, P.iterate_cartierLiftOneForm_sub hu hv ω, neg_add_cancel, map_zero]
 
 end Derivation

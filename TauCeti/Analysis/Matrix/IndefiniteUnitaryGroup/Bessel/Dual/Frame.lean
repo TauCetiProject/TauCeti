@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.GramSection.
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Inclusion
 public import TauCeti.MeasureTheory.Measure.HermitianMatrix.Lebesgue
 public import TauCeti.MeasureTheory.Measure.Lebesgue.Matrix
+import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Dual.Columns
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Inclusion
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Haar.Polar
@@ -420,7 +421,7 @@ theorem lintegral_frame_mul_add_mul_eq_lintegral_besselDualFrameOfGram (k : κ)
   have hS₁ := hS 1
   simp only [conjTranspose_one, Matrix.one_mul, Matrix.mul_one] at hS₁
   rw [lintegral_eq_enorm_det_pow_mul_enorm_det_pow_mul_lintegral_comp_matrix_mul_mul
-    (P := 1) (by simp) hZ]
+    (P := 1) (by simp) hZ, Complex.finrank_real_complex]
   simp only [Matrix.one_mul, det_one, eNorm_one, one_pow, one_mul, ← Matrix.mul_assoc,
     ← Matrix.add_mul]
   have hscal : ‖Z.det‖ₑ ^ (2 * Fintype.card (Fin r ⊕ κ)) * ‖Z⁻¹.det‖ₑ ^ (2 * (r + 1)) =

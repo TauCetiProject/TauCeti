@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
+public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.InducedMetric
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.LocalIsometry
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Signature
 
 import TauCeti.Geometry.Manifold.IsManifold.Basic
-import TauCeti.Geometry.Manifold.Riemannian.Pullback.Basic
 
 /-!
 # Pulling back nondegenerate metrics
@@ -22,8 +22,10 @@ instance a local diffeomorphism. The pullback
 is a symmetric nondegenerate metric of class `C^k` on `M`, with the signature of `g` at the image
 point. For smooth `g` and `f` it is the metric for which `f` is a local isometry.
 
-An indefinite metric does not pull back to a nondegenerate metric along an immersion in general,
-which is why the differential is assumed invertible here; the pullback of a Riemannian metric along
+It is the case of an invertible differential of the metric
+`TauCeti.Manifold.ContMDiffNondegenerateMetric.inducedMetric` induced by a map whose induced forms
+are nondegenerate. An indefinite metric does not pull back to a nondegenerate metric along an
+immersion in general. The pullback of a Riemannian metric along
 an immersion is `Bundle.ContMDiffRiemannianMetric.pullback`.
 
 ## Main definitions and results
@@ -41,8 +43,6 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 
 * B. O'Neill, *Semi-Riemannian Geometry with Applications to Relativity*, Academic Press, 1983,
   Chapter 3.
-* `TauCeti.Geometry.Manifold.Riemannian.Pullback.Basic`: the pullback of a Riemannian metric, whose
-  smoothness statement for bilinear forms is used here.
 -/
 
 public section
@@ -65,30 +65,16 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 with invertible differentials: at `x` it pairs `v` and `w` as `g` pairs `df_x v` and `df_x w`. -/
 def pullback (g : ContMDiffNondegenerateMetric (I := J) (M := N) k)
     (hf : ContMDiff I J (k + 1) f) (hdf : ∀ x, (mfderiv I J f x).IsInvertible) :
-    ContMDiffNondegenerateMetric (I := I) (M := M) k where
-  toContMDiffSection :=
-    ⟨fun x ↦ (ContinuousLinearMap.precomp ℝ (mfderiv I J f x)).comp
-      ((g (f x)).comp (mfderiv I J f x)),
-      fun x ↦ contMDiffAt_bilinearForm_pullback (g.contMDiff (f x)) (hf x)⟩
-  -- The section above coerces to the family of pulled-back forms by definition, so the fibrewise
-  -- laws are proved for that family and then supplied with `exact`.
-  symm x := by
-    have key : ((ContinuousLinearMap.precomp ℝ (mfderiv I J f x)).comp
-        ((g (f x)).comp (mfderiv I J f x))).toBilinForm.IsSymm :=
-      ⟨fun v w ↦ g.apply_comm (f x) _ _⟩
-    exact key
-  nondegenerate x := by
-    -- The pulled-back form is the congruence of the target form by the inverse differential.
-    have key : ((ContinuousLinearMap.precomp ℝ (mfderiv I J f x)).comp
-        ((g (f x)).comp (mfderiv I J f x))).toBilinForm.Nondegenerate := by
-      obtain ⟨D, hD⟩ := hdf x
-      convert (g.nondegenerate (f x)).congr D.symm.toLinearEquiv using 1
-      ext v w
-      simp only [← hD, ContinuousLinearMap.toBilinForm_apply, ContinuousLinearMap.comp_apply,
-        ContinuousLinearMap.precomp_apply, ContinuousLinearEquiv.coe_coe,
-        LinearMap.BilinForm.congr_apply, ContinuousLinearEquiv.toLinearEquiv_symm,
-        LinearEquiv.symm_symm, ContinuousLinearEquiv.coe_toLinearEquiv]
-    exact key
+    ContMDiffNondegenerateMetric (I := I) (M := M) k :=
+  g.inducedMetric I f hf le_rfl le_rfl fun x ↦ by
+    -- The induced form is the congruence of the target form by the inverse differential.
+    obtain ⟨D, hD⟩ := hdf x
+    convert (g.nondegenerate (f x)).congr D.symm.toLinearEquiv using 1
+    ext v w
+    simp only [inducedForm_apply, ← hD, ContinuousLinearMap.toBilinForm_apply,
+      ContinuousLinearEquiv.coe_coe, LinearMap.BilinForm.congr_apply,
+      ContinuousLinearEquiv.toLinearEquiv_symm, LinearEquiv.symm_symm,
+      ContinuousLinearEquiv.coe_toLinearEquiv]
 
 variable (g : ContMDiffNondegenerateMetric (I := J) (M := N) k)
   (hf : ContMDiff I J (k + 1) f) (hdf : ∀ x, (mfderiv I J f x).IsInvertible)
@@ -97,8 +83,8 @@ variable (g : ContMDiffNondegenerateMetric (I := J) (M := N) k)
 differential. -/
 @[simp]
 theorem pullback_apply (x : M) (v w : TangentSpace I x) :
-    g.pullback hf hdf x v w = g (f x) (mfderiv I J f x v) (mfderiv I J f x w) :=
-  (rfl)
+    g.pullback hf hdf x v w = g (f x) (mfderiv I J f x v) (mfderiv I J f x w) := by
+  rw [pullback, inducedMetric_eq_inducedFormL, inducedFormL_apply]
 
 /-- Pulling back along the identity does nothing. -/
 @[simp]
@@ -142,6 +128,6 @@ theorem isLocalIsometry_pullback (g : ContMDiffNondegenerateMetric (I := J) (M :
 theorem IsLocalIsometry.eq_pullback {g : ContMDiffNondegenerateMetric (I := I) (M := M)}
     {g' : ContMDiffNondegenerateMetric (I := J) (M := N)} (h : g.IsLocalIsometry g' f) :
     g = g'.pullback (h.contMDiff.of_le (by simp)) h.isInvertible_mfderiv :=
-  ext fun x v w ↦ (h.apply_mfderiv x v w).symm
+  ext fun x v w ↦ (h.apply_mfderiv x v w).symm.trans (pullback_apply ..).symm
 
 end TauCeti.Manifold.ContMDiffNondegenerateMetric

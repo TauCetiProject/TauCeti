@@ -61,6 +61,6 @@ theorem dense_preimage_smoothLocus_pullback_fst {X S : Scheme.{u}} (f : X ⟶ S)
     (k := S.residueField (x (IsLocalRing.closedPoint K))) (f.fiberToSpecResidueField _)
   rw [← f.preimage_fiberι_smoothLocus] at hd
   rw [← hp, Scheme.Hom.comp_preimage]
-  exact Scheme.dense_preimage_of_isPullback_of_universallyOpen H hd
+  exact H.dense_preimage_of_universallyOpen hd
 
 end AlgebraicGeometry.Scheme.Hom

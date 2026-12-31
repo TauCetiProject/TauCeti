@@ -52,6 +52,12 @@ finite group `GL_ι(R ⧸ (b c))`, so it has finite index in `GL_ι(R)`, and it 
 
 * `HeckeRing.GLn.mem_integralGL_iff`: `g ∈ GL_ι(R)` exactly when `g` is the image of an integral
   matrix with unit determinant.
+* `HeckeRing.GLn.permutationGL_mem_integralGL`, `HeckeRing.GLn.diagonal_unitsMap_mem_integralGL`
+  and `HeckeRing.GLn.transvectionUnit_algebraMap_mem_integralGL`: the permutation matrices, the
+  diagonal matrices with entries in `Rˣ` and the transvections over `R` lie in `GL_ι(R)`.
+* `HeckeRing.GLn.map_det_integralGL`: `det GL_ι(R) = Rˣ` for nonempty `ι`, so that a character
+  `μ ∘ det` is trivial on `GL_ι(R)` exactly when `μ` is trivial on `Rˣ`
+  (`HeckeRing.GLn.integralGL_le_ker_comp_det_iff`).
 * `HeckeRing.GLn.transpose_inv_mul_transpose_mem_integralGL_iff`: transposition swaps left and
   right cosets of `GL_ι(R)`, `gᵀ GL_ι(R) = hᵀ GL_ι(R)` exactly when `GL_ι(R) g = GL_ι(R) h`.
 * `HeckeRing.GLn.inv_mul_map_mul_mem_integralGL_of_map_eq`: a conjugate `g⁻¹ γ g` of
@@ -101,6 +107,22 @@ theorem mem_integralGL_iff {g : GL ι K} :
     exact ⟨k, isUnits_det_units k, rfl⟩
   · rintro ⟨A, hA, hAg⟩
     exact ⟨GeneralLinearGroup.mk'' A hA, Units.ext hAg⟩
+
+/-- The permutation matrices lie in `GL_ι(R)`. -/
+theorem permutationGL_mem_integralGL (σ : Equiv.Perm ι) :
+    TauCeti.permutationGL (k := K) σ ∈ integralGL R K ι :=
+  ⟨TauCeti.permutationGL σ, TauCeti.map_permutationGL _ σ⟩
+
+/-- The diagonal matrices with entries in `Rˣ` lie in `GL_ι(R)`. -/
+theorem diagonal_unitsMap_mem_integralGL (u : ι → Rˣ) :
+    GeneralLinearGroup.diagonal (fun i ↦ Units.map (algebraMap R K : R →* K) (u i)) ∈
+      integralGL R K ι :=
+  ⟨GeneralLinearGroup.diagonal u, TauCeti.map_diagGL _ u⟩
+
+/-- The transvections `x_{ij}(c)` with `c ∈ R` lie in `GL_ι(R)`. -/
+theorem transvectionUnit_algebraMap_mem_integralGL {i j : ι} (hij : i ≠ j) (c : R) :
+    TauCeti.transvectionUnit hij (algebraMap R K c) ∈ integralGL R K ι :=
+  ⟨TauCeti.transvectionUnit hij c, TauCeti.map_transvectionUnit _ hij c⟩
 
 /-- Inverse transpose preserves `GL_ι(R)`. Not tagged `@[simp]` because `integralGL` is an `abbrev`
 for `MonoidHom.range`, so `MonoidHom.mem_range` already simplifies the left-hand side (`simpNF`). -/
@@ -162,6 +184,24 @@ theorem mem_integralGL_of_map_eq (hinj : Function.Injective (algebraMap R K)) {g
     rw [RingHom.map_det, RingHom.mapMatrix_apply, hA, hdet]
   rw [hinj h]
   exact u.isUnit
+
+/-- **`det GL_ι(R) = Rˣ`** for nonempty `ι`: the determinants of the integral points are the images
+of the units of `R`. -/
+theorem map_det_integralGL [Nonempty ι] :
+    (integralGL R K ι).map GeneralLinearGroup.det =
+      (Units.map (algebraMap R K : R →* K)).range := by
+  have h : (GeneralLinearGroup.det (n := ι)).comp (GeneralLinearGroup.map (algebraMap R K)) =
+      (Units.map (algebraMap R K : R →* K)).comp GeneralLinearGroup.det :=
+    MonoidHom.ext fun g ↦ GeneralLinearGroup.map_det _ g
+  rw [integralGL, ← MonoidHom.range_comp, h, MonoidHom.range_comp,
+    MonoidHom.range_eq_top.2 GeneralLinearGroup.det_surjective, ← MonoidHom.range_eq_map]
+
+/-- For nonempty `ι`, a homomorphism `μ` on `Kˣ` composed with the determinant is trivial on
+`GL_ι(R)` exactly when `μ` is trivial on the units of `R`. -/
+theorem integralGL_le_ker_comp_det_iff [Nonempty ι] {M : Type*} [MulOneClass M] {μ : Kˣ →* M} :
+    integralGL R K ι ≤ (μ.comp GeneralLinearGroup.det).ker ↔
+      (Units.map (algebraMap R K : R →* K)).range ≤ μ.ker := by
+  rw [← map_det_integralGL (ι := ι), Subgroup.map_le_iff_le_comap, MonoidHom.comap_ker]
 
 /-- The determinant of an element of `GL_ι(R)` is the image of a unit of `R`. -/
 theorem exists_det_eq_algebraMap_of_mem_integralGL {g : GL ι K} (hg : g ∈ integralGL R K ι) :

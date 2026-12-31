@@ -16,7 +16,9 @@ import TauCeti.LinearAlgebra.Eigenspace.Decomposition
 import TauCeti.LinearAlgebra.End.Invariant
 import TauCeti.LinearAlgebra.End.MonodromyFiltration.Primitive
 import TauCeti.LinearAlgebra.End.MonodromyFiltration.Sl2
+import TauCeti.LinearAlgebra.LinearMap.Range
 import TauCeti.LinearAlgebra.Prod
+import TauCeti.LinearAlgebra.TensorProduct.Subquotient
 import TauCeti.NumberTheory.WeilNumber.Power
 import TauCeti.NumberTheory.WeilNumber.Twist
 
@@ -82,6 +84,10 @@ the weight parts of `φ` to be such a grading.
   pure graded pieces is the filtration by the weights of the generalized eigenspaces.
 * `TauCeti.isGradedPure_conj_iff`: purity on the graded pieces is invariant under conjugation by a
   linear equivalence carrying the filtration along.
+* `TauCeti.IsGradedPure.comap`, `TauCeti.IsGradedPure.map`: purity on the graded pieces of the
+  preimage and of the image of a filtration under an equivariant map.
+* `TauCeti.isGradedPure_baseChange_iff`: purity on the graded pieces is preserved and reflected by
+  extension of the coefficient field.
 * `TauCeti.isGradedPure_prodMap_iff`: a product of endomorphisms is pure on the graded pieces of
   the product filtration exactly when both factors are.
 * `TauCeti.IsGradedPure.tensorProduct`, `TauCeti.IsGradedPure.dualMap`: graded purity of tensor
@@ -91,6 +97,9 @@ the weight parts of `φ` to be such a grading.
 * `TauCeti.isGradedPure_biSup_le`: an endomorphism pure of weight `k` on each piece `Vₖ` of a
   grading is pure of weight `w` on the graded pieces of `a ↦ ⨆_{k ≤ w + a} Vₖ`.
 * `TauCeti.isGradedPure_biSup_le_iff`: for independent pieces `Vₖ` the converse holds too.
+* `TauCeti.isGradedPure_biSup_weightPart`: every endomorphism is pure of weight `0` on the graded
+  pieces of its filtration by weights.
+* `LinearMap.isStrict_biSup_weightPart`: equivariant maps are strict for the filtrations by weights.
 * `TauCeti.eventually_biSup_weightPart_eq_bot`,
   `TauCeti.IsMixed.eventually_biSup_weightPart_eq_top`,
   `TauCeti.IsMixed.finrank_gradedPiece_biSup_weightPart`: the filtration `a ↦ ⨆_{k ≤ a}` of the
@@ -436,6 +445,42 @@ theorem IsGradedPure.eq_weightFiltration (h : IsGradedPure q w F φ)
 
 end WeightFiltration
 
+section Functoriality
+
+variable {W : Type*} [AddCommGroup W] [Module K W] [FiniteDimensional K W]
+  {F' : ℤ → Submodule K W} {φ' : End K W}
+
+/-- **Graded purity of a preimage filtration.** If `u` intertwines `φ` and `φ'`, and `φ'` is pure of
+weight `w` on the graded pieces of `F'`, then `φ` is pure of weight `w` on the graded pieces of the
+filtration `a ↦ u⁻¹ (F' a)`, which embed into those of `F'`. -/
+theorem IsGradedPure.comap (h : IsGradedPure q w F' φ') (u : V →ₗ[K] W) (hu : φ' ∘ₗ u = u ∘ₗ φ) :
+    IsGradedPure q w (fun a ↦ (F' a).comap u) φ := by
+  have hle (a : ℤ) : (F' a).comap u ≤ ((F' a).comap u).comap φ := by
+    rw [← Submodule.comap_comp, ← hu, Submodule.comap_comp]
+    exact Submodule.comap_mono (h.le_comap a)
+  refine ⟨hle, fun a ↦ (h.isPure a).of_injective (i := GradedPiece.map u (fun _ ↦ le_rfl) a) ?_ ?_⟩
+  · rw [GradedPiece.map_def, Submodule.Subquotient.map_injective_iff]
+    exact inf_le_right
+  · rw [← GradedPiece.map_comp, ← GradedPiece.map_comp]
+    simp only [hu]
+
+/-- **Graded purity of an image filtration.** If `u` intertwines `φ` and `φ'`, and `φ` is pure of
+weight `w` on the graded pieces of `F`, then `φ'` is pure of weight `w` on the graded pieces of the
+filtration `a ↦ u (F a)`, which are quotients of those of `F`. -/
+theorem IsGradedPure.map (h : IsGradedPure q w F φ) (u : V →ₗ[K] W) (hu : φ' ∘ₗ u = u ∘ₗ φ) :
+    IsGradedPure q w (fun a ↦ (F a).map u) φ' := by
+  have hle (a : ℤ) : (F a).map u ≤ ((F a).map u).comap φ' := by
+    rw [← Submodule.map_le_iff_le_comap, ← Submodule.map_comp, hu, Submodule.map_comp]
+    exact Submodule.map_mono (Submodule.map_le_iff_le_comap.2 (h.le_comap a))
+  refine ⟨hle, fun a ↦ (h.isPure a).of_surjective
+    (π := GradedPiece.map u (fun _ ↦ Submodule.le_comap_map _ _) a) ?_ ?_⟩
+  · rw [GradedPiece.map_def, Submodule.Subquotient.map_surjective_iff]
+    exact le_sup_left
+  · rw [← GradedPiece.map_comp, ← GradedPiece.map_comp]
+    simp only [hu]
+
+end Functoriality
+
 section Conj
 
 variable {W : Type*} [AddCommGroup W] [Module K W] [FiniteDimensional K W]
@@ -443,14 +488,8 @@ variable {W : Type*} [AddCommGroup W] [Module K W] [FiniteDimensional K W]
 /-- Purity on the graded pieces is transported along a linear equivalence `e`: the conjugate
 `e φ e⁻¹` is pure on the graded pieces of the image filtration. -/
 theorem IsGradedPure.conj (h : IsGradedPure q w F φ) (e : V ≃ₗ[K] W) :
-    IsGradedPure q w (fun a ↦ (F a).map (e : V →ₗ[K] W)) (e.conj φ) := by
-  have hle : ∀ a, (F a).map (e : V →ₗ[K] W) ≤
-      ((F a).map (e : V →ₗ[K] W)).comap (e.conj φ) := by
-    rintro a _ ⟨x, hx, rfl⟩
-    exact ⟨φ x, h.le_comap a hx, by simp [LinearEquiv.conj_apply_apply]⟩
-  refine ⟨hle, fun a ↦ ?_⟩
-  rw [← GradedPiece.congr_conj_map e (fun _ ↦ rfl) h.le_comap, isPure_conj_iff]
-  exact h.isPure a
+    IsGradedPure q w (fun a ↦ (F a).map (e : V →ₗ[K] W)) (e.conj φ) :=
+  h.map _ (LinearMap.ext fun x ↦ by simp [LinearEquiv.conj_apply_apply])
 
 /-- Purity on the graded pieces is invariant under conjugation by a linear equivalence, carrying
 the filtration along. -/
@@ -463,6 +502,40 @@ theorem isGradedPure_conj_iff (e : V ≃ₗ[K] W) :
   simpa [hF] using h.conj e.symm
 
 end Conj
+
+section BaseChange
+
+open scoped TensorProduct
+
+/-- **Purity on the graded pieces is preserved and reflected by extension of scalars** to any field
+`L` over `K`. The graded pieces of the extended filtration are the scalar extensions of those of
+`F`. -/
+@[simp]
+theorem isGradedPure_baseChange_iff (L : Type*) [Field L] [Algebra K L] [Algebra ℚ L] :
+    IsGradedPure q w (fun a ↦ (F a).baseChange L) (φ.baseChange L) ↔ IsGradedPure q w F φ := by
+  have hle : (∀ a, (F a).baseChange L ≤ ((F a).baseChange L).comap (φ.baseChange L)) ↔
+      ∀ a, F a ≤ (F a).comap φ := by
+    simp only [← Submodule.baseChange_comap_of_flat, Submodule.baseChange_le_iff]
+  have key (hφ : ∀ a, F a ≤ (F a).comap φ) (a n : ℤ) :
+      IsPure q n (GradedPiece.map (F := fun a ↦ (F a).baseChange L)
+        (G := fun a ↦ (F a).baseChange L) (φ.baseChange L) (hle.2 hφ) a) ↔
+        IsPure q n (GradedPiece.map φ hφ a) := by
+    let e := Submodule.baseChangeSubquotientEquivOfFlat L (F a) (F (a - 1))
+    -- The equivalence intertwines the base change of the map induced by `φ` with the map induced by
+    -- the base change of `φ`.
+    have he : GradedPiece.map (F := fun a ↦ (F a).baseChange L)
+        (G := fun a ↦ (F a).baseChange L) (φ.baseChange L) (hle.2 hφ) a ∘ₗ e.toLinearMap =
+          e.toLinearMap ∘ₗ (GradedPiece.map φ hφ a).baseChange L := by
+      refine TensorProduct.AlgebraTensorModule.curry_injective (LinearMap.ext fun l ↦
+        LinearMap.ext fun x ↦ ?_)
+      obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+      simp [e]
+    rw [← isPure_baseChange_iff (F := GradedPiece.map φ hφ a) L, ← isPure_conj_iff e,
+      LinearEquiv.conj_apply, ← he, LinearMap.comp_assoc, LinearEquiv.comp_symm, LinearMap.comp_id]
+  exact ⟨fun h ↦ ⟨hle.1 h.le_comap, fun a ↦ (key _ a _).1 (h.isPure a)⟩,
+    fun h ↦ ⟨hle.2 h.le_comap, fun a ↦ (key _ a _).2 (h.isPure a)⟩⟩
+
+end BaseChange
 
 section Prod
 
@@ -682,6 +755,22 @@ theorem isGradedPure_biSup_le_iff (hG : iSupIndep G) (hφ : ∀ k, G k ≤ (G k)
   · simp only [LinearMap.comp_apply, Submodule.mkQ_apply, GradedPiece.map_mk]
     exact congrArg _ (Subtype.ext (by simp))
 
+/-- Every endomorphism `φ` is pure of weight `0` on the graded pieces of its filtration by weights
+`a ↦ ⨆_{k ≤ a} weightPart q k φ`: the graded piece of degree `a` is pure of weight `a`. -/
+theorem isGradedPure_biSup_weightPart :
+    IsGradedPure q 0 (fun a ↦ ⨆ k ≤ a, weightPart q k φ) φ := by
+  simpa only [zero_add] using isGradedPure_biSup_le (w := 0) (fun _ ↦ weightPart_le_comap)
+    fun _ ↦ isPure_restrict_weightPart
+
+/-- **Strictness of the filtration by weights.** A linear map intertwining `φ` and `ψ` is strict for
+the filtrations of `φ` and `ψ` by their weights. -/
+theorem _root_.LinearMap.isStrict_biSup_weightPart {W : Type*} [AddCommGroup W] [Module K W]
+    [FiniteDimensional K W] (u : V →ₗ[K] W) {φ : End K V} {ψ : End K W} (hu : ψ ∘ₗ u = u ∘ₗ φ) :
+    u.IsStrict (fun a : ℤ ↦ ⨆ k ≤ a, weightPart q k φ) fun a ↦ ⨆ k ≤ a, weightPart q k ψ :=
+  LinearMap.isStrict_iff.2 fun a ↦ by
+    simpa only [Submodule.map_iSup, u.map_weightPart hu, Set.mem_Iic] using
+      (inf_biSup_weightPart (LinearMap.range_le_comap_range_of_comp_eq hu) (Set.Iic a)).symm
+
 open Filter in
 /-- The filtration of an endomorphism by its weights starts at `0`. -/
 theorem eventually_biSup_weightPart_eq_bot :
@@ -711,11 +800,8 @@ theorem IsMixed.finrank_gradedPiece_biSup_weightPart (h : IsMixed q φ) (a : ℤ
       (weightMultiset q φ).count a := by
   obtain ⟨b, hb⟩ := (eventually_biSup_weightPart_eq_bot (q := q) (φ := φ)).exists
   obtain ⟨c, hc⟩ := h.eventually_biSup_weightPart_eq_top.exists
-  have hpure : IsGradedPure q 0 (fun a ↦ ⨆ k ≤ a, weightPart q k φ) φ := by
-    simpa only [zero_add] using isGradedPure_biSup_le (w := 0) (fun _ ↦ weightPart_le_comap)
-      fun _ ↦ isPure_restrict_weightPart
-  rw [← hpure.count_weightMultiset_add (fun _ _ hab ↦ biSup_mono fun _ hk ↦ hk.trans hab) hb hc,
-    zero_add]
+  rw [← isGradedPure_biSup_weightPart.count_weightMultiset_add
+    (fun _ _ hab ↦ biSup_mono fun _ hk ↦ hk.trans hab) hb hc, zero_add]
 
 attribute [local instance 100] LieRing.ofAssociativeRing in
 /-- **Purity on the monodromy filtration of an `sl₂` triple.** Let `(h, e, f)` be an `sl₂` triple of
