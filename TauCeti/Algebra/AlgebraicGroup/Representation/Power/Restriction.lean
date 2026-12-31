@@ -217,13 +217,16 @@ private theorem diagonalFunctional_iff (φ : Module.Dual R V.obj) :
   rw [LinearMap.mem_semiInvariantFunctionals]
   refine Iff.trans ?_ LinearMap.ext_iff.symm
   refine forall_congr' fun m ↦ ?_
-  have hco := (diagonalHom n I).hom.toCoalgHom.matrixCoefficient_eq_of_coact_eq
-    (σ := inferInstanceAs (Comodule R N ((repDiagonalRestrictProjective n I).obj V).obj))
+  let σ : Comodule R N V.obj :=
+    inferInstanceAs (Comodule R N ((repDiagonalRestrictProjective n I).obj V).obj)
+  have hco := (diagonalHom n I).hom.toCoalgHom.matrixCoefficient_eq_of_coact_eq (σ := σ)
     (LinearMap.ext (repDiagonalRestrictProjective_obj_coact_apply n V)) φ m
   have hunit := FGComoduleCat.tensorUnit_coact_apply (R := R) (C := N) (φ m)
   have hr := (congrArg (TensorProduct.lid R N) hunit).trans
     (TensorProduct.lid_tmul (1 : N) (φ m))
-  exact (congrArg₂ Eq hco.symm hr.symm).to_iff.trans
+  have hres := hco.symm
+  rw [Comodule.matrixCoefficient_def (C := N)] at hres
+  exact (congrArg₂ Eq hres hr.symm).to_iff.trans
     (TensorProduct.lid R N).injective.eq_iff
 
 end
