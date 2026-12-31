@@ -124,14 +124,6 @@ theorem zeros_three_eq : zeros specMeasure 3 = ![1, 2, 4] := by
 
 /-! ### The Gauss rules -/
 
-/-- The Gauss rule with `k ≤ 3` nodes gives the moments of degree less than `2k`. -/
-theorem sum_christoffelNumber_mul_pow {k : ℕ} (hk : k ≤ 3) {j : ℕ} (hj : j < 2 * k) :
-    ∑ i, christoffelNumber specMeasure k i * zeros specMeasure k i ^ j = 1 + 2 ^ j + 4 ^ j := by
-  have h := integral_eq_sum_christoffelNumber_of_le_encard integrable_pow (le_encard hk)
-    (q := X ^ j) (by simpa using hj)
-  simp only [eval_pow, eval_X] at h
-  rw [← h, integral_pow]
-
 /-- The weights of the two-point Gauss rule are `3/2 ± 5/(2 √79)`. -/
 theorem christoffelNumber_two_eq : christoffelNumber specMeasure 2 =
     ![3 / 2 + 5 / (2 * √79), 3 / 2 - 5 / (2 * √79)] := by
