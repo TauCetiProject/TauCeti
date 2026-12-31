@@ -33,7 +33,7 @@ that depend only on `V`, `H` and `N`:
 Summed over the dyadic scales `t = 2 ^ j`, they give Hörmander's integral condition for the kernel
 of a Mihlin multiplier, and its square integrability away from the origin
 (`TauCeti/Analysis/Fourier/MihlinHormander/Kernel.lean`). The pointwise bounds of
-`TauCeti/Analysis/Fourier/BandLimited/KernelDecay.lean` have the same hypotheses, but their dyadic
+`TauCeti/Analysis/Fourier/BandLimited/Kernel/Decay.lean` have the same hypotheses, but their dyadic
 sums converge only for `N > n`.
 
 For Schwartz symbols the first two bounds are those of

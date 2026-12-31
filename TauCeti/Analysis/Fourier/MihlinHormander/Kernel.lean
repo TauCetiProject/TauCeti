@@ -15,8 +15,8 @@ import TauCeti.Analysis.Calculus.BumpFunction.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Homogeneous
 import TauCeti.Analysis.Convolution.Young
 import TauCeti.Analysis.Distribution.SchwartzSpace.LittlewoodPaley
-import TauCeti.Analysis.Fourier.BandLimited.KernelDecay
-import TauCeti.Analysis.Fourier.BandLimited.KernelIntegral
+import TauCeti.Analysis.Fourier.BandLimited.Kernel.Decay
+import TauCeti.Analysis.Fourier.BandLimited.Kernel.Integral
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.L2Multiplier.IntegrableSymbol
@@ -68,13 +68,13 @@ Let `ψⱼ` be the Littlewood–Paley cutoffs of a bump function `φ`, and let
   `A (2 ^ j) ^ n (1 + 2 ^ j ‖x‖) ^ (-N)`, with a corresponding Hölder bound of exponent `δ`
   (`ContDiffBump.exists_norm_fourierInv_littlewoodPaley_smul_le`,
   `ContDiffBump.exists_norm_fourierInv_littlewoodPaley_smul_sub_le`). These follow from the general
-  estimates of `TauCeti/Analysis/Fourier/BandLimited/KernelDecay.lean`.
+  estimates of `TauCeti/Analysis/Fourier/BandLimited/Kernel/Decay.lean`.
 * Kernels with these bounds at the scales `2 ^ j` sum to a standard kernel
   (`TauCeti.exists_isStandardKernel_tsum_of_dyadic`).
 * With `2N > n` derivatives, the kernel of the piece `ψⱼ • m` is bounded in `L²` off the ball of
   radius `r` by a multiple of `A (2 ^ j) ^ (n / 2) (1 + 2 ^ j r) ^ (-N)`, and Hörmander's integral
   for it is at most a multiple of `A min (2 ^ j ‖h‖, (2 ^ j ‖h‖) ^ (n / 2 - N))`
-  (`TauCeti/Analysis/Fourier/BandLimited/KernelIntegral.lean`). Both are summable over `j`, so the
+  (`TauCeti/Analysis/Fourier/BandLimited/Kernel/Integral.lean`). Both are summable over `j`, so the
   series converges almost everywhere and its sum satisfies Hörmander's condition.
 * The multiplier with symbol `ψⱼ • m` is convolution with `𝓕⁻ (ψⱼ • m)`. The partial sums of the
   multipliers converge to `T_m f` in `L²`, and off the support of `f` the kernel integrals converge
