@@ -85,6 +85,8 @@ geometrically connected, so `X_M` is connected, and it surjects onto `X_K`.
   a geometrically connected scheme over `S` is geometrically connected over `S`.
 * `TauCeti.geometricallyConnected_comp_iff`: if `f` is universally closed and geometrically
   connected, then `f ≫ g` is geometrically connected if and only if `g` is.
+* `AlgebraicGeometry.GeometricallyConnected.connectedSpace_left`: a geometrically connected scheme
+  over a base with one point is connected, as an instance for objects of `Over S`.
 * `AlgebraicGeometry.GeometricallyConnected.of_isLimit_fan`: finite products of universally open,
   geometrically connected schemes over a base are geometrically connected.
 * `AlgebraicGeometry.GeometricallyConnected.of_forall_isIso_appTop_pullback_snd`: a morphism
@@ -328,6 +330,13 @@ theorem _root_.TauCeti.geometricallyConnected_comp_iff {X Y Z : Scheme.{u}} (f :
     connectedSpace_iff_univ]
   exact hq.isConnected_preimage_of_isClosed q.isConnected_preimage_singleton isClosed_univ
     isConnected_univ
+
+/-- A geometrically connected scheme over a base with one point, for instance over a field, is
+connected. For schemes given as objects over the base this is an instance, since the base and the
+structure morphism can be read off from the object. -/
+instance GeometricallyConnected.connectedSpace_left {S : Scheme.{u}} [Subsingleton S] [Nonempty S]
+    (X : Over S) [GeometricallyConnected X.hom] : ConnectedSpace X.left :=
+  GeometricallyConnected.connectedSpace_of_subsingleton X.hom
 
 /-- **Finite products of geometrically connected schemes.** The product over `S` of finitely many
 schemes `X i` universally open and geometrically connected over `S`, for instance smooth and

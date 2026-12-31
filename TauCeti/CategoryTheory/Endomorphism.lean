@@ -5,15 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.Nat.Hom
 public import Mathlib.Algebra.Group.Prod
 public import Mathlib.Algebra.Group.Subgroup.Ker
-public import Mathlib.Basic.Finite.Defs
 public import Mathlib.CategoryTheory.Conj
 public import Mathlib.CategoryTheory.Products.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.ZeroMorphisms
 public import Mathlib.CategoryTheory.Limits.Shapes.ZeroObjects
-import Mathlib.Algebra.BigOperators.Pi
 
 /-!
 # Units of the endomorphism monoid of a functor
@@ -48,10 +45,6 @@ conversely a nonzero object in a category with zero morphisms has more than one 
 An action of `G × G × G` on an object `Y` contracts along two maps `X ⟶ Y ⟶ X` that absorb the
 diagonal pairs: the triple `(a, b, c)` acts on `X` as `a * b⁻¹ * c`
 (`TauCeti.comp_asHom_comp_eq_asHom_mul_inv_mul_of_diagonal`).
-
-A finite family of commuting endomorphisms of an object is an action of the monoid of tuples of
-natural numbers. A morphism commutes with two such actions if it commutes with the endomorphisms of
-the families (`CategoryTheory.End.asHom_comp_eq_comp_asHom_of_mulSingle`).
 -/
 
 public section
@@ -182,29 +175,6 @@ theorem FullyFaithful.autMulEquivOfFullyFaithful_apply {G : C ⥤ D} (hG : G.Ful
   (rfl)
 
 end CategoryTheory.Functor
-
-namespace CategoryTheory
-
-/-- A morphism which commutes with the generators of two actions of the monoid of tuples of natural
-numbers, for tuples indexed by a finite type, commutes with the actions of all tuples. -/
-theorem End.asHom_comp_eq_comp_asHom_of_mulSingle {C : Type*} [Category* C] {ι : Type*} [Finite ι]
-    [DecidableEq ι] {S T : C} (A : (ι → Multiplicative ℕ) →* End S)
-    (B : (ι → Multiplicative ℕ) →* End T) (v : S ⟶ T)
-    (h : ∀ i, (A (Pi.mulSingle i (.ofAdd 1))).asHom ≫ v =
-      v ≫ (B (Pi.mulSingle i (.ofAdd 1))).asHom) (n : ι → Multiplicative ℕ) :
-    (A n).asHom ≫ v = v ≫ (B n).asHom := by
-  induction n using Pi.mulSingle_induction with
-  | one => simp
-  | mul m n hm hn => simp only [map_mul, End.mul_asHom, Category.assoc, hm, reassoc_of% hn]
-  | mulSingle i m =>
-    obtain ⟨m, rfl⟩ := Multiplicative.ofAdd.surjective m
-    induction m with
-    | zero => simp
-    | succ m ih =>
-      simp only [ofAdd_add, Pi.mulSingle_mul, map_mul, End.mul_asHom, Category.assoc, ih,
-        reassoc_of% h]
-
-end CategoryTheory
 
 /-- A zero object has only one endomorphism. -/
 theorem CategoryTheory.Limits.IsZero.subsingleton_end {C : Type*} [Category* C] {X : C}

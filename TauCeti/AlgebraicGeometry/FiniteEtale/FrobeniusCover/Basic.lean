@@ -8,7 +8,7 @@ module
 public import Mathlib.GroupTheory.NoncommPiCoprod
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Equivariant.Basic
 public import TauCeti.AlgebraicGeometry.Frobenius.Partial.Pi
-public import TauCeti.CategoryTheory.Endomorphism
+public import TauCeti.CategoryTheory.Endomorphism.Power.Basic
 import TauCeti.AlgebraicGeometry.Frobenius.Etale
 
 /-!

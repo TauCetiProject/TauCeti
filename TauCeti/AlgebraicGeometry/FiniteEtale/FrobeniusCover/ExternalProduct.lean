@@ -20,9 +20,9 @@ and closed subsets of `E` stable under the partial Frobenius maps are the trivia
 itself need not be connected.
 
 The external product is constructed as the product of the base changes of the `U i` in the category
-of finite étale covers of `P`, and `TauCeti.FiniteEtaleScheme.isLimitExternalProductPiFan`
-identifies it with the product of the `U i` over `k`. The external product of two covers with the
-partial Frobenius in the second factor is `TauCeti.FiniteEtaleScheme.externalProduct`.
+of finite étale covers of `P`, and `TauCeti.FiniteEtaleScheme.isLimitExternalProductPi` identifies
+it with the product of the `U i` over `k`. The external product of two covers with the partial
+Frobenius in the second factor is `TauCeti.FiniteEtaleScheme.externalProduct`.
 
 ## Main definitions
 
@@ -31,6 +31,8 @@ partial Frobenius in the second factor is `TauCeti.FiniteEtaleScheme.externalPro
 
 ## Main results
 
+* `TauCeti.FiniteEtaleScheme.isLimitExternalProductPi`: the external product of the `U i` is their
+  product over `k`.
 * `TauCeti.FiniteEtaleScheme.isPullback_externalProductPiSplitAt`: an external product is the
   product of one of the covers and of the external product of the others.
 * `TauCeti.FiniteEtaleScheme.eq_empty_or_eq_univ_of_externalProductPi_act_preimage_eq_self`:
@@ -61,27 +63,23 @@ variable (c) (U : ∀ i, FiniteEtaleScheme (X i).left)
 
 /-- The finite étale cover underlying the external product of finite étale covers `U i` of the
 factors `X i` of a product: the product of their base changes along the projections. -/
-noncomputable def externalProductPiCover : FiniteEtaleScheme c.pt.left :=
+private noncomputable def externalProductPiCover : FiniteEtaleScheme c.pt.left :=
   ∏ᶜ fun i ↦ (pullback (c.proj i).left).obj (U i)
 
 /-- The projection of the external product of covers `U i` to the base change of `U i`. -/
-noncomputable def externalProductPiCoverπ (i : ι) :
+private noncomputable def externalProductPiCoverπ (i : ι) :
     externalProductPiCover c U ⟶ (pullback (c.proj i).left).obj (U i) :=
   Pi.π _ i
 
 /-- The projections of the external product of covers `U i` to the `U i`, as a fan of schemes over
 `k`. -/
--- Exposed, since the scheme underlying its point is that of `externalProductPiCover c U` only by
--- unfolding it, which the statements about `externalProductPiFanHom` and `externalProductPi` use.
-@[expose]
-noncomputable def externalProductPiFan : Fan fun i ↦ Over.mk ((U i).obj.hom ≫ (X i).hom) :=
+private noncomputable def externalProductPiFan : Fan fun i ↦ Over.mk ((U i).obj.hom ≫ (X i).hom) :=
   Fan.mk (Over.mk ((externalProductPiCover c U).obj.hom ≫ c.pt.hom)) fun i ↦
     Over.homMk ((externalProductPiCoverπ c U i).hom.left ≫ pullbackFst (c.proj i).left (U i)) <| by
       simp [hom_left_pullbackFst_hom_assoc]
 
 /-- The structure morphism of the external product of covers `U i` lies over that of `U i`. -/
-@[reassoc]
-theorem externalProductPiFan_proj_left_hom (i : ι) :
+private theorem externalProductPiFan_proj_left_hom (i : ι) :
     ((externalProductPiFan c U).proj i).left ≫ (U i).obj.hom =
       (externalProductPiCover c U).obj.hom ≫ (c.proj i).left :=
   -- By definition, `(externalProductPiFan c U).proj i` is the projection to the base change of
@@ -90,20 +88,18 @@ theorem externalProductPiFan_proj_left_hom (i : ι) :
 
 /-- The structure morphism of the external product of covers `U i`, as a morphism of schemes over
 `k`. -/
-noncomputable def externalProductPiFanHom : (externalProductPiFan c U).pt ⟶ c.pt :=
+private noncomputable def externalProductPiFanHom : (externalProductPiFan c U).pt ⟶ c.pt :=
   Over.homMk (externalProductPiCover c U).obj.hom
 
 /-- The morphism of schemes underlying `externalProductPiFanHom` is the structure morphism of the
 external product. -/
-@[simp]
-theorem externalProductPiFanHom_left :
+private theorem externalProductPiFanHom_left :
     (externalProductPiFanHom c U).left = (externalProductPiCover c U).obj.hom :=
-  (rfl)
+  rfl
 
 /-- The structure morphism of the external product of covers `U i` lies over that of `U i`, in
 schemes over `k`. -/
-@[reassoc]
-theorem externalProductPiFanHom_proj (i : ι) : externalProductPiFanHom c U ≫ c.proj i =
+private theorem externalProductPiFanHom_proj (i : ι) : externalProductPiFanHom c U ≫ c.proj i =
     (externalProductPiFan c U).proj i ≫ Over.homMk (U i).obj.hom :=
   Over.OverMorphism.ext (externalProductPiFan_proj_left_hom c U i).symm
 
@@ -157,7 +153,7 @@ private theorem nonempty_isLimit_externalProductPiFan :
 
 /-- The external product `externalProductPiFan c U` is a product of the covers `U i` in schemes over
 `k`. -/
-noncomputable def isLimitExternalProductPiFan : IsLimit (externalProductPiFan c U) :=
+private noncomputable def isLimitExternalProductPiFan : IsLimit (externalProductPiFan c U) :=
   (nonempty_isLimit_externalProductPiFan hc U).some
 
 end Cover
@@ -165,12 +161,10 @@ end Cover
 /-- **The external product** of finite étale covers `U i` of the factors `X i` of a product of
 finitely many schemes over a finite field. The partial Frobenius maps are those of the product of
 the schemes `U i` over `k`. -/
--- Exposed, since the types of its action in later statements match only by unfolding it. By
--- definition, its cover is `externalProductPiCover c U`. Its action, `externalProductPiProj` and
--- `externalProductPiSplitAt` are the morphisms underlying those of the product
--- `externalProductPiFan c U`, again by definition. The proofs below which apply a result on
--- products over `k` to this fan use this.
-@[expose]
+-- By definition, its cover is `externalProductPiCover c U`, and its action, `externalProductPiProj`
+-- and `externalProductPiSplitAt` are the morphisms underlying those of the product
+-- `externalProductPiFan c U`. The proofs below which apply a result on products over `k` to this
+-- fan use this; other files use `isLimitExternalProductPi`.
 noncomputable def externalProductPi (U : ∀ i, FiniteEtaleScheme (X i).left) :
     FrobeniusCover ha hc where
   cover := externalProductPiCover c U
@@ -198,6 +192,15 @@ theorem externalProductPiProj_hom (U : ∀ i, FiniteEtaleScheme (X i).left) (i :
     externalProductPiProj ha hc U i ≫ (U i).obj.hom =
       (externalProductPi ha hc U).cover.obj.hom ≫ (c.proj i).left :=
   externalProductPiFan_proj_left_hom c U i
+
+/-- **The external product is a product over `k`.** With its projections, the external product of
+covers `U i` of the `X i` is a product of the schemes `U i` over `k`. -/
+noncomputable def isLimitExternalProductPi (U : ∀ i, FiniteEtaleScheme (X i).left) :
+    IsLimit (Fan.mk (Over.mk ((externalProductPi ha hc U).cover.obj.hom ≫ c.pt.hom)) fun i ↦
+      (Over.homMk (externalProductPiProj ha hc U i)
+        (by simp [externalProductPiProj_hom_assoc]) : _ ⟶ Over.mk ((U i).obj.hom ≫ (X i).hom))) :=
+  -- By definition, this is the fan `externalProductPiFan c U`.
+  isLimitExternalProductPiFan hc U
 
 /-- The tuple `n` acts on the external product of covers `U i` over the `n i`-th power of the
 `q`-power Frobenius of `U i`. -/
@@ -231,6 +234,15 @@ noncomputable def externalProductPiSplitAt : (externalProductPi ha hc U).cover.o
     (externalProductPi ha hc' fun i ↦ U i.val).cover.obj.left :=
   (Fan.IsLimit.lift (isLimitExternalProductPiFan hc' fun i ↦ U i.val)
     fun i ↦ (externalProductPiFan c U).proj i).left
+
+/-- The projection of an external product to the external product of the covers other than `U i₀` is
+compatible with the projections to these covers. -/
+@[reassoc (attr := simp)]
+theorem externalProductPiSplitAt_proj (i : {i // i ≠ i₀}) :
+    externalProductPiSplitAt ha hc U i₀ hc' ≫ externalProductPiProj ha hc' (fun i ↦ U i.val) i =
+      externalProductPiProj ha hc U i :=
+  congr(($(Fan.IsLimit.fac (isLimitExternalProductPiFan hc' fun i ↦ U i.val)
+    (fun i ↦ (externalProductPiFan c U).proj i) i)).left)
 
 /-- **Splitting off a factor of an external product.** The external product of covers `U i` is the
 fibre product over `k` of `U i₀` and of the external product of the other covers. -/

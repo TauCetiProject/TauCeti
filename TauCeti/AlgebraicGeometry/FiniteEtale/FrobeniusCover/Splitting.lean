@@ -7,13 +7,12 @@ module
 
 public import TauCeti.AlgebraicGeometry.FiniteEtale.FrobeniusCover.ExternalProduct
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Category
-public import Mathlib.AlgebraicGeometry.Geometrically.Connected
+public import TauCeti.AlgebraicGeometry.Geometrically.Connected
 public import Mathlib.CategoryTheory.Galois.GaloisObjects
 import Mathlib.Algebra.Group.Pi.Lemmas
 import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Connected
 import TauCeti.AlgebraicGeometry.FiniteEtale.NormalProduct
 import TauCeti.AlgebraicGeometry.Frobenius.Partial.Invariant
-import TauCeti.AlgebraicGeometry.Geometrically.Connected
 import TauCeti.AlgebraicGeometry.Morphisms.FpqcCover
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Irreducible
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Normal
@@ -291,7 +290,7 @@ private theorem exists_mem_range_of_isEmpty [IsEmpty ι] (T : FrobeniusCover ha 
       rw [this, Scheme.qPowerFrobenius_naturality k (x ≫ s) s x, hT, Category.comp_id])
   let E := externalProductPi ha hc U
   have : IsIso (E.cover.obj.hom ≫ c.pt.hom) :=
-    Over.isIso_hom_of_isLimit_fan_of_isEmpty (isLimitExternalProductPiFan hc U)
+    Over.isIso_hom_of_isLimit_fan_of_isEmpty (isLimitExternalProductPi ha hc U)
   let β : E ⟶ T := homMk (ObjectProperty.homMk (Over.homMk (E.cover.obj.hom ≫ c.pt.hom ≫ v) (by
     rw [← cancel_mono c.pt.hom]
     simp only [Category.assoc]
@@ -304,13 +303,12 @@ private theorem exists_mem_range_of_isEmpty [IsEmpty ι] (T : FrobeniusCover ha 
   exact ⟨y, by rw [hβv, Scheme.Hom.comp_apply, hy, ← Scheme.Hom.comp_apply, hxv, hx]⟩
 
 /-- **Drinfeld's lemma: covers are split by external products.** Let the `X i` be finitely many
-connected schemes, smooth and geometrically connected over a finite field `k`, and let `T` be a
-finite étale cover of their product with partial Frobenius maps. There are Galois covers `U i` of
-the `X i` such that every point of `T` is in the image of a morphism from the external product of
-the `U i` to `T` which commutes with the partial Frobenius maps. -/
+smooth, geometrically connected schemes over a finite field `k`, and let `T` be a finite étale cover
+of their product with partial Frobenius maps. There are Galois covers `U i` of the `X i` such that
+every point of `T` is in the image of a morphism from the external product of the `U i` to `T` which
+commutes with the partial Frobenius maps. -/
 theorem exists_isGalois_forall_exists_mem_range [Finite ι] [∀ i, Smooth (X i).hom]
-    [∀ i, GeometricallyConnected (X i).hom] [∀ i, ConnectedSpace (X i).left]
-    (T : FrobeniusCover ha hc) :
+    [∀ i, GeometricallyConnected (X i).hom] (T : FrobeniusCover ha hc) :
     ∃ U : ∀ i, FiniteEtaleScheme (X i).left, (∀ i, PreGaloisCategory.IsGalois (U i)) ∧
       ∀ t : T.cover.obj.left, ∃ β : externalProductPi ha hc U ⟶ T,
         t ∈ Set.range β.hom.hom.left := by
@@ -319,13 +317,13 @@ theorem exists_isGalois_forall_exists_mem_range [Finite ι] [∀ i, Smooth (X i)
   -- The motive is given explicitly, as the statement depends on the instance `Finite ι`.
   refine Fan.IsLimit.induction_splitAt (motive := fun {ι X c} hc ↦
     ∀ [Finite ι] [∀ i, Smooth (X i).hom] [∀ i, GeometricallyConnected (X i).hom]
-      [∀ i, ConnectedSpace (X i).left] (T : FrobeniusCover ha hc),
+      (T : FrobeniusCover ha hc),
       ∃ U : ∀ i, FiniteEtaleScheme (X i).left, (∀ i, PreGaloisCategory.IsGalois (U i)) ∧
         ∀ t : T.cover.obj.left, ∃ β : externalProductPi ha hc U ⟶ T,
           t ∈ Set.range β.hom.hom.left) ?_ ?_ hc T
-  · intro ι _ X c hc _ _ _ _ T
+  · intro ι _ X c hc _ _ _ T
     exact ⟨isEmptyElim, isEmptyElim, exists_mem_range_of_isEmpty T _⟩
-  · intro ι _ X c hc i₀ c' hc' ih _ _ _ _ T
+  · intro ι _ X c hc i₀ c' hc' ih _ _ _ T
     have h := Over.isPullback_proj_lift_left hc i₀ hc'
     -- The product of the other factors is integral and normal, so that the case of two factors
     -- applies to the factor `X i₀` and this product.
@@ -334,8 +332,6 @@ theorem exists_isGalois_forall_exists_mem_range [Finite ι] [∀ i, Smooth (X i)
       MorphismProperty.pt_hom_mem_of_isLimit_fan @Smooth hc' fun _ ↦ inferInstance
     have : GeometricallyConnected c'.pt.hom := .of_isLimit_fan hc'
     have : IsNormalScheme c'.pt.left := .of_smooth c'.pt.hom
-    have : ConnectedSpace c'.pt.left :=
-      GeometricallyConnected.connectedSpace_of_subsingleton (f := c'.pt.hom)
     have : IsIntegral c'.pt.left := Smooth.isIntegral_of_connectedSpace c'.pt.hom
     obtain ⟨U₀, V, hU₀, hUV⟩ :=
       (toEquivariantSplitAt T i₀ hc').exists_isGalois_forall_exists_isPullback h ha
@@ -359,14 +355,13 @@ theorem exists_isGalois_forall_exists_mem_range [Finite ι] [∀ i, Smooth (X i)
         (partialFrobenius_flip_comp hc' hS hβ₂ hβ₁ hβ) hγ β' hβ₁.w hβ₂ s hs
 
 /-- **Drinfeld's lemma: connected covers are quotients of external products.** Let the `X i` be
-finitely many connected schemes, smooth and geometrically connected over a finite field `k`, and let
-`T` be a nonempty finite étale cover of their product with partial Frobenius maps. If the only open
-and closed subsets of `T` stable under these maps are the trivial ones, then there are Galois covers
+finitely many smooth, geometrically connected schemes over a finite field `k`, and let `T` be a
+nonempty finite étale cover of their product with partial Frobenius maps. If the only open and
+closed subsets of `T` stable under these maps are the trivial ones, then there are Galois covers
 `U i` of the `X i` and a surjective morphism from their external product to `T` which commutes with
 the partial Frobenius maps. -/
 theorem exists_isGalois_exists_surjective [Finite ι] [DecidableEq ι] [∀ i, Smooth (X i).hom]
-    [∀ i, GeometricallyConnected (X i).hom] [∀ i, ConnectedSpace (X i).left]
-    (T : FrobeniusCover ha hc) [Nonempty T.cover.obj.left]
+    [∀ i, GeometricallyConnected (X i).hom] (T : FrobeniusCover ha hc) [Nonempty T.cover.obj.left]
     (hT : ∀ W : Set T.cover.obj.left, IsClopen W →
       (∀ i, (T.act (Pi.mulSingle i (.ofAdd 1))).asHom ⁻¹' W = W) → W = ∅ ∨ W = Set.univ) :
     ∃ U : ∀ i, FiniteEtaleScheme (X i).left, (∀ i, PreGaloisCategory.IsGalois (U i)) ∧

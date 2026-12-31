@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Frobenius.Partial.Basic
-public import TauCeti.CategoryTheory.Limits.Shapes.Products.Fan
+public import TauCeti.CategoryTheory.Limits.Constructions.Over.Products
 import Mathlib.AlgebraicGeometry.PullbackCarrier
 import TauCeti.AlgebraicGeometry.Frobenius.Partial.Clopen
 
