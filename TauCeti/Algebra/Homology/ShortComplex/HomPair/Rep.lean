@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RepresentationTheory.Rep.Res
 public import TauCeti.Algebra.Homology.ShortComplex.HomPair.Action
 public import TauCeti.RepresentationTheory.Intertwining
 public import TauCeti.RepresentationTheory.Rep.TensorShortExact
+public import TauCeti.RepresentationTheory.Rep.ChangeOfGroup
+import TauCeti.CategoryTheory.Action.Restriction
+import TauCeti.CategoryTheory.CommSq
 
 /-!
 # The short exact sequence of representations for compatible triples
@@ -123,23 +125,9 @@ theorem homPairShortComplex_shortExact [Balanced C] [Mono T.V.f] [Epi T.V.g]
 
 section Map
 
-variable {G' : Type*} [Group G'] {S T : Action (ShortComplex C) G}
+variable {G' : Type*} [Group G'] (S : Action (ShortComplex C) G) {T : Action (ShortComplex C) G}
   {S' T' : Action (ShortComplex C) G'} (q : G' →* G)
   (a : S' ⟶ (res _ q).obj S) (b : (res _ q).obj T ⟶ T')
-
-/-- Whiskering carries the two commuting squares to the conjugation identity. -/
-private lemma homPairMap_comm {D : Type*} [Category* D] {X X' Y Y' : D}
-    {u : X' ⟶ X} {v : Y ⟶ Y'} {s : X ⟶ X} {s' : X' ⟶ X'} {t : Y ⟶ Y} {t' : Y' ⟶ Y'}
-    (hu : s' ≫ u = u ≫ s) (hv : t ≫ v = v ≫ t') (f : X ⟶ Y) :
-    u ≫ (s ≫ f ≫ t) ≫ v = s' ≫ (u ≫ f ≫ v) ≫ t' := by
-  simp only [Category.assoc, hv]
-  rw [← Category.assoc s' u, hu, Category.assoc]
-
-/-- Equivariance at the inverse element after restriction along `q`. -/
-private lemma homPairMap_comm_inv (g : G') :
-    (S'.ρ g⁻¹).asHom ≫ a.hom = a.hom ≫ (S.ρ (q g)⁻¹).asHom := by
-  rw [← map_inv]
-  exact a.comm g⁻¹
 
 /-- Restrict the group along `q`, precompose by `a` and postcompose by `b` in the
 sequence of compatible triples. Both maps must respect the restricted actions. -/
@@ -153,7 +141,7 @@ noncomputable def homPairShortComplexMap (q : G' →* G)
         (S.homPairShortComplex_X₁_ρ_apply T (q g) φ)).trans ?_
       refine Eq.trans ?_ (S'.homPairShortComplex_X₁_ρ_apply T' g
         (a.hom ≫ φ ≫ b.hom)).symm
-      exact homPairMap_comm (homPairMap_comm_inv q a g) (b.comm g) φ⟩
+      exact CommSq.whisker_w ⟨a.comm_inv_res g⟩ ⟨b.comm g⟩ φ⟩
   τ₂ := Rep.ofHom ⟨(AddMonoidHom.prodMap
     ((Preadditive.leftComp _ a.hom.τ₂).comp (Preadditive.rightComp _ b.hom.τ₂))
     ((Preadditive.leftComp _ a.hom.τ₃).comp (Preadditive.rightComp _ b.hom.τ₃))).toIntLinearMap,
@@ -165,10 +153,10 @@ noncomputable def homPairShortComplexMap (q : G' →* G)
       refine Eq.trans ?_ (S'.homPairShortComplex_X₂_ρ_apply T' g
         (a.hom.τ₂ ≫ p.1 ≫ b.hom.τ₂, a.hom.τ₃ ≫ p.2 ≫ b.hom.τ₃)).symm
       exact Prod.ext
-        (homPairMap_comm (congrArg (·.τ₂) (homPairMap_comm_inv q a g))
-          (congrArg (·.τ₂) (b.comm g)) p.1)
-        (homPairMap_comm (congrArg (·.τ₃) (homPairMap_comm_inv q a g))
-          (congrArg (·.τ₃) (b.comm g)) p.2)⟩
+        (CommSq.whisker_w ⟨congrArg (·.τ₂) (a.comm_inv_res g)⟩
+          ⟨congrArg (·.τ₂) (b.comm g)⟩ p.1)
+        (CommSq.whisker_w ⟨congrArg (·.τ₃) (a.comm_inv_res g)⟩
+          ⟨congrArg (·.τ₃) (b.comm g)⟩ p.2)⟩
   τ₃ := Rep.ofHom ⟨((Preadditive.leftComp _ a.hom.τ₂).comp
     (Preadditive.rightComp _ b.hom.τ₃)).toIntLinearMap, fun g ↦ by
       refine LinearMap.ext fun u ↦ ?_
@@ -176,16 +164,18 @@ noncomputable def homPairShortComplexMap (q : G' →* G)
         (S.homPairShortComplex_X₃_ρ_apply T (q g) u)).trans ?_
       refine Eq.trans ?_ (S'.homPairShortComplex_X₃_ρ_apply T' g
         (a.hom.τ₂ ≫ u ≫ b.hom.τ₃)).symm
-      exact homPairMap_comm (congrArg (·.τ₂) (homPairMap_comm_inv q a g))
-        (congrArg (·.τ₃) (b.comm g)) u⟩
+      exact CommSq.whisker_w ⟨congrArg (·.τ₂) (a.comm_inv_res g)⟩
+        ⟨congrArg (·.τ₃) (b.comm g)⟩ u⟩
   comm₁₂ := by
     refine Rep.hom_ext (DFunLike.ext _ _ fun φ ↦ ?_)
+    refine Eq.trans ?_ (Rep.resMap_comp_hom_apply q (S.homPairShortComplex T).f _ φ).symm
     refine (S'.homPairShortComplex_f_hom_apply T' (a.hom ≫ φ ≫ b.hom)).trans ?_
     exact (congrArg (fun p : (S.V.X₂ ⟶ T.V.X₂) × (S.V.X₃ ⟶ T.V.X₃) ↦
       (a.hom.τ₂ ≫ p.1 ≫ b.hom.τ₂, a.hom.τ₃ ≫ p.2 ≫ b.hom.τ₃))
       (S.homPairShortComplex_f_hom_apply T φ)).symm
   comm₂₃ := by
     refine Rep.hom_ext (DFunLike.ext _ _ fun p ↦ ?_)
+    refine Eq.trans ?_ (Rep.resMap_comp_hom_apply q (S.homPairShortComplex T).g _ p).symm
     refine (S'.homPairShortComplex_g_hom_apply T'
       (a.hom.τ₂ ≫ p.1 ≫ b.hom.τ₂, a.hom.τ₃ ≫ p.2 ≫ b.hom.τ₃)).trans ?_
     refine Eq.trans ?_ (congrArg (fun u : S.V.X₂ ⟶ T.V.X₃ ↦ a.hom.τ₂ ≫ u ≫ b.hom.τ₃)
@@ -200,83 +190,90 @@ noncomputable def homPairShortComplexMap (q : G' →* G)
 /-- On triples the induced map composes the two morphisms of complexes with the triple. -/
 @[simp↓]
 lemma homPairShortComplexMap_τ₁_hom_apply (φ : S.V ⟶ T.V) :
-    (homPairShortComplexMap q a b).τ₁.hom φ = a.hom ≫ φ ≫ b.hom := (rfl)
+    (S.homPairShortComplexMap q a b).τ₁.hom φ = a.hom ≫ φ ≫ b.hom := (rfl)
 
 /-- On pairs the induced map acts in each degree separately. -/
 @[simp↓]
 lemma homPairShortComplexMap_τ₂_hom_apply (p : (S.V.X₂ ⟶ T.V.X₂) × (S.V.X₃ ⟶ T.V.X₃)) :
-    (homPairShortComplexMap q a b).τ₂.hom p =
+    (S.homPairShortComplexMap q a b).τ₂.hom p =
       (a.hom.τ₂ ≫ p.1 ≫ b.hom.τ₂, a.hom.τ₃ ≫ p.2 ≫ b.hom.τ₃) := (rfl)
 
 /-- On the difference of composites the induced map uses degrees two and three. -/
 @[simp↓]
 lemma homPairShortComplexMap_τ₃_hom_apply (u : S.V.X₂ ⟶ T.V.X₃) :
-    (homPairShortComplexMap q a b).τ₃.hom u = a.hom.τ₂ ≫ u ≫ b.hom.τ₃ := (rfl)
+    (S.homPairShortComplexMap q a b).τ₃.hom u = a.hom.τ₂ ≫ u ≫ b.hom.τ₃ := (rfl)
 
 /-- Identity maps induce the identity of the sequence of compatible triples. -/
 @[simp]
 lemma homPairShortComplexMap_id (S T : Action (ShortComplex C) G) :
-    homPairShortComplexMap (S := S) (T := T) (MonoidHom.id G) (𝟙 S) (𝟙 T) =
+    S.homPairShortComplexMap (T := T) (MonoidHom.id G) (𝟙 S) (𝟙 T) =
       𝟙 (S.homPairShortComplex T) := by
   apply ShortComplex.hom_ext
   · refine Rep.hom_ext (DFunLike.ext _ _ fun x : S.V ⟶ T.V ↦ ?_)
-    refine (homPairShortComplexMap_τ₁_hom_apply (S := S) (T := T)
+    refine (S.homPairShortComplexMap_τ₁_hom_apply (T := T)
       (MonoidHom.id G) (𝟙 S) (𝟙 T) x).trans ?_
     refine Eq.trans ?_ (Rep.id_apply (S.homPairShortComplex T).X₁ x).symm
     exact (Category.id_comp (x ≫ 𝟙 _)).trans (Category.comp_id x)
   · refine Rep.hom_ext (DFunLike.ext _ _ fun x : (S.V.X₂ ⟶ T.V.X₂) × (S.V.X₃ ⟶ T.V.X₃) ↦ ?_)
-    refine (homPairShortComplexMap_τ₂_hom_apply (S := S) (T := T)
+    refine (S.homPairShortComplexMap_τ₂_hom_apply (T := T)
       (MonoidHom.id G) (𝟙 S) (𝟙 T) x).trans ?_
     refine Eq.trans ?_ (Rep.id_apply (S.homPairShortComplex T).X₂ x).symm
     exact Prod.ext ((Category.id_comp (x.1 ≫ 𝟙 _)).trans (Category.comp_id x.1))
       ((Category.id_comp (x.2 ≫ 𝟙 _)).trans (Category.comp_id x.2))
   · refine Rep.hom_ext (DFunLike.ext _ _ fun x : S.V.X₂ ⟶ T.V.X₃ ↦ ?_)
-    refine (homPairShortComplexMap_τ₃_hom_apply (S := S) (T := T)
+    refine (S.homPairShortComplexMap_τ₃_hom_apply (T := T)
       (MonoidHom.id G) (𝟙 S) (𝟙 T) x).trans ?_
     refine Eq.trans ?_ (Rep.id_apply (S.homPairShortComplex T).X₃ x).symm
     exact (Category.id_comp (x ≫ 𝟙 _)).trans (Category.comp_id x)
-
-/-- Reassociate the five factors in the composite on each underlying hom group. -/
-private lemma homPairMap_assoc {D : Type*} [Category* D] {U V W X Y Z : D}
-    (c : U ⟶ V) (a : V ⟶ W) (x : W ⟶ X) (b : X ⟶ Y) (d : Y ⟶ Z) :
-    c ≫ (a ≫ x ≫ b) ≫ d = (c ≫ a) ≫ x ≫ (b ≫ d) := by
-  simp only [Category.assoc]
 
 /-- Two successive changes of group and complexes induce the composite map after restriction. -/
 @[reassoc (attr := simp)]
 lemma homPairShortComplexMap_comp {G'' : Type*} [Group G'']
     {S'' T'' : Action (ShortComplex C) G''} (r : G'' →* G')
     (c : S'' ⟶ (res _ r).obj S') (d : (res _ r).obj T' ⟶ T'') :
-    (Rep.resFunctor r).mapShortComplex.map (homPairShortComplexMap q a b) ≫
-      homPairShortComplexMap r c d =
-        homPairShortComplexMap (S := S) (T := T) (q.comp r)
+    (Rep.resFunctor r).mapShortComplex.map (S.homPairShortComplexMap q a b) ≫
+      S'.homPairShortComplexMap r c d =
+        S.homPairShortComplexMap (T := T) (q.comp r)
           (c ≫ (res _ r).map a) ((res _ r).map b ≫ d) := by
+  -- Give each arrow its unrestricted endpoints so associativity matches the middle maps.
+  have assoc {U V W X Y Z : C} (i : U ⟶ V) (j : V ⟶ W) (f : W ⟶ X) (k : X ⟶ Y)
+      (l : Y ⟶ Z) : i ≫ (j ≫ f ≫ k) ≫ l = (i ≫ j) ≫ f ≫ (k ≫ l) := by
+    simp only [Category.assoc]
   apply ShortComplex.hom_ext
   · refine Rep.hom_ext (DFunLike.ext _ _ fun x : S.V ⟶ T.V ↦ ?_)
-    refine (congrArg (homPairShortComplexMap r c d).τ₁.hom
-      (homPairShortComplexMap_τ₁_hom_apply q a b x)).trans ?_
-    refine (homPairShortComplexMap_τ₁_hom_apply r c d
+    refine (Rep.resMap_comp_hom_apply r (S.homPairShortComplexMap q a b).τ₁
+      (S'.homPairShortComplexMap r c d).τ₁ x).trans ?_
+    refine (congrArg (S'.homPairShortComplexMap r c d).τ₁.hom
+      (S.homPairShortComplexMap_τ₁_hom_apply q a b x)).trans ?_
+    refine (S'.homPairShortComplexMap_τ₁_hom_apply r c d
       (a.hom ≫ x ≫ b.hom)).trans ?_
-    refine Eq.trans ?_ (homPairShortComplexMap_τ₁_hom_apply (S := S) (T := T)
+    refine Eq.trans ?_ (S.homPairShortComplexMap_τ₁_hom_apply (T := T)
       (q.comp r) (c ≫ (res _ r).map a) ((res _ r).map b ≫ d) x).symm
-    exact homPairMap_assoc c.hom a.hom x b.hom d.hom
+    suffices ∀ (i : S''.V ⟶ S'.V) (j : S'.V ⟶ S.V) (k : T.V ⟶ T'.V) (l : T'.V ⟶ T''.V),
+        i ≫ (j ≫ x ≫ k) ≫ l = (i ≫ j) ≫ x ≫ (k ≫ l) from this c.hom a.hom b.hom d.hom
+    intro i j k l
+    simp only [Category.assoc]
   · refine Rep.hom_ext (DFunLike.ext _ _ fun x : (S.V.X₂ ⟶ T.V.X₂) × (S.V.X₃ ⟶ T.V.X₃) ↦ ?_)
-    refine (congrArg (homPairShortComplexMap r c d).τ₂.hom
-      (homPairShortComplexMap_τ₂_hom_apply q a b x)).trans ?_
-    refine (homPairShortComplexMap_τ₂_hom_apply r c d
+    refine (Rep.resMap_comp_hom_apply r (S.homPairShortComplexMap q a b).τ₂
+      (S'.homPairShortComplexMap r c d).τ₂ x).trans ?_
+    refine (congrArg (S'.homPairShortComplexMap r c d).τ₂.hom
+      (S.homPairShortComplexMap_τ₂_hom_apply q a b x)).trans ?_
+    refine (S'.homPairShortComplexMap_τ₂_hom_apply r c d
       (a.hom.τ₂ ≫ x.1 ≫ b.hom.τ₂, a.hom.τ₃ ≫ x.2 ≫ b.hom.τ₃)).trans ?_
-    refine Eq.trans ?_ (homPairShortComplexMap_τ₂_hom_apply (S := S) (T := T)
+    refine Eq.trans ?_ (S.homPairShortComplexMap_τ₂_hom_apply (T := T)
       (q.comp r) (c ≫ (res _ r).map a) ((res _ r).map b ≫ d) x).symm
-    exact Prod.ext (homPairMap_assoc c.hom.τ₂ a.hom.τ₂ x.1 b.hom.τ₂ d.hom.τ₂)
-      (homPairMap_assoc c.hom.τ₃ a.hom.τ₃ x.2 b.hom.τ₃ d.hom.τ₃)
+    exact Prod.ext (assoc c.hom.τ₂ a.hom.τ₂ x.1 b.hom.τ₂ d.hom.τ₂)
+      (assoc c.hom.τ₃ a.hom.τ₃ x.2 b.hom.τ₃ d.hom.τ₃)
   · refine Rep.hom_ext (DFunLike.ext _ _ fun x : S.V.X₂ ⟶ T.V.X₃ ↦ ?_)
-    refine (congrArg (homPairShortComplexMap r c d).τ₃.hom
-      (homPairShortComplexMap_τ₃_hom_apply q a b x)).trans ?_
-    refine (homPairShortComplexMap_τ₃_hom_apply r c d
+    refine (Rep.resMap_comp_hom_apply r (S.homPairShortComplexMap q a b).τ₃
+      (S'.homPairShortComplexMap r c d).τ₃ x).trans ?_
+    refine (congrArg (S'.homPairShortComplexMap r c d).τ₃.hom
+      (S.homPairShortComplexMap_τ₃_hom_apply q a b x)).trans ?_
+    refine (S'.homPairShortComplexMap_τ₃_hom_apply r c d
       (a.hom.τ₂ ≫ x ≫ b.hom.τ₃)).trans ?_
-    refine Eq.trans ?_ (homPairShortComplexMap_τ₃_hom_apply (S := S) (T := T)
+    refine Eq.trans ?_ (S.homPairShortComplexMap_τ₃_hom_apply (T := T)
       (q.comp r) (c ≫ (res _ r).map a) ((res _ r).map b ≫ d) x).symm
-    exact homPairMap_assoc c.hom.τ₂ a.hom.τ₂ x b.hom.τ₃ d.hom.τ₃
+    exact assoc c.hom.τ₂ a.hom.τ₂ x b.hom.τ₃ d.hom.τ₃
 
 end Map
 

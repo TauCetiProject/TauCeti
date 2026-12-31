@@ -41,6 +41,14 @@ public section
 
 open CategoryTheory
 
+/-- Equivariance at an inverse for a morphism to a restricted action. -/
+@[reassoc]
+theorem Action.Hom.comm_inv_res {C : Type*} [Category* C] {G H : Type*} [Group G] [Group H]
+    {q : H →* G} {S : Action C G} {S' : Action C H} (a : S' ⟶ (Action.res C q).obj S) (g : H) :
+    (S'.ρ g⁻¹).asHom ≫ a.hom = a.hom ≫ (S.ρ (q g)⁻¹).asHom := by
+  rw [← map_inv]
+  exact a.comm g⁻¹
+
 variable {V : Type*} [Category V] {H K L : Type*} [Monoid H] [Monoid K] [Monoid L]
 
 /-- Restriction of actions along a composite is successive restriction. This is the equality

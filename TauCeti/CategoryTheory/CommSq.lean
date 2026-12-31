@@ -28,6 +28,16 @@ namespace CategoryTheory.CommSq
 
 variable {C : Type*} [Category* C]
 
+/-- Two commuting squares identify the composites obtained by joining their opposite
+corners by an arbitrary morphism. -/
+theorem whisker_w {A B D E F G H I : C}
+    {u : A ⟶ B} {s : B ⟶ E} {s' : A ⟶ D} {u' : D ⟶ E}
+    {t : F ⟶ G} {v : G ⟶ I} {v' : F ⟶ H} {t' : H ⟶ I}
+    (h : CommSq s' u u' s) (k : CommSq t v' v t') (f : E ⟶ F) :
+    u ≫ (s ≫ f ≫ t) ≫ v = s' ≫ (u' ≫ f ≫ v') ≫ t' := by
+  simp only [Category.assoc, k.w]
+  rw [← Category.assoc s' u', h.w, Category.assoc]
+
 /-- The boundary equation of two stacked squares with prescribed composite sides. -/
 theorem vert_comp_w_of_eq {W W' Y Y' Z Z' : C}
     {r : W' ⟶ W} {t : Y' ⟶ Y} {s : Z' ⟶ Z}

@@ -370,6 +370,13 @@ theorem resMap_comp {M N P : Rep.{uV} k H} (φ : G →* H) (u : M ⟶ N) (v : N 
     Rep.resMap φ (u ≫ v) = Rep.resMap φ u ≫ Rep.resMap φ v :=
   (Rep.resFunctor φ).map_comp u v
 
+/-- Evaluate a composite whose first morphism is restricted along a monoid homomorphism. -/
+theorem resMap_comp_hom_apply {M N : Rep.{uV} k H} {P : Rep.{uV} k G}
+    (φ : G →* H) (u : M ⟶ N) (v : Rep.res φ N ⟶ P) (x : M.V) :
+    (Rep.resMap φ u ≫ v).hom x = v.hom (u.hom x) :=
+  (Rep.comp_apply (Rep.resMap φ u) v x).trans
+    (congrArg (fun y : N.V ↦ v.hom y) (Rep.resMap_hom_apply φ u x))
+
 /-- `Rep.resMap` carries `eqToHom` to `eqToHom` on restricted representations. -/
 @[simp]
 theorem resMap_eqToHom {M N : Rep.{uV} k H} (φ : G →* H) (h : M = N) :
