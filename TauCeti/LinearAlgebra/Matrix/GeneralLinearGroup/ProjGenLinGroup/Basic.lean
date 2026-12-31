@@ -23,6 +23,8 @@ scalar multiples of matrices and with scalar matrices.
   multiple of another has the same class.
 * `Matrix.ProjGenLinGroup.map_injective`: extending scalars along an injection preserves
   distinct projective classes.
+* `Matrix.ProjGenLinGroup.quotientCenterEquiv`: a basis of a free module `V` identifies the
+  quotient of `GL(V)` by its centre with `PGL(n, R)`.
 * `Matrix.ProjGenLinGroup.map_mk_eq_one_of_map_eq_scalar`: an invertible matrix that becomes a
   scalar matrix under a ring homomorphism `f` is trivial in `PGL` after `f`.
 * `Matrix.ProjGenLinGroup.exists_mulVec_eq_smul_of_mk_eq_mk`: matrices with the same class have
@@ -70,6 +72,26 @@ theorem map_injective {R S : Type*} [CommRing R] [CommRing S] {f : R →+* S}
     (hf : Function.Injective f) : Function.Injective (map (n := n) f) :=
   (QuotientGroup.map_injective_iff _ _ _ (GeneralLinearGroup.map_center_le f)).mpr
     (Subgroup.comap_center_le_center (GeneralLinearGroup.map_injective hf))
+
+/-- The identification of the quotient of `GL(V)` by its centre with `PGL(n, R)` given by a basis of
+the module `V`: it sends the class of an automorphism to the class of its matrix. -/
+noncomputable def quotientCenterEquiv {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
+    (b : Module.Basis n R V) :
+    LinearMap.GeneralLinearGroup R V ⧸ Subgroup.center (LinearMap.GeneralLinearGroup R V) ≃*
+      PGL(n, R) :=
+  QuotientGroup.congr _ _ (GeneralLinearGroup.toLin' b).symm (Subgroup.map_center_eq _)
+
+@[simp]
+theorem quotientCenterEquiv_mk {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
+    (b : Module.Basis n R V) (g : LinearMap.GeneralLinearGroup R V) :
+    quotientCenterEquiv b g = mk ((GeneralLinearGroup.toLin' b).symm g) :=
+  (rfl)
+
+@[simp]
+theorem quotientCenterEquiv_symm_mk {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
+    (b : Module.Basis n R V) (A : GL n R) :
+    (quotientCenterEquiv b).symm (mk A) = GeneralLinearGroup.toLin' b A := by
+  rw [MulEquiv.symm_apply_eq, quotientCenterEquiv_mk, MulEquiv.symm_apply_apply]
 
 /-- An invertible matrix whose image under a ring homomorphism `f` is a scalar matrix has trivial
 class in `PGL(n, S)` after `f`. For instance, an integral matrix that is scalar modulo `p` is
