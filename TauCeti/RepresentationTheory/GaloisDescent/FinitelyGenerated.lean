@@ -21,6 +21,7 @@ import TauCeti.RepresentationTheory.GaloisDescent.FiniteIndex
 import TauCeti.RepresentationTheory.GaloisDescent.Injective
 import TauCeti.RepresentationTheory.OfAlgEquiv
 import TauCeti.RepresentationTheory.Rep.ChangeOfGroup
+import TauCeti.RepresentationTheory.Semilinear.Basic
 import TauCeti.RepresentationTheory.Stabilizer
 import TauCeti.RingTheory.Algebraic.Basic
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
@@ -94,21 +95,13 @@ private noncomputable abbrev fixedBy (ρ : Representation E Gal(Ω/E) V) (K : In
     Submodule E V :=
   Representation.invariants (ρ.comp K.fixingSubgroup.subtype)
 
-/-- The operator `ρ g`, as a map semilinear along `g`. -/
-private def semilinearEnd (hsemi : ∀ (g : Gal(Ω/E)) (a : Ω) (v : V), ρ g (a • v) = g a • ρ g v)
-    (g : Gal(Ω/E)) : V →ₛₗ[(g : Ω →+* Ω)] V :=
-  { ρ g with map_smul' := hsemi g }
-
-private theorem semilinearEnd_apply
-    (hsemi : ∀ (g : Gal(Ω/E)) (a : Ω) (v : V), ρ g (a • v) = g a • ρ g v) (g : Gal(Ω/E)) (v : V) :
-    semilinearEnd hsemi g v = ρ g v := rfl
-
-/-- A vector fixed over `K` is a fixed point of `semilinearEnd hsemi g` for `g` fixing `K`. -/
-private theorem isFixedPt_semilinearEnd
+/-- A vector fixed over `K` is a fixed point of the semilinear map `ρ g` for `g` fixing `K`. -/
+private theorem isFixedPt_toSemilinearMap
     (hsemi : ∀ (g : Gal(Ω/E)) (a : Ω) (v : V), ρ g (a • v) = g a • ρ g v)
     {K : IntermediateField E Ω} {g : Gal(Ω/E)} (hg : g ∈ K.fixingSubgroup) {v : V}
-    (hv : v ∈ fixedBy ρ K) : Function.IsFixedPt (semilinearEnd hsemi g) v :=
-  (semilinearEnd_apply hsemi g v).trans (mem_stabilizer.1 (mem_invariants_comp_subtype_iff.1 hv hg))
+    (hv : v ∈ fixedBy ρ K) :
+    Function.IsFixedPt (ρ.toSemilinearMap g (σ := (g : Ω →+* Ω)) (by simpa using hsemi g)) v :=
+  (ρ.toSemilinearMap_apply g _ v).trans (mem_stabilizer.1 (mem_invariants_comp_subtype_iff.1 hv hg))
 
 /-- The field `K(t)`, as an intermediate field of `Ω / E`. -/
 private abbrev adj (K : IntermediateField E Ω) (t : Ω) : IntermediateField E Ω :=
@@ -130,10 +123,10 @@ private theorem apply_eq_of_moves [IsAlgClosed Ω] [CharZero E]
     (hdc : d.eval c ≠ 0) :
     ρ τ ((d.eval c)⁻¹ • PolynomialModule.eval c U) = (d.eval c)⁻¹ • PolynomialModule.eval c U := by
   -- The conjugate `x ↦ ρ τ (U (τ⁻¹ x))` of `U` is a polynomial with coefficients in `V`.
-  let f := semilinearEnd hsemi τ
+  let f := ρ.toSemilinearMap τ (σ := (τ : Ω →+* Ω)) (by simpa using hsemi τ)
   let U' : PolynomialModule Ω V := .ofCoeff Ω (U.coeff.mapRange f (map_zero f))
   have hU' (x : Ω) : PolynomialModule.eval x U' = ρ τ (PolynomialModule.eval (τ⁻¹ x) U) := by
-    simpa [f, semilinearEnd_apply] using PolynomialModule.eval_ofCoeff_mapRange f U (τ⁻¹ x)
+    simpa [f] using PolynomialModule.eval_ofCoeff_mapRange f U (τ⁻¹ x)
   -- Clearing denominators, the claim at `c` reads `Φ(c) = 0`. By `d(s) • y = U(s)`, `Φ(s) = 0`.
   let Φ : PolynomialModule Ω V := (τ • d) • U - d • U'
   have hΦ (x : Ω) : PolynomialModule.eval x Φ = τ (d.eval (τ⁻¹ x)) • PolynomialModule.eval x U -
@@ -259,8 +252,8 @@ private theorem mem_span_of_adj [IsAlgClosed Ω] [CharZero E]
       charZero_of_injective_algebraMap (algebraMap E _).injective
     rw [← fixedField_fixingSubgroup (adj (adj K t) (σ t)), mem_fixedField_iff]
     exact fun g hg ↦ (b.isFixedPt_iff_forall_repr fun j ↦
-      isFixedPt_semilinearEnd hsemi (fixingSubgroup_antitone (hle _ _) hg) (hb j)).1
-        (isFixedPt_semilinearEnd hsemi (fixingSubgroup_antitone
+      isFixedPt_toSemilinearMap hsemi (fixingSubgroup_antitone (hle _ _) hg) (hb j)).1
+        (isFixedPt_toSemilinearMap hsemi (fixingSubgroup_antitone
           (TauCeti.IntermediateField.restrictScalars_adjoin_le_of_le (hle K t) {σ t}) hg) hy) i
   obtain ⟨q, P, hq, hsy⟩ :=
     b.exists_aeval_smul_eq_sum_of_repr_mem fun i ↦ (mem_restrictScalars E).1 (hrepr i)
@@ -289,9 +282,10 @@ private theorem mem_span_of_adj [IsAlgClosed Ω] [CharZero E]
   have hys : y ∈ Submodule.span Ω (fixedBy ρ K : Set V) := by
     rw [← inv_smul_smul₀ hq y, hsy, ← hU]
     exact Submodule.smul_mem _ _ (PolynomialModule.eval_mem_of_infinite hinf hUK _)
-  have hw' := Submodule.mapsTo_span (f := semilinearEnd hsemi σ⁻¹)
-    (fun v hv ↦ by rwa [isFixedPt_semilinearEnd hsemi (inv_mem hσ) hv]) hys
-  simpa [semilinearEnd_apply, hyw, ← mul_apply_eq_comp, ← map_mul] using hw'
+  let f := ρ.toSemilinearMap σ⁻¹ (σ := ((σ⁻¹ : Gal(Ω/E)) : Ω →+* Ω)) (by simpa using hsemi σ⁻¹)
+  have hw' := Submodule.mapsTo_span (f := f)
+    (fun v hv ↦ by rwa [isFixedPt_toSemilinearMap hsemi (inv_mem hσ) hv]) hys
+  simpa [f, hyw, ← mul_apply_eq_comp, ← map_mul] using hw'
 
 /-- The step from `K(x)` to `K` for `x` algebraic over `K`. -/
 private theorem mem_span_of_adj_algebraic
