@@ -65,8 +65,8 @@ Public formalization references:
   `TauCeti.setLIntegral_eq_lintegral_toSphere_lintegral_Ioo`: polar integration over a measurable
   set whose positive radial sections are intervals, with a direction-dependent upper endpoint.
 * `TauCeti.lintegral_fun_norm_addHaar`: the lower integral of a radial function `x ↦ f ‖x‖` is
-  `d μ(ball 0 1) ∫⁻ r in (0, ∞), rᵈ⁻¹ f r`; `TauCeti.setLIntegral_preimage_norm_Ioo_le` bounds its
-  integral over an annulus.
+  `d μ(ball 0 1) ∫⁻ r in (0, ∞), rᵈ⁻¹ f r`, with no measurability hypothesis;
+  `TauCeti.setLIntegral_preimage_norm_Ioo_le` bounds its integral over an annulus.
 * `TauCeti.quasiMeasurePreserving_norm`: the norm maps `μ` to a measure absolutely continuous with
   respect to Lebesgue measure on `ℝ`, so almost-everywhere properties of radii hold at almost every
   point; `TauCeti.ae_restrict_preimage_norm` is the restricted form.
@@ -207,12 +207,8 @@ theorem lintegral_mul_ofReal_norm_rpow_eq_lintegral_toSphere_lintegral_Ioi {f : 
   rw [norm_smul_of_mem_sphere hr.le u, mul_left_comm, ← Real.rpow_natCast,
     ← ENNReal.ofReal_rpow_add hr, Nat.cast_sub Module.finrank_pos, Nat.cast_one]
 
-/-- **Integration of a radial function in polar coordinates**, for nonnegative functions: for a
-measurable `f : ℝ → ℝ≥0∞`,
-`∫⁻ x, f ‖x‖ ∂μ = d μ(ball 0 1) ∫⁻ r in (0, ∞), r ^ (d - 1) f r`. This is the lower-integral
-analogue of Mathlib's `MeasureTheory.integral_fun_norm_addHaar`, which stays meaningful (possibly
-`∞`) when `f ∘ ‖·‖` is not integrable. -/
-theorem lintegral_fun_norm_addHaar {f : ℝ → ℝ≥0∞} (hf : Measurable f) :
+/-- `TauCeti.lintegral_fun_norm_addHaar` for a measurable function. -/
+private theorem lintegral_fun_norm_addHaar_of_measurable {f : ℝ → ℝ≥0∞} (hf : Measurable f) :
     ∫⁻ x, f ‖x‖ ∂μ = Module.finrank ℝ E * μ (ball 0 1) *
       ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (r ^ (Module.finrank ℝ E - 1)) * f r := by
   rw [lintegral_eq_lintegral_toSphere_lintegral_Ioi (f := fun x ↦ f ‖x‖)
@@ -226,15 +222,41 @@ theorem lintegral_fun_norm_addHaar {f : ℝ → ℝ≥0∞} (hf : Measurable f) 
   simp_rw [hray, lintegral_const, μ.toSphere_apply_univ]
   exact mul_comm _ _
 
-/-- **The polar bound on an annulus.** For measurable `f : ℝ → ℝ≥0∞`, the integral of `f ‖x‖` over
-the annulus `a < ‖x‖ < b` is at most `d μ(ball 0 1) bᵈ⁻¹ ∫_a^b f`. -/
-theorem setLIntegral_preimage_norm_Ioo_le {a b : ℝ} {f : ℝ → ℝ≥0∞} (hf : Measurable f) :
+/-- **Integration of a radial function in polar coordinates**, for nonnegative functions: for every
+`f : ℝ → ℝ≥0∞`, measurable or not,
+`∫⁻ x, f ‖x‖ ∂μ = d μ(ball 0 1) ∫⁻ r in (0, ∞), r ^ (d - 1) f r`. This is the lower-integral
+analogue of Mathlib's `MeasureTheory.integral_fun_norm_addHaar`, which stays meaningful (possibly
+`∞`) when `f ∘ ‖·‖` is not integrable. -/
+theorem lintegral_fun_norm_addHaar (f : ℝ → ℝ≥0∞) :
+    ∫⁻ x, f ‖x‖ ∂μ = Module.finrank ℝ E * μ (ball 0 1) *
+      ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (r ^ (Module.finrank ℝ E - 1)) * f r := by
+  apply le_antisymm
+  · -- A measurable minorant of `x ↦ f ‖x‖` is at most `f` along every unit ray.
+    obtain ⟨g, hg, hgf, hfg⟩ := exists_measurable_le_lintegral_eq (μ := μ) fun x ↦ f ‖x‖
+    rw [hfg, lintegral_eq_lintegral_toSphere_lintegral_Ioi hg, ← μ.toSphere_apply_univ, mul_comm,
+      ← lintegral_const]
+    refine lintegral_mono fun u ↦ setLIntegral_mono' measurableSet_Ioi fun r hr ↦ ?_
+    gcongr
+    simpa [norm_smul, abs_of_pos (mem_Ioi.1 hr)] using hgf (r • (u : E))
+  · -- Take a measurable minorant of `f` for the radial measure `r ^ (d - 1) dr`.
+    have hw (h : ℝ → ℝ≥0∞) := lintegral_withDensity_eq_lintegral_mul_non_measurable
+      (volume.restrict (Ioi 0)) (f := fun r ↦ ENNReal.ofReal (r ^ (Module.finrank ℝ E - 1)))
+      (by fun_prop) (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top) h
+    simp only [Pi.mul_apply] at hw
+    obtain ⟨g, hg, hgf, hfg⟩ := exists_measurable_le_lintegral_eq (μ := (volume.restrict
+      (Ioi 0)).withDensity fun r ↦ ENNReal.ofReal (r ^ (Module.finrank ℝ E - 1))) f
+    rw [← hw, hfg, hw, ← lintegral_fun_norm_addHaar_of_measurable hg]
+    exact lintegral_mono fun x ↦ hgf ‖x‖
+
+/-- **The polar bound on an annulus.** For `f : ℝ → ℝ≥0∞`, the integral of `f ‖x‖` over the annulus
+`a < ‖x‖ < b` is at most `d μ(ball 0 1) bᵈ⁻¹ ∫_a^b f`. -/
+theorem setLIntegral_preimage_norm_Ioo_le (a b : ℝ) (f : ℝ → ℝ≥0∞) :
     ∫⁻ x in (fun x : E ↦ ‖x‖) ⁻¹' Ioo a b, f ‖x‖ ∂μ ≤
       Module.finrank ℝ E * μ (ball 0 1) * ENNReal.ofReal (b ^ (Module.finrank ℝ E - 1)) *
         ∫⁻ r in Ioo a b, f r := by
   rw [← lintegral_indicator (measurableSet_Ioo.preimage measurable_norm)]
   simp only [← Function.comp_apply (f := f), indicator_comp_right]
-  rw [lintegral_fun_norm_addHaar (hf.indicator measurableSet_Ioo), mul_assoc _ (ENNReal.ofReal _),
+  rw [lintegral_fun_norm_addHaar, mul_assoc _ (ENNReal.ofReal _),
     ← lintegral_indicator measurableSet_Ioo, ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
   gcongr _ * ?_
   -- On `(0, ∞)` the weight `rᵈ⁻¹` is at most `bᵈ⁻¹` wherever the integrand is nonzero.
@@ -253,7 +275,7 @@ theorem quasiMeasurePreserving_norm : QuasiMeasurePreserving (fun x : E ↦ ‖x
   refine ⟨measurable_norm.aemeasurable, Measure.AbsolutelyContinuous.mk fun s hs hs0 ↦ ?_⟩
   rw [Measure.map_apply measurable_norm hs, ← lintegral_indicator_one (measurable_norm hs)]
   simp only [← Pi.one_comp (fun x : E ↦ ‖x‖), indicator_comp_right]
-  rw [lintegral_fun_norm_addHaar (measurable_one.indicator hs)]
+  rw [lintegral_fun_norm_addHaar]
   -- The radial integrand vanishes off the null set `s`.
   have h0 : ∫⁻ r in Ioi (0 : ℝ),
       ENNReal.ofReal (r ^ (Module.finrank ℝ E - 1)) * s.indicator 1 r = 0 :=

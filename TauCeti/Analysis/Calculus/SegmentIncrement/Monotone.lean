@@ -16,8 +16,10 @@ import TauCeti.Analysis.Calculus.LineDeriv.Basic
 
 The bounds of a function along a ray by the integral of the norm of its derivative
 (`TauCeti.enorm_apply_smul_le_lintegral_Ici`, `TauCeti.enorm_apply_smul_le_lintegral_Ioc`, in the
-module `TauCeti.Analysis.Calculus.SegmentIncrement`) are equalities for a differentiable real
-function that is monotone in the norm.
+module `TauCeti.Analysis.Calculus.SegmentIncrement`) are equalities for a real function that is
+monotone in the norm, continuous along the closed segment or half-line of integration and
+differentiable at its interior points. Differentiability at the origin is not needed, so the results
+apply to functions such as `exp (-‖x‖)` on the line.
 
 ## Main results
 
@@ -36,12 +38,21 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {ω : E}
 
-/-- Along a unit vector `ω`, a differentiable real function that is nonincreasing in the norm and
-tends to zero is the tail integral of the norm of its derivative. This is the equality case of
-`TauCeti.enorm_apply_smul_le_lintegral_Ici`. -/
-theorem enorm_apply_smul_eq_lintegral_Ici_of_antitone_norm {u : E → ℝ} (hu : Differentiable ℝ u)
-    (hanti : ∀ x y, ‖x‖ ≤ ‖y‖ → u y ≤ u x) (hω : ‖ω‖ = 1)
-    (hlim : Tendsto (fun t : ℝ ↦ u (t • ω)) atTop (𝓝 0)) {r : ℝ} (hr : 0 ≤ r) :
+/-- The derivative along the ray through `ω`: `HasLineDerivAt.hasDerivAt_add_smul` at the origin. -/
+private theorem hasDerivAt_comp_smul {u : E → ℝ} {t : ℝ} (hu : DifferentiableAt ℝ u (t • ω)) :
+    HasDerivAt (fun s : ℝ ↦ u (s • ω)) (fderiv ℝ u (t • ω) ω) t := by
+  rw [← zero_add (t • ω)] at hu
+  simpa only [zero_add] using (hu.hasFDerivAt.hasLineDerivAt ω).hasDerivAt_add_smul
+
+/-- Let `u` be a real function that is nonincreasing in the norm and tends to zero along a unit
+vector `ω`. If `u` is differentiable at `t ω` for `t > r` and `t ↦ u (t ω)` is continuous from the
+right at `r`, then `‖u (r ω)‖` is the integral over `t ≥ r` of the norm of the derivative of `u` at
+`t ω`. This is the equality case of `TauCeti.enorm_apply_smul_le_lintegral_Ici`. -/
+theorem enorm_apply_smul_eq_lintegral_Ici_of_antitone_norm {u : E → ℝ}
+    (hanti : ∀ x y, ‖x‖ ≤ ‖y‖ → u y ≤ u x) (hω : ‖ω‖ = 1) {r : ℝ} (hr : 0 ≤ r)
+    (hc : ContinuousWithinAt (fun t : ℝ ↦ u (t • ω)) (Ici r) r)
+    (hd : ∀ t ∈ Ioi r, DifferentiableAt ℝ u (t • ω))
+    (hlim : Tendsto (fun t : ℝ ↦ u (t • ω)) atTop (𝓝 0)) :
     ‖u (r • ω)‖ₑ = ∫⁻ t in Ici r, ‖fderiv ℝ u (t • ω)‖ₑ := by
   have hnorm {t : ℝ} (ht : t ∈ Ioi r) : ‖fderiv ℝ u (t • ω)‖ = -fderiv ℝ u (t • ω) ω := by
     rw [norm_fderiv_eq_neg_fderiv_of_antitone_norm hanti,
@@ -49,12 +60,9 @@ theorem enorm_apply_smul_eq_lintegral_Ici_of_antitone_norm {u : E → ℝ} (hu :
       NormedSpace.normalize_eq_self_of_norm_eq_one hω]
   have hneg (t : ℝ) (ht : t ∈ Ioi r) : fderiv ℝ u (t • ω) ω ≤ 0 :=
     neg_nonneg.1 ((norm_nonneg _).trans_eq (hnorm ht))
-  have hderiv (t : ℝ) (_ : t ∈ Ici r) :
-      HasDerivAt (fun s : ℝ ↦ u (s • ω)) (fderiv ℝ u (t • ω) ω) t := by
-    simpa only [zero_add] using
-      ((hu (0 + t • ω)).hasFDerivAt.hasLineDerivAt ω).hasDerivAt_add_smul
-  have hint := integrableOn_Ioi_deriv_of_nonpos' hderiv hneg hlim
-  have hval := integral_Ioi_of_hasDerivAt_of_nonpos' hderiv hneg hlim
+  have hderiv (t : ℝ) (ht : t ∈ Ioi r) := hasDerivAt_comp_smul (hd t ht)
+  have hint := integrableOn_Ioi_deriv_of_nonpos hc hderiv hneg hlim
+  have hval := integral_Ioi_of_hasDerivAt_of_nonpos hc hderiv hneg hlim
   have hu0 : 0 ≤ u (r • ω) := by
     linarith [setIntegral_nonpos (μ := volume) measurableSet_Ioi hneg]
   calc ‖u (r • ω)‖ₑ = ENNReal.ofReal (∫ t in Ioi r, -fderiv ℝ u (t • ω) ω) := by
@@ -66,24 +74,23 @@ theorem enorm_apply_smul_eq_lintegral_Ici_of_antitone_norm {u : E → ℝ} (hu :
         setLIntegral_congr_fun measurableSet_Ioi fun t ht ↦ by rw [← ofReal_norm, hnorm ht]
     _ = _ := by rw [restrict_Ioi_eq_restrict_Ici]
 
-/-- Along a unit vector `ω`, a differentiable real function that vanishes at the origin and is
-nondecreasing in the norm is the integral of the norm of its derivative from the origin. This is
-the equality case of `TauCeti.enorm_apply_smul_le_lintegral_Ioc`. -/
-theorem enorm_apply_smul_eq_lintegral_Ioc_of_monotone_norm {u : E → ℝ} (hu : Differentiable ℝ u)
-    (hmono : ∀ x y, ‖x‖ ≤ ‖y‖ → u x ≤ u y) (h0 : u 0 = 0) (hω : ‖ω‖ = 1) {r : ℝ} (hr : 0 ≤ r) :
+/-- Let `u` be a real function that is nondecreasing in the norm and vanishes at the origin, and `ω`
+a unit vector. If `t ↦ u (t ω)` is continuous on `[0, r]` and `u` is differentiable at `t ω` for
+`0 < t < r`, then `‖u (r ω)‖` is the integral over `(0, r]` of the norm of the derivative of `u` at
+`t ω`. This is the equality case of `TauCeti.enorm_apply_smul_le_lintegral_Ioc`. -/
+theorem enorm_apply_smul_eq_lintegral_Ioc_of_monotone_norm {u : E → ℝ}
+    (hmono : ∀ x y, ‖x‖ ≤ ‖y‖ → u x ≤ u y) (h0 : u 0 = 0) (hω : ‖ω‖ = 1) {r : ℝ} (hr : 0 ≤ r)
+    (hc : ContinuousOn (fun t : ℝ ↦ u (t • ω)) (Icc 0 r))
+    (hd : ∀ t ∈ Ioo 0 r, DifferentiableAt ℝ u (t • ω)) :
     ‖u (r • ω)‖ₑ = ∫⁻ t in Ioc 0 r, ‖fderiv ℝ u (t • ω)‖ₑ := by
   have hnorm {t : ℝ} (ht : 0 < t) : ‖fderiv ℝ u (t • ω)‖ = fderiv ℝ u (t • ω) ω := by
     rw [norm_fderiv_eq_fderiv_of_monotone_norm hmono, NormedSpace.normalize_smul_of_pos ht,
       NormedSpace.normalize_eq_self_of_norm_eq_one hω]
   have hpos {t : ℝ} (ht : 0 < t) : 0 ≤ fderiv ℝ u (t • ω) ω := (norm_nonneg _).trans_eq (hnorm ht)
-  have hderiv (t : ℝ) : HasDerivAt (fun s : ℝ ↦ u (s • ω)) (fderiv ℝ u (t • ω) ω) t := by
-    simpa only [zero_add] using
-      ((hu (0 + t • ω)).hasFDerivAt.hasLineDerivAt ω).hasDerivAt_add_smul
+  have hderiv (t : ℝ) (ht : t ∈ Ioo 0 r) := hasDerivAt_comp_smul (hd t ht)
   have hint : IntegrableOn (fun t : ℝ ↦ fderiv ℝ u (t • ω) ω) (Ioc 0 r) :=
-    intervalIntegral.integrableOn_deriv_of_nonneg
-      (fun t _ ↦ (hderiv t).continuousAt.continuousWithinAt) (fun t _ ↦ hderiv t)
-      fun t ht ↦ hpos ht.1
-  have hval := intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ ↦ hderiv t)
+    intervalIntegral.integrableOn_deriv_of_nonneg hc hderiv fun t ht ↦ hpos ht.1
+  have hval := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hr hc hderiv
     ((intervalIntegrable_iff_integrableOn_Ioc_of_le hr).2 hint)
   calc ‖u (r • ω)‖ₑ = ENNReal.ofReal (∫ t in Ioc 0 r, fderiv ℝ u (t • ω) ω) := by
         rw [← intervalIntegral.integral_of_le hr, hval, zero_smul, h0, sub_zero,

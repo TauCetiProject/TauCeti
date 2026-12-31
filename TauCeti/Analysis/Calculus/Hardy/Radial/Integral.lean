@@ -9,7 +9,6 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 public import TauCeti.Analysis.Calculus.Hardy.Radial.LogProfile
-import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper.InnerDeriv
@@ -55,10 +54,10 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 /-- On a nontrivial normed space of dimension `n`, if `-a * p + w = -n`, then the integral of
 `|‖x‖ ^ (-a) g(log ‖x‖)|^p ‖x‖ ^ w` is `n μ(B(0, 1)) ∫ |g|^p`. -/
 theorem lintegral_radialLogProfile_norm_rpow_mul (μ : Measure E) [μ.IsAddHaarMeasure]
-    {g : ℝ → ℝ} (hg : AEMeasurable g) {a p w : ℝ} (hw : -a * p + w = -(finrank ℝ E : ℝ)) :
+    (g : ℝ → ℝ) {a p w : ℝ} (hw : -a * p + w = -(finrank ℝ E : ℝ)) :
     ∫⁻ x, ‖radialLogProfile a g ‖x‖‖ₑ ^ p * ENNReal.ofReal (‖x‖ ^ w) ∂μ =
       finrank ℝ E * μ (ball 0 1) * ∫⁻ t, ‖g t‖ₑ ^ p := by
-  rw [← lintegral_rpow_mul_comp_log_norm_rpow_mul μ hg.eNorm hw]
+  rw [← lintegral_rpow_mul_comp_log_norm_rpow_mul μ (fun t ↦ ‖g t‖ₑ) hw]
   refine lintegral_congr_ae ?_
   filter_upwards [μ.ae_ne 0] with x hx
   rw [radialLogProfile_of_pos a g (norm_pos_iff.2 hx), eNorm_mul,
@@ -72,7 +71,7 @@ theorem lintegral_radialLogProfile_norm_sq_mul (μ : Measure E) [μ.IsAddHaarMea
       finrank ℝ E * μ (ball 0 1) * ENNReal.ofReal (∫ t, g t ^ 2) := by
   have h : Integrable fun t ↦ ‖g t‖ ^ 2 :=
     (memLp_two_iff_integrable_sq_norm hg.aestronglyMeasurable).1 hg
-  simp_rw [lintegral_radialLogProfile_norm_rpow_mul μ hg.aestronglyMeasurable.aemeasurable hw,
+  simp_rw [lintegral_radialLogProfile_norm_rpow_mul μ g hw,
     ENNReal.rpow_two, h.lintegral_enorm_pow_eq_ofReal_integral, Real.norm_eq_abs, sq_abs]
 
 section InnerProductSpace
@@ -89,9 +88,7 @@ theorem lintegral_fderiv_radialLogProfile_norm_rpow_mul (μ : Measure E) [μ.IsA
     ∫⁻ x, ‖fderiv ℝ (fun y : E ↦ radialLogProfile a φ ‖y‖) x‖ₑ ^ p *
         ENNReal.ofReal (‖x‖ ^ w) ∂μ =
       finrank ℝ E * μ (ball 0 1) * ∫⁻ t, ‖deriv φ t - a * φ t‖ₑ ^ p := by
-  have hm : Measurable fun t ↦ ‖deriv φ t - a * φ t‖ₑ :=
-    ((measurable_deriv φ).sub (hφ.continuous.measurable.const_mul a)).eNorm
-  rw [← lintegral_rpow_mul_comp_log_norm_rpow_mul μ hm.aemeasurable hw]
+  rw [← lintegral_rpow_mul_comp_log_norm_rpow_mul μ (fun t ↦ ‖deriv φ t - a * φ t‖ₑ) hw]
   refine lintegral_congr_ae ?_
   filter_upwards [μ.ae_ne 0] with x hx
   rw [← ofReal_norm (fderiv ℝ _ x), norm_fderiv_radialLogProfile_norm a (hφ _) hx,

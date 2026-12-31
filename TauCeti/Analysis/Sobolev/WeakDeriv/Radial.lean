@@ -242,7 +242,7 @@ private theorem integrableOn_innerSL_smul_comp_norm {a b : ℝ} {g : ℝ → ℝ
     IntegrableOn (fun x ↦ innerSL ℝ (g ‖x‖ • ‖x‖⁻¹ • x) v) ((fun x : E ↦ ‖x‖) ⁻¹' Ioo a b) := by
   have hgA : IntegrableOn (fun x : E ↦ g ‖x‖) ((fun x : E ↦ ‖x‖) ⁻¹' Ioo a b) :=
     ⟨(hgm.comp measurable_norm).aestronglyMeasurable,
-      (setLIntegral_preimage_norm_Ioo_le hgm.eNorm).trans_lt (ENNReal.mul_lt_top
+      (setLIntegral_preimage_norm_Ioo_le a b fun r ↦ ‖g r‖ₑ).trans_lt (ENNReal.mul_lt_top
         (by simp [ENNReal.mul_lt_top, measure_ball_lt_top]) hg.2)⟩
   refine (hgA.mul_bdd (c := ‖v‖) (g := fun x : E ↦ inner ℝ (‖x‖⁻¹ • x) v) (by fun_prop)
     (ae_of_all _ fun x ↦ ?_)).congr (ae_of_all _ fun x ↦ ?_)
@@ -301,8 +301,7 @@ private theorem hasWeakFDerivOn_const_add_intervalIntegral_comp_norm {a b : ℝ}
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
       (by simpa using ENNReal.Tendsto.const_mul ENNReal.tendsto_inv_nat_nhds_zero (Or.inr hC))
       (fun _ ↦ bot_le) fun k ↦ (setLIntegral_mono' A.isOpen.measurableSet fun x hx ↦ ?_).trans
-        ((setLIntegral_preimage_norm_Ioo_le (f := fun r ↦ ‖f r - g' k r‖ₑ)
-          ((hgm.indicator measurableSet_Ioo).sub (hg'c k).measurable).eNorm).trans
+        ((setLIntegral_preimage_norm_Ioo_le a b fun r ↦ ‖f r - g' k r‖ₑ).trans
           (mul_le_mul' le_rfl ((setLIntegral_le_lintegral _ _).trans (hg'le k))))
     rw [← map_sub, ← sub_smul, show f ‖x‖ = g ‖x‖ from indicator_of_mem ((hmem x).1 hx) g,
       ← ofReal_norm, ← ofReal_norm, innerSL_apply_norm, norm_smul, norm_sub_rev]

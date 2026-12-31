@@ -42,7 +42,7 @@ strict ones do not.
 * `TauCeti.hardy_reverse_tail_rpow_weight_le`, `TauCeti.hardy_reverse_tail_rpow_weight_lt`,
   `TauCeti.hardy_reverse_tail_rpow_weight_sharp`: the same for the tails `∫ₓ^∞ f`.
 * `TauCeti.hardy_rpow_weight_one_eq`, `TauCeti.hardy_tail_rpow_weight_one_eq`: the equalities at
-  `p = 1`.
+  `p = 1`, with no measurability hypothesis.
 * `TauCeti.hardy_reverse_le`, `TauCeti.hardy_reverse_lt`, `TauCeti.hardy_reverse_sharp`: the
   unweighted case, with the constant `(p / (1 - p))^p`.
 
@@ -310,6 +310,32 @@ private theorem weight_exponents {p : ℝ} (hp0 : 0 < p) (ε : ℝ) :
     p * (ε + p⁻¹) - 1 = ε * p ∧ p * (ε + p⁻¹) - 1 - p = p * (ε - 1) := by
   constructor <;> field_simp <;> ring
 
+/-! ### Measurable minorants, for the equalities at `p = 1` -/
+
+/-- Every `f : ℝ → ℝ≥0∞` has a measurable minorant with the same integral over every set and the
+same integral over `(0, ∞)` against a power weight. -/
+private theorem exists_measurable_le_setLIntegral_eq_and_mul_rpow (f : ℝ → ℝ≥0∞) (ε : ℝ) :
+    ∃ g : ℝ → ℝ≥0∞, Measurable g ∧ (∀ s, ∫⁻ x in s, g x = ∫⁻ x in s, f x) ∧
+      ∫⁻ x in Ioi 0, g x * ENNReal.ofReal (x ^ ε) =
+        ∫⁻ x in Ioi 0, f x * ENNReal.ofReal (x ^ ε) := by
+  have hw (h : ℝ → ℝ≥0∞) := lintegral_withDensity_eq_lintegral_mul_non_measurable
+    (volume.restrict (Ioi 0)) (f := fun x ↦ ENNReal.ofReal (x ^ ε)) (by fun_prop)
+    (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top) h
+  simp only [Pi.mul_apply, mul_comm (ENNReal.ofReal _)] at hw
+  -- The maximum of a minorant for the first property and one for the second has both.
+  obtain ⟨g₁, hg₁, hg₁f, h₁⟩ := exists_measurable_le_forall_setLIntegral_eq volume f
+  obtain ⟨g₂, hg₂, hg₂f, h₂⟩ := exists_measurable_le_lintegral_eq
+    (μ := (volume.restrict (Ioi 0)).withDensity fun x ↦ ENNReal.ofReal (x ^ ε)) f
+  rw [hw, hw] at h₂
+  have hle : g₁ ⊔ g₂ ≤ f := sup_le hg₁f hg₂f
+  refine ⟨g₁ ⊔ g₂, hg₁.sup hg₂, fun s ↦ (lintegral_mono hle).antisymm ?_, le_antisymm ?_ ?_⟩
+  · exact (h₁ s).trans_le (lintegral_mono (le_sup_left : g₁ ≤ g₁ ⊔ g₂))
+  · gcongr with x
+    exact hle x
+  · rw [h₂]
+    gcongr with x
+    exact (le_sup_right : g₂ ≤ g₁ ⊔ g₂) x
+
 /-! ### The reversed inequalities -/
 
 /-- **Hardy's inequality with a power weight, reversed.** For `0 < p ≤ 1`, `ε < 1 - 1/p` and an
@@ -325,17 +351,17 @@ theorem hardy_reverse_rpow_weight_le {p ε : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1) 
   rw [← h1, ← h2, show 1 - p⁻¹ - ε = 1 - (ε + p⁻¹) by ring]
   exact (isHardyRegion_Ioc (by linarith)).hardy_le hp0 hp1 hf
 
-/-- **Hardy's inequality with a power weight is an equality at `p = 1`**: for `ε < 0` and an almost
-everywhere measurable `f ≥ 0` on `(0, ∞)`,
+/-- **Hardy's inequality with a power weight is an equality at `p = 1`**: for `ε < 0` and every
+`f ≥ 0` on `(0, ∞)`, measurable or not,
 `∫₀^∞ (∫₀ˣ f) x^(ε - 1) dx = (-ε)⁻¹ ∫₀^∞ f x^ε dx`. -/
-theorem hardy_rpow_weight_one_eq {ε : ℝ} (hε : ε < 0) {f : ℝ → ℝ≥0∞}
-    (hf : AEMeasurable f (volume.restrict (Ioi 0))) :
+theorem hardy_rpow_weight_one_eq {ε : ℝ} (hε : ε < 0) (f : ℝ → ℝ≥0∞) :
     ∫⁻ x in Ioi 0, (∫⁻ t in Ioc 0 x, f t) * ENNReal.ofReal (x ^ (ε - 1)) =
       ENNReal.ofReal (-ε)⁻¹ * ∫⁻ x in Ioi 0, f x * ENNReal.ofReal (x ^ ε) := by
   have hε' : ε < 1 - (1 : ℝ)⁻¹ := by simpa using hε
-  simpa [Real.rpow_neg_one] using
-    (hardy_rpow_weight_le le_rfl hε' hf).antisymm
-      (hardy_reverse_rpow_weight_le one_pos le_rfl hε' hf)
+  obtain ⟨g, hg, hgf, hgw⟩ := exists_measurable_le_setLIntegral_eq_and_mul_rpow f ε
+  simpa [Real.rpow_neg_one, hgf, hgw] using
+    (hardy_rpow_weight_le le_rfl hε' hg.aemeasurable).antisymm
+      (hardy_reverse_rpow_weight_le one_pos le_rfl hε' hg.aemeasurable)
 
 /-- **The reversed Hardy inequality with a power weight is strict** for `0 < p < 1`, `ε < 1 - 1/p`
 and `f ≥ 0` with `0 < ∫₀^∞ f^p x^(εp) dx < ∞`: the strict form of
@@ -383,16 +409,16 @@ theorem hardy_reverse_tail_rpow_weight_le {p ε : ℝ} (hp0 : 0 < p) (hp1 : p �
   exact (isHardyRegion_Ici (by linarith)).hardy_le hp0 hp1 hf
 
 /-- **The tail form of Hardy's inequality with a power weight is an equality at `p = 1`**: for
-`ε > 0` and an almost everywhere measurable `f ≥ 0` on `(0, ∞)`,
+`ε > 0` and every `f ≥ 0` on `(0, ∞)`, measurable or not,
 `∫₀^∞ (∫ₓ^∞ f) x^(ε - 1) dx = ε⁻¹ ∫₀^∞ f x^ε dx`. -/
-theorem hardy_tail_rpow_weight_one_eq {ε : ℝ} (hε : 0 < ε) {f : ℝ → ℝ≥0∞}
-    (hf : AEMeasurable f (volume.restrict (Ioi 0))) :
+theorem hardy_tail_rpow_weight_one_eq {ε : ℝ} (hε : 0 < ε) (f : ℝ → ℝ≥0∞) :
     ∫⁻ x in Ioi 0, (∫⁻ t in Ici x, f t) * ENNReal.ofReal (x ^ (ε - 1)) =
       ENNReal.ofReal ε⁻¹ * ∫⁻ x in Ioi 0, f x * ENNReal.ofReal (x ^ ε) := by
   have hε' : 1 - (1 : ℝ)⁻¹ < ε := by simpa using hε
-  simpa [Real.rpow_neg_one] using
-    (hardy_tail_rpow_weight_le le_rfl hε' hf).antisymm
-      (hardy_reverse_tail_rpow_weight_le one_pos le_rfl hε' hf)
+  obtain ⟨g, hg, hgf, hgw⟩ := exists_measurable_le_setLIntegral_eq_and_mul_rpow f ε
+  simpa [Real.rpow_neg_one, hgf, hgw] using
+    (hardy_tail_rpow_weight_le le_rfl hε' hg.aemeasurable).antisymm
+      (hardy_reverse_tail_rpow_weight_le one_pos le_rfl hε' hg.aemeasurable)
 
 /-- **The tail form of the reversed Hardy inequality with a power weight is strict** for
 `0 < p < 1`, `ε > 1 - 1/p` and `f ≥ 0` with `0 < ∫₀^∞ f^p x^(εp) dx < ∞`: the strict form of

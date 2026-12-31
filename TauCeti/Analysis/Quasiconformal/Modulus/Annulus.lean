@@ -113,7 +113,7 @@ private lemma lintegral_annulusProfile_norm_sub_sq (c : ℂ) (hr : 0 < r) (hrR :
       = ∫⁻ z : ℂ, annulusProfile r R ‖z‖ ^ 2 :=
         lintegral_sub_right_eq_self (fun z : ℂ => annulusProfile r R ‖z‖ ^ 2) c
     _ = ENNReal.ofReal (2 * π) * (L * L⁻¹ ^ 2) := by
-        rw [lintegral_fun_norm_addHaar ((measurable_annulusProfile r R).pow_const 2), hconst]
+        rw [lintegral_fun_norm_addHaar fun t ↦ annulusProfile r R t ^ 2, hconst]
         simp only [Complex.finrank_real_complex, Nat.add_one_sub_one, pow_one, hradial]
     _ = ENNReal.ofReal (2 * π / Real.log (R / r)) := by
         rw [ENNReal.ofReal_div_of_pos hL, sq, ← mul_assoc L,

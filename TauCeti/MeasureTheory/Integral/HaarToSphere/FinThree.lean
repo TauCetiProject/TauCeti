@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.MeasureTheory.Constructions.HaarToSphere.BoundedSupport
 
@@ -14,12 +13,14 @@ import TauCeti.MeasureTheory.Constructions.HaarToSphere.BoundedSupport
 
 The unit sphere of `ℝ³` has area `4 π`, so in polar coordinates the integral of a radial function
 is `∫ g(‖x‖) dx = 4 π ∫₀^∞ r² g(r) dr`. If `g` vanishes beyond a radius `R` this is an integral
-over `(0, R)`, which can be evaluated as an interval integral of real functions.
+over `(0, R]`. If moreover `r² g(r)` is there an integrable real function, it can be evaluated as an
+interval integral.
 
 ## Main results
 
 * `TauCeti.lintegral_fun_norm_fin_three_of_forall_lt_eq_zero`: the formula for `g` vanishing
-  beyond `R`, with the interval integral of a real function `q` such that `r² g(r) = q(r)`.
+  beyond `R`, with the interval integral of a real function `q ≥ 0`, integrable on `(0, R]` and
+  equal there to `r² g(r)`.
 -/
 
 public section
@@ -41,8 +42,9 @@ private theorem three_mul_volume_ball_fin_three :
   ring
 
 /-- The integral of a radial function on `ℝ³` whose profile `g` vanishes beyond the radius `R` is
-`4 π ∫₀^R q(r) dr`, where `q ≥ 0` is a real function equal to `r² g(r)` on `(0, R]`. This is
-`TauCeti.lintegral_fun_norm_addHaar_of_forall_lt_eq_zero` in dimension three. -/
+`4 π ∫₀^R q(r) dr`, where `q ≥ 0` is a real function that is integrable on `(0, R]` and equal there
+to `r² g(r)`. This is `TauCeti.lintegral_fun_norm_addHaar_of_forall_lt_eq_zero` in dimension
+three. -/
 theorem lintegral_fun_norm_fin_three_of_forall_lt_eq_zero {g : ℝ → ℝ≥0∞} {R : ℝ} (hR : 0 ≤ R)
     (hgR : ∀ r, R < r → g r = 0) {q : ℝ → ℝ} (hq : IntervalIntegrable q volume 0 R)
     (hq0 : ∀ r ∈ Ioc 0 R, 0 ≤ q r)

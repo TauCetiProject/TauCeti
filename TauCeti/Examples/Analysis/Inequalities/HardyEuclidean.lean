@@ -183,9 +183,8 @@ theorem norm_fderiv_cap (x : E) :
     ‖fderiv ℝ cap x‖ = 6 * ‖x‖ * max (1 - ‖x‖ ^ 2) 0 ^ 2 := by
   have h := (hasDerivAt_max_zero_pow (n := 3) (by norm_num) (1 - ‖x‖ ^ 2)).comp_hasFDerivAt x
     ((hasStrictFDerivAt_norm_sq x).hasFDerivAt.const_sub 1)
-  rw [cap_eq_comp, h.fderiv, norm_smul, norm_neg, two_nsmul, ← two_smul ℝ, norm_smul,
-    innerSL_apply_norm, Real.norm_of_nonneg (by positivity)]
-  norm_num
+  rw [cap_eq_comp, h.fderiv]
+  simp [norm_smul, RCLike.norm_nsmul ℝ, abs_of_nonneg]
   ring
 
 /-- For `p = 1` and `n + s > 1` Hardy's inequality is an equality at `(1 - ‖x‖²)₊³`, so the strict
@@ -198,8 +197,8 @@ example [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] (μ : Measu
           ∫⁻ x : E, ‖fderiv ℝ cap x‖ₑ ^ (1 : ℝ) * ENNReal.ofReal (‖x‖ ^ s) ∂μ := by
   refine ⟨fun h ↦ by simpa using congrFun h 0, ?_⟩
   simpa [abs_of_pos (sub_pos.2 hs)] using hardy_fderiv_rpow_weight_one_eq_of_antitone_norm (μ := μ)
-    hs (contDiff_cap.differentiable two_ne_zero) hasCompactSupport_cap.is_zero_at_infty
-    fun _ _ ↦ cap_le_cap
+    hs contDiff_cap.continuous (fun x _ ↦ contDiff_cap.differentiable two_ne_zero x)
+    hasCompactSupport_cap.is_zero_at_infty fun _ _ ↦ cap_le_cap
 
 end Cap
 
@@ -316,8 +315,8 @@ example :
       ∫⁻ x : ℝ³, ‖fderiv ℝ cap x‖ₑ * ENNReal.ofReal (‖x‖ ^ (0 : ℝ)) = ENNReal.ofReal (π / 2) := by
   rw [← lintegral_cap_div_norm]
   exact (hardy_fderiv_rpow_weight_one_eq_of_antitone_norm (E := ℝ³) (s := 0) (by norm_num)
-    (contDiff_cap.differentiable two_ne_zero) hasCompactSupport_cap.is_zero_at_infty
-    fun _ _ ↦ cap_le_cap).symm
+    contDiff_cap.continuous (fun x _ ↦ contDiff_cap.differentiable two_ne_zero x)
+    hasCompactSupport_cap.is_zero_at_infty fun _ _ ↦ cap_le_cap).symm
 
 end Integrals
 

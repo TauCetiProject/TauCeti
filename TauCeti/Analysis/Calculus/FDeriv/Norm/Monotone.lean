@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Analysis.Normed.Module.Normalize
 import Mathlib.Analysis.Calculus.LineDeriv.Basic
-import Mathlib.Analysis.Calculus.LocalExtr.Basic
+import TauCeti.Analysis.Calculus.DerivativeTest
 
 /-!
 # The derivative of a function that is monotone in the norm
@@ -54,11 +54,8 @@ theorem norm_fderiv_eq_neg_fderiv_of_antitone_norm {v : E → ℝ}
       simpa [norm_smul, abs_of_nonneg ht] using norm_add_le x (t • w)
     have hmin : IsMinOn (fun t : ℝ ↦ v (x + t • w) - v (x + t • (‖w‖ • ω))) (Set.Ici 0) 0 :=
       fun t ht ↦ by simpa using hv _ _ (hnorm ht)
-    have := hmin.isLocalMinOn.hasFDerivWithinAt_nonneg
-      ((hline w).sub (hline (‖w‖ • ω))).hasFDerivAt.hasFDerivWithinAt
-      (y := 1) (mem_posTangentConeAt_of_segment_subset
-        ((convex_Ici (0 : ℝ)).segment_subset (by simp) (by simp)))
-    simpa using this
+    simpa using hmin.isLocalMinOn.hasDerivWithinAt_Ici_nonneg
+      ((hline w).sub (hline (‖w‖ • ω))).hasDerivWithinAt
   refine le_antisymm (ContinuousLinearMap.opNorm_le_bound _ ?_ fun w ↦ ?_) ?_
   · simpa [hω] using key (-ω)
   · have h1 := key w
