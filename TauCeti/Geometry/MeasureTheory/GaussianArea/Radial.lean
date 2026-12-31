@@ -88,8 +88,8 @@ theorem gaussianArea_eq_lintegral_measure_ball [OpensMeasurableSpace X] (μ : Me
       hcont.measurable.aemeasurable one_pos]
   simp_rw [one_mul, neg_div]
 
-/-- The upper bound in the radial form of the Gaussian area holds without any relation between the
-measurable sets and the topology. -/
+/-- For `t > 0`, the upper bound in the radial form of the Gaussian area holds without any relation
+between the measurable sets and the topology. -/
 theorem gaussianArea_le_lintegral_measure_ball (μ : Measure X) (k : ℕ) (y : X) {t : ℝ}
     (ht : 0 < t) :
     μ.gaussianArea k y t ≤ ENNReal.ofReal ((4 * π * t) ^ (-(k : ℝ) / 2)) *

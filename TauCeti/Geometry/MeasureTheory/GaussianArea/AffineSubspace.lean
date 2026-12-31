@@ -51,7 +51,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   [MeasurableSpace E] [BorelSpace E]
 
 /-- Lebesgue measure on a Euclidean space of dimension `m`, read in dimension `k`, has the Gaussian
-area `(4πt)^((m - k)/2)` about every point; for `k = m` this is `1`. -/
+area `(4πt)^((m - k)/2)` about every point, for `t > 0`; for `k = m` this is `1`. -/
 theorem gaussianArea_volume (k : ℕ) (y : E) {t : ℝ} (ht : 0 < t) :
     (volume : Measure E).gaussianArea k y t =
       ENNReal.ofReal ((4 * π * t) ^ (((finrank ℝ E : ℝ) - k) / 2)) := by

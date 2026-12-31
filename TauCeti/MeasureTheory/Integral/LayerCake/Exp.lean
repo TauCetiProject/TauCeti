@@ -71,7 +71,8 @@ theorem setLIntegral_measure_lt_exp_neg_mul (μ : Measure α) (f : α → ℝ) {
   simp only [Real.exp_lt_exp, neg_lt_neg_iff, mul_lt_mul_iff_right₀ hc]
   rw [abs_mul, abs_neg, abs_of_pos hc, abs_of_pos (Real.exp_pos _), mul_comm (Real.exp _) c]
 
-/-- **The layer-cake formula for `exp (-c f)`.** For a real function `f` and `c > 0`,
+/-- **The layer-cake formula for `exp (-c f)`.** For a `μ`-almost everywhere measurable real
+function `f` and `c > 0`,
 
 `∫⁻ x, exp (-c f x) ∂μ = ∫⁻ y, c exp (-c y) μ {f < y}`.
 
@@ -97,8 +98,8 @@ theorem lintegral_exp_neg_mul_le_lintegral_measure_lt (μ : Measure α) (f : α 
   simpa using TauCeti.lintegral_ofReal_rpow_le_lintegral_meas_lt_mul (ν := μ)
     (ae_of_all _ fun x ↦ (Real.exp_pos (-(c * f x))).le) one_pos
 
-/-- **The layer-cake formula for `exp (-c f)`, nonnegative case.** For `f ≥ 0` almost everywhere
-and `c > 0`,
+/-- **The layer-cake formula for `exp (-c f)`, nonnegative case.** For a `μ`-almost everywhere
+measurable real function `f` with `f ≥ 0` almost everywhere, and `c > 0`,
 
 `∫⁻ x, exp (-c f x) ∂μ = ∫⁻ y > 0, c exp (-c y) μ {f < y}`.
 
