@@ -30,7 +30,10 @@ support is finite.
 * Effective divisors are those with `0 ≤ D` in the coefficientwise order (`nonneg_iff`); they
   form the submonoid `AddSubmonoid.nonneg (WeilDivisor X)`.
 * `pushforward`, `pullback`: change of the point set along a map, respectively an injective map.
-  `coeff_pushforward_of_injective` gives the coefficient at each image point for an injective map.
+  `coeff_pushforward_of_injective` gives the coefficient at each image point for an injective map,
+  and `mem_support_pushforward_of_injective` the support.  Both operations are monotone
+  (`pushforward_mono`, `pullback_mono`), and pushforward along an injective map also reflects the
+  order (`pushforward_le_pushforward_iff_of_injective`).
   `pushforward_pullback_of_support_subset` recovers divisors supported in the range of the map.
 * `degree`, `weightedDegree`, `degreeZeroSubgroup`, `weightedDegreeZeroSubgroup`: the degrees and
   their kernels.
@@ -207,6 +210,12 @@ lemma pushforward_apply (f : X → Y) (D : WeilDivisor X) :
     pushforward f D = D.mapDomain f :=
   (rfl)
 
+/-- Reindexing a divisor along a bijection of points is pushforward along it: rewrite with this
+lemma to use the `pushforward` API for a reindexing. -/
+lemma domCongr_eq_pushforward (e : X ≃ Y) (D : WeilDivisor X) :
+    Finsupp.domCongr e D = pushforward e D := by
+  rw [Finsupp.domCongr_apply, Finsupp.equivMapDomain_eq_mapDomain, pushforward_apply]
+
 /-- The coefficient of the pushed-forward divisor at `y` is the sum of the coefficients over
 the fibre of `f` above `y`. -/
 lemma coeff_pushforward [DecidableEq Y] (f : X → Y) (D : WeilDivisor X) (y : Y) :
@@ -220,6 +229,20 @@ lemma coeff_pushforward_of_injective {f : X → Y} (hf : Function.Injective f)
     (D : WeilDivisor X) (x : X) :
     coeff (pushforward f D) (f x) = coeff D x := by
   simp only [coeff_eq_apply, pushforward_apply, Finsupp.mapDomain_apply_of_injective hf]
+
+/-- The coefficient of the pushed-forward divisor at a point outside the range of the map is
+zero. -/
+lemma coeff_pushforward_of_notMem_range {f : X → Y} (D : WeilDivisor X) {y : Y}
+    (hy : y ∉ Set.range f) : coeff (pushforward f D) y = 0 := by
+  rw [pushforward_apply, coeff_eq_apply, Finsupp.mapDomain_of_notMem_range _ _ hy]
+
+/-- The support of the pushforward of a divisor along an injective map consists of the images of the
+points in the support of the divisor. -/
+@[simp high, grind =]
+lemma mem_support_pushforward_of_injective {f : X → Y} (hf : Function.Injective f)
+    {D : WeilDivisor X} {y : Y} : y ∈ (pushforward f D).support ↔ ∃ x ∈ D.support, f x = y := by
+  classical
+  rw [pushforward_apply, Finsupp.mapDomain_support_of_injective hf, Finset.mem_image]
 
 lemma pushforward_zero (f : X → Y) : pushforward f (0 : WeilDivisor X) = 0 :=
   map_zero (pushforward f)
@@ -253,6 +276,16 @@ lemma pushforward_comp (g : Y → Z) (f : X → Y) :
 lemma pushforward_nonneg {D : WeilDivisor X} (hD : 0 ≤ D) (f : X → Y) :
     0 ≤ pushforward f D :=
   Finsupp.mapDomain_nonneg hD
+
+/-- Pushforward along any map preserves the coefficientwise order. -/
+lemma pushforward_mono (f : X → Y) : Monotone (pushforward f) := fun D E h ↦ by
+  simpa only [pushforward_apply] using Finsupp.mapDomain_mono h
+
+/-- Pushforward along an injective map preserves and reflects the coefficientwise order. -/
+@[simp]
+lemma pushforward_le_pushforward_iff_of_injective {f : X → Y} (hf : Function.Injective f)
+    {D E : WeilDivisor X} : pushforward f D ≤ pushforward f E ↔ D ≤ E := by
+  simpa only [pushforward_apply] using Finsupp.mapDomain_le_mapDomain_iff_le hf D E
 
 /-- Pull a formal divisor back along an injective map of point sets by reading its coefficients
 only at the points in the image.  For the inclusion of an open chart into a curve this is the
