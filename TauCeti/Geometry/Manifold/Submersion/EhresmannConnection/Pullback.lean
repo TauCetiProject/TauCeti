@@ -32,9 +32,9 @@ Its horizontal lift of `v ∈ T_(b') B'` at `(b', x)` is the tangent vector with
 The second projection and `u` form a morphism of connections from `u^* D` to `D`
 (`TauCeti.IsEhresmannConnection.isEhresmannConnectionHom_pullback`), and `u^* D` is the only
 Ehresmann connection on `π'` with this property
-(`TauCeti.IsEhresmannConnection.eq_pullback_of_isEhresmannConnectionHom`). A map into the fibre
-product covering a map `φ` of bases is a morphism of connections into `u^* D` exactly when its
-second component is a morphism into `D` covering `u ∘ φ`
+(`TauCeti.IsEhresmannConnection.eq_pullback_of_isEhresmannConnectionHom`). A differentiable map
+into the fibre product covering a differentiable map `φ` of bases is a morphism of connections into
+`u^* D` exactly when its second component is a morphism into `D` covering `u ∘ φ`
 (`TauCeti.IsEhresmannConnection.isEhresmannConnectionHom_pullback_iff`).
 
 Smoothness of `u^* D` is the statement that the preimage of a distribution under a map transverse
@@ -171,7 +171,8 @@ theorem isCompl_pullback_ker_mfderiv_fst :
   intro p
   refine ⟨Submodule.disjoint_def.2 fun ξ hξ hξ₀ ↦ ?_, Submodule.map_eq_range_iff.1
     (LinearMap.map_le_range.antisymm ?_)⟩
-  · -- A horizontal vector with vertical second component has both components zero.
+  · -- A horizontal vector with zero first component has vertical second component. That component
+    -- is also horizontal for `D`, so it vanishes too.
     have hw := (hD.isEhresmannConnectionHom_pullback hn hu hπ).mfderiv_mem_ker
       ((contMDiff_fst.comp hi.contMDiff).mdifferentiable hn0 p) (hD.mdifferentiable _) hξ₀
     exact eq_zero_of_mfderiv_transverseFiberProduct hn hu hπ htrans p ξ
@@ -310,13 +311,17 @@ theorem mfderiv_snd_horizontalLift_pullback {m' : ℕ∞ω} :
 
 /-- The horizontal lift for the pullback connection of a tangent vector `v` of `B'` at a point
 `(b', x)` of the fibre product is the tangent vector with components `(v, h_x (du v))`, where `h`
-is the horizontal lift of `D`. -/
-theorem coe_horizontalLift_pullback_eq_iff (hmn : m + 1 ≤ n) :
+is the horizontal lift of `D`. As in
+`TauCeti.IsEhresmannConnection.mfderiv_snd_horizontalLift_pullback`, `hD'` is any proof that the
+pullback connection is an Ehresmann connection. -/
+theorem coe_horizontalLift_pullback_eq_iff {m' : ℕ∞ω} :
     letI := hD.pullbackChartedSpace hn hu hπ
     haveI := hD.isManifold_pullbackChartedSpace hn hu hπ hn
-    ∀ {p : {p : B' × P // u p.1 = π p.2}} {v : TangentSpace J' p.val.1}
+    ∀ (hD' : IsEhresmannConnection 𝓘(ℝ, Fin (finrank ℝ F' + finrank ℝ E - finrank ℝ F) → ℝ) J' m'
+        (fun q : {p : B' × P // u p.1 = π p.2} ↦ q.val.1) (hD.pullback hn hu hπ))
+      {p : {p : B' × P // u p.1 = π p.2}} {v : TangentSpace J' p.val.1}
       {ξ : TangentSpace 𝓘(ℝ, Fin (finrank ℝ F' + finrank ℝ E - finrank ℝ F) → ℝ) p},
-      ((hD.isEhresmannConnection_pullback hn hu hπ hmn).horizontalLift p v :
+      (hD'.horizontalLift p v :
           TangentSpace 𝓘(ℝ, Fin (finrank ℝ F' + finrank ℝ E - finrank ℝ F) → ℝ) p) = ξ ↔
         mfderiv 𝓘(ℝ, Fin (finrank ℝ F' + finrank ℝ E - finrank ℝ F) → ℝ) J'
             (fun q : {p : B' × P // u p.1 = π p.2} ↦ q.val.1) p ξ = v ∧
@@ -325,8 +330,7 @@ theorem coe_horizontalLift_pullback_eq_iff (hmn : m + 1 ≤ n) :
           hD.horizontalLift p.val.2 (mfderiv J' J u p.val.1 v) := by
   let := hD.pullbackChartedSpace hn hu hπ
   have := hD.isManifold_pullbackChartedSpace hn hu hπ hn
-  have hD' := hD.isEhresmannConnection_pullback hn hu hπ hmn
-  intro p v ξ
+  intro hD' p v ξ
   refine ⟨fun h ↦ h ▸ ⟨hD'.mfderiv_horizontalLift p v,
     hD.mfderiv_snd_horizontalLift_pullback hn hu hπ hD' p v⟩, fun ⟨h₁, h₂⟩ ↦ ?_⟩
   -- A tangent vector of the fibre product is determined by its two components.
