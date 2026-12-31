@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.SchemePoints
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.Presentation
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Scheme
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Scheme.Basic
-public import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Basic
 import Mathlib.AlgebraicGeometry.Limits
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Sections
 
@@ -21,7 +20,9 @@ defines: the spectrum of the quotient, or a group scheme `G` equal to it by `hG`
 the group of matrices over a commutative ring `A` cut out by `I`. This file identifies the group of
 morphisms `Spec A ⟶ G` over `ℤ` with that group of matrices, and the sections `Spec ℤ ⟶ G` with
 the integral matrices. Under these identifications the left translation of the scheme `G` by the
-section attached to an integral matrix `m` multiplies points by `m`.
+section attached to an integral matrix `m` multiplies points by `m`, by
+`TauCeti.comp_leftTranslation_hom` and
+`GeneralLinear.IntegralPointsPresentation.toUnit_comp_integralSection`.
 
 ## Main definitions
 
@@ -36,8 +37,6 @@ section attached to an integral matrix `m` multiplies points by `m`.
   the closed immersion into `GLₙ` is the inclusion of the matrix points into `GLₙ(A)`.
 * `GeneralLinear.IntegralPointsPresentation.schemePointsMulEquiv_mapValue`: the identification of
   scheme-valued points with matrices commutes with change of the value ring.
-* `GeneralLinear.IntegralPointsPresentation.schemePointsMulEquiv_comp_leftTranslation`: translation
-  by an integral point is multiplication on points.
 -/
 
 public section
@@ -159,16 +158,6 @@ theorem integralSection_left (P : IntegralPointsPresentation n I ℤ)
   -- `rw` cannot cancel the identity: the underlying scheme of the monoidal unit over `Spec ℤ` is
   -- `Spec ℤ` only after unfolding.
   exact (Category.id_comp _).symm
-
-/-- **Left translation of the group scheme by an integral matrix `m` is multiplication by `m` on
-points** with values in every commutative ring. -/
-theorem schemePointsMulEquiv_comp_leftTranslation (P : IntegralPointsPresentation n I ℤ)
-    (Q : IntegralPointsPresentation n I A) (m : P.val)
-    (p : (Spec (CommRingCat.of A)).asOver (Spec (CommRingCat.of ℤ)) ⟶ G.X) :
-    Q.schemePointsMulEquiv hG (p ≫ (leftTranslation (P.integralSection hG m)).hom) =
-      P.map Q (Int.castRingHom A) m * Q.schemePointsMulEquiv hG p := by
-  rw [comp_leftTranslation_hom, map_mul, P.toUnit_comp_integralSection hG Q,
-    MulEquiv.apply_symm_apply]
 
 end
 

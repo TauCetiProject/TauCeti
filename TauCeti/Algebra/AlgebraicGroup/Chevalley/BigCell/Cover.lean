@@ -88,7 +88,7 @@ theorem exists_comp_blockBigCellι_eq_iff
   · rintro ⟨q, hq⟩
     have hq' : CommRingCat.ofHom (algebraMap D.coordinateHopfAlgebra
         (D.BlockBigCellCoordinateAlgebra ρ)) ≫ Spec.preimage q =
-          CommRingCat.ofHom (D.evalRingHom g) := by
+          CommRingCat.ofHom ((D.pointsPresentation A).evalRingHom g) := by
       apply Spec.map_injective
       rw [Spec.map_comp, Spec.map_preimage, ← cancel_mono (eqToHom D.groupScheme_X_left.symm),
         Category.assoc, hq]

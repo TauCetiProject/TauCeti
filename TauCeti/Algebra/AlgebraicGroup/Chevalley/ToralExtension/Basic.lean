@@ -473,6 +473,14 @@ theorem map_coordinateMatrix {A : Type v} [CommRing A] [Algebra ℤ A]
   rw [coordinateMatrix_def]
   exact (E.pointsPresentation A).map_map_genericMatrix (A := CommAlgCat.of ℤ A) f
 
+/-- Evaluating the universal matrix at a point gives the matrix of the point. -/
+@[simp↓]
+theorem map_evalRingHom_coordinateMatrix {A : Type v} [CommRing A] (g : E.points A) :
+    E.coordinateMatrix.map ((E.pointsPresentation A).evalRingHom g) =
+      ((g : Matrix.GeneralLinearGroup (Fin D.dim) A) : Matrix (Fin D.dim) (Fin D.dim) A) := by
+  rw [coordinateMatrix_def]
+  exact (E.pointsPresentation A).map_evalRingHom_map_genericMatrix g
+
 /-- The defining ideal of the extension is contained in that of `D`. -/
 theorem definingIdeal_le :
     E.definingIdeal ≤ kostantToralDefiningIdeal (t.lieBasis ht).rootGenerator (t.lieBasis ht).h

@@ -14,9 +14,9 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.Schem
 Let `G` be the group scheme over `ℤ` of a Chevalley datum `D`. For a commutative ring `A`,
 `ChevalleyDatum.schemePointsMulEquiv` identifies the group of morphisms `Spec A ⟶ G` over `ℤ` with
 the group of matrices `D.points A`. The morphism of a point `g` is the spectrum of evaluation at `g`
-(`ChevalleyDatum.evalRingHom`). Under this identification the left translation of the scheme `G` by
-the section attached to an integral point `n` multiplies points by `n`, by
-`comp_leftTranslation_hom` and `ChevalleyDatum.toUnit_comp_integralSection`.
+(`GeneralLinear.IntegralPointsPresentation.evalRingHom`). Under this identification the left
+translation of the scheme `G` by the section attached to an integral point `n` multiplies points by
+`n`, by `comp_leftTranslation_hom` and `ChevalleyDatum.toUnit_comp_integralSection`.
 
 ## Main definitions
 
@@ -86,18 +86,18 @@ theorem schemePointsMulEquiv_groupSchemePointMulEquiv (A : Type) [CommRing A]
     (q : WithConv (D.coordinateHopfAlgebra →ₐ[ℤ] A)) :
     D.schemePointsMulEquiv A (D.groupSchemePointMulEquiv A q) =
       (D.pointsPresentation _).map (D.pointsPresentation A) q.ofConv.toRingHom
-        D.universalPoint := by
+        (D.pointsPresentation _).universalPoint := by
   rw [schemePointsMulEquiv, groupSchemePointMulEquiv,
     GeneralLinear.IntegralPointsPresentation.schemePointsMulEquiv_mapMulEquivOfPresentation,
-    map_universalPoint, toConv_ofConv]
+    GeneralLinear.IntegralPointsPresentation.map_universalPoint, toConv_ofConv]
 
 /-- The morphism of schemes underlying a matrix point is the spectrum of evaluation at the
 point. -/
 theorem schemePointsMulEquiv_symm_apply_left (A : Type) [CommRing A] (g : D.points A) :
     ((D.schemePointsMulEquiv A).symm g).left =
-      Spec.map (CommRingCat.ofHom (D.evalRingHom g)) ≫ eqToHom D.groupScheme_X_left.symm := by
-  rw [evalRingHom_def]
-  exact (D.pointsPresentation A).schemePointsMulEquiv_symm_apply_left _ D.groupScheme_X_left g
+      Spec.map (CommRingCat.ofHom ((D.pointsPresentation A).evalRingHom g)) ≫
+        eqToHom D.groupScheme_X_left.symm :=
+  (D.pointsPresentation A).schemePointsMulEquiv_symm_apply_left _ D.groupScheme_X_left g
 
 /-- **The matrix of a scheme-valued point is the matrix of its inclusion into `GLₙ`**: composing
 with the closed immersion of the group scheme into `GLₙ` is the inclusion of `D.points A` into
@@ -144,9 +144,9 @@ at the point. -/
 @[simp↓]
 theorem integralSection_left (n : D.points ℤ) :
     (D.integralSection n).left =
-      Spec.map (CommRingCat.ofHom (D.evalRingHom n)) ≫ eqToHom D.groupScheme_X_left.symm := by
-  rw [evalRingHom_def]
-  exact (D.pointsPresentation ℤ).integralSection_left _ D.groupScheme_X_left n
+      Spec.map (CommRingCat.ofHom ((D.pointsPresentation ℤ).evalRingHom n)) ≫
+        eqToHom D.groupScheme_X_left.symm :=
+  (D.pointsPresentation ℤ).integralSection_left _ D.groupScheme_X_left n
 
 end
 

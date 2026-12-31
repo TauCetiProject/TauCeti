@@ -398,6 +398,18 @@ theorem map_evalRingHom_universalPoint {A : Type v} [CommRing A]
     P.map Q (Q.evalRingHom g) P.universalPoint = g := by
   rw [evalRingHom, map_universalPoint, WithConv.toConv_ofConv, MulEquiv.apply_symm_apply]
 
+/-- Evaluating the generic matrix, read in the quotient coordinate algebra, at a presented point
+gives the matrix of the point. -/
+-- Not `@[simp]`: the quotient map in the left side is not in simp normal form.
+theorem map_evalRingHom_map_genericMatrix {A : Type v} [CommRing A]
+    (P : IntegralPointsPresentation n I A) (g : P.val) :
+    ((genericMatrix ℤ n).map (Ideal.Quotient.mkₐ ℤ I.toIdeal)).map (P.evalRingHom g) =
+      ((g : Matrix.GeneralLinearGroup (Fin n) A) : Matrix (Fin n) (Fin n) A) := by
+  let U : IntegralPointsPresentation n I
+    (CommHopfAlgCat.quotient (coordinateHopfAlgebra ℤ n) I) := ⟨_, rfl⟩
+  conv_rhs => rw [← U.map_evalRingHom_universalPoint P g]
+  rw [coe_map, Matrix.GeneralLinearGroup.val_map_apply, coe_universalPoint]
+
 /-- **Every presented point is the specialization of the universal point along a unique
 homomorphism** out of the quotient coordinate algebra, evaluation at the point. -/
 theorem existsUnique_map_universalPoint_eq {A : Type v} [CommRing A]
