@@ -108,6 +108,12 @@ theorem outerAutEquivPinnedAut_mk_coe (σ : P.pinnedAut) :
     P.outerAutEquivPinnedAut (QuotientGroup.mk (σ : Aut H)) = σ := by
   rw [← outerAutEquivPinnedAut_symm_apply, MulEquiv.apply_symm_apply]
 
+/-- The class of the pinned automorphism of an outer automorphism `x` is `x`. -/
+@[simp]
+theorem mk_outerAutEquivPinnedAut (x : Aut H ⧸ H.innerAut.range) :
+    (QuotientGroup.mk (P.outerAutEquivPinnedAut x : Aut H) : Aut H ⧸ H.innerAut.range) = x := by
+  rw [← outerAutEquivPinnedAut_symm_apply, MulEquiv.symm_apply_apply]
+
 /-- A pinned automorphism represents the class of `σ` exactly when it differs from `σ` by an inner
 automorphism. -/
 theorem outerAutEquivPinnedAut_mk_eq_iff {σ : Aut H} {τ : P.pinnedAut} :

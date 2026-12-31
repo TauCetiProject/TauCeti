@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.InnerConjugation
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.Automorphism
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Isomorphism
+import TauCeti.CategoryTheory.Aut.Basic
 import TauCeti.LinearAlgebra.RootSystem.DualAction.Cocharacter
 
 /-!
@@ -84,6 +86,12 @@ theorem PinnedAction.isPinnedIso_coordinate (L : M.PinnedAction a) (q : Q) :
     rw [← L.dualCotangentMap_simpleRootVector, ← LinearMap.comp_apply,
       ← Derivation.dualCotangentMap_comp, ← _root_.CommHopfAlgCat.hom_comp]
     simp
+
+/-- A lift of a based action acts by automorphisms which are pinned in the sense of
+`TauCeti.Pinning.pinnedAut`. -/
+theorem PinnedAction.coordinate_mem_pinnedAut (L : M.PinnedAction a) (q : Q) :
+    L.coordinate q ∈ p.pinnedAut :=
+  p.mem_pinnedAut_iff.mpr ⟨_, isPinnedIso_iff.mp (L.isPinnedIso_coordinate q)⟩
 
 /-- **A lift of a based action** from a homomorphism to the automorphism group of the coordinate
 ring whose values are pinned over the automorphisms of the root datum. -/
@@ -173,9 +181,7 @@ theorem IsPinnedIso.coordinate_eq_innerAut_mul (h : M.IsPinnedIso M₂ g (H.inne
     (L : M.PinnedAction a) (L' : M₂.PinnedAction a') {q : Q}
     (ha : (a' q : P'.Aut) = g.autCongr (a q : P.Aut)) :
     L'.coordinate q = H.innerAut x * L.coordinate q * (H.innerAut x)⁻¹ := by
-  rw [← h.conjAut_coordinate L L' ha]
-  refine Aut.ext ?_
-  rw [Iso.conjAut_apply, Aut.mul_asIso, Aut.mul_asIso, Aut.inv_asIso]
+  rw [← h.conjAut_coordinate L L' ha, Aut.asIso_conjAut]
 
 /-- **The points that conjugate one pinning to another form a coset of the central points.** -/
 theorem IsPinnedIso.innerAut_iff_isCentralPoint (h : M.IsPinnedIso M₂ g (H.innerAut x).asIso)
