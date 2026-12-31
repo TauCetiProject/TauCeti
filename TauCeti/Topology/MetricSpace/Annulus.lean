@@ -163,7 +163,7 @@ theorem isCompact_closure_preimage_norm_Ioo [ProperSpace E] :
 open scoped Pointwise in
 /-- Dilating the shell `{a < ‖x‖ < b}` by a nonzero scalar `c` gives the shell
 `{‖c‖ * a < ‖x‖ < ‖c‖ * b}`. -/
-theorem smul_preimage_norm_Ioo {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 E]
+theorem smul_preimage_norm_Ioo {𝕜 : Type*} [NormedDivisionRing 𝕜] [MulAction 𝕜 E]
     [NormSMulClass 𝕜 E] {c : 𝕜} (hc : c ≠ 0) (a b : ℝ) :
     c • ((fun x : E ↦ ‖x‖) ⁻¹' Ioo a b) = (fun x : E ↦ ‖x‖) ⁻¹' Ioo (‖c‖ * a) (‖c‖ * b) := by
   have hc' : 0 < ‖c‖ := norm_pos_iff.2 hc

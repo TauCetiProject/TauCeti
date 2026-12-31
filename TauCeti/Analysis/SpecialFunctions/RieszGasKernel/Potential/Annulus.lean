@@ -37,14 +37,14 @@ variable {E : Type*} [NormedAddCommGroup E]
 
 /-- The annulus with inner radius `R` and outer radius `2 * R`. -/
 private def gasAnnulus (E : Type*) [Norm E] (R : ℝ) : Set E :=
-  {x | R < ‖x‖ ∧ ‖x‖ < 2 * R}
+  (fun x : E ↦ ‖x‖) ⁻¹' Ioo R (2 * R)
 
 variable [NormedSpace ℝ E] {s : ℝ}
 
 private theorem smul_gasAnnulus_one {R : ℝ} (hR : 0 < R) :
     R • gasAnnulus E 1 = gasAnnulus E R := by
-  change R • ((fun x : E ↦ ‖x‖) ⁻¹' Ioo 1 (2 * 1)) = (fun x : E ↦ ‖x‖) ⁻¹' Ioo R (2 * R)
-  rw [smul_preimage_norm_Ioo hR.ne', Real.norm_of_nonneg hR.le, mul_one, mul_one, mul_comm]
+  simp only [gasAnnulus, smul_preimage_norm_Ioo hR.ne', Real.norm_of_nonneg hR.le, mul_one,
+    mul_comm R 2]
 
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
     {ρ : Measure E} [ρ.IsAddHaarMeasure]
@@ -68,25 +68,26 @@ private theorem continuousAt_setIntegral_annulus_toReal_gasKernel_sub (hs : 0 < 
   rw [← h] at ha
   exact (not_lt_of_ge hx) ha
 
-/-- The integral of the positive-exponent gas kernel over the annulus with radii `R` and
-`2 * R` is positive when `R > 0`. -/
+/-- The integral of the positive-exponent gas kernel over an open annulus with radii
+`0 < a < b` is positive. -/
 theorem setIntegral_annulus_toReal_gasKernel_pos [Nontrivial E] (hs : 0 < s)
-    {R : ℝ} (hR : 0 < R) :
-    0 < ∫ x in {x : E | R < ‖x‖ ∧ ‖x‖ < 2 * R}, (gasKernel s x).toReal ∂ρ := by
-  have hA : IsOpen (gasAnnulus E R) := isOpen_preimage_norm_Ioo
-  have hset : ball (0 : E) (2 * R) \ closedBall 0 R = gasAnnulus E R := by
+    {a b : ℝ} (ha : 0 < a) (hab : a < b) :
+    0 < ∫ x in {x : E | a < ‖x‖ ∧ ‖x‖ < b}, (gasKernel s x).toReal ∂ρ := by
+  let A := {x : E | a < ‖x‖ ∧ ‖x‖ < b}
+  have hA : IsOpen A := isOpen_preimage_norm_Ioo
+  have hset : ball (0 : E) b \ closedBall 0 a = A := by
     ext
-    simp [gasAnnulus, and_comm]
-  have hn : (gasAnnulus E R).Nonempty := by
-    rw [← hset, ball_sdiff_closedBall_nonempty_iff]
-    constructor <;> linarith
-  have hI : IntegrableOn (fun x ↦ (gasKernel s x).toReal) (gasAnnulus E R) ρ := by
+    simp [A, and_comm]
+  have hn : A.Nonempty := by
+    rw [← hset]
+    exact ball_sdiff_closedBall_nonempty_iff.mpr ⟨hab, ha.trans hab⟩
+  have hI : IntegrableOn (fun x ↦ (gasKernel s x).toReal) A ρ := by
     simpa only [IntegrableOn, hset, zero_sub, norm_neg, toReal_gasKernel_of_ne_zero hs.ne'] using
-      (integrableOn_annulus_norm_sub_rpow (mu := ρ) (-s) (0 : E) hR (2 * R)).div_const s
+      (integrableOn_annulus_norm_sub_rpow (mu := ρ) (-s) (0 : E) ha b).div_const s
   refine setIntegral_pos_of_ae_pos (hA.measure_pos ρ hn).ne' hI ?_
   filter_upwards [ae_restrict_mem hA.measurableSet] with y hy
   rw [toReal_gasKernel_of_ne_zero hs.ne']
-  exact div_pos (Real.rpow_pos_of_pos (hR.trans hy.1) _) hs
+  exact div_pos (Real.rpow_pos_of_pos (ha.trans hy.1) _) hs
 
 private theorem integral_integral_annulus_toReal_gasKernel_sub (hs : 0 < s)
     (hsd : s < finrank ℝ E) (μ : Measure E) [IsFiniteMeasure μ] {a : E → E}
@@ -160,7 +161,7 @@ theorem tendsto_integral_annulus_gasPotential (hs : 0 < s) (hsd : s < finrank �
       (𝓝 (μ univ).toReal) := by
   have : Nontrivial E := finrank_pos_iff.mp (by exact_mod_cast hs.trans hsd)
   have hden : 0 < ∫ x in gasAnnulus E 1, (gasKernel s x).toReal ∂ρ :=
-    setIntegral_annulus_toReal_gasKernel_pos hs zero_lt_one
+    setIntegral_annulus_toReal_gasKernel_pos hs zero_lt_one (by norm_num)
   have hlim := tendsto_integral_setIntegral_annulus_toReal_gasKernel_sub (ρ := ρ) hs hsd μ
   have hlim := hlim.div_const (∫ x in gasAnnulus E 1, (gasKernel s x).toReal ∂ρ)
   rw [mul_div_cancel_right₀ _ hden.ne'] at hlim
@@ -170,7 +171,7 @@ theorem tendsto_integral_annulus_gasPotential (hs : 0 < s) (hsd : s < finrank �
     rw [gasPotential_eq_coe_gasKernelPotential s μ x hx (fun _ ↦ hx'), EReal.toReal_coe]
   refine hlim.congr' ?_
   filter_upwards [eventually_gt_atTop (0 : ℝ)] with R hR
-  simpa only [gasAnnulus] using
+  simpa only [gasAnnulus, Ioo, preimage_ofPred_eq] using
     ((div_setIntegral_gasKernelPotential_gasAnnulus (ρ := ρ) hs hsd μ hR).symm.trans
       (congrArg (fun z : ℝ ↦ z / ∫ x in gasAnnulus E R, (gasKernel s x).toReal ∂ρ)
         (integral_congr_ae (ae_restrict_of_ae hreal.symm))))
@@ -180,6 +181,6 @@ example [Nontrivial E] (hs : 0 < s) {R : ℝ} (hR : 0 < R) :
     (∫ x in {x : E | R < ‖x‖ ∧ ‖x‖ < 2 * R}, (gasPotential s (Measure.dirac 0) x).toReal ∂ρ) /
       (∫ x in {x : E | R < ‖x‖ ∧ ‖x‖ < 2 * R}, (gasKernel s x).toReal ∂ρ) = 1 := by
   simp only [gasPotential_dirac, sub_zero]
-  exact div_self (setIntegral_annulus_toReal_gasKernel_pos hs hR).ne'
+  exact div_self (setIntegral_annulus_toReal_gasKernel_pos hs hR (by linarith)).ne'
 
 end TauCeti
