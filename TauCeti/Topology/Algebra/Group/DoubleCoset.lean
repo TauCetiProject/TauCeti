@@ -107,7 +107,8 @@ many double cosets in `H \ G / K`. -/
 theorem finite_image_mk_preimage_mk [SeparatelyContinuousMul G] (hH : IsOpen (H : Set G))
     {S : Set (G ⧸ K)} (hS : IsCompact S) :
     (mk H K '' ((QuotientGroup.mk : G → G ⧸ K) ⁻¹' S)).Finite := by
-  -- The double cosets are the `H`-orbits in `G ⧸ K`, and the projection to these is locally constant.
+  -- The double cosets are the `H`-orbits in `G ⧸ K`, and the projection to these is locally
+  -- constant.
   refine (((QuotientGroup.isLocallyConstant_orbitRel_mk K ⟨H, hH⟩).finite_image_of_isCompact
     hS).image ((TauCeti.doubleCosetQuotientEquivOrbitRelQuotient K H).symm.trans
       (quotientInvEquiv K H))).subset ?_
