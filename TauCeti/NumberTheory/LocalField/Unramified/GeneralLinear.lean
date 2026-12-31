@@ -327,7 +327,7 @@ theorem _root_.Function.Surjective.leviSubgroupUnramifiedCharactersEquiv_apply_a
 /-- The parameter at the block `a` of an unramified character `θ` is its value at any block diagonal
 matrix whose block at `a` has a uniformizer as determinant, and whose other blocks have a unit of
 the valuation ring as determinant. -/
-theorem _root_.Function.Surjective.leviSubgroupUnramifiedCharactersEquiv_symm_apply
+theorem _root_.Function.Surjective.leviSubgroupUnramifiedCharactersEquiv_symm_apply_apply
     (hb : Function.Surjective b) (θ : unramifiedCharacters (leviSubgroup b F) M) {a : α}
     {g : leviSubgroup b F} (hg : leviValuation F b g = Pi.mulSingle a (.ofAdd 1)) :
     (hb.leviSubgroupUnramifiedCharactersEquiv M).symm θ a = (θ : leviSubgroup b F →* M) g := by
