@@ -108,10 +108,7 @@ theorem natCast_mul_add_natCast_le_iff {c : ℕ} (hc : c ≠ 0) {x y : WithBot �
     c * x + A ≤ c * y + B ↔ ∀ d : ℕ, (d : WithBot ℕ∞) ≤ x →
       ∃ d' : ℕ, (d' : WithBot ℕ∞) ≤ y ∧ c * d + A ≤ c * d' + B := by
   have hnat (d d' : ℕ) : c * (d : WithBot ℕ∞) + A ≤ c * (d' : WithBot ℕ∞) + B ↔
-      c * d + A ≤ c * d' + B := by
-    rw [← Nat.cast_le (α := WithBot ℕ∞)]
-    push_cast
-    rfl
+      c * d + A ≤ c * d' + B := by norm_cast
   have hc₀ : (0 : WithBot ℕ∞) ≤ c := Nat.cast_nonneg c
   have hle (m : ℕ) : m ≤ c * m := Nat.le_mul_of_pos_left m (Nat.pos_of_ne_zero hc)
   refine ⟨fun h d hd ↦ ?_, fun h ↦ ?_⟩

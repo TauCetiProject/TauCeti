@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.FiniteFactor
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.VirtualDimension
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Dimension.Recurrence
 import TauCeti.Data.ENat.Monoid
-import TauCeti.NumberTheory.HeckeStacks.ADLV.Dimension.Straight
+import TauCeti.NumberTheory.HeckeStacks.ADLV.Dimension.Iwahori
 
 /-!
 # Universal dimension advantage for `GL_n`
@@ -279,13 +279,9 @@ local notation "s" => (inr (swap j.castSucc j.succ) :
 indices, and `ℓ(η(w)) ≤ ℓ(η(s w)) + 1`, then `w ⇒ s w`. -/
 theorem hasDimensionAdvantage_swap_mul (hw : ℓ(s * w * s) < ℓ(w)) (hη : ℓη(w) ≤ ℓη(s * w) + 1) :
     HasDimensionAdvantage p r k w (s * w) := by
-  have h₁ := iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_swap_mul_eq_or.{0} j w
-  have h₂ :=
-    iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_mul_swap_eq_or.{0} j (s * w)
-  refine hasDimensionAdvantage_iff_forall_exists_natCast_le.2 fun b d hd ↦ ⟨d + 1, ?_, by omega⟩
-  rw [dimension_wittIwahoriLocus_eq_max_add_one_of_lt hw, Nat.cast_add, Nat.cast_one]
-  gcongr
-  exact hd.trans (le_max_left _ _)
+  have hℓ := iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_swap_mul_eq_or.{0} j w
+  exact hasDimensionAdvantage_iff_forall_exists_natCast_le.2 fun b d hd ↦
+    ⟨d + 1, natCast_add_one_le_dimension_wittIwahoriLocus_of_lt hw (.inl hd), by omega⟩
 
 /-- **Advantage over `s w s`**: if `ℓ(s w s) ≤ ℓ(w)` for the transposition `s` of two adjacent
 indices, and `ℓ(η(w)) ≤ ℓ(η(s w s))`, then `w ⇒ s w s`. -/
@@ -378,22 +374,22 @@ theorem hasDimensionAdvantage_inr_mul_mul_inl {u x : Perm (Fin (n + 1))}
     (hux : len (u * x) = len u + len x) :
     HasDimensionAdvantage p r k (inr (u * x) * inl a) (inr x * inl a) := by
   obtain ⟨l, hl, hlJ, rfl⟩ := (permCoxeterSystem _).exists_isReduced_wordProd_eq_of_mem_parabolic hu
-  rw [hl.eq] at hux
-  clear hu hl
+  clear hu
   induction l with
   | nil => simpa using HasDimensionAdvantage.refl _
   | cons j l ih =>
     obtain ⟨hj, hlJ⟩ := List.forall_mem_cons.1 hlJ
-    rw [CoxeterSystem.wordProd_cons, permCoxeterSystem_simple,
-      BraidGroup.transposition_eq_swap_castSucc_succ, mul_assoc] at hux ⊢
-    rw [List.length_cons] at hux
-    -- Lengths add up for the shorter word too, since a simple reflection changes them by one.
-    have h₁ := (permCoxeterSystem (n + 1)).length_simple_mul
-      ((permCoxeterSystem (n + 1)).wordProd l * x) j
-    have h₂ := (permCoxeterSystem (n + 1)).length_mul_le ((permCoxeterSystem (n + 1)).wordProd l) x
-    have h₃ := (permCoxeterSystem (n + 1)).length_wordProd_le l
-    rw [permCoxeterSystem_simple, BraidGroup.transposition_eq_swap_castSucc_succ] at h₁
-    exact (hasDimensionAdvantage_inr_swap_mul_mul_inl ha hj (by omega)).trans (ih hlJ (by omega))
+    have hl' : (permCoxeterSystem (n + 1)).IsReduced l := hl.drop 1
+    have hjl : len ((permCoxeterSystem (n + 1)).simple j * (permCoxeterSystem (n + 1)).wordProd l) =
+        len ((permCoxeterSystem (n + 1)).simple j) +
+          len ((permCoxeterSystem (n + 1)).wordProd l) := by
+      rw [← CoxeterSystem.wordProd_cons, hl.eq, hl'.eq, CoxeterSystem.length_simple,
+        List.length_cons, add_comm]
+    rw [CoxeterSystem.wordProd_cons, mul_assoc] at hux ⊢
+    obtain ⟨hlx, hjlx⟩ := ((permCoxeterSystem (n + 1)).length_mul_add_and_iff _ _ _).2 ⟨hjl, hux⟩
+    rw [CoxeterSystem.length_simple, Nat.add_comm 1] at hjlx
+    rw [permCoxeterSystem_simple, BraidGroup.transposition_eq_swap_castSucc_succ] at hjlx ⊢
+    exact (hasDimensionAdvantage_inr_swap_mul_mul_inl ha hj hjlx).trans (ih hl' hlJ hlx)
 
 omit [DecidableEq (diagonalRootDatum.{0} (n + 1)).rationalRootSystem.Component] in
 /-- **A lower bound for the dimension of `X_{u t_a}(t_a)`.** Let `a` be a decreasing vector, and let

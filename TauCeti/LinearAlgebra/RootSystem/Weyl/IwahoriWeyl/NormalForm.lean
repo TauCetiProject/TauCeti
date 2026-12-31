@@ -446,18 +446,19 @@ theorem IsMinimalInFiniteCoset.of_mul_ofIdx {lam : N} {y : P.weylGroup} {i : ι}
       P.weylGroupToExtendedAffine (y * weylGroup.ofIdx P i))) :
     b.IsMinimalInFiniteCoset
       (P.cocharacterTranslation (.ofAdd lam) * P.weylGroupToExtendedAffine y) := by
-  let := P.indexNeg
+  let cs := weylCoxeterSystem P b
   rw [isMinimalInFiniteCoset_cocharacterTranslation_mul_weylGroupToExtendedAffine_iff] at h ⊢
-  refine ⟨h.1, fun j hj ↦ h.2 j ?_⟩
-  obtain ⟨hjpos, hjneg⟩ := (mem_inversions P b _ j).mp hj
-  refine (mem_inversions P b _ j).mpr ⟨hjpos, fun hpos ↦ hiy ?_⟩
-  -- The positive root `-y⁻¹ j` becomes negative under the simple reflection, so it is `i`.
-  have hinv : -P.weylGroupToPerm y⁻¹ j ∈ inversions P b (weylGroup.ofIdx P i) := by
-    rw [mem_inversions, weylGroupToPerm_neg, IsPos.neg_iff_not, IsPos.neg_iff_not, not_not]
-    refine ⟨hjneg, ?_⟩
-    simpa [mul_inv_rev, weylGroup.ofIdx_inv_eq] using hpos
-  rw [inversions_ofIdx P b hi, mem_singleton_iff] at hinv
-  simpa only [hinv, inv_inv] using (neg_weylGroupToPerm_mem_inversions_inv_iff P b y⁻¹ j).2 hj
+  obtain ⟨hlam, h⟩ := h
+  refine ⟨hlam, ?_⟩
+  rw [← isMinimalCosetRep_iff_forall_mem_inversions_root'_ne_zero hlam] at h ⊢
+  -- The simple reflection is a left descent of `(y s)⁻¹ = s y⁻¹`.
+  have hsy : cs.simple ⟨i, hi⟩ * (y * weylGroup.ofIdx P i)⁻¹ = y⁻¹ := by
+    rw [weylCoxeterSystem_simple, mul_inv_rev, mul_inv_cancel_left]
+  have hs : cs.IsLeftDescent (y * weylGroup.ofIdx P i)⁻¹ ⟨i, hi⟩ := by
+    rw [CoxeterSystem.IsLeftDescent, hsy, length_weylCoxeterSystem_eq, length_weylCoxeterSystem_eq,
+      ncard_inversions_inv, ncard_inversions_inv, ncard_inversions_mul_ofIdx_of_notMem P y b hi hiy]
+    exact Nat.lt_succ_self _
+  exact hsy ▸ h.simple_mul_of_isLeftDescent cs hs
 
 /-- The translation by a dominant cocharacter has minimal length in its coset. -/
 theorem isMinimalInFiniteCoset_cocharacterTranslation {lam : N}

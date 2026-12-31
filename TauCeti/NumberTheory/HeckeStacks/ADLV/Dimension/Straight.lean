@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.Dimension.Basic
 public import TauCeti.GroupTheory.TwistedConjClasses
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Iwahori
 import TauCeti.Algebra.Ring.Frobenius.Lift
+import TauCeti.NumberTheory.HeckeStacks.ADLV.Dimension.Iwahori
 import TauCeti.NumberTheory.HeckeStacks.ADLV.FieldExtension
 import TauCeti.NumberTheory.HeckeStacks.ADLV.Straight
 import TauCeti.RingTheory.WittVector.Complete
@@ -54,10 +55,6 @@ transcendence degree `0` over `k`.
 * `TauCeti.ADLV.dimension_wittIwahoriLocus_iwahoriWeylLift_of_isStraight` and
   `TauCeti.ADLV.dimension_wittIwahoriLocus_iwahoriWeylLift_inl`: `dim X_w(m_w) = 0`, in particular
   for all translations `w`.
-* `TauCeti.ADLV.dimension_wittIwahoriLocus_nonneg_of_twistedConjClasses_mk_eq`: for every `w`,
-  straight or not, `X_w(b)` is nonempty if `b` is `σ`-conjugate to `m_w` over an extension field
-  of `k` of characteristic `p`. The case `b = m_w` is
-  `TauCeti.ADLV.dimension_wittIwahoriLocus_iwahoriWeylLift_nonneg`.
 
 ## References
 
@@ -180,27 +177,6 @@ theorem dimension_wittIwahoriLocus_le_zero_of_isStraight :
   rw [awayNatCastBaseChange_standardChain _ _ (ϖ K), ← wittMapGL_def]
   exact hgΛ i
 
-omit [DecidableEq (diagonalRootDatum.{v} (n + 1)).rationalRootSystem.Component] hr hw in
-/-- **A criterion for `X_w(b)` to be nonempty.** Let `w` be any element of the Iwahori–Weyl group,
-straight or not, with monomial lift `m_w`. If `b` and `m_w` are `σ`-conjugate over an extension
-field `K` of `k` of characteristic `p`, then `X_w(b)` is nonempty. -/
-theorem dimension_wittIwahoriLocus_nonneg_of_twistedConjClasses_mk_eq (K : Type w) [Field K]
-    [Algebra k K] [CharP K p]
-    {w : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1))}
-    (h : TwistedConjClasses.mk (wittFrobeniusGL p _ r K) (wittMapGL K b) =
-      .mk _ (iwahoriWeylLift (ϖ K).unit w)) :
-    0 ≤ dimension (wittIwahoriLocus.{w} r b w).toFunctor := by
-  let E := AlgebraicClosure K
-  have : CharP E p := charP_of_injective_algebraMap (algebraMap K E).injective p
-  have hE : CommAlgCat.isPerfectFpAlgebra p (.of k E) := CommAlgCat.isPerfectFpAlgebra_iff.2
-    ⟨inferInstanceAs (PerfectRing E p), CharP.cast_eq_zero E p⟩
-  obtain ⟨g, hg⟩ := TwistedConjClasses.mk_eq_mk_iff_exists_twistedConjugate_eq.1 h
-  replace hg := congrArg (wittMapGL E) hg
-  rw [map_twistedConjugate _ (MonoidHom.ext (wittMapGL_wittFrobeniusGL E r)), wittMapGL_wittMapGL,
-    wittMapGL_iwahoriWeylLift] at hg
-  exact dimension_nonneg_iff.2 ⟨⟨.of k E, hE⟩, Field.toIsField E,
-    ⟨_, smul_standardChain_mem_wittIwahoriLocus_of_twistedConjugate_eq hg⟩⟩
-
 /-- For straight `w`, the dimension of `X_w(b)` is nonnegative if and only if `b` is `σ`-conjugate
 to `m_w` over a given algebraically closed field `K` containing `k`. -/
 private theorem dimension_wittIwahoriLocus_nonneg_iff_of_isStraight (K : Type w) [Field K]
@@ -248,15 +224,6 @@ theorem dimension_wittIwahoriLocus_iwahoriWeylLift_of_isStraight [CharP k p] :
   have := charP_of_injective_algebraMap (algebraMap k (AlgebraicClosure k)).injective p
   rw [dimension_wittIwahoriLocus_eq_zero_iff_of_isStraight hr hw (AlgebraicClosure k),
     wittMapGL_iwahoriWeylLift]
-
-omit [DecidableEq (diagonalRootDatum.{v} (n + 1)).rationalRootSystem.Component] hr hw in
-/-- For every element `w` of the Iwahori–Weyl group with monomial lift `m_w`, and every field `k` of
-characteristic `p`, the locus `X_w(m_w)` is nonempty. -/
-theorem dimension_wittIwahoriLocus_iwahoriWeylLift_nonneg [CharP k p]
-    (w : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1))) :
-    0 ≤ dimension (wittIwahoriLocus.{u} r (iwahoriWeylLift (ϖ k).unit w) w).toFunctor :=
-  dimension_wittIwahoriLocus_nonneg_of_twistedConjClasses_mk_eq k
-    (by rw [wittMapGL_iwahoriWeylLift])
 
 omit [DecidableEq (diagonalRootDatum.{v} (n + 1)).rationalRootSystem.Component] hw in
 /-- **Translations.** Let `k` be a field of characteristic `p` and let `σ` be the `r`-th power of

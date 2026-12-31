@@ -63,7 +63,9 @@ have constant dimension.
   `TauCeti.ADLV.dimension_wittIwahoriCorrespondence_eq_max_add_one`: the dimension of the
   correspondence of `s` and `y` in the three cases above.
 * `TauCeti.ADLV.dimension_wittIwahoriLocus_eq_max_add_one_of_lt` and
-  `TauCeti.ADLV.dimension_wittIwahoriLocus_eq_of_eq`: the dimension recurrence.
+  `TauCeti.ADLV.dimension_wittIwahoriLocus_eq_of_eq`: the dimension recurrence. The lower bound for
+  `dim X_w(b)` that it gives when the length drops is
+  `TauCeti.ADLV.natCast_add_one_le_dimension_wittIwahoriLocus_of_lt`.
 * `TauCeti.ADLV.dimension_wittIwahoriLocus_eq_of_twistedReduces` and
   `TauCeti.ADLV.exists_natCast_le_dimension_wittIwahoriLocus_of_twistedReduces`: along a reduction
   of `w` to `y` by conjugations, the dimension is constant if the length is, and in general
@@ -604,6 +606,21 @@ theorem dimension_wittIwahoriLocus_eq_max_add_one_of_lt
   rw [hss] at h
   rw [← h, dimension_wittIwahoriCorrespondence_eq_max_add_one (by omega)]
 
+/-- **A lower bound for the dimension when the length drops.** Let `s` be the transposition of two
+adjacent indices and `w` an element of the Iwahori–Weyl group with `ℓ(s w s) < ℓ(w)`. If a natural
+number `d` is at most `dim X_{s w}(b)` or at most `dim X_{s w s}(b)`, then `d + 1 ≤ dim X_w(b)`. -/
+theorem natCast_add_one_le_dimension_wittIwahoriLocus_of_lt
+    (hw : (diagonalRootBase.{v} n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) (s * w * s)) <
+      (diagonalRootBase.{v} n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) w))
+    {d : ℕ} (hd : (d : WithBot ℕ∞) ≤ dimension (wittIwahoriLocus.{w} r b (s * w)).toFunctor ∨
+      (d : WithBot ℕ∞) ≤ dimension (wittIwahoriLocus.{w} r b (s * w * s)).toFunctor) :
+    ((d + 1 : ℕ) : WithBot ℕ∞) ≤ dimension (wittIwahoriLocus.{w} r b w).toFunctor := by
+  rw [dimension_wittIwahoriLocus_eq_max_add_one_of_lt hw, Nat.cast_add, Nat.cast_one]
+  gcongr
+  exact le_max_iff.2 hd
+
 /-- **The dimension recurrence when the length does not change.** Let `s` be the transposition of
 two adjacent indices and `w` an element of the Iwahori–Weyl group with `ℓ(s w s) = ℓ(w)`. Then
 `X_w(b)` and `X_{s w s}(b)` have the same dimension. In particular one of them is empty if and only
@@ -697,10 +714,7 @@ theorem exists_natCast_le_dimension_wittIwahoriLocus_of_twistedReduces
         iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_swap_mul_eq_or.{v} j w
       have h₂ := iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_mul_swap_eq_or.{v} j
         (inr (swap j.castSucc j.succ) * w)
-      refine ⟨d' + 1, ?_, by omega⟩
-      rw [dimension_wittIwahoriLocus_eq_max_add_one_of_lt hlt, Nat.cast_add, Nat.cast_one]
-      gcongr
-      exact hd'.trans (le_max_right _ _)
+      exact ⟨d' + 1, natCast_add_one_le_dimension_wittIwahoriLocus_of_lt hlt (.inr hd'), by omega⟩
 
 end Dimension
 
