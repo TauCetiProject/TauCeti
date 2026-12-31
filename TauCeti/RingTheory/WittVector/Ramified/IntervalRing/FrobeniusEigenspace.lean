@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Map
 
 import TauCeti.Algebra.Order.Archimedean.Basic
+import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.Normed.Ring.Scaling
 import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Boundary
 import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Glue
@@ -42,7 +43,8 @@ For `a = π` the eigenspace is determined in
 * `TauCeti.RamifiedWittVector.bijOn_intervalRingRestrict_frobeniusEigenspace`: eigenvectors extend
   uniquely to larger annuli.
 * `TauCeti.RamifiedWittVector.eq_zero_of_forall_norm_le_of_intervalRingFrobenius_eq`: a family of
-  functions on all annuli with `φ(b) = π b` vanishes if it is bounded independently of the annulus.
+  functions on all annuli with `φ(b) = a b`, for `a` in the maximal ideal of `O`, vanishes if it is
+  bounded independently of the annulus.
 
 ## References
 
@@ -317,26 +319,31 @@ theorem bijOn_intervalRingRestrict_frobeniusEigenspace (a : O) {r' s' : ℝ} (h�
       (h₁₂.trans h₂) hb₁
     exact ⟨b₂, hb₂, (intervalRingRestrict_intervalRingRestrict ..).symm⟩
 
-/-- **Bounded eigenvectors for the eigenvalue `π` vanish.** Let `b_[r,s]` be a family of functions
-on the annuli with exponents in `[r, s]`, for all `r, s > 0`, such that
-`φ(b_[q r,q s]) = π b_[r,s]`. If the norms of all `b_[r,s]` have a common bound, then the functions
-are zero. Indeed `φ` is isometric, so the norm of `b_[r,s]` is `c` times that of `b_[r/q,s/q]`. -/
-theorem eq_zero_of_forall_norm_le_of_intervalRingFrobenius_eq
+/-- **Bounded eigenvectors of the Frobenius for topologically nilpotent eigenvalues vanish.** Let `a`
+be in the maximal ideal of `O`, for example `a = π`. Let `b_[r,s]` be a family of functions on the
+annuli with exponents in `[r, s]`, for all `r, s > 0`, such that `φ(b_[q r,q s]) = a b_[r,s]`. If the
+norms of all `b_[r,s]` have a common bound, then the functions are zero. Indeed `φ` is isometric, so
+the norm of `b_[q r,q s]` is at most `c` times that of `b_[r,s]`. -/
+theorem eq_zero_of_forall_norm_le_of_intervalRingFrobenius_eq {a : O} (ha : a ∈ maximalIdeal O)
     {b : ∀ {r s : ℝ} (hr : 0 < r) (hs : 0 < s), B[hr, hs]} {C : ℝ}
     (hle : ∀ {r s : ℝ} (hr : 0 < r) (hs : 0 < s), ‖b hr hs‖ ≤ C)
     (hφ : ∀ {r s : ℝ} (hr : 0 < r) (hs : 0 < s),
-      intervalRingFrobenius hpow hπ hc hr hs (b (q*hr) (q*hs)) = algebraMap O _ π * b hr hs)
+      intervalRingFrobenius hpow hπ hc hr hs (b (q*hr) (q*hs)) = algebraMap O _ a * b hr hs)
     (hr : 0 < r) (hs : 0 < s) : b hr hs = 0 := by
   have hq : (0 : ℝ) < q := Nat.cast_pos.2 Nat.card_pos
-  refine norm_eq_zero.1 <| NormedRing.eq_zero_of_forall_exists_eq_mul (a := c) hc.2
-    (fun x ↦ by rw [norm_mul, Real.norm_of_nonneg hc.1.le])
-    (d := fun p : {p : ℝ × ℝ // 0 < p.1 ∧ 0 < p.2} ↦ ‖b p.property.1 p.property.2‖)
-    (fun p ↦ (norm_norm _).trans_le (hle _ _)) (fun ⟨⟨r, s⟩, hr, hs⟩ ↦ ?_) ⟨(r, s), hr, hs⟩
+  refine eq_zero_of_forall_exists_norm_le_mul hc.2
+    (d := fun p : {p : ℝ × ℝ // 0 < p.1 ∧ 0 < p.2} ↦ b p.property.1 p.property.2)
+    (fun p ↦ hle _ _) (fun ⟨⟨r, s⟩, hr, hs⟩ ↦ ?_) ⟨(r, s), hr, hs⟩
   obtain ⟨r, rfl⟩ : ∃ r', q * r' = r := ⟨r / q, mul_div_cancel₀ r hq.ne'⟩
   obtain ⟨s, rfl⟩ : ∃ s', q * s' = s := ⟨s / q, mul_div_cancel₀ s hq.ne'⟩
   have hr' := pos_of_mul_pos_right hr hq.le
   have hs' := pos_of_mul_pos_right hs hq.le
+  obtain ⟨a, rfl⟩ := Ideal.mem_span_singleton.1
+    ((Fact.out : maximalIdeal O = Ideal.span {π}) ▸ ha)
   refine ⟨⟨(r, s), hr', hs'⟩, ?_⟩
-  rw [← norm_algebraMap_self_mul_intervalRing, ← hφ, norm_intervalRingFrobenius]
+  rw [← norm_intervalRingFrobenius (hr := hr') (hs := hs'), hφ, map_mul, mul_assoc,
+    norm_algebraMap_self_mul_intervalRing]
+  exact mul_le_mul_of_nonneg_left (norm_mul_le_of_norm_le_one_left
+    (norm_algebraMap_intervalRing_le_one a) _) hc.1.le
 
 end TauCeti.RamifiedWittVector

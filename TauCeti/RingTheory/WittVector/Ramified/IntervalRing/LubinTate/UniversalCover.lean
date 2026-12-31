@@ -33,9 +33,10 @@ be additive for the addition of `A`. This file proves that it is `O`-linear for 
 on the points over `A⁺` of a formal `O`-module `ρ` whose series `[π]` is the Lubin–Tate series with
 logarithm `ℓ = ∑ X ^ qⁿ / πⁿ` (`TauCeti.HasRamifiedHondaLog`). For this, the completeness of `A` and
 the inclusion `{f < 1} ⊆ A⁺` can be replaced by the weaker condition that `A⁺` is complete and
-Hausdorff. The Frobenius `φ` maps functions on the annulus with exponents in `[r, q s]` to functions
-on the annulus with exponents in `[r, s]`. The eigenspace considered here consists of the functions
-`b` on the larger annulus `[r, q s]` such that `φ(b) = π b` after restriction of `b` to `[r, s]`.
+Hausdorff. The Frobenius `φ` maps functions on the annulus with exponents in `[q r, q s]` to
+functions on the annulus with exponents in `[r, s]`. The eigenspace considered here consists of the
+functions `b` on the annulus `[r, q s]` such that `φ(b) = π b` on `[r, s]`, where `φ` is applied to
+the restriction of `b` to `[q r, q s]`.
 Since `Θ` is a bijection from `{f < 1}` to this eigenspace
 (`TauCeti.RamifiedWittVector.bijOn_teichmullerSeries`), this gives `O`-linear equivalences of the
 eigenspace with the points of `ρ` over `A⁺`, and with the points over `A⁺` of the universal cover
@@ -225,10 +226,12 @@ noncomputable def _root_.TauCeti.FormalModule.teichmullerSeriesPointHom :
   haveI : IsTopologicalRing A' := IsLinearTopology.isTopologicalRing
   letI := ρ.isComm
   letI := ρ.topNilpotentPointModule A'
+  have hmem : π ∈ maximalIdeal O :=
+    (Fact.out : maximalIdeal O = Ideal.span {π}) ▸ Ideal.mem_span_singleton_self π
   -- The errors are bounded by `c` on all annuli, and they satisfy the equation `φ(b) = π b`.
   { toFun x := Θ (x.val : A)
     map_add' x y := sub_eq_zero.1 <|
-      eq_zero_of_forall_norm_le_of_intervalRingFrobenius_eq (C := c)
+      eq_zero_of_forall_norm_le_of_intervalRingFrobenius_eq (C := c) hmem
         (b := fun hr hs ↦ teichmullerSeries hpow hπ hc hr hs ((x + y).val : A) -
           (teichmullerSeries hpow hπ hc hr hs (x.val : A) +
             teichmullerSeries hpow hπ hc hr hs (y.val : A)))
@@ -237,7 +240,7 @@ noncomputable def _root_.TauCeti.FormalModule.teichmullerSeriesPointHom :
           mul_sub, mul_add]) hr hs
     map_smul' a x := sub_eq_zero.1 <| by
       rw [RingHom.id_apply, Algebra.smul_def, ρ.smul_topNilpotentPoint]
-      exact eq_zero_of_forall_norm_le_of_intervalRingFrobenius_eq (C := c)
+      exact eq_zero_of_forall_norm_le_of_intervalRingFrobenius_eq (C := c) hmem
         (b := fun hr hs ↦
           teichmullerSeries hpow hπ hc hr hs (((ρ.act a).toTopNilpotentPointHom A' x).val : A) -
             algebraMap O _ a * teichmullerSeries hpow hπ hc hr hs (x.val : A))
