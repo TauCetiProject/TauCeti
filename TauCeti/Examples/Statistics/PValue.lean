@@ -16,9 +16,8 @@ import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 * The function `f u = u ^ (-1/2) / 2` on `[0, 1]`, extended by `0`, has integral `1`, so it is a
   calibrator. It turns the p-value `1/100` into the e-value `5`, while `1 / p = 100`.
 * The function `u⁻¹` on `[0, 1]`, extended by `0`, is not a calibrator: its integral is infinite.
-* The bound of Markov's inequality is attained: if `A` is measurable with `0 < μ A = α < ∞`, the
-  inverse of `α⁻¹ 1_A` is a p-variable for `μ`, and the event that it is at most `α` has measure
-  `α`.
+* The bound of Markov's inequality is attained: if `A` is measurable with `0 < μ A = α < ∞`, then
+  `α⁻¹ 1_A` is an e-variable for `μ`, and the event that it is at least `α⁻¹` has measure `α`.
 -/
 
 public section
@@ -67,11 +66,10 @@ theorem lintegral_sqrtCalibrator :
   norm_num
   exact ENNReal.mul_inv_cancel (by simp) (by simp)
 
-/-- The function `sqrtCalibrator` turns every p-variable into a function with integral at most `1`
-for every measure of the null. -/
-example {𝓧 : Type*} [MeasurableSpace 𝓧] {S : Set (Measure 𝓧)} {p : 𝓧 → ℝ≥0∞} (hp : IsPVar p S)
-    {μ : Measure 𝓧} (hμ : μ ∈ S) : ∫⁻ ω, sqrtCalibrator (p ω) ∂μ ≤ 1 :=
-  hp.lintegral_comp_le_one hμ antitone_sqrtCalibrator (fun _ ↦ sqrtCalibrator_of_one_lt)
+/-- The function `sqrtCalibrator` turns every p-variable into an e-variable. -/
+example {𝓧 : Type*} [MeasurableSpace 𝓧] {S : Set (Measure 𝓧)} {p : 𝓧 → ℝ≥0∞} (hp : IsPVar p S) :
+    IsEVar (sqrtCalibrator ∘ p) S :=
+  hp.isEVar_comp antitone_sqrtCalibrator (fun _ ↦ sqrtCalibrator_of_one_lt)
     lintegral_sqrtCalibrator.le
 
 /-- The p-value `1/100` gives the e-value `5`. -/
@@ -85,13 +83,13 @@ example : sqrtCalibrator 100⁻¹ = 5 := by
 
 /-- The function `u⁻¹` on `[0, 1]`, extended by `0`, is not a calibrator. -/
 example : ¬ ∀ p, IsPVar p {volume.restrict (Icc (0 : ℝ) 1)} →
-    ∫⁻ x in Icc (0 : ℝ) 1, (if p x ≤ 1 then (p x)⁻¹ else 0) ≤ 1 := by
+    IsEVar ((fun u ↦ if u ≤ 1 then u⁻¹ else 0) ∘ p) {volume.restrict (Icc (0 : ℝ) 1)} := by
   have hf : Antitone fun u : ℝ≥0∞ ↦ if u ≤ 1 then u⁻¹ else 0 := by
     convert (IsLowerSet.Iic (1 : ℝ≥0∞)).antitone_indicator
       (ENNReal.inv_strictAnti.antitone.antitoneOn _) fun _ _ ↦ zero_le using 1
     ext u
     simp [indicator_apply]
-  rw [hf.forall_isPVar_lintegral_comp_le_one_iff fun u hu ↦ ite_eq_right hu.not_ge, not_le,
+  rw [hf.forall_isPVar_isEVar_comp_iff fun u hu ↦ ite_eq_right hu.not_ge, not_le,
     setLIntegral_congr Ioo_ae_eq_Icc.symm]
   have h : ∀ u ∈ Ioo (0 : ℝ) 1, (if ENNReal.ofReal u ≤ 1 then (ENNReal.ofReal u)⁻¹ else 0) =
       ENNReal.ofReal (u ^ (-1 : ℝ)) := fun u hu ↦ by
@@ -103,16 +101,16 @@ example : ¬ ∀ p, IsPVar p {volume.restrict (Icc (0 : ℝ) 1)} →
 
 /-! ### Markov's inequality -/
 
-/-- Let `A` be a measurable set with `0 < μ A = α < ∞`. The function `X = α⁻¹ 1_A` has integral `1`,
-so `X⁻¹` is a p-variable for `μ`, and the event that `X⁻¹` is at most `α` has measure exactly
-`α`. -/
+/-- Let `A` be a measurable set with `0 < μ A = α < ∞`. The function `α⁻¹ 1_A` is an e-variable for
+`μ`, and the event that it is at least `α⁻¹` has measure exactly `α`. So the bound of
+`IsEVar.measure_inv_le_le` is attained. -/
 example {𝓧 : Type*} [MeasurableSpace 𝓧] {μ : Measure 𝓧} {A : Set 𝓧} (hA : MeasurableSet A)
     (h0 : μ A ≠ 0) (htop : μ A ≠ ∞) :
-    IsPVar (A.indicator fun _ ↦ (μ A)⁻¹)⁻¹ {μ} ∧
-      μ {ω | (A.indicator (fun _ ↦ (μ A)⁻¹) ω)⁻¹ ≤ μ A} = μ A := by
+    IsEVar (A.indicator fun _ ↦ (μ A)⁻¹) {μ} ∧
+      μ {ω | (μ A)⁻¹ ≤ A.indicator (fun _ ↦ (μ A)⁻¹) ω} = μ A := by
   constructor
-  · refine (measurable_const.indicator hA).isPVar_inv_of_lintegral_le_one ?_
-    simp [lintegral_indicator_const hA, ENNReal.inv_mul_cancel h0 htop]
+  · rw [isEVar_singleton_iff, lintegral_indicator_const hA]
+    exact ⟨measurable_const.indicator hA, (ENNReal.inv_mul_cancel h0 htop).le⟩
   · congr 1
     ext ω
     by_cases hω : ω ∈ A <;> simp [hω, htop]

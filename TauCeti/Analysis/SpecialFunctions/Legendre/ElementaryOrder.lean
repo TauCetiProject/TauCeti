@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Legendre.FirstKind
 public import TauCeti.Analysis.SpecialFunctions.Legendre.SecondKind.Ferrers
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
-import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Elementary
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Elementary.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Transformations
 import TauCeti.Analysis.SpecialFunctions.Legendre.Branch
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex

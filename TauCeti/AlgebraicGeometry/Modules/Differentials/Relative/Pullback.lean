@@ -30,6 +30,8 @@ the square. It is an isomorphism if `g'` is an open immersion and `Ω_{Y'/Y}` va
   `g'^* Ω_{X/Y} ⟶ Ω_{X'/Y'}` of a commutative square.
 * `CategoryTheory.CommSq.relativeDifferentialsPullbackHom_comp`: its compatibility with
   composition of squares.
+* `CategoryTheory.CommSq.relativeDifferentialsPullbackHom_naturality`: naturality of the canonical
+  morphism around a commutative cube of commutative squares.
 * `CategoryTheory.CommSq.relativeDifferentialsPullbackHom_eq_of_app_d`: for an open immersion
   `g'`, its expression through any morphism `Ω_{X'/Y} ⟶ Ω_{X'/Y'}` with `d a ↦ d a`.
 * `CategoryTheory.CommSq.isIso_relativeDifferentialsPullbackHom_of_isOpenImmersion`: it is an
@@ -247,6 +249,40 @@ theorem isIso_relativeDifferentialsPullbackHom_of_isOpenImmersion [IsOpenImmersi
     IsIso sq.relativeDifferentialsPullbackHom := by
   rw [sq.relativeDifferentialsPullbackHom_of_isOpenImmersion hg]
   infer_instance
+
+/-- The canonical map on relative differentials is natural around a commutative cube of
+commutative squares. -/
+theorem relativeDifferentialsPullbackHom_naturality
+    {S S' T T' X X' Y Y' : Scheme.{u}} {g : S' ⟶ S} {b : S ⟶ T} {b' : S' ⟶ T'}
+    {h : T' ⟶ T}
+    {qX : X ⟶ S} {qX' : X' ⟶ S'} {p : X' ⟶ X} (hp : CommSq p qX' qX g)
+    {qY : Y ⟶ T} {qY' : Y' ⟶ T'} {q : Y' ⟶ Y} (hq : CommSq q qY' qY h)
+    {f : X ⟶ Y} {f' : X' ⟶ Y'} (hf : p ≫ f = f' ≫ q)
+    (hleft : CommSq f qX qY b) (hleft' : CommSq f' qX' qY' b') :
+    (Scheme.Modules.pullback p).map hleft.relativeDifferentialsPullbackHom ≫
+        hp.relativeDifferentialsPullbackHom =
+      (Scheme.Modules.pullbackComp p f).hom.app qY.relativeDifferentials ≫
+        ((Scheme.Modules.pullbackCongr hf).hom.app qY.relativeDifferentials ≫
+          (Scheme.Modules.pullbackComp f' q).inv.app qY.relativeDifferentials ≫
+          (Scheme.Modules.pullback f').map hq.relativeDifferentialsPullbackHom ≫
+          hleft'.relativeDifferentialsPullbackHom) := by
+  have hL := relativeDifferentialsPullbackHom_comp (sq₁ := hp) (sq₂ := hleft)
+  have hR := relativeDifferentialsPullbackHom_comp (sq₁ := hleft') (sq₂ := hq)
+  have hc := relativeDifferentialsPullbackHom_congr
+    (sq₁ := hp.horiz_comp hleft) (sq₂ := hleft'.horiz_comp hq) hf
+  calc (Scheme.Modules.pullback p).map hleft.relativeDifferentialsPullbackHom ≫
+        hp.relativeDifferentialsPullbackHom
+      = (Scheme.Modules.pullbackComp p f).hom.app qY.relativeDifferentials ≫
+          ((Scheme.Modules.pullbackComp p f).inv.app qY.relativeDifferentials ≫
+            (Scheme.Modules.pullback p).map hleft.relativeDifferentialsPullbackHom ≫
+            hp.relativeDifferentialsPullbackHom) := by
+          simp only [Iso.hom_inv_id_app_assoc]
+    _ = (Scheme.Modules.pullbackComp p f).hom.app qY.relativeDifferentials ≫
+          (hp.horiz_comp hleft).relativeDifferentialsPullbackHom := by rw [hL]
+    _ = (Scheme.Modules.pullbackComp p f).hom.app qY.relativeDifferentials ≫
+          ((Scheme.Modules.pullbackCongr hf).hom.app qY.relativeDifferentials ≫
+            (hleft'.horiz_comp hq).relativeDifferentialsPullbackHom) := by rw [hc]
+    _ = _ := by rw [hR]
 
 end CategoryTheory.CommSq
 

@@ -10,7 +10,6 @@ public import TauCeti.Analysis.Asymptotics.Expansion.Basic
 public import TauCeti.Analysis.LaplaceTransform.Ray
 public import TauCeti.Analysis.SpecialFunctions.Erf.Fresnel.Basic
 import TauCeti.Analysis.Complex.Sector.RealPart
-import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.LaplaceTransform.Basic
 import TauCeti.Analysis.LaplaceTransform.OneAddSqKernel
@@ -80,41 +79,18 @@ open scoped Real Topology
 
 namespace TauCeti
 
-private theorem abs_mul_pi_div_two {s : ℝ} (hs : s = 1 ∨ s = -1) : |s * π / 2| = π / 2 := by
-  rcases hs with rfl | rfl <;> norm_num [abs_div, abs_of_pos Real.pi_pos]
-
-/-- For `s = ±1` and `Re t > 0`, the kernel `u^{−1/2}/(1 + u)` of `Γ(½, ·)` at `u = sit` splits into
-the kernels of `f` and `g` at `t`. -/
-private theorem mul_I_cpow_div_one_add_eq {s : ℝ} (hs : s = 1 ∨ s = -1) {t : ℂ} (hre : 0 < t.re) :
-    (t * (s * I)) ^ (-(1 / 2) : ℂ) / (1 + t * (s * I)) =
-      -(s * I) * cexp (-(s * π / 4 * I)) *
-        (t ^ ((3 / 2 : ℂ) - 1) / (1 + t ^ 2) +
-          s * I * (t ^ ((1 / 2 : ℂ) - 1) / (1 + t ^ 2))) := by
-  have hj : (s * I : ℂ) ^ 2 = -1 := by rcases hs with rfl | rfl <;> simp
-  have ht : t ≠ 0 := ne_zero_of_re_pos hre
+/-- For `s = ±1` and `Re t > 0`, `(sit)^{−1/2} = e^{−sπi/4} t^{−1/2}`. -/
+private theorem mul_sign_mul_I_cpow_neg_half {s : ℝ} (hs : s = 1 ∨ s = -1) {t : ℂ}
+    (hre : 0 < t.re) :
+    (t * (s * I)) ^ (-(1 / 2) : ℂ) = cexp (-(s * π / 4 * I)) * t ^ ((1 / 2 : ℂ) - 1) := by
   have hq : cexp ((s * π / 2 : ℝ) * I) = s * I := by
     simpa [mul_div_assoc] using exp_sign_mul_pi_div_two_mul_I hs
-  have hpow : (t * (s * I)) ^ (-(1 / 2) : ℂ) =
-      cexp (-(s * π / 4 * I)) * t ^ ((1 / 2 : ℂ) - 1) := by
-    have harg := abs_lt.1 (abs_arg_lt_pi_div_two_iff.2 (.inl hre))
-    have hs' := abs_le.1 (abs_mul_pi_div_two hs).le
-    rw [← hq, mul_exp_mul_I_cpow_of_arg_eq
-      ((arg_mul_exp_mul_I_eq_add_iff ht).2 (by constructor <;> linarith))]
-    push_cast
-    ring_nf
-  have h32 : t ^ ((3 / 2 : ℂ) - 1) = t * t ^ ((1 / 2 : ℂ) - 1) := by
-    rw [show (3 / 2 : ℂ) - 1 = 1 + (1 / 2 - 1) by ring, cpow_add _ _ ht, cpow_one]
-  -- `1 + t² = (1 + s i t) (1 − s i t)` does not vanish for `Re t > 0`
-  have hfac : 1 + t ^ 2 = (1 + t * (s * I)) * (1 - t * (s * I)) := by
-    linear_combination t ^ 2 * hj
-  have hne : 1 + t ^ 2 ≠ 0 := by
-    simpa [sq] using natCast_add_ne_zero_of_mem_slitPlane (mul_mem_slitPlane_of_re_pos hre hre) 1
-  have h₁ : 1 + t * (s * I) ≠ 0 := left_ne_zero_of_mul (hfac ▸ hne)
-  rw [hpow, h32]
-  generalize t ^ ((1 / 2 : ℂ) - 1) = p
-  rw [← mul_div_assoc, ← add_div, ← mul_div_assoc, div_eq_div_iff h₁ hne, hfac]
-  generalize cexp (-(s * π / 4 * I)) = c
-  linear_combination (c * p * (1 + t * (s * I))) * hj
+  have harg := abs_lt.1 (abs_arg_lt_pi_div_two_iff.2 (.inl hre))
+  have hs' := abs_le.1 (abs_sign_mul_pi_div_two hs).le
+  rw [← hq, mul_exp_mul_I_cpow_of_arg_eq
+    ((arg_mul_exp_mul_I_eq_add_iff (ne_zero_of_re_pos hre)).2 (by constructor <;> linarith))]
+  push_cast
+  ring_nf
 
 /-- For `s = ±1`, the Laplace integral of the kernel `t^{−1/2}/(1 + t)` of `Γ(½, ·)`, turned by
 `sπ/2`, splits into the integrals for `f` and `g`. -/
@@ -125,29 +101,22 @@ private theorem rayLaplace_half_add_angle {s : ℝ} (hs : s = 1 ∨ s = -1) {θ 
       cexp (-(s * π / 4 * I)) *
         (rayLaplace (fun t => t ^ ((3 / 2 : ℂ) - 1) / (1 + t ^ 2)) θ ζ +
           s * I * rayLaplace (fun t => t ^ ((1 / 2 : ℂ) - 1) / (1 + t ^ 2)) θ ζ) := by
-  have hj : (s * I : ℂ) ^ 2 = -1 := by rcases hs with rfl | rfl <;> simp
+  have hj : (s * I : ℂ) ^ 2 = -1 := sign_mul_I_sq (by exact_mod_cast hs)
   have hq : cexp ((s * π / 2 : ℝ) * I) = s * I := by
     simpa [mul_div_assoc] using exp_sign_mul_pi_div_two_mul_I hs
-  have hw : 0 < (cexp (ζ + θ * I)).re := re_exp_pos_of_abs_im_lt (by simpa using hζ)
-  have hF := integrableOn_cexp_neg_mul_smul_ray_cpow_div_one_add_sq (a := 1 / 2) (by norm_num) hθ hw
-  have hG := integrableOn_cexp_neg_mul_smul_ray_cpow_div_one_add_sq (a := 3 / 2) (by norm_num) hθ hw
-  set F : ℂ → ℂ := fun t => t ^ ((1 / 2 : ℂ) - 1) / (1 + t ^ 2) with hFdef
-  set G : ℂ → ℂ := fun t => t ^ ((3 / 2 : ℂ) - 1) / (1 + t ^ 2)
-  have hF' : IntegrableOn (fun r : ℝ => cexp (-(cexp (ζ + θ * I) * r)) •
-      ((s * I : ℂ) • F) (r * cexp (θ * I))) (Ioi 0) :=
-    (hF.smul (s * I : ℂ)).congr (.of_forall fun r => by
-      simp only [Pi.smul_apply, smul_eq_mul, hFdef]
-      ring)
   have hker : rayLaplace (fun t => (t * (s * I)) ^ (-(1 / 2) : ℂ) / (1 + t * (s * I))) θ ζ =
-      rayLaplace ((-(s * I) * cexp (-(s * π / 4 * I))) • (G + (s * I : ℂ) • F)) θ ζ :=
-    rayLaplace_congr (fun r hr => mul_I_cpow_div_one_add_eq hs (by
-      rw [re_ofReal_mul, exp_ofReal_mul_I_re]
-      exact mul_pos hr (Real.cos_pos_of_mem_Ioo (abs_lt.1 hθ)))) ζ
+      rayLaplace (cexp (-(s * π / 4 * I)) •
+        fun t => t ^ ((1 / 2 : ℂ) - 1) / (1 + t * (s * I))) θ ζ :=
+    rayLaplace_congr (fun r hr => by
+      rw [mul_sign_mul_I_cpow_neg_half hs (by
+        rw [re_ofReal_mul, exp_ofReal_mul_I_re]
+        exact mul_pos hr (Real.cos_pos_of_mem_Ioo (abs_lt.1 hθ))), Pi.smul_apply, smul_eq_mul,
+        mul_div_assoc]) ζ
   rw [rayLaplace_add_angle, hq, hker, rayLaplace_const_smul,
-    rayLaplace_add hG hF', rayLaplace_const_smul]
-  simp only [smul_eq_mul]
-  generalize cexp (-(s * π / 4 * I)) = c
-  linear_combination (-c * (rayLaplace G θ ζ + s * I * rayLaplace F θ ζ)) * hj
+    rayLaplace_cpow_div_one_add_mul_sign_mul_I (by norm_num) hs hθ hζ,
+    show (1 / 2 + 1 : ℂ) = 3 / 2 by norm_num, smul_eq_mul, smul_eq_mul]
+  linear_combination (-cexp (-(s * π / 4 * I)) *
+    rayLaplace (fun t => t ^ ((3 / 2 : ℂ) - 1) / (1 + t ^ 2)) θ ζ) * hj
 
 /-- The logarithm `L = log (π/2) + 2 log z` of `πz²/2` has imaginary part `2 ph z`. -/
 private theorem im_log_add_two_mul_log (z : ℂ) :
@@ -190,7 +159,7 @@ private theorem fresnelAuxG_add_mul_fresnelAuxF {s : ℝ} (hs : s = 1 ∨ s = -1
   have h4 : cexp (-(s * π / 4 * I)) = (1 - s * I) / √2 := by
     simpa [mul_div_assoc, sub_eq_add_neg] using
       exp_sign_mul_pi_div_four_mul_I (s := -s) (by simpa [neg_eq_iff_eq_neg, or_comm] using hs)
-  have hj : (s * I : ℂ) ^ 2 = -1 := by rcases hs with rfl | rfl <;> simp
+  have hj : (s * I : ℂ) ^ 2 = -1 := sign_mul_I_sq (by exact_mod_cast hs)
   set L : ℂ := Real.log (π / 2) + 2 * log z
   have hLim : L.im = 2 * arg z := im_log_add_two_mul_log z
   -- DLMF 7.5.10
@@ -209,7 +178,7 @@ private theorem fresnelAuxG_add_mul_fresnelAuxF {s : ℝ} (hs : s = 1 ∨ s = -1
   have hΓ := upperIncompleteGammaLog_half_two_mul_eq_erfc (L / 2 - s * π / 4 * I)
   rw [upperIncompleteGammaLog_eq_exp_neg_div_Gamma_mul_rayLaplace (a := 1 / 2)
       (θ := θ + s * π / 2) (by norm_num)
-      ((abs_add_le _ _).trans_lt (by rw [abs_mul_pi_div_two hs]; linarith))
+      ((abs_add_le _ _).trans_lt (by rw [abs_sign_mul_pi_div_two hs]; linarith))
       (by rw [hwim]; simpa using h), he, hw, rayLaplace_half_add_angle hs hθ (hLim ▸ h),
     cexp_half_log_sub hs hz, h4, show (1 : ℂ) - 1 / 2 = 1 / 2 by norm_num,
     Gamma_one_half_eq_sqrt] at hΓ
@@ -375,6 +344,12 @@ private theorem mul_Gamma_mul_cexp_eq {z : ℂ} (hz : z ≠ 0) (k : ℕ) :
     cexp_log_add_two_mul_log hz, cexp_half_mul_log hz, ← hπsq]
   field_simp
 
+/-- The exponents of the expansion at `a = ½ + j`. -/
+private theorem half_add_add_two_mul_eq (j m : ℕ) :
+    (1 / 2 + j + 2 * m : ℂ) = 1 / 2 + (2 * m + j : ℕ) := by
+  push_cast
+  ring
+
 /-- The expansion with its exact remainder. -/
 private theorem auxLaplace_eq_sum_add {z : ℂ} (hz : z ≠ 0) {θ : ℝ} (hθ : |θ| < π / 2)
     (h : |2 * arg z + θ| < π / 2) (j n : ℕ) :
@@ -382,29 +357,41 @@ private theorem auxLaplace_eq_sum_add {z : ℂ} (hz : z ≠ 0) {θ : ℝ} (hθ :
       1 / (π * z) * ∑ m ∈ Finset.range n, (-1) ^ m *
           (ascPochhammer ℂ (2 * m + j)).eval (1 / 2) / (π * z ^ 2 / 2) ^ (2 * m + j) +
         (-1) ^ n * auxLaplace (2 * n + j) θ z := by
-  have hcast (m : ℕ) : (1 / 2 + j + 2 * m : ℂ) = 1 / 2 + (2 * m + j : ℕ) := by push_cast; ring
   rw [auxLaplace, rayLaplace_cpow_div_one_add_sq_eq_sum_add (a := 1 / 2 + j)
     (by rw [add_re, natCast_re]; norm_num; positivity) hθ (by rwa [im_log_add_two_mul_log]) n,
     mul_add, Finset.mul_sum, Finset.mul_sum]
-  simp only [hcast, auxLaplace]
+  simp only [half_add_add_two_mul_eq, auxLaplace]
   congr 1
   · refine Finset.sum_congr rfl fun m _ => ?_
     rw [mul_left_comm, mul_Gamma_mul_cexp_eq hz]
     ring
   · ring
 
-/-- The bound along a ray: each member is bounded by a multiple of the leading term of its
-expansion. -/
-private theorem norm_auxLaplace_le {z : ℂ} (hz : z ≠ 0) {θ δ : ℝ} (hδ₀ : 0 < δ) (hδ : δ < π)
-    (hθ : 2 * |θ| ≤ π - δ) (h : |2 * arg z + θ| < π / 2) (k : ℕ) :
-    ‖auxLaplace k θ z‖ ≤ (Real.sin δ)⁻¹ * Real.cos (2 * arg z + θ) ^ (-(1 / 2 + k : ℝ)) *
-      ‖1 / (π * z) * ((ascPochhammer ℂ k).eval (1 / 2) / (π * z ^ 2 / 2) ^ k)‖ := by
-  have hb := norm_rayLaplace_cpow_div_one_add_sq_le (a := 1 / 2 + k) (by positivity) hδ₀ hδ hθ
-    (ζ := Real.log (π / 2) + 2 * log z) (by rwa [im_log_add_two_mul_log])
-  rw [im_log_add_two_mul_log] at hb
-  push_cast at hb
-  rw [auxLaplace, norm_mul, ← mul_Gamma_mul_cexp_eq hz, norm_mul (π * √2 : ℂ)⁻¹, mul_left_comm]
-  exact mul_le_mul_of_nonneg_left hb (norm_nonneg _)
+/-- The remainder of the expansion in the notation of
+`TauCeti.norm_rayLaplace_cpow_div_one_add_sq_sub_sum_le`, at `a = ½ + j`. -/
+private theorem auxLaplace_sub_sum_eq {z : ℂ} (hz : z ≠ 0) (θ : ℝ) (j n : ℕ) :
+    auxLaplace j θ z - 1 / (π * z) * ∑ m ∈ Finset.range n,
+        (-1) ^ m * (ascPochhammer ℂ (2 * m + j)).eval (1 / 2) / (π * z ^ 2 / 2) ^ (2 * m + j) =
+      (π * √2 : ℂ)⁻¹ * (rayLaplace (fun t => t ^ (((1 / 2 + j : ℝ) : ℂ) - 1) / (1 + t ^ 2)) θ
+          (Real.log (π / 2) + 2 * log z) -
+        ∑ m ∈ Finset.range n, (-1) ^ m * (Gamma ((1 / 2 + j : ℝ) + 2 * m) *
+          cexp (-(((1 / 2 + j : ℝ) + 2 * m) * (Real.log (π / 2) + 2 * log z))))) := by
+  push_cast
+  rw [auxLaplace, mul_sub, Finset.mul_sum, Finset.mul_sum]
+  congr 1
+  refine Finset.sum_congr rfl fun m _ => ?_
+  rw [half_add_add_two_mul_eq, mul_left_comm (π * √2 : ℂ)⁻¹, mul_Gamma_mul_cexp_eq hz]
+  ring
+
+/-- The modulus of the first neglected term in the same notation. -/
+private theorem norm_mul_norm_Gamma_mul_cexp_eq {z : ℂ} (hz : z ≠ 0) (j n : ℕ) :
+    ‖(π * √2 : ℂ)⁻¹‖ * ‖Gamma ((1 / 2 + j : ℝ) + 2 * n) *
+        cexp (-(((1 / 2 + j : ℝ) + 2 * n) * (Real.log (π / 2) + 2 * log z)))‖ =
+      ‖1 / (π * z) * ((-1) ^ n * (ascPochhammer ℂ (2 * n + j)).eval (1 / 2) /
+        (π * z ^ 2 / 2) ^ (2 * n + j))‖ := by
+  push_cast
+  rw [← norm_mul, half_add_add_two_mul_eq, mul_Gamma_mul_cexp_eq hz]
+  simp only [norm_mul, norm_div, norm_pow, norm_neg, norm_one, one_pow, one_mul]
 
 /-- Along the positive axis the members of the family are integrals over `(0, ∞)`. -/
 private theorem auxLaplace_zero_angle {z : ℂ} (hz : z ≠ 0) (k : ℕ) :
@@ -418,23 +405,6 @@ section Remainder
 
 variable {H : ℂ → ℂ} {j : ℕ}
 
-/-- The remainder bound on the ray `θ = −2 ph z`, which turns `z² t` to the positive axis. -/
-private theorem norm_sub_sum_le_inv_sin_mul {z : ℂ}
-    (hH : ∀ θ : ℝ, |θ| < π / 2 → |2 * arg z + θ| < π / 2 → H z = auxLaplace j θ z) (hz : z ≠ 0)
-    {δ : ℝ} (hδ₀ : 0 < δ) (hδ : δ < π) (h : 4 * |arg z| ≤ π - δ) (n : ℕ) :
-    ‖H z - 1 / (π * z) * ∑ m ∈ Finset.range n,
-        (-1) ^ m * (ascPochhammer ℂ (2 * m + j)).eval (1 / 2) / (π * z ^ 2 / 2) ^ (2 * m + j)‖ ≤
-      (Real.sin δ)⁻¹ * ‖1 / (π * z) *
-        ((-1) ^ n * (ascPochhammer ℂ (2 * n + j)).eval (1 / 2) /
-          (π * z ^ 2 / 2) ^ (2 * n + j))‖ := by
-  have habs : |-(2 * arg z)| = 2 * |arg z| := by rw [abs_neg, abs_mul, abs_two]
-  have hθ : |-(2 * arg z)| < π / 2 := by linarith
-  have h0 : |2 * arg z + -(2 * arg z)| < π / 2 := by simp [Real.pi_pos]
-  have hb := norm_auxLaplace_le hz hδ₀ hδ (by linarith) h0 (2 * n + j)
-  rw [add_neg_cancel, Real.cos_zero, Real.one_rpow, mul_one] at hb
-  rw [hH _ hθ h0, auxLaplace_eq_sum_add hz hθ h0 j n, add_sub_cancel_left]
-  simpa only [norm_mul, norm_div, norm_pow, norm_neg, norm_one, one_pow, one_mul] using hb
-
 private theorem norm_sub_sum_le {z : ℂ}
     (hH : ∀ θ : ℝ, |θ| < π / 2 → |2 * arg z + θ| < π / 2 → H z = auxLaplace j θ z) (hz : z ≠ 0)
     (h : |arg z| ≤ π / 8) (n : ℕ) :
@@ -443,8 +413,14 @@ private theorem norm_sub_sum_le {z : ℂ}
       ‖1 / (π * z) *
         ((-1) ^ n * (ascPochhammer ℂ (2 * n + j)).eval (1 / 2) /
           (π * z ^ 2 / 2) ^ (2 * n + j))‖ := by
-  simpa using norm_sub_sum_le_inv_sin_mul hH hz (δ := π / 2) (by positivity)
-    (half_lt_self Real.pi_pos) (by linarith) n
+  have habs : |2 * arg z| = 2 * |arg z| := by rw [abs_mul, abs_two]
+  have hb := norm_rayLaplace_neg_im_cpow_div_one_add_sq_sub_sum_le (a := 1 / 2 + j)
+    (by positivity) (ζ := Real.log (π / 2) + 2 * log z)
+    (by rw [im_log_add_two_mul_log]; linarith) n
+  rw [im_log_add_two_mul_log] at hb
+  rw [hH (-(2 * arg z)) (by rw [abs_neg]; linarith [Real.pi_pos]) (by simp [Real.pi_pos]),
+    auxLaplace_sub_sum_eq hz, norm_mul, ← norm_mul_norm_Gamma_mul_cexp_eq hz]
+  gcongr
 
 private theorem norm_sub_sum_le_div_abs_sin {z : ℂ}
     (hH : ∀ θ : ℝ, |θ| < π / 2 → |2 * arg z + θ| < π / 2 → H z = auxLaplace j θ z)
@@ -454,15 +430,16 @@ private theorem norm_sub_sum_le_div_abs_sin {z : ℂ}
       ‖1 / (π * z) *
         ((-1) ^ n * (ascPochhammer ℂ (2 * n + j)).eval (1 / 2) / (π * z ^ 2 / 2) ^ (2 * n + j))‖ /
         |Real.sin (4 * arg z)| := by
-  have hpos := abs_pos.2 hz
-  have hsin : Real.sin (π - 4 * |arg z|) = |Real.sin (4 * arg z)| := by
-    rw [Real.sin_pi_sub, Real.abs_sin_eq_sin_abs_of_abs_le_pi, abs_mul,
-      abs_of_pos (four_pos : (0 : ℝ) < 4)]
-    rw [abs_mul, abs_of_pos (four_pos : (0 : ℝ) < 4)]
-    linarith
-  have hb := norm_sub_sum_le_inv_sin_mul hH (fun h0 => hz (by simp [h0]))
-    (δ := π - 4 * |arg z|) (by linarith) (by linarith) (by linarith) n
-  rwa [hsin, inv_mul_eq_div] at hb
+  have hz0 : z ≠ 0 := fun h0 => hz (by simp [h0])
+  have habs : |2 * arg z| = 2 * |arg z| := by rw [abs_mul, abs_two]
+  have hb := norm_rayLaplace_neg_im_cpow_div_one_add_sq_sub_sum_le_div_abs_sin (a := 1 / 2 + j)
+    (by positivity) (ζ := Real.log (π / 2) + 2 * log z)
+    (by rw [im_log_add_two_mul_log]; exact mul_ne_zero two_ne_zero hz)
+    (by rw [im_log_add_two_mul_log]; linarith) n
+  rw [im_log_add_two_mul_log, ← mul_assoc, show (2 * 2 : ℝ) = 4 by norm_num] at hb
+  rw [hH (-(2 * arg z)) (by rw [abs_neg]; linarith) (by simp [Real.pi_pos]),
+    auxLaplace_sub_sum_eq hz0, norm_mul, ← norm_mul_norm_Gamma_mul_cexp_eq hz0, mul_div_assoc]
+  gcongr
 
 /-- The expansion in the sector: on the ray `θ = −ph z` the bounds are uniform. -/
 private theorem hasAsymptoticExpansion_of_eq_auxLaplace
@@ -475,40 +452,28 @@ private theorem hasAsymptoticExpansion_of_eq_auxLaplace
   -- it suffices to treat small `δ`
   obtain ⟨η, hη, hηδ, hηπ⟩ : ∃ η > 0, η ≤ δ ∧ η ≤ π / 4 :=
     ⟨min δ (π / 4), lt_min hδ (by positivity), min_le_left _ _, min_le_right _ _⟩
-  have := Real.pi_pos
-  have hsin : 0 < Real.sin (2 * η) := Real.sin_pos_of_pos_of_lt_pi (by linarith) (by linarith)
-  have hsin' : 0 < Real.sin η := Real.sin_pos_of_pos_of_lt_pi hη (by linarith)
   set c : ℂ := (ascPochhammer ℂ (2 * n + j)).eval (1 / 2)
-  refine .of_bound ((Real.sin (2 * η))⁻¹ * Real.sin η ^ (-(1 / 2 + (2 * n + j : ℕ) : ℝ)) * ‖c‖) ?_
+  refine .of_bound ((Real.sin (2 * η))⁻¹ * Real.sin η ^ (-(1 / 2 + j + 2 * n : ℝ)) * ‖c‖) ?_
   filter_upwards [mem_inf_of_left (Bornology.eventually_ne_cobounded (0 : ℂ)),
     mem_inf_of_right (mem_principal_self _)] with z hz0 (hz : |arg z| ≤ π / 2 - δ)
-  have hadd : 2 * arg z + -arg z = arg z := by ring
-  have hθ : |-arg z| < π / 2 := by rw [abs_neg]; linarith
-  have h : |2 * arg z + -arg z| < π / 2 := by rw [hadd]; linarith
-  have hb := norm_auxLaplace_le hz0 (δ := 2 * η) (by linarith) (by linarith)
-    (by rw [abs_neg]; linarith) h (2 * n + j)
-  have hcos : Real.sin η ≤ Real.cos (arg z) := by
-    rw [← Real.cos_pi_div_two_sub, ← Real.cos_abs (arg z)]
-    exact Real.cos_le_cos_of_nonneg_of_le_pi (abs_nonneg _) (by linarith) (by linarith)
-  have hsum : H z - ∑ m ∈ Finset.range n, (1 / (π * z) * ((π * z ^ 2 / 2) ^ (2 * m + j))⁻¹) •
+  have habs : |2 * arg z| = 2 * |arg z| := by rw [abs_mul, abs_two]
+  have hhalf (x : ℝ) : 2 * x / 2 = x := mul_div_cancel_left₀ x two_ne_zero
+  have hb := norm_rayLaplace_neg_im_div_two_cpow_div_one_add_sq_sub_sum_le (a := 1 / 2 + j)
+    (by positivity) (δ := 2 * η) (by linarith) (by linarith [Real.pi_pos])
+    (ζ := Real.log (π / 2) + 2 * log z) (by rw [im_log_add_two_mul_log]; linarith) n
+  rw [im_log_add_two_mul_log, hhalf, hhalf] at hb
+  have hsum : ∑ m ∈ Finset.range n, (1 / (π * z) * ((π * z ^ 2 / 2) ^ (2 * m + j))⁻¹) •
       ((-1) ^ m * (ascPochhammer ℂ (2 * m + j)).eval (1 / 2)) =
-        (-1) ^ n * auxLaplace (2 * n + j) (-arg z) z := by
-    rw [hH z hz0 _ hθ h, auxLaplace_eq_sum_add hz0 hθ h j n, sub_eq_iff_eq_add', Finset.mul_sum]
-    congr 1
-    refine Finset.sum_congr rfl fun m _ => ?_
-    rw [smul_eq_mul]
-    ring
-  rw [hsum, norm_mul, norm_pow, norm_neg, norm_one, one_pow, one_mul]
-  rw [hadd] at hb
-  calc ‖auxLaplace (2 * n + j) (-arg z) z‖
-      ≤ (Real.sin (2 * η))⁻¹ * Real.sin η ^ (-(1 / 2 + (2 * n + j : ℕ) : ℝ)) *
-          ‖1 / (π * z) * (c / (π * z ^ 2 / 2) ^ (2 * n + j))‖ := by
-        refine hb.trans ?_
-        gcongr ?_ * ?_ * _
-        exact Real.rpow_le_rpow_of_nonpos hsin' hcos (neg_nonpos.2 (by positivity))
-    _ = _ := by
-        rw [div_eq_mul_inv c, mul_left_comm (1 / (π * z)) c, norm_mul c]
-        ring
+      1 / (π * z) * ∑ m ∈ Finset.range n, (-1) ^ m *
+        (ascPochhammer ℂ (2 * m + j)).eval (1 / 2) / (π * z ^ 2 / 2) ^ (2 * m + j) := by
+    rw [Finset.mul_sum]
+    exact Finset.sum_congr rfl fun m _ => by rw [smul_eq_mul]; ring
+  rw [hsum, hH z hz0 (-arg z) (by rw [abs_neg]; linarith)
+    (by rw [two_mul, add_neg_cancel_right]; linarith), auxLaplace_sub_sum_eq hz0, norm_mul]
+  refine (mul_le_mul_of_nonneg_left hb (norm_nonneg _)).trans_eq ?_
+  rw [mul_left_comm, norm_mul_norm_Gamma_mul_cexp_eq hz0]
+  simp only [norm_mul, norm_div, norm_inv, norm_pow, norm_neg, norm_one, one_pow, one_mul]
+  ring
 
 end Remainder
 

@@ -725,6 +725,13 @@ theorem bwdDiff_ascPochhammer_mul_ascPochhammer_div_factorial {K : Type*} [Field
   field_simp
   linear_combination y * (ascPochhammer K n).eval (y + 1) * h
 
+/-- Splitting off the first two factors after adjoining the last factor to `(x)ₘ₊₁`. -/
+theorem ascPochhammer_succ_eval_mul_add [Semiring R] (x : R) (m : ℕ) :
+    (ascPochhammer R (m + 1)).eval x * (x + m + 1) =
+      x * (x + 1) * (ascPochhammer R m).eval (x + 2) := by
+  rw [add_assoc, ← Nat.cast_succ, ← ascPochhammer_succ_eval, ascPochhammer_succ_eval_left,
+    ascPochhammer_succ_eval_left, add_assoc, one_add_one_eq_two, mul_assoc]
+
 /-- Over a commutative semiring, the rising factorial polynomial `ascPochhammer R n` is the
 product of the linear factors `X + j` for `j < n`, the ascending counterpart of
 `descPochhammer_eq_prod_range`. -/
@@ -877,6 +884,44 @@ theorem ascPochhammer_eval_neg_natCast [Ring R] (n k : ℕ) :
     (ascPochhammer R k).eval (-(n : R)) = (-1) ^ k * k.factorial * n.choose k := by
   rw [ascPochhammer_eval_neg_eq_descPochhammer, descPochhammer_eval_eq_descFactorial,
     Nat.descFactorial_eq_factorial_mul_choose, Nat.cast_mul, mul_assoc]
+
+/-- Duplication at a negative half-integer, including the terminating range `n < 2j`. -/
+theorem _root_.Nat.ascPochhammer_eval_neg_half_mul {K : Type*} [Field K] (n j : ℕ) :
+    4 ^ j * ((ascPochhammer K j).eval (-(n : K) / 2) *
+      (ascPochhammer K j).eval ((1 - (n : K)) / 2)) =
+        (ascPochhammer K (2 * j)).eval (-(n : K)) := by
+  by_cases h : (2 : K) = 0
+  · cases j with
+    | zero => simp
+    | succ j =>
+      have h4 : (4 : K) = 0 := by rw [show (4 : K) = 2 * 2 by norm_num, h, mul_zero]
+      rw [h4, zero_pow (Nat.succ_ne_zero _), zero_mul, ascPochhammer_eval_neg_natCast,
+        mul_add_one, Nat.factorial_succ (2 * j + 1)]
+      push_cast
+      simp [h, one_add_one_eq_two]
+  rw [← mul_assoc, ← show -(n : K) / 2 + 1 / 2 = (1 - (n : K)) / 2 by ring,
+    ← ascPochhammer_eval_two_mul, mul_div_cancel₀ _ h]
+
+/-- The factorial form of negative half-integer duplication for `n = 2j + m`. -/
+theorem _root_.Nat.ascPochhammer_eval_neg_half_mul_factorial {K : Type*} [Field K] (j m : ℕ) :
+    (ascPochhammer K j).eval (-((2 * j + m : ℕ) : K) / 2) *
+        (ascPochhammer K j).eval ((1 - ((2 * j + m : ℕ) : K)) / 2) *
+          (4 ^ j * m.factorial) = (2 * j + m).factorial := by
+  have h := Nat.choose_mul_factorial_mul_factorial (Nat.le_add_right (2 * j) m)
+  rw [Nat.add_sub_cancel_left] at h
+  rw [← mul_assoc, mul_comm _ (4 ^ j), Nat.ascPochhammer_eval_neg_half_mul]
+  rw [ascPochhammer_eval_neg_natCast, (even_two_mul j).neg_one_pow, one_mul,
+    mul_comm (↑(2 * j).factorial : K)]
+  exact_mod_cast congrArg (Nat.cast : ℕ → K) h
+
+/-- At two negated natural numbers the signs cancel, so the product of the rising
+factorials of length `k` equals the product of the corresponding falling factorials. -/
+theorem _root_.Nat.ascPochhammer_eval_neg_natCast_mul_eval_neg_natCast [Ring R] (a b k : ℕ) :
+    (ascPochhammer R k).eval (-(a : R)) * (ascPochhammer R k).eval (-(b : R)) =
+      ((a.descFactorial k * b.descFactorial k : ℕ) : R) := by
+  simp only [ascPochhammer_eval_neg_eq_descPochhammer, descPochhammer_eval_eq_descFactorial]
+  rw [mul_assoc, (Nat.cast_commute (a.descFactorial k) ((-1 : R) ^ k)).left_comm,
+    neg_one_pow_mul_neg_one_pow_mul, Nat.cast_mul]
 
 /-- `(−n)ₖ = (−1)ᵏ k! C(n, k)` does not vanish for `k ≤ n` in a ring of characteristic zero:
 the terminating Pochhammer factors of a hypergeometric sum in the parameter `−n` can be

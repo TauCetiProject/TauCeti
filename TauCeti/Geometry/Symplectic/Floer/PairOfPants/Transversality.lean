@@ -35,7 +35,9 @@ maps `W^{1,2}_0(S, F) × ℝᴺ` onto `L²(S, F)`
 `TauCeti.Floer.IsPairOfPantsFrame`). This is the linearization at `(u, 0)` of the Floer operator of
 the family of perturbations `K_s + ∑ cᵢ δKᵢ`. The map `u` may be constant on `O`. For a symplectic
 vector space in place of `M` this is
-`TauCeti.SymplecticForm.exists_surjective_floerConformalSobolevOperator_coprod_pairOfPants`.
+`TauCeti.SymplecticForm.exists_surjective_floerConformalSobolevOperator_coprod_pairOfPants`; there
+an arbitrarily small perturbation makes the operators of all solutions in a compact set onto
+(`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Transversality.Existence`).
 
 The proof applies the detection of the cokernel by Hamiltonian variations,
 `TauCeti.SmoothTwoForm.IsNondegenerate.exists_surjective_coprod_frameHamiltonianVariationsOn`, to

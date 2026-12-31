@@ -7,8 +7,11 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.Basic
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.IndicatorMultiplication
+public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.SpectralIntegral
 public import TauCeti.MeasureTheory.Function.Lp.MaximalMultiplication.Spectrum
+import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.SpectralIntegral
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Resolvent
+import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.SpectralIntegral.Components
 
 /-!
 # The spectral measure of a real multiplication operator
@@ -36,6 +39,8 @@ needed.
 * `MeasureTheory.Lp.spectralPVM_maximalMultiplication_proj`: `P_{M_h}(B) = M_{1_{h⁻¹(B)}}`.
 * `MeasureTheory.Lp.spectralPVM_maximalMultiplication_diag`: the diagonal spectral measure of `g`
   is the image under `h` of the measure with density `‖g‖ₑ ^ 2` with respect to `ν`.
+* `TauCeti.ProjValMeasure.spectralIntegral_indicatorMultiplication`: conversely, the integral of a
+  measurable `f : α → ℂ` against `TauCeti.ProjValMeasure.indicatorMultiplication ν E` is `M_f`.
 
 ## References
 
@@ -109,3 +114,49 @@ theorem spectralPVM_maximalMultiplication_diag {h : α → ℝ} (hh : Measurable
     TauCeti.ProjValMeasure.indicatorMultiplication_diag]
 
 end MeasureTheory.Lp
+
+namespace TauCeti.ProjValMeasure
+
+variable {α : Type*} [MeasurableSpace α] {ν : Measure α}
+  {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [CompleteSpace E]
+
+/-- The case of a real symbol of `spectralIntegral_indicatorMultiplication`, where both sides are
+self-adjoint. -/
+private theorem spectralIntegral_ofReal_indicatorMultiplication {h : α → ℝ} (hh : Measurable h) :
+    (indicatorMultiplication ν E).spectralIntegral (fun x ↦ (h x : ℂ))
+        (Complex.continuous_ofReal.measurable.comp hh) =
+      Lp.maximalMultiplication 2 ν fun x ↦ (h x : ℂ) := by
+  have hA : IsSelfAdjoint (Lp.maximalMultiplication (E := E) 2 ν fun x ↦ (h x : ℂ)) :=
+    Lp.isSelfAdjoint_maximalMultiplication
+      (Complex.continuous_ofReal.measurable.comp hh).aestronglyMeasurable
+      (.of_forall fun x ↦ Complex.conj_ofReal (h x))
+  have hP := hA.spectralIntegral_ofReal_spectralPVM
+  rw [Lp.spectralPVM_maximalMultiplication hh hA, spectralIntegral_map] at hP
+  exact hP
+
+/-- The spectral integral of a measurable `f : α → ℂ` against the indicator-multiplication measure
+on `L²(ν; E)` is the maximal operator of multiplication by `f`, with equality of domains. -/
+@[simp]
+theorem spectralIntegral_indicatorMultiplication {f : α → ℂ} (hf : Measurable f) :
+    (indicatorMultiplication ν E).spectralIntegral f hf = Lp.maximalMultiplication 2 ν f := by
+  refine LinearPMap.eq_of_le_of_domain_eq ?_ ?_
+  · -- Split `f` into real and imaginary parts; the sum of the two multiplications is below `M_f`.
+    rw [spectralIntegral_eq_re_add_I_smul_im,
+      spectralIntegral_ofReal_indicatorMultiplication (h := fun x ↦ (f x).re)
+        (Complex.measurable_re.comp hf),
+      spectralIntegral_ofReal_indicatorMultiplication (h := fun x ↦ (f x).im)
+        (Complex.measurable_im.comp hf),
+      ← Lp.maximalMultiplication_smul Complex.I_ne_zero]
+    refine (Lp.le_maximalMultiplication_add _ _).trans_eq (congrArg _ (funext fun x ↦ ?_))
+    simp [mul_comm Complex.I, Complex.re_add_im]
+  · -- The domains depend only on `‖f‖`, which is a real symbol.
+    rw [← spectralIntegral_norm_domain _ hf,
+      spectralIntegral_ofReal_indicatorMultiplication hf.norm]
+    ext u
+    rw [Lp.mem_domain_maximalMultiplication, Lp.mem_domain_maximalMultiplication]
+    have hu := Lp.aestronglyMeasurable u
+    exact memLp_congr_norm
+      ((Complex.measurable_ofReal.comp hf.norm).aestronglyMeasurable.smul hu)
+      (hf.aestronglyMeasurable.smul hu) (.of_forall fun x ↦ by simp [norm_smul])
+
+end TauCeti.ProjValMeasure
