@@ -384,9 +384,15 @@ noncomputable def adConnection (A : Derivation R H (Bialgebra.CounitAlgebra R H 
       Derivation R H (Bialgebra.CounitAlgebra R H B) :=
   (D.tangentLieDerivation.adConnection A).toLinearMap
 
+/-- The adjoint connection on tangent vectors is the adjoint connection of the Lie algebra
+`Lie(G)(B)` with the derivation `D.tangentLieDerivation`. -/
+theorem adConnection_def (A : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
+    D.adConnection A = (D.tangentLieDerivation.adConnection A).toLinearMap :=
+  (rfl)
+
 theorem adConnection_apply (A x : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
     D.adConnection A x = D.tangentDeriv x + ⁅A, x⁆ := by
-  rw [adConnection, LieDerivation.coeFn_coe, LieDerivation.adConnection_apply,
+  rw [adConnection_def, LieDerivation.coeFn_coe, LieDerivation.adConnection_apply,
     tangentLieDerivation_apply]
 
 /-- The adjoint connection of the trivial connection `D` is the derivative of tangent vectors. -/

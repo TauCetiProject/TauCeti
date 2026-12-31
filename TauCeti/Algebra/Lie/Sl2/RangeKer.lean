@@ -215,8 +215,8 @@ theorem isCompl_range_ad_e_ker_ad_f (t : IsSl2Triple h e f) :
   -- `ad K L` is by definition the action `toEnd K L L` of `L` on itself.
   t.isCompl_range_toEnd_e_ker_toEnd_f (M := L)
 
-/-- **Bracketing with `f` maps `[e, L]` injectively to a complement of the centralizer of `e`**: an
-element `y` of `[e, L]` vanishes if `⁅y, f⁆` lies in the centralizer of `e`. -/
+/-- **Bracketing with `f` is injective on `[e, L]`, and its image meets the centralizer of `e`
+trivially**: an element `y` of `[e, L]` vanishes if `⁅y, f⁆` lies in the centralizer of `e`. -/
 theorem eq_zero_of_mem_range_ad_e_of_lie_mem_ker_ad_e (t : IsSl2Triple h e f) {y : L}
     (hy : y ∈ (ad K L e).range) (hyf : ⁅y, f⁆ ∈ (ad K L e).ker) : y = 0 := by
   refine Submodule.disjoint_def.1 t.isCompl_range_ad_e_ker_ad_f.disjoint y hy ?_

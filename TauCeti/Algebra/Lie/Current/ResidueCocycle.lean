@@ -141,7 +141,7 @@ theorem residueProductPairing_tmul_right (u : currentAlgebra R L) (f : R⸨X⸩)
     residueProductPairing R L Φ u (f ⊗ₜ x) = LaurentSeries.residueProductPairing R
       (LinearMap.BilinForm.baseChange R⸨X⸩ Φ u (1 ⊗ₜ x)) f := by
   rw [residueProductPairing_apply_eq_coeff_baseChange, LaurentSeries.residueProductPairing_apply,
-    mul_comm, ← smul_eq_mul, ← map_smul, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
+    TensorProduct.tmul_eq_smul_one_tmul, map_smul, smul_eq_mul, mul_comm]
 
 /-- Multiplication by a Laurent series is self-adjoint for the residue product pairing:
 `Res(f u, v) = Res(u, f v)`. -/

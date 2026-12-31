@@ -175,10 +175,8 @@ theorem gradient_restrictSlice [Fintype ι] [DecidableEq ι] [DecidableEq ν]
     rw [Fintype.sum_eq_single j fun i hi ↦ by simp [hi], Pi.single_eq_same]
   rw [coeff_gradient, evalFirstOrder_restrictSlice, hsum,
     snd_evalFirstOrder_eq_residueProductPairing_gradientCurrent,
-    residueProductPairing_apply_eq_coeff_baseChange,
-    ← mul_one (HahnSeries.single (-1 - n) (1 : K)), ← smul_eq_mul, ← TensorProduct.smul_tmul',
-    map_smul, LinearMap.smul_apply, smul_eq_mul, HahnSeries.coeff_single_mul, one_mul,
-    sub_sub_cancel]
+    residueProductPairing_apply_eq_coeff_baseChange, TensorProduct.tmul_eq_smul_one_tmul]
+  simp [HahnSeries.coeff_single_mul]
 
 end Restrict
 

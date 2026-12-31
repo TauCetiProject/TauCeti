@@ -416,9 +416,10 @@ theorem orthogonal_flip_ker_ad {K L : Type*} [Field K] [LieRing L] [LieAlgebra K
   simpa only [pow_one] using hκ.orthogonal_flip_ker_ad_pow hκb x 1
 
 open scoped TensorProduct in
-/-- **The range of the adjoint action after extension of scalars**: for a family `p` which
-spans the centralizer of `x`, an element `z` of `A ⊗ L` lies in `A ⊗ ⁅x, L⁆` exactly when
-`κ z (p j) = 0` for all `j`. -/
+/-- **The range of the adjoint action after extension of scalars**: let `κ` be an invariant form on
+a Lie algebra `L` over a field such that `y ↦ κ (·) y` is bijective onto the dual, and let `p` be a
+family which spans the centralizer of `x`. For the extension of `κ` to `A ⊗ L`, an element `z` of
+`A ⊗ L` lies in `A ⊗ ⁅x, L⁆` exactly when `κ z (1 ⊗ p j) = 0` for all `j`. -/
 theorem mem_baseChange_range_ad_iff {K L A ν : Type*} [Field K] [LieRing L] [LieAlgebra K L]
     [CommRing A] [Algebra K A] {κ : LinearMap.BilinForm K L} (hκ : κ.lieInvariant L)
     (hκb : Function.Bijective κ.flip) {x : L} {p : ν → L}

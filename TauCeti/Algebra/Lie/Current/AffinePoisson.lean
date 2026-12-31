@@ -853,17 +853,15 @@ theorem evalFirstOrder_adConnection_gradientCurrent (A : currentAlgebra k L)
     evalFirstOrder b κ A
         ((vectorFieldDerivation k L 1).adConnection A (gradientCurrent b κ A f)) g =
       inl (evalConnection b κ A g) + inr (evalConnection b κ A (affinePoisson b hκ hκs f g)) := by
-  refine evalFirstOrder_eq_of_derivation _ _ (affinePoisson b hκ hκs f)
-    ((continuous_affinePoisson b hκ hκs).comp (.prodMk_right _)) (fun i j ↦ ?_) g
-  -- The bracket of `f` with a linear function `H_x` is given by the vector field of `H_x`.
-  have h := congrArg snd (evalFirstOrder_vectorFieldDerivation_add_lie b hκ hκs A
-    (HahnSeries.single (-1 - j) 1 ⊗ₜ b i) f)
+  refine evalFirstOrder_eq_of_derivation_hamiltonian b
+    ((continuous_affinePoisson b hκ hκs).comp (.prodMk_right _)) (fun y ↦ ?_) g
+  -- The bracket of `f` with a linear function `H_y` is given by the vector field of `H_y`.
+  have h := congrArg snd (evalFirstOrder_vectorFieldDerivation_add_lie b hκ hκs A y f)
   rw [snd_evalFirstOrder_eq_residueProductPairing_gradientCurrent,
     ← LieDerivation.adConnection_apply, residueProductPairing_adConnection_left_eq_neg_swap hκ hκs,
-    residueProductPairing_single_tmul_right, hamiltonian_single_tmul,
     ← PoissonBracket.apply_skew] at h
-  simp only [map_neg, snd_add, snd_inl, snd_inr, zero_add, neg_inj, one_mul, sub_sub_cancel] at h
-  rw [← evalConnection, coeff_connectionCoordinates, h]
+  simp only [map_neg, snd_add, snd_inl, snd_inr, zero_add, neg_inj] at h
+  exact h.symm
 
 /-- **The affine Poisson bracket in terms of gradient currents**:
 `{f, g}(A) = Res κ(X' + [A, X], Y) dt`, where `X` and `Y` are the gradient currents of `f` and `g`
