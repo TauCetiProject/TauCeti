@@ -136,25 +136,21 @@ variable [DecidableEq ι]
 /-- Corestriction to a later stage and then to the colimit is corestriction to the colimit. -/
 noncomputable def stageIso {i j : ι} (h : i ≤ j) :
     corestrict.{u, v, v, x} (f i j h) ⋙ corestrict (ofCoalgHom f j) ≅ corestrict (ofCoalgHom f i) :=
-  ((f i j h).corestrictCompIso (ofCoalgHom f j)).symm ≪≫ corestrictCongr (ofCoalgHom_comp f h)
+  (f i j h).corestrictCompIsoOfEq (ofCoalgHom f j) (ofCoalgHom_comp f h)
 
 omit [DirectedSystem C fun i j h ↦ (f i j h : C i →ₗ[R] C j)] in
 /-- The components of `stageIso` are the identity on the underlying modules. -/
 @[simp]
 theorem stageIso_hom_app_toLinearMap {i j : ι} (h : i ≤ j) (V : FGComoduleCat.{u, v, x} R (C i)) :
-    ((stageIso f h).hom.app V).hom.toLinearMap = LinearMap.id := by
-  simp [stageIso, -ObjectProperty.FullSubcategory.comp_hom, -InducedCategory.comp_hom]
-  -- Corestriction keeps the module, so composites of identity maps remain.
-  rfl
+    ((stageIso f h).hom.app V).hom.toLinearMap = LinearMap.id :=
+  (f i j h).corestrictCompIsoOfEq_hom_app_toLinearMap (ofCoalgHom f j) (ofCoalgHom_comp f h) V
 
 omit [DirectedSystem C fun i j h ↦ (f i j h : C i →ₗ[R] C j)] in
 /-- The components of the inverse of `stageIso` are the identity on the underlying modules. -/
 @[simp]
 theorem stageIso_inv_app_toLinearMap {i j : ι} (h : i ≤ j) (V : FGComoduleCat.{u, v, x} R (C i)) :
-    ((stageIso f h).inv.app V).hom.toLinearMap = LinearMap.id := by
-  simp [stageIso, -ObjectProperty.FullSubcategory.comp_hom, -InducedCategory.comp_hom]
-  -- Corestriction keeps the module, so composites of identity maps remain.
-  rfl
+    ((stageIso f h).inv.app V).hom.toLinearMap = LinearMap.id :=
+  (f i j h).corestrictCompIsoOfEq_inv_app_toLinearMap (ofCoalgHom f j) (ofCoalgHom_comp f h) V
 
 /-- Corestriction of the finite comodules of the stages to the colimit. -/
 -- Exposed: the functor on a stage is used as corestriction to the colimit.
@@ -229,10 +225,10 @@ theorem exists_corestrict_hom {i j : ι} (V : FGComoduleCat.{u, v, x} R (C i))
   obtain ⟨l, hkl, φ, hφ⟩ := exists_corestrict_hom_of_stage f
     ((stageIso f hik).hom.app V ≫ g ≫ (stageIso f hjk).inv.app W)
   refine ⟨l, hik.trans hkl, hjk.trans hkl,
-    (corestrictCongr (DirectedSystem.coalgHom_comp f hik hkl).symm ≪≫
-      (f i k hik).corestrictCompIso (f k l hkl)).hom.app V ≫ φ ≫
-    (corestrictCongr (DirectedSystem.coalgHom_comp f hjk hkl).symm ≪≫
-      (f j k hjk).corestrictCompIso (f k l hkl)).inv.app W, hom_ext_toLinearMap ?_⟩
+    ((f i k hik).corestrictCompIsoOfEq (f k l hkl)
+      (DirectedSystem.coalgHom_comp f hik hkl)).inv.app V ≫ φ ≫
+    ((f j k hjk).corestrictCompIsoOfEq (f k l hkl)
+      (DirectedSystem.coalgHom_comp f hjk hkl)).hom.app W, hom_ext_toLinearMap ?_⟩
   simp [hφ, -ObjectProperty.FullSubcategory.comp_hom, -InducedCategory.comp_hom,
     -corestrict_map_hom]
   -- Corestriction keeps the module, so composites of identity maps remain.

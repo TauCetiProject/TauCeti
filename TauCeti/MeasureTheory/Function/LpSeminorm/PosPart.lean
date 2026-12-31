@@ -72,3 +72,26 @@ theorem eLpNorm_negPart_le {α : Type*} [MeasurableSpace α] {ν : Measure α} {
     exact sup_le (neg_le_abs (f x)) (abs_nonneg _)
 
 end TauCeti
+
+namespace MeasureTheory
+
+open scoped ENNReal
+
+variable {α : Type*} [MeasurableSpace α] {μ : Measure α} {f g : α → ℝ} {δ : ℝ} {p : ℝ≥0∞}
+
+/-- A vanishing positive part of the shortfall gives an almost sure lower bound. -/
+theorem ae_le_of_eLpNorm_max_sub_eq_zero (hp : p ≠ 0)
+    (h : eLpNorm (fun x ↦ max (δ - f x) 0) p μ = 0) : ∀ᵐ x ∂μ, δ ≤ f x := by
+  filter_upwards [(eLpNorm_eq_zero_iff hp).1 h] with x hx
+  exact sub_nonpos.1 ((le_max_left _ _).trans_eq hx)
+
+/-- The shortfall below a level is dominated in Lᵖ by the distance to any function above it. -/
+theorem _root_.AEMeasurable.eLpNorm_max_sub_le (hf : AEMeasurable f μ)
+    (hg : ∀ᵐ x ∂μ, δ ≤ g x) :
+    eLpNorm (fun x ↦ max (δ - f x) 0) p μ ≤ eLpNorm (fun x ↦ g x - f x) p μ := by
+  refine eLpNorm_mono_ae ((hf.const_sub δ).max aemeasurable_const).aestronglyMeasurable
+    (hg.mono fun x hx ↦ ?_)
+  rw [Real.norm_of_nonneg (le_max_right _ _)]
+  exact max_le ((sub_le_sub_right hx _).trans (Real.le_norm_self _)) (norm_nonneg _)
+
+end MeasureTheory

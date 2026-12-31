@@ -59,7 +59,9 @@ characteristic zero is not proved here.
 
 ## References
 
-* J. S. Milne, *Algebraic Groups* (2017), Corollary 12.45 and §22.42.
+* J. S. Milne, *Algebraic Groups* (2017), Lemma 19.16, Proposition 19.17 and Corollary 19.18, for
+  the triviality of normal unipotent subgroups, and Theorem 22.42, for the comparison in
+  characteristic zero.
 * W. C. Waterhouse, *Introduction to Affine Group Schemes*, §3.2 and §8.3.
 * J. C. Jantzen, *Representations of Algebraic Groups*, I.2.
 -/

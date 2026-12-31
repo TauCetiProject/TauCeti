@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Frobenius.Partial.Basic
-public import TauCeti.AlgebraicGeometry.VectorBundle.ElementaryModification
+public import TauCeti.AlgebraicGeometry.VectorBundle.ElementaryModification.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.OpenHom
 
 /-!
@@ -82,23 +82,6 @@ theorem frobeniusBaseChangeIso_def (φ : S' ⟶ S) :
       pullbackCompIsoOfCommSq ⟨partialFrobenius_comp_baseChangeMap ha φ⟩ :=
   (rfl)
 
-/-- On opens, the Frobenius twist of a morphism commutes with base change, up to the comparison
-`frobeniusBaseChangeIso`. -/
-theorem pullbackOpenHom_partialFrobenius_pullbackOpenHom_baseChangeMap (φ : S' ⟶ S)
-    {E F : FiniteLocallyFreeSheaf (Limits.pullback S.hom f)}
-    {U V : (Limits.pullback S.hom f).Opens} {U' V' : (Limits.pullback S'.hom f).Opens}
-    (hU : U' ≤ baseChangeMap f φ ⁻¹ᵁ U)
-    (hV' : V' ≤ partialFrobenius (IsPullback.of_hasPullback S'.hom f).flip ha ⁻¹ᵁ U')
-    (hV : V ≤ partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha ⁻¹ᵁ U)
-    (hVV' : V' ≤ baseChangeMap f φ ⁻¹ᵁ V)
-    (e : (pullback U.ι).obj E ⟶ (pullback U.ι).obj F) :
-    Scheme.Hom.pullbackOpenHom _ hV' (Scheme.Hom.pullbackOpenHom _ hU e) =
-      (pullback V'.ι).map ((frobeniusBaseChangeIso f ha φ).hom.app E) ≫
-        Scheme.Hom.pullbackOpenHom _ hVV' (Scheme.Hom.pullbackOpenHom _ hV e) ≫
-          (pullback V'.ι).map ((frobeniusBaseChangeIso f ha φ).inv.app F) :=
-  CommSq.pullbackOpenHom_pullbackOpenHom ⟨(partialFrobenius_comp_baseChangeMap ha φ).symm⟩
-    hV hU hV' hVV' e
-
 /-- The comparison of the Frobenius twist with base change along the identity is trivial. -/
 @[reassoc]
 theorem frobeniusBaseChangeIso_id (E : FiniteLocallyFreeSheaf (Limits.pullback S.hom f)) :
@@ -163,6 +146,44 @@ theorem map_frobeniusTwistIso_hom_app_comp_frobeniusBaseChangeIso_hom_app
   rw [frobeniusBaseChangeIso_def, frobeniusTwistIso_def,
     pullbackCompIsoOfCommSq_hom_app_of_eq h h.symm]
   simp [eqToHom_map]
+
+/-- The identification `frobeniusTwistIso` of the Frobenius twist with the base change along the
+`q`-power Frobenius of `S` is compatible with the pullback along a morphism `Φ : S' × X' ⟶ S × X`
+that commutes with the partial Frobenius maps. -/
+@[reassoc]
+theorem pullback_map_frobeniusTwistIso_hom_app_comp_pullbackCompIsoOfCommSq_hom_app
+    {X' : Scheme.{u}} {f' : X' ⟶ Spec (.of k)}
+    {Φ : Limits.pullback S'.hom f' ⟶ Limits.pullback S.hom f}
+    (h : partialFrobenius (IsPullback.of_hasPullback S'.hom f').flip ha ≫ Φ =
+      Φ ≫ partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha)
+    (E : FiniteLocallyFreeSheaf (Limits.pullback S.hom f)) :
+    (pullback Φ).map ((frobeniusTwistIso f S ha).hom.app E) ≫
+        (pullbackCompIsoOfCommSq ⟨by
+          rw [← partialFrobenius_eq_baseChangeMap, ← partialFrobenius_eq_baseChangeMap, h]⟩).hom.app
+            E =
+      (pullbackCompIsoOfCommSq ⟨h⟩).inv.app E ≫
+        (frobeniusTwistIso f' S' ha).hom.app ((pullback Φ).obj E) := by
+  rw [frobeniusTwistIso_def, frobeniusTwistIso_def]
+  generalize_proofs h₁ h₂
+  have e₁ := partialFrobenius_eq_baseChangeMap (f := f) ha S
+  have e₂ := partialFrobenius_eq_baseChangeMap (f := f') ha S'
+  generalize baseChangeMap f (qPowerFrobeniusOver k a ha S) = γ at *
+  generalize baseChangeMap f' (qPowerFrobeniusOver k a ha S') = γ' at *
+  subst e₁ e₂
+  simp [pullbackCompIsoOfCommSq_inv_app_eq_flip]
+
+/-- On `𝒪^J` the identification of the Frobenius twist with the base change along the `q`-power
+Frobenius of `S` is compatible with the identifications of the pullbacks with `𝒪^J`. -/
+@[reassoc]
+theorem frobeniusTwistIso_hom_app_free_comp_pullbackFreeIso_hom (J : Type u) [Finite J] :
+    (frobeniusTwistIso f S ha).hom.app (free _ J) ≫ (pullbackFreeIso _ J).hom =
+      (pullbackFreeIso (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha) J).hom := by
+  rw [frobeniusTwistIso_def]
+  generalize_proofs h₁
+  have e₁ := partialFrobenius_eq_baseChangeMap (f := f) ha S
+  generalize baseChangeMap f (qPowerFrobeniusOver k a ha S) = γ at *
+  subst e₁
+  simp
 
 /-- The Frobenius twist of an elementary modification along the graph of `x : S ⟶ X` is one along
 the graph of `Frob_S ≫ x`. -/

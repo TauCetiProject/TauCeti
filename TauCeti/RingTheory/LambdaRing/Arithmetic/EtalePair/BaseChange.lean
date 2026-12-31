@@ -8,6 +8,8 @@ module
 public import TauCeti.CategoryTheory.FiberedCategory.Opposite
 public import TauCeti.RingTheory.LambdaRing.Arithmetic.EtalePair.Basic
 public import TauCeti.RingTheory.TensorProduct.Along
+import Mathlib.RingTheory.Flat.TorsionFree
+import Mathlib.RingTheory.Smooth.Flat
 
 /-!
 # Base change and Adams twists of étale algebras over `Λ`-rings
@@ -39,6 +41,7 @@ object of the same category.
   `(A, R) ↦ (A, R^(n))`, and the natural transformation to it from the identity.
 * `TauCeti.EtaleLambdaPair.Twist`, `TauCeti.EtaleLambdaPair.twistMap`: the ring `R^(n)`, and the
   ring homomorphism `R^(n) → R'^(n)` of a morphism of pairs.
+* `TauCeti.EtaleLambdaPair.twistOneEquiv`: the isomorphism `R^(1) ≃ R` of `A`-algebras.
 * `TauCeti.EtaleLambdaPair.adamsTwistOne`, `TauCeti.EtaleLambdaPair.adamsTwistMul`: the
   isomorphisms `R^(1) ≅ R` and `(R^(m))^(n) ≅ R^(mn)`.
 
@@ -279,6 +282,18 @@ variable {P Q Q' : EtaleLambdaPair.{u, u}}
 abbrev Twist (P : EtaleLambdaPair.{u, u}) (n : ℕ+) : Type u :=
   TensorAlong ((P.base.adams n).hom : P.base →+* P.base) P.alg
 
+/-- The twists `R^(n)` are torsion-free, being flat over `A`. -/
+instance isTorsionFree_int_twist (P : EtaleLambdaPair.{u, u}) (n : ℕ+) :
+    Module.IsTorsionFree ℤ (P.Twist n) :=
+  .trans P.base
+
+/-- The twists `R^(n)` of a nonzero algebra `R` are nonzero, as `ψ_n` is faithfully flat. -/
+instance nontrivial_twist (P : EtaleLambdaPair.{u, u}) [Nontrivial P.alg] (n : ℕ+) :
+    Nontrivial (P.Twist n) :=
+  TensorAlong.nontrivial (by
+    rw [ArithmeticLambdaRingCat.hom_adams, ArithmeticLambdaStructure.toRingHom_adamsHom]
+    exact P.isPerfectlyCovered.faithfullyFlat n) _
+
 /-- The ring homomorphism `R^(n) → R'^(n)` induced by a morphism of pairs `(A, R) ⟶ (A', R')`: the
 map of étale algebras of `(TauCeti.EtaleLambdaPair.adamsTwist n).map φ`. -/
 def twistMap (φ : P ⟶ Q) (n : ℕ+) : P.Twist n →+* Q.Twist n :=
@@ -335,6 +350,47 @@ theorem adamsTwistOne_hom_app (P : EtaleLambdaPair.{u, u}) :
 theorem adamsTwistOne_inv_app (P : EtaleLambdaPair.{u, u}) :
     adamsTwistOne.inv.app P = (P.baseChangeIdIso _ P.base.adams_one).inv :=
   (rfl)
+
+/-- The twist of order `1` is the algebra itself: the isomorphism `R^(1) ≃ R` of `A`-algebras which
+sends `a ⊗ r` to `a • r`. It is the map of algebras of `adamsTwistOne`. -/
+def twistOneEquiv (P : EtaleLambdaPair.{u, u}) : P.Twist 1 ≃ₐ[P.base] P.alg :=
+  .ofCommutes (.ofRingHom (adamsTwistOne.hom.app P).alg (adamsTwistOne.inv.app P).alg
+    ((comp_alg _ _).symm.trans ((congrArg Hom.alg (adamsTwistOne.inv_hom_id_app P)).trans
+      (id_alg _)))
+    ((comp_alg _ _).symm.trans ((congrArg Hom.alg (adamsTwistOne.hom_inv_id_app P)).trans
+      (id_alg _)))) fun a ↦
+        ((adamsTwistOne.hom.app P).alg_algebraMap a).trans (congrArg _ (by simp))
+
+/-- As a ring homomorphism, `twistOneEquiv P` is the map of algebras of `adamsTwistOne`. -/
+theorem coe_twistOneEquiv (P : EtaleLambdaPair.{u, u}) :
+    (twistOneEquiv P : P.Twist 1 →+* P.alg) = (adamsTwistOne.hom.app P).alg :=
+  (rfl)
+
+/-- As a ring homomorphism, the inverse of `twistOneEquiv P` is the map of algebras of the inverse
+of `adamsTwistOne`. -/
+theorem coe_twistOneEquiv_symm (P : EtaleLambdaPair.{u, u}) :
+    ((twistOneEquiv P).symm : P.alg →+* P.Twist 1) = (adamsTwistOne.inv.app P).alg :=
+  (rfl)
+
+@[simp]
+theorem twistOneEquiv_tmul (P : EtaleLambdaPair.{u, u}) (a : P.base) (r : P.alg) :
+    twistOneEquiv P (TensorAlong.tmul a r) = a • r := by
+  refine (RingHom.congr_fun (coe_twistOneEquiv P) _).trans ?_
+  rw [adamsTwistOne_hom_app, baseChangeIdIso_hom, baseChangeDesc_alg_tmul, Algebra.smul_def]
+  simp
+
+@[simp]
+theorem twistOneEquiv_symm_apply (P : EtaleLambdaPair.{u, u}) (r : P.alg) :
+    (twistOneEquiv P).symm r = TensorAlong.tmul 1 r := by
+  rw [AlgEquiv.symm_apply_eq, twistOneEquiv_tmul, one_smul]
+
+/-- The isomorphism `R^(1) ≃ R` is natural in the pair. -/
+@[simp]
+theorem twistOneEquiv_twistMap {P Q : EtaleLambdaPair.{u, u}} (φ : P ⟶ Q) (x : P.Twist 1) :
+    twistOneEquiv Q (twistMap φ 1 x) = φ.alg (twistOneEquiv P x) := by
+  induction x using TensorAlong.inductionOn with
+  | tmul a r => simp [Algebra.smul_def]
+  | add x y hx hy => simp only [map_add, hx, hy]
 
 /-- Twisting by `ψ_m` and then by `ψ_n` is isomorphic to twisting by `ψ_{mn}`. -/
 def adamsTwistMul (m n : ℕ+) : adamsTwist.{u} m ⋙ adamsTwist n ≅ adamsTwist (m * n) :=

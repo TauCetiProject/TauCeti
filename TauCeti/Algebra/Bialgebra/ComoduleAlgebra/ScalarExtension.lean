@@ -124,7 +124,7 @@ theorem coact_scalarExtension_map {B : Type*} [Semiring B] [Algebra R B] [Comodu
         (Comodule.coact (R := S) (C := S ⊗[R] H) z) := by
   let := scalarExtension (R := R) (H := H) (A := A) S
   let := scalarExtension (R := R) (H := H) (A := B) S
-  refine coact_apply_of_toLinearMap_eq (f := (toComoduleHom φ hφ).baseChange S) ?_ z
+  refine AlgHom.coact_apply_of_toLinearMap_eq _ (f := (φ.toComoduleHom hφ).baseChange S) ?_ z
   rw [Comodule.Hom.baseChange_toLinearMap]
   exact TensorProduct.AlgebraTensorModule.ext fun s a ↦ by simp
 
