@@ -68,6 +68,12 @@ open Finset Finsupp _root_.IsLocalRing TwoSidedBoson
 variable {I K V : Type*} [Field K] [AddCommGroup V] [Module K V] {S : BosonSystem I K V}
   {A : Type*} [CommRing A] [IsLocalRing A] [Algebra A K]
 
+/-- An element congruent to `1` modulo the maximal ideal is in the image of the local ring. -/
+private theorem mem_range_of_sub_one_mem {r : K}
+    (hr : r - 1 ∈ IsLocalization.coeSubmodule K (maximalIdeal A)) : r ∈ (algebraMap A K).range := by
+  obtain ⟨a, -, ha⟩ := (IsLocalization.mem_coeSubmodule K _).1 hr
+  exact ⟨a + 1, by simp [ha]⟩
+
 variable [Module A V] [IsScalarTower A K V]
 
 omit [IsLocalRing A] in
@@ -80,6 +86,20 @@ private theorem apply_mem_of_forall_isWord {N : Submodule A K} (f : V →ₗ[K] 
       exact h w hw
   have h1 := hle hx
   rwa [Submodule.mem_comap, LinearMap.restrictScalars_apply] at h1
+
+omit [IsLocalRing A] in
+/-- To bound a `K`-bilinear form on the sum of the lattices, it is enough to do so on the lattices
+of any two degrees. -/
+private theorem apply_mem_of_forall_lattice (ψ : LinearMap.BilinForm K V) (N : Submodule A K)
+    (h : ∀ β γ : I →₀ ℕ, ∀ x ∈ S.lattice A β, ∀ y ∈ S.lattice A γ, ψ x y ∈ N) {x y : V}
+    (hx : x ∈ wordLattice A S.F S.u) (hy : y ∈ wordLattice A S.F S.u) : ψ x y ∈ N := by
+  have hw (w : List I) :
+      (w.map S.F).prod S.u ∈ S.lattice A (w.map fun i => single i 1).sum :=
+    (isOperatorWord_iff_exists_list.2 ⟨w, rfl, rfl⟩).mem_contentWordLattice
+  rw [wordLattice_def] at hx hy
+  refine LinearMap.BilinMap.apply_apply_mem_of_mem_span N _ _ (ψ.restrictScalars₁₂ A A) ?_ x y hx hy
+  rintro _ ⟨w, rfl⟩ _ ⟨w', rfl⟩
+  exact (h _ _ _ (hw w) _ (hw w') :)
 
 variable (hpA : ∀ i, S.param i ∈ IsLocalization.coeSubmodule K (maximalIdeal A))
 include hpA
@@ -196,30 +216,20 @@ private theorem apply_mem_one {β : I →₀ ℕ} {x y : V} (hx : x ∈ S.lattic
     obtain rfl : δ = ε := by
       rw [hγ, add_assoc, ← single_add] at hβ
       exact add_right_cancel hβ
-    obtain ⟨a, -, ha⟩ := (IsLocalization.mem_coeSubmodule K _).1 hr1
-    have hrA : r ∈ (algebraMap A K).range := ⟨a + 1, by simp [ha]⟩
     have hzw : φ z w ∈ (algebraMap A K).range :=
       RingHom.mem_range.2 (Submodule.mem_one.1 (ih δ.degree (by simp [← hn, hγ]) hz hw rfl))
-    exact Submodule.mem_one.2
-      (RingHom.mem_range.1 (mul_mem (mul_mem (pow_mem (hc i) _) hrA) hzw))
+    exact Submodule.mem_one.2 (RingHom.mem_range.1
+      (mul_mem (mul_mem (pow_mem (hc i) _) (mem_range_of_sub_one_mem hr1)) hzw))
 
 /-- The form is integral on the sum of the lattices. This is the case `J = A` of
 `apply_mem_coeSubmodule_of_mem_wordLattice`. -/
 private theorem apply_mem_one_of_mem_wordLattice {x y : V} (hx : x ∈ wordLattice A S.F S.u)
     (hy : y ∈ wordLattice A S.F S.u) : φ x y ∈ (1 : Submodule A K) := by
-  rw [← iSup_contentWordLattice] at hx hy
-  induction hx using Submodule.iSup_induction' with
-  | zero => simp only [map_zero, LinearMap.zero_apply, zero_mem]
-  | add x x' _ _ h h' => rw [map_add, LinearMap.add_apply]; exact add_mem h h'
-  | mem β x hx =>
-    induction hy using Submodule.iSup_induction' with
-    | zero => simp only [map_zero, zero_mem]
-    | add y y' _ _ h h' => rw [map_add]; exact add_mem h h'
-    | mem γ y hy =>
-      rcases eq_or_ne β γ with rfl | h
-      · exact apply_mem_one hpA hl hr hu hc hx hy
-      · rw [apply_eq_zero_of_ne hpA hl hr h hx hy]
-        exact zero_mem _
+  refine apply_mem_of_forall_lattice (S := S) φ 1 (fun β γ x hx y hy => ?_) hx hy
+  rcases eq_or_ne β γ with rfl | h
+  · exact apply_mem_one hpA hl hr hu hc hx hy
+  · rw [apply_eq_zero_of_ne hpA hl hr h hx hy]
+    exact zero_mem _
 
 /-- **The form is integral on the sum `L = wordLattice A S.F S.u` of the lattices.** Let every
 parameter be the image of an element of the maximal ideal of the local ring `A`, which acts on `V`
@@ -254,10 +264,9 @@ more generally `L_β × J L_γ` into the image of `J`, for all degrees `β`, `γ
 theorem apply_mem_coeSubmodule {J : Ideal A} {β γ : I →₀ ℕ} {x y : V}
     (hx : x ∈ S.lattice A β) (hy : y ∈ J • S.lattice A γ) :
     φ x y ∈ IsLocalization.coeSubmodule K J :=
-  have hle (β : I →₀ ℕ) : S.lattice A β ≤ wordLattice A S.F S.u :=
-    (le_iSup (S.lattice A) β).trans_eq iSup_contentWordLattice
-  apply_mem_coeSubmodule_of_mem_wordLattice hpA hl hr hu hc (hle β hx)
-    (smul_mono_right J (hle γ) hy)
+  apply_mem_coeSubmodule_of_mem_wordLattice hpA hl hr hu hc
+    (contentWordLattice_le_wordLattice β hx)
+    (Submodule.smul_mono le_rfl (contentWordLattice_le_wordLattice γ) hy)
 
 /-- Let every parameter be the image of an element of the maximal ideal of the local ring `A`, which
 acts on `V` through `K`, let left multiplication and `cᵢ` times left removal be adjoint to each
@@ -267,10 +276,9 @@ of `A`. -/
 theorem apply_mem_coeSubmodule_left {J : Ideal A} {β γ : I →₀ ℕ} {x y : V}
     (hx : x ∈ J • S.lattice A β) (hy : y ∈ S.lattice A γ) :
     φ x y ∈ IsLocalization.coeSubmodule K J :=
-  have hle (β : I →₀ ℕ) : S.lattice A β ≤ wordLattice A S.F S.u :=
-    (le_iSup (S.lattice A) β).trans_eq iSup_contentWordLattice
   apply_mem_coeSubmodule_left_of_mem_wordLattice hpA hl hr hu hc
-    (smul_mono_right J (hle β) hx) (hle γ hy)
+    (Submodule.smul_mono le_rfl (contentWordLattice_le_wordLattice β) hx)
+    (contentWordLattice_le_wordLattice γ hy)
 
 /-- **`Fᵢ` and `cᵢ Eᵢ` are adjoint modulo the maximal ideal.** Let every parameter be the image of
 an element of the maximal ideal `𝔪` of the local ring `A`, which acts on `V` through `K`, let left
@@ -294,11 +302,9 @@ theorem apply_F_sub_mul_apply_E_mem {β γ : I →₀ ℕ} {i : I} {x y : V} (hx
   rw [(S.isStringOperators i).E_dividedLeft_succ k w hLw, h2]
   by_cases hnk : n = k
   · subst hnk
-    have hle (β : I →₀ ℕ) : S.lattice A β ≤ wordLattice A S.F S.u :=
-      (le_iSup (S.lattice A) β).trans_eq iSup_contentWordLattice
     have hzw : φ z w ∈ (algebraMap A K).range :=
       RingHom.mem_range.2 (Submodule.mem_one.1 (apply_mem_one_of_mem_wordLattice hpA hl hr hu hc
-        (hle δ hz) (hle ε hw)))
+        (contentWordLattice_le_wordLattice δ hz) (contentWordLattice_le_wordLattice ε hw)))
     have hcz : c i ^ (n + 1) * φ z w ∈ (1 : Submodule A K) :=
       Submodule.mem_one.2 (RingHom.mem_range.1 (mul_mem (pow_mem (hc i) (n + 1)) hzw))
     have h3 := Submodule.mul_mem_mul (sub_mem hr1 hr2) hcz
@@ -317,21 +323,10 @@ maximal ideal `𝔪` of the local ring `A`, which acts on `V` through `K`, let l
 theorem apply_F_sub_mul_apply_E_mem_of_mem_wordLattice {i : I} {x y : V}
     (hx : x ∈ wordLattice A S.F S.u) (hy : y ∈ wordLattice A S.F S.u) :
     φ (S.F i x) y - c i * φ x (S.E i y) ∈ IsLocalization.coeSubmodule K (maximalIdeal A) := by
-  rw [← iSup_contentWordLattice] at hx hy
-  induction hx using Submodule.iSup_induction' with
-  | zero => simp
-  | add x x' _ _ h h' =>
-    convert add_mem h h' using 1
-    simp only [map_add, LinearMap.add_apply]
-    ring
-  | mem β x hx =>
-    induction hy using Submodule.iSup_induction' with
-    | zero => simp
-    | add y y' _ _ h h' =>
-      convert add_mem h h' using 1
-      simp only [map_add]
-      ring
-    | mem γ y hy => exact apply_F_sub_mul_apply_E_mem hpA hl hr hu hc hx hy
+  have h := apply_mem_of_forall_lattice (S := S) (φ.comp (S.F i) - c i • φ.compl₂ (S.E i))
+    (IsLocalization.coeSubmodule K (maximalIdeal A)) (fun β γ x hx y hy => ?_) hx hy
+  · simpa using h
+  · simpa using apply_F_sub_mul_apply_E_mem (i := i) hpA hl hr hu hc hx hy
 
 /-- The form is constant on congruence classes of the sum of the lattices, modulo the maximal
 ideal. -/
@@ -352,16 +347,15 @@ theorem apply_mem_of_sub_notMem {β : I →₀ ℕ} {x y : V} (hx : x ∈ S.clas
     (hy : y ∈ S.classes A β) (hxy : x - y ∉ maximalIdeal A • S.lattice A β) :
     φ x y ∈ IsLocalization.coeSubmodule K (maximalIdeal A) := by
   obtain ⟨w, hw, h⟩ := mem_contentWordClasses.1 hx
-  have hle : S.lattice A β ≤ wordLattice A S.F S.u :=
-    (le_iSup (S.lattice A) β).trans_eq iSup_contentWordLattice
-  have h1 := apply_sub_apply_mem hpA hl hr hu hc (hle hw.mem_contentWordLattice)
-    (hle (mem_contentWordLattice_of_mem_contentWordClasses hy))
-    (smul_mono_right (maximalIdeal A) hle h) (y' := y) (by simp)
+  have h1 := apply_sub_apply_mem hpA hl hr hu hc
+    (contentWordLattice_le_wordLattice β hw.mem_contentWordLattice)
+    (contentWordLattice_le_wordLattice β (mem_contentWordLattice_of_mem_contentWordClasses hy))
+    (Submodule.smul_mono le_rfl (contentWordLattice_le_wordLattice β) h) (y' := y) (by simp)
   replace hxy : w - y ∉ maximalIdeal A • S.lattice A β := fun h2 =>
     hxy (by simpa using add_mem h h2)
   suffices h2 : φ w y ∈ IsLocalization.coeSubmodule K (maximalIdeal A) by
     simpa using add_mem h1 h2
-  clear h1 h hx hle
+  clear h1 h hx
   induction hw generalizing y with
   | nil =>
     obtain ⟨w, hw, h⟩ := mem_contentWordClasses.1 hy
@@ -392,25 +386,19 @@ theorem apply_sub_one_mem (hu : φ S.u S.u - 1 ∈ IsLocalization.coeSubmodule K
     (hc : ∀ i, c i - 1 ∈ IsLocalization.coeSubmodule K (maximalIdeal A)) {β : I →₀ ℕ} {x y : V}
     (hx : x ∈ S.classes A β) (hxy : x - y ∈ maximalIdeal A • wordLattice A S.F S.u) :
     φ x y - 1 ∈ IsLocalization.coeSubmodule K (maximalIdeal A) := by
-  have hrange {r : K} (hr : r - 1 ∈ IsLocalization.coeSubmodule K (maximalIdeal A)) :
-      r ∈ (algebraMap A K).range := by
-    obtain ⟨a, -, ha⟩ := (IsLocalization.mem_coeSubmodule K _).1 hr
-    exact ⟨a + 1, by simp [ha]⟩
-  have hu' := hrange hu
-  have hc' (i : I) := hrange (hc i)
+  have hu' := mem_range_of_sub_one_mem hu
+  have hc' (i : I) := mem_range_of_sub_one_mem (hc i)
   obtain ⟨w, hw, h⟩ := mem_contentWordClasses.1 hx
-  have hle : S.lattice A β ≤ wordLattice A S.F S.u :=
-    (le_iSup (S.lattice A) β).trans_eq iSup_contentWordLattice
-  replace h := smul_mono_right (maximalIdeal A) hle h
+  replace h := Submodule.smul_mono le_rfl (contentWordLattice_le_wordLattice β) h
   have hy : y ∈ wordLattice A S.F S.u := by
-    simpa using sub_mem (hle (mem_contentWordLattice_of_mem_contentWordClasses hx))
-      (Submodule.smul_le_right hxy)
+    simpa using sub_mem (contentWordLattice_le_wordLattice β
+      (mem_contentWordLattice_of_mem_contentWordClasses hx)) (Submodule.smul_le_right hxy)
   have h1 := apply_sub_apply_mem hpA hl hr hu' hc'
-    (hle hw.mem_contentWordLattice) hy h
+    (contentWordLattice_le_wordLattice β hw.mem_contentWordLattice) hy h
     (y' := w) (by simpa using sub_mem h hxy)
   suffices h2 : φ w w - 1 ∈ IsLocalization.coeSubmodule K (maximalIdeal A) by
     simpa using add_mem h1 h2
-  clear h1 h hxy hx hy hle
+  clear h1 h hxy hx hy
   induction hw with
   | nil => exact hu
   | @cons i β v hv ih =>
@@ -418,7 +406,7 @@ theorem apply_sub_one_mem (hu : φ S.u S.u - 1 ∈ IsLocalization.coeSubmodule K
       (hv.cons i).mem_contentWordLattice
     rw [E_F_eq_self] at h1
     have hv1 : φ v v ∈ (1 : Submodule A K) :=
-      Submodule.mem_one.2 (RingHom.mem_range.1 (hrange ih))
+      Submodule.mem_one.2 (RingHom.mem_range.1 (mem_range_of_sub_one_mem ih))
     have h2 := Submodule.mul_mem_mul (hc i) hv1
     rw [mul_one] at h2
     convert add_mem h1 (add_mem h2 ih) using 1
