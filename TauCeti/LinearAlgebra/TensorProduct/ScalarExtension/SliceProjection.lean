@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Basis.VectorSpace
-public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Submodule
 

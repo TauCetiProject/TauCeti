@@ -173,6 +173,12 @@ theorem restrictSliceOperator_X :
     restrictSliceOperator c κ f p OreExtension.X = OreExtension.X :=
   Derivation.OperatorRing.map_X ..
 
+@[simp]
+theorem restrictSliceOperator_monomial (n : ℕ) (P : DifferentialPolynomial K ι) :
+    restrictSliceOperator c κ f p (OreExtension.monomial n P) =
+      OreExtension.monomial n (restrictSlicePolynomial c κ f p P) :=
+  Derivation.OperatorRing.map_monomial ..
+
 end Semiring
 
 variable {ι ν K V : Type*} [CommRing K] [AddCommMonoid V] [Module K V] [Fintype ν]
@@ -215,7 +221,7 @@ end RestrictMode
 
 section Extend
 
-variable {ι ν K 𝔤 : Type*} [Fintype ι] [Field K] [CharZero K] [LieRing 𝔤] [LieAlgebra K 𝔤]
+variable {ι ν K 𝔤 : Type*} [Field K] [CharZero K] [LieRing 𝔤] [LieAlgebra K 𝔤]
   [FiniteDimensional K 𝔤] [Fintype ν] (c : Basis ι K 𝔤) {κ : LinearMap.BilinForm K 𝔤}
   (hκb : Function.Bijective κ) {h e f : 𝔤} (t : IsSl2Triple h e f) (p : Basis ν K (ad K 𝔤 e).ker)
 
@@ -273,6 +279,13 @@ theorem extendSlice_mode (m : ℤ) (P : DifferentialPolynomial K ν) :
   rw [evalConnection_extendSlice_eq_eval_sliceProjection, eval_coord,
     evalConnection_eq_eval c κ rfl (exists_isPoleBound_connectionCoordinates c κ A), eval_mode,
     extendSlicePolynomial_X, Function.iterate_zero_apply, h]
+
+/-- **The invariant extensions of the coordinate functions** `q_(j,n)` are the modes of the
+differential polynomials `Q_j`. -/
+@[simp]
+theorem extendSlice_coord (j : ν) (n : ℤ) : extendSlice c hκb t p (coord j n) =
+    mode (-1 - n) (extendSlicePolynomial c hκb t p (X (j, 0))) := by
+  rw [← extendSlice_mode, mode_X_zero, sub_sub_cancel]
 
 /-- The restriction to the slice of the invariant extension of `P` is `P`. -/
 @[simp]
@@ -338,7 +351,7 @@ end Extend
 
 section Mode
 
-variable {ι ν K 𝔤 : Type*} [Fintype ι] [Field K] [CharZero K] [LieRing 𝔤] [LieAlgebra K 𝔤]
+variable {ι ν K 𝔤 : Type*} [Field K] [CharZero K] [LieRing 𝔤] [LieAlgebra K 𝔤]
   [FiniteDimensional K 𝔤] [IsKilling K 𝔤] {H : LieSubalgebra K 𝔤} [H.IsCartanSubalgebra]
   [LieModule.IsTriangularizable K H 𝔤] {b : (rootSystem H).Base} (c : Basis ι K 𝔤)
   {κ : LinearMap.BilinForm K 𝔤} (hκ : κ.lieInvariant 𝔤) (hκb : Function.Bijective κ)

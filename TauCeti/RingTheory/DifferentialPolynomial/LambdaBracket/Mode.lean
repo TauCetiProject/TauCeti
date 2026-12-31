@@ -329,12 +329,16 @@ private theorem universalBidifferential_comp (m n : ℤ) (a b c : DifferentialPo
   have hab : ρ (mode m a) (mode n b) = (lambdaBracket H a b).toFinsupp.sum fun i g ↦
       coeff (-1) (ofLaurentSeries ι k ((LaurentSeries.derivative k)^[i] (single m 1) * single n 1) *
         universalValue k ι g) := by
-    rw [mode_apply n, ← coeff_mapDerivation _ (h.continuous_apply _), h.mapDerivation_mode,
-      ← one_smul k (coeff (-1 - n) _), ← coeff_ofLaurentSeries_single_mul,
-      universalOperator_smul_eq_sum, Finsupp.mul_sum, map_finsuppSum]
-    refine Finsupp.sum_congr fun i _ ↦ ?_
-    rw [map_mul (ofLaurentSeries ι k), ← hD]
-    ring_nf
+    calc
+      ρ (mode m a) (mode n b) = coeff (-1) (ofLaurentSeries ι k (single n 1) *
+          (universalOperator k ι (lambdaBracket H a b) • ofLaurentSeries ι k (single m 1))) := by
+        simp only [coeff_ofLaurentSeries_single_mul, one_smul,
+          h.coeff_universalOperator_lambdaBracket_smul_single, sub_sub_cancel]
+      _ = _ := by
+        rw [universalOperator_smul_eq_sum, Finsupp.mul_sum, map_finsuppSum]
+        refine Finsupp.sum_congr fun i _ ↦ ?_
+        rw [map_mul (ofLaurentSeries ι k), ← hD]
+        ring_nf
   rw [coeff_mapDerivation, hab]
   simp only [Finsupp.sum, map_sum, sum_apply, h.residue_coeff]
   refine Finset.sum_congr rfl fun i _ ↦ ?_

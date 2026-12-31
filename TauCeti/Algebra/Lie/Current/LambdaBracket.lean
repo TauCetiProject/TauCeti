@@ -9,6 +9,8 @@ public import TauCeti.Algebra.Lie.Current.AffinePoisson
 public import TauCeti.RingTheory.DifferentialPolynomial.LambdaBracket.Affine
 public import TauCeti.RingTheory.DifferentialPolynomial.LambdaBracket.Mode
 import TauCeti.LinearAlgebra.BilinearForm.BaseChange
+import TauCeti.LinearAlgebra.Dual.Basis
+import TauCeti.LinearAlgebra.PerfectPairing.BaseChange
 
 /-!
 # The affine Poisson bracket and the affine λ-bracket
@@ -107,18 +109,22 @@ section Universal
 
 section Semiring
 
-variable {ι k V : Type*} [Fintype ι] [CommSemiring k] [AddCommMonoid V] [Module k V]
+variable {ι k V : Type*} [CommSemiring k] [AddCommMonoid V] [Module k V]
   (c : Basis ι k V) {κ : LinearMap.BilinForm k V} (hκb : Function.Bijective κ)
 
 /-- **The universal connection over the differential polynomials** in the coordinates `y_i`: the
-connection `∑ i, y_i ⊗ c' i`, for the basis `c'` of `V` which is dual to `c` with respect to `κ`. -/
+connection `∑ i, y_i ⊗ c' i`, for the basis `c'` of `V` which is dual to `c` with respect to `κ`.
+The sum is a `finsum`, so that no finiteness of `ι` has to be assumed: over a nontrivial ring it
+follows from the hypothesis on `κ`, by `Module.Basis.finite_of_surjective_dual`. -/
 noncomputable def polynomialConnection : DifferentialPolynomial k ι ⊗[k] V :=
-  ∑ i, X (i, 0) ⊗ₜ (LinearEquiv.ofBijective κ hκb).symm (c.coord i)
+  ∑ᶠ i, X (i, 0) ⊗ₜ (LinearEquiv.ofBijective κ hκb).symm (c.coord i)
 
 /-- The defining formula of the universal connection. -/
 theorem polynomialConnection_def : polynomialConnection c hκb =
-    ∑ i, X (i, 0) ⊗ₜ (LinearEquiv.ofBijective κ hκb).symm (c.coord i) :=
+    ∑ᶠ i, X (i, 0) ⊗ₜ (LinearEquiv.ofBijective κ hκb).symm (c.coord i) :=
   (rfl)
+
+variable [Finite ι]
 
 /-- The coordinates of the universal connection are the indeterminates. -/
 @[simp]
@@ -126,9 +132,11 @@ theorem baseChange_polynomialConnection (i : ι) :
     LinearMap.BilinForm.baseChange (DifferentialPolynomial k ι) κ (polynomialConnection c hκb)
       (1 ⊗ₜ c i) = X (i, 0) := by
   classical
+  have := Fintype.ofFinite ι
   have h (j : ι) : κ ((LinearEquiv.ofBijective κ hκb).symm (c.coord j)) = c.coord j :=
     (LinearEquiv.ofBijective κ hκb).apply_symm_apply _
-  simp [polynomialConnection, LinearMap.BilinForm.baseChange_tmul, h, Finsupp.single_apply]
+  simp [polynomialConnection, finsum_eq_sum_of_fintype, LinearMap.BilinForm.baseChange_tmul, h,
+    Finsupp.single_apply]
 
 /-- **Every connection is a specialization of the universal one.** Let `B` be a commutative
 `k`-algebra with a derivation `D`, and `A` a connection with coefficients in `B`. The substitution
@@ -139,20 +147,14 @@ theorem rTensor_polynomialConnection {B : Type*} [CommSemiring B] [Algebra k B]
     (DifferentialPolynomial.lift D fun i ↦
       LinearMap.BilinForm.baseChange B κ A (1 ⊗ₜ c i)).toLinearMap.rTensor V
         (polynomialConnection c hκb) = A := by
-  simp only [polynomialConnection, map_sum, LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply,
-    lift_X, Function.iterate_zero_apply]
-  induction A using TensorProduct.inductionOn with
-  | add A A' hA hA' =>
-    simp only [map_add, LinearMap.add_apply, TensorProduct.add_tmul, Finset.sum_add_distrib, hA,
-      hA']
-  | tmul s x =>
-    -- The coefficients of `x` in the basis dual to `c` are `κ(x, c i)`.
-    have hx : ∑ i, κ x (c i) • (LinearEquiv.ofBijective κ hκb).symm (c.coord i) = x := by
-      simp_rw [← map_smul, ← map_sum]
-      rw [c.sum_dual_apply_smul_coord (κ x), LinearEquiv.symm_apply_eq,
-        LinearEquiv.ofBijective_apply]
-    simp only [LinearMap.BilinForm.baseChange_tmul, mul_one, TensorProduct.smul_tmul,
-      ← TensorProduct.tmul_sum, hx]
+  have := Module.Finite.of_basis c
+  have := Module.Projective.of_basis c
+  -- The extended form is a perfect pairing, so it suffices to compare the coordinates.
+  have h := κ.bijective_baseChangePairing B hκb
+  rw [← LinearMap.BilinForm.baseChange_eq_baseChangePairing] at h
+  refine h.injective ((c.baseChange B).ext fun i ↦ ?_)
+  rw [Basis.baseChange_apply, LinearMap.BilinForm.baseChange_rTensor_one_tmul,
+    baseChange_polynomialConnection, lift_X, Function.iterate_zero_apply]
 
 /-- **The specialization is unique**: a homomorphism `φ` of differential algebras out of the
 differential polynomials is the substitution of the coordinates of the connection to which it
@@ -167,7 +169,7 @@ theorem eq_lift_baseChange_rTensor_polynomialConnection {B : Type*} [CommSemirin
 
 end Semiring
 
-variable {ι k V : Type*} [Fintype ι] [CommRing k] [AddCommGroup V] [Module k V] (c : Basis ι k V)
+variable {ι k V : Type*} [CommRing k] [AddCommGroup V] [Module k V] (c : Basis ι k V)
   {κ : LinearMap.BilinForm k V} (hκb : Function.Bijective κ)
 
 -- The coefficientwise algebra structure matches the module used by the tensor product.
@@ -179,6 +181,10 @@ theorem rTensor_lift_connectionCoordinates_polynomialConnection {S : Type*} [Com
     [Algebra k S] (A : S⸨X⸩ ⊗[k] V) :
     (DifferentialPolynomial.lift (relativeLaurentSeriesDerivation k S)
       (connectionCoordinates c κ A)).toLinearMap.rTensor V (polynomialConnection c hκb) = A := by
+  rcases subsingleton_or_nontrivial k with hk | hk
+  · have := Module.subsingleton k (S⸨X⸩ ⊗[k] V)
+    exact Subsingleton.elim _ _
+  have := c.finite_of_surjective_dual hκb.surjective
   rw [_root_.funext (connectionCoordinates_apply c κ A)]
   exact rTensor_polynomialConnection c hκb _ A
 
