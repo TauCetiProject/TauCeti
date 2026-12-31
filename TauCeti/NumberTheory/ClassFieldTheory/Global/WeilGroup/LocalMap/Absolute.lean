@@ -34,9 +34,10 @@ W_{K_v} → Gal((K_v)ˢ/K_v)
   W_K   →   Gal(Kˢ/K)
 ```
 
-commutes. The square with the reciprocity maps to `K_vˣ` and to `C_K` commutes as well, where
-`K_vˣ → C_K` sends `x` to the class of the idele with component `x` at `v` and `1` elsewhere. The
-Artin maps are normalized arithmetically: uniformizers correspond to arithmetic Frobenius lifts.
+commutes. For every finite Galois extension `L/K` in `Kˢ`, the composite
+`W_{K_v} → W_K → W_{L/K} → C_K` sends a representative of the Artin symbol of `x ∈ K_vˣ` to the class
+of the idele with component `x` at `v` and `1` elsewhere. The Artin maps are normalized
+arithmetically: uniformizers correspond to arithmetic Frobenius lifts.
 
 ## Main definitions
 
@@ -50,8 +51,8 @@ All in the namespace `TauCeti.ClassFieldTheory`:
   maps.
 * `exists_eq_conj_localWeilMap`: uniqueness up to conjugation.
 * `globalWeilToAbsolute_localWeilMap`: compatibility with the maps to the absolute Galois groups.
-* `relativeGlobalWeilToIdeleClass_localWeilMap`: compatibility with the maps to the idele class
-  group of `K`.
+* `relativeGlobalWeilToIdeleClass_localWeilMap`: compatibility with the maps `W_{L/K} → C_K` to the
+  idele class group of `K`.
 * `exists_localWeilMap_eq_conj`: if the embeddings `j` and `j'` differ by the image of an element of
   `W_K`, their local Weil maps are conjugate.
 
@@ -197,9 +198,9 @@ theorem relativeGlobalWeilToIdeleClass_localWeilMap [IsGalois K L] (ι : L →�
 
 variable {j}
 
-/-- **The local Weil map does not depend on the embedding, up to conjugation.** Let `j` and `j'` be
-embeddings of `Kˢ` in `(K_v)ˢ` with `j = j' ∘ σ`, for `σ` the image in the absolute Galois group of
-an element `z` of `W_K`. Then `localWeilMap j'` is the conjugate of `localWeilMap j` by an element
+/-- **Changing the embedding by an element of `W_K` conjugates the local Weil map.** Let `j` and `j'`
+be embeddings of `Kˢ` in `(K_v)ˢ` with `j = j' ∘ σ`, for `σ` the image in the absolute Galois group
+of an element `z` of `W_K`. Then `localWeilMap j'` is the conjugate of `localWeilMap j` by an element
 of `W_K` that has the same image `σ` as `z`. -/
 theorem exists_localWeilMap_eq_conj
     {j' : SeparableClosure K →ₐ[K] SeparableClosure (v.adicCompletion K)}
@@ -220,7 +221,8 @@ theorem exists_localWeilMap_eq_conj
       ext g
       simp [ι]
   refine ⟨y⁻¹ * z, by simp [hy], fun g ↦ ?_⟩
-  have hg : z * localWeilMap j g * z⁻¹ = y * localWeilMap j' g * y⁻¹ := h g
+  have hg : z * localWeilMap j g * z⁻¹ = y * localWeilMap j' g * y⁻¹ := by
+    simpa using h g
   rw [mul_inv_rev, inv_inv, ← mul_assoc, mul_assoc y⁻¹, mul_assoc y⁻¹, hg]
   group
 

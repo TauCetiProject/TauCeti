@@ -65,7 +65,8 @@ characteristic.
 * `TauCeti.ClassFieldTheory.mk_eq_weilArtinMap_smul`: for `L/K` normal, conjugation by `w ∈ W_K` on
   `W_L^ab` corresponds to the action of the image of `w` in `Gal(L/K)` on `Lˣ`.
 * `TauCeti.ClassFieldTheory.exists_forall_weilTransfer_eq_weilTransfer_weilTransfer`: in a tower
-  `K ⊆ L ⊆ M`, the inclusion `W_M → W_K` is that through `W_L` up to an inner automorphism of `G_M`.
+  `K ⊆ L ⊆ M`, the inclusion `W_M → W_K` is that through `W_L` up to an automorphism of `W_M`
+  that is trivial on `W_M^ab`.
 * `TauCeti.ClassFieldTheory.exists_weilTransfer_eq_and_mk_eq_weilArtinMap_normUnits`: in a tower
   `K ⊆ L ⊆ M`, the inclusion `W_M → W_L`, both groups inside `W_K`, corresponds to `N_{M/L}`.
 
@@ -265,8 +266,7 @@ variable {M : Type} [Field M] [ValuativeRel M] [TopologicalSpace M] [IsNonarchim
 
 /-- **The inclusions of Weil groups in a tower.** Let `K ⊆ L ⊆ M` with `M` embedded in `Kˢ` by `κ`.
 For a suitable embedding `j` of `M` in `Lˢ`, the composite `W_M → W_L → W_K` is the inclusion
-`W_M → W_K` up to an automorphism `e` of `W_M`. The automorphism `e` is the conjugation by an
-element of `G_M`, so it is trivial on `W_M^ab`. -/
+`W_M → W_K` up to an automorphism `e` of `W_M` that is trivial on `W_M^ab`. -/
 theorem exists_forall_weilTransfer_eq_weilTransfer_weilTransfer [ValuativeExtension L M]
     (κ : M →ₐ[K] SeparableClosure K) :
     ∃ (j : M →ₐ[L] SeparableClosure L) (e : WeilGroup M ≃* WeilGroup M),

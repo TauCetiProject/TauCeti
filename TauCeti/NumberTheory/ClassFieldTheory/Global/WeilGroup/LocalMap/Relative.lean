@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Intermediat
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.LocalMap.Basic
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.ShafarevichWeil.Class
 import TauCeti.GroupTheory.Coset.Transport
-import TauCeti.RingTheory.Norm.Equiv
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 
 /-!
@@ -271,9 +270,7 @@ namespace IsLocalWeilMap
 has its image in `W_{M/L}`, and it is a local Weil map to `W_{M/L}` for a suitable embedding of
 `M_u` in the separable closure of `L_w`. -/
 theorem exists_relativeGlobalWeilInclusion_eq [Algebra L M] [IsScalarTower K L M]
-    [u.asIdeal.LiesOver w.asIdeal] [IsGalois L M]
-    [IsScalarTower (v.adicCompletion K) (w.adicCompletion L) (u.adicCompletion M)]
-    (h : IsLocalWeilMap κ φ) :
+    [u.asIdeal.LiesOver w.asIdeal] [IsGalois L M] (h : IsLocalWeilMap κ φ) :
     ∃ (j : u.adicCompletion M →ₐ[w.adicCompletion L] SeparableClosure (w.adicCompletion L))
       (φ' : WeilGroup (w.adicCompletion L) →* RelativeGlobalWeilGroup L M), IsLocalWeilMap j φ' ∧
       ∀ t, relativeGlobalWeilInclusion K L M (φ' t) =
@@ -318,10 +315,6 @@ theorem transition [Algebra L M] [IsScalarTower K L M]
   let w₀ := u.under (𝓞 L)
   have : u.asIdeal.LiesOver w₀.asIdeal := inferInstance
   have : w₀.asIdeal.LiesOver v.asIdeal := .tower_bot u.asIdeal w₀.asIdeal v.asIdeal
-  have : IsScalarTower (v.adicCompletion K) (w₀.adicCompletion L) (u.adicCompletion M) := by
-    refine .of_algebraMap_eq' ?_
-    simp only [HeightOneSpectrum.algebraMap_adicCompletionExtensionAlgebra]
-    exact (HeightOneSpectrum.adicCompletionExtension_comp_adicCompletionExtension K L v w₀ u).symm
   obtain ⟨hw, hκ'⟩ := exists_eq_of_forall_algHom_adicCompletion_algebraMap_eq (φ := κ')
     (φ' := κ.comp (IsScalarTower.toAlgHom _ (w₀.adicCompletion L) _)) fun x ↦ by
       rw [hκ, AlgHom.comp_apply, IsScalarTower.coe_toAlgHom',
@@ -358,8 +351,7 @@ end Tower
 
 /-- **Conjugation of local Weil maps by `W_{L/K}`.** Let `φ` be a local Weil map for an embedding
 `κ` of `L_w`, and let `e ∈ W_{L/K}` have the image `σ` in `Gal(L/K)`. The conjugate of `φ` by `e` is
-a local Weil map for every embedding `κ'` of a completion `L_{w'}` with `κ' ∘ σ = κ` on `L`. Then
-necessarily `w' = σ • w`. -/
+a local Weil map for every embedding `κ'` of a completion `L_{w'}` with `κ' ∘ σ = κ` on `L`. -/
 theorem IsLocalWeilMap.conj {w' : HeightOneSpectrum (𝓞 L)} [w'.asIdeal.LiesOver v.asIdeal]
     {κ' : w'.adicCompletion L →ₐ[v.adicCompletion K] SeparableClosure (v.adicCompletion K)}
     {φ : WeilGroup (v.adicCompletion K) →* RelativeGlobalWeilGroup K L} (h : IsLocalWeilMap κ φ)
@@ -371,17 +363,20 @@ theorem IsLocalWeilMap.conj {w' : HeightOneSpectrum (𝓞 L)} [w'.asIdeal.LiesOv
   have hw₁ : (σ • w).asIdeal = σ • w.asIdeal := HeightOneSpectrum.asIdeal_smul σ w
   have : (σ • w).asIdeal.LiesOver v.asIdeal := hw₁ ▸ inferInstance
   let f := HeightOneSpectrum.completionCongr v σ hw₁
-  -- `κ'` is `κ` after the inverse of the isomorphism `L_w ≃ L_{σ w}` that extends `σ`.
+  -- Necessarily `w' = σ • w`, and `κ'` is `κ` after the inverse of the isomorphism
+  -- `L_w ≃ L_{σ w}` that extends `σ`.
   obtain ⟨hw, hκ'⟩ := exists_eq_of_forall_algHom_adicCompletion_algebraMap_eq (φ := κ')
     (φ' := κ.comp f.symm.toAlgHom) fun x ↦ by
       obtain ⟨x, rfl⟩ := σ.surjective x
       rw [hκ, AlgHom.comp_apply, ← HeightOneSpectrum.completionCongr_algebraMap (v := v) σ hw₁ x]
-      exact congrArg κ (f.symm_apply_apply _).symm
+      simp [f]
   generalize hw₂ : σ • w = w₁ at *
   subst hw
   obtain rfl : κ' = κ.comp f.symm.toAlgHom := AlgHom.ext hκ'
   -- Regard `L_{σ w}` as an extension of degree one of `L_w` along `f`.
   let := f.toRingHom.toAlgebra
+  have hf (y : w.adicCompletion L) : algebraMap _ (w'.adicCompletion L) y = f y :=
+    DFunLike.congr_fun (RingHom.algebraMap_toAlgebra f.toRingHom) y
   have : IsScalarTower (v.adicCompletion K) (w.adicCompletion L) (w'.adicCompletion L) :=
     .of_algHom f.toAlgHom
   intro t x ht
@@ -389,20 +384,20 @@ theorem IsLocalWeilMap.conj {w' : HeightOneSpectrum (𝓞 L)} [w'.asIdeal.LiesOv
     (L := w.adicCompletion L) (κ.comp f.symm.toAlgHom) ht
   have hκf : (κ.comp f.symm.toAlgHom).comp (IsScalarTower.toAlgHom (v.adicCompletion K)
       (w.adicCompletion L) (w'.adicCompletion L)) = κ :=
-    AlgHom.ext fun y ↦ congrArg κ (f.symm_apply_apply y)
+    AlgHom.ext fun y ↦ by simp [hf]
   -- The norm along the isomorphism `f` is its inverse.
-  have hN : Units.map f.toMulEquiv.toMonoidHom (Algebra.normUnits (w.adicCompletion L) x) = x := by
-    let g : w.adicCompletion L ≃ₐ[w.adicCompletion L] w'.adicCompletion L :=
-      .ofBijective (Algebra.ofId _ _) f.bijective
-    obtain ⟨y, rfl⟩ := (Units.mapEquiv g.toMulEquiv).surjective x
-    exact congrArg (Units.map _) ((g.normUnits_unitsMap y).trans (Algebra.normUnits_self _ y))
+  have hN (z : w'.adicCompletion L) : f (Algebra.norm (w.adicCompletion L) z) = z := by
+    obtain ⟨y, rfl⟩ := f.surjective z
+    rw [← hf y, Algebra.norm_algebraMap, hf, Algebra.finrank_eq_one_iff_bijective_algebraMap.2
+      (by simpa only [funext hf] using f.bijective), pow_one]
   rw [hκf] at hs
   rw [MonoidHom.comp_apply, ← hs, h s _ hs', MulEquiv.coe_toMonoidHom, MulAut.conj_apply,
     ← GroupExtension.inl_conjAct_comm,
     GroupExtension.inducesAction_iff.1 (inducesAction_relativeGlobalWeilExtension K L), ← hσ,
     IdeleClassGroup.smul_ofAdicCompletion σ
       (HeightOneSpectrum.valuation_apply_eq_of_asIdeal_eq_smul σ hw₁)]
-  refine congrArg _ (congrArg _ (Eq.trans (Units.ext ?_) hN))
-  exact (HeightOneSpectrum.completionCongr_apply_eq_adicCompletionCongr σ hw₁ _).symm
+  refine congrArg _ (congrArg _ (Units.ext (Eq.trans ?_ (hN x))))
+  rw [HeightOneSpectrum.completionCongr_apply_eq_adicCompletionCongr, ← Algebra.coe_normUnits]
+  simp
 
 end TauCeti.ClassFieldTheory
