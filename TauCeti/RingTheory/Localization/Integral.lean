@@ -43,7 +43,11 @@ Mathlib's `IsLocalization.integralClosure` states this for the literal subalgebr
   `A`-algebra `R`, every element of `R` becomes integral over `A` after multiplication by an
   element of `M`.
 * `TauCeti.IsLocalization.exists_isIntegral_mul_eq_algebraMap`: an element of `M⁻¹S` integral over
-  `M⁻¹R` is, up to an element of `M`, the image of an element of `S` integral over `R`.
+  `M⁻¹R` is, up to an element of `M`, the image of an element of `S` integral over `R`. It is
+  extracted from the proof of `TauCeti.IsLocalization.isIntegrallyClosedIn` ported from
+  pcfawd-formalization (see below).
+* `TauCeti.IsLocalization.mem_of_isIntegral`: a subring of `M⁻¹S` containing the images of `M⁻¹R`
+  and of the elements of `S` integral over `R` contains every element integral over `M⁻¹R`.
 * `TauCeti.IsLocalization.isIntegrallyClosedIn`: if `R` is integrally closed in `S`, then `M⁻¹R` is
   integrally closed in `M⁻¹S`. Ported from T. Dupuy, T. Tucker and Z. Wang,
   [pcfawd-formalization](https://github.com/tdupu/pcfawd-formalization) at commit
@@ -237,7 +241,12 @@ variable {R S Rf Sf : Type*} [CommRing R] [CommRing S] [CommRing Rf] [CommRing S
 
 /-- Let `Rf` and `Sf` be the localizations of `R` and of an `R`-algebra `S` at a submonoid `M` of
 `R`. An element `x` of `Sf` integral over `Rf` becomes, after multiplication by an element `m` of
-`M`, the image of an element of `S` integral over `R`. -/
+`M`, the image of an element of `S` integral over `R`.
+
+Extracted from the proof of `TauCeti.IsLocalization.isIntegrallyClosedIn`, which is ported from
+T. Dupuy, T. Tucker and Z. Wang, pcfawd-formalization at commit
+`9a20b3f351446d64e6015d704198bc71c7002008` (Apache-2.0), where it is
+`Pcf.Stacks.isIntegrallyClosedIn_of_isLocalization`. -/
 theorem IsLocalization.exists_isIntegral_mul_eq_algebraMap (M : Submonoid R) [IsLocalization M Rf]
     [IsLocalization (Algebra.algebraMapSubmonoid S M) Sf] {x : Sf} (hx : IsIntegral Rf x) :
     ∃ y : S, IsIntegral R y ∧ ∃ m ∈ M, x * algebraMap R Sf m = algebraMap S Sf y := by
@@ -252,8 +261,23 @@ theorem IsLocalization.exists_isIntegral_mul_eq_algebraMap (M : Submonoid R) [Is
   have e' := congrArg Subtype.val e
   simp only [coe_algebraMap_integralClosureMapAlgebra, MulMemClass.coe_mul,
     ← IsScalarTower.algebraMap_apply] at e'
-  rw [← e', IsScalarTower.algebraMap_apply R (integralClosure Rf Sf) Sf]
-  rfl
+  rw [← e', IsScalarTower.algebraMap_apply R (integralClosure Rf Sf) Sf,
+    Subalgebra.algebraMap_apply]
+
+/-- Let `Rf` and `Sf` be the localizations of `R` and of an `R`-algebra `S` at a submonoid `M` of
+`R`. A subring `T` of `Sf` containing the image of `Rf` and the images of the elements of `S`
+integral over `R` contains every element of `Sf` integral over `Rf`. -/
+theorem IsLocalization.mem_of_isIntegral (M : Submonoid R) [IsLocalization M Rf]
+    [IsLocalization (Algebra.algebraMapSubmonoid S M) Sf] {T : Subring Sf}
+    (hR : ∀ b, algebraMap Rf Sf b ∈ T) (hS : ∀ y : S, IsIntegral R y → algebraMap S Sf y ∈ T)
+    {x : Sf} (hx : IsIntegral Rf x) : x ∈ T := by
+  obtain ⟨y, hy, m, hm, e⟩ := exists_isIntegral_mul_eq_algebraMap (S := S) M hx
+  obtain ⟨u, hu⟩ := IsLocalization.map_units Rf ⟨m, hm⟩
+  have hx' : x = algebraMap S Sf y * algebraMap Rf Sf ↑u⁻¹ := by
+    rw [← e, IsScalarTower.algebraMap_apply R Rf Sf, ← hu, mul_assoc, ← map_mul, Units.mul_inv,
+      map_one, mul_one]
+  rw [hx']
+  exact T.mul_mem (hS y hy) (hR _)
 
 /-- Being integrally closed in an algebra is preserved by localizing both rings at the same
 submonoid of the base: if `R` is integrally closed in `S`, then `M⁻¹R` is integrally closed in

@@ -166,8 +166,8 @@ theorem isLocalization_of_isPushout {R R' S' T : CommRingCat.{u}} {a : R ⟶ R'}
   algebraize [a.hom, b.hom, c.hom, d.hom, (a ≫ c).hom]
   have : IsScalarTower R R' T := .of_algebraMap_eq' rfl
   have : IsScalarTower R S' T := .of_algebraMap_eq' (by
-    change (a ≫ c).hom = (b ≫ d).hom
-    rw [h.w])
+    rw [RingHom.algebraMap_toAlgebra, RingHom.algebraMap_toAlgebra, RingHom.algebraMap_toAlgebra,
+      ← CommRingCat.hom_comp, h.w, CommRingCat.hom_comp])
   exact (Algebra.isLocalization_iff_isPushout M S').mpr
     (CommRingCat.isPushout_iff_isPushout.mp h)
 

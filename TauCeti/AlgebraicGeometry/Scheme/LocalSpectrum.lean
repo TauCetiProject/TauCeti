@@ -400,10 +400,11 @@ theorem IsAffineOpen.isLocalization_appLE_fromSpecStalk {S : Scheme.{u}} {U : S.
   have e : (S.fromSpecStalk s).appLE U ⊤
       (TauCeti.AlgebraicGeometry.Scheme.fromSpecStalk_preimage_eq_top hs).ge =
       S.presheaf.germ U s hs ≫ (Scheme.ΓSpecIso (S.presheaf.stalk s)).inv := by
-    simp only [Scheme.Hom.appLE, Scheme.fromSpecStalk_app hs, Category.assoc, ← Functor.map_comp]
-    -- The two restrictions compose to an endomorphism of `⊤`; as the opens form a poset, it is
-    -- the identity.
-    rw [Subsingleton.elim (_ ≫ _) (𝟙 _), CategoryTheory.Functor.map_id, Category.comp_id]
+    have h := Scheme.Hom.fromSpecStalk_comp_appLE (𝟙 S) (U := U) hs (by
+      rw [Category.comp_id]
+      exact (TauCeti.AlgebraicGeometry.Scheme.fromSpecStalk_preimage_eq_top hs).ge)
+    simp only [Category.comp_id, Scheme.Hom.id_app] at h
+    exact h.trans (Category.id_comp _)
   rw [e]
   let := TopCat.Presheaf.algebra_section_stalk S.presheaf ⟨s, hs⟩
   exact (IsLocalization.isLocalization_iff_of_ringEquiv _

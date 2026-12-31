@@ -9,8 +9,10 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import TauCeti.AlgebraicGeometry.Normalization.IsIso
 import Mathlib.RingTheory.Flat.Localization
 import Mathlib.RingTheory.RingHom.Flat
+import TauCeti.RingTheory.Localization.AlgHom
 import TauCeti.RingTheory.Localization.Integral
 import TauCeti.Algebra.Category.Ring.Pushout
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.Localization
 import TauCeti.AlgebraicGeometry.Pullback.OpenImmersion
 import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
 
@@ -37,12 +39,17 @@ normalization of a blowup `S` of `S'` commutes with restricting `S'` to `Spec �
 
 ## Proof
 
-Over affine opens `V ⊆ g⁻¹ U` with `Γ(Y, V) = M⁻¹ Γ(S, U)`, flat base change of sections
-(Mathlib's `AlgebraicGeometry.isIso_pushoutSection_of_isQuasiSeparated_of_flat_right`) identifies
-the sections of `X ×_S Y` and of the base change of the normalization with the localizations at
-`M` of `Γ(X, f⁻¹ U)` and of its integral closure `Γ(normalization, ·)` over `Γ(S, U)`. The
-integral closure commutes with localization
-(`TauCeti.IsLocalization.exists_isIntegral_mul_eq_algebraMap`), so the criterion
+The argument adapts Mathlib's proof of the smooth case (the `[Smooth g]` instance of
+`IsIso (f.normalizationPullback g)`, Stacks Tag 03GV): the same Zariski-local reduction to affine
+opens `V ⊆ g⁻¹ U` and the same flat base change of sections
+(`AlgebraicGeometry.isIso_pushoutSection_of_isQuasiSeparated_of_flat_right`). The step where
+Mathlib uses that integral closure commutes with smooth base change is replaced by a localization
+step. When `Γ(Y, V) = M⁻¹ Γ(S, U)`, flat base change identifies the sections of `X ×_S Y` and of the
+base change of the normalization with the localizations at `M` of `Γ(X, f⁻¹ U)` and of its integral
+closure `Γ(normalization, ·)` over `Γ(S, U)`
+(`AlgebraicGeometry.Scheme.Hom.isLocalization_appLE_pullbackFst`). Localization preserves
+injectivity (`TauCeti.IsLocalization.injective_of_apply_algebraMap_eq`) and commutes with integral
+closure (`TauCeti.IsLocalization.mem_of_isIntegral`), so the criterion
 `AlgebraicGeometry.Scheme.Hom.isIso_morphismRestrict_normalizationDesc_iff` applies.
 
 ## Main results
@@ -66,76 +73,9 @@ open CategoryTheory Limits
 
 universe u
 
-/-- Let `ET` and `EP` be the localizations of `A`-algebras `C` and `D` at the image of a submonoid
-`M` of `A`. A map `F : ET ⟶ EP` extending an injective `A`-algebra map `φ : C ⟶ D` is injective. -/
-private lemma injective_of_isLocalization {A C D ET EP : Type*} [CommRing A] [CommRing C]
-    [CommRing D] [CommRing ET] [CommRing EP] (M : Submonoid A) {γ : A →+* C} {α : A →+* D}
-    {cT : C →+* ET} {cP : D →+* EP}
-    (hLT : letI := γ.toAlgebra; letI := cT.toAlgebra
-      IsLocalization (Algebra.algebraMapSubmonoid C M) ET)
-    (hLP : letI := α.toAlgebra; letI := cP.toAlgebra
-      IsLocalization (Algebra.algebraMapSubmonoid D M) EP)
-    {φ : C →+* D} (hφA : φ.comp γ = α) (hφ : Function.Injective φ) {F : ET →+* EP}
-    (hF : ∀ c, F (cT c) = cP (φ c)) : Function.Injective F := by
-  algebraize [γ, α, cT, cP]
-  have hM : (Algebra.algebraMapSubmonoid C M).map φ = Algebra.algebraMapSubmonoid D M := by
-    ext
-    constructor
-    · rintro ⟨_, ⟨a, ha, rfl⟩, rfl⟩
-      exact ⟨a, ha, (RingHom.congr_fun hφA a).symm⟩
-    · rintro ⟨a, ha, rfl⟩
-      exact ⟨_, ⟨a, ha, rfl⟩, RingHom.congr_fun hφA a⟩
-  have : IsLocalization ((Algebra.algebraMapSubmonoid C M).map φ) EP := by
-    rwa [hM]
-  rw [← IsLocalization.map_unique (M := Algebra.algebraMapSubmonoid C M) (S := ET) (Q := EP)
-    (g := φ) (hy := Submonoid.le_comap_map _) F hF]
-  exact IsLocalization.map_injective_of_injective _ _ _ hφ
-
-/-- Let `B` and `EP` be the localizations of `A` and of an `A`-algebra `D` at a submonoid `M` of
-`A`, with compatible maps. If every element of `D` integral over `A` comes from `φ : C ⟶ D`, then
-every element of `EP` integral over `B` is in the image of any map `F : ET ⟶ EP` compatible with
-`φ` and with `B`. -/
-private lemma mem_range_of_isIntegral {A B C D ET EP : Type*} [CommRing A] [CommRing B]
-    [CommRing C] [CommRing D] [CommRing ET] [CommRing EP] (M : Submonoid A) {β : A →+* B}
-    {α : A →+* D} {cP : D →+* EP} {dP : B →+* EP} (hsq : cP.comp α = dP.comp β)
-    (hM : letI := β.toAlgebra; IsLocalization M B)
-    (hLP : letI := α.toAlgebra; letI := cP.toAlgebra
-      IsLocalization (Algebra.algebraMapSubmonoid D M) EP)
-    {φ : C →+* D} (hφ : ∀ x, α.IsIntegralElem x → x ∈ φ.range) {cT : C →+* ET} {dT : B →+* ET}
-    {F : ET →+* EP} (h₁ : ∀ c, F (cT c) = cP (φ c)) (h₂ : ∀ b, F (dT b) = dP b) {s : EP}
-    (hs : dP.IsIntegralElem s) : s ∈ F.range := by
-  algebraize [β, α, cP, dP, cP.comp α]
-  have : IsScalarTower A D EP := .of_algebraMap_eq' rfl
-  have : IsScalarTower A B EP := .of_algebraMap_eq' hsq
-  obtain ⟨x, hx, m, hm, e⟩ :=
-    TauCeti.IsLocalization.exists_isIntegral_mul_eq_algebraMap (S := D) M hs
-  obtain ⟨c, rfl⟩ := hφ x hx
-  obtain ⟨u, hu⟩ := IsLocalization.map_units B ⟨m, hm⟩
-  refine ⟨cT c * dT ↑u⁻¹, ?_⟩
-  rw [map_mul, h₁, h₂]
-  change algebraMap D EP (φ c) * algebraMap B EP ↑u⁻¹ = s
-  rw [← e, IsScalarTower.algebraMap_apply A B, ← hu, mul_assoc, ← map_mul, Units.mul_inv, map_one,
-    mul_one]
-
 namespace AlgebraicGeometry.Scheme.Hom
 
 variable {X S Y : Scheme.{u}} (f : X ⟶ S) [QuasiCompact f] [QuasiSeparated f] (g : Y ⟶ S)
-
-/-- Over affine opens `V ⊆ g⁻¹ U` with `Γ(Y, V)` a localization of `Γ(S, U)` at `M`, the sections of
-`X ×_S Y` over the preimage of `V` are the localization of `Γ(X, f⁻¹ U)` at the image of `M`. -/
-private lemma isLocalization_appLE_pullbackFst [Flat g] {U : S.Opens} (hU : IsAffineOpen U)
-    {V : Y.Opens} (hV : IsAffineOpen V) (hVU : V ≤ g ⁻¹ᵁ U) (M : Submonoid Γ(S, U))
-    (hM : letI := (g.appLE U V hVU).hom.toAlgebra; IsLocalization M Γ(Y, V))
-    (h : pullback.snd f g ⁻¹ᵁ V ≤ pullback.fst f g ⁻¹ᵁ f ⁻¹ᵁ U) :
-    letI := (f.app U).hom.toAlgebra; letI := ((pullback.fst f g).appLE _ _ h).hom.toAlgebra
-    IsLocalization (Algebra.algebraMapSubmonoid Γ(X, f ⁻¹ᵁ U) M)
-      Γ(pullback f g, pullback.snd f g ⁻¹ᵁ V) := by
-  have hP := (isIso_pushoutSection_iff (IsPullback.of_hasPullback f g) hVU le_rfl
-    (UY := pullback.snd f g ⁻¹ᵁ V) (inf_eq_right.mpr h).symm).mp
-    (isIso_pushoutSection_of_isQuasiSeparated_of_flat_right _ _ _ _ hU hV
-      (f.isCompact_preimage hU.isCompact) (f.isQuasiSeparated_preimage hU.isQuasiSeparated))
-  rw [← app_eq_appLE] at hP
-  exact CommRingCat.isLocalization_of_isPushout hP M hM
 
 /-- Over an affine open `V ⊆ g⁻¹ U` with `Γ(Y, V)` a localization of `Γ(S, U)`, the comparison
 morphism `f.normalizationPullback g` is an isomorphism. -/
@@ -155,8 +95,6 @@ private lemma isIso_morphismRestrict_normalizationPullback_of_isLocalization [Fl
     exact Scheme.Hom.preimage_mono _ hVU
   set f₁ := pullback.map f g f.fromNormalization g f.toNormalization (𝟙 Y) (𝟙 S) (by simp)
     (by simp)
-  have hm₁ : f₁ ≫ pullback.fst f.fromNormalization g = pullback.fst f g ≫ f.toNormalization :=
-    pullback.lift_fst _ _ _
   have hm₂ : f₁ ≫ pullback.snd f.fromNormalization g = pullback.snd f g :=
     (pullback.lift_snd _ _ _).trans (Category.comp_id _)
   have h₄ : pullback.snd f g ⁻¹ᵁ V ≤ f₁ ⁻¹ᵁ pullback.snd f.fromNormalization g ⁻¹ᵁ V := by
@@ -165,19 +103,11 @@ private lemma isIso_morphismRestrict_normalizationPullback_of_isLocalization [Fl
   set F := f₁.appLE _ _ h₄
   have R₁ (c) : F ((pullback.fst f.fromNormalization g).appLE _ _ h₁ c) =
       (pullback.fst f g).appLE _ _ h₃ (f.toNormalization.appLE _ _ h₂ c) := by
-    rw [← CommRingCat.comp_apply, ← CommRingCat.comp_apply, appLE_comp_appLE, appLE_comp_appLE]
-    simp only [hm₁]
+    simp only [F, f₁, ← CommRingCat.comp_apply, appLE_comp_appLE, pullback.lift_fst]
   have R₂ (b) : F ((pullback.snd f.fromNormalization g).app V b) = (pullback.snd f g).app V b := by
-    rw [← CommRingCat.comp_apply, app_eq_appLE, appLE_comp_appLE, app_eq_appLE]
-    simp only [hm₂]
+    simp only [F, ← CommRingCat.comp_apply, app_eq_appLE, appLE_comp_appLE, hm₂]
   have R₃ (a) : f.toNormalization.appLE _ _ h₂ (f.fromNormalization.app U a) = f.app U a := by
-    rw [← CommRingCat.comp_apply, app_eq_appLE, appLE_comp_appLE, app_eq_appLE]
-    simp only [toNormalization_fromNormalization]
-  have hsq : ((pullback.fst f g).appLE _ _ h₃).hom.comp (f.app U).hom =
-      ((pullback.snd f g).app V).hom.comp (g.appLE U V hVU).hom := by
-    rw [← CommRingCat.hom_comp, ← CommRingCat.hom_comp, app_eq_appLE, appLE_comp_appLE,
-      app_eq_appLE, appLE_comp_appLE]
-    simp only [pullback.condition]
+    simp [← CommRingCat.comp_apply, app_eq_appLE, appLE_comp_appLE]
   -- The sections of the normalization over `U` are the integral closure of `Γ(S, U)`.
   have hN := f.normalizationObjIso_hom_val hU
   have hNinj : Function.Injective (f.toNormalization.appLE _ _ h₂) := by
@@ -185,12 +115,25 @@ private lemma isIso_morphismRestrict_normalizationPullback_of_isLocalization [Fl
     exact Subtype.val_injective.comp
       (ConcreteCategory.bijective_of_isIso (f.normalizationObjIso hU).hom).1
   refine ((pullback.snd f g).isIso_morphismRestrict_normalizationDesc_iff _ _ _ hV).mpr
-    ⟨injective_of_isLocalization M
-      (f.fromNormalization.isLocalization_appLE_pullbackFst g hU hV hVU M hM h₁)
-      (f.isLocalization_appLE_pullbackFst g hU hV hVU M hM h₃) (RingHom.ext R₃) hNinj R₁,
-      fun s hs ↦ mem_range_of_isIntegral M hsq hM
-        (f.isLocalization_appLE_pullbackFst g hU hV hVU M hM h₃)
-        (fun x hx ↦ ⟨(f.normalizationObjIso hU).inv ⟨x, hx⟩, by rw [← hN]; simp⟩) R₁ R₂ hs⟩
+    ⟨?_, fun s hs ↦ ?_⟩
+  · algebraize [(f.fromNormalization.app U).hom, (f.app U).hom,
+      ((pullback.fst f.fromNormalization g).appLE _ _ h₁).hom,
+      ((pullback.fst f g).appLE _ _ h₃).hom]
+    have := f.fromNormalization.isLocalization_appLE_pullbackFst g hU hV hVU M hM h₁
+    have := f.isLocalization_appLE_pullbackFst g hU hV hVU M hM h₃
+    exact TauCeti.IsLocalization.injective_of_apply_algebraMap_eq M
+      (φ := { (f.toNormalization.appLE _ _ h₂).hom with commutes' := R₃ }) hNinj R₁
+  · algebraize [(g.appLE U V hVU).hom, (f.app U).hom, ((pullback.fst f g).appLE _ _ h₃).hom,
+      ((pullback.snd f g).app V).hom, ((pullback.fst f g).appLE _ _ h₃).hom.comp (f.app U).hom]
+    have : IsScalarTower Γ(S, U) Γ(Y, V) Γ(pullback f g, pullback.snd f g ⁻¹ᵁ V) :=
+      .of_algebraMap_eq' (by simp only [RingHom.algebraMap_toAlgebra, ← CommRingCat.hom_comp,
+        app_eq_appLE, appLE_comp_appLE, pullback.condition])
+    have := f.isLocalization_appLE_pullbackFst g hU hV hVU M hM h₃
+    refine TauCeti.IsLocalization.mem_of_isIntegral (S := Γ(X, f ⁻¹ᵁ U)) M (T := F.hom.range)
+      (fun b ↦ ⟨_, R₂ b⟩) (fun x hx ↦ ⟨(pullback.fst f.fromNormalization g).appLE _ _ h₁
+        ((f.normalizationObjIso hU).inv ⟨x, hx⟩), ?_⟩) hs
+    rw [R₁, ← hN, RingHom.algebraMap_toAlgebra]
+    simp
 
 /-- **Normalization commutes with base change along localizations.** Let `g : Y ⟶ S` be Zariski
 locally a localization: every point of `Y` lies in an affine open `V` over an affine open `U` of

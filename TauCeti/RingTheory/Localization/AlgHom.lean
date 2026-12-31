@@ -36,6 +36,8 @@ contained in `T`.
   `(A →ₐ[R] B) ≃ (A →ₐ[S] B)` whenever `S` is a localization of `R` at a submonoid `M`.
 * `TauCeti.localizationLift`: the canonical map `S⁻¹A → T⁻¹A` if every element of `S` divides an
   element of `T`.
+* `TauCeti.IsLocalization.injective_of_apply_algebraMap_eq`: a ring map between localizations at
+  the image of a submonoid `M` of `R` that extends an injective `R`-algebra map is injective.
 -/
 
 public section
@@ -133,5 +135,23 @@ theorem localizationLift_mk'_mul_algebraMap {A : Type*} [CommRing A] {S T : Subm
     localizationLift L h (IsLocalization.mk' (Localization S) a s) * algebraMap A L s =
       algebraMap A L a := by
   rw [← (localizationLift L h).commutes, ← map_mul, IsLocalization.mk'_spec, AlgHom.commutes]
+
+/-- Let `Cₘ` and `Dₘ` be the localizations of `R`-algebras `C` and `D` at the image of a submonoid
+`M` of `R`. A ring map `F : Cₘ →+* Dₘ` extending an injective `R`-algebra map `φ : C →ₐ[R] D` is
+injective. -/
+theorem IsLocalization.injective_of_apply_algebraMap_eq {R C D Cₘ Dₘ : Type*} [CommRing R]
+    [CommRing C] [CommRing D] [CommRing Cₘ] [CommRing Dₘ] [Algebra R C] [Algebra R D]
+    [Algebra C Cₘ] [Algebra D Dₘ] (M : Submonoid R)
+    [IsLocalization (Algebra.algebraMapSubmonoid C M) Cₘ]
+    [IsLocalization (Algebra.algebraMapSubmonoid D M) Dₘ] {φ : C →ₐ[R] D}
+    (hφ : Function.Injective φ) {F : Cₘ →+* Dₘ}
+    (hF : ∀ c, F (algebraMap C Cₘ c) = algebraMap D Dₘ (φ c)) : Function.Injective F := by
+  have : IsLocalization ((Algebra.algebraMapSubmonoid C M).map φ.toRingHom) Dₘ := by
+    rw [AlgHom.toRingHom_eq_coe, ← Submonoid.map_coe_toMonoidHom, AlgHom.toRingHom_toMonoidHom,
+      Submonoid.map_coe_toMonoidHom, Algebra.algebraMapSubmonoid_map_eq M φ]
+    infer_instance
+  rw [← IsLocalization.map_unique (M := Algebra.algebraMapSubmonoid C M) (S := Cₘ) (Q := Dₘ)
+    (g := φ.toRingHom) (hy := Submonoid.le_comap_map _) F hF]
+  exact IsLocalization.map_injective_of_injective _ _ _ hφ
 
 end TauCeti
