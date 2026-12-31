@@ -7,7 +7,11 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import Mathlib.Combinatorics.SimpleGraph.Metric
+import Mathlib.Dynamics.PeriodicPts.Defs
+import TauCeti.Combinatorics.Graph.Serre.OfSimpleGraph
 import TauCeti.Combinatorics.SimpleGraph.Acyclic
+import TauCeti.GroupTheory.GTree.Axis
+import TauCeti.GroupTheory.GTree.BarycentricSubdivision
 
 /-!
 # Fixed vertices and inverted edges of tree automorphisms
@@ -16,9 +20,10 @@ An automorphism of a tree that preserves a nonempty finite set of vertices fixes
 inverts an edge, that is, swaps its two ends. The two cases exclude each other, and an automorphism
 that inverts an edge inverts only that one.
 
-The finite set is used through the largest distance from a vertex to its points. A vertex `v` where
-this is smallest is either fixed or moved to a neighbour: otherwise the largest distance would be
-smaller at the first vertex on the way from `v` to its image.
+A power of the automorphism fixes a point of the finite set. An automorphism of a tree with a power
+that fixes a vertex is elliptic on the barycentric subdivision of the tree
+(`TauCeti.GTree.isElliptic_pow_iff`), and this means that it fixes a vertex or inverts an edge
+(`TauCeti.GTree.isElliptic_ofBarycentricSubdivision_iff`).
 
 ## Main results
 
@@ -37,6 +42,8 @@ public section
 
 namespace SimpleGraph
 
+open TauCeti
+
 variable {V : Type*} {G : SimpleGraph V}
 
 /-- **An automorphism of a tree which preserves a nonempty finite set of vertices fixes a vertex or
@@ -44,46 +51,28 @@ inverts an edge.** -/
 theorem IsTree.exists_apply_eq_or_exists_adj_swap (hG : G.IsTree) (φ : G ≃g G) {S : Set V}
     (hS : S.Finite) (hS₀ : S.Nonempty) (hφ : S.MapsTo φ S) :
     (∃ v, φ v = v) ∨ ∃ v w, G.Adj v w ∧ φ v = w ∧ φ w = v := by
-  classical
-  by_contra! h
-  obtain ⟨hfix, hswap⟩ := h
-  have hsurj : S.SurjOn φ S := ((hS.injOn_iff_bijOn_of_mapsTo hφ).1 φ.injective.injOn).surjOn
-  let e (v : V) : ℕ := hS.toFinset.sup (G.dist · v)
-  have hle {v s : V} (hs : s ∈ S) : G.dist s v ≤ e v :=
-    Finset.le_sup (f := (G.dist · v)) (hS.mem_toFinset.2 hs)
-  have he (v : V) : e (φ v) ≤ e v := Finset.sup_le fun s hs ↦ by
-    obtain ⟨t, ht, rfl⟩ := hsurj (hS.mem_toFinset.1 hs)
-    exact (φ.dist_eq t v).trans_le (hle ht)
-  have : Nonempty V := ⟨hS₀.some⟩
-  obtain ⟨v, hv⟩ : ∃ v, ∀ w, e v ≤ e w := ⟨Function.argmin e, fun w ↦ Function.argmin_le e w⟩
-  -- Two distinct vertices where `e` is smallest are adjacent.
-  have key {v w : V} (hv : ∀ u, e v ≤ e u) (hw : e w ≤ e v) (hvw : v ≠ w) : G.Adj v w := by
-    obtain ⟨p, ⟨hvp, hp⟩, -⟩ := hG.isAcyclic.existsUnique_adj_dist_lt (hG.connected w v) hvw
-    have hp' := hG.isAcyclic.dist_eq_dist_add_one_of_adj_of_reachable w hvp (hG.connected _ _)
-    rw [G.dist_comm (u := w), G.dist_comm (u := w)] at hp hp'
-    by_contra hadj
-    have h1 : G.dist v w ≠ 1 := mt dist_eq_one_iff_adj.1 hadj
-    have hpos : 0 < e v := by
-      by_contra! h0
-      have hd {s : V} (hs : s ∈ S) : s = v :=
-        (hG.connected s v).dist_eq_zero_iff.1 (by have := hle (v := v) hs; omega)
-      have hvS : v ∈ S := hd hS₀.some_mem ▸ hS₀.some_mem
-      exact hfix v (hd (hφ hvS))
-    -- Otherwise every point of `S` is at distance less than `e v` from the first vertex `p` on the
-    -- way from `v` to `w`.
-    refine (hv p).not_gt ((Finset.sup_lt_iff hpos).2 fun s hs ↦ ?_)
-    rw [hS.mem_toFinset] at hs
-    rcases hG.isAcyclic.dist_eq_dist_add_one_of_adj_of_reachable s hvp (hG.connected _ _)
-      with hsp | hsp
-    · have := hle (v := v) hs
-      omega
-    · have := hG.isAcyclic.dist_eq_add_of_adj (w := w) hvp hsp (by omega)
-      have := (hle (v := w) hs).trans hw
-      omega
-  -- So `v`, `φ v` and `φ (φ v)` would form a triangle.
-  have h1 := key hv (he v) (hfix v).symm
-  exact hG.isAcyclic.not_adj_of_adj_of_adj h1 (φ.map_adj_iff.2 h1)
-    (key hv ((he _).trans (he v)) (hswap _ _ h1 rfl).symm)
+  obtain ⟨s, hs⟩ := hS₀
+  have := hS.to_subtype
+  obtain ⟨n, hn, hper⟩ := (hφ.restrict_inj.2 φ.injective.injOn).mem_periodicPts ⟨s, hs⟩
+  have hfix : (φ ^ n) s = s := by
+    have h := congrArg Subtype.val hper.eq
+    rwa [hφ.iterate_restrict, Set.MapsTo.val_restrict_apply,
+      ← hom_coe_pow (fun ψ : G ≃g G ↦ ⇑ψ) RelIso.coe_one RelIso.coe_mul] at h
+  -- Apply Serre's classification to the action on the barycentric subdivision of the tree.
+  let T := GTree.ofBarycentricSubdivision (G.isTree_toSerreGraph_iff.2 hG) G.toSerreGraphAut
+  have hsmul (ψ : G ≃g G) (v : G.toSerreGraph.V) : G.toSerreGraphAut ψ • v = ψ v := by
+    rw [SerreGraph.Aut.smul_vertex_def, toSerreGraphAut_equivV]
+    exact congrFun (RelIso.coe_fn_toEquiv ψ) v
+  have hell : T.IsElliptic (φ ^ n) := (GTree.isElliptic_ofBarycentricSubdivision_iff _ _).2
+    (.inl ⟨s, (hsmul _ s).trans hfix⟩)
+  refine ((GTree.isElliptic_ofBarycentricSubdivision_iff _ _).1
+    ((GTree.isElliptic_pow_iff.1 hell).resolve_right hn.ne')).imp ?_ ?_
+  · exact fun ⟨v, hv⟩ ↦ ⟨v, (hsmul φ v).symm.trans hv⟩
+  · rintro ⟨e, he⟩
+    rw [SerreGraph.Aut.smul_dart_def, toSerreGraphAut_equivE_apply, toSerreGraph_rev] at he
+    have h : φ e.fst = e.snd ∧ φ e.snd = e.fst := by
+      simpa [Prod.ext_iff] using congrArg Dart.toProd he
+    exact ⟨e.fst, e.snd, e.adj, h⟩
 
 /-- An automorphism of a tree which moves some vertex to a neighbour fixes no vertex. -/
 theorem IsTree.apply_ne_self_of_adj_apply (hG : G.IsTree) (φ : G ≃g G) {a : V} (ha : G.Adj a (φ a))
