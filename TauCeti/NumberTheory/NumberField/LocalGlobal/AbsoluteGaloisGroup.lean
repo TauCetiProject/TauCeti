@@ -10,7 +10,7 @@ public import TauCeti.FieldTheory.Galois.Restriction
 public import TauCeti.NumberTheory.NumberField.LocalGlobal.DecompositionGroup
 public import TauCeti.NumberTheory.LocalField.Unramified.Inertia.SeparableClosure
 public import TauCeti.NumberTheory.NumberField.Discriminant.RamifiedSupport.Basic
-import TauCeti.NumberTheory.NumberField.LocalGlobal.Semilocal.Basic
+import TauCeti.NumberTheory.NumberField.LocalGlobal.Unramified.Embedding
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Semilocal
 
 /-!
@@ -206,24 +206,10 @@ theorem absoluteGaloisGroupMap_mem_fixingSubgroup_of_notMem_ramifiedSupport
     {g : AbsoluteGaloisGroup (v.adicCompletion K)}
     (hg : g ∈ separableClosureInertiaSubgroup (v.adicCompletion K)) :
     absoluteGaloisGroupMap τ g ∈ E.fixingSubgroup := by
-  obtain ⟨w, hw, τ', hτ⟩ := exists_algHom_adicCompletion_eq E v
+  obtain ⟨M, hM⟩ := AlgHom.exists_finiteUnramifiedSubextension_of_notMem_ramifiedSupport hv
     (τ.comp (IsScalarTower.toAlgHom K E (SeparableClosure K)))
-  -- Register the instance that `w` lies over `v` for the unramifiedness results below.
-  have hLiesOver : w.asIdeal.LiesOver v.asIdeal := hw
-  have : Algebra.IsUnramifiedAt (𝓞 K) w.asIdeal :=
-    NumberField.isUnramifiedAway_ramifiedSupport v hv w.asIdeal
-  have : IsUnramified (v.adicCompletion K) (w.adicCompletion E) :=
-    HeightOneSpectrum.isUnramified_adicCompletion_of_isUnramifiedAt v w
-  have hrange : τ'.fieldRange ≤
-      maximalUnramifiedExtension (v.adicCompletion K)
-        (SeparableClosure (v.adicCompletion K)) := by
-    rw [τ'.fieldRange_eq_unramifiedExtension]
-    exact unramifiedExtension_le_maximalUnramifiedExtension _ _ _
-  have hg' : g ∈ τ'.fieldRange.fixingSubgroup :=
-    IntermediateField.fixingSubgroup_antitone hrange
-      ((separableClosureInertiaSubgroup_eq_fixingSubgroup _).le hg)
-  have hle := E.fixingSubgroup_le_comap_absoluteGaloisGroupMap τ'.fieldRange τ
-    (fun x hx ↦ ⟨algebraMap E (w.adicCompletion E) ⟨x, hx⟩, (hτ ⟨x, hx⟩).symm⟩)
-  exact hle hg'
+  exact E.fixingSubgroup_le_comap_absoluteGaloisGroupMap M.val τ (fun x hx ↦ hM ⟨x, hx⟩)
+    (IntermediateField.fixingSubgroup_antitone M.le_maximalUnramifiedExtension
+      ((separableClosureInertiaSubgroup_eq_fixingSubgroup _).le hg))
 
 end IntermediateField
