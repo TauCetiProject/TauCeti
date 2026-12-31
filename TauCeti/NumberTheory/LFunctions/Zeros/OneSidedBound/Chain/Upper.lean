@@ -5,16 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Young.ColumnDiagram
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.Grid
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.LiftWeightCompatibility
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.SourceForms
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.Branching
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Definite.Weight
-public import TauCeti.NumberTheory.ThetaLift.LiftDiagram
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RankBounds
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Weight.Admissible
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.DefiniteQuotient
+import TauCeti.NumberTheory.ThetaLift.LiftDiagram.BoxCount
 
 /-!
 # The upper definite chain of spaces, levels, weights, and forms
@@ -122,12 +119,6 @@ private theorem two_mul_halfStep : 2 * halfStep = step := by
   obtain ⟨m, hm⟩ := hstep
   omega
 
-/-- Every upper chain rank `n_j` is even, as both `k` and `5 · 3 ^ D.e' + 1` are even. -/
-theorem even_upperChainRank (j : ℕ) : Even (D.upperChainRank j) := by
-  have hstep : Even step := ⟨halfStep, by have := D.two_mul_halfStep; omega⟩
-  rw [upperChainRank_def]
-  exact (even_sourceRank_of_pow D.e_pos.ne').add (hstep.mul_left j)
-
 /-- The marked row of the `j`-th definite space `X_j`: its last index. -/
 def upperChainRow (j : ℕ) : Fin (D.upperChainRank j) :=
   ⟨D.upperChainRank j - 1, Nat.sub_lt (D.upperChainRank_pos j) Nat.one_pos⟩
@@ -231,7 +222,8 @@ elsewhere. -/
   have hs : 0 < halfStep := by
     have : 1 ≤ 3 ^ D.e' := Nat.one_le_pow _ _ (by decide)
     omega
-  have h := ThetaLift.definiteColumnCount_startRank D.one_lt_sourceRank.ne' hs (Nat.succ_pos j)
+  have h := ThetaLift.definiteColumnCount_startRank (by simpa using D.one_lt_sourceRank.ne') hs
+    (Nat.succ_pos j)
     (if P.hostPlaceEquiv s v ∈ D.aPlaces then x * D.b else 0)
     (D.liftWeight 1 (P.hostPlaceEquiv s v) - (k / 2 + halfStep))
     (2 * (((3 : ℕ) ^ D.e') ^ 8 - halfStep))
@@ -253,7 +245,8 @@ theorem upperChainColumnCount_upperChainRank_succ {u j : ℕ} (hu : u + 1 < j)
   have hr : D.upperChainRank (u + 1) = k + (u + 1) * (2 * halfStep) := by
     rw [upperChainRank_def, D.two_mul_halfStep]
   rw [upperChainColumnCount_def, hr,
-    ThetaLift.definiteColumnCount_startRank D.one_lt_sourceRank.ne' hs hu,
+    ThetaLift.definiteColumnCount_startRank
+      (D.one_lt_sourceRank.trans_le (Nat.le_add_right _ _)).ne' hs hu,
     ite_eq_right (Nat.succ_ne_zero u), Nat.mul_sub, D.two_mul_halfStep]
 
 /-- Advancing from stage `j` to stage `j + 1` preserves all column multiplicities at heights other
@@ -400,18 +393,21 @@ theorem rowLen_upperChainWeightDiagram_succ_of_le (j : ℕ) (v : InfinitePlace E
 
 /-- At stage `j + 1`, the weight diagram has at most `n_j` rows. -/
 theorem colLen_zero_upperChainWeightDiagram_succ_le (j : ℕ) (v : InfinitePlace E) :
-    (D.upperChainWeightDiagram (j + 1) v).colLen 0 ≤ D.upperChainRank j :=
-  YoungDiagram.rowLen_eq_zero_iff.mp (D.rowLen_upperChainWeightDiagram_succ_of_le j v le_rfl)
+    (D.upperChainWeightDiagram (j + 1) v).colLen 0 ≤ D.upperChainRank j := by
+  rw [upperChainWeightDiagram_succ, upperChainRank_def]
+  exact ThetaLift.colLen_zero_liftDiagram_le ..
 
 /-- At every stage `j`, the weight diagram has fewer than `n_j` rows. -/
 theorem colLen_zero_upperChainWeightDiagram_lt (j : ℕ) (v : InfinitePlace E) :
     (D.upperChainWeightDiagram j v).colLen 0 < D.upperChainRank j := by
-  have hle : (D.upperChainWeightDiagram j v).colLen 0 ≤ D.upperChainRank j - 1 :=
-    YoungDiagram.rowLen_eq_zero_iff.mp <| by
-      rw [upperChainWeightDiagram_eq_columnDiagram, YoungDiagram.rowLen_columnDiagram]
-      exact sum_eq_zero fun h hh ↦ by rw [mem_Ioo] at hh; omega
-  have := D.upperChainRank_pos j
-  omega
+  cases j with
+  | zero =>
+    rw [upperChainWeightDiagram_zero, sourceWeightDiagram_def, YoungDiagram.colLen_rect,
+      upperChainRank_zero]
+    split_ifs <;> linarith [D.one_lt_sourceRank]
+  | succ j =>
+    exact (D.colLen_zero_upperChainWeightDiagram_succ_le j v).trans_lt
+      (D.upperChainRank_strictMono (Nat.lt_succ_self j))
 
 /-- The number of columns of height `h` in `upperChainWeightDiagram j v` is
 `upperChainColumnCount j v h`, for every `h : ℕ`. -/

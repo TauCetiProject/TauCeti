@@ -17,6 +17,7 @@ import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.LargeScale
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Level.Host
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Level.PrimeBounds
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Host
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RankBounds
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Ranks
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.SearchModulus
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.TowerDegreeBounds
@@ -373,6 +374,14 @@ theorem upperChainRank_strictMono (D : AdmissibleData P vacuumBound x) :
   strictMono_nat_of_lt_succ fun j ↦ by
     rw [upperChainRank_succ]
     omega
+
+/-- Every upper chain rank `n_j` is even, as both `k` and `5 · 3 ^ D.e' + 1` are even. -/
+theorem even_upperChainRank (D : AdmissibleData P vacuumBound x) (j : ℕ) :
+    Even (D.upperChainRank j) := by
+  have hstep : Even (5 * 3 ^ D.e' + 1) :=
+    ((by decide : Odd 5).mul (by decide : Odd 3).pow).add_odd (by decide : Odd 1)
+  rw [upperChainRank_def]
+  exact (even_sourceRank_of_pow D.e_pos.ne').add (hstep.mul_left j)
 
 /-- Twice the dyadic chain length is at most the target rank. -/
 theorem two_mul_chainLength_le_rank (D : AdmissibleData P vacuumBound x) :

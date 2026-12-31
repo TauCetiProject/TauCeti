@@ -67,17 +67,12 @@ theorem definiteColumnCount_def (k step m a first tail h : ℕ) :
     · have := Nat.le_mul_of_pos_left (2 * step) hj
       omega
 
-/-- For `k ≠ 1`, positive half-increment `step`, and `u < m`, the multiplicity at the `u`-th
-starting rank `k + u * (2 * step)` is `first` if `u = 0` and `tail` otherwise. -/
-theorem definiteColumnCount_startRank {k step m u : ℕ} (hk : k ≠ 1) (hs : 0 < step)
-    (hu : u < m) (a first tail : ℕ) :
+/-- For positive half-increment `step`, `u < m`, and starting rank `k + u * (2 * step) ≠ 1`,
+the multiplicity at the `u`-th starting rank is `first` if `u = 0` and `tail` otherwise. -/
+theorem definiteColumnCount_startRank {k step m u : ℕ} (h1 : k + u * (2 * step) ≠ 1)
+    (hs : 0 < step) (hu : u < m) (a first tail : ℕ) :
     definiteColumnCount k step m a first tail (k + u * (2 * step)) =
       if u = 0 then first else tail := by
-  have h1 : k + u * (2 * step) ≠ 1 := by
-    rcases Nat.eq_zero_or_pos u with rfl | hupos
-    · simpa using hk
-    · have := Nat.le_mul_of_pos_left (2 * step) hupos
-      omega
   rw [definiteColumnCount_def, ite_eq_right h1, zero_add, sum_eq_single u]
   · rw [ite_eq_left rfl]
   · intro r _ hne
