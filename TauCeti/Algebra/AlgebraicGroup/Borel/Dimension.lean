@@ -134,11 +134,10 @@ theorem IsBorelOverAlgClosed.isBorelOverAlgClosed_iff_ringKrullDim_eq {B I : Hop
     (ringKrullDim_eq_of_ringEquiv
       (I.quotientConjugationEquiv _ g rfl).toAlgEquiv.toRingEquiv).trans hdim
   -- As `B` is reduced and irreducible, the conjugate is `B`.
-  have : IsReduced (H ⧸ B.toIdeal) :=
-    ((smoothCommHopfAlgProperty_iff_geometricallyReduced k _).mp hBcand.smooth).isReduced
-  have : IrreducibleSpace (PrimeSpectrum (H ⧸ B.toIdeal)) :=
-    hBcand.geometricallyConnected.irreducibleSpace k _
-  have : IsDomain (H ⧸ B.toIdeal) := PrimeSpectrum.isDomain_of_isReduced_of_irreducibleSpace _
+  have : IsReduced (H ⧸ B.toIdeal) := isReduced_of_smoothCommHopfAlgProperty hBcand.smooth
+  have := hBcand.geometricallyConnected.connectedSpace
+  have : IsDomain (H ⧸ B.toIdeal) := _root_.CommHopfAlgCat.isDomain_of_isReduced_of_connectedSpace k
+    (CommHopfAlgCat.quotient H.obj B)
   have := finiteRingKrullDim_of_finiteType k (H ⧸ B.toIdeal)
   have heq : B = I.conjugate g := (CommHopfAlgCat.quotientMapOfLe_injective_iff H.obj hg).mp <|
     (RingHom.injective_iff_ringKrullDim_le_of_surjective
