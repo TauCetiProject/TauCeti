@@ -111,18 +111,16 @@ private theorem koszulToForms_surjective (j : ℕ) : Surjective (koszulToForms k
   intro ω
   -- `Ωʲ` is spanned by the wedges of the differentials of the variables.
   have hω : ω ∈ Submodule.span P (Set.range (exteriorPower.ιMulti_family P j
-      (KaehlerDifferential.mvPolynomialBasis k (Fin m)))) := by
-    rw [exteriorPower.ιMulti_family_span_of_span P
-      (KaehlerDifferential.mvPolynomialBasis k (Fin m)).span_eq]
-    exact Submodule.mem_top
+      (KaehlerDifferential.mvPolynomialBasis k (Fin m)))) :=
+    exteriorPower.ιMulti_family_span_of_span P
+      (KaehlerDifferential.mvPolynomialBasis k (Fin m)).span_eq ▸ Submodule.mem_top
   induction hω using Submodule.span_induction with
   | mem x hx =>
     obtain ⟨s, rfl⟩ := hx
     refine ⟨_, (koszulToForms_tmul_ιMulti k m j 1
       (Set.powersetCard.ofFinEmbEquiv.symm s)).trans ?_⟩
-    simp only [one_smul, ← KaehlerDifferential.mvPolynomialBasis_apply]
-    -- `ιMulti_family` is by definition the wedge of the members of the family indexed by `s`.
-    rfl
+    simp only [one_smul, ← KaehlerDifferential.mvPolynomialBasis_apply,
+      exteriorPower.ιMulti_family, comp_def]
   | zero => exact ⟨0, map_zero _⟩
   | add x y _ _ hx hy =>
     obtain ⟨a, rfl⟩ := hx
@@ -167,21 +165,33 @@ private abbrev koszulTensorXIso (j : ℕ) :
   BalancedTensorProduct.tensorObjIsoOfLinearEquiv k (X := .of Eᵐᵒᵖ P)
     (Y := (diagonalKoszulComplex k m).X j) (N := ⋀[E]^j (Fin m → E)) (.refl _ P) (.refl _ _)
 
+/-- For a map `φ` from a term of `K(P)` to a module identified with `N`, the map `P ⊗_{Pᵉ} φ` sends
+`p ⊗ w` to `p ⊗ φ w`. -/
+private theorem tensorHom_koszulTensorXIso_inv_tmul {j : ℕ} {Y : ModuleCat.{u} E} {N : Type u}
+    [AddCommGroup N] [Module k N] [Module E N] [IsScalarTower k E N] (e : Y ≃ₗ[E] N)
+    (φ : (diagonalKoszulComplex k m).X j ⟶ Y) (p : P) (w : ⋀[E]^j (Fin m → E)) :
+    (BalancedTensorProduct.tensorObjIsoOfLinearEquiv k (X := .of Eᵐᵒᵖ P) (.refl _ P) e).hom
+        (BalancedTensorProduct.tensorHom k (𝟙 (.of Eᵐᵒᵖ P)) φ
+          ((koszulTensorXIso k m j).inv (BalancedTensorProduct.tmul k E p w))) =
+      BalancedTensorProduct.tmul k E p (e (φ.hom w)) := by
+  let ψ : ⋀[E]^j (Fin m → E) →ₗ[E] N := e.toLinearMap ∘ₗ φ.hom
+  have h := (Iso.inv_comp_eq (koszulTensorXIso k m j)).2
+    (BalancedTensorProduct.tensorObjIsoOfLinearEquiv_hom_naturality k (X := .of Eᵐᵒᵖ P)
+      (X' := .of Eᵐᵒᵖ P) (.refl _ P) (.refl E (⋀[E]^j (Fin m → E))) (.refl _ P) e (g := 𝟙 _)
+      (h := φ) (f := .id) (f' := ψ) (fun _ ↦ rfl) fun _ ↦ rfl)
+  exact (ConcreteCategory.congr_hom h _).trans (BalancedTensorProduct.map_tmul _ _ _ _ p w)
+
 private theorem koszulTensor_d (i j : ℕ) : (koszulTensor k m).d i j = 0 := by
   by_cases h : j + 1 = i
   · subst h
-    rw [← cancel_mono (koszulTensorXIso k m j).hom, Limits.zero_comp]
-    refine BalancedTensorProduct.tensorObj_hom_ext k fun x y ↦ ?_
-    -- By definition the terms of the complex are the values of the functor `P ⊗_{Pᵉ} -`, and its
-    -- differential is `P ⊗ d`.
-    refine (congrArg (koszulTensorXIso k m j).hom
-      (BalancedTensorProduct.tensorHom_tmul k (𝟙 _) _ x y)).trans ?_
-    refine (BalancedTensorProduct.tensorObjIsoOfLinearEquiv_hom_tmul k (X := .of Eᵐᵒᵖ P)
-      (Y := (diagonalKoszulComplex k m).X j) (N := ⋀[E]^j (Fin m → E)) (.refl _ P)
-      (LinearEquiv.refl E (⋀[E]^j (Fin m → E))) x _).trans ?_
-    refine (congrArg (fun w : ⋀[E]^j (Fin m → E) ↦ BalancedTensorProduct.tmul k E (x : P) w)
-      (diagonalKoszulComplex_d_apply k m j y)).trans ?_
-    exact tmul_koszulDifferential k m j x y
+    rw [← cancel_epi (koszulTensorXIso k m (j + 1)).inv,
+      ← cancel_mono (koszulTensorXIso k m j).hom, Limits.comp_zero, Limits.zero_comp]
+    refine ModuleCat.hom_ext (BalancedTensorProduct.hom_ext fun p w ↦ ?_)
+    -- By definition the differential is the value of the functor `P ⊗_{Pᵉ} -` at `d`.
+    refine (tensorHom_koszulTensorXIso_inv_tmul k m (N := ⋀[E]^j (Fin m → E)) (.refl _ _)
+      ((diagonalKoszulComplex k m).d (j + 1) j) p w).trans ?_
+    exact (congrArg (fun v : ⋀[E]^j (Fin m → E) ↦ BalancedTensorProduct.tmul k E p v)
+      (diagonalKoszulComplex_d_apply k m j w)).trans (tmul_koszulDifferential k m j p w)
   · exact (koszulTensor k m).shape i j h
 
 /-- The chain map `P ⊗_{Pᵉ} ι : P ⊗_{Pᵉ} K(P) → P ⊗_{Pᵉ} B•(P) ≅ C•(P, P)`. -/
@@ -205,15 +215,11 @@ private theorem koszulToHochschild_f_apply (j : ℕ) (p : P) (i : Fin j → Fin 
       antisymmetrizedHochschildChain k P P j p fun q ↦ X (i q) := by
   rw [← hochschildBarChainsTensorEquiv_tmul_diagonalKoszulBarMap, koszulToHochschild,
     HomologicalComplex.comp_f, hochschildBarTensorIso_hom_f]
+  -- By definition the components of the chain map are the values of the functor `P ⊗_{Pᵉ} -`
+  -- at `ιⱼ`.
   refine congrArg (hochschildBarChainsTensorEquiv k P P j) ?_
-  -- By definition the components of the chain map are `P ⊗ ιⱼ`. It remains to pass the pure tensor
-  -- through the identifications of the terms with balanced tensor products.
-  refine (congrArg _ ((congrArg _ (BalancedTensorProduct.tensorObjIsoOfLinearEquiv_inv_tmul k
-    (X := .of Eᵐᵒᵖ P) (Y := (diagonalKoszulComplex k m).X j) (N := ⋀[E]^j (Fin m → E)) (.refl _ P)
-      (LinearEquiv.refl E (⋀[E]^j (Fin m → E))) p _)).trans
-    (BalancedTensorProduct.tensorHom_tmul k (𝟙 (.of Eᵐᵒᵖ P)) ((diagonalKoszulBarMap k m).f j)
-      _ _))).trans ?_
-  exact BalancedTensorProduct.tensorObjIsoOfLinearEquiv_hom_tmul k _ _ _ _
+  exact tensorHom_koszulTensorXIso_inv_tmul k m (N := hochschildBarChains k P j) (.refl _ _)
+    ((diagonalKoszulBarMap k m).f j) p _
 
 /-! ### The class map -/
 
@@ -270,23 +276,17 @@ private theorem formsToHochschildCommHomology_koszulToForms (j : ℕ)
   | ht p w =>
     -- `⋀ʲ (Pᵉ)ᵐ` is spanned by wedges of basis vectors, and scalars move to the factor `P`.
     have hw : w ∈ Submodule.span E (Set.range (exteriorPower.ιMulti_family E j
-        (Pi.basisFun E (Fin m)))) := by
-      rw [exteriorPower.ιMulti_family_span_of_span E (Pi.basisFun E (Fin m)).span_eq]
-      exact Submodule.mem_top
+        (Pi.basisFun E (Fin m)))) :=
+      exteriorPower.ιMulti_family_span_of_span E (Pi.basisFun E (Fin m)).span_eq ▸
+        Submodule.mem_top
     induction hw using Submodule.span_induction generalizing p with
     | mem w hw =>
       obtain ⟨s, rfl⟩ := hw
-      have h : exteriorPower.ιMulti_family E j (Pi.basisFun E (Fin m)) s =
-          exteriorPower.ιMulti E j
-            fun q ↦ Pi.single (Set.powersetCard.ofFinEmbEquiv.symm s q) 1 := by
-        simp only [← Pi.basisFun_apply]
-        -- `ιMulti_family` is by definition the wedge of the members of the family indexed by `s`.
-        rfl
-      rw [h, formsToHochschildCommHomology_koszulToForms_ιMulti]
+      simp only [exteriorPower.ιMulti_family, comp_def, Pi.basisFun_apply]
+      exact formsToHochschildCommHomology_koszulToForms_ιMulti k m j p _
     | zero =>
-      rw [BalancedTensorProduct.tmul_zero, map_zero, map_zero, map_zero]
-      -- The source of the isomorphism is a restriction of scalars, so `rw` does not see this zero.
-      exact map_zero _
+      rw [BalancedTensorProduct.tmul_zero, map_zero, map_zero, map_zero,
+        hochschildCommHomologyRestrictScalarsIso_hom_zero]
     | add v w _ _ hv hw =>
       simp only [BalancedTensorProduct.tmul_add, map_add,
         hochschildCommHomologyRestrictScalarsIso_hom_add, hv, hw]

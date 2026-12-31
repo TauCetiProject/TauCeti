@@ -22,24 +22,10 @@ public section
 
 namespace TauCeti.DeRham
 
-open _root_.KaehlerDifferential _root_.exteriorPower
+open _root_.KaehlerDifferential
 
 variable (A B C : Type*) [CommRing A] [CommRing B] [CommRing C] [Algebra A B] [Algebra A C]
   [Algebra B C] [IsScalarTower A B C]
-
-variable {A B C} in
-/-- If the comparison `C ⊗[B] Ω[B⁄A] → Ω[C⁄A]` is bijective, pullback `Ωⁿ_(B/A) → Ωⁿ_(C/A)` exhibits
-`Ωⁿ_(C/A)` as the base change of `Ωⁿ_(B/A)` along `B → C`, for every `n`. -/
-theorem isBaseChange_pullbackTowerLinear_of_bijective
-    (h : Function.Bijective (mapBaseChange A B C)) (n : ℕ) :
-    IsBaseChange C (pullbackTowerLinear A B C n) := by
-  refine IsBaseChange.of_equiv ((exteriorPower.baseChangeEquiv B Ω[B⁄A] C n).trans
-    ((LinearEquiv.ofBijective _ h).exteriorPower n)) fun ω ↦ ?_
-  have h' : (LinearEquiv.ofBijective _ h).toLinearMap = mapBaseChange A B C :=
-    LinearMap.ext fun x ↦ LinearEquiv.ofBijective_apply _ x
-  rw [LinearEquiv.trans_apply, pullbackTowerLinear_apply,
-    ← exteriorPower_map_mapBaseChange_baseChangeEquiv C ω, ← LinearEquiv.coe_toLinearMap,
-    LinearEquiv.exteriorPower_toLinearMap, h']
 
 /-- **Differential forms along a formally étale algebra**: pullback `Ωⁿ_(B/A) → Ωⁿ_(C/A)` exhibits
 `Ωⁿ_(C/A)` as the base change of `Ωⁿ_(B/A)` along `B → C`. -/

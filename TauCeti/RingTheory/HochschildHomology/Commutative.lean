@@ -310,12 +310,22 @@ theorem hochschildHomologyMap_hochschildCommHomologyRestrictScalarsIso_homology�
 addition of `hochschildCommHomology k R M n`: the source of the isomorphism is a restriction of
 scalars, whose carrier agrees with that module only by unfolding, so that `map_add` does not rewrite
 a sum of classes. -/
+@[simp]
 theorem hochschildCommHomologyRestrictScalarsIso_hom_add {n : ℕ}
     (x y : hochschildCommHomology k R M n) :
     (hochschildCommHomologyRestrictScalarsIso k R M n).hom (x + y) =
       (hochschildCommHomologyRestrictScalarsIso k R M n).hom x +
         (hochschildCommHomologyRestrictScalarsIso k R M n).hom y :=
   map_add _ x y
+
+/-- `hochschildCommHomologyRestrictScalarsIso` sends zero to zero. This is `map_zero`, stated for
+the zero of `hochschildCommHomology k R M n`, for the same reason as
+`TauCeti.hochschildCommHomologyRestrictScalarsIso_hom_add`. -/
+@[simp]
+theorem hochschildCommHomologyRestrictScalarsIso_hom_zero {n : ℕ} :
+    (hochschildCommHomologyRestrictScalarsIso k R M n).hom (0 : hochschildCommHomology k R M n) =
+      0 :=
+  map_zero _
 
 /-- The action of `r : R` on `HHₙ(R, M)` is the map induced by the action of `r` on the
 coefficients. -/

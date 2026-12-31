@@ -6,12 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Smooth.Basic
-public import TauCeti.RingTheory.HochschildHomology.Etale.BaseChange
 public import TauCeti.RingTheory.HochschildHomology.HKR.Basic
 import Mathlib.RingTheory.LocalProperties.Exactness
 import Mathlib.RingTheory.Unramified.LocalStructure
 import TauCeti.Algebra.Module.LocalizedModule.BaseChange
-import TauCeti.RingTheory.DeRham.FormallyEtale.BaseChange
+import TauCeti.RingTheory.HochschildHomology.HKR.Etale
 import TauCeti.RingTheory.HochschildHomology.HKR.MvPolynomial
 
 /-!
@@ -24,12 +23,10 @@ antisymmetrization map
 
 is an isomorphism of `A`-modules in every degree `n`, with no hypothesis on `k`.
 
-If `B` is weakly étale over `A`, for instance étale, then `HHₙ(B, B)` is the base change of
-`HHₙ(A, A)` along `A → B` (`TauCeti.hochschildCommHomologyBaseChange_bijective`). In degree one this
-says that `Ω[B⁄k]` is the base change of `Ω[A⁄k]`, so the same holds for `Ωⁿ`, and `εₙ` is
-compatible with these identifications. So `εₙ` is bijective for `B` exactly when `B ⊗[A] εₙ` is
-bijective, where `εₙ` is that of `A`. A smooth algebra is, locally on its spectrum, étale over a
-polynomial algebra `k[X₁, …, Xₘ]`, for which `εₙ` is bijective
+If `B` is weakly étale over `A`, for instance étale, then `εₙ` is bijective for `B` exactly when
+`B ⊗[A] εₙ` is bijective, where `εₙ` is that of `A`
+(`TauCeti.formsToHochschildCommHomology_bijective_iff_baseChange`). A smooth algebra is, locally on
+its spectrum, étale over a polynomial algebra `k[X₁, …, Xₘ]`, for which `εₙ` is bijective
 (`TauCeti.formsToHochschildCommHomology_mvPolynomial_bijective`). Hence `εₙ` is bijective after
 localizing at the members of a family generating the unit ideal, and therefore it is bijective.
 
@@ -40,14 +37,6 @@ localizing at the members of a family generating the unit ideal, and therefore i
 
 ## Main results
 
-* `TauCeti.hochschildCommHomologyBaseChange_tmul_formsToHochschildCommHomology`: compatibility of
-  `εₙ` with the base change map `B ⊗[A] HHₙ(A, A) → HHₙ(B, B)`.
-* `KaehlerDifferential.mapBaseChange_bijective_of_weaklyEtale`: `B ⊗[A] Ω[A⁄k] → Ω[B⁄k]` is
-  bijective for `B` weakly étale over `A`.
-* `TauCeti.formsToHochschildCommHomology_bijective_iff_baseChange`: for `B` weakly étale over `A`,
-  `εₙ` is bijective for `B` exactly when its base change from `A` is.
-* `TauCeti.formsToHochschildCommHomology_bijective_of_weaklyEtale`: the étale transfer of
-  bijectivity.
 * `TauCeti.formsToHochschildCommHomology_bijective`: `εₙ` is bijective for smooth algebras.
 
 ## References
@@ -55,96 +44,16 @@ localizing at the members of a family generating the unit ideal, and therefore i
 * G. Hochschild, B. Kostant, A. Rosenberg, *Differential forms on regular affine algebras*,
   Trans. Amer. Math. Soc. 102 (1962).
 * J.-L. Loday, *Cyclic Homology*, §3.4.
-* C. A. Weibel and S. C. Geller, *Étale descent for Hochschild and cyclic homology*,
-  Comment. Math. Helv. 66 (1991).
 -/
 
 public section
 
-open CategoryTheory Function
-open scoped KaehlerDifferential TensorProduct
+open Function
+open scoped KaehlerDifferential
 
 universe u
 
 namespace TauCeti
-
-section Etale
-
-variable {k A B : Type u} [CommRing k] [CommRing A] [CommRing B] [Algebra k A] [Algebra k B]
-  [Algebra A B] [IsScalarTower k A B] {n : ℕ}
-
-/-- **The antisymmetrization map commutes with base change**: the comparison
-`B ⊗[A] HHₙ(A, A) → HHₙ(B, B)` sends `b ⊗ εₙ ω` to `εₙ (b φ^* ω)`, where `φ^*` is the pullback of
-forms along `φ : A → B`. -/
-@[simp]
-theorem hochschildCommHomologyBaseChange_tmul_formsToHochschildCommHomology (b : B)
-    (ω : ⋀[A]^n (Ω[A⁄k])) :
-    hochschildCommHomologyBaseChange k A B n (b ⊗ₜ formsToHochschildCommHomology k A n ω) =
-      formsToHochschildCommHomology k B n
-        (b • DeRham.pullback (IsScalarTower.toAlgHom k A B) n ω) := by
-  have h : hochschildCommHomologyBaseChange k A B n
-      (1 ⊗ₜ formsToHochschildCommHomology k A n ω) = formsToHochschildCommHomology k B n
-        (DeRham.pullback (IsScalarTower.toAlgHom k A B) n ω) := by
-    refine (ConcreteCategory.bijective_of_isIso
-      (hochschildCommHomologyRestrictScalarsIso k B B n).hom).injective ?_
-    rw [hochschildCommHomologyRestrictScalarsIso_hom_hochschildCommHomologyBaseChange_one_tmul]
-    exact hochschildHomologyMap_formsToHochschildCommHomology _ ω
-  rw [map_smul, ← h, ← map_smul, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
-
-variable [Algebra.WeaklyEtale A B]
-
-variable (k A B) in
-/-- For `B` weakly étale over `A`, the differentials of `B` over `k` are the base change of those of
-`A`. This is the base change of Hochschild homology in degree one, where `HH₁` is the module of
-differentials. -/
-theorem _root_.KaehlerDifferential.mapBaseChange_bijective_of_weaklyEtale :
-    Bijective (KaehlerDifferential.mapBaseChange k A B) := by
-  have h : ⇑(KaehlerDifferential.mapBaseChange k A B) = hochschildCommHomologyOneEquiv k B ∘
-      hochschildCommHomologyBaseChange k A B 1 ∘
-        ((hochschildCommHomologyOneEquiv k A).symm.baseChange A B _ _) := by
-    funext x
-    induction x using TensorProduct.inductionOn with
-    | add x y hx hy => simp only [comp_apply, map_add] at hx hy ⊢; rw [hx, hy]
-    | tmul b ω =>
-      rw [comp_apply, comp_apply, LinearEquiv.baseChange_tmul,
-        hochschildCommHomologyOneEquiv_symm_apply,
-        hochschildCommHomologyBaseChange_tmul_formsToHochschildCommHomology,
-        KaehlerDifferential.mapBaseChange_tmul, ← LinearEquiv.symm_apply_eq,
-        hochschildCommHomologyOneEquiv_symm_apply]
-      refine congrArg _ ((LinearEquiv.symm_apply_eq _).2 ?_)
-      rw [map_smul, DeRham.oneEquiv_pullback, LinearEquiv.apply_symm_apply,
-        KaehlerDifferential.mapSemilinear_toAlgHom_apply]
-  rw [h]
-  exact (hochschildCommHomologyOneEquiv k B).bijective.comp
-    ((hochschildCommHomologyBaseChange_bijective k A B 1).comp (LinearEquiv.bijective _))
-
-/-- If `B` is weakly étale over `A`, for instance étale or a localization, the antisymmetrization
-map of `B` is bijective exactly when the base change to `B` of the antisymmetrization map of `A`
-is. -/
-theorem formsToHochschildCommHomology_bijective_iff_baseChange :
-    Bijective (formsToHochschildCommHomology k B n) ↔
-      Bijective ((formsToHochschildCommHomology k A n).baseChange B) := by
-  have hω := DeRham.isBaseChange_pullbackTowerLinear_of_bijective
-    (KaehlerDifferential.mapBaseChange_bijective_of_weaklyEtale k A B) n
-  have h : formsToHochschildCommHomology k B n ∘ hω.equiv =
-      hochschildCommHomologyBaseChange k A B n ∘
-        (formsToHochschildCommHomology k A n).baseChange B := by
-    funext x
-    induction x using TensorProduct.inductionOn with
-    | add x y hx hy => simp only [comp_apply, map_add] at hx hy ⊢; rw [hx, hy]
-    | tmul b ω => simp [IsBaseChange.equiv_tmul]
-  rw [← Bijective.of_comp_iff' (hochschildCommHomologyBaseChange_bijective k A B n), ← h,
-    Bijective.of_comp_iff _ hω.equiv.bijective]
-
-/-- **Étale transfer**: if the antisymmetrization map of `A` is bijective in degree `n`, so is that
-of every weakly étale `A`-algebra `B`, in particular of every étale one. -/
-theorem formsToHochschildCommHomology_bijective_of_weaklyEtale
-    (h : Bijective (formsToHochschildCommHomology k A n)) :
-    Bijective (formsToHochschildCommHomology k B n) :=
-  formsToHochschildCommHomology_bijective_iff_baseChange.2
-    ((LinearEquiv.ofBijective _ h).baseChange A B _ _).bijective
-
-end Etale
 
 variable (k A : Type u) [CommRing k] [CommRing A] [Algebra k A] [Algebra.Smooth k A] (n : ℕ)
 
@@ -188,6 +97,13 @@ theorem hochschildCommHomologyEquivForms_symm_apply (ω : ⋀[A]^n (Ω[A⁄k])) 
 theorem hochschildCommHomologyEquivForms_formsToHochschildCommHomology (ω : ⋀[A]^n (Ω[A⁄k])) :
     hochschildCommHomologyEquivForms k A n (formsToHochschildCommHomology k A n ω) = ω :=
   (hochschildCommHomologyEquivForms k A n).apply_symm_apply ω
+
+/-- The antisymmetrization map undoes `hochschildCommHomologyEquivForms`. -/
+@[simp]
+theorem formsToHochschildCommHomology_hochschildCommHomologyEquivForms
+    (x : hochschildCommHomology k A A n) :
+    formsToHochschildCommHomology k A n (hochschildCommHomologyEquivForms k A n x) = x :=
+  (hochschildCommHomologyEquivForms k A n).symm_apply_apply x
 
 /-- The projection `πₙ : HHₙ(A, A) → Ωⁿ` onto forms is `n!` times the isomorphism
 `hochschildCommHomologyEquivForms`. -/
