@@ -88,6 +88,8 @@ The morphism lemmas in `AlgebraicGeometry.Scheme.Hom` are listed by their full n
   dimension at most that of the target.
 * `height_eq_toNat_trdeg_residueField`: the height of `x` is `trdeg_k κ(x)`, and
   `height_ne_top`: it is finite.
+* `height_lt_height_genericPoint_of_notMem_basicOpen`: on an integral scheme, the zeros of a nonzero
+  function have smaller dimension than the scheme.
 * `height_apply_eq_height_of_residueDegree_ne_zero`: a morphism over `k` preserves the height of
   a point with finite residue field extension.
 * `coheight_apply_eq_coheight_of_residueDegree_ne_zero`: between irreducible schemes of the same
@@ -331,6 +333,17 @@ dimension. -/
 theorem height_ne_top (x : X) : Order.height x ≠ ⊤ := by
   rw [height_eq_toNat_trdeg_residueField k]
   exact ENat.natCast_ne_top _
+
+/-- On an integral scheme, the zeros of a nonzero function have smaller dimension than the scheme,
+if their dimension is finite. This applies to all zeros if the scheme is locally of finite type over
+a field, by `height_ne_top`. -/
+theorem height_lt_height_genericPoint_of_notMem_basicOpen {X : Scheme.{u}} [IsIntegral X]
+    {f : Γ(X, ⊤)} (hf : f ≠ 0) {x : X} (hx : x ∉ X.basicOpen f) (hfin : Order.height x < ⊤) :
+    Order.height x < Order.height (genericPoint X) := by
+  refine Order.height_strictMono (lt_of_le_not_ge ?_ fun h ↦ hx ?_) hfin
+  · exact Scheme.le_iff_specializes.mpr (genericPoint_specializes x)
+  · exact (Scheme.le_iff_specializes.mp h).mem_open (X.basicOpen f).isOpen
+      (Scheme.genericPoint_mem_basicOpen hf)
 
 open Scheme.IdealSheafData in
 include k in

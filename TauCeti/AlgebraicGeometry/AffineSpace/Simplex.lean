@@ -407,6 +407,16 @@ lemma simplexMap_succAbove_succ_cubeForget (i : Fin (n + 1)) :
   rw [← simplexMap_predAbove, simplexMap_comp, ← simplexMap_id]
   exact congrArg _ (funext fun l ↦ Fin.predAbove_succ_succAbove i l)
 
+/-- Functions pulled back along the codegeneracy merging `i` and `i + 1` restrict to themselves on
+the faces opposite to these two vertices. -/
+lemma simplexMap_succAbove_appTop_cubeForget_appTop (i : Fin (n + 1)) {j : Fin (n + 2)}
+    (hj : j = i.castSucc ∨ j = i.succ) (f : Γ(𝔸(ULift.{u} (Fin n); S), ⊤)) :
+    (simplexMap S j.succAbove).appTop ((cubeForget S i).appTop f) = f := by
+  rw [← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop]
+  obtain rfl | rfl := hj
+  · rw [simplexMap_succAbove_castSucc_cubeForget, Scheme.Hom.id_appTop, CommRingCat.id_apply]
+  · rw [simplexMap_succAbove_succ_cubeForget, Scheme.Hom.id_appTop, CommRingCat.id_apply]
+
 /-- The function on the simplex to which the coordinate `x_{i+1}` restricts on a face. -/
 private lemma cubeForget_appTop_simplexMap_appTop_coord (i : Fin (n + 1)) (j : Fin (n + 2)) :
     (cubeForget S i).appTop ((simplexMap S j.succAbove).appTop (coord S (ULift.up i))) =
@@ -533,16 +543,14 @@ private lemma simplexMap_succAbove_appTop_cubeForget_appTop_eq_zero {i : Fin (n 
     (simplexMap S j.succAbove).appTop ((cubeForget S i).appTop f) = 0 := by
   obtain ⟨r, s, hrs⟩ : ∃ (r : Fin (n + 2)) (s : Fin (n + 1)),
       i.predAbove ∘ j.succAbove = r.succAbove ∘ s.predAbove := by
+    -- The underlying maps of the cofaces and codegeneracies are `succAbove` and `predAbove`.
     rcases h.lt_or_gt with hj | hj
-    · refine ⟨⟨j, by omega⟩, ⟨i - 1, by omega⟩, funext fun l ↦ Fin.ext ?_⟩
-      simp only [Fin.lt_def, Fin.val_castSucc] at hj
-      simp only [Function.comp_apply, Fin.val_succAbove, Fin.val_predAbove]
-      split_ifs <;> omega
-    · refine ⟨⟨j - 1, by omega⟩, ⟨i, ?_⟩, funext fun l ↦ Fin.ext ?_⟩
-      all_goals simp only [Fin.lt_def, Fin.val_castSucc, ne_eq, Fin.ext_iff, Fin.val_succ] at hj h'
-      · omega
-      · simp only [Function.comp_apply, Fin.val_succAbove, Fin.val_predAbove]
-        split_ifs <;> omega
+    · obtain ⟨i, rfl⟩ := Fin.exists_succ_eq_of_ne_zero (x := i) (by rintro rfl; simp at hj)
+      obtain ⟨j, rfl⟩ := Fin.exists_castSucc_eq.mpr (hj.trans_le (Fin.le_last _)).ne
+      exact ⟨j, i, congr(⇑($(SimplexCategory.δ_comp_σ_of_le
+        (Fin.le_castSucc_iff.mpr (Fin.castSucc_lt_castSucc_iff.mp hj))).toOrderHom))⟩
+    · have hij : i.succ < j := lt_of_le_of_ne (Fin.castSucc_lt_iff_succ_le.mp hj) h'.symm
+      exact ⟨_, _, congr(⇑($(SimplexCategory.δ_comp_σ_of_gt' hij)).toOrderHom)⟩
   rw [← simplexMap_predAbove, simplexMap_appTop_simplexMap_appTop, hrs,
     ← simplexMap_appTop_simplexMap_appTop, hf, map_zero]
 
@@ -566,18 +574,12 @@ theorem exists_appTop_simplexMap_succAbove_zero_eq {f : Γ(𝔸(ULift.{u} (Fin (
     ∃ F : Γ(𝔸(ULift.{u} (Fin (n + 2)); S), ⊤),
       (simplexMap S (0 : Fin (n + 3)).succAbove).appTop F = f ∧
         ∀ i : Fin (n + 2), (simplexMap S i.succ.succAbove).appTop F = 0 := by
-  have hσ (i : Fin (n + 2)) {j : Fin (n + 3)} (hj : j = i.castSucc ∨ j = i.succ) :
-      (simplexMap S j.succAbove).appTop ((cubeForget S i).appTop f) = f := by
-    have : i.predAbove ∘ j.succAbove = id := funext fun l ↦ by
-      obtain rfl | rfl := hj
-      exacts [Fin.predAbove_succAbove i l, Fin.predAbove_succ_succAbove i l]
-    rw [← simplexMap_predAbove, simplexMap_appTop_simplexMap_appTop, this, simplexMap_id,
-      Scheme.Hom.id_appTop, CommRingCat.id_apply]
   refine ⟨∑ i : Fin (n + 2), (-1) ^ (i : ℕ) *
     (coord S (ULift.up i) * (cubeForget S i).appTop f), ?_, fun j ↦ ?_⟩
   · rw [map_sum, Fin.sum_univ_succ, Finset.sum_eq_zero fun i _ ↦ ?_]
-    · rw [map_mul, map_mul, hσ 0 (.inl Fin.castSucc_zero.symm), simplexMap_succAbove_zero,
-        cubeFace_appTop_coord_self]
+    · rw [map_mul, map_mul,
+        simplexMap_succAbove_appTop_cubeForget_appTop 0 (.inl Fin.castSucc_zero.symm),
+        simplexMap_succAbove_zero, cubeFace_appTop_coord_self]
       simp
     · rw [map_mul, map_mul, simplexMap_succAbove_appTop_cubeForget_appTop_eq_zero
         (fun h ↦ by simpa using congrArg Fin.val h) (Fin.succ_ne_zero _).symm hf, mul_zero,
@@ -593,7 +595,9 @@ theorem exists_appTop_simplexMap_succAbove_zero_eq {f : Γ(𝔸(ULift.{u} (Fin (
       rw [map_sum, Finset.sum_eq_add_of_mem j.castSucc j.succ (Finset.mem_univ _)
         (Finset.mem_univ _) (by simp [Fin.ext_iff]) fun i _ hi ↦ ?_]
       · simp only [map_mul, map_pow, map_neg, map_one]
-        rw [hσ _ (.inr rfl), hσ _ (.inl (Fin.succ_castSucc j)), Fin.succ_castSucc,
+        rw [simplexMap_succAbove_appTop_cubeForget_appTop _ (.inr rfl),
+          simplexMap_succAbove_appTop_cubeForget_appTop _ (.inl (Fin.succ_castSucc j)),
+          Fin.succ_castSucc,
           simplexMap_succAbove_appTop_coord_eq, Fin.val_castSucc, Fin.val_succ]
         ring
       · rw [map_mul, map_mul, simplexMap_succAbove_appTop_cubeForget_appTop_eq_zero

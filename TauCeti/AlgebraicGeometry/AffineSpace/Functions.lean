@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.AffineSpace
-public import Mathlib.RingTheory.UniqueFactorizationDomain.Defs
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
-import Mathlib.RingTheory.Polynomial.UniqueFactorization
 import TauCeti.RingTheory.MvPolynomial.IntegrallyClosed
 
 /-!
@@ -49,7 +47,7 @@ def functionsEquiv : MvPolynomial σ R ≃+* Γ(𝔸(σ; Spec (.of R)), ⊤) :=
 variable {σ R}
 
 /-- The polynomial functions on affine space are the evaluations at the coordinates. -/
-private lemma functionsEquiv_apply (p : MvPolynomial σ R) : functionsEquiv σ R p =
+lemma functionsEquiv_apply (p : MvPolynomial σ R) : functionsEquiv σ R p =
     MvPolynomial.eval₂Hom ((Scheme.ΓSpecIso (.of R)).inv ≫
       (𝔸(σ; Spec (.of R)) ↘ Spec (.of R)).appTop).hom (coord (Spec (.of R))) p := by
   have h : (Scheme.ΓSpecIso (.of (MvPolynomial σ R))).inv ≫ (SpecIso σ (.of R)).hom.appTop =
@@ -67,8 +65,7 @@ lemma functionsEquiv_X (i : σ) : functionsEquiv σ R (.X i) = coord (Spec (.of 
 @[simp]
 lemma functionsEquiv_C (c : R) : functionsEquiv σ R (.C c) =
     (𝔸(σ; Spec (.of R)) ↘ Spec (.of R)).appTop ((Scheme.ΓSpecIso (.of R)).inv c) := by
-  rw [functionsEquiv_apply, MvPolynomial.eval₂Hom_C]
-  rfl
+  rw [functionsEquiv_apply, MvPolynomial.eval₂Hom_C, CommRingCat.hom_comp, RingHom.comp_apply]
 
 /-- The ring of functions on an affine space over a factorial ring is factorial. -/
 instance uniqueFactorizationMonoid [UniqueFactorizationMonoid R] :
