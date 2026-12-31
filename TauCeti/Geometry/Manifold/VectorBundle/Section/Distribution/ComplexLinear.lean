@@ -39,7 +39,9 @@ front set of a real functional is symmetric under `ξ ↦ -ξ`, and that of `u_�
 
 * `TauCeti.BundleDistribution.constSMulCLM`: complex multiples of distributional sections, with
   their scalar laws (`TauCeti.BundleDistribution.constSMulCLM_add`,
-  `TauCeti.BundleDistribution.constSMulCLM_mul`, ...).
+  `TauCeti.BundleDistribution.constSMulCLM_mul`, ...), and
+  `TauCeti.BundleDistribution.ofSection_complex_smul`: the distribution of the section `c u` is the
+  multiple by `c` of the distribution of `u`.
 * `TauCeti.BundleDistribution.extendComplexCLM`: the complex-linear functional with real part `u`,
   and `TauCeti.BundleDistribution.extendComplexCLM_constSMulCLM`: `(c u)_ℂ = c u_ℂ`.
 * `TauCeti.BundleDistribution.mapCLM_fiberSMulCLM_extendComplexCLM`: the bundle map `v ↦ c v` acts
@@ -110,23 +112,35 @@ theorem constSMulCLM_eq_mapCLM [I.Boundaryless] [T2Space M] [LindelofSpace M]
   ext u τ
   rw [constSMulCLM_apply, mapCLM_apply]
 
-/-- The multiple `c u` of the distribution of a locally integrable section `u` is the distribution
-of the section `x ↦ c (u x)`. -/
-theorem constSMulCLM_ofSection [I.Boundaryless] [T2Space M] [SigmaCompactSpace M]
-    [FiniteDimensional ℂ F] [MeasurableSpace E] [BorelSpace E] (c : ℂ) {u : (x : M) → V x}
-    (hu : LocallyIntegrableSection I F u) :
-    constSMulCLM c (ofSection I F u) = ofSection I F fun x ↦ c • u x := by
-  simp only [constSMulCLM_eq_mapCLM, mapCLM_ofSection _ hu, fiberSMulCLM_apply]
+/-- The distributional section of the multiple `c u` of a section `u` by a complex number `c` is the
+multiple by `c` of the distributional section of `u`. -/
+@[simp]
+theorem ofSection_complex_smul [I.Boundaryless] [T2Space M] [SigmaCompactSpace M]
+    [MeasurableSpace E] [BorelSpace E] (c : ℂ) (u : (x : M) → V x) :
+    ofSection I F (c • u) = constSMulCLM c (ofSection I F u) := by
+  have hsmul (a : ℂ) {v : (x : M) → V x} (hv : LocallyIntegrableSection I F v) :
+      LocallyIntegrableSection I F (a • v) := by
+    simpa only [Pi.smul_def, fiberSMulCLM_apply] using
+      hv.clm_bundle_apply (contMDiff_fiberSMulCLM (I := I) (n := ∞) F V a).continuous
+  by_cases hu : LocallyIntegrableSection I F u
+  · ext τ
+    rw [constSMulCLM_apply, ofSection_apply (hsmul c hu), ofSection_apply hu]
+    simp
+  · rw [ofSection_eq_zero_of_not_locallyIntegrableSection hu, map_zero]
+    rcases eq_or_ne c 0 with rfl | hc
+    · rw [zero_smul]
+      exact ofSection_zero
+    · refine ofSection_eq_zero_of_not_locallyIntegrableSection fun h ↦ hu ?_
+      simpa only [inv_smul_smul₀ hc] using hsmul c⁻¹ h
 
 /-- The distributional section of the multiple `c s` of a test `s` is the multiple by `c` of the
 distributional section of `s`. -/
+@[simp]
 theorem ofSection_coe_smul [I.Boundaryless] [T2Space M] [SigmaCompactSpace M]
     [MeasurableSpace E] [BorelSpace E] (c : ℂ) (s : BundleTest I F V) :
     ofSection I F (⇑(c • s)) = constSMulCLM c (ofSection I F (⇑s)) := by
-  ext τ
-  rw [constSMulCLM_apply, ofSection_apply ((c • s).contMDiff.continuous.locallyIntegrableSection I),
-    ofSection_apply (s.contMDiff.continuous.locallyIntegrableSection I)]
-  simp [BundleTest.smul_apply_of_normedAlgebra]
+  rw [← ofSection_complex_smul]
+  exact congrArg _ (funext fun x ↦ smul_apply_of_normedAlgebra c s x)
 
 /-- The zero multiple of a distributional section is zero. -/
 @[simp]
