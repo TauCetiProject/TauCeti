@@ -221,13 +221,6 @@ private theorem codedInt_add_rep (x₁ y₁ e₁ x₂ y₂ e₂ : N) :
   simp only [CodedInt.ofNat_eq_mkPair, CodedInt.add_eq, CodedInt.mul_eq, CodedInt.mul_mkPair,
     CodedInt.add_mkPair, L2.mul_zero hB, L2.zero_add hB hI, L2.add_zero hB]
 
-private theorem codedInt_mul_rep (x₁ y₁ x₂ y₂ : N) :
-    letI := CodedInt.commRing hB hI
-    CodedInt.mkPair hB hI (L2.add (L2.mul x₁ x₂) (L2.mul y₁ y₂))
-        (L2.add (L2.mul x₁ y₂) (L2.mul y₁ x₂)) =
-      CodedInt.mkPair hB hI x₁ y₁ * CodedInt.mkPair hB hI x₂ y₂ := by
-  rw [CodedInt.mul_eq hB hI, CodedInt.mul_mkPair hB hI]
-
 /-! ### Operations -/
 
 /-- Addition on `CodedRat N`. -/
@@ -297,8 +290,8 @@ noncomputable def inv (x : CodedRat N) : CodedRat N :=
   rw [neg, mkRep_eq_iff hB hI, ratEq_iff_codedInt hB hI]
   rw [ratEq_iff_codedInt hB hI] at h
   have hneg := congrArg (fun z : CodedInt N => -z) h
-  rwa [← neg_mul, ← neg_mul, CodedInt.neg_eq hB hI, CodedInt.neg_eq hB hI,
-    CodedInt.neg_mkPair hB hI, CodedInt.neg_mkPair hB hI] at hneg
+  simp only [← neg_mul] at hneg
+  simpa only [CodedInt.neg_eq hB hI, CodedInt.neg_mkPair hB hI] using hneg
 
 @[simp] theorem mul_mkRep {a₁ b₁ d₁ a₂ b₂ d₂ : N}
     (hd₁ : L2.lt L2.zero d₁) (hd₂ : L2.lt L2.zero d₂) :
@@ -317,7 +310,7 @@ noncomputable def inv (x : CodedRat N) : CodedRat N :=
   have h₂ : RatEq r₂.1 r₂.2.1 r₂.2.2 a₂ b₂ d₂ := ratEq_rep_mkRep hB hI a₂ b₂ d₂ hd₂
   rw [mul, mkRep_eq_iff hB hI, ratEq_iff_codedInt hB hI]
   rw [ratEq_iff_codedInt hB hI] at h₁ h₂
-  simp only [codedInt_mul_rep hB hI]
+  simp only [← CodedInt.mul_mkPair hB hI, ← CodedInt.mul_eq hB hI]
   simp only [L2.mul_eq, CodedInt.ofNat_mul hB hI]
   calc (CodedInt.mkPair hB hI r₁.1 r₁.2.1 * CodedInt.mkPair hB hI r₂.1 r₂.2.1) *
           (CodedInt.ofNat hB hI d₁ * CodedInt.ofNat hB hI d₂)
@@ -625,7 +618,8 @@ private theorem mul_pos_aux (x y : CodedRat N) :
   obtain ⟨a₁, b₁, d₁, hd₁, rfl⟩ := exists_eq_mkRep hB hI x
   obtain ⟨a₂, b₂, d₂, hd₂, rfl⟩ := exists_eq_mkRep hB hI y
   rw [zero_lt_mkRep_iff_codedInt hB hI] at hx hy
-  rw [mul_eq hB hI, mul_mkRep hB hI, zero_lt_mkRep_iff_codedInt hB hI, codedInt_mul_rep hB hI]
+  rw [mul_eq hB hI, mul_mkRep hB hI, zero_lt_mkRep_iff_codedInt hB hI,
+    ← CodedInt.mul_mkPair hB hI, ← CodedInt.mul_eq hB hI]
   exact mul_pos hx hy
 
 /-- `CodedRat N` is a strict ordered ring (hence an ordered field with `field`) in any model of
