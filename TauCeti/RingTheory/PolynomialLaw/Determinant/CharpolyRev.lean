@@ -9,7 +9,7 @@ public import TauCeti.RingTheory.PolynomialLaw.Determinant.Comap
 public import TauCeti.RingTheory.PolynomialLaw.Determinant.Mul
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 public import TauCeti.Algebra.Polynomial.Reverse.NormalizedReflect
-import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Ring.Invertible
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -165,14 +165,11 @@ theorem reflect_charpoly (x : R) : (D.charpoly x).reflect d = D.charpolyRev x :=
 `D(1 - X u)`. -/
 theorem charpolyRev_inv (u : Rˣ) :
     D.charpolyRev ↑u⁻¹ = (D.charpolyRev u).normalizedReflect d := by
-  have hc : (-1) ^ d * D u * ((-1) ^ d * D ↑u⁻¹) = 1 := by
-    have hu : D u * D ↑u⁻¹ = 1 := by rw [← D.map_mul, Units.mul_inv, D.map_one]
-    have hs : (-1 : A) ^ d * (-1) ^ d = 1 := by simp [← mul_pow]
-    linear_combination D u * D ↑u⁻¹ * hs + hu
-  have hinv : Ring.inverse ((-1) ^ d * D u) = (-1) ^ d * D ↑u⁻¹ := by
-    simpa using (Ring.inverse_mul_eq_iff_eq_mul _ 1 _ (.of_mul_eq_one _ hc)).2 hc.symm
-  rw [normalizedReflect_def, coeff_charpolyRev, charCoeff_dim, hinv, ← reflect_charpoly,
-    ← reflect_charpoly, reflect_reflect, charpoly_inv, reflect_C_mul, reflect_reflect]
+  have hu : Ring.inverse (D u) = D ↑u⁻¹ := by
+    simpa using Ring.inverse_unit (Units.map D.toMonoidHom u)
+  rw [normalizedReflect_def, coeff_charpolyRev, charCoeff_dim, ringInverse_neg_one_pow_mul, hu,
+    ← reflect_charpoly, ← reflect_charpoly, reflect_reflect, charpoly_inv, reflect_C_mul,
+    reflect_reflect]
 
 /-- The reverse characteristic polynomials of two determinants of the same degree agree exactly
 when their characteristic polynomials do. -/

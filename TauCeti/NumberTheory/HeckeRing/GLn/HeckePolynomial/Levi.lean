@@ -350,8 +350,7 @@ theorem glnUnitaryAmbientPolynomial_def (q : A) (U U' : Fin (n + 1) → A) :
 
 theorem natDegree_glnSymplecticAmbientPolynomial_le (q : A) (U : Fin (n + 1) → A) :
     (glnSymplecticAmbientPolynomial n q U).natDegree ≤ 2 * n + 1 := by
-  have h1 : (1 - X : A[X]).natDegree ≤ 1 :=
-    natDegree_sub_le_of_le (natDegree_one.trans_le zero_le_one) natDegree_X_le
+  have h1 : (1 - X : A[X]).natDegree ≤ 1 := by simpa using natDegree_one_sub_C_mul_X_le (1 : A)
   rw [glnSymplecticAmbientPolynomial_def, show 2 * n + 1 = 1 + n + n by ring]
   exact natDegree_mul_le_of_le (natDegree_mul_le_of_le h1 (natDegree_glnLeviPolynomial_le q U))
     (natDegree_glnLeviDualPolynomial_le q U)
@@ -403,8 +402,7 @@ are units. -/
 theorem coeff_glnSymplecticAmbientPolynomial_two_mul_add_one {q : A} {U : Fin (n + 1) → A}
     (hq : IsUnit q) (hU : IsUnit (U (Fin.last n))) (hU₀ : U 0 = 1) :
     (glnSymplecticAmbientPolynomial n q U).coeff (2 * n + 1) = -1 := by
-  have h1 : (1 - X : A[X]).natDegree ≤ 1 :=
-    natDegree_sub_le_of_le (natDegree_one.trans_le zero_le_one) natDegree_X_le
+  have h1 : (1 - X : A[X]).natDegree ≤ 1 := by simpa using natDegree_one_sub_C_mul_X_le (1 : A)
   have hc := isUnit_coeff_glnLeviPolynomial_self hq hU
   rw [glnSymplecticAmbientPolynomial_def, show 2 * n + 1 = 1 + n + n by ring,
     coeff_mul_add_eq_of_natDegree_le
