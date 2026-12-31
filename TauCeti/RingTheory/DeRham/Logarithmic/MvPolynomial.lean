@@ -114,6 +114,22 @@ theorem invSelf_X_notMem_logForms_zero {A T : Type*} [CommRing A] [Nontrivial A]
     rw [map_mul, map_one, heq, mul_comm, IsLocalization.Away.mul_invSelf]
   exact MvPolynomial.not_isUnit_X () (IsUnit.of_mul_eq_one_right _ h0)
 
+/-- Over a nontrivial base ring, a product of `l` distinct coordinate logarithmic differentials
+lies in `W_m Ω^l` if and only if `l ≤ m`. -/
+@[simp↓]
+theorem mvPolynomial_dlogProd_mem_weightFiltration_iff {A T ι : Type*}
+    [CommRing A] [Nontrivial A] [CommRing T] [Algebra A T] [Algebra (MvPolynomial ι A) T]
+    [IsScalarTower A (MvPolynomial ι A) T] (s : Finset ι)
+    [IsLocalization.Away (∏ i ∈ s, (MvPolynomial.X i : MvPolynomial ι A)) T]
+    {l : ℕ} (v : Fin l ↪ ι) (hv : ∀ j, v j ∈ s) (m : ℕ) :
+    dlogProd A (MvPolynomial ι A) T MvPolynomial.X s v hv ∈
+      weightFiltration A (MvPolynomial ι A) T MvPolynomial.X s m l ↔ l ≤ m :=
+  dlogProd_mem_weightFiltration_iff (KaehlerDifferential.mvPolynomialBasis A ι)
+    MvPolynomial.X s (fun i ↦ (KaehlerDifferential.mvPolynomialBasis_apply A _ i).symm)
+    (fun i _ ↦ (MvPolynomial.isRegular_X (n := i)).mem_nonZeroDivisors)
+    (fun _ _ _ _ hi _ ↦ (MvPolynomial.X_dvd_prod_X_mul_iff hi).mp) v hv
+    (MvPolynomial.one_notMem_ideal_span_X_image _) m
+
 /-- A product of logarithmic differentials of distinct branches of a coordinate divisor
 has full weight, independently of their order. -/
 theorem mvPolynomial_dlogProd_notMem_weightFiltration_of_lt {A T ι : Type*}
@@ -123,11 +139,7 @@ theorem mvPolynomial_dlogProd_notMem_weightFiltration_of_lt {A T ι : Type*}
     {l : ℕ} (v : Fin l ↪ ι) (hv : ∀ j, v j ∈ s) {m : ℕ} (hm : m < l) :
     dlogProd A (MvPolynomial ι A) T MvPolynomial.X s v hv ∉
       weightFiltration A (MvPolynomial ι A) T MvPolynomial.X s m l :=
-  dlogProd_notMem_weightFiltration_of_lt (KaehlerDifferential.mvPolynomialBasis A ι)
-    MvPolynomial.X s (fun i ↦ (KaehlerDifferential.mvPolynomialBasis_apply A _ i).symm)
-    (fun i _ ↦ (MvPolynomial.isRegular_X (n := i)).mem_nonZeroDivisors)
-    (fun _ _ _ _ hi _ ↦ (MvPolynomial.X_dvd_prod_X_mul_iff hi).mp) v hv
-    (MvPolynomial.one_notMem_ideal_span_X_image _) hm
+  (mvPolynomial_dlogProd_mem_weightFiltration_iff s v hv m).not.mpr (not_le.mpr hm)
 
 /-- On `𝔸¹`, `dX / X` belongs to `W_1 Ω¹(log X)`. -/
 theorem dlogForm_X_mem_weightFiltration_one {A T : Type*} [CommRing A] [CommRing T] [Algebra A T]
@@ -171,18 +183,5 @@ theorem dlogProd_affinePlane_notMem_weightFiltration_one {A T : Type*} [CommRing
         (Function.Embedding.refl (Fin 2)) (fun _ ↦ Finset.mem_univ _) ∉
       weightFiltration A (MvPolynomial (Fin 2) A) T MvPolynomial.X Finset.univ 1 2 :=
   mvPolynomial_dlogProd_notMem_weightFiltration_of_lt Finset.univ _ _ (by omega)
-
-/-- Over a nontrivial base ring, a product of `l` distinct coordinate logarithmic differentials
-lies in `W_m Ω^l` if and only if `l ≤ m`. -/
-theorem mvPolynomial_dlogProd_mem_weightFiltration_iff {A T ι : Type*}
-    [CommRing A] [Nontrivial A] [CommRing T] [Algebra A T] [Algebra (MvPolynomial ι A) T]
-    [IsScalarTower A (MvPolynomial ι A) T] (s : Finset ι)
-    [IsLocalization.Away (∏ i ∈ s, (MvPolynomial.X i : MvPolynomial ι A)) T]
-    {l : ℕ} (v : Fin l ↪ ι) (hv : ∀ j, v j ∈ s) (m : ℕ) :
-    dlogProd A (MvPolynomial ι A) T MvPolynomial.X s v hv ∈
-      weightFiltration A (MvPolynomial ι A) T MvPolynomial.X s m l ↔ l ≤ m :=
-  ⟨fun h ↦ not_lt.mp fun hlt ↦
-    mvPolynomial_dlogProd_notMem_weightFiltration_of_lt s v hv hlt h,
-    fun h ↦ dlogProd_mem_weightFiltration h v hv⟩
 
 end TauCeti.DeRham
