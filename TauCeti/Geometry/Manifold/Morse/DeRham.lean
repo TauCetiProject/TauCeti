@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Inequalities
-public import TauCeti.Geometry.Manifold.SmoothSingular.DeRham.Equiv
+public import TauCeti.Geometry.Manifold.DeRham.Basic
 import TauCeti.Algebra.Category.ModuleCat.Finrank
 import TauCeti.Geometry.Manifold.SmoothSingular.DeRham.Betti
 
@@ -48,7 +48,7 @@ public section
 
 noncomputable section
 
-open AlgebraicTopology CategoryTheory Limits Module
+open AlgebraicTopology Module
 open scoped Manifold ContDiff
 
 namespace TauCeti
@@ -58,19 +58,6 @@ variable {E H M : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [T2Space M] [IsManifold I ∞ M]
   [I.Boundaryless] [CompactSpace M] {f : M → ℝ}
 
-omit [T2Space M] [I.Boundaryless] [CompactSpace M] in
-/-- The de Rham cohomology of the empty manifold has dimension `0`. -/
-private theorem finrank_deRhamCohomology_of_isEmpty [IsEmpty M] (i : ℕ) :
-    finrank ℝ (deRhamCohomology I M i) = 0 := by
-  have : Subsingleton (SmoothForm I M ℝ i) := ⟨fun _ _ ↦ Subtype.ext (funext isEmptyElim)⟩
-  have h : Limits.IsZero ((deRhamComplex I M).X i) :=
-    (ModuleCat.isZero_of_subsingleton (ModuleCat.of ℝ (SmoothForm I M ℝ i))).of_iso
-      (deRhamComplexXIso I i)
-  have h' : IsZero ((deRhamComplex I M).homology i) :=
-    ShortComplex.isZero_homology_of_isZero_X₂ ((deRhamComplex I M).sc i) h
-  have := ModuleCat.subsingleton_of_isZero h'
-  exact finrank_zero_of_subsingleton
-
 /-- **The weak Morse inequalities for de Rham cohomology.** For a Morse function `f` on a compact
 Hausdorff smooth manifold `M` without boundary, the dimension of the `i`-th de Rham cohomology of
 `M` is at most the number of critical points of `f` of Morse index `i`. The manifold need not be
@@ -79,7 +66,8 @@ theorem IsMorse.finrank_deRhamCohomology_le (hf : IsMorse I f) (i : ℕ) :
     finrank ℝ (deRhamCohomology I M i) ≤
       {x ∈ criticalPoints I f | manifoldMorseIndex I f x = i}.ncard := by
   cases isEmpty_or_nonempty M
-  · simp [finrank_deRhamCohomology_of_isEmpty]
+  · have := subsingleton_deRhamCohomology_of_isEmpty I M i
+    simp [finrank_zero_of_subsingleton]
   -- a nonempty compact manifold is modelled on a finite-dimensional space
   have := FiniteDimensional.of_locallyCompact_manifold (𝕜 := ℝ) M I
   rw [finrank_deRhamCohomology_eq_finrank_singularHomology]
@@ -96,7 +84,8 @@ theorem IsMorse.sum_range_neg_one_pow_mul_finrank_deRhamCohomology_le (hf : IsMo
       ∑ i ∈ Finset.range (N + 1), (-1 : ℤ) ^ (N - i) *
         {x ∈ criticalPoints I f | manifoldMorseIndex I f x = i}.ncard := by
   cases isEmpty_or_nonempty M
-  · simp [finrank_deRhamCohomology_of_isEmpty, Set.eq_empty_of_isEmpty]
+  · have (i : ℕ) := subsingleton_deRhamCohomology_of_isEmpty I M i
+    simp [finrank_zero_of_subsingleton, Set.eq_empty_of_isEmpty]
   have := FiniteDimensional.of_locallyCompact_manifold (𝕜 := ℝ) M I
   simp only [finrank_deRhamCohomology_eq_finrank_singularHomology]
   have h := hf.sum_range_neg_one_pow_mul_finrank_singularHomology_le (ModuleCat.of ℝ ℝ) N

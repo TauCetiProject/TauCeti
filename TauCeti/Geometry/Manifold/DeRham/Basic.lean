@@ -21,6 +21,7 @@ and exact one-forms are differentials of smooth real functions.
 On a manifold modelled on a finite-dimensional space every alternating form of degree above the
 dimension is zero, so de Rham cohomology vanishes there, and every top form on an oriented
 manifold is closed (`TauCeti.mem_closedForms_top`).
+De Rham cohomology also vanishes on the empty manifold, in every degree.
 
 The construction applies to manifolds of class `C²` with corners and does not require finite
 dimensionality, separation, or completeness of the model space.
@@ -267,6 +268,12 @@ theorem mk_eq_mk_of_eq_add_mextDerivₗ {k : ℕ} {φ ψ : closedForms I M (k + 
   exact LinearMap.mem_range_self _ γ
 
 end deRhamCohomology
+
+variable (M) in
+/-- De Rham cohomology of the empty manifold vanishes in every degree. -/
+theorem subsingleton_deRhamCohomology_of_isEmpty [IsEmpty M] (k : ℕ) :
+    Subsingleton (deRhamCohomology I M k) :=
+  (deRhamCohomology.mk_surjective I k).subsingleton
 
 variable (M) in
 /-- De Rham cohomology vanishes in degrees above the dimension of the model, where every
