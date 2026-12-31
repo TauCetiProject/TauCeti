@@ -9,7 +9,6 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Data.Finset.Max
-import Mathlib.Tactic.Linarith
 import TauCeti.Algebra.BigOperators.Intervals
 
 /-!
@@ -18,8 +17,9 @@ import TauCeti.Algebra.BigOperators.Intervals
 Let `κ : ι → ℕ` take each value at most `h` times on a finite set `s`. Its sum over `s` is then at
 least the sum obtained by filling the values `0, 1, 2, …` with `h` elements each, which is
 `∑ i ∈ range #s, i / h` (`Finset.sum_range_div_le_sum_of_card_filter_le`); and this sum is at
-least `#s (#s - h) / (2 h)` (`Finset.mul_sub_le_two_mul_mul_sum_range_div`). For `h = 1`, so for
-an injective map, the bound is `0 + 1 + ⋯ + (#s - 1) = #s (#s - 1) / 2`.
+least `#s (#s - h) / (2 h)` (`Finset.mul_sub_le_two_mul_mul_sum_range_div`, next to the closed
+form `Finset.sum_range_div`). For `h = 1`, so for an injective map, the bound is
+`0 + 1 + ⋯ + (#s - 1) = #s (#s - 1) / 2`.
 
 This is the combinatorial step of Laurent's interpolation determinants. Expanding a determinant
 of power series by multilinearity in its columns gives a sum over the ways of choosing one
@@ -31,8 +31,6 @@ The surviving terms have total order at least `∑ i ∈ range #s, i / h`.
 
 * `Finset.sum_range_div_le_sum_of_card_filter_le`: if every fibre of `κ` on `s` has at most `h`
   elements, then `∑ i ∈ range #s, i / h ≤ ∑ i ∈ s, κ i`.
-* `Finset.mul_sub_le_two_mul_mul_sum_range_div`: `L (L - h) ≤ 2 h ∑ i ∈ range L, i / h` for
-  `0 < h`.
 -/
 
 public section
@@ -70,27 +68,5 @@ theorem sum_range_div_le_sum_of_card_filter_le {ι : Type*} (s : Finset ι)
     · simp
     · exact Nat.lt_succ_iff.1 ((Nat.div_lt_iff_lt_mul hh).2
         ((Nat.lt_succ_self _).trans_le (hcard.trans_eq (mul_comm _ _))))
-
-/-- **The filling sum is at least quadratic.** For `0 < h`,
-`L (L - h) ≤ 2 h ∑ i ∈ range L, i / h`; for `h = 1` this is `L (L - 1) ≤ 2 ∑ i ∈ range L, i`. -/
-theorem mul_sub_le_two_mul_mul_sum_range_div {h : ℕ} (hh : 0 < h) (L : ℕ) :
-    L * (L - h) ≤ 2 * h * ∑ i ∈ range L, i / h := by
-  rcases le_or_gt L h with hL | hL
-  · simp [Nat.sub_eq_zero_of_le hL]
-  -- Write `L = h (q + 1) + ρ` with `ρ < h`; the sum is `h (q + 1 choose 2) + ρ (q + 1)` and
-  -- `L - h = h q + ρ`, so the difference of the two sides is `ρ (h - ρ) ≥ 0`.
-  rw [sum_range_div]
-  obtain ⟨q, hq⟩ : ∃ q, L / h = q + 1 :=
-    Nat.exists_eq_add_one.2 ((Nat.le_div_iff_mul_le hh).2 (by omega))
-  have hL' := Nat.div_add_mod L h
-  have hρ : L % h < h := Nat.mod_lt L hh
-  generalize L % h = ρ at hL' hρ ⊢
-  rw [hq, mul_add_one] at hL'
-  subst hL'
-  have hc : (q + 1).choose 2 * 2 = (q + 1) * q := by
-    rw [Nat.choose_two_right, Nat.div_two_mul_two_of_even (Nat.even_mul_pred_self _),
-      Nat.add_sub_cancel]
-  rw [hq, show h * q + h + ρ - h = h * q + ρ by omega]
-  linarith [Nat.mul_le_mul_right ρ hρ.le, congrArg (· * (h * h)) hc]
 
 end Finset
