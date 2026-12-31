@@ -115,10 +115,21 @@ lemma uliftFunctor_map_nerveMap_fromSimplex_op_comp_toCyclic_op :
 
 variable {C : SSet.{u}} [C.Quasicategory]
 
+/-- Every simplicial cocone on a paracyclic diagram extends coherently to a paracyclic
+cocone. A single section works for all cocones, preserves their vertices and preserves
+and detects the colimit property. -/
+theorem exists_section_map_fromSimplex_op
+    (X : SSet.uliftFunctor.obj (nerve ParacyclicCategoryᵒᵖ) ⟶ C) :
+    ∃ s : coslice (SSet.uliftFunctor.map (nerveMap fromSimplex.op) ≫ X) ⟶ coslice X,
+      s ≫ coslice.map (SSet.uliftFunctor.map (nerveMap fromSimplex.op)) (𝟙 C) (by simp) = 𝟙 _ ∧
+      s ≫ coslice.π _ = coslice.π _ ∧
+      ∀ c, coslice.IsColimit _ (s.app _ c) ↔ coslice.IsColimit _ c :=
+  coslice.exists_section_map_of_rightAnodyneExtensions X
+    rightAnodyneExtensions_uliftFunctor_map_nerveMap_fromSimplex_op _
+
 /-- For a cyclic object, every cocone on its simplicial restriction extends coherently
-to its paracyclic restriction, with the same vertex and colimit property. This specializes
-`SSet.coslice.exists_section_map_of_rightAnodyneExtensions`, which applies in the same way to
-every paracyclic diagram, to the diagrams of Nikolaus–Scholze, Proposition B.5. -/
+to its paracyclic restriction, with the same vertex and colimit property. These are the
+diagrams of Nikolaus–Scholze, Proposition B.5. -/
 theorem exists_section_map_fromSimplex_op_of_cyclic
     (Y : SSet.uliftFunctor.obj (nerve CyclicCategoryᵒᵖ) ⟶ C) :
     ∃ s : coslice (SSet.uliftFunctor.map (nerveMap CyclicCategory.fromSimplex.op) ≫ Y) ⟶
