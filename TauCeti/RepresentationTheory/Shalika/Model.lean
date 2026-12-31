@@ -6,13 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Shalika.Functional
-public import TauCeti.RepresentationTheory.MatrixCoefficients
-public import TauCeti.RepresentationTheory.Smooth.Basic
-public import TauCeti.RepresentationTheory.Coinduced.Reciprocity
+public import TauCeti.RepresentationTheory.Coinduced.Range
 public import TauCeti.RepresentationTheory.Coinduced.CharacterTwist
-public import TauCeti.RepresentationTheory.Intertwining.Range
-import TauCeti.LinearAlgebra.Projectivization.Basic
-import TauCeti.RepresentationTheory.Smooth.Schur
 
 /-!
 # Realization of Shalika models by matrix coefficients
@@ -21,16 +16,18 @@ For the Shalika subgroup `S` of `G = GL₂ₙ(R)`, consider functions satisfying
 `W(sg) = η(det a) ψ(tr X) W(g)` for `s = u(X) diag(a, a)`. Right translation on these
 functions is Mathlib's `Representation.coind` of the Shalika character.
 
-A Shalika functional `ℓ` gives the intertwiner `v ↦ (g ↦ ℓ(ρ(g)v))` into this ambient
-representation. Its image `ℓ.model` is the Shalika model attached to the chosen functional.
-For irreducible `ρ` and nonzero `ℓ`, `ℓ.modelEquiv` identifies `ρ` with this image. When
-`ρ` is smooth, the image lies in smooth induction and consists of locally constant functions.
+A Shalika functional `ℓ` gives the intertwiner `ℓ.coindLift` sending
+`v ↦ (g ↦ ℓ(ρ(g)v))` into this ambient representation. Its image `ℓ.coindLift.range` is
+the Shalika model attached to the chosen functional.
+For irreducible `ρ` and nonzero `ℓ`, `ℓ.coindLiftRangeEquiv`
+identifies `ρ` with this image. When `ρ` is smooth, the image lies in smooth induction and
+consists of locally constant functions.
 
 The coefficient map is Frobenius reciprocity `Representation.coindLiftEquiv` for the
 Shalika character. Its inverse recovers the functional by evaluation at the identity.
 
 For smooth irreducible representations of a separable group over an uncountable
-algebraically closed field, `Projectivization.shalikaModel_bijective_of_isSmooth`
+algebraically closed field, `Projectivization.coindLiftRange_bijective_of_isSmooth`
 identifies the lines of functionals with the copies of the representation in this function
 space. Thus uniqueness of the embedded model amounts to multiplicity at most one for the
 functionals. The parametrization does not assert this multiplicity bound.
@@ -63,172 +60,117 @@ Its smooth vectors give the ambient smooth induction over a nonarchimedean local
 abbrev shalikaCoind (n : Type*) [Fintype n] [DecidableEq n] (η : Rˣ →* kˣ) (ψ : AddChar R kˣ) :=
   coind (shalikaSubgroup n R).subtype (ofLinearCharacter (shalikaCharacter n η ψ))
 
-namespace ShalikaFunctional
-
-/-- Shalika functionals correspond linearly to intertwiners into the space of Shalika
-functions. The inverse evaluates at the identity. -/
-def coefficientEquiv :
-    ShalikaFunctional ρ η ψ ≃ₗ[k] ρ.IntertwiningMap (shalikaCoind n η ψ) :=
-  coindLiftEquiv _ ρ _
-
-variable (ℓ : ShalikaFunctional ρ η ψ)
-
-/-- The underlying function of the image of `v` is its matrix coefficient against `ℓ`. -/
-theorem coe_coefficientEquiv_apply (v : V) :
-    (coefficientEquiv ℓ v).val = ρ.matrixCoefficient ℓ.toLinearMap v := by
-  funext g
-  simp [coefficientEquiv, matrixCoefficient_apply]
-
-/-- The Shalika function attached to `v` takes the value `ℓ(ρ(g)v)` at `g`. -/
-@[simp]
-theorem coefficientEquiv_apply (v : V) (g : GL (n ⊕ n) R) :
-    (coefficientEquiv ℓ v).val g = ℓ (ρ g v) := by
-  rw [coe_coefficientEquiv_apply, matrixCoefficient_apply, IntertwiningMap.toLinearMap_apply]
-
-/-- Recover the functional of an intertwiner by evaluation at the identity. -/
-@[simp]
-theorem coefficientEquiv_symm_apply (F : ρ.IntertwiningMap (shalikaCoind n η ψ)) (v : V) :
-    coefficientEquiv.symm F v = (F v).val 1 := by
-  simp [coefficientEquiv]
-
-/-- The Shalika model attached to `ℓ`, as a subrepresentation under right translation. -/
-def model : Subrepresentation (shalikaCoind n η ψ) :=
-  (coefficientEquiv ℓ).range
-
-/-- The model is precisely the image of the coefficient intertwiner. -/
-theorem model_eq_range : ℓ.model = (coefficientEquiv ℓ).range := (rfl)
-
-/-- Membership in the model amounts to a single vector giving all values of the function. -/
-theorem mem_model_iff {W : coindV (shalikaSubgroup n R).subtype
-    (ofLinearCharacter (shalikaCharacter n η ψ))} :
-    W ∈ ℓ.model ↔ ∃ v, ∀ g, W.val g = ℓ (ρ g v) := by
-  rw [model_eq_range, IntertwiningMap.mem_range]
-  simp only [Subtype.ext_iff, funext_iff, coefficientEquiv_apply, eq_comm]
-
-/-- Each coefficient belongs to the model. -/
-@[simp]
-theorem coefficientEquiv_mem_model (v : V) : coefficientEquiv ℓ v ∈ ℓ.model :=
-  (ℓ.mem_model_iff).2 ⟨v, ℓ.coefficientEquiv_apply v⟩
-
-/-- The model vanishes precisely for the zero functional. -/
-@[simp]
-theorem model_eq_bot_iff : ℓ.model = ⊥ ↔ ℓ = 0 := by
-  rw [model_eq_range, ← IntertwiningMap.eq_zero_iff_range_eq_bot, LinearEquiv.map_eq_zero_iff]
-
-/-- Every copy of `ρ` inside the coinduced representation is the model of the functional
-obtained by evaluating the embedding at the identity. -/
-@[simp]
-theorem model_eq_of_equiv {P : Subrepresentation (shalikaCoind n η ψ)}
-    (e : ρ.Equiv P.toRepresentation) :
-    (coefficientEquiv.symm (P.subtype.comp e.toIntertwiningMap)).model = P := by
-  rw [model_eq_range, LinearEquiv.apply_symm_apply, e.range_subtype_comp]
-
-section Smooth
-
-variable [TopologicalSpace R] [ρ.IsSmooth]
-
 section
 
-variable [SeparatelyContinuousMul (GL (n ⊕ n) R)]
+variable (W : coindV (shalikaSubgroup n R).subtype (ofLinearCharacter (shalikaCharacter n η ψ)))
 
-/-- For smooth `ρ` the whole model lies in smooth induction from the Shalika subgroup. -/
-theorem model_le_smoothVectors : ℓ.model ≤ (shalikaCoind n η ψ).smoothVectors := by
-  rw [model_eq_range]
-  intro W hW
-  rw [IntertwiningMap.mem_range] at hW
-  obtain ⟨v, rfl⟩ := hW
-  exact (coefficientEquiv ℓ).apply_mem_smoothVectors (IsSmooth.mem_smoothVectors v)
+/-- Left translation by a Shalika element multiplies values by its character. -/
+theorem shalikaCoind_apply_mul_left (s : shalikaSubgroup n R) (g : GL (n ⊕ n) R) :
+    W.val (s.val * g) = (shalikaCharacter n η ψ s : k) * W.val g :=
+  (mem_coindV.mp W.property s g).trans (ofLinearCharacter_apply _ _ _)
 
-/-- The right translation action on the model of a smooth representation is smooth. -/
-instance : ℓ.model.toRepresentation.IsSmooth :=
-  le_smoothVectors_iff.mp ℓ.model_le_smoothVectors
+/-- The upper unipotent block acts through the additive character of the trace. -/
+@[simp]
+theorem shalikaCoind_apply_upperBlockGL_mul (X : Matrix n n R) (g : GL (n ⊕ n) R) :
+    W.val (upperBlockGL X * g) = (ψ (trace X) : k) * W.val g := by
+  simpa using shalikaCoind_apply_mul_left W
+    ⟨upperBlockGL X, upperBlockGL_mem_shalikaSubgroup X⟩ g
+
+/-- The doubled diagonal block acts through the multiplicative character of the determinant. -/
+@[simp]
+theorem shalikaCoind_apply_fromBlocksGL_mul (a : GL n R) (g : GL (n ⊕ n) R) :
+    W.val (fromBlocksGL (a, a) * g) = (η (GeneralLinearGroup.det a) : k) * W.val g := by
+  simpa using shalikaCoind_apply_mul_left W
+    ⟨fromBlocksGL (a, a), fromBlocksGL_mem_shalikaSubgroup a⟩ g
 
 end
 
-/-- The Shalika functions of a smooth representation are locally constant. -/
-theorem isLocallyConstant_of_mem_model
-    [ContinuousConstSMul (GL (n ⊕ n) R) (GL (n ⊕ n) R)]
-    {W : coindV (shalikaSubgroup n R).subtype (ofLinearCharacter (shalikaCharacter n η ψ))}
-    (hW : W ∈ ℓ.model) :
-    IsLocallyConstant W.val := by
-  obtain ⟨v, hv⟩ := ℓ.mem_model_iff.mp hW
-  rw [funext hv]
-  exact (ρ.isLocallyConstant_orbit v).comp ℓ
-
-end Smooth
-
 /-! ### Determinant twists -/
+
+section
 
 variable (μ : Rˣ →* kˣ)
 
-/-- Multiplication by `μ ∘ det` on all Shalika functions, before restricting to a model. -/
-def coindCharTwistLinearEquiv :
-    coindV (shalikaSubgroup n R).subtype (ofLinearCharacter (shalikaCharacter n η ψ)) ≃ₗ[k]
-      coindV (shalikaSubgroup n R).subtype
-        (ofLinearCharacter (shalikaCharacter n (η * μ ^ 2) ψ)) :=
+/-- Multiplication by `μ ∘ det` intertwines twisted right translation on all Shalika functions
+with right translation for the character `η μ²`. -/
+def shalikaCoindCharTwistEquiv :
+    (charTwist (μ.comp GeneralLinearGroup.det) (shalikaCoind n η ψ)).Equiv
+      (shalikaCoind n (η * μ ^ 2) ψ) :=
   ((ofLinearCharacter (shalikaCharacter n η ψ)).charTwistCoindEquiv
-    (shalikaSubgroup n R).subtype (μ.comp GeneralLinearGroup.det)).toLinearEquiv.trans
-      (LinearEquiv.ofEq _ _ (by
+    (shalikaSubgroup n R).subtype (μ.comp GeneralLinearGroup.det)).trans
+      (.mk (LinearEquiv.ofEq _ _ (by
         congr 1
         ext s
-        simp [shalikaCharacter_mul_pow_two, mul_comm]))
+        simp [shalikaCharacter_mul_pow_two, mul_comm])) fun g ↦ by
+          ext W x
+          simp [shalikaCoind])
 
 /-- Pointwise formula for twisting the ambient function space. -/
 @[simp]
-theorem coindCharTwistLinearEquiv_apply (W : coindV (shalikaSubgroup n R).subtype
+theorem shalikaCoindCharTwistEquiv_apply (W : coindV (shalikaSubgroup n R).subtype
     (ofLinearCharacter (shalikaCharacter n η ψ))) (g : GL (n ⊕ n) R) :
-    (coindCharTwistLinearEquiv μ W).val g = (μ (GeneralLinearGroup.det g) : k) * W.val g := by
-  simp [coindCharTwistLinearEquiv]
+    (shalikaCoindCharTwistEquiv μ W).val g = (μ (GeneralLinearGroup.det g) : k) * W.val g := by
+  simp [shalikaCoindCharTwistEquiv]
 
 /-- The inverse removes the determinant character pointwise. -/
 @[simp]
-theorem coindCharTwistLinearEquiv_symm_apply
+theorem shalikaCoindCharTwistEquiv_symm_apply
     (W : coindV (shalikaSubgroup n R).subtype
       (ofLinearCharacter (shalikaCharacter n (η * μ ^ 2) ψ))) (g : GL (n ⊕ n) R) :
-    ((coindCharTwistLinearEquiv (η := η) μ).symm W).val g =
+    ((shalikaCoindCharTwistEquiv (η := η) μ).symm W).val g =
       (↑(μ (GeneralLinearGroup.det g))⁻¹ : k) * W.val g := by
-  rw [Units.eq_inv_mul_iff_mul_eq, ← coindCharTwistLinearEquiv_apply,
-    LinearEquiv.apply_symm_apply]
+  rw [Units.eq_inv_mul_iff_mul_eq, ← shalikaCoindCharTwistEquiv_apply,
+    Representation.Equiv.apply_symm_apply]
+
+end
+
+namespace ShalikaFunctional
+
+variable (ℓ : ShalikaFunctional ρ η ψ) (μ : Rˣ →* kˣ)
 
 /-- Twisting a coefficient gives the coefficient of the same vector for the twisted
 functional, with new multiplicative character `η μ²`. -/
 @[simp]
-theorem coindCharTwistLinearEquiv_coefficientEquiv (v : V) :
-    coindCharTwistLinearEquiv μ (coefficientEquiv ℓ v) =
-      coefficientEquiv (charTwistLinearEquiv μ ℓ) v := by
+theorem shalikaCoindCharTwistEquiv_coindLift (v : V) :
+    shalikaCoindCharTwistEquiv μ (ℓ.coindLift v) =
+      (charTwistLinearEquiv μ ℓ).coindLift v := by
   ext g
   simp
 
 /-- The image of the entire model under pointwise twisting is the model of the twist. -/
 @[simp]
-theorem map_model_coindCharTwistLinearEquiv :
-    ℓ.model.toSubmodule.map (coindCharTwistLinearEquiv μ).toLinearMap =
-      (charTwistLinearEquiv μ ℓ).model.toSubmodule := by
-  rw [model_eq_range, model_eq_range, IntertwiningMap.range_toSubmodule,
-    IntertwiningMap.range_toSubmodule, ← LinearMap.range_comp]
+theorem map_range_coindLift_shalikaCoindCharTwistEquiv :
+    (LinearMap.range ℓ.coindLift.toLinearMap).map
+        (shalikaCoindCharTwistEquiv μ).toIntertwiningMap.toLinearMap =
+      LinearMap.range (charTwistLinearEquiv μ ℓ).coindLift.toLinearMap := by
+  rw [← LinearMap.range_comp]
   congr 1
-  exact LinearMap.ext fun v ↦ ℓ.coindCharTwistLinearEquiv_coefficientEquiv μ v
+  exact LinearMap.ext fun v ↦ ℓ.shalikaCoindCharTwistEquiv_coindLift μ v
 
 /-- The twist of the right translation action on the model is equivalent to the right
 translation action on the model attached to the twisted functional. -/
 def modelCharTwistEquiv :
-    (charTwist (μ.comp GeneralLinearGroup.det) ℓ.model.toRepresentation).Equiv
-      (charTwistLinearEquiv μ ℓ).model.toRepresentation :=
-  .mk ((coindCharTwistLinearEquiv μ).ofSubmodules _ _ (ℓ.map_model_coindCharTwistLinearEquiv μ))
-    fun g ↦ by
-      ext W x
-      simp [shalikaCoind]
-      ring
+    (charTwist (μ.comp GeneralLinearGroup.det) ℓ.coindLift.range.toRepresentation).Equiv
+      (charTwistLinearEquiv μ ℓ).coindLift.range.toRepresentation :=
+  let P : Subrepresentation (charTwist (μ.comp GeneralLinearGroup.det) (shalikaCoind n η ψ)) :=
+    ⟨ℓ.coindLift.range.toSubmodule,
+      charTwist_apply_mem_of_apply_mem ℓ.coindLift.range.apply_mem_toSubmodule⟩
+  have hP : charTwist (μ.comp GeneralLinearGroup.det) ℓ.coindLift.range.toRepresentation =
+      P.toRepresentation := by
+    ext g W
+    simp [P]
+  (Representation.Equiv.ofEq hP).trans <| (shalikaCoindCharTwistEquiv μ).ofSubrepresentations
+    P (charTwistLinearEquiv μ ℓ).coindLift.range (by simp [P])
 
 /-- The model isomorphism multiplies each value by the determinant character. -/
 @[simp]
-theorem modelCharTwistEquiv_apply (W : ℓ.model.toSubmodule) (g : GL (n ⊕ n) R) :
+theorem modelCharTwistEquiv_apply (W : ℓ.coindLift.range.toSubmodule) (g : GL (n ⊕ n) R) :
     (ℓ.modelCharTwistEquiv μ W).val.val g = (μ (GeneralLinearGroup.det g) : k) * W.val.val g := by
   simp [modelCharTwistEquiv]
 
 /-- The inverse model isomorphism divides out the determinant character. -/
 @[simp]
-theorem modelCharTwistEquiv_symm_apply (W : (charTwistLinearEquiv μ ℓ).model.toSubmodule)
+theorem modelCharTwistEquiv_symm_apply (W : (charTwistLinearEquiv μ ℓ).coindLift.range.toSubmodule)
     (g : GL (n ⊕ n) R) :
     ((ℓ.modelCharTwistEquiv μ).symm W).val.val g =
       (↑(μ (GeneralLinearGroup.det g))⁻¹ : k) * W.val.val g := by
@@ -239,104 +181,4 @@ end ShalikaFunctional
 
 end Semiring
 
-namespace ShalikaFunctional
-
-section Semifield
-
-variable [Semifield k] [AddCommMonoid V] [Module k V]
-  {ρ : Representation k (GL (n ⊕ n) R) V} {η : Rˣ →* kˣ} {ψ : AddChar R kˣ}
-  (ℓ : ShalikaFunctional ρ η ψ)
-
-/-- Rescaling a Shalika functional by a nonzero scalar preserves the entire model. -/
-@[simp]
-theorem model_smul {c : k} (hc : c ≠ 0) : (c • ℓ).model = ℓ.model := by
-  rw [model_eq_range, model_eq_range, map_smul, IntertwiningMap.range_smul _ hc]
-
-end Semifield
-
-variable [Field k] [AddCommGroup V] [Module k V]
-  {ρ : Representation k (GL (n ⊕ n) R) V} {η : Rˣ →* kˣ} {ψ : AddChar R kˣ}
-  (ℓ : ShalikaFunctional ρ η ψ)
-
-variable [ρ.IsIrreducible]
-
-/-- For an irreducible representation the translates of any nonzero Shalika functional
-separate vectors. -/
-theorem coefficientEquiv_injective (hℓ : ℓ ≠ 0) : Function.Injective (coefficientEquiv ℓ) :=
-  (IsIrreducible.injective_or_eq_zero _).resolve_right
-    (fun h ↦ hℓ (coefficientEquiv.map_eq_zero_iff.mp h))
-
-/-- Realization of an irreducible representation in its Shalika model. -/
-def modelEquiv (hℓ : ℓ ≠ 0) : ρ.Equiv ℓ.model.toRepresentation :=
-  (coefficientEquiv ℓ).equivOfRange (ℓ.coefficientEquiv_injective hℓ)
-    (by rw [model_eq_range, IntertwiningMap.range_toSubmodule])
-
-/-- The isomorphism to the model sends a vector to its Shalika function. -/
-@[simp]
-theorem modelEquiv_apply_coe (hℓ : ℓ ≠ 0) (v : V) :
-    (ℓ.modelEquiv hℓ v).val = coefficientEquiv ℓ v := by
-  simp [modelEquiv]
-
-/-! ### The space of copies of an irreducible representation -/
-
-/-- If the endomorphisms of `ρ` are scalar, a nonzero Shalika functional gives
-the same model as another precisely when it is a multiple of the other. This separates Schur's
-lemma from the question of whether the space of functionals has dimension at most one. -/
-theorem model_eq_model_iff (hscalar : Function.Surjective (algebraMap k (ρ.IntertwiningMap ρ)))
-    {ℓ' : ShalikaFunctional ρ η ψ} (hℓ : ℓ ≠ 0) :
-    ℓ.model = ℓ'.model ↔ ∃ c : k, c • ℓ' = ℓ := by
-  rw [model_eq_range, model_eq_range, IntertwiningMap.range_eq_range_iff _ hscalar
-    (coefficientEquiv.map_ne_zero_iff.mpr hℓ)]
-  simp only [← map_smul, EmbeddingLike.apply_eq_iff_eq]
-
-end ShalikaFunctional
-
 end TauCeti
-
-namespace Projectivization
-
-open TauCeti ShalikaFunctional
-
-variable {n R k V : Type*} [Fintype n] [DecidableEq n] [CommRing R]
-  [Field k] [AddCommGroup V] [Module k V]
-  {ρ : Representation k (GL (n ⊕ n) R) V} {η : Rˣ →* kˣ} {ψ : AddChar R kˣ}
-  [ρ.IsIrreducible]
-
-/-- Send a line of Shalika functionals to its copy of `ρ` in the coinduced representation. -/
-def shalikaModel (L : Projectivization k (ShalikaFunctional ρ η ψ)) :
-    {P : Subrepresentation (shalikaCoind n η ψ) // Nonempty (ρ.Equiv P.toRepresentation)} :=
-  (coefficientEquiv.mapProjectivization L).intertwiningRange
-
-/-- The model of the line generated by `ℓ` is the image of its coefficient map. -/
-@[simp]
-theorem shalikaModel_mk (ℓ : ShalikaFunctional ρ η ψ) (hℓ : ℓ ≠ 0) :
-    (mk k ℓ hℓ).shalikaModel.val = ℓ.model := by
-  rw [shalikaModel, LinearEquiv.mapProjectivization_mk, intertwiningRange_mk, model_eq_range]
-
-/-- Every subrepresentation isomorphic to `ρ` comes from a line of Shalika functionals. -/
-theorem shalikaModel_surjective :
-    Function.Surjective (shalikaModel (ρ := ρ) (η := η) (ψ := ψ)) := by
-  refine intertwiningRange_surjective.comp ?_
-  exact _root_.Equiv.surjective _
-
-/-- Under Schur's scalar endomorphism condition the copies of `ρ` are parametrized
-without repetition by the projective space of Shalika functionals. -/
-theorem shalikaModel_injective
-    (hscalar : Function.Surjective (algebraMap k (ρ.IntertwiningMap ρ))) :
-    Function.Injective (shalikaModel (ρ := ρ) (η := η) (ψ := ψ)) := by
-  refine (intertwiningRange_injective hscalar).comp ?_
-  exact _root_.Equiv.injective _
-
-/-- For smooth irreducible representations of a separable group over an uncountable
-algebraically closed field, in particular for smooth irreducible complex representations
-over a nonarchimedean local field, lines of functionals correspond bijectively to embedded
-models. No admissibility assumption is needed. -/
-theorem shalikaModel_bijective_of_isSmooth [TopologicalSpace R]
-    [SeparatelyContinuousMul (GL (n ⊕ n) R)] [TopologicalSpace.SeparableSpace (GL (n ⊕ n) R)]
-    [IsAlgClosed k] [Uncountable k] [ρ.IsSmooth] :
-    Function.Bijective (shalikaModel (ρ := ρ) (η := η) (ψ := ψ)) :=
-  ⟨shalikaModel_injective
-    IsIrreducible.algebraMap_intertwiningMap_bijective_of_isSmooth_of_separableSpace.2,
-    shalikaModel_surjective⟩
-
-end Projectivization
