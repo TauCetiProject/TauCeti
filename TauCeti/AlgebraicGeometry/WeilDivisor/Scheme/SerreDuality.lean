@@ -48,7 +48,8 @@ For `D ≤ E`, the duality is natural: the dual of the map on `H¹` induced by
 
 Under the same constant-field hypothesis, taking `D = 0` computes the genus:
 `dim_k H¹(X, 𝒪_X)` is the genus of the function field, and a canonical divisor has degree
-`2g - 2`.
+`2g - 2`. Conversely, a divisor of degree `2g - 2` with at least `g` independent global sections
+is canonical, and the canonical divisors are those to which Serre duality applies.
 
 ## Main declarations
 
@@ -57,13 +58,19 @@ Under the same constant-field hypothesis, taking `D = 0` computes the genus:
   `SchemeWeilDivisor.cohomologyOneDualEquivCohomologyZero_symm_apply_repartitionToCohomologyOne`;
 * `SchemeWeilDivisor.cohomologyOneDualEquivCohomologyZero_naturality`: compatibility with
   the sheaf-cohomology maps induced by inclusions of divisors;
-* `SchemeWeilDivisor.finrank_cohomology_one_sheaf_eq_finrank_cohomology_zero_sheaf_sub`:
-  `dim_k H¹(X, 𝒪_X(D)) = dim_k H⁰(X, 𝒪_X(K - D))` for every canonical divisor `K`;
+* `SchemeWeilDivisor.nonempty_cohomologyOneDualEquivCohomologyZero` and
+  `SchemeWeilDivisor.finrank_cohomology_one_sheaf_eq_finrank_cohomology_zero_sheaf_sub`:
+  `H¹(X, 𝒪_X(D))^∨ ≃ H⁰(X, 𝒪_X(K - D))` and the equality of dimensions, for every canonical
+  divisor `K`;
 * `SchemeWeilDivisor.finrank_cohomology_zero_sheaf_zero_eq_one` and
   `SchemeWeilDivisor.finrank_cohomology_zero_trivial_eq_one_of_isIntegrallyClosedIn`:
   `H⁰(X, 𝒪_X)` is one-dimensional;
+* `SchemeWeilDivisor.finrank_cohomology_one_sheaf_eq_one_of_divisorClass_eq_canonicalClass`:
+  `H¹(X, 𝒪_X(K))` is one-dimensional for every canonical divisor `K`;
 * `SchemeWeilDivisor.genus_eq_genus_functionField`: the genus `dim_k H¹(X, 𝒪_X)` of `X` is the
   genus of its function field;
+* `SchemeWeilDivisor.divisorClass_equivFunctionFieldDivisor_eq_canonicalClass_iff`: a divisor is
+  canonical exactly when it has degree `2g - 2` and at least `g` independent global sections;
 * `SchemeWeilDivisor.relativeDegree_eq_two_mul_genus_sub_two`: a canonical divisor has degree
   `2g - 2`.
 
@@ -72,7 +79,7 @@ Under the same constant-field hypothesis, taking `D = 0` computes the genus:
 * J.-P. Serre, *Algebraic Groups and Class Fields*, Chapter II (repartitions and the duality
   theorem).
 * H. Stichtenoth, *Algebraic Function Fields and Codes*, 2nd ed., GTM 254, Springer, 2009,
-  Section I.5, in particular Theorem 1.5.14.
+  Section I.5, in particular Theorem 1.5.14, and Proposition 1.6.2.
 * R. Hartshorne, *Algebraic Geometry*, Chapter III, Corollary 7.7, and Chapter IV, Section 1.
 -/
 
@@ -189,6 +196,20 @@ section Dimension
 variable [IsNoetherian X] (hF : IsFunctionField k X.functionField)
   (hk : IsIntegrallyClosedIn k X.functionField)
 
+/-- **Serre duality for every canonical divisor.** Assume `k` is integrally closed in `k(X)`. For
+every canonical divisor `K` on the curve `X` (a divisor whose function-field divisor represents
+the canonical class) and every Weil divisor `D`, the dual of `H¹(X, 𝒪_X(D))` is isomorphic to
+`H⁰(X, 𝒪_X(K - D))`. The isomorphism `SchemeWeilDivisor.cohomologyOneDualEquivCohomologyZero`
+depends on a Weil differential with divisor `K`, which exists but is not singled out by `K`. -/
+theorem nonempty_cohomologyOneDualEquivCohomologyZero {K : SchemeWeilDivisor X}
+    (hK : (Place.orderSystem hF).divisorClass (equivFunctionFieldDivisor hex hdim K) =
+      canonicalClass hF hk)
+    (D : SchemeWeilDivisor X) :
+    Nonempty (Module.Dual k (Scheme.Modules.Cohomology (sheaf D) 1) ≃ₗ[k]
+      Scheme.Modules.Cohomology (sheaf (K - D)) 0) := by
+  obtain ⟨ω, -, -, hW⟩ := exists_isGreatest_of_divisorClass_eq_canonicalClass hF hk hK
+  exact ⟨cohomologyOneDualEquivCohomologyZero hex hdim hF hk hW D⟩
+
 /-- **Serre duality, in dimensions.** Assume `k` is integrally closed in `k(X)`. For every
 canonical divisor `K` on the curve `X` (a divisor whose function-field divisor represents the
 canonical class) and every Weil divisor `D`,
@@ -200,10 +221,9 @@ theorem finrank_cohomology_one_sheaf_eq_finrank_cohomology_zero_sheaf_sub
     (D : SchemeWeilDivisor X) :
     finrank k (Scheme.Modules.Cohomology (sheaf D) 1) =
       finrank k (Scheme.Modules.Cohomology (sheaf (K - D)) 0) := by
-  obtain ⟨ω, -, -, hW⟩ := exists_isGreatest_of_divisorClass_eq_canonicalClass hF hk hK
   have := finiteDimensional_cohomology_one_sheaf_of_isFunctionField hex hdim hF D
   rw [← Subspace.dual_finrank_eq]
-  exact (cohomologyOneDualEquivCohomologyZero hex hdim hF hk hW D).finrank_eq
+  exact (nonempty_cohomologyOneDualEquivCohomologyZero hex hdim hF hk hK D).some.finrank_eq
 
 include hex hdim hF hk in
 /-- When `k` is integrally closed in `k(X)`, the first cohomology of `𝒪_X(0)` has dimension the
@@ -223,6 +243,18 @@ theorem finrank_cohomology_zero_sheaf_zero_eq_one :
     finrank k (Scheme.Modules.Cohomology (sheaf (0 : SchemeWeilDivisor X)) 0) = 1 := by
   rw [finrank_cohomology_zero_sheaf_eq_dim hex hdim, map_zero,
     Divisor.dim_zero_of_isIntegrallyClosedIn hF hk]
+
+/-- **A canonical divisor has one-dimensional `H¹`.** Assume `k` is integrally closed in `k(X)`.
+For every canonical divisor `K` on `X`, `dim_k H¹(X, 𝒪_X(K)) = 1`: by Serre duality it is the
+dimension of `H⁰(X, 𝒪_X(K - K)) = H⁰(X, 𝒪_X)`, the constants. -/
+theorem finrank_cohomology_one_sheaf_eq_one_of_divisorClass_eq_canonicalClass
+    {K : SchemeWeilDivisor X}
+    (hK : (Place.orderSystem hF).divisorClass (equivFunctionFieldDivisor hex hdim K) =
+      canonicalClass hF hk) :
+    finrank k (Scheme.Modules.Cohomology (sheaf K) 1) = 1 := by
+  rw [finrank_cohomology_one_sheaf_eq_finrank_cohomology_zero_sheaf_sub hex hdim hF hk hK,
+    sub_self]
+  exact finrank_cohomology_zero_sheaf_zero_eq_one hex hdim hF hk
 
 include hex hdim hF hk in
 /-- **Only constant global functions.** When `k` is integrally closed in `k(X)`,
@@ -245,6 +277,21 @@ theorem genus_eq_genus_functionField :
   rw [Scheme.genus_def, ← Scheme.Modules.finrank_cohomology_congr k (sheafZeroIsoTrivial hdim) 1]
   exact finrank_cohomology_one_sheaf_zero_eq_genus hex hdim hF hk
 
+/-- **The characterization of canonical divisors on a curve** (Stichtenoth, Proposition 1.6.2).
+Assume `k` is integrally closed in `k(X)`. A Weil divisor `K` on `X` is canonical, that is, its
+function-field divisor represents the canonical class, exactly when `deg K = 2g - 2` and
+`dim_k H⁰(X, 𝒪_X(K)) ≥ g`, where `g = dim_k H¹(X, 𝒪_X)` is the genus of `X`. -/
+theorem divisorClass_equivFunctionFieldDivisor_eq_canonicalClass_iff (K : SchemeWeilDivisor X) :
+    haveI := (Scheme.Modules.finiteDimensional_cohomology_congr k (sheafZeroIsoTrivial hdim) 1).mp
+      (finiteDimensional_cohomology_one_sheaf_of_isFunctionField hex hdim hF 0)
+    (Place.orderSystem hF).divisorClass (equivFunctionFieldDivisor hex hdim K) =
+        canonicalClass hF hk ↔
+      relativeDegree (X ↘ Spec (.of k)) K = 2 * X.genus k - 2 ∧
+        X.genus k ≤ finrank k (Scheme.Modules.Cohomology (sheaf K) 0) := by
+  rw [genus_eq_genus_functionField hex hdim hF hk, ← degree_equivFunctionFieldDivisor hex hdim,
+    finrank_cohomology_zero_sheaf_eq_dim hex hdim]
+  exact divisorClass_eq_canonicalClass_iff hF hk _
+
 /-- **A canonical divisor has degree `2g - 2` when `k` is integrally closed in `k(X)`.** Every
 divisor `K` on `X` whose function-field divisor represents the canonical class has degree
 `2g - 2`, where `g = dim_k H¹(X, 𝒪_X)` is the genus of `X`. -/
@@ -253,10 +300,8 @@ theorem relativeDegree_eq_two_mul_genus_sub_two {K : SchemeWeilDivisor X}
       canonicalClass hF hk) :
     haveI := (Scheme.Modules.finiteDimensional_cohomology_congr k (sheafZeroIsoTrivial hdim) 1).mp
       (finiteDimensional_cohomology_one_sheaf_of_isFunctionField hex hdim hF 0)
-    relativeDegree (X ↘ Spec (.of k)) K = 2 * X.genus k - 2 := by
-  rw [genus_eq_genus_functionField hex hdim hF hk,
-    ← degree_equivFunctionFieldDivisor hex hdim]
-  exact ((divisorClass_eq_canonicalClass_iff hF hk _).mp hK).1
+    relativeDegree (X ↘ Spec (.of k)) K = 2 * X.genus k - 2 :=
+  ((divisorClass_equivFunctionFieldDivisor_eq_canonicalClass_iff hex hdim hF hk K).mp hK).1
 
 end Dimension
 
