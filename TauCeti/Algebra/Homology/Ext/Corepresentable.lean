@@ -23,8 +23,8 @@ compares the two definitions of sheaf cohomology.
 ## Main declarations
 
 * `CategoryTheory.Functor.extAddEquivRightDerived`: the isomorphism `Extⁿ(P, F) ≃+ (RⁿG)(F)`;
-* `CategoryTheory.Functor.extAddEquivRightDerived_extMk`: for an injective resolution `I` of `F`, the
-  class of a cocycle `f : P ⟶ Iⁿ` corresponds to the class of the cycle of `G(I)` given by `f`;
+* `CategoryTheory.Functor.extAddEquivRightDerived_extMk`: for an injective resolution `I` of `F`,
+  the class of a cocycle `f : P ⟶ Iⁿ` corresponds to the class of the cycle of `G(I)` given by `f`;
 * `CategoryTheory.Functor.extAddEquivRightDerived_mk₀`: in degree zero it is the bijection
   `Hom(P, F) ≃ G(F)` followed by the canonical map `G(F) ⟶ (R⁰G)(F)`;
 * `CategoryTheory.Functor.extAddEquivRightDerived_comp_mk₀`: naturality in `F`;
@@ -76,7 +76,8 @@ private lemma extAddEquivRightDerived_apply {F : C} (I : InjectiveResolution F) 
   -- by definition, `extAddEquivRightDerived` is this composite for the chosen resolution `J`
   change (J.isoRightDerivedObj G n).inv (extAddEquivHomology G R J n x) = _
   rw [h, hJ]
-  rfl
+  -- the first factor in `hJ` is `HomologicalComplex.homologyMap` of `G(ψ)`, by definition
+  exact (ConcreteCategory.comp_apply _ _ _).symm
 
 /-- **`extAddEquivRightDerived` on the class of a cocycle.** Let `I` be an injective resolution of
 `F`, let `f : P ⟶ Iⁿ` be a cocycle of `Hom(P, I)`, and let `c` be the corresponding cycle of `G(I)`.
