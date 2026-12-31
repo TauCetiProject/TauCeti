@@ -25,18 +25,24 @@ import TauCeti.Topology.Connected.Basic
 # Grönwall uniqueness for differential equations on convex and preconnected domains
 
 Let `𝕜` be a nontrivially normed `ℝ`-algebra field, such as `ℝ` or `ℂ`, and `E` a normed `𝕜`-space.
-Two solutions of `y' = f (t, y)`, for `t` in a set of times in `𝕜`, whose values at each time `t`
-lie in a set `s t` on which `f (t, ·)` is Lipschitz, with a constant locally uniform in `t`, and
-which agree at one time of their domain agree throughout the domain whenever the domain is convex
-over `ℝ` (`Convex.eqOn_of_hasDerivWithinAt_of_lipschitzOnWith`) or open and preconnected
-(`IsOpen.eqOn_of_isPreconnected_of_hasDerivAt_of_lipschitzOnWith`). Neither completeness of `E` nor
-any regularity of `f` in time is required. The convex statement is Grönwall's inequality along
-segments (`TauCeti.norm_le_norm_mul_exp_of_hasFDerivWithinAt_segment`) applied to the difference of
-the solutions; on an open preconnected domain, agreement at a time spreads to a ball around it and
-then to the whole domain (`IsPreconnected.eqOn_const_of_eventually_eq`).
+Two solutions of `y' = f (t, y)`, for `t` in a set of times in `𝕜`, which agree at one time of their
+domain agree throughout the domain in each of the following cases.
+
+* The domain is convex over `ℝ`, and the values of the solutions at each time `t` lie in a set `s t`
+  on which `f (t, ·)` is Lipschitz, with a constant locally uniform in `t`
+  (`Convex.eqOn_of_hasDerivWithinAt_of_lipschitzOnWith`). This is Grönwall's inequality along
+  segments (`TauCeti.norm_le_norm_mul_exp_of_hasFDerivWithinAt_segment`) applied to the difference
+  of the solutions.
+* The domain is open and preconnected, and the graphs of the solutions lie in a set `Ω` on which `f`
+  is locally Lipschitz in the state
+  (`IsOpen.eqOn_of_isPreconnected_of_hasDerivAt_of_lipschitzOnWith`). Agreement at a time spreads to
+  a ball around it, by the convex case, and then to the whole domain
+  (`IsPreconnected.eqOn_const_of_eventually_eq`).
+
+Neither completeness of `E` nor any regularity of `f` in time is required.
 
 A linear differential system `v' = A(z) v` for a continuous operator family `A : 𝕜 → E →L[𝕜] E`
-satisfies the Lipschitz hypothesis on the whole of `E`
+satisfies these Lipschitz hypotheses on the whole of `E`
 (`Filter.Tendsto.exists_eventually_lipschitzWith_clm`), which gives
 `Convex.eqOn_of_hasDerivWithinAt_clm_apply` and `IsOpen.eqOn_of_hasDerivAt_clm_apply`. The latter
 generalizes the real-line uniqueness theorem `Continuous.eq_of_hasDerivAt_clm_apply`.
@@ -56,7 +62,8 @@ a system is a linear ordinary differential equation.
 * `Convex.eqOn_of_hasDerivWithinAt_of_lipschitzOnWith`: uniqueness of solutions to `y' = f (t, y)`
   within a real-convex set of times in `𝕜`.
 * `IsOpen.eqOn_of_isPreconnected_of_hasDerivAt_of_lipschitzOnWith`: uniqueness of solutions to
-  `y' = f (t, y)` on an open preconnected set of times in `𝕜`.
+  `y' = f (t, y)`, for `f` locally Lipschitz in the state, on an open preconnected set of times in
+  `𝕜`.
 * `Convex.eqOn_of_hasDerivWithinAt_clm_apply`: uniqueness of solutions to `v' = A(z) v` within a
   real-convex set `s ⊆ 𝕜`.
 * `IsOpen.eqOn_of_hasDerivAt_clm_apply`: uniqueness of solutions to `v' = A(z) v` on an open
@@ -103,30 +110,43 @@ theorem Convex.eqOn_of_hasDerivWithinAt_of_lipschitzOnWith
         simpa using (hL x hx).norm_sub_le (hy x (hseg hx)).2 (hz x (hseg hx)).2
   simpa [h₀, sub_eq_zero] using key
 
-/-- **Uniqueness for differential equations on open preconnected sets.** Let `U` be a preconnected
-open set of times in a nontrivially normed real-algebra field `𝕜`, and let `f (t, ·)` be Lipschitz
-on a set `s t` for every `t ∈ U`, with a constant that is locally uniform in `t`. Two solutions `y`
-and `z` of `y' = f (t, y)` on `U`, with values in `s t` at each time `t`, which agree at one time
-of `U` agree on `U`. -/
+/-- **Uniqueness for differential equations on open preconnected sets.** Let `𝕜` be a nontrivially
+normed real-algebra field and let `f` be locally Lipschitz in the state on a set `Ω ⊆ 𝕜 × E`: every
+point of `Ω` has a neighbourhood in `Ω` on whose slices at fixed times `t` the maps `f (t, ·)` are
+Lipschitz with a common constant. Two solutions `y` and `z` of `y' = f (t, y)` on a preconnected
+open set `U` of times whose graphs lie in `Ω` and which agree at one time of `U` agree on `U`.
+
+If `f (t, ·)` is Lipschitz on a set `s t` for every `t ∈ U`, with a constant that is locally uniform
+in `t`, take `Ω = {p | p.1 ∈ U ∧ p.2 ∈ s p.1}`. -/
 theorem IsOpen.eqOn_of_isPreconnected_of_hasDerivAt_of_lipschitzOnWith
     {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAlgebra ℝ 𝕜]
     [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-    {U : Set 𝕜} (hU : IsOpen U) (hUc : IsPreconnected U) {f : 𝕜 × E → E} {s : 𝕜 → Set E}
-    (hL : ∀ t ∈ U, ∃ L : ℝ≥0, ∀ᶠ t' in 𝓝 t, LipschitzOnWith L (fun x ↦ f (t', x)) (s t'))
-    {y z : 𝕜 → E} (hy : ∀ t ∈ U, HasDerivAt y (f (t, y t)) t ∧ y t ∈ s t)
-    (hz : ∀ t ∈ U, HasDerivAt z (f (t, z t)) t ∧ z t ∈ s t)
+    {U : Set 𝕜} (hU : IsOpen U) (hUc : IsPreconnected U) {f : 𝕜 × E → E} {Ω : Set (𝕜 × E)}
+    (hL : ∀ p ∈ Ω, ∃ L : ℝ≥0, ∃ V ∈ 𝓝[Ω] p,
+      ∀ t, LipschitzOnWith L (fun x ↦ f (t, x)) {x | (t, x) ∈ V})
+    {y z : 𝕜 → E} (hy : ∀ t ∈ U, HasDerivAt y (f (t, y t)) t ∧ (t, y t) ∈ Ω)
+    (hz : ∀ t ∈ U, HasDerivAt z (f (t, z t)) t ∧ (t, z t) ∈ Ω)
     {t₁ : 𝕜} (ht₁ : t₁ ∈ U) (h₁ : y t₁ = z t₁) : EqOn y z U := by
   have h := hUc.eqOn_const_of_eventually_eq (f := y - z) ht₁
     (fun t ht ↦ ((hy t ht).1.sub (hz t ht).1).continuousAt) fun t ht hyz ↦ ?_
   · exact fun t ht ↦ sub_eq_zero.1 (by simpa [h₁] using h ht)
-  -- Solutions agreeing at a time of `U` agree near it, on a ball inside `U`.
-  · obtain ⟨ε, hε, hεU⟩ := Metric.isOpen_iff.1 hU t ht
+  -- Near a time of `U` at which the solutions agree, both graphs stay in one set `V` on whose
+  -- slices `f` is Lipschitz, so the solutions agree on a ball around that time.
+  · replace hyz : y t = z t := sub_eq_zero.1 (by simpa [h₁] using hyz)
+    obtain ⟨L, V, hV, hL⟩ := hL _ (hy t ht).2
+    have hgraph {u : 𝕜 → E} (hu : ∀ t ∈ U, HasDerivAt u (f (t, u t)) t ∧ (t, u t) ∈ Ω) :
+        Tendsto (fun t ↦ (t, u t)) (𝓝 t) (𝓝[Ω] (t, u t)) :=
+      tendsto_nhdsWithin_iff.2 ⟨continuousAt_id.prodMk (hu t ht).1.continuousAt,
+        (hU.eventually_mem ht).mono fun x hx ↦ (hu x hx).2⟩
+    obtain ⟨ε, hε, hεU⟩ := Metric.eventually_nhds_iff_ball.1
+      ((hU.eventually_mem ht).and
+        (((hgraph hy).eventually_mem hV).and ((hgraph hz).eventually_mem (hyz ▸ hV))))
     filter_upwards [ball_mem_nhds t hε] with x hx
     have := (convex_ball t ε).eqOn_of_hasDerivWithinAt_of_lipschitzOnWith
-      (fun x hx ↦ (hL x (hεU hx)).imp fun _ h ↦ h.filter_mono nhdsWithin_le_nhds)
-      (fun x hx ↦ (hy x (hεU hx)).imp_left HasDerivAt.hasDerivWithinAt)
-      (fun x hx ↦ (hz x (hεU hx)).imp_left HasDerivAt.hasDerivWithinAt)
-      (mem_ball_self hε) (sub_eq_zero.1 (by simpa [h₁] using hyz)) hx
+      (fun _ _ ↦ ⟨L, .of_forall hL⟩)
+      (fun x hx ↦ ⟨(hy x (hεU x hx).1).1.hasDerivWithinAt, (hεU x hx).2.1⟩)
+      (fun x hx ↦ ⟨(hz x (hεU x hx).1).1.hasDerivWithinAt, (hεU x hx).2.2⟩)
+      (mem_ball_self hε) hyz hx
     simp [h₁, this]
 
 /-- **Uniqueness for linear differential equations on convex sets.** Over any nontrivially normed
@@ -156,10 +176,12 @@ theorem IsOpen.eqOn_of_hasDerivAt_clm_apply
     (hw : ∀ z ∈ s, HasDerivAt w (A z (w z)) z)
     {z₀ : 𝕜} (hz₀ : z₀ ∈ s) (h : v z₀ = w z₀) : EqOn v w s :=
   hs.eqOn_of_isPreconnected_of_hasDerivAt_of_lipschitzOnWith hs' (f := fun p ↦ A p.1 p.2)
-    (s := fun _ ↦ univ)
-    (fun _ hz ↦ (hA.continuousAt (hs.mem_nhds hz)).exists_eventually_lipschitzWith_clm.imp
-      fun _ h ↦ h.mono fun _ h ↦ h.lipschitzOnWith)
-    (fun z hz ↦ ⟨hv z hz, mem_univ _⟩) (fun z hz ↦ ⟨hw z hz, mem_univ _⟩) hz₀ h
+    (Ω := {p | p.1 ∈ s})
+    (fun _ hp ↦
+      let ⟨L, hL⟩ := (hA.continuousAt (hs.mem_nhds hp)).exists_eventually_lipschitzWith_clm
+      ⟨L, {q | LipschitzWith L (A q.1)},
+        mem_nhdsWithin_of_mem_nhds (continuousAt_fst.eventually hL), fun _ x hx y _ ↦ hx x y⟩)
+    (fun z hz ↦ ⟨hv z hz, hz⟩) (fun z hz ↦ ⟨hw z hz, hz⟩) hz₀ h
 
 /-- **Uniqueness for linear matrix differential systems on convex sets.** -/
 theorem Convex.eqOn_of_hasDerivWithinAt_mulVec

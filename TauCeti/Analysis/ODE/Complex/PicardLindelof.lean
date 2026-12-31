@@ -32,7 +32,7 @@ Solutions are unique: if `f` is holomorphic on an open set `Ω`, two solutions o
 set of times whose graphs lie in `Ω` and which agree at one time agree throughout
 (`DifferentiableOn.eqOn_of_isPreconnected_of_hasDerivAt`). No bound on `f` is needed, because a
 holomorphic map is Lipschitz near every point of `Ω`. The uniqueness theorem for equations that are
-Lipschitz in the state, which is not specific to complex time or to holomorphic `f`, is
+locally Lipschitz in the state, which is not specific to complex time or to holomorphic `f`, is
 `IsOpen.eqOn_of_isPreconnected_of_hasDerivAt_of_lipschitzOnWith` in
 `TauCeti.Analysis.ODE.Gronwall.Uniqueness`.
 
@@ -363,40 +363,13 @@ theorem _root_.DifferentiableOn.eqOn_of_isPreconnected_of_hasDerivAt {f : ℂ ×
     (hUc : IsPreconnected U) {y z : ℂ → F}
     (hy : ∀ t ∈ U, HasDerivAt y (f (t, y t)) t ∧ (t, y t) ∈ Ω)
     (hz : ∀ t ∈ U, HasDerivAt z (f (t, z t)) t ∧ (t, z t) ∈ Ω)
-    {t₁ : ℂ} (ht₁ : t₁ ∈ U) (h₁ : y t₁ = z t₁) : EqOn y z U := by
-  -- The Lipschitz bound is only needed between the two solutions.
-  refine hU.eqOn_of_isPreconnected_of_hasDerivAt_of_lipschitzOnWith hUc (f := f)
-    (s := fun t ↦ {y t, z t}) (fun t ht ↦ ?_) (fun t ht ↦ ⟨(hy t ht).1, by simp⟩)
-    (fun t ht ↦ ⟨(hz t ht).1, by simp⟩) ht₁ h₁
-  have hy' : ContinuousAt (fun s ↦ (s, y s)) t := continuousAt_id.prodMk (hy t ht).1.continuousAt
-  have hz' : ContinuousAt (fun s ↦ (s, z s)) t := continuousAt_id.prodMk (hz t ht).1.continuousAt
-  rcases eq_or_ne (y t) (z t) with h | h
-  · -- Where the solutions meet, `f` is Lipschitz near their common value.
-    obtain ⟨K, V, hV, hK⟩ := hf.exists_lipschitzOnWith_of_mem_nhds (hΩ.mem_nhds (hy t ht).2)
-    refine ⟨K * 1, ?_⟩
-    filter_upwards [hy' hV, hz' (h ▸ hV)] with s hys hzs
-    exact hK.comp ((LipschitzWith.prodMk_left s).lipschitzOnWith (s := {y s, z s}))
-      (by simpa [MapsTo] using ⟨hys, hzs⟩)
-  · -- Elsewhere the difference quotient of `f` between the two solutions is continuous in time.
-    have hfy : ContinuousAt (fun s ↦ f (s, y s)) t := ContinuousAt.comp (g := f)
-      (hf.continuousOn.continuousAt (hΩ.mem_nhds (hy t ht).2)) hy'
-    have hfz : ContinuousAt (fun s ↦ f (s, z s)) t := ContinuousAt.comp (g := f)
-      (hf.continuousOn.continuousAt (hΩ.mem_nhds (hz t ht).2)) hz'
-    have hyz := (hy t ht).1.continuousAt.sub (hz t ht).1.continuousAt
-    obtain ⟨K, hK⟩ := exists_gt (‖f (t, y t) - f (t, z t)‖₊ / ‖y t - z t‖₊)
-    refine ⟨K, ?_⟩
-    filter_upwards [((hfy.sub hfz).nnNorm.div₀ hyz.nnNorm
-      (nnNorm_ne_zero_iff.2 (sub_ne_zero.2 h))).eventually_lt_const hK,
-      hyz.eventually_ne (sub_ne_zero.2 h)] with s hq hs
-    have hle : dist (f (s, y s)) (f (s, z s)) ≤ K * dist (y s) (z s) := by
-      rw [dist_eq_norm, dist_eq_norm]
-      exact_mod_cast (div_le_iff₀ (nnNorm_pos.2 hs)).1 hq.le
-    refine .of_dist_le_mul ?_
-    rintro _ (rfl | rfl) _ (rfl | rfl)
-    · simp
-    · exact hle
-    · rwa [dist_comm, dist_comm (z s)]
-    · simp
+    {t₁ : ℂ} (ht₁ : t₁ ∈ U) (h₁ : y t₁ = z t₁) : EqOn y z U :=
+  hU.eqOn_of_isPreconnected_of_hasDerivAt_of_lipschitzOnWith hUc
+    (fun _ hp ↦
+      let ⟨K, V, hV, hK⟩ := hf.exists_lipschitzOnWith_of_mem_nhds (hΩ.mem_nhds hp)
+      ⟨K * 1, V, mem_nhdsWithin_of_mem_nhds hV,
+        fun t ↦ hK.comp (LipschitzWith.prodMk_left t).lipschitzOnWith fun _ hx ↦ hx⟩)
+    hy hz ht₁ h₁
 
 end Uniqueness
 
