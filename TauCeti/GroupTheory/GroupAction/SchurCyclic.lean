@@ -8,14 +8,13 @@ module
 public import Mathlib.GroupTheory.GroupAction.MultipleTransitivity
 import Mathlib.Algebra.CharP.Lemmas
 import Mathlib.GroupTheory.GroupAction.Jordan
-import Mathlib.GroupTheory.SpecificGroups.Cyclic
 import TauCeti.Algebra.Group.Subgroup.Closure
 import TauCeti.Algebra.MonoidAlgebra.Frobenius
 import TauCeti.Data.Finsupp.Multiset
-import TauCeti.Data.ZMod.Cyclic
 import TauCeti.Data.ZMod.GCD
 import TauCeti.GroupTheory.GroupAction.ZModTranslation
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.GeneratingTuples
+import TauCeti.GroupTheory.SpecificGroups.Cyclic.Kernel
 
 /-!
 # Schur's theorem on primitive groups containing a full cycle
@@ -133,7 +132,7 @@ private theorem sub_mem_of_mem_of_ne {p : ℕ} [hp : Fact p.Prime] {X : Finset (
   have hmX : m ∈ X := by simpa using hadd hWz hm (hWmem.2 ⟨smul_zero p, h₀⟩)
   -- so `K \ X` is closed under subtraction, and it is `{0}`
   have hW₀ {w : ZMod n} (hw : w ∈ W) : w = 0 := by
-    refine ZMod.eq_zero_of_sub_mem_of_prime_nsmul_eq_zero (W := W) (m := m)
+    refine IsAddCyclic.eq_zero_of_sub_mem_of_prime_nsmul_eq_zero (W := W) (m := m)
       (fun x hx ↦ (hWmem.1 hx).1) (fun a ha b hb ↦ ?_)
       hm (fun h ↦ (hWmem.1 h).2 hmX) hw
     have hab : p • (a - b) = 0 := by rw [smul_sub, (hWmem.1 ha).1, (hWmem.1 hb).1, sub_zero]
@@ -168,10 +167,11 @@ theorem isMultiplyPretransitive_two_of_not_prime [NeZero n] [IsPreprimitive G (Z
     exact Set.mem_toFinset.mpr (mem_orbit_of_mem_orbit
       (⟨h, hh⟩ : stabilizer G (0 : ZMod n)) (Set.mem_toFinset.mp hx))
   have hmX : m ∈ X := Set.mem_toFinset.mpr (mem_orbit_self _)
-  obtain ⟨z, hz, hpz⟩ := exists_mem_nsmul_ne_zero hc hpn (fun h ↦ hn (h ▸ hp)) hX hmX hm₀
+  have hnp : ¬ n ∣ p := fun h ↦ hn (hpn.antisymm h ▸ hp)
+  obtain ⟨z, hz, hpz⟩ := exists_mem_nsmul_ne_zero (X := ↑X) hc hnp hX hmX hm₀
   have hcoset (z : ZMod n) (hz : z ∈ X) (hpz : p • z ≠ 0) (q : ZMod n) (hq : p • q = 0) :
       z + q ∈ X := by
-    refine ZMod.add_mem_of_dvd_card_filter_nsmul_eq (not_not.1 fun hne ↦ ?_) hz hq
+    refine IsAddCyclic.add_mem_of_dvd_card_filter_nsmul_eq (not_not.1 fun hne ↦ ?_) hz hq
     rw [← ZMod.natCast_eq_zero_iff] at hne
     -- A nonzero count at z would give a generating set consisting of multiples of p.
     let S := {w : ZMod n | (#{t ∈ X | p • t = w} : ZMod p) ≠ 0}
