@@ -13,21 +13,23 @@ import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 /-!
 # Isotypic blocks of an equivariant Fredholm operator
 
-Let a finite group `G`, whose order is invertible in the scalar field, act on `X` and `Y` by
-continuous linear maps, and let `T : X → Y` be a continuous linear map commuting with the actions.
-For every irreducible representation `σ` of `G`, over the scalar field, `T` restricts to a block
-`T_σ` between the `σ`-isotypic components of `X` and `Y`, which are closed when `X` and `Y` are
-Hausdorff (`ContIntertwiningMap.isotypicMap`). If `T` is Fredholm, so is every block
-(`ContIntertwiningMap.isFredholm_isotypicMap`). For a finite complete family `σ i` of irreducible
-representations, `T` is Fredholm exactly when all its blocks are
+Let `G` be a monoid with semisimple group algebra over the scalar field, for instance a finite group
+whose order is invertible in it. Let `G` act on `X` and `Y` by continuous linear maps, and let
+`T : X → Y` be a continuous linear map commuting with the actions. For every irreducible
+representation `σ` of `G`, over the scalar field, `T` restricts to a block `T_σ` between the
+`σ`-isotypic components of `X` and `Y` (`ContIntertwiningMap.isotypicMap`). These components are
+closed when `X` and `Y` are Hausdorff (`ContRepresentation.isClosed_isotypicComponent`). If `T` is
+Fredholm, so is every block (`ContIntertwiningMap.isFredholm_isotypicMap`). For a finite complete
+family `σ i` of irreducible representations, `T` is Fredholm exactly when all its blocks are
 (`ContIntertwiningMap.isFredholm_iff_forall_isotypicMap`), and the index of `T` is the sum of the
 indices of the blocks (`ContIntertwiningMap.index_eq_sum_isotypicMap_of_isFredholm`).
 
-An element `g` of order two gives the coarser splitting into the vectors fixed by `g` and those
-negated by `g`, in any characteristic other than two; the two restrictions of a Fredholm operator
-are Fredholm (`ContIntertwiningMap.isFredholm_restrictEigenspace`), and their indices add up to its
-index (`ContIntertwiningMap.index_eq_index_restrictEigenspace_add_of_isFredholm`). The two index
-formulas are the Fredholm cases of those in `TauCeti.RepresentationTheory.Isotypic.Index`.
+For any monoid `G` and any characteristic other than two, an element `g` with `g * g = 1` gives the
+coarser splitting into the vectors fixed by `g` and those negated by `g`. The two restrictions of a
+Fredholm operator are Fredholm (`ContIntertwiningMap.isFredholm_restrictEigenspace`), and their
+indices add up to its index
+(`ContIntertwiningMap.index_eq_index_restrictEigenspace_add_of_isFredholm`). The two index formulas
+are the Fredholm cases of those in `TauCeti.RepresentationTheory.Isotypic.Index`.
 
 ## Main results
 
@@ -37,7 +39,7 @@ formulas are the Fredholm cases of those in `TauCeti.RepresentationTheory.Isotyp
   indices of the blocks.
 * `ContIntertwiningMap.isFredholm_restrictEigenspace`,
   `ContIntertwiningMap.index_eq_index_restrictEigenspace_add_of_isFredholm`: the splitting by an
-  element of order two.
+  element `g` with `g * g = 1`.
 
 ## References
 
@@ -94,7 +96,7 @@ theorem isFredholm_isotypicMap {W : Type*} [AddCommGroup W] [Module 𝕜 W]
   exact (ContinuousLinearMap.isFredholm_iff_of_comp_eq _ _ (T.ofEq_comp_isotypicMap e)).2
     ((T.isFredholm_iff_forall_isotypicMap hI).1 hT i)
 
-/-! ### Splitting by an element of order two -/
+/-! ### Splitting by an element with square one -/
 
 section Involution
 
@@ -124,9 +126,9 @@ theorem index_eq_index_restrictEigenspace_add_of_isFredholm :
     T.toContinuousLinearMap.index =
       (T.toContinuousLinearMap.restrictEigenspace (T.isIntertwining' g) 1).index +
         (T.toContinuousLinearMap.restrictEigenspace (T.isIntertwining' g) (-1)).index :=
-  have := hT.finite_ker
-  have := hT.finite_coker
-  T.index_eq_index_restrictEigenspace_add hg
+  hT.index_eq_index_restrictEigenspace_add
+    (ContinuousLinearMap.involutive_of_mul_self_eq_one (by rw [← map_mul, hg, map_one]))
+    (ContinuousLinearMap.involutive_of_mul_self_eq_one (by rw [← map_mul, hg, map_one])) _
 
 end Involution
 

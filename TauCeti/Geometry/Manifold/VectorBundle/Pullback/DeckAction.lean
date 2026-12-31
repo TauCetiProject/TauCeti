@@ -312,8 +312,8 @@ theorem contMDiffAt_deckFiberEquiv [CompleteSpace F] {E'' H'' P : Type*} [Normed
     dsimp only [Function.comp_apply]
     rw [apply_deckFiberEquiv]
     exact mk_fiberCast (R := ℝ) (E := V) (hφ g⁻¹ (b p)) _
-  simpa only [ContinuousLinearEquiv.symm_apply_apply] using
-    (hΨ₂.comp p₀ hb).contMDiffAt_clm_bundle_symm_apply (b := b) (Φ := fun p ↦ Ψ (b p)) h₃
+  simpa only [ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.symm_apply_apply] using
+    (hΨ₂.clm_bundle_equiv_symm.comp p₀ hb).clm_bundle_apply h₃
 
 /-- If a section is `Cⁿ` at `g⁻¹ • x`, its image under the deck action of `g` is `Cⁿ` at `x`, when
 `Ψ` is `Cⁿ` at these two points. -/
@@ -387,8 +387,8 @@ theorem mdifferentiableAt_deckSectionRepresentation [CompleteSpace F] (hn : n �
     dsimp only [Function.comp_apply]
     rw [deckSectionRepresentation_apply, apply_deckFiberEquiv]
     exact mk_fiberCast (R := ℝ) (E := V) (hφ g⁻¹ y) _
-  simpa only [ContinuousLinearEquiv.symm_apply_apply] using
-    hΨ₂.mdifferentiableAt_clm_bundle_symm_apply hn h₄
+  simpa only [ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.symm_apply_apply] using
+    (hΨ₂.clm_bundle_equiv_symm.mdifferentiableAt hn).clm_bundle_apply h₄
 
 variable (hΨ : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F)) n fun x ↦
     TotalSpace.mk' (F →L[ℝ] F) (E := fun x ↦ W x →L[ℝ] ((φ : M → N) *ᵖ V) x) x

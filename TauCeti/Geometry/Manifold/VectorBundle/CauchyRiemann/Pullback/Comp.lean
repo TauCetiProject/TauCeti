@@ -20,7 +20,8 @@ section `σ` of `φ*V` gives the section `σ ∘ a` of `(φ ∘ a)*V`, and
 
 (`TauCeti.IsRealCauchyRiemannOperator.cauchyRiemannOperatorPullback_comp_apply`). For sections `σ`
 pulled back from `V` this is the defining property of the pullback operators; the statement is
-about all sections of `φ*V`.
+about all sections of `φ*V` which are differentiable at `a x`, not only those pulled back from
+`V`.
 
 If `a : M → M` satisfies `φ ∘ a = φ`, for instance if `a` is a deck transformation of a branched
 cover `φ`, the operator `φ*D` therefore commutes with `a`. In this form the fibres of `φ*V` over
