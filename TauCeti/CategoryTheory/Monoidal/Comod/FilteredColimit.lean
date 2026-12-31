@@ -128,10 +128,13 @@ theorem exists_hom_corestrict_of_isColimit [IsFinitelyPresentable.{w} M.X]
       (M.coact ≫ (K.obj j).X ⊴ₗ φ) ≫ (K.map u).hom ⊵ₗ N.X :=
     exists_comp_actionHomLeft_eq hc _ _ <| by
       rw [Category.assoc, Category.assoc, hφ, Category.assoc, MonoidalLeftAction.action_exchange]
+  have hφ' : φ ≫ N.coact ≫ (K.map u).hom ⊵ₗ N.X =
+      (M.coact ≫ (K.map u).hom ⊵ₗ M.X) ≫ (K.obj k).X ⊴ₗ φ := by
+    rw [← Category.assoc, hu, Category.assoc, Category.assoc, MonoidalLeftAction.action_exchange]
   refine ⟨k, u, { hom := φ, hom_coact := ?_ }, rfl⟩
-  -- Write out the corestricted coactions.
-  change φ ≫ N.coact ≫ (K.map u).hom ⊵ₗ N.X = (M.coact ≫ (K.map u).hom ⊵ₗ M.X) ≫ _ ⊴ₗ φ
-  rw [← Category.assoc, hu, Category.assoc, Category.assoc, MonoidalLeftAction.action_exchange]
+  rw [corestrict_obj_coact, corestrict_obj_coact]
+  -- Corestriction does not change the underlying objects, by `corestrict_obj_X`.
+  exact hφ'
 
 /-- Let `H` be the colimit of a filtered diagram of comonoids `K` of shape `J`, where the action
 preserves colimits of shape `J` in each variable. Every comodule over `H` whose
@@ -162,7 +165,9 @@ theorem exists_essImage_corestrict_of_isColimit
       coact_comul := by
         rw [← Category.assoc _ _ (αₗ _ _ _).inv, Iso.eq_comp_inv, Category.assoc, hu] }
   refine ⟨k, N, ⟨isoMk (M := (corestrict (c.ι.app k).hom).obj N) (N := M) (Iso.refl M.X) ?_⟩⟩
-  -- Write out the corestricted coaction.
+  -- Write out the corestricted coaction. After rewriting with `corestrict_obj_coact`, the source of
+  -- `𝟙 M.X` would still be the underlying object of a corestriction, and `Category.id_comp` and
+  -- `actionHomRight_id` would not apply.
   change 𝟙 M.X ≫ M.coact = ((a ≫ (K.map u).hom ⊵ₗ M.X) ≫ coproj c k ⊵ₗ M.X) ≫ _ ⊴ₗ 𝟙 M.X
   rw [MonoidalLeftAction.actionHomRight_id, Category.comp_id, Category.id_comp, Category.assoc,
     ← MonoidalLeftAction.comp_actionHomLeft, map_coproj, ha]

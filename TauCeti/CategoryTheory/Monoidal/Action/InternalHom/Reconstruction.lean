@@ -193,12 +193,15 @@ theorem internalEndTransition_transition :
   -- The functor `(E.P j).ι ⋙ F` is `F` on the underlying objects and morphisms.
   exact (Category.comp_id (F.map (E.transition h).hom)).symm
 
+/-- The duality between `E.dual j` and `F.obj (E.obj j).obj` in the monoidal opposite. -/
+private abbrev opPairing (j : J) : ExactPairing (mop (E.dual j)) (mop (F.obj (E.obj j).obj)) :=
+  letI := E.pairing j
+  MonoidalOpposite.exactPairing (F.obj (E.obj j).obj) (E.dual j)
+
 /-- The dual transition morphism is the mate of the image of the transition morphism. -/
 private theorem internalEndDualTransition_transition :
     internalEndDualTransition (E.adj i) (E.adj j) (E.transition h) (E.pairing i) (E.pairing j) =
-      (@MonoidalOpposite.exactPairing A _ _ _ _ (E.pairing j)).leftMate
-        (@MonoidalOpposite.exactPairing A _ _ _ _ (E.pairing i))
-        (F.map (E.transition h).hom).mop := by
+      (E.opPairing j).leftMate (E.opPairing i) (F.map (E.transition h).hom).mop := by
   rw [internalEndDualTransition_def, E.internalEndTransition_transition]
   -- The two sides differ by writing `F.obj (E.obj j).obj` as a value of `(E.P j).ι ⋙ F`.
   rfl
@@ -226,8 +229,8 @@ noncomputable def endDual : J ⥤ Comon Aᴹᵒᵖ where
       ((leOfHom f).trans (leOfHom g))).trans ?_)
     rw [E.transition_trans_hom (leOfHom f) (leOfHom g), F.map_comp, mop_comp,
       Comon.comp_hom']
-    exact (ExactPairing.comp_leftMate _ (@MonoidalOpposite.exactPairing A _ _ _ _ (E.pairing j))
-      _ _ _).trans (congrArg₂ (· ≫ ·) (E.internalEndDualTransition_transition (leOfHom f)).symm
+    exact (ExactPairing.comp_leftMate _ (E.opPairing j) _ _ _).trans
+      (congrArg₂ (· ≫ ·) (E.internalEndDualTransition_transition (leOfHom f)).symm
         (E.internalEndDualTransition_transition (leOfHom g)).symm)
 
 /-- The comonoid structure on `E.endDual.obj j` is that of the right dual of the internal

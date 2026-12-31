@@ -108,7 +108,8 @@ def mapComodCorestrictIso {K L : C} [ComonObj K] [ComonObj L] (f : K ⟶ L) [IsC
   NatIso.ofComponents
     (fun M => Comod.isoMk (M := (F.mapComod L).obj ((Comod.corestrict f).obj M))
       (N := (Comod.corestrict (F.map f)).obj ((F.mapComod K).obj M)) (Iso.refl (F.obj M.X)) <| by
-        -- The underlying objects are those of `mapComod_obj_X` and `corestrict_obj_X`.
+        -- Write the underlying objects as `F.obj M.X`, by `mapComod_obj_X` and `corestrict_obj_X`:
+        -- they occur in the types of the morphisms, so `simp` does not rewrite them.
         change 𝟙 (F.obj M.X) ≫ (F.map M.coact ≫ δ F K M.X) ≫ F.map f ⊵ₗ F.obj M.X =
           (F.map (M.coact ≫ f ⊵ₗ M.X) ≫ δ F L M.X) ≫ F.obj L ⊴ₗ 𝟙 (F.obj M.X)
         simp)
@@ -173,7 +174,8 @@ theorem essImage_mapComod_iff [F.Full] [F.Faithful] (N : Comod D (F.obj K)) :
         rw [← hc, map_comp_comul, map_comp_whiskerLeft] at hd₂
         rwa [← cancel_mono (δ F (K ⊗ K) X ≫ δ F K K ▷ F.obj X)] }
   exact ⟨M, ⟨Comod.isoMk (M := (F.mapComod K).obj M) (N := N.transport e) (Iso.refl _) (by
-    -- The underlying objects of `M` and of the transported comodule are `X` and `F.obj X`.
+    -- Write the underlying objects as `F.obj X`, by `mapComod_obj_X` and `Comod.transport_X`: they
+    -- occur in the types of the morphisms, so `simp` does not rewrite them.
     change 𝟙 (F.obj X) ≫ d = (F.map c ≫ δ F K X) ≫ F.obj K ⊴ₗ 𝟙 (F.obj X)
     simp [hc]) ≪≫ N.transportIso e⟩⟩
 

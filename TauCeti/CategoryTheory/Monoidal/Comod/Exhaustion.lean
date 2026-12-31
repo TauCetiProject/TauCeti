@@ -222,11 +222,11 @@ noncomputable def glueObjIso {j : J} {X : M} (hX : E.P j X) :
     (E.glue c).obj X ≅ (corestrict (c.ι.app j).hom).obj ((E.piece j).obj ⟨X, hX⟩) :=
   isoMk (M := (E.glue c).obj X) (N := (corestrict (c.ι.app j).hom).obj (E.comod hX))
       (Iso.refl (G.obj X)) (by
-        -- Write out the corestricted coaction and the glued one.
-        change 𝟙 (G.obj X) ≫ E.coact hX ≫ (c.ι.app j).hom ⊵ₗ G.obj X =
-          E.glueCoact c X ≫ c.pt.X ⊴ₗ 𝟙 (G.obj X)
-        rw [E.glueCoact_eq c hX]
-        simp) ≪≫
+        have h : 𝟙 (G.obj X) ≫ E.coact hX ≫ (c.ι.app j).hom ⊵ₗ G.obj X =
+            (E.coact hX ≫ (c.ι.app j).hom ⊵ₗ G.obj X) ≫ c.pt.X ⊴ₗ 𝟙 (G.obj X) := by simp
+        rw [corestrict_obj_coact, comod_coact, E.glue_obj_coact c hX, Iso.refl_hom]
+        -- The underlying object of `E.comod hX` is `G.obj X`, by `comod_X`.
+        exact h) ≪≫
     (corestrict (c.ι.app j).hom).mapIso (E.comodIso hX)
 
 /-- The comparison with the `j`-th functor has the identification of underlying objects as its
