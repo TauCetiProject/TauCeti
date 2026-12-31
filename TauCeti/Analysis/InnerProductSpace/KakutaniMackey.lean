@@ -198,15 +198,16 @@ private lemma closedPair_eq_sup (x y : B) : closedPair 𝕜 x y = closedLine �
 
 private def perpOrderIso {perp : ClosedSubmodule 𝕜 B → ClosedSubmodule 𝕜 B}
     (hanti : ∀ X Y, X ≤ Y → perp Y ≤ perp X) (hinv : ∀ X, perp (perp X) = X) :
-    ClosedSubmodule 𝕜 B ≃o (ClosedSubmodule 𝕜 B)ᵒᵈ where
-  toFun X := OrderDual.toDual (perp X)
-  invFun X := perp (OrderDual.ofDual X)
-  left_inv := hinv
-  right_inv X := by dsimp only; rw [hinv, OrderDual.toDual_ofDual]
-  map_rel_iff' {X Y} := by
-    change OrderDual.toDual (perp X) ≤ OrderDual.toDual (perp Y) ↔ X ≤ Y
-    rw [OrderDual.toDual_le_toDual]
-    exact ⟨fun h ↦ by simpa [hinv] using hanti (perp Y) (perp X) h, hanti X Y⟩
+    ClosedSubmodule 𝕜 B ≃o (ClosedSubmodule 𝕜 B)ᵒᵈ :=
+  ((Function.Involutive.toPerm perp hinv).trans OrderDual.toDual).toOrderIso
+    (fun _ _ h ↦ by
+      simp only [Equiv.trans_apply, Function.Involutive.coe_toPerm (h := hinv),
+        OrderDual.toDual_le_toDual]
+      exact hanti _ _ h)
+    (fun _ _ h ↦ by
+      simp only [Equiv.symm_trans_apply, OrderDual.toDual_symm_eq,
+        Function.Involutive.toPerm_symm (h := hinv), Function.Involutive.coe_toPerm (h := hinv)]
+      exact hanti _ _ (OrderDual.ofDual_le_ofDual.mpr h))
 
 variable {perp : ClosedSubmodule 𝕜 B → ClosedSubmodule 𝕜 B}
 
@@ -216,7 +217,8 @@ private lemma perpOrderIso_apply (hanti : ∀ X Y, X ≤ Y → perp Y ≤ perp X
 
 private lemma perpOrderIso_symm_apply (hanti : ∀ X Y, X ≤ Y → perp Y ≤ perp X)
     (hinv : ∀ X, perp (perp X) = X) (X : (ClosedSubmodule 𝕜 B)ᵒᵈ) :
-    (perpOrderIso hanti hinv).symm X = perp (OrderDual.ofDual X) := rfl
+    (perpOrderIso hanti hinv).symm X = perp (OrderDual.ofDual X) := by
+  rw [OrderIso.symm_apply_eq, perpOrderIso_apply, hinv, OrderDual.toDual_ofDual]
 
 private lemma le_perp_iff (hanti : ∀ X Y, X ≤ Y → perp Y ≤ perp X)
     (hinv : ∀ X, perp (perp X) = X) {X Y : ClosedSubmodule 𝕜 B} :
@@ -453,11 +455,11 @@ private lemma not_ringHom_id_of_anisotropic {B : Type*} [NormedAddCommGroup B] [
     {σ : ℂ ≃+* ℂ} {S : B →ₛₗ[(σ : ℂ →+* ℂ)] StrongDual ℂ B}
     (hσid : (σ : ℂ →+* ℂ) = RingHom.id ℂ) (hdef : ∀ x, S x x = 0 ↔ x = 0)
     (hrank : 2 ≤ Module.rank ℂ B) : False := by
-  let h₀ : B →ₗ[ℂ] StrongDual ℂ B :=
-    { toFun := S, map_add' := S.map_add', map_smul' := fun c x ↦ by simp [hσid] }
-  let h : B →ₗ[ℂ] B →ₗ[ℂ] ℂ := (ContinuousLinearMap.coeLM ℂ).comp h₀
+  generalize (σ : ℂ →+* ℂ) = τ at S hdef hσid
+  subst hσid
+  let h : B →ₗ[ℂ] B →ₗ[ℂ] ℂ := (ContinuousLinearMap.coeLM ℂ).comp S
   have hh_apply (x y : B) : h x y = S x y := by
-    simp [h, h₀, ContinuousLinearMap.coeLM_apply]
+    simp [h, ContinuousLinearMap.coeLM_apply]
   have hQ₀ : (LinearMap.BilinMap.toQuadraticMap h).Anisotropic := fun x hx ↦ by
     rw [LinearMap.BilinMap.toQuadraticMap_apply, hh_apply] at hx
     exact (hdef x).mp hx
@@ -532,21 +534,17 @@ theorem kakutaniMackey_complex {B : Type u} [NormedAddCommGroup B] [NormedSpace 
   have hσ_conj : (σ : ℂ →+* ℂ) = starRingEnd ℂ :=
     hσ.resolve_left fun hσid ↦
       not_ringHom_id_of_anisotropic hσid hdef ((by norm_num : (2 : Cardinal) ≤ 3).trans hrank)
-  let E' : B ≃ₗ⋆[ℂ] StrongDual ℂ B :=
-    { toFun := E, invFun := E.symm, left_inv := E.left_inv, right_inv := E.right_inv,
-      map_add' := E.map_add',
-      map_smul' c x := by
-        ext z
-        simpa [hσ_conj] using congrArg (fun f : StrongDual ℂ B ↦ f z) (E.map_smulₛₗ c x) }
-  have hE'_apply (x : B) : E' x = E x := by simp [E']
-  have hE'_symm_apply (f : StrongDual ℂ B) : E'.symm f = E.symm f := by simp [E']
+  obtain rfl : σ = starRingAut := RingEquiv.toRingHom_injective hσ_conj
+  -- `(starRingAut : ℂ →+* ℂ)` and `(starRingAut.symm : ℂ →+* ℂ)` are definitionally
+  -- `starRingEnd ℂ`, so `E` is already a conjugate-linear equivalence `B ≃ₗ⋆[ℂ] StrongDual ℂ B`.
   obtain ⟨S₁, _, hbound, hS₁_symm, hS₁_def, hS₁_ker⟩ :=
-    exists_hermitian_of_conjEquiv E'
-      (by simpa only [funext hE'_apply] using hcont)
-      (by simpa only [funext hE'_symm_apply] using hcont_symm)
-      (fun x y ↦ by simpa only [hE'_apply, hE_apply] using hker x y)
-      (fun x y ↦ by simpa only [hE'_apply, hE_apply] using hrefl x y)
-      (fun x ↦ by simpa only [hE'_apply, hE_apply] using hdef x)
+    exists_hermitian_of_conjEquiv E hcont hcont_symm
+      (show ∀ x y, E x y = 0 ↔ y ∈ perp (closedLine ℂ x) from
+        fun x y ↦ by simpa only [hE_apply] using hker x y)
+      (show ∀ x y, E x y = 0 → E y x = 0 from
+        fun x y ↦ by simpa only [hE_apply] using hrefl x y)
+      (show ∀ x, E x x = 0 ↔ x = 0 from
+        fun x ↦ by simpa only [hE_apply] using hdef x)
   exact exists_hilbert_of_hermitian_bound hanti hinv S₁ hbound hS₁_symm hS₁_def hS₁_ker
 
 /-! ### The real Kakutani–Mackey theorem -/
@@ -567,18 +565,14 @@ theorem kakutaniMackey_real {B : Type u} [NormedAddCommGroup B] [NormedSpace ℝ
     exists_polarity_semilinearEquiv hB hanti hinv hdisj
   have hσ_id : (σ : ℝ →+* ℝ) = RingHom.id ℝ := by
     rw [Subsingleton.elim σ (RingEquiv.refl ℝ), RingEquiv.toRingHom_refl]
-  let E' : B ≃ₗ⋆[ℝ] StrongDual ℝ B :=
-    LinearEquiv.ofBijective
-      { toFun := S, map_add' := S.map_add',
-        map_smul' r x := by simp [hσ_id] } hSbij
-  have hE'_apply (x : B) : E' x = S x := by simp [E']
+  generalize (σ : ℝ →+* ℝ) = τ at S hSbij hker hrefl hdef hhyp hσ_id
+  subst hσ_id
+  let E : B ≃ₗ[ℝ] StrongDual ℝ B := LinearEquiv.ofBijective S hSbij
+  have hE_apply (x : B) : E x = S x := LinearEquiv.ofBijective_apply S x
   obtain ⟨hcont, hcont_symm⟩ :=
-    E'.continuous_and_continuous_symm_of_image_ker RCLike.continuous_conj
-      (by simpa only [funext hE'_apply] using hhyp)
-  let h' : B →ₗ[ℝ] B →ₗ[ℝ] ℝ :=
-    (ContinuousLinearMap.coeLM ℝ).comp
-      ({ toFun := S, map_add' := S.map_add',
-         map_smul' r x := by simp [hσ_id] } : B →ₗ[ℝ] StrongDual ℝ B)
+    E.continuous_and_continuous_symm_of_image_ker continuous_id
+      (by simpa only [funext hE_apply] using hhyp)
+  let h' : B →ₗ[ℝ] B →ₗ[ℝ] ℝ := (ContinuousLinearMap.coeLM ℝ).comp S
   have hh'_apply (x y : B) : h' x y = S x y := by
     simp [h', ContinuousLinearMap.coeLM_apply]
   have hh'_refl : h'.IsRefl := fun x y hxy ↦ by
@@ -590,9 +584,10 @@ theorem kakutaniMackey_real {B : Type u} [NormedAddCommGroup B] [NormedSpace ℝ
     · obtain ⟨x₀, hx₀⟩ := rank_pos_iff_exists_ne_zero.mp (lt_of_lt_of_le (by norm_num) hB)
       have h0 : S x₀ x₀ = 0 := by simpa only [hh'_apply] using hA.self_eq_zero x₀
       exact (hx₀ ((hdef x₀).mp h0)).elim
-  let e : B ≃L⋆[ℝ] StrongDual ℝ B := ContinuousLinearEquiv.mk E' hcont hcont_symm
+  -- Over `ℝ`, `starRingEnd ℝ` is definitionally `RingHom.id ℝ`, so `E` is conjugate-linear.
+  let e : B ≃L⋆[ℝ] StrongDual ℝ B := ContinuousLinearEquiv.mk E hcont hcont_symm
   have he_apply (x : B) : (e : B →L⋆[ℝ] StrongDual ℝ B) x = S x := by
-    simp [e, hE'_apply]
+    simp [e, hE_apply]
   have hanti_e : AntilipschitzWith ‖(e.symm : StrongDual ℝ B →L⋆[ℝ] B)‖₊
       (e : B →L⋆[ℝ] StrongDual ℝ B) := by
     simpa only [ContinuousLinearEquiv.coe_coe] using e.antilipschitzWith
