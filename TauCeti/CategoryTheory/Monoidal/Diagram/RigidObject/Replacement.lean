@@ -83,11 +83,11 @@ private theorem reduceIso_append (f : α → C) (W M : WindingWord α)
       (reduceIso f W h ⊗ᵢ WindingWord.evalParityIso f M) ≪≫
         (evalAppendIso f L M.toParity).symm := by
   subst L
-  simp only [reduceIso, eqToIso_refl, Iso.trans_refl]
-  ext
-  rw [Iso.trans_hom, Iso.symm_hom, Iso.inv_comp_eq, Iso.trans_hom, Iso.trans_hom, Iso.symm_hom,
-    ← Category.assoc, Iso.eq_comp_inv, ← Iso.trans_hom, ← Iso.trans_hom, ← Iso.trans_hom,
-    Iso.trans_assoc, WindingWord.evalParityIso_trans_evalAppendIso]
+  simpa only [reduceIso, eqToIso_refl, Iso.trans_refl, Iso.trans_assoc, Iso.self_symm_id,
+    Iso.symm_self_id_assoc] using
+    congrArg (fun e => (WindingWord.evalAppendIso f W M).symm ≪≫ e ≪≫
+      (evalAppendIso f W.toParity M.toParity).symm)
+      (WindingWord.evalParityIso_trans_evalAppendIso f W M)
 
 private theorem evalDualIso_of_eq (f : α → C) (L : ParityWord α) (W : WindingWord α)
     (h : L.toWinding = W) :
@@ -115,6 +115,23 @@ private theorem reduceIso_transport (f : α → C) {W M : WindingWord α}
     Iso.refl_hom, @rightAdjointMate_id, Category.id_comp]
   rfl
 
+-- Separate the tensor calculation from the transports on winding and parity words.
+omit [PivotalCategory C] [RigidCategory C] in
+private theorem dualTensorFactors {X A B D E Y Z : C}
+    [HasRightDual X] [HasRightDual A] [HasRightDual B]
+    [HasRightDual (X ⊗ A)] [HasRightDual (X ⊗ B)]
+    (e : A ≅ B) (d : Aᘁ ≅ D)
+    (t : D ≅ E) (u : Xᘁ ≅ Y) (k : E ⊗ (Y ⊗ 𝟙_ C) ≅ Z) :
+    (Iso.refl X ⊗ᵢ e).rightAdjointMate ≪≫ rightDualTensorIso X A ≪≫
+      (d ⊗ᵢ (ρ_ _).symm) ≪≫ (t ⊗ᵢ (u ⊗ᵢ Iso.refl (𝟙_ C))) ≪≫ k =
+    rightDualTensorIso X B ≪≫
+      ((e.rightAdjointMate ≪≫ d ≪≫ t) ⊗ᵢ (u ≪≫ (ρ_ _).symm)) ≪≫ k := by
+  ext
+  simp only [Iso.trans_hom, Iso.rightAdjointMate_hom, tensorIso_hom, Iso.refl_hom,
+    rightDualTensorIso_hom_naturality_assoc, tensorHom_comp_tensorHom_assoc,
+    rightAdjointMate_id, Category.id_comp, Iso.symm_hom]
+  simp only [tensorHom_id, rightUnitor_inv_naturality]
+
 /-- Dualizing a cons reverses the tensor factors. The head advances one level, so an odd
 head reduces from level two by the inverse pivotal isomorphism. -/
 @[simp] theorem evalDualIso_cons (f : α → C) (p : α × ZMod 2) (L : ParityWord α) :
@@ -130,28 +147,16 @@ head reduces from level two by the inverse pivotal isomorphism. -/
   have ha := reduceIso_append f W M h
   rw [evalDualIso_of_eq f _ _ (toWinding_cons p L), reduceIso_cons f p _ (toParity_toWinding L),
     WindingWord.evalRightDualIso_cons]
-  erw [Iso.trans_assoc, Iso.trans_assoc, Iso.trans_assoc,
-    reduceIso_transport f (WindingWord.rightDual_cons _ _).symm _
+  repeat erw [Iso.trans_assoc]
+  erw [reduceIso_transport f (WindingWord.rightDual_cons _ _).symm _
       (show (W ++ M).toParity = L.dual ++ M.toParity by rw [WindingWord.toParity_append, h]),
     ← Iso.trans_assoc (WindingWord.evalAppendIso f W M).symm, ha]
-  ext
-  erw [Iso.trans_hom, Iso.rightAdjointMate_hom, tensorIso_hom, Iso.refl_hom,
-    Iso.trans_hom, rightDualTensorIso_hom_naturality_assoc]
+  -- After transporting the indices, naturality separates the two tensor factors.
   unfold M
-  erw [iteratedDualRightDualIso_natCast, Iso.refl_trans, WindingWord.evalParityIso_cons,
-    WindingWord.evalParityIso_nil, Iso.trans_assoc, Iso.trans_hom, tensorIso_hom,
-    Iso.trans_hom, tensorIso_hom, tensorHom_comp_tensorHom_assoc, tensorHom_comp_tensorHom_assoc,
-    Iso.trans_hom (rightDualTensorIso _ _), Iso.trans_hom (evalDualIso f L ⊗ᵢ _),
-    tensorIso_hom (evalDualIso f L)]
-  congr 1
-  congr 1
-  congr 1
-  · erw [Category.assoc]
-    simp only [evalDualIso, Iso.trans_hom, Iso.rightAdjointMate_hom, reduceIso]
-    rfl
-  · erw [@rightAdjointMate_id, Iso.symm_hom, Category.id_comp, tensorIso_hom, Iso.refl_hom,
-      tensorHom_id, Iso.trans_hom, Iso.symm_hom, rightUnitor_inv_naturality]
-    rfl
+  erw [iteratedDualRightDualIso_natCast, Iso.refl_trans]
+  simp only [WindingWord.evalParityIso_cons, WindingWord.evalParityIso_nil, Iso.trans_assoc]
+  erw [dualTensorFactors]
+  rfl
 
 /-- An odd head turns into an even port via the inverse pivotal isomorphism. -/
 @[simp high] theorem evalDualIso_cons_one (f : α → C) (a : α) (L : ParityWord α) :
@@ -160,9 +165,28 @@ head reduces from level two by the inverse pivotal isomorphism. -/
         (evalDualIso f L ⊗ᵢ ((pivotalIsoApp (f a)).symm ≪≫ (ρ_ _).symm)) ≪≫
         (evalAppendIso f L.dual [(a, 0)]).symm ≪≫
         eqToIso (congrArg (eval f) (by simp [show (1 : ZMod 2) + 1 = 0 by decide])) := by
+  have level : ((1 : ZMod 2).val : ℤ) + 1 = 2 := by decide
+  have residue : ((2 : ℤ) : ZMod 2) = 0 := by decide
+  have index := (congrArg (Int.cast : ℤ → ZMod 2) level).trans residue
+  -- Transport the head map together with the singleton whose evaluation it determines.
+  have transport (i : ZMod 2) (hi : i = 0)
+      (e : ((f a)ᘁ : C)ᘁ ≅ iteratedDual (i.val : ℤ) (f a))
+      (he : e ≪≫ eqToIso (by subst i; simp) = (pivotalIsoApp (f a)).symm) :
+      (evalDualIso f L ⊗ᵢ (e ≪≫ (ρ_ _).symm)) ≪≫
+        (evalAppendIso f L.dual [(a, i)]).symm ≪≫
+        eqToIso (congrArg (eval f) (show L.dual ++ [(a, i)] = dual ((a, 1) :: L) by
+          simp [hi, show (1 : ZMod 2) + 1 = 0 by decide])) =
+      (evalDualIso f L ⊗ᵢ ((pivotalIsoApp (f a)).symm ≪≫ (ρ_ _).symm)) ≪≫
+        (evalAppendIso f L.dual [(a, 0)]).symm ≪≫
+        eqToIso (congrArg (eval f) (by simp [show (1 : ZMod 2) + 1 = 0 by decide])) := by
+    subst i
+    erw [eqToIso_refl, Iso.trans_refl] at he
+    rw [he]
+    rfl
   rw [evalDualIso_cons]
-  erw [iteratedDualParityIso_two]
-  with_unfolding_all rfl
+  congr 1
+  apply transport _ index
+  erw [eqToIso_refl, Iso.trans_refl, iteratedDualParityIso_two]
 
 /-- Generator isomorphisms act on chosen duals by the right adjoint mate of the inverse. -/
 @[reassoc]
