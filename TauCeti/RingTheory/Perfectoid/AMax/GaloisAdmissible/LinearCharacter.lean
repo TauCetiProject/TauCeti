@@ -49,7 +49,7 @@ open TauCeti.Perfectoid TauCeti.PadicComplexInt TensorProduct Topology Filter
 
 namespace TauCeti.GaloisRep
 
-open scoped TauCeti.Perfectoid.ACris
+open scoped TauCeti.Perfectoid.ACris TauCeti.GaloisRep.PeriodBase
 
 variable {ℓ : ℕ} [Fact ℓ.Prime]
 
