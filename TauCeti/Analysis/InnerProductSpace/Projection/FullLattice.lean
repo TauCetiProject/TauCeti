@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
-public import Mathlib.Analysis.SpecialFunctions.Exp
 public import TauCeti.Algebra.Module.Lattice.ValuationRing
 public import TauCeti.Analysis.InnerProductSpace.Compression
 public import TauCeti.Analysis.Normed.Ring.IntegralScalars
@@ -79,9 +77,9 @@ theorem norm_det_orthogonalCompression_le {𝕜 E K : Type*}
     ‖place (LinearMap.det (Z.orthogonalCompression U))‖ ≤ Real.exp c := by
   have hle := place.norm_det_le_inv_of_comp_preserves_isFullLattice
     (L.comap (Z.subtype.restrictScalars place.integralScalarSubring))
-    (Z.orthogonalCompression U) Λ (Real.exp_pos (-c)) hdet fun z hz ↦ by
+    (Z.orthogonalCompression U) Λ (Real.exp_pos (-c)) hdet fun z ↦ by
       simpa only [Submodule.mem_comap, LinearMap.coe_restrictScalars, Submodule.coe_subtype,
-        Submodule.orthogonalCompression_apply] using hΛ_projection z hz
+        Submodule.orthogonalCompression_apply] using hΛ_projection z
   simpa [Real.exp_neg] using hle
 
 end RingHom

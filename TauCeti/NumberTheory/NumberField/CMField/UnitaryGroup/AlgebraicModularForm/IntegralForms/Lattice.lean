@@ -32,6 +32,17 @@ values at integral representatives of these classes lie in `𝒪`.
 
 * `TauCeti.CMType.isFullLattice_integralFormsOfLevel`: the integral forms of an open level are a
   full lattice in the space of forms.
+* `TauCeti.CMType.exists_smul_mem_integralFormsOfLevel_maximal`: every nonzero algebraic modular
+  form of a level `(K, χ)` scales to a maximal gauge-integral form.
+
+## Provenance
+
+`TauCeti.CMType.exists_smul_mem_integralFormsOfLevel_maximal` is adapted from
+`New.DescentPair.exists_smul_mem_integralForms_maximal` in
+`src/New/OneLift/LiftVolumeHeight.lean` of
+[leanprover-community/riemann-hypothesis](https://github.com/leanprover-community/riemann-hypothesis)
+(commit `bc0e48a9c6`, Apache 2.0, descended from
+[lsernau/grh-lean](https://github.com/lsernau/grh-lean), Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -99,5 +110,27 @@ theorem isFullLattice_integralFormsOfLevel
     Prod.forall]
   simp only [f, LinearMap.coe_mk, AddHom.coe_mk, Pi.basisFun_repr,
     RingHom.mem_integralScalarSubring, Submodule.coe_inclusion]
+
+/-- Every nonzero algebraic modular form of a level `(K, χ)` can be scaled to a maximal
+gauge-integral form: there is `c ≠ 0` such that `c • φ` is integral at `j`, and `α • c • φ` is
+integral at `j` only when `‖j α‖ ≤ 1`. -/
+theorem exists_smul_mem_integralFormsOfLevel_maximal (χ : K →* ℂ)
+    {φ : (X).algebraicModularFormsOfLevel ρ K χ} (hφ : φ ≠ 0) :
+    ∃ c : ℂ, c ≠ 0 ∧ c • φ ∈ Φ.integralFormsOfLevel μ e p j K χ ∧
+      ∀ α : ℂ, α • c • φ ∈ Φ.integralFormsOfLevel μ e p j K χ → ‖j α‖ ≤ 1 := by
+  obtain ⟨L, hL, hφL⟩ := ((X).mem_algebraicModularForms_iff_exists_isUnitaryLevel ρ).1
+    (((X).mem_algebraicModularFormsOfLevel_iff ρ).1 φ.property).1
+  have := Φ.isFullLattice_integralFormsOfLevel μ e p j hL.isOpen 1
+  let φL : (X).algebraicModularFormsOfLevel ρ L 1 := ⟨φ.val, hφL⟩
+  have hφL0 : φL ≠ 0 := fun h ↦ hφ (Subtype.ext <| by
+    have := congrArg Subtype.val h
+    simpa [φL] using this)
+  obtain ⟨c, hc0, hc, hmax⟩ := j.exists_smul_mem_isFullLattice_maximal
+    (V := (X).algebraicModularFormsOfLevel ρ L 1) (Φ.integralFormsOfLevel μ e p j L 1) hφL0
+  refine ⟨c, hc0, ?_, fun α hα ↦ hmax α ?_⟩
+  · simpa only [mem_integralFormsOfLevel, SetLike.val_smul, φL] using
+      (mem_integralFormsOfLevel ..).1 hc
+  · simpa only [mem_integralFormsOfLevel, SetLike.val_smul, φL] using
+      (mem_integralFormsOfLevel ..).1 hα
 
 end TauCeti.CMType

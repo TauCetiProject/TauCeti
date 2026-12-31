@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Projection.FullLattice
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.ProjectionDenominator
-import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 
 /-!
 # Compression determinants from a projection denominator bound

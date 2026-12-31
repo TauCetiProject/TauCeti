@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Module.Lattice
 public import TauCeti.Analysis.Normed.Ring.CoordinateIntegral
 import TauCeti.Algebra.Module.Lattice.NormalizedLength
 import TauCeti.Algebra.Module.Lattice.ValuationRing
+import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # The integral scalars of a place of a field
@@ -101,16 +102,15 @@ theorem exists_smul_mem_isFullLattice_maximal {V : Type*} [AddCommGroup V] [Modu
   have hmem (x : V) : x ∈ L ↔ ∀ i, ‖place (b.repr x i)‖ ≤ 1 :=
     (SetLike.ext_iff.mp hL x).symm.trans
       (TauCeti.mem_coordinateIntegralSubmodule.trans TauCeti.isCoordinateIntegralAt_def)
-  have hne : (b.repr v).support.Nonempty := Finsupp.support_nonempty_iff.mpr (by simpa using hv)
-  obtain ⟨i₀, hi₀, hmax⟩ := Finset.exists_max_image _ (fun i ↦ ‖place (b.repr v i)‖) hne
-  have hv₀ : b.repr v i₀ ≠ 0 := Finsupp.mem_support_iff.mp hi₀
-  have hpos : 0 < ‖place (b.repr v i₀)‖ := norm_pos_iff.mpr ((map_ne_zero place).mpr hv₀)
+  have := Module.Finite.iff_fg.mpr (Submodule.IsLattice.fg F L)
+  have hne : ∃ i ∈ Finset.univ, b.repr v i ≠ 0 := by
+    obtain ⟨i, hi⟩ := Finsupp.ne_iff.mp (show b.repr v ≠ 0 by simpa using hv)
+    exact ⟨i, Finset.mem_univ i, hi⟩
+  obtain ⟨i₀, -, hv₀, hdiv⟩ :=
+    (NormedField.valuation.comap place).valuationSubring.exists_ne_zero_and_div_mem hne
   refine ⟨(b.repr v i₀)⁻¹, inv_ne_zero hv₀, (hmem _).mpr fun i ↦ ?_, fun α hα ↦ ?_⟩
-  · rw [map_smul, smul_apply, smul_eq_mul, map_mul, map_inv₀, norm_mul, norm_inv,
-      inv_mul_le_iff₀ hpos, mul_one]
-    by_cases hi : i ∈ (b.repr v).support
-    · exact hmax i hi
-    · simp [Finsupp.notMem_support_iff.mp hi, hpos.le]
+  · simpa [smul_eq_mul, div_eq_inv_mul, ← NNReal.coe_le_coe] using
+      (Valuation.mem_valuationSubring_iff _ _).mp (hdiv i (Finset.mem_univ i))
   · have h := (hmem _).mp hα i₀
     simpa [smul_eq_mul, mul_assoc, inv_mul_cancel₀ hv₀] using h
 
