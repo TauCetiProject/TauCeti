@@ -33,7 +33,9 @@ Two integers whose casts into a strictly ordered ring are closer than
 base point cannot land on distinct integers (`TauCeti.eq_of_add_eq_intCast_of_abs_sub_lt_one`).
 
 Bounds `|a| ≤ Ma`, `|c| ≤ Mc` and `|d| ≤ Md` give `|a + c d| ≤ Ma + Mc Md`
-(`TauCeti.abs_add_mul_le`). Every element `c` has a sign `ε` with `ε² = 1` and `ε c = |c|`
+(`TauCeti.abs_add_mul_le`). With arbitrary coefficient and factor bounds,
+`TauCeti.abs_mul_sub_mul_le_of_abs_le` controls the difference of two products.
+Every element `c` has a sign `ε` with `ε² = 1` and `ε c = |c|`
 (`TauCeti.exists_sq_eq_one_mul_eq_abs`). In a commutative ring, a symmetric `2 × 2` matrix with
 diagonal entries bounded by `m` and off-diagonal entry bounded by `M` satisfies
 `(a u + b v)² + (b u + d v)² ≤ (m + M)² (u² + v²)` (`TauCeti.mul_add_mul_sq_add_mul_add_mul_sq_le`),
@@ -50,20 +52,6 @@ The remaining inequalities hold for any linearly ordered ring, commutative or no
 public section
 
 namespace TauCeti
-
-/-- Separate bounds on two factors and their shifts give a bound on the product error. -/
-theorem abs_add_mul_add_sub_mul_le_of_abs_le {R : Type*} [Ring R] [LinearOrder R]
-    [IsOrderedRing R] {x y s t X Y S T : R}
-    (hx : |x| ≤ X) (hy : |y| ≤ Y) (hs : |s| ≤ S) (ht : |t| ≤ T) :
-    |(x + s) * (y + t) - x * y| ≤ (X + S) * T + S * Y := by
-  have hxs : |x + s| ≤ X + S := (abs_add_le _ _).trans (add_le_add hx hs)
-  calc
-    _ = |(x + s) * t + s * y| := by congr 1; noncomm_ring
-    _ ≤ |(x + s) * t| + |s * y| := abs_add_le _ _
-    _ ≤ _ := by
-      rw [abs_mul, abs_mul]
-      exact add_le_add (mul_le_mul hxs ht (abs_nonneg _) ((abs_nonneg _).trans hxs))
-        (mul_le_mul hs hy (abs_nonneg _) ((abs_nonneg _).trans hs))
 
 /-- Every element of a linearly ordered ring has a sign whose product with it is its
 absolute value, including at zero. -/
@@ -135,16 +123,41 @@ theorem abs_mul_sub_mul_self_le {x y q e : R} (hx : |x - q| ≤ e) (hy : |y - q|
           ((mul_le_mul_of_nonneg_left hy hq0).trans hqe))
     _ = e * (2 * q + e) := by rw [mul_add, two_mul, mul_add, add_comm]
 
+/-- The bound of `a + c * d` from bounds of `a`, `c` and `d`. -/
+theorem abs_add_mul_le {a c d Ma Mc Md : R} (ha : |a| ≤ Ma) (hc : |c| ≤ Mc) (hd : |d| ≤ Md) :
+    |a + c * d| ≤ Ma + Mc * Md :=
+  (abs_add_le _ _).trans (add_le_add ha (by
+    rw [abs_mul]
+    exact mul_le_mul hc hd (abs_nonneg _) ((abs_nonneg _).trans hc)))
+
+/-- The difference of two products is bounded by the errors in the two factors, weighted by
+bounds for the reference coefficient and the perturbed second factor respectively. -/
+theorem abs_mul_sub_mul_le_of_abs_le {c c₀ x y A δ r M : R}
+    (hc₀ : |c₀| ≤ A) (hxy : |x - y| ≤ δ) (hc : |c - c₀| ≤ r) (hx : |x| ≤ M) :
+    |c * x - c₀ * y| ≤ A * δ + r * M := calc
+  _ = |c₀ * (x - y) + (c - c₀) * x| := by
+    rw [mul_sub, sub_mul, add_comm, sub_add_sub_cancel]
+  _ ≤ _ := by
+    apply abs_add_mul_le _ hc hx
+    rw [abs_mul]
+    exact mul_le_mul hc₀ hxy (abs_nonneg _) ((abs_nonneg _).trans hc₀)
+
+/-- Separate bounds on two factors and their shifts give a bound on the product error. -/
+theorem abs_add_mul_add_sub_mul_le_of_abs_le {x y s t X Y S T : R}
+    (hx : |x| ≤ X) (hy : |y| ≤ Y) (hs : |s| ≤ S) (ht : |t| ≤ T) :
+    |(x + s) * (y + t) - x * y| ≤ (X + S) * T + S * Y := by
+  have hyt : |y + t| ≤ Y + T := (abs_add_le _ _).trans (add_le_add hy ht)
+  calc
+    _ ≤ X * T + S * (Y + T) :=
+      abs_mul_sub_mul_le_of_abs_le hx (by rwa [add_sub_cancel_left])
+        (by rwa [add_sub_cancel_left]) hyt
+    _ = _ := by rw [mul_add, add_mul]; ac_rfl
+
 /-- `|a c - b d| ≤ |a - b| + |c - d|` when `|b| ≤ 1` and `|c| ≤ 1`. -/
 theorem abs_mul_sub_mul_le {a b c d : R} (hb : |b| ≤ 1) (hc : |c| ≤ 1) :
-    |a * c - b * d| ≤ |a - b| + |c - d| :=
-  calc |a * c - b * d| = |(a - b) * c + b * (c - d)| := by noncomm_ring
-    _ ≤ |a - b| * |c| + |b| * |c - d| := by
-        rw [← abs_mul, ← abs_mul]
-        exact abs_add_le _ _
-    _ ≤ |a - b| + |c - d| :=
-      add_le_add (mul_le_of_le_one_right (abs_nonneg _) hc)
-        (mul_le_of_le_one_left (abs_nonneg _) hb)
+    |a * c - b * d| ≤ |a - b| + |c - d| := by
+  simpa only [one_mul, mul_one, add_comm] using
+    abs_mul_sub_mul_le_of_abs_le hb (le_refl |c - d|) (le_refl |a - b|) hc
 
 /-- Replacing `b` by `c` inside `|a - d * b|` costs at most `|b - c|` when `|d| ≤ 1`. -/
 theorem abs_sub_mul_le_of_abs_le_one {a b c d : R} (hd : |d| ≤ 1) :
@@ -189,14 +202,6 @@ theorem eq_of_add_eq_intCast_of_abs_sub_lt_one {R : Type*} [Ring R] [LinearOrder
     rwa [← h1, ← h2, add_sub_add_left_eq_sub]
   subst hmeq
   exact add_left_cancel (h1.trans h2.symm)
-
-/-- The bound of `a + c * d` from bounds of `a`, `c` and `d`. -/
-theorem abs_add_mul_le {R : Type*} [Ring R] [LinearOrder R] [IsStrictOrderedRing R]
-    {a c d Ma Mc Md : R} (ha : |a| ≤ Ma) (hc : |c| ≤ Mc) (hd : |d| ≤ Md) :
-    |a + c * d| ≤ Ma + Mc * Md :=
-  (abs_add_le _ _).trans (add_le_add ha (by
-    rw [abs_mul]
-    exact mul_le_mul hc hd (abs_nonneg _) ((abs_nonneg _).trans hc)))
 
 /-- **The norm of a symmetric `2 × 2` matrix.** If the diagonal entries `a`, `d` are bounded by `m`
 and the off-diagonal entry `b` by `M` in absolute value, the matrix has norm at most `m + M`: it is

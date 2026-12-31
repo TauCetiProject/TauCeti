@@ -46,15 +46,14 @@ namespace TauCeti.Manifold
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [PseudoEMetricSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+
+section Energy
+
+variable {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
-  [IsRiemannianManifold I M]
   {g : ℝ → ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x)}
   [T2Space M]
 
-omit [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
-  [IsRiemannianManifold I M] in
 /-- An almost-everywhere comparison with the evolving kinetic density makes the measurable
 reference kinetic density integrable and gives a curvature-corrected reference-energy bound. -/
 theorem intervalIntegrable_sq_norm_curveVelocity_and_energy_le_of_kinetic_comparison
@@ -97,6 +96,15 @@ theorem intervalIntegrable_sq_norm_curveVelocity_and_energy_le_of_kinetic_compar
   refine ⟨hE, ?_⟩
   rw [energy_def]
   nlinarith only [href]
+
+end Energy
+
+variable {M : Type*} [PseudoEMetricSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
+  [IsRiemannianManifold I M]
+  {g : ℝ → ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x)}
+  [T2Space M]
 
 /-- A reduced-action bound with integrable density, lower scalar curvature and a reference metric
 comparison gives a square-root Hölder bound on the closed interval. -/

@@ -35,6 +35,9 @@ It also records how to remove a term `ε * C` from a bound valid for every `ε �
 bound `a * r ^ 2 * t ≤ C` for every `r > 0` with `0 < a` forces `t ≤ 0`, and how to transfer
 bounds from maximizers of `f + εw` when the barrier `w` is bounded above.
 
+The positive shift and tolerances in `TauCeti.exists_pos_shift_tolerances` control a relative
+error and two weighted terms simultaneously.
+
 Finally, it records the rescaling identity `q |q x - m| = q² |x - m / q|` for `q > 0`, which
 converts between the two usual forms of an approximation `x ≈ m / q`.
 
@@ -849,6 +852,41 @@ theorem exists_pos_le_mul_sq_lt {α : Type*} [Field α] [LinearOrder α] [IsStri
   ⟨ε / (n + 1), by positivity, div_le_self hε.le (le_add_of_nonneg_left (Nat.cast_nonneg n)),
     mul_sq_lt_sq_of_mul_add_one_le (Nat.cast_nonneg n) (by positivity) hε
       (div_mul_cancel₀ ε (by positivity)).le⟩
+
+/-- Choose a positive shift `e` small enough that `K * e ≤ ε / 4`. When `b` and `d` are
+nearby and bounded below by `a > 0`, the shift preserves positivity and keeps `(b - e) / d`
+within `δ` of `1`. The tolerance on `w` also bounds the weighted term `C * w ^ 2 / (2 * e)`. -/
+theorem exists_pos_shift_tolerances {α : Type*} [Field α] [LinearOrder α] [IsStrictOrderedRing α]
+    {a C K δ ε : α} (hl : 0 < a) (hδ : 0 < δ) (hε : 0 < ε) :
+    ∃ e > 0, ∃ Δ > 0, ∃ ρ > 0, K * e ≤ ε / 4 ∧
+      ∀ {d b w : α}, a ≤ d → a ≤ b → |b - d| < Δ → 0 ≤ w → w < ρ →
+        0 < b - e ∧ |(b - e) / d - 1| < δ ∧ C * w ^ 2 / (2 * e) ≤ ε / 4 := by
+  obtain ⟨e₀, he₀, hKe₀⟩ := exists_pos_mul_lt (show 0 < ε / 4 by positivity) (max 0 K)
+  let e := min (a / 2) (min (δ * a / 4) e₀)
+  have he : 0 < e := by dsimp [e]; positivity
+  have he₁ : e ≤ a / 2 := min_le_left _ _
+  have he₂ : e ≤ δ * a / 4 := (min_le_right _ _).trans (min_le_left _ _)
+  have he₃ : e ≤ e₀ := (min_le_right _ _).trans (min_le_right _ _)
+  have hKe : K * e ≤ ε / 4 :=
+    (mul_le_mul_of_nonneg_right (le_max_right 0 K) he.le).trans
+      ((mul_le_mul_of_nonneg_left he₃ (le_max_left 0 K)).trans_lt hKe₀).le
+  obtain ⟨w₀, hw₀, hCw₀⟩ := exists_pos_mul_lt (show 0 < (ε / 4) * (2 * e) by positivity) (max 0 C)
+  refine ⟨e, he, δ * a / 4, by positivity, min 1 w₀, lt_min zero_lt_one hw₀, hKe, ?_⟩
+  intro d b w hd hb hdb hw hwρ
+  have hd₀ := hl.trans_le hd
+  refine ⟨by linarith only [hl, hb, he₁], ?_, ?_⟩
+  · have h := (abs_sub (b - d) e).trans_lt (show |b - d| + |e| < δ * d by
+      rw [abs_of_pos he]
+      have hda := mul_le_mul_of_nonneg_left hd hδ.le
+      nlinarith only [hda, hdb, he₂, mul_pos hδ hl])
+    have hrew : (b - e) / d - 1 = ((b - d) - e) / d := by field_simp; ring
+    rw [hrew, abs_div, abs_of_pos hd₀]
+    exact (div_lt_iff₀ hd₀).mpr h
+  · have hm := lt_min_iff.mp hwρ
+    have hsq : w ^ 2 ≤ w := sq_le hw hm.1.le
+    apply (div_le_iff₀ (by positivity : 0 < 2 * e)).mpr
+    exact (mul_le_mul_of_nonneg_right (le_max_right 0 C) (sq_nonneg w)).trans
+      ((mul_le_mul_of_nonneg_left (hsq.trans hm.2.le) (le_max_left 0 C)).trans_lt hCw₀).le
 
 /-- A step `0 < δ ≤ 1` with `s + δ < r`, for `s < r`. -/
 theorem exists_pos_le_one_add_lt {α : Type*} [Field α] [LinearOrder α] [IsStrictOrderedRing α]
