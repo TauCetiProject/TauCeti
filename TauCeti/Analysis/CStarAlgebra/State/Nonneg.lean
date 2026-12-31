@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.CStarAlgebra.State.Space
 import TauCeti.Analysis.CStarAlgebra.State.Separation
 import TauCeti.Analysis.CStarAlgebra.State.Spectrum
+import TauCeti.Analysis.Complex.NormSq
 
 /-!
 # States and norms detect positivity
@@ -60,40 +61,19 @@ theorem nonneg_iff_forall_mem_stateSpace_apply_nonneg {a : A} :
   rw [← hχ]
   by_cases h0 : χ a = 0
   · exact h0.ge
-  have hn : 0 < ‖toStrongDual χ‖⁻¹ := inv_pos.2 <| norm_pos_iff.2 fun h ↦ h0 <| by
-    simpa using DFunLike.congr_fun h a
-  have hmem : ‖toStrongDual χ‖⁻¹ • χ ∈ stateSpace A := by
-    refine mem_stateSpace_iff.2 ⟨fun b hb ↦ ?_, ?_⟩
-    · simpa using smul_nonneg hn.le (map_nonneg_pullbackFunctional_of_mem_stateSpace _ hψ hb)
-    · have : toStrongDual (‖toStrongDual χ‖⁻¹ • χ) = ‖toStrongDual χ‖⁻¹ • toStrongDual χ := by
-        ext; simp
-      rw [this, norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ (inv_pos.1 hn).ne']
-  exact (smul_nonneg_iff_nonneg_of_pos_left hn).1 (by simpa using h _ hmem)
+  obtain ⟨ω, hω⟩ : ∃ ω : A →P[ℂ] ℂ, (ω : A →L[ℂ] ℂ) = toStrongDual χ :=
+    ⟨.mk₀ (toStrongDual χ) fun b hb ↦ map_nonneg_pullbackFunctional_of_mem_stateSpace _ hψ hb,
+      PositiveContinuousLinearMap.toContinuousLinearMap_mk₀ _ _⟩
+  have hω₀ : (ω : A →L[ℂ] ℂ) ≠ 0 := fun h' ↦ h0 <| by
+    simpa using DFunLike.congr_fun (hω.symm.trans h') a
+  have := h _ (ω.normalize.toWeakDual_mem_stateSpace_iff.2 (ω.opNorm_normalize hω₀))
+  rw [PositiveContinuousLinearMap.toContinuousLinearMap_normalize, hω] at this
+  exact (smul_nonneg_iff_nonneg_of_pos_left (inv_pos.2 (norm_pos_iff.2 (hω ▸ hω₀)))).1
+    (by simpa using this)
 
 end NonUnital
 
 section Unital
-
-/-- A complex number in all closed balls with centres `s + t * I`, for `t` real, and with `0` on
-their boundary is a nonnegative real number. -/
-private theorem nonneg_of_forall_norm_sub_le {z : ℂ} {s : ℝ} (hs : 0 ≤ s)
-    (h : ∀ t : ℝ, ‖z - (s + t * I)‖ ≤ √(s ^ 2 + t ^ 2)) : 0 ≤ z := by
-  have key (t : ℝ) : z.re ^ 2 + z.im ^ 2 ≤ 2 * s * z.re + 2 * t * z.im := by
-    have := (Real.le_sqrt (norm_nonneg _) (by positivity)).1 (h t)
-    rw [← normSq_eq_norm_sq, normSq_apply] at this
-    simp at this
-    linarith
-  have him : z.im = 0 := by
-    by_contra hne
-    have := key (-(2 * s * z.re + 1) / (2 * z.im))
-    have h2 : 2 * (-(2 * s * z.re + 1) / (2 * z.im)) * z.im = -(2 * s * z.re + 1) := by
-      field_simp
-    nlinarith [sq_nonneg z.re, sq_nonneg z.im]
-  refine nonneg_iff.2 ⟨?_, him.symm⟩
-  have := key 0
-  rw [him] at this
-  by_contra! hre
-  nlinarith
 
 variable {A : Type*} [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
 

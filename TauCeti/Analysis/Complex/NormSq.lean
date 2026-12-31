@@ -36,6 +36,8 @@ integer `D` has norm `√|D|` (`RingHom.norm_apply_eq_sqrt_abs_of_sq_eq_intCast`
 * `RingHom.norm_apply_eq_sqrt_abs_of_sq_eq_intCast`: under a ring homomorphism to `ℂ`, a square
   root of an integer `D` has norm `√|D|`.
 * `Complex.sq_norm_add_mul_conj`: the squared norm of `z + μ * conj z` in real coordinates.
+* `Complex.nonneg_of_forall_norm_sub_le`: a complex number in all closed balls with centres
+  `s + t * I`, for a fixed `s ≥ 0`, and with `0` on their boundary is a nonnegative real number.
 * `Complex.norm_add_ofReal_sq`: the squared norm of a real translate, from `Complex.normSq_add`.
 * `Complex.norm_one_add_ofReal_mul_sq`: `‖1 + t z‖ ^ 2 = 1 + 2 t Re z + t ^ 2 ‖z‖ ^ 2` for real `t`.
 * `Complex.normSq_sub_ofReal`: the squared distance to a real point, in coordinates.
@@ -91,6 +93,28 @@ theorem norm_sq_add_I_mul_div_sqrt_two (x y : ℝ) :
     ‖((x : ℂ) + I * y) / (Real.sqrt 2 : ℝ)‖ ^ 2 = (x ^ 2 + y ^ 2) / 2 := by
   rw [Complex.sq_norm, map_div₀, normSq_ofReal, mul_comm I,
     normSq_add_mul_I, Real.mul_self_sqrt (by norm_num)]
+
+open scoped ComplexOrder in
+/-- For `s ≥ 0`, a complex number which lies in the closed ball with centre `s + t * I` and with `0`
+on its boundary, for every real `t`, is a nonnegative real number. -/
+theorem nonneg_of_forall_norm_sub_le {z : ℂ} {s : ℝ} (hs : 0 ≤ s)
+    (h : ∀ t : ℝ, ‖z - (s + t * I)‖ ≤ √(s ^ 2 + t ^ 2)) : 0 ≤ z := by
+  have key (t : ℝ) : z.re ^ 2 + z.im ^ 2 ≤ 2 * s * z.re + 2 * t * z.im := by
+    have := (Real.le_sqrt (norm_nonneg _) (by positivity)).1 (h t)
+    rw [← normSq_eq_norm_sq, normSq_apply] at this
+    simp at this
+    linarith
+  have him : z.im = 0 := by
+    by_contra hne
+    have := key (-(2 * s * z.re + 1) / (2 * z.im))
+    have h2 : 2 * (-(2 * s * z.re + 1) / (2 * z.im)) * z.im = -(2 * s * z.re + 1) := by
+      field_simp
+    nlinarith [sq_nonneg z.re, sq_nonneg z.im]
+  refine nonneg_iff.2 ⟨?_, him.symm⟩
+  have := key 0
+  rw [him] at this
+  by_contra! hre
+  nlinarith
 
 open scoped ComplexConjugate in
 /-- Expand the squared norm of `z + μ * conj z` in real coordinates. -/

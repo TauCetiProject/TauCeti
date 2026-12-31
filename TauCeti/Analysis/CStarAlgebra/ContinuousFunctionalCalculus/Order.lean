@@ -36,6 +36,8 @@ algebras with a real continuous functional calculus (`IsStrictlyPositive.add_non
 * `TauCeti.convex_setOf_isStrictlyPositive`: `{p : A | IsStrictlyPositive p}` is convex over `ℝ`.
 * `IsSelfAdjoint.le_norm_smul_one`: a self-adjoint element of a unital C⋆-algebra is at most
   its norm times `1`.
+* `Monotone.exists_eventually_norm_le`: a monotone net in a C⋆-algebra that is bounded above is
+  bounded in norm from some index on.
 -/
 
 public section
@@ -129,3 +131,15 @@ theorem TauCeti.eq_algebraMap_norm_of_nonneg {A : Type*} [CStarAlgebra A] [Parti
     simpa [spectrum.scalar_eq] using
       spectrum.algebraMap_mem ℂ (CStarAlgebra.norm_mem_spectrum_of_nonneg _ hx)
   exact congrArg (algebraMap ℂ A) hz.symm
+
+open Filter in
+/-- A monotone net in a C⋆-algebra that is bounded above is bounded in norm from some index on. -/
+theorem Monotone.exists_eventually_norm_le {A ι : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A]
+    [StarOrderedRing A] [Preorder ι] [Nonempty ι] {v : ι → A} (hv : Monotone v)
+    (hb : BddAbove (Set.range v)) : ∃ r, ∀ᶠ i in atTop, ‖v i‖ ≤ r := by
+  obtain ⟨b, hb⟩ := hb
+  let i₀ := Classical.arbitrary ι
+  refine ⟨‖b - v i₀‖ + ‖v i₀‖, (eventually_ge_atTop i₀).mono fun i hi ↦ ?_⟩
+  refine (norm_le_norm_sub_add _ (v i₀)).trans (add_le_add_left ?_ _)
+  exact CStarAlgebra.norm_le_norm_of_le_of_nonneg (sub_le_sub_right (hb ⟨i, rfl⟩) _)
+    (sub_nonneg.2 (hv hi))
