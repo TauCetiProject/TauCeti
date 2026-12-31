@@ -30,6 +30,8 @@ strongly measurable.
 ## Main results
 
 * `TauCeti.norm_toWithMetric_comp_ofWithMetric_le`: the pointwise comparison.
+* `TauCeti.norm_toWithMetric_comp_ofWithMetric_eq_div_mul`: if `g₂ = a ^ 2 * g` at `x` and
+  `h₂ = b ^ 2 * h` at `f x`, then the operator norm is multiplied by `b / a`.
 * `TauCeti.eLpNorm_norm_toWithMetric_comp_ofWithMetric_le`: the comparison of `Lᵖ` norms over a
   measurable set. Exchanging the metrics gives the reverse bound.
 * `TauCeti.IsChartMeasurableMFDeriv.aestronglyMeasurable_norm_toWithMetric_comp_ofWithMetric`: its
@@ -93,6 +95,32 @@ theorem norm_toWithMetric_comp_ofWithMetric_le {x : M}
       h.isContinuousTangentNorm_seminorm (RiemannianMetric.seminorm_le_smul_iff.2 hg)
       (RiemannianMetric.seminorm_le_smul_iff.2 hh)).trans_eq
       (congrArg _ (norm_toWithMetric_comp_ofWithMetric (Df := Df) g h (toWithMetric g x)).symm)
+
+/-- If `g₂ = a² g` on `T_xM` and `h₂ = b² h` on `T_{f x}N`, then the operator norm of `Df` for the
+metrics `g₂` and `h₂` is `b / a` times its operator norm for `g` and `h`. -/
+theorem norm_toWithMetric_comp_ofWithMetric_eq_div_mul {x : M} {a b : ℝ} (ha : 0 < a)
+    (hb : 0 < b) (hg : g₂.inner x = a ^ 2 • g.inner x)
+    (hh : h₂.inner (f x) = b ^ 2 • h.inner (f x)) :
+    ‖(mfderiv J J (toWithMetric h₂) (f x)).comp
+        ((Df x).comp (mfderiv I I ofWithMetric (toWithMetric g₂ x)))‖ =
+      b / a * ‖(mfderiv J J (toWithMetric h) (f x)).comp
+        ((Df x).comp (mfderiv I I ofWithMetric (toWithMetric g x)))‖ := by
+  lift a to NNReal using ha.le
+  lift b to NNReal using hb.le
+  have hg₁ (v : TangentSpace I x) : g₂.inner x v v = (a : ℝ) ^ 2 * g.inner x v v := by simp [hg]
+  have hh₁ (w : TangentSpace J (f x)) : h₂.inner (f x) w w = (b : ℝ) ^ 2 * h.inner (f x) w w := by
+    simp [hh]
+  have h₁ := norm_toWithMetric_comp_ofWithMetric_le (Df := Df) g g₂ h h₂ (a := a⁻¹) (b := b)
+    (fun v ↦ by rw [hg₁, NNReal.coe_inv, inv_pow, inv_mul_cancel_left₀ (pow_ne_zero 2 ha.ne')])
+    fun w ↦ (hh₁ w).le
+  have h₂ := norm_toWithMetric_comp_ofWithMetric_le (Df := Df) g₂ g h₂ h (a := a) (b := b⁻¹)
+    (fun v ↦ (hg₁ v).le) fun w ↦ by
+      rw [hh₁, NNReal.coe_inv, inv_pow, inv_mul_cancel_left₀ (pow_ne_zero 2 hb.ne')]
+  refine le_antisymm (h₁.trans_eq (by push_cast; ring)) ?_
+  rw [div_mul_eq_mul_div, div_le_iff₀ ha, ← le_div_iff₀' hb]
+  refine h₂.trans_eq ?_
+  push_cast
+  ring
 
 section Volume
 

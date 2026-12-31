@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Quasiregular.WithMetric
 public import TauCeti.Geometry.Manifold.Riemannian.Coercive
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Relative.Basic
-public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Rescale
 import TauCeti.Geometry.Manifold.Quasiregular.ContMDiff
 import TauCeti.Geometry.Manifold.Riemannian.Jacobian.WithMetric
 import TauCeti.Topology.Algebra.Module.FiniteDimension
@@ -87,26 +86,28 @@ def stretchMetric :
     (fun q v w ↦ by rw [stretchForm_apply, stretchForm_apply]; ring)
     fun q ↦ isCoercive_stretchForm (hpos (q 0))
 
-theorem stretchMetric_inner (q v w : 𝔼²) :
-    (stretchMetric hp hpos).inner q v w = v 0 * w 0 + p (q 0) ^ 2 * (v 1 * w 1) := by
+theorem stretchMetric_inner (q : 𝔼²) (v w : TangentSpace 𝓘(ℝ, 𝔼²) q) :
+    (stretchMetric hp hpos).inner q v w =
+      NormedSpace.fromTangentSpace q v 0 * NormedSpace.fromTangentSpace q w 0 +
+        p (q 0) ^ 2 *
+          (NormedSpace.fromTangentSpace q v 1 * NormedSpace.fromTangentSpace q w 1) := by
   rw [stretchMetric]
-  exact (coerciveRiemannianMetric_inner _ _ _ _ q v w).trans (stretchForm_apply _ v w)
+  exact (coerciveRiemannianMetric_inner _ _ _ _ q v w).trans (stretchForm_apply _ _ _)
 
 /-- The volume density of `dx² + p(x)² dy²` relative to the flat metric is `p`. -/
 theorem relativeVolumeDensity_stretchMetric (q : 𝔼²) :
     relativeVolumeDensity g₀ (stretchMetric hp hpos) q = p (q 0) := by
-  let b : Basis (Fin 2) ℝ (TangentSpace 𝓘(ℝ, 𝔼²) q) := (EuclideanSpace.basisFun (Fin 2) ℝ).toBasis
-  have hb (i : Fin 2) : b i = EuclideanSpace.single i (1 : ℝ) :=
-    (congrFun (EuclideanSpace.basisFun (Fin 2) ℝ).coe_toBasis i).trans
-      (EuclideanSpace.basisFun_apply _ _ i)
+  let b : Basis (Fin 2) ℝ (TangentSpace 𝓘(ℝ, 𝔼²) q) :=
+    (EuclideanSpace.basisFun (Fin 2) ℝ).toBasis.map
+      (NormedSpace.fromTangentSpace q).symm.toLinearEquiv
+  have hb (i : Fin 2) : NormedSpace.fromTangentSpace q (b i) = EuclideanSpace.single i (1 : ℝ) := by
+    simp [b]
   rw [b.relativeVolumeDensity_eq_sqrt_det_of_orthonormal fun i j ↦ ?_]
   · rw [Matrix.det_fin_two]
-    simp only [Matrix.of_apply, hb]
-    simp only [stretchMetric_inner]
+    simp only [Matrix.of_apply, stretchMetric_inner, hb]
     simp [Real.sqrt_sq (hpos _).le]
-  · rw [hb, hb]
-    refine (riemannianMetricVectorSpace_inner _ _ _).trans ?_
-    rw [← EuclideanSpace.basisFun_apply, ← EuclideanSpace.basisFun_apply]
+  · rw [riemannianMetricVectorSpace_inner, hb, hb, ← EuclideanSpace.basisFun_apply,
+      ← EuclideanSpace.basisFun_apply]
     exact (EuclideanSpace.basisFun (Fin 2) ℝ).inner_eq_ite i j
 
 variable (o : Orientation ℝ 𝔼² (Fin 2)) (hn : Fintype.card (Fin 2) = finrank ℝ 𝔼²)
@@ -117,22 +118,29 @@ local notation "oE" => Manifold.Orientation.model (I := 𝓘(ℝ, 𝔼²)) o hn
 /-- The identity from the plane with the flat metric to the plane with `dx² + p(x)² dy²`. -/
 local notation "stretch" => diffeomorphWithMetric g₀ (stretchMetric hp hpos) 1
 
+/-- A tangent vector of the plane carrying the flat metric, as a vector of the plane. -/
+private def planeVector (q : WithMetric g₀) (v : TangentSpace 𝓘(ℝ, 𝔼²) q) : 𝔼² :=
+  NormedSpace.fromTangentSpace q.ofWithMetric (mfderiv 𝓘(ℝ, 𝔼²) 𝓘(ℝ, 𝔼²) ofWithMetric q v)
+
+private theorem exists_planeVector_eq (q : WithMetric g₀) (w : 𝔼²) : ∃ v, planeVector q v = w := by
+  refine ⟨mfderiv 𝓘(ℝ, 𝔼²) 𝓘(ℝ, 𝔼²) (toWithMetric g₀) q.ofWithMetric
+    ((NormedSpace.fromTangentSpace q.ofWithMetric).symm w), ?_⟩
+  exact (congrArg (NormedSpace.fromTangentSpace q.ofWithMetric)
+    (mfderiv_ofWithMetric_mfderiv_toWithMetric q.ofWithMetric _)).trans
+      (ContinuousLinearEquiv.apply_symm_apply _ _)
+
 /-- The norm of a tangent vector for `dx² + p(x)² dy²`, in coordinates. -/
-private theorem norm_sq_mfderiv_stretch (q : WithMetric g₀) (v : 𝔼²) :
+private theorem norm_sq_mfderiv_stretch (q : WithMetric g₀) (v : TangentSpace 𝓘(ℝ, 𝔼²) q) :
     ‖mfderiv 𝓘(ℝ, 𝔼²) 𝓘(ℝ, 𝔼²) stretch q v‖ ^ 2 =
-      v 0 ^ 2 + p (q.ofWithMetric 0) ^ 2 * v 1 ^ 2 := by
-  refine (norm_sq_mfderiv_diffeomorphWithMetric (stretchMetric hp hpos) one_ne_zero q v).trans ?_
-  refine (congrArg (fun w ↦ (stretchMetric hp hpos).inner q.ofWithMetric w w)
-    (mfderiv_ofWithMetric_apply q v)).trans ?_
-  exact (stretchMetric_inner hp hpos _ v v).trans (by ring)
+      planeVector q v 0 ^ 2 + p (q.ofWithMetric 0) ^ 2 * planeVector q v 1 ^ 2 := by
+  rw [norm_sq_mfderiv_diffeomorphWithMetric (stretchMetric hp hpos) one_ne_zero,
+    stretchMetric_inner, ← sq, ← sq, planeVector]
 
 /-- The norm of a tangent vector for the flat metric, in coordinates. -/
 private theorem norm_sq_flat (q : WithMetric g₀) (v : TangentSpace 𝓘(ℝ, 𝔼²) q) :
-    ‖v‖ ^ 2 = (id v : 𝔼²) 0 ^ 2 + (id v : 𝔼²) 1 ^ 2 := by
-  rw [norm_sq_eq_inner, mfderiv_ofWithMetric_apply]
-  exact (riemannianMetricVectorSpace_inner _ _ _).trans
-    ((real_inner_self_eq_norm_sq (id v : 𝔼²)).trans
-      ((EuclideanSpace.real_norm_sq_eq _).trans (Fin.sum_univ_two _)))
+    ‖v‖ ^ 2 = planeVector q v 0 ^ 2 + planeVector q v 1 ^ 2 := by
+  rw [norm_sq_eq_inner, riemannianMetricVectorSpace_inner, real_inner_self_eq_norm_sq,
+    EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_two, planeVector]
 
 /-- The differential of the identity from the plane with the flat metric to the plane with
 `dx² + p(x)² dy²` has operator norm `max(1, p)`. -/
@@ -141,15 +149,15 @@ private theorem norm_mfderiv_stretch (q : WithMetric g₀) :
   set s := p (q.ofWithMetric 0)
   have hs : 0 < s := hpos _
   set A := mfderiv 𝓘(ℝ, 𝔼²) 𝓘(ℝ, 𝔼²) stretch q
-  have hle (v : 𝔼²) : √(v 0 ^ 2 + s ^ 2 * v 1 ^ 2) ≤ ‖A‖ * √(v 0 ^ 2 + v 1 ^ 2) := by
-    refine le_trans (le_of_eq ?_) ((A.le_opNorm v).trans_eq (congrArg _ ?_))
-    · rw [← norm_sq_mfderiv_stretch hp hpos q v]
-      exact Real.sqrt_sq (norm_nonneg _)
-    · exact (Real.sqrt_sq (norm_nonneg _)).symm.trans (congrArg _ (norm_sq_flat q v))
+  have hle (w : 𝔼²) : √(w 0 ^ 2 + s ^ 2 * w 1 ^ 2) ≤ ‖A‖ * √(w 0 ^ 2 + w 1 ^ 2) := by
+    obtain ⟨v, rfl⟩ := exists_planeVector_eq q w
+    rw [← norm_sq_mfderiv_stretch hp hpos q v, ← norm_sq_flat, Real.sqrt_sq (norm_nonneg _),
+      Real.sqrt_sq (norm_nonneg _)]
+    exact A.le_opNorm v
   refine le_antisymm (A.opNorm_le_bound (by positivity) fun v ↦ ?_) (max_le ?_ ?_)
   · refine le_of_sq_le_sq ?_ (by positivity)
-    rw [mul_pow, norm_sq_flat, mul_add]
-    refine (norm_sq_mfderiv_stretch hp hpos q v).trans_le (add_le_add ?_ ?_)
+    rw [mul_pow, norm_sq_flat, mul_add, norm_sq_mfderiv_stretch]
+    refine add_le_add ?_ ?_
     · exact le_mul_of_one_le_left (sq_nonneg _) (one_le_pow₀ (le_max_left _ _))
     · exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ hs.le (le_max_right _ _) 2) (sq_nonneg _)
   · simpa using hle (EuclideanSpace.single 0 1)

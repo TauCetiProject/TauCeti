@@ -39,25 +39,35 @@ variable {V W X : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Finit
   {n : ℕ} [Fact (finrank ℝ V = n)] [Fact (finrank ℝ W = n)] [Fact (finrank ℝ X = n)]
   (oV : Orientation ℝ V (Fin n)) (oW : Orientation ℝ W (Fin n)) (oX : Orientation ℝ X (Fin n))
 
+omit [FiniteDimensional ℝ V] [FiniteDimensional ℝ W] [FiniteDimensional ℝ X] in
+/-- A bound `qBA ≤ qB * qA` for distortions of `B ∘ A`, `B` and `A` need only be proved when `J(A)`
+and `J(B)` are positive, if `qBA` vanishes for `B ∘ A = 0` and each of `qA` and `qB` is nonzero for
+a nonzero map and infinite for a nonzero map with nonpositive Jacobian. -/
+private theorem le_mul_of_forall_orientedJacobian_pos {A : V →ₗ[ℝ] W} {B : W →ₗ[ℝ] X}
+    {qBA qB qA : ℝ≥0∞} (hBA : B ∘ₗ A = 0 → qBA = 0) (hA : A ≠ 0 → qA ≠ 0) (hB : B ≠ 0 → qB ≠ 0)
+    (hA' : oV.orientedJacobian oW A ≤ 0 → A ≠ 0 → qA = ⊤)
+    (hB' : oW.orientedJacobian oX B ≤ 0 → B ≠ 0 → qB = ⊤)
+    (h : 0 < oV.orientedJacobian oW A → 0 < oW.orientedJacobian oX B → qBA ≤ qB * qA) :
+    qBA ≤ qB * qA := by
+  by_cases h₀ : B ∘ₗ A = 0
+  · simp [hBA h₀]
+  have hA₀ : A ≠ 0 := by rintro rfl; simp at h₀
+  have hB₀ : B ≠ 0 := by rintro rfl; simp at h₀
+  rcases le_or_gt (oV.orientedJacobian oW A) 0 with hJA | hJA
+  · simp [hA' hJA hA₀, ENNReal.mul_top (hB hB₀)]
+  rcases le_or_gt (oW.orientedJacobian oX B) 0 with hJB | hJB
+  · simp [hB' hJB hB₀, ENNReal.top_mul (hA hA₀)]
+  exact h hJA hJB
+
 /-- `q_S(B ∘ A) ≤ q_O(B) q_S(A)` in positive dimension. -/
 theorem hilbertSchmidtDistortion_comp_le_outerDistortion_mul (hn : 0 < n) (A : V →ₗ[ℝ] W)
     (B : W →ₗ[ℝ] X) :
     oV.hilbertSchmidtDistortion oX (B ∘ₗ A) ≤
       oW.outerDistortion oX B * oV.hilbertSchmidtDistortion oW A := by
-  by_cases hBA : B ∘ₗ A = 0
-  · simp [hBA, oV.hilbertSchmidtDistortion_zero oX hn]
-  have hA : A ≠ 0 := by rintro rfl; simp at hBA
-  have hB : B ≠ 0 := by rintro rfl; simp at hBA
-  have hqA := (oV.hilbertSchmidtDistortion_eq_zero_iff oW hn).not.mpr hA
-  have hqB := oW.outerDistortion_ne_zero oX hB
-  rcases lt_or_ge 0 (oV.orientedJacobian oW A) with hJA | hJA
-  swap
-  · rw [oV.hilbertSchmidtDistortion_of_nonpos oW hJA hA, ENNReal.mul_top hqB]
-    exact le_top
-  rcases lt_or_ge 0 (oW.orientedJacobian oX B) with hJB | hJB
-  swap
-  · rw [oW.outerDistortion_of_nonpos oX hJB hB, ENNReal.top_mul hqA]
-    exact le_top
+  refine oV.le_mul_of_forall_orientedJacobian_pos oW oX
+    (fun h ↦ h ▸ oV.hilbertSchmidtDistortion_zero oX hn)
+    (oV.hilbertSchmidtDistortion_eq_zero_iff oW hn).not.mpr (oW.outerDistortion_ne_zero oX)
+    (oV.hilbertSchmidtDistortion_of_nonpos oW) (oW.outerDistortion_of_nonpos oX) fun hJA hJB ↦ ?_
   have hJ := oV.orientedJacobian_comp oW oX A B
   rw [oV.hilbertSchmidtDistortion_of_pos oX (hJ ▸ mul_pos hJB hJA),
     oW.outerDistortion_of_pos oX hJB, oV.hilbertSchmidtDistortion_of_pos oW hJA,
@@ -72,20 +82,10 @@ theorem hilbertSchmidtDistortion_comp_le_mul_outerDistortion (hn : 0 < n) (A : V
     (B : W →ₗ[ℝ] X) :
     oV.hilbertSchmidtDistortion oX (B ∘ₗ A) ≤
       oW.hilbertSchmidtDistortion oX B * oV.outerDistortion oW A := by
-  by_cases hBA : B ∘ₗ A = 0
-  · simp [hBA, oV.hilbertSchmidtDistortion_zero oX hn]
-  have hA : A ≠ 0 := by rintro rfl; simp at hBA
-  have hB : B ≠ 0 := by rintro rfl; simp at hBA
-  have hqA := oV.outerDistortion_ne_zero oW hA
-  have hqB := (oW.hilbertSchmidtDistortion_eq_zero_iff oX hn).not.mpr hB
-  rcases lt_or_ge 0 (oV.orientedJacobian oW A) with hJA | hJA
-  swap
-  · rw [oV.outerDistortion_of_nonpos oW hJA hA, ENNReal.mul_top hqB]
-    exact le_top
-  rcases lt_or_ge 0 (oW.orientedJacobian oX B) with hJB | hJB
-  swap
-  · rw [oW.hilbertSchmidtDistortion_of_nonpos oX hJB hB, ENNReal.top_mul hqA]
-    exact le_top
+  refine oV.le_mul_of_forall_orientedJacobian_pos oW oX
+    (fun h ↦ h ▸ oV.hilbertSchmidtDistortion_zero oX hn) (oV.outerDistortion_ne_zero oW)
+    (oW.hilbertSchmidtDistortion_eq_zero_iff oX hn).not.mpr (oV.outerDistortion_of_nonpos oW)
+    (oW.hilbertSchmidtDistortion_of_nonpos oX) fun hJA hJB ↦ ?_
   have hJ := oV.orientedJacobian_comp oW oX A B
   have hs := Real.sqrt_natCast_pow_self_pos n
   rw [oV.hilbertSchmidtDistortion_of_pos oX (hJ ▸ mul_pos hJB hJA),

@@ -38,6 +38,8 @@ is enough that `f` is a continuous Sobolev map with a weak differential.
 
 ## Main results
 
+* `TauCeti.Manifold.weakMFDerivDistortion_contMDiff_comp_le`: the bound for the distortion of
+  `g ∘ f` measured by a pointwise quantity of linear maps.
 * `TauCeti.IsKQuasiregularMap.contMDiff_comp`: the composition `g ∘ f` is `K' K`-quasiregular.
 * `TauCeti.Manifold.Orientation.outerDistortion_contMDiff_comp_le`,
   `TauCeti.Manifold.Orientation.innerDistortion_contMDiff_comp_le`,
@@ -85,31 +87,51 @@ variable {E H M F G N F' G' P : Type*}
   {oN : Manifold.Orientation J N (Fin n)} {oP : Manifold.Orientation L P (Fin n)}
   {m : ℕ∞ω} {K K' : ℝ} {f : M → N} {g : N → P}
 
+omit [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [FiniteDimensional ℝ F]
+  [MeasureSpace F] [BorelSpace F] [(volume : Measure F).IsAddHaarMeasure]
+  [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
+  [IsContinuousRiemannianBundle F (fun y : N ↦ TangentSpace J y)]
+  [RiemannianBundle (fun z : P ↦ TangentSpace L z)]
+  [IsContinuousRiemannianBundle F' (fun z : P ↦ TangentSpace L z)] [NeZero n] in
+/-- **Postcomposition for a distortion measured by a pointwise quantity.** Let `q` and `q'` be
+pointwise quantities of linear maps into the tangent spaces of `N` and of `P`, and let `g` be `C¹`.
+If composing with the differentials of `g` multiplies the quantity by at most `C ≥ 1`, then the
+distortion of `g ∘ f` measured by `q'` is at most `C` times that of `f` measured by `q`. -/
+theorem Manifold.weakMFDerivDistortion_contMDiff_comp_le
+    {q : ∀ x, (TangentSpace I x →ₗ[ℝ] TangentSpace J (f x)) → ℝ≥0∞}
+    {q' : ∀ x, (TangentSpace I x →ₗ[ℝ] TangentSpace L (g (f x))) → ℝ≥0∞} {C : ℝ≥0∞} (hC : 1 ≤ C)
+    (hg : ContMDiff J L 1 g)
+    (hq : ∀ (x : M) (A : TangentSpace I x →L[ℝ] TangentSpace J (f x)),
+      q' x ((mfderiv J L g (f x)).comp A).toLinearMap ≤ C * q x A.toLinearMap) :
+    weakMFDerivDistortion I L n (g ∘ f) q' ≤ C * weakMFDerivDistortion I J n f q := by
+  by_cases h : IsSobolevMap I J n f ∧ ∃ Df, HasWeakMFDerivMap I J f Df
+  swap
+  · rw [weakMFDerivDistortion_eq_top h, ENNReal.mul_top (zero_lt_one.trans_le hC).ne']
+    exact le_top
+  obtain ⟨hf, Df, hDf⟩ := h
+  have := FiniteDimensional.completeSpace ℝ F'
+  rw [Function.comp_def]
+  refine (weakMFDerivDistortion_le_iff (hf.contMDiff_comp hg le_rfl)
+    (hDf.contMDiff_comp hf.continuous hg le_rfl)).mpr
+      ⟨one_le_mul hC one_le_weakMFDerivDistortion, ?_⟩
+  filter_upwards [((weakMFDerivDistortion_le_iff (q := q) hf hDf).mp le_rfl).2] with x hx
+  exact (hq x (Df x)).trans (mul_le_mul_right hx C)
+
 namespace Manifold.Orientation
 
 /-- **Submultiplicativity of the outer distortion.** `K_O(g ∘ f) ≤ K_O(g) K_O(f)` for a `C¹` map
 `g` and every map `f`. -/
 theorem outerDistortion_contMDiff_comp_le (hg : ContMDiff J L 1 g) :
     oM.outerDistortion oP (g ∘ f) ≤ oN.outerDistortion oP g * oM.outerDistortion oN f := by
-  by_cases hf : IsQuasiregularMap oM oN f
-  swap
-  · rw [isQuasiregularMap_iff_outerDistortion_lt_top, not_lt_top_iff] at hf
-    rw [hf, ENNReal.mul_top (zero_lt_one.trans_le one_le_outerDistortion).ne']
-    exact le_top
-  obtain ⟨Df, hDf⟩ := hf.exists_hasWeakMFDerivMap
-  have := FiniteDimensional.completeSpace ℝ F'
-  rw [Function.comp_def]
-  refine (outerDistortion_le_iff (hf.isSobolevMap.contMDiff_comp hg le_rfl)
-    (hDf.contMDiff_comp hf.continuous hg le_rfl)).mpr
-      ⟨one_le_mul one_le_outerDistortion one_le_outerDistortion, ?_⟩
-  filter_upwards [((outerDistortion_le_iff hf.isSobolevMap hDf).mp le_rfl).2] with x hx
+  rw [outerDistortion_def (oM := oM) (oN := oP), outerDistortion_def (oM := oM) (oN := oN)]
+  refine weakMFDerivDistortion_contMDiff_comp_le one_le_outerDistortion hg fun x A ↦ ?_
   let := oM.fact_finrank_tangentSpace x
   let := oN.fact_finrank_tangentSpace (f x)
   let := oP.fact_finrank_tangentSpace (g (f x))
   rw [ContinuousLinearMap.toLinearMap_comp]
   exact (_root_.Orientation.outerDistortion_comp_le _ (oN.orientationAt (f x)) _ (NeZero.pos n)
-    (Df x).toLinearMap (mfderiv J L g (f x)).toLinearMap).trans
-      (mul_le_mul' ((hg.outerDistortion_le_iff.mp le_rfl).2 (f x)) hx)
+    A.toLinearMap (mfderiv J L g (f x)).toLinearMap).trans
+      (mul_le_mul_left ((hg.outerDistortion_le_iff.mp le_rfl).2 (f x)) _)
 
 end Manifold.Orientation
 
@@ -185,26 +207,15 @@ theorem maximalDistortion_contMDiff_comp_le (hg : ContMDiff J L 1 g) :
 theorem hilbertSchmidtDistortion_contMDiff_comp_le (hg : ContMDiff J L 1 g) :
     oM.hilbertSchmidtDistortion oP (g ∘ f) ≤
       oN.outerDistortion oP g * oM.hilbertSchmidtDistortion oN f := by
-  by_cases hf : IsQuasiregularMap oM oN f
-  swap
-  · rw [isQuasiregularMap_iff_hilbertSchmidtDistortion_lt_top, not_lt_top_iff] at hf
-    rw [hf, ENNReal.mul_top (zero_lt_one.trans_le one_le_outerDistortion).ne']
-    exact le_top
-  obtain ⟨Df, hDf⟩ := hf.exists_hasWeakMFDerivMap
-  have := FiniteDimensional.completeSpace ℝ F'
-  rw [Function.comp_def]
-  refine (hilbertSchmidtDistortion_le_iff (hf.isSobolevMap.contMDiff_comp hg le_rfl)
-    (hDf.contMDiff_comp hf.continuous hg le_rfl)).mpr
-      ⟨one_le_mul one_le_outerDistortion one_le_hilbertSchmidtDistortion, ?_⟩
-  filter_upwards [((hilbertSchmidtDistortion_le_iff hf.isSobolevMap hDf).mp le_rfl).2] with x hx
+  rw [hilbertSchmidtDistortion_def, hilbertSchmidtDistortion_def]
+  refine weakMFDerivDistortion_contMDiff_comp_le one_le_outerDistortion hg fun x A ↦ ?_
   let := oM.fact_finrank_tangentSpace x
   let := oN.fact_finrank_tangentSpace (f x)
   let := oP.fact_finrank_tangentSpace (g (f x))
   rw [ContinuousLinearMap.toLinearMap_comp]
   exact (_root_.Orientation.hilbertSchmidtDistortion_comp_le_outerDistortion_mul _
-    (oN.orientationAt (f x)) _ (NeZero.pos n) (Df x).toLinearMap
-      (mfderiv J L g (f x)).toLinearMap).trans
-        (mul_le_mul' ((hg.outerDistortion_le_iff.mp le_rfl).2 (f x)) hx)
+    (oN.orientationAt (f x)) _ (NeZero.pos n) A.toLinearMap (mfderiv J L g (f x)).toLinearMap).trans
+      (mul_le_mul_left ((hg.outerDistortion_le_iff.mp le_rfl).2 (f x)) _)
 
 /-! ### Local diffeomorphisms of outer distortion one -/
 
