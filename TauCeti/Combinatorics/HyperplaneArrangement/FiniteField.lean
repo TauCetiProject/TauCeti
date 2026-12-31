@@ -13,21 +13,21 @@ import Mathlib.Combinatorics.Enumerative.InclusionExclusion
 /-!
 # Arrangements over a finite field
 
-Let \`K\` be a finite field with \`q\` elements and \`A\` a hyperplane arrangement in \`d → K\`. A nonempty
-flat of \`A\` is a coset of its direction, so it has \`q ^ dim\` points. Inclusion–exclusion over the
+Let `K` be a finite field with `q` elements and `A` a hyperplane arrangement in `d → K`. A nonempty
+flat of `A` is a coset of its direction, so it has `q ^ dim` points. Inclusion–exclusion over the
 hyperplanes therefore counts the points of the complement by the same alternating sum as Whitney's
-formula, and that count is the value \`χ_A(q)\`. Equivalently, \`χ_A(q)\` is \`q ^ |d|\` minus the number
+formula, and that count is the value `χ_A(q)`. Equivalently, `χ_A(q)` is `q ^ |d|` minus the number
 of points that lie on at least one hyperplane.
 
 ## Main results
 
-* \`TauCeti.Arrangement.card_flat_of_nonempty\`: a nonempty flat has \`q ^ dim\` points.
-* \`TauCeti.Arrangement.card_complement_eq_sum\`: inclusion–exclusion for the complement.
-* \`TauCeti.Arrangement.card_complement_eq_eval_charPoly\`: the number of points on no hyperplane
-  is \`χ_A(q)\`.
-* \`TauCeti.Arrangement.card_complement_eq_card_pow_sub_ncard_compl\` and
-  \`TauCeti.Arrangement.eval_charPoly_eq_card_pow_sub_ncard_compl\`: the number of points on no
-  hyperplane, and hence \`χ_A(q)\`, is \`q ^ |d|\` minus the number of points on some hyperplane.
+* `TauCeti.Arrangement.card_flat_of_nonempty`: a nonempty flat has `q ^ dim` points.
+* `TauCeti.Arrangement.card_complement_eq_sum`: inclusion–exclusion for the complement.
+* `TauCeti.Arrangement.card_complement_eq_eval_charPoly`: the number of points on no hyperplane
+  is `χ_A(q)`.
+* `TauCeti.Arrangement.card_complement_eq_card_pow_sub_ncard_compl` and
+  `TauCeti.Arrangement.eval_charPoly_eq_card_pow_sub_ncard_compl`: the number of points on no
+  hyperplane, and hence `χ_A(q)`, is `q ^ |d|` minus the number of points on some hyperplane.
 
 ## References
 
@@ -55,16 +55,16 @@ private theorem toFinset_complement [Fintype K] [Fintype ι] :
   simp [mem_complement, mem_hyperplane, mem_inf]
 
 open Classical in
-/-- The intersection of the hyperplanes indexed by \`B\`, as a finset, is the flat of \`B\`. -/
+/-- The intersection of the hyperplanes indexed by `B`, as a finset, is the flat of `B`. -/
 private theorem inf_toFinset_hyperplane [Fintype K] (B : Finset ι) :
     B.inf (fun i ↦ (A.hyperplane i).toFinset) = (A.flat B).toFinset := by
   ext x
   simp [mem_flat, mem_hyperplane, mem_inf]
 
-/-- **Inclusion–exclusion for the complement.** Over a finite semiring \`K\`, for an arrangement
-\`A\` with finitely many hyperplanes, indexed by \`ι\`, the number of points on no hyperplane is the
-alternating sum over all sets \`B\` of indices of the numbers of points of the flat \`A.flat B\`, the
-intersection of the hyperplanes indexed by \`B\`. -/
+/-- **Inclusion–exclusion for the complement.** Over a finite semiring `K`, for an arrangement
+`A` with finitely many hyperplanes, indexed by `ι`, the number of points on no hyperplane is the
+alternating sum over all sets `B` of indices of the numbers of points of the flat `A.flat B`, the
+intersection of the hyperplanes indexed by `B`. -/
 theorem card_complement_eq_sum [Fintype ι] :
     (Nat.card A.complement : ℤ) =
       ∑ B ∈ (univ : Finset (Finset ι)), (-1 : ℤ) ^ #B * Nat.card (A.flat B) := by
@@ -76,8 +76,8 @@ theorem card_complement_eq_sum [Fintype ι] :
   refine sum_congr rfl fun B _ ↦ ?_
   rw [inf_toFinset_hyperplane, ← hcard]
 
-/-- Over a finite semiring \`K\`, the number of points of \`d → K\` on no hyperplane of \`A\` is
-\`|K| ^ |d|\`, the number of all points, minus the number of points of \`A.complementᶜ\` on at least
+/-- Over a finite semiring `K`, the number of points of `d → K` on no hyperplane of `A` is
+`|K| ^ |d|`, the number of all points, minus the number of points of `A.complementᶜ` on at least
 one hyperplane. -/
 theorem card_complement_eq_card_pow_sub_ncard_compl :
     Nat.card A.complement =
@@ -105,9 +105,9 @@ theorem card_flat_of_nonempty {B : Finset ι} (hB : (A.flat B).Nonempty) :
 
 variable [Finite K] [Finite ι]
 
-/-- **The finite field method, point count.** If \`K\` is a finite field with \`q\` elements and \`A\`
-is an arrangement in \`d → K\` with finitely many hyperplanes, the number of points of \`d → K\` that
-lie on no hyperplane of \`A\` is the value at \`q\` of the characteristic polynomial \`χ_A\`. -/
+/-- **The finite field method, point count.** If `K` is a finite field with `q` elements and `A`
+is an arrangement in `d → K` with finitely many hyperplanes, the number of points of `d → K` that
+lie on no hyperplane of `A` is the value at `q` of the characteristic polynomial `χ_A`. -/
 theorem card_complement_eq_eval_charPoly :
     (Nat.card A.complement : ℤ) = A.charPoly.eval (Nat.card K : ℤ) := by
   classical
@@ -126,9 +126,9 @@ theorem card_complement_eq_eval_charPoly :
     rw [Set.not_nonempty_iff_eq_empty.1 hnot, Nat.card_coe_set_eq, Set.ncard_empty,
       Nat.cast_zero, mul_zero]
 
-/-- If \`K\` is a finite field with \`q\` elements and \`A\` is an arrangement in \`d → K\` with finitely
-many hyperplanes, then \`χ_A(q)\` equals \`q ^ |d|\`, the number of all points of \`d → K\`, minus the
-number of points that lie on at least one hyperplane of \`A\`. -/
+/-- If `K` is a finite field with `q` elements and `A` is an arrangement in `d → K` with finitely
+many hyperplanes, then `χ_A(q)` equals `q ^ |d|`, the number of all points of `d → K`, minus the
+number of points that lie on at least one hyperplane of `A`. -/
 theorem eval_charPoly_eq_card_pow_sub_ncard_compl :
     A.charPoly.eval (Nat.card K : ℤ) =
       (Nat.card K : ℤ) ^ Fintype.card d - A.complementᶜ.ncard := by
