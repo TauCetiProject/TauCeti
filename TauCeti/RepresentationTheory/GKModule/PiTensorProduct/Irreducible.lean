@@ -116,12 +116,11 @@ private theorem algebraMap_intertwiningMap_slotRep_surjective
   let F : (M i).Hom (M i) :=
     { f.toLinearMap with
       map_lie' := fun {Y v} ↦ by simpa using hf (hlie Y) v
-      map_ρ := fun h v ↦ hf (hρ h) v }
+      map_ρ := fun h v ↦ by simpa using hf (hρ h) v }
   obtain ⟨c, hc⟩ := hEnd F
   refine ⟨c, ?_⟩
   ext v
-  rw [Algebra.algebraMap_eq_smul_one]
-  exact (hc v).symm
+  simpa [Algebra.algebraMap_eq_smul_one, F] using (hc v).symm
 
 variable [Fintype ι]
 

@@ -78,23 +78,24 @@ theorem exists_hom_bijective_of_tensor_hom_ne_zero (hc : Surjective p.compact)
     exact hΦ (Hom.piTensorProduct_ext fun v ↦ by rw [h, zero_apply])
   obtain ⟨φ, hφ⟩ := exists_contractExcept_ne_zero hv j
   let T := Φ.toLieModuleHom.toLinearMap
+  have hT (x : ⨂[k] i, V i) : T x = Φ x := by
+    rw [LieModuleHom.coe_toLinearMap, Hom.coe_toLieModuleHom]
+  have hlie (Y : 𝔤 j) (w : V j) : factorMap T v φ j ⁅Y, w⁆ = ⁅Y, factorMap T v φ j w⁆ := by
+    obtain ⟨X, hX⟩ := hl (Pi.single j Y)
+    rw [← LieModule.toEnd_apply_apply k, ← LieModule.toEnd_apply_apply k]
+    refine factorMap_apply_comm (fun x ↦ ?_) v φ w
+    rw [← p.lie_of_lie_eq_single hX, ← p.lie_of_lie_eq_single hX, hT, hT, Φ.map_lie]
+  have hρ (h : G j) (w : V j) :
+      factorMap T v φ j ((M j).ρ h w) = (N j).ρ h (factorMap T v φ j w) := by
+    obtain ⟨g, hg⟩ := hc (Pi.mulSingle j h)
+    refine factorMap_apply_comm (fun x ↦ ?_) v φ w
+    rw [← p.tensor_ρ_of_compact_eq_mulSingle M hg, ← p.tensor_ρ_of_compact_eq_mulSingle N hg,
+      hT, hT, Φ.map_ρ_apply]
   let f : (M j).Hom (N j) :=
     { factorMap T v φ j with
-      map_lie' := fun {Y w} ↦ by
-        obtain ⟨X, hX⟩ := hl (Pi.single j Y)
-        refine factorMap_apply_apply (f := LieModule.toEnd k (𝔤 j) (V j) Y)
-          (g := LieModule.toEnd k (𝔤 j) (W j) Y) (fun x ↦ ?_) v φ w
-        rw [← p.lie_of_lie_eq_single hX, ← p.lie_of_lie_eq_single hX]
-        exact Φ.map_lie X x
-      map_ρ := fun h w ↦ by
-        obtain ⟨g, hg⟩ := hc (Pi.mulSingle j h)
-        refine factorMap_apply_apply (f := (M j).ρ h) (g := (N j).ρ h) (fun x ↦ ?_) v φ w
-        rw [← p.tensor_ρ_of_compact_eq_mulSingle M hg, ← p.tensor_ρ_of_compact_eq_mulSingle N hg]
-        exact Φ.map_ρ g x }
-  have hf : f (v j) ≠ 0 := by
-    have : f (v j) = contractExcept φ j (Φ (PiTensorProduct.tprod k (update v j (v j)))) :=
-      factorMap_apply T v φ j (v j)
-    rwa [this, update_eq_self]
+      map_lie' := fun {Y w} ↦ hlie Y w
+      map_ρ := fun h w ↦ by simpa using hρ h w }
+  have hf : f (v j) ≠ 0 := by simpa [f, hT] using hφ
   exact ⟨f, hM.injective_of_ne_zero f hf, hN.surjective_of_ne_zero f hf⟩
 
 /-- **Uniqueness of the factorization of an irreducible module.** If an irreducible module is

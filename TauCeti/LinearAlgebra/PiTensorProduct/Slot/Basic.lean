@@ -20,8 +20,9 @@ tensor product `⨂ i, V i` in the slot `j`, as
 `PiTensorProduct.map (Function.update (fun _ ↦ LinearMap.id) j f)`. This file collects facts about
 this action. The stability result and the contractions need a finite index type.
 
-* The endomorphisms of `V i` which preserve a set of tensors when they act in the slot `i` form a
-  submonoid (`TauCeti.PiTensorProduct.slotStabilizer`).
+* The families of endomorphisms whose tensor map preserves a set of tensors form a submonoid
+  (`TauCeti.PiTensorProduct.mapStabilizer`), and so do the endomorphisms of `V i` which preserve it
+  when they act in the slot `i` (`TauCeti.PiTensorProduct.slotStabilizer`).
 * A set of tensors which is stable under `f i` acting in the slot `i`, for every `i`, is stable
   under the tensor map of the family `f`
   (`TauCeti.PiTensorProduct.mapsTo_map_of_mapsTo_map_update`).
@@ -46,41 +47,41 @@ namespace TauCeti.PiTensorProduct
 
 open Function Module _root_.PiTensorProduct
 
-variable {ι R : Type*} [DecidableEq ι] [CommSemiring R] {V : ι → Type*}
+variable {ι R : Type*} [CommSemiring R] {V : ι → Type*}
   [∀ i, AddCommMonoid (V i)] [∀ i, Module R (V i)]
 
+/-- The families of endomorphisms of the `V i` whose tensor map preserves a set `P` of tensors. -/
+def mapStabilizer (P : Set (⨂[R] i, V i)) : Submonoid (∀ i, Module.End R (V i)) where
+  carrier := {f | Set.MapsTo (map f) P P}
+  one_mem' x hx := by simpa [Pi.one_def, PiTensorProduct.map_one] using hx
+  mul_mem' {f g} hf hg x hx := by simpa [Pi.mul_def, PiTensorProduct.map_mul] using hf (hg hx)
+
+/-- A family of endomorphisms is in the stabilizer exactly when its tensor map preserves `P`. -/
+@[simp]
+theorem mem_mapStabilizer {P : Set (⨂[R] i, V i)} {f : ∀ i, Module.End R (V i)} :
+    f ∈ mapStabilizer P ↔ Set.MapsTo (map f) P P :=
+  Iff.rfl
+
+variable [DecidableEq ι]
+
 /-- The endomorphisms of `V i` which preserve a set `P` of tensors when they act in the slot `i`. -/
-def slotStabilizer (P : Set (⨂[R] i, V i)) (i : ι) : Submonoid (Module.End R (V i)) where
-  carrier := {f | Set.MapsTo (map (update (fun _ ↦ LinearMap.id) i f)) P P}
-  one_mem' x hx := by simpa [Module.End.one_eq_id, PiTensorProduct.map_id] using hx
-  mul_mem' {f g} hf hg x hx := by
-    have h : update (fun _ ↦ LinearMap.id) i (f * g) = fun j ↦
-        (update (fun _ ↦ LinearMap.id) i f j : V j →ₗ[R] V j) ∘ₗ
-          update (fun _ ↦ LinearMap.id) i g j := by
-      funext j
-      obtain rfl | hj := eq_or_ne j i <;> simp [*, Module.End.mul_eq_comp]
-    rw [h, PiTensorProduct.map_comp]
-    exact hf (hg hx)
+def slotStabilizer (P : Set (⨂[R] i, V i)) (i : ι) : Submonoid (Module.End R (V i)) :=
+  (mapStabilizer P).comap (MonoidHom.mulSingle (fun i ↦ Module.End R (V i)) i)
 
 /-- An endomorphism is in the stabilizer exactly when its action in the slot `i` preserves `P`. -/
 @[simp]
 theorem mem_slotStabilizer {P : Set (⨂[R] i, V i)} {i : ι} {f : Module.End R (V i)} :
-    f ∈ slotStabilizer P i ↔ Set.MapsTo (map (update (fun _ ↦ LinearMap.id) i f)) P P :=
-  Iff.rfl
+    f ∈ slotStabilizer P i ↔ Set.MapsTo (map (update (fun _ ↦ LinearMap.id) i f)) P P := by
+  simp [slotStabilizer, Pi.mulSingle, Pi.one_def, Module.End.one_eq_id]
 
 /-- A set of tensors which is stable under `f i` acting in the slot `i`, for every `i`, is stable
 under the tensor map of the family `f`. -/
 theorem mapsTo_map_of_mapsTo_map_update [Finite ι] {f : ∀ i, V i →ₗ[R] V i} {P : Set (⨂[R] i, V i)}
     (h : ∀ i, Set.MapsTo (map (update (fun _ ↦ LinearMap.id) i (f i))) P P) :
     Set.MapsTo (map f) P P := by
-  -- The families whose tensor map preserves `P` form a submonoid of `∀ i, End (V i)`.
-  let H : Submonoid (∀ i, End R (V i)) :=
-    { carrier := {f | Set.MapsTo (map f) P P}
-      one_mem' := fun x hx ↦ by simpa [Pi.one_def, PiTensorProduct.map_one] using hx
-      mul_mem' := fun {f g} hf hg x hx ↦ by
-        simpa [Pi.mul_def, PiTensorProduct.map_mul] using hf (hg hx) }
-  exact Submonoid.pi_mem_of_mulSingle_mem (H := H) f fun i x hx ↦ by
-    simpa [Pi.mulSingle, Pi.one_def, Module.End.one_eq_id] using h i hx
+  refine mem_mapStabilizer.1 (Submonoid.pi_mem_of_mulSingle_mem f fun i ↦ ?_)
+  have := mem_slotStabilizer.2 (h i)
+  rwa [slotStabilizer, Submonoid.mem_comap, MonoidHom.mulSingle_apply] at this
 
 /-- The action of an endomorphism in the slot `j` on a given tensor depends only on its values at
 finitely many vectors. -/
@@ -256,7 +257,7 @@ theorem factorMap_apply (T : (⨂[R] i, V i) →ₗ[R] ⨂[R] i, W i) (v : ∀ i
 
 /-- If `T` intertwines `f` and `g` acting in the slot `j`, then the induced map of the factors
 intertwines `f` and `g`. -/
-theorem factorMap_apply_apply {T : (⨂[R] i, V i) →ₗ[R] ⨂[R] i, W i} {j : ι}
+theorem factorMap_apply_comm {T : (⨂[R] i, V i) →ₗ[R] ⨂[R] i, W i} {j : ι}
     {f : V j →ₗ[R] V j} {g : W j →ₗ[R] W j}
     (h : ∀ x, T (map (update (fun _ ↦ LinearMap.id) j f) x) =
       map (update (fun _ ↦ LinearMap.id) j g) (T x))
