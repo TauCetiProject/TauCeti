@@ -284,7 +284,7 @@ theorem mem_normGroup_fixedField_iff (H : Subgroup Gal(M/K)) {u : Kˣ} {σ : Gal
   rw [← localArtinMap_eq_zero_iff K _ (ι.comp (IntermediateField.fixedField H).val),
     artinMap_restrict K _ _ u τ hτ, ← AlgHom.restrictNormalHom_restrictNormalHom, ← hστ,
     IntermediateField.restrictNormalHom_val, ofMul_eq_zero,
-    abelianization_of_restrictNormalHom_fixedField_eq_one_iff]
+    Subgroup.abelianization_of_restrictNormalHom_fixedField_eq_one_iff]
 
 /-- **The absolute local Artin map has dense image**: it reaches every finite quotient of
 `G_K^ab`, because every finite local Artin map is surjective. -/
