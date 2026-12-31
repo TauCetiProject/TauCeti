@@ -11,6 +11,8 @@ public import TauCeti.Algebra.Lie.UniversalEnveloping.Induced.Complement
 import TauCeti.Algebra.Lie.Cohomology.StandardComplex.Exact
 import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Basis
 import TauCeti.Algebra.Lie.Quotient
+import TauCeti.Algebra.Module.Projective.Complement
+import TauCeti.LinearAlgebra.Exact
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.LinearAlgebra.FreeModule.LinearOrder
 
@@ -55,6 +57,8 @@ in `TauCeti.Algebra.Lie.Cohomology.Relative.StandardComplex.Tensor`.
   differential of the standard complex of `N` to the differential of the relative standard complex.
 * `TauCeti.LieAlgebra.relativeStandardComplex.exact_d`: the differentials of the relative standard
   complex are exact.
+* `TauCeti.LieAlgebra.relativeStandardComplex.isComplemented_range_d`: their images are direct
+  summands over `R`, so the augmented complex splits over `R`.
 * `TauCeti.LieAlgebra.relativeStandardComplex_exactAt`: **the relative standard complex is exact
   in positive degrees**.
 
@@ -182,6 +186,25 @@ theorem exact_d (hNH : IsCompl N.toSubmodule H.toSubmodule) (k : ℕ) :
     (g₁₂ := (d R H (k + 1)).restrictScalars R) (g₂₃ := (d R H k).restrictScalars R)
     (LinearMap.ext fun t ↦ (equivOfIsCompl_d hNH (k + 1) t).symm)
     (LinearMap.ext fun t ↦ (equivOfIsCompl_d hNH k t).symm)).2 (standardComplex.exact_d k)
+
+/-- **The relative standard complex splits over `R`.** The image of each differential of the
+relative standard complex is a direct summand of the `R`-module it lies in, when `H` has a
+complement in `L` which is a Lie subalgebra, both free as `R`-modules: the augmented complex is an
+exact complex of free modules resolving `R`. -/
+theorem isComplemented_range_d (hNH : IsCompl N.toSubmodule H.toSubmodule) (k : ℕ) :
+    IsComplemented (LinearMap.range ((d R H k).restrictScalars R)) := by
+  induction k with
+  | zero =>
+    -- The image of `d 0` is the kernel of the augmentation, a surjection onto `R`.
+    rw [(exact_d_zero_ε R H).linearMap_ker_eq.symm]
+    exact LinearMap.isComplemented_ker_of_surjective _ (ε_surjective R H)
+  | succ k ih =>
+    -- The image of `d (k + 1)` is the kernel of `d k` onto its image, a summand of a free module.
+    have := free_of_isCompl H hNH k
+    have := Module.Projective.of_isCompl ih.choose_spec
+    rw [((exact_d hNH k).rangeRestrict (f := (d R H (k + 1)).restrictScalars R)
+      (g := (d R H k).restrictScalars R)).linearMap_ker_eq.symm]
+    exact LinearMap.isComplemented_ker_of_surjective _ (LinearMap.surjective_rangeRestrict _)
 
 end relativeStandardComplex
 

@@ -8,8 +8,6 @@ module
 public import Mathlib.Algebra.Lie.TensorProduct
 public import TauCeti.Algebra.Lie.Cohomology.Relative.StandardComplex.Basic
 import TauCeti.Algebra.Lie.Cohomology.Relative.StandardComplex.Exact
-import TauCeti.Algebra.Module.Projective.Complement
-import TauCeti.LinearAlgebra.Exact
 import TauCeti.LinearAlgebra.TensorProduct.TensorKer
 
 /-!
@@ -173,24 +171,6 @@ theorem exact_tensorD_zero_tensorε : Function.Exact (tensorD H V 0) (tensorε H
 section Free
 
 variable {N : LieSubalgebra R L} [Module.Free R N] [Module.Free R H]
-
-/-- The image of each differential of the relative standard complex is a direct summand of the
-`R`-module it lies in, when `H` has a complement in `L` which is a Lie subalgebra, both free as
-`R`-modules: the augmented complex is an exact complex of free modules resolving `R`. -/
-private theorem isComplemented_range_d (hNH : IsCompl N.toSubmodule H.toSubmodule) (k : ℕ) :
-    IsComplemented (LinearMap.range ((d R H k).restrictScalars R)) := by
-  induction k with
-  | zero =>
-    -- The image of `d 0` is the kernel of the augmentation, a surjection onto `R`.
-    rw [(exact_d_zero_ε R H).linearMap_ker_eq.symm]
-    exact LinearMap.isComplemented_ker_of_surjective _ (ε_surjective R H)
-  | succ k ih =>
-    -- The image of `d (k + 1)` is the kernel of `d k` onto its image, a summand of a free module.
-    have := free_of_isCompl H hNH k
-    have := Module.Projective.of_isCompl ih.choose_spec
-    rw [((exact_d hNH k).rangeRestrict (f := (d R H (k + 1)).restrictScalars R)
-      (g := (d R H k).restrictScalars R)).linearMap_ker_eq.symm]
-    exact LinearMap.isComplemented_ker_of_surjective _ (LinearMap.surjective_rangeRestrict _)
 
 variable (V) in
 /-- **The relative standard complex tensored with a Lie module is exact in positive degrees**, when

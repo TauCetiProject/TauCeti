@@ -40,9 +40,8 @@ For a module `M` itself, take the submodule `⊤` of `M`. The factors need not b
   ends are together the factors of a filtration of the middle term.
 * `Submodule.HasFiltrationFactors.prod` and `Submodule.HasFiltrationFactors.pi`: filtrations of the
   summands give a filtration of the finite direct sum with the combined factors.
-* `Submodule.smul_eq_zero_of_mem_mul_of_subquotient_equiv` and
-  `Submodule.HasFiltrationFactors.smul_eq_zero_of_mem_prod`: products of ideals killing the factors
-  kill the filtered module, for one step and for the whole filtration.
+* `Submodule.HasFiltrationFactors.smul_eq_zero_of_mem_prod`: the product of ideals killing the
+  factors kills the filtered module.
 -/
 
 public section
@@ -206,32 +205,9 @@ theorem hasFiltrationFactors_iff_exists_chain :
       rw [← Fin.snoc_init_self μ, hsnoc]
       exact h.step hle e
 
-section AnnihilatorEquiv
-
-variable {S : Type*} [Semiring S] [SMul S A] [Module S M] [IsScalarTower S A M]
-  {W : Type*} [AddCommGroup W] [Module A W] [Module S W] [IsScalarTower S A W]
-  {P Q : Submodule A M}
-
-/-- If `Q / P ≃ W`, then a scalar killing `W` maps `Q` into `P`. -/
-theorem smul_mem_of_subquotient_equiv (e : Q.Subquotient P ≃ₗ[A] W) {a : S}
-    (ha : a ∈ Module.annihilator S W) {x : M} (hx : x ∈ Q) : a • x ∈ P := by
-  rw [← (e.restrictScalars S).annihilator_eq, annihilator_subquotient, mem_colon] at ha
-  exact ha x hx
-
-/-- If `Q / P ≃ W`, the ideal `J` kills `P` and the ideal `I` kills `W`, then `J * I` kills `Q`. -/
-theorem smul_eq_zero_of_mem_mul_of_subquotient_equiv (e : Q.Subquotient P ≃ₗ[A] W) {I J : Ideal S}
-    (hJ : ∀ a ∈ J, ∀ x ∈ P, a • x = 0) (hI : I ≤ Module.annihilator S W) {a : S} (ha : a ∈ J * I)
-    {x : M} (hx : x ∈ Q) : a • x = 0 := by
-  induction ha using Submodule.smul_induction_on' with
-  | smul a ha b hb =>
-    rw [smul_eq_mul, mul_smul, hJ a ha _ (smul_mem_of_subquotient_equiv e (hI hb) hx)]
-  | add a _ b _ ha hb => rw [add_smul, ha, hb, add_zero]
-
-end AnnihilatorEquiv
-
 section Annihilator
 
-variable {Z : Type*} [CommRing Z] [SMul Z A] [Module Z M] [IsScalarTower Z A M]
+variable {Z : Type*} [CommSemiring Z] [SMul Z A] [Module Z M] [IsScalarTower Z A M]
   [∀ i, Module Z (V i)] [∀ i, IsScalarTower Z A (V i)]
 
 /-- **A module with a finite filtration is killed by the product of annihilators of its
