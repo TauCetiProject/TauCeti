@@ -8,13 +8,13 @@ module
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 public import TauCeti.Geometry.Manifold.Sobolev.WeakDifferential
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
-import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import TauCeti.Geometry.Manifold.ExtChartAt.ExtendCoordChange
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.Measure.Atlas
 import TauCeti.Geometry.Manifold.Sobolev.WeakDifferential.Atlas
 import TauCeti.MeasureTheory.Function.Jacobian
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
+import TauCeti.MeasureTheory.Function.LpSeminorm.LimitAdd
 
 /-!
 # Local `Lᵖ` convergence of differentials
@@ -46,8 +46,15 @@ compact set is covered by finitely many of the neighbourhoods.
 * `TauCeti.tendstoLpLocMFDeriv_modelWithCornersSelf_iff`: the meaning on a normed space.
 * `TauCeti.chartWeakMFDeriv_mvfderiv`: the chart expression of the differential of a function is the
   derivative of its representative.
+* `TauCeti.chartWeakMFDeriv_smul_add_smulRight`: the product rule for chart expressions.
 * `TauCeti.TendstoLpLocMFDeriv.tendsto_eLpNorm_fderiv_sub`: convergence of the differentials of
   differentiable functions, read as convergence of the derivatives of their representatives.
+
+## References
+
+* A. Convent, J. Van Schaftingen, *Intrinsic colocal weak derivatives and Sobolev spaces between
+  manifolds*, Ann. Sc. Norm. Super. Pisa Cl. Sci. (5) 16 (2016), §1.1 (weak derivatives of
+  functions on a manifold, defined in charts).
 -/
 
 public section
@@ -56,18 +63,6 @@ open Filter Function MeasureTheory Metric Set TopologicalSpace
 open scoped ENNReal Manifold Topology
 
 namespace TauCeti
-
-/-- In `Lᵖ`, sums of families converging to zero converge to zero, for every exponent `p`. -/
-private theorem tendsto_eLpNorm_add_zero {α G ι : Type*} [MeasurableSpace α]
-    [NormedAddCommGroup G] {μ : Measure α} {p : ℝ≥0∞} {l : Filter ι} {f g : ι → α → G}
-    (hf : Tendsto (fun i ↦ eLpNorm (f i) p μ) l (𝓝 0))
-    (hg : Tendsto (fun i ↦ eLpNorm (g i) p μ) l (𝓝 0)) :
-    Tendsto (fun i ↦ eLpNorm (f i + g i) p μ) l (𝓝 0) := by
-  have hlim := ENNReal.Tendsto.const_mul (a := ENNReal.LpAddConst p) (hf.add hg)
-    (.inr (ENNReal.LpAddConst_lt_top p).ne)
-  rw [add_zero, mul_zero] at hlim
-  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun _ ↦ zero_le)
-    fun i ↦ eLpNorm_add_le' p
 
 variable {E H M F ι : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasureSpace E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
@@ -156,6 +151,13 @@ theorem TendstoLpLocMFDeriv.finsetSum {κ : Type*} {s : Finset κ}
     exact (h a (Finset.mem_insert_self a t)).add
       (ih fun k hk ↦ h k (Finset.mem_insert_of_mem hk))
 
+omit [MeasureSpace E] in
+/-- The chart expression of a field vanishes at the points where the field does. -/
+theorem chartWeakMFDeriv_eq_zero {y : E} (h : D₀ ((e.extend I).symm y) = 0) :
+    chartWeakMFDeriv I e D₀ y = 0 := by
+  rw [chartWeakMFDeriv_apply, h]
+  exact ContinuousLinearMap.zero_comp _
+
 variable [I.Boundaryless]
 
 omit [MeasureSpace E] in
@@ -185,6 +187,19 @@ theorem chartWeakMFDeriv_mvfderiv (he : e ∈ IsManifold.maximalAtlas I 1 M) {u 
   have h := mfderiv_comp y hu hsymm
   rw [mfderiv_eq_fderiv] at h
   exact (chartWeakMFDeriv_apply e y).trans h.symm
+
+omit [MeasureSpace E] in
+/-- **Product rule for chart expressions.** The chart expression of `ρ • D₀ + dρ ⊗ u` is
+`ρ • D₀ + D(ρ) ⊗ u`, with `ρ`, `u` and `D₀` read in the chart. -/
+theorem chartWeakMFDeriv_smul_add_smulRight (he : e ∈ IsManifold.maximalAtlas I 1 M) {ρ : M → ℝ}
+    {u : M → F} {y : E} (hy : y ∈ (e.extend I).target)
+    (hρ : MDifferentiableAt I 𝓘(ℝ, ℝ) ρ ((e.extend I).symm y)) :
+    chartWeakMFDeriv I e (fun x ↦ ρ x • D₀ x + (mvfderiv I ρ x).smulRight (u x)) y =
+      (ρ ∘ (e.extend I).symm) y • chartWeakMFDeriv I e D₀ y +
+        (fderiv ℝ (ρ ∘ (e.extend I).symm) y).smulRight ((u ∘ (e.extend I).symm) y) := by
+  rw [← chartWeakMFDeriv_mvfderiv he hy hρ]
+  simp only [chartWeakMFDeriv_apply]
+  exact ContinuousLinearMap.add_comp ..
 
 variable [FiniteDimensional ℝ E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
 
