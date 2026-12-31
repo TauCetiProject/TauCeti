@@ -12,8 +12,9 @@ import TauCeti.Analysis.Calculus.ContDiff.Convolution
 import TauCeti.Analysis.Sobolev.PartiallyPeriodic.Restrict
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Invariant
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Discrete
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.InnerRegular
 import TauCeti.MeasureTheory.Integral.Bochner.Lp
-import TauCeti.MeasureTheory.Integral.Bochner.Orbit
+import TauCeti.RepresentationTheory.Continuous.Integrated.Basic
 
 /-!
 # Friedrichs mollifiers on partially periodic Sobolev spaces
@@ -38,35 +39,55 @@ namespace TauCeti.PartiallyPeriodicSobolev
 variable {n k l : ℕ} {Λ : AddSubgroup (EuclideanSpace ℝ (Fin n))} [DiscreteTopology Λ]
   {φ : EuclideanSpace ℝ (Fin n) → ℝ} {ε : ℝ}
 
+/-- The additive translation action with its parameter rescaled by `-ε`. -/
+private noncomputable def scaledTranslation (ε : ℝ) :
+    ContRepresentation ℝ (Multiplicative (EuclideanSpace ℝ (Fin n))) (sobolevSpace Λ k) :=
+  .ofMonoidHom
+    { toFun := fun z ↦ (translate (-(ε • z.toAdd))).toContinuousLinearEquiv.toContinuousLinearMap
+      map_one' := ContinuousLinearMap.ext fun x ↦ by
+        simpa only [toAdd_one, smul_zero, neg_zero, ContinuousLinearEquiv.coe_coe,
+          LinearIsometryEquiv.coe_toContinuousLinearEquiv, one_apply_eq_self] using translate_zero x
+      map_mul' := fun a b ↦ ContinuousLinearMap.ext fun x ↦ by
+        simpa only [toAdd_mul, smul_add, neg_add, mul_apply_eq_comp, ContinuousLinearMap.comp_apply,
+          ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv] using
+          translate_add (-(ε • a.toAdd)) (-(ε • b.toAdd)) x }
+
+private theorem continuous_scaledTranslation (ε : ℝ) (x : sobolevSpace Λ k) :
+    Continuous fun z : EuclideanSpace ℝ (Fin n) ↦ scaledTranslation ε (.ofAdd z) x :=
+  (continuous_translate x).comp (by fun_prop)
+
+private theorem isUnitary_scaledTranslation (ε : ℝ) :
+    (scaledTranslation (Λ := Λ) (k := k) ε).IsUnitary :=
+  (ContRepresentation.isUnitary_iff_norm_map _).2 fun _ x ↦ LinearIsometryEquiv.norm_map _ x
+
 /-- The weighted translates in the Bochner formula for mollification are integrable. -/
 theorem integrable_smul_translate (hφ : Integrable φ) (ε : ℝ) (x : sobolevSpace Λ k) :
-    Integrable (fun z ↦ φ z • translate (-(ε • z)) x) := by
-  have ht : Continuous fun z : EuclideanSpace ℝ (Fin n) ↦ translate (-(ε • z)) x :=
-    (continuous_translate x).comp (by fun_prop)
-  exact (hφ.norm.mul_const ‖x‖).mono' (hφ.aestronglyMeasurable.smul ht.aestronglyMeasurable)
-    (.of_forall fun z ↦ by
-      rw [norm_smul, LinearIsometryEquiv.norm_map])
+    Integrable (fun z ↦ φ z • translate (-(ε • z)) x) :=
+  hφ.smul_bdd_of_continuous ‖x‖ (continuous_scaledTranslation ε x)
+    (.of_forall fun z ↦ ((isUnitary_scaledTranslation ε).norm_map (.ofAdd z) x).le)
 
 /-- The translation average against `φ` at scale `ε`, acting on the mixed Sobolev space. -/
 noncomputable def mollifier (hφ : Integrable φ) (ε : ℝ) :
     sobolevSpace Λ k →L[ℝ] sobolevSpace Λ k :=
-  orbitIntegralCLM
-    (fun z ↦ φ z • (translate (-(ε • z))).toContinuousLinearEquiv.toContinuousLinearMap)
-    (integrable_smul_translate hφ ε)
+  (scaledTranslation ε).integratedOperatorL1 (continuous_scaledTranslation ε)
+    (isUnitary_scaledTranslation ε).exists_norm_le volume (hφ.toL1 φ)
 
 /-- The mollifier is the Bochner integral of weighted translations. -/
 theorem mollifier_apply (hφ : Integrable φ) (ε : ℝ) (x : sobolevSpace Λ k) :
     mollifier hφ ε x = ∫ z, φ z • translate (-(ε • z)) x :=
-  orbitIntegralCLM_apply _ _ x
+  ContRepresentation.integratedOperatorL1_toL1 hφ x
 
 /-- The operator norm of the mollifier is bounded by the kernel's `L¹` norm. -/
 theorem norm_mollifier_le (hφ : Integrable φ) (ε : ℝ) :
     ‖mollifier (Λ := Λ) (k := k) hφ ε‖ ≤ ∫ z, ‖φ z‖ := by
-  refine norm_orbitIntegralCLM_le _ _ hφ.norm (.of_forall fun z ↦ norm_nonneg (φ z))
-    (fun x ↦ .of_forall fun z ↦ ?_)
-  simp only [smul_apply, ContinuousLinearEquiv.coe_coe,
-    LinearIsometryEquiv.coe_toContinuousLinearEquiv, norm_smul,
-    LinearIsometryEquiv.norm_map, le_rfl]
+  rw [mollifier]
+  calc
+    _ ≤ 1 * ‖hφ.toL1 φ‖ :=
+      (scaledTranslation ε).norm_integratedOperatorL1_le
+        (isUnitary_scaledTranslation ε).norm_le_one _
+    _ = _ := by
+      rw [one_mul, L1.norm_eq_integral_norm]
+      exact integral_congr_ae (hφ.coeFn_toL1.mono fun z hz ↦ congrArg norm hz)
 
 /-- A nonnegative kernel of mass one defines a contraction on `Hᵏ_Λ`. -/
 theorem norm_mollifier_le_one (hφ₀ : 0 ≤ᵐ[volume] φ) (hφ₁ : ∫ z, φ z = 1) (ε : ℝ) :
@@ -150,20 +171,17 @@ theorem translate_mollifier (hφ : Integrable φ) (a : EuclideanSpace ℝ (Fin n
 inner product. -/
 theorem isSymmetric_mollifier (hφ : Integrable φ) (heven : ∀ᵐ z ∂volume, φ (-z) = φ z)
     (ε : ℝ) : (mollifier (Λ := Λ) (k := k) hφ ε).toLinearMap.IsSymmetric := by
-  intro x y
-  simp only [ContinuousLinearMap.coe_coe, mollifier_apply]
-  rw [real_inner_comm y (∫ z, φ z • translate (-(ε • z)) x),
-    ← innerSL_apply_apply, ← (innerSL ℝ y).integral_comp_comm (integrable_smul_translate hφ ε x),
-    ← innerSL_apply_apply, ← (innerSL ℝ x).integral_comp_comm (integrable_smul_translate hφ ε y)]
-  rw [← integral_neg_eq_self (f := fun z ↦ innerSL ℝ y (φ z • translate (-(ε • z)) x))]
-  refine integral_congr_ae (heven.mono fun z hz ↦ ?_)
-  simp only [map_smul, innerSL_apply_apply, hz, smul_neg, neg_neg]
-  rw [real_inner_comm _ y, LinearIsometryEquiv.inner_map_eq_flip, translate_symm]
-
-private theorem mollifier_sub_eq_integral (hφ : Integrable φ) (ε : ℝ) (x : sobolevSpace Λ k) :
-    mollifier hφ ε x - (∫ z, φ z) • x = ∫ z, φ z • (translate (-(ε • z)) x - x) := by
-  simp only [smul_sub, integral_sub (integrable_smul_translate hφ ε x) (hφ.smul_const x),
-    integral_smul_const, mollifier_apply]
+  rw [← ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric, IsSelfAdjoint,
+    ContinuousLinearMap.star_eq_adjoint, mollifier,
+    ContRepresentation.adjoint_integratedOperatorL1 (isUnitary_scaledTranslation ε)]
+  congr 1
+  let neg := Measure.measurePreserving_neg (volume : Measure (EuclideanSpace ℝ (Fin n)))
+  apply Lp.ext
+  filter_upwards [Lp.coeFn_star (Lp.compMeasurePreserving Neg.neg neg (hφ.toL1 φ)),
+    Lp.coeFn_compMeasurePreserving (hφ.toL1 φ) neg,
+    neg.quasiMeasurePreserving.ae (hφ.coeFn_toL1), hφ.coeFn_toL1, heven]
+    with z hstar hcomp hneg hz he
+  rw [hstar, Pi.star_apply, star_trivial, hcomp, Function.comp_apply, hneg, he, hz]
 
 /-- As the scale tends to zero, mollification converges strongly to multiplication by the
 kernel's mass. For a mass-one kernel the limit is the original function. -/
@@ -188,7 +206,9 @@ theorem exists_norm_mollifier_sub_le (hφ : Integrable φ)
         C * |ε| * ‖x‖ := by
   obtain ⟨C, hC, htrans⟩ := exists_norm_translate_sub_le k Λ
   refine ⟨(∫ z, ‖φ z‖ * ‖z‖) * C, by positivity, fun ε x ↦ ?_⟩
-  rw [mollifier_sub_eq_integral hφ]
+  rw [mollifier_apply, ← integral_smul_const,
+    ← integral_sub (integrable_smul_translate hφ ε _) (hφ.smul_const _)]
+  simp_rw [← smul_sub]
   calc
     _ ≤ ∫ z, (‖φ z‖ * ‖z‖) * (C * |ε| * ‖x‖) := by
       refine norm_integral_le_of_norm_le (hmoment.mul_const (C * |ε| * ‖x‖))
