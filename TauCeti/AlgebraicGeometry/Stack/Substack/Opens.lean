@@ -72,6 +72,14 @@ def ofOpens (W : Opens X.toSchPseudofunctor.pointSet) : Substack X :=
   ofLocus (fun _ x ↦ pointSetOfObj x ⁻¹' W) (fun _ _ _ e ↦ by rw [pointSetOfObj_eq_of_iso e])
     (fun _ _ g x ↦ Set.ext fun t ↦ by simp only [Set.mem_preimage, pointSetOfObj_map_obj])
 
+/-- The open substack of `W` is the substack of the pointwise condition given by the inverse images
+of `W`. So the results on `Substack.ofLocus` apply to it. -/
+theorem ofOpens_eq_ofLocus (W : Opens X.toSchPseudofunctor.pointSet) :
+    ofOpens W = ofLocus (fun _ x ↦ pointSetOfObj x ⁻¹' W)
+      (fun _ _ _ e ↦ by rw [pointSetOfObj_eq_of_iso e])
+      (fun _ _ g x ↦ Set.ext fun t ↦ by simp only [Set.mem_preimage, pointSetOfObj_map_obj]) :=
+  (rfl)
+
 /-- An object belongs to the open substack of `W` when its associated map lands in `W`. -/
 @[simp]
 theorem ofOpens_prop_iff {W : Opens X.toSchPseudofunctor.pointSet} {T : Scheme.{u}}

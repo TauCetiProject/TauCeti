@@ -44,6 +44,10 @@ In the namespace `TauCeti.AlgebraicGeometry.vectorBundleStack`:
 ## Main results
 
 * `nonspecialLocus_map`: the nonspecial locus is compatible with pullback along `T' ⟶ T`.
+* `nonspecialSubstack_eq_ofLocus`: the nonspecial substack as a substack given by a pointwise
+  condition.
+* `comap_nonspecialSubstack_eq_ofMono`: its inverse image in a scheme `T` over which a vector bundle
+  is given is the nonspecial locus of this bundle.
 * `isOpen_nonspecialSubstack`: the nonspecial substack is open.
 * `nonspecialSubstack_le_nonspecialSubstack_iff`: inclusions of nonspecial substacks are inclusions
   of the nonspecial loci of all vector bundles.
@@ -61,7 +65,7 @@ open CategoryTheory Limits Opposite MonoidalCategory
 namespace TauCeti.AlgebraicGeometry.vectorBundleStack
 
 open _root_.AlgebraicGeometry
-open CategoryTheory.Pseudofunctor.sigmaOver (Obj Hom lift vert)
+open CategoryTheory.Pseudofunctor.sigmaOver (Obj Hom lift pullId vert_rfl)
 
 universe u
 
@@ -182,6 +186,30 @@ theorem eventually_nonspecialLocus_tensor_objTensorPow_eq_univ [IsProper X.hom] 
   simp only [← LineBundleClass.pullback_mk, LineBundleClass.mk_objTensorPow,
     LineBundleClass.pullback_pow]
 
+/-- Isomorphic objects of `Bun_n(X/B)` over a scheme `T` have the same nonspecial locus. -/
+theorem nonspecialLocus_fiber_congr {T : Scheme.{u}}
+    {x y : (StackInGroupoids.sigmaOver (vectorBundleStack n X)).toSchPseudofunctor.obj
+      (.mk (op T))} (e : x ≅ y) :
+    nonspecialLocus n X V (Obj.fiber x) = nonspecialLocus n X V (Obj.fiber y) := by
+  obtain ⟨a, E⟩ := x
+  obtain ⟨b, F⟩ := y
+  obtain rfl : a = b := Hom.base_eq e.hom
+  -- Now `e` identifies `E` with the pullback of `F` along the identity of `T`.
+  exact nonspecialLocus_congr V (asIso (Hom.fiber e.hom) ≪≫ pullId _ _ (vert_rfl a) F)
+
+/-- The nonspecial locus of the pullback along `g : T' ⟶ T` of an object of `Bun_n(X/B)` over `T` is
+the inverse image of its nonspecial locus. -/
+-- `↓` because `simp` would otherwise first rewrite the pullback of `x`.
+@[simp↓]
+theorem nonspecialLocus_fiber_map [QuasiCompact X.hom] [QuasiSeparated X.hom] {T T' : Scheme.{u}}
+    (g : T' ⟶ T) (x : (StackInGroupoids.sigmaOver (vectorBundleStack n X)).toSchPseudofunctor.obj
+      (.mk (op T))) :
+    nonspecialLocus n X V (Obj.fiber (((StackInGroupoids.sigmaOver
+      (vectorBundleStack n X)).toSchPseudofunctor.map g.op.toLoc).toFunctor.obj x)) =
+        g ⁻¹' nonspecialLocus n X V (Obj.fiber x) :=
+  -- The pullback of `x` along `g` has, by definition, the bundle of `x` pulled back along `g`.
+  nonspecialLocus_map V (lift g (Obj.base x)) (Obj.fiber x)
+
 variable (n X)
 
 /-- The nonspecial substack of `Bun_n(X/B)` with respect to a finite locally free sheaf `V` on `X`:
@@ -189,15 +217,16 @@ its objects over `T` are the vector bundles `E` of rank `n` on `X_T` with `H¹(X
 for every point `t` of `T`. -/
 def nonspecialSubstack [QuasiCompact X.hom] [QuasiSeparated X.hom] :
     Substack (StackInGroupoids.sigmaOver (vectorBundleStack n X)) :=
-  .ofLocus (fun T x ↦ nonspecialLocus n X V (Obj.fiber x))
-    (fun T x y e ↦ by
-      -- `e` identifies the bundle of `x` with that of `y`, pulled back along `𝟙 T : T ⟶ T`, seen as
-      -- a morphism between the structure morphisms of `x` and `y`, which are equal.
-      rw [nonspecialLocus_congr V (asIso (Hom.fiber e.hom)), nonspecialLocus_map,
-        CategoryTheory.Pseudofunctor.sigmaOver.vert_left]
-      rfl)
-    -- The pullback of `x` along `g` has, by definition, the bundle of `x` pulled back along `g`.
-    (fun T T' g x ↦ nonspecialLocus_map V (lift g (Obj.base x)) (Obj.fiber x))
+  .ofLocus (fun _ x ↦ nonspecialLocus n X V (Obj.fiber x))
+    (fun _ _ _ e ↦ nonspecialLocus_fiber_congr V e) (fun _ _ g x ↦ nonspecialLocus_fiber_map V g x)
+
+/-- The nonspecial substack is the substack of the pointwise condition given by the nonspecial
+locus. So the results on `Substack.ofLocus` apply to it. -/
+theorem nonspecialSubstack_eq_ofLocus [QuasiCompact X.hom] [QuasiSeparated X.hom] :
+    nonspecialSubstack n X V = .ofLocus (fun _ x ↦ nonspecialLocus n X V (Obj.fiber x))
+      (fun _ _ _ e ↦ nonspecialLocus_fiber_congr V e)
+      (fun _ _ g x ↦ nonspecialLocus_fiber_map V g x) :=
+  (rfl)
 
 variable {n X V}
 
@@ -242,6 +271,20 @@ theorem nonspecialSubstack_congr [QuasiCompact X.hom] [QuasiSeparated X.hom]
     {W : FiniteLocallyFreeSheaf X.left} (e : V ≅ W) :
     nonspecialSubstack n X V = nonspecialSubstack n X W :=
   Substack.ofLocus_eq_ofLocus_iff.2 fun _ _ ↦ nonspecialLocus_congr_right e _
+
+/-- The inverse image of the nonspecial substack under a morphism `y` from a scheme `T` is the open
+subscheme `W` of `T`, if `W` is the nonspecial locus of the vector bundle on `X_T` which corresponds
+to `y`. This locus is open if `X` is proper, flat and locally of finite presentation over `B`, see
+`isOpen_nonspecialLocus`. -/
+theorem comap_nonspecialSubstack_eq_ofMono [QuasiCompact X.hom] [QuasiSeparated X.hom]
+    {T : Scheme.{u}}
+    (y : (StackInGroupoids.ofScheme T).Hom (StackInGroupoids.sigmaOver (vectorBundleStack n X)))
+    (W : T.Opens) (hW : (W : Set T) = nonspecialLocus n X V (Obj.fiber
+      ((y.app (.mk (op T))).toFunctor.obj
+        ((StackInGroupoids.ofScheme.objEquiv T T).symm (𝟙 T))))) :
+    (nonspecialSubstack n X V).comap y = .ofMono W.ι := by
+  rw [nonspecialSubstack_eq_ofLocus]
+  exact Substack.comap_ofLocus_eq_ofMono _ _ _ y W hW
 
 variable (V) in
 /-- **Openness.** If `X` is proper, flat and locally of finite presentation over `B`, then the
