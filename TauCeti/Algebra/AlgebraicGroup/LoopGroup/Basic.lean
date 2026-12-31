@@ -47,7 +47,8 @@ complete. For the trivial group all these groups are trivial.
 * `TauCeti.HopfAlgebra.positiveLoopToLoop k H`: the natural homomorphism `L⁺G → LG`, injective
   at every `R` (`positiveLoopToLoop_app_injective`).
 * `TauCeti.HopfAlgebra.extendLoop R`: the homomorphism `LG(k) → LG(R)` extending loops over the base
-  ring to loops over a `k`-algebra `R`.
+  ring to loops over a `k`-algebra `R`, natural in `R` (`mapValue_extendLoop`) and in `G`
+  (`mapDomain_extendLoop`).
 * `TauCeti.CommHopfAlgCat.loopGroupFunctor k`, `TauCeti.CommHopfAlgCat.positiveLoopGroupFunctor k`
   and `TauCeti.CommHopfAlgCat.positiveLoopToLoop k`: the same, as functors and a natural
   transformation in both the commutative Hopf algebra and the coefficient algebra.
@@ -234,6 +235,20 @@ noncomputable def extendLoop : WithConv (H →ₐ[k] k⸨X⸩) →* WithConv (H 
 theorem extendLoop_apply (x : WithConv (H →ₐ[k] k⸨X⸩)) :
     extendLoop R x = AlgHom.mapValue (HahnSeries.mapAlgHom (Algebra.ofId k R)) x :=
   (rfl)
+
+/-- Extending a loop over `k` to `k` itself does not change it. -/
+@[simp]
+theorem extendLoop_self (x : WithConv (H →ₐ[k] k⸨X⸩)) : extendLoop k x = x := by
+  rw [extendLoop_apply, Algebra.ofId_self, HahnSeries.mapAlgHom_id, AlgHom.mapValue_id,
+    MonoidHom.id_apply]
+
+/-- **The loops `extendLoop R x` are natural in the group.** A homomorphism `φ : G → G'`, presented
+by `φ : H' →ₐc[k] H`, sends the extension of a loop `x` of `G` to the extension of the image of
+`x`. This is not a `simp` lemma, because `simp` unfolds `BialgHom.mapDomain` first. -/
+theorem mapDomain_extendLoop {H' : Type*} [Semiring H'] [Bialgebra k H'] (φ : H' →ₐc[k] H)
+    (x : WithConv (H →ₐ[k] k⸨X⸩)) :
+    BialgHom.mapDomain φ (extendLoop R x) = extendLoop R (BialgHom.mapDomain φ x) := by
+  rw [extendLoop_apply, extendLoop_apply, BialgHom.mapDomain_mapValue_apply]
 
 variable {R} in
 /-- **The loops `extendLoop R x` are natural in `R`.** This is not a `simp` lemma, because `simp`
