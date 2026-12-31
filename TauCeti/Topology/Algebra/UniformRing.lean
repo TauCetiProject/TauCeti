@@ -19,11 +19,11 @@ Hausdorff ring with its completion, and the ring and star structures on completi
 rings.
 
 `UniformSpace.Completion.ringHom_ext_of_continuous` is `UniformSpace.Completion.ext` for ring
-homomorphisms: two continuous ring homomorphisms out of `Completion R` that agree after composing
-with the coercion from `R` are equal. `R` is a topological ring carrying a compatible uniform
-additive-group structure, and nothing more: neither `CompleteSpace` nor `T0Space` is required, and
-`R` need not be commutative. This extensionality principle lets consumers state uniqueness on
-the base ring instead of on the completion.
+homomorphisms: two continuous ring homomorphisms from `Completion R` to a Hausdorff target that
+agree after composing with the coercion from `R` are equal. `R` is a topological ring carrying a
+compatible uniform additive-group structure, and nothing more: neither `CompleteSpace` nor `T0Space`
+is required of `R`, and `R` need not be commutative. This extensionality principle lets consumers
+state uniqueness on the base ring instead of on the completion.
 
 ## The completion of a complete separated ring is itself
 
@@ -52,15 +52,20 @@ also has dense range, this map is a ring isomorphism of the completions.
 Mathlib's `UniformSpace.Completion.ring` completes unital topological rings. Completions of
 nonunital rings arise as soon as an algebra without unit is completed, for example the convolution
 algebra of compactly supported functions on a noncompact group. Following Mathlib's construction
-for rings, multiplication extends by continuity to the completion of any uniform space with a
-multiplication, `UniformSpace.Completion.instMul`, and the inclusion is multiplicative when
-multiplication is continuous, `UniformSpace.Completion.coe_mul'`. The axioms of a nonunital
-topological ring, and compatibility with scalars, pass to the completion. For a ring with unit
-the multiplication is Mathlib's.
+for rings, the completion of any uniform space with a multiplication carries a multiplication,
+`UniformSpace.Completion.instMul`, defined by extension along the canonical map with dense range.
+When the given multiplication is continuous, the coercion into the completion is multiplicative,
+`UniformSpace.Completion.coe_mul'`. For a nonunital topological ring whose uniform structure is that
+of its additive group (`IsUniformAddGroup α`) the multiplication on the completion is continuous,
+`UniformSpace.Completion.instContinuousMulOfNonUnital`, and the ring axioms pass to the completion,
+as does compatibility with scalars acting by uniformly continuous scalar multiplication
+(`UniformContinuousConstSMul R α`). For a topological ring with unit the multiplication is
+Mathlib's.
 
 The star operation on the completion of a uniform additive group, and its star monoid and star
 module laws, are in `TauCeti.Topology.Algebra.Star.Completion`. For a nonunital topological ring
-with continuous star, the star ring law passes to the completion as well.
+with `IsUniformAddGroup α` and continuous star, the star ring law passes to the completion as
+well.
 
 ## Comparison across equal uniformities
 
@@ -96,8 +101,8 @@ maps from a fixed commutative ring into completions.
 * `TauCeti.ringHom_flat_of_completion_heq` and
   `TauCeti.ringHom_flat_of_heq_of_uniformSpace_eq`: transport flatness across heterogeneous map
   equalities between completions, or from a fixed ring into completions.
-* `UniformSpace.Completion.ringHom_ext_of_continuous`: two continuous ring homomorphisms out of
-  a completion that agree on the image of the coercion are equal.
+* `UniformSpace.Completion.ringHom_ext_of_continuous`: two continuous ring homomorphisms from a
+  completion to a Hausdorff target that agree on the image of the coercion are equal.
 * `UniformSpace.Completion.mapRingHom_congr`: equal continuous ring homomorphisms induce equal
   completion maps, regardless of the continuity proofs.
 * `UniformSpace.Completion.continuous_mapRingEquiv` and
@@ -121,8 +126,8 @@ maps from a fixed commutative ring into completions.
   `UniformSpace.Completion.coe_completeRingEquivSelf_symm`: the isomorphism is
   `UniformCompletion.completeEquivSelf` and its inverse is the coercion into the completion.
 * `UniformSpace.Completion.instNonUnitalRing` and `UniformSpace.Completion.instStarRing`: the
-  completion of a nonunital topological ring is a nonunital ring, and a star ring when the star
-  operation is continuous.
+  completion of a nonunital topological ring with `IsUniformAddGroup α` is a nonunital ring, and a
+  star ring when the star operation is continuous.
 * `UniformSpace.Completion.uniformContinuous_completeRingEquivSelf` and
   `UniformSpace.Completion.uniformContinuous_completeRingEquivSelf_symm`: both directions are
   uniformly continuous, hence continuous by `UniformContinuous.continuous`.
@@ -363,12 +368,17 @@ section Mul
 
 variable {α : Type*} [UniformSpace α]
 
-/-- Multiplication on the completion: the extension by continuity of multiplication on the dense
-image of `α`. For a ring with unit it is Mathlib's `UniformSpace.Completion.mul`. -/
+/-- Multiplication on the completion, defined by extending the multiplication of `α` along the
+canonical map `α × α → Completion α × Completion α`, which has dense range. For an arbitrary
+multiplication this is only a definition: the coercion is multiplicative when multiplication on `α`
+is continuous (`UniformSpace.Completion.coe_mul'`), and the extension is continuous when `α` is a
+nonunital topological ring with `IsUniformAddGroup α`
+(`UniformSpace.Completion.instContinuousMulOfNonUnital`). For a topological ring with unit it is
+Mathlib's `UniformSpace.Completion.mul`. -/
 instance instMul [Mul α] : Mul (Completion α) :=
   ⟨curry <| (isDenseInducing_coe.prodMap isDenseInducing_coe).extend ((↑) ∘ uncurry (· * ·))⟩
 
-/-- The inclusion into the completion is multiplicative, without assuming a unit. -/
+/-- The coercion into the completion is multiplicative, without assuming a unit. -/
 @[norm_cast]
 theorem coe_mul' [Mul α] [ContinuousMul α] (a b : α) :
     ((a * b : α) : Completion α) = a * b :=
@@ -377,7 +387,8 @@ theorem coe_mul' [Mul α] [ContinuousMul α] (a b : α) :
 
 variable [NonUnitalNonAssocRing α] [IsTopologicalRing α] [IsUniformAddGroup α]
 
-/-- Multiplication on the completion of a nonunital topological ring is continuous. -/
+/-- Multiplication on the completion of a nonunital topological ring with `IsUniformAddGroup α` is
+continuous. -/
 instance instContinuousMulOfNonUnital : ContinuousMul (Completion α) where
   continuous_mul := by
     let m := (AddMonoidHom.mul : α →+ α →+ α).compr₂ toCompl

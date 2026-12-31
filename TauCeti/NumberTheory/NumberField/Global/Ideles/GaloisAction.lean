@@ -8,9 +8,9 @@ module
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.FiniteIdeal
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Transport
 public import Mathlib.GroupTheory.OrderOfElement
+public import TauCeti.NumberTheory.NumberField.LocalGlobal.DecompositionGroup
 public import TauCeti.RingTheory.DedekindDomain.PrimesAbove
 import TauCeti.Algebra.Algebra.Equiv
-import TauCeti.NumberTheory.NumberField.LocalGlobal.DecompositionGroup
 import TauCeti.RingTheory.DedekindDomain.HeightOneSpectrumAction
 
 /-!
@@ -65,10 +65,18 @@ from that of the `S`-ideles and the `S`-units.
 * `IsDedekindDomain.HeightOneSpectrum.ideleFiniteCoord_smul`: the finite coordinates of `σ • x`.
 * `IsDedekindDomain.HeightOneSpectrum.smul_ofAdicCompletion`: `σ` sends an idele concentrated at
   one finite place to an idele concentrated at the image of this place.
+* `IsDedekindDomain.HeightOneSpectrum.restrictNormalHom_smul_ofAdicCompletion`: the decomposition
+  group of `w` acts on the ideles concentrated at `w` as the Galois group of `L_w/K_v`.
+* `NumberField.IdeleClassGroup.restrictNormalHom_smul_ofAdicCompletion`: the same for the idele
+  classes concentrated at `w`.
+* `NumberField.IdeleClassGroup.eq_one_of_forall_smul_ofAdicCompletion_eq`: only the identity of
+  `L/K` fixes all the idele classes concentrated at `w`.
 * `TauCeti.GlobalNumberFields.ideleClassEquiv_smul`: transport of idele classes along a
   `K`-isomorphism is Galois equivariant.
 * `TauCeti.GlobalNumberFields.isHomeomorph_ideleClassEquiv`: transport of idele classes along a
   field isomorphism is a homeomorphism.
+* `TauCeti.GlobalNumberFields.ideleClass_restrictScalars_smul`: for `F ⊆ K ⊆ L`, the groups
+  `Aut(L/K)` and `Aut(L/F)` act compatibly on idele classes.
 * `TauCeti.GlobalNumberFields.continuous_idele_smul` and
   `TauCeti.GlobalNumberFields.continuous_ideleClass_smul`: the Galois actions on ideles and idele
   classes are continuous.
@@ -284,6 +292,74 @@ theorem _root_.IsDedekindDomain.HeightOneSpectrum.smul_ofAdicCompletion
   rw [idele_smul_eq_unitsMap_adeleEquiv]
   exact unitsMap_adeleEquiv_ofAdicCompletion _ h u
 
+open scoped AdicCompletionExtension in
+/-- **The decomposition group acts on the ideles concentrated at `w` through `L_w`.** For `L/K`
+Galois, the restriction to `L` of an automorphism `σ` of `L_w/K_v` sends the idele with coordinate
+`u` at `w` and `1` elsewhere to the idele with coordinate `σ u` at `w` and `1` elsewhere. -/
+theorem _root_.IsDedekindDomain.HeightOneSpectrum.restrictNormalHom_smul_ofAdicCompletion
+    [NumberField K] [IsGalois K L] {v : HeightOneSpectrum (𝓞 K)} (w : HeightOneSpectrum (𝓞 L))
+    [w.asIdeal.LiesOver v.asIdeal]
+    (σ : w.adicCompletion L ≃ₐ[v.adicCompletion K] w.adicCompletion L)
+    (u : (w.adicCompletion L)ˣ) :
+    (AlgEquiv.restrictNormalHom L).comp (AlgEquiv.restrictScalarsHom K) σ •
+        IdeleGroup.ofAdicCompletion (𝓞 L) L w u =
+      IdeleGroup.ofAdicCompletion (𝓞 L) L w (σ • u) := by
+  obtain ⟨g, rfl⟩ := decompositionHom_surjective v w σ
+  rw [restrictNormalHom_restrictScalarsHom_decompositionHom, smul_ofAdicCompletion (g : L ≃ₐ[K] L)
+    (mem_stabilizer_asIdeal_iff_forall_valuation_eq.1 g.property)]
+  refine congrArg _ (Units.ext ?_)
+  rw [Units.coe_map, AlgEquiv.smul_units_def, Units.coe_map]
+  exact (decompositionHom_apply_eq_adicCompletionCongr g (u : w.adicCompletion L)).symm
+
+open scoped AdicCompletionExtension in
+/-- **The decomposition group acts on the idele classes concentrated at `w` through `L_w`.** The
+idele-class form of `IsDedekindDomain.HeightOneSpectrum.restrictNormalHom_smul_ofAdicCompletion`. -/
+theorem _root_.NumberField.IdeleClassGroup.restrictNormalHom_smul_ofAdicCompletion
+    [NumberField K] [IsGalois K L] {v : HeightOneSpectrum (𝓞 K)} (w : HeightOneSpectrum (𝓞 L))
+    [w.asIdeal.LiesOver v.asIdeal]
+    (σ : w.adicCompletion L ≃ₐ[v.adicCompletion K] w.adicCompletion L)
+    (u : (w.adicCompletion L)ˣ) :
+    (AlgEquiv.restrictNormalHom L).comp (AlgEquiv.restrictScalarsHom K) σ •
+        IdeleClassGroup.ofAdicCompletion (𝓞 L) L w u =
+      IdeleClassGroup.ofAdicCompletion (𝓞 L) L w (σ • u) := by
+  rw [IdeleClassGroup.ofAdicCompletion_apply, ideleClass_smul_mk,
+    HeightOneSpectrum.restrictNormalHom_smul_ofAdicCompletion w σ u,
+    IdeleClassGroup.ofAdicCompletion_apply]
+
+/-- **The Galois action on the idele classes concentrated at one place is faithful**: an
+automorphism `σ` of `L/K` that fixes the classes of all the ideles concentrated at `w` is the
+identity. -/
+theorem _root_.NumberField.IdeleClassGroup.eq_one_of_forall_smul_ofAdicCompletion_eq
+    (w : HeightOneSpectrum (𝓞 L)) (σ : L ≃ₐ[K] L)
+    (hσ : ∀ u, σ • IdeleClassGroup.ofAdicCompletion (𝓞 L) L w u =
+      IdeleClassGroup.ofAdicCompletion (𝓞 L) L w u) : σ = 1 := by
+  simp only [IdeleClassGroup.ofAdicCompletion_apply, ideleClass_smul_mk] at hσ
+  have h := valuation_apply_eq_of_asIdeal_eq_smul σ (asIdeal_smul σ w)
+  -- The idele with component `x ∈ Lˣ` at `w` has at `σ w` both the coordinate `σ x` and its own.
+  have hx (x : Lˣ) : (algebraMap L ((σ • w).adicCompletion L) (σ x)) =
+      (σ • w).ideleFiniteCoord (IdeleGroup.ofAdicCompletion (𝓞 L) L w
+        (Units.map (algebraMap L (w.adicCompletion L)).toMonoidHom x)) := by
+    have h1 := smul_ofAdicCompletion σ h
+      (Units.map (algebraMap L (w.adicCompletion L)).toMonoidHom x)
+    have h2 : IdeleGroup.ofAdicCompletion (𝓞 L) L (σ • w) _ =
+        IdeleGroup.ofAdicCompletion (𝓞 L) L w _ :=
+      IdeleGroup.eq_of_mk_eq_of_fst_eq ((congrArg _ h1.symm).trans (hσ _))
+        (by simp only [IdeleGroup.val_ofAdicCompletion_apply])
+    rw [← h2, ideleFiniteCoord_ofAdicCompletion_self, Units.coe_map, Units.coe_map]
+    exact (adicCompletionCongr_algebraMap (σ := σ.toRingEquiv) h (x : L)).symm
+  by_cases hw : σ • w = w
+  · refine AlgEquiv.ext fun x ↦ ?_
+    obtain rfl | hx0 := eq_or_ne x 0
+    · simp
+    refine (algebraMap L ((σ • w).adicCompletion L)).injective ((hx (Units.mk0 x hx0)).trans ?_)
+    rw [hw, ideleFiniteCoord_ofAdicCompletion_self]
+    simp
+  · -- Otherwise the coordinate at `σ w` is `1`, which is absurd for `x = 2`.
+    have h2 := hx (Units.mk0 2 two_ne_zero)
+    rw [ideleFiniteCoord_ofAdicCompletion_of_ne _ hw, Units.val_one, Units.val_mk0, map_ofNat,
+      map_ofNat] at h2
+    exact absurd h2 (OfNat.ofNat_ne_one 2)
+
 end FiniteCoord
 
 /-! ### Transport of idele classes along field isomorphisms -/
@@ -411,6 +487,15 @@ theorem ideleClass_smul_eq_ideleClassEquiv (σ : L ≃ₐ[K] L) (c : IdeleClassG
     rw [coe_idele_smul, adeleGaloisAction_apply, Units.coe_map]
     -- `RingEquiv.toMonoidHom` is an abbreviation, so its coercion is that of the ring equivalence
     rfl
+
+/-- For `F ⊆ K ⊆ L`, an element of `Aut(L/K)` and its restriction of scalars in `Aut(L/F)` act in
+the same way on the idele classes of `L`. -/
+@[simp]
+theorem ideleClass_restrictScalars_smul (F : Type*) [Field F] [Algebra F K] [Algebra F L]
+    [IsScalarTower F K L] (σ : L ≃ₐ[K] L) (c : IdeleClassGroup (𝓞 L) L) :
+    σ.restrictScalars F • c = σ • c := by
+  rw [ideleClass_smul_eq_ideleClassEquiv, ideleClass_smul_eq_ideleClassEquiv]
+  exact congrArg (ideleClassEquiv · c) (RingEquiv.ext fun x ↦ σ.restrictScalars_apply F x)
 
 /-- **The Galois action on ideles is continuous**: each `σ ∈ Aut(L/K)` acts on the ideles by
 `Units.map` of the continuous ring automorphism `adeleGaloisAction K L σ` of the adeles, which is

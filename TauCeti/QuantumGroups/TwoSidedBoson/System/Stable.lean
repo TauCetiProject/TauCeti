@@ -145,7 +145,7 @@ theorem stringLattice_le_lattice {n : ℕ} (hst : ∀ κ ≤ γ + single i n, Is
   have hi : γ i + n = (γ + single i n : I →₀ ℕ) i := by simp
   have h := (isStringFamily_lattice hst i).stringLattice_le hpA (S.isStringOperators i)
     (S.flip_isStringOperators i) (i := γ i) (n := n) hprim
-    ((S.isStringOperators i).adString_eq_zero (S.isAdLocallyNilpotentOnKer i) hprim)
+    (adString_eq_zero hprim)
     (by simpa only [hγ] using hc) hi.le
   simpa only [hi, Finsupp.erase_add_single] using h
 
@@ -186,7 +186,7 @@ theorem stringLattice_succ_le_sup (hγ : S.flip.lattice A γ = S.lattice A γ) {
     stringLattice A (S.boson i) m c (n + 1) ≤
       S.lattice A (γ + single i 1) ⊔ S.flip.lattice A (γ + single i 1) := by
   refine ((S.isStringOperators i).stringLattice_succ_le hpA hprim
-    ((S.isStringOperators i).adString_eq_zero (S.isAdLocallyNilpotentOnKer i) hprim)
+    (adString_eq_zero hprim)
     (S.flip_isStringOperators i) n).trans (sup_le_sup ?_ ?_) <;>
     refine Submodule.map_le_iff_le_comap.2 fun x hx => ?_ <;>
     rw [Submodule.mem_comap, LinearMap.restrictScalars_apply]
