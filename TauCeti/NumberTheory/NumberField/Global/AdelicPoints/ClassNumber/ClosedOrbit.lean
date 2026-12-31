@@ -96,11 +96,8 @@ theorem exists_finite_range_diagonal_mul_preimage_adelicDomain_eq_univ {u t : �
         (matrixHom φ ℝ g : Matrix (Fin m) (Fin m) ℝ) *ᵥ
           (matrixHom φ ℝ a : Matrix (Fin m) (Fin m) ℝ) *ᵥ (algebraMap ℚ ℝ ∘ w) =
             (matrixHom φ ℝ a : Matrix (Fin m) (Fin m) ℝ) *ᵥ (algebraMap ℚ ℝ ∘ w) := by
-    rw [Subgroup.mem_map_equiv, MulAut.conj_symm_apply, ← SetLike.mem_coe, MonoidHom.coe_range, hG, map_mul, map_mul, map_inv,
-      Units.val_mul, Units.val_mul, ← mulVec_mulVec, ← mulVec_mulVec]
-    exact ⟨fun h ↦ by
-        rw [← GeneralLinearGroup.mulVec_inv_mulVec (matrixHom φ ℝ a) (_ *ᵥ _), h],
-      fun h ↦ by rw [h, GeneralLinearGroup.inv_mulVec_mulVec]⟩
+    rw [Subgroup.mem_map_equiv, MulAut.conj_symm_apply, ← SetLike.mem_coe,
+      MonoidHom.coe_range, hG, GeneralLinear.matrixHom_inv_mul_mul_mulVec_eq_iff]
   obtain ⟨C, hC, h⟩ := exists_finite_forall_exists_map_mul_mem_smul_adelicDomain hu ht hw
     fun g hg ↦ by
       rw [GeneralLinearGroup.unop_transposeMulEquiv_eq_inverseTranspose_inv]

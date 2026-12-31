@@ -32,7 +32,9 @@ universe u w
 
 variable (R : Type u) [CommRing R] (n : ℕ)
 
-/-- The standard closed immersion `SLₙ → GLₙ` over a commutative ring `R`. -/
+/-- The standard closed immersion `SLₙ → GLₙ` over a commutative ring `R`. It is reducible so that
+its matrices, which have size `(closedImmersion R n).dim`, are matrices of size `n` for `rw` and
+`simp`. -/
 noncomputable abbrev closedImmersion :
     GeneralLinear.ClosedImmersion R (coordinateHopfAlgebra R n) where
   dim := n
