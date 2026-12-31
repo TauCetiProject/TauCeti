@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.FreeAlgebra
 public import Mathlib.Algebra.RingQuot
+public import Mathlib.RingTheory.TwoSidedIdeal.Basic
 public import TauCeti.Algebra.BMWAlgebra.GenericRing.Basic
 public import TauCeti.GroupTheory.SpecificGroups.Braid.Basic
 
@@ -309,6 +310,13 @@ theorem commute_e_e {i j : Fin (n - 1)} (h : (i : ℕ) + 2 ≤ j ∨ (j : ℕ) +
 theorem e_mul_e_mul_e {i j : Fin (n - 1)} (h : (i : ℕ) + 1 = j ∨ (j : ℕ) + 1 = i) :
     e i * e j * e i = (e i : BMWAlgebra S n) := by
   simpa only [map_mul, mkAlgHom_ι_e] using mkAlgHom_rel (Rel.e_mul_e_mul_e (S := S) h)
+
+/-- If a two-sided ideal contains a cap-cup, it contains every adjacent cap-cup: the tangle
+relation `e j * e i * e j = e j` recovers `e j` from `e i`. -/
+theorem e_mem_of_adjacent {I : TwoSidedIdeal (BMWAlgebra S n)} {i j : Fin (n - 1)}
+    (h : (i : ℕ) + 1 = j ∨ (j : ℕ) + 1 = i) (hi : e i ∈ I) : e j ∈ I := by
+  rw [← e_mul_e_mul_e (i := j) (j := i) h.symm]
+  exact I.mul_mem_right _ _ (I.mul_mem_left _ _ hi)
 
 /-- The tangle relation `g i * g j * e i = e j * e i` for adjacent indices: the upper arc of
 `e i` is pulled across the neighbouring through strand, which removes both crossings and leaves
