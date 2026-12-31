@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.Grp.Basic
 public import Mathlib.GroupTheory.SemidirectProduct
+import TauCeti.GroupTheory.SemidirectProduct
 
 /-!
 # Semidirect products of group-valued functors
@@ -112,7 +113,8 @@ theorem semidirectProductMap_app_injective (α : N ⟶ N') (β : G ⟶ G')
     (h : ∀ X (g : G.obj X) (n : N.obj X), α.app X (φ X g n) = φ' X (β.app X g) (α.app X n))
     (X : C) (hα : Function.Injective (α.app X)) (hβ : Function.Injective (β.app X)) :
     Function.Injective ((semidirectProductMap (hφ := hφ) (hφ' := hφ') α β h).app X) :=
-  fun _ _ hxy ↦ SemidirectProduct.ext (hα congr(($hxy).left)) (hβ congr(($hxy).right))
+  -- By definition, the component at `X` is a map of semidirect products.
+  SemidirectProduct.map_injective (h := fun g ↦ MonoidHom.ext fun n ↦ h X g n) hα hβ
 
 end Map
 

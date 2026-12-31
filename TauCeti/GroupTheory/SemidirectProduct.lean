@@ -68,6 +68,8 @@ normality of `H` in the ambient group (`SemidirectProduct.mulEquivSup`).
 * `SemidirectProduct.inl_left_of_right_eq_one`: recover an element with trivial acting coordinate.
 * `SemidirectProduct.ker_map_of_injective_right`: the kernel of a map of semidirect products that is
   injective on the acting groups is the kernel on the normal factors.
+* `SemidirectProduct.map_injective` and `SemidirectProduct.mem_range_map_iff`: a map of semidirect
+  products that is injective on both factors is injective, and its range in coordinates.
 * `SemidirectProduct.commute_inr_iff`: commuting with `inr a` in coordinates.
 * `SemidirectProduct.inl_mem_center_iff`: `inl n` is central exactly when `n` is central in the
   normal factor and fixed by the action.
@@ -445,6 +447,26 @@ theorem ker_map_of_injective_right {N N' Q Q' : Type*} [Group N] [Group N'] [Gro
   simp only [MonoidHom.mem_ker, SemidirectProduct.ext_iff, map_left, map_right, one_left, one_right,
     map_eq_one_iff f hf, Subgroup.mem_map, left_inl, right_inl]
   exact ⟨fun hx ↦ ⟨x.left, hx.1, rfl, hx.2.symm⟩, by rintro ⟨n, hn, rfl, hx⟩; exact ⟨hn, hx.symm⟩⟩
+
+/-- A map of semidirect products is injective if it is injective on both factors. -/
+theorem map_injective {N N' Q Q' : Type*} [Group N] [Group N'] [Group Q] [Group Q']
+    {φ : Q →* MulAut N} {φ' : Q' →* MulAut N'} {fn : N →* N'} {f : Q →* Q'}
+    {h : ∀ q, fn.comp (φ q).toMonoidHom = (φ' (f q)).toMonoidHom.comp fn}
+    (hfn : Function.Injective fn) (hf : Function.Injective f) : Function.Injective (map fn f h) :=
+  fun _ _ hxy ↦ SemidirectProduct.ext (hfn (by simpa using congrArg SemidirectProduct.left hxy))
+    (hf (by simpa using congrArg SemidirectProduct.right hxy))
+
+/-- An element is in the range of a map of semidirect products exactly when each of its coordinates
+is in the range of the homomorphism on that factor. -/
+theorem mem_range_map_iff {N N' Q Q' : Type*} [Group N] [Group N'] [Group Q] [Group Q']
+    {φ : Q →* MulAut N} {φ' : Q' →* MulAut N'} {fn : N →* N'} {f : Q →* Q'}
+    {h : ∀ q, fn.comp (φ q).toMonoidHom = (φ' (f q)).toMonoidHom.comp fn} {x : N' ⋊[φ'] Q'} :
+    x ∈ (map fn f h).range ↔ x.left ∈ fn.range ∧ x.right ∈ f.range := by
+  refine ⟨?_, ?_⟩
+  · rintro ⟨y, rfl⟩
+    exact ⟨⟨y.left, (map_left ..).symm⟩, ⟨y.right, (map_right ..).symm⟩⟩
+  · rintro ⟨⟨n, hn⟩, ⟨q, hq⟩⟩
+    exact ⟨⟨n, q⟩, SemidirectProduct.ext (by simpa using hn) (by simpa using hq)⟩
 
 /-- The kernel of the projection of a semidirect product to the acting group, together with the
 image of the acting group, generates the semidirect product. -/
@@ -1168,14 +1190,11 @@ noncomputable def leftSubgroupEquiv {N N' Q : Type*} [Group N] [Group N'] [Group
     leftSubgroup φ f.range (f.apply_mem_range_of_equivariant hact) ≃* N' ⋊[φ'] Q :=
   let m : N' ⋊[φ'] Q →* N ⋊[φ] Q :=
     SemidirectProduct.map f (MonoidHom.id Q) (fun q ↦ MonoidHom.ext (hact q))
-  have hm : Function.Injective m := fun _ _ h ↦ SemidirectProduct.ext
-    (hf (by simpa [m] using congrArg SemidirectProduct.left h))
-    (by simpa [m] using congrArg SemidirectProduct.right h)
+  have hm : Function.Injective m := map_injective hf Function.injective_id
   have hrange : m.range = leftSubgroup φ f.range (f.apply_mem_range_of_equivariant hact) := by
     ext s
-    constructor
-    · rintro ⟨p, rfl⟩; exact ⟨p.left, rfl⟩
-    · rintro ⟨x, hx⟩; exact ⟨⟨x, s.right⟩, SemidirectProduct.ext hx rfl⟩
+    rw [mem_range_map_iff, mem_leftSubgroup]
+    exact and_iff_left ⟨s.right, MonoidHom.id_apply ..⟩
   ((MonoidHom.ofInjective hm).trans (MulEquiv.subgroupCongr hrange)).symm
 
 /-- Evaluation of `(leftSubgroupEquiv f hf hact).symm`. -/
