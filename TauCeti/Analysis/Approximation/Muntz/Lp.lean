@@ -7,12 +7,13 @@ module
 
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+import Mathlib.Topology.Algebra.Polynomial
+import TauCeti.Analysis.Approximation.Muntz.FullL2
 import TauCeti.Analysis.Approximation.Muntz.Szasz
 import TauCeti.Analysis.Normed.Group.SummableNormInvRpow
 import TauCeti.Analysis.SpecialFunctions.Integrability.Rpow
-import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.PolynomialDense
-import TauCeti.Topology.ContinuousMap.StoneWeierstrass
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
 # The Müntz theorem in `Lᵖ[0, 1]`
@@ -27,13 +28,21 @@ For `p = 0` the seminorm vanishes, so sufficiency is immediate. For `0 < p < ∞
 continuous function `x ^ (-b) P(x)`. This function vanishes at `0` and so is a
 uniform limit of combinations of the `x ^ (λₖ - b)` by the Müntz–Szász theorem in `C[0, 1]`;
 multiplication by `x ^ b`, a function in `Lᵖ[0, 1]`, turns this into approximation of `P` in
-`Lᵖ[0, 1]` by combinations of the `x ^ λₖ`, and polynomials are dense. For the necessity,
-integration turns approximation in `Lᵖ[0, 1]` by the `x ^ λₖ` into uniform approximation by the
-`x ^ (λₖ + 1)`, and the Müntz–Szász theorem gives `∑ₖ 1 / (λₖ + 1) = ∞`.
+`Lᵖ[0, 1]` by combinations of the `x ^ λₖ`, and polynomials are dense.
+
+For the necessity, the powers `t ^ q`, `0 < q < 1`, are continuous, hence in `Lᵖ[0, 1]`, so they
+are limits of finite combinations of the `t ^ λₖ`; by
+`TauCeti.not_summable_one_div_of_forall_exists_eLpNorm_rpow_sub_lt`, a consequence of the full
+Müntz theorem in `L²[0, 1]`, `∑ₖ 1 / λₖ` is not summable. This needs only `λₖ > -1`: neither
+distinct exponents, nor the bound `a`, nor `p < ∞`. For distinct exponents, translating them by
+`1/p` does not affect the summability.
 
 ## Main results
 
 * `MeasureTheory.MemLp.exists_eLpNorm_sub_sum_rpow_lt`: the sufficiency, for every `p < ∞`.
+* `TauCeti.not_summable_one_div_of_forall_exists_eLpNorm_sub_lt`: the necessity, for `1 ≤ p` and
+  exponents `λₖ > -1`: if the powers `x ^ λₖ` span a dense subspace of `Lᵖ[0, 1]`, then
+  `∑ₖ 1 / λₖ` is not summable.
 * `TauCeti.forall_exists_eLpNorm_sub_lt_iff_not_summable_one_div_add`: the Müntz theorem in
   `Lᵖ[0, 1]` for exponents bounded below by some `a > -1/p`.
 * `TauCeti.forall_exists_eLpNorm_sub_lt_iff_not_summable_one_div`: the Müntz theorem in
@@ -106,6 +115,21 @@ theorem MeasureTheory.MemLp.exists_eLpNorm_sub_sum_rpow_lt {f : ℝ → ℝ}
 
 namespace TauCeti
 
+/-- **Necessity in the `Lᵖ` Müntz theorem.** For `1 ≤ p` and exponents `λₖ > -1`, if every
+function in `Lᵖ[0, 1]` is a limit of finite combinations of the powers `x ^ λₖ`, then
+`∑ₖ 1 / λₖ` is not summable; a zero exponent contributes `1 / 0 = 0` to the series. The exponents
+need not be distinct. For nonnegative exponents the conclusion says `∑ₖ 1 / λₖ = ∞`. -/
+theorem not_summable_one_div_of_forall_exists_eLpNorm_sub_lt (hp : 1 ≤ p)
+    (hlam : ∀ k, -1 < lam k)
+    (h : ∀ f : ℝ → ℝ, MemLp f p (volume.restrict (Icc 0 1)) → ∀ ε > (0 : ℝ),
+      ∃ s : Finset ι, ∃ c : ι → ℝ,
+        eLpNorm (fun x ↦ f x - ∑ k ∈ s, c k * x ^ lam k) p (volume.restrict (Icc 0 1)) <
+          ENNReal.ofReal ε) :
+    ¬Summable fun k ↦ 1 / lam k :=
+  not_summable_one_div_of_forall_exists_eLpNorm_rpow_sub_lt hp hlam fun _ hq ↦
+    h _ ((Real.continuous_rpow_const hq.1.le).memLp_restrict_of_isBounded
+      (Metric.isBounded_Icc 0 1) p)
+
 /-- **The Müntz theorem in `Lᵖ[0, 1]`.** Let `1 ≤ p < ∞` and let `λₖ ≥ a > -1/p` be distinct
 exponents. Every function in `Lᵖ[0, 1]` is a limit of finite combinations of the powers `x ^ λₖ` if
 and only if `∑ₖ 1 / (λₖ + 1/p) = ∞`. -/
@@ -118,29 +142,12 @@ theorem forall_exists_eLpNorm_sub_lt_iff_not_summable_one_div_add (hp : 1 ≤ p)
       ¬Summable fun k ↦ 1 / (lam k + p.toReal⁻¹) := by
   refine ⟨fun h hsum ↦ ?_, fun hs f hf ε hε ↦
     hf.exists_eLpNorm_sub_sum_rpow_lt hp' hinj ha hlam hs (ENNReal.ofReal_pos.2 hε).ne'⟩
-  have hp1 : 1 ≤ p.toReal := by simpa using ENNReal.toReal_mono hp' hp
-  have hp0 : 0 < p.toReal⁻¹ := by positivity
-  have hpinv : p.toReal⁻¹ ≤ 1 := inv_le_one_of_one_le₀ hp1
-  have := Fact.mk hp
-  have hmem {r : ℝ} (hr : -p.toReal⁻¹ < r) :
-      MemLp (fun x : ℝ ↦ x ^ (r + 1 - 1)) p (volume.restrict (Icc 0 1)) := by
-    rw [add_sub_cancel_right, memLp_rpow_restrict_Icc_iff one_pos hp']
-    exact (div_lt_iff₀ (by linarith)).1 (by rwa [neg_div, one_div])
-  have hmem' k := hmem (ha.trans_le (hlam k))
-  have htop := (Lp.topologicalClosure_span_range_toLp_eq_top_iff (𝕜 := ℝ) hmem').2
-    (by simpa only [add_sub_cancel_right, smul_eq_mul] using h)
-  -- Integration gives uniform approximation of `x ^ n`, `n ≥ 1`, by the `x ^ (λₖ + 1)`.
-  have hd := ContinuousMap.dense_span_insert_one_of_forall_pow_mem_closure
-    (S := range fun k ↦ (⟨fun x : Icc (0 : ℝ) 1 ↦ (x : ℝ) ^ (lam k + 1),
-      (Real.continuous_rpow_const (by linarith [hlam k])).comp continuous_subtypeVal⟩ :
-        C(Icc (0 : ℝ) 1, ℝ)))
-    ⟨Subtype.val, continuous_subtypeVal⟩ (.all _) Subtype.val_injective fun n hn ↦
-      mem_closure_span_rpow_of_toLp_mem_closure_span (q := n - 1 + 1) (fun _ _ ↦ rfl)
-        (fun x ↦ by simp) hmem'
-        (hmem (by linarith [Nat.one_le_cast (α := ℝ).2 (Nat.one_le_iff_ne_zero.2 hn)]))
-        (by rw [← Submodule.topologicalClosure_coe, htop]; trivial)
-  exact not_summable_one_div_of_dense_span_one_rpow (fun _ _ ↦ rfl) hd <|
-    (Real.summable_one_div_add_iff_of_le p.toReal⁻¹ 1 (by linarith) (by linarith) hlam).1 hsum
+  have hpinv : p.toReal⁻¹ ≤ 1 :=
+    inv_le_one_of_one_le₀ (by simpa using ENNReal.toReal_mono hp' hp)
+  refine not_summable_one_div_of_forall_exists_eLpNorm_sub_lt hp
+    (fun k ↦ by linarith [hlam k]) h ((Real.summable_one_div_add_iff p.toReal⁻¹
+      ((finite_singleton 0).preimage hinj.injOn) ?_).1 hsum)
+  exact finite_empty.subset fun k (hk : lam k + p.toReal⁻¹ = 0) ↦ by linarith [hlam k]
 
 /-- **The Müntz theorem in `Lᵖ[0, 1]` for nonnegative exponents.** Let `1 ≤ p < ∞` and let
 `λₖ ≥ 0` be distinct exponents. Every function in `Lᵖ[0, 1]` is a limit of finite combinations of
