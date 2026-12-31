@@ -42,7 +42,9 @@ the other.
 * `TauCeti.FDHilbertCat.daggerPivotalIsoApp_hom_hom`: the isomorphism `X ≅ X**` is evaluation.
 * `StrongDual.apply_daggerPivotalIsoApp_inv_hom`: its inverse sends `Φ` to the vector at which every
   functional `φ` has the value `Φ φ`.
-* `TauCeti.FDHilbertCat.dagger_coevaluation_eq_braiding`: the dagger of the cup is the braided cap.
+* `TauCeti.FDHilbertCat.dagger_coevaluation_eq_braiding`,
+  `TauCeti.FDHilbertCat.dagger_evaluation_eq_braiding`: the dagger of the cup is the braided cap,
+  and the dagger of the cap is the braided cup.
 * `TauCeti.FDHilbertCat.pivotalCategoryOfUnitaryDual_eq_symmetricPivotalCategory`: the induced
   pivotal structure is the canonical one of a symmetric rigid category.
 * `TauCeti.FDHilbertCat.leftTrace_eq_trace_smul_id`,
@@ -153,6 +155,13 @@ theorem dagger_coevaluation_eq_braiding (X : FDHilbertCat.{u, u} 𝕜) :
   -- By definition of composition, the left side of `h` is the right side of the goal. `rw` does not
   -- apply, because the carrier of `X ⊗ dual X` is a tensor product only after unfolding.
   exact (dagger_coevaluation_hom_tmul x φ).trans h.symm
+
+/-- The dagger of the cap of `X` is the cup of `X` followed by the flip. -/
+theorem dagger_evaluation_eq_braiding (X : FDHilbertCat.{u, u} 𝕜) :
+    dagger (ε_ X (dual X)) = η_ X (dual X) ≫ (β_ X (dual X)).hom := by
+  have h := congrArg dagger (dagger_coevaluation_eq_braiding X)
+  rw [dagger_dagger, dagger_comp, dagger_braiding_hom] at h
+  rw [h, Category.assoc, Iso.inv_hom_id, Category.comp_id]
 
 /-- The pivotal structure induced by the unitary dual functor of finite-dimensional Hilbert spaces
 is the canonical one of a symmetric rigid category, given by the Drinfeld isomorphisms. -/

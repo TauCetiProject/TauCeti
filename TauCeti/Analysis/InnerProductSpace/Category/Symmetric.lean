@@ -18,9 +18,11 @@ Hilbert spaces a symmetric monoidal category with unitary braiding, and the forg
 ## Main declarations
 
 * `TauCeti.FDHilbertCat.symmetricCategory`: the flip braiding, with
-  `TauCeti.FDHilbertCat.braiding_hom_hom`, `TauCeti.FDHilbertCat.braiding_inv_hom` and
-  `TauCeti.FDHilbertCat.braiding_hom_hom_tmul`.
-* `TauCeti.FDHilbertCat.isUnitary_braiding_hom`: the braiding is unitary.
+  `TauCeti.FDHilbertCat.braiding_hom_hom` and `TauCeti.FDHilbertCat.braiding_inv_hom`. Its values on
+  `x ⊗ y` are `TauCeti.FDHilbertCat.braiding_hom_hom_tmul` and
+  `TauCeti.FDHilbertCat.braiding_inv_hom_tmul`.
+* `TauCeti.FDHilbertCat.isUnitary_braiding_hom`, `TauCeti.FDHilbertCat.isUnitary_braiding_inv`: the
+  braiding and its inverse are unitary.
 -/
 
 public section
@@ -86,6 +88,15 @@ variable {X Y} in
   exact (commIsometry_apply (E := X) (F := Y) (x ⊗ₜ[𝕜] y)).trans
     (TensorProduct.comm_tmul 𝕜 X Y x y)
 
+variable {X Y} in
+/-- The inverse braiding sends `y ⊗ x` to `x ⊗ y`. -/
+@[simp↓] theorem braiding_inv_hom_tmul (x : X) (y : Y) :
+    ((β_ X Y).inv.hom : Y ⊗[𝕜] X →L[𝕜] X ⊗[𝕜] Y) (y ⊗ₜ x) = x ⊗ₜ y := by
+  rw [braiding_inv_hom]
+  -- The coercion of `commIsometry` stays for the same reason as in `braiding_hom_hom_tmul`.
+  exact (commIsometry_apply (E := Y) (F := X) (y ⊗ₜ[𝕜] x)).trans
+    (TensorProduct.comm_tmul 𝕜 Y X y x)
+
 /-- The forgetful functor to `𝕜`-modules is braided. -/
 instance : (forgetToModule (𝕜 := 𝕜) : FDHilbertCat.{u, u} 𝕜 ⥤ _).Braided where
   braided X Y := by
@@ -108,5 +119,10 @@ instance symmetricCategory : SymmetricCategory (FDHilbertCat.{u, u} 𝕜) :=
 /-- The dagger of the inverse of the flip braiding is the braiding. -/
 @[simp] theorem dagger_braiding_inv : dagger (β_ X Y).inv = (β_ X Y).hom := by
   rw [← dagger_braiding_hom, dagger_dagger]
+
+/-- The inverse of the flip braiding is unitary. -/
+@[simp] theorem isUnitary_braiding_inv : IsUnitary (β_ X Y).inv := by
+  rw [← dagger_braiding_hom]
+  exact (isUnitary_braiding_hom X Y).dagger
 
 end TauCeti.FDHilbertCat
