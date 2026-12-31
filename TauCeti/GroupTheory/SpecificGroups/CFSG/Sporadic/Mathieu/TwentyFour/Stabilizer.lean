@@ -27,8 +27,8 @@ involutions are fixed-point-free.
 
 Transitivity reduces the calculation to the stabilizer of zero. For each prime dividing
 its order we give generators of one Sylow subgroup as words in the ATLAS generators of
-`M24`. As in the simplicity proof for `M12` in
-`TauCeti.GroupTheory.SpecificGroups.Sporadic.Mathieu.Twelve.Simple`, we verify triangular
+`M24`. As in the simplicity proof for `J1` in
+`TauCeti.GroupTheory.SpecificGroups.CFSG.Sporadic.Janko.One.Simple`, we verify triangular
 power-conjugate relations and enumerate the resulting bounded normal forms.
 `Sylow.exists_isConj_of_orderOf_dvd_pow` then covers all elements of prime-power order.
 For mixed orders we use induction and compare the counts for `g ^ p` and `g ^ q`,

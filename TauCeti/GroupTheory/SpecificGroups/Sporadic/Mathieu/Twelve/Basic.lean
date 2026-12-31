@@ -10,6 +10,7 @@ public import Mathlib.GroupTheory.Perm.Cycle.Concrete
 public import TauCeti.GroupTheory.GroupAction.Stabilizer.Sift
 public import TauCeti.GroupTheory.SpecificGroups.CFSG.Sporadic.Presentation
 public import Mathlib.GroupTheory.SpecificGroups.Alternating
+import TauCeti.Algebra.Group.Subgroup.Closure
 
 /-!
 # The permutation model of `M₁₂`, its order, and the surjection from its presented group
@@ -64,6 +65,9 @@ infinite presented group; no finiteness of that group follows from the surjectio
 
 * `TauCeti.Sporadic.M12`: the permutation model of `M₁₂` on `12` points.
 * `TauCeti.Sporadic.M12.le_alternatingGroup`: the model consists of even permutations.
+* `TauCeti.Sporadic.M12.closure_pair_eq_top`: the two generators generate the model, as a
+  statement in its carrier.
+* `TauCeti.Sporadic.M12.isPretransitive`: the model acts transitively on the `12` points.
 * `TauCeti.Sporadic.M12.presentationImage`: the images of the presentation generators.
 * `TauCeti.Sporadic.M12.lift_presentationImage_toFreeGroup_eq_one`: every transcribed relator of
   the presentation of `M₁₂` evaluates to `1` at these images.
@@ -126,6 +130,11 @@ theorem le_alternatingGroup : M12 ≤ alternatingGroup (Fin 12) := by
   rw [M12_def, Subgroup.closure_le, Set.pair_subset_iff]
   constructor <;> apply Equiv.Perm.mem_alternatingGroup.mpr <;> decide +kernel
 
+/-- The copies of the two ATLAS generators in the carrier of the model generate it. -/
+theorem closure_pair_eq_top :
+    Subgroup.closure ({⟨a, a_mem⟩, ⟨b, b_mem⟩} : Set M12) = ⊤ :=
+  Subgroup.closure_pair_eq_top_of_eq_closure a_mem b_mem M12_def
+
 /-! ### Generator orders -/
 
 /- The equations between explicit permutations of `Fin 12` in this file are closed by
@@ -142,6 +151,18 @@ theorem orderOf_b : orderOf b = 3 :=
 theorem orderOf_a_mul_b : orderOf (a * b) = 11 :=
   have : Fact (Nat.Prime 11) := ⟨by decide⟩
   orderOf_eq_prime (by decide +kernel) (by decide +kernel)
+
+/-! ### Transitivity -/
+
+/-- The model acts transitively on the `12` points. -/
+instance isPretransitive : MulAction.IsPretransitive M12 (Fin 12) := by
+  -- The powers of `a * b` carry the point `0` to every point except `10`, which `a` exchanges
+  -- with `4`.
+  have h : ∀ x : Fin 12, ∃ k < 11, ∃ e < 2, (a ^ e * (a * b) ^ k) 0 = x := by decide +kernel
+  refine MulAction.IsPretransitive.of_orbit (x₀ := 0) fun x ↦ ?_
+  obtain ⟨k, -, e, -, hx⟩ := h x
+  exact ⟨⟨a ^ e * (a * b) ^ k, mul_mem (pow_mem a_mem e) (pow_mem (mul_mem a_mem b_mem) k)⟩,
+    by simpa only [Subgroup.mk_smul, Equiv.Perm.smul_def] using hx⟩
 
 /-! ### The presentation of `M₁₂` holds in the model -/
 
