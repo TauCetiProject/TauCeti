@@ -71,6 +71,8 @@ theorem cocycleCorepresentableBy_homEquiv_apply_of [Finite ι] (θ : FreeGroup �
   rw [cocycleCorepresentableBy, crossedCocycleFunctor.corepresentableByCofan_homEquiv_apply_of,
     CommAlgCat.tensorCofan_inj, pointsCorepresentableBy_homEquiv]
   -- The point functor has underlying type `WithConv (H →ₐ[k] S)` by definition.
+  -- The composite has underlying map `f.hom.comp (PiTensorProduct.singleAlgHom i)`
+  -- by definition (`CommAlgCat.hom_comp` and `CommAlgCat.hom_ofHom`).
   exact pointsHomEquiv_apply H (CommAlgCat.ofHom
     (PiTensorProduct.singleAlgHom (R := k) (A := fun _ : ι ↦ H) i) ≫ f)
 
@@ -88,6 +90,7 @@ theorem cocycleCorepresentableBy_homEquiv_symm_ofFreeGroup [Fintype ι] (θ : Fr
   intro i
   rw [CrossedCocycle.ofFreeGroup_of, cocycleCorepresentableBy_homEquiv_apply_of,
     CommAlgCat.hom_ofHom]
+  -- Rebundling `(x i).ofConv` gives `x i` by definition (`WithConv.toConv_ofConv`).
   exact (congrArg toConv (tupleEval_comp_singleAlgHom (O := k) (C := H) (S := S) x i)).symm
 
 /-- The action of `Spec H` on finite tuples of points by simultaneous conjugation in the semidirect
@@ -132,6 +135,8 @@ theorem fiberwiseMul_eq_comapHom [Finite ι] [Fintype κ] (g : κ → ι) {θ : 
     (fun _ ↦ by rw [MonoidHom.comp_assoc, h]) (FreeGroup.of j) x
   rw [FreeGroup.map.of, cocycleCorepresentableBy_homEquiv_apply_of,
     cocycleCorepresentableBy_homEquiv_apply_of] at he
+  -- In `he`, `ofConv` cancels `toConv`. Each identity morphism has underlying map
+  -- `AlgHom.id`, so its composite with a factor inclusion is that inclusion by definition.
   exact (PiTensorProduct.fiberwiseMul_singleAlgHom (R := k) (A := fun _ : ι ↦ H) g j x).trans
     he.symm
 

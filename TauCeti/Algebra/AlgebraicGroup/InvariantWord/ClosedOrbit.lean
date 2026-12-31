@@ -110,6 +110,8 @@ theorem exists_smul_eq_of_forall_val_eq (hH : Bialgebra.IsGeometricallyReductive
   let := (gaugeAction N φ hφ ν θ e).toComoduleAlgebra
   let p (d : CrossedCocycle ((φ (.of k k)).comp θ)) : A →ₐ[k] k :=
     ((e.homEquiv (Y := .of k k)).symm d).hom
+  -- The section formula bundles `p d` again. By definition this recovers
+  -- the morphism corresponding to `d` (`CommAlgCat.ofHom_hom`).
   have closed (d : CrossedCocycle ((φ (.of k k)).comp θ)) (hd : HasClosedGaugeOrbit N φ hφ ν d) :
       HasClosedOrbit H (p d) :=
     hasClosedOrbit_iff.2 ((hasClosedGaugeOrbit_iff N φ hφ ν e

@@ -104,6 +104,8 @@ example (x : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶
 /-- Passing to the underlying algebra homomorphism gives the same section. -/
 theorem toGroupSection_eq_ofConv_toSection (g : WithConv (H →ₐ[R] R)) :
     g.toGroupSection = g.ofConv.toSection := by
+  -- For A = R and A = H, `(algSpec _).obj (op (CommAlgCat.of R A))` is
+  -- `(Spec A).asOver (Spec R)` by definition. Thus the two point equations compose.
   -- Apply the inverse to the equality of self-algebra points before reducing the composite.
   exact (congrArg (specSectionsMulEquiv R
     ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R)))).symm

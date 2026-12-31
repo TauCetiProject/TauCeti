@@ -138,6 +138,8 @@ theorem toUnit_comp_smul {c : CrossedCocycle ((φ (.of k k)).comp θ)}
       ((e.homEquiv (Y := .of k k)).symm ((ν.app (.of k k)).hom (toConv u) • c)).op := by
   let := (gaugeAction _ φ hφ ν θ e).toComoduleAlgebra
   let p := ((e.homEquiv (Y := .of k k)).symm c).hom
+  -- In both section equations, `CommAlgCat.ofHom f.hom` is definitionally `f`
+  -- (`CommAlgCat.ofHom_hom`), first for `c` and then for its gauge transform.
   have hx' : x = p.toSection :=
     (cancel_epi (toUnit 𝐗[k, k])).1 (hx.trans p.toUnit_comp_toSection.symm)
   -- The underlying scheme of `hopfSpec` is `Spec H` over `Spec k` by definition.
@@ -454,6 +456,8 @@ theorem HasClosedGaugeOrbit.of_forall_smul_eq {Δ : Type w} [Monoid Δ] {Δ' : T
   obtain rfl : θ'.comp f = θ := MonoidHom.ext hf
   let := (gaugeAction _ φ hφ ν (θ'.comp f) e).toComoduleAlgebra
   let := (gaugeAction _ φ hφ ν θ' e').toComoduleAlgebra
+  -- For both classifying maps `f`, the section formula uses `CommAlgCat.ofHom f.hom`,
+  -- which is `f` by definition (`CommAlgCat.ofHom_hom`).
   let x := ((e.homEquiv (Y := .of k k)).symm c).hom.toSection
   let x' := ((e'.homEquiv (Y := .of k k)).symm c').hom.toSection
   have hx : toUnit 𝐗[k, k] ≫ x =

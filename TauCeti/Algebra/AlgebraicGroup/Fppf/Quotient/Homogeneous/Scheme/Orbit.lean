@@ -217,7 +217,9 @@ theorem smul_representedQuotientProjection_one_eq
       (η[(Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))] ≫
         representedQuotientProjection H I eI) = x := by
   let u := toUnit ((Spec (CommRingCat.of R)).asOver (Spec (CommRingCat.of R)))
-  have : IsIso u := TauCeti.AlgebraicGeometry.isIso_toUnit_algSpec_self (S := R)
+  have : IsIso u := by
+    rw [toUnit_unique u (eqToHom (Scheme.Spec_asOver_self_eq_tensorUnit R))]
+    infer_instance
   rw [← cancel_epi u, ModObj.comp_smul,
     WithConv.toUnit_comp_toGroupSection_eq_mapMulEquiv, ← hx, ← Category.assoc,
     ← Hom.one_def, ← map_one Spec.mapMulEquiv]

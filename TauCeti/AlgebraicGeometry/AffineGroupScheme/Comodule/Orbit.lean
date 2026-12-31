@@ -163,6 +163,8 @@ theorem _root_.WithConv.toGroupSection_smul_toSection (g : WithConv (H →ₐ[R]
   have hi : (g⁻¹).ofConv = g.ofConv.comp (HopfAlgebra.antipodeAlgHom R H) :=
     AlgHom.ext fun h ↦ WithConv.algHom_inv_apply g h
   simp only [g.toUnit_comp_toGroupSection, hi]
+  -- The group object in `specModObj_smul_map` has underlying scheme `(Spec H).asOver`
+  -- by definition. The local instance above uses precisely this action.
   exact specModObj_smul_map R H A R g.ofConv q
 
 /-- The inverse section acts by the original convolution point. -/

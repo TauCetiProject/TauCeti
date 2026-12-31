@@ -101,6 +101,8 @@ theorem tupleEval_comp_val_eq_iff {S : CommAlgCat.{u} k}
       tupleEval x (e (toCocycleInvariants 𝐏[k, H] φ hφ θ f)).val =
         f.val S (fun i ↦ ⟨x i, η (δ i)⟩) := by
     let c : CrossedCocycle ((φ S).comp θ) := CrossedCocycle.ofFreeGroup x
+    -- Projecting `CommAlgCat.ofHom (tupleEval x)` below gives `tupleEval x` by definition
+    -- (`CommAlgCat.hom_ofHom`).
     have h₁ : (e.symm (e (toCocycleInvariants 𝐏[k, H] φ hφ θ f))).val S c =
         tupleEval x (e (toCocycleInvariants 𝐏[k, H] φ hφ θ f)).val :=
       (cocycleInvariantsEquiv_symm_apply 𝐏[k, H] φ hφ (𝟙 _) (fun _ ↦ Function.surjective_id) θ
