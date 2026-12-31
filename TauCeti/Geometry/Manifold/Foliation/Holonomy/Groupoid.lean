@@ -196,46 +196,55 @@ end Transversals
 
 namespace HolonomyEquiv
 
-/-- Leafwise homotopic paths are holonomy equivalent. -/
-theorem of_isLeafwiseHomotopy {Ψ : ℝ → ℝ → M} {γ γ' : ℝ → M}
-    (hΨ : F.IsLeafwiseHomotopy Ψ γ γ') : F.HolonomyEquiv γ γ' := by
+/-- Two leafwise paths with the same endpoints are holonomy equivalent if they induce the same
+holonomy germ between every pair of `C¹` transversals modelled on open subsets of
+`Fin (finrank ℝ E - k) → ℝ` through their endpoints. -/
+private theorem of_forall_holonomyGerm_eq {γ γ' : ℝ → M}
+    (hγ : F.IsLeafwisePath γ) (hγ' : F.IsLeafwisePath γ') (h0 : γ 0 = γ' 0) (h1 : γ 1 = γ' 1)
+    (h : ∀ {U₀ : TopologicalSpace.Opens (Fin (finrank ℝ E - k) → ℝ)} {ι₀ : U₀ → M} {z₀ : U₀}
+      {U₁ : TopologicalSpace.Opens (Fin (finrank ℝ E - k) → ℝ)} {ι₁ : U₁ → M} {z₁ : U₁},
+      F.IsTransversal 𝓘(ℝ, Fin (finrank ℝ E - k) → ℝ) 1 ι₀ →
+      F.IsTransversal 𝓘(ℝ, Fin (finrank ℝ E - k) → ℝ) 1 ι₁ →
+      γ 0 = ι₀ z₀ → γ 1 = ι₁ z₁ →
+      F.holonomyGerm ι₀ ι₁ γ z₀ z₁ = F.holonomyGerm ι₀ ι₁ γ' z₀ z₁) :
+    F.HolonomyEquiv γ γ' := by
   obtain ⟨U₀, ι₀, z₀, hι₀, hz₀⟩ := F.exists_isTransversal_fin (γ 0)
   obtain ⟨U₁, ι₁, z₁, hι₁, hz₁⟩ := F.exists_isTransversal_fin (γ 1)
-  refine (holonomyEquiv_iff_holonomyGerm_eq hι₀ BoundarylessManifold.isInteriorPoint
-    hι₁ BoundarylessManifold.isInteriorPoint hΨ.isLeafwisePath_left hΨ.isLeafwisePath_right
-    hz₀.symm (hΨ.path_zero_eq.trans hz₀.symm) hz₁.symm (hΨ.path_one_eq.trans hz₁.symm)).2 ?_
-  exact holonomyGerm_eq_of_isLeafwiseHomotopy F.one_le hΨ
-    (Eventually.of_forall fun _ ↦ hι₀.continuous.continuousAt) hz₀.symm hι₁ hz₁.symm
-    BoundarylessManifold.isInteriorPoint
+  exact (holonomyEquiv_iff_holonomyGerm_eq hι₀ BoundarylessManifold.isInteriorPoint
+    hι₁ BoundarylessManifold.isInteriorPoint hγ hγ'
+    hz₀.symm (h0.symm.trans hz₀.symm) hz₁.symm (h1.symm.trans hz₁.symm)).2
+    (h hι₀ hι₁ hz₀.symm hz₁.symm)
+
+/-- Leafwise homotopic paths are holonomy equivalent. -/
+theorem of_isLeafwiseHomotopy {Ψ : ℝ → ℝ → M} {γ γ' : ℝ → M}
+    (hΨ : F.IsLeafwiseHomotopy Ψ γ γ') : F.HolonomyEquiv γ γ' :=
+  of_forall_holonomyGerm_eq hΨ.isLeafwisePath_left hΨ.isLeafwisePath_right
+    hΨ.path_zero_eq.symm hΨ.path_one_eq.symm fun hι₀ hι₁ hz₀ hz₁ ↦
+    holonomyGerm_eq_of_isLeafwiseHomotopy F.one_le hΨ
+      (Eventually.of_forall fun _ ↦ hι₀.continuous.continuousAt) hz₀ hι₁ hz₁
+      BoundarylessManifold.isInteriorPoint
 
 /-- Holonomy equivalence is reflexive on leafwise paths. -/
 theorem refl {γ : ℝ → M} (hγ : F.IsLeafwisePath γ) : F.HolonomyEquiv γ γ :=
   of_isLeafwiseHomotopy (IsLeafwiseHomotopy.refl hγ)
 
 /-- Holonomy equivalence is symmetric. -/
-theorem symm {γ γ' : ℝ → M} (h : F.HolonomyEquiv γ γ') : F.HolonomyEquiv γ' γ := by
-  obtain ⟨U₀, ι₀, z₀, hι₀, hz₀⟩ := F.exists_isTransversal_fin (γ 0)
-  obtain ⟨U₁, ι₁, z₁, hι₁, hz₁⟩ := F.exists_isTransversal_fin (γ 1)
-  refine (holonomyEquiv_iff_holonomyGerm_eq hι₀ BoundarylessManifold.isInteriorPoint
-    hι₁ BoundarylessManifold.isInteriorPoint h.isLeafwisePath_right h.isLeafwisePath_left
-    (h.zero_eq.symm.trans hz₀.symm) hz₀.symm (h.one_eq.symm.trans hz₁.symm) hz₁.symm).2 ?_
-  exact (h.holonomyGerm_eq (Eventually.of_forall fun _ ↦ hι₀.continuous.continuousAt)
-    hι₁ BoundarylessManifold.isInteriorPoint hz₀.symm hz₁.symm).symm
+theorem symm {γ γ' : ℝ → M} (h : F.HolonomyEquiv γ γ') : F.HolonomyEquiv γ' γ :=
+  of_forall_holonomyGerm_eq h.isLeafwisePath_right h.isLeafwisePath_left
+    h.zero_eq.symm h.one_eq.symm fun hι₀ hι₁ hz₀ hz₁ ↦
+    (h.holonomyGerm_eq (Eventually.of_forall fun _ ↦ hι₀.continuous.continuousAt)
+      hι₁ BoundarylessManifold.isInteriorPoint (h.zero_eq.trans hz₀) (h.one_eq.trans hz₁)).symm
 
 /-- Holonomy equivalence is transitive. -/
 theorem trans {γ₁ γ₂ γ₃ : ℝ → M} (h₁ : F.HolonomyEquiv γ₁ γ₂)
-    (h₂ : F.HolonomyEquiv γ₂ γ₃) : F.HolonomyEquiv γ₁ γ₃ := by
-  obtain ⟨U₀, ι₀, z₀, hι₀, hz₀⟩ := F.exists_isTransversal_fin (γ₁ 0)
-  obtain ⟨U₁, ι₁, z₁, hι₁, hz₁⟩ := F.exists_isTransversal_fin (γ₁ 1)
-  refine (holonomyEquiv_iff_holonomyGerm_eq hι₀ BoundarylessManifold.isInteriorPoint
-    hι₁ BoundarylessManifold.isInteriorPoint h₁.isLeafwisePath_left h₂.isLeafwisePath_right
-    hz₀.symm ((h₁.zero_eq.trans h₂.zero_eq).symm.trans hz₀.symm)
-    hz₁.symm ((h₁.one_eq.trans h₂.one_eq).symm.trans hz₁.symm)).2 ?_
-  exact (h₁.holonomyGerm_eq (Eventually.of_forall fun _ ↦ hι₀.continuous.continuousAt)
-    hι₁ BoundarylessManifold.isInteriorPoint hz₀.symm hz₁.symm).trans
-    (h₂.holonomyGerm_eq (Eventually.of_forall fun _ ↦ hι₀.continuous.continuousAt)
-      hι₁ BoundarylessManifold.isInteriorPoint
-      (h₁.zero_eq.symm.trans hz₀.symm) (h₁.one_eq.symm.trans hz₁.symm))
+    (h₂ : F.HolonomyEquiv γ₂ γ₃) : F.HolonomyEquiv γ₁ γ₃ :=
+  of_forall_holonomyGerm_eq h₁.isLeafwisePath_left h₂.isLeafwisePath_right
+    (h₁.zero_eq.trans h₂.zero_eq) (h₁.one_eq.trans h₂.one_eq) fun hι₀ hι₁ hz₀ hz₁ ↦
+    (h₁.holonomyGerm_eq (Eventually.of_forall fun _ ↦ hι₀.continuous.continuousAt)
+      hι₁ BoundarylessManifold.isInteriorPoint hz₀ hz₁).trans
+      (h₂.holonomyGerm_eq (Eventually.of_forall fun _ ↦ hι₀.continuous.continuousAt)
+        hι₁ BoundarylessManifold.isInteriorPoint
+        (h₁.zero_eq.symm.trans hz₀) (h₁.one_eq.symm.trans hz₁))
 
 /-- Leafwise paths that agree on `[0, 1]` are holonomy equivalent. -/
 theorem of_eqOn {γ γ' : ℝ → M} (hγ : F.IsLeafwisePath γ)
@@ -245,127 +254,109 @@ theorem of_eqOn {γ γ' : ℝ → M} (hγ : F.IsLeafwisePath γ)
 /-- Holonomy equivalence is compatible with path concatenation. -/
 theorem curveConcatIcc {γ₁ γ₁' γ₂ γ₂' : ℝ → M} (h₁ : F.HolonomyEquiv γ₁ γ₁')
     (h₂ : F.HolonomyEquiv γ₂ γ₂') (hmid : γ₁ 1 = γ₂ 0) :
-    F.HolonomyEquiv (TauCeti.curveConcatIcc γ₁ γ₂) (TauCeti.curveConcatIcc γ₁' γ₂') := by
-  obtain ⟨U₀, ι₀, z₀, hι₀, hz₀⟩ := F.exists_isTransversal_fin (γ₁ 0)
-  obtain ⟨U₁, ι₁, z₁, hι₁, hz₁⟩ := F.exists_isTransversal_fin (γ₁ 1)
-  obtain ⟨U₂, ι₂, z₂, hι₂, hz₂⟩ := F.exists_isTransversal_fin (γ₂ 1)
-  have hz₁' : γ₂ 0 = ι₁ z₁ := hmid.symm.trans hz₁.symm
-  have hz₁'' : γ₁' 1 = ι₁ z₁ := h₁.one_eq.symm.trans hz₁.symm
-  have hz₁''' : γ₂' 0 = ι₁ z₁ := h₂.zero_eq.symm.trans hz₁'
-  refine (holonomyEquiv_iff_holonomyGerm_eq hι₀ BoundarylessManifold.isInteriorPoint
-    hι₂ BoundarylessManifold.isInteriorPoint
+    F.HolonomyEquiv (TauCeti.curveConcatIcc γ₁ γ₂) (TauCeti.curveConcatIcc γ₁' γ₂') :=
+  of_forall_holonomyGerm_eq
     (h₁.isLeafwisePath_left.curveConcatIcc h₂.isLeafwisePath_left hmid)
     (h₁.isLeafwisePath_right.curveConcatIcc h₂.isLeafwisePath_right
-      (hz₁''.trans hz₁'''.symm))
-    (curveConcatIcc_zero.trans hz₀.symm)
-    (curveConcatIcc_zero.trans (h₁.zero_eq.symm.trans hz₀.symm))
-    (curveConcatIcc_one.trans hz₂.symm)
-    (curveConcatIcc_one.trans (h₂.one_eq.symm.trans hz₂.symm))).2 ?_
-  rw [holonomyGerm_curveConcatIcc F.one_le h₁.isLeafwisePath_left h₂.isLeafwisePath_left
-      (Eventually.of_forall fun _ ↦ hι₀.continuous.continuousAt) hz₀.symm hι₁ hz₁.symm
-      BoundarylessManifold.isInteriorPoint hι₂ hz₁' hz₂.symm BoundarylessManifold.isInteriorPoint,
-    holonomyGerm_curveConcatIcc F.one_le h₁.isLeafwisePath_right h₂.isLeafwisePath_right
-      (Eventually.of_forall fun _ ↦ hι₀.continuous.continuousAt) (h₁.zero_eq.symm.trans hz₀.symm)
-      hι₁ hz₁'' BoundarylessManifold.isInteriorPoint hι₂ hz₁''' (h₂.one_eq.symm.trans hz₂.symm)
-      BoundarylessManifold.isInteriorPoint,
-    h₂.holonomyGerm_eq (Eventually.of_forall fun _ ↦ hι₁.continuous.continuousAt)
-      hι₂ BoundarylessManifold.isInteriorPoint hz₁' hz₂.symm]
-  exact Germ.compTendsto'_congr_right _
-    (h₁.holonomyGerm_eq (Eventually.of_forall fun _ ↦ hι₀.continuous.continuousAt)
-      hι₁ BoundarylessManifold.isInteriorPoint hz₀.symm hz₁.symm) _ _
+      ((h₁.one_eq.symm.trans hmid).trans h₂.zero_eq))
+    (curveConcatIcc_zero.trans (h₁.zero_eq.trans curveConcatIcc_zero.symm))
+    (curveConcatIcc_one.trans (h₂.one_eq.trans curveConcatIcc_one.symm))
+    fun hι₀ hι₂ hz₀ hz₂ ↦ by
+      obtain ⟨U₁, ι₁, z₁, hι₁, hz₁⟩ := F.exists_isTransversal_fin (γ₁ 1)
+      have hγ₁₀ := curveConcatIcc_zero.symm.trans hz₀
+      have hγ₂₁ := curveConcatIcc_one.symm.trans hz₂
+      have hz₁' : γ₂ 0 = ι₁ z₁ := hmid.symm.trans hz₁.symm
+      rw [holonomyGerm_curveConcatIcc F.one_le h₁.isLeafwisePath_left h₂.isLeafwisePath_left
+          (Eventually.of_forall fun _ ↦ hι₀.continuous.continuousAt) hγ₁₀ hι₁ hz₁.symm
+          BoundarylessManifold.isInteriorPoint hι₂ hz₁' hγ₂₁ BoundarylessManifold.isInteriorPoint,
+        holonomyGerm_curveConcatIcc F.one_le h₁.isLeafwisePath_right h₂.isLeafwisePath_right
+          (Eventually.of_forall fun _ ↦ hι₀.continuous.continuousAt) (h₁.zero_eq.symm.trans hγ₁₀)
+          hι₁ (h₁.one_eq.symm.trans hz₁.symm) BoundarylessManifold.isInteriorPoint
+          hι₂ (h₂.zero_eq.symm.trans hz₁') (h₂.one_eq.symm.trans hγ₂₁)
+          BoundarylessManifold.isInteriorPoint,
+        h₂.holonomyGerm_eq (Eventually.of_forall fun _ ↦ hι₁.continuous.continuousAt)
+          hι₂ BoundarylessManifold.isInteriorPoint hz₁' hγ₂₁]
+      exact Germ.compTendsto'_congr_right _
+        (h₁.holonomyGerm_eq (Eventually.of_forall fun _ ↦ hι₀.continuous.continuousAt)
+          hι₁ BoundarylessManifold.isInteriorPoint hγ₁₀ hz₁.symm) _ _
 
 /-- Holonomy equivalence is compatible with path reversal. -/
 theorem reverse {γ γ' : ℝ → M} (h : F.HolonomyEquiv γ γ') :
-    F.HolonomyEquiv (fun t ↦ γ (1 - t)) (fun t ↦ γ' (1 - t)) := by
-  obtain ⟨U₀, ι₀, z₀, hι₀, hz₀⟩ := F.exists_isTransversal_fin (γ 0)
-  obtain ⟨U₁, ι₁, z₁, hι₁, hz₁⟩ := F.exists_isTransversal_fin (γ 1)
-  have hγ'₀ : γ' 0 = ι₀ z₀ := h.zero_eq.symm.trans hz₀.symm
-  have hγ'₁ : γ' 1 = ι₁ z₁ := h.one_eq.symm.trans hz₁.symm
-  have hrev := holonomyGerm_reverse_compTendsto'_holonomyGerm F.one_le h.isLeafwisePath_left
-    hι₀ hz₀.symm BoundarylessManifold.isInteriorPoint hι₁ hz₁.symm
-    BoundarylessManifold.isInteriorPoint
-  have hcomp := holonomyGerm_compTendsto'_holonomyGerm_reverse F.one_le h.isLeafwisePath_right
-    hι₀ hγ'₀ BoundarylessManifold.isInteriorPoint hι₁ hγ'₁ BoundarylessManifold.isInteriorPoint
-  rw [← h.holonomyGerm_eq (Eventually.of_forall fun _ ↦ hι₀.continuous.continuousAt)
-    hι₁ BoundarylessManifold.isInteriorPoint hz₀.symm hz₁.symm] at hcomp
-  refine (holonomyEquiv_iff_holonomyGerm_eq hι₁ BoundarylessManifold.isInteriorPoint
-    hι₀ BoundarylessManifold.isInteriorPoint h.isLeafwisePath_left.reverse
-    h.isLeafwisePath_right.reverse
-    (by rw [sub_zero, hz₁]) (by rw [sub_zero, hγ'₁])
-    (by rw [sub_self, hz₀]) (by rw [sub_self, hγ'₀])).2 ?_
-  exact Germ.eq_of_compTendsto'_eq_id
-    (tendsto_holonomyGerm hι₁.isSmoothEmbedding.isEmbedding.isInducing)
-    (tendsto_holonomyGerm hι₀.isSmoothEmbedding.isEmbedding.isInducing) hrev hcomp
+    F.HolonomyEquiv (fun t ↦ γ (1 - t)) (fun t ↦ γ' (1 - t)) :=
+  of_forall_holonomyGerm_eq h.isLeafwisePath_left.reverse h.isLeafwisePath_right.reverse
+    (by rw [sub_zero, h.one_eq]) (by rw [sub_self, h.zero_eq]) fun hι₁ hι₀ hz₁ hz₀ ↦ by
+      rw [sub_zero] at hz₁
+      rw [sub_self] at hz₀
+      have hrev := holonomyGerm_reverse_compTendsto'_holonomyGerm F.one_le h.isLeafwisePath_left
+        hι₀ hz₀ BoundarylessManifold.isInteriorPoint hι₁ hz₁ BoundarylessManifold.isInteriorPoint
+      have hcomp := holonomyGerm_compTendsto'_holonomyGerm_reverse F.one_le h.isLeafwisePath_right
+        hι₀ (h.zero_eq.symm.trans hz₀) BoundarylessManifold.isInteriorPoint
+        hι₁ (h.one_eq.symm.trans hz₁) BoundarylessManifold.isInteriorPoint
+      rw [← h.holonomyGerm_eq (Eventually.of_forall fun _ ↦ hι₀.continuous.continuousAt)
+        hι₁ BoundarylessManifold.isInteriorPoint hz₀ hz₁] at hcomp
+      exact Germ.eq_of_compTendsto'_eq_id
+        (tendsto_holonomyGerm hι₁.isSmoothEmbedding.isEmbedding.isInducing)
+        (tendsto_holonomyGerm hι₀.isSmoothEmbedding.isEmbedding.isInducing) hrev hcomp
 
 /-- Prepending the constant path at the starting point gives a holonomy-equivalent path. -/
 theorem curveConcatIcc_const_left {γ : ℝ → M} (hγ : F.IsLeafwisePath γ) :
-    F.HolonomyEquiv (TauCeti.curveConcatIcc (fun _ ↦ γ 0) γ) γ := by
-  obtain ⟨U₀, ι₀, z₀, hι₀, hz₀⟩ := F.exists_isTransversal_fin (γ 0)
-  obtain ⟨U₁, ι₁, z₁, hι₁, hz₁⟩ := F.exists_isTransversal_fin (γ 1)
-  refine (holonomyEquiv_iff_holonomyGerm_eq hι₀ BoundarylessManifold.isInteriorPoint
-    hι₁ BoundarylessManifold.isInteriorPoint
-    ((isLeafwisePath_const F (γ 0)).curveConcatIcc hγ rfl) hγ
-    (curveConcatIcc_zero.trans hz₀.symm) hz₀.symm
-    (curveConcatIcc_one.trans hz₁.symm) hz₁.symm).2 ?_
-  exact holonomyGerm_curveConcatIcc_const_left F.one_le hγ
-    (Eventually.of_forall fun _ ↦ hι₀.continuous.continuousAt) hz₀.symm
-    hι₁ hz₁.symm BoundarylessManifold.isInteriorPoint
+    F.HolonomyEquiv (TauCeti.curveConcatIcc (fun _ ↦ γ 0) γ) γ :=
+  of_forall_holonomyGerm_eq ((isLeafwisePath_const F (γ 0)).curveConcatIcc hγ rfl) hγ
+    curveConcatIcc_zero curveConcatIcc_one fun hι₀ hι₁ hz₀ hz₁ ↦
+    holonomyGerm_curveConcatIcc_const_left F.one_le hγ
+      (Eventually.of_forall fun _ ↦ hι₀.continuous.continuousAt)
+      (by simpa only [curveConcatIcc_zero] using hz₀) hι₁
+      (by simpa only [curveConcatIcc_one] using hz₁) BoundarylessManifold.isInteriorPoint
 
 /-- Appending the constant path at the ending point gives a holonomy-equivalent path. -/
 theorem curveConcatIcc_const_right {γ : ℝ → M} (hγ : F.IsLeafwisePath γ) :
-    F.HolonomyEquiv (TauCeti.curveConcatIcc γ fun _ ↦ γ 1) γ := by
-  obtain ⟨U₀, ι₀, z₀, hι₀, hz₀⟩ := F.exists_isTransversal_fin (γ 0)
-  obtain ⟨U₁, ι₁, z₁, hι₁, hz₁⟩ := F.exists_isTransversal_fin (γ 1)
-  refine (holonomyEquiv_iff_holonomyGerm_eq hι₀ BoundarylessManifold.isInteriorPoint
-    hι₁ BoundarylessManifold.isInteriorPoint
-    (hγ.curveConcatIcc (isLeafwisePath_const F (γ 1)) rfl) hγ
-    (curveConcatIcc_zero.trans hz₀.symm) hz₀.symm
-    (curveConcatIcc_one.trans hz₁.symm) hz₁.symm).2 ?_
-  exact holonomyGerm_curveConcatIcc_const_right F.one_le hγ
-    (Eventually.of_forall fun _ ↦ hι₀.continuous.continuousAt) hz₀.symm
-    hι₁ hz₁.symm BoundarylessManifold.isInteriorPoint
+    F.HolonomyEquiv (TauCeti.curveConcatIcc γ fun _ ↦ γ 1) γ :=
+  of_forall_holonomyGerm_eq (hγ.curveConcatIcc (isLeafwisePath_const F (γ 1)) rfl) hγ
+    curveConcatIcc_zero curveConcatIcc_one fun hι₀ hι₁ hz₀ hz₁ ↦
+    holonomyGerm_curveConcatIcc_const_right F.one_le hγ
+      (Eventually.of_forall fun _ ↦ hι₀.continuous.continuousAt)
+      (by simpa only [curveConcatIcc_zero] using hz₀) hι₁
+      (by simpa only [curveConcatIcc_one] using hz₁) BoundarylessManifold.isInteriorPoint
 
 /-- Concatenation of leafwise paths is associative up to holonomy equivalence. -/
 theorem curveConcatIcc_assoc {γ₁ γ₂ γ₃ : ℝ → M}
     (hγ₁ : F.IsLeafwisePath γ₁) (hγ₂ : F.IsLeafwisePath γ₂) (hγ₃ : F.IsLeafwisePath γ₃)
     (h₁₂ : γ₁ 1 = γ₂ 0) (h₂₃ : γ₂ 1 = γ₃ 0) :
     F.HolonomyEquiv (TauCeti.curveConcatIcc (TauCeti.curveConcatIcc γ₁ γ₂) γ₃)
-      (TauCeti.curveConcatIcc γ₁ (TauCeti.curveConcatIcc γ₂ γ₃)) := by
-  obtain ⟨U₀, ι₀, z₀, hι₀, hz₀⟩ := F.exists_isTransversal_fin (γ₁ 0)
-  obtain ⟨U₁, ι₁, z₁, hι₁, hz₁⟩ := F.exists_isTransversal_fin (γ₁ 1)
-  obtain ⟨U₂, ι₂, z₂, hι₂, hz₂⟩ := F.exists_isTransversal_fin (γ₂ 1)
-  obtain ⟨U₃, ι₃, z₃, hι₃, hz₃⟩ := F.exists_isTransversal_fin (γ₃ 1)
-  have hL := (hγ₁.curveConcatIcc hγ₂ h₁₂).curveConcatIcc hγ₃ (curveConcatIcc_one.trans h₂₃)
-  have hR := hγ₁.curveConcatIcc (hγ₂.curveConcatIcc hγ₃ h₂₃) (h₁₂.trans curveConcatIcc_zero.symm)
-  refine (holonomyEquiv_iff_holonomyGerm_eq hι₀ BoundarylessManifold.isInteriorPoint
-    hι₃ BoundarylessManifold.isInteriorPoint hL hR
-    (curveConcatIcc_zero.trans (curveConcatIcc_zero.trans hz₀.symm))
-    (curveConcatIcc_zero.trans hz₀.symm)
-    (curveConcatIcc_one.trans hz₃.symm)
-    (curveConcatIcc_one.trans (curveConcatIcc_one.trans hz₃.symm))).2 ?_
-  have hc1 := holonomyGerm_curveConcatIcc F.one_le (hγ₁.curveConcatIcc hγ₂ h₁₂) hγ₃
-    (Eventually.of_forall fun _ ↦ hι₀.continuous.continuousAt)
-    (curveConcatIcc_zero.trans hz₀.symm) hι₂ (curveConcatIcc_one.trans hz₂.symm)
-    BoundarylessManifold.isInteriorPoint hι₃ (h₂₃.symm.trans hz₂.symm) hz₃.symm
-    BoundarylessManifold.isInteriorPoint
-  have hc2 := holonomyGerm_curveConcatIcc F.one_le hγ₁ hγ₂
-    (Eventually.of_forall fun _ ↦ hι₀.continuous.continuousAt) hz₀.symm
-    hι₁ hz₁.symm BoundarylessManifold.isInteriorPoint hι₂ (h₁₂.symm.trans hz₁.symm) hz₂.symm
-    BoundarylessManifold.isInteriorPoint
-  have hc3 := holonomyGerm_curveConcatIcc F.one_le hγ₁ (hγ₂.curveConcatIcc hγ₃ h₂₃)
-    (Eventually.of_forall fun _ ↦ hι₀.continuous.continuousAt) hz₀.symm
-    hι₁ hz₁.symm BoundarylessManifold.isInteriorPoint hι₃
-    (curveConcatIcc_zero.trans (h₁₂.symm.trans hz₁.symm))
-    (curveConcatIcc_one.trans hz₃.symm) BoundarylessManifold.isInteriorPoint
-  have hc4 := holonomyGerm_curveConcatIcc F.one_le hγ₂ hγ₃
-    (Eventually.of_forall fun _ ↦ hι₁.continuous.continuousAt) (h₁₂.symm.trans hz₁.symm)
-    hι₂ hz₂.symm BoundarylessManifold.isInteriorPoint hι₃ (h₂₃.symm.trans hz₂.symm) hz₃.symm
-    BoundarylessManifold.isInteriorPoint
-  rw [hc1, hc3, hc4]
-  exact (Germ.compTendsto'_congr_right _ hc2 _ _).trans <|
-    (Germ.compTendsto'_assoc _
-      (tendsto_holonomyGerm hι₁.isSmoothEmbedding.isEmbedding.isInducing)
-      (tendsto_holonomyGerm hι₂.isSmoothEmbedding.isEmbedding.isInducing)).symm
+      (TauCeti.curveConcatIcc γ₁ (TauCeti.curveConcatIcc γ₂ γ₃)) :=
+  of_forall_holonomyGerm_eq
+    ((hγ₁.curveConcatIcc hγ₂ h₁₂).curveConcatIcc hγ₃ (curveConcatIcc_one.trans h₂₃))
+    (hγ₁.curveConcatIcc (hγ₂.curveConcatIcc hγ₃ h₂₃) (h₁₂.trans curveConcatIcc_zero.symm))
+    (by rw [curveConcatIcc_zero, curveConcatIcc_zero, curveConcatIcc_zero])
+    (by rw [curveConcatIcc_one, curveConcatIcc_one, curveConcatIcc_one])
+    fun hι₀ hι₃ hz₀ hz₃ ↦ by
+      obtain ⟨U₁, ι₁, z₁, hι₁, hz₁⟩ := F.exists_isTransversal_fin (γ₁ 1)
+      obtain ⟨U₂, ι₂, z₂, hι₂, hz₂⟩ := F.exists_isTransversal_fin (γ₂ 1)
+      have hγ₁₀ := curveConcatIcc_zero.symm.trans (curveConcatIcc_zero.symm.trans hz₀)
+      have hγ₃₁ := curveConcatIcc_one.symm.trans hz₃
+      have hc1 := holonomyGerm_curveConcatIcc F.one_le (hγ₁.curveConcatIcc hγ₂ h₁₂) hγ₃
+        (Eventually.of_forall fun _ ↦ hι₀.continuous.continuousAt)
+        (curveConcatIcc_zero.trans hγ₁₀) hι₂ (curveConcatIcc_one.trans hz₂.symm)
+        BoundarylessManifold.isInteriorPoint hι₃ (h₂₃.symm.trans hz₂.symm) hγ₃₁
+        BoundarylessManifold.isInteriorPoint
+      have hc2 := holonomyGerm_curveConcatIcc F.one_le hγ₁ hγ₂
+        (Eventually.of_forall fun _ ↦ hι₀.continuous.continuousAt) hγ₁₀
+        hι₁ hz₁.symm BoundarylessManifold.isInteriorPoint hι₂ (h₁₂.symm.trans hz₁.symm) hz₂.symm
+        BoundarylessManifold.isInteriorPoint
+      have hc3 := holonomyGerm_curveConcatIcc F.one_le hγ₁ (hγ₂.curveConcatIcc hγ₃ h₂₃)
+        (Eventually.of_forall fun _ ↦ hι₀.continuous.continuousAt) hγ₁₀
+        hι₁ hz₁.symm BoundarylessManifold.isInteriorPoint hι₃
+        (curveConcatIcc_zero.trans (h₁₂.symm.trans hz₁.symm))
+        (curveConcatIcc_one.trans hγ₃₁) BoundarylessManifold.isInteriorPoint
+      have hc4 := holonomyGerm_curveConcatIcc F.one_le hγ₂ hγ₃
+        (Eventually.of_forall fun _ ↦ hι₁.continuous.continuousAt) (h₁₂.symm.trans hz₁.symm)
+        hι₂ hz₂.symm BoundarylessManifold.isInteriorPoint hι₃ (h₂₃.symm.trans hz₂.symm) hγ₃₁
+        BoundarylessManifold.isInteriorPoint
+      rw [hc1, hc3, hc4]
+      exact (Germ.compTendsto'_congr_right _ hc2 _ _).trans <|
+        (Germ.compTendsto'_assoc _
+          (tendsto_holonomyGerm hι₁.isSmoothEmbedding.isEmbedding.isInducing)
+          (tendsto_holonomyGerm hι₂.isSmoothEmbedding.isEmbedding.isInducing)).symm
 
 /-- Traversing a leafwise path followed by its reverse is holonomy equivalent to the constant path
 at its starting point. -/
@@ -662,7 +653,10 @@ theorem range_anchor :
       {p : M × M | F.SameLeaf p.1 p.2} := by
   ext ⟨x, y⟩
   simp only [mem_range, Prod.mk.injEq, mem_ofPred_eq, ← nonempty_hom_iff_sameLeaf ⟨x⟩ ⟨y⟩]
-  exact ⟨fun ⟨a, hx, hy⟩ ↦ hx ▸ hy ▸ ⟨a.hom⟩, fun ⟨f⟩ ↦ ⟨⟨⟨x⟩, ⟨y⟩, f⟩, rfl, rfl⟩⟩
+  constructor
+  · rintro ⟨⟨⟨_⟩, ⟨_⟩, f⟩, rfl, rfl⟩
+    exact ⟨f⟩
+  · exact fun ⟨f⟩ ↦ ⟨⟨⟨x⟩, ⟨y⟩, f⟩, rfl, rfl⟩
 
 /-- **Trivial holonomy collapses hom-sets.** If every leafwise loop at `x.as` has the identity
 holonomy germ on a `C¹` transversal through `x.as`, based at an interior point, then there is at
