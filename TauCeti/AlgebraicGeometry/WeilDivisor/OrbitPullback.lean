@@ -32,10 +32,18 @@ description of divisors on a curve `Y / φ^ℤ` by divisors on `Y`.
 * `TauCeti.AlgebraicGeometry.WeilDivisor.orbitPullbackEquiv`: under the hypotheses above, the
   order isomorphism from the divisors on the orbit set to this group.
 
+## Main results
+
+* `Equiv.Perm.bijOn_orbitRelQuotient_mk_preimage_Ico`: under the hypotheses above, for every
+  `a > 0` the half-open band `r ⁻¹' Set.Ico a (q * a)` contains exactly one point of each orbit.
+* `TauCeti.AlgebraicGeometry.WeilDivisor.weightedDegree_eq_finsum_orbitPullbackEquiv`: under the
+  hypotheses above, the weighted degree of a divisor on the orbit set is the weighted sum of its
+  pullback over `r ⁻¹' Set.Ico a (q * a)`, for every `a > 0`.
+
 ## References
 
 * L. Fargues and J.-M. Fontaine, *Courbes et fibrés vectoriels en théorie de Hodge p-adique*,
-  Astérisque 406, Definition 6.2.2 and Lemma 6.2.3.
+  Astérisque 406, Definition 6.2.2, Lemma 6.2.3, Definition 6.2.4 and Lemma 6.2.5.
 -/
 
 public section
@@ -69,6 +77,26 @@ theorem mem_invariantLocallyFinite {φ : Equiv.Perm Y} {r : Y → 𝕜} {f : Y �
 theorem invariantLocallyFinite_apply_apply {φ : Equiv.Perm Y} {r : Y → 𝕜}
     (f : invariantLocallyFinite φ r) (y : Y) : (f : Y → ℤ) (φ y) = (f : Y → ℤ) y :=
   (mem_invariantLocallyFinite.mp f.property).1 y
+
+/-- Let `r` be positive in an Archimedean linearly ordered semifield satisfying `ExistsAddOfLE`,
+with `r (φ y) = q * r y` and `q > 1`. For every `a > 0`, the set of `y` with `a ≤ r y < q * a`
+contains exactly one point of each orbit of `φ`. -/
+theorem bijOn_orbitRelQuotient_mk_preimage_Ico {Y 𝕜 : Type*} [Semifield 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [ExistsAddOfLE 𝕜] [Archimedean 𝕜] {φ : Equiv.Perm Y} {r : Y → 𝕜}
+    {q a : 𝕜} (hr : ∀ y, 0 < r y) (hq : 1 < q) (hφ : ∀ y, r (φ y) = q * r y) (ha : 0 < a) :
+    Set.BijOn (Quotient.mk'' : Y → MulAction.orbitRel.Quotient (Subgroup.zpowers φ) Y)
+      (r ⁻¹' Set.Ico a (q * a)) _root_.Set.univ := by
+  have hpow := TauCeti.apply_zpow_apply_eq_zpow_mul (zero_lt_one.trans hq).ne' hφ
+  refine ⟨Set.mapsTo_univ _ _, fun y hy z hz h => ?_, fun x _ => ?_⟩
+  · obtain ⟨n, rfl⟩ := φ.sameCycle_iff_mem_orbit_zpowers.mpr (Quotient.exact' h)
+    have hn : n = 0 := (TauCeti.existsUnique_zpow_mul_mem_Ico hq (hr z) ha).unique
+      (by simpa only [Set.mem_preimage, hpow] using hy) (by simpa using hz)
+    simp [hn]
+  · induction x using Quotient.inductionOn with | h y =>
+    obtain ⟨n, hn, -⟩ := TauCeti.existsUnique_zpow_mul_mem_Ico hq (hr y) ha
+    exact ⟨(φ ^ n) y, by simpa only [Set.mem_preimage, hpow] using hn,
+      MulAction.orbitRel.Quotient.quotient_smul_eq
+        (g := (⟨φ ^ n, Subgroup.zpow_mem_zpowers φ n⟩ : Subgroup.zpowers φ))⟩
 
 end Equiv.Perm
 
@@ -105,21 +133,10 @@ private theorem finite_support_of_comp_orbit (hr : ∀ y, 0 < r y) (hq : 1 < q)
     (g : MulAction.orbitRel.Quotient (Subgroup.zpowers φ) Y → ℤ)
     (hg : ∀ y, g (Quotient.mk'' y) = f.val y) : (Function.support g).Finite := by
   refine ((f.property.2 1 q one_pos).image Quotient.mk'').subset fun x hx => ?_
-  induction x using Quotient.inductionOn with | h y =>
-  obtain ⟨n, hn⟩ := exists_mem_Ico_zpow (hr y) hq
-  have hmem : r ((φ ^ (-n)) y) ∈ Set.Icc 1 q := by
-    have hpos : (0 : 𝕜) < q ^ n := zpow_pos (zero_lt_one.trans hq) n
-    rw [apply_zpow_apply_eq_zpow_mul (zero_lt_one.trans hq).ne' hφ, zpow_neg]
-    refine ⟨(le_inv_mul_iff₀ hpos).mpr (by simpa using hn.1),
-      (inv_mul_le_iff₀ hpos).mpr ?_⟩
-    rw [← zpow_add_one₀ (zero_lt_one.trans hq).ne']
-    exact hn.2.le
-  refine ⟨(φ ^ (-n)) y, ⟨?_, hmem⟩, ?_⟩
-  · rw [Function.mem_support, ((Equiv.Perm.SameCycle.refl φ y).zpow_left
-      (n := -n)).apply_eq_of_apply_eq f.property.1, ← hg]
-    exact hx
-  · exact MulAction.orbitRel.Quotient.quotient_smul_eq
-      (g := (⟨φ ^ (-n), Subgroup.zpow_mem_zpowers φ (-n)⟩ : Subgroup.zpowers φ))
+  obtain ⟨y, hy, rfl⟩ := (Equiv.Perm.bijOn_orbitRelQuotient_mk_preimage_Ico hr hq hφ one_pos).surjOn
+    (Set.mem_univ x)
+  rw [mul_one] at hy
+  exact ⟨y, ⟨by rwa [Function.mem_support, ← hg], Set.Ico_subset_Icc_self hy⟩, rfl⟩
 
 /-- Let `r` be positive in an Archimedean linearly ordered semifield satisfying `ExistsAddOfLE`,
 with `r (φ y) = q * r y` and `q > 1`. Pullback along the orbit map is an
@@ -171,6 +188,23 @@ theorem coeff_orbitPullbackEquiv_symm_mk (hr : ∀ y, 0 < r y) (hq : 1 < q)
     (hφ : ∀ y, r (φ y) = q * r y) (f : φ.invariantLocallyFinite r) (y : Y) :
     coeff ((orbitPullbackEquiv hr hq hφ).symm f) (Quotient.mk'' y) = (f : Y → ℤ) y := by
   rw [← coe_orbitPullbackEquiv_apply hr hq hφ, OrderAddMonoidIso.apply_symm_apply]
+
+/-- Let `r` be positive in an Archimedean linearly ordered semifield satisfying `ExistsAddOfLE`,
+with `r (φ y) = q * r y` and `q > 1`. For every `a > 0`, the weighted degree of a divisor `D` on
+the orbit set is the sum, over the points `y` with `a ≤ r y < q * a`, of the value at `y` of the
+pullback of `D` times the weight of the orbit of `y`. -/
+theorem weightedDegree_eq_finsum_orbitPullbackEquiv {a : 𝕜} (hr : ∀ y, 0 < r y) (hq : 1 < q)
+    (hφ : ∀ y, r (φ y) = q * r y) (ha : 0 < a)
+    (w : MulAction.orbitRel.Quotient (Subgroup.zpowers φ) Y → ℤ)
+    (D : WeilDivisor (MulAction.orbitRel.Quotient (Subgroup.zpowers φ) Y)) :
+    weightedDegree w D = ∑ᶠ y ∈ r ⁻¹' Set.Ico a (q * a),
+      (orbitPullbackEquiv hr hq hφ D : Y → ℤ) y * w (Quotient.mk'' y) := by
+  rw [finsum_mem_eq_of_bijOn (g := fun x => coeff D x * w x) _
+      (Equiv.Perm.bijOn_orbitRelQuotient_mk_preimage_Ico hr hq hφ ha)
+      fun y _ => by rw [coe_orbitPullbackEquiv_apply],
+    finsum_mem_univ, weightedDegree_apply, Finsupp.sum]
+  refine (finsum_eq_sum_of_support_subset _ fun x hx => ?_).symm
+  exact Finsupp.mem_support_iff.mpr (left_ne_zero_of_mul hx)
 
 end WeilDivisor
 

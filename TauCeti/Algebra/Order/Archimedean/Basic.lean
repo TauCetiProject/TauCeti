@@ -66,6 +66,8 @@ that amount between any two points has a least element.
 * `TauCeti.exists_lt_pow_mul`: for `1 < r` and `0 < u`, `r ^ n * u` is unbounded above.
 * `TauCeti.finite_zpow_mul_mem_Icc`: for `1 < r`, `0 < u` and `0 < a`, only finitely many integers
   `n` satisfy `a ≤ r ^ n * u ≤ b`.
+* `TauCeti.existsUnique_zpow_mul_mem_Ico`: for `1 < r`, `0 < u` and `0 < a`, exactly one integer
+  `n` satisfies `a ≤ r ^ n * u < r * a`.
 * `TauCeti.eq_zero_of_forall_pow_mul_le`: for `1 < r`, a nonnegative `u` with `r ^ n * u`
   bounded above for every `n` is `0`.
 * `TauCeti.exists_div_pow_lt_and_forall_mul_pow_lt_one`: for `1 < r`, `s < r` and `0 < p`
@@ -218,6 +220,26 @@ theorem finite_zpow_mul_mem_Icc [ExistsAddOfLE K] {r u a b : K} (hr : 1 < r) (hu
       rw [zpow_natCast]
       exact hn.2.trans_lt hN
     exact ((zpow_lt_zpow_iff_right₀ hr).mp (lt_of_mul_lt_mul_right h hu.le)).le
+
+/-- For `r > 1`, `u > 0` and `a > 0`, exactly one term `r ^ n * u`, `n : ℤ`, lies in the half-open
+interval `[a, r * a)`. The semifield satisfies `ExistsAddOfLE`. -/
+theorem existsUnique_zpow_mul_mem_Ico [ExistsAddOfLE K] {r u a : K} (hr : 1 < r) (hu : 0 < u)
+    (ha : 0 < a) : ∃! n : ℤ, r ^ n * u ∈ Set.Ico a (r * a) := by
+  have hr₀ := zero_lt_one.trans hr
+  -- Two exponents that satisfy the bounds differ by less than one.
+  have hle {m n : ℤ} (hm : r ^ m * u < r * a) (hn : a ≤ r ^ n * u) : m ≤ n := by
+    have h : r ^ m * u < r ^ (n + 1) * u := by
+      rw [zpow_add_one₀ hr₀.ne', mul_comm _ r, mul_assoc]
+      exact hm.trans_le (mul_le_mul_of_nonneg_left hn hr₀.le)
+    exact Int.lt_add_one_iff.mp
+      ((zpow_lt_zpow_iff_right₀ hr).mp (lt_of_mul_lt_mul_right h hu.le))
+  obtain ⟨n, hn⟩ := exists_mem_Ioc_zpow (div_pos ha hu) hr
+  refine ⟨n + 1, ⟨(div_le_iff₀ hu).mp hn.2, ?_⟩, fun m hm ↦ ?_⟩
+  · rw [zpow_add_one₀ hr₀.ne', mul_comm _ r, mul_assoc]
+    exact mul_lt_mul_of_pos_left ((lt_div_iff₀ hu).mp hn.1) hr₀
+  · refine le_antisymm (hle hm.2 ((div_le_iff₀ hu).mp hn.2)) ?_
+    exact Int.add_one_le_iff.mpr ((zpow_lt_zpow_iff_right₀ hr).mp
+      (lt_of_mul_lt_mul_right (((lt_div_iff₀ hu).mp hn.1).trans_le hm.1) hu.le))
 
 /-- A nonnegative `u` whose multiples `r ^ n * u` by the powers of some `r > 1` are bounded above
 is `0`. -/
