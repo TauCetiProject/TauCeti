@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.RepresentationTheory.SymmetricAlgebra.Inertia
-import TauCeti.LinearAlgebra.Determinant.FiniteOrder
+import TauCeti.LinearAlgebra.Determinant.FiniteOrder.Basic
 import TauCeti.LinearAlgebra.Dual.Lemmas
 
 /-!
@@ -80,7 +80,7 @@ theorem exists_isPrimitiveRoot_det_dual_inertia_span_singleton_ι
   let χ := (LinearMap.det.comp ρ).comp I.subtype
   have : Finite I := Nat.finite_of_card_ne_zero fun h ↦ hI (by rw [h, Nat.cast_zero])
   have : IsCyclic I := ρ.dual.isCyclic_inertia_span_singleton_ι
-    (ρ.dual_injective_iff.2 hρ) hℓ hI
+    (ρ.dual_injective_iff.2 hρ) ℓ hI
   obtain ⟨g, hg⟩ := IsCyclic.exists_ofOrder_eq_natCard (α := I)
   refine ⟨g, IsPrimitiveRoot.iff_orderOf.2 ?_⟩
   exact (orderOf_injective χ (ρ.det_injective_on_dual_inertia_span_singleton_ι hρ hℓ hI) g).trans hg

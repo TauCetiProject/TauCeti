@@ -374,14 +374,9 @@ private theorem exists_basis_lift_jacobian_ne_zero_of_isRegularWeight
       lift (Module.Dual.eval K M v)
         (jacobian basis (fun k ↦ (f k : SymmetricAlgebra K (Module.Dual K M)))) ≠ 0 := by
   have := P.finite_weylGroup_of_base b
-  have : Module.Finite K (Module.Dual K M) :=
-    P.weylGroupRootRep.dual.finite_of_bijective_aeval_symmetricAlgebraInvariants hbij
-  have hcard : Fintype.card κ = finrank K (Module.Dual K M) := by
-    rw [← Nat.card_eq_fintype_card,
-      P.weylGroupRootRep.dual.card_eq_finrank_of_bijective_aeval_symmetricAlgebraInvariants hbij]
-  let eκ : κ ≃ Fin (finrank K (Module.Dual K M)) :=
-    Fintype.equivOfCardEq (hcard.trans (Fintype.card_fin _).symm)
-  refine ⟨(Module.finBasis K (Module.Dual K M)).reindex eκ.symm, ?_⟩
+  obtain ⟨B⟩ :=
+    P.weylGroupRootRep.dual.nonempty_basis_of_bijective_aeval_symmetricAlgebraInvariants hbij
+  refine ⟨B, ?_⟩
   exact (P.lift_jacobian_ne_zero_iff_isRegularWeight b _ hbij.2 v).mpr hv_reg
 
 /-- **Characteristic polynomial at a regular eigenvector.** On a finite reduced crystallographic

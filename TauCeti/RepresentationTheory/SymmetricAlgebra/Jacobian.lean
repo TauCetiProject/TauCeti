@@ -15,6 +15,8 @@ import TauCeti.RepresentationTheory.SymmetricAlgebra.Galois
 import TauCeti.RingTheory.Derivation.Algebraic
 import TauCeti.RepresentationTheory.SymmetricAlgebra.BasicInvariants.Basic
 import TauCeti.RingTheory.Invariant.Derivation
+import TauCeti.RingTheory.Invariant.Etale
+import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.RingTheory.MvPolynomial.Jacobian.Derivation
 
 /-!
@@ -163,22 +165,27 @@ section Module
 
 open MvPolynomial Module
 
-variable {K G M n : Type*} [Field K] [Group G] [Finite G] [AddCommGroup M] [Module K M] [Fintype n]
-  [DecidableEq n] (ρ : Representation K G M)
+variable {K G M n : Type*} [CommRing K] [Group G] [Finite G] [AddCommGroup M] [Module K M]
+  [Fintype n] [DecidableEq n] (ρ : Representation K G M)
 
-/-- Let `c` be polynomial generators of the invariants of a subgroup `I`, and let `Q` be a prime of
-`Sym M` such that every `g ∉ I` moves some invariant of `I` off itself modulo `Q`. If generators
-`f i` of the invariants of `G` are the polynomials `P i` in `c`, then the Jacobian determinant of
-`P`, evaluated at `c`, does not lie in `Q`. -/
+/-- Let a finite group `G` act linearly on `M` over a commutative ring. Suppose `c` freely
+generates the invariants of a subgroup `I` containing the inertia group of a prime `Q` of
+`Sym M`. If generators `f i` of the invariants of `G` are the polynomials `P i` in `c`, then
+the Jacobian determinant of `P`, evaluated at `c`, does not lie in `Q`. -/
 theorem aeval_jacobian_notMem {I : Subgroup G}
     {c : n → symmetricAlgebraInvariants (ρ.comp I.subtype)}
     (hc : Function.Bijective (aeval (R := K) c)) {f : n → ρ.symmetricAlgebraInvariants}
     (hf : Function.Surjective (aeval (R := K) f)) (Q : Ideal (SymmetricAlgebra K M)) [Q.IsPrime]
-    (hQ : ∀ g ∉ I, ∃ s ∈ symmetricAlgebraInvariants (ρ.comp I.subtype),
-      ρ.symmetricAlgebra g s - s ∉ Q) {P : n → MvPolynomial n K}
+    (hQ : letI := ρ.symmetricAlgebraMulSemiringAction; Q.inertia G ≤ I)
+    {P : n → MvPolynomial n K}
     (hP : ∀ i, aeval (fun k ↦ (c k : SymmetricAlgebra K M)) (P i) = f i) :
     aeval (fun k ↦ (c k : SymmetricAlgebra K M)) (TauCeti.jacobian P) ∉ Q := by
   let := ρ.symmetricAlgebraMulSemiringAction
+  have := ρ.smulCommClass_symmetricAlgebraMulSemiringAction
+  have : Algebra.IsInvariant (symmetricAlgebraInvariants (ρ.comp I.subtype))
+      (SymmetricAlgebra K M) I := by
+    rw [ρ.symmetricAlgebraInvariants_comp_subtype I]
+    infer_instance
   have hmem (x : SymmetricAlgebra K M) :
       x ∈ symmetricAlgebraInvariants (ρ.comp I.subtype) ↔ ∀ h ∈ I, h • x = x := by
     simp only [mem_symmetricAlgebraInvariants, symmetricAlgebra_comp_apply, Subtype.forall,
@@ -194,9 +201,7 @@ theorem aeval_jacobian_notMem {I : Subgroup G}
       (S := symmetricAlgebraInvariants (ρ.comp I.subtype))
       (fun x hx ↦ ⟨⟨x, (hmem x).2 fun h _ ↦ hx h⟩, rfl⟩) I
       (fun g hg s ↦ (hmem s).1 s.property g hg) Q
-      (fun g hg ↦ (hQ g hg).elim fun s hs ↦ ⟨⟨s, hs.1⟩, by
-        rw [symmetricAlgebraMulSemiringAction_smul]
-        exact hs.2⟩)
+      (fun _ hg ↦ Ideal.exists_smul_algebraMap_sub_notMem_of_inertia_le I Q hQ hg)
       (fun s ↦ (hL s).1) fun s hs ↦ by
         -- An invariant of `G` is a polynomial in the `f i`, so `δ` kills it.
         obtain ⟨q, hq⟩ := hf ⟨s, (ρ.mem_symmetricAlgebraInvariants _).2 hs⟩
@@ -205,15 +210,13 @@ theorem aeval_jacobian_notMem {I : Subgroup G}
           rw [← Subalgebra.mvPolynomial_aeval_coe]
           simp only [hfc]
           rw [Subalgebra.mvPolynomial_aeval_coe, hq]
-        have hadj : s ∈ Algebra.adjoin K (Set.range fun i ↦ aeval c (P i)) := by
-          rw [Algebra.adjoin_range_eq_range_aeval]
-          exact ⟨q, hs'.symm⟩
-        exact δ.eqOn_adjoin (D2 := 0) (by rintro _ ⟨i, rfl⟩; exact hδ i) hadj
+        rw [hs']
+        exact δ.map_aeval_eq_zero hδ q
   rw [Subalgebra.mvPolynomial_aeval_coe]
   exact fun h ↦ hne ((hL _).2 h)
 
 /-- **The Jacobian does not vanish where the inertia is trivial.** Let a finite group `G` act
-linearly on `M`, and let `f` be generators of the invariants of `Sym M`, as many as the dimension
+linearly on `M`, and let `f` be generators of the invariants of `Sym M`, indexed by a basis
 of `M`. If the inertia group of a prime `Q` of `Sym M` acts trivially on `M`, then `Q` does not
 contain the Jacobian of `f`. The order of `G` may vanish in `K`. -/
 theorem jacobian_notMem_of_inertia_le_ker (b : Basis n K M) {f : n → ρ.symmetricAlgebraInvariants}
@@ -236,14 +239,10 @@ theorem jacobian_notMem_of_inertia_le_ker (b : Basis n K M) {f : n → ρ.symmet
     rw [h]
     exact (equivMvPolynomial b).symm_apply_apply _
   have h := ρ.aeval_jacobian_notMem (isBasicInvariants_of_coe_eq_ι_basis (f := c) (b := b)
-    fun _ ↦ rfl).bijective_aeval hf Q (fun g hg ↦ ?_) hP
-  · have hb : jacobian b (fun i ↦ (c i : SymmetricAlgebra K M)) = 1 := jacobian_ι b
-    simp only [← hP]
-    rwa [jacobian_aeval, hb, mul_one]
-  · by_contra! hs
-    exact hg fun x ↦ by
-      rw [symmetricAlgebraMulSemiringAction_smul]
-      exact hs x (hinv x)
+    fun _ ↦ rfl).bijective_aeval hf Q le_rfl hP
+  have hb : jacobian b (fun i ↦ (c i : SymmetricAlgebra K M)) = 1 := b.jacobian_ι
+  simp only [← hP]
+  rwa [b.jacobian_aeval, hb, mul_one]
 
 end Module
 

@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.PowerTorsion
 public import TauCeti.AlgebraicTopology.Homotopy.ModTwoVanishing
 import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
 import TauCeti.AlgebraicTopology.Homotopy.Relative.CellDimension
+import TauCeti.Topology.CWComplex.Classical.PathComponent
 
 /-!
 # Homotopy groups of `Sⁿ⁺¹ ∪_f Dⁿ⁺²` (Moore spaces)

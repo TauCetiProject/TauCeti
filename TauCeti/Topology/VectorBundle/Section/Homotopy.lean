@@ -27,12 +27,13 @@ and `A = univ` this is homotopy of nowhere vanishing vector fields.
 This is an equivalence relation on the sections which are continuous and nowhere zero on `A`
 (`TauCeti.NonvanishingHomotopicOn.refl`, `TauCeti.NonvanishingHomotopicOn.symm`,
 `TauCeti.NonvanishingHomotopicOn.trans`), it restricts to subsets
-(`TauCeti.NonvanishingHomotopicOn.mono`), and sections which are nowhere opposite are related, by
-the straight-line homotopy (`TauCeti.NonvanishingHomotopicOn.of_forall_not_sameRay_neg`).
+(`TauCeti.NonvanishingHomotopicOn.mono`), and sections which are continuous on `A` and nowhere
+opposite there are related, by the straight-line homotopy
+(`TauCeti.NonvanishingHomotopicOn.of_forall_not_sameRay_neg`).
 
-A homotopy given only outside a closed set `P` can be stopped near `P`: over a normal space, the
-first section is homotopic over all of `X` to a section which agrees with the second one on a
-prescribed closed set disjoint from `P`
+A homotopy given only outside a closed set `P` can be stopped near `P`: over a normal space, if the
+first section is continuous on `X` and has no zeros on `P`, it is homotopic over all of `X` to a
+section which agrees with the second one on a prescribed closed set disjoint from `P`
 (`TauCeti.NonvanishingHomotopicOn.exists_nonvanishingHomotopicOn_univ_eqOn`).
 
 ## Main definitions
@@ -46,10 +47,12 @@ prescribed closed set disjoint from `P`
 * `TauCeti.NonvanishingHomotopicOn.trans`: homotopies of sections without zeros compose.
 * `TauCeti.NonvanishingHomotopicOn.map`: continuous maps of bundles which send no nonzero vector to
   zero preserve homotopy.
-* `TauCeti.NonvanishingHomotopicOn.exists_nonvanishingHomotopicOn_univ_eqOn`: extension of a
-  homotopy given outside a closed set.
-* `TauCeti.NonvanishingHomotopicOn.of_forall_not_sameRay_neg`: nowhere opposite sections are
-  homotopic through sections without zeros.
+* `TauCeti.NonvanishingHomotopicOn.exists_nonvanishingHomotopicOn_univ_eqOn`: over a normal space,
+  a homotopy given outside a closed set `P`, starting at a continuous section without zeros, can be
+  replaced by one over the whole space with the same start and, on a prescribed closed set disjoint
+  from `P`, the same end.
+* `TauCeti.NonvanishingHomotopicOn.of_forall_not_sameRay_neg`: sections which are continuous on `A`
+  and nowhere opposite there are homotopic through sections without zeros over `A`.
 * `TauCeti.NonvanishingHomotopicOn.neg`: the negatives of homotopic sections are homotopic.
 -/
 
@@ -250,9 +253,9 @@ variable [NormedAddCommGroup F] [NormedSpace ℝ F] {E : X → Type*}
   [TopologicalSpace (TotalSpace F E)] [∀ x, AddCommGroup (E x)] [∀ x, Module ℝ (E x)]
   [∀ x, TopologicalSpace (E x)] [FiberBundle F E] [VectorBundle ℝ F E] {V W : ∀ x, E x}
 
-/-- **Nowhere opposite sections are homotopic through sections without zeros.** The hypothesis says
-that at no point of `A` do `V` and `-W` point in the same direction; in particular neither section
-vanishes on `A`. -/
+/-- **Nowhere opposite sections are homotopic through sections without zeros.** Both sections are
+continuous on `A`, and at no point of `A` do `V` and `-W` point in the same direction; in particular
+neither section vanishes on `A`. -/
 theorem NonvanishingHomotopicOn.of_forall_not_sameRay_neg
     (hV : ContinuousOn (fun x ↦ (⟨x, V x⟩ : TotalSpace F E)) A)
     (hW : ContinuousOn (fun x ↦ (⟨x, W x⟩ : TotalSpace F E)) A)

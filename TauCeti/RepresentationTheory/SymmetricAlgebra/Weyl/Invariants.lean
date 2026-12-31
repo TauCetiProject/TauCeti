@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.SymmetricAlgebra.Hyperplane.Jacobian
 public import TauCeti.RepresentationTheory.SymmetricAlgebra.RegularEigenvector
+public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Presentation
 public import TauCeti.RepresentationTheory.Weyl.Reflections
 import TauCeti.RepresentationTheory.SymmetricAlgebra.Degrees
 import TauCeti.RepresentationTheory.SymmetricAlgebra.ProductOfDegrees
@@ -64,6 +65,14 @@ theory of finite Weyl groups:
   For finite-dimensional `M` and a finite homogeneous basic invariant system, at any regular
   eigenvector of `w` with unit eigenvalue `c`, the characteristic polynomial of `w` on `M` is
   `∏ k, (X - c⁻¹ ^ (d k - 1))`.
+* **The product of the positive coroots**
+  (`prod_posRootsFinset_ι_coroot'_mem_homogeneousSubmodule`,
+  `prod_posRootsFinset_ι_coroot'_ne_zero`,
+  `symmetricAlgebra_weylGroupRootRep_dual_prod_posRootsFinset`): over a field `K` of
+  characteristic zero, for a finite root pairing with a base `b : P.Base`, the product
+  `Δ = ∏ α ∈ Φ⁺, α∨` is a nonzero homogeneous polynomial of degree `|Φ⁺|`; when the pairing is
+  also crystallographic and reduced, it is alternating: `w Δ = (-1)^ℓ(w) Δ`, with `ℓ` the length
+  for the simple reflections of `b`.
 
 ## References
 
@@ -361,11 +370,8 @@ theorem charpoly_weylGroupRootRep_of_isRegularWeight_of_smul_eq
       ∏ k, (Polynomial.X - Polynomial.C ((↑(c⁻¹) : K) ^ (d k - 1))) := by
   classical
   let _ : Finite P.weylGroup := P.finite_weylGroup_of_base b
-  have hcard : Fintype.card κ = Module.finrank K (Module.Dual K M) := by
-    rw [← Nat.card_eq_fintype_card,
-      P.natCard_eq_finrank_of_bijective_aeval_weylGroupRootRep_dual hbij, Subspace.dual_finrank_eq]
-  let B : Module.Basis κ K (Module.Dual K M) :=
-    (Module.finBasis K (Module.Dual K M)).reindex (Fintype.equivFinOfCardEq hcard).symm
+  obtain ⟨B⟩ :=
+    P.weylGroupRootRep.dual.nonempty_basis_of_bijective_aeval_symmetricAlgebraInvariants hbij
   exact P.weylGroupRootRep.charpoly_eq_prod_of_eigenvector_of_jacobian_ne_zero
     B d hf (fun k ↦ (f k).property) w x c hw
     ((P.lift_jacobian_ne_zero_iff_isRegularWeight b B hbij.2 x).2 hx)
@@ -373,5 +379,59 @@ theorem charpoly_weylGroupRootRep_of_isRegularWeight_of_smul_eq
 end Base
 
 end CharZero
+
+/-! ### The product of the positive coroots -/
+
+section Product
+
+variable {ι K M N : Type*} [Field K] [CharZero K] [AddCommGroup M] [Module K M] [AddCommGroup N]
+  [Module K N] {P : RootPairing ι K M N} [Finite ι] (b : P.Base)
+
+/-- The product of the coroots of the positive roots is homogeneous of degree the number of
+positive roots. -/
+theorem prod_posRootsFinset_ι_coroot'_mem_homogeneousSubmodule :
+    ∏ α ∈ posRootsFinset P b, SymmetricAlgebra.ι K (Module.Dual K M) (P.coroot' α) ∈
+      homogeneousSubmodule K (Module.Dual K M) (posRoots P b).ncard := by
+  have h := SetLike.prod_mem_graded (homogeneousSubmodule K (Module.Dual K M)) (fun _ ↦ 1)
+    (fun α ↦ SymmetricAlgebra.ι K (Module.Dual K M) (P.coroot' α)) (F := posRootsFinset P b)
+    (fun α _ ↦ ι_mem_homogeneousSubmodule K (Module.Dual K M) (P.coroot' α))
+  rwa [Finset.sum_const, smul_eq_mul, mul_one, card_posRootsFinset] at h
+
+/-- The product of the coroots of the positive roots is nonzero. -/
+theorem prod_posRootsFinset_ι_coroot'_ne_zero :
+    ∏ α ∈ posRootsFinset P b, SymmetricAlgebra.ι K (Module.Dual K M) (P.coroot' α) ≠ 0 :=
+  Finset.prod_ne_zero_iff.2 fun α _ ↦ by
+    rw [ne_eq, map_eq_zero_iff _ (SymmetricAlgebra.ι_injective K _)]
+    exact P.coroot'_ne_zero α
+
+variable [P.IsCrystallographic] [P.IsReduced]
+
+/-- **The product of the positive coroots is alternating**: a Weyl group element `w` multiplies
+`∏_{α > 0} α^∨` by `(-1)^ℓ(w)`, `ℓ` the length for the simple reflections of `b`. -/
+theorem symmetricAlgebra_weylGroupRootRep_dual_prod_posRootsFinset (w : P.weylGroup) :
+    P.weylGroupRootRep.dual.symmetricAlgebra w
+        (∏ α ∈ posRootsFinset P b, SymmetricAlgebra.ι K (Module.Dual K M) (P.coroot' α)) =
+      (-1) ^ (weylCoxeterSystem P b).length w *
+        ∏ α ∈ posRootsFinset P b, SymmetricAlgebra.ι K (Module.Dual K M) (P.coroot' α) := by
+  classical
+  let := P.indexNeg
+  set g : ι → SymmetricAlgebra K (Module.Dual K M) := fun α ↦
+    SymmetricAlgebra.ι K (Module.Dual K M) (P.coroot' α)
+  have hneg (α : ι) : g (P.weylGroupToPerm w α) = -g (-P.weylGroupToPerm w α) := by
+    simp [g]
+  have hsplit (v : P.weylGroup) (f : ι → SymmetricAlgebra K (Module.Dual K M)) :
+      ∏ α ∈ posRootsFinset P b, f α =
+        (∏ α ∈ posRootsFinset P b \ inversionsFinset P b v, f α) *
+          ∏ α ∈ inversionsFinset P b v, f α :=
+    (Finset.prod_sdiff (inversionsFinset_subset_posRootsFinset P b v)).symm
+  rw [Representation.symmetricAlgebra_apply, map_prod]
+  simp only [SymmetricAlgebra.map_apply_ι, weylGroupRootRep_dual_coroot']
+  rw [hsplit w (fun α ↦ g (P.weylGroupToPerm w α)), hsplit w⁻¹ g,
+    prod_posRootsFinset_sdiff_inversionsFinset_comp_weylGroupToPerm P b w g]
+  simp only [hneg, Finset.prod_neg, prod_inversionsFinset_comp_neg_weylGroupToPerm P b w g,
+    card_inversionsFinset, length_weylCoxeterSystem_eq]
+  ring
+
+end Product
 
 end RootPairing

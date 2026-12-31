@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Datum
+public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Diagram
 public import TauCeti.LinearAlgebra.RootSystem.Positive
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Basic
 import Mathlib.LinearAlgebra.Finsupp.Pi
@@ -42,6 +43,8 @@ to the standard maximal torus of `GL_(n+1)` carries the expected Bourbaki-number
   by the nodes `k` of the Dynkin diagram `A_n`.
 * `TauCeti.GeneralLinear.cartanMatrix_diagonalRootBase`: in this labelling the Cartan matrix of
   the base is `CartanMatrix.A n`.
+* `TauCeti.GeneralLinear.preconnected_diagramGraph_cartanMatrix_diagonalRootBase`: the Dynkin
+  diagram of the base is connected.
 
 ## References
 
@@ -411,6 +414,18 @@ theorem cartanMatrix_diagonalRootBase (n : ℕ) (i j : (diagonalRootBase.{u} n).
     diagonalRootDatum_pairing_diagonalSimpleRootIndex] at h
   rw [Equiv.apply_symm_apply, Equiv.apply_symm_apply]
   exact h
+
+/-- **The Dynkin diagram of `GL_(n+1)` is connected**: it is the path `A_n`. For `n = 0` it has no
+vertices. -/
+theorem preconnected_diagramGraph_cartanMatrix_diagonalRootBase (n : ℕ) :
+    (diagramGraph (diagonalRootBase.{u} n).cartanMatrix).Preconnected := by
+  have h : (diagonalRootBase.{u} n).cartanMatrix =
+      (CartanMatrix.A n).submatrix (diagonalSupportEquiv n) (diagonalSupportEquiv n) :=
+    Matrix.ext (cartanMatrix_diagonalRootBase n)
+  rw [h, diagramGraph_submatrix (diagonalSupportEquiv n).injective,
+    DynkinType.diagramGraph_cartanMatrix_A]
+  exact (SimpleGraph.Iso.comap (diagonalSupportEquiv n) _).preconnected_iff.2
+    (SimpleGraph.preconnected_pathGraph n)
 
 end
 

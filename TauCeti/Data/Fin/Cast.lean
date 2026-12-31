@@ -20,9 +20,13 @@ A family of indices whose successive values differ by one is a run of consecutiv
 
 ## Main results
 
+* `Fin.apply_eq_of_val_eq`: reading `x` at equal indices and finite ordinals with equal underlying
+  values gives the same value.
 * `Fin.apply_cast_eq_apply_cast`: reading `x` at equal indices through casts gives the same value.
 * `Fin.heq_apply`: a length-dependent family respects equal lengths and numerical indices.
 * `Fin.castLE_eq_castAdd`: `Fin.castLE` on an element below `q` agrees with `Fin.castAdd`.
+* `Fin.castLE_natAdd_zero_eq_castLE`, `Fin.castLE_natAdd_succ_eq_succ_comp`: the enumeration
+  `r ↦ i₀ + r` of consecutive indices for `i₀ = 0` and for a successor.
 * `Fin.apply_eq_apply_zero_add_of_succ_eq`: a family of natural numbers whose successive values
   differ by one lists the consecutive numbers `x 0, x 0 + 1, …`.
 * `Fin.exists_eq_castLE_natAdd_of_succ_eq`: a family whose successive values differ by one lists
@@ -33,20 +37,40 @@ public section
 
 namespace Fin
 
+/-- Evaluating a dependent family `x : ∀ i, Fin (f i) → α` at equal outer indices `a = b` and
+finite ordinals with equal underlying values produces the same value. -/
+theorem apply_eq_of_val_eq {ι α : Sort*} {f : ι → ℕ} (x : ∀ i, Fin (f i) → α) {a b : ι}
+    (hab : a = b) {j₁ : Fin (f a)} {j₂ : Fin (f b)} (hj : j₁.val = j₂.val) :
+    x a j₁ = x b j₂ := by
+  subst hab
+  exact congrArg (x a) (Fin.ext hj)
+
 /-- Reading a family of tuples at equal indices, through casts of the coordinate to the lengths of
 the tuples, gives the same value. -/
 theorem apply_cast_eq_apply_cast {ι α : Sort*} {f : ι → ℕ} (x : ∀ i, Fin (f i) → α) {a b : ι}
     (hab : a = b) {n : ℕ} (ha : n = f a) (hb : n = f b) (j : Fin n) :
-    x a (Fin.cast ha j) = x b (Fin.cast hb j) := by
-  subst hab
-  -- The two casts now have the same source and target, so they agree by proof irrelevance.
-  rfl
+    x a (Fin.cast ha j) = x b (Fin.cast hb j) :=
+  apply_eq_of_val_eq x hab (by simp)
 
 /-- Casting an index `⟨b.val, hb⟩ : Fin m` into `Fin (q + n)` via `Fin.castLE` agrees with
 `Fin.castAdd n b`. -/
 theorem castLE_eq_castAdd {m q n : ℕ} (h : m ≤ q + n) (b : Fin q) (hb : b.val < m) :
     Fin.castLE h ⟨b.val, hb⟩ = Fin.castAdd n b :=
   Fin.ext (by simp)
+
+/-- The consecutive indices `0, 1, …, m - 1` are the first `m` indices. -/
+theorem castLE_natAdd_zero_eq_castLE {m k : ℕ} (h : 0 + m ≤ k) :
+    (fun r ↦ castLE h (natAdd 0 r)) = castLE (Nat.zero_add m ▸ h) := by
+  ext r
+  simp
+
+/-- The consecutive indices `i + 1, …, i + m` are the successors of `i, …, i + m - 1`. -/
+theorem castLE_natAdd_succ_eq_succ_comp {i m k : ℕ} (h : i + 1 + m ≤ k + 1) :
+    (fun r ↦ castLE h (natAdd (i + 1) r)) =
+      succ ∘ fun r ↦ castLE (by omega : i + m ≤ k) (natAdd i r) := by
+  ext r
+  simp only [val_castLE, val_natAdd, Function.comp_apply, val_succ]
+  omega
 
 /-- A family of natural numbers whose successive values differ by one lists the consecutive
 numbers `x 0, x 0 + 1, …, x 0 + m`. -/

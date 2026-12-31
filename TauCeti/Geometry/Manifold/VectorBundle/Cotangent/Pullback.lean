@@ -16,7 +16,9 @@ import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 For a `C^n` map `f : X → Y`, the pullback of a subset of `T*Y` consists of all covectors
 `(x, η ∘ D f(x))` with `(f x, η)` in the subset. This is the inverse image under the
 cotangent relation `TauCeti.CotangentBundle.cotangentRel` of `f`. In particular, a nonzero
-covector can pull back to zero.
+covector can pull back to zero. The pullback of a set invariant under a scalar is invariant under it
+(`ContMDiffMap.smul_mem_covectorPullback`), and the pullback of `Γ` contains no zero covector if no
+covector of `Γ` pulls back to zero (`ContMDiffMap.ne_zero_of_mem_covectorPullback`).
 
 At points where `f` is not differentiable, `mfderiv` is zero. For `n ≠ 0`, the chain rule
 gives `ContMDiffMap.covectorPullback_comp`. If every covector of a set `Γ`
@@ -80,6 +82,22 @@ theorem covectorPullback_mono {Γ Γ' : Set (CotangentBundle J Y)} (h : Γ ⊆ �
     f.covectorPullback Γ ⊆ f.covectorPullback Γ' := by
   simp only [covectorPullback_def]
   exact SetRel.preimage_mono h
+
+/-- If the scalar `c` maps `Γ` into itself, it maps the pullback of `Γ` into itself. In particular
+the pullback of a cone of covectors is a cone. -/
+theorem smul_mem_covectorPullback {Γ : Set (CotangentBundle J Y)} {c : 𝕜}
+    (hc : ∀ q ∈ Γ, TotalSpace.mk q.proj (c • q.snd) ∈ Γ) {p : CotangentBundle I X}
+    (hp : p ∈ f.covectorPullback Γ) : TotalSpace.mk p.proj (c • p.snd) ∈ f.covectorPullback Γ := by
+  obtain ⟨η, hη, hηp⟩ := mem_covectorPullback.1 hp
+  exact mem_covectorPullback.2 ⟨c • η, hc _ hη, by rw [← hηp, ContinuousLinearMap.smul_comp]⟩
+
+/-- If every covector of `Γ` at a point `f x` pulls back nontrivially to `x`, the pullback of `Γ`
+contains no zero covector. -/
+theorem ne_zero_of_mem_covectorPullback {Γ : Set (CotangentBundle J Y)}
+    (hN : ∀ q ∈ Γ, ∀ x, f x = q.proj → q.snd ∘L mfderiv I J f x ≠ 0) {p : CotangentBundle I X}
+    (hp : p ∈ f.covectorPullback Γ) : p.snd ≠ 0 := by
+  obtain ⟨η, hη, hηp⟩ := mem_covectorPullback.1 hp
+  exact hηp ▸ hN _ hη p.proj rfl
 
 /-- Pulling covectors back along the identity does not change them. -/
 @[simp]

@@ -10,7 +10,10 @@ public import TauCeti.Probability.RandomSums.CoefficientLaw
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Kahane
 import TauCeti.Analysis.Normed.Module.SteinhausSum.CentralLimit
 import TauCeti.Analysis.Normed.Module.RademacherSum.Hypercontractive
+import TauCeti.Probability.Distributions.Steinhaus.Affine
+import TauCeti.Probability.Distributions.Steinhaus.Comparison
 import TauCeti.Probability.Distributions.Steinhaus.Moment
+import TauCeti.Probability.RandomSums.Norm.Tensorization
 
 /-!
 # Positive moment multipliers for complex random sums
@@ -21,7 +24,9 @@ space. The phase estimate follows from the real-sign Kahane comparisons; the sam
 passes to circular Gaussians through normalized phase blocks. Every uniform comparison of
 Steinhaus moments transfers in this way. For `1 < p ≤ q` the real-sign hypercontractive
 inequality gives the multiplier `4 √((q - 1) / (p - 1))`, whose square-root growth in `q`
-controls exponential square moments.
+controls exponential square moments. When the ratio of the exponents is a natural number `k`, the
+affine phase estimate tensorizes to the multiplier `√k`
+(`TauCeti.momentBound_sqrt_natCast_of_isUnitLaw_or_isStandardGaussianLaw`).
 
 The results are stated using `TauCeti.MomentBound`, so they apply to finite subsums of an
 infinite series and transfer convergence between moment exponents.
@@ -93,5 +98,34 @@ theorem momentBound_four_mul_sqrt_of_isUnitLaw_or_isStandardGaussianLaw
   rw [NNReal.coe_mul, NNReal.coe_ofNat, Real.coe_toNNReal _ (Real.sqrt_nonneg _)]
   exact IndependentPhases.eLpNorm_sum_smul_le_mul_eLpNorm_sum_smul_of_rademacherMoment_le
     independentPhases_addCircle (by linarith) (by linarith) (rademacherMoment_le_sqrt_mul hp hpq x)
+
+/-- **Moment multipliers at integer ratios of the exponents.** For `0 < p` and a natural number
+`k ≥ 1`, the complex unit law and the standard circular Gaussian law admit the multiplier `√k` from
+the `p`-th to the `k p`-th moment, uniformly over the number of summands and the complex seminormed
+space. -/
+theorem momentBound_sqrt_natCast_of_isUnitLaw_or_isStandardGaussianLaw
+    {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℂ E]
+    {ν : Measure ℂ} [IsProbabilityMeasure ν]
+    (hν : ν.IsUnitLaw ∨ ν.IsStandardGaussianLaw) {p : ℝ} (hp : 0 < p) {k : ℕ} (hk : k ≠ 0) :
+    MomentBound ν E (.ofReal (k * p)) (.ofReal p) (NNReal.sqrt k) := by
+  refine MomentBound.of_separationQuotient
+    (momentBound_of_isUnitLaw_or_isStandardGaussianLaw_of_steinhausMoment_le hν hp fun n x ↦
+      steinhausMoment_le_mul_of_eLpNorm_le (NNReal.coe_nonneg _) x ?_)
+  have hr := independentPhases_addCircle (ι := Fin n)
+  have hk1 : (1 : ℝ≥0∞) ≤ k := by exact_mod_cast Nat.one_le_iff_ne_zero.2 hk
+  have hk0 : (NNReal.sqrt k : ℝ≥0∞) ≠ 0 := by simpa using hk
+  -- Tensorize the affine estimate with dilation `(√k)⁻¹`.
+  let c : ℂ := ((NNReal.sqrt k)⁻¹ : ℝ≥0)
+  have hc : ‖c‖ₑ = (NNReal.sqrt k : ℝ≥0∞)⁻¹ := by
+    rw [← ENNReal.coe_inv (by simpa using hk), eNorm_eq_nnNorm, Complex.nnNorm_real,
+      NNReal.nnNorm_eq]
+  have hc1 : k * ‖c‖ ^ 2 ≤ 1 := by
+    simp [c, hk]
+  have h := Probability.phaseLaw.eNorm_mul_lawNorm_le_of_forall
+    (ENNReal.ofReal_pos.2 hp).ne' (le_mul_of_one_le_left' hk1)
+    (Probability.eLpNorm_add_mul_smul_phaseLaw_natCast_mul_le hk hc1 (.ofReal p)) x
+  rw [hr.eLpNorm_sum_smul_eq_lawNorm, hr.eLpNorm_sum_smul_eq_lawNorm,
+    ENNReal.ofReal_mul (Nat.cast_nonneg k), ENNReal.ofReal_natCast, ENNReal.ofReal_coe_nnreal]
+  rwa [hc, ENNReal.inv_mul_le_iff hk0 ENNReal.coe_ne_top] at h
 
 end TauCeti

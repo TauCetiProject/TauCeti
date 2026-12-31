@@ -51,13 +51,13 @@ proves the cap formula relating the two.
   `Hₘ(X, X ∖ f(B))`, and the shriek map `i^! : Hₘ(X; A) ⟶ Hₚ(B; A)` of `u`
   (`TauCeti.tubeShriek`) restricts a class to `Hₘ(X, X ∖ f(B))`, reads it in `Hₘ(E, E₀)` and
   applies the homology Thom map `x ↦ π_*(x ⌢ u)` (`TauCeti.homologyThomMap`). Capping with the
-  tubular extension of `u` is pushing forward its shriek image:
+  tubular extension `i_!(1) ∈ Hⁿ(X; K)` of `u` is pushing forward its shriek image:
 
-  `z ⌢ i_!(u) = f_* i^!(z)`  (`TauCeti.singularCap_tubeExtension`),
-  `⟨i_!(u) ⌣ β, z⟩ = ⟨f^*β, i^!(z)⟩`  (`TauCeti.singularKronecker_singularCup_tubeExtension`),
-  `⟨i_!(u) ⌣ i_!(u), z⟩ = ⟨e(u), i^!(z)⟩`
+  `z ⌢ i_!(1) = f_* i^!(z)`  (`TauCeti.singularCap_tubeExtension`),
+  `⟨i_!(1) ⌣ β, z⟩ = ⟨f^*β, i^!(z)⟩`  (`TauCeti.singularKronecker_singularCup_tubeExtension`),
+  `⟨i_!(1) ⌣ i_!(1), z⟩ = ⟨e(u), i^!(z)⟩` when `n + n = m`
   (`TauCeti.singularKronecker_singularCup_tubeExtension_self`),
-  `⟨r^*α ⌣ i_!(u), z⟩ = ± ⟨α, i^!(z)⟩` for a map `r : X → B` with `r ∘ f = id`
+  `⟨r^*α ⌣ i_!(1), z⟩ = ± ⟨α, i^!(z)⟩` for a map `r : X → B` with `r ∘ f = id`
   (`TauCeti.singularCupPairing_singularCohomologyMap_tubeExtension`).
 
   Here `Φ_* = f_* π_*` on homology (`TauCeti.singularHomologyFunctor_map_tubeHom`), since the
@@ -590,10 +590,10 @@ theorem singularHomologyFunctor_map_tubeHom (hΦf : ∀ b, Φ (zeroSection F E b
 
 variable {K : Type w} [CommRing K] (A : ModuleCat.{w} K)
 
-/-- **The cap formula of a tube**, `z ⌢ i_!(u) = f_* i^!(z)`: for a tube `Φ : E → X` around `f`
+/-- **The cap formula of a tube**, `z ⌢ i_!(1) = f_* i^!(z)`: for a tube `Φ : E → X` around `f`
 and a relative class `u ∈ Hⁿ(E, E₀; K)`, capping a class `z ∈ Hₘ(X; A)` with the tubular extension
-of `u` (`TauCeti.tubeExtension`) is pushing forward along `f` its image under the shriek map of
-the tube (`TauCeti.tubeShriek`). For a framed tube and the class pulled back by its
+`i_!(1)` of `u` (`TauCeti.tubeExtension`) is pushing forward along `f` its image under the shriek
+map of the tube (`TauCeti.tubeShriek`). For a framed tube and the class pulled back by its
 Pontryagin–Thom collapse, this is `TauCeti.IsFramedTube.singularCap_pontryaginThomCollapse`. -/
 theorem singularCap_tubeExtension (hΦ : Topology.IsOpenEmbedding Φ)
     (hΦf : ∀ b, Φ (zeroSection F E b) = f b) (hf : IsClosed (range f)) {n p m : ℕ}
@@ -637,7 +637,8 @@ theorem singularCap_tubeExtension (hΦ : Topology.IsOpenEmbedding Φ)
   -- restriction to `(X, X ∖ f(B))` written in two definitionally equal ways.
   exact ConcreteCategory.hom_ext _ _ fun _ ↦ rfl
 
-/-- **The cap formula of a tube**, applied to a class: `z ⌢ i_!(u) = f_* i^!(z)`. -/
+/-- **The cap formula of a tube**, applied to a class: `z ⌢ i_!(1) = f_* i^!(z)`, where `i_!(1)` is
+the tubular extension of `u`. -/
 theorem singularCap_tubeExtension_apply (hΦ : Topology.IsOpenEmbedding Φ)
     (hΦf : ∀ b, Φ (zeroSection F E b) = f b) (hf : IsClosed (range f)) {n p m : ℕ}
     (h : n + p = m)
@@ -650,9 +651,9 @@ theorem singularCap_tubeExtension_apply (hΦ : Topology.IsOpenEmbedding Φ)
         (TopCat.ofHom f) (tubeShriek F E A hΦ hΦf hf n p m h u z) := by
   rw [singularCap_tubeExtension, ConcreteCategory.comp_apply]
 
-/-- **The cap formula of a tube in Kronecker form**, `⟨i_!(u) ⌣ β, z⟩ = ⟨f^*β, i^!(z)⟩`: for a
+/-- **The cap formula of a tube in Kronecker form**, `⟨i_!(1) ⌣ β, z⟩ = ⟨f^*β, i^!(z)⟩`: for a
 tube `Φ : E → X` around `f`, a relative class `u ∈ Hⁿ(E, E₀; K)` and a class `β ∈ Hᵖ(X; A, N)`,
-the cup product of the tubular extension of `u` with `β`, evaluated on `z ∈ Hₘ(X; A)`, is `f^*β`
+the cup product of the tubular extension `i_!(1)` with `β`, evaluated on `z ∈ Hₘ(X; A)`, is `f^*β`
 evaluated on the image of `z` under the shriek map of the tube. When `i^!` sends a fundamental
 class of `X` to one of `B`, this says that the tubular extension of `u` is Poincaré dual to the
 image of `B`. -/

@@ -81,6 +81,29 @@ theorem pderiv_map {N : Type*} [AddCommMonoid N] [Module R N] (g : M →ₗ[R] N
   | mul a b ha hb => simp [Derivation.leibniz, ha, hb]
   | add a b ha hb => simp [ha, hb]
 
+/-- If `σ m = m + φ m • ℓ` on `M`, then to first order in `ℓ` the action of `σ` on `Sym M` is
+`1 + ℓ ∂_φ`. -/
+theorem exists_map_eq_add_mul_pderiv_add {σ : M →ₗ[R] M} {φ : Module.Dual R M} {ℓ : M}
+    (hφ : ∀ m, σ m = m + φ m • ℓ) (x : SymmetricAlgebra R M) :
+    ∃ y, map R σ x = x + ι R M ℓ * pderiv φ x + ι R M ℓ ^ 2 * y := by
+  induction x using SymmetricAlgebra.induction with
+  | algebraMap r => exact ⟨0, by simp⟩
+  | ι m =>
+    refine ⟨0, ?_⟩
+    rw [map_apply_ι, hφ, map_add, map_smul,
+      pderiv_ι, Algebra.smul_def]
+    ring
+  | mul x y hx hy =>
+    obtain ⟨x', hx⟩ := hx
+    obtain ⟨y', hy⟩ := hy
+    refine ⟨x * y' + y * x' + (pderiv φ x + ι R M ℓ * x') * (pderiv φ y + ι R M ℓ * y'), ?_⟩
+    rw [map_mul, hx, hy, Derivation.leibniz, smul_eq_mul, smul_eq_mul]
+    ring
+  | add x y hx hy =>
+    obtain ⟨x', hx⟩ := hx
+    obtain ⟨y', hy⟩ := hy
+    exact ⟨x' + y', by rw [map_add, hx, hy, map_add]; ring⟩
+
 /-- A derivative along a linear form lowers degrees by one: it sends the degree-`n` part of
 `Sym M` to the degree-`(n - 1)` part. -/
 theorem pderiv_mem_homogeneousSubmodule (φ : Module.Dual R M) {n : ℕ}

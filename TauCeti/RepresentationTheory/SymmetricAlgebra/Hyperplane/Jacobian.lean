@@ -35,9 +35,10 @@ generators of the invariants of `I`, and let `fᵢ = Pᵢ(c)` be the generators 
 `G`. By the chain rule `J` is the product of `det (∂Pᵢ/∂Yₖ)(c)` and the Jacobian of `c`. The first
 factor does not lie in `Q`, since `Sym(V*)^I` is unramified over `Sym(V*)^G` at `Q`.
 
-* If `I` acts trivially, `c` is a basis of `V*`, with Jacobian `1`, so `J ∉ Q`.
-* If `Q = (ℓ_H)`, then `I` acts diagonally in some basis `ℓ_H, b₂, …, bₙ` of `V*`, by scalars on
-  `ℓ_H` and trivially on the `bᵢ`. So `c = (ℓ_H ^ e_H, b₂, …, bₙ)`, with Jacobian
+* If `I` acts trivially, choose the coordinate basis for `c`. Its Jacobian is `1`, so `J ∉ Q`.
+* For a faithful action with `e_H` invertible and `Q = (ℓ_H)`, `I` acts diagonally in some
+  basis `ℓ_H, b₂, …, bₙ` of `V*`, by scalars on
+  `ℓ_H` and trivially on the `bᵢ`. Choose `c = (ℓ_H ^ e_H, b₂, …, bₙ)`, with Jacobian
   `e_H ℓ_H ^ (e_H - 1)`, and `ℓ_H ^ e_H` does not divide `J`.
 
 This computes the polynomial Jacobian and its zero set. It does not identify local quotient
@@ -79,42 +80,11 @@ open MvPolynomial Module
 variable {K G M n : Type*} [Field K] [Group G] [Finite G] [AddCommGroup M] [Module K M] [Fintype n]
   [DecidableEq n] (ρ : Representation K G M)
 
-omit [Finite G] [Fintype n] in
-/-- Let `I` be the subgroup of the elements of `G` that move every vector by a multiple of `ℓ`. If
-`ℓ ^ e`, with `e ≠ 0`, and the other vectors of a basis containing `ℓ` are invariants of `I`, then
-every `g ∉ I` moves some invariant of `I` off itself modulo `ℓ`. -/
-private theorem exists_symmetricAlgebra_sub_notMem {I : Subgroup G} {ℓ : M} (hℓ : ℓ ≠ 0)
-    (hI : ∀ g, (∀ m, m - ρ g m ∈ K ∙ ℓ) → g ∈ I) {b : Basis n K M} {i₀ : n} (hb : b i₀ = ℓ)
-    {e : ℕ} (he : e ≠ 0) (hinv : ∀ i, ι K M (b i) ^ (if i = i₀ then e else 1) ∈
-      symmetricAlgebraInvariants (ρ.comp I.subtype)) {g : G} (hg : g ∉ I) :
-    ∃ s ∈ symmetricAlgebraInvariants (ρ.comp I.subtype),
-      ρ.symmetricAlgebra g s - s ∉ Ideal.span {ι K M ℓ} := by
-  let := ρ.symmetricAlgebraMulSemiringAction
-  by_contra! h
-  have hp : Prime (ι K M ℓ) := prime_ι hℓ
-  refine hg (hI g fun m ↦ ?_)
-  -- It suffices to consider the vectors of the basis.
-  suffices hle : ∀ i, b i - ρ g (b i) ∈ K ∙ ℓ by
-    have hmap : (K ∙ ℓ).mkQ ∘ₗ (1 - ρ g) = 0 := b.ext fun i ↦
-      (Submodule.Quotient.mk_eq_zero _).2 (hle i)
-    exact (Submodule.Quotient.mk_eq_zero _).1 (LinearMap.congr_fun hmap m)
-  intro i
-  have hi := Ideal.mem_span_singleton.1 (h _ (hinv i))
-  by_cases hi₀ : i = i₀
-  · rw [ite_eq_left hi₀, hi₀, hb, ← symmetricAlgebraMulSemiringAction_smul, smul_pow',
-      symmetricAlgebraMulSemiringAction_smul, symmetricAlgebra_ι,
-      dvd_sub_left (dvd_pow_self _ he)] at hi
-    rw [hi₀, hb]
-    exact Submodule.sub_mem _ (Submodule.mem_span_singleton_self ℓ)
-      (ι_dvd_ι_iff.1 (hp.dvd_of_dvd_pow hi))
-  · rw [ite_eq_right hi₀, pow_one, symmetricAlgebra_ι, ← map_sub, ι_dvd_ι_iff] at hi
-    rwa [← Submodule.neg_mem_iff, neg_sub]
-
 /-- **The order of vanishing of the Jacobian at a hyperplane is less than the ramification index.**
 Let a finite group `G` act faithfully on `M`, let `ℓ ∈ M` be nonzero, and suppose that the order `e`
 of the inertia group of `(ℓ)` is invertible in `K`. If `f` are generators of the invariants
 of `Sym M`, as many as the dimension of `M`, then `ℓ ^ e` does not divide their Jacobian. -/
-private theorem not_ι_pow_card_inertia_dvd_jacobian (hρ : Function.Injective ρ) (b₀ : Basis n K M)
+theorem not_ι_pow_card_inertia_dvd_jacobian (hρ : Function.Injective ρ) (b₀ : Basis n K M)
     {f : n → ρ.symmetricAlgebraInvariants} (hf : Function.Surjective (aeval (R := K) f)) {ℓ : M}
     (hℓ : ℓ ≠ 0) (hI : letI := ρ.symmetricAlgebraMulSemiringAction
       (Nat.card ((Ideal.span {ι K M ℓ}).inertia G) : K) ≠ 0) :
@@ -137,9 +107,7 @@ private theorem not_ι_pow_card_inertia_dvd_jacobian (hρ : Function.Injective �
   choose P hP using hP
   have hp : Prime (ι K M ℓ) := prime_ι hℓ
   have : (Ideal.span {ι K M ℓ}).IsPrime := (Ideal.span_singleton_prime hp.ne_zero).2 hp
-  have hD := ρ.aeval_jacobian_notMem hc hf (Ideal.span {ι K M ℓ}) (fun g hg ↦
-    ρ.exists_symmetricAlgebra_sub_notMem hℓ (fun g ↦ (hmem g).2) hb Nat.card_pos.ne'
-      (fun i ↦ hcb i ▸ (c i).property) hg) hP
+  have hD := ρ.aeval_jacobian_notMem hc hf (Ideal.span {ι K M ℓ}) le_rfl hP
   intro hdvd
   apply hD
   have hJ : ι K M ℓ ^ Nat.card I ∣ jacobian b fun i ↦ (f i : SymmetricAlgebra K M) := by
@@ -148,10 +116,10 @@ private theorem not_ι_pow_card_inertia_dvd_jacobian (hρ : Function.Injective �
   have hJc : jacobian b (fun i ↦ (c i : SymmetricAlgebra K M)) =
       algebraMap K _ (Nat.card I) * ι K M ℓ ^ (Nat.card I - 1) := by
     simp only [hcb]
-    rw [jacobian_ι_pow, Finset.prod_eq_single i₀ (fun i _ hi ↦ by simp [hi]) (by simp)]
+    rw [b.jacobian_ι_pow, Finset.prod_eq_single i₀ (fun i _ hi ↦ by simp [hi]) (by simp)]
     simp [hb]
   simp only [← hP] at hJ
-  rw [jacobian_aeval, hJc, ← mul_assoc, ← mul_pow_sub_one Nat.card_pos.ne',
+  rw [b.jacobian_aeval, hJc, ← mul_assoc, ← mul_pow_sub_one Nat.card_pos.ne',
     mul_dvd_mul_iff_right (pow_ne_zero _ hp.ne_zero),
     (hI.isUnit.map (algebraMap K (SymmetricAlgebra K M))).dvd_mul_right] at hJ
   exact Ideal.mem_span_singleton.2 hJ
@@ -166,7 +134,7 @@ variable {K G V : Type*} [Field K] [Group G] [Finite G]
 
 /-- Every prime factor `p` of the Jacobian of generating invariants is a multiple of the form `ℓ H`
 of some reflecting hyperplane `H`: otherwise the inertia group of `(p)` would act trivially. -/
-private theorem exists_ι_dvd_of_prime_of_dvd_jacobian (b : Module.Basis n K (Module.Dual K V))
+theorem exists_ι_dvd_of_prime_of_dvd_jacobian (b : Module.Basis n K (Module.Dual K V))
     (ℓ : (H : ρ.reflectingHyperplanes) → Module.Dual K V)
     (hker : ∀ H, LinearMap.ker (ℓ H) = H.val) {f : n → ρ.dual.symmetricAlgebraInvariants}
     (hf : Function.Surjective (MvPolynomial.aeval (R := K) f))
@@ -269,7 +237,7 @@ theorem lift_jacobian_eq_zero_iff_exists_mem_reflectingHyperplanes
     obtain ⟨g, hg, hfix⟩ := ρ.mem_reflectingHyperplanes.1 hH
     have hle : LinearMap.ker (ℓ ⟨H, hH⟩) ≤ (ρ g).fixedSubmodule := by rw [hker, hfix]
     refine zero_dvd_iff.1 ((heval ⟨H, hH⟩).2 hv ▸ map_dvd (lift (Module.Dual.eval K V v))
-      (ι_dvd_jacobian b (σ := ρ.dual g) ?_ ?_ fun i ↦ by
+      (b.ι_dvd_jacobian (σ := ρ.dual g) ?_ ?_ fun i ↦ by
         simpa only [symmetricAlgebra_apply] using
           (ρ.dual.mem_symmetricAlgebraInvariants _).1 (f i).property g))
     · exact symmetricAlgebra_mem_inertia_span_singleton_ι_iff.1

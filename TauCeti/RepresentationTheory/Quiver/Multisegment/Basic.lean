@@ -676,6 +676,10 @@ theorem shift_add (m₁ m₂ : Multisegment) (c : ℤ) :
 theorem shift_shift (m : Multisegment) (c d : ℤ) : shift (shift m c) d = shift m (c + d) := by
   simp [shift, Multiset.map_map]
 
+/-- Translation of multisegments by a fixed integer is injective. -/
+theorem shift_injective (c : ℤ) : Function.Injective (shift · c) :=
+  Multiset.map_injective (IntInterval.shift_injective c)
+
 @[simp]
 theorem card_shift (m : Multisegment) (c : ℤ) : (shift m c).card = m.card :=
   Multiset.card_map _ _

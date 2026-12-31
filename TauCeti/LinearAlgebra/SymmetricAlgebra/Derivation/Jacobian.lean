@@ -47,9 +47,9 @@ product of the linear forms of the reflecting hyperplanes.
 
 * `SymmetricAlgebra.jacobian_eq_algebraMap_det_mul`: the Jacobian under a change of basis.
 * `SymmetricAlgebra.jacobian_map`: the chain rule for Jacobians.
-* `SymmetricAlgebra.jacobian_aeval`: the Jacobian of polynomials in a family `c` is the Jacobian of
+* `Module.Basis.jacobian_aeval`: the Jacobian of polynomials in a family `c` is the Jacobian of
   the polynomials, evaluated at `c`, times the Jacobian of `c`.
-* `SymmetricAlgebra.jacobian_ι_pow`: the Jacobian of powers of the basis vectors.
+* `Module.Basis.jacobian_ι_pow`: the Jacobian of powers of the basis vectors.
 * `SymmetricAlgebra.jacobian_mem_homogeneousSubmodule`: the degree of the Jacobian.
 * `Module.Basis.jacobian_ne_zero_iff_forall_derivation`: over a domain, the Jacobian is nonzero
   exactly when no nonzero derivation kills the family.
@@ -144,7 +144,8 @@ theorem algebraMap_det_mul_map_jacobian {g : M →ₗ[R] M} {f : n → Symmetric
 /-- **The Jacobian of a substitution.** For a family `c` in `Sym M` and polynomials `P i`, the
 Jacobian of the family `P i (c)` is the Jacobian determinant of `P`, evaluated at `c`, times the
 Jacobian of `c`. -/
-theorem jacobian_aeval (c : n → SymmetricAlgebra R M) (P : n → MvPolynomial n R) :
+theorem _root_.Module.Basis.jacobian_aeval
+    (c : n → SymmetricAlgebra R M) (P : n → MvPolynomial n R) :
     jacobian b (fun i ↦ MvPolynomial.aeval c (P i)) =
       MvPolynomial.aeval c (TauCeti.jacobian P) * jacobian b c := by
   have h : jacobianMatrix b (fun i ↦ MvPolynomial.aeval c (P i)) =
@@ -158,7 +159,7 @@ theorem jacobian_aeval (c : n → SymmetricAlgebra R M) (P : n → MvPolynomial 
 
 /-- The Jacobian of the powers `(b i) ^ m i` of the vectors of the basis `b` is
 `∏ i, m i • (b i) ^ (m i - 1)`. -/
-theorem jacobian_ι_pow (m : n → ℕ) :
+theorem _root_.Module.Basis.jacobian_ι_pow (m : n → ℕ) :
     jacobian b (fun i ↦ ι R M (b i) ^ m i) = ∏ i, m i • ι R M (b i) ^ (m i - 1) := by
   have h : jacobianMatrix b (fun i ↦ ι R M (b i) ^ m i) =
       Matrix.diagonal fun i ↦ m i • ι R M (b i) ^ (m i - 1) := by
@@ -167,8 +168,8 @@ theorem jacobian_ι_pow (m : n → ℕ) :
   rw [jacobian_def, h, Matrix.det_diagonal]
 
 /-- The basis vectors have Jacobian one in their own coordinates. -/
-@[simp] theorem jacobian_ι : jacobian b (fun i ↦ ι R M (b i)) = 1 := by
-  simpa using jacobian_ι_pow b fun _ ↦ 1
+@[simp] theorem _root_.Module.Basis.jacobian_ι : jacobian b (fun i ↦ ι R M (b i)) = 1 := by
+  simpa using b.jacobian_ι_pow fun _ ↦ 1
 
 /-- **The degree of the Jacobian.** If every `f i` is homogeneous of degree `d i`, the Jacobian is
 homogeneous of degree `∑ i, (d i - 1)`. -/

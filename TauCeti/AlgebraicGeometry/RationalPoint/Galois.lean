@@ -7,9 +7,11 @@ module
 
 public import Mathlib.AlgebraicGeometry.Group.Affine
 public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
+public import TauCeti.AlgebraicGeometry.Scheme.OverPoints
+public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 public import TauCeti.FieldTheory.KrullTopology
-import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
-import TauCeti.AlgebraicGeometry.Scheme.SpecOver
+import Mathlib.FieldTheory.Normal.Closure
+import TauCeti.AlgebraicGeometry.Morphisms.Epi
 
 /-!
 # Galois action on field-valued points
@@ -18,12 +20,21 @@ An automorphism of a `K`-algebra `L` acts on the `L`-valued points of a scheme o
 precomposition with its spectrum morphism. The two contravariances give a left action, by monoid
 homomorphisms on the points of a monoid object. When `L/K` is a field extension this is the
 Galois action on field-valued points.
+
+The set of `L`-valued points of `X` is `CategoryTheory.Over.AlgPoints X L`. A morphism `X ⟶ Y` over
+`K` gives an equivariant map of points (`CategoryTheory.Over.algPointsMap`), and a homomorphism
+`L → M` gives a map from the `L`-valued to the `M`-valued points, which is equivariant for
+automorphisms of `L` and `M` that it intertwines
+(`CategoryTheory.Over.specOverMap_comp_smul_of_comp_eq`).
+
 For a scheme locally of finite type and an algebraic extension, every point has a locally
 constant orbit map for the Krull topology: on an affine neighbourhood it is determined by
 finitely many coordinates in `L` (`CategoryTheory.Over.exists_finset_specOverMap_comp_eq`). The
 affine neighbourhood comes from
 `CategoryTheory.Over.exists_finiteType_spec_map_comp_eq`, and local constancy uses
-`IsLocallyConstant.of_mul_eq_of_fixes`.
+`IsLocallyConstant.of_mul_eq_of_fixes`. For a normal extension, the finitely many coordinates lie
+in a finite normal subextension, so the point is defined over it
+(`CategoryTheory.Over.exists_finiteDimensional_normal_specOverMap_val_comp_eq`).
 -/
 
 public section
@@ -93,6 +104,48 @@ theorem pointGaloisAction_smul_comp {Y : Over (Spec (.of K))} (σ : L ≃ₐ[K] 
   rw [pointGaloisAction_smul, pointGaloisAction_smul]
   exact Category.assoc _ _ _
 
+/-- **Equivariance in the value algebra.** For a homomorphism `φ : L → M` of `K`-algebras that
+intertwines the automorphisms `σ` of `L` and `τ` of `M`, the map from the `L`-valued to the
+`M`-valued points of `X` intertwines the actions of `σ` and `τ`. -/
+theorem specOverMap_comp_smul_of_comp_eq {M : Type u} [CommRing M] [Algebra K M] {φ : L →ₐ[K] M}
+    {σ : L ≃ₐ[K] L} {τ : M ≃ₐ[K] M} (h : φ.comp (σ : L →ₐ[K] L) = (τ : M →ₐ[K] M).comp φ)
+    (x : AlgPoints X L) :
+    TauCeti.AlgebraicGeometry.specOverMap φ ≫ (σ • x) =
+      τ • (TauCeti.AlgebraicGeometry.specOverMap φ ≫ x) := by
+  have h' : (φ : L →+* M).comp (σ : L →+* L) = (τ : M →+* M).comp (φ : L →+* M) :=
+    RingHom.ext fun a ↦ DFunLike.congr_fun h a
+  refine Over.OverMorphism.ext ?_
+  rw [Over.comp_left, pointGaloisAction_smul_left, pointGaloisAction_smul_left, Over.comp_left,
+    TauCeti.AlgebraicGeometry.specOverMap_left, AlgHom.toRingHom_eq_coe, ← Spec.map_comp_assoc,
+    ← Spec.map_comp_assoc, ← CommRingCat.ofHom_comp, ← CommRingCat.ofHom_comp, h']
+
+variable (L) {X} in
+/-- The equivariant map from the `L`-valued points of `X` to those of `Y` given by a morphism
+`f : X ⟶ Y` over `K`. -/
+noncomputable def algPointsMap {Y : Over (Spec (.of K))} (f : X ⟶ Y) :
+    AlgPoints X L →[L ≃ₐ[K] L] AlgPoints Y L where
+  toFun x := x ≫ f
+  map_smul' σ x := pointGaloisAction_smul_comp X σ x f
+
+variable {X} in
+/-- The map `algPointsMap L f` is composition with `f`. -/
+@[simp]
+theorem algPointsMap_apply {Y : Over (Spec (.of K))} (f : X ⟶ Y) (x : AlgPoints X L) :
+    algPointsMap L f x = x ≫ f :=
+  (rfl)
+
+/-- The identity of `X` gives the identity map of points. -/
+@[simp]
+theorem algPointsMap_id : algPointsMap L (𝟙 X) = MulActionHom.id (L ≃ₐ[K] L) :=
+  MulActionHom.ext fun x ↦ by simp
+
+variable {X} in
+/-- A composite of morphisms gives the composite of the maps of points. -/
+@[simp]
+theorem algPointsMap_comp {Y Z : Over (Spec (.of K))} (f : X ⟶ Y) (g : Y ⟶ Z) :
+    algPointsMap L (f ≫ g) = (algPointsMap L g).comp (algPointsMap L f) :=
+  MulActionHom.ext fun x ↦ by simp
+
 open scoped MonObj in
 /-- For a monoid object over `K`, the action on `L`-valued points is by monoid
 homomorphisms, since precomposition preserves the pointwise product. -/
@@ -126,6 +179,44 @@ theorem isLocallyConstant_pointGaloisAction [LocallyOfFiniteType X.hom]
       TauCeti.AlgebraicGeometry.specOverMap_left, AlgHom.toRingHom_eq_coe,
       AlgEquiv.toAlgHom_toRingHom] at h
   rw [mul_smul, hτx]
+
+open TauCeti.AlgebraicGeometry in
+/-- **Points over a normal extension are defined over a finite normal subextension.** If `L` is a
+normal extension of the field `K` and `X` is locally of finite type over `K`, every `L`-valued point
+of `X` is the image of a point over an intermediate field `M` that is finite and normal over `K`. -/
+theorem exists_finiteDimensional_normal_specOverMap_val_comp_eq [LocallyOfFiniteType X.hom]
+    [Normal K L] (x : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K L))) ⟶ X) :
+    ∃ M : IntermediateField K L, FiniteDimensional K M ∧ Normal K M ∧
+      ∃ y : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K M))) ⟶ X,
+        specOverMap M.val ≫ y = x := by
+  -- the point factors through the spectrum of a finitely generated algebra `R`
+  obtain ⟨R, _, _, hR, φ, f, -, -, hf⟩ := exists_finiteType_spec_map_comp_eq X x
+  obtain ⟨t, ht⟩ := hR.out
+  -- `M` is the normal closure of the field generated by the images of the generators of `R`
+  set E := IntermediateField.adjoin K (φ '' (t : Set R))
+  have : Finite (φ '' (t : Set R)) := (t.finite_toSet.image φ).to_subtype
+  have : FiniteDimensional K E := IntermediateField.finiteDimensional_adjoin fun x _ ↦
+    Algebra.IsIntegral.isIntegral x
+  set M := IntermediateField.normalClosure K E L
+  have hEM : E ≤ M := IntermediateField.le_normalClosure E
+  have hφ (a : R) : φ a ∈ M := by
+    have h : Algebra.adjoin K (t : Set R) ≤ E.toSubalgebra.comap φ :=
+      Algebra.adjoin_le fun b hb ↦ IntermediateField.subset_adjoin K _ (Set.mem_image_of_mem φ hb)
+    exact hEM (h (by rw [ht]; exact Algebra.mem_top))
+  let φM : R →ₐ[K] M := φ.codRestrict M.toSubalgebra hφ
+  have hφM : M.val.toRingHom.comp φM.toRingHom = φ.toRingHom :=
+    RingHom.ext fun a ↦ AlgHom.coe_codRestrict φ M.toSubalgebra hφ a
+  let q : Spec (.of M) ⟶ X.left := Spec.map (CommRingCat.ofHom φM.toRingHom) ≫ f
+  have hq : Spec.map (CommRingCat.ofHom M.val.toRingHom) ≫ q = x.left := by
+    rw [← hf, ← hφM, CommRingCat.ofHom_comp, Spec.map_comp, Category.assoc]
+  -- `q` is a morphism over `Spec K`, since `Spec L ⟶ Spec M` is an epimorphism
+  have hqK : q ≫ X.hom = Spec.map (CommRingCat.ofHom (algebraMap K M)) := by
+    rw [← cancel_epi (Spec.map (CommRingCat.ofHom M.val.toRingHom)), ← Category.assoc, hq,
+      ← Spec.map_comp, ← CommRingCat.ofHom_comp]
+    refine (Over.w x).trans (congrArg (fun g : K →+* L ↦ Spec.map (CommRingCat.ofHom g)) ?_)
+    exact RingHom.ext fun x ↦ (M.val.commutes x).symm
+  exact ⟨M, inferInstance, inferInstance, Over.homMk q hqK, Over.OverMorphism.ext <| by
+    rw [Over.comp_left, specOverMap_left]; exact hq⟩
 
 end Krull
 

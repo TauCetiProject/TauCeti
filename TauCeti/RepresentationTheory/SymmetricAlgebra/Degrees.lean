@@ -62,8 +62,8 @@ average over `G` of `det(1 - t g)⁻¹` through the degrees.
   generating system of the invariants of a finite group has `finrank M` members.
   `Representation.enatCard_eq_toENat_rank_of_bijective_aeval_symmetricAlgebraInvariants` is the
   equality of the number of members and the dimension in `ℕ∞`, and
-  `Representation.finite_of_bijective_aeval_symmetricAlgebraInvariants` says that `M` is
-  finite-dimensional if the system is finite.
+  `Representation.finite_of_surjective_aeval_symmetricAlgebraInvariants` says that `M` is
+  finite-dimensional if the invariants have any finite generating family.
 * `mk_finrank_symmetricAlgebraInvariants_inf_homogeneousSubmodule_mul_prod_one_sub_X_pow` (in the
   namespace `Representation`): the Hilbert series of the invariants is `∏ᵢ (1 - t ^ d i)⁻¹`.
 * `Representation.map_univ_eq_of_finrank_eq`: the multiset of degrees is determined by the
@@ -337,14 +337,29 @@ theorem card_eq_finrank_of_bijective_aeval_symmetricAlgebraInvariants
   simpa [Module.finrank] using congrArg ENat.toNat
     (ρ.enatCard_eq_toENat_rank_of_bijective_aeval_symmetricAlgebraInvariants hbij)
 
-/-- For a finite group acting on a vector space `M`, if the invariant subalgebra is a polynomial
-algebra on a finite family of invariants, then `M` is finite-dimensional. -/
-theorem finite_of_bijective_aeval_symmetricAlgebraInvariants [Finite ι]
-    {f : ι → ρ.symmetricAlgebraInvariants} (hbij : Function.Bijective (aeval (R := k) f)) :
+/-- A finite family generating the invariants of a finite group forces finite dimension. -/
+theorem finite_of_surjective_aeval_symmetricAlgebraInvariants [Finite ι]
+    {f : ι → ρ.symmetricAlgebraInvariants} (hf : Function.Surjective (aeval (R := k) f)) :
     Module.Finite k M := by
-  rw [← Module.rank_lt_aleph0_iff, ← Cardinal.toENat_lt_top,
-    ← ρ.enatCard_eq_toENat_rank_of_bijective_aeval_symmetricAlgebraInvariants hbij]
-  exact ENat.card_lt_top.2 inferInstance
+  have h := ringKrullDim_le_of_surjective (aeval f).toRingHom hf
+  let b := Module.Free.chooseBasis k M
+  rw [ρ.ringKrullDim_symmetricAlgebraInvariants,
+    ringKrullDim_eq_of_ringEquiv (SymmetricAlgebra.equivMvPolynomial b).toRingEquiv,
+    MvPolynomial.ringKrullDim_of_isNoetherianRing, MvPolynomial.ringKrullDim_of_isNoetherianRing,
+    ringKrullDim_eq_zero_of_field, zero_add, zero_add] at h
+  rw [← Module.rank_lt_aleph0_iff, ← Cardinal.toENat_lt_top, ← b.mk_eq_rank'', ← ENat.card]
+  apply lt_of_le_of_lt _ (ENat.card_lt_top.2 (inferInstance : Finite ι))
+  exact_mod_cast h
+
+/-- A finite family freely generating the invariants of a finite group indexes a basis. -/
+theorem nonempty_basis_of_bijective_aeval_symmetricAlgebraInvariants [Finite ι]
+    {f : ι → ρ.symmetricAlgebraInvariants} (hf : Function.Bijective (aeval (R := k) f)) :
+    Nonempty (Module.Basis ι k M) := by
+  have := ρ.finite_of_surjective_aeval_symmetricAlgebraInvariants hf.surjective
+  have := Fintype.ofFinite ι
+  have h := ρ.card_eq_finrank_of_bijective_aeval_symmetricAlgebraInvariants hf
+  exact ⟨(Module.finBasis k M).reindex
+    (Fintype.equivFinOfCardEq (Nat.card_eq_fintype_card.symm.trans h)).symm⟩
 
 end Field
 

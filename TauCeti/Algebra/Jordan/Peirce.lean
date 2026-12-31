@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 public import Mathlib.Data.Fin.VecNotation
 public import TauCeti.Algebra.DirectSum.Component
 public import TauCeti.Algebra.Module.GradedModule.Internal
+public import TauCeti.RingTheory.NonUnitalSubring.Defs
 
 import Mathlib.Tactic.Module
 import TauCeti.Algebra.DirectSum.Internal
@@ -503,14 +504,11 @@ theorem self_mem_peirceOneSubalgebra : c ∈ peirceOneSubalgebra R hc :=
   (mem_peirceOneSubalgebra hc).mpr hc.eq
 
 /-- The Peirce subalgebra of `c` is a non-associative commutative ring with unit `c`. -/
-instance : NonAssocCommRing (peirceOneSubalgebra R hc) where
-  __ : NonUnitalNonAssocCommRing (peirceOneSubalgebra R hc) := inferInstance
-  one := ⟨c, self_mem_peirceOneSubalgebra hc⟩
-  one_mul y := Subtype.ext ((mem_peirceOneSubalgebra hc).mp y.property)
-  mul_one y := Subtype.ext ((mul_comm _ _).trans ((mem_peirceOneSubalgebra hc).mp y.property))
+instance : NonAssocCommRing (peirceOneSubalgebra R hc) :=
+  NonUnitalSubringClass.nonAssocCommRingOfUnit (peirceOneSubalgebra R hc)
+    (self_mem_peirceOneSubalgebra hc) fun _ hx ↦ (mem_peirceOneSubalgebra hc).mp hx
 
 /-- The unit of the Peirce subalgebra of `c` is `c`. -/
-@[simp]
 theorem coe_one_peirceOneSubalgebra : ((1 : peirceOneSubalgebra R hc) : J) = c := (rfl)
 
 /-- The Peirce subalgebra of an idempotent in a finitely generated module is finitely generated:

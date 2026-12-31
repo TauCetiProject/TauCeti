@@ -74,12 +74,8 @@ theorem sum_degrees_sub_one_eq_card_pseudoreflections_of_forall_natCast_natCard_
     ∑ i, (d i - 1) = Nat.card {g : G // finrank K (V ⧸ (ρ g).fixedSubmodule) = 1} := by
   classical
   let := ρ.dual.symmetricAlgebraMulSemiringAction
-  have : Module.Finite K (Dual K V) :=
-    ρ.dual.finite_of_bijective_aeval_symmetricAlgebraInvariants hf.bijective_aeval
-  have hcard := ρ.dual.card_eq_finrank_of_bijective_aeval_symmetricAlgebraInvariants
-    hf.bijective_aeval
-  let b : Basis ι K (Dual K V) := (finBasis K (Dual K V)).reindex
-    (Fintype.equivFinOfCardEq (Nat.card_eq_fintype_card.symm.trans hcard)).symm
+  obtain ⟨b⟩ :=
+    ρ.dual.nonempty_basis_of_bijective_aeval_symmetricAlgebraInvariants hf.bijective_aeval
   choose ℓ _ hker using fun H : ρ.reflectingHyperplanes ↦
     ρ.exists_dual_ker_eq_of_mem_reflectingHyperplanes H.property
   obtain ⟨c, _, hJ⟩ := ρ.exists_jacobian_eq_algebraMap_mul_prod_dual_inertia_sub_one hG hρ b ℓ hker

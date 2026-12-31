@@ -5,14 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.GraphDirected.Basic
+public import Mathlib.Analysis.SpecialFunctions.Log.Base
+public import Mathlib.NumberTheory.Real.GoldenRatio
+public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.GraphDirected.PerronRoot
 public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.Basic
 
 import Mathlib.Topology.MetricSpace.ProperSpace.Real
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.GraphDirected.Hutchinson
+import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.SMulAdd
 
 /-!
-# The golden-mean graph-directed system
+# Examples of graph-directed systems
+
+## The golden-mean system
 
 The golden-mean system is the graph-directed system on `ℝ` with the vertices `0`, `1` and three
 edges of ratio `1/2`: the edge `0 → 0` with the map `x ↦ x/2`, the edge `0 → 1` with the map
@@ -22,12 +27,22 @@ vertex `1` is always followed by `0`.
 An attractor `K` satisfies `K 0 = K 0/2 ∪ (K 1/2 + 1/2)` and `K 1 = K 0/2`. Substituting the second
 equation in the first shows that `K 0` is the attractor of the iterated function system
 `x ↦ x/2`, `x ↦ x/4 + 1/2`, whose ratios `1/2` and `1/4` are different.
+
+The matrix of edge counts is `!![1, 1; 1, 0]`, whose spectral radius is the golden ratio `φ`. Since
+all ratios are `1/2`, the Perron root at the exponent `β` is `(1/2) ^ β * φ`, and it is `1` exactly
+at the exponent `log φ / log 2`.
+
+## A single edge
+
+For the graph with two vertices and one edge between them, the Perron root is `0` at every exponent.
+So the results on the exponent at which the Perron root is `1` need a hypothesis on the graph; here
+the target of the edge is the source of no edge.
 -/
 
 public section
 
 open Function Set
-open scoped NNReal
+open scoped Matrix goldenRatio
 
 namespace TauCeti.Examples
 
@@ -45,17 +60,9 @@ noncomputable def goldenMean : GraphIFS (Fin 2) (Fin 3) ℝ where
   tgt := ![0, 1, 0]
 
 /-- The iterated function system `x ↦ x/2`, `x ↦ x/4 + 1/2` on `ℝ`, with the ratios `1/2`, `1/4`. -/
-noncomputable def goldenMeanIFS : IFS (Fin 2) ℝ where
-  toFun := ![fun x ↦ x / 2, fun x ↦ x / 4 + 1 / 2]
-  ratio := ![1 / 2, 1 / 4]
-  ratio_pos i := by fin_cases i <;> simp
-  ratio_lt_one i := by
-    fin_cases i
-    · exact NNReal.half_lt_self one_ne_zero
-    · exact NNReal.coe_lt_coe.1 (by norm_num)
-  lipschitz i := by
-    refine .of_dist_le_mul fun x y ↦ le_of_eq ?_
-    fin_cases i <;> simp [Real.dist_eq, ← sub_div, abs_div] <;> ring
+noncomputable def goldenMeanIFS : IFS (Fin 2) ℝ :=
+  smulAddIFS (𝕜 := ℝ) ![1 / 2, 1 / 4] ![0, 1 / 2] (by simp [Fin.forall_fin_two])
+    (by norm_num [Fin.forall_fin_two])
 
 @[simp]
 theorem coe_goldenMean :
@@ -75,12 +82,18 @@ theorem goldenMean_tgt : goldenMean.tgt = ![0, 1, 0] :=
   (rfl)
 
 @[simp]
-theorem coe_goldenMeanIFS : goldenMeanIFS = ![fun x : ℝ ↦ x / 2, fun x ↦ x / 4 + 1 / 2] :=
-  (rfl)
+theorem coe_goldenMeanIFS : goldenMeanIFS = ![fun x : ℝ ↦ x / 2, fun x ↦ x / 4 + 1 / 2] := by
+  ext i x
+  fin_cases i <;> simp [goldenMeanIFS] <;> ring
 
 @[simp]
-theorem goldenMeanIFS_ratio : goldenMeanIFS.ratio = ![1 / 2, 1 / 4] :=
-  (rfl)
+theorem goldenMeanIFS_ratio : goldenMeanIFS.ratio = ![1 / 2, 1 / 4] := by
+  ext i
+  fin_cases i <;> simp [goldenMeanIFS]
+
+/-- The maps `x ↦ x/2`, `x ↦ x/4 + 1/2` form a similarity system. -/
+theorem isSimilarity_goldenMeanIFS : goldenMeanIFS.IsSimilarity :=
+  isSimilarity_smulAddIFS _ _ _ _
 
 /-- The golden-mean system is a similarity system. -/
 theorem isSimilarity_goldenMean : goldenMean.IsSimilarity where
@@ -127,5 +140,82 @@ theorem subset_Icc_of_isAttractor_goldenMean {K : Fin 2 → Set ℝ} (hK : golde
     ⟨0, by norm_num⟩ fun i x hx ↦ ?_
   rw [mem_Icc] at hx ⊢
   fin_cases i <;> simp <;> constructor <;> linarith
+
+/-- The weighted incidence matrices of the golden-mean system. -/
+theorem weightMatrix_goldenMean (β : ℝ) :
+    goldenMean.weightMatrix β = (1 / 2 : ℝ) ^ β • !![1, 1; 1, 0] := by
+  ext u v
+  rw [GraphIFS.weightMatrix_apply, Finset.sum_filter, Fin.sum_univ_three]
+  fin_cases u <;> fin_cases v <;> simp
+
+/-- The vector `(φ, 1)`, for the golden ratio `φ`, is an eigenvector of the weighted incidence
+matrix of the golden-mean system at the exponent `β`, for the eigenvalue `(1/2) ^ β * φ`. -/
+theorem weightMatrix_goldenMean_mulVec (β : ℝ) :
+    goldenMean.weightMatrix β *ᵥ ![φ, 1] = ((1 / 2 : ℝ) ^ β * φ) • ![φ, 1] := by
+  rw [weightMatrix_goldenMean, Matrix.smul_mulVec, mul_smul]
+  congr 1
+  ext v
+  fin_cases v <;> simp [← sq, Real.goldenRatio_sq]
+
+/-- The Perron root of the golden-mean system at the exponent `β` is `(1/2) ^ β * φ`, for the golden
+ratio `φ`; an eigenvector is `(φ, 1)`. -/
+theorem perronRoot_goldenMean (β : ℝ) : goldenMean.perronRoot β = (1 / 2 : ℝ) ^ β * φ :=
+  GraphIFS.perronRoot_eq_of_mulVec_eq_smul
+    (Fin.forall_fin_two.2 ⟨Real.goldenRatio_pos, one_pos⟩) (weightMatrix_goldenMean_mulVec β)
+
+/-- The exponent of the golden-mean system is `log φ / log 2`, for the golden ratio `φ`. -/
+theorem perronRoot_goldenMean_eq_one_iff {β : ℝ} :
+    goldenMean.perronRoot β = 1 ↔ β = Real.logb 2 φ := by
+  rw [perronRoot_goldenMean, one_div, Real.inv_rpow zero_le_two, inv_mul_eq_one₀ (by positivity),
+    eq_comm (a := β), Real.logb_eq_iff_rpow_eq two_pos (by norm_num) Real.goldenRatio_pos]
+
+/-- The graph-directed system with two vertices, one edge `0 → 1` and the map `x ↦ x/2`. -/
+noncomputable def singleEdge : GraphIFS (Fin 2) Unit ℝ where
+  toFun _ x := x / 2
+  ratio _ := 1 / 2
+  ratio_pos _ := by positivity
+  ratio_lt_one _ := NNReal.half_lt_self one_ne_zero
+  lipschitz _ := .of_dist_le_mul fun x y ↦ le_of_eq <| by
+    simp [Real.dist_eq, ← sub_div, abs_div]
+    ring
+  src _ := 0
+  tgt _ := 1
+
+@[simp]
+theorem coe_singleEdge : singleEdge = (fun _ x ↦ x / 2 : Unit → ℝ → ℝ) :=
+  (rfl)
+
+@[simp]
+theorem singleEdge_ratio (e : Unit) : singleEdge.ratio e = 1 / 2 :=
+  (rfl)
+
+@[simp]
+theorem singleEdge_src : singleEdge.src = fun _ ↦ 0 :=
+  (rfl)
+
+@[simp]
+theorem singleEdge_tgt : singleEdge.tgt = fun _ ↦ 1 :=
+  (rfl)
+
+/-- The Perron root of the system with one edge is `0` at every exponent, so it is never `1`. -/
+theorem perronRoot_singleEdge (β : ℝ) : singleEdge.perronRoot β = 0 := by
+  obtain ⟨x, -, hx, h⟩ := singleEdge.exists_mulVec_eq_perronRoot_smul β
+  have hrow (v : Fin 2) : ∑ _ ∈ singleEdge.outEdges v, (1 / 2 : ℝ) ^ β * x 1 =
+      singleEdge.perronRoot β * x v := by
+    simpa [GraphIFS.weightMatrix_mulVec_apply] using congrFun h v
+  have ho₀ : singleEdge.outEdges 0 = Finset.univ := by
+    ext
+    simp
+  have ho₁ : singleEdge.outEdges 1 = ∅ := by
+    ext
+    simp
+  have h₁ : singleEdge.perronRoot β * x 1 = 0 := by
+    rw [← hrow, ho₁, Finset.sum_empty]
+  have h₀ : (1 / 2 : ℝ) ^ β * x 1 = singleEdge.perronRoot β * x 0 := by
+    rw [← hrow, ho₀, Fintype.sum_unique]
+  by_contra hr
+  have hx₁ : x 1 = 0 := (mul_eq_zero.1 h₁).resolve_left hr
+  rw [hx₁, mul_zero, eq_comm] at h₀
+  exact hx (funext (Fin.forall_fin_two.2 ⟨(mul_eq_zero.1 h₀).resolve_left hr, hx₁⟩))
 
 end TauCeti.Examples

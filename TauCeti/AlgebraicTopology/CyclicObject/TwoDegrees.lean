@@ -136,18 +136,6 @@ section ModuleCat
 
 variable {R : Type*} [Ring R] (X : CyclicObject (ModuleCat.{v} R)) (n : ℕ)
 
-/-- The signed cyclic operator sends the values of the extra degeneracy to degenerate chains. -/
-lemma cyclicOperator_extraDegeneracy_mem_degenerateChains (x : X.toSimplicial _⦋n⦌) :
-    (X.toPrecyclic.cyclicOperator (n + 1)).asHom (X.extraDegeneracy n x) ∈
-      X.toSimplicial.degenerateChains (n + 1) := by
-  have h : (X.extraDegeneracy n ≫ (X.toPrecyclic.cyclicOperator (n + 1)).asHom) x =
-      (-1 : ℤ) ^ (n + 1) • X.toSimplicial.σ 0 ((X.t n).asHom x) := by
-    rw [PrecyclicObject.cyclicOperator_asHom, Preadditive.comp_zsmul, toPrecyclic_t,
-      X.extraDegeneracy_comp_t]
-    simp only [ModuleCat.hom_zsmul, LinearMap.smul_apply, ModuleCat.comp_apply]
-  rw [← ModuleCat.comp_apply, h]
-  exact zsmul_mem (X.toSimplicial.σ_mem_degenerateChains _ _) _
-
 /-- The quotient map from the Hochschild complex of a cyclic module onto its normalized complex. -/
 private noncomputable def normalization :
     X.toPrecyclic.hochschildComplex ⟶ X.toSimplicial.normalizedQuotientComplex :=
@@ -181,10 +169,10 @@ private lemma isIso_extraDegeneracy_comp_normalization_f
       (X.normalization).f (n + 1)) := by
   have hT (x) : (X.extraDegeneracy n ≫ (1 - X.toPrecyclic.cyclicOperator (n + 1)).asHom ≫
       (X.normalization).f (n + 1)) x = (X.normalization).f (n + 1) (X.extraDegeneracy n x) := by
-    have hx := (X.normalization_f_apply_eq_zero_iff _ _).2
-      (X.cyclicOperator_extraDegeneracy_mem_degenerateChains n x)
-    simp only [ModuleCat.comp_apply, PrecyclicObject.one_sub_cyclicOperator_asHom_hom,
-      LinearMap.sub_apply, one_apply_eq_self, map_sub, hx, sub_zero]
+    rw [← ModuleCat.comp_apply]
+    exact ConcreteCategory.congr_hom (X.extraDegeneracy_comp_one_sub_cyclicOperator_asHom_comp
+      ((X.toSimplicial.degenerateChains_le_ker_iff _).1 fun y hy ↦
+        (X.normalization_f_apply_eq_zero_iff _ y).2 hy)) x
   refine (ConcreteCategory.isIso_iff_bijective _).2 ⟨?_, fun y ↦ ?_⟩
   · refine (injective_iff_map_eq_zero (ModuleCat.Hom.hom _)).2 fun x hx ↦ ?_
     have hx' := (X.normalization_f_apply_eq_zero_iff _ _).1 ((hT x).symm.trans hx)

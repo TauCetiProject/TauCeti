@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Algebra.MvPolynomial.PDeriv
 public import TauCeti.RepresentationTheory.Dual
 public import TauCeti.RepresentationTheory.Pseudoreflection
 public import TauCeti.RepresentationTheory.SymmetricAlgebra.Basic
@@ -108,9 +109,7 @@ theorem isUnit_det_pderiv_of_aeval_eq [Finite G] (ρ : Representation K G V)
     rw [← Subalgebra.mvPolynomial_aeval_coe]
     simp only [hfc]
     rw [Subalgebra.mvPolynomial_aeval_coe, hq]
-  have hmem : b ∈ Algebra.adjoin K (Set.range fun i ↦ aeval c (P i)) := by
-    rw [Algebra.adjoin_range_eq_range_aeval]
-    exact ⟨q, this.symm⟩
-  exact δ.eqOn_adjoin (D2 := 0) (by rintro _ ⟨i, rfl⟩; exact hδ i) hmem
+  rw [this]
+  exact δ.map_aeval_eq_zero hδ q
 
 end Representation

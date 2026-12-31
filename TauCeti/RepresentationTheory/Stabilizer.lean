@@ -718,9 +718,9 @@ theorem exists_mem_span_stabilizer_eq_biInf (s : Set V) :
 
 end InfiniteField
 
-variable {K G V : Type*} [Field K] [Group G] [AddCommGroup V] [Module K V]
+variable {K G V : Type*} [Semiring K] [Group G] [AddCommMonoid V] [Module K V]
   (ρ : Representation K G V) in
-/-- If the order of `G` is invertible in `K`, so is the order of the pointwise stabilizer of each
+/-- If the order of `G` is nonzero in `K`, so is the order of the pointwise stabilizer of each
 subspace of `V`, for example of each reflecting hyperplane. -/
 theorem natCast_natCard_subtype_le_fixedSubmodule_ne_zero (hG : (Nat.card G : K) ≠ 0)
     (H : Submodule K V) : (Nat.card {g : G // H ≤ (ρ g).fixedSubmodule} : K) ≠ 0 := by

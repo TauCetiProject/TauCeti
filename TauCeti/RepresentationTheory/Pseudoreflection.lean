@@ -14,8 +14,9 @@ public import TauCeti.Algebra.Group.Subgroup.Normalizer
 public import TauCeti.LinearAlgebra.FixedSubmodule
 public import TauCeti.LinearAlgebra.Dimension.FixedSubmodule
 public import TauCeti.RepresentationTheory.Quotient
-import Mathlib.LinearAlgebra.Basis.Fin
-import Mathlib.RepresentationTheory.Maschke
+import Mathlib.LinearAlgebra.Basis.Prod
+import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
+public import Mathlib.RepresentationTheory.Maschke
 import TauCeti.RepresentationTheory.Subrepresentation
 
 /-!
@@ -237,39 +238,74 @@ theorem card_filter_comp_subtype_eq_of_pseudoreflectionSubgroup_le [Fintype G] {
     mem_filter.2 ⟨mem_univ _, (mem_filter.1 hg).2⟩, rfl⟩
 
 open Module in
-/-- Let the group `I` move every vector by a multiple of `ℓ ≠ 0`. If `|I|` is invertible,
+/-- Let the group `I` move every vector by a multiple of `ℓ ≠ 0`. If the action is semisimple,
 then `ℓ` belongs to a basis of `M` whose other vectors are fixed by `I`. -/
 theorem exists_basis_forall_apply_eq_of_sub_mem_span_singleton
-    {n I M : Type*} [Finite n] [Group I] [AddCommGroup M] [Module K M]
-    (τ : Representation K I M) (hI : (Nat.card I : K) ≠ 0) (b₀ : Basis n K M) {ℓ : M} (hℓ : ℓ ≠ 0)
-    (hτ : ∀ g m, m - τ g m ∈ K ∙ ℓ) :
+    {n I M : Type*} [Group I] [AddCommGroup M] [Module K M]
+    (τ : Representation K I M) [IsSemisimpleRepresentation τ] (b₀ : Basis n K M)
+    {ℓ : M} (hℓ : ℓ ≠ 0) (hτ : ∀ g m, m - τ g m ∈ K ∙ ℓ) :
     ∃ (b : Basis n K M) (i₀ : n), b i₀ = ℓ ∧ ∀ g, ∀ i ≠ i₀, τ g (b i) = b i := by
-  have : Finite I := Nat.finite_of_card_ne_zero fun h ↦ hI (by simp [h])
-  have : NeZero (Nat.card I : K) := ⟨hI⟩
-  have : FiniteDimensional K M := .of_basis b₀
   let L : Subrepresentation τ := ⟨K ∙ ℓ, fun g x hx ↦ by
     simpa using (K ∙ ℓ).sub_mem hx (hτ g x)⟩
-  -- Maschke gives a stable complement. Every displacement belongs to both summands.
+  -- Semisimplicity gives a stable complement. Displacements in the complement lie in both summands.
   obtain ⟨D, hD⟩ := exists_isCompl L
   let C := D.toSubmodule
   have hc : IsCompl (K ∙ ℓ) C := Subrepresentation.isCompl_toSubmodule.mpr hD
   have hC (g : I) (x : M) (hx : x ∈ C) : τ g x = x :=
     (sub_eq_zero.mp (Submodule.disjoint_def.1 hc.disjoint _ (hτ g x)
       (C.sub_mem hx (D.apply_mem_toSubmodule g hx)))).symm
-  have hℓC : ℓ ∉ C := fun hx ↦ hℓ
-    (Submodule.disjoint_def.1 hc.disjoint ℓ (Submodule.mem_span_singleton_self ℓ) hx)
-  have hsup (m : M) : ∃ c : K, m + c • ℓ ∈ C := by
-    obtain ⟨y, hy, z, hz, rfl⟩ := Submodule.mem_sup.1
-      (hc.sup_eq_top ▸ Submodule.mem_top (x := m))
-    obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hy
-    exact ⟨-c, by simpa [add_right_comm] using hz⟩
-  let b := Basis.mkFinCons ℓ (finBasis K C) (fun c x hx h ↦ by_contra fun hc ↦ hℓC <| by
-    rw [← C.smul_mem_iff hc, eq_neg_of_add_eq_zero_left h]
-    exact C.neg_mem hx) hsup
+  let u : K ∙ ℓ := ⟨ℓ, Submodule.mem_span_singleton_self ℓ⟩
+  let a := FiniteDimensional.basisSingleton Unit (finrank_span_singleton hℓ) u
+    (fun h ↦ hℓ (congrArg Subtype.val h))
+  let d := Free.chooseBasis K C
+  let b := (a.prod d).map ((K ∙ ℓ).prodEquivOfIsCompl C hc)
   let e := b.indexEquiv b₀
-  refine ⟨b.reindex e, e 0, by simp [b], fun g i hi ↦ ?_⟩
-  obtain ⟨j, rfl⟩ := e.surjective i
-  obtain ⟨k, rfl⟩ := Fin.exists_succ_eq.2 fun h ↦ hi (h ▸ rfl)
-  simpa [b] using hC g _ (finBasis K C k).property
+  refine ⟨b.reindex e, e (.inl ()), ?_, fun g i hi ↦ ?_⟩
+  · simp [b, Submodule.coe_prodEquivOfIsCompl', a, u]
+  obtain ⟨(_ | j), rfl⟩ := e.surjective i
+  · exact (hi rfl).elim
+  simpa [b, Submodule.coe_prodEquivOfIsCompl'] using hC g _ (d j).property
+
+variable {I M n : Type*} [Group I] [AddCommGroup M] [Module K M]
+
+/-- If each group element moves `ℓ` by a multiple of itself, it acts on `ℓ` by a character. -/
+theorem exists_character_of_sub_mem_span_singleton (τ : Representation K I M)
+    {ℓ : M} (hτ : ∀ g, ℓ - τ g ℓ ∈ K ∙ ℓ) :
+    ∃ χ : I →* K, ∀ g, τ g ℓ = χ g • ℓ := by
+  by_cases hℓ : ℓ = 0
+  · exact ⟨1, by simp [hℓ]⟩
+  have h (g : I) : ∃ a : K, τ g ℓ = a • ℓ := by
+    obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1 (hτ g)
+    exact ⟨1 - c, by rw [sub_smul, one_smul, hc, sub_sub_cancel]⟩
+  choose χ hχ using h
+  refine ⟨(Units.coeHom K).comp (τ.unitHomOfJointEigenvector χ ℓ hℓ
+    fun g ↦ Module.End.mem_eigenspace_iff.mpr (hχ g)), fun g ↦ ?_⟩
+  rw [MonoidHom.comp_apply, Units.coeHom_apply, MonoidHom.unitHomOfJointEigenvector_apply, hχ]
+
+open Module
+
+/-- Let the group `I` act faithfully on `M`, by scalars `χ g` on a basis vector `ℓ` and trivially on
+the other vectors of the basis. For `e = |I|`, `χ ^ k = 1` exactly when
+`e` divides `k`. -/
+theorem forall_pow_eq_one_iff_card_dvd_of_fixed_basis_compl [Finite I]
+    {τ : Representation K I M} (hinj : Function.Injective τ)
+    {ℓ : M} {b : Basis n K M} {i₀ : n}
+    (hb : b i₀ = ℓ) (hfix : ∀ g, ∀ i ≠ i₀, τ g (b i) = b i) {χ : I →* K}
+    (hχ : ∀ g, τ g ℓ = χ g • ℓ) (k : ℕ) : (∀ g, χ g ^ k = 1) ↔ Nat.card I ∣ k := by
+  have hinjχ : Function.Injective χ := by
+    intro g h he
+    apply hinj
+    apply b.ext
+    intro i
+    by_cases hi : i = i₀
+    · rw [hi, hb, hχ, hχ, he]
+    · rw [hfix _ i hi, hfix _ i hi]
+  have : IsCyclic I := isCyclic_of_injective_ringHom χ hinjχ
+  obtain ⟨γ, hγ⟩ := IsCyclic.exists_ofOrder_eq_natCard (α := I)
+  refine ⟨fun hk ↦ ?_, ?_⟩
+  · rw [← hγ, ← orderOf_injective χ hinjχ, orderOf_dvd_iff_pow_eq_one]
+    exact hk γ
+  · rintro ⟨j, rfl⟩ g
+    rw [pow_mul, ← map_pow, pow_card_eq_one', map_one, one_pow]
 
 end Representation

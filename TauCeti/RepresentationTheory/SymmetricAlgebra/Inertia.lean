@@ -145,10 +145,10 @@ theorem exists_eq_span_singleton_ι_of_mem_inertia {P : Ideal (SymmetricAlgebra 
   exact ⟨_, hℓ, le_antisymm (hq1 ▸ hPq) ((Ideal.span_singleton_le_iff_mem _).2 hmem)⟩
 
 /-- For a faithful representation with inertia order invertible in `K`, the inertia
-group of the ideal spanned by a nonzero degree-one element `ι ℓ` is cyclic: it acts on the
-line `K ∙ ℓ` through an injective character. -/
+group of the ideal spanned by a linear generator `ι ℓ` is cyclic: it acts on the
+subspace `K ∙ ℓ` through an injective character. -/
 theorem isCyclic_inertia_span_singleton_ι
-    (hρ : Function.Injective ρ) {ℓ : M} (hℓ : ℓ ≠ 0)
+    (hρ : Function.Injective ρ) (ℓ : M)
     (hcard : letI := ρ.symmetricAlgebraMulSemiringAction
              (Nat.card ((Ideal.span {ι K M ℓ}).inertia G) : K) ≠ 0) :
     letI := ρ.symmetricAlgebraMulSemiringAction
@@ -158,19 +158,9 @@ theorem isCyclic_inertia_span_singleton_ι
   have : Finite I := Nat.finite_of_card_ne_zero fun h ↦ hcard (by rw [h, Nat.cast_zero])
   have hI (g : I) (m : M) : m - ρ g m ∈ K ∙ ℓ :=
     symmetricAlgebra_mem_inertia_span_singleton_ι_iff.1 g.property m
-  obtain ⟨φ, hφ⟩ := Module.Projective.exists_dual_eq_one K hℓ
-  -- Each element of `I` multiplies `ℓ` by the scalar `φ (ρ g ℓ)`.
-  have hχ (g : I) : ρ g ℓ = φ (ρ g ℓ) • ℓ := by
-    obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1 (hI g ℓ)
-    have hgℓ : ρ g ℓ = (1 - c) • ℓ := by rw [sub_smul, one_smul, hc, sub_sub_cancel]
-    rw [hgℓ, map_smul, hφ, smul_eq_mul, mul_one]
-  let χ : I →* K :=
-    { toFun g := φ (ρ g ℓ)
-      map_one' := by rw [OneMemClass.coe_one, map_one, one_apply_eq_self, hφ]
-      map_mul' g h := by
-        rw [Subgroup.coe_mul, map_mul, mul_apply_eq_comp]
-        conv_lhs => rw [hχ h, map_smul, map_smul, smul_eq_mul]
-        exact mul_comm _ _ }
+  obtain ⟨χ, hχ⟩ :=
+    exists_character_of_sub_mem_span_singleton (ρ.comp I.subtype) (hI · ℓ)
+  simp only [MonoidHom.comp_apply, Subgroup.coe_subtype] at hχ
   refine isCyclic_of_injective_ringHom χ ((injective_iff_map_eq_one χ).2 fun g hg ↦ ?_)
   -- An element of the kernel is `1 + N` with `N ∘ N = 0`; it has finite order, so `N = 0`.
   set N := ρ g - 1 with hN
@@ -204,8 +194,8 @@ theorem isCyclic_inertia_of_height_eq_one
   let := ρ.symmetricAlgebraMulSemiringAction
   by_cases h : ∃ g ∈ P.inertia G, ρ g ≠ 1
   · obtain ⟨g, hg, hρg⟩ := h
-    obtain ⟨ℓ, hℓ, rfl⟩ := ρ.exists_eq_span_singleton_ι_of_mem_inertia hP hg hρg
-    exact ρ.isCyclic_inertia_span_singleton_ι hρ hℓ hI
+    obtain ⟨ℓ, _, rfl⟩ := ρ.exists_eq_span_singleton_ι_of_mem_inertia hP hg hρg
+    exact ρ.isCyclic_inertia_span_singleton_ι hρ ℓ hI
   · -- Otherwise every element of the inertia group acts trivially, so it is trivial.
     simp only [ne_eq, not_exists, not_and, not_not] at h
     have : Subsingleton (P.inertia G) :=
