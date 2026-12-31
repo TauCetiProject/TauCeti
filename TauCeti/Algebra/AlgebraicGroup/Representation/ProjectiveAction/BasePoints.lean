@@ -120,15 +120,14 @@ theorem _root_.AlgHom.projectiveModObj_smul_left_eq_symmetricAlgebraAut {Z : Ove
       ((LinearMap.GeneralLinearGroup.generalLinearEquiv R M)
         (Representation.asGroupHom (basePointsRepresentation (H := H) M)
           (toConv φ)))).asIso.hom := by
-  have ht : x.left ≫ Proj.toSpecCoeff (homogeneousSubmodule R M) =
-      Z.hom ≫ Spec.map (CommRingCat.ofHom (algebraMap R R)) := by
-    rw [Spec.map_algebraMap_self, Category.comp_id]
-    exact Over.w x
-  rw [projectiveModObj_smul_left_eq_projectivePointsAction φ g x Z.hom ht hg]
-  -- `φ` is its own constant point along the identity `R → R`.
-  have h := projectivePointsAction_mapValue_algebraOfId_hom_fst R H M R (toConv φ)
-  rw [Algebra.ofId_self, AlgHom.mapValue_id, MonoidHom.id_apply] at h
-  rw [h, pullback.lift_fst_assoc]
+  -- The constant group point factors through the coefficient morphism of `x`.
+  have hg' : g.left = x.left ≫ Proj.toSpecCoeff (homogeneousSubmodule R M) ≫
+      Spec.map (CommRingCat.ofHom (φ : H →+* R)) := by
+    rw [hg, ← Over.w x]
+    exact Category.assoc _ _ _
+  rw [projectiveModObj_smul_left]
+  simp only [hg']
+  exact lift_basePoint_projectiveTranslationMap R H M (toConv φ) x.left
 
 end CommRing
 
