@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Extension
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Prod
 public import TauCeti.Topology.FiberBundle.Principal.Tensor
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.SmoothOfComp
 
 /-!
 # Transition cocycles of inverses and tensor products of smooth principal bundles
@@ -17,7 +18,11 @@ Let `A` be a commutative Lie group and `P`, `Q` smooth principal `A`-bundles. Th
 (`TauCeti.PrincipalBundle.Inverse`, `TauCeti.PrincipalBundle.Tensor`) are smooth principal
 `A`-bundles (`TauCeti.PrincipalBundle.Inverse.contMDiffFiberBundle`,
 `TauCeti.PrincipalBundle.Tensor.contMDiffFiberBundle`), since inversion and multiplication are
-smooth homomorphisms of `A`.
+smooth homomorphisms of `A`. The canonical maps `(p, q) ↦ p ⊗ q` and `p ↦ [p, 1]` to the tensor
+product and the inverse are smooth (`TauCeti.PrincipalBundle.contMDiff_fiberwiseMap_tensorMk`,
+`TauCeti.PrincipalBundle.contMDiff_fiberwiseMap_inl_inverse`), and so is the canonical equivalence
+`P ⊗ (P ⊗ Q⁻¹)⁻¹ ≃ Q`
+(`TauCeti.PrincipalBundle.contMDiff_fiberwiseMap_tensorInverseTensorInverseEquiv`).
 
 In the nonabelian Čech `H¹` of a cover, which is a commutative group for commutative `A`
 (`TauCeti.NonabelianCechH1.instCommGroup`), the class of the transition cocycle of `P⁻¹` is the
@@ -70,6 +75,48 @@ instance Inverse.contMDiffFiberBundle : ContMDiffFiberBundle n A (Inverse A P) I
 `C^n` principal bundle. -/
 instance Tensor.contMDiffFiberBundle : ContMDiffFiberBundle n A (Tensor A P Q) IB IA :=
   Extend.contMDiffFiberBundle (IA.prod IA) (contMDiff_mul IA n)
+
+omit [ContMDiffFiberBundle n A P IB IA] [ContMDiffFiberBundle n A Q IB IA] in
+/-- The map `(p, q) ↦ p ⊗ q` from the fibre product to the tensor product is `C^n`. -/
+theorem contMDiff_fiberwiseMap_tensorMk :
+    ContMDiff (IB.prod (IA.prod IA)) (IB.prod IA) n
+      (ManifoldTotalSpace.fiberwiseMap (F := A × A) (F' := A)
+        fun b (z : FiberProd P Q b) ↦ Tensor.mk A z.fst z.snd) := by
+  simp only [Tensor.mk_def]
+  exact Extend.contMDiff_inl (P := FiberProd P Q) _ (contMDiff_mul IA n)
+
+omit [ContMDiffFiberBundle n A P IB IA] in
+/-- The map `p ↦ [p, 1]` to the inverse bundle is `C^n`. -/
+theorem contMDiff_fiberwiseMap_inl_inverse :
+    ContMDiff (IB.prod IA) (IB.prod IA) n
+      (ManifoldTotalSpace.fiberwiseMap (F := A) (F' := A) fun b (p : P b) ↦
+        Extend.inl (ContinuousMonoidHom.inv A : A →* A)
+          (map_continuous (ContinuousMonoidHom.inv A)) p) :=
+  Extend.contMDiff_inl _ (contMDiff_inv IA n)
+
+omit [ContMDiffFiberBundle n A P IB IA] [ContMDiffFiberBundle n A Q IB IA] in
+/-- **The equivalence `P ⊗ (P ⊗ Q⁻¹)⁻¹ ≃ Q` is `C^n`** for principal bundles with commutative Lie
+structure group. -/
+theorem contMDiff_fiberwiseMap_tensorInverseTensorInverseEquiv :
+    ContMDiff (IB.prod IA) (IB.prod IA) n
+      (ManifoldTotalSpace.fiberwiseMap (F := A) (F' := A) fun b ↦
+        (tensorInverseTensorInverseEquiv (G := A) P Q).toEquiv b) := by
+  -- The equivalence sends the image of the `C^n` map `(p, q) ↦ p ⊗ [p ⊗ [q, 1], 1]` to `q`.
+  have hfst := FiberProd.contMDiff_fiberwiseMap_fst (n := n) (IB := IB) (IG := IA) (IH := IA)
+    (G := A) (H := A) (P := P) (Q := Q)
+  have hsnd := FiberProd.contMDiff_fiberwiseMap_snd (n := n) (IB := IB) (IG := IA) (IH := IA)
+    (G := A) (H := A) (P := P) (Q := Q)
+  have hinner := contMDiff_fiberwiseMap_tensorMk.fiberwiseMap_comp
+    (FiberProd.contMDiff_fiberwiseMap_mk_iff.2
+      ⟨hfst, contMDiff_fiberwiseMap_inl_inverse.fiberwiseMap_comp hsnd⟩)
+  have houter := contMDiff_fiberwiseMap_tensorMk.fiberwiseMap_comp
+    (FiberProd.contMDiff_fiberwiseMap_mk_iff.2
+      ⟨hfst, contMDiff_fiberwiseMap_inl_inverse.fiberwiseMap_comp hinner⟩)
+  refine contMDiff_fiberwiseMap_of_comp contMDiff_id
+    (fun b q g ↦ (tensorInverseTensorInverseEquiv P Q).map_smul b q g) houter ?_
+  convert hsnd using 2
+  funext b z
+  exact tensorInverseTensorInverseEquiv_toEquiv_tensorMk z.fst z.snd
 
 end PrincipalBundle
 

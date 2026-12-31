@@ -244,9 +244,8 @@ private theorem isFlatCompanion_extend {H EH HH : Type*} [NormedAddCommGroup EH]
       IsFlatCompanion β (GroupLieAlgebra.bracketCLM IH H) A A'
       (fun _ ↦ Extend.inl φ hφ.continuous : ∀ b, P b → Extend P φ hφ.continuous b) φ N r := by
   have hf : ContMDiff (IB.prod IG) (IB.prod IH) ∞ (fiberwiseMap (F := G) (F' := H)
-      (fun _ ↦ Extend.inl φ hφ.continuous : ∀ b, P b → Extend P φ hφ.continuous b)) := by
-    rw [ManifoldTotalSpace.fiberwiseMap_eq]
-    exact Extend.contMDiff_inl hφ.continuous hφ
+      (fun _ ↦ Extend.inl φ hφ.continuous : ∀ b, P b → Extend P φ hφ.continuous b)) :=
+    Extend.contMDiff_inl hφ.continuous hφ
   have hfφ (b : B) (p : P b) (g : G) := Extend.inl_smul φ hφ.continuous p g
   have hA' := hA.pushforwardForm (hf := hf) hφ hfφ
   have hAA' := hA.mpullback_pushforwardForm (hf := hf) hφ hfφ
