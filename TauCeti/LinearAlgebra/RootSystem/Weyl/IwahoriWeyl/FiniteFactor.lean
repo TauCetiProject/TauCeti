@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.ZMod.Defs
+public import TauCeti.GroupTheory.TwistedReduction
 public import TauCeti.LinearAlgebra.RootSystem.LongestElement
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.NormalForm
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
+import TauCeti.LinearAlgebra.RootSystem.Inversions.Length
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Sign
 
 /-!
@@ -29,7 +31,9 @@ Deligne–Lusztig varieties of `f`, and it is the finite part of a `σ`-conjugat
 This `σ`-conjugation does not decrease the length, and it preserves the length exactly when
 `ℓ(η_σ(f)) + ℓ(y) = ℓ(x)`
 (`RootPairing.Base.iwahoriWeylLength_finiteFactor_mul_eq_iff`). This holds for `f = x t_λ`, where
-the finite factor is `x`, and whenever `x` is the longest element of `W`.
+the finite factor is `x`, and whenever `x` is the longest element of `W`. If it holds, then the
+`σ`-conjugation is a composite of `σ`-conjugations by simple reflections of `W`, each of which
+preserves the length (`RootPairing.Base.twistedReduces_finiteFactor_mul_iff`).
 
 ## Main definitions
 
@@ -46,6 +50,8 @@ the finite factor is `x`, and whenever `x` is the longest element of `W`.
   the length of the finite part of `f`.
 * `RootPairing.Base.iwahoriWeylLength_le_iwahoriWeylLength_finiteFactor_mul` and
   `RootPairing.Base.iwahoriWeylLength_finiteFactor_mul_eq_iff`: the comparison of the lengths.
+* `RootPairing.Base.twistedReduces_finiteFactor_mul_iff`: `f` reduces to `η_σ(f) t_λ` by simple
+  reflections of `W` exactly when `ℓ(η_σ(f)) + ℓ(y) = ℓ(x)`.
 * `RootPairing.Base.iwahoriWeylLength_finiteFactor_mul_of_normalFormLeft_eq_longestElement`:
   **the `σ`-conjugation of `w₀ t_λ y` to `σ⁻¹(y) w₀ t_λ` preserves the length**, `w₀` being the
   longest element.
@@ -219,6 +225,68 @@ theorem iwahoriWeylLength_finiteFactor_mul_eq_iff (f : P.extendedAffineWeylGroup
   have h := b.iwahoriWeylLength_add_ncard_inversions_normalFormRight f
   rw [iwahoriWeylLength_finiteFactor_mul]
   omega
+
+variable {b} in
+/-- The induction for `twistedReduces_finiteFactor_mul_iff`: if `ℓ(σ⁻¹(y) x) + ℓ(y) = ℓ(x)`, then
+`x t_λ y` reduces to `σ⁻¹(y) x t_λ`. If `y = y' s` for a simple reflection `s` with
+`ℓ(y') < ℓ(y)`, then twisted conjugation by `σ⁻¹(s)` carries `x t_λ y` to `σ⁻¹(s) x t_λ y'`. -/
+private theorem twistedReduces_of_isMinimalInFiniteCoset {lam : N} {y : P.weylGroup}
+    (hy : b.IsMinimalInFiniteCoset
+      (P.cocharacterTranslation (.ofAdd lam) * P.weylGroupToExtendedAffine y))
+    {x : P.weylGroup} (h : (inversions P b (b.conjWeylGroup σ⁻¹ y * x)).ncard +
+      (inversions P b y).ncard = (inversions P b x).ncard) :
+    (P.conjExtendedAffineWeylGroup σ).toMonoidHom.TwistedReduces b.iwahoriWeylLength
+      (fun i : b.support ↦ P.weylGroupToExtendedAffine (weylGroup.ofIdx P i))
+      (P.weylGroupToExtendedAffine x *
+        (P.cocharacterTranslation (.ofAdd lam) * P.weylGroupToExtendedAffine y))
+      (P.weylGroupToExtendedAffine (b.conjWeylGroup σ⁻¹ y * x) *
+        P.cocharacterTranslation (.ofAdd lam)) := by
+  induction y using P.weylGroup_induction_on_mul_ofIdx b generalizing x with
+  | one => simpa using MonoidHom.TwistedReduces.refl _
+  | mul_ofIdx y i hi hpos ih =>
+    have hiy : i ∉ inversions P b y := fun h ↦ ((mem_inversions P b y i).1 h).2 hpos
+    have hy' := hy.of_mul_ofIdx hi hiy
+    obtain ⟨s, hsi⟩ : ∃ s, b.conjWeylGroup σ⁻¹ (weylGroup.ofIdx P i) = s := ⟨_, rfl⟩
+    have hs : s = weylGroup.ofIdx P (b.basedAutSupportPerm σ⁻¹ ⟨i, hi⟩) := by
+      rw [← hsi, conjWeylGroup_ofIdx, coe_basedAutSupportPerm_apply]
+    have hσs : b.conjWeylGroup σ s = weylGroup.ofIdx P i := by simp [← hsi]
+    rw [ncard_inversions_mul_ofIdx_of_notMem P y b hi hiy, map_mul, mul_assoc, hsi] at h
+    -- The new left factor `s * x` is shorter than `x` by one.
+    have h₁ := ncard_inversions_mul_le P b s⁻¹ (s * x)
+    have h₂ := ncard_inversions_mul_le P b (b.conjWeylGroup σ⁻¹ y)⁻¹
+      (b.conjWeylGroup σ⁻¹ y * (s * x))
+    rw [inv_mul_cancel_left, ncard_inversions_inv] at h₁ h₂
+    rw [← hsi, ncard_inversions_conjWeylGroup, ncard_inversions_ofIdx P b hi, hsi] at h₁
+    rw [ncard_inversions_conjWeylGroup] at h₂
+    have hw := hy.iwahoriWeylLength_mul_add_ncard_inversions x
+    have hw' := hy'.iwahoriWeylLength_mul_add_ncard_inversions (s * x)
+    rw [ncard_inversions_mul_ofIdx_of_notMem P y b hi hiy] at hw
+    rw [map_mul (b.conjWeylGroup σ⁻¹), mul_assoc (b.conjWeylGroup σ⁻¹ y), hsi]
+    refine (MonoidHom.twistedReduces_iff_reflTransGen.mpr <| .single <|
+      MonoidHom.twistedReductionStep_iff.mpr ⟨b.basedAutSupportPerm σ⁻¹ ⟨i, hi⟩, ?_, ?_⟩).trans
+        (ih hy' (x := s * x) (by omega))
+    · rw [← hs, MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+        ← weylGroupToExtendedAffine_conjWeylGroup, hσs]
+      simp only [map_mul, mul_assoc, mul_inv_cancel, mul_one]
+    · omega
+
+/-- **Reduction to `η_σ(f) t_λ`.** Let `f = x t_λ y` be the normal form of `f`. Then `f` reduces to
+its `σ`-conjugate `η_σ(f) t_λ` by `σ`-conjugations with finite simple reflections that do not
+increase the length, exactly when `ℓ(η_σ(f)) + ℓ(y) = ℓ(x)`. In this case all steps preserve the
+length, by `RootPairing.Base.iwahoriWeylLength_finiteFactor_mul_eq_iff`. -/
+theorem twistedReduces_finiteFactor_mul_iff (f : P.extendedAffineWeylGroup) :
+    (P.conjExtendedAffineWeylGroup σ).toMonoidHom.TwistedReduces b.iwahoriWeylLength
+      (fun i : b.support ↦ P.weylGroupToExtendedAffine (weylGroup.ofIdx P i)) f
+      (P.weylGroupToExtendedAffine (b.finiteFactor σ f) *
+        P.cocharacterTranslation (.ofAdd (b.normalFormCocharacter f))) ↔
+      (inversions P b (b.finiteFactor σ f)).ncard + (inversions P b (b.normalFormRight f)).ncard =
+        (inversions P b (b.normalFormLeft f)).ncard := by
+  refine ⟨fun h ↦ (b.iwahoriWeylLength_finiteFactor_mul_eq_iff σ f).mp <| h.length_le.antisymm <|
+    b.iwahoriWeylLength_le_iwahoriWeylLength_finiteFactor_mul σ f, fun h ↦ ?_⟩
+  rw [finiteFactor_def] at h ⊢
+  have := twistedReduces_of_isMinimalInFiniteCoset σ
+    (b.isMinimalInFiniteCoset_cocharacterTranslation_mul_normalFormRight f) h
+  rwa [normalFormLeft_mul_cocharacterTranslation_mul_normalFormRight] at this
 
 /-- **If the left factor is the longest element, then `η_σ(f) t_λ` has the length of `f`.** -/
 theorem iwahoriWeylLength_finiteFactor_mul_of_normalFormLeft_eq_longestElement

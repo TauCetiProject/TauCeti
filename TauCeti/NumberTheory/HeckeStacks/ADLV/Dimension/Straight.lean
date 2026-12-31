@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.Dimension.Basic
 public import TauCeti.GroupTheory.TwistedConjClasses
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Iwahori
 import TauCeti.Algebra.Ring.Frobenius.Lift
+import TauCeti.NumberTheory.HeckeStacks.ADLV.Dimension.Iwahori
 import TauCeti.NumberTheory.HeckeStacks.ADLV.FieldExtension
 import TauCeti.NumberTheory.HeckeStacks.ADLV.Straight
 import TauCeti.RingTheory.WittVector.Complete
@@ -184,16 +185,12 @@ private theorem dimension_wittIwahoriLocus_nonneg_iff_of_isStraight (K : Type w)
       TwistedConjClasses.mk (wittFrobeniusGL p _ r K) (wittMapGL K b) =
         .mk _ (iwahoriWeylLift (ϖ K).unit w) := by
   have : CharP k p := (algebraMap k K).charP (algebraMap k K).injective p
-  refine dimension_nonneg_iff.trans ⟨?_, fun h ↦ ?_⟩
-  · rintro ⟨L, hL, ⟨y⟩⟩
-    obtain ⟨L, _, _, _, hL, y, -⟩ := (pointSet.mk hL y).exists_isAlgClosed_mk_eq_toENat_trdeg_eq
-    have h := (nonempty_wittIwahoriLocus_obj_iff_of_isStraight hr hw).1 ⟨_, y.property⟩
-    rw [← wittMapGL_iwahoriWeylLift k] at h ⊢
-    exact (twistedConjClasses_mk_wittMapGL_eq_mk_wittMapGL_iff_of_isAlgClosed L K).1 h
-  · have hK : CommAlgCat.isPerfectFpAlgebra p (.of k K) := CommAlgCat.isPerfectFpAlgebra_iff.2
-      ⟨inferInstanceAs (PerfectRing K p), CharP.cast_eq_zero K p⟩
-    exact ⟨⟨.of k K, hK⟩, Field.toIsField K,
-      ((nonempty_wittIwahoriLocus_obj_iff_of_isStraight hr hw).2 h).to_subtype⟩
+  refine ⟨fun h ↦ ?_, dimension_wittIwahoriLocus_nonneg_of_twistedConjClasses_mk_eq K⟩
+  obtain ⟨L, hL, ⟨y⟩⟩ := dimension_nonneg_iff.1 h
+  obtain ⟨L, _, _, _, hL, y, -⟩ := (pointSet.mk hL y).exists_isAlgClosed_mk_eq_toENat_trdeg_eq
+  have h := (nonempty_wittIwahoriLocus_obj_iff_of_isStraight hr hw).1 ⟨_, y.property⟩
+  rw [← wittMapGL_iwahoriWeylLift k] at h ⊢
+  exact (twistedConjClasses_mk_wittMapGL_eq_mk_wittMapGL_iff_of_isAlgClosed L K).1 h
 
 /-- **The dimension of `X_w(b)` for straight `w`.** Let `b ∈ GL_(n+1)(W(k)[1/p])` for a field `k`,
 let `σ` be the `r`-th power of the Frobenius, `r ≠ 0`, and let `w` be straight with monomial lift
