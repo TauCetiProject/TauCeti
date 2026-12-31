@@ -304,6 +304,8 @@ private theorem exists_isNormalizedBlowupSequence_comp_eq_of_isNormalScheme [M.I
   have := hf.isNormalScheme_total
   have := isModification_hom f
   have := N.isNoetherian_total
+  have (w : CodimensionOnePoint W) : IsDiscreteValuationRing (W.presheaf.stalk (w : W)) :=
+    IsNormalScheme.isDiscreteValuationRing_stalk _ w.property
   obtain ⟨g, hg⟩ := p.exists_comp_eq_of_forall_lift_not_isClosed hW f.hom
     fun η hη h1 hcl ↦ hlift ⟨η, hη, h1, hcl⟩
   exact ⟨N, f, g, hf, hg⟩

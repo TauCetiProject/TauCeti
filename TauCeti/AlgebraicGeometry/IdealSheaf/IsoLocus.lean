@@ -27,11 +27,11 @@ For a universally closed `f`, for instance a proper contraction, these hypothese
 the support of `I` is disjoint from the exceptional locus `f.exceptionalLocus`. Such images avoid
 the centre, and are disjoint from the images of the closed subschemes disjoint from `I`.
 
-For any `I` and any quasi-compact `f`, a point of `X` outside the exceptional locus of `f` lies on
-the support of `I` exactly when its image lies on the support of `I.map f`. If moreover `f` is
-surjective onto a reduced scheme and the exceptional locus of `g : Y ⟶ Z` is the support of
-`I.map f`, then the exceptional locus of `f ≫ g` is the union of the support of `I` and the
-exceptional locus of `f`.
+If the closed subscheme cut out by `I` is quasi-compact over `Y`, for instance if `f` is
+quasi-compact, then a point of `X` outside the exceptional locus of `f` lies on the support of `I`
+exactly when its image lies on the support of `I.map f`. If moreover `f` is surjective onto a
+reduced scheme and the exceptional locus of `g : Y ⟶ Z` is the support of `I.map f`, then the
+exceptional locus of `f ≫ g` is the union of the support of `I` and the exceptional locus of `f`.
 
 ## Main results
 
@@ -45,15 +45,16 @@ exceptional locus of `f`.
 * `AlgebraicGeometry.Scheme.IdealSheafData.comap_map_of_disjoint_exceptionalLocus`: the same
   descent for a universally closed morphism and a closed subscheme disjoint from its exceptional
   locus.
-* `AlgebraicGeometry.Scheme.IdealSheafData.apply_mem_support_map_iff`: for a quasi-compact
-  morphism, a point outside the exceptional locus lies on the support of `I` exactly when its image
-  lies on the support of `I.map f`.
+* `AlgebraicGeometry.Scheme.IdealSheafData.apply_mem_support_map_iff`: for a closed subscheme
+  quasi-compact over `Y`, a point outside the exceptional locus lies on the support of `I` exactly
+  when its image lies on the support of `I.map f`.
 * `AlgebraicGeometry.Scheme.IdealSheafData.disjoint_support_map_centre` and
   `AlgebraicGeometry.Scheme.IdealSheafData.disjoint_support_map`: such images avoid the centre,
   and are disjoint from the image of any closed subscheme disjoint from the given one.
-* `AlgebraicGeometry.Scheme.IdealSheafData.exceptionalLocus_comp_eq_support_union`: for a
-  quasi-compact `f` that is surjective onto a reduced scheme, if the exceptional locus of `g` is the
-  support of `I.map f`, then that of `f ≫ g` is the support of `I` together with that of `f`.
+* `AlgebraicGeometry.Scheme.IdealSheafData.exceptionalLocus_comp_eq_support_union`: for `f`
+  surjective onto a reduced scheme and a closed subscheme quasi-compact over `Y`, if the exceptional
+  locus of `g` is the support of `I.map f`, then that of `f ≫ g` is the support of `I` together with
+  that of `f`.
 * `AlgebraicGeometry.Scheme.Hom.comap_ker_fromSpecResidueField_of_mem_isoLocus`: the ideal of a
   closed point of `Y` lying in the iso locus pulls back to the ideal of the point over it.
 
@@ -124,11 +125,12 @@ theorem disjoint_support_map_centre (I : X.IdealSheafData) (f : X ⟶ Y)
     ← Set.subset_compl_iff_disjoint_right, f.compl_centre]
   exact h
 
-/-- **Supports of images away from the exceptional locus.** For a quasi-compact `f`, a point `x`
-outside the exceptional locus lies on the closed subscheme cut out by `I` exactly when `f x` lies on
-its image. -/
-theorem apply_mem_support_map_iff (I : X.IdealSheafData) (f : X ⟶ Y) [QuasiCompact f] {x : X}
-    (hx : x ∉ f.exceptionalLocus) : f x ∈ (I.map f).support ↔ x ∈ I.support := by
+/-- **Supports of images away from the exceptional locus.** If the closed subscheme cut out by `I`
+is quasi-compact over `Y`, for instance if `f` is quasi-compact, then a point `x` outside the
+exceptional locus lies on it exactly when `f x` lies on its image. -/
+theorem apply_mem_support_map_iff (I : X.IdealSheafData) (f : X ⟶ Y)
+    [QuasiCompact (I.subschemeι ≫ f)] {x : X} (hx : x ∉ f.exceptionalLocus) :
+    f x ∈ (I.map f).support ↔ x ∈ I.support := by
   refine ⟨fun hfx ↦ ?_, fun h ↦ ?_⟩
   · rw [Scheme.Hom.mem_exceptionalLocus_iff, not_not] at hx
     by_contra hxI
@@ -139,12 +141,12 @@ theorem apply_mem_support_map_iff (I : X.IdealSheafData) (f : X ⟶ Y) [QuasiCom
     have hxV : x ∈ f ⁻¹ᵁ V := hV ▸ ⟨hx, hxI⟩
     refine Set.disjoint_left.mp ((I.disjoint_support_map_iff f V).mpr ?_) hxV hfx
     exact Set.disjoint_left.mpr fun y hy ↦ (hV.le hy).2
-  · rw [support_map]
-    exact subset_closure ⟨x, h, rfl⟩
+  · exact (I.subschemeι ≫ f).range_subset_ker_support (I.range_subschemeι_comp f ▸ ⟨x, h, rfl⟩)
 
-/-- For a quasi-compact `f`, the images of two disjoint closed subschemes are disjoint if one of
-them is disjoint from the exceptional locus and has closed image, as for universally closed `f`. -/
-theorem disjoint_support_map (I J : X.IdealSheafData) (f : X ⟶ Y) [QuasiCompact f]
+/-- The images of two disjoint closed subschemes are disjoint if one of them is disjoint from the
+exceptional locus and has closed image, as for universally closed `f`, and the other is
+quasi-compact over `Y`, as for quasi-compact `f`. -/
+theorem disjoint_support_map (I J : X.IdealSheafData) (f : X ⟶ Y) [QuasiCompact (J.subschemeι ≫ f)]
     (hclosed : IsClosed (f '' I.support))
     (hI : Disjoint (I.support : Set X) f.exceptionalLocus)
     (h : Disjoint (I.support : Set X) J.support) :
@@ -156,11 +158,12 @@ theorem disjoint_support_map (I J : X.IdealSheafData) (f : X ⟶ Y) [QuasiCompac
     ((J.apply_mem_support_map_iff f (Set.disjoint_left.mp hI hx)).mp hxJ)
 
 /-- **The exceptional locus of a composite over a closed subscheme.** Let `f : X ⟶ Y` be
-quasi-compact and surjective onto a reduced scheme, and let `I` cut out a closed subscheme of `X`.
-If the exceptional locus of `g : Y ⟶ Z` is the support of `I.map f`, then the exceptional locus of
-`f ≫ g` is the union of the support of `I` and the exceptional locus of `f`. -/
+surjective onto a reduced scheme, and let `I` cut out a closed subscheme of `X` which is
+quasi-compact over `Y`, for instance any closed subscheme if `f` is quasi-compact. If the
+exceptional locus of `g : Y ⟶ Z` is the support of `I.map f`, then the exceptional locus of `f ≫ g`
+is the union of the support of `I` and the exceptional locus of `f`. -/
 theorem exceptionalLocus_comp_eq_support_union (I : X.IdealSheafData) (f : X ⟶ Y)
-    [QuasiCompact f] [Surjective f] [IsReduced Y] {Z : Scheme.{u}} (g : Y ⟶ Z)
+    [QuasiCompact (I.subschemeι ≫ f)] [Surjective f] [IsReduced Y] {Z : Scheme.{u}} (g : Y ⟶ Z)
     (hg : g.exceptionalLocus = (I.map f).support) :
     (f ≫ g).exceptionalLocus = (I.support : Set X) ∪ f.exceptionalLocus := by
   rw [f.exceptionalLocus_comp g, hg, Set.union_comm]

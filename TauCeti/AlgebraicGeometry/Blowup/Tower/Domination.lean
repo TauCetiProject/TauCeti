@@ -106,6 +106,8 @@ theorem Scheme.Hom.exists_isRegularPointTower_comp_eq_toBase {X W : Scheme.{u}} 
   have := hT.isRegular
   have := hT.isModification_toBase
   have : IsNoetherian Z := isNoetherian_of_finiteType T.toBase
+  have (w : CodimensionOnePoint W) : IsDiscreteValuationRing (W.presheaf.stalk (w : W)) :=
+    IsNormalScheme.isDiscreteValuationRing_stalk _ w.property
   obtain ⟨g, hg⟩ := p.exists_comp_eq_of_forall_lift_not_isClosed hW T.toBase
     fun η hη h1 hcl ↦ hlift η ⟨hη, h1, hcl⟩
   exact ⟨n, Z, T, g, hT, hg⟩
