@@ -24,7 +24,9 @@ including the exponents one and infinity. For independent centered coefficients 
 second absolute moment one, the dual sum uses conjugated coefficients. Its coefficient
 law is the conjugate pushforward of the primal law. The same change of law conjugates the products
 of row and column coefficients in a double random sum
-(`MeasureTheory.Measure.doubleNorm_map_star`).
+(`MeasureTheory.Measure.doubleNorm_map_star`), and independent coordinates that are their own
+biorthogonal tests keep this property at the conjugate exponent under it
+(`TauCeti.BiorthogonalAt.map_star`).
 
 Independent coordinates with a common unit probability law, such as real signs or uniform
 complex phases, are their own biorthogonal tests at every exponent, including both endpoints
@@ -134,6 +136,38 @@ theorem enorm_sum_apply_le (h : BiorthogonalAt a b r μ)
       rw [heq, ← ofReal_norm, ← ofReal_norm]
       exact ENNReal.ofReal_le_ofReal <|
         (φ.opNorm_comp_le _).trans (mul_le_of_le_one_left (norm_nonneg _) hφ)
+
+omit [Fact (1 ≤ r)] in
+/-- If the coordinates with σ-finite laws `ν i` on a finite product are their own biorthogonal tests
+at `r`, then the coordinates with the conjugate laws are their own tests at the conjugate
+exponent. -/
+theorem map_star {ν : ι → Measure 𝕜} [∀ i, SigmaFinite (ν i)] {s : ℝ≥0∞} [r.HolderConjugate s]
+    (h : BiorthogonalAt (fun i (z : ι → 𝕜) ↦ z i) (fun i z ↦ z i) r (Measure.pi ν)) :
+    BiorthogonalAt (fun i (z : ι → 𝕜) ↦ z i) (fun i z ↦ z i) s
+      (Measure.pi fun i ↦ (ν i).map star) := by
+  have : s.HolderConjugate r := (inferInstance : r.HolderConjugate s).symm
+  have hstar : Measurable (star : 𝕜 → 𝕜) := continuous_star.measurable
+  have (i : ι) : SigmaFinite ((ν i).map star) :=
+    (MeasurableEquiv.ofInvolutive star star_involutive hstar).sigmaFinite_map
+  have hφ : MeasurePreserving (fun (z : ι → 𝕜) (i : ι) ↦ star (z i)) (Measure.pi ν)
+      (Measure.pi fun i ↦ (ν i).map star) :=
+    measurePreserving_pi _ _ fun i ↦ hstar.measurePreserving (ν i)
+  have hmem {t : ℝ≥0∞} (i : ι) (hi : MemLp (fun z : ι → 𝕜 ↦ z i) t (Measure.pi ν)) :
+      MemLp (fun z : ι → 𝕜 ↦ z i) t (Measure.pi fun i ↦ (ν i).map star) := by
+    rw [← hφ.map_eq]
+    exact (memLp_map_measure_iff (continuous_apply i).aestronglyMeasurable hφ.aemeasurable).2
+      hi.star
+  have hint (i j : ι) : ∫ z : ι → 𝕜, z i * conj (z j) ∂(Measure.pi fun i ↦ (ν i).map star) =
+      ∫ z : ι → 𝕜, z j * conj (z i) ∂(Measure.pi ν) := by
+    have hcont : Continuous fun z : ι → 𝕜 ↦ z i * conj (z j) :=
+      (continuous_apply i).mul (RCLike.continuous_conj.comp (continuous_apply j))
+    rw [← hφ.map_eq, integral_map hφ.aemeasurable hcont.aestronglyMeasurable]
+    simp [mul_comm]
+  refine ⟨fun i ↦ hmem i ?_, fun i ↦ hmem i ?_, fun i ↦ (hint i i).trans
+    (h.integral_mul_conj_self i), fun i j hij ↦ (hint i j).trans
+    (h.integral_mul_conj_of_ne hij.symm)⟩
+  · simpa only [ENNReal.HolderConjugate.conjExponent_eq (p := r) (q := s)] using h.memLp_right i
+  · simpa only [ENNReal.HolderConjugate.conjExponent_eq (p := s) (q := r)] using h.memLp_left i
 
 end TauCeti.BiorthogonalAt
 

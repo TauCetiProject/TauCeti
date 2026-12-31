@@ -22,17 +22,19 @@ Let `E` be a Banach space over `𝕜 = ℝ` or `𝕜 = ℂ`, let `1 ≤ p ≤ �
 let `ν` be a law on `𝕜`, for example the law of a uniform sign or phase, whose independent copies
 `z i` are their own biorthogonal tests at `p`. Suppose that for every `n` the projection
 `F ↦ ∑ i, z i ⊗ ∫ conj (z i) • F` of `Lᵖ(E)` onto the sums in `n` independent copies has norm at
-most `K`; the least such `K` is the K-convexity constant of `E`. Then for either class `M` of
-entrywise multipliers of square arrays, that is, for the contraction constant `α` and for the
-triangular truncation constant `Δ`,
+most `K`; the least such `K` is the uniform projection constant of `E` for `ν` at `p`. It depends on
+the law `ν`; for real signs and a real space `E` it is the K-convexity constant of `E` at `p`. Then
+for either class `M` of entrywise multipliers of square arrays, that is, for the contraction
+constant `α` and for the triangular truncation constant `Δ`,
 
 `maskConst E⋆ M q ≤ K² maskConst E M p` and `maskConst E M p ≤ K² maskConst E⋆ M q`
 
 (`TauCeti.TypeCotype.maskConst_dual_le`, `TauCeti.TypeCotype.maskConst_le_mul_maskConst_dual`).
 The constant of `E⋆` is taken for the law of `conj z`, which is `ν` itself if `ν` is a unit law
 (`MeasureTheory.Measure.IsUnitLaw.map_star_eq`). For finite `K` the two constants are therefore
-finite together (`TauCeti.TypeCotype.maskConst_dual_lt_top_iff`). No reflexivity is assumed: the
-second bound tests against functions with values in `E⋆` and does not use the bidual.
+finite together (`TauCeti.TypeCotype.maskConst_dual_lt_top_iff`). No reflexivity is assumed: for the
+second bound, a sum with coefficients in `E` is normed by a functional on the space of these sums,
+which acts through coordinates in `E⋆`, and the bidual is not used.
 
 By Pisier's theorem a real Banach space of nontrivial type satisfies the hypothesis for real signs
 and `1 < p < ∞`, so its mask constants and those of its dual are finite together
@@ -57,38 +59,6 @@ variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace ℝ 
   [CompleteSpace E] {ν ν' : Measure 𝕜} [SigmaFinite ν] {p q K : ℝ≥0∞} [Fact (1 ≤ p)]
   [p.HolderConjugate q]
 
-omit [Fact (1 ≤ p)] in
-/-- If the coordinates of law `ν` are their own tests at `p`, then the coordinates of the conjugate
-law are their own tests at the conjugate exponent. -/
-private theorem biorthogonalAt_map_star {ι : Type*} [Fintype ι]
-    (h : BiorthogonalAt (fun (i : ι) (z : ι → 𝕜) ↦ z i) (fun i z ↦ z i) p
-      (Measure.pi fun _ ↦ ν)) :
-    BiorthogonalAt (fun (i : ι) (z : ι → 𝕜) ↦ z i) (fun i z ↦ z i) q
-      (Measure.pi fun _ ↦ ν.map star) := by
-  have : q.HolderConjugate p := (inferInstance : p.HolderConjugate q).symm
-  have hstar : Measurable (star : 𝕜 → 𝕜) := continuous_star.measurable
-  have : SigmaFinite (ν.map star) :=
-    (MeasurableEquiv.ofInvolutive star star_involutive hstar).sigmaFinite_map
-  have hφ : MeasurePreserving (fun (z : ι → 𝕜) (i : ι) ↦ star (z i)) (Measure.pi fun _ ↦ ν)
-      (Measure.pi fun _ ↦ ν.map star) :=
-    measurePreserving_pi _ _ fun _ ↦ hstar.measurePreserving ν
-  have hmem {r : ℝ≥0∞} (i : ι) (hi : MemLp (fun z : ι → 𝕜 ↦ z i) r (Measure.pi fun _ ↦ ν)) :
-      MemLp (fun z : ι → 𝕜 ↦ z i) r (Measure.pi fun _ ↦ ν.map star) := by
-    rw [← hφ.map_eq]
-    exact (memLp_map_measure_iff (continuous_apply i).aestronglyMeasurable hφ.aemeasurable).2
-      hi.star
-  have hint (i j : ι) : ∫ z : ι → 𝕜, z i * conj (z j) ∂(Measure.pi fun _ ↦ ν.map star) =
-      ∫ z : ι → 𝕜, z j * conj (z i) ∂(Measure.pi fun _ ↦ ν) := by
-    have hcont : Continuous fun z : ι → 𝕜 ↦ z i * conj (z j) :=
-      (continuous_apply i).mul (RCLike.continuous_conj.comp (continuous_apply j))
-    rw [← hφ.map_eq, integral_map hφ.aemeasurable hcont.aestronglyMeasurable]
-    simp [mul_comm]
-  refine ⟨fun i ↦ hmem i ?_, fun i ↦ hmem i ?_, fun i ↦ (hint i i).trans
-    (h.integral_mul_conj_self i), fun i j hij ↦ (hint i j).trans
-    (h.integral_mul_conj_of_ne hij.symm)⟩
-  · simpa only [ENNReal.HolderConjugate.conjExponent_eq (p := p) (q := q)] using h.memLp_right i
-  · simpa only [ENNReal.HolderConjugate.conjExponent_eq (p := q) (q := p)] using h.memLp_left i
-
 /-- **Dual mask constants.** If the projections of `Lᵖ(E)` onto the sums `∑ i, z i • x i` in
 finitely many independent coordinates of law `ν` have norm at most `K`, then either mask constant of
 the dual space at the conjugate exponent, for the conjugate law, is at most `K²` times that of
@@ -102,7 +72,9 @@ theorem maskConst_dual_le (hν' : ν.map star = ν')
   refine maskConst_le_of_forall fun n f a ha ↦ ?_
   rw [doubleNorm_map_star, doubleNorm_map_star, ← jointSumNorm_def, ← jointSumNorm_def]
   refine (((h n).prod (h n)).jointSumNorm_conj_smul_le_of_forall_jointSumNorm_smul_le (E := E)
-    (q := q) (m := a) (M := maskConst E M ν p) (.inr inferInstance) (fun x ↦ ?_) f).trans ?_
+    (q := q) (m := a) (M := maskConst E M ν p) (.inr fun s hs hs₀ ↦
+      have ⟨t, ht, hts, ht₀, ht'⟩ := exists_subset_measure_lt_top hs (pos_iff_ne_zero.2 hs₀)
+      ⟨t, hts, ht, ht₀.ne', ht'⟩) (fun x ↦ ?_) f).trans ?_
   · rw [jointSumNorm_def, jointSumNorm_def, ← doubleNorm_eq_eLpNorm_sum,
       ← doubleNorm_eq_eLpNorm_sum]
     exact doubleNorm_smul_le_maskConst_mul_of_biorthogonalAt (h n) ha x
@@ -127,10 +99,11 @@ theorem maskConst_le_mul_maskConst_dual (hν' : ν.map star = ν')
   rw [doubleNorm_eq_eLpNorm_sum, doubleNorm_eq_eLpNorm_sum, ← jointSumNorm_def,
     ← jointSumNorm_def]
   refine (hn.jointSumNorm_smul_le_of_forall_jointSumNorm_conj_smul_le (E := E) (q := q) (m := a)
-    (M := maskConst (StrongDual 𝕜 E) M (ν.map star) q) (.inr inferInstance) (.inr inferInstance)
-    (fun f ↦ ?_) x).trans ?_
+    (M := maskConst (StrongDual 𝕜 E) M (ν.map star) q) (.inr fun s hs hs₀ ↦
+      have ⟨t, ht, hts, ht₀, ht'⟩ := exists_subset_measure_lt_top hs (pos_iff_ne_zero.2 hs₀)
+      ⟨t, hts, ht, ht₀.ne', ht'⟩) (fun f ↦ ?_) x).trans ?_
   · rw [jointSumNorm_def, jointSumNorm_def, ← doubleNorm_map_star, ← doubleNorm_map_star]
-    exact doubleNorm_smul_le_maskConst_mul_of_biorthogonalAt (biorthogonalAt_map_star (h n)) ha f
+    exact doubleNorm_smul_le_maskConst_mul_of_biorthogonalAt (h n).map_star ha f
   · gcongr
     exact (h n).enorm_truncation_prod_univ_le (hK n)
 

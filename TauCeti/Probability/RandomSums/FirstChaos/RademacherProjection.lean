@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.BooleanCube.RademacherProjection
 public import TauCeti.Probability.Distributions.Rademacher.Basic
 public import TauCeti.Probability.RandomSums.FirstChaos.Truncation
-import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Dual
+import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 import TauCeti.Probability.Distributions.Rademacher.Walsh
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
@@ -66,11 +66,9 @@ theorem BiorthogonalAt.enorm_truncation_univ_toLp_eq_eLpNorm_rademacherProjectio
       _ = ∫ x : ι → ZMod 2, walsh {i} x • F (fun i ↦ walsh {i} x) ∂uniformOn Set.univ :=
         (hφ.hasLaw.integral_comp hm).symm
       _ = _ := by rw [integral_uniformOn_univ, walshCoeff_eq_inv_card_smul_sum]
-  rw [← ofReal_norm (h.truncation E Finset.univ _), ← Submodule.norm_coe, ofReal_norm,
-    h.coe_truncation_apply]
-  simp only [hcoeff, h.coord_def]
-  rw [← synthesisLp_eq_sum_compLp h.memLp_left, enorm_synthesisLp, jointSumNorm_def,
-    ← eLpNorm_comp_measurePreserving (Continuous.aestronglyMeasurable (by fun_prop)) hφ]
+  rw [h.enorm_truncation_apply]
+  simp only [hcoeff]
+  rw [← eLpNorm_comp_measurePreserving (Continuous.aestronglyMeasurable (by fun_prop)) hφ]
   congr 1
   ext x
   simp
@@ -87,29 +85,19 @@ theorem BiorthogonalAt.enorm_truncation_univ_le_iff_rademacherProjection
   have hφ := measurePreserving_walsh_singleton ι
   constructor
   · intro hC f
-    -- Extend `f` from the cube along a measurable left inverse `ψ` of the Walsh characters.
-    let ψ (z : ι → ℝ) (i : ι) : ZMod 2 := if z i = 1 then 0 else 1
-    have hψφ (x : ι → ZMod 2) : ψ (fun i ↦ walsh {i} x) = x := by
-      have hc (c : ZMod 2) : (if (-1 : ℝ) ^ c.val = 1 then (0 : ZMod 2) else 1) = c := by
-        obtain rfl | rfl : c = 0 ∨ c = 1 := by decide +revert
-        · simp
-        · norm_num [ZMod.val_one]
-      simp only [ψ, walsh_singleton, hc]
-    have hψ : Measurable ψ := .of_eval fun i ↦
-      .ite (measurableSet_eq_fun (measurable_pi_apply i) measurable_const) measurable_const
-        measurable_const
-    have hm : AEStronglyMeasurable (f ∘ ψ) (Measure.pi fun _ ↦ rademacherMeasure) :=
-      ((StronglyMeasurable.of_discrete (f := f)).comp_measurable hψ).aestronglyMeasurable
-    have hfψ : (f ∘ ψ) ∘ (fun (x : ι → ZMod 2) (i : ι) ↦ walsh {i} x) = f :=
-      funext fun x ↦ congrArg f (hψφ x)
-    have hF : MemLp (f ∘ ψ) p (Measure.pi fun _ ↦ rademacherMeasure) := by
-      rw [← hφ.map_eq] at hm ⊢
-      rw [memLp_map_measure_iff hm hφ.aemeasurable, hfψ]
+    -- Extend `f` from the cube along the Walsh characters, which embed the cube into `ι → ℝ`.
+    have hemb : MeasurableEmbedding fun (x : ι → ZMod 2) (i : ι) ↦ walsh {i} x :=
+      measurableEmbedding_iff_injective.2 fun x y hxy ↦
+        funext fun i ↦ walsh_singleton_eq_walsh_singleton_iff.1 (congrFun hxy i)
+    obtain ⟨F, hFm, hFf⟩ := hemb.exists_stronglyMeasurable_extend (.of_discrete (f := f))
+      fun _ ↦ ⟨0⟩
+    have hF : MemLp F p (Measure.pi fun _ ↦ rademacherMeasure) := by
+      rw [← hφ.map_eq, hemb.memLp_map_measure_iff, hFf]
       exact .of_discrete
     have hP := h.enorm_truncation_univ_toLp_eq_eLpNorm_rademacherProjection hF
-    simp only [Function.comp_apply, hψφ] at hP
-    have hf : eLpNorm f p (uniformOn Set.univ) = ‖hF.toLp (f ∘ ψ)‖ₑ := by
-      rw [Lp.eNorm_toLp, ← eLpNorm_comp_measurePreserving hm hφ, hfψ]
+    rw [show (fun x : ι → ZMod 2 ↦ F fun i ↦ walsh {i} x) = f from hFf] at hP
+    have hf : eLpNorm f p (uniformOn Set.univ) = ‖hF.toLp F‖ₑ := by
+      rw [Lp.eNorm_toLp, ← eLpNorm_comp_measurePreserving hFm.aestronglyMeasurable hφ, hFf]
     rw [← hP, hf]
     exact (ContinuousLinearMap.le_opENorm _ _).trans (by gcongr)
   · intro hC
