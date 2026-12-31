@@ -54,9 +54,9 @@ theorem SmoothAtlas.exists_comp_iso_comp_prodMap {U T : Scheme.{u}}
   have ha := smoothAtlas_iff_representableProperty.1 ha
   let π := Stack.pi.π.{u, u + 1, u} (fun _ : ULift.{u} (Fin 2) ↦ X.toSchPseudofunctor)
   -- Lift the first component on `W₁`, and then the second on `W`.
-  obtain ⟨W₁, q₁, r₁, hq₁, ⟨e₁⟩⟩ := ha.exists_ofSheafMap_comp_iso
+  obtain ⟨W₁, q₁, r₁, hq₁, -, ⟨e₁⟩⟩ := ha.exists_ofSheafMap_comp_iso
     (fun _ _ _ hw ↦ hw.smoothSpace_inf_surjectiveOnPoints) (z ≫ π ⟨0⟩)
-  obtain ⟨W, q₂, r₂, hq₂, ⟨e₂⟩⟩ := ha.exists_ofSheafMap_comp_iso
+  obtain ⟨W, q₂, r₂, hq₂, -, ⟨e₂⟩⟩ := ha.exists_ofSheafMap_comp_iso
     (fun _ _ _ hw ↦ hw.smoothSpace_inf_surjectiveOnPoints)
     ((StackInGroupoids.ofSheafMap (Scheme.fppfTopology.yoneda.map q₁) :
       (StackInGroupoids.ofScheme W₁).toSchPseudofunctor ⟶ _) ≫ z ≫ π ⟨1⟩)

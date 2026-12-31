@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.SmoothLocal
 public import TauCeti.AlgebraicGeometry.Stack.Algebraic.Refinement
 public import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct.LeftPasting
 import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct.MapBase
-import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat.Inverse
+import TauCeti.CategoryTheory.Bicategory.Adjunction.Basic
 
 /-!
 # Smooth-local properties of morphisms of algebraic stacks
@@ -60,8 +60,7 @@ namespace TauCeti.AlgebraicGeometry
 open _root_.AlgebraicGeometry TauCeti.Stack
 open StackInGroupoids (ofScheme ofSchemeMap ofSchemeMap_comp ofSchemeMap_id ofSchemeMap_injective
   exists_ofSheafMap_yoneda_map_eq smoothAtlas_ofSheafMap_yoneda_map_iff smoothAtlas_id)
-open CategoryTheory.Pseudofunctor.StrongTrans (eq_of_iso_of_isDiscrete compCompInvIso
-  invCompCompIso)
+open CategoryTheory.Pseudofunctor.StrongTrans (eq_of_iso_of_isDiscrete)
 
 universe u
 
@@ -119,8 +118,9 @@ theorem smoothLocalOver_iff_of_sourceEquiv {q' : Z' ⟶ (ofScheme V).toSchPseudo
   · rw [← hg]
     exact eq_of_iso_of_isDiscrete (α_ _ _ _ ≪≫ whiskerLeftIso u e.symm)
   · rw [← hg]
+    -- By definition, `E.hom` is `κ`.
     exact eq_of_iso_of_isDiscrete (α_ _ _ _ ≪≫ whiskerLeftIso u
-      (whiskerLeftIso E.inv e ≪≫ invCompCompIso κ q))
+      (whiskerLeftIso E.inv e ≪≫ E.invCompCompIso q))
 
 /-- **Locality on the source.** For `r : Z' ⟶ Z` representable by algebraic spaces, smooth and
 surjective, `r ≫ q` has `P` smooth locally on the source exactly when `q` does. -/
@@ -336,9 +336,10 @@ theorem smoothLocal_comp_iff_of_isEquivalence {Y' : SchPseudofunctor.{u}} (ψ : 
     ⟨V, v ≫ χ, hv.comp_of_isEquivalence χ, (smoothLocalOver_iff_of_sourceEquiv
       (twoFiberProduct.mapBase.{u + 1, u} h v χ)
       (twoFiberProduct.mapBaseCompSnd.{u + 1, u} h v χ).symm).1 H⟩
-  have hE := ψ.equivalenceOfIsEquivalence.isEquivalence_inv_app
-  exact ⟨fun h ↦ (smoothLocal_iff_of_iso (compCompInvIso f ψ)).1
-    (key ψ.equivalenceOfIsEquivalence.inv h), key ψ⟩
+  let E := ψ.equivalenceOfIsEquivalence
+  have hE := E.isEquivalence_inv_app
+  -- By definition, `E.hom` is `ψ`.
+  exact ⟨fun h ↦ (smoothLocal_iff_of_iso (E.compCompInvIso f)).1 (key E.inv h), key ψ⟩
 
 omit [IsSmoothLocalAtSourceTarget P] in
 /-- A morphism whose components are equivalences, for instance an identity, has every property

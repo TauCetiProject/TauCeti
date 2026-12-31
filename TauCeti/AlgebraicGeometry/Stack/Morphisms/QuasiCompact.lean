@@ -11,7 +11,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.QuasiCompact
 import TauCeti.AlgebraicGeometry.Stack.PointSet.FiberProduct
 import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct.LeftPasting
 import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct.MapBase
-import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat.Inverse
+import TauCeti.CategoryTheory.Bicategory.Adjunction.Basic
 
 /-!
 # Quasi-compact morphisms of stacks
@@ -53,7 +53,6 @@ namespace TauCeti.AlgebraicGeometry
 
 open _root_.AlgebraicGeometry TauCeti.Stack SchPseudofunctor
 open StackInGroupoids (ofScheme ofSchemeMap)
-open CategoryTheory.Pseudofunctor.StrongTrans (compCompInvIso)
 
 universe u
 
@@ -170,9 +169,10 @@ theorem quasiCompactStack_comp_iff_of_isEquivalence {f : X ⟶ Y} (ψ : Y ⟶ Z)
       QuasiCompactStack h := fun _ _ y ↦
     (compactSpace_pointSet_iff_of_isEquivalence (twoFiberProduct.mapBase.{u + 1, u} h y χ)).2
       (H (y ≫ χ))
-  have hE := ψ.equivalenceOfIsEquivalence.isEquivalence_inv_app
-  exact ⟨key ψ, fun h ↦ key ψ.equivalenceOfIsEquivalence.inv
-    ((quasiCompactStack_iff_of_iso (compCompInvIso f ψ)).2 h)⟩
+  let E := ψ.equivalenceOfIsEquivalence
+  have hE := E.isEquivalence_inv_app
+  -- By definition, `E.hom` is `ψ`.
+  exact ⟨key ψ, fun h ↦ key E.inv ((quasiCompactStack_iff_of_iso (E.compCompInvIso f)).2 h)⟩
 
 /-- A morphism whose components are equivalences, for instance an identity, is quasi-compact. -/
 theorem QuasiCompactStack.of_isEquivalence (f : X ⟶ Y)

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Stack.Representable
-import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat.Inverse
+import TauCeti.CategoryTheory.Bicategory.Adjunction.Basic
 
 /-!
 # Properties of morphisms representable by algebraic spaces
@@ -84,9 +84,10 @@ theorem exists_isIso_comp_eq {Z : SchPseudofunctor.{u}} {G : Sheaf Scheme.fppfTo
       infer_instance
     exact (isIso_iff_isEquivalence_ofSheafMap_app β).2 hβS
   · -- `β ≫ α₁` induces `(φ₂ ≫ e.inv) ≫ φ₁ ≫ p`, isomorphic to `φ₂ ≫ p`.
-    -- (`rfl` identifies `vcomp` with the composition `≫` of strong transformations.)
+    -- (`rfl` identifies `vcomp` with the composition `≫` of strong transformations. By definition,
+    -- `φ₁` is `φ₁.equivalenceOfIsEquivalence.hom`.)
     refine ofSheafMapComp β α₁ ≪≫ eqToIso (by rw [← hβ, ← h₁]; rfl) ≪≫ α_ _ _ _ ≪≫
-      whiskerLeftIso φ₂ (Pseudofunctor.StrongTrans.invCompCompIso φ₁ p) ≪≫ eqToIso h₂
+      whiskerLeftIso φ₂ (φ₁.equivalenceOfIsEquivalence.invCompCompIso p) ≪≫ eqToIso h₂
 
 end StackInGroupoids
 

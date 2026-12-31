@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Stack.Representable.Property
 public import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct.RightEquiv
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
-import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat.Inverse
+import TauCeti.CategoryTheory.Bicategory.Adjunction.Basic
 
 /-!
 # Representability under equivalence of the source and target
@@ -47,7 +47,6 @@ open scoped Pseudofunctor.StrongTrans
 namespace TauCeti.AlgebraicGeometry
 
 open _root_.AlgebraicGeometry
-open CategoryTheory.Pseudofunctor.StrongTrans (compCompInvIso invCompCompIso)
 
 universe u
 
@@ -95,9 +94,10 @@ theorem representableProperty_iff_of_sourceEquiv {P : MorphismProperty SchemePre
     let E := m.equivalenceOfIsEquivalence
     apply hf'.2 y (φ ≫ E.inv) a (fun U ↦ have := hφ U; inferInstance)
     rw [← ha]
+    -- By definition, `E.hom` is `m`.
     exact Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete (α_ _ _ _ ≪≫
       whiskerLeftIso φ (whiskerLeftIso E.inv
-        (twoFiberProduct.mapRightCompFst.{u + 1, u} y κ e).symm ≪≫ invCompCompIso m _))
+        (twoFiberProduct.mapRightCompFst.{u + 1, u} y κ e).symm ≪≫ E.invCompCompIso _))
   · intro hf
     refine ⟨hrep.2 hf.1, fun T y H φ a hφ ha ↦ ?_⟩
     let m := twoFiberProduct.mapRight.{u + 1, u} y κ e
@@ -161,10 +161,11 @@ theorem RepresentableProperty.comp_of_isEquivalence {Y' : SchPseudofunctor.{u}} 
     RepresentableProperty P (f ≫ ψ) := by
   -- `f ≫ ψ` is equivalent to the base change of `f` along an inverse of `ψ`.
   let E := ψ.equivalenceOfIsEquivalence
-  -- `κ : X ⟶ Y' ×_Y X` is a section of the second projection, which is an equivalence.
+  -- `κ : X ⟶ Y' ×_Y X` is a section of the second projection, which is an equivalence. By
+  -- definition, `E.hom` is `ψ`.
   let κ : X ⟶ twoFiberProduct.{u + 1, u} E.inv f :=
     twoFiberProduct.lift.{u + 1, u} E.inv f (f ≫ ψ) (𝟙 X)
-      (compCompInvIso f ψ ≪≫ (λ_ f).symm)
+      (E.compCompInvIso f ≪≫ (λ_ f).symm)
   have hE := E.isEquivalence_inv_app
   have hκ (S : LocallyDiscrete Scheme.{u}ᵒᵖ) : (κ.app S).toFunctor.IsEquivalence :=
     Pseudofunctor.StrongTrans.isEquivalence_app_of_comp_iso κ
@@ -180,7 +181,8 @@ theorem representableProperty_comp_iff_of_isEquivalence {Y' : SchPseudofunctor.{
   refine ⟨fun h ↦ ?_, fun h ↦ h.comp_of_isEquivalence ψ⟩
   let E := ψ.equivalenceOfIsEquivalence
   have hE := E.isEquivalence_inv_app
-  exact (representableProperty_iff_of_iso (compCompInvIso f ψ)).1 (h.comp_of_isEquivalence E.inv)
+  -- By definition, `E.hom` is `ψ`.
+  exact (representableProperty_iff_of_iso (E.compCompInvIso f)).1 (h.comp_of_isEquivalence E.inv)
 
 /-- The base change of a morphism with the representable property `P`, as the second projection of a
 2-fibre product: if `f : X ⟶ Z` has `P`, so does `X ×_Z Y ⟶ Y`. -/

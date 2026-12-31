@@ -42,7 +42,10 @@ hom-category at `a` makes `CategoryTheory.Pseudofunctor.mapAdjunction` injective
   `CategoryTheory.Bicategory.Equivalence.id_adj`: extensionality and identity adjunction for
   adjoint equivalences;
 * `CategoryTheory.Bicategory.Equivalence.symm`, `CategoryTheory.Bicategory.Equivalence.trans`:
-  the inverse and the composite of adjoint equivalences in a bicategory.
+  the inverse and the composite of adjoint equivalences in a bicategory;
+* `CategoryTheory.Bicategory.Equivalence.compCompInvIso`,
+  `CategoryTheory.Bicategory.Equivalence.invCompCompIso`: the isomorphisms `(φ ≫ e) ≫ e⁻¹ ≅ φ` and
+  `e⁻¹ ≫ e ≫ φ ≅ φ`, given by the unit and the counit.
 * `CategoryTheory.Bicategory.right_triangle_of_left_triangle_of_injective`,
   `CategoryTheory.Bicategory.Adjunction.mkOfLeftTriangle`: the left triangle identity suffices for
   an adjunction if `t ↦ t ▷ f ≫ ε` is injective on the endomorphisms of the right adjoint.
@@ -320,6 +323,34 @@ lemma symm_unit (e : a ≌ b) : e.symm.unit = e.counit.symm :=
 lemma symm_counit (e : a ≌ b) : e.symm.counit = e.unit.symm :=
   (rfl)
 
+/-- Composing with `e` and then with its inverse does not change `φ`, up to isomorphism. -/
+def compCompInvIso (e : a ≌ b) (φ : c ⟶ a) : (φ ≫ e.hom) ≫ e.inv ≅ φ :=
+  α_ _ _ _ ≪≫ whiskerLeftIso φ e.unit.symm ≪≫ ρ_ φ
+
+/-- The forward isomorphism of `compCompInvIso` is given by the inverse of the unit. -/
+lemma compCompInvIso_hom (e : a ≌ b) (φ : c ⟶ a) :
+    (e.compCompInvIso φ).hom = (α_ φ e.hom e.inv).hom ≫ φ ◁ e.unit.inv ≫ (ρ_ φ).hom :=
+  (rfl)
+
+/-- The inverse isomorphism of `compCompInvIso` is given by the unit. -/
+lemma compCompInvIso_inv (e : a ≌ b) (φ : c ⟶ a) :
+    (e.compCompInvIso φ).inv = (ρ_ φ).inv ≫ φ ◁ e.unit.hom ≫ (α_ φ e.hom e.inv).inv :=
+  Category.assoc _ _ _
+
+/-- Composing the inverse of `e` with `e` and then with `φ` gives `φ`, up to isomorphism. -/
+def invCompCompIso (e : a ≌ b) (φ : b ⟶ c) : e.inv ≫ e.hom ≫ φ ≅ φ :=
+  (α_ _ _ _).symm ≪≫ whiskerRightIso e.counit φ ≪≫ λ_ φ
+
+/-- The forward isomorphism of `invCompCompIso` is given by the counit. -/
+lemma invCompCompIso_hom (e : a ≌ b) (φ : b ⟶ c) :
+    (e.invCompCompIso φ).hom = (α_ e.inv e.hom φ).inv ≫ e.counit.hom ▷ φ ≫ (λ_ φ).hom :=
+  (rfl)
+
+/-- The inverse isomorphism of `invCompCompIso` is given by the inverse of the counit. -/
+lemma invCompCompIso_inv (e : a ≌ b) (φ : b ⟶ c) :
+    (e.invCompCompIso φ).inv = (λ_ φ).inv ≫ e.counit.inv ▷ φ ≫ (α_ e.inv e.hom φ).hom :=
+  Category.assoc _ _ _
+
 /-- The composite of adjoint equivalences `e₁ : a ≌ b` and `e₂ : b ≌ c` in a bicategory. Its
 `1`-morphisms are `e₁.hom ≫ e₂.hom` and `e₂.inv ≫ e₁.inv`; its unit inserts the unit of `e₂`
 inside the unit of `e₁`, and its counit, before adjointification, inserts the counit of `e₁`
@@ -331,8 +362,7 @@ inside the counit of `e₂`. -/
     (e₁.unit ≪≫ whiskerLeftIso e₁.hom ((λ_ e₁.inv).symm ≪≫ whiskerRightIso e₂.unit e₁.inv ≪≫
       α_ e₂.hom e₂.inv e₁.inv) ≪≫ (α_ e₁.hom e₂.hom (e₂.inv ≫ e₁.inv)).symm)
     (α_ e₂.inv e₁.inv (e₁.hom ≫ e₂.hom) ≪≫ whiskerLeftIso e₂.inv
-      ((α_ e₁.inv e₁.hom e₂.hom).symm ≪≫ whiskerRightIso e₁.counit e₂.hom ≪≫ λ_ e₂.hom) ≪≫
-        e₂.counit)
+      (e₁.invCompCompIso e₂.hom) ≪≫ e₂.counit)
 
 @[simp]
 lemma trans_hom (e₁ : a ≌ b) (e₂ : b ≌ c) : (e₁.trans e₂).hom = e₁.hom ≫ e₂.hom :=
@@ -355,14 +385,13 @@ of the adjunctions `e₁.adj` and `e₂.adj`. -/
 @[simp]
 lemma trans_counit (e₁ : a ≌ b) (e₂ : b ≌ c) :
     (e₁.trans e₂).counit = α_ e₂.inv e₁.inv (e₁.hom ≫ e₂.hom) ≪≫ whiskerLeftIso e₂.inv
-      ((α_ e₁.inv e₁.hom e₂.hom).symm ≪≫ whiskerRightIso e₁.counit e₂.hom ≪≫ λ_ e₂.hom) ≪≫
-        e₂.counit :=
+      (e₁.invCompCompIso e₂.hom) ≪≫ e₂.counit :=
   adjointifyCounit_eq_of_left_triangle <| by
     apply Iso.ext
     refine Eq.trans ?_ (Adjunction.comp_left_triangle_aux e₁.adj e₂.adj)
     simp only [leftZigzagIso_hom, Iso.trans_hom, Iso.symm_hom, whiskerLeftIso_hom,
       whiskerRightIso_hom, whiskerLeft_comp, comp_whiskerRight, leftZigzag,
-      Adjunction.compUnit, Adjunction.compCounit, adj_unit, adj_counit]
+      Adjunction.compUnit, Adjunction.compCounit, adj_unit, adj_counit, invCompCompIso_hom]
     bicategory
 
 end Equivalence

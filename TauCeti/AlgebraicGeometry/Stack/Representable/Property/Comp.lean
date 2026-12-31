@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.SchemeLocal
 public import TauCeti.AlgebraicGeometry.Stack.Representable.Comp
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
-import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat.Inverse
+import TauCeti.CategoryTheory.Bicategory.Adjunction.Basic
 
 /-!
 # Composites of morphisms with a property representable by algebraic spaces
@@ -118,10 +118,11 @@ private theorem RepresentableProperty.comp_of_ofScheme {T : Scheme.{u}} {a : X �
   refine (representableProperty_iff_of_sourceEquiv φ ?_).1
     ((StackInGroupoids.representableProperty_ofSheafMap_iff_of_isAlgebraicSpace hF (.yoneda_obj T)
       (η ≫ ζ)).2 (P.comp_mem _ _ hPη hPζ))
-  -- `rfl` identifies `vcomp` with the composition `≫` of strong transformations.
+  -- `rfl` identifies `vcomp` with the composition `≫` of strong transformations. By definition,
+  -- `E.hom` is `γ`.
   exact StackInGroupoids.ofSheafMapComp η ζ ≪≫ eqToIso (by rw [← hη, ← hζ]; rfl) ≪≫
     α_ _ _ _ ≪≫ whiskerLeftIso φ (α_ _ _ _ ≪≫
-      whiskerLeftIso a (Pseudofunctor.StrongTrans.invCompCompIso γ b))
+      whiskerLeftIso a (E.invCompCompIso b))
 
 /-- **Composites of morphisms with a representable property.** Let `P` respect isomorphisms, be
 stable under composition and be tested on schemes over the target. If `f : X ⟶ Y` and `g : Y ⟶ Z`

@@ -7,7 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.Stack.Algebraic.FiberProduct
 public import TauCeti.AlgebraicGeometry.Stack.OfSheaf.SchemeMap
-import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat.Inverse
+import TauCeti.AlgebraicGeometry.Stack.Representable.Property.Descent
+import TauCeti.CategoryTheory.Bicategory.Adjunction.Basic
 
 /-!
 # Refinement and base change of smooth atlases
@@ -41,10 +42,8 @@ namespace TauCeti.AlgebraicGeometry
 
 open _root_.AlgebraicGeometry TauCeti.Stack
 open StackInGroupoids (ofScheme ofSchemeMap exists_ofSheafMap_yoneda_map_eq
-  smoothAtlas_ofSheafMap_yoneda_map_iff smoothAtlas_id
-  exists_isEquivalence_twoFiberProduct_ofSchemeMap
-  representableProperty_ofSheafMap_iff_of_isAlgebraicSpace)
-open CategoryTheory.Pseudofunctor.StrongTrans (eq_of_iso_of_isDiscrete invCompCompIso)
+  exists_isEquivalence_twoFiberProduct_ofSchemeMap)
+open CategoryTheory.Pseudofunctor.StrongTrans (eq_of_iso_of_isDiscrete)
 
 universe u
 
@@ -52,31 +51,23 @@ variable {X Y Z : SchPseudofunctor.{u}} {U V V' : Scheme.{u}}
 
 /-- **Refinements.** Let `b : V ⟶ X` be a smooth atlas and `a : U ⟶ X` a morphism from a scheme.
 There are a scheme `W`, a smooth surjective morphism `W ⟶ U` and a morphism `W ⟶ V` whose
-composites to `X` are isomorphic. If `a` is representable by algebraic spaces, then `W ⟶ V` is smooth
-if `a` is, and surjective if `a` is. -/
+composites to `X` are isomorphic. If `a` is representable by algebraic spaces, then `W ⟶ V` is
+smooth if `a` is, and surjective if `a` is. -/
 theorem SmoothAtlas.exists_refinement {b : (ofScheme V).toSchPseudofunctor ⟶ X}
     (hb : SmoothAtlas b) (a : (ofScheme U).toSchPseudofunctor ⟶ X) :
     ∃ (W : Scheme.{u}) (s : W ⟶ U) (t : W ⟶ V), (Smooth s ∧ Surjective s) ∧
       (RepresentableProperty Spaces.SmoothSpace a → Smooth t) ∧
         (RepresentableProperty Spaces.SurjectiveOnPoints a → Surjective t) ∧
-          Nonempty (ofSchemeMap s ≫ a ≅ ofSchemeMap t ≫ b) := by
-  have hb' := smoothAtlas_iff_representableProperty.1 hb
-  -- `W` is an atlas of the 2-fibre product of `U` and `V` over `X`.
-  obtain ⟨W, d, hd⟩ := exists_smoothAtlas_of_isRepresentableBySpaces
-    (hb'.baseChange a).isRepresentableBySpaces ⟨U, _, smoothAtlas_id U⟩
-  obtain ⟨s, hs⟩ := exists_ofSheafMap_yoneda_map_eq (d ≫ twoFiberProduct.fst.{u + 1, u} a b)
-  obtain ⟨t, ht⟩ := exists_ofSheafMap_yoneda_map_eq (d ≫ twoFiberProduct.snd.{u + 1, u} a b)
-  refine ⟨W, s, t,
-    (smoothAtlas_ofSheafMap_yoneda_map_iff s).1 (hs ▸ hd.comp (hb'.baseChange a)),
+          Nonempty (ofSchemeMap s ≫ a ≅ ofSchemeMap t ≫ b) :=
+  let ⟨W, s, t, hs, ht, e⟩ :=
+    (smoothAtlas_iff_representableProperty.1 hb).exists_ofSheafMap_comp_iso
+      (fun _ _ _ hw ↦ hw.smoothSpace_inf_surjectiveOnPoints) a
+  ⟨W, s, t, ⟨Spaces.SmoothSpace.yoneda_map_iff.1 hs.1,
+      Spaces.SurjectiveOnPoints.yoneda_map_iff.1 hs.2⟩,
     fun ha ↦ Spaces.SmoothSpace.yoneda_map_iff.1
-      ((representableProperty_ofSheafMap_iff_of_isAlgebraicSpace (.yoneda_obj W) (.yoneda_obj V)
-        _).1 (ht ▸ hd.smoothSpace.comp (ha.baseChange_snd b))),
+      (ht (fun _ _ _ hw ↦ hw.smoothSpace_inf_surjectiveOnPoints.1) ha),
     fun ha ↦ Spaces.SurjectiveOnPoints.yoneda_map_iff.1
-      ((representableProperty_ofSheafMap_iff_of_isAlgebraicSpace (.yoneda_obj W) (.yoneda_obj V)
-        _).1 (ht ▸ hd.surjective.comp (ha.baseChange_snd b))), ⟨?_⟩⟩
-  exact eqToIso (by rw [hs]) ≪≫ α_ _ _ _ ≪≫
-    whiskerLeftIso d (twoFiberProduct.iso.{u + 1, u} a b) ≪≫ (α_ _ _ _).symm ≪≫
-      eqToIso (by rw [ht])
+      (ht (fun _ _ _ hw ↦ hw.surjectiveOnPoints) ha), e⟩
 
 /-- **Common refinements.** Two smooth atlases `a : U ⟶ X` and `b : V ⟶ X` have a common
 refinement: a scheme `W` with smooth surjective morphisms to `U` and to `V` whose composites to `X`
@@ -120,10 +111,11 @@ theorem SmoothAtlas.exists_baseChange {q : Z ⟶ (ofScheme V).toSchPseudofunctor
     smoothAtlas_iff_representableProperty.2 ((representableProperty_iff_of_sourceEquiv κ
       (Iso.refl _)).2 ((smoothAtlas_iff_representableProperty.1 hu).baseChange_snd _)), ?_⟩
   rw [← hl]
+  -- By definition, `E.hom` is `π`.
   exact eq_of_iso_of_isDiscrete (α_ _ _ _ ≪≫
     whiskerLeftIso κ
       (twoFiberProduct.pullbackRightPullbackFstCompSnd.{u + 1, u} q (ofSchemeMap t) u).symm ≪≫
-    α_ _ _ _ ≪≫ whiskerLeftIso l (invCompCompIso π _))
+    α_ _ _ _ ≪≫ whiskerLeftIso l (E.invCompCompIso _))
 
 /-- **Presentation of a morphism by schemes.** Let `f : X ⟶ Y` be a morphism from a stack with a
 smooth atlas, and `v : V ⟶ Y` a smooth atlas. Then `X ×_Y V` has a smooth atlas `U`, and the
