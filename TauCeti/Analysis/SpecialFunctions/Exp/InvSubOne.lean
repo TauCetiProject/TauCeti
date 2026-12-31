@@ -38,6 +38,7 @@ extends continuously to `ℝ`, and the extension is strictly decreasing.
 * `Real.hasSum_mul_exp_neg_nat_succ_mul`: `a / (exp t - 1) = ∑_{k ≥ 0} a * exp (-((k + 1) t))`
   for `t > 0`.
 * `Real.tendsto_one_div_sub_one_div_exp_sub_one_nhdsNE_zero`: `1 / t - g(t) → 1 / 2` as `t → 0`.
+  `Real.isBigO_one_div_sub_one_div_exp_sub_one_sub_half_nhdsNE_zero`: the error is `O(t)`.
 * `Real.strictAnti_update_one_div_sub_one_div_exp_sub_one`: extended by `1 / 2` at `t = 0`, the
   function `1 / t - g(t)` is strictly decreasing on `ℝ`, and
   `Real.strictAntiOn_one_div_sub_one_div_exp_sub_one`: it is strictly decreasing on `{0}ᶜ`.
@@ -108,6 +109,37 @@ theorem tendsto_one_div_sub_one_div_exp_sub_one_nhdsNE_zero :
   have h : Tendsto exp (𝓝[≠] 0) (𝓝[≠] 1) := by
     simpa using continuous_exp.continuousAt.tendsto_nhdsNE (x := 0) exp_injective
   simpa [Function.comp_def] using TauCeti.tendsto_inv_log_sub_inv_sub_one_nhdsNE_one.comp h
+
+/-- `1/u - 1/(e^u - 1) = 1/2 + O(u)` as `u → 0`, `u ≠ 0`. -/
+theorem isBigO_one_div_sub_one_div_exp_sub_one_sub_half_nhdsNE_zero :
+    (fun u => 1 / u - 1 / (exp u - 1) - 1 / 2) =O[𝓝[≠] 0] fun u => u := by
+  have hne : ∀ᶠ u : ℝ in 𝓝[≠] 0, u ≠ 0 := self_mem_nhdsWithin
+  have hu : (fun u : ℝ => u) =O[𝓝[≠] 0] fun _ => (1 : ℝ) :=
+    (tendsto_id.mono_left nhdsWithin_le_nhds).isBigO_one ℝ
+  -- `1/(e^u - 1) = O(1/u)`, since `1/u - 1/(e^u - 1)` is bounded
+  have hinv : (fun u => (exp u - 1)⁻¹) =O[𝓝[≠] 0] fun u : ℝ => u⁻¹ := by
+    have h1 : (fun _ : ℝ => (1 : ℝ)) =O[𝓝[≠] 0] fun u : ℝ => u⁻¹ :=
+      (hu.mul (isBigO_refl (fun u : ℝ => u⁻¹) _)).congr'
+        (hne.mono fun u h => mul_inv_cancel₀ h) (by simp)
+    refine ((isBigO_refl (fun u : ℝ => u⁻¹) _).sub
+      ((tendsto_one_div_sub_one_div_exp_sub_one_nhdsNE_zero.isBigO_one ℝ).trans h1)).congr_left
+      fun u => ?_
+    rw [one_div, one_div, sub_sub_cancel]
+  -- with `r = e^u - 1 - u - u²/2 = O(u³)`, the claim is `(r - u r/2 - u³/4) (1/u) (1/(e^u - 1))`
+  have hr : (fun u : ℝ => exp u - (1 + u + u ^ 2 / 2)) =O[𝓝[≠] 0] fun u => u ^ 3 := by
+    simpa [Finset.sum_range_succ, Nat.factorial] using
+      (exp_sub_sum_range_isBigO_pow 3).mono nhdsWithin_le_nhds
+  have hnum : (fun u : ℝ => (exp u - (1 + u + u ^ 2 / 2)) -
+      2⁻¹ * (u * (exp u - (1 + u + u ^ 2 / 2))) - 4⁻¹ * u ^ 3) =O[𝓝[≠] 0] fun u => u ^ 3 :=
+    (hr.sub (((hu.mul hr).congr_right fun u => one_mul _).const_mul_left _)).sub
+      ((isBigO_refl _ _).const_mul_left _)
+  refine ((hnum.mul (isBigO_refl (fun u : ℝ => u⁻¹) _)).mul hinv).congr' ?_ ?_
+  · filter_upwards [hne] with u h
+    have := exp_sub_one_ne_zero h
+    field_simp
+    ring
+  · filter_upwards [hne] with u h
+    field_simp
 
 /-- For `u ≠ 0` the function `1/u - 1/(e^u - 1)` has a negative derivative, namely
 `-1/u² + e^u/(e^u - 1)²`. -/
