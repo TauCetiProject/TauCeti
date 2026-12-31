@@ -199,6 +199,8 @@ noncomputable def weightLeviClassFunctionsEquivWeylInvariants :
 
 /-- The isomorphism `weightLeviClassFunctionsEquivWeylInvariants` restricts a class function to the
 diagonal torus. -/
+-- With plain `simp` this never applies: `simp` first reduces the carrier of
+-- `weightLeviCoordinateHopfAlgebra` to a quotient ring in the type of the left side.
 @[simp↓]
 theorem coe_weightLeviClassFunctionsEquivWeylInvariants_apply
     (f : HopfAlgebra.classFunctions R (weightLeviCoordinateHopfAlgebra R w)) :
@@ -207,6 +209,18 @@ theorem coe_weightLeviClassFunctionsEquivWeylInvariants_apply
       (weightLeviDiagonalCoordinateMap R w).hom f := by
   rw [weightLeviClassFunctionsEquivWeylInvariants, AlgEquiv.ofBijective_apply,
     BialgHom.coe_classFunctionsRestrict]
+
+/-- The class function which the inverse of `weightLeviClassFunctionsEquivWeylInvariants` assigns to
+a Weyl-invariant function on the diagonal torus restricts to that function. -/
+-- `simp↓`, so that it cancels the inverse after the previous lemma has been applied.
+@[simp↓]
+theorem weightLeviDiagonalCoordinateMap_hom_weightLeviClassFunctionsEquivWeylInvariants_symm_apply
+    (p : BialgHom.weylInvariants (weightLeviDiagonalCoordinateMap R w).hom
+      (weightLeviDiagonalCoordinateMap_surjective w)) :
+    (weightLeviDiagonalCoordinateMap R w).hom
+        ((weightLeviClassFunctionsEquivWeylInvariants R w).symm p) =
+      (p : MonoidAlgebra R (Multiplicative (ULift.{u} (Fin N) →₀ ℤ))) := by
+  rw [← coe_weightLeviClassFunctionsEquivWeylInvariants_apply, AlgEquiv.apply_symm_apply]
 
 end Domain
 

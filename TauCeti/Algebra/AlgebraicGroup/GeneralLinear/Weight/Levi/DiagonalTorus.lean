@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.ClosedImmersion
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Levi.Points
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Points.Iso
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.Maximal
 
 /-!
@@ -182,15 +183,6 @@ private theorem bijective_mapPointsFunctor_weightLeviDiagonalCoordinateMap_app
     (CommHopfAlgCat.mapPointsFunctor_eq_quotientPointsHom_of_mkQuotient_comp _ _ _
       (mkQuotient_comp_weightLeviDiagonalCoordinateMap R w) A f).symm.trans hf⟩
 
-private theorem isIso_mapPointsFunctor_weightLeviDiagonalCoordinateMap
-    (w : Fin N → ℤ) (hw : Function.Injective w) :
-    IsIso (CommHopfAlgCat.Hom.mapPointsFunctor.{u, u, u}
-      (weightLeviDiagonalCoordinateMap R w)) := by
-  rw [NatTrans.isIso_iff_isIso_app]
-  intro A
-  apply (ConcreteCategory.isIso_iff_bijective _).2
-  exact bijective_mapPointsFunctor_weightLeviDiagonalCoordinateMap_app R w hw A
-
 /-- The coordinate Hopf algebra of an injective-weight Levi is the coordinate ring of the
 diagonal split torus. -/
 noncomputable def weightLeviDiagonalCoordinateIso
@@ -198,12 +190,12 @@ noncomputable def weightLeviDiagonalCoordinateIso
     weightLeviCoordinateHopfAlgebra R w ≅
       CommHopfAlgCat.of R
         (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin N) →₀ ℤ))) := by
-  let f := weightLeviDiagonalCoordinateMap R w
-  let _ : IsIso (CommHopfAlgCat.Hom.mapPointsFunctor.{u, u, u} f) := by
-    dsimp only [f]
-    exact isIso_mapPointsFunctor_weightLeviDiagonalCoordinateMap R w hw
-  let _ : IsIso f := CommHopfAlgCat.isIso_of_isIso_mapPointsFunctor f
-  exact asIso f
+  have : IsIso (weightLeviDiagonalCoordinateMap R w) :=
+    CommHopfAlgCat.isIso_of_bijective_points _ fun A _ _ ↦
+      (funext (CommHopfAlgCat.Hom.mapPointsFunctor_app_apply
+        (weightLeviDiagonalCoordinateMap R w) (CommAlgCat.of R A))) ▸
+        bijective_mapPointsFunctor_weightLeviDiagonalCoordinateMap_app R w hw (CommAlgCat.of R A)
+  exact asIso (weightLeviDiagonalCoordinateMap R w)
 
 /-- The coordinate isomorphism of an injective-weight Levi is the restriction of functions to the
 diagonal torus. -/
@@ -211,5 +203,21 @@ diagonal torus. -/
 theorem weightLeviDiagonalCoordinateIso_hom (w : Fin N → ℤ) (hw : Function.Injective w) :
     (weightLeviDiagonalCoordinateIso R w hw).hom = weightLeviDiagonalCoordinateMap R w :=
   (rfl)
+
+/-- For an injective weight, restriction of functions to the diagonal torus followed by the inverse
+coordinate isomorphism is the identity. -/
+@[reassoc (attr := simp), elementwise (attr := simp)]
+theorem weightLeviDiagonalCoordinateMap_comp_weightLeviDiagonalCoordinateIso_inv
+    (w : Fin N → ℤ) (hw : Function.Injective w) :
+    weightLeviDiagonalCoordinateMap R w ≫ (weightLeviDiagonalCoordinateIso R w hw).inv = 𝟙 _ := by
+  rw [← weightLeviDiagonalCoordinateIso_hom R w hw, Iso.hom_inv_id]
+
+/-- For an injective weight, the inverse coordinate isomorphism followed by restriction of functions
+to the diagonal torus is the identity. -/
+@[reassoc (attr := simp), elementwise (attr := simp)]
+theorem weightLeviDiagonalCoordinateIso_inv_comp_weightLeviDiagonalCoordinateMap
+    (w : Fin N → ℤ) (hw : Function.Injective w) :
+    (weightLeviDiagonalCoordinateIso R w hw).inv ≫ weightLeviDiagonalCoordinateMap R w = 𝟙 _ := by
+  rw [← weightLeviDiagonalCoordinateIso_hom R w hw, Iso.inv_hom_id]
 
 end TauCeti.GeneralLinear
