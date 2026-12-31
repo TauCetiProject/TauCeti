@@ -24,8 +24,8 @@ the commuting action of `D`.
 An automorphic representation is an irreducible admissible subquotient of this joint module. The
 file proves three facts on these subquotients. They do not change under twisting by a character of
 `G × D` that is trivial on `Γ` and has moderate growth. The representation of such a character,
-which is itself an automorphic form, is one of them, and occurs with multiplicity one. In particular this
-holds for the trivial representation, which occurs as the constant functions.
+which is itself an automorphic form, is one of them, and occurs with multiplicity one. In
+particular this holds for the trivial representation, which occurs as the constant functions.
 
 The hypothesis on `K` is that it is the fixed subgroup of the Cartan involution of some
 `TauCeti.Lie.ReductiveCartanDatum`. It enters through the theorem of Harish-Chandra on which the
