@@ -135,7 +135,7 @@ theorem continuous_finiteCoefficientEquiv_symm (hν : MemLp id p ν) (h0 : eLpNo
   refine (pi_norm_le_iff_of_nonneg (by positivity)).2 fun i ↦ ?_
   let e : Unit ↪ ι := ⟨fun _ ↦ i, Function.injective_of_subsingleton _⟩
   have h := lawNorm_comp_embedding_le (ν := ν) (p := p) Fact.out e x
-  rw [lawNorm_of_subsingleton (), ← eNorm_finiteCoefficientEquiv hν h0] at h
+  rw [aestronglyMeasurable_id.lawNorm_of_subsingleton (), ← eNorm_finiteCoefficientEquiv hν h0] at h
   rw [le_inv_mul_iff₀ (ENNReal.toReal_pos h0 hν.eLpNorm_ne_top)]
   have he : e () = i := rfl
   simpa only [ENNReal.toReal_mul, toReal_eNorm, Function.comp_apply, he] using

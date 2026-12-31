@@ -24,12 +24,14 @@ Total variation is Mathlib's `MeasureTheory.tvDist`, which on probability measur
 ## Main results
 
 * `TauCeti.Probability.tvDist_poissonMeasure_le`: `tvDist Po(r) Po(s) ≤ 2 (1 - e^{-|r - s|})`.
+* `TauCeti.Probability.tendsto_tvDist_poissonMeasure`: if the means converge, then the Poisson laws
+  converge in total variation.
 -/
 
 public section
 
-open MeasureTheory ProbabilityTheory
-open scoped NNReal
+open Filter MeasureTheory ProbabilityTheory
+open scoped NNReal Topology
 
 namespace TauCeti.Probability
 
@@ -58,5 +60,13 @@ theorem tvDist_poissonMeasure_le (r s : ℝ≥0) :
     exact tvDist_poissonMeasure_le_of_le h
   · rw [tvDist_comm, abs_of_nonneg (sub_nonneg.2 (NNReal.coe_le_coe.2 h))]
     exact tvDist_poissonMeasure_le_of_le h
+
+/-- **Poisson laws are continuous in the mean**, in total variation: if `r i → s`, then the
+distance between the Poisson laws of means `r i` and `s` tends to `0`. -/
+theorem tendsto_tvDist_poissonMeasure {ι : Type*} {l : Filter ι} {r : ι → ℝ≥0} {s : ℝ≥0}
+    (h : Tendsto r l (𝓝 s)) : Tendsto (fun i ↦ tvDist Po(r i) Po(s)) l (𝓝 0) := by
+  refine squeeze_zero (fun _ ↦ tvDist_nonneg) (fun i ↦ tvDist_poissonMeasure_le (r i) s) ?_
+  simpa using
+    (((NNReal.tendsto_coe.2 h).sub_const (s : ℝ)).abs.neg.rexp.const_sub 1).const_mul 2
 
 end TauCeti.Probability

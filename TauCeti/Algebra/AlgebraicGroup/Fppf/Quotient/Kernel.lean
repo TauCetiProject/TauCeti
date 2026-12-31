@@ -38,6 +38,8 @@ morphism of fppf points induced by `f`.
   kernel to the fppf points of the target.
 * `TauCeti.CommHopfAlgCat.fppfQuotientProjection_comp_kernelFppfQuotientHom`: the comparison
   carries the quotient projection to the morphism `pointsFppfGroupObjectMap f` induced by `f`.
+* `CommHopfAlgCat.Hom.isIso_kernelFppfQuotientHom_of_isIso_pointwise`:
+  an isomorphism on pointwise quotients induces an isomorphism on fppf quotients.
 * `TauCeti.CommHopfAlgCat.isIso_kernelFppfQuotientHom_of_exists_lift`: the comparison is an
   isomorphism when points of `Spec H` lift to `Spec K` fppf-locally.
 * `TauCeti.CommHopfAlgCat.isIso_kernelFppfQuotientHom`: in particular, it is an isomorphism when
@@ -88,6 +90,23 @@ noncomputable def kernelFppfQuotientHom (f : H ⟶ K) :
   let _ : F.Monoidal := Functor.Monoidal.ofChosenFiniteProducts F
   exact eqToHom (fppfQuotientSheaf_def K _ _) ≫
     F.mapGrp.map (kernelPointwiseQuotientPresheafGrpHom f)
+
+/-- If the kernel-quotient comparison is an isomorphism on points over every test algebra,
+then it is an isomorphism of group objects in fppf sheaves. -/
+theorem _root_.CommHopfAlgCat.Hom.isIso_kernelFppfQuotientHom_of_isIso_pointwise
+    (f : H ⟶ K) (h : IsIso (kernelPointwiseQuotientNatTrans.{u, u, u} f)) :
+    IsIso (kernelFppfQuotientHom f) := by
+  have : IsIso (kernelPointwiseQuotientPresheafNatTrans f) := by
+    unfold kernelPointwiseQuotientPresheafNatTrans
+    infer_instance
+  have hG : IsIso (Functor.toGrpObjectMap (kernelPointwiseQuotientPresheafNatTrans f)) := by
+    rw [← Functor.toGrpObjectFunctor_map]
+    exact Functor.map_isIso _ _
+  have : IsIso (kernelPointwiseQuotientPresheafGrpHom f) := by
+    unfold kernelPointwiseQuotientPresheafGrpHom
+    exact IsIso.comp_isIso' inferInstance hG
+  unfold kernelFppfQuotientHom
+  exact IsIso.comp_isIso' inferInstance (Functor.map_isIso _ _)
 
 private theorem pointwiseQuotientPresheafGrpProjection_comp_kernelPointwiseQuotientPresheafGrpHom
     (f : H ⟶ K) :

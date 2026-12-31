@@ -164,6 +164,15 @@ theorem limsup_norm_le_of_refinement_bound {E : Type*} [SeminormedAddGroup E] (x
   limsup_le_div_one_sub_of_le_mul_add
     (Filter.isCoboundedUnder_le_of_le Filter.atTop (fun _ ↦ norm_nonneg _)) hq hq' h
 
+/-- A geometric series divided termwise by a constant is summable exactly when the divisor
+is zero or the ratio has norm less than one. -/
+theorem summable_geometric_div_const_iff {K : Type*} [NormedDivisionRing K] (w c : K) :
+    (Summable fun k : ℕ ↦ w ^ k / c) ↔ c = 0 ∨ ‖w‖ < 1 := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · simp [summable_zero]
+  · rw [summable_div_const_iff hc, summable_geometric_iff_norm_lt_one]
+    simp [hc]
+
 /-- In a normed division ring, the geometric series over the positive integers sums to
 `r / (1 - r)` whenever `‖r‖ < 1`. -/
 theorem hasSum_geometric_pnat {K : Type*} [NormedDivisionRing K] {r : K} (hr : ‖r‖ < 1) :
@@ -180,6 +189,13 @@ theorem summable_norm_pow_of_norm_lt_one {K : Type*} [SeminormedRing K]
   exact Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _)
     (fun n ↦ norm_pow_le' q n.succ_pos)
     ((summable_nat_add_iff 1).mpr (summable_geometric_of_lt_one (norm_nonneg q) hq))
+
+/-- For `‖q‖ < 1` the norms `‖qⁿ⁺¹ w‖` are summable. -/
+theorem summable_norm_pow_succ_mul {S : Type*} [SeminormedRing S]
+    {q : S} (hq : ‖q‖ < 1) (w : S) :
+    Summable fun n : ℕ ↦ ‖q ^ (n + 1) * w‖ := by
+  exact Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun _ ↦ norm_mul_le _ _)
+    (((summable_nat_add_iff 1).2 (summable_norm_pow_of_norm_lt_one hq)).mul_right ‖w‖)
 
 /-- A double series dominated in norm by a product of two nonnegative geometric sequences
 with ratios less than one is absolutely summable. -/
@@ -371,6 +387,50 @@ theorem _root_.Filter.Tendsto.cauchySeq_series_smul_of_summable_norm_sub {R E : 
       fun i ↦ ?_
     rw [mul_comm]
     exact (norm_smul_le _ _).trans (mul_le_mul_of_nonneg_left (hzb _) (norm_nonneg _))
+
+section GeometricBounds
+
+variable {𝕜 E : Type*} [NormedField 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+
+/-- If `‖cₙ‖ ≤ C Bⁿ` and `‖σ‖ ≤ (2B)⁻¹`, then `‖σⁿ cₙ‖ ≤ C (1 / 2)ⁿ`. -/
+theorem norm_pow_smul_le_of_geometric_bound {C B : ℝ} {σ : 𝕜} {c : ℕ → E}
+    (hc : ∀ n, ‖c n‖ ≤ C * B ^ n) (hσ : ‖σ‖ ≤ (2 * B)⁻¹) (n : ℕ) :
+    ‖σ ^ n • c n‖ ≤ C * (1 / 2) ^ n := by
+  have h2B : 0 ≤ (2 * B)⁻¹ := (norm_nonneg σ).trans hσ
+  have hC : 0 ≤ C := by simpa using (norm_nonneg _).trans (hc 0)
+  rw [norm_smul, norm_pow]
+  calc ‖σ‖ ^ n * ‖c n‖ ≤ (2 * B)⁻¹ ^ n * (C * B ^ n) := by gcongr; exact hc n
+    _ = C * ((2 * B)⁻¹ * B) ^ n := by ring
+    _ ≤ C * (1 / 2) ^ n := by
+        rcases eq_or_ne B 0 with rfl | hB
+        · gcongr; norm_num
+        · rw [mul_inv, mul_assoc, inv_mul_cancel₀ hB, mul_one, one_div]
+
+/-- If `‖cₙ‖ ≤ C Bⁿ` and `2B‖σ‖ ≥ 1`, the partial sum `∑_{n < N} σⁿ cₙ` is at most `2C (2B‖σ‖)ᴺ`. -/
+theorem norm_sum_pow_smul_le_of_geometric_bound
+    {C B : ℝ} {σ : 𝕜} {c : ℕ → E} (hc : ∀ n, ‖c n‖ ≤ C * B ^ n)
+    (hx : 1 ≤ 2 * B * ‖σ‖) (N : ℕ) :
+    ‖∑ n ∈ Finset.range N, σ ^ n • c n‖ ≤ 2 * C * (2 * B * ‖σ‖) ^ N := by
+  have hC : 0 ≤ C := by simpa using (norm_nonneg _).trans (hc 0)
+  refine (norm_sum_le _ _).trans ?_
+  calc ∑ n ∈ Finset.range N, ‖σ ^ n • c n‖
+      ≤ ∑ n ∈ Finset.range N, C * (2 * B * ‖σ‖) ^ N * (1 / 2) ^ n := by
+        refine Finset.sum_le_sum fun n hn ↦ ?_
+        rw [norm_smul, norm_pow]
+        calc ‖σ‖ ^ n * ‖c n‖ ≤ ‖σ‖ ^ n * (C * B ^ n) := by gcongr; exact hc n
+          _ = C * ((2 * B * ‖σ‖) ^ n * (1 / 2) ^ n) := by
+            rw [← mul_pow, show 2 * B * ‖σ‖ * (1 / 2) = B * ‖σ‖ by ring]
+            ring
+          _ ≤ C * ((2 * B * ‖σ‖) ^ N * (1 / 2) ^ n) := by
+            gcongr
+            exact (Finset.mem_range.1 hn).le
+          _ = _ := by ring
+    _ = C * (2 * B * ‖σ‖) ^ N * ∑ n ∈ Finset.range N, (1 / 2 : ℝ) ^ n := by
+        rw [Finset.mul_sum]
+    _ ≤ C * (2 * B * ‖σ‖) ^ N * 2 := by gcongr; exact sum_geometric_two_le N
+    _ = 2 * C * (2 * B * ‖σ‖) ^ N := by ring
+
+end GeometricBounds
 
 section SummationByParts
 

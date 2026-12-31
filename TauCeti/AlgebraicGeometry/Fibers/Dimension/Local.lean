@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Morphisms.RelativeDimension
-import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
+import TauCeti.AlgebraicGeometry.Fibers.BaseChange
 import TauCeti.AlgebraicGeometry.Fibers.Composition
+import TauCeti.AlgebraicGeometry.Scheme.LocalDimension
 
 /-!
 # Local dimension of a fibre
@@ -20,6 +21,9 @@ exactly when every value of `f.fiberDimAt` is at most `d`. The comparison with t
 A locally quasi-finite morphism has discrete fibres, so its local fibre dimension is zero
 and postcomposing with it preserves local fibre dimension. For `f ≫ g` at `x` it is enough that
 `f x` is isolated in its fibre of `g`, as when `g` is locally of finite type and quasi-finite there.
+
+For morphisms locally of finite type, `CategoryTheory.IsPullback.fiberDimAt_eq` identifies
+local fibre dimensions before and after arbitrary base change.
 
 When `f` is locally of finite type, its fibres are locally Noetherian. Thus `f.fiberDimAt x = 0`
 exactly when `f.asFiber x` is isolated in its fibre. By Mathlib's
@@ -178,5 +182,19 @@ theorem relativeDimensionLE_iff_forall_fiberDimAt_le {d : ℕ} {X Y : Scheme.{u}
   · refine fun h ↦ ⟨fun y ↦ ?_⟩
     rw [iSup_topologicalKrullDimAt]
     exact iSup_le fun p ↦ (f.topologicalKrullDimAt_fiber y p).trans_le (h _)
+
+/-- Local fibre dimension of a morphism locally of finite type is invariant under arbitrary
+base change at every point of the pullback
+([Stacks Project, Tag 02FY](https://stacks.math.columbia.edu/tag/02FY)). -/
+theorem _root_.CategoryTheory.IsPullback.fiberDimAt_eq {P X Y Z : Scheme.{u}}
+    {fst : P ⟶ X} {snd : P ⟶ Y}
+    {f : X ⟶ Z} {g : Y ⟶ Z} (h : IsPullback fst snd f g) [LocallyOfFiniteType f] (p : P) :
+    snd.fiberDimAt p = f.fiberDimAt (fst p) := by
+  let y := snd p
+  let := (g.residueFieldMap y).hom.toAlgebra
+  rw [snd.fiberDimAt_def, IsPullback.topologicalKrullDimAt_eq_of_field
+    (K := Z.residueField (g y)) (L := Y.residueField y)
+    (h.isPullback_fiberBaseChangeMap y), f.topologicalKrullDimAt_fiber,
+    CommSq.fiberι_fiberBaseChangeMap_apply, snd.fiberι_asFiber]
 
 end TauCeti.AlgebraicGeometry

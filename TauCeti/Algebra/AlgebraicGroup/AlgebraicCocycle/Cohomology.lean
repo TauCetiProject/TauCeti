@@ -46,6 +46,8 @@ image is the kernel of the Newton map, the set of classes with trivial Newton po
   Newton map.
 * `TauCeti.AlgebraicH1.newtonPoint_bijective`: if `Gal(L/k)` is trivial, `H¹_alg(W, G(L))` is the
   set of conjugacy classes of cocharacters.
+* `TauCeti.AlgebraicH1.newtonPoint_eq_trivial_iff_exists_inflate`: over commutative semirings,
+  the classes with trivial Newton point are represented by inflated crossed cocycles.
 
 ## References
 
@@ -125,7 +127,7 @@ theorem eq_lift_iff {F : AlgebraicH1 S H → α} : F = lift f hf ↔ ∀ b, F (m
 end Lift
 
 /-- The base point of `H¹_alg(W, G(L))`, the class of the trivial algebraic 1-cocycle. -/
-noncomputable instance : One (AlgebraicH1 S H) := ⟨mk 1⟩
+noncomputable instance : One (AlgebraicH1 S H) := ⟨Quotient.mk _ 1⟩
 
 variable (S H) in
 @[simp]
@@ -210,6 +212,21 @@ theorem newtonPoint_bijective [Subsingleton (L ≃ₐ[k] L)] :
   ⟨MulActionHom.orbitRelQuotientMap_injective _
     AlgebraicCocycle.newtonPoint_bijective.injective Function.surjective_id,
     MulActionHom.orbitRelQuotientMap_surjective _ AlgebraicCocycle.newtonPoint_bijective.surjective⟩
+
+/-- A class has trivial Newton point exactly when an inflated crossed cocycle of `Gal(L/k)`
+represents it. No topology on the Galois group is required. -/
+theorem newtonPoint_eq_trivial_iff_exists_inflate {x : AlgebraicH1 S H} :
+    x.newtonPoint = Quotient.mk _ (trivialCocharacter L (L ⊗[k] H)) ↔
+      ∃ c : CrossedCocycle (MulDistribMulAction.toMulAut (L ≃ₐ[k] L) (GaloisPoints k H L)),
+        mk (AlgebraicCocycle.inflate S c) = x := by
+  constructor
+  · intro hx
+    obtain ⟨b, rfl⟩ := mk_surjective x
+    rw [newtonPoint_mk, quotientMk_eq_quotientMk_trivialCocharacter_iff] at hx
+    obtain ⟨c, hc⟩ := AlgebraicCocycle.mem_range_inflate_iff.mpr hx
+    exact ⟨c, congrArg mk hc⟩
+  · rintro ⟨c, rfl⟩
+    simp
 
 end AlgebraicH1
 
@@ -341,10 +358,8 @@ theorem mem_range_ofNonabelianH1_iff [DiscreteTopology (L ≃ₐ[k] L)] {x : Alg
   constructor
   · rintro ⟨x, rfl⟩
     exact newtonPoint_ofNonabelianH1 x
-  · obtain ⟨b, rfl⟩ := mk_surjective x
-    rw [newtonPoint_mk, quotientMk_eq_quotientMk_trivialCocharacter_iff]
-    intro hb
-    obtain ⟨c, rfl⟩ := AlgebraicCocycle.mem_range_inflate_iff.mpr hb
+  · intro hx
+    obtain ⟨c, rfl⟩ := newtonPoint_eq_trivial_iff_exists_inflate.mp hx
     refine ⟨.mk (CrossedCocycle.nonabelianCocycleEquiv (fun _ _ ↦ by simp) c), ?_⟩
     rw [ofNonabelianH1_mk, ← CrossedCocycle.nonabelianCocycleEquiv_symm_apply,
       Equiv.symm_apply_apply]

@@ -37,6 +37,11 @@ character-duality theorem `CommGroup.forall_monoidHom_apply_eq_one_iff` for
 `AddMonoidHom.ker_flip_compl₂_subtype_ker_compl₂_subtype_zmod`, with companions for pairings valued
 in an arbitrary group `C ≃+ ZMod n`.
 
+For arbitrary `n` and any biadditive pairing into `ZMod n`, if `U` pairs to zero with `H ∩ K`,
+then the index of the annihilator of `K` in its join with `U` divides `[K : H ∩ K]`
+(`AddMonoidHom.relIndex_sup_ker_compl₂_subtype_dvd_of_orthogonal_zmod`). This compares the
+indices of orthogonal local conditions without a perfectness hypothesis.
+
 ## References
 
 * J. S. Milne, *Arithmetic Duality Theorems*, 2nd ed., I, §2, for the application to local
@@ -46,6 +51,31 @@ in an arbitrary group `C ≃+ ZMod n`.
 public section
 
 namespace AddMonoidHom
+
+/-- If `U` pairs to zero with `H ∩ K`, the index of the annihilator of `K` in its sum with `U`
+divides `[K : H ∩ K]`. -/
+theorem relIndex_sup_ker_compl₂_subtype_dvd_of_orthogonal_zmod {n : ℕ} {M N : Type*}
+    [AddGroup M] [AddCommGroup N] (e : M →+ N →+ ZMod n)
+    {H K : AddSubgroup N} {U : AddSubgroup M}
+    (hU : ∀ a ∈ U, ∀ b : K, (b : N) ∈ H → e a b = 0) :
+    (e.compl₂ K.subtype).ker.relIndex (U ⊔ (e.compl₂ K.subtype).ker) ∣ H.relIndex K := by
+  let f := e.compl₂ K.subtype
+  let L := H.addSubgroupOf K
+  let D := (domRestrictHom L (ZMod n)).ker
+  have himage : U.map f ≤ D := by
+    rw [AddSubgroup.map_le_iff_le_comap]
+    intro a ha
+    apply AddSubgroup.mem_comap.mpr
+    apply AddMonoidHom.mem_ker.mpr
+    rw [domRestrictHom_apply, domRestrict_eq_zero_iff]
+    intro b hb
+    simpa only [f, compl₂_apply, AddSubgroup.coe_subtype] using
+      hU a ha b (AddSubgroup.mem_addSubgroupOf.mp hb)
+  rw [AddSubgroup.relIndex_sup_right, AddSubgroup.relIndex_ker]
+  refine (AddSubgroup.card_dvd_of_le himage).trans ?_
+  rw [Nat.card_congr (domRestrictHomKerEquiv (ZMod n) L).toEquiv,
+    AddSubgroup.relIndex, AddSubgroup.index_eq_card]
+  exact TauCeti.natCard_addMonoidHom_zmod_dvd
 
 variable {n : ℕ} [NeZero n] {M N : Type*} [AddCommGroup M] [AddCommGroup N]
   (e : M →+ N →+ ZMod n)

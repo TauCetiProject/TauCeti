@@ -57,9 +57,13 @@ maximum principle and the comparison of imaginary parts hold with upper limits a
 `Complex.exists_eqOn_add_ofReal_of_tendsto_im_sub_im`); the latter applies to a map
 into a strip known only through the behaviour of its imaginary part at the frontier.
 
+Uniform convergence of holomorphic functions on the frontier of a bounded set propagates to its
+closure (`Complex.tendstoUniformlyOn_closure_of_frontier`).
+
 ## Main results
 
 * `Complex.norm_le_re_of_forall_mem_frontier_norm_le_re`
+* `Complex.norm_le_exp_re_of_forall_mem_frontier_norm_le_exp_re`
 * `DiffContOnCl.ne_zero_of_forall_mem_sphere_norm_le_mul`
 * `DiffContOnCl.one_le_of_forall_mem_sphere_norm_le_mul`
 * `Complex.norm_le_of_forall_mem_sphere_norm_mul_le`
@@ -71,6 +75,7 @@ into a strip known only through the behaviour of its imaginary part at the front
 * `Complex.norm_le_of_forall_mem_frontier_eventually_norm_le`
 * `Complex.re_nonpos_of_forall_mem_frontier_sdiff_eventually_re_le`
 * `Complex.exists_eqOn_add_ofReal_of_tendsto_im_sub_im`
+* `Complex.tendstoUniformlyOn_closure_of_frontier`
 -/
 
 public section
@@ -97,6 +102,22 @@ theorem Complex.norm_le_re_of_forall_mem_frontier_norm_le_re {E F : Type*}
       _ ≤ (g w).re := hfg w hw) hz
   rw [Complex.norm_exp, Real.exp_le_one_iff, Complex.sub_re, sub_nonpos, hℓz] at key
   simpa using key
+
+/-- A bound `‖f w‖ ≤ exp (re (g w))` on the frontier of a bounded set extends to its closure
+when `f` and `g` are complex differentiable on the set and continuous on its closure. -/
+theorem Complex.norm_le_exp_re_of_forall_mem_frontier_norm_le_exp_re {E F : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℂ E] [Nontrivial E] [NormedAddCommGroup F]
+    [NormedSpace ℂ F] {f : E → F} {g : E → ℂ} {U : Set E} (hU : Bornology.IsBounded U)
+    (hf : DiffContOnCl ℂ f U) (hg : DiffContOnCl ℂ g U)
+    (hfg : ∀ w ∈ frontier U, ‖f w‖ ≤ Real.exp (g w).re) {z : E} (hz : z ∈ closure U) :
+    ‖f z‖ ≤ Real.exp (g z).re := by
+  have hd : DiffContOnCl ℂ (fun w ↦ Complex.exp (-g w) • f w) U :=
+    (Complex.differentiable_exp.comp_diffContOnCl hg.neg).smul hf
+  have hnorm (w : E) : ‖Complex.exp (-g w) • f w‖ ≤ 1 ↔ ‖f w‖ ≤ Real.exp (g w).re := by
+    rw [norm_smul, Complex.norm_exp, Complex.neg_re, Real.exp_neg,
+      inv_mul_le_one₀ (Real.exp_pos _)]
+  exact (hnorm z).1 (Complex.norm_le_of_forall_mem_frontier_norm_le hU hd
+    (fun w hw ↦ (hnorm w).2 (hfg w hw)) hz)
 
 variable {z₀ : ℂ} {R M : ℝ}
 
@@ -442,3 +463,22 @@ theorem Complex.exists_eqOn_add_ofReal_of_forall_mem_frontier_im_eq {u v : ℂ �
     (hvc.add continuousOn_const) (fun z hz => ⟨subset_closure hz.1, hz.2⟩) fun z hz => ?_⟩
   rw [inter_comm]
   exact hF.isClosed.isOpen_compl.inter_closure ⟨hz.2, hz.1⟩
+
+/-! ### Uniform limits -/
+
+/-- **Maximum modulus principle for uniform limits.** Let `g` and, eventually along a filter `l`,
+the functions `G i` be complex differentiable on a bounded set `U` and continuous on its closure.
+If `G i → g` uniformly on the frontier of `U` along `l`, then `G i → g` uniformly on the closure
+of `U`. -/
+theorem Complex.tendstoUniformlyOn_closure_of_frontier {ι E F : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] [Nontrivial E] [NormedAddCommGroup F] [NormedSpace ℂ F] {G : ι → E → F}
+    {g : E → F} {l : Filter ι} {U : Set E} (hU : Bornology.IsBounded U)
+    (hG : ∀ᶠ i in l, DiffContOnCl ℂ (G i) U) (hg : DiffContOnCl ℂ g U)
+    (h : TendstoUniformlyOn G g l (frontier U)) :
+    TendstoUniformlyOn G g l (closure U) := by
+  rw [Metric.tendstoUniformlyOn_iff] at h ⊢
+  intro ε hε
+  filter_upwards [hG, h (ε / 2) (half_pos hε)] with i hi hi' z hz
+  simp only [dist_eq_norm] at hi' ⊢
+  exact (Complex.norm_le_of_forall_mem_frontier_norm_le hU (hg.sub hi)
+    (fun w hw => (hi' w hw).le) hz).trans_lt (half_lt_self hε)

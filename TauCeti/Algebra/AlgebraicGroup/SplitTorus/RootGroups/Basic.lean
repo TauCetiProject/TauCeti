@@ -6,8 +6,12 @@ Authors: The Tau Ceti contributors, Richard Eager
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.ConjugationWeight
+public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Coroot
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
+import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Differential
+import TauCeti.Algebra.AlgebraicGroup.OppositeRootRelation
+import TauCeti.Algebra.Group.Subgroup.Ker
 
 /-!
 # Root groups of a split maximal torus
@@ -33,6 +37,10 @@ exponential maps of a choice of paired generators of the root spaces of `α_i` a
 ## Main results
 
 * `TauCeti.SplitMaximalTorus.RootGroups.rootPoints_injective`: `x_i` is injective on points.
+* `TauCeti.SplitMaximalTorus.RootGroups.rootPoints_inr`: the differential of `x_i` on dual-number
+  points.
+* `TauCeti.SplitMaximalTorus.RootGroups.rootPoints_mem_range_mapValue_iff`: the point `x_i(b)` comes
+  from a homomorphism of rings exactly when `b` does.
 * `TauCeti.SplitMaximalTorus.RootGroups.pointsHom_cocharacter_mul_rootPoints`: the cocharacter of a
   coweight acts on a root group through the pairing of the root with the coweight.
 * `TauCeti.SplitMaximalTorus.RootGroups.corootPoints_mul_rootPoints`: the case of a coroot.
@@ -103,6 +111,11 @@ theorem rootPoints_ofAdd (i : ι) (a : A) :
       (D.rootHom i).hom.mapDomain ((gaPointsMulEquiv (R := R)).symm (.ofAdd a)) :=
   (rfl)
 
+/-- The group of points `x_i(A)` is the image of the group of all `A`-points of `𝔾ₐ`. -/
+theorem range_rootPoints (i : ι) :
+    (D.rootPoints (A := A) i).range = ((D.rootHom i).hom.mapDomain (A := A)).range := by
+  rw [rootPoints, MonoidHom.range_comp_of_surjective _ _ (MulEquiv.surjective _)]
+
 /-- A root group is injective on `A`-points. -/
 theorem rootPoints_injective (i : ι) : Function.Injective (D.rootPoints (A := A) i) := by
   rw [rootPoints, MonoidHom.coe_comp, MulEquiv.coe_toMonoidHom]
@@ -141,8 +154,29 @@ theorem corootPoints_mul_rootPoints (i j : ι) (c : Aˣ) (a : A) :
 theorem mapValue_rootPoints {B : Type*} [CommRing B] [Algebra R B] (φ : A →ₐ[R] B) (i : ι)
     (a : A) :
     AlgHom.mapValue φ (D.rootPoints i (.ofAdd a)) = D.rootPoints i (.ofAdd (φ a)) := by
-  rw [rootPoints_ofAdd, rootPoints_ofAdd, ← BialgHom.mapDomain_mapValue_apply,
-    mapValue_gaPointsMulEquiv_symm_apply, toAdd_ofAdd]
+  rw [rootPoints_ofAdd, rootPoints_ofAdd, BialgHom.mapValue_mapDomain_gaPointsMulEquiv_symm]
+
+/-- **The differential of a root group on dual-number points**: `x_i(ε a) = 1 + ε a X_i`, where the
+root vector `X_i` is the image of the unit tangent vector of `𝔾ₐ`. -/
+theorem rootPoints_inr (i : ι) (a : A) :
+    D.rootPoints i (.ofAdd (TrivSqZeroExt.inr a : DualNumber A)) =
+      (a • derivationComp (B := A) (D.rootHom i).hom
+        (gaTangentLinearEquiv.symm 1)).dualNumberPoint := by
+  rw [rootPoints_ofAdd, ← dualNumberPoint_gaTangentLinearEquiv_symm,
+    Derivation.mapDomain_dualNumberPoint, derivationComp_eq_smul, LinearEquiv.apply_symm_apply]
+
+/-- Let `φ : A → B` be a homomorphism of `R`-algebras. The point `x_i(b)` of `G(B)` comes from
+`G(A)` exactly when `b` comes from `A`, since `x_i` is a closed immersion. -/
+theorem rootPoints_mem_range_mapValue_iff {B : Type*} [CommRing B] [Algebra R B] (φ : A →ₐ[R] B)
+    (i : ι) {b : B} :
+    D.rootPoints i (.ofAdd b) ∈ (AlgHom.mapValue (H := H) φ).range ↔ b ∈ φ.range := by
+  refine ⟨fun ⟨g, hg⟩ ↦ ?_, fun ⟨a, ha⟩ ↦ ⟨_, (D.mapValue_rootPoints φ i a).trans ?_⟩⟩
+  · -- Evaluate at a function on `G` which restricts to the coordinate of `𝔾ₐ`.
+    obtain ⟨h, hh⟩ := D.rootHom_surjective i (SymmetricAlgebra.ι R R 1)
+    refine ⟨g.ofConv h, ?_⟩
+    have := congrArg (fun x ↦ x.ofConv h) hg
+    simpa [rootPoints_ofAdd, hh, AlgHom.mapValue_apply] using this
+  · exact congrArg _ (congrArg _ ha)
 
 /-- **Opposite root groups.** If `1 + ab` is a unit `c`, then
 `x_i(a) x_{-i}(b) = x_{-i}(b / c) α_i^∨(c) x_i(a / c)`. -/
@@ -151,34 +185,16 @@ theorem rootPoints_mul_opposite (i : ι) (a b : A) (c : Aˣ) (hc : (c : A) = 1 +
       D.rootPoints (P.reflectionPerm i i) (.ofAdd (↑c⁻¹ * b)) * T.corootPoints P i c *
         D.rootPoints i (.ofAdd (↑c⁻¹ * a)) := by
   -- The field of `RootGroups` concerns algebras in the universe of `R`. Apply it to the universal
-  -- ring `R[X, Y][(1 + XY)⁻¹]` and specialize `(X, Y)` to `(a, b)`.
-  let s : MvPolynomial (Fin 2) R := 1 + .X 0 * .X 1
-  have he : MvPolynomial.aeval ![a, b] s = (c : A) := by simp [s, hc]
-  have hs : IsUnit (MvPolynomial.aeval ![a, b] s) := he ▸ c.isUnit
-  let φ : Localization.Away s →ₐ[R] A :=
-    IsLocalization.Away.liftAlgHom s (f := MvPolynomial.aeval ![a, b]) hs
-  have hφ (p : MvPolynomial (Fin 2) R) :
-      φ (algebraMap _ (Localization.Away s) p) = MvPolynomial.aeval ![a, b] p := by
-    simp only [φ, IsLocalization.Away.coe_liftAlgHom, IsLocalization.Away.lift_eq,
-      AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
-  let u : (Localization.Away s)ˣ := (IsLocalization.Away.algebraMap_isUnit s).unit
-  have hu : Units.map φ.toMonoidHom u = c := by
-    ext
-    simp only [Units.coe_map, u, IsUnit.unit_spec]
-    exact (hφ s).trans he
-  have hinv : φ ↑u⁻¹ = ↑c⁻¹ := by
-    rw [← hu]
-    exact (Units.coe_map_inv φ.toMonoidHom u).symm
-  have h := congrArg (AlgHom.mapValue φ) <|
-    D.mapDomain_mul_opposite i (Localization.Away s)
-      (algebraMap _ _ (.X 0 : MvPolynomial (Fin 2) R))
-      (algebraMap _ _ (.X 1 : MvPolynomial (Fin 2) R)) u (by simp [u, s])
-  have hx (j : ι) (z : Localization.Away s) :
-      AlgHom.mapValue φ ((D.rootHom j).hom.mapDomain (gaPointsMulEquiv.symm (.ofAdd z))) =
-        D.rootPoints j (.ofAdd (φ z)) := by
-    rw [← rootPoints_ofAdd, mapValue_rootPoints]
-  simpa only [map_mul, hx, mapValue_corootPoints, hφ, hu, hinv,
-    MvPolynomial.aeval_X, Matrix.cons_val_zero, Matrix.cons_val_one] using h
+  -- ring `R[U, V][(1 + UV)⁻¹]`.
+  have h : (D.rootHom i).hom.HasOppositeRootRelation (D.rootHom (P.reflectionPerm i i)).hom
+      (T.cocharacter P (P.coroot i)) (algebraMap R (Localization.Away
+        (1 + .C 1 * (.X 0 * .X 1) : MvPolynomial (Fin 2) R)) 1) := by
+    rw [map_one (algebraMap R _), BialgHom.hasOppositeRootRelation_one_iff]
+    intro u v p hp
+    simpa only [corootPoints_def] using D.mapDomain_mul_opposite i _ u v p hp
+  have key := h.of_localizationAway (Algebra.ofId R A)
+  rw [map_one, BialgHom.hasOppositeRootRelation_one_iff] at key
+  simpa only [rootPoints_ofAdd, corootPoints_def] using key a b c hc
 
 /-- **Opposite root groups, in the other order.** If `1 + ab` is a unit `c`, then
 `x_{-i}(b) x_i(a) = x_i(a / c) α_i^∨(c)⁻¹ x_{-i}(b / c)`. -/

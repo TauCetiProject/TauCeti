@@ -15,7 +15,7 @@ public import TauCeti.CategoryTheory.Exact.Stable.Triangulated
 The componentwise split exact category of cyclic cochain complexes is Frobenius, and its
 stable category is equivalent to Mathlib's homotopy category. The equivalence commutes with
 all integral shifts, retaining the signed cyclic shift on the homotopy category. Transporting
-Happel's triangulation along it makes the periodic homotopy category triangulated.
+the triangulation of the stable category along it makes the periodic homotopy category triangulated.
 
 Its distinguished triangles are precisely the triangles isomorphic to images of distinguished
 stable triangles. This description supplies the categorical structure for comparison with

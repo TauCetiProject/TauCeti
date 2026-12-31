@@ -52,6 +52,8 @@ coefficients `map f` acts on the constant coefficient.
 * `PowerSeries.map_symm_map` and `PowerSeries.map_map_symm` cancel inverse coefficient changes.
 * `PowerSeries.mapAlgHom_id`, `PowerSeries.mapAlgHom_comp`: the change of coefficients along
   algebra homomorphisms respects identities and composition.
+* `PowerSeries.map_map_algebraMap`: extending the coefficients to an `A`-algebra `S` and then
+  mapping along `S →ₐ[A] T` is extending them to `T`.
 * `PowerSeries.mk_mul_one_sub_X_eq`: if `b d + a (d + 1) = a d + c (d + 1)` for all integers `d`
   and `a`, `b` vanish at `d₀ - 1`, then the series of `a`, `b`, `c` from degree `d₀` satisfy
   `(1 - X) H_a = H_c - X H_b`.
@@ -88,6 +90,8 @@ coefficients `map f` acts on the constant coefficient.
   `PowerSeries.C_smul_C`: for an `A`-algebra `S`, the values of `algebraMap A⟦X⟧ S⟦X⟧` on the
   variable and on constants, the action of the variable of `A⟦X⟧` on `S⟦X⟧`, and the action of the
   constants of `A⟦X⟧` on those of `S⟦X⟧`.
+* `LinearMap.map_coeff_C_mul_map_algebraMap`: an `A`-linear map `φ` acts on the coefficients of
+  `x g`, for a constant `x` and a series `g` over `A`, by sending them to those of `φ(x) g`.
 * `PowerSeries.algHom_X`: homomorphisms of `A⟦X⟧`-algebras between power series rings fix `X`.
 * `Polynomial.coeff_coe_eq_zero_of_degree_lt`: a polynomial of degree less than `s`, viewed as a
   power series, has zero coefficients from `s` on.
@@ -307,6 +311,13 @@ theorem mapAlgHom_comp (g : S →ₐ[A] T) (f : R →ₐ[A] S) :
     simp only [mapAlgHom_apply, AlgHom.comp_apply, AlgHom.comp_toRingHom, map_comp,
       RingHom.comp_apply]
 
+/-- A series over `A` with coefficients extended to an `A`-algebra `S` and then mapped along an
+`A`-algebra homomorphism `S →ₐ[A] T` is the same series with coefficients extended to `T`. -/
+@[simp]
+theorem map_map_algebraMap (f : S →ₐ[A] T) (φ : A⟦X⟧) :
+    map (f : S →+* T) (map (algebraMap A S) φ) = map (algebraMap A T) φ := by
+  rw [← RingHom.comp_apply, ← map_comp, f.comp_algebraMap]
+
 end AlgHom
 
 end Map
@@ -522,6 +533,14 @@ theorem C_smul_C (a : A) (s : S) : (C a : A⟦X⟧) • (C s : S⟦X⟧) = C (a 
 @[simp]
 theorem algHom_X (f : S⟦X⟧ →ₐ[A⟦X⟧] T⟦X⟧) : f X = X := by
   simpa using f.commutes X
+
+/-- An `A`-linear map acts on the coefficients of `x g`, for a constant `x` and a power series `g`
+over `A`, through its value at `x`. -/
+theorem _root_.LinearMap.map_coeff_C_mul_map_algebraMap {A S T : Type*} [CommSemiring A]
+    [Semiring S] [Semiring T] [Algebra A S] [Algebra A T] (φ : S →ₗ[A] T) (x : S) (g : A⟦X⟧)
+    (n : ℕ) :
+    φ (coeff n (C x * map (algebraMap A S) g)) = coeff n (C (φ x) * map (algebraMap A T) g) := by
+  simp only [coeff_C_mul, coeff_map, LinearMap.map_mul_algebraMap]
 
 end AlgebraMap
 

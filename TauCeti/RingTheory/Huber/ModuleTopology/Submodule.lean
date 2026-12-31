@@ -12,7 +12,7 @@ import TauCeti.Topology.Algebra.Module.Submodule
 /-!
 # Closedness and canonical topology of finite submodules via separating functionals
 
-Over a complete Hausdorff Tate ring `A`, `TauCeti.Huber.isClosed_of_isNoetherian` shows that every
+Over a complete Tate ring `A`, `TauCeti.Huber.isClosed_of_isNoetherian` shows that every
 submodule of a complete Hausdorff first-countable Noetherian topological `A`-module `M` is closed.
 Infinite-dimensional function and sequence spaces such as `C₀(X, M)` or `ι → M` are not themselves
 Noetherian, nor need they be first-countable, yet they admit point-separating families of
@@ -70,7 +70,7 @@ namespace Submodule
 section SingleMap
 
 variable {A : Type*} [CommRing A] [UniformSpace A] [IsUniformAddGroup A] [CompleteSpace A]
-  [T0Space A] [IsTopologicalRing A] [IsTateRing A]
+  [IsTopologicalRing A] [IsTateRing A]
   {M : Type*} [AddCommGroup M] [UniformSpace M] [IsUniformAddGroup M] [CompleteSpace M]
   [FirstCountableTopology M] [T0Space M] [Module A M] [ContinuousSMul A M] [IsNoetherian A M]
   {V : Type*} [AddCommGroup V] [Module A V]
@@ -103,7 +103,7 @@ private theorem continuousLinearEquivRangeDomRestrict_coe [TopologicalSpace V]
     (continuousLinearEquivRangeDomRestrict P f hf p : M) = f p.val := (rfl)
 
 /-- A module-finite submodule injected by a continuous linear map into a complete Hausdorff
-first-countable Noetherian module over a complete Hausdorff Tate ring carries the canonical module
+first-countable Noetherian module over a complete Tate ring carries the canonical module
 topology. -/
 theorem isModuleTopology_of_apply_eq_zero [TopologicalSpace V] [ContinuousAdd V]
     [ContinuousSMul A V] (P : Submodule A V) [Module.Finite A P] (f : V →L[A] M)
@@ -115,7 +115,7 @@ theorem isModuleTopology_of_apply_eq_zero [TopologicalSpace V] [ContinuousAdd V]
     IsTateRing.isModuleTopology (A := A) (M := LinearMap.range g)
   exact IsModuleTopology.iso (continuousLinearEquivRangeDomRestrict P f hf).symm
 
-/-- A module-finite submodule of a Hausdorff topological module over a complete Hausdorff Tate ring
+/-- A module-finite submodule of a Hausdorff topological module over a complete Tate ring
 is closed whenever some continuous linear map into a complete Hausdorff first-countable Noetherian
 module is injective on it. -/
 theorem isClosed_of_apply_eq_zero [TopologicalSpace V] [ContinuousAdd V] [T2Space V]
@@ -142,7 +142,7 @@ theorem isClosed_of_apply_eq_zero [TopologicalSpace V] [ContinuousAdd V] [T2Spac
   · rintro ⟨w, hfw, hrw, rfl⟩
     exact hrw ▸ (e.symm ⟨f w, hfw⟩).property
 
-/-- A module-finite submodule of a uniform additive group module over a complete Hausdorff Tate
+/-- A module-finite submodule of a uniform additive group module over a complete Tate
 ring is complete whenever some continuous linear map into a complete Hausdorff first-countable
 Noetherian module is injective on it. Completeness of the ambient module is not needed. -/
 theorem completeSpace_of_apply_eq_zero [UniformSpace V] [IsUniformAddGroup V]
@@ -160,7 +160,7 @@ end SingleMap
 section Family
 
 variable {A : Type*} [CommRing A] [UniformSpace A] [IsUniformAddGroup A] [CompleteSpace A]
-  [T0Space A] [IsTopologicalRing A] [IsTateRing A]
+  [IsTopologicalRing A] [IsTateRing A]
   {M : Type*} [AddCommGroup M] [UniformSpace M] [IsUniformAddGroup M] [CompleteSpace M]
   [FirstCountableTopology M] [T0Space M] [Module A M] [ContinuousSMul A M] [IsNoetherian A M]
   {V : Type*} [AddCommGroup V] [Module A V]
@@ -179,7 +179,7 @@ theorem isModuleTopology_of_forall_apply_eq_zero [TopologicalSpace V] [Continuou
     fun p hp hpS ↦ congrArg Subtype.val <| hS ⟨p, hp⟩ fun i hi ↦ congrFun hpS ⟨i, hi⟩
 
 /-- **Closedness of finite submodules from separating functionals** (Buzzard, *Eigenvarieties*,
-Lemma 2.3): in a Hausdorff topological module over a complete Hausdorff Tate ring, any
+Lemma 2.3): in a Hausdorff topological module over a complete Tate ring, any
 module-finite submodule on which a family of continuous linear maps into a complete Hausdorff
 first-countable Noetherian module separates points is closed. -/
 theorem isClosed_of_forall_apply_eq_zero [TopologicalSpace V] [ContinuousAdd V] [T2Space V]
@@ -192,7 +192,7 @@ theorem isClosed_of_forall_apply_eq_zero [TopologicalSpace V] [ContinuousAdd V] 
     fun p hp hpS ↦ congrArg Subtype.val <| hS ⟨p, hp⟩ fun i hi ↦ congrFun hpS ⟨i, hi⟩
 
 /-- **Completeness of finite submodules from separating functionals**: in a uniform additive group
-module over a complete Hausdorff Tate ring, any module-finite submodule on which a family of
+module over a complete Tate ring, any module-finite submodule on which a family of
 continuous linear maps into a complete Hausdorff first-countable Noetherian module separates points
 is complete, without assuming completeness of the ambient module. -/
 theorem completeSpace_of_forall_apply_eq_zero [UniformSpace V] [IsUniformAddGroup V]

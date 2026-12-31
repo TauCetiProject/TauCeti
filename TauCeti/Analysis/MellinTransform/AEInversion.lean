@@ -10,7 +10,7 @@ public import Mathlib.Analysis.MellinInversion
 import TauCeti.Analysis.Fourier.L1Inversion
 import TauCeti.Analysis.MellinInversion
 import TauCeti.Analysis.MellinTransform.Basic
-import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.Analysis.MellinTransform.Fourier
 import TauCeti.MeasureTheory.Measure.Haar.MultHaar
 
 /-!
@@ -72,10 +72,10 @@ theorem MellinConvergent.mellinInv_mellin_ae_eq [CompleteSpace E] {f : ℝ → E
       (Real.exp_injective.comp neg_injective)
   rw [← TauCeti.ae_multHaar_eq_ae_volume_Ioi, ← TauCeti.map_volume_exp_neg, he.ae_map_iff]
   filter_upwards [hinv] with u hu
-  rw [mellinInv_eq_fourierInv c _ (Real.exp_pos _), Real.log_exp, neg_neg, hline, hu, hg_def]
+  rw [TauCeti.mellinInv_exp_neg_eq_fourierInv, hline, hu, hg_def]
   beta_reduce
-  -- The prefactor `(e^{-u})^{-c} = e^{cu}` cancels the weight `e^{-cu}`.
-  rw [← ofReal_neg, TauCeti.ofReal_exp_cpow_smul, smul_smul, ← Real.exp_add]
+  -- The prefactor `e^{cu}` cancels the weight `e^{-cu}`.
+  rw [smul_smul, ← Real.exp_add]
   simp
 
 /-- If a function vanishes on the positive ray off a closed set `S` and its Mellin transform

@@ -17,6 +17,7 @@ import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.MeasureTheory.Group.Integral
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.Normed.Module.Ball
 
@@ -56,6 +57,8 @@ partial logarithmic series, and bounds its distance to the logarithm by a harmon
   is integrable when `m + d < N`, for every additive Haar measure.
 * `TauCeti.integrable_add_norm_rpow_neg`, `TauCeti.integral_add_norm_rpow_neg`: integrability
   and rescaling of the shifted power `x ↦ (T + ‖x‖) ^ (-q)`, for every additive Haar measure.
+* `TauCeti.lintegral_max_one_eNorm_rpow_neg_ne_top`: the kernel `x ↦ max 1 ‖x‖ₑ ^ (-r)` has finite
+  Lebesgue integral for `d < r`, for every additive Haar measure.
 * `TauCeti.norm_integral_le_max_mul_rpow_sub_mul_integral`: on a space of dimension `d < q`, an
   integral whose integrand is bounded by `T ^ (-q)` where `c ‖x‖ ≤ T` and by `‖x‖ ^ (-q)`
   elsewhere is `O(T ^ (d - q))`.
@@ -152,6 +155,27 @@ theorem integral_add_norm_rpow_neg (μ : Measure V) [μ.IsAddHaarMeasure] (q : �
   rw [integral_const_mul,
     Measure.integral_comp_inv_smul_of_nonneg μ (fun x ↦ (1 + ‖x‖) ^ (-q)) hT.le, smul_eq_mul,
     ← mul_assoc, ← Real.rpow_natCast, ← Real.rpow_add hT, neg_add_eq_sub]
+
+open scoped ENNReal in
+/-- The kernel `x ↦ max 1 ‖x‖ₑ ^ (-r)` has finite Lebesgue integral on a finite-dimensional real
+normed space of dimension `d < r`, for every additive Haar measure. It is comparable to
+`x ↦ (1 + ‖x‖) ^ (-r)`, whose integral is finite by Mathlib's `finite_integral_one_add_norm`. -/
+theorem lintegral_max_one_eNorm_rpow_neg_ne_top (μ : Measure V) [μ.IsAddHaarMeasure] {r : ℝ}
+    (hr : (finrank ℝ V : ℝ) < r) : ∫⁻ x : V, max 1 ‖x‖ₑ ^ (-r) ∂μ ≠ ∞ := by
+  have hle (x : V) : max 1 ‖x‖ₑ ^ (-r) ≤ 2 ^ r * ENNReal.ofReal ((1 + ‖x‖) ^ (-r)) := by
+    have h : (1 + ‖x‖ₑ) / 2 ≤ max 1 ‖x‖ₑ := by
+      refine ENNReal.div_le_of_le_mul ?_
+      rw [mul_two]
+      exact add_le_add (le_max_left _ _) (le_max_right _ _)
+    refine (ENNReal.rpow_le_rpow_of_nonpos h
+      (neg_nonpos.2 ((Nat.cast_nonneg _).trans hr.le))).trans_eq ?_
+    rw [← ENNReal.ofReal_rpow_of_pos (by positivity), ENNReal.ofReal_add zero_le_one
+      (norm_nonneg x), ENNReal.ofReal_one, ofReal_norm, div_eq_mul_inv,
+      ENNReal.mul_rpow_of_ne_top (by finiteness) (by simp), ENNReal.inv_rpow, ENNReal.rpow_neg 2,
+      inv_inv, mul_comm]
+  refine ne_top_of_le_ne_top ?_ (lintegral_mono hle)
+  rw [lintegral_const_mul' _ _ (by finiteness)]
+  exact ENNReal.mul_ne_top (by finiteness) (finite_integral_one_add_norm (μ := μ) hr).ne
 
 /-- **Splitting an integral at `c ‖x‖ = T`.** Let `V` have dimension `d < q`, and let `T > 0`
 and `c > 0`. If `‖f x‖ ≤ C T ^ (-q)` where `c ‖x‖ ≤ T` and `‖f x‖ ≤ D ‖x‖ ^ (-q)` where

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Convex.Sequence.SlopeData.Compressed
-public import Mathlib.Order.Filter.EventuallyConst
+public import TauCeti.Analysis.Convex.Sequence.TerminalRay
 
 /-!
 # Normalized slope data with a terminal ray
@@ -112,6 +112,21 @@ theorem expand_truncate_length :
   simpa only [InfiniteSlopeData.truncate_slope, Fin.val_cast] using
     (d.expand_slope_of_lt i.isLt).symm
 
+/-- Once a truncation reaches the ray, deleting the ray slope from its compressed lengths
+recovers the finite prefix. The truncation length is measured from the anchor. -/
+theorem erase_compress_truncate_lengths {n : ℕ}
+    (hn : d.prefix.expand.length ≤ n) :
+    (d.expand.truncate n).compress.lengths.erase d.raySlope = d.prefix.lengths := by
+  induction n, hn using Nat.le_induction with
+  | base =>
+    rw [expand_truncate_length, FiniteCompressedSlopeData.compress_expand]
+    exact Finsupp.erase_of_notMem_support fun h => (d.lt_raySlope _ h).false
+  | succ n hn ih =>
+    rw [FiniteSlopeData.compress_lengths_eq_toFinsupp] at ih ⊢
+    simp only [InfiniteSlopeData.slopeMultiset_truncate_succ, d.expand_slope_of_le hn,
+      Multiset.toFinsupp_add, Multiset.toFinsupp_singleton, Finsupp.erase_add,
+      Finsupp.erase_single, add_zero, ih]
+
 /-- Normalized terminal-ray data is determined by its expanded unit slopes and anchor. -/
 theorem expand_injective : Function.Injective (expand : TerminalRaySlopeData Γ → _) := by
   intro d e h
@@ -204,6 +219,58 @@ theorem unitSlope_heights (d : TerminalRaySlopeData ℝ) (i : ℕ) :
     unitSlope d.heights (d.prefix.start + i) = d.expand.slope i := by
   rw [heights_def, ← expand_start, InfiniteSlopeData.unitSlope_heights]
 
+/-- The terminal ray of the real polygon starts exactly at the end of the prefix. -/
+theorem isTerminalRay_heights (r : TerminalRaySlopeData ℝ) :
+    IsTerminalRay r.heights (r.prefix.start + r.prefix.expand.length) r.raySlope := by
+  rw [isTerminalRay_iff]
+  constructor
+  · refine eqAffineFrom_iff_finite_and_unitSlope_eq.mpr ⟨fun n hn =>
+      r.heights_ne_top_iff.mpr (by omega), fun n hn => ?_⟩
+    obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le (show r.prefix.start ≤ n by omega)
+    rw [unitSlope_heights, expand_slope_of_le _ (by omega)]
+  · intro p hp
+    obtain ⟨hfin, hs⟩ := eqAffineFrom_iff_finite_and_unitSlope_eq.mp hp
+    obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le (r.heights_ne_top_iff.mp (hfin p le_rfl))
+    have hi := hs _ le_rfl
+    rw [unitSlope_heights] at hi
+    exact Nat.add_le_add_left (le_of_not_gt fun h =>
+      ((r.expand_slope_lt_raySlope_iff i).mpr h).ne hi) _
+
+variable (k : ℕ)
+
+/-- Translate the prefix and carry the terminal ray along with its endpoint. -/
+def translate : TerminalRaySlopeData Γ where
+  «prefix» := d.prefix.translate k
+  raySlope := d.raySlope
+  lt_raySlope := by simpa using d.lt_raySlope
+
+@[simp] theorem translate_prefix : (d.translate k).prefix = d.prefix.translate k := (rfl)
+
+@[simp] theorem translate_raySlope : (d.translate k).raySlope = d.raySlope := (rfl)
+
+/-- Translation preserves the entire expanded slope sequence, including the ray. -/
+@[simp] theorem expand_translate : (d.translate k).expand = d.expand.translate k := by
+  ext i
+  · simp
+  · simp
+  · rw [InfiniteSlopeData.translate_slope]
+    by_cases hi : i < d.prefix.expand.length
+    · rw [expand_slope_of_lt _ (by simpa using hi), expand_slope_of_lt _ hi]
+      have he : (d.translate k).prefix.expand = d.prefix.expand.translate k := by simp
+      -- Abstract the index bound so that rewriting also transports its dependent type.
+      generalize_proofs h
+      revert h
+      rw [he]
+      intro h
+      rw [FiniteSlopeData.translate_slope, Fin.cast_mk]
+    · rw [expand_slope_of_le _ (by simpa using le_of_not_gt hi),
+        expand_slope_of_le _ (le_of_not_gt hi), translate_raySlope]
+
+/-- Translation shifts both the finite prefix and the infinite ray. -/
+@[simp] theorem heights_translate [AddCommMonoid Γ] (n : ℕ) :
+    (d.translate k).heights n = if k ≤ n then d.heights (n - k) else ⊤ := by
+  rw [heights_def, expand_translate, InfiniteSlopeData.heights_translate, heights_def]
+
 end TerminalRaySlopeData
 
 namespace InfiniteSlopeData
@@ -285,6 +352,15 @@ theorem expand_toTerminalRay (hd : Filter.EventuallyConst d.slope Filter.atTop) 
     exact hs _
   · rw [TerminalRaySlopeData.expand_slope_of_le _ (by omega), toTerminalRay_raySlope]
     exact (d.slope_eq_of_stabilizationIndex_le hd (by omega)).symm
+
+/-- Translating the anchor commutes with terminal-ray normalization. -/
+@[simp]
+theorem toTerminalRay_translate (k : ℕ)
+    (hd : Filter.EventuallyConst (d.translate k).slope Filter.atTop) :
+    (d.translate k).toTerminalRay hd =
+      (d.toTerminalRay (by rwa [← funext (d.translate_slope k)])).translate k := by
+  apply TerminalRaySlopeData.expand_injective
+  rw [expand_toTerminalRay, TerminalRaySlopeData.expand_translate, expand_toTerminalRay]
 
 /-- An infinite unit-slope presentation has normalized finite-prefix-and-ray data
 exactly when its slope sequence is eventually constant. -/
