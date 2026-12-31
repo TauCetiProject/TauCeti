@@ -32,7 +32,10 @@ on the flags `GL_n(ℂ) / B`. This file proves:
 
 * `TauCeti.DiscreteSeries.openFlagOrbit ε o`: the set `G B` of matrices, with
   `TauCeti.DiscreteSeries.mem_openFlagOrbit_iff` and
-  `TauCeti.DiscreteSeries.coe_mul_mem_openFlagOrbit`.
+  `TauCeti.DiscreteSeries.coe_mul_mem_openFlagOrbit` and
+  `TauCeti.DiscreteSeries.coe_mem_openFlagOrbit`.
+* `TauCeti.DiscreteSeries.forall_mem_openFlagOrbit_iff`: a family lies in the orbit exactly
+  when it admits a componentwise factorization.
 * `TauCeti.DiscreteSeries.mul_mem_openFlagOrbit_cancel_left`,
   `TauCeti.DiscreteSeries.mul_mem_openFlagOrbit_cancel_right`: `G B` is invariant under left
   multiplication by `G` and right multiplication by `B`.
@@ -98,6 +101,26 @@ lies in `G B`. -/
 theorem coe_mul_mem_openFlagOrbit {g b : GL n ℂ} (hg : g ∈ Fock.unitaryGroup ε)
     (hb : b ∈ blockTriangularGroup ℂ o) : ((g * b : GL n ℂ) : Matrix n n ℂ) ∈ openFlagOrbit ε o :=
   ⟨g, hg, b, hb, rfl⟩
+
+/-- Every element of the unitary group lies in its open flag orbit. -/
+theorem coe_mem_openFlagOrbit {g : GL n ℂ} (hg : g ∈ Fock.unitaryGroup ε) :
+    (g : Matrix n n ℂ) ∈ openFlagOrbit ε o := by
+  simpa using coe_mul_mem_openFlagOrbit (b := 1) hg (one_mem (blockTriangularGroup ℂ o))
+
+/-- A family of matrices lies in the open flag orbit exactly when each matrix factors as a
+unitary matrix times an invertible block upper triangular matrix for the ranking `o`. -/
+theorem forall_mem_openFlagOrbit_iff {Φ : Type*} {z : Φ → Matrix n n ℂ} :
+    (∀ τ, z τ ∈ openFlagOrbit ε o) ↔
+      ∃ (g : Φ → Fock.unitaryGroup ε) (b : Φ → blockTriangularGroup ℂ o),
+        z = fun τ ↦ ((g τ : GL n ℂ) : Matrix n n ℂ) *
+          ((b τ : GL n ℂ) : Matrix n n ℂ) := by
+  constructor
+  · intro hz
+    choose g hg b hb heq using fun τ ↦ mem_openFlagOrbit_iff.mp (hz τ)
+    refine ⟨fun τ ↦ ⟨g τ, hg τ⟩, fun τ ↦ ⟨b τ, hb τ⟩, funext fun τ ↦ ?_⟩
+    simpa only [Units.val_mul] using heq τ
+  · rintro ⟨g, b, rfl⟩ τ
+    simpa only [Units.val_mul] using coe_mul_mem_openFlagOrbit (g τ).property (b τ).property
 
 /-- Left multiplication by an element of `U(diag ε)` preserves `G B` and its complement. -/
 theorem mul_mem_openFlagOrbit_cancel_left {g : GL n ℂ} (hg : g ∈ Fock.unitaryGroup ε)

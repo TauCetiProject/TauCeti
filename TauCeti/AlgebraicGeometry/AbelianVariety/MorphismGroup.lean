@@ -158,6 +158,13 @@ left: pre-composition by a homomorphism is multiplicative. -/
   apply toOverHom_injective
   simp only [Hom.toOverHom_comp, Hom.toOverHom_one, MonObj.comp_one]
 
+/-- A composite of homomorphisms is the identity element of its homomorphism group if and only if
+the composite of the underlying morphisms over `Spec K` is the identity element. -/
+lemma toOverHom_comp_toOverHom_eq_one_iff {A B C : AbelianVariety K} {f : A ⟶ B} {g : B ⟶ C} :
+    toOverHom f ≫ toOverHom g = 1 ↔ f ≫ g = 1 := by
+  rw [← Hom.toOverHom_comp, ← toOverHom_one]
+  exact ⟨fun h ↦ toOverHom_injective h, congrArg _⟩
+
 /-- Post-composition preserves pointwise inverses of homomorphisms. -/
 @[simp] lemma inv_comp {A B C : AbelianVariety K} (f : A ⟶ B) (h : B ⟶ C) :
     f⁻¹ ≫ h = (f ≫ h)⁻¹ := by

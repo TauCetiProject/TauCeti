@@ -22,12 +22,14 @@ measure. Dividing by `y` turns this into a bound by the distance `|x / y - α|`.
 Applied to a polynomial with integer coefficients at an integer point where `F` does not vanish,
 the left-hand side is at least `1`; this is Liouville's inequality.
 
-The file starts with two basic evaluations of the Mahler measure, of a power and of `X`, and
-with the lower bound of the logarithmic Mahler measure by the leading coefficient.
+The file starts with three basic evaluations of the Mahler measure, of a power, of a finite
+product and of `X`, and with the lower bound of the logarithmic Mahler measure by the leading
+coefficient.
 
 ## Main results
 
 * `Polynomial.mahlerMeasure_pow`: `M(p ^ n) = M(p) ^ n`.
+* `Polynomial.mahlerMeasure_finsetProd`: `M(∏ i ∈ s, f i) = ∏ i ∈ s, M(f i)`.
 * `Polynomial.mahlerMeasure_X`: `M(X) = 1`.
 * `Polynomial.log_norm_leadingCoeff_le_logMahlerMeasure`: `log ‖a‖ ≤ m(p)`, with `a` the leading
   coefficient of `p` and `m(p)` the logarithmic Mahler measure.
@@ -53,6 +55,13 @@ namespace Polynomial
 @[simp]
 theorem mahlerMeasure_pow (p : ℂ[X]) (n : ℕ) : (p ^ n).mahlerMeasure = p.mahlerMeasure ^ n := by
   simpa using prod_mahlerMeasure_eq_mahlerMeasure_prod (Multiset.replicate n p)
+
+/-- The Mahler measure of a finite product is the product of the Mahler measures. -/
+@[simp]
+theorem mahlerMeasure_finsetProd {ι : Type*} (s : Finset ι) (f : ι → ℂ[X]) :
+    (∏ i ∈ s, f i).mahlerMeasure = ∏ i ∈ s, (f i).mahlerMeasure := by
+  simpa only [Finset.prod, Multiset.map_map, Function.comp_def] using
+    prod_mahlerMeasure_eq_mahlerMeasure_prod (s.val.map f)
 
 /-- The Mahler measure of `X` is `1`. -/
 @[simp]

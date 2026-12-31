@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Regularity.Hessian.VanishingMeanOscillation.Basic
 public import TauCeti.Analysis.Sobolev.W1p.Zero
 import TauCeti.Analysis.PDE.Regularity.Hessian.ZeroOrderShift.Agmon
-import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm.Basic
 import TauCeti.Analysis.Sobolev.Wkp.Interpolation
 import TauCeti.Analysis.PDE.Regularity.Hessian.HalfSpace.VanishingMeanOscillation
 import TauCeti.Analysis.Sobolev.Trace.OddReflection
@@ -16,10 +16,10 @@ import TauCeti.Analysis.Sobolev.Trace.OddReflection
 /-!
 # The `W^{2,p}` estimate with a zero-order shift, for VMO coefficients
 
-Let `a` be a coefficient matrix on `ℝ^{n+1}`, uniformly elliptic with constants `0 < λ ≤ Λ`,
-neither symmetric nor continuous in general, whose operators `a(x)` have vanishing mean
-oscillation. This file proves the `W^{2,p}` estimate with a zero-order shift, on the whole space
-and on a half-space.
+Let `a` be a coefficient matrix on `ℝ^{n+1}`, neither symmetric nor continuous in general, whose
+operators `a(x)` have vanishing mean oscillation, and which is uniformly elliptic with constants
+`0 < λ ≤ Λ` at almost every point of the set where the equation holds. This file proves the
+`W^{2,p}` estimate with a zero-order shift, on the whole space and on a half-space.
 
 * **The whole space.** For `1 < p < ∞` there is `λ₀ > 0` such that for every `μ ≥ λ₀` every
   `u ∈ W^{2,p}(ℝ^{n+1})` satisfies
@@ -36,16 +36,15 @@ and on a half-space.
   is the a priori estimate of Krylov's whole-space theorem.
 * **A half-space.** For `1 < p < ∞` the same estimate holds, with norms on `H`, for every
   `u ∈ W^{2,p}(H)` vanishing on the boundary of a half-space `H = {x | c₀ < ⟪x, ν⟫}`, with `λ₀`
-  independent of `H`
+  independent of `H`; only the ellipticity of `a` at almost every point of `H` is used
 (`exists_mul_norm_add_sqrt_mul_norm_add_norm_le_of_sum_mul_inner_sub_mul_eq_of_memVMO_of_inner_lt`),
   and the shifted operator is injective there
-  (`TauCeti.PDE.exists_forall_eq_zero_of_sum_mul_inner_sub_mul_eq_zero_of_memVMO_of_inner_lt`).
-  The estimate without the shift is
-  `TauCeti.PDE.exists_norm_iteratedGradient_le_of_memVMO_of_inner_lt`, whose range `1 < p` this
-  inherits. Odd reflection reduces the half-space case to the whole space for the Laplacian, but
-  for variable coefficients it changes the sign of the mixed entries `a₁ⱼ` below the hyperplane,
-  so the reflected coefficient need not have vanishing mean oscillation. So the argument is
-  repeated on the half-space.
+  (`TauCeti.PDE.exists_forall_eq_zero_of_sum_mul_inner_sub_mul_eq_zero_of_memVMO_of_inner_lt`). The
+  estimate without the shift is `TauCeti.PDE.exists_norm_iteratedGradient_le_of_memVMO_of_inner_lt`,
+  whose range `1 < p` this inherits. Odd reflection reduces the half-space case to the whole space
+  for the Laplacian, but for variable coefficients it changes the sign of the mixed entries `a₁ⱼ`
+  below the hyperplane, so the reflected coefficient need not have vanishing mean oscillation. So
+  the argument is repeated on the half-space.
 
 The threshold `λ₀` depends on `a` only through `λ`, `Λ` and its VMO modulus `η_a`: there are `K`
 and `δ > 0`, depending only on `n`, `p`, `λ` and `Λ`, such that `λ₀ = K r₀⁻²` serves for every
@@ -161,11 +160,11 @@ private theorem eq_zero_of_mul_norm_add_sqrt_mul_norm_add_norm_le_zero
   exact Wkp.ext 2 (by rw [norm_eq_zero.1 hv, ← Wkp.valueL_apply, map_zero])
 
 /-- **Krylov's whole-space `W^{2,p}` estimate with a zero-order shift, explicit in the VMO
-modulus.** Let `1 < p < ∞` and `0 < λ ≤ Λ`. There are constants `C`, `K > 0` and `δ > 0`,
-depending only on `n`, `p`, `λ` and `Λ`, with the following property. Let `a` be a coefficient
-matrix on `ℝ^{n+1}`, neither symmetric nor continuous in general, whose operators `a(x)` are
-locally integrable and uniformly elliptic with constants `λ, Λ`, and let `r₀ > 0` be a radius at
-which the VMO modulus satisfies `η_a(16 r₀) ≤ δ`. Then for every `μ ≥ K r₀⁻²`, every
+modulus.** Let `1 < p < ∞` and `0 < λ ≤ Λ`. There are constants `C`, `K > 0` and `δ > 0`, depending
+only on `n`, `p`, `λ` and `Λ`, with the following property. Let `a` be a coefficient matrix on
+`ℝ^{n+1}`, neither symmetric nor continuous in general, whose operators `a(x)` are locally
+integrable and uniformly elliptic with constants `λ, Λ` almost everywhere, and let `r₀ > 0` be a
+radius at which the VMO modulus satisfies `η_a(16 r₀) ≤ δ`. Then for every `μ ≥ K r₀⁻²`, every
 `u ∈ W^{2,p}(ℝ^{n+1})` with `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu - μ u = f ∈ Lᵖ` almost everywhere satisfies
 
 `μ ‖u‖_{Lᵖ} + √μ ‖∇u‖_{Lᵖ} + ‖D²u‖_{Lᵖ} ≤ C ‖f‖_{Lᵖ}`.
@@ -177,7 +176,7 @@ theorem
     ∃ C : ℝ≥0, ∃ K δ : ℝ, 0 < K ∧ 0 < δ ∧
       ∀ {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {r₀ : ℝ},
         LocallyIntegrable (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a x)) volume →
-        UniformlyEllipticOn univ a lam Lam → 0 < r₀ →
+        (∀ᵐ x, UniformlyEllipticOn {x} a lam Lam) → 0 < r₀ →
         vmoModulus (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a x)) volume (16 * r₀) ≤
           ENNReal.ofReal δ →
       ∀ μ : ℝ, K * (r₀ ^ 2)⁻¹ ≤ μ →
@@ -213,12 +212,12 @@ theorem
   ring
 
 /-- **Krylov's whole-space `W^{2,p}` estimate with a zero-order shift and lower-order terms,
-explicit in the VMO modulus.** Let `1 < p < ∞` and `0 < λ ≤ Λ`. There are constants `C` and
-`δ > 0`, depending only on `n`, `p`, `λ` and `Λ`, and for all bounds `B, G ≥ 0` a constant
-`K > 0`, depending moreover on `B` and `G`, with the following property. Let `a` be a coefficient
-matrix on `ℝ^{n+1}`, neither symmetric nor continuous in general, whose operators `a(x)` are
-locally integrable and uniformly elliptic with constants `λ, Λ`, let `r₀ > 0` be a radius at which
-the VMO modulus satisfies `η_a(16 r₀) ≤ δ`, and let `b`, `c` be measurable with `r₀ ‖b‖ ≤ B` and
+explicit in the VMO modulus.** Let `1 < p < ∞` and `0 < λ ≤ Λ`. There are constants `C` and `δ > 0`,
+depending only on `n`, `p`, `λ` and `Λ`, and for all bounds `B, G ≥ 0` a constant `K > 0`, depending
+moreover on `B` and `G`, with the following property. Let `a` be a coefficient matrix on `ℝ^{n+1}`,
+neither symmetric nor continuous in general, whose operators `a(x)` are locally integrable and
+uniformly elliptic with constants `λ, Λ` almost everywhere, let `r₀ > 0` be a radius at which the
+VMO modulus satisfies `η_a(16 r₀) ≤ δ`, and let `b`, `c` be measurable with `r₀ ‖b‖ ≤ B` and
 `r₀² |c| ≤ G` almost everywhere. Then for every `μ ≥ K r₀⁻²`, every `u ∈ W^{2,p}(ℝ^{n+1})` with
 `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu + ⟪b, ∇u⟫ + c u - μ u = f ∈ Lᵖ` almost everywhere satisfies
 
@@ -239,7 +238,7 @@ theorem
         {b : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
         {c : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} {r₀ : ℝ},
         LocallyIntegrable (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a x)) volume →
-        UniformlyEllipticOn univ a lam Lam → 0 < r₀ →
+        (∀ᵐ x, UniformlyEllipticOn {x} a lam Lam) → 0 < r₀ →
         vmoModulus (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a x)) volume (16 * r₀) ≤
           ENNReal.ofReal δ →
         AEStronglyMeasurable b volume → (∀ᵐ x, r₀ * ‖b x‖ ≤ B) →
@@ -300,11 +299,11 @@ theorem
   push_cast
   linarith
 
-/-- **Krylov's whole-space `W^{2,p}` estimate with a zero-order shift, for coefficients of
-vanishing mean oscillation.** Let `1 < p < ∞` and `0 < λ ≤ Λ`. There is a constant `C`, depending
-only on `n`, `p`, `λ` and `Λ`, with the following property. Let `a` be a coefficient matrix on
-`ℝ^{n+1}`, uniformly elliptic with constants `λ, Λ`, whose operators `a(x)` have vanishing mean
-oscillation. Then there is `λ₀ > 0` such that for every `μ ≥ λ₀`, every `u ∈ W^{2,p}(ℝ^{n+1})`
+/-- **Krylov's whole-space `W^{2,p}` estimate with a zero-order shift, for coefficients of vanishing
+mean oscillation.** Let `1 < p < ∞` and `0 < λ ≤ Λ`. There is a constant `C`, depending only on `n`,
+`p`, `λ` and `Λ`, with the following property. Let `a` be a coefficient matrix on `ℝ^{n+1}`,
+uniformly elliptic with constants `λ, Λ` almost everywhere, whose operators `a(x)` have vanishing
+mean oscillation. Then there is `λ₀ > 0` such that for every `μ ≥ λ₀`, every `u ∈ W^{2,p}(ℝ^{n+1})`
 with `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu - μ u = f ∈ Lᵖ` almost everywhere satisfies
 
 `μ ‖u‖_{Lᵖ} + √μ ‖∇u‖_{Lᵖ} + ‖D²u‖_{Lᵖ} ≤ C ‖f‖_{Lᵖ}`.
@@ -318,7 +317,7 @@ theorem exists_mul_norm_add_sqrt_mul_norm_add_norm_le_of_sum_mul_inner_sub_mul_e
     (hp : 1 < p) (hp_top : p ≠ ⊤) (lam Lam : ℝ) :
     ∃ C : ℝ≥0, ∀ {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ},
       MemVMO (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a x)) volume →
-      UniformlyEllipticOn univ a lam Lam →
+      (∀ᵐ x, UniformlyEllipticOn {x} a lam Lam) →
       ∃ lam₀ : ℝ, 0 < lam₀ ∧ ∀ μ : ℝ, lam₀ ≤ μ →
       ∀ (u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ p 2)
         (f : Lp ℝ p ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
@@ -335,14 +334,15 @@ theorem exists_mul_norm_add_sqrt_mul_norm_add_norm_le_of_sum_mul_inner_sub_mul_e
     (by norm_num : (0 : ℝ) < 16)
   exact ⟨K * (r₀ ^ 2)⁻¹, by positivity, hC hvmo.memBMO.locallyIntegrable hell hr₀ hη⟩
 
-/-- **Uniqueness for the shifted equation.** For `1 < p < ∞` and a uniformly elliptic coefficient
-field `a` of vanishing mean oscillation on `ℝ^{n+1}`, there is `λ₀ > 0` such that for `μ ≥ λ₀` the
-only `u ∈ W^{2,p}(ℝ^{n+1})` with `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu - μ u = 0` almost everywhere is `u = 0`. -/
+/-- **Uniqueness for the shifted equation.** For `1 < p < ∞` and a coefficient field `a` of
+vanishing mean oscillation on `ℝ^{n+1}`, uniformly elliptic almost everywhere, there is `λ₀ > 0`
+such that for `μ ≥ λ₀` the only `u ∈ W^{2,p}(ℝ^{n+1})` with `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu - μ u = 0` almost
+everywhere is `u = 0`. -/
 theorem exists_forall_eq_zero_of_sum_mul_inner_sub_mul_eq_zero_of_memVMO (hp : 1 < p)
     (hp_top : p ≠ ⊤) {lam Lam : ℝ}
     {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
     (hvmo : MemVMO (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a x)) volume)
-    (hell : UniformlyEllipticOn univ a lam Lam) :
+    (hell : ∀ᵐ x, UniformlyEllipticOn {x} a lam Lam) :
     ∃ lam₀ : ℝ, 0 < lam₀ ∧ ∀ μ : ℝ, lam₀ ≤ μ →
       ∀ u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ p 2,
         (∀ᵐ x, ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1),
@@ -359,15 +359,14 @@ theorem exists_forall_eq_zero_of_sum_mul_inner_sub_mul_eq_zero_of_memVMO (hp : 1
   rw [norm_zero, mul_zero] at h
   exact eq_zero_of_mul_norm_add_sqrt_mul_norm_add_norm_le_zero (hlam₀.trans_le hμ) h
 
-/-- **The `W^{2,p}` estimate on a half-space with a zero-order shift, explicit in the VMO
-modulus.** Let `1 < p < ∞` and `0 < λ ≤ Λ`. There are constants `C`, `K > 0` and `δ > 0`,
-depending only on `n`, `p`, `λ` and `Λ`, with the following property. Let `a` be a coefficient
-matrix on `ℝ^{n+1}` whose operators `a(x)` are locally integrable and uniformly elliptic with
-constants `λ, Λ`, and let `r₀ > 0` be a radius at which the VMO modulus satisfies
-`η_a(16 r₀) ≤ δ`. Then for every `μ ≥ K r₀⁻²`, every half-space `H = {x | c₀ < ⟪x, ν⟫}` with
-`ν ≠ 0`, and every `u ∈ W^{2,p}(H)` vanishing on the boundary hyperplane, in the sense that its
-first-order part lies in `W^{1,p}_0(H)`, with `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu - μ u = f ∈ Lᵖ(H)` almost everywhere
-on `H`,
+/-- **The `W^{2,p}` estimate on a half-space with a zero-order shift, explicit in the VMO modulus.**
+Let `1 < p < ∞` and `0 < λ ≤ Λ`. There are constants `C`, `K > 0` and `δ > 0`, depending only on
+`n`, `p`, `λ` and `Λ`, with the following property. Let `a` be a coefficient matrix on `ℝ^{n+1}`
+whose operators `a(x)` are locally integrable, and let `r₀ > 0` be a radius at which the VMO modulus
+satisfies `η_a(16 r₀) ≤ δ`. Then for every `μ ≥ K r₀⁻²`, every half-space `H = {x | c₀ < ⟪x, ν⟫}`
+with `ν ≠ 0` at almost every point of which `a` is uniformly elliptic with constants `λ, Λ`, and
+every `u ∈ W^{2,p}(H)` vanishing on the boundary hyperplane, in the sense that its first-order part
+lies in `W^{1,p}_0(H)`, with `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu - μ u = f ∈ Lᵖ(H)` almost everywhere on `H`,
 
 `μ ‖u‖_{Lᵖ(H)} + √μ ‖∇u‖_{Lᵖ(H)} + ‖D²u‖_{Lᵖ(H)} ≤ C ‖f‖_{Lᵖ(H)}`.
 
@@ -378,13 +377,15 @@ theorem exists_mul_norm_add_sqrt_mul_norm_add_norm_le_of_vmoModulus_le_of_inner_
     ∃ C : ℝ≥0, ∃ K δ : ℝ, 0 < K ∧ 0 < δ ∧
       ∀ {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {r₀ : ℝ},
         LocallyIntegrable (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a x)) volume →
-        UniformlyEllipticOn univ a lam Lam → 0 < r₀ →
+        0 < r₀ →
         vmoModulus (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a x)) volume (16 * r₀) ≤
           ENNReal.ofReal δ →
       ∀ μ : ℝ, K * (r₀ ^ 2)⁻¹ ≤ μ →
       ∀ {H : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin (n + 1)))}
         {ν : EuclideanSpace ℝ (Fin (n + 1))} {c₀ : ℝ}, ν ≠ 0 →
       (∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) →
+      (∀ᵐ x ∂volume.restrict (H : Set (EuclideanSpace ℝ (Fin (n + 1)))),
+        UniformlyEllipticOn {x} a lam Lam) →
       ∀ u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) H p 2,
         Wkp.firstOrder 1 u ∈ w1p0Submodule volume H p →
       ∀ f : Lp ℝ p ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict H),
@@ -399,7 +400,7 @@ theorem exists_mul_norm_add_sqrt_mul_norm_add_norm_le_of_vmoModulus_le_of_inner_
     exists_norm_iteratedGradient_le_of_vmoModulus_le_of_inner_lt (n := n) hp hp_top lam Lam
   refine ⟨4 * C₁ + 2 * C₂ * (1 + 8 * C₁) + 16 * ((n + 1 : ℕ) : ℝ≥0) ^ 2 * C₁, max K 1,
     min δ₁ δ₂, lt_max_of_lt_right one_pos, lt_min hδ₁ hδ₂,
-    fun {a r₀} hloc hell hr₀ hη μ hμ H ν c₀ hν hH u hu f heq => ?_⟩
+    fun {a r₀} hloc hr₀ hη μ hμ H ν c₀ hν hH hell u hu f heq => ?_⟩
   obtain ⟨hμK, hμ1, hμ0⟩ := mul_inv_sq_le_of_max_one_mul_inv_sq_le hr₀ hμ
   have heq' : ∀ᵐ x ∂volume.restrict (H : Set (EuclideanSpace ℝ (Fin (n + 1)))),
       ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1),
@@ -412,19 +413,19 @@ theorem exists_mul_norm_add_sqrt_mul_norm_add_norm_le_of_vmoModulus_le_of_inner_
     (inv_pos.2 (Real.sqrt_pos.2 hμ0))
   rw [finrank_euclideanSpace_fin] at hG
   refine (mul_norm_add_sqrt_mul_add_le hμ0 hμ1 (by positivity)
-    (hC₁ hloc hell hr₀ (hη.trans (ENNReal.ofReal_le_ofReal (min_le_left _ _))) μ hμK hν hH
+    (hC₁ hloc hr₀ (hη.trans (ENNReal.ofReal_le_ofReal (min_le_left _ _))) μ hμK hν hH hell
       u hu f heq)
-    (hC₂ hloc hell hr₀ (hη.trans (ENNReal.ofReal_le_ofReal (min_le_right _ _))) hν hH u hu _
+    (hC₂ hloc hr₀ (hη.trans (ENNReal.ofReal_le_ofReal (min_le_right _ _))) hν hH hell u hu _
       heq') hG).trans_eq ?_
   push_cast
   ring
 
-/-- **The `W^{2,p}` estimate on a half-space with a zero-order shift, for coefficients of
-vanishing mean oscillation.** Let `1 < p < ∞` and `0 < λ ≤ Λ`. There is a constant `C`, depending
-only on `n`, `p`, `λ` and `Λ`, with the following property. Let `a` be a coefficient matrix on
-`ℝ^{n+1}`, uniformly elliptic with constants `λ, Λ`, whose operators `a(x)` have vanishing mean
-oscillation. Then there is `λ₀ > 0` such that for every `μ ≥ λ₀`, every half-space
-`H = {x | c₀ < ⟪x, ν⟫}` with `ν ≠ 0`, and every `u ∈ W^{2,p}(H)` vanishing on the boundary
+/-- **The `W^{2,p}` estimate on a half-space with a zero-order shift, for coefficients of vanishing
+mean oscillation.** Let `1 < p < ∞` and `0 < λ ≤ Λ`. There is a constant `C`, depending only on `n`,
+`p`, `λ` and `Λ`, with the following property. Let `a` be a coefficient matrix on `ℝ^{n+1}` whose
+operators `a(x)` have vanishing mean oscillation. Then there is `λ₀ > 0` such that for every
+`μ ≥ λ₀`, every half-space `H = {x | c₀ < ⟪x, ν⟫}` with `ν ≠ 0` at almost every point of which `a`
+is uniformly elliptic with constants `λ, Λ`, and every `u ∈ W^{2,p}(H)` vanishing on the boundary
 hyperplane, in the sense that its first-order part lies in `W^{1,p}_0(H)`, with
 `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu - μ u = f ∈ Lᵖ(H)` almost everywhere on `H`,
 
@@ -440,11 +441,12 @@ theorem
     (hp : 1 < p) (hp_top : p ≠ ⊤) (lam Lam : ℝ) :
     ∃ C : ℝ≥0, ∀ {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ},
       MemVMO (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a x)) volume →
-      UniformlyEllipticOn univ a lam Lam →
       ∃ lam₀ : ℝ, 0 < lam₀ ∧ ∀ μ : ℝ, lam₀ ≤ μ →
       ∀ {H : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin (n + 1)))}
         {ν : EuclideanSpace ℝ (Fin (n + 1))} {c₀ : ℝ}, ν ≠ 0 →
       (∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) →
+      (∀ᵐ x ∂volume.restrict (H : Set (EuclideanSpace ℝ (Fin (n + 1)))),
+        UniformlyEllipticOn {x} a lam Lam) →
       ∀ u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) H p 2,
         Wkp.firstOrder 1 u ∈ w1p0Submodule volume H p →
       ∀ f : Lp ℝ p ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict H),
@@ -456,25 +458,26 @@ theorem
   obtain ⟨C, K, δ, hK, hδ, hC⟩ :=
     exists_mul_norm_add_sqrt_mul_norm_add_norm_le_of_vmoModulus_le_of_inner_lt (n := n) hp hp_top
       lam Lam
-  refine ⟨C, fun {a} hvmo hell => ?_⟩
+  refine ⟨C, fun {a} hvmo => ?_⟩
   obtain ⟨r₀, hr₀, hη⟩ := hvmo.exists_vmoModulus_mul_le (ENNReal.ofReal_pos.2 hδ)
     (by norm_num : (0 : ℝ) < 16)
-  exact ⟨K * (r₀ ^ 2)⁻¹, by positivity, hC hvmo.memBMO.locallyIntegrable hell hr₀ hη⟩
+  exact ⟨K * (r₀ ^ 2)⁻¹, by positivity, hC hvmo.memBMO.locallyIntegrable hr₀ hη⟩
 
-/-- **Uniqueness for the shifted equation on a half-space.** For `1 < p < ∞` and a uniformly
-elliptic coefficient field `a` of vanishing mean oscillation on `ℝ^{n+1}`, there is `λ₀ > 0` such
-that for `μ ≥ λ₀` and every half-space `H = {x | c₀ < ⟪x, ν⟫}`, `ν ≠ 0`, the only
-`u ∈ W^{2,p}(H)` vanishing on `∂H` with `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu - μ u = 0` almost everywhere on `H` is
-`u = 0`. -/
+/-- **Uniqueness for the shifted equation on a half-space.** For `1 < p < ∞`, constants `λ, Λ` and a
+coefficient field `a` of vanishing mean oscillation on `ℝ^{n+1}`, there is `λ₀ > 0` such that for
+`μ ≥ λ₀` and every half-space `H = {x | c₀ < ⟪x, ν⟫}`, `ν ≠ 0`, at almost every point of which `a`
+is uniformly elliptic with constants `λ, Λ`, the only `u ∈ W^{2,p}(H)` vanishing on `∂H` with
+`∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu - μ u = 0` almost everywhere on `H` is `u = 0`. -/
 theorem exists_forall_eq_zero_of_sum_mul_inner_sub_mul_eq_zero_of_memVMO_of_inner_lt (hp : 1 < p)
-    (hp_top : p ≠ ⊤) {lam Lam : ℝ}
+    (hp_top : p ≠ ⊤) (lam Lam : ℝ)
     {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
-    (hvmo : MemVMO (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a x)) volume)
-    (hell : UniformlyEllipticOn univ a lam Lam) :
+    (hvmo : MemVMO (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a x)) volume) :
     ∃ lam₀ : ℝ, 0 < lam₀ ∧ ∀ μ : ℝ, lam₀ ≤ μ →
       ∀ {H : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin (n + 1)))}
         {ν : EuclideanSpace ℝ (Fin (n + 1))} {c₀ : ℝ}, ν ≠ 0 →
       (∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) →
+      (∀ᵐ x ∂volume.restrict (H : Set (EuclideanSpace ℝ (Fin (n + 1)))),
+        UniformlyEllipticOn {x} a lam Lam) →
       ∀ u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) H p 2,
         Wkp.firstOrder 1 u ∈ w1p0Submodule volume H p →
         (∀ᵐ x ∂volume.restrict (H : Set (EuclideanSpace ℝ (Fin (n + 1)))),
@@ -483,9 +486,9 @@ theorem exists_forall_eq_zero_of_sum_mul_inner_sub_mul_eq_zero_of_memVMO_of_inne
   obtain ⟨C, hC⟩ :=
     exists_mul_norm_add_sqrt_mul_norm_add_norm_le_of_sum_mul_inner_sub_mul_eq_of_memVMO_of_inner_lt
       (n := n) hp hp_top lam Lam
-  obtain ⟨lam₀, hlam₀, hest⟩ := hC hvmo hell
-  refine ⟨lam₀, hlam₀, fun μ hμ H ν c₀ hν hH u hu hu0 => ?_⟩
-  have h := hest μ hμ hν hH u hu 0 (by
+  obtain ⟨lam₀, hlam₀, hest⟩ := hC hvmo
+  refine ⟨lam₀, hlam₀, fun μ hμ H ν c₀ hν hH hell u hu hu0 => ?_⟩
+  have h := hest μ hμ hν hH hell u hu 0 (by
     filter_upwards [hu0, Lp.coeFn_zero ℝ p (volume.restrict (H : Set (EuclideanSpace ℝ
       (Fin (n + 1)))))] with x hx h0
     rw [hx, h0, Pi.zero_apply])

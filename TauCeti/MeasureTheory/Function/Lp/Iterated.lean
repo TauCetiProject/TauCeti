@@ -12,6 +12,7 @@ import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Function.LpSeminorm.SquaredNorm
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 
@@ -49,6 +50,9 @@ Only the second measure needs to be s-finite.
   bound on the mixed seminorms `Lᵖ(Lᵖ(μ))` of the weighted norms `t ↦ w t ‖v i t‖`.
 * `MeasureTheory.MemLp.ae_memLp_prod_right` — for `f ∈ Lᵖ(μ ⊗ ν)`, almost every section is in
   `Lᵖ(ν)`.
+* `MeasureTheory.AEStronglyMeasurable.memLp_two_prod_of_ae_lintegral_le` — for finite `μ`, an
+  a.e. strongly measurable function on `μ ⊗ ν` whose sections have second moments bounded by one
+  finite constant for `μ`-almost every `x` is in `L²(μ ⊗ ν)`.
 * `MeasureTheory.AEStronglyMeasurable.ae_memLp_top_of_ae_bound` — sections of an a.e. strongly
   measurable function on `μ ⊗ ν` that are bounded `ν`-almost everywhere lie in `L∞(ν)`.
 -/
@@ -393,6 +397,16 @@ theorem MeasureTheory.MemLp.ae_memLp_prod_right [SFinite ν] {f : α × β → �
     exact (memLp_iff_eLpNorm_of_ne_zero hp0).1 hf
   filter_upwards [TauCeti.ae_lt_top_of_eLpNorm_ne_top hp0 h.ne] with x hx
   exact (memLp_iff_eLpNorm_of_ne_zero hp0).2 hx
+
+/-- Let `μ` be a finite measure. An almost everywhere strongly measurable function on `μ ⊗ ν` whose
+sections `y ↦ f (x, y)` have second moments bounded by a common finite constant, for `μ`-almost
+every `x`, is square integrable on `μ ⊗ ν`. -/
+theorem MeasureTheory.AEStronglyMeasurable.memLp_two_prod_of_ae_lintegral_le [IsFiniteMeasure μ]
+    {E : Type*} [TopologicalSpace E] [ENorm E] {f : α × β → E}
+    (hf : AEStronglyMeasurable f (μ.prod ν)) {C : ℝ≥0∞} (hC : C ≠ ∞)
+    (h : ∀ᵐ x ∂μ, ∫⁻ y, ‖f (x, y)‖ₑ ^ 2 ∂ν ≤ C) : MemLp f 2 (μ.prod ν) :=
+  hf.memLp_two_iff_lintegral_enorm_sq_lt_top.2 <|
+    ((lintegral_prod_le _).trans (lintegral_mono_ae h)).trans_lt (lintegral_const_lt_top hC)
 
 /-- If `f` is a.e. strongly measurable on `μ ⊗ ν` and, for `μ`-almost every `x`, the section
 `f x` is bounded by `B` `ν`-almost everywhere, then almost every section lies in `L∞(ν)`. -/

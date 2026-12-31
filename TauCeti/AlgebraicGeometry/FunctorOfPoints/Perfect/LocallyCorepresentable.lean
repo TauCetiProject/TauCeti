@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.LocallyRepresentable.Basic
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.Points
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.Site
 import TauCeti.Algebra.Category.CommAlgCat.BaseChange
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.LocallyRepresentable.Subfunctor
@@ -37,8 +38,13 @@ perfections of the base changes to `R` of the affine charts of the scheme.
 
 ## Main results
 
-* `TauCeti.FunctorOfPoints.Perfect.IsOpenChart.sieve_mem_perfectZariskiTopology`: charts which
-  contain every point over a perfect field cover `F` Zariski-locally.
+* `TauCeti.FunctorOfPoints.Perfect.IsOpenChart.sieve_mem_perfectZariskiTopology`: a point whose
+  images over perfect fields lie in open charts lies in these charts Zariski-locally. In particular
+  charts which contain every point over a perfect field cover `F` Zariski-locally.
+* `TauCeti.FunctorOfPoints.Perfect.IsOpenChart.hom_ext`: maps from `F` to a Zariski separated
+  presheaf are determined on such a family of charts.
+* `TauCeti.FunctorOfPoints.Perfect.IsOpenChart.isFieldwiseEmbedding`: open charts are fieldwise
+  embeddings.
 * `TauCeti.FunctorOfPoints.Perfect.isLocallyCorepresentable_of_isCorepresentable`: corepresentable
   functors are locally corepresentable.
 * `TauCeti.FunctorOfPoints.IsLocallyRepresentable.isLocallyCorepresentable_perfect`: schemes
@@ -76,6 +82,17 @@ structure IsOpenChart {E : PerfectFpAlgCat.{u} p R} (x : F.obj E) : Prop where
   exists_ideal {A : PerfectFpAlgCat.{u} p R} (y : F.obj A) : ∃ I : Ideal A.obj,
     ∀ {B : PerfectFpAlgCat.{u} p R} (φ : A ⟶ B),
       (∃ ψ : E ⟶ B, F.map ψ x = F.map φ y) ↔ I.map (φ.hom.hom : A.obj →+* B.obj) = ⊤
+
+/-- An open chart `Hom(E, -) → F` is a fieldwise embedding: whether a point of `F` over a perfect
+field lies in the chart can be tested over any perfect extension field. -/
+theorem IsOpenChart.isFieldwiseEmbedding {E : PerfectFpAlgCat.{u} p R} {x : F.obj E}
+    (hx : IsOpenChart x) : IsFieldwiseEmbedding (coyonedaEquiv.symm x) := by
+  refine .of_exists_ideal (fun K _ φ ψ h ↦ hx.injective ?_) fun y ↦ ?_
+  · rwa [coyonedaEquiv_symm_app_apply, coyonedaEquiv_symm_app_apply] at h
+  · obtain ⟨I, hI⟩ := hx.exists_ideal y
+    refine ⟨⊥, I, fun φ ↦ ?_⟩
+    rw [Set.mem_range, ← hI φ, and_iff_right bot_le]
+    exact exists_congr fun ψ ↦ by rw [coyonedaEquiv_symm_app_apply]
 
 /-- The universal point of a corepresentable subfunctor `V` of `F` is an open chart of `F` when `V`
 is open. -/
@@ -125,23 +142,46 @@ theorem IsLocallyCorepresentable.of_iso {G : PerfectFpAlgCat.{u} p R ⥤ Type u}
 
 variable [Fact p.Prime]
 
-/-- Open charts through which every point over a perfect field factors cover `F` Zariski-locally:
-every point `y ∈ F(A)` lies in some chart after passing to a Zariski covering of `A`. -/
+/-- If the images of a point `y ∈ F(A)` over the perfect fields under `A` factor through some of a
+family of open charts, then `y` lies in some chart of the family after passing to a Zariski covering
+of `A`. In particular, open charts through which every point over a perfect field factors cover `F`
+Zariski-locally. -/
 theorem IsOpenChart.sieve_mem_perfectZariskiTopology {ι : Type*} {E : ι → PerfectFpAlgCat.{u} p R}
-    {x : ∀ i, F.obj (E i)} (hx : ∀ i, IsOpenChart (x i))
-    (hF : ∀ (K : PerfectFpAlgCat.{u} p R), IsField K.obj → ∀ y : F.obj K,
-      ∃ (i : ι) (φ : E i ⟶ K), F.map φ (x i) = y)
-    {A : PerfectFpAlgCat.{u} p R} (y : F.obj A) {S : Sieve (op A)}
+    {x : ∀ i, F.obj (E i)} (hx : ∀ i, IsOpenChart (x i)) {A : PerfectFpAlgCat.{u} p R}
+    (y : F.obj A)
+    (hy : ∀ (K : PerfectFpAlgCat.{u} p R), IsField K.obj → ∀ φ : A ⟶ K,
+      ∃ (i : ι) (ψ : E i ⟶ K), F.map ψ (x i) = F.map φ y)
+    {S : Sieve (op A)}
     (hS : ∀ ⦃B : PerfectFpAlgCat.{u} p R⦄ (φ : A ⟶ B) (i : ι) (ψ : E i ⟶ B),
       F.map ψ (x i) = F.map φ y → S φ.op) : S ∈ perfectZariskiTopology p R (op A) := by
   refine mem_perfectZariskiTopology_iff.2 fun m _ ↦ ?_
-  obtain ⟨i, ψ, hψ⟩ := hF _ (A.isField_residueField m) (F.map (A.toResidueField m) y)
+  obtain ⟨i, ψ, hψ⟩ := hy _ (A.isField_residueField m) (A.toResidueField m)
   obtain ⟨I, hI⟩ := (hx i).exists_ideal y
   have hIm := PerfectFpAlgCat.map_toResidueField_eq_top_iff.1 ((hI _).1 ⟨ψ, hψ⟩)
   obtain ⟨a, haI, ham⟩ := Set.not_subset.1 hIm
   refine ⟨a, ham, fun B φ hφ ↦ ?_⟩
   obtain ⟨χ, hχ⟩ := (hI φ).2 (Ideal.eq_top_of_isUnit_mem _ (Ideal.mem_map_of_mem _ haI) hφ)
   exact hS φ i χ hχ
+
+/-- **Maps are determined on open charts.** Let `x i` be open charts of `F` through which every
+point over a perfect field factors. Two maps from `F` to a Zariski separated presheaf `G` agree if
+they agree at the points `x i`. -/
+theorem IsOpenChart.hom_ext {ι : Type*} {E : ι → PerfectFpAlgCat.{u} p R} {x : ∀ i, F.obj (E i)}
+    (hx : ∀ i, IsOpenChart (x i))
+    (hcov : ∀ (K : PerfectFpAlgCat.{u} p R), IsField K.obj → ∀ y : F.obj K,
+      ∃ (i : ι) (φ : E i ⟶ K), F.map φ (x i) = y)
+    {G : PerfectFpAlgCat.{u} p R ⥤ Type u}
+    (hG : Presieve.IsSeparated (perfectZariskiTopology p R) (unopUnop _ ⋙ G)) {η θ : F ⟶ G}
+    (h : ∀ i, η.app (E i) (x i) = θ.app (E i) (x i)) : η = θ := by
+  refine NatTrans.ext <| funext fun A ↦ ConcreteCategory.hom_ext _ _ fun y ↦ ?_
+  -- Both images of `y` agree wherever `y` factors through a chart, and this is a covering of `A`.
+  refine (hG (Presheaf.equalizerSieve (F := unopUnop _ ⋙ G) (X := .op (.op A)) (η.app A y)
+    (θ.app A y)) (sieve_mem_perfectZariskiTopology hx y (fun K hK φ ↦ hcov K hK _)
+      fun B φ i ψ hψ ↦ ?_)).ext fun _ _ h ↦ h
+  have key (ζ : F ⟶ G) : G.map φ (ζ.app A y) = G.map ψ (ζ.app _ (x i)) :=
+    (NatTrans.naturality_apply ζ _ _).symm.trans <|
+      (congrArg _ hψ.symm).trans (NatTrans.naturality_apply ζ _ _)
+  exact (key η).trans <| (congrArg _ (h i)).trans (key θ).symm
 
 /-! ### Restriction of schemes to perfect algebras -/
 

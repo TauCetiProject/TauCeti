@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
+import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Data.Nat.Choose.Cast
 import TauCeti.Analysis.Analytic.OfScalars
@@ -35,6 +36,7 @@ statements needs a pole-avoidance hypothesis on the lower parameter.
 
 * `Complex.regularizedGaussHGFun_eq_regularizedHGFun` — `𝐅(a, b; c; ·)` is
   `Complex.regularizedHGFun {a, b} {c}`.
+* `Complex.regularizedHGFunCoeff_pair_singleton` gives the same identification for coefficients.
 * `Complex.hasSum_regularizedGaussHGFun`, `Complex.summable_norm_regularizedGaussHGFun` —
   the power series of `regularizedGaussHGFun a b c` converges to it (and absolutely) on the open
   unit disk `‖z‖ < 1`.
@@ -112,7 +114,9 @@ theorem regularizedGaussHGFun_conj (a b c z : ℂ) :
   rw [regularizedGaussHGFun_eq_regularizedHGFun, regularizedGaussHGFun_eq_regularizedHGFun]
   simpa using regularizedHGFun_map_conj {a, b} {c} z
 
-private theorem regularizedHGFunCoeff_pair_singleton (a b c : ℂ) (k : ℕ) :
+/-- The coefficient with upper parameters `{a, b}` and lower parameter `{c}` is the
+corresponding coefficient of the regularized Gauss series. -/
+theorem regularizedHGFunCoeff_pair_singleton (a b c : ℂ) (k : ℕ) :
     regularizedHGFunCoeff {a, b} {c} k = (regularizedGaussHGFunSeries a b c).coeff k := by
   rw [regularizedGaussHGFunSeries, regularizedHGFunSeries_coeff]
 
@@ -465,6 +469,21 @@ theorem hasDerivAt_regularizedGaussHGFun (a b c : ℂ) {z : ℂ} (hz : ‖z‖ <
       (a * b * regularizedGaussHGFun (a + 1) (b + 1) (c + 1) z) z := by
   rw [← deriv_regularizedGaussHGFun a b c hz]
   exact (analyticAt_regularizedGaussHGFun a b c hz).differentiableAt.hasDerivAt
+
+/-- For `‖1 - z‖ < 1`, the function `w ↦ 𝐅(a, b; c; 1 - w)` has derivative
+`-(a * b * 𝐅(a + 1, b + 1; c + 1; 1 - z))` at `z`. -/
+theorem hasDerivAt_regularizedGaussHGFun_one_sub (a b c : ℂ) {z : ℂ} (hz : ‖1 - z‖ < 1) :
+    HasDerivAt (fun w => regularizedGaussHGFun a b c (1 - w))
+      (-(a * b * regularizedGaussHGFun (a + 1) (b + 1) (c + 1) (1 - z))) z :=
+  (hasDerivAt_regularizedGaussHGFun a b c hz).comp_const_sub 1 z
+
+/-- The value at `0` of the series `𝐅(a, b; c; ·)` as the limit of `𝐅(a, b; c; 1 - z)` at
+`z = 1`. -/
+theorem tendsto_regularizedGaussHGFun_one_sub (a b c : ℂ) :
+    Tendsto (fun z => regularizedGaussHGFun a b c (1 - z)) (𝓝 1) (𝓝 (Gamma c)⁻¹) := by
+  have h : ContinuousAt (fun z => regularizedGaussHGFun a b c (1 - z)) 1 :=
+    (hasDerivAt_regularizedGaussHGFun_one_sub a b c (by simp)).continuousAt
+  simpa [ContinuousAt] using h
 
 /-- Regularized Gauss contiguous shift in `c` and `a` on the open unit disk (DLMF 15.5.15):
 `𝐅(a, b; c; z) = (c - a) 𝐅(a, b; c + 1; z) + a 𝐅(a + 1, b; c + 1; z)`. -/

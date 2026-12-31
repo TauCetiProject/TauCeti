@@ -6,14 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MilnorK.DifferentialSymbol
-import Mathlib.NumberTheory.Wilson
 import Mathlib.RingTheory.Etale.Field
-import TauCeti.Combinatorics.Colex
+import TauCeti.FieldTheory.MilnorK.DifferentialSymbol.LeadingTerm
 import TauCeti.FieldTheory.MilnorK.FinitelyGenerated
 import TauCeti.FieldTheory.PrimeToClosure
-import TauCeti.LinearAlgebra.ExteriorAlgebra.Coordinates
-import TauCeti.RingTheory.Derivation.PCurvature.RankOne
-import TauCeti.RingTheory.Kaehler.DeRham.Coordinates
 import TauCeti.RingTheory.Kaehler.DeRham.FormallySmooth
 import TauCeti.RingTheory.Kaehler.DeRham.LogarithmicForms
 import TauCeti.RingTheory.MilnorK.Transfer.Splits
@@ -35,23 +31,10 @@ of `A` lies in `k ^ p`.
 
 ## Strategy
 
-Suppose first that every element of `k` is a `(p - 1)`-th power. Choose a basis `db_i` of `Ω[k⁄A]`
-consisting of exact differentials, with dual derivations `∂_i`, and well-order its index set. The
-forms have the basis `db_s = db_{s₁} ∧ ⋯ ∧ db_{sₙ}`, indexed by the finite sets `s = {s₁ < ⋯ < sₙ}`,
-which we compare in the colexicographic order. Write `N_s` for the additive group `∑_{i ∈ s} ∂_i k`.
-If `ω ∈ ν(n)` has leading term `a db_s`, then
-
-* `a ≡ (∏_{i ∈ s} b_i) ^ (p - 1) a ^ p` modulo `N_s`, as `ω - C⁻¹ ω` is exact;
-* `∂_j a ∈ N_{i ∈ s, j < i}` for every `j ∉ s`, as `ω` is closed.
-
-These two conditions on `(s, a)` suffice to find a class `x` whose differential symbol has leading
-term `a db_s`. This is an induction on `s`. Let `m` be the largest element of `s`. The operator
-`P = -∂_m ^ (p - 1)` extracts the coefficient of `b_m ^ (p - 1)`, by Wilson's theorem. If
-`e ^ (p - 1) = a ^ p / P a`, then `(s \ {m}, e)` satisfies the same two conditions, which provides a
-class `x'`, and `c = a / e` satisfies `c ^ p = -∂_m ^ (p - 1) c`. So `∂_m u = c u` has a solution
-`u` that is killed by the `∂_j` with `j > m`, and `x = ± {u} x'` has the required leading term.
-Subtracting `dlog x` from `ω` lowers the leading index, and the colexicographic order is
-well-founded.
+Suppose first that every element of `k` is a `(p - 1)`-th power. Then one subtracts differential
+symbols from a logarithmic form to lower its leading term in a basis of exact differentials. This
+is `TauCeti.MilnorK.exists_dlog_eq_and_mem_span_principalUnitGroup`, for the empty set of valuation
+rings.
 
 For general `k`, let `K` be a prime-to-`p` closure of `k` in a separable closure. Every element of
 `K` is a `(p - 1)`-th power, since `K` contains the roots of all polynomials over `K` of degree less
@@ -87,342 +70,17 @@ open KaehlerDifferential
 
 namespace TauCeti.MilnorK
 
-/-! ### Fields with `(p - 1)`-th roots -/
-
-section LeadingTerm
-
-open Finset
-
-section Coordinate
-
-variable {A k ι : Type*} [CommRing A] [Field k] [Algebra A k]
-
-/-- The sum of the images of the coordinate derivations `∂ᵢ`, `i ∈ s`. -/
-private noncomputable def derivRange (B : Module.Basis ι k Ω[k⁄A]) (s : Finset ι) : Submodule A k :=
-  ⨆ i ∈ s, LinearMap.range (B.dualDerivation i : k →ₗ[A] k)
-
-variable {B : Module.Basis ι k Ω[k⁄A]} {b : ι → k} {s t : Finset ι}
-
-private theorem apply_mem_derivRange {i : ι} (hi : i ∈ s) (x : k) :
-    B.dualDerivation i x ∈ derivRange B s :=
-  Submodule.mem_iSup_of_mem i (Submodule.mem_iSup_of_mem hi ⟨x, rfl⟩)
-
-/-- An endomorphism that maps every `∂ᵢ x`, `i ∈ s`, into `derivRange B t` maps `derivRange B s`
-into `derivRange B t`. -/
-private theorem map_mem_derivRange {T : Module.End A k}
-    (hT : ∀ i ∈ s, ∀ x, T (B.dualDerivation i x) ∈ derivRange B t) {x : k}
-    (hx : x ∈ derivRange B s) : T x ∈ derivRange B t := by
-  have h : derivRange B s ≤ (derivRange B t).comap T :=
-    iSup₂_le fun i hi ↦ LinearMap.range_le_iff_comap.2 (eq_top_iff.2 fun y _ ↦ hT i hi y)
-  exact h hx
-
-private theorem derivRange_mono (h : s ⊆ t) {x : k} (hx : x ∈ derivRange B s) :
-    x ∈ derivRange B t :=
-  map_mem_derivRange (T := 1) (fun _ hi y ↦ apply_mem_derivRange (h hi) y) hx
-
-private theorem mem_derivRange_empty {x : k} : x ∈ derivRange B ∅ ↔ x = 0 := by
-  simp [derivRange]
-
-variable (p : ℕ) [hp : Fact p.Prime] [CharP k p]
-
-omit hp in
-private theorem pow_mul_mem_derivRange (c : k) {x : k} (hx : x ∈ derivRange B s) :
-    c ^ p * x ∈ derivRange B s := by
-  refine map_mem_derivRange (T := LinearMap.mulLeft A (c ^ p)) (fun i hi y ↦ ?_) hx
-  have h : B.dualDerivation i (c ^ p * y) = c ^ p * B.dualDerivation i y := by
-    rw [Derivation.leibniz, Derivation.map_pow_eq_zero_of_natCast_eq_zero _
-      (CharP.cast_eq_zero k p), smul_zero, add_zero, smul_eq_mul]
-  rw [LinearMap.mulLeft_apply, ← h]
-  exact apply_mem_derivRange hi _
-
-/-- The operator `-∂ᵢ ^ (p - 1)`, which extracts the coefficient of `bᵢ ^ (p - 1)`. -/
-private noncomputable def coeffOp (B : Module.Basis ι k Ω[k⁄A]) (i : ι) : Module.End A k :=
-  -(B.dualDerivation i : Module.End A k) ^ (p - 1)
-
-omit hp [CharP k p] in
-private theorem coeffOp_apply (i : ι) (x : k) :
-    coeffOp p B i x = -(B.dualDerivation i)^[p - 1] x := by
-  simp [coeffOp, pow_apply_eq_iterate]
-
-variable (hB : ∀ i, D A k (b i) = B i)
-include hB
-
-private theorem coeffOp_dualDerivation_self (i : ι) (x : k) :
-    coeffOp p B i (B.dualDerivation i x) = 0 := by
-  have h : (B.dualDerivation i)^[p] x = 0 := by
-    rw [← Derivation.pPow_apply, Derivation.pPow_dualDerivation_eq_zero hB, zero_apply]
-  rw [coeffOp_apply, ← Function.iterate_succ_apply, Nat.succ_eq_add_one,
-    Nat.sub_add_cancel hp.out.one_le, h, neg_zero]
-
-omit hp [CharP k p] in
-private theorem coeffOp_dualDerivation (i j : ι) (x : k) :
-    coeffOp p B i (B.dualDerivation j x) = B.dualDerivation j (coeffOp p B i x) := by
-  rcases eq_or_ne i j with rfl | hij
-  · simp only [coeffOp_apply, map_neg, ← Function.iterate_succ_apply,
-      ← Function.iterate_succ_apply']
-  · exact congr($(((B.pairwise_commute_dualDerivation hB hij).pow_left (p - 1)).neg_left.eq) x)
-
-/-- If `∂ᵢ r = 0`, then `-∂ᵢ ^ (p - 1)` sends `bᵢ ^ (p - 1) r` to `r`, by Wilson's theorem. -/
-private theorem coeffOp_pow_mul {i : ι} {r : k} (hr : B.dualDerivation i r = 0) :
-    coeffOp p B i (b i ^ (p - 1) * r) = r := by
-  have hw : ((p - 1).factorial : k) = -1 := by
-    rw [← map_natCast (ZMod.castHom dvd_rfl k), ZMod.wilsons_lemma, map_neg, map_one]
-  rw [coeffOp_apply, mul_comm, Derivation.iterate_apply_mul_of_apply_eq_zero _ hr,
-    Derivation.iterate_apply_pow_of_apply_eq_one _
-      (B.dualDerivation_apply_self_of_kaehlerD_eq hB i), Nat.descFactorial_self, hw]
-  simp
-
-private theorem coeffOp_mem_derivRange [DecidableEq ι] {i : ι} {x : k}
-    (hx : x ∈ derivRange B (insert i s)) : coeffOp p B i x ∈ derivRange B s := by
-  refine map_mem_derivRange (fun j hj y ↦ ?_) hx
-  rcases mem_insert.1 hj with rfl | hj
-  · rw [coeffOp_dualDerivation_self p hB]
-    exact zero_mem _
-  · rw [coeffOp_dualDerivation p hB]
-    exact apply_mem_derivRange hj _
-
-omit hp in
-private theorem dualDerivation_prod_pow_mul_pow {i : ι} (hi : i ∉ s) (c : k) :
-    B.dualDerivation i ((∏ j ∈ s, b j) ^ (p - 1) * c ^ p) = 0 := by
-  refine Derivation.mem_kerSubfield.1 (mul_mem (pow_mem (prod_mem fun j hj ↦ ?_) _) ?_)
-  · exact Derivation.mem_kerSubfield.2
-      (B.pairwise_dualDerivation_apply_eq_zero hB (ne_of_mem_of_not_mem hj hi).symm)
-  · exact Derivation.mem_kerSubfield.2
-      (Derivation.map_pow_eq_zero_of_natCast_eq_zero _ (CharP.cast_eq_zero k p) _)
-
-private theorem coeffOp_prod_insert [DecidableEq ι] {i : ι} (hi : i ∉ s) (c : k) :
-    coeffOp p B i ((∏ j ∈ insert i s, b j) ^ (p - 1) * c ^ p) =
-      (∏ j ∈ s, b j) ^ (p - 1) * c ^ p := by
-  rw [prod_insert hi, mul_pow, mul_assoc,
-    coeffOp_pow_mul p hB (dualDerivation_prod_pow_mul_pow p hB hi c)]
-
-/-- If `(∏_{i ∈ s} bᵢ) ^ (p - 1) c ^ p` is a sum of values of the `∂ᵢ`, `i ∈ s`, then `c = 0`. -/
-private theorem eq_zero_of_prod_pow_mul_pow_mem {c : k}
-    (h : (∏ i ∈ s, b i) ^ (p - 1) * c ^ p ∈ derivRange B s) : c = 0 := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa [mem_derivRange_empty, hp.out.ne_zero] using h
-  | insert i s hi ih => exact ih (coeffOp_prod_insert p hB hi c ▸ coeffOp_mem_derivRange p hB h)
-
-end Coordinate
-
-section Leading
-
-open TauCeti.ExteriorAlgebra
-
-variable {A k ι : Type*} [CommRing A] [Field k] [Algebra A k] [LinearOrder ι]
-  {B : Module.Basis ι k Ω[k⁄A]} {b : ι → k} (hB : ∀ i, D A k (b i) = B i)
-  (p : ℕ) [hp : Fact p.Prime] [CharP k p]
-include hB
-
-/-- If `a` is the coefficient of a closed form at its leading index `s`, and `j ∉ s`, then `∂ⱼ a` is
-a sum of values of the `∂ᵢ` with `i ∈ s` and `j < i`. -/
-private theorem dualDerivation_repr_mem_derivRange {ω : ExteriorAlgebra k Ω[k⁄A]}
-    (hω : KaehlerDeRham.extDeriv A k ω = 0) {s : Finset ι}
-    (hs : ∀ t, toColex s < toColex t → B.ExteriorAlgebra.repr ω t = 0) {j : ι} (hj : j ∉ s) :
-    B.dualDerivation j (B.ExteriorAlgebra.repr ω s) ∈ derivRange B (s.filter (j < ·)) := by
-  have h := KaehlerDeRham.repr_extDeriv hB ω (insert j s)
-  rw [hω, map_zero, zero_apply, sum_insert hj, erase_insert hj] at h
-  have hu : basisEraseSign j (insert j s) • B.dualDerivation j (B.ExteriorAlgebra.repr ω s) ∈
-      derivRange B (s.filter (j < ·)) := by
-    rw [eq_neg_of_add_eq_zero_left h.symm]
-    refine neg_mem (sum_mem fun i hi ↦ (Submodule.smul_mem_iff' _ _).2 ?_)
-    rcases lt_or_gt_of_ne (ne_of_mem_of_not_mem hi hj) with hij | hij
-    · have hlt := (Finset.Colex.erase_lt_erase (mem_insert_self j s) (mem_insert_of_mem hi)).2 hij
-      rw [erase_insert hj] at hlt
-      rw [hs _ hlt, map_zero]
-      exact zero_mem _
-    · exact apply_mem_derivRange (mem_filter.2 ⟨hi, hij⟩) _
-  exact (Submodule.smul_mem_iff' _ _).1 hu
-
-/-- Every coefficient of a logarithmic form satisfies `ω_s ≡ (∏ᵢ bᵢ) ^ (p - 1) ω_s ^ p` modulo sums
-of derivatives. -/
-private theorem repr_sub_mem_derivRange {n : ℕ} {ω : ExteriorAlgebra k Ω[k⁄A]}
-    (hω : ω ∈ KaehlerDeRham.logarithmicForms p A k n) (s : Finset ι) :
-    B.ExteriorAlgebra.repr ω s - (∏ i ∈ s, b i) ^ (p - 1) * B.ExteriorAlgebra.repr ω s ^ p ∈
-      derivRange B s := by
-  obtain ⟨-, hc, he⟩ := (KaehlerDeRham.mem_logarithmicForms_iff p A k).1 hω
-  obtain ⟨θ, hθ, hr⟩ := KaehlerDeRham.exists_inverseCartier_eq_mk_and_repr_eq p hB ω
-  rw [hθ, IsDGAlgebra.quotientMk_eq_quotientMk_iff] at he
-  obtain ⟨η, hη⟩ := he
-  rw [← hr, ← sub_apply, ← map_sub, ← hη, KaehlerDeRham.repr_extDeriv hB]
-  exact sum_mem fun i hi ↦ (Submodule.smul_mem_iff' _ _).2 (apply_mem_derivRange hi _)
-
-/-- Removing an index `m` from `insert m s`: if `(insert m s, a)` satisfies the two conditions on
-leading terms and `a ≠ 0`, then so does `(s, e)`, where `e ^ (p - 1) = a ^ p / P a` for
-`P = -∂ₘ ^ (p - 1)`. -/
-private theorem exists_coeff_of_insert {s : Finset ι} {m : ι} (hm : m ∉ s)
-    (hroot : ∀ c : k, ∃ d, d ^ (p - 1) = c) {a : k} (ha : a ≠ 0)
-    (h₁ : a - (∏ i ∈ insert m s, b i) ^ (p - 1) * a ^ p ∈ derivRange B (insert m s))
-    (h₂ : ∀ j ∉ insert m s, B.dualDerivation j a ∈ derivRange B ((insert m s).filter (j < ·))) :
-    ∃ e : k, e ≠ 0 ∧ e - (∏ i ∈ s, b i) ^ (p - 1) * e ^ p ∈ derivRange B s ∧
-      (∀ j ∉ s, B.dualDerivation j e ∈ derivRange B (s.filter (j < ·))) ∧
-      a ^ p * e = e ^ p * coeffOp p B m a := by
-  have hp0 : p ≠ 0 := hp.out.ne_zero
-  set a₀ := coeffOp p B m a with ha₀
-  have h₁' : a₀ - (∏ i ∈ s, b i) ^ (p - 1) * a ^ p ∈ derivRange B s := by
-    have h := coeffOp_mem_derivRange p hB h₁
-    rwa [map_sub, coeffOp_prod_insert p hB hm] at h
-  have hne : a₀ ≠ 0 := fun h ↦ ha <| eq_zero_of_prod_pow_mul_pow_mem p hB <| by
-    simpa [h] using neg_mem h₁'
-  obtain ⟨e, he⟩ := hroot (a ^ p / a₀)
-  have he' : a ^ p * e = e ^ p * a₀ := by
-    rw [← mul_pow_sub_one hp0 e, he]
-    field_simp
-  have he0 : e ≠ 0 := by
-    rintro rfl
-    rcases eq_or_ne (p - 1) 0 with h | h
-    · have := hp.out.two_le
-      omega
-    · rw [zero_pow h, eq_comm, div_eq_zero_iff] at he
-      exact he.elim (pow_ne_zero p ha) hne
-  have he'' : e = (e / a) ^ p * a₀ := by
-    rw [div_pow, div_mul_eq_mul_div, ← he', mul_div_cancel_left₀ _ (pow_ne_zero p ha)]
-  refine ⟨e, he0, ?_, fun j hj ↦ ?_, he'⟩
-  · convert pow_mul_mem_derivRange p (e / a) h₁' using 1
-    rw [mul_sub, ← he'', mul_left_comm, ← mul_pow, div_mul_cancel₀ _ ha]
-  · have hd : B.dualDerivation j e = (e / a) ^ p * coeffOp p B m (B.dualDerivation j a) := by
-      conv_lhs => rw [he'']
-      rw [Derivation.leibniz, Derivation.map_pow_eq_zero_of_natCast_eq_zero _
-        (CharP.cast_eq_zero k p), smul_zero, add_zero, smul_eq_mul, coeffOp_dualDerivation p hB]
-    rw [hd]
-    refine pow_mul_mem_derivRange p _ ?_
-    rcases eq_or_ne j m with rfl | hjm
-    · rw [coeffOp_dualDerivation_self p hB]
-      exact zero_mem _
-    · refine coeffOp_mem_derivRange p hB (derivRange_mono ?_ (h₂ j (by simp [hj, hjm])))
-      rw [filter_insert]
-      split_ifs
-      · exact Subset.rfl
-      · exact subset_insert _ _
-
-/-- For `a` and `e` as in `exists_coeff_of_insert`, there is a unit `u` whose logarithmic
-differential has leading term `(a / e) dbₘ`. -/
-private theorem exists_units_logDeriv {s : Finset ι} {m : ι} (hs : ∀ i ∈ s, i < m) {a e : k}
-    (he0 : e ≠ 0) (ha : ∀ j ∉ insert m s, B.dualDerivation j a ∈
-      derivRange B ((insert m s).filter (j < ·)))
-    (he : ∀ j ∉ s, B.dualDerivation j e ∈ derivRange B (s.filter (j < ·)))
-    (hae : a ^ p * e = e ^ p * coeffOp p B m a) :
-    ∃ u : kˣ, (↑u⁻¹ : k) • D A k u - (e⁻¹ * a) • B m ∈ Submodule.span k (B '' Set.Iio m) := by
-  have he' (j : ι) (hj : m ≤ j) : B.dualDerivation j e⁻¹ = 0 := by
-    refine Derivation.mem_kerSubfield.1 (inv_mem (Derivation.mem_kerSubfield.2 ?_))
-    have h := he j fun h ↦ (hs j h).not_ge hj
-    rwa [filter_false_of_mem fun i hi ↦ ((hs i hi).trans_le hj).not_gt, mem_derivRange_empty] at h
-  have ha' (j : ι) (hj : m < j) : B.dualDerivation j a = 0 := by
-    have hlt (i) (hi : i ∈ insert m s) : i < j := by
-      rcases mem_insert.1 hi with rfl | hi
-      exacts [hj, (hs i hi).trans hj]
-    have h := ha j fun h ↦ (hlt j h).false
-    rwa [filter_false_of_mem fun i hi ↦ (hlt i hi).not_gt, mem_derivRange_empty] at h
-  obtain ⟨u, hu, hmu⟩ := B.exists_units_dualDerivation_eq_mul p hB (s := Set.Iic m) (a := e⁻¹ * a)
-    (fun j hj ↦ by
-      rw [Set.mem_Iic, not_le] at hj
-      rw [Derivation.leibniz, he' j hj.le, ha' j hj, smul_zero, smul_zero, add_zero])
-    (i := m) (by
-      rw [Derivation.iterate_apply_mul_of_apply_eq_zero _ (he' m le_rfl), ← mul_neg,
-        ← coeffOp_apply, mul_pow, inv_pow]
-      field_simp
-      linear_combination hae)
-  refine ⟨u, B.mem_span_image.2 fun j hj ↦ ?_⟩
-  by_contra hjm
-  rw [Set.mem_Iio, not_lt] at hjm
-  refine Finsupp.mem_support_iff.1 hj ?_
-  have hrepr : B.repr ((↑u⁻¹ : k) • D A k u - (e⁻¹ * a) • B m) j =
-      ↑u⁻¹ * B.dualDerivation j u - Finsupp.single m (e⁻¹ * a) j := by
-    simp [B.dualDerivation_apply]
-  rw [hrepr]
-  rcases hjm.eq_or_lt with rfl | hjm
-  · rw [hmu, Finsupp.single_eq_same, mul_left_comm, u.inv_mul, mul_one, sub_self]
-  · rw [hu j (by simpa using hjm), Finsupp.single_eq_of_ne hjm.ne', mul_zero, sub_self]
-
-/-- **The leading-term lemma.** Let `s` be a finite set of indices and `a ∈ k`. If `a` is congruent
-to `(∏_{i ∈ s} bᵢ) ^ (p - 1) a ^ p` modulo the values of the `∂ᵢ`, `i ∈ s`, and `∂ⱼ a` is a sum of
-values of the `∂ᵢ`, `i ∈ s`, `j < i`, for every `j ∉ s`, then some differential symbol has leading
-term `a dbₛ`. -/
-private theorem exists_dlog_sub_mem_span (hroot : ∀ c : k, ∃ d, d ^ (p - 1) = c) (s : Finset ι)
-    {a : k} (h₁ : a - (∏ i ∈ s, b i) ^ (p - 1) * a ^ p ∈ derivRange B s)
-    (h₂ : ∀ j ∉ s, B.dualDerivation j a ∈ derivRange B (s.filter (j < ·))) :
-    ∃ x ∈ degree k s.card, dlog A x - a • B.ExteriorAlgebra s ∈
-      Submodule.span k (B.ExteriorAlgebra '' {t | toColex t < toColex s}) := by
-  induction s using Finset.induction_on_max generalizing a with
-  | empty =>
-    rw [prod_empty, one_pow, one_mul, mem_derivRange_empty, sub_eq_zero] at h₁
-    obtain ⟨x, hx, h⟩ := (surjective_dlogModP_iff p A).1 (bijective_dlogModP_zero p A).2 _
-      ((KaehlerDeRham.mem_logarithmicForms_zero_iff p).2 ⟨a, h₁.symm, rfl⟩)
-    refine ⟨x, hx, ?_⟩
-    have h1 : B.ExteriorAlgebra ∅ = 1 := by simp [B.exteriorAlgebra_eq_prod_map_sort]
-    rw [h, h1, Algebra.algebraMap_eq_smul_one, sub_self]
-    exact zero_mem _
-  | insert m s hs ih =>
-    rcases eq_or_ne a 0 with rfl | ha
-    · exact ⟨0, zero_mem _, by simp⟩
-    have hm : m ∉ s := fun h ↦ (hs m h).false
-    obtain ⟨e, he0, h₁', h₂', hae⟩ := exists_coeff_of_insert hB p hm hroot ha h₁ h₂
-    obtain ⟨x, hx, hxe⟩ := ih h₁' h₂'
-    obtain ⟨u, hu⟩ := exists_units_logDeriv hB p hs he0 h₂ h₂' hae
-    refine ⟨(basisEraseSign m (insert m s) : ℤ) • (ofUnit u * x), Submodule.smul_mem _ _ ?_, ?_⟩
-    · rw [card_insert_of_notMem hm, add_comm]
-      exact SetLike.mul_mem_graded (ofUnit_mem_degree_one u) hx
-    · -- The leading coefficient is `e⁻¹ * a * e = a`, and the sign occurs twice.
-      have hcoeff : e⁻¹ * a * e = a := by field_simp
-      have hsign : (basisEraseSign m (insert m s) : ℤ) • basisEraseSign m (insert m s) •
-          B.ExteriorAlgebra (insert m s) = B.ExteriorAlgebra (insert m s) := by
-        rw [← Units.smul_def, smul_smul, Int.units_mul_self, one_smul]
-      have h := zsmul_mem (B.ι_mul_sub_smul_mem_span_exteriorAlgebra_image hm hu hxe)
-        (basisEraseSign m (insert m s) : ℤ)
-      rw [hcoeff, smul_sub, smul_comm _ a, hsign, LinearMap.map_smul] at h
-      rwa [map_zsmul, map_mul, dlog_ofUnit]
-
-/-- A logarithmic form is a differential symbol, by induction on its leading index. -/
-private theorem exists_dlog_eq_of_leading_index [WellFoundedLT ι]
-    (hroot : ∀ c : k, ∃ d, d ^ (p - 1) = c) {n : ℕ} (s : Colex (Finset ι))
-    {ω : ExteriorAlgebra k Ω[k⁄A]} (hω : ω ∈ KaehlerDeRham.logarithmicForms p A k n)
-    (hne : B.ExteriorAlgebra.repr ω (ofColex s) ≠ 0)
-    (hs : ∀ t, s < toColex t → B.ExteriorAlgebra.repr ω t = 0) :
-    ∃ x ∈ degree k n, dlog A x = ω := by
-  induction s using WellFoundedLT.induction generalizing ω with
-  | ind s ih =>
-  obtain ⟨hn, hc, -⟩ := (KaehlerDeRham.mem_logarithmicForms_iff p A k).1 hω
-  obtain ⟨x, hx, hxs⟩ := exists_dlog_sub_mem_span hB p hroot (ofColex s)
-    (repr_sub_mem_derivRange hB p hω _) fun j hj ↦
-      dualDerivation_repr_mem_derivRange hB ((IsDGAlgebra.mem_cycles _).1 hc) hs hj
-  rw [B.mem_exteriorPower_iff_exteriorAlgebra_repr.1 hn _ hne] at hx
-  -- Subtracting `dlog x` lowers the leading index.
-  rcases eq_or_ne (ω - dlog A x) 0 with h0 | h0
-  · exact ⟨x, hx, (sub_eq_zero.1 h0).symm⟩
-  obtain ⟨t, ht, htmax⟩ := B.exists_exteriorAlgebra_repr_ne_zero_and_forall_lt h0
-  have hts : toColex t < s := by
-    by_contra hle
-    refine ht ?_
-    have h := Finsupp.notMem_support_iff.1 fun h ↦ hle (B.ExteriorAlgebra.mem_span_image.1 hxs h)
-    rw [map_sub, sub_apply, LinearEquiv.map_smul, smul_apply, B.ExteriorAlgebra.repr_self,
-      sub_eq_zero] at h
-    rw [map_sub, sub_apply, h, sub_eq_zero]
-    rcases eq_or_ne (ofColex s) t with rfl | hst
-    · rw [Finsupp.single_eq_same, smul_eq_mul, mul_one]
-    · rw [Finsupp.single_eq_of_ne hst.symm, smul_zero]
-      exact hs t (lt_of_le_of_ne (not_lt.1 hle) fun h ↦ hst (congrArg ofColex h))
-  obtain ⟨y, hy, hyω⟩ := ih _ hts (sub_mem hω (dlog_mem_logarithmicForms p A hx)) ht htmax
-  exact ⟨x + y, add_mem hx hy, by rw [map_add, hyω, add_sub_cancel]⟩
-
-end Leading
-
 /-- If every element of a field `k` of characteristic `p` is a `(p - 1)`-th power, then every
 logarithmic `n`-form of `k` is a differential symbol. -/
 private theorem exists_dlog_eq_of_forall_exists_pow_eq {A k : Type*} [CommRing A]
     [Field k] [Algebra A k] (p : ℕ) [Fact p.Prime] [CharP k p]
     (hroot : ∀ c : k, ∃ d, d ^ (p - 1) = c) {n : ℕ} {ω : ExteriorAlgebra k Ω[k⁄A]}
     (hω : ω ∈ KaehlerDeRham.logarithmicForms p A k n) : ∃ x ∈ degree k n, dlog A x = ω := by
-  classical
   obtain ⟨ι, B, b, hB⟩ := KaehlerDifferential.exists_basis_D A k
   let : LinearOrder ι := IsWellOrder.linearOrder WellOrderingRel
-  have : WellFoundedLT ι := WellOrderingRel.isWellOrder.wf
-  rcases eq_or_ne ω 0 with rfl | h0
-  · exact ⟨0, zero_mem _, map_zero _⟩
-  obtain ⟨s, hs, hmax⟩ := B.exists_exteriorAlgebra_repr_ne_zero_and_forall_lt h0
-  exact exists_dlog_eq_of_leading_index hB p hroot (toColex s) hω hs hmax
-
-end LeadingTerm
+  obtain ⟨x, hx, h, -⟩ := exists_dlog_eq_and_mem_span_principalUnitGroup hB p hroot (V := ∅)
+    (by simp) hω (by simp)
+  exact ⟨x, hx, h⟩
 
 /-! ### Descent along a prime-to-`p` closure -/
 

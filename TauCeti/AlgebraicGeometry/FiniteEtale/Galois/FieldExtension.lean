@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Homomorphism
-public import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
+public import TauCeti.AlgebraicGeometry.Geometrically.BaseChange
 import TauCeti.AlgebraicGeometry.FiniteEtale.FieldExtension
+import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Clopen
 import TauCeti.AlgebraicGeometry.Geometrically.Connected
 
 /-!
@@ -39,11 +40,20 @@ a finite étale cover of `X`.
   `τ` preserves the fibre of `A` as a subset of the fibre of `Y`, and these conditions
   characterise the image of `π₁(X_K, x)` (`TauCeti.FiniteEtaleScheme.mem_range_mapAutFiber_iff`).
 
+The file also compares geometric fundamental groups under an extension `k'/k` of the ground field.
+Let `X'` be a scheme over `k'` with a morphism `g : X' ⟶ X` over `Spec k' ⟶ Spec k`, let `K'` be an
+extension of `k'` and `ι : K → K'` an embedding over `k → k'`. Then `g` and `ι` induce a morphism
+`X'_K' ⟶ X_K` (`TauCeti.geometricMap`). If `X' = X ×_k k'` and `ι` is bijective, for instance if
+`k'` is an extension of `k` in `K` and `K' = K`, it is an isomorphism, so `π₁(X'_K') → π₁(X_K)` is
+bijective.
+
 ## Main results
 
 * `TauCeti.FiniteEtaleScheme.mapAutFiber_fst_injective`: `π₁(X_K, x) → π₁(X, x)` is injective.
 * `TauCeti.FiniteEtaleScheme.mem_range_mapAutFiber_fst_of_mapAutFiber_eq_one`: the kernel of
   `π₁(X, x) → π₁(Spec k, x)` is contained in the image of `π₁(X_K, x)`.
+* `TauCeti.FiniteEtaleScheme.mapAutFiber_geometricMap_bijective_of_isPullback`: if `X' = X ×_k k'`
+  and `ι : K → K'` is bijective, then `π₁(X'_K') → π₁(X_K)` is bijective.
 
 ## References
 
@@ -60,6 +70,27 @@ universe u
 namespace TauCeti.FiniteEtaleScheme
 
 variable {Ω : Type u} [Field Ω] [IsSepClosed Ω]
+
+section GeometricMap
+
+variable {k k' K K' : Type u} [CommRing k] [CommRing k'] [Algebra k k'] [CommRing K] [Algebra k K]
+  [CommRing K'] [Algebra k' K'] {X X' : Scheme.{u}} {p : X ⟶ Spec (.of k)}
+  {p' : X' ⟶ Spec (.of k')} {g : X' ⟶ X} (ι : K →+* K')
+  (hι : ι.comp (algebraMap k K) = (algebraMap k' K').comp (algebraMap k k'))
+
+/-- **Invariance of the geometric fundamental group, trivial case.** If `X' = X ×_k k'` and
+`ι : K → K'` is bijective, then `π₁(X'_K') → π₁(X_K)` is bijective. In particular this holds if `k'`
+is an extension of a field `k` in a field `K`, and `K' = K`. -/
+theorem mapAutFiber_geometricMap_bijective_of_isPullback
+    (sq : IsPullback g p' p (Spec.algebraMap k k')) (hbij : Function.Bijective ι)
+    {w : Spec (.of Ω) ⟶ Limits.pullback p' (Spec.algebraMap k' K')}
+    {v : Spec (.of Ω) ⟶ Limits.pullback p (Spec.algebraMap k K)}
+    (hv : w ≫ geometricMap sq.w ι hι = v) :
+    Function.Bijective (mapAutFiber (geometricMap sq.w ι hι) hv) :=
+  have := isIso_geometricMap ι hι sq hbij
+  mapAutFiber_bijective_of_mono _ hv
+
+end GeometricMap
 
 variable {k K : Type u} [Field k] [Field K] [Algebra k K] [Algebra.IsAlgebraic k K]
   {X : Scheme.{u}} [CompactSpace X] [QuasiSeparatedSpace X] (p : X ⟶ Spec (.of k))

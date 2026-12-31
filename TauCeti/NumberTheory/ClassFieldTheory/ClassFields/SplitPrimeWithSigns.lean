@@ -11,12 +11,12 @@ public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.RayClassField
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Embeddings
 import TauCeti.NumberTheory.Chebotarev.Density.NormCongruence
 import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.Splitting
+import TauCeti.NumberTheory.NumberField.AlgEquiv
 import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.CMField.ResidueField
 import TauCeti.NumberTheory.NumberField.CMField.Unramified
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealSubfield
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
-import TauCeti.NumberTheory.NumberField.RingOfIntegers.Transport
 import TauCeti.NumberTheory.NumberField.SignApproximation
 import TauCeti.NumberTheory.NumberField.SplitsCompletely.CMField
 import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
@@ -233,12 +233,9 @@ private theorem exists_split_prime_with_signs_of_ringEquiv {F K : Type*} [Field 
         (Ideal.span ({t} : Set (𝓞 (maximalRealSubfield K)))).map
             (algebraMap (𝓞 (maximalRealSubfield K)) (𝓞 K)) =
           P * P.map (IsCMField.ringOfIntegersComplexConj K).toRingHom := by
-  let e₀ : maximalRealSubfield F ≃+* maximalRealSubfield K :=
-    e.restrict _ _ fun x ↦ by
-      rw [← map_maximalRealSubfield e, Subfield.mem_map]
-      exact ⟨fun hx ↦ ⟨x, hx, rfl⟩, fun ⟨y, hy, hyx⟩ ↦ e.injective hyx ▸ hy⟩
+  let e₀ := e.maximalRealSubfieldCongr
   let eO := RingOfIntegers.mapRingEquiv e
-  let eO₀ := RingOfIntegers.subfieldMapRingEquiv e (map_maximalRealSubfield e)
+  let eO₀ := RingOfIntegers.mapRingEquiv e₀
   obtain ⟨t, ht0, hsign, hprime, hq, P, hP0, hP, hne, hsplit⟩ :=
     hF fun τ ↦ ε (τ.comp e₀.symm.toRingHom)
   have hconj : (ringOfIntegersComplexConj K).toRingHom.comp (eO : 𝓞 F →+* 𝓞 K) =
@@ -250,7 +247,8 @@ private theorem exists_split_prime_with_signs_of_ringEquiv {F K : Type*} [Field 
       exact (map_complexConj (e : F →+* K) (x : F)).symm
   have halg : (algebraMap (𝓞 (maximalRealSubfield K)) (𝓞 K)).comp (eO₀ : _ →+* _) =
       (eO : 𝓞 F →+* 𝓞 K).comp (algebraMap (𝓞 (maximalRealSubfield F)) (𝓞 F)) :=
-    RingHom.ext (RingOfIntegers.algebraMap_subfieldMapRingEquiv e _)
+    RingEquiv.algebraMap_comp_mapRingEquiv e₀ e fun x ↦
+      (e.coe_maximalRealSubfieldCongr_apply x).symm
   have hspan : Ideal.span {eO₀ t} = (Ideal.span {t}).map (eO₀ : _ →+* _) := by
     rw [Ideal.map_span, Set.image_singleton, RingHom.coe_coe]
   have hmapconj : (P.map (eO : 𝓞 F →+* 𝓞 K)).map (ringOfIntegersComplexConj K).toRingHom =
@@ -263,9 +261,7 @@ private theorem exists_split_prime_with_signs_of_ringEquiv {F K : Type*} [Field 
   · have h := hsign (τ.comp e₀.toRingHom)
     simp only [RingEquiv.toRingHom_eq_coe, RingHom.comp_assoc, RingEquiv.comp_symm,
       RingHomCompTriple.comp_eq, RingHom.coe_comp, RingHom.coe_coe, Function.comp_apply] at h
-    have ht : (eO₀ t : maximalRealSubfield K) = e₀ t := Subtype.ext <|
-      (RingOfIntegers.subfieldMapRingEquiv_apply e _ t).trans (e.restrict_apply_coe _ _ _ _).symm
-    rwa [ht]
+    rwa [RingOfIntegers.mapRingEquiv_apply e₀ t]
   · rwa [hspan, Ideal.map_comap_of_equiv, Ideal.mem_comap, map_natCast] at h
   · rw [hmapconj]
     refine fun h ↦ hne ?_

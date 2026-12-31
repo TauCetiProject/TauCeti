@@ -45,11 +45,24 @@ symmetry**. The type of darts can be infinite in this statement.
 
 ## Main statements
 
+* `TauCeti.CombinatorialMap.natCard_vertexDegree_transport` and
+  `TauCeti.CombinatorialMap.natCard_vertexDegree_smul` show that relabelling preserves the number
+  of vertices of each degree.
+* `TauCeti.CombinatorialMap.natCard_faceDegree_transport` and
+  `TauCeti.CombinatorialMap.natCard_faceDegree_smul` show that relabelling preserves the number
+  of faces of each degree.
+* `TauCeti.CombinatorialMap.transport_eq_iff`: the transport of `M` along `e` is `N` iff `e` is an
+  isomorphism from `M` to `N`.
 * `TauCeti.CombinatorialMap.isConnected_transport_iff`,
+  `TauCeti.CombinatorialMap.card_connectedComponent_transport`,
   `TauCeti.CombinatorialMap.eulerChar_transport`, `TauCeti.CombinatorialMap.genus_transport`,
-  `TauCeti.CombinatorialMap.isPlanar_transport_iff`: transport preserves the global invariants.
+  `TauCeti.CombinatorialMap.totalGenus_transport` and
+  `TauCeti.CombinatorialMap.isPlanar_transport_iff` show that transport preserves connectedness,
+  the component count and, for finite maps, the Euler characteristic, genus, total genus
+  and planarity.
 * `TauCeti.CombinatorialMap.simple_multigraph_transport_iff`: the transported map has no loops and
   no multiple edges iff the map has none.
+* `TauCeti.CombinatorialMap.ballDarts_transport`: transport preserves the ball darts.
 * `TauCeti.CombinatorialMap.dist_graph_transport`, `TauCeti.CombinatorialMap.dist_graph_smul`:
   transport and relabelling preserve the graph distance.
 * `TauCeti.CombinatorialMap.transport_smul`: the transport along `e` of `τ • M` is the transport of
@@ -110,6 +123,14 @@ theorem transport_refl : M.transport (Equiv.refl D) = M := by
 theorem transport_transport (f : D' ≃ D'') :
     (M.transport e).transport f = M.transport (e.trans f) := by
   ext <;> simp
+
+variable {M e} in
+/-- The transport of `M` along `e` is `N` iff `e` carries the rotation and the edge involution of
+`M` to those of `N`, that is, iff `e` is an isomorphism from `M` to `N`. -/
+theorem transport_eq_iff {N : CombinatorialMap D'} :
+    M.transport e = N ↔ ∀ d, e (M.σ d) = N.σ (e d) ∧ e (M.α d) = N.α (e d) := by
+  simp only [CombinatorialMap.ext_iff, transport_σ, transport_α, permCongr_eq_iff_semiconj,
+    Function.Semiconj, forall_and]
 
 /-- Two maps with the same transport along `e` are equal. -/
 @[simp]
@@ -243,6 +264,30 @@ theorem faceDegree_transport (d : D') :
   exact Perm.minimalPeriod_eq_of_forall_sameCycle_iff e.symm fun _ ↦
     Perm.sameCycle_permCongr_iff _ e
 
+/-- Relabelling preserves the number of vertices of each degree. -/
+@[simp↓]
+theorem natCard_vertexDegree_transport (j : ℕ) :
+    Nat.card {v : (M.transport e).Vertex // (M.transport e).vertexDegree v.out = j} =
+      Nat.card {v : M.Vertex // M.vertexDegree v.out = j} := by
+  symm
+  apply Nat.card_congr
+  refine (M.transportVertexEquiv e).subtypeEquiv fun v ↦ ?_
+  obtain ⟨d, rfl⟩ := M.vertexOf_surjective v
+  simp only [transportVertexEquiv_vertexOf, vertexDegree_out_vertexOf, vertexDegree_transport,
+    Equiv.symm_apply_apply]
+
+/-- Relabelling preserves the number of faces of each degree. -/
+@[simp↓]
+theorem natCard_faceDegree_transport (j : ℕ) :
+    Nat.card {f : (M.transport e).Face // (M.transport e).faceDegree f.out = j} =
+      Nat.card {f : M.Face // M.faceDegree f.out = j} := by
+  symm
+  apply Nat.card_congr
+  refine (M.transportFaceEquiv e).subtypeEquiv fun f ↦ ?_
+  obtain ⟨d, rfl⟩ := M.faceOf_surjective f
+  simp only [transportFaceEquiv_faceOf, faceDegree_out_faceOf, faceDegree_transport,
+    Equiv.symm_apply_apply]
+
 /-! ### The global invariants of the transported map -/
 
 /-- The cartographic group of the transported map is the transported cartographic group. -/
@@ -264,6 +309,14 @@ theorem toPermutationTriple_transport {n : ℕ} (f : D' ≃ Fin n) :
     (M.transport e).toPermutationTriple f = M.toPermutationTriple (e.trans f) :=
   PermutationTriple.ext_of_two (by ext; simp) (by ext; simp)
 
+/-- Transport preserves the number of connected components. -/
+@[simp]
+theorem card_connectedComponent_transport :
+    Nat.card (M.transport e).ConnectedComponent = Nat.card M.ConnectedComponent := by
+  unfold ConnectedComponent
+  rw [cartographicGroup_transport]
+  exact e.card_orbitRelQuotient_map_permCongrHom M.cartographicGroup
+
 section Finite
 
 variable [Finite D] [Finite D']
@@ -277,6 +330,11 @@ theorem eulerChar_transport : (M.transport e).eulerChar = M.eulerChar := by
 @[simp]
 theorem genus_transport : (M.transport e).genus = M.genus := by
   simp [genus_eq_toNat]
+
+/-- Transport preserves the total genus. -/
+@[simp]
+theorem totalGenus_transport : (M.transport e).totalGenus = M.totalGenus := by
+  simp only [totalGenus_def, card_connectedComponent_transport, eulerChar_transport]
 
 /-- Transport preserves planarity. -/
 @[simp]
@@ -339,6 +397,14 @@ theorem dist_graph_transport (d d' : D') :
       M.graph.dist (M.vertexOf (e.symm d)) (M.vertexOf (e.symm d')) := by
   simpa using (M.transportGraphIso e).dist_eq (M.vertexOf (e.symm d)) (M.vertexOf (e.symm d'))
 
+/-- Transport preserves balls: the ball darts of the transported map around `d` are the darts whose
+preimages are ball darts around the preimage of `d`. -/
+@[simp]
+theorem ballDarts_transport (d : D') (r : ℕ) :
+    (M.transport e).ballDarts d r = e.symm ⁻¹' M.ballDarts (e.symm d) r := by
+  ext d'
+  simp
+
 /-! ### The action of the permutations of the darts -/
 
 /-- The permutations of the darts act on the maps on `D` by relabelling: `τ • M` is the transport
@@ -389,8 +455,8 @@ theorem smul_α : (τ • M).α = τ * M.α * τ⁻¹ := by
   simp [permCongr_eq_mul]
 
 -- The type of a cell depends on the map, so `simp` cannot rewrite `τ • M` with `smul_eq_transport`
--- in an equality of cells or in a distance between vertices. The next five lemmas are stated for
--- `τ • M` for this reason.
+-- in an equality of cells, a count of vertices or faces by degree, or a distance between vertices.
+-- The following lemmas are stated for `τ • M` for this reason.
 /-- Two darts start at the same vertex of `τ • M` iff their preimages under `τ` do so in
 `M`. -/
 @[simp]
@@ -411,6 +477,20 @@ theorem edgeOf_smul_eq_iff {d d' : D} :
 theorem faceOf_smul_eq_iff {d d' : D} :
     (τ • M).faceOf d = (τ • M).faceOf d' ↔ M.faceOf (τ.symm d) = M.faceOf (τ.symm d') :=
   M.faceOf_transport_eq_iff τ
+
+/-- Permuting the darts preserves the number of vertices of each degree. -/
+@[simp↓]
+theorem natCard_vertexDegree_smul (j : ℕ) :
+    Nat.card {v : (τ • M).Vertex // (τ • M).vertexDegree v.out = j} =
+      Nat.card {v : M.Vertex // M.vertexDegree v.out = j} :=
+  M.natCard_vertexDegree_transport τ j
+
+/-- Permuting the darts preserves the number of faces of each degree. -/
+@[simp↓]
+theorem natCard_faceDegree_smul (j : ℕ) :
+    Nat.card {f : (τ • M).Face // (τ • M).faceDegree f.out = j} =
+      Nat.card {f : M.Face // M.faceDegree f.out = j} :=
+  M.natCard_faceDegree_transport τ j
 
 /-- Relabelling preserves the extended graph distance: that between the vertices of two darts of
 `τ • M` is that between the vertices of their preimages under `τ` in `M`. -/

@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.ImmersionDiff
 public import TauCeti.Dynamics.Flow.Stable
 public import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
+public import TauCeti.Geometry.Manifold.TangentCone.Basic
 public import TauCeti.Geometry.Manifold.VectorField.HyperbolicZero
 import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Slice
@@ -51,6 +52,8 @@ pieces. No Lyapunov function is assumed, so the global stable set is not claimed
   immersed `C^n` ball in the stable subspace, tangent at `x` to that subspace.
 * `ContinuousLinearMap.exists_unstableSet_globalFlow_eq_iUnion_image`: the same for the global
   unstable set and the unstable subspace.
+* `span_mtangentConeAt_unstableSet_sup_span_mtangentConeAt_stableSet_eq_top` (in the namespace
+  `ContinuousLinearMap`): the unstable and stable sets are transverse at the zero.
 
 ## References
 
@@ -382,5 +385,30 @@ theorem exists_unstableSet_globalFlow_eq_iUnion_image :
       hset ((TauCeti.isMIntegralCurve_globalFlow _ hc p).isMIntegralCurveOn _)
       (Flow.map_zero_apply _ _) fun t ht ↦ hp t ht]
   simp only [image_image]
+
+/-- **The unstable and stable sets of a hyperbolic zero are transverse at the zero.** Under the
+hypotheses of `ContinuousLinearMap.exists_stableSet_globalFlow_eq_iUnion_image`, the tangent spaces
+at `x` of its unstable and stable sets span the tangent space of the manifold: they contain the
+unstable subspace `range (1 - P)` and the stable subspace `range P`. -/
+theorem span_mtangentConeAt_unstableSet_sup_span_mtangentConeAt_stableSet_eq_top :
+    let φ := TauCeti.globalFlow V (hV.of_le (by exact_mod_cast hn)) hc
+    Submodule.span ℝ (TauCeti.mtangentConeAt I (φ.unstableSet x) x) ⊔
+      Submodule.span ℝ (TauCeti.mtangentConeAt I (φ.stableSet x) x) = ⊤ := by
+  intro φ
+  obtain ⟨ρ, hρ, g, hg0, -, hset, -, -, hd⟩ := exists_stableSet_globalFlow_eq_iUnion_image A P
+    hs hu hα hP hAP hn hV hc hx hA
+  obtain ⟨ρ', hρ', g', hg0', -, hset', -, -, hd'⟩ := exists_unstableSet_globalFlow_eq_iUnion_image
+    A P hs hu hα hP hAP hn hV hc hx hA
+  have h₁ := hd.range_le_span_mtangentConeAt (s := φ.stableSet x) <| by
+    filter_upwards [ball_mem_nhds _ hρ] with z hz
+    exact hset ▸ mem_iUnion.2 ⟨0, z, hz, Flow.map_zero_apply _ _⟩
+  have h₂ := hd'.range_le_span_mtangentConeAt (s := φ.unstableSet x) <| by
+    filter_upwards [ball_mem_nhds _ hρ'] with z hz
+    exact hset' ▸ mem_iUnion.2 ⟨0, z, hz, Flow.map_zero_apply _ _⟩
+  simp only [ZeroMemClass.coe_zero, hg0, hg0', add_zero, extChartAt_to_inv] at h₁ h₂
+  refine top_unique fun v _ ↦ ?_
+  have hv : (ContinuousLinearMap.id ℝ E - P) v + P v = v := by simp
+  exact hv ▸ Submodule.add_mem_sup (h₂ ⟨⟨_, LinearMap.mem_range_self _ v⟩, rfl⟩)
+    (h₁ ⟨⟨_, LinearMap.mem_range_self _ v⟩, rfl⟩)
 
 end ContinuousLinearMap

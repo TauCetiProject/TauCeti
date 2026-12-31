@@ -13,10 +13,11 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.MeasureTheory.Measure.OpenPos
 public import TauCeti.RingTheory.MvPolynomial.Evaluation.BoundedDegree
 import Mathlib.Analysis.Analytic.Uniqueness
-import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import TauCeti.Algebra.MvPolynomial.AffineMap
 import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.Analysis.MvPolynomial.Jacobian
+import TauCeti.LinearAlgebra.Multilinear.MvPolynomial
 
 /-!
 # Bounded-degree polynomial functions on Euclidean space
@@ -205,20 +206,10 @@ at most the number of arguments. -/
 theorem _root_.MultilinearMap.apply_const_mem_polynomialsDegLE [Finite ι] {κ : Type*}
     [Fintype κ] (m : (Π _ : κ, EuclideanSpace ℝ ι) →ₘₗ[ℝ] ℝ) :
     (fun x ↦ m fun _ ↦ x) ∈ polynomialsDegLE ι (Fintype.card κ) := by
-  classical
   have := Fintype.ofFinite ι
-  set b := EuclideanSpace.basisFun ι ℝ
-  refine (mem_polynomialsDegLE_iff ι).2
-    ⟨∑ σ : κ → ι, C (m fun j ↦ b (σ j)) * ∏ j, X (σ j), ?_, ?_⟩
-  · refine (totalDegree_finsetSum _ _).trans (Finset.sup_le fun σ _ ↦ ?_)
-    refine (totalDegree_mul _ _).trans ?_
-    rw [totalDegree_C, zero_add]
-    refine (totalDegree_finsetProd _ _).trans ?_
-    simp [totalDegree_X]
-  · ext x
-    -- Expand `x = ∑ᵢ xᵢ eᵢ` in every argument by multilinearity.
-    conv_rhs => rw [← b.sum_repr x, m.map_sum]
-    simp [m.map_smul_univ, b, mul_comm]
+  obtain ⟨P, hP, h⟩ := m.exists_isHomogeneous_eval_repr_eq_apply_const
+    (EuclideanSpace.basisFun ι ℝ).toBasis
+  exact (mem_polynomialsDegLE_iff ι).2 ⟨P, hP.totalDegree_le, funext fun x ↦ by simpa using h x⟩
 
 /-- An affine function on `EuclideanSpace ℝ ι` is a polynomial function of degree at most one. -/
 theorem _root_.AffineMap.coe_mem_polynomialsDegLE [Finite ι]
@@ -456,6 +447,11 @@ theorem _root_.MvPolynomial.analyticOnNhd_polynomialEvalₗ (p : MvPolynomial ι
 theorem _root_.MvPolynomial.contDiff_polynomialEvalₗ {n : WithTop ℕ∞} (p : MvPolynomial ι ℝ) :
     ContDiff ℝ n (polynomialEvalₗ ι p) :=
   p.analyticOnNhd_polynomialEvalₗ.contDiff.of_le le_top
+
+/-- A real polynomial vector field evaluates to a smooth map. -/
+theorem contDiff_toLp_polynomialEvalₗ {m : WithTop ℕ∞} (v : ι → MvPolynomial ι ℝ) :
+    ContDiff ℝ m fun x ↦ (WithLp.toLp 2 fun l ↦ polynomialEvalₗ ι (v l) x : EuclideanSpace ℝ ι) :=
+  contDiff_piLp' 2 fun l ↦ (v l).contDiff_polynomialEvalₗ
 
 /-- Every polynomial function in `polynomialsDegLE ι m` is real-analytic on `EuclideanSpace ℝ ι`. -/
 theorem analyticOnNhd_of_mem_polynomialsDegLE {m : ℕ} {f : EuclideanSpace ℝ ι → ℝ}

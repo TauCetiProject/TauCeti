@@ -117,6 +117,29 @@ theorem Irreducible.dvd_X_pow_sub_C {K : Type*} [Field K] [Finite K] {f : K[X]}
   rw [dvd_X_pow_sub_C_iff_root_pow_eq, ← hnorm, ← AdjoinRoot.algebraMap_eq,
     FiniteField.algebraMap_norm_eq_pow, AdjoinRoot.natCard_eq_pow_natDegree_of_monic hf]
 
+namespace TauCeti.FiniteField
+
+variable {k : Type*} [Field k] [Finite k] {G : k[X]}
+
+/-- Some polynomial in a root `a` of an irreducible polynomial of degree `n` over a finite field
+with `q` elements has multiplicative order `q ^ n - 1`. -/
+theorem exists_units_eq_aeval_and_orderOf_eq {B : Type*} [CommRing B] [Nontrivial B]
+    [Algebra k B] (hirr : Irreducible G) {a : B} (ha : aeval a G = 0) :
+    ∃ (T : k[X]) (v : Bˣ), v = aeval a T ∧ orderOf v = Nat.card k ^ G.natDegree - 1 := by
+  have : Fact (Irreducible G) := ⟨hirr⟩
+  have hcard := AdjoinRoot.natCard_eq_pow_natDegree (leadingCoeff_ne_zero.2 hirr.ne_zero).isUnit
+  have := AdjoinRoot.finite_of_ne_zero hirr.ne_zero
+  obtain ⟨u, hu⟩ := IsCyclic.exists_ofOrder_eq_natCard (α := (AdjoinRoot G)ˣ)
+  obtain ⟨T, hT⟩ := AdjoinRoot.mk_surjective (u : AdjoinRoot G)
+  let ψ : AdjoinRoot G →ₐ[k] B := AdjoinRoot.liftAlgHom G (Algebra.ofId k B) a ha
+  refine ⟨T, Units.map ψ u, ?_, ?_⟩
+  · rw [Units.coe_map, ← hT]
+    exact AdjoinRoot.liftAlgHom_mk _ _ _ ha _
+  · rw [orderOf_injective (Units.map (ψ : AdjoinRoot G →* B))
+      (Units.map_injective ψ.toRingHom.injective), hu, Nat.card_units, hcard]
+
+end TauCeti.FiniteField
+
 namespace TauCeti
 
 /-- For every positive `d`, there is a monic irreducible polynomial of degree `d` over any

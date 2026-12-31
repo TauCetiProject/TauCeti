@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Filtered.Basic
-public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete.PushHom
+public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete.PushHom.Basic
 
 /-!
 # The category of the 2-colimit of a filtered diagram of categories
@@ -37,6 +37,8 @@ filtered colimit of rings, where base change is functorial only up to isomorphis
 ## Main results
 
 * `TauCeti.CategoryTheory.FilteredTwoColimit.exists_homMk`: every morphism comes from a stage.
+* `TauCeti.CategoryTheory.FilteredTwoColimit.exists_homMk_pair`: two arrows between pairs from
+  common source and target stages have representatives over a common cospan.
 * `TauCeti.CategoryTheory.FilteredTwoColimit.homMk_eq_homMk_iff`: two morphisms given at stages are
   equal exactly when they agree at a later stage.
 * `TauCeti.CategoryTheory.FilteredTwoColimit.ιCompIso_id_hom_app`,
@@ -445,6 +447,17 @@ theorem ι_map_eq_ι_map_iff {X Y : F.obj (.mk j)} {f g : X ⟶ Y} :
   · rintro ⟨k, a, h⟩
     rw [ι_map_eq_homMk f a, ι_map_eq_homMk g a, h]
 
+/-- All equations in a finite family that hold in the colimit hold at one later stage. -/
+theorem exists_forall_map_eq_of_ι_map_eq {I : Type*} [Finite I] {k : J}
+    (X Y : I → F.obj (.mk k)) (φ ψ : ∀ i, X i ⟶ Y i)
+    (h : ∀ i, (ι F k).map (φ i) = (ι F k).map (ψ i)) :
+    ∃ (l : J) (c : k ⟶ l), ∀ i,
+      (F.map c.toLoc).toFunctor.map (φ i) = (F.map c.toLoc).toFunctor.map (ψ i) := by
+  choose m a ha using fun i ↦ ι_map_eq_ι_map_iff.mp (h i)
+  obtain ⟨l, c, d, hd⟩ := IsFiltered.wideSpan a
+  refine ⟨l, c, fun i ↦ ?_⟩
+  rw [← pushHom_map (φ i) (d i) c (hd i), ← pushHom_map (ψ i) (d i) c (hd i), ha i]
+
 /-- If the transition functors out of the stage `j` are faithful, so is the functor from `F j` to
 the 2-colimit. -/
 theorem faithful_ι (h : ∀ ⦃k : J⦄ (a : j ⟶ k), (F.map a.toLoc).toFunctor.Faithful) :
@@ -562,16 +575,70 @@ theorem ιCompIso_comp_hom_app (a : i ⟶ j) (b : j ⟶ k) (ab : i ⟶ k) (h : a
       CategoryTheory.Functor.map_id,
     Category.id_comp]
 
-/-- Two parallel morphisms are represented by parallel morphisms at a common stage. -/
-theorem exists_homMk₂ (f g : X ⟶ Y) :
-    ∃ (k : J) (a : X.stage ⟶ k) (b : Y.stage ⟶ k)
-      (φ ψ : (F.map a.toLoc).toFunctor.obj X.obj ⟶ (F.map b.toLoc).toFunctor.obj Y.obj),
+/-- Two arrows with sources from one stage and targets from another admit representatives
+over a single cospan, even when their endpoints differ. -/
+theorem exists_homMk_pair {X X' : F.obj (.mk i)} {Y Y' : F.obj (.mk j)}
+    (f : (ι F i).obj X ⟶ (ι F j).obj Y) (g : (ι F i).obj X' ⟶ (ι F j).obj Y') :
+    ∃ (k : J) (a : i ⟶ k) (b : j ⟶ k)
+      (φ : (F.map a.toLoc).toFunctor.obj X ⟶ (F.map b.toLoc).toFunctor.obj Y)
+      (ψ : (F.map a.toLoc).toFunctor.obj X' ⟶ (F.map b.toLoc).toFunctor.obj Y'),
       homMk a b φ = f ∧ homMk a b ψ = g := by
   obtain ⟨k, a, b, φ, rfl⟩ := exists_homMk f
   obtain ⟨l, a', b', ψ, rfl⟩ := exists_homMk g
   obtain ⟨m, c, d, ha, hb⟩ := IsFiltered.bowtie a a' b b'
   exact ⟨m, a ≫ c, b ≫ c, pushHom φ c _ _ rfl rfl, pushHom ψ d _ _ ha.symm hb.symm,
     homMk_pushHom φ c _ _ rfl rfl, homMk_pushHom ψ d _ _ ha.symm hb.symm⟩
+
+/-- Two parallel morphisms are represented by parallel morphisms at a common stage. -/
+theorem exists_homMk₂ (f g : X ⟶ Y) :
+    ∃ (k : J) (a : X.stage ⟶ k) (b : Y.stage ⟶ k)
+      (φ ψ : (F.map a.toLoc).toFunctor.obj X.obj ⟶ (F.map b.toLoc).toFunctor.obj Y.obj),
+      homMk a b φ = f ∧ homMk a b ψ = g :=
+  exists_homMk_pair (F := F) (X := X.obj) (X' := X.obj) (Y := Y.obj) (Y' := Y.obj) f g
+
+/-- A morphism maps to a monomorphism if every transition out of its stage maps it
+to a monomorphism. -/
+theorem mono_ι_map {U V : F.obj (.mk j)} (f : U ⟶ V)
+    (h : ∀ {k : J} (a : j ⟶ k), Mono ((F.map a.toLoc).toFunctor.map f)) :
+    Mono ((ι F j).map f) := by
+  constructor
+  intro Z u v huv
+  obtain ⟨k, a, b, φ, ψ, rfl, rfl⟩ := exists_homMk₂ u v
+  rw [ι_map_eq_homMk f b, homMk_comp_homMk, homMk_comp_homMk] at huv
+  obtain ⟨l, c, d, ac, bc, ha, hb, ha', hb', he⟩ := homMk_eq_homMk_iff.mp huv
+  have := h bc
+  rw [pushHom_comp φ _ c ac bc bc ha hb hb,
+    pushHom_comp ψ _ d ac bc bc ha' hb' hb',
+    pushHom_map, pushHom_map, cancel_mono] at he
+  exact homMk_eq_homMk_iff.mpr ⟨l, c, d, ac, bc, ha, hb, ha', hb', he⟩
+
+/-- Monomorphisms remain monic if the transitions out of the given stage preserve them. -/
+instance preservesMonomorphisms_ι (j : J)
+    [∀ {k : J} (a : j ⟶ k), (F.map a.toLoc).toFunctor.PreservesMonomorphisms] :
+    (ι F j).PreservesMonomorphisms where
+  preserves f _ := mono_ι_map f fun _ ↦ inferInstance
+
+/-- A morphism maps to an epimorphism if every transition out of its stage maps it
+to an epimorphism. -/
+theorem epi_ι_map {U V : F.obj (.mk j)} (f : U ⟶ V)
+    (h : ∀ {k : J} (a : j ⟶ k), Epi ((F.map a.toLoc).toFunctor.map f)) :
+    Epi ((ι F j).map f) := by
+  constructor
+  intro Z u v huv
+  obtain ⟨k, a, b, φ, ψ, rfl, rfl⟩ := exists_homMk₂ u v
+  rw [ι_map_eq_homMk f a, homMk_comp_homMk, homMk_comp_homMk] at huv
+  obtain ⟨l, c, d, ac, bc, ha, hb, ha', hb', he⟩ := homMk_eq_homMk_iff.mp huv
+  have := h ac
+  rw [pushHom_comp _ φ c ac ac bc ha ha hb,
+    pushHom_comp _ ψ d ac ac bc ha' ha' hb',
+    pushHom_map, pushHom_map, cancel_epi] at he
+  exact homMk_eq_homMk_iff.mpr ⟨l, c, d, ac, bc, ha, hb, ha', hb', he⟩
+
+/-- Epimorphisms remain epic if the transitions out of the given stage preserve them. -/
+instance preservesEpimorphisms_ι (j : J)
+    [∀ {k : J} (a : j ⟶ k), (F.map a.toLoc).toFunctor.PreservesEpimorphisms] :
+    (ι F j).PreservesEpimorphisms where
+  preserves f _ := epi_ι_map f fun _ ↦ inferInstance
 
 /-- Two composable morphisms of the 2-colimit are given by composable morphisms at one stage. -/
 theorem exists_homMk_comp (f : X ⟶ Y) (g : Y ⟶ Z) :

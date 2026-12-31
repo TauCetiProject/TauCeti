@@ -557,6 +557,17 @@ theorem mem_ker_rootsOfUnityPowOfDvd_iff {M : Type*} [CommMonoid M] {n m : ℕ} 
     {η : rootsOfUnity m M} : η ∈ (rootsOfUnityPowOfDvd h).ker ↔ (η : Mˣ) ^ (m / n) = 1 := by
   rw [MonoidHom.mem_ker, ← Subtype.coe_inj, coe_rootsOfUnityPowOfDvd_apply, OneMemClass.coe_one]
 
+/-- If m divides n / m, the power map after inclusion of μ_m into μ_n is trivial.
+This applies in particular to m = 2 and n = 4. -/
+@[simp]
+theorem rootsOfUnityPowOfDvd_inclusion {k : Type*} [CommMonoid k] {m n : ℕ}
+    (h : m ∣ n) (hd : m ∣ n / m)
+    (ζ : rootsOfUnity m k) :
+    rootsOfUnityPowOfDvd h (Subgroup.inclusion (rootsOfUnity_le_of_dvd h) ζ) = 1 := by
+  rw [← MonoidHom.mem_ker, mem_ker_rootsOfUnityPowOfDvd_iff]
+  rw [Subgroup.coe_inclusion]
+  exact (mem_rootsOfUnity _ _).mp (rootsOfUnity_le_of_dvd hd ζ.property)
+
 /-- Two `m`-th roots of unity have the same image under the power map `rootsOfUnityPowOfDvd h`
 exactly when their `(m / n)`-th powers agree. -/
 theorem rootsOfUnityPowOfDvd_eq_iff {M : Type*} [CommMonoid M] {n m : ℕ} (h : n ∣ m)
