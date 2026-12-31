@@ -18,7 +18,9 @@ public import TauCeti.RingTheory.QuotSMulTop
 public import TauCeti.Algebra.Homology.SquareZero.Cone
 public import Mathlib.RingTheory.Regular.RegularSequence
 import TauCeti.Algebra.Category.ModuleCat.Monoidal.Tor.Basic
+import TauCeti.Algebra.Category.ModuleCat.Projective.Dimension
 import TauCeti.Algebra.Module.Torsion.Basic
+import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
 import TauCeti.LinearAlgebra.Span.Singleton
 import TauCeti.RingTheory.Regular.Category
 
@@ -58,8 +60,10 @@ exact sequence of `0 → X → X → X ⧸ r X → 0`, in which `r` stays inject
 
 For modules `M` and `N` and `r` regular on `R`, elements `m` of `M[r]` and `n` of `N[r]` define
 Mac Lane's element `⟨m, r, n⟩` of `Tor₁^R(M, N)` (`ModuleCat.torOneMk`): the image of the element of
-`Tor₁^R(M, R ⧸ (r))` that corresponds to `m`, under the map `R ⧸ (r) → N` with `1 ↦ n`. For abelian
-groups these elements generate the torsion product `Tor₁(M, N)`. The element `⟨m, r, n⟩` is bilinear
+`Tor₁^R(M, R ⧸ (r))` that corresponds to `m`, under the map `R ⧸ (r) → N` with `1 ↦ n`. Over a
+principal ideal domain, for instance for abelian groups, these elements generate `Tor₁^R(M, N)`, and
+it is enough to take one `r` from each class of associated nonzero elements
+(`ModuleCat.eq_top_of_forall_torOneMk_mem`). The element `⟨m, r, n⟩` is bilinear
 in `m` and `n` and natural, satisfies `⟨m, r * s, n⟩ = ⟨m, r, s • n⟩` and
 `⟨m, r * s, n⟩ = ⟨s • m, r, n⟩`, and can be computed in any short projective presentation
 `0 → X₁ → X₂ → N → 0` (`ModuleCat.ι_torOneIsoKernel_hom_torOneMk`). For cyclic modules
@@ -89,6 +93,8 @@ regular on `R` and `a` and `b` are coprime, the element `⟨a • u, d, b • v�
 * `ModuleCat.span_torOneMk_eq_top_and_torsionOf_eq`: such an element generates `Tor₁^R` of two
   cyclic modules, with its annihilator.
 * `ModuleCat.exists_Tor_map_span_singleton_eq_torOneMk`: the same for cyclic submodules.
+* `ModuleCat.eq_top_of_forall_torOneMk_mem`: over a principal ideal domain, a submodule of
+  `Tor₁^R(M, N)` containing the elements `⟨m, r, n⟩` is everything.
 * `ModuleCat.isZero_Tor_succ_quotSMulTop` and
   `ModuleCat.isZero_Tor_succ_quotient_ofList_smul_top`: vanishing of `Torₙ₊₁^R(-, C)` passes to the
   quotient by an element, or a sequence, weakly regular on the module and on its tensor product
@@ -97,8 +103,8 @@ regular on `R` and `a` and `b` are coprime, the element `⟨a • u, d, b • v�
 ## References
 
 * S. Mac Lane, *Homology*, Grundlehren der mathematischen Wissenschaften 114, Springer (1963),
-  Chapter V, Section 6 (the elements `⟨m, r, n⟩` of the torsion product `Tor₁`, and their
-  relations).
+  Chapter V, Section 6 (the elements `⟨m, r, n⟩`, which generate the torsion product `Tor₁`,
+  and their relations).
 * C. A. Weibel, *An Introduction to Homological Algebra*, Cambridge Studies in Advanced
   Mathematics 38, Cambridge University Press (1994), Section 3.1 (`Tor` of a cyclic module
   `R ⧸ (f)` for a nonzerodivisor `f`, computed from the resolution by multiplication by `f`).
@@ -585,6 +591,46 @@ theorem exists_Tor_map_span_singleton_eq_torOneMk {d a b : R} (hd : IsSMulRegula
   congr 2
   · exact Subtype.ext <| (TauCeti.coe_torsionByMap_apply ..).trans hm.symm
   · exact Subtype.ext <| (TauCeti.coe_torsionByMap_apply ..).trans hn.symm
+
+/-- **The elements `⟨m, r, n⟩` generate `Tor₁` over a principal ideal domain** `R`. Let `T` contain
+an associate of every nonzero element of `R`. Then a submodule of `Tor₁^R(M, N)` containing
+`⟨m, t, n⟩` for all `t ∈ T`, `m` in `M[t]` and `n` in `N[t]` is everything. For a discrete valuation
+ring `T` can be the set of powers of a uniformizer. -/
+theorem eq_top_of_forall_torOneMk_mem [IsDomain R] [IsPrincipalIdealRing R] {T : Set R}
+    (hT : ∀ r : R, r ≠ 0 → ∃ t ∈ T, Associated r t) {M N : ModuleCat.{u} R}
+    {S : Submodule R (((Tor (ModuleCat.{u} R) 1).obj M).obj N)}
+    (hS : ∀ t ∈ T, ∀ (ht : IsSMulRegular R t) (m : torsionBy R M t) (n : torsionBy R N t),
+      torOneMk ht M N m n ∈ S) : S = ⊤ := by
+  -- embed `Tor₁(M, N)` in `M ⊗ X₁`, for a projective presentation `0 → X₁ → X₂ → N → 0`
+  have hP := Projective.kernelShortComplex_shortExact N
+  let ι : ((Tor (ModuleCat.{u} R) 1).obj M).obj N →ₗ[R]
+      (M ⊗ (Projective.kernelShortComplex N).X₁ : ModuleCat.{u} R) :=
+    ((hP.torOneIsoKernel M).hom ≫ kernel.ι _).hom
+  have hι : Function.Injective ι :=
+    (ModuleCat.mono_iff_injective ((hP.torOneIsoKernel M).hom ≫ kernel.ι _)).1 inferInstance
+  have hf : Function.Injective (Projective.kernelShortComplex N).f.hom :=
+    (ModuleCat.mono_iff_injective _).1 hP.mono_f
+  have hker : LinearMap.range ι ≤
+      LinearMap.ker ((Projective.kernelShortComplex N).f.hom.lTensor M) := by
+    rintro _ ⟨x, rfl⟩
+    rw [LinearMap.mem_ker, ← ModuleCat.hom_whiskerLeft]
+    exact ConcreteCategory.congr_hom (show ((hP.torOneIsoKernel M).hom ≫ kernel.ι _) ≫
+      (M ◁ (Projective.kernelShortComplex N).f) = 0 by simp) x
+  rw [← top_le_iff, ← comap_map_eq_of_injective hι S, ← map_le_iff_le_comap, Submodule.map_top]
+  refine hker.trans ((TauCeti.ker_lTensor_eq_span_of_injective hf).trans_le (span_le.2 ?_))
+  rintro _ ⟨r, m, x₁, x₂, hr, hm, hx, rfl⟩
+  -- replace `r` by its associate in `T`, and `m ⊗ x₁` by the element `⟨m, r, n⟩` it represents
+  obtain ⟨t, ht, u, rfl⟩ := hT r hr
+  have ht' : IsSMulRegular R (r * u) := .of_ne_zero (by simpa using hr)
+  have hx' : (Projective.kernelShortComplex N).f x₁ = (r * u) • ((↑u⁻¹ : R) • x₂) := by
+    rw [smul_smul, mul_assoc, Units.mul_inv, mul_one]
+    exact hx
+  let n : torsionBy R N (r * u) := ⟨(Projective.kernelShortComplex N).g ((↑u⁻¹ : R) • x₂), by
+    rw [mem_torsionBy_iff, ← map_smul, ← hx']
+    exact ConcreteCategory.congr_hom (Projective.kernelShortComplex N).zero x₁⟩
+  let m' : torsionBy R M (r * u) :=
+    ⟨m, by rw [mem_torsionBy_iff, mul_comm, mul_smul, hm, smul_zero]⟩
+  exact ⟨_, hS _ ht ht' m' n, ι_torOneIsoKernel_hom_torOneMk ht' hP m' n rfl hx'⟩
 
 end TorOneMk
 
