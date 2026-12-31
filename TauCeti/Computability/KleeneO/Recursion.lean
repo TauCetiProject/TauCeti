@@ -85,6 +85,7 @@ theorem primrec₂_restrictStarLT : Primrec₂ restrictStarLT :=
 
 /-- Evaluation of `restrictStarLT e a` relative to `Y.oracle` runs `e` when `b <* a` and diverges
 otherwise. -/
+@[simp]
 theorem eval_restrictStarLT (Y : Set ℕ) (e : Code) (a b : ℕ) :
     Code.eval Y.oracle (restrictStarLT e a) b =
       Part.assert (StarLT Y b a) fun _ => Code.eval Y.oracle e b := by
@@ -336,7 +337,7 @@ theorem add_two_pow {c : ℕ} (hc : 1 ≤ c) (a : ℕ) : add a (2 ^ c) = 2 ^ add
   unfold add
   rw [addWith]
   have hne : 2 ^ c ≠ 1 := (Nat.one_lt_two_pow (by omega)).ne'
-  have hlog : powTwoLog (2 ^ c) = some c := powTwoLog_eq_some_iff.mpr ⟨hc, rfl⟩
+  have hlog : powTwoLog (2 ^ c) = some c := powTwoLog_two_pow hc
   simp only [hne, ↓reduceIte]
   split
   · next c' h' =>
@@ -351,16 +352,9 @@ theorem add_three_mul_five_pow (a e : ℕ) : add a (3 * 5 ^ e) = 3 * 5 ^ addLimI
   unfold add
   rw [addWith]
   have hne : 3 * 5 ^ e ≠ 1 := three_mul_five_pow_ne_one e
-  have hpow : powTwoLog (3 * 5 ^ e) = none := by
-    cases h : powTwoLog (3 * 5 ^ e) with
-    | none => rfl
-    | some c =>
-      obtain ⟨_, heq⟩ := powTwoLog_eq_some_iff.mp h
-      exact absurd heq.symm (two_pow_ne_three_mul_five_pow c e)
-  have hlim : limCodeOf (3 * 5 ^ e) = some e := limCodeOf_eq_some_iff.mpr rfl
-  simp only [hne, ↓reduceIte, hlim, addLimIndex]
+  simp only [hne, ↓reduceIte, limCodeOf_three_mul_five_pow, addLimIndex]
   split
-  · next c h' => exact absurd (h'.symm.trans hpow) (by simp)
+  · next c h' => exact absurd (h'.symm.trans (powTwoLog_three_mul_five_pow e)) (by simp)
   · rfl
 
 /-- Any malformed second operand yields the fixed non-notation `7`. -/
@@ -448,23 +442,19 @@ variable {Y : Set ℕ}
 
 private theorem add_spec {a b : ℕ} {α β : Ordinal.{0}} (ha : Denotes Y a α) (hb : Denotes Y b β) :
     Denotes Y (add a b) (α + β) ∧
-      (b ≠ 1 → StarLT Y a (add a b)) ∧
       (∀ x, StarLT Y x b → StarLT Y (add a x) (add a b)) := by
   induction hb with
   | one =>
-    refine ⟨?_, fun h => absurd rfl h, fun x hx => absurd hx (not_starLT_one x)⟩
+    refine ⟨?_, fun x hx => absurd hx (not_starLT_one x)⟩
     simpa [add_one] using ha
   | @succ b β hb ih =>
-    obtain ⟨hden, hlt_a, hmono⟩ := ih
+    obtain ⟨hden, hmono⟩ := ih
     have heq : add a (2 ^ b) = 2 ^ add a b := add_two_pow hb.one_le a
     have hstep : StarLT Y (add a b) (add a (2 ^ b)) :=
       heq.symm ▸ StarLT.single (StarGen.succ hden.one_le)
-    refine ⟨?_, fun _ => ?_, fun x hx => ?_⟩
+    refine ⟨?_, fun x hx => ?_⟩
     · rw [heq, Order.succ_eq_add_one, ← add_assoc, ← Order.succ_eq_add_one]
       exact Denotes.succ hden
-    · by_cases hb1 : b = 1
-      · simpa [hb1, add_one] using hstep
-      · exact (hlt_a hb1).trans hstep
     · rcases (starLT_two_pow_iff hb.one_le x).mp hx with rfl | hxb
       · exact hstep
       · exact (hmono x hxb).trans hstep
@@ -475,20 +465,14 @@ private theorem add_spec {a b : ℕ} {α β : Ordinal.{0}} (ha : Denotes Y a α)
       rw [eval_addLimIndex]
       exact (Part.mem_map_iff _).mpr ⟨f n, hf n, rfl⟩
     have hstep' : ∀ n, StarLT Y (add a (f n)) (add a (f (n + 1))) :=
-      fun n => (ih (n + 1)).2.2 (f n) (hstep n)
+      fun n => (ih (n + 1)).2 (f n) (hstep n)
     have hden_lim : Denotes Y (add a (3 * 5 ^ e)) (α + ⨆ n, β n) := by
       rw [heq, Ordinal.add_iSup]
       exact Denotes.lim hfe (fun n => (ih n).1) hstep'
-    have hlt_lim : StarLT Y a (add a (3 * 5 ^ e)) := by
-      have hf1_ne : f 1 ≠ 1 := by
-        have h2 : 2 ≤ f 1 := by simpa using (hstep 0).two_le_right
-        omega
-      rw [heq, starLT_lim_iff_exists hfe hstep']
-      exact ⟨1, (ih 1).2.1 hf1_ne⟩
-    refine ⟨hden_lim, fun _ => hlt_lim, fun x hx => ?_⟩
+    refine ⟨hden_lim, fun x hx => ?_⟩
     obtain ⟨n, hxn⟩ := (starLT_lim_iff_exists hf hstep x).mp hx
     rw [heq, starLT_lim_iff_exists hfe hstep']
-    exact ⟨n, (ih n).2.2 x hxn⟩
+    exact ⟨n, (ih n).2 x hxn⟩
 
 /-- Notation addition adds the denoted ordinals, uniformly for every oracle `Y`. -/
 theorem Denotes.add {a b : ℕ} {α β : Ordinal.{0}} (ha : Denotes Y a α) (hb : Denotes Y b β) :
@@ -500,19 +484,21 @@ theorem kleeneO_add {a b : ℕ} (ha : KleeneO Y a) (hb : KleeneO Y b) : KleeneO 
   (Denotes.add (denotes_ordinalOf ha) (denotes_ordinalOf hb)).kleeneO
 
 /-- On valid notations, `ordinalOf` commutes with `add`. -/
+@[simp]
 theorem ordinalOf_add {a b : ℕ} (ha : KleeneO Y a) (hb : KleeneO Y b) :
     ordinalOf Y (add a b) = ordinalOf Y a + ordinalOf Y b :=
   (Denotes.add (denotes_ordinalOf ha) (denotes_ordinalOf hb)).ordinalOf_eq
 
-/-- Adding a nonzero valid notation moves strictly `<*`-up. -/
-theorem starLT_add {a b : ℕ} (ha : KleeneO Y a) (hb : KleeneO Y b) (hb1 : b ≠ 1) :
-    StarLT Y a (add a b) :=
-  (add_spec (denotes_ordinalOf ha) (denotes_ordinalOf hb)).2.1 hb1
-
 /-- Left notation addition strictly preserves `<*` below valid notations. -/
 theorem add_starLT_add_of_starLT {a x b : ℕ} (ha : KleeneO Y a) (hb : KleeneO Y b)
     (hxb : StarLT Y x b) : StarLT Y (add a x) (add a b) :=
-  (add_spec (denotes_ordinalOf ha) (denotes_ordinalOf hb)).2.2 x hxb
+  (add_spec (denotes_ordinalOf ha) (denotes_ordinalOf hb)).2 x hxb
+
+/-- Adding a nonzero valid notation moves strictly `<*`-up. -/
+theorem starLT_add {a b : ℕ} (ha : KleeneO Y a) (hb : KleeneO Y b) (hb1 : b ≠ 1) :
+    StarLT Y a (add a b) := by
+  simpa only [add_one] using
+    add_starLT_add_of_starLT ha hb (StarLT.single (StarGen.zero (by have := hb.one_le; omega)))
 
 /-- If `a ∈ O^Y`, `z ∈ O^Y`, and `add a z = a`, then `z = 1`. -/
 private theorem eq_one_of_add_eq_left {a z : ℕ} (ha : KleeneO Y a) (hz : KleeneO Y z)
@@ -666,6 +652,7 @@ theorem add_two (a : ℕ) : add a 2 = 2 ^ a := by
   simpa using add_two_pow (c := 1) le_rfl a
 
 /-- Adding the zero notation `1` on the left preserves `ordinalOf` for every code `b`. -/
+@[simp]
 theorem ordinalOf_one_add (b : ℕ) : ordinalOf Y (add 1 b) = ordinalOf Y b := by
   by_cases hb : KleeneO Y b
   · rw [ordinalOf_add one hb, ordinalOf_one, zero_add]

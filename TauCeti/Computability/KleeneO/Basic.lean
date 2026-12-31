@@ -147,6 +147,42 @@ theorem limCodeOf_eq_some_iff {b e : ℕ} :
 theorem powTwoLog_lt {b c : ℕ} (h : powTwoLog b = some c) : c < b :=
   List.mem_range.mp (List.mem_of_find?_eq_some h)
 
+/-- `powTwoLog` returns `none` on the zero notation `1`. -/
+@[simp]
+theorem powTwoLog_one : powTwoLog 1 = none := by
+  simp [powTwoLog]
+
+/-- `powTwoLog` decodes every positive successor code `2 ^ c` (`c ≥ 1`) to `some c`. -/
+@[simp]
+theorem powTwoLog_two_pow {c : ℕ} (hc : 1 ≤ c) : powTwoLog (2 ^ c) = some c :=
+  powTwoLog_eq_some_iff.mpr ⟨hc, rfl⟩
+
+/-- `powTwoLog` returns `none` on every limit code `3 * 5 ^ e`. -/
+@[simp]
+theorem powTwoLog_three_mul_five_pow (e : ℕ) : powTwoLog (3 * 5 ^ e) = none := by
+  cases h : powTwoLog (3 * 5 ^ e) with
+  | none => rfl
+  | some c =>
+    obtain ⟨_, heq⟩ := powTwoLog_eq_some_iff.mp h
+    exact absurd heq.symm (two_pow_ne_three_mul_five_pow c e)
+
+/-- `limCodeOf` returns `none` on the zero notation `1`. -/
+@[simp]
+theorem limCodeOf_one : limCodeOf 1 = none := by
+  simp [limCodeOf]
+
+/-- `limCodeOf` returns `none` on every power of two `2 ^ c`. -/
+@[simp]
+theorem limCodeOf_two_pow (c : ℕ) : limCodeOf (2 ^ c) = none := by
+  cases h : limCodeOf (2 ^ c) with
+  | none => rfl
+  | some e => exact absurd (limCodeOf_eq_some_iff.mp h) (two_pow_ne_three_mul_five_pow c e)
+
+/-- `limCodeOf` decodes every limit code `3 * 5 ^ e` to `some e`. -/
+@[simp]
+theorem limCodeOf_three_mul_five_pow (e : ℕ) : limCodeOf (3 * 5 ^ e) = some e :=
+  limCodeOf_eq_some_iff.mpr rfl
+
 /-! ### Generators, `<*`, and `Denotes` -/
 
 /-- The one-step generators of `<*` relative to `Y`, restricted to positive codes:

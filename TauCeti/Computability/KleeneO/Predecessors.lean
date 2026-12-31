@@ -8,7 +8,8 @@ module
 public import TauCeti.Computability.KleeneO.Basic
 import Mathlib.Order.SuccPred.Relation
 import TauCeti.Computability.Enumeration.Domain
-import TauCeti.Computability.SingleOracle.Primrec
+import TauCeti.Computability.Enumeration.Relative.Code
+import TauCeti.Computability.SingleOracle.Domain
 import TauCeti.Computability.SingleOracle.Staged.Search
 
 /-!
@@ -58,14 +59,13 @@ namespace TauCeti.KleeneO
 
 /-- Check at fuel `k` against the finite oracle prefix `l` whether `u` is a generator predecessor
 of `v`. -/
-private def starGenStep (l : List ℕ) (k u v : ℕ) : Bool :=
+private noncomputable def starGenStep (l : List ℕ) (k u v : ℕ) : Bool :=
   decide (u = 1 ∧ 2 ≤ v) ||
     decide (1 ≤ u ∧ v = 2 ^ u) ||
     (decide (1 ≤ u) &&
-      (List.range (v + 1)).any fun e =>
-        decide (v = 3 * 5 ^ e) &&
-        (List.range (k + 1)).any fun n =>
-          (Code.evaln (fun z => l[z]?) k (ofNat Code e) n).map Code.Halt.output == some u)
+      match limCodeOf v with
+      | some e => decide (u ∈ (Code.rangeDom (ofNat Code e)).domStage (fun z => l[z]?) k)
+      | none => false)
 
 private theorem primrec_starGenStep :
     Primrec fun p : List ℕ × ℕ × ℕ × ℕ => starGenStep p.1 p.2.1 p.2.2.1 p.2.2.2 := by
@@ -79,58 +79,56 @@ private theorem primrec_starGenStep :
     ((Primrec.eq.comp hu (const 1)).and (nat_le.comp (const 2) hv)).decide
   have hsucc : Primrec (fun p : Q => decide (1 ≤ p.2.2.1 ∧ p.2.2.2 = 2 ^ p.2.2.1)) :=
     ((nat_le.comp (const 1) hu).and (Primrec.eq.comp hv (nat_pow.comp (const 2) hu))).decide
-  have hlim_n : Primrec₂ fun (qe : Q × ℕ) (n : ℕ) =>
-      (Code.evaln (fun z => qe.1.1[z]?) qe.1.2.1 (ofNat Code qe.2) n).map Code.Halt.output ==
-        some qe.1.2.2.1 :=
-    ((Primrec.eq.comp (option_map (Code.primrec_evaln_list.comp <|
-      (hl.comp (fst.comp fst)).pair <| (hk.comp (fst.comp fst)).pair <|
-        ((Primrec.ofNat Code).comp (snd.comp fst)).pair snd)
-      (Code.Halt.primrec_output.comp snd).to₂)
-      (option_some.comp (hu.comp (fst.comp fst)))).decide).to₂.of_eq fun _ _ =>
-        Bool.eq_iff_iff.mpr (by simp)
   have hlim_e : Primrec₂ fun (p : Q) (e : ℕ) =>
-      decide (p.2.2.2 = 3 * 5 ^ e) &&
-        (List.range (p.2.1 + 1)).any fun n =>
-          (Code.evaln (fun z => p.1[z]?) p.2.1 (ofNat Code e) n).map Code.Halt.output ==
-            some p.2.2.1 :=
-    Primrec.and.comp
-      ((Primrec.eq.comp (hv.comp fst) (nat_mul.comp (const 3) (nat_pow.comp (const 5) snd))).decide)
-      (list_any (list_range.comp (Primrec.succ.comp (hk.comp fst))) hlim_n)
+      decide (p.2.2.1 ∈ (Code.rangeDom (ofNat Code e)).domStage (fun z => p.1[z]?) p.2.1) :=
+    (Code.primrecRel_mem_domStage list_getElem?).decide.comp
+      ((hl.comp fst).pair <|
+        (Code.primrec_rangeDom.comp ((Primrec.ofNat Code).comp snd)).pair (hk.comp fst))
+      (hu.comp fst)
   have hlim : Primrec (fun p : Q =>
       decide (1 ≤ p.2.2.1) &&
-        (List.range (p.2.2.2 + 1)).any fun e =>
-          decide (p.2.2.2 = 3 * 5 ^ e) &&
-          (List.range (p.2.1 + 1)).any fun n =>
-            (Code.evaln (fun z => p.1[z]?) p.2.1 (ofNat Code e) n).map Code.Halt.output ==
-              some p.2.2.1) :=
-    Primrec.and.comp ((nat_le.comp (const 1) hu).decide)
-      (list_any (list_range.comp (Primrec.succ.comp hv)) hlim_e)
+        match limCodeOf p.2.2.2 with
+        | some e =>
+          decide (p.2.2.1 ∈ (Code.rangeDom (ofNat Code e)).domStage (fun z => p.1[z]?) p.2.1)
+        | none => false) :=
+    Primrec.and.comp ((nat_le.comp (const 1) hu).decide) <|
+      (option_casesOn (primrec_limCodeOf.comp hv) (const false) hlim_e).of_eq fun p => by
+        cases limCodeOf p.2.2.2 <;> rfl
   exact Primrec.or.comp (Primrec.or.comp hzero hsucc) hlim
 
 private theorem starGenStep_sound (Y : Set ℕ) {k u v : ℕ}
     (h : starGenStep ((List.range k).map (Y.indicator 1)) k u v = true) : StarGen Y u v := by
-  simp only [starGenStep, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq,
-    List.any_eq_true, List.mem_range, beq_iff_eq, Option.map_eq_some_iff] at h
-  rcases h with (⟨rfl, hv⟩ | ⟨hu, rfl⟩) | ⟨hu, e, -, rfl, n, -, d, hd, hdu⟩
+  simp only [starGenStep, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at h
+  rcases h with (⟨rfl, hv⟩ | ⟨hu, rfl⟩) | ⟨hu, hlim⟩
   · exact StarGen.zero hv
   · exact StarGen.succ hu
-  · have hmem : u ∈ Code.eval Y.oracle (ofNat Code e) n := by
-      rw [Set.oracle_eq_indicator, Code.mem_eval_iff_exists_evaln_range_map]
-      exact ⟨k, d, hd, hdu⟩
-    exact StarGen.lim hmem hu
+  · cases he : limCodeOf v with
+    | none => simp [he] at hlim
+    | some e =>
+      simp only [he, decide_eq_true_eq, Code.domStage_range_map] at hlim
+      obtain rfl := limCodeOf_eq_some_iff.mp he
+      have hmem : u ∈ (Code.rangeDom (ofNat Code e)).domStage (Code.setAnswers Y) k := by
+        simpa only [funext (Code.setAnswers_apply Y)] using hlim
+      have hdom : (Code.eval Y.oracle (Code.rangeDom (ofNat Code e)) u).Dom :=
+        Code.exists_mem_domStage_setAnswers_iff.mp ⟨k, hmem⟩
+      have hran : u ∈ (Code.eval Y.oracle (ofNat Code e)).ran := by
+        rw [← Code.dom_eval_rangeDom_oracle]
+        exact hdom
+      obtain ⟨n, hn⟩ := hran
+      exact StarGen.lim hn hu
 
 private theorem starGenStep_mono (Y : Set ℕ) {k₁ k₂ u v : ℕ} (hk : k₁ ≤ k₂)
     (h : starGenStep ((List.range k₁).map (Y.indicator 1)) k₁ u v = true) :
     starGenStep ((List.range k₂).map (Y.indicator 1)) k₂ u v = true := by
-  simp only [starGenStep, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq,
-    List.any_eq_true, List.mem_range, beq_iff_eq, Option.map_eq_some_iff] at h ⊢
-  rcases h with (hz | hs) | ⟨hu, e, he, hv, n, hn, d, hd, hdu⟩
+  simp only [starGenStep, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at h ⊢
+  rcases h with (hz | hs) | ⟨hu, hlim⟩
   · exact Or.inl (Or.inl hz)
   · exact Or.inl (Or.inr hs)
-  · rw [Code.evaln_range_map] at hd
-    refine Or.inr ⟨hu, e, he, hv, n, by omega, d, ?_, hdu⟩
-    rw [Code.evaln_range_map]
-    exact Code.evaln_mono hk hd
+  · cases he : limCodeOf v with
+    | none => simp [he] at hlim
+    | some e =>
+      simp only [he, decide_eq_true_eq, Code.domStage_range_map] at hlim ⊢
+      exact Or.inr ⟨hu, Code.monotone_domStage _ _ hk hlim⟩
 
 private theorem exists_starGenStep (Y : Set ℕ) {u v : ℕ} (h : StarGen Y u v) :
     ∃ k, starGenStep ((List.range k).map (Y.indicator 1)) k u v = true := by
@@ -140,20 +138,19 @@ private theorem exists_starGenStep (Y : Set ℕ) {u v : ℕ} (h : StarGen Y u v)
   | succ hu =>
     exact ⟨0, by simp [starGenStep, hu]⟩
   | @lim e n _ hm hu =>
-    rw [Set.oracle_eq_indicator, Code.mem_eval_iff_exists_evaln_range_map] at hm
-    obtain ⟨k, d, hd, hdu⟩ := hm
-    have hn : n < k := Code.evaln_bound hd
-    have he : e < 3 * 5 ^ e + 1 := by
-      have h1 : e < 5 ^ e := Nat.lt_pow_self (by omega : 1 < 5)
-      omega
+    have hdom : (Code.eval Y.oracle (Code.rangeDom (ofNat Code e)) u).Dom := by
+      change u ∈ (Code.eval Y.oracle (Code.rangeDom (ofNat Code e))).Dom
+      rw [Code.dom_eval_rangeDom_oracle]
+      exact ⟨n, hm⟩
+    obtain ⟨k, hk⟩ := Code.exists_mem_domStage_setAnswers_iff.mpr hdom
     refine ⟨k, ?_⟩
     simp only [starGenStep, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq,
-      List.any_eq_true, List.mem_range, beq_iff_eq, Option.map_eq_some_iff]
-    exact Or.inr ⟨hu, e, he, rfl, n, by omega, d, hd, hdu⟩
+      limCodeOf_three_mul_five_pow, Code.domStage_range_map]
+    exact Or.inr ⟨hu, by simpa only [funext (Code.setAnswers_apply Y)] using hk⟩
 
 /-- Check at fuel `k` against the finite oracle prefix `l` whether `b :: (cs ++ [a])` is a chain
 of `StarGen` steps from `b` to `a`. -/
-private def starChainCheck (l : List ℕ) (k b a : ℕ) (cs : List ℕ) : Bool :=
+private noncomputable def starChainCheck (l : List ℕ) (k b a : ℕ) (cs : List ℕ) : Bool :=
   let nodes := b :: (cs ++ [a])
   (List.range (cs.length + 1)).all fun i =>
     starGenStep l k (nodes.getD i 0) (nodes.getD (i + 1) 0)
@@ -222,7 +219,7 @@ private theorem exists_starChainCheck (Y : Set ℕ) {b a : ℕ} (h : StarLT Y b 
 /-- Witness predicate fed to `Code.exists_code_dom_iff_exists_answers`: input `x` codes
 `Nat.pair a b`, and step `k` encodes both the fuel `k` and the intermediate chain
 `ofNat (List ℕ) k.unpair.2`. -/
-private def starLTWitness (q : ℕ × ℕ × List ℕ) : Bool :=
+private noncomputable def starLTWitness (q : ℕ × ℕ × List ℕ) : Bool :=
   starChainCheck q.2.2 q.2.1 q.1.unpair.2 q.1.unpair.1 (ofNat (List ℕ) q.2.1.unpair.2)
 
 private theorem primrec_starLTWitness : Primrec starLTWitness := by
