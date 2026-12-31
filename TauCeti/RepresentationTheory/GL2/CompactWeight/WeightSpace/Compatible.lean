@@ -38,8 +38,8 @@ action of `O(2)` is smooth, and its differential at `1` is the action of `Lie O(
 * `TauCeti.GKModule.IsCompatible.hasCompactWeights`: a compatible module has compact weights.
 * `TauCeti.CompactWeightModule.weightVector_mem_compactWeightSpace`: in a module of compact weight
   vectors, `v_ℓ` has compact weight `ℓ`.
-* `TauCeti.CompactWeightModule.finrank_compactWeightSpace`: in such a module the compact weights have
-  multiplicity one.
+* `TauCeti.CompactWeightModule.finrank_compactWeightSpace`: in such a module the compact weights
+  have multiplicity one.
 
 ## References
 

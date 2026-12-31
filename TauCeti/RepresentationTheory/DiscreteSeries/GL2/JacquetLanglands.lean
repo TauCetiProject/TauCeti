@@ -30,8 +30,8 @@ We prove three properties of it.
 * Their characters are opposite on matching elliptic elements, that is, a quaternion `q` and a
   matrix `r • r_θ`, for `r > 0` and a rotation `r_θ`, whose reduced trace and norm are the trace
   and determinant of the matrix. This is an identity of integrals over the angle `θ`, against a
-  function `f` with `f / sin` integrable: the series `∑ e^{iℓθ}` over the weights `ℓ` of `D_k` is not
-  summable at any `θ`, since its terms have absolute value `1`.
+  function `f` with `f / sin` integrable: the series `∑ e^{iℓθ}` over the weights `ℓ` of `D_k` is
+  not summable at any `θ`, since its terms have absolute value `1`.
 * The correspondence is injective on isomorphism classes.
 
 The limit `D_1` of the discrete series corresponds to no representation of `ℍˣ`.
