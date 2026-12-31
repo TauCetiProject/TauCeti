@@ -284,8 +284,8 @@ theorem ker_unitsToValueGroup_nrdValuation :
       (integralElements R K ℍ[K,c₁,c₂,c₃]).toSubmonoid.units := by
   ext x
   rw [mem_units_integralElements_iff, MonoidHom.mem_ker, Subtype.ext_iff, Units.ext_iff,
-    MonoidWithZeroHom.coe_unitsToValueGroup]
-  exact Iff.rfl
+    MonoidWithZeroHom.coe_unitsToValueGroup, Valuation.coe_toMonoidWithZeroHom,
+    OneMemClass.coe_one, Units.val_one]
 
 /-- **`F^× O^×` is the preimage of the value group of the scalars**: a unit `x` of a quaternion
 division algebra is a scalar times a unit of the valuation ring `O` exactly when `v(nrd x)` is the
@@ -297,9 +297,10 @@ theorem scalarUnits_integralElements_eq_comap :
         (nrdValuation R c₁ c₂ c₃).toMonoidWithZeroHom.unitsToValueGroup := by
   refine le_antisymm (scalarUnits_le_iff.2 ⟨?_, ?_⟩) fun x hx ↦ ?_
   · rintro _ ⟨t, rfl⟩
-    exact MonoidWithZeroHom.mem_valueGroup _ ⟨t, (MonoidWithZeroHom.coe_unitsToValueGroup
-      (nrdValuation R c₁ c₂ c₃).toMonoidWithZeroHom
-      (Units.map (algebraMap K ℍ[K,c₁,c₂,c₃] : K →* ℍ[K,c₁,c₂,c₃]) t)).symm⟩
+    refine MonoidWithZeroHom.mem_valueGroup _ ⟨t, ?_⟩
+    rw [Subgroup.subtype_apply, MonoidWithZeroHom.coe_unitsToValueGroup, Units.coe_map,
+      MonoidHom.coe_ofClass, Valuation.coe_toMonoidWithZeroHom, Valuation.coe_toMonoidWithZeroHom,
+      Valuation.comap_apply]
   · rw [← ker_unitsToValueGroup_nrdValuation]
     exact MonoidHom.ker_le_comap _ _
   · -- `x = t (t⁻¹ x)` with `t⁻¹ x ∈ Oˣ`
@@ -310,7 +311,10 @@ theorem scalarUnits_integralElements_eq_comap :
     set s := Units.map (algebraMap K ℍ[K,c₁,c₂,c₃] : K →* ℍ[K,c₁,c₂,c₃]) (Units.mk0 t ht0)
     have hs : (nrdValuation R c₁ c₂ c₃).toMonoidWithZeroHom.unitsToValueGroup s =
         (nrdValuation R c₁ c₂ c₃).toMonoidWithZeroHom.unitsToValueGroup x :=
-      Subtype.ext <| Units.ext <| (MonoidWithZeroHom.coe_unitsToValueGroup _ s).trans ht
+      Subtype.ext <| Units.ext <| by
+        rw [Subgroup.subtype_apply, Valuation.coe_toMonoidWithZeroHom, Valuation.comap_apply] at ht
+        rw [MonoidWithZeroHom.coe_unitsToValueGroup, Units.coe_map, MonoidHom.coe_ofClass,
+          Valuation.coe_toMonoidWithZeroHom, Units.val_mk0, ht]
     have hu : s⁻¹ * x ∈ (integralElements R K ℍ[K,c₁,c₂,c₃]).toSubmonoid.units := by
       rw [← ker_unitsToValueGroup_nrdValuation, MonoidHom.mem_ker, map_mul, map_inv, hs,
         inv_mul_cancel]
@@ -373,12 +377,10 @@ theorem card_quotient_scalarUnits_integralElements :
 /-- **`Bˣ / F^× O^×` is cyclic**, of order `1` or `2`. -/
 instance isCyclic_quotient_scalarUnits_integralElements :
     IsCyclic (ℍ[K,c₁,c₂,c₃]ˣ ⧸ scalarUnits K (integralElements R K ℍ[K,c₁,c₂,c₃])) := by
-  rcases ramificationIdx_nrdValuation_eq_one_or_two (R := R) (c₁ := c₁) (c₂ := c₂) (c₃ := c₃)
-    with h | h <;> rw [← card_quotient_scalarUnits_integralElements (alg := alg)] at h
-  · have := Nat.card_eq_one_iff_unique.1 h |>.1
-    infer_instance
-  · have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
-    exact isCyclic_of_prime_card h
+  have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
+  exact isCyclic_of_card_dvd_prime (p := 2) (by
+    rw [card_quotient_scalarUnits_integralElements (alg := alg)]
+    exact ramificationIdx_nrdValuation_dvd_two)
 
 /-- **A unit whose reduced norm is a uniformizer generates `Bˣ / F^× O^×`**, which then has order
 `2`. -/
@@ -392,7 +394,7 @@ theorem zpowers_mk_eq_top_of_normForm_eq {x : ℍ[K,c₁,c₂,c₃]ˣ} {ϖ : R} 
       (ramificationIdx_nrdValuation_eq_two_iff.2 ⟨x, ϖ, hϖ, hx⟩)) ?_
   rw [Ne, QuotientGroup.eq_one_iff, scalarUnits_integralElements_eq_comap, Subgroup.mem_comap,
     Subgroup.mem_subgroupOf, mem_valueGroup_comap_nrdValuation_iff,
-    MonoidWithZeroHom.coe_unitsToValueGroup]
+    MonoidWithZeroHom.coe_unitsToValueGroup, Valuation.coe_toMonoidWithZeroHom]
   exact not_even_log_nrdValuation_of_normForm_eq hϖ hx
 
 /-- If the ramification index is `1`, an element `y` whose reduced norm lies in the maximal ideal
@@ -431,8 +433,9 @@ variable {R K : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
   {c₁ c₂ c₃ : K} [IsDomain ℍ[K,c₁,c₂,c₃]]
 
 /-- **A quaternion division algebra over a local field has ramification index `2`.** Over the
-fraction field of a complete discrete valuation ring with finite residue field, the value group of a
-quaternion division algebra is twice that of the base: some reduced norm is a uniformizer
+fraction field of a complete discrete valuation ring with finite residue field, the value group
+`v(K^{×2})` of the scalars has index `2` in the value group `v(nrd Bˣ)` of a quaternion division
+algebra `B`: some reduced norm is a uniformizer
 (`TauCeti.QuaternionAlgebra.ramificationIdx_nrdValuation_eq_two_iff`). -/
 theorem ramificationIdx_nrdValuation_eq_two [Finite (ResidueField R)] :
     (nrdValuation R c₁ c₂ c₃).ramificationIdx K = 2 := by
@@ -469,9 +472,9 @@ theorem ramificationIdx_nrdValuation_eq_two [Finite (ResidueField R)] :
     rw [← map_smul, ← b.equivFun.symm_apply_eq]
     exact Subtype.ext (hyz.trans (Algebra.smul_def ϖ z).symm)
   refine hξ0 (funext fun i ↦ ?_)
-  rw [hξx, hxz, Function.comp_apply, Pi.smul_apply, smul_eq_mul, map_mul,
-    ResidueField.algebraMap_eq, (residue_eq_zero_iff ϖ).2 ((mem_maximalIdeal ϖ).2 hϖ.not_isUnit),
-    zero_mul, Pi.zero_apply]
+  rw [hξx, hxz]
+  simp [ResidueField.algebraMap_eq,
+    (residue_eq_zero_iff ϖ).2 ((mem_maximalIdeal ϖ).2 hϖ.not_isUnit)]
 
 end Finite
 
