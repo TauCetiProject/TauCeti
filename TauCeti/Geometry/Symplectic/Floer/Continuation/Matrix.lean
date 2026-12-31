@@ -40,7 +40,9 @@ results are about data `(J, 0, H_{(s, t)})` that are smooth, of period one in `t
   integrable on `ℝ × [0, 1]`, the continuation map sends the vectors supported on the orbits of
   action at least `a` to vectors supported on the orbits of action at least `a - ∫ b`
   (`sub_integral_le_hamiltonianAction_of_vecMul_continuationMatrix_ne_zero`, in the namespace
-  `TauCeti.SymplecticForm`). For the linear homotopy from `H₋` to `H₊` the shift is `∫₀¹ h` if
+  `TauCeti.SymplecticForm`). For a homotopy that is monotone on `B`, `0 ≤ ∂_s H_{(s, t)}`, there is
+  no shift (`hamiltonianAction_le_of_continuationMatrix_ne_zero_of_monotone`, in the same
+  namespace). For the linear homotopy from `H₋` to `H₊` the shift is `∫₀¹ h` if
   `H₋_t - H₊_t ≤ h(t)` on `B` for `t ∈ [0, 1]`, where `h` is integrable on `[0, 1]`
   (`hamiltonianAction_le_add_integral_of_continuationMatrix_continuationHomotopy_ne_zero`, in the
   namespace `TauCeti.SymplecticForm`).
@@ -218,6 +220,19 @@ theorem hamiltonianAction_le_add_integral_of_continuationMatrix_ne_zero {x y}
   obtain ⟨u, hu⟩ := nonempty_connectingCylinderSet_of_continuationMatrix_ne_zero h
   exact hamiltonianAction_le_add_integral_of_mem_connectingCylinderSet hcyl hH hJ hHper hB hJt
     (periodicOrbitsIn.hasDerivAt x) (periodicOrbitsIn.hasDerivAt y) hb hHb hu
+
+omit hb hHb in
+/-- **Monotone homotopies do not lower the action.** Under the hypotheses of
+`TauCeti.SymplecticForm.hamiltonianAction_le_add_integral_of_continuationMatrix_ne_zero` on the
+data, suppose that the homotopy is monotone on `B`: `0 ≤ ∂_s H_{(s, t)}(x)` for `x ∈ B`. If the
+entry of the continuation matrix at `(x, y)` is not zero, then `A(x) ≤ A(y)`. -/
+theorem hamiltonianAction_le_of_continuationMatrix_ne_zero_of_monotone
+    (hmono : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc (0 : ℝ) 1, ∀ x ∈ B,
+      0 ≤ fderiv ℝ (fun w ↦ H w x) z stdComplexLineReal) {x y}
+    (h : ω.continuationMatrix J (fun _ _ ↦ 0) H hHm hHp B x y ≠ 0) :
+    ω.hamiltonianAction Hm x ≤ ω.hamiltonianAction Hp y := by
+  simpa using hamiltonianAction_le_add_integral_of_continuationMatrix_ne_zero hcyl hH hJ hHper hB
+    hJt (b := 0) integrableOn_zero (fun z hz x hx ↦ neg_nonpos.2 (hmono z hz x hx)) h
 
 /-- **The continuation map shifts the action filtration by at most `∫ b`.** Under the hypotheses of
 `TauCeti.SymplecticForm.hamiltonianAction_le_add_integral_of_continuationMatrix_ne_zero`, if the
