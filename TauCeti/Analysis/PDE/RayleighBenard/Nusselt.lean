@@ -25,6 +25,16 @@ The formulas apply to fields without imposing the evolution equations. For the p
 interpretation the finite-window integrals must exist, the limiting flux must be finite
 almost everywhere and its real part integrable in height. Outside this regime we retain
 the default values of the Bochner integral and `EReal.toReal`.
+
+## References
+
+The upper mean, the height-`H` Nusselt number and its physical normalization follow:
+
+* F. Otto, C. Seis, *Rayleigh–Bénard convection: improved bounds on the Nusselt number*,
+  J. Math. Phys. 52 (2011), 083702, §1.2, (7) and the definition following it.
+* S. Chanillo, A. Malchiodi, *Sharp bounds on the Nusselt number in Rayleigh–Bénard convection
+  and a bilinear estimate by Coifman–Meyer*, Invent. Math. 240 (2025), 633–660,
+  Definition 1.1 and Corollary 1.3 (numbered as in arXiv:2001.01662v4).
 -/
 
 public section
