@@ -100,7 +100,8 @@ theorem evalOneRelativeDifferentials_app_apply [MonObj G] (U : S.Opens)
         ((Modules.pullbackPushforwardAdjunction G.hom).counit.app _)).app U
           ((c.inv.app N).app U t)) := by
     rw [evalOneRelativeDifferentials_def, Modules.Hom.comp_app_apply, Modules.Hom.comp_app_apply]
-  refine (hcomp s).trans <| congrArg ((invariantDifferentialsIso G).hom.app U) ((congrArg _ h).trans ?_)
+  refine (hcomp s).trans <|
+    congrArg ((invariantDifferentialsIso G).hom.app U) ((congrArg _ h).trans ?_)
   refine (Scheme.Hom.pullbackSectionsLE_naturality ..).trans ?_
   exact congrArg _ (G.hom.pullbackPushforwardAdjunction_counit_app_app_pullbackSections _ U s)
 
