@@ -8,11 +8,12 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.Data.Nat.Choose.Multinomial
 import Mathlib.Algebra.Order.BigOperators.Group.LocallyFinite
+import Mathlib.Analysis.Complex.MeanValue
 import TauCeti.Algebra.BigOperators.Pi
-import TauCeti.Analysis.Complex.MeanValue
-import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.UnitCircle
 import TauCeti.Data.Nat.Choose.Multinomial
 import TauCeti.LinearAlgebra.Lagrange
+import TauCeti.MeasureTheory.Integral.Circle.Average
 
 /-!
 # Dyson's constant term identity and Dyson's integral
@@ -92,6 +93,28 @@ private theorem dyson_insertNth {n : ℕ} {a : Fin (n + 1) → ℕ} {k : Fin (n 
   simp only [Fin.insertNth_apply_same, Fin.insertNth_apply_succAbove, Fin.coe_succAboveEmb,
     Function.comp_apply, ← mul_pow]
   rw [← exp_sub, ← sub_mul, mul_comm]
+
+/-- The mean over a circle of `∏ j, (1 - exp ((y j - x) I)) ^ m j`, a polynomial in `exp (-x I)`, is
+its value `1` at `0`. -/
+theorem integral_prod_one_sub_exp {ι : Type*} [Fintype ι] (y : ι → ℝ) (m : ι → ℕ) :
+    ∫ x in Set.Icc (-π) π, ∏ j, (1 - Complex.exp ((y j - x) * I)) ^ m j = 2 * π := by
+  set f : ℂ → ℂ := fun w ↦ ∏ j, (1 - Complex.exp (y j * I) * w) ^ m j with hf
+  have hfd : Differentiable ℂ f := by fun_prop
+  have h₁ (x : ℝ) : ∏ j, (1 - Complex.exp ((y j - x) * I)) ^ m j = f (circleMap 0 1 (-x)) := by
+    simp only [hf, circleMap, zero_add, ofReal_one, one_mul, ← Complex.exp_add]
+    refine prod_congr rfl fun j _ ↦ ?_
+    congr 3
+    push_cast
+    ring
+  have h₂ : Real.circleAverage f 0 1 = 1 := by
+    rw [hfd.diffContOnCl.circleAverage]
+    simp [hf]
+  rw [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le (by linarith [Real.pi_pos])]
+  simp only [h₁]
+  rw [intervalIntegral.integral_comp_neg (fun x ↦ f (circleMap 0 1 x)), neg_neg]
+  rw [circleAverage_eq_integral_neg_pi_pi, inv_smul_eq_iff₀ (by positivity)] at h₂
+  rw [h₂]
+  simp
 
 private theorem integral_dyson_succAbove {n : ℕ} {a : Fin (n + 1) → ℕ} {k : Fin (n + 1)}
     (hk : a k = 0) :
