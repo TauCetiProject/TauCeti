@@ -7,9 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Eigenspace.EquivariantBlock.Quotient
 public import TauCeti.RepresentationTheory.Langlands.BelongsToParameter.GeneralLinear
-public import TauCeti.Topology.Algebra.Module.FGContinuous.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.InvariantWord.Pseudocharacter
-import TauCeti.RingTheory.Finiteness.Action
 
 /-!
 # Parametrization of Hecke quotients of finite codimension
@@ -44,17 +42,19 @@ semisimple homomorphisms from `Γ` to `GL_d(K)`.
 * `TauCeti.InvariantWordAlgebra.maxGenCharSubmodule_quotientSMulTop_le_maxGenEigenspace` and
   `TauCeti.GeneralLinear.maxGenCharSubmodule_quotientSMulTop_le_maxGenEigenspace_trace`: the
   parameter gives the generalized eigenvalues of the Hecke operators.
-* `TauCeti.InvariantWordAlgebra.le_ker_evalCocycle_comp`: the ideal `J` lies in the kernel of the
-  character of `S` that a parameter with a nonzero summand defines.
 * `TauCeti.InvariantWordAlgebra.exists_crossedCocycle_of_finite_quotient` and
   `TauCeti.GeneralLinear.exists_isSemisimpleRepresentation_of_finite_quotient`: an `H`-module of
   finite dimension that receives a nonzero map from `V` has a parameter with the same Hecke
   eigenvalues.
-* `TauCeti.InvariantWordAlgebra.fgContinuous_evalCocycle_comp`: if the excursion operators vary
-  continuously on a vector of the summand for a parameter, then so do the values of the invariants
-  at the parameter. This is the hypothesis on the invariants in
-  `TauCeti.InvariantWordAlgebra.fgContinuous_apply_of_fgContinuous_evalCocycle`, for the continuity
-  of the parameter.
+
+Two more properties of the summands hold for every character, so in particular for the evaluation at
+a parameter. The ideal `J` lies in the kernel of the character of `S` that a parameter with a
+nonzero summand defines (`AlgHom.le_ker_comp_of_maxGenCharSubmodule_quotientSMulTop_ne_bot`). If the
+excursion operators vary continuously on a nonzero vector of a summand, then so do the values of the
+invariants at the parameter (`AlgHom.fgContinuous_apply_of_mem_maxGenCharSubmodule`). This is the
+hypothesis on the invariants in
+`TauCeti.InvariantWordAlgebra.fgContinuous_apply_of_fgContinuous_evalCocycle`, for the continuity of
+the parameter.
 
 ## References
 
@@ -98,9 +98,8 @@ theorem exists_isInternal_quotientSMulTop [IsAlgClosed K] [Module.Finite S V] (J
         ∃ i, evalCocycle (hφ := hφ) (c i) = evalCocycle c') ∧
       DirectSum.IsInternal fun i ↦
         (ρ.quotientSMulTop (J.map (algebraMap S H))).maxGenCharSubmodule (evalCocycle (c i)) := by
-  have := finite_quotient_map_algebraMap_smul_top (R := K) (H := H) (M := V) J
-  obtain ⟨n, χ, hinj, hrange, hint⟩ := AlgHom.exists_fin_isInternal_maxGenCharSubmodule _ <|
-    AlgHom.iSup_maxGenCharSubmodule_quotientSMulTop_eq_top (ρ := ρ)
+  obtain ⟨n, χ, hinj, hrange, hint⟩ :=
+    AlgHom.exists_fin_isInternal_maxGenCharSubmodule_quotientSMulTop
       (fun a b ↦ (Commute.all a b).map ρ) J
   choose c hc using fun i ↦ hρ (χ i) (hrange.subset ⟨i, rfl⟩)
   obtain rfl : (fun i ↦ evalCocycle (c i)) = χ := funext hc
@@ -117,26 +116,16 @@ theorem maxGenCharSubmodule_quotientSMulTop_le_maxGenEigenspace {I : Ideal H}
       (Algebra.lsmul K K (V ⧸ I • (⊤ : Submodule H V)) z).maxGenEigenspace
         (f.val (.of K K) (c.toSemidirectHom ∘ γ)) := by
   rw [← evalCocycle_ι]
-  exact AlgHom.maxGenCharSubmodule_le_maxGenEigenspace _ (AlgHom.smul_eq_mapQ_apply hz) _
-
-omit [IsScalarTower K S V] in
-/-- Suppose that each `s` in `S` acts on `V` as the excursion operator `e s`. If the block of
-`V ⧸ J V` for the parameter `c` is nonzero, then the evaluation of `e` at `c` is a character of `S`
-that is zero on `J`. -/
-theorem le_ker_evalCocycle_comp {J : Ideal S} {c : CrossedCocycle ((φ (.of K K)).comp q)}
-    (hc : (ρ.quotientSMulTop (J.map (algebraMap S H))).maxGenCharSubmodule (evalCocycle c) ≠ ⊥)
-    {e : S →ₐ[K] InvariantWordAlgebra N φ hφ q} (he : ∀ (s : S) (v : V), s • v = ρ (e s) v) :
-    J ≤ RingHom.ker (((evalCocycle c).comp e : S →ₐ[K] K) : S →+* K) := fun s hs ↦
-  AlgHom.apply_eq_zero_of_mem_of_maxGenCharSubmodule_quotientSMulTop_ne_bot hc
-    (Ideal.mem_map_of_mem _ hs) fun v ↦ (algebraMap_smul H s v).trans (he s v)
+  exact AlgHom.maxGenCharSubmodule_quotientSMulTop_le_maxGenEigenspace hz _
 
 /-- **Finite quotients have a parameter.** Let `V` be finitely generated over the commutative ring
 `S`, and let `g : V →ₗ[H] M` be a nonzero map to an `H`-module of finite dimension. Let `J` be the
 annihilator of `M` in `S`, and suppose that each character of the invariant word algebra with a
 nonzero block in `V ⧸ J V` is the evaluation at a parameter. Then there is a parameter `c` such that
 `M` receives a nonzero map from the block of `V ⧸ J V` for `c`. If an element of `H` acts on `V` as
-the excursion operator of `f` and `γ`, and on `M` as a scalar, then the scalar is the value of `f`
-at the tuple of the elements `c (γ i)`. -/
+an element `a` of the invariant word algebra, and on `M` as a scalar, then the scalar is the
+evaluation of `a` at `c`. If `a` is the excursion operator of `f` and `γ`, then this is the value of
+`f` at the tuple of the elements `c (γ i)`, by `TauCeti.InvariantWordAlgebra.evalCocycle_ι`. -/
 theorem exists_crossedCocycle_of_finite_quotient [IsAlgClosed K] [Module.Finite S V]
     [AddCommGroup M] [Module K M] [Module S M] [Module H M] [IsScalarTower K S M]
     [IsScalarTower K H M] [IsScalarTower S H M] [Module.Finite K M] {g : V →ₗ[H] M} (hg : g ≠ 0)
@@ -146,31 +135,15 @@ theorem exists_crossedCocycle_of_finite_quotient [IsAlgClosed K] [Module.Finite 
     ∃ c : CrossedCocycle ((φ (.of K K)).comp q),
       (∃ h : (ρ.quotientSMulTop ((annihilator S M).map (algebraMap S H))).maxGenCharSubmodule
         (evalCocycle c) →ₗ[H] M, h ≠ 0) ∧
-      ∀ {n : ℕ} {γ : Fin n → Γ} {f : invariants N φ hφ n} {z : H} {μ : K},
-        (∀ v : V, z • v = ρ (ι N φ hφ q γ f) v) → (∀ m : M, z • m = μ • m) →
-          f.val (.of K K) (c.toSemidirectHom ∘ γ) = μ := by
+      ∀ {a : InvariantWordAlgebra N φ hφ q} {z : H} {μ : K},
+        (∀ v : V, z • v = ρ a v) → (∀ m : M, z • m = μ • m) → evalCocycle c a = μ := by
   obtain ⟨χ, ⟨h, hh⟩, hχ⟩ :=
     AlgHom.exists_maxGenCharSubmodule_quotientSMulTop_annihilator_linearMap_ne_zero (S := S)
       (fun a b ↦ (Commute.all a b).map ρ) hg
   obtain ⟨c, rfl⟩ := hρ χ fun hbot ↦ hh <| by
     have := Submodule.subsingleton_iff_eq_bot.mpr hbot
     exact Subsingleton.elim _ _
-  exact ⟨c, ⟨h, hh⟩, fun hV hM ↦ (evalCocycle_ι ..).symm.trans (hχ hV hM)⟩
-
-omit [Algebra S H] [Module S V] [IsScalarTower K S V] [IsScalarTower S H V] in
-/-- **Continuity of the invariants of a parameter.** Let `v` be a nonzero vector of the block of `V`
-for the parameter `c`. If a family `s` of excursion operators is FG-continuous on `v`, then the
-evaluation of the family at `c` is FG-continuous. -/
-theorem fgContinuous_evalCocycle_comp {R X : Type*} [CommRing R] [TopologicalSpace R]
-    [TopologicalSpace X] [Algebra R K] [Module R V] [IsScalarTower R K V]
-    {c : CrossedCocycle ((φ (.of K K)).comp q)} {v : V}
-    (hv : v ∈ ρ.maxGenCharSubmodule (evalCocycle c)) (hv₀ : v ≠ 0)
-    {s : X → InvariantWordAlgebra N φ hφ q} (hs : FGContinuous R fun x ↦ ρ (s x) v) :
-    FGContinuous R fun x ↦ evalCocycle c (s x) := by
-  obtain ⟨l, hl⟩ := AlgHom.exists_dual_apply_eq_of_mem_maxGenCharSpace _
-    (ρ.mem_maxGenCharSubmodule_iff_mem_maxGenCharSpace.mp hv) hv₀
-  simp only [← hl]
-  exact hs.map (l.restrictScalars R)
+  exact ⟨c, ⟨h, hh⟩, hχ⟩
 
 end TauCeti.InvariantWordAlgebra
 
@@ -203,9 +176,8 @@ theorem exists_isInternal_quotientSMulTop [IsAlgClosed K] [CharZero K] [Module.F
       DirectSum.IsInternal fun i ↦
         (ρ.quotientSMulTop (J.map (algebraMap S H))).maxGenCharSubmodule
           (evalInvariantWord K q (σ i)) := by
-  have := finite_quotient_map_algebraMap_smul_top (R := K) (H := H) (M := V) J
-  obtain ⟨n, χ, hinj, hrange, hint⟩ := AlgHom.exists_fin_isInternal_maxGenCharSubmodule _ <|
-    AlgHom.iSup_maxGenCharSubmodule_quotientSMulTop_eq_top (ρ := ρ)
+  obtain ⟨n, χ, hinj, hrange, hint⟩ :=
+    AlgHom.exists_fin_isInternal_maxGenCharSubmodule_quotientSMulTop
       (fun a b ↦ (Commute.all a b).map ρ) J
   choose σ hσ hχ _ using fun i ↦ (χ i).exists_evalInvariantWord_eq_and_forall_exists_conj
   obtain rfl : (fun i ↦ evalInvariantWord K q (σ i)) = χ := funext hχ
@@ -223,14 +195,16 @@ theorem maxGenCharSubmodule_quotientSMulTop_le_maxGenEigenspace_trace {I : Ideal
     ((ρ.quotientSMulTop I).maxGenCharSubmodule (evalInvariantWord K q σ)).restrictScalars K ≤
       (Algebra.lsmul K K (V ⧸ I • (⊤ : Submodule H V)) z).maxGenEigenspace (σ γ).val.trace :=
   evalInvariantWord_ι_traceInvariant (k := K) q σ γ ▸
-    AlgHom.maxGenCharSubmodule_le_maxGenEigenspace _ (AlgHom.smul_eq_mapQ_apply hz) _
+    AlgHom.maxGenCharSubmodule_quotientSMulTop_le_maxGenEigenspace hz _
 
 /-- **Finite quotients have a semisimple parameter.** Let `K` be algebraically closed of
 characteristic zero, let `V` be finitely generated over the commutative ring `S`, and let
 `g : V →ₗ[H] M` be a nonzero map to an `H`-module of finite dimension. Let `J` be the annihilator of
 `M` in `S`. Then there is a semisimple homomorphism `σ : Γ →* GL_d(K)` such that `M` receives a
-nonzero map from the block of `V ⧸ J V` for `σ`. If an element of `H` acts on `V` as the excursion
-operator of the trace at `γ`, and on `M` as a scalar, then the scalar is `tr (σ γ)`. -/
+nonzero map from the block of `V ⧸ J V` for `σ`. If an element of `H` acts on `V` as an element `a`
+of the invariant word algebra, and on `M` as a scalar, then the scalar is the evaluation of `a` at
+`σ`. If `a` is the excursion operator of the trace at `γ`, then this is `tr (σ γ)`, by
+`TauCeti.GeneralLinear.evalInvariantWord_ι_traceInvariant`. -/
 theorem exists_isSemisimpleRepresentation_of_finite_quotient [IsAlgClosed K] [CharZero K]
     [Module.Finite S V] [AddCommGroup M] [Module K M] [Module S M] [Module H M]
     [IsScalarTower K S M] [IsScalarTower K H M] [IsScalarTower S H M] [Module.Finite K M]
@@ -238,14 +212,12 @@ theorem exists_isSemisimpleRepresentation_of_finite_quotient [IsAlgClosed K] [Ch
     ∃ σ : Γ →* GL (Fin d) K, (Representation.ofGL σ).IsSemisimpleRepresentation ∧
       (∃ h : (ρ.quotientSMulTop ((annihilator S M).map (algebraMap S H))).maxGenCharSubmodule
         (evalInvariantWord K q σ) →ₗ[H] M, h ≠ 0) ∧
-      ∀ {γ : Γ} {z : H} {μ : K},
-        (∀ v : V, z • v = ρ (ι _ _ (map_one_apply _) q (fun _ ↦ γ) traceInvariant) v) →
-          (∀ m : M, z • m = μ • m) → (σ γ).val.trace = μ := by
+      ∀ {a} {z : H} {μ : K}, (∀ v : V, z • v = ρ a v) → (∀ m : M, z • m = μ • m) →
+        evalInvariantWord K q σ a = μ := by
   obtain ⟨χ, hh, hχ⟩ :=
     AlgHom.exists_maxGenCharSubmodule_quotientSMulTop_annihilator_linearMap_ne_zero (S := S)
       (fun a b ↦ (Commute.all a b).map ρ) hg
   obtain ⟨σ, hσ, rfl, -⟩ := χ.exists_evalInvariantWord_eq_and_forall_exists_conj
-  exact ⟨σ, hσ, hh, fun {γ _ _} hV hM ↦
-    (evalInvariantWord_ι_traceInvariant (k := K) q σ γ).symm.trans (hχ hV hM)⟩
+  exact ⟨σ, hσ, hh, hχ⟩
 
 end TauCeti.GeneralLinear

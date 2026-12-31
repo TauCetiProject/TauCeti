@@ -108,7 +108,7 @@ theorem maxGenCharSubmodule_quotientSMulTop_lsmul_polynomial (a : K) (n : ℕ) :
     have h := σ.commutes (p.eval a)
     rw [algebraMap_eq] at h
     rw [map_sub, h, Algebra.algebraMap_eq_smul_one, coe_aeval_eq_eval]
-  rw [hσ, ← map_pow, AlgHom.mapQ_apply_mk, Submodule.Quotient.mk_eq_zero]
+  rw [hσ, ← map_pow, AlgHom.quotientSMulTop_apply, Ideal.endMapQ_mk, Submodule.Quotient.mk_eq_zero]
   exact Submodule.smul_mem_smul
     (Ideal.pow_mem_pow (Ideal.mem_span_singleton.mpr X_sub_C_dvd_sub_C_eval) n) Submodule.mem_top
 

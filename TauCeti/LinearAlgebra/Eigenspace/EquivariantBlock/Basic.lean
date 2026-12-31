@@ -7,10 +7,13 @@ module
 
 public import TauCeti.LinearAlgebra.Eigenspace.Character
 public import Mathlib.RingTheory.SimpleModule.Basic
+public import TauCeti.Topology.Algebra.Module.FGContinuous.Basic
+import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.Algebra.Module.Submodule.RestrictScalars
 import TauCeti.LinearAlgebra.Dimension.DirectSum
 import TauCeti.LinearAlgebra.Eigenspace.Separation
 import TauCeti.LinearAlgebra.LinearMap.Submodule
+import TauCeti.LinearAlgebra.Submodule.EqOn
 
 /-!
 # Modules occurring in the blocks of an algebra of module endomorphisms
@@ -51,10 +54,12 @@ The typical example is the space of cusp forms of level `U`, with the full Hecke
 
 * `AlgHom.isInternal_maxGenCharSubmodule`: the decomposition into blocks, for commuting
   triangularizable operators on a space of finite dimension.
-* `AlgHom.exists_fin_isInternal_maxGenCharSubmodule`: a Noetherian module that is spanned by its
-  blocks is the direct sum of finitely many nonzero blocks.
-* `AlgHom.map_maxGenCharSubmodule_of_surjective`: if the blocks span, then an equivariant surjection
-  maps each block onto the block for the same character.
+* `AlgHom.exists_fin_isInternal_maxGenCharSubmodule`: let `R` be a domain and `V` torsion-free over
+  `R`. If `V` is Noetherian over `H` and spanned by its blocks, then it is the direct sum of
+  finitely many nonzero blocks.
+* `AlgHom.map_maxGenCharSubmodule_of_surjective`: let `R` be a domain and `W` torsion-free over `R`.
+  If the blocks span `V`, then an equivariant surjection `V → W` maps each block onto the block for
+  the same character.
 * `AlgHom.occursAt_iff_exists_injective`: a simple module occurs in a block if and only if it embeds
   in the block.
 * `AlgHom.mem_maxGenCharSpace_linearMap_iff`: for finitely generated `M`, the maps to the block are
@@ -67,10 +72,14 @@ The typical example is the space of cusp forms of level `U`, with the full Hecke
 * `AlgHom.finsum_finrank_linearMap_maxGenCharSubmodule` and `AlgHom.exists_occursAt`: for commuting
   operators that act triangularizably on a multiplicity space of finite dimension, the
   multiplicities in the blocks add up, and a module with a nonzero map to `V` occurs in a block.
-* `AlgHom.exists_domRestrict_maxGenCharSubmodule_ne_zero` and
-  `AlgHom.apply_eq_of_domRestrict_maxGenCharSubmodule_ne_zero`: if the blocks span, then a nonzero
-  map from `V` to `M` is nonzero on a block, and the character of the block gives the eigenvalues
-  on `M`.
+* `AlgHom.exists_domRestrict_maxGenCharSubmodule_ne_zero`: if the blocks span `V`, then a nonzero
+  map from `V` to `M` is nonzero on a block.
+* `AlgHom.apply_eq_of_domRestrict_maxGenCharSubmodule_ne_zero`: let `R` be a domain and `M`
+  torsion-free over `R`. If a map from `V` to `M` is nonzero on the block for `χ`, then `χ` gives
+  the eigenvalues on `M`.
+* `AlgHom.fgContinuous_apply_of_mem_maxGenCharSubmodule`: over a field, if a family of operators is
+  FG-continuous on a nonzero vector of the block for a character, then so are the values of the
+  character.
 
 The span of the blocks, the decomposition into blocks, the sum of the multiplicities and the
 existence of a block also have versions over an algebraically closed field, with the suffix
@@ -149,59 +158,50 @@ section Domain
 
 variable [IsDomain R] [IsTorsionFree R V]
 
-/-- If a nonzero vector of the block for `χ` is an eigenvector of `ρ a`, then its eigenvalue is
-`χ a`. -/
+/-- Let `R` be a domain and `V` torsion-free over `R`. If a nonzero vector of the block for `χ` is
+an eigenvector of `ρ a`, then its eigenvalue is `χ a`. -/
 theorem apply_eq_of_mem_maxGenCharSubmodule {χ : A → R} {v : V}
     (hv : v ∈ ρ.maxGenCharSubmodule χ) (hv₀ : v ≠ 0) {a : A} {c : R} (h : ρ a v = c • v) :
     χ a = c :=
   apply_eq_of_mem_maxGenCharSpace (ρ.mem_maxGenCharSubmodule_iff_mem_maxGenCharSpace.mp hv) hv₀
     (by simpa using h)
 
-/-- The blocks for the characters of `A` are independent. -/
+/-- Let `R` be a domain and `V` torsion-free over `R`. The blocks for the characters of `A` are
+independent. -/
 theorem iSupIndep_maxGenCharSubmodule :
     iSupIndep fun χ : A →ₐ[R] R ↦ ρ.maxGenCharSubmodule χ :=
   (Submodule.iSupIndep_restrictScalars_iff R).mp <| iSupIndep_maxGenCharSpace _
 
-/-- If the operator `ρ a` is zero, then `χ a = 0` for each `χ` with a nonzero block. -/
+/-- Let `R` be a domain and `V` torsion-free over `R`. If the operator `ρ a` is zero, then `χ a = 0`
+for each `χ` with a nonzero block. -/
 theorem apply_eq_zero_of_maxGenCharSubmodule_ne_bot {χ : A → R} (hχ : ρ.maxGenCharSubmodule χ ≠ ⊥)
     {a : A} (ha : ρ a = 0) : χ a = 0 := by
   obtain ⟨v, hv, hv₀⟩ := (Submodule.ne_bot_iff _).mp hχ
   exact ρ.apply_eq_of_mem_maxGenCharSubmodule hv hv₀ (by simp [ha])
 
-/-- Suppose that the blocks for the characters of `A` span `V`. A family of distinct characters that
-contains each character with a nonzero block gives a decomposition of `V` into blocks. -/
-theorem isInternal_maxGenCharSubmodule_of_injective {ι : Type*} [DecidableEq ι]
-    (h : ⨆ χ : A →ₐ[R] R, ρ.maxGenCharSubmodule χ = ⊤) {χ : ι → A →ₐ[R] R}
-    (hinj : Function.Injective χ)
-    (hχ : ∀ ψ : A →ₐ[R] R, ρ.maxGenCharSubmodule ψ ≠ ⊥ → ψ ∈ Set.range χ) :
-    DirectSum.IsInternal fun i ↦ ρ.maxGenCharSubmodule (χ i) := by
-  refine (DirectSum.isInternal_submodule_iff_iSupIndep_and_iSup_eq_top _).mpr
-    ⟨ρ.iSupIndep_maxGenCharSubmodule.comp hinj, eq_top_iff.mpr <| h ▸ iSup_le fun ψ ↦ ?_⟩
-  by_cases hψ : ρ.maxGenCharSubmodule ψ = ⊥
-  · exact hψ.le.trans bot_le
-  · obtain ⟨i, rfl⟩ := hχ ψ hψ
-    exact le_iSup (fun i ↦ ρ.maxGenCharSubmodule (χ i)) i
-
-/-- A Noetherian module `V` that is spanned by the blocks for the characters of `A` is the internal
-direct sum of finitely many nonzero blocks. They are the blocks for the distinct characters
-`χ 0, …, χ (n - 1)`, and these are all characters with a nonzero block. -/
-theorem exists_fin_isInternal_maxGenCharSubmodule [IsNoetherian R V]
+/-- Let `R` be a domain and `V` torsion-free over `R`. If `V` is Noetherian over `H` and spanned by
+the blocks for the characters of `A`, then it is the internal direct sum of finitely many nonzero
+blocks. They are the blocks for the distinct characters `χ 0, …, χ (n - 1)`, and these are all
+characters with a nonzero block. -/
+theorem exists_fin_isInternal_maxGenCharSubmodule [IsNoetherian H V]
     (h : ⨆ χ : A →ₐ[R] R, ρ.maxGenCharSubmodule χ = ⊤) :
     ∃ (n : ℕ) (χ : Fin n → A →ₐ[R] R), Function.Injective χ ∧
       Set.range χ = {ψ : A →ₐ[R] R | ρ.maxGenCharSubmodule ψ ≠ ⊥} ∧
       DirectSum.IsInternal fun i ↦ ρ.maxGenCharSubmodule (χ i) := by
-  have : IsNoetherian H V := isNoetherian_of_tower R inferInstance
+  classical
   have := (WellFoundedGT.finite_ne_bot_of_iSupIndep ρ.iSupIndep_maxGenCharSubmodule).to_subtype
   let e := (_root_.Finite.equivFin {χ : A →ₐ[R] R | ρ.maxGenCharSubmodule χ ≠ ⊥}).symm
-  have hinj : Function.Injective fun i ↦ (e i).val := Subtype.val_injective.comp e.injective
-  have hrange : Set.range (fun i ↦ (e i).val) = {ψ : A →ₐ[R] R | ρ.maxGenCharSubmodule ψ ≠ ⊥} :=
-    (e.surjective.range_comp Subtype.val).trans Subtype.range_coe
-  exact ⟨_, _, hinj, hrange,
-    ρ.isInternal_maxGenCharSubmodule_of_injective h hinj fun _ hψ ↦ hrange.symm.subset hψ⟩
+  have hV : DirectSum.IsInternal fun χ : A →ₐ[R] R ↦ ρ.maxGenCharSubmodule χ :=
+    (DirectSum.isInternal_submodule_iff_iSupIndep_and_iSup_eq_top _).mpr
+      ⟨ρ.iSupIndep_maxGenCharSubmodule, h⟩
+  exact ⟨_, fun i ↦ (e i).val, Subtype.val_injective.comp e.injective,
+    (e.surjective.range_comp Subtype.val).trans Subtype.range_coe,
+    (DirectSum.isInternal_ne_bot_iff.mpr hV).comp_equiv e⟩
 
 omit [IsTorsionFree R V] in
-/-- Let `φ : V →ₗ[H] W` be surjective and commute with the actions of `A`. If the blocks for the
-characters of `A` span `V`, then each of them maps onto the block of `W`. -/
+/-- Let `R` be a domain and `W` torsion-free over `R`. Let `φ : V →ₗ[H] W` be surjective and commute
+with the actions of `A`. If the blocks for the characters of `A` span `V`, then each of them maps
+onto the block of `W`. -/
 theorem map_maxGenCharSubmodule_of_surjective [IsTorsionFree R W] {ρ : A →ₐ[R] Module.End H V}
     {σ : A →ₐ[R] Module.End H W} {φ : V →ₗ[H] W} (hsurj : Function.Surjective φ)
     (hφ : ∀ a v, φ (ρ a v) = σ a (φ v)) (h : ⨆ χ : A →ₐ[R] R, ρ.maxGenCharSubmodule χ = ⊤)
@@ -434,11 +434,11 @@ theorem exists_domRestrict_maxGenCharSubmodule_ne_zero
     (h : ⨆ χ : A →ₐ[R] R, ρ.maxGenCharSubmodule χ = ⊤) {g : V →ₗ[H] M} (hg : g ≠ 0) :
     ∃ χ : A →ₐ[R] R, g.domRestrict (ρ.maxGenCharSubmodule χ) ≠ 0 := by
   contrapose! hg
-  refine LinearMap.ker_eq_top.mp <| eq_top_iff.mpr <| h ▸ iSup_le fun χ v hv ↦ ?_
-  exact LinearMap.congr_fun (hg χ) ⟨v, hv⟩
+  exact Submodule.hom_ext_of_iSup_eq_top h fun χ v hv ↦ LinearMap.congr_fun (hg χ) ⟨v, hv⟩
 
-/-- Let `g : V →ₗ[H] M` be nonzero on the block for `χ`. If the element `z` of `H` acts on `V` as
-the operator `ρ a` and on `M` as the scalar `c`, then `c = χ a`. -/
+/-- Let `R` be a domain and `M` torsion-free over `R`, and let `g : V →ₗ[H] M` be nonzero on the
+block for `χ`. If the element `z` of `H` acts on `V` as the operator `ρ a` and on `M` as the scalar
+`c`, then `c = χ a`. -/
 theorem apply_eq_of_domRestrict_maxGenCharSubmodule_ne_zero [IsDomain R] [Module R M]
     [IsScalarTower R H M] [IsTorsionFree R M] {g : V →ₗ[H] M}
     (hg : g.domRestrict (ρ.maxGenCharSubmodule χ) ≠ 0) {a : A} {z : H} {c : R}
@@ -520,6 +520,19 @@ theorem exists_occursAt_of_isAlgClosed [IsAlgClosed K] [FiniteDimensional K (M �
     [Nontrivial (M →ₗ[H] V)] (hρ : ∀ a b, Commute (ρ a) (ρ b)) :
     ∃ χ : A →ₐ[K] K, ρ.OccursAt χ M :=
   exists_occursAt hρ fun _ ↦ End.iSup_maxGenEigenspace_eq_top _
+
+/-- **A character is continuous if its operators are continuous on a vector of its block.** Let `v`
+be a nonzero vector of the block for the character `χ`. If a family `ρ (s x)` of operators is
+FG-continuous on `v`, then `χ (s x)` is FG-continuous in `x`. -/
+theorem fgContinuous_apply_of_mem_maxGenCharSubmodule {R X : Type*} [CommSemiring R]
+    [TopologicalSpace R] [TopologicalSpace X] [Algebra R K] [Module R V] [IsScalarTower R K V]
+    {χ : A →ₐ[K] K} {v : V} (hv : v ∈ ρ.maxGenCharSubmodule χ) (hv₀ : v ≠ 0) {s : X → A}
+    (hs : TauCeti.FGContinuous R fun x ↦ ρ (s x) v) :
+    TauCeti.FGContinuous R fun x ↦ χ (s x) := by
+  obtain ⟨l, hl⟩ := exists_dual_apply_eq_of_mem_maxGenCharSpace _
+    (ρ.mem_maxGenCharSubmodule_iff_mem_maxGenCharSpace.mp hv) hv₀
+  simp only [← hl]
+  exact hs.map (l.restrictScalars R)
 
 end Field
 

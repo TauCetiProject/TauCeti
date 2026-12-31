@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Ideal.Maps
 public import TauCeti.LinearAlgebra.Eigenspace.EquivariantBlock.Basic
+public import TauCeti.LinearAlgebra.End.QuotientSMulTop
 import TauCeti.RingTheory.Finiteness.Action
 
 /-!
@@ -14,9 +15,12 @@ import TauCeti.RingTheory.Finiteness.Action
 
 Let `H` be an algebra over a commutative ring `R`, let `V` be an `H`-module, and let
 `ρ : A →ₐ[R] Module.End H V` be an action of an `R`-algebra `A` on `V` by `H`-linear endomorphisms.
-The algebra `A` also acts on the quotient of `V` by each `H`-submodule that is stable under the
-operators `ρ a`. For a left ideal `I` of `H`, the submodule `I • ⊤` is always stable. This file
-studies the blocks (`AlgHom.maxGenCharSubmodule`) of these quotients.
+For a left ideal `I` of `H`, the algebra `A` also acts on the quotient `V ⧸ I • ⊤`
+(`AlgHom.quotientSMulTop`). This file studies the blocks (`AlgHom.maxGenCharSubmodule`) of these
+quotients.
+
+The results that compare characters assume that `R` is a domain and that the quotients in question
+are torsion-free over `R`. This holds if `R` is a field.
 
 The main example has a commutative ring `S` such that `H` is an `S`-algebra and `V` is finitely
 generated over `S`. If `J` is an ideal of finite codimension in `S`, then `V ⧸ J V` has finite
@@ -25,21 +29,26 @@ if the operators `ρ a` commute with each other and the base field is algebraica
 application `V` is a space of automorphic forms, `H` is a Hecke algebra, `S` is the spherical Hecke
 algebra at one place, and `A` is the algebra of excursion operators.
 
-## Main definitions
-
-* `AlgHom.mapQ`: the action on the quotient by a stable submodule.
-* `AlgHom.quotientSMulTop`: the action on `V ⧸ I • ⊤`, for a left ideal `I` of `H`.
-
 ## Main results
 
-* `AlgHom.map_factor_maxGenCharSubmodule_mapQ`: the projection between two quotients maps each block
-  onto the block for the same character.
-* `AlgHom.maxGenCharSubmodule_quotientSMulTop_pow_ne_bot_iff`: the same characters have a nonzero
-  block in `V ⧸ I ^ n • ⊤` and in `V ⧸ I • ⊤`, for `n ≠ 0`.
-* `AlgHom.apply_eq_zero_of_mem_of_maxGenCharSubmodule_quotientSMulTop_ne_bot`: if an element of `I`
-  acts on `V` as `ρ a`, then a character with a nonzero block in `V ⧸ I • ⊤` is zero at `a`.
+* `AlgHom.maxGenCharSubmodule_quotientSMulTop_le_maxGenEigenspace`: if an element of `H` acts on `V`
+  as `ρ a`, then the block for `χ` lies in its generalized eigenspace for the eigenvalue `χ a`.
+* `AlgHom.map_factor_maxGenCharSubmodule_quotientSMulTop`: let `R` be a domain, let `I ≤ I'`, and
+  let `V ⧸ I' • ⊤` be torsion-free over `R`. If the blocks span `V ⧸ I • ⊤`, then the projection to
+  `V ⧸ I' • ⊤` maps each block onto the block for the same character.
+* `AlgHom.maxGenCharSubmodule_quotientSMulTop_pow_ne_bot_iff`: let `R` be a domain, and let
+  `V ⧸ I ^ n • ⊤` and `V ⧸ I • ⊤` be torsion-free over `R`. If `n ≠ 0` and the blocks span
+  `V ⧸ I ^ n • ⊤`, then the same characters have a nonzero block in both quotients.
+* `AlgHom.apply_eq_zero_of_mem_of_maxGenCharSubmodule_quotientSMulTop_ne_bot`: let `R` be a domain
+  and `V ⧸ I • ⊤` torsion-free over `R`. If an element of `I` acts on `V` as `ρ a`, then a character
+  with a nonzero block in `V ⧸ I • ⊤` is zero at `a`.
+* `AlgHom.le_ker_comp_of_maxGenCharSubmodule_quotientSMulTop_ne_bot`: under the same assumptions on
+  `R` and the quotient, if `S` acts on `V` through a homomorphism `e : S →ₐ[R] A`, then a character
+  with a nonzero block in `V ⧸ J V` restricts along `e` to a character of `S` that is zero on `J`.
 * `AlgHom.iSup_maxGenCharSubmodule_quotientSMulTop_eq_top`: the blocks span `V ⧸ J V`, in the main
   example.
+* `AlgHom.exists_fin_isInternal_maxGenCharSubmodule_quotientSMulTop`: in the main example, `V ⧸ J V`
+  is the direct sum of finitely many nonzero blocks.
 * `AlgHom.exists_maxGenCharSubmodule_quotientSMulTop_annihilator_linearMap_ne_zero`: in the main
   example, a quotient of `V` of finite dimension receives a nonzero map from a block of a quotient
   `V ⧸ J V`, and the character gives the eigenvalues.
@@ -60,84 +69,62 @@ section Quotient
 
 variable {R H A V : Type*} [CommRing R] [Ring H] [Algebra R H] [Semiring A] [Algebra R A]
   [AddCommGroup V] [Module R V] [Module H V] [IsScalarTower R H V]
-  (ρ : A →ₐ[R] Module.End H V)
+  {ρ : A →ₐ[R] Module.End H V}
 
-/-- Let the `H`-submodule `W` of `V` be stable under the operators `ρ a`. The action of `A` on `V`
-by `H`-linear endomorphisms induces an action on the quotient `V ⧸ W`. -/
-def mapQ (W : Submodule H V) (hW : ∀ a, W ≤ W.comap (ρ a)) : A →ₐ[R] Module.End H (V ⧸ W) where
-  toFun a := W.mapQ W (ρ a) (hW a)
-  map_one' := by ext; simp
-  map_mul' a b := by ext; simp
-  map_zero' := by ext; simp
-  map_add' a b := by ext; simp
-  commutes' r := by ext; simp
-
-variable {ρ} {W : Submodule H V} {hW : ∀ a, W ≤ W.comap (ρ a)}
-
-theorem mapQ_apply (a : A) : ρ.mapQ W hW a = W.mapQ W (ρ a) (hW a) :=
-  (rfl)
-
-@[simp]
-theorem mapQ_apply_mk (a : A) (v : V) :
-    ρ.mapQ W hW a (Submodule.Quotient.mk v) = Submodule.Quotient.mk (ρ a v) :=
-  (rfl)
-
-/-- If the element `z` of `H` acts on `V` as the operator `ρ a`, then this also holds on the
-quotient. -/
-theorem smul_eq_mapQ_apply {a : A} {z : H} (hz : ∀ v : V, z • v = ρ a v) (x : V ⧸ W) :
-    z • x = ρ.mapQ W hW a x := by
-  induction x using Submodule.Quotient.induction_on with | _ v
-  rw [mapQ_apply_mk, ← hz, Submodule.Quotient.mk_smul]
-
-/-- Commuting operators induce commuting operators on the quotient. -/
-theorem commute_mapQ {a b : A} (h : Commute (ρ a) (ρ b)) :
-    Commute (ρ.mapQ W hW a) (ρ.mapQ W hW b) := by
-  ext v
-  simpa using congrArg W.mkQ (LinearMap.congr_fun h.eq v)
-
-/-- The projections between the quotients of `V` by two stable submodules commute with the actions
-of `A`. -/
-theorem factor_mapQ_apply {W' : Submodule H V} {hW' : ∀ a, W' ≤ W'.comap (ρ a)} (h : W ≤ W') (a : A)
-    (x : V ⧸ W) :
-    Submodule.factor h (ρ.mapQ W hW a x) = ρ.mapQ W' hW' a (Submodule.factor h x) := by
-  induction x using Submodule.Quotient.induction_on with | _ v
-  simp [Submodule.factor]
-
-variable (ρ) in
-/-- The action of `A` on `V ⧸ I • ⊤`, for a left ideal `I` of `H`. The submodule `I • ⊤` is stable
-under each `H`-linear endomorphism of `V`. -/
-abbrev quotientSMulTop (I : Ideal H) : A →ₐ[R] Module.End H (V ⧸ I • (⊤ : Submodule H V)) :=
-  ρ.mapQ _ fun a ↦ Submodule.smul_top_le_comap_smul_top I (ρ a)
+/-- If the element `z` of `H` acts on `V` as the operator `ρ a`, then the block of `V ⧸ I • ⊤` for
+`χ` lies in the maximal generalized eigenspace of `z` for the eigenvalue `χ a`. -/
+theorem maxGenCharSubmodule_quotientSMulTop_le_maxGenEigenspace {I : Ideal H} {a : A} {z : H}
+    (hz : ∀ v : V, z • v = ρ a v) (χ : A → R) :
+    ((ρ.quotientSMulTop I).maxGenCharSubmodule χ).restrictScalars R ≤
+      (Algebra.lsmul R R (V ⧸ I • (⊤ : Submodule H V)) z).maxGenEigenspace (χ a) :=
+  maxGenCharSubmodule_le_maxGenEigenspace _ (smul_eq_quotientSMulTop_apply I hz) χ
 
 section Domain
 
 variable [IsDomain R]
 
-/-- Let the element `z` of the left ideal `I` act on `V` as the operator `ρ a`. Then `χ a = 0` for
-each `χ` with a nonzero block in `V ⧸ I • ⊤`. -/
+/-- Let `R` be a domain and `V ⧸ I • ⊤` torsion-free over `R`. Let the element `z` of the left ideal
+`I` act on `V` as the operator `ρ a`. Then `χ a = 0` for each `χ` with a nonzero block in
+`V ⧸ I • ⊤`. -/
 theorem apply_eq_zero_of_mem_of_maxGenCharSubmodule_quotientSMulTop_ne_bot {I : Ideal H}
     [IsTorsionFree R (V ⧸ I • (⊤ : Submodule H V))] {χ : A → R}
     (hχ : (ρ.quotientSMulTop I).maxGenCharSubmodule χ ≠ ⊥) {a : A} {z : H} (hzI : z ∈ I)
     (hz : ∀ v : V, z • v = ρ a v) : χ a = 0 := by
-  refine apply_eq_zero_of_maxGenCharSubmodule_ne_bot _ hχ ?_
-  ext v
-  simpa [← hz, -Submodule.Quotient.mk_smul] using
-    Submodule.smul_mem_smul hzI (Submodule.mem_top (x := v))
+  refine apply_eq_zero_of_maxGenCharSubmodule_ne_bot _ hχ <|
+    (quotientSMulTop_apply ρ I a).trans <| (Ideal.mem_ker_endMapQ_iff I V).mpr ?_
+  rintro _ ⟨v, rfl⟩
+  exact hz v ▸ Submodule.smul_mem_smul hzI Submodule.mem_top
 
-/-- Let `W ≤ W'` be stable submodules of `V`. If the blocks for the characters of `A` span `V ⧸ W`,
-then each of them maps onto the block of `V ⧸ W'`. -/
-theorem map_factor_maxGenCharSubmodule_mapQ {W' : Submodule H V} {hW' : ∀ a, W' ≤ W'.comap (ρ a)}
-    [IsTorsionFree R (V ⧸ W')] (h : W ≤ W')
-    (hspan : ⨆ χ : A →ₐ[R] R, (ρ.mapQ W hW).maxGenCharSubmodule χ = ⊤) (χ : A →ₐ[R] R) :
-    ((ρ.mapQ W hW).maxGenCharSubmodule χ).map (Submodule.factor h) =
-      (ρ.mapQ W' hW').maxGenCharSubmodule χ :=
-  map_maxGenCharSubmodule_of_surjective (Submodule.factor_surjective h) (factor_mapQ_apply h) hspan
-    χ
+/-- Let `R` be a domain, let `H` be an algebra over a commutative `R`-algebra `S`, and let `J` be an
+ideal of `S` such that `V ⧸ J V` is torsion-free over `R`. Suppose that each `s` in `S` acts on `V`
+as the operator `ρ (e s)`, for a homomorphism `e : S →ₐ[R] A`. If the character `χ` of `A` has a
+nonzero block in `V ⧸ J V`, then the character `χ.comp e` of `S` is zero on `J`. -/
+theorem le_ker_comp_of_maxGenCharSubmodule_quotientSMulTop_ne_bot {S : Type*} [CommRing S]
+    [Algebra R S] [Algebra S H] [Module S V] [IsScalarTower S H V] {J : Ideal S}
+    [IsTorsionFree R (V ⧸ J.map (algebraMap S H) • (⊤ : Submodule H V))] {χ : A →ₐ[R] R}
+    (hχ : (ρ.quotientSMulTop (J.map (algebraMap S H))).maxGenCharSubmodule χ ≠ ⊥)
+    {e : S →ₐ[R] A} (he : ∀ (s : S) (v : V), s • v = ρ (e s) v) :
+    J ≤ RingHom.ker ((χ.comp e : S →ₐ[R] R) : S →+* R) := fun s hs ↦
+  apply_eq_zero_of_mem_of_maxGenCharSubmodule_quotientSMulTop_ne_bot hχ
+    (Ideal.mem_map_of_mem _ hs) fun v ↦ (algebraMap_smul H s v).trans (he s v)
 
-/-- **Nilpotent ideals do not change the characters.** Let a power of the left ideal `I` of `H` kill
-`V`, and let the blocks for the characters of `A` span `V`. Let `φ : V →ₗ[H] V'` be a surjective map
-that commutes with the actions of `A`, with kernel in `I • ⊤`. Then a character has a nonzero block
-in `V` if and only if it has a nonzero block in `V'`. -/
+/-- Let `R` be a domain, let `I ≤ I'` be left ideals of `H`, and let `V ⧸ I' • ⊤` be torsion-free
+over `R`. If the blocks for the characters of `A` span `V ⧸ I • ⊤`, then each of them maps onto the
+block of `V ⧸ I' • ⊤`. -/
+theorem map_factor_maxGenCharSubmodule_quotientSMulTop {I I' : Ideal H}
+    [IsTorsionFree R (V ⧸ I' • (⊤ : Submodule H V))] (h : I ≤ I')
+    (hspan : ⨆ χ : A →ₐ[R] R, (ρ.quotientSMulTop I).maxGenCharSubmodule χ = ⊤) (χ : A →ₐ[R] R) :
+    ((ρ.quotientSMulTop I).maxGenCharSubmodule χ).map
+        (Submodule.factor (Submodule.smul_mono_left h)) =
+      (ρ.quotientSMulTop I').maxGenCharSubmodule χ :=
+  map_maxGenCharSubmodule_of_surjective (Submodule.factor_surjective _)
+    (factor_quotientSMulTop_apply h) hspan χ
+
+/-- **Nilpotent ideals do not change the characters.** Let `R` be a domain, and let `V` and `V'` be
+torsion-free over `R`. Let a power of the left ideal `I` of `H` kill `V`, and let the blocks for the
+characters of `A` span `V`. Let `φ : V →ₗ[H] V'` be a surjective map that commutes with the actions
+of `A`, with kernel in `I • ⊤`. Then a character has a nonzero block in `V` if and only if it has a
+nonzero block in `V'`. -/
 theorem maxGenCharSubmodule_ne_bot_iff_of_ker_le_smul_top {V' : Type*} [AddCommGroup V']
     [Module R V'] [Module H V'] [IsScalarTower R H V'] [IsTorsionFree R V] [IsTorsionFree R V']
     {σ : A →ₐ[R] Module.End H V'} {φ : V →ₗ[H] V'} (hsurj : Function.Surjective φ)
@@ -164,9 +151,10 @@ theorem maxGenCharSubmodule_ne_bot_iff_of_ker_le_smul_top {V' : Type*} [AddCommG
     | succ k ih => rw [Submodule.pow_succ, Submodule.mul_smul, hI, ih]
   exact le_bot_iff.mp <| (hpow n).ge.trans <| (smul_mono_right _ le_top).trans_eq hn
 
-/-- Let `n` be nonzero, and let the blocks for the characters of `A` span `V ⧸ I ^ n • ⊤`. Then a
-character has a nonzero block in `V ⧸ I ^ n • ⊤` if and only if it has one in `V ⧸ I • ⊤`. The
-blocks themselves can be different. -/
+/-- Let `R` be a domain, and let `V ⧸ I ^ n • ⊤` and `V ⧸ I • ⊤` be torsion-free over `R`. Let `n`
+be nonzero, and let the blocks for the characters of `A` span `V ⧸ I ^ n • ⊤`. Then a character has
+a nonzero block in `V ⧸ I ^ n • ⊤` if and only if it has one in `V ⧸ I • ⊤`. The blocks themselves
+can be different. -/
 theorem maxGenCharSubmodule_quotientSMulTop_pow_ne_bot_iff {I : Ideal H} {n : ℕ} (hn : n ≠ 0)
     [IsTorsionFree R (V ⧸ I ^ n • (⊤ : Submodule H V))]
     [IsTorsionFree R (V ⧸ I • (⊤ : Submodule H V))]
@@ -174,15 +162,13 @@ theorem maxGenCharSubmodule_quotientSMulTop_pow_ne_bot_iff {I : Ideal H} {n : �
     (χ : A →ₐ[R] R) :
     (ρ.quotientSMulTop (I ^ n)).maxGenCharSubmodule χ ≠ ⊥ ↔
       (ρ.quotientSMulTop I).maxGenCharSubmodule χ ≠ ⊥ := by
-  have hle : I ^ n • (⊤ : Submodule H V) ≤ I • ⊤ := Submodule.smul_mono_left (Ideal.pow_le_self hn)
   have hmap (J : Ideal H) : J • (⊤ : Submodule H (V ⧸ I ^ n • (⊤ : Submodule H V))) =
       (J • ⊤ : Submodule H V).map (Submodule.mkQ _) := by
     rw [Submodule.map_smul'', Submodule.map_top, Submodule.range_mkQ]
-  refine maxGenCharSubmodule_ne_bot_iff_of_ker_le_smul_top (Submodule.factor_surjective hle)
-    (factor_mapQ_apply hle) hspan (n := n) (I := I) ?_ ?_ χ
+  refine maxGenCharSubmodule_ne_bot_iff_of_ker_le_smul_top (Submodule.factor_surjective _)
+    (factor_quotientSMulTop_apply (Ideal.pow_le_self hn)) hspan (n := n) (I := I) ?_ ?_ χ
   · rw [hmap, Submodule.mkQ_map_self]
-  · rw [hmap, Submodule.factor, Submodule.mapQ, Submodule.ker_liftQ]
-    simp
+  · rw [hmap, Submodule.factor, Submodule.ker_mapQ, Submodule.comap_id]
 
 end Domain
 
@@ -202,7 +188,25 @@ theorem iSup_maxGenCharSubmodule_quotientSMulTop_eq_top (hρ : ∀ a b, Commute 
     (J : Ideal S) [Module.Finite K (S ⧸ J)] :
     ⨆ χ : A →ₐ[K] K, (ρ.quotientSMulTop (J.map (algebraMap S H))).maxGenCharSubmodule χ = ⊤ :=
   have := finite_quotient_map_algebraMap_smul_top (R := K) (H := H) (M := V) J
-  iSup_maxGenCharSubmodule_eq_top_of_isAlgClosed _ fun a b ↦ commute_mapQ (hρ a b)
+  iSup_maxGenCharSubmodule_eq_top_of_isAlgClosed _ fun a b ↦
+    commute_quotientSMulTop _ (hρ a b)
+
+/-- Let `V` be finitely generated over the commutative ring `S`, let `J` be an ideal of finite
+codimension in `S`, and let the operators `ρ a` commute with each other. Over an algebraically
+closed field, `V ⧸ J V` is the internal direct sum of finitely many nonzero blocks. They are the
+blocks for the distinct characters `χ 0, …, χ (n - 1)`, and these are all characters with a nonzero
+block. -/
+theorem exists_fin_isInternal_maxGenCharSubmodule_quotientSMulTop
+    (hρ : ∀ a b, Commute (ρ a) (ρ b)) (J : Ideal S) [Module.Finite K (S ⧸ J)] :
+    ∃ (n : ℕ) (χ : Fin n → A →ₐ[K] K), Function.Injective χ ∧
+      Set.range χ = {ψ : A →ₐ[K] K |
+        (ρ.quotientSMulTop (J.map (algebraMap S H))).maxGenCharSubmodule ψ ≠ ⊥} ∧
+      DirectSum.IsInternal fun i ↦
+        (ρ.quotientSMulTop (J.map (algebraMap S H))).maxGenCharSubmodule (χ i) :=
+  have := finite_quotient_map_algebraMap_smul_top (R := K) (H := H) (M := V) J
+  have : IsNoetherian H (V ⧸ J.map (algebraMap S H) • (⊤ : Submodule H V)) :=
+    isNoetherian_of_tower K inferInstance
+  exists_fin_isInternal_maxGenCharSubmodule _ (iSup_maxGenCharSubmodule_quotientSMulTop_eq_top hρ J)
 
 /-- **Quotients of finite dimension have a character.** Let `V` be finitely generated over the
 commutative ring `S`, and let the operators `ρ a` commute with each other. Let `g : V →ₗ[H] M` be a
@@ -230,7 +234,7 @@ theorem exists_maxGenCharSubmodule_quotientSMulTop_annihilator_linearMap_ne_zero
   obtain ⟨χ, hχ⟩ := exists_domRestrict_maxGenCharSubmodule_ne_zero
     (iSup_maxGenCharSubmodule_quotientSMulTop_eq_top hρ (annihilator S M)) hg'
   exact ⟨χ, ⟨_, hχ⟩, fun hV hM ↦
-    apply_eq_of_domRestrict_maxGenCharSubmodule_ne_zero hχ (smul_eq_mapQ_apply hV) hM⟩
+    apply_eq_of_domRestrict_maxGenCharSubmodule_ne_zero hχ (smul_eq_quotientSMulTop_apply _ hV) hM⟩
 
 end IsAlgClosed
 

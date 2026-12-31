@@ -9,10 +9,10 @@ public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.LinearAlgebra.Eigenspace.Pi
 public import TauCeti.LinearAlgebra.Eigenspace.Commute
 public import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Exists
-import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.Algebra.Algebra.Hom.Interpolation
 import TauCeti.LinearAlgebra.Eigenspace.Separation
 import TauCeti.LinearAlgebra.Eigenspace.Transport
+import TauCeti.LinearAlgebra.LinearMap.PseudoInverse
 
 /-!
 # Generalized character spaces of an algebra of endomorphisms
@@ -64,10 +64,12 @@ generalized eigenspaces of the generators alone.
   over a generating set.
 * `AlgHom.iSupIndep_maxGenCharSpace`: the generalized character spaces of the characters are
   independent.
-* `AlgHom.maxGenCharSpace_comp`: restriction of the representation to another algebra adds up the
-  generalized character spaces of the characters with the same restriction.
+* `AlgHom.maxGenCharSpace_comp`: over a domain acting torsion-freely, if the generalized character
+  spaces of the characters of `A` span the module, then restriction of the representation to another
+  algebra adds up the spaces of the characters with the same restriction.
 * `AlgHom.maxGenCharSpace_le_comap_iSup`: functoriality for linear maps that are equivariant along a
-  homomorphism of algebras.
+  homomorphism of algebras `B →ₐ[R] A`, over a domain acting torsion-freely on the target, if the
+  generalized character spaces of the characters of `A` span the target.
 * `AlgHom.finite_setOf_maxGenCharSpace_ne_bot`: only finitely many characters occur in a
   Noetherian module.
 * `AlgHom.iSup_maxGenEigenspace_apply_eq_top_of_adjoin_eq_top`: for a commuting representation on a
@@ -231,9 +233,10 @@ theorem iSupIndep_maxGenCharSpace : iSupIndep fun χ : A →ₐ[R] R ↦ ρ.maxG
     has ψ (Finset.mem_map_of_mem _ hψ) ▸ ρ.maxGenCharSpace_le ψ a
   exact hle hs
 
-/-- Let the generalized character spaces of the characters of `A` span the module, and restrict the
-representation along `ψ : B →ₐ[R] A`. The generalized character space of a character `χ` of `B` is
-the sum of those of the characters of `A` that restrict to `χ`. -/
+/-- Let `R` be a domain and `M` torsion-free over `R`. Let the generalized character spaces of the
+characters of `A` span `M`, and restrict the representation along `ψ : B →ₐ[R] A`. The generalized
+character space of a character `χ` of `B` is the sum of those of the characters of `A` that restrict
+to `χ`. -/
 theorem maxGenCharSpace_comp {B : Type*} [Semiring B] [Algebra R B]
     (h : ⨆ χ : A →ₐ[R] R, ρ.maxGenCharSpace χ = ⊤) (ψ : B →ₐ[R] A) (χ : B →ₐ[R] R) :
     (ρ.comp ψ).maxGenCharSpace χ =
@@ -248,9 +251,10 @@ theorem maxGenCharSpace_comp {B : Type*} [Semiring B] [Algebra R B]
     χ).symm
 
 /-- Let `f` be a linear map from a representation `ρ` of `B` to a representation `σ` of `A` that is
-equivariant along `ψ : B →ₐ[R] A`, and let the generalized character spaces of the characters of `A`
-span the target. Then `f` maps the generalized character space of a character `χ` of `B` to the sum
-of those of the characters of `A` that restrict to `χ`. -/
+equivariant along `ψ : B →ₐ[R] A`. Let `R` be a domain, let the target `M` be torsion-free over `R`,
+and let the generalized character spaces of the characters of `A` span `M`. Then `f` maps the
+generalized character space of a character `χ` of `B` to the sum of those of the characters of `A`
+that restrict to `χ`. -/
 theorem maxGenCharSpace_le_comap_iSup {B N : Type*} [Semiring B] [Algebra R B] [AddCommGroup N]
     [Module R N] {ρ : B →ₐ[R] Module.End R N} {σ : A →ₐ[R] Module.End R M} {f : N →ₗ[R] M}
     {ψ : B →ₐ[R] A} (hf : ∀ b n, f (ρ b n) = σ (ψ b) (f n))
@@ -370,11 +374,9 @@ theorem exists_dual_apply_eq_of_mem_maxGenCharSpace {χ : A →ₐ[K] K} {v : V}
   let _ : AddCommGroup A := Module.addCommMonoidToAddCommGroup K
   -- If `ρ a` kills `v`, then `χ a = 0`, so `χ` factors through the map `a ↦ ρ a v`.
   let f : A →ₗ[K] V := (LinearMap.applyₗ v).comp ρ.toLinearMap
-  have hχ : χ.toLinearMap ∈ (LinearMap.ker f).dualAnnihilator :=
-    (Submodule.mem_dualAnnihilator _).mpr fun a ha ↦
-      apply_eq_of_mem_maxGenCharSpace hv hv₀ <| (LinearMap.mem_ker.mp ha).trans (zero_smul K v).symm
-  rw [← LinearMap.range_dualMap_eq_dualAnnihilator_ker] at hχ
-  obtain ⟨l, hl⟩ := hχ
+  obtain ⟨l, hl⟩ := (f.exists_comp_eq_iff_ker_le_of_isSemisimpleModule χ.toLinearMap).mpr
+    fun a ha ↦ apply_eq_of_mem_maxGenCharSpace hv hv₀ <|
+      (LinearMap.mem_ker.mp ha).trans (zero_smul K v).symm
   exact ⟨l, LinearMap.congr_fun hl⟩
 
 end Field
