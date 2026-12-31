@@ -55,8 +55,6 @@ the common zero locus `T ⧸ (aᵢ)` of such elements is then étale over `R`
 * `KaehlerDifferential.isBaseChange_map_of_formallyEtale`: for `A' → B'` mapping to `A → B` with `A`
   and `B` formally étale over `A'` and `B'`, if `Ω[B'⁄k]` is the base change of `Ω[A'⁄k]`, then
   `Ω[B⁄k]` is the base change of `Ω[A⁄k]`;
-* `KaehlerDifferential.isBaseChange_map_iff_bijective_mapBaseChange`: base change of differentials
-  as an `IsBaseChange` statement and as bijectivity of `mapBaseChange`;
 * `TauCeti.bijective_mapBaseChange_of_basis`: `T ⊗[S] Ω[S⁄R] → Ω[T⁄R]` is bijective when it
   carries a basis to a basis;
 * `Module.Basis.finitePresentation_mvPolynomial`: a finitely presented `R`-algebra over
@@ -216,17 +214,6 @@ namespace KaehlerDifferential
 
 open TensorProduct
 
-/-- The map `Ω[A⁄k] → Ω[B⁄k]` exhibits `Ω[B⁄k]` as the base change of `Ω[A⁄k]` along `A → B` exactly
-when `B ⊗[A] Ω[A⁄k] → Ω[B⁄k]` is bijective. -/
-theorem isBaseChange_map_iff_bijective_mapBaseChange {k A B : Type*} [CommRing k] [CommRing A]
-    [CommRing B] [Algebra k A] [Algebra k B] [Algebra A B] [IsScalarTower k A B] :
-    IsBaseChange B (map k k A B) ↔ Function.Bijective (mapBaseChange k A B) := by
-  refine ⟨fun h ↦ ?_, fun h ↦ .of_equiv (.ofBijective _ h) (by simp)⟩
-  have e : h.equiv.toLinearMap = mapBaseChange k A B :=
-    TauCeti.kaehlerBaseChange_linearMap_ext fun a ↦ by simp [IsBaseChange.equiv_tmul]
-  rw [← e]
-  exact h.equiv.bijective
-
 /-- Let `A' → B'` map to `A → B` over `k`, with `A` and `B` formally étale over `A'` and `B'`. If
 `Ω[B'⁄k]` is the base change of `Ω[A'⁄k]` along `A' → B'`, then `Ω[B⁄k]` is the base change of
 `Ω[A⁄k]` along `A → B`. For `A' = B' = A` this is Mathlib's
@@ -234,11 +221,12 @@ theorem isBaseChange_map_iff_bijective_mapBaseChange {k A B : Type*} [CommRing k
 theorem isBaseChange_map_of_formallyEtale {k A' B' A B : Type*} [CommRing k] [CommRing A']
     [CommRing B'] [CommRing A] [CommRing B] [Algebra k A'] [Algebra k B'] [Algebra k A]
     [Algebra k B] [Algebra A' B'] [Algebra A B] [Algebra A' A] [Algebra B' B] [Algebra A' B]
-    [IsScalarTower k A' B'] [IsScalarTower k A B] [IsScalarTower k A' A] [IsScalarTower k B' B]
-    [IsScalarTower A' A B] [IsScalarTower A' B' B] [Algebra.FormallyEtale A' A]
-    [Algebra.FormallyEtale B' B] (h : IsBaseChange B' (map k k A' B')) :
+    [IsScalarTower k A' B'] [IsScalarTower k A B] [IsScalarTower k A' A] [IsScalarTower A' A B]
+    [IsScalarTower A' B' B] [Algebra.FormallyEtale A' A] [Algebra.FormallyEtale B' B]
+    (h : IsBaseChange B' (map k k A' B')) :
     IsBaseChange B (map k k A B) := by
   have := IsScalarTower.to₁₂₄ k A' A B
+  have := IsScalarTower.to₁₃₄ k A' B' B
   have e : (map k k A B).restrictScalars A' ∘ₗ map k k A' A =
       (map k k B' B).restrictScalars A' ∘ₗ map k k A' B' :=
     Derivation.liftKaehlerDifferential_unique _ _ <| by

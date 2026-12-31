@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.HochschildHomology.Etale.BaseChange
 public import TauCeti.RingTheory.HochschildHomology.HKR.Basic
 import Mathlib.RingTheory.RingHom.Etale
+import TauCeti.RingTheory.Kaehler.BaseChange
 import TauCeti.RingTheory.Kaehler.FormallyEtale
 import TauCeti.RingTheory.Kaehler.UnramifiedBase
 
