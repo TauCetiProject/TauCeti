@@ -23,6 +23,8 @@ It is characterized by its compatibility with the units of the two adjunctions
 
 When `G` maps sheaves to sheaves (`J.HasSheafCompose G`), the sheafified composite with `G`
 agrees with `sheafCompose J G` (`CategoryTheory.Sheaf.composeAndSheafifyIsoSheafCompose`).
+If the unit of `G ⊣ R` is invertible on the values of a sheaf `F`, then so is the unit of the
+sheafified adjunction at `F` (`CategoryTheory.Sheaf.isIso_adjunction_unit_app_of_isIso`).
 -/
 
 public section
@@ -82,5 +84,36 @@ lemma composeAndSheafifyIsoSheafCompose_hom_app (F : Sheaf J A) :
     (composeAndSheafifyIsoSheafCompose J G).hom.app F =
       (sheafificationAdjunction J B).counit.app ((sheafCompose J G).obj F) :=
   (rfl)
+
+section Unit
+
+open Limits
+
+universe v u
+
+variable {C : Type u} [Category.{v} C] (J : GrothendieckTopology C) {A B : Type*} [Category* A]
+  [Category* B] {G : A ⥤ B} {R : B ⥤ A} (adj : G ⊣ R) [HasWeakSheafify J B]
+  [J.HasSheafCompose R]
+
+/-- **A sheaf on which the unit is invertible is unchanged by `G` and `R`.** If the unit of
+`G ⊣ R` is an isomorphism at every section of a sheaf `F`, and `R` reflects limits, then the unit
+`F ⟶ R ∘ sheafify (F ⋙ G)` of the induced adjunction on sheaves is an isomorphism: the presheaf
+`F ⋙ G` is already a sheaf, as its composite with `R` is isomorphic to `F`. -/
+theorem isIso_adjunction_unit_app_of_isIso [ReflectsLimitsOfSize.{v, max v u} R]
+    (F : Sheaf J A) (hF : ∀ U, IsIso (adj.unit.app (F.obj.obj U))) :
+    IsIso ((Sheaf.adjunction J adj).unit.app F) := by
+  have : IsIso ((adj.whiskerRight Cᵒᵖ).unit.app F.obj) := by
+    rw [NatTrans.isIso_iff_isIso_app]
+    intro U
+    simpa using hF U
+  have hFG : Presheaf.IsSheaf J (F.obj ⋙ G) := Presheaf.isSheaf_of_isSheaf_comp J _ R
+    ((Presheaf.isSheaf_of_iso_iff (asIso ((adj.whiskerRight Cᵒᵖ).unit.app F.obj))).mp F.property)
+  have := isIso_toSheafify J hFG
+  have : IsIso ((sheafToPresheaf J A).map ((Sheaf.adjunction J adj).unit.app F)) := by
+    rw [ObjectProperty.ι_map, Sheaf.adjunction_unit_app_hom]
+    infer_instance
+  exact isIso_of_reflects_iso _ (sheafToPresheaf J A)
+
+end Unit
 
 end CategoryTheory.Sheaf
