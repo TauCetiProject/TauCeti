@@ -68,7 +68,7 @@ increasing process of the Doob–Meyer decomposition of a local submartingale.
   (locally) strongly measurable. This holds if `X` is (locally) strongly progressive, the filtration
   is complete, the measure is s-finite and the time index is standard Borel and second-countable
   (`MeasureTheory.IsStronglyProgressive.hasStronglyMeasurableSupProcess_sub_bot`,
-  `ProbabilityTheory.Locally.hasStronglyMeasurableSupProcess_sub_bot`).
+  `ProbabilityTheory.Locally.locally_hasStronglyMeasurableSupProcess_sub_bot`).
 * `TauCeti.HasLocallyIntegrableSup.of_sub_bot`: conversely, if `X - X ⊥` has locally integrable
   supremum, so does `X`, as soon as its running supremum is locally strongly measurable and `X ⊥` is
   σ-integrable with respect to the initial σ-algebra.
@@ -561,7 +561,7 @@ protected theorem sub (hX : HasLocallyIntegrableSup X ℱ P) (hY : HasLocallyInt
 /-- If a process has locally integrable supremum, so does its difference with its initial value,
 provided the running supremum of this difference is locally strongly measurable. For a process which
 is locally strongly progressive, this proviso holds under the assumptions of
-`ProbabilityTheory.Locally.hasStronglyMeasurableSupProcess_sub_bot`. -/
+`ProbabilityTheory.Locally.locally_hasStronglyMeasurableSupProcess_sub_bot`. -/
 theorem sub_bot (hX : HasLocallyIntegrableSup X ℱ P)
     (hX_sup : Locally HasStronglyMeasurableSupProcess ℱ (X - fun _ ↦ X ⊥) P) :
     HasLocallyIntegrableSup (X - fun _ ↦ X ⊥) ℱ P :=
@@ -595,7 +595,7 @@ theorem _root_.MeasureTheory.IsStronglyProgressive.hasStronglyMeasurableSupProce
 /-- On a complete filtration, for an s-finite measure and a standard Borel second-countable time
 index, the difference with its initial value of a process which is locally strongly progressive has
 locally a strongly measurable running supremum. -/
-theorem _root_.ProbabilityTheory.Locally.hasStronglyMeasurableSupProcess_sub_bot [SFinite P]
+theorem _root_.ProbabilityTheory.Locally.locally_hasStronglyMeasurableSupProcess_sub_bot [SFinite P]
     (hX : Locally (IsStronglyProgressive ℱ) ℱ X P) :
     Locally HasStronglyMeasurableSupProcess ℱ (X - fun _ ↦ X ⊥) P := by
   obtain ⟨τ, hτ, h⟩ := locally_iff_stopIndicator.1 hX
@@ -612,7 +612,7 @@ theorem _root_.ProbabilityTheory.Locally.hasLocallyIntegrableSup_sub_bot_iff_of_
     (hX_bot : SigmaIntegrable (ℱ ⊥) (X ⊥) P) :
     HasLocallyIntegrableSup (X - fun _ ↦ X ⊥) ℱ P ↔ HasLocallyIntegrableSup X ℱ P :=
   ⟨fun h ↦ h.of_sub_bot (hX.mono fun _ hY ↦ hY.stronglyMeasurable_uncurry_biSup_eNorm_le P) hX_bot,
-    fun h ↦ h.sub_bot hX.hasStronglyMeasurableSupProcess_sub_bot⟩
+    fun h ↦ h.sub_bot hX.locally_hasStronglyMeasurableSupProcess_sub_bot⟩
 
 /-- Let `X` be a process which is locally strongly progressive for a complete filtration, for a
 standard Borel second-countable time index and a measure which is σ-finite on the initial σ-algebra
