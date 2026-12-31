@@ -8,19 +8,22 @@ module
 public import TauCeti.NumberTheory.Transcendental.Yu.Schedule
 
 import Mathlib.Analysis.Normed.Algebra.Ultra
-import TauCeti.Analysis.Normed.Ring.Basic
+import Mathlib.Analysis.Normed.Ring.Finite
 import TauCeti.Analysis.Normed.Ring.Ultra
+import TauCeti.NumberTheory.Height.FiniteOrder
 import TauCeti.RingTheory.Adjoin.MonomialBasis
 
 /-!
 # Yu's Proposition 2.1 for the generated field
 
-`TauCeti.Yu.rpow_neg_lt_norm_prod_zpow_sub_one_of_geometric_schedule` proves Yu's Proposition 2.1
-on the geometric schedule from a family of monomials `ξ_d = δ ^ e₀ d ∏ j, β_j ^ k d j` that is a
-`ℚ`-basis of the number field `E`, with exponents `k d j ≤ M` and norms `‖σ(ξ_d)‖ ≤ C`. Yu does not
-assume such a family: his hypothesis (2.14) is that `E` is generated over `ℚ` by his root of unity
+`TauCeti.Yu.rpow_neg_lt_norm_prod_zpow_sub_one_of_geometric_schedule` proves the conclusion
+`ord_p Ψ < U` of Yu's Proposition 2.1 on the geometric schedule, conditional on four inequalities
+between the parameters (the counting inequality, the equation deficit and two real inequalities),
+and assuming a family of monomials `ξ_d = δ ^ e₀ d ∏ j, β_j ^ k d j` that is a `ℚ`-basis of the
+number field `E`, with exponents `k d j ≤ M` and norms `‖σ(ξ_d)‖ ≤ C`. Yu does not assume such a
+family: his hypothesis (2.14) is that `E` is generated over `ℚ` by his root of unity
 `α₀ = δ` and the numbers `α_j = β_j`, and he then fixes a basis of this shape (Yu 1990, (2.52)).
-This file derives the basis data from (2.14):
+This file derives the basis data from (2.14); the four parameter inequalities remain hypotheses:
 
 * **The basis.** If `E = ℚ(δ, β)`, then the products of the power basis of `ℚ(δ)` with a monomial
   basis of `E` over `ℚ(δ)` are a basis of `E` over `ℚ` made of monomials `δ ^ e₀ ∏ j, β_j ^ k_j`
@@ -29,15 +32,21 @@ This file derives the basis data from (2.14):
 * **The norms.** Each `σ(β_j)` has norm one, since `σ(β_j) σ(ζ) ^ r'_j` is a principal unit and
   `ζ` is a root of unity (Yu's (2.16) in the form used by Lemma 1.1). The root of unity `δ` also
   has norm one, so every basis monomial has norm one and `C = 1`.
-* **The height term.** The root of unity `δ` has logarithmic height zero, so the height term of
-  the arithmetic exponent reduces to `[E : ℚ] ∑ j, h(β_j)`.
+* **The height term.** The root of unity `δ` has logarithmic height zero, so the contribution
+  `(max_d e₀(d)) h(δ) + M ∑ j, h(β_j)` of the basis monomials to the height terms of the arithmetic
+  exponent `Z` reduces to `[E : ℚ] ∑ j, h(β_j)`. The term `(S + 1 / q) p ^ κ ∑ j, L_j h(β_j)` of
+  `Z`, with `κ = kappa p e`, is unchanged.
 
 ## Main results
 
-* `TauCeti.Yu.rpow_neg_lt_norm_prod_zpow_sub_one_of_adjoin_eq_top`: Yu's Proposition 2.1 on the
-  geometric schedule under his hypothesis (2.14), `ℚ(α₀, α₁, …, α_n) = E`. Compared with
+* `TauCeti.Yu.rpow_neg_lt_norm_prod_zpow_sub_one_of_adjoin_eq_top`: the conclusion `ord_p Ψ < U`
+  of Yu's Proposition 2.1 on the geometric schedule under his hypothesis (2.14),
+  `ℚ(α₀, α₁, …, α_n) = E`, conditional on the counting inequality, the equation deficit and two
+  real inequalities between the parameters. Compared with
   `TauCeti.Yu.rpow_neg_lt_norm_prod_zpow_sub_one_of_geometric_schedule`, it does not assume the
-  monomial basis, the exponent bound `M` or the norm bound `C`.
+  monomial basis, the exponent bound `M` or the norm bound `C`. Deriving the four parameter
+  inequalities from Yu's parameter choice (2.26)–(2.31) under the conditions (2.27)–(2.29) is not
+  done here.
 
 ## References
 
@@ -64,12 +73,10 @@ private theorem norm_map_pow_mul_prod_pow_eq_one {E F : Type*} [Field E] [Field 
     (hβζ : ∀ j, ‖σ (algebraMap E F (β j)) * σ ζ ^ r' j - 1‖ ≤ (p : ℝ) ^ (-(e : ℝ)⁻¹))
     (e₀ : ℕ) (k : Option ι → ℕ) :
     ‖σ (algebraMap E F (δ ^ e₀ * ∏ j, β j ^ k j))‖ = 1 := by
-  obtain ⟨N, hN, hδN⟩ := hδ.exists_pow_eq_one
-  have hδ' : algebraMap E F δ ^ N = 1 := by rw [← map_pow, hδN, map_one]
-  have hσδ : ‖σ (algebraMap E F δ)‖ = 1 :=
-    TauCeti.norm_eq_one_of_pow_eq_one (by rw [← map_pow, hδ', map_one]) hN.ne'
-  have hσζ : σ ζ ^ (G₀ * N) = 1 := by
-    rw [← map_pow, pow_mul, hζG, ← pow_mul, mul_comm, pow_mul, hδ', one_pow, map_one]
+  have hδF := (algebraMap E F).toMonoidHom.isOfFinOrder hδ
+  have hζ : IsOfFinOrder ζ := (isOfFinOrder_pow.1 (hζG ▸ hδF.pow)).resolve_right hG₀.ne'
+  have hσδ : ‖σ (algebraMap E F δ)‖ = 1 := (σ.toMonoidHom.isOfFinOrder hδF).norm_eq_one
+  have hσζ : ‖σ ζ‖ = 1 := (σ.toMonoidHom.isOfFinOrder hζ).norm_eq_one
   have hp1 : (1 : ℝ) < p := by exact_mod_cast (Fact.out : p.Prime).one_lt
   have : IsUltrametricDist K := .of_normedAlgebra ℚ_[p]
   have hσβ (j) : ‖σ (algebraMap E F (β j))‖ = 1 := by
@@ -78,15 +85,18 @@ private theorem norm_map_pow_mul_prod_pow_eq_one {E F : Type*} [Field E] [Field 
         rw [norm_sub_rev]
         exact (hβζ j).trans_lt (Real.rpow_lt_one_of_one_lt_of_neg hp1
           (neg_lt_zero.2 (inv_pos.2 (by exact_mod_cast he)))))
-    rwa [norm_mul, norm_pow, TauCeti.norm_eq_one_of_pow_eq_one hσζ
-      (Nat.mul_ne_zero hG₀.ne' hN.ne'), one_pow, mul_one] at h
+    rwa [norm_mul, norm_pow, hσζ, one_pow, mul_one] at h
   simp [map_prod, norm_prod, hσδ, hσβ]
 
 /-- **Yu's Proposition 2.1 for the generated field.** Under the hypotheses of
 `TauCeti.Yu.rpow_neg_lt_norm_prod_zpow_sub_one_of_geometric_schedule`, replace the monomial basis
 `ξ_d`, its exponent bound `M` and its norm bound `C` by Yu's hypothesis (2.14): the number field
-`E` is generated over `ℚ` by the root of unity `δ` (Yu's `α₀`) and the `β j` (Yu's `α_j`). Let
-`P = X₀ ^ (1 / (c₀ - 1))`, where
+`E` is generated over `ℚ` by the root of unity `δ` (Yu's `α₀`) and the `β j` (Yu's `α_j`). Write
+`θ = theta p e`, `κ = kappa p e`, and `n - 1` for the number of indices `j : ι`, so that
+`Option ι` has `n` elements. Suppose, as in the base theorem, the counting inequality
+`(L₋₁ + 1)(L₀ + 1) < (1 - 1 / q) S (T - ∑ j : ι, L_j)` (`hcount`) and the equation deficit
+`c₀ G₀ (S - ⌊S / q⌋) binom(T + n, n) ≤ (L₋₁ + 1)(L₀ + 1) ∏ j, (L_j + 1 - G₀)` (`hdeficit`) for
+the constant `c₀ > 1` of `hc₀`. Let `P = X₀ ^ (1 / (c₀ - 1))`, where
 
 `X₀ = [E : ℚ](L₋₁ + 1)(L₀ + 1) ∏ j, (L_j + 1) Θ ^ T (e (2 + S / (L₋₁ + 1))) ^ ((L₋₁ + 1)(L₀ + 1))`
 `  (1 + (n - 1) A / T) ^ T exp(∑ j, (p ^ κ S L_j + [E : ℚ]) V_j)`,
@@ -169,11 +179,8 @@ theorem rpow_neg_lt_norm_prod_zpow_sub_one_of_adjoin_eq_top
   intro P Z hfirst U hU
   obtain ⟨e₀, k, B, -, hk, hB⟩ := exists_basis_eq_pow_mul_prod_pow_of_adjoin_eq_top δ β hgen
   have hkM (d) (j) : k d j ≤ Module.finrank ℚ E := by
-    have : Module.finrank ℚ⟮δ⟯ E ≤ Module.finrank ℚ E := by
-      rw [← Module.finrank_mul_finrank ℚ ℚ⟮δ⟯ E]
-      exact Nat.le_mul_of_pos_left _ Module.finrank_pos
     exact ((single_le_sum (fun i _ ↦ Nat.zero_le (k d i)) (mem_univ j)).trans (hk d).le).trans
-      this
+      (Module.finrank_top_le_finrank_of_isScalarTower ℚ ℚ⟮δ⟯ E)
   -- The basis monomials stay independent in `F`.
   have hξ : LinearIndependent ℚ fun d ↦ algebraMap E F (δ ^ e₀ d * ∏ j, β j ^ k d j) := by
     have := B.linearIndependent.map' ((IsScalarTower.toAlgHom ℚ E F).toLinearMap)
@@ -182,12 +189,8 @@ theorem rpow_neg_lt_norm_prod_zpow_sub_one_of_adjoin_eq_top
   have hCξ (d) : ‖σ (algebraMap E F (δ ^ e₀ d * ∏ j, β j ^ k d j))‖ ≤ 1 :=
     (norm_map_pow_mul_prod_pow_eq_one σ hδ β hG₀ hζG he hβζ _ _).le
   -- The root of unity `δ` has height zero.
-  obtain ⟨N, hN, hδN⟩ := hδ.exists_pow_eq_one
-  have hδ' : algebraMap E F δ ^ N = 1 := by rw [← map_pow, hδN, map_one]
-  have hhδ : Height.logHeight₁ (algebraMap E F δ) = 0 := by
-    have h := Height.logHeight₁_pow (algebraMap E F δ) N
-    rw [hδ', Height.logHeight₁_one, eq_comm, mul_eq_zero] at h
-    exact h.resolve_left (by exact_mod_cast hN.ne')
+  have hhδ : Height.logHeight₁ (algebraMap E F δ) = 0 :=
+    Height.logHeight₁_eq_zero_of_isOfFinOrder ((algebraMap E F).toMonoidHom.isOfFinOrder hδ)
   have hZ : ∀ M₀ : ℕ, ∑ o : Option (Option ι), ((o.elim M₀ (fun _ ↦ Module.finrank ℚ E) : ℕ) : ℝ) *
       Height.logHeight₁ (o.elim (algebraMap E F δ) (algebraMap E F ∘ β)) =
         Module.finrank ℚ E * ∑ j, Height.logHeight₁ (algebraMap E F (β j)) := by

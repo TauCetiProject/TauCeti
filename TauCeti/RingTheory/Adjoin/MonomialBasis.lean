@@ -236,11 +236,8 @@ theorem exists_basis_eq_pow_mul_prod_pow_of_adjoin_eq_top (δ : E) (x : ι → E
   have hδ : IsIntegral F δ := Algebra.IsIntegral.isIntegral δ
   let pb := adjoin.powerBasis hδ
   have : FiniteDimensional F⟮δ⟯ E := Module.Finite.of_restrictScalars_finite F _ _
-  have hx : Algebra.adjoin F⟮δ⟯ (Set.range x) = ⊤ := by
-    have h' : adjoin F⟮δ⟯ (Set.range x) = ⊤ := by
-      rw [← restrictScalars_eq_top_iff (K := F), adjoin_adjoin_left, Set.singleton_union, h]
-    rw [← adjoin_toSubalgebra_of_isAlgebraic fun _ _ ↦ Algebra.IsAlgebraic.isAlgebraic _, h',
-      top_toSubalgebra]
+  have hx : Algebra.adjoin F⟮δ⟯ (Set.range x) = ⊤ := adjoin_eq_top_iff.1 (by
+    rw [← restrictScalars_eq_top_iff (K := F), adjoin_adjoin_left, Set.singleton_union, h])
   obtain ⟨e, he, b, hb⟩ := pb.exists_basis_eq_pow_mul_prod_pow x hx
   have hdim : pb.dim * Module.finrank F⟮δ⟯ E = Module.finrank F E := by
     rw [← pb.finrank, Module.finrank_mul_finrank]
