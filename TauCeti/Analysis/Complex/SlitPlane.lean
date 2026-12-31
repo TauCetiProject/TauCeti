@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.Complex.Convex
 public import Mathlib.Analysis.Complex.Exponential
-public import Mathlib.Topology.Sets.Opens
 import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.Analysis.SpecialFunctions.Exp
