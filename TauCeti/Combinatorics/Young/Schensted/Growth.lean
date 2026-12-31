@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Group.End
 public import TauCeti.Combinatorics.Young.Schensted.WordShape
 
-import TauCeti.Combinatorics.Young.RSK
+public import TauCeti.Combinatorics.Young.RSK
 import TauCeti.Data.List.OfFn
 import TauCeti.Data.Multiset.Count.LE
 
