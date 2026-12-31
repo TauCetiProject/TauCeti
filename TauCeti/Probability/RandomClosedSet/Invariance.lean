@@ -48,6 +48,9 @@ Every finite-dimensional space is both.
 * `TauCeti.RandomClosedSet.isStationary_iff_capacity`,
   `TauCeti.RandomClosedSet.isIsotropic_iff_capacity`: stationarity and isotropy in terms of the
   capacity functional.
+* `TauCeti.RandomClosedSet.IsStationary.ae_notMem`: a stationary random closed set that is almost
+  surely null for a nonzero s-finite measure, under an s-finite base measure, misses every fixed
+  point almost surely.
 * `TauCeti.RandomClosedSet.IsStationary.ae_eq_empty_or_asymptoticCone_eq_univ`: a stationary random
   closed set is almost surely empty or has every vector as an asymptotic direction.
 * `TauCeti.RandomClosedSet.IsStationary.ae_eq_empty_or_eq_univ_of_convex`: a stationary random
@@ -149,6 +152,40 @@ theorem isStationary_iff_capacity [IsFiniteMeasure P] (hZ : AEMeasurable Z P) :
     ext ω y
     simp [sub_eq_add_neg, Homeomorph.addRight_symm]
   rw [hx, map_preimage_symm_eq_map_iff_capacity hZ, Homeomorph.coe_addRight]
+
+/-- **An almost surely null stationary random closed set misses every fixed point almost surely.**
+Let `P` be s-finite and `μ` a nonzero s-finite measure on the space, for instance a Haar measure.
+If `Z` is almost surely `μ`-null, then each point `x` lies outside `Z` almost surely. By
+stationarity the probability that `Z` contains `y` does not depend on `y`, and integrated over `y`
+against `μ` it gives the mean `μ`-measure of `Z`, which is zero. -/
+theorem IsStationary.ae_notMem [LocallyCompactSpace E] [SecondCountableTopology E]
+    [MeasurableSpace E] [OpensMeasurableSpace E] [SFinite P] (hs : IsStationary P Z)
+    (hZ : Measurable Z) (μ : Measure E) [SFinite μ] [NeZero μ]
+    (hμ : ∀ᵐ ω ∂P, μ (Z ω : Set E) = 0) (x : E) : ∀ᵐ ω ∂P, x ∉ Z ω := by
+  have hmem := measurableSet_fell_setOfPred_mem (X := E)
+  have hsec (y : E) : MeasurableSet {F : Closeds E | y ∈ F} := measurable_prodMk_left hmem
+  -- The probability that `Z` contains `y` is the same for every `y`.
+  have hinv (y : E) : P {ω | y ∈ Z ω} = P {ω | (0 : E) ∈ Z ω} := by
+    have h := congr($(hs (-y)) {F | (0 : E) ∈ F})
+    have hZy : Measurable fun ω ↦ (Z ω).preimage (continuous_sub_right (-y)) :=
+      (measurable_fell_preimage (continuous_sub_right (-y))).comp hZ
+    rw [Measure.map_apply hZy (hsec 0),
+      Measure.map_apply hZ (hsec 0)] at h
+    convert h using 2
+    · ext ω
+      simp [← SetLike.mem_coe, Closeds.coe_preimage]
+    · rfl
+  -- Integrated over `y`, it gives the mean `μ`-measure of `Z`, which vanishes.
+  have hW : MeasurableSet {p : E × Ω | p.1 ∈ Z p.2} :=
+    hmem.preimage (measurable_fst.prodMk (hZ.comp measurable_snd))
+  have hint : ∫⁻ y, P {ω | y ∈ Z ω} ∂μ = 0 := by
+    calc ∫⁻ y, P {ω | y ∈ Z ω} ∂μ = μ.prod P {p : E × Ω | p.1 ∈ Z p.2} :=
+          (Measure.prod_apply hW).symm
+      _ = ∫⁻ ω, μ (Z ω : Set E) ∂P := Measure.prod_apply_symm hW
+      _ = 0 := lintegral_eq_zero_of_ae_eq_zero hμ
+  simp_rw [hinv, lintegral_const] at hint
+  have h0 := (mul_eq_zero.1 hint).resolve_right (Measure.measure_univ_ne_zero.2 (NeZero.ne μ))
+  exact measure_eq_zero_iff_ae_notMem.1 ((hinv x).trans h0)
 
 end Group
 

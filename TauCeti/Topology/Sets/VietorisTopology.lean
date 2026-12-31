@@ -6,7 +6,6 @@ Authors: Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.MulAction
-public import Mathlib.Topology.MetricSpace.Basic
 public import Mathlib.Topology.Sets.VietorisTopology
 import TauCeti.Topology.Connected.Basic
 
@@ -21,6 +20,9 @@ hitting events in germ-grain models.
 In an R₁ space, for instance in a Hausdorff space, the preconnected compact sets form a closed set
 in the Vietoris topology (`TauCeti.isClosed_setOfPred_isPreconnected`): a limit of preconnected
 compact sets is preconnected if it is compact.
+
+In a `T₁` space the nonempty compact sets containing a fixed set form a closed set
+(`TauCeti.isClosed_setOf_subset_nonemptyCompacts`).
 
 The hitting-set statements are adapted from B. Braams, `lean-MSSS`,
 `MSSS/StochasticGeometry/RandomClosedSets.lean` (<https://github.com/bjbraams/lean-MSSS>),
@@ -67,19 +69,15 @@ theorem isClosed_setOfPred_isPreconnected [R1Space α] :
   obtain ⟨z, -, hzU, hzV⟩ := hL U V hU hV hLUV hLU hLV
   exact disjoint_left.1 hUV hzU hzV
 
-/-- In a metric space, the pairs `(x, K)` of a point and a nonempty compact set for which `K`
-contains the open ball of radius `r` about `x` form a closed set. -/
-theorem isClosed_setOfPred_ball_subset {X : Type*} [MetricSpace X] (r : ℝ) :
-    IsClosed {p : X × NonemptyCompacts X | Metric.ball p.1 r ⊆ (p.2 : Set X)} := by
-  -- The condition is that every `y` is either outside the ball of radius `r` about `x`, or in `K`.
-  have h : {p : X × NonemptyCompacts X | Metric.ball p.1 r ⊆ (p.2 : Set X)} =
-      ⋂ y : X, ((Prod.fst ⁻¹' Metric.ball y r)ᶜ ∪ {p | y ∈ p.2}) := by
-    ext p
-    simp only [mem_iInter, mem_union, mem_compl_iff, mem_preimage, mem_ofPred_eq, subset_def,
-      Metric.mem_ball, SetLike.mem_coe, dist_comm p.1, imp_iff_not_or]
+/-- In a `T₁` space, the nonempty compact sets that contain a given set `s` form a closed set in
+the Vietoris topology: they are the sets lying above every singleton `{y}` with `y ∈ s`. -/
+theorem isClosed_setOf_subset_nonemptyCompacts [T1Space α] {s : Set α} :
+    IsClosed {K : NonemptyCompacts α | s ⊆ (K : Set α)} := by
+  have h : {K : NonemptyCompacts α | s ⊆ (K : Set α)} = ⋂ y ∈ s, Ici {y} := by
+    ext K
+    simp only [mem_ofPred_eq, mem_iInter, mem_Ici, NonemptyCompacts.singleton_le_iff, subset_def,
+      SetLike.mem_coe]
   rw [h]
-  exact isClosed_iInter fun y ↦
-    (Metric.isOpen_ball.preimage continuous_fst).isClosed_compl.union
-      (NonemptyCompacts.isClosed_setOfPred_mem.preimage (continuous_const.prodMk continuous_snd))
+  exact isClosed_biInter fun _ _ ↦ isClosed_Ici
 
 end TauCeti

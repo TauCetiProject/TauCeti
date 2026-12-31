@@ -10,9 +10,11 @@ public import TauCeti.Probability.PointProcess.Window.Cube
 public import TauCeti.Probability.RandomMeasure.Intensity
 public import TauCeti.Probability.RandomTessellation.Basic
 
+import Mathlib.Analysis.Convex.Measure
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Geometry.Convex.Tessellation.Measure
 import TauCeti.MeasureTheory.Group.LIntegral
+import TauCeti.Probability.ConditionalProbability
 
 /-!
 # Typical faces of a stationary random tessellation
@@ -75,6 +77,9 @@ the typical cell has mean volume `1 / γ^(d)`
   the unit cube is the intensity times the law of the typical face.
 * `TauCeti.IsStationaryTessellation.lintegral_measure_centredFaceMeasure_finrank`: the cells with
   centre in a window have mean total volume the volume of the window.
+* `TauCeti.IsRandomTessellation.centredFaceMeasure_finrank_eq_zero` and
+  `TauCeti.IsRandomTessellation.ae_centredFaceMeasure_addHaar_interior_eq`: the centred cell
+  measure is carried by the centrings of cells, whose interiors have full Haar measure.
 * `TauCeti.IsStationaryTessellation.lintegral_volume_centredFaceMeasure_unitCube`: the cells with
   centre in the unit cube have mean total volume one.
 * `TauCeti.IsStationaryTessellation.faceIntensity_dim_ne_zero`: the cell intensity is positive.
@@ -441,6 +446,42 @@ theorem IsStationaryTessellation.lintegral_measure_centredFaceMeasure_finrank
     ENNReal.inv_mul_cancel hμU0 hμU, one_mul] at h
   exact h.symm
 
+/-- A measurable set of nonempty compact sets that contains no centring of a cell of a tessellation
+is null for the centred cell measure of a random tessellation. -/
+theorem IsRandomTessellation.centredFaceMeasure_finrank_eq_zero (hX : IsRandomTessellation P X)
+    (hc : Measurable c) (U : Set E) {S : Set (NonemptyCompacts E)} (hS : MeasurableSet S)
+    (hcell : ∀ T : Set (NonemptyCompacts E), IsTessellation T → ∀ K ∈ T,
+      NonemptyCompacts.center c K ∉ S) :
+    centredFaceMeasure P X c (finrank ℝ E) U S = 0 := by
+  have hcS := NonemptyCompacts.measurable_center hc hS
+  rw [centredFaceMeasure_apply hc U hS]
+  refine measure_mono_null inter_subset_right ?_
+  rw [(hX.measurable_faceMeasure _).aemeasurable.intensity_apply_eq_zero_iff
+    hcS.nullMeasurableSet]
+  filter_upwards [hX.ae_isTessellation] with ω hT
+  rw [faceMeasure_apply _ _ hcS, hT.tessFaces_finrank]
+  simp only [ENat.toENNReal_eq_zero, encard_eq_zero]
+  exact eq_empty_of_forall_notMem fun K hK ↦ hcell _ hT K hK.2 hK.1
+
+/-- The centred cells of a random tessellation are convex, so for a Haar measure their interiors
+almost surely have the measure of the cells under the centred cell measure. -/
+theorem IsRandomTessellation.ae_centredFaceMeasure_addHaar_interior_eq
+    (hX : IsRandomTessellation P X) (hc : Measurable c) (U : Set E) (μ : Measure E)
+    [μ.IsAddHaarMeasure] :
+    ∀ᵐ (K : NonemptyCompacts E) ∂centredFaceMeasure P X c (finrank ℝ E) U,
+      μ (interior (K : Set E)) = μ (K : Set E) := by
+  have := borelSpace_nonemptyCompacts E
+  have hmint : Measurable fun K : NonemptyCompacts E ↦ μ (interior (K : Set E)) :=
+    measurable_measure_prodMk_right (μ := μ) measurableSet_setOfPred_mem_interior
+  rw [ae_iff]
+  refine hX.centredFaceMeasure_finrank_eq_zero hc U
+    (measurableSet_eq_fun hmint NonemptyCompacts.measurable_measure_coe).compl
+    fun T hT K hK ↦ ?_
+  simp only [mem_ofPred_eq, not_not]
+  refine measure_interior_of_null_frontier (Convex.addHaar_frontier μ ?_)
+  rw [NonemptyCompacts.coe_center]
+  simpa only [sub_eq_neg_add] using (hT.convex K hK).translate (-c K)
+
 end Window
 
 section Euclidean
@@ -541,9 +582,8 @@ theorem isProbabilityMeasure_typicalFace (h0 : faceIntensity P X c k ≠ 0)
 times the law of the typical `k`-face; for `γ^(k) = 0` both sides vanish. -/
 theorem faceIntensity_smul_typicalFace (hfin : faceIntensity P X c k ≠ ∞) :
     faceIntensity P X c k • typicalFace P X c k = centredFaceMeasure P X c k (unitCube d) := by
-  by_cases h0 : faceIntensity P X c k = 0
-  · rw [h0, zero_smul, eq_comm, ← Measure.measure_univ_eq_zero, ← faceIntensity_def, h0]
-  · rw [typicalFace_def, smul_smul, ENNReal.mul_inv_cancel h0 hfin, one_smul]
+  simpa only [ProbabilityTheory.cond, Measure.restrict_univ, ← faceIntensity_def,
+    ← typicalFace_def] using ProbabilityTheory.measure_smul_cond (s := univ) hfin
 
 /-- **Mean volume of the typical cell** (Schneider–Weil, (10.4)). For a stationary random
 tessellation of `ℝ^d` under a probability measure with finite cell intensity `γ^(d)`, the typical

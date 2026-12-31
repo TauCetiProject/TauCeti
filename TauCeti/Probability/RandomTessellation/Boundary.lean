@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.Support
 public import TauCeti.Probability.RandomTessellation.Basic
 public import TauCeti.MeasureTheory.Constructions.BorelSpace.Fell.Basic
+public import TauCeti.Probability.RandomClosedSet.Invariance
 
 import Mathlib.Analysis.Convex.Measure
 import TauCeti.Probability.RandomClosedSet.Operations
@@ -23,7 +24,8 @@ of cells have a frontier hitting that open set. Translation of the cell measure 
 boundary, so stationarity of a random tessellation gives a stationary random closed boundary.
 For a tessellation of a finite-dimensional real normed space this boundary has Haar measure zero.
 A point off the boundary lies in the interior of exactly one cell. Averaging over the points,
-the boundary of a stationary random tessellation misses every fixed point almost surely.
+under an s-finite base measure the boundary of a stationary random tessellation misses every fixed
+point almost surely, so that point lies almost surely in the interior of exactly one cell.
 
 The cell and face process conventions follow R. Schneider and W. Weil,
 *Stochastic and Integral Geometry*, Springer, 2008, Chapter 10, pp. 446–449.
@@ -298,10 +300,29 @@ section Stationary
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → Set (NonemptyCompacts E)}
 
-/-- **The boundary of a stationary random tessellation misses every fixed point almost surely.**
-Its law is invariant under translations, so the probability that it contains a point `y` does not
-depend on `y`. Integrated over `y` against a Haar measure, this probability gives the mean Haar
-measure of the boundary, which is zero. -/
+/-- The boundary of a stationary random tessellation is a stationary random closed set. -/
+theorem IsStationaryTessellation.isStationary_tessellationBoundary
+    (hs : IsStationaryTessellation P X) (hX : IsRandomTessellation P X) :
+    RandomClosedSet.IsStationary P fun ω ↦ (X ω).tessellationBoundary := by
+  refine RandomClosedSet.isStationary_iff.2 fun x ↦ ?_
+  by_cases hP : P = 0
+  · simp [hP]
+  have : NeZero P := ⟨hP⟩
+  obtain ⟨ω, hT⟩ := hX.ae_isTessellation.exists
+  have := hT.locallyCompactSpace
+  have : SecondCountableTopology E := .of_locallyCompact_module ℝ E
+  have hx : (fun F : Closeds E ↦ F.preimage (continuous_sub_right x)) =
+      fun F ↦ F.preimage (Homeomorph.addRight x).symm.continuous := by
+    ext F y
+    simp [sub_eq_add_neg, Homeomorph.addRight_symm]
+  rw [← hs.map_shift_tessellationBoundary_eq hX x, ← hx,
+    Measure.map_map (measurable_fell_preimage _) hX.measurable_tessellationBoundary]
+  rfl
+
+/-- **The boundary of a stationary random tessellation misses every fixed point almost surely**,
+under an s-finite base measure. The boundary is a stationary random closed set
+(`TauCeti.IsStationaryTessellation.isStationary_tessellationBoundary`) whose Haar measure is
+almost surely zero, so this is `TauCeti.RandomClosedSet.IsStationary.ae_notMem`. -/
 theorem IsStationaryTessellation.ae_notMem_tessellationBoundary [SFinite P]
     (hs : IsStationaryTessellation P X) (hX : IsRandomTessellation P X) (x : E) :
     ∀ᵐ ω ∂P, x ∉ (X ω).tessellationBoundary := by
@@ -311,33 +332,16 @@ theorem IsStationaryTessellation.ae_notMem_tessellationBoundary [SFinite P]
   obtain ⟨ω₀, hT₀⟩ := hX.ae_isTessellation.exists
   have := hT₀.finiteDimensional
   borelize E
-  set μ : Measure E := Measure.addHaar
-  set B : Ω → Closeds E := fun ω ↦ (X ω).tessellationBoundary
-  have hB : Measurable B := hX.measurable_tessellationBoundary
-  have hmem := measurableSet_fell_setOfPred_mem (X := E)
-  have hsec (y : E) : MeasurableSet {F : Closeds E | y ∈ F} := measurable_prodMk_left hmem
-  -- The probability that the boundary contains `y` is the same for every `y`.
-  have hinv (y : E) : P {ω | y ∈ B ω} = P {ω | (0 : E) ∈ B ω} := by
-    have h := congr($(hs.map_shift_tessellationBoundary_eq hX (-y)) {F | (0 : E) ∈ F})
-    rw [Measure.map_apply (measurable_fell_preimage _) (hsec 0),
-      Measure.map_apply hB (measurable_fell_preimage _ (hsec 0)),
-      Measure.map_apply hB (hsec 0)] at h
-    convert h using 2
-    · ext ω
-      simp [B, ← SetLike.mem_coe, Closeds.coe_preimage, Homeomorph.addRight_symm]
-    · rfl
-  -- Integrated over `y`, it gives the mean Haar measure of the boundary, which vanishes.
-  have hW : MeasurableSet {p : E × Ω | p.1 ∈ B p.2} :=
-    hmem.preimage (measurable_fst.prodMk (hB.comp measurable_snd))
-  have hint : ∫⁻ y, P {ω | y ∈ B ω} ∂μ = 0 := by
-    calc ∫⁻ y, P {ω | y ∈ B ω} ∂μ = μ.prod P {p : E × Ω | p.1 ∈ B p.2} :=
-          (Measure.prod_apply hW).symm
-      _ = ∫⁻ ω, μ (B ω : Set E) ∂P := Measure.prod_apply_symm hW
-      _ = 0 := lintegral_eq_zero_of_ae_eq_zero
-          (hX.ae_isTessellation.mono fun _ hT ↦ hT.addHaar_tessellationBoundary μ)
-  simp_rw [hinv, lintegral_const] at hint
-  have h0 := (mul_eq_zero.1 hint).resolve_right (Measure.measure_univ_ne_zero.2 (NeZero.ne μ))
-  exact measure_eq_zero_iff_ae_notMem.1 ((hinv x).trans h0)
+  exact (hs.isStationary_tessellationBoundary hX).ae_notMem hX.measurable_tessellationBoundary
+    Measure.addHaar (hX.ae_isTessellation.mono fun _ hT ↦ hT.addHaar_tessellationBoundary _) x
+
+/-- **The zero cell is almost surely unique.** Under an s-finite base measure, a fixed point lies
+almost surely in the interior of exactly one cell of a stationary random tessellation. -/
+theorem IsStationaryTessellation.ae_existsUnique_mem_interior [SFinite P]
+    (hs : IsStationaryTessellation P X) (hX : IsRandomTessellation P X) (x : E) :
+    ∀ᵐ ω ∂P, ∃! K, K ∈ X ω ∧ x ∈ interior (K : Set E) := by
+  filter_upwards [hX.ae_isTessellation, hs.ae_notMem_tessellationBoundary hX x] with ω hT hx
+  exact hT.existsUnique_mem_interior hx
 
 end Stationary
 
