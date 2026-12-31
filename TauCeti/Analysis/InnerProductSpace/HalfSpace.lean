@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import Mathlib.Analysis.Normed.Affine.Isometry
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 public import Mathlib.Topology.Sets.Opens
+import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
 
 import TauCeti.Analysis.Normed.Module.HalfSpace
 
@@ -196,6 +197,15 @@ theorem setOf_inner_lt_eq_smul_inv_norm {E : Type*} [NormedAddCommGroup E]
   ext x
   simp only [Set.mem_ofPred_eq, real_inner_smul_right, lt_div_iff₀ hn]
   field_simp
+
+/-- The affine subspace through `x` with direction the orthogonal complement of the line spanned by
+`ν` is the hyperplane `{y | ⟪y, ν⟫ = ⟪x, ν⟫}`. -/
+theorem coe_mk'_orthogonal_span_singleton {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] (x ν : F) :
+    (AffineSubspace.mk' x (ℝ ∙ ν)ᗮ : Set F) = {y | ⟪y, ν⟫_ℝ = ⟪x, ν⟫_ℝ} := by
+  ext y
+  simp [AffineSubspace.mem_mk', Submodule.mem_orthogonal_singleton_iff_inner_left, inner_sub_left,
+    sub_eq_zero]
 
 /-- For a nonzero `ν`, the hyperplane `{x | ⟪x, ν⟫ = c}` is the hyperplane of the unit vector
 `‖ν‖⁻¹ • ν` at level `c / ‖ν‖`. -/
