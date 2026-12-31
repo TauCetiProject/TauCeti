@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Young.KnuthCorrespondence
+public import TauCeti.Combinatorics.Young.Schensted.WordShape
 public import TauCeti.Data.List.Standardize
 import TauCeti.Data.Fin.Tuple.Sort
 
@@ -32,6 +33,8 @@ word receive increasing ranks from left to right.
   of a word, from those of its standardization.
 * `TauCeti.robinsonSchensted_stdWord_snd` and `TauCeti.robinsonSchensted_stdWord_fst`: the same,
   for a word given as a list.
+* `List.wordShape_ofFn_standardize` and `List.wordShape_stdWord`: a word and its standardization
+  have the same shape.
 * `TauCeti.robinsonSchenstedKnuth_ofFn_eq_map_standardize`: the insertion and recording tableaux of
   a two-line array, from those of the standardization of its bottom word.
 
@@ -95,5 +98,18 @@ theorem robinsonSchensted_stdWord_fst (w : List β) :
   conv_rhs => rw [← ofFn_get w, robinsonSchensted_ofFn_eq_map_standardize]
   rw [stdWord_eq_map_val, robinsonSchensted_map_of_strictMono Fin.val_strictMono]
   simp [Function.comp_def, getElem_mergeSort]
+
+/-- **A word and its standardization have the same shape.** -/
+@[simp]
+theorem _root_.List.wordShape_ofFn_standardize (v : Fin n → β) :
+    (ofFn (Tuple.standardize v)).wordShape = (ofFn v).wordShape := by
+  rw [← wordShape_map (Tuple.monotone_sort v) (Tuple.pairwise_ofFn_standardize v), map_ofFn]
+  simp [Tuple.standardize_def, Function.comp_def]
+
+/-- A word given as a list and its standardization have the same shape. -/
+@[simp]
+theorem _root_.List.wordShape_stdWord (w : List β) : w.stdWord.wordShape = w.wordShape := by
+  rw [stdWord_eq_map_val, wordShape_map_of_strictMono Fin.val_strictMono,
+    wordShape_ofFn_standardize, ofFn_get]
 
 end TauCeti

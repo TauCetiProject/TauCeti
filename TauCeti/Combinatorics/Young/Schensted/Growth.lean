@@ -47,7 +47,9 @@ reason for the symmetry of the Robinson--Schensted correspondence, which is dedu
 * `Equiv.Perm.isRSKGrowth_rskGrowth`: the growth diagram satisfies Fomin's local rules.
 * `Equiv.Perm.IsRSKGrowth.eq_rskGrowth`: the empty boundary and the local rules determine the growth
   diagram for `0 ≤ i, k ≤ n`.
-* `Equiv.Perm.rskGrowth_inv`: inverting a permutation reflects its growth diagram.
+* `Equiv.Perm.rskGrowth_inv`: inverting a permutation reflects its growth diagram. In particular
+  the words of a permutation and of its inverse have the same shape
+  (`Equiv.Perm.wordShape_ofFn_inv`).
 
 ## References
 
@@ -346,5 +348,12 @@ theorem rskGrowth_inv (σ : Equiv.Perm (Fin n)) (i k : ℕ) :
     σ⁻¹.rskGrowth i k = σ.rskGrowth k i := by
   rw [← rskGrowth_min_left, ← rskGrowth_min_right, ← σ.rskGrowth_min_left, ← σ.rskGrowth_min_right]
   exact (σ.isRSKGrowth_rskGrowth.inv.eq_rskGrowth (min_le_right _ _) (min_le_right _ _)).symm
+
+/-- **The words of a permutation and of its inverse have the same shape.** -/
+theorem wordShape_ofFn_inv (σ : Equiv.Perm (Fin n)) :
+    (ofFn ⇑σ⁻¹).wordShape = (ofFn σ).wordShape := by
+  have h (τ : Equiv.Perm (Fin n)) : τ.rskGrowth n n = (ofFn τ).wordShape := by
+    rw [rskGrowth_of_le_right _ _ le_rfl, take_of_length_le (by simp)]
+  rw [← h, ← h, rskGrowth_inv]
 
 end Equiv.Perm
