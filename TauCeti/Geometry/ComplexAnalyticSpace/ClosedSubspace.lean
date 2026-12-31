@@ -46,8 +46,6 @@ open piece of the closed subspace of `X`, which therefore satisfies the local-mo
   by an ideal sheaf of finite type satisfies the local-model condition.
 * `TauCeti.ComplexAnalyticSpace.exists_comp_closedSubspaceι_eq_iff`: the universal property of the
   closed subspace.
-* `TauCeti.ComplexAnalyticSpace.mono_of_isClosedImmersion`: closed immersions of complex analytic
-  spaces are monomorphisms.
 
 ## References
 
@@ -358,13 +356,9 @@ theorem isComplexAnalyticSpace_closedSubspace (h𝒥 : 𝒥.toSheafOfModules.IsF
     rw [LocallyRingedSpace.range_closedSubspaceMap_base f.left h']
     exact ⟨p, hp⟩
   obtain ⟨t, rfl⟩ := hz
-  exact ⟨e.inv.base t, show (e.inv ≫ e.hom ≫ φ).base t = φ.base t by rw [e.inv_hom_id_assoc]⟩
-
-/-- A closed immersion of complex analytic spaces is a monomorphism. -/
-instance mono_of_isClosedImmersion {Y Z : ComplexAnalyticSpace.{u}} {f : Z ⟶ Y}
-    [LocallyRingedSpace.IsClosedImmersion f.hom.left] : Mono f :=
-  (IsComplexAnalyticSpace.ι ⋙ Over.forget _).mono_of_mono_map
-    (inferInstanceAs (Mono f.hom.left))
+  exact ⟨e.inv.base t, by
+    simp only [Over.homMk_left]
+    rw [← ConcreteCategory.comp_apply, ← LocallyRingedSpace.comp_base, e.inv_hom_id_assoc]⟩
 
 variable (X 𝒥) (h𝒥 : 𝒥.toSheafOfModules.IsFiniteType)
 

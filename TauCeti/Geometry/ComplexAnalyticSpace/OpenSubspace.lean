@@ -34,8 +34,9 @@ restriction of that of `X`, not its reduction.
 * `TauCeti.ComplexAnalyticSpace.ofOpenImmersion o`: the source of an open immersion `o` of locally
   ringed spaces into a complex analytic space, as a complex analytic space, with the morphism
   `TauCeti.ComplexAnalyticSpace.ofOpenImmersionHom o` of complex analytic spaces given by `o`.
-  Every open immersion of complex analytic spaces is a monomorphism
-  (`TauCeti.ComplexAnalyticSpace.mono_of_isOpenImmersion`).
+  A morphism of complex analytic spaces is a monomorphism as soon as its underlying morphism of
+  locally ringed spaces is one (`TauCeti.ComplexAnalyticSpace.mono_of_mono_hom_left`), for
+  instance if it is an open immersion.
 * `TauCeti.ComplexAnalyticSpace.restrict X V`: the open subspace of `X` on an open subset `V`.
 * `TauCeti.ComplexAnalyticSpace.ofRestrict X V`: its inclusion into `X`, an open immersion
   (`TauCeti.ComplexAnalyticSpace.isOpenImmersion_ofRestrict`) with image `V`
@@ -209,11 +210,11 @@ instance isOpenImmersion_ofOpenImmersionHom :
 
 end OfOpenImmersion
 
-/-- An open immersion of complex analytic spaces is a monomorphism. -/
-instance mono_of_isOpenImmersion {X Y : ComplexAnalyticSpace.{u}} {f : Y ⟶ X}
-    [LocallyRingedSpace.IsOpenImmersion f.hom.left] : Mono f :=
-  (IsComplexAnalyticSpace.ι ⋙ Over.forget _).mono_of_mono_map
-    (inferInstanceAs (Mono f.hom.left))
+/-- A morphism of complex analytic spaces whose underlying morphism of locally ringed spaces is a
+monomorphism, for instance an open or a closed immersion, is a monomorphism. -/
+instance mono_of_mono_hom_left {X Y : ComplexAnalyticSpace.{u}} {f : Y ⟶ X} [Mono f.hom.left] :
+    Mono f :=
+  (IsComplexAnalyticSpace.ι ⋙ Over.forget _).mono_of_mono_map ‹_›
 
 variable (X : ComplexAnalyticSpace.{u}) (V : Opens X.obj.left)
 

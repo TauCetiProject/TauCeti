@@ -418,18 +418,9 @@ theorem toOverStalkEquiv_stalkMap_inclusion (h : J ≤ K) (z : zeroLocus K)
     Ideal.Quotient.factor ((𝒪).stalkIdeal_mono h z.val)
       (toOverStalkEquiv J (Set.inclusion (zeroLocus_anti_mono h) z)
         ((toOver.{u} J).left.presheaf.stalkSpecializes (specializes_of_eq (inclusion_base h z).symm)
-          s)) := by
-  let m := map contMDiff_id (map_precompTop_id_le h)
-  let t := (toOver.{u} J).left.presheaf.stalkSpecializes
-    (specializes_of_eq (inclusion_base h z).symm) s
-  have hmap := LocallyRingedSpace.stalkMap_congr_hom _ _ (inclusion_left.{u} h) (ULift.up z)
-  refine (congrArg (toOverStalkEquiv K z) (ConcreteCategory.congr_hom hmap s)).trans ?_
-  refine (toOverStalkEquiv_apply K z _).trans ?_
-  refine (congrArg (stalkEquiv K z)
-    (LocallyRingedSpace.uliftStalkRingEquiv_stalkMap.{u} m z t)).trans ?_
-  refine (stalkEquiv_stalkMap_map_id h z _).trans ?_
-  exact congrArg (Ideal.Quotient.factor ((𝒪).stalkIdeal_mono h z.val))
-    (toOverStalkEquiv_apply J (Set.inclusion (zeroLocus_anti_mono h) z) t).symm
+          s)) :=
+  (toOverStalkEquiv_stalkMap_mapOver contMDiff_id (map_precompTop_id_le h) z s).trans
+    (DFunLike.congr_fun (quotientMap_stalkPrecomp_id h z.val) _)
 
 /-- The inclusion of local models is surjective on each of its stalk maps. -/
 theorem inclusion_stalkMap_surjective (h : J ≤ K) (z : (toOver.{u} K).left) :
