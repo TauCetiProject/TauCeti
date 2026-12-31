@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Stack.Monomorphism.Comp
-public import TauCeti.AlgebraicGeometry.Stack.ResidualGerbe.FppfPoint
+public import TauCeti.AlgebraicGeometry.Stack.ResidualGerbe.FppfCover
 import TauCeti.AlgebraicGeometry.Stack.Algebraic.FiberProduct
 import TauCeti.AlgebraicGeometry.Stack.Representable.EssImage
 
@@ -21,10 +21,10 @@ does.
 
 Here the condition that a stack is reduced and locally Noetherian with a single point is stated as
 the existence of a surjective, flat and locally finitely presented morphism from the spectrum of a
-field (`SchPseudofunctor.HasFppfPoint`). For algebraic stacks the two are equivalent by Stacks,
-Lemma 100.11.3, which is not proved here. Stacks, Lemma 100.11.7 also shows that the residual gerbe
-exists as soon as some monomorphism to `X` from an algebraic stack with a single point has image
-`x`; this is not proved here either.
+field (`SchPseudofunctor.IsFppfCoveredBySpecField`). For algebraic stacks the two are equivalent by
+Stacks, Lemma 100.11.3, which is not proved here. Stacks, Lemma 100.11.7 also shows that the
+residual gerbe exists as soon as some monomorphism to `X` from an algebraic stack with a single
+point has image `x`; this is not proved here either.
 
 A morphism `f : Y ⟶ X` is a residual gerbe at `x` (`Hom.IsResidualGerbe`) if it is an equivalence
 onto `Z_x`. The main point is that the range of such an `f` is the smallest among the substacks of
@@ -51,7 +51,7 @@ diagonal; the residual gerbe itself is always an algebraic stack.
   contains `x` and whose inclusion is a monomorphism.
 * `StackInGroupoids.residualGerbe_prop_iff_toPoint_eq`: a field-valued object belongs to the
   residual gerbe at `x` exactly when it represents `x`.
-* `StackInGroupoids.residualGerbeExists_of_hasFppfPoint`,
+* `StackInGroupoids.residualGerbeExists_of_isFppfCoveredBySpecField`,
   `StackInGroupoids.residualGerbe_eq_top_iff`: the algebraic stacks which are their own residual
   gerbe.
 * `StackInGroupoids.residualGerbeExists_pointSetMap_iff`,
@@ -81,15 +81,16 @@ variable {X X' Y Y' : StackInGroupoids.{u}}
 namespace Hom
 
 /-- A morphism `f : Y ⟶ X` is a *residual gerbe* of `X` at the point `x` if it is a monomorphism
-from an algebraic stack `Y` which has an fppf point, and `x` is in the image of `Y`. The stack `Y`
-has a single point (`HasFppfPoint.nonempty_unique_pointSet`), which maps to `x`. -/
+from an algebraic stack `Y` which is fppf covered by the spectrum of a field, and `x` is in the image
+of `Y`. The stack `Y` has a single point (`IsFppfCoveredBySpecField.nonempty_unique_pointSet`),
+which maps to `x`. -/
 structure IsResidualGerbe (f : Y.Hom X) (x : X.toSchPseudofunctor.pointSet) : Prop where
   /-- The source is an algebraic stack. -/
   isAlgebraicStack : IsAlgebraicStack Y
   /-- The morphism is a monomorphism. -/
   isMonomorphism : f.IsMonomorphism
-  /-- The spectrum of some field covers the source. -/
-  hasFppfPoint : HasFppfPoint Y.toSchPseudofunctor
+  /-- The source is fppf covered by the spectrum of a field. -/
+  isFppfCoveredBySpecField : IsFppfCoveredBySpecField Y.toSchPseudofunctor
   /-- The point `x` is in the image. -/
   mem_range : x ∈ Set.range (pointSetMap f)
 
@@ -99,7 +100,7 @@ variable {f : Y.Hom X} {f' : Y'.Hom X} {x x' : X.toSchPseudofunctor.pointSet}
 
 /-- The image of a residual gerbe at `x` is `{x}`. -/
 theorem range_pointSetMap (hf : f.IsResidualGerbe x) : Set.range (pointSetMap f) = {x} := by
-  obtain ⟨_⟩ := hf.hasFppfPoint.nonempty_unique_pointSet
+  obtain ⟨_⟩ := hf.isFppfCoveredBySpecField.nonempty_unique_pointSet
   obtain ⟨y, hy⟩ := hf.mem_range
   rw [Set.range_unique, ← hy, Subsingleton.elim y default]
 
@@ -114,7 +115,7 @@ theorem range_le (hf : f.IsResidualGerbe x) {W : Substack X} (hW : W.ι.IsMonomo
     Substack.range f hf.isMonomorphism.isFiberwiseFullyFaithful ≤ W := by
   obtain ⟨y, rfl⟩ := hf.mem_range
   refine (Substack.range_le_iff f _).2 fun T z ↦ (Substack.comap_prop_iff f W z).1 ?_
-  rw [hf.hasFppfPoint.comap_eq_top f hW hx]
+  rw [hf.isFppfCoveredBySpecField.comap_eq_top f hW hx]
   exact Substack.top_prop z
 
 /-- **Uniqueness of residual gerbes.** Two residual gerbes at `x` have the same range. -/
@@ -140,7 +141,7 @@ theorem of_isFiberwiseEquiv (hf : f.IsResidualGerbe x)
   have (S : LocallyDiscrete Scheme.{u}ᵒᵖ) : (e.app S).toFunctor.IsEquivalence :=
     (isFiberwiseEquiv_iff e).1 he S.as.unop
   refine ⟨hf.isAlgebraicStack.of_equiv he, ?_,
-    (hasFppfPoint_iff_of_isEquivalence e).2 hf.hasFppfPoint, ?_⟩
+    (isFppfCoveredBySpecField_iff_of_isEquivalence e).2 hf.isFppfCoveredBySpecField, ?_⟩
   · rw [isMonomorphism_iff_representableProperty, representableProperty_iff_of_sourceEquiv e i.symm]
     exact (isMonomorphism_iff_representableProperty f).1 hf.isMonomorphism
   · rw [← pointSetMap_eq_of_iso i, pointSetMap_comp,
@@ -162,12 +163,12 @@ theorem range_ι (hf : f.IsResidualGerbe x) :
 end IsResidualGerbe
 
 /-- The identity of `X` is a residual gerbe at a point of `X` exactly when `X` is an algebraic stack
-with an fppf point. -/
+which is fppf covered by the spectrum of a field. -/
 @[simp]
 theorem isResidualGerbe_id_iff {x : X.toSchPseudofunctor.pointSet} :
     IsResidualGerbe (Pseudofunctor.StrongTrans.id X.toSchPseudofunctor) x ↔
-      IsAlgebraicStack X ∧ HasFppfPoint X.toSchPseudofunctor :=
-  ⟨fun h ↦ ⟨h.isAlgebraicStack, h.hasFppfPoint⟩, fun h ↦
+      IsAlgebraicStack X ∧ IsFppfCoveredBySpecField X.toSchPseudofunctor :=
+  ⟨fun h ↦ ⟨h.isAlgebraicStack, h.isFppfCoveredBySpecField⟩, fun h ↦
     ⟨h.1, isMonomorphism_id X, h.2, x, congrFun (pointSetMap_id X.toSchPseudofunctor) x⟩⟩
 
 /-- **Residual gerbes and monomorphisms.** Let `j : X ⟶ X'` be a monomorphism. A morphism
@@ -184,16 +185,19 @@ theorem isResidualGerbe_vcomp_iff {f : Y.Hom X} {j : X.Hom X'} (hj : j.IsMonomor
     rw [isMonomorphism_iff_representableProperty] at h ⊢
     rw [Pseudofunctor.StrongTrans.vcomp_eq_comp] at h
     exact h.of_comp hj.isFiberwiseFullyFaithful
-  exact ⟨fun h ↦ ⟨h.isAlgebraicStack, hm h.isMonomorphism, h.hasFppfPoint, hr.1 h.mem_range⟩,
-    fun h ↦ ⟨h.isAlgebraicStack, h.isMonomorphism.comp hj, h.hasFppfPoint, hr.2 h.mem_range⟩⟩
+  exact ⟨fun h ↦ ⟨h.isAlgebraicStack, hm h.isMonomorphism, h.isFppfCoveredBySpecField,
+      hr.1 h.mem_range⟩,
+    fun h ↦ ⟨h.isAlgebraicStack, h.isMonomorphism.comp hj, h.isFppfCoveredBySpecField,
+      hr.2 h.mem_range⟩⟩
 
 end Hom
 
 /-! ### The residual gerbe of a point -/
 
 /-- The *residual gerbe of `X` at `x` exists* if some monomorphism to `X`, from an algebraic stack
-with an fppf point, has `x` in its image (compare Stacks, Definition 100.11.8). Stacks, Lemma
-100.11.7 proves that some weaker conditions are equivalent; they are not treated here. -/
+which is fppf covered by the spectrum of a field, has `x` in its image (compare Stacks, Definition
+100.11.8). Stacks, Lemma 100.11.7 proves that some weaker conditions are equivalent; they are not
+treated here. -/
 def ResidualGerbeExists (x : X.toSchPseudofunctor.pointSet) : Prop :=
   ∃ (Y : StackInGroupoids.{u}) (f : Y.Hom X), f.IsResidualGerbe x
 
@@ -209,10 +213,10 @@ theorem Hom.IsResidualGerbe.residualGerbeExists {f : Y.Hom X} (hf : f.IsResidual
     ResidualGerbeExists x :=
   ⟨Y, f, hf⟩
 
-/-- If `X` is itself an algebraic stack with an fppf point, its residual gerbe exists at every point
-`x`. It is all of `X`, by `residualGerbe_eq_top_iff`. -/
-theorem residualGerbeExists_of_hasFppfPoint (hX : IsAlgebraicStack X)
-    (hX' : HasFppfPoint X.toSchPseudofunctor) (x : X.toSchPseudofunctor.pointSet) :
+/-- If `X` is itself an algebraic stack which is fppf covered by the spectrum of a field, its
+residual gerbe exists at every point `x`. It is all of `X`, by `residualGerbe_eq_top_iff`. -/
+theorem residualGerbeExists_of_isFppfCoveredBySpecField (hX : IsAlgebraicStack X)
+    (hX' : IsFppfCoveredBySpecField X.toSchPseudofunctor) (x : X.toSchPseudofunctor.pointSet) :
     ResidualGerbeExists x :=
   (Hom.isResidualGerbe_id_iff.2 ⟨hX, hX'⟩).residualGerbeExists
 
@@ -223,7 +227,8 @@ noncomputable def residualGerbe (h : ResidualGerbeExists x) : Substack X :=
     h.choose_spec.choose_spec.isMonomorphism.isFiberwiseFullyFaithful
 
 /-- The inclusion of the residual gerbe at `x` is a residual gerbe at `x`: the residual gerbe is an
-algebraic stack with an fppf point, and its inclusion is a monomorphism with image `{x}`. -/
+algebraic stack which is fppf covered by the spectrum of a field, and its inclusion is a
+monomorphism with image `{x}`. -/
 theorem isResidualGerbe_residualGerbe_ι (h : ResidualGerbeExists x) :
     (residualGerbe h).ι.IsResidualGerbe x :=
   h.choose_spec.choose_spec.range_ι
@@ -272,10 +277,10 @@ theorem residualGerbe_prop_iff_toPoint_eq (h : ResidualGerbeExists x)
     (isResidualGerbe_residualGerbe_ι h).isMonomorphism.isRepresentableBySpaces,
     support_residualGerbe, Set.mem_singleton_iff]
 
-/-- The residual gerbe at a point of `X` is all of `X` exactly when `X` is an algebraic stack with
-an fppf point. -/
+/-- The residual gerbe at a point of `X` is all of `X` exactly when `X` is an algebraic stack
+which is fppf covered by the spectrum of a field. -/
 theorem residualGerbe_eq_top_iff (h : ResidualGerbeExists x) :
-    residualGerbe h = ⊤ ↔ IsAlgebraicStack X ∧ HasFppfPoint X.toSchPseudofunctor := by
+    residualGerbe h = ⊤ ↔ IsAlgebraicStack X ∧ IsFppfCoveredBySpecField X.toSchPseudofunctor := by
   have hZ := isResidualGerbe_residualGerbe_ι h
   refine ⟨fun htop ↦ ?_, fun ⟨_, hX⟩ ↦ hX.eq_top_of_nonempty_support hZ.isMonomorphism
     (by simp)⟩
@@ -284,7 +289,8 @@ theorem residualGerbe_eq_top_iff (h : ResidualGerbeExists x) :
       ((residualGerbe h).ι.app S).toFunctor.IsEquivalence :=
     (Hom.isFiberwiseEquiv_iff _).1 he S.as.unop
   exact ⟨(isAlgebraicStack_iff_of_isFiberwiseEquiv he).1 hZ.isAlgebraicStack,
-    (hasFppfPoint_iff_of_isEquivalence (residualGerbe h).ι).1 hZ.hasFppfPoint⟩
+    (isFppfCoveredBySpecField_iff_of_isEquivalence (residualGerbe h).ι).1
+      hZ.isFppfCoveredBySpecField⟩
 
 /-! ### Morphisms of stacks -/
 

@@ -53,10 +53,9 @@ theorem residualGerbe_specDualNumber (t : Spec (.of K))
     residualGerbe h = Substack.ofMono (residuePoint K) :=
   residualGerbe_eq_ofMono (residuePoint K) rfl h
 
-/-- `Spec K[ε]` has no surjective, flat and locally finitely presented morphism from the spectrum of
-a field, although it has a single point. -/
-theorem not_hasFppfPoint_ofScheme_specDualNumber :
-    ¬ HasFppfPoint (ofScheme (Spec (.of (DualNumber K)))).toSchPseudofunctor := by
+/-- `Spec K[ε]` is not fppf covered by the spectrum of a field, although it has a single point. -/
+theorem not_isFppfCoveredBySpecField_ofScheme_specDualNumber :
+    ¬ IsFppfCoveredBySpecField (ofScheme (Spec (.of (DualNumber K)))).toSchPseudofunctor := by
   intro hX
   have h := (isResidualGerbe_ofSheafMap_yoneda_map (residuePoint K) default).residualGerbeExists
   exact ofMono_residuePoint_ne_top K ((residualGerbe_specDualNumber K _ h).symm.trans
