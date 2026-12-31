@@ -58,44 +58,29 @@ namespace TauCeti
 
 variable {K : Type} [Field K] [CharZero K] {N : ℕ} [NeZero N] {k : ℤ}
 
-/-- Two families of endomorphisms of the arithmetic modular forms, both compatible with extension
-of the base field, agree over every field of characteristic zero if they agree over `ℂ`. -/
-private theorem eq_of_eq_complex
-    {S T : ∀ (K : Type) [Field K] [CharZero K], Module.End K (arithmeticForms K N k)}
-    (hS : ∀ (K : Type) [Field K] [CharZero K] (f : arithmeticForms ℚ N k),
-      arithmeticForms.extendScalars K k (S ℚ f) = S K (arithmeticForms.extendScalars K k f))
-    (hT : ∀ (K : Type) [Field K] [CharZero K] (f : arithmeticForms ℚ N k),
-      arithmeticForms.extendScalars K k (T ℚ f) = T K (arithmeticForms.extendScalars K k f))
-    (h : ∀ f, arithmeticFormsEquivModularForm N k (S ℂ f) =
-      arithmeticFormsEquivModularForm N k (T ℂ f)) : S K = T K := by
-  ext1 f
-  induction f using arithmeticForms.extendScalars_induction (K' := K) (N := N) ℚ with
-  | extendScalars f =>
-    rw [← hS, ← hT, arithmeticForms.extendScalars_injective ℂ (((hS ℂ f).trans
-      ((arithmeticFormsEquivModularForm N k).injective (h _))).trans (hT ℂ f).symm)]
-  | add f g hf hg => rw [map_add, map_add, hf, hg]
-  | smul a f hf => rw [map_smul, map_smul, hf]
-
 /-! ### Relations on modular forms -/
 
 /-- The junk value `T_0 = 1`. -/
 @[simp]
 theorem arithmeticHecke_zero : arithmeticHecke K N k 0 = 1 :=
-  eq_of_eq_complex (S := fun K _ _ ↦ arithmeticHecke K N k 0) (T := fun _ _ _ ↦ 1)
+  arithmeticForms.end_eq_of_eq_complex
+    (S := fun K _ _ ↦ arithmeticHecke K N k 0) (T := fun _ _ _ ↦ 1)
     (fun _ _ _ _ ↦ by simp) (fun _ _ _ _ ↦ by simp)
     fun f ↦ by simp
 
 /-- `T_1` is the identity. -/
 @[simp]
 theorem arithmeticHecke_one : arithmeticHecke K N k 1 = 1 :=
-  eq_of_eq_complex (S := fun K _ _ ↦ arithmeticHecke K N k 1) (T := fun _ _ _ ↦ 1)
+  arithmeticForms.end_eq_of_eq_complex
+    (S := fun K _ _ ↦ arithmeticHecke K N k 1) (T := fun _ _ _ ↦ 1)
     (fun _ _ _ _ ↦ by simp) (fun _ _ _ _ ↦ by simp)
     fun f ↦ by simp
 
 /-- **The Hecke operators commute with the diamond operators.** -/
 theorem commute_arithmeticHecke_arithmeticDiamond (n : ℕ) (d : (ZMod N)ˣ) :
     Commute (arithmeticHecke K N k n) (arithmeticDiamond K N k d) :=
-  eq_of_eq_complex (S := fun K _ _ ↦ arithmeticHecke K N k n * arithmeticDiamond K N k d)
+  arithmeticForms.end_eq_of_eq_complex
+    (S := fun K _ _ ↦ arithmeticHecke K N k n * arithmeticDiamond K N k d)
     (T := fun K _ _ ↦ arithmeticDiamond K N k d * arithmeticHecke K N k n)
     (fun _ _ _ _ ↦ by simp [mul_apply_eq_comp])
     (fun _ _ _ _ ↦ by simp [mul_apply_eq_comp])
@@ -107,7 +92,8 @@ theorem commute_arithmeticHecke_arithmeticDiamond (n : ℕ) (d : (ZMod N)ˣ) :
 /-- **The Hecke operators commute with each other.** -/
 theorem commute_arithmeticHecke (m n : ℕ) :
     Commute (arithmeticHecke K N k m) (arithmeticHecke K N k n) :=
-  eq_of_eq_complex (S := fun K _ _ ↦ arithmeticHecke K N k m * arithmeticHecke K N k n)
+  arithmeticForms.end_eq_of_eq_complex
+    (S := fun K _ _ ↦ arithmeticHecke K N k m * arithmeticHecke K N k n)
     (T := fun K _ _ ↦ arithmeticHecke K N k n * arithmeticHecke K N k m)
     (fun _ _ _ _ ↦ by simp [mul_apply_eq_comp]) (fun _ _ _ _ ↦ by simp [mul_apply_eq_comp])
     fun f ↦ by
@@ -122,7 +108,8 @@ theorem arithmeticHecke_mul_eq_sum_divisors_gcd {m n : ℕ} (hm : m ≠ 0) (hn :
       ∑ d ∈ (m.gcd n).divisors, if h : d.Coprime N then (d : K) ^ (k - 1) •
         (arithmeticDiamond K N k (ZMod.unitOfCoprime d h) *
           arithmeticHecke K N k (m * n / d ^ 2)) else 0 := by
-  refine eq_of_eq_complex (S := fun K _ _ ↦ arithmeticHecke K N k m * arithmeticHecke K N k n)
+  refine arithmeticForms.end_eq_of_eq_complex
+    (S := fun K _ _ ↦ arithmeticHecke K N k m * arithmeticHecke K N k n)
     (T := fun K _ _ ↦ ∑ d ∈ (m.gcd n).divisors, if h : d.Coprime N then (d : K) ^ (k - 1) •
       (arithmeticDiamond K N k (ZMod.unitOfCoprime d h) *
         arithmeticHecke K N k (m * n / d ^ 2)) else 0)
@@ -144,7 +131,8 @@ theorem arithmeticHecke_mul_eq_sum_divisors_gcd {m n : ℕ} (hm : m ≠ 0) (hn :
 /-- `T_{mn} = T_m T_n` if `m` and `n` are coprime. -/
 theorem arithmeticHecke_mul_of_coprime {m n : ℕ} (h : m.Coprime n) :
     arithmeticHecke K N k (m * n) = arithmeticHecke K N k m * arithmeticHecke K N k n :=
-  eq_of_eq_complex (S := fun K _ _ ↦ arithmeticHecke K N k (m * n))
+  arithmeticForms.end_eq_of_eq_complex
+    (S := fun K _ _ ↦ arithmeticHecke K N k (m * n))
     (T := fun K _ _ ↦ arithmeticHecke K N k m * arithmeticHecke K N k n)
     (fun _ _ _ _ ↦ by simp) (fun _ _ _ _ ↦ by simp [mul_apply_eq_comp])
     fun f ↦ by simp [mul_apply_eq_comp, heckeTCompositeGamma0_mul_of_coprime N h]

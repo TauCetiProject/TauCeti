@@ -116,14 +116,13 @@ private theorem qExpansion_coeff_zero_heckeRingHomCharSpace_heckeTGeneratorGamma
         ModularForm ((Gamma1 N).map (mapGL ℝ)) k)).coeff 0 =
       (1 + (MulChar.ofUnitHom χ : DirichletCharacter ℂ N) p * (p : ℂ) ^ (k - 1)) *
         (qExpansion 1 (F : ModularForm ((Gamma1 N).map (mapGL ℝ)) k)).coeff 0 := by
-  have : NeZero p := ⟨hp.ne_zero⟩
   by_cases hpN : p.Coprime N
-  · rw [coe_heckeRingHomCharSpace_heckeTGeneratorGamma0 k χ hp F, heckeTNat_def,
-      qExpansion_coeff_heckeSlashGamma1ModularFormEnd_diagCosetGamma1_of_mem_modFormCharSpace k hp
-        hpN χ F.property, ite_eq_left (dvd_zero p), ← ZMod.coe_unitOfCoprime p hpN,
-      MulChar.ofUnitHom_coe, mul_zero, Nat.zero_div]
+  · have h := qExpansion_coeff_prime_pow_succ_mul_heckeRingHomCharSpace_heckeTGeneratorGamma0 hp hpN
+      F 0 0
+    simp only [mul_zero] at h
+    rw [h, ← ZMod.coe_unitOfCoprime p hpN, MulChar.ofUnitHom_coe]
     ring
-  · have hdvd : p ∣ N := by_contra fun h ↦ hpN (hp.coprime_iff_not_dvd.mpr h)
+  · have hdvd : p ∣ N := hp.dvd_iff_not_coprime.mpr hpN
     have h := qExpansion_coeff_heckeRingHomCharSpace_heckeTGeneratorRecGamma0_of_dvd_level hp hdvd
       F 0 1
     rw [heckeTGeneratorRecGamma0_one, mul_zero] at h
@@ -155,7 +154,7 @@ private theorem qExpansion_coeff_zero_heckeRingHomCharSpace_heckeTGeneratorRecGa
         ← MulChar.ofUnitHom_coe, ZMod.coe_unitOfCoprime]
       simp only [Finset.sum_range_succ, smul_eq_mul]
       ring
-  · have hdvd : p ∣ N := by_contra fun h ↦ hpN (hp.coprime_iff_not_dvd.mpr h)
+  · have hdvd : p ∣ N := hp.dvd_iff_not_coprime.mpr hpN
     rw [qExpansion_coeff_heckeRingHomCharSpace_heckeTGeneratorRecGamma0_of_dvd_level hp hdvd,
       mul_zero, MulChar.map_nonunit _ (mt (ZMod.isUnit_iff_coprime p N).mp hpN)]
     simp [Finset.sum_range_succ']
@@ -178,9 +177,8 @@ private theorem qExpansion_coeff_zero_heckeRingHomCharSpace_heckeTCompositeGamma
     simp only [← zpow_natCast, ← zpow_mul, mul_comm (k - 1)]
   | coprime a b ha hb hab iha ihb =>
     rw [heckeTCompositeGamma0_mul_of_coprime N hab, map_mul, mul_apply_eq_comp,
-      iha (by omega), ihb (by omega), ← mul_assoc]
-    simp only [hab.sum_divisors_mul_eq_sum_sum, Finset.sum_mul_sum, Nat.cast_mul, map_mul,
-      mul_zpow, mul_mul_mul_comm]
+      iha (by omega), ihb (by omega), ← mul_assoc, hab.sum_divisors_mul_eq_mul fun d _ e _ ↦ ?_]
+    simp only [Nat.cast_mul, map_mul, mul_zpow, mul_mul_mul_comm]
 
 /-- **The divisor-sum formula for the composite Hecke action on `M_k(N, χ)`.** If `n` is
 nonzero, then for every `m`

@@ -45,7 +45,8 @@ in general: `heckeTNat k n` is the operator of one double coset, and `T_n` is a 
   `HeckeRing.GL2.qExpansion_coeff_heckeRingHomCuspForm_heckeTCompositeGamma0`: the coefficients of
   `T_n f`.
 * `HeckeRing.GL2.heckeRingHomModularForm_heckeTCompositeGamma0_mul_eq_sum_divisors_gcd`,
-  `HeckeRing.GL2.heckeRingHomCuspForm_heckeTCompositeGamma0_mul_eq_sum_divisors_gcd`: the product `T_m T_n`.
+  `HeckeRing.GL2.heckeRingHomCuspForm_heckeTCompositeGamma0_mul_eq_sum_divisors_gcd`: the
+  product `T_m T_n`.
 
 ## References
 

@@ -63,7 +63,8 @@ into `ℂ`, where the values are known, and the Hecke sums commute with homomorp
 
 ## Main results
 
-* `TauCeti.arithmeticForms.extendScalars_arithmeticHecke`: `T_n` commutes with extension of the base field.
+* `TauCeti.arithmeticForms.extendScalars_arithmeticHecke`: `T_n` commutes with extension of the base
+  field.
 * `TauCeti.arithmeticFormsEquivModularForm_arithmeticHecke`,
   `TauCeti.analyticAvatar_arithmeticHecke`, `TauCeti.analyticAvatar_arithmeticHecke_cuspForm`: over
   `ℂ`, the operator `T_n` is the classical one.
@@ -119,20 +120,11 @@ private noncomputable def heckeCoeff (n : ℕ) (m : ℤ) (f : arithmeticForms K 
     (canonicalTateExpansion K N k (Submodule.inclusion arithmeticForms_le_weakArithmeticForms
       (arithmeticDiamond K N k (ZMod.unitOfCoprime d h) f))).coeff (m * n / d ^ 2) else 0
 
-/-- The canonical Tate expansion over `ℂ` in terms of the attached modular form. -/
-private theorem coeff_canonicalTateExpansion_complex (f : arithmeticForms ℂ N k) (m : ℤ) :
-    (canonicalTateExpansion ℂ N k
-      (Submodule.inclusion arithmeticForms_le_weakArithmeticForms f)).coeff m =
-        if m < 0 then 0 else
-          (qExpansion 1 (arithmeticFormsEquivModularForm N k f)).coeff m.natAbs := by
-  rw [canonicalTateExpansion_complex_eq_qExpansion (f := Submodule.inclusion _ f)
-    (coe_arithmeticFormsEquivModularForm_apply f).symm, PowerSeries.coeff_coe]
-
 /-- The coefficients of `T_n f` over `ℂ`. -/
 private theorem coeff_complexHecke {n : ℕ} (hn : n ≠ 0) (f : arithmeticForms ℂ N k) (m : ℤ) :
     (canonicalTateExpansion ℂ N k (Submodule.inclusion arithmeticForms_le_weakArithmeticForms
       (complexHecke n f))).coeff m = heckeCoeff n m f := by
-  simp only [heckeCoeff, coeff_canonicalTateExpansion_complex,
+  simp only [heckeCoeff, arithmeticForms.coeff_canonicalTateExpansion_complex,
     arithmeticFormsEquivModularForm_complexHecke, arithmeticFormsEquivModularForm_arithmeticDiamond]
   obtain hm | hm := lt_or_ge m 0
   · rw [ite_eq_left hm]
