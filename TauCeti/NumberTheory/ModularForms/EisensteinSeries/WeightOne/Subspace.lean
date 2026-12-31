@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.Count
 public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.Independence
 public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.WeightOne.Normalized
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
-import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
+import TauCeti.NumberTheory.ModularForms.QExpansion.Positive
 
 /-!
 # The weight-one Eisenstein subspace with fixed nebentypus
@@ -127,12 +127,11 @@ of indices containing no index together with its exchange `(φ, ψ, t)` are line
 independent. -/
 theorem linearIndepOn_weightOneForm {S : Set (CharIndex N 1)} (hS : ∀ a ∈ S, a.swap ∉ S) :
     LinearIndepOn ℂ weightOneForm S := by
-  refine LinearIndepOn.of_comp (LinearMap.pi fun n : {n : ℕ // n ≠ 0} ↦
-    (PowerSeries.coeff (n : ℕ)).comp (ModularForm.qExpansionLinearMap one_pos
-      (one_mem_strictPeriods_Gamma1_map N) 1)) ?_
+  refine LinearIndepOn.of_comp (ModularForm.positiveQExpansionLinearMap one_pos
+    (one_mem_strictPeriods_Gamma1_map N) 1) ?_
   convert linearIndepOn_twistedDivisorSum_zero fun a ha has ↦ (hS a ha has).elim using 1
   ext a n
-  simp [qExpansion_weightOneForm_coeff _ n.property]
+  simp [qExpansion_weightOneForm_coeff _ n.ne_zero]
 
 /-- **The linear relations among the weight-one Eisenstein series**: two indices have the same
 weight-one series exactly when they are equal or exchanged. -/
