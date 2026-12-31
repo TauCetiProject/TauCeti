@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.HomologicalComplexLimits
+public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Products
 
 /-!
 # Products of homological complexes
@@ -13,7 +14,9 @@ public import Mathlib.Algebra.Homology.HomologicalComplexLimits
 Mathlib's `Mathlib.Algebra.Homology.HomologicalComplexLimits` computes limits of homological
 complexes degreewise, one shape at a time. This file records the consequence for all products of a
 given size, `HomologicalComplex.hasProducts`: a category with products gives homological complexes
-with products. Čech complexes with values in complexes are formed from such products.
+with products, and the resulting extensionality principle `HomologicalComplex.piX_hom_ext` for maps
+into a term of a product of complexes. Čech complexes with values in complexes are formed from such
+products.
 -/
 
 public section
@@ -27,5 +30,12 @@ namespace HomologicalComplex
 /-- Homological complexes in a category with products have products, computed degreewise. -/
 instance hasProducts {C : Type*} [Category* C] [HasZeroMorphisms C] [HasProducts.{w} C]
     {ι : Type*} (c : ComplexShape ι) : HasProducts.{w} (HomologicalComplex C c) where
+
+/-- A map into the term of degree `i` of a product of homological complexes is determined by its
+composites with the projections to the terms of the factors. -/
+lemma piX_hom_ext {C : Type*} [Category* C] [HasZeroMorphisms C] {ι : Type*} {c : ComplexShape ι}
+    {J : Type*} [HasLimitsOfShape (Discrete J) C] (K : J → HomologicalComplex C c) {i : ι} {W : C}
+    {f g : W ⟶ (∏ᶜ K).X i} (h : ∀ j, f ≫ (Pi.π K j).f i = g ≫ (Pi.π K j).f i) : f = g :=
+  Fan.IsLimit.hom_ext (isLimitOfHasProductOfPreservesLimit (eval C c i) K) f g h
 
 end HomologicalComplex

@@ -19,16 +19,14 @@ it is `d_h x + (-1)ˢ d_v x` (`HomologicalComplex₂.total_d_ιTotal_apply`), th
 for bicomplexes of other shapes too, see
 `HomologicalComplex₂.sum_ιTotal_πTotalProduct_totalToTotalProduct_apply`.
 
-An element of degree `n` of the total complex is given by a family of elements in all bidegrees, of
-which only the entries on the diagonal `p + q = n` matter (`HomologicalComplex₂.totalOfFamily`).
-Under this description the differential of the total complex is the operation
+When an element of degree `n` of the total complex is given by a family of elements in all bidegrees
+(`HomologicalComplex₂.totalOfFamily`), the differential of the total complex is the operation
 `HomologicalComplex₂.totalD` on families. So two classes on the two edges of `K` correspond under
 `HomologicalComplex₂.edgeHomologyIso` exactly when they are joined by a zigzag of elements.
 
-## Main definitions and results
+## Main results
 
 * `HomologicalComplex₂.total_d_ιTotal_apply`: the differential on an element of one bidegree.
-* `HomologicalComplex₂.totalOfFamily`: the element of the total complex given by a family.
 * `HomologicalComplex₂.total_d_totalOfFamily`: the differential on families.
 * `HomologicalComplex₂.edgeHomologyIso_hom_apply_eq_iff_zero`,
   `HomologicalComplex₂.edgeHomologyIso_hom_apply_eq_iff_succ`: the comparison of the two edges of a
@@ -62,56 +60,6 @@ theorem total_d_ιTotal_apply (s t n : ℕ) (h : s + t = n) (x : (K.X s).X t) :
   congrArg (fun f ↦ f.hom x) (K.ιTotal_total_d_up s t n h)
 
 /-! ### Families of elements -/
-
-/-- The element of degree `n` of the total complex with the entries `z p q`, for `p + q = n`, of a
-family `z` of elements in all bidegrees. -/
-def totalOfFamily (n : ℕ) : (∀ p q, (K.X p).X q) →ₗ[R] (K.total (up ℕ)).X n where
-  toFun z := ∑ i : Finset.antidiagonal n,
-    (K.ιTotal (up ℕ) i.val.1 i.val.2 n (Finset.mem_antidiagonal.1 i.property)).hom
-      (z i.val.1 i.val.2)
-  map_add' z w := by simp [Finset.sum_add_distrib]
-  map_smul' r z := by simp [Finset.smul_sum]
-
-/-- `HomologicalComplex₂.totalOfFamily` as a sum over the summands of the total complex. -/
-lemma totalOfFamily_apply (n : ℕ) (z : ∀ p q, (K.X p).X q) :
-    K.totalOfFamily n z = ∑ i : Finset.antidiagonal n,
-      (K.ιTotal (up ℕ) i.val.1 i.val.2 n (Finset.mem_antidiagonal.1 i.property)).hom
-        (z i.val.1 i.val.2) := (rfl)
-
-/-- `HomologicalComplex₂.totalOfFamily` as a sum over the antidiagonal, with the inclusions of the
-summands extended by zero to all bidegrees. -/
-private lemma totalOfFamily_eq_sum_antidiagonal (n : ℕ) (z : ∀ p q, (K.X p).X q) :
-    K.totalOfFamily n z =
-      ∑ i ∈ Finset.antidiagonal n, (K.ιTotalOrZero (up ℕ) i.1 i.2 n).hom (z i.1 i.2) := by
-  rw [totalOfFamily_apply, ← Finset.sum_coe_sort (Finset.antidiagonal n)
-    fun i ↦ (K.ιTotalOrZero (up ℕ) i.1 i.2 n).hom (z i.1 i.2)]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [K.ιTotalOrZero_eq _ _ _ _ (Finset.mem_antidiagonal.1 i.property)]
-
-/-- Every element of the total complex is given by a family of elements. -/
-lemma totalOfFamily_surjective (n : ℕ) : Function.Surjective (K.totalOfFamily n) := by
-  classical
-  intro x
-  refine ⟨fun p q ↦ if h : p + q = n then (K.πTotalProduct (up ℕ) p q n h).hom
-    ((K.totalToTotalProduct.f n).hom x) else 0, ?_⟩
-  rw [totalOfFamily_apply]
-  refine Eq.trans (Finset.sum_congr rfl fun i _ ↦ ?_)
-    (K.sum_ιTotal_πTotalProduct_totalToTotalProduct_apply n x)
-  rw [dite_eq_left (Finset.mem_antidiagonal.1 i.property)]
-
-variable {K} in
-/-- Two families give the same element of degree `n` of the total complex exactly when they agree on
-the diagonal `p + q = n`. -/
-lemma totalOfFamily_eq_iff {n : ℕ} {z w : ∀ p q, (K.X p).X q} :
-    K.totalOfFamily n z = K.totalOfFamily n w ↔ ∀ p q, p + q = n → z p q = w p q := by
-  refine ⟨fun h p q hpq ↦ ?_, fun h ↦ ?_⟩
-  · rw [← K.sum_ιTotal_totalToTotalProduct_f_πTotalProduct_apply n z p q hpq,
-      ← K.sum_ιTotal_totalToTotalProduct_f_πTotalProduct_apply n w p q hpq]
-    exact congrArg (fun x ↦ (K.πTotalProduct (up ℕ) p q n hpq).hom
-      ((K.totalToTotalProduct.f n).hom x)) h
-  · rw [totalOfFamily_apply, totalOfFamily_apply]
-    exact Finset.sum_congr rfl fun i _ ↦
-      congrArg _ (h _ _ (Finset.mem_antidiagonal.1 i.property))
 
 /-- A family with a single entry gives the image of that entry in the total complex. -/
 @[simp]
@@ -150,12 +98,13 @@ section Edge
 
 variable {K} {E B : CochainComplex (ModuleCat.{v} R) ℕ} {η : E ⟶ K.X 0} {hη : η ≫ K.d 0 1 = 0}
   {ε : B ⟶ K.flip.X 0} {hε : ε ≫ K.flip.d 0 1 = 0}
-  [QuasiIso (K.totalCoaugmentation η hη)] [QuasiIso (K.totalRowCoaugmentation ε hε)]
 
 /-- Classes `x` of a cocycle `e` and `y` of a cocycle `b` correspond under
 `HomologicalComplex₂.edgeHomologyIso` exactly when the difference of the images of `e` and `b` has
 class zero in the total complex. -/
-private lemma edgeHomologyIso_hom_apply_eq_iff_mem {n : ℕ} {e : E.X n} {x : E.homology n}
+private lemma edgeHomologyIso_hom_apply_eq_iff_mem {n : ℕ}
+    [QuasiIsoAt (K.totalCoaugmentation η hη) n]
+    [QuasiIsoAt (K.totalRowCoaugmentation ε hε) n] {e : E.X n} {x : E.homology n}
     (hx : (e, x) ∈ E.moduleCatClassGraph n) {b : B.X n} {y : B.homology n}
     (hy : (b, y) ∈ B.moduleCatClassGraph n) :
     (K.edgeHomologyIso η hη ε hε n).hom x = y ↔
@@ -180,7 +129,9 @@ private lemma edgeHomologyIso_hom_apply_eq_iff_mem {n : ℕ} {e : E.X n} {x : E.
 
 /-- **The comparison of the two edges in degree `0`**: the classes of cocycles `e` of `E` and `b` of
 `B` correspond exactly when `e` and `b` have the same image in `(K.X 0).X 0`. -/
-theorem edgeHomologyIso_hom_apply_eq_iff_zero {e : E.X 0} {x : E.homology 0}
+theorem edgeHomologyIso_hom_apply_eq_iff_zero
+    [QuasiIsoAt (K.totalCoaugmentation η hη) 0]
+    [QuasiIsoAt (K.totalRowCoaugmentation ε hε) 0] {e : E.X 0} {x : E.homology 0}
     (hx : (e, x) ∈ E.moduleCatClassGraph 0) {b : B.X 0} {y : B.homology 0}
     (hy : (b, y) ∈ B.moduleCatClassGraph 0) :
     (K.edgeHomologyIso η hη ε hε 0).hom x = y ↔ η.f 0 e = ε.f 0 b := by
@@ -200,7 +151,10 @@ and `b` of `B` of degree `n + 1` correspond exactly when they are joined by a zi
 `z 0 n`, the horizontal differential of each entry cancels the signed vertical differential of the
 next one, and `ε b` is minus the horizontal differential of `z n 0`. In other words, the images of
 `e` and `b` in the total complex differ by the total differential of `z`. -/
-theorem edgeHomologyIso_hom_apply_eq_iff_succ {n : ℕ} {e : E.X (n + 1)} {x : E.homology (n + 1)}
+theorem edgeHomologyIso_hom_apply_eq_iff_succ {n : ℕ}
+    [QuasiIsoAt (K.totalCoaugmentation η hη) (n + 1)]
+    [QuasiIsoAt (K.totalRowCoaugmentation ε hε) (n + 1)]
+    {e : E.X (n + 1)} {x : E.homology (n + 1)}
     (hx : (e, x) ∈ E.moduleCatClassGraph (n + 1)) {b : B.X (n + 1)} {y : B.homology (n + 1)}
     (hy : (b, y) ∈ B.moduleCatClassGraph (n + 1)) :
     (K.edgeHomologyIso η hη ε hε (n + 1)).hom x = y ↔
@@ -218,17 +172,15 @@ theorem edgeHomologyIso_hom_apply_eq_iff_succ {n : ℕ} {e : E.X (n + 1)} {x : E
     K.singleFamily_eq_of_ne _ (.inl (by simp))
   have h₂ : K.singleFamily 0 (n + 1) (η.f (n + 1) e) (n + 1) 0 = 0 :=
     K.singleFamily_eq_of_ne _ (.inl (by simp))
-  have hdv (p q : ℕ) (a : (K.X (p + 1)).X q) :
-      K.dv (p + 1) q a = -((-1 : ℤ) ^ p • (K.X (p + 1)).d q (q + 1) a) := by
-    rw [dv_apply, pow_succ, mul_neg_one, neg_smul]
+  -- the entry of bidegree `(p + 1, q + 1)`, where the images of `e` and `b` have no component
+  have hz (p q : ℕ) : K.totalD z (p + 1) (q + 1) = (K.singleFamily 0 (n + 1) (η.f (n + 1) e) -
+        K.singleFamily (n + 1) 0 (ε.f (n + 1) b)) (p + 1) (q + 1) ↔
+      (K.d p (p + 1)).f (q + 1) (z p (q + 1)) =
+        (-1 : ℤ) ^ p • (K.X (p + 1)).d q (q + 1) (z (p + 1) q) := by
+    simp [K.singleFamily_eq_of_ne, dh_apply, dv_apply, pow_succ, ← sub_eq_add_neg, sub_eq_zero]
   constructor
-  · refine fun h ↦ ⟨?_, fun p q hpq ↦ ?_, ?_⟩
+  · refine fun h ↦ ⟨?_, fun p q hpq ↦ (hz p q).1 (h _ _ (by omega)), ?_⟩
     · simpa [h₁, dv_apply] using (h 0 (n + 1) (by simp)).symm
-    · have h := h (p + 1) (q + 1) (by omega)
-      rw [totalD_succ_succ, Pi.sub_apply, Pi.sub_apply, K.singleFamily_eq_of_ne _ (.inl (by simp)),
-        K.singleFamily_eq_of_ne _ (.inr (by simp)), sub_zero, hdv, ← sub_eq_add_neg,
-        sub_eq_zero] at h
-      exact (K.dh_apply _).symm.trans h
     · have h := h (n + 1) 0 (by simp)
       simp only [totalD_succ_zero, Pi.sub_apply, h₂, singleFamily_eq_same, zero_sub] at h
       rw [← K.dh_apply, h, neg_neg]
@@ -239,9 +191,7 @@ theorem edgeHomologyIso_hom_apply_eq_iff_succ {n : ℕ} {e : E.X (n + 1)} {x : E
     · obtain rfl : p = n := by omega
       simp only [totalD_succ_zero, Pi.sub_apply, h₂, singleFamily_eq_same, zero_sub, h', neg_neg]
       exact K.dh_apply _
-    · rw [totalD_succ_succ, Pi.sub_apply, Pi.sub_apply, K.singleFamily_eq_of_ne _ (.inl (by simp)),
-        K.singleFamily_eq_of_ne _ (.inr (by simp)), sub_zero, hdv, ← sub_eq_add_neg, sub_eq_zero]
-      exact (K.dh_apply _).trans (h p q (by omega))
+    · exact (hz p q).2 (h p q (by omega))
 
 end Edge
 

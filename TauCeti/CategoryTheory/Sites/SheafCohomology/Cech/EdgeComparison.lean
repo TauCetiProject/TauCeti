@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.Functor.Resolution
 public import TauCeti.Algebra.Homology.HomologicalComplex.Products
 public import TauCeti.Algebra.Homology.TotalComplex.UpNat.ModuleCat
-public import TauCeti.Algebra.Homology.TotalComplex.UpNat.RowCoaugmentation
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Coefficients
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Exact
 import TauCeti.Algebra.Homology.ShortComplex.Limit
@@ -29,7 +27,11 @@ total complex has the differential `δ + (-1)ᵖ d`. It receives two edge maps:
 With this sign of the total differential both are cochain maps without further signs. If every `Kᵠ`
 is acyclic for `U`, the first is a quasi-isomorphism, and if `0 ⟶ F ⟶ K⁰ ⟶ K¹ ⟶ ⋯` is exact at every
 finite product of members of `U`, the second is one. So the cohomology of the complex `K(T)` is the
-Čech cohomology of `F` for the family (`homologyIsoHomologyCechComplex`). No exactness of the
+Čech cohomology of `F` for the family (`homologyIsoHomologyCechComplex`). The two hypotheses are of
+different kinds: the statement about the first edge holds in any abelian category `A` with products,
+while the one about the second also needs the products indexed by `Fin (n + 1) → ι` to be exact in
+`A` for every `n`, since a product of quasi-isomorphisms need not be one otherwise. This holds for
+modules over a ring, and for finite families in any abelian category. No exactness of the
 resolution at `T` is assumed; it would force `F` itself to be acyclic for `U`
 (`quasiIso_cechAugmentation_of_resolution`).
 
@@ -82,22 +84,6 @@ section Preadditive
 
 variable [Preadditive A] [HasZeroObject A] [HasProducts.{w} A] (U : ι → C)
 
-omit [HasZeroObject A] in
-/-- Maps into the entry of bidegree `(p, q)` of the Čech bicomplex of a presheaf of complexes are
-determined by their factors. -/
-private lemma cechBicomplex_hom_ext {K : Cᵒᵖ ⥤ CochainComplex A ℕ} {p q : ℕ} {W : A}
-    {f g : W ⟶ (((cechComplexFunctor U).obj K).X p).X q}
-    (h : ∀ a : Fin (p + 1) → ι,
-      f ≫ (Pi.π (fun a : Fin (p + 1) → ι ↦ K.obj (op (∏ᶜ fun j ↦ U (a j)))) a).f q =
-        g ≫ (Pi.π (fun a : Fin (p + 1) → ι ↦ K.obj (op (∏ᶜ fun j ↦ U (a j)))) a).f q) : f = g := by
-  let G := HomologicalComplex.eval A (ComplexShape.up ℕ) q
-  have := isIso_cechComplexFunctorMap_app U G K
-  have hi : IsIso (((cechComplexFunctorMap U G).app K).f p) := inferInstance
-  refine hi.mono_of_iso.right_cancellation _ _ <| Pi.hom_ext _ _ fun a ↦ ?_
-  have ha := cechComplexFunctorMap_app_f_π U G K p a
-  exact (Category.assoc _ _ _).trans <| (_ ≫= ha).trans <| (h a).trans <|
-    (_ ≫= ha.symm).trans (Category.assoc _ _ _).symm
-
 /-! ### The row edge -/
 
 section Row
@@ -134,19 +120,29 @@ lemma cechRowCoaugmentation_f_π (p : ℕ) (a : Fin (p + 1) → ι) :
       cechComplexFunctor_map_f_π U F ε.augmentationι p a
 
 /-- The row edge map lands in the kernel of the differential of `K`. -/
+@[reassoc (attr := simp)]
 lemma cechRowCoaugmentation_comp_d :
     cechRowCoaugmentation U ε ≫
       HomologicalComplex.d (HomologicalComplex₂.flip ((cechComplexFunctor U).obj K)) 0 1 = 0 := by
-  ext p : 1
-  refine cechBicomplex_hom_ext U fun a ↦ ?_
-  have h := (Pi.π (fun a : Fin (p + 1) → ι ↦ K.obj (op (∏ᶜ fun j ↦ U (a j)))) a).comm 0 1
-  have h₀ : ε.augmentationι.app (op (∏ᶜ fun j ↦ U (a j))) ≫
-      (K.obj (op (∏ᶜ fun j ↦ U (a j)))).d 0 1 = 0 := by
-    rw [NatTrans.augmentationι_app, Category.assoc, (ε.app _).comm]
-    simp
-  exact (Category.assoc _ _ _).trans <| (_ ≫= h.symm).trans <| (Category.assoc _ _ _).symm.trans <|
-    (cechRowCoaugmentation_f_π U ε p a =≫ _).trans <| (Category.assoc _ _ _).trans <|
-      (_ ≫= h₀).trans <| comp_zero.trans zero_comp.symm
+  let G (q : ℕ) := HomologicalComplex.eval A (ComplexShape.up ℕ) q
+  let τ : G 0 ⟶ G 1 := HomologicalComplex.dNatTrans A (ComplexShape.up ℕ) 0 1
+  have hτ : ε.augmentationι ≫ Functor.whiskerLeft K τ = 0 := by
+    ext Y
+    simp [τ, NatTrans.augmentationι_app]
+  -- the comparison of coefficients is natural in the functor, here for the differential `G 0 ⟶ G 1`
+  have h : (cechComplexFunctorMapIso U (G 0)).inv.app K ≫
+      (NatTrans.mapHomologicalComplex τ _).app ((cechComplexFunctor U).obj K) =
+        (cechComplexFunctor U).map (Functor.whiskerLeft K τ) ≫
+          (cechComplexFunctorMapIso U (G 1)).inv.app K := by
+    have := cechComplexFunctorMap_app_natTrans U (G 0) τ K
+    rw [← cechComplexFunctorMapIso_hom, ← cechComplexFunctorMapIso_hom] at this
+    have sq : CommSq ((cechComplexFunctorMapIso U (G 0)).app K).hom
+      ((NatTrans.mapHomologicalComplex τ _).app ((cechComplexFunctor U).obj K))
+      ((cechComplexFunctor U).map (Functor.whiskerLeft K τ))
+      ((cechComplexFunctorMapIso U (G 1)).app K).hom := ⟨this.symm⟩
+    exact sq.horiz_inv.w
+  refine (Category.assoc _ _ _).trans <| (_ ≫= h).trans <| (Category.assoc _ _ _).symm.trans ?_
+  rw [← Functor.map_comp, hτ, Functor.map_zero, zero_comp]
 
 variable {U} in
 /-- The row edge maps are compatible with the maps of Čech complexes induced by a morphism of
@@ -156,15 +152,17 @@ lemma cechRowCoaugmentation_comp_cechComplexMap {V : κ → C}
     (φ : FormalCoproduct.mk _ U ⟶ FormalCoproduct.mk _ V) :
     cechRowCoaugmentation V ε ≫ ((flipFunctor A _ _).map (cechComplexMap K φ)).f 0 =
       cechComplexMap F φ ≫ cechRowCoaugmentation U ε := by
-  ext p : 1
-  refine cechBicomplex_hom_ext U fun a ↦ ?_
-  have h₁ := congrArg (fun f ↦ f.f 0) (cechComplexMap_f_π K φ p a)
-  have h₂ := cechComplexMap_f_π F φ p a
-  exact (Category.assoc _ _ _).trans <| (_ ≫= h₁).trans <| (Category.assoc _ _ _).symm.trans <|
-    (cechRowCoaugmentation_f_π V ε p (φ.f ∘ a) =≫ _).trans <| (Category.assoc _ _ _).trans <|
-      (_ ≫= (ε.augmentationι.naturality _).symm).trans <| (Category.assoc _ _ _).symm.trans <|
-        (h₂.symm =≫ _).trans <| (Category.assoc _ _ _).trans <|
-          (_ ≫= (cechRowCoaugmentation_f_π U ε p a).symm).trans (Category.assoc _ _ _).symm
+  let G := HomologicalComplex.eval A (ComplexShape.up ℕ) 0
+  have h : (cechComplexFunctorMapIso V G).inv.app K ≫
+      (G.mapHomologicalComplex _).map (cechComplexMap K φ) =
+        cechComplexMap (K ⋙ G) φ ≫ (cechComplexFunctorMapIso U G).inv.app K := by
+    have sq : CommSq ((cechComplexFunctorMapIso V G).app K).hom
+      ((G.mapHomologicalComplex _).map (cechComplexMap K φ)) (cechComplexMap (K ⋙ G) φ)
+      ((cechComplexFunctorMapIso U G).app K).hom :=
+        ⟨(cechComplexFunctorMapIso_hom_app_comp_cechComplexMap U G K φ).symm⟩
+    exact sq.horiz_inv.w
+  refine (Category.assoc _ _ _).trans <| (_ ≫= h).trans <| (Category.assoc _ _ _).symm.trans <|
+    ((cechComplexMap_naturality _ _ φ) =≫ _).trans (Category.assoc _ _ _)
 
 /-- The row edge map is natural in the augmented presheaf of complexes. -/
 @[reassoc]
@@ -173,20 +171,16 @@ lemma cechRowCoaugmentation_naturality {F' : Cᵒᵖ ⥤ A} {K' : Cᵒᵖ ⥤ Co
     (h : ε ≫ α = Functor.whiskerRight f (CochainComplex.single₀ A) ≫ ε') :
     cechRowCoaugmentation U ε ≫ ((flipFunctor A _ _).map ((cechComplexFunctor U).map α)).f 0 =
       (cechComplexFunctor U).map f ≫ cechRowCoaugmentation U ε' := by
-  ext p : 1
-  refine cechBicomplex_hom_ext U fun a ↦ ?_
-  have h₁ := congrArg (fun f ↦ f.f 0) (cechComplexFunctor_map_f_π U K α p a)
-  have h₂ := cechComplexFunctor_map_f_π U F f p a
-  have h₃ (Y : Cᵒᵖ) : ε.augmentationι.app Y ≫ (α.app Y).f 0 =
-      f.app Y ≫ ε'.augmentationι.app Y := by
+  let G := HomologicalComplex.eval A (ComplexShape.up ℕ) 0
+  have hα : ε.augmentationι ≫ Functor.whiskerRight α G = f ≫ ε'.augmentationι := by
+    ext Y
     have := congrArg (fun β ↦ (β.app Y).f 0) h
     simp only [NatTrans.comp_app, HomologicalComplex.comp_f] at this
-    simp [this]
-  exact (Category.assoc _ _ _).trans <| (_ ≫= h₁).trans <| (Category.assoc _ _ _).symm.trans <|
-    (cechRowCoaugmentation_f_π U ε p a =≫ _).trans <| (Category.assoc _ _ _).trans <|
-      (_ ≫= h₃ _).trans <| (Category.assoc _ _ _).symm.trans <|
-        (h₂.symm =≫ _).trans <| (Category.assoc _ _ _).trans <|
-          (_ ≫= (cechRowCoaugmentation_f_π U ε' p a).symm).trans (Category.assoc _ _ _).symm
+    simp [G, this]
+  refine (Category.assoc _ _ _).trans <|
+    (_ ≫= ((cechComplexFunctorMapIso U G).inv.naturality α).symm).trans <|
+      (Category.assoc _ _ _).symm.trans <| (?_ =≫ _).trans (Category.assoc _ _ _)
+  exact (Functor.map_comp _ _ _).symm.trans ((congrArg _ hα).trans (Functor.map_comp _ _ _))
 
 end Row
 
@@ -215,7 +209,7 @@ theorem quasiIso_totalCoaugmentation_cechAugmentation₀
         cechAugmentation U hT (K ⋙ G) := by
     refine HomologicalComplex.from_single_hom_ext ?_
     have h₀ : (cechAugmentation₀ U hT K).f q = ((cechAugmentation U hT K).f 0).f q :=
-      cechBicomplex_hom_ext U fun a ↦ congrArg (fun f ↦ f.f q)
+      HomologicalComplex.piX_hom_ext _ fun a ↦ congrArg (fun f ↦ f.f q)
         ((cechAugmentation₀_comp_π U hT K a).trans (cechAugmentation_f_zero_comp_π U hT K a).symm)
     rw [HomologicalComplex.comp_f, rowCoaugmentation_f_zero, h₀]
     exact map_cechAugmentation_f_zero_comp_cechComplexFunctorMapIso U G hT K
@@ -243,7 +237,8 @@ theorem quasiIso_totalRowCoaugmentation_cechRowCoaugmentation
   have h : rowCoaugmentation (HomologicalComplex₂.flip ((cechComplexFunctor U).obj K))
       (cechRowCoaugmentation U ε) (cechRowCoaugmentation_comp_d U ε) p =
         ((cechComplexFunctorMapIso U S).hom.app F).f p ≫ ((cechComplexFunctor U).map ε).f p := by
-    refine HomologicalComplex.from_single_hom_ext (cechBicomplex_hom_ext U fun a ↦ ?_)
+    refine HomologicalComplex.from_single_hom_ext (HomologicalComplex.piX_hom_ext
+      (fun a : Fin (p + 1) → ι ↦ K.obj (op (∏ᶜ fun j ↦ U (a j)))) fun a ↦ ?_)
     have h₁ := cechComplexFunctor_map_f_π U _ ε p a
     have h₂ := cechComplexFunctorMap_app_f_π U S F p a
     have h₃ : (((cechComplexFunctorMap U S).app F).f p ≫ ((cechComplexFunctor U).map ε).f p) ≫
@@ -252,8 +247,9 @@ theorem quasiIso_totalRowCoaugmentation_cechRowCoaugmentation
             ε.app _ :=
       (Category.assoc _ _ _).trans <| (_ ≫= h₁).trans <| (Category.assoc _ _ _).symm.trans <|
         h₂ =≫ _
-    rw [rowCoaugmentation_f_zero, cechRowCoaugmentation_f_π, cechComplexFunctorMapIso_hom]
-    refine Eq.trans ?_ (congrArg (fun f ↦ f.f 0) h₃).symm
+    rw [rowCoaugmentation_f_zero, cechComplexFunctorMapIso_hom]
+    refine (cechRowCoaugmentation_f_π U ε p a).trans <|
+      Eq.trans ?_ (congrArg (fun f ↦ f.f 0) h₃).symm
     simp only [S, NatTrans.augmentationι_app, HomologicalComplex.comp_f,
       CochainComplex.single₀_map_f_zero]
     -- `singleObjXSelf _ 0 _` is the identity
@@ -269,7 +265,8 @@ variable {T : C} (hT : IsTerminal T)
   (hK : ∀ q, QuasiIso (cechAugmentation U hT (K ⋙ HomologicalComplex.eval A _ q)))
   (hε : ∀ (n : ℕ) (a : Fin (n + 1) → ι), QuasiIso (ε.app (op (∏ᶜ fun j ↦ U (a j)))))
 
-/-- **Čech cohomology from a resolution acyclic for the family.** Let `ε` be an augmentation of the
+/-- **Čech cohomology from a resolution acyclic for the family.** Let the coefficient category `A` be
+abelian, with exact products indexed by `Fin (n + 1) → ι` for every `n`. Let `ε` be an augmentation of the
 presheaf of complexes `K` by the presheaf `F` which is a quasi-isomorphism at every finite product
 of members of `U`, and suppose each `Kᵠ` is acyclic for `U`. Then the cohomology of the complex
 `K(T)` over the terminal object is the Čech cohomology of `F` for `U`. Classes correspond when they
@@ -314,8 +311,8 @@ theorem homologyIsoHomologyCechComplex_hom_naturality {F' : Cᵒᵖ ⥤ A}
   have := quasiIso_totalRowCoaugmentation_cechRowCoaugmentation U ε hε
   have := quasiIso_totalCoaugmentation_cechAugmentation₀ U K' hT hK'
   have := quasiIso_totalRowCoaugmentation_cechRowCoaugmentation U ε' hε'
-  exact edgeHomologyIso_hom_naturality _ _ _ _ _ _ _ _ _ ((cechComplexFunctor U).map α) _ _
-    (augmentation₀_naturality U hT K α) (cechRowCoaugmentation_naturality U ε ε' f α h) n
+  exact edgeHomologyIso_hom_naturality _ _ _ _ _ n _ _ _ _ ((cechComplexFunctor U).map α) _ _
+    (augmentation₀_naturality U hT K α) (cechRowCoaugmentation_naturality U ε ε' f α h)
 
 variable {U} in
 /-- **The comparison is compatible with refinement**: for a morphism from the family `U` to a family
@@ -335,10 +332,10 @@ theorem homologyIsoHomologyCechComplex_hom_comp_homologyMap_cechComplexMap {V : 
   have := quasiIso_totalCoaugmentation_cechAugmentation₀ V K hT hKV
   have := quasiIso_totalRowCoaugmentation_cechRowCoaugmentation V ε hεV
   have h := edgeHomologyIso_hom_naturality _ _ (cechAugmentation₀_comp_d V hT K) _
-    (cechRowCoaugmentation_comp_d V ε) _ (cechAugmentation₀_comp_d U hT K) _
+    (cechRowCoaugmentation_comp_d V ε) n _ (cechAugmentation₀_comp_d U hT K) _
     (cechRowCoaugmentation_comp_d U ε) (cechComplexMap K φ) (𝟙 _) _
     ((augmentation₀_comp_cechComplexMap U hT K φ).trans (Category.id_comp _).symm)
-    (cechRowCoaugmentation_comp_cechComplexMap ε φ) n
+    (cechRowCoaugmentation_comp_cechComplexMap ε φ)
   rw [HomologicalComplex.homologyMap_id, Category.id_comp] at h
   exact h.symm
 

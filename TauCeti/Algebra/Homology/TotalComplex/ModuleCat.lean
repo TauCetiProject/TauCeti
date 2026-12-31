@@ -24,7 +24,13 @@ If both degrees are indexed by the same additive monoid, in which every element 
 decompositions as a sum of two others, then an element of the total complex has a component in each
 bidegree, given by the comparison map `HomologicalComplex₂.totalToTotalProduct` to the product total
 complex followed by a projection `HomologicalComplex₂.πTotalProduct`. The element is the sum of its
-components.
+components. Conversely a family of elements in all bidegrees gives an element of the total complex in
+every degree `n`, which depends only on the entries on the diagonal `p + q = n`
+(`HomologicalComplex₂.totalOfFamily`).
+
+## Main definitions
+
+* `HomologicalComplex₂.totalOfFamily`: the element of the total complex given by a family.
 
 ## Main results
 
@@ -36,6 +42,9 @@ components.
 * `HomologicalComplex₂.sum_ιTotal_totalToTotalProduct_f_πTotalProduct_apply`: the components of a
   sum of elements of the summands are these elements.
 * `HomologicalComplex₂.total_ext_components`: an element is determined by its components.
+* `HomologicalComplex₂.totalOfFamily_surjective`, `HomologicalComplex₂.totalOfFamily_eq_iff`: every
+  element is given by a family, and two families give the same element exactly when they agree on
+  the diagonal.
 * `HomologicalComplex₂.total_map_totalToTotalProduct_f_πTotalProduct_apply`: the components of the
   image of an element under a map of bicomplexes.
 * `HomologicalComplex₂.total_d_totalToTotalProduct_f_πTotalProduct_down_apply`: the components of
@@ -141,6 +150,71 @@ theorem total_map_totalToTotalProduct_f_πTotalProduct_apply
   exact ConcreteCategory.congr_hom h' x
 
 end Components
+
+section Families
+
+variable {I : Type*} [AddMonoid I] [DecidableEq I] [Finset.HasAntidiagonal I] {c : ComplexShape I}
+  [c.TensorSigns] (K : HomologicalComplex₂ (ModuleCat.{v} R) c c) [K.HasTotal c]
+
+/-- The element of degree `n` of the total complex with the entries `z p q`, for `p + q = n`, of a
+family `z` of elements in all bidegrees. -/
+noncomputable def totalOfFamily (n : I) : (∀ p q, (K.X p).X q) →ₗ[R] (K.total c).X n where
+  toFun z := ∑ i : Finset.antidiagonal n,
+    (K.ιTotal c i.val.1 i.val.2 n (Finset.mem_antidiagonal.1 i.property)).hom (z i.val.1 i.val.2)
+  map_add' z w := by simp [Finset.sum_add_distrib]
+  map_smul' r z := by simp [Finset.smul_sum]
+
+/-- `HomologicalComplex₂.totalOfFamily` as a sum over the summands of the total complex. -/
+lemma totalOfFamily_apply (n : I) (z : ∀ p q, (K.X p).X q) :
+    K.totalOfFamily n z = ∑ i : Finset.antidiagonal n,
+      (K.ιTotal c i.val.1 i.val.2 n (Finset.mem_antidiagonal.1 i.property)).hom
+        (z i.val.1 i.val.2) := (rfl)
+
+/-- `HomologicalComplex₂.totalOfFamily` as a sum over the antidiagonal, with the inclusions of the
+summands extended by zero to all bidegrees. -/
+lemma totalOfFamily_eq_sum_antidiagonal (n : I) (z : ∀ p q, (K.X p).X q) :
+    K.totalOfFamily n z =
+      ∑ i ∈ Finset.antidiagonal n, (K.ιTotalOrZero c i.1 i.2 n).hom (z i.1 i.2) := by
+  rw [totalOfFamily_apply, ← Finset.sum_coe_sort (Finset.antidiagonal n)
+    fun i ↦ (K.ιTotalOrZero c i.1 i.2 n).hom (z i.1 i.2)]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [K.ιTotalOrZero_eq _ _ _ _ (Finset.mem_antidiagonal.1 i.property)]
+
+/-- The component of bidegree `(p, q)`, for `p + q = n`, of the element of the total complex given
+by a family is the entry of the family at `(p, q)`. -/
+@[simp]
+lemma totalToTotalProduct_f_πTotalProduct_totalOfFamily_apply [K.HasTotalProduct c] (n : I)
+    (z : ∀ p q, (K.X p).X q) (p q : I) (h : p + q = n) :
+    (K.πTotalProduct c p q n h).hom ((K.totalToTotalProduct.f n).hom (K.totalOfFamily n z)) =
+      z p q := by
+  rw [totalOfFamily_apply, sum_ιTotal_totalToTotalProduct_f_πTotalProduct_apply]
+
+omit [DecidableEq I] [K.HasTotal c] in
+/-- The product total complex exists, as only finitely many bidegrees have a given total degree. -/
+private lemma hasTotalProduct_of_hasAntidiagonal : K.HasTotalProduct c := fun n ↦ by
+  have : Finite (ComplexShape.π c.symm c.symm c.symm ⁻¹' {n}) :=
+    (Finset.finite_toSet (Finset.antidiagonal n)).subset fun _ hi ↦ Finset.mem_antidiagonal.2 hi
+  infer_instance
+
+/-- Every element of the total complex is given by a family of elements. -/
+lemma totalOfFamily_surjective (n : I) : Function.Surjective (K.totalOfFamily n) := by
+  have := K.hasTotalProduct_of_hasAntidiagonal
+  intro x
+  refine ⟨fun p q ↦ if h : p + q = n then (K.πTotalProduct c p q n h).hom
+    ((K.totalToTotalProduct.f n).hom x) else 0, total_ext_components fun p q hpq ↦ ?_⟩
+  rw [totalToTotalProduct_f_πTotalProduct_totalOfFamily_apply, dite_eq_left hpq]
+
+variable {K} in
+/-- Two families give the same element of degree `n` of the total complex exactly when they agree on
+the diagonal `p + q = n`. -/
+lemma totalOfFamily_eq_iff {n : I} {z w : ∀ p q, (K.X p).X q} :
+    K.totalOfFamily n z = K.totalOfFamily n w ↔ ∀ p q, p + q = n → z p q = w p q := by
+  have := K.hasTotalProduct_of_hasAntidiagonal
+  refine ⟨fun h p q hpq ↦ ?_, fun h ↦ total_ext_components fun p q hpq ↦ by simp [h p q hpq]⟩
+  rw [← K.totalToTotalProduct_f_πTotalProduct_totalOfFamily_apply n z p q hpq, h,
+    totalToTotalProduct_f_πTotalProduct_totalOfFamily_apply]
+
+end Families
 
 /-- The component of bidegree `(p, q)` of the differential of an element of the total complex, for a
 first-quadrant bicomplex with homological differentials: it is `d_h` of the component of bidegree

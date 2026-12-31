@@ -30,6 +30,8 @@ preserve epimorphisms whenever epimorphisms in `C` are stable under base change.
   factor is isomorphic to the original presheaf in a category with binary products.
 * `TauCeti.CategoryTheory.Limits.prod.restrictionIso`: in a category with binary products, two
   successive restrictions of a presheaf agree with restriction by the product.
+* `TauCeti.CategoryTheory.Limits.prod.restrictionHom`: the map from a presheaf `P` to its
+  restriction `P(Y ⨯ -)` along the projections `Y ⨯ X ⟶ X`.
 * `CategoryTheory.IsPullback.of_prod_snd_with_id`: `prod.map (𝟙 X) f` is the base change of `f`
   along `prod.snd : X ⨯ B ⟶ B`.
 * `CategoryTheory.Limits.preservesEpimorphisms_prod_functor_obj` and
@@ -134,6 +136,38 @@ lemma restrictionIso_hom_app (X : Cᵒᵖ) :
 lemma restrictionIso_inv_app (X : Cᵒᵖ) :
     (restrictionIso Y Z P).inv.app X = P.map (prod.associator Y Z X.unop).inv.op := by
   rfl
+
+/-- The map from a presheaf `P` to its restriction `P(Y ⨯ -)`, given by the projections
+`Y ⨯ X ⟶ X`. For a presheaf on the opens of a space it restricts sections over `X` to `Y ⊓ X`. -/
+def restrictionHom : P ⟶ (prod.functor.obj Y).op ⋙ P where
+  app X := P.map (prod.snd : Y ⨯ X.unop ⟶ X.unop).op
+  naturality _ _ f := by
+    rw [Functor.comp_map, ← P.map_comp, ← P.map_comp]
+    exact congrArg (fun g ↦ P.map g.op) (prod.map_snd (𝟙 Y) f.unop).symm
+
+/-- The components of `restrictionHom` are induced by the second projections. -/
+@[simp]
+lemma restrictionHom_app (X : Cᵒᵖ) :
+    (restrictionHom Y P).app X = P.map (prod.snd : Y ⨯ X.unop ⟶ X.unop).op := by
+  rfl
+
+variable {Y Z} in
+/-- Restricting to `P(Z ⨯ -)` and then along a morphism `Y ⟶ Z` is restricting to `P(Y ⨯ -)`. -/
+@[reassoc (attr := simp)]
+lemma restrictionHom_comp_whiskerRight (h : Y ⟶ Z) :
+    restrictionHom Z P ≫ Functor.whiskerRight (NatTrans.op (prod.functor.map h)) P =
+      restrictionHom Y P := by
+  ext X
+  simp [← P.map_comp, ← op_comp]
+
+variable {P} in
+/-- `restrictionHom` is natural in the presheaf. -/
+@[reassoc]
+lemma restrictionHom_naturality {Q : Cᵒᵖ ⥤ A} (α : P ⟶ Q) :
+    α ≫ restrictionHom Y Q =
+      restrictionHom Y P ≫ Functor.whiskerLeft (prod.functor.obj Y).op α := by
+  ext X
+  simp
 
 end TauCeti.CategoryTheory.Limits.prod
 

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.HomologicalComplexBiprod
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Exact
+import TauCeti.CategoryTheory.Limits.Shapes.BinaryProducts
 
 /-!
 # Čech complexes of two-member covers
@@ -211,36 +212,28 @@ end FactorwiseMaps
 private abbrev restr (Y : C) : Cᵒᵖ ⥤ A :=
   (prod.functor.obj Y).op ⋙ P
 
-/-- Restriction `P ⟶ P(Y × -)` along the projections `Y × V ⟶ V`. -/
-private def toRestr (Y : C) : P ⟶ restr P Y where
-  app V := P.map (prod.snd : Y ⨯ V.unop ⟶ V.unop).op
-  -- the projections `Y × V ⟶ V` are natural in `V`
-  naturality _ _ _ := by
-    dsimp [prod.functor]
-    simp only [← P.map_comp]
-    exact P.congr_map (Quiver.Hom.unop_inj (by simp))
-
 /-- Restriction `P(Y × -) ⟶ P(Y' × -)` along a morphism `Y' ⟶ Y`. -/
 private abbrev restrMap {Y Y' : C} (h : Y' ⟶ Y) : restr P Y ⟶ restr P Y' :=
   Functor.whiskerRight (NatTrans.op (prod.functor.map h)) P
 
-private lemma toRestr_comp_restrMap {Y Y' : C} (h : Y' ⟶ Y) :
-    toRestr P Y ≫ restrMap P h = toRestr P Y' := by
-  ext V
-  simp [toRestr, prod.functor, ← P.map_comp, ← op_comp]
-
 /-- The two restrictions `P ⟶ P(V 0 × V 1 × -)`, through `V 0` and through `V 1`, agree. -/
-private lemma toRestr_comp_restrMap_app (X : C) :
-    (toRestr P (V 0)).app (op X) ≫ (restrMap P (prod.fst : V 0 ⨯ V 1 ⟶ V 0)).app (op X) =
-      (toRestr P (V 1)).app (op X) ≫ (restrMap P (prod.snd : V 0 ⨯ V 1 ⟶ V 1)).app (op X) :=
-  (NatTrans.comp_app _ _ _).symm.trans <| (NatTrans.congr_app ((toRestr_comp_restrMap P _).trans
-    (toRestr_comp_restrMap P _).symm) (op X)).trans (NatTrans.comp_app _ _ _)
+private lemma restrictionHom_comp_restrMap_app (X : C) :
+    (Limits.prod.restrictionHom (V 0) P).app (op X) ≫
+        (restrMap P (prod.fst : V 0 ⨯ V 1 ⟶ V 0)).app (op X) =
+      (Limits.prod.restrictionHom (V 1) P).app (op X) ≫
+        (restrMap P (prod.snd : V 0 ⨯ V 1 ⟶ V 1)).app (op X) :=
+  (NatTrans.comp_app _ _ _).symm.trans <| (NatTrans.congr_app
+    ((Limits.prod.restrictionHom_comp_whiskerRight P _).trans
+      (Limits.prod.restrictionHom_comp_whiskerRight P _).symm) (op X)).trans
+        (NatTrans.comp_app _ _ _)
 
 variable [Quiver.IsThin C]
 
 /-- Over an object `X` with a morphism to `Y`, restriction along `Y × X ⟶ X` is invertible. -/
-private lemma isIso_toRestr_app {Y X : C} (f : X ⟶ Y) : IsIso ((toRestr P Y).app (op X)) :=
-  (P.mapIso (iso_of_both_ways (prod.snd : Y ⨯ X ⟶ X) (prod.lift f (𝟙 X))).op).isIso_hom
+private lemma isIso_restrictionHom_app {Y X : C} (f : X ⟶ Y) :
+    IsIso ((Limits.prod.restrictionHom Y P).app (op X)) := by
+  rw [Limits.prod.restrictionHom_app]
+  exact (P.mapIso (iso_of_both_ways (prod.snd : Y ⨯ X ⟶ X) (prod.lift f (𝟙 X))).op).isIso_hom
 
 /-- Over an object `X` with `Y × X` mapping to `Y'`, restriction along `Y' × X ⟶ Y × X` is
 invertible. -/
@@ -263,12 +256,13 @@ private abbrev mvDiff :
 and by the difference of restrictions. -/
 private abbrev mvShortComplex : ShortComplex (CochainComplex A ℕ) :=
   ShortComplex.mk
-    (biprod.lift ((cechComplexFunctor W).map (toRestr P (V 0)))
-      ((cechComplexFunctor W).map (toRestr P (V 1))))
+    (biprod.lift ((cechComplexFunctor W).map (Limits.prod.restrictionHom (V 0) P))
+      ((cechComplexFunctor W).map (Limits.prod.restrictionHom (V 1) P)))
     (mvDiff V W P)
     (by
       rw [biprod.lift_desc, Preadditive.comp_neg, ← Functor.map_comp, ← Functor.map_comp,
-        toRestr_comp_restrMap, toRestr_comp_restrMap, add_neg_cancel])
+        Limits.prod.restrictionHom_comp_whiskerRight, Limits.prod.restrictionHom_comp_whiskerRight,
+        add_neg_cancel])
 
 /-! The splitting in degree `n` acts factorwise. A factor of the degree `n` term is indexed by
 `a : Fin (n + 1) → κ`, and the product `X` of the members `W (a j)` maps to `V (c (a 0))`. If
@@ -285,8 +279,8 @@ private def toMember {n : ℕ} {a : Fin (n + 1) → κ} {i : Fin 2} (h : c (a 0)
 private def retr₀ {n : ℕ} (a : Fin (n + 1) → κ) :
     (restr P (V 0)).obj (op (∏ᶜ fun j ↦ W (a j))) ⟶ P.obj (op (∏ᶜ fun j ↦ W (a j))) :=
   if h : c (a 0) = 0 then
-    haveI := isIso_toRestr_app P (toMember V W c g h)
-    inv ((toRestr P (V 0)).app (op (∏ᶜ fun j ↦ W (a j))))
+    haveI := isIso_restrictionHom_app P (toMember V W c g h)
+    inv ((Limits.prod.restrictionHom (V 0) P).app (op (∏ᶜ fun j ↦ W (a j))))
   else 0
 
 /-- The factors of the retraction coming from the second summand. -/
@@ -294,8 +288,8 @@ private def retr₁ {n : ℕ} (a : Fin (n + 1) → κ) :
     (restr P (V 1)).obj (op (∏ᶜ fun j ↦ W (a j))) ⟶ P.obj (op (∏ᶜ fun j ↦ W (a j))) :=
   if h : c (a 0) = 0 then 0
   else
-    haveI := isIso_toRestr_app P (toMember V W c g (Fin.eq_one_of_ne_zero _ h))
-    inv ((toRestr P (V 1)).app (op (∏ᶜ fun j ↦ W (a j))))
+    haveI := isIso_restrictionHom_app P (toMember V W c g (Fin.eq_one_of_ne_zero _ h))
+    inv ((Limits.prod.restrictionHom (V 1) P).app (op (∏ᶜ fun j ↦ W (a j))))
 
 /-- The factors of the section of the difference map in degree `n`, into the first summand. -/
 private def sect₀ {n : ℕ} (a : Fin (n + 1) → κ) :
@@ -337,8 +331,9 @@ private def mvSect (n : ℕ) :
       (biprod.inr : (cechComplexFunctor W).obj (restr P (V 1)) ⟶ _).f n
 
 private lemma mvRetr_id (n : ℕ) :
-    mvRetr V W c g P n ≫ (biprod.lift ((cechComplexFunctor W).map (toRestr P (V 0)))
-        ((cechComplexFunctor W).map (toRestr P (V 1)))).f n +
+    mvRetr V W c g P n ≫ (biprod.lift
+        ((cechComplexFunctor W).map (Limits.prod.restrictionHom (V 0) P))
+        ((cechComplexFunctor W).map (Limits.prod.restrictionHom (V 1) P))).f n +
       (mvDiff V W P).f n ≫ mvSect V W c g P n = 𝟙 _ := by
   -- compare the four components of both sides with respect to the biproduct decomposition
   apply HomologicalComplex.biprodX_ext_from <;> apply HomologicalComplex.biprodX_ext_to <;>
@@ -356,23 +351,23 @@ private lemma mvRetr_id (n : ℕ) :
     by_cases h : c (a 0) = 0 <;> simp [retr₀, sect₀, h]
   · refine (cechXMap_ext W fun a ↦ ?_).trans (cechXMap_zero W _ _ n)
     by_cases h : c (a 0) = 0
-    · have := isIso_toRestr_app P (toMember V W c g h)
+    · have := isIso_restrictionHom_app P (toMember V W c g h)
       have := isIso_restrMap_app P (prod.snd : V 0 ⨯ V 1 ⟶ V 1)
         (prod.lift (prod.snd ≫ toMember V W c g h) prod.fst)
       simp only [retr₀, sect₁, h, ↓reduceDIte, Preadditive.comp_neg]
-      -- solve the square `toRestr_comp_restrMap_app` for the two inverses
+      -- solve the square `restrictionHom_comp_restrMap_app` for the two inverses
       rw [add_neg_eq_zero, IsIso.inv_comp_eq, ← Category.assoc, IsIso.eq_comp_inv]
-      exact (toRestr_comp_restrMap_app V P _).symm
+      exact (restrictionHom_comp_restrMap_app V P _).symm
     · simp [retr₀, sect₁, h]
   · refine (cechXMap_ext W fun a ↦ ?_).trans (cechXMap_zero W _ _ n)
     by_cases h : c (a 0) = 0
     · simp [retr₁, sect₀, h]
-    · have := isIso_toRestr_app P (toMember V W c g (Fin.eq_one_of_ne_zero _ h))
+    · have := isIso_restrictionHom_app P (toMember V W c g (Fin.eq_one_of_ne_zero _ h))
       have := isIso_restrMap_app P (prod.fst : V 0 ⨯ V 1 ⟶ V 0)
         (prod.lift prod.fst (prod.snd ≫ toMember V W c g (Fin.eq_one_of_ne_zero _ h)))
       simp only [retr₁, sect₀, h, ↓reduceDIte]
       rw [add_neg_eq_zero, IsIso.inv_comp_eq, ← Category.assoc, IsIso.eq_comp_inv]
-      exact toRestr_comp_restrMap_app V P _
+      exact restrictionHom_comp_restrMap_app V P _
   · refine (cechXMap_ext W fun a ↦ ?_).trans (cechXMap_id W _ n)
     by_cases h : c (a 0) = 0 <;> simp [retr₁, sect₁, h]
 
@@ -537,19 +532,22 @@ private lemma homologyZeroAug_comp_homologyMap_f :
       (mvSC V hT P).f ≫ homologyZeroBiprod V W hT P := by
   have key (i : Fin 2) : (HomologicalComplex.singleObjHomologySelfIso (ComplexShape.up ℕ) 0
       (P.obj (op T))).inv ≫ HomologicalComplex.homologyMap (cechAugmentation W hT P ≫
-        (cechComplexFunctor W).map (toRestr P (V i))) 0 =
+        (cechComplexFunctor W).map (Limits.prod.restrictionHom (V i) P)) 0 =
       P.map (hT.from (V i)).op ≫ homologyZeroRestr W hT P (V i) := by
     rw [cechAugmentation_naturality, HomologicalComplex.homologyMap_comp,
       HomologicalComplex.singleObjHomologySelfIso_inv_naturality_assoc]
-    simp only [homologyZeroRestr, restrObjIso, Iso.refl_inv, toRestr, ← P.map_comp_assoc,
+    simp only [homologyZeroRestr, restrObjIso, Iso.refl_inv, Limits.prod.restrictionHom_app,
+      ← P.map_comp_assoc,
       ← op_comp]
     -- the two restrictions `P(T) ⟶ P(V i × T)` agree, as `T` is terminal
     rw [hT.hom_ext (prod.fst ≫ hT.from (V i) : V i ⨯ T ⟶ T) prod.snd]
     exact (_ ≫= Category.id_comp _).symm
   have e : HomologicalComplex.homologyMap (mvShortComplex V W P).f 0 =
-      HomologicalComplex.homologyMap ((cechComplexFunctor W).map (toRestr P (V 0))) 0 ≫
+      HomologicalComplex.homologyMap
+          ((cechComplexFunctor W).map (Limits.prod.restrictionHom (V 0) P)) 0 ≫
           HomologicalComplex.homologyMap biprod.inl 0 +
-        HomologicalComplex.homologyMap ((cechComplexFunctor W).map (toRestr P (V 1))) 0 ≫
+        HomologicalComplex.homologyMap
+          ((cechComplexFunctor W).map (Limits.prod.restrictionHom (V 1) P)) 0 ≫
           HomologicalComplex.homologyMap biprod.inr 0 := by
     simp only [mvShortComplex, biprod.lift_eq, HomologicalComplex.homologyMap_add,
       HomologicalComplex.homologyMap_comp]
@@ -607,12 +605,13 @@ soon as these Mayer-Vietoris sequences are, for every product `X` of members of 
 /-- The short complex of presheaves `P ⟶ P(V 0 × -) ⊞ P(V 1 × -) ⟶ P(V 0 × V 1 × -)`, given by
 restriction and by the difference of restrictions. -/
 private abbrev mvPresheafSC : ShortComplex (Cᵒᵖ ⥤ A) :=
-  ShortComplex.mk (biprod.lift (toRestr P (V 0)) (toRestr P (V 1)))
+  ShortComplex.mk
+    (biprod.lift (Limits.prod.restrictionHom (V 0) P) (Limits.prod.restrictionHom (V 1) P))
     (biprod.desc (restrMap P (prod.fst : V 0 ⨯ V 1 ⟶ V 0))
       (-restrMap P (prod.snd : V 0 ⨯ V 1 ⟶ V 1)))
     (by
-      rw [biprod.lift_desc, Preadditive.comp_neg, toRestr_comp_restrMap, toRestr_comp_restrMap,
-        add_neg_cancel])
+      rw [biprod.lift_desc, Preadditive.comp_neg, Limits.prod.restrictionHom_comp_whiskerRight,
+        Limits.prod.restrictionHom_comp_whiskerRight, add_neg_cancel])
 
 /-- The Čech complexes of `mvPresheafSC` for `W` form `mvShortComplex`. -/
 private def mvShortComplexIso :
@@ -656,7 +655,7 @@ private def mvPresheafSCEvalIso (X : C) :
           biprod.map_fst, biprod.map_snd, biprod.lift_fst_assoc, biprod.lift_snd_assoc, mvSC,
           ShortComplex.map_f, ← Functor.map_comp_assoc] <;>
         simp only [restrObjIso, evalObjIso, Iso.refl_inv, Iso.refl_hom, evaluation_obj_map,
-          toRestr] <;>
+          Limits.prod.restrictionHom_app] <;>
         (repeat erw [Category.id_comp]) <;> (repeat erw [Category.comp_id]) <;>
         (repeat erw [← P.map_comp]) <;>
         exact P.congr_map (Quiver.Hom.unop_inj (Subsingleton.elim _ _)))

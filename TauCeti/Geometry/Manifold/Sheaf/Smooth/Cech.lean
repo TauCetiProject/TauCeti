@@ -219,31 +219,27 @@ private lemma sectionsEquiv_glueHom_app (W : Opens (TopCat.of M))
       fun y : W ↦ glueFun U ρ (component x) y :=
   sectionsEquiv_glue U ρ hρ W x
 
-variable {U} in
-/-- The restriction of the sheaf of smooth functions to a member of `U`. -/
-private def restrictHom (i : ι) :
-    (smoothSheafModule I M 𝕜 V).obj ⟶
-      (prod.functor.obj (U i)).op ⋙ (smoothSheafModule I M 𝕜 V).obj where
-  app W := (smoothSheafModule I M 𝕜 V).obj.map (prod.snd : U i ⨯ W.unop ⟶ W.unop).op
-  naturality _ _ _ := by
-    rw [Functor.comp_map, ← Functor.map_comp, ← Functor.map_comp]
-    exact congrArg _ (Subsingleton.elim _ _)
+/-- The restrictions of the sheaf of smooth functions to the members of `U`, as a map to the product
+of the restricted sheaves. -/
+private abbrev piRestrictionHom : (smoothSheafModule I M 𝕜 V).obj ⟶
+    ∏ᶜ fun i ↦ (prod.functor.obj (U i)).op ⋙ (smoothSheafModule I M 𝕜 V).obj :=
+  Pi.lift fun i ↦ CategoryTheory.Limits.prod.restrictionHom (U i) (smoothSheafModule I M 𝕜 V).obj
 
 variable {U} in
-private lemma component_restrictHom {W : Opens (TopCat.of M)}
+private lemma component_piRestrictionHom {W : Opens (TopCat.of M)}
     (s : (smoothSheafModule I M 𝕜 V).obj.obj (op W)) (i : ι) :
-    component ((Pi.lift (restrictHom (U := U))).app (op W) s) i =
+    component ((piRestrictionHom (I := I) (𝕜 := 𝕜) (V := V) U).app (op W) s) i =
       (sectionsEquiv I 𝕜 V W s).val ∘ Opens.inclusion (prod.snd : U i ⨯ W ⟶ W).le := by
-  rw [component, ← ConcreteCategory.comp_apply, ← NatTrans.comp_app,
-    Pi.lift_comp_π]
-  exact sectionsEquiv_map _ _
+  rw [component, ← ConcreteCategory.comp_apply, ← NatTrans.comp_app, Pi.lift_comp_π,
+    CategoryTheory.Limits.prod.restrictionHom_app]
+  exact sectionsEquiv_map (I := I) (𝕜 := 𝕜) (V := V) (prod.snd : U i ⨯ W ⟶ W) s
 
 /-- **The sheaf of smooth functions is a retract of the product of its restrictions** to the
 members of an open cover `U` with a subordinate smooth partition of unity `ρ`: the restrictions
 are split by gluing, `(sᵢ)ᵢ ↦ ∑ᵢ ρ i • sᵢ` with each term extended by zero. -/
 def retractPiRestrict : Retract (smoothSheafModule I M 𝕜 V).obj
     (∏ᶜ fun i ↦ (prod.functor.obj (U i)).op ⋙ (smoothSheafModule I M 𝕜 V).obj) where
-  i := Pi.lift restrictHom
+  i := piRestrictionHom U
   r := glueHom U ρ hρ
   retract := by
     ext W s
@@ -252,13 +248,14 @@ def retractPiRestrict : Retract (smoothSheafModule I M 𝕜 V).obj
     rw [NatTrans.comp_app, ConcreteCategory.comp_apply, NatTrans.id_app,
       ConcreteCategory.id_apply, sectionsEquiv_glueHom_app]
     -- the terms with `ρ i y ≠ 0` have `y ∈ U i`, so they are `ρ i y • s y`
-    have h (i : ι) : ρ i y • Subtype.val.extend (component ((Pi.lift (restrictHom (U := U))).app
-        (op W) s) i) 0 y = ρ i y • (sectionsEquiv I 𝕜 V W s).val y := by
+    have h (i : ι) : ρ i y • Subtype.val.extend
+        (component ((piRestrictionHom U).app (op W) s) i) 0 y =
+          ρ i y • (sectionsEquiv I 𝕜 V W s).val y := by
       by_cases hi : ρ i y = 0
       · simp [hi]
       · have hy : (y : M) ∈ (U i ⨯ W : Opens (TopCat.of M)) :=
           mem_prod_iff.2 ⟨hρ i (subset_closure hi), y.property⟩
-        rw [component_restrictHom]
+        rw [component_piRestrictionHom]
         exact congrArg _ (Subtype.val_injective.extend_apply _ (0 : M → V) ⟨y, hy⟩)
     simp only [glueFun]
     rw [finsum_congr h, ← finsum_smul' (ρ.locallyFinite.point_finite y),
@@ -271,9 +268,10 @@ theorem retractPiRestrict_i_app_π (W : Opens (TopCat.of M))
     (Pi.π (fun i ↦ (prod.functor.obj (U i)).op ⋙ (smoothSheafModule I M 𝕜 V).obj) i).app (op W)
         ((retractPiRestrict U ρ hρ).i.app (op W) s) =
       (smoothSheafModule I M 𝕜 V).obj.map (prod.snd : U i ⨯ W ⟶ W).op s := by
-  rw [← ConcreteCategory.comp_apply, ← NatTrans.comp_app]
-  exact congrArg (fun f ↦ f s) (congrArg (fun α ↦ ConcreteCategory.hom (NatTrans.app α (op W)))
-    (Pi.lift_comp_π (restrictHom (U := U)) i))
+  have h := NatTrans.congr_app (Pi.lift_comp_π (fun i ↦
+    CategoryTheory.Limits.prod.restrictionHom (U i) (smoothSheafModule I M 𝕜 V).obj) i) (op W)
+  rw [CategoryTheory.Limits.prod.restrictionHom_app] at h
+  exact ConcreteCategory.congr_hom h s
 
 /-- The retraction of `retractPiRestrict` is gluing with the partition of unity: it sends a family
 of sections `sᵢ` over the opens `U i ∩ W` to the function `∑ᵢ ρ i • sᵢ` on `W`, each `sᵢ` extended

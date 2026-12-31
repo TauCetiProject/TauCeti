@@ -19,12 +19,15 @@ followed by the inclusion of the summands `(K.X p).X 0`. It is the counterpart f
 `HomologicalComplex₂.totalCoaugmentation`, which coaugments the column `0`, and is obtained from it
 by the symmetry `HomologicalComplex₂.totalFlipIso` of total complexes. That symmetry is the identity
 on the summands of the row `0`, so with the total differential `d₁ + (-1)ᵖ d₂` neither of the two
-edge maps carries a sign.
+edge maps carries a sign. For homological differentials the counterpart, dualized here, is
+`HomologicalComplex₂.totalRowAugmentation`, the map from the total complex to an augmentation of its
+row `0`.
 
 If the coaugmented columns `0 ⟶ B.X p ⟶ (K.X p).X 0 ⟶ (K.X p).X 1 ⟶ ⋯` are exact, the edge map from
 `B` is a quasi-isomorphism. If moreover the edge map from a coaugmentation `E ⟶ K.X 0` of the
 column `0` is a quasi-isomorphism, for instance because the coaugmented rows are exact, then `E` and
-`B` have the same cohomology (`HomologicalComplex₂.edgeHomologyIso`). This is the form of the
+`B` have the same cohomology. The comparison in degree `n` (`HomologicalComplex₂.edgeHomologyIso`)
+only needs both edge maps to be quasi-isomorphisms in degree `n`. This is the form of the
 comparison of de Rham and Čech cohomology, where `K` is the bicomplex of Čech cochains with values
 in differential forms, `E` is the complex of global forms and `B` is the complex of Čech cochains
 with locally constant values.
@@ -127,21 +130,21 @@ section Edge
 variable [Preadditive C] [CategoryWithHomology C]
   (K : HomologicalComplex₂ C (ComplexShape.up ℕ) (ComplexShape.up ℕ))
   [K.HasTotal (ComplexShape.up ℕ)] {E B : CochainComplex C ℕ} (η : E ⟶ K.X 0) (hη : η ≫ K.d 0 1 = 0)
-  (ε : B ⟶ K.flip.X 0) (hε : ε ≫ K.flip.d 0 1 = 0)
-  [QuasiIso (K.totalCoaugmentation η hη)] [QuasiIso (K.totalRowCoaugmentation ε hε)]
+  (ε : B ⟶ K.flip.X 0) (hε : ε ≫ K.flip.d 0 1 = 0) (n : ℕ)
+  [QuasiIsoAt (K.totalCoaugmentation η hη) n] [QuasiIsoAt (K.totalRowCoaugmentation ε hε) n]
 
 /-- **The two edges of a first-quadrant bicomplex have the same cohomology.** Let `E` coaugment the
 column `0` and `B` the row `0` of `K`, such that both edge maps `E ⟶ Tot K` and `B ⟶ Tot K` are
-quasi-isomorphisms. The isomorphism `Hⁿ(E) ≅ Hⁿ(B)` sends a class to the one with the same image in
+quasi-isomorphisms in degree `n`. The isomorphism `Hⁿ(E) ≅ Hⁿ(B)` sends a class to the one with the same image in
 `Hⁿ(Tot K)` (`edgeHomologyIso_hom_comp_homologyMap`). -/
-def edgeHomologyIso (n : ℕ) : E.homology n ≅ B.homology n :=
+def edgeHomologyIso : E.homology n ≅ B.homology n :=
   isoOfQuasiIsoAt (K.totalCoaugmentation η hη) n ≪≫
     (isoOfQuasiIsoAt (K.totalRowCoaugmentation ε hε) n).symm
 
 /-- The comparison of the two edges is characterised by their maps to the cohomology of the total
 complex. -/
 @[reassoc (attr := simp)]
-lemma edgeHomologyIso_hom_comp_homologyMap (n : ℕ) :
+lemma edgeHomologyIso_hom_comp_homologyMap :
     (K.edgeHomologyIso η hη ε hε n).hom ≫
         HomologicalComplex.homologyMap (K.totalRowCoaugmentation ε hε) n =
       HomologicalComplex.homologyMap (K.totalCoaugmentation η hη) n := by
@@ -150,7 +153,7 @@ lemma edgeHomologyIso_hom_comp_homologyMap (n : ℕ) :
 /-- The inverse comparison of the two edges is characterised by their maps to the cohomology of the
 total complex. -/
 @[reassoc (attr := simp)]
-lemma edgeHomologyIso_inv_comp_homologyMap (n : ℕ) :
+lemma edgeHomologyIso_inv_comp_homologyMap :
     (K.edgeHomologyIso η hη ε hε n).inv ≫
         HomologicalComplex.homologyMap (K.totalCoaugmentation η hη) n =
       HomologicalComplex.homologyMap (K.totalRowCoaugmentation ε hε) n := by
@@ -164,9 +167,9 @@ theorem edgeHomologyIso_hom_naturality
     [L.HasTotal (ComplexShape.up ℕ)] {E' B' : CochainComplex C ℕ} (η' : E' ⟶ L.X 0)
     (hη' : η' ≫ L.d 0 1 = 0)
     (ε' : B' ⟶ L.flip.X 0) (hε' : ε' ≫ L.flip.d 0 1 = 0)
-    [QuasiIso (L.totalCoaugmentation η' hη')] [QuasiIso (L.totalRowCoaugmentation ε' hε')]
+    [QuasiIsoAt (L.totalCoaugmentation η' hη') n] [QuasiIsoAt (L.totalRowCoaugmentation ε' hε') n]
     (φ : K ⟶ L) (e : E ⟶ E') (b : B ⟶ B') (he : η ≫ φ.f 0 = e ≫ η')
-    (hb : ε ≫ ((flipFunctor C _ _).map φ).f 0 = b ≫ ε') (n : ℕ) :
+    (hb : ε ≫ ((flipFunctor C _ _).map φ).f 0 = b ≫ ε') :
     HomologicalComplex.homologyMap e n ≫ (L.edgeHomologyIso η' hη' ε' hε' n).hom =
       (K.edgeHomologyIso η hη ε hε n).hom ≫ HomologicalComplex.homologyMap b n := by
   rw [← cancel_mono (HomologicalComplex.homologyMap (L.totalRowCoaugmentation ε' hε') n)]
