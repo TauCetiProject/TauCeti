@@ -15,7 +15,8 @@ import TauCeti.Probability.Process.LocalProperty.IntegrableSup
 On a right-continuous filtration with complete trims of a finite measure, in particular under the
 usual conditions, a strongly progressive process of class DL with almost surely càdlàg paths has
 locally integrable supremum: its values at bounded stopping times are integrable, so the criterion
-of `TauCeti.Probability.Process.LocalProperty.IntegrableSup` applies. The same holds for a process
+for strongly progressive processes of `TauCeti.Probability.Process.LocalProperty.IntegrableSup`
+applies. The same holds for a process
 which is locally of this form, since the processes with integrable supremum form a stable class.
 
 The time index is a conditionally complete linear order with a least element whose order topology is
