@@ -21,11 +21,11 @@ linear form is nonzero at infinitely many of its members. No finiteness of the d
 * `Module.Dual.finite_of_forall_finite_setOf_apply_ne_zero`: a family of nonzero vectors is finite
   if every linear form is nonzero at only finitely many of its members.
 
-This is used to show that the orbit of a vector of a compact representation has finite image in the
-coinvariants of each open subgroup
-(`Representation.HasCompactMatrixCoefficients.finite_range_coinvariantsMk`), and for the analogous
-statement modulo the centre. The argument is generalized from the case of the averaged orbits of
-compact representations
+This is used to bound the support of a vector-valued function on a group by the supports of its
+compositions with linear forms
+(`OpenSubgroup.isCompact_closure_image_mk_support_of_forall_dual`), which applies to the orbits of
+vectors in smooth representations. The argument is generalized from the case of the averaged orbits
+of compact representations
 (`Representation.HasCompactMatrixCoefficients.finiteDimensional_span_smoothAverage` and
 `Representation.HasCompactMatrixCoefficients.hasCompactSupport_smoothAverage`).
 -/

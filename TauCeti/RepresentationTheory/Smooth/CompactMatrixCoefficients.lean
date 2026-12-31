@@ -9,11 +9,13 @@ public import TauCeti.RepresentationTheory.MatrixCoefficients
 public import TauCeti.RepresentationTheory.Smooth.Admissible
 public import TauCeti.RepresentationTheory.Smooth.Averaging
 public import TauCeti.RepresentationTheory.Smooth.Dual.Basic
-import TauCeti.LinearAlgebra.Dual.Nonvanishing
+import TauCeti.RepresentationTheory.Coinvariants.Restriction
 import TauCeti.RepresentationTheory.FinitelyGenerated
 import TauCeti.RepresentationTheory.Smooth.Dual.Biduality
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Stabilizer
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Support
 import TauCeti.Topology.LocallyConstant.Compact
+import TauCeti.Topology.LocallyConstant.CompactSupport
 
 /-!
 # Smooth representations with compactly supported matrix coefficients
@@ -57,10 +59,12 @@ admissible if such subgroups `K` form a neighbourhood basis of `1`.
   coset space of any subgroup (`Representation.isClosed_image_mk_support_matrixCoefficient`).
 * `Representation.hasCompactMatrixCoefficients_iff_hasCompactSupport_smoothAverage`: the
   description by the functions `g ↦ e_K (ρ(g) v)`.
-* `Representation.HasCompactMatrixCoefficients.finite_range_coinvariantsMk` and
-  `Representation.HasCompactMatrixCoefficients.hasCompactSupport_coinvariantsMk`: for every open
-  subgroup `K`, the class of `ρ(g) v` in the coinvariants `V_K` takes only finitely many values and
-  is compactly supported, as a function of `g`.
+* `Representation.HasCompactMatrixCoefficients.hasCompactSupport_coinvariantsMk` and
+  `Representation.HasCompactMatrixCoefficients.finite_range_coinvariantsMk`: for every open
+  subgroup `K`, the class of `ρ(g) v` in the coinvariants `V_K` is compactly supported and takes
+  only finitely many values, as a function of `g`.
+* `Representation.support_smoothAverage_eq_support_coinvariantsMk`: the function
+  `g ↦ e_K (ρ(g) v)` has the same support as the class of `ρ(g) v` in `V_K`.
 * `Representation.HasCompactMatrixCoefficients.finite_range_smoothAverage`: the function
   `g ↦ e_K (ρ(g) v)` takes only finitely many values.
 * `Representation.HasCompactMatrixCoefficients.finiteDimensional_span_smoothAverage`: the values of
@@ -74,7 +78,9 @@ admissible if such subgroups `K` form a neighbourhood basis of `1`.
   (`Representation.HasCompactMatrixCoefficients.smoothDual_of_surjective`), so is that of a compact
   representation over a commutative semiring if evaluation into the smooth bidual is surjective.
 * `Representation.matrixCoefficient_smoothDual_smoothDualEval`: the coefficient of the smooth dual
-  at the evaluation at `v` and a smooth linear form `f` is `g ↦ f (ρ(g⁻¹) v)`.
+  at the evaluation at `v` and a smooth linear form `f` is `g ↦ f (ρ(g⁻¹) v)`. Its support is
+  compact modulo a normal subgroup exactly when that of the coefficient of `f` and `v` is
+  (`Representation.isCompact_closure_image_mk_support_smoothDual_iff`).
 * `Representation.HasCompactMatrixCoefficients.isCompact_of_le_stabilizer_dual`: an open subgroup
   fixing a nonzero linear form on a compact representation is compact.
 * `Representation.eq_cosetMatrixCoefficient_iff`: an intertwining map to the permutation
@@ -191,12 +197,10 @@ variable {ρ} in
 form is smooth. -/
 theorem isOpen_stabilizer_support_matrixCoefficient {l : Dual A V} (hl : l ∈ ρ.dual.smoothVectors)
     (v : V) : IsOpen (MulAction.stabilizer G (support (ρ.matrixCoefficient l v)) : Set G) := by
-  -- The stabilizer of the support contains that of `l`.
-  refine Subgroup.isOpen_mono (H₁ := ρ.dual.stabilizer l) (fun k hk ↦ ?_)
-    (mem_smoothVectors_iff.1 hl)
-  refine MulAction.mem_stabilizer_set.2 fun g ↦ ?_
-  simp_rw [mem_support, smul_eq_mul, matrixCoefficient_apply, map_mul, mul_apply_eq_comp,
-    mem_stabilizer_dual_iff.1 hk]
+  -- The coefficient is invariant under left multiplication by the stabilizer of `l`.
+  exact OpenSubgroup.isOpen_stabilizer_support_of_forall_mul_eq
+    ⟨ρ.dual.stabilizer l, mem_smoothVectors_iff.1 hl⟩ fun _ hu ↦
+      ρ.matrixCoefficient_mul_left _ _ (LinearMap.ext (mem_stabilizer_dual_iff.1 hu))
 
 variable {ρ} in
 /-- The support of a matrix coefficient is closed if the linear form is smooth. -/
@@ -224,6 +228,35 @@ instance HasCompactMatrixCoefficients.hasCompactMatrixCoefficientsModCenter
     exact hc.image QuotientGroup.continuous_mk⟩
 
 variable {ρ} in
+/-- For a normal subgroup `N`, for instance the centre, the support of the coefficient of the smooth
+dual at the evaluation at `v` and a smooth linear form `f` has relatively compact image in `G ⧸ N`
+exactly when the support of the coefficient of `f` and `v` has. -/
+theorem isCompact_closure_image_mk_support_smoothDual_iff [IsSmooth ρ] (N : Subgroup G) [N.Normal]
+    (f : ρ.dual.smoothVectors.toSubmodule) (v : V) :
+    IsCompact (closure ((QuotientGroup.mk : G → G ⧸ N) '' support (ρ.smoothDual.matrixCoefficient
+      (ρ.smoothDualEval v : Dual A ρ.dual.smoothVectors.toSubmodule) f))) ↔
+      IsCompact (closure ((QuotientGroup.mk : G → G ⧸ N) ''
+        support (ρ.matrixCoefficient (f : Dual A V) v))) := by
+  have he : (QuotientGroup.mk : G → G ⧸ N) '' support (ρ.smoothDual.matrixCoefficient
+      (ρ.smoothDualEval v : Dual A ρ.dual.smoothVectors.toSubmodule) f) =
+        ((QuotientGroup.mk : G → G ⧸ N) ''
+          support (ρ.matrixCoefficient (f : Dual A V) v))⁻¹ := by
+    rw [← QuotientGroup.coe_mk', ← Set.image_inv]
+    congr 1
+    ext g
+    simp
+  -- Both images are stable under left translation by open subgroups, so if one of them is compact,
+  -- then so is its inverse.
+  have h := QuotientGroup.isOpen_stabilizer_image_mk (N := N)
+    (isOpen_stabilizer_support_matrixCoefficient f.property v)
+  have h' := QuotientGroup.isOpen_stabilizer_image_mk (N := N)
+    (isOpen_stabilizer_support_matrixCoefficient (ρ.smoothDualEval v).property f)
+  rw [(isClosed_image_mk_support_matrixCoefficient (ρ.smoothDualEval v).property f _).closure_eq,
+    (isClosed_image_mk_support_matrixCoefficient f.property v _).closure_eq]
+  exact ⟨fun hc ↦ by simpa [he] using hc.inv_of_isOpen_stabilizer h',
+    fun hc ↦ he ▸ hc.inv_of_isOpen_stabilizer h⟩
+
+variable {ρ} in
 /-- **The smooth dual of a compact representation is compact** if every smooth linear form on it is
 the evaluation at a vector. For admissible representations over a field this is
 `Representation.HasCompactMatrixCoefficients.smoothDual`. -/
@@ -233,14 +266,10 @@ theorem HasCompactMatrixCoefficients.smoothDual_of_surjective [HasCompactMatrixC
   hasCompactSupport_matrixCoefficient {b} hb f := by
     obtain ⟨v, hv⟩ := h ⟨b, hb⟩
     obtain rfl : (ρ.smoothDualEval v : Dual A _) = b := congrArg Subtype.val hv
-    have he : support (ρ.smoothDual.matrixCoefficient (ρ.smoothDualEval v : Dual A _) f) =
-        (support (ρ.matrixCoefficient (f : Dual A V) v))⁻¹ := by
-      ext g
-      simp
-    have hc := hasCompactSupport_matrixCoefficient f.property v
-    rw [HasCompactSupport, tsupport_matrixCoefficient_eq_support f.property] at hc
-    rw [HasCompactSupport, tsupport_matrixCoefficient_eq_support hb, he]
-    exact hc.inv_of_isOpen_stabilizer (isOpen_stabilizer_support_matrixCoefficient f.property v)
+    exact QuotientGroup.isCompact_closure_image_mk_bot_iff.1 <|
+      (isCompact_closure_image_mk_support_smoothDual_iff ⊥ f v).2 <|
+        QuotientGroup.isCompact_closure_image_mk_bot_iff.2 <|
+          hasCompactSupport_matrixCoefficient f.property v
 
 end ModCenter
 
@@ -312,6 +341,16 @@ section Average
 variable {A G V : Type*} [CommRing A] [Group G] [TopologicalSpace G]
   [SeparatelyContinuousMul G] [AddCommGroup V] [Module A V] {ρ : Representation A G V} [IsSmooth ρ]
 
+/-- For a compact open subgroup `K` of invertible pro-order, the average `e_K (ρ(g) v)` is nonzero
+exactly when the class of `ρ(g) v` in the coinvariants `V_K` is. -/
+theorem support_smoothAverage_eq_support_coinvariantsMk (K : OpenSubgroup G) [CompactSpace K]
+    (hK : TauCeti.HasUnitProOrder A K) (v : V) :
+    (support fun g ↦ smoothAverage (ρ.comp (K : Subgroup G).subtype) hK (ρ g v)) =
+      support fun g ↦ Coinvariants.mk (ρ.comp (K : Subgroup G).subtype) (ρ g v) := by
+  ext g
+  rw [mem_support, mem_support, ne_eq, ne_eq, Coinvariants.mk_eq_zero, ← LinearMap.mem_ker,
+    ker_smoothAverage]
+
 /-- Suppose that some compact open subgroup of `G` has invertible pro-order in `A`. If, for every
 such subgroup `K`, all the functions `g ↦ e_K (ρ(g) v)` of a smooth representation are compactly
 supported, then the representation is compact. -/
@@ -340,45 +379,23 @@ variable {k G V W : Type*} [Field k] [Group G] [TopologicalSpace G]
 
 namespace HasCompactMatrixCoefficients
 
-/-- **The orbit of a vector of a compact representation is finite in the coinvariants of an open
-subgroup.** For every open subgroup `K`, the vectors `ρ(g) v`, `g ∈ G`, have only finitely many
-classes in `V_K`. -/
-theorem finite_range_coinvariantsMk [HasCompactMatrixCoefficients ρ] (K : OpenSubgroup G) (v : V) :
-    (range fun g ↦ Coinvariants.mk (ρ.comp K.toSubgroup.subtype) (ρ g v)).Finite := by
-  set φ := fun g ↦ Coinvariants.mk (ρ.comp K.toSubgroup.subtype) (ρ g v)
-  have hφ : IsLocallyConstant φ := (ρ.isLocallyConstant_orbit v).comp _
-  -- A linear form `l` on `V_K` gives a compactly supported coefficient `l ∘ φ`, so `l` is nonzero
-  -- at only finitely many values of `φ`.
-  have : Finite ↥(range φ \ {0}) := by
-    refine Dual.finite_of_forall_finite_setOf_apply_ne_zero (k := k) (w := Subtype.val)
-      (fun x ↦ x.property.2) fun l ↦ ?_
-    have hc := hasCompactSupport_matrixCoefficient
-      (ρ.comp_coinvariantsMk_mem_smoothVectors_dual K l) v
-    refine ((hφ.finite_image_of_isCompact hc.isCompact).preimage
-      Subtype.val_injective.injOn).subset ?_
-    rintro ⟨_, ⟨g, rfl⟩, _⟩ hg
-    refine mem_image_of_mem φ (subset_tsupport _ ?_)
-    rwa [mem_support, matrixCoefficient_apply, LinearMap.comp_apply]
-  exact (toFinite (range φ \ {0})).of_sdiff (finite_singleton 0)
-
 /-- For a compact representation and every open subgroup `K`, the class of `ρ(g) v` in the
 coinvariants `V_K` is a compactly supported function of `g`. -/
 theorem hasCompactSupport_coinvariantsMk [HasCompactMatrixCoefficients ρ] (K : OpenSubgroup G)
     (v : V) :
-    HasCompactSupport fun g ↦ Coinvariants.mk (ρ.comp K.toSubgroup.subtype) (ρ g v) := by
-  set φ := fun g ↦ Coinvariants.mk (ρ.comp K.toSubgroup.subtype) (ρ g v)
-  have : Finite ↥(range φ \ {0}) := (finite_range_coinvariantsMk K v).sdiff
-  -- For each of the finitely many nonzero values of `φ` choose a linear form `l` that is nonzero
-  -- at it. Then `φ` vanishes where the matrix coefficients `l ∘ φ` for all these `l` vanish.
-  choose l hl using fun x : ↥(range φ \ {0}) ↦ Projective.exists_dual_ne_zero k x.property.2
-  have hc (x) := hasCompactSupport_matrixCoefficient
-    (ρ.comp_coinvariantsMk_mem_smoothVectors_dual K (l x)) v
-  refine .intro' (isCompact_iUnion fun x ↦ (hc x).isCompact)
-    (isClosed_iUnion_of_finite fun x ↦ isClosed_tsupport _) fun g hg ↦ ?_
-  by_contra h0
-  refine hg (mem_iUnion.2 ⟨⟨φ g, mem_range_self g, h0⟩, subset_tsupport _ ?_⟩)
-  rw [mem_support, matrixCoefficient_apply, LinearMap.comp_apply]
-  exact hl ⟨φ g, mem_range_self g, h0⟩
+    HasCompactSupport fun g ↦ Coinvariants.mk (ρ.comp K.toSubgroup.subtype) (ρ g v) :=
+  K.hasCompactSupport_of_forall_dual (k := k)
+    (fun _ hu g ↦ ρ.coinvariantsMk_mul_apply_of_mem hu g v) fun l ↦ by
+      simpa only [funext (ρ.matrixCoefficient_apply _ v), LinearMap.comp_apply] using
+        hasCompactSupport_matrixCoefficient (ρ.comp_coinvariantsMk_mem_smoothVectors_dual K l) v
+
+/-- **The orbit of a vector of a compact representation is finite in the coinvariants of an open
+subgroup.** For every open subgroup `K`, the vectors `ρ(g) v`, `g ∈ G`, have only finitely many
+classes in `V_K`. -/
+theorem finite_range_coinvariantsMk [HasCompactMatrixCoefficients ρ] (K : OpenSubgroup G) (v : V) :
+    (range fun g ↦ Coinvariants.mk (ρ.comp K.toSubgroup.subtype) (ρ g v)).Finite :=
+  LocallyConstant.finite_range_of_hasCompactSupport
+    (f := ⟨_, (ρ.isLocallyConstant_orbit v).comp _⟩) (hasCompactSupport_coinvariantsMk K v)
 
 /-- **The averaged orbit of a vector of a compact representation is finite.** For a compact open
 subgroup `K` of invertible pro-order, there are only finitely many vectors `e_K (ρ(g) v)`,
@@ -406,10 +423,8 @@ function `g ↦ e_K (ρ(g) v)` is compactly supported. -/
 theorem hasCompactSupport_smoothAverage [HasCompactMatrixCoefficients ρ] (K : OpenSubgroup G)
     [CompactSpace K] (hK : TauCeti.HasUnitProOrder k K) (v : V) :
     HasCompactSupport fun g ↦ smoothAverage (ρ.comp (K : Subgroup G).subtype) hK (ρ g v) := by
-  simp_rw [← coe_coinvariantsEquivInvariants_mk]
-  exact (hasCompactSupport_coinvariantsMk K v).comp_left
-    (g := fun x ↦ (coinvariantsEquivInvariants (ρ.comp (K : Subgroup G).subtype) hK x : V))
-    (by simp)
+  rw [HasCompactSupport, tsupport, support_smoothAverage_eq_support_coinvariantsMk]
+  exact hasCompactSupport_coinvariantsMk K v
 
 /-- **The vectors of a finitely generated compact representation fixed by `K` form a
 finite-dimensional space**, for a compact open subgroup `K` of invertible pro-order. -/

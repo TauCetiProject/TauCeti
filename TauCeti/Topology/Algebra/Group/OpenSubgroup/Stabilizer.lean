@@ -25,6 +25,8 @@ the inversion is continuous (`IsCompact.isOpen_stabilizer`).
 
 ## Main results
 
+* `OpenSubgroup.isOpen_stabilizer_support_of_forall_mul_eq`: the support of a function that is
+  invariant under left multiplication by an open subgroup has open stabilizer.
 * `IsClopen.of_isOpen_stabilizer`: a set with open stabilizer is clopen.
 * `IsCompact.inv_of_isOpen_stabilizer`: the inverse of a compact set with open stabilizer is
   compact.
@@ -42,10 +44,21 @@ All results have additive versions.
 
 public section
 
-open Set
+open Function Set
 open scoped Pointwise
 
 variable {G : Type*} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G] {S : Set G}
+
+/-- If a function on `G` is invariant under left multiplication by an open subgroup, then the left
+translation stabilizer of its support is open. -/
+@[to_additive /-- If a function on `G` is invariant under left addition by an open additive
+subgroup, then the left translation stabilizer of its support is open. -/]
+theorem OpenSubgroup.isOpen_stabilizer_support_of_forall_mul_eq (K : OpenSubgroup G) {M : Type*}
+    [Zero M] {f : G → M} (hf : ∀ u ∈ K, ∀ g, f (u * g) = f g) :
+    IsOpen (MulAction.stabilizer G (support f) : Set G) := by
+  refine Subgroup.isOpen_mono (H₁ := K.toSubgroup) (fun u hu ↦ ?_) K.isOpen
+  exact MulAction.mem_stabilizer_set.2 fun g ↦ by
+    rw [mem_support, mem_support, smul_eq_mul, hf u hu]
 
 /-- A set whose left translation stabilizer is open is clopen. -/
 @[to_additive IsClopen.of_isOpen_addStabilizer /-- A set whose left translation stabilizer is open

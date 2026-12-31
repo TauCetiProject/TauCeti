@@ -51,6 +51,8 @@ restriction of `ρ` by a theorem.
   `N` is the same for `ρ` and for the restriction of `ρ` to `P`.
 * `Representation.map_coinvariantsKer_comp_subtype`: the operator of `g` carries the coinvariant
   kernel of a subgroup `N` onto that of `g N g⁻¹`.
+* `Representation.coinvariantsMk_mul_apply_of_mem`: the class of `ρ(g) v` in the coinvariants of a
+  subgroup `K` does not change when `g` is multiplied on the left by an element of `K`.
 * `Representation.eventually_apply_mem_coinvariantsKer`: elements that contract `N` into `K` carry
   each vector of the coinvariant kernel of `N` into that of `K`.
 
@@ -230,6 +232,14 @@ theorem map_coinvariantsKer_comp_subtype {k G V : Type*} [CommRing k] [Group G] 
     Subgroup.pointwise_smul_def]
   -- `MulDistribMulAction.toMonoidEnd` sends an automorphism to its underlying homomorphism.
   rfl
+
+/-- For a subgroup `K` and a vector `v`, the function `g ↦ [ρ(g) v]` with values in the coinvariants
+of `K` is invariant under left multiplication by `K`. -/
+theorem coinvariantsMk_mul_apply_of_mem {k G V : Type*} [CommRing k] [Group G] [AddCommGroup V]
+    [Module k V] (ρ : Representation k G V) {K : Subgroup G} {u : G} (hu : u ∈ K) (g : G) (v : V) :
+    Coinvariants.mk (ρ.comp K.subtype) (ρ (u * g) v) =
+      Coinvariants.mk (ρ.comp K.subtype) (ρ g v) := by
+  simpa using Coinvariants.mk_self_apply (ρ.comp K.subtype) ⟨u, hu⟩ (ρ g v)
 
 /-- **Contraction eventually carries `V(N)` into `V(K)`.** Let `N` and `K` be subgroups of `G`, and
 let `g x` be a family of elements of `G` such that, along a filter, conjugation by `g x` eventually
