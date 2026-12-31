@@ -44,6 +44,9 @@ The case `p = 2` gives lower semicontinuity of `b ↦ τ(b⋆b)`.
 * `TauCeti.lowerSemicontinuous_star_mul_self`: `x ↦ τ(x⋆x)` is lower semicontinuous.
 * `TauCeti.IsTrace.isSemifinite_of_lt_top`, `TauCeti.isDenselyDefined_of_lt_top`: traces finite
   on `B₊` are semifinite and densely defined.
+* `TauCeti.IsDenselyDefined.mono`, `TauCeti.IsDenselyDefined.of_add_left`,
+  `TauCeti.IsDenselyDefined.of_add_right`, `TauCeti.IsDenselyDefined.const_mul`: density passes to
+  maps with a larger finite part, to the summands of a densely defined sum and to finite multiples.
 
 ## References
 
@@ -80,6 +83,33 @@ omit [StarOrderedRing B] in
 /-- Unfolds `IsDenselyDefined`. -/
 theorem isDenselyDefined_iff : IsDenselyDefined τ ↔ {x : B | 0 ≤ x} ⊆ closure (finitePart τ) :=
   Iff.rfl
+
+omit [StarOrderedRing B] in
+/-- A map whose finite part contains that of a densely defined map is densely defined. -/
+theorem IsDenselyDefined.mono {σ : B → ℝ≥0∞} (hτ : IsDenselyDefined τ)
+    (h : finitePart τ ⊆ finitePart σ) : IsDenselyDefined σ :=
+  hτ.trans (closure_mono h)
+
+omit [StarOrderedRing B] in
+/-- If `τ + σ` is densely defined, then so is `τ`. -/
+theorem IsDenselyDefined.of_add_left {σ : B → ℝ≥0∞} (hd : IsDenselyDefined (τ + σ)) :
+    IsDenselyDefined τ :=
+  hd.mono fun _ hx ↦ mem_finitePart.2
+    ⟨(mem_finitePart.1 hx).1, (ENNReal.add_lt_top.1 (mem_finitePart.1 hx).2).1⟩
+
+omit [StarOrderedRing B] in
+/-- If `τ + σ` is densely defined, then so is `σ`. -/
+theorem IsDenselyDefined.of_add_right {σ : B → ℝ≥0∞} (hd : IsDenselyDefined (τ + σ)) :
+    IsDenselyDefined σ :=
+  hd.mono fun _ hx ↦ mem_finitePart.2
+    ⟨(mem_finitePart.1 hx).1, (ENNReal.add_lt_top.1 (mem_finitePart.1 hx).2).2⟩
+
+omit [StarOrderedRing B] in
+/-- A multiple `c τ` of a densely defined map by `c ∈ [0, ∞)` is densely defined. -/
+theorem IsDenselyDefined.const_mul (hd : IsDenselyDefined τ) (c : ℝ≥0) :
+    IsDenselyDefined fun x ↦ (c : ℝ≥0∞) * τ x :=
+  hd.mono fun _ hx ↦ mem_finitePart.2
+    ⟨(mem_finitePart.1 hx).1, ENNReal.mul_lt_top ENNReal.coe_lt_top (mem_finitePart.1 hx).2⟩
 
 omit [StarOrderedRing B] in
 /-- A trace finite on `B₊` is densely defined. -/
