@@ -33,61 +33,7 @@ namespace TauCeti.InfiniteTypeAHeckeAlgebra
 open TypeAHeckeAlgebra (toInfinite groupAlgebraEquiv atomicTrace)
 open scoped ComplexOrder
 
-/-- The uniform signed atomic trace for the discrete parameter indexed by `d`, over any
-field in which the alphabet size is invertible. -/
-theorem ocneanuTrace_toInfinite_eq_atomicTrace_of_sq_eq_one
-    {K : Type*} [Field K] {q : Kˣ} {z : K} (hQ : (q : K) ^ 2 = 1)
-    {d : ℤ} (hd : (d : K) ≠ 0) (hz : (q : K) * z = (d : K)⁻¹)
-    {n : ℕ} (x : TypeAHeckeAlgebra K q n) :
-    ocneanuTrace K q z (toInfinite K q n x) =
-      atomicTrace (fun _ : Fin d.natAbs ↦ 0 < d) q (fun _ ↦ (d.natAbs : K)⁻¹) n x := by
-  have hd₀ : d ≠ 0 := fun h ↦ hd (by rw [h, Int.cast_zero])
-  symm
-  apply TypeAHeckeAlgebra.atomicTrace_eq_ocneanuTrace
-  · have h : (d.natAbs : K) ≠ 0 := by
-      rcases hd₀.lt_or_gt with h | h
-      · simpa [abs_of_neg h] using hd
-      · simpa [abs_of_pos h] using hd
-    simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
-      mul_inv_cancel₀ h]
-  · intro b
-    rw [hQ, hz]
-    rcases hd₀.lt_or_gt with h | h
-    · simp [h.not_gt, abs_of_neg h]
-    · simp [h, abs_of_pos h]
-
 variable {q : ℂˣ} [Fact (IsSelfAdjoint (q : ℂ))]
-
-/-- At either symmetric group specialization, the possible values on `q Tᵢ` are zero
-and the reciprocals of the nonzero integers. -/
-theorem ocneanuTrace_nonneg_iff_of_sq_eq_one (hQ : (q : ℂ) ^ 2 = 1) (z : ℂ) :
-    (∀ x : InfiniteTypeAHeckeAlgebra ℂ q, 0 ≤ ocneanuTrace ℂ q z (star x * x)) ↔
-      z = 0 ∨ ∃ d : ℤ, d ≠ 0 ∧ (q : ℂ) * z = (d : ℂ)⁻¹ := by
-  rw [ocneanuTrace_nonneg_iff_of_isSelfAdjoint, hQ, Complex.one_re]
-  have hp : (z + (↑q⁻¹ : ℂ)) / ((q : ℂ) + ↑q⁻¹) = ((q : ℂ) * z + 1) / 2 := by
-    rw [← mul_div_mul_left _ _ q.ne_zero, mul_add, mul_add, q.mul_inv, ← sq, hQ, one_add_one_eq_two]
-  rw [hp]
-  simp only [mem_positiveMarkovSet, min_self, max_self, Set.Icc_self, Set.mem_singleton_iff,
-    wenzlParam_one]
-  constructor
-  · rintro ⟨η, rfl | ⟨d, hd, rfl⟩, h⟩
-    · left
-      apply (mul_eq_zero_iff_right q.ne_zero).mp
-      push_cast at h
-      linear_combination 2 * h
-    · refine Or.inr ⟨d, hd, ?_⟩
-      have hd' : (d : ℂ) ≠ 0 := by exact_mod_cast hd
-      push_cast at h
-      field_simp at h ⊢
-      linear_combination h
-  · rintro (rfl | ⟨d, hd, hz⟩)
-    · exact ⟨_, Or.inl rfl, by simp [one_add_one_eq_two]⟩
-    · refine ⟨_, Or.inr ⟨d, hd, rfl⟩, ?_⟩
-      have hd' : (d : ℂ) ≠ 0 := by exact_mod_cast hd
-      rw [hz]
-      push_cast
-      field_simp
-      ring
 
 /-- **Exhaustion at `q² = 1`.** A Markov trace is positive exactly when its restrictions
 are the regular character or the product trace of a fixed uniform finite alphabet,
@@ -112,7 +58,7 @@ theorem ocneanuTrace_nonneg_iff_regular_or_atomicTrace (hq : q = q⁻¹) (z : �
       left
       have ht := h 2 (TypeAHeckeAlgebra.T q 0)
       rw [← ocneanuTrace_zero_toInfinite_eq_coeff_groupAlgebraEquiv hq] at ht
-      simpa using ht
+      simpa only [TypeAHeckeAlgebra.toInfinite_T, ocneanuTrace_T] using ht
     · exact map_star_mul_self_nonneg_of_eq_atomicTrace (fun _ : Fin d.natAbs ↦ 0 < d)
         (p := fun _ ↦ (d.natAbs : ℂ)⁻¹) (fun _ ↦ by positivity) (fun n x ↦ (h n x).symm)
 
