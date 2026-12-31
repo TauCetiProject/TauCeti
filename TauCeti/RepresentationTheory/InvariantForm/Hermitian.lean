@@ -321,12 +321,16 @@ theorem IsInvariantSesqForm.nondegenerate {k V : Type*} [Field k] [StarRing k] [
     have h := LinearMap.congr_fun (LinearMap.mem_ker.1 hy) (ρ g⁻¹ x)
     rw [LinearMap.flip_apply] at h ⊢
     rw [← hH.apply g⁻¹, inv_self_apply, h]; simp⟩
-  have hL : L = ⊥ := (eq_bot_or_eq_top L).resolve_right fun h ↦ hH0 <| LinearMap.ext fun x ↦
-    LinearMap.mem_ker.1 (h ▸ Submodule.mem_top : x ∈ L.toSubmodule)
-  have hM : M = ⊥ := (eq_bot_or_eq_top M).resolve_right fun h ↦ hH0 <| LinearMap.ext₂ fun x y ↦
-    LinearMap.congr_fun (LinearMap.mem_ker.1 (h ▸ Submodule.mem_top : y ∈ M.toSubmodule)) x
-  exact ⟨LinearMap.separatingLeft_iff_ker_eq_bot.2 (congrArg (·.toSubmodule) hL),
-    LinearMap.separatingRight_iff_flip_ker_eq_bot.2 (congrArg (·.toSubmodule) hM)⟩
+  have hL : L = ⊥ := (eq_bot_or_eq_top L).resolve_right fun h ↦ hH0 <| LinearMap.ker_eq_top.1 <|
+    (congrArg (·.toSubmodule) h).trans Subrepresentation.toSubmodule_top
+  have hM : M = ⊥ := (eq_bot_or_eq_top M).resolve_right fun h ↦ by
+    have h0 : H.flip = 0 := LinearMap.ker_eq_top.1 <|
+      (congrArg (·.toSubmodule) h).trans Subrepresentation.toSubmodule_top
+    exact hH0 (LinearMap.ext₂ fun x y ↦ by simpa using LinearMap.congr_fun₂ h0 y x)
+  exact ⟨LinearMap.separatingLeft_iff_ker_eq_bot.2 <|
+      (congrArg (·.toSubmodule) hL).trans Subrepresentation.toSubmodule_bot,
+    LinearMap.separatingRight_iff_flip_ker_eq_bot.2 <|
+      (congrArg (·.toSubmodule) hM).trans Subrepresentation.toSubmodule_bot⟩
 
 /-- **A conjugate-symmetric group-algebra element is self-adjoint for an invariant sesquilinear
 form.** If `H` is invariant under `ρ` and `a(g⁻¹) = conj (a(g))` for every `g`, then

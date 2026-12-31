@@ -22,7 +22,7 @@ Let `B` be a `G(𝔸_{K,f})`-invariant sesquilinear form on `τ`, for instance t
 the finite part of a cuspidal automorphic representation, and let `u` be the image of the pure
 tensor of the reference vectors. Suppose that `B u u ≠ 0`, as for a definite form. This file defines
 the *local pairing* `⟨·, ·⟩_v` on `τ_v`, the invariant form with the value `1` on the reference
-vector, and proves that `B` is the product of the local pairings on pure tensors:
+vector, and proves that `B` is `B u u` times the product of the local pairings on pure tensors:
 
 `B (⨂ₜ x_v) (⨂ₜ y_v) = B u u * ∏ᶠ v, ⟨x_v, y_v⟩_v`.
 
@@ -46,8 +46,8 @@ The space of `τ_v` is by construction a subspace of `τ`, spanned by the transl
   local pairing times its value at the reference vector.
 * `TauCeti.AdelicPoints.exists_pos_eq_smul_localPairing`: the scalar is positive for positive
   definite forms.
-* `TauCeti.AdelicPoints.apply_tensorEquiv_tprod_tprod`: `B` is the product of the local pairings on
-  pure tensors.
+* `TauCeti.AdelicPoints.apply_tensorEquiv_tprod_tprod`: `B` is `B u u` times the product of the
+  local pairings on pure tensors.
 
 ## References
 

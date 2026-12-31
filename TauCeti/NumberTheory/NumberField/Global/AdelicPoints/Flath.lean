@@ -370,8 +370,7 @@ variable (R K H k) in
 omit [DecidableEq (HeightOneSpectrum R)] in
 private theorem hasUnitProOrder_level_model (v : HeightOneSpectrum R) :
     HasUnitProOrder k ((model R K H).level v) :=
-  have := isCompact_iff_compactSpace.1 (isCompact_level_model R K H v)
-  hasUnitProOrder_of_algebra ℚ
+  (isCompact_level_model R K H v).hasUnitProOrder_of_algebra ℚ
 
 /-- **The local factors are irreducible**, for an irreducible admissible representation of
 `G(𝔸_{K,f})` over a field of characteristic zero, if the `𝒪_v` are compact. -/

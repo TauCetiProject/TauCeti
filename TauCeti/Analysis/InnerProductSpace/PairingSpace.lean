@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import TauCeti.Analysis.InnerProductSpace.SesquilinearForm
 import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
+import TauCeti.LinearAlgebra.SesquilinearForm.Basic
 
 /-!
 # The inner product space of a positive definite sesquilinear form
@@ -104,7 +105,7 @@ is positive definite. -/
 theorem IsPosDef.comp_compl₂ {X : Type*} [AddCommMonoid X] [Module 𝕜 X]
     (P : W →ₗ⋆[𝕜] W →ₗ[𝕜] 𝕜) [hP : P.IsPosDef] {f : X →ₗ[𝕜] W} (hf : Function.Injective f) :
     ((P.comp f).compl₂ f).IsPosDef where
-  isSymm := ⟨fun x y ↦ by simpa using hP.isSymm.eq (f x) (f y)⟩
+  isSymm := hP.isSymm.comp_compl₂ f
   re_apply_self_pos x hx := by
     simpa using hP.re_apply_self_pos (f x) ((map_ne_zero_iff f hf).2 hx)
 
