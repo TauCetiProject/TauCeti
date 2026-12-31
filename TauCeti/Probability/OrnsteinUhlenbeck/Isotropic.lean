@@ -39,6 +39,8 @@ formula vanish.
 
 * `TauCeti.Probability.integral_mul_laplacian_sub_fderiv_multivariateGaussian`: the Green formula,
   for functions of polynomial growth.
+* `TauCeti.Probability.integral_mul_inner_multivariateGaussian`: integration by parts along a
+  vector.
 * `TauCeti.Probability.integral_mul_laplacian_sub_fderiv_multivariateGaussian_of_hasCompactSupport`:
   the Green formula for compactly supported `f` and an arbitrary `C¹` function `g`.
 * `Differentiable.variance_le_neg_integral_mul_laplacian_sub_fderiv_multivariateGaussian`: the
@@ -95,6 +97,20 @@ theorem integral_mul_laplacian_sub_fderiv_multivariateGaussian (hv : 0 ≤ v)
   · ext x
     simp_rw [gradient_comp_smul, conj_trivial, real_inner_smul_left, real_inner_smul_right]
     rw [← mul_assoc, Real.mul_self_sqrt hv]
+
+/-- **Integration by parts against `N(0, v I)`**, `v ≥ 0`, along a vector `w`: for `f`
+differentiable with derivative of polynomial growth, `∫ f(x) ⟪w, x⟫ = v ∫ Df(x) w`. -/
+theorem integral_mul_inner_multivariateGaussian (hv : 0 ≤ v) {f : EuclideanSpace ℝ ι → ℝ}
+    (hf : Differentiable ℝ f) {C : ℝ} {m : ℕ} (hC : ∀ x, ‖fderiv ℝ f x‖ ≤ C * (1 + ‖x‖) ^ m)
+    (w : EuclideanSpace ℝ ι) :
+    ∫ x, f x * ⟪w, x⟫ ∂multivariateGaussian 0 (v • (1 : Matrix ι ι ℝ)) =
+      v * ∫ x, fderiv ℝ f x w ∂multivariateGaussian 0 (v • (1 : Matrix ι ι ℝ)) := by
+  -- This is the Green formula with the linear function `y ↦ ⟪w, y⟫`.
+  have hΔ : Δ (fun y ↦ ⟪w, y⟫) = 0 := (innerSL ℝ w).laplacian
+  have hD : fderiv ℝ (fun y ↦ ⟪w, y⟫) = fun _ ↦ innerSL ℝ w := funext fun _ ↦ (innerSL ℝ w).fderiv
+  have h := integral_mul_laplacian_sub_fderiv_multivariateGaussian hv hf hC (f := fun y ↦ ⟪w, y⟫)
+    (by simp [hD]) (C₂ := 0) (m₂ := 0) fun x ↦ by simp [← norm_iteratedFDeriv_fderiv, hD]
+  simpa [hΔ, hD, gradient_inner_const_left, inner_gradient_left, integral_neg] using h
 
 /-- **The Green formula of `N(0, v I)`**, `v ≥ 0`, for a compactly supported function `f` of class
 `C²` and an arbitrary function `g` of class `C¹`: `∫ g (v Δ f - Df(x) x) = -v ∫ ⟪∇ g, ∇ f⟫`. -/

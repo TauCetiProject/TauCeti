@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import TauCeti.Analysis.PDE.Kinetic.Langevin.Basic
+import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.Gradient.Prod
 import TauCeti.MeasureTheory.Function.Lp.AverageProduct
@@ -129,14 +130,35 @@ theorem integral_mul_langevinSym (α : ℝ) (hβ : 0 ≤ β) (Φ : X → ℝ) (h
   ring
 
 /-- **The symmetric part of the Langevin generator is symmetric** in `L²(μ_{Φ,β})`:
-`∫ g · S f dμ_{Φ,β} = ∫ f · S g dμ_{Φ,β}` for `f` and `g` of class `C²` with compact support. -/
+`∫ g · S f dμ_{Φ,β} = ∫ f · S g dμ_{Φ,β}` for `f` and `g` of class `C²`, if `f` has compact support.
+No condition is imposed on `g` at infinity. -/
 theorem integral_mul_langevinSym_comm (α : ℝ) (hβ : 0 ≤ β) (Φ : X → ℝ) (hg : ContDiff ℝ 2 g)
-    (hgc : HasCompactSupport g) (hf : ContDiff ℝ 2 f) (hfc : HasCompactSupport f) :
+    (hf : ContDiff ℝ 2 f) (hfc : HasCompactSupport f) :
     ∫ z, g z * langevinSym α β f z ∂langevinMeasure Φ β =
       ∫ z, f z * langevinSym α β g z ∂langevinMeasure Φ β := by
-  rw [integral_mul_langevinSym α hβ Φ (hg.of_le (by norm_num)) hf hfc,
-    integral_mul_langevinSym α hβ Φ (hf.of_le (by norm_num)) hg hgc]
-  simp_rw [real_inner_comm]
+  -- Phase space has finite dimension if `f` is not zero.
+  obtain rfl | hfin := hfc.eq_zero_or_finiteDimensional ℝ hf.continuous
+  · have h0 : langevinSym α β (0 : X × EuclideanSpace ℝ ι → ℝ) = 0 :=
+      langevinSym_comp_fst α β fun _ ↦ 0
+    simp [h0]
+  -- Replace `g` by a compactly supported function that agrees with it near the support of `f`.
+  obtain ⟨g', hg', hgc', heq⟩ := hfc.isCompact.exists_contDiff_eventuallyEq 2 (f := g)
+    fun _ _ ↦ hg.contDiffAt
+  have h : ∫ z, g' z * langevinSym α β f z ∂langevinMeasure Φ β =
+      ∫ z, f z * langevinSym α β g' z ∂langevinMeasure Φ β := by
+    rw [integral_mul_langevinSym α hβ Φ (hg'.of_le (by norm_num)) hf hfc,
+      integral_mul_langevinSym α hβ Φ (hf.of_le (by norm_num)) hg' hgc']
+    simp_rw [real_inner_comm]
+  convert h using 3 with z z
+  · by_cases hz : z ∈ tsupport f
+    · rw [(heq z hz).eq_of_nhds]
+    · have h0 : langevinSym α β f z = 0 := by
+        rw [langevinSym_congr α β (notMem_tsupport_iff_eventuallyEq.1 hz)]
+        exact congrFun (langevinSym_comp_fst α β fun _ ↦ 0) z
+      rw [h0, mul_zero, mul_zero]
+  · by_cases hz : z ∈ tsupport f
+    · rw [langevinSym_congr α β (heq z hz)]
+    · rw [image_eq_zero_of_notMem_tsupport hz, zero_mul, zero_mul]
 
 /-- The symmetric part of the Langevin generator has integral zero: `∫ S f dμ_{Φ,β} = 0` for `f`
 of class `C²` with compact support. So the invariant measure is infinitesimally invariant under

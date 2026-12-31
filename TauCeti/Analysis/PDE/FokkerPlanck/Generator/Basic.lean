@@ -56,6 +56,7 @@ the zero measure and both sides vanish.
 * `TauCeti.integral_mul_gibbsGenerator_of_hasCompactSupport_left`,
   `TauCeti.integral_mul_gibbsGenerator_of_hasCompactSupport_right`: the Dirichlet form
   `∫ w (L u) dμ = -∫ ⟪∇ w, ∇ u⟫ dμ`, for `w` or `u` of compact support.
+* `TauCeti.integral_fderiv_apply_gibbsMeasure`: integration by parts along a vector.
 * `TauCeti.integral_mul_gibbsGenerator_comm`: the symmetry `∫ w (L u) dμ = ∫ u (L w) dμ`.
 * `TauCeti.fderiv_gibbsGenerator_apply`: the commutation
   `∂ᵥ (L u) = L (∂ᵥ u) - ⟪D²V v, ∇ u⟫`.
@@ -281,6 +282,18 @@ theorem integral_mul_gibbsGenerator_of_hasCompactSupport_left (hV : ContDiff ℝ
     by_cases hx : x ∈ tsupport w
     · rw [(hu₁u x hx).gradient_eq]
     · simp [gradient_of_notMem_tsupport hx]
+
+/-- **Integration by parts against the Gibbs law** `μ` along a vector `w`: for `f` of class `C¹`
+with compact support, `∫ Df(x) w dμ(x) = ∫ f(x) ⟪∇ V(x), w⟫ dμ(x)`. -/
+theorem integral_fderiv_apply_gibbsMeasure (hV : ContDiff ℝ 1 V) {f : E → ℝ} (hf : ContDiff ℝ 1 f)
+    (hfc : HasCompactSupport f) (w : E) :
+    ∫ x, fderiv ℝ f x w ∂gibbsMeasure V = ∫ x, f x * ⟪∇ V x, w⟫_ℝ ∂gibbsMeasure V := by
+  -- This is the Dirichlet form with the linear function `y ↦ ⟪w, y⟫`.
+  have hΔ : Δ (fun y ↦ ⟪w, y⟫_ℝ) = 0 := (innerSL ℝ w).laplacian
+  have h := integral_mul_gibbsGenerator_of_hasCompactSupport_left hV hf hfc
+    (u := fun y ↦ ⟪w, y⟫_ℝ) (innerSL ℝ w).contDiff
+  simpa [gibbsGenerator_apply, hΔ, gradient_inner_const_left, inner_gradient_left, integral_neg]
+    using h.symm
 
 /-- The image of a test function under the generator has integral zero against the Gibbs law: the
 Gibbs law is infinitesimally invariant for `L`. -/

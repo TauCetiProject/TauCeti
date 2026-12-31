@@ -40,14 +40,16 @@ the dynamics is hypocoercive rather than coercive.
 
 ## Main results
 
+* `TauCeti.integrable_langevinMeasure_of_norm_le`: functions of polynomial growth in the velocity
+  are integrable against the invariant measure.
 * `TauCeti.integral_velocityAverage`: averaging over the velocity preserves the integral.
 * `Continuous.velocityAverage`, `HasCompactSupport.velocityAverage`: the velocity average of a
   continuous function with compact support is continuous with compact support.
 * `TauCeti.langevinSym_clm_apply`, `TauCeti.velocityAverage_clm_apply`: for `f (x, ω) = L x ω`
   linear in the velocity, `S f = -α f` and `f_S = 0`.
 * `TauCeti.langevinSym_eq_sum`: `S f` in terms of the derivatives of `f` on phase space.
-* `ContDiff.continuous_langevinSym`, `HasCompactSupport.langevinSym`: `S f` is continuous for `f` of
-  class `C²` and has compact support if `f` has.
+* `ContDiff.langevinSym`, `ContDiff.continuous_langevinSym`, `HasCompactSupport.langevinSym`: `S f`
+  is of class `Cⁿ` for `f` of class `C^{n+2}`, and has compact support if `f` has.
 
 ## References
 
@@ -96,6 +98,22 @@ theorem isProbabilityMeasure_langevinMeasure [MeasureSpace X] [NeZero (volume : 
   have := isProbabilityMeasure_gibbsMeasure hΦ
   rw [langevinMeasure_def]
   infer_instance
+
+/-- A function on phase space with polynomial growth in the velocity, uniformly in the position, is
+integrable against the invariant measure of the Langevin dynamics. -/
+theorem integrable_langevinMeasure_of_norm_le [MeasureSpace X] {F : Type*} [NormedAddCommGroup F]
+    {Φ : X → ℝ} {β : ℝ} {f : X × EuclideanSpace ℝ ι → F}
+    (hf : AEStronglyMeasurable f (langevinMeasure Φ β)) {C : ℝ} {m : ℕ}
+    (hC : ∀ᵐ z ∂langevinMeasure Φ β, ‖f z‖ ≤ C * (1 + ‖z.2‖) ^ m) :
+    Integrable f (langevinMeasure Φ β) := by
+  rw [langevinMeasure_def] at hf hC ⊢
+  have h : Integrable (fun v : EuclideanSpace ℝ ι ↦ (1 + ‖v‖) ^ m)
+      (multivariateGaussian 0 (β⁻¹ • (1 : Matrix ι ι ℝ))) := by
+    refine ((memLp_const (1 : ℝ)).add (IsGaussian.memLp_id (multivariateGaussian
+      (0 : EuclideanSpace ℝ ι) (β⁻¹ • (1 : Matrix ι ι ℝ))) m
+        (by simp)).norm).integrable_norm_pow'.congr (.of_forall fun v ↦ ?_)
+    simp [abs_of_nonneg (add_nonneg zero_le_one (norm_nonneg v))]
+  exact ((h.const_mul C).comp_snd (gibbsMeasure Φ)).mono' hf hC
 
 /-- The velocity average `f_S(x) = ∫ f(x, v) dN(0, β⁻¹ I)(v)` of a function on phase space. -/
 noncomputable def velocityAverage (β : ℝ) (f : X × EuclideanSpace ℝ ι → ℝ) (x : X) : ℝ :=
@@ -239,14 +257,23 @@ theorem langevinSym_eq_sum [DecidableEq ι] (α β : ℝ) {f : X × EuclideanSpa
   rw [langevinSym_def, hf.laplacian_comp_prodMk_eq_sum (EuclideanSpace.basisFun ι ℝ), hD]
   simp
 
+/-- `S f` is of class `Cⁿ` for `f` of class `C^{n+2}`. -/
+theorem _root_.ContDiff.langevinSym {n : WithTop ℕ∞} (α β : ℝ) {f : X × EuclideanSpace ℝ ι → ℝ}
+    (hf : ContDiff ℝ (n + 2) f) : ContDiff ℝ n (langevinSym α β f) := by
+  classical
+  have h₁ : ContDiff ℝ (n + 1) (fderiv ℝ f) :=
+    hf.fderiv_right (by rw [add_assoc, one_add_one_eq_two])
+  have : ContDiff ℝ n (fderiv ℝ f) := h₁.of_le le_self_add
+  have : ContDiff ℝ n (fderiv ℝ (fderiv ℝ f)) := h₁.fderiv_right le_rfl
+  have h : TauCeti.langevinSym α β f = fun z ↦ _ :=
+    funext fun z ↦ langevinSym_eq_sum α β (hf.of_le le_add_self).contDiffAt
+  rw [h]
+  fun_prop
+
 /-- `S f` is continuous for `f` of class `C²`. -/
 theorem _root_.ContDiff.continuous_langevinSym (α β : ℝ) {f : X × EuclideanSpace ℝ ι → ℝ}
-    (hf : ContDiff ℝ 2 f) : Continuous (langevinSym α β f) := by
-  classical
-  have := hf.continuous_fderiv two_ne_zero
-  have := (hf.fderiv_right (m := 1) (by norm_num)).continuous_fderiv one_ne_zero
-  refine .congr ?_ fun z ↦ (langevinSym_eq_sum α β hf.contDiffAt).symm
-  fun_prop
+    (hf : ContDiff ℝ 2 f) : Continuous (langevinSym α β f) :=
+  (ContDiff.langevinSym (n := 0) α β (by simpa using hf)).continuous
 
 end Normed
 

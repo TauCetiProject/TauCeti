@@ -11,6 +11,8 @@ import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.Matrix.Sqrt
 import TauCeti.Probability.Distributions.Gaussian.ChiSquared
+import TauCeti.Probability.Distributions.Gaussian.Isotropic
+import TauCeti.Probability.Distributions.Gaussian.MixedMoments
 import TauCeti.Probability.Distributions.Gaussian.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.QuadraticForm.Law
 import TauCeti.Probability.Moments.Covariance.Basic
@@ -34,7 +36,11 @@ standard normal variables and `λⱼ` the eigenvalues of `√S Θ √S`, so the 
 * `TauCeti.Probability.integral_inner_toEuclideanLin_sub_multivariateGaussian`: the mean
   `tr(Θ S)`;
 * `TauCeti.Probability.variance_inner_toEuclideanLin_sub_multivariateGaussian`: the variance
-  `2 tr((Θ S)²)`.
+  `2 tr((Θ S)²)`;
+* `TauCeti.Probability.integral_clm_apply_self_multivariateGaussian`,
+  `TauCeti.Probability.integral_sq_clm_apply_multivariateGaussian`: under `N(0, v I)`, the mean of
+  a continuous bilinear form on the diagonal and the second moment of a continuous linear
+  functional.
 
 ## References
 
@@ -91,5 +97,31 @@ theorem variance_inner_toEuclideanLin_sub_multivariateGaussian (m : EuclideanSpa
     variance_id_map (Measurable.aemeasurable (by fun_prop)),
     variance_inner_toEuclideanLin_stdGaussian hB, pow_two, pow_two,
     hS.trace_sqrt_mul_mul_sqrt_mul_self Θ, Matrix.mul_assoc]
+
+/-- Under `N(0, v I)`, `v ≥ 0`, the quadratic form `T x x` of a continuous bilinear form `T` has
+mean `v ∑ᵢ T eᵢ eᵢ`. -/
+theorem integral_clm_apply_self_multivariateGaussian {v : ℝ} (hv : 0 ≤ v)
+    (T : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι →L[ℝ] ℝ) :
+    ∫ x, T x x ∂multivariateGaussian 0 (v • (1 : Matrix ι ι ℝ)) =
+      v * ∑ i, T (EuclideanSpace.single i 1) (EuclideanSpace.single i 1) := by
+  let Θ : Matrix ι ι ℝ :=
+    .of fun i j ↦ T (EuclideanSpace.single j 1) (EuclideanSpace.single i 1)
+  have hΘ (x : EuclideanSpace ℝ ι) : T x x = ⟪x - 0, Θ.toEuclideanLin (x - 0)⟫ := by
+    conv_lhs => rw [← (EuclideanSpace.basisFun ι ℝ).sum_repr x]
+    simp [Θ, PiLp.inner_apply, Matrix.mulVec, dotProduct, Finset.mul_sum, mul_comm]
+  rw [integral_congr_ae (.of_forall hΘ), integral_inner_toEuclideanLin_sub_multivariateGaussian 0
+    (Matrix.PosSemidef.one.smul hv), Matrix.mul_smul, Matrix.mul_one, Matrix.trace_smul,
+    smul_eq_mul]
+  rfl
+
+/-- Under `N(0, v I)`, `v ≥ 0`, a continuous linear functional `L` has second moment `v ‖L‖²`. -/
+theorem integral_sq_clm_apply_multivariateGaussian {v : ℝ} (hv : 0 ≤ v)
+    (L : EuclideanSpace ℝ ι →L[ℝ] ℝ) :
+    ∫ x, L x ^ 2 ∂multivariateGaussian 0 (v • (1 : Matrix ι ι ℝ)) = v * ‖L‖ ^ 2 := by
+  obtain ⟨w, rfl⟩ := (InnerProductSpace.toDual ℝ (EuclideanSpace ℝ ι)).surjective L
+  rw [integral_multivariateGaussian_smul_one hv]
+  simp only [zero_add, InnerProductSpace.toDual_apply_apply, real_inner_smul_right, mul_pow,
+    Real.sq_sqrt hv, integral_const_mul, LinearIsometryEquiv.norm_map,
+    integral_sq_inner_stdGaussian]
 
 end TauCeti.Probability
