@@ -18,8 +18,6 @@ shows:
 * **Smooth functions separate points**: for `x ≠ y` in `M` there is a smooth complex-valued
   function `f` with `f x ≠ f y` (`TauCeti.exists_contMDiffMap_apply_ne`), by a smooth bump
   function at `x`.
-* **Smooth functions are uniformly dense on a compact subset** `K` of `M`: their restrictions
-  approximate every continuous `b : K → ℂ` (`TauCeti.exists_contMDiffMap_forall_norm_sub_lt`).
 * **Smooth separable functions are uniformly dense** on `M × N` when `M` and `N` are compact:
   every continuous `k : M × N → ℂ` is, within any `ε > 0` at every point, a finite sum
   `∑ᵢ fᵢ(x) gᵢ(y)` of products of smooth functions `fᵢ` on `M` and `gᵢ` on `N`
@@ -65,32 +63,6 @@ theorem exists_contMDiffMap_apply_ne [FiniteDimensional ℝ E] [IsManifold I ∞
   have hx : g x = 1 := f.eq_one
   have hy : g y = 0 := Function.notMem_support.1 fun hy ↦ hf hy rfl
   exact ⟨ContMDiffMap.ofReal g, by simp [hx, hy]⟩
-
-/-- **Smooth functions are dense on a compact subset.** On a Hausdorff manifold modelled on a
-finite-dimensional space, every continuous complex-valued function `b` on a compact subset `K` is
-uniformly approximated by the restrictions of smooth functions. -/
-theorem exists_contMDiffMap_forall_norm_sub_lt [FiniteDimensional ℝ E] [IsManifold I ∞ M]
-    [T2Space M] {K : Set M} [CompactSpace K] (b : C(K, ℂ)) {ε : ℝ} (hε : 0 < ε) :
-    ∃ f : C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯, ∀ x : K, ‖b x - f x‖ < ε := by
-  -- The restrictions of smooth functions are a star subalgebra of `C(K, ℂ)`.
-  let A : StarSubalgebra ℂ C(K, ℂ) :=
-    { carrier := {b | ∃ f : C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯, ∀ x : K, b x = f x}
-      add_mem' := fun ⟨f, hf⟩ ⟨g, hg⟩ ↦ ⟨f + g, fun x ↦ by simp [hf, hg]⟩
-      mul_mem' := fun ⟨f, hf⟩ ⟨g, hg⟩ ↦ ⟨f * g, fun x ↦ by simp [hf, hg]⟩
-      algebraMap_mem' := fun c ↦ ⟨c • 1, fun x ↦ by simp⟩
-      star_mem' := fun ⟨f, hf⟩ ↦ ⟨ContMDiffMap.conj f, fun x ↦ by simp [hf]⟩ }
-  have hA : A.SeparatesPoints := fun x y hxy ↦ by
-    obtain ⟨f, hf⟩ := exists_contMDiffMap_apply_ne (I := I) (Subtype.coe_ne_coe.2 hxy)
-    exact ⟨_, ⟨⟨fun x ↦ f x, f.contMDiff.continuous.comp continuous_subtypeVal⟩,
-      ⟨f, fun _ ↦ rfl⟩, rfl⟩, hf⟩
-  have hb : b ∈ closure (A : Set C(K, ℂ)) := by
-    rw [← StarSubalgebra.topologicalClosure_coe,
-      ContinuousMap.starSubalgebra_topologicalClosure_eq_top_of_separatesPoints A hA]
-    exact StarSubalgebra.mem_top
-  obtain ⟨a, ⟨f, hf⟩, hba⟩ := Metric.mem_closure_iff.1 hb ε hε
-  refine ⟨f, fun x ↦ ?_⟩
-  rw [← hf, ← dist_eq_norm]
-  exact (ContinuousMap.dist_apply_le_dist x).trans_lt hba
 
 variable (I J M N) in
 /-- The continuous functions `(x, y) ↦ f x * g y` on `M × N`, for smooth complex-valued `f` on

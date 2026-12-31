@@ -12,9 +12,7 @@ public import TauCeti.Geometry.Lie.Interior
 import TauCeti.Algebra.MvPolynomial.Funext
 import TauCeti.Data.Finsupp.Multiset
 import TauCeti.Geometry.Lie.InvariantVectorField.Exponential
-import TauCeti.Geometry.Manifold.Algebra.VanishingIdeal.Complex
 import TauCeti.LinearAlgebra.Dual.Lemmas
-import TauCeti.RingTheory.Derivation.PrincipalSymbol
 
 /-!
 # Transversal derivatives of densities on a compact subgroup
@@ -50,7 +48,7 @@ public section
 noncomputable section
 
 open MeasureTheory Set
-open scoped ContDiff LieGroup Manifold TensorProduct TauCeti.ManifoldWeakWhitney
+open scoped ContDiff LieGroup Manifold TauCeti.ManifoldWeakWhitney
 
 namespace TauCeti.CompactlySupportedDistribution
 
@@ -125,48 +123,6 @@ end
 /-! ### The leading order -/
 
 variable {κ : Type*}
-
-omit [IsTopologicalGroup G] in
-/-- The value of `X₁ * ⋯ * Xₙ`, as an iterated derivative along derivations. -/
-private theorem list_prod_ofLieAlgebra_apply_eq_derivation (X : κ → GroupLieAlgebra I G)
-    (l : List κ) (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
-    ((l.map fun i ↦ ofLieAlgebra (X i)).prod : CompactlySupportedDistribution I G) f =
-      (l.map fun i ↦ (Lie.complexLeftInvariantDerivation I G (1 ⊗ₜ X i) :
-        Module.End ℂ C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯)).prod f 1 := by
-  simp only [list_prod_ofLieAlgebra_apply, coe_complexLeftInvariantDerivation_one_tmul]
-
-omit [IsTopologicalGroup G] in
-private theorem list_prod_ofLieAlgebra_apply_pow_mul_of_lt (X : κ → GroupLieAlgebra I G)
-    {l : List κ} {F : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯} (hF : F 1 = 0) {N : ℕ} (hN : l.length < N)
-    (g : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
-    ((l.map fun i ↦ ofLieAlgebra (X i)).prod : CompactlySupportedDistribution I G) (F ^ N * g) =
-      0 := by
-  have hF' := Ideal.pow_mem_pow (mem_complexSmoothVanishingIdeal_iff.2 hF) N
-  have h := apply_mem_smul_top_of_mem_pow_smul_top
-    (Derivation.list_prod_mem_differentialOperators (R := ℂ) (A := C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯)
-      (fun i ↦ Lie.complexLeftInvariantDerivation I G (1 ⊗ₜ X i)) l) _
-    (Submodule.smul_mem_smul (Ideal.pow_le_pow_right (Nat.succ_le_of_lt hN) hF') (Submodule.mem_top (x := g)))
-  rw [smul_eq_mul, Ideal.mul_top, smul_eq_mul, mem_complexSmoothVanishingIdeal_iff] at h
-  rw [list_prod_ofLieAlgebra_apply_eq_derivation, h]
-
-omit [IsTopologicalGroup G] in
-private theorem list_prod_ofLieAlgebra_apply_pow_mul (X : κ → GroupLieAlgebra I G)
-    (l : List κ) {F : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯} (hF : F 1 = 0) (g : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
-    ((l.map fun i ↦ ofLieAlgebra (X i)).prod : CompactlySupportedDistribution I G)
-        (F ^ l.length * g) =
-      l.length.factorial * ((l.map fun i ↦
-        (ofLieAlgebra (X i) : CompactlySupportedDistribution I G) F).prod * g 1) := by
-  have h := Derivation.list_prod_apply_pow_mul_sub_mem
-    (fun i ↦ Lie.complexLeftInvariantDerivation I G (1 ⊗ₜ X i)) l
-    (mem_complexSmoothVanishingIdeal_iff.2 hF) g
-  -- Evaluation at the identity is a homomorphism of rings.
-  let ev := ContMDiffMap.evalRingHom (I := I) (I' := 𝓘(ℝ, ℂ)) (n := ∞) (R := ℂ) (1 : G)
-  have hev (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) : ev f = f 1 := rfl
-  rw [mem_complexSmoothVanishingIdeal_iff, ← hev, map_sub, sub_eq_zero, map_nsmul,
-    map_mul ev (List.prod _) g, map_list_prod, List.map_map, nsmul_eq_mul] at h
-  simpa only [list_prod_ofLieAlgebra_apply_eq_derivation, Function.comp_def, hev,
-    Lie.complexLeftInvariantDerivation_one_tmul_apply, mulInvariantVectorField_one,
-    ofLieAlgebra_apply] using h
 
 /-- **Prescribing the transversal derivatives of a right `K`-invariant function.** -/
 private theorem exists_invariant_forall_ofLieAlgebra_apply_eq [Finite κ]
@@ -243,7 +199,7 @@ private theorem list_prod_ofLieAlgebra_mul_haarDensity_apply_pow_mul (X : κ →
   simp only [mul_delta_apply, hR]
   split_ifs with hN
   · subst hN
-    simp only [list_prod_ofLieAlgebra_apply_pow_mul X l hF1, haarDensity_apply,
+    simp only [list_prod_ofLieAlgebra_apply_pow_length_mul X l hF1, haarDensity_apply,
       ← integral_const_mul]
     refine integral_congr_ae (.of_forall fun k ↦ ?_)
     simp only [ContMDiffMap.comp_apply, R_apply, one_mul]

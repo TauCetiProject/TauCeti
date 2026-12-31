@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Lie.Subgroup.ComplexDifferential
 public import TauCeti.RepresentationTheory.HeckeAlgebra.Archimedean.BalancedTensor
 public import TauCeti.RepresentationTheory.HeckeAlgebra.Archimedean.Module
 import TauCeti.Algebra.Algebra.Tower
@@ -39,7 +40,6 @@ of `K` in `G` is then smooth.
 
 ## Main definitions
 
-* `TauCeti.complexLieSubtype`: the homomorphism `𝔨 → 𝔤_ℂ` given by the inclusion of `K` in `G`.
 * `TauCeti.archimedeanHeckeAlgebra.ofHeckeTensor`: the comparison map.
 
 ## Main results
@@ -82,41 +82,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
   {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'}
   {K : Subgroup G} [ChartedSpace H' K] [LieGroup J ∞ K]
-
-/-! ### The Lie algebra of the subgroup -/
-
-variable (I J K) in
-/-- **The Lie algebra of `K` in the complexified Lie algebra of `G`**: `X ↦ 1 ⊗ dι X`, for `ι` the
-inclusion of the subgroup `K` in `G`. -/
-def complexLieSubtype : GroupLieAlgebra J K →ₗ⁅ℝ⁆ ℂ ⊗[ℝ] GroupLieAlgebra I G :=
-  (LieAlgebra.includeRight ℝ (GroupLieAlgebra I G) ℂ).comp
-    ((ContinuousMonoidHom.subgroupSubtype K).toContMDiffMonoidMorphism J I).groupLieAlgebraLieHom
-
-/-- The homomorphism `𝔨 → 𝔤_ℂ` sends `X` to `1 ⊗ dι X`. -/
-@[simp]
-theorem complexLieSubtype_apply (X : GroupLieAlgebra J K) :
-    complexLieSubtype I J K X = 1 ⊗ₜ K.subtype.groupLieAlgebraMap J I X := by
-  have h : ((ContinuousMonoidHom.subgroupSubtype K).toContMDiffMonoidMorphism J I).toMonoidHom =
-      K.subtype := MonoidHom.ext fun k ↦ by simp
-  rw [complexLieSubtype, LieHom.comp_apply, LieAlgebra.includeRight_apply,
-    ContMDiffMonoidMorphism.coe_groupLieAlgebraLieHom, h]
-
-/-- The linear map underlying `𝔨 → 𝔤_ℂ` is the differential of the inclusion, followed by
-`X ↦ 1 ⊗ X`. This is the form used in
-`TauCeti.archimedeanHeckeAlgebra.isCompatible_gkModule`. -/
-theorem coe_complexLieSubtype : (complexLieSubtype I J K : GroupLieAlgebra J K →ₗ[ℝ] _) =
-    (LieAlgebra.includeRight ℝ (GroupLieAlgebra I G) ℂ).toLinearMap ∘ₗ
-      (K.subtype.groupLieAlgebraMap J I).toLinearMap :=
-  LinearMap.ext fun X ↦ (complexLieSubtype_apply X).trans (LieAlgebra.includeRight_apply ..).symm
-
-/-- The complexification of `𝔨 → 𝔤_ℂ` is the complexification of the differential of the
-inclusion. -/
-theorem coe_liftBaseChange_complexLieSubtype :
-    ((complexLieSubtype I J K).liftBaseChange ℂ :
-        ℂ ⊗[ℝ] GroupLieAlgebra J K →ₗ[ℂ] ℂ ⊗[ℝ] GroupLieAlgebra I G) =
-      (K.subtype.groupLieAlgebraMap J I).toLinearMap.baseChange ℂ := by
-  ext X
-  simp
 
 /-! ### Densities and the Lie algebra of the subgroup -/
 

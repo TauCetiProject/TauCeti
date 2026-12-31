@@ -12,7 +12,6 @@ import Mathlib.RingTheory.TensorProduct.Free
 import TauCeti.Algebra.Algebra.Tower
 import TauCeti.Algebra.Lie.UniversalEnveloping.Bialgebra
 import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Decomposition
-import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Ordered
 import TauCeti.LinearAlgebra.TensorProduct.Balanced.IsTensorProduct
 
 /-!
@@ -232,18 +231,13 @@ theorem exists_sum_tmul_pbwMonomial_eq (f : H →ₗ⁅R⁆ L) {ι : Type*} [Lin
       AddMonoidHom.mk' (tmul (RingHomClass.toRingHom (UniversalEnvelopingAlgebra.map R f))
         (pbwMonomial R L b (α.toMultiset.sort (· ≤ ·)))) fun _ _ ↦ tmul_add _ _ _)
   suffices t ∈ S by simpa [S] using this
-  -- Order the family `b` before all the elements of the range of `f`.
   let _ : LinearOrder H := IsWellOrder.linearOrder WellOrderingRel
-  let e : ι ⊕ₗ H → L := fun x ↦ Sum.elim b f (ofLex x)
-  have he : Submodule.span R (Set.range e) = ⊤ := by
-    have : Set.range e = Set.range b ∪ Set.range f :=
-      (ofLex.surjective.range_comp (Sum.elim b f)).trans (Set.Sum.elim_range b f)
-    rw [this, Submodule.span_union, ← hb, ← LieHom.coe_toLinearMap, ← LinearMap.coe_range,
-      Submodule.span_eq]
+  have hspan := span_range_pbwMonomial_mul_pbwMonomial_eq_top (a := b) (b := f)
+    (by rwa [← LieHom.coe_toLinearMap, ← LinearMap.coe_range, Submodule.span_eq])
   induction t using induction_on with
   | add x y hx hy => exact add_mem hx hy
   | tmul s w =>
-    have hs := span_iUnion_orderedPBWMonomials_eq_top R L e he ▸ Submodule.mem_top (x := s)
+    have hs := hspan ▸ Submodule.mem_top (x := s)
     induction hs using Submodule.span_induction generalizing w with
     | zero => simp
     | add x y _ _ hx hy => rw [add_tmul]; exact add_mem (hx w) (hy w)
@@ -252,15 +246,9 @@ theorem exists_sum_tmul_pbwMonomial_eq (f : H →ₗ⁅R⁆ L) {ι : Type*} [Lin
       rwa [tmul_smul, RingHom.coe_coe, AlgHom.commutes, ← Algebra.commutes,
         ← Algebra.smul_def] at this
     | mem x hx =>
-      obtain ⟨_, hx⟩ := Set.mem_iUnion.1 hx
-      obtain ⟨word, hword, -, rfl⟩ := (mem_orderedPBWMonomials_iff R L e).1 hx
-      obtain ⟨⟨α, β⟩, hαβ⟩ := Finsupp.sumLexFinsuppEquivProdFinsupp.symm.surjective
-        (Multiset.toFinsupp (word : Multiset (ι ⊕ₗ H)))
-      have hsort : word = (Finsupp.sumLexFinsuppEquivProdFinsupp.symm (α, β)).toMultiset.sort
-          (· ≤ ·) := by
-        rw [hαβ, Multiset.toFinsupp_toMultiset, Multiset.coe_sort, List.mergeSort_eq_self _ hword]
+      obtain ⟨⟨α, β⟩, rfl⟩ := hx
+      -- The second factor is the image of a monomial in `U(H)`, which moves to `W`.
       refine ⟨Finsupp.single α (pbwMonomial R H id (β.toMultiset.sort (· ≤ ·)) • w), ?_⟩
-      rw [hsort, pbwMonomial_sort_toMultiset_sumLex]
-      simp [e, tmul_smul, map_pbwMonomial]
+      simp [tmul_smul, map_pbwMonomial]
 
 end TauCeti.BalancedExtension

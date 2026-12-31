@@ -20,12 +20,15 @@ public import TauCeti.Data.Multiset.Sort
 
 An ordered monomial in a family indexed by an ordered sum `ιA ⊕ₗ ιB` is the product of an ordered
 monomial in the first half of the family and one in the second half
-(`TauCeti.UniversalEnvelopingAlgebra.pbwMonomial_sort_toMultiset_sumLex`). Hence an ordered basis of
-a complement of a Lie subalgebra, followed by an ordered basis of the subalgebra, gives a PBW basis
-whose monomials factor in that order. If the complement is itself a Lie subalgebra, multiplication
-identifies the tensor product of the two enveloping algebras with the enveloping algebra of the
-ambient Lie algebra as modules. The subalgebras need not commute, so this is a linear equivalence.
-This is the algebraic input to triangular decomposition and to induced highest weight modules.
+(`TauCeti.UniversalEnvelopingAlgebra.pbwMonomial_sort_toMultiset_sumLex`). So these products span
+the enveloping algebra if the family spans the Lie algebra, over every commutative ring
+(`TauCeti.UniversalEnvelopingAlgebra.span_range_pbwMonomial_mul_pbwMonomial_eq_top`). An ordered
+basis of a complement of a Lie subalgebra, followed by an ordered basis of the subalgebra, gives a
+PBW basis whose monomials factor in that order. If the complement is itself a Lie subalgebra,
+multiplication identifies the tensor product of the two enveloping algebras with the enveloping
+algebra of the ambient Lie algebra as modules. The subalgebras need not commute, so this is a linear
+equivalence. This is the algebraic input to triangular decomposition and to induced highest weight
+modules.
 
 ## References
 
@@ -74,6 +77,29 @@ theorem pbwMonomial_sort_toMultiset_sumLex (e : ιA ⊕ₗ ιB → L) (α : ιA 
   -- The monomial of the concatenation is the product of the two monomials.
   rw [hsort, pbwMonomial_append]
   simp only [pbwMonomial_def, List.map_map, Function.comp_def]
+
+/-- **Products of ordered monomials span the enveloping algebra**: if two families `a` and `b`
+together span `L`, then the products of an ordered monomial in `a` and an ordered monomial in `b`
+span `U(L)`. -/
+theorem span_range_pbwMonomial_mul_pbwMonomial_eq_top {a : ιA → L} {b : ιB → L}
+    (h : Submodule.span R (Set.range a) ⊔ Submodule.span R (Set.range b) = ⊤) :
+    Submodule.span R (Set.range fun p : (ιA →₀ ℕ) × (ιB →₀ ℕ) ↦
+      pbwMonomial R L a (p.1.toMultiset.sort (· ≤ ·)) *
+        pbwMonomial R L b (p.2.toMultiset.sort (· ≤ ·))) = ⊤ := by
+  let e : ιA ⊕ₗ ιB → L := fun x ↦ Sum.elim a b (ofLex x)
+  have he : Submodule.span R (Set.range e) = ⊤ := by
+    rw [← h, ← Submodule.span_union, ← Set.Sum.elim_range]
+    exact congrArg _ (ofLex.surjective.range_comp (Sum.elim a b))
+  rw [eq_top_iff, ← span_iUnion_orderedPBWMonomials_eq_top R L e he]
+  refine Submodule.span_mono (Set.iUnion_subset fun k x hx ↦ ?_)
+  obtain ⟨word, hword, -, rfl⟩ := (mem_orderedPBWMonomials_iff R L e).1 hx
+  obtain ⟨p, hp⟩ := Finsupp.sumLexFinsuppEquivProdFinsupp.symm.surjective
+    (Multiset.toFinsupp (word : Multiset (ιA ⊕ₗ ιB)))
+  refine ⟨p, ?_⟩
+  have hsort : word = (Finsupp.sumLexFinsuppEquivProdFinsupp.symm p).toMultiset.sort (· ≤ ·) := by
+    rw [hp, Multiset.toFinsupp_toMultiset, Multiset.coe_sort, List.mergeSort_eq_self _ hword]
+  rw [hsort, pbwMonomial_sort_toMultiset_sumLex]
+  simp [e]
 
 end SumLex
 
