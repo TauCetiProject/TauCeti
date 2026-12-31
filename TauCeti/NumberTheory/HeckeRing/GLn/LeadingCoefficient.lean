@@ -160,18 +160,6 @@ private lemma multiplicity_diagCoset_mul_le_one {a b : Fin n → ℕ} (ha : ∀ 
   obtain rfl : j₁ = j₂ := snd_eq_of_fst_eq hp₁ hp₂
   rfl
 
-/-- `T(a b)` occurs in `T(a) · T(b)`. -/
-private lemma multiplicity_diagCoset_mul_ne_zero {a b : Fin n → ℕ} (ha : ∀ i, 0 < a i)
-    (hb : ∀ i, 0 < b i) :
-    multiplicity (SLnZ n) (SLnZ n) (SLnZ n) ((diagCoset a).rep : GL (Fin n) ℚ)
-      ((diagCoset b).rep : GL (Fin n) ℚ) ((diagCoset (a * b)).rep : GL (Fin n) ℚ) ≠ 0 := by
-  have h : diagCoset (a * b) = HeckeCoset.mk (SLnZ n) (SLnZ n)
-      (⟨natDiagGL n a, natDiagGL_mem_posDetInt n a⟩ *
-        ⟨natDiagGL n b, natDiagGL_mem_posDetInt n b⟩) :=
-    (diagCoset_def _).trans (HeckeCoset.mk_congr_val (natDiagGL_mul n a b ha hb).symm)
-  rw [h, diagCoset_def, diagCoset_def]
-  exact HeckeCoset.multiplicity_rep_mk_mul_ne_zero _ _
-
 /-- **The leading coefficient of a product of diagonal double cosets.** For positive divisibility
 chains `a` and `b`, the double coset `T(a b)` occurs in `T(a) · T(b)` with coefficient `1`. -/
 theorem diagElem_mul_apply_diagCoset_mul {a b : Fin n → ℕ} (ha : ∀ i, 0 < a i)

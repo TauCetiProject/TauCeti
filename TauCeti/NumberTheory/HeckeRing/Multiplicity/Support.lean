@@ -130,8 +130,9 @@ theorem mem_image_mulMap_iff [IsHeckeTriple Δ H₁ H₂] [IsHeckeTriple Δ H₂
     exact H₃.mul_mem hj hk
 
 /-- The double coset of `g₁ * g₂` occurs in the product of the double cosets of `g₁` and `g₂`:
-its multiplicity there is nonzero. -/
-theorem multiplicity_rep_mk_mul_ne_zero [IsHeckeTriple Δ H₁ H₂] (g₁ g₂ : Δ) :
+its multiplicity there is nonzero, if `H₁g₁H₂` consists of finitely many left cosets of `H₂`. -/
+theorem multiplicity_rep_mk_mul_ne_zero (g₁ g₂ : Δ)
+    [Finite (DecompQuotient H₁ H₂ ((mk H₁ H₂ g₁).rep : G))] :
     multiplicity H₁ H₂ H₃ ((mk H₁ H₂ g₁).rep : G) ((mk H₂ H₃ g₂).rep : G)
       ((mk H₁ H₃ (g₁ * g₂)).rep : G) ≠ 0 := by
   rw [multiplicity_ne_zero_iff, doubleCoset_rep_mk]

@@ -148,11 +148,12 @@ when `x ∈ Δ` normalizes `Γ`. Nothing is asked of `x⁻¹`, which need not li
 theorem single_pow_of_mem_normalizer [IsHeckeTriple Δ Γ Γ] (R : Type*) [Semiring R]
     (hx : (x : G) ∈ Subgroup.normalizer (Γ : Set G)) (k : ℕ) :
     single R (HeckeCoset.mk Γ Γ x) 1 ^ k = single R (HeckeCoset.mk Γ Γ (x ^ k)) 1 := by
-  induction k with
-  | zero =>
-    rw [pow_zero, pow_zero, one_def R, HeckeCoset.one_def]
-    exact congrArg (single R · 1) (HeckeCoset.mk_congr_val (by simp))
-  | succ k ih => rw [pow_succ, ih, single_mul_single_of_mem_normalizer_right R hx, pow_succ]
+  -- `t ↦ [ΓtΓ]` is a homomorphism on the monoid of the elements of `Δ` that normalize `Γ`.
+  have h := map_pow (Subgroup.singleHomOfIsExactMul Γ R
+    (S := Δ ⊓ (Subgroup.normalizer (Γ : Set G)).toSubmonoid)
+    (fun _ hs _ _ ↦ .of_mem_normalizer_left hs.2) inf_le_left) ⟨x, x.property, hx⟩ k
+  rw [Subgroup.singleHomOfIsExactMul_apply, Subgroup.singleHomOfIsExactMul_apply] at h
+  exact h.symm.trans (congrArg (single R · 1) (HeckeCoset.mk_congr_val (by simp)))
 
 section Units
 

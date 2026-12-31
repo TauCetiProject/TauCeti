@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.GroupTheory.DoubleCoset.ContractingSubmonoid
 public import TauCeti.NumberTheory.HeckeRing.DoubleCosetSpan.Mul
 
 import Mathlib.RingTheory.Finiteness.Subalgebra
@@ -42,7 +43,8 @@ subgroup. By the Cartan decomposition `G = K₀ D S K₀` with `D` finite, and o
 ## Main results
 
 * `Subgroup.doubleCosetSpan_mul_doubleCosetSpan_eq_top_of_mul_eq_univ`:
-  `H = H(K₀) · H(D) · H(S) · H(K₀)`.
+  `H = H(K₀) · H(D) · H(S) · H(K₀)`. The proof only uses that the products of the double cosets of
+  `D` and `S` are exact (`Subgroup.doubleCosetSpan_mul_doubleCosetSpan_eq_top_of_isExactMul`).
 * `Subgroup.exists_finite_span_mul_doubleCosetSpan_mul_span_eq_top`: `H` is a finite sum
   `∑ uᵢ H(S) vⱼ`.
 
@@ -64,6 +66,21 @@ namespace Subgroup
 variable {G : Type*} [Group G] {K : Subgroup G} {A : Type*} [CommSemiring A]
   [IsHeckeTriple (⊤ : Submonoid G) K K] {N K₀ : Subgroup G}
 
+/-- **Decomposition of the Hecke ring along a product decomposition of `G`.** Let the sets `X` and
+`Y` normalize `K`, and let the product of `K d K` and `K s K` be exact for `d ∈ D` and `s ∈ S`. If
+`G = X D S Y`, then the Hecke ring of `(G, K)` is the product of the spans of the double cosets of
+`X`, `D`, `S` and `Y`. -/
+theorem doubleCosetSpan_mul_doubleCosetSpan_eq_top_of_isExactMul {X Y D S : Set G}
+    (hX : X ⊆ normalizer (K : Set G)) (hY : Y ⊆ normalizer (K : Set G))
+    (hDS : ∀ d ∈ D, ∀ s ∈ S, IsExactMul K d s) (h : X * D * S * Y = Set.univ) :
+    doubleCosetSpan K A X * doubleCosetSpan K A D * doubleCosetSpan K A S * doubleCosetSpan K A Y =
+      ⊤ := by
+  rw [_root_.mul_assoc (doubleCosetSpan K A X),
+    doubleCosetSpan_mul_doubleCosetSpan_of_isExactMul hDS,
+    doubleCosetSpan_mul_doubleCosetSpan_of_subset_normalizer_left hX,
+    doubleCosetSpan_mul_doubleCosetSpan_of_subset_normalizer_right hY, ← _root_.mul_assoc, h,
+    doubleCosetSpan_univ]
+
 /-- **Decomposition of the Hecke ring along a Cartan decomposition.** Let `K₀` be a subgroup of the
 normalizer of `K`, and let the elements of the sets `D` and `S` be contracting for `(K, N)`.
 If `G = K₀ D S K₀`, then the Hecke ring `H` of `(G, K)` is the product `H₀ · 𝒟 · C · H₀` of the
@@ -73,12 +90,9 @@ theorem doubleCosetSpan_mul_doubleCosetSpan_eq_top_of_mul_eq_univ
     (hD : D ⊆ contractingSubmonoid K N) (hS : S ⊆ contractingSubmonoid K N)
     (h : (K₀ : Set G) * D * S * (K₀ : Set G) = Set.univ) :
     doubleCosetSpan K A (K₀ : Set G) * doubleCosetSpan K A D * doubleCosetSpan K A S *
-      doubleCosetSpan K A (K₀ : Set G) = ⊤ := by
-  rw [_root_.mul_assoc (doubleCosetSpan K A (K₀ : Set G)),
-    doubleCosetSpan_mul_doubleCosetSpan_of_subset_contractingSubmonoid hD hS,
-    doubleCosetSpan_mul_doubleCosetSpan_of_subset_normalizer_left hK₀,
-    doubleCosetSpan_mul_doubleCosetSpan_of_subset_normalizer_right hK₀, ← _root_.mul_assoc, h,
-    doubleCosetSpan_univ]
+      doubleCosetSpan K A (K₀ : Set G) = ⊤ :=
+  doubleCosetSpan_mul_doubleCosetSpan_eq_top_of_isExactMul hK₀ hK₀
+    (fun _ hd _ hs ↦ .of_mem_contractingSubmonoid (hD hd) (hS hs)) h
 
 /-- **The Hecke ring is a finite sum `∑ uᵢ C vⱼ`.** Suppose that the Hecke ring `H` of `(G, K)` is
 the product `H₀ · 𝒟 · C · H₀` of the spans of the double cosets of `K₀`, `D`, `S` and `K₀`, where

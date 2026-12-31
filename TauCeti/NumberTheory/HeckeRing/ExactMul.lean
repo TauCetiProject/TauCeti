@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.DoubleCoset.ContractingSubmonoid
+public import TauCeti.GroupTheory.DoubleCoset.RelPosition
 public import TauCeti.NumberTheory.HeckeRing.Associativity
 
 import TauCeti.NumberTheory.HeckeRing.Degree
@@ -20,16 +20,17 @@ most one. So in the Hecke ring of a Hecke pair `(Δ, K)` with `s, t ∈ Δ`
 
 `[K s K] * [K t K] = [K s t K]`.
 
+If the products of the double cosets of the elements of a submonoid `S ≤ Δ` are exact, `t ↦ [K t K]`
+is a homomorphism from `S` to the Hecke ring of `(Δ, K)` (`Subgroup.singleHomOfIsExactMul`).
+
 This applies to the elements contracting for `K` and an auxiliary subgroup `N`
-(`Subgroup.contractingSubmonoid K N`), whose double cosets have exact products
-(`DoubleCoset.IsExactMul.of_mem_contractingSubmonoid`). For a Hecke pair `(Δ, K)` and a submonoid
-`S ≤ Δ` of contracting elements, `t ↦ [K t K]` is a homomorphism from `S` to the Hecke ring of
-`(Δ, K)` (`Subgroup.contractingSubmonoidHom`).
+(`Subgroup.contractingSubmonoid K N`), by `DoubleCoset.IsExactMul.of_mem_contractingSubmonoid`, and
+to those normalizing `K`, by `DoubleCoset.IsExactMul.of_mem_normalizer_left`.
 
 ## Main definitions
 
-* `Subgroup.contractingSubmonoidHom K N R hS hΔ`: the homomorphism `t ↦ [K t K]` from a monoid
-  `S ≤ Δ` of contracting elements to the Hecke ring of `(Δ, K)` over `R`.
+* `Subgroup.singleHomOfIsExactMul K R hS hΔ`: the homomorphism `t ↦ [K t K]` from a monoid `S ≤ Δ`
+  whose double cosets have exact products to the Hecke ring of `(Δ, K)` over `R`.
 
 ## Main results
 
@@ -108,11 +109,12 @@ namespace Subgroup
 
 open HeckeCosetModule
 
-variable (K N : Subgroup G) (R : Type*) [Semiring R] {S Δ : Submonoid G} [IsHeckeTriple Δ K K]
+variable (K : Subgroup G) (R : Type*) [Semiring R] {S Δ : Submonoid G} [IsHeckeTriple Δ K K]
 
-/-- **The Hecke homomorphism on contracting elements** `t ↦ [K t K]`, from a monoid `S ≤ Δ` of
-elements contracting for `(K, N)` to the Hecke ring of the Hecke pair `(Δ, K)` over `R`. -/
-noncomputable def contractingSubmonoidHom (hS : S ≤ contractingSubmonoid K N) (hΔ : S ≤ Δ) :
+/-- **The Hecke homomorphism of a monoid with exact products** `t ↦ [K t K]`, from a monoid `S ≤ Δ`
+such that the product of `K s K` and `K t K` is exact for all `s, t ∈ S`, to the Hecke ring of the
+Hecke pair `(Δ, K)` over `R`. -/
+noncomputable def singleHomOfIsExactMul (hS : ∀ s ∈ S, ∀ t ∈ S, IsExactMul K s t) (hΔ : S ≤ Δ) :
     S →* 𝕋 Δ K R where
   toFun t := single R (HeckeCoset.mk K K ⟨t, hΔ t.property⟩) 1
   map_one' := by
@@ -120,13 +122,13 @@ noncomputable def contractingSubmonoidHom (hS : S ≤ contractingSubmonoid K N) 
     exact congrArg (single R · 1) (HeckeCoset.mk_congr_val (by simp))
   map_mul' s t := by
     rw [single_mul_single_of_isExactMul R (s := (⟨s, hΔ s.property⟩ : Δ)) (t := ⟨t, hΔ t.property⟩)
-      (.of_mem_contractingSubmonoid (hS s.property) (hS t.property))]
+      (hS s s.property t t.property)]
     exact congrArg (single R · 1) (HeckeCoset.mk_congr_val (by simp))
 
-/-- The Hecke homomorphism sends a contracting element `t` to the basis element `[K t K]`. -/
+/-- The Hecke homomorphism sends `t` to the basis element `[K t K]`. -/
 @[simp]
-theorem contractingSubmonoidHom_apply (hS : S ≤ contractingSubmonoid K N) (hΔ : S ≤ Δ) (t : S) :
-    contractingSubmonoidHom K N R hS hΔ t = single R (HeckeCoset.mk K K ⟨t, hΔ t.property⟩) 1 :=
+theorem singleHomOfIsExactMul_apply (hS : ∀ s ∈ S, ∀ t ∈ S, IsExactMul K s t) (hΔ : S ≤ Δ) (t : S) :
+    singleHomOfIsExactMul K R hS hΔ t = single R (HeckeCoset.mk K K ⟨t, hΔ t.property⟩) 1 :=
   (rfl)
 
 end Subgroup

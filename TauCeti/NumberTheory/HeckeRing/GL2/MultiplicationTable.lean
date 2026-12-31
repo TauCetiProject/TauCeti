@@ -415,15 +415,6 @@ private lemma m1_eq_one_and_m2_eq_of_eq_one (P m1 m2 : ℤ) (hP : 2 ≤ P)
   exact ⟨h_m1_eq, by rw [h_m1_eq] at h_deg; nlinarith⟩
 
 include hp in
-/-- The diagonal elements multiply as expected: `diag(1, p) · diag(1, pᵏ) = diag(1, p^(k+1))`. -/
-private lemma natDiagGL_one_p_mul_one_prime_pow (k : ℕ) :
-    natDiagGL 2 (![1, p]) * natDiagGL 2 (![1, p ^ k]) = natDiagGL 2 (![1, p ^ (k + 1)]) := by
-  rw [natDiagGL_mul 2 _ _ (fun i ↦ by fin_cases i <;> simp [hp.pos])
-    (fun i ↦ by fin_cases i <;> simp [pow_pos hp.pos k])]
-  exact congrArg (natDiagGL 2) (funext fun i ↦ by
-    fin_cases i <;> simp [Pi.mul_apply, pow_succ'])
-
-include hp in
 /-- `T(1, p^(k+1))` genuinely occurs in `T(1,p) · T(1,pᵏ)`: it is the double coset of
 `diag(1, p) · diag(1, pᵏ)`. -/
 private lemma multiplicity_one_prime_pow_succ_pos (k : ℕ) :
@@ -431,13 +422,11 @@ private lemma multiplicity_one_prime_pow_succ_pos (k : ℕ) :
       (((diagCoset ![1, p]).rep : GL (Fin 2) ℚ))
       (((diagCoset ![1, p ^ k]).rep : GL (Fin 2) ℚ))
       (((diagCoset ![1, p ^ (k + 1)]).rep : GL (Fin 2) ℚ)) := by
-  have h : diagCoset ![1, p ^ (k + 1)] = HeckeCoset.mk (SLnZ 2) (SLnZ 2)
-      (⟨natDiagGL 2 ![1, p], natDiagGL_mem_posDetInt 2 _⟩ *
-        ⟨natDiagGL 2 ![1, p ^ k], natDiagGL_mem_posDetInt 2 _⟩) :=
-    (diagCoset_def _).trans
-      (HeckeCoset.mk_congr_val (natDiagGL_one_p_mul_one_prime_pow p hp k).symm)
-  rw [h, diagCoset_def, diagCoset_def]
-  exact Nat.pos_of_ne_zero (HeckeCoset.multiplicity_rep_mk_mul_ne_zero _ _)
+  have h : ![1, p ^ (k + 1)] = ![1, p] * ![1, p ^ k] :=
+    funext fun i ↦ by fin_cases i <;> simp [pow_succ']
+  rw [h]
+  exact Nat.pos_of_ne_zero (multiplicity_diagCoset_mul_ne_zero
+    (by simp [Fin.forall_fin_two, hp.pos]) (by simp [Fin.forall_fin_two, hp.pos]))
 
 include hp in
 /-- The degree balance for `T(1,p) · T(1,pᵏ)` over `ℤ`: the multiplicity-weighted degrees of the
