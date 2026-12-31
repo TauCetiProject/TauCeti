@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Convex.Basic
 public import TauCeti.InformationTheory.KullbackLeibler.Integral
 import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
+import TauCeti.Analysis.Convex.ENNReal
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Concave
 import TauCeti.Data.EReal.Operations
 import TauCeti.MeasureTheory.Function.Komlos
@@ -254,13 +255,9 @@ private theorem erealIntegral_log_le_of_tendsto [IsFiniteMeasure P] (h𝓔 : Con
 /-- The elements of a convex set `𝓔` whose expected logarithm is at least `c` form a convex set. -/
 private theorem convex_setOf_le_erealIntegral_log (h𝓔 : Convex ℝ≥0∞ 𝓔)
     (h_meas : ∀ Y ∈ 𝓔, AEMeasurable Y P) (c : EReal) :
-    Convex ℝ≥0∞ {X ∈ 𝓔 | c ≤ erealIntegral P fun x ↦ ENNReal.log (X x)} := by
-  intro X hX Y hY a b ha hb hab
-  refine ⟨h𝓔 hX.1 hY.1 ha hb hab, ?_⟩
-  lift a to ℝ≥0 using ne_top_of_le_ne_top ENNReal.one_ne_top (hab ▸ le_self_add)
-  lift b to ℝ≥0 using ne_top_of_le_ne_top ENNReal.one_ne_top (hab ▸ le_add_self)
-  exact ((ENNReal.concaveOn_log.erealIntegral_comp ENNReal.measurable_log P).convex_ge c
-    ⟨h_meas X hX.1, hX.2⟩ ⟨h_meas Y hY.1, hY.2⟩ zero_le zero_le (by exact_mod_cast hab)).2
+    Convex ℝ≥0∞ {X ∈ 𝓔 | c ≤ erealIntegral P fun x ↦ ENNReal.log (X x)} :=
+  ENNReal.convex_iff.2 (((ENNReal.concaveOn_log.erealIntegral_comp ENNReal.measurable_log P).subset
+    h_meas (ENNReal.convex_iff.1 h𝓔)).convex_ge c)
 
 end TauCeti
 
