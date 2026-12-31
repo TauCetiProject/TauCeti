@@ -15,9 +15,11 @@ For a scheme `X` and a prime `p`, the presheaves `U ↦ W(Γ(X, U))` of `p`-typi
 `U ↦ Wₙ(Γ(X, U))` of Witt vectors of length `n` are sheaves of commutative rings on the
 underlying space of `X`, since the Witt vector functors preserve limits
 (`CommRingCat.wittVector`, `CommRingCat.truncatedWittVector`). These are the sheaves `WO_X` and
-`WₙO_X` of Serre, whose cohomology, as sheaves of abelian groups, is the Witt vector cohomology of
-`X`; when `p` vanishes on `X`, `WₙO_X` is the structure sheaf of the Witt scheme `WₙX`. No
-hypothesis on `X` is needed to define them.
+`WₙO_X`, whose cohomology, as sheaves of abelian groups, is the Witt vector cohomology of `X`; when
+`p` vanishes on `X`, `WₙO_X` is the structure sheaf of the Witt scheme `WₙX`. No hypothesis on `X`
+is needed to define them. Serre introduced the sheaves `WₙO_X` on algebraic varieties, and defined
+his infinite cohomology groups as the limits of the cohomology groups of the `WₙO_X`, not as the
+cohomology of the sheaf `WO_X`.
 
 This file defines both sheaves, also as sheaves of abelian groups, and computes their sections. It
 provides the Witt vector Frobenius
@@ -58,7 +60,7 @@ induced by a morphism of schemes `f : X ⟶ Y`.
 ## References
 
 * J.-P. Serre, *Sur la topologie des variétés algébriques en caractéristique p*, Symposium
-  internacional de topología algebraica (1958), 24–53, §2.
+  internacional de topología algebraica (1958), 24–53, §1, nos. 2 and 5.
 * P. Berthelot, S. Bloch and H. Esnault, *On Witt vector cohomology for singular varieties*,
   Compos. Math. 143 (2007), §2.
 -/

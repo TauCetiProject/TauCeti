@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.GeometryOfNumbers.Covolume.Basic
 public import TauCeti.NumberTheory.Height.LatticeOverPairs.Basic
 
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.PosDef.Rank
 
 /-!
 # Covolume bounds for twisted lattices
@@ -18,6 +19,9 @@ A finite family in a twisted lattice is measured by the Gram determinant of its 
 lift, after applying a field automorphism to the rational-metric coordinates. Bounds on the
 individual squared norms give a covolume bound and pay for adding vectors to a family. The same
 bound controls the conjugates of the original Gram determinant, as needed for the product formula.
+For coordinates in a field `F`, it is a bound on the Gram determinants at all embeddings of `F`
+(`TauCeti.TwistedLattice.covolumeLE_iff_forall_det_le`, and with logarithms
+`TauCeti.TwistedLattice.covolumeLE_iff_forall_log_det_le`).
 
 The normalization is that of `New.TwistedLattice.CovolumeLe` in
 `New/Reduction/Lattices/TwistedLattice.lean` of [grh-lean](https://github.com/lsernau/grh-lean)
@@ -125,6 +129,30 @@ theorem covolumeLE_iff_det_le {Y : Matrix C n ℚ}
     simp [hY]
   rw [covolumeLE_iff, hA, Matrix.covolumeLE_map_algebraMap_iff, abs_of_nonneg
     (by exact_mod_cast Matrix.det_transpose_mul_mul_nonneg L.posDef_gram.posSemidef Y)]
+
+/-- A family whose distinguished coordinates are the images of the columns of `Y ∈ M_{C×n}(F)`
+under an embedding `f : F → ℂ` of a field `F` has covolume at most `c` exactly when
+`‖det (η(Y)ᴴ G η(Y))‖ ≤ exp c` for every embedding `η : F → ℂ`. -/
+theorem covolumeLE_iff_forall_det_le {F : Type*} [Field F] {Y : Matrix C n F} {f : F →+* ℂ}
+    (hY : ∀ i j, L.coord (L.lift 1 (y j)) i = f (Y i j)) :
+    L.CovolumeLE y c ↔ ∀ η : F →+* ℂ,
+      ‖((Y.map η)ᴴ * L.gram.map (algebraMap ℚ ℂ) * Y.map η).det‖ ≤ Real.exp c := by
+  have hA : L.liftCoordMatrix y = Y.map f := by
+    ext i j
+    simp [hY]
+  rw [covolumeLE_iff, hA, Matrix.covolumeLE_map_iff_forall_ringHom]
+
+/-- A family as in `covolumeLE_iff_forall_det_le` whose matrix `Y` has linearly independent
+columns has covolume at most `c` exactly when `log det (η(Y)ᴴ G η(Y)) ≤ c` for every embedding
+`η : F → ℂ`: these Gram determinants are positive real numbers. -/
+theorem covolumeLE_iff_forall_log_det_le {F : Type*} [Field F] {Y : Matrix C n F}
+    {f : F →+* ℂ} (hY : ∀ i j, L.coord (L.lift 1 (y j)) i = f (Y i j))
+    (hli : LinearIndependent F Y.col) : L.CovolumeLE y c ↔ ∀ η : F →+* ℂ,
+      Real.log ((Y.map η)ᴴ * L.gram.map (algebraMap ℚ ℂ) * Y.map η).det.re ≤ c := by
+  refine (covolumeLE_iff_forall_det_le hY).trans (forall_congr' fun η ↦ ?_)
+  have hpos :=
+    (L.posDef_gram.conjTranspose_map_mul_mul_map (mulVec_injective_iff.mpr hli) η).det_pos
+  rw [Real.log_le_iff_le_exp (Complex.pos_iff.mp hpos).1, Complex.re_eq_norm.mpr hpos.le]
 
 /-- A family with rational coordinates `Y` and nonzero Gram determinant has covolume at most `c`
 exactly when the logarithm of its Gram determinant is at most `c`. -/

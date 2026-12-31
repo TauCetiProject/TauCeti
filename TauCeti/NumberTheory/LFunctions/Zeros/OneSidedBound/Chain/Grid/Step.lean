@@ -19,9 +19,17 @@ the two nodes correspond, and the characters of the step have the weights of the
 
 ## Main results
 
-* `TauCeti.OneSidedBound.AdmissibleData.five_hundred_mul_card_gridIndex_add_pow_three_le`: the gap
-  `500 (N + N') ^ 3` of two nodes with all indices at most `2 ^ D.e`, of rank `N`, `N'`, is at
-  most twice the half-gap `(3 ^ D.e') ^ 8`.
+* `TauCeti.OneSidedBound.AdmissibleData.card_gridIndex`: the rank of the node `(i, j)`.
+* `TauCeti.OneSidedBound.AdmissibleData.card_gridIndex_le_fourteen_mul_two_pow`,
+  `TauCeti.OneSidedBound.AdmissibleData.five_hundred_mul_card_gridIndex_add_pow_three_le`: the rank
+  of a node with indices at most `2 ^ D.e` is at most `14 * 2 ^ D.e * 3 ^ D.e'`, and the gap
+  `500 (N + N') ^ 3` of two such nodes of ranks `N`, `N'` is at most twice the half-gap
+  `(3 ^ D.e') ^ 8`.
+* `TauCeti.OneSidedBound.AdmissibleData.occCount_gridSign_add_lt`: fewer than half of the combined
+  signs at `(i, n + 1)` and `(i + 1, n + 1)` of a triangle are negative.
+* `TauCeti.OneSidedBound.AdmissibleData.abs_gridParam_le`: for `i ≤ 2 ^ D.e` and
+  `o + j ≤ 2 ^ D.e`, every entry of the doubled parameter `D.gridParam z o i j τ` has absolute
+  value at most `20 * D.b`.
 * `TauCeti.OneSidedBound.AdmissibleData.paramsCorrespond_neg_gridParam_succ_left`: for
   `i < 2 ^ D.e` and `j ≤ 2 ^ D.e`, the negated parameters of `(i, j)` and `(i + 1, j)` correspond
   (`TauCeti.ParamsCorrespond`) for the weights `D.gridWeight z i` of the two ranks.
@@ -29,6 +37,9 @@ the two nodes correspond, and the characters of the step have the weights of the
   `o + j < 2 ^ D.e` and `o` even or `i = 0`, the parameters with offset `o` of `(i, j)` and
   `(i, j + 1)` correspond for the weights `D.gridWeight (!z) (o + j)`. This covers the grids
   (`o = 0`) and the triangles (`i = 0`).
+* `TauCeti.OneSidedBound.AdmissibleData.paramsCorrespond_leftPair`: for `i + j < 2 ^ D.e`, the
+  negated parameters of `(i + 1, 0, j)` and `(i, 0, j + 1)` correspond for the left-pair weights
+  `N - D.gridWeight (!z) i N`.
 * `TauCeti.OneSidedBound.AdmissibleData.hasWeightTamePart_gridChar`: if `υ` has weight one and
   trivial tame part, and the finite set `S` of places contains the auxiliary places and, if
   `c` is true, the modulus of `ξ`, then `D.gridChar υ ξ c l r` has weight `D.gridWeight c l r`
@@ -39,11 +50,14 @@ the two nodes correspond, and the characters of the step have the weights of the
 
 Adapted from leanprover-community/riemann-hypothesis (commit `bc0e48a9c6`, Apache 2.0),
 `src/New/UpperBound/Objects/Parameters.lean`, declarations
-`New.Data.mul_card_gridIndex_add_pow_three_le`, `New.Data.paramsCorrespond_grid_succ_left` and
-`New.Data.paramsCorrespond_grid_succ_right`, and `src/New/Determinant/AuxiliaryForms/PathData.lean`,
-declaration `New.Data.gridChar_hasWeight`. Here the block rule of a step is main's
-`TauCeti.ThetaLift.isBlockRule_neg_gridParam_succ_left` and
-`TauCeti.ThetaLift.isBlockRule_gridParam_succ_right`.
+`New.Data.mul_card_gridIndex_add_pow_three_le`, `New.Data.abs_gridParam_le`,
+`New.Data.paramsCorrespond_grid_succ_left`, `New.Data.paramsCorrespond_grid_succ_right` and
+`New.Data.paramsCorrespond_leftPair`,
+`src/New/Determinant/Chain/ChainNorms.lean`, declaration `New.Data.negCount_gridSigns_add_lt`, and
+`src/New/Determinant/AuxiliaryForms/PathData.lean`, declaration `New.Data.gridChar_hasWeight`. Here
+the block rule of a step is main's `TauCeti.ThetaLift.isBlockRule_neg_gridParam_succ_left`,
+`TauCeti.ThetaLift.isBlockRule_gridParam_succ_right` and
+`TauCeti.ThetaLift.isBlockRule_neg_gridParam_insert_first`.
 -/
 
 public section
@@ -61,10 +75,20 @@ local notation "E" => P.hostField (22 * D.e)
 
 /-! ### Ranks of the nodes -/
 
+/-- The rank of the node `(i, j)` of the grid `z` of `D`: the stem has `3 ^ D.e' + z.toNat`
+elements, and the blocks of the two families have `5 * 3 ^ D.e' + z.toNat` and
+`5 * 3 ^ D.e' - z.toNat` elements. -/
+theorem card_gridIndex (z : Bool) (i j : ℕ) :
+    Fintype.card (D.GridIndex z i j) =
+      (3 ^ D.e' + z.toNat) +
+        (i * (5 * 3 ^ D.e' + z.toNat) + j * (5 * 3 ^ D.e' - z.toNat)) := by
+  rw [← Nat.card_eq_fintype_card, ThetaLift.card_gridIndex,
+    D.three_pow_add_one_sub_two_pow_sub_one_add_two_pow]
+
 /-- The rank of a node of a grid of `D` with both indices at most `2 ^ D.e` is at most
-`14 (3 ^ D.e') ^ 2`. -/
-theorem card_gridIndex_le_fourteen_mul {z : Bool} {i j : ℕ} (hi : i ≤ 2 ^ D.e)
-    (hj : j ≤ 2 ^ D.e) : Fintype.card (D.GridIndex z i j) ≤ 14 * (3 ^ D.e') ^ 2 := by
+`14 * 2 ^ D.e * 3 ^ D.e'`. -/
+theorem card_gridIndex_le_fourteen_mul_two_pow {z : Bool} {i j : ℕ} (hi : i ≤ 2 ^ D.e)
+    (hj : j ≤ 2 ^ D.e) : Fintype.card (D.GridIndex z i j) ≤ 14 * 2 ^ D.e * 3 ^ D.e' := by
   have hm := D.chainLength_le_rank
   have h := ThetaLift.card_gridIndex_le_two_mul (enlarged := z)
     (r := 3 ^ D.e' + 1 - 2 ^ D.e - 1 + 2 ^ D.e) (t := 5 * 3 ^ D.e') (k := 3 ^ D.e')
@@ -76,9 +100,20 @@ theorem card_gridIndex_le_fourteen_mul {z : Bool} {i j : ℕ} (hi : i ≤ 2 ^ D.
   rw [Nat.card_eq_fintype_card] at h
   refine h.trans ?_
   have h1 := Nat.one_le_pow D.e' 3 (by norm_num)
-  generalize (2 : ℕ) ^ D.e = M at hm ⊢
-  generalize (3 : ℕ) ^ D.e' = R at hm h1 ⊢
-  nlinarith [Nat.mul_le_mul hm (show 5 * R + 1 ≤ 6 * R by omega)]
+  have h2 := Nat.one_le_two_pow (n := D.e)
+  generalize (2 : ℕ) ^ D.e = M at h2 ⊢
+  generalize (3 : ℕ) ^ D.e' = R at h1 ⊢
+  nlinarith
+
+/-- The rank of a node of a grid of `D` with both indices at most `2 ^ D.e` is at most
+`14 (3 ^ D.e') ^ 2`. -/
+theorem card_gridIndex_le_fourteen_mul {z : Bool} {i j : ℕ} (hi : i ≤ 2 ^ D.e)
+    (hj : j ≤ 2 ^ D.e) : Fintype.card (D.GridIndex z i j) ≤ 14 * (3 ^ D.e') ^ 2 := by
+  calc Fintype.card (D.GridIndex z i j)
+      ≤ 14 * 2 ^ D.e * 3 ^ D.e' := D.card_gridIndex_le_fourteen_mul_two_pow hi hj
+    _ ≤ 14 * 3 ^ D.e' * 3 ^ D.e' :=
+      Nat.mul_le_mul_right _ (Nat.mul_le_mul_left 14 D.chainLength_le_rank)
+    _ = 14 * (3 ^ D.e') ^ 2 := by ring
 
 /-- The gap `500 (N + N') ^ 3` for the ranks `N`, `N'` of two nodes of grids of `D` with all
 indices at most `2 ^ D.e` is at most twice the half-gap `(3 ^ D.e') ^ 8`. -/
@@ -105,14 +140,31 @@ theorem five_hundred_mul_card_gridIndex_add_pow_three_le {z z' : Bool} {i j i' j
 
 /-- The nodes of the enlarged grid have even rank. -/
 theorem even_card_gridIndex_true (i j : ℕ) : Even (Fintype.card (D.GridIndex true i j)) := by
-  have h := ThetaLift.card_gridIndex true (3 ^ D.e' + 1 - 2 ^ D.e - 1 + 2 ^ D.e) (5 * 3 ^ D.e') i j
-  rw [Nat.card_eq_fintype_card] at h
-  rw [h, D.three_pow_add_one_sub_two_pow_sub_one_add_two_pow]
+  rw [D.card_gridIndex]
   have h3 : Odd ((3 : ℕ) ^ D.e') := Odd.pow (by decide)
   have h5 : Odd (5 * (3 : ℕ) ^ D.e') := (by decide : Odd 5).mul h3
   simp only [Bool.toNat_true]
   exact (h3.add_one).add ((Even.mul_left (h5.add_one) i).add
     (Even.mul_left (h5.tsub_odd odd_one) j))
+
+/-- Fewer than half of the combined signs at the nodes `(i, n + 1)` and `(i + 1, n + 1)` of the
+triangle `z` are negative: only base entries can be negative, and each added block is strictly
+larger than the base. -/
+theorem occCount_gridSign_add_lt (z : Bool) (i n : ℕ) :
+    Function.occCount (D.gridSign z i 0 (n + 1)) (-1) +
+        Function.occCount (D.gridSign z (i + 1) 0 (n + 1)) (-1) <
+      Fintype.card (D.GridIndex z 0 (n + 1)) := by
+  have hle (o : ℕ) : Function.occCount (D.gridSign z o 0 (n + 1)) (-1) ≤
+      3 ^ D.e' + z.toNat := by
+    simpa [D.three_pow_add_one_sub_two_pow_sub_one_add_two_pow] using
+      ThetaLift.occCount_gridSign_neg_one_le (enlarged := z)
+        (r := 3 ^ D.e' + 1 - 2 ^ D.e - 1 + 2 ^ D.e) (t := 5 * 3 ^ D.e') (i := 0) (j := n + 1)
+        (3 ^ D.e' + 1 - 2 ^ D.e) o
+  rw [D.card_gridIndex, zero_mul, zero_add]
+  have hpow : 1 ≤ 3 ^ D.e' := Nat.one_le_pow D.e' 3 (by norm_num)
+  have hz : z.toNat ≤ 1 := Bool.toNat_le z
+  have hblock : 3 ^ D.e' + z.toNat < 5 * 3 ^ D.e' - z.toNat := by omega
+  nlinarith [hle i, hle (i + 1)]
 
 /-- The hypotheses of the block rule of a step of the grids (`TauCeti.ThetaLift.isBlockRule_*`)
 on the base rank `k = 3 ^ D.e' + 1 - 2 ^ D.e`, the block length `t = 5 * 3 ^ D.e'`, the half-gap
@@ -129,6 +181,68 @@ private theorem blockRule_hyps (κ : ℕ) :
   generalize (3 : ℕ) ^ D.e' = R at hm h5 ⊢
   omega
 
+/-! ### Bounds on grid parameters -/
+
+/-- Before the parity lowering, every entry of `gridEntry` at `(o, i, j)` with `i ≤ 2 ^ D.e` and
+`o + j ≤ 2 ^ D.e` is strictly below `10 * D.liftWeight (2 * 2 ^ D.e) v` in absolute value. -/
+private theorem abs_gridEntry_add_one_le (z : Bool) {o i j : ℕ} (hi : i ≤ 2 ^ D.e)
+    (hj : o + j ≤ 2 ^ D.e) (v : (ZMod (P.q₁ (22 * D.e)))ˣ) (a : D.GridIndex z i j) :
+    |ThetaLift.gridEntry z (3 ^ D.e' + 1 - 2 ^ D.e) (D.cutoffWeight v)
+        (((3 : ℕ) ^ D.e') ^ 8) (2 ^ D.e) (5 * 3 ^ D.e') o i j a| + 1 ≤
+      (10 * D.liftWeight (2 * 2 ^ D.e) v : ℕ) := by
+  set g := ((3 : ℕ) ^ D.e') ^ 8
+  have hlw : D.liftWeight (2 * 2 ^ D.e) v = D.cutoffWeight v + (4 * 2 ^ D.e + 1) * g := by
+    rw [D.liftWeight_eq_cutoffWeight_add]
+    ring
+  have hmr := D.chainLength_le_rank
+  have : (5 * 3 ^ D.e' : ℤ) ≤ g := by exact_mod_cast D.five_mul_rank_le_halfGap
+  have : (1 : ℤ) ≤ g := by exact_mod_cast Nat.one_le_pow (8 : ℕ) (3 ^ D.e') (by positivity)
+  have : (1 : ℤ) ≤ 2 ^ D.e := by exact_mod_cast Nat.one_le_two_pow (n := D.e)
+  rcases a with n | ⟨l, b⟩ | ⟨l, b⟩
+  · have hκ := D.rank_le_cutoffWeight v
+    have hn : (n : ℕ) < 3 ^ D.e' + z.toNat := by
+      have h3 := D.three_pow_add_one_sub_two_pow_sub_one_add_two_pow
+      have := n.isLt
+      omega
+    have htarget := abs_targetParameter_le (k := 3 ^ D.e' + 1 - 2 ^ D.e)
+      (κ := D.cutoffWeight v) (g := g) (i := n) (j := 2 ^ D.e + 1) (by omega)
+      (by cases z <;> simp at hn <;> omega)
+    rw [abs_le] at htarget
+    rw [ThetaLift.gridEntry_inl, ← le_sub_iff_add_le, abs_le]
+    cases z <;> simp only [Bool.toNat_false, Bool.toNat_true, hlw] at htarget ⊢ <;>
+      push_cast at htarget ⊢ <;> constructor <;> nlinarith
+  · rw [ThetaLift.gridEntry_inr_inl, ← le_sub_iff_add_le, abs_le]
+    have hl : ((l : ℕ) : ℤ) < 2 ^ D.e := by exact_mod_cast lt_of_lt_of_le l.isLt hi
+    have hb : ((b : ℕ) : ℤ) < (5 * 3 ^ D.e' + z.toNat : ℕ) := by exact_mod_cast b.isLt
+    cases z <;> simp only [Bool.toNat_false, Bool.toNat_true, hlw] at hb ⊢ <;>
+      push_cast at hb ⊢ <;> constructor <;> nlinarith
+  · rw [ThetaLift.gridEntry_inr_inr, ← le_sub_iff_add_le, abs_le]
+    have hl : ((o + (l : ℕ) : ℕ) : ℤ) < 2 ^ D.e := by
+      exact_mod_cast lt_of_lt_of_le (Nat.add_lt_add_left l.isLt o) hj
+    have hb : ((b : ℕ) : ℤ) < (5 * 3 ^ D.e' - z.toNat : ℕ) := by exact_mod_cast b.isLt
+    have ht1 : (1 : ℕ) ≤ 5 * 3 ^ D.e' := by
+      have := Nat.one_le_pow D.e' 3 (by norm_num); omega
+    cases z <;> simp only [Bool.toNat_false, Bool.toNat_true, hlw, Nat.sub_zero] at hb ⊢
+    · push_cast at hl hb ⊢; constructor <;> nlinarith
+    · rw [Nat.cast_sub ht1] at hb ⊢; push_cast at hl hb ⊢; constructor <;> nlinarith
+
+/-- For `i ≤ 2 ^ D.e` and `o + j ≤ 2 ^ D.e`, every entry of the doubled parameter at the node
+`(i, j)` with offset `o` has absolute value at most `20 * D.b`. -/
+theorem abs_gridParam_le (z : Bool) {o i j : ℕ} (hi : i ≤ 2 ^ D.e) (hj : o + j ≤ 2 ^ D.e)
+    (τ : InfinitePlace E) (a : D.GridIndex z i j) :
+    |D.gridParam z o i j τ a| ≤ (20 * D.b : ℕ) := by
+  set v := P.hostPlaceEquiv (22 * D.e) τ
+  have htop : ((10 * D.liftWeight (2 * 2 ^ D.e) v : ℕ) : ℤ) ≤ (20 * D.b : ℕ) := by
+    have := D.liftWeight_le_two_mul_b le_rfl v
+    exact_mod_cast show 10 * D.liftWeight (2 * 2 ^ D.e) v ≤ 20 * D.b by omega
+  have hlow : |(if z = false ∧ Odd (i + j) then (1 : ℤ) else 0)| ≤ 1 := by
+    split_ifs <;> norm_num
+  have htri := abs_sub (ThetaLift.gridEntry z (3 ^ D.e' + 1 - 2 ^ D.e) (D.cutoffWeight v)
+    (((3 : ℕ) ^ D.e') ^ 8) (2 ^ D.e) (5 * 3 ^ D.e') o i j a)
+    (if z = false ∧ Odd (i + j) then (1 : ℤ) else 0)
+  rw [gridParam_def, ThetaLift.gridParam_apply]
+  linarith [D.abs_gridEntry_add_one_le z hi hj v a]
+
 /-! ### Corresponding parameters along a step -/
 
 /-- The weight `D.gridWeight c l r` at the infinite place `τ` is
@@ -140,6 +254,18 @@ theorem gridWeight_eq_neg_add (c : Bool) (l r : ℕ) (τ : InfinitePlace E) :
   rw [gridWeight_def, liftWeight_eq_cutoffWeight_add]
   push_cast
   ring
+
+/-- In the enlarged grid the ranks are even, so `D.gridWeight (!z) l` at the rank of any node
+`(a, b)` of the grid `z` uses the floor `⌊N / 2⌋` for both values of `z`. -/
+private theorem gridWeight_not_card_gridIndex (z : Bool) (l a b : ℕ) (τ : InfinitePlace E) :
+    D.gridWeight (!z) l (Fintype.card (D.GridIndex z a b)) τ =
+      -((D.cutoffWeight (P.hostPlaceEquiv _ τ) : ℤ) + (2 * (l : ℤ) + 3) *
+        (((3 : ℕ) ^ D.e') ^ 8 : ℕ)) + (Fintype.card (D.GridIndex z a b) / 2 : ℕ) := by
+  rw [gridWeight_eq_neg_add]
+  cases z
+  · simp only [Bool.not_not, Bool.toNat_false, Nat.add_zero]
+  · simp only [Bool.not_not, Bool.toNat_true,
+      Nat.succ_div_of_not_dvd (D.even_card_gridIndex_true a b).add_one.not_two_dvd_nat]
 
 /-- **The parameters correspond along a step `(i, j) → (i + 1, j)`.** For `i < 2 ^ D.e` and
 `j ≤ 2 ^ D.e`, the negated parameters with offset `0` of the nodes `(i, j)` and `(i + 1, j)` of the
@@ -195,16 +321,32 @@ theorem paramsCorrespond_gridParam_succ_right (z : Bool) {o i j : ℕ} (hi : i �
     ((by decide : Odd 5).mul h3) htg hk hk₀
     (by rw [D.three_pow_add_one_sub_two_pow_sub_one_add_two_pow]; exact h3) hi hj hoi
     (D.five_hundred_mul_card_gridIndex_add_pow_three_le hi hj'.le hi hj')
-  -- in the enlarged grid the ranks are even, so both roundings of half the rank agree
-  have hw (b : ℕ) : D.gridWeight (!z) (o + j) (Fintype.card (D.GridIndex z i b)) τ =
-      -((D.cutoffWeight (P.hostPlaceEquiv _ τ) : ℤ) + (2 * ((o + j : ℕ) : ℤ) + 3) *
-        (((3 : ℕ) ^ D.e') ^ 8 : ℕ)) + (Fintype.card (D.GridIndex z i b) / 2 : ℕ) := by
-    rw [gridWeight_eq_neg_add]
-    cases z
-    · simp only [Bool.not_not, Bool.toNat_false, Nat.add_zero]
-    · simp only [Bool.not_not, Bool.toNat_true,
-        Nat.succ_div_of_not_dvd (D.even_card_gridIndex_true i b).add_one.not_two_dvd_nat]
-  simpa only [hw, gridParam_def] using h
+  simpa only [D.gridWeight_not_card_gridIndex z (o + j) i, gridParam_def] using h
+
+/-- **The parameters correspond along a left pair.** For `i + j < 2 ^ D.e`, the negated doubled
+parameters of the nodes `(i + 1, j)` and `(i, j + 1)` of the triangle `z` correspond
+(`TauCeti.ParamsCorrespond`) for the left-pair weights `N - gridWeight (!z) i N`. -/
+theorem paramsCorrespond_leftPair (z : Bool) {i j : ℕ} (hij : i + j < 2 ^ D.e) :
+    ParamsCorrespond
+      (fun τ ↦ (Fintype.card (D.GridIndex z 0 j) : ℤ) -
+        D.gridWeight (!z) i (Fintype.card (D.GridIndex z 0 j)) τ)
+      (fun τ ↦ (Fintype.card (D.GridIndex z 0 (j + 1)) : ℤ) -
+        D.gridWeight (!z) i (Fintype.card (D.GridIndex z 0 (j + 1))) τ)
+      (fun τ ↦ -D.gridParam z (i + 1) 0 j τ) (fun τ ↦ -D.gridParam z i 0 (j + 1) τ)
+      (D.gridSign z (i + 1) 0 j) (D.gridSign z i 0 (j + 1)) := by
+  refine (paramsCorrespond_iff ..).2 fun τ ↦ ?_
+  obtain ⟨htg, hk, hk₀⟩ := D.blockRule_hyps (D.cutoffWeight (P.hostPlaceEquiv _ τ))
+  have h3 : Odd ((3 : ℕ) ^ D.e') := Odd.pow (by decide)
+  have hj : j < 2 ^ D.e := (Nat.le_add_left j i).trans_lt hij
+  have h := ThetaLift.isBlockRule_neg_gridParam_insert_first (enlarged := z)
+    (k := 3 ^ D.e' + 1 - 2 ^ D.e) (o := i) (j := j)
+    (κ := D.cutoffWeight (P.hostPlaceEquiv _ τ)) (g := ((3 : ℕ) ^ D.e') ^ 8)
+    (gap := 500 * (Fintype.card (D.GridIndex z 0 j) +
+      Fintype.card (D.GridIndex z 0 (j + 1))) ^ 3)
+    ((by decide : Odd 5).mul h3) htg hk hk₀
+    (by rw [D.three_pow_add_one_sub_two_pow_sub_one_add_two_pow]; exact h3) hij
+    (D.five_hundred_mul_card_gridIndex_add_pow_three_le (Nat.zero_le _) hj.le (Nat.zero_le _) hj)
+  simpa only [D.gridWeight_not_card_gridIndex z i 0, gridParam_def] using h
 
 /-! ### Weights of the characters of a step -/
 
@@ -240,17 +382,8 @@ theorem gridTamePart_def {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m)
 theorem gridTamePart_eq_chainTamePart (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) (2 ^ D.e)) (l : ℕ)
     {S : Finset (HeightOneSpectrum (𝓞 E))} (v : S) :
     D.gridTamePart ξ true l S v = D.chainTamePart ξ (l + 1) v.val := by
-  rw [gridTamePart_def, Bool.cond_true, Pi.mul_apply, chainTamePart_def]
-  congr 1
-  · by_cases hv : v.val ∈ D.auxiliaryPrimePlaces
-    · rw [CMType.extendTamePart_of_mem v hv]
-    · rw [CMType.extendTamePart_of_notMem v hv, D.completedAuxiliaryResidueChar_of_notMem hv,
-        one_pow]
-  · by_cases hv : v.val ∈ ξ.modulus
-    · rw [CMType.extendTamePart_of_mem v hv, ← NormOneTameCharacter.residueCharacterAt_of_mem _ hv,
-        NormOneTameCharacter.residueCharacterAt_pow]
-    · rw [CMType.extendTamePart_of_notMem v hv,
-        NormOneTameCharacter.residueCharacterAt_of_notMem _ hv, one_pow]
+  rw [gridTamePart_def, Bool.cond_true, extendTamePart_mul_extendTamePart_apply,
+    NormOneTameCharacter.residueCharacterAt_pow, chainTamePart_def]
 
 /-- **The weight of a grid character, for `υ` of arbitrary weight.** If `υ` has weight `e` and
 trivial tame part, then on any finite set `S` of places containing the auxiliary places and, if `c`

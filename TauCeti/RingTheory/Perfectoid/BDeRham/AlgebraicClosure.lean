@@ -27,6 +27,12 @@ Galois group.
 * `PadicAlgCl.toBDeRhamPlus_padic`, `PadicAlgCl.isIntegral_toBDeRhamPlus`: it is `ℚ_p`-linear and
   its values are integral over `ℚ_p`.
 * `PadicAlgCl.smul_toBDeRhamPlus`: it commutes with `Gal(PadicAlgCl p / K)`.
+* `PadicAlgCl.algebraBDeRhamPlus`, `PadicAlgCl.algebraBDeRham`: the resulting algebra structures
+  on `B_dR⁺` and `B_dR`, inherited by every intermediate field of `PadicAlgCl p`; they extend the
+  `ℚ_p`-algebra structures (`PadicAlgCl.isScalarTower_padic_bDeRhamPlus`,
+  `PadicAlgCl.isScalarTower_padic_bDeRham`).
+* `TauCeti.PadicComplexInt.smulCommClass_bDeRham_of_algebraMap_eq`: the action of
+  `Gal(PadicAlgCl p / K)` on `B_dR` is `K`-linear.
 
 ## Provenance
 
@@ -164,4 +170,61 @@ theorem smul_toBDeRhamPlus (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (a : Padic
   rw [← congrArg (· (σ a)) h]
   exact congrArg (σ • toBDeRhamPlus p ·) (σ.symm_apply_apply a).symm
 
+/-- **`B_dR⁺` as a `PadicAlgCl p`-algebra**, through the embedding `PadicAlgCl.toBDeRhamPlus`. Every
+intermediate field of `PadicAlgCl p`, such as a finite extension of `ℚ_p` or the maximal unramified
+extension of `ℚ_p`, inherits this algebra structure. -/
+noncomputable instance algebraBDeRhamPlus : Algebra (PadicAlgCl p) (BDeRhamPlus O p) :=
+  (toBDeRhamPlus p).toAlgebra
+
+@[simp]
+theorem algebraMap_bDeRhamPlus_apply (a : PadicAlgCl p) :
+    algebraMap (PadicAlgCl p) (BDeRhamPlus O p) a = toBDeRhamPlus p a :=
+  (rfl)
+
+/-- **`B_dR` as a `PadicAlgCl p`-algebra**, through the embedding `PadicAlgCl.toBDeRhamPlus` into
+`B_dR⁺`. -/
+noncomputable instance algebraBDeRham : Algebra (PadicAlgCl p) (BDeRham O p) :=
+  ((algebraMap (BDeRhamPlus O p) (BDeRham O p)).comp (toBDeRhamPlus p)).toAlgebra
+
+@[simp]
+theorem algebraMap_bDeRham_apply (a : PadicAlgCl p) :
+    algebraMap (PadicAlgCl p) (BDeRham O p) a =
+      algebraMap (BDeRhamPlus O p) (BDeRham O p) (toBDeRhamPlus p a) :=
+  (rfl)
+
+instance isScalarTower_bDeRhamPlus_bDeRham :
+    IsScalarTower (PadicAlgCl p) (BDeRhamPlus O p) (BDeRham O p) :=
+  .of_algebraMap_eq' (rfl)
+
+/-- The `PadicAlgCl p`-algebra structure on `B_dR⁺` extends its `ℚ_p`-algebra structure. -/
+instance isScalarTower_padic_bDeRhamPlus :
+    IsScalarTower ℚ_[p] (PadicAlgCl p) (BDeRhamPlus O p) :=
+  .of_algebraMap_eq fun r ↦ (toBDeRhamPlus_padic p r).symm
+
+/-- The `PadicAlgCl p`-algebra structure on `B_dR` extends its `ℚ_p`-algebra structure. -/
+instance isScalarTower_padic_bDeRham : IsScalarTower ℚ_[p] (PadicAlgCl p) (BDeRham O p) :=
+  .of_algebraMap_eq fun r ↦ by
+    rw [algebraMap_bDeRham_apply, toBDeRhamPlus_padic, ← IsScalarTower.algebraMap_apply]
+
 end PadicAlgCl
+
+namespace TauCeti.PadicComplexInt
+
+variable {p : ℕ} [Fact p.Prime]
+
+local notation "O" => 𝓞_ℂ_[p]
+
+variable {K : Type*} [Field K] [Algebra ℚ_[p] K] [Algebra K (PadicAlgCl p)]
+  [IsScalarTower ℚ_[p] K (PadicAlgCl p)]
+
+/-- The action of `Gal(PadicAlgCl p / K)` on `B_dR` is `K`-linear, where `K` acts on `B_dR` through
+its embedding in `B_dR⁺`. -/
+theorem smulCommClass_bDeRham_of_algebraMap_eq [Algebra K (BDeRham O p)]
+    (hK : ∀ a : K, algebraMap K (BDeRham O p) a = algebraMap (BDeRhamPlus O p) (BDeRham O p)
+      (PadicAlgCl.toBDeRhamPlus p (algebraMap K (PadicAlgCl p) a))) :
+    SMulCommClass (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) K (BDeRham O p) where
+  smul_comm σ a b := by
+    rw [Algebra.smul_def, Algebra.smul_def, smul_mul', hK,
+      BDeRham.smul_algebraMap_eq_algebraMap_smul, PadicAlgCl.smul_toBDeRhamPlus, AlgEquiv.commutes]
+
+end TauCeti.PadicComplexInt

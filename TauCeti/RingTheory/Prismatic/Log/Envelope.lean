@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Prismatic.Envelope.Basic
 public import TauCeti.RingTheory.Prismatic.Log.PrelogPrism
 import TauCeti.Algebra.Ring.Hom
 import TauCeti.RingTheory.Prismatic.Log.ULift
+import TauCeti.RingTheory.Prismatic.Reduction
 
 /-!
 # Prelog prismatic envelopes
@@ -158,8 +159,8 @@ private theorem ulift (hf : IsExactOver h π β Q f k) :
   comp_monoidHom := by ext; simp [← hf.comp_monoidHom]
   exists_ringHom := by
     obtain ⟨ρ, hρ, hρβ⟩ := hf.exists_ringHom
-    exact ⟨(Ideal.quotientMap _ _ (Ideal.map_le_iff_le_comap.1 (toULift Q).map_ideal_le)).comp ρ,
-      by simpa using RingHom.comp_intertwines hρ (Ideal.quotientMap_comp_mk _),
+    exact ⟨(toULift Q).toPrismHom.reductionMap.comp ρ,
+      by simpa using RingHom.comp_intertwines hρ (toULift Q).toPrismHom.reductionMap_comp_mk,
       fun l ↦ by simp [hρβ]⟩
 
 end IsExactOver
@@ -323,11 +324,10 @@ theorem comp_toMap {C₀ : Type*} [CommRing C₀] [DeltaRing p C₀] [Algebra B 
     ⟨hf.isCancelMul, hf.isExact, by simpa using hf.comp_monoidHom, ?_⟩, fun F ↦ ?_⟩
   · -- `ρ : R → T/I` factors as the composite of `ρ₀` with the map `C₀/K₀ → T/I` induced by `g`.
     obtain ⟨ρ, hρ, hρβ⟩ := hf.exists_ringHom
-    have hgS : P₀.ideal ≤ S.ideal.comap g.toRingHom := Ideal.map_le_iff_le_comap.1 g.map_ideal_le
-    refine ⟨Ideal.quotientMap _ g.toRingHom hgS, by simp [Ideal.quotientMap_comp_mk], fun l ↦ ?_⟩
-    have hcomp : (Ideal.quotientMap _ g.toRingHom hgS).comp ρ₀ = ρ := by
+    refine ⟨g.reductionMap, by simp [g.reductionMap_comp_mk], fun l ↦ ?_⟩
+    have hcomp : g.reductionMap.comp ρ₀ = ρ := by
       rw [← RingHom.cancel_right hπ, hρ, ← hg]
-      exact RingHom.comp_intertwines hρ₀ (Ideal.quotientMap_comp_mk hgS)
+      exact RingHom.comp_intertwines hρ₀ g.reductionMap_comp_mk
     simp [← hρβ, ← hcomp]
   · refine ⟨fun hF ↦ eq_mapLift _ f _ _ _ hF ?_, fun hF ↦ by simp [hF]⟩
     exact (hP.existsUnique S.toPrism hfd hf.map_ker_le).unique

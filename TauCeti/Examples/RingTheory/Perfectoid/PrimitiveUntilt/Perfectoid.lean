@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Examples.RingTheory.Perfectoid.PrimitiveUntilt.Basic
-public import TauCeti.RingTheory.Perfectoid.AlmostSetup
+public import TauCeti.RingTheory.Perfectoid.Almost.Setup
 public import TauCeti.RingTheory.Perfectoid.PrimitiveUntilt.Pair
 public import TauCeti.RingTheory.Perfectoid.PseudoUniformizerRoots.Existence
 

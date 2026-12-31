@@ -284,7 +284,7 @@ theorem exists_eq_span_and_hilbertFunction_eq_of_isIrrelevantSaturated (P : Poly
   let J := I.map (MvPolynomial.map (algebraMap k K))
   have he (d : ℕ) : J.hilbertFunction d = I.hilbertFunction d :=
     hilbertFunction_map_map_algebraMap I d
-  have hJ : J.IsHomogeneous (homogeneousSubmodule σ K) := isHomogeneous_map_map_algebraMap I hI
+  have hJ : J.IsHomogeneous (homogeneousSubmodule σ K) := hI.map_mvPolynomialMap (algebraMap k K)
   have hsJ : J.IsIrrelevantSaturated := hs.map_map_algebraMap (S := K)
   obtain ⟨H, hmon, hsat, hH, hgen⟩ := exists_monomial_model_of_infinite hJ hsJ
   obtain ⟨J₀, hmon₀, hsat₀, hm, hH₀⟩ := exists_rat_model_of_isMonomial (k := K) hmon hsat

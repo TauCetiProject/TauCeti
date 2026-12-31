@@ -37,6 +37,7 @@ geometric definition of semisimplicity is tested.
   subgroup in a finite subgroup scheme.
 * `TauCeti.reductiveCommHopfAlgProperty.semisimple_derived`: the derived subgroup of a reductive
   group is semisimple.
+* `TauCeti.ReductiveCommHopfAlgCat.derived`: the derived subgroup as a bundled semisimple group.
 
 ## References
 
@@ -120,3 +121,9 @@ theorem semisimple_derived (hH : reductiveCommHopfAlgProperty k H) :
 end
 
 end TauCeti.reductiveCommHopfAlgProperty
+
+/-- The derived group of a reductive group, as an object of the category of semisimple groups in
+coordinates. -/
+noncomputable abbrev TauCeti.ReductiveCommHopfAlgCat.derived {k : Type*} [Field k]
+    (G : ReductiveCommHopfAlgCat k) : SemisimpleCommHopfAlgCat k :=
+  ⟨G.obj.quotient (CommHopfAlgCat.derivedDefiningIdeal G.obj.obj), G.property.semisimple_derived⟩

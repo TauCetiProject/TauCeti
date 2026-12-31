@@ -7,11 +7,12 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Analysis.Calculus.Deriv.MeanValue
 
 /-!
-# The scalar Riccati equation `u' = κ u²` on the negative half-line
+# The scalar Riccati equation `u' = κ u²`
 
 For `κ > 0`, a positive solution of `u' = κ u²` on `(-∞, 0)` has an affine reciprocal:
 `1 / u t = α - κ t` with `α ≥ 0` (`TauCeti.exists_eq_inv_of_deriv_eq_mul_sq`). Integrating once
@@ -21,6 +22,11 @@ The case `α = 0` is excluded because it would make `w` tend to `+∞` at `0⁻`
 
 These are the cumulant-generating functions of gamma laws, which is how the equation arises in
 Lukacs' characterization of the gamma law.
+
+On the whole line there is no nonzero solution, since a positive one blows up in finite time. The
+same holds for the differential inequality: a function `u : ℝ → ℝ` with `u² ≤ C u'` everywhere
+vanishes identically (`TauCeti.eq_zero_of_sq_le_mul_deriv`). Inequalities of this form come from
+combining an isoperimetric inequality with the formula for the derivative of an area.
 -/
 
 public section
@@ -109,5 +115,41 @@ theorem exists_eq_neg_mul_log_of_deriv_deriv_eq {w : ℝ → ℝ} {k : ℝ} (hk 
     · have hc : ContinuousAt (fun s ↦ -k⁻¹ * log (1 - s / (α / k))) 0 :=
         (continuousAt_const.sub (continuousAt_id.div_const _)).log (by simp) |>.const_mul _
       simpa using hc.tendsto.mono_left nhdsWithin_le_nhds
+
+/-- A solution of `u² ≤ u'` on the whole line is nonpositive: from a point where `u > 0` on, the
+derivative of `t + 1 / u t` is nonpositive, so `u` would blow up in finite time. -/
+private theorem nonpos_of_sq_le_deriv {u u' : ℝ → ℝ} (hu : ∀ t, HasDerivAt u (u' t) t)
+    (h : ∀ t, u t ^ 2 ≤ u' t) (t : ℝ) : u t ≤ 0 := by
+  by_contra! ht
+  have hmono : Monotone u := monotone_of_hasDerivAt_nonneg hu fun s ↦ (sq_nonneg _).trans (h s)
+  have hpos : ∀ s ∈ Ici t, 0 < u s := fun s hs ↦ ht.trans_le (hmono hs)
+  have hd : ∀ s ∈ Ici t, HasDerivAt (fun s ↦ s + (u s)⁻¹) (1 + -u' s / u s ^ 2) s := fun s hs ↦
+    (hasDerivAt_id' s).add ((hu s).inv (hpos s hs).ne')
+  have hanti : AntitoneOn (fun s ↦ s + (u s)⁻¹) (Ici t) :=
+    antitoneOn_of_hasDerivWithinAt_nonpos (convex_Ici t)
+      (fun s hs ↦ (hd s hs).continuousAt.continuousWithinAt)
+      (fun s hs ↦ (hd s (interior_subset hs)).hasDerivWithinAt) fun s hs ↦ by
+        have := (one_le_div (pow_pos (hpos s (interior_subset hs)) 2)).2 (h s)
+        rw [neg_div]
+        linarith
+  -- At time `t + 1 / u t` the reciprocal of `u` would be nonpositive.
+  have hle : t ≤ t + (u t)⁻¹ := le_add_of_nonneg_right (inv_nonneg.2 ht.le)
+  have h₁ : t + (u t)⁻¹ + (u (t + (u t)⁻¹))⁻¹ ≤ t + (u t)⁻¹ := hanti self_mem_Ici hle hle
+  have h₂ := inv_pos.2 (hpos _ hle)
+  linarith
+
+/-- **The Riccati inequality has no nonzero entire solution.** If `u : ℝ → ℝ` is differentiable and
+`u² ≤ C u'` on the whole line, for a real constant `C`, then `u = 0`. -/
+theorem eq_zero_of_sq_le_mul_deriv {u u' : ℝ → ℝ} {C : ℝ} (hu : ∀ t, HasDerivAt u (u' t) t)
+    (h : ∀ t, u t ^ 2 ≤ C * u' t) (t : ℝ) : u t = 0 := by
+  -- Rescaling time by `c` about `t` reduces to `c = 1`; reversing it exchanges the signs of `u`.
+  have key (c : ℝ) {v v' : ℝ → ℝ} (hv : ∀ t, HasDerivAt v (v' t) t)
+      (h : ∀ t, v t ^ 2 ≤ c * v' t) : v t ≤ 0 := by
+    have := nonpos_of_sq_le_deriv (u := fun s ↦ v (t + c * s)) (u' := fun s ↦ v' (t + c * s) * c)
+      (fun s ↦ (hv _).comp s (by simpa using ((hasDerivAt_id' s).const_mul c).const_add t))
+      (fun s ↦ (h _).trans_eq (mul_comm _ _)) 0
+    simpa using this
+  refine le_antisymm (key C hu h) (neg_nonpos.1 (key (-C) (fun s ↦ (hu s).neg) fun s ↦ ?_))
+  simpa using h s
 
 end TauCeti

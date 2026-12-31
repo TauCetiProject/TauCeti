@@ -157,7 +157,8 @@ lemma isoModSerre_hom_f_of_le (r : ℤ) (hr : r₀ ≤ r)
     rw [hcomm]
     refine P.isoModSerre.comp_mem _ _ (P.isoModSerre_of_isIso _)
       (P.isoModSerre.comp_mem _ _ ?_ (P.isoModSerre_of_isIso _))
-    exact P.isoModSerre_homologyMap _ (ih _) (ih _) (ih _)
+    exact P.isoModSerre_homologyMap _ ((P.isoModSerre_iff _).mp (ih _)).2 (ih _)
+      ((P.isoModSerre_iff _).mp (ih _)).1
 
 end Hom
 

@@ -13,14 +13,18 @@ import Mathlib.Topology.Sequences
 
 Mathlib's `LinearPMap.HasCore` is the canonical abstraction for graph cores:
 `A.HasCore S` means that restricting `A` to `S` and taking its closure
-recovers `A`. No second graph-core predicate is needed.
+recovers `A`. For `A ≤ B`, the domain of `A` is a core of `B` exactly when
+`A.closure = B` (`LinearPMap.hasCore_domain_iff_closure_eq`).
 
 A closed graph contains the limit of a domain-valued net whenever the vectors
 and their images both converge along a nontrivial filter. On first-countable spaces
 sequences suffice, and this sequential condition characterises closed partial maps,
 `LinearPMap.isClosed_iff_forall_tendsto`. Dually, a closed set
-containing the graph of the restriction of a partial map to a core contains its
-whole graph, `LinearPMap.HasCore.graph_subset_of_isClosed`. In particular a closed submodule of
+containing the graph of a partial map contains the graph of its closure,
+`LinearPMap.closure_graph_subset_of_isClosed` (pointwise,
+`LinearPMap.closure_apply_mem_of_isClosed`), so a closed set containing the graph of the
+restriction of a partial map to a core contains its whole graph,
+`LinearPMap.HasCore.graph_subset_of_isClosed`. In particular a closed submodule of
 the graph that has a pair over every vector of a core is the whole graph,
 `LinearPMap.HasCore.graph_eq_of_isClosed`. On first-countable spaces every
 vector of the domain is approached from the core together with its image,
@@ -110,16 +114,33 @@ theorem IsClosed.closure_eq {A : E →ₗ.[R] F} (hA : A.IsClosed) : A.closure =
 theorem IsClosed.hasCore_domain {A : E →ₗ.[R] F} (hA : A.IsClosed) : A.HasCore A.domain :=
   by simpa only [hA.closure_eq] using A.closureHasCore
 
+/-- A closed set containing the graph of `A` contains the graph of its closure, since that graph
+is the closure of the graph of `A` (or the graph of `A` itself when `A` is not closable). -/
+theorem closure_graph_subset_of_isClosed {A : E →ₗ.[R] F} {s : Set (E × F)}
+    (hs : _root_.IsClosed s) (h : (A.graph : Set (E × F)) ⊆ s) :
+    (A.closure.graph : Set (E × F)) ⊆ s := by
+  by_cases hA : A.IsClosable
+  · rw [← hA.graph_closure_eq_closure_graph, Submodule.topologicalClosure_coe]
+    exact closure_minimal h hs
+  · rwa [closure_def' hA]
+
+/-- Pointwise form of `LinearPMap.closure_graph_subset_of_isClosed`: if a closed set contains
+`(x, A x)` for every `x` in the domain of `A`, then it contains `(x, closure A x)` for every `x` in
+the domain of the closure. -/
+theorem closure_apply_mem_of_isClosed {A : E →ₗ.[R] F} {s : Set (E × F)}
+    (hs : _root_.IsClosed s) (h : ∀ x : A.domain, ((x : E), A x) ∈ s) (x : A.closure.domain) :
+    ((x : E), A.closure x) ∈ s := by
+  refine closure_graph_subset_of_isClosed hs (fun ⟨_, _⟩ hp ↦ ?_) (A.closure.mem_graph x)
+  obtain ⟨x', rfl, rfl⟩ := (mem_graph_iff _).1 hp
+  exact h x'
+
 /-- A closed set containing the graph of the restriction of `A` to a core `S` contains the whole
 graph of `A`, since that graph is the closure of the graph of the restriction. -/
 theorem HasCore.graph_subset_of_isClosed {A : E →ₗ.[R] F} {S : Submodule R E}
     (hS : A.HasCore S) {s : Set (E × F)} (hs : _root_.IsClosed s)
     (h : ((A.domRestrict S).graph : Set (E × F)) ⊆ s) : (A.graph : Set (E × F)) ⊆ s := by
   rw [← hS.closure_eq]
-  by_cases hT : (A.domRestrict S).IsClosable
-  · rw [← hT.graph_closure_eq_closure_graph, Submodule.topologicalClosure_coe]
-    exact closure_minimal h hs
-  · rwa [closure_def' hT]
+  exact closure_graph_subset_of_isClosed hs h
 
 /-- A closed submodule `G` of the graph of `A` is the whole graph once it contains, over every
 vector of a core `S`, some pair: the graph of `A` restricted to `S` then lies in `G`. -/
@@ -198,5 +219,18 @@ theorem hasCore_zero_of_dense [T2Space F] {S : Submodule R E} (hS : Dense (S : S
     (0 : E →ₗ.[R] F).HasCore S := by
   convert hasCore_toPMap_top_of_dense (0 : E →L[R] F) hS
   exact ext rfl fun x _ _ ↦ by simp [LinearMap.toPMap_apply]
+
+/-- The domain of a restriction is a core exactly when its closure recovers the extension. -/
+theorem hasCore_domain_iff_closure_eq {A B : E →ₗ.[R] F} (hAB : A ≤ B) :
+    B.HasCore A.domain ↔ A.closure = B := by
+  constructor
+  · intro h
+    have hr : A = B.domRestrict A.domain := by
+      refine dExt (by rw [domRestrict_domain, inf_eq_left.mpr hAB.1]) ?_
+      intro x y hxy
+      exact (hAB.2 (y := ⟨x, hAB.1 x.property⟩) rfl).trans (domRestrict_apply hxy.symm).symm
+    exact (congrArg LinearPMap.closure hr).trans h.closure_eq
+  · intro h
+    exact h ▸ A.closureHasCore
 
 end LinearPMap

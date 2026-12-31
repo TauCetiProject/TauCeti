@@ -52,6 +52,8 @@ bounds on `F` and on `t ^ (2N) F` combine to a bound on `F` with the weight `(1 
   bound on `F` with the weight `((1 + t ^ 2) ^ N)⁻¹`, and
   `Real.le_mul_one_add_sq_pow_inv_of_lt`: beyond a radius, a bound on `t ^ (4N) F` with a larger
   weight and a bound on `F` with a smaller one suffice, by their geometric mean.
+* `Real.nonpos_of_eventually_rpow_mul_le`: if `t ^ μ y ≤ C (1 + (t s) ^ 2) ^ (m / 2)` for large `t`,
+  with `m < μ` and `s ≠ 0`, then `y ≤ 0`.
 * `Real.tendsto_one_add_sq_rpow_neg_atTop`: `(1 + t ^ 2) ^ (-a) → 0` as `t → ∞`, for `a > 0`.
 -/
 
@@ -220,5 +222,28 @@ theorem tendsto_one_add_sq_rpow_neg_atTop {a : ℝ} (ha : 0 < a) :
     Tendsto (fun t : ℝ ↦ (1 + t ^ 2) ^ (-a)) atTop (𝓝 0) :=
   (tendsto_rpow_neg_atTop ha).comp
     (tendsto_atTop_add_const_left _ 1 (tendsto_pow_atTop two_ne_zero))
+
+open Filter Topology in
+/-- Growth of degree `μ` is incompatible with a bound of smaller order `m`: if
+`t ^ μ y ≤ C (1 + (t s)²) ^ (m / 2)` for all large `t`, with `m < μ` and `s ≠ 0`, then `y ≤ 0`. -/
+theorem nonpos_of_eventually_rpow_mul_le {m μ s y C : ℝ} (hm : m < μ) (hs : s ≠ 0)
+    (h : ∀ᶠ t : ℝ in atTop, t ^ μ * y ≤ C * (1 + (t * s) ^ 2) ^ (m / 2)) : y ≤ 0 := by
+  have hs' : 0 < |s| := abs_pos.2 hs
+  set D := |C| * (2 ^ (|m| / 2) * |s| ^ m)
+  -- For large `t` the bound gives `y ≤ D t ^ (-(μ - m))`.
+  have key : ∀ᶠ t : ℝ in atTop, y ≤ D * t ^ (-(μ - m)) := by
+    filter_upwards [h, eventually_gt_atTop 0, eventually_ge_atTop |s|⁻¹] with t ht ht0 hts
+    have hst : |t * s| = t * |s| := by rw [abs_mul, abs_of_pos ht0]
+    have hw := one_add_sq_rpow_le_two_rpow_mul_abs_rpow (t := t * s)
+      (by rw [hst]; exact (inv_le_iff_one_le_mul₀ hs').1 hts) m
+    rw [hst, mul_rpow ht0.le hs'.le] at hw
+    rw [neg_sub, rpow_sub ht0, ← mul_div_assoc, le_div_iff₀ (rpow_pos_of_pos ht0 μ)]
+    calc y * t ^ μ ≤ C * (1 + (t * s) ^ 2) ^ (m / 2) := by rwa [mul_comm]
+      _ ≤ |C| * (2 ^ (|m| / 2) * (t ^ m * |s| ^ m)) := by
+        gcongr
+        exact le_abs_self C
+      _ = D * t ^ m := by ring
+  refine ge_of_tendsto ?_ key
+  simpa using (tendsto_rpow_neg_atTop (sub_pos.2 hm)).const_mul D
 
 end Real

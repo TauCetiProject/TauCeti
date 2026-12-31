@@ -9,13 +9,32 @@ public import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 public import TauCeti.RingTheory.TensorProduct.IsBaseChange
 public import TauCeti.RingTheory.TensorProduct.Maps
 
+import Mathlib.RingTheory.Flat.Equalizer
+import TauCeti.LinearAlgebra.TensorProduct.Rearrange
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.Flat.Amitsur.Basic
+import TauCeti.RingTheory.TensorProduct.Assoc
 
 /-!
-# Effective faithfully flat descent for algebras
+# Effective flat descent for modules and algebras
 
-Let `S` be an `R`-algebra. A descent datum on an `S`-algebra `B` relative to `R → S` is recorded
-as an `S`-algebra map `θ : B → S ⊗[R] B` (the *coaction*) which is a section of the
+Let `S` be a commutative `R`-algebra. This file proves effectivity of descent along `R → S`, first
+for modules and then for algebras.
+
+For modules, flatness of `S` over `R` suffices:
+
+* `Module.Flat.isBaseChange_subtype_eqLocus`: if `S` is flat over `R`, an `S`-module `M` with a
+  coassociative and counital coaction `θ : M → S ⊗[R] M` is the base change of the `R`-module
+  `{m | θ m = 1 ⊗ m}`. The result for algebras follows from it. Such coactions are the subject of
+  `TauCeti.RingTheory.TensorProduct.Overlap`. For `S` faithfully flat, the equivalence of categories
+  is `TauCeti.CommAlgCat.moduleFamily_isEquivalence_toDescentData_of_faithfullyFlat`; the statement
+  here describes the descended module as a submodule.
+* `Module.Flat.isBaseChange_subtype_eqLocus_of_cocycle`: the same for a module `S ⊗[R] M` and an
+  endomorphism of `(S ⊗[R] S) ⊗[R] M` which satisfies the cocycle condition and is the identity
+  along the multiplication map `S ⊗[R] S → S`.
+
+The rest of the file is about algebras. A descent datum on an `S`-algebra `B` relative to `R → S` is
+recorded as an `S`-algebra map `θ : B → S ⊗[R] B` (the *coaction*) which is a section of the
 multiplication map `S ⊗[R] B → B` and satisfies the coassociativity condition
 `(id ⊗ θ) ∘ θ = (id ⊗ (1 ⊗ ·)) ∘ θ` in `S ⊗[R] (S ⊗[R] B)`.
 
@@ -40,8 +59,8 @@ Forgetting the multiplication, a descent datum is in particular a coalgebra for 
 `S`-algebra map.
 
 Since `Spec` is an anti-equivalence between commutative `R`-algebras and affine schemes over
-`Spec R`, the results below are effective descent for affine schemes along a faithfully flat
-morphism `Spec S → Spec R` of affine schemes (the scheme-theoretic statements are in
+`Spec R`, the results for algebras below are effective descent for affine schemes along a faithfully
+flat morphism `Spec S → Spec R` of affine schemes (the scheme-theoretic statements are in
 `TauCeti.AlgebraicGeometry.Descent.Affine`):
 
 * `TauCeti.Algebra.DescentDatum.baseChangeEquiv` (effectivity): if `S` is flat over `R`, the
@@ -97,6 +116,131 @@ The faithfully flat input is the exactness of the Amitsur sequence
 public section
 
 open TensorProduct
+
+section Module
+
+variable {R S M : Type*} [CommRing R] [CommRing S] [Algebra R S] [AddCommGroup M] [Module R M]
+
+/-- **Effectivity of flat descent for modules.** Let `S` be a flat `R`-algebra and `M` an `S`-module
+with an `S`-linear coaction `θ : M → S ⊗[R] M` which is a section of the multiplication map and is
+coassociative. Then `M` is the base change of the `R`-module of the vectors `m` with
+`θ m = 1 ⊗ m`. -/
+theorem Module.Flat.isBaseChange_subtype_eqLocus [Module.Flat R S] [Module S M]
+    [IsScalarTower R S M] (θ : M →ₗ[S] S ⊗[R] M)
+    (counit : ∀ m, LinearMap.id.liftBaseChange S (θ m) = m)
+    (coassoc : ∀ m, (θ.restrictScalars R).lTensor S (θ m) =
+      (TensorProduct.mk R S M 1).lTensor S (θ m)) :
+    IsBaseChange S
+      (LinearMap.eqLocus (θ.restrictScalars R) (TensorProduct.mk R S M 1)).subtype := by
+  let N := LinearMap.eqLocus (θ.restrictScalars R) (TensorProduct.mk R S M 1)
+  have key (x : S ⊗[R] N) : θ (N.subtype.liftBaseChange S x) = N.subtype.lTensor S x := by
+    induction x with
+    | tmul s n =>
+      have hn : θ n = 1 ⊗ₜ (n : M) := n.property
+      simp [hn, smul_tmul']
+    | add x y hx hy => simp only [map_add, hx, hy]
+  have hinj : Function.Injective θ := Function.LeftInverse.injective counit
+  refine IsBaseChange.iff_liftBaseChange_bijective.2 ⟨fun x y hxy ↦ ?_, fun m ↦ ?_⟩
+  · refine Module.Flat.lTensor_preserves_injective_linearMap N.subtype N.injective_subtype ?_
+    rw [← key, ← key]
+    exact congrArg θ hxy
+  · -- By coassociativity `θ m` lies in the equalizer of the base changes, which is that of `S ⊗ N`.
+    have hm : θ m ∈ LinearMap.eqLocus (AlgebraTensorModule.lTensor S S (θ.restrictScalars R))
+        (AlgebraTensorModule.lTensor S S (TensorProduct.mk R S M 1)) := by
+      rw [LinearMap.mem_eqLocus, AlgebraTensorModule.coe_lTensor, AlgebraTensorModule.coe_lTensor]
+      exact coassoc m
+    rw [Module.Flat.eqLocus_lTensor_eq] at hm
+    obtain ⟨x, hx⟩ := hm
+    rw [AlgebraTensorModule.coe_lTensor] at hx
+    exact ⟨x, hinj ((key x).trans hx)⟩
+
+section Cocycle
+
+open Algebra.TensorProduct (includeLeft includeRight lmul')
+
+/-- The identification of `(S ⊗ S ⊗ S) ⊗ M` with `S ⊗ (S ⊗ (S ⊗ M))`. -/
+private noncomputable def tripleAssoc :
+    (S ⊗[R] (S ⊗[R] S)) ⊗[R] M →ₗ[S] S ⊗[R] (S ⊗[R] (S ⊗[R] M)) :=
+  AlgebraTensorModule.lTensor S S (TensorProduct.assoc R S S M).toLinearMap ∘ₗ
+    (AlgebraTensorModule.assoc R R S S (S ⊗[R] S) M).toLinearMap
+
+private theorem tripleAssoc_apply (x : (S ⊗[R] (S ⊗[R] S)) ⊗[R] M) :
+    tripleAssoc x = (TensorProduct.assoc R S S M).toLinearMap.lTensor S
+      (TensorProduct.assoc R S (S ⊗[R] S) M x) := by
+  rw [tripleAssoc, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    AlgebraTensorModule.assoc_apply, AlgebraTensorModule.coe_lTensor]
+
+/-- **Effectivity of flat descent for modules, from a cocycle.** Let `S` be a flat `R`-algebra, `M`
+an `R`-module and `φ` an endomorphism of `(S ⊗ S) ⊗ M`. Let `φ₁₂`, `φ₂₃` and `φ₁₃` be endomorphisms
+of `(S ⊗ S ⊗ S) ⊗ M` which extend `φ` along the three maps `S ⊗ S → S ⊗ S ⊗ S`. If
+`φ₂₃ ∘ φ₁₂ = φ₁₃` and `φ` is the identity along the multiplication map `S ⊗ S → S`, then `S ⊗ M` is
+the base change of the `R`-module of the vectors `x` for which `φ` sends the image of `x` along
+`s ↦ s ⊗ 1` to its image along `s ↦ 1 ⊗ s`. -/
+theorem Module.Flat.isBaseChange_subtype_eqLocus_of_cocycle [Module.Flat R S]
+    (φ : (S ⊗[R] S) ⊗[R] M →ₗ[S ⊗[R] S] (S ⊗[R] S) ⊗[R] M)
+    (φ₁₂ φ₂₃ φ₁₃ : (S ⊗[R] (S ⊗[R] S)) ⊗[R] M →ₗ[S ⊗[R] (S ⊗[R] S)]
+      (S ⊗[R] (S ⊗[R] S)) ⊗[R] M)
+    (h₁₂ : ∀ x, φ₁₂ ((Algebra.TensorProduct.map (.id R S) includeLeft).toLinearMap.rTensor M x) =
+      (Algebra.TensorProduct.map (.id R S) includeLeft).toLinearMap.rTensor M (φ x))
+    (h₂₃ : ∀ x, φ₂₃ (includeRight.toLinearMap.rTensor M x) =
+      includeRight.toLinearMap.rTensor M (φ x))
+    (h₁₃ : ∀ x, φ₁₃ ((Algebra.TensorProduct.map (.id R S) includeRight).toLinearMap.rTensor M x) =
+      (Algebra.TensorProduct.map (.id R S) includeRight).toLinearMap.rTensor M (φ x))
+    (cocycle : ∀ x, φ₂₃ (φ₁₂ x) = φ₁₃ x)
+    (counit : ∀ x, (lmul' (S := S) R).toLinearMap.rTensor M (φ x) =
+      (lmul' (S := S) R).toLinearMap.rTensor M x) :
+    IsBaseChange S (LinearMap.eqLocus
+      (φ.restrictScalars R ∘ₗ (includeLeft : S →ₐ[R] S ⊗[R] S).toLinearMap.rTensor M)
+      ((includeRight : S →ₐ[R] S ⊗[R] S).toLinearMap.rTensor M)).subtype := by
+  -- The coaction is `x ↦ φ (x ⊗ 1)`, read in `S ⊗ (S ⊗ M)`.
+  let θ : S ⊗[R] M →ₗ[S] S ⊗[R] (S ⊗[R] M) :=
+    (AlgebraTensorModule.assoc R R S S S M).toLinearMap ∘ₗ φ.restrictScalars S ∘ₗ
+      AlgebraTensorModule.rTensor R M (Algebra.linearMap S (S ⊗[R] S))
+  have hleft : IsScalarTower.toAlgHom R S (S ⊗[R] S) = includeLeft := by ext; simp
+  have hθ (x) : θ x = TensorProduct.assoc R S S M (φ (includeLeft.toLinearMap.rTensor M x)) := by
+    simp only [θ, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
+      LinearEquiv.coe_toLinearMap, AlgebraTensorModule.rTensor_linearMap_apply,
+      AlgebraTensorModule.assoc_apply, hleft]
+  have h : LinearMap.eqLocus
+      (φ.restrictScalars R ∘ₗ (includeLeft : S →ₐ[R] S ⊗[R] S).toLinearMap.rTensor M)
+      ((includeRight : S →ₐ[R] S ⊗[R] S).toLinearMap.rTensor M) =
+        LinearMap.eqLocus (θ.restrictScalars R) (TensorProduct.mk R S _ 1) := by
+    ext x
+    rw [LinearMap.mem_eqLocus, LinearMap.mem_eqLocus, TensorProduct.mk_apply,
+      ← assoc_rTensor_includeRight S, LinearMap.restrictScalars_apply, hθ,
+      EmbeddingLike.apply_eq_iff_eq, LinearMap.comp_apply, LinearMap.restrictScalars_apply]
+  have hinc (f g : S ⊗[R] S →ₐ[R] S ⊗[R] (S ⊗[R] S)) (hfg : f.comp includeLeft = g.comp includeLeft)
+      (x : S ⊗[R] M) : f.toLinearMap.rTensor M (includeLeft.toLinearMap.rTensor M x) =
+        g.toLinearMap.rTensor M (includeLeft.toLinearMap.rTensor M x) := by
+    rw [← LinearMap.rTensor_comp_apply, ← LinearMap.rTensor_comp_apply, ← AlgHom.comp_toLinearMap,
+      ← AlgHom.comp_toLinearMap, hfg]
+  -- The extension of the coaction to `S ⊗ (S ⊗ M)` is given by `φ₂₃`.
+  have hθ₂₃ (x) : (θ.restrictScalars R).lTensor S (TensorProduct.assoc R S S M x) = tripleAssoc
+      (φ₂₃ ((Algebra.TensorProduct.map (.id R S) includeLeft).toLinearMap.rTensor M x)) := by
+    induction x with
+    | tmul x m =>
+      induction x with
+      | tmul s t =>
+        have h₁ : (Algebra.TensorProduct.map (.id R S) includeLeft).toLinearMap.rTensor M
+            ((s ⊗ₜ[R] t) ⊗ₜ m) =
+              s • includeRight.toLinearMap.rTensor M ((t ⊗ₜ[R] (1 : S)) ⊗ₜ[R] m) := by
+          simp [smul_tmul']
+        have h₂ (y) : φ₂₃ (s • y) = s • φ₂₃ y := (φ₂₃.restrictScalars S).map_smul s y
+        rw [h₁, h₂, h₂₃, map_smul, tripleAssoc_apply, assoc_rTensor_includeRight]
+        simp [hθ, smul_tmul']
+      | add x y hx hy => rw [add_tmul]; simp only [map_add, hx, hy]
+    | add x y hx hy => simp only [map_add, hx, hy]
+  rw [h]
+  refine isBaseChange_subtype_eqLocus θ (fun x ↦ ?_) fun x ↦ ?_
+  · rw [hθ, liftBaseChange_id_assoc, counit, ← LinearMap.rTensor_comp_apply,
+      ← AlgHom.comp_toLinearMap, Algebra.TensorProduct.lmul'_comp_includeLeft,
+      AlgHom.toLinearMap_id, LinearMap.rTensor_id_apply]
+  · rw [hθ, hθ₂₃, ← lTensor_assoc_assoc_rTensor_map_id_includeRight, ← tripleAssoc_apply, ← h₁₂,
+      cocycle, ← h₁₃, hinc _ (Algebra.TensorProduct.map (.id R S) includeRight) (by ext; simp)]
+
+end Cocycle
+
+end Module
 
 namespace TauCeti
 
@@ -192,22 +336,24 @@ variable {R S B} (D : DescentDatum R S B)
 
 private theorem baseChangeHom_bijective [Module.Flat R S] :
     Function.Bijective D.baseChangeHom := by
-  have hθ : ∀ x : S ⊗[R] D.descended,
-      D.coaction (D.baseChangeHom x) = (D.descended.val.toLinearMap).lTensor S x :=
-    fun x ↦ by rw [coaction_baseChangeHom, AlgHom.lTensor_toLinearMap_apply]
-  refine ⟨fun x y hxy ↦ ?_, fun b ↦ ?_⟩
-  · refine Module.Flat.lTensor_preserves_injective_linearMap D.descended.val.toLinearMap
-      (fun _ _ h ↦ Subtype.ext h) ?_
-    rw [← hθ, ← hθ, hxy]
-  -- The coaction of `b` is killed by the base change of the equalizer pair, by coassociativity.
-  have hexact : Function.Exact D.descended.val.toLinearMap
-      ((D.coaction.restrictScalars R).toLinearMap -
-        (Algebra.TensorProduct.includeRight : B →ₐ[R] S ⊗[R] B).toLinearMap) := fun b ↦
-    ⟨fun h ↦ ⟨⟨b, sub_eq_zero.mp h⟩, rfl⟩, by rintro ⟨a, rfl⟩; exact sub_eq_zero.mpr a.property⟩
-  obtain ⟨x, hx⟩ := ((Module.Flat.lTensor_exact S hexact) (D.coaction b)).mp <| by
-    rw [LinearMap.lTensor_sub, LinearMap.sub_apply, AlgHom.lTensor_toLinearMap_apply,
-      AlgHom.lTensor_toLinearMap_apply, D.coassoc, sub_self]
-  exact ⟨x, D.coaction_injective (by rw [hθ, hx])⟩
+  have hm (x : S ⊗[R] B) :
+      LinearMap.id.liftBaseChange S x = Algebra.TensorProduct.mulLeft x := by
+    induction x with
+    | tmul s b => simp [Algebra.smul_def]
+    | add x y hx hy => rw [map_add, map_add, hx, hy]
+  -- The descended algebra is, as a module, the one descended from the coaction. The equalizer of
+  -- algebra homomorphisms `D.descended` has the elements of the equalizer of the linear maps
+  -- (`AlgHom.equalizer_toSubmodule`), and `D.coassoc` states the coassociativity for the algebra
+  -- homomorphisms `id ⊗ f` whose underlying linear maps are `f.lTensor S`. Both identifications
+  -- hold by definition; rewriting would change the type `D.descended`.
+  have h : IsBaseChange S (D.descended.val.toLinearMap : D.descended →ₗ[R] B) :=
+    Module.Flat.isBaseChange_subtype_eqLocus D.coaction.toLinearMap
+      (fun b ↦ (hm _).trans (D.counit_coaction b)) D.coassoc
+  have he : D.baseChangeHom.toLinearMap = D.descended.val.toLinearMap.liftBaseChange S := by
+    ext a
+    simp [baseChangeHom]
+  rw [← AlgHom.coe_toLinearMap, he]
+  exact h.liftBaseChange_bijective
 
 /-- **Effectivity of flat descent for algebras.** If `S` is flat over `R`, every descent datum
 on `B` is effective: the descended algebra base changes back to `B`, via `s ⊗ a ↦ s • a`. -/

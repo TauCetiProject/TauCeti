@@ -8,6 +8,7 @@ module
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.ChevalleyTwist
 import TauCeti.Algebra.Field.Basic
 import TauCeti.LinearAlgebra.Span.GroupAction
+import TauCeti.LinearAlgebra.Span.Semilinear
 import TauCeti.QuantumGroups.QuantumInteger.Semilinear
 
 /-!
@@ -168,21 +169,12 @@ theorem involutive (h : IsBarBasis D q A ψ b) (hσ : Function.Involutive σ) :
   simp [map_sum, h.map_basis, hσ']
 
 /-- If `σ` maps the image of `A` in `K` into itself, then `ψ` preserves the `A`-span of the basis.
-For `σ : v ↦ v⁻¹` this applies to `A = ℤ[v, v⁻¹]` and `A = ℚ[v, v⁻¹]`. -/
+For `K = ℚ(v)` and `σ : v ↦ v⁻¹` this applies to `A = ℤ[v, v⁻¹]` and `A = ℚ[v, v⁻¹]`. -/
 theorem map_mem_span (h : IsBarBasis D q A ψ b)
     (hσ : ∀ a : A, ∃ a' : A, algebraMap A K a' = σ (algebraMap A K a)) {x : M}
-    (hx : x ∈ span A (Set.range b)) : ψ x ∈ span A (Set.range b) := by
-  induction hx using Submodule.span_induction with
-  | mem x hx =>
-    obtain ⟨j, rfl⟩ := hx
-    rw [h.map_basis]
-    exact subset_span ⟨j, rfl⟩
-  | zero => rw [map_zero]; exact zero_mem _
-  | add x y _ _ hx hy => rw [map_add]; exact add_mem hx hy
-  | smul a x _ hx =>
-    obtain ⟨a', ha'⟩ := hσ a
-    rw [← algebraMap_smul K a x, map_smulₛₗ, ← ha', algebraMap_smul]
-    exact Submodule.smul_mem _ _ hx
+    (hx : x ∈ span A (Set.range b)) : ψ x ∈ span A (Set.range b) :=
+  ψ.map_mem_of_mem_span hσ
+    (by rintro _ ⟨j, rfl⟩; rw [h.map_basis]; exact subset_span ⟨j, rfl⟩) hx
 
 /-! ### Divided powers -/
 

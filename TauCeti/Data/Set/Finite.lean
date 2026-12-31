@@ -36,7 +36,9 @@ below on that set (`Set.Finite.bddBelow_image_of_setOf_lt`); the dual statement 
 (`Set.Finite.setOf_and_add_lt`).
 
 Finitely many upward-closed predicates on a nonempty directed preorder, each holding somewhere,
-hold together at one point (`Set.Finite.exists_forall_of_forall_exists`).
+hold together at one point (`Set.Finite.exists_forall_of_forall_exists`). A function with values in
+the image under a monotone map of a finite set of such a preorder is bounded above by one value of
+that map (`Set.Finite.exists_forall_le_of_forall_mem_image`).
 
 If two families agree with a third one at all but finitely many indices, then they agree with each
 other at all but finitely many indices (`Set.Finite.setOf_ne_trans`).
@@ -135,6 +137,17 @@ theorem exists_forall_of_forall_exists [Preorder β] [IsDirectedOrder β] [Nonem
   -- A common upper bound of the finitely many witnesses `f i` is a common witness.
   obtain ⟨b, hb⟩ := (hs.image f).bddAbove
   exact ⟨b, fun i hi ↦ hp i hi (hb (mem_image_of_mem f hi)) (hf i hi)⟩
+
+/-- If all the values of `f` lie in the image under a monotone map `g` of a finite set of a nonempty
+directed preorder, then one value of `g` bounds `f` from above. For instance, a function to
+`WithTop β` with values in a finite set of elements of `β` is bounded by an element of `β`. -/
+theorem exists_forall_le_of_forall_mem_image {ι : Sort*} [Preorder β] [IsDirectedOrder β]
+    [Nonempty β] {t : Set β} (ht : t.Finite) [Preorder γ] {g : β → γ} (hg : Monotone g)
+    {f : ι → γ} (h : ∀ x, f x ∈ g '' t) : ∃ b, ∀ x, f x ≤ g b := by
+  obtain ⟨b, hb⟩ := ht.bddAbove
+  refine ⟨b, fun x ↦ ?_⟩
+  obtain ⟨y, hy, hyx⟩ := h x
+  exact hyx ▸ hg (hb hy)
 
 /-- If the families `f` and `u` agree at all but finitely many indices, and so do `u` and `v`, then
 so do `f` and `v`. -/

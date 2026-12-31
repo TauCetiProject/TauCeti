@@ -427,17 +427,16 @@ theorem Nat.IsExactDivisor.atkinLehnerOperatorCusp_atkinLehnerOperatorCusp_of_co
 ## The endpoints `Q = 1` and `Q = N`
 -/
 
-/-- At `Q = 1` the matrix `atkinLehnerMatrix N 1` has determinant `1`, so it is an element of
-`Γ₀(N)` (`isAtkinLehnerMatrix_one_iff_mem_Gamma0`), and a function invariant under `Γ₀(N)` is
-unchanged by the slash. -/
-theorem Nat.IsExactDivisor.slash_atkinLehnerGL_one (h : 1 ∥ N) (f : ℍ → ℂ)
+/-- An Atkin–Lehner matrix `M` for `Q = 1` has determinant `1`, so it is an element of `Γ₀(N)`
+(`isAtkinLehnerMatrix_one_iff_mem_Gamma0`), and a function invariant under `Γ₀(N)` is unchanged
+by the slash. -/
+theorem IsAtkinLehnerMatrix.slash_atkinLehnerGL_one (h : IsAtkinLehnerMatrix N 1 M) (f : ℍ → ℂ)
     (hf : ∀ γ ∈ (Gamma0 N).map (mapGL ℝ), f ∣[k] γ = f) :
-    f ∣[k] atkinLehnerGL h.pos (isAtkinLehnerMatrix_atkinLehnerMatrix h) = f := by
-  have hM := isAtkinLehnerMatrix_atkinLehnerMatrix h
-  obtain ⟨γ, hγM⟩ : ∃ γ : SL(2, ℤ), (γ : Matrix (Fin 2) (Fin 2) ℤ) = atkinLehnerMatrix N 1 :=
-    ⟨⟨atkinLehnerMatrix N 1, by rw [hM.det_eq, Nat.cast_one]⟩, rfl⟩
-  have hγ : γ ∈ Gamma0 N := (isAtkinLehnerMatrix_one_iff_mem_Gamma0 γ).mp (hγM ▸ hM)
-  have hGL : atkinLehnerGL h.pos hM = mapGL ℝ γ := by
+    f ∣[k] atkinLehnerGL one_pos h = f := by
+  obtain ⟨γ, hγM⟩ : ∃ γ : SL(2, ℤ), (γ : Matrix (Fin 2) (Fin 2) ℤ) = M :=
+    ⟨⟨M, by rw [h.det_eq, Nat.cast_one]⟩, rfl⟩
+  have hγ : γ ∈ Gamma0 N := (isAtkinLehnerMatrix_one_iff_mem_Gamma0 γ).mp (hγM ▸ h)
+  have hGL : atkinLehnerGL one_pos h = mapGL ℝ γ := by
     refine Units.ext ?_
     simp only [coe_atkinLehnerGL, mapGL_coe_matrix, Matrix.SpecialLinearGroup.map_apply_coe,
       algebraMap_int_eq, Int.coe_castRingHom, hγM]
@@ -448,15 +447,17 @@ theorem Nat.IsExactDivisor.slash_atkinLehnerGL_one (h : 1 ∥ N) (f : ℍ → �
 @[simp]
 theorem Nat.IsExactDivisor.atkinLehnerOperator_one (h : 1 ∥ N)
     (f : ModularForm ((Gamma0 N).map (mapGL ℝ)) k) : h.atkinLehnerOperator k f = f :=
-  DFunLike.coe_injective <| h.slash_atkinLehnerGL_one ⇑f fun γ hγ ↦
-    SlashInvariantForm.slash_action_eqn f γ hγ
+  DFunLike.coe_injective <|
+    (isAtkinLehnerMatrix_atkinLehnerMatrix h).slash_atkinLehnerGL_one ⇑f fun γ hγ ↦
+      SlashInvariantForm.slash_action_eqn f γ hγ
 
 /-- **The cusp-form `W_1` is the identity** on `S_k(Γ₀(N))`. -/
 @[simp]
 theorem Nat.IsExactDivisor.atkinLehnerOperatorCusp_one (h : 1 ∥ N)
     (f : CuspForm ((Gamma0 N).map (mapGL ℝ)) k) : h.atkinLehnerOperatorCusp k f = f :=
-  DFunLike.coe_injective <| h.slash_atkinLehnerGL_one ⇑f fun γ hγ ↦
-    SlashInvariantForm.slash_action_eqn f γ hγ
+  DFunLike.coe_injective <|
+    (isAtkinLehnerMatrix_atkinLehnerMatrix h).slash_atkinLehnerGL_one ⇑f fun γ hγ ↦
+      SlashInvariantForm.slash_action_eqn f γ hγ
 
 /-- The Fricke matrix read as an Atkin–Lehner matrix for `Q = N` is `frickeGL ℝ N`. The `NeZero`
 instance that `frickeGL` asks for is supplied by the positivity hypothesis. -/

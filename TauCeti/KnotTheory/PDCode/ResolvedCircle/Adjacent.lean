@@ -58,6 +58,9 @@ circles along which the saddle cobordism of a merge acts, and in reverse that of
   change in the number of circles through `c`; in particular it is at most one
   (`TauCeti.PDCode.stateLoopCount_le_stateLoopCount_add_one`), and it drops by one exactly when two
   circles pass through `c` (`TauCeti.PDCode.card_circlesAt_eq_two_iff_stateLoopCount_add_one`).
+* `TauCeti.PDCode.card_circlesAt_eq_two_of_merge_merge` and
+  `TauCeti.PDCode.card_circlesAt_eq_two_of_split_split`: if one route around a two-crossing face
+  consists of two merges or two splits, so does the other route.
 * `TauCeti.PDCode.eqvGen_circleStep_of_forall_card_circlesAt_eq_one`: if only one circle of `t`
   passes through each crossing at which `s` and `t` differ, every circle of `s` lies on a circle
   of `t`.
@@ -388,6 +391,58 @@ theorem card_circlesAt_eq_two_iff_stateLoopCount_add_one (hst : ∀ j, j ≠ c �
   omega
 
 end Changed
+
+/-! ### Counts around a two-crossing face -/
+
+section FaceCounts
+
+variable (D : PDCode n) {s t₁ t₂ u : Fin n → Bool} {c c' : Fin n}
+  (hst₁ : ∀ j, j ≠ c → s j = t₁ j) (hc₁ : s c ≠ t₁ c)
+  (ht₁u : ∀ j, j ≠ c' → t₁ j = u j) (hc₁' : t₁ c' ≠ u c')
+  (hst₂ : ∀ j, j ≠ c' → s j = t₂ j)
+  (ht₂u : ∀ j, j ≠ c → t₂ j = u j)
+
+include hst₁ hc₁ ht₁u hc₁' hst₂ ht₂u in
+/-- If one route around a face merges twice, both edges of the other route also merge. -/
+theorem card_circlesAt_eq_two_of_merge_merge
+    (hs : #(D.circlesAt s c) = 2) (ht₁ : #(D.circlesAt t₁ c') = 2) :
+    #(D.circlesAt s c') = 2 ∧ #(D.circlesAt t₂ c) = 2 := by
+  have h₁ := (D.card_circlesAt_eq_two_iff_stateLoopCount_add_one hst₁ hc₁).mp hs
+  have h₂ := (D.card_circlesAt_eq_two_iff_stateLoopCount_add_one ht₁u hc₁').mp ht₁
+  have := D.stateLoopCount_le_stateLoopCount_add_one fun j hj ↦ (hst₂ j hj).symm
+  have := D.stateLoopCount_le_stateLoopCount_add_one fun j hj ↦ (ht₂u j hj).symm
+  have hs₂ : D.stateLoopCount t₂ + 1 = D.stateLoopCount s := by omega
+  have ht₂ : D.stateLoopCount u + 1 = D.stateLoopCount t₂ := by omega
+  have hc₂ : s c' ≠ t₂ c' := by
+    intro h
+    have heq : s = t₂ := funext fun j ↦ by
+      by_cases hj : j = c'
+      · simpa only [hj] using h
+      · exact hst₂ j hj
+    have := congrArg D.stateLoopCount heq
+    omega
+  have hc₂' : t₂ c ≠ u c := by
+    intro h
+    have heq : t₂ = u := funext fun j ↦ by
+      by_cases hj : j = c
+      · simpa only [hj] using h
+      · exact ht₂u j hj
+    have := congrArg D.stateLoopCount heq
+    omega
+  exact ⟨(D.card_circlesAt_eq_two_iff_stateLoopCount_add_one hst₂ hc₂).mpr hs₂,
+    (D.card_circlesAt_eq_two_iff_stateLoopCount_add_one ht₂u hc₂').mpr ht₂⟩
+
+include hst₁ hc₁ ht₁u hc₁' hst₂ ht₂u in
+/-- If one route around a face splits twice, both edges of the other route also split.
+This is the merge-count lemma applied to the face with all edges reversed. -/
+theorem card_circlesAt_eq_two_of_split_split
+    (ht₁ : #(D.circlesAt t₁ c) = 2) (hu : #(D.circlesAt u c') = 2) :
+    #(D.circlesAt t₂ c') = 2 ∧ #(D.circlesAt u c) = 2 :=
+  (D.card_circlesAt_eq_two_of_merge_merge
+    (fun j hj ↦ (ht₁u j hj).symm) hc₁'.symm (fun j hj ↦ (hst₁ j hj).symm) hc₁.symm
+    (fun j hj ↦ (ht₂u j hj).symm) (fun j hj ↦ (hst₂ j hj).symm) hu ht₁).symm
+
+end FaceCounts
 
 /-! ### Coarser smoothings -/
 

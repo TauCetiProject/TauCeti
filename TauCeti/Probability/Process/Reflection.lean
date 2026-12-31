@@ -11,7 +11,7 @@ import Mathlib.Topology.Metrizable.Urysohn
 import TauCeti.Probability.HasLaw
 import TauCeti.Probability.IdentDistrib.Conditional
 import TauCeti.Probability.Independence.Basic
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
 import TauCeti.Probability.Process.StoppingApproximation
 
 /-!
@@ -173,11 +173,8 @@ theorem IsStoppingTime.identDistrib_two_nsmul_stoppedProcess_sub [Nonempty ι]
       hind (hτ.measurableSpace_mono (hσ n) (hle n) _ hA)
   have hlim {ω : Ω} (hω : IsRightContinuous (X · ω)) (t : ι) :
       Tendsto (fun n ↦ R n ω t) atTop (𝓝 (2 • stoppedProcess X τ t ω - X t ω)) := by
-    simp only [R, stoppedProcess_eq_stoppedValue_apply]
-    exact ((TauCeti.tendsto_stoppedValue_of_tendsto_of_le X
-      (σ := fun n ω ↦ min (t : WithTop ι) (σ n ω)) (τ := fun ω ↦ min (t : WithTop ι) (τ ω))
-      (min_lt_of_left_lt (WithTop.coe_lt_top t)).ne (tendsto_const_nhds.min (hσlim ω))
-      (.of_forall fun n ↦ min_le_min_left _ (hle n ω))
+    exact ((TauCeti.tendsto_stoppedProcess_of_tendsto_of_le X t (hσlim ω)
+      (.of_forall fun n ↦ hle n ω)
       ((isRightContinuous_iff_continuousWithinAt_Ici.1 hω) _)).const_smul 2).sub_const _
   have hm : AEMeasurable (fun ω t ↦ 2 • stoppedProcess X τ t ω - X t ω) P := by
     -- On a measurable set of full measure the path is right continuous, and the reflected path is a

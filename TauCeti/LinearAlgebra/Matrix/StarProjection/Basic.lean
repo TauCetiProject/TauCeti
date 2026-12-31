@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Star.StarProjection
 public import Mathlib.LinearAlgebra.Matrix.DotProduct
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
+public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import TauCeti.Data.Matrix.Composition
 import TauCeti.LinearAlgebra.Matrix.Rank.Idempotent
@@ -35,6 +36,8 @@ projection and the reflection `2 • (v * vᴴ) - 1` fixes `v` by left multiplic
   homomorphism is a matrix projection.
 * `IsStarProjection.exists_isStarProjection_matrix_map_eq`: along an injective star ring
   homomorphism, a matrix projection with entries in its range is the image of a matrix projection.
+* `IsStarProjection.kroneckerTMul`: the Kronecker product of matrix projections over star algebras
+  `A` and `B` is a matrix projection over `A ⊗[R] B`.
 * `Matrix.isStarProjection_comp_iff`: flattening preserves and reflects matrix projections.
 * `Matrix.conjTranspose_mul_eq_zero_of_mul_eq_zero` and
   `Matrix.mul_conjTranspose_eq_zero_of_mul_eq_zero`: if `a * b = 0` and `a` (respectively `b`)
@@ -46,6 +49,8 @@ projection and the reflection `2 • (v * vᴴ) - 1` fixes `v` by left multiplic
   statement is adapted from `isStarProjection_coordProj` in
   `src/Lib/General/LinearAlgebra/MatricesNearIdentity.lean` of `lsernau/grh-lean`, commit `72fead1`,
   Apache 2.0, Copyright 2026 Anthropic, PBC.)
+* `Matrix.isStarProjection_fin_two_of_one_zero_zero_zero`: the matrix `diag(1, 0)` is a star
+  projection.
 * `Matrix.exists_isStarProjection_rank_eq`: over a field, `Matrix m m K` has a star projection of
   every rank `r ≤ card m`.
 * `IsStarProjection.diag_nonneg`: over a star-ordered ring, the diagonal entries of a matrix
@@ -101,6 +106,21 @@ theorem _root_.IsStarProjection.exists_isStarProjection_matrix_map_eq {S F : Typ
     rw [star_eq_conjTranspose, conjTranspose_map _ (map_star f), hqp, ← star_eq_conjTranspose,
       hp.isSelfAdjoint.star_eq]
 
+open scoped Kronecker in
+/-- The Kronecker product `p ⊗ q` of matrix projections over star algebras `A` and `B` is a matrix
+projection over `A ⊗[R] B`. -/
+theorem _root_.IsStarProjection.kroneckerTMul (R : Type*) {A B : Type*} [CommSemiring R]
+    [StarRing R] [NonUnitalSemiring A] [StarRing A] [Module R A] [IsScalarTower R A A]
+    [SMulCommClass R A A] [StarModule R A] [NonUnitalSemiring B] [StarRing B] [Module R B]
+    [IsScalarTower R B B] [SMulCommClass R B B] [StarModule R B] {p : Matrix m m A}
+    {q : Matrix n n B} (hp : IsStarProjection p) (hq : IsStarProjection q) :
+    IsStarProjection (p ⊗ₖₜ[R] q) := by
+  refine ⟨?_, ?_⟩
+  · rw [IsIdempotentElem, ← mul_kroneckerTMul_mul, hp.isIdempotentElem.eq, hq.isIdempotentElem.eq]
+  · rw [IsSelfAdjoint, star_eq_conjTranspose, conjTranspose_kroneckerTMul,
+      ← star_eq_conjTranspose, ← star_eq_conjTranspose, hp.isSelfAdjoint.star_eq,
+      hq.isSelfAdjoint.star_eq]
+
 /-- A diagonal matrix is a star projection if and only if every diagonal entry is a star
 projection. -/
 @[simp]
@@ -115,6 +135,12 @@ theorem isStarProjection_diagonal_indicator_one [NonAssocSemiring R] [StarRing R
     (s : Set m) : IsStarProjection (diagonal (s.indicator 1) : Matrix m m R) :=
   isStarProjection_diagonal_iff.2 fun i ↦ by
     by_cases hi : i ∈ s <;> simp [hi, IsStarProjection.one, IsStarProjection.zero]
+
+/-- The matrix `diag(1, 0)` is a star projection. -/
+theorem isStarProjection_fin_two_of_one_zero_zero_zero [NonAssocSemiring R] [StarRing R] :
+    IsStarProjection (!![1, 0; 0, 0] : Matrix (Fin 2) (Fin 2) R) := by
+  rw [← diagonal_vec2, isStarProjection_diagonal_iff, Fin.forall_fin_two]
+  exact ⟨.one R, .zero R⟩
 
 /-- Over a field, a square matrix algebra has a star projection of every rank `r ≤ card m`: a
 coordinate projector onto `r` of the coordinates. -/

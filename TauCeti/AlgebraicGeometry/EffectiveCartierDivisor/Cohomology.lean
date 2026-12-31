@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.EulerCharacteristic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.MulSequence
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Invertible
 public import TauCeti.AlgebraicGeometry.LineBundle.Monoidal
+import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Cohomology
 
 /-!
 # Cohomology on a sum of divisors

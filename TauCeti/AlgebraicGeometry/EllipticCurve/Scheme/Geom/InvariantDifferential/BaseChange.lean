@@ -42,6 +42,8 @@ change.
 
 * `EllipticCurveGeom.baseChangeHom_invariantDifferentialLineBaseChangeIso_hom_app`:
   its value on the invariant differentials of charts.
+* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.baseChange_globalChartDifferential`: its value on the
+  global section given by a chart over all of `S`.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.hom_ext_pullback_invariantDifferentialLine`:
   morphisms out of `f^* ω_{E/S}` are determined, locally on `S'`, by their values on the pullbacks
   of the invariant differentials of charts of `E`.
@@ -209,6 +211,29 @@ theorem eq_invariantDifferentialLineBaseChangeIso (h0 : E'.zero ≫ g = f ≫ E.
     obtain ⟨k, c, h, H, hs, hk⟩ := hθ s
     exact ⟨k.base, k.baseMap, k.baseMap_open, c, h, H.comp_baseMap, hs, hk.trans
       (baseChangeHom_invariantDifferentialLineBaseChangeIso_hom_app hg h0 H).symm⟩
+
+/-- **Base change of the differential of a chart over the whole base.** Let the chart `k` of `E'`
+be the base change of the chart `c` of `E`, with sections `j'` and `j` of the inclusions of their
+bases. Then the global section of `ω_{E/S}` given by `c` pulls back
+to the global section of `ω_{E'/S'}` given by `k`. -/
+theorem baseChange_globalChartDifferential (h0 : E'.zero ≫ g = f ≫ E.zero)
+    {k : PointedWeierstrassChart E'.structureMap E'.zero}
+    {c : PointedWeierstrassChart E.structureMap E.zero} {h : k.base ⟶ c.base}
+    (H : IsBaseChange hg k c h) (j : S ⟶ c.base) (hj : j ≫ c.baseMap = 𝟙 S)
+    (j' : S' ⟶ k.base) (hj' : j' ≫ k.baseMap = 𝟙 S') :
+    (invariantDifferentialLineBaseChangeIso hg h0).hom.app ⊤
+        (f.pullbackSectionsLE _ ⊤ ⊤ f.preimage_top.ge (E.globalChartDifferential c j hj)) =
+      E'.globalChartDifferential k j' hj' := by
+  have hjj : j' ≫ h = f ≫ j := by
+    rw [← cancel_mono c.baseMap, Category.assoc, Category.assoc, H.comp_baseMap, hj,
+      reassoc_of% hj', Category.comp_id]
+  rw [globalChartDifferential_def, globalChartDifferential_def, Iso.app_hom, Iso.app_hom,
+    pullbackSectionsLE_pullbackId_hom_app,
+    ← baseChangeHom_invariantDifferentialLineBaseChangeIso_hom_app hg h0 H,
+    bigSectionsRestrictLE_baseChangeHom_app _ j' hj', pullbackId_hom_app_baseChangeHom_app,
+    pullbackCongr_hom_app_bigSectionsRestrictLE, bigSectionsRestrictLE_comp,
+    bigSectionsRestrictLE_comp]
+  exact congrArg _ (bigSectionsRestrictLE_congr _ hjj.symm _ _ _ _ _)
 
 variable (E) in
 /-- The base change isomorphism for the identity square is the canonical isomorphism

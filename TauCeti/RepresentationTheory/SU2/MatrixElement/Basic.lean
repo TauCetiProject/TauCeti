@@ -36,6 +36,7 @@ follow from the corresponding properties of the unitary model. Since the centre 
 ## Main results
 
 * `TauCeti.SU2.unitaryModel_single`: the basis expansion `T(g) e_m = ∑_{m'} D_{m'm}(g) e_{m'}`.
+* `TauCeti.SU2.continuous_matrixElement`: the matrix elements are continuous.
 * `TauCeti.SU2.matrixElement_eq_coeff_linearSubst`: `D^j_{m'm}(g)` as a rescaled coefficient of
   the binary form `(g₀₀ z₁ + g₁₀ z₂)^k (g₀₁ z₁ + g₁₁ z₂)^{d-k}`.
 * `TauCeti.SU2.matrixElement_eq_entrySum`: the explicit polynomial formula for `D^j_{m'm}(g)`.
@@ -112,6 +113,12 @@ theorem matrixElement_eq_conj_matrixCoeff (i k : Fin (d + 1)) (g : SU2) :
       conj (ContRepresentation.matrixCoeff (unitaryModel d) (continuous_unitaryModel d)
         (EuclideanSpace.single k 1) (EuclideanSpace.single i 1) g) := by
   simp [matrixElement_def]
+
+/-- The matrix elements are continuous functions on `SU(2)`. -/
+@[fun_prop]
+theorem continuous_matrixElement (i k : Fin (d + 1)) : Continuous (matrixElement d i k) := by
+  simp only [funext (matrixElement_eq_conj_matrixCoeff d i k)]
+  exact Complex.continuous_conj.comp (ContinuousMap.continuous _)
 
 /-- The matrix coefficient `⟪T(g) e_m, e_{m'}⟫` is the conjugate of the matrix element
 `D_{m'm}(g)`. -/

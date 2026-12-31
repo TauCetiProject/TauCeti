@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Star.SelfAdjoint
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting
 import TauCeti.Algebra.Ring.Invertible
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
 # Base change and pullback of isotropic splittings
@@ -108,8 +109,7 @@ core. -/
 @[simp]
 theorem map_ιCoord : (D.map hf).ιCoord = D.ιCoord.map f := by
   rw [ιCoord_def, ιCoord_def, map_ι, ← conjTranspose_map _ hf,
-    (inv_eq_right_inv (GeneralLinearGroup.coe_map_mul_map_inv f D.isUnit_core.unit) :
-      (A₀.map f)⁻¹ = A₀⁻¹.map f), Matrix.map_mul, Matrix.map_mul]
+    ← map_nonsing_inv_of_isUnit f D.isUnit_core, Matrix.map_mul, Matrix.map_mul]
 
 variable [DecidableEq n]
 

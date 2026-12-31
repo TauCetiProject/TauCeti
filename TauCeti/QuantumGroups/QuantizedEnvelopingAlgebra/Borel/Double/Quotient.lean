@@ -40,6 +40,9 @@ The isomorphism is one of algebras; no coproduct on the double is considered.
 * `TauCeti.QuantizedEnvelopingAlgebra.borelDoubleQuotientEquiv_symm_e`,
   `borelDoubleQuotientEquiv_symm_f`, `borelDoubleQuotientEquiv_symm_k`: the inverse on the
   generators of `U`.
+* `TauCeti.QuantizedEnvelopingAlgebra.linearIndependent_borelDoubleQuotient_mk_includeA_k`,
+  `borelDoubleQuotient_mk_includeA_k_mem_center`: the full torus embeds in the quotient, and `K_c`
+  is central there if every root vanishes on `c`.
 
 ## Conventions
 
@@ -194,5 +197,25 @@ theorem borelDoubleQuotientEquiv_symm_k (y : Y) :
     (borelDoubleQuotientEquiv hq β hβl hβr).symm (k D q y) =
       mkQ (incA ⟨k D q y, k_mem_positiveBorel D q y⟩) := by
   rw [AlgEquiv.symm_apply_eq, borelDoubleQuotientEquiv_mk, borelDoubleHom_includeA]
+
+/-! ### The torus in the double -/
+
+/-- The full torus is retained in the torus-amalgamated double: the classes of the `K_y`, `y ∈ Y`,
+are linearly independent. -/
+theorem linearIndependent_borelDoubleQuotient_mk_includeA_k :
+    LinearIndependent K
+      fun y : Y ↦ mkQ (incA ⟨k D q y, k_mem_positiveBorel D q y⟩) := by
+  refine LinearIndependent.of_comp (borelDoubleQuotientEquiv hq β hβl hβr).toLinearMap ?_
+  simpa [Function.comp_def] using linearIndependent_k D q
+
+/-- If every root vanishes on `c ∈ Y`, the class of `K_c` is central in the torus-amalgamated
+double. This includes all `c` in the radical of a toral form. -/
+theorem borelDoubleQuotient_mk_includeA_k_mem_center {c : Y}
+    (hc : ∀ i, D.pairing (D.root i) c = 0) :
+    mkQ (incA ⟨k D q c, k_mem_positiveBorel D q c⟩) ∈
+      Subalgebra.center K (BorelDoubleQuotient hq β hβl hβr) := by
+  rw [← borelDoubleQuotientEquiv_symm_k, ← Subalgebra.map_center_eq
+    (borelDoubleQuotientEquiv hq β hβl hβr).symm]
+  exact ⟨k D q c, k_mem_center_of_pairing_root_eq_zero D q hc, rfl⟩
 
 end TauCeti.QuantizedEnvelopingAlgebra

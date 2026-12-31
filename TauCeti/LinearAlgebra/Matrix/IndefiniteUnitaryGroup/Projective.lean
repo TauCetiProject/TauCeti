@@ -36,13 +36,15 @@ topological statements about `Ad` over `ℝ` and `ℂ` (it is a closed embedding
   by its centre.
 * `TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.innerAut`: the conjugation representation
   `PU(p, q) →* (M_{p ⊕ q}(K) ≃ₐ[K] M_{p ⊕ q}(K))`.
+* `TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.innerAutGL`: the same representation with values
+  in the general linear group `GL(M_{p ⊕ q}(K))`.
 
 ## Main results
 
 * `TauCeti.Matrix.indefiniteUnitaryGroup.ker_innerAut_comp_subtype`: the kernel of conjugation
   restricted to `U(p, q)` is the centre of `U(p, q)`.
 * `TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.innerAut_injective`: the conjugation
-  representation of `PU(p, q)` is faithful.
+  representation of `PU(p, q)` is faithful; `innerAutGL_injective` is the same for `innerAutGL`.
 * `TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.charpoly_innerAut_mk`: when the
   characteristic polynomial of `g` splits, that of `Ad` of the class of `g` is `∏ (X - λ / μ)`
   over ordered pairs of eigenvalues of `g`.
@@ -110,6 +112,33 @@ central in `U(p, q)`, hence trivial in `PU(p, q)`. -/
 theorem innerAut_injective : Function.Injective (innerAut (p := p) (q := q) (K := K)) :=
   (QuotientGroup.injective_lift_iff _ _ _).2
     indefiniteUnitaryGroup.ker_innerAut_comp_subtype.symm
+
+/-- The **conjugation representation** `Ad` of `PU(p, q)`, as a homomorphism to the general linear
+group of the matrix algebra: `innerAut` with the multiplication of matrices forgotten. General
+results on linear representations apply to it. -/
+noncomputable def innerAutGL :
+    ProjectiveIndefiniteUnitaryGroup p q K →*
+      LinearMap.GeneralLinearGroup K (Matrix (p ⊕ q) (p ⊕ q) K) :=
+  ((AlgEquiv.toLinearMapHom K (Matrix (p ⊕ q) (p ⊕ q) K)).comp innerAut).toHomUnits
+
+/-- The endomorphism of the matrix algebra underlying `innerAutGL γ` is `innerAut γ`. -/
+@[simp]
+theorem val_innerAutGL (γ : ProjectiveIndefiniteUnitaryGroup p q K) :
+    (innerAutGL γ : Module.End K (Matrix (p ⊕ q) (p ⊕ q) K)) = (innerAut γ).toLinearMap :=
+  LinearMap.ext fun X ↦ by simp [innerAutGL]
+
+/-- `innerAutGL γ` is the element of the general linear group given by the linear equivalence
+`innerAut γ`. -/
+theorem innerAutGL_apply (γ : ProjectiveIndefiniteUnitaryGroup p q K) :
+    innerAutGL γ = LinearMap.GeneralLinearGroup.ofLinearEquiv (innerAut γ).toLinearEquiv :=
+  Units.ext <| LinearMap.ext fun X ↦ by simp
+
+/-- **The conjugation representation of `PU(p, q)` on the matrix algebra is faithful**, as a
+homomorphism to the general linear group. -/
+theorem innerAutGL_injective :
+    Function.Injective (innerAutGL (p := p) (q := q) (K := K)) := fun γ δ h ↦
+  innerAut_injective <| AlgEquiv.toLinearMap_injective <| by
+    rw [← val_innerAutGL, h, val_innerAutGL]
 
 /-- **The spectrum of the conjugation representation.** If the characteristic polynomial of
 `g ∈ U(p, q)` splits, for instance over an algebraically closed field, the characteristic
