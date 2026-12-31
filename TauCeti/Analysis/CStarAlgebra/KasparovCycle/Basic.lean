@@ -107,11 +107,11 @@ namespace KasparovCycle
 
 open AdjointableMap
 
-/-- **The graded commutator on homogeneous elements.** For a complex-linear `φ`, the condition
+/-- **The graded commutator on homogeneous elements.** For an additive `φ`, the condition
 `F φ(a) - φ(α a) F ∈ K_B(E)` for all `a` amounts to `F φ(a) - φ(a) F ∈ K_B(E)` for even `a` and
 `F φ(a) + φ(a) F ∈ K_B(E)` for odd `a`. -/
-theorem mul_rep_sub_rep_mul_mem_iff_homogeneous {φ : A →⋆ₙₐ[ℂ] AdjointableMap B E E}
-    {T : AdjointableMap B E E} :
+theorem mul_rep_sub_rep_mul_mem_iff_homogeneous {𝓕 : Type*} [FunLike 𝓕 A (AdjointableMap B E E)]
+    [AddMonoidHomClass 𝓕 A (AdjointableMap B E E)] {φ : 𝓕} {T : AdjointableMap B E E} :
     (∀ a, T * φ a - φ (α a) * T ∈ compactOperator B E E) ↔
       (∀ a ∈ α.even, T * φ a - φ a * T ∈ compactOperator B E E) ∧
         ∀ a ∈ α.odd, T * φ a + φ a * T ∈ compactOperator B E E := by

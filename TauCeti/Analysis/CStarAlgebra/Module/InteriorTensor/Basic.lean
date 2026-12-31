@@ -42,8 +42,8 @@ identified in the completion, which is Hausdorff.
   tensor product, respectively on the elementary tensors.
 * `TauCeti.InteriorTensorProduct.norm_tmul_le`: `‖x ⊗ y‖ ≤ ‖x‖ ‖y‖`, for complete `F`.
 * `TauCeti.InteriorTensorProduct.tmulRight E φ y`: the continuous linear map `x ↦ x ⊗ y`.
-* `TauCeti.InteriorTensorProduct.ext_tmul_tmul`: continuous linear maps out of an iterated interior
-  tensor product `(E ⊗_B M) ⊗_C F` are determined on the elementary tensors `x ⊗ m ⊗ y`.
+* `TauCeti.InteriorTensorProduct.ext_tmul_tmul`: continuous (semi)linear maps out of an iterated
+  interior tensor product `(E ⊗_B M) ⊗_C F` are determined on the elementary tensors `x ⊗ m ⊗ y`.
 * `TauCeti.InteriorTensorProduct.liftCLM`: the universal property of the completion, extending a
   continuous (semi)linear map on `Pre E φ` to `E ⊗_B F`, without changing its operator norm
   (`norm_liftCLM`).
@@ -434,13 +434,13 @@ noncomputable def tmulRight (y : F) : E →L[ℂ] InteriorTensorProduct E φ :=
 @[simp]
 theorem tmulRight_apply (x : E) (y : F) : tmulRight E φ y x = tmul E φ x y := (rfl)
 
-/-- Two continuous linear maps out of an iterated interior tensor product `(E ⊗_B M) ⊗_C F` agree
-once they agree on the elementary tensors `x ⊗ m ⊗ y`. -/
-theorem ext_tmul_tmul {C M G : Type*} [NonUnitalCStarAlgebra C] [PartialOrder C]
+/-- Two continuous (semi)linear maps out of an iterated interior tensor product `(E ⊗_B M) ⊗_C F`
+agree once they agree on the elementary tensors `x ⊗ m ⊗ y`. -/
+theorem ext_tmul_tmul {C M R G : Type*} [NonUnitalCStarAlgebra C] [PartialOrder C]
     [StarOrderedRing C] [NormedAddCommGroup M] [NormedSpace ℂ M] [SMul Cᵐᵒᵖ M] [CStarModule Cᵐᵒᵖ M]
     {φ : B →⋆ₙₐ[ℂ] AdjointableMap Cᵐᵒᵖ M M} {χ : C →⋆ₙₐ[ℂ] AdjointableMap A F F}
-    [TopologicalSpace G] [AddCommMonoid G] [Module ℂ G] [T2Space G]
-    {f g : InteriorTensorProduct (InteriorTensorProduct E φ) χ →L[ℂ] G}
+    [Semiring R] {σ : ℂ →+* R} [TopologicalSpace G] [AddCommMonoid G] [Module R G] [T2Space G]
+    {f g : InteriorTensorProduct (InteriorTensorProduct E φ) χ →SL[σ] G}
     (h : ∀ x m y, f (tmul _ χ (tmul E φ x m) y) = g (tmul _ χ (tmul E φ x m) y)) : f = g := by
   refine ext fun z y ↦ ?_
   have hz : f.comp (tmulRight _ χ y) = g.comp (tmulRight _ χ y) :=
