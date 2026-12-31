@@ -30,16 +30,16 @@ image of `de_x` for all `x` at once. This is automatic when the model of `N` is 
 but not for Banach manifolds with several components, so it is not part of the definition.
 
 The composite `e ∘ r : U → N` is an idempotent map with image `e '' M`. It is used below in the form
-of a map `N → N`, `TauCeti.SmoothRetractiveEmbedding.projection`, extended by the identity off `U`.
+of a map `N → N`, `TauCeti.NeighborhoodRetraction.projection`, extended by the identity off `U`.
 At a point `e x` its differential fixes every vector `de_x u`, and its range is the range of `de_x`.
+The retraction itself extends to a map `N → M`, `TauCeti.NeighborhoodRetraction.retractExtend`, with
+a junk value off `U`. The properties of the two maps which do not involve smoothness are proved for
+neighbourhood retractions, in `TauCeti.Topology.EuclideanNeighborhoodRetract`.
 
 ## Main definitions
 
 * `TauCeti.SmoothRetractiveEmbedding I J n M N`: a `C^n` map `M → N` with a `C^n` retraction of an
   open neighbourhood of its image.
-* `TauCeti.SmoothRetractiveEmbedding.projection`: the map `e ∘ r`.
-* `TauCeti.SmoothRetractiveEmbedding.retractExtend`: the retraction as a map on all of `N`, with
-  a junk value off its domain.
 * `TauCeti.SmoothRetractiveEmbedding.ofContMDiffOn`: retraction data from a map `N → M` which is
   `C^n` on an open set.
 * `Submodule.smoothRetractiveEmbedding`: a complemented closed subspace, retracted by a bounded
@@ -47,10 +47,11 @@ At a point `e x` its differential fixes every vector `de_x u`, and its range is 
 
 ## Main results
 
-* `TauCeti.SmoothRetractiveEmbedding.isEmbedding`, `isImmersionAt`, `isSmoothEmbedding`: a smooth
-  retractive embedding is a topological embedding. Between manifolds without boundary, for `1 ≤ n`,
-  it is an immersion at every point if the ambient model is complete, and an embedding in the sense
-  of `Manifold.IsSmoothEmbedding` if the ambient model is finite-dimensional.
+* `TauCeti.SmoothRetractiveEmbedding.isImmersionAt`, `isSmoothEmbedding`: between manifolds without
+  boundary, for `1 ≤ n`, a smooth retractive embedding is an immersion at every point if the ambient
+  model is complete, and an embedding in the sense of `Manifold.IsSmoothEmbedding` if the ambient
+  model is finite-dimensional. It is always a topological embedding, by
+  `TauCeti.NeighborhoodRetraction.isEmbedding`.
 * `TauCeti.SmoothRetractiveEmbedding.mfderiv_projection_comp_mfderiv`: the identity
   `d(e ∘ r)_{e x} ∘ de_x = de_x`.
 * `TauCeti.SmoothRetractiveEmbedding.range_mfderiv_projection`: the range of `d(e ∘ r)_{e x}` is
@@ -90,42 +91,14 @@ structure SmoothRetractiveEmbedding extends NeighborhoodRetraction M N where
 
 namespace SmoothRetractiveEmbedding
 
-/-- The map `M → N` underlying a smooth retractive embedding. -/
-@[coe]
-def toFun (e : SmoothRetractiveEmbedding I J n M N) (x : M) : N :=
-  e.incl x
-
 instance instCoeFun : CoeFun (SmoothRetractiveEmbedding I J n M N) fun _ ↦ M → N :=
-  ⟨toFun⟩
+  ⟨fun e ↦ e.toNeighborhoodRetraction⟩
 
 variable (e : SmoothRetractiveEmbedding I J n M N)
-
-/-- The inclusion into the domain of the retraction is the embedding. -/
-@[simp]
-theorem coe_incl (x : M) : (e.incl x : N) = e x :=
-  (rfl)
 
 /-- A smooth retractive embedding is `C^n`. -/
 theorem contMDiff : ContMDiff I J n e :=
   e.contMDiff_coe_incl
-
-/-- A smooth retractive embedding is a topological embedding. -/
-theorem isEmbedding : IsEmbedding e :=
-  e.isEmbedding_incl
-
-/-- The image of the embedding lies in the domain of the retraction. -/
-@[simp]
-theorem apply_mem_nhd (x : M) : e x ∈ e.nhd :=
-  (e.incl x).property
-
-/-- The image of the embedding lies in the domain of the retraction. -/
-theorem range_subset_nhd : range e ⊆ e.nhd :=
-  range_subset_iff.2 e.apply_mem_nhd
-
-/-- The retraction is a left inverse of the embedding. -/
-@[simp]
-theorem retract_apply (x : M) (h : e x ∈ e.nhd) : e.retract ⟨e x, h⟩ = x :=
-  e.retract_incl x
 
 /-- Two smooth retractive embeddings are equal when the maps, the domains of the retractions and
 the retractions agree. -/
@@ -133,95 +106,25 @@ the retractions agree. -/
 theorem ext {e e' : SmoothRetractiveEmbedding I J n M N} (hnhd : e.nhd = e'.nhd)
     (hcoe : ∀ x, e x = e' x) (h : ∀ z hz hz', e.retract ⟨z, hz⟩ = e'.retract ⟨z, hz'⟩) :
     e = e' := by
-  obtain ⟨⟨U, i, r, hri⟩, hi, hr⟩ := e
-  obtain ⟨⟨V, j, s, hsj⟩, hj, hs⟩ := e'
-  obtain rfl : U = V := hnhd
-  obtain rfl : i = j := ContinuousMap.ext fun x ↦ Subtype.ext (hcoe x)
-  obtain rfl : r = s := ContinuousMap.ext fun z ↦ h z z.property z.property
+  obtain ⟨ρ, _, _⟩ := e
+  obtain ⟨ρ', _, _⟩ := e'
+  obtain rfl : ρ = ρ' := NeighborhoodRetraction.ext hnhd hcoe h
   rfl
 
 /-- The inclusion into the open domain of the retraction is `C^n`. -/
 theorem contMDiff_incl : ContMDiff I J n e.incl :=
   (ContMDiff.subtypeVal_comp_iff _ _).1 e.contMDiff_coe_incl
 
-/-! ### The composite of the retraction and the embedding -/
-
-open Classical in
-/-- The composite `e ∘ r` of the retraction `r` with the embedding `e`, extended by the
-identity to a map `N → N`. -/
-def projection (z : N) : N :=
-  if h : z ∈ e.nhd then e (e.retract ⟨z, h⟩) else z
-
-/-- On the domain of the retraction, `projection` is `e ∘ r`. -/
-theorem projection_of_mem {z : N} (h : z ∈ e.nhd) : e.projection z = e (e.retract ⟨z, h⟩) :=
-  dite_eq_left h
-
-/-- On the domain of the retraction, `projection` is `e ∘ r`. -/
-@[simp]
-theorem projection_coe (z : e.nhd) : e.projection z = e (e.retract z) :=
-  e.projection_of_mem z.property
-
-/-- Off the domain of the retraction, `projection` is the identity. -/
-theorem projection_of_notMem {z : N} (h : z ∉ e.nhd) : e.projection z = z :=
-  dite_eq_right h
-
-/-- The projection fixes the points of the image. -/
-@[simp]
-theorem projection_apply (x : M) : e.projection (e x) = e x := by
-  rw [e.projection_of_mem (e.apply_mem_nhd x), e.retract_apply]
-
-/-- The projection sends the domain of the retraction into the image of the embedding. -/
-theorem projection_mem_range {z : N} (h : z ∈ e.nhd) : e.projection z ∈ range e :=
-  e.projection_of_mem h ▸ mem_range_self _
-
-/-- The projection is idempotent. -/
-@[simp]
-theorem projection_projection (z : N) : e.projection (e.projection z) = e.projection z := by
-  by_cases h : z ∈ e.nhd
-  · rw [e.projection_of_mem h, e.projection_apply]
-  · rw [e.projection_of_notMem h, e.projection_of_notMem h]
-
-/-- On the domain of the retraction, the image of the embedding is the fixed-point set of the
-projection. -/
-theorem projection_eq_self_iff {z : N} (h : z ∈ e.nhd) : e.projection z = z ↔ z ∈ range e := by
-  refine ⟨fun hz ↦ hz ▸ e.projection_mem_range h, ?_⟩
-  rintro ⟨x, rfl⟩
-  exact e.projection_apply x
+/-! ### Smoothness of the projection and of the extended retraction -/
 
 /-- The projection is `C^n` on the domain of the retraction. -/
 theorem contMDiffOn_projection : ContMDiffOn J J n e.projection e.nhd := fun z hz ↦
   ((contMDiffAt_subtype_iff (x := ⟨z, hz⟩)).1 (((e.contMDiff.comp e.contMDiff_retract).congr
     e.projection_coe) ⟨z, hz⟩)).contMDiffWithinAt
 
-/-! ### The retraction as a map on the ambient manifold -/
-
 section Extend
 
 variable [Nonempty M]
-
-open Classical in
-/-- The retraction, extended to a map on `N` by a constant junk value off its domain. -/
-def retractExtend (z : N) : M :=
-  if h : z ∈ e.nhd then e.retract ⟨z, h⟩ else Classical.arbitrary M
-
-/-- On its domain, the extended retraction is the retraction. -/
-theorem retractExtend_of_mem {z : N} (h : z ∈ e.nhd) : e.retractExtend z = e.retract ⟨z, h⟩ :=
-  dite_eq_left h
-
-/-- On its domain, the extended retraction is the retraction. -/
-@[simp]
-theorem retractExtend_coe (z : e.nhd) : e.retractExtend z = e.retract z :=
-  e.retractExtend_of_mem z.property
-
-/-- The extended retraction is a left inverse of the embedding. -/
-@[simp]
-theorem retractExtend_apply (x : M) : e.retractExtend (e x) = x := by
-  rw [e.retractExtend_of_mem (e.apply_mem_nhd x), e.retract_apply]
-
-/-- On the domain of the retraction, the projection is the extended retraction followed by the
-embedding. -/
-theorem apply_retractExtend {z : N} (h : z ∈ e.nhd) : e (e.retractExtend z) = e.projection z := by
-  rw [e.retractExtend_of_mem h, e.projection_of_mem h]
 
 /-- The extended retraction is `C^n` on the domain of the retraction. -/
 theorem contMDiffOn_retractExtend : ContMDiffOn J I n e.retractExtend e.nhd := fun z hz ↦

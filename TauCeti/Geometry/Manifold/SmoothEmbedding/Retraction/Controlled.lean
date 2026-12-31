@@ -193,12 +193,15 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] (p : Submodule �
 bounded projection. -/
 theorem isControlledBy_smoothRetractiveEmbedding (P : F →L[ℝ] p)
     (hP : ∀ x : p, P x = x) {δ : ℝ} (hδ : 0 < δ) :
-    (p.smoothRetractiveEmbedding n P hP).IsControlledBy δ fun z ↦ P z where
-  pos := hδ
-  thickening_subset := by simp
-  contDiff := (p.subtypeL.comp P).contDiff
-  exists_norm_fderiv_le :=
-    ⟨‖p.subtypeL.comp P‖, fun _ ↦ ((p.subtypeL.comp P).hasFDerivAt.fderiv ▸ le_rfl)⟩
-  eqOn z _ := (p.projection_smoothRetractiveEmbedding P hP z).symm
+    (p.smoothRetractiveEmbedding n P hP).IsControlledBy δ fun z ↦ P z := by
+  have hcoe : (fun z ↦ (P z : F)) = ⇑(p.subtypeL.comp P) := funext fun z ↦ by
+    rw [ContinuousLinearMap.comp_apply, p.subtypeL_apply]
+  exact
+    { pos := hδ
+      thickening_subset := by simp
+      contDiff := by rw [hcoe]; exact (p.subtypeL.comp P).contDiff
+      exists_norm_fderiv_le := ⟨‖p.subtypeL.comp P‖, fun _ ↦ by
+        rw [hcoe, (p.subtypeL.comp P).hasFDerivAt.fderiv]⟩
+      eqOn := fun z _ ↦ (p.projection_smoothRetractiveEmbedding P hP z).symm }
 
 end Submodule

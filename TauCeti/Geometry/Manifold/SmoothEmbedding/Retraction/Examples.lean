@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.Retraction.NearestPoint
+import Mathlib.Analysis.Convex.TotallyBounded
 import TauCeti.Analysis.Normed.Lp.Basic
-import TauCeti.Analysis.Normed.Module.FiniteDimension.LocallyCompact
 
 /-!
 # Examples of smooth retractive embeddings
@@ -132,7 +132,13 @@ theorem not_isNearestPoint_parabolaRetractiveEmbedding (n : ℕ∞ω) :
 
 /-- The unit sphere of `ℓ²` is not compact. -/
 theorem not_compactSpace_unitSphere_l2 :
-    ¬ CompactSpace (sphere (0 : lp (fun _ : ℕ ↦ ℝ) 2) 1) := fun h ↦
-  lp.not_finite (finiteDimensional_of_compactSpace_sphere h)
+    ¬ CompactSpace (sphere (0 : lp (fun _ : ℕ ↦ ℝ) 2) 1) := fun h ↦ by
+  have hfin : ¬ FiniteDimensional ℝ (lp (fun _ : ℕ ↦ ℝ) 2) := lp.not_finite
+  have : Nontrivial (lp (fun _ : ℕ ↦ ℝ) 2) := not_subsingleton_iff_nontrivial.1 fun _ ↦
+    hfin inferInstance
+  -- The closed unit ball is the convex hull of the sphere, so it would be compact as well.
+  have hball := (isCompact_iff_compactSpace.2 h).totallyBounded.convexHull
+  rw [convexHull_sphere_eq_closedBall] at hball
+  exact hfin (.of_isCompact_closedBall₀ ℝ one_pos (hball.isCompact_of_isClosed isClosed_closedBall))
 
 end TauCeti

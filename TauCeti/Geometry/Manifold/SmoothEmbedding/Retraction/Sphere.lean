@@ -107,9 +107,9 @@ theorem coe_retract_sphereRetractiveEmbedding (z : (sphereRetractiveEmbedding hc
 theorem projection_sphereRetractiveEmbedding (z : E) :
     (sphereRetractiveEmbedding hcoe hr).projection z = normalize z := by
   rcases eq_or_ne z 0 with rfl | hz
-  · rw [SmoothRetractiveEmbedding.projection_of_notMem _ (by simp [mem_puncturedSpace]),
+  · rw [NeighborhoodRetraction.projection_of_notMem _ (by simp [mem_puncturedSpace]),
       normalize_zero_eq_zero]
-  · rw [SmoothRetractiveEmbedding.projection_of_mem _ (mem_puncturedSpace.2 hz)]
+  · rw [NeighborhoodRetraction.projection_of_mem _ (mem_puncturedSpace.2 hz)]
     simp
 
 /-- The radial retraction is a nearest-point retraction. -/
