@@ -9,6 +9,7 @@ public import TauCeti.Probability.Process.LeftLimProcess
 public import TauCeti.Probability.Process.SingleJump.Basic
 public import Mathlib.Topology.Algebra.InfiniteSum.Basic
 import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
+import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Topology.EMetricSpace.BoundedVariation
 
 /-!
@@ -44,6 +45,9 @@ over the `k` with `T k ω ≤ t` (`MeasureTheory.sumSingleJump_eq_sum`), and
 A countable sum of adapted single-jump processes is adapted
 (`MeasureTheory.stronglyAdapted_sumSingleJump`). This applies to stopping times `T k` and random
 variables `ξ k` known at time `T k`, by `MeasureTheory.stronglyAdapted_singleJump`.
+
+In discrete time, every path is the sum of its initial value and of its increments, seen as single
+jumps (`MeasureTheory.add_sum_singleJump_eq`).
 
 ## References
 
@@ -335,5 +339,22 @@ theorem stronglyAdapted_sumSingleJump {mΩ : MeasurableSpace Ω} [Preorder ι] [
     StronglyAdapted 𝓕 (sumSingleJump T ξ) := fun t ↦
   letI : MeasurableSpace Ω := 𝓕 t
   StronglyMeasurable.hasSum (fun k ↦ h k t) fun ω ↦ hasSum_singleJump (hT ω t)
+
+/-! ### Paths in discrete time -/
+
+/-- A path in discrete time is the sum of its initial value and of its increments, seen as single
+jumps. Only the increments up to the current time matter. -/
+theorem add_sum_singleJump_eq [AddCommGroup E] {M ζ : ℕ → Ω → E} {ω : Ω} {t n : ℕ}
+    (htn : t ≤ n) (h : ∀ k, k + 1 ≤ t → ζ k ω = M (k + 1) ω - M k ω) :
+    M 0 ω + ∑ k ∈ Finset.range n, singleJump (fun _ ↦ ((k + 1 : ℕ) : WithTop ℕ)) (ζ k) t ω =
+      M t ω := by
+  have hterm (k : ℕ) : singleJump (fun _ ↦ ((k + 1 : ℕ) : WithTop ℕ)) (ζ k) t ω =
+      if k < t then M (k + 1) ω - M k ω else 0 := by
+    split_ifs with hk
+    · rw [← h k hk]
+      exact singleJump_of_le (WithTop.coe_le_coe.2 hk)
+    · exact singleJump_of_lt (WithTop.coe_lt_coe.2 (Nat.lt_succ_of_le (not_lt.1 hk)))
+  simp_rw [hterm]
+  rw [Finset.sum_range_ite_lt _ htn, Finset.sum_range_sub (M · ω), add_sub_cancel]
 
 end MeasureTheory

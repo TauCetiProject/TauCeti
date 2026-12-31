@@ -49,6 +49,8 @@ whose paths have left limits form a strongly predictable process.
 
 * `MeasureTheory.tendsto_coe_Iio_leftLimProcess`, `MeasureTheory.leftLimProcess_eq_of_tendsto`:
   `X₋ t` is the limit of `X s` along the times `s < t`.
+* `MeasureTheory.inseparable_leftLimProcess_of_tendsto`: the same in a preregular space, up to
+  inseparability.
 * `MeasureTheory.leftLimProcess_eq_pred`: `X₋ t = X (Order.pred t)` in discrete time, and in
   particular `X₋ n = X (n - 1)` on `ℕ` (`MeasureTheory.leftLimProcess_nat`). In densely ordered
   time, `X₋` is given by `Function.leftLim` (`MeasureTheory.leftLimProcess_eq_leftLim`).
@@ -213,15 +215,26 @@ theorem tendsto_stoppedValue_leftLimProcess [OrderBot ι] {σ : ℕ → Ω → W
     simp only [stoppedValue_of_eq (hu _).symm]
     exact (tendsto_coe_Iio_leftLimProcess hX).comp hlim
 
-/-- If a path converges to `l` along the times strictly before `t`, and there are such times, then
-the left-limit process at `t` is `l`. -/
-theorem leftLimProcess_eq_of_tendsto [T2Space E] {l : E} (ht : ¬ IsMin t)
-    (h : Tendsto (fun s : Iio t ↦ X s ω) atTop (𝓝 l)) : leftLimProcess X t ω = l := by
+omit [TopologicalSpace ι] [OrderTopology ι] in
+/-- In a preregular space, if a path converges to `l` along the times strictly before `t`, and there
+are such times, then the left-limit process at `t` is inseparable from `l`. In a Hausdorff space the
+two are equal: `MeasureTheory.leftLimProcess_eq_of_tendsto`. -/
+theorem inseparable_leftLimProcess_of_tendsto [R1Space E] {l : E} (ht : ¬ IsMin t)
+    (h : Tendsto (fun s : Iio t ↦ X s ω) atTop (𝓝 l)) : Inseparable (leftLimProcess X t ω) l := by
+  let _ : TopologicalSpace ι := Preorder.topology ι
+  have : OrderTopology ι := ⟨rfl⟩
   have : Nonempty (Iio t) := nonempty_subtype.2 (not_isMin_iff.1 ht)
-  refine tendsto_nhds_unique (tendsto_coe_Iio_leftLimProcess ?_) h
+  refine tendsto_nhds_unique_inseparable (tendsto_coe_Iio_leftLimProcess ?_) h
   by_cases hcov : ∃ s, s ⋖ t
   · exact ⟨l, by simp [nhdsLT_eq_bot_iff.2 (.inr hcov)]⟩
   · exact ⟨l, (tendsto_comp_coe_Iio_atTop (not_exists.1 hcov)).1 h⟩
+
+omit [TopologicalSpace ι] [OrderTopology ι] in
+/-- If a path converges to `l` along the times strictly before `t`, and there are such times, then
+the left-limit process at `t` is `l`. -/
+theorem leftLimProcess_eq_of_tendsto [T2Space E] {l : E} (ht : ¬ IsMin t)
+    (h : Tendsto (fun s : Iio t ↦ X s ω) atTop (𝓝 l)) : leftLimProcess X t ω = l :=
+  (inseparable_leftLimProcess_of_tendsto ht h).eq
 
 /-- At a time which is not isolated on the left, the left-limit process is the topological left
 limit of the path. -/
@@ -362,6 +375,16 @@ theorem StronglyAdapted.isStronglyPredictable_leftLimProcess_of_isCadlag
 end Predictable
 
 section Jump
+
+/-- There is no jump at a time `t` if the path converges to its value at `t` along the times
+strictly before `t`. -/
+theorem eNorm_sub_leftLimProcess_eq_zero_of_tendsto [SeminormedAddCommGroup E] {X : ι → Ω → E}
+    {t : ι} {ω : Ω} (h : Tendsto (fun s : Iio t ↦ X s ω) atTop (𝓝 (X t ω))) :
+    ‖X t ω - leftLimProcess X t ω‖ₑ = 0 := by
+  by_cases ht : IsMin t
+  · simp [leftLimProcess_of_isMin ht]
+  · rw [← eDist_eq_eNorm_sub]
+    exact EMetric.inseparable_iff.1 (inseparable_leftLimProcess_of_tendsto ht h).symm
 
 /-- Up to any time, a càdlàg path with values in a pseudometric space has only finitely many jumps
 of size `dist (X₋ s) (X s)` larger than `c > 0`. The jump at a time with an immediate predecessor is

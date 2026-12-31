@@ -49,7 +49,7 @@ test functions on the whole space are dense in `W^{1,p}(int K)`, so the formula 
 Green's formula on the cells of a mesh, with the facet terms of neighbouring cells compared, is the
 integration by parts behind residual a posteriori error estimates for finite element methods.
 
-On a bounded Lipschitz domain `Ω` in dimension at least two, let `ν` be the outer normal and `σ`
+On a bounded Lipschitz domain `Ω` in every positive dimension, let `ν` be the outer normal and `σ`
 the surface measure. For a vector field `w` that is `C¹` at every point of the closure and
 `v ∈ W^{1,p}(Ω)` with `1 ≤ p < ∞`, integration by parts gives a single frontier integral
 
@@ -63,9 +63,9 @@ integration by parts formula are continuous in `v`. It therefore suffices by den
 `v` to be the restriction of a test function `φ` and apply the divergence theorem to `φ w`.
 
 For two first-order Sobolev functions with finite conjugate exponents, directional integration
-by parts pairs their traces on the frontier of a bounded Lipschitz domain in dimension at least
-two, or on the facets of a simplex in every positive dimension. Both formulas follow by density
-from the respective divergence theorems.
+by parts pairs their traces on the frontier of a bounded Lipschitz domain, or on the facets of a
+simplex, in every positive dimension. Both formulas follow by density from the respective
+divergence theorems.
 
 For a function in `W^{2,p}` and a test in `W^{1,q}` with finite conjugate exponents, integration
 by parts on a simplex gives one boundary term per facet. The normal derivative on each facet
@@ -229,14 +229,14 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDim
 
 variable [Nontrivial F] {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-/-- **Integration by parts on a bounded Lipschitz domain** in dimension at least two. For a vector
+/-- **Integration by parts on a bounded Lipschitz domain** in every positive dimension. For a vector
 field `w` that is `C¹` at every point of the closure of `Ω` and `v ∈ W^{1,p}(Ω)`, `1 ≤ p < ∞`,
 
 `∫_Ω (div w) v = ∫_{∂Ω} ⟪w, ν⟫ Tr v dσ - ∫_Ω ⟪w, ∇v⟫`,
 
 where `ν` is the outer normal of `Ω` and `Tr v` the boundary trace of `v`. -/
 theorem W1p.setIntegral_trace_fderiv_mul_eq_setIntegral_frontierTrace_sub
-    (hn : 2 ≤ finrank ℝ F) (hp : p ≠ ⊤) (hΩ : (Ω : Set F).IsLipschitzDomain E)
+    (hp : p ≠ ⊤) (hΩ : (Ω : Set F).IsLipschitzDomain E)
     (hb : Bornology.IsBounded (Ω : Set F)) {w : F → F}
     (hw : ∀ x ∈ closure (Ω : Set F), ContDiffAt ℝ 1 w x)
     (v : W1p volume Ω p) :
@@ -262,20 +262,20 @@ theorem W1p.setIntegral_trace_fderiv_mul_eq_setIntegral_frontierTrace_sub
   have htr := W1p.frontierTraceOfIsLipschitzDomain_ae_eq_of_continuousOn hp hΩ hb
     φ.continuous.continuousOn hval
   -- For a test function `φ` this is the divergence theorem for the field `φ w`.
-  have hdiv := hΩ.setIntegral_trace_fderiv_eq_setIntegral_inner_outerNormal_of_isBounded hn hb
+  have hdiv := hΩ.setIntegral_trace_fderiv_eq_setIntegral_inner_outerNormal_of_isBounded hb
     (φ := fun x ↦ φ x • w x) fun x hx ↦ hφ.contDiffAt.smul (hw x hx)
   refine hdiv.trans (integral_congr_ae ?_)
   filter_upwards [htr] with x hx
   rw [hx, real_inner_smul_left, mul_comm]
 
-/-- **Green's first identity on a bounded Lipschitz domain** in dimension at least two. For `U` of
+/-- **Green's first identity on a bounded Lipschitz domain** in every positive dimension. For `U` of
 class `C²` at every point of the closure of `Ω` and `v ∈ W^{1,p}(Ω)`, `1 ≤ p < ∞`,
 
 `∫_Ω ⟪∇U, ∇v⟫ + ∫_Ω ΔU v = ∫_{∂Ω} ⟪∇U, ν⟫ Tr v dσ`,
 
 where `ν` is the outer normal of `Ω` and `Tr v` the boundary trace of `v`. -/
 theorem W1p.setIntegral_inner_gradient_add_setIntegral_laplacian_eq_setIntegral_frontierTrace
-    (hn : 2 ≤ finrank ℝ F) (hp : p ≠ ⊤) (hΩ : (Ω : Set F).IsLipschitzDomain E)
+    (hp : p ≠ ⊤) (hΩ : (Ω : Set F).IsLipschitzDomain E)
     (hb : Bornology.IsBounded (Ω : Set F)) {U : F → ℝ}
     (hU : ∀ x ∈ closure (Ω : Set F), ContDiffAt ℝ 2 U x)
     (v : W1p volume Ω p) :
@@ -283,7 +283,7 @@ theorem W1p.setIntegral_inner_gradient_add_setIntegral_laplacian_eq_setIntegral_
       ∫ x in frontier (Ω : Set F), ⟪∇ U x, outerNormal volume ⊤ Ω x⟫ *
         W1p.frontierTraceOfIsLipschitzDomain hp hΩ hb v x ∂μHE[finrank ℝ F - 1] := by
   simp only [laplacian_eq_trace_fderiv_gradient]
-  rw [W1p.setIntegral_trace_fderiv_mul_eq_setIntegral_frontierTrace_sub hn hp hΩ hb
+  rw [W1p.setIntegral_trace_fderiv_mul_eq_setIntegral_frontierTrace_sub hp hΩ hb
     (fun x hx ↦ (hU x hx).gradient_right (by norm_num)) v, add_sub_cancel]
 
 end
@@ -340,11 +340,11 @@ private theorem integrationByParts_of_divergence [p.HolderConjugate q] (e : E)
     simp only [add_apply, smul_apply, smul_eq_mul, mul_comm]
   exact (hL (u, v)).symm.trans (congrFun heq (u, v))
 
-/-- **Directional integration by parts on a bounded Lipschitz domain** in dimension at least
-two. The boundary term pairs the traces of two first-order Sobolev functions with finite
+/-- **Directional integration by parts on a bounded Lipschitz domain** in every positive
+dimension. The boundary term pairs the traces of two first-order Sobolev functions with finite
 conjugate exponents, weighted by the component of the outer normal in direction `e`. -/
 theorem W1p.setIntegral_directionalProductIntegrand_eq_setIntegral_frontierTrace
-    (hn : 2 ≤ finrank ℝ E) [p.HolderConjugate q] (e : E)
+    [p.HolderConjugate q] (e : E)
     (u : W1p volume Ω p) (v : W1p volume Ω q) :
     (∫ x in Ω, W1p.directionalProductIntegrand e u v x) =
       ∫ x in frontier (Ω : Set E), ⟪e, outerNormal volume ⊤ Ω x⟫ *
@@ -372,7 +372,7 @@ theorem W1p.setIntegral_directionalProductIntegrand_eq_setIntegral_frontierTrace
   refine integrationByParts_of_divergence hΩ hb hp hq e R (by unfold R; fun_prop) u v ?_
   intro φ ψ _ _ hφ hψ
   -- Apply the divergence theorem to the product times the constant direction.
-  have hdiv := hΩ.setIntegral_trace_fderiv_eq_setIntegral_inner_outerNormal_of_isBounded hn hb
+  have hdiv := hΩ.setIntegral_trace_fderiv_eq_setIntegral_inner_outerNormal_of_isBounded hb
     (φ := fun x ↦ (φ x * ψ x) • e)
     (fun _ _ ↦ (((φ.contDiff.mul ψ.contDiff).smul contDiff_const).of_le (by simp)).contDiffAt)
   rw [hR, hdiv]

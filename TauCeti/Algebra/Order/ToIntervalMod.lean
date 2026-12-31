@@ -33,6 +33,9 @@ at most the translate of any other point by some multiple of the period.
 On the circle `α ⧸ zmultiples p`, with its circular order, a point `b` lies strictly between `a`
 and `a + δ`, for `0 < δ < p`, exactly when its representative in `[a, a + p)` lies in
 `(a, a + δ)` (`QuotientAddGroup.sbtw_coe_add_iff`).
+
+In an ordered field, the interval `(x - p, x]` contains exactly one multiple of `p > 0`, namely
+`p ⌊x / p⌋` (`TauCeti.mul_intCast_mem_Ioc_sub_iff`).
 -/
 
 public section
@@ -151,3 +154,15 @@ theorem sbtw_coe_add_iff {a b δ : α} (hδ₀ : 0 < δ) (hδ : δ < p) :
     gcongr
 
 end QuotientAddGroup
+
+namespace TauCeti
+
+/-- A multiple `p * k` of `p > 0` lies in `(x - p, x]` exactly when `k = ⌊x / p⌋`. -/
+theorem mul_intCast_mem_Ioc_sub_iff {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    [FloorRing K] {p : K} (hp : 0 < p) (x : K) (k : ℤ) :
+    p * k ∈ Set.Ioc (x - p) x ↔ k = ⌊x / p⌋ := by
+  have h := toIcoDiv_eq_iff hp (a := 0) (b := x) (n := k)
+  rw [toIcoDiv_eq_floor, sub_zero, zsmul_eq_mul, mul_comm (k : K)] at h
+  rw [eq_comm, h, Set.mem_Ioc, Set.mem_Ico, sub_nonneg, zero_add, sub_lt_comm, and_comm]
+
+end TauCeti
