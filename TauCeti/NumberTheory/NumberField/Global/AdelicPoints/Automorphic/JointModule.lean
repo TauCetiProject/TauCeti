@@ -15,14 +15,15 @@ Let `G = Spec H` be a smooth affine group over a number field `K`, let `K_∞` b
 subgroup of `∏_w G(K_w)` in an `AutomorphicData`, and let `𝔤` be the complexified Lie algebra of
 `∏_w G(K_w)`. The automorphic forms on `G(K) \ G(𝔸_K)` are stable under `𝔤`, under `K_∞` and under
 `G(𝔸_{K,f})`, if `K_∞` is the fixed subgroup of the Cartan involution of a reductive Cartan datum on
-`∏_w G(K_w)`. This is the situation of a reductive group `G`. The resulting `(𝔤, K_∞)`-module with
-its commuting action of `G(𝔸_{K,f})` is the one whose irreducible admissible subquotients are the
-automorphic representations of `G`.
+`∏_w G(K_w)`. The existence of such a datum is a hypothesis here; it expresses that `G` is
+reductive. The irreducible admissible subquotients of the resulting `(𝔤, K_∞)`-module with its
+commuting action of `G(𝔸_{K,f})` are the automorphic representations of `G`.
 
 Multiplication by a Hecke character composed with a character of `G` over `K` permutes the
 automorphic forms, so twisting by it preserves the irreducible admissible subquotients. Its
-one-dimensional representation is itself such a subquotient, of multiplicity one, and so is the
-trivial representation.
+one-dimensional representation is itself such a subquotient, of multiplicity one. For the trivial
+representation see
+`TauCeti.adelicSmoothFunctions.multiplicity_automorphicFormsAction_of_isTrivial`.
 
 ## Main definitions
 
@@ -67,9 +68,6 @@ variable {K H : Type u} [Field K] [NumberField K] [CommRing H] [HopfAlgebra K H]
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
-local notation "𝔤" => (ℂ ⊗[ℝ] GroupLieAlgebra (infinitePointsModel K H)
-  (∀ w, InfiniteLocalPoints K H w))
-
 section EnvelopingAlgebra
 
 attribute [local instance 100] LieRing.ofAssociativeRing
@@ -78,8 +76,9 @@ include hd in
 variable {d} in
 /-- **The enveloping algebra preserves the automorphic forms on `G(K) \ G(𝔸_K)`.** -/
 theorem representation_mem_automorphicForms {f : smoothFunctions K H} (hf : f ∈ d.automorphicForms)
-    (u : UniversalEnvelopingAlgebra ℂ 𝔤) :
-    UniversalEnvelopingAlgebra.representation ℂ 𝔤 (smoothFunctions K H) u f ∈
+    (u : UniversalEnvelopingAlgebra ℂ
+      (ℂ ⊗[ℝ] GroupLieAlgebra (infinitePointsModel K H) (∀ w, InfiniteLocalPoints K H w))) :
+    UniversalEnvelopingAlgebra.representation ℂ _ (smoothFunctions K H) u f ∈
       d.automorphicForms := by
   rw [mem_automorphicForms, ← coe_groupHeight] at hf ⊢
   exact hf.representation hd u
@@ -109,7 +108,11 @@ abbrev automorphicFormsAction :
   adelicSmoothFunctions.automorphicFormsAction d.groupHeight
     (rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K H) hd
 
-variable {W : Type*} [AddCommGroup W] [Module ℂ W] [LieRingModule 𝔤 W] [LieModule ℂ 𝔤 W]
+variable {W : Type*} [AddCommGroup W] [Module ℂ W]
+  [LieRingModule (ℂ ⊗[ℝ] GroupLieAlgebra (infinitePointsModel K H)
+    (∀ w, InfiniteLocalPoints K H w)) W]
+  [LieModule ℂ (ℂ ⊗[ℝ] GroupLieAlgebra (infinitePointsModel K H)
+    (∀ w, InfiniteLocalPoints K H w)) W]
   {N : GKModule ((Lie.complexAd (infinitePointsModel K H) (∀ w, InfiniteLocalPoints K H w)).comp
     d.compactSubgroupAtInfinity.subtype) W}
   {B : N.CommutingAction (FiniteAdelicPoints (𝓞 K) K H)}

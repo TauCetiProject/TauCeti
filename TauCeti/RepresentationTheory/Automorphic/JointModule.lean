@@ -50,6 +50,9 @@ growth of the derivatives rests. The module does not depend on the choice of the
 * `isIrreducibleAdmissibleSubquotientOf_automorphicFormsAction_ofCharacter` and
   `multiplicity_automorphicFormsAction_ofCharacter`, in the namespace
   `TauCeti.adelicSmoothFunctions`: automorphic characters.
+* `TauCeti.adelicSmoothFunctions.mem_jointInvariants_automorphicFormsAction_iff` and
+  `TauCeti.adelicSmoothFunctions.multiplicity_automorphicFormsAction_of_isTrivial`: the invariant
+  automorphic forms are the constants, and the trivial representation has multiplicity one.
 
 ## References
 
@@ -176,7 +179,6 @@ theorem automorphicFormsIncl_injective : Function.Injective (automorphicFormsInc
   fun f g h ↦ Subtype.ext (Subtype.ext (by simpa using h))
 
 /-- The image of the inclusion consists of all automorphic forms, since these are `K`-finite. -/
-@[simp]
 theorem mem_range_automorphicFormsIncl :
     f ∈ (automorphicFormsIncl H Γ hK).range ↔ IsAutomorphicForm Γ K H f := by
   rw [LieModuleHom.mem_range]
@@ -298,8 +300,8 @@ theorem mem_jointInvariants_automorphicFormsAction_iff
     (1 : smoothCharacters I G D)
   rw [← jointEigenspace_one, jointEigenspace_eq_comap_eigenfunctions
     (automorphicFormsIncl_injective H Γ hK) (automorphicFormsIncl_module_ρ H Γ hK)
-    (automorphicFormsIncl_action_ρ H Γ hK), ← map_one (pairCharacter K.subtype),
-    ← map_one (finitePart (I := I) (G := G)), h]
+    (automorphicFormsIncl_action_ρ H Γ hK), ← map_one (pairCharacter (I := I) (D := D) K.subtype),
+    ← map_one (finitePart (I := I) (G := G) (D := D)), h]
   simp [Submodule.mem_span_singleton, Algebra.algebraMap_eq_smul_one]
 
 section Trivial
