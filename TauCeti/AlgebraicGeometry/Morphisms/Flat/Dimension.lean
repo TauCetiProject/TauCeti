@@ -25,10 +25,12 @@ increase dimension, and if it is moreover locally quasi-finite it preserves dime
 locally quasi-finite morphism locally of finite presentation is open, and preserves local dimension.
 Precomposing with such a morphism, for instance an étale one, preserves local fibre dimension.
 
-If `f : X ⟶ Y` is flat and locally of finite type, of pure relative dimension `n`, and `Y` is
-locally Noetherian, then `dim X = dim Y + n` for `f` surjective. Locally, as soon as `f` has pure
-relative dimension `n` near `x`, one has `dim_x X = dim_{f x} Y + n`, and precomposing with `f` adds
-`n` to the local fibre dimension at `x`. The case of smooth morphisms is in
+If `X` is locally Noetherian and `f : X ⟶ Y` is flat, surjective and of pure relative dimension `n`,
+then `dim X = dim Y + n`. If `f` is flat and locally of finite type, `Y` is locally Noetherian and
+`f` has pure relative dimension `n` near `x`, then `dim_x X = dim_{f x} Y + n`, and precomposing with
+`f` adds `n` to the local fibre dimension at `x`. The local statements need `f` to be locally of
+finite type: `Spec k⟦t⟧ ⟶ Spec k` is flat of pure relative dimension `1`, but `Spec k⟦t⟧` has local
+dimension `0` at its generic point. The case of smooth morphisms is in
 `TauCeti.AlgebraicGeometry.Morphisms.Smooth.FiberDimension`.
 
 The pointwise dimension formula for generalizing morphisms, which in particular applies to flat
@@ -140,13 +142,11 @@ theorem Scheme.Hom.fiberDimAt_comp_of_flat_of_locallyQuasiFinite (f : X ⟶ Y) (
   rwa [topologicalKrullDimAt_fiber, topologicalKrullDimAt_fiber, fiberι_asFiber,
     fiberι_fiberCompMap_asFiber] at h
 
-/-- If `f` is flat, locally of finite type, of pure relative dimension `n` and surjective onto a
-locally Noetherian scheme `Y`, then `dim X = dim Y + n`. -/
+/-- If `X` is locally Noetherian and `f : X ⟶ Y` is flat, surjective and of pure relative dimension
+`n`, then `dim X = dim Y + n`. -/
 theorem Scheme.Hom.topologicalKrullDim_eq_add_of_flat_of_pureRelativeDimension (n : ℕ)
-    [IsLocallyNoetherian Y] (f : X ⟶ Y) [Flat f] [LocallyOfFiniteType f]
-    [PureRelativeDimension n f] [Surjective f] :
+    [IsLocallyNoetherian X] (f : X ⟶ Y) [Flat f] [PureRelativeDimension n f] [Surjective f] :
     topologicalKrullDim X = topologicalKrullDim Y + n := by
-  have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian f
   refine f.topologicalKrullDim_eq_add_of_generalizingMap (Flat.generalizingMap f) n fun y ↦ ?_
   -- Every fibre is nonempty, so it has dimension `n`.
   obtain ⟨x, rfl⟩ := f.surjective y
@@ -160,6 +160,7 @@ theorem Scheme.Hom.topologicalKrullDimAt_eq_add_of_flat_of_pureRelativeDimension
     [IsLocallyNoetherian Y] (f : X ⟶ Y) [Flat f] [LocallyOfFiniteType f] {V : X.Opens}
     [PureRelativeDimension n (V.ι ≫ f)] {x : X} (hx : x ∈ V) :
     TauCeti.topologicalKrullDimAt X x = TauCeti.topologicalKrullDimAt Y (f x) + n := by
+  have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian f
   refine f.topologicalKrullDimAt_eq_add_of_resLE f.isOpenMap hx fun U W hUW hUV _ ↦ ?_
   have : PureRelativeDimension n (f.resLE W U hUW) := by
     rw [← pureRelativeDimension_comp_iff_of_injective _ W.ι W.ι.isOpenEmbedding.injective,

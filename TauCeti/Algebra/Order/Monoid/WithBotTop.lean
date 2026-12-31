@@ -7,22 +7,22 @@ module
 
 public import Mathlib.Algebra.Order.Monoid.WithTop
 public import Mathlib.Order.ConditionallyCompleteLattice.WithTop
-public import Mathlib.Order.Int.ConditionallyCompleteOrder
 public import Mathlib.Order.WithBotTop
 
 /-!
 # Addition after adjoining both endpoints
 
 If `ι` has an addition or a zero, then so does `WithBotTop ι = WithBot (WithTop ι)`, and the
-coercion preserves them. For `ι = ℤ` this gives the extended integers `EInt`, where adding an
-integer is invertible and so preserves suprema.
+coercion preserves them. If `ι` is a group, then adding an element of `ι` is invertible on
+`WithBotTop ι`, and so preserves suprema. For `ι = ℤ` this applies to the extended integers `EInt`.
 
 ## Main results
 
 * `WithBotTop.coe_add`, `WithBotTop.coe_zero`: the coercion to `WithBotTop ι` preserves sums and
   zero.
-* `WithBotTop.add_coe_neg_cancel_right`: adding an integer can be undone.
-* `WithBotTop.iSup_add_coe`: adding an integer preserves suprema of extended integers.
+* `WithBotTop.add_coe_neg_cancel_right`: adding an element of a group `ι` can be undone.
+* `WithBotTop.iSup_add_coe`: adding an element of an ordered group `ι` preserves suprema in
+  `WithBotTop ι`.
 -/
 
 public section
@@ -37,16 +37,18 @@ theorem coe_add {ι : Type*} [Add ι] (a b : ι) : ((a + b : ι) : WithBotTop ι
 @[simp]
 theorem coe_zero {ι : Type*} [Zero ι] : ((0 : ι) : WithBotTop ι) = 0 := (rfl)
 
-/-- Adding an integer to an extended integer and subtracting it again. -/
-theorem add_coe_neg_cancel_right (e : EInt) (n : ℤ) :
-    e + (n : EInt) + ((-n : ℤ) : EInt) = e := by
+/-- Adding an element of the group `ι` to an element of `WithBotTop ι` and subtracting it again. -/
+theorem add_coe_neg_cancel_right {ι : Type*} [AddGroup ι] (e : WithBotTop ι) (n : ι) :
+    e + (n : WithBotTop ι) + ((-n : ι) : WithBotTop ι) = e := by
   rw [add_assoc, ← coe_add, add_neg_cancel, coe_zero, add_zero]
 
-/-- Adding an integer preserves suprema of extended integers. -/
-theorem iSup_add_coe {ι : Sort*} (e : ι → EInt) (n : ℤ) :
-    (⨆ i, e i) + (n : EInt) = ⨆ i, (e i + (n : EInt)) := by
+/-- Adding an element of the ordered group `ι` preserves suprema in `WithBotTop ι`. -/
+theorem iSup_add_coe {ι : Type*} {κ : Sort*} [AddGroup ι] [ConditionallyCompleteLattice ι]
+    [AddRightMono ι] (e : κ → WithBotTop ι) (n : ι) :
+    (⨆ i, e i) + (n : WithBotTop ι) = ⨆ i, (e i + (n : WithBotTop ι)) := by
   -- Adding `n` is left adjoint to adding `-n`.
-  have h : GaloisConnection (fun a : EInt ↦ a + (n : EInt)) (fun a ↦ a + ((-n : ℤ) : EInt)) := by
+  have h : GaloisConnection (fun a : WithBotTop ι ↦ a + (n : WithBotTop ι))
+      (fun a ↦ a + ((-n : ι) : WithBotTop ι)) := by
     intro a b
     refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
     · rw [← add_coe_neg_cancel_right a n]

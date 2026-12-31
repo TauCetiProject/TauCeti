@@ -72,6 +72,7 @@ theorem topologicalKrullDim_eq_add_of_smoothOfRelativeDimension (n : ℕ) [IsLoc
     (f : X ⟶ Y) [SmoothOfRelativeDimension n f] [Surjective f] :
     topologicalKrullDim X = topologicalKrullDim Y + n :=
   have : Smooth f := SmoothOfRelativeDimension.smooth n f
+  have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian f
   f.topologicalKrullDim_eq_add_of_flat_of_pureRelativeDimension n
 
 /-- **Local dimension along a smooth morphism.** For `f : X ⟶ Y` smooth and `Y` locally Noetherian,
