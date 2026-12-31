@@ -247,6 +247,18 @@ theorem triangleCoefficient_zero_left (d : ℕ) :
   push_cast
   field_simp
 
+/-- The triangle coefficient `Δ(1 j j) = 1 / √(2j (2j + 1) (2j + 2))` for `j = (e + 1) / 2`. -/
+theorem triangleCoefficient_two_succ_succ (e : ℕ) :
+    triangleCoefficient 2 (e + 1) (e + 1) =
+      (Real.sqrt (((e + 1) * (e + 1 + 1) * (e + 1 + 2) : ℕ) : ℝ))⁻¹ := by
+  rw [triangleCoefficient_eq_sqrt (p := 1) (q := 1) (r := e) (n := e + 2) (by omega) (by omega)
+    (by omega) (by omega), ← Real.sqrt_inv]
+  congr 1
+  simp only [Nat.factorial_succ, Nat.factorial_zero]
+  push_cast
+  field_simp
+  ring
+
 /-- The factor under the square root in Racah's formula is positive. -/
 theorem clebschGordanPrefactor_pos (d₁ d₂ d i₁ i₂ i : ℕ) :
     0 < clebschGordanPrefactor d₁ d₂ d i₁ i₂ i := by

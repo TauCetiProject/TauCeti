@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Probability.Martingale.Difference.Basic
 public import TauCeti.Probability.Martingale.Difference.Finite
 public import TauCeti.Probability.Martingale.OnCover
 
@@ -17,6 +18,13 @@ every finite Lᵖ difference sequence, for `p ≥ 1`, as the increments of a zer
 martingale on a cover. The realization is constant after the last difference and belongs
 to Lᵖ at every time. This permits estimates for martingales on general filtrations to be
 applied directly to the finite difference tests.
+
+Adding a constant path allows an arbitrary initially measurable value, as in
+`TauCeti.UMD.CubeBound.eLpNorm_smul_add_sum_smul_le_of_lpDifferences`.
+
+On a σ-finite filtration, stopping a martingale on a cover at an integrable level gives
+an ordinary martingale with the same terminal value and the same jumps through that time.
+This lets us apply ordinary martingale estimates to those jumps.
 -/
 
 public section
@@ -116,5 +124,38 @@ theorem LpDifferences.exists_martingaleOnCover (hd : LpDifferences μ F p d) (hp
   · have hsum := eventuallyEq_sum (s := univ) fun i _ ↦ heq i
     rw [Fin.sum_univ_eq_sum_range e] at hsum
     simpa only [f, Finset.sum_fn] using hsum
+
+/-- Finite Lᵖ differences with an initially measurable value are realized by a martingale
+on a cover. The initial value, increments and terminal sum agree almost everywhere,
+even when the initial value does not belong to Lᵖ. -/
+theorem LpDifferences.exists_martingaleOnCover_with_initial_value (hd : LpDifferences μ F p d)
+    (hp : 1 ≤ p) {x : Ω → E} (hx : AEStronglyMeasurable[F 0] x μ) :
+    ∃ f : ℕ → Ω → E, MartingaleOnCover f F μ ∧ f 0 =ᵐ[μ] x ∧
+      (∀ i : Fin n, f (i + 1) - f i =ᵐ[μ] d i) ∧
+      f n =ᵐ[μ] fun ω ↦ x ω + ∑ i, d i ω := by
+  let := hd.sigmaFiniteFiltration
+  obtain ⟨f, hf, hf₀, -, -, hdf, hsum⟩ := hd.exists_martingaleOnCover hp
+  obtain ⟨g, hg, hxg⟩ := hx
+  have hgm (j : ℕ) := hg.mono (F.mono j.zero_le)
+  have hg' : MartingaleOnCover (fun _ ↦ g) F μ :=
+    martingaleOnCover_const_fun hgm (fun j ↦
+      (hgm j).aestronglyMeasurable.sigmaIntegrable (F.le j))
+  refine ⟨_, hg'.add hf, ?_, fun i ↦ ?_, hxg.symm.add hsum⟩
+  · simpa only [Pi.add_apply, hf₀, add_zero] using hxg.symm
+  · simpa only [Pi.add_apply, add_sub_add_left_eq_sub] using hdf i
+
+/-- If the level at time `n` is integrable, stopping there gives an ordinary martingale
+with the same terminal value and the same jumps through `n`, including time zero. -/
+theorem MartingaleOnCover.exists_martingale_eq_jumpDiff [SigmaFiniteFiltration μ F]
+    {f : ℕ → Ω → E}
+    (hf : MartingaleOnCover f F μ) (hfn : Integrable (f n) μ) :
+    ∃ u, Martingale u F μ ∧ u n = f n ∧ ∀ i : Fin (n + 1), jumpDiff u i = jumpDiff f i := by
+  refine ⟨fun j ↦ f (min j n), (hf.min_const n).martingale_of_forall_exists_le_integrable
+    (fun j ↦ ⟨max j n, le_max_left .., by
+      simpa only [min_eq_right (le_max_right j n)] using hfn⟩),
+    by simp only [min_self], fun i ↦ ?_⟩
+  ext ω
+  simp only [jumpDiff_def, min_eq_left (show i.val ≤ n by omega),
+    min_eq_left (show i.val - 1 ≤ n by omega)]
 
 end TauCeti

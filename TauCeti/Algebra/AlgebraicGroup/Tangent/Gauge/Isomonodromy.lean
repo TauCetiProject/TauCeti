@@ -77,6 +77,12 @@ namespace IsomonodromyGroupoid
 
 variable {D : Derivation R B B} {c : X → Derivation R H (Bialgebra.CounitAlgebra R H B)}
 
+/-- Every arrow of the isomonodromy groupoid is invertible. The instance is stated for a general
+coefficient ring because it is not found by unfolding over rings such as `R[ε]⸨X⸩`, where the group
+structure on the points is only recognized up to unfolding of the ring structure. -/
+instance isGroupoid : IsGroupoid (D.IsomonodromyGroupoid c) :=
+  inferInstance
+
 variable (D c) in
 /-- The objects of the isomonodromy groupoid are the parameters of the family. -/
 def objEquiv : X ≃ D.IsomonodromyGroupoid c := Equiv.refl _
@@ -362,6 +368,11 @@ theorem map_comp_toGaugeGroupoid :
 theorem faithful_map (hφinj : Function.Injective φ) : (map φ hφ u hu).Faithful where
   map_injective h := hom_ext <| AlgHom.mapValue_injective hφinj <| by
     simpa using congrArg gauge h
+
+/-- Base change of the isomonodromy groupoid of any family of connections is full when base change
+of the gauge groupoid is. -/
+theorem full_map [(GaugeGroupoid.map (H := H) φ D' hφ).Full] : (map φ hφ u hu).Full :=
+  .of_comp_faithful_iso (eqToIso (map_comp_toGaugeGroupoid φ hφ u hu))
 
 /-- **When isomorphisms of connections lift along a base change.** Base change along `φ` is an
 isofibration exactly when every isomorphism `g : φ ∘ c x → c' y` over `C` lifts to an isomorphism

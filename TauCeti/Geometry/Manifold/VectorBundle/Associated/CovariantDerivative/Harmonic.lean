@@ -41,6 +41,8 @@ harmonic representative: `ℋ¹_Θ ≃ H¹_Θ`.
   maps `ℋ¹_Θ` to the space of harmonic one-forms of `Φ_u^* Θ`.
 * `TauCeti.AssociatedBundle.gaugePullback_mem_adHarmonicOneForms_iff_of_mem_gaugeStabilizer`: the
   stabilizer of `Θ` preserves `ℋ¹_Θ`.
+* `TauCeti.AssociatedBundle.adCovariantDeriv_mem_adHarmonicOneForms_iff`: over a compact base, a
+  covariant derivative `d_Θ ξ` is harmonic only if it is zero.
 * `TauCeti.AssociatedBundle.finiteDimensional_adHarmonicOneForms`: over a compact base, `ℋ¹_Θ` is
   finite-dimensional.
 * `TauCeti.AssociatedBundle.mk_adHarmonicOneFormsEquiv_symm`,
@@ -207,6 +209,19 @@ attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianB
 
 local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
 
+/-- **An exact one-form is harmonic only if it is zero**: over a compact Riemannian manifold, a
+covariant derivative `d_Θ ξ` which is harmonic vanishes. -/
+@[simp]
+theorem adCovariantDeriv_mem_adHarmonicOneForms_iff {ξ : adTensorialForms G P I₀ IG 0} :
+    adCovariantDeriv hβ hΘ ξ ∈ adHarmonicOneForms hΘ (leviCivitaConnection I₀ M) ↔
+      adCovariantDeriv hβ hΘ ξ = 0 := by
+  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+  refine ⟨fun h ↦ adTensorialOneFormsEquivSection.map_eq_zero_iff.1 ?_, fun h ↦ h ▸ zero_mem _⟩
+  exact Submodule.disjoint_def.1 (isMetricCompatible_covariantDerivative
+    hΘ).disjoint_range_smoothCovariantDerivative_ker_smoothFormalAdjoint _
+      ⟨_, smoothCovariantDerivative_adTensorialZeroFormsEquivSection hβ hΘ ξ⟩
+        ((mem_adHarmonicOneForms_iff hΘ _ hβ).1 h).1
+
 /-- The class in `H¹_Θ` of a harmonic one-form. -/
 private def adHarmonicOneFormsToCohomology :
     adHarmonicOneForms hΘ (leviCivitaConnection I₀ M) →ₗ[ℝ] adCohomologyOne hβ hΘ :=
@@ -216,16 +231,10 @@ private def adHarmonicOneFormsToCohomology :
 /-- A harmonic one-form with zero class is zero. -/
 private theorem injective_adHarmonicOneFormsToCohomology :
     Injective (adHarmonicOneFormsToCohomology hβ hΘ) := by
-  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
-  refine (injective_iff_map_eq_zero _).2 fun η hη ↦ ?_
+  refine (injective_iff_map_eq_zero _).2 fun η hη ↦ Subtype.ext ?_
   obtain ⟨ξ, hξ⟩ := (adCohomologyOne.mk_eq_zero_iff hβ hΘ _).1 hη
   rw [Submodule.coe_inclusion] at hξ
-  refine Subtype.ext (adTensorialOneFormsEquivSection.map_eq_zero_iff.1 ?_)
-  refine Submodule.disjoint_def.1 (isMetricCompatible_covariantDerivative
-    hΘ).disjoint_range_smoothCovariantDerivative_ker_smoothFormalAdjoint _
-      ⟨adTensorialZeroFormsEquivSection ξ, ?_⟩
-        ((mem_adHarmonicOneForms_iff hΘ _ hβ).1 η.property).1
-  rw [smoothCovariantDerivative_adTensorialZeroFormsEquivSection hβ hΘ, hξ]
+  exact hξ.symm.trans ((adCovariantDeriv_mem_adHarmonicOneForms_iff hβ hΘ).1 (hξ ▸ η.property))
 
 /-- For a connection form with central curvature, every class in `H¹_Θ` has a harmonic
 representative. -/

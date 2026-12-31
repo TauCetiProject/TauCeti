@@ -246,18 +246,25 @@ theorem IsFrob.pow {Γ : Type*} [Group Γ] [MulSemiringAction Γ Ω] {A : Valuat
     rw [pow_succ, pow_succ]
     exact ValuationSubring.IsFrob.mul Γ A ih hσ
 
-/-- Restricting scalars of a field automorphism preserves the Frobenius property at `A`. -/
-theorem IsFrob.restrictScalars {R S : Type*} [CommRing R] [CommRing S]
-    [Algebra R S] [Algebra S Ω] [Algebra R Ω] [IsScalarTower R S Ω]
-    {A : ValuationSubring Ω} {q : ℕ} {σ : Ω ≃ₐ[S] Ω}
-    (hσ : A.IsFrob (Ω ≃ₐ[S] Ω) q σ) :
-    A.IsFrob (Ω ≃ₐ[R] Ω) q (σ.restrictScalars R) := by
-  refine ⟨?_, fun x hx ↦ by
-    simpa only [AlgEquiv.smul_def, AlgEquiv.restrictScalars_apply] using hσ.2 x hx⟩
-  rw [mem_decompositionGroup_iff]
-  have hdecomp := (mem_decompositionGroup_iff (Γ := Ω ≃ₐ[S] Ω) A (σ := σ)).mp hσ.1
-  ext x
-  simpa [mem_pointwise_smul_iff_inv_smul_mem] using SetLike.ext_iff.mp hdecomp x
+/-- A field automorphism lies in the decomposition group of `A` exactly when its restriction of
+scalars does. This is not tagged `simp`, as `simp` proves it from `mem_decompositionGroup_iff` and
+`restrictScalars_smul`. -/
+theorem restrictScalars_mem_decompositionGroup_iff {R S : Type*} [CommRing R] [CommRing S]
+    [Algebra R S] [Algebra S Ω] [Algebra R Ω] [IsScalarTower R S Ω] {A : ValuationSubring Ω}
+    {σ : Ω ≃ₐ[S] Ω} :
+    σ.restrictScalars R ∈ A.decompositionGroup (Ω ≃ₐ[R] Ω) ↔
+      σ ∈ A.decompositionGroup (Ω ≃ₐ[S] Ω) := by
+  rw [mem_decompositionGroup_iff, restrictScalars_smul, mem_decompositionGroup_iff]
+
+/-- A field automorphism is a Frobenius element for `q` at `A` exactly when its restriction of
+scalars is. -/
+@[simp]
+theorem isFrob_restrictScalars_iff {R S : Type*} [CommRing R] [CommRing S]
+    [Algebra R S] [Algebra S Ω] [Algebra R Ω] [IsScalarTower R S Ω] {A : ValuationSubring Ω}
+    {q : ℕ} {σ : Ω ≃ₐ[S] Ω} :
+    A.IsFrob (Ω ≃ₐ[R] Ω) q (σ.restrictScalars R) ↔ A.IsFrob (Ω ≃ₐ[S] Ω) q σ := by
+  simp only [isFrob_iff, restrictScalars_mem_decompositionGroup_iff, AlgEquiv.smul_def,
+    AlgEquiv.restrictScalars_apply]
 
 /-- **The inertia group of a place of `Ω`.** The inertia group `A.inertiaGroup Γ` is
 the subgroup of `Γ` formed by the Frobenius elements for `q = 1` at `A`: the elements
@@ -288,6 +295,15 @@ theorem mem_inertiaGroup_iff {σ : Γ} : σ ∈ A.inertiaGroup Γ ↔ A.IsFrob �
 /-- The inertia group is contained in the decomposition group. -/
 theorem inertiaGroup_le_decompositionGroup : A.inertiaGroup Γ ≤ A.decompositionGroup Γ :=
   fun _σ hσ => ((A.mem_inertiaGroup_iff Γ).mp hσ).1
+
+/-- A field automorphism lies in the inertia group of `A` exactly when its restriction of scalars
+does. This is not tagged `simp`, as `simp` proves it from `mem_inertiaGroup_iff` and
+`isFrob_restrictScalars_iff`. -/
+theorem restrictScalars_mem_inertiaGroup_iff {R S : Type*} [CommRing R] [CommRing S]
+    [Algebra R S] [Algebra S Ω] [Algebra R Ω] [IsScalarTower R S Ω] {A : ValuationSubring Ω}
+    {σ : Ω ≃ₐ[S] Ω} :
+    σ.restrictScalars R ∈ A.inertiaGroup (Ω ≃ₐ[R] Ω) ↔ σ ∈ A.inertiaGroup (Ω ≃ₐ[S] Ω) := by
+  rw [mem_inertiaGroup_iff, isFrob_restrictScalars_iff, mem_inertiaGroup_iff]
 
 /-- Two Frobenius elements for the same `q` at `A` differ by an element of the inertia
 group: if `σ` and `τ` are both Frobenius elements for `q` at `A`, then `σ⁻¹ * τ` lies
