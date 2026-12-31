@@ -12,11 +12,8 @@ public import TauCeti.CategoryTheory.Abelian.RightDerived.Acyclic
 public import TauCeti.RepresentationTheory.Smooth.Grothendieck
 public import TauCeti.RepresentationTheory.Smooth.Induction
 public import TauCeti.RepresentationTheory.Smooth.Invariants.Inflation
-import Mathlib.CategoryTheory.Adjunction.FullyFaithful
-import Mathlib.CategoryTheory.Adjunction.Unique
-import Mathlib.CategoryTheory.Preadditive.Injective.Preserves
-import TauCeti.RepresentationTheory.Smooth.Exact
 import TauCeti.RepresentationTheory.Smooth.Induction.Exact
+import TauCeti.RepresentationTheory.Smooth.Induction.Invariants
 import TauCeti.RepresentationTheory.Smooth.Res.Exact
 
 /-!
@@ -24,29 +21,30 @@ import TauCeti.RepresentationTheory.Smooth.Res.Exact
 
 Let `φ : G → Q` be an open quotient map of topological groups and `V` a smooth representation of `G`
 over a commutative ring `A`. The invariants `V^{ker φ}` form a smooth representation of `Q`, and the
-functor `V ↦ V^{ker φ}` is left exact. Let `H` be an open normal subgroup of finite index in `G`
-that `φ` maps onto `Q`, and suppose that the invariants under `H ∩ ker φ` are exact on smooth
-representations of `H`, for instance because `H ∩ ker φ` is compact of invertible pro-order in `A`.
-Then the derived invariants of `V` under `ker φ` are controlled by `V^{H ∩ ker φ}`: if the latter is
-in a Serre class `P` of smooth representations of `Q`, then so are the former.
+functor `V ↦ V^{ker φ}` is left exact. Let `H` be a normal subgroup of finite index in `G` that `φ`
+maps openly onto `Q`. Suppose that smooth induction from `H` to `G` is exact, for instance because
+`H` is open (`TauCeti.SmoothRep.preservesFiniteColimits_indFunctor_of_isOpen`), and that the
+invariants under `H ∩ ker φ` are exact on smooth representations of `H`, for instance because
+`H ∩ ker φ` is compact of invertible pro-order in `A`. Then the derived invariants of `V` under
+`ker φ` are controlled by `V^{H ∩ ker φ}`: if the latter is in a Serre class `P` of smooth
+representations of `Q`, then so are the former.
 
 This is a form of the Hochschild–Serre argument for `ker φ` and its subgroup `H ∩ ker φ` of finite
 index. The proof is by dimension shifting. The representation `V` embeds into `Ind_H^G V`.
 
-* The representations `Ind_H^G W` are acyclic, since `Ind_H^G` is exact and preserves injective
-  objects, and since `(Ind_H^G W)^{ker φ}` is `W^{H ∩ ker φ}`, which is exact in `W`.
+* The representations `Ind_H^G W` are acyclic. Indeed `Ind_H^G` is exact and preserves injective
+  objects, and `(Ind_H^G W)^{ker φ}` is `W^{H ∩ ker φ}`
+  (`TauCeti.SmoothRep.indFunctorCompKerInvariantsFunctorIso`), so that the derived invariants of
+  `Ind_H^G W` are those of `W`, which vanish in positive degrees.
 * The invariants of `Ind_H^G W` under `H ∩ ker φ` embed into a finite product of copies of
   `W^{H ∩ ker φ}`, by evaluating functions on `G` at representatives of `G ⧸ H`. These can be chosen
   in `ker φ`, and then the evaluations are equivariant for `Q`.
 
-## Main definitions
-
-* `TauCeti.SmoothRep.indFunctorCompKerInvariantsFunctorIso`: the invariants of a smooth induction.
-
 ## Main results
 
-* `TauCeti.SmoothRep.rightAcyclic_kerInvariantsFunctor_indFunctor_obj`: smooth inductions from `H`
-  are acyclic for the invariants under `ker φ`.
+* `TauCeti.SmoothRep.rightAcyclic_kerInvariantsFunctor_indFunctor_obj`: smooth induction from `H`
+  sends acyclic representations for the invariants under `H ∩ ker φ` to acyclic representations for
+  the invariants under `ker φ`.
 * `TauCeti.SmoothRep.prop_rightDerived_kerInvariantsFunctor_obj`: if `V^{H ∩ ker φ}` is in a Serre
   class, then so are the derived invariants of `V` under `ker φ`.
 * `TauCeti.SmoothRep.homologyIn_rightDerivedFunctor_kerInvariantsFunctor_obj`: the version for
@@ -72,61 +70,28 @@ variable {A : Type u} [CommRing A] {G : Type v} [Group G] [TopologicalSpace G]
   {H : Subgroup G}
   (hφH : IsOpenQuotientMap (φ.comp (⟨H.subtype, continuous_subtypeVal⟩ : H →ₜ* G)))
 
-/-- **Invariants of a smooth induction.** Let `φ : G → Q` be an open quotient map whose restriction
-to the subgroup `H` is still an open quotient map onto `Q`. Then the invariants of `Ind_H^G W` under
-`ker φ` are the invariants of `W` under `H ∩ ker φ`, as representations of `Q`: both functors are
-right adjoint to the restriction from `Q` to `H`. The isomorphism evaluates an invariant function
-at `1` (`coe_indFunctorCompKerInvariantsFunctorIso_hom_app_hom_hom_apply`). -/
-noncomputable def indFunctorCompKerInvariantsFunctorIso :
-    indFunctor.{u, v, w} A H ⋙ kerInvariantsFunctor A φ hφ ≅ kerInvariantsFunctor A _ hφH :=
-  (((resKerInvariantsAdjunction A φ hφ).comp (resIndAdjunction A H)).ofNatIsoLeft
-    (resFunctorCompIso A φ _)).rightAdjointUniq (resKerInvariantsAdjunction A _ hφH)
-
-/-- `indFunctorCompKerInvariantsFunctorIso` evaluates an invariant function at `1`. -/
-theorem coe_indFunctorCompKerInvariantsFunctorIso_hom_app_hom_hom_apply
-    (W : SmoothRep.{max v w} A H)
-    (f : ((kerInvariantsFunctor A φ hφ).obj ((indFunctor.{u, v, w} A H).obj W)).obj) :
-    Subtype.val (p := (· ∈ invariants (W.obj.ρ.comp
-        ((φ.comp ⟨H.subtype, continuous_subtypeVal⟩ : H →ₜ* Q) : H →* Q).ker.subtype)))
-      (((indFunctorCompKerInvariantsFunctorIso hφ hφH).hom.app W).hom.hom f) =
-        f.val.val.val 1 := by
-  -- Both sides are the values at `f` of the counits of the two adjunctions.
-  have h := congr(($(Adjunction.rightAdjointUniq_hom_app_counit
-    (((resKerInvariantsAdjunction A φ hφ).comp (resIndAdjunction.{u, v, w} A H)).ofNatIsoLeft
-      (resFunctorCompIso A φ _)) (resKerInvariantsAdjunction A _ hφH) W)).hom.hom f)
-  refine (resKerInvariantsAdjunction_counit_app_hom_hom_apply A _ hφH W _).symm.trans
-    (h.trans ?_)
-  let i : H →ₜ* G := ⟨H.subtype, continuous_subtypeVal⟩
-  let V := (indFunctor.{u, v, w} A H).obj W
-  have hc : (((resKerInvariantsAdjunction A φ hφ).comp
-      (resIndAdjunction.{u, v, w} A H)).ofNatIsoLeft (resFunctorCompIso A φ i)).counit.app W =
-      (resFunctorCompIso A φ i).inv.app ((kerInvariantsFunctor A φ hφ).obj V) ≫
-        (resFunctor A i).map ((resKerInvariantsAdjunction A φ hφ).counit.app V) ≫
-          (resIndAdjunction A H).counit.app W :=
-    congrArg ((resFunctorCompIso A φ i).inv.app ((kerInvariantsFunctor A φ hφ).obj V) ≫ ·)
-      (Adjunction.comp_counit_app (resKerInvariantsAdjunction A φ hφ)
-        (resIndAdjunction.{u, v, w} A H) W)
-  rw [hc]
-  refine (resIndAdjunction_counit_app_hom_hom_apply W
-    (((resKerInvariantsAdjunction A φ hφ).counit.app V).hom.hom f)).trans ?_
-  exact congr(($(resKerInvariantsAdjunction_counit_app_hom_hom_apply A φ hφ V f)).val.val 1)
-
-/-- Suppose that `H` is open in `G` with `G ⧸ H` compact, that `φ : G → Q` restricts to an open
-quotient map on `H`, and that the invariants under `H ∩ ker φ` are exact on smooth representations
-of `H`. Then the smooth representations `Ind_H^G W` are acyclic for the invariants under `ker φ`. -/
+/-- Suppose that smooth induction from `H` to `G` is exact and that `φ : G → Q` restricts to an open
+quotient map on `H`. If a smooth representation `W` of `H` is acyclic for the invariants under
+`H ∩ ker φ`, then `Ind_H^G W` is acyclic for the invariants under `ker φ`. -/
 theorem rightAcyclic_kerInvariantsFunctor_indFunctor_obj [SeparatelyContinuousMul Q]
-    [CompactSpace (G ⧸ H)] (hH : IsOpen (H : Set G))
-    [PreservesFiniteColimits (kerInvariantsFunctor.{max u v} A _ hφH)]
-    (W : SmoothRep.{max u v} A H) :
+    [PreservesFiniteColimits (indFunctor.{u, v, u} A H)] {W : SmoothRep.{max u v} A H}
+    (hW : (kerInvariantsFunctor A _ hφH).rightAcyclic W) :
     (kerInvariantsFunctor A φ hφ).rightAcyclic ((indFunctor.{u, v, u} A H).obj W) := by
-  have := preservesFiniteColimits_indFunctor_of_isOpen.{u, v, u} (A := A) hH
   have := Functor.preservesInjectiveObjects_of_adjunction_of_preservesMonomorphisms
     (resIndAdjunction.{u, v, u} A H)
-  have := preservesFiniteColimits_of_natIso
-    (indFunctorCompKerInvariantsFunctorIso.{u} (A := A) hφ hφH).symm
-  exact Functor.rightAcyclic_obj_of_comp _ _
-    ((Functor.rightAcyclic_iff _ W).2 (Functor.isZero_rightDerived_succ _ W))
-    ((Functor.rightAcyclic_iff _ W).2 (Functor.isZero_rightDerived_succ _ W))
+  exact (Functor.rightAcyclic_iff _ _).2 fun q ↦ ((Functor.rightAcyclic_iff _ W).1 hW q).of_iso
+    ((Functor.rightDerivedPrecompIso _ (indFunctor.{u, v, u} A H) _
+      (indFunctorCompKerInvariantsFunctorIso.{u} hφ hφH).symm (q + 1)).app W).symm
+
+/-- On the restriction to `H` of an induced representation, `H` acts by right translation. -/
+private theorem resFunctor_indFunctor_obj_ρ_apply (W : SmoothRep.{max u v} A H) (h : H)
+    (f : ((indFunctor.{u, v, u} A H).obj W).obj) (g : G) :
+    Subtype.val (Subtype.val (p := (· ∈ (W.obj.ρ.coind H.subtype).smoothVectors.toSubmodule))
+      (((resFunctor A ⟨H.subtype, continuous_subtypeVal⟩).obj
+        ((indFunctor.{u, v, u} A H).obj W)).obj.ρ h f)) g = f.val.val (g * h) :=
+  congr(($(resFunctor_obj_obj_ρ_apply ⟨H.subtype, continuous_subtypeVal⟩
+    ((indFunctor.{u, v, u} A H).obj W) h) f).val.val g).trans
+      (indFunctor_obj_ρ_apply_val_val W (h : G) f g)
 
 /-- An induced function that is invariant under the elements of `H` in the kernel of `φ` is
 invariant under right translation by them. -/
@@ -135,7 +100,7 @@ private theorem kerInvariantsFunctor_obj_indFunctor_apply_mul (W : SmoothRep.{ma
       ((resFunctor A ⟨H.subtype, continuous_subtypeVal⟩).obj
         ((indFunctor.{u, v, u} A H).obj W))).obj) (g : G) {m : H} (hm : φ m = 1) :
     f.val.val.val (g * m) = f.val.val.val g :=
-  (indFunctor_obj_ρ_apply_val_val W (m : G) f.val g).symm.trans
+  (resFunctor_indFunctor_obj_ρ_apply W m f.val g).symm.trans
     congr(($(f.property ⟨m, hm⟩)).val.val g)
 
 /-- Let `H` be normal, let `f` be an induced function that is invariant under the elements of `H` in
@@ -167,7 +132,7 @@ private noncomputable def indInvariantsEval [H.Normal] (W : SmoothRep.{max u v} 
       congr(($(Rep.coe_kerInvariants_ρ_apply _ hφH.surjective
         ((resFunctor A ⟨H.subtype, continuous_subtypeVal⟩).obj
           ((indFunctor.{u, v, u} A H).obj W)).obj h f)).val.val γ).trans <|
-        (indFunctor_obj_ρ_apply_val_val W (h : G) f.val γ).trans <|
+        (resFunctor_indFunctor_obj_ρ_apply W h f.val γ).trans <|
           kerInvariantsFunctor_obj_indFunctor_ρ_apply hφH W f γ.property h⟩
 
 private theorem coe_indInvariantsEval_hom_hom_apply [H.Normal] (W : SmoothRep.{max u v} A H)
@@ -193,7 +158,8 @@ private theorem prop_kerInvariantsFunctor_obj_res_ind [SeparatelyContinuousMul Q
   have hγ (c : G ⧸ H) : ∃ γ : (φ : G →* Q).ker, ((γ : G) : G ⧸ H) = c := by
     obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective c
     obtain ⟨h, hh⟩ := hφH.surjective (φ g)
-    replace hh : φ (h : G) = φ g := hh
+    -- The composite of continuous homomorphisms is the composite of functions, by definition.
+    change φ (h : G) = φ g at hh
     exact ⟨⟨g * (h : G)⁻¹, by simp [MonoidHom.mem_ker, hh]⟩, by simp⟩
   choose γ hγ using hγ
   let ev (c : G ⧸ H) := indInvariantsEval.{u, v, v'} (φ := φ) hφH W (γ c)
@@ -204,8 +170,7 @@ private theorem prop_kerInvariantsFunctor_obj_res_ind [SeparatelyContinuousMul Q
       Subgroup.Normal.mem_comm ‹_› (QuotientGroup.eq.1 (hγ g))
     let h : H := ⟨g * (γ g : G)⁻¹, hg⟩
     have hev : (ev g).hom.hom f = (ev g).hom.hom f' := by
-      have h : Pi.lift ev ≫ Pi.π _ (g : G ⧸ H) = ev g := Limits.limit.lift_π _ _
-      rw [← h]
+      rw [← Pi.lift_comp_π ev g]
       exact congrArg (Pi.π (fun _ : G ⧸ H ↦ (kerInvariantsFunctor A _ hφH).obj W) g).hom.hom hff'
     have hval : f.val.val.val (γ g) = f'.val.val.val (γ g) :=
       (coe_indInvariantsEval_hom_hom_apply hφH W (γ g) f).symm.trans <|
@@ -217,12 +182,14 @@ private theorem prop_kerInvariantsFunctor_obj_res_ind [SeparatelyContinuousMul Q
   exact P.prop_of_mono (Pi.lift ev) (P.prop_product fun _ ↦ hW)
 
 /-- **Derived invariants modulo a Serre class, from a normal subgroup of finite index.** Let
-`φ : G → Q` be an open quotient map and `H` an open normal subgroup of finite index in `G` that `φ`
-maps onto `Q`, such that the invariants under `H ∩ ker φ` are exact on smooth representations
-of `H`. If the invariants of `V` under `H ∩ ker φ`, a smooth representation of `Q`, are in a Serre
-class `P`, then so are all derived invariants of `V` under `ker φ`. -/
+`φ : G → Q` be an open quotient map and `H` a normal subgroup of finite index in `G` that `φ` maps
+openly onto `Q`, such that smooth induction from `H` to `G` is exact, and so are the invariants
+under `H ∩ ker φ` on smooth representations of `H`. Induction is exact for instance if `H` is open
+(`preservesFiniteColimits_indFunctor_of_isOpen`). If the invariants of `V` under `H ∩ ker φ`, a
+smooth representation of `Q`, are in a Serre class `P`, then so are all derived invariants of `V`
+under `ker φ`. -/
 theorem prop_rightDerived_kerInvariantsFunctor_obj [SeparatelyContinuousMul Q]
-    [H.Normal] [H.FiniteIndex] (hH : IsOpen (H : Set G))
+    [H.Normal] [H.FiniteIndex] [PreservesFiniteColimits (indFunctor.{u, v, u} A H)]
     [PreservesFiniteColimits (kerInvariantsFunctor.{max u v} A _ hφH)]
     (P : ObjectProperty (SmoothRep.{max u v} A Q)) [P.IsSerreClass] (V : SmoothRep.{max u v} A G)
     (hV : P ((kerInvariantsFunctor A _ hφH).obj
@@ -239,7 +206,8 @@ theorem prop_rightDerived_kerInvariantsFunctor_obj [SeparatelyContinuousMul Q]
     have hW : P (R.obj ((indFunctor.{u, v, u} A H).obj W)) :=
       prop_kerInvariantsFunctor_obj_res_ind.{u, v, v'} hφH P W hV
     have hW' := (Functor.rightAcyclic_iff _ _).1
-      (rightAcyclic_kerInvariantsFunctor_indFunctor_obj.{u, v, v'} hφ hφH hH W)
+      (rightAcyclic_kerInvariantsFunctor_indFunctor_obj.{u, v, v'} hφ hφH
+        ((Functor.rightAcyclic_iff _ W).2 (Functor.isZero_rightDerived_succ _ W)))
     exact ⟨(indFunctor.{u, v, u} A H).obj W, (resIndAdjunction.{u, v, u} A H).unit.app V,
       inferInstance, hW, fun n ↦ P.prop_of_isZero (hW' n)⟩
 
@@ -251,7 +219,7 @@ under `ker φ`. -/
 theorem homologyIn_rightDerivedFunctor_kerInvariantsFunctor_obj [SeparatelyContinuousMul Q]
     [HasDerivedCategory.{w₁} (SmoothRep.{max u v} A G)]
     [HasDerivedCategory.{w₂} (SmoothRep.{max u v} A Q)]
-    [H.Normal] [H.FiniteIndex] (hH : IsOpen (H : Set G))
+    [H.Normal] [H.FiniteIndex] [PreservesFiniteColimits (indFunctor.{u, v, u} A H)]
     [PreservesFiniteColimits (kerInvariantsFunctor.{max u v} A _ hφH)]
     (P : ObjectProperty (SmoothRep.{max u v} A Q)) [P.IsSerreClass]
     {L : DerivedCategory (SmoothRep.{max u v} A G)} (a : ℤ) [L.IsGE a]
@@ -261,7 +229,7 @@ theorem homologyIn_rightDerivedFunctor_kerInvariantsFunctor_obj [SeparatelyConti
   Functor.homologyIn_rightDerivedFunctor_obj (P := P.inverseImage
       (resFunctor.{max u v} A (⟨H.subtype, continuous_subtypeVal⟩ : H →ₜ* G) ⋙
         kerInvariantsFunctor A _ hφH)) _
-    (fun n V hV ↦ prop_rightDerived_kerInvariantsFunctor_obj.{u, v, v'} hφ hφH hH P V hV n) a
+    (fun n V hV ↦ prop_rightDerived_kerInvariantsFunctor_obj.{u, v, v'} hφ hφH P V hV n) a
     ((homologyIn_iff L).2 hL)
 
 end TauCeti.SmoothRep

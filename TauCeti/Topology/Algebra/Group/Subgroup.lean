@@ -10,6 +10,7 @@ public import Mathlib.GroupTheory.Commutator.Basic
 public import Mathlib.Topology.Algebra.MulAction
 public import Mathlib.Topology.Algebra.Group.Subgroup
 public import Mathlib.Topology.Algebra.IsUniformGroup.DiscreteSubgroup
+public import TauCeti.Algebra.Group.Subgroup.Prod
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 public import TauCeti.Topology.Algebra.Group.Basic
 public import TauCeti.Topology.Algebra.Group.Neighborhood
@@ -128,6 +129,9 @@ series of a profinite group.
   subspace topologies; `Subgroup.prodContinuousMulEquiv`: likewise, the product `H₁.prod H₂` of
   two subgroups is `H₁ × H₂` as a topological group, which is `Subgroup.prodEquiv` with
   continuity in both directions.
+* `Subgroup.prodTopSnd`: the projection `K × J → J` on the subgroup `K × J` of `G × J`, which is an
+  open quotient map (`Subgroup.isOpenQuotientMap_prodTopSnd`) with kernel `K`
+  (`Subgroup.kerProdTopSndContinuousMulEquiv`).
 * `Subgroup.isClosed_of_weaklyLocallyCompactSpace`: a weakly locally compact subgroup of a
   `T0` topological group is closed; the additive version is
   `AddSubgroup.isClosed_of_weaklyLocallyCompactSpace`.
@@ -838,6 +842,81 @@ theorem coe_prodContinuousMulEquiv_symm_apply {G₁ G₂ : Type*} [Group G₁] [
     (x : H₁ × H₂) :
     ((prodContinuousMulEquiv H₁ H₂).symm x : G₁ × G₂) = ((x.1 : G₁), (x.2 : G₂)) :=
   (rfl)
+
+section ProdTop
+
+variable {G : Type*} [Group G] [TopologicalSpace G] (K : Subgroup G)
+  (J : Type*) [Group J] [TopologicalSpace J]
+
+/-- The projection `K × J → J` on the subgroup `K × J` of `G × J`, for a subgroup `K` of `G`. -/
+@[to_additive /-- The projection `K × J → J` on the additive subgroup `K × J` of `G × J`, for an
+additive subgroup `K` of `G`. -/]
+def prodTopSnd : K.prod (⊤ : Subgroup J) →ₜ* J :=
+  (ContinuousMonoidHom.snd G J).comp ⟨(K.prod ⊤).subtype, continuous_subtypeVal⟩
+
+variable {K J} in
+/-- The projection `K × J → J` sends an element to its second component. -/
+@[to_additive (attr := simp) /-- The projection `K × J → J` sends an element to its second
+component. -/]
+theorem prodTopSnd_apply (x : K.prod (⊤ : Subgroup J)) : K.prodTopSnd J x = (x : G × J).2 :=
+  (rfl)
+
+/-- The projection `K × J → J` is an open quotient map, for every subgroup `K` of `G`. -/
+@[to_additive /-- The projection `K × J → J` is an open quotient map, for every additive subgroup
+`K` of `G`. -/]
+theorem isOpenQuotientMap_prodTopSnd : IsOpenQuotientMap (K.prodTopSnd J) := by
+  have h : ⇑(K.prodTopSnd J) =
+      (topContinuousMulEquiv (G := J)).toHomeomorph ∘ Prod.snd ∘
+        (K.prodContinuousMulEquiv ⊤).toHomeomorph :=
+    funext fun x ↦ (prodTopSnd_apply x).trans ((topContinuousMulEquiv_apply _).trans
+      (coe_prodContinuousMulEquiv_apply_snd x)).symm
+  rw [h]
+  exact (Homeomorph.isOpenQuotientMap _).comp
+    (isOpenQuotientMap_snd.comp (Homeomorph.isOpenQuotientMap _))
+
+variable {K} in
+/-- For `N ≤ K`, the projection `K × J → J` restricts to an open quotient map on the subgroup
+`N × J`. -/
+@[to_additive /-- For `N ≤ K`, the projection `K × J → J` restricts to an open quotient map on the
+additive subgroup `N × J`. -/]
+theorem isOpenQuotientMap_prodTopSnd_comp_subtype {N : Subgroup G} (hNK : N ≤ K) :
+    IsOpenQuotientMap ((K.prodTopSnd J).comp
+      (⟨((N.prod (⊤ : Subgroup J)).subgroupOf (K.prod ⊤)).subtype, continuous_subtypeVal⟩ :
+        (N.prod (⊤ : Subgroup J)).subgroupOf (K.prod ⊤) →ₜ* K.prod (⊤ : Subgroup J))) := by
+  let e := subgroupOfContinuousMulEquivOfLe (prod_mono hNK (le_refl (⊤ : Subgroup J)))
+  convert (N.isOpenQuotientMap_prodTopSnd J).comp e.toHomeomorph.isOpenQuotientMap using 1
+  exact funext fun x ↦ (prodTopSnd_apply x.val).trans (prodTopSnd_apply (e x)).symm
+
+/-- The kernel of the projection `K × J → J` is `K`: this is `Subgroup.kerSndEquiv` with continuity
+in both directions. -/
+@[to_additive /-- The kernel of the projection `K × J → J` is `K`: this is
+`AddSubgroup.kerSndEquiv` with continuity in both directions. -/]
+def kerProdTopSndContinuousMulEquiv :
+    (K.prodTopSnd J : K.prod (⊤ : Subgroup J) →* J).ker ≃ₜ* K where
+  toMulEquiv := kerSndEquiv prodTopSnd_apply fun _ ↦ by simp [mem_prod]
+  continuous_toFun := continuous_induced_rng.2 <|
+    (continuous_fst.comp (continuous_subtypeVal.comp continuous_subtypeVal)).congr fun x ↦
+      (coe_kerSndEquiv_apply prodTopSnd_apply _ x).symm
+  continuous_invFun := continuous_induced_rng.2 <| continuous_induced_rng.2 <|
+    (continuous_subtypeVal.prodMk continuous_const).congr fun k ↦
+      (coe_kerSndEquiv_symm_apply prodTopSnd_apply _ k).symm
+
+/-- The isomorphism from the kernel of `K × J → J` to `K` is the first projection. -/
+@[to_additive (attr := simp) /-- The isomorphism from the kernel of `K × J → J` to `K` is the first
+projection. -/]
+theorem coe_kerProdTopSndContinuousMulEquiv_apply
+    (x : (K.prodTopSnd J : K.prod (⊤ : Subgroup J) →* J).ker) :
+    (K.kerProdTopSndContinuousMulEquiv J x : G) = x.val.val.1 :=
+  coe_kerSndEquiv_apply prodTopSnd_apply _ x
+
+/-- The isomorphism from `K` to the kernel of `K × J → J` sends `k` to `(k, 1)`. -/
+@[to_additive (attr := simp) /-- The isomorphism from `K` to the kernel of `K × J → J` sends `k` to
+`(k, 0)`. -/]
+theorem coe_kerProdTopSndContinuousMulEquiv_symm_apply (k : K) :
+    (((K.kerProdTopSndContinuousMulEquiv J).symm k).val : G × J) = (↑k, 1) :=
+  coe_kerSndEquiv_symm_apply prodTopSnd_apply _ k
+
+end ProdTop
 
 end Subgroup
 

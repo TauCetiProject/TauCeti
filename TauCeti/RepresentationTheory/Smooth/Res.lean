@@ -35,6 +35,7 @@ linear group, converts smooth left representations into smooth right ones.
 * `TauCeti.SmoothRep.resEquiv A φ`: the equivalence `SmoothRep A G ≌ SmoothRep A H` given by
   restriction along an isomorphism of topological groups `φ : H ≃ₜ* G`; its inverse is
   restriction along `φ.symm`.
+* `TauCeti.SmoothRep.resFunctorIdIso A G`: restriction along the identity is the identity functor.
 * `TauCeti.SmoothRep.resFunctorCompIso A φ ψ`: restriction in two steps is restriction along the
   composite homomorphism.
 * `TauCeti.SmoothRep.resFunctorCongr A h`: restriction along equal homomorphisms.
@@ -172,6 +173,27 @@ theorem resEquiv_counitIso_hom_app_hom_hom_apply (φ : H ≃ₜ* G) (V : SmoothR
   rfl
 
 variable (A) {K : Type*} [Group K] [TopologicalSpace K]
+
+/-- **Restriction along the identity** is the identity functor. The components are identities of the
+underlying modules. -/
+@[no_expose] def resFunctorIdIso (G : Type*) [Group G] [TopologicalSpace G] :
+    resFunctor.{w} A (.id G) ≅ 𝟭 (SmoothRep.{w} A G) :=
+  NatIso.ofComponents
+    (fun V ↦ mkIso (LinearEquiv.refl A V.obj.V) fun g ↦ by
+      -- Both sides act on the same module `V`, by `ρ g`.
+      ext v
+      rfl)
+    fun _ ↦ rfl
+
+/-- The isomorphism `resFunctorIdIso` is the identity on the underlying module. -/
+theorem resFunctorIdIso_hom_app_hom_hom_apply (V : SmoothRep.{w} A G) (v : V.obj.V) :
+    ((resFunctorIdIso A G).hom.app V).hom.hom v = v :=
+  (rfl)
+
+/-- The inverse of `resFunctorIdIso` is the identity on the underlying module. -/
+theorem resFunctorIdIso_inv_app_hom_hom_apply (V : SmoothRep.{w} A G) (v : V.obj.V) :
+    ((resFunctorIdIso A G).inv.app V).hom.hom v = v :=
+  (rfl)
 
 /-- **Restriction in two steps.** Restriction along `φ : H →ₜ* G` followed by restriction along
 `ψ : K →ₜ* H` is restriction along `φ.comp ψ`. The components are identities of the underlying

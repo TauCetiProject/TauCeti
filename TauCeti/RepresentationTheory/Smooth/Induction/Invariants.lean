@@ -8,6 +8,9 @@ module
 public import TauCeti.Data.DFinsupp.Basic
 public import TauCeti.RepresentationTheory.Coinduced.Invariants
 public import TauCeti.RepresentationTheory.Smooth.CompactInduction
+public import TauCeti.RepresentationTheory.Smooth.Induction
+public import TauCeti.RepresentationTheory.Smooth.Invariants.Inflation
+import Mathlib.CategoryTheory.Adjunction.Unique
 import TauCeti.GroupTheory.DoubleCoset.Basic
 
 /-!
@@ -40,6 +43,12 @@ Here `Ind_H^G σ` is the smooth part of `σ.coind H.subtype`, the object of
 `TauCeti.SmoothRep.indFunctor`, and `c-Ind_H^G σ` is `Representation.compactInduction`. Computing
 invariants level by level is how exactness of induction is proved.
 
+For an open quotient map `φ : G → Q` whose restriction to `H` is still an open quotient map, the
+invariants of `Ind_H^G W` under the kernel of `φ` are the invariants of `W` under `H ∩ ker φ`, again
+by evaluation at `1`, and this is an isomorphism of representations of `Q`, natural in `W`
+(`TauCeti.SmoothRep.indFunctorCompKerInvariantsFunctorIso`). Here neither the kernel nor `H` need be
+open.
+
 ## Main definitions
 
 * `Representation.invariantsSmoothVectorsCoindEquiv σ hK hc`: for `K` open, the isomorphism
@@ -48,6 +57,8 @@ invariants level by level is how exactness of induction is proved.
   `G = H K`, the isomorphism `(Ind_H^G σ)^K ≃ σ^{H ∩ K}`, `f ↦ f 1`.
 * `Representation.invariantsCompactInductionEquiv σ hKo hKc hc`: for `K` compact open, the
   isomorphism `(c-Ind_H^G σ)^K ≃ ⨁_q σ^{H ∩ c q K (c q)⁻¹}`, `f ↦ (q ↦ f (c q))`.
+* `TauCeti.SmoothRep.indFunctorCompKerInvariantsFunctorIso`: the invariants of a smooth induction
+  under the kernel of `φ : G → Q`, as smooth representations of `Q`.
 
 ## Main results
 
@@ -307,3 +318,101 @@ theorem invariantsCompactInductionEquiv_symm_apply_rep (hKo : IsOpen (K : Set G)
 end CompactInduction
 
 end Representation
+
+/-! ### Invariants under the kernel of a homomorphism -/
+
+open CategoryTheory Representation
+
+namespace TauCeti.SmoothRep
+
+universe w u v v'
+
+variable {A : Type u} [CommRing A] {G : Type v} [Group G] [TopologicalSpace G]
+  [SeparatelyContinuousMul G]
+  {Q : Type v'} [Group Q] [TopologicalSpace Q] {φ : G →ₜ* Q} (hφ : IsOpenQuotientMap φ)
+  {H : Subgroup G}
+  (hφH : IsOpenQuotientMap (φ.comp (⟨H.subtype, continuous_subtypeVal⟩ : H →ₜ* G)))
+
+/-- **Invariants of a smooth induction.** Let `φ : G → Q` be an open quotient map whose restriction
+to the subgroup `H` is still an open quotient map onto `Q`. Then the invariants of `Ind_H^G W` under
+`ker φ` are the invariants of `W` under `H ∩ ker φ`, as representations of `Q`: both functors are
+right adjoint to the restriction from `Q` to `H`. The isomorphism evaluates an invariant function
+at `1` (`coe_indFunctorCompKerInvariantsFunctorIso_hom_app_hom_hom_apply`). -/
+noncomputable def indFunctorCompKerInvariantsFunctorIso :
+    indFunctor.{u, v, w} A H ⋙ kerInvariantsFunctor A φ hφ ≅ kerInvariantsFunctor A _ hφH :=
+  (((resKerInvariantsAdjunction A φ hφ).comp (resIndAdjunction A H)).ofNatIsoLeft
+    (resFunctorCompIso A φ _)).rightAdjointUniq (resKerInvariantsAdjunction A _ hφH)
+
+/-- `indFunctorCompKerInvariantsFunctorIso` evaluates an invariant function at `1`. -/
+@[simp↓]
+theorem coe_indFunctorCompKerInvariantsFunctorIso_hom_app_hom_hom_apply
+    (W : SmoothRep.{max v w} A H)
+    (f : ((kerInvariantsFunctor A φ hφ).obj ((indFunctor.{u, v, w} A H).obj W)).obj) :
+    Subtype.val (p := (· ∈ invariants (W.obj.ρ.comp
+        ((φ.comp ⟨H.subtype, continuous_subtypeVal⟩ : H →ₜ* Q) : H →* Q).ker.subtype)))
+      (((indFunctorCompKerInvariantsFunctorIso hφ hφH).hom.app W).hom.hom f) =
+        f.val.val.val 1 := by
+  let i : H →ₜ* G := ⟨H.subtype, continuous_subtypeVal⟩
+  let V := (indFunctor.{u, v, w} A H).obj W
+  -- Both sides are the values at `f` of the counits of the two adjunctions.
+  have h := Adjunction.rightAdjointUniq_hom_app_counit
+    (((resKerInvariantsAdjunction A φ hφ).comp (resIndAdjunction.{u, v, w} A H)).ofNatIsoLeft
+      (resFunctorCompIso A φ i)) (resKerInvariantsAdjunction A _ hφH) W
+  have hc : (((resKerInvariantsAdjunction A φ hφ).comp
+      (resIndAdjunction.{u, v, w} A H)).ofNatIsoLeft (resFunctorCompIso A φ i)).counit.app W =
+      (resFunctorCompIso A φ i).inv.app ((kerInvariantsFunctor A φ hφ).obj V) ≫
+        (resFunctor A i).map ((resKerInvariantsAdjunction A φ hφ).counit.app V) ≫
+          (resIndAdjunction A H).counit.app W := by
+    rw [Adjunction.ofNatIsoLeft_counit, NatTrans.comp_app, Functor.whiskerLeft_app]
+    exact congrArg (_ ≫ ·) (Adjunction.comp_counit_app (resKerInvariantsAdjunction A φ hφ)
+      (resIndAdjunction.{u, v, w} A H) W)
+  rw [hc] at h
+  refine (resKerInvariantsAdjunction_counit_app_hom_hom_apply A _ hφH W _).symm.trans
+    (congr(($h).hom.hom f).trans ?_)
+  refine (congrArg (fun x ↦ ((resIndAdjunction A H).counit.app W).hom.hom
+    (((resKerInvariantsAdjunction A φ hφ).counit.app V).hom.hom x))
+      (resFunctorCompIso_inv_app_hom_hom_apply A φ i _ f)).trans ?_
+  refine (resIndAdjunction_counit_app_hom_hom_apply W
+    (((resKerInvariantsAdjunction A φ hφ).counit.app V).hom.hom f)).trans ?_
+  exact congr(($(resKerInvariantsAdjunction_counit_app_hom_hom_apply A φ hφ V f)).val.val 1)
+
+/-- The inverse of `indFunctorCompKerInvariantsFunctorIso` sends an invariant vector `x` to the
+function with value `x` at `1`. -/
+@[simp↓]
+theorem indFunctorCompKerInvariantsFunctorIso_inv_app_hom_hom_apply_one
+    (W : SmoothRep.{max v w} A H) (x : invariants (W.obj.ρ.comp
+      ((φ.comp ⟨H.subtype, continuous_subtypeVal⟩ : H →ₜ* Q) : H →* Q).ker.subtype)) :
+    Subtype.val (Subtype.val (p := (· ∈ (W.obj.ρ.coind H.subtype).smoothVectors.toSubmodule))
+      (Subtype.val (p := (· ∈ invariants (((indFunctor.{u, v, w} A H).obj W).obj.ρ.comp
+        (φ : G →* Q).ker.subtype)))
+          (((indFunctorCompKerInvariantsFunctorIso.{w} hφ hφH).inv.app W).hom.hom x))) 1 =
+      x.val := by
+  let f : ((kerInvariantsFunctor A φ hφ).obj ((indFunctor.{u, v, w} A H).obj W)).obj :=
+    ((indFunctorCompKerInvariantsFunctorIso.{w} hφ hφH).inv.app W).hom.hom x
+  have h1 := coe_indFunctorCompKerInvariantsFunctorIso_hom_app_hom_hom_apply hφ hφH W f
+  have h2 := (indFunctorCompKerInvariantsFunctorIso.{w} (A := A) hφ hφH).inv_hom_id_app W
+  refine h1.symm.trans ?_
+  exact congrArg Subtype.val congr(($h2).hom.hom x)
+
+/-- The inverse of `indFunctorCompKerInvariantsFunctorIso` sends an invariant vector `x` to the
+function with value `W.obj.ρ h x` at `h * k`, for `h` in `H` and `k` in the kernel of `φ`. -/
+theorem indFunctorCompKerInvariantsFunctorIso_inv_app_hom_hom_apply_mul
+    (W : SmoothRep.{max v w} A H) (x : invariants (W.obj.ρ.comp
+      ((φ.comp ⟨H.subtype, continuous_subtypeVal⟩ : H →ₜ* Q) : H →* Q).ker.subtype)) (h : H) {k : G}
+    (hk : φ k = 1) :
+    Subtype.val (Subtype.val (p := (· ∈ (W.obj.ρ.coind H.subtype).smoothVectors.toSubmodule))
+      (Subtype.val (p := (· ∈ invariants (((indFunctor.{u, v, w} A H).obj W).obj.ρ.comp
+        (φ : G →* Q).ker.subtype)))
+          (((indFunctorCompKerInvariantsFunctorIso.{w} hφ hφH).inv.app W).hom.hom x))) (h * k) =
+      W.obj.ρ h x.val := by
+  -- An invariant function `f` is invariant under right translation by `k`, so `f k = f 1`.
+  have key (f : ((kerInvariantsFunctor A φ hφ).obj ((indFunctor.{u, v, w} A H).obj W)).obj) :
+      f.val.val.val (h * k) = W.obj.ρ h (f.val.val.val 1) := by
+    refine (Representation.mem_coindV.1 f.val.val.property h k).trans (congrArg (W.obj.ρ h) ?_)
+    refine (congrArg f.val.val.val (one_mul k).symm).trans ?_
+    exact (indFunctor_obj_ρ_apply_val_val W k f.val 1).symm.trans
+      congr(($(f.property ⟨k, hk⟩)).val.val 1)
+  exact (key _).trans <| congrArg (W.obj.ρ h) <|
+    indFunctorCompKerInvariantsFunctorIso_inv_app_hom_hom_apply_one hφ hφH W x
+
+end TauCeti.SmoothRep

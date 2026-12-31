@@ -57,9 +57,9 @@ image of `𝓕` there: the functor induced on the isogeny categories by
 `q` denotes the localization functors (`CategoryTheory.Localization.fac`). This induced functor is
 defined degree by degree; it is not yet a derived functor on the isogeny categories.
 
-The hypothesis that every `RⁿF` sends `P` into `Q` can be checked by dimension shifting: it holds
-if `R⁰F` sends `P` into `Q` and every object of `P` embeds into an object `Y` of `P` with every
-`Rⁿ⁺¹F(Y)` in `Q`, for instance with `Y` acyclic
+The hypothesis that every `RⁿF` sends `P` into `Q` can be checked by dimension shifting: for `P`
+closed under quotients, it holds if `R⁰F` sends `P` into `Q` and every object of `P` embeds into an
+object `Y` of `P` with every `Rⁿ⁺¹F(Y)` in `Q`, for instance with `Y` acyclic
 (`CategoryTheory.Functor.le_inverseImage_rightDerived_of_exists_mono`). It then extends to
 complexes: for `L` bounded below with cohomology in `P`, the complex `RF(L)` has cohomology in `Q`,
 by the hypercohomology spectral sequence `RᵖF(Hᵠ(L)) ⇒ H^{p+q}(RF(L))`
