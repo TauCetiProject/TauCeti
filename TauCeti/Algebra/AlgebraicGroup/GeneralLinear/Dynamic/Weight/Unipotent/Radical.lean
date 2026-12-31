@@ -11,7 +11,6 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Unipotent.Geom
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Weight.Unipotent.Pointwise
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.UnipotentRadical
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Reductive.Quotient
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 
 /-!
 # Unipotent radicals of weight parabolics

@@ -41,22 +41,6 @@ open scoped Pointwise
 
 namespace Representation
 
-/-- Let `f` be an `H`-map from a representation `τ` of `H` to a representation `π` of `G`. If the
-coinvariants of `τ` under `{h ∈ H | g h g⁻¹ ∈ N}` are zero, then the translates `π g (f w)` vanish
-in the coinvariants of `π` under `N`. -/
-private theorem apply_intertwiningMap_mem_coinvariantsKer {A G W U : Type*} [CommRing A]
-    [Group G] [AddCommGroup W] [Module A W] [AddCommGroup U] [Module A U] {H N : Subgroup G}
-    {τ : Representation A H W} {π : Representation A G U} (f : IntertwiningMap τ (π.comp H.subtype))
-    {g : G}
-    (h : Coinvariants.ker
-      (τ.comp ((N.comap (MulAut.conj g).toMonoidHom).subgroupOf H).subtype) = ⊤) (w : W) :
-    π g (f w) ∈ Coinvariants.ker (π.comp N.subtype) := by
-  refine coinvariantsKer_map_le (k := A) (K := A) _ (fun x ↦ ⟨g * x.val * g⁻¹, x.property⟩)
-    (π g ∘ₗ f.toLinearMap) (fun x v ↦ ?_)
-    (Submodule.mem_map_of_mem (h ▸ Submodule.mem_top : w ∈ _))
-  refine (congrArg (π g) (f.isIntertwining _ _ x v)).trans ?_
-  simp [← mul_apply_eq_comp, ← map_mul]
-
 variable {A G W : Type*} [CommRing A] [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
   [AddCommGroup W] [Module A W] {H : Subgroup G} {τ : Representation A H W} [IsSmooth τ]
 
@@ -69,9 +53,8 @@ theorem coinvariantsKer_compactInduction_eq_top (hH : IsOpen (H : Set G)) {N : S
       (τ.comp ((N.comap (MulAut.conj g).toMonoidHom).subgroupOf H).subtype) = ⊤) :
     Coinvariants.ker (V := τ.compactInduction.toSubmodule)
       (τ.compactInduction.toRepresentation.comp N.subtype) = ⊤ := by
-  have key (g : G) (w : W) := apply_intertwiningMap_mem_coinvariantsKer
-    (U := τ.compactInduction.toSubmodule) (π := τ.compactInduction.toRepresentation)
-    (compactInductionUnit (τ := τ) hH) (h g) w
+  have key (g : G) (w : W) := (compactInductionUnit (τ := τ) hH).apply_apply_mem_coinvariantsKer
+    (U := τ.compactInduction.toSubmodule) (N := N) (g := g) (w := w) (h g ▸ Submodule.mem_top)
   refine top_le_iff.mp ((span_range_compactInduction_compactInductionUnit_eq_top (τ := τ) hH
     (Submodule.span_univ (R := A) (M := W))).ge.trans (Submodule.span_le.mpr ?_))
   rintro _ ⟨p, rfl⟩

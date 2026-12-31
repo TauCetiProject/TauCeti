@@ -23,14 +23,16 @@ stabilizers of the span of the first `i` basis vectors for `0 < i ≤ n`.
 In matrices, the unipotent radical of such a stabilizer is the group of matrices
 `[1, *; 0, 1]` with diagonal blocks of sizes `i` and `n + 1 - i`. It is the block unitriangular
 subgroup for the function `a ↦ decide (i ≤ a)`, which is `false` on the first block and `true` on
-the second.
+the second. The criterion for the points of the coordinate Hopf algebra allows any topology on `F`.
+The criterion in matrices assumes that `F` is a topological ring, since it compares smoothness for
+the topologies on the points and on `GL_{n+1}(F)`.
 
 ## Main results
 
 * `Representation.isQuasiCuspidal_iff_forall_standardWeight_compl_singleton`: the criterion for a
-  representation of the points of the coordinate Hopf algebra of `GL_{n+1}`.
+  representation of the points of the coordinate Hopf algebra of `GL_{n+1}`, for any topology.
 * `Representation.isQuasiCuspidal_comp_pointsMulEquiv_iff`: the criterion for a representation of
-  the group of invertible matrices.
+  the group of invertible matrices over a topological ring.
 
 ## References
 
@@ -83,23 +85,10 @@ theorem isQuasiCuspidal_iff_forall_standardWeight_compl_singleton :
 
 end Points
 
-omit [TopologicalSpace F] in
-/-- The unipotent radical of the maximal standard parabolic subgroup with first block of size
-`j + 1`, in matrices. -/
-private theorem unitriangularSubgroup_standardWeight_compl_singleton (j : Fin n) :
-    unitriangularSubgroup (OrderDual.toDual ∘ standardWeight ({j}ᶜ : Finset (Fin n))) F =
-      unitriangularSubgroup (fun a ↦ decide (j.succ ≤ a)) F := by
-  ext g
-  simp only [mem_unitriangularSubgroup, blockUnitriangular_iff_forall_le, Function.comp_apply,
-    OrderDual.toDual_le_toDual]
-  refine forall₂_congr fun a b ↦ imp_congr_left ?_
-  rw [← not_lt, ← not_lt, standardWeight_compl_singleton_lt_iff, Bool.lt_iff]
-  simp [Fin.le_def, and_comm]
-
-/-- **Quasi-cuspidality for `GL_{n+1}`, in matrices.** A representation of `GL_{n+1}(F)` is
-quasi-cuspidal exactly when it is smooth and, for each `i ≠ 0`, has no nonzero coinvariants under
-the group of matrices `[1, *; 0, 1]` whose first diagonal block consists of the coordinates `a < i`.
--/
+/-- **Quasi-cuspidality for `GL_{n+1}`, in matrices.** Let the field `F` be a topological
+ring. A representation of `GL_{n+1}(F)` is quasi-cuspidal exactly when it is smooth and, for each
+`i ≠ 0`, has no nonzero coinvariants under the group of matrices `[1, *; 0, 1]` whose first diagonal
+block consists of the coordinates `a < i`. -/
 theorem isQuasiCuspidal_comp_pointsMulEquiv_iff [IsTopologicalRing F]
     {σ : Representation A (GL (Fin (n + 1)) F) V} :
     IsQuasiCuspidal (G := .of F (coordinateHopfAlgebra F (n + 1)))
@@ -122,7 +111,7 @@ theorem isQuasiCuspidal_comp_pointsMulEquiv_iff [IsTopologicalRing F]
   · simp only [Coinvariants.subsingleton_iff]
     refine ⟨fun h i hi ↦ ?_, fun h j ↦ ?_⟩
     · obtain ⟨j, rfl⟩ := Fin.exists_succ_eq.mpr hi
-      rw [← unitriangularSubgroup_standardWeight_compl_singleton,
+      rw [← unitriangularSubgroup_standardWeight_compl_singleton F,
         ← map_unipotentRadicalPoints_weightParabolicDefiningHopfIdeal, ← hker]
       exact h j
     · refine (hker _).trans ?_

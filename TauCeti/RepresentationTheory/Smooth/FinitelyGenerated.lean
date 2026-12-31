@@ -205,29 +205,31 @@ theorem exists_isOpen_forall_apply_eq_of_forall_mem [SeparatelyContinuousMul G] 
   rw [map_mul, map_mul, mul_apply_eq_comp, mul_apply_eq_comp, ← hp z hz]
   exact LinearMap.congr_fun (hS s hs) _
 
-/-- **Compact induction of a finitely generated module is finitely generated.** For an open
-subgroup `H` and a smooth representation `τ` of `H` on a finitely generated `A`-module, the compact
-induction `c-Ind_H^G τ` is finitely generated over `A[G]`, by the identity-coset vectors of
+/-- **Compact induction of a finitely generated representation is finitely generated.** For an open
+subgroup `H` and a smooth representation `τ` of `H` which is finitely generated over `A[H]`, the
+compact induction `c-Ind_H^G τ` is finitely generated over `A[G]`, by the identity-coset vectors of
 generators of `τ`. -/
 theorem finite_asModule_compactInduction [SeparatelyContinuousMul G] {H : Subgroup G}
     (hH : IsOpen (H : Set G)) {W : Type*} [AddCommMonoid W] [Module A W]
-    (τ : Representation A H W) [IsSmooth τ] [Module.Finite A W] :
+    (τ : Representation A H W) [IsSmooth τ] [Module.Finite A[H] τ.asModule] :
     Module.Finite A[G] τ.compactInduction.toRepresentation.asModule := by
-  obtain ⟨s, hsfin, hs⟩ := Submodule.fg_def.1 (Module.Finite.fg_top (R := A) (M := W))
-  let S := (fun w ↦ τ.compactInduction.toRepresentation.asModuleEquiv.symm
-    (compactInductionUnit hH w)) '' s
-  refine ⟨Submodule.fg_def.2 ⟨S, hsfin.image _, eq_top_iff.2 fun x _ ↦ ?_⟩⟩
-  -- The `A[G]`-span of `S` contains the `A`-span of all translates of identity-coset vectors.
-  have hle : Submodule.span A (Set.range fun p : G × s ↦
+  obtain ⟨n, w, hw⟩ := τ.exists_span_range_apply_eq_top
+  let S := Set.range fun i ↦ τ.compactInduction.toRepresentation.asModuleEquiv.symm
+    (compactInductionUnit hH (w i))
+  refine ⟨Submodule.fg_def.2 ⟨S, Set.finite_range _, eq_top_iff.2 fun x _ ↦ ?_⟩⟩
+  -- The `A[G]`-span of `S` contains the `A`-span of all translates of identity-coset vectors, since
+  -- the identity-coset embedding is `H`-equivariant.
+  have hle : Submodule.span A (Set.range fun p : G × Set.range fun q : H × Fin n ↦ τ q.1 (w q.2) ↦
       τ.compactInduction.toRepresentation p.1 (compactInductionUnit hH (p.2 : W))) ≤
       ((Submodule.span A[G] S).restrictScalars A).comap
         τ.compactInduction.toRepresentation.asModuleEquiv.symm.toLinearMap := by
     rw [Submodule.span_le]
-    rintro _ ⟨⟨g, w, hw⟩, rfl⟩
+    rintro _ ⟨⟨g, _, ⟨h, i⟩, rfl⟩, rfl⟩
     simp only [SetLike.mem_coe, Submodule.mem_comap, LinearEquiv.coe_toLinearMap,
-      Submodule.restrictScalars_mem, asModuleEquiv_symm_map_rho]
-    exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨w, hw, rfl⟩)
-  rw [span_range_compactInduction_compactInductionUnit_eq_top hH hs] at hle
+      Submodule.restrictScalars_mem, IntertwiningMap.isIntertwining, MonoidHom.comp_apply,
+      asModuleEquiv_symm_map_rho]
+    exact Submodule.smul_mem _ _ (Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩))
+  rw [span_range_compactInduction_compactInductionUnit_eq_top hH hw] at hle
   simpa only [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply,
     Submodule.restrictScalars_mem] using
     hle (Submodule.mem_top (x := τ.compactInduction.toRepresentation.asModuleEquiv x))

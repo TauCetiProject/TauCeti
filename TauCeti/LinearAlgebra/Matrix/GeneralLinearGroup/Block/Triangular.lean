@@ -194,14 +194,18 @@ theorem map_generalLinearGroupMap_unitriangularSubgroup {S : Type*} [CommRing S]
     (hg.map f)) fun g hg ↦ ?_
   -- Lift the entries above the diagonal blocks.
   choose q hq using hf
-  let Z : Matrix n n R := Matrix.of fun i j ↦
-    if lev j ≤ lev i then (1 : Matrix n n R) i j else q (g i j)
+  let Z : Matrix n n R := unitDiagonalMatrixOfEntries (fun p ↦ lev p.1 < lev p.2)
+    fun p ↦ q (g p.val.1 p.val.2)
   have hZ : Z.BlockUnitriangular lev :=
-    blockUnitriangular_iff_forall_le.mpr fun i j hij ↦ by simp [Z, hij]
+    blockUnitriangular_unitDiagonalMatrixOfEntries (fun _ h ↦ h) _
   refine ⟨GeneralLinearGroup.mk'' Z hZ.isUnit_det, hZ, GeneralLinearGroup.ext fun i j ↦ ?_⟩
-  by_cases hij : lev j ≤ lev i
-  · simp [Z, hij, blockUnitriangular_iff_forall_le.mp hg i j hij, Matrix.one_apply, apply_ite f]
-  · simp [Z, hij, hq]
+  rw [GeneralLinearGroup.val_map_apply, GeneralLinearGroup.val_mk'']
+  by_cases hij : lev i < lev j
+  · have hZij : Z i j = q (g i j) := unitDiagonalMatrixOfEntries_apply_of_mem
+      (fun p ↦ lev p.1 < lev p.2) _ (ne_of_apply_ne lev hij.ne) hij
+    rw [Matrix.map_apply, hZij, hq]
+  · rw [blockUnitriangular_iff_forall_le.mp (hZ.map f) i j (not_lt.mp hij),
+      blockUnitriangular_iff_forall_le.mp hg i j (not_lt.mp hij)]
 
 variable {lev}
 

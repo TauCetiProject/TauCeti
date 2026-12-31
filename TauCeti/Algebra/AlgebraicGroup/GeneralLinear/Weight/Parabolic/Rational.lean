@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Parabolic.BlockWeight
 public import TauCeti.Algebra.AlgebraicGroup.Parabolic.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Stabilizer
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Adjoint.Centralizer.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Conjugation.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Parabolic.Conjugacy
@@ -76,20 +77,6 @@ variable {K : Type u} [Field K] {n : ℕ} {B : Type*} [CommRing B] [Algebra K B]
   {J : Finset (Fin n)} {P : GL (Fin (n + 1)) K} {ρ : coordinateHopfAlgebra K (n + 1) →ₐ[K] B}
   {Y : Matrix (Fin (n + 1)) (Fin (n + 1)) B}
 
-/-- An algebra map carries the commutator of a matrix over `K` with the generic matrix to its
-commutator with the image of the generic matrix. -/
-private theorem map_commutator_genericMatrix (S : Matrix (Fin (n + 1)) (Fin (n + 1)) K)
-    (ψ : coordinateHopfAlgebra K (n + 1) →ₐ[K] B) :
-    (S.map (algebraMap K (coordinateHopfAlgebra K (n + 1))) * genericMatrix K (n + 1) -
-        genericMatrix K (n + 1) * S.map (algebraMap K _)).map ψ =
-      S.map (algebraMap K B) * (genericMatrix K (n + 1)).map ψ -
-        (genericMatrix K (n + 1)).map ψ * S.map (algebraMap K B) := by
-  have hS : (S.map (algebraMap K (coordinateHopfAlgebra K (n + 1)))).map ψ =
-      S.map (algebraMap K B) := by
-    ext i j
-    simp
-  rw [Matrix.map_sub _ (map_sub ψ), Matrix.map_mul, Matrix.map_mul, hS]
-
 /-- Let `Y` be a matrix whose conjugate by `P` is a point of the standard parabolic `P_J`, generic
 in the sense that every equation it satisfies holds on `P_J`. A matrix over the base field commuting
 with `Y` is scalar, since its conjugate by `P` commutes with the invertible upper triangular
@@ -97,48 +84,30 @@ matrices. -/
 private theorem exists_eq_smul_one_of_commute_conjugate [Nontrivial Kˣ]
     (hρ : ∀ x, ρ x = 0 → x ∈ weightParabolicDefiningHopfIdeal K (standardWeight J))
     (hY : (genericMatrix K (n + 1)).map ρ =
-      P.val.map (algebraMap K B) * Y * P⁻¹.val.map (algebraMap K B))
-    {T : Matrix (Fin (n + 1)) (Fin (n + 1)) K}
-    (hT : T.map (algebraMap K B) * Y = Y * T.map (algebraMap K B)) : ∃ c : K, T = c • 1 := by
-  have hPP : P⁻¹.val.map (algebraMap K B) * P.val.map (algebraMap K B) = 1 := by
-    rw [← Matrix.map_mul, ← Units.val_mul, inv_mul_cancel, Units.val_one,
-      Matrix.map_one _ (map_zero _) (map_one _)]
-  let S : Matrix (Fin (n + 1)) (Fin (n + 1)) K := P.val * T * P⁻¹.val
-  have hS : S.map (algebraMap K B) * (genericMatrix K (n + 1)).map ρ =
-      (genericMatrix K (n + 1)).map ρ * S.map (algebraMap K B) := by
-    simp only [S, hY, Matrix.map_mul]
-    generalize P.val.map (algebraMap K B) = p at *
-    generalize P⁻¹.val.map (algebraMap K B) = q at *
-    calc p * T.map (algebraMap K B) * q * (p * Y * q)
-        = p * T.map (algebraMap K B) * (q * p) * Y * q := by noncomm_ring
-      _ = p * (T.map (algebraMap K B) * Y) * q := by rw [hPP]; noncomm_ring
-      _ = p * Y * (q * p) * T.map (algebraMap K B) * q := by rw [hPP, hT]; noncomm_ring
-      _ = _ := by noncomm_ring
-  obtain ⟨c, hc⟩ := Matrix.exists_eq_smul_one_of_forall_commute_blockTriangular (T := S)
-    fun M hM hMt ↦ by
-      let φ := ((pointsMulEquiv (R := K) (A := K) (n + 1)).symm
-        (Matrix.GeneralLinearGroup.mk'' M hM)).ofConv
-      have hφX : (genericMatrix K (n + 1)).map φ = M := by
-        have h := congrArg Units.val ((pointsMulEquiv (R := K) (A := K) (n + 1)).apply_symm_apply
-          (Matrix.GeneralLinearGroup.mk'' M hM))
-        rwa [pointsMulEquiv_apply, ← map_genericMatrix_eq_coe_pointToGeneralLinear] at h
+      Matrix.GeneralLinearGroup.innerAut (Matrix.GeneralLinearGroup.map (algebraMap K B) P) Y)
+    {T : Matrix (Fin (n + 1)) (Fin (n + 1)) K} (hT : Commute (T.map (algebraMap K B)) Y) :
+    ∃ c : K, T = c • 1 := by
+  -- The points of the centralizer of the conjugate of `T` include `ρ`, hence all points of `P_J`.
+  have hS := (centralizerHopfIdeal_le_ker_iff_commute_map_genericMatrix
+    (Matrix.GeneralLinearGroup.innerAut P T) ρ).mpr (by
+      rw [hY, Matrix.GeneralLinearGroup.map_innerAut_apply]
+      exact hT.map _)
+  obtain ⟨c, hc⟩ := Matrix.exists_eq_smul_one_of_forall_commute_blockTriangular
+    (T := Matrix.GeneralLinearGroup.innerAut P T) fun M hM hMt ↦ by
+      let φ := (generalLinearToPoint (R := K) (n + 1) (Matrix.GeneralLinearGroup.mk'' M hM)).ofConv
+      have hφX : (genericMatrix K (n + 1)).map φ = M :=
+        map_genericMatrix_generalLinearToPoint (n + 1) (Matrix.GeneralLinearGroup.mk'' M hM)
       have hφ : (weightParabolicDefiningHopfIdeal K (standardWeight J)).toIdeal ≤
           RingHom.ker (φ : coordinateHopfAlgebra K (n + 1) →+* K) :=
         weightParabolicDefiningHopfIdeal_toIdeal_le_ker K _ _ fun i j hij ↦ by
           rw [← genericMatrix_apply]
           exact (congrFun₂ hφX i j).trans
             (hMt ((standardWeight_antitone J).reflect_lt hij))
-      refine sub_eq_zero.mp (Matrix.ext fun i j ↦ ?_)
-      have h0 := hρ _ ((congrFun₂ (map_commutator_genericMatrix S ρ) i j).trans
-        (congrFun₂ (sub_eq_zero.mpr hS) i j))
-      have h1 := (congrFun₂ (map_commutator_genericMatrix S φ) i j).symm.trans
-        (RingHom.mem_ker.mp (hφ h0))
-      rw [hφX] at h1
-      simpa using h1
-  refine ⟨c, ?_⟩
-  have : T = P⁻¹.val * S * P.val := by simp [S, mul_assoc]
-  rw [this, hc]
-  simp
+      have h := (centralizerHopfIdeal_le_ker_iff_commute_map_genericMatrix _ φ).mp fun x hx ↦
+        hφ (HopfIdeal.mem_toIdeal.mpr (hρ x (RingHom.mem_ker.mp (hS hx))))
+      rwa [hφX, Algebra.algebraMap_self, RingHom.coe_id, Matrix.map_id] at h
+  refine ⟨c, (Matrix.GeneralLinearGroup.innerAut P).injective ?_⟩
+  rw [hc, map_smul, map_one]
 
 /-- Let `Y` be a matrix whose conjugate by `P` is a point of a proper standard parabolic. The
 entries of `Y` satisfy a linear relation, because the lower left entry of the conjugate
@@ -146,7 +115,7 @@ vanishes. -/
 private theorem not_linearIndependent_of_conjugate
     (hρ : ∀ x ∈ weightParabolicDefiningHopfIdeal K (standardWeight J), ρ x = 0)
     (hY : (genericMatrix K (n + 1)).map ρ =
-      P.val.map (algebraMap K B) * Y * P⁻¹.val.map (algebraMap K B))
+      Matrix.GeneralLinearGroup.innerAut (Matrix.GeneralLinearGroup.map (algebraMap K B) P) Y)
     (hJ : J ≠ Finset.univ) : ¬ LinearIndependent K (Function.uncurry Y) := by
   intro hli
   obtain ⟨a, ha⟩ : ∃ a, a ∉ J := by simpa [Finset.eq_univ_iff_forall] using hJ
@@ -156,7 +125,8 @@ private theorem not_linearIndependent_of_conjugate
     exact Ideal.subset_span (X_mem_weightParabolicRelationSet K _
       ((standardWeight_lt_iff J _ _).mpr ⟨a, by simp, by simp, ha⟩))
   have h1 := congrFun₂ hY (Fin.last n) 0
-  rw [Matrix.map_apply, h0] at h1
+  rw [Matrix.map_apply, h0, Matrix.GeneralLinearGroup.innerAut_apply, ← map_inv,
+    Matrix.GeneralLinearGroup.val_map_apply, Matrix.GeneralLinearGroup.val_map_apply] at h1
   rw [Fintype.linearIndependent_iff] at hli
   have h2 := hli (fun p ↦ P.val (Fin.last n) p.1 * P⁻¹.val p.2 0) (by
     rw [Fintype.sum_prod_type, h1, Matrix.mul_apply, Finset.sum_comm]
@@ -165,16 +135,10 @@ private theorem not_linearIndependent_of_conjugate
     refine Finset.sum_congr rfl fun a _ ↦ ?_
     simp only [Matrix.map_apply, Function.uncurry, Algebra.smul_def, map_mul]
     ring)
-  have hrow : ∃ a, P.val (Fin.last n) a ≠ 0 := by
-    by_contra! h
-    simpa [Matrix.mul_apply, h] using congrFun₂ P.mul_inv (Fin.last n) (Fin.last n)
-  have hcol : ∃ b, P⁻¹.val b 0 ≠ 0 := by
-    by_contra! h
-    have h1 := congrFun₂ P.mul_inv 0 0
-    rw [Matrix.mul_apply, Finset.sum_eq_zero fun b _ ↦ by rw [h b, mul_zero]] at h1
-    exact zero_ne_one h1
-  obtain ⟨a, ha⟩ := hrow
-  obtain ⟨b, hb⟩ := hcol
+  obtain ⟨a, ha⟩ := Function.ne_iff.mp
+    ((Matrix.linearIndependent_rows_of_isUnit P.isUnit).ne_zero (Fin.last n))
+  obtain ⟨b, hb⟩ := Function.ne_iff.mp
+    ((Matrix.linearIndependent_cols_of_isUnit P⁻¹.isUnit).ne_zero 0)
   exact mul_ne_zero ha hb (h2 (a, b))
 
 end Generic
@@ -193,12 +157,11 @@ private theorem exists_algHom_of_isParabolic {I : HopfIdeal k (coordinateHopfAlg
         x ∈ weightParabolicDefiningHopfIdeal (AlgebraicClosure k) (standardWeight J)) ∧
       (J = Finset.univ → I = ⊥) ∧
       (genericMatrix (AlgebraicClosure k) (n + 1)).map ρ =
-        P.val.map (algebraMap _ _) *
-          ((genericMatrix k (n + 1)).map
+        Matrix.GeneralLinearGroup.innerAut (Matrix.GeneralLinearGroup.map (algebraMap _ _) P)
+          (((genericMatrix k (n + 1)).map
             (CommHopfAlgCat.mkQuotient (coordinateHopfAlgebra k (n + 1)) I).hom).map
               (Algebra.TensorProduct.includeRight :
-                _ →ₐ[k] AlgebraicClosure k ⊗[k] CommHopfAlgCat.quotient _ I) *
-          P⁻¹.val.map (algebraMap _ _) := by
+                _ →ₐ[k] AlgebraicClosure k ⊗[k] CommHopfAlgCat.quotient _ I)) := by
   let K := AlgebraicClosure k
   let e : FiniteTypeCommHopfAlgCat.of K (coordinateHopfAlgebra K (n + 1)) ≅
       FiniteTypeCommHopfAlgCat.baseChange (K := K) (.of k (coordinateHopfAlgebra k (n + 1))) :=
@@ -224,29 +187,21 @@ private theorem exists_algHom_of_isParabolic {I : HopfIdeal k (coordinateHopfAlg
       (CommHopfAlgCat.mkQuotient (coordinateHopfAlgebra k (n + 1)) I).hom).map
         (Algebra.TensorProduct.includeRight : _ →ₐ[k] K ⊗[k] CommHopfAlgCat.quotient _ I) := by
     ext i j
-    rw [Matrix.map_apply, Matrix.map_apply, Matrix.map_apply, hπ_apply,
-      Algebra.TensorProduct.includeRight_apply, ← CommHopfAlgCat.baseChangeMap_apply_tmul,
-      genericMatrix_apply, genericMatrix_apply, ← coordinateHopfAlgebraBaseChangeIso_inv_hom_X]
+    simp only [Matrix.map_apply, hπ_apply, genericMatrix_apply,
+      Algebra.TensorProduct.includeRight_apply]
+    rw [coordinateHopfAlgebraBaseChangeIso_inv_hom_X, CommHopfAlgCat.baseChangeMap_apply_tmul]
   refine ⟨J, P⁻¹, π.comp (HopfAlgebra.pointConjugationAlgHom
     ((pointsMulEquiv (R := K) (A := K) (n + 1)).symm P⁻¹)), fun x ↦ ?_, ?_, ?_⟩
   · rw [AlgHom.comp_apply, hπ, map_inv, ← HopfIdeal.mem_conjugate,
       HopfIdeal.conjugate_inv_conjugate]
   · rintro rfl
-    refine le_bot_iff.mp fun x hx ↦ ?_
-    let y := (coordinateHopfAlgebraBaseChangeIso k K (n + 1)).hom.hom (1 ⊗ₜ[k] x)
-    have hinv : (coordinateHopfAlgebraBaseChangeIso k K (n + 1)).inv.hom y = 1 ⊗ₜ[k] x :=
-      Iso.hom_inv_id_apply (coordinateHopfAlgebraBaseChangeIso k K (n + 1)) _
-    have hy : π y = 0 := by
-      have hmem := CommHopfAlgCat.one_tmul_mem_baseChangeHopfIdeal (K := K) hx
-      rw [CommHopfAlgCat.mem_baseChangeHopfIdeal_iff, ← hinv] at hmem
-      rwa [hπ_apply]
-    rw [hπ, weightParabolicDefiningHopfIdeal_standardWeight_univ, HopfIdeal.conjugate_bot,
-      HopfIdeal.mem_bot] at hy
-    rw [hy, map_zero] at hinv
-    exact HopfIdeal.mem_bot.mpr (Algebra.TensorProduct.includeRight_injective (B := _)
-      (algebraMap k K).injective (hinv.symm.trans (map_zero _).symm))
-  · rw [map_genericMatrix_comp_pointConjugationAlgHom, hX]
-    rfl
+    rw [weightParabolicDefiningHopfIdeal_standardWeight_univ, HopfIdeal.conjugate_bot] at hg
+    refine le_bot_iff.mp ((CommHopfAlgCat.baseChangeHopfIdeal_le_iff (K := K)
+      (algebraMap k K).injective).mp ?_)
+    rw [CommHopfAlgCat.baseChangeHopfIdeal_bot]
+    exact (HopfIdeal.comapOfSurjective_le_comapOfSurjective_iff _ _).mp (hg.ge.trans bot_le)
+  · rw [map_genericMatrix_comp_pointConjugationAlgHom, hX,
+      Matrix.GeneralLinearGroup.innerAut_apply]
 
 /-- The endomorphisms of the standard representation, restricted to a parabolic subgroup of
 `GL_{n+1}` over any field, are the scalars. -/

@@ -10,10 +10,10 @@ public import Mathlib.LinearAlgebra.Matrix.Block
 /-!
 # The centralizer of the invertible upper triangular matrices
 
-Over a field with more than two elements, a square matrix which commutes with every invertible
-upper triangular matrix is a scalar matrix. Over the field with two elements the invertible upper
-triangular matrices are unipotent, and the elementary matrix in the top right corner commutes with
-all of them.
+Over an integral domain with a unit other than `1`, a square matrix which commutes with every
+invertible upper triangular matrix is a scalar matrix. Over the field with two elements the
+invertible upper triangular matrices are unipotent, and the elementary matrix in the top right
+corner commutes with all of them.
 
 ## Main results
 
@@ -25,14 +25,14 @@ public section
 
 namespace Matrix
 
-/-- **The centralizer of the invertible upper triangular matrices consists of scalars.** Over a
-field with a unit other than `1`, a matrix commuting with every invertible upper triangular matrix
-is a scalar matrix. -/
-theorem exists_eq_smul_one_of_forall_commute_blockTriangular {ι F : Type*} [Fintype ι]
-    [LinearOrder ι] [Field F] [Nontrivial Fˣ] {T : Matrix ι ι F}
-    (hT : ∀ M : Matrix ι ι F, IsUnit M.det → M.BlockTriangular id → Commute T M) :
-    ∃ c : F, T = c • 1 := by
-  obtain ⟨t, ht⟩ := exists_ne (1 : Fˣ)
+/-- **The centralizer of the invertible upper triangular matrices consists of scalars.** Over an
+integral domain with a unit other than `1`, for instance a field with more than two elements, a
+matrix commuting with every invertible upper triangular matrix is a scalar matrix. -/
+theorem exists_eq_smul_one_of_forall_commute_blockTriangular {ι R : Type*} [Fintype ι]
+    [LinearOrder ι] [CommRing R] [IsDomain R] [Nontrivial Rˣ] {T : Matrix ι ι R}
+    (hT : ∀ M : Matrix ι ι R, IsUnit M.det → M.BlockTriangular id → Commute T M) :
+    ∃ c : R, T = c • 1 := by
+  obtain ⟨t, ht⟩ := exists_ne (1 : Rˣ)
   -- Commuting with the diagonal matrix with one entry `t ≠ 1` kills the off-diagonal entries.
   have hoff (i j : ι) (hij : i ≠ j) : T i j = 0 := by
     have h := congrFun₂ (hT (diagonal (Function.update 1 j t.val))

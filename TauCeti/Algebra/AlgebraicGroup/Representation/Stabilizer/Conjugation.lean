@@ -47,8 +47,8 @@ theorem stabilizerHopfIdeal_map_basePointsRepresentation (W : Submodule k M)
       y ∈ CommHopfAlgCat.quotientPointsSubgroup (_root_.CommHopfAlgCat.of k H)
           (W.stabilizerHopfIdeal H) A ↔
         (W.baseChange A).map (endOfPoint M y.ofConv) = W.baseChange A := by
-    rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff, ← stabilizerHopfIdeal_le_ker_iff]
-    exact Iff.rfl
+    rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker, AlgHom.toRingHom_eq_coe,
+      stabilizerHopfIdeal_le_ker_iff]
   -- With `c` the point `g` valued in `A`, the scalar extension of `g W` is `c W_A`.
   let c := AlgHom.mapValue (H := H) (Algebra.ofId k A) g
   have hc : (W.map (basePointsRepresentation (H := H) M g)).baseChange A =
@@ -58,7 +58,12 @@ theorem stabilizerHopfIdeal_map_basePointsRepresentation (W : Submodule k M)
     refine Function.LeftInverse.injective (g := Submodule.map (endOfPoint M c⁻¹.ofConv)) fun V ↦ ?_
     rw [← Submodule.map_comp, ← endOfPoint_convMul, inv_mul_cancel, endOfPoint_convOne,
       Submodule.map_id]
-  rw [hmem, hmem, hc, ← Submodule.map_comp, ← endOfPoint_convMul, inv_mul_cancel_right,
-    endOfPoint_convMul, Submodule.map_comp, hinj.eq_iff]
+  -- The point `c x c⁻¹` carries `c W_A` to `c (x W_A)`.
+  have hconj : ((W.baseChange A).map (endOfPoint M c.ofConv)).map
+      (endOfPoint M (c * x * c⁻¹).ofConv) =
+        ((W.baseChange A).map (endOfPoint M x.ofConv)).map (endOfPoint M c.ofConv) := by
+    simp only [← Submodule.map_comp, ← endOfPoint_convMul, inv_mul_cancel_right]
+  rw [hmem, hmem, hc]
+  exact (Eq.congr_left hconj).trans hinj.eq_iff
 
 end Submodule
