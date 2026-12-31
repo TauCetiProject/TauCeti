@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Process.SimpleProcess.Map
 public import TauCeti.Probability.StochasticIntegral.ControlProcess.Basic
 public import TauCeti.Probability.StochasticIntegral.ControlProcess.Integrable
+public import TauCeti.Probability.StochasticIntegral.ControlProcess.Integral
 public import TauCeti.Probability.StochasticIntegral.SqNorm.Integral
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Function.LpSeminorm.UniformConvergence
@@ -69,6 +70,11 @@ about the paths or the measurability of `S`.
   integrals against `S` with integrands tending to `W` and a limit of integrals against `X` with
   integrands tending to `B₃ (W, V)`, in the control seminorms at a stopping time `τ`, are almost
   surely equal at all times strictly before `τ`.
+* `ContinuousLinearMap.IsControlProcess.stochIntegral`: `A'` is a control process of the stochastic
+  integral `ContinuousLinearMap.stochIntegral` of `V` against `X`, for a finite measure.
+* `ContinuousLinearMap.IsControlProcess.stochIntegral_stochIntegral`: **associativity** of the
+  stochastic integral, `∫ B₁(W, d(∫ B₂(V, dX))) = ∫ B₄(B₃(W, V), dX)`, with the special case
+  `ContinuousLinearMap.IsControlProcess.stochIntegral_lsmul_stochIntegral` of a real process `W`.
 
 ## References
 
@@ -84,7 +90,10 @@ The control process `A'` and the statements `bilin`, `setLIntegral_enorm_bilin_s
 `IsControlIntegrable.bilin`, `lintegral_bilin_le`, `controlNormSq_bilin_le` and
 `isControlProcess_stochIntegral`. There the last one is stated for one fixed construction of the
 stochastic integral, with values in Hilbert spaces. Here it is stated for limits of elementary
-integrals, with values in normed spaces, and with a bound `c` of `‖B₃‖` in place of the norm.
+integrals, with values in normed spaces, and with a bound `c` of `‖B₃‖` in place of the norm. The
+statement for the stochastic integral is `ContinuousLinearMap.IsControlProcess.stochIntegral`, and
+`ContinuousLinearMap.IsControlProcess.stochIntegral_stochIntegral` is adapted from the declaration
+`ae_stochIntegral_stochIntegral` of the same file.
 -/
 
 public section
@@ -279,43 +288,17 @@ theorem of_tendsto_integral (hA : B₄.IsControlProcess X A 𝓕 P)
     B₁.IsControlProcess S (fun t ω ↦ c * (A t ω + sqNormIntegral A V t ω)) 𝓕 P := by
   refine hV.isControlProcess_of_lintegral_iSup_le hc hA.adapted hA.nonneg hA.monotone
     hA.isRightContinuous fun W τ hτ ↦ ?_
-  rcases eq_or_ne (P.controlNormSq A τ fun t ω ↦ B₃ (W t ω) (V t ω)) ∞ with h_top | h_top
-  · exact h_top ▸ le_top
-  -- the maximal functions of the integral strictly before the times `τ ∧ ρ k`
-  let g (k : ℕ) (ω : Ω) : ℝ≥0∞ :=
-    ⨆ (t : ι) (_ : (t : WithTop ι) < min (τ ω) (ρ k ω)), ‖(W ●[B₁] S) t ω‖ₑ
-  have hg (k : ℕ) : eLpNorm (g k) 2 P ^ 2 ≤
-      P.controlNormSq A τ fun t ω ↦ B₃ (W t ω) (V t ω) := by
-    have h := hA.eLpNorm_iSup_integral_sub_integral_sq_le hX_rc hX h_assoc (hτ.min (hρ k))
-      (hV.isStronglyPredictable.stronglyMeasurable_uncurry.mono 𝓕.predictable_le_prod)
-      (tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds (hVn k) (fun _ ↦ zero_le)
-        fun n ↦ Measure.controlNormSq_mono_right (ae_of_all _ fun ω ↦ min_le_right _ _) _)
-      (hS.mono fun ω hω t _ ↦ hω t) W 0
-    simp only [SimpleProcess.integral_zero_left, Pi.zero_apply, zero_sub, eNorm_neg,
-      SimpleProcess.coe_zero] at h
-    refine h.trans ?_
-    refine (Measure.controlNormSq_mono_process (ae_of_all _ fun ω t _ _ ↦ ?_)).trans
-      (Measure.controlNormSq_mono_right (ae_of_all _ fun ω ↦ min_le_left _ _) _)
-    simp
-  have hg_top (k : ℕ) : eLpNorm (g k) 2 P < ∞ :=
-    (ENNReal.pow_lt_top_iff.1 ((hg k).trans_lt h_top.lt_top)).resolve_right two_ne_zero
-  have hg_meas (k : ℕ) : AEMeasurable (g k) P :=
-    (aestronglyMeasurable_of_eLpNorm_lt_top (hg_top k)).aemeasurable
-  calc ∫⁻ ω, ⨆ (t : ι) (_ : (t : WithTop ι) < τ ω), ‖(W ●[B₁] S) t ω‖ₑ ^ 2 ∂P
-      ≤ ∫⁻ ω, liminf (fun k ↦ g k ω ^ 2) atTop ∂P := by
-        refine lintegral_mono_ae ?_
-        filter_upwards [hρ_lim] with ω hω
-        refine iSup₂_le fun t ht ↦ le_liminf_of_le (by isBoundedDefault) ?_
-        filter_upwards [hω t] with k hk
-        gcongr
-        exact le_iSup₂ (f := fun (t : ι) (_ : (t : WithTop ι) < min (τ ω) (ρ k ω)) ↦
-          ‖(W ●[B₁] S) t ω‖ₑ) t (lt_min ht hk)
-    _ ≤ liminf (fun k ↦ ∫⁻ ω, g k ω ^ 2 ∂P) atTop :=
-        lintegral_liminf_le' fun k ↦ (hg_meas k).pow_const 2
-    _ ≤ _ := by
-        refine liminf_le_of_le (by isBoundedDefault) fun b hb ↦ ?_
-        obtain ⟨k, hk⟩ := hb.exists
-        exact hk.trans ((eLpNorm_two_sq_eq_lintegral_sq (hg_meas k)).symm.trans_le (hg k))
+  refine lintegral_iSup_lt_sq_le_of_forall_eLpNorm_min_le hρ_lim fun k ↦ ?_
+  have h := hA.eLpNorm_iSup_integral_sub_integral_sq_le hX_rc hX h_assoc (hτ.min (hρ k))
+    (hV.isStronglyPredictable.stronglyMeasurable_uncurry.mono 𝓕.predictable_le_prod)
+    ((hVn k).controlNormSq_of_le (ae_of_all _ fun ω ↦ min_le_right _ _))
+    (hS.mono fun ω hω t _ ↦ hω t) W 0
+  simp only [SimpleProcess.integral_zero_left, Pi.zero_apply, zero_sub, eNorm_neg,
+    SimpleProcess.coe_zero] at h
+  refine h.trans ?_
+  refine (Measure.controlNormSq_mono_process (ae_of_all _ fun ω t _ _ ↦ ?_)).trans
+    (Measure.controlNormSq_mono_right (ae_of_all _ fun ω ↦ min_le_left _ _) _)
+  simp
 
 /-- **Associativity of the stochastic integral.** Let `A` be a control process of `X`, and let `S`
 be the integral of `V` against `X`, as the limit of `Vₙ ●[B₂] X`. Strictly before the stopping time
@@ -372,5 +355,89 @@ theorem ae_eq_of_tendsto_integral (hA : B₄.IsControlProcess X A 𝓕 P)
   have h_eq := ae_eq_of_tendsto_eLpNorm_iSup_edist (S := fun ω ↦ {t : ι | (t : WithTop ι) < τ ω})
     two_ne_zero (by simpa only [mem_ofPred_eq, eDist_eq_eNorm_sub] using h_max) hY' hY
   exact h_eq.mono fun ω hω t ht ↦ (hω t ht).symm
+
+end ContinuousLinearMap.IsControlProcess
+
+/-! ### Iterated stochastic integrals -/
+
+namespace ContinuousLinearMap.IsControlProcess
+
+variable {ι Ω E E' F G H J : Type*} [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι]
+  [OrderTopology ι] [MeasurableSpace ι] [BorelSpace ι] [SecondCountableTopology ι]
+  {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsFiniteMeasure P] {𝓕 : Filtration ι mΩ}
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup E'] [NormedSpace ℝ E']
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
+  [CompleteSpace G] [NormedAddCommGroup H] [NormedSpace ℝ H] [NormedAddCommGroup J]
+  [NormedSpace ℝ J]
+  {B₁ : E' →L[ℝ] G →L[ℝ] H} {B₂ : E →L[ℝ] F →L[ℝ] G} {B₃ : E' →L[ℝ] E →L[ℝ] J}
+  {B₄ : J →L[ℝ] F →L[ℝ] H} {A : ι → Ω → ℝ} {V : ι → Ω → E} {W : ι → Ω → E'} {X : ι → Ω → F}
+  {c : ℝ}
+
+/-- **The control process of the stochastic integral.** Let `A` be a control process of `X`, for
+`B₂` and for `B₄`, and let `V` be integrable with respect to `A`. Then `c (A + ∫ ‖V‖² dA)` is a
+control process of the stochastic integral `∫ B₂(V, dX)`, for every bound `c` of `‖B₃‖`. -/
+protected theorem stochIntegral (hA₂ : B₂.IsControlProcess X A 𝓕 P)
+    (hA₄ : B₄.IsControlProcess X A 𝓕 P) (hX : ∀ t, AEStronglyMeasurable (X t) P)
+    (hX_rc : ∀ᵐ ω ∂P, IsRightContinuous (X · ω))
+    (h_assoc : ∀ x y z, B₁ x (B₂ y z) = B₄ (B₃ x y) z) (hc : ‖B₃‖ ≤ c)
+    (hV : IsControlIntegrable 𝓕 A V) :
+    B₁.IsControlProcess (B₂.stochIntegral V X 𝓕 P)
+      (fun t ω ↦ c * (A t ω + sqNormIntegral A V t ω)) 𝓕 P := by
+  obtain ⟨Vn, hVn⟩ := hA₂.exists_isApproxSeq hV
+  exact hA₄.of_tendsto_integral hX_rc hX h_assoc hc hV hVn.isStoppingTime_controlTime
+    (ae_of_all _ hVn.eventually_lt_controlTime) hVn.tendsto_controlNormSq
+    (hVn.ae_tendsto_stochIntegral hX hX_rc)
+
+/-- **Associativity of the stochastic integral.** Let `A` be a control process of `X`, for `B₂` and
+for `B₄`, where `B₁ (x, B₂ (y, z)) = B₄ (B₃ (x, y), z)`. Let `V` be integrable with respect to `A`,
+and `W` with respect to the control process `c (A + ∫ ‖V‖² dA)` of `∫ B₂(V, dX)`, where `‖B₃‖ ≤ c`.
+Then the integral of `W` against `∫ B₂(V, dX)` is the integral of `B₃ (W, V)` against `X`. -/
+theorem stochIntegral_stochIntegral [CompleteSpace H] (hA₂ : B₂.IsControlProcess X A 𝓕 P)
+    (hA₄ : B₄.IsControlProcess X A 𝓕 P) (hX : ∀ t, AEStronglyMeasurable (X t) P)
+    (hX_rc : ∀ᵐ ω ∂P, IsRightContinuous (X · ω))
+    (h_assoc : ∀ x y z, B₁ x (B₂ y z) = B₄ (B₃ x y) z) (hc : ‖B₃‖ ≤ c)
+    (hV : IsControlIntegrable 𝓕 A V)
+    (hW : IsControlIntegrable 𝓕 (fun t ω ↦ c * (A t ω + sqNormIntegral A V t ω)) W) :
+    B₁.stochIntegral W (B₂.stochIntegral V X 𝓕 P) 𝓕 P ≡ᵐ[P]
+      B₄.stochIntegral (fun t ω ↦ B₃ (W t ω) (V t ω)) X 𝓕 P := by
+  obtain ⟨Vn, hVn⟩ := hA₂.exists_isApproxSeq hV
+  obtain ⟨Wn, hWn⟩ :=
+    (hA₂.stochIntegral hA₄ hX hX_rc h_assoc hc hV).exists_isApproxSeq hW
+  obtain ⟨Zn, hZn⟩ := hA₄.exists_isApproxSeq (hV.bilin hc hW)
+  have hVn_lim := hVn.ae_tendsto_stochIntegral hX hX_rc
+  have hWn_lim := hWn.ae_tendsto_stochIntegral (aestronglyMeasurable_stochIntegral hX)
+    (ae_isRightContinuous_stochIntegral hX hX_rc)
+  have hZn_lim := hZn.ae_tendsto_stochIntegral hX hX_rc
+  -- the two integrals agree strictly before the minimum of the three localizing times of level `k`
+  have h (k : ℕ) := hA₄.ae_eq_of_tendsto_integral hX_rc hX h_assoc hc
+    ((hVn.isStoppingTime_controlTime k).min
+      ((hWn.isStoppingTime_controlTime k).min (hZn.isStoppingTime_controlTime k))) hV
+    ((hVn.tendsto_controlNormSq k).controlNormSq_of_le (ae_of_all _ fun ω ↦ min_le_left _ _))
+    (hVn_lim.mono fun ω hω t _ ↦ hω t)
+    (hW.isStronglyPredictable.stronglyMeasurable_uncurry.mono 𝓕.predictable_le_prod)
+    ((hWn.tendsto_controlNormSq k).controlNormSq_of_le
+      (ae_of_all _ fun ω ↦ (min_le_right _ _).trans (min_le_left _ _)))
+    (hWn_lim.mono fun ω hω t _ ↦ hω t)
+    ((hZn.tendsto_controlNormSq k).controlNormSq_of_le
+      (ae_of_all _ fun ω ↦ (min_le_right _ _).trans (min_le_right _ _)))
+    (hZn_lim.mono fun ω hω t _ ↦ hω t)
+  filter_upwards [ae_all_iff.2 h] with ω hω t
+  obtain ⟨k, hk₁, hk₂, hk₃⟩ := ((hVn.eventually_lt_controlTime ω t).and
+    ((hWn.eventually_lt_controlTime ω t).and (hZn.eventually_lt_controlTime ω t))).exists
+  exact hω k t (lt_min hk₁ (lt_min hk₂ hk₃))
+
+/-- **Associativity of the stochastic integral, for a real integrand.** Let `A` be a control process
+of `X`, let `V` be integrable with respect to `A`, and let the real process `K` be integrable with
+respect to `A + ∫ ‖V‖² dA`. Then the integral of `K` against `∫ B(V, dX)` is the integral of `K V`
+against `X`. -/
+theorem stochIntegral_lsmul_stochIntegral {B : E →L[ℝ] F →L[ℝ] G}
+    (hA : B.IsControlProcess X A 𝓕 P) (hX : ∀ t, AEStronglyMeasurable (X t) P)
+    (hX_rc : ∀ᵐ ω ∂P, IsRightContinuous (X · ω)) (hV : IsControlIntegrable 𝓕 A V)
+    {K : ι → Ω → ℝ} (hK : IsControlIntegrable 𝓕 (fun t ω ↦ A t ω + sqNormIntegral A V t ω) K) :
+    (ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ] G →L[ℝ] G).stochIntegral K
+        (B.stochIntegral V X 𝓕 P) 𝓕 P ≡ᵐ[P]
+      B.stochIntegral (fun t ω ↦ K t ω • V t ω) X 𝓕 P :=
+  hA.stochIntegral_stochIntegral (B₃ := ContinuousLinearMap.lsmul ℝ ℝ) hA hX hX_rc
+    (fun x y z ↦ by simp) ContinuousLinearMap.opNorm_lsmul_le hV (by simpa only [one_mul] using hK)
 
 end ContinuousLinearMap.IsControlProcess
