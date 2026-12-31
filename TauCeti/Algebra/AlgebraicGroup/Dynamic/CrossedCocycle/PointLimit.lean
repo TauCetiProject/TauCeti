@@ -1,0 +1,120 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.CrossedCocycle.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.PointLimit
+public import TauCeti.GroupTheory.CrossedCocycle.Coaction
+
+/-!
+# Limits of crossed cocycles as limits of points
+
+Let a monoid `Q` act on an affine group `G = Spec H` over a commutative ring `k`, and let `Γ` be a
+monoid with a homomorphism to `Q`. Suppose that `Spec A` represents the crossed cocycles of `Γ` with
+values in `G`. The limit of a crossed cocycle `c` along a cocharacter `λ` of `G` is the limit of the
+gauge transforms `λ(t) • c` as `t → 0`. This file compares it with a limit of points of `Spec A`.
+
+The gauge action is a left action, and `G` acts on `Spec A` from the right by its inverse:
+`c · g = g⁻¹ • c`. So the limit of `c` along `λ` corresponds to the limit of the point of `c` along
+the opposite cocharacter `λ⁻¹`.
+
+## Main results
+
+* `CategoryTheory.Functor.CorepresentableBy.isCocharacterLimit_oppositeCocharacter_iff`: limits of
+  crossed cocycles are limits of points of the representing scheme, along the opposite cocharacter.
+
+## References
+
+* L. Fargues and P. Scholze, *Geometrization of the local Langlands correspondence*,
+  arXiv:2102.13459, Section VIII.3.
+-/
+
+public section
+
+open CategoryTheory WithConv TauCeti TauCeti.Cocharacter TauCeti.CommHopfAlgCat
+open TauCeti.ComoduleAlgebra TauCeti.CrossedCocycle TauCeti.crossedCocycleFunctor
+
+universe u v w x
+
+namespace CategoryTheory.Functor.CorepresentableBy
+
+/-- The functor of points of the affine group `Spec K`, on commutative `k`-algebras. -/
+local notation "𝐏[" k ", " K "]" => HopfAlgebra.pointsFunctor (R := k) (H := K)
+
+/-- The action of `Q` on the points of `Spec H` is natural in the algebra of values. -/
+local notation "natural[" ρ "]" =>
+  fun _ _ f q x ↦ mapValue_pointsAction ρ (CommAlgCat.Hom.hom f) q x
+
+variable {k : Type x} [CommRing k] {H : _root_.CommHopfAlgCat.{u} k} {Q : Type v} [Monoid Q]
+  {ρ : Q →* Aut H} {Γ : Type w} [Monoid Γ] {η : Γ →* Q} {A : CommAlgCat.{u} k}
+  (e : (crossedCocycleFunctor 𝐏[k, H] (fun R ↦ (pointsAction ρ R).comp η)
+    fun _ _ f γ x ↦ mapValue_pointsAction ρ (CommAlgCat.Hom.hom f) (η γ) x).CorepresentableBy A)
+  {S T : Type u} [CommRing S] [Algebra k S] [CommRing T] [Algebra k T]
+
+/-- The point of `d` is the image of the point of `c` under a change of the algebra of values if and
+only if the values of `d` are the images of the values of `c`. -/
+private theorem comp_homEquiv_symm_hom_eq_iff (f : S →ₐ[k] T)
+    {c : CrossedCocycle ((pointsAction ρ S).comp η)}
+    {d : CrossedCocycle ((pointsAction ρ T).comp η)} :
+    f.comp ((e.homEquiv (Y := .of k S)).symm c).hom = ((e.homEquiv (Y := .of k T)).symm d).hom ↔
+      ∀ γ, AlgHom.mapValue f (c γ) = d γ :=
+  CommAlgCat.hom_ext_iff.symm.trans <|
+    (e.homEquiv_symm_comp_eq_iff_forall_map_apply (CommAlgCat.ofHom f)).trans <|
+      forall_congr' fun γ ↦
+        Eq.congr_left (HopfAlgebra.pointsFunctor_map_eq_mapValue (CommAlgCat.ofHom f) (c γ))
+
+/-- **Limits of crossed cocycles and limits of points.** Let `Spec A` represent the crossed cocycles
+of `Γ` with values in `Spec H`. The crossed cocycle `d` is the limit of `c` along the cocharacter
+`λ` if and only if the point of `d` in `Spec A` is the limit of the point of `c` along the opposite
+cocharacter: the group acts on `Spec A` from the right, by the inverse of the gauge action. -/
+theorem isCocharacterLimit_oppositeCocharacter_iff {l : H →ₐc[k] LaurentPolynomial k}
+    {c d : CrossedCocycle ((pointsAction ρ S).comp η)} :
+    letI := (gaugeAction 𝐏[k, H] (fun R ↦ pointsAction ρ R) natural[ρ] (𝟙 _) η e).toComoduleAlgebra
+    l.oppositeCocharacter.IsCocharacterLimit
+        ((e.homEquiv (Y := .of k S)).symm c).hom ((e.homEquiv (Y := .of k S)).symm d).hom ↔
+      CrossedCocycle.IsCocharacterLimit l c d := by
+  let := (gaugeAction 𝐏[k, H] (fun R ↦ pointsAction ρ R) natural[ρ] (𝟙 _) η e).toComoduleAlgebra
+  let i : S →ₐ[k] LaurentPolynomial S := IsScalarTower.toAlgHom k S (LaurentPolynomial S)
+  let ci : CrossedCocycle ((pointsAction ρ (LaurentPolynomial S)).comp η) :=
+    c.map (AlgHom.mapValue i) fun γ x ↦ mapValue_pointsAction ρ i (η γ) x
+  have hci : i.comp ((e.homEquiv (Y := .of k S)).symm c).hom =
+      ((e.homEquiv (Y := .of k (LaurentPolynomial S))).symm ci).hom :=
+    (comp_homEquiv_symm_hom_eq_iff e i).mpr fun γ ↦ (map_apply _ _ c γ).symm
+  have hpoint : (i.comp ((e.homEquiv (Y := .of k S)).symm c).hom).pointAct
+      (genericPoint S l.oppositeCocharacter) =
+        ((e.homEquiv (Y := .of k (LaurentPolynomial S))).symm (genericPoint S l • ci)).hom := by
+    have h : (genericPoint S l)⁻¹⁻¹ • ci = genericPoint S l • ci := by rw [inv_inv]
+    rw [hci, genericPoint_oppositeCocharacter]
+    -- The component of the identity `𝟙 _` at `S[T;T⁻¹]` sends each point to itself, by definition.
+    exact (e.pointAct_homEquiv_symm_eq_iff_inv_smul_eq (S := .of k (LaurentPolynomial S))
+      (φ := fun R ↦ pointsAction ρ R) (ν := 𝟙 _) (c := ci) (d := genericPoint S l • ci)
+      (g := (genericPoint S l)⁻¹)).mpr h
+  have hval (γ : Γ) : (genericPoint S l • ci) γ = genericPoint S l * constPoint S (c γ) *
+      (pointsAction ρ (LaurentPolynomial S) (η γ) (genericPoint S l))⁻¹ := by
+    rw [CrossedCocycle.smul_apply, map_apply, MonoidHom.comp_apply, constPoint_apply,
+      AlgHom.mapValue_apply]
+  rw [BialgHom.isCocharacterLimit_iff, isCocharacterLimit_iff_exists_crossedCocycle, hpoint]
+  -- The families over the affine line are the points of `Spec A` with values in `S[X]`.
+  have key (E : CrossedCocycle ((pointsAction ρ (Polynomial S)).comp η)) :
+      ((Polynomial.toLaurentAlg.restrictScalars k).comp
+          ((e.homEquiv (Y := .of k (Polynomial S))).symm E).hom =
+            ((e.homEquiv (Y := .of k (LaurentPolynomial S))).symm (genericPoint S l • ci)).hom ∧
+        ((Polynomial.aeval (0 : S)).restrictScalars k).comp
+          ((e.homEquiv (Y := .of k (Polynomial S))).symm E).hom =
+            ((e.homEquiv (Y := .of k S)).symm d).hom) ↔
+      ∀ γ, ofPolyPoint S (E γ) = genericPoint S l * constPoint S (c γ) *
+          (pointsAction ρ (LaurentPolynomial S) (η γ) (genericPoint S l))⁻¹ ∧
+        evalZeroPoint S (E γ) = d γ := by
+    refine (and_congr (comp_homEquiv_symm_hom_eq_iff e _)
+      (comp_homEquiv_symm_hom_eq_iff e _)).trans ?_
+    simp only [← forall_and, hval, ofPolyPoint_def, evalZeroPoint_def]
+  refine ⟨fun ⟨F, hF⟩ ↦ ?_, fun ⟨E, hE⟩ ↦ ⟨_, (key E).mpr hE⟩⟩
+  obtain ⟨E, hE⟩ := (e.homEquiv (Y := .of k (Polynomial S))).symm.surjective (CommAlgCat.ofHom F)
+  obtain rfl : F = ((e.homEquiv (Y := .of k (Polynomial S))).symm E).hom :=
+    congrArg CommAlgCat.Hom.hom hE.symm
+  exact ⟨E, (key E).mp hF⟩
+
+end CategoryTheory.Functor.CorepresentableBy

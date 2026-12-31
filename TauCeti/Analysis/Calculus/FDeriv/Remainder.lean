@@ -84,7 +84,8 @@ for `‖w‖ ≤ ‖b‖`, with `M` continuous linear and `φ` monotone on `[0, 
 bounds the increment `‖g (a + b) - g a‖`. A map with differentiable derivative and second
 derivative bounded by `C` has a `C`-Lipschitz derivative
 (`TauCeti.lipschitzWith_fderiv_of_norm_iteratedFDeriv_le`; `ContDiff.exists_lipschitzWith_fderiv`
-is the case of a `C²` map). If
+is the case of a `C²` map, and `ContDiff.norm_fderiv_le_and_lipschitzWith_fderiv` that of a `C²`
+map whose first derivative is bounded by `C` as well). If
 `g` is `C²` with `L`-Lipschitz second derivative, the remainder `p ↦ g (p + b) - g p - Dg(p) b` is
 `L ‖b‖²`-Lipschitz, because the second derivative is symmetric
 (`LipschitzWith.norm_add_sub_sub_fderiv_sub_add_sub_sub_fderiv_le`).
@@ -527,6 +528,15 @@ theorem ContDiff.exists_lipschitzWith_fderiv (hg : ContDiff ℝ 2 g)
     (hb : ∃ C, ∀ y, ‖iteratedFDeriv ℝ 2 g y‖ ≤ C) : ∃ L : ℝ≥0, LipschitzWith L (fderiv ℝ g) :=
   hb.elim fun C hC ↦ ⟨C.toNNReal, TauCeti.lipschitzWith_fderiv_of_norm_iteratedFDeriv_le
     ((hg.fderiv_right (m := 1) (by norm_num)).differentiable (by simp)) hC⟩
+
+/-- If the first two iterated derivatives of a `C²` map are bounded by `C`, then its derivative is
+bounded by `C` and `C`-Lipschitz. -/
+theorem ContDiff.norm_fderiv_le_and_lipschitzWith_fderiv {C : ℝ≥0} (hg : ContDiff ℝ 2 g)
+    (h₁ : ∀ y, ‖iteratedFDeriv ℝ 1 g y‖ ≤ C) (h₂ : ∀ y, ‖iteratedFDeriv ℝ 2 g y‖ ≤ C) :
+    (∀ y, ‖fderiv ℝ g y‖ ≤ C) ∧ LipschitzWith C (fderiv ℝ g) :=
+  ⟨fun y ↦ norm_iteratedFDeriv_one (𝕜 := ℝ) g ▸ h₁ y, by
+    simpa only [Real.toNNReal_coe] using TauCeti.lipschitzWith_fderiv_of_norm_iteratedFDeriv_le
+      ((hg.fderiv_right (m := 1) (by norm_num)).differentiable one_ne_zero) h₂⟩
 
 /-- For a `C²` map whose second derivative is `L`-Lipschitz, the first-order Taylor remainder
 `p ↦ g (p + b) - g p - Dg(p) b` is `L ‖b‖²`-Lipschitz. -/

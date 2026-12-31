@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Complex.Poisson.Integral
 public import TauCeti.Analysis.Convolution.Young
 import TauCeti.Analysis.Convolution.Basic
 import TauCeti.MeasureTheory.Function.Lp.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.Support
 
 /-!
 # Poisson dilation on the circle
@@ -16,6 +17,8 @@ import TauCeti.MeasureTheory.Function.Lp.Basic
 `poissonDilation ρ` convolves Banach-valued functions on the period-one circle with the
 Poisson kernel, using normalized Haar measure. At radius one it is the identity; at
 radius zero it is averaging. Constants are preserved for every radius in `[0, 1]`.
+At interior radii the averages of nonnegative integrable data are strictly positive unless the
+data vanish almost everywhere.
 
 The operator contracts every extended `Lᵖ` seminorm for `1 ≤ p ≤ ∞`. Its norm is
 dominated pointwise by the same operator applied to the norm. These facts allow scalar
@@ -117,31 +120,35 @@ theorem poissonDilation_congr_ae (ρ : ℝ) {f g : UnitAddCircle → E}
   simp only [poissonDilation_apply hρ, integral_smul_const, integral_poissonKernel_toCircle hr,
     one_smul]
 
+/-- At any interior radius the Poisson average of almost everywhere nonnegative integrable data
+is positive at each point exactly when the data do not vanish almost everywhere. -/
+theorem poissonDilation_pos_iff {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ < 1)
+    {f : UnitAddCircle → ℝ} (hf : Integrable f AddCircle.haarAddCircle)
+    (hf₀ : 0 ≤ᵐ[AddCircle.haarAddCircle] f) (x : UnitAddCircle) :
+    0 < poissonDilation ρ f x ↔ ¬ f =ᵐ[AddCircle.haarAddCircle] 0 := by
+  have hr : ‖(ρ : ℂ)‖ < 1 := (Complex.norm_of_nonneg hρ0).trans_lt hρ1
+  have hK (t : UnitAddCircle) : 0 < poissonKernel 0 (ρ : ℂ) (AddCircle.toCircle t) :=
+    poissonKernel_pos (by simpa using hr)
+  have hi : Integrable (fun t ↦ poissonKernel 0 (ρ : ℂ) (AddCircle.toCircle (x - t)) * f t)
+      AddCircle.haarAddCircle :=
+    ((HasCompactSupport.of_compactSpace _).convolutionExists_left (lsmul ℝ ℝ)
+      (continuous_poissonKernel_toCircle hr) hf.locallyIntegrable x).integrable_swap
+  simp only [poissonDilation_eq_convolution hρ1.ne, convolution_lsmul_swap, smul_eq_mul]
+  refine ⟨fun h h₀ ↦ h.ne' (integral_eq_zero_of_ae ?_), fun h ↦
+    integral_mul_pos_of_ae_pos hf₀ h hi (.of_forall fun t _ ↦ hK (x - t))⟩
+  filter_upwards [h₀] with t ht
+  simp [ht]
+
 /-- Poisson dilation preserves strict positivity of integrable real data at all radii in
 the closed unit interval. -/
 theorem poissonDilation_pos {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1)
     {f : UnitAddCircle → ℝ} (hf : Integrable f AddCircle.haarAddCircle) (hpos : ∀ x, 0 < f x)
     (x : UnitAddCircle) : 0 < poissonDilation ρ f x := by
-  by_cases hρ : ρ = 1
-  · simpa [hρ] using hpos x
-  have hr : ‖(ρ : ℂ)‖ < 1 :=
-    (Complex.norm_of_nonneg hρ0).trans_lt (lt_of_le_of_ne hρ1 hρ)
-  have hk := continuous_poissonKernel_toCircle (T := (1 : ℝ)) hr
-  have hk0 (t : UnitAddCircle) : 0 ≤ poissonKernel 0 (ρ : ℂ) (AddCircle.toCircle t) :=
-    poissonKernel_nonneg (by simpa using hr.le)
-  have hsupp : Function.support (fun t : UnitAddCircle ↦
-      poissonKernel 0 (ρ : ℂ) (AddCircle.toCircle t) * f (x - t)) =
-      Function.support fun t : UnitAddCircle ↦ poissonKernel 0 (ρ : ℂ) (AddCircle.toCircle t) := by
-    ext t
-    simp [(hpos (x - t)).ne']
-  simp only [poissonDilation_apply hρ, smul_eq_mul]
-  rw [integral_pos_iff_support_of_nonneg (fun t ↦ mul_nonneg (hk0 t) (hpos (x - t)).le)
-    ((HasCompactSupport.of_compactSpace _).convolutionExists_left (lsmul ℝ ℝ) hk
-      hf.locallyIntegrable x).integrable, hsupp,
-    ← integral_pos_iff_support_of_nonneg hk0
-      (hk.integrable_of_hasCompactSupport (.of_compactSpace _)),
-    integral_poissonKernel_toCircle hr]
-  exact one_pos
+  obtain rfl | hρ := hρ1.eq_or_lt
+  · simpa using hpos x
+  refine (poissonDilation_pos_iff hρ0 hρ hf (.of_forall fun t ↦ (hpos t).le) x).mpr fun h ↦ ?_
+  obtain ⟨t, ht⟩ := h.exists
+  exact (hpos t).ne' ht
 
 /-- Poisson dilation is almost everywhere strongly measurable for radii in `[0, 1]`. -/
 theorem aestronglyMeasurable_poissonDilation {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1)
