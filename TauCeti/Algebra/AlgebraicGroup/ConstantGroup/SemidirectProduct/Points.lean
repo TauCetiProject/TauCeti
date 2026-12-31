@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Action
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SemidirectProduct.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.PointConjugation
 import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Kernel
 
 /-!
@@ -36,6 +37,8 @@ at the identity section.
   points of the two factors.
 * `TauCeti.ConstantGroup.mapDomain_coordinateRightHom_semidirectPoint`: the projection to the acting
   factor on points.
+* `TauCeti.ConstantGroup.coordinateInl_comp_pointConjugationBialgEquiv`: conjugation by the point
+  `γ` of `Γ_R` acts on the normal factor through `ρ`.
 * `TauCeti.ConstantGroup.counit_eq_counit_semidirectProductAlgEquiv`,
   `TauCeti.ConstantGroup.map_semidirectProductAlgEquiv_comul` and
   `TauCeti.ConstantGroup.semidirectProductAlgEquiv_antipode`: the Hopf algebra structure on the
@@ -169,6 +172,21 @@ theorem semidirectPoint_inl_id :
     semidirectPoint ρ H (SemidirectProduct.inl (toConv (AlgHom.id R H))) =
       toConv ((action ρ).coordinateInl.hom : (action ρ).coordinateHopfAlgebra →ₐ[R] H) := by
   rw [semidirectPoint_inl, BialgHom.mapDomain_apply, ofConv_toConv, AlgHom.id_comp]
+
+/-- Conjugation by the point `γ` of the constant group acts on the normal factor through `ρ`. In
+coordinates, the automorphism of `Spec H` given by `γ` is the inverse of `ρ γ`. -/
+theorem coordinateInl_comp_pointConjugationBialgEquiv (γ : Γ) :
+    (action ρ).coordinateInl.hom.comp
+        (HopfAlgebra.pointConjugationBialgEquiv
+          (semidirectPoint ρ R (SemidirectProduct.inr γ))).toBialgHom =
+      ((ρ γ)⁻¹).asIso.hom.hom.comp (action ρ).coordinateInl.hom := by
+  refine BialgHom.ext fun f ↦ ?_
+  have h := congrArg (fun p ↦ p.ofConv f) <| HopfAlgebra.toConv_comp_pointConjugationBialgEquiv
+    (action ρ).coordinateInl.hom (semidirectPoint ρ R (SemidirectProduct.inr γ))
+  rw [mapValue_semidirectPoint_inr, ← semidirectPoint_inl_id, ← map_inv, ← map_mul, ← map_mul,
+    ← map_inv SemidirectProduct.inr, ← SemidirectProduct.inl_aut, semidirectPoint_inl,
+    BialgHom.mapDomain_apply_apply, pointsAction_apply_apply] at h
+  simpa only [ofConv_toConv, AlgHom.id_apply, BialgHom.coe_toAlgHom, BialgHom.comp_apply] using h
 
 /-- The inclusion of the normal factor takes the component at the identity of `Γ`. -/
 theorem coordinateInl_apply (f : (action ρ).coordinateHopfAlgebra) :
