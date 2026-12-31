@@ -42,13 +42,16 @@ constant diagonal system with entries `-1` and `0`, both `1` and the matrix with
 
 ## Main results
 
-* `TauCeti.IsSectorialSolution.mono`: restriction to smaller sectors and parameter sets.
+* `TauCeti.IsSectorialSolution.mono`, `TauCeti.IsSectorialSolution.mono_arc`: restriction to
+  smaller sectors and parameter sets.
 * `TauCeti.IsSectorialSolution.congr`: only the values on the sector over the parameter set matter.
 * `TauCeti.isSectorialSolution_one`: for a diagonal polynomial system, the identity is a family of
   sectorial solutions on every sector.
 * `TauCeti.IsSectorialSolution.hasDerivAt_mul_formalExponential`: `F z^L exp Q` solves the system.
 * `TauCeti.IsSectorialSolution.tendsto`, `TauCeti.IsSectorialSolution.eventually_isUnit`: the limit
   at `z = 0` on closed proper subsectors, and invertibility near `z = 0`.
+* `TauCeti.IsSectorialSolution.eventually_forall_isUnit`: invertibility near `z = 0`, uniformly in
+  the parameter.
 * `TauCeti.IsSectorialSolution.exists_mul_formalExponential_eq`: two families of sectorial
   solutions differ by a constant matrix with ones on the diagonal and a prescribed zero pattern.
 * `TauCeti.sectorialSolution_unique`: uniqueness on sectors of opening larger than `π / r`.
@@ -101,6 +104,17 @@ theorem IsSectorialSolution.mono (h : IsSectorialSolution r U A Λ T a b R F) {a
     (prod_mono (logSector_subset_logSector ha hb hR₁ hR) hV)
   hasDerivAt u hu ζ hζ := h.hasDerivAt u (hV hu) ζ (logSector_subset_logSector ha hb hR₁ hR hζ)
   hasSectorialExpansion i j := (h.hasSectorialExpansion i j).mono ha hb hV
+
+/-- A family of sectorial solutions restricts to sectors of the same radius over smaller arcs and to
+smaller parameter sets. The radius is arbitrary. -/
+theorem IsSectorialSolution.mono_arc (h : IsSectorialSolution r U A Λ T a b R F) {a₁ b₁ : ℝ}
+    (hV : V ⊆ U) (ha : a ≤ a₁) (hb : b₁ ≤ b) : IsSectorialSolution r V A Λ T a₁ b₁ R F := by
+  have hsub : logSector a₁ b₁ R ⊆ logSector a b R := fun ζ hζ ↦
+    have h' := mem_logSector.1 hζ
+    mem_logSector.2 ⟨h'.1, ha.trans_lt h'.2.1, h'.2.2.trans_le hb⟩
+  exact ⟨fun i j ↦ (h.differentiableOn i j).mono (prod_mono hsub hV),
+    fun u hu ζ hζ ↦ h.hasDerivAt u (hV hu) ζ (hsub hζ),
+    fun i j ↦ (h.hasSectorialExpansion i j).mono ha hb hV⟩
 
 /-- Only the values of a family of sectorial solutions on the sector and over the parameter set
 matter: a family that agrees with it there is again a family of sectorial solutions. -/
@@ -155,13 +169,34 @@ section Complete
 
 variable [CompleteSpace B]
 
+/-- If the formal gauges have constant term `1`, a family of sectorial solutions is invertible near
+the vertex of every closed proper subsector, uniformly in the parameter: at every point near the
+vertex, the matrices of the family are invertible for all parameters at once. -/
+theorem IsSectorialSolution.eventually_forall_isUnit (h : IsSectorialSolution r U A Λ T a b R F)
+    (hV : V ⊆ U) (hT : ∀ u ∈ V, (T u).map constantCoeff = 1) {a' b' : ℝ} (ha : a < a')
+    (hb : b' < b) : ∀ᶠ ζ in logSubsectorFilter a' b', ∀ u ∈ V, IsUnit (F ζ u) := by
+  have hlim : Tendsto (fun p : ℂ × P ↦ F p.1 p.2) (logSubsectorFilter a' b' ×ˢ 𝓟 V) (𝓝 1) := by
+    refine tendsto_pi_nhds.2 fun i ↦ tendsto_pi_nhds.2 fun j ↦ ?_
+    have hO := hasSectorialExpansion_iff.1 ((h.hasSectorialExpansion i j).mono le_rfl le_rfl hV)
+      a' b' ha hb 1
+    simp only [Finset.sum_range_one, Nat.cast_zero, zero_mul, Complex.exp_zero, one_smul,
+      Nat.cast_one, one_mul] at hO
+    have h₀ := (hO.trans_tendsto
+      ((tendsto_cexp_logSubsectorFilter a' b').comp tendsto_fst)).add_const ((1 : Matrix ι ι B) i j)
+    rw [zero_add] at h₀
+    refine h₀.congr' ?_
+    filter_upwards [tendsto_snd (mem_principal_self V)] with p hp
+    simp [← hT p.2 hp]
+  exact eventually_prod_principal_iff.1 (hlim.eventually
+    (IsOpenUnits.isOpenEmbedding_unitsVal.isOpen_range.mem_nhds isUnit_one))
+
 /-- A sectorial solution whose formal gauge has constant term `1` is invertible near the vertex of
 every closed proper subsector. -/
 theorem IsSectorialSolution.eventually_isUnit (h : IsSectorialSolution r U A Λ T a b R F) {u : P}
     (hu : u ∈ U) (hT : (T u).map constantCoeff = 1) {a' b' : ℝ} (ha : a < a') (hb : b' < b) :
     ∀ᶠ ζ in logSubsectorFilter a' b', IsUnit (F ζ u) :=
-  (hT ▸ h.tendsto hu ha hb).eventually
-    (IsOpenUnits.isOpenEmbedding_unitsVal.isOpen_range.mem_nhds isUnit_one)
+  (h.eventually_forall_isUnit (singleton_subset_iff.2 hu) (by simpa using hT) ha hb).mono
+    fun _ hζ ↦ hζ u rfl
 
 /-- If two sectorial solutions have the same formal gauge, with constant term `1`, the entries of
 `F₁⁻¹ F₂ - 1` are flat on closed proper subsectors. -/

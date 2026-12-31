@@ -85,6 +85,10 @@ derivative of `A` is injective, then `A' = M A + b` for a constant integer matri
 The product of two differentiable rectangular matrix families is differentiable
 (`DifferentiableAt.matrix_mul`).
 
+If the entries of a square matrix family over a commutative normed algebra are differentiable on a
+set, so are its determinant (`TauCeti.differentiableOn_matrix_det`) and the entries of its adjugate
+(`TauCeti.differentiableOn_matrix_adjugate_apply`).
+
 Evaluating a differentiable family of continuous bilinear forms on two fixed indexed families
 of vectors gives a differentiable matrix field (`DifferentiableAt.toMatrix₂Aux_toBilinForm`).
 -/
@@ -593,6 +597,32 @@ theorem TauCeti.differentiableOn_matrix_mul_apply {𝕜 : Type*} [NontriviallyNo
     DifferentiableOn 𝕜 (fun z ↦ (M z * N z) i k) s := by
   simp_rw [Matrix.mul_apply]
   exact DifferentiableOn.fun_sum fun j _ ↦ (hM i j).mul (hN j k)
+
+/-- The determinant of a square matrix family with differentiable entries is differentiable on the
+common domain. -/
+theorem TauCeti.differentiableOn_matrix_det {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {E R : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedCommRing R] [NormedAlgebra 𝕜 R]
+    {s : Set E} {ι : Type*} [Fintype ι] [DecidableEq ι] {M : E → Matrix ι ι R}
+    (hM : ∀ i j, DifferentiableOn 𝕜 (fun z ↦ M z i j) s) :
+    DifferentiableOn 𝕜 (fun z ↦ (M z).det) s := by
+  simp_rw [Matrix.det_apply']
+  exact DifferentiableOn.fun_sum fun σ _ ↦ DifferentiableOn.const_mul (fun x hx ↦
+    (HasFDerivWithinAt.finsetProd (u := Finset.univ) (g := fun i z ↦ M z (σ i) i) fun i _ ↦
+      (hM (σ i) i x hx).hasFDerivWithinAt).differentiableWithinAt) _
+
+/-- Each entry of the adjugate of a square matrix family with differentiable entries is
+differentiable on the common domain. -/
+theorem TauCeti.differentiableOn_matrix_adjugate_apply {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {E R : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedCommRing R] [NormedAlgebra 𝕜 R]
+    {s : Set E} {ι : Type*} [Fintype ι] [DecidableEq ι] {M : E → Matrix ι ι R}
+    (hM : ∀ i j, DifferentiableOn 𝕜 (fun z ↦ M z i j) s) (i j : ι) :
+    DifferentiableOn 𝕜 (fun z ↦ (M z).adjugate i j) s := by
+  simp_rw [Matrix.adjugate_apply]
+  refine differentiableOn_matrix_det fun k l ↦ ?_
+  simp only [Matrix.updateRow_apply]
+  split_ifs
+  · exact differentiableOn_const _
+  · exact hM k l
 
 /-- Precomposing matrix entries with nonzero scaling preserves differentiability off zero. -/
 theorem TauCeti.differentiableOn_matrix_apply_const_mul {𝕜 : Type*} [NontriviallyNormedField 𝕜]

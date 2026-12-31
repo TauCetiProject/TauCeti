@@ -17,7 +17,8 @@ In the coordinate `x = exp ζ`, a Gevrey remainder estimate gives a Poincaré ex
 `Asymptotics.HasAsymptoticExpansion` and `TauCeti.logSubsectorFilter`. Points near the vertex of
 a closed proper subsector lie in the open sector (`TauCeti.eventually_mem_logSector`), so a
 sectorial expansion depends only on the values on the sector
-(`TauCeti.HasSectorialExpansion.congr`).
+(`TauCeti.HasSectorialExpansion.congr`). Two sectors of the same radius intersect in a sector
+(`TauCeti.logSector_inter_logSector`).
 
 On a sector of positive radius and positive opening, even a single interior ray
 determines all the coefficients. For two expansions of the same order `s > 0` on this
@@ -35,6 +36,13 @@ public section
 
 open Asymptotics Complex Filter
 open scoped Nat Topology
+
+/-- Two sectors of the same radius intersect in the sector over the common part of their arcs. -/
+theorem TauCeti.logSector_inter_logSector (α₁ β₁ α₂ β₂ ρ : ℝ) :
+    logSector α₁ β₁ ρ ∩ logSector α₂ β₂ ρ = logSector (max α₁ α₂) (min β₁ β₂) ρ := by
+  ext ζ
+  simp only [Set.mem_inter_iff, mem_logSector, Set.mem_Ioo, max_lt_iff, lt_min_iff]
+  tauto
 
 /-- Points near the vertex of a closed proper subsector lie in the open sector, of any radius. -/
 theorem TauCeti.eventually_mem_logSector {α β α' β' : ℝ} (hα : α < α') (hβ : β' < β) (ρ : ℝ) :
