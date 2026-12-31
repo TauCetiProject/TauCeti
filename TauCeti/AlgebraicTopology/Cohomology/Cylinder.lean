@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Cohomology.Relative
 public import TauCeti.AlgebraicTopology.Singular.Cylinder
 import TauCeti.AlgebraicTopology.Cohomology.Additivity.Basic
 import TauCeti.AlgebraicTopology.Cohomology.HomotopyInvariance
+import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
 
 /-!
 # The relative cohomology of a cylinder modulo its ends
@@ -26,10 +27,10 @@ difference `ι₁^* - ι₀^*` of the restrictions to the two ends
 `δ z = 0` exactly when `z` restricts to the same class on both ends
 (`TauCeti.singularCohomologyδ_cylinderBoundaryPair_eq_zero_iff`).
 
-For the proof, consider the exact sequence of the pair. Restriction from `X × I` to an end is
-injective, so restriction from `X × I` to `X × ∂I` is injective as well and `δ` is a cokernel of it.
-By additivity `Hⁿ(X × ∂I)` is the product of two copies of `Hⁿ(X)`, and the image of `Hⁿ(X × I)`
-is the diagonal, of which `ι₁^* - ι₀^*` is a cokernel.
+For the proof, consider the exact sequence of the pair. By additivity `Hⁿ(X × ∂I)` is the product of
+two copies of `Hⁿ(X)`, and by homotopy invariance the projection identifies `Hⁿ(X)` with
+`Hⁿ(X × I)`, so restriction from `X × I` to `X × ∂I` is the diagonal: a split monomorphism with
+cokernel `ι₁^* - ι₀^*`. Hence `δ` is a cokernel of it as well.
 
 ## Main declarations
 
@@ -59,48 +60,26 @@ namespace TauCeti
 
 variable (X : TopCat.{w})
 
-private lemma cylinderBoundaryι₀_map_apply (x : X) :
-    (cylinderBoundaryι₀ X ≫ (cylinderBoundaryPair X).map) x = (x, 0) :=
-  cylinderBoundaryι₀_apply X x
-
-private lemma cylinderBoundaryι₁_map_apply (x : X) :
-    (cylinderBoundaryι₁ X ≫ (cylinderBoundaryPair X).map) x = (x, 1) :=
-  cylinderBoundaryι₁_apply X x
-
-/-- The two inclusions of `X` into the cylinder as its ends are homotopic. -/
-private def cylinderEndHomotopy :
-    TopCat.Homotopy (cylinderBoundaryι₀ X ≫ (cylinderBoundaryPair X).map)
-      (cylinderBoundaryι₁ X ≫ (cylinderBoundaryPair X).map) where
-  toFun p := (p.2, p.1)
-  continuous_toFun := by fun_prop
-  map_zero_left x := (cylinderBoundaryι₀_map_apply X x).symm
-  map_one_left x := (cylinderBoundaryι₁_map_apply X x).symm
-
-/-- The collapse of the cylinder onto its bottom end is homotopic to the identity. -/
-private def cylinderCollapseHomotopy :
-    TopCat.Homotopy
-      (cylinderProj X ≫ cylinderBoundaryι₀ X ≫ (cylinderBoundaryPair X).map)
-      (𝟙 (cylinderBoundaryPair X).fst) where
-  toFun p := (p.2.1, p.1 * p.2.2)
-  continuous_toFun := by fun_prop
-  map_zero_left p :=
-    (congrArg (p.1, ·) (zero_mul p.2)).trans ((cylinderBoundaryι₀_map_apply X _).trans
-      (congrArg (·, 0) (cylinderProj_apply X p))).symm
-  map_one_left p := Prod.ext rfl (one_mul p.2)
-
 /-- The inclusions of the two ends, as a map from the disjoint union of two copies of `X`. -/
 private def cylinderEnds : TopCat.of (Σ _ : ULift.{w} Bool, X) ⟶ (cylinderBoundaryPair X).snd :=
   TopCat.ofHom ⟨fun p ↦ ⟨(p.2, bif p.1.down then 1 else 0),
       (mem_cylinderBoundary X).2 (by rcases p with ⟨⟨_ | _⟩, _⟩ <;> simp)⟩,
     continuous_sigma fun _ ↦ by fun_prop⟩
 
+private lemma cylinderEnds_apply (b : ULift.{w} Bool) (x : X) :
+    (cylinderEnds X ⟨b, x⟩).val = (x, bif b.down then 1 else 0) := rfl
+
 private lemma sigmaι_cylinderEnds (b : ULift.{w} Bool) :
     TopCat.sigmaι (fun _ : ULift.{w} Bool ↦ X) b ≫ cylinderEnds X =
       bif b.down then cylinderBoundaryι₁ X else cylinderBoundaryι₀ X := by
   ext x
+  refine Subtype.ext ?_
+  rw [TopCat.comp_app]
+  -- By definition, the inclusion of the summand `b` sends `x` to `⟨b, x⟩`.
+  refine (cylinderEnds_apply X b x).trans ?_
   rcases b with ⟨_ | _⟩
-  exacts [Subtype.ext (cylinderBoundaryι₀_apply X x).symm,
-    Subtype.ext (cylinderBoundaryι₁_apply X x).symm]
+  · simp only [Bool.cond_false, cylinderBoundaryι₀_apply]
+  · simp only [Bool.cond_true, cylinderBoundaryι₁_apply]
 
 private instance : IsIso (cylinderEnds X) := by
   refine TopCat.isIso_of_bijective_of_isOpenMap _ ⟨?_, ?_⟩ (isOpenMap_sigma.2 fun b U hU ↦ ?_)
@@ -161,18 +140,77 @@ private lemma extendByZero_comp_ι₁ (n : ℕ) :
     extendByZero X R k M n ≫ TopCat.singularCohomologyMap (cylinderBoundaryι₁ X) n = 𝟙 _ :=
   extendByZero_comp X R k M n ⟨true⟩
 
-/-- The cylinder retracts by deformation onto its bottom end, so restriction to the two ends is
-injective on cohomology. -/
+/-- Pulling a class back along the projection and restricting it to the bottom end gives it back. -/
+@[reassoc]
+private lemma cylinderProj_comp_restriction_comp_ι₀ (n : ℕ) :
+    TopCat.singularCohomologyMap (R := R) (k := k) (M := M) (cylinderProj X) n ≫
+      TopCat.singularCohomologyMap (cylinderBoundaryPair X).map n ≫
+        TopCat.singularCohomologyMap (cylinderBoundaryι₀ X) n = 𝟙 _ := by
+  rw [← TopCat.singularCohomologyMap_comp, ← TopCat.singularCohomologyMap_comp, Category.assoc,
+    cylinderBoundaryι₀_comp_map_comp_cylinderProj, TopCat.singularCohomologyMap_id]
+
+/-- Pulling a class back along the projection and restricting it to the top end gives it back. -/
+@[reassoc]
+private lemma cylinderProj_comp_restriction_comp_ι₁ (n : ℕ) :
+    TopCat.singularCohomologyMap (R := R) (k := k) (M := M) (cylinderProj X) n ≫
+      TopCat.singularCohomologyMap (cylinderBoundaryPair X).map n ≫
+        TopCat.singularCohomologyMap (cylinderBoundaryι₁ X) n = 𝟙 _ := by
+  rw [← TopCat.singularCohomologyMap_comp, ← TopCat.singularCohomologyMap_comp, Category.assoc,
+    cylinderBoundaryι₁_comp_map_comp_cylinderProj, TopCat.singularCohomologyMap_id]
+
+/-- The projection of the cylinder is a homotopy equivalence, so it induces isomorphisms on
+cohomology. -/
+private instance isIso_singularCohomologyMap_cylinderProj (n : ℕ) :
+    IsIso (TopCat.singularCohomologyMap (R := R) (k := k) (M := M) (cylinderProj X) n) := by
+  have h : cylinderProj X =
+      TopCat.ofHom (ContinuousMap.HomotopyEquiv.prodIcc (X := X) (0 : I)).symm.toFun := by
+    ext p
+    exact (cylinderProj_apply X p).trans
+      (ContinuousMap.HomotopyEquiv.prodIcc_symm_apply (0 : I) p).symm
+  rw [h]
+  exact (ContinuousMap.HomotopyEquiv.prodIcc (X := X) (0 : I)).symm.isIso_singularCohomologyMap
+    R k M n
+
+/-- The difference `ι₁^* - ι₀^*` of the restrictions to the two ends. -/
+private abbrev cylinderEndDifference (n : ℕ) :
+    (cylinderBoundaryPair X).snd.singularCohomology R k M n ⟶ X.singularCohomology R k M n :=
+  TopCat.singularCohomologyMap (cylinderBoundaryι₁ X) n -
+    TopCat.singularCohomologyMap (cylinderBoundaryι₀ X) n
+
+private lemma singularCohomologyMap_comp_cylinderEndDifference (n : ℕ) :
+    TopCat.singularCohomologyMap (cylinderBoundaryPair X).map n ≫ cylinderEndDifference X R k M n =
+      0 := by
+  rw [← cancel_epi (TopCat.singularCohomologyMap (cylinderProj X) n), Preadditive.comp_sub,
+    Preadditive.comp_sub, cylinderProj_comp_restriction_comp_ι₀,
+    cylinderProj_comp_restriction_comp_ι₁, sub_self, comp_zero]
+
+/-- **The restriction of cohomology from a cylinder to its ends is a split monomorphism with
+cokernel `ι₁^* - ι₀^*`.** A retraction is `ι₀^*`, read on the cylinder, and a section of
+`ι₁^* - ι₀^*` is the extension by zero from the top end. -/
+private def cylinderRestrictionSplitting (n : ℕ) :
+    (ShortComplex.mk (TopCat.singularCohomologyMap (cylinderBoundaryPair X).map n)
+      (cylinderEndDifference X R k M n)
+      (singularCohomologyMap_comp_cylinderEndDifference X R k M n)).Splitting where
+  r := TopCat.singularCohomologyMap (cylinderBoundaryι₀ X) n ≫
+    TopCat.singularCohomologyMap (cylinderProj X) n
+  s := extendByZero X R k M n
+  f_r := by
+    rw [← cancel_epi (TopCat.singularCohomologyMap (cylinderProj X) n),
+      cylinderProj_comp_restriction_comp_ι₀_assoc, Category.comp_id]
+  s_g := by
+    rw [Preadditive.comp_sub, extendByZero_comp_ι₀, extendByZero_comp_ι₁, sub_zero]
+  id := by
+    refine hom_ext_singularCohomology_cylinderBoundary X R k M ?_ ?_
+    · simp only [Preadditive.add_comp, Category.assoc, cylinderProj_comp_restriction_comp_ι₀,
+        extendByZero_comp_ι₀, comp_zero, add_zero, Category.comp_id, Category.id_comp]
+    · simp only [Preadditive.add_comp, Category.assoc, cylinderProj_comp_restriction_comp_ι₁,
+        extendByZero_comp_ι₁, Category.comp_id, Category.id_comp, add_sub_cancel]
+
+/-- Restriction from the cylinder to its two ends is injective on cohomology. -/
 private instance mono_singularCohomologyMap_cylinderBoundaryPair_map (n : ℕ) :
     Mono (TopCat.singularCohomologyMap (R := R) (k := k) (M := M)
-      (cylinderBoundaryPair X).map n) := by
-  have h : TopCat.singularCohomologyMap (R := R) (k := k) (M := M) (cylinderBoundaryPair X).map n ≫
-      TopCat.singularCohomologyMap (cylinderBoundaryι₀ X) n ≫
-        TopCat.singularCohomologyMap (cylinderProj X) n = 𝟙 _ := by
-    rw [← TopCat.singularCohomologyMap_comp, ← TopCat.singularCohomologyMap_comp, Category.assoc,
-      (cylinderCollapseHomotopy X).congr_singularCohomologyMap R k M n,
-      TopCat.singularCohomologyMap_id]
-  exact (SplitMono.mk _ h).mono
+      (cylinderBoundaryPair X).map n) :=
+  (cylinderRestrictionSplitting X R k M n).mono_f
 
 /-- **The cohomology of a cylinder modulo its ends vanishes in degree zero**:
 `H⁰(X × I, X × ∂I) = 0`. -/
@@ -191,57 +229,14 @@ instance epi_singularCohomologyδ_cylinderBoundaryPair (n : ℕ) :
   exact ((cylinderBoundaryPair X).singularCohomologyπ_comp_singularCohomologyMap R k M _).trans
     zero_comp.symm
 
-/-- The difference `ι₁^* - ι₀^*` of the restrictions to the two ends. -/
-private abbrev cylinderEndDifference (n : ℕ) :
-    (cylinderBoundaryPair X).snd.singularCohomology R k M n ⟶ X.singularCohomology R k M n :=
-  TopCat.singularCohomologyMap (cylinderBoundaryι₁ X) n -
-    TopCat.singularCohomologyMap (cylinderBoundaryι₀ X) n
-
-private lemma singularCohomologyMap_comp_cylinderEndDifference (n : ℕ) :
-    TopCat.singularCohomologyMap (cylinderBoundaryPair X).map n ≫ cylinderEndDifference X R k M n =
-      0 := by
-  rw [Preadditive.comp_sub, ← TopCat.singularCohomologyMap_comp,
-    ← TopCat.singularCohomologyMap_comp,
-    (cylinderEndHomotopy X).congr_singularCohomologyMap R k M n, sub_self]
-
-/-- A class `z` on the ends is the restriction of `ι₀^* z`, read on the cylinder, plus the extension
-by zero of `ι₁^* z - ι₀^* z`. -/
-private lemma restriction_add_extendByZero_eq_id (n : ℕ) :
-    TopCat.singularCohomologyMap (R := R) (k := k) (M := M) (cylinderBoundaryι₀ X) n ≫
-        TopCat.singularCohomologyMap (cylinderProj X) n ≫
-          TopCat.singularCohomologyMap (cylinderBoundaryPair X).map n +
-        cylinderEndDifference X R k M n ≫ extendByZero X R k M n = 𝟙 _ := by
-  refine hom_ext_singularCohomology_cylinderBoundary X R k M ?_ ?_
-  · rw [Preadditive.add_comp, Category.assoc, Category.assoc, Category.assoc,
-      extendByZero_comp_ι₀, comp_zero, add_zero, ← TopCat.singularCohomologyMap_comp,
-      ← TopCat.singularCohomologyMap_comp, Category.assoc,
-      cylinderBoundaryι₀_comp_map_comp_cylinderProj, TopCat.singularCohomologyMap_id,
-      Category.comp_id, Category.id_comp]
-  · rw [Preadditive.add_comp, Category.assoc, Category.assoc, Category.assoc,
-      extendByZero_comp_ι₁, Category.comp_id, ← TopCat.singularCohomologyMap_comp,
-      ← TopCat.singularCohomologyMap_comp, Category.assoc,
-      cylinderBoundaryι₁_comp_map_comp_cylinderProj, TopCat.singularCohomologyMap_id,
-      Category.comp_id, Category.id_comp, add_sub_cancel]
-
-/-- `ι₁^* - ι₀^*` is a cokernel of restriction from the cylinder to its ends. -/
-private def isColimitCylinderEndDifference (n : ℕ) :
-    IsColimit (CokernelCofork.ofπ (cylinderEndDifference X R k M n)
-      (singularCohomologyMap_comp_cylinderEndDifference X R k M n)) := by
-  refine CokernelCofork.IsColimit.ofπ _ _ (fun f _ ↦ extendByZero X R k M n ≫ f) (fun f hf ↦ ?_)
-    fun f _ m hm ↦ ?_
-  · have h := congrArg (· ≫ f) (restriction_add_extendByZero_eq_id X R k M n)
-    simpa only [Preadditive.add_comp, Category.assoc, hf, comp_zero, zero_add,
-      Category.id_comp] using h
-  · rw [← hm, Preadditive.comp_sub_assoc, extendByZero_comp_ι₀, extendByZero_comp_ι₁, sub_zero,
-      Category.id_comp]
-
 /-- **The cohomology of a cylinder modulo its ends**: `Hⁿ⁺¹(X × I, X × ∂I) ≅ Hⁿ(X)`. Both sides are
 the cokernel of restriction `Hⁿ(X × I) ⟶ Hⁿ(X × ∂I)`, through the connecting morphism of the pair
 and through the difference of the restrictions to the two ends. -/
 def singularCohomologyCylinderBoundaryPairIso (n : ℕ) :
     (cylinderBoundaryPair X).singularCohomology R k M (n + 1) ≅ X.singularCohomology R k M n :=
   (((cylinderBoundaryPair X).singularCohomology_exact_subspace R k M n
-    (n + 1)).gIsCokernel).coconePointUniqueUpToIso (isColimitCylinderEndDifference X R k M n)
+    (n + 1)).gIsCokernel).coconePointUniqueUpToIso
+      (cylinderRestrictionSplitting X R k M n).gIsCokernel
 
 /-- **The connecting morphism of the cylinder pair.** Followed by `Hⁿ⁺¹(X × I, X × ∂I) ≅ Hⁿ(X)`, the
 connecting morphism from `Hⁿ(X × ∂I)` is the difference of the restrictions to the top and bottom
@@ -254,7 +249,7 @@ theorem singularCohomologyδ_comp_singularCohomologyCylinderBoundaryPairIso_hom 
         TopCat.singularCohomologyMap (cylinderBoundaryι₀ X) n :=
   ((cylinderBoundaryPair X).singularCohomology_exact_subspace R k M n
     (n + 1)).gIsCokernel.comp_coconePointUniqueUpToIso_hom
-      (isColimitCylinderEndDifference X R k M n) WalkingParallelPair.one
+      (cylinderRestrictionSplitting X R k M n).gIsCokernel WalkingParallelPair.one
 
 variable {X R k M} in
 /-- A class on the two ends of a cylinder has zero image under the connecting morphism, that is, it
@@ -264,11 +259,12 @@ theorem singularCohomologyδ_cylinderBoundaryPair_eq_zero_iff {n : ℕ}
     (cylinderBoundaryPair X).singularCohomologyδ R k M n (n + 1) rfl z = 0 ↔
       TopCat.singularCohomologyMap (cylinderBoundaryι₀ X) n z =
         TopCat.singularCohomologyMap (cylinderBoundaryι₁ X) n z := by
-  have h := ConcreteCategory.congr_hom
-    (singularCohomologyδ_comp_singularCohomologyCylinderBoundaryPairIso_hom X R k M n) z
+  have h := LinearMap.congr_fun (congrArg ModuleCat.Hom.hom
+    (singularCohomologyδ_comp_singularCohomologyCylinderBoundaryPairIso_hom X R k M n)) z
+  rw [ModuleCat.hom_comp, ModuleCat.hom_sub, LinearMap.comp_apply, LinearMap.sub_apply] at h
   rw [← map_eq_zero_iff _ ((ModuleCat.mono_iff_injective
-    (singularCohomologyCylinderBoundaryPairIso X R k M n).hom).1 inferInstance)]
-  exact (congrArg (· = 0) h).to_iff.trans (sub_eq_zero.trans eq_comm)
+    (singularCohomologyCylinderBoundaryPairIso X R k M n).hom).1 inferInstance), h, sub_eq_zero,
+    eq_comm]
 
 /-- **Naturality of `Hⁿ⁺¹(X × I, X × ∂I) ≅ Hⁿ(X)`** in maps `g : X ⟶ Y`. -/
 @[reassoc]
