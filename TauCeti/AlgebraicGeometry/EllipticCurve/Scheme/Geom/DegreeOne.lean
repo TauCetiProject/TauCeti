@@ -47,9 +47,11 @@ and its formation commutes with arbitrary base change. This file proves, over an
   (`TauCeti.AlgebraicGeometry.EllipticCurveGeom.degreeOneSection_pullback_comp`) and only depends on
   the isomorphism class of `M`
   (`TauCeti.AlgebraicGeometry.EllipticCurveGeom.degreeOneSection_congr`);
-* it descends along effective epimorphisms such as fppf covers: if the pullbacks of a line bundle
-  of fibre degree one on the base change of `E` to `T` along the two projections
-  `T ×_S T ⟶ T` are isomorphic, its section is the base change of a unique section of `E`
+* it descends along effective epimorphisms `p : T ⟶ S` such as fppf covers. Let `g : E' ⟶ E` be a
+  morphism over `p` from an elliptic curve `E'` over `T`, and let `k₁, k₂ : E'' ⟶ E'` exhibit an
+  elliptic curve `E''` over `T ×_S T` as the base change of `E'` along the two projections, with
+  `k₁ ≫ g = k₂ ≫ g`. If the pullbacks along `k₁` and `k₂` of a line bundle of fibre degree one on
+  `E'` are isomorphic, its section followed by `g` is `p` followed by a unique section of `E`
   (`TauCeti.AlgebraicGeometry.EllipticCurveGeom.existsUnique_comp_eq_degreeOneSection_comp`).
 
 This is the degree-one case of the positive-degree theorem of Katz–Mazur 2.1–2.2, the form used
@@ -198,6 +200,34 @@ private theorem IsZeroLocusOver.comp_structureMap {Q : T ⟶ E.carrier}
   obtain ⟨E', g, H, σ, hσ, rfl⟩ := h
   rw [Category.assoc, H.w, InvertibleSheaf.zeroLocusSection_comp_assoc]
 
+-- On a base change `E'` of `E`, a section `σ` of a line bundle isomorphic to the pullback of `M` by
+-- `α`, nonzero on every fibre, cuts out the same section as its image under `α`.
+private theorem exists_zeroLocusSection_hom_app {E' : EllipticCurveGeom T}
+    {g : E'.carrier ⟶ E.carrier} (H : IsPullback g E'.structureMap E.structureMap t)
+    {L : InvertibleSheaf E'.carrier} (α : L.obj ≅ ((InvertibleSheaf.pullback g).obj M).obj)
+    {σ : Γ(L.obj, ⊤)} (hσ : ∀ y : T, (E'.structureMap.fiberι y).pullbackSections _ ⊤ σ ≠ 0)
+    (hL : ∀ y : T, letI := E'.structureMap.fiberOverSpecResidueField y
+      ((InvertibleSheaf.pullback (E'.structureMap.fiberι y)).obj L).eulerDegree
+        (T.residueField y) = 1) :
+    ∃ hτ : ∀ y : T, (E'.structureMap.fiberι y).pullbackSections _ ⊤ (α.hom.app ⊤ σ) ≠ 0,
+      ((InvertibleSheaf.pullback g).obj M).zeroLocusSection E'.structureMap hτ
+        (eulerDegree_fiber_pullback_eq_one hM H) = L.zeroLocusSection E'.structureMap hσ hL :=
+  have hτ (y : T) := ((E'.structureMap.fiberι y).pullbackSections_hom_app_eq_zero_iff _ ⊤ α σ).not.2
+    (hσ y)
+  ⟨hτ, L.zeroLocusSection_hom_app _ hσ hL α hτ _⟩
+
+-- A morphism cut out by such a section `σ`, followed by `g`, is cut out by a basis over `t`.
+private theorem isZeroLocusOver_of_iso {E' : EllipticCurveGeom T}
+    {g : E'.carrier ⟶ E.carrier} (H : IsPullback g E'.structureMap E.structureMap t)
+    {L : InvertibleSheaf E'.carrier} (α : L.obj ≅ ((InvertibleSheaf.pullback g).obj M).obj)
+    {σ : Γ(L.obj, ⊤)} (hσ : ∀ y : T, (E'.structureMap.fiberι y).pullbackSections _ ⊤ σ ≠ 0)
+    (hL : ∀ y : T, letI := E'.structureMap.fiberOverSpecResidueField y
+      ((InvertibleSheaf.pullback (E'.structureMap.fiberι y)).obj L).eulerDegree
+        (T.residueField y) = 1) :
+    IsZeroLocusOver hM t (L.zeroLocusSection E'.structureMap hσ hL ≫ g) :=
+  have ⟨hτ, h⟩ := exists_zeroLocusSection_hom_app (hM := hM) H α hσ hL
+  ⟨E', g, H, _, hτ, by rw [h]⟩
+
 -- Two morphisms cut out by bases over the same `t` are equal: on a common base change both are
 -- cut out by bases of the same invertible direct image.
 private theorem IsZeroLocusOver.eq {Q₁ Q₂ : T ⟶ E.carrier} (h₁ : IsZeroLocusOver hM t Q₁)
@@ -209,25 +239,24 @@ private theorem IsZeroLocusOver.eq {Q₁ Q₂ : T ⟶ E.carrier} (h₁ : IsZeroL
   have He : IsPullback e E₁.structureMap E₂.structureMap (𝟙 T) :=
     isPullback_baseChangeLift H₂ H₁ (Category.id_comp t)
   have he : e ≫ g₂ = g₁ := baseChangeLift_fst H₂ H₁.toCommSq (Category.id_comp t)
-  let L₁ := (InvertibleSheaf.pullback g₁).obj M
   let L₂ := (InvertibleSheaf.pullback g₂).obj M
   have key := L₂.zeroLocusSection_pullback_comp E₂.structureMap hσ₂
     (eulerDegree_fiber_pullback_eq_one hM H₂) He
   rw [Category.id_comp] at key
   rw [← key, Category.assoc, he]
   congr 1
-  -- identify the pullback of `L₂` along `e` with `L₁`
-  let α : ((InvertibleSheaf.pullback e).obj L₂).obj ≅ L₁.obj :=
-    (Scheme.Modules.pullbackComp e g₂).app M.obj ≪≫ (Scheme.Modules.pullbackCongr he).app M.obj
-  let τ : Γ(L₁.obj, ⊤) := α.hom.app ⊤ (e.pullbackSections L₂.obj ⊤ σ₂)
-  have hτ (y : T) : (E₁.structureMap.fiberι y).pullbackSections L₁.obj ⊤ τ ≠ 0 :=
-    (((InvertibleSheaf.pullback e).obj L₂).pullbackSections_fiberι_hom_app_ne_zero_iff _ α _ y).2
-      ((L₂.pullbackSections_fiberι_ne_zero_iff_of_isPullback E₂.structureMap He σ₂ y).2 (hσ₂ _))
+  -- identify the pullback of `L₂` along `e` with the pullback of `M` along `g₁`
+  obtain ⟨hτ, h⟩ := exists_zeroLocusSection_hom_app (hM := hM) H₁
+    ((Scheme.Modules.pullbackComp e g₂).app M.obj ≪≫ (Scheme.Modules.pullbackCongr he).app M.obj)
+    (σ := e.pullbackSections L₂.obj ⊤ σ₂)
+    (fun y ↦ (L₂.pullbackSections_fiberι_ne_zero_iff_of_isPullback E₂.structureMap He σ₂ y).2
+      (hσ₂ _))
+    (fun y ↦ (He.eulerDegree_fiber_pullback L₂ y).trans (eulerDegree_fiber_pullback_eq_one hM H₂ _))
   have hL₁ := eulerDegree_fiber_pullback_eq_one hM H₁
-  rw [← ((InvertibleSheaf.pullback e).obj L₂).zeroLocusSection_hom_app E₁.structureMap _ _ α hτ hL₁]
+  rw [← h]
   exact E₁.zeroLocusSection_eq_of_nonvanishingLocus_pushforward_eq_top hL₁
     ((E₁.nonvanishingLocus_pushforward_eq_top_iff hL₁ σ₁).2 hσ₁)
-    ((E₁.nonvanishingLocus_pushforward_eq_top_iff hL₁ τ).2 hτ)
+    ((E₁.nonvanishingLocus_pushforward_eq_top_iff hL₁ _).2 hτ)
 
 -- A morphism cut out by a basis over `t` restricts to one cut out by a basis over `k ≫ t`.
 private theorem IsZeroLocusOver.comp {Q : T ⟶ E.carrier} (h : IsZeroLocusOver hM t Q)
@@ -239,16 +268,8 @@ private theorem IsZeroLocusOver.comp {Q : T ⟶ E.carrier} (h : IsZeroLocusOver 
   let L := (InvertibleSheaf.pullback g).obj M
   have key := L.zeroLocusSection_pullback_comp E'.structureMap hσ
     (eulerDegree_fiber_pullback_eq_one hM H) H'
-  let α : ((InvertibleSheaf.pullback g').obj L).obj ≅
-      ((InvertibleSheaf.pullback (g' ≫ g)).obj M).obj :=
-    (Scheme.Modules.pullbackComp g' g).app M.obj
-  have hτ (y : T') : ((E'.baseChange k).structureMap.fiberι y).pullbackSections _ ⊤
-      (α.hom.app ⊤ (g'.pullbackSections L.obj ⊤ σ)) ≠ 0 :=
-    (((InvertibleSheaf.pullback g').obj L).pullbackSections_fiberι_hom_app_ne_zero_iff _ α _ y).2
-      ((L.pullbackSections_fiberι_ne_zero_iff_of_isPullback E'.structureMap H' σ y).2 (hσ _))
-  refine ⟨E'.baseChange k, g' ≫ g, H'.paste_horiz H, _, hτ, ?_⟩
-  rw [← Category.assoc k, ← key, Category.assoc,
-    ← ((InvertibleSheaf.pullback g').obj L).zeroLocusSection_hom_app _ _ _ α hτ]
+  rw [← Category.assoc k, ← key, Category.assoc]
+  exact isZeroLocusOver_of_iso (H'.paste_horiz H) ((Scheme.Modules.pullbackComp g' g).app M.obj) _ _
 
 variable (hM) in
 include hM in
@@ -263,7 +284,6 @@ private theorem exists_isZeroLocusOver (s : S) :
   let U := N.nonvanishingLocus σ₀
   have H := E.isPullback_baseChange U.ι
   have hM' := eulerDegree_fiber_pullback_eq_one hM H
-  let := (E.baseChange U.ι).isInvertible_pushforward_of_forall_eulerDegree_fiber_eq_one hM'
   have hO : ⊤ ≤ U.ι ⁻¹ᵁ O := by
     rw [← U.ι_preimage_self]
     exact Scheme.Hom.preimage_mono _ (Scheme.Modules.nonvanishingLocus_le σ₀)
@@ -275,6 +295,8 @@ private theorem exists_isZeroLocusOver (s : S) :
   have := E.isIso_pushforwardBaseChange_app_of_forall_eulerDegree_fiber_pos M
     (fun s ↦ by rw [hM s]; exact one_pos) H
   let φ := asIso ((Scheme.Modules.pushforwardBaseChange H.toCommSq).app M.obj)
+  -- the invertibility instances, stated for the composite functors of the source and target of
+  -- `pushforwardBaseChange` so that instance search finds them for `φ`
   have : SheafOfModules.isInvertible U
       ((Scheme.Modules.pushforward E.structureMap ⋙ Scheme.Modules.pullback U.ι).obj M.obj) :=
     SheafOfModules.isInvertible_pullback U.ι N
@@ -282,6 +304,8 @@ private theorem exists_isZeroLocusOver (s : S) :
       Scheme.Modules.pushforward (E.baseChange U.ι).structureMap).obj M.obj) :=
     (E.baseChange U.ι).isInvertible_pushforward_of_forall_eulerDegree_fiber_eq_one hM'
   have h₂ := (Scheme.Modules.nonvanishingLocus_hom_app φ σ₁).trans h₁
+  -- `φ.hom.app ⊤ σ₁` is a section of the pushforward of the pullback of `M`, which is by definition
+  -- a global section of the pullback of `M`
   let σ : Γ(((InvertibleSheaf.pullback
     ((E.baseChangeIso U.ι).hom ≫ pullback.fst E.structureMap U.ι)).obj M).obj, ⊤) :=
     φ.hom.app ⊤ σ₁
@@ -339,11 +363,8 @@ private theorem isZeroLocusOver_comp_degreeOneSection (s : S) :
 private theorem IsZeroLocusOver.eq_comp_degreeOneSection {Q : T ⟶ E.carrier}
     (h : IsZeroLocusOver hM t Q) : Q = t ≫ E.degreeOneSection hM :=
   Scheme.Cover.hom_ext ((zeroLocusCover hM).pullback₁ t) _ _ fun s ↦ by
-    -- the maps of the cover of `T` pulled back along `t` are the first projections
-    change pullback.fst t ((zeroLocusCover hM).f s) ≫ Q =
-      pullback.fst t ((zeroLocusCover hM).f s) ≫ t ≫ E.degreeOneSection hM
     refine (h.comp _).eq ?_
-    rw [← Category.assoc, pullback.condition, Category.assoc]
+    rw [← Category.assoc, ← (zeroLocusCover hM).pullbackHom_map t s, Category.assoc]
     exact (isZeroLocusOver_comp_degreeOneSection hM s).comp _
 
 -- A morphism cut out by a basis of the pullback of `M` to a base change `E'` of `E`, followed by
@@ -354,16 +375,8 @@ private theorem IsZeroLocusOver.comp_of_isPullback {E' : EllipticCurveGeom T}
     (h : IsZeroLocusOver (eulerDegree_fiber_pullback_eq_one hM H) t' Q) :
     IsZeroLocusOver hM (t' ≫ t) (Q ≫ g) := by
   obtain ⟨E'', g', H', σ, hσ, rfl⟩ := h
-  let α : ((InvertibleSheaf.pullback g').obj ((InvertibleSheaf.pullback g).obj M)).obj ≅
-      ((InvertibleSheaf.pullback (g' ≫ g)).obj M).obj :=
-    (Scheme.Modules.pullbackComp g' g).app M.obj
-  have hτ (y : T') : (E''.structureMap.fiberι y).pullbackSections _ ⊤ (α.hom.app ⊤ σ) ≠ 0 :=
-    (((InvertibleSheaf.pullback g').obj
-      ((InvertibleSheaf.pullback g).obj M)).pullbackSections_fiberι_hom_app_ne_zero_iff _ α _ y).2
-        (hσ y)
-  refine ⟨E'', g' ≫ g, H'.paste_horiz H, _, hτ, ?_⟩
-  rw [Category.assoc, ← ((InvertibleSheaf.pullback g').obj
-    ((InvertibleSheaf.pullback g).obj M)).zeroLocusSection_hom_app _ _ _ α hτ]
+  rw [Category.assoc]
+  exact isZeroLocusOver_of_iso (H'.paste_horiz H) ((Scheme.Modules.pullbackComp g' g).app M.obj) _ _
 
 -- Cut out by a basis is invariant under isomorphisms of line bundles.
 private theorem IsZeroLocusOver.of_iso {M' : InvertibleSheaf E.carrier} (e : M.obj ≅ M'.obj)
@@ -372,15 +385,7 @@ private theorem IsZeroLocusOver.of_iso {M' : InvertibleSheaf E.carrier} (e : M.o
         (S.residueField s) = 1)
     {Q : T ⟶ E.carrier} (h : IsZeroLocusOver hM t Q) : IsZeroLocusOver hM' t Q := by
   obtain ⟨E', g, H, σ, hσ, rfl⟩ := h
-  let β : ((InvertibleSheaf.pullback g).obj M).obj ≅ ((InvertibleSheaf.pullback g).obj M').obj :=
-    (Scheme.Modules.pullback g).mapIso e
-  have hτ (y : T) : (E'.structureMap.fiberι y).pullbackSections
-      ((InvertibleSheaf.pullback g).obj M').obj ⊤ (β.hom.app ⊤ σ) ≠ 0 :=
-    (((InvertibleSheaf.pullback g).obj M).pullbackSections_fiberι_hom_app_ne_zero_iff _ β _ y).2
-      (hσ y)
-  refine ⟨E', g, H, _, hτ, ?_⟩
-  rw [← ((InvertibleSheaf.pullback g).obj M).zeroLocusSection_hom_app _ _ _ β hτ
-    (eulerDegree_fiber_pullback_eq_one hM' H)]
+  exact isZeroLocusOver_of_iso (M := M') (hM := hM') H ((Scheme.Modules.pullback g).mapIso e) _ _
 
 variable (hM)
 
@@ -453,10 +458,12 @@ theorem degreeOneSection_congr {M' : InvertibleSheaf E.carrier} (e : M.obj ≅ M
 /-- **The section of a line bundle of fibre degree one descends.** Let `p : T ⟶ S` be an effective
 epimorphism of schemes, such as an fppf or fpqc cover, and let `g : E' ⟶ E` be a morphism over `p`
 from an elliptic curve `E'` over `T`, typically exhibiting `E'` as the base change of `E` along `p`.
-Let `M'` be a line bundle of degree one on every fibre of `E'` whose pullbacks to a base change
-`E''` of `E'` to `T ×_S T` along the two projections are isomorphic, by an isomorphism on which no
-cocycle condition is imposed. Then there is a unique section `P` of `E` such that `p ≫ P` is the
-section of `M'` followed by `g`. -/
+Let `k₁, k₂ : E'' ⟶ E'` exhibit an elliptic curve `E''` over `T ×_S T` as the base change of `E'`
+along the two projections, such that the two identifications agree after composing with `g`
+(`k₁ ≫ g = k₂ ≫ g`). Let `M'` be a line bundle of degree one on every fibre of `E'` whose pullbacks
+along `k₁` and `k₂` are isomorphic, by an isomorphism on which no cocycle condition is imposed.
+Then there is a unique section `P` of `E` such that `p ≫ P` is the section of `M'` followed by
+`g`. -/
 theorem existsUnique_comp_eq_degreeOneSection_comp {T : Scheme.{u}} (p : T ⟶ S) [EffectiveEpi p]
     {E' : EllipticCurveGeom T} {g : E'.carrier ⟶ E.carrier}
     (H : CommSq g E'.structureMap E.structureMap p) {M' : InvertibleSheaf E'.carrier}
