@@ -32,11 +32,11 @@ namespace TauCeti.StratifiedAlgebras
 
 universe u v w
 
-variable {I : Type w} [PartialOrder I]
+variable {I : Type w}
 variable {R : Type u} [Ring R] {D : LabelledCovers.{u, v} R I}
   {E : I → ModuleCat.{v} R} {ι : ∀ i, D.L i ⟶ E i}
 
-private theorem stratumEssentialLE_id_of_same_support
+private theorem stratumEssentialLE_id_of_same_support [LE I] [LT I]
     (h : ∀ i j, (∃ f : D.P i ⟶ properCostandard ι j, f ≠ 0) ↔
       ∃ f : D.P i ⟶ costandard E j, f ≠ 0) :
     stratumEssentialLE D ι id = essentialLE D E := by
@@ -46,7 +46,7 @@ private theorem stratumEssentialLE_id_of_same_support
   funext i j
   exact propext (or_congr Iff.rfl (h i j))
 
-variable [∀ i, Injective (E i)]
+variable [PartialOrder I] [∀ i, Injective (E i)]
 
 /-- Division endomorphisms of standards identify the relation on singleton
 strata with the one defined using ordinary costandards. -/
