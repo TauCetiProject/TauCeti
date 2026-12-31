@@ -10,7 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Topology
 public import TauCeti.RepresentationTheory.Langlands.Parameter.LanglandsGroup
 public import TauCeti.Topology.Algebra.ContinuousMulEquiv
 public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Lift
-import TauCeti.Algebra.Group.Subgroup.FiniteRange
 import TauCeti.GroupTheory.CrossedCocycle.Continuous
 import TauCeti.GroupTheory.OrderOfElement.Cauchy
 
@@ -46,7 +45,7 @@ and fixes all `K`-points.
   `𝔾ₘ` as continuous characters `W → Kˣ`.
 * `TauCeti.Langlands.ParameterClass.multiplicativeGroupEquivOfAbelianization`: classes of parameters
   with values in `𝔾ₘ` as continuous characters of a group identified with the topological
-  abelianization of `W`.
+  abelianization of `W`, if `Kˣ` is a T₁ space.
 
 ## Main results
 
@@ -242,8 +241,9 @@ theorem ParameterClass.multiplicativeGroupEquiv_symm_apply (hσ : pointsAction �
 identified with a group `A` by `e`. For the Weil group of a local field `F` of characteristic zero,
 `A` is `Fˣ` and `e` is the reciprocity isomorphism. Let `W` act trivially on `𝔾ₘ(K)`, let the order
 of the group of automorphisms by which `W` acts on `𝔾ₘ` be nonzero in `K`, and let `S` have no
-nontrivial character. Then the classes of Langlands parameters with values in `𝔾ₘ` are the
-continuous characters `A → Kˣ`. -/
+nontrivial character. Let `Kˣ` be a T₁ space, so that continuous characters `W → Kˣ` are trivial on
+the closure of the commutator subgroup and factor through the topological abelianization. Then the
+classes of Langlands parameters with values in `𝔾ₘ` are the continuous characters `A → Kˣ`. -/
 def ParameterClass.multiplicativeGroupEquivOfAbelianization [IsTopologicalGroup W] [T1Space Kˣ]
     {A : Type*} [Group A] [TopologicalSpace A] (e : A ≃ₜ* TopologicalAbelianization W)
     (hσ : pointsAction σ K = 1) : ParameterClass σ S ≃ (A →ₜ* Kˣ) :=
