@@ -37,9 +37,9 @@ unique solution in the limit.
   the eigenvalues of `B k` near `ρ₀` tend to `ρ₀`, the compressed resolvents converge near `ρ₀`, and
   `s` has a nonzero derivative at `ρ₀`. Here `ρ₀` need not lie above the spectra of `H k`, but only
   stay away from them.
-* `TauCeti.tendsto_conjTranspose_mul_cfc_indicator_mul_of_tendsto_resolvent`: the limit on a closed
-  neighbourhood isolating `ρ₀` from the other outliers, under the sign conditions on the secular
-  functions `1 + θ i * s x` that locate the outliers.
+* `TauCeti.tendsto_conjTranspose_mul_cfc_indicator_mul_of_tendsto_resolvent`: the limit on a
+  neighbourhood whose closure isolates `ρ₀` from the other outliers, under the sign conditions on
+  the secular functions `1 + θ i * s x` that locate the outliers.
 
 ## References
 
@@ -505,25 +505,26 @@ private theorem one_add_mul_eq_zero_iff_of_sign {t ρ : ℝ}
 Theorem 2.2). Let the eigenvalues of the Hermitian matrices `H k` eventually lie below every
 `y > b`, let `Uᴴ (H k - x)⁻¹ U` tend to `s x • 1` at every real `x > b`, and let `1 + θ i * s x` be
 negative for `b < x < ρ i` and positive for `x > ρ i`, `x > b`. The matrices `U k` need not be
-bounded. Let `s` have derivative `s'` at `ρ₀ > b`, and let the closed set `Ω` of real numbers
-greater than `b` be a neighbourhood of `ρ₀` that contains no point `ρ i` other than `ρ₀`. For the
-largest outlier `ρ₀` this can be `[c, ∞)` with `b < c < ρ₀`, if `c` also exceeds every `ρ i` other
-than `ρ₀`. If `f` is continuous at `ρ₀`, then `Uᴴ (1_Ω f)(H k + U Θ Uᴴ) U`, `Θ = diagonal θ`, tends
-to the diagonal matrix with entries `f ρ₀ / (θ i ^ 2 * s')` at the indices `i` with `ρ i = ρ₀`, and
-`0` at the others. For `f = 1` the middle factor is the spectral projector on `Ω`. -/
+bounded. Let `s` have derivative `s'` at `ρ₀ > b`, and let `Ω` be a neighbourhood of `ρ₀` whose
+closure consists of real numbers greater than `b` and contains no point `ρ i` other than `ρ₀`. For
+the largest outlier `ρ₀` this can be `(c, ∞)` or `[c, ∞)` with `b < c < ρ₀`, if `c` also exceeds
+every `ρ i` other than `ρ₀`. If `f` is continuous at `ρ₀`, then `Uᴴ (1_Ω f)(H k + U Θ Uᴴ) U`,
+`Θ = diagonal θ`, tends to the diagonal matrix with entries `f ρ₀ / (θ i ^ 2 * s')` at the indices
+`i` with `ρ i = ρ₀`, and `0` at the others. For `f = 1` the middle factor is the spectral projector
+on `Ω`. -/
 theorem tendsto_conjTranspose_mul_cfc_indicator_mul_of_tendsto_resolvent {ρ : m → ℝ}
     (hb : ∀ y, b < y → ∀ᶠ k in l, ∀ j, (hH k).eigenvalues j < y) (hiso : ∀ x : ℝ, b < x →
       Tendsto (fun k ↦ (U k)ᴴ * (H k - (x : 𝕜) • 1)⁻¹ * U k) l (𝓝 ((s x : 𝕜) • 1)))
     (hneg : ∀ i x, b < x → x < ρ i → 1 + θ i * s x < 0)
     (hpos : ∀ i x, b < x → ρ i < x → 0 < 1 + θ i * s x) (hs : HasDerivAt s s' ρ₀) {Ω : Set ℝ}
-    (hΩ : Ω ∈ 𝓝 ρ₀) (hΩc : IsClosed Ω) (hΩb : ∀ x ∈ Ω, b < x) (hΩρ : ∀ i, ρ i ∈ Ω → ρ i = ρ₀)
+    (hΩ : Ω ∈ 𝓝 ρ₀) (hΩb : ∀ x ∈ closure Ω, b < x) (hΩρ : ∀ i, ρ i ∈ closure Ω → ρ i = ρ₀)
     {f : ℝ → ℝ} (hf : ContinuousAt f ρ₀) :
     Tendsto (fun k ↦ (U k)ᴴ * cfc (Ω.indicator f)
       (H k + U k * diagonal (fun i ↦ (θ i : 𝕜)) * (U k)ᴴ) * U k) l
       (𝓝 (diagonal fun i ↦ if ρ i = ρ₀ then ((f ρ₀ / (θ i ^ 2 * s') : ℝ) : 𝕜) else 0)) := by
   have hB (k : κ) : (H k + U k * diagonal (fun i ↦ (θ i : 𝕜)) * (U k)ᴴ).IsHermitian :=
     (hH k).add (isHermitian_mul_mul_conjTranspose _ (isHermitian_diagonal_ofReal _))
-  have hρ₀ : b < ρ₀ := hΩb _ (mem_of_mem_nhds hΩ)
+  have hρ₀ : b < ρ₀ := hΩb _ (subset_closure (mem_of_mem_nhds hΩ))
   have hiff (i : m) : 1 + θ i * s ρ₀ = 0 ↔ ρ i = ρ₀ :=
     one_add_mul_eq_zero_iff_of_sign (hneg i) (hpos i) hρ₀ hs.continuousAt
   by_cases h₀ : ∃ i, ρ i = ρ₀
@@ -543,17 +544,19 @@ theorem tendsto_conjTranspose_mul_cfc_indicator_mul_of_tendsto_resolvent {ρ : m
     simp_rw [← hiff]
     refine tendsto_conjTranspose_mul_cfc_indicator_mul_of_forall_eventually_abs_le hH hB hδ hgap
       hiso' hs hs' hΩ (fun ε hε ↦ ?_) hf
-    -- The part of `Ω` away from `ρ₀` is a closed set without outliers.
+    -- The part of the closure of `Ω` away from `ρ₀` is a closed set without outliers.
     filter_upwards [eventually_forall_eigenvalues_notMem_of_tendsto_resolvent hH hB hb hiso hneg
-      hpos (hΩc.sdiff (Metric.isOpen_ball (x := ρ₀) (ε := ε))) (fun x hx ↦ hΩb x hx.1) fun i hi ↦
+      hpos (isClosed_closure.sdiff (Metric.isOpen_ball (x := ρ₀) (ε := ε)))
+      (fun x hx ↦ hΩb x hx.1) fun i hi ↦
         hi.2 (by rw [hΩρ i hi.1]; exact Metric.mem_ball_self hε)] with k hk j hj
     by_contra! hlt
-    exact hk j ⟨hj, fun h ↦ hlt.not_gt (by rwa [Metric.mem_ball, Real.dist_eq] at h)⟩
+    exact hk j ⟨subset_closure hj, fun h ↦
+      hlt.not_gt (by rwa [Metric.mem_ball, Real.dist_eq] at h)⟩
   · -- If no `ρ i` equals `ρ₀`, then eventually no eigenvalue lies in `Ω`.
     simp only [not_exists.1 h₀, ite_false, diagonal_zero]
     refine tendsto_const_nhds.congr' ((eventually_forall_eigenvalues_notMem_of_tendsto_resolvent hH
-      hB hb hiso hneg hpos hΩc hΩb fun i hi ↦ h₀ ⟨i, hΩρ i hi⟩).mono fun k hk ↦ ?_)
+      hB hb hiso hneg hpos isClosed_closure hΩb fun i hi ↦ h₀ ⟨i, hΩρ i hi⟩).mono fun k hk ↦ ?_)
     simp only [norm_le_zero_iff.1 ((hB k).l2_opNorm_cfc_indicator_le (f := f) le_rfl fun j hj ↦
-      (hk j hj).elim), Matrix.mul_zero, Matrix.zero_mul]
+      (hk j (subset_closure hj)).elim), Matrix.mul_zero, Matrix.zero_mul]
 
 end TauCeti
