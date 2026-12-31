@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Order.Filter.AtTopBot.Basic
-public import TauCeti.NumberTheory.SelbergSieve.Prime.Interval
 public import TauCeti.NumberTheory.SelbergSieve.RemainderMass
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 
@@ -25,8 +24,8 @@ varying `x`. This is the hypothesis under which a combinatorial sieve, applied w
 a small power of `x`, has an error term smaller than its main term by any power of `log x`.
 
 The remainder mass is an absolute divisor sum with a strict cutoff, and includes the remainder
-`R_1 = A_1 - X` of the mass normalization, so a family whose masses misestimate the population
-by a bounded but nonvanishing amount has no positive level
+`R_1 = A_1 - X` of the mass normalization, so a family with bounded masses whose normalization
+error `|R_1|` stays bounded away from zero has no positive level
 (`TauCeti.not_hasSieveLevel_of_le_abs_rem_one`). The predicate concerns a weighted sieve family;
 it is not the level of distribution of the primes in arithmetic progressions.
 
@@ -48,8 +47,6 @@ it is not the level of distribution of the primes in arithmetic progressions.
   masses satisfy `c x ^ θ ≤ M X(x)` has level `θ`.
 * `TauCeti.hasSieveLevel_of_rem_eq_zero`: an exact family, with nonnegative masses and all
   remainders zero, has every positive level.
-* `TauCeti.hasSieveLevel_primeInterval`: sifting the integers of an interval `(a(x), a(x) + x]`
-  with `a(x) ≥ 0`, by the primes up to any cutoff `z(x)`, gives a family of level one.
 * `TauCeti.not_hasSieveLevel_of_le_abs_rem_one`: a family with bounded masses whose remainder
   at `1` stays at least `c > 0` has no level.
 
@@ -176,17 +173,6 @@ theorem hasSieveLevel_of_rem_eq_zero (hθ : 0 < θ) (hX : ∀ x : ℝ, 2 ≤ x �
     HasSieveLevel F θ :=
   HasSieveLevel.of_abs_rem_le (c := 0) (M := 0) hθ hX
     (fun x hx d hd ↦ by rw [hrem x hx d hd, abs_zero]) fun _ _ ↦ by simp
-
-/-- **The interval sieve has level one.** Sifting the integers of the interval `(a(x), a(x) + x]`
-with unit weights, density `1 / d`, mass `x` and any prime cutoff `z(x)` gives a sieve family of
-level one, provided the left endpoints satisfy `a(x) ≥ 0` for `x ≥ 2`: every remainder is less
-than one, so the remainder mass below `x / (log x) ^ A` is at most `x / (log x) ^ A`. -/
-theorem hasSieveLevel_primeInterval (a z : ℝ → ℝ) (ha : ∀ x : ℝ, 2 ≤ x → 0 ≤ a x) :
-    HasSieveLevel (fun x ↦ primeInterval (a x) x (z x)) 1 :=
-  HasSieveLevel.of_abs_rem_le (c := 1) (M := 1) one_pos
-    (fun x hx ↦ by rw [primeInterval_totalMass]; linarith)
-    (fun x hx d _ ↦ (abs_rem_primeInterval_lt_one _ _ _ (ha x hx) (by linarith) d).le)
-    fun x _ ↦ by rw [primeInterval_totalMass, Real.rpow_one]
 
 /-- **A family with a persistent normalization error has no level.** If the masses of a sieve
 family are eventually at most `M` and its remainder `R_1 = A_1 - X` at the divisor `1` is
