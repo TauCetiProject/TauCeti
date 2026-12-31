@@ -128,9 +128,13 @@ has finite lower integral, the real supremum is an integrable majorant
 (`MeasureTheory.integrable_toReal_iSup_eNorm`) dominating every member almost everywhere
 (`MeasureTheory.ae_norm_le_toReal_iSup_eNorm`).
 An integrable product with a multiplier bounded away from zero has an integrable
-unweighted factor (`MeasureTheory.Integrable.of_mul_lower_bound`). A weight fixing a nonzero
-vector `v` under an integrated family of linear isometries, `∫ k x • A x v = v`, is integrable
-when the orbit `x ↦ A x v` is a.e. strongly measurable
+unweighted factor (`MeasureTheory.Integrable.of_mul_lower_bound`). If a real integrable function
+lies almost everywhere between an a.e. strongly measurable lower bound and an upper bound whose
+difference is integrable (or has finite `L¹` seminorm), both endpoints are integrable
+(`MeasureTheory.integrable_and_integrable_of_le_of_le_of_integrable_sub`,
+`MeasureTheory.integrable_and_integrable_of_le_of_le_of_eLpNorm_one_sub_lt_top`). A weight fixing
+a nonzero vector `v` under an integrated family of linear isometries, `∫ k x • A x v = v`, is
+integrable when the orbit `x ↦ A x v` is a.e. strongly measurable
 (`TauCeti.integrable_kernel_of_integral_smul_eq_self`).
 
 An operator on functions that is additive almost everywhere on integrable functions sends a finite
@@ -623,6 +627,28 @@ theorem Integrable.of_eLpNorm_sub_lt_top {X E : Type*} [MeasurableSpace X] {μ :
     (hp : 1 ≤ p) (h : eLpNorm (fun x ↦ f x - g x) p μ < ∞) : Integrable f μ := by
   have hfg := ((memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hp).ne').2 h).integrable hp
   exact (hfg.add hg).congr (.of_forall fun x ↦ sub_add_cancel (f x) (g x))
+
+/-- If `lo ≤ᵐ[μ] g ≤ᵐ[μ] up` with `lo` a.e. strongly measurable, `g` integrable and `up - lo`
+integrable, then both `lo` and `up` are integrable. -/
+theorem integrable_and_integrable_of_le_of_le_of_integrable_sub {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {lo up g : α → ℝ} (hlo : AEStronglyMeasurable lo μ) (hlg : lo ≤ᵐ[μ] g)
+    (hgu : g ≤ᵐ[μ] up) (hg : Integrable g μ) (hdiff : Integrable (up - lo) μ) :
+    Integrable lo μ ∧ Integrable up μ := by
+  have hlo_int : Integrable lo μ :=
+    integrable_of_norm_sub_le hlo hg hdiff <| by
+      filter_upwards [hlg, hgu] with x h1 h2
+      rw [Real.norm_eq_abs, abs_of_nonneg (sub_nonneg.2 h1)]
+      exact sub_le_sub_right h2 (lo x)
+  exact ⟨hlo_int, by simpa only [sub_add_cancel] using hdiff.add hlo_int⟩
+
+/-- If `lo ≤ᵐ[μ] g ≤ᵐ[μ] up` with `lo` a.e. strongly measurable, `g` integrable and
+`eLpNorm (up - lo) 1 μ < ∞`, then both `lo` and `up` are integrable. -/
+theorem integrable_and_integrable_of_le_of_le_of_eLpNorm_one_sub_lt_top {α : Type*}
+    [MeasurableSpace α] {μ : Measure α} {lo up g : α → ℝ} (hlo : AEStronglyMeasurable lo μ)
+    (hlg : lo ≤ᵐ[μ] g) (hgu : g ≤ᵐ[μ] up) (hg : Integrable g μ)
+    (hdiff : eLpNorm (up - lo) 1 μ < ∞) : Integrable lo μ ∧ Integrable up μ :=
+  integrable_and_integrable_of_le_of_le_of_integrable_sub hlo hlg hgu hg <|
+    memLp_one_iff_integrable.1 ((memLp_iff_eLpNorm_of_pos one_pos).2 hdiff)
 
 open Filter Topology in
 /-- For a finite measure, a function that is approximated almost everywhere to within every
