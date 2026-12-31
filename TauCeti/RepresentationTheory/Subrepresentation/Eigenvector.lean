@@ -9,6 +9,7 @@ public import Mathlib.RepresentationTheory.Irreducible
 public import TauCeti.RepresentationTheory.Irreducible
 public import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 import Mathlib.RingTheory.Jacobson.Semiprimary
+import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.LinearCharacter.Extension
 
 /-!
@@ -199,15 +200,13 @@ theorem hasEigenvalue_iff_exists_isIrreducible {ρ : Representation k G V}
       have hv0 : ρ.asModuleEquiv.symm v ∉ jacobson k[G] ρ.asModule := by
         rw [IsSemisimpleModule.jacobson_eq_bot, Submodule.mem_bot, LinearEquiv.map_eq_zero_iff]
         exact hv.2
-      obtain ⟨m, hm, hvm⟩ : ∃ m : Submodule k[G] ρ.asModule,
-          IsCoatom m ∧ ρ.asModuleEquiv.symm v ∉ m := by
-        simpa [jacobson, Submodule.mem_sInf] using hv0
+      rw [jacobson, Submodule.mem_sInf] at hv0
+      push Not at hv0
+      obtain ⟨m, hm, hvm⟩ := hv0
       obtain ⟨C, rfl⟩ := Subrepresentation.subrepresentationSubmoduleOrderIso.surjective m
-      rw [Subrepresentation.subrepresentationSubmoduleOrderIso_apply] at hvm
-      -- `ρ.asModule` is a type synonym of `V`, and `ρ.asModuleEquiv` is the identity map between
-      -- them. So `ρ.asModuleEquiv.symm v` is `v` by definition, and `hvm` says that `v ∉ C`.
-      exact ⟨C, (OrderIso.isCoatom_iff _ C).1 hm, fun h ↦
-        hvm ((Subrepresentation.mem_asSubmodule_iff (σ := C) (v := v)).2 h)⟩
+      refine ⟨C, (OrderIso.isCoatom_iff _ C).1 hm, fun h ↦ hvm ?_⟩
+      rw [Subrepresentation.subrepresentationSubmoduleOrderIso_apply, asModuleEquiv_symm_apply]
+      exact (Subrepresentation.mem_asSubmodule_iff (σ := C) (v := v)).2 h
     obtain ⟨τ, hτ⟩ := exists_isCompl C
     have hc := Subrepresentation.isCompl_toSubmodule.2 hτ.symm
     refine ⟨τ, isIrreducible_toRepresentation_of_isAtom (hτ.symm.isAtom_iff_isCoatom.2 hC),
