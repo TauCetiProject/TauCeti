@@ -28,6 +28,9 @@ Conversely, a family tending to `0` in `L^∞` is eventually small almost everyw
 In particular, uniform convergence on a measurable set `K` is convergence in `L^∞` of the
 restricted measure (`TauCeti.tendsto_eLpNorm_top_sub_of_tendstoUniformlyOn`).
 
+Convergence to zero of the `Lᵖ` seminorms passes to smaller measures, for instance to the
+restriction to a smaller set (`TauCeti.tendsto_eLpNorm_zero_of_measure_le`).
+
 The case `p = ∞` needs no finiteness of the measure. A family of fields `M ν`, depending on a
 parameter `ν` in a topological space `X`, which is jointly continuous at every point of `{ν₀} × K`
 for a compact set `K` and, for `ν` near `ν₀`, agrees with `M ν₀` off `K`, converges uniformly on
@@ -70,6 +73,14 @@ namespace TauCeti
 variable {α ι ε ε' : Type*} [MeasurableSpace α] {μ : Measure α} [TopologicalSpace ε]
   [ContinuousENorm ε] [TopologicalSpace ε'] [ContinuousENorm ε'] {p : ℝ≥0∞} {l : Filter ι}
   {f : ι → α → ε}
+
+/-- If the `Lᵖ` seminorms of `f i` tend to `0` for a measure `μ`, then they do so for every smaller
+measure, for instance for the restriction to a smaller set. -/
+theorem tendsto_eLpNorm_zero_of_measure_le {ν : Measure α} (hν : ν ≤ μ)
+    (h : Tendsto (fun i ↦ eLpNorm (f i) p μ) l (𝓝 0)) :
+    Tendsto (fun i ↦ eLpNorm (f i) p ν) l (𝓝 0) :=
+  tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h (fun _ ↦ zero_le)
+    fun i ↦ eLpNorm_mono_measure (f i) hν
 
 /-- If `f i` is eventually bounded by `δ ‖b‖ₑ` for every `δ > 0`, and `b` has finite `Lᵖ` norm, then
 the `Lᵖ` norm of `f i` tends to `0`. -/

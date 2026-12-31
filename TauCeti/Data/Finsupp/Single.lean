@@ -16,7 +16,9 @@ the cast of `Finsupp.single a n b` is `Finsupp.single a (n : R) b` in any additi
 
 A finite sum `∑ i ∈ s, Finsupp.single (a i) (m i)` collects the coefficients `m i` of equal
 points `a i`. Its support lies in the image `s.image a`
-(`Finsupp.support_finsetSum_single_subset`); when `a` is injective on `s` its coefficient at
+(`Finsupp.support_finsetSum_single_subset`), and for coefficients in a canonically ordered monoid,
+such as `ℕ`, it consists of the `a i` with `0 < m i`
+(`Finsupp.mem_support_finsetSum_single_iff`); when `a` is injective on `s` its coefficient at
 `a i` is `m i` (`Finsupp.finsetSum_single_apply_of_injOn`), and its coefficient at a point which
 no `a i` hits is `0` (`Finsupp.finsetSum_single_apply_of_forall_ne`). Summing or multiplying an
 additive function of the coefficients over it is summing or multiplying over the family
@@ -57,6 +59,14 @@ theorem support_finsetSum_single_subset {ι α M : Type*} [DecidableEq α] [AddC
     obtain ⟨i, hi, hr⟩ := Finset.mem_biUnion.mp hr
     rw [Finset.mem_singleton.mp (support_single_subset hr)]
     exact Finset.mem_image_of_mem a hi
+
+/-- For coefficients in a canonically ordered monoid, such as `ℕ`, the support of
+`∑ i ∈ s, Finsupp.single (a i) (m i)` consists of the points `a i` with `i ∈ s` and `0 < m i`. -/
+theorem mem_support_finsetSum_single_iff {ι α M : Type*} [AddCommMonoid M] [PartialOrder M]
+    [CanonicallyOrderedAdd M] {s : Finset ι} {a : ι → α} {m : ι → M} {b : α} :
+    b ∈ (∑ i ∈ s, single (a i) (m i)).support ↔ ∃ i ∈ s, 0 < m i ∧ a i = b := by
+  classical
+  simp [single_apply, pos_iff_ne_zero, and_comm, eq_comm (a := b)]
 
 /-- If `a` is injective on `s`, the coefficient of `∑ j ∈ s, Finsupp.single (a j) (m j)` at the
 point `a i` of an index `i ∈ s` is `m i`. -/

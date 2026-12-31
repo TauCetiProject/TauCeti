@@ -73,9 +73,11 @@ The coordinates also give:
   determinants of its diagonal blocks
   (`TauCeti.GeneralLinear.ord_det_toBlock_iwahoriWeylLift`) and of the whole matrix
   (`TauCeti.GeneralLinear.ord_det_iwahoriWeylLift`), its action on transvections by conjugation
-  (`TauCeti.GeneralLinear.iwahoriWeylLift_inv_mul_transvectionUnit_mul_iwahoriWeylLift`), and a
-  sufficient condition on the entries of an integral matrix for conjugation by a lift to map it into
-  the Iwahori subgroup (`TauCeti.GeneralLinear.iwahoriWeylLift_mul_map_mul_inv_mem_map_iwahori`);
+  (`TauCeti.GeneralLinear.iwahoriWeylLift_inv_mul_transvectionUnit_mul_iwahoriWeylLift`), that
+  conjugate elements have `σ`-conjugate lifts
+  (`TauCeti.GeneralLinear.mk_iwahoriWeylLift_eq_of_mk_eq`), and a sufficient condition on the
+  entries of an integral matrix for conjugation by a lift to map it into the Iwahori subgroup
+  (`TauCeti.GeneralLinear.iwahoriWeylLift_mul_map_mul_inv_mem_map_iwahori`);
 * a rule for products of Iwahori double cosets, for elements `w₁` and `w₂` which contract
   complementary parts of the Iwahori subgroup
   (`TauCeti.GeneralLinear.iwahoriWeylLift_mul_mul_iwahoriWeylLift_mem_doubleCoset`), and its special
@@ -766,6 +768,19 @@ theorem map_iwahoriWeylLift_of_apply_eq {f : k →+* k} {u : kˣ} (hu : f u = u)
     Matrix.GeneralLinearGroup.map f (iwahoriWeylLift u g) = iwahoriWeylLift u g := by
   have : Units.map (f : k →* k) u = u := Units.ext hu
   rw [map_iwahoriWeylLift, this]
+
+/-- **Conjugate elements of the Iwahori–Weyl group have `σ`-conjugate lifts.** Here `σ` fixes the
+element `u` which defines the lifts. -/
+theorem mk_iwahoriWeylLift_eq_of_mk_eq {σ : k →+* k} {u : kˣ} (hu : σ u = u)
+    {w w' : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin n)) (Fin n)}
+    (h : MonoidHom.TwistedConjClasses.mk (.id _)
+        (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ w) =
+      .mk _ (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ w')) :
+    MonoidHom.TwistedConjClasses.mk (Matrix.GeneralLinearGroup.map σ) (iwahoriWeylLift u w) =
+      .mk _ (iwahoriWeylLift u w') := by
+  simpa using congrArg (MonoidHom.TwistedConjClasses.map ((iwahoriWeylLift u).comp
+    (diagonalExtendedAffineWeylGroupMulEquiv.{u} n).symm.toMonoidHom) (by
+      ext1 g; simp [-map_iwahoriWeylLift, map_iwahoriWeylLift_of_apply_eq hu])) h
 
 end Lift
 

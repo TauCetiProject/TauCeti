@@ -283,7 +283,8 @@ theorem ofLGroup_inr (w : W) : ofLGroup hε σ hσ K (inr w) = inr w := by
 /-- The homomorphism from the L-group to the C-group is injective. -/
 theorem ofLGroup_injective : Function.Injective (ofLGroup hε σ hσ K) :=
   LGroup.map_injective _ _ _ _
-    (by simpa only [_root_.CommHopfAlgCat.hom_ofHom] using CentralPushout.inl_surjective hε _)
+    (BialgHom.mapDomain_injective_of_surjective _ <| by
+      simpa only [_root_.CommHopfAlgCat.hom_ofHom] using CentralPushout.inl_surjective hε _)
     (by simpa only [MonoidHom.coe_id] using Function.injective_id)
 
 /-- The homomorphism from the L-group to the C-group is continuous. -/
