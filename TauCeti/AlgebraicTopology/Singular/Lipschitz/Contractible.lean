@@ -136,7 +136,7 @@ theorem quasiIso_chainComplexMap_lipschitzSingularSubcomplex_ι_of_contraction (
 which is a locally Lipschitz retract of a convex set, that is, has locally Lipschitz maps `f` to
 the convex set and `g` back with `g ∘ f = id`. This covers a space with a locally bi-Lipschitz
 chart onto a convex set. -/
-theorem quasiIso_chainComplexMap_lipschitzSingularSubcomplex_ι_of_leftInverse_of_convex
+theorem quasiIso_chainComplexMap_lipschitzSingularSubcomplex_ι_of_convex_of_leftInverse
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {s : Set E} (hs : Convex ℝ s)
     {f : X → s} {g : s → X} (hf : LocallyLipschitz f) (hg : LocallyLipschitz g)
     (hgf : Function.LeftInverse g f) :
@@ -164,7 +164,7 @@ homology. -/
 theorem quasiIso_chainComplexMap_lipschitzSingularSubcomplex_ι_of_convex {E : Type u}
     [NormedAddCommGroup E] [NormedSpace ℝ E] {s : Set E} (hs : Convex ℝ s) :
     QuasiIso (SSet.chainComplexMap (lipschitzSingularSubcomplex s).ι R) :=
-  quasiIso_chainComplexMap_lipschitzSingularSubcomplex_ι_of_leftInverse_of_convex R hs
+  quasiIso_chainComplexMap_lipschitzSingularSubcomplex_ι_of_convex_of_leftInverse R hs
     LocallyLipschitz.id LocallyLipschitz.id fun _ ↦ rfl
 
 end Contraction

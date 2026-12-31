@@ -39,18 +39,20 @@ the inclusion of smooth into Lipschitz chains.
 
 ## Main results
 
-* `TauCeti.quasiIso_chainComplexMap_lipschitzSingularSubcomplex_ι_of_isOpen` and
-  `TauCeti.quasiIso_chainComplexMap_lipschitzSingularSubcomplex_ι`: the comparison on open subsets
-  of `M` and on `M`, for coefficients in an abelian category with exact countable coproducts.
+* `TauCeti.TopCat.quasiIso_chainComplexMap_lipschitzSingularSubcomplex_ι_of_isOpen` and
+  `TauCeti.TopCat.quasiIso_chainComplexMap_lipschitzSingularSubcomplex_ι`: the comparison on open
+  subsets of `M` and on `M`, for coefficients in an abelian category with exact countable
+  coproducts.
 * `TauCeti.TopCat.quasiIso_lipschitzSingularChainInclusion`: the comparison for the integral
   Lipschitz chain complex.
 * `TauCeti.TopCat.quasiIso_relativeLipschitzSingularChainInclusion_of_isOpen`: the comparison for
   the chains of `M` relative to an open subset.
 * `TauCeti.TopCat.lipschitzChainFillingVolume_lt_top_iff_exists_d_eq`: an integral Lipschitz cycle
   of `M` has finite filling volume exactly when it bounds a singular chain.
-* `TauCeti.smoothSingularSubcomplex_le_lipschitzSingularSubcomplex` and
-  `TauCeti.quasiIso_chainComplexMap_homOfLE_smoothSingularSubcomplex`: smooth simplices are
-  Lipschitz, and the inclusion of smooth into Lipschitz chains is a quasi-isomorphism.
+* `TauCeti.smoothSingularSubcomplex_le_lipschitzSingularSubcomplex`: smooth simplices are
+  Lipschitz.
+* `TauCeti.quasiIso_chainComplexMap_homOfLE_smoothSingularSubcomplex_le_lipschitzSingularSubcomplex`
+  says that the inclusion of smooth into Lipschitz chains is a quasi-isomorphism.
 
 ## References
 
@@ -68,6 +70,8 @@ open scoped ContDiff Manifold
 universe u v w
 
 namespace TauCeti
+
+namespace TopCat
 
 section Comparison
 
@@ -93,7 +97,7 @@ private lemma quasiIso_of_convex_image_extChartAt [Preadditive C] [CategoryWithH
   have hg := ((Manifold.locallyLipschitzOn_extChartAt_symm (I := I) x).mono hV').restrict
   -- Distances in the subspaces are those of the ambient spaces, so `hf` and `hg` are the bounds for
   -- the maps between subspaces.
-  exact quasiIso_chainComplexMap_lipschitzSingularSubcomplex_ι_of_leftInverse_of_convex R hc
+  exact quasiIso_chainComplexMap_lipschitzSingularSubcomplex_ι_of_convex_of_leftInverse R hc
     (f := fun y : V ↦ ⟨extChartAt I x y, mem_image_of_mem _ y.property⟩)
     (g := fun z ↦ ⟨(extChartAt I x).symm z, hinv z⟩) (fun y ↦ hf y) (fun z ↦ hg z)
     fun y ↦ Subtype.ext ((extChartAt I x).left_inv (hV y.property))
@@ -129,6 +133,8 @@ theorem quasiIso_chainComplexMap_lipschitzSingularSubcomplex_ι :
 
 end Comparison
 
+end TopCat
+
 section Smooth
 
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
@@ -149,7 +155,7 @@ theorem smoothSingularSubcomplex_le_lipschitzSingularSubcomplex [IsManifold I 1 
 
 /-- On a Hausdorff `σ`-compact finite-dimensional smooth Riemannian manifold the inclusion of smooth
 into Lipschitz singular chains, with coefficients in `R`, is a quasi-isomorphism. -/
-theorem quasiIso_chainComplexMap_homOfLE_smoothSingularSubcomplex
+theorem quasiIso_chainComplexMap_homOfLE_smoothSingularSubcomplex_le_lipschitzSingularSubcomplex
     [IsManifold I ∞ M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
     [IsRiemannianManifold I M] [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
     [FiniteDimensional ℝ E] [T2Space M] [SigmaCompactSpace M]
