@@ -158,9 +158,7 @@ private theorem exists_iso :
   have hθd (x) : ((Derivation.cotangentDualLieEquiv.symm.trans θ).trans
       Derivation.cotangentDualLieEquiv).toLieHom (Derivation.cotangentLinearEquiv (B := k) x) =
         Derivation.cotangentLinearEquiv (B := k) (θ x) := by
-    rw [LieEquiv.coe_toLieHom, LieEquiv.trans_apply, LieEquiv.trans_apply,
-      Derivation.cotangentDualLieEquiv_apply, Derivation.cotangentDualLieEquiv_symm_apply,
-      LinearEquiv.symm_apply_apply]
+    simp
   obtain ⟨e, ⟨he, he'⟩, -⟩ := q.torus.existsUnique_iso_derivationCompLieHom_eq
     q.reductive.reductiveCommHopfAlgProperty
     p.reductive.reductiveCommHopfAlgProperty.geometricallyConnected
@@ -213,8 +211,7 @@ theorem existsUnique_pinning_comapOfIso_eq_reindex {ι' X' Y' : Type*} [AddCommG
     ∃! f : H ≅ L, q.comapOfIso f = p.reindex
       (M.characterEquiv.symm.trans (e.weightEquiv.trans N.characterEquiv)).toAddEquiv := by
   obtain ⟨f, hf⟩ := (M.map e h).exists_pinning_comapOfIso_eq_reindex N
-  rw [map_characterEquiv, LinearEquiv.trans_symm, LinearEquiv.symm_symm,
-    LinearEquiv.trans_assoc] at hf
+  simp only [map_characterEquiv, LinearEquiv.trans_symm, LinearEquiv.symm_symm] at hf
   exact ⟨f, hf, fun f' hf' ↦ q.comapOfIso_injective (hf'.trans hf.symm)⟩
 
 end CharZero
@@ -278,8 +275,8 @@ private theorem image_range_root_eq (M : T.RootModel B b) (N : T'.RootModel B' c
 /-- **An isomorphism of groups with split maximal tori induces an isomorphism of root data**, over
 any base ring with connected spectrum, if the cotangent spaces of the groups at the identity are
 projective. If `f` matches the tori and acts on their characters by `φ`, then `φ` comes from an
-equivalence of root data. Nothing is assumed about the subgroups `B` and `B'` which determine the
-bases. -/
+equivalence of root data. The root models determine bases by means of the subgroups `B` and `B'`,
+but `f` need not match these subgroups. -/
 theorem exists_equiv_of_comapOfIso_eq_reindex (M : T.RootModel B b) (N : T'.RootModel B' c)
     {f : H ≅ L} {φ : (ULift.{u} (Fin r) →₀ ℤ) ≃+ (ULift.{u} (Fin r) →₀ ℤ)}
     (h : T'.comapOfIso f = T.reindex φ) :
@@ -312,8 +309,8 @@ theorem exists_equiv_of_comapOfIso_eq_reindex (M : T.RootModel B b) (N : T'.Root
 induces an isomorphism of based root data**, over any base ring with connected spectrum, if the
 cotangent spaces of the groups at the identity are projective. If `f` acts on the characters of the
 tori by `φ`, then `φ` comes from an equivalence of root data which carries the base to the base.
-Nothing is assumed about `B` and `B'` except that `f` matches them, and no condition on root vectors
-is needed. -/
+Apart from the two root models, the only condition on `B` and `B'` is that `f` matches them, and no
+condition on root vectors is needed. -/
 theorem exists_equiv_map_eq_of_comapOfIso_eq_reindex (M : T.RootModel B b)
     (N : T'.RootModel B' c) {f : H ≅ L}
     {φ : (ULift.{u} (Fin r) →₀ ℤ) ≃+ (ULift.{u} (Fin r) →₀ ℤ)}

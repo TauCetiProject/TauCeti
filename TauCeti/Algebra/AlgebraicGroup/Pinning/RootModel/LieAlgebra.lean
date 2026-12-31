@@ -24,9 +24,10 @@ algebras, by `Lie T` and the simple root vectors.
 
 The Lie algebra of `T` consists of the vectors `M.torusVector v` for the additive maps `v : X → k`
 on the weight lattice, where `v x` is the derivative of the weight `x`. The space of these maps with
-the simple roots and coroots is the realization `b.cartanRealization k`. For every simple root there
-is an `sl₂`-triple whose raising element is the simple root vector. Its semisimple element is the
-coroot, because the reflection in the root is induced by a rational point of the normalizer of `T`.
+the simple roots and coroots is the realization `b.cartanRealization k`. Every nonzero root vector
+is the raising element of an `sl₂`-triple whose semisimple element is the coroot, because the
+reflection in the root is induced by a rational point of the normalizer of `T`. This needs no
+pinning, and it applies to the simple root vectors.
 The simple root vectors, the lowering elements and `Lie T` satisfy the Chevalley relations and
 generate `Lie G`.
 
@@ -38,7 +39,10 @@ generate `Lie G`.
 ## Main results
 
 * `TauCeti.SplitMaximalTorus.RootModel.lie_torusVector`: the action of `Lie T` on a root space.
-* `TauCeti.SplitMaximalTorus.RootModel.exists_isSl2Triple`: the `sl₂`-triple of a simple root.
+* `TauCeti.SplitMaximalTorus.RootModel.exists_isSl2Triple_of_mem_adjointWeightSpace`: every nonzero
+  root vector belongs to an `sl₂`-triple whose semisimple element is the coroot.
+* `TauCeti.SplitMaximalTorus.RootModel.exists_isSl2Triple`: the `sl₂`-triple of a simple root
+  vector.
 * `TauCeti.SplitMaximalTorus.RootModel.exists_isPinning`: the pinning of `Lie G`.
 
 ## References
@@ -78,7 +82,8 @@ theorem torusVector_apply (v : X →ₗ[ℤ] R) :
     LinearMap.ext fun _ ↦ LinearEquiv.congrLeft_apply_apply ..
   rw [torusVector, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, h]
 
-/-- A vector of `Lie T` is determined by the derivatives of the weights. -/
+/-- The vector `M.torusVector v` of `Lie T` determines the additive map `v` of derivatives of the
+weights. -/
 theorem torusVector_injective : Function.Injective M.torusVector :=
   (BialgHom.tangentVector_injective (X := ULift.{u} (Fin r) →₀ ℤ) _ T.surjective).comp
     (M.characterEquiv.congrLeft R R).injective
@@ -95,8 +100,8 @@ theorem lie_torusVector (v : X →ₗ[ℤ] R) {x : X}
     (hy : y ∈ Derivation.adjointWeightSpace T.coordinateMap.hom
       (Multiplicative.ofAdd (M.characterEquiv x))) :
     ⁅M.torusVector v, y⁆ = v x • y := by
-  rw [torusVector_apply, BialgHom.lie_tangentVector (X := ULift.{u} (Fin r) →₀ ℤ) _ _ hy,
-    LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
+  rw [torusVector_apply, BialgHom.lie_tangentVector (X := ULift.{u} (Fin r) →₀ ℤ) _ _ hy]
+  simp
 
 /-- The vectors `M.torusVector v` commute, since the torus is commutative. -/
 @[simp]
@@ -107,6 +112,35 @@ theorem lie_torusVector_torusVector (v w : X →ₗ[ℤ] R) :
 
 end TorusVector
 
+section Coroot
+
+variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {k : Type u} [Field k] [CharZero k]
+  {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] {r : ℕ} {P : RootDatum ι X Y}
+  {b : P.Base} {T : SplitMaximalTorus k H r} {B : HopfIdeal k H} (M : T.RootModel B b)
+
+/-- **The coroots of a root model.** In a reductive group over a field of characteristic zero, every
+nonzero vector `x` of the root space of a root `αᵢ` belongs to an `sl₂`-triple whose lowering
+element is a root vector of `-αᵢ`, and whose semisimple element differentiates each weight `χ` to
+`⟨χ, αᵢ^∨⟩`. -/
+theorem exists_isSl2Triple_of_mem_adjointWeightSpace
+    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H)) (i : ι)
+    {x : Dual k (Bialgebra.CotangentSpace k H)}
+    (hx : x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom
+      (Multiplicative.ofAdd (M.characterEquiv (P.root i)))) (hx₀ : x ≠ 0) :
+    ∃ y ∈ Derivation.adjointWeightSpace T.coordinateMap.hom
+      (Multiplicative.ofAdd (-M.characterEquiv (P.root i))),
+      IsSl2Triple (M.torusVector (Algebra.linearMap ℤ k ∘ₗ P.coroot' i)) x y := by
+  have hα : M.characterEquiv (P.root i) ≠ 0 := by simpa using P.ne_zero i
+  obtain ⟨h, -, y, hy, t⟩ := T.exists_isSl2Triple_of_mem_adjointWeightSpace hH hα hx hx₀
+  obtain ⟨g, hg⟩ := M.exists_normalizerCharacterHom_apply_eq_reflection i
+  have hh := T.eq_tangentVector_of_isSl2Triple hH
+    (β := P.coroot' i ∘ₗ M.characterEquiv.symm.toLinearMap) (by simp) (g := g)
+    (fun χ ↦ by simpa [RootPairing.reflection_apply] using hg (M.characterEquiv.symm χ)) t hx hy
+  refine ⟨y, hy, ?_⟩
+  rwa [torusVector_apply, LinearMap.comp_assoc, ← hh]
+
+end Coroot
+
 section Pinning
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {k : Type u} [Field k] [CharZero k]
@@ -114,28 +148,18 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {k : Type u} [Field 
   {P : RootDatum ι X Y} {b : P.Base} {p : Pinning k H r} (M : p.torus.RootModel p.borel b)
 
 /-- **The simple coroots of the pinning.** The simple root vector of a node `i` belongs to an
-`sl₂`-triple whose lowering element is a root vector of `-αᵢ`, and whose semisimple element
-differentiates each weight `x` to `⟨x, αᵢ^∨⟩`. -/
+`sl₂`-triple whose lowering element is a root vector of `-αᵢ`, and whose semisimple element is the
+simple coroot of the realization of the based root datum. -/
 theorem exists_isSl2Triple (i : b.support) :
     ∃ y ∈ Derivation.adjointWeightSpace p.torus.coordinateMap.hom
       (Multiplicative.ofAdd (-M.characterEquiv (P.root i))),
       IsSl2Triple (M.torusVector ((b.cartanRealization k).coroot i)) (M.simpleRootVector i) y := by
-  have hH := p.reductive.reductiveCommHopfAlgProperty
-  have hα : M.characterEquiv (P.root i) ≠ 0 :=
-    ((M.isSimpleRoot_root_iff i).mpr i.property).isPositiveRoot.ne_zero
-  obtain ⟨h, -, y, hy, t⟩ := p.torus.exists_isSl2Triple_of_mem_adjointWeightSpace hH hα
+  have h : (b.cartanRealization k).coroot i = Algebra.linearMap ℤ k ∘ₗ P.coroot' i := by
+    ext x
+    simp
+  rw [h]
+  exact M.exists_isSl2Triple_of_mem_adjointWeightSpace p.reductive.reductiveCommHopfAlgProperty i
     (M.simpleRootVector_mem i) (M.simpleRootVector_ne_zero i)
-  obtain ⟨g, hg⟩ := M.exists_normalizerCharacterHom_apply_eq_reflection i
-  have hh := p.torus.eq_tangentVector_of_isSl2Triple hH
-    (β := P.coroot' i ∘ₗ M.characterEquiv.symm.toLinearMap) (by simp) (g := g) (fun χ ↦ by
-      have := hg (M.characterEquiv.symm χ)
-      rw [LinearEquiv.apply_symm_apply] at this
-      rw [this, RootPairing.reflection_apply, map_sub, map_zsmul, LinearEquiv.apply_symm_apply,
-        LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]) t (M.simpleRootVector_mem i) hy
-  refine ⟨y, hy, ?_⟩
-  convert t
-  rw [hh, torusVector_apply]
-  exact congrArg _ (LinearMap.ext fun χ ↦ by simp)
 
 /-- **The Lie algebra of a pinned reductive group in characteristic zero is pinned.** A model of the
 based root datum `(P, b)` on the torus of the pinning gives a pinning of `Lie G` along the

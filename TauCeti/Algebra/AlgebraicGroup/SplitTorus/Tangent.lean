@@ -95,9 +95,12 @@ theorem algEquivSelf_tangentLinearEquiv_symm_single (v : I → B)
       ((tangentLinearEquiv (R := R) (B := B)).symm v (MonoidAlgebra.single x 1)) =
         x.toAdd.sum fun i c ↦ c • v i := by
   obtain ⟨x, rfl⟩ := Multiplicative.ofAdd.surjective x
-  rw [tangentLinearEquiv, LinearEquiv.trans_symm, LinearEquiv.trans_apply, LinearEquiv.symm_symm,
-    DiagonalizableGroup.algEquivSelf_tangentLinearEquiv_symm_single, Finsupp.llift_apply,
-    Finsupp.lift_apply, toAdd_ofAdd]
+  have h : (tangentLinearEquiv (R := R) (B := B)).symm v =
+      (DiagonalizableGroup.tangentLinearEquiv R (I →₀ ℤ) B).symm (Finsupp.llift B ℤ B I v) := by
+    simp [tangentLinearEquiv]
+  -- `simp` alone would unfold `CounitAlgebra.algEquivSelf` before it finds this value.
+  rw [h, DiagonalizableGroup.algEquivSelf_tangentLinearEquiv_symm_single]
+  simp [Finsupp.lift_apply]
 
 end Coordinates
 

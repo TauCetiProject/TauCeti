@@ -103,8 +103,8 @@ theorem mem_range_tangentVector_iff {x : Dual R (Bialgebra.CotangentSpace R H)} 
   simp only [LinearMap.mem_range, (tangentLinearEquiv R X R).symm.surjective.exists,
     ← cotangentLinearEquiv_tangentVector, EmbeddingLike.apply_eq_iff_eq]
 
-/-- For a closed subgroup `D(X)` of `G`, a vector of its Lie algebra is determined by the
-derivatives of the characters. -/
+/-- For a closed subgroup `D(X)` of `G`, the vector `tangentVector π c` of `Lie G` determines the
+additive map `c` of derivatives of the characters. -/
 theorem tangentVector_injective (hπ : Function.Surjective π) :
     Function.Injective (tangentVector π) := fun c d h ↦
   (tangentLinearEquiv R X R).symm.injective <| derivationComp_injective_of_surjective π hπ <| by
@@ -224,11 +224,11 @@ theorem eq_of_isSl2Triple_tangentVector {k H : Type u} {X : Type*} [CommRing k] 
   have hcα : c α = 2 := t.eq_two_of_lie_h_e_eq_smul
     (lie_tangentVector π c (hx ▸ Submodule.mem_span_singleton_self x))
   have hwα : normalizerCharacterHom π hπ g⁻¹ (.ofAdd α) = .ofAdd (-α) := by
-    rw [map_inv, MulAut.inv_apply, MulEquiv.symm_apply_eq, hg, map_neg, hβ]
-    exact congrArg Multiplicative.ofAdd (by module)
+    rw [map_inv, MulAut.inv_apply, MulEquiv.symm_apply_eq, hg]
+    simp [hβ, two_smul]
   have hwα' : normalizerCharacterHom π hπ g⁻¹ (.ofAdd (-α)) = .ofAdd α := by
-    rw [map_inv, MulAut.inv_apply, MulEquiv.symm_apply_eq, hg, hβ]
-    exact congrArg Multiplicative.ofAdd (by module)
+    rw [map_inv, MulAut.inv_apply, MulEquiv.symm_apply_eq, hg]
+    simp [hβ, two_smul]
   let A := Comodule.basePointsRepresentation (H := H) (Dual k (Bialgebra.CotangentSpace k H))
     ((g⁻¹ : normalizerPoints π hπ) : WithConv (H →ₐ[k] k))
   have hA {χ : Multiplicative X} {z} (hz : z ∈ Derivation.adjointWeightSpace π χ) :
@@ -257,11 +257,9 @@ theorem eq_of_isSl2Triple_tangentVector {k H : Type u} {X : Type*} [CommRing k] 
     refine mul_right_cancel₀ (two_ne_zero (α := k)) ?_
     linear_combination this
   refine LinearMap.ext fun χ ↦ ?_
-  have := hc χ
-  rw [hab] at this
-  rw [LinearMap.comp_apply, Algebra.linearMap_apply, algebraMap_int_eq, eq_intCast]
-  refine mul_right_cancel₀ (two_ne_zero (α := k)) ?_
-  linear_combination this
+  have hχ : c χ = β χ := mul_right_cancel₀ (two_ne_zero (α := k)) <| by
+    linear_combination hc χ - c χ * hab
+  simpa using hχ
 
 end Bracket
 

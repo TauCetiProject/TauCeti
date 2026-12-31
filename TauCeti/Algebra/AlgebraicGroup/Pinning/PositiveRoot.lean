@@ -40,8 +40,10 @@ by adding positive roots.
   the simple roots.
 * `TauCeti.SplitMaximalTorus.IsPositiveRoot.mem_closure_isSimpleRoot`: a positive root is a sum of
   simple roots.
-* `TauCeti.SplitMaximalTorus.IsPositiveRoot.of_isSimpleRoot_imp`: the simple roots determine the
-  positive roots.
+* `TauCeti.SplitMaximalTorus.IsPositiveRoot.add`: a root which is a sum of two positive roots is
+  positive, also for a closed subgroup which is not a Borel subgroup.
+* `TauCeti.SplitMaximalTorus.IsPositiveRoot.of_isSimpleRoot_imp`: a closed subgroup for which the
+  simple roots are positive has all positive roots.
 * `TauCeti.SplitMaximalTorus.borel_eq_of_isSimpleRoot_imp`: the simple roots determine the Borel
   subgroup.
 * `TauCeti.SplitMaximalTorus.eq_top_of_adjointWeightSpace_le`: over a field, the torus and the
@@ -159,22 +161,44 @@ theorem IsPositiveRoot.mem_closure_isSimpleRoot
   hα.induction hH hB hBT
     (fun _ h ↦ AddSubmonoid.subset_closure h) fun _ _ _ _ _ ↦ add_mem
 
+/-- **A root which is a sum of two positive roots is positive**, in a reductive group over a domain
+of characteristic zero. The positive roots may be taken for any closed subgroup `B`. -/
+theorem IsPositiveRoot.add
+    (hH : reductiveCommHopfAlgPropertyOver R (FiniteTypeCommHopfAlgCat.of R H))
+    {T : SplitMaximalTorus R H r} {B : HopfIdeal R H} {α β : ULift.{u} (Fin r) →₀ ℤ}
+    (hα : T.IsPositiveRoot B α) (hβ : T.IsPositiveRoot B β)
+    (hαβ : Multiplicative.ofAdd (α + β) ∈
+      Derivation.nontrivialAdjointWeights T.coordinateMap.hom) :
+    T.IsPositiveRoot B (α + β) := by
+  have : Algebra.Smooth R H := hH.smooth
+  let K := FractionRing R
+  have : CharZero K := charZero_of_injective_algebraMap (FaithfulSMul.algebraMap_injective R K)
+  rw [← isPositiveRoot_baseChange_iff K] at hα hβ ⊢
+  rw [← nontrivialAdjointWeights_baseChange K] at hαβ
+  rw [isPositiveRoot_iff] at hα hβ ⊢
+  -- The Lie algebra of `B`, as a subalgebra of the dual of the cotangent space.
+  let S := (CommHopfAlgCat.baseChangeHopfIdeal (K := K) B).lieSubalgebra.comap
+    (Derivation.cotangentDualLieEquiv (R := K)).toLieHom
+  have hS (x) : x ∈ S.toSubmodule ↔ Derivation.cotangentLinearEquiv (B := K) x ∈
+      (CommHopfAlgCat.baseChangeHopfIdeal (K := K) B).lieSubalgebra := by
+    simp [S]
+  simp only [← hS] at hα hβ ⊢
+  have hmem := Derivation.mem_nontrivialAdjointWeights.mp hαβ
+  exact ⟨hαβ, (T.baseChange K).adjointWeightSpace_add_le (S := S)
+    (hH.baseChange K).reductiveCommHopfAlgProperty (fun h ↦ hmem.1 (ofAdd_eq_one.mpr h))
+    (Derivation.mem_nontrivialAdjointWeights.mp hα.1).2
+    (Derivation.mem_nontrivialAdjointWeights.mp hβ.1).2 hα.2 hβ.2⟩
+
 /-- **The simple roots determine the positive roots**: if the simple roots for a Borel subgroup `B`
-containing the split maximal torus are positive for another such subgroup `B'`, then all positive
-roots for `B` are positive for `B'`. -/
+containing the split maximal torus are positive for a closed subgroup `B'`, then all positive roots
+for `B` are positive for `B'`. -/
 theorem IsPositiveRoot.of_isSimpleRoot_imp
     (hH : reductiveCommHopfAlgPropertyOver R (FiniteTypeCommHopfAlgCat.of R H))
     {T : SplitMaximalTorus R H r} {B B' : HopfIdeal R H} (hB : B.IsBorelOver R H)
-    (hBT : B ≤ T.definingIdeal) (hB' : B'.IsBorelOver R H) (hBT' : B' ≤ T.definingIdeal)
-    (h : ∀ α, T.IsSimpleRoot B α → T.IsPositiveRoot B' α) {α : ULift.{u} (Fin r) →₀ ℤ}
-    (hα : T.IsPositiveRoot B α) : T.IsPositiveRoot B' α := by
-  obtain ⟨ht, hht⟩ := T.exists_isPositiveRoot_iff_pos hH hB' hBT'
-  have hroot {β : ULift.{u} (Fin r) →₀ ℤ} (hβ : T.IsPositiveRoot B β) :=
-    hht β ((T.isPositiveRoot_iff B β).mp hβ).1
-  refine (hroot hα).2.mpr (hα.induction hH hB hBT
-    (fun β hβ ↦ (hroot hβ.isPositiveRoot).2.mp (h β hβ)) fun β γ _ _ _ h₁ h₂ ↦ ?_)
-  rw [map_add]
-  exact add_pos h₁ h₂
+    (hBT : B ≤ T.definingIdeal) (h : ∀ α, T.IsSimpleRoot B α → T.IsPositiveRoot B' α)
+    {α : ULift.{u} (Fin r) →₀ ℤ} (hα : T.IsPositiveRoot B α) : T.IsPositiveRoot B' α :=
+  hα.induction hH hB hBT h fun β γ _ _ hβγ h₁ h₂ ↦
+    h₁.add hH h₂ ((T.isPositiveRoot_iff B (β + γ)).mp hβγ).1
 
 /-- `borel_eq_of_isSimpleRoot_imp` over a field. -/
 private theorem borel_eq_of_isSimpleRoot_imp_of_field {k : Type u} [Field k] [CharZero k]
@@ -185,7 +209,7 @@ private theorem borel_eq_of_isSimpleRoot_imp_of_field {k : Type u} [Field k] [Ch
     (h : ∀ α, T.IsSimpleRoot B α → T.IsPositiveRoot B' α) : B = B' := by
   have hH' := reductiveCommHopfAlgPropertyOver_iff_reductiveCommHopfAlgProperty.mpr hH
   have himp {α} : T.IsPositiveRoot B α → T.IsPositiveRoot B' α :=
-    .of_isSimpleRoot_imp hH' hB hBT hB' hBT' h
+    .of_isSimpleRoot_imp hH' hB hBT h
   -- If `α` is positive only for `B'`, then `-α` is positive for `B`, hence also for `B'`.
   have hpos (α) : T.IsPositiveRoot B α ↔ T.IsPositiveRoot B' α := by
     refine ⟨himp, fun hα ↦ by_contra fun hα' ↦ ?_⟩
