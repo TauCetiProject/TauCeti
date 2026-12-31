@@ -11,10 +11,10 @@ public import TauCeti.Statistics.Completeness.Basic
 public import TauCeti.Statistics.Sufficiency.Basic
 
 import TauCeti.MeasureTheory.Constructions.Pi
-import TauCeti.MeasureTheory.Constructions.Pi.Diagonal
 import TauCeti.Statistics.ExponentialFamily.Completeness
 import TauCeti.Statistics.ExponentialFamily.Gaussian
 import TauCeti.Statistics.ExponentialFamily.Sufficiency
+import TauCeti.Statistics.GaussianSample.Basic
 
 /-!
 # Sufficiency and completeness for a two-parameter Gaussian sample
@@ -28,9 +28,10 @@ Positive-variance laws belong to the two-parameter Gaussian natural exponential 
 `TauCeti.Statistics.ExponentialFamily.Gaussian`, which gives sufficiency and completeness on the
 open half-plane `{p | p.snd < 0}`. For samples of size at least two, positive-variance
 laws assign probability zero to the boundary `(∑ i, x i) ^ 2 = n * ∑ i, x i ^ 2` where all
-coordinates coincide (`MeasureTheory.Measure.measure_pi_sq_sum_eq_card_mul_sum_sq_eq_zero`), so
-overriding the exponential-family disintegration kernel on that boundary by the deterministic
-constant sample extends sufficiency to zero-variance laws as well.
+coordinates coincide, because the residual sum of squares is almost surely positive
+(`ProbabilityTheory.HasLaw.ae_pos_residualSumSquares_gaussianSample`), so overriding the
+exponential-family disintegration kernel on that boundary by the deterministic constant sample
+extends sufficiency to zero-variance laws as well.
 
 ## Main results
 
@@ -97,12 +98,16 @@ theorem isSufficientStatistic_sum_prodMk_sum_sq_pi_gaussianReal {Θ : Type*} (m 
       Measure.dirac_compProd, Kernel.piecewise_apply, ite_eq_left hmem, Kernel.deterministic_apply,
       hd_eq, Measure.map_dirac' (measurable_const.prodMk measurable_id')]
   · have hvpos : 0 < v θ := pos_iff_ne_zero.mpr hv
-    have _ : NullSingletonClass (gaussianReal (m θ) (v θ)) :=
-      nullSingletonClass_gaussianReal hvpos.ne'
     have hnull : ((Measure.pi fun _ : ι ↦ gaussianReal (m θ) (v θ)).map T) B = 0 := by
-      rw [Measure.map_apply hT hB]
-      simp only [T, B, preimage_ofPred_eq, WithLp.toLp_fst, WithLp.toLp_snd]
-      exact Measure.measure_pi_sq_sum_eq_card_mul_sum_sq_eq_zero _ (Classical.arbitrary ι)
+      rw [Measure.map_apply hT hB, measure_eq_zero_iff_ae_notMem]
+      filter_upwards [HasLaw.id.ae_pos_residualSumSquares_gaussianSample hvpos
+        Fintype.one_lt_card] with x hpos hx
+      simp only [T, B, mem_preimage, mem_ofPred_eq, WithLp.toLp_fst, WithLp.toLp_snd] at hx
+      refine hpos.ne' ?_
+      rw [id_eq, residualSumSquares_def, sum_sub_finiteMean_sq x 0, finiteMean_eq_inv_smul_sum]
+      simp only [sub_zero, smul_eq_mul, mul_pow, hx]
+      field_simp
+      ring
     have hae : K =ᵐ[(Measure.pi fun _ : ι ↦ gaussianReal (m θ) (v θ)).map T] K₀ := by
       filter_upwards [compl_mem_ae_iff.mpr hnull] with q hq
       rw [Kernel.piecewise_apply, ite_eq_right hq]
