@@ -91,16 +91,19 @@ theorem smul_mem_quadraticStrand (s : S₀ᵐᵒᵖ) {x : (word G D n).space}
   | 0 => simp
   | 1 => simp
   | n + 2 =>
-    rw [quadraticStrand_succ_succ, Submodule.mem_inf, LinearMap.mem_ker] at hx ⊢
-    refine ⟨?_, by rw [lastFace_op_smul, hx.2, smul_zero]⟩
-    let P : Submodule k (word G D (n + 2)).space :=
+    let P : Submodule k (BalancedTensorProduct k S₀ (word G D (n + 1)).space V) :=
       Submodule.map₂ (BalancedTensorProduct.mk k S₀) (quadraticStrand G D (n + 1)) ⊤
-    have hP : P ≤ P.comap (DistribSMul.toLinearMap k _ s) := by
-      refine Submodule.map₂_le.2 fun w hw v _ => ?_
-      rw [Submodule.mem_comap, DistribSMul.toLinearMap_apply, mk_apply, smul_tmul_right,
-        ← mk_apply]
-      exact Submodule.apply_mem_map₂ _ hw Submodule.mem_top
-    exact hP hx.1
+    rw [quadraticStrand_succ_succ] at hx ⊢
+    change x ∈ P ∧ lastFace G (word G D n).space x = 0 at hx
+    change s • x ∈ P ∧ lastFace G (word G D n).space (s • x) = 0
+    refine ⟨?_, ?_⟩
+    · have hP : P ≤ P.comap (DistribSMul.toLinearMap k _ s) := by
+        refine Submodule.map₂_le.2 fun w hw v _ => ?_
+        rw [Submodule.mem_comap, DistribSMul.toLinearMap_apply, mk_apply, smul_tmul_right,
+          ← mk_apply]
+        exact Submodule.apply_mem_map₂ _ hw Submodule.mem_top
+      exact hP hx.1
+    · rw [lastFace_op_smul G _ s x, hx.2, smul_zero]
 
 /-- The quadratic strand with its ambient right degree-zero action. -/
 def rightStrand : Submodule S₀ᵐᵒᵖ (word G D n).space where
