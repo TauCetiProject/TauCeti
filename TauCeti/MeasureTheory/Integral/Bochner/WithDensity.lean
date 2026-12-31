@@ -5,7 +5,10 @@ Authors: Claude
 -/
 module
 
+public import Mathlib.Basic.Real.Sign
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import TauCeti.Basic.Real.Sign
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 
 /-!
 # Integrals against a measure with density
@@ -15,19 +18,26 @@ This file treats integration against a measure with an extended nonnegative dens
 `μ.withDensity (fun x => ENNReal.ofReal (ρ x))` presented by a real-valued density `ρ` that is
 nonnegative almost everywhere. Mathlib's integrability and integral lemmas for `withDensity` are
 stated for an `ℝ≥0∞`- or `ℝ≥0`-valued density, so applying them to such a measure needs the step
-`ENNReal.toReal (ENNReal.ofReal (ρ x)) = ρ x` each time. The lemmas here take that step once.
+`ENNReal.toReal (ENNReal.ofReal (ρ x)) = ρ x` each time. The lemmas here take that step once. For a
+real function `w` of any sign, it also treats the measure `|w| μ`, with density `‖w x‖ₑ`.
 
 ## Main results
 
 * `MeasureTheory.Integrable.integral_withDensity_eq_integral_toReal_smul`: for a function
   integrable against `μ.withDensity w` with `w` almost everywhere measurable, its integral is the
   integral against `μ` weighted by `(w x).toReal`; the part where `w` is infinite contributes zero;
+* `TauCeti.MeasureTheory.integrable_withDensity_eNorm_iff_integrable_smul`: a function `g` is
+  integrable for the measure `|w| μ` iff `w • g` is integrable for `μ`;
+* `TauCeti.MeasureTheory.integral_sign_smul_withDensity_eNorm`: the change of variables
+  `∫ sign w • g d(|w| μ) = ∫ w • g dμ`;
 * `TauCeti.MeasureTheory.integral_withDensity_add`: an integral against `μ.withDensity w + σ` is
   the `(w x).toReal`-weighted integral against `μ` plus the integral against `σ`;
 * `TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff`: a function is integrable against the
   measure iff its scalar product with `ρ` is integrable against `μ`;
 * `TauCeti.MeasureTheory.integrable_of_eq_withDensity`: if the measure is finite, `ρ` is integrable
   against `μ`;
+* `MeasureTheory.Integrable.div_withDensity_ofReal` gives integrability of a density ratio
+  under the denominator's law.
 * `TauCeti.MeasureTheory.integral_withDensity_ofReal`: integration against the measure is
   integration of the `ρ`-weighted integrand against `μ`;
 * `TauCeti.MeasureTheory.isProbabilityMeasure_withDensity_ofReal`: if `ρ` has integral `1`, the
@@ -77,6 +87,21 @@ namespace MeasureTheory
 variable {α F : Type*} [MeasurableSpace α] [NormedAddCommGroup F] [NormedSpace ℝ F]
   {μ : Measure α} {g : α → F} {ρ : α → ℝ} {s : Set α}
 
+/-- A function `g` is integrable for `|w| μ` exactly if `w g` is integrable for `μ`. -/
+theorem integrable_withDensity_eNorm_iff_integrable_smul {w : α → ℝ}
+    (hw : AEStronglyMeasurable w μ) :
+    Integrable g (μ.withDensity fun x ↦ ‖w x‖ₑ) ↔ Integrable (fun x ↦ w x • g x) μ := by
+  rw [integrable_withDensity_iff_integrable_smul₀' hw.eNorm (.of_forall fun _ ↦ eNorm_lt_top)]
+  simp only [toReal_eNorm, Real.norm_eq_abs]
+  exact (_root_.MeasureTheory.integrable_smul_iff_abs_smul hw).symm
+
+/-- The integral of `sign w • g` for the measure `|w| μ` is the integral of `w • g` for `μ`. -/
+theorem integral_sign_smul_withDensity_eNorm {w : α → ℝ}
+    (hw : AEStronglyMeasurable w μ) (g : α → F) :
+    ∫ x, Real.sign (w x) • g x ∂(μ.withDensity fun x ↦ ‖w x‖ₑ) = ∫ x, w x • g x ∂μ := by
+  rw [integral_withDensity_eq_integral_toReal_smul₀ hw.eNorm (.of_forall fun _ ↦ eNorm_lt_top)]
+  simp only [toReal_eNorm, Real.norm_eq_abs, smul_smul, Real.abs_mul_sign]
+
 /-- An integral against `μ.withDensity w + σ` splits into the `(w x).toReal`-weighted integral
 against `μ` and the integral against `σ`. -/
 theorem integral_withDensity_add {σ : Measure α} {w : α → ℝ≥0∞} (hw : AEMeasurable w μ)
@@ -107,6 +132,19 @@ theorem integrable_of_eq_withDensity {ν : Measure α} [IsFiniteMeasure ν]
   have h1 : Integrable (fun _ => (1 : ℝ)) ν := integrable_const 1
   rw [hν, integrable_withDensity_ofReal_iff hρ hnn] at h1
   simpa using h1
+
+/-- For an integrable numerator, the ratio `q / p` is integrable under the measure with
+density `ENNReal.ofReal ∘ p`, which ignores the set where `p` is nonpositive. -/
+theorem _root_.MeasureTheory.Integrable.div_withDensity_ofReal {q p : α → ℝ} (hq : Integrable q μ)
+    (hp : AEMeasurable p μ) :
+    Integrable (fun x ↦ q x / p x) (μ.withDensity fun x ↦ ENNReal.ofReal (p x)) := by
+  rw [integrable_withDensity_iff_integrable_smul₀' hp.ennreal_ofReal
+    (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)]
+  refine hq.mono (hp.ennreal_ofReal.ennreal_toReal.smul
+    (hq.aemeasurable.div hp)).aestronglyMeasurable (ae_of_all _ fun x ↦ ?_)
+  by_cases hx : 0 < p x
+  · rw [ENNReal.toReal_ofReal hx.le, smul_eq_mul, mul_div_cancel₀ _ hx.ne']
+  · simp [ENNReal.ofReal_of_nonpos (not_lt.mp hx)]
 
 /-- For a measure presented by a real-valued density `ρ`, integration is integration of the
 `ρ`-weighted integrand against the reference measure. This is the integral counterpart of

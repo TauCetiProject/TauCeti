@@ -186,10 +186,7 @@ has trace `Fintype.card n`. -/
 theorem finrank_inf_sl_add_one (hn : (Fintype.card n : K) ≠ 0) {A : Submodule K (Matrix n n K)}
     (hA : (1 : Matrix n n K) ∈ A) :
     finrank K ↥(A ⊓ (SpecialLinear.sl n K).toSubmodule) + 1 = finrank K A := by
-  have hsl : (SpecialLinear.sl n K).toSubmodule = LinearMap.ker (Matrix.traceLinearMap n K K) := by
-    ext Y
-    simp [SpecialLinear.mem_sl_iff]
-  rw [inf_comm, hsl]
+  rw [inf_comm, SpecialLinear.sl_toSubmodule]
   exact Module.Dual.finrank_ker_inf_add_one fun h ↦ hn (by simpa using h hA)
 
 /-- **Centralizers in `sl n` and `gl n`.** When the size of the matrices is nonzero in `K`, the

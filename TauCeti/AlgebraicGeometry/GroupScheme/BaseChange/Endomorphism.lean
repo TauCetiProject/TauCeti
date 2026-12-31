@@ -49,12 +49,17 @@ noncomputable def endBaseChange :
     End (CommGrp.mk G) →+* End (CommGrp.mk ((Over.pullback s).obj G)) :=
   (Over.pullback s).mapCommGrp.mapEndRingHom (CommGrp.mk G)
 
+/-- The base change of an endomorphism `e` of `G`, as a morphism of commutative group objects, is
+the image of `e` under the pullback functor. -/
+theorem endBaseChange_apply_asHom (e : End (CommGrp.mk G)) :
+    (endBaseChange s G e).asHom = (Over.pullback s).mapCommGrp.map e.asHom :=
+  Functor.mapEndRingHom_apply_asHom (Over.pullback s).mapCommGrp _ e
+
 /-- The base change of an endomorphism `e` of `G` is the pullback of its underlying morphism. -/
 @[simp]
 theorem endBaseChange_apply_asHom_hom_hom_hom (e : End (CommGrp.mk G)) :
     (endBaseChange s G e).asHom.hom.hom.hom = (Over.pullback s).map e.asHom.hom.hom.hom :=
   -- `mapCommGrp` applies the functor to the underlying morphism of a homomorphism
-  congrArg (fun h ↦ h.hom.hom.hom)
-    (Functor.mapEndRingHom_apply_asHom (Over.pullback s).mapCommGrp _ e)
+  congrArg (fun h ↦ h.hom.hom.hom) (endBaseChange_apply_asHom s e)
 
 end TauCeti.GroupScheme

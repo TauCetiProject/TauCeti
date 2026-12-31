@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 public import Mathlib.Topology.Semicontinuity.Defs
+public import TauCeti.Analysis.Variational.BoundedSublevels
 
 import Mathlib.Topology.Semicontinuity.Basic
 
@@ -22,7 +23,10 @@ import TauCeti.Topology.Semicontinuity.Sequences
 
 A lower semicontinuous strongly convex function with positive modulus attains its
 minimum uniquely on a nonempty complete set. When the set is a sublevel set
-`{y | f y ≤ a}`, this minimizer is the unique global minimizer.
+`{y | f y ≤ a}`, this minimizer is the unique global minimizer. If a uniformly convex function
+is bounded below and its modulus tends to infinity, its sublevel sets within the domain
+are bounded (`UniformConvexOn.hasBoundedSublevelsOn`). This includes strong convexity with
+positive modulus (`StrongConvexOn.hasBoundedSublevelsOn`).
 
 At a minimizer `z` on `s`, a uniformly convex function whose modulus is positive at every
 positive radius grows away from `z` (`UniformConvexOn.div_four_le_max_sub`), so every sequence in
@@ -34,7 +38,7 @@ Wright's Theorem 6.5 for BFGS.
 The Cauchy and attainment arguments also apply to bounded-below uniformly convex
 functions whose modulus is positive at every positive radius.
 They use the same midpoint estimate as the resolvent proof
-`TauCeti.moreauYosidaResolvent_nonempty_of_convexAlong`. See Ambrosio, Gigli and
+`TauCeti.PenalizedConvexAt.moreauYosidaResolvent_nonempty`. See Ambrosio, Gigli and
 Savaré, *Gradient Flows in Metric Spaces and in the Space of Probability Measures*,
 2nd ed., Section 2.4, Lemma 4.1.1 and Theorem 4.1.2, and J. Nocedal and S. J. Wright,
 *Numerical Optimization*, 2nd ed., Springer, 2006, proof of Theorem 6.5.
@@ -139,3 +143,26 @@ theorem StrongConvexOn.existsUnique_isMinOn_univ [CompleteSpace E] {a : ℝ}
     (TauCeti.isMinOn_sublevel_iff (S := univ) hx.out).1 fun _ hy ↦ hmin hy.2
   exact ⟨x, hglob, fun x' hx' ↦
     huniq x' ⟨(hx' (mem_univ x)).trans hx, hx'.of_subset (subset_univ _)⟩⟩
+
+/-- A bounded-below uniformly convex function on `s` has bounded sublevel sets within
+`s` if its modulus tends to infinity. -/
+theorem UniformConvexOn.hasBoundedSublevelsOn {φ : ℝ → ℝ} (hf : UniformConvexOn s φ f)
+    (hφ : Tendsto φ atTop atTop) (hb : BddBelow (f '' s)) :
+    TauCeti.HasBoundedSublevelsOn f s := by
+  refine TauCeti.hasBoundedSublevelsOn_iff.2 fun a ↦ ?_
+  obtain ⟨b, hb⟩ := hb
+  obtain ⟨R, hR⟩ := eventually_atTop.1 (hφ.eventually (eventually_gt_atTop (4 * (a - b))))
+  refine Metric.isBounded_iff.2 ⟨R, ?_⟩
+  rintro x ⟨hx, hfx⟩ y ⟨hy, hfy⟩
+  have hmid := hf.1.lineMap_mem hx hy (show (1 / 2 : ℝ) ∈ Icc 0 1 by norm_num)
+  have hgap := hf.div_four_le_sub (hb (mem_image_of_mem f hmid)) hx hy
+  rw [dist_eq_norm]
+  by_contra! h
+  linarith [hR _ h.le]
+
+/-- A bounded-below strongly convex function with positive modulus on `s` has bounded
+sublevel sets within `s`. -/
+theorem StrongConvexOn.hasBoundedSublevelsOn (hf : StrongConvexOn s μ f) (hμ : 0 < μ)
+    (hb : BddBelow (f '' s)) : TauCeti.HasBoundedSublevelsOn f s := by
+  exact UniformConvexOn.hasBoundedSublevelsOn hf
+    (tendsto_const_mul_pow_atTop two_ne_zero (half_pos hμ)) hb

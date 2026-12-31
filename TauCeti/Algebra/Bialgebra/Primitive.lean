@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Data.Nat.Choose.Sum
 public import Mathlib.RingTheory.Binomial
+public import Mathlib.RingTheory.Algebraic.Basic
+public import Mathlib.RingTheory.Bialgebra.Equiv
 public import Mathlib.RingTheory.Bialgebra.Primitive
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import TauCeti.Algebra.Module.Rat
@@ -20,6 +22,8 @@ powers, and binomial coefficients of a primitive element. The two tensor factors
 when the bialgebra itself is noncommutative. It also computes the counit of the latter two
 families when the underlying element has counit zero.
 
+An isomorphism of bialgebras preserves and reflects primitive elements.
+
 A nonzero square-zero primitive element in a bialgebra over a field forces
 characteristic two. Thus a square-zero differential cannot be modeled by an
 ordinary primitive Hopf-algebra generator in other characteristics: its tensor
@@ -29,6 +33,9 @@ The calculation uses `TauCeti.Bialgebra.comul_pow_of_primitive`: the two mixed
 terms in the coproduct of the square are both `d ⊗ d`. A linear functional
 taking value one on `d` detects their sum without a choice of basis.
 
+In a commutative bialgebra that is a domain, a nonzero primitive element is transcendental over the
+base ring, because the counit sends it to zero.
+
 ## Main results
 
 * `TauCeti.Bialgebra.comul_pow_of_primitive`: the comultiplication of a power of a primitive
@@ -37,10 +44,14 @@ taking value one on `d` detects their sum without a choice of basis.
   has coefficient one on every antidiagonal term.
 * `TauCeti.Bialgebra.comul_choose_of_primitive`: the comultiplication of a binomial coefficient
   has the same coefficient-one formula.
+* `Bialgebra.isPrimitiveElem_map_equiv`: a bialgebra isomorphism preserves and reflects primitive
+  elements.
 * `Bialgebra.IsPrimitiveElem.two_eq_zero_of_sq_eq_zero`: a nonzero square-zero primitive
   element forces characteristic two.
 * `Bialgebra.IsPrimitiveElem.eq_zero_of_sq_eq_zero`: outside characteristic two, every
   square-zero primitive element is zero.
+* `Bialgebra.IsPrimitiveElem.transcendental`: a nonzero primitive element of a
+  commutative bialgebra that is a domain is transcendental over the base ring.
 
 ## References
 
@@ -73,6 +84,13 @@ theorem comul_pow_of_primitive
 
 end TauCeti.Bialgebra
 
+/-- A bialgebra isomorphism preserves and reflects primitive elements. -/
+@[simp]
+theorem Bialgebra.isPrimitiveElem_map_equiv {R A B F : Type*} [CommSemiring R] [Semiring A]
+    [Bialgebra R A] [Semiring B] [Bialgebra R B] [EquivLike F A B] [BialgEquivClass F R A B]
+    (f : F) {a : A} : Bialgebra.IsPrimitiveElem R (f a) ↔ Bialgebra.IsPrimitiveElem R a := by
+  simpa only [map_one] using Coalgebra.isSkewPrimitiveElem_map_equiv (R := R) (g := 1) (h := 1) f
+
 namespace Bialgebra.IsPrimitiveElem
 
 variable {k A : Type*} [Field k] [Ring A] [Bialgebra k A] {d : A}
@@ -94,6 +112,18 @@ theorem eq_zero_of_sq_eq_zero (hd : Bialgebra.IsPrimitiveElem k d)
     (h2 : (2 : k) ≠ 0) (hsq : d ^ 2 = 0) : d = 0 := by
   by_contra hd0
   exact h2 (hd.two_eq_zero_of_sq_eq_zero hd0 hsq)
+
+/-- **Nonzero primitive elements are transcendental**: an integral affine group has no nontrivial
+homomorphism to `𝔾ₐ` satisfying a polynomial equation over the base ring. -/
+theorem transcendental {R A : Type*} [CommRing R] [CommRing A] [IsDomain A] [Bialgebra R A] {f : A}
+    (hf : Bialgebra.IsPrimitiveElem R f) (h0 : f ≠ 0) : Transcendental R f := fun hint ↦ by
+  obtain ⟨q, hq0, hq⟩ := hint.exists_coeff_ne_zero_and_aeval_eq_zero
+    (mem_nonZeroDivisors_of_ne_zero h0)
+  -- The counit sends `f` to `0`, so it sends `q(f)` to the constant coefficient of `q`.
+  have h := congrArg (Bialgebra.counitAlgHom R A) hq
+  rw [← Polynomial.aeval_algHom_apply, Bialgebra.counitAlgHom_apply, hf.counit_eq_zero, map_zero,
+    ← Polynomial.coeff_zero_eq_aeval_zero] at h
+  exact hq0 h
 
 end Bialgebra.IsPrimitiveElem
 

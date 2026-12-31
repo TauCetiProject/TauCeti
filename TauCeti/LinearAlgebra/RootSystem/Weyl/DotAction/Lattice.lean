@@ -22,6 +22,8 @@ Weyl group, so the dot action `w ⬝ x = w(x + ρ) - ρ = w x - (ρ - w ρ)` is 
 
 * `RootPairing.two_smul_latticeDotAction_add`: `2 (w ⬝ x) + 2ρ = w (2x + 2ρ)`.
 * `RootPairing.latticeDotAction_mul`: this is an action of the Weyl group.
+* `RootPairing.latticeDotAction_ofIdx_eq_sub`: the dot action of the reflection in a root `β` is
+  `x ↦ x - (⟨x, β^∨⟩ + ht(β^∨)) β`.
 * `RootPairing.latticeDotAction_ofIdx_eq_self_iff`: a simple reflection fixes `x` exactly when `x`
   pairs to `-1` with its coroot.
 * `RootPairing.eq_one_of_latticeDotAction_mem_dominantChamber`: the dot orbit of a dominant weight
@@ -83,6 +85,17 @@ theorem two_smul_latticeDotAction_add (w : P.weylGroup) (x : M) :
   rw [latticeDotAction_def, smul_add, smul_comm w (2 : R) x, smul_sub, sub_eq_iff_eq_add.mp h]
   abel
 
+/-- **The weight `w (2ρ) - 2ρ` is even**: its half is `w ⬝ 0`. -/
+theorem two_smul_latticeDotAction_zero (w : P.weylGroup) :
+    (2 : R) • latticeDotAction P b w 0 = w • twoWeylVector P b - twoWeylVector P b := by
+  simp [eq_sub_iff_add_eq]
+
+/-- `2 ⟨w ⬝ 0, y⟩ = ⟨w (2ρ), y⟩ - ⟨2ρ, y⟩` for every coweight `y`. -/
+theorem two_mul_toLinearMap_latticeDotAction_zero (w : P.weylGroup) (y : N) :
+    2 * P.toLinearMap (latticeDotAction P b w 0) y =
+      P.toLinearMap (w • twoWeylVector P b) y - P.toLinearMap (twoWeylVector P b) y := by
+  simpa using congr(P.toLinearMap $(two_smul_latticeDotAction_zero P b w) y)
+
 /-- When `2` is invertible, so that `ρ` is a weight, this is the dot action `w(x + ρ) - ρ`. -/
 theorem latticeDotAction_eq_dotAction [Invertible (2 : R)] (w : P.weylGroup) (x : M) :
     latticeDotAction P b w x = dotAction P b w x := by
@@ -114,6 +127,21 @@ theorem latticeDotAction_ofIdx {i : ι} (hi : i ∈ b.support) (x : M) :
     latticeDotAction P b (weylGroup.ofIdx P i) x = P.reflection i x - P.root i := by
   simp [latticeDotAction_def, inversionsFinset_ofIdx P b hi, weylGroup.ofIdx_smul,
     Equiv.reflection_smul]
+
+/-- The dot action of the reflection in a root `β`, simple or not, is
+`s_β ⬝ x = x - (⟨x, β^∨⟩ + ht(β^∨)) β`. When `ρ` exists, `ht(β^∨) = ⟨ρ, β^∨⟩`. -/
+theorem latticeDotAction_ofIdx_eq_sub (i : ι) (x : M) :
+    latticeDotAction P b (weylGroup.ofIdx P i) x =
+      x - (P.coroot' i x + (b.flip.height i : R)) • P.root i := by
+  have h := two_smul_latticeDotAction_add P b (weylGroup.ofIdx P i) x
+  rw [weylGroup.ofIdx_smul, Equiv.reflection_smul, reflection_apply, map_add, map_smul,
+    coroot'_twoWeylVector_eq_two_mul_height_flip] at h
+  have : Module.IsReflexive R M := .of_isPerfPair P.toLinearMap
+  apply smul_right_injective M (two_ne_zero (α := R))
+  dsimp only
+  rw [eq_sub_iff_add_eq.mpr h]
+  simp only [smul_eq_mul]
+  module
 
 /-- The simple reflection `sᵢ` fixes a weight `x` for the dot action exactly when
 `⟨x, αᵢ^∨⟩ = -1`. -/

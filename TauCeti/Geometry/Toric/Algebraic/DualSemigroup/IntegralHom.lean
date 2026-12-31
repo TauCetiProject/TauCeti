@@ -37,6 +37,15 @@ ambient space (so `P` is sharp) and no `tⱼ` vanishes, an integral `θ` is inje
 
 * `TauCeti.Toric.isIntegral_iff_forall_toricRay_subsingleton`: the cone criterion for integrality.
 * `TauCeti.Toric.dualConeMap`: the real-linear map `V → ℝ^ι` dual to `θ`.
+* `TauCeti.Toric.dualLatticeMap`: the additive map `N → ℤ^ι` dual to `θ`, the integral form of
+  `dualConeMap`.
+* `TauCeti.Toric.dualConeMap_apply_eq_compLeft_dualLatticeMap`: on lattice points, the real map
+  dual to `θ` is the lattice map followed by the inclusion `ℤ^ι → ℝ^ι`.
+* `TauCeti.Toric.dualConeMap_primitiveGenerator_eq_smul_single`: if `θ eⱼ` is the only coordinate
+  character positive at a primitive ray generator `v`, the map dual to `θ` sends `v` to a multiple
+  of `eⱼ`.
+* `TauCeti.Toric.faceSupport`: the coordinates whose characters are positive at a primitive ray
+  generator of a given face.
 * `TauCeti.Toric.isIntegral_iff_forall_isFaceOf_map_dualConeMap`: the face form of the cone
   criterion for integrality.
 * `TauCeti.Toric.injective_of_isIntegral`: integral homomorphisms whose coordinate characters are
@@ -101,7 +110,7 @@ variable (hσ : IsToricCone i σ)
 
 /-- If at most one coordinate character is positive at the primitive generator of `ρ` and `θ eⱼ`
 is, then every other coordinate character vanishes there. -/
-private theorem apply_primitiveGenerator_eq_zero_of_subsingleton
+theorem apply_primitiveGenerator_eq_zero_of_subsingleton
     {θ : (ι →₀ ℕ) →+ dualSemigroup hi σ} {ρ : ToricRay σ} {j k : ι}
     (h : {j | 0 < (θ (single j 1) : N →+ ℤ) (primitiveGenerator hi hσ ρ)}.Subsingleton)
     (hj : 0 < (θ (single j 1) : N →+ ℤ) (primitiveGenerator hi hσ ρ)) (hk : k ≠ j) :
@@ -276,6 +285,83 @@ theorem dualConeMap_nonneg (θ : (ι →₀ ℕ) →+ dualSemigroup hi σ) {x : 
     0 ≤ dualConeMap θ x :=
   fun j ↦ (mem_dualSemigroup hi _).1 (θ (single j 1)).property hx
 
+/-- The additive map `N → ℤ^ι` whose coordinates are the coordinate characters `θ eⱼ`. It is the
+integral form of the map `dualConeMap θ` dual to `θ`, sending the lattice `N` of `σ` to the lattice
+`ℤ^ι` of the nonnegative orthant. -/
+noncomputable def dualLatticeMap (θ : (ι →₀ ℕ) →+ dualSemigroup hi σ) : N →+ ι → ℤ :=
+  AddMonoidHom.pi fun j ↦ (θ (single j 1) : N →+ ℤ)
+
+@[simp]
+theorem dualLatticeMap_apply (θ : (ι →₀ ℕ) →+ dualSemigroup hi σ) (n : N) (j : ι) :
+    dualLatticeMap θ n j = (θ (single j 1) : N →+ ℤ) n :=
+  (rfl)
+
+/-- On lattice points, the real map dual to `θ` is the lattice map dual to `θ` followed by the
+inclusion `ℤ^ι → ℝ^ι`. -/
+theorem dualConeMap_apply_eq_compLeft_dualLatticeMap (θ : (ι →₀ ℕ) →+ dualSemigroup hi σ)
+    (n : N) :
+    dualConeMap θ (i n) = (Int.castAddHom ℝ).compLeft ι (dualLatticeMap θ n) := by
+  ext j
+  simp
+
+/-- If `θ eⱼ` is the only coordinate character positive at the primitive generator `v` of a ray,
+then the lattice map dual to `θ` sends `v` to `(θ eⱼ) v • eⱼ`. -/
+theorem dualLatticeMap_primitiveGenerator_eq_smul_single [DecidableEq ι]
+    {θ : (ι →₀ ℕ) →+ dualSemigroup hi σ} {ρ : ToricRay σ} {j : ι}
+    (h : {j | 0 < (θ (single j 1) : N →+ ℤ) (primitiveGenerator hi hσ ρ)}.Subsingleton)
+    (hj : 0 < (θ (single j 1) : N →+ ℤ) (primitiveGenerator hi hσ ρ)) :
+    dualLatticeMap θ (primitiveGenerator hi hσ ρ) =
+      (θ (single j 1) : N →+ ℤ) (primitiveGenerator hi hσ ρ) • Pi.single j 1 := by
+  ext k
+  by_cases hk : k = j
+  · subst hk
+    simp
+  · simp [hk, apply_primitiveGenerator_eq_zero_of_subsingleton hσ h hj hk]
+
+/-- If `θ eⱼ` is the only coordinate character positive at the primitive generator `v` of a ray,
+then the real map dual to `θ` sends `v` to `(θ eⱼ) v • eⱼ`. -/
+theorem dualConeMap_primitiveGenerator_eq_smul_single [DecidableEq ι]
+    {θ : (ι →₀ ℕ) →+ dualSemigroup hi σ} {ρ : ToricRay σ} {j : ι}
+    (h : {j | 0 < (θ (single j 1) : N →+ ℤ) (primitiveGenerator hi hσ ρ)}.Subsingleton)
+    (hj : 0 < (θ (single j 1) : N →+ ℤ) (primitiveGenerator hi hσ ρ)) :
+    dualConeMap θ (i (primitiveGenerator hi hσ ρ)) =
+      ((θ (single j 1) : N →+ ℤ) (primitiveGenerator hi hσ ρ) : ℝ) • Pi.single j 1 := by
+  rw [dualConeMap_apply_eq_compLeft_dualLatticeMap,
+    dualLatticeMap_primitiveGenerator_eq_smul_single hσ h hj]
+  ext k
+  simp [Pi.single_apply]
+
+/-- The coordinates `j` whose character `θ eⱼ` is positive at the primitive generator of some ray
+of `σ` lying in the face `F`. -/
+def faceSupport (θ : (ι →₀ ℕ) →+ dualSemigroup hi σ) (F : σ.Face) : Set ι :=
+  {j | ∃ ρ : ToricRay σ, i (primitiveGenerator hi hσ ρ) ∈ F ∧
+    0 < (θ (single j 1) : N →+ ℤ) (primitiveGenerator hi hσ ρ)}
+
+@[simp]
+theorem mem_faceSupport {θ : (ι →₀ ℕ) →+ dualSemigroup hi σ} {F : σ.Face} {j : ι} :
+    j ∈ faceSupport hσ θ F ↔ ∃ ρ : ToricRay σ, i (primitiveGenerator hi hσ ρ) ∈ F ∧
+      0 < (θ (single j 1) : N →+ ℤ) (primitiveGenerator hi hσ ρ) :=
+  Iff.rfl
+
+/-- If at most one coordinate character is positive at each primitive ray generator, the face
+support of every face is finite. -/
+theorem finite_faceSupport {θ : (ι →₀ ℕ) →+ dualSemigroup hi σ}
+    (h : ∀ ρ : ToricRay σ,
+      {j | 0 < (θ (single j 1) : N →+ ℤ) (primitiveGenerator hi hσ ρ)}.Subsingleton)
+    (F : σ.Face) : (faceSupport hσ θ F).Finite := by
+  have := ToricRay.finite_of_fg hσ.fg
+  exact (Set.finite_iUnion fun ρ ↦ (h ρ).finite).subset
+    fun j ⟨ρ, _, hj⟩ ↦ Set.mem_iUnion.2 ⟨ρ, hj⟩
+
+/-- Outside the face support of `F`, every coordinate of the map dual to `θ` vanishes on `F`. -/
+theorem dualConeMap_apply_eq_zero_of_notMem_faceSupport {θ : (ι →₀ ℕ) →+ dualSemigroup hi σ}
+    {F : σ.Face} {j : ι} (hj : j ∉ faceSupport hσ θ F) {z : V} (hz : z ∈ F) :
+    dualConeMap θ z j = 0 := by
+  rw [dualConeMap_apply]
+  exact (hσ.realCharacter_eq_zero_on_face_iff hi F _).2 (fun ρ hρF ↦ le_antisymm
+    (not_lt.1 fun hpos ↦ hj (mem_faceSupport hσ |>.2 ⟨ρ, hρF, hpos⟩))
+    (apply_primitiveGenerator_nonneg hi hσ ρ _)) z hz
+
 include hσ in
 /-- If the image of a ray of `σ` under the map dual to `θ` is a face of the nonnegative orthant,
 then at most one coordinate character is positive at the primitive generator `v` of the ray:
@@ -330,29 +416,18 @@ private theorem isFaceOf_map_of_forall_subsingleton {θ : (ι →₀ ℕ) →+ d
     (F : σ.Face) :
     (F.toPointedCone.map (dualConeMap θ)).IsFaceOf (PointedCone.nonneg ℝ (ι → ℝ)) := by
   classical
-  have := ToricRay.finite_of_fg hσ.fg
-  -- The coordinates that are positive at some primitive ray generator lying in `F`.
-  set S := {j | ∃ ρ : ToricRay σ, i (primitiveGenerator hi hσ ρ) ∈ F ∧
-    0 < (θ (single j 1) : N →+ ℤ) (primitiveGenerator hi hσ ρ)}
-  have hSfin : S.Finite := (Set.finite_iUnion fun ρ ↦ (h ρ).finite).subset
-    fun j ⟨ρ, _, hj⟩ ↦ Set.mem_iUnion.2 ⟨ρ, hj⟩
-  -- Every point of the image vanishes outside `S`.
-  have hoff (j : ι) (hj : j ∉ S) {z : V} (hz : z ∈ F) : dualConeMap θ z j = 0 := by
-    rw [dualConeMap_apply]
-    exact (hσ.realCharacter_eq_zero_on_face_iff hi F _).2 (fun ρ hρF ↦ le_antisymm
-      (not_lt.1 fun hpos ↦ hj ⟨ρ, hρF, hpos⟩) (apply_primitiveGenerator_nonneg hi hσ ρ _)) z hz
+  set S := faceSupport hσ θ F
+  have hSfin : S.Finite := finite_faceSupport hσ h F
   -- Every coordinate vector `eⱼ` with `j ∈ S` lies in the image.
   have hsingle (j : ι) (hj : j ∈ S) :
       Pi.single j 1 ∈ F.toPointedCone.map (dualConeMap θ) := by
-    obtain ⟨ρ, hρF, hpos⟩ := hj
+    obtain ⟨ρ, hρF, hpos⟩ := (mem_faceSupport hσ).1 hj
     set c := (θ (single j 1) : N →+ ℤ) (primitiveGenerator hi hσ ρ)
     have hc : (0 : ℝ) < c := by exact_mod_cast hpos
-    refine ⟨(c : ℝ)⁻¹ • i (primitiveGenerator hi hσ ρ),
-      F.toPointedCone.smul_mem (inv_nonneg.2 hc.le) hρF, funext fun k ↦ ?_⟩
-    by_cases hk : k = j
-    · subst hk
-      simp [c, hc.ne']
-    · simp [hk, apply_primitiveGenerator_eq_zero_of_subsingleton hσ (h ρ) hpos hk]
+    refine PointedCone.mem_map.2 ⟨(c : ℝ)⁻¹ • i (primitiveGenerator hi hσ ρ),
+      F.toPointedCone.smul_mem (inv_nonneg.2 hc.le) hρF, ?_⟩
+    rw [map_smul, dualConeMap_primitiveGenerator_eq_smul_single hσ (h ρ) hpos, smul_smul,
+      inv_mul_cancel₀ hc.ne', one_smul]
   refine PointedCone.IsFaceOf.of_mem_of_add_mem_left ?_ fun {x y} hx hy hxy ↦ ?_
   · rintro _ ⟨z, hz, rfl⟩
     exact dualConeMap_nonneg θ (F.isFaceOf.le hz)
@@ -363,7 +438,7 @@ private theorem isFaceOf_map_of_forall_subsingleton {θ : (ι →₀ ℕ) →+ d
     have hy' := (PointedCone.mem_nonneg ℝ (ι → ℝ)).1 hy
     have hxS (j : ι) (hj : j ∉ S) : x j = 0 := by
       have := congrFun hzxy j
-      rw [hoff j hj hz, Pi.add_apply] at this
+      rw [dualConeMap_apply_eq_zero_of_notMem_faceSupport hσ hj hz, Pi.add_apply] at this
       linarith [show 0 ≤ x j from hx' j, show 0 ≤ y j from hy' j]
     have hsum : x = ∑ j ∈ hSfin.toFinset, x j • Pi.single j (1 : ℝ) := by
       ext k

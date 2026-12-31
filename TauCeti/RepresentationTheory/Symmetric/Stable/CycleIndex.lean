@@ -12,6 +12,7 @@ public import TauCeti.RepresentationTheory.Symmetric.Stable.FrobeniusCharacteris
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.MultiplicativeBasis
 import TauCeti.GroupTheory.DoubleCoset.Orbits
 import TauCeti.GroupTheory.GroupAction.DomAct
+import TauCeti.GroupTheory.GroupAction.Transitive
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
 
 /-!
@@ -27,11 +28,13 @@ The **cycle index** of `G` is the symmetric function of degree `n`
 carries `Z_G` over one ring to `Z_G` over the other.
 
 **Burnside's formula.** `|G| • Z_G = ∑_{g ∈ G} p_{cyc(g)}`, where `cyc(g)` is the cycle type of
-`g`, fixed points included, as a partition of `n`. It holds over every commutative semiring. The
-coordinate of `p_{cyc(g)}` at `m_μ` is the number of cosets in `Sₙ ⧸ S_μ` fixed by `g`
-(`TauCeti.coeff_psumPart_eq_card_fixedPoints`), and the number of orbits of `G` on `Sₙ ⧸ S_μ` is
-`o_μ`, both counting the double cosets of `S_μ` and `G`
-(`TauCeti.orbitRelQuotientEquivOrbitRelQuotient`).
+`g`, fixed points included, as a partition of `n`. In the stable expansion of `p_{cyc(g)}`
+(`TauCeti.stablePsumPart_eq_sum_mergeCount_smul_stableMsymm`), the multiplier of `m_μ` counts the
+cosets in `Sₙ ⧸ S_μ` fixed by `g` (`TauCeti.mergeCount_eq_card_fixedPoints`). Summing over `g`
+gives `|G|` times the number of `G`-orbits on `Sₙ ⧸ S_μ` by Burnside's lemma. Inversion of double
+cosets identifies this orbit count with `o_μ` (`TauCeti.orbitRelQuotientEquivOrbitRelQuotient`).
+The counts are natural numbers, so the formula needs no division and holds over every
+commutative semiring.
 
 **Pólya's theorem.** Let `G` act on the colourings `c : Fin n → Fin d` by precomposition, through
 `Gᵈᵐᵃ` (`DomMulAct`). In `d` variables the cycle index is the sum of the monomials
@@ -41,10 +44,10 @@ Burnside's formula read through the expansion of `p_{cyc(g)}` as the generating 
 colourings fixed by `g` (`TauCeti.sum_psumPart_partition_eq_natCard_nsmul_sum_quotient`).
 
 **Transitive permutation characters.** Over `ℂ` the cycle index is the Frobenius characteristic of
-the permutation character of `Sₙ` on the cosets `Sₙ ⧸ G`. More generally, for a finite `Sₙ`-set
-`Y` on which `Sₙ` acts transitively, the Frobenius characteristic of the permutation character of
-`Y` is the cycle index of the stabilizer of any point of `Y`, since `Y` is the coset space of that
-stabilizer.
+the permutation character of `Sₙ` on the cosets `Sₙ ⧸ G`. If `Sₙ` acts transitively on `Y` and
+`y : Y`, the equivariant bijection `g Stab(y) ↦ g • y` identifies `Y` with the coset space of the
+stabilizer of `y`. Thus `Y` is finite and its permutation character has Frobenius characteristic
+`Z_{Stab(y)}`.
 
 **Actions on a finite set.** Let a group `G` act on a finite set `S` with `n` elements, not
 necessarily faithfully. A numbering of `S` turns the permutations of `S` induced by `G` into a group
@@ -73,10 +76,10 @@ over `G` itself, and the resulting count `|G| * #((S → Fin d) / G) = ∑_{g �
   `x : Fin d → A` is `∑_c ∏_i x_{c(i)}` over any set of representatives `c` of the orbits.
 * `TauCeti.natCard_orbitRel_quotient_eq_eval_one`: the number of orbits of `G` on the colourings
   `Fin n → Fin d` is the value of `Z_G` at `d` variables equal to `1`.
+* `TauCeti.stableFrobeniusCharacteristic_ofMulAction_quotient`: the cycle index of `G` is the
+  characteristic of the permutation character on `Sₙ ⧸ G`.
 * `TauCeti.stableFrobeniusCharacteristic_ofMulAction_eq_cycleIndex`: the Frobenius characteristic
-  of the permutation character of a transitive finite `Sₙ`-set is the cycle index of a point
-  stabilizer; in particular (`TauCeti.stableFrobeniusCharacteristic_ofMulAction_quotient`) the
-  cycle index of `G` is the characteristic of the permutation character on `Sₙ ⧸ G`.
+  of the permutation character of a transitive `Sₙ`-set is the cycle index of a point stabilizer.
 * `TauCeti.cycleIndex_bot`, `TauCeti.cycleIndex_top`: the cycle index of the trivial group is
   `p_{(1ⁿ)} = p_1ⁿ`, and that of the whole group `Sₙ` is `h_n`.
 * `TauCeti.mulActionCycleIndex_eq_cycleIndex`: the cycle index of an action does not depend on the
@@ -158,35 +161,18 @@ theorem natCard_smul_cycleIndex [Fintype G] :
     Nat.card G • cycleIndex R G =
       ∑ g : G, stablePsumPart R
         ((partitionEquivConjClasses n).symm (ConjClasses.mk (g : Perm (Fin n)))) := by
-  refine stableSymmetricSubmodule_ext fun d => Subtype.ext ?_
-  simp only [map_nsmul, map_sum, Submodule.coe_smul_of_tower, Submodule.coe_sum,
-    coe_stableSymmetricProj_stablePsumPart, coe_stableSymmetricProj_cycleIndex]
-  -- The coordinate of the right side at `m_ν` is `|G|` times the number of orbits of `G` on
-  -- `Sₙ ⧸ S_ν`, by Burnside's lemma.
-  rw [eq_sum_smul_msymm_of_coeff (IsHomogeneous.sum _ _ _ fun g _ => isHomogeneous_psumPart R _)
-    (fun ν => ((Nat.card G * Nat.card (orbitRel.Quotient G (Perm (Fin n) ⧸ youngSubgroup ν)) :
-      ℕ) : R)) fun e he => ?_]
-  · rw [Finset.smul_sum]
-    refine Finset.sum_congr rfl fun ν _ => ?_
-    rw [smul_smul, Nat.cast_smul_eq_nsmul,
-      Nat.card_congr (orbitRelQuotientEquivOrbitRelQuotient G (youngSubgroup ν))]
-  · rw [coeff_sum]
-    simp_rw [coeff_psumPart_eq_card_fixedPoints R
-      ((partitionEquivConjClasses n).apply_symm_apply _).symm he]
-    rw [← Nat.cast_sum]
-    congr 1
-    -- Burnside's lemma for `G` acting on `Sₙ ⧸ S_ν`, through `Sₙ`.
-    have hB (H : Subgroup (Perm (Fin n))) :
-        ∑ g : G, Nat.card {q : Perm (Fin n) ⧸ H // (g : Perm (Fin n)) • q = q} =
-          Nat.card G * Nat.card (orbitRel.Quotient G (Perm (Fin n) ⧸ H)) := by
-      classical
-      have h := sum_card_fixedBy_eq_card_orbits_mul_card_group G (Perm (Fin n) ⧸ H)
-      simp only [← Nat.card_eq_fintype_card] at h
-      rw [mul_comm, ← h]
-      exact Finset.sum_congr rfl fun g _ => Nat.card_congr <| Equiv.subtypeEquivRight fun q => by
-        rw [mem_fixedBy, Subgroup.smul_def]
-    -- The coefficient formula decides equality of letters classically.
-    convert hB _
+  classical
+  simp only [cycleIndex, stablePsumPart_eq_sum_mergeCount_smul_stableMsymm,
+    Nat.cast_smul_eq_nsmul, Finset.smul_sum, smul_smul]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun μ _ => ?_
+  rw [← Finset.sum_smul,
+    Nat.card_congr (orbitRelQuotientEquivOrbitRelQuotient G (youngSubgroup μ)), mul_comm]
+  congr 1
+  simp_rw [mergeCount_eq_card_fixedPoints ((partitionEquivConjClasses n).apply_symm_apply _).symm]
+  have h := sum_card_fixedBy_eq_card_orbits_mul_card_group G (Perm (Fin n) ⧸ youngSubgroup μ)
+  simp only [← Nat.card_eq_fintype_card] at h
+  simpa only [fixedBy, Set.coe_ofPred, Subgroup.smul_def] using h.symm
 
 /-- **The cycle index in `d` variables is the orbit sum of the colourings**: it is the sum, over
 the orbits of `G` on the colourings `c : Fin n → Fin d`, of the monomial `∏_i x_{c(i)}` of one
@@ -235,31 +221,6 @@ theorem natCard_orbitRel_quotient_eq_eval_one (d : ℕ) :
   rw [coe_stableSymmetricProj_cycleIndex_eq_sum_orbits, Nat.card_eq_fintype_card]
   simp
 
-/-- **The characteristic of a transitive permutation character is the cycle index of a point
-stabilizer.** For a finite set `Y` on which `Sₙ` acts transitively and `y : Y`, the Frobenius
-characteristic of the permutation character of `Y` is the cycle index of the stabilizer of `y`. -/
-theorem stableFrobeniusCharacteristic_ofMulAction_eq_cycleIndex (Y : Type*)
-    [MulAction (Perm (Fin n)) Y] [IsPretransitive (Perm (Fin n)) Y] [Finite Y] (y : Y) :
-    stableFrobeniusCharacteristic n
-        (ClassFunction.ofCharacter (Representation.ofMulAction ℂ (Perm (Fin n)) Y)) =
-      cycleIndex ℂ (stabilizer (Perm (Fin n)) y) := by
-  rw [stableFrobeniusCharacteristic_ofMulAction, cycleIndex]
-  refine Finset.sum_congr rfl fun ν _ => ?_
-  rw [Nat.cast_smul_eq_nsmul]
-  -- `g ↦ g • y` identifies the cosets of the stabilizer `Sₙ`-equivariantly with `Y`, so the orbits
-  -- of the Young subgroup on the two sides correspond.
-  have hbij : Function.Bijective (ofQuotientStabilizer (Perm (Fin n)) y) :=
-    ⟨injective_ofQuotientStabilizer _ y, fun z => by
-      obtain ⟨g, rfl⟩ := exists_smul_eq (Perm (Fin n)) y z
-      exact ⟨g, ofQuotientStabilizer_mk _ y g⟩⟩
-  congr 1
-  refine (Nat.card_congr (Quotient.congr (Equiv.ofBijective _ hbij) fun a b => ?_)).symm
-  simp only [Equiv.ofBijective_apply]
-  rw [orbitRel_apply, orbitRel_apply, mem_orbit_iff, mem_orbit_iff]
-  refine exists_congr fun k => ?_
-  rw [Subgroup.smul_def, Subgroup.smul_def, ← ofQuotientStabilizer_smul]
-  exact (injective_ofQuotientStabilizer _ y).eq_iff.symm
-
 /-- **The cycle index is the characteristic of a permutation character**: over `ℂ`, the cycle index
 of `G` is the Frobenius characteristic of the permutation character of `Sₙ` on the cosets
 `Sₙ ⧸ G`. -/
@@ -267,8 +228,21 @@ theorem stableFrobeniusCharacteristic_ofMulAction_quotient :
     stableFrobeniusCharacteristic n (ClassFunction.ofCharacter
         (Representation.ofMulAction ℂ (Perm (Fin n)) (Perm (Fin n) ⧸ G))) =
       cycleIndex ℂ G := by
-  rw [stableFrobeniusCharacteristic_ofMulAction_eq_cycleIndex _ ((1 : Perm (Fin n)) : _ ⧸ G),
-    stabilizer_quotient]
+  simp only [stableFrobeniusCharacteristic_ofMulAction, cycleIndex, Nat.cast_smul_eq_nsmul]
+
+/-- **The characteristic of a transitive permutation character is the cycle index of a point
+stabilizer.** For a set `Y` on which `Sₙ` acts transitively and `y : Y`, the Frobenius
+characteristic of the permutation character of `Y` is the cycle index of the stabilizer of `y`. -/
+theorem stableFrobeniusCharacteristic_ofMulAction_eq_cycleIndex (Y : Type*)
+    [MulAction (Perm (Fin n)) Y] [IsPretransitive (Perm (Fin n)) Y] (y : Y) :
+    stableFrobeniusCharacteristic n
+        (ClassFunction.ofCharacter (Representation.ofMulAction ℂ (Perm (Fin n)) Y)) =
+      cycleIndex ℂ (stabilizer (Perm (Fin n)) y) := by
+  let e := ofMulActionEquivCongr ℂ (quotientStabilizerEquiv (Perm (Fin n)) y)
+    (quotientStabilizerEquiv_smul (Perm (Fin n)) y)
+  rw [← stableFrobeniusCharacteristic_ofMulAction_quotient]
+  refine congrArg (stableFrobeniusCharacteristic n) (Subtype.ext (funext fun g => ?_))
+  rw [ClassFunction.ofCharacter_apply, ClassFunction.ofCharacter_apply, Representation.char_iso e]
 
 /-- **The cycle index of the trivial group** is the power-sum product `p_{(1ⁿ)} = p_1ⁿ`. -/
 @[simp]

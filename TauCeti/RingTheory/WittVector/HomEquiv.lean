@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.WittVector.MapEquiv
 public import TauCeti.RingTheory.WittVector.PadicConstants
 import TauCeti.Algebra.Algebra.Hom.ZMod
+import TauCeti.Algebra.CharP.RingHom
 import TauCeti.RingTheory.WittVector.AdicLift
 
 /-!
@@ -71,7 +72,7 @@ variable {p k R} in
 `k` perfect of characteristic `p` and `R` of characteristic `p`. -/
 theorem ringHom_ext_coeff_zero {f g : 𝕎 k →+* 𝕎 R} (h : ∀ x, (f x).coeff 0 = (g x).coeff 0) :
     f = g :=
-  eq_of_mk_comp_eq (natCast_mem_ker_constantCoeff p R) <| RingHom.ext fun x ↦
+  eq_of_mk_comp_eq (constantCoeff.natCast_mem_ker p) <| RingHom.ext fun x ↦
     Ideal.Quotient.eq.mpr <| by
       rw [RingHom.mem_ker, map_sub, constantCoeff_apply, constantCoeff_apply, h, sub_self]
 
@@ -82,12 +83,12 @@ a ring of characteristic `p`, `g ↦ WittVector.map g` is a bijection from ring 
 def mapHomEquiv : (k →+* R) ≃ (𝕎 k →+* 𝕎 R) where
   toFun := map
   invFun f := (RingHom.quotientKerEquivOfSurjective (constantCoeff_surjective p)).toRingHom.comp
-    (residueHom (natCast_mem_ker_constantCoeff p R) f)
+    (residueHom (constantCoeff.natCast_mem_ker p) f)
   left_inv g := RingHom.ext fun x ↦ by simp [map_teichmuller]
   right_inv f := ringHom_ext_coeff_zero fun x ↦ by
     have h := congr(RingHom.quotientKerEquivOfSurjective (constantCoeff_surjective p)
       ($(residueHom_comp_constantCoeff
-        (natCast_mem_ker_constantCoeff p R) f) x))
+        (constantCoeff.natCast_mem_ker p) f) x))
     simpa [map_coeff] using h
 
 @[simp]

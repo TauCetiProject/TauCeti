@@ -8,8 +8,12 @@ module
 public import Mathlib.AlgebraicGeometry.Fiber
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
+public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
+public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyInjective
 public import Mathlib.FieldTheory.Separable
 import Mathlib.AlgebraicGeometry.AffineSpace
+import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
+import TauCeti.AlgebraicGeometry.EqualizerCarrier
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.EtaleCoordinates
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.SeparablePoint
 import TauCeti.AlgebraicGeometry.ResidueField
@@ -33,7 +37,9 @@ The image of `A` generates `κ(s)` as a field
 point `P ≫ e` receives a map from an étale `A`-algebra `B`
 (`RingHom.exists_etale_forall_mem_range`). The coordinates lifted to `B` define a section
 `τ : Spec B ⟶ 𝔸ⁿ_S`, and the pullback of `e` along `τ` is an étale `S`-scheme mapping to `X`
-through which `P` factors.
+through which `P` factors. If `K` is an infinite separable algebraic extension of `κ(s)`, such as a
+separable closure, `P` factors through `Spec κ(x)` for its image `x`, and `κ(x)` is finite over
+`κ(s)`, being finitely generated as a field and algebraic.
 
 Globally, every fibre of a smooth surjective morphism is a nonempty smooth scheme over a field, so
 it has a point with values in a finite separable extension of the base field
@@ -44,13 +50,21 @@ required étale surjection.
 ## Main results
 
 * `AlgebraicGeometry.Smooth.exists_etale_comp_eq_of_isSeparable`: a point of a smooth `S`-scheme
-  with values in a finite separable extension of a residue field of `S` lies on a section over an
+  with values in a separable algebraic extension of a residue field of `S` lies on a section over an
   étale `S`-scheme.
-* `AlgebraicGeometry.Smooth.exists_etale_isIso_residueFieldMap`: a point with finite separable
+* `AlgebraicGeometry.Smooth.exists_etale_isIso_residueFieldMap`: a point with separable algebraic
   residue field extension lies on an étale-local section, at a point with the same residue field.
+* `AlgebraicGeometry.Smooth.exists_etale_forall_exists_comp_eq`: finitely many points over the same
+  point of `S`, with values in a separable algebraic extension of its residue field, lie on sections
+  over one étale `S`-scheme.
 * `AlgebraicGeometry.Smooth.exists_etale_surjective_comp_eq`,
   `AlgebraicGeometry.Smooth.exists_etale_surjective_pullback_section`: a smooth surjective
   morphism has a section after base change along an étale surjective morphism.
+* `AlgebraicGeometry.Smooth.exists_etale_surjective_pullback_map_comp_eq`: for a universally
+  closed and universally injective morphism `Z ⟶ S`, such as a closed immersion, a smooth surjective
+  `S`-scheme `X` and a surjective morphism `q : X ×_S Z ⟶ P` over `Z`, a morphism `T ×_S Z ⟶ P`
+  lifts along `q` to a morphism `T ⟶ X` étale locally on `T`, if the locus where the two agree is
+  open. This holds for every such morphism if `P` is unramified and locally of finite type over `Z`.
 
 ## References
 
@@ -64,21 +78,17 @@ public section
 
 open CategoryTheory Limits
 
-universe u
+universe u v
 
 namespace AlgebraicGeometry
 
 variable {X S : Scheme.{u}}
 
-/-- **Points with separable residue fields lie on étale-local sections.** Let `f : X ⟶ S` be
-smooth, let `s` be a point of `S`, and let `P : Spec K ⟶ X` be a point of `X` over `s` with values
-in a finite separable extension `K` of the residue field `κ(s)`. Then there are an étale morphism
-`g : W ⟶ S` and a morphism `σ : W ⟶ X` over `S`, that is, a section of the base change of `f`
-along `g`, such that `P` factors through `σ`.
-
-Taking for `P` the canonical point `Spec κ(x) ⟶ X` of a point `x` with `κ(x)` finite separable over
-`κ(f x)` gives `AlgebraicGeometry.Smooth.exists_etale_isIso_residueFieldMap`. -/
-theorem Smooth.exists_etale_comp_eq_of_isSeparable (f : X ⟶ S) [Smooth f] (s : S)
+/-- The case of a finite extension in
+`AlgebraicGeometry.Smooth.exists_etale_comp_eq_of_isSeparable`: a point of a smooth `S`-scheme over
+`s` with values in a finite separable extension `K` of `κ(s)` factors through a morphism over `S`
+from an étale `S`-scheme. -/
+private theorem Smooth.exists_etale_comp_eq_of_finiteDimensional (f : X ⟶ S) [Smooth f] (s : S)
     {K : Type u} [Field K] [Algebra (S.residueField s) K] [FiniteDimensional (S.residueField s) K]
     [Algebra.IsSeparable (S.residueField s) K] (P : Spec (.of K) ⟶ X)
     (hP : P ≫ f = Spec.map (CommRingCat.ofHom (algebraMap (S.residueField s) K)) ≫
@@ -129,31 +139,112 @@ theorem Smooth.exists_etale_comp_eq_of_isSeparable (f : X ⟶ S) [Smooth f] (s :
   · rw [Category.assoc, ← hef, pullback.condition_assoc, AffineSpace.homOfVector_over]
   · rw [pullback.lift_fst_assoc, hP']
 
+/-- **Points with separable residue fields lie on étale-local sections.** Let `f : X ⟶ S` be
+smooth, let `s` be a point of `S`, and let `P : Spec K ⟶ X` be a point of `X` over `s` with values
+in a separable algebraic extension `K` of the residue field `κ(s)`, possibly infinite, such as a
+separable closure. Then there are an étale morphism `g : W ⟶ S` and a morphism `σ : W ⟶ X` over
+`S`, that is, a section of the base change of `f` along `g`, such that `P` factors through `σ`.
+
+Taking for `P` the canonical point `Spec κ(x) ⟶ X` of a point `x` with `κ(x)` separable algebraic
+over `κ(f x)` gives `AlgebraicGeometry.Smooth.exists_etale_isIso_residueFieldMap`. -/
+theorem Smooth.exists_etale_comp_eq_of_isSeparable (f : X ⟶ S) [Smooth f] (s : S)
+    {K : Type u} [Field K] [Algebra (S.residueField s) K]
+    [Algebra.IsSeparable (S.residueField s) K] (P : Spec (.of K) ⟶ X)
+    (hP : P ≫ f = Spec.map (CommRingCat.ofHom (algebraMap (S.residueField s) K)) ≫
+      S.fromSpecResidueField s) :
+    ∃ (W : Scheme.{u}) (g : W ⟶ S) (σ : W ⟶ X) (Q : Spec (.of K) ⟶ W),
+      Etale g ∧ σ ≫ f = g ∧ Q ≫ σ = P := by
+  let x := P (IsLocalRing.closedPoint K)
+  obtain rfl : f x = s := (Scheme.Hom.comp_apply P f _).symm.trans (by
+    rw [hP]
+    exact (Scheme.Hom.comp_apply _ _ _).trans (S.fromSpecResidueField_apply s _))
+  -- `P` factors through `Spec κ(x)`, and `κ(f x) ⟶ K` factors through `κ(x)`.
+  let φ : X.residueField x ⟶ .of K := X.descResidueField (Scheme.stalkClosedPointTo P)
+  have hφ : Spec.map φ ≫ X.fromSpecResidueField x = P :=
+    X.descResidueField_stalkClosedPointTo_fromSpecResidueField K P
+  have hcomp : f.residueFieldMap x ≫ φ =
+      CommRingCat.ofHom (algebraMap (S.residueField (f x)) K) :=
+    Scheme.eq_of_SpecMap_comp_fromSpecResidueField (by simp [reassoc_of% hφ, hP])
+  let := (f.residueFieldMap x).hom.toAlgebra
+  let := φ.hom.toAlgebra
+  have : IsScalarTower (S.residueField (f x)) (X.residueField x) K :=
+    .of_algebraMap_eq' (by
+      rw [RingHom.algebraMap_toAlgebra, RingHom.algebraMap_toAlgebra, ← CommRingCat.hom_comp,
+        hcomp, CommRingCat.hom_ofHom])
+  have : Algebra.IsSeparable (S.residueField (f x)) (X.residueField x) :=
+    Algebra.isSeparable_tower_bot_of_isSeparable _ _ K
+  -- `κ(x)` is finitely generated as a field over `κ(f x)`, and it is algebraic, so it is finite.
+  have : Algebra.EssFiniteType (S.residueField (f x)) (X.residueField x) := by
+    rw [← RingHom.essFiniteType_algebraMap, RingHom.algebraMap_toAlgebra]
+    exact f.essFiniteType_residueFieldMap x
+  have : FiniteDimensional (S.residueField (f x)) (X.residueField x) :=
+    Algebra.finite_of_essFiniteType_of_isAlgebraic
+  obtain ⟨W, g, σ, Q, hg, hσ, hQ⟩ := exists_etale_comp_eq_of_finiteDimensional f (f x)
+    (K := X.residueField x) (X.fromSpecResidueField x)
+    (by simpa only [RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom] using
+      (Scheme.Hom.SpecMap_residueFieldMap_fromSpecResidueField f x).symm)
+  exact ⟨W, g, σ, Spec.map φ ≫ Q, hg, hσ, by rw [Category.assoc, hQ, hφ]⟩
+
 /-- **Étale-local sections through points with separable residue fields.** Let `f : X ⟶ S` be
-smooth, and let `x` be a point of `X` whose residue field `κ(x)` is finite and separable over
+smooth, and let `x` be a point of `X` whose residue field `κ(x)` is separable algebraic over
 `κ(f x)`, for instance a closed point of its fibre with separable residue field. Then there are an
 étale morphism `g : W ⟶ S`, a morphism `σ : W ⟶ X` over `S`, that is, a section of the base change
 of `f` along `g`, and a point `w` of `W` with `σ w = x` such that `σ` induces an isomorphism
 `κ(x) ≅ κ(w)` of residue fields. In particular `g w = f x`, and `κ(w) ≅ κ(x)` over `κ(f x)`.
-This is Stacks Tag 057G. -/
+This is a weak form of Stacks Tag 057G, which moreover makes `σ` an immersion and `w` the only point
+of `W` over `f x`. -/
 theorem Smooth.exists_etale_isIso_residueFieldMap (f : X ⟶ S) [Smooth f] (x : X)
-    (hfin : (f.residueFieldMap x).hom.Finite)
     (hsep : letI := (f.residueFieldMap x).hom.toAlgebra
       Algebra.IsSeparable (S.residueField (f x)) (X.residueField x)) :
     ∃ (W : Scheme.{u}) (g : W ⟶ S) (σ : W ⟶ X) (w : W),
       Etale g ∧ σ ≫ f = g ∧ σ w = x ∧ IsIso (σ.residueFieldMap w) := by
   let := (f.residueFieldMap x).hom.toAlgebra
-  -- `RingHom.Finite` is by definition finiteness of the algebra given by `toAlgebra`.
-  have : FiniteDimensional (S.residueField (f x)) (X.residueField x) := hfin
   obtain ⟨W, g, σ, Q, hg, hσ, hQ⟩ := exists_etale_comp_eq_of_isSeparable f (f x)
     (K := X.residueField x) (X.fromSpecResidueField x)
-    (Scheme.Hom.SpecMap_residueFieldMap_fromSpecResidueField f x).symm
+    (by simpa only [RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom] using
+      (Scheme.Hom.SpecMap_residueFieldMap_fromSpecResidueField f x).symm)
   let w := Q (IsLocalRing.closedPoint (X.residueField x))
   have hw : σ w = x := (Scheme.Hom.comp_apply Q σ _).symm.trans (by
     rw [hQ]
     exact Scheme.fromSpecResidueField_apply x _)
   exact ⟨W, g, σ, w, hg, hσ, hw,
     σ.isIso_residueFieldMap_of_comp_eq_fromSpecResidueField Q hQ⟩
+
+/-- **Étale-local sections through finitely many points.** Let `fᵢ : Xᵢ ⟶ S` be finitely many smooth
+morphisms, for instance the same one several times. Let `s` be a point of `S`, let `K` be a
+separable algebraic extension of the residue field `κ(s)`, possibly infinite, such as a separable
+closure, and let `Pᵢ : Spec K ⟶ Xᵢ` be points over `s`. Then there are one étale morphism
+`g : W ⟶ S`, a point `Q : Spec K ⟶ W` over `s`, and for every `i` a morphism `σᵢ : W ⟶ Xᵢ` over `S`
+which sends `Q` to `Pᵢ`. -/
+theorem Smooth.exists_etale_forall_exists_comp_eq {ι : Type v} [Finite ι] {X : ι → Scheme.{u}}
+    (f : ∀ i, X i ⟶ S) [∀ i, Smooth (f i)] (s : S) {K : Type u} [Field K]
+    [Algebra (S.residueField s) K] [Algebra.IsSeparable (S.residueField s) K]
+    (P : ∀ i, Spec (.of K) ⟶ X i)
+    (hP : ∀ i, P i ≫ f i = Spec.map (CommRingCat.ofHom (algebraMap (S.residueField s) K)) ≫
+      S.fromSpecResidueField s) :
+    ∃ (W : Scheme.{u}) (g : W ⟶ S) (Q : Spec (.of K) ⟶ W),
+      Etale g ∧ Q ≫ g = Spec.map (CommRingCat.ofHom (algebraMap (S.residueField s) K)) ≫
+        S.fromSpecResidueField s ∧ ∀ i, ∃ σ : W ⟶ X i, σ ≫ f i = g ∧ Q ≫ σ = P i := by
+  induction ι using Finite.induction_empty_option with
+  | of_equiv e ih =>
+    obtain ⟨W, g, Q, hg, hQ, h⟩ := ih (fun i ↦ f (e i)) (fun i ↦ P (e i)) fun i ↦ hP (e i)
+    exact ⟨W, g, Q, hg, hQ, e.forall_congr_right.mp h⟩
+  | h_empty => exact ⟨S, 𝟙 S, _, inferInstance, Category.comp_id _, fun i ↦ i.elim⟩
+  | h_option ih =>
+    -- Take the fibre product of the étale `S`-schemes for the old points and for the new one.
+    obtain ⟨W, g, Q, hg, hQ, h⟩ := ih (fun i ↦ f (some i)) (fun i ↦ P (some i))
+      fun i ↦ hP (some i)
+    obtain ⟨W', g', σ', Q', hg', hσ', hQ'⟩ :=
+      exists_etale_comp_eq_of_isSeparable (f none) s (P none) (hP none)
+    refine ⟨pullback g g', pullback.fst g g' ≫ g,
+      pullback.lift Q Q' (by rw [hQ, ← hσ', reassoc_of% hQ', hP]), inferInstance, ?_, ?_⟩
+    · rw [pullback.lift_fst_assoc, hQ]
+    · rintro (_ | i)
+      · exact ⟨pullback.snd g g' ≫ σ', by rw [Category.assoc, hσ', pullback.condition],
+          by rw [pullback.lift_snd_assoc, hQ']⟩
+      · obtain ⟨σ, hσ, hQσ⟩ := h i
+        exact ⟨pullback.fst g g' ≫ σ, by rw [Category.assoc, hσ],
+          by rw [pullback.lift_fst_assoc, hQσ]⟩
 
 /-- **Étale quasi-sections of smooth surjections.** A smooth surjective morphism `f : X ⟶ S` has a
 section étale locally on `S`: there are an étale surjective morphism `g : S' ⟶ S` and a morphism
@@ -196,5 +287,53 @@ theorem Smooth.exists_etale_surjective_pullback_section (f : X ⟶ S) [Smooth f]
   obtain ⟨S', g, σ, hg, hgs, hσ⟩ := exists_etale_surjective_comp_eq f
   exact ⟨S', g, pullback.lift σ (𝟙 S') (by rw [hσ, Category.id_comp]), hg, hgs,
     pullback.lift_snd _ _ _⟩
+
+section RestrictionLifting
+
+open MonoidalCategory CartesianMonoidalCategory TauCeti.AlgebraicGeometry
+
+variable {S Z : Scheme.{u}} (i : Z ⟶ S) {P : Over Z}
+
+/-- **Lifting points along a map from the base change of a smooth scheme.**
+Let `i : Z ⟶ S` be universally closed and universally injective, for instance a closed immersion.
+Let `X` be a smooth surjective `S`-scheme, `q : X ×_S Z ⟶ P` a surjective morphism over `Z` and
+`ξ : T ×_S Z ⟶ P` a morphism over `Z`, for an `S`-scheme `T`. Suppose that the locus in
+`X ×_S T ×_S Z` where `q` and `ξ` agree is open, for instance because `P` is unramified and locally
+of finite type over `Z`. Then `ξ` is, étale locally on `T`, the composite with `q` of the
+restriction of a morphism `σ : T ⟶ X` over `S`. -/
+theorem Smooth.exists_etale_surjective_pullback_map_comp_eq [UniversallyClosed i]
+    [UniversallyInjective i] {X T : Over S} [Smooth X.hom] [Surjective X.hom]
+    (q : (Over.pullback i).obj X ⟶ P) [Surjective q.left] (ξ : (Over.pullback i).obj T ⟶ P)
+    [IsOpenImmersion (equalizer.ι ((Over.pullback i).map (fst X T) ≫ q)
+      ((Over.pullback i).map (snd X T) ≫ ξ)).left] :
+    ∃ (T' : Over S) (g : T' ⟶ T) (σ : T' ⟶ X), Etale g.left ∧ Surjective g.left ∧
+      (Over.pullback i).map σ ≫ q = (Over.pullback i).map g ≫ ξ := by
+  let a := (Over.pullback i).map (fst X T) ≫ q
+  let b := (Over.pullback i).map (snd X T) ≫ ξ
+  -- The condition that `x : X` and `t : T` satisfy `q(x) = ξ(t)` whenever they lie over `Z` cuts
+  -- out an open subscheme `U` of `X ×_S T`. It is smooth and surjective over `T`, so it has
+  -- sections étale locally on `T`.
+  let U := (pullback.fst (X ⊗ T).hom i).fiberSubsetOpen (equalizer.ι a b).left.opensRange
+  have hsm : Smooth (snd X T).left := by
+    rw [Over.snd_left]
+    infer_instance
+  have hsurj : Surjective (U.ι ≫ (snd X T).left) :=
+    surjective_fiberSubsetOpen_equalizer_ι_comp_snd i q ξ
+  obtain ⟨T', g, σ, hg, hgs, hσ⟩ := Smooth.exists_etale_surjective_comp_eq (U.ι ≫ (snd X T).left)
+  let s : Over.mk (g ≫ T.hom) ⟶ X ⊗ T := Over.homMk (σ ≫ U.ι) (by
+    simp only [Over.mk_hom, ← hσ, Category.assoc, Over.w])
+  have hs : (s ≫ snd X T).left = g := by
+    simpa only [s, Over.comp_left, Over.homMk_left, Category.assoc] using hσ
+  refine ⟨_, s ≫ snd X T, s ≫ fst X T, by rwa [hs], by rwa [hs], ?_⟩
+  simp only [Functor.map_comp, Category.assoc]
+  refine Over.OverMorphism.ext ((comp_left_eq_iff_range_subset_equalizer a b
+    ((Over.pullback i).map s).left).2 ?_)
+  rintro _ ⟨y, rfl⟩
+  refine (Scheme.Hom.mem_fiberSubsetOpen _ _ _).1 (σ (pullback.fst _ i y)).property _ ?_
+  rw [← Scheme.Hom.comp_apply, (Over.isPullback_pullback_map_left i s).w, Scheme.Hom.comp_apply]
+  simp only [s, Over.homMk_left, Scheme.Hom.comp_apply]
+  exact U.ι_apply _
+
+end RestrictionLifting
 
 end AlgebraicGeometry

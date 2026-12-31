@@ -75,6 +75,12 @@ theorem nonvanishingLocus_polynomialCoordinateSection (U : (Proj 𝒜).Opens) (i
     MvPolynomial.X_mem_homogeneousSubmodule (iSup_basicOpen_X_eq_top R I) 1
     ⟨MvPolynomial.X i, MvPolynomial.X_mem_homogeneousSubmodule i⟩
 
+/-- The coordinate sections of `𝒪(1)` have no common zero. -/
+theorem iSup_nonvanishingLocus_polynomialCoordinateSection_eq_top :
+    ⨆ i : I, (𝒯).nonvanishingLocus (polynomialCoordinateSection ⊤ i) = ⊤ := by
+  simp only [nonvanishingLocus_polynomialCoordinateSection, top_inf_eq]
+  exact iSup_basicOpen_X_eq_top R I
+
 /-- The ratio `Xⱼ / Xᵢ` times the denominator coordinate is the numerator coordinate
 on the standard open of the denominator. -/
 @[simp]

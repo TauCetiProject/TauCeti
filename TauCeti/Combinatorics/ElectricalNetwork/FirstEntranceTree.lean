@@ -29,6 +29,8 @@ be dropped: on two vertices with no edge the walk never moves, and the graph has
   every vertex almost surely.
 * `TauCeti.ElectricalNetwork.ae_firstEntranceTree_mem_spanningTrees`: on a preconnected network the
   first-entrance tree of the walk is almost surely a spanning tree of the graph of the network.
+* `TauCeti.ElectricalNetwork.ae_firstEntranceTree_eq_edgeFinset`: on a network whose graph is a
+  tree, the first-entrance tree of the walk is almost surely the tree itself.
 
 ## References
 
@@ -64,5 +66,14 @@ theorem ae_firstEntranceTree_mem_spanningTrees [Fintype V] [DecidableEq V]
     with ω hcover hstep
   exact firstEntranceTree_mem_spanningTrees hcover fun n hn =>
     N.adj_of_walk_apply_singleton_ne_zero hn (hstep n)
+
+/-- **The first-entrance tree on a tree.** On a network whose graph is a tree, with any conductances
+and loops, the first-entrance tree of the random walk, from any initial law, is almost surely the
+tree itself. -/
+theorem ae_firstEntranceTree_eq_edgeFinset [Fintype V] [DecidableEq V]
+    [DecidableRel N.graph.Adj] (hN : N.graph.IsTree) (ν : Measure V) :
+    ∀ᵐ ω ∂markovChainLaw ν N.walk, firstEntranceTree ω = N.graph.edgeFinset := by
+  filter_upwards [N.ae_firstEntranceTree_mem_spanningTrees hN.connected.preconnected ν] with ω hω
+  rwa [hN.spanningTrees_eq, Finset.mem_singleton] at hω
 
 end TauCeti.ElectricalNetwork

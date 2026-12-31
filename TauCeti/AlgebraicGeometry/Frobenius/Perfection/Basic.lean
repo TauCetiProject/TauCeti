@@ -12,8 +12,12 @@ public import TauCeti.AlgebraicGeometry.RelativeSpec.Basic
 public import TauCeti.AlgebraicGeometry.Sites.SmallAffineZariski
 public import TauCeti.RingTheory.Perfect.Colimit
 
+import TauCeti.AlgebraicGeometry.Geometrically.Connected
+import TauCeti.AlgebraicGeometry.Geometrically.Descent
 import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
+import TauCeti.AlgebraicGeometry.Scheme.ReducedSubscheme
+import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Basic
 
 /-!
 # Perfection of schemes
@@ -109,6 +113,8 @@ homeomorphism.
   quasi-separated, separated, universally closed or a universal homeomorphism exactly when `f^perf`
   is (Bhatt–Scholze 2017, Lemma 3.4 (i), (ii), (iv), (vi), (vii)); likewise for surjectivity and
   universal injectivity.
+* `AlgebraicGeometry.Scheme.Hom.geometricallyConnected_perfection_iff`: `f^perf` is geometrically
+  connected exactly when `f` is.
 * `AlgebraicGeometry.Scheme.Hom.isIso_perfectionToPullback_iff`: the comparison morphism is an
   isomorphism exactly when `X ×_Y Y^perf` is perfect.
 * `AlgebraicGeometry.Scheme.Hom.isPullback_perfection_iff`: the perfection square of `f` is
@@ -126,6 +132,8 @@ homeomorphism.
   immersion a closed immersion (Bhatt–Scholze 2017, Lemma 3.4 (viii)).
 * `AlgebraicGeometry.Scheme.Hom.isImmersion_perfection`: the perfection of an immersion is an
   immersion (Bhatt–Scholze 2017, Lemma 3.4 (x)).
+* `AlgebraicGeometry.Scheme.Hom.exists_isClosedImmersion_comp_perfection_eq`: every reduced closed
+  subscheme of `X^perf` is the perfection of a closed subscheme of `X`.
 
 ## References
 
@@ -894,6 +902,28 @@ instance isImmersion_perfection [IsImmersion f] : IsImmersion (f.perfection p hX
   rw [← h]
   infer_instance
 
+/-- **Reduced closed subschemes of the perfection are perfections.** Every closed immersion from a
+reduced scheme `Z` to the perfection of `X` is, up to an isomorphism of its source, the perfection
+of a closed immersion to `X`, for instance of the scheme-theoretic image of `Z` in `X`. -/
+theorem exists_isClosedImmersion_comp_perfection_eq {Z : Scheme.{u}} [IsReduced Z]
+    {hX : (p : Γ(X, ⊤)) = 0} (i : Z ⟶ X.perfection p hX) [IsClosedImmersion i] :
+    ∃ (Z₀ : Scheme.{u}) (j : Z₀ ⟶ X) (_ : IsClosedImmersion j)
+      (e : Z ≅ Z₀.perfection p (natCast_eq_zero_of_hom j hX)),
+      e.hom ≫ j.perfection p (natCast_eq_zero_of_hom j hX) hX = i := by
+  let π := X.fromPerfection p hX
+  let g := i ≫ π
+  have hg := natCast_eq_zero_of_hom g.imageι hX
+  have : IsReduced (g.image.perfection p hg) := IsPerfect.isReduced (p := p)
+  -- The two closed immersions have the same image in `X`, so the same image in the perfection.
+  refine ⟨g.image, g.imageι, inferInstance,
+    i.exists_iso_comp_eq_of_range_eq (g.imageι.perfection p hg hX) (π.injective.image_injective ?_)⟩
+  have hrange : Set.range (g.image.fromPerfection p hg ≫ g.imageι) = Set.range g := by
+    rw [Scheme.Hom.comp_base, TopCat.coe_comp,
+      (g.image.fromPerfection p hg).surjective.range_comp, g.range_imageι_of_isReduced,
+      g.isClosedMap.isClosed_range.closure_eq]
+  simp_rw [← Set.range_comp, ← TopCat.coe_comp, ← Scheme.Hom.comp_base]
+  rw [perfection_fromPerfection, hrange]
+
 /-! ### Properties reflected by the perfection -/
 
 /-- **The perfection reflects properties of morphisms that hold for universal homeomorphisms, are
@@ -978,6 +1008,20 @@ theorem isUniversalHomeomorphism_perfection_iff :
     IsUniversalHomeomorphism (f.perfection p hX hY) ↔ IsUniversalHomeomorphism f :=
   f.perfection_mem_iff p hX hY @IsUniversalHomeomorphism @Surjective le_rfl
     fun _ _ _ _ ↦ inferInstance
+
+/-- The perfection of `f` is geometrically connected exactly when `f` is. -/
+@[simp]
+theorem geometricallyConnected_perfection_iff :
+    GeometricallyConnected (f.perfection p hX hY) ↔ GeometricallyConnected f := by
+  -- Geometrically connected morphisms do not compose in general, so `perfection_mem_iff` does not
+  -- apply. Instead, cancel the universal homeomorphism `X^perf ⟶ X ×_Y Y^perf` and descend along
+  -- the surjective morphism `Y^perf ⟶ Y`.
+  rw [← perfectionToPullback_snd, TauCeti.geometricallyConnected_comp_iff]
+  exact MorphismProperty.pullback_snd_iff (P := @GeometricallyConnected) (Q := @Surjective)
+    inferInstance
+
+instance [GeometricallyConnected f] : GeometricallyConnected (f.perfection p hX hY) :=
+  (f.geometricallyConnected_perfection_iff p hX hY).mpr ‹_›
 
 end Hom
 

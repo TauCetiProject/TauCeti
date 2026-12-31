@@ -61,8 +61,13 @@ The maps `r ↦ r • [x]` and `m ↦ [x] ⊗ m` are `TauCeti.stabilizerSingleHo
   respect to morphisms of permutation representations, through inclusions of stabilizers.
 * `TauCeti.groupHomology.epi_fixedPointMap_iff`: for a transitive action, the map of a fixed point
   is onto exactly when `f` is so on the homology of the stabilizer.
+  `TauCeti.groupHomology.isIso_fixedPointMap_iff`: the same for isomorphisms.
+  `TauCeti.groupHomology.isIso_fixedPointMap_of_isIso_map`: the isomorphism may be checked on any
+  homomorphism into the stabilizer which agrees with `f`.
 * `TauCeti.groupHomology.fixedPointMap_comp_map`: the naturality of the map of a fixed point with
   respect to morphisms sending `[x]` to `[g • y]`.
+* `TauCeti.groupHomology.fixedPointMap_comp_map_res`: its naturality with respect to morphisms along
+  a homomorphism of groups.
 * `TauCeti.groupHomology.map_stabilizerSingleTensorHom_comp_map_permutationAugmentationTensor`:
   followed by the projection `k[X] ⊗ M ⟶ M`, the map of Shapiro's lemma is the map induced by the
   inclusion of the stabilizer.
@@ -283,6 +288,46 @@ theorem epi_fixedPointMap_iff [IsPretransitive G X] (f : H →* G) (x : X)
   rw [fixedPointMap_def]
   exact epi_comp_iff_of_isIso _ _
 
+/-- For a transitive action, `fixedPointMap k f x` is an isomorphism exactly when `f` induces an
+isomorphism onto the homology of the stabilizer of `x`. -/
+theorem isIso_fixedPointMap_iff [IsPretransitive G X] (f : H →* G) (x : X)
+    (hx : f.range ≤ stabilizer G x) (n : ℕ) :
+    IsIso (fixedPointMap k f x hx n) ↔
+      IsIso (map (f.codRestrict (stabilizer G x) fun h ↦ hx ⟨h, rfl⟩)
+        (isIntertwiningMap_trivial (R := k) k _).toRes n) := by
+  rw [fixedPointMap_def]
+  exact isIso_comp_right_iff _ _
+
+/-- For a transitive action, `fixedPointMap k f x` is an isomorphism as soon as `f`, regarded as a
+homomorphism `φ` into the stabilizer of `x`, induces an isomorphism on homology. -/
+theorem isIso_fixedPointMap_of_isIso_map [IsPretransitive G X] (f : H →* G) (x : X)
+    (hx : f.range ≤ stabilizer G x) (φ : H →* stabilizer G x) (h : ∀ t, (φ t : G) = f t) (n : ℕ)
+    [hφ : IsIso (map φ (isIntertwiningMap_trivial (R := k) k φ).toRes n)] :
+    IsIso (fixedPointMap k f x hx n) := by
+  have h' : φ = f.codRestrict (stabilizer G x) fun t ↦ hx ⟨t, rfl⟩ :=
+    MonoidHom.ext fun t ↦ Subtype.ext (by simp [h])
+  rwa [isIso_fixedPointMap_iff, ← map_trivial_congr k h']
+
+/-- **Naturality in the group and the permutation representation.** Let `F : k[X] ⟶ k[Y]` be a
+morphism of permutation representations along a homomorphism `g : G →* K`, sending `[x]` to
+`[c • y]`. If `f` fixes `x`, and the conjugate `f' = c⁻¹ (g ∘ f) c` fixes `y`, then `F` carries the
+map of the point `x` along `f` to the map of the point `y` along `f'`. In particular `f' = g ∘ f`
+when `c` commutes with the image of `g ∘ f`. -/
+@[reassoc]
+theorem fixedPointMap_comp_map_res {Y : Type u} [MulAction K Y] (g : G →* K)
+    (F : Rep.ofMulAction k G X ⟶ Rep.res g (Rep.ofMulAction k K Y)) (f : H →* G) (f' : H →* K)
+    {x : X} {y : Y} (hx : f.range ≤ stabilizer G x) (hy : f'.range ≤ stabilizer K y) (c : K)
+    (hF : F.hom (MonoidAlgebra.single x 1) = MonoidAlgebra.single (c • y) 1)
+    (hc : ∀ h, f' h = c⁻¹ * g (f h) * c) (n : ℕ) :
+    fixedPointMap k f x hx n ≫ map g F n = fixedPointMap k f' y hy n := by
+  -- The two sides are induced by compatible pairs conjugate by `c`, whose action carries `[y]` to
+  -- `[c • y]`.
+  rw [fixedPointMap_def, fixedPointMap_def, ← map_comp, ← map_comp, ← map_comp]
+  refine map_eq_of_conj c _ _ (fun h ↦ by simp [hc]) ?_ n
+  simp only [Rep.hom_comp_toLinearMap, resMap_hom_toLinearMap]
+  apply LinearMap.ext_ring
+  simp [hF]
+
 /-- **Naturality in the permutation representation.** Let `F : k[X] ⟶ k[Y]` be a morphism of
 permutation representations sending `[x]` to `[g • y]`. If `f` fixes `x`, and its conjugate
 `f' = g⁻¹ f g` fixes `y`, then `F` carries the map of the point `x` along `f` to the map of the
@@ -293,20 +338,8 @@ theorem fixedPointMap_comp_map {Y : Type u} [MulAction G Y]
     (hx : f.range ≤ stabilizer G x) (hy : f'.range ≤ stabilizer G y) (g : G)
     (hF : F.hom (MonoidAlgebra.single x 1) = MonoidAlgebra.single (g • y) 1)
     (hg : ∀ h, f' h = g⁻¹ * f h * g) (n : ℕ) :
-    fixedPointMap k f x hx n ≫ map (MonoidHom.id G) F n = fixedPointMap k f' y hy n := by
-  -- Conjugation by `g⁻¹`, together with the action of `g⁻¹` on `k[Y]`, is the identity on
-  -- `Hₙ(G, k[Y])`; it carries `f` to `f'` and `[g • y]` to `[y]`.
-  let c : G →* G := (MulAut.conj g⁻¹).toMonoidHom
-  have hc (t : G) : c t = g⁻¹ * t * g := by simp [c]
-  have hid := map_eq_id_of_inner g c hc (Rep.ofMulAction k G Y) (innerConjCoeff g c hc _)
-    (innerConjCoeff_hom_apply g c hc _) n
-  rw [← Category.comp_id (fixedPointMap k f x hx n ≫ _), ← hid, fixedPointMap_def,
-    fixedPointMap_def, ← map_comp, ← map_comp, ← map_comp, ← map_comp]
-  refine map_congr (MonoidHom.ext fun h ↦ ?_) ?_ n
-  · simp [hc, hg]
-  simp only [Rep.hom_comp_toLinearMap, resMap_hom_toLinearMap]
-  apply LinearMap.ext_ring
-  simp [hF]
+    fixedPointMap k f x hx n ≫ map (MonoidHom.id G) F n = fixedPointMap k f' y hy n :=
+  fixedPointMap_comp_map_res (MonoidHom.id G) F f f' hx hy g hF hg n
 
 end FixedPoint
 

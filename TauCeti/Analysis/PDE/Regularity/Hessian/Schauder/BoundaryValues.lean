@@ -29,7 +29,7 @@ on `closure Ω`. This is Gilbarg–Trudinger's Theorem 6.6 in full:
 (`TauCeti.PDE.exists_holderOnWith_iteratedFDeriv_two_closure_and_norm_le_of_eqOn_frontier`), with
 `C` depending only on `Ω`, `α` and the bounds on the coefficients. With `c ≤ 0` the maximum
 principle removes `sup |u|`, and the `C^{2,α}(closure Ω)` norm of `u` is bounded by the
-`C^{0,α}(Ω)` norm of `𝓛 u` and the norm `P + Q` of the boundary values
+`C^{0,α}(Ω)` norm of `𝓛 u` and the sum `P + Q` of the two bounds for the boundary values
 (`exists_abs_le_and_holderOnWith_iteratedFDeriv_two_closure_of_eqOn_frontier_of_nonpos`). This is
 the a priori estimate of the method of continuity for the Dirichlet problem with `C^{2,α}`
 boundary values (Gilbarg–Trudinger, proof of Theorem 6.8).
@@ -203,8 +203,9 @@ there (with any constant). If `𝓛 u` is `α`-Hölder on `Ω` with constant `K`
 `C (K + N + P + Q)` on `closure Ω`.
 
 The constant depends only on `Ω`, `α`, `λ`, `Λ`, `L`, `M` and `B`, not on the coefficients beyond
-these bounds, nor on `u` or `φ`; no sign condition on `c` is needed. Since `P + Q` is equivalent to
-the `C^{2,α}(closure Ω)` norm of `φ`, this is Gilbarg–Trudinger, Theorem 6.6. -/
+these bounds, nor on `u` or `φ`; no sign condition on `c` is needed. The numbers `P` and `Q` are any
+bounds for `sup |φ|` and `[D²φ]_α`. For the least ones, `P + Q` is equivalent to the
+`C^{2,α}(closure Ω)` norm of `φ`, and this is Gilbarg–Trudinger, Theorem 6.6. -/
 theorem exists_holderOnWith_iteratedFDeriv_two_closure_and_norm_le_of_eqOn_frontier
     {α : ℝ≥0} (hα : 0 < α) (hα1 : α < 1) {Ω : Set E} (hΩ : Bornology.IsBounded Ω)
     (hbdry : Ω.HasC2HolderBoundary α) {lam : ℝ} (Lam : ℝ) (L M B : ℝ≥0) (hlam : 0 < lam) :

@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Module.Normalize
 public import TauCeti.Analysis.PDE.CompressibleEuler.Acoustical.Function.Basic
+public import TauCeti.Analysis.PDE.CompressibleEuler.Acoustical.WaveNormal
 public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.SoundCone
-import TauCeti.Analysis.InnerProductSpace.Dual
 import TauCeti.LinearAlgebra.Prod
 
 /-!
@@ -49,38 +48,42 @@ def mu : ℝ := (F p).1 * frontSpacing W u p
 
 theorem mu_def : mu F W u p = (F p).1 * frontSpacing W u p := (rfl)
 
+variable {F W u} in
+/-- On a set of unique differentiability, the density `μ = c κ` is `C^n` for a `C^n` field and a
+`C^(n+1)` function without critical points in space. -/
+theorem contDiffOn_mu [CompleteSpace E] {n : WithTop ℕ∞} (hW : UniqueDiffOn ℝ W)
+    (hF : ContDiffOn ℝ n F W) (hu : ContDiffOn ℝ (n + 1) u W)
+    (hd : ∀ p ∈ W, (fderivWithin ℝ u W p).comp (.inr ℝ ℝ E) ≠ 0) : ContDiffOn ℝ n (mu F W u) W :=
+  (hF.fst.mul (contDiffOn_frontSpacing hW hu hd)).congr fun p _ ↦ mu_def F W u p
+
 section Complete
 
 variable [CompleteSpace E]
 
-/-- The spatial unit normal pointing toward increasing `u` at regular points. -/
-def normal : E :=
-  NormedSpace.normalize ((toDual ℝ E).symm ((fderivWithin ℝ u W p).comp (.inr ℝ ℝ E)))
-
-theorem normal_def : normal W u p =
-    NormedSpace.normalize ((toDual ℝ E).symm ((fderivWithin ℝ u W p).comp (.inr ℝ ℝ E))) := (rfl)
-
 /-- The spatial velocity of the generator is the fluid velocity minus the sound speed
-times the normalized spatial gradient. The normalized gradient has unit norm
+times the wave normal of the differential. The wave normal has unit norm
 where the spatial differential is nonzero and is zero otherwise. -/
 @[simp] theorem nullGenerator_snd :
-    (nullGenerator F W u p).2 = (F p).2 - (F p).1 • normal W u p := by
-  rw [nullGenerator_def, normal_def, NormedSpace.normalize, smul_smul]
+    (nullGenerator F W u p).2 = (F p).2 - (F p).1 • waveNormal (fderivWithin ℝ u W p) := by
+  rw [nullGenerator_def, waveNormal_def, NormedSpace.normalize, smul_smul]
 
-/-- The spatial transversal `T = κ T̂`, viewed as a spacetime vector. -/
-def transversal : ℝ × E := (0, frontSpacing W u p • normal W u p)
+/-- The spatial transversal `T = κ T̂`, with `T̂` the wave normal of the differential, viewed as a
+spacetime vector. -/
+def transversal : ℝ × E := (0, frontSpacing W u p • waveNormal (fderivWithin ℝ u W p))
 
-theorem transversal_def : transversal W u p = (0, frontSpacing W u p • normal W u p) := (rfl)
+theorem transversal_def : transversal W u p =
+    (0, frontSpacing W u p • waveNormal (fderivWithin ℝ u W p)) := (rfl)
 
 @[simp] theorem transversal_fst : (transversal W u p).1 = 0 := (rfl)
 
-@[simp] theorem transversal_snd : (transversal W u p).2 = frontSpacing W u p • normal W u p := (rfl)
+@[simp] theorem transversal_snd :
+    (transversal W u p).2 = frontSpacing W u p • waveNormal (fderivWithin ℝ u W p) := (rfl)
 
-/-- The normal represents the spatial differential scaled by `κ`. -/
-theorem inner_normal (x : E) :
-    ⟪normal W u p, x⟫ = frontSpacing W u p * fderivWithin ℝ u W p (0, x) := by
-  rw [normal_def, NormedSpace.normalize, real_inner_smul_left, LinearIsometryEquiv.norm_map,
-    inner_toDual_symm_comp_inr, frontSpacing_def]
+/-- The wave normal of the differential represents the spatial differential scaled by `κ`. -/
+theorem inner_waveNormal_fderivWithin (x : E) :
+    ⟪waveNormal (fderivWithin ℝ u W p), x⟫ =
+      frontSpacing W u p * fderivWithin ℝ u W p (0, x) := by
+  rw [inner_waveNormal, frontSpacing_def]
 
 end Complete
 
@@ -96,18 +99,20 @@ theorem mu_pos (hc : 0 < (F p).1) : 0 < mu F W u p := by
   rw [mu_def]
   exact mul_pos hc (frontSpacing_pos hd)
 
+/-- The density `μ = c κ` vanishes only with the sound speed, at a point where the spatial
+differential is nonzero. -/
+theorem mu_ne_zero (hc : (F p).1 ≠ 0) : mu F W u p ≠ 0 := by
+  rw [mu_def]
+  exact mul_ne_zero hc (frontSpacing_pos hd).ne'
+
 section Complete
 
 variable [CompleteSpace E]
 
-@[simp] theorem norm_normal : ‖normal W u p‖ = 1 := by
-  rw [normal_def, norm_normalize_eq_one_iff]
-  exact (map_ne_zero_iff _ (toDual ℝ E).symm.injective).mpr hd
-
 /-- The transversal is normalized by `T u = 1`. -/
 @[simp] theorem fderivWithin_transversal : fderivWithin ℝ u W p (transversal W u p) = 1 := by
-  have h := inner_normal W u p (normal W u p)
-  rw [real_inner_self_eq_norm_sq, norm_normal hd, one_pow] at h
+  have h := inner_waveNormal_fderivWithin W u p (waveNormal (fderivWithin ℝ u W p))
+  rw [inner_self_eq_one_of_norm_eq_one (norm_waveNormal hd)] at h
   rw [transversal_def, h, ← smul_eq_mul, ← map_smul, Prod.smul_mk, smul_zero]
 
 /-- The generator is null, including at a point of zero sound speed. -/
@@ -115,7 +120,7 @@ theorem isNull_nullGenerator :
     (acousticalForm (innerₗ E) (F p).1 (F p).2).IsNull (nullGenerator F W u p) := by
   rw [← @Prod.mk.eta _ _ (nullGenerator F W u p), nullGenerator_fst,
     isNull_acousticalForm_mk_one_iff]
-  simp [real_inner_smul_right, norm_normal hd, sq]
+  simp [real_inner_smul_right, norm_waveNormal hd, sq]
 
 end Complete
 
@@ -136,7 +141,7 @@ theorem acousticalForm_nullGenerator_transversal :
       -mu F W u p := by
   by_cases hd : (fderivWithin ℝ u W p).comp (.inr ℝ ℝ E) = 0
   · simp [mu_def, frontSpacing_def, hd]
-  · simp [norm_normal hd, mu_def, mul_comm]
+  · simp [norm_waveNormal hd, mu_def, mul_comm]
 
 /-- The squared length of the transversal is `g(T, T) = κ²` without the eikonal equation,
 even when the spatial differential vanishes and hence `κ = 0`. -/
@@ -145,7 +150,7 @@ theorem acousticalForm_transversal_self :
       frontSpacing W u p ^ 2 := by
   by_cases hd : (fderivWithin ℝ u W p).comp (.inr ℝ ℝ E) = 0
   · simp [frontSpacing_def, hd]
-  · simp [norm_normal hd, sq]
+  · simp [norm_waveNormal hd, sq]
 
 end Acoustical
 
@@ -167,10 +172,10 @@ theorem fderivWithin_transversal : fderivWithin ℝ u W p (transversal W u p) = 
   Acoustical.fderivWithin_transversal (hu.fderivWithin_comp_inr_ne_zero p hp)
 
 /-- The normal component of spatial velocity relative to the fluid. -/
-theorem inner_normal_sub_smul (X : ℝ × E) :
-    ⟪normal W u p, X.2 - X.1 • (F p).2⟫ =
+theorem inner_waveNormal_sub_smul (X : ℝ × E) :
+    ⟪waveNormal (fderivWithin ℝ u W p), X.2 - X.1 • (F p).2⟫ =
       frontSpacing W u p * fderivWithin ℝ u W p X - (F p).1 * X.1 := by
-  rw [inner_normal, LinearMap.map_eq_fst_smul_add (fderivWithin ℝ u W p) (F p).2 X,
+  rw [inner_waveNormal_fderivWithin, LinearMap.map_eq_fst_smul_add (fderivWithin ℝ u W p) (F p).2 X,
     hu.fderivWithin_apply_eq p hp, smul_eq_mul, frontSpacing_def]
   have h := norm_ne_zero_iff.mpr (hu.fderivWithin_comp_inr_ne_zero p hp)
   field_simp
@@ -180,14 +185,14 @@ theorem inner_normal_sub_smul (X : ℝ × E) :
 theorem acousticalForm_nullGenerator (X : ℝ × E) :
     acousticalForm (innerₗ E) (F p).1 (F p).2 (nullGenerator F W u p) X =
       -mu F W u p * fderivWithin ℝ u W p X := by
-  simp [hu.inner_normal_sub_smul hp, mu_def]
+  simp [hu.inner_waveNormal_sub_smul hp, mu_def]
   ring
 
 /-- The metric covector of `T` is `κ² du − μ dt`, so `T` is orthogonal to the sections. -/
 theorem acousticalForm_transversal (X : ℝ × E) :
     acousticalForm (innerₗ E) (F p).1 (F p).2 (transversal W u p) X =
       frontSpacing W u p ^ 2 * fderivWithin ℝ u W p X - mu F W u p * X.1 := by
-  simp [hu.inner_normal_sub_smul hp, mu_def]
+  simp [hu.inner_waveNormal_sub_smul hp, mu_def]
   ring
 
 /-- Removing the `L` and `T` components leaves a vector tangent to the section
@@ -245,9 +250,7 @@ theorem neg_toDual_symm_fderivWithin (hc : (F p).1 ≠ 0) :
       (nondegenerate_acousticalForm TauCeti.nondegenerate_inner hc)).symm
         (fderivWithin ℝ u W p).toLinearMap =
       (mu F W u p)⁻¹ • nullGenerator F W u p := by
-  have hm : mu F W u p ≠ 0 := by
-    rw [mu_def]
-    exact mul_ne_zero hc (frontSpacing_pos (hu.fderivWithin_comp_inr_ne_zero p hp)).ne'
+  have hm := mu_ne_zero (hu.fderivWithin_comp_inr_ne_zero p hp) hc
   apply ((acousticalForm (innerₗ E) (F p).1 (F p).2).toDual
     (nondegenerate_acousticalForm TauCeti.nondegenerate_inner hc)).injective
   rw [map_neg, LinearEquiv.apply_symm_apply, map_smul]

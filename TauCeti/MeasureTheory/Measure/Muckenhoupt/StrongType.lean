@@ -83,9 +83,12 @@ private theorem IsMuckenhouptAp.lintegral_rpow_uncenteredMaximalFunction_le_of_m
   have hexp : p⁻¹ = (1 - (1 - q / p)) / q := by field_simp; ring
   have key := lintegral_rpow_le_of_rpow_mul_meas_lt_le_rpow_of_le_eLpNormEssSup
     (T := fun f : X → ℝ≥0∞ ↦ uncenteredMaximalFunction μ f) (b := 1) (d := 1 / 2) (e := 1 / 2)
-    (A₀ := (D : ℝ≥0∞) ^ (2 * q) * μ.muckenhouptApConst q w) (hg.aemeasurable (μ := μ.withDensity w))
+    (P := fun f ↦ AEMeasurable f (μ.withDensity w))
+    (A₀ := (D : ℝ≥0∞) ^ (2 * q) * μ.muckenhouptApConst q w)
+    (hg.aemeasurable (μ := μ.withDensity w)).eNorm
     (hM.aemeasurable (μ := μ.withDensity w)) hq le_rfl (sub_pos.2 ((div_lt_one hp).2 hqp))
     (sub_lt_self _ (div_pos hq hp)) hexp hexp (by norm_num) (by norm_num) (by norm_num)
+    (fun _S hS ↦ hg.aemeasurable.indicator₀ hS)
     (fun f h hf _ ↦ .of_forall fun x ↦
       uncenteredMaximalFunction_add_le (hf.mono_ac hac).eNorm x)
     (fun f hf t ↦ by

@@ -71,9 +71,13 @@ the offsets `c_k`, with `c_k - b_k → ∞`, is thin as soon as the maps solve t
 `(b_k + a₀, c_k - a₀) × ℝ`, with the convergence to the levels only asked for loop by loop, at
 `t = 0` and in action
 (`TauCeti.SymplecticForm.`
-`eventually_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_neck_of_Ioo`). This covers
-Floer half-cylinders `w_k` on `(a₀, ∞) × ℝ`, such as the readings of Floer solutions on a
-punctured surface in the chart of a cylindrical end, with `b_k = 0`
+`eventually_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_neck_of_Ioo`). With the
+exponential decay of Floer strips of small energy near a nondegenerate orbit, a neck on the strips
+`(a₀, 2R_k - a₀) × ℝ` between two such levels is exponentially thin, uniformly in `k`
+(`TauCeti.SymplecticForm.`
+`exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_neck_of_tendsto`).
+The thin-neck statement covers Floer half-cylinders `w_k` on `(a₀, ∞) × ℝ`, such as the readings of
+Floer solutions on a punctured surface in the chart of a cylindrical end, with `b_k = 0`
 (`TauCeti.SymplecticForm.`
 `eventually_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_neck`), and the same
 accounting shows that every window `[c_k + T, b]` beyond the last level reached at offsets
@@ -222,7 +226,7 @@ along the end. -/
 `exists_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_neck`, and let `x` be a
 one-periodic orbit in `K`. Let `u` and `v` be maps whose loops have actions tending to `A_H(x)` as
 `s → ∞`, respectively `s → -∞`, with `u(s, 0) → x(0)` as `s → ∞`. Let `b_k` and `c_k` be offsets
-with `c_k - b_k → ∞`, and `w_k` be `C³` solutions of the Floer equation on
+with `c_k - b_k → ∞`, and `w_k` be, for large `k`, `C³` solutions of the Floer equation on
 `(b_k + a₀, c_k - a₀) × ℝ` with loops of period one in `K` there, such that for all large `s` the
 loops `w_k(s + b_k, ·)` converge to `u(s, ·)` at `t = 0` and in action, and for all `s` near `-∞`
 the actions of the loops `w_k(s + c_k, ·)` converge to that of `v(s, ·)`.
@@ -247,10 +251,10 @@ theorem eventually_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_nec
     (hAv : Tendsto (fun s ↦ ω.hamiltonianAction H (fun t ↦ v (s, t))) atBot
       (𝓝 (ω.hamiltonianAction H x)))
     {w : ι → ℝ × ℝ → V} {a₀ : ℝ} {b c : ι → ℝ} (hbc : Tendsto (fun k ↦ c k - b k) l atTop)
-    (hw : ∀ k, ContDiffOn ℝ 3 (w k) (Ioo (b k + a₀) (c k - a₀) ×ˢ univ))
-    (hwper : ∀ k, ∀ s ∈ Ioo (b k + a₀) (c k - a₀), Periodic (fun t ↦ w k (s, t)) 1)
-    (hwK : ∀ k, ∀ s ∈ Ioo (b k + a₀) (c k - a₀), ∀ t, w k (s, t) ∈ K)
-    (hwF : ∀ k, ∀ z ∈ Ioo (b k + a₀) (c k - a₀) ×ˢ Icc 0 1, IsComplexLinearMap
+    (hw : ∀ᶠ k in l, ContDiffOn ℝ 3 (w k) (Ioo (b k + a₀) (c k - a₀) ×ˢ univ))
+    (hwper : ∀ᶠ k in l, ∀ s ∈ Ioo (b k + a₀) (c k - a₀), Periodic (fun t ↦ w k (s, t)) 1)
+    (hwK : ∀ᶠ k in l, ∀ s ∈ Ioo (b k + a₀) (c k - a₀), ∀ t, w k (s, t) ∈ K)
+    (hwF : ∀ᶠ k in l, ∀ z ∈ Ioo (b k + a₀) (c k - a₀) ×ˢ Icc 0 1, IsComplexLinearMap
       (AlmostComplexStructure.product ℝ) (J z.2 (w k z))
       (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun z ↦ H z.2) (w k) z : ℝ × ℝ →ₗ[ℝ] V))
     (hwu : ∀ᶠ s in atTop, Tendsto (fun k ↦ w k (s + b k, 0)) l (𝓝 (u (s, 0))))
@@ -282,15 +286,82 @@ theorem eventually_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_nec
   filter_upwards [(hAvT.sub hAwT).eventually (gt_mem_nhds (show
       ω.hamiltonianAction H (fun t ↦ v (ρ - T, t)) -
         ω.hamiltonianAction H (fun t ↦ u (T - ρ, t)) < δ₁ by linarith)),
-    hwT.eventually (Metric.ball_mem_nhds _ (half_pos hη)), hbc.eventually_ge_atTop (2 * T)]
-    with k hAk hxk hck
+    hwT.eventually (Metric.ball_mem_nhds _ (half_pos hη)), hbc.eventually_ge_atTop (2 * T), hw,
+    hwper, hwK, hwF] with k hAk hxk hck hwk hwperk hwKk hwFk
   replace hxk : dist (w k (T + b k, 0)) (u (T, 0)) < η / 2 := Metric.mem_ball.1 hxk
   -- The window `(T - ρ + b_k, ρ - T + c_k)`, at whose left inner edge `w_k` is within `η` of
   -- `x(0)`.
-  exact hwin isOpen_Ioo ordConnected_Ioo (hw k) (hwper k) (hwK k) (hwF k) (a := T - ρ + b k)
+  exact hwin isOpen_Ioo ordConnected_Ioo hwk hwperk hwKk hwFk (a := T - ρ + b k)
     (b := ρ - T + c k) (fun s hs ↦ ⟨by linarith [hs.1], by linarith [hs.2]⟩) (by linarith) hAk
     (T + b k) ⟨by linarith, by linarith⟩
     ((dist_triangle _ (u (T, 0)) _).trans_lt (by linarith)) (by linarith) (by linarith)
+
+/-- **Exponential bounds on a neck between two limits.** Let `H`, `J` and `K` be as in
+`eventually_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_neck_of_Ioo`, with every
+one-periodic orbit in `K` nondegenerate, and let `x` be a one-periodic orbit in `K`. Let `u` and `v`
+be maps whose loops have actions tending to `A_H(x)` as `s → ∞`, respectively `s → -∞`, with
+`u(s, 0) → x(0)` as `s → ∞`. Let `R_k → ∞`, and let `w_k` be, for large `k`, `C³` solutions of the
+Floer equation on the strips `(a₀, 2R_k - a₀) × ℝ`, of period one in `t` and with values in `K`
+there, such that for all large `s` the loops `w_k(s, ·)` converge to `u(s, ·)` at `t = 0` and in
+action, and for all `s` near `-∞` the actions of the loops `w_k(s + 2R_k, ·)` converge to that of
+`v(s, ·)`.
+
+Then one choice of `C`, `κ > 0` and `ρ ≥ 0` gives, for all large `k` and `t ∈ [0, 1]`, the bound
+`C e^{-κ (R_k - |s - R_k|)}` on the distance of `w_k`, in values and derivatives, to the stationary
+cylinder over `x` on the neck `|s - R_k| ≤ R_k - ρ`. -/
+theorem exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_neck_of_tendsto
+    {ι : Type*} {l : Filter ι}
+    (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1) (hW : IsOpen W)
+    (hJ : ContDiffOn ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) W)
+    (hJper : Periodic J 1) (hK : IsCompact K) (hKW : univ ×ˢ K ⊆ W)
+    (hJt : ∀ t, ∀ y ∈ K, ω.Tames (J t y)) {L : ℝ≥0}
+    (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
+    (hnd : ∀ y : ℝ → V, Periodic y 1 →
+      (∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) → (∀ t, y t ∈ K) →
+      IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hL 0 1) (y 0))
+    {x : ℝ → V} (hxper : Periodic x 1)
+    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
+    (hxK : ∀ t, x t ∈ K) {u v : ℝ × ℝ → V} (hux : Tendsto (fun s ↦ u (s, 0)) atTop (𝓝 (x 0)))
+    (hAu : Tendsto (fun s ↦ ω.hamiltonianAction H (fun t ↦ u (s, t))) atTop
+      (𝓝 (ω.hamiltonianAction H x)))
+    (hAv : Tendsto (fun s ↦ ω.hamiltonianAction H (fun t ↦ v (s, t))) atBot
+      (𝓝 (ω.hamiltonianAction H x)))
+    {w : ι → ℝ × ℝ → V} {a₀ : ℝ} {R : ι → ℝ} (hR : Tendsto R l atTop)
+    (hw : ∀ᶠ k in l, ContDiffOn ℝ 3 (w k) (Ioo a₀ (2 * R k - a₀) ×ˢ univ))
+    (hwper : ∀ᶠ k in l, ∀ s ∈ Ioo a₀ (2 * R k - a₀), Periodic (fun t ↦ w k (s, t)) 1)
+    (hwK : ∀ᶠ k in l, ∀ ζ : ℝ × ℝ, ζ.1 ∈ Ioo a₀ (2 * R k - a₀) → w k ζ ∈ K)
+    (hwF : ∀ᶠ k in l, ∀ ζ ∈ Ioo a₀ (2 * R k - a₀) ×ˢ Icc 0 1,
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J ζ.2 (w k ζ))
+        (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun z ↦ H z.2) (w k) ζ : ℝ × ℝ →ₗ[ℝ] V))
+    (hwu : ∀ᶠ s in atTop, Tendsto (fun k ↦ w k (s, 0)) l (𝓝 (u (s, 0))))
+    (hAwu : ∀ᶠ s in atTop, Tendsto (fun k ↦ ω.hamiltonianAction H (fun t ↦ w k (s, t))) l
+      (𝓝 (ω.hamiltonianAction H (fun t ↦ u (s, t)))))
+    (hAwv : ∀ᶠ s in atBot,
+      Tendsto (fun k ↦ ω.hamiltonianAction H (fun t ↦ w k (s + 2 * R k, t))) l
+        (𝓝 (ω.hamiltonianAction H (fun t ↦ v (s, t))))) :
+    ∃ C, ∃ κ > 0, ∃ ρ ≥ 0, ∀ᶠ k in l, ∀ s, |s - R k| ≤ R k - ρ → ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖w k (s, t) - x t‖ +
+        ‖fderiv ℝ (w k) (s, t) -
+          (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))‖ ≤
+            C * Real.exp (-(κ * (R k - |s - R k|))) := by
+  have hthin := eventually_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_neck_of_Ioo hH
+    hHper hW hJ hJper hK hKW hJt hL hnd hxper hx hxK hux hAu hAv (b := fun _ ↦ 0)
+    (c := fun k ↦ 2 * R k) (a₀ := a₀) (w := w)
+    (by simpa only [sub_zero] using hR.const_mul_atTop two_pos)
+    (by simpa only [zero_add] using hw) (by simpa only [zero_add] using hwper)
+    (hwK.mono fun k hk s hs t ↦ hk (s, t) (by simpa only [zero_add] using hs))
+    (by simpa only [zero_add] using hwF)
+    (by simpa only [add_zero] using hwu) (by simpa only [add_zero] using hAwu) hAwv
+  refine exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_thin hH hHper hW hJ
+    hJper hK hKW hJt hx (by simpa using hxper 0)
+    (fun v ↦ ω.eq_zero_of_dysonSeriesLeft_apply_eq_self hL (hH.of_le (by norm_num)) hx
+      (hnd x hxper hx hxK))
+    (c := R) (U := fun k ↦ Ioo a₀ (2 * R k - a₀)) (fun _ ↦ isOpen_Ioo) hw hwper
+    (hwK.mono fun k hk s hs t ↦ hk (s, t) hs) hwF fun δ hδ ↦ ?_
+  obtain ⟨T, hT, hTa⟩ := ((hthin δ hδ).and (eventually_gt_atTop a₀)).exists
+  refine ⟨T, hT.mono fun k hk ↦ ?_⟩
+  simp only [sub_sub_cancel, ← add_sub_assoc, ← two_mul]
+  exact ⟨fun σ hσ ↦ ⟨hTa.trans_le hσ.1, by linarith [hσ.2]⟩, by simpa only [zero_add] using hk⟩
 
 /-- **The neck of Floer half-cylinders breaking along their end is thin.** Let `H`, `J` and `K` be
 as in `exists_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_neck`, and let `x` be a
@@ -342,9 +413,10 @@ theorem eventually_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_nec
   simpa only [zero_add] using
     eventually_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_neck_of_Ioo hH hHper hW
       hJ hJper hK hKW hJt hL hnd hxper hx hxK hux hAu hAv (b := fun _ ↦ 0)
-      (by simpa only [sub_zero] using hc) (fun k ↦ (hw k).mono (prod_mono (hU k) le_rfl))
-      (fun k s hs ↦ hwper k s (hU k hs)) (fun k s hs ↦ hwK k s (hU k hs))
-      (fun k z hz ↦ hwF k z ⟨hU k hz.1, hz.2⟩) (by simpa only [add_zero] using hwu)
+      (by simpa only [sub_zero] using hc)
+      (.of_forall fun k ↦ (hw k).mono (prod_mono (hU k) le_rfl))
+      (.of_forall fun k s hs ↦ hwper k s (hU k hs)) (.of_forall fun k s hs ↦ hwK k s (hU k hs))
+      (.of_forall fun k z hz ↦ hwF k z ⟨hU k hz.1, hz.2⟩) (by simpa only [add_zero] using hwu)
       (by simpa only [add_zero] using hAwu) hAwv
 
 /-- **The end of Floer half-cylinders beyond a broken-off level is thin.** Let `H`, `J` and `K` be
@@ -562,8 +634,9 @@ theorem eventually_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_nec
   simpa only [neg_add_eq_sub, neg_sub] using
     eventually_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_neck_of_Ioo hH hHper hW
       hJ hJper hK hKW hJt hL hnd hxper hx hxK hux hAu hAv (a₀ := S₀) (b := fun k ↦ -R k) (c := R)
-      (by simpa only [sub_neg_eq_add] using hR.atTop_add_atTop hR) (fun k ↦ (hw k).contDiffOn)
-      (fun k s _ ↦ hwper k s) (fun k s hs ↦ hwK k s hs.2) (fun k z hz ↦ hwF k z ⟨hz.1.2, hz.2⟩)
+      (by simpa only [sub_neg_eq_add] using hR.atTop_add_atTop hR)
+      (.of_forall fun k ↦ (hw k).contDiffOn) (.of_forall fun k s _ ↦ hwper k s)
+      (.of_forall fun k s hs ↦ hwK k s hs.2) (.of_forall fun k z hz ↦ hwF k z ⟨hz.1.2, hz.2⟩)
       (.of_forall fun s ↦ by
         simpa only [hsub, Prod.mk_add_mk, add_zero] using
           (hwu.tendstoLocallyUniformlyOn (s := univ)).tendsto_at (mem_univ (s, 0)))
@@ -1139,13 +1212,15 @@ theorem eventually_eventually_norm_comp_sub_le_and_integral_le_neck_and_end
   -- those of `v` near the broken-off level.
   have hslice := (eventually_gt_atTop a₀).mono fun _ hs ↦
     ω.tendsto_comp_and_tendsto_hamiltonianAction_of_tendstoLocallyUniformlyOn hH.continuous
-      hU hu (fun k ↦ (hw k).of_le (by norm_num)) hwu hdwu
-      (hφ.of_le (by norm_num)) (fun z hz ↦ hφU z hz.1) hs
+      hU hu (.of_forall fun k ↦ (hw k).of_le (by norm_num)) hwu hdwu (O := Ioi a₀ ×ˢ univ)
+      (isOpen_Ioi.prod isOpen_univ) (hφ.of_le (by norm_num)).contDiffOn (fun z hz ↦ hφU z hz.1)
+      fun t _ ↦ ⟨hs, mem_univ t⟩
   have hR2 : Tendsto (fun k ↦ 2 * R k) l atTop := hR.const_mul_atTop two_pos
   -- Once `2 R_k ≥ max R₁ a₀ - s + 1`, the readings are `C¹` near the loop at `s + 2 R_k`.
   have hAv (s : ℝ) := ω.tendsto_hamiltonianAction_comp_add hH.continuous (s := s)
     ((hR2.eventually_ge_atTop (max R₁ a₀ - s + 1)).mono fun k hk ↦ ((hφC k).of_le
-      (by norm_num)).mono (prod_mono (Ioi_subset_Ioi (by linarith)) subset_rfl)) hv hwv hdwv
+      (by norm_num)).mono (prod_mono (Ioo_subset_Ioi_self.trans (Ioi_subset_Ioi (by linarith)))
+        subset_rfl)) hv hwv hdwv
   exact ⟨eventually_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_neck hH hHper hW hJ
       hJper hK hKW hJt hL hnd hxper hx hxK hux hAux hAvx hR2 hφC hφper' hφK hφF
       (hslice.mono fun _ h ↦ h.1) (hslice.mono fun _ h ↦ h.2) (.of_forall hAv),
@@ -1202,8 +1277,9 @@ theorem eventually_eventually_forall_norm_comp_sub_le_and_integral_le
     (hwF k)
   have hslice := (eventually_gt_atTop a₀).mono fun _ hs ↦
     ω.tendsto_comp_and_tendsto_hamiltonianAction_of_tendstoLocallyUniformlyOn hH.continuous
-      hU hu (fun k ↦ (hw k).of_le (by norm_num)) hwu hdwu
-      (hφ.of_le (by norm_num)) (fun z hz ↦ hφU z hz.1) hs
+      hU hu (.of_forall fun k ↦ (hw k).of_le (by norm_num)) hwu hdwu (O := Ioi a₀ ×ˢ univ)
+      (isOpen_Ioi.prod isOpen_univ) (hφ.of_le (by norm_num)).contDiffOn (fun z hz ↦ hφU z hz.1)
+      fun t _ ↦ ⟨hs, mem_univ t⟩
   -- This is the thinness beyond the last level for the offsets `0`.
   have h := eventually_eventually_forall_norm_sub_le_and_integral_floerEnergyDensity_le_end hH
     hHper hW hJ hJper hK hKW hJt hL hnd hyper hy hyK huy hAuy (c := fun _ ↦ 0)

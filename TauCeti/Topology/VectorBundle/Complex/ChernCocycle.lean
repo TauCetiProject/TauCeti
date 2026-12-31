@@ -686,13 +686,11 @@ private theorem clutchingHomologyHom_freeLoopTorusClassHom_mk {γ : C(Circle, X)
     clutchingHomologyHom F E (freeLoopTorusClassHom X γ (Additive.ofMul ⟦Λ⟧)) =
       torusClutchingNumber F E (freeLoopTorusCube (Λ : SingularCube C(Circle, X) 1)) := by
   set c := freeLoopTorusCube (Λ : SingularCube C(Circle, X) 1)
-  -- In degree two the triangulation carries no sign.
   have htri : ((SingularCube.orderedChain c (ModuleCat.of ℤ ℤ)).hom 1 :
       ((TopCat.toSSet.obj (TopCat.of X)).chainComplex (ModuleCat.of ℤ ℤ)).X 2) =
         (((orderedTriangulationNatTrans ℤ).app (TopCat.of X)).f 2).hom
           (rawCubicalChainOfCube c) := by
     rw [orderedTriangulationNatTrans_app_f_rawCubicalChainOfCube]
-    module
   rw [freeLoopTorusClassHom_ofMul_mk, HomologicalComplex.homologyMap_homologyπ_moduleCatCyclesMk,
     clutchingHomologyHom_homologyπ, HomologicalComplex.iCycles_moduleCatCyclesMk, ← htri]
   exact clutchingCochain_orderedChain (freeLoopTorusCube_right_eq_left Λ)

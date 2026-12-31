@@ -72,6 +72,13 @@ theorem measurableSet_setOf_rel (a b : α) : MeasurableSet {p : Setoid α | p a 
 theorem measurable_comap (f : β → α) : Measurable (comap f : Setoid α → Setoid β) :=
   measurable_iff_rel.2 fun a b => measurable_iff_rel.1 measurable_id (f a) (f b)
 
+/-- Restricting a measure on equivalence relations along `g` and then along `f` is restricting it
+along `g ∘ f`. -/
+theorem map_comap_map_comap {γ : Type*} (μ : Measure (Setoid α)) (g : β → α) (f : γ → β) :
+    (μ.map (comap g)).map (comap f) = μ.map (comap (g ∘ f)) := by
+  rw [Measure.map_map (measurable_comap f) (measurable_comap g)]
+  exact congrArg μ.map (funext fun p => (comap_comp p g f).symm)
+
 /-- The relation matrix map is measurable. -/
 @[fun_prop]
 theorem measurable_relMatrix : Measurable (relMatrix : Setoid α → α → α → Bool) := by
@@ -96,6 +103,13 @@ instance instBorelSpace [Countable α] : BorelSpace (Setoid α) := by
     calc borel (Setoid α) = (borel (α → α → Bool)).comap relMatrix := borel_comap
       _ = MeasurableSpace.comap relMatrix inferInstance := by rw [← BorelSpace.measurable_eq]
       _ ≤ _ := measurable_relMatrix.comap_le
+
+/-- The mass of an equivalence relation `p` on a countable type under the pullback of a measure
+along a map of labels `f` is the mass of the relations that pull back to `p`. For
+`f = Fin.val : Fin n → ℕ` it is the mass of the cylinder of `p`. -/
+theorem map_comap_singleton [Countable β] (μ : Measure (Setoid α)) (f : β → α) (p : Setoid β) :
+    μ.map (comap f) {p} = μ (comap f ⁻¹' {p}) :=
+  Measure.map_apply (measurable_comap f) (measurableSet_singleton p)
 
 /-! ### Cylinders of partitions of `ℕ` -/
 
@@ -126,10 +140,7 @@ theorem measure_ext_of_finCylinders {μ ν : Measure (Setoid ℕ)} [IsFiniteMeas
     (h : ∀ s ∈ finCylinders, μ s = ν s) : μ = ν := by
   refine ext_of_generate_finite finCylinders generateFrom_finCylinders.symm
     isPiSystem_finCylinders h ?_
-  -- The restriction to the empty initial segment is the unique partition of `Fin 0`.
-  have huniv : (comap Fin.val ⁻¹' {(⊥ : Setoid (Fin 0))} : Set (Setoid ℕ)) = Set.univ :=
-    Set.eq_univ_of_forall fun r => Setoid.ext fun a => a.elim0
-  rw [← huniv]
+  rw [← preimage_comap_val_zero ⊥]
   exact h _ (preimage_comap_val_mem_finCylinders _)
 
 /-- A family of weights `a n p` on the partitions `p` of the initial segments `Fin n` is

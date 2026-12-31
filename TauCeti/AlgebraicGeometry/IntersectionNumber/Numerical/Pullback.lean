@@ -7,9 +7,11 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.Basic
+public import TauCeti.AlgebraicGeometry.Modules.GenericRank
 public import TauCeti.AlgebraicGeometry.VectorBundle.Rank
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Instances
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Extension.Roof
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.GenericFrame
 import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Frame
 import TauCeti.AlgebraicGeometry.VectorBundle.Pushforward
@@ -50,6 +52,8 @@ it gives, for an isogeny `f` of abelian varieties and a class `c` with `f^* c = 
 * `AlgebraicGeometry.Scheme.Modules.eulerIntersectionNumber_eq_mul_of_basis`: a coherent module
   with a frame of size `m` over an affine open meeting every irreducible component has `m` times
   the intersection numbers of `𝒪_Y`.
+* `AlgebraicGeometry.Scheme.Modules.eulerIntersectionNumber_eq_genericRank_mul`: on an integral
+  scheme, the same for every coherent module, with `m` its generic rank.
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.eulerIntersectionNumber_obj`: the same for a
   vector bundle, with `m` its rank.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.eulerIntersectionNumber_pullback_eq_finrank_mul`: the
@@ -99,6 +103,21 @@ theorem eulerIntersectionNumber_eq_mul_of_basis (hX : topologicalKrullDim X ≤ 
     eulerIntersectionNumber_eq_of_bijective_stalkₗ k ψ₂ hZ (fun x hx ↦ (hψ x hx).2) a,
     eulerIntersectionNumber_free, Fintype.card_ulift, Fintype.card_fin,
     LineBundleClass.eulerIntersectionNumber_def]
+
+/-- **Intersection numbers with a coherent module on an integral scheme.** On an integral scheme
+`X`, proper over a field, of dimension at most `|ι|`, the intersection numbers with a coherent
+module `M` are its generic rank times those of `𝒪_X`. -/
+theorem eulerIntersectionNumber_eq_genericRank_mul [IsIntegral X]
+    (hX : topologicalKrullDim X ≤ Fintype.card ι)
+    (M : X.Modules) [M.IsFinitePresentation] (a : ι → LineBundleClass X) :
+    eulerIntersectionNumber k M a =
+      M.genericRank * LineBundleClass.eulerIntersectionNumber k a := by
+  obtain ⟨U, hU, hηU, -⟩ :=
+    exists_isAffineOpen_mem_and_subset (TopologicalSpace.Opens.mem_top (genericPoint X))
+  obtain ⟨b, hb, ⟨B⟩⟩ := M.exists_basicOpen_basis_genericRank hU hηU
+  refine eulerIntersectionNumber_eq_mul_of_basis k hX M (hU.basicOpen b) (fun C hC ↦ ?_) B a
+  rw [irreducibleComponents_eq_singleton, Set.mem_singleton_iff] at hC
+  exact ⟨genericPoint X, by simp [hC], hb⟩
 
 end AlgebraicGeometry.Scheme.Modules
 
