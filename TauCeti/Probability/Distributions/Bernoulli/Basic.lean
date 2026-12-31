@@ -18,6 +18,7 @@ public import TauCeti.Probability.GeneratingFunction
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.Probability.Moments.Basic
 import TauCeti.Topology.UnitInterval.Half
+import TauCeti.Topology.UnitInterval.NNReal
 
 /-!
 # Elementary theory of the Bernoulli distribution
@@ -32,6 +33,11 @@ This file computes the elementary moments and transforms of the real-valued Bern
 * `bernoulliMeasure_eq_smul_add_smul`: the law `Ber(x, y, p)` is affine in its parameter `p`;
 * `two_smul_bernoulliMeasure_half`: scaling a fair Bernoulli law `Ber(x, y, 1/2)` by `2` gives
   the counting measure `δ_x + δ_y`;
+* `bernoulliMeasure_eq_withDensity`: if a measurable set `s` separates `x` from `y`, the law
+  `Ber(x, y, p)` has density `p` on `s` and `1 - p` outside `s` with respect to `δ_x + δ_y`;
+* `mutuallySingular_bernoulliMeasure_iff`: if a measurable set separates `x` from `y`, two laws
+  `Ber(x, y, p)` and `Ber(x, y, q)` are mutually singular exactly when their parameters are `0` and
+  `1`, in either order;
 * `bernoulliMeasure_singleton_left_ne_zero` and `bernoulliMeasure_singleton_right_ne_zero`:
   `Ber(x, y, p)` charges `x` when `0 < p` and `y` when `p < 1`;
 * `measureReal_bernoulliMeasure_singleton`: the masses of the points under `Ber(x, y, p)` are the
@@ -147,6 +153,37 @@ theorem two_smul_bernoulliMeasure_half {α : Type*} [MeasurableSpace α] (x y : 
   rw [show (2 : ℝ≥0∞) * ((2⁻¹ : ℝ≥0) : ℝ≥0∞) = 1 by
     rw [← ENNReal.coe_ofNat, ← ENNReal.coe_mul, mul_inv_cancel₀ two_ne_zero, ENNReal.coe_one]]
   simp
+
+/-- If a measurable set `s` contains `x` but not `y`, then `Ber(x, y, p)` has density `p` on `s` and
+`1 - p` outside `s` with respect to `δ_x + δ_y`. -/
+theorem bernoulliMeasure_eq_withDensity {α : Type*} [MeasurableSpace α] {x y : α} {s : Set α}
+    [DecidablePred (· ∈ s)] (hs : MeasurableSet s) (hx : x ∈ s) (hy : y ∉ s) (p : I) :
+    Ber(x, y, p) = (Measure.dirac x + Measure.dirac y).withDensity
+      (fun z ↦ if z ∈ s then ENNReal.ofReal p else ENNReal.ofReal (1 - p)) := by
+  have hm : Measurable (fun z ↦ if z ∈ s then ENNReal.ofReal p else ENNReal.ofReal (1 - p)) :=
+    Measurable.ite hs measurable_const measurable_const
+  have hp : ENNReal.ofReal p = unitInterval.toNNReal p := by
+    rw [← unitInterval.coe_toNNReal, ENNReal.ofReal_coe_nnreal]
+  rw [withDensity_add_measure, dirac_withDensity' hm, dirac_withDensity' hm, bernoulliMeasure_def]
+  simp only [hx, hy, ite_true, ite_false, ENNReal.smul_def, unitInterval.coe_toNNReal_symm, hp]
+
+/-- When a measurable set contains `x` but not `y`, the Bernoulli laws `Ber(x, y, p)` and
+`Ber(x, y, q)` are mutually singular exactly when one of them is `δ_x` and the other is `δ_y`. -/
+theorem mutuallySingular_bernoulliMeasure_iff {α : Type*} [MeasurableSpace α] {x y : α} {s : Set α}
+    (hs : MeasurableSet s) (hx : x ∈ s) (hy : y ∉ s) {p q : I} :
+    Ber(x, y, p) ⟂ₘ Ber(x, y, q) ↔ p = 0 ∧ q = 1 ∨ p = 1 ∧ q = 0 := by
+  have h0 (r : I) : unitInterval.toNNReal r = 0 ↔ r = 0 := by
+    rw [← unitInterval.toNNReal_zero, unitInterval.toNNReal_inj]
+  constructor
+  · rintro ⟨t, ht, hp, hq⟩
+    by_cases hxt : x ∈ t <;> by_cases hyt : y ∈ t <;>
+      simp [ht, hxt, hyt, h0] at hp hq <;> simp [hp, hq]
+  · have h : Measure.dirac y ⟂ₘ Measure.dirac x :=
+      ⟨s, hs, by simp [Measure.dirac_apply' y hs, hy],
+        by simp [Measure.dirac_apply' x hs.compl, hx]⟩
+    rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩)
+    · simpa using h
+    · simpa using h.symm
 
 /-- The Bernoulli law `Ber(x, y, p)` gives positive mass to `x` when `0 < p`. -/
 theorem bernoulliMeasure_singleton_left_ne_zero {α : Type*} [MeasurableSpace α]

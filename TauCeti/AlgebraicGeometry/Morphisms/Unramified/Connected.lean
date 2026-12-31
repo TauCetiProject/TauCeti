@@ -7,6 +7,8 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 public import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified.Basic
+public import TauCeti.AlgebraicGeometry.Scheme.OverPoints
+public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Equalizer
@@ -24,7 +26,10 @@ connected separated unramified scheme with a section is the base
 (`AlgebraicGeometry.Scheme.Hom.isIso_of_preconnectedSpace_of_comp_eq_id`). Also, lifts of a point
 with values in a separably closed field `Ω` along an unramified morphism, separated or not, do not
 change when they are pulled back to a connected scheme over `Ω`
-(`AlgebraicGeometry.Scheme.Hom.bijective_comp_of_connectedSpace_of_formallyUnramified`).
+(`AlgebraicGeometry.Scheme.Hom.bijective_comp_of_connectedSpace_of_formallyUnramified`). Hence the
+points of an unramified scheme with values in `Ω` do not change when `Ω` is replaced by an
+`Ω`-algebra with connected spectrum
+(`CategoryTheory.Over.specOverMap_comp_bijective_of_isSepClosed`).
 
 More generally, uniqueness holds for morphisms invariant under an endomorphism `φ` of `X` if `X` has
 no nontrivial open and closed subset stable under `φ`
@@ -157,3 +162,30 @@ theorem bijective_comp_of_connectedSpace_of_formallyUnramified (f : X ⟶ Y) [Fo
   exact ⟨⟨u, hu⟩, Subtype.ext (by simpa using congr($h ≫ pullback.fst f s))⟩
 
 end AlgebraicGeometry.Scheme.Hom
+
+namespace CategoryTheory.Over
+
+open TauCeti.AlgebraicGeometry
+
+/-- **The points of an unramified `K`-scheme do not change beyond a separably closed field.** Let
+`X` be unramified and locally of finite type over `Spec K`, for example étale, and let `τ : Ω → M`
+be a homomorphism of `K`-algebras from a separably closed field `Ω` to a ring `M` with connected
+spectrum, for example a domain. Then the map `X(Ω) → X(M)` is bijective. This is
+`AlgebraicGeometry.Scheme.Hom.bijective_comp_of_connectedSpace_of_formallyUnramified` for the
+structure morphism of `X`, stated for schemes over `Spec K`. For a field `M` it is
+`AlgebraicGeometry.bijective_homMk_comp_of_formallyUnramified`. -/
+theorem specOverMap_comp_bijective_of_isSepClosed {K Ω M : Type u}
+    [CommRing K] [Field Ω] [Algebra K Ω] [IsSepClosed Ω] [CommRing M] [Algebra K M]
+    [ConnectedSpace (Spec (.of M))] (X : Over (Spec (.of K))) [FormallyUnramified X.hom]
+    [LocallyOfFiniteType X.hom] (τ : Ω →ₐ[K] M) :
+    Function.Bijective fun P : X.AlgPoints Ω ↦ (specOverMap τ ≫ P : X.AlgPoints M) := by
+  have hb := X.hom.bijective_comp_of_connectedSpace_of_formallyUnramified (T := Spec (.of M))
+    (specOverMap τ).left (Spec.algebraMap K Ω)
+  refine ⟨fun P Q h ↦ Over.OverMorphism.ext ?_, fun Q ↦ ?_⟩
+  · exact congrArg Subtype.val <| hb.injective (a₁ := ⟨P.left, Over.w P⟩)
+      (a₂ := ⟨Q.left, Over.w Q⟩) (Subtype.ext congr(($h).left))
+  · obtain ⟨⟨l, hl⟩, h⟩ :=
+      hb.surjective ⟨Q.left, (Over.w Q).trans (Over.w (specOverMap τ)).symm⟩
+    exact ⟨Over.homMk l hl, Over.OverMorphism.ext congr(($h).val)⟩
+
+end CategoryTheory.Over

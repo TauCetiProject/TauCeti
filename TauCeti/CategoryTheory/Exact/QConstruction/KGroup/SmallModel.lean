@@ -60,8 +60,7 @@ are instances of the constructions for exact equivalences in
 ## References
 
 * D. Quillen, *Higher algebraic K-theory: I*, Lecture Notes in Math. 341 (1973), §2.
-* C. A. Weibel, *The K-book*, Grad. Stud. Math. 145 (2013), Chapter IV, Definition 6.3.1 and the
-  surrounding remark, p. IV.55.
+* C. A. Weibel, *The K-book*, Grad. Stud. Math. 145 (2013), Chapter IV, Remark 6.3.1, p. IV.55.
 -/
 
 public section

@@ -92,8 +92,7 @@ theorem localWeilArtinEquiv_compat (x : Kˣ) (w : WeilGroup K)
     (hw : (QuotientGroup.mk w : TopologicalAbelianization (WeilGroup K)) =
       localWeilArtinEquiv K x) :
     (QuotientGroup.mk (weilToAbsolute K w) : Field.absoluteGaloisGroupAbelianization K) =
-      artinMap K x := by
-  rw [← weilToAbsoluteAbelianization_mk, hw, localWeilArtinEquiv_apply,
-    weilToAbsoluteAbelianization_weilArtinMap]
+      artinMap K x :=
+  mk_eq_weilArtinMap_iff.1 (hw.trans (localWeilArtinEquiv_apply K x))
 
 end TauCeti.ClassFieldTheory

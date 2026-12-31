@@ -11,32 +11,32 @@ public import TauCeti.RingTheory.Perfectoid.Chart.Cyclotomic.BMaxPlus
 
 import Mathlib.RingTheory.PowerSeries.Inverse
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
+import TauCeti.NumberTheory.Padics.Factorial
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module.Basic
 import TauCeti.RingTheory.AdicCompletion.Pow
 import TauCeti.RingTheory.Jacobson.FrobeniusFactorization
-import TauCeti.RingTheory.Perfectoid.AMax.Reduction
+import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Mu.Principal
 import TauCeti.RingTheory.Perfectoid.Chart.Cyclotomic.Divisibility
 import TauCeti.RingTheory.Perfectoid.Chart.Divisibility
-import TauCeti.RingTheory.Perfectoid.Chart.Frobenius
-import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period.Basic
 import TauCeti.RingTheory.Perfectoid.Cyclotomic.Regular
 import TauCeti.RingTheory.Perfectoid.FontaineTheta
 import TauCeti.RingTheory.PowerSeries.Adic.Hom
 import TauCeti.RingTheory.PowerSeries.Evaluation
 import TauCeti.RingTheory.PowerSeries.Matrix.Basic
 import TauCeti.RingTheory.PowerSeries.Matrix.CongruenceSpan
-import TauCeti.RingTheory.WittVector.MapEquiv
 import TauCeti.RingTheory.WittVector.Units
 
 /-!
 # The radius lemma
 
-Let `C` be a complete perfectoid field, `c` a chart over `𝒪[C]` with `S ⊆ A_inf`, ring
-`S_B ⊆ B⁺_max` (`TauCeti.Perfectoid.Chart.SB`), uniformizer `z` and Eisenstein element `E`, and let
-`ε ∈ 𝒪[C]♭` with `(ε ^ (1 / p))♯` a primitive `p`-th root of unity, `μ = [ε] - 1`. Let `σ` be a
-ring endomorphism of `B⁺_max` commuting with the Frobenius `φ` and extending the map of `A_inf`
-induced by a ring endomorphism `τ₀` of `𝒪[C]` that fixes the constants of the chart and has
-`τ₀(z) = [ε] z`; for instance, the action of a Galois element fixing the chart.
+Let `O` be a `p`-adically complete valuation ring in which every nonzero element divides some power
+of every nonunit, for instance the valuation ring of a complete nonarchimedean field or `𝓞_ℂ_[p]`.
+Let `c` be a chart over `O` with `S ⊆ A_inf`, ring `S_B ⊆ B⁺_max`
+(`TauCeti.Perfectoid.Chart.SB`), uniformizer `z` and Eisenstein element `E`, and let `ε ∈ O♭` with
+`(ε ^ (1 / p))♯` a primitive `p`-th root of unity, `μ = [ε] - 1`. Let `σ` be a ring endomorphism of
+`B⁺_max` commuting with the Frobenius `φ` and extending the map of `A_inf` induced by a ring
+endomorphism `τ₀` of `O` that fixes the constants of the chart and has `τ₀(z) = [ε] z`; for
+instance, the action of a Galois element fixing the chart.
 
 The radius lemma says: if `Z` over `S_B` has `Z' Z = E ^ h` for some `Z'` over `B⁺_max` and
 `σ Z = Z G` for some `G` over `A_inf`, and `3 e ≤ p ^ l`, then for every `b` we can write
@@ -57,7 +57,7 @@ invertible over `S⟦X⟧`; its value gives `V`, and the congruence statement fo
 
 ## Main definitions
 
-* `TauCeti.Perfectoid.Chart.IsRadiusFactorization c ε Z l b V D`: `φ ^ l (Z) = φ ^ l (E) ^ b D V`
+* `TauCeti.Perfectoid.Chart.IsRadiusFactorization c Z l b V D`: `φ ^ l (Z) = φ ^ l (E) ^ b D V`
   with `D` fixed by the ring endomorphisms fixing the constants of the chart, and `V` integral in
   the sense of the congruence spans above.
 
@@ -87,7 +87,8 @@ of the Galois action.
 public section
 
 open _root_.WittVector PowerSeries
-open scoped NormedField Valued
+open RingTheory.Sequence (IsWeaklyRegular)
+open TauCeti.periodMaxEnvelopeOfIdeal (Completion)
 
 namespace TauCeti.Perfectoid.Chart
 
@@ -96,58 +97,57 @@ section General
 variable {p : ℕ} [Fact p.Prime] {A : Type*} [CommRing A] [Fact ¬IsUnit (p : A)]
   [IsAdicComplete (Ideal.span {(p : A)}) A] {f : ℕ}
 
-/-- `IsRadiusFactorization c ε Z l b V D` says that, after `l` Frobenius steps, the matrix `Z`
+/-- `IsRadiusFactorization c Z l b V D` says that, after `l` Frobenius steps, the matrix `Z`
 over `B⁺_max` factors as `φ ^ l (E) ^ b • (D * V)`, where `D` is fixed by every ring endomorphism
 of `B⁺_max` that fixes the Witt vectors of the constants of the chart, and `V` is invertible over
 `A_max` and integral in the following sense: whenever `e N ≤ p ^ l δ`, the vectors `y ∈ S ^ d` for
 which `V y` is congruent modulo `E ^ N` to a vector of natural numbers span a submodule containing
 `p ^ (4 δ) S ^ d`. -/
-structure IsRadiusFactorization (c : Chart p A f) (ε : PreTilt A p) {d : Type*} [Fintype d]
+structure IsRadiusFactorization (c : Chart p A f) {d : Type*} [Fintype d]
     [DecidableEq d]
-    (Z : Matrix d d (BMaxPlus p ε)) (l b : ℕ) (V : (Matrix d d (AMax p ε))ˣ)
-    (D : Matrix d d (BMaxPlus p ε)) : Prop where
+    (Z : Matrix d d (BMaxPlus p A)) (l b : ℕ) (V : (Matrix d d (AMax p A))ˣ)
+    (D : Matrix d d (BMaxPlus p A)) : Prop where
   /-- Every ring endomorphism of `B⁺_max` that fixes the constants of the chart fixes `D`. -/
-  map_eq : ∀ σ : BMaxPlus p ε →+* BMaxPlus p ε,
-    (∀ w, σ (algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε)
+  map_eq : ∀ σ : BMaxPlus p A →+* BMaxPlus p A,
+    (∀ w, σ (algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p A)
       (WittVector.map (frobeniusFixedSubring (PreTilt A p) p f).subtype w)) =
-        algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε)
+        algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p A)
           (WittVector.map (frobeniusFixedSubring (PreTilt A p) p f).subtype w)) →
     D.map σ = D
   /-- After `l` Frobenius steps, `Z` is `φ ^ l (E) ^ b • (D * V)`. -/
-  map_iterate_frobenius : Z.map (BMaxPlus.frobenius p ε)^[l] =
-    (BMaxPlus.frobenius p ε)^[l] (algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) c.E) ^ b •
-      (D * V.val.map (algebraMap (AMax p ε) (BMaxPlus p ε)))
+  map_iterate_frobenius : Z.map (BMaxPlus.frobenius p A)^[l] =
+    (BMaxPlus.frobenius p A)^[l] (algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p A) c.E) ^ b •
+      (D * V.val.map (algebraMap (AMax p A) (BMaxPlus p A)))
   /-- For `e N ≤ p ^ l δ`, the `y` with `V y` natural modulo `E ^ N` span at least
   `p ^ (4 δ) S ^ d`. -/
   pow_nsmul_mem_span : ∀ N δ : ℕ, c.e * N ≤ p ^ l * δ → ∀ x : d → c.S,
     p ^ (4 * δ) • x ∈ Submodule.span c.S (Matrix.natCongruentSet c.S
-      (V.val.map (algebraMap (AMax p ε) (BMaxPlus p ε)))
-      (Ideal.span {algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) c.E ^ N}))
+      (V.val.map (algebraMap (AMax p A) (BMaxPlus p A)))
+      (Ideal.span {algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p A) c.E ^ N}))
 
-omit [IsAdicComplete (Ideal.span {(p : A)}) A] in
 /-- In `B⁺_max`, `p ^ m (1 / p) ^ m = 1`. -/
-private theorem natCast_pow_mul_inv_pow (ε : PreTilt A p) (m : ℕ) :
-    (p : BMaxPlus p ε) ^ m * (↑(BMaxPlus.isUnit_natCast p ε).unit⁻¹ : BMaxPlus p ε) ^ m = 1 := by
+private theorem natCast_pow_mul_inv_pow (m : ℕ) :
+    (p : BMaxPlus p A) ^ m * (↑(BMaxPlus.isUnit_natCast p A).unit⁻¹ : BMaxPlus p A) ^ m = 1 := by
   rw [← mul_pow, IsUnit.mul_val_inv, one_pow]
 
 /-- If `z ^ (p ^ l) = p ^ 2 ev X`, then `φ ^ l (E)` is `p` times the value of a unit of `S⟦X⟧`,
 as `E = p + z r`. -/
-private theorem exists_iterate_frobenius_E_eq (c : Chart p A f) (ε : PreTilt A p) {l : ℕ}
-    {ev : c.S⟦X⟧ →ₐ[c.S] BMaxPlus p ε}
-    (hX : algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) c.z ^ p ^ l = p ^ 2 * ev X) :
-    ∃ e : (c.S⟦X⟧)ˣ, (BMaxPlus.frobenius p ε)^[l]
-      (algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) c.E) = p * ev e := by
+private theorem exists_iterate_frobenius_E_eq (c : Chart p A f) {l : ℕ}
+    {ev : c.S⟦X⟧ →ₐ[c.S] BMaxPlus p A}
+    (hX : algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p A) c.z ^ p ^ l = p ^ 2 * ev X) :
+    ∃ e : (c.S⟦X⟧)ˣ, (BMaxPlus.frobenius p A)^[l]
+      (algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p A) c.E) = p * ev e := by
   obtain ⟨r, hr⟩ := c.z_dvd_frobE_sub_p 0
   rw [c.frobE_zero] at hr
   have hu : IsUnit (1 + X * PowerSeries.C (p * c.frobenius^[l] r)) := by
     rw [PowerSeries.isUnit_iff_constantCoeff]
     simp
   refine ⟨hu.unit, ?_⟩
-  have hE : algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) c.E =
-      algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) c.z * algebraMap c.S _ r + p := by
-    have h := congrArg (algebraMap c.S (BMaxPlus p ε)) (eq_add_of_sub_eq hr)
+  have hE : algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p A) c.E =
+      algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p A) c.z * algebraMap c.S _ r + p := by
+    have h := congrArg (algebraMap c.S (BMaxPlus p A)) (eq_add_of_sub_eq hr)
     simpa only [map_add, map_mul, map_natCast, algebraMap_S_eq] using h
-  have hev : ev hu.unit = 1 + ev X * (p * algebraMap c.S (BMaxPlus p ε) (c.frobenius^[l] r)) := by
+  have hev : ev hu.unit = 1 + ev X * (p * algebraMap c.S (BMaxPlus p A) (c.frobenius^[l] r)) := by
     simp only [IsUnit.unit_spec, map_add, map_one, map_mul, C_eq_algebraMap, AlgHom.commutes,
       map_natCast]
   rw [hE, hev, iterate_map_add, iterate_map_mul,
@@ -157,45 +157,49 @@ private theorem exists_iterate_frobenius_E_eq (c : Chart p A f) (ε : PreTilt A 
 
 /-- If `B Z = 1 + z R` and `ev₀ : S⟦X⟧ → A_max` sends `X` to `z ^ (p ^ l) / p ^ 2`, with
 `ev₀ F_ij = p ^ 2 φ ^ l (R_ij)`, then `φ ^ l (B) φ ^ l (Z) = ev₀ (1 + X F)`. -/
-private theorem map_iterate_frobenius_mul_eq (c : Chart p A f) {ε : PreTilt A p} {d : Type*}
-    [Fintype d] [DecidableEq d] {l : ℕ} {ev₀ : c.S⟦X⟧ →ₐ[c.S] AMax p ε}
-    (hX : algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) c.z ^ p ^ l =
-      p ^ 2 * algebraMap (AMax p ε) (BMaxPlus p ε) (ev₀ X))
-    {B Z R : Matrix d d (BMaxPlus p ε)}
-    (hBZ : B * Z = 1 + algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) c.z • R)
+private theorem map_iterate_frobenius_mul_eq (c : Chart p A f) {d : Type*}
+    [Fintype d] [DecidableEq d] {l : ℕ} {ev₀ : c.S⟦X⟧ →ₐ[c.S] AMax p A}
+    (hX : algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p A) c.z ^ p ^ l =
+      p ^ 2 * algebraMap (AMax p A) (BMaxPlus p A) (ev₀ X))
+    {B Z R : Matrix d d (BMaxPlus p A)}
+    (hBZ : B * Z = 1 + algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p A) c.z • R)
     {F : d → d → c.S⟦X⟧}
-    (hF : ∀ i j, algebraMap (AMax p ε) (BMaxPlus p ε) (ev₀ (F i j)) =
-      p ^ 2 * (BMaxPlus.frobenius p ε)^[l] (R i j)) :
-    B.map (BMaxPlus.frobenius p ε)^[l] * Z.map (BMaxPlus.frobenius p ε)^[l] =
-      ((1 + (X : c.S⟦X⟧) • Matrix.of F).map ev₀).map (algebraMap (AMax p ε) (BMaxPlus p ε)) := by
-  set Φ := BMaxPlus.frobenius p ε ^ l
-  have hΦ : ⇑Φ = (BMaxPlus.frobenius p ε)^[l] := RingHom.coe_pow _ _
-  have hΦz : Φ (algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) c.z) =
-      algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) c.z ^ p ^ l := by
+    (hF : ∀ i j, algebraMap (AMax p A) (BMaxPlus p A) (ev₀ (F i j)) =
+      p ^ 2 * (BMaxPlus.frobenius p A)^[l] (R i j)) :
+    B.map (BMaxPlus.frobenius p A)^[l] * Z.map (BMaxPlus.frobenius p A)^[l] =
+      ((1 + (X : c.S⟦X⟧) • Matrix.of F).map ev₀).map (algebraMap (AMax p A) (BMaxPlus p A)) := by
+  set Φ := (BMaxPlus.frobenius p A : BMaxPlus p A →+* BMaxPlus p A) ^ l
+  have hΦ : ⇑Φ = (BMaxPlus.frobenius p A)^[l] := RingHom.coe_pow _ _
+  have hΦz : Φ (algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p A) c.z) =
+      algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p A) c.z ^ p ^ l := by
     rw [hΦ, c.iterate_frobenius_algebraMap_z]
   rw [← hΦ] at hF ⊢
   rw [← Matrix.map_mul, hBZ, Matrix.map_map]
   ext i j
-  have h1 : Φ ((1 : Matrix d d (BMaxPlus p ε)) i j) =
-      algebraMap (AMax p ε) (BMaxPlus p ε) (ev₀ ((1 : Matrix d d c.S⟦X⟧) i j)) := by
+  have h1 : Φ ((1 : Matrix d d (BMaxPlus p A)) i j) =
+      algebraMap (AMax p A) (BMaxPlus p A) (ev₀ ((1 : Matrix d d c.S⟦X⟧) i j)) := by
     rw [Matrix.one_apply, Matrix.one_apply]
     split_ifs <;> simp
   simp only [Matrix.map_apply, Matrix.add_apply, Matrix.smul_apply, Matrix.of_apply, smul_eq_mul,
-    Function.comp_apply, map_add, map_mul, h1, hΦz, hX, hF]
+    Function.comp_apply, map_add ev₀, map_mul ev₀, RingHom.map_add, RingHom.map_mul, h1, hΦz,
+    hX, hF]
   ring
 
 end General
 
-section PerfectoidField
+section Domain
 
-variable {p : ℕ} [Fact p.Prime] {C : Type*} [NontriviallyNormedField C] [IsUltrametricDist C]
-  [Fact ¬IsUnit (p : 𝒪[C])] [IsAdicComplete (Ideal.span {(p : 𝒪[C])}) (𝒪[C])]
-  {f : ℕ} (c : Chart p 𝒪[C] f) {ε : PreTilt (𝒪[C]) p}
-  (hε : IsPrimitiveRoot (PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt (𝒪[C]) p) p).symm ε)) p)
+variable {p : ℕ} [Fact p.Prime] {O : Type*} [CommRing O] [IsDomain O]
+  [Fact ¬IsUnit (p : O)] [IsAdicComplete (Ideal.span {(p : O)}) O]
+  {f : ℕ} (c : Chart p O f) {ε : PreTilt O p}
+  (hV : ∀ ⦃x d : O⦄, ¬IsUnit x → d ≠ 0 → ∃ n, d ∣ x ^ n)
+  (hε : IsPrimitiveRoot (PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt O p) p).symm ε)) p)
+  (hpE : IsWeaklyRegular (WittVector p (PreTilt O p))
+    [(p : WittVector p (PreTilt O p)), c.E])
 
-local notation "W" => WittVector p (PreTilt (𝒪[C]) p)
-local notation "ι" => algebraMap (WittVector p (PreTilt (𝒪[C]) p)) (BMaxPlus p ε)
-local notation "τ" => RingEquiv.symm (frobeniusEquiv p (PreTilt (𝒪[C]) p)) (mu p ε)
+local notation "W" => WittVector p (PreTilt O p)
+local notation "ι" => algebraMap (WittVector p (PreTilt O p)) (BMaxPlus p O)
+local notation "τ" => RingEquiv.symm (frobeniusEquiv p (PreTilt O p)) (mu p ε)
 
 include hε in
 /-- **Lifting the exponent for a chart.** For `n ≠ 0` there are `α, β ∈ A_inf` with
@@ -205,13 +209,13 @@ private theorem exists_mul_eq_mul_teichmuller_pow_sub_one {n : ℕ} (hn : n ≠ 
       α * (teichmuller p ε ^ n - 1) := by
   have hε1 := PreTilt.untilt_eq_one_of_isPrimitiveRoot ε hε
   refine RingHom.exists_mul_pow_add_mul_eq_mul_pow_sub_one
-    (WittVector.frobenius (p := p) (R := PreTilt (𝒪[C]) p))
+    (WittVector.frobenius (p := p) (R := PreTilt O p))
     (frobenius_teichmuller _) ?_ ?_ ?_ ?_ fun b _ ↦ ?_
   · rw [← WittVector.frobeniusEquiv_apply, RingEquiv.apply_symm_apply, mu_eq]
   · rw [← mu_eq, mul_comm]
     exact (c.associated_E_mul_frobeniusEquiv_symm_mu (c.associated_E_xi ε hε)).symm
   · -- `[ε] ^ p ^ v - 1` lies in the kernel of `θ`, so its zeroth coordinate is in the Jacobson
-    -- radical of `𝒪[C]♭`
+    -- radical of `O♭`
     have h0 := WittVector.coeff_zero_mem_jacobson_of_mem_ker_fontaineTheta
       (ξ := teichmuller p ε ^ p ^ padicValNat p n - 1) (RingHom.mem_ker.mpr (by
         rw [map_sub, map_pow, fontaineTheta_teichmuller, hε1, one_pow, map_one, sub_self]))
@@ -219,47 +223,43 @@ private theorem exists_mul_eq_mul_teichmuller_pow_sub_one {n : ℕ} (hn : n ≠ 
   · rw [WittVector.isUnit_iff_isUnit_coeff_zero, ← WittVector.constantCoeff_apply, map_natCast]
     have hu : IsUnit ((n.divMaxPow p : ℕ) : ZMod p) := isUnit_iff_ne_zero.mpr fun h0 ↦
       Nat.not_dvd_divMaxPow (Fact.out : p.Prime).one_lt hn ((ZMod.natCast_eq_zero_iff _ _).mp h0)
-    simpa using hu.map (ZMod.castHom (dvd_refl p) (PreTilt (𝒪[C]) p))
+    simpa using hu.map (ZMod.castHom (dvd_refl p) (PreTilt O p))
   · rw [← c.coe_frobE]
     simpa using map_dvd c.S.subtype (c.z_dvd_frobE_sub_p (b + 1))
 
-/-- The exponents of the successive approximation: `v_p((n + 1)!) = v_p(n + 1) + v_p(n!)`, and
-`v_p(m!) ≤ m`. -/
-private theorem sub_padicValNat_factorial_add_two (p : ℕ) [Fact p.Prime] (n : ℕ) :
-    n - padicValNat p n.factorial + 2 =
-      (n + 1 - padicValNat p (n + 1).factorial) + padicValNat p (n + 1) + 1 := by
-  simp only [Nat.padicValNat_def]
-  have h1 : multiplicity p (n + 1).factorial =
-      multiplicity p (n + 1) + multiplicity p n.factorial := by
-    rw [Nat.factorial_succ, Nat.multiplicity_mul n.succ_ne_zero n.factorial_ne_zero]
-  have h2 := multiplicity_factorial_le p (n + 1)
-  have h3 := multiplicity_factorial_le p n
-  omega
+include hε in
+/-- The image of `φ⁻¹(μ) z ^ n` in `B⁺_max` is a nonzerodivisor. -/
+private theorem algebraMap_frobeniusEquiv_symm_mu_mul_z_pow_mem_nonZeroDivisors (n : ℕ) :
+    ι (τ * c.z ^ n) ∈ nonZeroDivisors (BMaxPlus p O) := by
+  rw [map_mul, map_pow]
+  exact mul_mem (Completion.algebraMap_frobeniusEquiv_symm_mu_mem_nonZeroDivisors
+      (c.ker_fontaineTheta_eq_span_xi (PreTilt.fontaineTheta_xi_eq_zero ε hε))
+      (PreTilt.isSMulRegular_xi_of_untilt_ne_one ε (hε.ne_one (Fact.out : p.Prime).one_lt)))
+    (pow_mem (c.algebraMap_z_mem_nonZeroDivisors
+      (c.isWeaklyRegular_natCast_E_of_isPrimitiveRoot hε)) _)
 
 section RadiusStep
 
 variable {d : Type*} [Fintype d] [DecidableEq d]
 
-include hε in
+include hV hε in
 /-- **One step of the radius lemma.** Let `Y` over `B⁺_max` and `G` over `A_inf` satisfy
 `σ Y = Y G`, with `z φ⁻¹(μ)` dividing every entry of `G - 1`. If `q Y_i - z ^ (n + 1) R` comes
 from a row over `A_inf`, for a row `R` over `S_B`, then each `p ^ (v + 1) R_j` lies in
 `S + z S_B`, where `v = v_p(n + 1)`. -/
-private theorem exists_algebraMap_eq_natCast_pow_mul_sub_z_mul
-    [CompleteSpace C] [IsPerfectoidTateRing p C]
+private theorem exists_algebraMap_eq_natCast_pow_mul_sub_z_mul [ValuationRing O]
     {σ₀ : W →+* W}
-    {σ : BMaxPlus p ε →+* BMaxPlus p ε} (hσ : ∀ a, σ (ι a) = ι (σ₀ a))
-    (hσz : σ₀ c.z = teichmuller p ε * c.z) (hdiv : ∀ y ∈ c.SB ε, ι (c.z * τ) ∣ σ y - y)
+    {σ : BMaxPlus p O →+* BMaxPlus p O} (hσ : ∀ a, σ (ι a) = ι (σ₀ a))
+    (hσz : σ₀ c.z = teichmuller p ε * c.z) (hdiv : ∀ y ∈ c.SB, ι (c.z * τ) ∣ σ y - y)
     {G : Matrix d d W}
-    {Y : Matrix d d (BMaxPlus p ε)} (hY : Y.map σ = Y * G.map ι)
+    {Y : Matrix d d (BMaxPlus p O)} (hY : Y.map σ = Y * G.map ι)
     (hG : ∀ i j, ι (c.z * τ) ∣ ι ((G - 1) i j)) {i : d} {n q : ℕ} {A : d → W}
-    {R : d → BMaxPlus p ε} (hR : ∀ j, R j ∈ c.SB ε)
+    {R : d → BMaxPlus p O} (hR : ∀ j, R j ∈ c.SB)
     (hA : ∀ j, ι (A j) = q * Y i j - ι c.z ^ (n + 1) * R j) (j : d) :
-    ∃ s : c.S, ∃ w ∈ c.SB ε,
-      algebraMap c.S (BMaxPlus p ε) s = p ^ (padicValNat p (n + 1) + 1) * R j - ι c.z * w := by
-  have hξ := PreTilt.isSMulRegular_xi_of_untilt_ne_one ε (hε.ne_one (Fact.out : p.Prime).one_lt)
-  have hE := c.associated_E_xi ε hε
-  have hϖ := c.uniformizer_ne_zero_of_associated hξ hE
+    ∃ s : c.S, ∃ w ∈ c.SB,
+      algebraMap c.S (BMaxPlus p O) s = p ^ (padicValNat p (n + 1) + 1) * R j - ι c.z * w := by
+  have hpE := c.isWeaklyRegular_natCast_E_of_isPrimitiveRoot hε
+  have hϖ := c.uniformizer_ne_zero_of_isWeaklyRegular hpE
   obtain ⟨α, β, hα⟩ := c.exists_mul_eq_mul_teichmuller_pow_sub_one hε (n := n + 1)
     n.succ_ne_zero
   set v := padicValNat p (n + 1)
@@ -284,51 +284,48 @@ private theorem exists_algebraMap_eq_natCast_pow_mul_sub_z_mul
   have hr' := congrArg ι hr
   simp only [map_mul, map_add, map_pow, map_natCast, map_sub, map_one] at hα' hr' hD
   set N : W := ∑ l, A l * G l j - σ₀ (A j)
-  set w : BMaxPlus p ε := ι α * D - ι ((p : W) ^ v * r + β * c.E) * R j
+  set w : BMaxPlus p O := ι α * D - ι ((p : W) ^ v * r + β * c.E) * R j
   have hN : ι (α * N) = ι (τ * c.z ^ (n + 1)) * (p ^ (v + 1) * R j - ι c.z * w) := by
     simp only [N, w, map_mul, map_sub, map_sum, map_add, map_pow, map_natCast]
     linear_combination ι α * hsum - ι α * hσA - ι α * ι c.z ^ (n + 1) * hD -
-      ι c.z ^ (n + 1) * R j * hα' + ι τ * ι c.z ^ (n + 1) * R j * (p : BMaxPlus p ε) ^ v * hr'
+      ι c.z ^ (n + 1) * R j * hα' + ι τ * ι c.z ^ (n + 1) * R j * (p : BMaxPlus p O) ^ v * hr'
   -- divide by `φ⁻¹(μ) z ^ (n + 1)` in `A_inf`, and project to `S_B`
-  obtain ⟨x, hx⟩ := c.frobeniusEquiv_symm_mu_mul_z_pow_dvd_of_algebraMap_dvd_E_pow_mul hε
+  obtain ⟨x, hx⟩ := c.frobeniusEquiv_symm_mu_mul_z_pow_dvd_of_algebraMap_dvd_E_pow_mul hV hε
     (n := n + 1) (k := 0) (a := α * N) (by rw [pow_zero, one_mul, hN]; exact dvd_mul_right _ _)
-  have hreg : ι (τ * c.z ^ (n + 1)) ∈ nonZeroDivisors (BMaxPlus p ε) := by
-    rw [map_mul, map_pow]
-    exact mul_mem (BMaxPlus.algebraMap_frobeniusEquiv_symm_mu_mem_nonZeroDivisors p ε hξ)
-      (pow_mem (c.algebraMap_z_mem_nonZeroDivisors hξ hE) _)
   have hxQ' : ι (τ * c.z ^ (n + 1)) * ι x =
       ι (τ * c.z ^ (n + 1)) * (p ^ (v + 1) * R j - ι c.z * w) := by
     rw [← map_mul, ← hx, hN]
-  have hxQ := (isRegular_iff_mem_nonZeroDivisors.mpr hreg).left hxQ'
+  have hxQ := (isRegular_iff_mem_nonZeroDivisors.mpr
+    (c.algebraMap_frobeniusEquiv_symm_mu_mul_z_pow_mem_nonZeroDivisors hε _)).left hxQ'
   refine ⟨(c.adicBasis hϖ).coord (c.oneIndex hϖ) x,
-    c.extendedCoord hξ hE hϖ (c.oneIndex hϖ) w, c.extendedCoord_mem_SB hξ hE hϖ _ _, ?_⟩
-  have h := congrArg (c.extendedCoord hξ hE hϖ (c.oneIndex hϖ)) hxQ
+    c.extendedCoord hpE (c.oneIndex hϖ) w, c.extendedCoord_mem_SB hpE _ _, ?_⟩
+  have h := congrArg (c.extendedCoord hpE (c.oneIndex hϖ)) hxQ
   rwa [c.extendedCoord_algebraMap, map_sub,
-    c.extendedCoord_mul_of_mem_SB hξ hE hϖ _ (c.algebraMap_mem_SB ε c.z_mem_S),
-    c.extendedCoord_oneIndex_eq_self hξ hE hϖ
+    c.extendedCoord_mul_of_mem_SB hpE _ (c.algebraMap_mem_SB c.z_mem_S),
+    c.extendedCoord_oneIndex_eq_self hpE
       (mul_mem (pow_mem (natCast_mem _ p) _) (hR j)), ← algebraMap_S_eq] at h
 
-include hε in
+include hV hε in
 /-- **Approximation step of the radius lemma.** Under the hypotheses of
 `exists_algebraMap_eq_natCast_pow_mul_sub_z_mul`, let `ev : S⟦X⟧ → B⁺_max` send `X` to
 `z ^ (p ^ l) / p ^ 2`. Then `p ^ (n - v_p(n!) + 2) φ ^ l (R_j)` is a value of `ev` plus `ev X` times
 the corresponding term for a row `R'` at order `n + 1`. -/
-private theorem exists_iterate_frobenius_approx_step [CompleteSpace C] [IsPerfectoidTateRing p C]
+private theorem exists_iterate_frobenius_approx_step [ValuationRing O]
     {σ₀ : W →+* W}
-    {σ : BMaxPlus p ε →+* BMaxPlus p ε} (hσ : ∀ a, σ (ι a) = ι (σ₀ a))
-    (hσz : σ₀ c.z = teichmuller p ε * c.z) (hdiv : ∀ y ∈ c.SB ε, ι (c.z * τ) ∣ σ y - y)
-    {l : ℕ} {ev : c.S⟦X⟧ →ₐ[c.S] BMaxPlus p ε} (hX : ι c.z ^ p ^ l = p ^ 2 * ev X)
-    {G : Matrix d d W} {Y : Matrix d d (BMaxPlus p ε)} (hY : Y.map σ = Y * G.map ι)
+    {σ : BMaxPlus p O →+* BMaxPlus p O} (hσ : ∀ a, σ (ι a) = ι (σ₀ a))
+    (hσz : σ₀ c.z = teichmuller p ε * c.z) (hdiv : ∀ y ∈ c.SB, ι (c.z * τ) ∣ σ y - y)
+    {l : ℕ} {ev : c.S⟦X⟧ →ₐ[c.S] BMaxPlus p O} (hX : ι c.z ^ p ^ l = p ^ 2 * ev X)
+    {G : Matrix d d W} {Y : Matrix d d (BMaxPlus p O)} (hY : Y.map σ = Y * G.map ι)
     (hG : ∀ i j, ι (c.z * τ) ∣ ι ((G - 1) i j)) {i j : d} {n q : ℕ} {A : d → W}
-    {R : d → BMaxPlus p ε} (hR : ∀ k, R k ∈ c.SB ε)
+    {R : d → BMaxPlus p O} (hR : ∀ k, R k ∈ c.SB)
     (hA : ∀ k, ι (A k) = q * Y i k - ι c.z ^ (n + 1) * R k) :
-    ∃ (F : c.S⟦X⟧) (R' : d → BMaxPlus p ε) (q' : ℕ) (A' : d → W), (∀ k, R' k ∈ c.SB ε) ∧
+    ∃ (F : c.S⟦X⟧) (R' : d → BMaxPlus p O) (q' : ℕ) (A' : d → W), (∀ k, R' k ∈ c.SB) ∧
       (∀ k, ι (A' k) = q' * Y i k - ι c.z ^ (n + 1 + 1) * R' k) ∧
-      p ^ (n - padicValNat p n.factorial + 2) * (BMaxPlus.frobenius p ε)^[l] (R j) =
+      p ^ (n - padicValNat p n.factorial + 2) * (BMaxPlus.frobenius p O)^[l] (R j) =
         ev F + ev X * (p ^ (n + 1 - padicValNat p (n + 1).factorial + 2) *
-          (BMaxPlus.frobenius p ε)^[l] (R' j)) := by
+          (BMaxPlus.frobenius p O)^[l] (R' j)) := by
   choose s R' hR' hs using
-    c.exists_algebraMap_eq_natCast_pow_mul_sub_z_mul hε hσ hσz hdiv hY hG hR hA
+    c.exists_algebraMap_eq_natCast_pow_mul_sub_z_mul hV hε hσ hσz hdiv hY hG hR hA
   set v := padicValNat p (n + 1)
   set a := n + 1 - padicValNat p (n + 1).factorial
   refine ⟨PowerSeries.C (p ^ a * c.frobenius^[l] (s j)), R', p ^ (v + 1) * q,
@@ -339,47 +336,44 @@ private theorem exists_iterate_frobenius_approx_step [CompleteSpace C] [IsPerfec
     simp only [map_add, map_mul, map_pow, map_natCast, hA, hsk, Nat.cast_mul, Nat.cast_pow]
     ring
   · -- apply `φ ^ l` to `hs j`; the factor `p ^ 2` turns `ev X` into `φ ^ l (z)`
-    have hφ := congrArg (BMaxPlus.frobenius p ε)^[l] (hs j)
+    have hφ := congrArg (BMaxPlus.frobenius p O)^[l] (hs j)
     rw [c.iterate_frobenius_algebraMap_S, iterate_map_sub, iterate_map_mul, iterate_map_mul,
       iterate_map_pow, Function.iterate_fixed (map_natCast _ p),
       c.iterate_frobenius_algebraMap_z, hX] at hφ
-    rw [sub_padicValNat_factorial_add_two, C_eq_algebraMap, AlgHom.commutes, map_mul, map_pow,
-      map_natCast]
-    linear_combination (-(p : BMaxPlus p ε) ^ a) * hφ
+    rw [TauCeti.sub_padicValNat_factorial_add_two, C_eq_algebraMap, AlgHom.commutes, map_mul,
+      map_pow, map_natCast]
+    linear_combination (-(p : BMaxPlus p O) ^ a) * hφ
 
-include hε in
+include hV hε in
 /-- **Successive approximation in the radius lemma.** Let `ev : S⟦X⟧ → B⁺_max` send `X` to
 `z ^ (p ^ l) / p ^ 2`, let `σ Y = Y G` with `z φ⁻¹(μ)` dividing every entry of `G - 1`, and let
 `Y = 1 + z R` with `R` over `S_B`. Then every `p ^ 2 φ ^ l (R_ij)` is a value of `ev`. -/
-private theorem exists_eval_eq_natCast_sq_mul_iterate_frobenius
-    [CompleteSpace C] [IsPerfectoidTateRing p C]
+private theorem exists_eval_eq_natCast_sq_mul_iterate_frobenius [ValuationRing O]
     {σ₀ : W →+* W}
-    {σ : BMaxPlus p ε →+* BMaxPlus p ε} (hσ : ∀ a, σ (ι a) = ι (σ₀ a))
-    (hσz : σ₀ c.z = teichmuller p ε * c.z) (hdiv : ∀ y ∈ c.SB ε, ι (c.z * τ) ∣ σ y - y)
-    {l : ℕ} {ev : c.S⟦X⟧ →ₐ[c.S] BMaxPlus p ε} (hX : ι c.z ^ p ^ l = p ^ 2 * ev X)
-    (hz : ι c.z ∣ ev X) {G : Matrix d d W} {Y R : Matrix d d (BMaxPlus p ε)}
+    {σ : BMaxPlus p O →+* BMaxPlus p O} (hσ : ∀ a, σ (ι a) = ι (σ₀ a))
+    (hσz : σ₀ c.z = teichmuller p ε * c.z) (hdiv : ∀ y ∈ c.SB, ι (c.z * τ) ∣ σ y - y)
+    {l : ℕ} {ev : c.S⟦X⟧ →ₐ[c.S] BMaxPlus p O} (hX : ι c.z ^ p ^ l = p ^ 2 * ev X)
+    (hz : ι c.z ∣ ev X) {G : Matrix d d W} {Y R : Matrix d d (BMaxPlus p O)}
     (hY : Y.map σ = Y * G.map ι) (hG : ∀ i j, ι (c.z * τ) ∣ ι ((G - 1) i j))
-    (hR : ∀ i j, R i j ∈ c.SB ε) (hYR : Y = 1 + ι c.z • R) (i j : d) :
-    ∃ F : c.S⟦X⟧, ev F = p ^ 2 * (BMaxPlus.frobenius p ε)^[l] (R i j) := by
-  have hξ := PreTilt.isSMulRegular_xi_of_untilt_ne_one ε (hε.ne_one (Fact.out : p.Prime).one_lt)
-  have hE := c.associated_E_xi ε hε
+    (hR : ∀ i j, R i j ∈ c.SB) (hYR : Y = 1 + ι c.z • R) (i j : d) :
+    ∃ F : c.S⟦X⟧, ev F = p ^ 2 * (BMaxPlus.frobenius p O)^[l] (R i j) := by
   -- `B⁺_max` is `ev X`-adically Hausdorff, as `z` divides `ev X`
-  have := c.isHausdorff_span_algebraMap_z hξ hE
-  have : IsHausdorff (Ideal.span {ev X}) (BMaxPlus p ε) :=
+  have := c.isHausdorff_span_algebraMap_z (c.isWeaklyRegular_natCast_E_of_isPrimitiveRoot hε)
+  have : IsHausdorff (Ideal.span {ev X}) (BMaxPlus p O) :=
     IsHausdorff.of_le (Ideal.span_singleton_le_span_singleton.mpr hz)
   -- the rows `R'` over `S_B` with `q Y_i - z ^ (n + 1) R'` coming from `A_inf`
-  let Row : Type _ := {x : ℕ × (d → BMaxPlus p ε) // (∀ k, x.snd k ∈ c.SB ε) ∧
+  let Row : Type _ := {x : ℕ × (d → BMaxPlus p O) // (∀ k, x.snd k ∈ c.SB) ∧
     ∃ q : ℕ, ∃ A : d → W, ∀ k, ι (A k) = q * Y i k - ι c.z ^ (x.fst + 1) * x.snd k}
-  let g (x : Row) : BMaxPlus p ε := p ^ (x.val.fst - padicValNat p x.val.fst.factorial + 2) *
-    (BMaxPlus.frobenius p ε)^[l] (x.val.snd j)
-  have hstart (k : d) : ι ((1 : Matrix d d W) i k) = ((1 : ℕ) : BMaxPlus p ε) * Y i k -
+  let g (x : Row) : BMaxPlus p O := p ^ (x.val.fst - padicValNat p x.val.fst.factorial + 2) *
+    (BMaxPlus.frobenius p O)^[l] (x.val.snd j)
+  have hstart (k : d) : ι ((1 : Matrix d d W) i k) = ((1 : ℕ) : BMaxPlus p O) * Y i k -
       ι c.z ^ (0 + 1) * R i k := by
     rw [hYR]
     by_cases hik : i = k <;> simp [Matrix.one_apply, hik, -algebraMap_smul]
   have step (x : Row) : ∃ (F : c.S⟦X⟧) (y : Row), g x = ev.toAddMonoidHom F + ev X • g y := by
     obtain ⟨⟨n, R'⟩, hR', q, A, hA⟩ := x
     obtain ⟨F, R'', q', A', hR'', hA', h⟩ :=
-      c.exists_iterate_frobenius_approx_step hε hσ hσz hdiv hX hY hG (j := j) hR' hA
+      c.exists_iterate_frobenius_approx_step hV hε hσ hσz hdiv hX hY hG (j := j) hR' hA
     exact ⟨F, ⟨(n + 1, R''), hR'', q', A', hA'⟩, h⟩
   obtain ⟨F, hF⟩ := TauCeti.IsDerivedComplete.mem_range_of_approx
     (TauCeti.IsDerivedComplete.of_isAdicComplete (I := Ideal.span {(X : c.S⟦X⟧)}))
@@ -388,90 +382,86 @@ private theorem exists_eval_eq_natCast_sq_mul_iterate_frobenius
   exact ⟨F, by simpa [g] using hF⟩
 
 omit [Fintype d] [DecidableEq d] in
-include hε in
+include hpE in
 /-- Every matrix `M` over `S_B` is `B + z Y` for a matrix `Y` over `S_B` and a matrix `B` whose
 entries are powers of `1 / p` times Witt vectors of constants of the chart. -/
-private theorem exists_eq_add_z_smul {M : Matrix d d (BMaxPlus p ε)} (hM : ∀ i j, M i j ∈ c.SB ε) :
-    ∃ B Y : Matrix d d (BMaxPlus p ε),
-      (∀ i j, ∃ (m : ℕ) (w : WittVector p (frobeniusFixedSubring (PreTilt (𝒪[C]) p) p f)),
-        (p : BMaxPlus p ε) ^ m * B i j =
-          ι (WittVector.map (frobeniusFixedSubring (PreTilt (𝒪[C]) p) p f).subtype w)) ∧
-      (∀ i j, Y i j ∈ c.SB ε) ∧ M = B + ι c.z • Y := by
-  have hξ := PreTilt.isSMulRegular_xi_of_untilt_ne_one ε (hε.ne_one (Fact.out : p.Prime).one_lt)
-  have hE := c.associated_E_xi ε hε
-  set u : BMaxPlus p ε := ↑(BMaxPlus.isUnit_natCast p ε).unit⁻¹
-  have hpu (m : ℕ) : (p : BMaxPlus p ε) ^ m * u ^ m = 1 := natCast_pow_mul_inv_pow ε m
+private theorem exists_eq_add_z_smul {M : Matrix d d (BMaxPlus p O)} (hM : ∀ i j, M i j ∈ c.SB) :
+    ∃ B Y : Matrix d d (BMaxPlus p O),
+      (∀ i j, ∃ (m : ℕ) (w : WittVector p (frobeniusFixedSubring (PreTilt O p) p f)),
+        (p : BMaxPlus p O) ^ m * B i j =
+          ι (WittVector.map (frobeniusFixedSubring (PreTilt O p) p f).subtype w)) ∧
+      (∀ i j, Y i j ∈ c.SB) ∧ M = B + ι c.z • Y := by
+  set u : BMaxPlus p O := ↑(BMaxPlus.isUnit_natCast p O).unit⁻¹
+  have hpu (m : ℕ) : (p : BMaxPlus p O) ^ m * u ^ m = 1 := natCast_pow_mul_inv_pow m
   choose m w y hy hdec using fun i j ↦
-    (c.eventually_exists_natCast_pow_mul_eq_add_z_mul hξ hE (hM i j)).exists
+    (c.eventually_exists_natCast_pow_mul_eq_add_z_mul hpE (hM i j)).exists
   refine ⟨Matrix.of fun i j ↦ u ^ m i j *
-      ι (WittVector.map (frobeniusFixedSubring (PreTilt (𝒪[C]) p) p f).subtype (w i j)),
+      ι (WittVector.map (frobeniusFixedSubring (PreTilt O p) p f).subtype (w i j)),
     Matrix.of fun i j ↦ u ^ m i j * y i j,
     fun i j ↦ ⟨m i j, w i j, by rw [Matrix.of_apply, ← mul_assoc, hpu, one_mul]⟩,
-    fun i j ↦ mul_mem (pow_mem (c.inv_natCast_mem_SB ε) _) (hy i j), ?_⟩
+    fun i j ↦ mul_mem (pow_mem c.inv_natCast_mem_SB _) (hy i j), ?_⟩
   ext i j
   simp only [Matrix.add_apply, Matrix.smul_apply, Matrix.of_apply, smul_eq_mul]
   linear_combination u ^ m i j * hdec i j - M i j * hpu (m i j)
 
-include hε in
+include hpE in
 /-- **Correction by constants.** Let `Z` over `S_B` satisfy `Z' Z = E ^ h`. Then there is a matrix
 `B`, each entry a power of `1 / p` times the Witt vector of a constant of the chart, with
 `B Z = 1 + z R` for a matrix `R` over `S_B`. -/
-private theorem exists_mul_eq_one_add_z_smul {Z Z' : Matrix d d (BMaxPlus p ε)} {h : ℕ}
-    (hZ : ∀ i j, Z i j ∈ c.SB ε)
-    (hZ' : Z' * Z = ι c.E ^ h • (1 : Matrix d d (BMaxPlus p ε))) :
-    ∃ B R : Matrix d d (BMaxPlus p ε),
-      (∀ i j, ∃ (m : ℕ) (w : WittVector p (frobeniusFixedSubring (PreTilt (𝒪[C]) p) p f)),
-        (p : BMaxPlus p ε) ^ m * B i j =
-          ι (WittVector.map (frobeniusFixedSubring (PreTilt (𝒪[C]) p) p f).subtype w)) ∧
-      (∀ i j, R i j ∈ c.SB ε) ∧ B * Z = 1 + ι c.z • R := by
-  have hξ := PreTilt.isSMulRegular_xi_of_untilt_ne_one ε (hε.ne_one (Fact.out : p.Prime).one_lt)
-  have hE := c.associated_E_xi ε hε
-  have hϖ := c.uniformizer_ne_zero_of_associated hξ hE
-  set π := c.extendedCoord hξ hE hϖ (c.oneIndex hϖ)
-  set u : BMaxPlus p ε := ↑(BMaxPlus.isUnit_natCast p ε).unit⁻¹
-  have hu : u ∈ c.SB ε := c.inv_natCast_mem_SB ε
-  have hpu : (p : BMaxPlus p ε) ^ h * u ^ h = 1 := natCast_pow_mul_inv_pow ε h
+private theorem exists_mul_eq_one_add_z_smul {Z Z' : Matrix d d (BMaxPlus p O)} {h : ℕ}
+    (hZ : ∀ i j, Z i j ∈ c.SB)
+    (hZ' : Z' * Z = ι c.E ^ h • (1 : Matrix d d (BMaxPlus p O))) :
+    ∃ B R : Matrix d d (BMaxPlus p O),
+      (∀ i j, ∃ (m : ℕ) (w : WittVector p (frobeniusFixedSubring (PreTilt O p) p f)),
+        (p : BMaxPlus p O) ^ m * B i j =
+          ι (WittVector.map (frobeniusFixedSubring (PreTilt O p) p f).subtype w)) ∧
+      (∀ i j, R i j ∈ c.SB) ∧ B * Z = 1 + ι c.z • R := by
+  have hϖ := c.uniformizer_ne_zero_of_isWeaklyRegular hpE
+  set π := c.extendedCoord hpE (c.oneIndex hϖ)
+  set u : BMaxPlus p O := ↑(BMaxPlus.isUnit_natCast p O).unit⁻¹
+  have hu : u ∈ c.SB := c.inv_natCast_mem_SB
+  have hpu : (p : BMaxPlus p O) ^ h * u ^ h = 1 := natCast_pow_mul_inv_pow h
   -- `E ^ h = p ^ h + z q` in `S`
   obtain ⟨q, hq⟩ : (⟨c.z, c.z_mem_S⟩ : c.S) ∣ ⟨c.E, c.E_mem_S⟩ ^ h - (p : c.S) ^ h := by
     rw [← c.frobE_zero]
     exact (c.z_dvd_frobE_sub_p 0).trans (sub_dvd_pow_sub_pow _ _ h)
-  have hq' := congrArg (algebraMap c.S (BMaxPlus p ε)) hq
+  have hq' := congrArg (algebraMap c.S (BMaxPlus p O)) hq
   simp only [map_sub, map_pow, map_natCast, map_mul, algebraMap_S_eq] at hq'
   -- `M = π(u ^ h Z')` satisfies `M Z = π(u ^ h E ^ h) = 1 + z u ^ h q`
-  set M : Matrix d d (BMaxPlus p ε) := Matrix.of fun i k ↦ π (u ^ h * Z' i k)
-  have hMZ : M * Z = (1 + ι c.z * (u ^ h * algebraMap c.S (BMaxPlus p ε) q)) • 1 := by
+  set M : Matrix d d (BMaxPlus p O) := Matrix.of fun i k ↦ π (u ^ h * Z' i k)
+  have hMZ : M * Z = (1 + ι c.z * (u ^ h * algebraMap c.S (BMaxPlus p O) q)) • 1 := by
     ext i j
     have h1 : (M * Z) i j = π (u ^ h * (Z' * Z) i j) := by
       rw [Matrix.mul_apply, Matrix.mul_apply, Finset.mul_sum, map_sum]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
       rw [show u ^ h * (Z' i k * Z k j) = Z k j * (u ^ h * Z' i k) by ring,
-        c.extendedCoord_mul_of_mem_SB hξ hE hϖ _ (hZ k j), mul_comm]
+        c.extendedCoord_mul_of_mem_SB hpE _ (hZ k j), mul_comm]
       simp only [M, π, Matrix.of_apply]
     simp only [h1, hZ', Matrix.smul_apply, Matrix.one_apply, smul_eq_mul]
     split_ifs
-    · rw [mul_one, mul_one, c.extendedCoord_oneIndex_eq_self hξ hE hϖ
-        (mul_mem (pow_mem hu _) (pow_mem (c.algebraMap_E_mem_SB ε) _)), algebraMap_S_eq]
+    · rw [mul_one, mul_one, c.extendedCoord_oneIndex_eq_self hpE
+        (mul_mem (pow_mem hu _) (pow_mem c.algebraMap_E_mem_SB _)), algebraMap_S_eq]
       linear_combination u ^ h * hq' + hpu
     · simp
   -- write `M = B + z Y` with `B` constant, so that `B Z = 1 + z (u ^ h q - Y Z)`
-  obtain ⟨B, Y, hB, hY, hMB⟩ := c.exists_eq_add_z_smul hε (M := M) fun i k ↦
-    c.extendedCoord_mem_SB hξ hE hϖ _ _
-  refine ⟨B, (u ^ h * algebraMap c.S (BMaxPlus p ε) q) • 1 - Y * Z, hB, fun i j ↦ ?_, ?_⟩
+  obtain ⟨B, Y, hB, hY, hMB⟩ := c.exists_eq_add_z_smul hpE (M := M) fun i k ↦
+    c.extendedCoord_mem_SB hpE _ _
+  refine ⟨B, (u ^ h * algebraMap c.S (BMaxPlus p O) q) • 1 - Y * Z, hB, fun i j ↦ ?_, ?_⟩
   · simp only [Matrix.sub_apply, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul,
       Matrix.mul_apply]
-    exact sub_mem (mul_mem (mul_mem (pow_mem hu _) ((c.SB ε).algebraMap_mem q))
+    exact sub_mem (mul_mem (mul_mem (pow_mem hu _) (c.SB.algebraMap_mem q))
       (by split_ifs <;> simp)) (sum_mem fun k _ ↦ mul_mem (hY i k) (hZ k j))
   · rw [show B = M - ι c.z • Y by rw [hMB, add_sub_cancel_right], Matrix.sub_mul, hMZ,
       Matrix.smul_mul, smul_sub, smul_smul, add_smul, one_smul, add_sub_assoc]
 
-include hε in
+include hV hε in
 /-- If `σ Z = Z G` with `Z' Z = E ^ h` and `Z` over `S_B`, then `z φ⁻¹(μ)` divides every entry of
 `G - 1`, as `E ^ h (G - 1) = Z' (σ Z - Z)`. -/
-private theorem dvd_sub_one_apply [CompleteSpace C] [IsPerfectoidTateRing p C]
-    {σ : BMaxPlus p ε →+* BMaxPlus p ε}
-    (hdiv : ∀ y ∈ c.SB ε, ι (c.z * τ) ∣ σ y - y) {Z Z' : Matrix d d (BMaxPlus p ε)} {h : ℕ}
-    (hZ : ∀ i j, Z i j ∈ c.SB ε)
-    (hZ' : Z' * Z = ι c.E ^ h • (1 : Matrix d d (BMaxPlus p ε))) {G : Matrix d d W}
+private theorem dvd_sub_one_apply [ValuationRing O]
+    {σ : BMaxPlus p O →+* BMaxPlus p O}
+    (hdiv : ∀ y ∈ c.SB, ι (c.z * τ) ∣ σ y - y) {Z Z' : Matrix d d (BMaxPlus p O)} {h : ℕ}
+    (hZ : ∀ i j, Z i j ∈ c.SB)
+    (hZ' : Z' * Z = ι c.E ^ h • (1 : Matrix d d (BMaxPlus p O))) {G : Matrix d d W}
     (hG : Z.map σ = Z * G.map ι) (i j : d) : ι (c.z * τ) ∣ ι ((G - 1) i j) := by
   have hM : Z' * (Z.map σ - Z) = ι c.E ^ h • (G.map ι - 1) := by
     rw [hG, Matrix.mul_sub, ← Matrix.mul_assoc, hZ', Matrix.smul_mul, Matrix.one_mul, smul_sub]
@@ -480,76 +470,77 @@ private theorem dvd_sub_one_apply [CompleteSpace C] [IsPerfectoidTateRing p C]
     by_cases hij : i = j <;> simp [hij, Matrix.sub_apply, mul_sub]
   refine map_dvd ι ?_
   rw [mul_comm, ← pow_one c.z]
-  refine c.frobeniusEquiv_symm_mu_mul_z_pow_dvd_of_algebraMap_dvd_E_pow_mul hε (k := h) ?_
+  refine c.frobeniusEquiv_symm_mu_mul_z_pow_dvd_of_algebraMap_dvd_E_pow_mul hV hε (k := h) ?_
   rw [h1, pow_one, mul_comm]
   exact Finset.dvd_sum fun k _ ↦ (hdiv _ (hZ k j)).mul_left _
 
-include hε in
+omit [IsDomain O] in
 /-- For `3 e ≤ p ^ l` there is an `S`-algebra map `ev₀ : S⟦X⟧ → A_max` with
 `z ^ (p ^ l) = p ^ 2 ev₀ X` in `B⁺_max`: it evaluates at `X = p T`, where `z ^ (p ^ l) = p ^ 3 T`
 in the `p`-adically complete ring `A_max`. -/
 private theorem exists_aMax_eval {l : ℕ} (hl : 3 * c.e ≤ p ^ l) :
-    ∃ ev₀ : c.S⟦X⟧ →ₐ[c.S] AMax p ε,
-      ι c.z ^ p ^ l = p ^ 2 * algebraMap (AMax p ε) (BMaxPlus p ε) (ev₀ X) := by
-  have : IsAdicComplete (Ideal.span {(p : AMax p ε)}) (AMax p ε) :=
+    ∃ ev₀ : c.S⟦X⟧ →ₐ[c.S] AMax p O,
+      ι c.z ^ p ^ l = p ^ 2 * algebraMap (AMax p O) (BMaxPlus p O) (ev₀ X) := by
+  have : IsAdicComplete (Ideal.span {(p : AMax p O)}) (AMax p O) :=
     AdicCompletion.isAdicComplete_span_natCast p
-  obtain ⟨T, hT⟩ := c.natCast_pow_dvd_algebraMap_z_pow (c.associated_E_xi ε hε) (n := 3)
+  obtain ⟨T, hT⟩ := c.natCast_pow_dvd_algebraMap_z_pow (n := 3)
     (N := p ^ l) (by rwa [mul_comm])
-  have hpT : (p : AMax p ε) * T ∈ Ideal.span {(p : AMax p ε)} :=
+  have hpT : (p : AMax p O) * T ∈ Ideal.span {(p : AMax p O)} :=
     Ideal.mem_span_singleton.mpr (dvd_mul_right _ T)
-  refine ⟨{ PowerSeries.adicEval₂Hom (algebraMap c.S (AMax p ε)) _ hpT with
+  refine ⟨{ PowerSeries.adicEval₂Hom (algebraMap c.S (AMax p O)) _ hpT with
     commutes' := fun r ↦ by
       simp [PowerSeries.adicEval₂Hom_C] }, ?_⟩
   simp only [AlgHom.coe_mk, PowerSeries.adicEval₂Hom_X]
-  rw [← map_pow, IsScalarTower.algebraMap_apply W (AMax p ε) (BMaxPlus p ε), hT, map_mul,
+  rw [← map_pow, IsScalarTower.algebraMap_apply W (AMax p O) (BMaxPlus p O), hT, map_mul,
     map_mul, map_pow, map_natCast]
   ring
 
-include hε in
+include hpE in
 /-- **Spanning by integral vectors.** Let `ev₀ : S⟦X⟧ → A_max` send `X` to `z ^ (p ^ l) / p ^ 2`
 and let `V` be invertible over `S⟦X⟧`. If `e N ≤ p ^ l δ`, the `y ∈ S ^ d` with `ev₀ V y` natural
 modulo `E ^ N` span a submodule containing `p ^ (4 δ) S ^ d`. -/
 private theorem pow_nsmul_mem_span_natCongruentSet_of_eval {l : ℕ}
-    {ev₀ : c.S⟦X⟧ →ₐ[c.S] AMax p ε}
-    (hX : ι c.z ^ p ^ l = p ^ 2 * algebraMap (AMax p ε) (BMaxPlus p ε) (ev₀ X))
+    {ev₀ : c.S⟦X⟧ →ₐ[c.S] AMax p O}
+    (hX : ι c.z ^ p ^ l = p ^ 2 * algebraMap (AMax p O) (BMaxPlus p O) (ev₀ X))
     (V : (Matrix d d c.S⟦X⟧)ˣ) {N δ : ℕ} (hN : c.e * N ≤ p ^ l * δ) (x : d → c.S) :
     p ^ (4 * δ) • x ∈ Submodule.span c.S (Matrix.natCongruentSet c.S
-      ((V.val.map ev₀).map (algebraMap (AMax p ε) (BMaxPlus p ε))) (Ideal.span {ι c.E ^ N})) := by
-  have hξ := PreTilt.isSMulRegular_xi_of_untilt_ne_one ε (hε.ne_one (Fact.out : p.Prime).one_lt)
-  have hE := c.associated_E_xi ε hε
-  have hϖ := c.uniformizer_ne_zero_of_associated hξ hE
-  set ev : c.S⟦X⟧ →ₐ[c.S] BMaxPlus p ε :=
-    (IsScalarTower.toAlgHom c.S (AMax p ε) (BMaxPlus p ε)).comp ev₀
+      ((V.val.map ev₀).map (algebraMap (AMax p O) (BMaxPlus p O)))
+      (Ideal.span {ι c.E ^ N})) := by
+  have hϖ := c.uniformizer_ne_zero_of_isWeaklyRegular hpE
+  set ev : c.S⟦X⟧ →ₐ[c.S] BMaxPlus p O :=
+    (IsScalarTower.toAlgHom c.S (AMax p O) (BMaxPlus p O)).comp ev₀
   set z' : c.S := ⟨c.z, c.z_mem_S⟩ ^ p ^ l
-  have hz' : algebraMap c.S (BMaxPlus p ε) z' = ι c.z ^ p ^ l := by
+  have hz' : algebraMap c.S (BMaxPlus p O) z' = ι c.z ^ p ^ l := by
     rw [map_pow, algebraMap_S_eq]
-  have hXS : algebraMap c.S (BMaxPlus p ε) z' = algebraMap c.S (BMaxPlus p ε) ((p : c.S) ^ 2) *
-      ev X := by
+  have hXS : algebraMap c.S (BMaxPlus p O) z' =
+      algebraMap c.S (BMaxPlus p O) ((p : c.S) ^ 2) * ev X := by
     rw [hz', hX, map_pow, map_natCast, AlgHom.comp_apply, IsScalarTower.coe_toAlgHom']
   -- `B⁺_max` is `z ^ (p ^ l)`-adically Hausdorff, so the projection to `S_B` fixes values of `ev`
-  have := c.isHausdorff_span_algebraMap_z hξ hE
-  have : IsHausdorff (Ideal.span {algebraMap c.S (BMaxPlus p ε) z'}) (BMaxPlus p ε) :=
+  have := c.isHausdorff_span_algebraMap_z hpE
+  have : IsHausdorff (Ideal.span {algebraMap c.S (BMaxPlus p O) z'}) (BMaxPlus p O) :=
     IsHausdorff.of_le (Ideal.span_singleton_le_span_singleton.mpr
       (hz' ▸ dvd_pow_self _ (pow_ne_zero _ (Fact.out : p.Prime).ne_zero)))
-  set π := c.extendedCoord hξ hE hϖ (c.oneIndex hϖ)
+  set π := c.extendedCoord hpE (c.oneIndex hϖ)
   have hπ (G : c.S⟦X⟧) : π (ev G) = ev G :=
     ev.map_eval_eq_of_isUnit_of_isHausdorff hXS (by
-      rw [map_pow, map_natCast]; exact (BMaxPlus.isUnit_natCast p ε).pow 2) π
-      (c.extendedCoord_oneIndex_eq_self hξ hE hϖ (one_mem _)) G
+      rw [map_pow, map_natCast]; exact (BMaxPlus.isUnit_natCast p O).pow 2) π
+      (c.extendedCoord_oneIndex_eq_self hpE (one_mem _)) G
   -- the tail `z ^ (p ^ l δ) ev G` lies in `p ^ N A_max`, so it is in `S + E ^ N S_B`
-  have htail (G : c.S⟦X⟧) : ∃ a : c.S, algebraMap c.S (BMaxPlus p ε) a -
-      algebraMap c.S (BMaxPlus p ε) z' ^ δ * ev G ∈ Ideal.span {ι c.E ^ N} := by
-    obtain ⟨y, hy⟩ := c.natCast_pow_dvd_algebraMap_z_pow hE hN
-    obtain ⟨s, w, -, hs⟩ := c.exists_natCast_pow_mul_extendedCoord_eq_add hξ hE hϖ (c.oneIndex hϖ)
-      ⟨c.E, c.E_mem_S⟩ (b := 0) (by simpa using hE.dvd) (y * ev₀ G) N
-    have hy' : (p : BMaxPlus p ε) ^ N * algebraMap (AMax p ε) (BMaxPlus p ε) (y * ev₀ G) =
-        algebraMap c.S (BMaxPlus p ε) z' ^ δ * ev G := by
-      rw [hz', ← pow_mul, ← map_pow, IsScalarTower.algebraMap_apply W (AMax p ε) (BMaxPlus p ε),
-        hy, map_mul, map_mul, map_pow, map_natCast, mul_assoc,
-        AlgHom.comp_apply, IsScalarTower.coe_toAlgHom']
-    rw [← c.extendedCoord_mul_of_mem_SB hξ hE hϖ _ (pow_mem (natCast_mem _ p) N), hy',
-      c.extendedCoord_mul_of_mem_SB hξ hE hϖ _ (pow_mem ((c.SB ε).algebraMap_mem z') δ), hπ,
-      c.algebraMap_S_eq ε ⟨c.E, c.E_mem_S⟩] at hs
+  have htail (G : c.S⟦X⟧) : ∃ a : c.S, algebraMap c.S (BMaxPlus p O) a -
+      algebraMap c.S (BMaxPlus p O) z' ^ δ * ev G ∈ Ideal.span {ι c.E ^ N} := by
+    obtain ⟨y, hy⟩ := c.natCast_pow_dvd_algebraMap_z_pow hN
+    obtain ⟨s, w, -, hs⟩ := c.exists_natCast_pow_mul_extendedCoord_eq_add hpE (c.oneIndex hϖ)
+      ⟨c.E, c.E_mem_S⟩ (b := 0) (by simp) (y * ev₀ G) N
+    have hy' : (p : BMaxPlus p O) ^ N * algebraMap (AMax p O) (BMaxPlus p O) (y * ev₀ G) =
+        algebraMap c.S (BMaxPlus p O) z' ^ δ * ev G := by
+      have hzy : ι c.z ^ (p ^ l * δ) = p ^ N * algebraMap (AMax p O) (BMaxPlus p O) y := by
+        rw [← map_pow, IsScalarTower.algebraMap_apply W (AMax p O) (BMaxPlus p O), hy]
+        simp only [map_mul, map_pow, map_natCast]
+      have hev : ev G = algebraMap (AMax p O) (BMaxPlus p O) (ev₀ G) := by simp [ev]
+      rw [hz', ← pow_mul, hzy, hev, map_mul, mul_assoc]
+    rw [← c.extendedCoord_mul_of_mem_SB hpE _ (pow_mem (natCast_mem _ p) N), hy',
+      c.extendedCoord_mul_of_mem_SB hpE _ (pow_mem (c.SB.algebraMap_mem z') δ), hπ,
+      c.algebraMap_S_eq ⟨c.E, c.E_mem_S⟩] at hs
     dsimp only at hs
     exact ⟨s, Ideal.mem_span_singleton.mpr ⟨-w, by linear_combination -hs⟩⟩
   have h := ev.pow_nsmul_mem_span_natCongruentSet_of_eval (Ideal.span {ι c.E ^ N}) (q := p ^ 2)
@@ -558,31 +549,31 @@ private theorem pow_nsmul_mem_span_natCongruentSet_of_eval {l : ℕ}
   rw [Matrix.map_map]
   exact h
 
-include hε in
+include hpE in
 /-- **Conclusion of the radius lemma.** Let `ev₀ : S⟦X⟧ → A_max` send `X` to `z ^ (p ^ l) / p ^ 2`,
 let every ring endomorphism of `B⁺_max` fixing the constants of the chart fix `φ ^ l (B)`, and let
 `φ ^ l (B) φ ^ l (Z) = ev₀ U` for an invertible `U` over `S⟦X⟧`. Then `Z` has a radius
 factorization with `D = (p ^ b φ ^ l (B))⁻¹`. -/
-private theorem exists_isRadiusFactorization_of_map_mul_eq {Z B : Matrix d d (BMaxPlus p ε)}
-    {l : ℕ} (b : ℕ) {ev₀ : c.S⟦X⟧ →ₐ[c.S] AMax p ε}
-    (hX : ι c.z ^ p ^ l = p ^ 2 * algebraMap (AMax p ε) (BMaxPlus p ε) (ev₀ X))
-    (hB : ∀ σ' : BMaxPlus p ε →+* BMaxPlus p ε, (∀ w, σ' (ι (WittVector.map
-      (frobeniusFixedSubring (PreTilt (𝒪[C]) p) p f).subtype w)) = ι (WittVector.map
-        (frobeniusFixedSubring (PreTilt (𝒪[C]) p) p f).subtype w)) →
-      ∀ i j, σ' ((BMaxPlus.frobenius p ε)^[l] (B i j)) = (BMaxPlus.frobenius p ε)^[l] (B i j))
+private theorem exists_isRadiusFactorization_of_map_mul_eq {Z B : Matrix d d (BMaxPlus p O)}
+    {l : ℕ} (b : ℕ) {ev₀ : c.S⟦X⟧ →ₐ[c.S] AMax p O}
+    (hX : ι c.z ^ p ^ l = p ^ 2 * algebraMap (AMax p O) (BMaxPlus p O) (ev₀ X))
+    (hB : ∀ σ' : BMaxPlus p O →+* BMaxPlus p O, (∀ w, σ' (ι (WittVector.map
+      (frobeniusFixedSubring (PreTilt O p) p f).subtype w)) = ι (WittVector.map
+        (frobeniusFixedSubring (PreTilt O p) p f).subtype w)) →
+      ∀ i j, σ' ((BMaxPlus.frobenius p O)^[l] (B i j)) = (BMaxPlus.frobenius p O)^[l] (B i j))
     {U : Matrix d d c.S⟦X⟧} (hU : IsUnit U)
-    (hBZ : B.map (BMaxPlus.frobenius p ε)^[l] * Z.map (BMaxPlus.frobenius p ε)^[l] =
-      (U.map ev₀).map (algebraMap (AMax p ε) (BMaxPlus p ε))) :
-    ∃ (V : (Matrix d d (AMax p ε))ˣ) (D : Matrix d d (BMaxPlus p ε)),
-      c.IsRadiusFactorization ε Z l b V D := by
-  set ev : c.S⟦X⟧ →ₐ[c.S] BMaxPlus p ε :=
-    (IsScalarTower.toAlgHom c.S (AMax p ε) (BMaxPlus p ε)).comp ev₀
-  obtain ⟨e, he⟩ := exists_iterate_frobenius_E_eq c ε (ev := ev) hX
-  set Φ := BMaxPlus.frobenius p ε ^ l
-  have hΦ : ⇑Φ = (BMaxPlus.frobenius p ε)^[l] := RingHom.coe_pow _ _
+    (hBZ : B.map (BMaxPlus.frobenius p O)^[l] * Z.map (BMaxPlus.frobenius p O)^[l] =
+      (U.map ev₀).map (algebraMap (AMax p O) (BMaxPlus p O))) :
+    ∃ (V : (Matrix d d (AMax p O))ˣ) (D : Matrix d d (BMaxPlus p O)),
+      c.IsRadiusFactorization Z l b V D := by
+  set ev : c.S⟦X⟧ →ₐ[c.S] BMaxPlus p O :=
+    (IsScalarTower.toAlgHom c.S (AMax p O) (BMaxPlus p O)).comp ev₀
+  obtain ⟨e, he⟩ := exists_iterate_frobenius_E_eq c (ev := ev) hX
+  set Φ := (BMaxPlus.frobenius p O : BMaxPlus p O →+* BMaxPlus p O) ^ l
+  have hΦ : ⇑Φ = (BMaxPlus.frobenius p O)^[l] := RingHom.coe_pow _ _
   rw [← hΦ] at hBZ
   -- `D = p ^ b φ ^ l (B)` is invertible
-  set D : Matrix d d (BMaxPlus p ε) := (p : BMaxPlus p ε) ^ b • B.map Φ
+  set D : Matrix d d (BMaxPlus p O) := (p : BMaxPlus p O) ^ b • B.map Φ
   have hD : IsUnit D.det := by
     have h : IsUnit (B.map Φ * Z.map Φ).det := by
       rw [hBZ, ← RingHom.mapMatrix_apply, ← RingHom.map_det, ← AlgHom.mapMatrix_apply,
@@ -590,19 +581,19 @@ private theorem exists_isRadiusFactorization_of_map_mul_eq {Z B : Matrix d d (BM
       exact (((Matrix.isUnit_iff_isUnit_det U).mp hU).map ev₀).map _
     rw [Matrix.det_mul] at h
     rw [Matrix.det_smul]
-    exact (((BMaxPlus.isUnit_natCast p ε).pow b).pow _).mul (isUnit_of_mul_isUnit_left h)
+    exact (((BMaxPlus.isUnit_natCast p O).pow b).pow _).mul (isUnit_of_mul_isUnit_left h)
   -- `V = e ^ (-b) U`
   have hVs : IsUnit ((↑e⁻¹ : c.S⟦X⟧) ^ b • U) := by
     rw [Matrix.isUnit_iff_isUnit_det, Matrix.det_smul]
     exact ((e⁻¹.isUnit.pow b).pow _).mul ((Matrix.isUnit_iff_isUnit_det U).mp hU)
-  have hV : ((hVs.unit : Matrix d d c.S⟦X⟧).map ev₀).map (algebraMap (AMax p ε) (BMaxPlus p ε)) =
-      ev ↑e⁻¹ ^ b • (B.map Φ * Z.map Φ) := by
+  have hV : ((hVs.unit : Matrix d d c.S⟦X⟧).map ev₀).map
+      (algebraMap (AMax p O) (BMaxPlus p O)) = ev ↑e⁻¹ ^ b • (B.map Φ * Z.map Φ) := by
     rw [hBZ, IsUnit.unit_spec]
     ext i j
     simp [ev]
-  set V : (Matrix d d (AMax p ε))ˣ :=
-    Units.map (ev₀.mapMatrix : Matrix d d c.S⟦X⟧ →ₐ[c.S] Matrix d d (AMax p ε)) hVs.unit
-  have hVcoe : (V : Matrix d d (AMax p ε)) = (hVs.unit : Matrix d d c.S⟦X⟧).map ev₀ := by
+  set V : (Matrix d d (AMax p O))ˣ :=
+    Units.map (ev₀.mapMatrix : Matrix d d c.S⟦X⟧ →ₐ[c.S] Matrix d d (AMax p O)) hVs.unit
+  have hVcoe : (V : Matrix d d (AMax p O)) = (hVs.unit : Matrix d d c.S⟦X⟧).map ev₀ := by
     rw [Units.coe_map, MonoidHom.coe_ofClass, AlgHom.mapMatrix_apply]
   refine ⟨V, D⁻¹, ⟨fun σ' hσ' ↦ ?_, ?_, fun N δ hN x ↦ ?_⟩⟩
   · -- `σ'` fixes `D`, hence `D⁻¹`
@@ -611,53 +602,57 @@ private theorem exists_isRadiusFactorization_of_map_mul_eq {Z B : Matrix d d (BM
       simp [D, hΦ, hB σ' hσ' i j]
     simpa using Matrix.map_nonsing_inv_mul_eq_of_map_mul_eq σ' (A := 1) (B := 1) (H := D)
       (by simpa using hDσ)
-  · have key : (p * ev ↑e) ^ b * ev ↑e⁻¹ ^ b = (p : BMaxPlus p ε) ^ b := by
+  · have key : (p * ev ↑e) ^ b * ev ↑e⁻¹ ^ b = (p : BMaxPlus p O) ^ b := by
       rw [← mul_pow, mul_assoc, ← map_mul, Units.mul_inv, map_one, mul_one]
     rw [he, ← hΦ, hVcoe, hV, Matrix.mul_smul, smul_smul, key, ← Matrix.mul_smul,
       ← Matrix.smul_mul]
     exact (Matrix.nonsing_inv_mul_cancel_left D _ hD).symm
   · rw [hVcoe]
-    exact c.pow_nsmul_mem_span_natCongruentSet_of_eval hε hX hVs.unit hN x
+    exact c.pow_nsmul_mem_span_natCongruentSet_of_eval hpE hX hVs.unit hN x
 
-include hε in
-/-- **The radius lemma.** Let `τ₀` be a ring endomorphism of `𝒪[C]` fixing the constants of the
-chart, with `τ₀(z) = [ε] z` in `A_inf`, and let `σ` be a ring endomorphism of `B⁺_max` commuting
-with the Frobenius and extending the map of `A_inf` induced by `τ₀`; for instance, `τ₀` and `σ` are
-the actions of a Galois element fixing the chart. Let `Z` over `S_B` and `Z'` over `B⁺_max` satisfy
-`Z' Z = E ^ h`, and let `σ Z = Z G` for a matrix `G` over `A_inf`. If `3 e ≤ p ^ l`, then for every
-`b` there are `V` invertible over `A_max` and `D` over `B⁺_max` with
-`φ ^ l (Z) = φ ^ l (E) ^ b D V`, `D` fixed by every ring endomorphism fixing the constants, and,
-whenever `e N ≤ p ^ l δ`, the `y ∈ S ^ d` with `V y` natural modulo `E ^ N` spanning at least
-`p ^ (4 δ) S ^ d` (`TauCeti.Perfectoid.Chart.IsRadiusFactorization`). -/
-theorem exists_isRadiusFactorization [CompleteSpace C] [IsPerfectoidTateRing p C]
-    (τ₀ : 𝒪[C] →+* 𝒪[C])
-    (hconst : ∀ x : frobeniusFixedSubring (PreTilt (𝒪[C]) p) p f, PreTilt.map p τ₀ x = x)
+include hV hε in
+/-- **The radius lemma.** Let `O` be a valuation ring in which every nonzero element divides some
+power of every nonunit, for instance the valuation ring of a complete nonarchimedean field. Let
+`τ₀` be a ring endomorphism of `O` fixing the constants of the chart, with `τ₀(z) = [ε] z` in
+`A_inf`, and let `σ` be a ring endomorphism of `B⁺_max` commuting with the Frobenius and extending
+the map of `A_inf` induced by `τ₀`; for instance, `τ₀` and `σ` are the actions of a Galois element
+fixing the chart. Let `Z` over `S_B` and `Z'` over `B⁺_max` satisfy `Z' Z = E ^ h`, and let
+`σ Z = Z G` for a matrix `G` over `A_inf`. If `3 e ≤ p ^ l`, then for every `b` there are `V`
+invertible over `A_max` and `D` over `B⁺_max` with `φ ^ l (Z) = φ ^ l (E) ^ b D V`, `D` fixed by
+every ring endomorphism fixing the constants, and, whenever `e N ≤ p ^ l δ`, the `y ∈ S ^ d` with
+`V y` natural modulo `E ^ N` spanning at least `p ^ (4 δ) S ^ d`
+(`TauCeti.Perfectoid.Chart.IsRadiusFactorization`). -/
+theorem exists_isRadiusFactorization [ValuationRing O]
+    (τ₀ : O →+* O)
+    (hconst : ∀ x : frobeniusFixedSubring (PreTilt O p) p f, PreTilt.map p τ₀ x = x)
     (hz : WittVector.map (PreTilt.map p τ₀) c.z = teichmuller p ε * c.z)
-    {σ : BMaxPlus p ε →+* BMaxPlus p ε}
+    {σ : BMaxPlus p O →+* BMaxPlus p O}
     (hσ : ∀ a, σ (ι a) = ι (WittVector.map (PreTilt.map p τ₀) a))
-    (hφ : Function.Commute (BMaxPlus.frobenius p ε) σ) {Z Z' : Matrix d d (BMaxPlus p ε)} {h : ℕ}
-    (hZ : ∀ i j, Z i j ∈ c.SB ε)
-    (hZ' : Z' * Z = ι c.E ^ h • (1 : Matrix d d (BMaxPlus p ε))) {G : Matrix d d W}
+    (hφ : Function.Commute (BMaxPlus.frobenius p O) σ)
+    {Z Z' : Matrix d d (BMaxPlus p O)} {h : ℕ}
+    (hZ : ∀ i j, Z i j ∈ c.SB)
+    (hZ' : Z' * Z = ι c.E ^ h • (1 : Matrix d d (BMaxPlus p O))) {G : Matrix d d W}
     (hG : Z.map σ = Z * G.map ι) {l : ℕ} (hl : 3 * c.e ≤ p ^ l) (b : ℕ) :
-    ∃ (V : (Matrix d d (AMax p ε))ˣ) (D : Matrix d d (BMaxPlus p ε)),
-      c.IsRadiusFactorization ε Z l b V D := by
+    ∃ (V : (Matrix d d (AMax p O))ˣ) (D : Matrix d d (BMaxPlus p O)),
+      c.IsRadiusFactorization Z l b V D := by
   -- `τ₀` fixes `θ (z)`, so `σ` moves `S_B` by multiples of `z φ⁻¹(μ)`
-  have hθz : τ₀ (fontaineTheta (𝒪[C]) p c.z) = fontaineTheta (𝒪[C]) p c.z := by
+  have hθz : τ₀ (fontaineTheta O p c.z) = fontaineTheta O p c.z := by
     rw [← WittVector.theta_natural, hz, map_mul, fontaineTheta_teichmuller,
       PreTilt.untilt_eq_one_of_isPrimitiveRoot ε hε, one_mul]
-  have hdiv (y : BMaxPlus p ε) (hy : y ∈ c.SB ε) : ι (c.z * τ) ∣ σ y - y :=
-    c.z_mul_frobeniusEquiv_symm_mu_dvd_map_sub hε τ₀ hconst hθz hσ hφ hy
+  have hdiv (y : BMaxPlus p O) (hy : y ∈ c.SB) : ι (c.z * τ) ∣ σ y - y :=
+    c.z_mul_frobeniusEquiv_symm_mu_dvd_map_sub hV hε τ₀ hconst hθz hσ hφ hy
+  have hpE := c.isWeaklyRegular_natCast_E_of_isPrimitiveRoot hε
   -- evaluate at `X = z ^ (p ^ l) / p ^ 2`, and correct `Z` by constants: `B Z = 1 + z R`
-  obtain ⟨ev₀, hX⟩ := c.exists_aMax_eval hε hl
-  set ev : c.S⟦X⟧ →ₐ[c.S] BMaxPlus p ε :=
-    (IsScalarTower.toAlgHom c.S (AMax p ε) (BMaxPlus p ε)).comp ev₀
-  have hzX : ι c.z ∣ ev X := ((BMaxPlus.isUnit_natCast p ε).pow 2).dvd_mul_left.mp
+  obtain ⟨ev₀, hX⟩ := c.exists_aMax_eval hl
+  set ev : c.S⟦X⟧ →ₐ[c.S] BMaxPlus p O :=
+    (IsScalarTower.toAlgHom c.S (AMax p O) (BMaxPlus p O)).comp ev₀
+  have hzX : ι c.z ∣ ev X := ((BMaxPlus.isUnit_natCast p O).pow 2).dvd_mul_left.mp
     (hX ▸ dvd_pow_self _ (pow_ne_zero _ (Fact.out : p.Prime).ne_zero))
-  obtain ⟨B, R, hB, hR, hBZ⟩ := c.exists_mul_eq_one_add_z_smul hε hZ hZ'
-  have hBfix (σ' : BMaxPlus p ε →+* BMaxPlus p ε) (hσ' : ∀ w, σ' (ι (WittVector.map
-      (frobeniusFixedSubring (PreTilt (𝒪[C]) p) p f).subtype w)) = ι (WittVector.map
-        (frobeniusFixedSubring (PreTilt (𝒪[C]) p) p f).subtype w)) (k : ℕ) (i j : d) :
-      σ' ((BMaxPlus.frobenius p ε)^[k] (B i j)) = (BMaxPlus.frobenius p ε)^[k] (B i j) := by
+  obtain ⟨B, R, hB, hR, hBZ⟩ := c.exists_mul_eq_one_add_z_smul hpE hZ hZ'
+  have hBfix (σ' : BMaxPlus p O →+* BMaxPlus p O) (hσ' : ∀ w, σ' (ι (WittVector.map
+      (frobeniusFixedSubring (PreTilt O p) p f).subtype w)) = ι (WittVector.map
+        (frobeniusFixedSubring (PreTilt O p) p f).subtype w)) (k : ℕ) (i j : d) :
+      σ' ((BMaxPlus.frobenius p O)^[k] (B i j)) = (BMaxPlus.frobenius p O)^[k] (B i j) := by
     obtain ⟨m, w, hw⟩ := hB i j
     exact map_iterate_frobenius_eq_of_natCast_pow_mul_eq hw hσ' k
   have hBZσ : (B * Z).map σ = B * Z * G.map ι := by
@@ -666,18 +661,18 @@ theorem exists_isRadiusFactorization [CompleteSpace C] [IsPerfectoidTateRing p C
     ext i j
     exact hBfix σ (fun w ↦ by rw [hσ, WittVector.map_map_subtype_eq _ _ hconst]) 0 i j
   -- `φ ^ l (B Z) = ev₀ (1 + X F)` for a matrix `F` over `S⟦X⟧`
-  choose F hF using c.exists_eval_eq_natCast_sq_mul_iterate_frobenius hε hσ hz hdiv hX hzX hBZσ
-    (c.dvd_sub_one_apply hε hdiv hZ hZ' hG) hR hBZ
+  choose F hF using c.exists_eval_eq_natCast_sq_mul_iterate_frobenius hV hε hσ hz hdiv hX hzX hBZσ
+    (c.dvd_sub_one_apply hV hε hdiv hZ hZ' hG) hR hBZ
   have hU : IsUnit (1 + (X : c.S⟦X⟧) • Matrix.of F) := by
     have h1 : (1 + (X : c.S⟦X⟧) • Matrix.of F).map PowerSeries.constantCoeff = 1 := by
       ext i j
       by_cases hij : i = j <;> simp [hij, Matrix.one_apply]
     exact PowerSeries.isUnit_matrix_iff_isUnit_map_constantCoeff.mpr (h1 ▸ isUnit_one)
-  exact c.exists_isRadiusFactorization_of_map_mul_eq hε b hX (fun σ' hσ' ↦ hBfix σ' hσ' l) hU
+  exact c.exists_isRadiusFactorization_of_map_mul_eq hpE b hX (fun σ' hσ' ↦ hBfix σ' hσ' l) hU
     (c.map_iterate_frobenius_mul_eq hX hBZ hF)
 
 end RadiusStep
 
-end PerfectoidField
+end Domain
 
 end TauCeti.Perfectoid.Chart

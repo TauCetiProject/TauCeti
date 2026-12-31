@@ -92,6 +92,18 @@ open scoped Kronecker
 
 namespace Matrix
 
+/-- A Kronecker product over a type without zero divisors vanishes exactly when a factor does. -/
+@[simp]
+theorem kronecker_eq_zero_iff {R l m n p : Type*} [MulZeroClass R] [NoZeroDivisors R]
+    (A : Matrix l m R) (B : Matrix n p R) : A ⊗ₖ B = 0 ↔ A = 0 ∨ B = 0 := by
+  refine ⟨fun h ↦ ?_, by rintro (h | h) <;> simp [h]⟩
+  simp only [← Matrix.ext_iff, Matrix.zero_apply]
+  by_contra! hne
+  obtain ⟨⟨i, j, hij⟩, k, l, hkl⟩ := hne
+  have he := Matrix.ext_iff.mpr h (i, k) (j, l)
+  simp only [Matrix.kronecker_apply, Matrix.zero_apply] at he
+  exact mul_ne_zero hij hkl he
+
 /-- The matrix of a product equivalence is the Kronecker product of its two matrices. -/
 theorem _root_.PEquiv.toMatrix_toPEquiv_kronecker_toMatrix_toPEquiv
     {K m n p q : Type*} [MulZeroOneClass K]

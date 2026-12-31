@@ -56,7 +56,8 @@ that an operator defined on `L²` maps `L² ∩ Lᵖ` into `L^q` by duality.
 For functions `h` with values in a normed space `X`, paired with `X⋆`-valued test functions by
 `∫ g x (h x)`, the same duality bound holds against simple test functions with values in any
 linear subspace `Y ⊆ X⋆` that norms `X`: for `h ∈ L^q` with `q < ∞` on any measure space, and for
-almost everywhere strongly measurable `h` and every `1 ≤ q ≤ ∞` on a σ-finite one. For `q < ∞`,
+almost everywhere strongly measurable `h` and every `1 ≤ q ≤ ∞` on a σ-finite one, where for `q = ∞`
+it suffices that the measure is semifinite. For `q < ∞`,
 a simple approximation `φ` of `h` is tested against functionals of `Y` that almost norm its
 finitely many values, which reduces the bound to the scalar case; for `q = ∞` the case `q = 1` is
 applied on the sets where `h` is bounded. On an arbitrary measure space the bound holds for every
@@ -95,11 +96,13 @@ MatyMal (Tau Ceti PR [#55120](https://github.com/TauCetiProject/TauCeti/pull/551
   `h ∈ L^q`.
 * `MeasureTheory.MemLp.eLpNorm_le_of_forall_enorm_integral_apply_le_of_ne_top`,
   `MeasureTheory.AEStronglyMeasurable.eLpNorm_top_le_of_forall_enorm_integral_apply_le`,
+  its semifinite version `eLpNorm_top_le_of_forall_enorm_integral_apply_le_of_semifinite`,
   `MeasureTheory.AEStronglyMeasurable.eLpNorm_le_of_forall_enorm_integral_apply_le`,
   `MeasureTheory.AEFinStronglyMeasurable.eLpNorm_le_of_forall_enorm_integral_apply_le`: the duality
   bound for functions with values in a normed space `X`, against simple test functions with values
-  in a norming subspace of `X⋆`, for `h ∈ L^q` with `q < ∞` on any measure space, on a σ-finite
-  measure space for `q = ∞` and for every `1 ≤ q ≤ ∞` without assuming `h ∈ L^q`, and for every
+  in a norming subspace of `X⋆`, for `h ∈ L^q` with `q < ∞` on any measure space, on a σ-finite or
+  semifinite measure space for `q = ∞`, on a σ-finite one for every `1 ≤ q ≤ ∞`, in both cases
+  without assuming `h ∈ L^q`, and for every
   `1 ≤ q ≤ ∞` on any measure space when `h` is almost everywhere finitely strongly measurable.
 * `MeasureTheory.MemLp.exists_simpleFunc_lt_enorm_integral_apply_of_lt_eLpNorm`: on any measure
   space, the `Y`-valued integrable simple functions of essential norm at most one norm
@@ -740,6 +743,41 @@ theorem AEStronglyMeasurable.eLpNorm_top_le_of_forall_enorm_integral_apply_le [S
         rw [ENNReal.toReal_one, div_one, ENNReal.rpow_one]
         gcongr
         exact Set.inter_subset_left
+
+/-- **Norming by simple functions with values in a norming subspace, `q = ∞`, on a semifinite
+measure space.** Let `μ` be semifinite, in the sense that every measurable set of nonzero measure
+contains a measurable subset of finite nonzero measure, and let `Y` be a linear subspace of `X⋆`
+that norms `X`. If an almost everywhere strongly measurable `h` satisfies
+`‖∫ g x (h x) dμ‖ ≤ C ‖g‖₁` for every integrable simple function `g` with values in `Y`, then
+`‖h‖_∞ ≤ C`. -/
+theorem AEStronglyMeasurable.eLpNorm_top_le_of_forall_enorm_integral_apply_le_of_semifinite
+    (hμ : ∀ s, MeasurableSet s → μ s ≠ 0 → ∃ t ⊆ s, MeasurableSet t ∧ μ t ≠ 0 ∧ μ t < ∞)
+    (hY : ∀ x : X, ∀ r < ‖x‖, ∃ y ∈ Y, ‖y‖ ≤ 1 ∧ r < ‖y x‖) {h : α → X}
+    (hh : AEStronglyMeasurable h μ) {C : ℝ≥0∞}
+    (hC : ∀ g : SimpleFunc α (StrongDual 𝕜 X), (∀ x, g x ∈ Y) → Integrable g μ →
+      ‖∫ x, g x (h x) ∂μ‖ₑ ≤ C * eLpNorm g 1 μ) :
+    eLpNorm h ∞ μ ≤ C := by
+  rw [eLpNorm_exponent_top hh]
+  refine eLpNormEssSup_le_of_ae_eNorm_bound ?_
+  by_contra hne
+  -- Otherwise `{C < ‖h‖}` contains a set `F` of finite nonzero measure.
+  obtain ⟨F, hFE, hF, hF0, hFtop⟩ := hμ {x | C < ‖hh.mk h x‖ₑ}
+    (measurableSet_lt measurable_const hh.stronglyMeasurable_mk.eNorm) fun h0 ↦ hne <| by
+      filter_upwards [hh.ae_eq_mk, measure_eq_zero_iff_ae_notMem.1 h0] with x hx hx'
+      simpa [hx] using hx'
+  -- The σ-finite case applies to `μ.restrict F` and gives `‖h‖ ≤ C` almost everywhere on `F`.
+  have : IsFiniteMeasure (μ.restrict F) := isFiniteMeasure_restrict.2 hFtop.ne
+  have hle : eLpNorm h ∞ (μ.restrict F) ≤ C :=
+    hh.restrict.eLpNorm_top_le_of_forall_enorm_integral_apply_le hY fun g hgY hg ↦
+      (enorm_setIntegral_apply_le hC hF hgY hg).trans_eq <| by
+        rw [eLpNorm_indicator_eq_eLpNorm_restrict (f := (g : α → StrongDual 𝕜 X))
+          hF.nullMeasurableSet]
+  rw [eLpNorm_exponent_top hh.restrict] at hle
+  have hfalse : ∀ᵐ _ ∂μ.restrict F, False := by
+    filter_upwards [ae_restrict_mem hF, ae_restrict_of_ae hh.ae_eq_mk,
+      ae_le_eLpNormEssSup (f := h) (μ := μ.restrict F)] with x hxF hx hx'
+    exact (hFE hxF).not_ge (hx ▸ hx'.trans hle)
+  exact hF0 (by simpa using hfalse)
 
 /-- **Norming by simple functions with values in a norming subspace.** On a σ-finite measure
 space, let `Y` be a linear subspace of `X⋆` that norms `X`, and let `q` and `q'` be Hölder

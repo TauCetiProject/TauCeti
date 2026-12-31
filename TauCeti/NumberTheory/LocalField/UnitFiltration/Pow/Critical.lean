@@ -8,10 +8,10 @@ module
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.Graded
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.Pow.Basic
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.Uniformizer
-import Mathlib.Algebra.Polynomial.Roots
 import TauCeti.Algebra.Ring.SubOnePow
-import TauCeti.GroupTheory.Index.NSmul
-import TauCeti.NumberTheory.LocalField.PowerSubgroup.Units
+import TauCeti.NumberTheory.LocalField.IntegerRing.Quotient
+import TauCeti.RingTheory.RootsOfUnity.Basic
+import TauCeti.RingTheory.Valuation.PowSubPow
 
 /-!
 # `p`-th powers of units at the critical depth
@@ -27,7 +27,9 @@ For `x ∈ 𝓂[K] ^ i` the second-order expansion `(1 + x) ^ p = 1 + p x + x ^ 
 (`TauCeti.exists_one_add_pow_prime_eq`) shows:
 
 * if `(p - 1) i ≤ e`, then `U(K,i) ^ p ⊆ U(K, p i)`
-  (`TauCeti.map_powMonoidHom_unitFiltration_le_mul`);
+  (`TauCeti.map_powMonoidHom_unitFiltration_le_mul`), and conversely `z ^ p ∈ U(K, p i)` forces
+  `z ∈ U(K,i)` (`TauCeti.comap_powMonoidHom_unitFiltration_mul_of_prime`, which uses the binomial
+  error bound `Valuation.map_pow_sub_one_sub_pow_le`);
 * at the critical depth, `p x = θ x π ^ e` and `x ^ p` both lie in `𝓂[K] ^ (p i)` while
   `p x ^ 2 w` lies one step deeper. So if `p = θ π ^ e` for a uniformizer `π` and
   `x = a π ^ i`, the class of `(1 + x) ^ p` in `U(K, p i) / U(K, p i + 1)` has residue coordinate
@@ -39,23 +41,35 @@ graded map `a ↦ a ^ p + θ₀ a` of `𝓀[K]` is additive; the deeper
 steps are reached by the bijection `U(K, i + 1) ^ p = U(K, p i + 1)`
 (`TauCeti.map_powMonoidHom_unitFiltration_succ_of_sub_one_mul_eq`). Hence the index of
 `U(K,i) ^ p` in `U(K, p i)` is the number of roots of `X ^ p + θ₀ X` in `𝓀[K]`
-(`TauCeti.relIndex_map_powMonoidHom_unitFiltration_eq_natCard`), and in particular it is at most
-`p` (`TauCeti.relIndex_map_powMonoidHom_unitFiltration_le`).
+(`TauCeti.relIndex_map_powMonoidHom_unitFiltration_eq_natCard`). It is also the number of `p`-th
+roots of unity in `K` (`TauCeti.relIndex_map_powMonoidHom_unitFiltration_of_natCastValuation_eq`):
+the source and target graded pieces have the same size, and the kernel comes from roots of unity
+because powering is bijective one step deeper. In particular the index is at most `p`
+(`TauCeti.relIndex_map_powMonoidHom_unitFiltration_le`).
 
 In residue characteristic three these are the cubic power maps. If `e = v_K(3) = 1`, as for an
 unramified extension of `ℚ_[3]`, depth `1` is already above the threshold and
 `U(K,1) ^ 3 = U(K,2)` is `TauCeti.map_powMonoidHom_unitFiltration_of_prime`. If `e = 2`, the
 critical depth is `i = 1`, and this file gives `U(K,1) ^ 3 ⊆ U(K,3)`,
-`U(K,4) = U(K,2) ^ 3 ⊆ U(K,1) ^ 3` and `[U(K,3) : U(K,1) ^ 3] ≤ 3`. In residue characteristic
+`U(K,4) = U(K,2) ^ 3 ⊆ U(K,1) ^ 3` and `[U(K,3) : U(K,1) ^ 3] ≤ 3`. This bounds the last possible
+inertia image in an elementary abelian extension, and the cube criterion
+`TauCeti.mem_range_powMonoidHom_three_iff_of_natCastValuation_eq_two` identifies the obstruction
+in residue coordinates. In residue characteristic
 two, so that `e = v_K(2) > 0`, the critical depth for `p = 2` is `i = e`, where the graded map is
 the additive map `a ↦ a ^ 2 + θ₀ a`.
 
 ## Main results
 
+* `TauCeti.comap_powMonoidHom_unitFiltration_mul_of_prime`: for `(p - 1) i ≤ e`, `z ^ p ∈ U(K, p i)`
+  if and only if `z ∈ U(K,i)`.
 * `TauCeti.pow_mem_unitFiltration_mul` and `TauCeti.map_powMonoidHom_unitFiltration_le_mul`: for
   `(p - 1) i ≤ e`, `U(K,i) ^ p ⊆ U(K, p i)`.
 * `TauCeti.map_powMonoidHom_unitFiltration_succ_of_sub_one_mul_eq`: for `(p - 1) i = e`,
   `U(K, i + 1) ^ p = U(K, p i + 1)`.
+* `TauCeti.relIndex_map_powMonoidHom_unitFiltration_of_natCastValuation_eq`: for `(p - 1) i = e`,
+  the index `[U(K, p i) : U(K,i) ^ p]` is the number of `p`-th roots of unity in `K`.
+* `TauCeti.natCard_map_unitFiltration_dvd_of_pow_eq_one`: for `(p - 1) i = e`, a homomorphism whose
+  image of `U(K,i)` is killed by `p` maps `U(K, p i)` onto a group of order dividing `p`.
 * `TauCeti.unitFiltrationGradedPowHom` and `TauCeti.unitFiltrationGradedPowHom_mk`: for
   `(p - 1) i = e` with `i ≠ 0`, the graded `p`-th power map
   `U(K,i) / U(K, i + 1) →* U(K, p i) / U(K, p i + 1)`, sending the class of `z` to that of `z ^ p`.
@@ -67,6 +81,9 @@ the additive map `a ↦ a ^ 2 + θ₀ a`.
   `c ^ p + θ₀ c = 0`.
 * `TauCeti.relIndex_map_powMonoidHom_unitFiltration_le`: for `(p - 1) i = e`,
   `[U(K, p i) : U(K,i) ^ p] ≤ p`.
+* `TauCeti.mem_range_powMonoidHom_three_iff_of_natCastValuation_eq_two`: for `v_K(3) = 2` and
+  `3 = θ π ^ 2`, a unit in `U(K,3)` is a cube if and only if its residue coordinate has the form
+  `a ^ 3 + θ₀ a`.
 
 ## References
 
@@ -76,39 +93,65 @@ the additive map `a ↦ a ^ 2 + θ₀ a`.
 
 public section
 
-open ValuativeRel IsNonarchimedeanLocalField Polynomial
+open ValuativeRel IsNonarchimedeanLocalField IsLocalRing
 
 namespace TauCeti
 
 variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K] {p : ℕ}
 
+/-- If `p ∈ 𝓂[K] ^ ((p - 1) * i)`, a `p`th power belongs to `U(K, p i)` precisely when
+its base belongs to `U(K,i)`. In characteristic `p` this holds at every depth. -/
+theorem comap_powMonoidHom_unitFiltration_mul_of_prime_of_mem (hp : p.Prime) {i : ℕ}
+    (hi : (p : 𝒪[K]) ∈ 𝓂[K] ^ ((p - 1) * i)) :
+    (unitFiltration K (p * i)).comap (powMonoidHom p) = unitFiltration K i := by
+  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[K]
+  set γ := valuation K (π : K) ^ i
+  have hγ : valuation K (p : K) ≤ γ ^ (p - 1) := by
+    rw [← pow_mul, mul_comm i]
+    simpa using (mem_maximalIdeal_pow_iff_valuation_le hπ _).mp hi
+  ext z
+  suffices valuation K (z : K) = 1 →
+      (valuation K ((z : K) ^ p - 1) ≤ γ ^ p ↔ valuation K ((z : K) - 1) ≤ γ) by
+    simpa [mem_unitFiltration_iff_valuation_le hπ, hp.ne_zero, mul_comm p i, pow_mul, γ]
+  intro hz
+  have hle := (valuation K).map_sub_le hz.le (map_one _).le
+  have h := (valuation K).map_pow_sub_one_sub_pow_le hp hle
+  constructor
+  · intro hzpow
+    by_contra! hgt
+    have hlt : valuation K (p : K) < valuation K ((z : K) - 1) ^ (p - 1) :=
+      hγ.trans_lt (pow_lt_pow_left₀ hgt zero_le (Nat.sub_ne_zero_of_lt hp.one_lt))
+    have heq := (valuation K).map_eq_of_sub_lt (h.trans_lt (by
+      rw [map_pow, ← pow_sub_one_mul hp.ne_zero]
+      exact mul_lt_mul_of_pos_right hlt (zero_le.trans_lt hgt)))
+    rw [heq, map_pow] at hzpow
+    exact hzpow.not_gt (pow_lt_pow_left₀ hgt zero_le hp.ne_zero)
+  · intro hz'
+    have herr := h.trans (mul_le_mul' hγ hz')
+    rw [pow_sub_one_mul hp.ne_zero] at herr
+    have hpow : valuation K (((z : K) - 1) ^ p) ≤ γ ^ p := by
+      rw [map_pow]
+      exact pow_le_pow_left₀ zero_le hz' p
+    simpa only [sub_add_cancel] using (valuation K).map_add_le herr hpow
+
+/-- At or below the critical depth, a `p`th power belongs to `U(K, p i)` precisely when
+its base belongs to `U(K,i)`. This includes arbitrary elements of `Kˣ`. -/
+theorem comap_powMonoidHom_unitFiltration_mul_of_prime (hp : p.Prime) (hpK : (p : K) ≠ 0)
+    {i : ℕ} (hi : (p - 1) * i ≤ natCastValuation K p hpK) :
+    (unitFiltration K (p * i)).comap (powMonoidHom p) = unitFiltration K i := by
+  apply comap_powMonoidHom_unitFiltration_mul_of_prime_of_mem hp
+  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[K]
+  rw [mem_maximalIdeal_pow_iff_valuation_le hπ, Subring.coe_natCast,
+    valuation_natCast_eq_pow hπ p hpK]
+  exact pow_le_pow_right_of_le_one (Valuation.integer.v_irreducible_lt_one hπ).le hi
+
 /-- **`p`-th powers at or below the threshold.** If `(p - 1) i ≤ v_K(p)`, the `p`-th power of a
 unit in `U(K,i)` lies in `U(K, p i)`. -/
 theorem pow_mem_unitFiltration_mul (hp : p.Prime) (hpK : (p : K) ≠ 0) {i : ℕ}
     (hi : (p - 1) * i ≤ natCastValuation K p hpK) {z : Kˣ} (hz : z ∈ unitFiltration K i) :
-    z ^ p ∈ unitFiltration K (p * i) := by
-  set e := natCastValuation K p hpK
-  have hpi : p * i = (p - 1) * i + i := by rw [← add_one_mul, Nat.sub_add_cancel hp.one_lt.le]
-  obtain ⟨u, hu, huz⟩ := mem_unitFiltration_iff_exists.mp hz
-  refine mem_unitFiltration_iff_exists.mpr ⟨u ^ p, ?_, by simp [huz]⟩
-  obtain ⟨w, hw⟩ := exists_one_add_pow_prime_eq hp ((u : 𝒪[K]) - 1)
-  rw [add_sub_cancel] at hw
-  have hpe : (p : 𝒪[K]) ∈ 𝓂[K] ^ e := by
-    rw [← span_natCast_eq_maximalIdeal_pow K p hpK]
-    exact Ideal.subset_span rfl
-  rw [Units.val_pow_eq_pow_val, hw,
-    show ∀ x : 𝒪[K], 1 + p * x + x ^ p + p * x ^ 2 * w - 1 = p * x + x ^ p + p * x ^ 2 * w by
-      intro x; ring]
-  refine add_mem (add_mem ?_ ?_) ?_
-  · refine Ideal.pow_le_pow_right (show p * i ≤ e + i by omega) ?_
-    rw [pow_add]
-    exact Ideal.mul_mem_mul hpe hu
-  · rw [mul_comm p i, pow_mul]
-    exact Ideal.pow_mem_pow hu p
-  · refine Ideal.mul_mem_right w _ (Ideal.pow_le_pow_right (show p * i ≤ e + i * 2 by omega) ?_)
-    rw [pow_add, pow_mul]
-    exact Ideal.mul_mem_mul hpe (Ideal.pow_mem_pow hu 2)
+    z ^ p ∈ unitFiltration K (p * i) :=
+  (SetLike.ext_iff.mp (comap_powMonoidHom_unitFiltration_mul_of_prime hp hpK hi) z).mpr hz
 
 /-- **`p`-th powers at or below the threshold**, subgroup form: if `(p - 1) i ≤ v_K(p)`, then
 `U(K,i) ^ p ⊆ U(K, p i)`. -/
@@ -128,6 +171,65 @@ theorem map_powMonoidHom_unitFiltration_succ_of_sub_one_mul_eq (hp : p.Prime)
   rw [map_powMonoidHom_unitFiltration_of_prime hp hpK (by rw [← hi, mul_add, mul_one]; omega)]
   congr 1
   omega
+
+/-- At critical depth the index of the `p`th powers of `U(K,i)` in `U(K, p i)` is
+exactly the number of `p`th roots of unity in `K`. -/
+theorem relIndex_map_powMonoidHom_unitFiltration_of_natCastValuation_eq
+    (hp : p.Prime) (hpK : (p : K) ≠ 0) {i : ℕ} (hi : natCastValuation K p hpK = (p - 1) * i) :
+    ((unitFiltration K i).map (powMonoidHom p)).relIndex (unitFiltration K (p * i)) =
+      Nat.card (rootsOfUnity p K) := by
+  let f : Kˣ →* Kˣ := powMonoidHom p
+  have hpre := comap_powMonoidHom_unitFiltration_mul_of_prime hp hpK hi.ge
+  have hker : f.ker ≤ unitFiltration K i := by
+    rw [← hpre]
+    exact MonoidHom.ker_le_comap _ _
+  have hdis : Disjoint (unitFiltration K (i + 1)) f.ker := by
+    rw [← rootsOfUnity_eq_ker]
+    apply Disjoint.symm
+    apply disjoint_rootsOfUnity_unitFiltration_of_prime hp hpK
+    rw [hi, Nat.mul_succ]
+    exact Nat.lt_add_of_pos_right (Nat.sub_pos_of_lt hp.one_lt)
+  have hcard := Subgroup.relIndex_mul_card (unitFiltration K (i + 1)) f.ker
+  rw [hdis.eq_bot, Subgroup.card_bot, mul_one] at hcard
+  have hpos : (unitFiltration K (i + 1)).relIndex (unitFiltration K i) ≠ 0 := by
+    cases i <;> exact Subgroup.relIndex_ne_zero
+  -- Compare the indices through the image in the target and through the kernel in the source.
+  have hle : unitFiltration K (i + 1) ≤ unitFiltration K i := unitFiltration_antitone i.le_succ
+  have hmap : (unitFiltration K i).map f ≤ unitFiltration K (p * i) :=
+    Subgroup.map_le_iff_le_comap.mpr hpre.ge
+  have heq := Subgroup.relIndex_mul_relIndex _ _ _ (Subgroup.map_mono (f := f) hle) hmap
+  have htarget : ((unitFiltration K (i + 1)).map f).relIndex (unitFiltration K (p * i)) =
+      (unitFiltration K (i + 1)).relIndex (unitFiltration K i) := by
+    rw [map_powMonoidHom_unitFiltration_succ_of_sub_one_mul_eq hp hpK hi.symm]
+    -- At depth zero both quotients have size q - 1. At positive depths each has size q.
+    rcases Nat.eq_zero_or_pos i with rfl | hi₀
+    · rw [Nat.mul_zero]
+    obtain ⟨j, hj⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.mul_pos hp.pos hi₀).ne'
+    rw [hj]
+    obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hi₀.ne'
+    rw [relIndex_unitFiltration_succ_succ, relIndex_unitFiltration_succ_succ]
+  rw [htarget, Subgroup.relIndex_map_map, sup_eq_left.mpr hker] at heq
+  have hsource := Subgroup.relIndex_mul_relIndex _ _ _ le_sup_left (sup_le hle hker)
+  rw [Subgroup.relIndex_sup_left, hcard, mul_comm] at hsource
+  rw [rootsOfUnity_eq_ker]
+  exact Nat.eq_of_mul_eq_mul_left (Nat.pos_of_ne_zero fun hz ↦
+    hpos (heq.symm.trans (by rw [hz, zero_mul]))) (heq.trans hsource.symm)
+
+/-- At the critical depth `v_K(p) = (p - 1)i`, if the image of `U(K,i)` has exponent dividing
+`p`, the image of `U(K, p i)` has order dividing `p`. This applies in particular to unit
+reciprocity in an elementary abelian extension. -/
+theorem natCard_map_unitFiltration_dvd_of_pow_eq_one {G : Type*} [Group G] {i : ℕ}
+    (hp : p.Prime) (hpK : (p : K) ≠ 0) (hi : natCastValuation K p hpK = (p - 1) * i)
+    {φ : Kˣ →* G} (hφ : ∀ x ∈ unitFiltration K i, φ x ^ p = 1) :
+    Nat.card ((unitFiltration K (p * i)).map φ) ∣ p := by
+  have hle : (unitFiltration K i).map (powMonoidHom p) ≤ φ.ker := by
+    rintro _ ⟨x, hx, rfl⟩
+    rw [MonoidHom.mem_ker, powMonoidHom_apply, map_pow]
+    exact hφ x hx
+  rw [← Subgroup.relIndex_ker]
+  refine (Subgroup.relIndex_dvd_of_le_left _ hle).trans ?_
+  rw [relIndex_map_powMonoidHom_unitFiltration_of_natCastValuation_eq hp hpK hi]
+  exact card_rootsOfUnity_dvd p
 
 /-- The critical-depth binomial computation: if `p = θ π ^ e` with `(p - 1) (n + 1) = e` and
 `p (n + 1) = m + 1`, then `(1 + a π ^ (n + 1)) ^ p - 1 = (a ^ p + θ a + t π) π ^ (m + 1)` for some
@@ -271,42 +373,85 @@ theorem relIndex_map_powMonoidHom_unitFiltration_eq_natCard (hp : p.Prime) (hpK 
   rw [Subgroup.relIndex, hcomap, Subgroup.index_comap_of_surjective _
     (QuotientGroup.mk'_surjective _), hindex, hker]
 
-/-- At depth zero, the index of `U(K,0) ^ p` in `U(K,0)` is at most `#μ_p(K) ≤ p` when
-`v_K(p) = 0`, by `TauCeti.card_integerUnitPowerClasses`. -/
-private theorem relIndex_map_powMonoidHom_unitFiltration_zero_le (hp : p.Prime)
-    (hpK : (p : K) ≠ 0) (he : natCastValuation K p hpK = 0) :
-    ((unitFiltration K 0).map (powMonoidHom p)).relIndex (unitFiltration K 0) ≤ p := by
-  rw [Subgroup.relIndex, Subgroup.subgroupOf_map_powMonoidHom_eq_range,
-    unitFiltrationZeroEquivIntegerUnits.index_range_powMonoidHom p, Subgroup.index_eq_card,
-    card_integerUnitPowerClasses hpK, he, pow_zero, mul_one]
-  have : NeZero p := ⟨hp.ne_zero⟩
-  exact card_rootsOfUnity K p
-
 /-- **`p`-th powers have index at most `p` at the critical depth.** If `(p - 1) i = v_K(p)`, then
-`[U(K, p i) : U(K,i) ^ p] ≤ p`. At `i = 0`, where `p` is prime to the residue characteristic, the
-index is at most the number of `p`-th roots of unity in `K`, which is at most `p`. -/
+`[U(K, p i) : U(K,i) ^ p] ≤ p`, since the index is the number of `p`-th roots of unity in `K`. -/
 theorem relIndex_map_powMonoidHom_unitFiltration_le (hp : p.Prime) (hpK : (p : K) ≠ 0) {i : ℕ}
     (hi : (p - 1) * i = natCastValuation K p hpK) :
     ((unitFiltration K i).map (powMonoidHom p)).relIndex (unitFiltration K (p * i)) ≤ p := by
-  rcases eq_or_ne i 0 with rfl | hi0
-  · rw [mul_zero] at hi ⊢
-    exact relIndex_map_powMonoidHom_unitFiltration_zero_le hp hpK hi.symm
-  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[K]
-  have hpπ : (p : 𝒪[K]) ∈ Ideal.span {π ^ natCastValuation K p hpK} := by
-    rw [← Ideal.span_singleton_pow, ← hπ.maximalIdeal_eq, ← span_natCast_eq_maximalIdeal_pow]
-    exact Ideal.subset_span rfl
-  obtain ⟨θ, hθ⟩ := Ideal.mem_span_singleton'.mp hpπ
-  rw [relIndex_map_powMonoidHom_unitFiltration_eq_natCard hp hpK hi0 hi hπ hθ.symm]
-  -- The roots of `X ^ p + θ₀ X`, a polynomial of degree `p`, number at most `p`.
-  set P : 𝓀[K][X] := X ^ p + C (IsLocalRing.residue 𝒪[K] θ) * X
-  have hdeg : P.natDegree = p := by
-    rw [natDegree_add_eq_left_of_natDegree_lt] <;> rw [natDegree_X_pow]
-    exact (natDegree_C_mul_le _ _).trans_lt (natDegree_X (R := 𝓀[K]) ▸ hp.one_lt)
-  have hP0 : P ≠ 0 := ne_zero_of_natDegree_gt (hdeg ▸ hp.pos)
-  calc Nat.card {c : 𝓀[K] // c ^ p + IsLocalRing.residue 𝒪[K] θ * c = 0}
-      = Nat.card (P.rootSet 𝓀[K]) :=
-        Nat.card_congr (Equiv.subtypeEquivRight fun c ↦ by simp [mem_rootSet, hP0, P])
-    _ ≤ P.natDegree := ncard_rootSet_le P 𝓀[K]
-    _ = p := hdeg
+  have : NeZero p := ⟨hp.ne_zero⟩
+  rw [relIndex_map_powMonoidHom_unitFiltration_of_natCastValuation_eq hp hpK hi.symm]
+  exact card_rootsOfUnity K p
+
+/-! ### The cubic obstruction in residue coordinates -/
+
+/-- If `3 = θπ²`, cubing induces a map from the first to the third graded piece
+by the additive polynomial `a ↦ a³ + residue(θ) a` in the coordinates given by `π`. -/
+theorem unitFiltrationGradedSuccEquivResidueFieldOfUniformizer_cube
+    {π θ : 𝒪[K]} (hπ : Irreducible π) (hθ : 3 = θ * π ^ 2)
+    (u : unitFiltration K 1) (w : unitFiltration K 3) (hw : (w : Kˣ) = (u : Kˣ) ^ 3) :
+    let a := unitFiltrationGradedSuccEquivResidueFieldOfUniformizer (K := K) 0 π hπ
+      (Additive.ofMul (QuotientGroup.mk u))
+    unitFiltrationGradedSuccEquivResidueFieldOfUniformizer (K := K) 2 π hπ
+      (Additive.ofMul (QuotientGroup.mk w)) = a ^ 3 + residue 𝒪[K] θ * a := by
+  have hu : (unitFiltrationToIntegerUnits 1 u : 𝒪[K]) - 1 ∈ 𝓂[K] ^ 1 := by
+    simpa only [coe_unitFiltrationEquivInteger] using
+      TauCeti.IsLocalRing.mem_unitFiltration_iff.mp (unitFiltrationEquivInteger 1 u).property
+  rw [pow_one, hπ.maximalIdeal_eq, Ideal.mem_span_singleton] at hu
+  obtain ⟨b, hb⟩ := hu
+  rw [mul_comm] at hb
+  have hw' : (unitFiltrationToIntegerUnits 3 w : 𝒪[K]) =
+      (unitFiltrationToIntegerUnits 1 u : 𝒪[K]) ^ 3 := by
+    apply Subtype.ext
+    simp [hw]
+  have hcube : (unitFiltrationToIntegerUnits 3 w : 𝒪[K]) - 1 =
+      (b ^ 3 + θ * b + θ * b ^ 2 * π) * π ^ 3 := by
+    rw [hw', sub_eq_iff_eq_add.mp hb]
+    linear_combination (b * π + b ^ 2 * π ^ 2) * hθ
+  have hzero : residue 𝒪[K] π = 0 := (hπ.residue_eq_zero_iff_dvd π).2 dvd_rfl
+  dsimp only
+  rw [unitFiltrationGradedSuccEquivResidueFieldOfUniformizer_ofMul_mk_eq_residue
+    2 π hπ w _ hcube,
+    unitFiltrationGradedSuccEquivResidueFieldOfUniformizer_ofMul_mk_eq_residue
+      0 π hπ u b (by simpa using hb)]
+  simp [hzero]
+
+/-- **Cube criterion at depth three.** When `v_K(3) = 2`, a unit of depth three is a cube
+in `Kˣ` if and only if its third residue coordinate lies in the image of `a ↦ a³ + residue(θ) a`,
+where `θ = 3/π²`. -/
+theorem mem_range_powMonoidHom_three_iff_of_natCastValuation_eq_two
+    (h3 : (3 : K) ≠ 0) (he : natCastValuation K 3 h3 = 2)
+    {π θ : 𝒪[K]} (hπ : Irreducible π) (hθ : 3 = θ * π ^ 2) (w : unitFiltration K 3) :
+    (w : Kˣ) ∈ (powMonoidHom 3 : Kˣ →* Kˣ).range ↔
+      unitFiltrationGradedSuccEquivResidueFieldOfUniformizer (K := K) 2 π hπ
+        (Additive.ofMul (QuotientGroup.mk w)) ∈
+          Set.range (fun a : 𝓀[K] ↦ a ^ 3 + residue 𝒪[K] θ * a) := by
+  have hpre : (unitFiltration K 3).comap (powMonoidHom 3) = unitFiltration K 1 :=
+    comap_powMonoidHom_unitFiltration_mul_of_prime Nat.prime_three h3 (i := 1) he.ge
+  constructor
+  · rintro ⟨x, hx⟩
+    have hx' : x ∈ unitFiltration K 1 := by
+      rw [← hpre, Subgroup.mem_comap, hx]
+      exact w.property
+    exact ⟨_, (unitFiltrationGradedSuccEquivResidueFieldOfUniformizer_cube
+      hπ hθ ⟨x, hx'⟩ w hx.symm).symm⟩
+  · -- Lift the residue solution to a principal unit, then correct its cube by a deep cube.
+    rintro ⟨a, ha⟩
+    obtain ⟨q, rfl⟩ :=
+      (unitFiltrationGradedSuccEquivResidueFieldOfUniformizer (K := K) 0 π hπ).surjective a
+    obtain ⟨u, hu⟩ := QuotientGroup.mk_surjective q.toMul
+    rw [← ofMul_toMul q, ← hu] at ha
+    have hx : (u : Kˣ) ^ 3 ∈ unitFiltration K 3 :=
+      (Subgroup.map_le_iff_le_comap.mpr hpre.ge) (Subgroup.apply_coe_mem_map _ _ u)
+    let x : unitFiltration K 3 := ⟨_, hx⟩
+    have heq := (unitFiltrationGradedSuccEquivResidueFieldOfUniformizer (K := K) 2 π hπ).injective
+      ((unitFiltrationGradedSuccEquivResidueFieldOfUniformizer_cube hπ hθ u x rfl).trans ha)
+    have hquot := QuotientGroup.eq.mp (congrArg Additive.toMul heq)
+    have hd : (x : Kˣ)⁻¹ * w ∈ unitFiltration K 4 := by
+      simpa only [Subgroup.mem_subgroupOf, Subgroup.coe_mul, Subgroup.coe_inv] using hquot
+    have hdeep : (unitFiltration K 2).map (powMonoidHom 3) = unitFiltration K 4 :=
+      map_powMonoidHom_unitFiltration_succ_of_sub_one_mul_eq Nat.prime_three h3 (i := 1) he.symm
+    rw [← hdeep] at hd
+    have hx' : (x : Kˣ) ∈ (powMonoidHom 3 : Kˣ →* Kˣ).range := ⟨u, rfl⟩
+    exact (mul_mem_cancel_left (inv_mem hx')).mp (Subgroup.map_le_range _ _ hd)
 
 end TauCeti
