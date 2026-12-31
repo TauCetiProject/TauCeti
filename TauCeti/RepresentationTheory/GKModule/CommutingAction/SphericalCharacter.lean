@@ -18,23 +18,25 @@ import TauCeti.Topology.Algebra.RestrictedProduct.Commute
 /-!
 # Spherical characters of a `(𝔤, K)`-module with a commuting group action
 
-Let `M` be a `(𝔤, K)`-module with a commuting action `A` of a group `G`, irreducible and admissible
-for the three actions together. In the theory of automorphic forms `G` is the group of finite adelic
-points of a reductive group, and `M` is an automorphic representation. Let `L` be one factor of `G`,
-such as the group of points over the completion at a finite place, and `U` a compact open subgroup
-of `L` for which the Hecke algebra of `(L, U)` is commutative.
+Let `M` be a `(𝔤, K)`-module over an algebraically closed field `k` with a commuting action `A` of a
+group `G` which has a compact open subgroup, irreducible and admissible for the three actions
+together. In the theory of automorphic forms `G` is the group of finite adelic points of a reductive
+group, and `M` is an automorphic representation. Let `L` be one factor of `G`, such as the group of
+points over the completion at a finite place, and `U` a compact open subgroup of `L`, of invertible
+pro-order in `k` (automatic in characteristic zero), for which the Hecke algebra of `(L, U)` is
+commutative.
 
 If `U` fixes a nonzero vector of `M`, then the Hecke algebra acts on **all** `U`-fixed vectors of
 `M` through one character. The space of these vectors is usually of infinite dimension, since it
 also carries the action of the other factors of `G`, and no decomposition of `M` as a tensor product
-is used. For a restricted product `G` of groups `L i` with respect to compact open subgroups `U i`,
-every vector is fixed by almost all the `U i`, so these characters exist for almost all `i`.
+is used. For a restricted product `G` of groups `L i` with respect to such subgroups `U i`, every
+vector is fixed by almost all the `U i`, so these characters exist for almost all `i`.
 
 By `Representation.HasSphericalCharacter.of_injective` the character is that of every subspace of
 `M` which is stable under `L` and has a nonzero `U`-fixed vector. In particular it is the character
 of the local factor of `M` at the given place.
 
-The proof has two steps. Over an algebraically closed field a Hecke operator `T` has an eigenvector:
+The proof has two steps. Since `k` is algebraically closed, a Hecke operator `T` has an eigenvector:
 the vectors fixed by `U` and by a small compact open subgroup of `G` form an admissible
 `(𝔤, K)`-module which is stable under `T`. Then `T` acts on all `U`-fixed vectors by the eigenvalue,
 by a form of Schur's lemma for central Hecke operators
@@ -47,8 +49,9 @@ by a form of Schur's lemma for central Hecke operators
 
 ## Main results
 
-* `TauCeti.GKModule.CommutingAction.IsAdmissible.exists_heckeOp_apply_eq_smul`: a Hecke operator of
-  a factor of `G` has an eigenvector among the vectors fixed by `U`.
+* `TauCeti.GKModule.CommutingAction.IsAdmissible.exists_heckeOp_apply_eq_smul`: over an
+  algebraically closed field, a Hecke operator of a factor of `G` has an eigenvector among the
+  vectors fixed by `U`.
 * `TauCeti.GKModule.CommutingAction.IsIrreducible.existsUnique_hasSphericalCharacter`: the Hecke
   algebra of a factor of `G` acts through a unique character.
 * `TauCeti.GKModule.CommutingAction.IsIrreducible.existsUnique_hasSphericalCharacter_mulSingle` and
@@ -111,12 +114,12 @@ private theorem apply_heckeOp_eq_self {g : G} {l₀ : L} (hl₀ : l₀ ∈ U)
   rw [coe_heckeAction_apply] at hTv
   exact (hφg hTv).symm.trans ((F.apply_heckeOp T v).trans (congrArg _ ((hφg hv).trans hgv)))
 
-/-- **Hecke operators have eigenvectors.** Let `G` have a compact open subgroup, and let `M` be
-admissible for the joint action of `𝔤`, `K` and `G`. Let `φ : L →* G` and `p : G →* L`, with `p`
-continuous, be such that `g * (φ (p g))⁻¹` commutes with the image of `φ` for every `g`, as for the
-inclusion of a direct factor and the projection to it. If an open subgroup `U` of `L` fixes a
-nonzero vector of `M`, then every element of the Hecke algebra of `(L, U)` has an eigenvector among
-the vectors fixed by `U`. No irreducibility is assumed. -/
+/-- **Hecke operators have eigenvectors.** Let `k` be algebraically closed, let `G` have a compact
+open subgroup, and let `M` be admissible for the joint action of `𝔤`, `K` and `G`. Let `φ : L →* G`
+and `p : G →* L`, with `p` continuous, be such that `g * (φ (p g))⁻¹` commutes with the image of `φ`
+for every `g`, as for the inclusion of a direct factor and the projection to it. If an open subgroup
+`U` of `L` fixes a nonzero vector of `M`, then every element of the Hecke algebra of `(L, U)` has an
+eigenvector among the vectors fixed by `U`. No irreducibility is assumed. -/
 theorem IsAdmissible.exists_heckeOp_apply_eq_smul [IsAlgClosed k] [TopologicalSpace G]
     [SeparatelyContinuousMul G] [TopologicalSpace L] (hadm : A.IsAdmissible)
     (hG : ∃ J : OpenSubgroup G, IsCompact (J : Set G)) {p : G →* L} (hp : Continuous p)
@@ -160,13 +163,14 @@ theorem IsAdmissible.exists_heckeOp_apply_eq_smul [IsAlgClosed k] [TopologicalSp
   refine ⟨c, w, (mem_N.1 w.property).2, fun h ↦ hw (Subtype.ext h), ?_⟩
   simpa using congrArg Subtype.val hTw
 
-/-- **The Hecke algebra of a factor of `G` acts through a unique character.** Let `G` have a compact
-open subgroup, and let `M` be irreducible and admissible for the joint action of `𝔤`, `K` and `G`.
-Let `φ : L →* G` and `p : G →* L`, with `p` continuous, be such that `g * (φ (p g))⁻¹` commutes with
-the image of `φ` for every `g`, as for the inclusion of a direct factor and the projection to it. If
-`U` is a compact open subgroup of `L` with commutative Hecke algebra which fixes a nonzero vector of
-`M`, then the Hecke algebra of `(L, U)` acts on all `U`-fixed vectors of `M` through a unique
-character. -/
+/-- **The Hecke algebra of a factor of `G` acts through a unique character.** Let `k` be
+algebraically closed, let `G` have a compact open subgroup, and let `M` be irreducible and
+admissible for the joint action of `𝔤`, `K` and `G`. Let `φ : L →* G` and `p : G →* L`, with `p`
+continuous, be such that `g * (φ (p g))⁻¹` commutes with the image of `φ` for every `g`, as for the
+inclusion of a direct factor and the projection to it. Let `U` be a compact open subgroup of `L`, of
+invertible pro-order in `k` (automatic in characteristic zero), with commutative Hecke algebra. If
+`U` fixes a nonzero vector of `M`, then the Hecke algebra of `(L, U)` acts on all `U`-fixed vectors
+of `M` through a unique character. -/
 theorem IsIrreducible.existsUnique_hasSphericalCharacter [IsAlgClosed k] [TopologicalSpace G]
     [SeparatelyContinuousMul G] [TopologicalSpace L] [SeparatelyContinuousMul L]
     (hA : A.IsIrreducible) (hadm : A.IsAdmissible)
@@ -199,11 +203,13 @@ variable [IsAlgClosed k] {G : Type*} [Group G] [TopologicalSpace G] [SeparatelyC
   {A : CommutingAction M G} {ι : Type*} [DecidableEq ι] {L : ι → Type*} [∀ i, Group (L i)]
   [∀ i, TopologicalSpace (L i)] [∀ i, SeparatelyContinuousMul (L i)] {U : ∀ i, Subgroup (L i)}
 
-/-- **The spherical character of one factor of a restricted product.** Let `G` be identified by `e`
-with the restricted product of the groups `L i` with respect to open subgroups `U i`, and let `M` be
-irreducible and admissible for the joint action of `𝔤`, `K` and `G`. If `U i` is compact with
-commutative Hecke algebra and fixes a nonzero vector of `M`, then the Hecke algebra of `(L i, U i)`
-acts on the `U i`-fixed vectors of `M` through a unique character. -/
+/-- **The spherical character of one factor of a restricted product.** Let `k` be algebraically
+closed, let `G` have a compact open subgroup and be identified by `e` with the restricted product of
+the groups `L i` with respect to subgroups `U i`, and let `M` be irreducible and admissible for the
+joint action of `𝔤`, `K` and `G`. If `U i` is compact open, of invertible pro-order in `k`
+(automatic in characteristic zero), has a commutative Hecke algebra and fixes a nonzero vector of
+`M`, then the Hecke algebra of `(L i, U i)` acts on the `U i`-fixed vectors of `M` through a unique
+character. -/
 theorem IsIrreducible.existsUnique_hasSphericalCharacter_mulSingle (hA : A.IsIrreducible)
     (hadm : A.IsAdmissible) (hG : ∃ J : OpenSubgroup G, IsCompact (J : Set G))
     (e : G ≃ₜ* Πʳ i, [L i, U i]) {i : ι} [CompactSpace (U i)] (hUo : IsOpen (U i : Set (L i)))
@@ -221,11 +227,13 @@ theorem IsIrreducible.existsUnique_hasSphericalCharacter_mulSingle (hA : A.IsIrr
     RestrictedProduct.commute_mulSingle_of_apply_eq_one (by simp) l
   simpa using h.map e.symm
 
-/-- **Spherical characters exist at almost all factors.** Let `G` be identified by `e` with the
-restricted product of the groups `L i` with respect to open subgroups `U i`, and let `M` be
-irreducible and admissible for the joint action of `𝔤`, `K` and `G`. If almost all the `U i` are
-compact with commutative Hecke algebra, then for almost all `i` the Hecke algebra of `(L i, U i)`
-acts on the `U i`-fixed vectors of `M`, which are not all zero, through a unique character. -/
+/-- **Spherical characters exist at almost all factors.** Let `k` be algebraically closed, let `G`
+have a compact open subgroup and be identified by `e` with the restricted product of the groups
+`L i` with respect to subgroups `U i`, and let `M` be irreducible and admissible for the joint
+action of `𝔤`, `K` and `G`. If almost all the `U i` are compact open, of invertible pro-order in `k`
+(automatic in characteristic zero), with commutative Hecke algebra, then for almost all `i` the
+Hecke algebra of `(L i, U i)` acts on the `U i`-fixed vectors of `M`, which are not all zero,
+through a unique character. -/
 theorem IsIrreducible.eventually_existsUnique_hasSphericalCharacter (hA : A.IsIrreducible)
     (hadm : A.IsAdmissible) (hG : ∃ J : OpenSubgroup G, IsCompact (J : Set G))
     (e : G ≃ₜ* Πʳ i, [L i, U i]) (hUo : ∀ᶠ i in cofinite, IsOpen (U i : Set (L i)))

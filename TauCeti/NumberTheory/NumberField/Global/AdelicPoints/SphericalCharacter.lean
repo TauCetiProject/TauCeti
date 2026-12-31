@@ -49,7 +49,7 @@ The following are in the namespace `TauCeti.GKModule.CommutingAction`.
 
 public section
 
-open Filter IsDedekindDomain Representation TauCeti.AdelicPoints TauCeti.IntegralModel
+open Filter IsDedekindDomain Representation TauCeti.AdelicPoints TauCeti.IntegralModel Topology
 open scoped RestrictedProduct
 
 namespace TauCeti.GKModule.CommutingAction
@@ -64,11 +64,12 @@ variable {R : Type*} [CommRing R] [IsDedekindDomain R] {F : Type u} [Field F] [A
   {V : Type*} [AddCommGroup V] [Module k V] [LieRingModule 𝔤 V] [LieModule k 𝔤 V]
   {N : GKModule Ad V}
 
-/-- **Spherical characters exist at almost all finite places.** Let `G = Spec H` be an affine group
-of finite type over `F` with an integral model `M` away from a finite set `S` of places, and let `N`
-be irreducible and admissible for the joint action of `𝔤`, `K` and `G(𝔸_f)`. If the Hecke algebra of
-`(G(F_v), M.level v)` is commutative for almost all `v`, then for almost all `v` it acts on the
-vectors of `N` fixed by `M.level v`, which are not all zero, through a unique character.
+/-- **Spherical characters exist at almost all finite places.** Let the completed local rings `𝒪_v`
+be compact and let `k` be algebraically closed of characteristic zero. Let `G = Spec H` be an affine
+group of finite type over `F` with an integral model `M` away from a finite set `S` of places, and
+let `N` be irreducible and admissible for the joint action of `𝔤`, `K` and `G(𝔸_f)`. If the Hecke
+algebra of `(G(F_v), M.level v)` is commutative for almost all `v`, then for almost all `v` it acts
+on the vectors of `N` fixed by `M.level v`, which are not all zero, through a unique character.
 
 An element of `G(F_v)` acts as the finite adelic point with trivial components away from `v`; see
 `TauCeti.IntegralModel.SIntegerModel.restrictedProductContinuousMulEquiv_symm_mulSingle_eq_iff`. -/
@@ -92,11 +93,12 @@ theorem IsIrreducible.eventually_existsUnique_hasSphericalCharacter_level
       (fun v ↦ M'.isCompact_level v (Set.notMem_empty v)) (.of_forall fun _ ↦ le_rfl)⟩
     _ (.of_forall M.isOpen_level) hc (hc.mono fun v _ ↦ hasUnitProOrder_of_algebra ℚ) hcomm
 
-/-- **Spherical characters for `GL_n` exist at almost all finite places.** If `N` is irreducible and
-admissible for the joint action of `𝔤`, `K` and `GL_n(𝔸_f)`, then for almost all `v` the Hecke
-algebra of `(GL_n(F_v), GL_n(𝒪_v))` acts on the `GL_n(𝒪_v)`-fixed vectors of `N`, which are not all
-zero, through a unique character. An element of `GL_n(F_v)` acts as the matrix over `𝔸_f` with
-component `1` at every other place. -/
+/-- **Spherical characters for `GL_n` exist at almost all finite places.** Let the completed local
+rings `𝒪_v` be compact and let `k` be algebraically closed of characteristic zero. If `N` is
+irreducible and admissible for the joint action of `𝔤`, `K` and `GL_n(𝔸_f)`, then for almost all `v`
+the Hecke algebra of `(GL_n(F_v), GL_n(𝒪_v))` acts on the `GL_n(𝒪_v)`-fixed vectors of `N`, which
+are not all zero, through a unique character. An element of `GL_n(F_v)` acts as the matrix over
+`𝔸_f` with component `1` at every other place. -/
 theorem IsIrreducible.eventually_existsUnique_hasSphericalCharacter_generalLinearGroup
     {n : Type*} [Fintype n] [DecidableEq n] {A : CommutingAction N (GL n (FiniteAdeleRing R F))}
     (hA : A.IsIrreducible) (hadm : A.IsAdmissible) :
@@ -106,18 +108,23 @@ theorem IsIrreducible.eventually_existsUnique_hasSphericalCharacter_generalLinea
         (A.comp (((FiniteAdeleRing.generalLinearGroupContinuousMulEquiv R F n).symm :
           RestrictedProductGL R F n →* GL n (FiniteAdeleRing R F)).comp
             (RestrictedProduct.mulSingleMonoidHom _ v))).ρ.HasSphericalCharacter _ χ := by
+  -- The levels are the subgroups `integralGL 𝒪_v F_v n`, for which the three facts are known.
+  have hGL (v : HeightOneSpectrum R) :=
+    (v.adicCompletionIntegers F).integralGL_eq_range_map_subtype (n := n)
+  have hO (v : HeightOneSpectrum R) :
+      IsOpenEmbedding (algebraMap (v.adicCompletionIntegers F) (v.adicCompletion F)) := by
+    rw [funext (ValuationSubring.algebraMap_apply (v.adicCompletionIntegers F))]
+    exact (Valued.isOpen_valuationSubring (v.adicCompletion F)).isOpenEmbedding_subtypeVal
   have ho (v : HeightOneSpectrum R) : IsOpen ((Matrix.GeneralLinearGroup.map (n := n)
       (v.adicCompletionIntegers F).subtype).range : Set (GL n (v.adicCompletion F))) :=
-    HeckeRing.GLn.isOpen_integralGL n
-      (Valued.isOpen_valuationSubring (v.adicCompletion F)).isOpenEmbedding_subtypeVal
+    hGL v ▸ HeckeRing.GLn.isOpen_integralGL n (hO v)
   have hc (v : HeightOneSpectrum R) : CompactSpace (Matrix.GeneralLinearGroup.map (n := n)
       (v.adicCompletionIntegers F).subtype).range :=
-    HeckeRing.GLn.compactSpace_integralGL n continuous_subtypeVal
+    hGL v ▸ HeckeRing.GLn.compactSpace_integralGL n (hO v).continuous
   have hcomm (v : HeightOneSpectrum R) : IsMulCommutative
       ((Matrix.GeneralLinearGroup.map (n := n)
         (v.adicCompletionIntegers F).subtype).range.HeckeFunctionAlgebra k) :=
-    ⟨⟨(Subgroup.HeckeFunctionAlgebra.instCommSemiringIntegralGL
-      (v.adicCompletionIntegers F)).mul_comm⟩⟩
+    hGL v ▸ ⟨⟨mul_comm⟩⟩
   exact hA.eventually_existsUnique_hasSphericalCharacter hadm
     ⟨⟨_, FiniteAdeleRing.isOpen_range_integralGL F n⟩,
       FiniteAdeleRing.isCompact_range_integralGL F n⟩ _ (.of_forall ho) (.of_forall hc)

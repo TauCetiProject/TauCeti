@@ -310,7 +310,8 @@ theorem smoothAverage_heckeOperator_apply (hK : TauCeti.HasUnitProOrder A K)
 open Pointwise in
 /-- **A double coset operator is a multiple of an averaged translate**:
 `[K g K] v = [K : K ∩ g K g⁻¹] • e_K (g v)` for a `K`-invariant vector `v`, where `e_K` is the
-averaging projector of the compact subgroup `K`. Both sides are `0` if the index is infinite. -/
+averaging projector of the compact subgroup `K`, of invertible pro-order. Both sides are `0` if the
+index is infinite. -/
 theorem doubleCosetOperator_apply_eq_relIndex_smul_smoothAverage
     (hK : TauCeti.HasUnitProOrder A K) (g : G) (hv : v ∈ weightSpace (ρ.comp K.subtype) 1) :
     ρ.doubleCosetOperator K g v =

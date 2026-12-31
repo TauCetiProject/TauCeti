@@ -12,15 +12,18 @@ import TauCeti.GroupTheory.Index.IsUnit
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.RepresentationTheory.HeckeOperator.LeftMean
 import TauCeti.RepresentationTheory.Intertwining
+import TauCeti.RepresentationTheory.Irreducible.PairwiseCommute
+import TauCeti.RepresentationTheory.Smooth.Schur
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 
 /-!
 # Central Hecke operators on an irreducible module
 
-Let `K` be a compact open subgroup of a topological group `G`, and `π` a representation of `G` on
-`V` which is irreducible jointly with a family of operators commuting with `G`: no proper nonzero
-subspace is stable under `G` and under the family. If a central element of the Hecke algebra of
-`(G, K)` has an eigenvector among the `K`-fixed vectors, then it acts on all of them by the
+Let `K` be a compact open subgroup of a topological group `G`, of invertible pro-order in the
+coefficient ring `k` (automatic for a field `k` of characteristic zero), and `π` a representation of
+`G` on `V` which is irreducible jointly with a family of operators commuting with `G`: no proper
+nonzero subspace is stable under `G` and under the family. If a central element of the Hecke algebra
+of `(G, K)` has an eigenvector among the `K`-fixed vectors, then it acts on all of them by the
 eigenvalue. So if the Hecke algebra is commutative, and each of its elements has an eigenvector,
 then it acts on the `K`-fixed vectors through a character.
 
@@ -55,43 +58,6 @@ section CommRing
 
 variable [CommRing k] [AddCommGroup V] [Module k V] {π : Representation k G V}
 
-omit [CompactSpace K] in
-/-- If `V` has no proper nonzero subspace stable under `G` and under operators `f i` commuting with
-`G`, then it is a smooth representation of `G` as soon as an open subgroup fixes a nonzero vector:
-the smooth vectors form such a subspace. -/
-private theorem isSmooth_of_mem_weightSpace (hKo : IsOpen (K : Set G)) {ι : Type*}
-    {f : ι → Module.End k V} (hf : ∀ i g, Commute (f i) (π g))
-    (hV : ∀ W : Submodule k V, (∀ g, ∀ v ∈ W, π g v ∈ W) → (∀ i, ∀ v ∈ W, f i v ∈ W) →
-      W ≠ ⊥ → W = ⊤)
-    {v : V} (hv : v ∈ weightSpace (π.comp K.subtype) 1) (hv0 : v ≠ 0) : IsSmooth π := by
-  have h : v ∈ π.smoothVectors := mem_smoothVectors_iff_exists_openSubgroup.2
-    ⟨⟨K, hKo⟩, fun g hg ↦ mem_stabilizer.2
-      (mem_weightSpace_comp_subgroup_subtype_one_iff.1 hv g hg)⟩
-  have htop := hV π.smoothVectors.toSubmodule (fun g _ hw ↦ apply_mem_smoothVectors hw g)
-    (fun i _ hw ↦ IntertwiningMap.apply_mem_smoothVectors
-      (⟨f i, fun g ↦ (hf i g).eq⟩ : IntertwiningMap π π) hw)
-    ((Submodule.ne_bot_iff _).2 ⟨v, h, hv0⟩)
-  exact ⟨fun w ↦ mem_smoothVectors_iff.1
-    (htop ▸ Submodule.mem_top : w ∈ π.smoothVectors.toSubmodule)⟩
-
-omit [TopologicalSpace G] [SeparatelyContinuousMul G] in
-/-- If `V` has no proper nonzero subspace stable under `G` and under operators `f i` commuting with
-`G`, then the translates of a nonzero subspace stable under the `f i` span `V`. -/
-private theorem iSup_map_eq_top {ι : Type*} {f : ι → Module.End k V}
-    (hf : ∀ i g, Commute (f i) (π g))
-    (hV : ∀ W : Submodule k V, (∀ g, ∀ v ∈ W, π g v ∈ W) → (∀ i, ∀ v ∈ W, f i v ∈ W) →
-      W ≠ ⊥ → W = ⊤)
-    {N : Submodule k V} (hN : ∀ i, ∀ v ∈ N, f i v ∈ N) (hN0 : N ≠ ⊥) :
-    ⨆ g, N.map (π g) = ⊤ := by
-  refine hV _ (fun g ↦ ?_) (fun i ↦ ?_) fun h ↦ hN0 (eq_bot_iff.2 fun v hv ↦ ?_)
-  · refine (iSup_le fun h ↦ ?_ : _ ≤ (⨆ g, N.map (π g)).comap (π g))
-    rintro _ ⟨y, hy, rfl⟩
-    exact Submodule.mem_iSup_of_mem (g * h) ⟨y, hy, by rw [map_mul, mul_apply_eq_comp]⟩
-  · refine (iSup_le fun h ↦ ?_ : _ ≤ (⨆ g, N.map (π g)).comap (f i))
-    rintro _ ⟨y, hy, rfl⟩
-    exact Submodule.mem_iSup_of_mem h ⟨f i y, hN i y hy, LinearMap.congr_fun (hf i h).eq.symm y⟩
-  · exact h ▸ Submodule.mem_iSup_of_mem 1 ⟨v, hv, by simp⟩
-
 /-- **Schur's lemma for a central Hecke operator.** Let `K` be a compact open subgroup of
 invertible pro-order, and let `V` have no proper nonzero subspace which is stable under `G` and
 under all operators `f i`, where the `f i` commute with `G`. If a central element `T` of the Hecke
@@ -105,7 +71,8 @@ theorem heckeOp_apply_eq_smul_of_mem_center (hKo : IsOpen (K : Set G)) (hK : Has
     {v : V} (hv : v ∈ weightSpace (π.comp K.subtype) 1) (hv0 : v ≠ 0)
     (hTv : π.heckeOp K T v = c • v) {x : V} (hx : x ∈ weightSpace (π.comp K.subtype) 1) :
     π.heckeOp K T x = c • x := by
-  have : IsSmooth π := isSmooth_of_mem_weightSpace hKo hf hV hv hv0
+  have : IsSmooth π := isSmooth_of_mem_smoothVectors_of_commute hf hV
+    (invariants_le_toSubmodule_smoothVectors hKo (weightSpace_one (π.comp K.subtype) ▸ hv)) hv0
   have : IsSmooth (π.comp K.subtype) := IsSmooth.comp continuous_subtypeVal
   -- `N` is the space of `K`-fixed eigenvectors. Its translates span `V`, and the averaging
   -- projector `e` sends every translate of `N` into `N`.
@@ -138,7 +105,7 @@ theorem heckeOp_apply_eq_smul_of_mem_center (hKo : IsOpen (K : Set G)) (hK : Has
     · exact (F.isIntertwining π π a y).symm.trans
         (congrArg F (mem_weightSpace_comp_subgroup_subtype_one_iff.1 hyK a ha))
     · exact ((F.apply_heckeOp T y).symm.trans (congrArg F hTy)).trans (map_smul F c y)
-  have hW : ⨆ g, N.map (π g) = ⊤ := iSup_map_eq_top hf hV (fun i _ hy ↦ hfN i hy)
+  have hW : ⨆ g, N.map (π g) = ⊤ := iSup_map_eq_top_of_commute hf hV (fun i _ hy ↦ hfN i hy)
     ((Submodule.ne_bot_iff _).2 ⟨v, mem_N.2 ⟨hv, hTv⟩, hv0⟩)
   have hle : ⨆ g, N.map (π g) ≤ N.comap e := iSup_le fun g ↦ by
     rintro _ ⟨y, hy, rfl⟩

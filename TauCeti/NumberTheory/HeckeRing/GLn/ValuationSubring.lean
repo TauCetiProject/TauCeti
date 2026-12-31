@@ -40,6 +40,8 @@ Combining the symmetrizing right factor over a valuation pair
   `(GL n F, integralGL O F n)` over a commutative semiring is commutative.
 * `ValuationSubring.isMulCommutative_heckeAlgebraLevel_integralGL`: the Hecke algebra of level
   `integralGL O F n` over a commutative ring is commutative.
+* `ValuationSubring.integralGL_eq_range_map_subtype`: the integral points are the image of `GL_n(O)`
+  under the inclusion `O.subtype`.
 * `Valuation.integralGL_integer_eq`: the integral points over the ring of integers of a
   valuation are those over its valuation subring.
 * `Valuation.isMulCommutative_heckeAlgebraLevel_integralGL_integer`: the Hecke algebra of level
@@ -178,6 +180,13 @@ instance ValuationSubring.isMulCommutative_heckeAlgebraLevel_integralGL {A F : T
     IsMulCommutative (TauCeti.HeckeAlgebraLevel (GL n F) (integralGL O F n) A) :=
   (Subgroup.HeckeFunctionAlgebra.toLevelAlgEquiv
     (integralGL O F n) A).toMulEquiv.isMulCommutative.1 ⟨⟨mul_comm⟩⟩
+
+/-- The integral points over a valuation subring `O` of `F` are the image of `GL_n(O)` under the
+entrywise inclusion `O.subtype`, which is the algebra map of `O` in `F`. -/
+theorem ValuationSubring.integralGL_eq_range_map_subtype {F : Type*} [Field F]
+    (O : ValuationSubring F) :
+    integralGL O F n = (GeneralLinearGroup.map (n := n) O.subtype).range :=
+  (rfl)
 
 /-- The integral points over the ring of integers `v.integer` of a valuation are the integral
 points over its valuation subring, which has the same elements. -/
