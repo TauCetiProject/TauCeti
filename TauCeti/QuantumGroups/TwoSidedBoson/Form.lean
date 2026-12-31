@@ -58,7 +58,7 @@ theorem apply_dividedLeft_dividedLeft {φ : LinearMap.BilinForm K V} {c : K}
       simp [hx]
   | succ a ih =>
     rcases b with _ | b
-    · rw [M.dividedLeft_succ, map_smul, LinearMap.smul_apply, hl]
+    · rw [M.dividedLeft_succ, LinearMap.map_smul₂, hl]
       simp [hy]
     by_cases hb : quantumFactorial p (b + 1) = 0
     · -- here `l^(b+1) = 0`, and for `a = b` a factor on the right is zero
@@ -73,8 +73,10 @@ theorem apply_dividedLeft_dividedLeft {φ : LinearMap.BilinForm K V} {c : K}
           (quantumInteger p ((a : ℤ) + 1))⁻¹ * p ^ (-a : ℤ) := by
         rw [sum_range_pow_two_mul_eq_pow_mul_quantumInteger hp, mul_inv_rev, zpow_neg,
           zpow_natCast]
-      rw [M.dividedLeft_succ, map_smul, LinearMap.smul_apply, hl, LinearMap.smul_apply,
-        M.removeLeft_dividedLeft_succ hb, hy, map_zero, smul_zero, add_zero, map_smul, map_smul, ih]
+      have hL : (c • M.removeLeft : Module.End K V) (M.dividedLeft (b + 1) y) =
+          (c * p ^ (-b : ℤ)) • M.dividedLeft b y := by
+        simp [M.removeLeft_dividedLeft_succ hb, hy, mul_smul]
+      rw [M.dividedLeft_succ a x, LinearMap.map_smul₂, hl, hL, map_smul, ih]
       by_cases hab : a = b
       · subst hab
         simp only [ite_true, smul_eq_mul, prod_range_succ, hsum]

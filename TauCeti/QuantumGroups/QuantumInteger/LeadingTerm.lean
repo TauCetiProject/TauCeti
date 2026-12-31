@@ -32,9 +32,11 @@ crystal lattices, for example in the tensor product rule for crystal bases.
   semiring, the image of an element of `𝔪` is a generic quantum parameter if it is nonzero.
 * `TauCeti.hasLeadingZPow_quantumInteger`, `TauCeti.hasLeadingZPow_quantumFactorial`,
   `TauCeti.hasLeadingZPow_quantumBinomial`: the leading terms above.
-* `TauCeti.sum_range_pow_two_mul_sub_one_mem`,
-  `TauCeti.prod_inv_sum_range_pow_two_mul_sub_one_mem`: for `p` in the image of `𝔪` in `K`, the sums
-  `1 + p² + ⋯ + p^(2s)` and the products of their inverses are congruent to `1` modulo this image.
+* `TauCeti.sum_range_pow_two_mul_sub_one_mem`: the sums `1 + p² + ⋯ + p^(2s)` are congruent to `1`
+  modulo the image of an ideal that contains a preimage of `p`, for any algebra that is a
+  commutative ring over a commutative semiring.
+* `TauCeti.prod_inv_sum_range_pow_two_mul_sub_one_mem`: for `p` in the image of `𝔪` in `K`, the
+  products of the inverses of these sums are congruent to `1` modulo this image.
 
 ## References
 
@@ -60,13 +62,14 @@ theorem isGenericQuantumParameter_map_of_mem_maximalIdeal {S : Type*} [Semiring 
   isGenericQuantumParameter_iff.mpr ⟨ht, fun n hn h =>
     f.map_ne_one_of_mem_maximalIdeal (Ideal.pow_mem_of_mem _ htm n hn) (by rw [map_pow, h])⟩
 
-/-- If `p` is the image of an element of `𝔪`, then `1 + p² + ⋯ + p^(2n)`, which is `p ^ n` times the
-quantum integer `[n + 1]_p` if `p ≠ p⁻¹`, is congruent to `1` modulo the image of `𝔪`. -/
-theorem sum_range_pow_two_mul_sub_one_mem {p : K}
-    (hp : p ∈ IsLocalization.coeSubmodule K (maximalIdeal O)) (n : ℕ) :
-    ∑ k ∈ Finset.range (n + 1), p ^ (2 * k) - 1 ∈
-      IsLocalization.coeSubmodule K (maximalIdeal O) := by
-  obtain ⟨t, ht, rfl⟩ := (IsLocalization.mem_coeSubmodule K _).1 hp
+/-- Let `S` be a commutative ring that is an algebra over a commutative semiring `R`, and let `p` be
+the image of an element of an ideal `J` of `R`. Then `1 + p² + ⋯ + p^(2n)` is congruent to `1`
+modulo the image of `J`. If `S` is a field and `p ≠ p⁻¹`, this sum is `p ^ n` times the quantum
+integer `[n + 1]_p`. -/
+theorem sum_range_pow_two_mul_sub_one_mem {R S : Type*} [CommSemiring R] [CommRing S]
+    [Algebra R S] {J : Ideal R} {p : S} (hp : p ∈ IsLocalization.coeSubmodule S J) (n : ℕ) :
+    ∑ k ∈ Finset.range (n + 1), p ^ (2 * k) - 1 ∈ IsLocalization.coeSubmodule S J := by
+  obtain ⟨t, ht, rfl⟩ := (IsLocalization.mem_coeSubmodule S J).1 hp
   rw [IsLocalization.mem_coeSubmodule]
   refine ⟨∑ k ∈ Finset.range n, t ^ (2 * (k + 1)), sum_mem fun k _ =>
     Ideal.pow_mem_of_mem _ ht _ (by omega), ?_⟩
