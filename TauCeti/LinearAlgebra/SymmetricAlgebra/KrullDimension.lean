@@ -89,7 +89,7 @@ theorem finite_of_height_irrelevant_ne_top {k M : Type*} [Field k] [AddCommGroup
   -- Primes of the target pull back along `Sym p` strictly monotonically, and the irrelevant ideal
   -- pulls back to the irrelevant ideal.
   have hmono := RingHom.strictMono_comap_of_surjective (f := (SymmetricAlgebra.map k p).toRingHom)
-    (SymmetricAlgebra.map_surjective k p (LinearMap.surjective_of_comp_eq_id _ _ hp))
+    ((SymmetricAlgebra.map_surjective_iff k p).mpr (LinearMap.surjective_of_comp_eq_id _ _ hp))
   let Q := (HomogeneousIdeal.irrelevant (homogeneousSubmodule k (Fin n →₀ k))).toIdeal
   have hQ : Q.under (SymmetricAlgebra k M) =
       (HomogeneousIdeal.irrelevant (homogeneousSubmodule k M)).toIdeal := by
