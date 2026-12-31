@@ -34,6 +34,7 @@ namespace AlgebraicGeometry.RingedSpace
 
 universe v
 
+-- Mathlib defines `RingedSpace.basicOpen` only for spaces and rings in the same universe
 variable {X Y : RingedSpace.{v, v}}
 
 /-- An open `V ⊆ U` lies in the basic open of a section `f` over `U` exactly when the restriction of
@@ -47,8 +48,9 @@ theorem le_basicOpen_iff (X : RingedSpace.{v, v}) {U V : Opens X} (hVU : V ≤ U
   · rw [← X.basicOpen_of_isUnit h, X.basicOpen_res]
     exact inf_le_right
 
-/-- The preimage of the basic open of `f` lies in the basic open of the pullback of `f`. It can be
-smaller, as a morphism of ringed spaces need not be local on stalks. -/
+/-- For an open `V ⊆ g⁻¹ U`, the part in `V` of the preimage of the basic open of `f` lies in the
+basic open of the pullback of `f` to `V`. It can be smaller, as a morphism of ringed spaces need not
+be local on stalks. -/
 theorem inf_map_basicOpen_le_basicOpen_appLE (g : X ⟶ Y) {U : Opens Y} {V : Opens X}
     (hVU : V ≤ (Opens.map g.hom.base).obj U) (f : Y.presheaf.obj (op U)) :
     V ⊓ (Opens.map g.hom.base).obj (Y.basicOpen f) ≤ X.basicOpen (g.hom.appLE U V hVU f) := by
@@ -58,8 +60,8 @@ theorem inf_map_basicOpen_le_basicOpen_appLE (g : X ⟶ Y) {U : Opens Y} {V : Op
   rwa [← CommRingCat.comp_apply, PresheafedSpace.Hom.map_appLE,
     ← PresheafedSpace.Hom.appLE_map _ hVU (homOfLE inf_le_left).op] at this
 
-/-- For a morphism that is local on stalks, the preimage of the basic open of `f` is the basic open
-of the pullback of `f`. -/
+/-- For a morphism `g` that is local on stalks and an open `V ⊆ g⁻¹ U`, the part in `V` of the
+preimage of the basic open of `f` is the basic open of the pullback of `f` to `V`. -/
 theorem inf_map_basicOpen_eq_basicOpen_appLE (g : X ⟶ Y)
     [∀ x, IsLocalHom (g.hom.stalkMap x).hom] {U : Opens Y} {V : Opens X}
     (hVU : V ≤ (Opens.map g.hom.base).obj U) (f : Y.presheaf.obj (op U)) :

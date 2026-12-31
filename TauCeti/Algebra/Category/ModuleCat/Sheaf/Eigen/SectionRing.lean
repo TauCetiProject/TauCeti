@@ -47,24 +47,24 @@ the case on the Fargues–Fontaine curve, where the eigensheaves are the twists 
 * `TauCeti.SheafOfModules.SectionAlgebra ι hT U`: the ring `B(U)` as an algebra over `A(T)`.
 * `TauCeti.SheafOfModules.IsFixedSubsheaf.sectionsEquiv`: the isomorphism of `A(U)` with the
   invariant elements of `B(U)`.
-* `TauCeti.SheafOfModules.eigenSectionRing`, `TauCeti.SheafOfModules.eigenSectionRingGrade`: the
+* `TauCeti.SheafOfModules.eigensectionRing`, `TauCeti.SheafOfModules.eigensectionRingGrade`: the
   graded ring `P`.
-* `TauCeti.SheafOfModules.eigenSectionRingGradeEquiv`: the global sections of the eigensheaf for
+* `TauCeti.SheafOfModules.eigensectionRingGradeEquiv`: the global sections of the eigensheaf for
   `aⁿ` are the degree `n` part of `P`.
-* `TauCeti.SheafOfModules.eigenSectionRingGradeZeroEquiv`: the degree-zero part of `P` is `A(T)`.
-* `TauCeti.SheafOfModules.eigenSectionRingAwayToSections`: the homomorphism `P_(f) → A(U)`.
+* `TauCeti.SheafOfModules.eigensectionRingGradeZeroEquiv`: the degree-zero part of `P` is `A(T)`.
+* `TauCeti.SheafOfModules.eigensectionRingAwayToSections`: the homomorphism `P_(f) → A(U)`.
 
 ## Main results
 
-* `TauCeti.SheafOfModules.coe_eigenSectionRingGradeEquiv_mulₗ`: the multiplication of `P` is the
+* `TauCeti.SheafOfModules.coe_eigensectionRingGradeEquiv_mulₗ`: the multiplication of `P` is the
   multiplication of eigensections.
-* `TauCeti.SheafOfModules.eigenSectionRingAwayToSections_mk_eq_iff`: the image of `b / fⁿ` is
+* `TauCeti.SheafOfModules.eigensectionRingAwayToSections_mk_eq_iff`: the image of `b / fⁿ` is
   characterized by the equation `y * fⁿ = b`.
-* `TauCeti.SheafOfModules.map_eigenSectionRingAwayToSections`,
-  `TauCeti.SheafOfModules.eigenSectionRingAwayToSections_awayMap`: compatibility with restriction
+* `TauCeti.SheafOfModules.map_eigensectionRingAwayToSections`,
+  `TauCeti.SheafOfModules.eigensectionRingAwayToSections_awayMap`: compatibility with restriction
   and with overlaps.
-* `TauCeti.SheafOfModules.existsUnique_coe_mul_pow_eq`: homogeneous fractions as sections of
-  eigensheaves.
+* `TauCeti.SheafOfModules.existsUnique_eigensheaf_coe_mul_pow_eq`: homogeneous fractions as
+  sections of eigensheaves.
 
 ## References
 
@@ -145,8 +145,9 @@ variable {ι} {φ : B ⟶ B} (hφ : ι ≫ φ = ι)
 of `A`. -/
 def endHom (U : Cᵒᵖ) : SectionAlgebra ι hT U →ₐ[A.obj.obj (op T)] SectionAlgebra ι hT U where
   __ := (of ι hT U : _ →+* _).comp ((φ.hom.app U).hom.comp ((of ι hT U).symm : _ →+* _))
-  commutes' r := congrArg (of ι hT U) (isEigensection_one_iff.mp (isEigensection_app (hT := hT) hφ
-    (A.obj.map (hT.from U.unop).op r)))
+  commutes' r := by
+    have h := isEigensection_one_iff.mp (isEigensection_app (hT := hT) hφ r)
+    simp [algebraMap_apply, h]
 
 @[simp]
 theorem endHom_of (s : B.obj.obj U) :
@@ -155,8 +156,9 @@ theorem endHom_of (s : B.obj.obj U) :
 
 /-- The endomorphisms of the rings `B(U)` commute with restriction. -/
 theorem endHom_restrict {U V : Cᵒᵖ} (i : U ⟶ V) (s : SectionAlgebra ι hT U) :
-    endHom hT hφ V (restrict ι hT i s) = restrict ι hT i (endHom hT hφ U s) :=
-  congrArg (of ι hT V) (NatTrans.naturality_apply φ.hom i ((of ι hT U).symm s))
+    endHom hT hφ V (restrict ι hT i s) = restrict ι hT i (endHom hT hφ U s) := by
+  obtain ⟨s, rfl⟩ := (of ι hT U).surjective s
+  simp only [restrict_of, endHom_of, NatTrans.naturality_apply]
 
 /-- The eigenspace of `φ` on `B(U)` for `aⁿ` consists of the eigensections for `aⁿ`. -/
 theorem of_mem_powEigenspace_iff {a : A.obj.obj (op T)} {n : ℕ} {s : B.obj.obj U} :
@@ -175,13 +177,13 @@ def IsFixedSubsheaf.sectionsEquiv (hfix : IsFixedSubsheaf ι φ) (hT : IsTermina
       AlgHom.equalizer (SectionAlgebra.endHom hT hfix.comp_eq U) (AlgHom.id _ _) :=
   RingEquiv.ofBijective
     (((SectionAlgebra.of ι hT U : _ →+* _).comp (ι.hom.app U).hom).codRestrict _ fun r ↦
-      (AlgHom.mem_equalizer _ _ _).mpr
-        (congrArg (SectionAlgebra.of ι hT U) ((hfix.range_eq U).le ⟨r, rfl⟩)))
-    ⟨fun _ _ h ↦ hfix.injective U
-        ((SectionAlgebra.of ι hT U).injective (congrArg Subtype.val h)), fun s ↦ by
-      obtain ⟨r, hr⟩ := (hfix.range_eq U).ge
-        ((SectionAlgebra.of ι hT U).injective ((AlgHom.mem_equalizer _ _ _).mp s.property))
-      exact ⟨r, Subtype.ext (congrArg (SectionAlgebra.of ι hT U) hr)⟩⟩
+      (AlgHom.mem_equalizer _ _ _).mpr <| by
+        have h : φ.hom.app U (ι.hom.app U r) = ι.hom.app U r := (hfix.range_eq U).le ⟨r, rfl⟩
+        simp [h])
+    ⟨fun _ _ h ↦ hfix.injective U <| by simpa using congrArg Subtype.val h, fun ⟨s, hs⟩ ↦ by
+      obtain ⟨s, rfl⟩ := (SectionAlgebra.of ι hT U).surjective s
+      obtain ⟨r, rfl⟩ := (hfix.range_eq U).ge (by simpa using hs)
+      exact ⟨r, rfl⟩⟩
 
 @[simp]
 theorem IsFixedSubsheaf.coe_sectionsEquiv_apply (hfix : IsFixedSubsheaf ι φ) (hT : IsTerminal T)
@@ -189,6 +191,14 @@ theorem IsFixedSubsheaf.coe_sectionsEquiv_apply (hfix : IsFixedSubsheaf ι φ) (
     (hfix.sectionsEquiv hT U r : SectionAlgebra ι hT U) =
       SectionAlgebra.of ι hT U (ι.hom.app U r) :=
   (rfl)
+
+/-- The section of `A` attached to an invariant element of `B(U)` is that element. -/
+@[simp]
+theorem IsFixedSubsheaf.of_hom_app_sectionsEquiv_symm (hfix : IsFixedSubsheaf ι φ)
+    (hT : IsTerminal T) {U : Cᵒᵖ}
+    (s : AlgHom.equalizer (SectionAlgebra.endHom hT hfix.comp_eq U) (AlgHom.id _ _)) :
+    SectionAlgebra.of ι hT U (ι.hom.app U ((hfix.sectionsEquiv hT U).symm s)) = s := by
+  rw [← hfix.coe_sectionsEquiv_apply, RingEquiv.apply_symm_apply]
 
 /-! ### The graded ring -/
 
@@ -198,68 +208,79 @@ variable (hφ : ι ≫ φ = ι) (hT : IsTerminal T) (a : A.obj.obj (op T))
 
 /-- **The graded ring `⨁ₙ B(T)^{φ = aⁿ}`** of global eigensections for the powers of `a`, realized
 as the polynomials `∑ bₙ Xⁿ` with `φ bₙ = aⁿ bₙ`. -/
-abbrev eigenSectionRing : Subalgebra (A.obj.obj (op T)) (SectionAlgebra ι hT (op T))[X] :=
+abbrev eigensectionRing : Subalgebra (A.obj.obj (op T)) (SectionAlgebra ι hT (op T))[X] :=
   (SectionAlgebra.endHom hT hφ (op T)).eigenspaceRing a
 
-/-- The grading of `TauCeti.SheafOfModules.eigenSectionRing`: the degree `n` part is
+/-- The grading of `TauCeti.SheafOfModules.eigensectionRing`: the degree `n` part is
 `B(T)^{φ = aⁿ} Xⁿ`. -/
-abbrev eigenSectionRingGrade (n : ℕ) : Submodule (A.obj.obj (op T)) (eigenSectionRing hφ hT a) :=
+abbrev eigensectionRingGrade (n : ℕ) : Submodule (A.obj.obj (op T)) (eigensectionRing hφ hT a) :=
   (SectionAlgebra.endHom hT hφ (op T)).eigenspaceRingGrade a n
 
 variable {hφ hT a}
 
-namespace eigenSectionRing
+namespace eigensectionRing
 
-/-- The `n`-th coefficient of an element of `TauCeti.SheafOfModules.eigenSectionRing`, a global
+/-- The `n`-th coefficient of an element of `TauCeti.SheafOfModules.eigensectionRing`, a global
 section of `B`. For an element of degree `n` this is the eigensection that it stands for. -/
-def coeff (n : ℕ) : eigenSectionRing hφ hT a →+ B.obj.obj (op T) where
+def coeff (n : ℕ) : eigensectionRing hφ hT a →+ B.obj.obj (op T) where
   toFun f := (SectionAlgebra.of ι hT (op T)).symm ((f : (SectionAlgebra ι hT (op T))[X]).coeff n)
   map_zero' := by simp
   map_add' f g := by simp
 
-/-- `TauCeti.SheafOfModules.eigenSectionRing.coeff` is the coefficient of the polynomial. -/
-theorem of_coeff (n : ℕ) (f : eigenSectionRing hφ hT a) :
+/-- `TauCeti.SheafOfModules.eigensectionRing.coeff` is the coefficient of the polynomial. -/
+theorem of_coeff (n : ℕ) (f : eigensectionRing hφ hT a) :
     SectionAlgebra.of ι hT (op T) (coeff n f) =
       (f : (SectionAlgebra ι hT (op T))[X]).coeff n :=
   RingEquiv.apply_symm_apply _ _
 
 /-- The `n`-th coefficient is an eigensection for `aⁿ`. -/
-theorem isEigensection_coeff (n : ℕ) (f : eigenSectionRing hφ hT a) :
+theorem isEigensection_coeff (n : ℕ) (f : eigensectionRing hφ hT a) :
     IsEigensection ι φ hT (a ^ n) (coeff n f) := by
   rw [← SectionAlgebra.of_mem_powEigenspace_iff hT hφ, of_coeff]
   exact mem_coeffSubalgebra_iff.mp f.property n
 
 @[simp]
-theorem coeff_smul (n : ℕ) (r : A.obj.obj (op T)) (f : eigenSectionRing hφ hT a) :
+theorem coeff_smul (n : ℕ) (r : A.obj.obj (op T)) (f : eigensectionRing hφ hT a) :
     coeff n (r • f) = ι.hom.app (op T) r * coeff n f := by
   simp [coeff, SectionAlgebra.of_symm_smul]
 
 @[simp]
 theorem coeff_zero_algebraMap (r : A.obj.obj (op T)) :
-    coeff 0 (algebraMap _ (eigenSectionRing hφ hT a) r) = ι.hom.app (op T) r := by
+    coeff 0 (algebraMap _ (eigensectionRing hφ hT a) r) = ι.hom.app (op T) r := by
   simp [coeff, Polynomial.algebraMap_apply, SectionAlgebra.algebraMap_apply]
 
+/-- Elements are equal if all their coefficients are. -/
+theorem ext_coeff {f g : eigensectionRing hφ hT a} (h : ∀ n, coeff n f = coeff n g) : f = g :=
+  coeffSubalgebra.ext_coeff fun n ↦ by rw [← of_coeff, ← of_coeff, h]
+
+/-- The coefficients of an element of degree `n` vanish away from `n`. -/
+theorem coeff_eq_zero_of_mem {m n : ℕ} {f : eigensectionRing hφ hT a}
+    (hf : f ∈ eigensectionRingGrade hφ hT a n) (hmn : m ≠ n) : coeff m f = 0 :=
+  (SectionAlgebra.of ι hT (op T)).injective <| by
+    rw [of_coeff, coeffSubalgebra.coeff_eq_zero_of_mem_grade hf hmn, map_zero]
+
 /-- Elements of degree `n` are equal if the eigensections that they stand for are. -/
-theorem ext_of_mem {n : ℕ} {f g : eigenSectionRing hφ hT a}
-    (hf : f ∈ eigenSectionRingGrade hφ hT a n) (hg : g ∈ eigenSectionRingGrade hφ hT a n)
+theorem ext_of_mem {n : ℕ} {f g : eigensectionRing hφ hT a}
+    (hf : f ∈ eigensectionRingGrade hφ hT a n) (hg : g ∈ eigensectionRingGrade hφ hT a n)
     (h : coeff n f = coeff n g) : f = g :=
   coeffSubalgebra.ext_of_mem_grade hf hg ((SectionAlgebra.of ι hT (op T)).symm.injective h)
 
-/-- The product of elements of degrees `m` and `n` is the product of eigensections. -/
-theorem coeff_mul_of_mem {m n : ℕ} {f g : eigenSectionRing hφ hT a}
-    (hf : f ∈ eigenSectionRingGrade hφ hT a m) (hg : g ∈ eigenSectionRingGrade hφ hT a n) :
+/-- The coefficient of degree `m + n` of the product of an element `f` of degree `m` with `g` is the
+product of the eigensections given by `f` and by the coefficient of `g` of degree `n`. -/
+theorem coeff_mul_of_mem {m : ℕ} {f : eigensectionRing hφ hT a}
+    (hf : f ∈ eigensectionRingGrade hφ hT a m) (g : eigensectionRing hφ hT a) (n : ℕ) :
     coeff (m + n) (f * g) = coeff m f * coeff n g :=
   (SectionAlgebra.of ι hT (op T)).injective <| by
-    simpa only [map_mul, of_coeff] using coeffSubalgebra.coeff_mul_of_mem_grade hf hg
+    simpa only [map_mul, of_coeff] using coeffSubalgebra.coeff_mul_of_mem_grade hf g n
 
 /-- Powers of an element of degree `d` are powers of the eigensection. -/
-theorem coeff_pow_of_mem {d : ℕ} {f : eigenSectionRing hφ hT a}
-    (hf : f ∈ eigenSectionRingGrade hφ hT a d) (n : ℕ) :
+theorem coeff_pow_of_mem {d : ℕ} {f : eigensectionRing hφ hT a}
+    (hf : f ∈ eigensectionRingGrade hφ hT a d) (n : ℕ) :
     coeff (n • d) (f ^ n) = coeff d f ^ n :=
   (SectionAlgebra.of ι hT (op T)).injective <| by
     simpa only [map_pow, of_coeff] using coeffSubalgebra.coeff_pow_of_mem_grade hf n
 
-end eigenSectionRing
+end eigensectionRing
 
 /-! ### The graded pieces as global sections of eigensheaves -/
 
@@ -270,9 +291,9 @@ variable [J.HasSheafCompose (forget₂ CommRingCat RingCat.{u})] {b c : A.obj.ob
 variable (hφ hT) in
 /-- **The graded pieces are the global sections of the eigensheaves**: for `b = aⁿ` the global
 sections of the eigensheaf for `b` are the degree `n` part of
-`TauCeti.SheafOfModules.eigenSectionRing`. -/
-def eigenSectionRingGradeEquiv (hb : b = a ^ n) :
-    (eigensheaf ι φ hφ hT b).val.obj (op T) ≃ₗ[A.obj.obj (op T)] eigenSectionRingGrade hφ hT a n :=
+`TauCeti.SheafOfModules.eigensectionRing`. -/
+def eigensectionRingGradeEquiv (hb : b = a ^ n) :
+    (eigensheaf ι φ hφ hT b).val.obj (op T) ≃ₗ[A.obj.obj (op T)] eigensectionRingGrade hφ hT a n :=
   LinearEquiv.trans
     { toFun s := ⟨SectionAlgebra.of ι hT (op T) (eigensheaf.coe s),
         (SectionAlgebra.of_mem_powEigenspace_iff hT hφ).mpr (hb ▸ eigensheaf.isEigensection_coe s)⟩
@@ -287,34 +308,34 @@ def eigenSectionRingGradeEquiv (hb : b = a ^ n) :
     (coeffSubalgebra.gradeEquiv _ n)
 
 @[simp]
-theorem coeff_eigenSectionRingGradeEquiv (hb : b = a ^ n)
+theorem coeff_eigensectionRingGradeEquiv (hb : b = a ^ n)
     (s : (eigensheaf ι φ hφ hT b).val.obj (op T)) :
-    eigenSectionRing.coeff n (eigenSectionRingGradeEquiv hφ hT hb s : eigenSectionRing hφ hT a) =
+    eigensectionRing.coeff n (eigensectionRingGradeEquiv hφ hT hb s : eigensectionRing hφ hT a) =
       eigensheaf.coe s := by
-  simp [eigenSectionRing.coeff, eigenSectionRingGradeEquiv]
+  simp [eigensectionRing.coeff, eigensectionRingGradeEquiv]
 
 /-- The global section of the eigensheaf attached to an element of degree `n` is its `n`-th
 coefficient. -/
-theorem coe_eigenSectionRingGradeEquiv_symm (hb : b = a ^ n) (f : eigenSectionRingGrade hφ hT a n) :
-    eigensheaf.coe ((eigenSectionRingGradeEquiv hφ hT hb).symm f) =
-      eigenSectionRing.coeff n (f : eigenSectionRing hφ hT a) := by
-  rw [← coeff_eigenSectionRingGradeEquiv hb, LinearEquiv.apply_symm_apply]
+theorem coe_eigensectionRingGradeEquiv_symm (hb : b = a ^ n) (f : eigensectionRingGrade hφ hT a n) :
+    eigensheaf.coe ((eigensectionRingGradeEquiv hφ hT hb).symm f) =
+      eigensectionRing.coeff n (f : eigensectionRing hφ hT a) := by
+  rw [← coeff_eigensectionRingGradeEquiv hb, LinearEquiv.apply_symm_apply]
 
 /-- **The multiplication of the graded ring** is the multiplication of eigensections
 `TauCeti.SheafOfModules.eigensheaf.mulₗ`. This is the multiplication that induces the morphism
 `TauCeti.SheafOfModules.eigensheafMul` from the tensor product of the eigensheaves for `b` and `c`
 to the eigensheaf for `b * c`, an isomorphism if `A` is the fixed subsheaf of `φ` and `b` has local
 eigenunits. -/
-theorem coe_eigenSectionRingGradeEquiv_mulₗ (hb : b = a ^ m) (hc : c = a ^ n)
+theorem coe_eigensectionRingGradeEquiv_mulₗ (hb : b = a ^ m) (hc : c = a ^ n)
     (s : (eigensheaf ι φ hφ hT b).val.obj (op T)) (t : (eigensheaf ι φ hφ hT c).val.obj (op T)) :
-    (eigenSectionRingGradeEquiv hφ hT (a := a) (n := m + n) (by rw [hb, hc, pow_add])
-        (eigensheaf.mulₗ ι φ hφ hT b c (op T) s t) : eigenSectionRing hφ hT a) =
-      eigenSectionRingGradeEquiv hφ hT hb s * eigenSectionRingGradeEquiv hφ hT hc t := by
-  refine eigenSectionRing.ext_of_mem (Subtype.property _)
+    (eigensectionRingGradeEquiv hφ hT (a := a) (n := m + n) (by rw [hb, hc, pow_add])
+        (eigensheaf.mulₗ ι φ hφ hT b c (op T) s t) : eigensectionRing hφ hT a) =
+      eigensectionRingGradeEquiv hφ hT hb s * eigensectionRingGradeEquiv hφ hT hc t := by
+  refine eigensectionRing.ext_of_mem (Subtype.property _)
     (SetLike.mul_mem_graded (Subtype.property _) (Subtype.property _)) ?_
-  rw [coeff_eigenSectionRingGradeEquiv, eigensheaf.coe_mulₗ,
-    eigenSectionRing.coeff_mul_of_mem (Subtype.property _) (Subtype.property _),
-    coeff_eigenSectionRingGradeEquiv, coeff_eigenSectionRingGradeEquiv]
+  rw [coeff_eigensectionRingGradeEquiv, eigensheaf.coe_mulₗ,
+    eigensectionRing.coeff_mul_of_mem (Subtype.property _),
+    coeff_eigensectionRingGradeEquiv, coeff_eigensectionRingGradeEquiv]
 
 end Grade
 
@@ -327,116 +348,120 @@ section Chart
 variable (hfix : IsFixedSubsheaf ι φ) (hT : IsTerminal T) (a : A.obj.obj (op T))
 
 /-- If `A` is the fixed subsheaf of `φ`, then the degree-zero part of
-`TauCeti.SheafOfModules.eigenSectionRing` is the ring `A(T)` of global sections. -/
-def eigenSectionRingGradeZeroEquiv :
-    A.obj.obj (op T) ≃+* eigenSectionRingGrade hfix.comp_eq hT a 0 :=
+`TauCeti.SheafOfModules.eigensectionRing` is the ring `A(T)` of global sections. -/
+def eigensectionRingGradeZeroEquiv :
+    A.obj.obj (op T) ≃+* eigensectionRingGrade hfix.comp_eq hT a 0 :=
   (hfix.sectionsEquiv hT (op T)).trans
     ((SectionAlgebra.endHom hT hfix.comp_eq (op T)).eigenspaceRingGradeZeroEquiv a).toRingEquiv
 
 @[simp]
-theorem coeff_eigenSectionRingGradeZeroEquiv (r : A.obj.obj (op T)) :
-    eigenSectionRing.coeff 0
-        (eigenSectionRingGradeZeroEquiv hfix hT a r : eigenSectionRing hfix.comp_eq hT a) =
+theorem coeff_eigensectionRingGradeZeroEquiv (r : A.obj.obj (op T)) :
+    eigensectionRing.coeff 0
+        (eigensectionRingGradeZeroEquiv hfix hT a r : eigensectionRing hfix.comp_eq hT a) =
       ι.hom.app (op T) r := by
-  simp [eigenSectionRing.coeff, eigenSectionRingGradeZeroEquiv]
+  simp [eigensectionRing.coeff, eigensectionRingGradeZeroEquiv]
 
 /-- The global section of `A` attached to an element of degree zero is its constant coefficient. -/
 @[simp]
-theorem hom_app_eigenSectionRingGradeZeroEquiv_symm
-    (f : eigenSectionRingGrade hfix.comp_eq hT a 0) :
-    ι.hom.app (op T) ((eigenSectionRingGradeZeroEquiv hfix hT a).symm f) =
-      eigenSectionRing.coeff 0 (f : eigenSectionRing hfix.comp_eq hT a) := by
-  rw [← coeff_eigenSectionRingGradeZeroEquiv hfix hT a, RingEquiv.apply_symm_apply]
+theorem hom_app_eigensectionRingGradeZeroEquiv_symm
+    (f : eigensectionRingGrade hfix.comp_eq hT a 0) :
+    ι.hom.app (op T) ((eigensectionRingGradeZeroEquiv hfix hT a).symm f) =
+      eigensectionRing.coeff 0 (f : eigensectionRing hfix.comp_eq hT a) := by
+  rw [← coeff_eigensectionRingGradeZeroEquiv hfix hT a, RingEquiv.apply_symm_apply]
 
-variable {hT a} {d : ℕ} {f : eigenSectionRing hfix.comp_eq hT a}
-  (hf : f ∈ eigenSectionRingGrade hfix.comp_eq hT a d) {U V : C}
+variable {hT a} {d : ℕ} {f : eigensectionRing hfix.comp_eq hT a}
+  (hf : f ∈ eigensectionRingGrade hfix.comp_eq hT a d) {U V : C}
 
 /-- **The chart homomorphisms.** Let `A` be the fixed subsheaf of `φ`, and let
 `f ∈ B(T)^{φ = aᵈ}` be invertible over `U`. This is the homomorphism `P_(f) → A(U)` that sends the
 homogeneous fraction `b / fⁿ`, with `b ∈ B(T)^{φ = aⁿᵈ}`, to the invariant section `b / fⁿ`. For
 `d > 0` the ring `P_(f)` is that of the standard affine open of `Proj P` given by `f`. -/
-def eigenSectionRingAwayToSections
-    (hu : IsUnit (B.obj.map (hT.from U).op (eigenSectionRing.coeff d f))) :
-    Away (eigenSectionRingGrade hfix.comp_eq hT a) f →+* A.obj.obj (op U) :=
+def eigensectionRingAwayToSections
+    (hu : IsUnit (B.obj.map (hT.from U).op (eigensectionRing.coeff d f))) :
+    Away (eigensectionRingGrade hfix.comp_eq hT a) f →+* A.obj.obj (op U) :=
   -- `B(U)` is an algebra over `B(T)` by restriction
   letI := (SectionAlgebra.restrict ι hT (hT.from U).op).toRingHom.toAlgebra
   haveI : IsScalarTower (A.obj.obj (op T)) (SectionAlgebra ι hT (op T))
       (SectionAlgebra ι hT (op U)) := .of_algHom (SectionAlgebra.restrict ι hT (hT.from U).op)
   eigenspaceRingAwayToFixed (hfix.sectionsEquiv hT (op U))
-    (fun s ↦ SectionAlgebra.endHom_restrict hT hfix.comp_eq _ s) hf
-    (hu.map (SectionAlgebra.of ι hT (op U)))
+    (fun s ↦ by
+      simpa only [RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe, RingHom.coe_coe] using
+        SectionAlgebra.endHom_restrict hT hfix.comp_eq _ s) hf
+    (by
+      rw [RingHom.algebraMap_toAlgebra, ← eigensectionRing.of_coeff]
+      simpa using hu)
 
-/-- The value of `TauCeti.SheafOfModules.eigenSectionRingAwayToSections` at `b / fⁿ` is the only
+/-- The value of `TauCeti.SheafOfModules.eigensectionRingAwayToSections` at `b / fⁿ` is the only
 section `r` of `A` over `U` with `r * fⁿ = b`. -/
-theorem eigenSectionRingAwayToSections_mk_eq_iff
-    (hu : IsUnit (B.obj.map (hT.from U).op (eigenSectionRing.coeff d f))) {n : ℕ}
-    {x : eigenSectionRing hfix.comp_eq hT a}
-    (hx : x ∈ eigenSectionRingGrade hfix.comp_eq hT a (n • d)) {r : A.obj.obj (op U)} :
-    eigenSectionRingAwayToSections hfix hf hu (Away.mk _ hf n x hx) = r ↔
-      ι.hom.app (op U) r * B.obj.map (hT.from U).op (eigenSectionRing.coeff d f) ^ n =
-        B.obj.map (hT.from U).op (eigenSectionRing.coeff (n • d) x) := by
+theorem eigensectionRingAwayToSections_mk_eq_iff
+    (hu : IsUnit (B.obj.map (hT.from U).op (eigensectionRing.coeff d f))) {n : ℕ}
+    {x : eigensectionRing hfix.comp_eq hT a}
+    (hx : x ∈ eigensectionRingGrade hfix.comp_eq hT a (n • d)) {r : A.obj.obj (op U)} :
+    eigensectionRingAwayToSections hfix hf hu (Away.mk _ hf n x hx) = r ↔
+      ι.hom.app (op U) r * B.obj.map (hT.from U).op (eigensectionRing.coeff d f) ^ n =
+        B.obj.map (hT.from U).op (eigensectionRing.coeff (n • d) x) := by
   let := (SectionAlgebra.restrict ι hT (hT.from U).op).toRingHom.toAlgebra
   have : IsScalarTower (A.obj.obj (op T)) (SectionAlgebra ι hT (op T))
       (SectionAlgebra ι hT (op U)) := .of_algHom (SectionAlgebra.restrict ι hT (hT.from U).op)
   refine (eigenspaceRingAwayToFixed_mk_eq_iff ..).trans ?_
   rw [RingHom.algebraMap_toAlgebra, ← (SectionAlgebra.of ι hT (op U)).injective.eq_iff, map_mul,
-    map_pow, ← eigenSectionRing.of_coeff, ← eigenSectionRing.of_coeff]
-  exact Iff.rfl
+    map_pow, ← eigensectionRing.of_coeff, ← eigensectionRing.of_coeff]
+  simp
 
 /-- The image of the fraction `b / fⁿ` in `A(U)`, multiplied by `fⁿ`, is `b`. -/
 @[simp]
-theorem hom_app_eigenSectionRingAwayToSections_mk_mul_pow
-    (hu : IsUnit (B.obj.map (hT.from U).op (eigenSectionRing.coeff d f))) {n : ℕ}
-    {x : eigenSectionRing hfix.comp_eq hT a}
-    (hx : x ∈ eigenSectionRingGrade hfix.comp_eq hT a (n • d)) :
-    ι.hom.app (op U) (eigenSectionRingAwayToSections hfix hf hu (Away.mk _ hf n x hx)) *
-        B.obj.map (hT.from U).op (eigenSectionRing.coeff d f) ^ n =
-      B.obj.map (hT.from U).op (eigenSectionRing.coeff (n • d) x) :=
-  (eigenSectionRingAwayToSections_mk_eq_iff hfix hf hu hx).mp rfl
+theorem hom_app_eigensectionRingAwayToSections_mk_mul_pow
+    (hu : IsUnit (B.obj.map (hT.from U).op (eigensectionRing.coeff d f))) {n : ℕ}
+    {x : eigensectionRing hfix.comp_eq hT a}
+    (hx : x ∈ eigensectionRingGrade hfix.comp_eq hT a (n • d)) :
+    ι.hom.app (op U) (eigensectionRingAwayToSections hfix hf hu (Away.mk _ hf n x hx)) *
+        B.obj.map (hT.from U).op (eigensectionRing.coeff d f) ^ n =
+      B.obj.map (hT.from U).op (eigensectionRing.coeff (n • d) x) :=
+  (eigensectionRingAwayToSections_mk_eq_iff hfix hf hu hx).mp rfl
 
 /-- On the degree-zero part `A(T)`, the homomorphism `P_(f) → A(U)` is restriction of sections. -/
 @[simp]
-theorem eigenSectionRingAwayToSections_algebraMap_gradeZeroEquiv
-    (hu : IsUnit (B.obj.map (hT.from U).op (eigenSectionRing.coeff d f))) (r : A.obj.obj (op T)) :
-    eigenSectionRingAwayToSections hfix hf hu
-        ((algebraMap (eigenSectionRingGrade hfix.comp_eq hT a 0)
-          (Away (eigenSectionRingGrade hfix.comp_eq hT a) f) : _ →+* _)
-            (eigenSectionRingGradeZeroEquiv hfix hT a r)) =
+theorem eigensectionRingAwayToSections_algebraMap_eigensectionRingGradeZeroEquiv
+    (hu : IsUnit (B.obj.map (hT.from U).op (eigensectionRing.coeff d f))) (r : A.obj.obj (op T)) :
+    eigensectionRingAwayToSections hfix hf hu
+        ((algebraMap (eigensectionRingGrade hfix.comp_eq hT a 0)
+          (Away (eigensectionRingGrade hfix.comp_eq hT a) f) : _ →+* _)
+            (eigensectionRingGradeZeroEquiv hfix hT a r)) =
       A.obj.map (hT.from U).op r := by
   let := (SectionAlgebra.restrict ι hT (hT.from U).op).toRingHom.toAlgebra
   have : IsScalarTower (A.obj.obj (op T)) (SectionAlgebra ι hT (op T))
       (SectionAlgebra ι hT (op U)) := .of_algHom (SectionAlgebra.restrict ι hT (hT.from U).op)
   refine (eigenspaceRingAwayToFixed_algebraMap_eq_iff ..).mpr ?_
-  rw [RingHom.algebraMap_toAlgebra, ← eigenSectionRing.of_coeff,
-    coeff_eigenSectionRingGradeZeroEquiv]
-  exact congrArg (SectionAlgebra.of ι hT (op U)) (NatTrans.naturality_apply ι.hom _ r)
+  rw [RingHom.algebraMap_toAlgebra, ← eigensectionRing.of_coeff,
+    coeff_eigensectionRingGradeZeroEquiv]
+  simp [NatTrans.naturality_apply]
 
 /-- The chart homomorphisms `P_(f) → A(U)` are compatible with restriction in `U`. -/
-theorem map_eigenSectionRingAwayToSections (i : V ⟶ U)
-    (hu : IsUnit (B.obj.map (hT.from U).op (eigenSectionRing.coeff d f)))
-    (hv : IsUnit (B.obj.map (hT.from V).op (eigenSectionRing.coeff d f)))
-    (z : Away (eigenSectionRingGrade hfix.comp_eq hT a) f) :
-    A.obj.map i.op (eigenSectionRingAwayToSections hfix hf hu z) =
-      eigenSectionRingAwayToSections hfix hf hv z := by
+theorem map_eigensectionRingAwayToSections (i : V ⟶ U)
+    (hu : IsUnit (B.obj.map (hT.from U).op (eigensectionRing.coeff d f)))
+    (hv : IsUnit (B.obj.map (hT.from V).op (eigensectionRing.coeff d f)))
+    (z : Away (eigensectionRingGrade hfix.comp_eq hT a) f) :
+    A.obj.map i.op (eigensectionRingAwayToSections hfix hf hu z) =
+      eigensectionRingAwayToSections hfix hf hv z := by
   obtain ⟨n, x, hx, rfl⟩ := Away.mk_surjective _ hf z
-  refine ((eigenSectionRingAwayToSections_mk_eq_iff hfix hf hv hx).mpr ?_).symm
+  refine ((eigensectionRingAwayToSections_mk_eq_iff hfix hf hv hx).mpr ?_).symm
   have hi (s : B.obj.obj (op T)) :
       B.obj.map (hT.from V).op s = B.obj.map i.op (B.obj.map (hT.from U).op s) := by
     rw [← CommRingCat.comp_apply, ← Functor.map_comp, ← op_comp, hT.hom_ext (i ≫ _) (hT.from V)]
   rw [hi, hi, NatTrans.naturality_apply, ← map_pow, ← map_mul,
-    hom_app_eigenSectionRingAwayToSections_mk_mul_pow]
+    hom_app_eigensectionRingAwayToSections_mk_mul_pow]
 
 /-- The chart homomorphisms are compatible with the overlap maps `P_(f) → P_(x)`, for a product
 `x = f * g`. -/
-theorem eigenSectionRingAwayToSections_awayMap {e m : ℕ} {g x : eigenSectionRing hfix.comp_eq hT a}
-    (hg : g ∈ eigenSectionRingGrade hfix.comp_eq hT a e)
-    (hxm : x ∈ eigenSectionRingGrade hfix.comp_eq hT a m) (hx : x = f * g)
-    (hu : IsUnit (B.obj.map (hT.from U).op (eigenSectionRing.coeff d f)))
-    (hux : IsUnit (B.obj.map (hT.from U).op (eigenSectionRing.coeff m x)))
-    (z : Away (eigenSectionRingGrade hfix.comp_eq hT a) f) :
-    eigenSectionRingAwayToSections hfix hxm hux
-        (awayMap (eigenSectionRingGrade hfix.comp_eq hT a) hg hx z) =
-      eigenSectionRingAwayToSections hfix hf hu z := by
+theorem eigensectionRingAwayToSections_awayMap {e m : ℕ} {g x : eigensectionRing hfix.comp_eq hT a}
+    (hg : g ∈ eigensectionRingGrade hfix.comp_eq hT a e)
+    (hxm : x ∈ eigensectionRingGrade hfix.comp_eq hT a m) (hx : x = f * g)
+    (hu : IsUnit (B.obj.map (hT.from U).op (eigensectionRing.coeff d f)))
+    (hux : IsUnit (B.obj.map (hT.from U).op (eigensectionRing.coeff m x)))
+    (z : Away (eigensectionRingGrade hfix.comp_eq hT a) f) :
+    eigensectionRingAwayToSections hfix hxm hux
+        (awayMap (eigensectionRingGrade hfix.comp_eq hT a) hg hx z) =
+      eigensectionRingAwayToSections hfix hf hu z := by
   let := (SectionAlgebra.restrict ι hT (hT.from U).op).toRingHom.toAlgebra
   have : IsScalarTower (A.obj.obj (op T)) (SectionAlgebra ι hT (op T))
       (SectionAlgebra ι hT (op U)) := .of_algHom (SectionAlgebra.restrict ι hT (hT.from U).op)
@@ -450,18 +475,18 @@ end Chart
 over `U` and let `x ∈ B(T)^{φ = aᵏ}`. If `aⁿᵈ * b = aᵏ`, then there is exactly one section `s` over
 `U` of the eigensheaf for `b` with `s * fⁿ = x`. For a unit `a` one can take `b = aᵏ⁻ⁿᵈ`, where the
 exponent can be negative. -/
-theorem existsUnique_coe_mul_pow_eq [J.HasSheafCompose (forget₂ CommRingCat RingCat.{u})]
+theorem existsUnique_eigensheaf_coe_mul_pow_eq [J.HasSheafCompose (forget₂ CommRingCat RingCat.{u})]
     {hφ : ι ≫ φ = ι} {hT : IsTerminal T} {a b : A.obj.obj (op T)} {d n k : ℕ} {U : C}
-    (f x : eigenSectionRing hφ hT a)
-    (hu : IsUnit (B.obj.map (hT.from U).op (eigenSectionRing.coeff d f)))
+    (f x : eigensectionRing hφ hT a)
+    (hu : IsUnit (B.obj.map (hT.from U).op (eigensectionRing.coeff d f)))
     (hb : a ^ (n * d) * b = a ^ k) :
     ∃! s : (eigensheaf ι φ hφ hT b).val.obj (op U),
-      eigensheaf.coe s * B.obj.map (hT.from U).op (eigenSectionRing.coeff d f) ^ n =
-        B.obj.map (hT.from U).op (eigenSectionRing.coeff k x) := by
-  have hf := ((eigenSectionRing.isEigensection_coeff d f).map (hT.from U).op).pow n
+      eigensheaf.coe s * B.obj.map (hT.from U).op (eigensectionRing.coeff d f) ^ n =
+        B.obj.map (hT.from U).op (eigensectionRing.coeff k x) := by
+  have hf := ((eigensectionRing.isEigensection_coeff d f).map (hT.from U).op).pow n
   rw [← pow_mul, mul_comm d] at hf
   obtain ⟨r, hr, hrx⟩ := hf.exists_mul_eq (hu.pow n)
-    (hb ▸ (eigenSectionRing.isEigensection_coeff k x).map (hT.from U).op)
+    (hb ▸ (eigensectionRing.isEigensection_coeff k x).map (hT.from U).op)
   refine ⟨eigensheaf.mk r hr, ?_, fun s hs ↦ eigensheaf.ext ((hu.pow n).mul_left_inj.mp ?_)⟩
   · simpa only [eigensheaf.coe_mk, mul_comm r] using hrx
   · rw [eigensheaf.coe_mk, mul_comm r, hrx, hs]

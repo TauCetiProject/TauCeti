@@ -309,15 +309,14 @@ theorem ext_of_mem_grade {n : ℕ} {f g : coeffSubalgebra M} (hf : f ∈ grade M
   ext1
   rw [← mem_grade_iff_monomial_coeff.mp hf, h, mem_grade_iff_monomial_coeff.mp hg]
 
-/-- The coefficient of degree `m + n` of the product of elements of degrees `m` and `n` is the
-product of their coefficients. -/
-theorem coeff_mul_of_mem_grade {m n : ℕ} {f g : coeffSubalgebra M} (hf : f ∈ grade M m)
-    (hg : g ∈ grade M n) :
+/-- The coefficient of degree `m + n` of the product of an element `f` of degree `m` with `g` is the
+product of the coefficient of `f` of degree `m` and that of `g` of degree `n`. -/
+theorem coeff_mul_of_mem_grade {m : ℕ} {f : coeffSubalgebra M} (hf : f ∈ grade M m)
+    (g : coeffSubalgebra M) (n : ℕ) :
     ((f * g : coeffSubalgebra M) : B[X]).coeff (m + n) =
       (f : B[X]).coeff m * (g : B[X]).coeff n := by
-  rw [Subalgebra.coe_mul, ← mem_grade_iff_monomial_coeff.mp hf,
-    ← mem_grade_iff_monomial_coeff.mp hg, monomial_mul_monomial]
-  simp only [coeff_monomial_same]
+  rw [Subalgebra.coe_mul, ← mem_grade_iff_monomial_coeff.mp hf, add_comm m n, coeff_monomial_mul,
+    coeff_monomial_same]
 
 /-- The coefficient of degree `n d` of the `n`-th power of an element of degree `d` is the `n`-th
 power of its coefficient. -/

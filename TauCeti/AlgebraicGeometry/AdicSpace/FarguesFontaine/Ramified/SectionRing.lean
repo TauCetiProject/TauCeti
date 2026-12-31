@@ -59,7 +59,7 @@ without this hypothesis, is in
   locus where the function `f` is invertible.
 * `TauCeti.FarguesFontaine.ramifiedNonvanishingLocus_mul`,
   `TauCeti.FarguesFontaine.ramifiedNonvanishingLocus_pow`: `D(f g) = D(f) ∩ D(g)` and
-  `D(fⁿ) = D(f)`.
+  `D(fⁿ) = D(f)` for `n > 0`.
 * `TauCeti.FarguesFontaine.ramifiedSectionRingAwayToSections_mk_eq_iff`: the image of `b / fⁿ` is
   the function `b / fⁿ`.
 * `TauCeti.FarguesFontaine.ramifiedSectionRingAwayToSections_awayMap`,
@@ -106,32 +106,32 @@ variable {O : Type w} [CommRing O] [IsLocalRing O] [Finite (ResidueField O)] {π
 /-- **The homogeneous section ring of the Fargues–Fontaine curve** for ramified Witt vectors: the
 graded ring `⨁ₙ 𝒪_𝒴(𝒴)^{φ = πⁿ}`, realized as the polynomials `∑ bₙ Xⁿ` with `φ bₙ = πⁿ bₙ`. -/
 abbrev ramifiedSectionRing :=
-  eigenSectionRing (isFixedSubsheaf_ramifiedPushforwardFrobenius P hI hπ hR h).comp_eq
+  eigensectionRing (isFixedSubsheaf_ramifiedPushforwardFrobenius P hI hπ hR h).comp_eq
     isTerminalTop (ramifiedSpaXUniformizer P hI hπ hR h).val
 
 /-- The grading of the section ring: the degree `n` part is `𝒪_𝒴(𝒴)^{φ = πⁿ} Xⁿ`. -/
 abbrev ramifiedSectionRingGrade (n : ℕ) :
     Submodule ((ramifiedSpaXRingSheafedSpace P hI hπ hR h).sheaf.obj.obj (op ⊤))
       (ramifiedSectionRing P hI hπ hR h) :=
-  eigenSectionRingGrade (isFixedSubsheaf_ramifiedPushforwardFrobenius P hI hπ hR h).comp_eq
+  eigensectionRingGrade (isFixedSubsheaf_ramifiedPushforwardFrobenius P hI hπ hR h).comp_eq
     isTerminalTop (ramifiedSpaXUniformizer P hI hπ hR h).val n
 
 /-- **The degree `n` part of the section ring is `H⁰(X, 𝒪(n))`.** On functions on `𝒴` this is the
-identity, by `TauCeti.SheafOfModules.coeff_eigenSectionRingGradeEquiv`. The multiplication of the
-section ring is that of functions, by `TauCeti.SheafOfModules.coe_eigenSectionRingGradeEquiv_mulₗ`,
+identity, by `TauCeti.SheafOfModules.coeff_eigensectionRingGradeEquiv`. The multiplication of the
+section ring is that of functions, by `TauCeti.SheafOfModules.coe_eigensectionRingGradeEquiv_mulₗ`,
 as for the isomorphisms `TauCeti.FarguesFontaine.ramifiedTwistTensorIso`. -/
 abbrev ramifiedSectionRingGradeEquiv (n : ℕ) :
     (ramifiedTwist P hI hπ hR h n).val.obj (op ⊤)
       ≃ₗ[(ramifiedSpaXRingSheafedSpace P hI hπ hR h).sheaf.obj.obj (op ⊤)]
         ramifiedSectionRingGrade P hI hπ hR h n :=
-  eigenSectionRingGradeEquiv.{v} _ _ (by rw [zpow_natCast, Units.val_pow_eq_pow_val])
+  eigensectionRingGradeEquiv.{v} _ _ (by rw [zpow_natCast, Units.val_pow_eq_pow_val])
 
 /-- **The degree-zero part of the section ring is `𝒪_X(X)`**, the ring of Frobenius-invariant
 functions on `𝒴`. -/
 abbrev ramifiedSectionRingGradeZeroEquiv :
     (ramifiedSpaXRingSheafedSpace P hI hπ hR h).sheaf.obj.obj (op ⊤) ≃+*
       ramifiedSectionRingGrade P hI hπ hR h 0 :=
-  eigenSectionRingGradeZeroEquiv (isFixedSubsheaf_ramifiedPushforwardFrobenius P hI hπ hR h) _ _
+  eigensectionRingGradeZeroEquiv (isFixedSubsheaf_ramifiedPushforwardFrobenius P hI hπ hR h) _ _
 
 /-- **The schematic Fargues–Fontaine curve** for ramified Witt vectors: `Proj` of the homogeneous
 section ring. -/
@@ -142,12 +142,12 @@ variable {P hI hπ hR h}
 
 /-- The `n`-th coefficient `bₙ` of an element of the section ring satisfies `φ bₙ = πⁿ bₙ`. -/
 theorem ramifiedPushforwardFrobenius_hom_app_coeff (n : ℕ) (f : ramifiedSectionRing P hI hπ hR h) :
-    (ramifiedPushforwardFrobenius P hI hπ hR h).hom.app (op ⊤) (eigenSectionRing.coeff n f) =
+    (ramifiedPushforwardFrobenius P hI hπ hR h).hom.app (op ⊤) (eigensectionRing.coeff n f) =
       ramifiedPushforwardStructureHom P hI hπ hR h (op ⊤)
-        (algebraMap O (RamifiedWittVector π R) π) ^ n * eigenSectionRing.coeff n f :=
+        (algebraMap O (RamifiedWittVector π R) π) ^ n * eigensectionRing.coeff n f :=
   isEigensection_ramifiedSpaXUniformizer_zpow_natCast_iff.mp <| by
     rw [zpow_natCast, Units.val_pow_eq_pow_val]
-    exact eigenSectionRing.isEigensection_coeff n f
+    exact eigensectionRing.isEigensection_coeff n f
 
 /-! ### Nonvanishing loci -/
 
@@ -157,7 +157,7 @@ on its preimage in `𝒴`. -/
 def ramifiedNonvanishingLocus (d : ℕ) (f : ramifiedSectionRing P hI hπ hR h) :
     Opens (ramifiedSpaXRingSheafedSpace P hI hπ hR h) :=
   (pushforwardRingedSpace (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h)).basicOpen
-    (eigenSectionRing.coeff d f)
+    (eigensectionRing.coeff d f)
 
 /-- An open `U` lies in `D(f)` exactly when the function `f` is invertible on the preimage of `U`
 in `𝒴`. -/
@@ -165,9 +165,9 @@ theorem le_ramifiedNonvanishingLocus_iff {d : ℕ} {f : ramifiedSectionRing P hI
     {U : Opens (ramifiedSpaXRingSheafedSpace P hI hπ hR h)} :
     U ≤ ramifiedNonvanishingLocus d f ↔
       IsUnit ((pushforwardSheaf (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h)).obj.map
-        (isTerminalTop.from U).op (eigenSectionRing.coeff d f)) :=
+        (isTerminalTop.from U).op (eigensectionRing.coeff d f)) :=
   (pushforwardRingedSpace (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h)).le_basicOpen_iff
-    le_top (eigenSectionRing.coeff d f)
+    le_top (eigensectionRing.coeff d f)
 
 /-- **The preimage of `D(f)` in `𝒴`** is the locus where the function `f` is invertible. -/
 theorem map_ramifiedNonvanishingLocus (d : ℕ) (f : ramifiedSectionRing P hI hπ hR h) :
@@ -175,27 +175,28 @@ theorem map_ramifiedNonvanishingLocus (d : ℕ) (f : ramifiedSectionRing P hI h�
         (ramifiedNonvanishingLocus d f) =
       RingedSpace.basicOpen (ramifiedSpaYRingSheafedSpace P hI h)
         (pushforwardSheafRestrict (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h) le_rfl
-          (eigenSectionRing.coeff d f)) :=
+          (eigensectionRing.coeff d f)) :=
   map_basicOpen_pushforwardRingedSpace_eq
     (φ := (ramifiedSpaYFrobeniusRingSheafedSpaceIso P hI hπ hR h).hom)
     (isColimitCoforkMapOfIsColimit (PresheafedSpace.forget _) _
       (isColimitRamifiedQuotientRingSheafedSpaceCofork P hI hπ hR h))
-    (eigenSectionRing.isEigensection_coeff d f)
+    (eigensectionRing.isEigensection_coeff d f)
 
-/-- The nonvanishing locus of a product is the intersection of the nonvanishing loci. -/
-theorem ramifiedNonvanishingLocus_mul {d e : ℕ} {f g : ramifiedSectionRing P hI hπ hR h}
-    (hf : f ∈ ramifiedSectionRingGrade P hI hπ hR h d)
-    (hg : g ∈ ramifiedSectionRingGrade P hI hπ hR h e) :
+/-- The nonvanishing locus of a product is the intersection of the nonvanishing loci. Only the first
+factor has to be homogeneous. -/
+theorem ramifiedNonvanishingLocus_mul {d : ℕ} {f : ramifiedSectionRing P hI hπ hR h}
+    (hf : f ∈ ramifiedSectionRingGrade P hI hπ hR h d) (g : ramifiedSectionRing P hI hπ hR h)
+    (e : ℕ) :
     ramifiedNonvanishingLocus (d + e) (f * g) =
       ramifiedNonvanishingLocus d f ⊓ ramifiedNonvanishingLocus e g := by
-  rw [ramifiedNonvanishingLocus, eigenSectionRing.coeff_mul_of_mem hf hg]
+  rw [ramifiedNonvanishingLocus, eigensectionRing.coeff_mul_of_mem hf g e]
   exact RingedSpace.basicOpen_mul _ _ _
 
 /-- A section and its positive powers have the same nonvanishing locus. -/
 theorem ramifiedNonvanishingLocus_pow {d : ℕ} {f : ramifiedSectionRing P hI hπ hR h}
     (hf : f ∈ ramifiedSectionRingGrade P hI hπ hR h d) {n : ℕ} (hn : 0 < n) :
     ramifiedNonvanishingLocus (n • d) (f ^ n) = ramifiedNonvanishingLocus d f := by
-  rw [ramifiedNonvanishingLocus, eigenSectionRing.coeff_pow_of_mem hf]
+  rw [ramifiedNonvanishingLocus, eigensectionRing.coeff_pow_of_mem hf]
   exact RingedSpace.basicOpen_pow _ _ _ hn
 
 /-! ### The charts -/
@@ -214,7 +215,7 @@ locus of `f` in `Proj P` need not be affine. -/
 def ramifiedSectionRingAwayToSections (hU : U ≤ ramifiedNonvanishingLocus d f) :
     Away (ramifiedSectionRingGrade P hI hπ hR h) f →+*
       (ramifiedSpaXRingSheafedSpace P hI hπ hR h).sheaf.obj.obj (op U) :=
-  eigenSectionRingAwayToSections (isFixedSubsheaf_ramifiedPushforwardFrobenius P hI hπ hR h) hf
+  eigensectionRingAwayToSections (isFixedSubsheaf_ramifiedPushforwardFrobenius P hI hπ hR h) hf
     (le_ramifiedNonvanishingLocus_iff.mp hU)
 
 /-- The image of the fraction `b / fⁿ` is the only function `r` on `U` with `r * fⁿ = b` on the
@@ -226,15 +227,28 @@ theorem ramifiedSectionRingAwayToSections_mk_eq_iff (hU : U ≤ ramifiedNonvanis
     ramifiedSectionRingAwayToSections hf hU (Away.mk _ hf n x hx) = r ↔
       (sheafMap (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h)).hom.app (op U) r *
           (pushforwardSheaf (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h)).obj.map
-            (isTerminalTop.from U).op (eigenSectionRing.coeff d f) ^ n =
+            (isTerminalTop.from U).op (eigensectionRing.coeff d f) ^ n =
         (pushforwardSheaf (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h)).obj.map
-          (isTerminalTop.from U).op (eigenSectionRing.coeff (n • d) x) :=
-  eigenSectionRingAwayToSections_mk_eq_iff _ hf _ hx
+          (isTerminalTop.from U).op (eigensectionRing.coeff (n • d) x) :=
+  eigensectionRingAwayToSections_mk_eq_iff _ hf _ hx
+
+/-- The image of the fraction `b / fⁿ`, multiplied by `fⁿ`, is `b`. -/
+@[simp]
+theorem sheafMap_hom_app_ramifiedSectionRingAwayToSections_mk_mul_pow
+    (hU : U ≤ ramifiedNonvanishingLocus d f) {n : ℕ} {x : ramifiedSectionRing P hI hπ hR h}
+    (hx : x ∈ ramifiedSectionRingGrade P hI hπ hR h (n • d)) :
+    (sheafMap (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h)).hom.app (op U)
+          (ramifiedSectionRingAwayToSections hf hU (Away.mk _ hf n x hx)) *
+        (pushforwardSheaf (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h)).obj.map
+          (isTerminalTop.from U).op (eigensectionRing.coeff d f) ^ n =
+      (pushforwardSheaf (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h)).obj.map
+        (isTerminalTop.from U).op (eigensectionRing.coeff (n • d) x) :=
+  (ramifiedSectionRingAwayToSections_mk_eq_iff hf hU hx).mp rfl
 
 /-- On the degree-zero part `𝒪_X(X)` of the section ring, the chart homomorphism is restriction of
 functions. -/
 @[simp]
-theorem ramifiedSectionRingAwayToSections_algebraMap_gradeZeroEquiv
+theorem ramifiedSectionRingAwayToSections_algebraMap_ramifiedSectionRingGradeZeroEquiv
     (hU : U ≤ ramifiedNonvanishingLocus d f)
     (r : (ramifiedSpaXRingSheafedSpace P hI hπ hR h).sheaf.obj.obj (op ⊤)) :
     ramifiedSectionRingAwayToSections hf hU
@@ -242,7 +256,7 @@ theorem ramifiedSectionRingAwayToSections_algebraMap_gradeZeroEquiv
           (Away (ramifiedSectionRingGrade P hI hπ hR h) f) : _ →+* _)
             (ramifiedSectionRingGradeZeroEquiv P hI hπ hR h r)) =
       (ramifiedSpaXRingSheafedSpace P hI hπ hR h).sheaf.obj.map (isTerminalTop.from U).op r :=
-  eigenSectionRingAwayToSections_algebraMap_gradeZeroEquiv _ hf _ r
+  eigensectionRingAwayToSections_algebraMap_eigensectionRingGradeZeroEquiv _ hf _ r
 
 /-- The chart homomorphisms are compatible with restriction in `U`. -/
 theorem map_ramifiedSectionRingAwayToSections (i : V ⟶ U) (hU : U ≤ ramifiedNonvanishingLocus d f)
@@ -250,7 +264,7 @@ theorem map_ramifiedSectionRingAwayToSections (i : V ⟶ U) (hU : U ≤ ramified
     (ramifiedSpaXRingSheafedSpace P hI hπ hR h).sheaf.obj.map i.op
         (ramifiedSectionRingAwayToSections hf hU z) =
       ramifiedSectionRingAwayToSections hf (i.le.trans hU) z :=
-  map_eigenSectionRingAwayToSections _ hf i _ _ z
+  map_eigensectionRingAwayToSections _ hf i _ _ z
 
 /-- **Overlaps.** On an open `U ⊆ D(f g)` the chart homomorphisms for `f` and `f g` are compatible
 with the overlap map `P_(f) → P_(f g)`. -/
@@ -261,8 +275,8 @@ theorem ramifiedSectionRingAwayToSections_awayMap {e : ℕ} {g : ramifiedSection
     ramifiedSectionRingAwayToSections (SetLike.mul_mem_graded hf hg) hU
         (awayMap (ramifiedSectionRingGrade P hI hπ hR h) hg rfl z) =
       ramifiedSectionRingAwayToSections hf
-        (hU.trans ((ramifiedNonvanishingLocus_mul hf hg).le.trans inf_le_left)) z :=
-  eigenSectionRingAwayToSections_awayMap _ hf hg _ rfl _ _ z
+        (hU.trans ((ramifiedNonvanishingLocus_mul hf g e).le.trans inf_le_left)) z :=
+  eigensectionRingAwayToSections_awayMap _ hf hg _ rfl _ _ z
 
 /-- **Powers.** The chart homomorphisms for `f` and `fᵃ⁺¹`, which have the same nonvanishing locus,
 agree under the map `P_(f) → P_(fᵃ⁺¹)`, an isomorphism by
@@ -274,7 +288,7 @@ theorem ramifiedSectionRingAwayToSections_awayMap_pow (hU : U ≤ ramifiedNonvan
         (awayMap (ramifiedSectionRingGrade P hI hπ hR h) (SetLike.pow_mem_graded a hf)
           (pow_succ' f a) z) =
       ramifiedSectionRingAwayToSections hf hU z :=
-  eigenSectionRingAwayToSections_awayMap _ hf (SetLike.pow_mem_graded a hf) _ (pow_succ' f a) _ _ z
+  eigensectionRingAwayToSections_awayMap _ hf (SetLike.pow_mem_graded a hf) _ (pow_succ' f a) _ _ z
 
 /-- **Fractions of degree `m` are sections of `𝒪(m)`.** Let `f` be a section of `𝒪(d)`, let `x` be a
 section of `𝒪(k)`, and let `m = k - n d`, which can be negative. Over an open `U ⊆ D(f)` there is
@@ -284,10 +298,10 @@ theorem existsUnique_ramifiedTwist_coe_mul_pow_eq (f x : ramifiedSectionRing P h
     ∃! s : (ramifiedTwist P hI hπ hR h m).val.obj (op U),
       eigensheaf.coe.{v} s *
           (pushforwardSheaf (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h)).obj.map
-            (isTerminalTop.from U).op (eigenSectionRing.coeff d f) ^ n =
+            (isTerminalTop.from U).op (eigensectionRing.coeff d f) ^ n =
         (pushforwardSheaf (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h)).obj.map
-          (isTerminalTop.from U).op (eigenSectionRing.coeff k x) :=
-  existsUnique_coe_mul_pow_eq.{v} f x (le_ramifiedNonvanishingLocus_iff.mp hU) <| by
+          (isTerminalTop.from U).op (eigensectionRing.coeff k x) :=
+  existsUnique_eigensheaf_coe_mul_pow_eq.{v} f x (le_ramifiedNonvanishingLocus_iff.mp hU) <| by
     rw [← Units.val_pow_eq_pow_val, ← Units.val_pow_eq_pow_val, ← Units.val_mul, ← zpow_natCast,
       ← zpow_natCast, ← zpow_add, ← hm, Nat.cast_mul]
 

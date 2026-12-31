@@ -9,9 +9,8 @@ public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Eigen.Basic
 public import TauCeti.Geometry.RingedSpace.PresheafedSpace.CyclicQuotient
 public import TauCeti.Geometry.RingedSpace.SheafedSpace.Pushforward
 
-import Mathlib.GroupTheory.Perm.Basic
+import Mathlib.CategoryTheory.Limits.Types.Coequalizers
 import TauCeti.Topology.Category.TopCat.CyclicQuotient
-import TauCeti.Topology.Homeomorph.Semiconj
 
 /-!
 # Eigensheaves on the quotient of a ringed space by an automorphism
@@ -58,8 +57,8 @@ a hypothesis, so the results apply to every construction of the quotient.
   to a wandering open `V` is bijective on the eigensections over an open whose preimage is the union
   of the translates of `V`.
 * `TauCeti.SheafOfModules.map_basicOpen_pushforwardRingedSpace_eq`: if `φ` is an automorphism and
-  `q` is the quotient on points, then the locus in `X` where a global eigensection is invertible is
-  the preimage of an open of `Z`.
+  `q` is the quotient on points, then the locus in `X` where an eigensection is invertible is the
+  preimage of an open of `Z`.
 
 ## References
 
@@ -248,75 +247,63 @@ theorem bijective_eigensheafRestrict [IsIso φ] {e : X ≃ₜ X} (he : ⇑φ.hom
 
 /-! ### The nonvanishing locus of an eigensection -/
 
-/-- If `φ` is local on stalks, the preimage under `φ` of the locus where a function is invertible is
-the locus where its image under `φ` is invertible. -/
-private theorem map_basicOpen_eq_basicOpen_pushforwardSheafEnd
-    [∀ x, IsLocalHom (φ.hom.stalkMap x).hom] (s : (pushforwardSheaf q).obj.obj (op ⊤)) :
-    (Opens.map φ.hom.base).obj
-        (RingedSpace.basicOpen X (pushforwardSheafRestrict q le_rfl s)) =
-      RingedSpace.basicOpen X
-        (pushforwardSheafRestrict q le_rfl ((pushforwardSheafEnd w).hom.app (op ⊤) s)) := by
-  -- the open `q⁻¹ ⊤` is `⊤` by definition
-  refine (top_inf_eq _).symm.trans <| (RingedSpace.inf_map_basicOpen_eq_basicOpen_appLE φ
-    (PresheafedSpace.map_base_obj_le_of_comp_eq w ⊤) (pushforwardSheafRestrict q le_rfl s)).trans ?_
-  rw [pushforwardSheafRestrict_le_rfl, pushforwardSheafRestrict_le_rfl,
-    pushforwardSheafEnd_hom_app]
-  -- the two sides differ by writing `⊤` as `unop (op ⊤)`
-  rfl
-
-/-- The locus where a global eigensection is invertible is stable under `φ`. -/
+/-- The locus where an eigensection is invertible is stable under `φ`. -/
 private theorem map_basicOpen_eq_of_isEigensection [IsIso φ.hom.base]
-    [∀ x, IsLocalHom (φ.hom.stalkMap x).hom] {s : (pushforwardSheaf q).obj.obj (op ⊤)}
+    [∀ x, IsLocalHom (φ.hom.stalkMap x).hom] {U : Opens Z}
+    {s : (pushforwardSheaf q).obj.obj (op U)}
     (hs : IsEigensection (sheafMap q) (pushforwardSheafEnd w) isTerminalTop c s) :
     (Opens.map φ.hom.base).obj
         (RingedSpace.basicOpen X (pushforwardSheafRestrict q le_rfl s)) =
       RingedSpace.basicOpen X (pushforwardSheafRestrict q le_rfl s) := by
-  rw [isEigensection_iff, show (isTerminalTop.from (unop (op (⊤ : Opens Z)))).op = 𝟙 _ from rfl,
-    Z.sheaf.obj.map_id, CommRingCat.id_apply] at hs
-  -- the locus `D` where the eigenvalue is invertible is stable under `φ`, and `φ⁻¹ W = D ∩ W`
-  have hc := map_basicOpen_eq_basicOpen_pushforwardSheafEnd (w := w) ((sheafMap q).hom.app (op ⊤) c)
-  have h := map_basicOpen_eq_basicOpen_pushforwardSheafEnd (w := w) s
+  rw [isEigensection_iff] at hs
+  -- the locus `D` where the eigenvalue is invertible satisfies `q⁻¹ U ⊓ φ⁻¹ D = D`, and the locus
+  -- `W` where `s` is invertible satisfies `q⁻¹ U ⊓ φ⁻¹ W = D ⊓ W`
+  have hc := inf_map_basicOpen_eq_basicOpen_pushforwardSheafEnd w
+    ((sheafMap q).hom.app (op U) (Z.sheaf.obj.map (isTerminalTop.from U).op c))
+  have h := inf_map_basicOpen_eq_basicOpen_pushforwardSheafEnd w s
   rw [pushforwardSheafEnd_hom_app_sheafMap] at hc
   rw [hs, map_mul, RingedSpace.basicOpen_mul] at h
+  -- `φ⁻¹ W ⊆ q⁻¹ U`, as `W ⊆ q⁻¹ U` and `φ` is a map over `Z`
+  have hWU := ((Opens.map φ.hom.base).map (homOfLE (RingedSpace.basicOpen_le X
+    (pushforwardSheafRestrict q le_rfl s)))).le.trans
+      (PresheafedSpace.map_base_obj_le_map_base_obj_of_comp_eq w.symm U)
+  replace h := (inf_eq_right.mpr hWU).symm.trans h
   refine h.trans (inf_eq_right.mpr fun x hx ↦ ?_)
   -- so `W ⊆ D`, as `φ` is surjective
   obtain ⟨y, rfl⟩ := (TopCat.homeoOfIso (asIso φ.hom.base)).surjective x
-  exact hc.ge (h.le hx).1
+  exact (hc.ge (h.le hx).1).2
 
 /-- **The nonvanishing locus of an eigensection.** Let `φ` be a homeomorphism on points that is
 local on stalks, for instance an automorphism, let `q` be the quotient by `φ` on points, and let `s`
-be a global function on `X` with `φ s = c * s`. Then the locus in `X` where `s` is invertible is the
-preimage of an open of `Z`, the basic open of `s` as a section of `q_* 𝒪_X`. -/
+be a function on `q⁻¹ U` with `φ s = c * s`. Then the locus in `q⁻¹ U` where `s` is invertible is
+the preimage of an open of `Z`, the basic open of `s` as a section of `q_* 𝒪_X`. -/
 theorem map_basicOpen_pushforwardRingedSpace_eq [IsIso φ.hom.base]
     [∀ x, IsLocalHom (φ.hom.stalkMap x).hom]
     (hq : IsColimit (Cofork.ofπ (f := 𝟙 _) (g := φ.hom.base) q.hom.base
       (congrArg PresheafedSpace.Hom.base w)))
-    {s : (pushforwardSheaf q).obj.obj (op ⊤)}
+    {U : Opens Z} {s : (pushforwardSheaf q).obj.obj (op U)}
     (hs : IsEigensection (sheafMap q) (pushforwardSheafEnd w) isTerminalTop c s) :
     (Opens.map q.hom.base).obj ((pushforwardRingedSpace q).basicOpen s) =
       RingedSpace.basicOpen X (pushforwardSheafRestrict q le_rfl s) := by
-  -- the homeomorphism underlying `φ`, whose underlying function is `φ.hom.base` by definition
-  let e : X ≃ₜ X := TopCat.homeoOfIso (asIso φ.hom.base)
-  have he : ⇑φ.hom.base = e := rfl
   refine le_antisymm (map_basicOpen_pushforwardRingedSpace_le q s) ?_
   set W := RingedSpace.basicOpen X (pushforwardSheafRestrict q le_rfl s)
-  have hW : ⇑e ⁻¹' W = W :=
+  have hW : φ.hom.base ⁻¹' W = W :=
     congrArg (fun V : Opens X ↦ (V : Set X)) (map_basicOpen_eq_of_isEigensection hs)
   -- the open set `W` is stable under `φ`, so it is the preimage of its image `V`, which is open
   have hopen : IsOpenQuotientMap q.hom.base :=
-    TopCat.isOpenQuotientMap_of_isColimit_cyclicQuotient hq he
+    -- the function underlying the homeomorphism given by `φ` is `φ.hom.base` by definition
+    TopCat.isOpenQuotientMap_of_isColimit_cyclicQuotient hq
+      (e := TopCat.homeoOfIso (asIso φ.hom.base)) rfl
   let V : Opens Z := ⟨q.hom.base '' W, hopen.isOpenMap _ W.isOpen⟩
-  have hV : (Opens.map q.hom.base).obj V = W := by
-    refine Opens.ext ((e.preimage_eq_iUnion_preimage_zpow
-      (fun _ _ ↦ TopCat.apply_eq_apply_iff_of_isColimit_cyclicQuotient hq he)
-      (Set.subset_preimage_image _ _) subset_rfl).trans (Set.iUnion_eq_const fun k ↦ ?_))
-    have hb : Set.BijOn e.toEquiv W W :=
-      e.toEquiv.image_eq_iff_bijOn.mp ((e.toEquiv.eq_preimage_iff_image_eq _ _).mp hW.symm)
-    rw [Homeomorph.coe_zpow]
-    exact (((e.toEquiv ^ k).eq_preimage_iff_image_eq _ _).mpr
-      ((e.toEquiv ^ k).image_eq_iff_bijOn.mpr (hb.perm_zpow k))).symm
-  have hVs := (le_basicOpen_pushforwardRingedSpace_iff q (le_top : V ≤ ⊤) s).mpr hV.le
-  exact hV.ge.trans ((Opens.map q.hom.base).map (homOfLE hVs)).le
+  have hV : (Opens.map q.hom.base).obj V = W :=
+    -- the forgetful functor to types sends a continuous map to its underlying function
+    Opens.ext (Types.coequalizer_preimage_image_eq_of_preimage_eq _ _ _ _
+      (isColimitCoforkMapOfIsColimit (CategoryTheory.forget TopCat) _ hq) W hW.symm)
+  have hVU : V ≤ U := by
+    rintro _ ⟨x, hx, rfl⟩
+    exact RingedSpace.basicOpen_le X _ hx
+  exact hV.ge.trans ((Opens.map q.hom.base).map (homOfLE
+    ((le_basicOpen_pushforwardRingedSpace_iff q hVU s).mpr hV.le))).le
 
 end SheafOfModules
 
