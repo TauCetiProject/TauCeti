@@ -55,15 +55,21 @@ theorem Submonoid.dense_span_of_separatesPoints (S : Submonoid C(X, 𝕜))
       (x := f))).mpr fun ⟨K, ε⟩ ⟨hK, hε⟩ ↦ ?_
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK
   let r := (⟨Subtype.val, continuous_subtypeVal⟩ : C(K, X)).compStarAlgHom' 𝕜 𝕜
+  have hr (u : C(X, 𝕜)) (x : K) : r u x = u x := rfl
+  have hlin : ⇑r.toLinearMap = ⇑r := rfl
   have hd := (S.map r).dense_span_of_separatesPoints_of_compactSpace (by
     rintro _ ⟨u, hu, rfl⟩
     exact ⟨star u, hstar u hu, map_star r u⟩) (by
     intro x y hne
     obtain ⟨u, hu, h⟩ := hsep x y (Subtype.coe_ne_coe.mpr hne)
-    exact ⟨r u, ⟨u, hu, rfl⟩, h⟩)
+    exact ⟨r u, ⟨u, hu, rfl⟩, by simpa only [hr] using h⟩)
   obtain ⟨v, hv, hvf⟩ := Metric.mem_closure_iff.mp (hd (r f)) ε hε
   have hm : v ∈ (span 𝕜 (S : Set C(X, 𝕜))).map r.toLinearMap := by
-    rw [Submodule.map_span]
+    rw [Submonoid.coe_map] at hv
+    rw [Submodule.map_span, hlin]
     exact hv
   obtain ⟨u, hu, rfl⟩ := hm
-  exact ⟨u, hu, fun x hx ↦ (dist_apply_le_dist (⟨x, hx⟩ : K)).trans_lt hvf⟩
+  rw [hlin] at hvf
+  refine ⟨u, hu, fun x hx ↦ ?_⟩
+  change dist (f x) (u x) < ε
+  simpa only [hr] using (dist_apply_le_dist (⟨x, hx⟩ : K)).trans_lt hvf

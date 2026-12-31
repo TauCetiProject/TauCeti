@@ -69,7 +69,9 @@ variable [T35Space X] [T35Space Y]
 theorem denseRange_continuousMapTensorHom : DenseRange (continuousMapTensorHom 𝕜 X Y) := by
   rw [coe_continuousMapTensorHom]
   have hd := (ContinuousMap.dense_span_mul_comp_iff (𝕜 := 𝕜)
-    (ContinuousMap.fst : C(X × Y, X)) ContinuousMap.snd).2 (fun _ _ h ↦ h)
+    (ContinuousMap.fst : C(X × Y, X)) ContinuousMap.snd).2 fun _ _ h ↦ by
+      simpa only [ContinuousMap.prod_eval, ContinuousMap.fst_apply, ContinuousMap.snd_apply,
+        Prod.mk.eta] using h
   apply hd.mono
   rw [← LinearMap.coe_range, SetLike.coe_subset_coe, Submodule.span_le]
   rintro _ ⟨f, g, rfl⟩
