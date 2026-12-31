@@ -133,8 +133,7 @@ theorem isMonicOfDegree_doubleTwistPhi_two_mul_add_one [Nontrivial R] (i : ℕ) 
   rw [doubleTwistPhi_two_mul_add_one]
   rcases i with _ | i
   · simp
-  · refine (⟨Chebyshev.natDegree_S_natCast R _, Chebyshev.monic_S_natCast R _⟩ :
-      (Chebyshev.S R ((i + 1 : ℕ) : ℤ)).IsMonicOfDegree (i + 1)).sub ?_
+  · refine (Chebyshev.isMonicOfDegree_S_natCast R (i + 1)).sub ?_
     rw [show ((i + 1 : ℕ) : ℤ) - 1 = (i : ℤ) by push_cast; ring, Chebyshev.natDegree_S_natCast]
     exact Nat.lt_succ_self i
 
@@ -142,7 +141,7 @@ theorem isMonicOfDegree_doubleTwistPhi_two_mul_add_one [Nontrivial R] (i : ℕ) 
 theorem isMonicOfDegree_doubleTwistPhi_two_mul_add_two [Nontrivial R] (i : ℕ) :
     (doubleTwistPhi R (2 * i + 2)).IsMonicOfDegree i := by
   rw [show (2 * i + 2 : ℤ) = 2 * (i + 1) by ring, doubleTwistPhi_two_mul, add_sub_cancel_right]
-  exact ⟨Chebyshev.natDegree_S_natCast R i, Chebyshev.monic_S_natCast R i⟩
+  exact Chebyshev.isMonicOfDegree_S_natCast R i
 
 /-- The polynomials `Φ_k` commute with base change: evaluating `Φ_k` over `R` at an element `x` of
 an `R`-algebra `S` gives the value at `x` of `Φ_k` over `S`. -/

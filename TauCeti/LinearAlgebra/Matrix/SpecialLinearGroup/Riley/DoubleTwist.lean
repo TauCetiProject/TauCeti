@@ -11,9 +11,9 @@ public import TauCeti.GroupTheory.SpecificGroups.DoubleTwist
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.DoubleTwist
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Riley.Basic
 import TauCeti.Algebra.Polynomial.Comp.NegX
-import TauCeti.Algebra.Polynomial.Degree.IsMonicOfDegree
 import TauCeti.GroupTheory.PresentedGroup
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Riley.NormalForm
+import TauCeti.RingTheory.Polynomial.Chebyshev.Basis
 
 /-!
 # Riley's polynomial of the double twist knots
@@ -60,9 +60,10 @@ value of `l` it is a nonconstant polynomial in `u` whose leading coefficient is 
 ## Implementation notes
 
 The degree is computed in the variable `-u`, in which everything is monic: for `k > 0`, `z_k` is
-monic of degree `k` and `q_k` monic of degree `k - 1`, so the three-term recursion in `n`
-(`Polynomial.isMonicOfDegree_add_one_of_eq_mul_sub`) shows that Riley's polynomial is monic of
-degree `(p - 1) / 2`. The case `k < 0` reduces to `k > 0`, because `J(-k, -2n)` and `J(k, 2n)` have
+monic of degree `k` and `q_k` monic of degree `k - 1`, so `S_j(z_k)` is monic of degree `j k`
+(`Polynomial.Chebyshev.isMonicOfDegree_S_natCast`), and the closed form
+`S_{n - 1}(z_k) q_k - S_{n - 2}(z_k)` shows that Riley's polynomial is monic of degree
+`(p - 1) / 2`. The case `k < 0` reduces to `k > 0`, because `J(-k, -2n)` and `J(k, 2n)` have
 the same Riley polynomial.
 
 ## References
@@ -169,14 +170,13 @@ theorem doubleTwistRileyScalar_zero : doubleTwistRileyScalar 0 = 1 := by
 /-- Riley's polynomial of `J(0, 2n)`, an unknot, is `1`. -/
 @[simp]
 theorem doubleTwistRileyPolynomial_zero_left (n : ℤ) : doubleTwistRileyPolynomial 0 n = 1 := by
-  rw [doubleTwistRileyPolynomial_def, doubleTwistRileyTrace_zero, doubleTwistRileyScalar_zero,
-    mul_one, ← map_ofNat (algebraMap ℤ (MvPolynomial (Fin 2) ℤ)) 2,
-    aeval_algebraMap_apply_eq_algebraMap_eval, aeval_algebraMap_apply_eq_algebraMap_eval,
-    Chebyshev.S_eval_two, Chebyshev.S_eval_two, ← map_sub, Int.cast_id, Int.cast_id,
-    show n - 1 + 1 - (n - 2 + 1) = 1 by ring,
-    map_one]
+  rw [doubleTwistRileyPolynomial_def, doubleTwistRileyTrace_zero, doubleTwistRileyScalar_zero]
+  simp only [Chebyshev.aeval_S, Chebyshev.S_eval_two]
+  push_cast
+  ring
 
 /-- `z_{-k} = z_k`: the word `w_{-k}` is `w_k` with `a` and `b` exchanged. -/
+@[simp]
 theorem doubleTwistRileyTrace_neg (k : ℤ) :
     doubleTwistRileyTrace (-k) = doubleTwistRileyTrace k := by
   rw [doubleTwistRileyTrace_def, doubleTwistRileyTrace_def, neg_neg,
@@ -201,6 +201,7 @@ theorem doubleTwistRileyScalar_add_doubleTwistRileyScalar_neg (k : ℤ) :
     ring
 
 /-- Riley's polynomial of `J(-k, -2n)`, the mirror image of `J(k, 2n)`, is that of `J(k, 2n)`. -/
+@[simp]
 theorem doubleTwistRileyPolynomial_neg_neg (k n : ℤ) :
     doubleTwistRileyPolynomial (-k) (-n) = doubleTwistRileyPolynomial k n := by
   have h := congrArg (aeval (doubleTwistRileyTrace k)) (Chebyshev.S_eq ℤ n)
@@ -212,7 +213,7 @@ theorem doubleTwistRileyPolynomial_neg_neg (k n : ℤ) :
 
 section
 
-variable {A : Type*} [CommRing A] (x : Fin 2 → A)
+variable {A : Type*} [CommRing A] [Algebra ℤ A] (x : Fin 2 → A)
 
 /-- The value of `z_k` at `u = x 0` and `y = x 1` in a commutative ring. -/
 theorem aeval_doubleTwistRileyTrace (k : ℤ) :
@@ -366,7 +367,7 @@ private theorem aeval_X_doubleTwistRileyTrace (y : R) (k : ℤ) :
       2 - (doubleTwistPhi R (-k)).comp (X + C 2) *
         ((doubleTwistPhi R (k + 1)).comp (X + C 2) - (doubleTwistPhi R (k - 1)).comp (X + C 2)) *
           (X + C (2 - y)) := by
-  refine (aeval_doubleTwistRileyTrace _ k).trans ?_
+  rw [aeval_doubleTwistRileyTrace]
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one, eval_doubleTwistPhi_two_add_X, map_sub,
     map_ofNat]
   ring
@@ -376,21 +377,10 @@ private theorem aeval_X_doubleTwistRileyScalar (y : R) (k : ℤ) :
     MvPolynomial.aeval (![X, C y] : Fin 2 → R[X]) (doubleTwistRileyScalar k) =
       1 + (doubleTwistPhi R (-k)).comp (X + C 2) * (doubleTwistPhi R (k - 1)).comp (X + C 2) *
         (X + C (2 - y)) := by
-  refine (aeval_doubleTwistRileyScalar _ k).trans ?_
+  rw [aeval_doubleTwistRileyScalar]
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one, eval_doubleTwistPhi_two_add_X, map_sub,
     map_ofNat]
   ring
-
-/-- The recursion in `n` for Riley's polynomial, in the variable `-u`. -/
-private theorem aeval_X_doubleTwistRileyPolynomial_add_one_comp_neg_X (y : R) (k n : ℤ) :
-    (MvPolynomial.aeval (![X, C y] : Fin 2 → R[X]) (doubleTwistRileyPolynomial k (n + 1))).comp
-        (-X) =
-      (MvPolynomial.aeval (![X, C y] : Fin 2 → R[X]) (doubleTwistRileyTrace k)).comp (-X) *
-          (MvPolynomial.aeval (![X, C y] : Fin 2 → R[X]) (doubleTwistRileyPolynomial k n)).comp
-            (-X) -
-        (MvPolynomial.aeval (![X, C y] : Fin 2 → R[X]) (doubleTwistRileyPolynomial k (n - 1))).comp
-          (-X) := by
-  rw [doubleTwistRileyPolynomial_add_one, map_sub, map_mul, sub_comp, mul_comp]
 
 variable [Nontrivial R]
 
@@ -466,47 +456,48 @@ private theorem isMonicOfDegree_aeval_X_doubleTwistRileyScalar_comp_neg_X (y : R
     rw [show 2 * ((i : ℤ) + 1) + 1 - 1 = 2 * i + 2 by ring]
     convert h.add_left (p := (1 : R[X])) (by rw [natDegree_one]; omega) using 1
 
-/-- For `k > 0` and `n = j + 1 > 0`, Riley's polynomial of `J(k, 2n)` is monic of degree
-`k n - 1` in `-u`, by the recursion upwards from `F_0 = 1` and `F_1 = q_k`. -/
+/-- For `k > 0`, `S_j(z_k)` is monic of degree `j k` in `-u`. -/
+private theorem isMonicOfDegree_eval_S_aeval_X_doubleTwistRileyTrace_comp_neg_X (y : R) {k : ℕ}
+    (hk : 0 < k) (j : ℕ) : (((Chebyshev.S R[X] j).eval (MvPolynomial.aeval
+      (![X, C y] : Fin 2 → R[X]) (doubleTwistRileyTrace k))).comp (-X)).IsMonicOfDegree
+        (j * k) := by
+  rw [← Chebyshev.map_S C, eval_map, ← Polynomial.comp, comp_assoc]
+  exact (Chebyshev.isMonicOfDegree_S_natCast R j).comp hk.ne'
+    (isMonicOfDegree_aeval_X_doubleTwistRileyTrace_comp_neg_X y hk)
+
+/-- For `k > 0` and `n = j + 1 > 0`, Riley's polynomial `S_j(z_k) q_k - S_{j - 1}(z_k)` of
+`J(k, 2n)` is monic of degree `k n - 1` in `-u`. -/
 private theorem isMonicOfDegree_aeval_X_doubleTwistRileyPolynomial_natCast_add_one_comp_neg_X
     (y : R) {k : ℕ} (hk : 0 < k) (j : ℕ) : ((MvPolynomial.aeval (![X, C y] : Fin 2 → R[X])
       (doubleTwistRileyPolynomial k ((j + 1 : ℕ) : ℤ))).comp (-X)).IsMonicOfDegree
-        (k - 1 + j * k) :=
-  isMonicOfDegree_add_one_of_eq_mul_sub (p := fun j : ℕ ↦ (MvPolynomial.aeval
-      (![X, C y] : Fin 2 → R[X]) (doubleTwistRileyPolynomial k j)).comp (-X)) hk.ne'
-    (isMonicOfDegree_aeval_X_doubleTwistRileyTrace_comp_neg_X y hk)
-    (fun j ↦ by
-      have := aeval_X_doubleTwistRileyPolynomial_add_one_comp_neg_X y k (j + 1)
-      push_cast
-      rwa [add_sub_cancel_right, add_assoc, one_add_one_eq_two] at this)
-    (by simpa using isMonicOfDegree_aeval_X_doubleTwistRileyScalar_comp_neg_X y hk)
-    (by simp; omega) j
+        (k - 1 + j * k) := by
+  have hq := isMonicOfDegree_aeval_X_doubleTwistRileyScalar_comp_neg_X y hk
+  rw [aeval_doubleTwistRileyPolynomial, sub_comp, mul_comp]
+  rcases j with _ | j
+  · simpa using hq
+  rw [show (((j + 1 + 1 : ℕ) : ℤ) - 1) = ((j + 1 : ℕ) : ℤ) by push_cast; ring,
+    show (((j + 1 + 1 : ℕ) : ℤ) - 2) = (j : ℤ) by push_cast; ring, add_comm (k - 1)]
+  refine ((isMonicOfDegree_eval_S_aeval_X_doubleTwistRileyTrace_comp_neg_X y hk (j + 1)).mul
+    hq).sub ?_
+  rw [(isMonicOfDegree_eval_S_aeval_X_doubleTwistRileyTrace_comp_neg_X y hk j).natDegree_eq,
+    Nat.succ_mul]
+  omega
 
-/-- For `k > 0` and `n = -(j + 1) < 0`, Riley's polynomial of `J(k, 2n)` is monic of degree
-`-k n` in `-u`, by the recursion downwards from `F_0 = 1` and `F_{-1} = z_k - q_k`. -/
+/-- For `k > 0` and `n = -(j + 1) < 0`, Riley's polynomial `S_{j + 1}(z_k) - S_j(z_k) q_k` of
+`J(k, 2n)` is monic of degree `-k n` in `-u`. -/
 private theorem isMonicOfDegree_aeval_X_doubleTwistRileyPolynomial_neg_natCast_add_one_comp_neg_X
     (y : R) {k : ℕ} (hk : 0 < k) (j : ℕ) : ((MvPolynomial.aeval (![X, C y] : Fin 2 → R[X])
       (doubleTwistRileyPolynomial k (-((j + 1 : ℕ) : ℤ)))).comp (-X)).IsMonicOfDegree
         (k + j * k) := by
-  have hζ := isMonicOfDegree_aeval_X_doubleTwistRileyTrace_comp_neg_X y hk
-  have hκ := isMonicOfDegree_aeval_X_doubleTwistRileyScalar_comp_neg_X y hk
-  have h₁ : ((MvPolynomial.aeval (![X, C y] : Fin 2 → R[X])
-      (doubleTwistRileyPolynomial k (-1))).comp (-X)).IsMonicOfDegree k := by
-    have := aeval_X_doubleTwistRileyPolynomial_add_one_comp_neg_X y k 0
-    rw [zero_add, zero_sub, doubleTwistRileyPolynomial_zero, doubleTwistRileyPolynomial_one,
-      map_one, one_comp, mul_one] at this
-    rw [show ((MvPolynomial.aeval (![X, C y] : Fin 2 → R[X]) (doubleTwistRileyPolynomial k
-        (-1))).comp (-X)) = (MvPolynomial.aeval (![X, C y] : Fin 2 → R[X])
-          (doubleTwistRileyTrace k)).comp (-X) - (MvPolynomial.aeval (![X, C y] : Fin 2 → R[X])
-            (doubleTwistRileyScalar k)).comp (-X) by linear_combination this]
-    exact hζ.sub (by rw [hκ.natDegree_eq]; omega)
-  refine isMonicOfDegree_add_one_of_eq_mul_sub (p := fun j : ℕ ↦ (MvPolynomial.aeval
-      (![X, C y] : Fin 2 → R[X]) (doubleTwistRileyPolynomial k (-j))).comp (-X)) hk.ne' hζ
-    (fun j ↦ ?_) (by simpa using h₁) (by simp; omega) j
-  have := aeval_X_doubleTwistRileyPolynomial_add_one_comp_neg_X y k (-(j + 1))
-  rw [show -((j : ℤ) + 1) + 1 = -j by ring, show -((j : ℤ) + 1) - 1 = -(j + 2) by ring] at this
-  push_cast
-  linear_combination this
+  have hq := isMonicOfDegree_aeval_X_doubleTwistRileyScalar_comp_neg_X y hk
+  have hS := isMonicOfDegree_eval_S_aeval_X_doubleTwistRileyTrace_comp_neg_X y hk
+  rw [aeval_doubleTwistRileyPolynomial,
+    show -((j + 1 : ℕ) : ℤ) - 1 = -(j : ℤ) - 2 by push_cast; ring, Chebyshev.S_neg_sub_two,
+    Chebyshev.S_neg_sub_two, eval_neg, eval_neg, neg_mul, sub_neg_eq_add, neg_add_eq_sub, sub_comp,
+    mul_comp, show k + j * k = (j + 1) * k by ring]
+  refine (hS (j + 1)).sub ?_
+  rw [((hS j).mul hq).natDegree_eq, Nat.succ_mul]
+  omega
 
 /-- For `k > 0`, Riley's polynomial of `J(k, 2n)` is monic of degree `(|2kn - 1| - 1) / 2` in
 `-u`. -/
@@ -549,6 +540,7 @@ private theorem isMonicOfDegree_aeval_X_doubleTwistRileyPolynomial_comp_neg_X (y
 /-- **The degree of Riley's polynomial**: as a polynomial in `u`, at any value of `y` in a
 nontrivial commutative ring, Riley's polynomial of `J(k, 2n)` has degree `(p - 1) / 2`, where
 `p = |2kn - 1|` is the determinant of `J(k, 2n)`. -/
+@[simp]
 theorem natDegree_aeval_doubleTwistRileyPolynomial (y : R) (k n : ℤ) :
     (MvPolynomial.aeval (![X, C y] : Fin 2 → R[X]) (doubleTwistRileyPolynomial k n)).natDegree =
       ((2 * k * n - 1).natAbs - 1) / 2 :=
@@ -559,6 +551,7 @@ omit [Nontrivial R] in
 /-- **The leading coefficient of Riley's polynomial**: as a polynomial in `u`, at any value of `y`,
 Riley's polynomial of `J(k, 2n)` has leading coefficient `(-1) ^ d`, where `d = (p - 1) / 2` is its
 degree and `p = |2kn - 1|` is the determinant of `J(k, 2n)`. -/
+@[simp]
 theorem leadingCoeff_aeval_doubleTwistRileyPolynomial (y : R) (k n : ℤ) :
     (MvPolynomial.aeval (![X, C y] : Fin 2 → R[X]) (doubleTwistRileyPolynomial k n)).leadingCoeff =
       (-1) ^ (((2 * k * n - 1).natAbs - 1) / 2) := by
