@@ -18,6 +18,7 @@ import TauCeti.Analysis.SpecificLimits.BilateralGeometric
 import TauCeti.Data.Int.Sign
 import TauCeti.MeasureTheory.Group.ModularCharacter.GeneralLinearGroup
 import TauCeti.MeasureTheory.Measure.Haar.NormalizerConj
+import TauCeti.NumberTheory.HeckeRing.GLn.UnitriangularCosets
 import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
 import TauCeti.NumberTheory.LocalField.Haar.Character
 import TauCeti.NumberTheory.LocalField.Haar.ParabolicModulus
@@ -124,8 +125,9 @@ theorem pairwise_disjoint_iwasawaCell {π : Fˣ} (hπ : IsUniformizer F π) :
   obtain ⟨k, hk, rfl⟩ := mem_iwasawaCell.1 ha
   obtain ⟨k', hk', h⟩ := mem_iwasawaCell.1 hb
   obtain ⟨u, hu⟩ := MulAction.mem_orbit_iff.1 (MulAction.orbitRel_apply.1 (Quotient.exact h))
-  exact (valuation F).eq_of_mul_diagGL_zpow_mul_eq (hπ.valuation_eq ▸ uniformizer_lt_one.ne)
-    u.property (one_mem _) hk hk' (by rwa [one_mul, mul_assoc])
+  obtain ⟨ϖ, hϖ, hϖπ⟩ := (isUniformizer_iff_exists_irreducible F π).1 hπ
+  exact eq_of_mul_diagonal_zpow_mul_eq hϖ.not_isUnit hϖπ u.property (one_mem _) hk hk'
+    (by rwa [one_mul, mul_assoc])
 
 variable [MeasurableSpace (GL m F)]
 
@@ -205,9 +207,9 @@ theorem measureReal_iwasawaCell_fin {n : ℕ} [MeasurableSpace (GL (Fin n) F)]
 variable {E : Type*} [NormedAddCommGroup E] {f : UpperUnitriangularQuotient m F → E}
   {c : (m → ℤ) → E}
 
-/-- For a measure that is finite on compact sets, a function on `N \ GL_m(F)` that is constant on the
-cells, with value `c a` on that of `a`, is integrable exactly when the sum of `‖c a‖`, weighted by
-the measures of the cells, converges. -/
+/-- For a measure that is finite on compact sets, a function on `N \ GL_m(F)` that is constant on
+the cells, with value `c a` on that of `a`, is integrable exactly when the sum of `‖c a‖`, weighted
+by the measures of the cells, converges. -/
 theorem integrable_iff_summable_iwasawaCell {π : Fˣ} (hπ : IsUniformizer F π)
     (ρ : Measure (UpperUnitriangularQuotient m F)) [IsFiniteMeasureOnCompacts ρ]
     (hf : ∀ a, ∀ q ∈ iwasawaCell π a, f q = c a) :

@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Basic
 import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Basic
+import TauCeti.NumberTheory.HeckeRing.GLn.UnitriangularCosets
 
 /-!
 # Whittaker functions invariant under `GLₙ(𝒪)`
@@ -132,8 +133,8 @@ theorem exists_isWhittakerFunction_apply_diagonal_zpow (hϖ : Irreducible ϖ)
       W (v * GeneralLinearGroup.diagonal (fun i ↦ π ^ b i) * j) =
         UpperUnitriangularGroup.adjacentChar ψ 1 v * T b := by
     set g : GL (Fin (n + 1)) K := v * GeneralLinearGroup.diagonal (fun i ↦ π ^ b i) * j with hgdef
-    have hab : a g = b := eq_of_mul_diagonal_zpow_mul_eq hϖ hπ (u g).property v.property (hk g) hj
-      ((hg g).symm.trans hgdef)
+    have hab : a g = b := eq_of_mul_diagonal_zpow_mul_eq hϖ.not_isUnit hπ (u g).property v.property
+      (hk g) hj ((hg g).symm.trans hgdef)
     by_cases hb : Antitone b
     · have h1 := adjacentChar_eq_one_of_mul_diagonal_eq hπ hψ hb (u := v⁻¹ * u g)
         (mul_mem hj (inv_mem (hk g))) (by

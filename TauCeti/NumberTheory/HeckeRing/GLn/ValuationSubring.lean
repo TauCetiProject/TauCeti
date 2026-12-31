@@ -54,8 +54,6 @@ For the ring of integers of a valuation the file also has:
   membership in `integralGL v.integer F n` in terms of the entries.
 * `Valuation.exists_eq_mul_diagGL_mul_mem_integralGL`, `Valuation.map_eq_of_mul_diagGL_mul_eq`: the
   Iwasawa decomposition, and the uniqueness of the valuations of its diagonal entries.
-* `Valuation.eq_of_mul_diagGL_zpow_mul_eq`: the uniqueness of the exponents `a` in
-  `u diag(π ^ aᵢ) k`.
 
 ## References
 
@@ -284,19 +282,6 @@ theorem _root_.Valuation.map_eq_of_mul_diagGL_mul_eq {m F : Type*} [Fintype m] [
     GeneralLinearGroup.coe_diagonal_apply, mul_diagonal, diagonal_mul, hui, mul_one,
     Pi.inv_apply, Units.val_inv_eq_inv_val, map_mul, map_inv₀,
     inv_mul_le_one₀ (pos_iff_ne_zero.2 (v.ne_zero_iff.2 (t' i).ne_zero))] at hint
-
-/-- **Uniqueness of the exponents in the Iwasawa decomposition**: for `π` with `v π ≠ 1`, the vector
-`a` is determined by the matrix `u diag(π ^ aᵢ) k` with `u` upper unitriangular and
-`k ∈ GL_m(𝒪)`. -/
-theorem _root_.Valuation.eq_of_mul_diagGL_zpow_mul_eq {m F : Type*} [Fintype m] [LinearOrder m]
-    [Field F] {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation F Γ₀) {π : Fˣ}
-    (hπ : v (π : F) ≠ 1) {u u' k k' : GL m F} {a b : m → ℤ}
-    (hu : u ∈ upperUnitriangularGroup m F) (hu' : u' ∈ upperUnitriangularGroup m F)
-    (hk : k ∈ integralGL v.integer F m) (hk' : k' ∈ integralGL v.integer F m)
-    (h : u * GeneralLinearGroup.diagonal (fun i ↦ π ^ a i) * k =
-      u' * GeneralLinearGroup.diagonal (fun i ↦ π ^ b i) * k') : a = b :=
-  funext fun i ↦ zpow_right_injective₀ (pos_iff_ne_zero.2 (v.ne_zero_iff.2 π.ne_zero)) hπ <| by
-    simpa using v.map_eq_of_mul_diagGL_mul_eq hu hu' hk hk' h i
 
 end HeckeRing.GLn
 

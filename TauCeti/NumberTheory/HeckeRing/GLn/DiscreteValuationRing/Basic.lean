@@ -12,9 +12,7 @@ public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 import TauCeti.LinearAlgebra.Matrix.HermiteNormalForm.Valuation.Pair
-import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
-import TauCeti.RingTheory.DiscreteValuationRing.Valuation
 
 /-!
 # Integral points of `GL_ι` over a discrete valuation ring and diagonal matrices
@@ -32,8 +30,7 @@ integrality step.
 
 If `K` is the fraction field of `R` and `ι` is linearly ordered, then every element of `GL_ι(K)` is
 the product of an upper unitriangular matrix, a diagonal matrix of powers of `π` and an element of
-`GL_ι(R)`: this is the Iwasawa decomposition (`HeckeRing.GLn.exists_eq_mul_diagonal_zpow_mul`). The
-exponents of `π` are unique (`HeckeRing.GLn.eq_of_mul_diagonal_zpow_mul_eq`).
+`GL_ι(R)`: this is the Iwasawa decomposition (`HeckeRing.GLn.exists_eq_mul_diagonal_zpow_mul`).
 
 ## Main results
 
@@ -42,7 +39,6 @@ exponents of `π` are unique (`HeckeRing.GLn.eq_of_mul_diagonal_zpow_mul_eq`).
   set and `b` outside it lie in the maximal ideal.
 * `HeckeRing.GLn.exists_eq_mul_diagonal_zpow_mul`: the Iwasawa decomposition
   `GL_ι(K) = ⋃_λ N(K) π^λ GL_ι(R)`.
-* `HeckeRing.GLn.eq_of_mul_diagonal_zpow_mul_eq`: the union is disjoint.
 -/
 
 public section
@@ -106,25 +102,6 @@ theorem exists_eq_mul_diagonal_zpow_mul [IsFractionRing R K] {ι : Type*} [Finty
   rw [map_mul, map_diagGL, hd, map_mul, map_inv]
   simp only [b]
   group
-
-/-- **Uniqueness of the exponents in the Iwasawa decomposition**: the integer vector `λ` is
-determined by the matrix `u π^λ κ` with `u` upper unitriangular and `κ ∈ GL_ι(R)`. -/
-theorem eq_of_mul_diagonal_zpow_mul_eq [IsFractionRing R K] {ι : Type*} [Fintype ι]
-    [LinearOrder ι] (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) {u u' κ κ' : GL ι K}
-    {l l' : ι → ℤ} (hu : u ∈ upperUnitriangularGroup ι K) (hu' : u' ∈ upperUnitriangularGroup ι K)
-    (hκ : κ ∈ integralGL R K ι) (hκ' : κ' ∈ integralGL R K ι)
-    (h : u * GeneralLinearGroup.diagonal (fun i ↦ π ^ l i) * κ =
-      u' * GeneralLinearGroup.diagonal (fun i ↦ π ^ l' i) * κ') : l = l' := by
-  let v := (IsDiscreteValuationRing.maximalIdeal R).valuation K
-  have hle {γ : GL ι K} (hγ : γ ∈ integralGL R K ι) : γ ∈ integralGL v.integer K ι := by
-    obtain ⟨γ, rfl⟩ := hγ
-    refine mem_integralGL_integer_iff.2 ⟨fun i j ↦ ?_, fun i j ↦ ?_⟩
-    · exact (IsDiscreteValuationRing.maximalIdeal R).valuation_le_one _
-    · rw [← map_inv]
-      exact (IsDiscreteValuationRing.maximalIdeal R).valuation_le_one _
-  refine v.eq_of_mul_diagGL_zpow_mul_eq ?_ hu hu' (hle hκ) (hle hκ') h
-  rw [← hπ, IsDiscreteValuationRing.valuation_algebraMap_of_irreducible K hϖ]
-  simp
 
 end HeckeRing.GLn
 

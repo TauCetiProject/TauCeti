@@ -63,8 +63,8 @@ invariance of a measure `ρ` on `H \ G` is
 * `Subgroup.exists_smulInvariantMeasure`: existence of a nonzero right invariant measure on `H \ G`.
 * `Subgroup.map_normalizerOrbitRelQuotientEquiv_eq_mulEquivHaarChar_smul`: for unimodular `G` and
   `t` in the normalizer of `H`, left translation by `t` multiplies a right invariant measure on
-  `H \ G` that is finite on compact sets by `δ(t)`, the factor by which conjugation by `t` scales the
-  Haar measures of `H`.
+  `H \ G` that is finite on compact sets by `δ(t)`, the factor by which conjugation by `t` scales
+  the Haar measures of `H`.
 * `Subgroup.measure_image_smul_eq_mulEquivHaarChar_inv_mul`: for such a measure, the image of `t S`
   in `H \ G` has measure `δ(t)⁻¹` times that of the image of `S`.
 * `Subgroup.modularCharacter_coe_eq_of_smulInvariantMeasure`,
@@ -310,10 +310,10 @@ theorem exists_eq_smul_of_smulInvariantMeasure
   exact ⟨c * c'⁻¹, by rw [hc', smul_smul, inv_mul_cancel_right₀ h0, hc]⟩
 
 omit [IsClosed (H : Set G)] in
-/-- **Left translation by the normalizer** scales a right invariant measure on `H \ G` that is finite
-on compact sets: for unimodular `G` and `t` in the normalizer of `H`, the image of the measure under
-`H x ↦ H (t x)` is its multiple by the factor by which `h ↦ t h t⁻¹` scales the Haar measures of
-`H`. -/
+/-- **Left translation by the normalizer** scales a right invariant measure on `H \ G` that is
+finite on compact sets: for unimodular `G` and `t` in the normalizer of `H`, the image of the
+measure under `H x ↦ H (t x)` is its multiple by the factor by which `h ↦ t h t⁻¹` scales the Haar
+measures of `H`. -/
 theorem map_normalizerOrbitRelQuotientEquiv_eq_mulEquivHaarChar_smul
     (hG : ∀ g : G, modularCharacter g = 1)
     [SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient H G) ρ] (t : normalizer (H : Set G)) :
@@ -370,9 +370,13 @@ theorem measure_image_smul_eq_mulEquivHaarChar_inv_mul (hG : ∀ g : G, modularC
   let e : orbitRel.Quotient H G ≃ᵐ orbitRel.Quotient H G :=
     { toEquiv := TauCeti.MulAction.normalizerOrbitRelQuotientEquiv H t
       measurable_toFun := H.measurable_normalizerOrbitRelQuotientEquiv t
-      measurable_invFun := measurable_from_quotient.2 <| by
-        simpa [Function.comp_def] using
-          measurable_quotient_mk''.comp (measurable_const_mul (t : G)⁻¹) }
+      measurable_invFun := by
+        -- The inverse is the translation by `t⁻¹`.
+        have h := H.measurable_normalizerOrbitRelQuotientEquiv (X := G) t⁻¹
+        convert h using 1
+        ext q
+        induction q using Quotient.inductionOn
+        simp }
   have himage : Quotient.mk (orbitRel H G) '' ((t : G) • S) =
       e '' (Quotient.mk (orbitRel H G) '' S) := by
     simp only [← Set.image_smul, Set.image_image]
