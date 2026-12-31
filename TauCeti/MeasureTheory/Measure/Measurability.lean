@@ -102,6 +102,11 @@ theorem measurable_restrict {X : Type*} [MeasurableSpace X] {s : Set X}
   refine measurable_of_measurable_coe _ fun A hA ↦ ?_
   simpa only [restrict_apply hA] using measurable_coe (hA.inter hs)
 
+/-- The measures of total mass `r` form a measurable set. -/
+theorem measurableSet_mass_eq {X : Type*} [MeasurableSpace X] (r : ℝ≥0∞) :
+    MeasurableSet {μ : Measure X | μ Set.univ = r} :=
+  measurable_coe .univ (measurableSet_singleton _)
+
 /-- The measures that are finite on each set of a countable family of measurable sets form a
 measurable set of the Giry space `Measure X`. -/
 theorem measurableSet_setOf_forall_ne_top {X : Type*} [MeasurableSpace X] {C : ℕ → Set X}
