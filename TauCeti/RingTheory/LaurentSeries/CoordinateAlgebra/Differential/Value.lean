@@ -28,6 +28,8 @@ gradient `∇f(q)` (`TauCeti.LaurentCoordinateAlgebra.gradient`).
 
 * `TauCeti.LaurentCoordinateAlgebra.CompletedDifferential.valueAt`: the value at `q`, a map
   semilinear over the evaluation of functions at `q`.
+* `TauCeti.LaurentCoordinateAlgebra.CompletedDifferential.valueDeriv`: the derivative of the value
+  at `q` in the direction of a tuple `u`.
 
 ## Main results
 
@@ -40,6 +42,8 @@ gradient `∇f(q)` (`TauCeti.LaurentCoordinateAlgebra.gradient`).
   coefficients of a tuple `u` of Laurent series is the residue pairing of the value at `q` with `u`.
 * `TauCeti.LaurentCoordinateAlgebra.CompletedDifferential.valueAt_surjective`: for finitely many
   Laurent series over `k`, every cotangent vector at `q` is the value of a continuous differential.
+* `TauCeti.LaurentCoordinateAlgebra.CompletedDifferential.valueAt_add_C_mul`: the value at a
+  first-order deformation `q + e u` is `ξ(q) + e ∂_u ξ(q)`.
 
 ## References
 
@@ -51,7 +55,7 @@ public section
 
 noncomputable section
 
-open Filter Topology
+open Filter Topology TrivSqZeroExt
 open scoped LaurentSeries
 
 namespace TauCeti.LaurentCoordinateAlgebra.CompletedDifferential
@@ -109,6 +113,19 @@ theorem valueAt_map {S : Type*} [CommRing S] [Algebra k S] (f : R →ₐ[k] S)
   ext n
   rw [HahnSeries.map_coeff, coeff_valueAt, coeff_valueAt, eval_map hq, AlgHom.comp_apply]
 
+/-- If `q` and `q'` agree up to the scalar `e`, so do the values of `ξ` at `q` and at `q'`. -/
+theorem smul_valueAt_congr {e : R} {q' : ι → R⸨X⸩} (hq' : ∃ N, IsPoleBound q' N)
+    (h : ∀ i, e • q i = e • q' i) (ξ : CompletedDifferential ι k) (i : ι) :
+    e • valueAt q hq ξ i = e • valueAt q' hq' ξ i := by
+  -- the values agree modulo the annihilator of `e`
+  let π := Ideal.Quotient.mkₐ k (Submodule.annihilator (Ideal.span {e}))
+  have hπ (x y : R⸨X⸩) : x.map π = y.map π ↔ e • x = e • y := by
+    simp only [HahnSeries.ext_iff, funext_iff, HahnSeries.map_coeff, HahnSeries.coeff_smul, π,
+      Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.mk_eq_mk_iff_sub_mem, Ideal.span,
+      Submodule.mem_annihilator_span_singleton, smul_eq_mul, sub_mul, sub_eq_zero, mul_comm e]
+  rw [← hπ, ← valueAt_map q hq, ← valueAt_map q' hq',
+    valueAt_congr _ _ (hq'.imp fun _ hN ↦ hN.map π) (funext fun i ↦ (hπ _ _).2 (h i))]
+
 /-- **The value of an exact differential** `df` at `q` is the gradient of `f` at `q`. -/
 @[simp]
 theorem valueAt_d [DecidableEq ι] (f : LaurentCoordinateAlgebra ι k) :
@@ -132,6 +149,29 @@ theorem valueAt_d [DecidableEq ι] (f : LaurentCoordinateAlgebra ι k) :
 
 variable {q}
 
+/-- The residue pairing of a component of the value at `q` with a fixed Laurent series depends
+continuously on the differential, for any topology on the coefficients. -/
+theorem continuous_residueProductPairing_valueAt [TopologicalSpace R] (i : ι) (u : R⸨X⸩) :
+    Continuous fun ξ : CompletedDifferential ι k ↦
+      LaurentSeries.residueProductPairing R (valueAt q hq ξ i) u := by
+  refine continuous_le_rng bot_le ?_
+  let : TopologicalSpace R := ⊥
+  have : DiscreteTopology R := ⟨rfl⟩
+  let φ : CompletedDifferential ι k →+ R := .mk'
+    (fun ξ ↦ LaurentSeries.residueProductPairing R (valueAt q hq ξ i) u) fun ξ η ↦ by simp
+  refine continuous_of_continuousAt_zero φ ?_
+  -- `ξ(q)` has order at least `M + N` if `ξ` vanishes in the stage `M + N`, and `u` at least `-N`
+  obtain ⟨M, hM⟩ := id hq
+  obtain ⟨N, hN⟩ := exists_isPoleBound fun _ : Unit ↦ u
+  rw [ContinuousAt, map_zero, nhds_discrete R, tendsto_pure]
+  filter_upwards [hasBasis_nhds_zero.mem_of_mem (i := M + N) trivial] with ξ hξ
+  rw [AddMonoidHom.mk'_apply, LaurentSeries.residueProductPairing_apply,
+    ← LaurentSeries.residueForm_apply]
+  exact LaurentSeries.residueForm_eq_zero_of_mem_lattice
+    (LaurentSeries.mem_lattice_iff.2 fun _ ↦
+      coeff_valueAt_eq_zero_of_mem_stageKer q hq (hM.mono (by omega)) hξ i)
+    (LaurentSeries.mem_lattice_iff.2 (isPoleBound_iff.1 hN ())) (by omega)
+
 /-- **Cotangent vectors are given by the residue pairing.** Let `φ` be a continuous functional on
 the continuous differentials over the evaluation at `q`, with values in a Hausdorff ring, and let
 `u` be a tuple of Laurent series with the coefficients `φ (dq_(i,j))`. Then
@@ -152,19 +192,8 @@ theorem apply_eq_sum_residueProductPairing [Fintype ι] [TopologicalSpace R] [T2
   refine linearMap_ext_of_continuous hφ (continuous_le_rng bot_le ?_) fun i j ↦ ?_
   · let : TopologicalSpace R := ⊥
     have : DiscreteTopology R := ⟨rfl⟩
-    refine continuous_of_continuousAt_zero ψ ?_
-    -- `ξ(q)` has order at least `M + N` if `ξ` vanishes in the stage `M + N`, and `u` at least `-N`
-    obtain ⟨M, hM⟩ := id hq
-    obtain ⟨N, hN⟩ := exists_isPoleBound u
-    rw [ContinuousAt, map_zero, nhds_discrete R, tendsto_pure]
-    filter_upwards [hasBasis_nhds_zero.mem_of_mem (i := M + N) trivial] with ξ hξ
-    rw [hψ]
-    refine Finset.sum_eq_zero fun i _ ↦ ?_
-    rw [LaurentSeries.residueProductPairing_apply, ← LaurentSeries.residueForm_apply]
-    exact LaurentSeries.residueForm_eq_zero_of_mem_lattice
-      (LaurentSeries.mem_lattice_iff.2 fun _ ↦
-        coeff_valueAt_eq_zero_of_mem_stageKer q hq (hM.mono (by omega)) hξ i)
-      (LaurentSeries.mem_lattice_iff.2 (isPoleBound_iff.1 hN i)) (by omega)
+    rw [show ⇑ψ = _ from funext hψ]
+    exact continuous_finsetSum _ fun i _ ↦ continuous_residueProductPairing_valueAt hq i (u i)
   · rw [hu, hψ, valueAt_d, gradient_coord, Fintype.sum_eq_single i fun i' hi ↦ by simp [hi]]
     simp [LaurentSeries.residueProductPairing_apply, HahnSeries.coeff_single_mul]
 
@@ -181,5 +210,90 @@ theorem valueAt_surjective [Finite ι] {q : ι → k⸨X⸩} (hq : ∃ N, IsPole
   · rw [isPoleBound_iff.1 hB _ _ (by omega), map_zero, map_zero]
   · ext i n
     simp
+
+/-! ### The derivative of the value -/
+
+section ValueDeriv
+
+variable (q) (u : ι → R⸨X⸩) (hu : ∃ N, IsPoleBound u N)
+
+/-- **The derivative at `q` in the direction `u` of the value of a continuous differential**: the
+coefficient of `ε` in the value of `ξ` at `q + ε u`. For `ξ = ∑ f_(i,j) dq_(i,j)` it has the
+components `∑ j, (d_q f_(i,j))(u) X ^ (-1 - j)`. -/
+def valueDeriv : CompletedDifferential ι k →ₗ[k] ι → R⸨X⸩ where
+  toFun ξ i := (valueAt (fun i ↦ (HahnSeries.dualNumberEquiv (A := R) R).symm
+    (inl (q i) + inr (u i))) (by
+      obtain ⟨M, hM⟩ := hq
+      obtain ⟨N, hN⟩ := hu
+      exact ⟨max M N, (hM.mono (le_max_left M N)).dualNumberEquiv_symm
+        (hN.mono (le_max_right M N))⟩) ξ i).map (sndHom R R)
+  map_add' ξ η := by ext i n; simp
+  map_smul' r ξ := by ext i n; simp
+
+/-- The coefficient of `X ^ n` in the component `i` of the derivative of the value of
+`∑ f_(i,j) dq_(i,j)` is the derivative of `f_(i,-1-n)`. -/
+@[simp]
+theorem coeff_valueDeriv (ξ : CompletedDifferential ι k) (i : ι) (n : ℤ) :
+    (valueDeriv q hq u hu ξ i).coeff n =
+      (evalFirstOrder q u hq hu (coeff (i, -1 - n) ξ)).snd := by
+  rw [evalFirstOrder_eq_eval, valueDeriv, LinearMap.coe_mk, AddHom.coe_mk, HahnSeries.map_coeff,
+    coeff_valueAt, sndHom_apply]
+
+/-- The derivative of the value is zero in the direction `0`. -/
+@[simp]
+theorem valueDeriv_zero_direction (h0 : ∃ N, IsPoleBound (0 : ι → R⸨X⸩) N)
+    (ξ : CompletedDifferential ι k) : valueDeriv q hq 0 h0 ξ = 0 := by
+  ext i n
+  simp
+
+/-- The derivative of the value is additive in the direction. -/
+theorem valueDeriv_add_direction {u' : ι → R⸨X⸩} (hu' : ∃ N, IsPoleBound u' N)
+    (huu' : ∃ N, IsPoleBound (u + u') N) (ξ : CompletedDifferential ι k) :
+    valueDeriv q hq (u + u') huu' ξ = valueDeriv q hq u hu ξ + valueDeriv q hq u' hu' ξ := by
+  ext i n
+  simp [snd_evalFirstOrder_add_direction hq hu hu']
+
+/-- The derivative of the value is homogeneous in the direction. -/
+theorem valueDeriv_smul_direction (c : R) (hcu : ∃ N, IsPoleBound (c • u) N)
+    (ξ : CompletedDifferential ι k) :
+    valueDeriv q hq (c • u) hcu ξ = c • valueDeriv q hq u hu ξ := by
+  ext i n
+  simp [snd_evalFirstOrder_smul_direction hq hu]
+
+/-- The derivative of the value is natural in the coefficients. -/
+theorem valueDeriv_map {S : Type*} [CommRing S] [Algebra k S] (φ : R →ₐ[k] S)
+    (ξ : CompletedDifferential ι k) (i : ι) :
+    valueDeriv (fun i ↦ (q i).map φ) (hq.imp fun _ hN ↦ hN.map φ) (fun i ↦ (u i).map φ)
+      (hu.imp fun _ hN ↦ hN.map φ) ξ i = (valueDeriv q hq u hu ξ i).map φ := by
+  ext n
+  rw [HahnSeries.map_coeff, coeff_valueDeriv, coeff_valueDeriv, snd_evalFirstOrder_map hq hu]
+
+/-- **The value at `q + e u` for a square-zero scalar `e`** is `ξ(q) + e ∂_u ξ(q)`. -/
+theorem valueAt_add_C_mul {e : R} (he : e * e = 0)
+    (hqu : ∃ N, IsPoleBound (fun i ↦ q i + HahnSeries.C e * u i) N)
+    (ξ : CompletedDifferential ι k) (i : ι) :
+    valueAt (fun i ↦ q i + HahnSeries.C e * u i) hqu ξ i =
+      valueAt q hq ξ i + HahnSeries.C e * valueDeriv q hq u hu ξ i := by
+  ext n
+  rw [HahnSeries.coeff_add, HahnSeries.C_mul_eq_smul, HahnSeries.coeff_smul, coeff_valueAt,
+    coeff_valueAt, coeff_valueDeriv, eval_add_C_mul hq hu he, smul_eq_mul]
+
+/-- **The Leibniz rule** `∂_u (f ξ)(q) = f(q) ∂_u ξ(q) + (d_q f)(u) ξ(q)`. -/
+theorem valueDeriv_smul (f : LaurentCoordinateAlgebra ι k) (ξ : CompletedDifferential ι k) :
+    valueDeriv q hq u hu (f • ξ) =
+      eval q hq f • valueDeriv q hq u hu ξ + (evalFirstOrder q u hq hu f).snd • valueAt q hq ξ := by
+  ext i n
+  simp [mul_comm]
+
+/-- The differentials of the coordinates have constant values. -/
+@[simp]
+theorem valueDeriv_d_coord (i : ι) (j : ℤ) :
+    valueDeriv q hq u hu (d ι k (coord i j)) = 0 := by
+  classical
+  ext i' n
+  rw [coeff_valueDeriv, coeff_d_coord]
+  split_ifs <;> simp
+
+end ValueDeriv
 
 end TauCeti.LaurentCoordinateAlgebra.CompletedDifferential

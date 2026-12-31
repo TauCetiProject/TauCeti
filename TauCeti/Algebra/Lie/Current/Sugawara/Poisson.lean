@@ -13,6 +13,7 @@ public import TauCeti.Algebra.Lie.Current.Sugawara.OuterDerivation
 
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.Lie.Current.LevelDeformation.ProductDefect
+import TauCeti.Algebra.Lie.Killing.Basic
 
 /-!
 # The Poisson property of the Segal--Sugawara map, and the anchor in oper coordinates
@@ -54,6 +55,8 @@ which is not used here.
   `TauCeti.CurrentAlgebra.sugawaraCenterHom` sends `q_j` to the critical mode `S_{-j-2}`.
 * `TauCeti.CurrentAlgebra.comp_sugawaraOperHom`: `χ ∘ ψ` is evaluation at `q_χ`.
 * `TauCeti.CurrentAlgebra.isPoissonHom_sugawaraOperHom`: the Poisson property of `ψ`.
+* `TauCeti.CurrentAlgebra.neg_six_div_mul_finrank_ne_zero`: the constant is not zero in
+  characteristic zero.
 * `TauCeti.CurrentAlgebra.exists_characterDeformation_comp_sugawaraOperHom_eq`: the first-order
   motion of a central character along `θ α`.
 * `TauCeti.CurrentAlgebra.characterDeformation_comp_sugawaraOperHom_eq_evalFirstOrder`: the
@@ -216,6 +219,16 @@ theorem isPoissonHom_sugawaraOperHom :
   · rintro _ ⟨⟨⟨⟩, i⟩, rfl⟩ _ ⟨⟨⟨⟩, j⟩, rfl⟩
     rw [AlgHom.centerPoissonBracket_apply, ← sugawaraOperHom_completedOperPoisson_coord_coord,
       ← map_smul, PoissonBracket.smul_apply, _root_.smul_apply]
+
+omit [FiniteDimensional K L] [Invertible (2 : K)] in
+include h in
+/-- The factor `-(6 / (a dim L))` between the brackets of opers and of the center is not zero, in
+characteristic zero and for a nontrivial Lie algebra. -/
+theorem neg_six_div_mul_finrank_ne_zero [CharZero K] [Nontrivial L] :
+    -(6 / (a * Module.finrank K L)) ≠ 0 := by
+  have h2 := two_mul_ne_zero_of_smul_eq_killingForm h
+  have : FiniteDimensional K L := TauCeti.finite_of_isKilling
+  simp [right_ne_zero_of_mul h2, Module.finrank_pos.ne']
 
 /-! ### The anchor -/
 
