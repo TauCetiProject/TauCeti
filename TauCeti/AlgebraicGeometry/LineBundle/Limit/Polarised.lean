@@ -14,7 +14,7 @@ import TauCeti.AlgebraicGeometry.Limits.Finite.Presentation
 import TauCeti.AlgebraicGeometry.Limits.Proper
 import TauCeti.AlgebraicGeometry.Limits.RelativeDimension
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
-import TauCeti.CategoryTheory.MorphismProperty.Limits
+import TauCeti.CategoryTheory.MorphismProperty.Limits.Cofiltered
 
 /-!
 # Spreading out polarised relative curves
@@ -101,16 +101,15 @@ theorem exists_isPullback_isRelativelyAmple_of_isProper_of_smoothOfRelativeDimen
     exact (MorphismProperty.cancel_left_of_respectsIso _ _ _).mpr ‹_›
   obtain ⟨j₁, a₁, h₁⟩ := hc.exists_isProper_pullback_snd p
   obtain ⟨j₂, a₂, h₂⟩ := hc.exists_smoothOfRelativeDimension_pullback_snd (n := n) p
-  obtain ⟨k, t₁, t₂, ht⟩ := IsCofiltered.cospan a₁ a₂
-  have hp₁ : IsProper (pullback.snd p (F.map (t₁ ≫ a₁))) := by
-    rw [F.map_comp]
-    exact MorphismProperty.pullback_snd_comp _ _ _ h₁
-  have hp₂ : SmoothOfRelativeDimension n (pullback.snd p (F.map (t₁ ≫ a₁))) := by
-    rw [ht, F.map_comp]
-    exact MorphismProperty.pullback_snd_comp _ _ _ h₂
+  obtain ⟨k, b, hp₁, hp₂⟩ :=
+    MorphismProperty.exists_inf_pullback_snd_of_cofiltered (D := F)
+      (P := @IsProper) (Q := @SmoothOfRelativeDimension n) p
+      (fun _ ↦ ⟨fun h ↦ MorphismProperty.IsStableUnderBaseChange.of_isPullback h⟩)
+      (fun _ ↦ ⟨fun h ↦ MorphismProperty.IsStableUnderBaseChange.of_isPullback h⟩)
+      ⟨j₁, a₁, h₁⟩ ⟨j₂, a₂, h₂⟩
   -- The base change of the model to `Fₖ` is the required model.
-  obtain ⟨g', H', hg'⟩ := c.exists_isPullback_pullback_snd (t₁ ≫ a₁) H
-  refine ⟨k, t₁ ≫ a₁ ≫ ii₀, _, _, hp₁, hp₂, g', _, H', ?_,
+  obtain ⟨g', H', hg'⟩ := c.exists_isPullback_pullback_snd b H
+  refine ⟨k, b ≫ ii₀, _, _, hp₁, hp₂, g', _, H', ?_,
     hb.of_isPullback (.of_hasPullback p _)⟩
   rw [LineBundleClass.pullback_comp, hg', hgb]
 

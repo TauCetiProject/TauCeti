@@ -9,7 +9,6 @@ public import TauCeti.Analysis.PDE.CompressibleEuler.CausalCurve.Limit
 public import TauCeti.Analysis.PDE.CompressibleEuler.CausalPast
 public import Mathlib.Topology.Semicontinuity.Hemicontinuity
 import Mathlib.Analysis.Normed.Module.HahnBanach
-import TauCeti.Order.Interval.Set.Piecewise
 
 /-!
 # Causal pasts of a sound-cone field: transitivity and compactness
@@ -109,14 +108,8 @@ theorem IsPastCausalCurve.exists_extension_of_mem_causalPast (hx : IsPastCausalC
     (hq : q ∈ causalPast κ D p) :
     ∃ y, IsPastCausalCurve κ D p (J ∪ Icc q.1 p.1) y ∧ EqOn y x J := by
   obtain ⟨hqp, z, hz, hzq, hzp⟩ := mem_causalPast_iff_exists_Icc.1 hq
-  -- Follow `x` up to the time of `q`, and `z` afterwards.
-  set y : ℝ → E := fun t ↦ if t ≤ q.1 then x t else z t
-  have hyx : EqOn y x J := fun t ht ↦ ite_eq_left (hx.isGreatest.2 ht)
-  have hyz : EqOn y z (Icc q.1 p.1) :=
-    (eqOn_ite_le_Ici (hx.apply_fst.trans hzq.symm)).mono Icc_subset_Ici_self
-  exact ⟨y, ⟨(hx.toIsCausalCurve.congr hyx).union (hz.congr hyz) hx.isGreatest (isLeast_Icc hqp),
-    ⟨.inr ⟨hqp, le_rfl⟩, fun t ht ↦ ht.elim (fun h ↦ (hx.isGreatest.2 h).trans hqp) (·.2)⟩,
-    (hyz ⟨hqp, le_rfl⟩).trans hzp⟩, hyx⟩
+  obtain ⟨y, hy, hyx, -⟩ := hx.exists_union_eqOn ⟨hz, isGreatest_Icc hqp, hzp⟩ (isLeast_Icc hqp) hzq
+  exact ⟨y, hy, hyx⟩
 
 /-- **Transitivity.** The causal past of a point in the causal past of `p` is contained in the
 causal past of `p`. -/

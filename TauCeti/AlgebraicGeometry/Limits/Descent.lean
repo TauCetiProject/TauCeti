@@ -435,8 +435,6 @@ namespace CategoryTheory.Limits.IsLimit
 
 open AlgebraicGeometry
 
-section
-
 variable {I : Type u} [Category.{u} I] [IsCofiltered I] {D : I ⥤ Scheme.{u}}
   [∀ {i j : I} (f : i ⟶ j), IsAffineHom (D.map f)] {c : Cone D} (hc : IsLimit c)
 
@@ -457,43 +455,5 @@ theorem exists_isPullback_of_finitePresentation (i₀ : I)
   obtain ⟨i, Y, p, hfp, hqc, hqs, a, hsq⟩ :=
     exists_isPullback_of_finitePresentation_allStages hc' f
   exact ⟨i.left, i.hom, Y, p, hfp, hqc, hqs, a, hsq⟩
-
-end
-
-variable {I : Type u} [Category.{u} I] [IsCofilteredOrEmpty I] {D : I ⥤ Scheme.{u}}
-  [∀ {i j : I} (f : i ⟶ j), IsAffineHom (D.map f)] {c : Cone D} (hc : IsLimit c)
-
-include hc in
-/-- A finitely presented scheme over a cofiltered affine-transition limit whose structure morphism
-has a property `P` descending to a finite stage is the base change of a finitely presented model
-over a stage whose structure morphism has `P`. -/
-theorem exists_isPullback_of_property (i₀ : I)
-    [CompactSpace (D.obj i₀)] [QuasiSeparatedSpace (D.obj i₀)]
-    (P : MorphismProperty Scheme.{u}) [P.RespectsLeft (MorphismProperty.isomorphisms Scheme.{u})]
-    (hstage : ∀ {i : I} [CompactSpace (D.obj i)] [QuasiSeparatedSpace (D.obj i)]
-      {Z : Scheme.{u}} (p : Z ⟶ D.obj i)
-      [LocallyOfFinitePresentation p] [QuasiCompact p] [QuasiSeparated p],
-      P (pullback.snd p (c.π.app i)) →
-        ∃ (j : I) (t : j ⟶ i), P (pullback.snd p (D.map t)))
-    {X : Scheme.{u}} (f : X ⟶ c.pt)
-    [LocallyOfFinitePresentation f] [QuasiCompact f] [QuasiSeparated f] (hf : P f) :
-    ∃ (i : I) (_ : i ⟶ i₀) (Y : Scheme.{u}) (p : Y ⟶ D.obj i)
-      (_ : LocallyOfFinitePresentation p) (_ : QuasiCompact p) (_ : QuasiSeparated p)
-      (_ : P p) (a : X ⟶ Y),
-      IsPullback a f p (c.π.app i) := by
-  have : IsCofiltered I := .mk (nonempty := ⟨i₀⟩)
-  obtain ⟨i, ii₀, Z, p, hfp, hqc, hqs, a, H⟩ := hc.exists_isPullback_of_finitePresentation i₀ f
-  have : CompactSpace (D.obj i) := QuasiCompact.compactSpace_of_compactSpace (D.map ii₀)
-  have : QuasiSeparatedSpace (D.obj i) := quasiSeparatedSpace_of_quasiSeparated (D.map ii₀)
-  let := hfp
-  let := hqc
-  let := hqs
-  obtain ⟨j, t, hp⟩ := hstage p (by
-    rw [← H.isoPullback_inv_snd]
-    exact MorphismProperty.RespectsLeft.precomp (Q := MorphismProperty.isomorphisms Scheme.{u}) _
-      (MorphismProperty.isomorphisms.infer_property _) _ hf)
-  have hbase : IsPullback a f p (c.π.app j ≫ D.map t) := by rwa [c.w t]
-  exact ⟨j, t ≫ ii₀, _, _, inferInstance, inferInstance, inferInstance, hp, _,
-    hbase.of_right' (IsPullback.of_hasPullback p (D.map t))⟩
 
 end CategoryTheory.Limits.IsLimit

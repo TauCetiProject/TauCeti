@@ -31,7 +31,7 @@ following inputs of Taubes's argument:
 
 * the `ω`-component of the curvature equation, `⟪ω, F⟫ / 2 = (r / 8) (1 - |α|² + |β|²)` up to an
   error at most `P`, which is the forcing and background term;
-* `|α|² + |β|² ≤ 1 + C / r` and `r |β|² ≤ B`;
+* `|α|² ≤ 1 + C / r` and `r |β|² ≤ B`;
 * the coarse anti-self-dual bound `|F⁻| ≤ (r / (4 √2)) (1 + C₁ r^(-1/2)) w₊ + K₀`, where
   `w₊ = max (1 - |α|²) 0`.
 
@@ -82,7 +82,7 @@ anti-self-dual part `F⁻ = (F - ⋆F) / 2`, and let `α`, `β` be continuous on
 `B_R`, for some `r ≥ 1`:
 
 * `|⟪ω, F⟫ / 2 - (r / 8) (1 - |α|² + |β|²)| ≤ P`,
-* `|α|² + |β|² ≤ 1 + C / r` and `r |β|² ≤ B`,
+* `|α|² ≤ 1 + C / r` and `r |β|² ≤ B`,
 * `|F⁻| ≤ (r / (4 √2)) (1 + C₁ / √r) max (1 - |α|²) 0 + K₀`,
 
 with `C, C₁ ≥ 0`. Then the defect energy `E(ρ) = E_r(B_ρ)` satisfies, at every `σ ∈ (0, R)`,
@@ -98,7 +98,7 @@ theorem toReal_defectMeasure_closedBall_le_mul_deriv_add {F : V → V [⋀^Fin 2
     (hα : ContinuousOn α (ball x₀ R)) (hβ : ContinuousOn β (ball x₀ R))
     (hcurv : ∀ x ∈ ball x₀ R, |⟪J.kahlerForm, (alternatingFormEquiv V 2).symm (F x)⟫ / 2 -
       r / 8 * (1 - ‖α x‖ ^ 2 + ‖β x‖ ^ 2)| ≤ P)
-    (hχ : ∀ x ∈ ball x₀ R, ‖α x‖ ^ 2 + ‖β x‖ ^ 2 ≤ 1 + C / r)
+    (hαC : ∀ x ∈ ball x₀ R, ‖α x‖ ^ 2 ≤ 1 + C / r)
     (hβB : ∀ x ∈ ball x₀ R, r * ‖β x‖ ^ 2 ≤ B)
     (hasd : ∀ x ∈ ball x₀ R, ‖(2⁻¹ : ℝ) • ((alternatingFormEquiv V 2).symm (F x) -
         o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (F x)))‖ ≤
@@ -111,12 +111,13 @@ theorem toReal_defectMeasure_closedBall_le_mul_deriv_add {F : V → V [⋀^Fin 2
           (μ.toSphere.real univ / 2 + μ.real (ball (0 : V) 1)) * σ ^ 4 := by
   set K := max (C / 2 + 2 * P) ((1 + C₁) * B / 4 + B / 8 + P + K₀ / √2)
   have hr0 : 0 < r := by linarith
-  -- The curvature equation and the bound on `|χ|²` bound `⟪ω, F⟫` below by the defect density.
+  -- The curvature equation and the bound on `|α|²` bound `⟪ω, F⟫` below by the defect density.
   have hω (x : V) (hx : x ∈ ball x₀ R) :
       r / 4 * |1 - ‖α x‖ ^ 2 - ‖β x‖ ^ 2| ≤ F x ![e 0, e 1] + F x ![e 2, e 3] + K := by
     rw [← AlmostComplexStructure.inner_kahlerForm_alternatingFormEquiv_symm h₀ h₂]
-    linarith [div_mul_abs_one_sub_sub_le_add_of_abs_sub_le hr0 hC (sq_nonneg ‖β x‖) (hχ x hx)
-      (hcurv x hx), le_max_left (C / 2 + 2 * P) ((1 + C₁) * B / 4 + B / 8 + P + K₀ / √2)]
+    linarith [div_mul_abs_one_sub_sub_le_add_of_abs_sub_le hr0 hC (sq_nonneg ‖β x‖) (hαC x hx)
+      (hcurv x hx),
+      le_max_left (C / 2 + 2 * P) ((1 + C₁) * B / 4 + B / 8 + P + K₀ / √2)]
   -- The largest Hermitian value `⟪ω, F⟫ / 2 + ‖F⁻‖ / √2` is bounded by the defect density.
   have hB (x : V) (hx : x ∈ ball x₀ R) (v : V) : F x ![v, J v] ≤
       ((1 + C₁ / √r) * (r / 4 * |1 - ‖α x‖ ^ 2 - ‖β x‖ ^ 2|) + K) * ‖v‖ ^ 2 := by

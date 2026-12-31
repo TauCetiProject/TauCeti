@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.ThetaLift.StandardData.Tame
 public import TauCeti.RepresentationTheory.Smooth.CompactSupport
 public import TauCeti.Topology.Instances.Matrix
 import TauCeti.NumberTheory.ThetaLift.StandardData.Frame
+import TauCeti.RepresentationTheory.Smooth.CompactSupport.MatrixReading
 
 /-!
 # Left translates of the standard row datum
@@ -57,11 +58,15 @@ theorem compactlySupportedRep_kroneckerHom_standardRowSchwartzBruhat (g : GL a O
   have hact : (Matrix.of fun i j ↦
       ((kroneckerHom (GeneralLinearGroup.map O.subtype g, (1 : GL n A)))⁻¹ • x) (i, σ j)) =
         ((g⁻¹ : GL a O) : Matrix a a O).map Subtype.val * Matrix.of fun i j ↦ x (i, σ j) := by
+    have h := TauCeti.kroneckerHom_smul_matrixReadingHomeomorph (.refl a) σ
+      (GeneralLinearGroup.map O.subtype g⁻¹) 1
+      ((TauCeti.matrixReadingHomeomorph (.refl a) σ).symm x)
+    rw [Homeomorph.apply_symm_apply, ← Homeomorph.symm_apply_eq,
+      TauCeti.matrixReadingHomeomorph_symm_apply, TauCeti.matrixReadingHomeomorph_symm_apply] at h
     rw [← map_inv, Prod.inv_mk, inv_one, ← map_inv]
-    generalize g⁻¹ = g'
-    ext i j
-    simp [Units.smul_def, Matrix.smul_eq_mulVec, mulVec, dotProduct, Fintype.sum_prod_type,
-      kroneckerMap_apply, Matrix.mul_apply, Matrix.one_apply]
+    simpa only [map_one, Units.val_one, transpose_one, Matrix.mul_one, Equiv.refl_apply,
+      Equiv.refl_symm, GeneralLinearGroup.reindex_refl, MulEquiv.refl_apply,
+      GeneralLinearGroup.val_map_apply, Subring.coe_subtype] using h
   have hdet : χ ((g⁻¹ : GL a O) : Matrix a a O).det = (χ (g : Matrix a a O).det)⁻¹ := by
     refine eq_inv_of_mul_eq_one_left ?_
     rw [← map_mul, ← det_mul, ← Units.val_mul, inv_mul_cancel, Units.val_one, det_one, map_one]

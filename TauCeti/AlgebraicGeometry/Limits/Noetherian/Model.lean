@@ -10,6 +10,8 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import TauCeti.AlgebraicGeometry.Limits.Descent
 public import TauCeti.AlgebraicGeometry.Limits.Noetherian.Approximation
 import TauCeti.AlgebraicGeometry.Limits.MorphismProperty
+import TauCeti.AlgebraicGeometry.Limits.Descent.Property
+import TauCeti.CategoryTheory.MorphismProperty.Limits.Cofiltered
 import TauCeti.AlgebraicGeometry.Limits.Proper
 
 /-!
@@ -92,15 +94,24 @@ theorem Scheme.Hom.exists_isPullback_over_noetherian_of_isProper_of_smooth
   have (i : I) : IsAffine (D.obj i) := (hstage i).1
   have (i : I) : IsNoetherian (D.obj i) := (hstage i).2.1
   obtain ⟨i₀⟩ : Nonempty I := IsCofiltered.nonempty
-  -- The family descends to a proper model of finite presentation.
-  obtain ⟨i, X₀, f₀, _, _, a₀, H₀⟩ := hc.exists_isPullback_of_isProper i₀ f
-  -- Smoothness holds at a later stage.
-  have : Smooth (pullback.snd f₀ (τ.app i)) := by
-    rw [← H₀.isoPullback_inv_snd]
-    infer_instance
-  obtain ⟨k, t, _⟩ := hc.exists_smooth_pullback_snd f₀
-  obtain ⟨a₁, H₁, -⟩ := (Cone.mk _ τ).exists_isPullback_pullback_snd t H₀
-  -- The section descends to a still later stage.
+  -- The family descends to a proper smooth model.
+  let P : MorphismProperty Scheme.{u} := @IsProper ⊓ @Smooth
+  have : P.IsStableUnderBaseChange := MorphismProperty.IsStableUnderBaseChange.inf
+  have : P.RespectsIso := MorphismProperty.IsStableUnderBaseChange.respectsIso
+  obtain ⟨k, _, X₁, f₁, _, _, _, hf₁, a₁, H₁⟩ :=
+    hc.exists_isPullback_of_property i₀ P
+      (fun {_} _ _ {_} r _ _ _ hr ↦ by
+        have : IsProper (pullback.snd r _) := hr.1
+        have : Smooth (pullback.snd r _) := hr.2
+        exact MorphismProperty.exists_inf_pullback_snd_of_cofiltered
+          (P := @IsProper) (Q := @Smooth) r
+          (fun _ ↦ ⟨fun h ↦ MorphismProperty.IsStableUnderBaseChange.of_isPullback h⟩)
+          (fun _ ↦ ⟨fun h ↦ MorphismProperty.IsStableUnderBaseChange.of_isPullback h⟩)
+          (hc.exists_isProper_pullback_snd r) (hc.exists_smooth_pullback_snd r))
+      f ⟨inferInstance, inferInstance⟩
+  have : IsProper f₁ := hf₁.1
+  have : Smooth f₁ := hf₁.2
+  -- The section descends to a later stage.
   obtain ⟨j, g, a₂, σ, H₂, -, hσ, hsσ⟩ := hc.exists_section_pullback_snd_of_isPullback H₁ hs
   exact ⟨D.obj j, inferInstance, inferInstance, _, _, inferInstance, inferInstance, σ, a₂, τ.app j,
     hσ, H₂, hsσ⟩

@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Splits
 public import Mathlib.Algebra.Squarefree.Basic
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Multiset
+import Mathlib.Algebra.Order.Ring.Abs
 import Mathlib.RingTheory.Polynomial.UniqueFactorization
 import Mathlib.RingTheory.Prime
 import TauCeti.Algebra.Polynomial.BigOperators
@@ -466,6 +467,43 @@ theorem Splits.exists_injective_eq_prod_X_sub_C_units {R : Type*} [CommRing R]
   exact not_isUnit_X_sub_C (a i : R) (hf_sqfree _ hdvd)
 
 section Order
+
+/-! Outside the roots, the absolute value increases on the right and the product of the
+polynomial with its derivative is nonpositive on the left. The first proof adapts B. Braams,
+`lean-DLMF` (<https://github.com/bjbraams/lean-DLMF>), file
+`DLMF/OrthogonalPolynomials/MonotoneWeights.lean`. For the second, indexing roots with
+multiplicity, we use `f(t) f'(t) = lc² ∑ᵢ (t - zᵢ) ∏_{j ≠ i} (t - zⱼ)²`. -/
+
+section
+
+variable {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] {f : R[X]}
+
+/-- If every root of a split polynomial `f` is at most `x`, then `t ↦ |f(t)|` is monotone on
+`[x, ∞)`. -/
+theorem Splits.monotoneOn_abs_eval (hf : f.Splits) {x : R} (hx : ∀ z ∈ f.roots, z ≤ x) :
+    MonotoneOn (fun t => |f.eval t|) (Set.Ici x) := by
+  intro u hu v hv huv
+  have hprod {t : R} (ht : x ≤ t) : 0 ≤ (f.roots.map (t - ·)).prod :=
+    Multiset.prod_map_nonneg fun z hz => sub_nonneg.2 ((hx z hz).trans ht)
+  simp only [hf.eval_eq_prod_roots, abs_mul, abs_of_nonneg (hprod hu),
+    abs_of_nonneg (hprod hv)]
+  refine mul_le_mul_of_nonneg_left (Multiset.prod_map_le_prod_map₀ _ _ (fun z hz => ?_)
+    fun z _ => sub_le_sub_right huv z) (abs_nonneg _)
+  exact sub_nonneg.2 ((hx z hz).trans hu)
+
+/-- If every root of a split polynomial `f` is at least `t`, then `f(t) f'(t) ≤ 0`. -/
+theorem Splits.eval_mul_eval_derivative_nonpos (hf : f.Splits) {t : R}
+    (ht : ∀ z ∈ f.roots, t ≤ z) : f.eval t * f.derivative.eval t ≤ 0 := by
+  classical
+  -- Erasing one occurrence of z leaves a square times the nonpositive factor t - z.
+  rw [hf.eval_derivative, hf.eval_eq_prod_roots, mul_mul_mul_comm, ← Multiset.sum_map_mul_left]
+  refine mul_nonpos_of_nonneg_of_nonpos (mul_self_nonneg _)
+    ((Multiset.sum_le_card_nsmul _ 0 fun c hc => ?_).trans_eq (nsmul_zero _))
+  obtain ⟨z, hz, rfl⟩ := Multiset.mem_map.1 hc
+  rw [← Multiset.prod_map_erase hz, mul_assoc]
+  exact mul_nonpos_of_nonpos_of_nonneg (sub_nonpos.2 (ht z hz)) (mul_self_nonneg _)
+
+end
 
 variable {R : Type*} [CommRing R] [IsDomain R] [PartialOrder R] [IsOrderedRing R] {f : R[X]}
   {x : R}

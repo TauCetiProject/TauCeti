@@ -5,13 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Filtered.Basic
 public import Mathlib.CategoryTheory.MorphismProperty.Limits
 import Mathlib.CategoryTheory.Comma.Arrow
 import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
 import Mathlib.CategoryTheory.Whiskering
 public import TauCeti.CategoryTheory.Comma.Over.Pullback
-import TauCeti.CategoryTheory.Filtered.Basic
 import TauCeti.CategoryTheory.Limits.Shapes.BinaryProducts
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Lift
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Diagonal
@@ -50,6 +48,9 @@ functors preserving the relevant pushouts or pullbacks.
   `CategoryTheory.MorphismProperty.IsStableUnderBaseChangeAgainst.inverseImage`: the inverse
   images of `P` and `P'` under a functor preserving the pushouts (pullbacks) of spans (cospans)
   with legs in `P` and `P'` inherit stability under cobase change (base change).
+* `CategoryTheory.MorphismProperty.IsStableUnderBaseChangeAgainst.of_isIso`: if `P` and `P'`
+  contain identities and `P` is stable under base change against `P'`, then every isomorphism has
+  `P`.
 * `CategoryTheory.MorphismProperty.pullback_snd_comp`: `P (pullback.snd f k)` implies
   `P (pullback.snd f (e ≫ k))`; `pullback_snd_of_comp_eq` is the same for a morphism equal to
   `e ≫ k`.
@@ -92,9 +93,6 @@ functors preserving the relevant pushouts or pullbacks.
 * `CategoryTheory.MorphismProperty.diagonal_hasOfPostcompProperty`: `P Δ_{f ≫ g}` implies `P Δ_f`.
 * `CategoryTheory.MorphismProperty.diagonal_iff_diag`: for `f : X ⟶ Y` with `Y` terminal, `P Δ_f`
   says that `P` holds for the diagonal `X ⟶ X ⨯ X`.
-* `CategoryTheory.MorphismProperty.exists_inf_pullback_snd_of_cofiltered`: two properties stable
-  under base change along transitions of a cofiltered diagram, each holding at some later stage,
-  hold together at a common later stage.
 * `CategoryTheory.MorphismProperty.mem_iff_diagonal_mem_of_isPullback`: a morphism to a pullback
   whose two components are isomorphisms satisfies `P` exactly when the diagonal does.
 * `CategoryTheory.MorphismProperty.diagonal_mem_of_hasOfPostcompProperty`: right cancellation gives
@@ -244,6 +242,14 @@ lemma isStableUnderBaseChangeAgainst_iff :
         IsPullback t l r b → P' r → P b → P t :=
   ⟨fun H _ _ _ _ _ _ r _ h hr hb ↦ (H.isStableUnderBaseChangeAlong r hr).of_isPullback h.flip hb,
     fun H ↦ ⟨fun _ _ _ hr ↦ ⟨fun h hb ↦ H h.flip hr hb⟩⟩⟩
+
+/-- If `P` and `P'` contain identities and `P` is stable under base change against `P'`, then
+every isomorphism has `P`. -/
+lemma IsStableUnderBaseChangeAgainst.of_isIso [P.ContainsIdentities] [P'.ContainsIdentities]
+    [P.IsStableUnderBaseChangeAgainst P'] {X Y : C} (f : X ⟶ Y) [IsIso f] : P f :=
+  -- Base change of an identity along an identity gives every isomorphism.
+  (isStableUnderBaseChangeAgainst_iff P P').1 ‹_›
+    (.of_horiz_isIso ⟨rfl⟩ : IsPullback f f (𝟙 Y) (𝟙 Y)) (P'.id_mem Y) (P.id_mem Y)
 
 /-- The opposite of `P` is stable under cobase change against the opposite of `P'` exactly when
 `P` is stable under base change against `P'`. -/
@@ -475,32 +481,6 @@ theorem diagonal_iff_diag [P.RespectsIso] [HasPullbacks C] [HasBinaryProduct X X
   have he : pullback.diagonal (hY.from X) ≫ h.isoPullback.inv = diag X := by
     apply prod.hom_ext <;> simp
   rw [diagonal_iff, ← he, P.cancel_right_of_respectsIso]
-
-/-- If two properties stable under base change along transitions of a cofiltered diagram each
-hold for the base change of `q` to some later stage, then they hold at a common later stage. -/
-theorem exists_inf_pullback_snd_of_cofiltered {C : Type*} [Category* C]
-    {I : Type*} [Category* I] [IsCofilteredOrEmpty I] {D : I ⥤ C} {i : I} {Y : C}
-    (q : Y ⟶ D.obj i) [∀ {j : I} (a : j ⟶ i), HasPullback q (D.map a)]
-    {P Q : MorphismProperty C}
-    (hPbc : ∀ {j k : I} (b : k ⟶ j), P.IsStableUnderBaseChangeAlong (D.map b))
-    (hQbc : ∀ {j k : I} (b : k ⟶ j), Q.IsStableUnderBaseChangeAlong (D.map b))
-    (hP : ∃ (j : I) (a : j ⟶ i), P (pullback.snd q (D.map a)))
-    (hQ : ∃ (j : I) (a : j ⟶ i), Q (pullback.snd q (D.map a))) :
-    ∃ (j : I) (a : j ⟶ i), (P ⊓ Q) (pullback.snd q (D.map a)) := by
-  have hstage (R : MorphismProperty C)
-      (hRbc : ∀ {j k : I} (b : k ⟶ j), R.IsStableUnderBaseChangeAlong (D.map b))
-      {j k : I} {a : j ⟶ i} (b : k ⟶ j) (hR : R (pullback.snd q (D.map a))) :
-      R (pullback.snd q (D.map (b ≫ a))) := by
-    have hcomp {W : C} (e : W ⟶ D.obj j) {v : W ⟶ D.obj i} [HasPullback q v]
-        [R.IsStableUnderBaseChangeAlong e] (he : e ≫ D.map a = v) :
-        R (pullback.snd q v) := by
-      subst he
-      exact IsStableUnderBaseChangeAlong.of_isPullback
-        ((IsPullback.of_hasPullback q (e ≫ D.map a)).of_right'
-          (IsPullback.of_hasPullback q (D.map a))) hR
-    have := hRbc b
-    exact hcomp (D.map b) (D.map_comp b a).symm
-  exact IsCofiltered.exists_and_of_stable (hstage P hPbc) (hstage Q hQbc) hP hQ
 
 omit [P.IsStableUnderBaseChange] in
 /-- Let `Z` be a pullback of `f : X ⟶ Y` and `g : X' ⟶ Y`. A morphism `l : W ⟶ Z` whose components

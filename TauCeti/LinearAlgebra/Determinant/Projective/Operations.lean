@@ -8,11 +8,13 @@ module
 public import TauCeti.LinearAlgebra.Determinant.Projective.Basic
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
+import Mathlib.RingTheory.Flat.Localization
 import Mathlib.RingTheory.LocalProperties.Submodule
 import Mathlib.RingTheory.LocalRing.Module
 import TauCeti.Algebra.Ring.Idempotent.Basic
 import TauCeti.LinearAlgebra.Charpoly.Comp
 import TauCeti.LinearAlgebra.Charpoly.Trace
+import TauCeti.LinearAlgebra.Determinant.Quotient
 import TauCeti.LinearAlgebra.Projection.LeftInverse
 import TauCeti.LinearAlgebra.Pi
 
@@ -29,6 +31,10 @@ splittings split products, and transposes of a splitting split the dual module, 
 
 These extend `LinearMap.det_prodMap`, `LinearMap.det_piMap` and `LinearMap.det_dualMap` from free to
 projective modules.
+
+The determinant is also multiplicative in short exact sequences
+(`LinearMap.projectiveDet_eq_mul_of_exact`), as in the free case
+(`LinearMap.det_eq_det_mul_det_of_exact`).
 
 On a module of constant rank `d` the multiplication by `c` has determinant `c ^ d`
 (`LinearMap.projectiveDet_smul_id`). Without this hypothesis its determinant still divides a power
@@ -126,5 +132,29 @@ theorem projectiveDet_comp_comm [Module.Finite R N] [Module.Projective R N]
     simpa only [rankAtStalk_eq_finrank_tensorProduct] using congrFun h ⟨P, inferInstance⟩
   simp only [Algebra.linearMap_apply, ← projectiveDet_baseChange, baseChange_comp]
   rw [projectiveDet_eq_det, projectiveDet_eq_det, det_eq_of_charpoly_eq (charpoly_comp_comm _ _ hr)]
+
+open TensorProduct in
+/-- **Multiplicativity in short exact sequences.** Let `0 → M' → M → M'' → 0` be a short exact
+sequence of finite projective modules, given by an injective `i`, a surjective `p` and
+`Function.Exact i p`. If the endomorphisms `f'`, `f` and `f''` of the three terms are intertwined by
+`i` and `p`, then `det f = det f' * det f''`. -/
+theorem projectiveDet_eq_mul_of_exact {M' M'' : Type*} [AddCommGroup M'] [Module R M']
+    [Module.Finite R M'] [Module.Projective R M'] [AddCommGroup M''] [Module R M'']
+    [Module.Finite R M''] [Module.Projective R M''] {i : M' →ₗ[R] M} {p : M →ₗ[R] M''}
+    (hi : Function.Injective i) (hip : Function.Exact i p) (hp : Function.Surjective p)
+    {f : Module.End R M} {f' : Module.End R M'} {f'' : Module.End R M''}
+    (hf' : f ∘ₗ i = i ∘ₗ f') (hf'' : p ∘ₗ f = f'' ∘ₗ p) :
+    projectiveDet f = projectiveDet f' * projectiveDet f'' := by
+  refine Module.eq_of_localization_maximal (fun P _ ↦ Localization.AtPrime P)
+    (fun P _ ↦ Algebra.linearMap R (Localization.AtPrime P)) _ _ fun P _ ↦ ?_
+  let A := Localization.AtPrime P
+  have : Module.Free A (A ⊗[R] M) := Module.free_of_flat_of_isLocalRing
+  have : Module.Free A (A ⊗[R] M') := Module.free_of_flat_of_isLocalRing
+  have : Module.Free A (A ⊗[R] M'') := Module.free_of_flat_of_isLocalRing
+  simp only [Algebra.linearMap_apply, map_mul, ← projectiveDet_baseChange, projectiveDet_eq_det]
+  exact det_eq_det_mul_det_of_exact (i := i.baseChange A) (p := p.baseChange A)
+    (Module.Flat.lTensor_preserves_injective_linearMap i hi) (lTensor_exact A hip hp)
+    (p.baseChange_surjective A hp) (by rw [← baseChange_comp, hf', baseChange_comp])
+    (by rw [← baseChange_comp, hf'', baseChange_comp])
 
 end LinearMap

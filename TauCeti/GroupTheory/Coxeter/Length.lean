@@ -61,6 +61,8 @@ two systems. These facts feed the Poincaré polynomial in
   simple reflections that increase the length.
 * `CoxeterSystem.length_apply_le_of_map_simple`: a homomorphism carrying simple reflections to
   simple reflections does not increase length.
+* `CoxeterSystem.length_apply_of_mem_range_simple_iff`: an isomorphism matching the sets of simple
+  reflections preserves length.
 * `CoxeterSystem.wordProd_map`: a word for `CoxeterSystem.map` is the image of the word for the
   original system.
 * `CoxeterSystem.length_reindex` and `CoxeterSystem.length_map`: the length function is unchanged
@@ -335,6 +337,19 @@ theorem length_apply_le_of_map_simple (cs' : CoxeterSystem M' H) (φ : W →* H)
   rw [hmap, hω.eq, ← List.length_map f]
   exact cs'.length_wordProd_le _
 
+/-- **Length is preserved by an isomorphism matching the sets of simple reflections**: if
+`e : W ≃* H` sends the simple reflections of `cs`, and no other elements, to simple reflections of
+`cs'`, then it preserves lengths. The indexing of the simple reflections plays no role. -/
+theorem length_apply_of_mem_range_simple_iff (cs' : CoxeterSystem M' H) (e : W ≃* H)
+    (h : ∀ w, e w ∈ Set.range cs'.simple ↔ w ∈ Set.range cs.simple) (w : W) :
+    cs'.length (e w) = cs.length w := by
+  choose f hf using fun i ↦ (h (cs.simple i)).2 ⟨i, rfl⟩
+  choose f' hf' using fun i ↦ (h (e.symm (cs'.simple i))).1 ⟨i, by simp⟩
+  refine le_antisymm
+    (cs.length_apply_le_of_map_simple cs' e.toMonoidHom f (fun i ↦ (hf i).symm) w) ?_
+  simpa using
+    cs'.length_apply_le_of_map_simple cs e.symm.toMonoidHom f' (fun i ↦ (hf' i).symm) (e w)
+
 /-- Pushing a word through the isomorphism computes the corresponding word for the transported
 Coxeter system. -/
 @[simp]
@@ -347,15 +362,14 @@ theorem wordProd_map (e : W ≃* H) (ω : List B) :
 indexing set carries words to words of the same length. -/
 @[simp]
 theorem length_reindex (e : B ≃ B') (w : W) : (cs.reindex e).length w = cs.length w :=
-  le_antisymm (by simpa using cs.length_apply_le_of_map_simple (cs.reindex e) (.id W) e (by simp) w)
-    (by simpa using (cs.reindex e).length_apply_le_of_map_simple cs (.id W) e.symm (by simp) w)
+  cs.length_apply_of_mem_range_simple_iff (cs.reindex e) (.refl W)
+    (fun _ ↦ by simp [Set.mem_range, e.symm.exists_congr_left]) w
 
 /-- **The length function is transported by a group isomorphism**: an isomorphism `e : W ≃* H`
 matches the simple reflections of `cs` with those of `cs.map e`, hence their lengths. -/
 @[simp]
 theorem length_map (e : W ≃* H) (w : W) : (cs.map e).length (e w) = cs.length w :=
-  le_antisymm (by simpa using cs.length_apply_le_of_map_simple (cs.map e) e id (by simp) w)
-    (by simpa using (cs.map e).length_apply_le_of_map_simple cs e.symm id (by simp) (e w))
+  cs.length_apply_of_mem_range_simple_iff (cs.map e) e (fun _ ↦ by simp) w
 
 /-- The simple reflection `sᵢ` is a left descent of `e w` for the transported system exactly when
 it is one of `w`. -/
@@ -377,7 +391,6 @@ end Transport
 length function, even if their Coxeter matrices differ. -/
 theorem length_eq_of_simple_eq {M' : CoxeterMatrix B} (cs' : CoxeterSystem M' W)
     (h : ∀ i, cs.simple i = cs'.simple i) (w : W) : cs.length w = cs'.length w :=
-  le_antisymm (cs'.length_apply_le_of_map_simple cs (.id W) id (fun i ↦ (h i).symm) w)
-    (cs.length_apply_le_of_map_simple cs' (.id W) id h w)
+  cs'.length_apply_of_mem_range_simple_iff cs (.refl W) (fun _ ↦ by simp [h]) w
 
 end CoxeterSystem

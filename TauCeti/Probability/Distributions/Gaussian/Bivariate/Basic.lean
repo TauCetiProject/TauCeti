@@ -297,7 +297,7 @@ theorem bivariateNormalCdf_zero_zero {ρ : ℝ} (hρ : |ρ| ≤ 1) :
     bivariateNormalCdf ρ 0 0 = 1 / 4 + arcsin ρ / (2 * π) := by
   rw [bivariateNormalCdf_def, ← measureReal_quadrant_multivariateGaussian hρ]
   conv_rhs =>
-    rw [← IsGaussian.map_neg_eq_self _ integral_id_multivariateGaussian,
+    rw [← Measure.map_neg_eq_self (multivariateGaussian 0 (corrMatrix2 ρ)),
       map_measureReal_apply measurable_neg (by measurability)]
   have hC := posSemidef_corrMatrix2_iff.mpr hρ
   refine measureReal_congr (Filter.eventuallyEqSet_iff.mpr ?_)
