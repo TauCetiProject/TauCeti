@@ -12,7 +12,9 @@ public import TauCeti.RepresentationTheory.Langlands.LHom.Unipotent
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.FiniteExtension
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Rational
 import TauCeti.GroupTheory.Index.Basic
+import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.NumberTheory.Padics.UnitsDecomposition.Quotient
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
 /-!
 # `p`-adic L-homomorphisms that are not admissible
@@ -81,11 +83,8 @@ theorem isAdmissible_ofUnipotent_padicUnitLogHom_iff [CharZero E] :
     (ofUnipotent σ hτ φ ((padicUnitLogHom p E).comp χ)).IsAdmissible ↔ (Set.range χ).Finite := by
   simp_rw [isAdmissible_ofUnipotent_iff σ hτ hφ, ContinuousMonoidHom.comp_toFun,
     padicUnitLogHom_eq_one_iff]
-  refine ⟨fun h ↦ (Set.finite_coe_iff.1 (finite_torsion_padicIntUnits p)).subset
-    (Set.range_subset_iff.2 h), fun h w ↦ ?_⟩
-  have : Finite (χ : W →* ℤ_[p]ˣ).range := h.to_subtype
-  exact (χ : W →* ℤ_[p]ˣ).range.subtype.isOfFinOrder
-    (isOfFinOrder_of_finite ((χ : W →* ℤ_[p]ˣ).rangeRestrict w))
+  exact ⟨fun h ↦ (Set.finite_coe_iff.1 (finite_torsion_padicIntUnits p)).subset
+    (Set.range_subset_iff.2 h), (χ : W →* ℤ_[p]ˣ).isOfFinOrder_of_finite_range⟩
 
 /-- If `χ` has open image, the L-homomorphism of `ν = log χ` and a closed immersion `𝔾ₐ → G` is not
 admissible. -/
@@ -93,10 +92,9 @@ theorem not_isAdmissible_ofUnipotent_padicUnitLogHom_of_isOpen_range [CharZero E
     (hχ : IsOpen (Set.range χ)) :
     ¬ (ofUnipotent σ hτ φ ((padicUnitLogHom p E).comp χ)).IsAdmissible := by
   rw [isAdmissible_ofUnipotent_padicUnitLogHom_iff σ hτ hφ]
-  -- An open subgroup of the compact infinite group `ℤ_pˣ` is infinite.
-  have := (χ : W →* ℤ_[p]ˣ).range.quotient_finite_of_isOpen
-    (by rwa [MonoidHom.coe_range])
-  have := Subgroup.finiteIndex_of_finite_quotient (H := (χ : W →* ℤ_[p]ˣ).range)
+  -- An open subgroup of the compact group `ℤ_pˣ` has finite index.
+  have hU : IsOpen ((χ : W →* ℤ_[p]ˣ).range : Set ℤ_[p]ˣ) := by rwa [MonoidHom.coe_range]
+  have := OpenSubgroup.finiteIndex_toSubgroup ⟨_, hU⟩
   exact Set.infinite_coe_iff.1 (Subgroup.infinite_of_finiteIndex (χ : W →* ℤ_[p]ˣ).range)
 
 end Character
