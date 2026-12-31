@@ -128,6 +128,10 @@ theorem hasDerivAt_eulerSum (ζ : ℂ) :
   field_simp
   ring
 
+/-- The derivative of the Euler sum as a function on the logarithmic plane. -/
+@[simp] theorem deriv_eulerSum : deriv eulerSum = fun ζ ↦ 1 - cexp (-ζ) * eulerSum ζ :=
+  funext fun ζ ↦ (hasDerivAt_eulerSum ζ).deriv
+
 /-- The Euler sum is holomorphic on the entire logarithmic plane. -/
 theorem differentiable_eulerSum : Differentiable ℂ eulerSum :=
   fun ζ ↦ (hasDerivAt_eulerSum ζ).differentiableAt
