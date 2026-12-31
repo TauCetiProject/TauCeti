@@ -472,6 +472,14 @@ def homMk {x y : F.HolonomyGroupoid} (γ : ℝ → M) (hγ : F.IsLeafwisePath γ
     (h₀ : γ 0 = x.as) (h₁ : γ 1 = y.as) : x ⟶ y :=
   ⟨Quotient.mk (homSetoid F x.as y.as) ⟨γ, hγ, h₀, h₁⟩⟩
 
+/-- The underlying quotient class of `homMk γ hγ h₀ h₁` is the holonomy equivalence class of
+`γ`. -/
+@[simp]
+theorem toQuotient_homMk {x y : F.HolonomyGroupoid} (γ : ℝ → M) (hγ : F.IsLeafwisePath γ)
+    (h₀ : γ 0 = x.as) (h₁ : γ 1 = y.as) :
+    (homMk γ hγ h₀ h₁).toQuotient = Quotient.mk (homSetoid F x.as y.as) ⟨γ, hγ, h₀, h₁⟩ :=
+  (rfl)
+
 /-- Induction principle for morphisms of `F.HolonomyGroupoid`: every morphism is the holonomy
 class of a leafwise path. -/
 @[elab_as_elim]
@@ -511,7 +519,7 @@ theorem homMk_eq_iff {x y : F.HolonomyGroupoid} {γ γ' : ℝ → M}
     {hγ : F.IsLeafwisePath γ} {h₀ : γ 0 = x.as} {h₁ : γ 1 = y.as}
     {hγ' : F.IsLeafwisePath γ'} {h₀' : γ' 0 = x.as} {h₁' : γ' 1 = y.as} :
     homMk γ hγ h₀ h₁ = homMk γ' hγ' h₀' h₁' ↔ F.HolonomyEquiv γ γ' := by
-  rw [Hom.ext_iff, homMk, homMk]
+  rw [Hom.ext_iff, toQuotient_homMk, toQuotient_homMk]
   exact (Quotient.eq (r := homSetoid F x.as y.as)).trans homSetoid_rel
 
 /-- The constant leafwise path at `x` represents the identity morphism. -/
@@ -521,7 +529,6 @@ theorem homMk_const (x : F.HolonomyGroupoid) :
   (rfl)
 
 /-- Composition of holonomy classes is given by path concatenation. -/
-@[simp]
 theorem homMk_comp_homMk {x y z : F.HolonomyGroupoid} {γ₁ γ₂ : ℝ → M}
     {hγ₁ : F.IsLeafwisePath γ₁} {h₁₀ : γ₁ 0 = x.as} {h₁₁ : γ₁ 1 = y.as}
     {hγ₂ : F.IsLeafwisePath γ₂} {h₂₀ : γ₂ 0 = y.as} {h₂₁ : γ₂ 1 = z.as} :
@@ -531,7 +538,6 @@ theorem homMk_comp_homMk {x y z : F.HolonomyGroupoid} {γ₁ γ₂ : ℝ → M}
   (rfl)
 
 /-- Inversion of a holonomy class is given by path reversal. -/
-@[simp]
 theorem inv_homMk {x y : F.HolonomyGroupoid} {γ : ℝ → M}
     {hγ : F.IsLeafwisePath γ} {h₀ : γ 0 = x.as} {h₁ : γ 1 = y.as} :
     inv (homMk γ hγ h₀ h₁) =
