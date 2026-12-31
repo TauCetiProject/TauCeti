@@ -42,6 +42,8 @@ instead deduced over `ℚ` from connectedness of the pinned Dynkin diagram.
   to `ℚ`.
 * `TauCeti.DynkinType.rationalBase`: its Bourbaki-numbered base.
 * `TauCeti.DynkinType.simpleSupportEquiv`: the Bourbaki numbering of the support of that base.
+* `TauCeti.DynkinType.negRootList` and `TauCeti.DynkinType.posRootList`: the negative and the
+  positive roots, each listed without repetitions.
 
 ## Main results
 
@@ -341,6 +343,40 @@ theorem exists_simpleIndex_eq_of_mem_support {k : Fin t.numRoots}
     (hk : k ∈ (t.rationalBase ht).support) : ∃ i, t.simpleIndex ht i = k := by
   obtain ⟨i, hi⟩ := (t.simpleSupportEquiv ht).surjective ⟨k, hk⟩
   exact ⟨i, by rw [← coe_simpleSupportEquiv, hi]⟩
+
+/-! ## Lists of the negative and of the positive roots -/
+
+/-- The negative roots, in some order without repetitions. -/
+def negRootList : List (Fin t.numRoots) :=
+  (negRootsFinset (t.rationalRootSystem ht) (t.rationalBase ht)).toList
+
+/-- The positive roots, in some order without repetitions. -/
+def posRootList : List (Fin t.numRoots) :=
+  (posRootsFinset (t.rationalRootSystem ht) (t.rationalBase ht)).toList
+
+variable {t ht} in
+/-- The list of the negative roots has no repetitions. -/
+theorem nodup_negRootList : (t.negRootList ht).Nodup :=
+  Finset.nodup_toList _
+
+variable {t ht} in
+/-- The list of the positive roots has no repetitions. -/
+theorem nodup_posRootList : (t.posRootList ht).Nodup :=
+  Finset.nodup_toList _
+
+variable {t ht} in
+/-- The members of `t.negRootList ht` are the negative roots. -/
+@[simp]
+theorem mem_negRootList {γ : Fin t.numRoots} :
+    γ ∈ t.negRootList ht ↔ γ ∈ negRoots (t.rationalRootSystem ht) (t.rationalBase ht) := by
+  rw [negRootList, Finset.mem_toList, mem_negRootsFinset]
+
+variable {t ht} in
+/-- The members of `t.posRootList ht` are the positive roots. -/
+@[simp]
+theorem mem_posRootList {γ : Fin t.numRoots} :
+    γ ∈ t.posRootList ht ↔ γ ∈ posRoots (t.rationalRootSystem ht) (t.rationalBase ht) := by
+  rw [posRootList, Finset.mem_toList, mem_posRootsFinset]
 
 /-! ## Coroots in coordinates -/
 

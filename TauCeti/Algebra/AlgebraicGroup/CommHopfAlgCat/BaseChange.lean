@@ -7,13 +7,14 @@ module
 
 import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
-import TauCeti.Algebra.Bialgebra.TensorProduct
+import TauCeti.Algebra.Bialgebra.Tensor.Product
 import TauCeti.RingTheory.Flat.Descent
 public import Mathlib.CategoryTheory.Endomorphism
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
+public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Point.Action
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Basic
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Product
 public import TauCeti.Algebra.Bialgebra.BaseChange
@@ -40,7 +41,9 @@ evaluated on `K`-algebras.
 * `CommHopfAlgCat.baseChangeMap_id` and `CommHopfAlgCat.baseChangeMap_comp`: scalar extension
   preserves identities and composition.
 * `CommHopfAlgCat.baseChangeMap_injective_hom`: scalar extension along an injective algebra map
-  distinguishes coordinate morphisms whose target is flat over the ground ring.
+  distinguishes coordinate morphisms whose target is flat over the ground ring;
+  `CommHopfAlgCat.baseChangeMap_injective_hom_of_injective_includeRight` is the form without
+  flatness.
 * `CommHopfAlgCat.baseChangeMap_unit_comp_counit`: base change preserves the trivial morphism.
 * `CommHopfAlgCat.baseChangeMap_surjective`: base change preserves surjectivity.
 * `CommHopfAlgCat.baseChangePointsMulEquiv_symm_mapDomain_baseChangeTowerIso`:
@@ -128,18 +131,26 @@ lemma baseChangeMap_apply_tmul {H L : _root_.CommHopfAlgCat.{v} k}
   rw [hom_baseChangeMap, _root_.Bialgebra.TensorProduct.map_tmul,
     _root_.BialgHom.id_apply]
 
-/-- Scalar extension along an injective algebra map distinguishes coordinate morphisms
-whose target is flat over the ground ring. In particular this applies to field extensions. -/
-theorem baseChangeMap_injective_hom {H L : _root_.CommHopfAlgCat.{v} k} [Module.Flat k L]
-    (hK : Function.Injective (algebraMap k K)) :
+/-- Scalar extension distinguishes coordinate morphisms to `L` if the map `L → K ⊗[k] L` is
+injective. -/
+theorem baseChangeMap_injective_hom_of_injective_includeRight {H L : _root_.CommHopfAlgCat.{v} k}
+    (hL : Function.Injective (Algebra.TensorProduct.includeRight : L →ₐ[k] K ⊗[k] L)) :
     Function.Injective (baseChangeMap (K := K) (H := H) (L := L)) := by
   intro f g h
   apply _root_.CommHopfAlgCat.hom_ext
   ext x
-  apply Algebra.TensorProduct.includeRight_injective hK
+  apply hL
   have hx := congrArg (fun φ => φ.hom (1 ⊗ₜ[k] x)) h
   rw [baseChangeMap_apply_tmul, baseChangeMap_apply_tmul] at hx
   exact hx
+
+/-- Scalar extension along an injective algebra map distinguishes coordinate morphisms
+whose target is flat over the ground ring. In particular this applies to field extensions. -/
+theorem baseChangeMap_injective_hom {H L : _root_.CommHopfAlgCat.{v} k} [Module.Flat k L]
+    (hK : Function.Injective (algebraMap k K)) :
+    Function.Injective (baseChangeMap (K := K) (H := H) (L := L)) :=
+  baseChangeMap_injective_hom_of_injective_includeRight
+    (Algebra.TensorProduct.includeRight_injective hK)
 
 /-- Scalar extension preserves the trivial morphism, the unit composed with the counit. -/
 @[simp]
@@ -623,8 +634,9 @@ noncomputable def baseChangeIsoPointsMulEquiv (e : L ≅ baseChange (K := K) H)
     HopfAlgebra.points (R := K) (H := L) A ≃*
       HopfAlgebra.points (R := k) (H := H)
         (CommAlgCat.restrictScalarsObj (algebraMap k K) A) :=
-  (BialgEquiv.mapDomainMulEquiv (A := A) (_root_.CommHopfAlgCat.ofIso e.symm)).trans
-    (baseChangePointsMulEquiv (K := K) A H)
+  letI : Algebra k A := Algebra.compHom A (algebraMap k K)
+  letI : IsScalarTower k K A := IsScalarTower.of_algebraMap_eq' rfl
+  BialgEquiv.restrictPointsMulEquiv (A := H) (_root_.CommHopfAlgCat.ofIso e.symm) A
 
 /-- The presented point equivalence evaluates a point of `L` at the image of `1 ⊗ h` under the
 presenting isomorphism. -/
@@ -632,8 +644,10 @@ presenting isomorphism. -/
 lemma baseChangeIsoPointsMulEquiv_apply_apply (e : L ≅ baseChange (K := K) H)
     (A : CommAlgCat.{x} K) (f : HopfAlgebra.points (R := K) (H := L) A) (h : H) :
     (baseChangeIsoPointsMulEquiv e A f).ofConv h = f.ofConv (e.inv (1 ⊗ₜ[k] h)) := by
-  rw [baseChangeIsoPointsMulEquiv, MulEquiv.trans_apply, baseChangePointsMulEquiv_apply_apply,
-    BialgEquiv.mapDomainMulEquiv_apply, BialgHom.mapDomain_apply_apply]
+  let : Algebra k A := Algebra.compHom A (algebraMap k K)
+  let : IsScalarTower k K A := IsScalarTower.of_algebraMap_eq' rfl
+  unfold baseChangeIsoPointsMulEquiv
+  rw [BialgEquiv.restrictPointsMulEquiv_apply]
   exact congrArg f.ofConv (_root_.CommHopfAlgCat.ofIso_apply e.symm _)
 
 /-- Point transport through a scalar-extension presentation commutes with a compatible square of
@@ -677,18 +691,10 @@ lemma baseChangeIsoPointsMulEquiv_mapPoints (e : L ≅ baseChange (K := K) H)
       HopfAlgebra.mapPoints (H := H)
         ((CommAlgCat.restrictScalars (algebraMap k K)).map χ)
         (baseChangeIsoPointsMulEquiv e A f) := by
-  -- Transport along `e` is a pre-composition in the coordinate Hopf algebra, so it commutes with
-  -- the post-composition by `χ` in the value algebra. The bundled `mapDomainMulEquiv` and
-  -- `mapPoints` are unfolded to `mapDomain` and `mapValue` to reach `mapValue_mapDomain`.
-  have h : BialgEquiv.mapDomainMulEquiv (A := B) (_root_.CommHopfAlgCat.ofIso e.symm)
-        (HopfAlgebra.mapPoints (H := L) χ f) =
-      HopfAlgebra.mapPoints (H := baseChange (K := K) H) χ
-        (BialgEquiv.mapDomainMulEquiv (A := A) (_root_.CommHopfAlgCat.ofIso e.symm) f) := by
-    simp only [BialgEquiv.mapDomainMulEquiv_apply, HopfAlgebra.mapPoints]
-    exact DFunLike.congr_fun
-      (BialgHom.mapValue_mapDomain (_root_.CommHopfAlgCat.ofIso e.symm).toBialgHom χ.hom) f
-  simp only [baseChangeIsoPointsMulEquiv, MulEquiv.trans_apply, h]
-  rw [baseChangePointsMulEquiv_mapValue]
+  ext h
+  rw [baseChangeIsoPointsMulEquiv_apply_apply]
+  simpa [HopfAlgebra.mapPoints, CommAlgCat.restrictScalarsMap, AlgHom.mapValue_apply]
+    using congrArg χ.hom (baseChangeIsoPointsMulEquiv_apply_apply e A f h).symm
 
 end CommHopfAlgCat
 

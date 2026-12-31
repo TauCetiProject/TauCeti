@@ -33,8 +33,9 @@ For a split maximal torus and any closed subgroup `B`, the map `simpleRootValues
 the unit group `Rˣ` is divisible and the simple roots are linearly independent over `ℤ` in the
 character lattice: a character of the sublattice which the simple roots generate extends to the
 whole lattice. For an arbitrary `B` the simple roots can be dependent: in `SL₂`, with `B` the whole
-group, they are `α` and `-α`. The independence for the Borel subgroup of a pinning is not proved
-here.
+group, they are `α` and `-α`. They are independent if `B` is a Borel subgroup that contains the
+torus, in a reductive group over a domain of characteristic zero
+(`TauCeti.SplitMaximalTorus.linearIndepOn_isSimpleRoot`).
 
 The unit group of an algebraically closed field is divisible
 (`TauCeti.IsAlgClosed.unitsIsRootableByNat`). Divisibility cannot be omitted: over `ℚ` the simple

@@ -13,12 +13,15 @@ public import TauCeti.Topology.Algebra.RestrictedProduct.Box
 /-!
 # Products of local test functions on a restricted product
 
-Let `Πʳ i, [R i, A i]` be the restricted product of topological spaces `R i` with respect to
-subsets `A i`, and let `f i : R i → M` be functions with `f i = 1_{A i}` for all but finitely many
-`i`. Then `x ↦ ∏ᶠ i, f i (x i)` is a finite product at every point
-(`RestrictedProduct.hasFiniteMulSupport_apply_of_eventually_eq_indicator`). If every `f i` is
-locally constant, so is this product (`RestrictedProduct.isLocallyConstant_finprod`), and if every
-`f i` has compact support and almost every `A i` is closed, the product has compact support
+Let `Πʳ i, [R i, A i]` be the restricted product of topological spaces `R i` with respect to subsets
+`A i`, and let `f i : R i → M` be functions with `f i = 1_{A i}` for all but finitely many `i`. Then
+`x ↦ ∏ᶠ i, f i (x i)` is a finite product at every point
+(`RestrictedProduct.hasFiniteMulSupport_apply_of_eventually_eq_indicator`). If `f i = 1_{A i}` for
+all `i` outside a finite set `S`, it is the product over `S` when `x i ∈ A i` for all `i ∉ S`
+(`RestrictedProduct.finprod_eq_prod_of_forall_mem`), and `0` otherwise
+(`RestrictedProduct.finprod_eq_zero_of_notMem`). If every `f i` is locally constant, so is this
+product (`RestrictedProduct.isLocallyConstant_finprod`), and if every `f i` has compact support and
+almost every `A i` is closed, the product has compact support
 (`RestrictedProduct.hasCompactSupport_finprod`).
 
 For the finite adeles, these are the restricted tensor products `⊗_v f_v` of local test functions.
@@ -49,6 +52,24 @@ theorem hasFiniteMulSupport_apply_of_eventually_eq_indicator [Zero M] [One M]
     -- and `indicator_of_mem` returns `(1 : R i → M) (x i)`, which is `1`.
     rw [h₁]
     exact indicator_of_mem h₂ 1
+
+/-- If `f i = 1_{A i}` for all `i` outside a finite set `S`, then at a point `x` with `x i ∈ A i`
+for all `i ∉ S` the product `∏ᶠ i, f i (x i)` is the product over `S`. -/
+theorem finprod_eq_prod_of_forall_mem [Zero M] [CommMonoid M] {f : ∀ i, R i → M} {S : Finset ι}
+    (hf : ∀ i ∉ S, f i = (A i).indicator 1) {x : Πʳ i, [R i, A i]} (hx : ∀ i ∉ S, x i ∈ A i) :
+    ∏ᶠ i, f i (x i) = ∏ i ∈ S, f i (x i) :=
+  finprod_eq_prod_of_mulSupport_subset _ <| mulSupport_subset_iff'.2 fun i hi ↦ by
+    rw [hf i hi, indicator_of_mem (hx i hi), Pi.one_apply]
+
+/-- If `f i = 1_{A i}` for all `i` outside a finite set `S`, then the product `∏ᶠ i, f i (x i)`
+vanishes at every point `x` with `x i ∉ A i` for some `i ∉ S`. -/
+theorem finprod_eq_zero_of_notMem [CommMonoidWithZero M] {f : ∀ i, R i → M} {S : Finset ι}
+    (hf : ∀ i ∉ S, f i = (A i).indicator 1) {x : Πʳ i, [R i, A i]} {i : ι} (hi : i ∉ S)
+    (hx : x i ∉ A i) :
+    ∏ᶠ i, f i (x i) = 0 :=
+  finprod_eq_zero _ i (by rw [hf i hi, indicator_of_notMem hx])
+    (hasFiniteMulSupport_apply_of_eventually_eq_indicator
+      (S.eventually_cofinite_notMem.mono hf) x)
 
 variable [∀ i, TopologicalSpace (R i)]
 
