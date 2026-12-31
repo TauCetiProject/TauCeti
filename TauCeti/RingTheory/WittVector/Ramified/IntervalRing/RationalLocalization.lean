@@ -34,6 +34,8 @@ numerators `t ∈ T`:
 T = {[ϖ] ^ (b + b'), π ^ (a + a')},      s₀ = π ^ a [ϖ] ^ b'.
 ```
 
+These are `TauCeti.Huber.annulusNumerators` and `TauCeti.Huber.annulusDenominator` for `[ϖ]` and
+`π`.
 As `s₀` is already a unit of `B_[r,s]`, inverting it changes only the topology. The algebra `A`
 need not be perfect.
 
@@ -52,8 +54,6 @@ and an element of the unit ball, for some `t ≤ a + a'`. For a suitable power o
 ## Main definitions
 
 * `TauCeti.RamifiedWittVector.IsSubintervalPresentation`: the conditions on `ϖ, a, b, a', b'`.
-* `TauCeti.RamifiedWittVector.subintervalNumerators`,
-  `TauCeti.RamifiedWittVector.subintervalDenominator`: the numerators `T` and the denominator `s₀`.
 * `TauCeti.RamifiedWittVector.ratLocEquivIntervalRing`: the isomorphism
   `B_[r,s]⟨T/s₀⟩ ≃+* B_[r',s']`.
 
@@ -377,73 +377,46 @@ private theorem isIntegral_of_norm_intervalRingRestrict_le_one
 
 variable (hpow hπ hc hr hs ϖ a b a' b')
 
-/-- **The numerators `{[ϖ] ^ (b + b'), π ^ (a + a')}`** of the presentation of a subinterval as a
-rational subset. Over `subintervalDenominator`, which is `π ^ a [ϖ] ^ b'`, they give the fractions
-`[ϖ] ^ b / π ^ a` and `π ^ a' / [ϖ] ^ b'`. -/
-noncomputable def subintervalNumerators : Finset B :=
-  annulusNumerators τ[ϖ] (algebraMap O B π) a b a' b'
+/-- The numerators `{[ϖ] ^ (b + b'), π ^ (a + a')}` of the presentation of a subinterval as a
+rational subset. Over the denominator `s₀`, they give the fractions `[ϖ] ^ b / π ^ a` and
+`π ^ a' / [ϖ] ^ b'`. -/
+local notation "T" => annulusNumerators τ[ϖ] (algebraMap O B π) a b a' b'
 
-/-- **The denominator `π ^ a [ϖ] ^ b'`** of the presentation of a subinterval as a rational
-subset. -/
-noncomputable def subintervalDenominator : B :=
-  annulusDenominator τ[ϖ] (algebraMap O B π) a b'
-
-local notation "T" => subintervalNumerators hpow hπ hc hr hs ϖ a b a' b'
-local notation "s₀" => subintervalDenominator hpow hπ hc hr hs ϖ a b'
+/-- The denominator `π ^ a [ϖ] ^ b'` of the presentation of a subinterval as a rational subset. -/
+local notation "s₀" => annulusDenominator τ[ϖ] (algebraMap O B π) a b'
 
 variable {hpow hπ hc hr hs ϖ a b a' b'}
 
-@[simp]
-theorem mem_subintervalNumerators_iff {t : B} :
-    t ∈ T ↔ t = τ[ϖ] ^ (b + b') ∨ t = algebraMap O B π ^ (a + a') :=
-  mem_annulusNumerators_iff
-
-/-- The denominator is `π ^ a [ϖ] ^ b'`. -/
-theorem subintervalDenominator_def : s₀ = algebraMap O B π ^ a * τ[ϖ] ^ b' :=
-  annulusDenominator_def
-
-/-- The numerators are those of the annulus for `[ϖ]` and `π`. -/
-theorem subintervalNumerators_eq_annulusNumerators :
-    T = annulusNumerators τ[ϖ] (algebraMap O B π) a b a' b' :=
-  (rfl)
-
-/-- The denominator is that of the annulus for `[ϖ]` and `π`. -/
-theorem subintervalDenominator_eq_annulusDenominator :
-    s₀ = annulusDenominator τ[ϖ] (algebraMap O B π) a b' :=
-  (rfl)
-
 /-- The denominator is already a unit of `B_[r,s]`. -/
-theorem isUnit_subintervalDenominator (hϖ : IsUnit ϖ) : IsUnit s₀ := by
-  rw [subintervalDenominator_def]
+theorem isUnit_annulusDenominator_intervalRing (hϖ : IsUnit ϖ) : IsUnit s₀ := by
+  rw [annulusDenominator_def]
   exact ((isPseudoUniformizer_algebraMap_self_intervalRing hpow hπ hc hr hs).isUnit.pow a).mul
     ((isUnit_teichmuller_intervalRing hpow hπ hc hr hs hϖ).pow b')
 
 /-- The presentation satisfies the standing hypothesis of the localization topology, for every pair
 of definition: the ideal `(π, [ϖ])` is open, because `π` is a unit of `B_[r,s]`. -/
-theorem hasDenominatorPower_subintervalNumerators (P : PairOfDefinition B) (S : Type*) [CommRing S]
-    [Algebra B S] [IsLocalization.Away s₀ S] : P.HasDenominatorPower T s₀ S := by
-  refine P.hasDenominatorPower_of_isOpen_span _ _ _ ?_
-  rw [subintervalNumerators_eq_annulusNumerators]
-  refine P.isOpen_span_annulusNumerators ?_
+theorem hasDenominatorPower_annulusNumerators_intervalRing (P : PairOfDefinition B) (S : Type*)
+    [CommRing S] [Algebra B S] [IsLocalization.Away s₀ S] : P.HasDenominatorPower T s₀ S := by
+  refine P.hasDenominatorPower_annulusNumerators ?_ S
   rw [Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span (Set.mem_insert _ _))
     (isPseudoUniformizer_algebraMap_self_intervalRing hpow hπ hc hr hs).isUnit]
   exact isOpen_univ
 
 /-- The fraction `[ϖ] ^ b / π ^ a`. -/
-theorem divBy_teichmuller_pow_subintervalDenominator (S : Type*) [CommRing S] [Algebra B S]
+theorem divBy_teichmuller_pow_annulusDenominator (S : Type*) [CommRing S] [Algebra B S]
     [IsLocalization.Away s₀ S] {u : B} (hu : algebraMap O B π ^ a * u = τ[ϖ] ^ b) :
     (Localization.divBy (τ[ϖ] ^ (b + b')) s₀ : S) = algebraMap B S u := by
   have : τ[ϖ] ^ (b + b') = s₀ * u := by
-    rw [subintervalDenominator_def, pow_add, ← hu]
+    rw [annulusDenominator_def, pow_add, ← hu]
     ring
   rw [this, Localization.divBy_mul_cancel_left]
 
 /-- The fraction `π ^ a' / [ϖ] ^ b'`. -/
-theorem divBy_algebraMap_pow_subintervalDenominator (S : Type*) [CommRing S] [Algebra B S]
+theorem divBy_algebraMap_pow_annulusDenominator (S : Type*) [CommRing S] [Algebra B S]
     [IsLocalization.Away s₀ S] {v : B} (hv : τ[ϖ] ^ b' * v = algebraMap O B π ^ a') :
     (Localization.divBy (algebraMap O B π ^ (a + a')) s₀ : S) = algebraMap B S v := by
   have : algebraMap O B π ^ (a + a') = s₀ * v := by
-    rw [subintervalDenominator_def, pow_add, ← hv, mul_assoc]
+    rw [annulusDenominator_def, pow_add, ← hv, mul_assoc]
   rw [this, Localization.divBy_mul_cancel_left]
 
 /-- A ring containing the fractions `t / s₀` contains `[ϖ] ^ b / π ^ a` and `π ^ a' / [ϖ] ^ b'`. -/
@@ -457,10 +430,10 @@ private theorem exists_mem_comap (hϖ : IsUnit ϖ) {S : Type*} [CommRing S] [Alg
   obtain ⟨v, hv⟩ := ((isUnit_teichmuller_intervalRing hpow hπ hc hr hs hϖ).pow b').dvd
     (a := algebraMap O B π ^ a')
   refine ⟨⟨u, ?_, hu.symm⟩, v, ?_, hv.symm⟩
-  · rw [Subring.mem_comap, ← divBy_teichmuller_pow_subintervalDenominator (b' := b') S hu.symm]
-    exact hD _ (mem_subintervalNumerators_iff.2 (.inl rfl))
-  · rw [Subring.mem_comap, ← divBy_algebraMap_pow_subintervalDenominator (a := a) S hv.symm]
-    exact hD _ (mem_subintervalNumerators_iff.2 (.inr rfl))
+  · rw [Subring.mem_comap, ← divBy_teichmuller_pow_annulusDenominator (b' := b') S hu.symm]
+    exact hD _ (mem_annulusNumerators_iff.2 (.inl rfl))
+  · rw [Subring.mem_comap, ← divBy_algebraMap_pow_annulusDenominator (a := a) S hv.symm]
+    exact hD _ (mem_annulusNumerators_iff.2 (.inr rfl))
 
 /-- **The fractions of the presentation have norm at most `1` on the subinterval.** -/
 private theorem exists_eq_divBy_and_norm_le_one
@@ -477,13 +450,13 @@ private theorem exists_eq_divBy_and_norm_le_one
   simp only [IsScalarTower.algebraMap_apply O Wᵇ B, map_mul, map_pow, AlgHom.commutes,
     ← IsScalarTower.algebraMap_apply O Wᵇ B'] at hu' hv'
   simp only [← map_pow (algebraMap Wᵇ B'), ← map_pow (boundedTeichmuller _ _ hπ)] at hu' hv'
-  rcases mem_subintervalNumerators_iff.1 ht with rfl | rfl
-  · refine ⟨u, (divBy_teichmuller_pow_subintervalDenominator S hu).symm,
+  rcases mem_annulusNumerators_iff.1 ht with rfl | rfl
+  · refine ⟨u, (divBy_teichmuller_pow_annulusDenominator S hu).symm,
       norm_le_one_of_algebraMap_self_pow_mul_eq_teichmuller _ _ _ _ _ h₁₂
         ((Real.rpow_le_rpow (apply_nonneg f _) (map_pow_le_pow' hpow.map_one_le_one ϖ b)
           (hr.trans_le h₁).le).trans_eq ?_) hu'⟩
     rw [← Real.rpow_natCast_mul hϖ0, mul_comm, h.lower_eq]
-  · refine ⟨v, (divBy_algebraMap_pow_subintervalDenominator S hv).symm,
+  · refine ⟨v, (divBy_algebraMap_pow_annulusDenominator S hv).symm,
       norm_le_one_of_teichmuller_mul_eq_algebraMap_self_pow _ _ _ _ _ h₁₂
         (pow_mul_apply_eq_pow_mul f h.map_mul b') (Eq.ge ?_) hv'⟩
     rw [← Real.rpow_natCast_mul hϖ0, mul_comm, h.upper_eq]
@@ -493,20 +466,20 @@ private theorem exists_eq_divBy_and_norm_le_one
 theorem isInducing_lift_intervalRingRestrict
     (h : IsSubintervalPresentation f c r' s' ϖ a b a' b') (P : PairOfDefinition B) :
     @Topology.IsInducing _ _ (P.locTopology T s₀ (Localization.Away s₀)
-        (hasDenominatorPower_subintervalNumerators P _)) _
-      (IsLocalization.Away.lift s₀ ((isUnit_subintervalDenominator h.isUnit).map res) :
+        (hasDenominatorPower_annulusNumerators_intervalRing P _)) _
+      (IsLocalization.Away.lift s₀ ((isUnit_annulusDenominator_intervalRing h.isUnit).map res) :
         Localization.Away s₀ → B') := by
   set ψ : Localization.Away s₀ →+* B' :=
-    IsLocalization.Away.lift s₀ ((isUnit_subintervalDenominator h.isUnit).map res)
+    IsLocalization.Away.lift s₀ ((isUnit_annulusDenominator_intervalRing h.isUnit).map res)
   have hψ (x : B) : ψ (algebraMap B _ x) = res x := IsLocalization.Away.lift_eq _ _ x
   -- We may use the unit ball as the ring of definition.
   obtain ⟨P₀, hP₀⟩ := isUniform_iff_exists_pairOfDefinition_ringOfDefinition_eq.1
     (isUniform_intervalRing hpow hπ hc hr hs)
   rw [P.locTopology_congr_pairOfDefinition P₀ _ _ _ _
-    (hasDenominatorPower_subintervalNumerators P₀ _)]
+    (hasDenominatorPower_annulusNumerators_intervalRing P₀ _)]
   have hϖ := isPseudoUniformizer_algebraMap_self_intervalRing hpow hπ hc hr hs
   let _ := P₀.locTopology T s₀ (Localization.Away s₀)
-    (hasDenominatorPower_subintervalNumerators P₀ _)
+    (hasDenominatorPower_annulusNumerators_intervalRing P₀ _)
   refine P₀.isInducing_locTopology_of_preimage_subset T s₀ _ _
     (hϖ.map (P₀.continuous_algebraMap_locTopology _ _ _ _)) ψ
     ((continuous_intervalRingRestrict h₁ h₁₂ h₂).congr fun x ↦ (hψ x).symm).continuousAt
@@ -518,7 +491,7 @@ theorem isInducing_lift_intervalRingRestrict
   · -- As `s₀` is a unit, `y` comes from `B_[r,s]`. Write it as `π ^ (a + a') x`, where `x` has norm
     -- at most `1` on the subinterval.
     let e := IsLocalization.atUnit B (Localization.Away s₀) s₀
-      (isUnit_subintervalDenominator h.isUnit)
+      (isUnit_annulusDenominator_intervalRing h.isUnit)
     obtain ⟨y, rfl⟩ : ∃ y', algebraMap B _ y' = y :=
       (e.surjective y).imp fun y' hy' ↦ (e.commutes y').symm.trans hy'
     obtain ⟨w, hw⟩ := (hϖ.isUnit.pow (a + a')).exists_right_inv
@@ -535,7 +508,7 @@ theorem isInducing_lift_intervalRingRestrict
 
 /-- Restriction has dense image, hence so has its extension to `B_[r,s][1/s₀]`. -/
 theorem denseRange_lift_intervalRingRestrict (hϖ : IsUnit ϖ) :
-    DenseRange (IsLocalization.Away.lift s₀ ((isUnit_subintervalDenominator hϖ).map res) :
+    DenseRange (IsLocalization.Away.lift s₀ ((isUnit_annulusDenominator_intervalRing hϖ).map res) :
         Localization.Away s₀ → B') := by
   refine (denseRange_intervalRingRestrict (hr := hr) (hs := hs) (hc := hc) (hpow := hpow)
     (hπ := hπ) h₁ h₁₂ h₂).mono ?_
@@ -549,7 +522,7 @@ is a homeomorphism (`continuous_ratLocEquivIntervalRing` and
 (`ratLocEquivIntervalRing_algebraMap`). -/
 noncomputable def ratLocEquivIntervalRing
     (h : IsSubintervalPresentation f c r' s' ϖ a b a' b') (P : PairOfDefinition B) :
-    ratLoc P T s₀ (hasDenominatorPower_subintervalNumerators P _) ≃+* B' :=
+    ratLoc P T s₀ (hasDenominatorPower_annulusNumerators_intervalRing P _) ≃+* B' :=
   ratLocEquiv (isInducing_lift_intervalRingRestrict h₁ h₁₂ h₂ h P)
     (denseRange_lift_intervalRingRestrict h₁ h₁₂ h₂ h.isUnit)
 
@@ -616,7 +589,7 @@ the plus ring of `B_[r,s]` is its unit ball, that is, the ring of power-bounded 
 theorem map_completedPlusSubring_ratLocEquivIntervalRing
     (h : IsSubintervalPresentation f c r' s' ϖ a b a' b') (P : PairOfDefinition B) :
     (P.completedPlusSubring (powerBoundedSubring B) T s₀ (Localization.Away s₀)
-        (hasDenominatorPower_subintervalNumerators P _)).map
+        (hasDenominatorPower_annulusNumerators_intervalRing P _)).map
         (RingHomClass.toRingHom (ratLocEquivIntervalRing h₁ h₁₂ h₂ h P)) =
       powerBoundedSubring B' := by
   apply le_antisymm
@@ -624,7 +597,7 @@ theorem map_completedPlusSubring_ratLocEquivIntervalRing
     rw [mem_powerBoundedSubring]
     exact (P.isPowerBounded_of_mem_completedPlusSubring (powerBoundedSubring B)
       (fun _ ↦ mem_powerBoundedSubring.1) T s₀ (Localization.Away s₀)
-        (hasDenominatorPower_subintervalNumerators P _) hx).map_of_isTateRing
+        (hasDenominatorPower_annulusNumerators_intervalRing P _) hx).map_of_isTateRing
         (continuous_ratLocEquivIntervalRing h₁ h₁₂ h₂ h P).continuousAt
   · intro x hx
     rw [mem_powerBoundedSubring, isPowerBounded_iff_norm_le_one_intervalRing] at hx
@@ -651,10 +624,11 @@ theorem existsUnique_continuous_ringHom_intervalRingRestrict
     [IsUniformAddGroup C] [NonarchimedeanRing C] [CompleteSpace C] [T2Space C] {φ : B →+* C}
     (hφ : Continuous φ) (hT : ∀ x, s₀ * x ∈ T → IsPowerBounded (φ x)) :
     ∃! g : B' →+* C, Continuous g ∧ ∀ x, g (res x) = φ x := by
-  have hs₀ : IsUnit s₀ := isUnit_subintervalDenominator h.isUnit
+  have hs₀ : IsUnit s₀ := isUnit_annulusDenominator_intervalRing h.isUnit
   obtain ⟨P⟩ := IsHuberRing.nonempty_pairOfDefinition (A := B)
-  have hden := hasDenominatorPower_subintervalNumerators (hpow := hpow) (hπ := hπ) (hc := hc)
-    (hr := hr) (hs := hs) (ϖ := ϖ) (a := a) (b := b) (a' := a') (b' := b') P (Localization.Away s₀)
+  have hden := hasDenominatorPower_annulusNumerators_intervalRing (hpow := hpow) (hπ := hπ)
+    (hc := hc) (hr := hr) (hs := hs) (ϖ := ϖ) (a := a) (b := b) (a' := a') (b' := b') P
+    (Localization.Away s₀)
   -- As `s₀` is a unit, `φ` extends to `B_[r,s][1/s₀]`, and continuously by the hypothesis on `T`.
   let i := IsLocalization.atUnit B (Localization.Away s₀) s₀ hs₀
   let ψ : Localization.Away s₀ →+* C := φ.comp (i.symm : Localization.Away s₀ →+* B)

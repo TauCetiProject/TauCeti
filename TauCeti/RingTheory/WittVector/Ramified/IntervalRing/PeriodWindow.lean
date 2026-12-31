@@ -435,8 +435,8 @@ variable (hf : ∀ a, f (algebraMap R A a) ≤ 1)
 theorem isUnit_toIntervalRing_annulusDenominator (hϖ : IsUnit (algebraMap R A ϖ)) :
     IsUnit (toIntervalRing hpow hπ hθ hρ hσ hf s₀) := by
   rw [annulusDenominator_def, map_mul, map_pow, map_pow, AlgHom.commutes,
-    toIntervalRing_teichmuller, ← subintervalDenominator_def]
-  exact isUnit_subintervalDenominator hϖ
+    toIntervalRing_teichmuller, ← annulusDenominator_def]
+  exact isUnit_annulusDenominator_intervalRing hϖ
 
 /-- **`W_π(R)[1/s₀]` is dense in `B_[r,s]`**, for every power-multiplicative ring seminorm `f` of
 `A = R[1/ϖ]` which is at most `1` on `R`. No perfectness is needed. -/

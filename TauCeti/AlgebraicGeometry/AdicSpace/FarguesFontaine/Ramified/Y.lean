@@ -54,8 +54,8 @@ The last four results and the scaling of windows are for the `(π, [ϖ])`-adic t
 `R` and a bijective `q`-th power map of `R`.
 
 * `TauCeti.FarguesFontaine.isOpen_val_preimage_ramifiedSpaY` : `𝒴` is open in the adic spectrum.
-* `TauCeti.FarguesFontaine.rationalSubset_annulusNumerators_eq_image_ramifiedSpaYWindow` : a window
-  of `𝒴` is a rational subset of `Spa(W_π(R), W_π(R))`.
+* `TauCeti.FarguesFontaine.rationalSubset_annulusNumerators_eq_image_ramifiedSpaYWindow` : the
+  window of `𝒴` from `r` to `s`, for `r ≠ 0`, is a rational subset of `Spa(W_π(R), W_π(R))`.
 * `TauCeti.FarguesFontaine.iSup_ramifiedSpaYWindow` : the windows `[c ^ (-n), c ^ n]` exhaust `𝒴`,
   for `1 < c`, if `π` and `[ϖ]` are topologically nilpotent.
 * `TauCeti.FarguesFontaine.ramifiedFrobeniusHomeomorph_zpow_apply_mem_ramifiedSpaYWindow_iff` :

@@ -44,8 +44,9 @@ same reason the bounds do not change when `f` is multiplied by such a unit.
 
 * `TauCeti.ValuationSpectrum.fracPowLE_inter_spa`, `TauCeti.ValuationSpectrum.fracPowGE_inter_spa`:
   for a unit `g`, the fractional bounds cut out rational subsets of `Spa(A, A⁺)`.
-* `TauCeti.ValuationSpectrum.rationalSubset_annulusNumerators`: where neither `f` nor `g` vanishes,
-  a lower and an upper bound together cut out a rational subset.
+* `TauCeti.ValuationSpectrum.rationalSubset_annulusNumerators`: for `q ≠ 0`, the bounds
+  `|g| ^ q' ≤ |f| ≤ |g| ^ q` cut out a rational subset of the locus where neither `f` nor `g`
+  vanishes.
 * `TauCeti.ValuationSpectrum.mem_fracPowLE_iff_vle_of_pow_eq`,
   `TauCeti.ValuationSpectrum.mem_fracPowGE_iff_vle_of_pow_eq`: on `Spa(A, A⁺)`, a fractional bound
   whose threshold is realised by an element up to a unit of `A⁺` is an ordinary bound.
