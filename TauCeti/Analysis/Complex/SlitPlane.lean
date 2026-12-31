@@ -679,6 +679,14 @@ theorem one_sub_inv_mem_slitPlane_of_neg_mem_slitPlane {z : ℂ} (hz : -z ∈ sl
   rw [← ofReal_neg, ofReal_mem_slitPlane] at hz
   linarith [ht.1]
 
+/-- If `z - 1` lies in the slit plane, so does `1 - z⁻¹`. -/
+theorem one_sub_inv_mem_slitPlane_of_sub_one_mem {z : ℂ} (hz : z - 1 ∈ slitPlane) :
+    1 - z⁻¹ ∈ slitPlane := by
+  rw [TauCeti.one_sub_inv_mem_slitPlane_iff]
+  rintro ⟨x, hx, rfl⟩
+  rw [← ofReal_one, ← ofReal_sub, ofReal_mem_slitPlane] at hz
+  linarith [hx.2]
+
 /-- A complex number lies in the slit plane if and only if no nonnegative real translate
 vanishes. -/
 theorem mem_slitPlane_iff_add_ofReal_ne_zero {z : ℂ} :
@@ -1326,6 +1334,17 @@ end Rotation
 end Complex
 
 namespace TauCeti
+
+/-- A complex square lies in the slit plane exactly when its base has nonzero real part. -/
+@[simp] theorem sq_mem_slitPlane_iff {w : ℂ} : w ^ 2 ∈ slitPlane ↔ w.re ≠ 0 := by
+  simpa [mul_pow, I_sq, not_lt_of_ge (abs_nonneg w.im)] using
+    Complex.ofReal_sq_sub_sq_mem_slitPlane_iff (c := 0) (z := w * I)
+
+/-- If `Re w ≠ 0` and `c` is a nonzero real, then `w² / c²` lies in the slit plane. -/
+theorem sq_div_sq_mem_slitPlane {w : ℂ} {c : ℝ} (hw : w.re ≠ 0) (hc : c ≠ 0) :
+    w ^ 2 / (c : ℂ) ^ 2 ∈ slitPlane := by
+  rw [← ofReal_pow]
+  exact div_ofReal_mem_slitPlane (sq_mem_slitPlane_iff.2 hw) (sq_pos_of_ne_zero hc)
 
 open Complex TopologicalSpace
 

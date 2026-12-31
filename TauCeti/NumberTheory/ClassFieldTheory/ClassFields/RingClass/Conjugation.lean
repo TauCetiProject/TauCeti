@@ -11,7 +11,6 @@ public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.RingClass.Field
 public import TauCeti.NumberTheory.NumberField.Global.Orders.Quadratic.Conjugation
 import TauCeti.NumberTheory.NumberField.AlgEquiv
 import TauCeti.NumberTheory.NumberField.AutomorphismAction
-import TauCeti.NumberTheory.NumberField.ComplexConjugation.Basic
 import TauCeti.NumberTheory.NumberField.Frobenius
 
 /-!

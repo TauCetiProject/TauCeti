@@ -11,6 +11,7 @@ public import TauCeti.Algebra.GroupWithZero.Range
 public import TauCeti.RingTheory.Valuation.Integers
 public import TauCeti.RingTheory.Valuation.RingEquiv
 public import TauCeti.Topology.Algebra.UniformRing
+import Mathlib.GroupTheory.ArchimedeanDensely
 
 /-!
 # Valued rings and their completions
@@ -215,11 +216,12 @@ theorem denseRange_withValMap_of_dense {K L Γ₀ Λ₀ : Type*} [Ring K] [Divis
   simpa only [Set.mem_ofPred_eq, WithVal.ofVal_sub, WithVal.map_apply, WithVal.ofVal_toVal] using ha
 
 /-- A map of valued division rings with compatible valuations is uniformly inducing when every
-nonzero value of `w` bounds the value of some nonzero element of `K` from above. -/
+nonzero value of `w` bounds the value of some nonzero element of `K` from above. This condition
+is needed only for nontrivial `v`, since otherwise the open unit ball is a singleton. -/
 theorem isUniformInducing_withValMap {K L Γ₀ Λ₀ : Type*} [DivisionRing K] [DivisionRing L]
     [LinearOrderedCommGroupWithZero Γ₀] [LinearOrderedCommGroupWithZero Λ₀]
     (v : Valuation K Γ₀) (w : Valuation L Λ₀) (ι : K →+* L) (h : (w.comap ι).IsEquiv v)
-    (hc : ∀ r : L, r ≠ 0 → ∃ a, a ≠ 0 ∧ w (ι a) ≤ w r) :
+    (hc : v.IsNontrivial → ∀ r : L, r ≠ 0 → ∃ a, a ≠ 0 ∧ w (ι a) ≤ w r) :
     IsUniformInducing (WithVal.map v w ι) := by
   refine AddMonoidHom.isUniformInducing_of_isInducing (f := WithVal.map v w ι)
     (IsTopologicalAddGroup.isInducing_iff_nhds_zero.mpr ?_)
@@ -228,11 +230,43 @@ theorem isUniformInducing_withValMap {K L Γ₀ Λ₀ : Type*} [DivisionRing K] 
   · rw [Set.mem_preimage, Set.mem_ofPred_eq, WithVal.map_apply, WithVal.map_apply,
       WithVal.ofVal_toVal, WithVal.ofVal_toVal] at hx
     exact h.lt_iff_lt.mp hx
-  · obtain ⟨a, ha, har⟩ := hc r.ofVal ((WithVal.ofVal_eq_zero w r).not.mpr hr)
-    refine ⟨WithVal.toVal v a, (WithVal.toVal_eq_zero v a).not.mpr ha, fun x hx ↦ ?_⟩
-    rw [Set.mem_ofPred_eq, WithVal.ofVal_toVal] at hx
-    rw [Set.mem_preimage, Set.mem_ofPred_eq, WithVal.map_apply, WithVal.ofVal_toVal]
-    exact (h.lt_iff_lt.mpr hx).trans_le har
+  · by_cases hv : v.IsNontrivial
+    · obtain ⟨a, ha, har⟩ := hc hv r.ofVal ((WithVal.ofVal_eq_zero w r).not.mpr hr)
+      refine ⟨WithVal.toVal v a, (WithVal.toVal_eq_zero v a).not.mpr ha, fun x hx ↦ ?_⟩
+      rw [Set.mem_ofPred_eq, WithVal.ofVal_toVal] at hx
+      rw [Set.mem_preimage, Set.mem_ofPred_eq, WithVal.map_apply, WithVal.ofVal_toVal]
+      exact (h.lt_iff_lt.mpr hx).trans_le har
+    refine ⟨1, one_ne_zero, fun x hx ↦ ?_⟩
+    simp only [Set.mem_ofPred_eq, WithVal.ofVal_one, map_one] at hx
+    have hx0 : x.ofVal = 0 := by
+      by_contra hn
+      exact hv ((isNontrivial_iff_exists_lt_one v).mpr ⟨_, hn, hx⟩)
+    rw [Set.mem_preimage, Set.mem_ofPred_eq, WithVal.map_apply, WithVal.ofVal_toVal,
+      hx0, map_zero, map_zero]
+    exact pos_iff_ne_zero.mpr (w.ne_zero_iff.mpr ((WithVal.ofVal_eq_zero w r).not.mpr hr))
+
+/-- A map from a valued division ring is a uniform embedding if the target
+value group is Archimedean and the pulled-back valuation is equivalent to the source valuation.
+Powers of any element of value strictly between zero and one give coinitial image values. -/
+theorem isUniformEmbedding_toVal_comp_of_isEquiv {L Λ₀ : Type*} [DivisionRing L]
+    [LinearOrderedCommGroupWithZero Λ₀] [Valued K Γ₀]
+    (w : Valuation L Λ₀) [MulArchimedean w.ValueGroup₀] (f : K →+* L)
+    (he : (w.comap f).IsEquiv Valued.v) : IsUniformEmbedding (WithVal.toVal w ∘ f) := by
+  have hu : IsUniformInducing (WithVal.map Valued.v w f) := by
+    apply isUniformInducing_withValMap Valued.v w f he
+    intro hv r hr
+    obtain ⟨a, ha0, ha⟩ := hv.exists_lt_one
+    have hlt : w.restrict (f a) < 1 := w.restrict_lt_one_iff.mpr (he.lt_one_iff_lt_one.mpr ha)
+    obtain ⟨n, hn⟩ := exists_pow_lt₀ hlt (Units.mk0 (w.restrict r) (w.restrict.ne_zero_iff.mpr hr))
+    refine ⟨a ^ n, pow_ne_zero _ ha0, (w.restrict_lt_iff.mp ?_).le⟩
+    rw [map_pow, map_pow]
+    exact hn
+  -- Transport through WithVal leaves the underlying ring map unchanged.
+  have hcomp : WithVal.map Valued.v w f ∘ (WithVal.uniformEquiv rfl Valuation.IsEquiv.refl).symm =
+      WithVal.toVal w ∘ f := funext fun _ ↦ rfl
+  rw [← hcomp]
+  exact IsUniformInducing.isUniformEmbedding <| hu.comp
+    (WithVal.uniformEquiv rfl Valuation.IsEquiv.refl).symm.isUniformInducing
 
 end Valuation
 

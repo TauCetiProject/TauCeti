@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.RingClass.Quadra
 public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.RingClass.Tower
 import TauCeti.Data.ZMod.MonoidHomEquiv
 import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.RingClass.Conjugation
-import TauCeti.NumberTheory.NumberField.ComplexConjugation.Basic
 
 /-!
 # Complex conjugation in the ring class tower
@@ -149,16 +148,14 @@ theorem restrictNormalHom_ringClassDihedralEquivOfLift (h : O.toSubalgebra ≤ O
   have ha : (i.restrictScalars ℚ).restrictNormalHom
       ((ringClassArtinEquiv O x.left).restrictScalars ℚ) =
       (ringClassArtinEquiv O' ((Hom.ofLE h).mapPic x.left)).restrictScalars ℚ := by
-    -- With this algebra structure, algebraMap on the two fields evaluates to i. This
-    -- identifies the map in restrictNormal_commutes with the given embedding.
-    let := i.toAlgebra
-    have : IsScalarTower K (ringClassField O') (ringClassField O) :=
-      IsScalarTower.of_algebraMap_eq fun y ↦ (i.commutes y).symm
-    rw [← restrictNormalHom_ringClassArtinEquiv h,
-      AlgEquiv.restrictNormalHom_apply_eq_restrictNormal]
-    refine (AlgHom.restrictNormalHom_eq_iff _).mpr fun y ↦ ?_
-    simp only [AlgEquiv.restrictScalars_apply, AlgHom.restrictScalars_apply]
-    exact (AlgEquiv.restrictNormal_commutes _ (ringClassField O') y).symm
+    -- For the algebra induced by i, the tower map over ℚ is i.restrictScalars ℚ.
+    let := i.toRingHom.toAlgebra
+    let := IsScalarTower.of_algHom i
+    rw [← restrictNormalHom_ringClassArtinEquiv h]
+    have hcomp := AlgEquiv.restrictNormalHom_comp_restrictScalarsHom
+      ℚ (ringClassField O') (ringClassField O) K
+    rw [← AlgHom.restrictNormalHom_toAlgHom (F := ℚ)] at hcomp
+    exact DFunLike.congr_fun hcomp (ringClassArtinEquiv O x.left)
   rw [ringClassDihedralEquivOfLift_apply, ringClassDihedralEquivOfLift_apply, map_mul, ha]
   dsimp only
   split
@@ -178,9 +175,13 @@ theorem restrictNormalHom_conj_of_ringClassField_of_exists_ne
   let := isGalois_ringClassField_of_finrank_eq_two O' hK
   rw [mul_restrictScalars_mul_inv_eq_of_ringClassField hK hm,
     mul_restrictScalars_mul_inv_eq_of_ringClassField hK hm', ← map_inv]
-  refine (AlgHom.restrictNormalHom_eq_iff _).mpr fun y ↦ ?_
-  simp only [AlgEquiv.restrictScalars_apply, AlgHom.restrictScalars_apply,
-    AlgHom.restrictNormalHom_commutes]
+  let := i.toRingHom.toAlgebra
+  let := IsScalarTower.of_algHom i
+  have hcomp := AlgEquiv.restrictNormalHom_comp_restrictScalarsHom
+    ℚ (ringClassField O') (ringClassField O) K
+  rw [← AlgHom.restrictNormalHom_toAlgHom (F := ℚ),
+    ← AlgHom.restrictNormalHom_toAlgHom (F := K)] at hcomp
+  exact DFunLike.congr_fun hcomp g⁻¹
 
 variable [IsTotallyComplex K] {φ : ringClassField O →+* ℂ}
   (hτ : ComplexEmbedding.IsConj φ τ)
