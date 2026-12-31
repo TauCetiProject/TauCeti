@@ -113,9 +113,9 @@ effectivity. -/
 @[simp]
 theorem weilDivisorEquivOfIsSmall_le_iff {D E : SchemeWeilDivisor X} :
     f.weilDivisorEquivOfIsSmall D ≤ f.weilDivisorEquivOfIsSmall E ↔ D ≤ E := by
-  simp only [Finsupp.le_def, ← WeilDivisor.coeff_eq_apply, coeff_weilDivisorEquivOfIsSmall]
-  exact f.codimensionOnePointEquivOfIsSmall.symm.forall_congr_right
-    (q := fun x ↦ D.coeff x ≤ E.coeff x)
+  simpa only [weilDivisorEquivOfIsSmall_def, Finsupp.domCongr_apply,
+    Finsupp.equivMapDomain_eq_mapDomain] using
+    Finsupp.mapDomain_le_mapDomain_iff_le f.codimensionOnePointEquivOfIsSmall.injective D E
 
 /-- The inverse of `weilDivisorEquivOfIsSmall f` preserves and reflects the order of Weil divisors,
 in particular effectivity. -/
