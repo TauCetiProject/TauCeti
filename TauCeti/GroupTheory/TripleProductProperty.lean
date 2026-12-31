@@ -13,6 +13,7 @@ import Mathlib.Data.Fintype.Perm
 import Mathlib.Tactic.Group
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
+import TauCeti.GroupTheory.Coset.Basic
 
 /-!
 # The triple product property
@@ -312,14 +313,10 @@ section Normal
 
 variable (N : Subgroup G) [N.Normal]
 
-/-- An element of `N` maps to `1` in `G ⧸ N`. -/
-private theorem mk_coe_eq_one (a : N) : ((a : G) : G ⧸ N) = 1 :=
-  (QuotientGroup.eq_one_iff (a : G)).2 a.property
-
 /-- An element `a x.out` with `a ∈ N` maps to `x` in `G ⧸ N`. -/
 private theorem mk_coe_mul_out (a : N) (x : G ⧸ N) :
     (((a : G) * x.out : G) : G ⧸ N) = x := by
-  rw [QuotientGroup.mk_mul, mk_coe_eq_one, one_mul, QuotientGroup.out_eq']
+  rw [QuotientGroup.mk_mul, QuotientGroup.mk_coe_eq_one, one_mul, QuotientGroup.out_eq']
 
 /-- The products `a x.out` with `a ∈ S` and `x ∈ T`: a subset of `G` of size `|S| |T|`, as an
 element of `G` determines its class modulo `N` and then its factor in `N`. -/
@@ -361,8 +358,8 @@ theorem realizes_of_normal (N : Subgroup G) [N.Normal] (h : Realizes N n m p)
   obtain ⟨c', hc', z', hz', rfl⟩ := mem_liftSet N |>.1 (mem_coe.1 hg₃')
   -- Reducing modulo `N` gives the equation of `G ⧸ N`, so the representatives agree.
   obtain ⟨rfl, rfl, rfl⟩ := h' x hx x' hx' y hy y' hy' z hz z' hz' <| by
-    simpa only [map_mul, map_inv, QuotientGroup.mk'_apply, mk_coe_eq_one, QuotientGroup.out_eq',
-      one_mul, map_one]
+    simpa only [map_mul, map_inv, QuotientGroup.mk'_apply, QuotientGroup.mk_coe_eq_one,
+      QuotientGroup.out_eq', one_mul, map_one]
       using congrArg (QuotientGroup.mk' N) he
   -- The equation is then one of `N`, so the factors in `N` agree.
   obtain ⟨rfl, rfl, rfl⟩ := h a ha a' ha' b hb b' hb' c hc c' hc' <| Subtype.ext <| by
