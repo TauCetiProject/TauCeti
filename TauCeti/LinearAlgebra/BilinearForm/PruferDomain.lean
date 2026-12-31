@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
-public import TauCeti.RingTheory.PruferDomain.Dedekind
+public import TauCeti.RingTheory.PruferDomain.Basic
 import TauCeti.RingTheory.PruferDomain.Projective
 import TauCeti.Algebra.Module.Projective.Complement
 
