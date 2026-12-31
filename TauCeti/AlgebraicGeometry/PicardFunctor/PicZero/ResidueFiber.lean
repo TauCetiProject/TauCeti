@@ -16,8 +16,7 @@ import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 For a universally closed, quasi-separated monoid scheme locally of finite type with geometrically
 integral fibres, a rigidified class belongs to the translation-invariant subgroup if its
 normalized Mumford class is trivial on every residue fibre. At a field-valued point the
-criterion is triviality of the Mumford class over that field. Since only residue fibres matter,
-membership can be checked on any jointly surjective family of test schemes.
+criterion is triviality of the Mumford class over that field.
 -/
 
 public section
@@ -27,7 +26,7 @@ open TauCeti.AlgebraicGeometry
 
 namespace TauCeti.GroupScheme
 
-universe v u
+universe u
 
 attribute [local instance] baseChangeMonObj
 
@@ -56,34 +55,6 @@ theorem mem_rigidifiedPicardZeroSubgroup_iff_residueFiber [UniversallyClosed G.h
   · intro ha K _ _ b
     rw [mumfordClass_fiber_eq_one_iff (G := G) b c]
     exact (mumfordClass_residueFiber_eq_one_iff (G := G) _ c).mp (ha _)
-
-/-- **Membership in `Pic⁰` is local for jointly surjective families.** If the pullbacks of a
-rigidified class on `G_T` to a jointly surjective family of test schemes over `T` are
-translation-invariant, then so is the class. -/
-theorem mem_rigidifiedPicardZeroSubgroup_of_jointlySurjective [UniversallyClosed G.hom]
-    [QuasiSeparated G.hom] [LocallyOfFiniteType G.hom] [GeometricallyIntegral G.hom] {T : Over S}
-    {I : Type v} {U : I → Over S} (g : ∀ i, U i ⟶ T)
-    (hg : ∀ t : T.left, ∃ i, t ∈ Set.range (g i).left)
-    {a : RigidifiedLineBundleClass
-      (baseChangeSection G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom) T)}
-    (ha : ∀ i, RigidifiedLineBundleClass.pullback
-      (baseChangeSection_comp_baseChangeMap G.hom η[G].left _ (g i)) a ∈
-        rigidifiedPicardZeroSubgroup G (U i)) :
-    a ∈ rigidifiedPicardZeroSubgroup G T := by
-  refine mem_rigidifiedPicardZeroSubgroup_iff_residueFiber.mpr fun t ↦ ?_
-  obtain ⟨i, t', rfl⟩ := hg t
-  -- the residue field at `t'` gives a field-valued point of `T` over the image of `t'`
-  have h := mem_rigidifiedPicardZeroSubgroup_iff_residueFiber.mp (ha i) t'
-  rw [RigidifiedLineBundleClass.toLineBundleClass_pullback, LineBundleClass.pullback_comp,
-    fiberToBaseChange_comp_baseChangeMap, ← LineBundleClass.pullback_comp,
-    mumfordClass_pullback_congrHom_eq_one_iff] at h
-  have hb : ((U i).left.fromSpecResidueField t' ≫ (g i).left) (IsLocalRing.closedPoint _) =
-      (g i).left t' :=
-    (Scheme.Hom.comp_apply _ _ _).trans
-      (congrArg (g i).left ((U i).left.fromSpecResidueField_apply t' _))
-  have h' := (mumfordClass_fiber_eq_one_iff (K := (U i).left.residueField t') _ _).mp h
-  rw [hb] at h'
-  exact (mumfordClass_residueFiber_eq_one_iff _ _).mpr h'
 
 /-- For a proper geometrically integral monoid scheme over a field, the condition defining
 `Pic⁰` on a test scheme is equivalent to triviality of the Mumford class on the whole family. -/

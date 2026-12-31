@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Mumford.Represente
 public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Mumford.Surjective
 import Mathlib.CategoryTheory.Sites.SubcanonicalOver
 import TauCeti.CategoryTheory.Sites.DescHom
-import TauCeti.CategoryTheory.Sites.Whiskering
 
 /-!
 # Descent of the Mumford map to the quotient by `K(L)`
@@ -18,13 +17,13 @@ Let `G` be a group scheme over `S` and `L` a line bundle on `G` with trivial cub
 map `φ_L` sends the points of `G` to `Pic⁰`, and its kernel is `K(L)`. Mumford constructs the dual
 of an abelian variety `A` as the quotient `A/K(L)` for an ample `L`, so that `φ_L` becomes the
 quotient map. This file proves the part of that construction which concerns the functor `Pic⁰`,
-for an arbitrary homomorphism `q : G ⟶ H` of group schemes that generates a covering sieve of the
+for an arbitrary homomorphism `q : G ⟶ H` to a monoid scheme that generates a covering sieve of the
 fpqc topology, for instance an fpqc cover
 (`TauCeti.AlgebraicGeometry.IsFpqcCover.generate_singleton_mem_fpqcTopology_over`).
 
 Assume that `Pic⁰` is an fpqc sheaf. If the kernel of `q` is contained in `K(L)`, then `φ_L`
 descends uniquely to a homomorphism from the points of `H` to `Pic⁰`
-(`CategoryTheory.Presieve.IsSheaf.descHom`). If moreover the kernel of `q` is all of `K(L)`, then
+(`CategoryTheory.Presieve.IsSheafFor.descHom`). If moreover the kernel of `q` is all of `K(L)`, then
 
 * the descended homomorphism is injective on points with values in every `S`-scheme;
 * it is bijective on points with values in an algebraically closed field `Ω`, lying over a point
@@ -76,41 +75,31 @@ namespace TauCeti.GroupScheme
 
 variable {S : Scheme.{u}}
 
-variable {G H : Over S} [GrpObj G] [GrpObj H] {L : InvertibleSheaf G.left}
+variable {G H : Over S} [GrpObj G] [MonObj H] {L : InvertibleSheaf G.left}
   (hc : LineBundleClass.cubeClass (LineBundleClass.mk L) = 1) (q : G ⟶ H) [IsMonHom q]
   (hcov : Sieve.generate (Presieve.singleton q) ∈ Scheme.fpqcTopology.over S H)
   (hF : Presheaf.IsSheaf (Scheme.fpqcTopology.over S) (rigidifiedPicardZeroFunctor G))
   (hq : ∀ ⦃T : Over S⦄ (a : T ⟶ G), a ≫ q = 1 →
     a ∈ LineBundleClass.pairingKernel (LineBundleClass.mk L) T)
 
-private lemma mumfordPicardZeroHom_eq_one_iff {T : Over S} (a : T ⟶ G) :
-    mumfordPicardZeroHom hc T a = 1 ↔
-      a ∈ LineBundleClass.pairingKernel (LineBundleClass.mk L) T := by
-  rw [← ker_mumfordPicardZeroHom hc, MonoidHom.mem_ker]
+omit [MonObj H] [IsMonHom q] in
+include hcov hF in
+/-- An fpqc sheaf `Pic⁰` satisfies the sheaf condition for `q`. -/
+private lemma isSheafFor_forget : Presieve.IsSheafFor
+    (rigidifiedPicardZeroFunctor G ⋙ forget CommGrpCat) (Presieve.singleton q) :=
+  (Presieve.isSheafFor_iff_generate _).2
+    (Sheaf.isSheaf_obj_comp ⟨_, hF⟩ (forget CommGrpCat) _ hcov)
 
-/-- Local surjectivity of `φ_L`, spelled out on points. -/
-private lemma isLocallySurjective_mumfordPicardZeroMap_iff :
-    Presheaf.IsLocallySurjective (Scheme.fpqcTopology.over S) (mumfordPicardZeroMap hc) ↔
-      ∀ ⦃T : Over S⦄ (s : (rigidifiedPicardZeroFunctor G).obj (op T)),
-        ∃ R ∈ Scheme.fpqcTopology.over S T, ∀ ⦃U : Over S⦄ (g : U ⟶ T), R g →
-          ∃ a : U ⟶ G, mumfordPicardZeroHom hc U a =
-            (rigidifiedPicardZeroFunctor G).map g.op s := by
-  refine ⟨fun h T s ↦ ⟨_, h.imageSieve_mem (U := T) s, fun U g ⟨a, ha⟩ ↦
-    ⟨a.down, (mumfordPicardZeroHom_apply hc _).trans ha⟩⟩, fun h ↦ ⟨fun {T} s ↦ ?_⟩⟩
-  obtain ⟨R, hR, hs⟩ := h s
-  refine (Scheme.fpqcTopology.over S).superset_covering (fun U g hg ↦ ?_) hR
-  obtain ⟨a, ha⟩ := hs g hg
-  exact ⟨⟨a⟩, (mumfordPicardZeroHom_apply hc a).symm.trans ha⟩
-
-/-- **The descended Mumford homomorphism.** Let `q : G ⟶ H` be a homomorphism of group schemes that
-generates an fpqc covering sieve and whose kernel lies in `K(L)`. If `Pic⁰` is an fpqc sheaf, this
-is the homomorphism `H(T) → Pic⁰(T)` through which the Mumford homomorphism `φ_L` factors. For an
-abelian variety `A` and `H = A/K(L)` it compares `A/K(L)` with the dual of `A`. -/
+/-- **The descended Mumford homomorphism.** Let `q : G ⟶ H` be a homomorphism from the
+group scheme `G` to a monoid scheme that generates an fpqc covering sieve and whose kernel lies in
+`K(L)`. If `Pic⁰` is an fpqc sheaf, this is the homomorphism `H(T) → Pic⁰(T)` through which the
+Mumford homomorphism `φ_L` factors. For an abelian variety `A` and `H = A/K(L)` it compares `A/K(L)`
+with the dual of `A`. -/
 noncomputable def mumfordPicardZeroDescHom (T : Over S) :
     (T ⟶ H) →* (rigidifiedPicardZeroFunctor G).obj (op T) :=
-  (Sheaf.isSheaf_obj_comp ⟨_, hF⟩ (forget CommGrpCat)).descHom
-    (F := rigidifiedPicardZeroFunctor G ⋙ forget₂ CommGrpCat GrpCat) hcov
-    (mumfordPicardZeroHom hc)
+  (isSheafFor_forget q hcov hF).descHom
+    (F := rigidifiedPicardZeroFunctor G ⋙ forget₂ CommGrpCat GrpCat)
+    (Sheaf.isSheaf_obj_comp ⟨_, hF⟩ (forget CommGrpCat)).isSeparated hcov (mumfordPicardZeroHom hc)
     (fun _ _ ↦ rigidifiedPicardZeroFunctor_map_mumfordPicardZeroHom hc)
     (fun _ a ha ↦ (mumfordPicardZeroHom_eq_one_iff hc a).2 (hq a ha)) T
 
@@ -118,7 +107,7 @@ noncomputable def mumfordPicardZeroDescHom (T : Over S) :
 @[simp]
 theorem mumfordPicardZeroDescHom_comp {T : Over S} (a : T ⟶ G) :
     mumfordPicardZeroDescHom hc q hcov hF hq T (a ≫ q) = mumfordPicardZeroHom hc T a :=
-  Presieve.IsSheaf.descHom_comp _ hcov _ _ _ a
+  Presieve.IsSheafFor.descHom_comp _ _ hcov _ _ _ a
 
 /-- The descended Mumford homomorphism is natural in the test scheme: pulling its value at `x` back
 along `g : T' ⟶ T` gives its value at `g ≫ x`. -/
@@ -126,8 +115,8 @@ theorem rigidifiedPicardZeroFunctor_map_mumfordPicardZeroDescHom {T T' : Over S}
     (x : T ⟶ H) :
     (rigidifiedPicardZeroFunctor G).map g.op (mumfordPicardZeroDescHom hc q hcov hF hq T x) =
       mumfordPicardZeroDescHom hc q hcov hF hq T' (g ≫ x) :=
-  Presieve.IsSheaf.map_descHom
-    (F := rigidifiedPicardZeroFunctor G ⋙ forget₂ CommGrpCat GrpCat) _ hcov _ _ _ g x
+  Presieve.IsSheafFor.map_descHom
+    (F := rigidifiedPicardZeroFunctor G ⋙ forget₂ CommGrpCat GrpCat) _ _ hcov _ _ _ g x
 
 /-- The descended Mumford homomorphism is the only natural family of maps from the points of `H` to
 `Pic⁰` through which the Mumford homomorphism factors. -/
@@ -138,8 +127,8 @@ theorem eq_mumfordPicardZeroDescHom
     (h : ∀ ⦃T : Over S⦄ (a : T ⟶ G), ψ T (a ≫ q) = mumfordPicardZeroHom hc T a) {T : Over S}
     (x : T ⟶ H) :
     ψ T x = mumfordPicardZeroDescHom hc q hcov hF hq T x :=
-  Presieve.IsSheaf.eq_descHom
-    (F := rigidifiedPicardZeroFunctor G ⋙ forget₂ CommGrpCat GrpCat) _ hcov _ _ _ ψ hψ h x
+  Presieve.IsSheafFor.eq_descHom
+    (F := rigidifiedPicardZeroFunctor G ⋙ forget₂ CommGrpCat GrpCat) _ _ hcov _ _ _ ψ hψ h x
 
 /-- If the kernel of `q` is `K(L)`, the descended Mumford homomorphism is injective on `T`-points
 for every test scheme `T`. -/
@@ -147,7 +136,7 @@ theorem mumfordPicardZeroDescHom_injective
     (hq' : ∀ ⦃T : Over S⦄ (a : T ⟶ G),
       a ∈ LineBundleClass.pairingKernel (LineBundleClass.mk L) T → a ≫ q = 1) (T : Over S) :
     Function.Injective (mumfordPicardZeroDescHom hc q hcov hF hq T) :=
-  Presieve.IsSheaf.descHom_injective _ hcov _ _ _
+  Presieve.IsSheafFor.descHom_injective _ _ hcov _ _ _
     (fun _ a ha ↦ hq' a ((mumfordPicardZeroHom_eq_one_iff hc a).1 ha)) T
 
 /-- **`G/K(L)` embeds in `Pic⁰`.** The descended Mumford homomorphism is injective on `T`-points for
@@ -158,7 +147,7 @@ theorem mumfordPicardZeroDescHom_injective_iff :
       ∀ ⦃T : Over S⦄ (a : T ⟶ G),
         a ∈ LineBundleClass.pairingKernel (LineBundleClass.mk L) T → a ≫ q = 1 := by
   simp only [← mumfordPicardZeroHom_eq_one_iff hc]
-  exact Presieve.IsSheaf.descHom_injective_iff _ hcov _ _ _
+  exact Presieve.IsSheafFor.descHom_injective_iff _ _ hcov _ _ _
 
 /-- **When the quotient by `K(L)` is `Pic⁰`.** The descended Mumford homomorphism is bijective on
 `T`-points for every test scheme `T` exactly when the kernel of `q` is `K(L)` and the Mumford map
@@ -169,7 +158,7 @@ theorem mumfordPicardZeroDescHom_bijective_iff :
         a ∈ LineBundleClass.pairingKernel (LineBundleClass.mk L) T → a ≫ q = 1) ∧
       Presheaf.IsLocallySurjective (Scheme.fpqcTopology.over S) (mumfordPicardZeroMap hc) := by
   simp only [← mumfordPicardZeroHom_eq_one_iff hc, isLocallySurjective_mumfordPicardZeroMap_iff]
-  exact Presieve.IsSheaf.descHom_bijective_iff _ hcov _ _ _
+  exact Presieve.IsSheafFor.descHom_bijective_iff _ _ hcov _ _ _
 
 /-- **`G/K(L)` and `Pic⁰` have the same geometric points.** Suppose that the kernel of `q` is
 `K(L)`, and let `x : Spec Ω ⟶ S` be a point with values in an algebraically closed field such that
@@ -187,10 +176,11 @@ theorem mumfordPicardZeroDescHom_bijective_of_isAmple
   exact ⟨a ≫ q, mumfordPicardZeroDescHom_comp hc q hcov hF hq a⟩
 
 include hcov hF in
-/-- **Representability of `Pic⁰` by the quotient by `K(L)`.** Let `q : G ⟶ H` be a homomorphism of
-group schemes that generates an fpqc covering sieve, and suppose that `Pic⁰` is an fpqc sheaf. Then
-`H` represents `Pic⁰` in such a way that `q` is the Mumford morphism of `L`, if and only if the
-kernel of `q` is `K(L)` and the Mumford map `φ_L` is fpqc-locally surjective. -/
+/-- **Representability of `Pic⁰` by the quotient by `K(L)`.** Let `q : G ⟶ H` be a homomorphism
+from the group scheme `G` to a monoid scheme that generates an fpqc covering sieve, and suppose that
+`Pic⁰` is an fpqc sheaf. Then `H` represents `Pic⁰` in such a way that `q` is the Mumford morphism
+of `L`, if and only if the kernel of `q` is `K(L)` and the Mumford map `φ_L` is fpqc-locally
+surjective. -/
 theorem exists_mumfordPicardZeroMorphism_eq_iff :
     (∃ hP : (rigidifiedPicardZeroFunctor G ⋙ forget CommGrpCat).RepresentableBy H,
         hP.mumfordPicardZeroMorphism hc = q) ↔
@@ -199,8 +189,9 @@ theorem exists_mumfordPicardZeroMorphism_eq_iff :
       Presheaf.IsLocallySurjective (Scheme.fpqcTopology.over S) (mumfordPicardZeroMap hc) := by
   simp only [← mumfordPicardZeroHom_eq_one_iff hc, isLocallySurjective_mumfordPicardZeroMap_iff]
   refine Iff.trans (exists_congr fun hP ↦ ?_) <|
-    (Sheaf.isSheaf_obj_comp ⟨_, hF⟩ (forget CommGrpCat)).exists_representableBy_iff
-      (F := rigidifiedPicardZeroFunctor G ⋙ forget₂ CommGrpCat GrpCat) hcov
+    (isSheafFor_forget q hcov hF).exists_representableBy_iff
+      (F := rigidifiedPicardZeroFunctor G ⋙ forget₂ CommGrpCat GrpCat)
+      (Sheaf.isSheaf_obj_comp ⟨_, hF⟩ (forget CommGrpCat)).isSeparated hcov
       (mumfordPicardZeroHom hc)
       (fun _ _ ↦ rigidifiedPicardZeroFunctor_map_mumfordPicardZeroHom hc)
   -- a representation is compatible with `q` on all points if it is so at the universal point `𝟙 G`
@@ -215,8 +206,8 @@ theorem _root_.CategoryTheory.Functor.RepresentableBy.homEquiv'_eq_mumfordPicard
     (hP : (rigidifiedPicardZeroFunctor G ⋙ forget CommGrpCat).RepresentableBy H)
     (h : hP.mumfordPicardZeroMorphism hc = q) {T : Over S} (x : T ⟶ H) :
     hP.homEquiv' x = mumfordPicardZeroDescHom hc q hcov hF hq T x :=
-  Presieve.IsSheaf.homEquiv_eq_descHom
-    (F := rigidifiedPicardZeroFunctor G ⋙ forget₂ CommGrpCat GrpCat) _ hcov _ _ _ hP
+  Presieve.IsSheafFor.homEquiv_eq_descHom
+    (F := rigidifiedPicardZeroFunctor G ⋙ forget₂ CommGrpCat GrpCat) _ _ hcov _ _ _ hP
     (fun _ a ↦ h ▸ hP.homEquiv'_comp_mumfordPicardZeroMorphism hc a) x
 
 end TauCeti.GroupScheme
