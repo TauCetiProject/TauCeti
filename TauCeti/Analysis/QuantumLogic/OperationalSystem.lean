@@ -250,19 +250,16 @@ private theorem exists_mix_any (sys : OperationalSystem S O) {ι : Type*}
     ∃ β : S, ∀ A, sys.outcomeLaw A β = Measure.sum fun i ↦ t i • sys.outcomeLaw A (α i) := by
   have : Countable t.support :=
     (Summable.countable_support_ennreal (ht.trans_ne ENNReal.one_ne_top)).to_subtype
-  have hts : ∑' i : t.support, t i = 1 := by
-    have hsplit := CompleteLattice.summable.tsum_add_tsum_compl (s := t.support) (f := t)
-      CompleteLattice.summable
-    have hzero : (∑' i : (t.supportᶜ : Set ι), t i) = 0 := by
-      simp
-    simpa [hzero, ht] using hsplit
+  have hts : ∑' i : t.support, t i = 1 :=
+    (tsum_subtype_eq_of_support_subset Set.Subset.rfl).trans ht
   obtain ⟨β, hβ⟩ := exists_mix_countable sys (fun i : t.support ↦ α i) (fun i : t.support ↦ t i) hts
   refine ⟨β, fun A ↦ (hβ A).trans ?_⟩
-  have hsplit := Measure.sum_add_sum_compl t.support fun i ↦ t i • sys.outcomeLaw A (α i)
-  have hzero : (Measure.sum fun i : (t.supportᶜ : Set ι) ↦ t i • sys.outcomeLaw A (α i)) = 0 := by
-    simp [show ∀ i : (t.supportᶜ : Set ι), t i = 0 from
-      fun i ↦ Function.notMem_support.1 i.property]
-  simpa [hzero] using hsplit
+  ext E hE
+  rw [Measure.sum_apply _ hE, Measure.sum_apply _ hE]
+  simpa only [_root_.smul_apply] using
+    tsum_subtype_eq_of_support_subset
+      (f := fun i ↦ t i • sys.outcomeLaw A (α i) E)
+      (Function.support_smul_subset_left t fun i ↦ sys.outcomeLaw A (α i) E)
 
 /-- The convex mixture of states `α` with weights `t` over an arbitrary index type `ι`. -/
 noncomputable def mix (sys : OperationalSystem S O) {ι : Type*}
@@ -504,69 +501,6 @@ theorem existsUnique_realization (sys : OperationalSystem S O)
   rw [← sys.outcomeLaw_indicator_singleton_one E hE B α,
     ← sys.outcomeLaw_indicator_singleton_one E hE A α, hAB]
 
-private theorem question_eq_of_le_of_isGLB_compl_bot (sys : OperationalSystem S O)
-    {q r : sys.Question} (hqr : q ≤ r) (hglb : IsGLB {r, qᶜ} ⊥) : q = r := by
-  have hortho : IsOrtho q rᶜ :=
-    isOrtho_def.2 (by simpa only [OrthocomplementedPoset.compl_compl] using hqr)
-  have hlub_top : IsLUB {q, rᶜ} ⊤ := by
-    simpa only [Set.image_pair, OrthocomplementedPoset.compl_compl, compl_bot_eq,
-      Set.pair_comm] using isLUB_compl_image_iff_isGLB.2 hglb
-  let L : OrthomodularBorelMeasure sys.Question :=
-    OrthomodularBorelMeasure.ofPairwiseOrtho (Nat.cast : ℕ → ℝ) (pairSeq q rᶜ ⊥)
-      (pairwise_isOrtho_pairSeq_bot hortho) (isLUB_range_pairSeq_bot_iff.2 hlub_top)
-  obtain ⟨A, hA, -⟩ := sys.existsUnique_realization L
-  have heval (E : Set ℝ) (hE : MeasurableSet E) (α : S) :
-      sys.outcomeLaw (L.apply E hE).val α {1} = sys.outcomeLaw A α E := by
-    rw [hA E hE, sys.outcomeLaw_indicator_singleton_one]
-  refine Question.ext (sys.question_eq_of_forall_apply_singleton_one_eq q.property r.property ?_)
-  intro α
-  have hL0 : L.apply {0} (measurableSet_singleton 0) = q := by
-    simpa only [L, Nat.cast_zero, pairSeq_zero] using
-      OrthomodularBorelMeasure.ofPairwiseOrtho_apply_singleton Nat.cast_injective
-        (pairSeq q rᶜ ⊥) (pairwise_isOrtho_pairSeq_bot hortho)
-        (isLUB_range_pairSeq_bot_iff.2 hlub_top) 0
-  have hL1 : L.apply {1} (measurableSet_singleton 1) = rᶜ := by
-    simpa only [L, Nat.cast_one, pairSeq_one] using
-      OrthomodularBorelMeasure.ofPairwiseOrtho_apply_singleton Nat.cast_injective
-        (pairSeq q rᶜ ⊥) (pairwise_isOrtho_pairSeq_bot hortho)
-        (isLUB_range_pairSeq_bot_iff.2 hlub_top) 1
-  have h0 : sys.outcomeLaw q.val α {1} = sys.outcomeLaw A α {0} := by
-    rw [← hL0, heval {0} (measurableSet_singleton 0) α]
-  have h1 : sys.outcomeLaw (rᶜ).val α {1} = sys.outcomeLaw A α {1} := by
-    rw [← hL1, heval {1} (measurableSet_singleton 1) α]
-  have h01 : sys.outcomeLaw A α {0, 1} = 1 := by
-    have htop : L.apply {0, 1} measurableSet_pair_zero_one = ⊤ :=
-      top_le_iff.1 (hlub_top.2 fun x hx ↦ by
-        rcases hx with rfl | rfl
-        · rw [← hL0]
-          exact L.apply_mono (measurableSet_singleton 0) measurableSet_pair_zero_one (by simp)
-        · rw [← hL1]
-          exact L.apply_mono (measurableSet_singleton 1) measurableSet_pair_zero_one (by simp))
-    simpa [htop, sys.question_top_val, sys.outcomeLaw_constObservable] using
-      (heval {0, 1} measurableSet_pair_zero_one α).symm
-  have hsum : sys.outcomeLaw q.val α {1} + (1 - sys.outcomeLaw r.val α {1}) = 1 := by
-    rw [← sys.outcomeLaw_oneSub_singleton_one r.property α, ← sys.question_compl_val,
-      h0, h1, ← measure_union (by simp : Disjoint ({0} : Set ℝ) {1}) (measurableSet_singleton 1)]
-    simpa only [Set.pair_comm, Set.union_singleton] using h01
-  have hr_sum : sys.outcomeLaw r.val α {1} + (1 - sys.outcomeLaw r.val α {1}) = 1 :=
-    add_tsub_cancel_of_le prob_le_one
-  exact (ENNReal.add_left_inj (ENNReal.sub_ne_top ENNReal.one_ne_top)).1 (hsum.trans hr_sum.symm)
-
-noncomputable instance instSigmaOrthomodularPosetQuestion (sys : OperationalSystem S O) :
-    SigmaOrthomodularPoset sys.Question where
-  exists_isLUB_pair_of_isOrtho {q r} hortho := by
-    exact ⟨orthoSup (pairSeq q r ⊥) (pairwise_isOrtho_pairSeq_bot hortho),
-      isLUB_range_pairSeq_bot_iff.1 (isLUB_orthoSup _ _)⟩
-  eq_of_le_of_isGLB_compl_bot {q r} hqr hglb := by
-    exact question_eq_of_le_of_isGLB_compl_bot sys hqr hglb
-
-instance (sys : OperationalSystem S O) : Nontrivial sys.Question := by
-  refine ⟨⟨⊥, ⊤, fun h ↦ ?_⟩⟩
-  let α := Classical.choice sys.nonempty_state
-  have := congrArg (fun q : sys.Question ↦ sys.outcomeLaw q.val α {1}) h
-  rw [sys.question_bot_val, sys.question_top_val] at this
-  simp [sys.outcomeLaw_constObservable] at this
-
 /-! ### Derived countable additivity of state evaluations -/
 
 /-- Evaluate state `α` on question `q` as the probability of outcome `1`. -/
@@ -638,6 +572,37 @@ theorem stateEval_hasSum_of_pairwise_isOrtho (sys : OperationalSystem S O) (α :
     (hs : IsLUB (Set.range q) s) :
     HasSum (fun i ↦ sys.stateEval α (q i)) (sys.stateEval α s) :=
   (sys.stateEvalProb α).hasSum_of_pairwise_isOrtho hq hs
+
+private theorem question_eq_of_le_of_isGLB_compl_bot (sys : OperationalSystem S O)
+    {q r : sys.Question} (hqr : q ≤ r) (hglb : IsGLB {r, qᶜ} ⊥) : q = r := by
+  have hortho : IsOrtho q rᶜ :=
+    isOrtho_def.2 (by simpa only [OrthocomplementedPoset.compl_compl] using hqr)
+  have hlub_top : IsLUB {q, rᶜ} ⊤ := by
+    simpa only [Set.image_pair, OrthocomplementedPoset.compl_compl, compl_bot_eq,
+      Set.pair_comm] using isLUB_compl_image_iff_isGLB.2 hglb
+  refine Question.ext (sys.question_eq_of_forall_apply_singleton_one_eq q.property r.property ?_)
+  intro α
+  have hq : sys.stateEvalProb α q + sys.stateEvalProb α rᶜ = 1 := by
+    simpa only [OrthomodularProbability.map_top] using
+      ((sys.stateEvalProb α).map_eq_add_of_isOrtho hortho hlub_top).symm
+  have hr : sys.stateEvalProb α r + sys.stateEvalProb α rᶜ = 1 :=
+    (sys.stateEvalProb α).map_add_compl r
+  exact (ENNReal.add_left_inj ((sys.stateEvalProb α).map_ne_top rᶜ)).1 (hq.trans hr.symm)
+
+noncomputable instance instSigmaOrthomodularPosetQuestion (sys : OperationalSystem S O) :
+    SigmaOrthomodularPoset sys.Question where
+  exists_isLUB_pair_of_isOrtho {q r} hortho := by
+    exact ⟨orthoSup (pairSeq q r ⊥) (pairwise_isOrtho_pairSeq_bot hortho),
+      isLUB_range_pairSeq_bot_iff.1 (isLUB_orthoSup _ _)⟩
+  eq_of_le_of_isGLB_compl_bot {q r} hqr hglb := by
+    exact question_eq_of_le_of_isGLB_compl_bot sys hqr hglb
+
+instance (sys : OperationalSystem S O) : Nontrivial sys.Question := by
+  refine ⟨⟨⊥, ⊤, fun h ↦ ?_⟩⟩
+  let α := Classical.choice sys.nonempty_state
+  have := congrArg (fun q : sys.Question ↦ sys.outcomeLaw q.val α {1}) h
+  rw [sys.question_bot_val, sys.question_top_val] at this
+  simp [sys.outcomeLaw_constObservable] at this
 
 end OperationalSystem
 

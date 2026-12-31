@@ -131,6 +131,9 @@ theorem IsOrtho.le_compl (h : IsOrtho a b) : a ≤ bᶜ := h
 
 theorem IsOrtho.symm (h : IsOrtho a b) : IsOrtho b a := le_compl_iff_le_compl.1 h
 
+instance symm_isOrtho : Std.Symm (IsOrtho : L → L → Prop) where
+  symm _ _ := IsOrtho.symm
+
 theorem isOrtho_comm : IsOrtho a b ↔ IsOrtho b a := ⟨IsOrtho.symm, IsOrtho.symm⟩
 
 @[simp]

@@ -12,16 +12,17 @@ import Mathlib.MeasureTheory.Measure.Dirac.Basic
 import TauCeti.Order.Bounds.Basic
 
 /-!
-# Probabilities and Borel measures on σ-orthomodular posets
+# Probabilities and Borel measures on orthocomplemented posets
 
-On a σ-orthomodular poset `L`, this module defines:
+This module defines:
 
 * `TauCeti.OrthomodularProbability L`: countably orthogonally additive probability functions
-  `L → ℝ≥0∞`, together with monotonicity, complementation, finite additivity on orthogonal pairs,
-  arbitrary convex mixtures (`TauCeti.OrthomodularProbability.mix`), Dirac probabilities on
-  powersets (`TauCeti.OrthomodularProbability.dirac`), separation from fullness
-  (`TauCeti.OrthomodularProbability.eq_of_full`), and orthogonality detection from full families
-  (`TauCeti.OrthomodularProbability.add_le_one_of_isOrtho`,
+  `L → ℝ≥0∞` on an `OrthocomplementedPoset L`, together with complementation, finite additivity
+  on orthogonal pairs, arbitrary convex mixtures (`TauCeti.OrthomodularProbability.mix`), Dirac
+  probabilities on powersets (`TauCeti.OrthomodularProbability.dirac`), and separation from
+  fullness (`TauCeti.OrthomodularProbability.eq_of_full`). Over a `SigmaOrthocomplementedPoset L`,
+  this also yields monotonicity (`TauCeti.OrthomodularProbability.map_mono`) and orthogonality
+  detection from full families (`TauCeti.OrthomodularProbability.add_le_one_of_isOrtho`,
   `TauCeti.OrthomodularProbability.isOrtho_iff_forall_add_le_one`).
 * `TauCeti.OrthomodularBorelMeasure L`: normalized `L`-valued Borel measures on `ℝ` (defined on any
   `OrthocomplementedPoset L`), together with monotonicity, measurable pushforward (`map`),
@@ -29,11 +30,12 @@ On a σ-orthomodular poset `L`, this module defines:
   orthogonal families with arbitrary real labels (`ofPairwiseOrtho`) and binary observables
   (`binary`, for `SigmaOrthocomplementedPoset L`), the indicator pushforward identity
   (`map_indicator_eq_binary`), binary characterization from `μ.apply {0, 1} h = ⊤`
-  (`eq_binary_of_apply_pair_zero_one`), orthogonality, separation, and binary-characterization
-  theorems for full families and families that detect `⊤` (`isOrtho_apply_of_add_le_one`,
-  `eq_of_forall_toMeasure_eq`, `eq_binary_of_pair_zero_one`), and the induced real Borel
-  probability measure when paired with an `OrthomodularProbability`
-  (`OrthomodularProbability.toMeasure`, for `SigmaOrthomodularPoset L`).
+  (`eq_binary_of_apply_pair_zero_one`), separation from separating families
+  (`eq_of_forall_toMeasure_eq`, for `OrthocomplementedPoset L`), orthogonality from full families
+  (`isOrtho_apply_of_add_le_one`, for `SigmaOrthocomplementedPoset L`), binary characterization
+  for families that detect `⊤` (`eq_binary_of_pair_zero_one`, for `SigmaOrthomodularPoset L`),
+  and the induced real Borel probability measure when paired with an `OrthomodularProbability`
+  (`OrthomodularProbability.toMeasure`, for `OrthocomplementedPoset L`).
 
 ## References
 
@@ -48,9 +50,9 @@ open scoped ENNReal
 
 namespace TauCeti
 
-/-- A countably orthogonally additive probability on a σ-orthomodular poset `L`, taking values
+/-- A countably orthogonally additive probability on an orthocomplemented poset `L`, taking values
 in `ℝ≥0∞` (automatically bounded by `1`). -/
-structure OrthomodularProbability (L : Type*) [SigmaOrthomodularPoset L] where
+structure OrthomodularProbability (L : Type*) [OrthocomplementedPoset L] where
   /-- The underlying probability assignment. -/
   toFun : L → ℝ≥0∞
   /-- The top element has probability `1`. -/
@@ -62,7 +64,9 @@ structure OrthomodularProbability (L : Type*) [SigmaOrthomodularPoset L] where
 
 namespace OrthomodularProbability
 
-variable {L : Type*} [SigmaOrthomodularPoset L]
+section Orthocomplemented
+
+variable {L : Type*} [OrthocomplementedPoset L]
 
 instance : FunLike (OrthomodularProbability L) L ℝ≥0∞ where
   coe := toFun
@@ -113,29 +117,17 @@ theorem tsum_of_pairwise_isOrtho (m : OrthomodularProbability L) {ι : Type*} [C
 /-- Finite additivity of an orthomodular probability on an orthogonal pair. -/
 theorem map_eq_add_of_isOrtho (m : OrthomodularProbability L) {a b c : L}
     (hab : IsOrtho a b) (hc : IsLUB {a, b} c) : m c = m a + m b := by
-  let q : ℕ → L := pairSeq a b ⊥
-  have hsum := m.hasSum_of_pairwise_isOrtho (pairwise_isOrtho_pairSeq_bot hab)
-    (isLUB_range_pairSeq_bot_iff.2 hc)
-  have hfin : HasSum (fun n ↦ m (q n)) (∑ n ∈ ({0, 1} : Finset ℕ), m (q n)) :=
-    hasSum_sum_of_ne_finset_zero fun n hn ↦ by
-      match n with
-      | 0 => exact absurd (by simp) hn
-      | 1 => exact absurd (by simp) hn
-      | _ + 2 => simp [q]
-  simpa [q] using hsum.unique hfin
+  have h := m.tsum_of_pairwise_isOrtho (q := fun i : Bool ↦ cond i b a)
+    (pairwise_on_bool.2 hab.symm)
+    (by simpa only [Bool.range_eq, Bool.cond_false, Bool.cond_true] using hc)
+  simpa only [tsum_bool, Bool.cond_false, Bool.cond_true] using h.symm
 
 theorem map_add_compl (m : OrthomodularProbability L) (a : L) : m a + m aᶜ = 1 := by
   simpa [m.map_top] using (m.map_eq_add_of_isOrtho (isOrtho_compl_right a)
     (OrthocomplementedPoset.isLUB_pair_compl a)).symm
 
-theorem map_mono (m : OrthomodularProbability L) {a b : L} (hab : a ≤ b) : m a ≤ m b := by
-  obtain ⟨d, hd, hub⟩ := hab.exists_isGLB_pair_compl_of_le
-  have hortho : IsOrtho a d := (isOrtho_def.2 (hd.1 (Set.mem_insert_of_mem b rfl))).symm
-  rw [m.map_eq_add_of_isOrtho hortho hub]
-  exact le_self_add
-
-theorem map_le_one (m : OrthomodularProbability L) (a : L) : m a ≤ 1 := by
-  simpa only [m.map_top] using m.map_mono (le_top (a := a))
+theorem map_le_one (m : OrthomodularProbability L) (a : L) : m a ≤ 1 :=
+  le_self_add.trans (m.map_add_compl a).le
 
 @[simp]
 theorem map_ne_top (m : OrthomodularProbability L) (a : L) : m a ≠ ∞ :=
@@ -145,7 +137,8 @@ theorem map_compl (m : OrthomodularProbability L) (a : L) : m aᶜ = 1 - m a := 
   have h := m.map_add_compl a
   rw [← h, ENNReal.add_sub_cancel_left (m.map_ne_top a)]
 
-/-- Convex mixture of probabilities on a σ-orthomodular poset indexed by an arbitrary type `ι`. -/
+/-- Convex mixture of probabilities on an orthocomplemented poset indexed by an arbitrary type
+`ι`. -/
 noncomputable def mix {ι : Type*} (m : ι → OrthomodularProbability L) (t : ι → ℝ≥0∞)
     (ht : ∑' i, t i = 1) : OrthomodularProbability L where
   toFun a := ∑' i, t i * m i a
@@ -200,12 +193,28 @@ theorem eq_of_full {J : Set (OrthomodularProbability L)}
     {a b : L} (h : ∀ m ∈ J, m a = m b) : a = b :=
   le_antisymm (hfull _ _ fun m hm ↦ (h m hm).le) (hfull _ _ fun m hm ↦ (h m hm).ge)
 
+end Orthocomplemented
+
+section SigmaOrthocomplemented
+
+variable {L : Type*} [SigmaOrthocomplementedPoset L]
+
 /-- Every orthomodular probability assigns sum at most `1` to an orthogonal pair. -/
 theorem add_le_one_of_isOrtho (m : OrthomodularProbability L) {a b : L} (hab : IsOrtho a b) :
     m a + m b ≤ 1 := by
-  have hle : m a ≤ m bᶜ := m.map_mono (isOrtho_def.1 hab)
-  rw [m.map_compl] at hle
-  exact (ENNReal.le_sub_iff_add_le_right (m.map_ne_top b) (m.map_le_one b)).1 hle
+  have hlub : IsLUB {a, b}
+      (orthoSup (fun i : Bool ↦ cond i b a) (pairwise_on_bool.2 hab.symm)) := by
+    simpa only [Bool.range_eq, Bool.cond_false, Bool.cond_true] using
+      isLUB_orthoSup (fun i : Bool ↦ cond i b a) (pairwise_on_bool.2 hab.symm)
+  rw [← m.map_eq_add_of_isOrtho hab hlub]
+  exact m.map_le_one _
+
+theorem map_mono (m : OrthomodularProbability L) {a b : L} (hab : a ≤ b) : m a ≤ m b := by
+  have hortho : IsOrtho a bᶜ :=
+    isOrtho_def.2 (by simpa only [OrthocomplementedPoset.compl_compl] using hab)
+  have h := m.add_le_one_of_isOrtho hortho
+  rw [← m.map_add_compl b] at h
+  exact (ENNReal.add_le_add_iff_right (m.map_ne_top bᶜ)).1 h
 
 /-- With respect to a full family of probabilities, two elements of `L` are orthogonal if and only
 if every member of the family assigns them sum at most `1`. -/
@@ -217,6 +226,8 @@ theorem isOrtho_iff_forall_add_le_one {J : Set (OrthomodularProbability L)}
   refine hfull _ _ fun m hm ↦ ?_
   rw [m.map_compl]
   exact (ENNReal.le_sub_iff_add_le_right (m.map_ne_top b) (m.map_le_one b)).2 (hsum m hm)
+
+end SigmaOrthocomplemented
 
 end OrthomodularProbability
 
@@ -407,12 +418,7 @@ theorem exists_ofPairwiseOrtho_apply_range_succ_eq (q : ℕ → L)
 /-- The binary `L`-valued Borel measure supported on `{0, 1}` corresponding to `a : L`. -/
 noncomputable def binary (a : L) : OrthomodularBorelMeasure L :=
   ofPairwiseOrtho (fun b : Bool ↦ cond b (1 : ℝ) 0) (fun b : Bool ↦ cond b a aᶜ)
-    (fun i j hij ↦ by
-      cases i <;> cases j
-      · exact absurd rfl hij
-      · exact isOrtho_compl_left a
-      · exact isOrtho_compl_right a
-      · exact absurd rfl hij)
+    (pairwise_on_bool.2 (isOrtho_compl_right a))
     (by
       simpa only [Bool.range_eq, Bool.cond_false, Bool.cond_true, Set.pair_comm] using
         OrthocomplementedPoset.isLUB_pair_compl a)
@@ -538,7 +544,9 @@ end OrthomodularBorelMeasure
 
 namespace OrthomodularProbability
 
-variable {L : Type*} [SigmaOrthomodularPoset L]
+section Orthocomplemented
+
+variable {L : Type*} [OrthocomplementedPoset L]
 
 /-- Pair a probability `m` on `L` with an `L`-valued Borel measure `μ` to obtain a real Borel
 probability measure. -/
@@ -567,6 +575,19 @@ theorem toMeasure_map (m : OrthomodularProbability L) (μ : OrthomodularBorelMea
   rw [toMeasure_apply m _ hE, OrthomodularBorelMeasure.map_apply,
     Measure.map_apply hf hE, toMeasure_apply m _ (hf hE)]
 
+theorem toMeasure_mix {ι : Type*} (m : ι → OrthomodularProbability L) (t : ι → ℝ≥0∞)
+    (ht : ∑' i, t i = 1) (μ : OrthomodularBorelMeasure L) :
+    (mix m t ht).toMeasure μ = Measure.sum fun i ↦ t i • (m i).toMeasure μ := by
+  ext E hE
+  rw [toMeasure_apply _ μ hE, mix_apply, Measure.sum_apply _ hE]
+  simp_rw [_root_.smul_apply, smul_eq_mul, toMeasure_apply _ μ hE]
+
+end Orthocomplemented
+
+section SigmaOrthocomplemented
+
+variable {L : Type*} [SigmaOrthocomplementedPoset L]
+
 theorem toMeasure_binary_pair_zero_one (m : OrthomodularProbability L) (a : L) :
     m.toMeasure (OrthomodularBorelMeasure.binary a) {0, 1} = 1 := by
   have hm : MeasurableSet ({0, 1} : Set ℝ) :=
@@ -578,18 +599,31 @@ theorem toMeasure_binary_singleton_one (m : OrthomodularProbability L) (a : L) :
   rw [toMeasure_apply m _ (measurableSet_singleton 1),
     OrthomodularBorelMeasure.binary_apply_singleton_one]
 
-theorem toMeasure_mix {ι : Type*} (m : ι → OrthomodularProbability L) (t : ι → ℝ≥0∞)
-    (ht : ∑' i, t i = 1) (μ : OrthomodularBorelMeasure L) :
-    (mix m t ht).toMeasure μ = Measure.sum fun i ↦ t i • (m i).toMeasure μ := by
-  ext E hE
-  rw [toMeasure_apply _ μ hE, mix_apply, Measure.sum_apply _ hE]
-  simp_rw [_root_.smul_apply, smul_eq_mul, toMeasure_apply _ μ hE]
+end SigmaOrthocomplemented
 
 end OrthomodularProbability
 
 namespace OrthomodularBorelMeasure
 
-variable {L : Type*} [SigmaOrthomodularPoset L]
+section Orthocomplemented
+
+variable {L : Type*} [OrthocomplementedPoset L]
+
+/-- Two `L`-valued Borel measures are equal if they induce the same real Borel probability
+measure under every member of a separating family of probabilities on `L`. -/
+theorem eq_of_forall_toMeasure_eq {J : Set (OrthomodularProbability L)}
+    (hsep : ∀ a b : L, (∀ m ∈ J, m a = m b) → a = b)
+    {μ ν : OrthomodularBorelMeasure L}
+    (h : ∀ m ∈ J, m.toMeasure μ = m.toMeasure ν) : μ = ν := by
+  ext E hE
+  exact hsep _ _ fun m hm ↦ by
+    simpa only [m.toMeasure_apply _ hE] using congrArg (fun ρ : Measure ℝ ↦ ρ E) (h m hm)
+
+end Orthocomplemented
+
+section SigmaOrthocomplemented
+
+variable {L : Type*} [SigmaOrthocomplementedPoset L]
 
 /-- If a full family of probabilities assigns sum at most `1` to `μ` on `E` and `ν` on `F`,
 then `μ.apply E hE` and `ν.apply F hF` are orthogonal. -/
@@ -602,15 +636,11 @@ theorem isOrtho_apply_of_add_le_one {J : Set (OrthomodularProbability L)}
   (OrthomodularProbability.isOrtho_iff_forall_add_le_one hfull).2 fun m hm ↦ by
     simpa only [m.toMeasure_apply _ hE, m.toMeasure_apply _ hF] using hsum m hm
 
-/-- Two `L`-valued Borel measures are equal if they induce the same real Borel probability
-measure under every member of a separating family of probabilities on `L`. -/
-theorem eq_of_forall_toMeasure_eq {J : Set (OrthomodularProbability L)}
-    (hsep : ∀ a b : L, (∀ m ∈ J, m a = m b) → a = b)
-    {μ ν : OrthomodularBorelMeasure L}
-    (h : ∀ m ∈ J, m.toMeasure μ = m.toMeasure ν) : μ = ν := by
-  ext E hE
-  exact hsep _ _ fun m hm ↦ by
-    simpa only [m.toMeasure_apply _ hE] using congrArg (fun ρ : Measure ℝ ↦ ρ E) (h m hm)
+end SigmaOrthocomplemented
+
+section SigmaOrthomodular
+
+variable {L : Type*} [SigmaOrthomodularPoset L]
 
 /-- An `L`-valued Borel measure whose induced real laws under a family of probabilities that
 detects `⊤` are all supported on `{0, 1}` equals the binary measure of its value at `{1}`. -/
@@ -623,6 +653,8 @@ theorem eq_binary_of_pair_zero_one {J : Set (OrthomodularProbability L)}
     (measurableSet_singleton 0).union (measurableSet_singleton 1)
   refine μ.eq_binary_of_apply_pair_zero_one (h01 := hm01) (htop _ fun m hm ↦ ?_)
   rw [← m.toMeasure_apply μ hm01, hμ m hm]
+
+end SigmaOrthomodular
 
 end OrthomodularBorelMeasure
 
