@@ -26,10 +26,11 @@ spanning trees of `G`.
 ## The proof
 
 The weight `c(r) w(T)` of rooted spanning trees is stationary for the chain that moves the root by
-the walk (`TauCeti.ElectricalNetwork.sum_cond_mul_prod_edgeCond_treeStep`). As `c(r, r')` is
-symmetric, this says that the weights `w` are preserved by the following step, for the walk started
-at any vertex `x`: let the walk go from `x` to `y`, and move the root of a tree from `y` back to
-`x`. Iterating with the Markov property, for every `n` and every spanning tree `T'`,
+the walk (`TauCeti.ElectricalNetwork.sum_cond_mul_forestWeight_edgeCond_treeStep`). As
+`c(r, r')` is symmetric, this says that the weights `w` are preserved by the following step, for
+the walk started at any vertex `x`: let the walk go from `x` to `y`, and move the root of a tree
+from `y` back to `x`. Iterating with the Markov property, for every `n` and every spanning tree
+`T'`,
 
 `∑_T w(T) P_x(moving the root of T back along ω from time n to time 0 gives T') = w(T')`.
 
@@ -80,10 +81,10 @@ symmetry of the conductances. -/
 private theorem sum_walk_mul_sum_treeStep (x : V) {T' : Finset (Sym2 V)}
     (hT' : T' ∈ N.graph.spanningTrees) :
     ∑ y, N.walk x {y} * ∑ T ∈ N.graph.spanningTrees with treeStep T y x = T',
-        ENNReal.ofReal (∏ e ∈ T, N.edgeCond e) =
-      ENNReal.ofReal (∏ e ∈ T', N.edgeCond e) := by
-  have hw (T : Finset (Sym2 V)) : 0 ≤ ∏ e ∈ T, N.edgeCond e :=
-    prod_nonneg fun e _ => N.edgeCond_nonneg e
+        ENNReal.ofReal (forestWeight N.edgeCond T) =
+      ENNReal.ofReal (forestWeight N.edgeCond T') := by
+  have hw (T : Finset (Sym2 V)) : 0 ≤ forestWeight N.edgeCond T :=
+    forestWeight_nonneg fun e _ => N.edgeCond_nonneg e
   rcases (N.weight_nonneg x).eq_or_lt with hx | hx
   · -- The walk stays at a vertex of weight `0`.
     rw [sum_eq_single_of_mem x (mem_univ x) fun y _ hyx => by
@@ -91,7 +92,7 @@ private theorem sum_walk_mul_sum_treeStep (x : V) {T' : Finset (Sym2 V)}
     simp [N.walk_apply_of_weight_eq_zero hx.symm, filter_eq', hT']
   · -- Multiply by `c(x)`, and use `c(x) p(x, y) = c(y, x)`.
     refine (ENNReal.mul_right_inj (ENNReal.ofReal_pos.2 hx).ne' ENNReal.ofReal_ne_top).1 ?_
-    rw [← ENNReal.ofReal_mul hx.le, ← N.sum_cond_mul_prod_edgeCond_treeStep x hT', mul_sum,
+    rw [← ENNReal.ofReal_mul hx.le, ← N.sum_cond_mul_forestWeight_edgeCond_treeStep x hT', mul_sum,
       ENNReal.ofReal_sum_of_nonneg fun y _ => sum_nonneg fun T _ =>
         mul_nonneg (N.nonneg y x) (hw T)]
     refine sum_congr rfl fun y _ => ?_
@@ -138,9 +139,9 @@ and move its root back along the walk from `x`, from time `n` to time `0`. Then 
 `T'` receives the weight `w(T')`. -/
 private theorem sum_mul_markovChainLaw_treeStepBack {T' : Finset (Sym2 V)}
     (hT' : T' ∈ N.graph.spanningTrees) (n : ℕ) (x : V) :
-    ∑ T ∈ N.graph.spanningTrees, ENNReal.ofReal (∏ e ∈ T, N.edgeCond e) *
+    ∑ T ∈ N.graph.spanningTrees, ENNReal.ofReal (forestWeight N.edgeCond T) *
         markovChainLaw (Measure.dirac x) N.walk {ω | T.treeStepBack n ω = T'} =
-      ENNReal.ofReal (∏ e ∈ T', N.edgeCond e) := by
+      ENNReal.ofReal (forestWeight N.edgeCond T') := by
   induction n generalizing T' x with
   | zero =>
     rw [sum_eq_single_of_mem T' hT' fun T _ hT => by simp [hT]]
@@ -158,9 +159,9 @@ that it is the spanning tree `T'`, times the total weight of the spanning trees,
 `T'`. -/
 private theorem sum_mul_markovChainLaw_firstEntranceTree {T' : Finset (Sym2 V)}
     (hT' : T' ∈ N.graph.spanningTrees) (x : V) :
-    ENNReal.ofReal (∑ T ∈ N.graph.spanningTrees, ∏ e ∈ T, N.edgeCond e) *
+    ENNReal.ofReal (∑ T ∈ N.graph.spanningTrees, forestWeight N.edgeCond T) *
         markovChainLaw (Measure.dirac x) N.walk {ω | firstEntranceTree ω = T'} =
-      ENNReal.ofReal (∏ e ∈ T', N.edgeCond e) := by
+      ENNReal.ofReal (forestWeight N.edgeCond T') := by
   have hN : N.graph.Preconnected := (spanningTrees_nonempty_iff.1 ⟨_, hT'⟩).preconnected
   -- Almost surely, `T.treeStepBack n` is the first-entrance tree from the cover time on.
   have hlim : ∀ T ∈ N.graph.spanningTrees, Tendsto
@@ -177,9 +178,10 @@ private theorem sum_mul_markovChainLaw_firstEntranceTree {T' : Finset (Sym2 V)}
       ⟨τ u, (le_sup (mem_univ u)).trans hn, hτ u⟩]
   have h := tendsto_finsetSum N.graph.spanningTrees fun T hT =>
     ENNReal.Tendsto.const_mul (hlim T hT)
-      (.inr (ENNReal.ofReal_ne_top (r := ∏ e ∈ T, N.edgeCond e)))
+      (.inr (ENNReal.ofReal_ne_top (r := forestWeight N.edgeCond T)))
   simp only [N.sum_mul_markovChainLaw_treeStepBack hT'] at h
-  rw [ENNReal.ofReal_sum_of_nonneg fun T _ => prod_nonneg fun e _ => N.edgeCond_nonneg e, sum_mul]
+  rw [ENNReal.ofReal_sum_of_nonneg fun T _ => forestWeight_nonneg fun e _ => N.edgeCond_nonneg e,
+    sum_mul]
   exact tendsto_nhds_unique h tendsto_const_nhds
 
 omit [DecidableRel N.graph.Adj] in
@@ -194,7 +196,7 @@ theorem map_firstEntranceTree (hN : N.graph.Preconnected) (ν : Measure V)
   -- For the walk from a vertex, compare the masses of the edge sets.
   have hdirac (x : V) :
       (markovChainLaw (Measure.dirac x) N.walk).map firstEntranceTree = N.ust := by
-    have hZ := N.sum_prod_edgeCond_pos_iff.2 { preconnected := hN, nonempty := ⟨x⟩ }
+    have hZ := N.sum_forestWeight_edgeCond_pos_iff.2 { preconnected := hN, nonempty := ⟨x⟩ }
     refine Measure.ext_of_singleton fun T => ?_
     rw [Measure.map_apply measurable_firstEntranceTree (measurableSet_singleton T)]
     by_cases hT : T ∈ N.graph.spanningTrees

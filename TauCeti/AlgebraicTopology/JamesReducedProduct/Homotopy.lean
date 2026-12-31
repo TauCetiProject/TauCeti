@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Homotopy.Equiv
 public import TauCeti.AlgebraicTopology.JamesReducedProduct.Basic
+public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Homotopy
 public import TauCeti.Topology.Homotopy.Homotopic.Rel
 
 /-!
@@ -53,15 +54,10 @@ def mapHomotopy :
       (· ∈ Set.range ContinuousMonoidHom.toContinuousMap) where
   toFun p := map (H.toHomotopy.curry p.1) (H.curry_apply_eq hf p.1) p.2
   continuous_toFun := by
-    -- Move the interval to the right to test continuity on compact families of words.
-    suffices h : Continuous fun p : JamesReducedProduct X x₀ × I ↦
-        map (H.toHomotopy.curry p.2) (H.curry_apply_eq hf p.2) p.1 from
-      h.comp continuous_swap
-    refine continuous_prod_iff.2 fun n S v ↦ ?_
-    simp only [map_mk]
-    -- Evaluation of the curried homotopy is definitionally evaluation on a pair.
-    exact continuous_mk (continuous_pi fun i ↦ H.continuous.comp
-      (continuous_snd.prodMk ((continuous_apply i).comp (v.continuous.comp continuous_fst))))
+    -- The time slices of `H`, uncurried, are `H` itself.
+    have h := continuous_map_prod (x₀ := x₀) (y₀ := y₀) (F := H.toHomotopy.curry) H.continuous
+      (H.curry_apply_eq hf)
+    exact h.comp continuous_swap
   map_zero_left w := by simp
   map_one_left w := by simp
   prop' t := ⟨map (H.toHomotopy.curry t) (H.curry_apply_eq hf t), rfl⟩
@@ -84,6 +80,12 @@ theorem map_homotopicWith (h : f.HomotopicRel g {x₀}) :
       (map g (h.snd_apply_eq hf)).toContinuousMap
       (· ∈ Set.range ContinuousMonoidHom.toContinuousMap) :=
   h.map (mapHomotopy hf)
+
+/-- Pointed homotopic maps induce maps of James reduced products which are homotopic relative to the
+empty word, since every time slice of the induced homotopy is a monoid homomorphism. -/
+theorem homotopicRel_map (h : f.HomotopicRel g {x₀}) :
+    (map f hf).toContinuousMap.HomotopicRel (map g (h.snd_apply_eq hf)).toContinuousMap {1} :=
+  (map_homotopicWith hf h).homotopicRel_one
 
 /-- The restriction of the induced homotopy to `J_r`, relative to the empty word. -/
 def filtrationMapHomotopy (r : ℕ) :

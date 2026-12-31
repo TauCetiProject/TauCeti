@@ -71,6 +71,11 @@ theorem gaussMap_zero : gaussMap 0 = 0 := by
 theorem gaussMap_mem_Ico (x : ℝ) : gaussMap x ∈ Ico (0 : ℝ) 1 :=
   ⟨Int.fract_nonneg _, Int.fract_lt_one _⟩
 
+/-- The iterates of the Gauss map send `[0, 1)` into itself. -/
+theorem iterate_gaussMap_mem_Ico {x : ℝ} (hx : x ∈ Ico (0 : ℝ) 1) (n : ℕ) :
+    (gaussMap^[n]) x ∈ Ico (0 : ℝ) 1 :=
+  MapsTo.iterate (fun y _ => gaussMap_mem_Ico y) n hx
+
 /-- For an integer `a` and `x ∈ [0, 1)`, the Gauss map sends `(a + x)⁻¹` to `x`. For `a ≥ 1` the
 maps `x ↦ (a + x)⁻¹` are the inverse branches of the Gauss map on `(0, 1]`. -/
 theorem gaussMap_inv_intCast_add (a : ℤ) {x : ℝ} (hx : x ∈ Ico (0 : ℝ) 1) :
@@ -124,6 +129,25 @@ theorem absolutelyContinuous_gaussMeasure : volume.restrict (Ioc (0 : ℝ) 1) �
   refine withDensity_absolutelyContinuous' (by fun_prop)
     (ae_restrict_of_forall_mem measurableSet_Ioc fun x hx =>
       (ENNReal.ofReal_pos.2 (one_div_one_add_mul_log_two_pos hx.1.le)).ne')
+
+/-- The Gauss density is at most `1 / log 2`, so Lebesgue measure on `(0, 1]` is at least `log 2`
+times the Gauss measure. -/
+theorem ofReal_log_two_mul_gaussMeasure_le (s : Set ℝ) :
+    ENNReal.ofReal (Real.log 2) * gaussMeasure s ≤ volume.restrict (Ioc (0 : ℝ) 1) s := by
+  have hlog := Real.log_pos one_lt_two
+  calc ENNReal.ofReal (Real.log 2) * gaussMeasure s
+      ≤ ENNReal.ofReal (Real.log 2) *
+          ∫⁻ _ in s, ENNReal.ofReal (1 / Real.log 2) ∂volume.restrict (Ioc 0 1) := by
+        rw [gaussMeasure, withDensity_apply' _ s]
+        refine mul_le_mul_right ?_ _
+        refine lintegral_mono_ae ((ae_restrict_of_ae
+          (ae_restrict_mem (μ := volume) (measurableSet_Ioc (a := (0 : ℝ)) (b := 1)))).mono
+          fun x hx => ENNReal.ofReal_le_ofReal ?_)
+        gcongr
+        nlinarith [hx.1]
+    _ = volume.restrict (Ioc (0 : ℝ) 1) s := by
+        rw [setLIntegral_const, ← mul_assoc, ← ENNReal.ofReal_mul hlog.le,
+          mul_one_div_cancel hlog.ne', ENNReal.ofReal_one, one_mul]
 
 /-- The Gauss measure is concentrated on `(0, 1]`. -/
 theorem gaussMeasure_compl_Ioc : gaussMeasure (Ioc (0 : ℝ) 1)ᶜ = 0 :=

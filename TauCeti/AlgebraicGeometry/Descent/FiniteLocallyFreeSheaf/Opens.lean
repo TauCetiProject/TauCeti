@@ -28,6 +28,7 @@ glued sheaves live on `X`.
   `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.exists_iso_restrictOpenHom_eq`: morphisms and
   isomorphisms over opens glue;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.hom_ext_of_sup_eq_top`,
+  `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.existsUnique_pullback_map_eq_of_sup_eq_top`,
   `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.exists_iso_pullback_map_eq_of_sup_eq_top`: the
   corresponding statements for sheaves on `X = V ⊔ V'`;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.exists_glue_of_sup_eq_top`,
@@ -190,6 +191,21 @@ theorem hom_ext_of_sup_eq_top (hV : V ⊔ V' = ⊤) {f g : E ⟶ F}
     (h' : (pullback (ι V')).map f = (pullback (ι V')).map g) : f = g :=
   (pullback (ι (⊤ : X.Opens))).map_injective
     (restrictOpenHom_ext le_top le_top hV.ge (by simpa using h) (by simpa using h'))
+
+/-- **Global morphisms of finite locally free sheaves glue along two opens.** If `V` and `V'` cover
+`X`, two morphisms over `V` and `V'` which agree over `V ⊓ V'` are the restrictions of a unique
+morphism on `X`. -/
+theorem existsUnique_pullback_map_eq_of_sup_eq_top (hV : V ⊔ V' = ⊤)
+    (g : (pullback (ι V)).obj E ⟶ (pullback (ι V)).obj F)
+    (g' : (pullback (ι V')).obj E ⟶ (pullback (ι V')).obj F)
+    (h : restrictOpenHom (inf_le_left : V ⊓ V' ≤ V) g =
+      restrictOpenHom (inf_le_right : V ⊓ V' ≤ V') g') :
+    ∃! f : E ⟶ F, (pullback (ι V)).map f = g ∧ (pullback (ι V')).map f = g' := by
+  obtain ⟨a, ⟨ha, ha'⟩, -⟩ := existsUnique_restrictOpenHom_eq le_top le_top hV.ge g g' h
+  obtain ⟨f, rfl⟩ := (pullback (ι (⊤ : X.Opens))).map_surjective a
+  rw [restrictOpenHom_map] at ha ha'
+  exact ⟨f, ⟨ha, ha'⟩, fun f' hf' ↦
+    hom_ext_of_sup_eq_top hV (hf'.1.trans ha.symm) (hf'.2.trans ha'.symm)⟩
 
 /-- **Global isomorphisms of finite locally free sheaves glue along two opens.** If `V` and `V'`
 cover `X`, two isomorphisms over `V` and `V'` which agree over `V ⊓ V'` are the restrictions of an

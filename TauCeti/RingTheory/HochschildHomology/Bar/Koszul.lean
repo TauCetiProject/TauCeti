@@ -46,6 +46,7 @@ of the permutation is needed: the unsigned chain `1 ⊗ X₁ ⊗ X₂ ⊗ 1 + 1 
 * `MvPolynomial.hochschildBarChainsTensorEquiv_tmul_diagonalKoszulBarMap`: for every bimodule `M`,
   `M ⊗_{Pᵉ} ι` sends `x ⊗ e_{i₁} ∧ ⋯ ∧ e_{iⱼ}` to the antisymmetrized Hochschild chain
   `∑_σ sgn(σ) x ⊗ X_{i_σ(1)} ⊗ ⋯ ⊗ X_{i_σ(j)}` of `Cⱼ(P, M)`.
+* `MvPolynomial.diagonalKoszulBarMap_naturality`: `ι` is natural in the ground ring `k`.
 
 ## References
 
@@ -236,5 +237,42 @@ theorem diagonalKoszulBarHomotopyEquiv_inv_comp_π :
 /-- The comparison map `ι` is a quasi-isomorphism. -/
 instance quasiIso_diagonalKoszulBarMap : QuasiIso (diagonalKoszulBarMap k m) :=
   diagonalKoszulBarHomotopyEquiv_hom k m ▸ inferInstance
+
+section Naturality
+
+variable {k} {k' : Type u} [CommRing k'] (σ : k →+* k')
+
+/-- **The comparison map is natural in the ground ring**: for `σ : k → k'`, it intertwines the chain
+maps which `σ` induces on the Koszul complexes of the diagonal and on the bar complexes. -/
+@[reassoc]
+theorem diagonalKoszulBarMap_naturality :
+    diagonalKoszulBarMap k m ≫ hochschildBarComplexSemilinearMap σ (map σ)
+        (RingHom.ext fun c ↦ by simp [algebraMap_eq]) (mapEnveloping (Fin m) σ) (by simp) =
+      diagonalKoszulComplexMap m σ ≫
+        ((ModuleCat.restrictScalars (mapEnveloping (Fin m) σ)).mapHomologicalComplex _).map
+          (diagonalKoszulBarMap k' m) := by
+  refine HomologicalComplex.hom_ext _ _ fun j ↦ ModuleCat.hom_ext <| exteriorPower.linearMap_ext <|
+    Module.Basis.ext_alternating (Pi.basisFun E (Fin m)) fun i _ ↦ ?_
+  simp only [Pi.basisFun_apply]
+  have hX : map σ ∘ (fun p ↦ X (i p) : Fin j → P) = fun p ↦ X (i p) :=
+    funext fun p ↦ map_X σ (i p)
+  have hs : (mapEnveloping (Fin m) σ).toSemilinearMap.compLeftSemilinear (Fin m) ∘
+      (fun p ↦ Pi.single (i p) 1 : Fin j → Fin m → E) = fun p ↦ Pi.single (i p) 1 := by
+    funext p l
+    by_cases h : l = i p <;> simp [h]
+  have h₁ := congrArg (hochschildBarChainsSemilinearMap σ (map σ)
+    (RingHom.ext fun c ↦ by simp [algebraMap_eq]) (mapEnveloping (Fin m) σ) (by simp) j)
+    (diagonalKoszulBarMap_f_hom_ιMulti k m j i)
+  rw [hochschildBarChainsSemilinearMap_antisymmetrizedHochschildChain, hX, map_one] at h₁
+  have h₂ := diagonalKoszulComplexMap_f_hom_apply m σ j
+    (exteriorPower.ιMulti E j fun p ↦ Pi.single (i p) 1)
+  rw [exteriorPower.semilinearMap_ιMulti, hs] at h₂
+  -- Restriction of scalars does not change the underlying maps, so both sides are, by definition,
+  -- the composites evaluated in `h₁` and `h₂`.
+  exact (hochschildBarComplexSemilinearMap_f_hom_apply _ _ _ _ _ j _).trans <| h₁.trans <|
+    (diagonalKoszulBarMap_f_hom_ιMulti k' m j i).symm.trans <|
+      congrArg ((diagonalKoszulBarMap k' m).f j).hom h₂.symm
+
+end Naturality
 
 end MvPolynomial

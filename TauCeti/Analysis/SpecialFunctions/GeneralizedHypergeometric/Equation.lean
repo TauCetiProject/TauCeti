@@ -31,8 +31,7 @@ theorem. No parameter needs to avoid the poles of `Γ`.
 
 The action of these operators on power series, their locality, their commuting with constants and
 their preservation of analyticity are in
-`TauCeti/Analysis/SpecialFunctions/GeneralizedHypergeometric/Derivative.lean`, next to
-`Complex.thetaShift`.
+`TauCeti/Analysis/Calculus/EulerDeriv/ThetaShift/Basic.lean`, next to `Complex.thetaShift`.
 
 ## Main results
 

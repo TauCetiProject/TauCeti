@@ -42,6 +42,8 @@ divergence is that of `P` and `Q`.
   almost everywhere measurable for `P` and `Q`.
 * `TauCeti.renyiDiv_compProd_left`: `D_α(P ⊗ₘ κ ‖ Q ⊗ₘ κ) = D_α(P ‖ Q)` for a Markov kernel `κ`.
 * `TauCeti.renyiDiv_comp_right_le`: `D_α(κ ∘ₘ P ‖ κ ∘ₘ Q) ≤ D_α(P ‖ Q)` for a Markov kernel `κ`.
+* `MeasurableEmbedding.renyiDiv_map`: a measurable embedding preserves the Rényi divergence of
+  σ-finite measures.
 
 ## References
 
@@ -150,3 +152,17 @@ theorem renyiDiv_comp_right_le (α : ℝ) (P Q : Measure X) [IsProbabilityMeasur
   exact renyiDiv_map_le α _ _ measurable_snd.aemeasurable measurable_snd.aemeasurable
 
 end TauCeti
+
+namespace MeasurableEmbedding
+
+open TauCeti
+
+variable {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y] {g : X → Y}
+
+/-- Pushing two σ-finite measures forward along a measurable embedding preserves their Rényi
+divergence, for every order. -/
+theorem renyiDiv_map (hg : MeasurableEmbedding g) (α : ℝ) (P Q : Measure X) [SigmaFinite P]
+    [SigmaFinite Q] : renyiDiv α (P.map g) (Q.map g) = renyiDiv α P Q :=
+  renyiDiv_eq_of_hellingerIntegral_eq (hg.hellingerIntegral_map α P Q)
+
+end MeasurableEmbedding

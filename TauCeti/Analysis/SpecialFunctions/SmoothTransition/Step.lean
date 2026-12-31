@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
+public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
+import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 
 /-!
 # The smooth step between two points
@@ -25,6 +28,8 @@ definitions; `TauCeti.exists_contDiff_step` gives a step with a bound on its der
 * `TauCeti.smoothStep_left`, `TauCeti.smoothStep_right`: its values at `a` and `b`.
 * `TauCeti.smoothStep_mem_Icc`: its values lie in `[0, 1]`.
 * `TauCeti.monotone_smoothStep`: for `a ≤ b` it is monotone.
+* `TauCeti.exists_forall_norm_iteratedDeriv_smoothStep_le`: its derivatives up to any finite order
+  are bounded.
 -/
 
 public section
@@ -84,5 +89,19 @@ theorem smoothStep_mem_Icc (a b t : ℝ) : smoothStep a b t ∈ Icc (0 : ℝ) 1 
 theorem monotone_smoothStep {a b : ℝ} (hab : a ≤ b) : Monotone (smoothStep a b) := fun _ _ hst ↦
   Real.smoothTransition.monotone
     (div_le_div_of_nonneg_right (sub_le_sub_right hst a) (sub_nonneg.2 hab))
+
+/-- The derivatives of the smooth step of orders at most `n` have a common bound on `ℝ`. -/
+theorem exists_forall_norm_iteratedDeriv_smoothStep_le (a b : ℝ) (n : ℕ) :
+    ∃ R, ∀ i ≤ n, ∀ t, ‖iteratedDeriv i (smoothStep a b) t‖ ≤ R := by
+  choose C hC using Real.smoothTransition.exists_forall_norm_iteratedDeriv_le
+  have hs : smoothStep a b = fun t ↦ Real.smoothTransition ((b - a)⁻¹ * (t - a)) :=
+    funext fun t ↦ by rw [smoothStep_def, div_eq_inv_mul]
+  obtain ⟨R, hR⟩ := ((Finset.range (n + 1)).image fun i ↦ ‖(b - a)⁻¹ ^ i‖ * C i).exists_le
+  refine ⟨R, fun i hi t ↦ le_trans ?_
+    (hR _ (Finset.mem_image_of_mem _ (Finset.mem_range_succ_iff.2 hi)))⟩
+  rw [hs, iteratedDeriv_comp_sub_const i (fun t ↦ Real.smoothTransition ((b - a)⁻¹ * t)) a,
+    iteratedDeriv_comp_const_mul Real.smoothTransition.contDiff, norm_mul]
+  gcongr
+  exact hC i _
 
 end TauCeti

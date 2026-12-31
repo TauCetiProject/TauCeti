@@ -47,6 +47,7 @@ homology of `B` with coefficients in the chains of `F'_b` and the homology of `E
 * `TauCeti.MooreReplacementPullback.trivializationInverse`: `(d, y) ↦ (d, y ⋆ (τ d)⁻¹)`.
 * `TauCeti.MooreReplacementPullback.fiberHomotopyEquiv`: the fibre homotopy equivalence over `D`
   between `D × F'_b` and the pullback.
+* `TauCeti.MooreReplacementPullback.mapOver`: the map of pullbacks induced by a map over `B`.
 
 ## References
 
@@ -238,6 +239,56 @@ theorem fiberHomotopyEquiv_toFun :
 @[simp]
 theorem fiberHomotopyEquiv_invFun :
     (fiberHomotopyEquiv (p := p) τ h₀ h₁).invFun = trivializationInverse τ h₀ h₁ := (rfl)
+
+/-! ### Maps over the base -/
+
+section MapOver
+
+variable {E' E'' : Type*} [TopologicalSpace E'] [TopologicalSpace E''] {p' : C(E', B)}
+  {p'' : C(E'', B)}
+
+variable (f) in
+/-- **The map of homotopy pullbacks induced by a map `h : E → E'` over `B`**:
+`(d, (e, γ)) ↦ (d, (h e, γ))`. -/
+def mapOver (h : C(E, E')) (hh : p'.comp h = p) :
+    C(MooreReplacementPullback p f, MooreReplacementPullback p' f) :=
+  mapPullbackSnd (⇑f) (MooreReplacement.mapOver h hh)
+    (congrArg (⇑) (endpoint_comp_mapOver h hh))
+
+@[simp]
+theorem fst_mapOver (h : C(E, E')) (hh : p'.comp h = p) (y : MooreReplacementPullback p f) :
+    (mapOver f h hh y).fst = y.fst :=
+  congrArg Prod.fst (coe_mapPullbackSnd_apply _ _ _ y)
+
+@[simp]
+theorem snd_mapOver (h : C(E, E')) (hh : p'.comp h = p) (y : MooreReplacementPullback p f) :
+    (mapOver f h hh y).snd = MooreReplacement.mapOver h hh y.snd :=
+  congrArg Prod.snd (coe_mapPullbackSnd_apply _ _ _ y)
+
+/-- The induced map of homotopy pullbacks covers the induced map of replacements along the
+projections to the total spaces. -/
+@[simp]
+theorem pullbackSnd_comp_mapOver (h : C(E, E')) (hh : p'.comp h = p) :
+    (pullbackSnd f (endpoint p')).comp (mapOver f h hh) =
+      (MooreReplacement.mapOver h hh).comp (pullbackSnd f (endpoint p)) :=
+  pullbackSnd_comp_mapPullbackSnd _ _ _
+
+variable (f) in
+/-- The identity induces the identity of homotopy pullbacks. -/
+@[simp]
+theorem mapOver_id :
+    mapOver f (ContinuousMap.id E) (ContinuousMap.comp_id p) = ContinuousMap.id _ :=
+  ContinuousMap.ext fun _ ↦ Function.Pullback.ext (by simp) (by simp)
+
+/-- A composite of maps over `B` induces the composite of the maps of homotopy pullbacks. -/
+theorem mapOver_comp (h : C(E, E')) (h' : C(E', E'')) (hh : p'.comp h = p)
+    (hh' : p''.comp h' = p') :
+    mapOver f (h'.comp h) (by rw [← ContinuousMap.comp_assoc, hh', hh]) =
+      (mapOver f h' hh').comp (mapOver f h hh) :=
+  ContinuousMap.ext fun _ ↦ Function.Pullback.ext (by simp) <|
+    MooreReplacement.ext (by simp) (by simp)
+
+end MapOver
 
 end MooreReplacementPullback
 

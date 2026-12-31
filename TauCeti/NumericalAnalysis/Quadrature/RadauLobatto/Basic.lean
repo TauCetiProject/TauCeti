@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.OrthogonalPolynomials.Zeros
 public import TauCeti.NumericalAnalysis.Quadrature.Interpolatory
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
-import TauCeti.Analysis.OrthogonalPolynomials.GaussQuadrature
 import TauCeti.MeasureTheory.Measure.Support
 import TauCeti.NumericalAnalysis.Quadrature.Steklov
 

@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.BaseChange
+public import TauCeti.LinearAlgebra.Basis.IntegralCharacter
 public import TauCeti.Topology.Algebra.PointTopology.Basic
 import Mathlib.Topology.Algebra.Group.Units
-import TauCeti.Algebra.AlgebraicGroup.CharacterValue
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Topology
+import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
 import TauCeti.Topology.Algebra.PointTopology.Group
 
 /-!
@@ -23,6 +25,9 @@ point topology is the product topology, for the units topology on each factor `A
 
 * `TauCeti.SplitTorus.pointsContinuousMulEquiv`: the points of `𝔾ₘ^σ` with the point topology are
   isomorphic, as a topological group, to `σ → Aˣ`.
+* `TauCeti.SplitTorus.isHomeomorph_pointsMulEquiv_trans_charEquiv`: for a split torus whose
+  character group is a lattice with a basis, the coordinates of a point in this basis are a
+  homeomorphism.
 * `TauCeti.SplitTorus.isHomeomorph_pointsMulEquivOfSplitting`: the coordinates of the points of a
   group that a splitting defines are a homeomorphism.
 -/
@@ -44,24 +49,18 @@ group isomorphism is `pointsMulEquiv`. -/
 noncomputable def pointsContinuousMulEquiv :
     WithConv (MonoidAlgebra R (Multiplicative (σ →₀ ℤ)) →ₐ[R] A) ≃ₜ* (σ → Aˣ) where
   toMulEquiv := pointsMulEquiv
-  continuous_toFun := continuous_pi fun i ↦ by
+  continuous_toFun := continuous_pi fun i ↦
     -- The coordinate at `i` is the value of the character `Finsupp.single i 1`.
-    refine ((GroupLike.continuous_characterValue (A := A)
-      (⟨.single (.ofAdd (.single i 1)) 1, MonoidAlgebra.isGroupLikeElem_single_one _⟩ :
-        GroupLike R (MonoidAlgebra R (Multiplicative (σ →₀ ℤ)))))).congr fun f ↦ Units.ext ?_
-    simp
-  continuous_invFun := by
-    refine continuous_withConv_iff.2 fun a ↦ ?_
-    simp only [MulEquiv.invFun_eq_symm, pointsMulEquiv_symm_apply]
-    induction a using MonoidAlgebra.induction_on with
-    | of m =>
-      obtain ⟨m, rfl⟩ := Multiplicative.ofAdd.surjective m
-      simp only [MonoidAlgebra.of_apply, DiagonalizableGroup.point_single_one,
-        freeAbelianCharEquiv_symm_apply_ofAdd]
-      exact Units.continuous_val.comp <|
-        continuous_finsetProd _ fun i _ ↦ (continuous_apply i).zpow _
-    | add a b ha hb => simpa only [map_add] using! ha.add hb
-    | smul r a ha => simpa only [map_smul] using! ha.const_smul r
+    (DiagonalizableGroup.continuous_pointsMulEquiv_apply (.ofAdd (.single i 1))).congr fun f ↦
+      Units.ext (by simp)
+  continuous_invFun := DiagonalizableGroup.continuous_iff_pointsMulEquiv.2 fun m ↦ by
+    obtain ⟨m, rfl⟩ := Multiplicative.ofAdd.surjective m
+    have h : Continuous fun u : σ → Aˣ ↦ m.prod fun i n ↦ u i ^ n :=
+      continuous_finsetProd _ fun i _ ↦ (continuous_apply i).zpow (m i)
+    refine h.congr fun u ↦ ?_
+    simp only [MulEquiv.invFun_eq_symm, pointsMulEquiv_symm_apply,
+      DiagonalizableGroup.pointsMulEquiv_apply, DiagonalizableGroup.charOfPoint_point,
+      freeAbelianCharEquiv_symm_apply_ofAdd]
 
 /-- The underlying group isomorphism of `pointsContinuousMulEquiv` is `pointsMulEquiv`. -/
 @[simp]
@@ -83,6 +82,20 @@ theorem pointsContinuousMulEquiv_apply
 theorem pointsContinuousMulEquiv_symm_apply (u : σ → Aˣ) :
     (pointsContinuousMulEquiv R σ A).symm u = (pointsMulEquiv (R := R)).symm u :=
   (rfl)
+
+/-- For the split torus whose character group is a lattice `Y` with a basis `v` indexed by `S`, the
+isomorphism of the points with `S → Aˣ` that evaluates a point on the basis is a homeomorphism for
+the point topology and the units topology. -/
+theorem isHomeomorph_pointsMulEquiv_trans_charEquiv {Y S : Type*} [AddCommGroup Y]
+    (v : Module.Basis S ℤ Y) :
+    IsHomeomorph ((DiagonalizableGroup.pointsMulEquiv (R := R) (A := A)).trans
+      (v.charEquiv Aˣ)) := by
+  -- The coordinates of the lattice identify this torus with the standard split torus.
+  convert ((MonoidAlgebra.domCongrBialgEquiv R R
+    v.repr.symm.toAddEquiv.toMultiplicative).mapDomainContinuousMulEquiv.trans
+      (pointsContinuousMulEquiv R S A)).toHomeomorph.isHomeomorph using 1
+  ext x s
+  simp
 
 /-- Let `e` be a splitting of `G = Spec H` over `K`. For a topological `K`-algebra `A`, the
 coordinates of the points of `G` in `A` that `e` defines are a homeomorphism for the point topology

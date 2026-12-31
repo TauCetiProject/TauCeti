@@ -36,7 +36,9 @@ properly. Below, "over a field" always means locally of finite type over it.
   dimension and the closures of the points of a restriction;
 * `Chow.principalRestriction_mem_cyclesOfDimension`: over a field, restriction lowers the dimension
   by one;
-* `Chow.principalRestriction_principalRestriction_comm`: over a field, independence of the order;
+* `Chow.principalRestriction_principalRestriction_comm`: over a field, independence of the order,
+  and `Chow.principalRestriction_principalRestriction_comm_of_isPullback`, the same for a cycle
+  meeting the intersection of the two divisors in the expected dimension;
 * `Chow.principalRestriction_pullback_of_section`: the restriction to a section of the pullback of
   a cycle is the cycle;
 * `Chow.principalRestriction_pullback_of_isPullback`: over a field, restriction commutes with flat
@@ -199,6 +201,30 @@ theorem principalRestriction_principalRestriction_comm {D' E : Scheme.{u}} [IsLo
   refine congr($(principalIntersection_comm k _ _ fun v hv x hvx hx' hx ↦ h v hv x hvx ?_ ?_) _)
   · exact (i.mem_range_iff_of_ker_eq_ofIdealTop_span_singleton hi).mpr hx
   · exact (i'.mem_range_iff_of_ker_eq_ofIdealTop_span_singleton hi').mpr hx'
+
+include k in
+/-- **Restricting to two divisors in either order, by dimension.** Let `X` be locally of finite type
+over a field, let `i : D ⟶ X` and `i' : D' ⟶ X` be the closed subschemes with equations `f` and
+`f'`, and let `E = D ∩ D'`. If the components of `α` have dimension `e ≥ d + 2` and intersect `E`
+in dimension at most `d`, then restricting `α` to `D` and then to `E` is the same as restricting it
+to `D'` and then to `E`. -/
+theorem principalRestriction_principalRestriction_comm_of_isPullback {D' E : Scheme.{u}}
+    [IsLocallyNoetherian D] [IsLocallyNoetherian D'] {i : D ⟶ X} {i' : D' ⟶ X} {l : E ⟶ D}
+    {l' : E ⟶ D'} [IsClosedImmersion i] [IsClosedImmersion i'] [IsClosedImmersion l]
+    [IsClosedImmersion l'] {f f' : Γ(X, ⊤)} (hi : i.ker = ofIdealTop (Ideal.span {f}))
+    (hi' : i'.ker = ofIdealTop (Ideal.span {f'})) (H : IsPullback l l' i i') {d e : ℤ}
+    (he : d + 2 ≤ e) {α : AlgebraicCycle X ℤ} (hα : α ∈ cyclesOfDimension X e)
+    (h : ∀ v ∈ α.support, ∀ z, v ⤳ i (l z) → ∃ b : ℕ, height z ≤ b ∧ (b : ℤ) ≤ d) :
+    principalRestriction l (i.appTop f') (principalRestriction i f α) =
+      principalRestriction l' (i'.appTop f) (principalRestriction i' f' α) := by
+  refine principalRestriction_principalRestriction_comm k hi hi' H.w fun v hv x hvx hx hx' ↦ ?_
+  obtain ⟨y, rfl⟩ := hx
+  obtain ⟨y', hy'⟩ := hx'
+  obtain ⟨z, rfl, -⟩ := Scheme.exists_preimage_of_isPullback H y y' hy'.symm
+  obtain ⟨b, hb, hbd⟩ := h v hv z hvx
+  rw [Scheme.Hom.height_apply_eq_height, Scheme.Hom.height_apply_eq_height]
+  exact (height_add_one_lt_height_of_mem_pointsOfDimension (mem_cyclesOfDimension_iff.mp hα hv) hb
+    (by omega)).ne
 
 /-- **Restriction commutes with flat pullback.** Let `g : Y ⟶ X` be a flat morphism of pure
 relative dimension `e` between schemes locally of finite type over a field, and let `i' : D' ⟶ Y` be
