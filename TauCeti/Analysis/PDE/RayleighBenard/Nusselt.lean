@@ -74,8 +74,7 @@ theorem longTimeHorizontalAverage_rescale {e : X → Y} (he : MeasurableEmbeddin
     simpa only [div_inv_eq_mul, mul_comm] using map_div_atTop_eq a⁻¹ (inv_pos.mpr ha)
   let u (s : ℝ) : EReal := ↑(⨍ t in (0 : ℝ)..s, ∫ x, f t x z ∂μ.map e : ℝ)
   have hu : limsup (u ∘ fun t => a * t) atTop = longTimeHorizontalAverage (μ.map e) f z := by
-    rw [limsup_comp, hm]
-    rfl
+    rw [limsup_comp, hm, longTimeHorizontalAverage_def]
   rw [← hu, ← EReal.limsup_const_mul_of_nonneg_of_ne_top (by exact_mod_cast hc)
     (EReal.coe_ne_top c)]
   rw [longTimeHorizontalAverage_def]
@@ -149,8 +148,8 @@ theorem nusseltNumber_rescale {e : X → Y} (he : MeasurableEmbedding e)
         (fun y => H * w (H ^ 2 * t) (e x) (H * y))
         (fun y => T (H ^ 2 * t) (e x) (H * y))) z =
       H * longTimeHorizontalAverage (μ.map e) f (H * z) := by
-    simp only [longTimeHorizontalAverage_def, verticalHeatFlux_rescale]
-    exact longTimeHorizontalAverage_rescale μ he (pow_pos h 2) h.le f (H * z)
+    simpa only [longTimeHorizontalAverage_def, verticalHeatFlux_rescale] using
+      longTimeHorizontalAverage_rescale μ he (pow_pos h 2) h.le f (H * z)
   simp only [nusseltNumber_def, hflux, EReal.toReal_mul, EReal.toReal_coe, interval_average_eq,
     sub_zero, inv_one, one_mul, intervalIntegral.integral_const_mul, smul_eq_mul]
   rw [integral_comp_mul_left g h.ne', mul_zero, mul_one, smul_eq_mul]
