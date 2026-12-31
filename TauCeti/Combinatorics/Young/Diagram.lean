@@ -66,7 +66,8 @@ locally finite order.  Columns are monotone in
 containment as well (`YoungDiagram.colLen_le_of_le`), so the skew diagram `μ / ν` has
 `∑ⱼ (μ'ⱼ - ν'ⱼ)` cells (`YoungDiagram.sum_range_colLen_tsub_colLen`).  A cell of `μ / ν` is a
 cell of a row of `μ` that does not lie in `ν` (`YoungDiagram.mem_cells_sdiff`).  Every column of a
-diagram has positive height (`YoungDiagram.card_filter_colLen_eq_zero`), its columns of height `m + 1`
+diagram has positive height (`YoungDiagram.card_filter_colLen_eq_zero`),
+its columns of height `m + 1`
 are the columns `j` with `μ.rowLen (m + 1) ≤ j < μ.rowLen m`
 (`YoungDiagram.card_filter_colLen_eq_rowLen_sub`), and a product over the columns groups by column
 height (`YoungDiagram.prod_colLen_eq_prod_pow`); in particular its columns all have even length
