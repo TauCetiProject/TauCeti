@@ -10,10 +10,9 @@ public import TauCeti.RepresentationTheory.CharacterTable.Table
 public import TauCeti.RingTheory.Polynomial.Monic.Irreducible
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.FieldTheory.Finite.Extension
-import Mathlib.FieldTheory.Galois.Basic
+import Mathlib.FieldTheory.Galois.IsGaloisGroup
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.FieldTheory.Finite.Galois.Units
-import TauCeti.FieldTheory.Galois.FiniteIndex
 import TauCeti.FieldTheory.Minpoly.AlgHom
 import TauCeti.GroupTheory.GroupAction.SubsetProduct
 import TauCeti.NumberTheory.MulChar.Injective
@@ -23,6 +22,7 @@ import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Cuspidal.Inde
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.HarishChandra
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.LabelChar.Irreducible
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.VirtualCharacter
+import TauCeti.RingTheory.Invariant.Minpoly
 import TauCeti.RingTheory.Norm.Charpoly.Embeddings
 
 /-!
@@ -262,7 +262,7 @@ private theorem exists_natDegree_minpoly_eq_and_rankInner_ne_zero [Fintype k] [D
     rw [mem_stabilizer_iff, mem_stabilizer_iff, Units.ext_iff, AlgEquiv.smul_units_def,
       Units.coe_map, MonoidHom.coe_ofClass, AlgEquiv.smul_def]
   refine ⟨u, (minpoly.natDegree_le _).antisymm ?_, ?_⟩
-  · rw [IntermediateField.natDegree_minpoly_eq_index_stabilizer, h_stab]
+  · rw [TauCeti.Algebra.IsInvariant.natDegree_minpoly_eq_index_stabilizer k Gal(L/k), h_stab]
     simp_rw [Complex.conj_mul'] at h_norm
     have h_norm' : (finrank k L : ℝ) * 𝔼 z, ‖f z‖ ^ 2 = 1 := by exact_mod_cast h_norm
     have h := mul_le_mul_of_nonneg_left h_index (Nat.cast_nonneg (α := ℝ) (finrank k L))
