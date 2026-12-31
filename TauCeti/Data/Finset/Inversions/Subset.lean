@@ -9,9 +9,9 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Data.Nat.Choose.Basic
 public import TauCeti.Data.Finset.Inversions
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
+import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Order.Interval.Finset.Fin
 import Mathlib.Tactic.LinearCombination
-import TauCeti.Algebra.BigOperators.Finset.Powerset
 import TauCeti.Data.Nat.Choose.Basic
 
 /-!

@@ -123,7 +123,8 @@ private theorem dvd_sub_of_mul_diagonal_eq {ϖ : A} {I : Finset ι}
   have hsum := apply_eq_of_mul_diagonal_eq h ha b
   rw [sum_eq_single b (fun c hc hcb ↦ ?_) (by simp [hab.ne'])] at hsum
   · refine ⟨k a b, ?_⟩
-    rw [inversionUnipotent_apply_of_mem x hp, inversionUnipotent_apply_of_mem y hp,
+    rw [inversionUnipotent_apply_of_lt_of_mem_of_notMem x hab ha hb,
+      inversionUnipotent_apply_of_lt_of_mem_of_notMem y hab ha hb,
       inversionUnipotent_apply_self, ite_eq_right hb, mul_one, mul_one, mul_one] at hsum
     rw [hsum, add_sub_cancel_right]
   · by_cases hcI : c ∈ I
