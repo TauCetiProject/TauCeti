@@ -40,6 +40,8 @@ by `Gal(L/K)` (`mem_range_ideleClassExtension_iff`). The second statement uses H
   is extended from `K` exactly when it is fixed by `Gal(L/K)`.
 * `TauCeti.GlobalNumberFields.ideleClassEquiv_ideleClassExtension`: transport of idele classes
   along field isomorphisms commutes with extension.
+* `TauCeti.GlobalNumberFields.ideleClassEquiv_eq_ideleClassExtension`: extension along an
+  isomorphism of fields is transport.
 * `TauCeti.GlobalNumberFields.smul_ideleClassExtension_eq_ideleClassExtension_smul`: for
   `F ⊆ K ⊆ L` with `K/F` normal, `Aut(L/F)` acts on idele classes extended from `K` through its
   restriction to `K`.
@@ -114,6 +116,14 @@ theorem ideleClassEquiv_ideleClassExtension {K' L' : Type*} [Field K'] [NumberFi
   rw [Units.coe_map, coe_ideleExtension, coe_ideleExtension, Units.coe_map]
   -- `RingEquiv.toMonoidHom` is an abbreviation, so its coercion is that of the ring equivalence.
   exact adeleEquiv_adeleExtension K L hef _
+
+variable {K L} in
+/-- If `algebraMap K L` is an isomorphism `f`, then extending idele classes of `K` to `L` is
+transporting them along `f`. -/
+theorem ideleClassEquiv_eq_ideleClassExtension {f : K ≃+* L} (hf : ∀ x, f x = algebraMap K L x)
+    (c : IdeleClassGroup (𝓞 K) K) : ideleClassEquiv f c = ideleClassExtension K L c := by
+  simpa [ideleClassExtension_self] using
+    ideleClassEquiv_ideleClassExtension K K (L' := L) (e := .refl K) (f := f) hf c
 
 section Tower
 

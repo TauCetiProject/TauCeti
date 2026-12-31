@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Reciprocity
+public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.IntermediateField
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Artin
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.BaseChange
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Descent
@@ -22,10 +22,11 @@ the Hecke characters of `K`.
 
 The correspondence has the expected functoriality. The restriction to `C_L` of the quasicharacter of
 a Hecke character `χ` is the base change of `χ` to `L`. The quasicharacters of `χ` on `W_{M/K}` and
-on `W_{L/K}` agree along the transition map `W_{M/K} → W_{L/K}`. If `L/K` is abelian and `χ` is a
-character of `Gal(L/K)`, then the finite-order Hecke character attached to `χ` by the arithmetic
-Artin map corresponds to `χ` composed with the projection `W_{L/K} → Gal(L/K)`. For the geometric
-Artin map, `χ` is replaced by `χ⁻¹`.
+on `W_{L/K}` agree along the transition map `W_{M/K} → W_{L/K}`. For an intermediate field `E`, the
+restriction to `W_{L/E}` of the quasicharacter of `χ` is that of the base change of `χ` to `E`. If
+`L/K` is abelian and `χ` is a character of `Gal(L/K)`, then the finite-order Hecke character
+attached to `χ` by the arithmetic Artin map corresponds to `χ` composed with the projection
+`W_{L/K} → Gal(L/K)`. For the geometric Artin map, `χ` is replaced by `χ⁻¹`.
 
 ## Main definitions
 
@@ -39,6 +40,10 @@ Artin map, `χ` is replaced by `χ⁻¹`.
 * `TauCeti.ClassFieldTheory.relativeGlobalWeilHomEquiv_comp_relativeGlobalWeilTransition`:
   compatibility with the transition maps; the form for the inverse is
   `TauCeti.ClassFieldTheory.relativeGlobalWeilHomEquiv_symm_comp_relativeGlobalWeilTransition`.
+* `TauCeti.ClassFieldTheory.relativeGlobalWeilHomEquiv_comp_relativeGlobalWeilInclusion`,
+  `TauCeti.ClassFieldTheory.relativeGlobalWeilHomEquiv_relativeGlobalWeilInclusion_eq_baseChange`:
+  restriction to `W_{L/E}` is composition with the norm `N_{E/K}`; for Hecke characters it is base
+  change.
 * `TauCeti.ClassFieldTheory.relativeGlobalWeilHomEquiv_ofArtin`: the quasicharacter of the Hecke
   character attached to a character of `Gal(L/K)`.
 
@@ -137,6 +142,27 @@ theorem relativeGlobalWeilHomEquiv_symm_comp_relativeGlobalWeilTransition (M : T
   rw [MulEquiv.symm_apply_eq,
     ← relativeGlobalWeilHomEquiv_comp_relativeGlobalWeilTransition (L := L),
     MulEquiv.apply_symm_apply]
+
+/-- **Restriction to an intermediate field is composition with the norm.** On the relative Weil
+group `W_{L/E}` of an intermediate field `E`, the homomorphism of `W_{L/K}` attached to
+`χ : C_K → A` is the one attached to `χ ∘ N_{E/K} : C_E → A`. -/
+@[simp]
+theorem relativeGlobalWeilHomEquiv_comp_relativeGlobalWeilInclusion (E : Type) [Field E]
+    [NumberField E] [Algebra K E] [Algebra E L] [IsScalarTower K E L] [IsGalois E L]
+    (χ : IdeleClassGroup (𝓞 K) K →ₜ* A) :
+    (relativeGlobalWeilHomEquiv K L A χ).comp (relativeGlobalWeilInclusion K E L) =
+      relativeGlobalWeilHomEquiv E L A (χ.comp (ideleClassNormMap K E)) :=
+  ContinuousMonoidHom.ext fun w ↦ by simp
+
+/-- **Restriction to an intermediate field is base change of Hecke characters**: on `W_{L/E}` the
+quasicharacter of `W_{L/K}` attached to a Hecke character `χ` of `K` is the one attached to the base
+change of `χ` to `E`. -/
+theorem relativeGlobalWeilHomEquiv_relativeGlobalWeilInclusion_eq_baseChange (E : Type) [Field E]
+    [NumberField E] [Algebra K E] [Algebra E L] [IsScalarTower K E L] [IsGalois E L]
+    (χ : HeckeCharacter K) (w : RelativeGlobalWeilGroup E L) :
+    relativeGlobalWeilHomEquiv K L ℂˣ χ (relativeGlobalWeilInclusion K E L w) =
+      relativeGlobalWeilHomEquiv E L ℂˣ (HeckeCharacter.baseChange E χ) w := by
+  simp
 
 open scoped IsMulCommutative in
 /-- **Characters of an abelian Galois group on the Weil group.** If `L/K` is abelian, the Hecke

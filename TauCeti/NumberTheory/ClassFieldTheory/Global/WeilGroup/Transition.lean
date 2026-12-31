@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.GroupTheory.GroupExtension.KerConj
 public import TauCeti.GroupTheory.GroupExtension.Transfer.Hom
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Relative
 import TauCeti.Algebra.Algebra.Tower
@@ -58,6 +59,8 @@ For the transition map along an embedding `j : L → M`:
   over the restriction along `j`, and on `C_M` it is the norm.
 * `AlgHom.exists_relativeGlobalWeilTransition_comp_eq_conj`: compatibility for composite embeddings,
   up to conjugation by `C_L`.
+* `AlgEquiv.relativeGlobalWeilTransition_inl_ideleClassEquiv`: for an isomorphism `e : L ≃ M` it is
+  the inverse of `C_L ≃ C_M` on idele classes.
 
 ## References
 
@@ -318,6 +321,21 @@ theorem _root_.AlgHom.relativeGlobalWeilTransition_inl (c : IdeleClassGroup (�
   by rw [← hj, AlgHom.relativeGlobalWeilTransition_toAlgHom,
     ClassFieldTheory.relativeGlobalWeilTransition_inl]
 
+/-- On idele classes the transition map along an isomorphism `e : L ≃ M` is the inverse of the
+isomorphism `C_L ≃ C_M` induced by `e`. -/
+theorem _root_.AlgEquiv.relativeGlobalWeilTransition_inl_ideleClassEquiv (e : L ≃ₐ[K] M)
+    (c : IdeleClassGroup (𝓞 L) L) :
+    (e : L →ₐ[K] M).relativeGlobalWeilTransition
+        ((relativeGlobalWeilExtension K M).inl (ideleClassEquiv e.toRingEquiv c)) =
+      (relativeGlobalWeilExtension K L).inl c := by
+  let := (e : L →ₐ[K] M).toRingHom.toAlgebra
+  have h : Module.finrank L M = 1 :=
+    ((AlgEquiv.ofBijective (Algebra.ofId L M) e.bijective).toLinearEquiv.finrank_eq).symm.trans
+      (Module.finrank_self L)
+  rw [ideleClassEquiv_eq_ideleClassExtension fun _ ↦ rfl]
+  exact ((e : L →ₐ[K] M).relativeGlobalWeilTransition_inl _).trans
+    (by rw [ideleClassNormMap_ideleClassExtension, h, pow_one])
+
 /-- The transition map along `j` sends `C_M` to `C_L`, and preserves the norm of idele classes. -/
 theorem _root_.AlgHom.exists_relativeGlobalWeilTransition_inl_eq (c : IdeleClassGroup (𝓞 M) M) :
     ∃ d : IdeleClassGroup (𝓞 L) L, ideleClassNorm d = ideleClassNorm c ∧
@@ -326,6 +344,16 @@ theorem _root_.AlgHom.exists_relativeGlobalWeilTransition_inl_eq (c : IdeleClass
   letI := j.toRingHom.toAlgebra
   ⟨ideleClassNormMap L M c, ideleClassNorm_ideleClassNormMap c,
     j.relativeGlobalWeilTransition_inl c⟩
+
+/-- The transition map along `j` preserves conjugacy by idele classes. -/
+theorem _root_.GroupExtension.KerConj.relativeGlobalWeilTransition {X : Type*}
+    {f g : X → RelativeGlobalWeilGroup K M} (h : (relativeGlobalWeilExtension K M).KerConj f g)
+    (j : L →ₐ[K] M) :
+    (relativeGlobalWeilExtension K L).KerConj (fun x ↦ j.relativeGlobalWeilTransition (f x))
+      fun x ↦ j.relativeGlobalWeilTransition (g x) :=
+  h.map (j.relativeGlobalWeilTransition : _ →* RelativeGlobalWeilGroup K L) fun c ↦
+    let ⟨d, _, hd⟩ := j.exists_relativeGlobalWeilTransition_inl_eq c
+    ⟨d, hd.symm⟩
 
 /-- The transition map along an embedding is an open quotient map; in particular it is
 surjective. -/

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Transition
+public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Reciprocity
 import TauCeti.Algebra.Group.Hom.Lift
 import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.GroupTheory.Coset.Transport
@@ -56,7 +56,11 @@ All in the namespace `TauCeti.ClassFieldTheory`:
   in a tower the inclusions are compatible up to such a conjugation.
 * `exists_relativeGlobalWeilTransition_relativeGlobalWeilInclusion_eq_conj`: it commutes with the
   transition maps up to conjugation by `C_L`.
-* `transfer_relativeGlobalWeilInclusion`: the transfers are related by the norm `N_{E/K}`.
+* `transfer_relativeGlobalWeilInclusion`,
+  `relativeGlobalWeilToIdeleClass_relativeGlobalWeilInclusion`:
+  the transfers, and the homomorphisms to `C_E` and `C_K`, are related by the norm `N_{E/K}`.
+* `kerConj_relativeGlobalWeilTransition_conj`: the transition map along an automorphism of `L` is
+  inverse to the conjugation by a lift of the automorphism, up to conjugation by `C_L`.
 
 ## References
 
@@ -399,5 +403,47 @@ theorem transfer_relativeGlobalWeilInclusion (w : RelativeGlobalWeilGroup E L)
     QuotientGroup.mk_prod]
   exact Fintype.prod_congr _ _ fun i ↦ by
     rw [ideleClass_smul_mk, idele_smul_eq_unitsMap_adeleEquiv]
+
+/-- **The homomorphisms `W_{L/E} → C_E` and `W_{L/K} → C_K` are related by the norm `N_{E/K}`.** -/
+@[simp]
+theorem relativeGlobalWeilToIdeleClass_relativeGlobalWeilInclusion
+    (w : RelativeGlobalWeilGroup E L) :
+    relativeGlobalWeilToIdeleClass K L (relativeGlobalWeilInclusion K E L w) =
+      ideleClassNormMap K E (relativeGlobalWeilToIdeleClass E L w) := by
+  refine ideleClassExtension_injective K L ?_
+  rw [ideleClassExtension_relativeGlobalWeilToIdeleClass]
+  exact transfer_relativeGlobalWeilInclusion w
+    (ideleClassExtension_relativeGlobalWeilToIdeleClass w).symm
+
+/-- The inclusion `W_{L/E} → W_{L/K}` preserves conjugacy by idele classes of `L`. -/
+theorem _root_.GroupExtension.KerConj.relativeGlobalWeilInclusion {X : Type*}
+    {f g : X → RelativeGlobalWeilGroup E L} (h : (relativeGlobalWeilExtension E L).KerConj f g) :
+    (relativeGlobalWeilExtension K L).KerConj
+      (fun x ↦ ClassFieldTheory.relativeGlobalWeilInclusion K E L (f x))
+      fun x ↦ ClassFieldTheory.relativeGlobalWeilInclusion K E L (g x) :=
+  h.map (ClassFieldTheory.relativeGlobalWeilInclusion K E L :
+    _ →* RelativeGlobalWeilGroup K L) fun c ↦ ⟨c, (relativeGlobalWeilInclusion_inl K E L c).symm⟩
+
+/-- **The transition map along an automorphism is an inner automorphism.** Let `e` be an element of
+`W_{L/K}` with image `s` in `Gal(L/K)`. The transition map `W_{L/K} → W_{L/K}` along `s : L → L`
+sends `e * w * e⁻¹` to `w`, up to conjugation by an element of `C_L` that does not depend on
+`w`. -/
+theorem kerConj_relativeGlobalWeilTransition_conj {e : RelativeGlobalWeilGroup K L} {s : Gal(L/K)}
+    (he : (relativeGlobalWeilExtension K L).rightHom e = s) :
+    (relativeGlobalWeilExtension K L).KerConj
+      (fun w ↦ (s : L →ₐ[K] L).relativeGlobalWeilTransition (e * w * e⁻¹)) id := by
+  let φ : RelativeGlobalWeilGroup K L →* RelativeGlobalWeilGroup K L :=
+    ((s : L →ₐ[K] L).relativeGlobalWeilTransition : _ →* RelativeGlobalWeilGroup K L).comp
+      (MulAut.conj e).toMonoidHom
+  have hφ : φ.comp (relativeGlobalWeilExtension K L).inl = (relativeGlobalWeilExtension K L).inl :=
+    MonoidHom.ext fun c ↦ by
+      -- `φ` is the conjugation by `e` followed by the transition map.
+      change (s : L →ₐ[K] L).relativeGlobalWeilTransition
+        (e * (relativeGlobalWeilExtension K L).inl c * e⁻¹) = _
+      rw [← (inducesAction_relativeGlobalWeilExtension K L).inl_smul, he,
+        ideleClass_smul_eq_ideleClassEquiv]
+      exact s.relativeGlobalWeilTransition_inl_ideleClassEquiv c
+  exact (GroupExtension.kerConj_iff.2 (exists_eq_conj_relativeGlobalWeilInclusion hφ)).trans
+    (GroupExtension.kerConj_iff.2 (exists_relativeGlobalWeilInclusion_self_eq_conj K L))
 
 end TauCeti.ClassFieldTheory
