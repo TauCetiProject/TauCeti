@@ -26,8 +26,8 @@ open Finset Real
 
 namespace TauCeti
 
-/-- The excluded initial segment ends strictly below the lower endpoint, even
-when that endpoint is integral. -/
+/-- Subtracting `harmonic (⌈x⌉₊ - 1)` removes exactly the reciprocals of the positive
+integers strictly below `x`, so a positive integral lower endpoint is included. -/
 theorem harmonicMass_Icc_eq_sub {x y : ℝ} (hxy : x ≤ y) :
     harmonicMass (fun k ↦ decide (x ≤ k)) ⌊y⌋₊ =
       (harmonic ⌊y⌋₊ : ℝ) - harmonic (⌈x⌉₊ - 1) := by
