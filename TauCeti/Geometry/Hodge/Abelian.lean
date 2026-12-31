@@ -254,17 +254,17 @@ noncomputable instance abelian : Abelian (PolarizableHodgeStructureCat.{u} n) :=
 /-- Every epimorphism of polarizable pure Hodge structures splits. -/
 noncomputable instance splitEpiCategory :
     SplitEpiCategory (PolarizableHodgeStructureCat.{u} n) :=
-  TauCeti.splitEpiCategoryOfSplitMonoCategory
+  TauCeti.splitEpiCategory_of_splitMonoCategory
 
 /-- Every polarizable pure Hodge structure of fixed weight is projective in its abelian
 category. -/
 noncomputable instance projective (X : PolarizableHodgeStructureCat.{u} n) : Projective X :=
-  CategoryTheory.projectiveOfSplitEpiCategory X
+  CategoryTheory.projective_of_splitEpiCategory X
 
 /-- Polarizable pure Hodge structures have enough projectives. -/
 noncomputable instance enoughProjectives :
     EnoughProjectives (PolarizableHodgeStructureCat.{u} n) :=
-  CategoryTheory.enoughProjectivesOfProjective
+  CategoryTheory.enoughProjectives_of_forall_projective
 
 /-- Positive-degree extensions between polarizable pure Hodge structures of the same weight
 vanish. The statement applies in the abelian category of polarizable structures. -/

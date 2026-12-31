@@ -390,12 +390,12 @@ theorem exists_iso_biproduct_simple :
 /-- Every polarizable pure Hodge structure of fixed weight is an injective object of its
 abelian category. A monomorphism into any object admits a retraction. -/
 noncomputable instance injective (X : PolarizableHodgeStructureCat.{u} n) : Injective X :=
-  CategoryTheory.injectiveOfSplitMonoCategory X
+  CategoryTheory.injective_of_splitMonoCategory X
 
 /-- Polarizable pure Hodge structures have enough injectives. -/
 noncomputable instance enoughInjectives :
     EnoughInjectives (PolarizableHodgeStructureCat.{u} n) :=
-  CategoryTheory.enoughInjectivesOfInjective
+  CategoryTheory.enoughInjectives_of_forall_injective
 
 end PolarizableHodgeStructureCat
 

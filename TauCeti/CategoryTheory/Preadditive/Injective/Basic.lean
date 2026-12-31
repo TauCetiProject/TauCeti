@@ -75,13 +75,13 @@ end Injective
 variable {C : Type*} [Category* C]
 
 /-- Every object of a split-monomorphism category is injective. -/
-theorem injectiveOfSplitMonoCategory [SplitMonoCategory C] (X : C) : Injective X where
+theorem injective_of_splitMonoCategory [SplitMonoCategory C] (X : C) : Injective X where
   factors g f _ := by
     have : IsSplitMono f := SplitMonoCategory.isSplitMono_of_mono f
     exact ⟨retraction f ≫ g, by simp⟩
 
 /-- A category in which every object is injective has enough injectives. -/
-theorem enoughInjectivesOfInjective [∀ X : C, Injective X] : EnoughInjectives C where
+theorem enoughInjectives_of_forall_injective [∀ X : C, Injective X] : EnoughInjectives C where
   presentation X := ⟨{ J := X, f := 𝟙 X }⟩
 
 end CategoryTheory

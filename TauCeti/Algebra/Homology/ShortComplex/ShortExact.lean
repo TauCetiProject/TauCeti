@@ -94,9 +94,9 @@ lemma kernelSequence_shortExact {X Y : C} (f : X ⟶ Y) [Epi f] :
   { exact := ShortComplex.kernelSequence_exact _ }
 
 /-- In an abelian category with split monomorphisms, every epimorphism splits. -/
-theorem splitEpiCategoryOfSplitMonoCategory [SplitMonoCategory C] : SplitEpiCategory C where
+theorem splitEpiCategory_of_splitMonoCategory [SplitMonoCategory C] : SplitEpiCategory C where
   isSplitEpi_of_epi {X Y} f _ := by
-    let (Z : C) : Injective Z := CategoryTheory.injectiveOfSplitMonoCategory Z
+    let (Z : C) : Injective Z := CategoryTheory.injective_of_splitMonoCategory Z
     exact (kernelSequence_shortExact f).splittingOfInjective.isSplitEpi_g
 
 /-- The first map in the cokernel sequence of a monomorphism is a monomorphism. -/
@@ -325,7 +325,7 @@ open CategoryTheory CategoryTheory.Limits
 variable {C : Type u} [Category.{v} C] [Abelian C]
 
 /-- In an abelian category with split epimorphisms, every monomorphism splits. -/
-theorem splitMonoCategoryOfSplitEpiCategory [SplitEpiCategory C] : SplitMonoCategory C where
+theorem splitMonoCategory_of_splitEpiCategory [SplitEpiCategory C] : SplitMonoCategory C where
   isSplitMono_of_mono f _ :=
     (CategoryTheory.ShortComplex.ShortExact.isSplitMono_f_iff_isSplitEpi_g
       (cokernelSequence_shortExact f)).2
