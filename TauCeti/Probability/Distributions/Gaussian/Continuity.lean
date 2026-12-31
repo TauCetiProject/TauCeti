@@ -10,7 +10,8 @@ public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import Mathlib.MeasureTheory.Group.Convolution
 import Mathlib.MeasureTheory.Measure.FiniteMeasureProd
 import Mathlib.MeasureTheory.Measure.LevyConvergence
-import TauCeti.Probability.Distributions.Gaussian.Multivariate
+import TauCeti.Probability.Distributions.Gaussian.Affine
+import TauCeti.Probability.Distributions.Gaussian.HeatKernel
 
 /-!
 # Weak continuity of Gaussian laws
@@ -25,6 +26,11 @@ the law of `X + √t Z` for `X ∼ μ` and an independent standard Gaussian `Z`,
 as `t → 0⁺`
 (`MeasureTheory.ProbabilityMeasure.tendsto_conv_multivariateGaussian_smul_one_nhdsGE_zero`).
 
+Under a change of scale more is true: if `v → v₀ > 0`, then the integral of every function `f ≥ 0`
+against `N(0, v₀ S)` is at most the lower limit of its integrals against `N(0, v S)`
+(`TauCeti.Probability.lintegral_multivariateGaussian_smul_le_liminf`). No continuity of `f` is
+needed, and `S` may be singular.
+
 The statements use `ProbabilityMeasure`, with its topology of weak convergence, and the
 inherited topology on the positive semidefinite cone. No continuity across Mathlib's invalid
 covariance fallback is asserted.
@@ -36,7 +42,7 @@ The proofs use Mathlib's Gaussian characteristic functions and Lévy convergence
 public section
 
 open Filter Matrix MeasureTheory ProbabilityTheory Topology
-open scoped NNReal RealInnerProductSpace
+open scoped ENNReal MatrixOrder NNReal RealInnerProductSpace
 
 namespace TauCeti.Probability
 
@@ -70,6 +76,53 @@ theorem continuous_multivariateGaussian {ι : Type*} [Fintype ι] [DecidableEq �
   simpa only [Function.comp_def, Measure.coe_toProbabilityMeasure,
     charFun_multivariateGaussian (p _).2.property, charFun_multivariateGaussian a.2.property] using
     (h.tendsto a).comp hp
+
+/-- **Fatou's lemma for a change of scale of a centred Gaussian law.** If `v i → v₀ > 0`, then the
+integral of a function `f ≥ 0` against `N(0, v₀ S)` is at most the lower limit of its integrals
+against `N(0, v i S)`. The covariance `S` may be singular, and `f` need not be lower semicontinuous
+or measurable. -/
+theorem lintegral_multivariateGaussian_smul_le_liminf {ι α : Type*} [Fintype ι] [DecidableEq ι]
+    (S : Matrix ι ι ℝ) (f : EuclideanSpace ℝ ι → ℝ≥0∞) {l : Filter α} {v : α → ℝ}
+    {v₀ : ℝ} (hv₀ : 0 < v₀) (hv : Tendsto v l (𝓝 v₀)) :
+    ∫⁻ x, f x ∂multivariateGaussian 0 (v₀ • S) ≤
+      liminf (fun i ↦ ∫⁻ x, f x ∂multivariateGaussian 0 (v i • S)) l := by
+  -- It suffices to consider the filter `𝓝 v₀`, which is countably generated.
+  suffices ∫⁻ x, f x ∂multivariateGaussian 0 (v₀ • S) ≤
+      liminf (fun t : ℝ ↦ ∫⁻ x, f x ∂multivariateGaussian 0 (t • S)) (𝓝 v₀) from
+    this.trans (liminf_le_liminf_of_le hv)
+  have hpos : ∀ᶠ t in 𝓝 v₀, 0 < t := lt_mem_nhds hv₀
+  by_cases hS : S.PosSemidef
+  swap
+  · -- Then all the laws are the unit mass at `0`, by the convention for `multivariateGaussian`.
+    have hdirac {t : ℝ} (ht : 0 < t) : multivariateGaussian 0 (t • S) = .dirac 0 :=
+      multivariateGaussian_of_not_posSemidef 0 fun h ↦ hS <| by
+        simpa [smul_smul, inv_mul_cancel₀ ht.ne'] using h.smul (inv_pos.2 ht).le
+    rw [hdirac hv₀, liminf_congr (hpos.mono fun i hi ↦ by rw [hdirac hi]), liminf_const]
+  -- It is enough to consider a measurable minorant of `f` with the same integral.
+  obtain ⟨g, hg, hgf, hfg⟩ := exists_measurable_le_lintegral_eq (multivariateGaussian 0 (v₀ • S)) f
+  rw [hfg]
+  refine le_trans ?_ (liminf_le_liminf (.of_forall fun i ↦ lintegral_mono hgf))
+  let B := (CFC.sqrt S).toEuclideanLin
+  have hB : Measurable B := (LinearMap.continuous_of_finiteDimensional _).measurable
+  have hgB := hg.comp hB
+  -- The integral against `N(0, t S)` is an integral against the density of `N(0, t)`.
+  have key {t : ℝ} (ht : 0 < t) : ∫⁻ x, g x ∂multivariateGaussian 0 (t • S) =
+      ∫⁻ x, multivariateGaussianPDF 0 (t • 1) x * g (B x) := by
+    have hmap := map_affine_multivariateGaussian 0 (Matrix.PosSemidef.one.smul ht.le)
+      (CFC.sqrt S) 0
+    simp only [add_zero, map_zero, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one,
+      hS.sqrt_mul_transpose_sqrt] at hmap
+    rw [← hmap, lintegral_map hg hB,
+      multivariateGaussian_eq_withDensity (Matrix.PosDef.one.smul ht)]
+    exact lintegral_withDensity_eq_lintegral_mul _ (measurable_multivariateGaussianPDF _ _) hgB
+  rw [key hv₀, liminf_congr (hpos.mono fun i hi ↦ key hi)]
+  refine (lintegral_mono fun x ↦ ?_).trans (lintegral_liminf_le fun i ↦
+    (measurable_multivariateGaussianPDF _ _).mul hgB)
+  refine (Tendsto.liminf_eq (ENNReal.Tendsto.mul_const ?_ (.inl ?_))).ge
+  · simp only [multivariateGaussianPDF_def]
+    exact ENNReal.tendsto_ofReal ((continuousAt_multivariateGaussianPDFReal_smul_one 0
+      (q := (v₀, x)) hv₀).tendsto.comp (tendsto_id.prodMk_nhds tendsto_const_nhds))
+  · exact (multivariateGaussianPDF_pos (Matrix.PosDef.one.smul hv₀).det_pos 0 x).ne'
 
 end TauCeti.Probability
 
