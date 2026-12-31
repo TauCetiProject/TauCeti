@@ -5,6 +5,7 @@ Authors: Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.LinearMap.TransferProduct
 public import TauCeti.RingTheory.Connection.Evaluation
 public import TauCeti.RingTheory.Derivation.LogDeriv
 public import TauCeti.RingTheory.Derivation.PPow
@@ -172,9 +173,11 @@ theorem IsHorizontal.pCurvature_eq_zero_iff_of_surjective {N : Type*} [AddCommGr
     {c' : ModuleConnection (KaehlerDifferential.D R A) N} {f : M →ₗ[A] N}
     (hf : c.IsHorizontal c' f) (hs : Function.Surjective f)
     (p : ℕ) [ExpChar A p] (D : Derivation R A A) :
-    c'.pCurvature p D = 0 ↔ ∀ m : M, c.pCurvature p D m ∈ LinearMap.ker f := by
-  rw [LinearMap.ext_iff, hs.forall]
-  simp only [LinearMap.zero_apply, LinearMap.mem_ker, hf.pCurvature p D]
+    c'.pCurvature p D = 0 ↔ ∀ m : M, c.pCurvature p D m ∈ LinearMap.ker f :=
+by
+  rw [f.eq_zero_iff_of_comp_eq_of_surjective (LinearMap.ext (hf.pCurvature p D)) hs,
+    LinearMap.ext_iff]
+  simp only [LinearMap.comp_apply, LinearMap.zero_apply, LinearMap.mem_ker]
 
 /-- For a horizontal map `i` and a horizontal surjection `q` out of the same module,
 with `ker i ≤ ker q`, the `p`-curvature on the quotient vanishes exactly when the ambient
@@ -200,40 +203,42 @@ theorem IsHorizontal.pCurvature_eq_zero_iff_of_subquotient
     exact h (LinearMap.mem_range_self i m)
 
 /-- A horizontal linear map intertwines products of `p`-curvatures along any list of derivations. -/
-theorem IsHorizontal.prod_pCurvature
+theorem IsHorizontal.prod_pCurvature {N : Type*} [AddCommGroup N]
+    [Module A N] [Module R N] [IsScalarTower R A N]
     {c : ModuleConnection (KaehlerDifferential.D R A) M}
     {c' : ModuleConnection (KaehlerDifferential.D R A) N} {f : M →ₗ[A] N}
     (hf : c.IsHorizontal c' f) (p : ℕ) [ExpChar A p] (L : List (Derivation R A A)) (m : M) :
-    (L.map (c'.pCurvature p)).prod (f m) = f ((L.map (c.pCurvature p)).prod m) := by
-  induction L generalizing m with
-  | nil => simp
-  | cons D Ds ih =>
-    simp only [List.map_cons, List.prod_cons, Module.End.mul_eq_comp, LinearMap.comp_apply, ih,
-      hf.pCurvature p D]
+    (L.map (c'.pCurvature p)).prod (f m) = f ((L.map (c.pCurvature p)).prod m) :=
+  LinearMap.congr_fun
+    (f.list_prod_comp_eq_comp_list_prod L (c.pCurvature p) (c'.pCurvature p)
+      (fun D _ ↦ LinearMap.ext (hf.pCurvature p D)))
+    m
 
 /-- Along a surjective horizontal linear map `f : M →ₗ[A] N`, a product of `p`-curvatures on `N`
 vanishes iff the corresponding product on `M` maps `M` into `LinearMap.ker f`. -/
-theorem IsHorizontal.prod_pCurvature_eq_zero_iff_of_surjective
+theorem IsHorizontal.prod_pCurvature_eq_zero_iff_of_surjective {N : Type*} [AddCommGroup N]
+    [Module A N] [Module R N] [IsScalarTower R A N]
     {c : ModuleConnection (KaehlerDifferential.D R A) M}
     {c' : ModuleConnection (KaehlerDifferential.D R A) N} {f : M →ₗ[A] N}
     (hf : c.IsHorizontal c' f) (hs : Function.Surjective f)
     (p : ℕ) [ExpChar A p] (L : List (Derivation R A A)) :
     (L.map (c'.pCurvature p)).prod = 0 ↔
-      ∀ m : M, (L.map (c.pCurvature p)).prod m ∈ LinearMap.ker f := by
-  rw [LinearMap.ext_iff, hs.forall]
-  simp only [LinearMap.zero_apply, LinearMap.mem_ker, hf.prod_pCurvature p L]
+      ∀ m : M, (L.map (c.pCurvature p)).prod m ∈ LinearMap.ker f :=
+by
+  rw [f.eq_zero_iff_of_comp_eq_of_surjective (LinearMap.ext (hf.prod_pCurvature p L)) hs,
+    LinearMap.ext_iff]
+  simp only [LinearMap.comp_apply, LinearMap.zero_apply, LinearMap.mem_ker]
 
 /-- Along an injective horizontal linear map `f : M →ₗ[A] N`, vanishing of a product of
 `p`-curvatures on `N` implies vanishing of the corresponding product on `M`. -/
-theorem IsHorizontal.prod_pCurvature_eq_zero_of_injective
+theorem IsHorizontal.prod_pCurvature_eq_zero_of_injective {N : Type*} [AddCommGroup N]
+    [Module A N] [Module R N] [IsScalarTower R A N]
     {c : ModuleConnection (KaehlerDifferential.D R A) M}
     {c' : ModuleConnection (KaehlerDifferential.D R A) N} {f : M →ₗ[A] N}
     (hf : c.IsHorizontal c' f) (hi : Function.Injective f)
     (p : ℕ) [ExpChar A p] (L : List (Derivation R A A))
     (h : (L.map (c'.pCurvature p)).prod = 0) :
-    (L.map (c.pCurvature p)).prod = 0 := by
-  ext m
-  apply hi
-  rw [← hf.prod_pCurvature p L m, h, LinearMap.zero_apply, LinearMap.zero_apply, map_zero]
+    (L.map (c.pCurvature p)).prod = 0 :=
+  f.eq_zero_of_comp_eq_of_injective (LinearMap.ext (hf.prod_pCurvature p L)) hi h
 
 end TauCeti.ModuleConnection
