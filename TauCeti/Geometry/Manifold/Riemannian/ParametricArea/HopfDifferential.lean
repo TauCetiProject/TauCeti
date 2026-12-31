@@ -45,8 +45,6 @@ public noncomputable section
 open Bundle Filter MeasureTheory Set
 open scoped ComplexConjugate ENNReal InnerProductSpace Manifold Topology
 
-namespace TauCeti
-
 variable {E H N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {J : ModelWithCorners ℝ E H} [TopologicalSpace N] [ChartedSpace H N]
   [RiemannianBundle (fun y : N ↦ TangentSpace J y)] {f : ℂ → N} {z : ℂ}
@@ -55,9 +53,13 @@ variable (J) in
 /-- The coefficient of the Hopf differential of `f` in the coordinate `z = x + iy`.
 We use `∂_z = (∂_x - i∂_y)/2` and extend the metric complex bilinearly.
 As with `mfderiv`, the value at a point of nondifferentiability is zero. -/
-def hopfDifferential (f : ℂ → N) (z : ℂ) : ℂ :=
+def _root_.ModelWithCorners.hopfDifferential (f : ℂ → N) (z : ℂ) : ℂ :=
   let D := mfderiv 𝓘(ℝ, ℂ) J f z
   ⟨(‖D (1 : ℂ)‖ ^ 2 - ‖D Complex.I‖ ^ 2) / 4, -⟪D (1 : ℂ), D Complex.I⟫_ℝ / 2⟩
+
+open ModelWithCorners (hopfDifferential)
+
+namespace TauCeti
 
 /-- The Hopf coefficient in terms of the two columns of the differential. -/
 theorem hopfDifferential_def (f : ℂ → N) (z : ℂ) :
@@ -191,6 +193,10 @@ theorem hopfDifferential_eq_wirtingerDeriv_mul_conj (u : ℂ → ℂ) (z : ℂ) 
 
 end Plane
 
+end TauCeti
+
+open TauCeti
+
 section Area
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -221,7 +227,7 @@ theorem _root_.OrthonormalBasis.riemannianJacobian_eq_sqrt_sub_hopfDifferential
     Real.sqrt_sq (riemannianJacobian_nonneg _ _ _)]
 
 /-- Twice the norm of the Hopf coefficient is bounded by the energy density. -/
-theorem two_mul_norm_hopfDifferential_le (f : ℂ → N) (z : ℂ) :
+theorem TauCeti.two_mul_norm_hopfDifferential_le (f : ℂ → N) (z : ℂ) :
     2 * ‖hopfDifferential J f z‖ ≤ mapDirichletEnergyDensity J f z := by
   have h := OrthonormalBasis.riemannianJacobian_sq_eq_sub_hopfDifferential (J := J)
     Complex.orthonormalBasisOneI f z
@@ -230,7 +236,8 @@ theorem two_mul_norm_hopfDifferential_le (f : ℂ → N) (z : ℂ) :
   exact le_of_sq_le_sq (by nlinarith only [hJ]) (mapDirichletEnergyDensity_nonneg _ _)
 
 /-- Equality of the two densities is equivalent to vanishing of the Hopf differential. -/
-theorem _root_.OrthonormalBasis.riemannianJacobian_eq_energyDensity_iff_hopfDifferential_eq_zero
+theorem
+    OrthonormalBasis.riemannianJacobian_eq_mapDirichletEnergyDensity_iff_hopfDifferential_eq_zero
     (b : OrthonormalBasis ι ℝ ℂ) (f : ℂ → N) (z : ℂ) :
     riemannianJacobian (I := J) b.toBasis f z = mapDirichletEnergyDensity J f z ↔
       hopfDifferential J f z = 0 := by
@@ -246,7 +253,8 @@ variable {s U : Set ℂ}
 
 /-- Vanishing of the Hopf coefficient almost everywhere suffices for equality of area and
 energy, even when both are infinite. -/
-theorem _root_.Filter.Eventually.parametricAreaOn_eq_energyOn_of_ae_hopfDifferential_eq_zero
+theorem
+    Filter.Eventually.parametricAreaOn_eq_mapDirichletEnergyOn_of_ae_hopfDifferential_eq_zero
     (h : ∀ᵐ z ∂volume.restrict s, hopfDifferential J f z = 0) :
     parametricAreaOn J f s = mapDirichletEnergyOn J f s := by
   apply parametricAreaOn_eq_mapDirichletEnergyOn_of_ae Complex.orthonormalBasisOneI
@@ -255,14 +263,15 @@ theorem _root_.Filter.Eventually.parametricAreaOn_eq_energyOn_of_ae_hopfDifferen
 
 /-- With an a.e. measurable energy density, the only other way that area can equal energy
 besides a.e. vanishing of the totalized Hopf coefficient is that the area itself is infinite. -/
-theorem _root_.AEMeasurable.parametricAreaOn_eq_energyOn_iff_eq_top_or_ae_hopfDifferential_eq_zero
+theorem
+    AEMeasurable.parametricAreaOn_eq_mapDirichletEnergyOn_iff_eq_top_or_ae_hopfDifferential_eq_zero
     (hm : AEMeasurable (mapDirichletEnergyDensity J f) (volume.restrict s)) :
     parametricAreaOn J f s = mapDirichletEnergyOn J f s ↔
       parametricAreaOn J f s = ⊤ ∨ ∀ᵐ z ∂volume.restrict s, hopfDifferential J f z = 0 := by
   rw [hm.parametricAreaOn_eq_mapDirichletEnergyOn_iff_eq_top_or_ae_eq Complex.orthonormalBasisOneI]
   let b := Complex.orthonormalBasisOneI
   exact or_congr_right <| eventually_congr (Eventually.of_forall fun z ↦
-    b.riemannianJacobian_eq_energyDensity_iff_hopfDifferential_eq_zero f z)
+    b.riemannianJacobian_eq_mapDirichletEnergyDensity_iff_hopfDifferential_eq_zero f z)
 
 variable [IsManifold J 1 N] [IsContinuousRiemannianBundle E (fun y : N ↦ TangentSpace J y)]
 
@@ -297,7 +306,8 @@ theorem _root_.IsOpen.ae_hopfDifferential_eq_zero_of_parametricAreaOn_eq
       (hf.contMDiffAt (hU.mem_nhds hz)).continuousAt_energyDensity.continuousWithinAt
   have hm := (hc.aemeasurable (μ := volume) hU.measurableSet).mono_measure
     (Measure.restrict_mono_set _ hsU)
-  have h := hm.parametricAreaOn_eq_energyOn_iff_eq_top_or_ae_hopfDifferential_eq_zero.mp hA
+  have h :=
+    hm.parametricAreaOn_eq_mapDirichletEnergyOn_iff_eq_top_or_ae_hopfDifferential_eq_zero.mp hA
   exact h.resolve_left (hA ▸ hE)
 
 /-- On an open set, continuity upgrades the equality case to pointwise vanishing. -/
@@ -311,6 +321,8 @@ theorem _root_.IsOpen.hopfDifferential_eqOn_zero_of_parametricAreaOn_eq
     hU (hf.continuousOn_hopfDifferential hU) continuousOn_const
 
 end Integral
+
+namespace TauCeti
 
 /-- A real-linear map can have infinite area and energy with nowhere vanishing Hopf
 coefficient. The witness is the stretch `x + iy ↦ 2x + iy`, whose coefficient is `3/4`. -/
