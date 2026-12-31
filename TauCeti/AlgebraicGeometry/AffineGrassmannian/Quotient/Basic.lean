@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Fpqc.Basic
 public import TauCeti.CategoryTheory.Sites.CosetSheaf.Action
 public import TauCeti.CategoryTheory.Sites.CosetSheaf.Pullback
 import TauCeti.Algebra.AlgebraicGroup.Trivial
+import TauCeti.RingTheory.PowerSeries.Basic
 
 /-!
 # The loop Grassmannian as the fpqc quotient of loops by positive loops
@@ -54,6 +55,7 @@ localization instance only propositionally.
   of affine groups `G ⟶ G'`, that is, by a morphism of Hopf algebras `H' ⟶ H`, with the
   equivariance for the actions of loops and its functoriality.
 * `TauCeti.HopfAlgebra.positiveLoopPerm`: the action of `L⁺G(R)` on `Gr_G(R)`.
+* `TauCeti.HopfAlgebra.positiveLoopAut`: the action of `L⁺G(k)` on `Gr_G` by automorphisms.
 * `TauCeti.HopfAlgebra.loopGrassmannianClass x`: the point of `Gr_G` over `R` defined by
   `x ∈ LG(R)`.
 
@@ -305,6 +307,29 @@ theorem constPt_positiveLoopPerm (A : CommAlgCat.{u} k) (g : WithConv (H →ₐ[
   let φ : .of k k ⟶ A := CommAlgCat.ofHom (Algebra.ofId k A)
   rw [constPt_eq_map _ φ, loopGrassmannian_map_positiveLoopPerm, ← constPt_eq_map,
     Quiver.Hom.unop_op, Quiver.Hom.unop_op, CommAlgCat.hom_ofHom]
+
+variable (k H) in
+/-- **The automorphisms of `Gr_G` defined by the positive loops over the base ring.** A positive
+loop `g ∈ L⁺G(k)` acts on `Gr_G(R)`, for every `k`-algebra `R`, through its image in `L⁺G(R)`. -/
+def positiveLoopAut : WithConv (H →ₐ[k] k⟦X⟧) →* Aut (loopGrassmannian k H).obj where
+  toFun g := .of <| NatIso.ofComponents (fun A ↦ (positiveLoopPerm k H A
+      (AlgHom.mapValue (PowerSeries.mapAlgHom (Algebra.ofId k A.unop.unop)) g)).toIso) fun f ↦ by
+    ext z
+    simp [-AlgHom.mapValue_apply, AlgHom.mapValue_mapValue, ← PowerSeries.mapAlgHom_comp]
+  map_one' := by
+    ext A z
+    simp [-AlgHom.mapValue_apply]
+  map_mul' g g' := by
+    ext A z
+    simp [-AlgHom.mapValue_apply]
+
+/-- A positive loop over `k` acts on `Gr_G(R)` through its image in `L⁺G(R)`. -/
+@[simp]
+theorem positiveLoopAut_hom_app_apply (g : WithConv (H →ₐ[k] k⟦X⟧)) (A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ)
+    (z : (loopGrassmannian k H).obj.obj A) :
+    dsimp% (positiveLoopAut k H g).asIso.hom.app A z = positiveLoopPerm k H A
+      (AlgHom.mapValue (PowerSeries.mapAlgHom (Algebra.ofId k A.unop.unop)) g) z :=
+  (rfl)
 
 variable {R : Type u} [CommRing R] [Algebra k R]
 

@@ -222,10 +222,10 @@ theorem finite_setOf_exists_mem_one_add_eq_zero {f : ι → α → R} {s : Set �
   by_contra hi
   exact hfac i hi x hx hzero
 
-/-- In a complete normed commutative ring with multiplicative norm, if `∑' i, ‖f i x‖` converges
+/-- In a normed commutative ring with multiplicative norm, if `∑' i, ‖f i x‖` converges
 uniformly on `s`, then at every `x ∈ s` the product `∏' i, (1 + f i x)` vanishes if and only if one
 of its factors vanishes. -/
-theorem tprod_one_add_eq_zero_iff [CompleteSpace R] [NormMulClass R] {f : ι → α → R} {s : Set α}
+theorem tprod_one_add_eq_zero_iff [NormMulClass R] {f : ι → α → R} {s : Set α}
     (htail : SummableUniformlyOn (fun i x ↦ ‖f i x‖) s) {x : α} (hx : x ∈ s) :
     (∏' i, (1 + f i x)) = 0 ↔ ∃ i, 1 + f i x = 0 :=
   TauCeti.tprod_one_add_eq_zero_iff (htail.summable hx)

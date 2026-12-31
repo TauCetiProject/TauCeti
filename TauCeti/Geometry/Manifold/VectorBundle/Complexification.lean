@@ -500,6 +500,10 @@ variable {IB F n E}
     (σ : Cₛ^n⟮IB; Complexification F, fun x ↦ ℂ ⊗[ℝ] E x⟯) (x : B) :
     conjEquiv IB F n E σ x = tmulConj (E x) (σ x) := (rfl)
 @[simp] theorem conjEquiv_symm : (conjEquiv IB F n E).symm = conjEquiv IB F n E := (rfl)
+/-- Fibrewise conjugation of sections is an involution. -/
+@[simp] theorem conjEquiv_conjEquiv (σ : Cₛ^n⟮IB; Complexification F, fun x ↦ ℂ ⊗[ℝ] E x⟯) :
+    conjEquiv IB F n E (conjEquiv IB F n E σ) = σ :=
+  ext fun x ↦ by simp
 /-- A section fixed by native tensor conjugation is reconstructed from its real coordinate. -/
 theorem oneTmulLinearMap_realPartLinearMap_of_conjEquiv_eq
     {σ : Cₛ^n⟮IB; Complexification F, fun x ↦ ℂ ⊗[ℝ] E x⟯}

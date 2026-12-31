@@ -11,11 +11,11 @@ public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Integral
 public import TauCeti.Algebra.Bialgebra.GeometricallyReductive
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Action
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.QuotientMap
-import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 import TauCeti.AlgebraicGeometry.Morphisms.OverTensorUnit
 import TauCeti.AlgebraicGeometry.Morphisms.UnderlyingMap
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 import TauCeti.AlgebraicGeometry.RationalPoint.Over
+import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
 /-!
 # The affine quotient `X // G` of an affine scheme by an affine group action
@@ -47,10 +47,10 @@ point contains a unique closed orbit
 (`existsUnique_isClosed_orbit_subset_preimage_projection_of_isGeometricallyReductive`).
 The last two theorems are in `TauCeti.AlgebraicGeometry.Quotient.ClosedOrbit`; the images of closed
 stable subsets and the lifting of algebraically closed points are in
-`TauCeti.Algebra.Bialgebra.ComoduleAlgebra.GeometricallyReductive`. If `H` is linearly reductive and
-`A` is finitely generated over `k`, then `A^{co H}` is finitely generated over `k`
-(`TauCeti.ComoduleAlgebra.finiteType_coinvariants`). For geometrically reductive groups, this
-finite generation and the universal property for non-affine targets are not proved here.
+`TauCeti.Algebra.Bialgebra.ComoduleAlgebra.GeometricallyReductive.Basic`. If `G` is geometrically
+reductive and `A` is finitely generated over `k`, then `A^{co H}` is finitely generated over `k`
+(`TauCeti.Bialgebra.IsGeometricallyReductive.finiteType_coinvariants`). The universal property for
+non-affine targets is not proved here.
 
 For a geometrically reductive group over a field, the projection is also universally submersive:
 after every base change `T ⟶ X // G`, for an arbitrary scheme `T`, the map from `X ×_{X // G} T` to

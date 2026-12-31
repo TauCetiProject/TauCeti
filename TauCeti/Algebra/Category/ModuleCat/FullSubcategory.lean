@@ -22,6 +22,9 @@ objects are isomorphic exactly when they are linearly equivalent
 (`ModuleCat.nonempty_iso_fullSubcategory_iff`), and the automorphism group of an object is the group
 of linear automorphisms of its module (`ModuleCat.autMulEquivFullSubcategory`), so the two have the
 same number of elements (`ModuleCat.natCard_aut_fullSubcategory`).
+
+Composites and zero morphisms in such a subcategory are evaluated on elements by
+`ModuleCat.fullSubcategory_comp_hom_hom_apply` and `ModuleCat.fullSubcategory_zero_hom_hom_apply`.
 -/
 
 public section
@@ -31,6 +34,16 @@ open CategoryTheory
 namespace ModuleCat
 
 variable {K : Type*} [Ring K] {C : ObjectProperty (ModuleCat K)} {P Q : C.FullSubcategory}
+
+/-- A composite in a full subcategory of modules is evaluated as the composite of the maps. -/
+theorem fullSubcategory_comp_hom_hom_apply {S : C.FullSubcategory} (f : P ⟶ Q) (g : Q ⟶ S)
+    (x : P.obj) : (f ≫ g).hom.hom x = g.hom.hom (f.hom.hom x) := by
+  rw [ObjectProperty.FullSubcategory.comp_hom, ModuleCat.hom_comp, LinearMap.comp_apply]
+
+variable (P Q) in
+/-- The zero morphism in a full subcategory of modules is evaluated as the zero map. -/
+theorem fullSubcategory_zero_hom_hom_apply (x : P.obj) : (0 : P ⟶ Q).hom.hom x = 0 := by
+  rw [ObjectProperty.zero_hom, ModuleCat.hom_zero, LinearMap.zero_apply]
 
 /-- Two objects of a full subcategory of modules are isomorphic exactly when the underlying modules
 are linearly equivalent. -/

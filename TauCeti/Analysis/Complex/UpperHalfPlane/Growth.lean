@@ -11,8 +11,11 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.Analysis.Normed.Algebra.Exponential
 public import TauCeti.Analysis.Complex.VerticalStrip.AtImInfty
+import Mathlib.Analysis.Normed.Group.Bounded
+import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.NumberTheory.Modular
+import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
 
 /-!
@@ -38,12 +41,19 @@ Integer translation `τ ↦ T ^ m • τ = τ + m` does not change `Im τ`, so i
 such a translation, as at the cusps of a congruence subgroup reached through `T ^ m`. Likewise,
 for an `h`-periodic function an exponential bound on one vertical half-strip `0 ≤ Re τ ≤ h` is a
 bound at `i∞` (`TauCeti.UpperHalfPlane.isBigO_exp_of_periodic_of_strip_bound`), since every point
-is the translate of a point of the strip by an integer multiple of `h`.
+is the translate of a point of the strip by an integer multiple of `h`. Conversely, a continuous
+function that is `O(exp (B · Im τ))` at `i∞` has an exponential bound on every half-strip
+`a ≤ Re τ ≤ b`, `Im τ ≥ C > 0` (`TauCeti.UpperHalfPlane.exists_strip_bound_of_isBigO_exp`): above
+some height the bound at `i∞` applies, and below it the strip is a compact rectangle.
 
 For `σ = [a, b; c, d]` in `SL(2, ℤ)` with `c ≠ 0`, a bound `C exp (M / Im z)` for `f` near the real
 line bounds `f ∘ σ` exponentially on such a half-strip
 (`TauCeti.UpperHalfPlane.norm_smul_le_exp_of_norm_le_exp_div_im`), because `|c z + d|` is comparable
 to `Im z` there (`TauCeti.UpperHalfPlane.norm_denom_mem_Icc`).
+
+Conversely, continuity and an exponential bound at `i∞` give a bound with the same rate on
+every positive-height half-strip (`TauCeti.UpperHalfPlane.exists_bound_of_isBigO_exp`), by
+bounding the normalized function on the remaining compact rectangle.
 
 -/
 
@@ -53,6 +63,33 @@ open Asymptotics Filter Set UpperHalfPlane
 open scoped MatrixGroups
 
 namespace TauCeti.UpperHalfPlane
+
+/-- A continuous function with exponential growth at `i∞` has an exponential bound on every
+vertical half-strip of positive height, with the same growth rate. -/
+theorem exists_bound_of_isBigO_exp {E : Type*} [SeminormedAddCommGroup E] {f : ℍ → E}
+    (hf : Continuous f) {B : ℝ}
+    (hB : f =O[atImInfty] fun τ ↦ Real.exp (B * τ.im))
+    (a b c : ℝ) (hc : 0 < c) :
+    ∃ A : ℝ, ∀ τ : ℍ, a ≤ τ.re → τ.re ≤ b → c ≤ τ.im →
+      ‖f τ‖ ≤ A * Real.exp (B * τ.im) := by
+  obtain ⟨A, hA⟩ := Asymptotics.isBigO_iff.mp hB
+  obtain ⟨d, hd⟩ := (atImInfty_mem _).mp hA
+  have hg : Continuous fun τ : ℍ ↦ ‖f τ‖ / Real.exp (B * τ.im) := by
+    exact hf.norm.div (by fun_prop) (fun τ ↦ Real.exp_ne_zero _)
+  have hs : IsCompact {τ : ℍ | τ.re ∈ Icc a b ∧ τ.im ∈ Icc c d} :=
+    isCompact_setOf_re_mem_Icc_im_mem_Icc hc
+  obtain ⟨K, hK⟩ := hs.exists_bound_of_continuousOn hg.continuousOn
+  refine ⟨max A K, fun τ ha hb hτ ↦ ?_⟩
+  by_cases hdτ : d ≤ τ.im
+  · calc ‖f τ‖ ≤ A * Real.exp (B * τ.im) := by
+          simpa only [Set.mem_ofPred_eq, Real.norm_eq_abs, Real.abs_exp] using hd τ hdτ
+        _ ≤ max A K * Real.exp (B * τ.im) :=
+          mul_le_mul_of_nonneg_right (le_max_left _ _) (Real.exp_pos _).le
+  · have h : ‖f τ‖ / Real.exp (B * τ.im) ≤ K :=
+      (le_abs_self _).trans (by
+        simpa only [Real.norm_eq_abs] using
+          hK τ ⟨⟨ha, hb⟩, hτ, (not_le.mp hdτ).le⟩)
+    exact (div_le_iff₀ (Real.exp_pos _)).mp (h.trans (le_max_right _ _))
 
 /-- An exponential growth bound `O(exp (C · Im z))` on `ℍ` remains valid after increasing the
 real rate `C`. -/
@@ -269,5 +306,35 @@ theorem norm_smul_le_exp_of_norm_le_exp_div_im {E : Type*} [Norm E] {f : ℍ →
     set A : ℝ := |(σ 1 0 : ℝ)| * (h + 1) + |(σ 1 1 : ℝ)|
     calc M * ‖denom σ τ‖ ^ 2 ≤ |M| * (A * τ.im) ^ 2 := by gcongr; exact le_abs_self M
       _ = _ := by ring
+
+/-- **From a bound at `i∞` to a strip bound.** If `f` is continuous and
+`f = O(exp (B · Im τ))` at `i∞`, then `f` has an exponential bound
+`‖f τ‖ ≤ A exp (B' · Im τ)` on every half-strip `a ≤ Re τ ≤ b`, `Im τ ≥ C`, with `C > 0`. -/
+theorem exists_strip_bound_of_isBigO_exp {E : Type*} [SeminormedAddGroup E] {f : ℍ → E}
+    (hf : Continuous f) {B : ℝ} (hB : f =O[atImInfty] fun τ ↦ Real.exp (B * τ.im))
+    (a b : ℝ) {C : ℝ} (hC : 0 < C) :
+    ∃ A B' : ℝ, ∀ τ : ℍ, a ≤ τ.re → τ.re ≤ b → C ≤ τ.im →
+      ‖f τ‖ ≤ A * Real.exp (B' * τ.im) := by
+  obtain ⟨A, hA⟩ := (isBigO_exp_mul_im_of_le (le_max_left B 0) hB).bound
+  obtain ⟨D, hD⟩ := (atImInfty_mem _).mp hA
+  -- Below height `D` the half-strip is a compact rectangle, where `f` is bounded.
+  obtain ⟨M, hM⟩ := (isCompact_setOf_re_mem_Icc_im_mem_Icc (a := a) (b := b) (d := D)
+    hC).exists_bound_of_continuousOn hf.continuousOn
+  let N := max (max A M) 0
+  have hN : 0 ≤ N := le_max_right _ _
+  refine ⟨N, max B 0, fun τ ha hb hτ ↦ ?_⟩
+  by_cases hDτ : D ≤ τ.im
+  · have hTail : ‖f τ‖ ≤ A * Real.exp (max B 0 * τ.im) := by
+      simpa only [Set.mem_ofPred_eq, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
+        using hD τ hDτ
+    exact hTail.trans (mul_le_mul_of_nonneg_right
+      ((le_max_left A M).trans (le_max_left _ 0)) (Real.exp_pos _).le)
+  · have hExp : 1 ≤ Real.exp (max B 0 * τ.im) := by
+      rw [← Real.exp_zero, Real.exp_le_exp]
+      exact mul_nonneg (le_max_right _ _) τ.im_pos.le
+    calc
+      ‖f τ‖ ≤ M := hM τ ⟨⟨ha, hb⟩, hτ, le_of_not_ge hDτ⟩
+      _ ≤ N := (le_max_right A M).trans (le_max_left _ 0)
+      _ ≤ N * Real.exp (max B 0 * τ.im) := le_mul_of_one_le_right hN hExp
 
 end TauCeti.UpperHalfPlane

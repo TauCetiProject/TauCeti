@@ -43,24 +43,19 @@ place is `x` at `π'`; then `N_{K'/E}(x) = -∂_∞(y)`. The residue formula for
 follows by induction along the list of `K / F`.
 
 For `K = F` the square says that the transfer of a normal extension of prime degree does not depend
-on the generating list (`TauCeti.MilnorK.towerTransfer_eq_towerTransfer_of_finrank_prime`). If every
-finite extension of `F` has degree a power of `p`, then every finite extension of `F` other than `F`
-contains a normal extension of `F` of degree `p`, and it follows by induction on the degree that the
-transfer of every finite extension of `F` is independent of the generating list
-(`TauCeti.MilnorK.towerTransfer_eq_towerTransfer_of_forall_finrank_eq_pow`). This applies to the
-prime-to-`p` closures of a field in an algebraic closure
+on the generating list. If every finite extension of `F` has degree a power of `p`, then every
+finite extension of `F` other than `F` contains a normal extension of `F` of degree `p`, and it
+follows by induction on the degree that the transfer of every finite extension of `F` is independent
+of the generating list. This applies to the prime-to-`p` closures of a field in an algebraic closure
 (`TauCeti.MilnorK.towerTransfer_eq_towerTransfer_of_maximal_isPExtension`). By a theorem of Kato the
-transfer is independent of the generating list over every field; that is not proved here.
+transfer is independent of the generating list over every field; this is deduced from the case of
+the prime-to-`p` closures in `TauCeti.RingTheory.MilnorK.Transfer.Finite`.
 
 ## Main results
 
 * `TauCeti.MilnorK.towerTransfer_towerTransfer_of_finrank_prime`: the commuting square.
-* `TauCeti.MilnorK.towerTransfer_eq_towerTransfer_of_finrank_prime`: independence of the generating
-  list for normal extensions of prime degree.
-* `TauCeti.MilnorK.towerTransfer_eq_towerTransfer_of_forall_finrank_eq_pow`: independence of the
-  generating list over a field whose finite extensions have `p`-power degree.
-* `TauCeti.MilnorK.towerTransfer_eq_towerTransfer_of_maximal_isPExtension`: the case of a
-  prime-to-`p` closure.
+* `TauCeti.MilnorK.towerTransfer_eq_towerTransfer_of_maximal_isPExtension`: independence of the
+  generating list over a prime-to-`p` closure.
 
 ## References
 
@@ -157,8 +152,7 @@ private theorem towerTransfer_towerTransfer_singleton [Normal F E] (hp : (finran
   have hX : algebraMap (RatFunc F) (RatFunc E) RatFunc.X = RatFunc.X := by simp
   have : FiniteDimensional (RatFunc F) (RatFunc E) := .of_finrank_pos (by
     rw [finrank_ratFunc_eq_finrank hX]; exact finrank_pos)
-  obtain ⟨s, hs⟩ := fg_top (RatFunc F) (RatFunc E)
-  have ht : adjoin (RatFunc F) {b | b ∈ s.toList} = ⊤ := by simpa using hs
+  obtain ⟨t, ht⟩ := exists_adjoin_list_eq_top (RatFunc F) (RatFunc E)
   have hxy : towerTransfer hK' n x = -degreeRatFuncInftyResidue E n y := Subtype.ext (by
     rw [coe_towerTransfer_singleton_eq_neg_ratFuncInftyResidue hK' e' he' hx hy₀',
       NegMemClass.coe_neg, coe_degreeRatFuncInftyResidue_apply])
@@ -250,19 +244,6 @@ end Square
 
 variable {F E : Type u} [Field F] [Field E] [Algebra F E] [FiniteDimensional F E] {l m : List E}
 
-/-- **Independence of the generating list in prime degree.** If `E / F` is normal of prime degree,
-then the transfers `N_l, N_m : K_nᴹ(E) → K_nᴹ(F)` along any two generating lists agree. -/
-theorem towerTransfer_eq_towerTransfer_of_finrank_prime [Normal F E] (hp : (finrank F E).Prime)
-    (h : adjoin F {b | b ∈ l} = ⊤) (h' : adjoin F {b | b ∈ m} = ⊤) {n : ℕ} (x : degree E n) :
-    towerTransfer h n x = towerTransfer h' n x := by
-  -- This is the commuting square for `K = F` and `K' = E`.
-  have h₁ : adjoin F {b | b ∈ ([] : List F)} = ⊤ := Subsingleton.elim _ _
-  have h₂ : adjoin E {b | b ∈ ([] : List F).map (algebraMap F E)} = ⊤ := Subsingleton.elim _ _
-  have hE : towerTransfer h₂ n x = x := by simpa using towerTransfer_degreeMap_algebraMap h₂ x
-  have hF (y : degree F n) : towerTransfer h₁ n y = y := by
-    simpa using towerTransfer_degreeMap_algebraMap h₁ y
-  simpa [hE, hF] using towerTransfer_towerTransfer_of_finrank_prime hp h h' h₁ h₂ x
-
 /-- The induction step for
 `TauCeti.MilnorK.towerTransfer_eq_towerTransfer_of_forall_finrank_eq_pow`: if `F₁ / F` is a normal
 subextension of `E / F` of prime degree, and the transfers of `E / F⟮a⟯` and of `E / F₁` do not
@@ -285,27 +266,24 @@ private theorem towerTransfer_cons_eq_towerTransfer_towerTransfer (F₁ : Interm
   have : FiniteDimensional F⟮a⟯ F₁⟮a⟯ := .right F _ _
   have hg : algebraMap F⟮a⟯ F₁⟮a⟯ (AdjoinSimple.gen F a) = AdjoinSimple.gen F₁ a :=
     TauCeti.IntermediateField.adjoinBaseChange_gen F F₁ a
-  obtain ⟨s, hs⟩ := fg_top F⟮a⟯ F₁⟮a⟯
-  obtain ⟨t, ht⟩ := fg_top F₁⟮a⟯ E
-  have hs' : adjoin F⟮a⟯ {b | b ∈ s.toList} = ⊤ := by simpa using hs
-  have ht' : adjoin F₁⟮a⟯ {b | b ∈ t.toList} = ⊤ := by simpa using ht
-  have hst : adjoin F⟮a⟯ {b | b ∈ s.toList.map (algebraMap F₁⟮a⟯ E) ++ t.toList} = ⊤ := by
-    simpa [Set.ofPred_or, Set.image] using
-      TauCeti.IntermediateField.adjoin_image_union_eq_top hs ht
-  have hat : adjoin F₁ {b | b ∈ a :: t.toList} = ⊤ := adjoin_list_cons_eq_top_iff.2 ht'
-  have key := towerTransfer_towerTransfer_of_finrank_prime hp h₁ hs' (l := [AdjoinSimple.gen F a])
-    (by simp) (by simp [hg]) (towerTransfer ht' n x)
+  obtain ⟨s, hs⟩ := exists_adjoin_list_eq_top F⟮a⟯ F₁⟮a⟯
+  obtain ⟨t, ht⟩ := exists_adjoin_list_eq_top F₁⟮a⟯ E
+  have hst : adjoin F⟮a⟯ {b | b ∈ s.map (algebraMap F₁⟮a⟯ E) ++ t} = ⊤ :=
+    TauCeti.IntermediateField.adjoin_list_append_eq_top hs ht
+  have hat : adjoin F₁ {b | b ∈ a :: t} = ⊤ := adjoin_list_cons_eq_top_iff.2 ht
+  have key := towerTransfer_towerTransfer_of_finrank_prime hp h₁ hs (l := [AdjoinSimple.gen F a])
+    (by simp) (by simp [hg]) (towerTransfer ht n x)
   simp only [List.map_cons, List.map_nil, hg] at key
   rw [towerTransfer_singleton_gen (.of_finite F₁ a), towerTransfer_singleton_gen (.of_finite F a),
-    ← towerTransfer_cons hat ht'] at key
+    ← towerTransfer_cons hat ht] at key
   -- Pass through `F₁⟮a⟯`, first over `F⟮a⟯` and then over `F₁`.
   rw [towerTransfer_cons h (adjoin_list_cons_eq_top_iff.1 h), hi _ hst,
-    towerTransfer_append hs' ht', hi₁ hm hat, key]
+    towerTransfer_append hs ht, hi₁ hm hat, key]
 
 /-- **Independence of the generating list over fields with extensions of `p`-power degree.** Suppose
 that every finite extension of `F` has degree a power of `p`. Then for every finite extension
 `E / F` the transfers `N_l, N_m : K_nᴹ(E) → K_nᴹ(F)` along any two generating lists agree. -/
-theorem towerTransfer_eq_towerTransfer_of_forall_finrank_eq_pow {p : ℕ}
+private theorem towerTransfer_eq_towerTransfer_of_forall_finrank_eq_pow {p : ℕ}
     (hF : ∀ (K : Type u) [Field K] [Algebra F K] [FiniteDimensional F K], ∃ k, finrank F K = p ^ k)
     (h : adjoin F {b | b ∈ l} = ⊤) (h' : adjoin F {b | b ∈ m} = ⊤) {n : ℕ} (x : degree E n) :
     towerTransfer h n x = towerTransfer h' n x := by
@@ -321,12 +299,10 @@ theorem towerTransfer_eq_towerTransfer_of_forall_finrank_eq_pow {p : ℕ}
       have := finrank_pos (R := F) (M := K)
       rw [← finrank_mul_finrank F K E]
       exact lt_mul_of_one_lt_left finrank_pos (by omega)
-    obtain ⟨s, hs⟩ := fg_top F F₁
-    obtain ⟨t, ht⟩ := fg_top F₁ E
-    have hs' : adjoin F {b | b ∈ s.toList} = ⊤ := by simpa using hs
-    have ht' : adjoin F₁ {b | b ∈ t.toList} = ⊤ := by simpa using ht
+    obtain ⟨s, hs⟩ := exists_adjoin_list_eq_top F F₁
+    obtain ⟨t, ht⟩ := exists_adjoin_list_eq_top F₁ E
     suffices H : ∀ (l : List E) (h : adjoin F {b | b ∈ l} = ⊤),
-        towerTransfer h n x = towerTransfer hs' n (towerTransfer ht' n x) from
+        towerTransfer h n x = towerTransfer hs n (towerTransfer ht n x) from
       (H l h).trans (H m h').symm
     intro l
     induction l with
@@ -342,7 +318,7 @@ theorem towerTransfer_eq_towerTransfer_of_forall_finrank_eq_pow {p : ℕ}
           (fun h h' _ x ↦ ih _ (hlt _ (by rwa [ne_eq, finrank_adjoin_simple_eq_one_iff]))
             (exists_finrank_eq_pow_of_forall_finrank_eq_pow hF) h h' x rfl)
           (fun h h' _ x ↦ ih _ (hlt _ hp.ne_one)
-            (exists_finrank_eq_pow_of_forall_finrank_eq_pow hF) h h' x rfl) hs' ht' h x
+            (exists_finrank_eq_pow_of_forall_finrank_eq_pow hF) h h' x rfl) hs ht h x
 
 /-- **Independence of the generating list over a prime-to-`p` closure.** Let `M` be a prime-to-`p`
 closure of a field `k` in an algebraic closure `Ω`. Then for every finite extension `E / M` the

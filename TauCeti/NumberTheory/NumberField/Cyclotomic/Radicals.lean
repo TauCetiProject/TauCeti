@@ -11,8 +11,8 @@ import Mathlib.NumberTheory.NumberField.Cyclotomic.Ideal
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.FieldTheory.Kummer.Extension
 import TauCeti.NumberTheory.Cyclotomic.Adjoin
+import TauCeti.NumberTheory.NumberField.Cyclotomic.Ramification
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.Ramification.Basic
 
 /-!
 # Compatible radicals of primes over cyclotomic fields
@@ -43,16 +43,12 @@ variable {m p : ℕ} [hp : Fact p.Prime] (K : Type*) [Field K] [CharZero K]
 theorem irreducible_X_pow_sub_C_of_not_dvd (hm : ¬ p ∣ m) {n : ℕ} (hn : n ≠ 0) :
     Irreducible (X ^ n - C (p : K)) := by
   have : NumberField K := IsCyclotomicExtension.numberField {m} ℚ K
-  have : NeZero m := ⟨fun h ↦ hm (h ▸ dvd_zero _)⟩
   obtain ⟨⟨P, hP, hPp⟩⟩ := (Ideal.span {(p : ℤ)}).nonempty_primesOver (S := 𝓞 K)
   let w := TauCeti.NumberField.heightOneSpectrumOfLiesOver p P
   have : w.asIdeal.LiesOver (Ideal.span {(p : ℤ)}) := by simpa [w] using hPp
   have hord : (w.valuation K).ord (p : K) = 1 := by
-    rw [Valuation.ord_eq_iff_valuation_eq_exp_neg _ (by simp [hp.out.ne_zero])]
-    have hv := w.intValuation_natCast_eq_exp_neg_ramificationIdx
-      (p := p) (Nat.cast_ne_zero.mpr hp.out.ne_zero)
-    simpa [← w.valuation_of_algebraMap (K := K),
-      ramificationIdx_eq_of_not_dvd p K w.asIdeal hm] using hv
+    rw [Valuation.ord_eq_iff_valuation_eq_exp_neg _ (by simp [hp.out.ne_zero]),
+      valuation_natCast_eq_exp_neg_one hm w]
   exact (w.valuation K).X_pow_sub_C_irreducible_of_gcd_ord_eq_one hn
     (by rw [hord, Int.gcd_one_right])
 

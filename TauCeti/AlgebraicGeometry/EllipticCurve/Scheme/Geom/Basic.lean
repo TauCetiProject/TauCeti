@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.BaseChange
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Smooth.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 
 /-!
 # Elliptic curves over a scheme
@@ -46,7 +47,10 @@ over an arbitrary base, is
   of a pointed scheme to an open subscheme of the base, as a chart of the pointed scheme.
 * `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.restrict c V`: the restriction of a chart to
   an affine open `V` of its base, with equation the coefficient extension of the equation of `c`
-  to `Γ(base, V)`; its base is included in that of `c` by `restrictι`.
+  to `Γ(base, V)`; its base is included in that of `c` by `restrictι`. By
+  `exists_restrict_comp_baseMap`, around a point of its base which a morphism `f : S ⟶ T` sends into
+  the image of an open immersion `j : U ⟶ T`, a chart can be restricted so that its base maps over
+  `f` into `U`.
 * `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.pullbackCarrierMap`: the morphism between the
   restrictions of the curve to the bases of two charts induced by a morphism of bases over `S`, a
   base change square (`isPullback_pullbackCarrierMap`); `projModelMap` is the same morphism between
@@ -472,6 +476,17 @@ points. -/
 @[simp]
 theorem range_restrictι : Set.range (c.restrictι V) = V.val :=
   V.val.range_ι
+
+/-- **Restricting a chart to be compatible with a morphism of bases.** Let `c` be a pointed
+Weierstrass chart over `S`, `f : S ⟶ T` a morphism and `j : U ⟶ T` an open immersion. If the point
+of `S` below a point `a` of the base of `c` maps under `f` into the image of `j`, then `a` lies in
+an affine open `V` such that the base of the restriction of `c` to `V` maps over `f` into `U`. -/
+theorem exists_restrict_comp_baseMap {T U : Scheme.{u}} (f : S ⟶ T) (j : U ⟶ T)
+    [IsOpenImmersion j] {a : c.base} (ha : f (c.baseMap a) ∈ Set.range j) :
+    ∃ (V : c.base.affineOpens) (h : (c.restrict V).base ⟶ U),
+      a ∈ V.val ∧ h ≫ j = (c.restrict V).baseMap ≫ f := by
+  obtain ⟨V, h, haV, hh⟩ := (c.baseMap ≫ f).exists_affineOpens_lift j (x := a) (by simpa using ha)
+  exact ⟨V, h, haV, hh.trans (Category.assoc _ _ _).symm⟩
 
 end Restrict
 

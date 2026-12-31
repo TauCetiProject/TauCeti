@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.LoopLimit
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Chart
-import TauCeti.Analysis.Complex.ThricePuncturedSphere.Exchange
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Germ
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Regularity
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Affine
@@ -152,8 +151,8 @@ theorem setIntegral_floerEnergyDensity_nonneg [Finite ι]
     0 ≤ ∫ z in movingEndsDomain c, ω.floerEnergyDensity
         (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
         (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) u z :=
-  setIntegral_nonneg (isOpen_movingEndsDomain c).measurableSet fun z hz ↦
-    floerEnergyDensity_nonneg hω (hJt z hz _) (hu.isComplexLinearMap z hz)
+  hω.setIntegral_floerEnergyDensity_nonneg (isOpen_movingEndsDomain c).measurableSet hJt
+    hu.isComplexLinearMap
 
 /-- Along an input end, a Floer solution whose asymptotic loops are contractible orbits converges to
 the loop of its orbit. -/
@@ -187,10 +186,9 @@ theorem contMDiffOn [Finite ι] (hu : IsFloerPuncturedSphere ω c a K J x xout u
     (hJ : ∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (almostComplexInChartAt I α J)
       (movingEndsDomain c ×ˢ (extChartAt I α).target)) :
     ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) u (movingEndsDomain c) :=
-  have hX (v : ℂ) (α : M) := hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := ⊤)
-    (fun z hz x ↦ hK z hz x v) α
-  ω.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv (isOpen_movingEndsDomain c) hJ
-    (hX 1) (hX Complex.I) hu.contMDiffOn_one hu.isComplexLinearMap
+  hω.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv (isOpen_movingEndsDomain c) hJ
+    (fun z hz x ↦ hK z hz x 1) (fun z hz x ↦ hK z hz x Complex.I) hu.contMDiffOn_one
+    hu.isComplexLinearMap
 
 variable [T2Space M] [CompactSpace M] {T₀ : ℝ}
 
@@ -286,17 +284,10 @@ theorem isFloerPuncturedSphere_iff_isFloerPairOfPants {ω : SmoothTwoForm I M}
     {x : Puncture → ℝ → M} {u : ℝ × ℝ → M} :
     IsFloerPuncturedSphere ω ![0, 1] ![1, -1] K J ![x .zero, x .one] (fun t ↦ x .inf (-t)) u ↔
       IsFloerPairOfPants ω K J x u := by
-  have hS : movingEndsDomain ![0, 1] = thricePuncturedSphereReal := by
-    ext z
-    simp [movingEndsDomain, mem_thricePuncturedSphereReal_iff]
-  have h₀ : realChart (fun z ↦ 0 + 1 * zero.cylindricalEndLift z) = positiveEndChart .zero := by
-    funext z
-    simp [TauCeti.Complex.realChart_apply, positiveEndChart_apply, endChart_apply]
-  have h₁ : realChart (fun z ↦ 1 + -1 * zero.cylindricalEndLift z) = positiveEndChart .one := by
-    funext z
-    simp [TauCeti.Complex.realChart_apply, positiveEndChart_apply, endChart_apply,
-      ← one_sub_cylindricalEndLift_zero, ← sub_eq_add_neg, -cylindricalEndLift_zero,
-      -cylindricalEndLift_one]
+  have h₀ : realChart (fun z ↦ 0 + 1 * zero.cylindricalEndLift z) = positiveEndChart .zero :=
+    (movingEndChart_some ![0, 1] ![1, -1] 0).symm.trans (movingEndChart_zero_one (some 0))
+  have h₁ : realChart (fun z ↦ 1 + -1 * zero.cylindricalEndLift z) = positiveEndChart .one :=
+    (movingEndChart_some ![0, 1] ![1, -1] 1).symm.trans (movingEndChart_zero_one (some 1))
   -- The half-plane `s → -∞` of the output end is that of the positive end chart turned by `π`.
   have hinf (t : ℝ) : Tendsto (u ∘ endChart .inf) (atBot ×ˢ 𝓝 (-t)) (𝓝 (x .inf t)) ↔
       Tendsto (u ∘ positiveEndChart .inf) (atTop ×ˢ 𝓝 t) (𝓝 (x .inf t)) := by
@@ -309,14 +300,14 @@ theorem isFloerPuncturedSphere_iff_isFloerPairOfPants {ω : SmoothTwoForm I M}
         simp [positiveEndChart_inf]
   constructor
   · rintro ⟨h1, h2, h3, h4, h5⟩
-    rw [hS] at h1 h2 h3
+    rw [movingEndsDomain_zero_one] at h1 h2 h3
     refine ⟨h1, h2, h3, fun q t ↦ ?_⟩
     cases q
     · exact h₀ ▸ h4 0 t
     · exact h₁ ▸ h4 1 t
     · exact (hinf t).1 (by simpa using h5 (-t))
   · rintro ⟨h1, h2, h3, h4⟩
-    rw [← hS] at h1 h2 h3
+    rw [← movingEndsDomain_zero_one] at h1 h2 h3
     refine ⟨h1, h2, h3, fun i t ↦ ?_, fun t ↦ by simpa using (hinf (-t)).2 (h4 .inf (-t))⟩
     fin_cases i
     exacts [h₀.symm ▸ h4 .zero t, h₁.symm ▸ h4 .one t]
