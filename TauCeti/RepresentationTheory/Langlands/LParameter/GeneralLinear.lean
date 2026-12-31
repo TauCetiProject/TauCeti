@@ -23,9 +23,9 @@ bijection with the condensed excursion families of `Γ` with values in `L`.
 
 Suppose also that `R` is noetherian and profinite, that `Γ` is weakly locally compact, and that `D`
 is a finitely generated group that is a discretization of `Γ`
-(`TauCeti.CrossedCocycle.IsDiscretization`). Then both sets are in bijection with the `L`-points of the coarse quotient of the scheme of homomorphisms
-`D → GL_d` by conjugation. The point of an L-parameter `φ` is the evaluation of invariant functions
-at the restriction of `φ` to `D`.
+(`TauCeti.CrossedCocycle.IsDiscretization`). Then both sets are in bijection with the `L`-points of
+the coarse quotient of the scheme of homomorphisms `D → GL_d` by conjugation. The point of an
+L-parameter `φ` is the evaluation of invariant functions at the restriction of `φ` to `D`.
 
 ## Main definitions
 
@@ -226,10 +226,10 @@ variable {L : Type u} [Field L] [IsAlgClosed L] [CharZero L] [Algebra R L]
 
 /-- **Semisimple L-parameters up to gauge equivalence are points of the coarse quotient.** Let `R`
 be a noetherian profinite ring, let `L` be an algebraically closed field of characteristic zero over
-`R`, and let `D` be a finitely generated group that is a discretization of the weakly locally compact
-group `Γ`.
-Classes of semisimple L-parameters with values in `GL_d(L)` correspond to the homomorphisms to `L`
-from the ring of invariant functions on the homomorphisms from `D` to `GL_d`. -/
+`R`, and let `D` be a finitely generated group that is a discretization of the weakly locally
+compact group `Γ`. Classes of semisimple L-parameters with values in `GL_d(L)` correspond to the
+homomorphisms to `L` from the ring of invariant functions on the homomorphisms from `D` to `GL_d`.
+-/
 def semisimpleClassEquivCocycleInvariants
     (h : CrossedCocycle.IsDiscretization (H := coordinateHopfAlgebra R d) (k := R)
       (fun _ ↦ (1 : Q →* MulAut _)) (η : Γ →* Q) i) :

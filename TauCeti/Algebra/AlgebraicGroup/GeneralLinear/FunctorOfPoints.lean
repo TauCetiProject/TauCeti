@@ -545,8 +545,8 @@ theorem toPoints_conj_comp (g : GL (Fin n) A) (ρ : Γ →* GL (Fin n) A) :
 /-- `toPoints` is natural in the coefficient algebra. -/
 theorem toPoints_map_comp (f : A →ₐ[R] B) (ρ : Γ →* GL (Fin n) A) :
     toPoints R ((Matrix.GeneralLinearGroup.map (f : A →+* B)).comp ρ) =
-      ((HopfAlgebra.pointsFunctor (H := coordinateHopfAlgebra R n)).map (CommAlgCat.ofHom f)).hom.comp
-        (toPoints R ρ) :=
+      ((HopfAlgebra.pointsFunctor (H := coordinateHopfAlgebra R n)).map
+        (CommAlgCat.ofHom f)).hom.comp (toPoints R ρ) :=
   MonoidHom.ext fun γ ↦
     (pointsFunctor_map_pointsMulEquiv_symm n (CommAlgCat.ofHom f) (ρ γ)).symm
 

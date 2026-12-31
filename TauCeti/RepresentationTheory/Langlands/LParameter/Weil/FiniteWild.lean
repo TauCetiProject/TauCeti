@@ -58,7 +58,8 @@ closed subgroup of `GLₙ`, and the algebra of values is torsion-free.
   L-parameter that is trivial on `P`, over a finitely presented `R`-algebra.
 * `TauCeti.LParameter.exists_normal_isOpen_comap_wildInertiaToWeil_forall_apply_eq_one`:
   each L-parameter of `W_K` is trivial on a subgroup of wild inertia that is normal in `W_K` and
-  open in wild inertia. Here `R` is a noetherian ring with an adic topology.
+  open in wild inertia. Here `R` is a noetherian ring with an adic topology in which the residue
+  characteristic of `K` is invertible.
 * `TauCeti.LParameter.isDiscretization_weilDiscretization_quotient`: the group `W_K⁰ / N` is a
   discretization of `W_K / N`.
 
@@ -149,11 +150,11 @@ end Equiv
 
 omit [IsTopologicalRing R] [CompactSpace R] [T2Space R] in
 /-- **Each L-parameter of `W_K` has bounded wild ramification.** Let the topology of the noetherian
-ring `R` be the `I`-adic one, for an ideal `I` in the Jacobson radical. If `R` is compact and
-Hausdorff, then `I` can be the Jacobson radical, by `IsNoetherianRing.isAdic_jacobson`. Let the
-action of `W_K` have open kernel, and let `U` be a neighbourhood of `1` in `W_K`. Then each
-L-parameter is trivial on a subgroup `N ⊆ U` of wild inertia that is normal in `W_K` and open in
-wild inertia. -/
+ring `R` be the `I`-adic one, for an ideal `I` in the Jacobson radical, and let the residue
+characteristic of `K` be invertible in `R`. If `R` is compact and Hausdorff, then `I` can be the
+Jacobson radical, by `IsNoetherianRing.isAdic_jacobson`. Let the action of `W_K` have open kernel,
+and let `U` be a neighbourhood of `1` in `W_K`. Then each L-parameter is trivial on a subgroup `N ⊆
+U` of wild inertia that is normal in `W_K` and open in wild inertia. -/
 theorem exists_normal_isOpen_comap_wildInertiaToWeil_forall_apply_eq_one
     [Algebra.FiniteType R H] {I : Ideal R} (hI : IsAdic I) (hIj : I ≤ Ring.jacobson R) {A : Type*}
     [CommRing A] [Algebra R A] (hp : IsUnit (ringChar 𝓀[K] : R))

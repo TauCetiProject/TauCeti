@@ -110,10 +110,10 @@ private theorem pointsAction_comp_mk (γ : Γ) :
       (pointsAction ρ A).comp (η.comp (QuotientTopGroup.mk N) : Γ →* Q) γ := by
   simp
 
-/-- **L-parameters of a topological quotient.** Let `N` be a normal subgroup of `Γ`, not necessarily
-open, and let the homomorphism from `Γ` to `Q` be the pullback of a continuous homomorphism
-`η : Γ ⧸ N → Q`. Restriction along `Γ → Γ ⧸ N` is a bijection from the L-parameters of `Γ ⧸ N` for
-`η` onto the L-parameters of `Γ` that are trivial on `N`. -/
+/-- **L-parameters of a topological quotient.** Let `N` be a normal subgroup of a weakly locally
+compact group `Γ`, not necessarily open, and let the homomorphism from `Γ` to `Q` be the pullback of
+a continuous homomorphism `η : Γ ⧸ N → Q`. Restriction along `Γ → Γ ⧸ N` is a bijection from the
+L-parameters of `Γ ⧸ N` for `η` onto the L-parameters of `Γ` that are trivial on `N`. -/
 noncomputable def quotientEquiv :
     LParameter ρ η A ≃
       {φ : LParameter ρ (η.comp (QuotientTopGroup.mk N)) A // ∀ γ ∈ N, φ γ = 1} :=

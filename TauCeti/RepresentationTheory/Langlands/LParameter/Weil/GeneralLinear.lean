@@ -33,14 +33,15 @@ The bijection of semisimple classes with condensed excursion families of `W_K` n
 
 ## Main definitions
 
-* `TauCeti.LParameter.weilSemisimpleClassEquiv`: the bijection between classes of semisimple
-  L-parameters that are trivial on `N` and points of the coarse quotient for `W_K⁰ / N`.
+* `TauCeti.LParameter.weilSemisimpleClassEquivCocycleInvariants`: the bijection between classes of
+  semisimple L-parameters that are trivial on `N` and points of the coarse quotient for `W_K⁰ / N`.
 
 ## Main results
 
 * `TauCeti.LParameter.isDiscretization_weilDiscretization_quotient_generalLinear`: the group
   `W_K⁰ / N` is a discretization of `W_K / N` for `GL_d` with trivial action.
-* `TauCeti.LParameter.weilSemisimpleClassEquiv_mk_apply`: the value of the bijection.
+* `TauCeti.LParameter.weilSemisimpleClassEquivCocycleInvariants_mk_apply`: the value of the
+  bijection.
 
 ## References
 
@@ -61,6 +62,35 @@ open TauCeti.GeneralLinear
 universe u v w
 
 namespace TauCeti.LParameter
+
+section Quotient
+
+variable {R : Type u} [CommRing R] [TopologicalSpace R] {d : ℕ} {Q : Type v} [Group Q]
+  [TopologicalSpace Q] {Γ : Type w} [Group Γ] [TopologicalSpace Γ] [SeparatelyContinuousMul Γ]
+  [WeaklyLocallyCompactSpace Γ] {N : Subgroup Γ} [N.Normal] {η : Γ ⧸ N →ₜ* Q} {A : Type*} [Field A]
+  [Algebra R A]
+
+/-- Restriction to `Γ` is a bijection from the semisimple L-parameters of `Γ / N` to the semisimple
+L-parameters of `Γ` that are trivial on `N`. -/
+private def semisimpleQuotientEquiv :
+    {ψ : LParameter (1 : Q →* Aut (coordinateHopfAlgebra R d)) η A //
+      (Representation.ofGL ψ.toGL).IsSemisimpleRepresentation} ≃
+    {ψ : LParameter (1 : Q →* Aut (coordinateHopfAlgebra R d))
+        (η.comp (QuotientTopGroup.mk N)) A // (∀ γ ∈ N, ψ γ = 1) ∧
+      (Representation.ofGL ψ.toGL).IsSemisimpleRepresentation} :=
+  (quotientEquiv.subtypeEquiv fun ψ ↦ by
+    rw [coe_quotientEquiv, toGL_comap, Representation.ofGL_comp]
+    exact (MonoidHom.isSemisimpleRepresentation_comp_surjective_iff _
+      QuotientGroup.mk_surjective _).symm).trans (Equiv.subtypeSubtypeEquivSubtypeInter _ _)
+
+private theorem coe_semisimpleQuotientEquiv
+    (ψ : {ψ : LParameter (1 : Q →* Aut (coordinateHopfAlgebra R d)) η A //
+      (Representation.ofGL ψ.toGL).IsSemisimpleRepresentation}) :
+    (semisimpleQuotientEquiv (N := N) ψ).val = (quotientEquiv ψ.val).val := by
+  simp only [semisimpleQuotientEquiv, Equiv.trans_apply,
+    Equiv.subtypeSubtypeEquivSubtypeInter_apply_coe, Equiv.subtypeEquiv_apply]
+
+end Quotient
 
 variable {K : Type w} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K]
@@ -102,7 +132,7 @@ variable {L : Type u} [Field L] [IsAlgClosed L] [CharZero L] [Algebra R L]
 The gauge classes of semisimple L-parameters of `W_K` with values in `GL_d(L)` that are trivial on
 `N` correspond to the homomorphisms to `L` from the ring of invariant functions on the homomorphisms
 from `W_K⁰ / N` to `GL_d`. -/
-def weilSemisimpleClassEquiv :
+def weilSemisimpleClassEquivCocycleInvariants :
     Quotient ((MulAction.orbitRel (WithConv (coordinateHopfAlgebra R d →ₐ[R] L))
         (LParameter (1 : Q →* Aut (coordinateHopfAlgebra R d))
           (η.comp (QuotientTopGroup.mk N)) L)).comap
@@ -113,31 +143,33 @@ def weilSemisimpleClassEquiv :
         (fun _ ↦ (1 : Q →* MulAut _)) (map_one_apply _) ((η : WeilGroup K ⧸ N →* Q).comp
           (QuotientGroup.map (N.comap (toWeil Δ)) N (toWeil Δ) le_rfl)) →ₐ[R] L) :=
   have := isFinitelyPresented_quotient_comap_toWeil_of_eq_closure hφ hΔ hN hNo
-  (Quotient.congr ((quotientEquiv.subtypeEquiv fun ψ ↦ by
-    rw [coe_quotientEquiv, toGL_comap, Representation.ofGL_comp]
-    exact (MonoidHom.isSemisimpleRepresentation_comp_surjective_iff _
-      QuotientGroup.mk_surjective _).symm).trans (Equiv.subtypeSubtypeEquivSubtypeInter _ _))
-        fun _ _ ↦ orbitRel_coe_quotientEquiv_iff.symm).symm.trans <|
+  (Quotient.congr semisimpleQuotientEquiv fun _ _ ↦ by
+    simp only [Setoid.comap_rel, coe_semisimpleQuotientEquiv,
+      orbitRel_coe_quotientEquiv_iff]).symm.trans <|
     semisimpleClassEquivCocycleInvariants
       (isDiscretization_weilDiscretization_quotient_generalLinear hp hφ hτ hΔ hN hNo _)
 
 /-- The point of the coarse quotient of the class of `ψ` is the evaluation of invariant functions at
 the restriction to `W_K⁰ / N` of the L-parameter of `W_K / N` that `ψ` defines. -/
 @[simp]
-theorem weilSemisimpleClassEquiv_mk_apply
+theorem weilSemisimpleClassEquivCocycleInvariants_mk_apply
     (ψ : {ψ : LParameter (1 : Q →* Aut (coordinateHopfAlgebra R d))
         (η.comp (QuotientTopGroup.mk N)) L // (∀ w ∈ N, ψ w = 1) ∧
       (Representation.ofGL ψ.toGL).IsSemisimpleRepresentation})
     (F : cocycleInvariants (pointsFunctor (R := R) (H := coordinateHopfAlgebra R d))
       (fun _ ↦ (1 : Q →* MulAut _)) (map_one_apply _) ((η : WeilGroup K ⧸ N →* Q).comp
         (QuotientGroup.map (N.comap (toWeil Δ)) N (toWeil Δ) le_rfl))) :
-    weilSemisimpleClassEquiv hp hφ hτ hΔ hN hNo (Quotient.mk _ ψ) F =
+    weilSemisimpleClassEquivCocycleInvariants hp hφ hτ hΔ hN hNo (Quotient.mk _ ψ) F =
       F.val (.of R L) (.ofMonoidHom (toPoints R
         ((quotientEquiv.symm ⟨ψ.val, ψ.property.1⟩).toGL.comp
           (QuotientGroup.map (N.comap (toWeil Δ)) N (toWeil Δ) le_rfl))) fun _ _ ↦ rfl) := by
   have := isFinitelyPresented_quotient_comap_toWeil_of_eq_closure hφ hΔ hN hNo
-  -- By definition, the inverse of `Quotient.congr` sends the class of `ψ` to the class of the
-  -- L-parameter of `W_K / N` that `quotientEquiv.symm` attaches to `ψ`.
-  exact semisimpleClassEquivCocycleInvariants_mk_apply _ _ F
+  obtain ⟨χ, rfl⟩ := semisimpleQuotientEquiv.surjective ψ
+  have hχ : quotientEquiv.symm ⟨(semisimpleQuotientEquiv χ).val,
+      (semisimpleQuotientEquiv χ).property.1⟩ = χ.val :=
+    (Equiv.symm_apply_eq _).2 <| Subtype.ext <| coe_semisimpleQuotientEquiv χ
+  rw [hχ, weilSemisimpleClassEquivCocycleInvariants, Equiv.trans_apply,
+    (Equiv.symm_apply_eq _).2 (Quotient.congr_mk semisimpleQuotientEquiv _ χ).symm]
+  exact semisimpleClassEquivCocycleInvariants_mk_apply _ χ F
 
 end TauCeti.LParameter

@@ -105,14 +105,14 @@ variable {Γ : Type w} [Monoid Γ] [TopologicalSpace Γ] {q : Γ →* Q} [Compac
     𝐏[k, d].map b (φ R x g) = φ T x (𝐏[k, d].map b g)}
 
 /-- **Restriction to a discretization.** Let `k` be a noetherian profinite ring, let `D` be a
-finitely generated group that is a discretization of `Γ`, and let `B` be a torsion-free ring over
-`k`, for example `ℤ_ℓ` or a `ℚ`-algebra. Restriction is a bijection from the condensed excursion families of `Γ` and
-`GL_d` with values in `B` to all excursion families of `D`. This is
+finitely generated group that is a discretization of the weakly locally compact monoid `Γ`, let `q`
+be locally constant, and let `B` be a torsion-free ring over `k`, for example `ℤ_ℓ` or a
+`ℚ`-algebra. Restriction is a bijection from the condensed excursion families of `Γ` and `GL_d` with
+values in `B` to all excursion families of `D`. This is
 `TauCeti.CrossedCocycle.IsDiscretization.excursionFamilyRestrictEquiv` for the cointegral of `GL_d`
 over `k ⊗ ℚ`. -/
 theorem condensedExcursionFamily_comap_bijective {B : Type*} [Semiring B] [Algebra k B]
-    [HasUniqueDiv B]
-    (h : CrossedCocycle.IsDiscretization φ q i) (hq : IsLocallyConstant q) :
+    [HasUniqueDiv B] (h : CrossedCocycle.IsDiscretization φ q i) (hq : IsLocallyConstant q) :
     Function.Bijective fun Θ : {Θ : ExcursionFamily 𝐏[k, d] φ hφ q B // Θ.IsCondensed} ↦
       (Θ.val.comap i rfl : ExcursionFamily 𝐏[k, d] φ hφ (q.comp i) B) := by
   let _ : Ring B := Algebra.semiringToRing k
@@ -135,10 +135,11 @@ theorem condensedExcursionFamily_comap_bijective {B : Type*} [Semiring B] [Algeb
 variable {B : Type*} [Semiring B] [Algebra k B] [Algebra ℚ B]
 
 /-- **Condensed excursion families are points of the coarse quotient.** Let `k` be a noetherian
-profinite ring, let `D` be a finitely generated group that is a discretization of `Γ`, and let `B`
-be a `ℚ`-algebra over `k`, not necessarily commutative. The condensed excursion families of `Γ` and `GL_d` with
-values in `B` correspond to the homomorphisms to `B` from the ring of invariant functions on the
-crossed cocycles of `D`. The group `Q` can act nontrivially on `GL_d`. -/
+profinite ring, let `D` be a finitely generated group that is a discretization of the weakly locally
+compact monoid `Γ`, let `q` be locally constant, and let `B` be a `ℚ`-algebra over `k`, not
+necessarily commutative. The condensed excursion families of `Γ` and `GL_d` with values in `B`
+correspond to the homomorphisms to `B` from the ring of invariant functions on the crossed cocycles
+of `D`. The group `Q` can act nontrivially on `GL_d`. -/
 def condensedEquivCocycleInvariants (h : CrossedCocycle.IsDiscretization φ q i)
     (hq : IsLocallyConstant q) :
     {Θ : ExcursionFamily 𝐏[k, d] φ hφ q B // Θ.IsCondensed} ≃
@@ -157,9 +158,11 @@ theorem condensedEquivCocycleInvariants_apply_cocycleComparison
     (Θ : {Θ : ExcursionFamily 𝐏[k, d] φ hφ q B // Θ.IsCondensed})
     (x : InvariantWordAlgebra 𝐏[k, d] φ hφ (q.comp i)) :
     condensedEquivCocycleInvariants h hq Θ (cocycleComparison _ φ hφ (q.comp i) x) =
-      ExcursionFamily.homEquiv.symm (Θ.val.comap i rfl) x :=
-  DFunLike.congr_fun ((Equiv.ofBijective _ (comp_cocycleComparison_bijective φ hφ
-    (q.comp i) B)).apply_symm_apply (ExcursionFamily.homEquiv.symm (Θ.val.comap i rfl))) x
+      ExcursionFamily.homEquiv.symm (Θ.val.comap i rfl) x := by
+  rw [condensedEquivCocycleInvariants, Equiv.trans_apply, Equiv.trans_apply,
+    Equiv.ofBijective_apply]
+  exact DFunLike.congr_fun (Equiv.ofBijective_apply_symm_apply _
+    (comp_cocycleComparison_bijective φ hφ (q.comp i) B) _) x
 
 /-- The condensed excursion family of a point `χ` of the coarse quotient restricts to the excursion
 family of `D` that `χ` defines through the comparison. -/
@@ -237,8 +240,8 @@ theorem isCondensed_homEquiv_iff_excursionTrace [IsTopologicalGroup Γ] [Small.{
     (F := fun s γ ↦ (N s : ℚ)⁻¹ • χ (ι _ _ (map_one_apply _) q γ (g s))) fun s ↦
       (hS _ (hg s)).map (DistribSMul.toLinearMap k B ((N s : ℚ)⁻¹))
 
-/-- The excursion family of a semisimple homomorphism to `GL_d` over a field of characteristic zero
-is condensed if and only if the homomorphism is. -/
+/-- Let `q` be locally constant. The excursion family of a semisimple homomorphism to `GL_d` over a
+field of characteristic zero is condensed if and only if the homomorphism is. -/
 theorem isCondensed_homEquiv_evalInvariantWord_iff [ContinuousInv Γ] [ContinuousConstSMul Γᵐᵒᵖ Γ]
     [Small.{a} k] {L : Type a} [Field L] [CharZero L] [Algebra k L] (hq : IsLocallyConstant q)
     {ρ : Γ →* GL (Fin d) L}
