@@ -142,7 +142,7 @@ def modeAlgebraEquiv : (deriv k ι).ModeAlgebra ≃A[k] LaurentCoordinateAlgebra
       (algHom_ext_of_continuous
         ((ModeAlgebra.lift (modeFamily k ι)).continuous.comp ofCoord.continuous) continuous_id
         fun i j ↦ by simp [ofCoord_coord])
-      (congrArg ContinuousAlgHom.toAlgHom <| ModeAlgebra.algHom_ext
+      (congrArg ContinuousAlgHom.toAlgHom <| ModeAlgebra.continuousAlgHom_ext
         (φ := ofCoord.comp (ModeAlgebra.lift (modeFamily k ι))) (ψ := .id k _) fun m P ↦ by
           rw [ContinuousAlgHom.comp_apply, ModeAlgebra.lift_mode, ← ModeFamily.map_mode,
             map_ofCoord, ContinuousAlgHom.id_apply]) with

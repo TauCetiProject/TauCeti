@@ -47,7 +47,7 @@ linearly topologized commutative algebra `S` are the mode families of `(V, D)` w
 
 ## Main results
 
-* `Derivation.ModeAlgebra.algHom_ext`: continuous homomorphisms to a Hausdorff algebra are
+* `Derivation.ModeAlgebra.continuousAlgHom_ext`: continuous homomorphisms to a Hausdorff algebra are
   determined by their values at the modes.
 * `Derivation.ModeAlgebra.derivation_ext_of_continuous`: the same for continuous derivations.
 * `Derivation.ModeAlgebra.dense_adjoin_range_mode_of_adjoin_eq_top`: the polynomials in the modes of
@@ -406,7 +406,7 @@ theorem dense_adjoin_range_mode_of_adjoin_eq_top {ι : Type*} {y : ι → V}
 /-- Two continuous homomorphisms from the completed mode algebra to a Hausdorff algebra are equal if
 they agree on the modes. -/
 @[ext]
-theorem algHom_ext [Semiring S] [Algebra k S] [TopologicalSpace S] [T2Space S]
+theorem continuousAlgHom_ext [Semiring S] [Algebra k S] [TopologicalSpace S] [T2Space S]
     {φ ψ : D.ModeAlgebra →A[k] S}
     (h : ∀ m v, φ ((modes D).mode m v) = ψ ((modes D).mode m v)) : φ = ψ :=
   ContinuousAlgHom.ext_on dense_adjoin_range_mode <| by
@@ -504,11 +504,11 @@ def mapEquiv (e : V ≃ₐ[k] W) (he : ∀ v, e (D v) = E (e v)) : D.ModeAlgebra
   have he' (w : W) : e.symm (E w) = D (e.symm w) := by
     rw [e.symm_apply_eq, he, e.apply_symm_apply]
   { AlgEquiv.ofAlgHom (map (e : V →ₐ[k] W) he).toAlgHom (map (e.symm : W →ₐ[k] V) he').toAlgHom
-      (congrArg ContinuousAlgHom.toAlgHom <| algHom_ext
+      (congrArg ContinuousAlgHom.toAlgHom <| continuousAlgHom_ext
         (φ := (map _ he).comp (map _ he')) (ψ := .id k _) fun m w ↦ by
           rw [ContinuousAlgHom.comp_apply, map_mode _ he', map_mode _ he]
           simp)
-      (congrArg ContinuousAlgHom.toAlgHom <| algHom_ext
+      (congrArg ContinuousAlgHom.toAlgHom <| continuousAlgHom_ext
         (φ := (map _ he').comp (map _ he)) (ψ := .id k _) fun m v ↦ by
           rw [ContinuousAlgHom.comp_apply, map_mode _ he, map_mode _ he']
           simp) with
