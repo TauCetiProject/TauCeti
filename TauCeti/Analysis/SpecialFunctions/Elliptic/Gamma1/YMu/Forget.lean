@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.Forget
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.YMu.Basic
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.ArithmeticForm.Basic
@@ -13,11 +12,13 @@ import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.ArithmeticForm.Basic
 /-!
 # Change of level under the uniformisation of the multiplicatively marked curve
 
-For `d ∣ N`, projection from the quotient by `Γ₁(N)` to the quotient by `Γ₁(d)` corresponds
-under the complex uniformisations to the morphism `Y_μ(N) → Y_μ(d)` restricting the marking.
+Let `4 ≤ d` and `d ∣ N`, and fix representing objects for the multiplicative level problems
+at levels `N` and `d` over `ℂ`. Projection from the quotient by `Γ₁(N)` to the quotient by `Γ₁(d)`
+corresponds under the complex uniformisations to the morphism `Y_μ(N) → Y_μ(d)` restricting
+the marking.
 This identifies the analytic and algebraic maps used to forget an auxiliary level.
 
-The compatibility of the markings themselves holds even at small levels. We use
+The markings themselves are compatible for all positive levels with `d ∣ N`. We use
 `UpperHalfPlane.restrict_muMarkedWeierstrassCurve` to compare the embeddings on the same
 Weierstrass equation before passing to classifying points.
 -/
