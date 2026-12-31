@@ -52,8 +52,8 @@ heights are equivalent (`TauCeti.GroupHeight.hasModerateGrowth_of_compactSpace`)
   exponent `N`, with `M` depending on `N`.
 * `TauCeti.GroupHeight.exists_forall_mem_mul_le`: multiplication by a compact set changes a height
   by a bounded factor.
-* `TauCeti.GroupHeight.exists_forall_mem_mul_rpow_le`: the same for left multiplication and real
-  powers of the height, also negative ones.
+* `TauCeti.GroupHeight.exists_forall_mem_mul_rpow_le`: left multiplication by a compact set raises
+  a real power of a height, also a negative one, by at most a bounded factor.
 * `TauCeti.GroupHeight.exists_forall_mem_le_restrictFst`: on `G × S` with `S` compact, a height on a
   product is comparable to its restriction to the first factor.
 -/
@@ -259,7 +259,7 @@ theorem exists_forall_mem_mul_le {K : Set G} (hK : IsCompact K) :
   exact ⟨C * A, mul_pos hC hA, fun k hk x ↦ ⟨⟨hl (h₁ hk) x, by simpa using hl (h₂ hk) (k * x)⟩,
     hr (h₁ hk) x, by simpa using hr (h₂ hk) (x * k)⟩⟩
 
-/-- **Left multiplication by a compact set changes every real power of a height**, also a negative
+/-- **Left multiplication by a compact set raises every real power of a height**, also a negative
 one, by at most a bounded factor. -/
 theorem exists_forall_mem_mul_rpow_le {K : Set G} (hK : IsCompact K) (N : ℝ) :
     ∃ C : ℝ, 0 < C ∧ ∀ k ∈ K, ∀ x, H (k * x) ^ N ≤ C * H x ^ N := by
