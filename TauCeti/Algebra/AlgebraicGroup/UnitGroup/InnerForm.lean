@@ -104,6 +104,16 @@ theorem coe_galoisPointsMulEquiv_smul (σ : L ≃ₐ[k] L)
     Units.coe_map, MonoidHom.coe_ofClass, Algebra.TensorProduct.comm_comp_map_apply,
     ScalarAut.algebraTensorProductMap_eq_smul]
 
+/-- The point of `GL₁(A)` over `L` defined by a unit `u` of `A` is the unit `1 ⊗ u`. -/
+@[simp]
+theorem coe_galoisPointsMulEquiv_ofRational (x : WithConv (coordinateHopfAlgebra k A →ₐ[k] k)) :
+    (galoisPointsMulEquiv k L A (ofRational k _ L x) : L ⊗[k] A) =
+      1 ⊗ₜ (basePointsMulEquiv k A x : A) := by
+  obtain ⟨u, rfl⟩ := (basePointsMulEquiv k A).symm.surjective x
+  rw [coe_galoisPointsMulEquiv, ofRational_apply, MulEquiv.symm_apply_apply,
+    pointsMulEquiv_mapValue, pointsMulEquiv_basePointsMulEquiv_symm, MulEquiv.apply_symm_apply]
+  simp
+
 /-- For `T = L` the units of `(L ⊗[k] A) ⊗[L] L` are those of `L ⊗[k] A`. -/
 private theorem baseChangeMulEquiv_pointsMulEquiv
     (g : GaloisPoints k (coordinateHopfAlgebra k A) L) :
@@ -155,6 +165,17 @@ theorem galoisPointsMulEquiv_mapOver_mapBaseChange (f : L ⊗[k] A →ₐ[L] L �
     baseChangeEquiv_apply, MulEquiv.symm_apply_apply, baseChangeMulEquiv_pointsMulEquiv]
   ext1
   simp
+
+/-- **The effect of `map f` on points over `L`**: it sends the unit `u` of `L ⊗[k] A` to
+`(id ⊗ f) u`. -/
+@[simp]
+theorem galoisPointsMulEquiv_map (f : A →ₐ[k] B)
+    (g : GaloisPoints k (coordinateHopfAlgebra k A) L) :
+    galoisPointsMulEquiv k L B (GaloisPoints.map L (map f).hom g) =
+      Units.map (Algebra.TensorProduct.map (.id L L) f : L ⊗[k] A →* L ⊗[k] B)
+        (galoisPointsMulEquiv k L A g) := by
+  rw [← mapOver_baseChangeMap, ← mapBaseChange_tensorProductMap,
+    galoisPointsMulEquiv_mapOver_mapBaseChange]
 
 /-! ### Galois equivariance -/
 
@@ -261,7 +282,8 @@ theorem exists_scalarConj_mapBaseChangeIso_hom_eq [Algebra.IsCentral k A] [IsSim
         ((mapBaseChangeIso e).hom ≫ (conjIso g).hom).hom := by
   obtain ⟨u, hu⟩ := skolemNoether L (AlgHom.id L (L ⊗[k] A))
     (e.symm.toAlgHom.comp (e.toAlgHom.scalarConj σ))
-  exact ⟨_, scalarConj_mapBaseChangeIso_hom (u := u) fun a ↦ e.symm_apply_eq.1 (hu a)⟩
+  exact ⟨_, scalarConj_mapBaseChangeIso_hom (u := u) fun a ↦ e.symm_apply_eq.1 <| by
+    simpa only [AlgHom.comp_apply, AlgHom.id_apply, AlgEquiv.toAlgHom_apply] using hu a⟩
 
 /-- **The unit group of a form of the matrix algebra.** If `L ⊗[k] A ≃ Mₙ(L)`, then there is an
 isomorphism `ψ` over `L` from `GLₙ` to the unit group of `A` such that for every `σ ∈ Aut(L/k)`
@@ -317,9 +339,14 @@ theorem exists_isGalois_iso_generalLinear [Algebra.IsCentral k A] [IsSimpleRing 
 open Quaternion
 
 /-- **The unit group of a quaternion algebra is an inner form of `GL₂`.** The quaternion algebra is
-assumed central simple; it can be a division algebra or a matrix algebra. For a symbol `ℍ[k,a,b]`
-with `a` and `b` units and `2` invertible in `k`, instance search finds both assumptions in a file
-that also imports `TauCeti.Algebra.Quaternion.CentralSimple`. -/
+assumed central simple; it can be a division algebra or a matrix algebra.
+
+The file `TauCeti.Algebra.Quaternion.CentralSimple` proves both assumptions in two cases. For a
+symbol `ℍ[k,a,b]` with `a` and `b` units and `2` invertible in `k` they are instances. For a
+division algebra they are `TauCeti.QuaternionAlgebra.isCentral_of_isDomain`, if `2 ≠ 0` in `k`, and
+`TauCeti.QuaternionAlgebra.isSimpleRing_of_isDomain`. In characteristic zero the unit group of a
+quaternion division algebra is not quasi-split, by `TauCeti.UnitGroup.not_isBorel_quaternion`, so
+it is an inner form of `GL₂` that is not quasi-split. -/
 theorem exists_isGalois_iso_generalLinear_two_quaternion {a b c : k}
     [Algebra.IsCentral k ℍ[k,a,b,c]] [IsSimpleRing ℍ[k,a,b,c]] :
     ∃ L : IntermediateField k (SeparableClosure k), FiniteDimensional k L ∧ IsGalois k L ∧

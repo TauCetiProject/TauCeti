@@ -23,7 +23,7 @@ isomorphism `Mₙ(R) ⊗[R] S ≅ Mₙ(S)` (`TauCeti.Algebra.matrixUnitsMulEquiv
 
 * `TauCeti.UnitGroup.coordinateHopfAlgebraMatrixIso`: the unit group of `Mₙ(R)` is `GLₙ`.
 * `TauCeti.UnitGroup.matrixUnitsMulEquiv_comp_coordinateHopfAlgebraMatrixIso_hom`,
-  `TauCeti.UnitGroup.pointsMulEquiv_comp_coordinateHopfAlgebraMatrixIso_inv`: this isomorphism
+  `TauCeti.UnitGroup.pointToGeneralLinear_comp_coordinateHopfAlgebraMatrixIso_inv`: this isomorphism
   preserves the invertible matrix of a point.
 
 ## References
@@ -73,24 +73,30 @@ variable {R n} {S : Type u} [CommRing S] [Algebra R S]
 
 /-- The point of the unit group of `Mₙ(R)` that corresponds to a point of `GLₙ` has the same
 invertible matrix. -/
+@[simp]
 theorem matrixUnitsMulEquiv_comp_coordinateHopfAlgebraMatrixIso_hom
     (x : WithConv (GeneralLinear.coordinateHopfAlgebra R n →ₐ[R] S)) :
     Algebra.matrixUnitsMulEquiv R S (Fin n) (pointsMulEquiv R _ S
         (toConv (x.ofConv.comp (coordinateHopfAlgebraMatrixIso R n).hom.hom.toAlgHom))) =
-      GeneralLinear.pointsMulEquiv n x := by
-  unfold coordinateHopfAlgebraMatrixIso
+      GeneralLinear.pointToGeneralLinear n x := by
+  rw [← GeneralLinear.pointsMulEquiv_apply, ← MulEquiv.trans_apply,
+    coordinateHopfAlgebraMatrixIso]
+  -- `exact` unfolds the bundled algebra `CommAlgCat.of R S` to `S` with its algebra structure.
   exact CommHopfAlgCat.apply_comp_isoOfPoints_hom_self
     (fun S ↦ Matrix.GeneralLinearGroup (Fin n) S) (fun _ ↦ GeneralLinear.pointsMulEquiv n)
     (fun S ↦ (pointsMulEquiv R _ S).trans (Algebra.matrixUnitsMulEquiv R S (Fin n))) _ (.of R S) x
 
 /-- The point of `GLₙ` that corresponds to a point of the unit group of `Mₙ(R)` has the same
 invertible matrix. -/
-theorem pointsMulEquiv_comp_coordinateHopfAlgebraMatrixIso_inv
+@[simp]
+theorem pointToGeneralLinear_comp_coordinateHopfAlgebraMatrixIso_inv
     (y : WithConv (coordinateHopfAlgebra R (Matrix (Fin n) (Fin n) R) →ₐ[R] S)) :
-    GeneralLinear.pointsMulEquiv n
+    GeneralLinear.pointToGeneralLinear n
         (toConv (y.ofConv.comp (coordinateHopfAlgebraMatrixIso R n).inv.hom.toAlgHom)) =
       Algebra.matrixUnitsMulEquiv R S (Fin n) (pointsMulEquiv R _ S y) := by
-  unfold coordinateHopfAlgebraMatrixIso
+  rw [← GeneralLinear.pointsMulEquiv_apply, ← MulEquiv.trans_apply,
+    coordinateHopfAlgebraMatrixIso]
+  -- `exact` unfolds the bundled algebra `CommAlgCat.of R S` to `S` with its algebra structure.
   exact CommHopfAlgCat.apply_comp_isoOfPoints_inv_self
     (fun S ↦ Matrix.GeneralLinearGroup (Fin n) S) (fun _ ↦ GeneralLinear.pointsMulEquiv n)
     (fun S ↦ (pointsMulEquiv R _ S).trans (Algebra.matrixUnitsMulEquiv R S (Fin n))) _ (.of R S) y
