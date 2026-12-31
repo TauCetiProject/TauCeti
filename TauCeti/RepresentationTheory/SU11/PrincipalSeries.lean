@@ -7,8 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Multiplier.Rep
 public import TauCeti.RepresentationTheory.SU11.CircleModel
-import Mathlib.MeasureTheory.Function.ContinuousMapDense
-import Mathlib.Topology.UniformSpace.UniformApproximation
+import TauCeti.RepresentationTheory.Multiplier.StrongContinuity
 
 /-!
 # The principal series of `SU(1,1)` on `L²` of the circle
@@ -142,40 +141,15 @@ by a representation on `L²` of the circle with continuous orbit maps. -/
 theorem exists_principalSeries (τ : ℂ) (e : Fin 2) :
     ∃ U, IsPrincipalSeriesRealization τ e U := by
   obtain ⟨U, C, hC, hC0, hU, hOp⟩ := exists_ae_eq_principalAction_and_norm_le τ e
-  refine ⟨U, hU, fun f ↦ ?_⟩
-  -- On continuous functions the orbit maps are the images of those on `C(𝕋, ℂ)`.
-  have hα := isMultiplierCocycle_principalMultiplier τ e
-  have hαc := continuous_principalMultiplier τ e
-  have hk (k : C(𝕋, ℂ)) (g : SU11) : U g (ContinuousMap.toLp 2 haarAddCircle ℂ k) =
-      ContinuousMap.toLp 2 haarAddCircle ℂ (continuousMultiplierRepresentation hα hαc g k) :=
-    apply_toLp_eq_toLp_continuousMultiplierRepresentation hα hαc
-      (fun f ↦ by rw [← principalAction_eq_multiplierAction]; exact hU g f)
-      (isQuasiInvariantWith_haarAddCircle.quasiMeasurePreserving_smul g⁻¹).tendsto_ae k
-  have horbit (k : C(𝕋, ℂ)) :
-      Continuous fun g ↦ U g (ContinuousMap.toLp 2 haarAddCircle ℂ k) := by
-    simp only [hk k]
-    exact (ContinuousMap.toLp 2 haarAddCircle ℂ).continuous.comp
-      (continuous_continuousMultiplierRepresentation_apply hα hαc
-        (continuous_uncurry_principalMultiplier τ e) k)
-  -- Continuous functions are dense in `L²` and the operators are locally uniformly bounded.
-  have hdense : DenseRange (ContinuousMap.toLp 2 haarAddCircle ℂ :
-      C(𝕋, ℂ) →L[ℂ] Lp ℂ 2 (haarAddCircle (T := 2 * π))) :=
-    ContinuousMap.toLp_denseRange ℂ haarAddCircle ℂ (by simp)
-  refine continuous_iff_continuousAt.2 fun g ↦
-    continuousAt_of_locally_uniform_approx_of_continuousAt fun u hu ↦ ?_
-  obtain ⟨ε, hε, hεu⟩ := Metric.mem_uniformity_dist.1 hu
-  have hB : 0 < C g + 1 := add_pos_of_nonneg_of_pos (hC0 g) one_pos
-  obtain ⟨k, hk⟩ := Metric.mem_closure_range_iff.1 (hdense f) (ε / (C g + 1)) (div_pos hε hB)
-  refine ⟨{a | C a < C g + 1}, hC.continuousAt.eventually_lt continuousAt_const (lt_add_one _),
-    fun a ↦ U a (ContinuousMap.toLp 2 haarAddCircle ℂ k),
-    (horbit k).continuousAt, fun a ha ↦ hεu ?_⟩
-  rw [dist_eq_norm] at hk ⊢
-  calc ‖U a f - U a (ContinuousMap.toLp 2 haarAddCircle ℂ k)‖
-      = ‖U a (f - ContinuousMap.toLp 2 haarAddCircle ℂ k)‖ := by rw [map_sub]
-    _ ≤ C a * ‖f - ContinuousMap.toLp 2 haarAddCircle ℂ k‖ := hOp a _
-    _ ≤ (C g + 1) * ‖f - ContinuousMap.toLp 2 haarAddCircle ℂ k‖ :=
-        mul_le_mul_of_nonneg_right (le_of_lt ha) (norm_nonneg _)
-    _ < ε := by rwa [lt_div_iff₀' hB] at hk
+  refine ⟨U, hU, continuous_apply_of_ae_eq_multiplierAction_of_isBoundedUnder (by simp)
+    (continuous_uncurry_principalMultiplier τ e) (fun g k ↦ ?_) fun g ↦
+      (hC.tendsto g).isBoundedUnder_le.mono_le
+        (.of_forall fun a ↦ (U a).opNorm_le_bound (hC0 a) (hOp a))⟩
+  refine (hU g _).trans ?_
+  rw [principalAction_eq_multiplierAction]
+  exact multiplierAction_congr_ae _
+    (isQuasiInvariantWith_haarAddCircle.quasiMeasurePreserving_smul g⁻¹).tendsto_ae
+    (k.coeFn_toLp ℂ)
 
 open scoped Classical in
 /-- The principal series `T_{(τ, e/2)}` of `SU(1,1)` on `L²` of the circle: the realization of
