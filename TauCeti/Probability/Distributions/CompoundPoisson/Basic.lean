@@ -103,6 +103,33 @@ instance sfinite_compoundPoissonMeasure (r : ℝ≥0) (μ : Measure α) :
   rw [compoundPoissonMeasure_eq_sum]
   infer_instance
 
+/-- **The one-jump part.** A compound Poisson law with rate `r` and s-finite jump measure `μ`
+dominates `r e^{-r} μ`, the contribution of exactly one jump. -/
+theorem smul_le_compoundPoissonMeasure [MeasurableAdd₂ α] (r : ℝ≥0) (μ : Measure α) [SFinite μ] :
+    ENNReal.ofReal (exp (-r) * r) • μ ≤ compoundPoissonMeasure r μ := by
+  rw [compoundPoissonMeasure_eq_sum]
+  simpa using Measure.le_sum
+    (fun n : ℕ ↦ ENNReal.ofReal (exp (-r) * r ^ n / n !) • μ.convolutionPower n) 1
+
+/-- At positive rate, a function in `Lᵖ` of a compound Poisson law with s-finite jump measure is in
+`Lᵖ` of the jump measure. -/
+theorem _root_.MeasureTheory.MemLp.of_compoundPoissonMeasure [MeasurableAdd₂ α]
+    {F : Type*} [TopologicalSpace F] [ENorm F] {f : α → F} {p : ℝ≥0∞} {r : ℝ≥0} {μ : Measure α}
+    [SFinite μ] (h : MemLp f p (compoundPoissonMeasure r μ)) (hr : r ≠ 0) : MemLp f p μ := by
+  have hc : ENNReal.ofReal (exp (-r) * r) ≠ 0 := by
+    simpa [poissonMeasure_singleton] using (poissonMeasure_singleton_ne_zero_iff r 1).2 (.inl hr)
+  refine h.of_measure_le_smul (ENNReal.inv_ne_top.2 hc) ?_
+  calc μ = (ENNReal.ofReal (exp (-r) * r))⁻¹ • ENNReal.ofReal (exp (-r) * r) • μ := by
+        rw [smul_smul, ENNReal.inv_mul_cancel hc ENNReal.ofReal_ne_top, one_smul]
+    _ ≤ _ := by gcongr; exact smul_le_compoundPoissonMeasure r μ
+
+/-- At positive rate, a function that is integrable for a compound Poisson law with s-finite jump
+measure is integrable for the jump measure. -/
+theorem _root_.MeasureTheory.Integrable.of_compoundPoissonMeasure [MeasurableAdd₂ α]
+    {F : Type*} [TopologicalSpace F] [ContinuousENorm F] {f : α → F} {r : ℝ≥0} {μ : Measure α}
+    [SFinite μ] (h : Integrable f (compoundPoissonMeasure r μ)) (hr : r ≠ 0) : Integrable f μ :=
+  memLp_one_iff_integrable.1 ((memLp_one_iff_integrable.2 h).of_compoundPoissonMeasure hr)
+
 /-- Integration against a compound Poisson law is the Poisson average of integration against its
 convolution powers. -/
 theorem lintegral_compoundPoissonMeasure (r : ℝ≥0) (μ : Measure α) (f : α → ℝ≥0∞) :

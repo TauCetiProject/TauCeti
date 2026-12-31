@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Process.LevelLocalizer
 public import TauCeti.Probability.StochasticIntegral.ControlProcess.Basic
-public import TauCeti.Probability.StochasticIntegral.SqNormIntegral
+public import TauCeti.Probability.StochasticIntegral.SqNorm.Integral
 import TauCeti.MeasureTheory.Integral.Lebesgue.Cumulative
 import TauCeti.Probability.Process.HittingTime.Monotone
 
