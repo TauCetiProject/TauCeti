@@ -40,8 +40,10 @@ variation `⟨M⟩`.
 ## Main statements
 
 * `TauCeti.IsCenteredJump.exists_isCenteredJump_eq_on_lt`: the modification of one jump.
-* `MeasureTheory.IsStoppingTime.setLIntegral_add_condExp_le`: the right side of the inequality above
-  is at most `2 E‖ξ 1_{S < ∞}‖²`, for every function `ξ`.
+* `MeasureTheory.IsStoppingTime.setLIntegral_add_condExp_le`: for every function `ξ`, the right side
+  of the inequality above is at most twice the square of the extended `L²` seminorm (`eLpNorm`) of
+  `ξ 1_{S < ∞}`. If `ξ` is almost everywhere strongly measurable on `{S < ∞}`, this bound is
+  `2 E‖ξ 1_{S < ∞}‖²`.
 * `TauCeti.IsCenteredJump.exists_hasSum_toSquareIntegrable_eq_of_lt`: the modification of a series
   of jumps.
 
@@ -76,10 +78,11 @@ variable {S τ : Ω → WithTop ι} {ξ : Ω → E}
 
 omit [IsFiniteMeasure P] in
 /-- For a stopping time `S`, any function `ξ` and any random time `τ`,
-`E[1_{S < τ} (‖ξ‖² + E[‖ξ‖² | 𝓕_{S−}])] ≤ 2 E‖ξ 1_{S < ∞}‖²`, where the right side can be
-infinite, and is so if `ξ` is not almost everywhere strongly measurable on `{S < ∞}`. For a
-centered jump `ξ`, which is in `L²`, this shows that the bound of
-`TauCeti.IsCenteredJump.exists_isCenteredJump_eq_on_lt` is finite. -/
+`E[1_{S < τ} (‖ξ‖² + E[‖ξ‖² | 𝓕_{S−}])]` is at most twice the square of the extended `L²` seminorm
+`eLpNorm (ξ 1_{S < ∞}) 2 P`, which can be infinite. If `ξ` is almost everywhere strongly measurable
+on `{S < ∞}`, this bound is `2 E‖ξ 1_{S < ∞}‖²`; otherwise the seminorm is infinite by convention,
+and the inequality is trivial. For a centered jump `ξ`, which is in `L²`, this shows that the bound
+of `TauCeti.IsCenteredJump.exists_isCenteredJump_eq_on_lt` is finite. -/
 theorem _root_.MeasureTheory.IsStoppingTime.setLIntegral_add_condExp_le
     [(atTop : Filter ι).IsCountablyGenerated] (hS : IsStoppingTime 𝓕 S) (ξ : Ω → E)
     (τ : Ω → WithTop ι) :
