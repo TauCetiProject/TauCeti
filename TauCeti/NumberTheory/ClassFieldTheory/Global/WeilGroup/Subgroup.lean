@@ -145,19 +145,19 @@ theorem mem_globalWeilSubgroup_fieldRange_iff {L : Type} [Field L] [NumberField 
     ι.rightHom_globalWeilToRelative]
 
 /-- The image of `W_L` in `W_{M/K}`, for `L → M → Kˢ`, is the inverse image of the automorphisms of
-`M` that fix `L`. -/
+`M` that fix the image of `L`. The extension `L/K` need not be normal. -/
 theorem map_globalWeilToRelative_globalWeilSubgroup {L : Type*} {M : Type} [Field L] [Field M]
-    [NumberField M] [Algebra K L] [Algebra K M] [Normal K L] [IsGalois K M]
+    [NumberField M] [Algebra K L] [Algebra K M] [IsGalois K M]
     (ι : M →ₐ[K] SeparableClosure K) (j : L →ₐ[K] M) :
     (ι.comp j).fieldRange.globalWeilSubgroup.map
         (ι.globalWeilToRelative : GlobalWeilGroup K →* RelativeGlobalWeilGroup K M) =
-      j.restrictNormalHom.ker.comap (relativeGlobalWeilExtension K M).rightHom := by
+      j.fieldRange.fixingSubgroup.comap (relativeGlobalWeilExtension K M).rightHom := by
   rw [← Subgroup.map_comap_eq_self_of_surjective
     (f := (ι.globalWeilToRelative : GlobalWeilGroup K →* RelativeGlobalWeilGroup K M))
     ι.isOpenQuotientMap_globalWeilToRelative.surjective (Subgroup.comap _ _)]
   congr 1
   ext w
-  rw [IntermediateField.mem_globalWeilSubgroup_iff, ← (ι.comp j).ker_restrictNormalHom]
-  simp [restrictNormalHom_restrictNormalHom]
+  -- An automorphism of `M` fixes `j x` exactly when it does so after applying `ι`.
+  simp [← (ι.injective.eq_iff (b := j _))]
 
 end AlgHom

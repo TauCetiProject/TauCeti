@@ -172,8 +172,8 @@ private theorem exists_mem_commutator_globalWeilToRelative_eq {M : Type} [Field 
   have h : ι.globalWeilToRelative w ∈ (j.relativeGlobalWeilTransition :
       RelativeGlobalWeilGroup K M →* RelativeGlobalWeilGroup K L).ker := by
     rw [MonoidHom.mem_ker, MonoidHom.coe_ofClass, hc, hw, mul_one, mul_inv_cancel]
-  rwa [j.ker_relativeGlobalWeilTransition, ← ι.map_globalWeilToRelative_globalWeilSubgroup j,
-    ← Subgroup.map_commutator] at h
+  rwa [j.ker_relativeGlobalWeilTransition, j.ker_restrictNormalHom,
+    ← ι.map_globalWeilToRelative_globalWeilSubgroup j, ← Subgroup.map_commutator] at h
 
 /-- **The kernel of `W_K → W_{L/K}` is the closed commutator subgroup** `closure [W_L, W_L]`. -/
 theorem _root_.AlgHom.ker_globalWeilToRelative :
@@ -347,7 +347,7 @@ theorem _root_.AlgHom.ideleClassExtension_globalWeilToIdeleClass
   have := T.finiteIndex_range_inl
   -- `f` is the map `W_K → W_{M/K}`, from `W_L` onto the inverse image of `Gal(M/L)`.
   have hmap := ι.map_globalWeilToRelative_globalWeilSubgroup (IsScalarTower.toAlgHom K L M)
-  rw [AlgHom.restrictNormalHom_toAlgHom] at hmap
+  rw [← AlgHom.ker_restrictNormalHom, AlgHom.restrictNormalHom_toAlgHom] at hmap
   let f : (ι.comp (IsScalarTower.toAlgHom K L M)).fieldRange.globalWeilSubgroup →*
       q.ker.comap S.rightHom :=
     ((ι.globalWeilToRelative : GlobalWeilGroup K →* RelativeGlobalWeilGroup K M).comp
