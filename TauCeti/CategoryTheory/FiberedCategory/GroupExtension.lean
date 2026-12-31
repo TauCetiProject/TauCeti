@@ -43,7 +43,7 @@ theorem inl_toFunctor_comp_rightHom_toFunctor :
 
 /-- The kernel of a group extension, as a category with one object, is equivalent to the strict
 fibre of `SingleObj E ⥤ SingleObj G`. -/
-theorem isEquivalence_inducedFunctor_inl :
+instance isEquivalence_inducedFunctor_inl :
     (Functor.Fiber.inducedFunctor S.inl_toFunctor_comp_rightHom_toFunctor).IsEquivalence where
   -- By definition, the induced functor sends `n` to the morphism of the fibre given by `S.inl n`.
   faithful := ⟨fun {_ _ m n} h ↦ S.inl_injective (congrArg Functor.Fiber.fiberInclusion.map h)⟩

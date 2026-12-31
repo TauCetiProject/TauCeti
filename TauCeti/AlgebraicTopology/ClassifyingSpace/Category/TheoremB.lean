@@ -510,7 +510,7 @@ theorem isWeakHomotopyEquivalence_classifyingSpaceMap_costructuredArrow_map_iff 
     {d d' : D} (g : d ⟶ d') :
     (CostructuredArrow.map (S := F) g).classifyingSpaceMap.hom.IsWeakHomotopyEquivalence ↔
       (K.pushforward g).classifyingSpaceMap.hom.IsWeakHomotopyEquivalence := by
-  have h := (K.toCostructuredArrowPushforward g).classifyingSpaceHomotopy
+  have h := (K.pushforwardToCostructuredArrow g).classifyingSpaceHomotopy
   rw [← (isWeakHomotopyEquivalence_classifyingSpaceMap_toCostructuredArrow K d).precomp_iff,
     ← (isWeakHomotopyEquivalence_classifyingSpaceMap_toCostructuredArrow K d').postcomp_iff]
   simp only [← TopCat.hom_comp, ← classifyingSpaceMap_comp]

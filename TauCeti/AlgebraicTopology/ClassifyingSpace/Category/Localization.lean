@@ -302,17 +302,21 @@ noncomputable def singleObjMulEquiv (G : Type u) [Group G] :
     G ≃* FundamentalGroup (classifyingSpace (SingleObj G)) (vertex (SingleObj.star G)) :=
   (SingleObj.toEnd G).trans (endMulEquiv (SingleObj.star G))
 
-@[simp]
+/-- The value of `singleObjMulEquiv G` at `g` is the class of the edge of `g`. This is not a `simp`
+lemma, so that `simp` can use the lemmas about the isomorphism, such as
+`mapOfEq_singleObjMulEquiv`. -/
 theorem singleObjMulEquiv_apply {G : Type u} [Group G] (g : G) :
     singleObjMulEquiv G g =
       FundamentalGroup.fromPath (.mk (edge (X := SingleObj.star G) (Y := SingleObj.star G) g)) :=
   (rfl)
 
 /-- The isomorphisms `singleObjMulEquiv` are natural in the group. -/
+@[simp]
 theorem mapOfEq_singleObjMulEquiv {G : Type u₁} [Group G] {H : Type u₂} [Group H] (φ : G →* H)
     (g : G) :
     FundamentalGroup.mapOfEq (y := vertex (SingleObj.star H)) (mapOfFunctor φ.toFunctor)
-      (mapOfFunctor_vertex φ.toFunctor _) (singleObjMulEquiv G g) = singleObjMulEquiv H (φ g) :=
+      (mapOfFunctor_vertex φ.toFunctor (SingleObj.star G)) (singleObjMulEquiv G g) =
+        singleObjMulEquiv H (φ g) :=
   -- By definition, `φ.toFunctor` sends the endomorphism given by `g` to that given by `φ g`.
   mapOfEq_endMulEquiv φ.toFunctor (SingleObj.toEnd G g)
 

@@ -625,7 +625,10 @@ def quotientRangeEquivZerothHomotopy [PathConnectedSpace B] {x : B} (h : f x = k
     refine ((joined_mk_cast_iff h _ ω).2 (by simp)).trans ?_
     have hq : q = ⟨(q.val.1, (toPath f k q).toContinuousMap), Path.source _, Path.target _⟩ :=
       Subtype.ext (Prod.ext rfl (toContinuousMap_toPath f k q).symm)
-    rw [hq]
+    have hω : ω.cast h rfl = (ρ.map f.continuous).trans (toPath f k q) := by
+      ext
+      simp only [ω, Path.cast_coe]
+    rw [hq, hω]
     exact (joined_mk_iff f _ _).2 ⟨ρ, .refl _⟩
 
 /-- The coset of the class of a loop `ω` corresponds to the path component of `(x, ω)`. -/
@@ -634,7 +637,11 @@ theorem quotientRangeEquivZerothHomotopy_mk [PathConnectedSpace B] {x : B} (h : 
     (ω : Path k k) :
     quotientRangeEquivZerothHomotopy f h (FundamentalGroup.fromPath (.mk ω)) =
       ⟦⟨(x, (ω.cast h rfl).toContinuousMap), Path.source _, Path.target _⟩⟧ := by
-  refine Quotient.sound ((joined_mk_cast_iff h _ _).2 ?_)
+  rw [quotientRangeEquivZerothHomotopy]
+  -- `rw` does not see that `Path.Homotopic.Quotient` is a quotient by definition, so
+  -- `Equiv.ofBijective_apply` is applied as a term.
+  refine (Equiv.ofBijective_apply _ _ _).trans
+    (Quotient.sound ((joined_mk_cast_iff h _ _).2 ?_))
   simp
 
 variable {f} in

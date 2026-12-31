@@ -72,9 +72,8 @@ noncomputable def quotientRangeEquivZerothHomotopy :
     G ⧸ φ.range ≃
       ZerothHomotopy (MappingPathFiber (mapOfFunctor φ.toFunctor) (vertex (SingleObj.star G))) :=
   (Quotient.congr (singleObjMulEquiv G).toEquiv fun g g' ↦ by
-    have h (e : E) := mapOfEq_singleObjMulEquiv φ e
     simp [QuotientGroup.leftRel_apply, ← map_inv, ← map_mul,
-      (singleObjMulEquiv E).surjective.exists, h, -singleObjMulEquiv_apply]).trans
+      (singleObjMulEquiv E).surjective.exists]).trans
     (MappingPathFiber.quotientRangeEquivZerothHomotopy _
       (mapOfFunctor_vertex φ.toFunctor (SingleObj.star E)))
 
@@ -86,7 +85,9 @@ theorem quotientRangeEquivZerothHomotopy_mk (g : G) :
       ⟦⟨(vertex (SingleObj.star E), ((edge (X := SingleObj.star G) (Y := SingleObj.star G) g).cast
           (mapOfFunctor_vertex φ.toFunctor (SingleObj.star E)) rfl).toContinuousMap),
         Path.source _, Path.target _⟩⟧ := by
-  rw [← MappingPathFiber.quotientRangeEquivZerothHomotopy_mk, ← singleObjMulEquiv_apply]
+  rw [← MappingPathFiber.quotientRangeEquivZerothHomotopy_mk, ← singleObjMulEquiv_apply,
+    quotientRangeEquivZerothHomotopy, Equiv.trans_apply]
+  -- By definition, the coset of `g` is `Quotient.mk _ g`.
   exact congrArg _ (Quotient.congr_mk _ _ g)
 
 /-- The homotopy fibre of `Bφ` is path-connected exactly when `φ` is surjective. -/
@@ -119,23 +120,22 @@ noncomputable def toHomotopyFiber :
 @[simp]
 theorem toHomotopyFiber_val (p : classifyingSpace (SingleObj N)) :
     (S.toHomotopyFiber p).val =
-      (mapOfFunctor S.inl.toFunctor p, ContinuousMap.const _ (vertex (SingleObj.star G))) :=
-  classifyingSpace.toHomotopyFiber_val ..
+      (mapOfFunctor S.inl.toFunctor p, ContinuousMap.const _ (vertex (SingleObj.star G))) := by
+  simp [toHomotopyFiber]
 
 /-- The map `S.toHomotopyFiber` is a lift of the map `BN → BE`. -/
 @[simp]
 theorem proj_comp_toHomotopyFiber :
-    (MappingPathFiber.proj _ _).comp S.toHomotopyFiber = mapOfFunctor S.inl.toFunctor :=
-  classifyingSpace.proj_comp_toHomotopyFiber ..
+    (MappingPathFiber.proj _ _).comp S.toHomotopyFiber = mapOfFunctor S.inl.toFunctor := by
+  simp [toHomotopyFiber]
 
 /-- **The classifying spaces of a group extension form a homotopy fibre sequence.** For a group
 extension `1 → N → E → G → 1`, the map from `BN` to the homotopy fibre of `BE → BG` is a weak
 homotopy equivalence. -/
-theorem isWeakHomotopyEquivalence_toHomotopyFiber : S.toHomotopyFiber.IsWeakHomotopyEquivalence :=
+theorem isWeakHomotopyEquivalence_toHomotopyFiber : S.toHomotopyFiber.IsWeakHomotopyEquivalence := by
   have := MonoidHom.isIsofibration_toFunctor S.rightHom_surjective
-  have := S.isEquivalence_inducedFunctor_inl
-  (isWeakHomotopyEquivalence_toHomotopyFiber_iff _ _ _).2
-    (isWeakHomotopyEquivalence_mapOfFunctor _)
+  rw [toHomotopyFiber, isWeakHomotopyEquivalence_toHomotopyFiber_iff]
+  exact isWeakHomotopyEquivalence_mapOfFunctor _
 
 /-- For a group extension `1 → N → E → G → 1`, the fundamental group of the homotopy fibre of
 `BE → BG` is `N`. -/
@@ -159,8 +159,9 @@ theorem mapOfEq_proj_homotopyFiberMulEquiv (n : N) :
     FundamentalGroup.mapOfEq (y := vertex (SingleObj.star E)) (MappingPathFiber.proj _ _)
         ((ContinuousMap.congr_fun S.proj_comp_toHomotopyFiber _).trans (mapOfFunctor_vertex _ _))
         (S.homotopyFiberMulEquiv n) =
-      singleObjMulEquiv E (S.inl n) :=
-  (FundamentalGroup.mapOfEq_mapOfEq_eq_mapOfEq S.proj_comp_toHomotopyFiber _ _
+      singleObjMulEquiv E (S.inl n) := by
+  rw [homotopyFiberMulEquiv_apply]
+  exact (FundamentalGroup.mapOfEq_mapOfEq_eq_mapOfEq S.proj_comp_toHomotopyFiber _ _
     (mapOfFunctor_vertex _ _) _).trans (mapOfEq_singleObjMulEquiv S.inl n)
 
 end GroupExtension
