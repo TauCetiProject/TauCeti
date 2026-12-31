@@ -84,14 +84,13 @@ private theorem apply_eq_of_mul_diagonal_eq {ϖ : A} {I J : Finset ι}
       inversionUnipotent J y c b * (if b ∈ J then ϖ else 1) = k c b := by
     rw [hentry c, sum_eq_single c (fun d _ hd ↦ ?_) (by simp)]
     · simp [hc]
-    · simp [unitDiagonalMatrixOfEntries_apply_of_notMem, Bool.lt_iff, hd.symm, hc]
+    · simp [inversionUnipotent_apply_of_notMem_left, hd.symm, hc]
   rw [hentry a, ← add_sum_erase _ _ (mem_univ a)]
   congr 1
   · simp [ha]
   · refine sum_congr rfl fun c hc ↦ ?_
     by_cases hcI : c ∈ I
-    · simp [unitDiagonalMatrixOfEntries_apply_of_notMem, Bool.lt_iff, (ne_of_mem_erase hc).symm,
-        hcI]
+    · simp [inversionUnipotent_apply_of_mem_right, (ne_of_mem_erase hc).symm, hcI]
     · rw [hrow hcI, ite_eq_right hcI, mul_one]
 
 /-- If `u_J(y) D_J = u_I(x) D_I k` with `ϖ` not a unit, then `I ⊆ J`. -/
@@ -109,8 +108,8 @@ private theorem subset_of_mul_diagonal_eq {ϖ : A} (hϖ : ¬ IsUnit ϖ) {I J : F
   · simpa [haJ] using hsum.symm
   · have hca := ne_of_mem_erase hc
     rcases lt_or_gt_of_ne hca with hlt | hlt
-    · simp [unitDiagonalMatrixOfEntries_apply_of_notMem, Bool.lt_iff, hca.symm, hlt.not_gt]
-    · simp [unitDiagonalMatrixOfEntries_apply_of_notMem, Bool.lt_iff, hca, hlt.not_gt]
+    · simp [inversionUnipotent_apply_of_notMem, hca.symm, hlt.not_gt]
+    · simp [inversionUnipotent_apply_of_notMem, hca, hlt.not_gt]
 
 /-- If `u_I(y) D_I = u_I(x) D_I k`, then `x` and `y` are congruent modulo `ϖ`. -/
 private theorem dvd_sub_of_mul_diagonal_eq {ϖ : A} {I : Finset ι}
@@ -124,15 +123,12 @@ private theorem dvd_sub_of_mul_diagonal_eq {ϖ : A} {I : Finset ι}
   have hsum := apply_eq_of_mul_diagonal_eq h ha b
   rw [sum_eq_single b (fun c hc hcb ↦ ?_) (by simp [hab.ne'])] at hsum
   · refine ⟨k a b, ?_⟩
-    have hx : inversionUnipotent I x a b = x ⟨(a, b), hp⟩ := by simp [hab.ne, hp]
-    have hy : inversionUnipotent I y a b = y ⟨(a, b), hp⟩ := by simp [hab.ne, hp]
-    have h1 : inversionUnipotent I y b b = 1 := by simp
-    rw [hx, hy, h1, ite_eq_right hb, mul_one, mul_one, mul_one] at hsum
+    rw [inversionUnipotent_apply_of_mem x hp, inversionUnipotent_apply_of_mem y hp,
+      inversionUnipotent_apply_self, ite_eq_right hb, mul_one, mul_one, mul_one] at hsum
     rw [hsum, add_sub_cancel_right]
   · by_cases hcI : c ∈ I
-    · simp [unitDiagonalMatrixOfEntries_apply_of_notMem, Bool.lt_iff, (ne_of_mem_erase hc).symm,
-        hcI]
-    · simp [unitDiagonalMatrixOfEntries_apply_of_notMem, Bool.lt_iff, hcb, hcI]
+    · simp [inversionUnipotent_apply_of_mem_right, (ne_of_mem_erase hc).symm, hcI]
+    · simp [inversionUnipotent_apply_of_notMem_left, hcb, hcI]
 
 end Relations
 

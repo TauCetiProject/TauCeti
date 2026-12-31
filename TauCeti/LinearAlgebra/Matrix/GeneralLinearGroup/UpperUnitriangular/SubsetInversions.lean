@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Data.Finset.Inversions
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
-import Mathlib.Tactic.NoncommRing
+public import TauCeti.LinearAlgebra.Matrix.Idempotent.Basic
+public import TauCeti.RingTheory.Idempotents.Radical
 
 /-!
 # Unitriangular matrices supported on the inversions of a set
@@ -30,6 +31,10 @@ minuscule diagonal matrices over a discrete valuation ring.
 
 ## Main results
 
+* `TauCeti.inversionUnipotent_apply_self`, `TauCeti.inversionUnipotent_apply_of_mem`,
+  `TauCeti.inversionUnipotent_apply_of_notMem`: the entries of `u_I(x)`.
+* `TauCeti.inversionUnipotent_eq_radicalHom`: `u_I(x)` as an element of the unipotent radical
+  attached to the projection to the coordinates in `I` (`IsIdempotentElem.radicalHom`).
 * `TauCeti.inversionUnipotent_add`, `TauCeti.inversionUnipotent_injective`: the map `u_I` is an
   injective homomorphism from the additive group of functions on the inversions of `I`.
 * `TauCeti.map_inversionUnipotent`: base change along a ring homomorphism.
@@ -57,8 +62,8 @@ noncomputable def inversionUnipotent (I : Finset ι)
   (isUpperUnitriangular_unitDiagonalMatrixOfEntries
     (· ∈ univ.inversions fun i ↦ decide (i ∈ I)) (fun _ h ↦ (mem_inversions.1 h).2.2.1) x).toGL
 
+-- Not `@[simp]`: the entries of `u_I(x)` are given by the `inversionUnipotent_apply` lemmas.
 /-- The matrix of `u_I(x)`. -/
-@[simp]
 theorem coe_inversionUnipotent (I : Finset ι)
     (x : (univ.inversions fun i ↦ decide (i ∈ I)) → A) :
     (inversionUnipotent I x : Matrix ι ι A) =
@@ -72,36 +77,70 @@ theorem inversionUnipotent_mem_upperUnitriangularGroup (I : Finset ι)
   rw [inversionUnipotent]
   exact toGL_mem_upperUnitriangularGroup _
 
-/-- `u_I(0) = 1`. -/
+/-- The diagonal entries of `u_I(x)` are `1`. -/
 @[simp]
-theorem inversionUnipotent_zero (I : Finset ι) :
-    inversionUnipotent I (0 : (univ.inversions fun i ↦ decide (i ∈ I)) → A) = 1 := by
+theorem inversionUnipotent_apply_self (I : Finset ι)
+    (x : (univ.inversions fun i ↦ decide (i ∈ I)) → A) (a : ι) : inversionUnipotent I x a a = 1 := by
+  rw [coe_inversionUnipotent, unitDiagonalMatrixOfEntries_apply_self]
+
+/-- The entry of `u_I(x)` at an inversion `p` of `I` is `x p`. -/
+theorem inversionUnipotent_apply_of_mem {I : Finset ι}
+    (x : (univ.inversions fun i ↦ decide (i ∈ I)) → A) {a b : ι}
+    (h : (a, b) ∈ univ.inversions fun i ↦ decide (i ∈ I)) :
+    inversionUnipotent I x a b = x ⟨(a, b), h⟩ := by
+  rw [coe_inversionUnipotent,
+    unitDiagonalMatrixOfEntries_apply_of_mem _ _ (mem_inversions.1 h).2.2.1.ne h]
+
+/-- The entries of `u_I(x)` off the diagonal and off the inversions of `I` are `0`. -/
+theorem inversionUnipotent_apply_of_notMem {I : Finset ι}
+    (x : (univ.inversions fun i ↦ decide (i ∈ I)) → A) {a b : ι} (hab : a ≠ b)
+    (h : (a, b) ∉ univ.inversions fun i ↦ decide (i ∈ I)) : inversionUnipotent I x a b = 0 := by
+  rw [coe_inversionUnipotent, unitDiagonalMatrixOfEntries_apply_of_notMem _ _ hab h]
+
+/-- The rows of `u_I(x)` outside `I` are those of the identity matrix. -/
+theorem inversionUnipotent_apply_of_notMem_left {I : Finset ι}
+    (x : (univ.inversions fun i ↦ decide (i ∈ I)) → A) {a b : ι} (hab : a ≠ b) (ha : a ∉ I) :
+    inversionUnipotent I x a b = 0 :=
+  inversionUnipotent_apply_of_notMem x hab (by simp [Bool.lt_iff, ha])
+
+/-- The columns of `u_I(x)` in `I` are those of the identity matrix. -/
+theorem inversionUnipotent_apply_of_mem_right {I : Finset ι}
+    (x : (univ.inversions fun i ↦ decide (i ∈ I)) → A) {a b : ι} (hab : a ≠ b) (hb : b ∈ I) :
+    inversionUnipotent I x a b = 0 :=
+  inversionUnipotent_apply_of_notMem x hab (by simp [Bool.lt_iff, hb])
+
+/-- The matrix `u_I(x)` is the element `1 + e X (1 - e)` of the unipotent radical attached to the
+projection `e` to the coordinates in `I`, where `X` has the entries `x` at the inversions of `I` and
+`0` elsewhere. -/
+theorem inversionUnipotent_eq_radicalHom (I : Finset ι)
+    (x : (univ.inversions fun i ↦ decide (i ∈ I)) → A) :
+    inversionUnipotent I x = (isIdempotentElem_diagonal_indicator_one (I : Set ι)).radicalHom
+      (Multiplicative.ofAdd (Matrix.of fun a b ↦
+        if h : (a, b) ∈ univ.inversions fun i ↦ decide (i ∈ I) then x ⟨(a, b), h⟩ else 0)) := by
   ext a b
-  simp [unitDiagonalMatrixOfEntries_apply, Matrix.one_apply]
+  rw [IsIdempotentElem.coe_radicalHom, toAdd_ofAdd, coe_inversionUnipotent,
+    unitDiagonalMatrixOfEntries_apply, Matrix.mul_sub, Matrix.mul_one, Matrix.add_apply,
+    Matrix.sub_apply, mul_diagonal, diagonal_mul, Matrix.one_apply, Matrix.of_apply]
+  by_cases h : (a, b) ∈ univ.inversions fun i ↦ decide (i ∈ I)
+  · obtain ⟨hab, hb, ha⟩ : a < b ∧ b ∉ I ∧ a ∈ I := by simpa [Bool.lt_iff] using h
+    simp [hab.ne, h, ha, hb]
+  · simp [h]
 
 /-- `u_I(x + y) = u_I(x) u_I(y)`. -/
 theorem inversionUnipotent_add (I : Finset ι)
     (x y : (univ.inversions fun i ↦ decide (i ∈ I)) → A) :
     inversionUnipotent I (x + y) = inversionUnipotent I x * inversionUnipotent I y := by
-  -- `u_I(x) - 1` is supported on the block with rows in `I` and columns outside `I`
-  have hblock (z : (univ.inversions fun i ↦ decide (i ∈ I)) → A) :
-      ((inversionUnipotent I z : Matrix ι ι A) - 1).StrictBlockTriangular
-        fun i ↦ decide (i ∉ I) := fun a b hab ↦ by
-    rcases eq_or_ne a b with rfl | hne
-    · simp
-    · have h : (a, b) ∉ univ.inversions fun i ↦ decide (i ∈ I) := fun h ↦
-        hab.not_gt (by simpa [Bool.lt_iff, and_comm] using (mem_inversions.1 h).2.2.2)
-      simp [hne, h]
-  have hzero := (hblock x).mul_eq_zero (hblock y)
-  have hadd : (inversionUnipotent I (x + y) : Matrix ι ι A) =
-      inversionUnipotent I x + inversionUnipotent I y - 1 := by
-    ext a b
-    simp only [coe_inversionUnipotent, unitDiagonalMatrixOfEntries_apply, Matrix.sub_apply,
-      Matrix.add_apply, Matrix.one_apply, Pi.add_apply]
-    split_ifs <;> simp
-  refine Units.ext ?_
-  rw [Units.val_mul, hadd, ← sub_eq_zero, ← neg_eq_zero, ← hzero]
-  noncomm_ring
+  simp only [inversionUnipotent_eq_radicalHom, ← map_mul, ← ofAdd_add]
+  congr 2
+  ext a b
+  simp only [Matrix.of_apply, Matrix.add_apply, Pi.add_apply]
+  split_ifs <;> simp
+
+/-- `u_I(0) = 1`. -/
+@[simp]
+theorem inversionUnipotent_zero (I : Finset ι) :
+    inversionUnipotent I (0 : (univ.inversions fun i ↦ decide (i ∈ I)) → A) = 1 := by
+  simpa using inversionUnipotent_add I (0 : (univ.inversions fun i ↦ decide (i ∈ I)) → A) 0
 
 /-- `u_I(-x) = u_I(x)⁻¹`. -/
 theorem inversionUnipotent_neg (I : Finset ι)
@@ -113,8 +152,7 @@ theorem inversionUnipotent_neg (I : Finset ι)
 theorem inversionUnipotent_injective (I : Finset ι) :
     Function.Injective (inversionUnipotent (A := A) I) := fun x y h ↦ by
   ext ⟨⟨a, b⟩, hab⟩
-  have hne : a ≠ b := (mem_inversions.1 hab).2.2.1.ne
-  simpa only [coe_inversionUnipotent, unitDiagonalMatrixOfEntries_apply_of_mem _ _ hne hab] using
+  simpa only [inversionUnipotent_apply_of_mem _ hab] using
     congrArg (fun g : GL ι A ↦ (g : Matrix ι ι A) a b) h
 
 end Ring
