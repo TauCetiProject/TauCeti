@@ -26,20 +26,28 @@ obtained from the implicit function theorem in a space of functions have this pr
 with joint `C^n` regularity on `S × Ω`, no regularity in the variable of `X` is involved beyond
 continuity.
 
-For `n = 0` this is joint continuity on `S × Ω`
-(`TauCeti.contDiffOnCompacts_zero_iff`). For a finite-dimensional space of parameters, the family is
-`C^(n+1)` if and only if it is differentiable in the parameter at each point of `Ω` and its
-derivatives form a `C^n` family (`TauCeti.contDiffOnCompacts_succ_iff`). So the property says that
-the parameter derivatives of orders at most `n` exist and are jointly continuous, but the
-formulation in `C(K, V)` makes the calculus of `C^n` maps between normed spaces available.
+At each point of `Ω` such a family is a `C^n` function of the parameter
+(`TauCeti.ContDiffOnCompacts.contDiffOn_apply`). The converse descriptions need compact
+neighbourhoods inside `Ω`, so for the rest of this paragraph let `Ω` be open in a locally compact
+Hausdorff space `X`; weakly locally compact and R1 is enough. For `n = 0` the property is then joint
+continuity on `S × Ω` (`TauCeti.contDiffOnCompacts_zero_iff`). For `S` open in a finite-dimensional
+space of parameters, the family is `C^(n+1)` if and only if each `f p`, `p ∈ S`, is continuous on
+`Ω`, the family is differentiable in the parameter at each point of `S × Ω`, and its derivatives
+form a `C^n` family (`TauCeti.contDiffOnCompacts_succ_iff`). So the property then says that the
+parameter derivatives of orders at most `n` exist and are jointly continuous, but the formulation in
+`C(K, V)` makes the calculus of `C^n` maps between normed spaces available.
 
 ## Main definitions and results
 
 * `TauCeti.ContDiffOnCompacts`: a family is `C^n` in the parameter, uniformly on compact sets.
-* `TauCeti.contDiffOnCompacts_zero_iff`: the case `n = 0` is joint continuity.
+* `TauCeti.ContDiffOnCompacts.contDiffOn_apply`: the values of a `C^n` family at a point of `Ω` are
+  a `C^n` function of the parameter.
+* `TauCeti.contDiffOnCompacts_zero_iff`: for `Ω` open in a locally compact Hausdorff space, the case
+  `n = 0` is joint continuity.
 * `TauCeti.contDiffOnCompacts_clm_apply`: a family of linear maps on a finite-dimensional space is
   `C^n` if and only if all its evaluations are.
-* `TauCeti.contDiffOnCompacts_succ_iff`: the recursive description by derivatives in the parameter.
+* `TauCeti.contDiffOnCompacts_succ_iff`: for `S` and `Ω` open, the recursive description by
+  derivatives in the parameter.
 -/
 
 public section
@@ -82,6 +90,14 @@ theorem congr (h : ContDiffOnCompacts 𝕜 n f S Ω) (hfg : ∀ p ∈ S, ∀ z �
   fun K hK ↦ (h K hK).imp fun _ hU ↦
     ⟨hU.1, fun p hp z ↦ (hU.2 p hp z).trans (hfg p hp z (hK z.property)).symm⟩
 
+/-- At each point of `Ω`, a `C^n` family is a `C^n` function of the parameter. -/
+theorem contDiffOn_apply (h : ContDiffOnCompacts 𝕜 n f S Ω) {z : X} (hz : z ∈ Ω) :
+    ContDiffOn 𝕜 n (f · z) S := by
+  obtain ⟨U, hU, hUf⟩ := h ⟨{z}, isCompact_singleton⟩ (singleton_subset_iff.2 hz)
+  let z' : (⟨{z}, isCompact_singleton⟩ : Compacts X) := ⟨z, mem_singleton z⟩
+  exact (hU.continuousLinearMap_comp (ContinuousMap.evalCLM 𝕜 z' : _ →L[𝕜] V)).congr
+    fun p hp ↦ (hUf p hp z').symm
+
 /-- Reparametrizing a family by a `C^n` map of the parameters. -/
 theorem comp (h : ContDiffOnCompacts 𝕜 n f S Ω) {φ : P' → P} {S' : Set P'}
     (hφ : ContDiffOn 𝕜 n φ S') (hS : MapsTo φ S' S) :
@@ -97,24 +113,19 @@ theorem comp_right {Y : Type*} [TopologicalSpace Y] (h : ContDiffOnCompacts 𝕜
     ((image_mono hK).trans hΩ.image_subset)
   let φK : C(K, (⟨φ '' K, K.isCompact.image_of_continuousOn (hφ.mono hK)⟩ : Compacts X)) :=
     ⟨fun y ↦ ⟨φ y, mem_image_of_mem φ y.property⟩, (hφ.mono hK).domRestrict.subtype_mk _⟩
-  let L : C((⟨φ '' K, K.isCompact.image_of_continuousOn (hφ.mono hK)⟩ : Compacts X), V) →L[𝕜]
-      C(K, V) :=
-    { toFun := fun g ↦ g.comp φK
-      map_add' := fun _ _ ↦ rfl
-      map_smul' := fun _ _ ↦ rfl
-      cont := ContinuousMap.continuous_precomp φK }
-  exact ⟨fun p ↦ L (U p), L.contDiff.comp_contDiffOn hU, fun p hp y ↦ hUf p hp (φK y)⟩
+  exact ⟨fun p ↦ ContinuousMap.compCLM 𝕜 V φK (U p),
+    (ContinuousMap.compCLM 𝕜 V φK).contDiff.comp_contDiffOn hU, fun p hp y ↦ hUf p hp (φK y)⟩
 
 /-- A family that does not depend on the point is `C^n` if it is a `C^n` function of the
 parameter. -/
-theorem of_contDiffOn {c : P → V} (hc : ContDiffOn 𝕜 n c S) :
+theorem const_right_of_contDiffOn {c : P → V} (hc : ContDiffOn 𝕜 n c S) :
     ContDiffOnCompacts 𝕜 n (fun p (_ : X) ↦ c p) S Ω := fun K _ ↦
   ⟨fun p ↦ ContinuousLinearMap.const 𝕜 K (c p),
     (ContinuousLinearMap.const 𝕜 K : V →L[𝕜] C(K, V)).contDiff.comp_contDiffOn hc,
     fun _ _ _ ↦ rfl⟩
 
 /-- Applying a continuous linear map to the values of a family. -/
-theorem clm_comp (h : ContDiffOnCompacts 𝕜 n f S Ω) (L : V →L[𝕜] V') :
+theorem continuousLinearMap_comp (h : ContDiffOnCompacts 𝕜 n f S Ω) (L : V →L[𝕜] V') :
     ContDiffOnCompacts 𝕜 n (fun p z ↦ L (f p z)) S Ω := fun K hK ↦ by
   obtain ⟨U, hU, hUf⟩ := h K hK
   exact ⟨fun p ↦ L.compLeftContinuous 𝕜 K (U p),
@@ -132,7 +143,7 @@ theorem sum {ι : Type*} (s : Finset ι) {f : ι → P → X → V}
     ContDiffOnCompacts 𝕜 n (fun p z ↦ ∑ i ∈ s, f i p z) S Ω := by
   classical
   induction s using Finset.induction_on with
-  | empty => simpa using of_contDiffOn (c := fun _ ↦ (0 : V)) contDiffOn_const
+  | empty => simpa using const_right_of_contDiffOn (c := fun _ ↦ (0 : V)) contDiffOn_const
   | insert i s hi ih =>
     simp only [Finset.sum_insert hi]
     exact (hf i (s.mem_insert_self i)).add (ih fun j hj ↦ hf j (Finset.mem_insert_of_mem hj))
@@ -140,7 +151,8 @@ theorem sum {ι : Type*} (s : Finset ι) {f : ι → P → X → V}
 theorem prodMk {g : P → X → V'} (hf : ContDiffOnCompacts 𝕜 n f S Ω)
     (hg : ContDiffOnCompacts 𝕜 n g S Ω) :
     ContDiffOnCompacts 𝕜 n (fun p z ↦ (f p z, g p z)) S Ω :=
-  ((hf.clm_comp (.inl 𝕜 V V')).add (hg.clm_comp (.inr 𝕜 V V'))).congr fun p _ z _ ↦ by simp
+  ((hf.continuousLinearMap_comp (.inl 𝕜 V V')).add
+    (hg.continuousLinearMap_comp (.inr 𝕜 V V'))).congr fun p _ z _ ↦ by simp
 
 /-- The values `A p z q` of a `C^n` family of linear maps are a `C^n` family with parameters
 `(p, q)`. -/
@@ -155,7 +167,8 @@ theorem clm_apply_snd {A : P → X → E →L[𝕜] V} (h : ContDiffOnCompacts �
           contDiffOn_snd)
   · simp [hUA q.1 hq.1 z]
 
-/-- A `C^n` family is jointly continuous. -/
+/-- For `Ω` open in a locally compact Hausdorff (more generally, weakly locally compact R1) space, a
+`C^n` family is jointly continuous on `S × Ω`. -/
 theorem continuousOn_uncurry [WeaklyLocallyCompactSpace X] (h : ContDiffOnCompacts 𝕜 n f S Ω)
     (hΩ : IsOpen Ω) [R1Space X] : ContinuousOn (uncurry f) (S ×ˢ Ω) := by
   rintro ⟨p, z⟩ ⟨hp, hz⟩
@@ -188,7 +201,9 @@ theorem contDiffOnCompacts_zero_of_continuousOn (h : ContinuousOn (uncurry f) (S
     exact U.continuous.congr fun p ↦ by simp [Set.domRestrict]
   · simp [hp, U]
 
-/-- **A `C^0` family is a jointly continuous family.** -/
+/-- **For `Ω` open in a locally compact Hausdorff space, a `C^0` family is a jointly continuous
+family.** More generally, for `Ω` open in a weakly locally compact R1 space, a family is `C^0`,
+uniformly on compact subsets of `Ω`, if and only if it is jointly continuous on `S × Ω`. -/
 theorem contDiffOnCompacts_zero_iff [WeaklyLocallyCompactSpace X] [R1Space X] (hΩ : IsOpen Ω) :
     ContDiffOnCompacts 𝕜 0 f S Ω ↔ ContinuousOn (uncurry f) (S ×ˢ Ω) :=
   ⟨fun h ↦ h.continuousOn_uncurry hΩ, contDiffOnCompacts_zero_of_continuousOn⟩
@@ -197,19 +212,21 @@ theorem contDiffOnCompacts_zero_iff [WeaklyLocallyCompactSpace X] [R1Space X] (h
 vector are. -/
 theorem contDiffOnCompacts_clm_apply [FiniteDimensional 𝕜 E] {A : P → X → E →L[𝕜] V} :
     ContDiffOnCompacts 𝕜 n A S Ω ↔ ∀ v, ContDiffOnCompacts 𝕜 n (fun p z ↦ A p z v) S Ω := by
-  refine ⟨fun h v ↦ h.clm_comp (.apply 𝕜 V v), fun h ↦ ?_⟩
+  refine ⟨fun h v ↦ h.continuousLinearMap_comp (.apply 𝕜 V v), fun h ↦ ?_⟩
   -- `A p z` is the sum of `e i ↦ A p z (e i)` over a basis `e`.
   let e := Module.finBasis 𝕜 E
-  refine (ContDiffOnCompacts.sum Finset.univ fun i _ ↦ (h (e i)).clm_comp
+  refine (ContDiffOnCompacts.sum Finset.univ fun i _ ↦ (h (e i)).continuousLinearMap_comp
     (StrongDual.smulRightL 𝕜 E V (LinearMap.toContinuousLinearMap (e.coord i)))).congr
       fun p _ z _ ↦ ?_
   ext v
   conv_lhs => rw [← e.sum_repr v]
   simp [-Module.Basis.sum_repr]
 
-/-- **Derivatives in the parameter.** For a finite-dimensional space of parameters, a family `f` is
-`C^(n+1)`, uniformly on compact subsets of `Ω`, if and only if it is continuous on `Ω` and
-differentiable in the parameter at each point of `Ω`, with derivatives forming a `C^n` family. -/
+/-- **Derivatives in the parameter.** Let `S` be open in a finite-dimensional space of parameters
+and `Ω` open in a locally compact Hausdorff (more generally, weakly locally compact R1) space. A
+family `f` is `C^(n+1)` for `p ∈ S`, uniformly on compact subsets of `Ω`, if and only if each `f p`,
+`p ∈ S`, is continuous on `Ω`, the family is differentiable in the parameter at each point of
+`S × Ω`, and its derivatives form a `C^n` family. -/
 theorem contDiffOnCompacts_succ_iff [WeaklyLocallyCompactSpace X] [R1Space X]
     [FiniteDimensional 𝕜 P] {n : ℕ} (hS : IsOpen S) (hΩ : IsOpen Ω) :
     ContDiffOnCompacts 𝕜 (n + 1) f S Ω ↔ (∀ p ∈ S, ContinuousOn (f p) Ω) ∧

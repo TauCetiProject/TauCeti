@@ -9,9 +9,10 @@ public import Mathlib.Analysis.Calculus.ContDiff.Basic
 public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Analysis.Calculus.ContinuousMap.CompactFamily
 import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
-import Mathlib.Analysis.Calculus.FDeriv.Partial
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
+import TauCeti.Analysis.Calculus.ContDiff.Uncurry
+import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.FDeriv.MixedPartial
 import TauCeti.Analysis.Complex.CauchyRiemann.Weak.Bootstrap
 import TauCeti.Analysis.Complex.CauchyRiemann.Weak.Compactness.Uniform
@@ -116,13 +117,8 @@ private theorem IsStructure.tangentStructure {J : V → V →L[ℝ] V} {W : Set 
   · rintro ⟨x, y⟩ ⟨hx, -⟩ ⟨a, b⟩
     -- Differentiating `J² = -1` in the direction `y`: `DJ(y) J + J DJ(y) = 0`.
     have hkey : fderiv ℝ J x y (J x a) + J x (fderiv ℝ J x y a) = 0 := by
-      have h1 : HasFDerivAt (fun x ↦ J x (J x a)) _ x :=
-        (h.hasFDerivAt hx).clm_apply ((h.hasFDerivAt hx).clm_apply (hasFDerivAt_const a x))
-      have h2 : HasFDerivAt (fun x ↦ J x (J x a)) (0 : V →L[ℝ] V) x :=
-        (hasFDerivAt_const (-a) x).congr_of_eventuallyEq
-          ((h.isOpen.eventually_mem hx).mono fun z hz ↦ h.apply_apply z hz a)
-      have := congrArg (fun L : V →L[ℝ] V ↦ L y) (h1.unique h2)
-      simpa [add_comm] using this
+      rw [fderiv_apply_apply_eq_neg_of_eventually_sq
+        ((h.isOpen.eventually_mem hx).mono fun z hz ↦ h.apply_apply z hz), neg_add_cancel]
     simp only [tangentStructure_apply, h.apply_apply x hx, map_add, Prod.neg_mk, Prod.mk.injEq,
       true_and]
     rw [add_assoc, add_comm (J x _), hkey, add_zero]
@@ -208,23 +204,22 @@ private theorem IsCurveFamily.paramTangent (h : IsCurveFamily J W (n + 1) u S Ω
   refine isCurveFamily_of_hasFDerivAt hΩ (D := fun q z ↦ (fderiv ℝ (u q.1) z).prod
     (fderiv ℝ (fun p ↦ fderiv ℝ (u p) z) q.1 q.2)) (fun q hq z hz ↦ ⟨h.mapsTo _ hq.1 hz, trivial⟩)
     (fun q hq z hz ↦ ?_) (fun q hq z hz ↦ ?_) ?_ ?_
-  · refine (h.hasFDerivAt hΩ hq.1 hz).prodMk (((ContinuousLinearMap.apply ℝ V q.2).hasFDerivAt.comp
-      z (h.hasFDerivAt_fderiv_param hS hΩ hq.1 hz)).congr_fderiv ?_)
+  · refine (h.hasFDerivAt hΩ hq.1 hz).prodMk (((h.hasFDerivAt_fderiv_param hS hΩ hq.1
+      hz).clm_apply (hasFDerivAt_const q.2 z)).congr_fderiv ?_)
     ext s
     simp
   · -- Differentiate the equation in the parameter.
     have hx := h.mapsTo _ hq.1 hz
-    have h1 := (ContinuousLinearMap.apply ℝ V I).hasFDerivAt.comp q.1
-      (hdD q.1 hq.1 z hz).hasFDerivAt
+    have h1 := (hdD q.1 hq.1 z hz).hasFDerivAt.clm_apply (hasFDerivAt_const I q.1)
     have h2 := ((hJ.hasFDerivAt (ℓ := 0) hx).comp q.1 (hd q.1 hq.1 z hz).hasFDerivAt).clm_apply
-      ((ContinuousLinearMap.apply ℝ V (1 : ℂ)).hasFDerivAt.comp q.1
-        (hdD q.1 hq.1 z hz).hasFDerivAt)
+      ((hdD q.1 hq.1 z hz).hasFDerivAt.clm_apply (hasFDerivAt_const 1 q.1))
     have h12 := congrArg (fun L : P →L[ℝ] V ↦ L q.2) (h1.unique (h2.congr_of_eventuallyEq
       ((hS.eventually_mem hq.1).mono fun p hp ↦ h.fderiv_apply_I p hp z hz)))
     refine Prod.ext (h.fderiv_apply_I _ hq.1 z hz) ?_
     simpa [tangentStructure_apply] using h12
   · exact (hn.family.comp contDiffOn_fst hfst).prodMk hf.clm_apply_snd
-  · exact ((hn.family_fderiv.comp contDiffOn_fst hfst).prodMk hDf.clm_apply_snd).clm_comp
+  · exact ((hn.family_fderiv.comp contDiffOn_fst hfst).prodMk
+      hDf.clm_apply_snd).continuousLinearMap_comp
       (ContinuousLinearMap.prodₗᵢ ℝ : ((ℂ →L[ℝ] V) × (ℂ →L[ℝ] V)) ≃ₗᵢ[ℝ]
         (ℂ →L[ℝ] V × V)).toContinuousLinearEquiv.toContinuousLinearMap
 
@@ -312,8 +307,7 @@ private theorem IsCurveFamily.continuousOn_iteratedFDeriv_two (h : IsCurveFamily
     (fun k z hz ↦ h.fderiv_apply_I _ (x k).property.1 z (hDΩ hz))
     (fun k z hz ↦ hC ((x k).val.1, z) ⟨hAk k, hDB hz⟩) hlim
   have hc : ContinuousOn (iteratedFDeriv ℝ 2 (u x₀.val.1)) D :=
-    (hv.continuousOn_iteratedFDerivWithin (m := 2) (by norm_num) D.isOpen.uniqueDiffOn).congr
-      fun z hz ↦ (iteratedFDerivWithin_of_isOpen 2 D.isOpen hz).symm
+    ContinuousOn.continuousOn_iteratedFDeriv hv D.isOpen (by norm_num)
   have hjoint := (D.isOpen.tendstoLocallyUniformlyOn_iff_forall_tendsto_of_continuousOn hc).1 hconv
     x₀.val.2 (mem_ball_self hr)
   exact Tendsto.comp (g := fun q : ℕ × ℂ ↦ iteratedFDeriv ℝ 2 (u (x q.1).val.1) q.2)
@@ -332,12 +326,12 @@ private theorem IsCurveFamily.pointTangent (h : IsCurveFamily J W n u S Ω)
     ((((h.contDiffOn_of_isStructure hJ hΩ hp).fderiv_of_isOpen (m := 1) hΩ (by norm_num)
       ).contDiffAt (hΩ.mem_nhds hz)).differentiableAt one_ne_zero).hasFDerivAt
   have hDv (w : ℂ) {p : P} (hp : p ∈ S) {z : ℂ} (hz : z ∈ Ω) :=
-    (ContinuousLinearMap.apply ℝ V w).hasFDerivAt.comp z (hD hp hz)
+    (hD hp hz).clm_apply (hasFDerivAt_const w z)
   refine isCurveFamily_of_hasFDerivAt hΩ (D := fun p z ↦ (fderiv ℝ (u p) z).prod
     (fderiv ℝ (fun ζ ↦ fderiv ℝ (u p) ζ v) z)) (fun p hp z hz ↦ ⟨h.mapsTo _ hp hz, trivial⟩)
     (fun p hp z hz ↦ (h.hasFDerivAt hΩ hp hz).prodMk (hDv v hp hz).differentiableAt.hasFDerivAt)
-    (fun p hp z hz ↦ ?_) (h.family.prodMk (h.family_fderiv.clm_comp (.apply ℝ V v)))
-    ((h.family_fderiv.prodMk h2).clm_comp
+    (fun p hp z hz ↦ ?_) (h.family.prodMk (h.family_fderiv.continuousLinearMap_comp (.apply ℝ V v)))
+    ((h.family_fderiv.prodMk h2).continuousLinearMap_comp
       (ContinuousLinearMap.prodₗᵢ ℝ : ((ℂ →L[ℝ] V) × (ℂ →L[ℝ] V)) ≃ₗᵢ[ℝ]
         (ℂ →L[ℝ] V × V)).toContinuousLinearEquiv.toContinuousLinearMap)
   -- Differentiate the equation in the direction `v` and use the symmetry of second derivatives.
@@ -350,7 +344,7 @@ private theorem IsCurveFamily.pointTangent (h : IsCurveFamily J W n u S Ω)
   have h12 := congrArg (fun L : ℂ →L[ℝ] V ↦ L v) ((hDv I hp hz).unique (h2'.congr_of_eventuallyEq
     ((hΩ.eventually_mem hz).mono fun ζ hζ ↦ h.fderiv_apply_I p hp ζ hζ)))
   refine Prod.ext (h.fderiv_apply_I _ hp z hz) ?_
-  have hfd : fderiv ℝ (fun ζ ↦ fderiv ℝ (u p) ζ v) z = _ := (hDv v hp hz).fderiv
+  have hfd := (hDv v hp hz).fderiv
   rw [ContinuousLinearMap.prod_apply, hfd]
   simpa [tangentStructure_apply, hfd, hsymm.eq I v, hsymm.eq 1 v] using h12
 
@@ -370,11 +364,9 @@ private theorem IsCurveFamily.hasFDerivAt_fderiv_param_apply [FiniteDimensional 
   -- `ζ ↦ D_p D_v u(ζ) q` is the second component of `D_v (u, D_p u q)`, which is `C¹`.
   have hsnd (q : P) {ζ : ℂ} (hζ : ζ ∈ Ω) : fderiv ℝ (fun p ↦ fderiv ℝ (u p) ζ v) p q =
       (fderiv ℝ (fun z ↦ (u p z, fderiv ℝ (u · z) p q)) ζ v).2 := by
-    have h1 := (h.hasFDerivAt hΩ hp hζ).prodMk ((ContinuousLinearMap.apply ℝ V q).hasFDerivAt.comp
-      ζ (h.hasFDerivAt_fderiv_param hS hΩ hp hζ))
-    have h2 : fderiv ℝ (fun p ↦ fderiv ℝ (u p) ζ v) p = _ :=
-      ((ContinuousLinearMap.apply ℝ V v).hasFDerivAt.comp p (hdD p hp ζ hζ).hasFDerivAt).fderiv
-    rw [h2, show fderiv ℝ (fun z ↦ (u p z, fderiv ℝ (u · z) p q)) ζ = _ from h1.fderiv]
+    have h1 := (h.hasFDerivAt hΩ hp hζ).prodMk
+      ((h.hasFDerivAt_fderiv_param hS hΩ hp hζ).clm_apply (hasFDerivAt_const q ζ))
+    rw [((hdD p hp ζ hζ).hasFDerivAt.clm_apply (hasFDerivAt_const v p)).fderiv, h1.fderiv]
     simp
   have hcurve (q : P) : ContDiffOn ℝ 1
       (fun ζ ↦ fderiv ℝ (fun z ↦ (u p z, fderiv ℝ (u · z) p q)) ζ v) Ω :=
@@ -384,12 +376,12 @@ private theorem IsCurveFamily.hasFDerivAt_fderiv_param_apply [FiniteDimensional 
   have hm := (((contDiffOn_clm_apply.2 fun q ↦ (contDiff_snd.comp_contDiffOn (hcurve q)).congr
     fun ζ hζ ↦ hsnd q hζ).contDiffAt (hΩ.mem_nhds hz)).differentiableAt one_ne_zero).hasFDerivAt
   refine ⟨hm, fun q ↦ ?_⟩
-  have h1 := (ContinuousLinearMap.apply ℝ V q).hasFDerivAt.comp z hm
+  have h1 := hm.clm_apply (hasFDerivAt_const q z)
   have h2 := (ContinuousLinearMap.snd ℝ V V).hasFDerivAt.comp z
     (((hcurve q).contDiffAt (hΩ.mem_nhds hz)).differentiableAt one_ne_zero).hasFDerivAt
   have h12 := h1.unique (h2.congr_of_eventuallyEq
     ((hΩ.eventually_mem hz).mono fun ζ hζ ↦ hsnd q hζ))
-  exact ContinuousLinearMap.ext fun s ↦ congrArg (fun L : ℂ →L[ℝ] V ↦ L s) h12
+  simpa using h12
 
 /-- The second derivatives of a `C^(n+1)` family of curves form a `C^(n+1)` family, if those of the
 curves `(u, D_p u)` for the induced structure form a `C^n` family. -/
@@ -405,7 +397,7 @@ private theorem IsCurveFamily.contDiffOnCompacts_succ_fderiv_fderiv [FiniteDimen
     h.hasFDerivAt_fderiv_param_apply hJ hS hΩ v hp hz
   have hmf : ContDiffOnCompacts ℝ n (fun p z ↦ (fderiv ℝ (m p) z).flip) S Ω :=
     contDiffOnCompacts_clm_apply.2 fun q ↦
-      ((ht.clm_comp (ContinuousLinearMap.compL ℝ ℂ (V × V) V (.snd ℝ V V))).comp
+      ((ht.continuousLinearMap_comp (ContinuousLinearMap.compL ℝ ℂ (V × V) V (.snd ℝ V V))).comp
         (φ := fun p ↦ (p, q)) (S' := S) (by fun_prop) fun p hp ↦ ⟨hp, trivial⟩).congr
           fun p hp z hz ↦ (hm hp hz).2 q
   have hu {p : P} (hp : p ∈ S) : ContDiffOn ℝ 1 (fun ζ ↦ fderiv ℝ (u p) ζ v) Ω :=
@@ -419,8 +411,8 @@ private theorem IsCurveFamily.contDiffOnCompacts_succ_fderiv_fderiv [FiniteDimen
       (g := fun ζ p ↦ m p ζ) (w := fun ζ p ↦ fderiv ℝ (m p) ζ)
       ((hS.eventually_mem hp).mono fun p' hp' ↦ (((hu hp').contDiffAt
         (hΩ.mem_nhds hz)).differentiableAt one_ne_zero).hasFDerivAt)
-      (hmem.mono fun x hx ↦ ((ContinuousLinearMap.apply ℝ V v).hasFDerivAt.comp x.2
-        (hdD x.2 hx.2 x.1 hx.1).hasFDerivAt).differentiableAt.hasFDerivAt)
+      (hmem.mono fun x hx ↦
+        ((hdD x.2 hx.2 x.1 hx.1).clm_apply (differentiableAt_const v)).hasFDerivAt)
       (hmem.mono fun x hx ↦ (hm hx.2 hx.1).1) ?_
     have hc : ContinuousAt (uncurry fun p z ↦ (fderiv ℝ (m p) z).flip) (p, z) :=
       (hmf.continuousOn_uncurry hΩ).continuousAt ((hS.prod hΩ).mem_nhds ⟨hp, hz⟩)
@@ -486,37 +478,22 @@ private theorem contDiffOn_uncurry_of_isCurveFamily (n : ℕ) :
       contDiffOn_clm_apply.2 fun v ↦ contDiff_snd.comp_contDiffOn
         (ih (hn.pointTangent (hJ.of_le (by lia)) hΩ v
           (contDiffOnCompacts_fderiv_fderiv n hn hJ hS hΩ v)) hJ.tangentStructure hS hΩ)
-    have hSΩ := hS.prod hΩ
-    have hder {x : P × ℂ} (hx : x ∈ S ×ˢ Ω) : HasFDerivAt (uncurry u)
-        ((fderiv ℝ (u · x.2) x.1).coprod (fderiv ℝ (u x.1) x.2)) x :=
-      (hasStrictFDerivAt_uncurry_coprod (f₁ := fun p z ↦ fderiv ℝ (u · z) p)
-        (f₂ := fun p z ↦ fderiv ℝ (u p) z)
-        ((hSΩ.eventually_mem hx).mono fun y hy ↦ (hd _ hy.1 _ hy.2).hasFDerivAt)
-        ((hSΩ.eventually_mem hx).mono fun y hy ↦ h.hasFDerivAt hΩ hy.1 hy.2)
-        (hP.continuousOn.continuousAt (hSΩ.mem_nhds hx))
-        (hC.continuousOn.continuousAt (hSΩ.mem_nhds hx))).hasFDerivAt
-    have : ContDiffOn ℝ (n + 1) (uncurry u) (S ×ˢ Ω) := by
-      refine (contDiffOn_succ_iff_fderiv_of_isOpen hSΩ).2
-        ⟨fun x hx ↦ (hder hx).differentiableAt.differentiableWithinAt, by simp, ?_⟩
-      refine ContDiffOn.congr (f := fun x : P × ℂ ↦
-        fderiv ℝ (u · x.2) x.1 ∘L .fst ℝ P ℂ + fderiv ℝ (u x.1) x.2 ∘L .snd ℝ P ℂ)
-        ((hP.clm_comp contDiffOn_const).add (hC.clm_comp contDiffOn_const)) fun x hx ↦ ?_
-      rw [(hder hx).fderiv]
-      ext <;> simp
-    exact_mod_cast this
+    exact_mod_cast hS.contDiffOn_uncurry_succ_of_hasFDerivAt hΩ (n := n)
+      (D₁ := fun p z ↦ fderiv ℝ (u · z) p) (D₂ := fun p z ↦ fderiv ℝ (u p) z)
+      (fun p hp z hz ↦ (hd p hp z hz).hasFDerivAt) (fun p hp z hz ↦ h.hasFDerivAt hΩ hp hz) hP hC
 
 /-- **Joint regularity of families of pseudoholomorphic curves.** Let `J p x`, for `(p, x)` in an
 open subset `W` of `P × V`, be a complex structure on the finite-dimensional space `V`, of class
 `C^(n+1)` in the parameter `p` and the point `x` together. Let `u p`, for `p` in an open set `S`,
-be `C¹` solutions of the Cauchy–Riemann equation `∂ₜu = J p (u) ∂ₛu` on an open set `Ω ⊆ ℂ`, such
-that `p ↦ u p` and `p ↦ D(u p)` are `C^n` maps into the continuous functions on every compact subset
-of `Ω`. Then `(p, z) ↦ u p z` is of class `C^n` on `S × Ω`. -/
+be differentiable solutions of the Cauchy–Riemann equation `∂ₜu = J p (u) ∂ₛu` on an open set
+`Ω ⊆ ℂ`, such that `p ↦ u p` and `p ↦ D(u p)` are `C^n` maps into the continuous functions on every
+compact subset of `Ω`. Then `(p, z) ↦ u p z` is of class `C^n` on `S × Ω`. -/
 theorem contDiffOn_uncurry_of_fderiv_apply_I_eq {P : Type u} [NormedAddCommGroup P]
     [NormedSpace ℝ P] [FiniteDimensional ℝ P] {V : Type v} [NormedAddCommGroup V] [NormedSpace ℝ V]
     [FiniteDimensional ℝ V] {n : ℕ} {J : P → V → V →L[ℝ] V} {W : Set (P × V)} {u : P → ℂ → V}
     {S : Set P} {Ω : Set ℂ} (hW : IsOpen W) (hJ : ContDiffOn ℝ (n + 1) (uncurry J) W)
     (hJJ : ∀ x ∈ W, ∀ v, J x.1 x.2 (J x.1 x.2 v) = -v) (hS : IsOpen S) (hΩ : IsOpen Ω)
-    (huW : ∀ p ∈ S, ∀ z ∈ Ω, (p, u p z) ∈ W) (hu : ∀ p ∈ S, ContDiffOn ℝ 1 (u p) Ω)
+    (huW : ∀ p ∈ S, ∀ z ∈ Ω, (p, u p z) ∈ W) (hu : ∀ p ∈ S, DifferentiableOn ℝ (u p) Ω)
     (hCR : ∀ p ∈ S, ∀ z ∈ Ω, fderiv ℝ (u p) z I = J p (u p z) (fderiv ℝ (u p) z 1))
     (hfam : ContDiffOnCompacts ℝ n u S Ω)
     (hfam' : ContDiffOnCompacts ℝ n (fun p z ↦ fderiv ℝ (u p) z) S Ω) :
@@ -538,12 +515,13 @@ theorem contDiffOn_uncurry_of_fderiv_apply_I_eq {P : Type u} [NormedAddCommGroup
       ext <;> simp [J', J₀, this]
   have hfd {p : P} (hp : p ∈ S) {z : ℂ} (hz : z ∈ Ω) :=
     (hasFDerivAt_const ((p, 0) : P × P) z).prodMk
-      ((((hu p hp).contDiffAt (hΩ.mem_nhds hz)).differentiableAt one_ne_zero).hasFDerivAt)
+      ((hu p hp).differentiableAt (hΩ.mem_nhds hz)).hasFDerivAt
   have hcurve : IsCurveFamily J' W' n (fun p z ↦ (((p, 0) : P × P), u p z)) S Ω :=
     isCurveFamily_of_hasFDerivAt hΩ (fun p hp z hz ↦ huW p hp z hz) (fun p hp z hz ↦ hfd hp hz)
       (fun p hp z hz ↦ by simp [J', hCR p hp z hz])
-      ((ContDiffOnCompacts.of_contDiffOn (by fun_prop)).prodMk hfam)
-      (((ContDiffOnCompacts.of_contDiffOn contDiffOn_const).prodMk hfam').clm_comp
+      ((ContDiffOnCompacts.const_right_of_contDiffOn (by fun_prop)).prodMk hfam)
+      (((ContDiffOnCompacts.const_right_of_contDiffOn contDiffOn_const).prodMk
+        hfam').continuousLinearMap_comp
         (ContinuousLinearMap.prodₗᵢ ℝ : ((ℂ →L[ℝ] P × P) × (ℂ →L[ℝ] V)) ≃ₗᵢ[ℝ]
           (ℂ →L[ℝ] (P × P) × V)).toContinuousLinearEquiv.toContinuousLinearMap)
   exact contDiff_snd.comp_contDiffOn (contDiffOn_uncurry_of_isCurveFamily n hcurve hstr hS hΩ)

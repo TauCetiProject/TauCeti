@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.FiberStructure
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.Normal.Bundle
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.TubularNeighborhood.Riemannian.Differential
+import TauCeti.Geometry.Manifold.VectorBundle.ZeroSection.ContinuousFiberNorm
 import TauCeti.Topology.VectorBundle.Radius
 
 /-!
@@ -199,16 +200,6 @@ private theorem exists_pos_forall_contMDiffAt_and_isInvertible {n : ℕ} (hn : n
       isOpen_interior fun b _ ↦ mem_interior_iff_mem_nhds.2 (hgood b)
   exact ⟨r, hr, fun b v hv ↦ interior_subset (hU b (mem_univ b) v hv)⟩
 
-omit [IsManifold IX ∞ X] [∀ b, NormedSpace ℂ (L b)] [VectorBundle ℂ ℂ L] [VectorBundle ℝ ℂ L] in
-/-- A map which is `C^k`, `k ≠ 0`, on a disc bundle of positive radius is differentiable at the zero
-vectors. -/
-private theorem mdifferentiableAt_zeroSection_of_contMDiffOn [ContinuousFiberNorm ℂ L]
-    {g : TotalSpace ℂ L → X} {k : ℕ∞ω} (hk : k ≠ 0) {r : ℝ} (hr : 0 < r)
-    (hg : ContMDiffOn (I.prod 𝓘(ℝ, ℂ)) IX k g {v | ‖v.snd‖ < r}) (b : B) :
-    MDifferentiableAt (I.prod 𝓘(ℝ, ℂ)) IX g (zeroSection ℂ L b) :=
-  (hg.contMDiffAt ((isOpen_lt ContinuousFiberNorm.continuous_norm continuous_const).mem_nhds
-    ((norm_zero (E := L b)).trans_lt hr))).mdifferentiableAt hk
-
 /-- **The family of pseudoholomorphic normal discs in an almost complex manifold.** Let `B` be a
 compact manifold without boundary, `E → B` a complex vector bundle of class `C^(n+3)`, `n ≠ 0`, with
 continuous fibre norm, and `e` a map from the total space of `E` to an almost complex manifold
@@ -291,7 +282,7 @@ theorem exists_pos_contMDiffOn_normalTubeMap {n : ℕ} (hn : n ≠ 0)
     exact isPseudoholomorphicAt_normalTubeMap_smul hdisc hsmooth hCR
       (ball_subset_ball (min_le_left _ _) hz) (hU b (z • s) (hz'.le.trans (min_le_right _ _))).2
   · refine fiberDeriv_normalTubeMap_apply ((he1 b).mdifferentiableAt one_ne_zero).comp_totalSpaceMk
-      ((mdifferentiableAt_zeroSection_of_contMDiffOn (mod_cast hn) (lt_min hR₀ hr) hΨ
+      ((hΨ.mdifferentiableAt_zeroSection (mod_cast hn) (lt_min hR₀ hr)
         b).comp_totalSpaceMk (F := ℂ) (I := I)) (fun s hs ↦ ?_) v
     obtain ⟨hdisc, hsmooth, hjet, -⟩ := hdisc b (mem_univ b) s hs
     exact ⟨_, by simp, (hsmooth.contDiffAt (isOpen_ball.mem_nhds
@@ -351,7 +342,7 @@ theorem exists_pos_isLocalDiffeomorphOn_normalTubeMap {n : ℕ} (hn : n ≠ 0)
       (normalTubeMap J e (fun b ↦ ν b) t c) (zeroSection ℂ L b) := by
     have hmem : zeroSection ℂ L b ∈ {v : TotalSpace ℂ L | ‖v.snd‖ < R} :=
       (norm_zero (E := L b)).trans_lt hR
-    have hΨb := mdifferentiableAt_zeroSection_of_contMDiffOn hn0 hR hΨ b
+    have hΨb := hΨ.mdifferentiableAt_zeroSection hn0 hR b
     refine isLocalDiffeomorphAt_of_injective_mfderiv hΨ hopen hmem
       BoundarylessManifold.isInteriorPoint h1n
       (hΨb.injective_mfderiv_zeroSection_of_fiberDeriv fun u v huv ↦ ?_)

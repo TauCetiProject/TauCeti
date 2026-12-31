@@ -13,11 +13,11 @@ import TauCeti.Algebra.Ring.CayleyChart
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Complex.CauchyRiemann.ParameterRegularity
 import TauCeti.Analysis.Holder.Evaluation
 import TauCeti.Analysis.Normed.Algebra.CayleyChart
 import TauCeti.Analysis.Normed.Operator.ComplexLinearPart
 import TauCeti.Geometry.Symplectic.JHolomorphic.AffineFrame
-import TauCeti.Geometry.Symplectic.JHolomorphic.ParameterRegularity
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
@@ -721,17 +721,16 @@ private theorem exists_rescaled_beltrami_family [CompleteSpace F] {J : E → F �
   exact ⟨by simpa using hQ0 p hp, hdt, hAt, hLt, fun x hx ↦
     ⟨hrs (mk_smul_mem_closedBall ht.le htr hp hx), hrJ _ (mk_smul_mem_closedBall ht.le htr hp hx)⟩⟩
 
-/-- **Smooth dependence of the derivatives of rescaled discs on the base point.** Let `Q p`, for `p`
-in an open set `U`, be coefficients that are `C^(n+2)` jointly in `(p, x)` for `‖x‖ ≤ 4`, vanish at
-`0` and have derivative bounded by `η` and `η`-Lipschitz on the ball of radius `4`. Let `V Q ξ` be
-discs which, for such families over the parameter space `P`, depend `C^n` on the parameter and on
-`‖ξ‖ < 1` as `1/2`-Hölder fields on the unit disc, as the Beltrami discs do. Reading the base points
-through `e : E ≃ P`, the derivative of the rescaled disc `z ↦ t V (Q p) ξ (z / t)` at a point
-`|z| < t / 2`, where it is the derivative of `V (Q p) ξ` at `z / t`, is a `C^n` function of `(p, ξ)`
-on `U × ball 0 1`. -/
-private theorem contDiffOn_fderiv_rescaled_disc {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
-    {V : (F → F →L[ℝ] F) → F → ℂ → F} {Q : E → F → F →L[ℝ] F} {U : Set E} {n : ℕ} {t η : ℝ}
-    (e : E ≃L[ℝ] P) (hU : IsOpen U) (ht : 0 < t)
+/-- **Smooth families of discs over other base points.** Let `Q p`, for `p` in an open set `U`, be
+coefficients that are `C^(n+2)` jointly in `(p, x)` for `‖x‖ ≤ 4`, vanish at `0` and have derivative
+bounded by `η` and `η`-Lipschitz on the ball of radius `4`. Let `V Q ξ` be discs which, for such
+families over the parameter space `P`, depend `C^n` on the parameter and on `‖ξ‖ < 1` as
+`1/2`-Hölder fields on the unit disc, as the Beltrami discs do. Reading the base points through
+`e : E ≃ P`, the discs `V (Q p) ξ` and their derivatives are the values of a `C^n` family of
+`1/2`-Hölder fields near every `(p, ξ)` in `U × ball 0 1`. -/
+private theorem exists_contDiffAt_holderSpace_disc {P : Type*} [NormedAddCommGroup P]
+    [NormedSpace ℝ P] {V : (F → F →L[ℝ] F) → F → ℂ → F} {Q : E → F → F →L[ℝ] F} {U : Set E} {n : ℕ}
+    {η : ℝ} (e : E ≃L[ℝ] P) (hU : IsOpen U)
     (hQs : ∀ p ∈ U, ∀ x ∈ closedBall (0 : F) 4, ContDiffAt ℝ (n + 2) (uncurry Q) (p, x))
     (hQ : ∀ p ∈ U, Q p 0 = 0 ∧ (∀ x ∈ closedBall (0 : F) 4, ‖fderiv ℝ (Q p) x‖ ≤ η) ∧
       ∀ x ∈ closedBall (0 : F) 4, ∀ y ∈ closedBall (0 : F) 4,
@@ -745,6 +744,35 @@ private theorem contDiffOn_fderiv_rescaled_disc {P : Type*} [NormedAddCommGroup 
           HolderSpace (2⁻¹ : ℝ≥0) (closedBall (0 : ℂ) 1) (ℂ →L[ℝ] F),
         ContDiffAt ℝ n Ψ (p', ξ') ∧ ∀ q : P × F, ∀ z : closedBall (0 : ℂ) 1,
           (Ψ q).1 z = V (Q' q.1) q.2 z ∧ (Ψ q).2 z = fderiv ℝ (V (Q' q.1) q.2) z)
+    {p : E} (hp : p ∈ U) {ξ : F} (hξ : ‖ξ‖ < 1) :
+    ∃ Ψ : E × F → HolderSpace (2⁻¹ : ℝ≥0) (closedBall (0 : ℂ) 1) F ×
+        HolderSpace (2⁻¹ : ℝ≥0) (closedBall (0 : ℂ) 1) (ℂ →L[ℝ] F),
+      ContDiffAt ℝ n Ψ (p, ξ) ∧ ∀ q : E × F, ∀ z : closedBall (0 : ℂ) 1,
+        (Ψ q).1 z = V (Q q.1) q.2 z ∧ (Ψ q).2 z = fderiv ℝ (V (Q q.1) q.2) z := by
+  -- Near `e p`, the base points `e⁻¹ p'` stay in `U`, so `Q ∘ e⁻¹` meets the hypotheses of `hV`.
+  have hnear : ∀ᶠ p' in 𝓝 (e p), e.symm p' ∈ U :=
+    (e.symm.continuous.tendsto' (e p) p (by simp)).eventually (hU.mem_nhds hp)
+  obtain ⟨Ψ, hΨ, hΨeq⟩ := hV (fun p' ↦ Q (e.symm p')) (e p) ξ hξ
+    (hnear.mono fun p' hp' x hx ↦ (hQs _ hp' x hx).comp (p', x)
+      ((e.symm.contDiff.comp contDiff_fst).prodMk contDiff_snd).contDiffAt)
+    (hnear.mono fun p' hp' ↦ hQ _ hp')
+  exact ⟨fun q ↦ Ψ (e q.1, q.2),
+    hΨ.comp (p, ξ) ((e.contDiff.comp contDiff_fst).prodMk contDiff_snd).contDiffAt,
+    fun q z ↦ by simpa using hΨeq (e q.1, q.2) z⟩
+
+/-- **Smooth dependence of the derivatives of rescaled discs on the base point.** Let `V (Q p) ξ`,
+for `p` in an open set `U` and `‖ξ‖ < 1`, be discs which, together with their derivatives, are
+locally the values on the unit disc of `C^n` families of `1/2`-Hölder fields with parameters
+`(p, ξ)`, as in `exists_contDiffAt_holderSpace_disc`. Then the derivative of the rescaled disc
+`z ↦ t V (Q p) ξ (z / t)` at a point `|z| < t / 2`, where it is the derivative of `V (Q p) ξ` at
+`z / t`, is a `C^n` function of `(p, ξ)` on `U × ball 0 1`. -/
+private theorem contDiffOn_fderiv_rescaled_disc {V : (F → F →L[ℝ] F) → F → ℂ → F}
+    {Q : E → F → F →L[ℝ] F} {U : Set E} {n : ℕ} {t : ℝ} (hU : IsOpen U) (ht : 0 < t)
+    (hΨ : ∀ p ∈ U, ∀ ξ : F, ‖ξ‖ < 1 →
+      ∃ Ψ : E × F → HolderSpace (2⁻¹ : ℝ≥0) (closedBall (0 : ℂ) 1) F ×
+          HolderSpace (2⁻¹ : ℝ≥0) (closedBall (0 : ℂ) 1) (ℂ →L[ℝ] F),
+        ContDiffAt ℝ n Ψ (p, ξ) ∧ ∀ q : E × F, ∀ z : closedBall (0 : ℂ) 1,
+          (Ψ q).1 z = V (Q q.1) q.2 z ∧ (Ψ q).2 z = fderiv ℝ (V (Q q.1) q.2) z)
     (hder : ∀ p ∈ U, ∀ ξ : F, ‖ξ‖ < 1 → ∀ z ∈ ball (0 : ℂ) (t / 2),
       fderiv ℝ (fun z ↦ t • V (Q p) ξ (t⁻¹ • z)) z = fderiv ℝ (V (Q p) ξ) (t⁻¹ • z))
     {z : ℂ} (hz : z ∈ ball (0 : ℂ) (t / 2)) :
@@ -756,20 +784,12 @@ private theorem contDiffOn_fderiv_rescaled_disc {P : Type*} [NormedAddCommGroup 
       inv_mul_le_iff₀ ht]
     linarith
   rintro ⟨p, ξ⟩ ⟨hp, hξ⟩
-  -- Near `e p`, the base points `e⁻¹ p'` stay in `U`, so `Q ∘ e⁻¹` meets the hypotheses of `hV`.
-  have hnear : ∀ᶠ p' in 𝓝 (e p), e.symm p' ∈ U :=
-    (e.symm.continuous.tendsto' (e p) p (by simp)).eventually (hU.mem_nhds hp)
-  obtain ⟨Ψ, hΨ, hΨeq⟩ := hV (fun p' ↦ Q (e.symm p')) (e p) ξ (mem_ball_zero_iff.1 hξ)
-    (hnear.mono fun p' hp' x hx ↦ (hQs _ hp' x hx).comp (p', x)
-      ((e.symm.contDiff.comp contDiff_fst).prodMk contDiff_snd).contDiffAt)
-    (hnear.mono fun p' hp' ↦ hQ _ hp')
+  obtain ⟨Ψ, hΨ, hΨeq⟩ := hΨ p hp ξ (mem_ball_zero_iff.1 hξ)
   -- Evaluating the Hölder field at `z / t` is continuous linear.
-  have hΨg := hΨ.comp (p, ξ) ((e.contDiff.comp contDiff_fst).prodMk contDiff_snd).contDiffAt
-  refine (((HolderSpace.evalCLM ⟨_, hw⟩).contDiff.contDiffAt.comp _ hΨg.snd).congr_of_eventuallyEq
+  refine (((HolderSpace.evalCLM ⟨_, hw⟩).contDiff.contDiffAt.comp _ hΨ.snd).congr_of_eventuallyEq
     (Filter.mem_of_superset ((hU.prod isOpen_ball).mem_nhds ⟨hp, hξ⟩)
       fun q hq ↦ ?_)).contDiffWithinAt
-  simp only [Function.comp_apply, HolderSpace.evalCLM_apply, (hΨeq _ _).2,
-    ContinuousLinearEquiv.symm_apply_apply]
+  simp only [Function.comp_apply, HolderSpace.evalCLM_apply, (hΨeq _ _).2]
   exact hder q.1 hq.1 q.2 (mem_ball_zero_iff.1 hq.2) z hz
 
 /-- **Joint smoothness of rescaled discs in the base point, the first jet and the point.** Under the
@@ -781,22 +801,13 @@ radius `t / 2`, for structures `J p` which are `C^(n+2)` jointly in `(p, x)` nea
 continuous fields, and elliptic regularity gives the derivatives in `z`
 (`TauCeti.contDiffOn_uncurry_of_fderiv_apply_I_eq`). -/
 private theorem contDiffOn_uncurry_rescaled_disc [FiniteDimensional ℝ E] [FiniteDimensional ℂ F]
-    {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] {V : (F → F →L[ℝ] F) → F → ℂ → F}
-    {J Q : E → F → F →L[ℝ] F} {U : Set E} {n : ℕ} {t η : ℝ} (e : E ≃L[ℝ] P) (hU : IsOpen U)
-    (ht : 0 < t)
-    (hQs : ∀ p ∈ U, ∀ x ∈ closedBall (0 : F) 4, ContDiffAt ℝ (n + 2) (uncurry Q) (p, x))
-    (hQ : ∀ p ∈ U, Q p 0 = 0 ∧ (∀ x ∈ closedBall (0 : F) 4, ‖fderiv ℝ (Q p) x‖ ≤ η) ∧
-      ∀ x ∈ closedBall (0 : F) 4, ∀ y ∈ closedBall (0 : F) 4,
-        ‖fderiv ℝ (Q p) x - fderiv ℝ (Q p) y‖ ≤ η * ‖x - y‖)
-    (hV : ∀ (Q' : P → F → F →L[ℝ] F) (p' : P) (ξ' : F), ‖ξ'‖ < 1 →
-      (∀ᶠ p in 𝓝 p', ∀ x ∈ closedBall (0 : F) 4, ContDiffAt ℝ (n + 2) (uncurry Q') (p, x)) →
-      (∀ᶠ p in 𝓝 p', Q' p 0 = 0 ∧ (∀ x ∈ closedBall (0 : F) 4, ‖fderiv ℝ (Q' p) x‖ ≤ η) ∧
-        ∀ x ∈ closedBall (0 : F) 4, ∀ y ∈ closedBall (0 : F) 4,
-          ‖fderiv ℝ (Q' p) x - fderiv ℝ (Q' p) y‖ ≤ η * ‖x - y‖) →
-      ∃ Ψ : P × F → HolderSpace (2⁻¹ : ℝ≥0) (closedBall (0 : ℂ) 1) F ×
+    {V : (F → F →L[ℝ] F) → F → ℂ → F} {J Q : E → F → F →L[ℝ] F} {U : Set E} {n : ℕ} {t : ℝ}
+    (hU : IsOpen U) (ht : 0 < t)
+    (hΨ : ∀ p ∈ U, ∀ ξ : F, ‖ξ‖ < 1 →
+      ∃ Ψ : E × F → HolderSpace (2⁻¹ : ℝ≥0) (closedBall (0 : ℂ) 1) F ×
           HolderSpace (2⁻¹ : ℝ≥0) (closedBall (0 : ℂ) 1) (ℂ →L[ℝ] F),
-        ContDiffAt ℝ n Ψ (p', ξ') ∧ ∀ q : P × F, ∀ z : closedBall (0 : ℂ) 1,
-          (Ψ q).1 z = V (Q' q.1) q.2 z ∧ (Ψ q).2 z = fderiv ℝ (V (Q' q.1) q.2) z)
+        ContDiffAt ℝ n Ψ (p, ξ) ∧ ∀ q : E × F, ∀ z : closedBall (0 : ℂ) 1,
+          (Ψ q).1 z = V (Q q.1) q.2 z ∧ (Ψ q).2 z = fderiv ℝ (V (Q q.1) q.2) z)
     (hJ : ∀ p ∈ U, ∀ x ∈ closedBall (0 : F) 4, ContDiffAt ℝ (n + 2) (uncurry J) (p, t • x) ∧
       ∀ w, J p (t • x) (J p (t • x) w) = -w)
     (hb : ∀ p ∈ U, ∀ ξ : F, ‖ξ‖ < 1 → ∀ z ∈ closedBall (0 : ℂ) 1, ‖V (Q p) ξ z‖ ≤ 2)
@@ -811,14 +822,8 @@ private theorem contDiffOn_uncurry_rescaled_disc [FiniteDimensional ℝ E] [Fini
   have : FiniteDimensional ℝ F := .trans ℝ ℂ F
   rintro ⟨⟨p, ξ⟩, z⟩ ⟨⟨hp, hξ⟩, hz⟩
   -- Near `(p, ξ)` the discs and their derivatives are values of a `C^n` family of Hölder fields.
-  have hnear : ∀ᶠ p' in 𝓝 (e p), e.symm p' ∈ U :=
-    (e.symm.continuous.tendsto' (e p) p (by simp)).eventually (hU.mem_nhds hp)
-  obtain ⟨Ψ, hΨ, hΨeq⟩ := hV (fun p' ↦ Q (e.symm p')) (e p) ξ (mem_ball_zero_iff.1 hξ)
-    (hnear.mono fun p' hp' x hx ↦ (hQs _ hp' x hx).comp (p', x)
-      ((e.symm.contDiff.comp contDiff_fst).prodMk contDiff_snd).contDiffAt)
-    (hnear.mono fun p' hp' ↦ hQ _ hp')
-  obtain ⟨S₀, hS₀, hΨS⟩ := (hΨ.comp (p, ξ) (f := fun q : E × F ↦ (e q.1, q.2))
-    (by fun_prop)).contDiffOn le_rfl (by simp)
+  obtain ⟨Ψ, hΨ, hΨeq⟩ := hΨ p hp ξ (mem_ball_zero_iff.1 hξ)
+  obtain ⟨S₀, hS₀, hΨS⟩ := hΨ.contDiffOn le_rfl (by simp)
   obtain ⟨S, hSS₀, hS, hpS⟩ :=
     _root_.mem_nhds_iff.1 (Filter.inter_mem hS₀ ((hU.prod isOpen_ball).mem_nhds ⟨hp, hξ⟩))
   have hSU {q : E × F} (hq : q ∈ S) : q.1 ∈ U ∧ ‖q.2‖ < 1 :=
@@ -828,12 +833,12 @@ private theorem contDiffOn_uncurry_rescaled_disc [FiniteDimensional ℝ E] [Fini
     ((hdisc p hp ξ (mem_ball_zero_iff.1 hξ)).2 z hz).1
   have hfam : ContDiffOnCompacts ℝ n (fun q z ↦ t • V (Q q.1) q.2 (t⁻¹ • z)) S (ball 0 (t / 2)) :=
     ((HolderSpace.contDiffOnCompacts_of_apply_eq (u := fun q : E × F ↦ V (Q q.1) q.2) hΨS.fst
-      fun q _ w hw ↦ by simpa using ((hΨeq (e q.1, q.2) ⟨w, hw⟩).1).symm).comp_right
-        (by fun_prop) hscale).clm_comp (t • .id ℝ F)
+      fun q _ w hw ↦ (hΨeq q ⟨w, hw⟩).1.symm).comp_right
+        (by fun_prop) hscale).continuousLinearMap_comp (t • .id ℝ F)
   have hfam' : ContDiffOnCompacts ℝ n
       (fun q z ↦ fderiv ℝ (fun z ↦ t • V (Q q.1) q.2 (t⁻¹ • z)) z) S (ball 0 (t / 2)) :=
     ((HolderSpace.contDiffOnCompacts_of_apply_eq (u := fun q : E × F ↦ fderiv ℝ (V (Q q.1) q.2))
-      hΨS.snd fun q _ w hw ↦ by simpa using ((hΨeq (e q.1, q.2) ⟨w, hw⟩).2).symm).comp_right
+      hΨS.snd fun q _ w hw ↦ (hΨeq q ⟨w, hw⟩).2.symm).comp_right
         (by fun_prop) hscale).congr fun q hq z hz ↦
           ((hdisc _ (hSU hq).1 _ (hSU hq).2).2 z hz).2.1
   -- The values of the discs lie where `J` is a structure of class `C^(n+2)`.
@@ -844,7 +849,8 @@ private theorem contDiffOn_uncurry_rescaled_disc [FiniteDimensional ℝ E] [Fini
   simp only [smul_inv_smul₀ ht.ne'] at hJW
   refine ((contDiffOn_uncurry_of_fderiv_apply_I_eq (J := fun q : E × F ↦ J q.1) hW
     (fun x hx ↦ ?_) (fun x hx ↦ (hJW hx).2) hS isOpen_ball (fun q hq z hz ↦ ⟨(hSU hq).1, ?_⟩)
-    (fun q hq ↦ (hdisc _ (hSU hq).1 _ (hSU hq).2).1) (fun q hq z hz ↦ ?_) hfam hfam').contDiffAt
+    (fun q hq ↦ (hdisc _ (hSU hq).1 _ (hSU hq).2).1.differentiableOn one_ne_zero)
+    (fun q hq z hz ↦ ?_) hfam hfam').contDiffAt
       ((hS.prod isOpen_ball).mem_nhds ⟨hpS, hz⟩)).contDiffWithinAt
   · exact (((hJW hx).1.of_le (by gcongr; norm_num)).comp x
       (f := fun x : (E × F) × F ↦ (x.1.1, x.2)) (by fun_prop)).contDiffWithinAt
@@ -860,9 +866,9 @@ subset `U` of a finite-dimensional space, be `C^(n+2)` jointly in `(p, x)` at th
 `‖x‖ ≤ 4`, with `J p (t x)² = -1` and `i + J p (t x)` invertible there. Let `Q p` be the rescaled
 Beltrami coefficient `x ↦ -cayleyCoord i (J p (t x))` of `J p`, with derivative bounded by `η` and
 `η`-Lipschitz, and let `V (Q p) ξ` be discs of its Beltrami equation, where `V` depends smoothly on
-the coefficient in the sense of `contDiffOn_fderiv_rescaled_disc`. Then, for `p ∈ U`, `‖ξ‖ < 1` and
-`|z| < t / 2`, the rescaled discs `t V (Q p) ξ (z / t)` are jointly `C^n` in `(p, ξ, z)`, and their
-derivatives in `z` are `C^n` in `(p, ξ)`.
+the coefficient in the sense of `exists_contDiffAt_holderSpace_disc`. Then, for `p ∈ U`, `‖ξ‖ < 1`
+and `|z| < t / 2`, the rescaled discs `t V (Q p) ξ (z / t)` are jointly `C^n` in `(p, ξ, z)`, and
+their derivatives in `z` are `C^n` in `(p, ξ)`.
 
 The parameter spaces in `hV` are in the universe of `F`, as in the construction of the Beltrami
 discs. The space `E` is read there in coordinates. -/
@@ -908,9 +914,11 @@ private theorem contDiffOn_rescaled_disc_of_forall_contDiffAt [FiniteDimensional
     have hv := hdisc p hp ξ hξ
     rescaled_disc ht hv.1 hv.2.1 hv.2.2.1 hv.2.2.2.1 hv.2.2.2.2 fun x hx ↦
       (hJ p hp x (closedBall_subset_closedBall (by norm_num) hx)).2
-  exact ⟨fun z hz ↦ contDiffOn_fderiv_rescaled_disc e hU ht hQs hQ hV
+  have hΨ := fun p (hp : p ∈ U) ξ (hξ : ‖ξ‖ < 1) ↦
+    exists_contDiffAt_holderSpace_disc e hU hQs hQ hV hp hξ
+  exact ⟨fun z hz ↦ contDiffOn_fderiv_rescaled_disc hU ht hΨ
       (fun p hp ξ hξ z hz ↦ ((hres p hp ξ hξ).2.2.2 z hz).2.1) hz,
-    contDiffOn_uncurry_rescaled_disc e hU ht hQs hQ hV
+    contDiffOn_uncurry_rescaled_disc hU ht hΨ
       (fun p hp x hx ↦ (hJ p hp x hx).imp id fun h ↦ h.1)
       (fun p hp ξ hξ ↦ (hdisc p hp ξ hξ).2.2.2.1)
       fun p hp ξ hξ ↦ ⟨(hres p hp ξ hξ).1, (hres p hp ξ hξ).2.2.2⟩⟩

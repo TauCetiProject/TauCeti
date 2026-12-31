@@ -99,9 +99,7 @@ theorem contDiffOnCompacts_of_apply_eq {α : ℝ≥0} {P V Y : Type*} [NormedAdd
           ⟨fun z : K ↦ (⟨z, hK z.property⟩ : s), by fun_prop⟩)).comp
       toBoundedContinuousFunctionCLM
   refine ⟨fun p ↦ L (Ψ p), hΨ.continuousLinearMap_comp L, fun p hp z ↦ ?_⟩
-  rw [hu p hp z (hK z.property)]
-  change toBoundedContinuousFunctionCLM (Ψ p) ⟨z, hK z.property⟩ = _
-  rw [toBoundedContinuousFunctionCLM_apply, toBoundedContinuousFunction_apply]
+  simp [L, hu p hp z (hK z.property)]
 
 variable {α : ℝ≥0} {P V Y : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
   [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCommGroup Y] [NormedSpace ℝ Y]
