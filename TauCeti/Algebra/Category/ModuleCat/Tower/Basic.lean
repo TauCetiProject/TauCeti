@@ -14,6 +14,9 @@ public import Mathlib.CategoryTheory.Preadditive.FunctorCategory
 public import Mathlib.LinearAlgebra.Pi
 public import Mathlib.LinearAlgebra.Quotient.Basic
 
+import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Order.PartialSups
+
 /-!
 # `lim` and `lim¹` of towers of modules
 
@@ -57,15 +60,18 @@ noncommutative ring are allowed.
 * `TauCeti.ModuleTower.limMap_inj`: a morphism out of a tower with surjective transitions is
   determined by the map it induces on `lim`.
 * `TauCeti.ModuleTower.limMap_injective_of_cofinal`, `TauCeti.ModuleTower.limMap_injective`,
-  `TauCeti.ModuleTower.limOneMap_surjective_of_le`, `TauCeti.ModuleTower.limOneMap_surjective`:
-  cofinally injective (eventually surjective) morphisms induce injective (surjective) maps on `lim`
-  (`lim¹`).
+  `TauCeti.ModuleTower.limOneMap_surjective_of_cofinal`,
+  `TauCeti.ModuleTower.limOneMap_surjective`: morphisms that are injective (surjective) at
+  arbitrarily large indices induce injective (surjective) maps on `lim` (`lim¹`).
 * `TauCeti.ModuleTower.subsingleton_limOne_iff`: `lim¹` vanishes if and only if the shift map is
   surjective.
 * `TauCeti.ModuleTower.mem_range_shift_of_eq_zero_of_le`: every eventually zero family lies in the
   image of the shift map.
 * `TauCeti.ModuleTower.mem_range_shift_of_le_map`: a family of submodules with `Bₙ ⊆ φₙ(Bₙ₊₁)`
   from some index `N` on has every family with `cₙ ∈ Bₙ` for `n ≥ N` in the image of the shift map.
+* `TauCeti.ModuleTower.exists_sub_shift_mem`: if every `Bₙ ⊆ Aₙ` contains the image of some
+  composite transition into `Aₙ`, then every family lies in `∏ₙ Bₙ` modulo the image of the shift
+  map.
 * `TauCeti.ModuleTower.shift_surjective_of_le`,
   `TauCeti.ModuleTower.subsingleton_limOne_of_surjective_of_le`,
   `TauCeti.ModuleTower.subsingleton_limOne_of_surjective`: towers with eventually surjective
@@ -372,31 +378,56 @@ theorem mem_range_shift_of_eq_zero_of_le {c : F.Product} (N : ℕ)
 theorem mem_range_shift_of_le_map (B : ∀ n, Submodule R (F.obj (op n))) (N : ℕ)
     (hB : ∀ n, N ≤ n → B n ≤ (B (n + 1)).map (F.transition n)) {c : F.Product}
     (hc : ∀ n, N ≤ n → c n ∈ B n) : c ∈ LinearMap.range F.shift := by
-  -- Split `c` into a finitely supported prefix (`< N`) and a tail (`≥ N`) supported in `B`.
-  let B' (n : ℕ) : Submodule R (F.obj (op n)) := if N ≤ n then B n else ⊥
-  let chi : F.Product := fun n ↦ if N ≤ n then c n else 0
-  have hB' (n : ℕ) : B' n ≤ (B' (n + 1)).map (F.transition n) := by
-    by_cases hn : N ≤ n
-    · simpa [B', hn, hn.trans (Nat.le_succ n)] using hB n hn
-    · simp [B', hn]
-  have hchi (n : ℕ) : chi n ∈ B' n := by
-    by_cases hn : N ≤ n
-    · simpa [B', chi, hn] using hc n hn
-    · simp [B', chi, hn]
-  have hlift (n : ℕ) (y : B' n) : ∃ z : B' (n + 1), F.transition n z = y := by
-    obtain ⟨z, hz, h⟩ := hB' n y.property
+  -- From `N` on, `s n y ∈ Bₙ₊₁` lifts `y - cₙ`; the recursion `xₙ₊₁ = s n xₙ` then solves
+  -- `δ(x)ₙ = cₙ` for `n ≥ N`, and the remaining difference is eventually zero.
+  have hlift (n : ℕ) (hn : N ≤ n) (y : B n) : ∃ z : B (n + 1), F.transition n z = y - c n := by
+    obtain ⟨z, hz, h⟩ := hB n hn (sub_mem y.property (hc n hn))
     exact ⟨⟨z, hz⟩, h⟩
-  choose s hs using hlift
-  let x : ∀ n, B' n := fun n ↦
-    Nat.rec (motive := fun n ↦ B' n) 0 (fun n xn ↦ s n (xn - ⟨chi n, hchi n⟩)) n
-  -- The recursion step defining `x` computes definitionally.
-  have hx (n : ℕ) : x (n + 1) = s n (x n - ⟨chi n, hchi n⟩) := rfl
-  have hhi : chi ∈ LinearMap.range F.shift :=
-    ⟨fun n ↦ (x n).val, funext fun n ↦ by
-      rw [shift_apply, hx, hs, Submodule.coe_sub, sub_sub_cancel]⟩
-  have hlo : c - chi ∈ LinearMap.range F.shift :=
-    F.mem_range_shift_of_eq_zero_of_le N fun n hn ↦ by simp [chi, hn]
-  simpa [sub_add_cancel] using (LinearMap.range F.shift).add_mem hlo hhi
+  choose! s hs using hlift
+  let x (n : ℕ) : B n := Nat.rec 0 s n
+  have hx : c - F.shift (fun n ↦ (x n).val) ∈ LinearMap.range F.shift :=
+    F.mem_range_shift_of_eq_zero_of_le N fun n hn ↦ by
+      rw [Pi.sub_apply, shift_apply, hs n hn (x n), sub_sub_cancel, sub_self]
+  simpa using add_mem hx (LinearMap.mem_range_self F.shift fun n ↦ (x n).val)
+
+/-- Let `Bₙ ⊆ Aₙ` be submodules such that, for every `n`, some composite transition `Aₘ → Aₙ` has
+image in `Bₙ`. Then every family `(bₙ)` agrees with the image of some family under the shift
+map modulo the `Bₙ`. -/
+theorem exists_sub_shift_mem (B : ∀ n, Submodule R (F.obj (op n)))
+    (hB : ∀ n, ∃ m, ∃ hnm : n ≤ m, LinearMap.range (F.transitionOfLE hnm) ≤ B n)
+    (b : F.Product) : ∃ y : F.Product, ∀ n, b n - F.shift y n ∈ B n := by
+  choose m hnm hm using hB
+  -- `g n k = φₙₖ(bₖ)` for `n ≤ k`, and `s n N = ∑_{n ≤ k < N} φₙₖ(bₖ)`.
+  let g (n k : ℕ) : F.obj (op n) := if h : n ≤ k then F.transitionOfLE h (b k) else 0
+  let s (n N : ℕ) : F.obj (op n) := ∑ k ∈ Finset.Ico n N, g n k
+  have hg_self (n : ℕ) : g n n = b n := by simp [g]
+  have hg_succ {n k : ℕ} (hk : n + 1 ≤ k) : F.transition n (g (n + 1) k) = g n k := by
+    simp [g, hk, (Nat.le_succ n).trans hk]
+  have hg_mem {n k : ℕ} (hk : m n ≤ k) : g n k ∈ B n := by
+    have hnk : n ≤ k := (hnm n).trans hk
+    simp only [g, hnk, ↓reduceDIte]
+    exact hm n (F.range_transitionOfLE_le (hnm n) hk ⟨b k, rfl⟩)
+  -- Peeling off the first term of `s n N` gives `s n N = bₙ + φₙ(s (n + 1) N)`.
+  have hs {n N : ℕ} (hN : n + 1 ≤ N) : s n N = b n + F.transition n (s (n + 1) N) := by
+    simp only [s, Finset.sum_eq_sum_Ico_succ_bot hN, hg_self, map_sum]
+    congr 1
+    exact Finset.sum_congr rfl fun k hk ↦ (hg_succ (Finset.mem_Ico.1 hk).1).symm
+  -- An increasing sequence of truncation points `Mₙ ≥ n + 1` with `Mₙ ≥ mₙ`.
+  let M (n : ℕ) : ℕ := n + 1 + partialSups m n
+  have hM_succ (n : ℕ) : n + 1 ≤ M n := Nat.le_add_right _ _
+  have hM_mono (n : ℕ) : M n ≤ M (n + 1) :=
+    Nat.add_le_add (Nat.le_succ _) ((partialSups m).monotone (Nat.le_succ n))
+  have hM_ge (n : ℕ) : m n ≤ M n := (le_partialSups m n).trans (Nat.le_add_left _ _)
+  refine ⟨fun n ↦ s n (M n), fun n ↦ ?_⟩
+  -- `bₙ - δ(y)ₙ = s n Mₙ₊₁ - s n Mₙ` is a sum of terms `φₙₖ(bₖ)` with `k ≥ Mₙ ≥ mₙ`.
+  have hsum : b n - F.shift (fun n ↦ s n (M n)) n =
+      ∑ k ∈ Finset.Ico (M n) (M (n + 1)), g n k := by
+    have hcons : s n (M n) + ∑ k ∈ Finset.Ico (M n) (M (n + 1)), g n k = s n (M (n + 1)) :=
+      Finset.sum_Ico_consecutive _ ((Nat.le_succ n).trans (hM_succ n)) (hM_mono n)
+    rw [shift_apply, ← add_right_inj (s n (M n)), hcons, hs ((hM_succ n).trans (hM_mono n))]
+    abel
+  rw [hsum]
+  exact Submodule.sum_mem _ fun k hk ↦ hg_mem ((hM_ge n).trans (Finset.mem_Ico.1 hk).1)
 
 /-- If every transition map of a tower from index `N` on is surjective, then its shift map is
 surjective. -/
@@ -674,32 +705,32 @@ theorem subsingleton_limOne_of_add_eq_id (hG : Subsingleton G.limOne) (hH : Subs
   rw [hx x, hx y, Subsingleton.elim (limOneMap p x) (limOneMap p y),
     Subsingleton.elim (limOneMap q x) (limOneMap q y)]
 
-/-- If a morphism of towers `B ⟶ C` is surjective from some index `N` on, then the induced map
-`lim¹ B → lim¹ C` is surjective. -/
-theorem limOneMap_surjective_of_le {g : G ⟶ H} (N : ℕ)
-    (hg : ∀ n, N ≤ n → Function.Surjective (g.app (op n)).hom) :
+/-- If a morphism of towers `B ⟶ C` is surjective at arbitrarily large indices, then the induced
+map `lim¹ B → lim¹ C` is surjective. -/
+theorem limOneMap_surjective_of_cofinal {g : G ⟶ H}
+    (hg : ∀ m, ∃ n, m ≤ n ∧ Function.Surjective (g.app (op n)).hom) :
     Function.Surjective (limOneMap g) := by
   intro z
   obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ z
-  let zhi : H.Product := fun n ↦ if N ≤ n then z n else 0
-  have hlo : z - zhi ∈ LinearMap.range H.shift :=
-    H.mem_range_shift_of_eq_zero_of_le N fun n hn ↦ by simp [zhi, hn]
-  have hzhi : ∀ n, ∃ y : G.obj (op n), (g.app (op n)).hom y = zhi n := fun n ↦ by
-    by_cases hn : N ≤ n
-    · simpa [zhi, hn] using hg n hn (z n)
-    · exact ⟨0, by simp [zhi, hn]⟩
-  choose y hy using hzhi
+  -- Modulo the image of the shift, `z` lies levelwise in the image of `g`: a composite transition
+  -- from an index where `g` is surjective has image in the range of `g`.
+  obtain ⟨x, hx⟩ := H.exists_sub_shift_mem (fun n ↦ LinearMap.range (g.app (op n)).hom)
+    (fun m ↦ by
+      obtain ⟨n, hmn, hn⟩ := hg m
+      refine ⟨n, hmn, ?_⟩
+      rw [← LinearMap.range_comp_of_range_eq_top _ (LinearMap.range_eq_top.2 hn),
+        ← app_comp_transitionOfLE]
+      exact LinearMap.range_comp_le_range _ _) z
+  choose y hy using hx
   refine ⟨Submodule.Quotient.mk y, ?_⟩
-  rw [limOneMap_mk, Submodule.Quotient.eq]
-  have hy' : productMap g y = zhi := funext hy
-  rw [hy']
-  simpa [neg_sub] using (LinearMap.range H.shift).neg_mem hlo
+  rw [limOneMap_mk, eq_comm, Submodule.Quotient.eq]
+  exact ⟨x, by rw [show productMap g y = z - H.shift x from funext hy, sub_sub_cancel]⟩
 
 /-- The last map of the six-term sequence: `lim¹ B → lim¹ C` is surjective when every
 `Bₙ → Cₙ` is. -/
 theorem limOneMap_surjective {g : G ⟶ H} (hg : ∀ n, Function.Surjective (g.app (op n)).hom) :
     Function.Surjective (limOneMap g) :=
-  limOneMap_surjective_of_le 0 fun n _ ↦ hg n
+  limOneMap_surjective_of_cofinal fun m ↦ ⟨m, le_rfl, hg m⟩
 
 /-- The linear equivalence `lim¹ A ≃ lim¹ B` induced by an isomorphism of towers. -/
 def limOneEquivOfIso (e : F ≅ G) : F.limOne ≃ₗ[R] G.limOne :=

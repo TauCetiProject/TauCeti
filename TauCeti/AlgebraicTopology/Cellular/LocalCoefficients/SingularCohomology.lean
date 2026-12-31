@@ -149,21 +149,20 @@ the restriction `Hᵏ(C; L) ⟶ Hᵏ(skeletonLT C j; L)` from a relative CW comp
 is an isomorphism for `k + 1 < j`. -/
 theorem isIso_cohomologyPullback_skeletonCocone_ι_app {k j : ℕ} (hkj : k + 1 < j) :
     IsIso (cohomologyPullback ((skeletonCocone C).ι.app j) L k) := by
-  -- The tower of the `Hᵏ(skeletonLT C i; L)` is constant from `i = k + 2` on, and the transitions
-  -- in degree `k - 1` are surjective there.
+  -- As `k + 2 ≤ j`, the tower of the `Hᵏ(skeletonLT C i; L)` is constant from `i = j` on, and the
+  -- transitions in degree `k - 1` are surjective there.
   exact isIso_cohomologyPullback_ι_app_of_quasiIsoAt L (isEmbedding_skeletonCocone_ι_app C)
-    (fun _ hK ↦ exists_subset_range_skeletonCocone_ι_app C hK) k (k + 2)
+    (fun _ hK ↦ exists_subset_range_skeletonCocone_ι_app C hK) k (j := j)
     (fun i hi ↦ by
       have h₁ := injective_transition_skeletonCocone C L (k := k) (j := i) (by lia)
       have h₂ := surjective_transition_skeletonCocone C L (k := k) (j := i) (by lia)
       rw [ComplexTower.homology_transition] at h₁ h₂
       rw [quasiIsoAt_iff_isIso_homologyMap]
       exact (ConcreteCategory.isIso_iff_bijective _).2 ⟨h₁, h₂⟩)
-    (fun i (hi : i + 1 = k) m hm ↦ by
+    (fun i (hi : i + 1 = k) ↦ ⟨j, fun m hm ↦ by
       have h := surjective_transition_skeletonCocone C L (k := i) (j := m) (by lia)
       rw [ComplexTower.homology_transition] at h
-      exact (ModuleCat.epi_iff_surjective _).2 h)
-    (show k + 2 ≤ j by lia)
+      exact (ModuleCat.epi_iff_surjective _).2 h⟩)
 
 /-- The restriction `Hᵏ(C; L) ⟶ Hᵏ(skeletonLT C j; L)` from a relative CW complex to the stage
 `skeletonLT C j` of its skeletal filtration is a monomorphism for `k < j`. -/

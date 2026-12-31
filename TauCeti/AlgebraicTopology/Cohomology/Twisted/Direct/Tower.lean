@@ -44,9 +44,9 @@ bijective (`TauCeti.LocalCoefficientSystem.cohomologyToLim_zero_bijective`). The
 is induced by the restrictions (`TauCeti.LocalCoefficientSystem.limπ_cohomologyToLim`) and is
 defined for every cocone. Both maps are those of the Milnor sequence of a limit cone over a tower
 of complexes (`TauCeti.ComplexTower.coneHomologyToLim` and
-`TauCeti.ComplexTower.limOneToConeHomology`). If from some stage `N` on the transitions are
-isomorphisms on cohomology in degree `k` and epimorphisms in degree `k - 1`, the restriction
-`Hᵏ(X; L) ⟶ Hᵏ(F j; L)` is an isomorphism for `N ≤ j`
+`TauCeti.ComplexTower.limOneToConeHomology`). If the transitions are isomorphisms on cohomology in
+degree `k` from the stage `j` on, and epimorphisms in degree `k - 1` from some stage on, the
+restriction `Hᵏ(X; L) ⟶ Hᵏ(F j; L)` is an isomorphism
 (`TauCeti.LocalCoefficientSystem.isIso_cohomologyPullback_ι_app_of_quasiIsoAt`).
 
 ## Main declarations
@@ -387,21 +387,21 @@ theorem cohomologyToLim_zero_bijective : Function.Bijective (cohomologyToLim L 0
     fun i hi ↦ absurd hi (by simp)
 
 include hc hK in
-/-- **Cohomology does not see the stages beyond which the tower is constant**: if from the stage
-`N` on the transitions of the tower are isomorphisms on cohomology in degree `k` and epimorphisms in
-degree `k - 1`, then the restriction `Hᵏ(X; L) ⟶ Hᵏ(F j; L)` is an isomorphism for `N ≤ j`. -/
-theorem isIso_cohomologyPullback_ι_app_of_quasiIsoAt (k N : ℕ)
-    (hj : ∀ i, N ≤ i → QuasiIsoAt ((cochainComplexTower c L).map (homOfLE (Nat.le_succ i)).op) k)
-    (hi : ∀ i, i + 1 = k → ∀ m, N ≤ m → Epi (HomologicalComplex.homologyMap
-      ((cochainComplexTower c L).map (homOfLE (Nat.le_succ m)).op) i))
-    {j : ℕ} (hNj : N ≤ j) :
+/-- **Cohomology does not see the stages beyond which the tower is constant**: if the
+transitions of the tower are isomorphisms on cohomology in degree `k` from the stage `j` on, and
+epimorphisms in degree `k - 1` from some stage on, then the restriction `Hᵏ(X; L) ⟶ Hᵏ(F j; L)` is
+an isomorphism. -/
+theorem isIso_cohomologyPullback_ι_app_of_quasiIsoAt (k : ℕ) {j : ℕ}
+    (hj : ∀ i, j ≤ i → QuasiIsoAt ((cochainComplexTower c L).map (homOfLE (Nat.le_succ i)).op) k)
+    (hi : ∀ i, i + 1 = k → ∃ N, ∀ m, N ≤ m → Epi (HomologicalComplex.homologyMap
+      ((cochainComplexTower c L).map (homOfLE (Nat.le_succ m)).op) i)) :
     IsIso (cohomologyPullback (c.ι.app j) L k) := by
   -- The restriction factors through the limit of the tower, which the cochains of `X` are, and
   -- the projection from the limit to the stage `F j` is a quasi-isomorphism in degree `k`.
   have := isIso_isLimitLimComplexCone_lift_cochainComplexCone L hc hK
   have hπ := (quasiIsoAt_iff_isIso_homologyMap _ _).1
     ((cochainComplexTower c L).quasiIsoAt_limComplexπ
-      (cochainComplexTower_shift_surjective_of_injective L fun n ↦ (hc n).injective) k N hj hi hNj)
+      (cochainComplexTower_shift_surjective_of_injective L fun n ↦ (hc n).injective) k hj hi)
   -- The legs of `cochainComplexCone` and `limComplexCone` at `j` are the restriction to `F j` and
   -- `limComplexπ j` only up to unfolding, so the factorisation is stated rather than rewritten.
   have h : cochainComplexPullback (c.ι.app j) L =

@@ -63,8 +63,8 @@ theorem exists_quasiIso_isKInjective :
   refine ⟨C.limComplex, C.isLimitLimComplexCone.lift K.truncGETowerCone, ?_,
     C.isKInjective_limComplex hsplit⟩
   apply C.quasiIso_isLimitLimComplexCone_lift hsurj
-  intro j
-  exact ⟨j.natAbs, fun n hn ↦ K.quasiIsoAt_truncGETowerι n j (by omega)⟩
+  intro j m
+  exact ⟨max m j.natAbs, le_max_left _ _, K.quasiIsoAt_truncGETowerι (max m j.natAbs) j (by omega)⟩
 
 end CochainComplex
 

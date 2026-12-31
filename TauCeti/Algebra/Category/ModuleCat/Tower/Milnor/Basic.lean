@@ -54,10 +54,10 @@ therefore bijective (`ComplexTower.homologyToLim_bijective`). If no differential
 (`ComplexTower.homologyToLim_injective_of_forall_not_rel`).
 
 Consequently, if a cone over a tower whose shift is surjective in every degree has legs that, in
-each degree, induce isomorphisms on homology for all sufficiently large `n`, then the induced map
-into the limit complex is a quasi-isomorphism (`ComplexTower.quasiIso_isLimitLimComplexCone_lift`):
-the towers of homology modules have eventually surjective transitions, so the `lim¹` terms of the
-Milnor sequences vanish.
+each degree, induce isomorphisms on homology for arbitrarily large `n`, then the induced map into
+the limit complex is a quasi-isomorphism (`ComplexTower.quasiIso_isLimitLimComplexCone_lift`): the
+towers of homology modules receive cofinally surjective morphisms from constant towers, so the
+`lim¹` terms of the Milnor sequences vanish.
 
 The same sequences hold for the point of any limit cone `s` over the tower, with the map
 `Hⱼ(s.pt) → lim Hⱼ(Cₙ)` induced by its legs (`ComplexTower.coneHomologyToLim`,
@@ -82,8 +82,12 @@ The same sequences hold for the point of any limit cone `s` over the tower, with
   whose shift is surjective in every degree.
 * `TauCeti.ComplexTower.homologyToLim_bijective`: `Hⱼ(lim C) ≅ lim Hⱼ(Cₙ)` when, in addition,
   `lim¹ Hᵢ(Cₙ)` vanishes.
-* `TauCeti.ComplexTower.quasiIso_isLimitLimComplexCone_lift`: a cone whose legs are eventually
-  isomorphisms on homology in each degree induces a quasi-isomorphism into the limit complex.
+* `TauCeti.ComplexTower.quasiIso_isLimitLimComplexCone_lift`: a cone whose legs are, in
+  each degree, isomorphisms on homology at arbitrarily large indices induces a quasi-isomorphism
+  into the limit complex.
+* `TauCeti.ComplexTower.quasiIsoAt_limComplexπ`: the projection `lim C → Cₙ` is an isomorphism on
+  degree-`j` homology if the transitions from `n` on are, and if those far enough are epimorphisms
+  on homology in the degrees preceding `j`.
 * `TauCeti.ComplexTower.coneHomologyToLim`, `TauCeti.ComplexTower.limOneToConeHomology`: the maps
   of the Milnor sequence for the point of a limit cone over the tower.
 
@@ -636,10 +640,10 @@ theorem homologyToLim_comp_homologyMap (s : Cone C) (φ : s.pt ⟶ C.limComplex)
 /-- **Quasi-isomorphisms into the limit of a tower of complexes.** Let `C` be a tower of complexes
 whose shift is surjective in every degree, for instance one whose transitions are surjective in
 every degree. If `s` is a cone over `C` whose legs `s.pt → Cₙ` induce isomorphisms on the
-degree-`j` homology for all sufficiently large `n`, for every `j`, then the induced map from `s.pt`
-to the limit complex is a quasi-isomorphism. -/
+degree-`j` homology for arbitrarily large `n`, for every `j`, then the induced map from `s.pt` to
+the limit complex is a quasi-isomorphism. -/
 theorem quasiIso_isLimitLimComplexCone_lift (hC : ∀ i, Function.Surjective (C.term i).shift)
-    (s : Cone C) (hs : ∀ j, ∃ N, ∀ n, N ≤ n → QuasiIsoAt (s.π.app (op n)) j) :
+    (s : Cone C) (hs : ∀ j m, ∃ n, m ≤ n ∧ QuasiIsoAt (s.π.app (op n)) j) :
     QuasiIso (C.isLimitLimComplexCone.lift s) := by
   let φ : s.pt ⟶ C.limComplex := C.isLimitLimComplexCone.lift s
   have hbij (j : ι) (n : ℕ) (h : QuasiIsoAt (s.π.app (op n)) j) :
@@ -649,48 +653,49 @@ theorem quasiIso_isLimitLimComplexCone_lift (hC : ∀ i, Function.Surjective (C.
   rw [quasiIso_iff]
   intro j
   rw [quasiIsoAt_iff_isIso_homologyMap, ConcreteCategory.isIso_iff_bijective]
-  -- The Milnor map `Hⱼ(lim C) → lim Hⱼ(Cₙ)` is bijective: the tower of degree-`i` homology
-  -- modules has eventually surjective transitions, so its `lim¹` vanishes.
+  -- The Milnor map `Hⱼ(lim C) → lim Hⱼ(Cₙ)` is bijective: the legs of `s` give a cofinally
+  -- surjective morphism from a constant tower to the tower of degree-`i` homology modules, so the
+  -- `lim¹` of the latter vanishes.
   have hlim : Function.Bijective (C.homologyToLim j) :=
     homologyToLim_bijective_of_subsingleton_limOne hC j fun i _ ↦ by
-      obtain ⟨N, hN⟩ := hs i
-      refine (C.homology i).subsingleton_limOne_of_surjective_of_le N fun n hn y ↦ ?_
-      obtain ⟨x, hx⟩ := (hbij i n (hN n hn)).2 y
-      exact ⟨_, (LinearMap.congr_fun (transition_comp_homologyMap_π s i n) x).trans hx⟩
+      let t := (HomologicalComplex.homologyFunctor _ c i).mapCone s
+      have := ModuleTower.subsingleton_limOne_const t.pt
+      exact (ModuleTower.limOneMap_surjective_of_cofinal (g := t.π) fun m ↦
+        (hs i m).imp fun n hn ↦ ⟨hn.1, (hbij i n hn.2).2⟩).subsingleton
   -- Composed with the Milnor map, the map on homology is the map induced by the legs of `s`.
   let f (n : ℕ) : s.pt.homology j →ₗ[R] (C.homology j).obj (op n) :=
     (HomologicalComplex.homologyMap (s.π.app (op n)) j).hom
   have hcomp : C.homologyToLim j ∘ₗ (HomologicalComplex.homologyMap φ j).hom =
       (C.homology j).limLift f (transition_comp_homologyMap_π s j) :=
     homologyToLim_comp_homologyMap s φ hφ j
-  obtain ⟨N, hN⟩ := hs j
+  obtain ⟨N, -, hN⟩ := hs j 0
   have h := (C.homology j).limLift_bijective f (transition_comp_homologyMap_π s j)
-    (hbij j N (hN N le_rfl)).1 fun m ↦
-      ⟨max m N, le_max_left m N, (hbij j _ (hN _ (le_max_right m N))).2⟩
+    (hbij j N hN).1 fun m ↦ (hs j m).imp fun n hn ↦ ⟨hn.1, (hbij j n hn.2).2⟩
   rw [← hcomp, LinearMap.coe_comp] at h
   exact (hlim.of_comp_iff' _).1 h
 
 /-- **Projections of a limit with eventually invertible homology.** Let `C` be a tower of complexes
-whose shift is surjective in every degree, and suppose that from the index `N` on, the transitions
-of `C` induce isomorphisms on homology in degree `j` and epimorphisms on homology in the degrees `i`
-with `c.Rel i j`. Then for every `n ≥ N`, the projection `lim C → Cₙ` induces an isomorphism on
-degree-`j` homology. -/
-theorem quasiIsoAt_limComplexπ (hC : ∀ i, Function.Surjective (C.term i).shift) (j : ι) (N : ℕ)
-    (hj : ∀ k, N ≤ k → QuasiIsoAt (C.map (homOfLE (Nat.le_succ k)).op) j)
-    (hi : ∀ i, c.Rel i j → ∀ k, N ≤ k →
-      Epi (HomologicalComplex.homologyMap (C.map (homOfLE (Nat.le_succ k)).op) i))
-    {n : ℕ} (hn : N ≤ n) : QuasiIsoAt (C.limComplexπ n) j := by
+whose shift is surjective in every degree, and suppose that the transitions of `C` induce
+isomorphisms on homology in degree `j` from the index `n` on, and epimorphisms on homology in the
+degrees `i` with `c.Rel i j` from some index on. Then the projection `lim C → Cₙ` induces an
+isomorphism on degree-`j` homology. -/
+theorem quasiIsoAt_limComplexπ (hC : ∀ i, Function.Surjective (C.term i).shift) (j : ι) {n : ℕ}
+    (hj : ∀ k, n ≤ k → QuasiIsoAt (C.map (homOfLE (Nat.le_succ k)).op) j)
+    (hi : ∀ i, c.Rel i j → ∃ N, ∀ k, N ≤ k →
+      Epi (HomologicalComplex.homologyMap (C.map (homOfLE (Nat.le_succ k)).op) i)) :
+    QuasiIsoAt (C.limComplexπ n) j := by
   -- the Milnor map is bijective, the `lim¹` of the homology in degree `i` vanishing
   have hlim : Function.Bijective (C.homologyToLim j) :=
-    homologyToLim_bijective_of_subsingleton_limOne hC j fun i hij ↦
-      (C.homology i).subsingleton_limOne_of_surjective_of_le N fun k hk ↦ by
-        rw [homology_transition]
-        exact (ModuleCat.epi_iff_surjective _).1 (hi i hij k hk)
+    homologyToLim_bijective_of_subsingleton_limOne hC j fun i hij ↦ by
+      obtain ⟨N, hN⟩ := hi i hij
+      refine (C.homology i).subsingleton_limOne_of_surjective_of_le N fun k hk ↦ ?_
+      rw [homology_transition]
+      exact (ModuleCat.epi_iff_surjective _).1 (hN k hk)
   -- the tower of homology modules in degree `j` is constant from `n` on
   have hπ := (C.homology j).limπ_bijective_of_le fun k hk ↦ by
     rw [homology_transition]
     exact (ConcreteCategory.isIso_iff_bijective _).1
-      ((quasiIsoAt_iff_isIso_homologyMap _ _).1 (hj k (hn.trans hk)))
+      ((quasiIsoAt_iff_isIso_homologyMap _ _).1 (hj k hk))
   rw [quasiIsoAt_iff_isIso_homologyMap, ConcreteCategory.isIso_iff_bijective]
   have : ⇑(HomologicalComplex.homologyMap (C.limComplexπ n) j).hom =
       (C.homology j).limπ n ∘ C.homologyToLim j :=
