@@ -8,10 +8,8 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Connecting
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.Concatenation.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Cylinder.Neck.Basic
-import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
 import TauCeti.Geometry.Symplectic.Floer.Compactness.NoBubbling.Exhaustion
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Ends
-import TauCeti.Geometry.Symplectic.Floer.Continuation.Homotopy
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Reflection
 import TauCeti.Geometry.Symplectic.Floer.Cylinder.Chain
 import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Chain
@@ -289,28 +287,22 @@ section Concat
 variable {J₁ J₂ : ℝ × ℝ → V → AlmostComplexStructure V} {H₁ H₂ : ℝ × ℝ → V → ℝ}
   {Jm J Jp : ℝ → V → AlmostComplexStructure V} {Hm H Hp : ℝ → V → ℝ} {S : ℝ} {w₁ w₂ : ℝ × ℝ → V}
 
-omit [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] in
+omit [FiniteDimensional ℝ V] in
 /-- If a homotopy of Hamiltonians is constant outside `[-S, S]`, the function `-∂_s H` is bounded on
 `ℝ × [0, 1]` and over a compact set by a nonnegative integrable function. -/
-private theorem exists_integrable_neg_fderiv_le [NormedSpace ℝ V] {K : ℝ × ℝ → V → ℝ}
-    {Km Kp : ℝ → V → ℝ} (hK : ContDiff ℝ (⊤ : ℕ∞) (uncurry K))
-    (hKm : ∀ z : ℝ × ℝ, z.1 ≤ -S → K z = Km z.2) (hKp : ∀ z : ℝ × ℝ, S ≤ z.1 → K z = Kp z.2)
-    (hB : IsCompact B) :
+private theorem exists_integrable_neg_fderiv_le {K : ℝ × ℝ → V → ℝ} {Km Kp : ℝ → V → ℝ}
+    (hK : ContDiff ℝ (⊤ : ℕ∞) (uncurry K)) (hKm : ∀ z : ℝ × ℝ, z.1 ≤ -S → K z = Km z.2)
+    (hKp : ∀ z : ℝ × ℝ, S ≤ z.1 → K z = Kp z.2) (hB : IsCompact B) :
     ∃ b : ℝ × ℝ → ℝ, Integrable b ∧ (∀ z, 0 ≤ b z) ∧ ∀ z : ℝ × ℝ, z.2 ∈ Icc (0 : ℝ) 1 →
       ∀ x ∈ B, -fderiv ℝ (fun w ↦ K w x) z stdComplexLineReal ≤ b z := by
-  have hcont := (((hK.of_le (m := 0 + 1) (by simp)).contDiffOn (s := univ)).fderiv_partial_of_isOpen
-    isOpen_univ).continuousOn.clm_apply (continuousOn_const (c := stdComplexLineReal))
-  have hQ : IsCompact (Icc (-S) S ×ˢ Icc (0 : ℝ) 1) := isCompact_Icc.prod isCompact_Icc
-  obtain ⟨c, hc⟩ := (hQ.prod hB).exists_bound_of_continuousOn (hcont.mono (subset_univ _))
-  refine ⟨(Icc (-S) S ×ˢ Icc (0 : ℝ) 1).indicator fun _ ↦ |c|,
-    (integrable_indicator_iff hQ.measurableSet).2 (continuousOn_const.integrableOn_compact hQ),
-    indicator_nonneg fun _ _ ↦ abs_nonneg c, fun z hz x hx ↦ ?_⟩
-  by_cases h : z.1 ∈ Icc (-S) S
-  · rw [indicator_of_mem (show z ∈ Icc (-S) S ×ˢ Icc (0 : ℝ) 1 from ⟨h, hz⟩)]
-    exact ((neg_le_abs _).trans (hc (z, x) ⟨⟨h, hz⟩, hx⟩)).trans (le_abs_self c)
-  · rw [indicator_of_notMem (fun h' : z ∈ Icc (-S) S ×ˢ Icc (0 : ℝ) 1 ↦ h h'.1),
-      fderiv_apply_stdComplexLineReal_eq_zero_of_notMem_Icc (fun s hs t ↦ hKm (s, t) hs)
-      (fun s hs t ↦ hKp (s, t) hs) x h, neg_zero]
+  have hslice : ContDiff ℝ (⊤ : ℕ∞) fun q : (Unit × (ℝ × ℝ)) × V ↦ (q.1.2, q.2) := by fun_prop
+  -- This is the case of a constant family over a point.
+  obtain ⟨c, hc0, hc⟩ := exists_forall_neg_fderiv_le_indicator (P := Unit) (H := fun _ ↦ K)
+    isOpen_univ isCompact_univ subset_rfl (hK.comp hslice).contDiffOn (fun _ _ ↦ hKm)
+    (fun _ _ ↦ hKp) hB
+  exact ⟨_, (integrable_indicator_iff (measurableSet_Icc.prod measurableSet_Icc)).2
+    (continuousOn_const.integrableOn_compact (isCompact_Icc.prod isCompact_Icc)),
+    indicator_nonneg fun _ _ ↦ hc0, hc () (mem_univ _)⟩
 
 variable (hcyl₁ : IsCylindricalNearEnds J₁ (fun _ _ ↦ 0) H₁ Jm J Hm H S w₁)
   (hcyl₂ : IsCylindricalNearEnds J₂ (fun _ _ ↦ 0) H₂ J Jp H Hp S w₂)

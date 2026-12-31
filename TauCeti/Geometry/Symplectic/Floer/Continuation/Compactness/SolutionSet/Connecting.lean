@@ -46,7 +46,9 @@ The energy identity of continuation cylinders gives two estimates.
   (`TauCeti.SymplecticForm.exists_connectingCylinderSet_subset_floerCylinderSet`), and the
   compactness theorems for cylinders of bounded energy apply. For a family of homotopies one bound
   holds over every compact set of parameters
-  (`TauCeti.SymplecticForm.exists_forall_connectingCylinderSet_subset_floerCylinderSet`).
+  (`TauCeti.SymplecticForm.exists_forall_connectingCylinderSet_subset_floerCylinderSet`), since a
+  multiple of the indicator function of `[-R, R] × [0, 1]` serves as `b` for all of them
+  (`TauCeti.SymplecticForm.exists_forall_neg_fderiv_le_indicator`).
 
 The action `A` (`TauCeti.SymplecticForm.hamiltonianAction`) increases along Floer trajectories.
 
@@ -304,6 +306,41 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
   {ω : SymplecticForm V} {Jm Jp : ℝ → V → AlmostComplexStructure V} {Hm Hp : ℝ → V → ℝ} {R : ℝ}
   {B : Set V} {u₀ : ℝ × ℝ → V} {xm xp : ℝ → V}
 
+omit [FiniteDimensional ℝ V] in
+/-- **The `s`-derivative of a compact family of homotopies.** Let `H_{p,(s, t)}` be a family of
+homotopies, smooth in `(p, (s, t), x)` for `p` in the open set `O`, and let `C ⊆ O` and `B` be
+compact. For `p ∈ C`, let `H_p` be equal to `H₋` for `s ≤ -R` and to `H₊` for `s ≥ R`. Then over
+`ℝ × [0, 1]` and `B` the functions `-∂_s H_p`, for `p ∈ C`, are bounded by one nonnegative multiple
+of the indicator function of `[-R, R] × [0, 1]`. -/
+theorem exists_forall_neg_fderiv_le_indicator {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
+    {H : P → ℝ × ℝ → V → ℝ} {O C : Set P} (hO : IsOpen O) (hC : IsCompact C) (hCO : C ⊆ O)
+    (hH : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry (uncurry H)) ((O ×ˢ univ) ×ˢ univ))
+    (hHm : ∀ p ∈ C, ∀ z : ℝ × ℝ, z.1 ≤ -R → H p z = Hm z.2)
+    (hHp : ∀ p ∈ C, ∀ z : ℝ × ℝ, R ≤ z.1 → H p z = Hp z.2) (hB : IsCompact B) :
+    ∃ c, 0 ≤ c ∧ ∀ p ∈ C, ∀ z : ℝ × ℝ, z.2 ∈ Icc (0 : ℝ) 1 → ∀ x ∈ B,
+      -fderiv ℝ (fun w ↦ H p w x) z stdComplexLineReal ≤
+        (Icc (-R) R ×ˢ Icc (0 : ℝ) 1).indicator (fun _ ↦ c) z := by
+  -- `∂_s H` vanishes for `s ∉ [-R, R]` and is bounded on the compact set
+  -- `[-R, R] × [0, 1] × C × B`.
+  have hF : ContDiffOn ℝ 1 (fun q : (ℝ × ℝ) × (P × V) ↦ H q.2.1 q.1 q.2.2)
+      (univ ×ˢ (O ×ˢ univ)) :=
+    (hH.of_le (by simp)).comp
+      (f := fun q : (ℝ × ℝ) × (P × V) ↦ ((q.2.1, q.1), q.2.2)) (by fun_prop)
+      fun q hq ↦ ⟨⟨hq.2.1, mem_univ _⟩, mem_univ _⟩
+  have hcont := ((hF.fderiv_partial_of_isOpen (m := 0)
+    (isOpen_univ.prod (hO.prod isOpen_univ))).continuousOn).clm_apply
+      (continuousOn_const (c := stdComplexLineReal))
+  obtain ⟨c, hc⟩ := (((isCompact_Icc (a := -R) (b := R)).prod
+    (isCompact_Icc (a := (0 : ℝ)) (b := 1))).prod (hC.prod hB)).exists_bound_of_continuousOn
+    (hcont.mono fun q hq ↦ ⟨mem_univ _, hCO hq.2.1, mem_univ _⟩)
+  refine ⟨|c|, abs_nonneg c, fun p hp z hz x hx ↦ ?_⟩
+  by_cases h : z ∈ Icc (-R) R ×ˢ Icc (0 : ℝ) 1
+  · rw [indicator_of_mem h]
+    exact ((neg_le_abs _).trans (hc (z, p, x) ⟨h, hp, hx⟩)).trans (le_abs_self c)
+  · rw [indicator_of_notMem h, fderiv_apply_stdComplexLineReal_eq_zero_of_notMem_Icc
+      (fun s hs t ↦ hHm p hp (s, t) hs) (fun s hs t ↦ hHp p hp (s, t) hs) x
+      fun h' ↦ h ⟨h', hz⟩, neg_zero]
+
 /-- **The continuation cylinders of a compact family have bounded energy.** Let `H_{p,(s, t)}` be a
 family of homotopies, smooth in `(p, (s, t), x)` for `p` in the open set `O`, and let `C ⊆ O` be
 compact. For `p ∈ C`, let `H_p` be of period one in `t`, equal to `H₋` for `s ≤ -R` and to `H₊` for
@@ -323,31 +360,14 @@ theorem exists_forall_connectingCylinderSet_subset_floerCylinderSet {P : Type*}
     (hxp : ∀ t, HasDerivAt xp (ω.hamiltonianVectorField (Hp t) (xp t)) t) :
     ∃ E, ∀ p ∈ C, ω.connectingCylinderSet (J p) (fun _ _ ↦ 0) (H p) B xm xp ⊆
       ω.floerCylinderSet (J p) (fun _ _ ↦ 0) (H p) B E := by
-  -- `∂_s H` vanishes for `s ∉ [-R, R]` and is bounded on the compact set
-  -- `[-R, R] × [0, 1] × C × B`.
-  have hF : ContDiffOn ℝ 1 (fun q : (ℝ × ℝ) × (P × V) ↦ H q.2.1 q.1 q.2.2)
-      (univ ×ˢ (O ×ˢ univ)) :=
-    (hH.of_le (by simp)).comp
-      (f := fun q : (ℝ × ℝ) × (P × V) ↦ ((q.2.1, q.1), q.2.2)) (by fun_prop)
-      fun q hq ↦ ⟨⟨hq.2.1, mem_univ _⟩, mem_univ _⟩
-  have hcont := ((hF.fderiv_partial_of_isOpen (m := 0)
-    (isOpen_univ.prod (hO.prod isOpen_univ))).continuousOn).clm_apply
-      (continuousOn_const (c := stdComplexLineReal))
-  obtain ⟨c, hc⟩ := (((isCompact_Icc (a := -R) (b := R)).prod
-    (isCompact_Icc (a := (0 : ℝ)) (b := 1))).prod (hC.prod hB)).exists_bound_of_continuousOn
-    (hcont.mono fun q hq ↦ ⟨mem_univ _, hCO hq.2.1, mem_univ _⟩)
-  refine ⟨_, fun p hp ↦ connectingCylinderSet_subset_floerCylinderSet (hcyl p hp)
+  obtain ⟨c, -, hc⟩ := exists_forall_neg_fderiv_le_indicator hO hC hCO hH
+    (fun p hp ↦ (hcyl p hp).hamiltonianT_eq_of_le_neg)
+    (fun p hp ↦ (hcyl p hp).hamiltonianT_eq_of_le) hB
+  exact ⟨_, fun p hp ↦ connectingCylinderSet_subset_floerCylinderSet (hcyl p hp)
     (hH.contDiff_slice (hCO hp)) (hJ p hp) (hHper p hp) hB (hJt p hp) hxm hxp
-    (b := (Icc (-R) R ×ˢ Icc (0 : ℝ) 1).indicator fun _ ↦ c) ?_ fun z hz x hx ↦ ?_⟩
-  · exact ((integrable_indicator_iff (measurableSet_Icc.prod measurableSet_Icc)).2
+    ((integrable_indicator_iff (measurableSet_Icc.prod measurableSet_Icc)).2
       (continuousOn_const.integrableOn_compact (isCompact_Icc.prod isCompact_Icc))).integrableOn
-  · by_cases h : z ∈ Icc (-R) R ×ˢ Icc (0 : ℝ) 1
-    · rw [indicator_of_mem h]
-      exact (neg_le_abs _).trans (hc (z, p, x) ⟨h, hp, hx⟩)
-    · rw [indicator_of_notMem h, fderiv_apply_stdComplexLineReal_eq_zero_of_notMem_Icc
-        (fun s hs t ↦ (hcyl p hp).hamiltonianT_eq_of_le_neg (s, t) hs)
-        (fun s hs t ↦ (hcyl p hp).hamiltonianT_eq_of_le (s, t) hs) x
-        fun h' ↦ h ⟨h', hz.2⟩, neg_zero]
+    fun z hz ↦ hc p hp z hz.2⟩
 
 /-- **The continuation cylinders between two orbits have bounded energy.** Let `H_{(s, t)}` be a
 smooth homotopy of period one in `t`, equal to `H₋` for `s ≤ -R` and to `H₊` for `s ≥ R`, and let
