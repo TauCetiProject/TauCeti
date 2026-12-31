@@ -234,14 +234,12 @@ theorem isShortExact_baseChangeMap_iff {S : Type w} [CommRing S] [Algebra R S]
     rw [← BialgHom.coe_toLinearMap, ← Module.FaithfullyFlat.lTensor_surjective_iff_surjective R S,
       hmap, LinearMap.coe_restrictScalars, BialgHom.coe_toLinearMap]
     exact h.surjective
-  -- Kernel: both Hopf ideals have the same base change, the kernel of `baseChangeMap i`. The
-  -- identity isomorphisms specialize `map_baseChangeHopfIdeal_kerOfSurjective` to `S ⊗[R] G`
-  -- itself, where the bialgebra map of the identity morphism is `BialgHom.id` by definition.
-  have heq : HopfIdeal.kerOfSurjective i.hom hi = kernelHopfIdeal p :=
-    baseChangeHopfIdeal_injective (K := S) <| (HopfIdeal.map_id _).symm.trans <|
-      (map_baseChangeHopfIdeal_kerOfSurjective (Iso.refl _) (Iso.refl _) hi h.surjective
-        (by simp)).trans <|
-      h.kerOfSurjective_eq_kernelHopfIdeal.trans (baseChangeHopfIdeal_kernelHopfIdeal p).symm
+  -- Kernel: both Hopf ideals have the same base change, the kernel of `baseChangeMap i`.
+  have heq : HopfIdeal.kerOfSurjective i.hom hi = kernelHopfIdeal p := by
+    refine baseChangeHopfIdeal_injective (K := S) ?_
+    rw [baseChangeHopfIdeal_kernelHopfIdeal, ← h.kerOfSurjective_eq_kernelHopfIdeal]
+    simp only [hom_baseChangeMap]
+    exact baseChangeHopfIdeal_kerOfSurjective i.hom hi
   refine ⟨.of_lTensor S hp, hi, ?_⟩
   simp [← heq]
 
