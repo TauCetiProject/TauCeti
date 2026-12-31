@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Order.TransfiniteIteration
 public import TauCeti.SetTheory.Descriptive.LocalGZero.Approximation
 import Mathlib.Data.Fintype.Vector
 import Mathlib.SetTheory.Cardinal.Regular
@@ -36,7 +37,9 @@ either gives a coloring or starts a chain of approximations for fusion.
   eliminating all terminal approximations.
 * `TauCeti.LocalGZero.Data.exists_extends_not_isTerminal` gives Miller's Lemma 10 in
   contrapositive form.
-* `TauCeti.LocalGZero.Stage.exists_forall_le_terminalSet_eq` gives a countable stage beyond
+* `TauCeti.LocalGZero.isStage_infTransfiniteIterate` shows that Mathlib's iteration on pairs
+  preserves the stage conditions below `ω₁`.
+* `TauCeti.LocalGZero.Data.exists_forall_le_terminalSet_eq` gives a countable stage beyond
   which the terminal set is constant.
 * `TauCeti.LocalGZero.Data.exists_stage_hasCountableBorelColoring_or_exists_extends` gives
   the coloring alternative or the chain needed to build the continuous homomorphism.
@@ -335,75 +338,35 @@ end Data
 
 open Ordinal Cardinal Order
 
-namespace Stage
-
-variable [MeasurableSpace X]
-
-variable (d : Stage E G → Stage E G)
-
-/-- Transfinite iteration of a choice of derivative below the first uncountable ordinal. -/
-noncomputable def stages (a : Ordinal.{0}) : a < ω₁ → Stage E G :=
-  limitRecOn (motive := fun a => a < ω₁ → Stage E G) a
-    (fun _ => ⟨⊤, univ, isStage_top_univ⟩)
-    (fun _ prev ha => d (prev (lt_trans (lt_add_one _) ha)))
-    (fun a _ prev ha =>
-      have : Countable (Iio a) := (countable_Iio_of_lt_omega_one ha).to_subtype
-      intersect fun i : Iio a => prev i i.property (i.property.trans ha))
-
-/-- The initial stage relates all points and retains the entire space. -/
-@[simp]
-theorem stages_zero : stages d 0 (omega_pos 1) = ⟨⊤, univ, isStage_top_univ⟩ := by
-  rw [stages, limitRecOn_zero]
-
-/-- At a successor ordinal the chosen derivative acts on the preceding stage. -/
-@[simp]
-theorem stages_add_one {a : Ordinal.{0}} (ha : a + 1 < ω₁) :
-    stages d (a + 1) ha = d (stages d a (lt_trans (lt_add_one _) ha)) := by
-  rw [stages, limitRecOn_add_one]
-  rfl
-
-/-- At a countable limit, both coordinates are intersections of all earlier coordinates. -/
-theorem stages_limit {a : Ordinal.{0}} (ha : a < ω₁) (hlim : IsSuccLimit a) :
-    (stages d a ha).F = ⨅ i : Iio a, (stages d i (i.property.trans ha)).F ∧
-    (stages d a ha).Y = ⋂ i : Iio a, (stages d i (i.property.trans ha)).Y := by
-  rw [stages, limitRecOn_limit _ _ _ _ hlim]
-  exact ⟨rfl, rfl⟩
-
-/-- If the derivative shrinks both coordinates, so does passage to any later stage. -/
-theorem stages_anti (hd : ∀ s, (d s).F ≤ s.F ∧ (d s).Y ⊆ s.Y)
-    {a b : Ordinal.{0}} (ha : a < ω₁) (hb : b < ω₁) (hab : a ≤ b) :
-    (stages d b hb).F ≤ (stages d a ha).F ∧ (stages d b hb).Y ⊆ (stages d a ha).Y := by
-  induction b using limitRecOn with
+/-- If a step preserves stages, its iterates from the universal relation and the whole
+space are stages at every countable ordinal. Only countable infima are needed at limits. -/
+theorem isStage_infTransfiniteIterate [MeasurableSpace X]
+    {φ : Setoid X × Set X → Setoid X × Set X}
+    (hφ : ∀ q, IsStage E G q.1 q.2 → IsStage E G (φ q).1 (φ q).2)
+    {a : Ordinal.{0}} (ha : a < ω₁) :
+    IsStage E G (infTransfiniteIterate φ a ⊤).1 (infTransfiniteIterate φ a ⊤).2 := by
+  induction a using limitRecOn with
   | zero =>
-    obtain rfl := nonpos_iff_eq_zero.1 hab
-    exact ⟨le_rfl, Subset.rfl⟩
-  | add_one b ih =>
-    rcases hab.eq_or_lt with rfl | h
-    · exact ⟨le_rfl, Subset.rfl⟩
-    rw [stages_add_one]
-    have hb' := lt_trans (lt_add_one b) hb
-    obtain ⟨hF, hY⟩ := ih hb' (lt_add_one_iff.1 h)
-    exact ⟨(hd _).1.trans hF, (hd _).2.trans hY⟩
-  | limit b hlim _ =>
-    rcases hab.eq_or_lt with rfl | h
-    · exact ⟨le_rfl, Subset.rfl⟩
-    obtain ⟨hF, hY⟩ := stages_limit d hb hlim
-    rw [hF, hY]
-    exact ⟨iInf_le _ (⟨a, h⟩ : Iio b), iInter_subset _ (⟨a, h⟩ : Iio b)⟩
+    rw [← Ordinal.bot_eq_zero, infTransfiniteIterate_bot]
+    exact isStage_top_univ
+  | add_one a ih =>
+    rw [← succ_eq_add_one, infTransfiniteIterate_succ]
+    exact hφ _ (ih (lt_trans (lt_add_one _) ha))
+  | limit a hlim ih =>
+    have : Countable (Iio a) := (countable_Iio_of_lt_omega_one ha).to_subtype
+    rw [infTransfiniteIterate_limit _ _ hlim, Prod.fst_iInf, Prod.snd_iInf]
+    exact isStage_iInf fun i : Iio a => ih i i.property (i.property.trans ha)
 
-/-- If the derivative shrinks both coordinates, the terminal set stays constant from some
-countable stage onward. -/
+namespace Data
+
+/-- For any decreasing family of pairs of relations and sets indexed by countable ordinals,
+the terminal set stays constant from some countable stage onward. -/
 theorem exists_forall_le_terminalSet_eq (S : Data X)
-    (hd : ∀ s, (d s).F ≤ s.F ∧ (d s).Y ⊆ s.Y) :
-    ∃ a : Iio (ω₁ : Ordinal.{0}), ∀ b : Iio (ω₁ : Ordinal.{0}), a ≤ b →
-      S.terminalSet (stages d a a.property).F (stages d a a.property).Y =
-        S.terminalSet (stages d b b.property).F (stages d b b.property).Y := by
-  let T (a : Iio (ω₁ : Ordinal.{0})) :=
-    S.terminalSet (stages d a a.property).F (stages d a a.property).Y
-  have hT : Monotone T := by
-    intro a b hab
-    obtain ⟨hF, hY⟩ := stages_anti d hd a.property b.property hab
-    exact Data.terminalSet_anti hF hY
+    {f : Iio (ω₁ : Ordinal.{0}) → Setoid X × Set X} (hf : Antitone f) :
+    ∃ a, ∀ b, a ≤ b →
+      S.terminalSet (f a).1 (f a).2 = S.terminalSet (f b).1 (f b).2 := by
+  let T (a : Iio (ω₁ : Ordinal.{0})) := S.terminalSet (f a).1 (f a).2
+  have hT : Monotone T := fun _ _ hab => terminalSet_anti (hf hab).1 (hf hab).2
   -- Choose one witnessing stage for each approximation that ever becomes terminal.
   choose r hr using fun p : ↥(⋃ a, T a) => mem_iUnion.1 p.property
   let a : Iio (ω₁ : Ordinal.{0}) := ⟨⨆ p, (r p).val, iSup_lt_omega_one fun p => (r p).property⟩
@@ -412,10 +375,6 @@ theorem exists_forall_le_terminalSet_eq (S : Data X)
   let q : ↥(⋃ a, T a) := ⟨p, mem_iUnion.2 ⟨b, hp⟩⟩
   have hqa : r q ≤ a := Ordinal.le_iSup (fun p => (r p).val) q
   exact hT hqa (hr q)
-
-end Stage
-
-namespace Data
 
 /-- The nonterminal branch of the stable stage. Miller's Lemma 10 ensures that a
 nonterminal approximation has a nonterminal one-step extension. -/
@@ -459,14 +418,37 @@ theorem exists_stage_hasCountableBorelColoring_or_exists_extends
     ∃ s : Stage E G, SetRel.HasCountableBorelColoring {q ∈ G | s.F q.1 q.2} ∨
       ∃ p : ∀ n, GlobalApproximation n, (∀ n, (p (n + 1)).Extends (p n)) ∧
         ∀ n, (S.localApproximations (p n) s.F s.Y).Nonempty := by
+  classical
   choose d hF hY hkill using exists_stage_localApproximations_eq_empty hX hedge hE hG hS
-  obtain ⟨a, ha⟩ := Stage.exists_forall_le_terminalSet_eq d S fun s => ⟨hF s, hY s⟩
-  let s := Stage.stages d a a.property
+  -- Extend the derivative by the identity outside the stages to iterate on a complete lattice.
+  let φ (q : Setoid X × Set X) :=
+    if h : IsStage E G q.1 q.2 then
+      let t := d ⟨q.1, q.2, h⟩
+      (t.F, t.Y)
+    else q
+  have hφ (q) : φ q ≤ q := by
+    unfold φ
+    split
+    · exact ⟨hF _, hY _⟩
+    · exact le_rfl
+  let f (a : Iio (ω₁ : Ordinal.{0})) := infTransfiniteIterate φ a.val ⊤
+  have hf : Antitone f := fun _ _ hab => infTransfiniteIterate_anti ⊤ hφ hab
+  obtain ⟨a, ha⟩ := S.exists_forall_le_terminalSet_eq hf
+  have hs : IsStage E G (f a).1 (f a).2 := by
+    refine isStage_infTransfiniteIterate (φ := φ) ?_ a.property
+    intro q hq
+    unfold φ
+    rw [dite_eq_left hq]
+    exact (d ⟨q.1, q.2, hq⟩).isStage
+  let s : Stage E G := ⟨(f a).1, (f a).2, hs⟩
   -- At the successor of the bound, every terminal approximation has already been removed.
-  have hsucc : a.val + 1 < ω₁ := (isSuccLimit_omega 1).succ_lt a.property
   have heq : S.terminalSet s.F s.Y = S.terminalSet (d s).F (d s).Y := by
-    rw [← Stage.stages_add_one d hsucc]
-    exact ha ⟨_, hsucc⟩ (lt_add_one a.val).le
+    let b : Iio (ω₁ : Ordinal.{0}) := ⟨succ a.val, (isSuccLimit_omega 1).succ_lt a.property⟩
+    have hb : f b = ((d s).F, (d s).Y) :=
+      (infTransfiniteIterate_succ φ ⊤ a.val).trans (dite_eq_left hs)
+    have h := ha b (le_succ a.val)
+    rw [hb] at h
+    exact h
   have hempty {n} (p : GlobalApproximation n) (hp : S.IsTerminal p (d s).F (d s).Y) :
       S.localApproximations p (d s).F (d s).Y = ∅ :=
     hkill s p ((mem_terminalSet_iff (p := ⟨n, p⟩)).1 (heq.symm.subset (mem_terminalSet_iff.2 hp)))
