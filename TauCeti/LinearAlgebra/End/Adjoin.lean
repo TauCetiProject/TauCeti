@@ -98,7 +98,8 @@ theorem baseChange_mem_adjoin (A : Type*) [CommSemiring A] [Algebra R A] {f : Mo
     (hf : f ∈ Algebra.adjoin R s) :
     f.baseChange A ∈ Algebra.adjoin A (LinearMap.baseChange A '' s) :=
   Algebra.adjoin_le (S := ((Algebra.adjoin A (LinearMap.baseChange A '' s)).restrictScalars R).comap
-    (Module.End.baseChangeHom R A M)) (fun _ h ↦ Algebra.subset_adjoin (Set.mem_image_of_mem _ h)) hf
+    (Module.End.baseChangeHom R A M))
+    (fun _ h ↦ Algebra.subset_adjoin (Set.mem_image_of_mem _ h)) hf
 
 /-- Let `s` be a set of endomorphisms of `M` and let `b` be a family of vectors. An element of the
 extension of scalars to `A` of `{(p (b i))ᵢ | p ∈ R[s]}` is the family of values at the vectors

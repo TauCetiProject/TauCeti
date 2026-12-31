@@ -29,7 +29,8 @@ The proof is Tannakian. The tangent vectors are the tensor derivations of the fo
 finite-dimensional representations (`TauCeti.Tannaka.tensorDerivationsLieEquivDerivation`). The
 nilpotent parts of the components of a tensor derivation form again a tensor derivation, and so do
 the semisimple parts, because the additive Jordan–Chevalley decomposition is functorial and
-compatible with tensor products (`TauCeti.Tannaka.exists_isNilpotent_isSemisimple_tensorDerivations`).
+compatible with tensor products
+(`TauCeti.Tannaka.exists_isNilpotent_isSemisimple_tensorDerivations`).
 
 The analogous decomposition of points is in
 `TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Basic`.

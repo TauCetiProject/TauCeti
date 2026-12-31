@@ -18,7 +18,6 @@ import TauCeti.Algebra.Coalgebra.Comodule.Product
 import TauCeti.LinearAlgebra.Eigenspace.Semisimple
 import TauCeti.LinearAlgebra.End.Adjoin
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
-import TauCeti.RingTheory.TensorProduct.Reduced
 
 /-!
 # The algebraic hull of commuting and of semisimple tangent vectors
