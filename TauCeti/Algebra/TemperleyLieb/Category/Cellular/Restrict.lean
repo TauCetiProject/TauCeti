@@ -129,7 +129,7 @@ private theorem defectOrderIso_symm (B : HalfDiagram n k) (T : HalfDiagram m k) 
   have he : (B.defectOrderIso T).symm j = T.defectOrderIso B j := by
     apply eq_of_ncard_Iio_eq
     rw [← h, ncard_Iio_orderIso]
-  exact congrArg Subtype.val he
+  exact congrArg (fun z : {j : Fin m // T.val j = j} => (z.val : ℕ)) he
 
 private theorem defectOrderIso_last (D : HalfDiagram n k) (T : HalfDiagram m k) :
     (((lastDefectEquiv n k).symm D).val.defectOrderIso
@@ -137,7 +137,6 @@ private theorem defectOrderIso_last (D : HalfDiagram n k) (T : HalfDiagram m k) 
       ⟨Fin.last n, lastDefectEquiv_symm_apply_last D⟩).val = Fin.last m := by
   let Φ := ((lastDefectEquiv n k).symm D).val.defectOrderIso
     ((lastDefectEquiv m k).symm T).val
-  let j := Φ ⟨Fin.last n, lastDefectEquiv_symm_apply_last D⟩
   apply le_antisymm (Fin.le_last _)
   have htop : (⟨Fin.last m, lastDefectEquiv_symm_apply_last T⟩ :
       {j : Fin (m + 1) // ((lastDefectEquiv m k).symm T).val.val j = j}) =
@@ -179,11 +178,11 @@ theorem mk_glue_lastDefectEquiv_symm (B : HalfDiagram n k) (T : HalfDiagram m k)
       have ht := coe_matching_tensor_id_one F (i.castAdd m) x (by
         simp [i, hxn])
       rw [ht, hx', hl]
-      change ((B'.glue T').val.val (i.castSucc.castAdd (m + 1)) : ℕ) =
-        if ((B.glue T).val.val (i.castAdd m) : ℕ) < n then
+      -- The matching of the glued diagram F is B.glue T by construction.
+      change _ = if ((B.glue T).val.val (i.castAdd m) : ℕ) < n then
           ((B.glue T).val.val (i.castAdd m) : ℕ)
         else ((B.glue T).val.val (i.castAdd m) : ℕ) + 2
-      rw [hl, hr]
+      rw [hr]
       have hfix : B'.val i.castSucc = i.castSucc ↔ B.val i = i := by
         dsimp [B']
         rw [HalfDiagram.lastDefectEquiv_symm_apply_castSucc]
@@ -275,10 +274,9 @@ theorem mk_glue_lastDefectEquiv_symm (B : HalfDiagram n k) (T : HalfDiagram m k)
         have hfix : T'.val j.castSucc = j.castSucc ↔ T.val j = j := by
           dsimp [T']
           rw [HalfDiagram.lastDefectEquiv_symm_apply_castSucc]
-          exact (Fin.castSucc_injective n).eq_iff
+          exact (Fin.castSucc_injective m).eq_iff
         by_cases h : T.val j = j
         · rw [dite_eq_left (hfix.mpr h), dite_eq_left h]
-          dsimp only
           rw [HalfDiagram.defectOrderIso_lastDefectEquiv_symm T B ⟨j, h⟩ (hfix.mpr h)]
           have := (T.defectOrderIso B ⟨j, h⟩).val.isLt
           simp only [Fin.val_castAdd, Fin.val_castSucc]
