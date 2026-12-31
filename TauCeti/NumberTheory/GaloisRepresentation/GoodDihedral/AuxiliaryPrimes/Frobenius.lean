@@ -111,24 +111,25 @@ theorem exists_eq_zpow_of_mem_decompositionGroup_of_mem_auxiliaryPrimes [NeZero 
       (TauCeti.GaloisRep.inertiaGroup_le_ker_localModularCyclotomicCharacter hQv hpv)
   obtain ⟨m, hm⟩ := Subgroup.mem_zpowers_iff.1
     (TauCeti.GaloisRep.apply_mem_zpowers_of_mem_decompositionGroup hφ hI hσ hτ)
-  have h1 := congrArg (MonoidHom.fst _ _) hm
-  have h2 := congrArg (MonoidHom.snd _ _) hm
-  rw [map_zpow, ← comp_apply, ← comp_apply, fst_comp_prod] at h1
-  rw [map_zpow, ← comp_apply, ← comp_apply, snd_comp_prod,
-    localModularCyclotomicCharacter_eq_neg_one_of_mem_auxiliaryPrimes hv hQv hσ] at h2
+  obtain ⟨h1, h2⟩ := Prod.ext_iff.1 hm
+  simp only [MonoidHom.prod_apply, Prod.pow_fst, Prod.pow_snd] at h1 h2
+  rw [localModularCyclotomicCharacter_eq_neg_one_of_mem_auxiliaryPrimes hv hQv hσ] at h2
   exact ⟨m, h1.symm, h2.symm⟩
 
 /-- `ρ(σ)` is a unit scalar multiple of a conjugate of `ρ(c)` for every arithmetic Frobenius `σ` at
 an ideal above an auxiliary prime for `ρ`, `p` and `c`: this is
-`MonoidHom.exists_conj_of_mem_auxiliaryPrimes` read in `GL_n(k)` rather than `PGL_n(k)`. -/
-private theorem exists_eq_conj_mul_scalar_of_mem_auxiliaryPrimes (hv : v ∈ ρ.auxiliaryPrimes p c)
+`MonoidHom.exists_conj_of_mem_auxiliaryPrimes` read in `Matrix n n k` rather than `PGL_n(k)`. -/
+private theorem exists_eq_smul_conj_of_mem_auxiliaryPrimes (hv : v ∈ ρ.auxiliaryPrimes p c)
     (hQv : Q.under (𝓞 ℚ) = v.asIdeal) (hσ : IsArithFrobAtIntegralPrime σ Q) :
     ∃ (τ : Field.absoluteGaloisGroup ℚ) (u : kˣ),
-      ρ σ = ρ τ * ρ c * (ρ τ)⁻¹ * GeneralLinearGroup.scalar n u := by
+      (ρ σ : Matrix n n k) = (u : k) • ((ρ τ : Matrix n n k) * ρ c * ((ρ τ)⁻¹ : GL n k)) := by
   obtain ⟨τ, hτ⟩ := exists_conj_of_mem_auxiliaryPrimes hv hQv hσ
   -- `ρ σ * u = ρ (τ * c * τ⁻¹)` for a unit `u`.
   obtain ⟨u, hu⟩ := ProjGenLinGroup.mk_eq_mk_iff.1 hτ
-  exact ⟨τ, u⁻¹, by rw [← map_inv, ← map_mul, ← map_mul, ← hu, map_inv, mul_inv_cancel_right]⟩
+  have h : ρ σ = ρ τ * ρ c * (ρ τ)⁻¹ * GeneralLinearGroup.scalar n u⁻¹ := by
+    rw [← map_inv, ← map_mul, ← map_mul, ← hu, map_inv, mul_inv_cancel_right]
+  refine ⟨τ, u⁻¹, ?_⟩
+  simp only [h, Units.val_mul, GeneralLinearGroup.coe_scalar, scalar_apply, smul_eq_mul_diagonal]
 
 /-- **Frobenius at an auxiliary prime is traceless when `c` is.** If `ρ(c)` has trace zero, then
 every arithmetic Frobenius `σ` at an ideal above an auxiliary prime for `ρ`, `p` and `c` has
@@ -136,9 +137,8 @@ every arithmetic Frobenius `σ` at an ideal above an auxiliary prime for `ρ`, `
 theorem trace_eq_zero_of_mem_auxiliaryPrimes (hv : v ∈ ρ.auxiliaryPrimes p c)
     (hc : (ρ c : Matrix n n k).trace = 0) (hQv : Q.under (𝓞 ℚ) = v.asIdeal)
     (hσ : IsArithFrobAtIntegralPrime σ Q) : (ρ σ : Matrix n n k).trace = 0 := by
-  obtain ⟨τ, u, h⟩ := exists_eq_conj_mul_scalar_of_mem_auxiliaryPrimes hv hQv hσ
-  rw [h, Units.val_mul, GeneralLinearGroup.coe_scalar, scalar_apply, ← smul_eq_mul_diagonal,
-    trace_smul, Units.val_mul, Units.val_mul, trace_units_conj, hc, smul_zero]
+  obtain ⟨τ, u, h⟩ := exists_eq_smul_conj_of_mem_auxiliaryPrimes hv hQv hσ
+  rw [h, trace_smul, trace_units_conj, hc, smul_zero]
 
 /-- **Frobenius at an auxiliary prime is traceless** (Khare and Wintenberger, Lemma 8.2). If
 `ρ : G_ℚ →* GL₂(k)` sends `c` to an involution of determinant `-1`, as an odd representation does
@@ -168,15 +168,14 @@ theorem exists_inv_mul_mul_eq_diagonal_of_mem_auxiliaryPrimes (h2 : (2 : k) ≠ 
     (hdet : (ρ c : Matrix (Fin 2) (Fin 2) k).det = -1) (hQv : Q.under (𝓞 ℚ) = v.asIdeal)
     (hσ : IsArithFrobAtIntegralPrime σ Q) :
     ∃ (B : GL (Fin 2) k) (α : kˣ), B⁻¹ * ρ σ * B = GeneralLinearGroup.diagonal ![-α, α] := by
-  -- `ρ σ = ρ τ * ρ c * (ρ τ)⁻¹ * u` is traceless with determinant `-u²`, so its eigenvalues
+  -- `ρ σ = u • (ρ τ * ρ c * (ρ τ)⁻¹)` is traceless with determinant `-u²`, so its eigenvalues
   -- `-u` and `u` are distinct.
-  obtain ⟨τ, u, h⟩ := exists_eq_conj_mul_scalar_of_mem_auxiliaryPrimes hv hQv hσ
+  obtain ⟨τ, u, h⟩ := exists_eq_smul_conj_of_mem_auxiliaryPrimes hv hQv hσ
   have htr : (ρ σ : Matrix (Fin 2) (Fin 2) k).trace = ((-u : kˣ) : k) + u := by
     rw [trace_eq_zero_of_mem_auxiliaryPrimes_of_det_eq_neg_one hv hc hdet hQv hσ, Units.val_neg,
       neg_add_cancel]
   have hdetσ : (ρ σ : Matrix (Fin 2) (Fin 2) k).det = ((-u : kˣ) : k) * u := by
-    rw [h, Units.val_mul, det_mul, Units.val_mul, Units.val_mul, det_units_conj, hdet,
-      GeneralLinearGroup.coe_scalar, scalar_apply, det_diagonal, Fin.prod_const, Units.val_neg]
+    rw [h, det_smul, det_units_conj, hdet, Fintype.card_fin, Units.val_neg]
     ring
   obtain ⟨C, hC⟩ := isConj_iff.1 (TauCeti.isConj_diagGL_of_trace_of_det
     (Units.ne_neg_self_of_two_ne_zero h2 u).symm htr hdetσ)
