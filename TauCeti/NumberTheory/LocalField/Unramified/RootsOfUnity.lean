@@ -16,7 +16,7 @@ import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 /-!
 # Reduction of prime-to-residue-characteristic roots of unity
 
-In a separably closed extension, the maximal unramified subextension contains all roots of unity
+In any field extension, the maximal unramified subextension contains all roots of unity
 of order prime to the residue characteristic. For the algebraic closure, reduction identifies
 these roots with the roots of unity of the same order in the unramified residue field.
 -/
@@ -34,8 +34,9 @@ variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
 
 section
 
-variable (Ω : Type*) [Field Ω] [Algebra K Ω] [IsSepClosed Ω]
+variable (Ω : Type*) [Field Ω] [Algebra K Ω]
 
+variable [IsSepClosed Ω] in
 /-- Inside a separably closed extension, the maximal unramified extension contains a primitive
 root of each order prime to the residue characteristic. -/
 theorem primitiveRoots_nonempty_unramified {m : ℕ} (hm : m.Coprime (ringChar 𝓀[K])) :
@@ -53,23 +54,32 @@ theorem primitiveRoots_nonempty_unramified {m : ℕ} (hm : m.Coprime (ringChar �
     (f := algebraMap (maximalUnramifiedExtension K Ω) Ω)
     hz (algebraMap (maximalUnramifiedExtension K Ω) Ω).injective
 
-/-- Inclusion into a separably closed extension identifies the prime-to-residue-characteristic
+/-- Inclusion into a field extension identifies the prime-to-residue-characteristic
 roots of unity of its maximal unramified subextension with those of the ambient field. -/
 def maximalUnramifiedRootsOfUnityEquiv {m : ℕ} (hm : m.Coprime (ringChar 𝓀[K])) :
-    rootsOfUnity m (maximalUnramifiedExtension K Ω) ≃* rootsOfUnity m Ω :=
+    rootsOfUnity m (maximalUnramifiedExtension K Ω) ≃* rootsOfUnity m Ω := by
   have : NeZero m := ⟨ne_zero_of_coprime_ringChar hm⟩
-  rootsOfUnityEquivOfPrimitiveRoots (algebraMap (maximalUnramifiedExtension K Ω) Ω).injective
-    (primitiveRoots_nonempty_unramified Ω hm)
+  let f := algebraMap (maximalUnramifiedExtension K Ω) Ω
+  refine MulEquiv.ofBijective (restrictRootsOfUnity f m)
+    ⟨restrictRootsOfUnity_injective f m f.injective, ?_⟩
+  intro ζ
+  have hζ := (mem_rootsOfUnity' m (ζ : Ωˣ)).1 ζ.property
+  have hmem := mem_maximalUnramifiedExtension_of_pow_eq_one
+    (K := K) ((CharP.prime_ringChar 𝓀[K]).coprime_iff_not_dvd.1 hm.symm) hζ
+  let z : maximalUnramifiedExtension K Ω := ⟨(ζ : Ωˣ), hmem⟩
+  have hz : z ^ m = 1 := f.injective (by
+    rw [map_pow, map_one]
+    exact hζ)
+  refine ⟨rootsOfUnity.mkOfPowEq z hz, Subtype.ext (Units.ext ?_)⟩
+  rw [restrictRootsOfUnity_coe_apply, rootsOfUnity.coe_mkOfPowEq]
+  rfl
 
 /-- The forward equivalence sends a root of unity to its image in the ambient field. -/
 @[simp] theorem coe_maximalUnramifiedRootsOfUnityEquiv_apply {m : ℕ}
     (hm : m.Coprime (ringChar 𝓀[K])) (ζ : rootsOfUnity m (maximalUnramifiedExtension K Ω)) :
     ((maximalUnramifiedRootsOfUnityEquiv Ω hm ζ : Ωˣ) : Ω) =
       (((ζ : (maximalUnramifiedExtension K Ω)ˣ) : maximalUnramifiedExtension K Ω) : Ω) := by
-  have : NeZero m := ⟨ne_zero_of_coprime_ringChar hm⟩
-  exact val_rootsOfUnityEquivOfPrimitiveRoots_apply_coe
-    (algebraMap (maximalUnramifiedExtension K Ω) Ω).injective
-    (primitiveRoots_nonempty_unramified Ω hm) ζ
+  rfl
 
 /-- The inverse equivalence sends a root of unity to the same element in the maximal
 unramified extension. -/
@@ -77,11 +87,7 @@ unramified extension. -/
     (hm : m.Coprime (ringChar 𝓀[K])) (ζ : rootsOfUnity m Ω) :
     ((((maximalUnramifiedRootsOfUnityEquiv Ω hm).symm ζ : (maximalUnramifiedExtension K Ω)ˣ) :
       maximalUnramifiedExtension K Ω) : Ω) = ((ζ : Ωˣ) : Ω) := by
-  have : NeZero m := ⟨ne_zero_of_coprime_ringChar hm⟩
-  rw [← IntermediateField.algebraMap_apply]
-  exact rootsOfUnityEquivOfPrimitiveRoots_symm_apply
-    (algebraMap (maximalUnramifiedExtension K Ω) Ω).injective
-    (primitiveRoots_nonempty_unramified Ω hm) ζ
+  rw [← coe_maximalUnramifiedRootsOfUnityEquiv_apply Ω hm, MulEquiv.apply_symm_apply]
 
 end
 
