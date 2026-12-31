@@ -88,10 +88,9 @@ theorem isUnit_of_forall_commute [DivisionRing E] [Algebra ℚ E] {ι : E →ₐ
     rw [← ha, h1, ← End.toHom_zero, End.ofHom_toHom, tmul_zero]
   have : Surjective (Hom.toSchemeHom a) := surjective_of_ne_one_of_dim_eq_zero_or_isIso a ha1
     (or_iff_not_imp_left.mpr fun h ↦ hstable.isIso h hA)
-  -- So `a` is an isogeny, and `x` is a nonzero rational multiple of the unit `1 ⊗ a`.
-  have hu := (isIsogeny_of_surjective_of_dim_eq a rfl).isUnit_includeRight_end0
-  rw [Algebra.TensorProduct.includeRight_apply, ha] at hu
-  exact (isUnit_smul_iff (Units.mk0 (n : ℚ) (Int.cast_ne_zero.mpr hn)) x).mp hu
+  -- So the multiple `a` of `x` is an isogeny.
+  exact (isUnit_iff_isIsogeny_of_one_tmul_eq_zsmul hn (ha.trans (Int.cast_smul_eq_zsmul ℚ n x))).mpr
+    (isIsogeny_of_surjective_of_dim_eq a rfl)
 
 /-- **A field of maximal degree acting on an abelian variety is its own centralizer.** Let a
 field `E` act on `A` through `ι` with `dim A ≤ [E : ℚ]`, as for an abelian variety of

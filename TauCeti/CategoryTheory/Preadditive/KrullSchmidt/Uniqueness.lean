@@ -23,8 +23,10 @@ import TauCeti.RingTheory.LocalRing.Basic
 In a preadditive category with finite biproducts, two decompositions `⨁ i, X i ≅ ⨁ j, Y j` of the
 same object into objects with local endomorphism rings agree up to a bijection of the summands:
 there is `σ : ι ≃ κ` with `X i ≅ Y (σ i)` for every `i`. This is the Krull-Remak-Schmidt-Azumaya
-theorem in its categorical form. It needs no hypothesis on the category beyond finite biproducts;
-in a Krull-Schmidt category it gives the uniqueness of the decomposition of every object.
+theorem in its categorical form. It is enough that the `X i` have local endomorphism rings and the
+`Y j` are indecomposable: then the `Y j` have local endomorphism rings as well. The theorem needs no
+hypothesis on the category beyond finite biproducts; in a Krull-Schmidt category it gives the
+uniqueness of the decomposition of every object.
 
 The proof is the exchange argument. Write `⨁ X = X i₀ ⊞ X'` (`TauCeti.biproductSubtypeNeIso`).
 The identity of `X i₀` is the sum over `j` of its composites through `Y j`, and `End (X i₀)` is
@@ -43,7 +45,7 @@ descends by full faithfulness.
 ## Main results
 
 * `TauCeti.exists_equiv_iso_of_biproduct_iso_of_isLocalRing`: uniqueness of decompositions into
-  objects with local endomorphism rings.
+  objects with local endomorphism rings, among decompositions into indecomposable objects.
 * `TauCeti.exists_isSplitMono_comp_π_of_retract` and
   `TauCeti.exists_nonempty_retract_of_retract_biproduct`: a direct summand with local endomorphism
   ring of a finite biproduct is a direct summand of one of its terms.
@@ -58,6 +60,8 @@ descends by full faithfulness.
   endomorphism ring of `B ⊞ B'` is a direct summand of `B` or of `B'`.
 * `TauCeti.exists_iso_biproduct_comp_of_retract`: a retract of a finite biproduct of objects
   with local endomorphism rings is a biproduct of a subfamily indexed by distinct indices.
+* `CategoryTheory.Indecomposable.isLocalRing_end_of_retract_biproduct`: an indecomposable retract of
+  a finite biproduct of objects with local endomorphism rings has a local endomorphism ring.
 
 For finite-length modules the same statement, with indecomposable summands, is
 `TauCeti.exists_equiv_iso_of_biproduct_iso` (and `TauCeti.exists_equiv_iso_of_iso_biproduct`),
@@ -212,18 +216,6 @@ private theorem exists_equiv_iso_aux (n : ℕ) : ∀ {ι : Type w} {κ : Type w'
       simpa [Equiv.optionSubtypeNe_symm_self] using ⟨φ₀⟩
     · simpa [Equiv.optionSubtypeNe_symm_of_ne hi] using hσ' ⟨i, hi⟩
 
-/-- **Uniqueness of decompositions into objects with local endomorphism rings**: two
-decompositions `⨁ X ≅ ⨁ Y` of the same object into objects with local endomorphism rings match up
-to a bijection of the summands. No hypothesis on the category beyond finite biproducts is needed;
-in a Krull-Schmidt category this is the uniqueness of the decomposition of every object. -/
-theorem exists_equiv_iso_of_biproduct_iso_of_isLocalRing {ι : Type w} {κ : Type w'} [Finite ι]
-    [Finite κ]
-    (X : ι → C) (Y : κ → C) (hX : ∀ i, IsLocalRing (End (X i)))
-    (hY : ∀ j, IsLocalRing (End (Y j))) (e : ⨁ X ≅ ⨁ Y) :
-    ∃ σ : ι ≃ κ, ∀ i, Nonempty (X i ≅ Y (σ i)) := by
-  have := Fintype.ofFinite ι
-  exact exists_equiv_iso_aux _ X Y rfl hX hY e
-
 section IsIdempotentComplete
 
 variable [IsIdempotentComplete C]
@@ -296,5 +288,30 @@ theorem exists_iso_biproduct_comp_of_retract {κ : Type w} [Finite κ] (Y : κ �
   let g := Fintype.equivFin ι
   exact ⟨Fintype.card ι, σ ∘ g.symm, hσ.comp g.symm.injective,
     ⟨ψ ≪≫ biproduct.whiskerEquiv g fun i ↦ eqToIso (by simp)⟩⟩
+
+/-- An indecomposable retract of a finite biproduct of objects with local endomorphism rings has a
+local endomorphism ring. -/
+theorem _root_.CategoryTheory.Indecomposable.isLocalRing_end_of_retract_biproduct {κ : Type w}
+    [Finite κ] {X : C} (hX : Indecomposable X) {Y : κ → C} (hY : ∀ j, IsLocalRing (End (Y j)))
+    (h : Retract X (⨁ Y)) : IsLocalRing (End X) := by
+  obtain ⟨n, σ, -, ⟨φ⟩⟩ := exists_iso_biproduct_comp_of_retract Y hY h
+  exact hX.isLocalRing_end_of_iso_biproduct (fun _ ↦ hY _) φ
+
+/-- **Uniqueness of decompositions into objects with local endomorphism rings**: a decomposition
+`⨁ X` into objects with local endomorphism rings and a decomposition `⨁ Y` of the same object into
+indecomposable objects match up to a bijection of the summands. An object with a local endomorphism
+ring is indecomposable (`TauCeti.indecomposable_of_isLocalRing_end`), so this applies when both
+decompositions are into objects with local endomorphism rings. No hypothesis on the category beyond
+finite biproducts is needed; in a Krull-Schmidt category this is the uniqueness of the decomposition
+of every object. -/
+theorem exists_equiv_iso_of_biproduct_iso_of_isLocalRing {ι : Type w} {κ : Type w'} [Finite ι]
+    [Finite κ]
+    (X : ι → C) (Y : κ → C) (hX : ∀ i, IsLocalRing (End (X i)))
+    (hY : ∀ j, Indecomposable (Y j)) (e : ⨁ X ≅ ⨁ Y) :
+    ∃ σ : ι ≃ κ, ∀ i, Nonempty (X i ≅ Y (σ i)) := by
+  classical
+  have := Fintype.ofFinite ι
+  exact exists_equiv_iso_aux _ X Y rfl hX (fun j ↦ (hY j).isLocalRing_end_of_retract_biproduct hX
+    (((biproduct.bicone Y).retract j).trans e.symm.retract)) e
 
 end TauCeti

@@ -96,7 +96,7 @@ theorem isBasicObject_biproduct_iff (P : ι → C) (hP : ∀ i, Indecomposable (
   · rintro ⟨n, Q, hQ, hinj, ⟨e⟩⟩
     obtain ⟨σ, hσ⟩ := exists_equiv_iso_of_biproduct_iso_of_isLocalRing P Q
       (fun i ↦ (IsKrullSchmidt.indecomposable_iff_isLocalRing_end _).1 (hP i))
-      (fun j ↦ (IsKrullSchmidt.indecomposable_iff_isLocalRing_end _).1 (hQ j)) e
+      hQ e
     have he (i : ι) : toSkeleton (P i) = toSkeleton (Q (σ i)) :=
       toSkeleton_eq_toSkeleton_iff.2 (hσ i)
     intro i j hij

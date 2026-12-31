@@ -10,6 +10,7 @@ public import TauCeti.CategoryTheory.Preadditive.Endomorphism
 public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Opposite
 import TauCeti.CategoryTheory.Endomorphism
 import TauCeti.CategoryTheory.Idempotents.Split
+import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 public import Mathlib.CategoryTheory.Preadditive.Biproducts
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 public import Mathlib.CategoryTheory.Limits.Shapes.Opposites.Products
@@ -31,6 +32,9 @@ to a finite biproduct of objects with local endomorphism rings.
 
 * `TauCeti.isIdempotentComplete_of_isKrullSchmidt`: a Krull-Schmidt category is idempotent
   complete.
+* `CategoryTheory.Indecomposable.isLocalRing_end_of_iso_biproduct`: an indecomposable object
+  isomorphic to a finite biproduct of objects with local endomorphism rings has a local endomorphism
+  ring.
 * `TauCeti.IsKrullSchmidt.indecomposable_iff_isLocalRing_end`: in a Krull-Schmidt category, an
   object is indecomposable exactly when its endomorphism ring is local.
 * `CategoryTheory.Equivalence.isKrullSchmidt`: the Krull-Schmidt property is invariant under
@@ -220,6 +224,20 @@ instance isIdempotentComplete_of_isKrullSchmidt [IsKrullSchmidt C] : IsIdempoten
 
 attribute [local instance] hasBinaryBiproducts_of_finite_biproducts
 
+/-- An indecomposable object isomorphic to a finite biproduct of objects with local endomorphism
+rings has a local endomorphism ring. -/
+theorem _root_.CategoryTheory.Indecomposable.isLocalRing_end_of_iso_biproduct {κ : Type*} [Finite κ]
+    {X : C} (hX : Indecomposable X) {Y : κ → C} (hY : ∀ j, IsLocalRing (End (Y j)))
+    (φ : X ≅ ⨁ Y) : IsLocalRing (End X) := by
+  obtain ⟨k⟩ : Nonempty κ := by
+    by_contra! h
+    exact hX.1 ((isZero_biproduct_of_isEmpty _).of_iso φ)
+  have := hY k
+  -- Split off the summand `Y k`. The complement is zero because `X` is indecomposable.
+  let ψ := φ ≪≫ biproductSubtypeNeIso Y k
+  have hz := (hX.2 _ _ ψ).resolve_left indecomposable_of_isLocalRing_end.1
+  exact (ψ ≪≫ (isoBiprodZero hz).symm).symm.endRingEquiv.isLocalRing
+
 /-- **In a Krull-Schmidt category, an object is indecomposable exactly when its endomorphism ring
 is local.** The converse direction holds in any preadditive category with binary biproducts
 (`TauCeti.indecomposable_of_isLocalRing_end`). -/
@@ -227,23 +245,7 @@ theorem IsKrullSchmidt.indecomposable_iff_isLocalRing_end [IsKrullSchmidt C] (X 
     Indecomposable X ↔ IsLocalRing (End X) := by
   refine ⟨fun hX ↦ ?_, fun _ ↦ indecomposable_of_isLocalRing_end⟩
   obtain ⟨n, P, hP, ⟨φ⟩⟩ := IsKrullSchmidt.exists_iso_biproduct X
-  -- Each summand gives a nonzero idempotent of `X`, which must be the identity.
-  have he (i : Fin n) : φ.hom ≫ biproduct.π P i ≫ biproduct.ι P i ≫ φ.inv = 𝟙 X := by
-    have := hP i
-    refine (idempotent_eq_zero_or_id_of_indecomposable hX (by simp)).resolve_left fun h0 ↦ ?_
-    have h1 : 𝟙 (P i) = 0 := by
-      simpa using congrArg (fun f ↦ biproduct.ι P i ≫ φ.inv ≫ f ≫ φ.hom ≫ biproduct.π P i) h0
-    exact zero_ne_one (α := End (P i)) (End.ext h1.symm)
-  obtain ⟨i⟩ : Nonempty (Fin n) := by
-    by_contra h
-    have : IsEmpty (Fin n) := not_nonempty_iff.1 h
-    exact hX.1 (((IsZero.iff_id_eq_zero _).2
-      (biproduct.hom_ext' _ _ fun i ↦ isEmptyElim i)).of_iso φ)
-  have := hP i
-  let ψ : X ≅ P i := ⟨φ.hom ≫ biproduct.π P i, biproduct.ι P i ≫ φ.inv, by simpa using he i,
-    by simp⟩
-  have : Nontrivial (End X) := ψ.endRingEquiv.toEquiv.nontrivial
-  exact IsLocalRing.of_surjective' ψ.symm.endRingEquiv.toRingHom ψ.symm.endRingEquiv.surjective
+  exact hX.isLocalRing_end_of_iso_biproduct hP φ
 
 /-- **The Krull-Schmidt property is invariant under equivalence of categories.** -/
 theorem _root_.CategoryTheory.Equivalence.isKrullSchmidt {C D : Type*} [Category* C]

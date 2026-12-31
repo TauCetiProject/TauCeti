@@ -15,6 +15,7 @@ import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 import TauCeti.CategoryTheory.Preadditive.BiproductEnd
 import TauCeti.RingTheory.RootsOfUnity.ZPowers
 import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.Exact
+import TauCeti.CategoryTheory.Preadditive.Indecomposable
 import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.Uniqueness
 
 /-!
@@ -783,8 +784,10 @@ theorem exists_equiv_eq_and_mem_zpowers_of_biproduct_pureNormalForm_iso (q : �
     (fun j ↦ pureNormalForm q (r₂ j) (p (r₂ j)) (hp₂ j) (a₂ j) (c₂ j))
     (fun i ↦ (endPureNormalFormRingEquiv q (r₁ i) (p (r₁ i)) (hp₁ i) hq
       (hcop₁ i) (c₁ i)).symm.isLocalRing)
-    (fun j ↦ (endPureNormalFormRingEquiv q (r₂ j) (p (r₂ j)) (hp₂ j) hq
-      (hcop₂ j) (c₂ j)).symm.isLocalRing) e
+    (fun j ↦
+      have := (endPureNormalFormRingEquiv q (r₂ j) (p (r₂ j)) (hp₂ j) hq
+        (hcop₂ j) (c₂ j)).symm.isLocalRing
+      indecomposable_of_isLocalRing_end) e
   refine ⟨σ, fun i ↦ ?_⟩
   obtain ⟨ei⟩ := hσ i
   have hr : r₁ i = r₂ (σ i) := by

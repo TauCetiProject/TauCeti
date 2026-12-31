@@ -203,12 +203,7 @@ theorem degRat_ne_zero_iff {x : End0 A} : degRat A x ≠ 0 ↔ IsUnit x := by
     CoefficientHom.exists_zsmul_eq_ofHom ((CoefficientHom.endEquiv ℚ A).symm x)
   -- Clearing the denominator `n` turns `x` into the image of the integral endomorphism `g`.
   have hg' := CoefficientHom.one_tmul_ofHom_eq_zsmul_iff.mpr hg
-  let u : ℚˣ := Units.mk0 n (Int.cast_ne_zero.mpr hn)
-  have hx : u • x = Algebra.TensorProduct.includeRight (End.ofHom g) := by
-    rw [Algebra.TensorProduct.includeRight_apply, hg', Units.smul_def, Units.val_mk0,
-      Int.cast_smul_eq_zsmul]
-  rw [← isUnit_smul_iff u x, hx, isUnit_includeRight_iff_isIso_coefficientFunctor_map,
-    isIso_rat_coefficientFunctor_map_iff_isIsogeny, degRat_eq_of_zsmul_eq hn hg']
+  rw [isUnit_iff_isIsogeny_of_one_tmul_eq_zsmul hn hg', degRat_eq_of_zsmul_eq hn hg']
   simp [(deg_pos (isIsogeny_mulBy A hn)).ne']
 
 /-- An element of the rational endomorphism algebra has degree zero exactly when it is not a
