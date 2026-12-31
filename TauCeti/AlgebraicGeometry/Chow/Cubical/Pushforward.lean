@@ -68,21 +68,11 @@ lemma IsAdmissibleCubeSupport.image {W : Set 𝔸(ULift.{u} (Fin n); X)}
 /-- The native height-weighted pushforward of a raw cubical cycle is face-admissible. -/
 lemma map_mem_cubicalCycles (f : X ⟶ Y) [UniversallyClosed f]
     {α : AlgebraicCycle 𝔸(ULift.{u} (Fin n); X) ℤ} (hα : α ∈ cubicalCycles X j n) :
-    AlgebraicCycle.map (AffineSpace.map _ f) height height α ∈ cubicalCycles Y j n := by
-  let g := AffineSpace.map (ULift.{u} (Fin n)) f
-  rw [mem_cubicalCycles_iff, AlgebraicCycle.map]
-  apply Function.locallyFinsupp.support_map_subset_of_forall_mem _ _ α _ _
-    (mem_cubicalCycles_iff.mp hα)
-  intro x hx hw
-  obtain ⟨hd, hW⟩ := mem_admissibleCubePoints_iff.mp hx
-  have he : height x = height (g x) := by
-    by_contra h
-    dsimp only [g] at h
-    exact hw (by simp [AlgebraicCycle.mapCoeff, h])
-  refine mem_admissibleCubePoints_iff.mpr ⟨?_, (hW.image f).mono ?_⟩
-  · obtain ⟨b, hb, hj⟩ := mem_pointsOfDimension.mp hd
-    exact mem_pointsOfDimension.mpr ⟨b, he.symm.trans hb, hj⟩
-  · simpa only [Set.image_singleton] using g.isClosedMap.closure_image_subset {x}
+    AlgebraicCycle.map (AffineSpace.map _ f) height height α ∈ cubicalCycles Y j n :=
+  mem_cubicalCycles_iff.mpr fun _ hy ↦ mem_admissibleCubePoints_iff.mpr <|
+    mem_pointsOfDimension_and_closure_of_mem_support_map _ (AffineSpace.map _ f).isClosedMap
+      (fun _ hZ ↦ hZ.image f)
+      (fun _ hx ↦ mem_admissibleCubePoints_iff.mp (mem_cubicalCycles_iff.mp hα hx)) hy
 
 /-- Pushforward in dimension grading `j` and cube degree `n`. A generator whose image drops
 dimension has coefficient zero, and a dimension-preserving image is weighted by its residue

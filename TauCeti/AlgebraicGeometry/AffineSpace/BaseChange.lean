@@ -7,7 +7,9 @@ module
 
 public import Mathlib.AlgebraicGeometry.AffineSpace
 public import Mathlib.AlgebraicGeometry.Fiber
+public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
+public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
 
 /-!
@@ -43,6 +45,19 @@ variable (n : Type u) {S T : Scheme.{u}}
 
 /-- A universally closed map of bases induces a universally closed map of affine spaces. -/
 instance (g : T ⟶ S) [UniversallyClosed g] : UniversallyClosed (map n g) :=
+  MorphismProperty.of_isPullback (isPullback_map g).flip inferInstance
+
+/-- A morphism of bases locally of finite type induces a morphism of affine spaces locally of finite
+type. -/
+instance (g : T ⟶ S) [LocallyOfFiniteType g] : LocallyOfFiniteType (map n g) :=
+  MorphismProperty.of_isPullback (isPullback_map g).flip inferInstance
+
+/-- A proper morphism of bases induces a proper morphism of affine spaces. -/
+instance (g : T ⟶ S) [IsProper g] : IsProper (map n g) :=
+  MorphismProperty.of_isPullback (isPullback_map g).flip inferInstance
+
+/-- A finite morphism of bases induces a finite morphism of affine spaces. -/
+instance (g : T ⟶ S) [IsFinite g] : IsFinite (map n g) :=
   MorphismProperty.of_isPullback (isPullback_map g).flip inferInstance
 
 /-- A closed immersion of bases induces a closed immersion of affine spaces. -/

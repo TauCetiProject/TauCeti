@@ -180,26 +180,13 @@ theorem cubicalCyclesMap_cubicalCyclesPullback_of_isPullback {Y' : Scheme.{u}}
     [PureRelativeDimension e f] [PureRelativeDimension e f'] (α : cubicalCycles Z j n) :
     cubicalCyclesMap g' (j + e) n (cubicalCyclesPullback k f' e j n α) =
       cubicalCyclesPullback k f e j n (cubicalCyclesMap g j n α) := by
-  have hN (S : Scheme.{u}) [S.Over (Spec (.of k))] [LocallyOfFiniteType (S ↘ Spec (.of k))] :
-      IsLocallyNoetherian 𝔸(ULift.{u} (Fin n); S) :=
-    LocallyOfFiniteType.isLocallyNoetherian ((𝔸(ULift.{u} (Fin n); S) ↘ S) ≫ S ↘ Spec (.of k))
-  have hF (S : Scheme.{u}) [S.Over (Spec (.of k))] [LocallyOfFiniteType (S ↘ Spec (.of k))] :
-      LocallyOfFiniteType (𝔸(ULift.{u} (Fin n); S) ↘ Spec (.of k)) :=
-    inferInstanceAs (LocallyOfFiniteType ((𝔸(ULift.{u} (Fin n); S) ↘ S) ≫ S ↘ Spec (.of k)))
+  have := LocallyOfFiniteType.isLocallyNoetherian (Y ↘ Spec (.of k))
+  have := LocallyOfFiniteType.isLocallyNoetherian (Y' ↘ Spec (.of k))
   have := f.locallyOfFiniteType_of_isOver (Spec (.of k))
-  have := f'.locallyOfFiniteType_of_isOver (Spec (.of k))
   apply Subtype.ext
   rw [coe_cubicalCyclesMap, coe_cubicalCyclesPullback, coe_cubicalCyclesPullback,
     coe_cubicalCyclesMap]
-  -- The cycles no longer refer to the structures over `k`; use those induced by `g` and `f'`, for
-  -- which all four morphisms are over `k`.
-  refine g.induced_over (Spec (.of k)) ?_
-  intro _ _ _
-  refine f'.induced_over (Spec (.of k)) ?_
-  intro _ _ _
-  have : g'.IsOver (Spec (.of k)) := ⟨by
-    rw [← comp_over f, H.w_assoc, comp_over g, comp_over f']⟩
-  exact AlgebraicCycle.map_height_pullback_of_isPullback k (isPullback_map_of_isPullback _ H) e _
+  exact AlgebraicCycle.map_height_pullback_of_isPullback k (isPullback_map_of_isPullback _ H) _
 
 /-- In cube degree zero, the pullback of cubical cycles is the pullback `Chow.cyclesPullback` of
 cycles on the base. -/

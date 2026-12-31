@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Chow.PrincipalIntersection.FlatPullback
 import TauCeti.AlgebraicGeometry.AlgebraicCycle.PreimmersionBaseChange
+import TauCeti.AlgebraicGeometry.AlgebraicCycle.Specializing
 import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 
@@ -42,7 +43,9 @@ properly. Below, "over a field" always means locally of finite type over it.
 * `Chow.principalRestriction_pullback_of_section`: the restriction to a section of the pullback of
   a cycle is the cycle;
 * `Chow.principalRestriction_pullback_of_isPullback`: over a field, restriction commutes with flat
-  pullback.
+  pullback;
+* `Chow.map_principalRestriction_of_isPullback`: over a field, restriction commutes with proper
+  pushforward.
 
 ## References
 
@@ -242,6 +245,34 @@ theorem principalRestriction_pullback_of_isPullback {Y D' : Scheme.{u}} [IsLocal
   rw [principalRestriction_apply, ← pullback_principalIntersection k g e,
     AlgebraicCycle.pullback_apply, AlgebraicCycle.pullback_apply, principalRestriction_apply, hy,
     AlgebraicCycle.pullbackMultiplicity_of_isPullback H]
+
+include k in
+/-- **Restriction commutes with proper pushforward.** Let `g : Y ⟶ X` be a proper morphism to a
+scheme locally of finite type over a field, and let `i' : D' ⟶ Y` be the inverse image of a closed
+subscheme `i : D ⟶ X`, for instance the one with equation `f`. Pushing forward the restriction of
+`α` to `D'` is restricting `g_* α` to `D`. -/
+theorem map_principalRestriction_of_isPullback {Y D' : Scheme.{u}} [IsLocallyNoetherian Y]
+    {i : D ⟶ X} [IsClosedImmersion i] {i' : D' ⟶ Y} [IsClosedImmersion i'] {g : Y ⟶ X}
+    {g' : D' ⟶ D} [IsProper g] [QuasiCompact g'] (H : IsPullback i' g' g i) (f : Γ(X, ⊤))
+    (α : AlgebraicCycle Y ℤ) :
+    AlgebraicCycle.map g' height height (principalRestriction i' (g.appTop f) α) =
+      principalRestriction i f (AlgebraicCycle.map g height height α) := by
+  have : IsProper g' := MorphismProperty.of_isPullback H inferInstance
+  have hs {S T : Scheme.{u}} (h : S ⟶ T) [IsProper h] : SpecializingMap h :=
+    h.isClosedMap.specializingMap
+  ext y
+  rw [principalRestriction_apply, ← map_principalIntersection_of_isProper _ k,
+    ← AlgebraicCycle.map_height_apply_of_isClosedImmersion i,
+    ← AlgebraicCycle.map_height_comp_of_specializingMap _ _ (hs _) (hs _)]
+  simp only [← H.w]
+  rw [AlgebraicCycle.map_height_comp_of_specializingMap _ _ (hs _) (hs _)]
+  -- The fibre of `g` over the image of `y` lies in `D'`, where the two cycles on `Y` agree.
+  simp only [AlgebraicCycle.map, Function.locallyFinsupp.map_apply]
+  refine finsum_mem_congr rfl fun x hx ↦ ?_
+  obtain ⟨z, rfl, -⟩ := Scheme.exists_preimage_of_isPullback H x y hx
+  congr 1
+  exact (AlgebraicCycle.map_height_apply_of_isClosedImmersion i' _ z).trans
+    (principalRestriction_apply i' _ α z)
 
 end OverField
 

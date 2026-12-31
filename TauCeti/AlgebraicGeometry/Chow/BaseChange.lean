@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Chow.FlatPullback
 public import TauCeti.AlgebraicGeometry.Chow.ProperPushforward
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiCompact
 import TauCeti.AlgebraicGeometry.AlgebraicCycle.BaseChange
+import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Over
 
 /-!
 # Base change for pushforward and pullback of cycles of fixed dimension
@@ -52,9 +53,11 @@ theorem cyclesMap_cyclesPullback_of_isPullback (k : Type u) [Field k] {X Y X' Y'
     cyclesMap k g' (cyclesPullback k f' n β) = cyclesPullback k f n (cyclesMap k g β) := by
   have := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
   have := LocallyOfFiniteType.isLocallyNoetherian (X' ↘ Spec (.of k))
+  have := f.locallyOfFiniteType_of_isOver (Spec (.of k))
+  have := g.locallyOfFiniteType_of_isOver (Spec (.of k))
   refine Subtype.ext ?_
   rw [coe_cyclesMap, coe_cyclesPullback, coe_cyclesPullback, coe_cyclesMap]
-  exact AlgebraicCycle.map_height_pullback_of_isPullback k H n _
+  exact AlgebraicCycle.map_height_pullback_of_isPullback k H _
 
 namespace ChowGroup
 
