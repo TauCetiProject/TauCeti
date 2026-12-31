@@ -51,7 +51,7 @@ theorem torusCommHopfAlgProperty.weilRestriction {H : FiniteTypeCommHopfAlgCat.{
   have := hm.torus_iff_isMulTorsionFree_geometricCharacterGroup.1 hH
   exact (hm.weilRestriction K).torus_iff_isMulTorsionFree_geometricCharacterGroup.2 <|
     (CommHopfAlgCat.weilRestrictionCharacterEquiv (K := K) IsSepClosed.lift rfl H.obj
-      default).toAddEquiv.toMultiplicative.isMulTorsionFree_iff.1 inferInstance
+      default).toAddEquiv.toMultiplicativeLeft.isMulTorsionFree_iff.1 inferInstance
 
 namespace TorusCommHopfAlgCat
 

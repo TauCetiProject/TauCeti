@@ -172,7 +172,8 @@ theorem characterCocharacterPairing_weilRestriction [Fintype (Field.absoluteGalo
   rw [characterCocharacterPairing_apply, weilRestrictionCocharacterEquiv]
   simp only [LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply, LinearEquiv.dualMap_apply,
     LinearEquiv.symm_apply_apply, characterCocharacterPairing_apply]
-  rw [LinearMap.lsum_apply, LinearMap.sum_apply]
+  simp only [LinearMap.lsum_apply, LinearMap.sum_apply, LinearMap.comp_apply, LinearMap.proj_apply,
+    LinearEquiv.piCongrRight_apply]
   -- the two sums differ only in the `Fintype` instance
   exact Finset.sum_congr (Finset.ext (by simp)) fun _ _ ↦ rfl
 

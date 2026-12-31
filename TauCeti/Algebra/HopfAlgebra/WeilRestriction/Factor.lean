@@ -46,12 +46,12 @@ In the namespace `TauCeti.Algebra.WeilRestriction`:
 
 * `factorProjection_map`, `factorInclusion_map`: the projection and the inclusion are natural in
   `Ω`.
-* `algHom_ext_of_map_universalPoint`: a map from the coordinate ring of `(Res_{B/K} G)_Ω` is
-  determined by its values at the images of the universal point under the maps `B →ₐ[K] Ω`.
 * `factorInclusion_factorProjection`: the inclusion is a section of the projection.
 * `factorInclusion_map_universalPoint_of_ne`: the composite of the inclusion with the projection to
   the factor of another map `B →ₐ[K] Ω` is trivial. `factorInclusion_smul_factorProjection` is the
-  case of a conjugate of the structure map.
+  case of a conjugate of the structure map. With `factorInclusion_map_universalPoint_self` this
+  gives the values that determine the inclusion, see `algHom_ext_of_map_universalPoint` in
+  `TauCeti.RingTheory.WeilRestriction.BaseChangeSplitting`.
 * `prod_scalarConj_factorProjection_comp_factorInclusion`: the identity of `(Res_{B/K} G)_Ω` is the
   product of its factors.
 
@@ -289,22 +289,6 @@ private theorem component_ext {f g : WeilRestriction K B H →ₐ[K] T}
         IsFiniteSplit.algHomTensorProductEquivPi_apply]
       exact RingHom.congr_fun (h φ) x
 
-/-- **A map from the coordinate ring of `(Res_{B/K} G)_Ω` is determined by the conjugates of the
-universal point.** Let `Ω` be a field that splits `B` over `K`. Two maps of `Ω`-algebras from this
-ring are equal if they agree at the images `φ ⊗ id` of the universal point under all maps
-`φ : B →ₐ[K] Ω`. -/
-theorem algHom_ext_of_map_universalPoint {A : Type*} [CommRing A] [Algebra Ω A]
-    {F G : Ω ⊗[K] WeilRestriction K B H →ₐ[Ω] A}
-    (h : ∀ (φ : B →ₐ[K] Ω) (x : H),
-      F (Algebra.TensorProduct.map φ (AlgHom.id K _) (universalPoint K B H x)) =
-        G (Algebra.TensorProduct.map φ (AlgHom.id K _) (universalPoint K B H x))) : F = G := by
-  let _ : Algebra K A := Algebra.compHom A (algebraMap K Ω)
-  have : IsScalarTower K Ω A := .of_algebraMap_eq' rfl
-  refine (AlgHom.liftEquiv K Ω _ A).symm.injective <| component_ext (Ω := Ω) fun φ ↦
-    RingHom.ext fun x ↦ ?_
-  rw [component_eq_liftEquiv, component_eq_liftEquiv, Equiv.apply_symm_apply,
-    Equiv.apply_symm_apply, h]
-
 variable [Algebra B Ω] [IsScalarTower K B Ω]
 
 variable (K B H Ω) in
@@ -440,6 +424,14 @@ private theorem factorInclusion_map_universalPoint (φ : B →ₐ[K] Ω) (h : H)
       component ((IsScalarTower.toAlgHom K Ω _).comp φ) (inclusionPoint K B H Ω) h := by
   rw [factorInclusion_apply, component_eq_liftEquiv]
 
+/-- The inclusion sends the image of the universal point under the structure map to the universal
+point of `G` over `Ω`. -/
+@[simp]
+theorem factorInclusion_map_universalPoint_self (h : H) :
+    factorInclusion K B H Ω (Algebra.TensorProduct.map (IsScalarTower.toAlgHom K B Ω)
+      (AlgHom.id K _) (universalPoint K B H h)) = 1 ⊗ₜ h := by
+  rw [factorInclusion_map_universalPoint, component_inclusionPoint_self]
+
 /-- **The inclusion of the factor of the structure map is a section of the projection.** -/
 @[simp]
 theorem factorInclusion_factorProjection (x : Ω ⊗[B] H) :
@@ -447,8 +439,8 @@ theorem factorInclusion_factorProjection (x : Ω ⊗[B] H) :
   induction x with
   | add x y hx hy => rw [map_add, map_add, hx, hy]
   | tmul a h =>
-    rw [factorProjection_tmul, map_smul, factorInclusion_map_universalPoint,
-      component_inclusionPoint_self, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
+    rw [factorProjection_tmul, map_smul, factorInclusion_map_universalPoint_self,
+      TensorProduct.smul_tmul', smul_eq_mul, mul_one]
 
 /-- **The inclusion of a factor followed by the projection to another factor is trivial.** The
 function `h` on `G` gives the function `φ ⊗ id` of the universal point on the factor of a map

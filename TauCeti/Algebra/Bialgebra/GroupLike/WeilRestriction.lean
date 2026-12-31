@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Bialgebra.GroupLike.Map
 public import TauCeti.Algebra.Bialgebra.GroupLike.ScalarAut
 public import TauCeti.Algebra.HopfAlgebra.WeilRestriction.Factor
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.Algebra.Coalgebra.Convolution
 
 /-!
@@ -96,12 +97,9 @@ theorem span_groupLike_eq_top
   let S := Algebra.adjoin Ω
     (Set.range (GroupLike.val (R := Ω) (A := Ω ⊗[K] WeilRestriction K B H)))
   have hspanS : Subalgebra.toSubmodule S =
-      Submodule.span Ω (Set.range (GroupLike.val (R := Ω))) := by
-    rw [Algebra.adjoin_eq_span]
-    exact congrArg (fun M : Submonoid (Ω ⊗[K] WeilRestriction K B H) ↦
-      Submodule.span Ω (M : Set (Ω ⊗[K] WeilRestriction K B H)))
-      (MonoidHom.mrange (GroupLike.valMonoidHom (A := Ω ⊗[K] WeilRestriction K B H)
-        (R := Ω))).closure_eq
+      Submodule.span Ω (Set.range (GroupLike.val (R := Ω))) :=
+    Algebra.adjoin_coe_eq_span Ω (MonoidHom.mrange (GroupLike.valMonoidHom (R := Ω)
+      (A := Ω ⊗[K] WeilRestriction K B H)))
   -- it contains the values of the endomorphisms whose product is the identity
   have hS (i : B →ₐ[K] Ω) (x : Ω ⊗[K] WeilRestriction K B H) :
       s i • factorProjection K B H Ω (factorInclusion K B H Ω ((s i)⁻¹ • x)) ∈ S := by
