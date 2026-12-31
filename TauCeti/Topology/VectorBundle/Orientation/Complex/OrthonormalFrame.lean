@@ -83,12 +83,14 @@ theorem VectorBundleOrientation.exists_orthonormalBasis_orientation_eq_complex
     [IsScalarTower ℝ ℂ F] [FiniteDimensional ℂ F] {E : B → Type*}
     [TopologicalSpace (TotalSpace F E)]
     [∀ b, NormedAddCommGroup (E b)] [∀ b, InnerProductSpace ℝ (E b)] [∀ b, Module ℂ (E b)]
-    [∀ b, IsScalarTower ℝ ℂ (E b)] [FiberBundle F E] [VectorBundle ℝ F E] [VectorBundle ℂ F E]
+    [∀ b, IsScalarTower ℝ ℂ (E b)] [FiberBundle F E] [VectorBundle ℂ F E]
     (hI : ∀ x (v w : E x), ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫) (h : 2 * finrank ℂ F = 2)
     (x : B) :
+    haveI := VectorBundle.restrictScalars ℝ ℂ F E
     ∃ b : OrthonormalBasis (Fin 2) ℝ (E x),
       b.toBasis.orientation = reindex (finCongr h) (complex F E) x ∧ b 1 = Complex.I • b 0 := by
   have := VectorBundle.finiteDimensional ℂ F E x
+  have := VectorBundle.restrictScalars ℝ ℂ F E
   obtain ⟨b, hb, hb₁⟩ := exists_orthonormalBasis_orientation_eq_complexOrientation (hI x)
     (by rwa [VectorBundle.finrank_eq ℂ F E x])
   exact ⟨b, by rw [hb, reindex_apply, complex_apply, Orientation.reindex_finCongr_reindex_finCongr],

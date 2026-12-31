@@ -118,15 +118,14 @@ theorem singularKronecker_lineFirstChernClass_lineBundle (a b : L) :
   -- The complex orientation has the orthonormal frames `(e, i e)`.
   have h :=
     integralTopForm_mpullback_lineCurvatureForm_eq_neg_two_pi_mul_singularKronecker_addCircleProd hL
-    (VectorBundleOrientation.reindex (finCongr (by simp))
-      (VectorBundleOrientation.complex ℂ D.LineBundle))
-    (fun x ↦ by
-      obtain ⟨e, he, he₁⟩ :=
-        VectorBundleOrientation.exists_orthonormalBasis_orientation_eq_complex
-          (F := ℂ)
-          D.inner_I_smul_I_smul_lineBundle (by simp) x
-      exact ⟨e, he, by simpa using he₁.symm⟩)
-    (L.orbitRelQuotientPeriodTorus a b)
+      (VectorBundleOrientation.reindex (finCongr (by simp))
+        (VectorBundleOrientation.complex ℂ D.LineBundle))
+      (fun x ↦ by
+        obtain ⟨e, he, he₁⟩ :=
+          VectorBundleOrientation.exists_orthonormalBasis_orientation_eq_complex (F := ℂ)
+            D.inner_I_smul_I_smul_lineBundle (by simp) x
+        exact ⟨e, he, by simpa using he₁.symm⟩)
+      (L.orbitRelQuotientPeriodTorus a b)
   rw [integralTopForm_mpullback_lineCurvatureForm_lineBundleConnection] at h
   rw [lineFirstChernClass_def, complexEulerClass_def]
   refine mul_left_cancel₀ Real.two_pi_pos.ne' ?_
