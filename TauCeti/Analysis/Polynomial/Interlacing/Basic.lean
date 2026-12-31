@@ -59,6 +59,7 @@ Only the comparison of second largest roots with largest roots enters the proof.
 
 ## Main results
 
+* `Polynomial.sortedRoots_list_prod_X_sub_C`: the sorted roots of a product of linear factors.
 * `Polynomial.Splits.aeval_eq_prod_sortedRoots_getD`: evaluate via the sorted roots.
 * `Polynomial.lt_countP_roots_iff_le_sortedRoots_getD`: the sorted roots through root counts.
 * `Polynomial.exists_Icc_forall_mem_roots_eq`: a point has a closed interval around it, with
@@ -135,6 +136,13 @@ theorem sortedRoots_eq_iff {l : List ℝ} :
   refine List.Perm.eq_of_pairwise (fun a b _ _ hab hba ↦ le_antisymm hba hab)
     (pairwise_sortedRoots p) hl ?_
   rw [← Multiset.coe_eq_coe, hlp, coe_sortedRoots]
+
+/-- The product of the linear factors `X - a` over a nonincreasing list `l` of reals has sorted
+roots `l`. -/
+theorem sortedRoots_list_prod_X_sub_C {l : List ℝ} (hl : l.Pairwise (· ≥ ·)) :
+    (l.map fun a ↦ X - C a).prod.sortedRoots = l := by
+  rw [sortedRoots_eq_iff, ← Multiset.prod_coe, ← Multiset.map_coe, roots_multiset_prod_X_sub_C]
+  exact ⟨hl, rfl⟩
 
 /-- Within range, each entry of `p.sortedRoots` is at most the one before it. -/
 theorem sortedRoots_getD_succ_le_getD {j : ℕ} (hj : j + 1 < p.sortedRoots.length) :
