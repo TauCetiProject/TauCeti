@@ -166,18 +166,9 @@ theorem exists_int_orbitConleyZehnderIndex_eq (hH : ContDiff ℝ 2 (uncurry H)) 
   rw [Path.target] at hB ⊢
   exact ω.exists_int_conleyZehnderIndex_eq_of_one _ _ hB
 
-/-- The Conley–Zehnder index of an orbit depends only on the Hamiltonian and the path, not on the
-proofs of their regularity: equal Hamiltonians along equal paths have equal indices. -/
-theorem orbitConleyZehnderIndex_congr {H' : ℝ → V → ℝ} {x' : ℝ → V}
-    (hH : ContDiff ℝ 2 (uncurry H)) (hx : Continuous x) (hH' : ContDiff ℝ 2 (uncurry H'))
-    (hx' : Continuous x') (hHH' : H = H') (hxx' : x = x') :
-    ω.orbitConleyZehnderIndex hH hx = ω.orbitConleyZehnderIndex hH' hx' := by
-  subst hHH' hxx'
-  rfl
-
 /-- The Conley–Zehnder index of an orbit depends only on the Hamiltonian vector fields and on the
-loop. In particular it is the same for `H` and `H + c(t)`. -/
-theorem orbitConleyZehnderIndex_eq_of_hamiltonianVectorField_eq {H' : ℝ → V → ℝ} {x' : ℝ → V}
+loop, not on the proofs of their regularity. In particular it is the same for `H` and `H + c(t)`. -/
+theorem orbitConleyZehnderIndex_congr {H' : ℝ → V → ℝ} {x' : ℝ → V}
     (hH : ContDiff ℝ 2 (uncurry H)) (hx : Continuous x) (hH' : ContDiff ℝ 2 (uncurry H'))
     (hx' : Continuous x')
     (h : ∀ t, ω.hamiltonianVectorField (H t) = ω.hamiltonianVectorField (H' t)) (hxx' : x = x') :

@@ -85,7 +85,7 @@ theorem hamiltonianAction_addConst (hH : Continuous (uncurry H))
 theorem floerDegree_addConst (hH : ContDiff ℝ 2 (uncurry H))
     (hHc : ContDiff ℝ 2 (uncurry fun t x ↦ H t x + c t)) (x : ω.periodicOrbitsIn H K) :
     floerDegree hHc (periodicOrbitsIn.addConst c x) = floerDegree hH x :=
-  floerDegree_eq_of_hamiltonianVectorField_eq hHc hH
+  floerDegree_congr hHc hH
     (fun t ↦ ω.hamiltonianVectorField_add_const (H t) (c t)) (periodicOrbitsIn.coe_addConst ..)
 
 /-- The Floer matrix of `H + c(t)` is that of `H`, on the same orbits. -/

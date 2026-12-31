@@ -162,8 +162,8 @@ theorem floerMatrix_congr {H' : ℝ → V → ℝ} {J' : ℝ → V → AlmostCom
     exact ⟨fun hu ↦ { hu with isComplexLinearMap z := hJ z.2 (hu.mem z) ▸ hu.isComplexLinearMap z },
       fun hu ↦ { hu with isComplexLinearMap z := hJ z.2 (hu.mem z) ▸ hu.isComplexLinearMap z }⟩
   rw [floerMatrix_apply, floerMatrix_apply, ConnectingModuliSpace, ConnectingModuliSpace, hS,
-    floerDegree_eq_of_hamiltonianVectorField_eq hH hH' h hx,
-    floerDegree_eq_of_hamiltonianVectorField_eq hH hH' h hy]
+    floerDegree_congr hH hH' h hx,
+    floerDegree_congr hH hH' h hy]
 
 /-- Once-broken trajectories in a closed set `K` between orbits in `K`, sorted by their intermediate
 orbit, which is a one-periodic orbit in `K`. -/

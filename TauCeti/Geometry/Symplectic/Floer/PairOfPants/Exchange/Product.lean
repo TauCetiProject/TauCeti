@@ -154,21 +154,21 @@ variable {hH : ∀ r, ContDiff ℝ 2 (uncurry (H r))}
 theorem floerDegree_exchangeOrbitZero (y : ω.periodicOrbitsIn (H one) B) :
     floerDegree (contDiff_uncurry_exchangeEndData hH zero) (ω.exchangeOrbitZero H B y) =
       floerDegree (hH one) y :=
-  floerDegree_congr _ _ (exchangeEndData_zero H) (coe_exchangeOrbitZero y)
+  floerDegree_congr _ _ (fun _ ↦ by rw [exchangeEndData_zero H]) (coe_exchangeOrbitZero y)
 
 /-- The orbits of `H_0` keep their degree as orbits at the input `1`. -/
 @[simp]
 theorem floerDegree_exchangeOrbitOne (x : ω.periodicOrbitsIn (H zero) B) :
     floerDegree (contDiff_uncurry_exchangeEndData hH one) (ω.exchangeOrbitOne H B x) =
       floerDegree (hH zero) x :=
-  floerDegree_congr _ _ (exchangeEndData_one H) (coe_exchangeOrbitOne x)
+  floerDegree_congr _ _ (fun _ ↦ by rw [exchangeEndData_one H]) (coe_exchangeOrbitOne x)
 
 /-- The rotation by half a period preserves the degree of the output orbits, if `H_∞` has period
 one in time. -/
 theorem floerDegree_exchangeOrbitInf (hHp : Periodic (H inf) 1) (z : ω.periodicOrbitsIn (H inf) B) :
     floerDegree (contDiff_uncurry_exchangeEndData hH inf) (ω.exchangeOrbitInf H B z) =
       floerDegree (hH inf) z :=
-  (floerDegree_congr _ _ (exchangeEndData_inf H)
+  (floerDegree_congr _ _ (fun _ ↦ by rw [exchangeEndData_inf H])
     ((coe_exchangeOrbitInf z).trans (periodicOrbitsIn.coe_rotate (1 / 2) z).symm)).trans
     (floerDegree_rotate hHp (1 / 2) z)
 

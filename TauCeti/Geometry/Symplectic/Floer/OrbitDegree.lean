@@ -22,8 +22,8 @@ the degree of a nondegenerate orbit is equal to its index
 (`TauCeti.SymplecticForm.orbitConleyZehnderIndex_comp_neg_eq_neg_floerDegree`). Two nondegenerate
 orbits, possibly of different Hamiltonians, have the same degree exactly when they have the same
 index (`TauCeti.SymplecticForm.floerDegree_eq_floerDegree_iff`). The degree depends only on the
-Hamiltonian and the loop (`TauCeti.SymplecticForm.floerDegree_congr`). For `H` of period one in
-time, moving the time origin of an orbit by `a` does not change its degree
+Hamiltonian vector fields and the loop (`TauCeti.SymplecticForm.floerDegree_congr`). For `H` of
+period one in time, moving the time origin of an orbit by `a` does not change its degree
 (`TauCeti.SymplecticForm.floerDegree_rotate`).
 
 ## References
@@ -93,30 +93,22 @@ theorem floerDegree_eq_floerDegree_iff {H' : ℝ → V → ℝ} {K' : Set V}
         ω.orbitConleyZehnderIndex hH' (periodicOrbitsIn.continuous y) := by
   rw [← intCast_floerDegree hH hL x hx, ← intCast_floerDegree hH' hL' y hy, Int.cast_inj]
 
-/-- The degree of an orbit depends only on the Hamiltonian and on the loop: equal Hamiltonians and
-equal loops give equal degrees, even when the loops are viewed as orbits in different sets. -/
+/-- The degree of an orbit depends only on the Hamiltonian vector fields and on the loop: equal
+vector fields and equal loops give equal degrees, even when the loops are viewed as orbits in
+different sets. In particular the degree is the same for `H` and `H + c(t)`. -/
 theorem floerDegree_congr {H' : ℝ → V → ℝ} {K' : Set V} (hH : ContDiff ℝ 2 (uncurry H))
-    (hH' : ContDiff ℝ 2 (uncurry H')) (h : H = H') {x : ω.periodicOrbitsIn H K}
-    {x' : ω.periodicOrbitsIn H' K'} (hx : x.val = x'.val) :
-    floerDegree hH x = floerDegree hH' x' := by
-  rw [floerDegree_def, floerDegree_def, ω.orbitConleyZehnderIndex_congr hH _ hH' _ h hx]
-
-/-- The degree of an orbit depends only on the Hamiltonian vector fields and on the loop. In
-particular it is the same for `H` and `H + c(t)`. -/
-theorem floerDegree_eq_of_hamiltonianVectorField_eq {H' : ℝ → V → ℝ} {K' : Set V}
-    (hH : ContDiff ℝ 2 (uncurry H)) (hH' : ContDiff ℝ 2 (uncurry H'))
+    (hH' : ContDiff ℝ 2 (uncurry H'))
     (h : ∀ t, ω.hamiltonianVectorField (H t) = ω.hamiltonianVectorField (H' t))
     {x : ω.periodicOrbitsIn H K} {x' : ω.periodicOrbitsIn H' K'} (hx : x.val = x'.val) :
     floerDegree hH x = floerDegree hH' x' := by
-  rw [floerDegree_def, floerDegree_def,
-    ω.orbitConleyZehnderIndex_eq_of_hamiltonianVectorField_eq hH _ hH' _ h hx]
+  rw [floerDegree_def, floerDegree_def, ω.orbitConleyZehnderIndex_congr hH _ hH' _ h hx]
 
 /-- **The degree of an orbit does not depend on the time origin**, for `H` of period one in time. -/
 theorem floerDegree_rotate {hH : ContDiff ℝ 2 (uncurry H)} (hHp : Periodic H 1) (a : ℝ)
     (x : ω.periodicOrbitsIn H K) :
     floerDegree (hH.uncurry_comp_add_right a) (periodicOrbitsIn.rotate a x) = floerDegree hH x := by
   rw [floerDegree_def, floerDegree_def]
-  exact congrArg _ ((ω.orbitConleyZehnderIndex_congr _ _ _ _ rfl
+  exact congrArg _ ((ω.orbitConleyZehnderIndex_congr _ _ _ _ (fun _ ↦ rfl)
     (periodicOrbitsIn.coe_rotate a x)).trans (ω.orbitConleyZehnderIndex_comp_add_right hH hHp
       (periodicOrbitsIn.continuous x) (periodicOrbitsIn.periodic x) a))
 

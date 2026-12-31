@@ -204,9 +204,9 @@ theorem continuationMatrix_apply_eq_of_hamiltonianVectorField_eq
     (hx : x.val = x'.val) (hy : y.val = y'.val) :
     ω.continuationMatrix J Ks Kt hHm hHp B x y =
       ω.continuationMatrix J Ks' Kt' hHm' hHp' B x' y' := by
-  have hix := ω.orbitConleyZehnderIndex_eq_of_hamiltonianVectorField_eq hHm
+  have hix := ω.orbitConleyZehnderIndex_congr hHm
     (periodicOrbitsIn.continuous x) hHm' (periodicOrbitsIn.continuous x') hm hx
-  have hiy := ω.orbitConleyZehnderIndex_eq_of_hamiltonianVectorField_eq hHp
+  have hiy := ω.orbitConleyZehnderIndex_congr hHp
     (periodicOrbitsIn.continuous y) hHp' (periodicOrbitsIn.continuous y') hp hy
   by_cases h : ω.orbitConleyZehnderIndex hHm' (periodicOrbitsIn.continuous x') =
       ω.orbitConleyZehnderIndex hHp' (periodicOrbitsIn.continuous y')
