@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.Frame.Torsor
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.OfTorsor
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.Picard.Basic
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.SheafH.Basic
@@ -27,16 +26,23 @@ It is a homomorphism because the products of frames of `M` and of `N` are frames
 injective because a global frame is a trivialization, and it is surjective because `P` is the
 torsor of frames of `P.toSheafOfModules`.
 
-## Sign convention
+## Convention
 
-The group `Rˣ` acts on frames by scalar multiplication. So if `eᵢ` are frames of `M` on a cover,
-the class of `M` is the class of the cocycle `gᵢⱼ` with `eⱼ = gᵢⱼ • eᵢ`, that is, `gᵢⱼ` carries
-`j`-coordinates to `i`-coordinates (`SheafOfModules.frameTorsor_sdiv_smul`).
+The class of `M` is that of its torsor of frames, on which `Rˣ` acts by scalar multiplication. If
+`eᵢ` are frames of `M` over a cover, their transition functions `gᵢⱼ`, with `eⱼ = gᵢⱼ • eᵢ`, carry
+`j`-coordinates to `i`-coordinates (`SheafOfModules.frameTorsor_sdiv_smul`). The cocycle
+`CategoryTheory.Sheaf.Torsor.oneCocycle` of the sections `eᵢ` of this torsor is written with the
+inverse convention: its value at `(i, j)` takes `eⱼ` to `eᵢ`, so it is `gᵢⱼ⁻¹`. This file compares
+classes of torsors with sheaf cohomology and makes no statement about Čech cohomology.
 
 ## References
 
 * The Stacks Project, tags 040E and 03AJ.
 * J. Giraud, *Cohomologie non abélienne*, Chapitre III.
+* The group isomorphism with the classes of torsors follows that for line bundles on a scheme in
+  `TauCeti.AlgebraicGeometry.LineBundle.FrameTorsor.Tensor` and its comparison with cohomology in
+  `TauCeti.AlgebraicGeometry.LineBundle.FrameTorsor.Cohomology`. There the units act on frames by
+  the inverse of scalar multiplication, so the classes are the inverses of the ones here.
 -/
 
 public section
@@ -62,11 +68,8 @@ private def frameTorsorClass : Pic R →* NonabelianH1 (unitsGrpSheaf R) where
   map_mul' x y := by
     induction x using ind with | h M
     induction y using ind with | h N
-    have : IsInvertible.{u, u, u} (tensorProduct R M N) := IsInvertible.tensorProduct.{u, u, u}
-    rw [← mk_tensorObj, lift_mk, lift_mk, lift_mk, NonabelianH1.mk_mul_mk]
-    exact (NonabelianH1.mk_eq_mk_of_hom (SheafOfModules.frameTorsorMul.{u, u, u} M N ≫
-      SheafOfModules.frameTorsorMap.{u, u, u}
-        (tensorProductIso R M N ≪≫ (M.tensorUnderlyingIso N).symm))).symm
+    rw [← mk_tensorProduct, lift_mk, lift_mk, lift_mk, NonabelianH1.mk_mul_mk]
+    exact (NonabelianH1.mk_eq_mk_of_hom (SheafOfModules.frameTorsorMul.{u, u, u} M N)).symm
 
 private lemma frameTorsorClass_mk [IsInvertible.{u, u, u} M] :
     frameTorsorClass R (mk M) = .mk (SheafOfModules.frameTorsor.{u, u, u} M) :=

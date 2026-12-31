@@ -19,9 +19,11 @@ sheaf of rings with the first cohomology of its units:
 `Pic(X) ≃* H¹(X, 𝒪ˣ)`.
 
 Two holomorphic frames `s` and `t` of an invertible module over an open set `U` differ by a unique
-holomorphic map `g : U → ℂˣ`, with `t = g • s`. So for frames `eᵢ` over an open cover, the
-class of the module in `H¹(X, 𝒪ˣ)` is that of the transition functions `gᵢⱼ` with `eⱼ = gᵢⱼ • eᵢ`,
-which carry `j`-coordinates to `i`-coordinates.
+holomorphic map `g : U → ℂˣ`, with `t = g • s`. For frames `eᵢ` over an open cover, these are the
+transition functions `gᵢⱼ` with `eⱼ = gᵢⱼ • eᵢ`, which carry `j`-coordinates to `i`-coordinates.
+The class of the module in `H¹(X, 𝒪ˣ)` is that of its torsor of frames, on which `𝒪ˣ` acts by
+multiplication. In the convention of `CategoryTheory.Sheaf.Torsor.oneCocycle`, the cocycle of the
+sections `eᵢ` of this torsor is `gᵢⱼ⁻¹`.
 
 ## Main declarations
 

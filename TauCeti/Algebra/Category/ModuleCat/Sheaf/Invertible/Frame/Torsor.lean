@@ -7,7 +7,6 @@ module
 
 public import Mathlib.CategoryTheory.Sites.Subsheaf
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.Frame.Basic
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.LocalBasis
 public import TauCeti.CategoryTheory.Sites.AbelianSheafToGrpSheaf
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Basic
 
@@ -38,6 +37,9 @@ to the structure sheaf.
 ## References
 
 * [The Stacks Project, Tag 03P8](https://stacks.math.columbia.edu/tag/03P8).
+* The construction follows that of the torsor of frames of a line bundle on the big sites of a
+  scheme in `TauCeti.AlgebraicGeometry.LineBundle.FrameTorsor`. There a unit `g` acts on a frame by
+  multiplication by `g⁻¹`, here by multiplication by `g`.
 * [The Stacks Project, Tag 040E](https://stacks.math.columbia.edu/tag/040E).
 -/
 
@@ -51,9 +53,11 @@ noncomputable section
 
 namespace SheafOfModules
 
-variable {C : Type u₁} [Category.{v₁} C] {J : GrothendieckTopology C} {R : Sheaf J CommRingCat.{u}}
-  [J.HasSheafCompose (forget₂ CommRingCat RingCat.{u})]
-  {M N : SheafOfModules.{u} (ringCatSheaf R)} {U V W : Cᵒᵖ}
+variable {C : Type u₁} [Category.{v₁} C] {J : GrothendieckTopology C} {U V : Cᵒᵖ}
+
+section FrameSheaf
+
+variable {R : Sheaf J RingCat.{u}} {M : SheafOfModules.{u} R}
 
 variable (M) in
 /-- The sheaf of frames of a sheaf of modules `M`, a subsheaf of the sheaf of sets underlying
@@ -78,7 +82,28 @@ lemma frameSheafObjEquiv_map (f : U ⟶ V) (s : (frameSheaf M).obj.obj U) :
       M.val.map f (frameSheafObjEquiv U s).val :=
   (rfl)
 
+/-- A sheaf of modules has a global frame if and only if it is isomorphic to the structure
+sheaf. -/
+theorem nonempty_sections_frameSheaf_iff :
+    (frameSheaf M).obj.sections.Nonempty ↔ Nonempty (unit R ≅ M) := by
+  refine ⟨fun ⟨s, hs⟩ ↦ ?_, fun ⟨e⟩ ↦ ⟨fun U ↦ (frameSheafObjEquiv U).symm
+    ⟨e.hom.val.app U (1 : R.obj.obj U), (isFrame_one U).map_iso e⟩, fun {U V} f ↦
+      (frameSheafObjEquiv V).injective <| Subtype.ext ?_⟩⟩
+  · let t : M.sections := ⟨fun U ↦ (frameSheafObjEquiv U (s U)).val, fun f ↦
+      (frameSheafObjEquiv_map f _).symm.trans
+        (congrArg (fun x ↦ (frameSheafObjEquiv _ x).val) (hs f))⟩
+    have := isIso_unitHomEquiv_symm t fun U ↦ (frameSheafObjEquiv U (s U)).property.bijective
+    exact ⟨asIso (M.unitHomEquiv.symm t)⟩
+  · rw [frameSheafObjEquiv_map, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
+    exact (PresheafOfModules.naturality_apply e.hom.val f _).symm.trans
+      (congrArg (e.hom.val.app V) (map_one (R.obj.map f).hom))
+
+end FrameSheaf
+
 open CategoryTheory.Sheaf
+
+variable {R : Sheaf J CommRingCat.{u}} [J.HasSheafCompose (forget₂ CommRingCat RingCat.{u})]
+  {M N : SheafOfModules.{u} (ringCatSheaf R)}
 
 /-- The units of `R(U)` act on the frames of `M` over `U` by multiplication. -/
 instance (U : Cᵒᵖ) : SMul ((unitsGrpSheaf R).obj.obj U) ((frameSheaf M).obj.obj U) where
@@ -95,10 +120,9 @@ lemma frameSheafObjEquiv_smul (g : (unitsGrpSheaf R).obj.obj U) (s : (frameSheaf
 
 instance (U : Cᵒᵖ) : MulAction ((unitsGrpSheaf R).obj.obj U) ((frameSheaf M).obj.obj U) where
   one_smul s := (frameSheafObjEquiv U).injective <| Subtype.ext <| by
-    rw [frameSheafObjEquiv_smul, map_one, Units.val_one, one_smul]
+    simp only [frameSheafObjEquiv_smul, map_one, Units.val_one, one_smul]
   mul_smul g h s := (frameSheafObjEquiv U).injective <| Subtype.ext <| by
-    rw [frameSheafObjEquiv_smul, frameSheafObjEquiv_smul, frameSheafObjEquiv_smul, map_mul,
-      Units.val_mul, mul_smul]
+    simp only [frameSheafObjEquiv_smul, map_mul, Units.val_mul, mul_smul]
 
 section Invertible
 
@@ -111,12 +135,8 @@ variable (M) in
 @[expose, simps sheaf]
 def frameTorsor [IsInvertible M] : Torsor (unitsGrpSheaf R) where
   sheaf := frameSheaf M
-  map_smul U V f g s := by
-    obtain ⟨u, rfl⟩ := (unitsGrpSheafObjEquiv R U).surjective g
-    refine (frameSheafObjEquiv V).injective (Subtype.ext ?_)
-    rw [frameSheafObjEquiv_map, frameSheafObjEquiv_smul, frameSheafObjEquiv_smul,
-      unitsGrpSheaf_map_unitsGrpSheafObjEquiv, MulEquiv.symm_apply_apply,
-      MulEquiv.symm_apply_apply, frameSheafObjEquiv_map]
+  map_smul U V f g s := (frameSheafObjEquiv V).injective <| Subtype.ext <| by
+    simp only [frameSheafObjEquiv_map, frameSheafObjEquiv_smul, unitsGrpSheafObjEquiv_symm_map]
     exact PresheafOfModules.map_smul M.val f _ _
   coversTop W := by
     obtain ⟨ι, X, hX, h⟩ := isInvertible_iff_exists_isFrame.1 ‹IsInvertible M›
@@ -124,24 +144,18 @@ def frameTorsor [IsInvertible M] : Torsor (unitsGrpSheaf R) where
     rintro V a ⟨i, ⟨b⟩⟩
     obtain ⟨s, hs⟩ := h i
     exact ⟨⟨X i, ⟨(frameSheafObjEquiv _).symm ⟨s, hs⟩⟩⟩, ⟨b⟩⟩
-  bijective U := by
-    refine ⟨?_, fun ⟨t, s⟩ ↦ ?_⟩
-    · rintro ⟨g, s⟩ ⟨g', s'⟩ h
-      obtain ⟨h, rfl⟩ := Prod.ext_iff.1 h
-      have hs := (frameSheafObjEquiv U s).property
-      have h' := congrArg (fun x ↦ (frameSheafObjEquiv U x).val) h
-      dsimp only at h'
-      rw [frameSheafObjEquiv_smul, frameSheafObjEquiv_smul] at h'
-      rw [(unitsGrpSheafObjEquiv R U).symm.injective (Units.ext (hs.bijective.1 h'))]
-    · obtain ⟨u, hu, -⟩ := (frameSheafObjEquiv U s).property.existsUnique_units_smul_eq
-        (frameSheafObjEquiv U t).property
-      refine ⟨(unitsGrpSheafObjEquiv R U u, s),
-        Prod.ext ((frameSheafObjEquiv U).injective (Subtype.ext ?_)) rfl⟩
-      rw [frameSheafObjEquiv_smul, MulEquiv.symm_apply_apply, hu]
+  bijective U := (Equiv.prodCongrLeft fun s ↦ Equiv.ofBijective (fun g ↦ g • s) <|
+    (Function.bijective_iff_existsUnique _).2 fun t ↦
+      ((unitsGrpSheafObjEquiv R U).toEquiv.existsUnique_congr fun u ↦ by
+        rw [← (frameSheafObjEquiv U).injective.eq_iff, Subtype.ext_iff, frameSheafObjEquiv_smul,
+          MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv, MulEquiv.symm_apply_apply]).1
+        ((frameSheafObjEquiv U s).property.existsUnique_units_smul_eq
+          (frameSheafObjEquiv U t).property)).bijective
 
 /-- The difference of two frames `t` and `s` in the torsor of frames is the unit `g` with
 `t = g • s`. For local frames `s_i` of `M`, the differences of `s_j` and `s_i` are thus the
 transition functions `g_ij` with `s_j = g_ij • s_i`. -/
+@[simp]
 lemma frameTorsor_sdiv_smul [IsInvertible M] (t s : (frameTorsor M).sheaf.obj.obj U) :
     (((unitsGrpSheafObjEquiv R U).symm ((frameTorsor M).sdiv t s) : (R.obj.obj U)ˣ) :
       R.obj.obj U) • (frameSheafObjEquiv U s).val = (frameSheafObjEquiv U t).val :=
@@ -179,7 +193,10 @@ end Lift
 
 /-- An isomorphism of invertible sheaves of modules induces a morphism between their torsors of
 frames, `s ↦ e s`. -/
-def frameTorsorMap [IsInvertible M] [IsInvertible N] (e : M ≅ N) : frameTorsor M ⟶ frameTorsor N :=
+def frameTorsorMap [IsInvertible M] (e : M ≅ N) :
+    haveI : IsInvertible N := .of_iso e
+    frameTorsor M ⟶ frameTorsor N :=
+  haveI : IsInvertible N := .of_iso e
   frameTorsorLift (P := frameTorsor M) (fun U s ↦ e.hom.val.app U (frameSheafObjEquiv U s).val)
     (fun U s ↦ (frameSheafObjEquiv U s).property.map_iso e)
     (fun _ _ f _ ↦ (PresheafOfModules.naturality_apply e.hom.val f _).symm)
@@ -187,28 +204,12 @@ def frameTorsorMap [IsInvertible M] [IsInvertible N] (e : M ≅ N) : frameTorsor
 
 /-- The morphism of torsors of frames induced by an isomorphism `e` applies `e` to frames. -/
 @[simp]
-lemma frameTorsorMap_hom_app [IsInvertible M] [IsInvertible N] (e : M ≅ N)
+lemma frameTorsorMap_hom_app [IsInvertible M] (e : M ≅ N)
     (s : (frameSheaf M).obj.obj U) :
     (frameTorsorMap e).hom.hom.app U s = (frameSheafObjEquiv U).symm
       ⟨e.hom.val.app U (frameSheafObjEquiv U s).val, (frameSheafObjEquiv U s).property.map_iso e⟩ :=
   (rfl)
 
 end Invertible
-
-/-- A sheaf of modules has a global frame if and only if it is isomorphic to the structure
-sheaf. -/
-theorem nonempty_sections_frameSheaf_iff :
-    (frameSheaf M).obj.sections.Nonempty ↔ Nonempty (unit (ringCatSheaf R) ≅ M) := by
-  refine ⟨fun ⟨s, hs⟩ ↦ ?_, fun ⟨e⟩ ↦ ⟨fun U ↦ (frameSheafObjEquiv U).symm
-    ⟨e.hom.val.app U (1 : R.obj.obj U), (isFrame_one U).map_iso e⟩, fun {U V} f ↦
-      (frameSheafObjEquiv V).injective <| Subtype.ext ?_⟩⟩
-  · let t : M.sections := ⟨fun U ↦ (frameSheafObjEquiv U (s U)).val, fun f ↦
-      (frameSheafObjEquiv_map f _).symm.trans
-        (congrArg (fun x ↦ (frameSheafObjEquiv _ x).val) (hs f))⟩
-    have := isIso_unitHomEquiv_symm t fun U ↦ (frameSheafObjEquiv U (s U)).property.bijective
-    exact ⟨asIso (M.unitHomEquiv.symm t)⟩
-  · rw [frameSheafObjEquiv_map, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
-    exact (PresheafOfModules.naturality_apply e.hom.val f _).symm.trans
-      (congrArg (e.hom.val.app V) (map_one (R.obj.map f).hom))
 
 end SheafOfModules

@@ -6,12 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.LocalBasis
-import Mathlib.Algebra.Category.Ring.Adjunctions
 
 /-!
 # Frames of a sheaf of modules
 
-Let `R` be a sheaf of commutative rings on a site and `M` a sheaf of `R`-modules. A *frame* of `M`
+Let `R` be a sheaf of rings on a site and `M` a sheaf of `R`-modules. A *frame* of `M`
 over `U` is a section `s` of `M` over `U` such that, for every `V` over `U`, every section of `M`
 over `V` is a unique multiple of the restriction of `s`. Frames over `U` are the same as
 isomorphisms from `R` to `M` over `U`, so a sheaf of modules is invertible if and only if it has
@@ -20,7 +19,8 @@ frames locally.
 Frames restrict to frames, the units of `R(U)` act on the frames over `U`, and any two frames over
 `U` differ by a unique unit. Being a frame is a local property, and it can be checked on local
 representatives of sections and scalars (`SheafOfModules.isFrame_of_locally`). This last form
-applies to sheaves of modules given as sheafifications.
+applies to sheaves of modules given as sheafifications
+(`SheafOfModules.isFrame_sheafification_unit_app`).
 
 ## Main declarations
 
@@ -28,6 +28,8 @@ applies to sheaves of modules given as sheafifications.
 * `SheafOfModules.IsFrame.existsUnique_units_smul_eq`: two frames differ by a unique unit.
 * `SheafOfModules.isFrame_of_locally`: the local criterion for being a frame.
 * `SheafOfModules.isFrame_of_mem_sieve`: a section which is a frame on a cover is a frame.
+* `SheafOfModules.isFrame_sheafification_unit_app`: frames of the sheafification of a presheaf of
+  modules.
 * `SheafOfModules.isInvertible_iff_exists_isFrame`: a sheaf of modules is invertible if and only if
   it has frames over the members of a cover.
 * `SheafOfModules.isInvertible_unit`: the structure sheaf is invertible, with frame `1`.
@@ -45,9 +47,8 @@ universe u v₁ u₁
 
 namespace SheafOfModules
 
-variable {C : Type u₁} [Category.{v₁} C] {J : GrothendieckTopology C} {R : Sheaf J CommRingCat.{u}}
-  [J.HasSheafCompose (forget₂ CommRingCat RingCat.{u})]
-  {M N : SheafOfModules.{u} (ringCatSheaf R)} {U V W : Cᵒᵖ}
+variable {C : Type u₁} [Category.{v₁} C] {J : GrothendieckTopology C} {R : Sheaf J RingCat.{u}}
+  {M N : SheafOfModules.{u} R} {U V W : Cᵒᵖ}
 
 /-- A section `s` of a sheaf of `R`-modules `M` over `U` is a **frame** if, over every `V` with a
 map to `U`, every section of `M` is a unique multiple of the restriction of `s`. -/
@@ -91,16 +92,18 @@ lemma existsUnique_units_smul_eq (hs : IsFrame s) (ht : IsFrame t) :
   dsimp only at ha hb
   have hab : a * b = 1 := ht.bijective.1 <| by
     simp only [mul_smul, hb, ha, one_smul]
-  exact ⟨⟨a, b, hab, mul_comm a b ▸ hab⟩, ha,
+  have hba : b * a = 1 := hs.bijective.1 <| by
+    simp only [mul_smul, hb, ha, one_smul]
+  exact ⟨⟨a, b, hab, hba⟩, ha,
     fun u hu ↦ Units.ext (hs.bijective.1 (hu.trans ha.symm))⟩
 
 /-- An isomorphism of sheaves of modules sends frames to frames. -/
 lemma map_iso (hs : IsFrame s) (e : M ≅ N) : IsFrame (e.hom.val.app U s) := fun V f ↦ by
   have he : Function.Bijective (e.hom.val.app V) :=
     ConcreteCategory.bijective_of_isIso
-      ((SheafOfModules.evaluation (ringCatSheaf R) V).map e.hom)
+      ((SheafOfModules.evaluation R V).map e.hom)
   refine (congrArg Function.Bijective (funext fun r ↦ ?_)).mp (he.comp (hs f))
-  exact (val_app_smul e.hom r _).trans
+  exact ((e.hom.val.app V).hom.map_smul r _).trans
     (congrArg (r • ·) (PresheafOfModules.naturality_apply e.hom.val f s))
 
 end IsFrame
@@ -114,36 +117,31 @@ theorem isFrame_of_locally {s : M.val.obj U}
       ∀ ⦃W : C⦄ (g : W ⟶ V.unop), S g →
         ∃ r : R.obj.obj (op W), r • M.val.map (f ≫ g.op) s = M.val.map g.op y) :
     IsFrame s := by
-  have hR := (isSheaf_iff_isSheaf_of_type _ _).1
-    ((sheafCompose J (CategoryTheory.forget CommRingCat.{u})).obj R).property
-  have hM := (isSheaf_iff_isSheaf_of_type _ _).1
-    ((sheafCompose J (CategoryTheory.forget AddCommGrpCat.{u})).obj ((toSheaf _).obj M)).property
-  have map_smul_map ⦃V W : Cᵒᵖ⦄ (f : U ⟶ V) (g : V ⟶ W) (r : R.obj.obj V) :
-      R.obj.map g r • M.val.map (f ≫ g) s = M.val.map g (r • M.val.map f s) :=
-    (congrArg _ (PresheafOfModules.map_comp_apply M.val f g s)).trans
-      (PresheafOfModules.map_smul M.val g r _).symm
-  have inj ⦃V : Cᵒᵖ⦄ (f : U ⟶ V) :
-      Function.Injective fun r : R.obj.obj V ↦ r • M.val.map f s := fun a b hab ↦ by
-    obtain ⟨S, hS, h⟩ := hinj f (a - b) (by simpa only [sub_smul, sub_eq_zero] using hab)
-    refine (hR.isSeparated S hS).ext fun W g hg ↦ ?_
-    have h₀ : R.obj.map g.op a - R.obj.map g.op b = 0 :=
-      ((R.obj.map g.op).hom.map_sub a b).symm.trans (h g hg)
-    exact (sub_eq_zero (G := R.obj.obj (op W))).1 h₀
-  refine fun V f ↦ ⟨inj f, fun y ↦ ?_⟩
-  obtain ⟨S, hS, h⟩ := hsurj f y
-  choose r hr using h
-  -- the local coefficients of `y` are unique, so they agree on overlaps and glue
-  have hc ⦃W W' : C⦄ (g : W ⟶ V.unop) (k : W' ⟶ W) (hg : S g) :
-      r (k ≫ g) (S.downward_closed hg k) = R.obj.map k.op (r g hg) :=
-    inj (f ≫ (k ≫ g).op) <| by
-      have h₁ := map_smul_map (f ≫ g.op) k.op (r g hg)
-      rw [Category.assoc, ← op_comp] at h₁
-      exact (hr _ _).trans ((PresheafOfModules.map_comp_apply M.val g.op k.op y).trans
-        ((congrArg (M.val.map k.op) (hr g hg)).symm.trans h₁.symm))
-  obtain ⟨a, ha, -⟩ := hR S hS r ((Presieve.compatible_iff_sieveCompatible _).2 hc)
-  refine ⟨a, (hM.isSeparated S hS).ext fun W g hg ↦ ?_⟩
-  refine (map_smul_map f g.op a).symm.trans (Eq.trans ?_ (hr g hg))
-  exact congrArg (· • M.val.map (f ≫ g.op) s) (ha g hg)
+  -- multiplication by `s`, as a morphism from the structure sheaf over `U` to `M` over `U`
+  let φ := (toSheaf _).map
+    ((M.over U.unop).unitHomEquiv.symm ((M.overSectionsEquiv U.unop).symm s))
+  have hφ (V : Over U.unop) (r : R.obj.obj (op V.left)) :
+      φ.hom.app (op V) r = r • M.val.map V.hom.op s :=
+    unitHomEquiv_symm_overSectionsEquiv_symm_val_app s V r
+  have : Sheaf.IsLocallyInjective φ := ⟨fun {X} (a b : R.obj.obj (op X.unop.left)) hab ↦ by
+    obtain ⟨S, hS, h⟩ := hinj X.unop.hom.op (a - b) <| by
+      rw [sub_smul, sub_eq_zero]
+      exact (hφ _ a).symm.trans (hab.trans (hφ _ b))
+    refine (J.over _).superset_covering (fun W g hg ↦ ?_) (J.overEquiv_symm_mem_over _ S hS)
+    exact sub_eq_zero.1 (((R.obj.map g.left.op).hom.map_sub a b).symm.trans
+      (h g.left ((Sieve.overEquiv_symm_iff _ _).1 hg)))⟩
+  have : Sheaf.IsLocallySurjective φ := ⟨fun {X} y ↦ by
+    obtain ⟨S, hS, h⟩ := hsurj X.hom.op y
+    refine (J.over _).superset_covering (fun W g hg ↦ ?_) (J.overEquiv_symm_mem_over _ S hS)
+    obtain ⟨r, hr⟩ := h g.left ((Sieve.overEquiv_symm_iff _ _).1 hg)
+    refine ⟨r, (hφ W r).trans ?_⟩
+    rw [← Over.w g, op_comp]
+    exact hr⟩
+  have : IsIso φ := (Sheaf.isLocallyBijective_iff_isIso φ).1 ⟨‹_›, ‹_›⟩
+  intro V f
+  have h := (ConcreteCategory.isIso_iff_bijective (φ.hom.app (op (Over.mk f.unop)))).1
+    inferInstance
+  exact (funext (hφ (Over.mk f.unop))) ▸ h
 
 /-- Being a frame is local: a section which restricts to frames on a covering sieve is a frame. -/
 theorem isFrame_of_mem_sieve {s : M.val.obj U} {S : Sieve U.unop} (hS : S ∈ J U.unop)
@@ -161,6 +159,42 @@ theorem isFrame_of_mem_sieve {s : M.val.obj U} {S : Sieve U.unop} (hS : S ∈ J 
   exact ((congrArg (M.val.map g.op) hr).trans (map_zero (M.val.map g.op).hom)).trans
     (zero_smul (R.obj.obj (op W)) _).symm
 
+/-- A section `p` of a presheaf of modules `P` such that, over every `V` over `U`, every section of
+`P` is a unique multiple of the restriction of `p` becomes a frame of the sheafification of `P`. -/
+theorem isFrame_sheafification_unit_app [HasWeakSheafify J AddCommGrpCat.{u}]
+    [J.WEqualsLocallyBijective AddCommGrpCat.{u}] {P : PresheafOfModules.{u} R.obj}
+    {p : P.obj U} (hp : ∀ ⦃V : Cᵒᵖ⦄ (f : U ⟶ V),
+      Function.Bijective fun r : R.obj.obj V ↦ r • P.map f p) :
+    IsFrame (M := (PresheafOfModules.sheafification (𝟙 R.obj)).obj P)
+      (((PresheafOfModules.sheafificationAdjunction (𝟙 R.obj)).unit.app P).app
+        U p) := by
+  let η : P ⟶ ((PresheafOfModules.sheafification (𝟙 R.obj)).obj P).val :=
+    (PresheafOfModules.sheafificationAdjunction (𝟙 R.obj)).unit.app P
+  -- The map of abelian presheaves underlying `η` is `toSheafify`, by definition.
+  have hs : Presheaf.IsLocallySurjective J ((PresheafOfModules.toPresheaf _).map η) :=
+    inferInstanceAs (Presheaf.IsLocallySurjective J (CategoryTheory.toSheafify J P.presheaf))
+  have hi : Presheaf.IsLocallyInjective J ((PresheafOfModules.toPresheaf _).map η) :=
+    inferInstanceAs (Presheaf.IsLocallyInjective J (CategoryTheory.toSheafify J P.presheaf))
+  have hη ⦃V : Cᵒᵖ⦄ (f : U ⟶ V) (r : R.obj.obj V) :
+      r • ((PresheafOfModules.sheafification (𝟙 R.obj)).obj P).val.map f
+        (η.app U p) = η.app V (r • P.map f p) :=
+    (congrArg (r • ·) (PresheafOfModules.naturality_apply η f p)).symm.trans
+      ((η.app V).hom.map_smul r _).symm
+  refine isFrame_of_locally (fun V f r hr ↦ ?_) fun V f y ↦ ?_
+  · refine ⟨_, Presheaf.equalizerSieve_mem J ((PresheafOfModules.toPresheaf _).map η)
+      (X := V) (r • P.map f p : P.obj V) (0 : P.obj V) ?_, fun W g hg ↦ ?_⟩
+    · exact ((hη f r).symm.trans hr).trans (map_zero (η.app V).hom).symm
+    · have h : (P.map g.op) (r • P.map f p) = P.map g.op 0 := hg
+      refine (hp (f ≫ g.op)).1 ?_
+      refine ((congrArg _ (PresheafOfModules.map_comp_apply P f g.op p)).trans
+        (PresheafOfModules.map_smul P g.op r _).symm).trans ?_
+      exact (h.trans (map_zero (P.map g.op).hom)).trans
+        (zero_smul (R.obj.obj (op W)) _).symm
+  · refine ⟨_, Presheaf.imageSieve_mem J ((PresheafOfModules.toPresheaf _).map η) (U := V) y,
+      fun W g ⟨t, ht⟩ ↦ ?_⟩
+    obtain ⟨r, hr⟩ := (hp (f ≫ g.op)).2 t
+    exact ⟨r, (hη _ r).trans ((congrArg (η.app (op W)) hr).trans ht)⟩
+
 /-- A sheaf of modules is invertible if and only if it has frames over the members of a cover. -/
 theorem isInvertible_iff_exists_isFrame [∀ Y : C, HasWeakSheafify (J.over Y) AddCommGrpCat.{u}]
     [∀ Y : C, (J.over Y).WEqualsLocallyBijective AddCommGrpCat.{u}] :
@@ -174,8 +208,8 @@ theorem isInvertible_iff_exists_isFrame [∀ Y : C, HasWeakSheafify (J.over Y) A
 
 /-- The section `1` is a frame of the structure sheaf. -/
 lemma isFrame_one (U : Cᵒᵖ) :
-    IsFrame (M := unit (ringCatSheaf R)) (U := U) (1 : R.obj.obj U) := fun V f ↦ by
-  have h : (fun r : R.obj.obj V ↦ r • (unit (ringCatSheaf R)).val.map f (1 : R.obj.obj U)) = id :=
+    IsFrame (M := unit R) (U := U) (1 : R.obj.obj U) := fun V f ↦ by
+  have h : (fun r : R.obj.obj V ↦ r • (unit R).val.map f (1 : R.obj.obj U)) = id :=
     funext fun r ↦ (congrArg (r * ·) (map_one (R.obj.map f).hom)).trans (mul_one r)
   rw [h]
   exact Function.bijective_id
@@ -184,7 +218,7 @@ variable (R) in
 /-- The structure sheaf is an invertible sheaf of modules: `1` is a frame over every object. -/
 instance isInvertible_unit [∀ Y : C, HasWeakSheafify (J.over Y) AddCommGrpCat.{u}]
     [∀ Y : C, (J.over Y).WEqualsLocallyBijective AddCommGrpCat.{u}] :
-    IsInvertible (unit (ringCatSheaf R)) :=
+    IsInvertible (unit R) :=
   isInvertible_iff_exists_isFrame.2 ⟨C, id, fun W ↦ J.superset_covering
     (fun _ _ _ ↦ ⟨_, ⟨𝟙 _⟩⟩) (J.top_mem W), fun U ↦ ⟨_, isFrame_one (op U)⟩⟩
 
