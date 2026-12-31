@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Ring.Subring.Units
 public import TauCeti.Geometry.Lie.RealReductive.Matrix
 public import TauCeti.Geometry.Lie.RealReductive.OpenSubgroup
+public import TauCeti.Topology.Algebra.Group.Units.Real
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Unique
 
 /-!
@@ -47,17 +48,13 @@ theorem cartan_θ_apply (u : ℝˣ) : cartan.θ u = u⁻¹ := by
 theorem mem_fixedSubgroup_cartan {u : ℝˣ} : u ∈ cartan.fixedSubgroup ↔ u = 1 ∨ u = -1 := by
   rw [CartanInvolution.mem_fixedSubgroup, cartan_θ_apply, Units.inv_eq_self_iff]
 
-/-- The subgroup of positive units is open in `ℝˣ`. -/
-theorem isOpen_posSubgroup : IsOpen (Units.posSubgroup ℝ : Set ℝˣ) :=
-  isOpen_lt continuous_const Units.continuous_val
-
 /-- **The identity component of `{±1}` is trivial**, from `K⁰ = G⁰ ∩ K`: the identity component of
 `ℝˣ` consists of positive units. -/
 theorem ambientConnectedComponentOfOne_fixedSubgroup_cartan :
     cartan.fixedSubgroup.ambientConnectedComponentOfOne = ⊥ := by
   rw [← cartan.connectedComponentOfOne_inf_fixedSubgroup, eq_bot_iff]
   rintro u ⟨hu, hK⟩
-  have hpos : (0 : ℝ) < u := Subgroup.connectedComponentOfOne_le_of_isOpen isOpen_posSubgroup hu
+  have hpos : (0 : ℝ) < u := Units.connectedComponentOfOne_real.le hu
   obtain rfl | rfl := mem_fixedSubgroup_cartan.1 hK
   · exact one_mem _
   · norm_num at hpos
@@ -68,13 +65,13 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
 
 /-- The restricted Cartan involution of the positive units is inversion. -/
 theorem restrict_cartan_θ_apply (u : Units.posSubgroup ℝ) :
-    (cartan.restrict I isOpen_posSubgroup).θ u = u⁻¹ :=
+    (cartan.restrict I Units.isOpen_posSubgroup_real).θ u = u⁻¹ :=
   Subtype.ext <| by
     rw [CartanInvolution.coe_restrict_θ_apply, cartan_θ_apply, Subgroup.coe_inv]
 
 /-- The fixed subgroup of the restricted Cartan involution of the positive units is trivial. -/
 theorem fixedSubgroup_restrict_cartan :
-    (cartan.restrict I isOpen_posSubgroup).fixedSubgroup = ⊥ := by
+    (cartan.restrict I Units.isOpen_posSubgroup_real).fixedSubgroup = ⊥ := by
   rw [CartanInvolution.restrict_fixedSubgroup, eq_bot_iff]
   rintro ⟨u, hu⟩ hK
   obtain rfl | rfl := mem_fixedSubgroup_cartan.1 hK
@@ -83,7 +80,7 @@ theorem fixedSubgroup_restrict_cartan :
 
 /-- The positive units form a real reductive group. -/
 example : IsRealReductive I (Units.posSubgroup ℝ) :=
-  .of_isOpen I isOpen_posSubgroup
+  .of_isOpen I Units.isOpen_posSubgroup_real
     (isRealReductive_iff_nonempty_cartanInvolution.2 ⟨cartan⟩)
 
 end TauCeti.Examples.RealUnits
