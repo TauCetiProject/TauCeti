@@ -148,10 +148,11 @@ components of `GL₂(ℚ)\GL₂(𝔸)/ℝ^×O(2)U`; see
 `connectedComponentsOrthogonalAdelicQuotientEquiv`. -/
 def orthogonalAdelicQuotientToRationalComponents :
     OrthogonalAdelicQuotient U → RationalComponents U :=
-  Quotient.lift (fun x ↦ DoubleCoset.mk glRat U (glEquiv x).2) fun x y hxy ↦ by
-    obtain ⟨γ, u, hu, -, h₂⟩ :=
-      orthogonalAdelicQuotient_mk_eq_mk_iff.1 (DoubleCoset.eq''.2 hxy)
-    exact DoubleCoset.eq.2 ⟨_, mem_glRat_iff.2 ⟨γ, rfl⟩, u, hu, h₂⟩
+  DoubleCoset.quotientMap ((MonoidHom.snd _ _).comp glEquiv.toMonoidHom)
+    (by
+      rintro _ ⟨γ, rfl⟩
+      exact mem_glRat_iff.2 ⟨γ, (congrArg Prod.snd (glEquiv_ofRat γ)).symm⟩)
+    fun _ hx ↦ (mem_orthogonalAdelicLevel_iff.1 hx).2
 
 /-- `orthogonalAdelicQuotientToRationalComponents` sends the class of `x` to the double coset
 of `x_f`. -/
@@ -160,14 +161,16 @@ theorem orthogonalAdelicQuotientToRationalComponents_mk (x : GL (Fin 2) (AdeleRi
     orthogonalAdelicQuotientToRationalComponents U
         (DoubleCoset.mk ofRat.range (orthogonalAdelicLevel U) x) =
       DoubleCoset.mk glRat U (glEquiv x).2 :=
-  (rfl)
+  DoubleCoset.quotientMap_apply_mk _ _ x
 
 /-- `orthogonalAdelicQuotientToRationalComponents` is continuous. -/
 @[fun_prop]
 theorem continuous_orthogonalAdelicQuotientToRationalComponents :
     Continuous (orthogonalAdelicQuotientToRationalComponents U) :=
-  ((DoubleCoset.isOpenQuotientMap_mk _ _).continuous.comp
-    (continuous_snd.comp continuous_glEquiv)).quotient_lift _
+  (DoubleCoset.isOpenQuotientMap_mk _ _).isQuotientMap.continuous_iff.2 <|
+    ((DoubleCoset.isOpenQuotientMap_mk _ _).continuous.comp
+      (continuous_snd.comp continuous_glEquiv)).congr fun x ↦
+        (orthogonalAdelicQuotientToRationalComponents_mk x).symm
 
 /-- The fibre of `orthogonalAdelicQuotientToRationalComponents` over the double coset of `g` is
 connected: it is the image of `ℍ` under `z ↦ [(z, g)]`. -/

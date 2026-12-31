@@ -185,16 +185,11 @@ theorem componentsPrincipalLevelEquiv_ratJ_mul (g : GL (Fin 2) (FiniteAdeleRing 
         (GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)) ratJ * g) := by
     rw [mk_eq_mk_iff_det hU] at hk ⊢
     simpa only [map_mul, _root_.mul_inv_rev, mul_assoc, inv_mul_cancel_left] using hk
-  have hdet : GeneralLinearGroup.det (integralGL ℚ (Fin 2) k) =
-      Units.map ((integralAdeles ℤ ℚ).val.toRingHom : integralAdeles ℤ ℚ →* _)
-        (GeneralLinearGroup.det k) := by
-    rw [integralGL_def]
-    exact GeneralLinearGroup.map_det _ _
-  rw [← hk, ← hkJ, componentsPrincipalLevelEquiv_mk N hdet,
+  rw [← hk, ← hkJ, componentsPrincipalLevelEquiv_mk N (det_integralGL k),
     componentsPrincipalLevelEquiv_mk N (ε := -GeneralLinearGroup.det k)]
   · ext
     simp
-  · rw [map_mul, hdet, det_map_ratJ]
+  · rw [map_mul, det_integralGL, det_map_ratJ]
     ext
     simp
 
