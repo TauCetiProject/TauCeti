@@ -137,6 +137,7 @@ theorem pinnedHom_id :
   map_id K
 
 /-- **The homomorphisms of L-groups compose.** -/
+@[simp]
 theorem pinnedHom_comp :
     (pinnedHom K h L L' ha).comp (pinnedHom K h' L' L'' ha') =
       pinnedHom K (h'.comp h) L L'' (fun γ ↦ by
