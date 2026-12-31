@@ -116,6 +116,16 @@ theorem scalarConj_conjIso (σ : L ≃ₐ[k] L) (g : GaloisPoints k H L) :
     _root_.CommHopfAlgCat.ofHom_hom, Category.comp_id] at h
   rw [conjIso, conjIso, h]
 
+open _root_.CommHopfAlgCat (ofHom hom_ofHom) in
+/-- For an isomorphism in coordinates, the automorphism at `σ` is conjugation by `g` exactly
+when the splitting isomorphism has Galois conjugate `ψ ∘ Ad(g)`. -/
+-- Both directions are used in the composition proof, with no preferred normal form.
+theorem inv_comp_scalarConj_eq_conjIso_iff {σ : L ≃ₐ[k] L}
+    {e : baseChange (K := L) H' ≅ baseChange (K := L) H} {g : GaloisPoints k H L} :
+    e.inv ≫ ofHom (e.hom.hom.scalarConj σ) = (conjIso g).hom ↔
+      e.hom.hom.scalarConj σ = (e.hom ≫ (conjIso g).hom).hom := by
+  rw [Iso.inv_comp_eq, _root_.CommHopfAlgCat.hom_ext_iff, hom_ofHom]
+
 /-- In a commutative affine group, conjugation is trivial. -/
 theorem conjIso_of_isCocomm [Coalgebra.IsCocomm k H] (g : GaloisPoints k H L) :
     conjIso g = Iso.refl _ := by

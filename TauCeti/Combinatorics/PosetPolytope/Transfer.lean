@@ -12,8 +12,6 @@ public import Mathlib.Order.Atoms
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import TauCeti.Combinatorics.PosetPolytope.Basic
 public import TauCeti.Order.Antichain
-public import TauCeti.Order.Interval.Set.Basic
-public import TauCeti.Order.Minimal
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Basic.Real.Pointwise
@@ -21,6 +19,8 @@ import Mathlib.Data.Fintype.Card
 import Mathlib.Data.Fintype.Powerset
 import Mathlib.Order.ConditionallyCompleteLattice.Finset
 import TauCeti.Order.Chain
+import TauCeti.Order.Interval.Set.Basic
+import TauCeti.Order.Minimal
 import TauCeti.Topology.Order.Lattice
 
 /-!
@@ -476,27 +476,54 @@ theorem inverseTransfer_eq_self_of_isAntichain (hP : IsAntichain (· ≤ ·) (Se
     (g : P → ℝ) : inverseTransfer g = g :=
   funext fun _ ↦ inverseTransfer_apply_of_isMin g hP.isMin
 
-section Finite
-
-variable [Finite P]
-
 /-- **Inverse transfer at an element with a single strict predecessor.** If `x` is the only
 element strictly below `y` and `0 ≤ g x`, then inverse transfer replaces the value at `y` by
 `g x + g y`. -/
 theorem inverseTransfer_apply_of_Iio_eq_singleton {x y : P} (h : Set.Iio y = {x}) (g : P → ℝ)
     (hx : 0 ≤ g x) : inverseTransfer g y = g x + g y := by
+  classical
   have hxy : x < y := by rw [← Set.mem_Iio, h]; exact Set.mem_singleton x
-  have hxmin : IsMin x := by
-    intro z hzx
-    by_cases hzx' : z = x
-    · exact hzx'.ge
-    · have hz : z ∈ Set.Iio y := (hzx.lt_of_ne hzx').trans hxy
-      rw [h, Set.mem_singleton_iff] at hz
-      exact (hzx' hz).elim
-  rw [inverseTransfer_eq_add g y, h, Set.image_singleton,
-    inverseTransfer_apply_of_isMin g hxmin, sSup_pair, sup_eq_right.2 hx, add_comm]
-
-end Finite
+  have hsums : chainSums g y = {g y, g x + g y} := by
+    ext r
+    constructor
+    · rintro ⟨s, hys, -, hsy, rfl⟩
+      have hsub : s ⊆ {x, y} := by
+        intro z hz
+        by_cases hzy : z = y
+        · simp [hzy]
+        · have hz' : z ∈ Set.Iio y := (hsy z hz).lt_of_ne hzy
+          rw [h, Set.mem_singleton_iff] at hz'
+          simp [hz']
+      by_cases hxs : x ∈ s
+      · have hs : s = {x, y} := by
+          refine Finset.Subset.antisymm hsub ?_
+          intro z hz
+          rcases Finset.mem_insert.1 hz with rfl | hz
+          · exact hxs
+          · rw [Finset.mem_singleton.1 hz]; exact hys
+        right
+        rw [hs, Finset.sum_pair hxy.ne]
+        exact Set.mem_singleton _
+      · have hs : s = {y} := by
+          refine Finset.eq_singleton_iff_unique_mem.2 ⟨hys, fun z hz ↦ ?_⟩
+          rcases Finset.mem_insert.1 (hsub hz) with rfl | hz'
+          · exact (hxs hz).elim
+          · exact Finset.mem_singleton.1 hz'
+        left
+        simp [hs]
+    · rintro (rfl | rfl)
+      · exact ⟨{y}, Finset.mem_singleton_self y, by simp, by simp, Finset.sum_singleton g y⟩
+      · refine ⟨{x, y}, by simp, ?_, ?_, Finset.sum_pair hxy.ne⟩
+        · have hs := isChain_insert_of_forall_le (s := ({x} : Finset P)) (x := y)
+            (by simp) (by simpa using hxy.le)
+          have he : ({x, y} : Finset P) = insert y {x} := Finset.pair_comm x y
+          rw [he]
+          exact hs.1
+        · intro z hz
+          rcases Finset.mem_insert.1 hz with rfl | hz
+          · exact hxy.le
+          · rw [Finset.mem_singleton.1 hz]
+  rw [inverseTransfer, hsums, sSup_pair, sup_eq_right.2 (by linarith : g y ≤ g x + g y)]
 
 /-- **Inverse transfer on a two-element chain.** If `x < y` are the only elements of `P` and
 `0 ≤ g x`, then inverse transfer leaves the value at `x` unchanged and replaces the value at `y`
@@ -504,9 +531,6 @@ by `g x + g y`. -/
 theorem inverseTransfer_apply_of_forall_eq_or_eq {x y : P} (hxy : x < y)
     (hP : ∀ z, z = x ∨ z = y) (g : P → ℝ) (hx : 0 ≤ g x) :
     inverseTransfer g x = g x ∧ inverseTransfer g y = g x + g y := by
-  have : Finite P :=
-    Set.finite_univ_iff.1 (((Set.finite_singleton y).insert x).subset fun z _ ↦ by
-      rcases hP z with rfl | rfl <;> simp)
   exact ⟨inverseTransfer_apply_of_isMin g (isMin_of_forall_eq_or_eq hxy hP),
     inverseTransfer_apply_of_Iio_eq_singleton
       (Set.Iio_eq_singleton_of_forall_eq_or_eq hxy hP) g hx⟩
