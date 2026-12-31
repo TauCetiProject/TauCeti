@@ -25,9 +25,11 @@ These examples test `TauCeti.ButcherTableau.algStabMatrix`,
 * The two-stage Radau IIA tableau `A = (5/12, -1/12; 3/4, 1/4)`, `b = (3/4, 1/4)` has
   `M = (1/16) (1, -1; -1, 1)` and is algebraically stable.
 * The two-stage Gauss tableau `TauCeti.Examples.ButcherTableau.gaussLegendre`,
-  `A = (1/4, 1/4 - √3/6; 1/4 + √3/6, 1/4)`, `b = (1/2, 1/2)`, `c = (1/2 - √3/6, 1/2 + √3/6)`, is
-  defined here with its `simp` lemmas. Its inverse and the uniqueness of its stage vectors are
-  in `TauCeti.Examples.Analysis.ODE.RungeKutta.StageUniqueness`.
+  `A = (1/4, 1/4 - √3/6; 1/4 + √3/6, 1/4)`, `b = (1/2, 1/2)`, `c = (1/2 - √3/6, 1/2 + √3/6)`,
+  has `M = 0` and is algebraically stable. Its inverse and the uniqueness of its stage vectors
+  are in `TauCeti.Examples.Analysis.ODE.RungeKutta.StageUniqueness`.
+* The two-stage Lobatto IIIC tableau `A = (1/2, -1/2; 1/2, 1/2)`, `b = (1/2, 1/2)`, `c = (0, 1)`
+  has `M = (1/4) (1, -1; -1, 1)` and is algebraically stable.
 * The trapezoidal tableau `TauCeti.trapezoid`, `A = (0, 0; 1/2, 1/2)`, `b = (1/2, 1/2)`, has
   `M = diag (-1/4, 1/4)` and is not algebraically stable. On the dissipative field
   `f r u = λ(r) u` over `ℝ` with `λ(t) = -6` and `λ(r) = 0` for `r ≠ t`, its step of size `1`
@@ -132,6 +134,56 @@ theorem gaussLegendre_b : gaussLegendre.b = ![1 / 2, 1 / 2] := (rfl)
 /-- The nodes of the two-stage Gauss tableau. -/
 @[simp]
 theorem gaussLegendre_c : gaussLegendre.c = ![1 / 2 - √3 / 6, 1 / 2 + √3 / 6] := (rfl)
+
+/-- The algebraic stability matrix of the two-stage Gauss tableau vanishes: the entries of
+`A + Aᵀ` are all `1/2`. -/
+theorem gaussLegendre_algStabMatrix : gaussLegendre.algStabMatrix = 0 := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> norm_num <;> ring
+
+/-- The two-stage Gauss tableau is algebraically stable. -/
+theorem gaussLegendre_isAlgebraicallyStable : gaussLegendre.IsAlgebraicallyStable := by
+  refine isAlgebraicallyStable_iff.mpr
+    ⟨fun i ↦ ?_, gaussLegendre_algStabMatrix ▸ Matrix.PosSemidef.zero⟩
+  fin_cases i <;> norm_num
+
+/-! ### The two-stage Lobatto IIIC tableau -/
+
+/-- The two-stage Lobatto IIIC tableau `A = (1/2, -1/2; 1/2, 1/2)`, `b = (1/2, 1/2)`,
+`c = (0, 1)`. -/
+noncomputable def lobattoIIIC : ButcherTableau 2 :=
+  ⟨!![1 / 2, -1 / 2; 1 / 2, 1 / 2], ![1 / 2, 1 / 2], ![0, 1]⟩
+
+/-- The stage matrix of the two-stage Lobatto IIIC tableau. -/
+@[simp]
+theorem lobattoIIIC_A : lobattoIIIC.A = !![1 / 2, -1 / 2; 1 / 2, 1 / 2] := (rfl)
+
+/-- The weights of the two-stage Lobatto IIIC tableau. -/
+@[simp]
+theorem lobattoIIIC_b : lobattoIIIC.b = ![1 / 2, 1 / 2] := (rfl)
+
+/-- The nodes of the two-stage Lobatto IIIC tableau. -/
+@[simp]
+theorem lobattoIIIC_c : lobattoIIIC.c = ![0, 1] := (rfl)
+
+/-- The algebraic stability matrix of the two-stage Lobatto IIIC tableau is
+`(1/4) (1, -1; -1, 1)`. -/
+theorem lobattoIIIC_algStabMatrix :
+    lobattoIIIC.algStabMatrix = !![1 / 4, -1 / 4; -1 / 4, 1 / 4] := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> norm_num
+
+/-- The two-stage Lobatto IIIC tableau is algebraically stable: its algebraic stability matrix is
+`v vᵀ` with `v = (1/2, -1/2)`. -/
+theorem lobattoIIIC_isAlgebraicallyStable : lobattoIIIC.IsAlgebraicallyStable := by
+  refine isAlgebraicallyStable_iff.mpr ⟨fun i ↦ ?_, ?_⟩
+  · fin_cases i <;> norm_num
+  · have hM : lobattoIIIC.algStabMatrix =
+        Matrix.vecMulVec ![1 / 2, -1 / 2] (star ![1 / 2, -1 / 2]) := by
+      rw [lobattoIIIC_algStabMatrix]
+      ext i j
+      fin_cases i <;> fin_cases j <;> norm_num [Matrix.vecMulVec_apply]
+    exact hM ▸ Matrix.posSemidef_vecMulVec_self_star _
 
 /-! ### The trapezoidal rule -/
 

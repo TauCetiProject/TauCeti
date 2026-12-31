@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import TauCeti.Algebra.Lie.Chevalley.BaseChange
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.Form
 import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.CartanLattice
+import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
 # The Kostant form over the full cocharacter lattice
@@ -22,6 +23,8 @@ ordered products of divided powers of root vectors.
 
 * `RootPairing.ChevalleyLieAlgebra.ringChoose_cartan_mem_kostantForm`: the form contains the
   binomial coefficients of the Cartan vector of every cocharacter.
+* `RootPairing.ChevalleyLieAlgebra.kostantForm_root_cartan_eq`: the form does not depend on the
+  basis `bY`.
 * `RootPairing.ChevalleyLieAlgebra.span_kostantForm_root_cartan_eq_top`: the form spans the rational
   enveloping algebra.
 * `RootPairing.ChevalleyLieAlgebra.rootMonomial`: the product of the divided powers of the root
@@ -59,6 +62,15 @@ theorem ringChoose_cartan_mem_kostantForm (y : Y) (n : ℕ) :
   ringChoose_mem_kostantForm_of_mem_span _ _
     (fun j k ↦ tmul_cartan_lie_tmul_cartan c (bY j) (bY k))
     (tmul_cartan_mem_span_tmul_cartan_basis c bY y) n
+
+/-- The Kostant form over the full cocharacter lattice does not depend on the integral basis of the
+lattice. -/
+theorem kostantForm_root_cartan_eq {J' : Type*} (bY' : Basis J' ℤ Y) :
+    kostantForm E H = kostantForm E fun j ↦ (1 : ℚ) ⊗ₜ[ℤ] cartan c (bY' j) :=
+  kostantForm_eq_of_cartan_span_eq _ _ _
+    (fun i j ↦ tmul_cartan_lie_tmul_cartan c (bY i) (bY j))
+    ((bY.range_eq_span_comp ((TensorProduct.mk ℤ ℚ _ 1).comp (cartan c))).symm.trans
+      (bY'.range_eq_span_comp _))
 
 /-- The Kostant form over the full cocharacter lattice spans the rational enveloping algebra. -/
 theorem span_kostantForm_root_cartan_eq_top :

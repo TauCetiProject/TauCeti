@@ -70,6 +70,8 @@ derivatives are bounded independently of `R`, so its `(k, n)` seminorm is `O(R�
 * `ContDiffBump.lowPassSchwartz`: the low-pass symbol `φ (R⁻¹ ·)` of a `ContDiffBump`, as a
   complex Schwartz function, and `ContDiffBump.mul_lowPassSchwartz_of_support_subset`: it fixes
   every symbol supported in the closed ball of radius `R φ.rIn`.
+  `ContDiffBump.support_lowPassSchwartz_subset`: it is supported in the closed ball of radius
+  `|R| φ.rOut`.
   `ContDiffBump.tsupport_lowPassSchwartz_sub_one_subset_compl_ball`: it equals `1` off a closed set
   disjoint from the open ball of radius `R φ.rIn`.
 * `ContDiffBump.cutoffAt`: the translated and scaled cutoff `φ (s⁻¹ • (· - y))` as a complex
@@ -500,6 +502,15 @@ theorem coe_lowPassSchwartz_eq_comp {R : ℝ} (hR : R ≠ 0) :
     ⇑(φ.lowPassSchwartz hR) = fun ξ ↦ φ.lowPassSchwartz one_ne_zero (R⁻¹ • ξ) := by
   ext ξ
   simp
+
+/-- The low-pass symbol `φ (R⁻¹ ·)` is supported in the closed ball of radius `|R| φ.rOut`. -/
+theorem support_lowPassSchwartz_subset {R : ℝ} (hR : R ≠ 0) :
+    Function.support (φ.lowPassSchwartz hR) ⊆ closedBall 0 (|R| * φ.rOut) := by
+  intro ξ hξ
+  have hξ' : R⁻¹ • ξ ∈ Function.support φ := fun h ↦ hξ (by simp [h])
+  rw [φ.support_eq, mem_ball_zero_iff, norm_smul, norm_inv, Real.norm_eq_abs,
+    inv_mul_lt_iff₀ (abs_pos.2 hR)] at hξ'
+  exact mem_closedBall_zero_iff.2 hξ'.le
 
 /-- **The low-pass symbol fixes low-frequency symbols.** Multiplication by `φ (R⁻¹ ·)`, `R > 0`,
 fixes every function supported in the closed ball of radius `R φ.rIn`, where `φ (R⁻¹ ·) = 1`. -/

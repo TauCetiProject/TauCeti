@@ -227,7 +227,7 @@ private theorem tendstoUniformlyOn_comp_transferCoeff {ρ : ℝ × ℝ → ℝ} 
   · exact Φ.norm_rotation_le (fun _ ↦ 𝐢) (0, t)
   · exact norm_stationaryJetCoeff_sub_le _ _ _
 
-variable {ρ β : ℝ × ℝ → ℝ} {Tr : CylinderSobolev.H1 F →L[ℝ] ConformalSobolev.H1 F U ρ} {τ a : ℝ}
+variable {ρ β : ℝ × ℝ → ℝ} {Tr : CylinderSobolev.H1 F →L[ℝ] ConformalSobolev.H1 F U ρ} {a : ℝ}
   {θ : ℝ → ℝ × ℝ} {C₀ C : ℝ × ℝ → F →L[ℝ] F} {S₀ S : ℝ → F →L[ℝ] F} {B₀ B : F →L[ℝ] F}
 
 /-- **Changing the asymptotic loop of a Cauchy–Riemann operator at an end.** Let the chart `φ` of
@@ -247,7 +247,6 @@ theorem isFredholm_and_index_eq_add_conleyZehnderIndex_sub (hρw : ConformalSobo
     (hTr : ∀ x, (Tr x : Lp (F × F × F) 2 (volume.restrict U)) =
       Φ.transfer ρ β (x : Lp (F × F × F) 2 stripMeasure))
     (hβN : MemLp (Φ.transferCoeff (V := F) ρ β) ∞ stripMeasure)
-    (hτ : ∀ ζ, ‖Φ.transferCoeff (V := F) ρ β ζ‖ ≤ τ)
     (hβ1 : ∀ ζ : ℝ × ℝ, a ≤ ζ.1 →
       Φ.transferCoeff (V := F) ρ β ζ = Φ.transferCoeff ρ (fun _ ↦ 1) ζ)
     (hρ : ∀ ζ : ℝ × ℝ, a ≤ ζ.1 → 1 ≤ Φ.scale ζ * √(ρ (Φ.chart ζ)))
@@ -292,7 +291,7 @@ theorem isFredholm_and_index_eq_add_conleyZehnderIndex_sub (hρw : ConformalSobo
   obtain ⟨hN, hFN, hindN⟩ := Φ.memLp_and_isFredholm_and_index_interpolation hR hS₀c hSc hS₀p hSp
     hS₀ω hSω hnd₀ hnd Ψ₀ Ψ hΨ₀ hΨ hΨ₀f hΨf
   have hi := memLp_top_const (μ := volume.restrict U) (𝐢L : F →L[ℝ] F)
-  obtain ⟨hF, hind⟩ := Φ.isFredholm_and_index_eq_add_of_tendsto_end hρw hρm hφ hφK hTr hβN hτ hβ1
+  obtain ⟨hF, hind⟩ := Φ.isFredholm_and_index_eq_add_of_tendsto_end hρw hρm hφ hφK hTr hβN hβ1
     hρ (memLp_top_firstOrderJetCoeff hi hC₀) (memLp_top_firstOrderJetCoeff hi hC)
     (ae_of_all _ fun z b c ↦ by simp [firstOrderJetCoeff_apply])
     (fun ε hε T ↦ (hlim ε hε T).imp fun K ⟨hK, hKU, h⟩ ↦ ⟨hK, hKU, h.mono fun z hz hzK hzT ↦

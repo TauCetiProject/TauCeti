@@ -28,7 +28,7 @@ sequence form a basis of the splines of degree `n` on the breakpoints `x` with t
 `mult`.
 
 Splines are recorded by their tuples of polynomial pieces (`TauCeti.splineSpace`). The piece of a
-B-spline on `[x j, x (j + 1)]` is its polynomial piece on the knot interval
+B-spline on `[x j, x (j + 1))` is its polynomial piece on the knot interval
 `[t (pieceKnot j), t (pieceKnot j + 1))` that contains it, where `pieceKnot j` is `n` plus the
 number of interior knots left of `x (j + 1)`.
 
@@ -36,7 +36,7 @@ number of interior knots left of `x (j + 1)`.
 
 * `TauCeti.pieceKnot n K mult j`: the index of the knot interval that carries the piece `j`.
 * `TauCeti.bSplinePieces t n K mult j`: the tuple of polynomial pieces of `bSpline t n j` on the
-  intervals `[x j', x (j' + 1)]`.
+  intervals `[x j', x (j' + 1))`.
 * `TauCeti.IsExtendedPartition t n K x mult`: `t` is an extended partition for the breakpoints
   `x` with multiplicities `mult`.
 
@@ -99,7 +99,7 @@ theorem pieceKnot_last : pieceKnot n K mult (Fin.last K) = n + ∑ i, mult i := 
   simp [pieceKnot]
 
 /-- The tuple of polynomial pieces of the B-spline `bSpline t n j` on the intervals between the
-breakpoints of an extended partition: its piece on `[x j', x (j' + 1)]` is its polynomial piece on
+breakpoints of an extended partition: its piece on `[x j', x (j' + 1))` is its polynomial piece on
 the knot interval `[t (pieceKnot j'), t (pieceKnot j' + 1))`. -/
 def bSplinePieces (t : ℕ → ℝ) (n K : ℕ) (mult : Fin K → ℕ) (j : ℕ) : Fin (K + 1) → ℝ[X] :=
   fun j' => bSplinePoly t n j (pieceKnot n K mult j')
