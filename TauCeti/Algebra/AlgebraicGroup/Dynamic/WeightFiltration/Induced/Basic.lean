@@ -115,8 +115,7 @@ theorem weightFiltration_leftWeightSubcomodule_parabolic_eq_top
       (l.oppositeCocharacter.parabolicDefiningHopfIdeal_le_unipotentDefiningHopfIdeal hh)
   · have h := l.oppositeCocharacter.injective_map_parabolic_oppositeCocharacter_unipotent_comp_comul
     rw [oppositeCocharacter_oppositeCocharacter] at h
-    rw [← CoalgHom.toLinearMap_eq_ofClass, toCoalgHom_toLinearMap_eq_toAlgHom_toLinearMap,
-      Bialgebra.Quotient.mkBialgHom_toAlgHom]
+    rw [Bialgebra.Quotient.mkBialgHom_toCoalgHom_toLinearMap]
     exact h
 
 end Parabolic

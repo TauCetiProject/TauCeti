@@ -29,6 +29,7 @@ derivatives are `aᵢ xᵢ`; over `ℝ` its second derivative is the diagonal bi
 
 ## Main results
 
+* `TauCeti.diagonalQuadratic_pos`: with positive weights it is positive away from the origin.
 * `TauCeti.hasFDerivAt_sum_sq`: the derivative of `∑ᵢ xᵢ²` is `v ↦ ∑ᵢ 2 xᵢ vᵢ`.
 * `TauCeti.hasFDerivAt_diagonalQuadratic`: the derivative of `∑ᵢ aᵢ xᵢ² / 2` is
   `v ↦ ∑ᵢ aᵢ xᵢ vᵢ`.
@@ -102,6 +103,16 @@ theorem deriv_sq_div_two [NeZero (2 : 𝕜)] : deriv (fun y : 𝕜 ↦ y ^ 2 / 2
 end Field
 
 variable {ι : Type*} [Fintype ι]
+
+/-- The diagonal quadratic function with positive weights is positive away from the origin. -/
+theorem diagonalQuadratic_pos {a : ι → ℝ} (ha : ∀ i, 0 < a i) {y : ι → ℝ} (hy : y ≠ 0) :
+    0 < diagonalQuadratic a y := by
+  obtain ⟨i, hi⟩ := Function.ne_iff.1 hy
+  rw [diagonalQuadratic_apply]
+  refine Finset.sum_pos' (fun i _ ↦ ?_) ⟨i, Finset.mem_univ i, ?_⟩
+  · have := (ha i).le
+    positivity
+  · exact div_pos (mul_pos (ha i) (sq_pos_of_ne_zero hi)) two_pos
 
 /-- The summands of a diagonal quadratic function, as functions of one variable, have derivative
 `c y`. -/

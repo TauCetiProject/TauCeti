@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex.Stabilizer
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Exterior
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.Metric
@@ -48,6 +49,8 @@ harmonic representative: `ℋ¹_Θ ≃ H¹_Θ`.
 * `TauCeti.AssociatedBundle.mk_adHarmonicOneFormsEquiv_symm`,
   `TauCeti.AssociatedBundle.gaugeEquiv_adHarmonicOneFormsEquiv`: the inverse of `ℋ¹_Θ ≃ H¹_Θ`
   picks harmonic representatives, and the isomorphism commutes with gauge transformations.
+* `TauCeti.AssociatedBundle.gaugePullback_adHarmonicOneFormsEquiv_symm_of_mem_invariants`: the
+  harmonic representative of a class fixed by the stabilizer of `Θ` is fixed.
 * `TauCeti.AssociatedBundle.finrank_harmonicOneForms_eq_finrank_adCohomologyOne`: the space of
   harmonic `ad(P)`-valued one-forms on the base has the dimension of `H¹_Θ`.
 
@@ -297,6 +300,25 @@ theorem gaugeEquiv_adHarmonicOneFormsEquiv
         (gaugeCurvature_mpullback_bracket_eq_zero _ hF)
         ⟨gaugePullback u η, (gaugePullback_mem_adHarmonicOneForms_iff hΘ _ u).2 η.property⟩ := by
   rw [adHarmonicOneFormsEquiv_apply, adHarmonicOneFormsEquiv_apply, adCohomologyOne.gaugeEquiv_mk]
+
+/-- Let `Θ` have central curvature. If a class in `H¹_Θ` is fixed by the stabilizer of `Θ`, then so
+is its harmonic representative. -/
+theorem gaugePullback_adHarmonicOneFormsEquiv_symm_of_mem_invariants
+    (hF : ∀ p v z, β ((gaugeCurvature β Θ).val p v) z = 0) {c : adCohomologyOne hβ hΘ}
+    (hc : c ∈ (adCohomologyOne.stabilizerRep hβ hΘ).invariants) {u : gaugeGroup G P I₀ IG}
+    (hu : u ∈ gaugeStabilizer Θ) :
+    gaugePullback u ((adHarmonicOneFormsEquiv hβ hΘ hF).symm c : adTensorialForms G P I₀ IG 1) =
+      (adHarmonicOneFormsEquiv hβ hΘ hF).symm c := by
+  set h := (adHarmonicOneFormsEquiv hβ hΘ hF).symm c
+  have hmk : adCohomologyOne.mk hβ hΘ ⟨h, LinearMap.mem_ker.2
+      ((mem_adHarmonicOneForms_iff hΘ _ hβ).1 h.property).2⟩ = c :=
+    mk_adHarmonicOneFormsEquiv_symm hβ hΘ hF c
+  rw [← hmk, adCohomologyOne.mk_mem_invariants_stabilizerRep_iff] at hc
+  refine congrArg Subtype.val ((adHarmonicOneFormsEquiv hβ hΘ hF).injective
+    (a₁ := ⟨gaugePullback u h, (gaugePullback_mem_adHarmonicOneForms_iff_of_mem_gaugeStabilizer
+      hΘ _ hu).2 h.property⟩) (a₂ := h) ?_)
+  rw [adHarmonicOneFormsEquiv_apply, adHarmonicOneFormsEquiv_apply]
+  exact hc u hu
 
 /-- **The space of harmonic one-forms has the dimension of `H¹_Θ`**: over a compact Riemannian
 manifold, the harmonic `ad(P)`-valued one-forms of a connection form `Θ` with central curvature have
