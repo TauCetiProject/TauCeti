@@ -402,6 +402,16 @@ theorem mem_subintervalNumerators_iff {t : B} :
 theorem subintervalDenominator_def : s₀ = algebraMap O B π ^ a * τ[ϖ] ^ b' :=
   annulusDenominator_def
 
+/-- The numerators are those of the annulus for `[ϖ]` and `π`. -/
+theorem subintervalNumerators_eq_annulusNumerators :
+    T = annulusNumerators τ[ϖ] (algebraMap O B π) a b a' b' :=
+  (rfl)
+
+/-- The denominator is that of the annulus for `[ϖ]` and `π`. -/
+theorem subintervalDenominator_eq_annulusDenominator :
+    s₀ = annulusDenominator τ[ϖ] (algebraMap O B π) a b' :=
+  (rfl)
+
 /-- The denominator is already a unit of `B_[r,s]`. -/
 theorem isUnit_subintervalDenominator (hϖ : IsUnit ϖ) : IsUnit s₀ := by
   rw [subintervalDenominator_def]
@@ -468,11 +478,12 @@ private theorem exists_eq_divBy_and_norm_le_one
   rcases mem_subintervalNumerators_iff.1 ht with rfl | rfl
   · refine ⟨u, (divBy_teichmuller_pow_subintervalDenominator S hu).symm,
       norm_le_one_of_algebraMap_self_pow_mul_eq_teichmuller _ _ _ _ _ h₁₂
-        (map_pow_le_pow' hpow.map_one_le_one ϖ b) ?_ hu'⟩
+        ((Real.rpow_le_rpow (apply_nonneg f _) (map_pow_le_pow' hpow.map_one_le_one ϖ b)
+          (hr.trans_le h₁).le).trans_eq ?_) hu'⟩
     rw [← Real.rpow_natCast_mul hϖ0, mul_comm, h.lower_eq]
   · refine ⟨v, (divBy_algebraMap_pow_subintervalDenominator S hv).symm,
       norm_le_one_of_teichmuller_mul_eq_algebraMap_self_pow _ _ _ _ _ h₁₂
-        (pow_mul_apply_eq_pow_mul f h.map_mul b') ?_ hv'⟩
+        (pow_mul_apply_eq_pow_mul f h.map_mul b') (Eq.ge ?_) hv'⟩
     rw [← Real.rpow_natCast_mul hϖ0, mul_comm, h.upper_eq]
 
 /-- **The localization topology is induced from the subinterval**: along the extension

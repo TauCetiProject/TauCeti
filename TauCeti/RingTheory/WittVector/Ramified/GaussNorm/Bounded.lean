@@ -542,6 +542,31 @@ theorem mapBounded_verschiebung_pow (n : ℕ) (x : W R) :
       (boundedVerschiebung hf hO hπ ^ n) (mapBounded hf hO hπ hR x) :=
   Subtype.ext (by simp [map_verschiebung_pow])
 
+/-- **The maps from ramified Witt vectors to bounded vectors are natural** in `R → A`, along a
+contractive map `g : A → A'` and a map `g₀ : R → R'` compatible with `g`. -/
+theorem boundedMap_mapBounded {A' : Type*} [CommRing A'] [Algebra O A'] {F' : Type*}
+    [FunLike F' A' ℝ] [RingSeminormClass F' A' ℝ] {f' : F'} (hf' : IsNonarchimedean f')
+    (hO' : ∀ a : O, f' (algebraMap O A' a) ≤ 1) (hπ' : algebraMap O A' π = 0)
+    (g : A →ₐ[O] A') (hg : ∀ a, f' (g a) ≤ f a)
+    {R' : Type*} [CommRing R'] [Algebra O R'] [Algebra R' A'] [IsScalarTower O R' A']
+    (hR' : ∀ a, f' (algebraMap R' A' a) ≤ 1) (g₀ : R →ₐ[O] R')
+    (h : ∀ a, algebraMap R' A' (g₀ a) = g (algebraMap R A a)) (x : W R) :
+    boundedMap hf hO hπ hf' hO' hπ' g hg (mapBounded hf hO hπ hR x) =
+      mapBounded hf' hO' hπ' hR' (map g₀ x) := by
+  ext n
+  simp [h]
+
+omit hR in
+/-- The maps `mapBounded` for different `R` are compatible: for a homomorphism `g : R → R'` of
+`O`-algebras over `A`, the map from `W_π(R')` restricts along `g` to the map from `W_π(R)`. -/
+theorem mapBounded_map {R' : Type*} [CommRing R'] [Algebra O R'] [Algebra R' A]
+    [IsScalarTower O R' A] (hR' : ∀ a, f (algebraMap R' A a) ≤ 1) (g : R →ₐ[O] R')
+    (h : ∀ a, algebraMap R' A (g a) = algebraMap R A a) (x : W R) :
+    mapBounded (π := π) hf hO hπ hR' (map g x) =
+      mapBounded hf hO hπ (fun a ↦ h a ▸ hR' (g a)) x := by
+  rw [← boundedMap_mapBounded hf hO hπ (fun a ↦ h a ▸ hR' (g a)) hf hO hπ (.id O A)
+    (fun a ↦ (congrArg f (AlgHom.id_apply a)).le) hR' g h, boundedMap_id]
+
 /-- **Small elements clear denominators.** Suppose that the image of `R` in `A` lies between
 `{f < 1}` and `{f ≤ 1}`. If `f(ϖ) < 1`, then every bounded ramified Witt vector over `A` becomes the
 image of a ramified Witt vector over `R` after multiplication by a power of `[ϖ]`. -/

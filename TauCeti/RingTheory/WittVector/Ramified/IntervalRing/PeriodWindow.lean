@@ -330,14 +330,15 @@ private theorem norm_apply_divBy_le_one (h : IsAwayGauge (A := A) f θ ϖ) (hrs 
     simp only [map_mul, map_pow, hψ, AlgHom.commutes, toIntervalRing_teichmuller] at hu
     simp only [← map_pow (algebraMap Wᵇ B), ← map_pow (boundedTeichmuller _ _ hπ)] at hu
     exact norm_le_one_of_algebraMap_self_pow_mul_eq_teichmuller hpow hπ hθ hρ hσ hrs'
-      (h.map_algebraMap_pow_le hθ0.le _) (hden r) hu
+      ((Real.rpow_le_rpow (apply_nonneg f _) (h.map_algebraMap_pow_le hθ0.le _) hρ.le).trans_eq
+        (hden r)) hu
   · have hv := congrArg ψ
       (pow_mul_divBy_annulusDenominator_right (f := teichmuller ϖ)
         (g := algebraMap O (W R) π) (a := r.num) (a' := s.num) (b' := s.den) S)
     simp only [map_mul, map_pow, hψ, AlgHom.commutes, toIntervalRing_teichmuller] at hv
     simp only [← map_pow (algebraMap Wᵇ B), ← map_pow (boundedTeichmuller _ _ hπ)] at hv
     exact norm_le_one_of_teichmuller_mul_eq_algebraMap_self_pow hpow hπ hθ hρ hσ hrs'
-      (h.map_algebraMap_pow_mul s.den) (hden s) hv
+      (h.map_algebraMap_pow_mul s.den) (hden s).ge hv
 
 /-- **The key estimate**: if `y` has norm at most `1` in `B_[r,s]`, then `π ^ (a + a') [ϖ] y`
 lies in every subring which contains `W_π(R)` and the two fractions of the presentation. -/

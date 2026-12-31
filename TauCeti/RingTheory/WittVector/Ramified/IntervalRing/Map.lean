@@ -571,10 +571,8 @@ theorem intervalRingMap_toIntervalRing {R R' : Type*} [CommRing R] [Algebra O R]
     (g₀ : R →ₐ[O] R') (h : ∀ a, algebraMap R' A' (g₀ a) = g (algebraMap R A a)) (x : W R) :
     intervalRingMap hpow hπ hc hr hs hpow' hπ' g hg (toIntervalRing hpow hπ hc hr hs hR x) =
       toIntervalRing hpow' hπ' hc hr hs hR' (map g₀ x) := by
-  rw [toIntervalRing_apply, intervalRingMap_algebraMap, toIntervalRing_apply]
-  refine congrArg _ (Subtype.ext ?_)
-  ext n
-  simp [h]
+  rw [toIntervalRing_apply, intervalRingMap_algebraMap, toIntervalRing_apply,
+    boundedMap_mapBounded _ _ hπ hR _ _ hπ' g hg hR' g₀ h]
 
 @[fun_prop]
 theorem continuous_intervalRingMap :

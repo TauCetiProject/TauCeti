@@ -411,18 +411,17 @@ theorem norm_teichmuller_intervalRing (a : A) :
   simp [hr, hs]
 
 /-- **The fraction `[a] / π ^ n` has norm at most `1`** in `B_[r,s]`, for `r ≤ s`, if
-`f(a) ≤ y` and `y ^ r = c ^ n`. For `r ≤ s`, this condition at `r` implies the one at `s`. -/
-theorem norm_le_one_of_algebraMap_self_pow_mul_eq_teichmuller (hrs : r ≤ s) {a : A} {y : ℝ}
-    (ha : f a ≤ y) {n : ℕ} (hyn : y ^ r = c ^ n) {z : B}
+`f(a) ^ r ≤ c ^ n`. For `r ≤ s`, this condition at `r` implies the one at `s`. -/
+theorem norm_le_one_of_algebraMap_self_pow_mul_eq_teichmuller (hrs : r ≤ s) {a : A} {n : ℕ}
+    (ha : f a ^ r ≤ c ^ n) {z : B}
     (hz : algebraMap O B π ^ n * z = algebraMap Wᵇ B (boundedTeichmuller _ _ hπ a)) : ‖z‖ ≤ 1 := by
   have h0 := apply_nonneg f a
-  have hy : y ≤ 1 := not_lt.1 fun h ↦ (Real.one_lt_rpow h hr).not_ge
-    (hyn.trans_le (pow_le_one₀ hc.1.le hc.2.le))
+  have h1 : f a ≤ 1 := not_lt.1 fun h ↦ (Real.one_lt_rpow h hr).not_ge
+    (ha.trans (pow_le_one₀ hc.1.le hc.2.le))
   refine le_of_mul_le_mul_left ?_ (pow_pos hc.1 n)
   rw [← norm_algebraMap_self_pow_mul_intervalRing hpow hπ hc hr hs, hz,
-    norm_teichmuller_intervalRing, mul_one, ← hyn]
-  exact max_le (Real.rpow_le_rpow h0 ha hr.le) ((Real.rpow_le_rpow h0 ha hs.le).trans
-    (Real.rpow_le_rpow_of_exponent_ge' (h0.trans ha) hy hr.le hrs))
+    norm_teichmuller_intervalRing, mul_one]
+  exact max_le ha ((Real.rpow_le_rpow_of_exponent_ge' h0 h1 hr.le hrs).trans ha)
 
 variable {hpow hπ hc hr hs} in
 /-- If `f(1) = 0`, that is `f = 0`, the interval ring is zero. -/
@@ -619,10 +618,7 @@ theorem toIntervalRing_map {R' : Type*} [CommRing R'] [Algebra O R'] [Algebra R'
     (h : ∀ a, algebraMap R' A (g a) = algebraMap R A a) (x : W R) :
     toIntervalRing hpow hπ hc hr hs hR' (map g x) =
       toIntervalRing hpow hπ hc hr hs (fun a ↦ h a ▸ hR' (g a)) x := by
-  rw [toIntervalRing_apply, toIntervalRing_apply]
-  congr 1
-  ext n
-  simp [h]
+  rw [toIntervalRing_apply, toIntervalRing_apply, mapBounded_map _ _ hπ hR' g h]
 
 /-- The maps `W(A⁺) → B_[r,s]` for different subalgebras `A⁺` are compatible: the case of
 `toIntervalRing_map` for an inclusion `A₁ ≤ A'` of subalgebras. -/
@@ -667,10 +663,10 @@ theorem min_gaussTerm_mul_norm_le_intervalRing (ξ : Wᵇ) {m : ℕ}
     exact hW y
 
 /-- **The fraction `π ^ n / [a]` has norm at most `1`** in `B_[r,s]`, for `r ≤ s`, if multiplication
-by `a` scales `f` by `y`, and `y ^ s = c ^ n`. For `r ≤ s`, this condition at `s` implies the one at
+by `a` scales `f` by `y`, and `c ^ n ≤ y ^ s`. For `r ≤ s`, this condition at `s` implies the one at
 `r`. Here `a` need not be a unit of `A`. -/
 theorem norm_le_one_of_teichmuller_mul_eq_algebraMap_self_pow (hrs : r ≤ s) {a : A} {y : ℝ}
-    (hay : ∀ x, f (a * x) = y * f x) {n : ℕ} (hyn : y ^ s = c ^ n)
+    (hay : ∀ x, f (a * x) = y * f x) {n : ℕ} (hyn : c ^ n ≤ y ^ s)
     {z : B} (hz : algebraMap Wᵇ B (boundedTeichmuller _ _ hπ a) * z = algebraMap O B π ^ n) :
     ‖z‖ ≤ 1 := by
   rcases hpow.map_one_eq_zero_or_one with h0 | h1
@@ -678,15 +674,18 @@ theorem norm_le_one_of_teichmuller_mul_eq_algebraMap_self_pow (hrs : r ≤ s) {a
     simp [Subsingleton.elim z 0]
   obtain rfl : f a = y := by simpa [h1] using hay 1
   have ha0 := apply_nonneg f a
-  have ha1 : f a ≤ 1 := not_lt.1 fun h ↦ (Real.one_lt_rpow h hs).not_ge
-    (hyn.trans_le (pow_le_one₀ hc.1.le hc.2.le))
-  -- both terms of the Gauss norms of `[a]` at the coordinate `0` are at least `f(a) ^ s = c ^ n`
+  -- both terms of the Gauss norms of `[a]` at the coordinate `0` are at least `c ^ n`
+  have hmin : c ^ n ≤ min (f a ^ r) (f a ^ s) := by
+    refine le_min ?_ hyn
+    rcases le_total (f a) 1 with ha1 | ha1
+    · exact hyn.trans (Real.rpow_le_rpow_of_exponent_ge' ha0 ha1 hr.le hrs)
+    · exact (pow_le_one₀ hc.1.le hc.2.le).trans (Real.one_le_rpow ha1 hr.le)
   have h := min_gaussTerm_mul_norm_le_intervalRing hpow hπ hc hr hs (boundedTeichmuller _ _ hπ a)
     (m := 0) (by simpa using hay) z
   simp only [gaussTerm_zero_right, coe_boundedTeichmuller, coeff_zero_teichmuller] at h
-  rw [min_eq_right (Real.rpow_le_rpow_of_exponent_ge' ha0 ha1 hr.le hrs), hyn, hz,
-    ← mul_one (algebraMap O B π ^ n), norm_algebraMap_self_pow_mul_intervalRing] at h
-  exact (le_of_mul_le_mul_left h (pow_pos hc.1 n)).trans
+  rw [hz, ← mul_one (algebraMap O B π ^ n), norm_algebraMap_self_pow_mul_intervalRing] at h
+  exact (le_of_mul_le_mul_left ((mul_le_mul_of_nonneg_right hmin (norm_nonneg z)).trans h)
+    (pow_pos hc.1 n)).trans
     (isPowMul_norm_intervalRing hpow hπ hc hr hs).map_one_le_one
 
 end TauCeti.RamifiedWittVector
