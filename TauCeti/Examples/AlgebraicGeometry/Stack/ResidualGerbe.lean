@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.DualNumber
 public import TauCeti.AlgebraicGeometry.Stack.ResidualGerbe.Scheme
+public import TauCeti.Examples.AlgebraicGeometry.Morphisms.RegularImmersion
 
 /-!
 # Examples of residual gerbes
@@ -29,7 +30,7 @@ open CategoryTheory Opposite
 
 namespace TauCeti.AlgebraicGeometry.StackInGroupoids
 
-open _root_.AlgebraicGeometry SchPseudofunctor
+open _root_.AlgebraicGeometry RegularImmersionExample SchPseudofunctor
 
 universe u
 
@@ -37,45 +38,32 @@ section DualNumber
 
 variable (K : Type u) [Field K]
 
-/-- The closed immersion `Spec K ⟶ Spec K[ε]` given by `ε ↦ 0`. -/
-noncomputable def specToSpecDualNumber : Spec (.of K) ⟶ Spec (.of (DualNumber K)) :=
-  Spec.map (CommRingCat.ofHom (TrivSqZeroExt.fstHom K K K).toRingHom)
-
-/-- The definition of `specToSpecDualNumber`. -/
-theorem specToSpecDualNumber_def : specToSpecDualNumber K =
-    Spec.map (CommRingCat.ofHom (TrivSqZeroExt.fstHom K K K).toRingHom) :=
-  (rfl)
-
-instance isClosedImmersion_specToSpecDualNumber : IsClosedImmersion (specToSpecDualNumber K) :=
-  .spec_of_surjective _ TrivSqZeroExt.fst_surjective
-
 /-- The closed substack `Spec K` of `Spec K[ε]` is not all of `Spec K[ε]`. -/
-theorem ofMono_specToSpecDualNumber_ne_top : Substack.ofMono (specToSpecDualNumber K) ≠ ⊤ := by
+theorem ofMono_residuePoint_ne_top : Substack.ofMono (residuePoint K) ≠ ⊤ := by
   intro h
   -- Otherwise the identity of `Spec K[ε]` factors through `Spec K`, and `ε = 0`.
   have hid := Substack.top_prop ((ofScheme.objEquiv (Spec (.of (DualNumber K))) _).symm (𝟙 _))
   rw [← h, Substack.ofMono_prop_iff, Equiv.apply_symm_apply] at hid
   obtain ⟨t, ht⟩ := hid
   obtain ⟨ψ, rfl⟩ := Spec.map_surjective t
-  rw [specToSpecDualNumber_def, ← Spec.map_comp, ← Spec.map_id] at ht
+  rw [residuePoint_def, ← Spec.map_comp, ← Spec.map_id] at ht
   have hε := congr(TrivSqZeroExt.snd ($(Spec.map_injective ht) (DualNumber.eps : DualNumber K)))
   simp at hε
 
 /-- The residual gerbe of `Spec K[ε]` at its point is `Spec K`. -/
 theorem residualGerbe_specDualNumber (t : Spec (.of K))
     (h : ResidualGerbeExists (X := ofScheme (Spec (.of (DualNumber K))))
-      (schemeEquivPointSet _ (specToSpecDualNumber K t))) :
-    residualGerbe h = Substack.ofMono (specToSpecDualNumber K) :=
-  residualGerbe_eq_ofMono (specToSpecDualNumber K) rfl h
+      (schemeEquivPointSet _ (residuePoint K t))) :
+    residualGerbe h = Substack.ofMono (residuePoint K) :=
+  residualGerbe_eq_ofMono (residuePoint K) rfl h
 
 /-- `Spec K[ε]` has no surjective, flat and locally finitely presented morphism from the spectrum of
 a field, although it has a single point. -/
 theorem not_hasFppfPoint_ofScheme_specDualNumber :
     ¬ HasFppfPoint (ofScheme (Spec (.of (DualNumber K)))).toSchPseudofunctor := by
   intro hX
-  have h := (isResidualGerbe_ofSheafMap_yoneda_map (specToSpecDualNumber K)
-    default).residualGerbeExists
-  exact ofMono_specToSpecDualNumber_ne_top K ((residualGerbe_specDualNumber K _ h).symm.trans
+  have h := (isResidualGerbe_ofSheafMap_yoneda_map (residuePoint K) default).residualGerbeExists
+  exact ofMono_residuePoint_ne_top K ((residualGerbe_specDualNumber K _ h).symm.trans
     ((residualGerbe_eq_top_iff h).2 ⟨.ofScheme _, hX⟩))
 
 end DualNumber
