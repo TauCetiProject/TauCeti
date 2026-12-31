@@ -278,7 +278,7 @@ theorem eventually_summatory_sub_eq {M : Type*} [AddCommGroup M] (w₁ w₂ : ι
 /-- Finitely many weight changes preserve the normalized summatory limit whenever the reciprocal
 of the denominator tends to zero. -/
 theorem tendsto_summatory_div_of_eventuallyEq {𝕜 : Type*} [DivisionRing 𝕜] [TopologicalSpace 𝕜]
-    [ContinuousAdd 𝕜] [SeparatelyContinuousMul 𝕜] {c d : ι → 𝕜} {D : ℝ → 𝕜} {C : 𝕜}
+    [ContinuousAdd 𝕜] [ContinuousConstSMul 𝕜 𝕜] {c d : ι → 𝕜} {D : ℝ → 𝕜} {C : 𝕜}
     (hD : Tendsto (fun X ↦ (D X)⁻¹) atTop (𝓝 0)) (hcd : c =ᶠ[cofinite] d)
     (hc : Tendsto (fun X ↦ summatory N c X / D X) atTop (𝓝 C)) :
     Tendsto (fun X ↦ summatory N d X / D X) atTop (𝓝 C) := by
@@ -290,7 +290,7 @@ theorem tendsto_summatory_div_of_eventuallyEq {𝕜 : Type*} [DivisionRing 𝕜]
     eventually_summatory_sub_eq N d c u fun i hi ↦
       (not_not.mp fun h ↦ hi (hfinite.mem_toFinset.mpr h)).symm
   have hK : Tendsto (fun X ↦ K / D X) atTop (𝓝 0) := by
-    simpa only [div_eq_mul_inv, mul_zero] using hD.const_mul K
+    simpa only [div_eq_mul_inv, smul_eq_mul, mul_zero] using hD.const_smul K
   have hlim : Tendsto (fun X ↦ summatory N c X / D X + K / D X) atTop (𝓝 C) := by
     simpa only [add_zero] using hc.add hK
   apply hlim.congr'
