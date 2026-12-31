@@ -32,7 +32,9 @@ potential with the flow Bowen property, and `μ` a flow-invariant probability sa
 Gibbs property at a small enough scale `r`. Bowen's argument, adapted to flows, shows that the free
 energy `h_ν(g 1) + ∫ F dν` of every flow-invariant probability `ν` singular to `μ` is strictly
 below the flow pressure `P_g(F)`
-(`Flow.HasLowerGibbsProperty.measureEntropy_add_integral_lt_flowTopologicalPressure_of_mutuallySingular`).
+(`Flow.HasLowerGibbsProperty.measureEntropy_add_integral_lt_flowTopologicalPressure_of_mutuallySingular`,
+with the expansive-flow wrapper
+`TauCeti.IsExpansiveFlow.exists_pos_forall_measureEntropy_add_integral_lt_flowTopologicalPressure_of_mutuallySingular`).
 
 The proof follows the map argument of `TauCeti.Dynamics.Entropy.Pressure.Gibbs.Unique`, using
 labels adapted to flow Bowen balls (`Flow.exists_measurable_label_ball_flowBowenEntourage`). By
@@ -309,7 +311,9 @@ namespace TauCeti.IsExpansiveFlow
 
 open Flow
 
-variable {X : Type*} [MetricSpace X] [CompactSpace X] [MeasurableSpace X] [BorelSpace X]
+section PseudoMetric
+
+variable {X : Type*} [PseudoMetricSpace X] [CompactSpace X] [MeasurableSpace X] [BorelSpace X]
   {g : Flow ℝ X} {F : C(X, ℝ)}
 
 omit [CompactSpace X] [MeasurableSpace X] [BorelSpace X] in
@@ -328,6 +332,30 @@ private theorem exists_scale_twoSidedBowenBall_and_bowen
       (by linarith [min_le_left (ε₁ / 4) (ε₂ / 2)])).trans (hsub x)
   · exact fun t x y ht hxy ↦ hB ht fun s hs ↦
       (hxy s hs).trans (by linarith [min_le_right (ε₁ / 4) (ε₂ / 2)])
+
+/-- **Bowen's inequality for singular measures (expansive-flow form).** For a Bowen–Walters
+expansive flow `g` on a compact pseudometric space and a continuous potential `F` with the flow
+Bowen property, there is a small-scale cutoff `r₀ > 0` such that whenever `μ` satisfies the lower
+Gibbs property at some scale `r ≤ r₀`, every flow-invariant probability `ν` singular to `μ` has
+free energy strictly below the flow pressure `P_g(F)`. -/
+theorem exists_pos_forall_measureEntropy_add_integral_lt_flowTopologicalPressure_of_mutuallySingular
+    (h : IsExpansiveFlow g) (hF : HasFlowBowenProperty g F) :
+    ∃ r₀ > 0, ∀ ⦃r K : ℝ⦄ ⦃μ : ProbabilityMeasure X⦄, r ≤ r₀ →
+      HasLowerGibbsProperty g F μ r K → ∀ ⦃ν : ProbabilityMeasure X⦄,
+      ν ∈ flowInvariantProbabilities g → (ν : Measure X) ⟂ₘ (μ : Measure X) →
+      (measureEntropy (ν : Measure X) (g 1) : EReal) + ∫ x, F x ∂(ν : Measure X) <
+        flowTopologicalPressure g F := by
+  obtain ⟨r₀, hr₀, K_B, hscale⟩ := h.exists_scale_twoSidedBowenBall_and_bowen hF
+  exact ⟨r₀, hr₀, fun r K μ hr hμ ν hν hνμ ↦
+    hμ.measureEntropy_add_integral_lt_flowTopologicalPressure_of_mutuallySingular isCompact_Icc
+      (hscale hr).1 (hscale hr).2 hν hνμ⟩
+
+end PseudoMetric
+
+section Metric
+
+variable {X : Type*} [MetricSpace X] [CompactSpace X] [MeasurableSpace X] [BorelSpace X]
+  {g : Flow ℝ X} {F : C(X, ℝ)}
 
 /-- **Every equilibrium state of an expansive flow for a Bowen potential is absolutely continuous
 with respect to a small-scale lower Gibbs measure.** -/
@@ -373,5 +401,7 @@ theorem existsUnique_isFlowEquilibriumState_of_forall_exists_hasLowerGibbsProper
   ⟨μ, (h.isFlowEquilibriumState_iff_eq_of_forall_exists_hasLowerGibbsProperty hF hμ hμe).2 rfl,
     fun _ hν ↦
       (h.isFlowEquilibriumState_iff_eq_of_forall_exists_hasLowerGibbsProperty hF hμ hμe).1 hν⟩
+
+end Metric
 
 end TauCeti.IsExpansiveFlow

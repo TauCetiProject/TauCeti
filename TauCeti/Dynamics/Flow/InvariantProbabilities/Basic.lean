@@ -25,6 +25,12 @@ for a real flow is obtained by choosing a time uniformly in the unit interval an
 time map to a point with the original law. A time-one invariant input gives a flow-invariant
 output. The average fixes flow-invariant inputs, so every flow-invariant probability arises in
 this way.
+
+Two mutually singular s-finite measures that are quasi-invariant under a continuous real flow are
+separated by a strictly invariant measurable set
+(`Flow.exists_measurableSet_preimage_eq_of_mutuallySingular`), and—under inner and outer
+regularity—by a compact set and an open set containing its image along any set of times
+(`Flow.exists_isCompact_isOpen_of_mutuallySingular`).
 -/
 
 public section

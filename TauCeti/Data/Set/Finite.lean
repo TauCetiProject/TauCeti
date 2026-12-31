@@ -52,8 +52,9 @@ function vanishing off the set and somewhere on it (`Set.Finite.existsUnique_eq_
 A finite, nonempty strict superlevel set gives an attained maximum with finitely many maximizers
 and a gap to the remaining values (`Set.exists_isGreatest_image_and_gap_of_finite_superlevel`).
 
-A finset `J` satisfies `A ⊆ ℓ ⁻¹' J ⊆ B` if and only if `ℓ '' A` is finite and sharing an `ℓ`-value
-with a point of `A` forces membership in `B` (`TauCeti.exists_finset_preimage_subset_iff`).
+There is a finset `J` with `A ⊆ ℓ ⁻¹' J ⊆ B` if and only if `ℓ '' A` is finite and sharing an
+`ℓ`-value with a point of `A` forces membership in `B`
+(`TauCeti.exists_finset_preimage_subset_iff`).
 -/
 
 public section

@@ -18,6 +18,9 @@ import TauCeti.MeasureTheory.Group.TypeTags
 A probability invariant under a continuous flow is extreme among invariant probabilities
 exactly when its additive action is ergodic. The action characterization uses measurable
 sets that are invariant almost everywhere under each time map.
+
+A flow-invariant probability that is absolutely continuous with respect to a flow-ergodic
+probability equals it (`Flow.eq_of_absolutelyContinuous`).
 -/
 
 public section
