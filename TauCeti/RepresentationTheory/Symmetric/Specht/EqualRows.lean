@@ -117,17 +117,6 @@ private theorem polytabloid_coeff_tabloid_trans
 
 attribute [local instance] YoungTableau.decidablePredMemColSubgroup
 
-/-- The tabloid form pairs `e_s` with `e_t` to the signed sum, over the column group `C_s` of `s`,
-of the coefficients in `e_t` of the tabloids `q {s}`. -/
-private theorem tabloidForm_polytabloid_eq_sum (s t : YoungTableau μ) :
-    tabloidForm (R := R) (shapePartition μ) (polytabloid (R := R) s) (polytabloid (R := R) t) =
-      ∑ q : colSubgroup s, ((Equiv.Perm.sign (q : Equiv.Perm (Fin μ.card)) : ℤ) : R) *
-        (polytabloid (R := R) t).coeff ((q : Equiv.Perm (Fin μ.card)) • tabloid s) := by
-  rw [polytabloid_eq_sum s, map_sum, LinearMap.sum_apply]
-  refine Finset.sum_congr rfl fun q _ ↦ ?_
-  rw [map_smul, LinearMap.smul_apply, tabloidForm, permutationForm_single_left, one_mul,
-    smul_eq_mul]
-
 /-- **The order of a column- and row-preserving cell permutation divides the pairing of two
 polytabloids.** -/
 private theorem natCast_orderOf_dvd_tabloidForm_polytabloid
@@ -159,9 +148,12 @@ private theorem natCast_orderOf_dvd_tabloidForm_polytabloid
     dsimp only
     rw [htab, polytabloid_coeff_tabloid_trans hcol hrow, tabloid_relabel, Subgroup.coe_mul,
       Equiv.Perm.sign_mul, Subgroup.coe_mk, Equiv.Perm.sign_permCongr]
+    have hee : ((Equiv.Perm.sign e : ℤ) : R) * ((Equiv.Perm.sign e : ℤ) : R) = 1 := by
+      rw [← Int.cast_mul, ← Units.val_mul, Int.units_mul_self]
+      simp
     push_cast
-    rw [mul_assoc, ← mul_assoc ((Equiv.Perm.sign e : ℤ) : R), ← Int.cast_mul, ← Units.val_mul,
-      Int.units_mul_self, Units.val_one, Int.cast_one, one_mul]
+    linear_combination ((Equiv.Perm.sign (q : Equiv.Perm (Fin μ.card)) : ℤ) : R) *
+      (polytabloid (R := R) t).coeff ((q : Equiv.Perm (Fin μ.card)) • tabloid s) * hee
   set H : Subgroup (colSubgroup s) := Subgroup.zpowers π
   have hpow (k : ℤ) : ∀ q, f (q * π ^ k) = f q := by
     induction k using Int.induction_on with
@@ -191,121 +183,58 @@ section RowRotation
 
 variable {i p : ℕ}
 
-/-- Rotation by `d` steps of the rows `i, …, i + p - 1`, each moving to the next and the last back
+/-- The cyclic permutation of the rows `i, …, i + p - 1`, each moving to the next and the last back
 to `i`; the other rows are fixed. -/
-private def rowShift (i p d a : ℕ) : ℕ :=
-  if i ≤ a ∧ a < i + p then i + (a - i + d) % p else a
+private abbrev rowRot (i p : ℕ) : Equiv.Perm ℕ :=
+  (List.range' i p).formPerm
 
-private theorem rowShift_rowShift (i p d d' a : ℕ) :
-    rowShift i p d (rowShift i p d' a) = rowShift i p (d + d') a := by
-  by_cases h : i ≤ a ∧ a < i + p
-  · have hlt := Nat.mod_lt (a - i + d') (show 0 < p by omega)
-    have h' : i ≤ i + (a - i + d') % p ∧ i + (a - i + d') % p < i + p := ⟨by omega, by omega⟩
-    simp only [rowShift, h, h', and_self, ↓reduceIte, Nat.add_sub_cancel_left, Nat.mod_add_mod]
-    congr 2
-    omega
-  · simp only [rowShift, h, ↓reduceIte]
-
-private theorem rowShift_of_mod_eq_zero (i : ℕ) {p d : ℕ} (hd : d % p = 0) (a : ℕ) :
-    rowShift i p d a = a := by
-  unfold rowShift
-  split_ifs with h
-  · rw [Nat.add_mod, hd, add_zero, Nat.mod_mod, Nat.mod_eq_of_lt (by omega)]
-    omega
-  · rfl
-
-private theorem rowShift_sub_one_add_one (i p a : ℕ) : rowShift i p (p - 1 + 1) a = a := by
-  rcases Nat.eq_zero_or_pos p with rfl | hp
-  · -- With no rows to rotate, every row is fixed.
-    unfold rowShift
-    split_ifs with h
-    · omega
-    · rfl
-  · rw [Nat.sub_add_cancel hp, rowShift_of_mod_eq_zero i (Nat.mod_self p)]
-
-private theorem rowShift_self_of_lt {d : ℕ} (hd : d < p) : rowShift i p d i = i + d := by
-  have h : i ≤ i ∧ i < i + p := ⟨le_rfl, by omega⟩
-  simp only [rowShift, h, and_self, ↓reduceIte, Nat.sub_self, zero_add, Nat.mod_eq_of_lt hd]
-
-private theorem rowLen_rowShift (hrow : ∀ j < p, μ.rowLen (i + j) = μ.rowLen i) (d a : ℕ) :
-    μ.rowLen (rowShift i p d a) = μ.rowLen a := by
-  unfold rowShift
-  split_ifs with h
-  · rw [hrow _ (Nat.mod_lt _ (by omega)), ← hrow (a - i) (by omega), Nat.add_sub_cancel' h.1]
-  · rfl
+private theorem rowLen_rowRot (hrow : ∀ j < p, μ.rowLen (i + j) = μ.rowLen i) (a : ℕ) :
+    μ.rowLen (rowRot i p a) = μ.rowLen a := by
+  by_cases ha : a ∈ List.range' i p
+  · have hfa := List.formPerm_mem_iff_mem.mpr ha
+    rw [List.mem_range'_1] at ha hfa
+    rw [← Nat.add_sub_cancel' hfa.1, hrow _ (by omega), ← Nat.add_sub_cancel' ha.1,
+      hrow _ (by omega)]
+  · rw [List.formPerm_apply_of_notMem ha]
 
 variable (hrow : ∀ j < p, μ.rowLen (i + j) = μ.rowLen i)
 
-/-- Rotation by `d` steps of the rows `i, …, i + p - 1` of equal length, as a map on the cells. -/
-private def cellShift (d : ℕ) (c : μ.cells) :
-    μ.cells :=
-  ⟨(rowShift i p d (c : ℕ × ℕ).1, (c : ℕ × ℕ).2), by
-    rw [YoungDiagram.mem_cells, YoungDiagram.mem_iff_lt_rowLen, rowLen_rowShift hrow]
-    exact YoungDiagram.mem_iff_lt_rowLen.mp ((YoungDiagram.mem_cells _).mp c.property)⟩
-
-private theorem coe_cellShift (d : ℕ)
-    (c : μ.cells) :
-    (cellShift hrow d c : ℕ × ℕ) = (rowShift i p d (c : ℕ × ℕ).1, (c : ℕ × ℕ).2) :=
-  rfl
-
-private theorem cellShift_cellShift (d d' : ℕ)
-    (c : μ.cells) : cellShift hrow d (cellShift hrow d' c) = cellShift hrow (d + d') c :=
-  Subtype.ext <| by simp only [coe_cellShift, rowShift_rowShift]
-
-private theorem cellShift_sub_one_add_one (c : μ.cells) : cellShift hrow (p - 1 + 1) c = c :=
-  Subtype.ext <| by rw [coe_cellShift, rowShift_sub_one_add_one]
-
 /-- The cyclic rotation of the rows `i, …, i + p - 1` of equal length, as a permutation of the
 cells. -/
-private def cellRot : Equiv.Perm μ.cells where
-  toFun := cellShift hrow 1
-  invFun := cellShift hrow (p - 1)
-  left_inv c := by rw [cellShift_cellShift, cellShift_sub_one_add_one]
-  right_inv c := by rw [cellShift_cellShift, add_comm, cellShift_sub_one_add_one]
+private def cellRot : Equiv.Perm μ.cells :=
+  Equiv.Perm.subtypePerm (Equiv.prodCongr (rowRot i p) (Equiv.refl ℕ)) fun c ↦ by
+    rw [Equiv.prodCongr_apply, Equiv.coe_refl, YoungDiagram.mem_cells, YoungDiagram.mem_cells,
+      YoungDiagram.mem_iff_lt_rowLen, YoungDiagram.mem_iff_lt_rowLen, Prod.map_fst, Prod.map_snd,
+      rowLen_rowRot hrow, id_eq]
 
-private theorem cellRot_apply (c : μ.cells) :
-    cellRot hrow c = cellShift hrow 1 c :=
-  rfl
-
-private theorem cellRot_symm_apply (c : μ.cells) :
-    (cellRot hrow).symm c = cellShift hrow (p - 1) c :=
-  rfl
-
-private theorem cellRot_pow_apply (d : ℕ)
-    (c : μ.cells) : (cellRot hrow ^ d) c = cellShift hrow d c := by
+private theorem coe_cellRot_pow_apply (d : ℕ) (c : μ.cells) :
+    ((cellRot hrow ^ d) c : ℕ × ℕ) = ((rowRot i p ^ d) (c : ℕ × ℕ).1, (c : ℕ × ℕ).2) := by
   induction d with
-  | zero =>
-    rw [pow_zero, Equiv.Perm.one_apply]
-    exact Subtype.ext <| by rw [coe_cellShift, rowShift_of_mod_eq_zero i (Nat.zero_mod p)]
+  | zero => rfl
   | succ d ih =>
-    rw [pow_succ', Equiv.Perm.mul_apply, ih, cellRot_apply, cellShift_cellShift, add_comm]
+    rw [pow_succ', Equiv.Perm.mul_apply, pow_succ', Equiv.Perm.mul_apply]
+    change (rowRot i p ((cellRot hrow ^ d) c : ℕ × ℕ).1, ((cellRot hrow ^ d) c : ℕ × ℕ).2) = _
+    rw [ih]
 
 /-- The rotation of `p` nonempty rows of equal length has order `p`. -/
 private theorem orderOf_cellRot (hp : p ≠ 0)
     (hpos : 0 < μ.rowLen i) : orderOf (cellRot hrow) = p := by
   rw [orderOf_eq_iff (Nat.pos_of_ne_zero hp)]
-  refine ⟨Equiv.ext fun c ↦ ?_, fun m hm hm0 h ↦ ?_⟩
-  · rw [cellRot_pow_apply, Equiv.Perm.one_apply]
-    exact Subtype.ext <| by rw [coe_cellShift, rowShift_of_mod_eq_zero i (Nat.mod_self p)]
+  refine ⟨Equiv.ext fun c ↦ Subtype.ext ?_, fun m hm hm0 h ↦ ?_⟩
+  · have hpow : rowRot i p ^ p = 1 := by
+      simpa using List.formPerm_pow_length_eq_one_of_nodup (List.range' i p) List.nodup_range'
+    rw [coe_cellRot_pow_apply, hpow]
+    rfl
   · -- The first cell of row `i` moves to row `i + m`.
     let c₀ : μ.cells :=
       ⟨(i, 0), (YoungDiagram.mem_cells _).mpr (YoungDiagram.mem_iff_lt_rowLen.mpr hpos)⟩
     have hc₀ := congrArg (fun c : μ.cells ↦ (c : ℕ × ℕ).1) (Equiv.ext_iff.mp h c₀)
-    simp only [cellRot_pow_apply, coe_cellShift, Equiv.Perm.one_apply, c₀,
-      rowShift_self_of_lt hm] at hc₀
+    have hi := List.formPerm_pow_apply_getElem (List.range' i p) List.nodup_range' m 0
+      (by rw [List.length_range']; omega)
+    rw [List.getElem_range', List.getElem_range', List.length_range', zero_add,
+      Nat.mod_eq_of_lt hm, mul_zero, add_zero, one_mul] at hi
+    simp only [coe_cellRot_pow_apply, Equiv.Perm.one_apply, c₀, hi] at hc₀
     omega
-
-private theorem cellRot_symm_snd (c : μ.cells) :
-    (((cellRot hrow).symm c : μ.cells) : ℕ × ℕ).2 = (c : ℕ × ℕ).2 := by
-  rw [cellRot_symm_apply, coe_cellShift]
-
-private theorem cellRot_symm_fst_eq_iff (c c' : μ.cells) :
-    (((cellRot hrow).symm c : μ.cells) : ℕ × ℕ).1 = (((cellRot hrow).symm c' : μ.cells) : ℕ × ℕ).1 ↔
-      (c : ℕ × ℕ).1 = (c' : ℕ × ℕ).1 := by
-  have hinj : Function.Injective (rowShift i p (p - 1)) := Function.LeftInverse.injective
-    (g := rowShift i p 1) fun a ↦ by rw [rowShift_rowShift, add_comm, rowShift_sub_one_add_one]
-  rw [cellRot_symm_apply, cellRot_symm_apply, coe_cellShift, coe_cellShift]
-  exact hinj.eq_iff
 
 end RowRotation
 
@@ -317,9 +246,13 @@ theorem natCast_dvd_tabloidForm_polytabloid {i p : ℕ} (hp : p ≠ 0) (hpos : 0
     (p : R) ∣
       tabloidForm (R := R) (shapePartition μ) (polytabloid (R := R) s)
         (polytabloid (R := R) t) := by
-  rw [← orderOf_cellRot hrow hp hpos]
-  exact natCast_orderOf_dvd_tabloidForm_polytabloid (cellRot_symm_snd hrow)
-    (cellRot_symm_fst_eq_iff hrow) s t
+  rw [← orderOf_cellRot hrow hp hpos, ← orderOf_inv]
+  exact natCast_orderOf_dvd_tabloidForm_polytabloid (e := (cellRot hrow)⁻¹)
+    (fun c ↦ by simpa using congrArg Prod.snd (coe_cellRot_pow_apply hrow 1 c))
+    (fun c c' ↦ by
+      simp only [Equiv.Perm.inv_def, Equiv.symm_symm]
+      rw [← pow_one (cellRot hrow), coe_cellRot_pow_apply, coe_cellRot_pow_apply, pow_one]
+      exact (rowRot i p).injective.eq_iff) s t
 
 end YoungTableau
 

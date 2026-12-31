@@ -339,27 +339,30 @@ theorem polytabloid_ne_zero [Nontrivial R] (t : YoungTableau μ) : polytabloid (
   rw [h] at this
   simp at this
 
+/-- **The tabloid form pairs `e_s` with `e_t` to a signed sum over the column group of `s`**: the
+sum, over `q ∈ C_s`, of `sgn q` times the coefficient in `e_t` of the tabloid `q {s}`. -/
+theorem tabloidForm_polytabloid_eq_sum (s t : YoungTableau μ) :
+    tabloidForm (R := R) (shapePartition μ) (polytabloid (R := R) s) (polytabloid (R := R) t) =
+      ∑ q : colSubgroup s, ((Equiv.Perm.sign (q : Equiv.Perm (Fin μ.card)) : ℤ) : R) *
+        (polytabloid (R := R) t).coeff ((q : Equiv.Perm (Fin μ.card)) • tabloid s) := by
+  rw [polytabloid_eq_sum s, map_sum, LinearMap.sum_apply]
+  refine Finset.sum_congr rfl fun q _ ↦ ?_
+  rw [map_smul, LinearMap.smul_apply, tabloidForm, permutationForm_single_left, one_mul,
+    smul_eq_mul]
+
 /-- **The tabloid form evaluates a polytabloid against itself to the order of the column group.**
 Over `ℚ` this value is nonzero and feeds the irreducibility argument. In positive characteristic
 the displayed group order may vanish; the equality itself holds over every commutative ring. -/
 theorem tabloidForm_polytabloid_self (t : YoungTableau μ) :
     tabloidForm (R := R) (shapePartition μ) (polytabloid (R := R) t) (polytabloid (R := R) t) =
       (Nat.card (colSubgroup t) : R) := by
-  classical
-  nth_rewrite 1 [polytabloid_eq_sum]
-  rw [map_sum, LinearMap.sum_apply]
-  have hterm : ∀ q : colSubgroup t,
-      tabloidForm (R := R) (shapePartition μ)
-          (((Equiv.Perm.sign (q : Equiv.Perm (Fin μ.card)) : ℤ) : R) •
-            MonoidAlgebra.single ((q : Equiv.Perm (Fin μ.card)) • tabloid t) (1 : R))
-          (polytabloid (R := R) t) = 1 := by
-    intro q
-    rw [map_smul, LinearMap.smul_apply, tabloidForm, permutationForm_single_left,
-      polytabloid_coeff_smul_tabloid]
-    rw [smul_eq_mul, one_mul, ← Int.cast_mul, ← Units.val_mul, Int.units_mul_self]
+  have hterm (q : colSubgroup t) :
+      ((Equiv.Perm.sign (q : Equiv.Perm (Fin μ.card)) : ℤ) : R) *
+        (polytabloid (R := R) t).coeff ((q : Equiv.Perm (Fin μ.card)) • tabloid t) = 1 := by
+    rw [polytabloid_coeff_smul_tabloid, ← Int.cast_mul, ← Units.val_mul, Int.units_mul_self]
     simp
-  rw [Finset.sum_congr rfl fun q _ => hterm q, Finset.sum_const, Finset.card_univ,
-    Nat.card_eq_fintype_card, nsmul_eq_mul, mul_one]
+  rw [tabloidForm_polytabloid_eq_sum, Finset.sum_congr rfl fun q _ => hterm q, Finset.sum_const,
+    Finset.card_univ, Nat.card_eq_fintype_card, nsmul_eq_mul, mul_one]
 
 end YoungTableau
 
