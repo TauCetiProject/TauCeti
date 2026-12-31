@@ -51,7 +51,8 @@ All of them are in the namespace `TauCeti.derivationLieAlgebra`.
 * `leftLinearMixedTransport_μₗ_hom_twistElem` and `leftLinearMixedTransport_δₗ_hom_twistElem`: the
   formulas for the lineators.
 * `isLeftLinear_mixedTransportIso_hom`: the mixed compositor is equivariant.
-* `isLeftLinear_mixedTransportIsoOfLieEq_hom`: the same for `⁅D, E⁆ = F + ad w`.
+* `isLeftLinear_mixedTransportIsoOfLieEq_hom`: if `⁅D, E⁆ = F + ad w`, the comparison of `T(D, E)`
+  with first-order transport along `F` is equivariant.
 * `isLeftLinear_mixedTransportInnerIso_hom`: changing `D` and `E` by inner derivations gives an
   isomorphic equivariant functor.
 

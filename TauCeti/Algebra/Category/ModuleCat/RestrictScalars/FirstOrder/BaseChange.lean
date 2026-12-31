@@ -39,8 +39,9 @@ the derivations by inner derivations. No flatness is assumed.
   changes of the derivations by inner derivations.
 * `CommAlgCat.restrictScalarsCongr_trans_moduleCatBaseChangeCompFirstOrder`: compatibility with
   replacing the derivations by equal ones.
-* `CommAlgCat.mixedRestrictionIsoOfLieEq_trans_moduleCatBaseChangeCompMixed`: the same if the
-  brackets are known only up to inner derivations.
+* `CommAlgCat.mixedRestrictionIsoOfLieEq_trans_moduleCatBaseChangeCompMixed`: compatibility with the
+  comparisons `TauCeti.derivationLieAlgebra.mixedRestrictionIsoOfLieEq` of mixed restriction with
+  first-order restriction along `P₀` and `Q₀`, if `⁅P, P'⁆ = P₀ + ad w` and `⁅Q, Q'⁆ = Q₀ + ad w'`.
 * `CommAlgCat.isLeftLinear_moduleCatBaseChangeCompFirstOrder_hom`: if a monoid acts compatibly on
   `R ⊗[k] Λ` and `S ⊗[k] Λ`, and `P` and `Q` have compatible inner corrections, then the comparison
   for `1 + e P` is equivariant for the twists of modules.
