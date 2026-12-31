@@ -6,12 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
+public import TauCeti.Probability.RandomSums.CoefficientLaw
 public import TauCeti.Probability.RandomSums.MomentBound.Basic
 import Mathlib.Analysis.InnerProductSpace.PiL2
+import TauCeti.Data.ENNReal.Mul
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 import TauCeti.Probability.Distributions.Gaussian.OrthogonalSplitting
+import TauCeti.Probability.Process.JohnNirenberg.UnitSum
+import TauCeti.Probability.RandomSums.Norm.Orthogonal
+import TauCeti.Probability.RandomSums.Realization
 
 /-!
 # Moment multipliers for random sums in inner-product spaces
@@ -29,6 +35,11 @@ standard Gaussian vector `g` on the finite-dimensional span of the family turns
 inequality at exponent `q / p ≥ 1` moves the moment in `g` inside the `p`-th moment in `z`
 (`TauCeti.lintegral_rpow_le_of_lintegral_rpow_eq_mul`). The converse direction is
 `TauCeti.MomentBound.scalar`.
+
+For independent coefficients `ξ i` with a common unit law, such as real signs or uniform complex
+phases, the L² norm of `∑ i, ξ i x i` is the Euclidean norm `√(∑ i, ‖x i‖ ^ 2)` of the family.
+The Kahane–Khintchine inequality bounds it by `8e` times the first moment
+(`MeasureTheory.Measure.IsUnitLaw.sqrt_sum_norm_sq_le_mul_integral_norm_sum_smul`).
 
 ## References
 
@@ -124,5 +135,29 @@ theorem momentBound_innerProduct_iff {ν : Measure 𝕜} [SigmaFinite ν] {H : T
     MomentBound ν H q p K ↔ MomentBound ν 𝕜 q p K :=
   ⟨MomentBound.scalar, fun h ↦ momentBound_iff.2 fun n x ↦
     eLpNorm_sum_smul_le_mul_eLpNorm_of_forall_scalar ν hp hpq hq (momentBound_iff.1 h n) x⟩
+
+/-- **Khintchine's inequality in inner-product spaces, bounding the L² norm by the L¹ norm.** For
+independent coefficients `ξ i` with a common unit law, such as real signs or uniform complex phases,
+and vectors `x i` of an inner-product space, the Euclidean norm `√(∑ i ∈ t, ‖x i‖ ^ 2)` is at most
+`8e` times the first moment of `∑ i ∈ t, ξ i x i`. -/
+theorem _root_.MeasureTheory.Measure.IsUnitLaw.sqrt_sum_norm_sq_le_mul_integral_norm_sum_smul
+    {Ω ι H : Type*} [MeasurableSpace Ω] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
+    {μ : Measure Ω} {ν : Measure 𝕜} [IsProbabilityMeasure ν] {ξ : ι → Ω → 𝕜} (hν : ν.IsUnitLaw)
+    (hi : iIndepFun ξ μ) (hξ : ∀ i, HasLaw (ξ i) ν μ) (t : Finset ι) (x : ι → H) :
+    √(∑ i ∈ t, ‖x i‖ ^ 2) ≤ 8 * Real.exp 1 * ∫ ω, ‖∑ i ∈ t, ξ i ω • x i‖ ∂μ := by
+  have := hi.isProbabilityMeasure
+  have hint : Integrable (fun ω ↦ ∑ i ∈ t, ξ i ω • x i) μ :=
+    integrable_finsetSum _ fun i _ ↦
+      (memLp_one_iff_integrable.1 ((hξ i).memLp (hν.memLp_id 1))).smul_const _
+  have hb := hi.eLpNorm_finsetSum_smul_le_of_momentBound hξ
+    (hν.momentBound_mul_div (E := H) (p := 2) (q := 1) le_rfl one_le_two) x t
+  rw [ENNReal.ofReal_ofNat, ENNReal.ofReal_one, hi.eLpNorm_finsetSum_smul_eq_lawNorm hξ 2 x t,
+    Measure.lawNorm_two_eq_ofReal_sqrt hν.integral_id hν.integral_norm_sq,
+    hint.eLpNorm_one_eq_ofReal_integral_norm,
+    ENNReal.ofReal_le_coe_mul_ofReal_iff (by positivity)] at hb
+  have hC : ((4 * Real.exp 1 * (2 / 1)).toNNReal : ℝ) = 8 * Real.exp 1 := by
+    rw [Real.coe_toNNReal _ (by positivity)]
+    ring
+  rwa [hC, Finset.sum_coe_sort t fun i ↦ ‖x i‖ ^ 2] at hb
 
 end TauCeti

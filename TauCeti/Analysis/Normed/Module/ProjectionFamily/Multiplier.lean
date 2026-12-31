@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Module.ProjectionFamily.Basic
 public import TauCeti.Analysis.Normed.Module.BoundedCoefficients
 public import Mathlib.Analysis.Normed.Lp.lpSpace
+public import Mathlib.Analysis.Normed.Operator.Bilinear
 
 /-!
 # Multipliers of unconditional decompositions

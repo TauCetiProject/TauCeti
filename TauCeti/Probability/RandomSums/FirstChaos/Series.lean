@@ -28,8 +28,9 @@ For independent symmetric scalar coordinates and finite `p ≥ 1`, a series with
 `Lᵖ` limit converges almost surely to that limit exactly when it gives an unconditional
 expansion in `Lᵖ`. For independent centered coordinates, comparison with a higher moment
 makes the almost sure limit automatically `p`-integrable. This applies to unit and standard
-Gaussian coordinates. In a Banach space containing no copy of `c₀`, bounded truncation
-norms alone suffice for summability of independent centered series.
+Gaussian coordinates. If the Banach space contains no copy of `c₀`, bounded finite subsums
+suffice for summability in the first chaos. For independent centered series it suffices to
+bound the initial sums.
 
 ## References
 
@@ -41,6 +42,21 @@ public section
 
 open Filter MeasureTheory ContinuousLinearMap TauCeti
 open scoped ENNReal NNReal Topology ZeroAtInfty
+
+/-- For finite `p ≥ 1` and a Banach space `E` containing no copy of `c₀`, every family in
+the first chaos with uniformly bounded finite subsums is summable. The coordinates may be
+arbitrary. -/
+theorem TauCeti.firstChaos.summable_of_bounded_subsums
+    {Ω ι κ 𝕜 E : Type*} [MeasurableSpace Ω] [RCLike 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
+    {μ : Measure Ω} {p : ℝ≥0∞} [Fact (1 ≤ p)] {a : ι → Lp 𝕜 p μ}
+    (hp : p ≠ ∞) (hE : ∀ (T : C₀(ℕ, 𝕜) →L[𝕜] E) (K : ℝ≥0), ¬AntilipschitzWith K T)
+    {f : κ → firstChaos a E} (hf : ∃ C, ∀ s : Finset κ, ‖∑ i ∈ s, f i‖ ≤ C) :
+    Summable f := by
+  refine summable_of_forall_not_antilipschitzWith (𝕜 := 𝕜) (fun T K hT ↦ ?_) hf
+  exact Probability.forall_not_antilipschitzWith_Lp_of_forall_not_antilipschitzWith hp hE
+    ((firstChaos a E).subtypeL.comp T) (K * 1)
+    ((firstChaos a E).subtypeₗᵢ.isometry.antilipschitzWith.comp hT)
 
 namespace ProbabilityTheory.iIndepFun
 
@@ -124,14 +140,10 @@ theorem summable_chaosTerm_iff_bounded [CompleteSpace E]
     obtain ⟨C, hC⟩ := (summable_iff_cauchySeq_finset.1 h).exists_norm_sum_le
     exact ⟨C, fun n ↦ hC (Finset.range n)⟩
   · rintro ⟨C, hC⟩
-    refine summable_of_forall_not_antilipschitzWith (𝕜 := 𝕜) ?_ ⟨C, fun s ↦ ?_⟩
-    · intro T K hT
-      -- Subtype inclusion preserves distances, hence the same lower bound.
-      exact Probability.forall_not_antilipschitzWith_Lp_of_forall_not_antilipschitzWith hp hE
-        ((firstChaos a E).subtypeL.comp T) K hT
-    · refine le_trans ?_ (hC (s.sup id).succ)
-      simp only [← Submodule.norm_coe, Submodule.coe_sum, coe_chaosTerm]
-      exact hi.monotone_norm_sum_compLp_toSpanSingleton hmean x s.subset_range_sup_succ
+    refine firstChaos.summable_of_bounded_subsums hp hE ⟨C, fun s ↦ ?_⟩
+    refine le_trans ?_ (hC (s.sup id).succ)
+    simp only [← Submodule.norm_coe, Submodule.coe_sum, coe_chaosTerm]
+    exact hi.monotone_norm_sum_compLp_toSpanSingleton hmean x s.subset_range_sup_succ
 
 private theorem summable_chaosTerm_iff_of_moment_comparison {ν : Measure 𝕜}
     (hi : iIndepFun (fun i ↦ ⇑(a i)) μ) (ha : ∀ i, HasLaw (a i) ν μ)

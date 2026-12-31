@@ -28,7 +28,10 @@ space and at another exponent. If `a` and `b` are biorthogonal, it sends `∑ᵢ
 (`enorm_finiteCoordinateOperator_le_mul_of_forall_sum_le`). Thus an estimate between
 coefficient sums becomes a bound for an operator on the whole Bochner space, which can be
 interpolated. The operators of two families that agree almost everywhere are compatible with
-continuous linear maps of the targets (`ae_map_finiteCoordinateOperator_eq`).
+continuous linear maps of the targets (`ae_map_finiteCoordinateOperator_eq`). In particular the
+operator commutes with bounded operators applied to the values (`compLp_finiteCoordinateOperator`),
+so its norm on `Lᵖ(μ; E)` is controlled by its norm on `Lᵖ(μ; G)` if `E` embeds isomorphically into
+`G` (`norm_finiteCoordinateOperator_le_of_antilipschitzWith`).
 
 The measure and the laws of the coordinates are arbitrary. Both endpoint pairs `(1, ∞)`
 and `(∞, 1)` are included. No representation theorem for the dual of the Banach target is
@@ -48,7 +51,7 @@ public section
 noncomputable section
 
 open MeasureTheory
-open scoped ENNReal ComplexConjugate
+open scoped ENNReal NNReal ComplexConjugate
 
 namespace TauCeti
 
@@ -175,6 +178,45 @@ theorem enorm_finiteCoordinateOperator_le_mul_of_forall_sum_le {Ω'' : Type*}
   rw [← finiteCoordinateOperator_apply]
   gcongr
   exact ContinuousLinearMap.le_opENorm _ F
+
+section Naturality
+
+variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [NormedSpace 𝕜 G] [CompleteSpace G]
+
+variable (a b) in
+/-- **Naturality of coordinate operators.** The coordinate operator commutes with applying a bounded
+linear map `T : E →L[𝕜] G` to the values. -/
+theorem compLp_finiteCoordinateOperator (T : E →L[𝕜] G) (F : Lp E p μ) :
+    T.compLp (finiteCoordinateOperator a b F) = finiteCoordinateOperator a b (T.compLp F) := by
+  refine Lp.ext ?_
+  filter_upwards [T.coeFn_compLp (finiteCoordinateOperator a b F),
+    ae_map_finiteCoordinateOperator_eq (a := a) (b := b) (fun _ ↦ .rfl) (fun _ ↦ .rfl) T
+      (.id 𝕜 G) ((T.coeFn_compLp F).mono fun ω hω ↦ hω.symm)] with ω h₁ h₂
+  rw [h₁, h₂, ContinuousLinearMap.id_apply]
+
+variable (a b) in
+/-- Bounds for coordinate operators pass to spaces that embed isomorphically: if `T : E →L[𝕜] G` is
+bounded below, with `‖x‖ ≤ B * ‖T x‖`, then the norm of the coordinate operator for functions with
+values in `E` is at most `B * ‖T‖` times its norm for functions with values in `G`. -/
+theorem norm_finiteCoordinateOperator_le_of_antilipschitzWith {T : E →L[𝕜] G} {B : ℝ≥0}
+    (hT : AntilipschitzWith B T) :
+    ‖(finiteCoordinateOperator a b : Lp E p μ →L[𝕜] Lp E r ν)‖ ≤
+      B * ‖(finiteCoordinateOperator a b : Lp G p μ →L[𝕜] Lp G r ν)‖ * ‖T‖ := by
+  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun F ↦ ?_
+  have hB (g : Lp E r ν) : ‖g‖ ≤ B * ‖T.compLp g‖ :=
+    Lp.norm_le_mul_norm_of_ae_le_mul <| (T.coeFn_compLp g).mono fun ω hω ↦ by
+      rw [hω]
+      exact hT.le_mul_norm (map_zero T) _
+  calc ‖finiteCoordinateOperator a b F‖
+      ≤ B * ‖finiteCoordinateOperator a b (T.compLp F)‖ := by
+        rw [← compLp_finiteCoordinateOperator]
+        exact hB _
+    _ ≤ B * (‖(finiteCoordinateOperator a b : Lp G p μ →L[𝕜] Lp G r ν)‖ * (‖T‖ * ‖F‖)) := by
+        gcongr
+        exact ContinuousLinearMap.le_opNorm_of_le _ (T.norm_compLp_le F)
+    _ = B * ‖(finiteCoordinateOperator a b : Lp G p μ →L[𝕜] Lp G r ν)‖ * ‖T‖ * ‖F‖ := by ring
+
+end Naturality
 
 end Operator
 

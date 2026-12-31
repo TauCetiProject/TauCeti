@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
+public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
 public import TauCeti.Analysis.Normed.Module.Normalize
 
 /-!
@@ -17,6 +18,8 @@ This file proves that normalization `x ↦ ‖x‖⁻¹ • x` and the direction
 ## Main results
 
 * `TauCeti.measurable_normalize`: normalization is measurable.
+* `MeasureTheory.AEStronglyMeasurable.normalize`: the normalization of an almost everywhere strongly
+  measurable function is almost everywhere strongly measurable.
 * `TauCeti.measurable_sphereDirection`: the direction map is measurable.
 -/
 
@@ -33,6 +36,14 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace
 theorem measurable_normalize : Measurable (NormedSpace.normalize : E → E) := by
   unfold NormedSpace.normalize
   fun_prop
+
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- The normalization of an almost everywhere strongly measurable function is almost everywhere
+strongly measurable. -/
+theorem _root_.MeasureTheory.AEStronglyMeasurable.normalize {α : Type*} {_ : MeasurableSpace α}
+    {μ : MeasureTheory.Measure α} {f : α → E} (hf : MeasureTheory.AEStronglyMeasurable f μ) :
+    MeasureTheory.AEStronglyMeasurable (fun a ↦ NormedSpace.normalize (f a)) μ :=
+  hf.norm.aemeasurable.inv.aestronglyMeasurable.smul hf
 
 /-- The direction map is measurable. -/
 @[fun_prop]
