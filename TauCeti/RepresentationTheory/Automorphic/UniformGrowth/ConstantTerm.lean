@@ -140,17 +140,15 @@ def uniformModerateGrowthConstantTerm :
     Representation.IntertwiningMap
       (uniformModerateGrowthSubrepresentation I Γ H).toRepresentation
       (uniformModerateGrowthSubrepresentation I
-        (N ⊔ Γ ⊓ Subgroup.normalizer (N : Set (G × D))) H).toRepresentation where
-  toLinearMap := ((constantTerm I Γ N).comp (Submodule.inclusion
-    ((uniformModerateGrowthSubrepresentation_toSubmodule H).trans_le
-      uniformModerateGrowth_le_leftInvariant))).codRestrict _ fun f ↦
-    mem_uniformModerateGrowthSubrepresentation.2 <| constantTerm_mem_uniformModerateGrowth <|
-      mem_uniformModerateGrowthSubrepresentation.1 f.property
-  isIntertwining' y := LinearMap.ext fun f ↦ Subtype.ext <| by
-    refine Eq.trans (congrArg (constantTerm I Γ N) (Subtype.ext ?_)) (rightTranslate_constantTerm y
-      ⟨f.val, uniformModerateGrowth_le_leftInvariant
-        (mem_uniformModerateGrowthSubrepresentation.1 f.property)⟩).symm
-    simp
+        (N ⊔ Γ ⊓ Subgroup.normalizer (N : Set (G × D))) H).toRepresentation :=
+  ((constantTermIntertwiningMap I Γ N).comp
+    ((uniformModerateGrowthSubrepresentation I Γ H).subtype.codRestrict
+      (leftInvariantSubrepresentation I Γ) fun f ↦ by
+        simpa using uniformModerateGrowth_le_leftInvariant
+          (mem_uniformModerateGrowthSubrepresentation.1 f.property))).codRestrict _ fun f ↦ by
+    have hf := mem_uniformModerateGrowthSubrepresentation.1 f.property
+    simpa using constantTerm_mem_uniformModerateGrowth (N := N)
+      (f := ⟨f.val, uniformModerateGrowth_le_leftInvariant hf⟩) hf
 
 @[simp]
 theorem coe_uniformModerateGrowthConstantTerm_apply
@@ -158,7 +156,7 @@ theorem coe_uniformModerateGrowthConstantTerm_apply
     (uniformModerateGrowthConstantTerm I H Γ N f : adelicSmoothFunctions I G D) =
       constantTerm I Γ N ⟨f, uniformModerateGrowth_le_leftInvariant
         (mem_uniformModerateGrowthSubrepresentation.1 f.property)⟩ := by
-  rfl
+  simp [uniformModerateGrowthConstantTerm]
 
 end adelicSmoothFunctions
 

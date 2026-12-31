@@ -15,9 +15,10 @@ Let `G` be the archimedean group, `D` the group of finite adelic points, `H` a h
 `Γ` a subgroup of `G × D`. A function in the space `UniformGrowthStage I H Γ J r` of functions of
 level `J` and exponent `r` is *cuspidal* for a family `N` of subgroups of `G × D` if its constant
 terms along all `N i` vanish. Since the constant terms are continuous, the cuspidal functions form a
-closed subspace. If `J` is open and `G` is finite-dimensional over a boundaryless model with corners,
-it is therefore again a Fréchet space. It is stable under the enveloping algebra and the finite
-Hecke operators, and right translation maps it to the cuspidal functions of the conjugate level.
+closed subspace. If `J` is open and `G` is finite-dimensional over a boundaryless model with
+corners, it is therefore again a Fréchet space. It is stable under the enveloping algebra and the
+finite Hecke operators, and right translation maps it to the cuspidal functions of the conjugate
+level.
 
 If `Γ` is the group of rational points of a reductive group and the `N i` are the groups of adelic
 points of the unipotent radicals of its proper parabolic subgroups, these are the cuspidal functions
