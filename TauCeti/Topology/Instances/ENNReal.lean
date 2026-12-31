@@ -68,6 +68,8 @@ finitely many `ℝ≥0∞`-valued families.
   real projection `fun z ↦ (c z).toReal`.
 * `Continuous.exists_forall_le_coe_of_ne_top`: on a compact space, a continuous `ℝ≥0∞`-valued
   function that avoids `∞` is bounded above by a finite `ℝ≥0` constant.
+* `ContinuousOn.ennreal_ofReal_comp_toReal`: `x ↦ ENNReal.ofReal (φ x.toReal)` is continuous on
+  `(0, ∞)` if `φ` is.
 * `ENNReal.iInf_eventually_le_eq_limsup` and `ENNReal.iInf_frequently_le_eq_liminf`: the infimum
   of `d : ℝ≥0` eventually (respectively frequently) bounding `f : α → ℝ≥0∞` is `limsup f`
   (respectively `liminf f`).
@@ -454,6 +456,15 @@ theorem _root_.Continuous.exists_forall_le_coe_of_ne_top {Z : Type*} [Topologica
   refine ⟨Real.toNNReal M, fun z ↦ ?_⟩
   rw [← ENNReal.ofReal_toReal (hfin z), ← ENNReal.ofReal_coe_nnreal]
   exact ENNReal.ofReal_le_ofReal ((hM (Set.mem_range_self z)).trans (Real.le_coe_toNNReal M))
+
+/-- If `φ : ℝ → ℝ` is continuous on `(0, ∞)`, then so is its positive part, as a function on
+`ℝ≥0∞`. -/
+theorem _root_.ContinuousOn.ennreal_ofReal_comp_toReal {φ : ℝ → ℝ}
+    (hφ : ContinuousOn φ (Set.Ioi 0)) :
+    ContinuousOn (fun x : ℝ≥0∞ ↦ ENNReal.ofReal (φ x.toReal)) (Set.Ioo 0 ∞) :=
+  ENNReal.continuous_ofReal.comp_continuousOn (hφ.comp
+    (ENNReal.continuousOn_toReal.mono fun _ hx ↦ hx.2.ne)
+    fun _ hx ↦ ENNReal.toReal_pos hx.1.ne' hx.2.ne)
 
 /-- The infimum of exponents `d : ℝ≥0` that eventually bound `f : α → ℝ≥0∞` along `l` equals
 `limsup f l`. -/
