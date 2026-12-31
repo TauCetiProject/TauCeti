@@ -85,7 +85,8 @@ private theorem map_eigenvectorUnitary (hH : H.IsHermitian) (c : ι → ℂ) :
         cexp (-∑ i, ((hH.eigenvalues i / 2 : ℝ) : ℂ) * (y i : ℂ) ^ 2 +
           ∑ i, (((hH.eigenvectorUnitary : Matrix ι ι ℝ).map ((↑) : ℝ → ℂ))ᵀ *ᵥ c) i * y i) := by
   refine ⟨?_, fun y ↦ by rw [exponent_mulVec_eq hH]⟩
-  have h := measurePreserving_mulVecLin_of_mem_orthogonalGroup hH.eigenvectorUnitary.property
+  have h :=
+    measurePreserving_mulVecLin_of_mem_orthogonalGroup _ volume hH.eigenvectorUnitary.property
   rwa [Matrix.coe_mulVecLin] at h
 
 omit [DecidableEq ι] in
@@ -201,7 +202,8 @@ theorem integrable_exp_neg_half_quadratic_iff (hH : H.IsHermitian) :
   refine ⟨fun h ↦ hH.posDef_iff_eigenvalues_pos.mpr fun j ↦ ?_, fun h ↦ ?_⟩
   · -- In the eigenbasis the integral is the product of `∫ exp (-λᵢ t² / 2) dt > 0`; as it is
     -- finite, so is each factor.
-    have hmp := measurePreserving_mulVecLin_of_mem_orthogonalGroup hH.eigenvectorUnitary.property
+    have hmp :=
+      measurePreserving_mulVecLin_of_mem_orthogonalGroup _ volume hH.eigenvectorUnitary.property
     rw [Matrix.coe_mulVecLin] at hmp
     have h' := (hmp.integrable_comp h.aestronglyMeasurable).mpr h
     have hprod (y : ι → ℝ) : ENNReal.ofReal (Real.exp

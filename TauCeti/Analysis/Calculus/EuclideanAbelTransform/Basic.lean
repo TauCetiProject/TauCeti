@@ -12,6 +12,7 @@ import TauCeti.Analysis.SpecialFunctions.Gaussian.Moments
 import TauCeti.Analysis.SpecialFunctions.Integrals.HalfLineRational
 import TauCeti.Analysis.SpecialFunctions.Integrals.Sqrt.Semicircle
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Sqrt
 
 /-!

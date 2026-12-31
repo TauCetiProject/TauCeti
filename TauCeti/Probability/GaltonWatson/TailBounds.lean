@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Asymptotics.RegularVariation.Basic
 public import TauCeti.Probability.GaltonWatson.Forest
 import TauCeti.Analysis.Asymptotics.RegularVariation.Sequence
 import TauCeti.Analysis.PSeries.Tail
-import TauCeti.Analysis.Real.SumInvSqrt
+import TauCeti.Analysis.Real.Sum.InvSqrt
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.Probability.GaltonWatson.GenerationSize
 import TauCeti.Probability.GaltonWatson.LocalLimit.Basic

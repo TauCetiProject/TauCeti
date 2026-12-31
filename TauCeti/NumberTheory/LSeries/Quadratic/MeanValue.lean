@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.LSeries.Quadratic.Truncation
 import Mathlib.Algebra.Order.Floor.Semifield
 import Mathlib.NumberTheory.Harmonic.Bounds
 import TauCeti.Algebra.Ring.Parity
-import TauCeti.Analysis.Real.SumInvSqrt
+import TauCeti.Analysis.Real.Sum.InvSqrt
 import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 import TauCeti.Data.Nat.Interval
 import TauCeti.Data.Nat.Periodic.Card
