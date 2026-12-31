@@ -114,15 +114,22 @@ theorem isBigO_integral_uniformSphereMeasure_cexp_sub_cos (hd : 2 ≤ Module.fin
     mul_assoc]
   exact mul_le_mul_of_nonneg_right (le_abs_self C) (by positivity)
 
-/-- **Decay of the Fourier transform of the sphere.** In dimension `d ≥ 2`, the Fourier transform
+/-- **Decay of the Fourier transform of the sphere.** In dimension `d`, the Fourier transform
 of the uniform probability on the unit sphere is bounded by `C (1 + |ξ|) ^ (-(d - 1) / 2)` for
 every frequency `ξ`. -/
-theorem exists_norm_integral_uniformSphereMeasure_cexp_le (hd : 2 ≤ Module.finrank ℝ E) :
+theorem exists_norm_integral_uniformSphereMeasure_cexp_le :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ ξ : E,
       ‖∫ y : sphere (0 : E) 1,
         cexp (((-(2 * π * ⟪ξ, (y : E)⟫) : ℝ) : ℂ) * I) ∂Probability.uniformSphereMeasure E‖ ≤
         C * (1 + ‖ξ‖) ^ (-(((Module.finrank ℝ E : ℝ) - 1) / 2)) := by
-  obtain ⟨C, hC0, hC⟩ := exists_norm_besselZonal_le hd
+  rcases lt_or_ge (Module.finrank ℝ E) 2 with hd | hd
+  · refine ⟨1, zero_le_one, fun ξ ↦ ?_⟩
+    have hd1 : (Module.finrank ℝ E : ℝ) ≤ 1 := by exact_mod_cast (by omega : Module.finrank ℝ E ≤ 1)
+    rw [integral_uniformSphereMeasure_cexp_eq_besselZonal, one_mul]
+    refine (norm_besselZonal_le_one _ ?_ _).trans
+      (Real.one_le_rpow (by linarith [norm_nonneg ξ]) (by linarith))
+    simp
+  obtain ⟨C, hC0, hC⟩ := exists_norm_besselZonal_le (Module.finrank ℝ E)
   refine ⟨C, hC0, fun ξ ↦ ?_⟩
   rw [integral_uniformSphereMeasure_cexp_eq_besselZonal]
   refine (hC _ (by positivity)).trans (mul_le_mul_of_nonneg_left ?_ hC0)
@@ -131,18 +138,18 @@ theorem exists_norm_integral_uniformSphereMeasure_cexp_le (hd : 2 ≤ Module.fin
   · nlinarith [Real.two_le_pi, norm_nonneg ξ]
   · linarith
 
-/-- **Decay of the Fourier transform of surface measure.** In dimension `d ≥ 2`, the Fourier
+/-- **Decay of the Fourier transform of surface measure.** In dimension `d`, the Fourier
 transform of the surface measure `volume.toSphere` of the unit sphere is bounded by
 `C (1 + |ξ|) ^ (-(d - 1) / 2)` for every frequency `ξ`. -/
-theorem exists_norm_integral_toSphere_cexp_le (hd : 2 ≤ Module.finrank ℝ E) :
+theorem exists_norm_integral_toSphere_cexp_le :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ ξ : E,
       ‖∫ y : sphere (0 : E) 1,
         cexp (((-(2 * π * ⟪ξ, (y : E)⟫) : ℝ) : ℂ) * I) ∂(volume : Measure E).toSphere‖ ≤
         C * (1 + ‖ξ‖) ^ (-(((Module.finrank ℝ E : ℝ) - 1) / 2)) := by
-  have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
-  obtain ⟨C, hC0, hC⟩ := exists_norm_integral_uniformSphereMeasure_cexp_le (E := E) hd
-  have hM0 : (volume : Measure E).toSphere univ ≠ 0 :=
-    Measure.measure_univ_ne_zero.2 (Measure.toSphere_ne_zero _)
+  obtain ⟨C, hC0, hC⟩ := exists_norm_integral_uniformSphereMeasure_cexp_le (E := E)
+  by_cases hM0 : (volume : Measure E).toSphere univ = 0
+  · refine ⟨0, le_rfl, fun ξ ↦ ?_⟩
+    simp [Measure.measure_univ_eq_zero.1 hM0]
   have hσ : (volume : Measure E).toSphere =
       (volume : Measure E).toSphere univ • Probability.uniformSphereMeasure E := by
     rw [Probability.uniformSphereMeasure_def E, smul_smul,

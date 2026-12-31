@@ -191,11 +191,17 @@ private theorem norm_besselZonal_le_of_one_le {n : ℕ} (hn : 2 ≤ n) {z C : �
       mul_le_mul_of_nonneg_left hcompare (by positivity)
     _ = (|C| + |K|) * (2 : ℝ) ^ α * (1 + z) ^ (-α) := by ring
 
-/-- **Decay of the zonal Bessel function.** For `n ≥ 2`,
-`|Ω_n(z, 1)| ≤ C (1 + z) ^ (-(n - 1) / 2)` for all `z ≥ 0`. -/
-theorem exists_norm_besselZonal_le {n : ℕ} (hn : 2 ≤ n) :
+/-- **Decay of the zonal Bessel function.** `|Ω_n(z, 1)| ≤ C (1 + z) ^ (-(n - 1) / 2)` for all
+`z ≥ 0`. For `n ≤ 1` the exponent is nonnegative and the bound is `|Ω_n| ≤ 1`. -/
+theorem exists_norm_besselZonal_le (n : ℕ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ z : ℝ, 0 ≤ z →
       ‖besselZonal n (z : ℂ) 1‖ ≤ C * (1 + z) ^ (-(((n : ℝ) - 1) / 2)) := by
+  rcases lt_or_ge n 2 with hn | hn
+  · refine ⟨1, zero_le_one, fun z hz ↦ ?_⟩
+    have hn1 : (n : ℝ) ≤ 1 := by exact_mod_cast (by omega : n ≤ 1)
+    rw [one_mul]
+    exact (norm_besselZonal_le_one n (lam := (z : ℂ)) (by simp) 1).trans
+      (Real.one_le_rpow (by linarith) (by linarith))
   set α : ℝ := ((n : ℝ) - 1) / 2
   set K : ℝ := Probability.polarConstant n * (2 : ℝ) ^ α *
     Real.Gamma (((n : ℝ) - 1) / 2)
