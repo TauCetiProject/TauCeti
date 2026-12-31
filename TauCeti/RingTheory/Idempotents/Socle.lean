@@ -58,7 +58,8 @@ noncomputable def spanSingletonEquivDualOfSocleEqSpan (ℓ : Module.Dual k A)
     apply LinearMap.IsPerfPair.of_injective'
     · refine (injective_iff_map_eq_zero B).mpr fun x hx ↦ ?_
       by_contra hx0
-      obtain ⟨a, ha, hz⟩ := exists_mul_eq_of_socle_le_span hP.le hx0
+      obtain ⟨a, ha, hz⟩ := exists_smul_eq_of_socle_le_span hP.le hx0
+      rw [smul_eq_mul] at ha
       have hzQ : op z ∈ Q := Q.map_subtype_le (socle Aᵐᵒᵖ Q)
         (hQ.ge (Submodule.mem_span_singleton_self _))
       have hfz : f * z = z := congrArg unop ((mem_span_singleton_iff_mul_eq_self hf.op).mp hzQ)
@@ -67,7 +68,8 @@ noncomputable def spanSingletonEquivDualOfSocleEqSpan (ℓ : Module.Dual k A)
         LinearMap.congr_fun hx ⟨op a * op f, Ideal.mem_span_singleton'.mpr ⟨_, rfl⟩⟩
     · refine (injective_iff_map_eq_zero B.flip).mpr fun y hy ↦ ?_
       by_contra hy0
-      obtain ⟨a, ha, hz⟩ := exists_mul_eq_of_socle_le_span hQ.le hy0
+      obtain ⟨a, ha, hz⟩ := exists_smul_eq_of_socle_le_span hQ.le hy0
+      rw [smul_eq_mul] at ha
       have hzP : z ∈ P := P.map_subtype_le (socle A P)
         (hP.ge (Submodule.mem_span_singleton_self _))
       have hze := (mem_span_singleton_iff_mul_eq_self he).mp hzP

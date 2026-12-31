@@ -8,20 +8,16 @@ module
 public import TauCeti.RepresentationTheory.Quiver.SpecialBiserial.ArrowIdeal
 public import TauCeti.RingTheory.SimpleModule.Socle
 import TauCeti.Algebra.Module.Projective.Jacobson
-import TauCeti.RepresentationTheory.Quiver.AdmissibleIdeal.Arrow
+import TauCeti.Algebra.Module.Projective.Local
 import TauCeti.RepresentationTheory.Quiver.AdmissibleIdeal.Radical.Vertex
 import TauCeti.RepresentationTheory.Quiver.AdmissibleIdeal.Vertex
 import TauCeti.RingTheory.Idempotents.Corner.Local
 import TauCeti.RingTheory.Idempotents.Corner.Opposite
 import TauCeti.RingTheory.Idempotents.Projective
-import TauCeti.RingTheory.Uniserial.Submodule
 import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # Vertex projectives with two branches
-
-Two distinct arrows out of a vertex give incomparable submodules of its left
-projective whenever the relations are supported in length at least two.
 
 For admissible relations over a field with unique continuation, assume that at
 most two arrows leave the vertex. If their branches meet in a nonzero vector,
@@ -91,30 +87,6 @@ private theorem socle_of_two_branches {k R ι : Type*} [CommSemiring k]
     exact ⟨⟨z, hsub hz⟩, le_socle hs hz, rfl⟩
 
 variable {k : Type w} {Q : Type u} [Quiver.{v} Q] [Finite Q]
-
-section Uniserial
-
-variable [CommRing k] [Nontrivial k] {I : Ideal (pathAlgebra k Q)} [I.IsTwoSided]
-
-local notation "A" => pathAlgebra k Q ⧸ I
-local notation "π" => Ideal.Quotient.mk I
-
-/-- Two distinct outgoing arrows make the left vertex projective nonuniserial,
-even when the two branches have zero intersection. -/
-theorem not_submodule_le_total_span_vertexIdempotent (ha : I ≤ arrowIdeal k Q ^ 2)
-    {i : Q} {a b : Σ j : Q, i ⟶ j} (hab : a ≠ b) :
-    ¬ Std.Total (α := Submodule A (Ideal.span {π (vertexIdempotent k i)})) (· ≤ ·) := by
-  intro ht
-  have hle (d : Σ t : Q, i ⟶ t) :
-      Ideal.span {π (ofArrow d.2)} ≤ Ideal.span {π (vertexIdempotent k i)} :=
-    (Ideal.span_singleton_le_iff_mem _).mpr (Ideal.mem_span_singleton'.mpr
-      ⟨π (ofArrow d.2), by rw [← map_mul, ofArrow_mul_vertexIdempotent_self]⟩)
-  apply hab
-  rcases Submodule.le_total_of_le (hle a) (hle b) with h | h
-  · exact (span_mk_ofArrow_le_iff ha a b).mp h
-  · exact ((span_mk_ofArrow_le_iff ha b a).mp h).symm
-
-end Uniserial
 
 variable [Field k] {I : Ideal (pathAlgebra k Q)} [I.IsTwoSided]
 
