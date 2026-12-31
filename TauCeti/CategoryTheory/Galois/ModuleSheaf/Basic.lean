@@ -190,6 +190,7 @@ theorem coe_modulePresheafObjEquivInvariants_apply {S : ContAction FintypeCat.{u
     Types.isTerminalEquivUnique _ (hS.isTerminalObj (fiberFunctor G))
   Functor.coe_modulePresheafObjEquivInvariants_apply (toAction G) ρ (S := S) φ s
 
+omit [IsTopologicalGroup G] in
 /-- **`G`-maps from the left regular `G`-set.** For a finite discrete group `G` and `M ≠ 0`, there
 is a nonzero `G`-map from the left regular `G`-set into `ρ`: the orbit map `g ↦ ρ g m` of a
 nonzero `m`. -/

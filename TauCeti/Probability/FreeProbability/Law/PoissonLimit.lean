@@ -24,7 +24,9 @@ statement that `μ_N^{⊞N}` converges weakly to `π_{r,c}` when `μ_N` has the 
 `r / N * c ^ k` for `k ≥ 1`.
 
 These are weak-convergence consequences of the algebraic moment-level free Poisson limit theorem
-and the method of moments, as `TauCeti.Probability.freePoisson` is compactly supported.
+and the method of moments, as `TauCeti.Probability.freePoisson` is compactly supported. The moment
+convergence holds more generally: if `N ∫ x ^ k dμ_N → κ k` for every `k ≥ 1`, the moments of
+`μ_N^{⊞N}` converge to those of a law with free cumulants `κ k`.
 
 ## Main results
 
@@ -36,11 +38,15 @@ and the method of moments, as `TauCeti.Probability.freePoisson` is compactly sup
   convolution powers `μ_N^{⊞N}` of laws with the Bernoulli moments `r / N * c ^ k`, and
   `TauCeti.Probability.tendsto_integral_pow_freeConvPow_freePoisson`: the convergence of
   their moments.
+* `TauCeti.Probability.tendsto_integral_pow_freeConvPow_of_tendsto_natCast_mul`: the moments of
+  `μ_N^{⊞N}` converge to `∑_{π ∈ NC(n)} ∏_{B ∈ π} κ #B` whenever `N ∫ x ^ k dμ_N → κ k` for
+  `k ≥ 1`.
 
 ## References
 
 * A. Nica, R. Speicher, *Lectures on the Combinatorics of Free Probability*, Proposition 12.11 and
-  Lecture 12.
+  Lecture 12, and Theorem 13.1 for the limit theorem for sums of free, identically distributed
+  elements.
 * G. W. Anderson, A. Guionnet, O. Zeitouni, *An Introduction to Random Matrices*, §5.3.3.
 -/
 
@@ -96,6 +102,37 @@ end TauCeti.IsFreelyIndependentElements
 
 namespace TauCeti.Probability
 
+/-- **Moment convergence for free convolution powers.** Let `μ N` be compactly supported
+probability measures whose rescaled moments converge, `N * ∫ x ^ k dμ_N → κ k` for every `k ≥ 1`.
+Then every moment of the free convolution power `μ_N^{⊞N}` converges to
+`∑_{π ∈ NC(n)} ∏_{B ∈ π} κ #B`, the moment of a law whose free cumulants are the `κ k`. -/
+theorem tendsto_integral_pow_freeConvPow_of_tendsto_natCast_mul {μ : ℕ → Measure ℝ}
+    [∀ N, IsProbabilityMeasure (μ N)] (hμ : ∀ N, IsCompact (μ N).support) {κ : ℕ → ℝ}
+    (hκ : ∀ k, k ≠ 0 → Tendsto (fun N : ℕ => (N : ℝ) * ∫ x, x ^ k ∂μ N) atTop (𝓝 (κ k)))
+    (n : ℕ) :
+    Tendsto (fun N => ∫ x, x ^ n ∂(μ N).freeConvPow N) atTop
+      (𝓝 (∑ π : NoncrossingPartition (univ : Finset (Fin n)), ∏ B ∈ π.val.parts, κ #B)) := by
+  -- Realize `μ_N^{⊞N}` as the law of a sum of `N` free copies of `μ N`.
+  choose A _ _ _ φ b hφ hb hfree hlaw _ using fun N =>
+    exists_isFreelyIndependentElements_law_eq (fun _ : Fin N => μ N) fun _ => hμ N
+  have hsum (N : ℕ) : (φ N).law (∑ j, b N j) = (μ N).freeConvPow N := by
+    simpa using (hfree N).law_sum (hφ N) (T := univ) (fun j _ => hb N j) fun j _ => hlaw N j
+  have h := tendsto_apply_sum_pow_of_tendsto_natCast_mul (φ := fun N => (φ N).toLinearMap)
+    (Eventually.of_forall hfree) (Eventually.of_forall hφ)
+    (m := fun N k => ((∫ x, x ^ k ∂μ N : ℝ) : ℂ)) (κ := fun k => (κ k : ℂ)) ?_
+    (fun k hk => by
+      simpa [Function.comp_def] using (Complex.continuous_ofReal.tendsto _).comp (hκ k hk)) n
+  · have hre := (Complex.continuous_re.tendsto _).comp h
+    simp_rw [← hsum]
+    convert hre using 2 with N
+    · rw [Function.comp_apply, PositiveLinearMap.coe_toLinearMap,
+        ← PositiveLinearMap.ofReal_integral_pow_law _ (isSelfAdjoint_sum _ fun j _ => hb N j),
+        Complex.ofReal_re]
+    · norm_cast
+  · refine .of_forall fun N j k _ => ?_
+    rw [PositiveLinearMap.coe_toLinearMap,
+      ← PositiveLinearMap.ofReal_integral_pow_law _ (hb N j), hlaw N j]
+
 /-- **Moment convergence in the free Poisson limit theorem for free convolution powers.** Let
 `μ N` be compactly supported probability measures with, for all large `N`, the Bernoulli moments
 `∫ x ^ k dμ_N = r / N * c ^ k` for `k ≥ 1`. Then every moment of the free convolution power
@@ -105,26 +142,13 @@ theorem tendsto_integral_pow_freeConvPow_freePoisson {μ : ℕ → Measure ℝ}
     (hmom : ∀ᶠ N in atTop, ∀ k, k ≠ 0 → ∫ x, x ^ k ∂μ N = r / N * c ^ k) (n : ℕ) :
     Tendsto (fun N => ∫ x, x ^ n ∂(μ N).freeConvPow N) atTop
       (𝓝 (∫ x, x ^ n ∂freePoisson r c)) := by
-  -- Realize `μ_N^{⊞N}` as the law of a sum of `N` free copies of `μ N`.
-  choose A _ _ _ φ b hφ hb hfree hlaw _ using fun N =>
-    exists_isFreelyIndependentElements_law_eq (fun _ : Fin N => μ N) fun _ => hμ N
-  have hsum (N : ℕ) : (φ N).law (∑ j, b N j) = (μ N).freeConvPow N := by
-    simpa using (hfree N).law_sum (hφ N) (T := univ) (fun j _ => hb N j) fun j _ => hlaw N j
-  have h := tendsto_apply_sum_pow_of_apply_pow_eq_div_mul_pow (φ := fun N => (φ N).toLinearMap)
-    (Eventually.of_forall hfree) (Eventually.of_forall hφ) (r := ((r : ℝ) : ℂ)) (c := (c : ℂ))
-    ?_ n
-  · have hre := (Complex.continuous_re.tendsto _).comp h
-    simp_rw [← hsum]
-    convert hre using 2 with N
-    · rw [Function.comp_apply, PositiveLinearMap.coe_toLinearMap,
-        ← PositiveLinearMap.ofReal_integral_pow_law _ (isSelfAdjoint_sum _ fun j _ => hb N j),
-        Complex.ofReal_re]
-    · rw [integral_pow_freePoisson]
-      norm_cast
-  · filter_upwards [hmom] with N hN j k hk
-    rw [PositiveLinearMap.coe_toLinearMap,
-      ← PositiveLinearMap.ofReal_integral_pow_law _ (hb N j), hlaw N j, hN k hk]
-    simp
+  have h := tendsto_integral_pow_freeConvPow_of_tendsto_natCast_mul hμ
+    (κ := fun k => r * c ^ k) (fun k hk => tendsto_const_nhds.congr' ?_) n
+  · rwa [NoncrossingPartition.sum_prod_mul_pow_card, card_univ, Fintype.card_fin,
+      ← integral_pow_freePoisson] at h
+  · filter_upwards [hmom, eventually_ne_atTop 0] with N hN hN0
+    rw [hN k hk]
+    field_simp [Nat.cast_ne_zero.2 hN0]
 
 /-- **The free Poisson limit theorem for free convolution powers.** Let `μ N` be compactly
 supported probability measures with, for all large `N`, the Bernoulli moments

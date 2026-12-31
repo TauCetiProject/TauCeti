@@ -61,6 +61,7 @@ commutative exactly when `Γ` is (`isMulCommutative_iff`).
 * `TauCeti.completedGroupAlgebra R Γ`: the completed group algebra `R[[Γ]]`.
 * `TauCeti.completedGroupAlgebra.proj R Γ U`: the projection onto `R[Γ ⧸ U]`.
 * `TauCeti.completedGroupAlgebra.of R Γ`: the group elements inside `R[[Γ]]`.
+* `TauCeti.completedGroupAlgebra.groupAlgebraLeftModule R Γ`: the left `R[Γ]`-module `R[[Γ]]`.
 * `TauCeti.completedGroupAlgebra.mk`: an element from a compatible family of elements
   of the group algebras `R[Γ ⧸ U]`.
 * `TauCeti.completedGroupAlgebra.lift`: the `R`-algebra homomorphism into `R[[Γ]]` assembled
@@ -329,6 +330,28 @@ noncomputable def of : Γ →* completedGroupAlgebra R Γ where
 theorem proj_of (U : OpenNormalSubgroup Γ) (γ : Γ) :
     proj R Γ U (of R Γ γ) = MonoidAlgebra.single (γ : Γ ⧸ U.toSubgroup) 1 := by
   simp [of]
+
+/-- The left `R[Γ]`-module structure on `R[[Γ]]`: multiplication by the image of an element of
+`R[Γ]` under the linear extension of `of R Γ`. It is a definition, not an instance. -/
+@[instance_reducible]
+noncomputable def groupAlgebraLeftModule :
+    Module (MonoidAlgebra R Γ) (completedGroupAlgebra R Γ) :=
+  Module.compHom _ (MonoidAlgebra.lift R _ Γ (of R Γ)).toRingHom
+
+variable {R Γ} in
+/-- The action of `groupAlgebraLeftModule` is left multiplication by the image in `R[[Γ]]`. -/
+@[simp]
+theorem groupAlgebraLeftModule_smul (a : MonoidAlgebra R Γ) (x : completedGroupAlgebra R Γ) :
+    letI := groupAlgebraLeftModule R Γ
+    a • x = MonoidAlgebra.lift R _ Γ (of R Γ) a * x :=
+  (rfl)
+
+/-- The action of `groupAlgebraLeftModule` is compatible with the scalars of `R`. -/
+theorem isScalarTower_groupAlgebraLeftModule :
+    letI := groupAlgebraLeftModule R Γ
+    IsScalarTower R (MonoidAlgebra R Γ) (completedGroupAlgebra R Γ) :=
+  letI := groupAlgebraLeftModule R Γ
+  ⟨fun r a x ↦ by simp only [groupAlgebraLeftModule_smul, map_smul, smul_mul_assoc]⟩
 
 /-- Every projection is surjective. -/
 theorem proj_surjective (U : OpenNormalSubgroup Γ) : Function.Surjective (proj R Γ U) := by

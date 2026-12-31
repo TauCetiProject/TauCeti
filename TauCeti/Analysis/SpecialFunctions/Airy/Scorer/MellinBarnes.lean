@@ -12,7 +12,7 @@ import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.Sector.Bounds
 import TauCeti.Analysis.MellinInversion
 import TauCeti.Analysis.MellinTransform
-import TauCeti.Analysis.MellinTransform.Convolution
+import TauCeti.Analysis.MellinTransform.Convolution.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Vertical

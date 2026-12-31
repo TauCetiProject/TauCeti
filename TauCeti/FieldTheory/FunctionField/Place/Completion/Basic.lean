@@ -406,6 +406,11 @@ theorem algebraMap_completion (x : F) :
   rw [UniformSpace.Completion.algebraMap_def, WithVal.algebraMap_right_apply,
     Algebra.algebraMap_self_apply, P.completionEmbedding_apply]
 
+/-- The function field is dense in its completion at `P`, for the algebra structure
+`TauCeti.Place.completionAlgebra`. -/
+theorem denseRange_algebraMap_completion : DenseRange (algebraMap F P.Completion) := by
+  simpa only [funext P.algebraMap_completion] using P.denseRange_completionEmbedding
+
 /-- The scoped `𝒪_P`-algebra structure on `F̂_P` acts via `TauCeti.Place.completionEmbedding`. -/
 @[simp]
 theorem algebraMap_completionIntegersFieldAlgebra (r : P.integers) :

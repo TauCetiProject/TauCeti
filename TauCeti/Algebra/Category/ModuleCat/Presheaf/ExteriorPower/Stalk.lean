@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.Presheaf.ExteriorPower.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Presheaf.Stalk
 public import TauCeti.Topology.Sheaves.Stalks.FiniteFamilies
+import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
 /-!
 # Exterior powers commute with stalks
@@ -318,5 +319,24 @@ theorem exteriorPowerStalkEquiv_naturality
   congr 1
   funext i
   exact (stalkMapCommRing_germ x f U hx (s i)).symm
+
+/-- Taking sectionwise exterior powers preserves bijectivity of a morphism on a stalk. -/
+theorem bijective_stalkMapCommRing_exteriorPower_map
+    {N : PresheafOfModules.{u} (R ⋙ forget₂ CommRingCat RingCat.{u})} (f : M ⟶ N)
+    (hf : Function.Bijective (stalkMapCommRing x f)) :
+    Function.Bijective
+      (stalkMapCommRing x ((PresheafOfModulesOfCommRing.exteriorPower n).map f)) := by
+  let e := LinearEquiv.ofBijective (stalkMapCommRing x f) hf
+  have hn := exteriorPowerStalkEquiv_naturality M x n f
+  -- The linear equivalence has the original stalk map as its forward linear map.
+  change _ = (exteriorPower.map n e.toLinearMap).comp _ at hn
+  rw [← LinearEquiv.exteriorPower_toLinearMap] at hn
+  apply ((N.exteriorPowerStalkEquiv x n).bijective.of_comp_iff' _).mp
+  have h : (⇑(N.exteriorPowerStalkEquiv x n) ∘
+      ⇑(stalkMapCommRing x ((PresheafOfModulesOfCommRing.exteriorPower n).map f))) =
+        (⇑(e.exteriorPower n) ∘ ⇑(M.exteriorPowerStalkEquiv x n)) :=
+    congrArg (fun l ↦ l.toFun) hn
+  rw [h]
+  exact (e.exteriorPower n).bijective.comp (M.exteriorPowerStalkEquiv x n).bijective
 
 end PresheafOfModules

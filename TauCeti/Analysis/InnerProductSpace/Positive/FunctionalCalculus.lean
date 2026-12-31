@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.ContinuousFunctionalCalculus
 public import TauCeti.Analysis.Matrix.Exponential.Log
+import TauCeti.Analysis.InnerProductSpace.Adjoint.MatrixOrthonormal.Basic
 
 /-!
 # Smooth functional calculus for positive operators in finite dimension
@@ -41,12 +42,7 @@ positive cone, not on an open subset of all operators. -/
 theorem contDiffOn_rpow (s : ℝ) {n : ℕ∞ω} :
     ContDiffOn 𝕜 n (fun A : E →L[𝕜] E ↦ A ^ s) {A | IsStrictlyPositive A} := by
   let b := stdOrthonormalBasis 𝕜 E
-  let e : Matrix (Fin (Module.finrank 𝕜 E)) (Fin (Module.finrank 𝕜 E)) 𝕜 ≃⋆ₐ[𝕜]
-      (E →L[𝕜] E) :=
-    (LinearMap.toMatrixOrthonormal b).symm.trans
-      { LinearMap.toContinuousLinearMap with
-        map_mul' := fun _ _ ↦ rfl
-        map_star' := LinearMap.adjoint_toContinuousLinearMap }
+  let e := (toMatrixOrthonormal b).symm
   have he : ContDiff 𝕜 n e := e.toAlgEquiv.toLinearEquiv.toContinuousLinearEquiv.contDiff
   have hei : ContDiff 𝕜 n e.symm :=
     e.symm.toAlgEquiv.toLinearEquiv.toContinuousLinearEquiv.contDiff

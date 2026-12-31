@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import TauCeti.LinearAlgebra.Eigenspace.Dominant
+import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Diagonal
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Coordinates
 
 /-!
@@ -23,6 +24,13 @@ at level `α` keeps the coordinates of index `i` with `α ≤ ‖d i‖` and kil
 
 * `OrthonormalBasis.repr_pow_apply_of_eigenbasis`: in an orthonormal eigenbasis, the coordinates
   of `(T ^ k) x` are those of `x` scaled by `d i ^ k`.
+* `OrthonormalBasis.opNorm_le_of_eigenbasis`: `‖T‖` is at most any nonnegative upper bound for the
+  `‖d i‖`.
+* `OrthonormalBasis.exists_opNorm_eq_of_eigenbasis`: on a nontrivial space, `‖T‖` is the
+  largest of the `‖d i‖`.
+* `OrthonormalBasis.sum_mul_inner_pos_of_eigenbasis`: for an operator `A ≠ 0` with an orthonormal
+  eigenbasis on a real space, and `f` odd and strictly increasing, `∑ i, f (d i) * ⟪b i, B (b i)⟫`
+  is positive for all `B` close to `A / ‖A‖`.
 * `OrthonormalBasis.repr_starProjection_eigenspace_apply_of_eigenbasis`: in an orthonormal
   eigenbasis, the projection onto the eigenspace of `λ` keeps the coordinates of index `i` with
   `d i = λ` and kills the others.
@@ -66,6 +74,79 @@ theorem repr_pow_apply_of_eigenbasis (b : OrthonormalBasis ι 𝕜 E) {T : E →
     b.repr ((T ^ k) x) i = d i ^ k * b.repr x i :=
   b.repr_apply_of_eigenbasis _
     (fun j ↦ HasEigenvector.pow_apply ⟨mem_eigenspace_iff.2 (hbd j), b.toBasis.ne_zero j⟩ k) x i
+
+/-- The norm of an operator with an orthonormal eigenbasis is at most any nonnegative upper bound
+for the moduli of the eigenvalues. -/
+theorem opNorm_le_of_eigenbasis (b : OrthonormalBasis ι 𝕜 E) {T : E →L[𝕜] E} {d : ι → 𝕜}
+    (hbd : ∀ i, T (b i) = d i • b i) {C : ℝ} (hC₀ : 0 ≤ C) (hC : ∀ i, ‖d i‖ ≤ C) : ‖T‖ ≤ C := by
+  have : FiniteDimensional 𝕜 E := b.toBasis.finiteDimensional_of_finite
+  have : CompleteSpace E := FiniteDimensional.completeSpace 𝕜 E
+  let m : lp (fun _ : ι ↦ 𝕜) ⊤ := ⟨d, Memℓp.all d⟩
+  -- `T` is the diagonal operator with entries `d`.
+  have hT : T = b.toHilbertBasis.diagonal m := by
+    refine ContinuousLinearMap.coe_injective (b.toBasis.ext fun i ↦ ?_)
+    have h := b.toHilbertBasis.diagonal_apply_self m i
+    rw [OrthonormalBasis.coe_toHilbertBasis] at h
+    rw [OrthonormalBasis.coe_toBasis, ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_coe, hbd]
+    exact h.symm
+  rw [hT, HilbertBasis.norm_diagonal]
+  exact lp.norm_le_of_forall_le hC₀ hC
+
+/-- On a nontrivial space, the norm of an operator with an orthonormal eigenbasis is the largest
+modulus of an eigenvalue. -/
+theorem exists_opNorm_eq_of_eigenbasis [Nontrivial E] (b : OrthonormalBasis ι 𝕜 E) {T : E →L[𝕜] E}
+    {d : ι → 𝕜} (hbd : ∀ i, T (b i) = d i • b i) : ∃ i, ‖T‖ = ‖d i‖ ∧ ∀ j, ‖d j‖ ≤ ‖d i‖ := by
+  have : Nonempty ι := b.toBasis.index_nonempty
+  obtain ⟨i, hi⟩ := Finite.exists_max fun i ↦ ‖d i‖
+  refine ⟨i, (b.opNorm_le_of_eigenbasis hbd (norm_nonneg _) hi).antisymm ?_, hi⟩
+  simpa [hbd, norm_smul] using T.unit_le_opNorm (b i) (b.norm_eq_one i).le
+
+/-- Let `A ≠ 0` have the orthonormal eigenbasis `b`, with `A (b i) = μ i • b i`, on a real inner
+product space, and let `f` be odd and strictly increasing. If `B` is so close to `A / ‖A‖` that
+`‖B - ‖A‖⁻¹ • A‖` is less than the inverse of the dimension, then
+`∑ i, f (μ i) * ⟪b i, B (b i)⟫` is positive. -/
+theorem sum_mul_inner_pos_of_eigenbasis {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+    (b : OrthonormalBasis ι ℝ V) {A B : V →L[ℝ] V} {μ : ι → ℝ} (hb : ∀ i, A (b i) = μ i • b i)
+    (hA : A ≠ 0) {f : ℝ → ℝ} (hf : StrictMono f) (hodd : f.Odd)
+    (hB : Fintype.card ι * ‖B - ‖A‖⁻¹ • A‖ < 1) :
+    0 < ∑ i, f (μ i) * ⟪b i, B (b i)⟫_ℝ := by
+  obtain ⟨x, hx⟩ := ContinuousLinearMap.exists_ne_zero hA
+  have : Nontrivial V := nontrivial_of_ne _ _ hx
+  obtain ⟨j, hj, hmax⟩ := b.exists_opNorm_eq_of_eigenbasis hb
+  simp only [Real.norm_eq_abs] at hj hmax
+  have hn : 0 < ‖A‖ := norm_pos_iff.2 hA
+  have hf0 : 0 < f ‖A‖ := hodd.map_zero ▸ hf hn
+  have hle (i) : |f (μ i)| ≤ f ‖A‖ := by
+    obtain ⟨h1, h2⟩ := abs_le.1 (hj ▸ hmax i)
+    exact abs_le.2 ⟨hodd ‖A‖ ▸ hf.monotone h1, hf.monotone h2⟩
+  have hnonneg (i) : 0 ≤ f (μ i) * μ i := (le_total 0 (μ i)).elim
+    (fun h ↦ mul_nonneg (hodd.map_zero ▸ hf.monotone h) h)
+    fun h ↦ mul_nonneg_of_nonpos_of_nonpos (hodd.map_zero ▸ hf.monotone h) h
+  have hfj : f (μ j) * μ j = f ‖A‖ * ‖A‖ := by
+    rcases abs_choice (μ j) with h | h <;> simp only [hj, h, hodd (μ j), neg_mul_neg]
+  set D := B - ‖A‖⁻¹ • A with hD
+  have hterm (i) : ‖A‖⁻¹ * (f (μ i) * μ i) - f ‖A‖ * ‖D‖ ≤ f (μ i) * ⟪b i, B (b i)⟫_ℝ := by
+    have hBi : ⟪b i, B (b i)⟫_ℝ = ⟪b i, D (b i)⟫_ℝ + ‖A‖⁻¹ * μ i := by
+      rw [hD, sub_apply, smul_apply, hb, inner_sub_right, inner_smul_right, inner_smul_right,
+        real_inner_self_eq_norm_sq, b.norm_eq_one]
+      ring
+    have hDi : |⟪b i, D (b i)⟫_ℝ| ≤ ‖D‖ := by
+      simpa [b.norm_eq_one] using (abs_real_inner_le_norm (b i) (D (b i))).trans
+        (mul_le_mul_of_nonneg_left (D.le_opNorm (b i)) (norm_nonneg _))
+    have h := neg_abs_le (f (μ i) * ⟪b i, D (b i)⟫_ℝ)
+    rw [abs_mul] at h
+    linarith [mul_le_mul (hle i) hDi (abs_nonneg _) hf0.le,
+      mul_add (f (μ i)) ⟪b i, D (b i)⟫_ℝ (‖A‖⁻¹ * μ i), congrArg (f (μ i) * ·) hBi]
+  calc 0 < f ‖A‖ * (1 - Fintype.card ι * ‖D‖) := mul_pos hf0 (sub_pos.2 hB)
+    _ = ‖A‖⁻¹ * (f (μ j) * μ j) - Fintype.card ι * (f ‖A‖ * ‖D‖) := by
+      rw [hfj]
+      field_simp
+    _ ≤ ∑ i, ‖A‖⁻¹ * (f (μ i) * μ i) - Fintype.card ι * (f ‖A‖ * ‖D‖) :=
+      sub_le_sub_right (Finset.single_le_sum (f := fun i ↦ ‖A‖⁻¹ * (f (μ i) * μ i))
+        (fun i _ ↦ mul_nonneg (inv_nonneg.2 hn.le) (hnonneg i)) (Finset.mem_univ j)) _
+    _ = ∑ i, (‖A‖⁻¹ * (f (μ i) * μ i) - f ‖A‖ * ‖D‖) := by
+      rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+    _ ≤ _ := Finset.sum_le_sum fun i _ ↦ hterm i
 
 /-- In an orthonormal eigenbasis `b` of `T`, with `T (b i) = d i • b i`, the orthogonal projection
 onto the eigenspace of `λ` keeps the coordinates of index `i` with `d i = λ` and kills the

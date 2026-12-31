@@ -9,7 +9,9 @@ public import Mathlib.RingTheory.PowerSeries.Evaluation
 public import Mathlib.Topology.Algebra.Algebra
 public import TauCeti.RingTheory.FormalGroup.AddInv
 public import TauCeti.RingTheory.MvPowerSeries.Evaluation.Basic
+import TauCeti.RingTheory.FormalGroup.Basic
 import TauCeti.RingTheory.MvPowerSeries.Substitution
+import TauCeti.Topology.Algebra.Nonarchimedean.GeometricSeries
 
 /-!
 # Points of a formal group law in topologically nilpotent elements
@@ -44,6 +46,10 @@ which mention no topology on `R` either.
 
 * `FormalGroup.TopNilpotentPoint.hasSum_val_add`: `x +_F y` is the sum of the convergent series
   `∑ aᵢⱼ xⁱ yʲ`.
+* `FormalGroup.TopNilpotentPoint.exists_val_add_eq`: `x +_F y = x + y + x y c` for some `c`, so to
+  first order addition of points is addition of coordinates.
+* `FormalGroup.TopNilpotentPoint.associated_val_sub`: the coordinate of `x -_F y` is a unit times
+  the difference of the coordinates of `x` and `y`.
 * `FormalGroup.TopNilpotentPoint.hasSum_val_neg`: `-x` is the sum of the convergent series
   `∑ cₙ xⁿ`, where `i(X) = ∑ cₙ Xⁿ` is the formal inverse.
 * `FormalGroup.TopNilpotentPoint.map_id`, `FormalGroup.TopNilpotentPoint.map_comp`: functoriality.
@@ -146,6 +152,19 @@ theorem hasSum_val_add (x y : F.TopNilpotentPoint A) :
     F.toPowerSeries using 2 with d
   simp [Algebra.smul_def, Finsupp.prod_fintype, Fin.prod_univ_two]
 
+/-- The sum of two points has coordinate `x + y + x y c` for some `c`: to first order, addition of
+points is addition of coordinates. -/
+theorem exists_val_add_eq (x y : F.TopNilpotentPoint A) :
+    ∃ c : A, (x + y).val = x.val + y.val + x.val * y.val * c := by
+  let _ : UniformSpace R := ⊥
+  obtain ⟨G, hG⟩ := F.exists_eq_X_zero_add_X_one_add_mul
+  have hxy := hasEval_finTwo x.hasEval y.hasEval
+  refine ⟨eval₂ (algebraMap R A) ![x.val, y.val] G, ?_⟩
+  rw [val_add_eq_eval₂, hG,
+    ← coe_eval₂Hom continuous_of_discreteTopology hxy, map_add, map_add, map_mul,
+    map_mul]
+  simp [coe_eval₂Hom]
+
 /-- **The negation of a point is a convergent series**: `-x = ∑ cₙ xⁿ`, where `i(X) = ∑ cₙ Xⁿ` is
 the formal inverse of `F`. -/
 theorem hasSum_val_neg (x : F.TopNilpotentPoint A) :
@@ -213,6 +232,18 @@ noncomputable instance : AddGroup (F.TopNilpotentPoint A) :=
       -- `PowerSeries.eval₂` and `PowerSeries.X` are by definition the evaluation at the family
       -- `fun _ ↦ x` and the variable `X ()`; unfolding them matches `h`.
       simpa [val_add_eq_eval₂, val_neg_eq_eval₂, PowerSeries.eval₂, PowerSeries.X] using h }
+
+/-- The coordinate of the difference `x - y` of two points for the formal group law and the
+difference of their coordinates differ by a unit. -/
+theorem associated_val_sub (x y : F.TopNilpotentPoint A) :
+    Associated (x - y).val (x.val - y.val) := by
+  -- For `z = x - y` in the formal group, the coordinates of `x = z + y` and `y` differ by
+  -- `z (1 + y c)` for some `c`.
+  obtain ⟨c, hc⟩ := exists_val_add_eq F (x - y) y
+  rw [sub_add_cancel] at hc
+  have := IsLinearTopology.nonarchimedeanAddGroup A (M := A)
+  have hu : IsUnit (1 + y.val * c) := (y.hasEval.mul_right c).isUnit_one_add
+  exact ⟨hu.unit, by rw [hu.unit_spec, hc]; ring⟩
 
 /-- The points of a commutative formal group law form a commutative group. -/
 noncomputable instance [F.IsComm] : AddCommGroup (F.TopNilpotentPoint A) :=

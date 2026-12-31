@@ -9,9 +9,9 @@ public import Mathlib.RingTheory.MvPowerSeries.Substitution
 public import Mathlib.RingTheory.PowerSeries.Exp
 public import TauCeti.RingTheory.PowerSeries.Primitive
 import Mathlib.Algebra.Module.Rat
-import Mathlib.RingTheory.PowerSeries.Order
 import TauCeti.RingTheory.MvPowerSeries.ImplicitFunction
 import TauCeti.RingTheory.PowerSeries.Exp.Subst
+import TauCeti.RingTheory.PowerSeries.Order
 import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
@@ -122,7 +122,7 @@ theorem existsUnique_forall_derivative_eq_of_X_pow_dvd {ι : Type*} [Algebra ℚ
     fun {a b n} hab i ↦ by
       rw [← order_eq_order, ← map_sub, nat_le_order_iff]
       have hd := X_pow_dvd_iff.mp <| hΦ (hC a.prop) (hC b.prop) (n := n) (fun j ↦ by
-        rw [add_sub_add_left_eq_sub, X_pow_dvd_iff, ← nat_le_order_iff, order_eq_order]
+        rw [add_sub_add_left_eq_sub, X_pow_dvd_iff_le_order, order_eq_order]
         exact hab j) i
       rintro (_ | k) hk
       · exact coeff_zero_primitive _

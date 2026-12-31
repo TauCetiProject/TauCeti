@@ -39,7 +39,8 @@ functions on the relative period domain with `φ(b) = π b`, with the topologica
 of `A`, which are the points of the universal cover of the Lubin–Tate formal group. This file treats
 one annulus at a time; eigenvectors extend uniquely to larger annuli by
 `TauCeti.RamifiedWittVector.bijOn_intervalRingRestrict_frobeniusEigenspace`. It does not construct
-`O(1)`, and it does not compare the addition of eigenvectors with the formal group law.
+`O(1)`. The addition of eigenvectors is compared with the formal group law in
+`TauCeti.RingTheory.WittVector.Ramified.IntervalRing.LubinTate.UniversalCover`.
 
 ## Method
 
@@ -255,7 +256,7 @@ private theorem exists_norm_teichmullerMonomial_sub_le {M : ℝ} (hM : 0 < M) {d
   have hc0 := hc.1
   have hq : 2 ≤ q := Finite.one_lt_card
   have hle : maximalIdeal O ≤ RingHom.ker (algebraMap O A) :=
-    (le_of_eq Fact.out).trans ((Ideal.span_singleton_le_iff_mem _).2 hπ)
+    maximalIdeal_le_ker_algebraMap (le_of_eq Fact.out) hπ
   have hadd (y z : A) : f (y + z) ^ r ≤ max (f y ^ r) (f z ^ r) :=
     (hpow.isNonarchimedean_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ).rpow (apply_nonneg f)
       hr.le y z
