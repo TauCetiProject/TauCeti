@@ -58,7 +58,7 @@ image of `𝓕` there: the functor induced on the isogeny categories by
 defined degree by degree; it is not yet a derived functor on the isogeny categories.
 
 The hypothesis that every `RⁿF` sends `P` into `Q` can be checked by dimension shifting: for `P`
-closed under quotients, it holds if `R⁰F` sends `P` into `Q` and every object of `P` embeds into an
+closed under cokernels, it holds if `R⁰F` sends `P` into `Q` and every object of `P` embeds into an
 object `Y` of `P` with every `Rⁿ⁺¹F(Y)` in `Q`, for instance with `Y` acyclic
 (`CategoryTheory.Functor.le_inverseImage_rightDerived_of_exists_mono`). It then extends to
 complexes: for `L` bounded below with cohomology in `P`, the complex `RF(L)` has cohomology in `Q`,
@@ -130,20 +130,20 @@ theorem prop_rightDerived_obj_of_hasFiniteFlag_cokernel {N : Type*} {L V : N →
     exact Q.prop_X₂_of_exact (F.rightDerived_exact₁ hS n (n + 1) rfl) hc (hV ν (n + 1))
 
 /-- **Dimension shifting modulo a Serre class.** Let `P` be a class of objects closed under
-quotients which `R⁰F` sends into a Serre class `Q`. If every object of `P` embeds into an object
+cokernels which `R⁰F` sends into a Serre class `Q`. If every object of `P` embeds into an object
 `Y` of `P` such that every `Rⁿ⁺¹F(Y)` is in `Q`, then every `RⁿF` sends `P` into `Q`. -/
 theorem le_inverseImage_rightDerived_of_exists_mono {P : ObjectProperty C}
-    [P.IsClosedUnderQuotients] (h₀ : P ≤ Q.inverseImage (F.rightDerived 0))
+    [P.IsClosedUnderCokernels] (h₀ : P ≤ Q.inverseImage (F.rightDerived 0))
     (h : ∀ X, P X → ∃ (Y : C) (f : X ⟶ Y), Mono f ∧ P Y ∧ ∀ n, Q ((F.rightDerived (n + 1)).obj Y))
     (n : ℕ) : P ≤ Q.inverseImage (F.rightDerived n) := by
-  induction n with
-  | zero => exact h₀
-  | succ n ih =>
-    intro X hX
-    obtain ⟨Y, f, _, hY, hYn⟩ := h X hX
-    have hS := TauCeti.cokernelSequence_shortExact f
-    exact Q.prop_X₂_of_exact (F.rightDerived_exact₁ hS n (n + 1) rfl)
-      (ih _ (P.prop_X₃_of_shortExact hS hY)) (hYn n)
+  choose Y f _ hY hYn using fun X : {X // P X} ↦ h X.val X.property
+  -- The cokernel of `f X` is again a member of the family, so it has a flag with one step.
+  refine fun X hX ↦ F.prop_rightDerived_obj_of_hasFiniteFlag_cokernel (L := Subtype.val) f
+    (fun X ↦ .of_label _ Subtype.val ⟨_, P.prop_cokernel (f X) X.property (hY X)⟩)
+    (fun X n ↦ ?_) ⟨X, hX⟩ n
+  cases n with
+  | zero => exact h₀ _ (hY X)
+  | succ n => exact hYn X n
 
 /-- The case of an epimorphism `g`: the kernel and cokernel of `RⁿF(g)` are a quotient of
 `RⁿF(ker g)` and a subobject of `Rⁿ⁺¹F(ker g)`. -/

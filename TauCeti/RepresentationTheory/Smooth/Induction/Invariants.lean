@@ -47,7 +47,9 @@ For an open quotient map `φ : G → Q` whose restriction to `H` is still an ope
 invariants of `Ind_H^G W` under the kernel of `φ` are the invariants of `W` under `H ∩ ker φ`, again
 by evaluation at `1`, and this is an isomorphism of representations of `Q`, natural in `W`
 (`TauCeti.SmoothRep.indFunctorCompKerInvariantsFunctorIso`). Here neither the kernel nor `H` need be
-open.
+open. If moreover `H` is normal, then evaluation at an element of the kernel sends the larger space
+of invariants of `Ind_H^G W` under `H ∩ ker φ` to the invariants of `W` under `H ∩ ker φ`, and is
+`Q`-equivariant (`TauCeti.SmoothRep.indKerInvariantsEval`).
 
 ## Main definitions
 
@@ -59,6 +61,8 @@ open.
   isomorphism `(c-Ind_H^G σ)^K ≃ ⨁_q σ^{H ∩ c q K (c q)⁻¹}`, `f ↦ (q ↦ f (c q))`.
 * `TauCeti.SmoothRep.indFunctorCompKerInvariantsFunctorIso`: the invariants of a smooth induction
   under the kernel of `φ : G → Q`, as smooth representations of `Q`.
+* `TauCeti.SmoothRep.indKerInvariantsEval`: for `H` normal and `γ` in the kernel of `φ`, the map
+  `f ↦ f γ` from the invariants of `Ind_H^G W` under `H ∩ ker φ` to those of `W`.
 
 ## Main results
 
@@ -369,9 +373,10 @@ theorem coe_indFunctorCompKerInvariantsFunctorIso_hom_app_hom_hom_apply
   rw [hc] at h
   refine (resKerInvariantsAdjunction_counit_app_hom_hom_apply A _ hφH W _).symm.trans
     (congr(($h).hom.hom f).trans ?_)
-  refine (congrArg (fun x ↦ ((resIndAdjunction A H).counit.app W).hom.hom
-    (((resKerInvariantsAdjunction A φ hφ).counit.app V).hom.hom x))
-      (resFunctorCompIso_inv_app_hom_hom_apply A φ i _ f)).trans ?_
+  refine (congrArg ((resIndAdjunction A H).counit.app W).hom.hom
+      ((resFunctor_map_hom_hom_apply i ((resKerInvariantsAdjunction A φ hφ).counit.app V) _).trans
+        (congrArg ((resKerInvariantsAdjunction A φ hφ).counit.app V).hom.hom
+          (resFunctorCompIso_inv_app_hom_hom_apply A φ i _ f)))).trans ?_
   refine (resIndAdjunction_counit_app_hom_hom_apply W
     (((resKerInvariantsAdjunction A φ hφ).counit.app V).hom.hom f)).trans ?_
   exact congr(($(resKerInvariantsAdjunction_counit_app_hom_hom_apply A φ hφ V f)).val.val 1)
@@ -414,5 +419,79 @@ theorem indFunctorCompKerInvariantsFunctorIso_inv_app_hom_hom_apply_mul
       congr(($(f.property ⟨k, hk⟩)).val.val 1)
   exact (key _).trans <| congrArg (W.obj.ρ h) <|
     indFunctorCompKerInvariantsFunctorIso_inv_app_hom_hom_apply_one hφ hφH W x
+
+/-- An induced function that is invariant under the elements of `H` in the kernel of `φ` is
+invariant under right translation by them. -/
+theorem kerInvariantsFunctor_obj_indFunctor_apply_mul (W : SmoothRep.{max v w} A H)
+    (f : ((kerInvariantsFunctor A _ hφH).obj
+      ((resFunctor A ⟨H.subtype, continuous_subtypeVal⟩).obj
+        ((indFunctor.{u, v, w} A H).obj W))).obj) (g : G) {m : H} (hm : φ m = 1) :
+    f.val.val.val (g * m) = f.val.val.val g :=
+  (indFunctor_obj_ρ_apply_val_val W (m : G) f.val g).symm.trans <|
+    congr(($(resFunctor_obj_obj_ρ_apply ⟨H.subtype, continuous_subtypeVal⟩
+      ((indFunctor.{u, v, w} A H).obj W) m) f.val).val.val g).symm.trans
+        congr(($(f.property ⟨m, hm⟩)).val.val g)
+
+/-- Let `H` be normal, let `f` be an induced function that is invariant under the elements of `H` in
+the kernel of `φ`, and let `γ` be in the kernel of `φ`. Then the value at `γ` is equivariant for the
+right translations by `H`. -/
+theorem kerInvariantsFunctor_obj_indFunctor_apply_mul_of_normal [hHn : H.Normal]
+    (W : SmoothRep.{max v w} A H)
+    (f : ((kerInvariantsFunctor A _ hφH).obj
+      ((resFunctor A ⟨H.subtype, continuous_subtypeVal⟩).obj
+        ((indFunctor.{u, v, w} A H).obj W))).obj) {γ : G} (hγ : φ γ = 1) (h : H) :
+    f.val.val.val (γ * h) = W.obj.ρ h (f.val.val.val γ) := by
+  let m : H := ⟨(h : G)⁻¹ * (γ⁻¹ * h * γ), H.mul_mem (H.inv_mem h.property) <| by
+    simpa using hHn.conj_mem _ h.property γ⁻¹⟩
+  refine (kerInvariantsFunctor_obj_indFunctor_apply_mul hφH W f (γ * h) (m := m)
+    (by simp [m, hγ])).symm.trans ?_
+  refine Eq.trans ?_ (Representation.mem_coindV.1 f.val.val.property h γ)
+  exact congrArg f.val.val.val (by simp [m, mul_assoc])
+
+/-- **Evaluation of invariant induced functions at an element of the kernel.** Let `H` be normal in
+`G` and let `γ` be in the kernel of `φ`. Evaluation at `γ` is a `Q`-equivariant map, natural in `W`,
+from the invariants of `Ind_H^G W` under `H ∩ ker φ` to those of `W`. -/
+noncomputable def indKerInvariantsEval [H.Normal] (γ : (φ : G →* Q).ker) :
+    indFunctor.{u, v, w} A H ⋙ resFunctor A ⟨H.subtype, continuous_subtypeVal⟩ ⋙
+      kerInvariantsFunctor A _ hφH ⟶ kerInvariantsFunctor A _ hφH where
+  app W := (resKerInvariantsAdjunction A _ hφH).homEquiv _ _ <| ObjectProperty.homMk <| Rep.ofHom
+    ⟨{ toFun f := f.val.val.val γ
+       map_add' _ _ := rfl
+       map_smul' _ _ := rfl }, fun h ↦ LinearMap.ext fun f ↦
+      congr(($(Rep.coe_kerInvariants_ρ_apply _ hφH.surjective
+        ((resFunctor A ⟨H.subtype, continuous_subtypeVal⟩).obj
+          ((indFunctor.{u, v, w} A H).obj W)).obj h f)).val.val γ).trans <|
+        congr(($(resFunctor_obj_obj_ρ_apply ⟨H.subtype, continuous_subtypeVal⟩
+          ((indFunctor.{u, v, w} A H).obj W) h) f.val).val.val γ).trans <|
+        (indFunctor_obj_ρ_apply_val_val W (h : G) f.val γ).trans <|
+          kerInvariantsFunctor_obj_indFunctor_apply_mul_of_normal hφH W f γ.property h⟩
+  naturality W W' g := hom_ext_apply fun f ↦ Subtype.ext <| by
+    let i : H →ₜ* G := ⟨H.subtype, continuous_subtypeVal⟩
+    let gInd := (indFunctor.{u, v, w} A H).map g
+    -- Both sides are `g (f γ)`. The value of the first composite at `γ` is computed from the left.
+    refine (coe_resKerInvariantsAdjunction_homEquiv_apply_hom_hom_apply A _ hφH
+      (M := (kerInvariantsFunctor A _ hφH).obj ((resFunctor A i).obj
+        ((indFunctor.{u, v, w} A H).obj W'))) _ _).trans ?_
+    refine (congr(($(coe_kerInvariantsFunctor_map_hom_hom_apply A _ hφH ((resFunctor A i).map gInd)
+      f)).val.val γ)).trans ?_
+    refine (congr(($(resFunctor_map_hom_hom_apply i gInd f.val)).val.val γ)).trans ?_
+    refine (indFunctor_map_hom_hom_apply_val_val g f.val γ).trans (Eq.symm ?_)
+    exact (coe_kerInvariantsFunctor_map_hom_hom_apply A _ hφH g _).trans <| congrArg g.hom.hom <|
+      coe_resKerInvariantsAdjunction_homEquiv_apply_hom_hom_apply A _ hφH
+        (M := (kerInvariantsFunctor A _ hφH).obj ((resFunctor A i).obj
+          ((indFunctor.{u, v, w} A H).obj W))) _ f
+
+/-- The map `indKerInvariantsEval` evaluates an invariant function at `γ`. -/
+@[simp↓]
+theorem coe_indKerInvariantsEval_app_hom_hom_apply [H.Normal] (γ : (φ : G →* Q).ker)
+    (W : SmoothRep.{max v w} A H) (f : ((kerInvariantsFunctor A _ hφH).obj
+      ((resFunctor A ⟨H.subtype, continuous_subtypeVal⟩).obj
+        ((indFunctor.{u, v, w} A H).obj W))).obj) :
+    Subtype.val (p := (· ∈ invariants (W.obj.ρ.comp
+        ((φ.comp ⟨H.subtype, continuous_subtypeVal⟩ : H →ₜ* Q) : H →* Q).ker.subtype)))
+      (((indKerInvariantsEval hφH γ).app W).hom.hom f) = f.val.val.val γ :=
+  coe_resKerInvariantsAdjunction_homEquiv_apply_hom_hom_apply A _ hφH
+    (M := (kerInvariantsFunctor A _ hφH).obj ((resFunctor A ⟨H.subtype, continuous_subtypeVal⟩).obj
+      ((indFunctor.{u, v, w} A H).obj W))) _ f
 
 end TauCeti.SmoothRep

@@ -109,6 +109,13 @@ theorem resFunctor_map_hom (φ : H →ₜ* G) {V W : SmoothRep.{w} A G} (f : V �
     ((resFunctor A φ).map f).hom = Rep.resMap (φ : H →* G) f.hom :=
   rfl
 
+/-- A restricted morphism has the same values as the morphism. Not a simp lemma, since
+`resFunctor_map_hom` and `Rep.resMap_hom_apply` already simplify the left side; it is the rewrite to
+use for the values of a restricted morphism. -/
+theorem resFunctor_map_hom_hom_apply (φ : H →ₜ* G) {V W : SmoothRep.{w} A G} (f : V ⟶ W)
+    (v : V.obj) : ((resFunctor A φ).map f).hom.hom v = f.hom.hom v :=
+  congr(($(resFunctor_map_hom φ f)).hom v).trans (Rep.resMap_hom_apply (φ : H →* G) f.hom v)
+
 variable (A) in
 /-- Restricting smooth representations and then forgetting smoothness is restriction in `Rep`. -/
 theorem resFunctor_comp_ι (φ : H →ₜ* G) :
@@ -185,12 +192,15 @@ underlying modules. -/
       rfl)
     fun _ ↦ rfl
 
-/-- The isomorphism `resFunctorIdIso` is the identity on the underlying module. -/
+/-- The isomorphism `resFunctorIdIso` is the identity on the underlying module. This is a `simp↓` lemma
+because `simp` rewrites the functor object in the type of its left-hand side. -/
+@[simp↓]
 theorem resFunctorIdIso_hom_app_hom_hom_apply (V : SmoothRep.{w} A G) (v : V.obj.V) :
     ((resFunctorIdIso A G).hom.app V).hom.hom v = v :=
   (rfl)
 
 /-- The inverse of `resFunctorIdIso` is the identity on the underlying module. -/
+@[simp↓]
 theorem resFunctorIdIso_inv_app_hom_hom_apply (V : SmoothRep.{w} A G) (v : V.obj.V) :
     ((resFunctorIdIso A G).inv.app V).hom.hom v = v :=
   (rfl)

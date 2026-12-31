@@ -104,10 +104,26 @@ noncomputable def prodInvariantsInclusion :
         (K.isOpenQuotientMap_prodTopSnd J)).obj V).ρ q v)) (K.prodTopSnd_apply x).symm).trans <|
           (coe_levelInvariantsFunctor_obj_ρ_apply A (K.prodTopSnd J) _ V x v).trans
             congr($(resFunctor_obj_obj_ρ_apply (.inr G J) V j) v.val).symm⟩
-  naturality _ _ f := hom_ext_apply <| coe_kerInvariantsFunctor_map_hom_hom_apply A (K.prodTopSnd J)
-    (K.isOpenQuotientMap_prodTopSnd J) ((resFunctor A _).map f)
+  -- Both composites apply the underlying map of the morphism to a vector.
+  naturality _ _ f := hom_ext_apply fun v ↦
+    (coe_kerInvariantsFunctor_map_hom_hom_apply A (K.prodTopSnd J)
+      (K.isOpenQuotientMap_prodTopSnd J) ((resFunctor A _).map f) v).trans <|
+        (resFunctor_map_hom_hom_apply
+          ⟨(K.prod (⊤ : Subgroup J)).subtype, continuous_subtypeVal⟩ f v.val).trans
+          (resFunctor_map_hom_hom_apply (.inr G J) f v.val).symm
 
 variable {A K J}
+
+/-- Under the identification `prodInvariantsFunctor_comp_ι` of `V^K` with the value of
+`levelInvariantsFunctor`, the inclusion of `V^K` into `V` is `levelInvariantsSubtype`. -/
+theorem prodInvariantsInclusion_app_apply_eq_levelInvariantsSubtype
+    (V : SmoothRep.{w} A (G × J)) (v : ((prodInvariantsFunctor A K J).obj V).obj) :
+    ((prodInvariantsInclusion A K J).app V).hom.hom v =
+      levelInvariantsSubtype A (K.prodTopSnd J) (K.isOpenQuotientMap_prodTopSnd J) V
+        (((eqToHom (prodInvariantsFunctor_comp_ι A K J)).app V).hom v) :=
+  -- In this file the two functors are equal by definition, so the transport does not change `v`, and
+  -- the inclusion of `V^K` is `Subtype.val`.
+  (levelInvariantsSubtype_apply A (K.prodTopSnd J) (K.isOpenQuotientMap_prodTopSnd J) V v).symm
 
 /-- The inclusion of the invariants of a subgroup of the first factor is injective. -/
 theorem prodInvariantsInclusion_app_hom_hom_injective (V : SmoothRep.{w} A (G × J)) :
@@ -119,19 +135,12 @@ instance mono_prodInvariantsInclusion_app (V : SmoothRep.{w} A (G × J)) :
     Mono ((prodInvariantsInclusion A K J).app V) :=
   (mono_iff_injective _).2 (prodInvariantsInclusion_app_hom_hom_injective V)
 
-/-- Vectors of `V^K` are equal if they are equal in `V`. -/
-theorem prodInvariantsFunctor_obj_ext {V : SmoothRep.{w} A (G × J)}
-    {v w : ((prodInvariantsFunctor A K J).obj V).obj}
-    (h : ((prodInvariantsInclusion A K J).app V).hom.hom v =
-      ((prodInvariantsInclusion A K J).app V).hom.hom w) : v = w :=
-  prodInvariantsInclusion_app_hom_hom_injective V h
-
 /-- Morphisms into `V^K` are equal if their values are equal in `V`. -/
 theorem prodInvariantsFunctor_hom_ext {M : SmoothRep.{w} A J} {V : SmoothRep.{w} A (G × J)}
     {f g : M ⟶ (prodInvariantsFunctor A K J).obj V}
     (h : ∀ m, ((prodInvariantsInclusion A K J).app V).hom.hom (f.hom.hom m) =
       ((prodInvariantsInclusion A K J).app V).hom.hom (g.hom.hom m)) : f = g :=
-  hom_ext_apply fun m ↦ prodInvariantsFunctor_obj_ext (h m)
+  hom_ext_apply fun m ↦ prodInvariantsInclusion_app_hom_hom_injective V (h m)
 
 /-- On invariant vectors, `prodInvariantsFunctor` applies the underlying map of `f`. -/
 @[simp↓]
@@ -140,7 +149,8 @@ theorem prodInvariantsInclusion_app_map_apply {V W : SmoothRep.{w} A (G × J)} (
     ((prodInvariantsInclusion A K J).app W).hom.hom
         (((prodInvariantsFunctor A K J).map f).hom.hom v) =
       f.hom.hom (((prodInvariantsInclusion A K J).app V).hom.hom v) :=
-  congr(($((prodInvariantsInclusion A K J).naturality f)).hom.hom v)
+  congr(($((prodInvariantsInclusion A K J).naturality f)).hom.hom v).trans
+    (resFunctor_map_hom_hom_apply (.inr G J) f _)
 
 /-- The element `j` of `J` acts on `V^K` as `(1, j)` acts on `V`. -/
 @[simp↓]

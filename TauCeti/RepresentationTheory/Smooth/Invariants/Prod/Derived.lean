@@ -23,9 +23,10 @@ Let `G` and `J` be topological groups, let `K` be a compact open subgroup of `G`
 an open subgroup that is normal in `K` and has invertible pro-order in the coefficient ring `A`; for
 a `p`-adic group and `p` invertible in `A`, every compact open `K` has an open normal pro-`p`
 subgroup `N`. For a smooth representation `V` of `G × J` the invariants `V^N` are exact in `V`, but
-`V^K` need not be exact. This file shows that finiteness nevertheless passes to the derived
-`K`-invariants: if the derived `N`-invariants are finite as representations of `J` in every
-cohomology degree, then so are the derived `K`-invariants.
+`V^K` need not be exact. This file shows that every finiteness condition that defines a Serre class
+of smooth representations of `J` nevertheless passes to the derived `K`-invariants. For instance, for
+a bounded below complex, if the derived `N`-invariants are Noetherian as representations of `J` in
+every cohomology degree, then so are the derived `K`-invariants.
 
 Precisely, let `P` be a Serre class of smooth representations of `J`. If `V^N` is in `P`, then so
 are all the derived invariants `Hⁿ(K, V)`. The proof does not use the Hochschild–Serre spectral
@@ -90,11 +91,11 @@ private noncomputable def prodTopToSubgroupOf (hNK : N ≤ K) :
 /-- The invariants under the kernel of the projection to `J` agree for `N × J` and for its copy in
 `K × J`. -/
 private noncomputable def kerInvariantsFunctorSubgroupOfIso (hNK : N ≤ K) :
-    kerInvariantsFunctor.{max u v} A _ (Subgroup.isOpenQuotientMap_prodTopSnd_comp_subtype J hNK) ≅
+    kerInvariantsFunctor.{max u v} A _ (K.isOpenQuotientMap_prodTopSnd_comp_subtype J N) ≅
       resFunctor A (prodTopToSubgroupOf hNK) ⋙
         kerInvariantsFunctor A (N.prodTopSnd J) (N.isOpenQuotientMap_prodTopSnd J) :=
   have : IsIso (kerInvariantsFunctorToRes.{max u v} A _
-      (Subgroup.isOpenQuotientMap_prodTopSnd_comp_subtype J hNK) (N.isOpenQuotientMap_prodTopSnd J)
+      (K.isOpenQuotientMap_prodTopSnd_comp_subtype J N) (N.isOpenQuotientMap_prodTopSnd J)
       (prodTopToSubgroupOf hNK) (ContinuousMonoidHom.ext fun x ↦
         (K.prodTopSnd_apply (prodTopToSubgroupOf hNK x).val).trans
           (N.prodTopSnd_apply x).symm)) := by
@@ -142,7 +143,7 @@ theorem prop_rightDerived_prodInvariantsFunctor_obj (hNK : N ≤ K) (hN : IsOpen
       (resFunctorCompIso A ιH i).symm.app (R.obj V)
   rw [prodInvariantsFunctor_def] at hV
   have h := prop_rightDerived_kerInvariantsFunctor_obj (K.isOpenQuotientMap_prodTopSnd J)
-    (Subgroup.isOpenQuotientMap_prodTopSnd_comp_subtype J hNK) P (R.obj V)
+    (K.isOpenQuotientMap_prodTopSnd_comp_subtype J N) P (R.obj V)
     (P.prop_of_iso ((kerInvariantsFunctor A _ (N.isOpenQuotientMap_prodTopSnd J)).mapIso c ≪≫
       (e.app _).symm) hV) n
   exact P.prop_of_iso ((Functor.rightDerivedPrecompIso (prodInvariantsFunctor A K J) R _

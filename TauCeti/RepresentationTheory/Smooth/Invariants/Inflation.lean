@@ -228,6 +228,8 @@ theorem coe_kerInvariantsFunctorToRes_app_hom_hom_apply (h : φ.comp i = φ') (V
   rw [← ht, hα] at hm
   refine (resKerInvariantsAdjunction_counit_app_hom_hom_apply A φ' hφ' ((resFunctor A i).obj V)
     _).symm.trans (congr(($hm).hom.hom v).trans ?_)
+  refine (resFunctor_map_hom_hom_apply i ((resKerInvariantsAdjunction A φ hφ).counit.app V)
+    _).trans ?_
   refine (congrArg ((resKerInvariantsAdjunction A φ hφ).counit.app V).hom.hom ?_).trans
     (resKerInvariantsAdjunction_counit_app_hom_hom_apply A φ hφ V v)
   exact (resFunctorCompIso_inv_app_hom_hom_apply A φ i W _).trans
@@ -249,13 +251,13 @@ instance mono_kerInvariantsFunctorToRes_app (h : φ.comp i = φ') (V : SmoothRep
 isomorphism of the restriction along the identity with the identity functor. -/
 -- The `_assoc` form is not a simp lemma: `simp` already proves it, so the simpNF linter rejects it.
 @[reassoc, simp]
-theorem kerInvariantsFunctorToRes_id_app (h : φ.comp (.id G) = φ) (V : SmoothRep.{w} A G) :
-    (kerInvariantsFunctorToRes A φ hφ hφ (.id G) h).app V ≫
+theorem kerInvariantsFunctorToRes_id_app (V : SmoothRep.{w} A G) :
+    (kerInvariantsFunctorToRes A φ hφ hφ (.id G) (ContinuousMonoidHom.ext fun _ ↦ rfl)).app V ≫
       (kerInvariantsFunctor A φ hφ).map ((resFunctorIdIso A G).hom.app V) = 𝟙 _ :=
   hom_ext_apply fun v ↦ Subtype.ext <|
     (coe_kerInvariantsFunctor_map_hom_hom_apply A φ hφ _ _).trans <|
       (resFunctorIdIso_hom_app_hom_hom_apply A V _).trans <|
-        coe_kerInvariantsFunctorToRes_app_hom_hom_apply A φ hφ hφ (.id G) h V v
+        coe_kerInvariantsFunctorToRes_app_hom_hom_apply A φ hφ hφ (.id G) _ V v
 
 /-- For homomorphisms `i' : G'' → G'` and `i : G' → G` over `Q`, the composite of the maps
 `kerInvariantsFunctorToRes` for `i` and for `i'` is the map for `i ∘ i'`, up to the isomorphism of
