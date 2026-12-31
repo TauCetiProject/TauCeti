@@ -51,8 +51,8 @@ This file also records how membership in a double coset `HaK` interacts with mul
 * `DoubleCoset.doubleCoset_mul_subset_mul_doubleCoset`: the double coset `H (r w) K` of a product
   lies in the product `(H r L) (L w K)` of double cosets, for arbitrary sets `H`, `K` and any set
   `L` containing `1`, in any monoid.
-* `DoubleCoset.mul_subset_doubleCoset_mul_of_forall_exists_eq_mul`: the product `(HuK)(KvL)` of
-  double cosets of subgroups lies in `HuvL` if `K` splits along `u` and `v`.
+* `DoubleCoset.doubleCoset_mul_doubleCoset_subset_of_forall_exists_eq_mul`: the product
+  `(HuK)(KvL)` of double cosets of subgroups lies in `HuvL` if `K` splits along `u` and `v`.
 * `Submonoid.mem_of_mem_doubleCoset`: the double coset `H₁gH₂` of `g ∈ Δ` lies in the submonoid
   `Δ` when `H₁` and `H₂` do.
 * `Subgroup.exists_eq_mul_doubleCosetRep_mul`: factor an element through its chosen double coset
@@ -324,7 +324,7 @@ theorem _root_.Submonoid.mem_of_mem_doubleCoset {Δ : Submonoid G} {H₁ H₂ : 
 
 /-- If every element of `K` is a product `a * b` with `u a u⁻¹ ∈ H` and `v⁻¹ b v ∈ L`, then
 `(HuK)(KvL) ⊆ HuvL`. -/
-theorem mul_subset_doubleCoset_mul_of_forall_exists_eq_mul {H K L : Subgroup G} {u v : G}
+theorem doubleCoset_mul_doubleCoset_subset_of_forall_exists_eq_mul {H K L : Subgroup G} {u v : G}
     (h : ∀ c ∈ K, ∃ a b : G, c = a * b ∧ u * a * u⁻¹ ∈ H ∧ v⁻¹ * b * v ∈ L) :
     doubleCoset u H K * doubleCoset v K L ⊆ doubleCoset (u * v) H L := by
   rintro _ ⟨x, hx, y, hy, rfl⟩

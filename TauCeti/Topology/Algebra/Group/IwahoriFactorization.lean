@@ -35,9 +35,9 @@ conjugation by `a` maps `K ∩ N` into itself.
 
 * `Subgroup.IsStrictlyPositive.mul_left`, `Subgroup.IsStrictlyPositive.pow`: products with positive
   elements whose images commute, and powers.
-* `Subgroup.conjModulus_mul_relIndex_of_subset_mul`,
-  `Subgroup.modulusChar_mul_relIndex_of_subset_mul`: for `K ∩ N` compact open in `N`, the index
-  `[K : K ∩ g K g⁻¹]` is the inverse of the modulus of `g` if `K ⊆ (K ∩ N) (g K g⁻¹)`, and `g`
+* `Subgroup.conjModulus_mul_relIndex_eq_one_of_subset_mul`,
+  `Subgroup.modulusChar_mul_relIndex_eq_one_of_subset_mul`: for `K ∩ N` compact open in `N`, the
+  index `[K : K ∩ g K g⁻¹]` is the inverse of the modulus of `g` if `K ⊆ (K ∩ N) (g K g⁻¹)`, and `g`
   normalizes `N` and conjugates `K ∩ N` into itself. If `K` has an Iwahori factorization and `a` is
   positive with `a⁻¹ K_M a ⊆ K_M`, then `g = φ a` satisfies these conditions on `K`, by
   `Subgroup.HasIwahoriFactorization.subset_mul_conjAct_smul` and
@@ -102,7 +102,7 @@ variable [SeparatelyContinuousMul G] [NonarchimedeanGroup N] [WeaklyLocallyCompa
 /-- **The index is the inverse of the modulus**: if `N` is nonarchimedean, `K ∩ N` is compact and
 open in `N`, and `g` normalizes `N`, conjugates `K ∩ N` into itself and satisfies
 `K ⊆ (K ∩ N) (g K g⁻¹)`, then `mod_N(g) [K : K ∩ g K g⁻¹] = 1`. -/
-theorem conjModulus_mul_relIndex_of_subset_mul {g : G}
+theorem conjModulus_mul_relIndex_eq_one_of_subset_mul {g : G}
     (hKo : IsOpen ((K ⊓ N).subgroupOf N : Set N)) (hKc : IsCompact ((K ⊓ N : Subgroup G) : Set G))
     (hg : (K : Set G) ⊆ (K ⊓ N : Subgroup G) * (ConjAct.toConjAct g • K : Subgroup G))
     (hgK : ConjAct.toConjAct g • (K ⊓ N) ≤ K ⊓ N) (hgN : g ∈ normalizer (N : Set G)) :
@@ -112,11 +112,11 @@ theorem conjModulus_mul_relIndex_of_subset_mul {g : G}
     inv_indexRatio, indexRatio_eq_relIndex_of_le hgK,
     relIndex_conjAct_smul_eq_of_subset_mul hg fun n hn ↦ (mem_normalizer_iff''.1 hgN n).1 hn]
 
-/-- The coefficient form of `Subgroup.conjModulus_mul_relIndex_of_subset_mul`, under the same
+/-- The coefficient form of `Subgroup.conjModulus_mul_relIndex_eq_one_of_subset_mul`, under the same
 hypotheses on `K`, `N` and `g`: if the modulus of conjugation on `N` takes values in the powers of
 `q` on a subgroup `P`, and `u` is a unit of `A` equal to `q`, then `δ(g) [K : K ∩ g K g⁻¹] = 1` in
 `A` for the modulus character `δ` of `P` with coefficients in `A`. -/
-theorem modulusChar_mul_relIndex_of_subset_mul {g : G}
+theorem modulusChar_mul_relIndex_eq_one_of_subset_mul {g : G}
     (hKo : IsOpen ((K ⊓ N).subgroupOf N : Set N)) (hKc : IsCompact ((K ⊓ N : Subgroup G) : Set G))
     (hg : (K : Set G) ⊆ (K ⊓ N : Subgroup G) * (ConjAct.toConjAct g • K : Subgroup G))
     (hgK : ConjAct.toConjAct g • (K ⊓ N) ≤ K ⊓ N)
@@ -125,7 +125,7 @@ theorem modulusChar_mul_relIndex_of_subset_mul {g : G}
     {A : Type*} [Semiring A] {u : Aˣ} (hu : (u : A) = q) (hgP : g ∈ P) :
     (N.modulusChar hP hq hPq u ⟨g, hgP⟩ : A) * (ConjAct.toConjAct g • K).relIndex K = 1 :=
   N.modulusChar_mul_natCast_eq_one hP hq hPq hu
-    (conjModulus_mul_relIndex_of_subset_mul hKo hKc hg hgK (hP hgP))
+    (conjModulus_mul_relIndex_eq_one_of_subset_mul hKo hKc hg hgK (hP hgP))
 
 end Modulus
 

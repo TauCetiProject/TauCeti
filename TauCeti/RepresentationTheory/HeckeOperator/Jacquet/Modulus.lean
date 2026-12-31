@@ -66,6 +66,7 @@ theorem modulusChar_smul_map_invariantsDoubleCosetOperator [NonarchimedeanGroup 
       J b (pr v) := by
   rw [pr.map_invariantsDoubleCosetOperator hN
       (hK.trans (Set.mul_subset_mul_right fun _ hn ↦ hn.2)), Units.smul_def, smul_smul,
-    Subgroup.modulusChar_mul_relIndex_of_subset_mul hKo hKc hK hbN hP hq hPq hu hbP, one_smul]
+    Subgroup.modulusChar_mul_relIndex_eq_one_of_subset_mul hKo hKc hK hbN hP hq hPq hu hbP,
+    one_smul]
 
 end Representation.IntertwiningMap

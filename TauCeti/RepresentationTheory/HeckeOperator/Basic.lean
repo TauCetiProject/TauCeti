@@ -651,7 +651,7 @@ theorem doubleCosetOperator_doubleCosetOperator_apply_eq_multiplicity_nsmul {g g
   have hzero {x : G} (hx : x ∉ DoubleCoset.doubleCoset (g * g') (K : Set G) K)
       (c : DoubleCoset.DecompQuotient K K g) :
       ((c.out : G) * g)⁻¹ * x ∉ DoubleCoset.doubleCoset g' (K : Set G) K := fun hc ↦
-    hx <| DoubleCoset.mul_subset_doubleCoset_mul_of_forall_exists_eq_mul h
+    hx <| DoubleCoset.doubleCoset_mul_doubleCoset_subset_of_forall_exists_eq_mul h
       ⟨_, hr.mem_doubleCoset c, _, hc, mul_inv_cancel_left _ x⟩
   have hfin : (ConjAct.toConjAct (g * g') • K).IsFiniteRelIndex K := by
     refine ⟨Subgroup.relIndex_ne_zero_trans (K := ConjAct.toConjAct g • K) ?_
