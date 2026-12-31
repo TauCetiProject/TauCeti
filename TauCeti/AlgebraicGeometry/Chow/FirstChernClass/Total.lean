@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Multilinear.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import TauCeti.AlgebraicGeometry.Chow.FirstChernClass.ChowGroup
+public import TauCeti.AlgebraicGeometry.Chow.FirstChernClass.Pow
 public import TauCeti.AlgebraicGeometry.Chow.Total
 public import TauCeti.LinearAlgebra.Multilinear.BaseChange
 import TauCeti.LinearAlgebra.Multilinear.MkPiAlgebraFin
@@ -35,6 +36,8 @@ For a commutative ring `R`, for instance `R = ℝ`, the action extends `R`-linea
 * `Chow.TotalChowGroup.c1Prod`: the products, with the splitting `c1Prod_append`, the symmetry
   `c1Prod_comp_perm` and the projection formula `properPushforward_c1Prod`.
 * `Chow.TotalChowGroup.exists_c1Prod_of_eq_of`: the products lower the dimension by `r`.
+* `Chow.TotalChowGroup.c1Prod_const_of`: the product of `i` copies of `c₁(L)` is the power
+  `Chow.c1Pow`.
 * `Chow.TotalChowGroup.c1BaseChange` and `Chow.TotalChowGroup.c1ProdBaseChange`: the extension of
   scalars, with the projection formula `baseChange_properPushforward_c1ProdBaseChange`.
 
@@ -147,6 +150,25 @@ theorem exists_c1Prod_of_eq_of {n k : ℤ} (h : n = k + r) (α : ChowGroup X n) 
     obtain rfl : n = k + r + 1 := by rw [h]; push_cast; ring
     rw [c1Prod_succ_last, mul_apply_eq_comp, c1_of]
     exact ih _ rfl _
+
+/-- The product of `i` copies of the first Chern class of one line bundle is the `i`-th power of
+its action. -/
+theorem c1Prod_const (b : Additive (LineBundleClass X)) (i : ℕ) :
+    c1Prod κ i (fun _ ↦ b) = c1 κ b ^ i := by
+  rw [c1Prod_apply, List.ofFn_const, List.prod_replicate]
+
+/-- On `CH_m(X)`, the product of `i` copies of `c₁(L)` is the power
+`Chow.c1Pow`: `c₁(L)^i ∩ - : CH_m(X) → CH_{m-i}(X)`. -/
+theorem c1Prod_const_of (b : LineBundleClass X) (i : ℕ) {m : ℤ} (α : ChowGroup X m) :
+    c1Prod κ i (fun _ ↦ Additive.ofMul b) (of (ChowGroup X) m α) =
+      of (ChowGroup X) (m - i) (c1Pow κ b i α) := by
+  rw [c1Prod_const]
+  induction i with
+  | zero => rw [pow_zero, one_apply_eq_self, c1Pow_zero, ChowGroup.of_congr]
+  | succ i ih =>
+    rw [pow_succ', mul_apply_eq_comp, ih,
+      ← ChowGroup.of_congr (show m - i = m - (i + 1 : ℕ) + 1 by push_cast; ring), c1_of,
+      toMul_ofMul, c1Pow_succ]
 
 /-- **The projection formula for products**:
 `f_* (c₁(f^* L₁) ∩ ⋯ ∩ c₁(f^* L_r) ∩ α) = c₁(L₁) ∩ ⋯ ∩ c₁(L_r) ∩ f_* α` for a proper morphism `f`.

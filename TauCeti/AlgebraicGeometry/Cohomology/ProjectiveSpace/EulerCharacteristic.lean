@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Binomial
 public import TauCeti.AlgebraicGeometry.Cohomology.EulerCharacteristic
+public import TauCeti.AlgebraicGeometry.Cohomology.EulerCharacteristic.Length
 public import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.HigherCohomology
 public import TauCeti.AlgebraicGeometry.LineBundle.EulerCharacteristic
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.LocalTriviality
@@ -37,6 +38,8 @@ in between. On the projective plane this is the quadratic formula
 * `Module.Basis.eulerCharBelow_twistingSheaf`: `χ(ℙ^{n+1}, 𝒪(m)) = Ring.choose (m + n + 1) (n + 1)`.
 * `Module.Basis.eulerCharBelow_twistingSheaf_of_le`: the same value for every truncation degree
   above the dimension.
+* `Module.Basis.lengthEulerChar_twistingSheaf_natCast`: `χ(ℙⁿ, 𝒪(m)) = binom(m + n, n)` for
+  `m ≥ 0`, including `n = 0`.
 * `Module.Basis.two_mul_eulerCharBelow_twistingSheaf_of_card_eq_three`:
   `2 χ(ℙ², 𝒪(m)) = (m + 1)(m + 2)`.
 * `TauCeti.SymmetricAlgebra.two_mul_eulerCharBelow_zpow_twistingSheaf_one`: the same formula
@@ -145,6 +148,20 @@ theorem eulerCharBelow_twistingSheaf_of_le (b : Basis κ k M) (m : ℤ) {n q : �
     have := b.subsingleton_cohomology_proj_of_card_le (Proj.twistingSheaf 𝒜 m) q (by omega)
     rw [eulerCharBelow_succ, ih, Module.finrank_zero_of_subsingleton, Nat.cast_zero, mul_zero,
       add_zero]
+
+/-- **The Euler characteristic of the nonnegative twists on projective space.** On projective
+space `Proj (Sym M)` of dimension `n` over a field `k`, the Euler characteristic of `𝒪(m)` for
+`m ≥ 0` is `binom(m + n, n)`, the number of monomials of degree `m` in `n + 1` variables: only `H⁰`
+contributes. Unlike `Module.Basis.eulerCharBelow_twistingSheaf`, this includes the point `ℙ⁰`. -/
+theorem lengthEulerChar_twistingSheaf_natCast (b : Basis κ k M) (m : ℕ) {n : ℕ}
+    (hn : Fintype.card κ = n + 1) :
+    lengthEulerChar k (Proj.twistingSheaf 𝒜 m) = (m + n).choose n := by
+  have : Nonempty κ := Fintype.card_pos_iff.mp (by omega)
+  rw [lengthEulerChar_eq_eulerCharBelow k _ (n := 1) fun i hi ↦
+    b.subsingleton_cohomology_twistingSheaf_of_neg_card_lt (by rw [hn]; omega) hi]
+  simp only [eulerCharBelow_succ, eulerCharBelow_zero, pow_zero, one_mul, zero_add]
+  rw [finrank_cohomology_zero_twistingSheaf m b, hn, Nat.multichoose_eq,
+    show n + 1 + m - 1 = m + n by omega, Nat.choose_symm_add]
 
 /-- **The Euler characteristic of the twisting sheaves on the projective plane.** On the
 projective plane `Proj (Sym M)` over a field `k`, with `M` of dimension three,
