@@ -264,6 +264,11 @@ theorem orthogonalComplexMatrix_eq_of_det_eq_one {g : orthogonalGroup (Fin 2) �
 theorem orthogonalPhase_one : orthogonalPhase 1 = 1 := by
   simp [orthogonalPhase_def]
 
+/-- The phase of `-1` is `-1`. -/
+@[simp]
+theorem orthogonalPhase_neg_one : orthogonalPhase (-1) = -1 := by
+  simp [orthogonalPhase_def, Unitary.coe_neg]
+
 /-- The complex conjugate of the phase is `g₀₀ + i g₁₀`. -/
 theorem conj_orthogonalPhase (g : orthogonalGroup (Fin 2) ℝ) :
     starRingEnd ℂ (orthogonalPhase g) =

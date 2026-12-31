@@ -30,6 +30,8 @@ applies. Hence it is finitely generated over `𝔤𝔩₂(ℂ)`.
 
 ## Main statements
 
+* `TauCeti.discreteSeriesGKModule_ρ_neg_one`: the element `-1` of `O(2)` acts on `D_k(μ)` by
+  `(-1) ^ k`.
 * `TauCeti.isIrreducible_discreteSeriesGKModule`: for `k ≥ 1`, `D_k(μ)` is an irreducible
   `(𝔤𝔩₂(ℂ), O(2))`-module.
 * `TauCeti.exists_lieSpan_eq_top_discreteSeries`: for `k ≥ 1`, `D_k(μ)` is generated over
@@ -77,6 +79,27 @@ theorem discreteSeriesGKModule_ρ_apply_coe (k : ℕ) (μ : ℂ) (g : Matrix.ort
     ((discreteSeriesGKModule k μ).ρ g v : CompactWeightModule (k : ℂ) μ) =
       CompactWeightModule.orthogonalRep (k : ℂ) μ g v :=
   CompactWeightModule.submodule_gkModule_ρ_apply_coe (discreteSeriesGKSubmodule k μ) g v
+
+/-- The central element `-1` of `O(2)` acts on `D_k(μ)` by `(-1) ^ k`, the common parity of its
+weights. -/
+theorem discreteSeriesGKModule_ρ_neg_one (k : ℕ) (μ : ℂ) (v : discreteSeries k μ) :
+    (discreteSeriesGKModule k μ).ρ (-1) v = (-1 : ℂ) ^ k • v := by
+  refine Subtype.ext ?_
+  rw [discreteSeriesGKModule_ρ_apply_coe, LieSubmodule.coe_smul,
+    ← CompactWeightModule.sum_smul_weightVector (v : CompactWeightModule (k : ℂ) μ), map_sum,
+    Finset.smul_sum]
+  refine Finset.sum_congr rfl fun ℓ hℓ ↦ ?_
+  have hmem := mem_discreteSeriesWeights_of_equivFinsupp_ne_zero v.property
+    (Finsupp.mem_support_iff.1 hℓ)
+  have hdet : ((-1 : Matrix.orthogonalGroup (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ).det = 1 := by
+    simp [Unitary.coe_neg, Matrix.det_neg]
+  have hpow : (-1 : ℂ) ^ ℓ = (-1) ^ k := by
+    have h (n : ℕ) : (-1 : ℂ) ^ (k + 2 * n) = (-1) ^ k := by rw [pow_add, pow_mul]; simp
+    obtain ⟨n, rfl | rfl⟩ := exists_eq_of_mem_discreteSeriesWeights hmem
+    · rw [zpow_natCast, h]
+    · rw [zpow_neg, zpow_natCast, h, ← inv_pow, inv_neg_one]
+  rw [map_smul, CompactWeightModule.orthogonalRep_weightVector, orthogonalSign_of_det_eq_one hdet,
+    one_mul, orthogonalPhase_neg_one, hpow, smul_comm]
 
 /-- **`D_k(μ)` is an irreducible `(𝔤𝔩₂(ℂ), O(2))`-module** for `k ≥ 1`: its only
 `(𝔤𝔩₂(ℂ), O(2))`-submodules are `⊥` and `⊤`. -/
