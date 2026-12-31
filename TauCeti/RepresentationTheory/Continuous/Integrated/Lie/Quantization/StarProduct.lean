@@ -160,53 +160,6 @@ theorem starProduct_zero_right (χ : E → ℝ) (a : E → ℂ) : starProduct G 
   ext η
   simp [starProduct_def, Real.fourier_eq]
 
-/-- **The density of the image measure.** On an open set where the local group law is smooth with
-surjective derivative, the image under `(x, y) ↦ x ∗ y` of a smooth compactly supported density
-`F` has a smooth compactly supported density `ρ`: `∫ ρ(z) h(z) dz = ∫ F(p) h(p.1 ∗ p.2) dp` for
-every continuous `h`. -/
-private theorem exists_density {Ω : Set (E × E)} (hΩ : IsOpen Ω)
-    (hsmooth : ContDiffOn ℝ ∞ (mulInvariantLocalMul 𝓘(ℝ, E) G) Ω)
-    (hsurj : ∀ p ∈ Ω, Function.Surjective (fderiv ℝ (mulInvariantLocalMul 𝓘(ℝ, E) G) p))
-    {F : E × E → ℂ} (hF : ContDiff ℝ ∞ F) (hFc : HasCompactSupport F) (hFΩ : tsupport F ⊆ Ω) :
-    ∃ ρ : E → ℂ, ContDiff ℝ ∞ ρ ∧ HasCompactSupport ρ ∧ ∀ h : E → ℂ, Continuous h →
-      ∫ z, ρ z * h z = ∫ p, F p * h (mulInvariantLocalMul 𝓘(ℝ, E) G p) := by
-  have : (volume : Measure (E × E)).IsAddHaarMeasure := by
-    rw [Measure.volume_eq_prod]
-    infer_instance
-  let U : Opens (E × E) := ⟨Ω, hΩ⟩
-  let ψ := TestFunction.complexFiberIntegralCLM (Ω' := ⊤) volume volume _ hsmooth
-    (fun _ _ ↦ trivial) hsurj (⟨F, hF, hFc, hFΩ⟩ : 𝓓(U, ℂ))
-  exact ⟨ψ, ψ.contDiff, ψ.hasCompactSupport, fun h hh ↦
-    TestFunction.integral_complexFiberIntegralCLM_mul _ _ _ _ _ _ hh.continuousOn⟩
-
-/-- The scalar identity `∫ ρ h = ∫ F (h ∘ ∗)` of `exists_density` extends to vector-valued
-continuous functions, by testing against continuous linear functionals. -/
-private theorem integral_smul_eq_integral_smul_mulInvariantLocalMul {Ω : Set (E × E)}
-    (hΩ : IsOpen Ω) (hsmooth : ContDiffOn ℝ ∞ (mulInvariantLocalMul 𝓘(ℝ, E) G) Ω)
-    {F : E × E → ℂ} (hF : Continuous F)
-    (hFc : HasCompactSupport F) (hFΩ : tsupport F ⊆ Ω) {ρ : E → ℂ} (hρ : Continuous ρ)
-    (hρc : HasCompactSupport ρ)
-    (hρF : ∀ h : E → ℂ, Continuous h →
-      ∫ z, ρ z * h z = ∫ p, F p * h (mulInvariantLocalMul 𝓘(ℝ, E) G p))
-    {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] {g : E → W} (hg : Continuous g) :
-    ∫ z, ρ z • g z = ∫ p, F p • g (mulInvariantLocalMul 𝓘(ℝ, E) G p) := by
-  by_cases hW : CompleteSpace W
-  swap
-  · simp [integral_of_not_completeSpace hW]
-  have hint₁ : Integrable fun z ↦ ρ z • g z :=
-    (hρ.smul hg).integrable_of_hasCompactSupport hρc.smul_right
-  -- The integrand on `E × E` vanishes off `tsupport F ⊆ Ω`, so it is continuous everywhere.
-  have hint₂ : Integrable fun p ↦ F p • g (mulInvariantLocalMul 𝓘(ℝ, E) G p) := by
-    have hcont : Continuous fun p ↦ F p • g (mulInvariantLocalMul 𝓘(ℝ, E) G p) :=
-      (hF.continuousOn.smul
-        (hg.comp_continuousOn hsmooth.continuousOn)).continuous_of_tsupport_subset hΩ
-        ((tsupport_smul_subset_left _ _).trans hFΩ)
-    exact hcont.integrable_of_hasCompactSupport hFc.smul_right
-  refine (SeparatingDual.eq_iff_forall_dual_eq (R := ℂ)).2 fun L ↦ ?_
-  rw [← L.integral_comp_comm hint₁, ← L.integral_comp_comm hint₂]
-  simp only [map_smul, smul_eq_mul]
-  exact hρF _ (L.continuous.comp hg)
-
 /-- **The star product as an inverse Fourier transform.** If `ρ` is a density of the image of
 `χ 𝓕 a ⊗ χ 𝓕 b` under the local group law, in the sense that the two integrate every continuous
 function alike, then the star product is its inverse Fourier transform, `a ⋆ b = 𝓕⁻ ρ`. -/
@@ -333,10 +286,18 @@ private theorem exists_mem_nhds_density :
   have hFc : HasCompactSupport F :=
     (hχc.isCompact.prod hχc.isCompact).of_isClosed_subset (isClosed_tsupport _) hFsupp
   have hFΩ : tsupport F ⊆ Ω := hFsupp.trans hχΩ
-  obtain ⟨ρ, hρ, hρc, hρF⟩ := exists_density G hΩ hsmooth hsurj hF hFc hFΩ
-  exact ⟨ρ, hρ, hρc, fourier_starProduct_eq G hρ hρc hρF, fun {_} _ _ {_} hg ↦
-    integral_smul_eq_integral_smul_mulInvariantLocalMul G hΩ hsmooth hF.continuous hFc hFΩ
-      hρ.continuous hρc hρF hg⟩
+  -- Its image under the local group law has the density `ρ`, the fibre integral of `F`.
+  have : (volume : Measure (E × E)).IsAddHaarMeasure := by
+    rw [Measure.volume_eq_prod]
+    infer_instance
+  let U : Opens (E × E) := ⟨Ω, hΩ⟩
+  set ρ := TestFunction.complexFiberIntegralCLM (Ω' := ⊤) volume volume _ hsmooth
+    (fun _ _ ↦ trivial) hsurj (⟨F, hF, hFc, hFΩ⟩ : 𝓓(U, ℂ))
+  exact ⟨ρ, ρ.contDiff, ρ.hasCompactSupport, fourier_starProduct_eq G ρ.contDiff
+    ρ.hasCompactSupport fun h hh ↦
+      TestFunction.integral_complexFiberIntegralCLM_mul _ _ _ _ _ _ hh.continuousOn,
+    fun {_} _ _ {_} hg ↦
+      TestFunction.integral_complexFiberIntegralCLM_smul _ _ _ _ _ _ hg.continuousOn⟩
 
 /-- **The transform of a star product is a test function.** There is a neighbourhood `𝒢` of `0`
 in the Lie algebra, depending only on `G`, such that for every smooth cutoff `χ` supported in `𝒢`
@@ -392,6 +353,7 @@ theorem exists_mem_nhds_quantize_quantize_eq_quantize_starProduct :
 /-! ### Continuity of the star product -/
 
 /-- The star product is homogeneous in its left factor: `(c • a) ⋆ b = c • (a ⋆ b)`. -/
+@[simp]
 theorem starProduct_smul_left (χ : E → ℝ) (c : ℂ) (a b : E → ℂ) :
     starProduct G χ (c • a) b = c • starProduct G χ a b := by
   ext η
@@ -402,6 +364,7 @@ theorem starProduct_smul_left (χ : E → ℝ) (c : ℂ) (a b : E → ℂ) :
   ring
 
 /-- The star product is homogeneous in its right factor: `a ⋆ (c • b) = c • (a ⋆ b)`. -/
+@[simp]
 theorem starProduct_smul_right (χ : E → ℝ) (c : ℂ) (a b : E → ℂ) :
     starProduct G χ a (c • b) = c • starProduct G χ a b := by
   ext η
