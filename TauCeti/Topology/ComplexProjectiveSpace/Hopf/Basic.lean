@@ -59,7 +59,8 @@ underlying complex coordinate are used for the inverse chart input and the trans
 ## References
 
 * A. Hatcher, [*Algebraic Topology*](https://pi.math.cornell.edu/~hatcher/AT/AT.pdf),
-  §4.2, Example 4.45.
+  §4.2, Example 4.44 (the bundle `S¹ → S²ⁿ⁺¹ → CPⁿ` and its charts `v ↦ ([v], v_k / |v_k|)`) and
+  Example 4.45 (the case `n = 1`).
 -/
 
 public section

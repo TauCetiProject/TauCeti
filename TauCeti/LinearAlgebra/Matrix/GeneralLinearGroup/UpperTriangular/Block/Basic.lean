@@ -260,15 +260,23 @@ section Reindex
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
+/-- Reindexing `GL` along `e : m ≃ n` carries `blockTriangularGroup R b` onto
+`blockTriangularGroup R (b ∘ e.symm)`. -/
+@[simp]
+theorem map_reindex (e : m ≃ n) (b : m → α) :
+    (blockTriangularGroup R b).map (GeneralLinearGroup.reindex R e : _ →* _) =
+      blockTriangularGroup R (b ∘ e.symm) := by
+  ext g
+  rw [Subgroup.map_equiv_eq_comap_symm, Subgroup.mem_comap, mem_blockTriangularGroup_iff,
+    mem_blockTriangularGroup_iff, ← blockTriangular_reindex_iff]
+  simp
+
 /-- A relabelling `e : m ≃ n` of the indices identifies the block upper triangular group of the
 ranking `b` of `m` with that of the ranking `b ∘ e.symm` of `n`. -/
 def reindex (e : m ≃ n) (b : m → α) :
     blockTriangularGroup R b ≃* blockTriangularGroup R (b ∘ e.symm) :=
-  ((GeneralLinearGroup.reindex R e).subgroupMap _).trans <| MulEquiv.subgroupCongr <| by
-    ext g
-    rw [Subgroup.map_equiv_eq_comap_symm, Subgroup.mem_comap, mem_blockTriangularGroup_iff,
-      mem_blockTriangularGroup_iff, ← blockTriangular_reindex_iff]
-    simp
+  ((GeneralLinearGroup.reindex R e).subgroupMap _).trans <|
+    MulEquiv.subgroupCongr (map_reindex e b)
 
 /-- The relabelling isomorphism relabels the rows and columns. -/
 @[simp]
@@ -289,6 +297,25 @@ theorem reindex_mem_ker_diagBlocks_iff (e : m ≃ n) (p : blockTriangularGroup R
     reindex e b p ∈ (diagBlocks R (b ∘ e.symm)).ker ↔ p ∈ (diagBlocks R b).ker := by
   rw [mem_ker_diagBlocks_iff, mem_ker_diagBlocks_iff]
   simp [e.forall_congr_left, Matrix.one_apply]
+
+/-- Reindexing the indices along `e : m ≃ n` preserves the index of `blockTriangularGroup`. -/
+@[simp]
+theorem index_comp_symm (e : m ≃ n) (b : m → α) :
+    (blockTriangularGroup R (b ∘ e.symm)).index = (blockTriangularGroup R b).index := by
+  rw [← map_reindex e b, Subgroup.index_map_equiv]
+
+/-- Reindexing along an equivalence of indices that preserves strict order of rankings preserves
+the index of `blockTriangularGroup`. -/
+theorem index_eq_of_lt_iff {β : Type*} [LinearOrder β] (e : m ≃ n) {b : m → α} {c : n → β}
+    (h : ∀ i j, c (e i) < c (e j) ↔ b i < b j) :
+    (blockTriangularGroup R b).index = (blockTriangularGroup R c).index := by
+  have heq : blockTriangularGroup R (b ∘ e.symm) = blockTriangularGroup R c :=
+    le_antisymm
+      (blockTriangularGroup_le_of_lt_imp_lt fun i j hij ↦
+        (h (e.symm i) (e.symm j)).mp (by simpa only [Equiv.apply_symm_apply] using hij))
+      (blockTriangularGroup_le_of_lt_imp_lt fun i j hij ↦ by
+        simpa only [Equiv.apply_symm_apply] using (h (e.symm i) (e.symm j)).mpr hij)
+  rw [← index_comp_symm e b, heq]
 
 end Reindex
 

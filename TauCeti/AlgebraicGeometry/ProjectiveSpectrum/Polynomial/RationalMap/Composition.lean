@@ -11,7 +11,7 @@ public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.RationalMa
 import TauCeti.AlgebraicGeometry.Birational.Composition
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ChartEquality
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.FiniteSet
-import TauCeti.AlgebraicGeometry.Scheme.SectionValue
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 
 /-!
@@ -45,6 +45,10 @@ The proof computes in charts: on `D₊(Fᵢ)`, the morphism defined by `F` pulls
 * `AlgebraicGeometry.Proj.rationalMapOfForms_comp`: `[G] ∘ [F] = [G(F)]`.
 * `AlgebraicGeometry.Proj.isDominant_rationalMapOfForms_iff_aeval_ne_zero`: over a domain, `[F]` is
   dominant if and only if no nonzero form `P` satisfies `P(F) = 0`.
+* `AlgebraicGeometry.Proj.isDominant_rationalMapOfForms_of_aeval_eq_mul_X`: over a domain, `[F]`
+  is dominant if `Fᵢ(G) = h xᵢ` for polynomials `G` and a nonzero `h`.
+* `AlgebraicGeometry.Proj.rationalMapOfForms_comp_eq_id_of_compForms_eq_mul_X`: if `[F]` is
+  dominant and `Gⱼ(F) = h xⱼ`, then `[G] ∘ [F] = id`.
 * `AlgebraicGeometry.Proj.isDominant_rationalMapOfForms_iff_algebraicIndependent`: for forms of
   positive degree over a domain, `[F]` is dominant if and only if the forms are algebraically
   independent.
@@ -143,7 +147,7 @@ private theorem homOfForms_appLE_awayToSection_mk_compForms (ha : 0 < a) (i : I)
   rw [e k, e l, ← ht] at hs
   -- The common factor `G_k(F) / Fᵢᵇ` is a unit on `V`.
   refine (IsUnit.mul_left_inj ?_).mp hs
-  refine (formsDomain F).ι.isUnit_appLE_of_le_preimage_basicOpen _ hVi ?_
+  refine ((formsDomain F).ι.isUnit_appLE_iff_le_preimage_basicOpen hVi _).mpr ?_
   rw [basicOpen_awayToSection_mk, basicOpen_mul, Scheme.Hom.preimage_inf]
   exact le_inf hVi hVk
 
@@ -432,6 +436,39 @@ theorem isDominant_rationalMapOfForms_iff_aeval_ne_zero
   refine ⟨_, hqU (?_ : (⟨z, hzF⟩ : formsDomain F') ∈ homOfForms F' ⁻¹ᵁ basicOpen ℬ _), ⟨_, rfl⟩⟩
   rw [homOfForms_preimage_basicOpen_aeval F' (Nat.add_pos_left one_pos a) q.property]
   exact hzq
+
+omit [Nonempty I] in
+/-- **A rational map with a polynomial right inverse is dominant.** Over a domain, if substituting
+polynomials `G` into the forms `F` gives the coordinates times a common nonzero polynomial `h`, that
+is `Fᵢ(G) = h xᵢ` for all `i`, then `[F]` is dominant. This applies when `[F]` has an inverse given
+by forms `G`, such as the standard Cremona map, which is its own inverse. -/
+theorem isDominant_rationalMapOfForms_of_aeval_eq_mul_X
+    (hF : Dense (formsDomain F : Set (Proj 𝒜))) (G : J → MvPolynomial I R)
+    {h : MvPolynomial I R} (hh : h ≠ 0)
+    (hGF : ∀ i, MvPolynomial.aeval G (F i : MvPolynomial J R) = h * MvPolynomial.X i) :
+    (rationalMapOfForms F hF).IsDominant := by
+  refine (isDominant_rationalMapOfForms_iff_aeval_ne_zero F hF).mpr fun n P hP hP0 h0 ↦ hP0 ?_
+  -- A form `P` of degree `n` with `P(F) = 0` has `hⁿ P = P(F)(G) = 0`.
+  have h1 := congrArg (MvPolynomial.aeval G) h0
+  rw [map_zero, MvPolynomial.comp_aeval_apply] at h1
+  simp only [hGF] at h1
+  rw [MvPolynomial.aeval_def, MvPolynomial.IsHomogeneous.eval₂_const_mul hP,
+    ← MvPolynomial.aeval_def, MvPolynomial.aeval_X_left_apply] at h1
+  exact (mul_eq_zero.mp h1).resolve_left (pow_ne_zero _ hh)
+
+/-- **A composite of rational maps given by forms is the identity** if substituting the forms `F`
+into the forms `G` gives the coordinates times a common polynomial `h`, that is `Gⱼ(F) = h xⱼ` for
+all `j`: then `[G] ∘ [F] = id`, provided `[F]` is dominant. -/
+theorem rationalMapOfForms_comp_eq_id_of_compForms_eq_mul_X
+    (hF : Dense (formsDomain F : Set (Proj 𝒜))) [(rationalMapOfForms F hF).IsDominant]
+    {G : J → ℬ b} (hG : Dense (formsDomain G : Set (Proj ℬ))) {h : MvPolynomial J R}
+    (hFG : ∀ j, (compForms F G j : MvPolynomial J R) = h * MvPolynomial.X j) :
+    (rationalMapOfForms F hF).comp (rationalMapOfForms G hG) = Scheme.RationalMap.id _ := by
+  rw [rationalMapOfForms_comp F G hF hG (dense_formsDomain_compForms F G hF hG),
+    ← rationalMapOfForms_X dense_formsDomain_X]
+  refine rationalMapOfForms_eq_of_mul_eq_mul _ _ _ _ fun i j ↦ ?_
+  rw [hFG, hFG]
+  ring
 
 omit [Nonempty I] in
 /-- The rational map `[F]` given by forms of positive degree over a domain is dominant if and only

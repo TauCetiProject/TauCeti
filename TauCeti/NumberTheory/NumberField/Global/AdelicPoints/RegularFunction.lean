@@ -59,7 +59,7 @@ theorem contMDiff_eval_of_complexMatrix (a : H) :
         (base (q x)).val) :
       ContMDiff I 𝓘(ℝ, ℂ) n fun x ↦
         extensionEmbeddingOf w σ.val ((q x).val i j) := by
-    simp_rw [σ.extensionEmbeddingOf_apply]
+    simp_rw [σ.extensionEmbeddingOf_apply, ← Matrix.GeneralLinearGroup.map_apply]
     exact (σ.continuousAlgEquiv.toContinuousLinearEquiv.toContinuousLinearMap.comp
       (Matrix.entryLinearMap ℝ ℂ i j).toContinuousLinearMap).contDiff.contMDiff.comp hq
   refine ⟨entry (fun x ↦ e.onPoints w.Completion (p x)) hb,
