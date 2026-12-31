@@ -32,7 +32,7 @@ constants are killed by all Dunkl operators. Since `β` is invariant under trans
 is injective, so bijective, in degree `n + 1`, and `[p, p]_k > 0` for every nonzero `p` of that
 degree. The kernel statement, `TauCeti.eq_zero_of_forall_dunkl_eq_zero_of_nonneg`, follows from
 the same estimate for the Fischer pairing, the case `k = 0`, whose positivity is
-`TauCeti.jetPairing_self_pos`.
+`TauCeti.jetPairing_self_pos`; it uses no division, so it holds over any ordered commutative ring.
 
 ## Main results
 
@@ -40,8 +40,8 @@ the same estimate for the Fischer pairing, the case `k = 0`, whose positivity is
 * `TauCeti.dunklPairing_self_nonneg`, `TauCeti.dunklPairing_self_eq_zero`: nonnegativity, and
   `[p, p]_k = 0` only for `p = 0`.
 * `TauCeti.posDef_toQuadraticMap_dunklPairing`: the Dunkl pairing is positive definite.
-* `TauCeti.eq_zero_of_forall_dunkl_eq_zero_of_nonneg`: for `0 ≤ k`, a homogeneous polynomial of
-  positive degree killed by all Dunkl operators is zero.
+* `TauCeti.eq_zero_of_forall_dunkl_eq_zero_of_nonneg`: for `0 ≤ k` over an ordered commutative
+  ring, a homogeneous polynomial of positive degree killed by all Dunkl operators is zero.
 
 ## References
 
@@ -58,7 +58,9 @@ namespace TauCeti
 
 open MvPolynomial
 
-variable {R σ : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R] [Fintype σ]
+section OrderedCommRing
+
+variable {R σ : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] [Fintype σ]
   [DecidableEq σ] {k : R}
 
 omit [LinearOrder R] [IsStrictOrderedRing R] [Fintype σ] in
@@ -104,8 +106,8 @@ private theorem self_nonneg_of_pos {β : LinearMap.BilinForm R (MvPolynomial σ 
   · exact (h r hr hr0).le
 
 /-- For `0 ≤ k`, a homogeneous polynomial of positive degree killed by all Dunkl operators is zero.
-This is `TauCeti.eq_zero_of_forall_dunkl_eq_zero` over an ordered field instead of `ℝ` or `ℂ`,
-deduced from the positivity of the Fischer pairing, the Dunkl pairing at `k = 0`. -/
+This is `TauCeti.eq_zero_of_forall_dunkl_eq_zero` over an ordered commutative ring instead of `ℝ`
+or `ℂ`, deduced from the positivity of the Fischer pairing, the Dunkl pairing at `k = 0`. -/
 theorem eq_zero_of_forall_dunkl_eq_zero_of_nonneg (hk : 0 ≤ k) {m : ℕ} {q : MvPolynomial σ R}
     (hq : q.IsHomogeneous m) (hm : m ≠ 0) (h : ∀ i, dunkl k i q = 0) : q = 0 := by
   obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm
@@ -117,6 +119,13 @@ theorem eq_zero_of_forall_dunkl_eq_zero_of_nonneg (hk : 0 ≤ k) {m : ℕ} {q : 
   have h2 := (dunklPairing_zero q q).symm ▸ jetPairing_self_pos hq0
   have h3 : (0 : R) < (n + 1 : ℕ) := by positivity
   nlinarith
+
+end OrderedCommRing
+
+section OrderedField
+
+variable {R σ : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R] [Fintype σ]
+  [DecidableEq σ] {k : R}
 
 omit [IsStrictOrderedRing R] in
 /-- Positivity in degree `n + 1` from positivity on the image of the Dunkl Euler operator
@@ -240,5 +249,7 @@ theorem dunklPairing_self_eq_zero (hk : 0 ≤ k) {p : MvPolynomial σ R} :
 theorem posDef_toQuadraticMap_dunklPairing (hk : 0 ≤ k) :
     (LinearMap.BilinMap.toQuadraticMap (dunklPairing (σ := σ) k)).PosDef :=
   fun _ hp ↦ (dunklPairing_self_pos hk).2 hp
+
+end OrderedField
 
 end TauCeti

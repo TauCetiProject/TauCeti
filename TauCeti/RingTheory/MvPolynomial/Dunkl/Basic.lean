@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 import Mathlib.RingTheory.MvPolynomial.EulerIdentity
 import TauCeti.RingTheory.MvPolynomial.Demazure.Grading
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.BigOperators.Sym
 
 /-!
 # Type-A Dunkl operators on polynomials
@@ -365,33 +366,6 @@ theorem dunkl_isHomogeneous (k : R) (i : σ) {n : ℕ} {f : MvPolynomial σ R}
     · exact isHomogeneous_zero _ _ _
     · exact demazure_isHomogeneous h hf
 
-omit [DecidableEq σ] in
-/-- A double sum over the ordered pairs is a sum over the unordered pairs `Sym2 σ`, in which
-`s(i, j)` contributes `G i j = g i j + g j i` for `i ≠ j` and `G i i = g i i` on the diagonal. -/
-private theorem sum_sum_eq_sum_sym2 {M : Type*} [AddCommMonoid M] (g G : σ → σ → M)
-    (hG : ∀ i j, G i j = G j i) (hdiag : ∀ i, g i i = G i i)
-    (hoff : ∀ i j, i ≠ j → g i j + g j i = G i j) :
-    ∑ i, ∑ j, g i j = ∑ e : Sym2 σ, Sym2.lift ⟨G, hG⟩ e := by
-  classical
-  rw [← Finset.sum_product' (f := g), Finset.univ_product_univ,
-    ← Finset.sum_fiberwise Finset.univ (fun p : σ × σ ↦ s(p.1, p.2))]
-  refine Finset.sum_congr rfl fun e _ ↦ ?_
-  induction e using Sym2.ind with
-  | _ a b =>
-    by_cases hab : a = b
-    · subst hab
-      have hfib : ({p : σ × σ | s(p.1, p.2) = s(a, a)} : Finset (σ × σ)) = {(a, a)} := by
-        ext ⟨x, y⟩
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and, Sym2.eq_iff,
-          Finset.mem_singleton, Prod.mk.injEq]
-        grind
-      rw [hfib, Finset.sum_singleton, Sym2.lift_mk, hdiag]
-    · have hfib : ({p : σ × σ | s(p.1, p.2) = s(a, b)} : Finset (σ × σ)) = {(a, b), (b, a)} := by
-        ext ⟨x, y⟩
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and, Sym2.eq_iff,
-          Finset.mem_insert, Finset.mem_singleton, Prod.mk.injEq]
-      rw [hfib, Finset.sum_pair (by simpa [eq_comm] using hab), Sym2.lift_mk, hoff a b hab]
-
 /-- **Euler's identity for Dunkl operators**: on a homogeneous polynomial `p` of degree `n`,
 `∑ᵢ Xᵢ Dᵢ p = n p + k ∑_{i < j} (p - sᵢⱼ p)`. Without an order on `σ`, the sum over the
 transpositions is a sum over the unordered pairs `s(i, j) : Sym2 σ`, in which the diagonal pairs
@@ -407,9 +381,10 @@ theorem sum_X_mul_dunkl (k : R) {n : ℕ} {p : MvPolynomial σ R} (hp : p.IsHomo
     simp only [d, dite_eq_right h, dite_eq_right (Ne.symm h)]
     rw [demazure_reverse h, LinearMap.neg_apply, ← X_sub_X_mul_demazure h]
     ring
-  have hS := sum_sum_eq_sum_sym2 (fun i j ↦ X i * d i j)
+  have hS := Finset.univ.sum_sum_eq_sum_sym2_lift (fun i j ↦ X i * d i j)
     (fun i j ↦ p - rename (Equiv.swap i j) p) (fun i j ↦ by rw [Equiv.swap_comm])
-    (fun i ↦ by simp [d]) hpair
+    (fun i _ ↦ by simp [d]) fun i _ j _ ↦ hpair i j
+  rw [Finset.sym2_univ] at hS
   have hD (i : σ) : X i * dunkl k i p = X i * pderiv i p + k • ∑ j, X i * d i j := by
     rw [dunkl_apply, mul_add, mul_smul_comm, Finset.mul_sum]
   simp_rw [hD, Finset.sum_add_distrib, hp.sum_X_mul_pderiv, ← Finset.smul_sum]
