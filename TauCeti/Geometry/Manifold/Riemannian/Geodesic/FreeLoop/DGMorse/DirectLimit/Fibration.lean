@@ -122,15 +122,10 @@ open scoped Classical in
 private theorem homologyMap_hom_comp_stageHomologyMap (n : ℕ) :
     homologyMap ((S.directMapDatum n).hom.app (fibrationLocalSystem k p γ₀)) (-m) ≫
       S.stageHomologyMap p m (n + 1) = S.stageHomologyMap p m n := by
-  have h : ((MooreReplacement.proj p).comp (ContinuousMap.pullbackSnd _
-      (MooreReplacement.endpoint p))).comp ((MooreOverMap.ofHomotopy _
-        (repeatFirstVertexHomotopy hr S.sqrt_two_mul_cutoff_lt n
-          (pathComponent γ₀))).replacementPullbackMap p) =
-      (MooreReplacement.proj p).comp (ContinuousMap.pullbackSnd _ (MooreReplacement.endpoint p)) :=
-    ContinuousMap.ext fun y ↦ by simp
   rw [stageHomologyMap, stageHomologyMap,
     DGMorseRegionDatum.DirectMapDatum.homologyMap_hom_app_homotopyPullbackHomologyMap_assoc,
-    ← homologyMap_comp, ← Functor.map_comp, ← TopCat.ofHom_comp, h]
+    ← homologyMap_comp, ← Functor.map_comp, ← TopCat.ofHom_comp,
+    MooreOverMap.proj_comp_pullbackSnd_comp_replacementPullbackMap]
 
 /-- **The fibration comparison of the free loop space.** For a map `p : Z → 𝓛M`, this is the map
 from the DG Morse homology of the free loop space, with coefficients in the DG local system of `p`
