@@ -7,6 +7,7 @@ module
 
 public import Mathlib.ModelTheory.Definability
 public import Mathlib.ModelTheory.Algebra.Ring.Basic
+public import Mathlib.ModelTheory.Algebra.Ring.FreeCommRing
 public import TauCeti.RingTheory.Valuation.PValuation.FormallyPadic
 
 /-!
@@ -47,39 +48,15 @@ open FirstOrder FirstOrder.Language FirstOrder.Ring
 
 namespace TauCeti
 
-/-- The numeral `n` as a term of the language of rings. -/
-private def ringTermNat {α : Type*} : ℕ → Language.ring.Term α
-  | 0 => 0
-  | n + 1 => ringTermNat n + 1
-
-@[simp]
-private theorem realize_ringTermNat {α K : Type*} [CommRing K] [Ring.CompatibleRing K]
-    (n : ℕ) (v : α → K) : (ringTermNat n).realize v = (n : K) := by
-  induction n with
-  | zero => simp [ringTermNat]
-  | succ n ih => rw [ringTermNat, realize_add, realize_one, ih, Nat.cast_succ, add_comm]
-
-/-- The `n`-th power of a term of the language of rings. -/
-private def ringTermPow {α : Type*} (t : Language.ring.Term α) : ℕ → Language.ring.Term α
-  | 0 => 1
-  | n + 1 => t * ringTermPow t n
-
-@[simp]
-private theorem realize_ringTermPow {α K : Type*} [CommRing K] [Ring.CompatibleRing K]
-    (t : Language.ring.Term α) (v : α → K) (n : ℕ) :
-    (ringTermPow t n).realize v = (t.realize v) ^ n := by
-  induction n with
-  | zero => simp [ringTermPow]
-  | succ n ih => rw [ringTermPow, realize_mul, ih, pow_succ']
-
 /-- The parameter-free existential formula in `Language.ring` defining the valuation ring of a
 henselian p-valuation of type `(1, f)` in the free variable `x`:
 `∃ h, p * x * ((h ^ q - h) ^ 2 - 1) = h ^ q - h`, where `q = p ^ f`. -/
 noncomputable def kochenValuationFormula (p f : ℕ) : Language.ring.Formula (Fin 1) :=
-  let x : Language.ring.Term (Fin 1 ⊕ Unit) := Term.var (Sum.inl 0)
-  let h : Language.ring.Term (Fin 1 ⊕ Unit) := Term.var (Sum.inr ())
-  let y : Language.ring.Term (Fin 1 ⊕ Unit) := ringTermPow h (p ^ f) + -h
-  (Term.equal ((ringTermNat p * x) * (y * y + -1)) y).iExs Unit
+  let x : FreeCommRing (Fin 1 ⊕ Unit) := FreeCommRing.of (Sum.inl 0)
+  let h : FreeCommRing (Fin 1 ⊕ Unit) := FreeCommRing.of (Sum.inr ())
+  let y : FreeCommRing (Fin 1 ⊕ Unit) := h ^ (p ^ f) - h
+  (Term.equal (termOfFreeCommRing ((p : FreeCommRing _) * x * (y ^ 2 - 1)))
+    (termOfFreeCommRing y)).iExs Unit
 
 @[simp]
 theorem kochenValuationFormula_realize {K : Type*} [CommRing K] [Ring.CompatibleRing K]
@@ -87,9 +64,8 @@ theorem kochenValuationFormula_realize {K : Type*} [CommRing K] [Ring.Compatible
     (kochenValuationFormula p f).Realize v ↔
       ∃ h : K, (p : K) * v 0 * ((h ^ (p ^ f) - h) ^ 2 - 1) = h ^ (p ^ f) - h := by
   rw [kochenValuationFormula, Formula.realize_iExs]
-  simp only [Formula.realize_equal, realize_mul, realize_add, realize_neg, realize_one,
-    realize_ringTermNat, realize_ringTermPow, Term.realize_var, Sum.elim_inl, Sum.elim_inr]
-  simp only [sub_eq_add_neg, sq]
+  simp only [Formula.realize_equal, realize_termOfFreeCommRing, Sum.elim_inl, Sum.elim_inr,
+    FreeCommRing.lift_of, map_mul, map_sub, map_pow, map_one, map_natCast]
   constructor
   · rintro ⟨i, hi⟩
     refine ⟨i (), ?_⟩
@@ -128,13 +104,8 @@ theorem isDefinable₁_valuationSubring {K : Type*} [Field K]
     refine ⟨h, ?_⟩
     exact (kochenOperator_eq_iff hp0 (hmem h).1).mp hγ
   · rintro ⟨h, heq⟩
-    have hpole : (h ^ (p ^ f) - h) ^ 2 ≠ 1 := by
-      intro h2
-      rw [h2, sub_self, mul_zero] at heq
-      rw [← heq] at h2
-      norm_num at h2
     have hγ : kochenOperator (p : K) 1 (p ^ f) h = v 0 :=
-      (kochenOperator_eq_iff hp0 hpole).mpr heq
+      (kochenOperator_eq_iff hp0 (hmem h).1).mpr heq
     exact (hrange_mem (v 0)).mp ⟨h, hγ⟩
 
 end TauCeti

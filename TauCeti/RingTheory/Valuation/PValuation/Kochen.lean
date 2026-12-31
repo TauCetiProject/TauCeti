@@ -101,14 +101,7 @@ theorem kochenOperator_eq_iff {F : Type*} [Field F] {p x h : F} {q : ℕ} (hp : 
     have hγ : kochenOperator p 1 q h = p⁻¹ * (y / (y ^ 2 - 1)) := by
       rw [kochenOperator_def, pow_one, hy_def, hbeta]
     rw [hγ, hy_def]
-    constructor
-    · intro h
-      rw [← h]
-      field_simp [hp, hzm1, hy]
-    · intro h
-      have h' := congrArg (fun t : F => p⁻¹ * (t / (y ^ 2 - 1))) h
-      rw [mul_div_cancel_right₀ _ hzm1, ← mul_assoc, inv_mul_cancel₀ hp, one_mul] at h'
-      exact h'.symm
+    rw [inv_mul_eq_iff_eq_mul₀ hp, div_eq_iff_mul_eq hzm1]
 
 end TauCeti
 
