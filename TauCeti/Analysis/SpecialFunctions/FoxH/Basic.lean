@@ -45,8 +45,13 @@ separating-contour integral defining the Fox `H`-function.
   `TauCeti.FoxHParams.Separated` (they are disjoint) and `TauCeti.FoxHParams.LineAvoidsPoles`
   (a vertical line meets neither).
 * `TauCeti.FoxHParams.append`: the concatenation of two sets of parameters, group by group.
+* `TauCeti.FoxHParams.inv`: reflection of the parameters with weights unchanged.
 
 ## Main results
+
+* `TauCeti.FoxHParams.foxHKernel_inv`, `TauCeti.FoxHParams.foxHIntegrand_inv`: reflection
+  exchanges the pole families. The reflected integrand at `(w, s)` equals the original
+  integrand at `(-w, -s)`, negating both the logarithmic argument and the integration variable.
 
 * `TauCeti.FoxHParams.analyticOnNhd_foxHKernel`, `TauCeti.FoxHParams.analyticOnNhd_foxHIntegrand`:
   the kernel and the integrand are holomorphic off `leftPoles ∪ rightPoles`.
@@ -469,9 +474,83 @@ theorem continuous_foxHIntegrand_line (w : ℂ) {c : ℝ} (hc : P.LineAvoidsPole
   simp only [foxHIntegrand_def]
   exact (continuous_foxHKernel_line hc).mul (by fun_prop)
 
+/-! ### Reflection of parameters -/
+
+variable (P)
+
+/-- Exchange the two parameter families and complement each value, preserving its weight. -/
+def inv : FoxHParams where
+  aTop := P.bTop.map fun x => (1 - x.1, x.2)
+  aBot := P.bBot.map fun x => (1 - x.1, x.2)
+  bTop := P.aTop.map fun x => (1 - x.1, x.2)
+  bBot := P.aBot.map fun x => (1 - x.1, x.2)
+  pos x hx := by
+    simp only [List.mem_append, List.mem_map] at hx
+    have h := P.pos
+    simp only [List.mem_append] at h
+    grind
+
+@[simp] theorem inv_aTop : P.inv.aTop = P.bTop.map fun x => (1 - x.1, x.2) := (rfl)
+
+@[simp] theorem inv_aBot : P.inv.aBot = P.bBot.map fun x => (1 - x.1, x.2) := (rfl)
+
+@[simp] theorem inv_bTop : P.inv.bTop = P.aTop.map fun x => (1 - x.1, x.2) := (rfl)
+
+@[simp] theorem inv_bBot : P.inv.bBot = P.aBot.map fun x => (1 - x.1, x.2) := (rfl)
+
+@[simp] theorem inv_inv : P.inv.inv = P := by
+  ext <;> simp [Function.comp_def]
+
+@[simp] theorem delta_inv : P.inv.delta = P.delta := by
+  simp only [delta_def, inv_aTop, inv_aBot, inv_bTop, inv_bBot, List.map_map,
+    Function.comp_def]
+  ring
+
+@[simp] theorem kappa_inv : P.inv.kappa = -P.kappa := by
+  simp [kappa_def, List.map_map, Function.comp_def]
+
+@[simp] theorem radius_inv : P.inv.radius = P.radius⁻¹ := by
+  simp [radius_def, List.map_map, Function.comp_def, inv_div]
+
+/-- Reflection sends left poles to right poles, including coincidences. -/
+@[simp high] theorem mem_leftPoles_inv_iff {s : ℂ} :
+    s ∈ P.inv.leftPoles ↔ -s ∈ P.rightPoles := by
+  rw [mem_leftPoles_iff, mem_rightPoles_iff]
+  simp only [inv_bTop, List.mem_map, exists_exists_and_eq_and, neg_eq_iff_eq_neg, neg_div]
+
+@[simp high] theorem mem_rightPoles_inv_iff {s : ℂ} :
+    s ∈ P.inv.rightPoles ↔ -s ∈ P.leftPoles := by
+  simpa only [inv_inv, neg_neg] using (P.inv.mem_leftPoles_inv_iff (s := -s)).symm
+
+@[simp] theorem separated_inv_iff : P.inv.Separated ↔ P.Separated := by
+  simp only [separated_iff_disjoint, disjoint_left, mem_leftPoles_inv_iff,
+    mem_rightPoles_inv_iff]
+  exact ⟨fun h s hl hr => h (by simpa using hr : -(-s) ∈ P.rightPoles)
+    (by simpa using hl), fun h _ hr hl => h hl hr⟩
+
+@[simp] theorem lineAvoidsPoles_inv_iff {c : ℝ} :
+    P.inv.LineAvoidsPoles c ↔ P.LineAvoidsPoles (-c) := by
+  simp only [lineAvoidsPoles_iff, mem_union, mem_leftPoles_inv_iff, mem_rightPoles_inv_iff]
+  constructor
+  · intro h s hs he
+    exact h (-s) (by simpa only [neg_neg] using hs.symm) (by simp [he])
+  · intro h s hs he
+    exact h (-s) hs.symm (by simp [he])
+
+/-- The reflected Gamma product evaluates the original kernel at the opposite point. -/
+@[simp] theorem foxHKernel_inv (s : ℂ) :
+    P.inv.foxHKernel s = P.foxHKernel (-s) := by
+  simp [foxHKernel_def, Function.comp_def, sub_eq_add_neg]
+  ring
+
+/-- Reflection negates both the logarithmic argument `w` and the integration variable `s`. -/
+@[simp] theorem foxHIntegrand_inv (w s : ℂ) :
+    P.inv.foxHIntegrand w s = P.foxHIntegrand (-w) (-s) := by
+  simp [foxHIntegrand_def]
+
 /-! ### Concatenation of parameters -/
 
-variable (P) (Q : FoxHParams)
+variable (Q : FoxHParams)
 
 /-- The concatenation of two sets of parameters, group by group. Its kernel is the product of the
 two kernels (`TauCeti.FoxHParams.foxHKernel_append`). -/
