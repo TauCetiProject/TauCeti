@@ -100,7 +100,7 @@ theorem integrable_pow_map_cast_zipfMeasure_iff (hs : 1 < s) (m : ℕ) :
 theorem memLp_natCast_zipfMeasure_iff (hs : 1 < s) (m : ℕ) :
     MemLp (fun k : ℕ => (k : ℝ)) m (zipfMeasure s) ↔ (m : ℝ) + 1 < s := by
   have := isProbabilityMeasure_zipfMeasure hs
-  exact (memLp_natCast_natCast_iff_integrable_pow m).trans
+  exact ((zipfMeasure s).memLp_natCast_natCast_iff_integrable_pow m).trans
     ((integrable_pow_zipfMeasure_iff hs m).trans lt_sub_iff_add_lt)
 
 /-- The `m`-th moment of the real cast of a Zipf law is `ζ(s - m) / ζ(s)` whenever `m < s - 1`. -/

@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Renewal.Countdown.Basic
 public import TauCeti.Probability.Process.Markov.Chain
 public import Mathlib.Probability.Process.HittingTime
+import TauCeti.Probability.MarkovChain.Reachability
 
 /-!
 # First returns of the renewal countdown chain
@@ -45,16 +46,12 @@ variable (μ : Measure ℕ) [IsProbabilityMeasure μ]
 private theorem ae_countdown_step (ν : Measure ℕ) :
     ∀ᵐ ω ∂markovChainLaw ν μ.countdownKernel,
       ∀ n, ω n ≠ 0 → ω (n + 1) = ω n - 1 := by
-  apply ae_all_iff.2
-  intro n
-  have hpair : Measurable (fun ω : ℕ → ℕ => (ω n, ω (n + 1))) := by fun_prop
-  rw [← ae_map_iff hpair.aemeasurable
-    (p := fun z : ℕ × ℕ => z.1 ≠ 0 → z.2 = z.1 - 1)
-    (to_countable _).measurableSet, markovChainLaw_map_pair_succ]
-  apply (Measure.ae_compProd_iff (to_countable _).measurableSet).2
-  apply ae_of_all
-  intro j
-  cases j <;> simp
+  filter_upwards [μ.countdownKernel.ae_forall_apply_singleton_ne_zero ν] with ω hω n hn
+  obtain ⟨j, hj⟩ := Nat.exists_eq_succ_of_ne_zero hn
+  have h := hω n
+  rw [hj, Nat.succ_eq_add_one, countdownKernel_succ] at h
+  have hmem : j = ω (n + 1) := by simpa using h
+  omega
 
 /-- Almost every path of the countdown chain counts down deterministically from its state at any
 time `m`: `X (m + k) = X m - k` for every `k ≤ X m`. This holds for every initial measure. -/

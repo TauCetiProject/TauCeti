@@ -209,8 +209,7 @@ theorem memLp_poissonSolution_indicator_singleton_zero_countdownKernel_iff
     simpa only [smul_eq_mul, mul_comm] using
       memLp_smul_const_iff (f := fun j : ℕ => (j : ℝ)) (neg_ne_zero.2 hp)
   rw [funext (μ.poissonSolution_indicator_singleton_zero_countdownKernel π), hlin,
-    TauCeti.memLp_natCast_natCast_iff_integrable_pow,
-    TauCeti.memLp_natCast_natCast_iff_integrable_pow,
+    memLp_natCast_natCast_iff_integrable_pow, memLp_natCast_natCast_iff_integrable_pow,
     ← integrable_pow_countdownInvariantMeasure_iff]
   conv_lhs => rw [μ.eq_smul_countdownInvariantMeasure hπ]
   exact integrable_smul_measure (fun h => hp (by simp [measureReal_def, h]))

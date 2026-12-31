@@ -362,7 +362,7 @@ theorem memLpLoc_natCast_iff_locallyIntegrableOn_norm_pow [LocallyCompactSpace X
   rw [memLpLoc_iff, locallyIntegrableOn_iff hU]
   refine forall₃_congr fun K hK hc ↦ ?_
   have : IsFiniteMeasure (μ.restrict K) := isFiniteMeasure_restrict.2 hc.measure_lt_top.ne
-  exact memLp_natCast_iff_integrable_norm_pow (hf.mono_measure (Measure.restrict_mono hK le_rfl))
+  exact (hf.mono_measure (Measure.restrict_mono hK le_rfl)).memLp_natCast_iff_integrable_norm_pow
     fun _ ↦ measure_ne_top _ _
 
 variable [NormedSpace ℝ F] [NormedSpace ℝ G]
