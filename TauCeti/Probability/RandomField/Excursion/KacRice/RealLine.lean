@@ -10,7 +10,6 @@ import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
-import TauCeti.Probability.Distributions.Gaussian.LowDimension
 import TauCeti.Probability.RandomField.Excursion.KacRice.GaussianField
 
 /-!
