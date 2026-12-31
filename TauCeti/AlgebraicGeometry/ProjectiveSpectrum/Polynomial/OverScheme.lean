@@ -186,29 +186,30 @@ theorem relativeProjMap_id
 @[reassoc]
 theorem relativeProjMap_relativeProjToProjOfHom {R : Type (max u v)} [CommRing R]
     (K : HomogeneousIdeal (homogeneousSubmodule σ R)) (φ : R →+* Γ(S, ⊤))
-    (hK : I.toIdeal = K.toIdeal.map (MvPolynomial.map φ))
-    (hKJ : J.toIdeal = K.toIdeal.map (MvPolynomial.map (g.appTop.hom.comp φ))) :
+    (hK : I.toIdeal = K.toIdeal.map (MvPolynomial.map φ)) :
     I.relativeProjMap g J hJ ≫ K.relativeProjToProjOfHom φ I hK =
-      K.relativeProjToProjOfHom (g.appTop.hom.comp φ) J hKJ := by
+      K.relativeProjToProjOfHom (g.appTop.hom.comp φ) J
+        (Ideal.eq_map_mvPolynomialMap_of_comp_eq hK hJ rfl) := by
   let := φ.toAlgebra
   let := g.appTop.hom.toAlgebra
   let := (g.appTop.hom.comp φ).toAlgebra
   have : IsScalarTower R Γ(S, ⊤) Γ(T, ⊤) := .of_algebraMap_eq' rfl
   rw [relativeProjToProjOfHom_def, relativeProjMap_relativeProjToProj_assoc,
     relativeProjToProjOfHom_def, relativeProjToProjOfHom_def, Category.assoc,
-    K.projCoeffMap_comp I hK J hJ hKJ]
+    K.projCoeffMap_comp I hK J hJ]
 
 /-- The projections covering `h : U ⟶ T` and `g : T ⟶ S` compose to the projection covering
 `h ≫ g`. -/
 @[reassoc]
 theorem relativeProjMap_comp {U : Scheme.{max u v}} (h : U ⟶ T)
     (K : HomogeneousIdeal (homogeneousSubmodule σ Γ(U, ⊤)))
-    (hJK : K.toIdeal = J.toIdeal.map (MvPolynomial.map h.appTop.hom))
-    (hIK : K.toIdeal = I.toIdeal.map (MvPolynomial.map (h ≫ g).appTop.hom)) :
-    J.relativeProjMap h K hJK ≫ I.relativeProjMap g J hJ = I.relativeProjMap (h ≫ g) K hIK := by
+    (hJK : K.toIdeal = J.toIdeal.map (MvPolynomial.map h.appTop.hom)) :
+    J.relativeProjMap h K hJK ≫ I.relativeProjMap g J hJ = I.relativeProjMap (h ≫ g) K
+      (Ideal.eq_map_mvPolynomialMap_of_comp_eq hJ hJK
+        (by rw [Scheme.Hom.comp_appTop, CommRingCat.hom_comp])) := by
   refine I.isPullback_relativeProjToProj.hom_ext ?_ ?_
   · rw [Category.assoc, relativeProjMap_relativeProjToProj, relativeProjMap_relativeProjToProj]
-    exact J.relativeProjMap_relativeProjToProjOfHom h K hJK I g.appTop.hom hJ hIK
+    exact J.relativeProjMap_relativeProjToProjOfHom h K hJK I g.appTop.hom hJ
   · rw [Category.assoc, relativeProjMap_over, relativeProjMap_over_assoc, relativeProjMap_over]
 
 end Map

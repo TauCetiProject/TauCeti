@@ -86,7 +86,16 @@ namespace TauCeti.Dwork
 
 section Hypersurface
 
-variable (N : ℕ) {R S : Type u} [CommRing R] [CommRing S]
+variable (N : ℕ)
+
+/-- Changing coefficients along `φ` in the ideal of the Dwork equation changes the parameter. -/
+theorem toIdeal_ideal_pencilPolynomial_map {R S : Type*} [CommRing R] [CommRing S] (φ : R →+* S)
+    {t : R} {s : S} (h : φ t = s) :
+    (projectiveHypersurface.ideal (isHomogeneous_pencilPolynomial N s)).toIdeal =
+      (projectiveHypersurface.ideal (isHomogeneous_pencilPolynomial N t)).toIdeal.map (map φ) :=
+  projectiveHypersurface.toIdeal_ideal_map φ _ _ (by rw [map_pencilPolynomial, h])
+
+variable {R S : Type u} [CommRing R] [CommRing S]
 
 /-- The **Dwork hypersurface** `X₁ᴺ + ⋯ + X_Nᴺ = N t X₁⋯X_N` in `ℙ^{N-1}` over the ring `R`, at the
 parameter `t : R`. -/
@@ -117,13 +126,6 @@ theorem hypersurfaceZeroIso_hom_projι :
         (projectiveHypersurface.ideal (isHomogeneous_psum (σ := Fin N) R N)).projι =
       (projectiveHypersurface.ideal (isHomogeneous_pencilPolynomial N (0 : R))).projι :=
   projectiveHypersurface.isoOfEq_hom_projι _ _ _
-
-/-- Changing coefficients along `φ` in the ideal of the Dwork equation changes the parameter. -/
-theorem toIdeal_ideal_pencilPolynomial_map (φ : R →+* S) {t : R} {s : S} (h : φ t = s) :
-    (projectiveHypersurface.ideal (isHomogeneous_pencilPolynomial N s)).toIdeal =
-      (projectiveHypersurface.ideal (isHomogeneous_pencilPolynomial N t)).toIdeal.map (map φ) := by
-  rw [projectiveHypersurface.toIdeal_ideal, projectiveHypersurface.toIdeal_ideal, Ideal.map_span,
-    Set.image_singleton, map_pencilPolynomial, h]
 
 /-- The projection between Dwork hypersurfaces covering a homomorphism `φ` of coefficient rings that
 sends the parameter `t` to `s`. -/
@@ -157,13 +159,14 @@ theorem hypersurfaceMap_id {t : R} (h : RingHom.id R t = t) :
 `ψ.comp φ`. -/
 @[reassoc]
 theorem hypersurfaceMap_comp {R' : Type u} [CommRing R'] (φ : R →+* S) (ψ : S →+* R') {t : R}
-    {s : S} {t' : R'} (h : φ t = s) (h' : ψ s = t') (h'' : ψ.comp φ t = t') :
-    hypersurfaceMap N ψ h' ≫ hypersurfaceMap N φ h = hypersurfaceMap N (ψ.comp φ) h'' :=
+    {s : S} {t' : R'} (h : φ t = s) (h' : ψ s = t') :
+    hypersurfaceMap N ψ h' ≫ hypersurfaceMap N φ h =
+      hypersurfaceMap N (ψ.comp φ) (by rw [RingHom.comp_apply, h, h']) :=
   let := φ.toAlgebra
   let := ψ.toAlgebra
   let := (ψ.comp φ).toAlgebra
   have : IsScalarTower R S R' := .of_algebraMap_eq' rfl
-  (projectiveHypersurface.ideal _).projCoeffMap_comp _ _ _ _ _
+  (projectiveHypersurface.ideal _).projCoeffMap_comp _ _ _ _
 
 variable {N} {t : R}
 
@@ -337,14 +340,15 @@ homomorphism `φ` of `A`-algebras to the Dwork pencil are compatible. -/
 @[reassoc (attr := simp)]
 theorem hypersurfaceMap_hypersurfaceToPencil {S : Type u} [CommRing S] [Algebra A S]
     (φ : R →ₐ[A] S) {t : R} {s : S} (h : (φ : R →+* S) t = s) (hN : IsUnit (N : R))
-    (ht : IsUnit (1 - t ^ N)) (hN' : IsUnit (N : S)) (hs : IsUnit (1 - s ^ N)) :
+    (ht : IsUnit (1 - t ^ N)) :
     hypersurfaceMap N (φ : R →+* S) h ≫ hypersurfaceToPencil (A := A) t hN ht =
-      hypersurfaceToPencil s hN' hs := by
-  have hφ : φ.comp (ParameterRing.lift (A := A) t hN ht) = ParameterRing.lift s hN' hs :=
+      hypersurfaceToPencil s (by simpa using hN.map φ) (by simpa [← h] using ht.map φ) := by
+  have hφ : φ.comp (ParameterRing.lift (A := A) t hN ht) =
+      ParameterRing.lift s (by simpa using hN.map φ) (by simpa [← h] using ht.map φ) :=
     ParameterRing.algHom_ext (by simpa using h)
   subst h
   simp only [hypersurfaceToPencil_def, ← hφ]
-  exact hypersurfaceMap_comp N _ _ _ _ _
+  exact hypersurfaceMap_comp N _ _ _ _
 
 /-- **The fibre of the Dwork pencil at `t = 0` is the Fermat hypersurface** `X₁ᴺ + ⋯ + X_Nᴺ = 0`,
 over any ring in which `N` is invertible. -/
@@ -404,10 +408,11 @@ theorem relativeHypersurfaceMap_id {t : Γ(T, ⊤)} (h : (𝟙 T : T ⟶ T).appT
 @[reassoc]
 theorem relativeHypersurfaceMap_comp {T'' : Scheme.{u}} (g' : T'' ⟶ T') (g : T' ⟶ T)
     {t : Γ(T, ⊤)} {t' : Γ(T', ⊤)} {t'' : Γ(T'', ⊤)} (h : g.appTop t = t')
-    (h' : g'.appTop t' = t'') (h'' : (g' ≫ g).appTop t = t'') :
+    (h' : g'.appTop t' = t'') :
     relativeHypersurfaceMap (N := N) g' h' ≫ relativeHypersurfaceMap g h =
-      relativeHypersurfaceMap (g' ≫ g) h'' :=
-  (projectiveHypersurface.ideal _).relativeProjMap_comp _ _ _ _ _ _ _
+      relativeHypersurfaceMap (g' ≫ g)
+        (by rw [Scheme.Hom.comp_appTop, CommRingCat.comp_apply, h, h']) :=
+  (projectiveHypersurface.ideal _).relativeProjMap_comp _ _ _ _ _ _
 
 variable {N} {A : Type u} [CommRing A]
 
@@ -511,12 +516,11 @@ theorem isPullback_relativeHypersurfaceToPencil (f : T ⟶ pencilBase N A) {t : 
 `g : T' ⟶ T`, are compatible. -/
 @[reassoc]
 theorem relativeHypersurfaceMap_relativeHypersurfaceToPencil (g : T' ⟶ T) (f : T ⟶ pencilBase N A)
-    {t : Γ(T, ⊤)} {t' : Γ(T', ⊤)} (hg : g.appTop t = t') (h : pencilBaseParameter f = t)
-    (h' : pencilBaseParameter (g ≫ f) = t') :
+    {t : Γ(T, ⊤)} {t' : Γ(T', ⊤)} (hg : g.appTop t = t') (h : pencilBaseParameter f = t) :
     relativeHypersurfaceMap g hg ≫ relativeHypersurfaceToPencil f h =
-      relativeHypersurfaceToPencil (g ≫ f) h' := by
+      relativeHypersurfaceToPencil (g ≫ f) (by rw [pencilBaseParameter_comp, h, hg]) := by
   simp only [relativeHypersurfaceToPencil_def, Scheme.Hom.comp_specHomRingHom]
-  exact HomogeneousIdeal.relativeProjMap_relativeProjToProjOfHom _ _ _ _ _ _ _ _
+  exact HomogeneousIdeal.relativeProjMap_relativeProjToProjOfHom _ _ _ _ _ _ _
 
 end BaseChange
 

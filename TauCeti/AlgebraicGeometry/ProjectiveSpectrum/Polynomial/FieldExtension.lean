@@ -86,11 +86,12 @@ projection from `T` to `R`. -/
 @[reassoc]
 theorem projCoeffMap_comp {T : Type (max u v)} [CommRing T] [Algebra S T] [Algebra R T]
     [IsScalarTower R S T] (K : HomogeneousIdeal (homogeneousSubmodule σ T))
-    (hJK : K.toIdeal = J.toIdeal.map (MvPolynomial.map (algebraMap S T)))
-    (hIK : K.toIdeal = I.toIdeal.map (MvPolynomial.map (algebraMap R T))) :
-    J.projCoeffMap K hJK ≫ I.projCoeffMap J hJ = I.projCoeffMap K hIK := by
+    (hJK : K.toIdeal = J.toIdeal.map (MvPolynomial.map (algebraMap S T))) :
+    J.projCoeffMap K hJK ≫ I.projCoeffMap J hJ = I.projCoeffMap K
+      (Ideal.eq_map_mvPolynomialMap_of_comp_eq hJ hJK
+        (IsScalarTower.algebraMap_eq R S T).symm) := by
   rw [projCoeffMap_def, projCoeffMap_def, projCoeffMap_def, ← Proj.map_comp]
-  exact Proj.map_congr (I.quotientCoeffMap_comp J hJ K hJK hIK) _ _
+  exact Proj.map_congr (I.quotientCoeffMap_comp J hJ K hJK) _ _
 
 end HomogeneousIdeal
 

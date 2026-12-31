@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Proper
-public import TauCeti.RingTheory.GradedAlgebra.HomogeneousLocalization.Dehomogenization
+public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Quotient
 import TauCeti.RingTheory.MvPolynomial.Ideal
 
 /-!

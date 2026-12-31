@@ -95,6 +95,17 @@ theorem isBaseChange_gradedCoeffMap :
   rw [← h]
   exact _root_.MvPolynomial.isBaseChange_mapAlgHom σ K L
 
+/-- Extending the coefficients of an ideal of a polynomial ring along `φ` and then along `ψ` is
+extending them along the composite `χ = ψ ∘ φ`. -/
+theorem _root_.Ideal.eq_map_mvPolynomialMap_of_comp_eq {σ R S T : Type*} [CommSemiring R]
+    [CommSemiring S] [CommSemiring T] {φ : R →+* S} {ψ : S →+* T} {χ : R →+* T}
+    {I : Ideal (MvPolynomial σ R)} {J : Ideal (MvPolynomial σ S)} {K : Ideal (MvPolynomial σ T)}
+    (hJ : J = I.map (map φ)) (hK : K = J.map (map ψ)) (h : ψ.comp φ = χ) :
+    K = I.map (map χ) := by
+  rw [hK, hJ, Ideal.map_map, ← h]
+  congr 1
+  exact RingHom.ext fun p ↦ map_map φ ψ p
+
 end CoefficientMap
 
 end TauCeti.MvPolynomial
@@ -184,6 +195,15 @@ theorem quotientCoeffMap_mk (p : MvPolynomial σ R) :
       Ideal.Quotient.mk J.toIdeal (MvPolynomial.map (algebraMap R S) p) := by
   rw [quotientCoeffMap, quotientGradingMap_mk, gradedCoeffMap_apply]
 
+/-- The underlying ring homomorphism of the descended coefficient extension is the map of quotient
+rings induced by coefficientwise extension. -/
+@[simp]
+theorem toRingHom_quotientCoeffMap :
+    (I.quotientCoeffMap J hJ).toRingHom =
+      Ideal.quotientMap J.toIdeal (MvPolynomial.map (algebraMap R S))
+        (Ideal.map_le_iff_le_comap.mp hJ.ge) := by
+  simp only [quotientCoeffMap, toRingHom_quotientGradingMap, toRingHom_gradedCoeffMap]
+
 /-- The descended coefficient extension commutes with the graded quotient homomorphisms. -/
 theorem quotientCoeffMap_comp_quotientGradingMk :
     (I.quotientCoeffMap J hJ).comp I.quotientGradingMk =
@@ -222,9 +242,10 @@ theorem quotientCoeffMap_id (hI : I.toIdeal = I.toIdeal.map (MvPolynomial.map (a
 /-- Descended coefficient extensions along a tower `R → S → T` compose. -/
 theorem quotientCoeffMap_comp {T : Type*} [CommRing T] [Algebra S T] [Algebra R T]
     [IsScalarTower R S T] (K : HomogeneousIdeal (homogeneousSubmodule σ T))
-    (hJK : K.toIdeal = J.toIdeal.map (MvPolynomial.map (algebraMap S T)))
-    (hIK : K.toIdeal = I.toIdeal.map (MvPolynomial.map (algebraMap R T))) :
-    (J.quotientCoeffMap K hJK).comp (I.quotientCoeffMap J hJ) = I.quotientCoeffMap K hIK := by
+    (hJK : K.toIdeal = J.toIdeal.map (MvPolynomial.map (algebraMap S T))) :
+    (J.quotientCoeffMap K hJK).comp (I.quotientCoeffMap J hJ) = I.quotientCoeffMap K
+      (Ideal.eq_map_mvPolynomialMap_of_comp_eq hJ hJK
+        (IsScalarTower.algebraMap_eq R S T).symm) := by
   refine GradedRingHom.ext fun x ↦ ?_
   obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective x
   simp [MvPolynomial.map_map, ← IsScalarTower.algebraMap_eq]
