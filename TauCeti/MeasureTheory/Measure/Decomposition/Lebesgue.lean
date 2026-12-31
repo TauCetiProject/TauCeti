@@ -29,9 +29,6 @@ the positive part of `ε * L * μ.rnDeriv ν`
 When `μ ≪ ν` and `μ` admits a Lebesgue decomposition relative to `ν`, the restriction
 of `ν` to the nonzero set of the derivative has the same null sets as `μ`.
 
-The singular part of `μ` with respect to `ν` is the restriction of `μ` to a measurable `ν`-null set
-(`MeasureTheory.Measure.exists_singularPart_eq_restrict`).
-
 For a vector field `η` of norm one `μ`-almost everywhere and σ-finite `μ`, the first fact gives
 `‖(dμ/dν).toReal • η‖ₑ = dμ/dν` `ν`-almost everywhere
 (`MeasureTheory.Measure.ae_enorm_toReal_rnDeriv_smul_eq_rnDeriv`), so the Lebesgue decomposition
@@ -69,17 +66,6 @@ theorem Measure.AbsolutelyContinuous.ae_eq_ae_restrict_rnDeriv_ne_zero
     ae μ = ae (ν.restrict {x | μ.rnDeriv ν x ≠ 0}) := by
   conv_lhs => rw [← Measure.withDensity_rnDeriv_eq μ ν h]
   exact ae_withDensity_eq_ae_restrict (Measure.measurable_rnDeriv μ ν).aemeasurable
-
-/-- The singular part of `μ` with respect to `ν` is the restriction of `μ` to a measurable `ν`-null
-set. -/
-theorem Measure.exists_singularPart_eq_restrict (μ ν : Measure α) :
-    ∃ s, MeasurableSet s ∧ ν s = 0 ∧ μ.singularPart ν = μ.restrict s := by
-  by_cases h : μ.HaveLebesgueDecomposition ν
-  · have hs := (Measure.mutuallySingular_singularPart μ ν).symm
-    exact ⟨hs.nullSet, hs.measurableSet_nullSet, hs.measure_nullSet,
-      Measure.singularPart_eq_restrict hs.measure_compl_nullSet hs.measure_nullSet⟩
-  · exact ⟨∅, .empty, measure_empty, by
-      rw [Measure.singularPart_of_not_haveLebesgueDecomposition h, Measure.restrict_empty]⟩
 
 /-- A measure with a measurable density `f` with respect to `ν` gives a point `x` the mass
 `f x * ν {x}`, whether or not the singleton `{x}` is measurable. -/

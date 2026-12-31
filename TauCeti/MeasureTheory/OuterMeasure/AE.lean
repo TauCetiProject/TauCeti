@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Basic.Real.Basic
-public import Mathlib.MeasureTheory.Measure.AbsolutelyContinuous
 public import Mathlib.MeasureTheory.OuterMeasure.AE
 public import Mathlib.Topology.Order.OrderClosed
 import Mathlib.Analysis.SpecificLimits.Basic
@@ -32,9 +31,6 @@ arbitrarily close to `a` holds almost everywhere for all `ε > a` at once
 everywhere with its first branch for a measure vanishing off `Z`, and with its second branch for a
 measure vanishing on `Z`
 (`TauCeti.ae_piecewise_eq_of_measure_compl_eq_zero`, `TauCeti.ae_piecewise_eq_of_measure_eq_zero`).
-So if `σ ≪ ν` vanishes on `Z`, a function that agrees `ν`-almost everywhere with the piecewise one
-agrees `σ`-almost everywhere with its second branch
-(`MeasureTheory.Measure.AbsolutelyContinuous.ae_eq_of_ae_eq_piecewise`).
 -/
 
 public section
@@ -89,16 +85,6 @@ theorem ae_piecewise_eq_of_measure_eq_zero {Z : Set α} [DecidablePred (· ∈ Z
     ∀ᵐ x ∂μ, Z.piecewise f g x = g x := by
   filter_upwards [measure_eq_zero_iff_ae_notMem.1 hZ] with x hx
   exact Set.piecewise_eq_of_notMem _ _ _ hx
-
-/-- If `σ ≪ ν` vanishes on `Z` and `η` agrees `ν`-almost everywhere with the function that is `f`
-on `Z` and `g` off `Z`, then `g = η` at `σ`-almost every point. -/
-theorem _root_.MeasureTheory.Measure.AbsolutelyContinuous.ae_eq_of_ae_eq_piecewise
-    [MeasurableSpace α] {ν σ : Measure α} {β : α → Type*} {Z : Set α} [DecidablePred (· ∈ Z)]
-    {f g η : (x : α) → β x} (hσν : σ ≪ ν) (hσZ : σ Z = 0)
-    (hη : ∀ᵐ x ∂ν, η x = Z.piecewise f g x) : ∀ᵐ x ∂σ, g x = η x := by
-  filter_upwards [hσν hη, ae_piecewise_eq_of_measure_eq_zero (f := f) (g := g) hσZ]
-    with x hη hZ
-  rw [hη, hZ]
 
 /-- Almost everywhere inequalities between two families of functions pass to their almost
 everywhere limits along a countably generated filter when the order relation is closed.

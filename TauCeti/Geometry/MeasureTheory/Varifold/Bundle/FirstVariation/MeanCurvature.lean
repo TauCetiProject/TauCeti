@@ -12,8 +12,10 @@ import TauCeti.MeasureTheory.Function.LpSection.Measurable.TotalSpace
 import TauCeti.MeasureTheory.Function.LpSection.Measurable.WithDensity
 import TauCeti.MeasureTheory.Integral.InnerSection
 import TauCeti.MeasureTheory.Integral.LebesgueDecomposition
+import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
 import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
 import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
+import TauCeti.MeasureTheory.Measure.Decomposition.SingularPart
 import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 import TauCeti.MeasureTheory.OuterMeasure.AE
 import TauCeti.Topology.FiberBundle.LocallyCompact
@@ -42,7 +44,8 @@ and the **Riesz decomposition of the first variation**
 
 for compactly supported `C¹` fields `X`
 (`TauCeti.grassmannBundle.firstVariation_eq_neg_integral_add_integral`); the existence statement,
-without reference to the definitions, is `TauCeti.grassmannBundle.exists_firstVariation_eq_riesz`.
+without reference to the definitions, is
+`TauCeti.grassmannBundle.exists_firstVariation_eq_neg_integral_add_integral`.
 Moreover `‖δV‖ = |H_V| ‖V‖ + σ_V`
 (`TauCeti.grassmannBundle.firstVariationMeasure_eq_withDensity_add`). The decomposition
 determines the measure `σ_V` (`TauCeti.grassmannBundle.eq_generalizedBoundaryMeasure`), the field
@@ -278,8 +281,8 @@ everywhere, with `TauCeti.grassmannBundle.generalizedBoundaryMeasure`, and with
 `TauCeti.grassmannBundle.ae_eq_generalizedMeanCurvature`,
 `TauCeti.grassmannBundle.eq_generalizedBoundaryMeasure` and
 `TauCeti.grassmannBundle.ae_eq_firstVariationVector_of_eq_neg_integral_add_integral`. -/
-theorem exists_firstVariation_eq_riesz {V : Measure (G k)} [IsFiniteMeasureOnCompacts V]
-    (hV : HasLocallyBoundedFirstVariation I V) :
+theorem exists_firstVariation_eq_neg_integral_add_integral {V : Measure (G k)}
+    [IsFiniteMeasureOnCompacts V] (hV : HasLocallyBoundedFirstVariation I V) :
     ∃ (H' : (x : M) → TangentSpace I x) (σ : Measure M) (η' : (x : M) → TangentSpace I x),
       IsFiniteMeasureOnCompacts σ ∧ σ ⟂ₘ weight V ∧
       AEStronglyMeasurable (fun x ↦ (⟨x, H' x⟩ : TangentBundle I M)) (weight V) ∧
