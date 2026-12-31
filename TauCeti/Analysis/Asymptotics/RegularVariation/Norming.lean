@@ -25,10 +25,14 @@ proves that normings exist, tend to `∞`, and are regularly varying with index 
 * `TauCeti.IsRegularlyVarying.tendsto_atTop_of_tendsto_mul`: every norming tends to `∞`.
 * `TauCeti.IsRegularlyVarying.tendsto_div_of_tendsto_comp_div`: if `a → ∞` and
   `U b / U a → c > 0`, then `b / a → c ^ (1 / ρ)`.
+* `TauCeti.IsRegularlyVarying.tendsto_div_of_tendsto_mul`: if `r → ∞`, `r U a → c > 0` and
+  `r U b → θ > 0`, then `b / a → (θ / c) ^ (1 / ρ)`.
 * `TauCeti.IsRegularlyVarying.isRegularlyVarying_natCeil_of_tendsto_mul`: every norming, more
   generally every `a` with `n U (a n) → c ≠ 0`, is regularly varying with index `-1/ρ`.
   By `TauCeti.IsRegularlyVarying.tendsto_div_of_natCeil`, `a (m i) / a (n i) → r ^ (-1/ρ)` whenever
   `n i → ∞` and `m i / n i → r > 0`.
+* `TauCeti.IsRegularlyVarying.tendsto_natFloor_inv_mul`: if `U → 0`, the integer part of
+  `1 / U (c x)` is asymptotic to `c ^ (-ρ) / U x` for every `c > 0`.
 * `TauCeti.IsRegularlyVarying.exists_forall_le_mul_natFloor_inv`: a norming with `a n > 0` for every
   `n` inverts `1 / U` up to a constant factor, `y ≤ K a ⌊1 / U y⌋` for every `y`.
 * `TauCeti.IsRegularlyVarying.exists_forall_sum_Icc_natFloor_inv_rpow_div_le`: for a norming with
@@ -98,6 +102,20 @@ theorem IsRegularlyVarying.tendsto_div_of_tendsto_comp_div (h : IsRegularlyVaryi
       ha.eventually_gt_atTop 0] with i hi hai
     have := hU.reflect_lt ((div_lt_div_iff_of_pos_right (hpos _)).1 hi)
     exact (div_lt_iff₀ hai).2 (by rwa [mul_comm])
+
+/-- **Arguments at a common scale.** Let `U` be nonincreasing and regularly varying with index
+`ρ < 0`, and let `r i → ∞`. If `r i * U (a i) → c > 0` and `r i * U (b i) → θ > 0`, then
+`b i / a i → (θ / c) ^ (1 / ρ)`. For a norming sequence `a'` and indices `N i → ∞`, this applies
+with `r i = N i` and `a i = a' (N i)`. -/
+theorem IsRegularlyVarying.tendsto_div_of_tendsto_mul (h : IsRegularlyVarying ρ U)
+    (hU : Antitone U) (hρ : ρ < 0) {r a b : ι → ℝ} {c θ : ℝ} (hc : 0 < c) (hθ : 0 < θ)
+    (hr : Tendsto r l atTop) (ha : Tendsto (fun i ↦ r i * U (a i)) l (𝓝 c))
+    (hb : Tendsto (fun i ↦ r i * U (b i)) l (𝓝 θ)) :
+    Tendsto (fun i ↦ b i / a i) l (𝓝 ((θ / c) ^ ρ⁻¹)) := by
+  refine h.tendsto_div_of_tendsto_comp_div hU hρ (div_pos hθ hc)
+    (h.tendsto_atTop_of_tendsto_mul hU hr ha) ((hb.div ha hc.ne').congr' ?_)
+  filter_upwards [hr.eventually_ne_atTop 0] with i hi
+  exact mul_div_mul_left _ _ hi
 
 /-- The generalized inverse of `1 / U`: a function `q → ∞` such that `U` exceeds `1 / t` just below
 `q t` and is at most `1 / t` just above it. -/
@@ -189,6 +207,24 @@ theorem IsRegularlyVarying.isRegularlyVarying_natCeil_of_tendsto_mul
   rw [Real.rpow_neg hx.le, ← Real.inv_rpow hx.le]
   exact h.tendsto_div_of_tendsto_comp_div hU hρ (inv_pos.2 hx) (hatop.comp hn) hU'
 
+/-- **Integer cutoffs `⌊1 / U (c x)⌋`.** If `U` is regularly varying with index `ρ` and tends to `0`
+at `∞`, then `⌊1 / U (c x)⌋ U x → c ^ (-ρ)` for every `c > 0`. -/
+theorem IsRegularlyVarying.tendsto_natFloor_inv_mul (h : IsRegularlyVarying ρ U)
+    (h0 : Tendsto U atTop (𝓝 0)) {c : ℝ} (hc : 0 < c) :
+    Tendsto (fun x ↦ (⌊(U (c * x))⁻¹⌋₊ : ℝ) * U x) atTop (𝓝 (c ^ (-ρ))) := by
+  have hcx : Tendsto (fun x : ℝ ↦ c * x) atTop atTop := tendsto_id.const_mul_atTop hc
+  have h1 : Tendsto (fun x ↦ (U (c * x))⁻¹) atTop atTop :=
+    tendsto_inv_nhdsGT_zero.comp
+      ((tendsto_nhdsWithin_iff.2 ⟨h0, h.eventually_pos⟩).comp hcx)
+  have h2 := ((tendsto_nat_floor_div_atTop (R := ℝ)).comp h1).mul
+    ((h.tendsto_div c hc).inv₀ (by positivity))
+  rw [← Real.rpow_neg hc.le, one_mul] at h2
+  refine h2.congr' ?_
+  filter_upwards [h.eventually_pos, hcx.eventually h.eventually_pos] with x hx hcx'
+  have := hcx'.ne'
+  simp only [Function.comp_apply, mul_comm x c]
+  field_simp
+
 /-- **A norming inverts `1 / U` up to a constant factor.** Let `U` be nonincreasing and regularly
 varying with index `ρ < 0`, and let `a` be a positive sequence with `n * U (a n) → c ≠ 0`. Then
 `y ≤ K a ⌊1 / U y⌋` for every real `y`, for some `K > 0`. -/
@@ -204,15 +240,10 @@ theorem IsRegularlyVarying.exists_forall_le_mul_natFloor_inv (h : IsRegularlyVar
       .of_forall hUpos⟩).inv_tendsto_nhdsGT_zero
   set N : ℝ → ℕ := fun y ↦ ⌊(U y)⁻¹⌋₊
   have hN : Tendsto N atTop atTop := tendsto_nat_floor_atTop.comp hinv
-  have hNU : Tendsto (fun y ↦ N y * U y) atTop (𝓝 1) :=
-    ((tendsto_nat_floor_div_atTop (R := ℝ)).comp hinv).congr fun y ↦ by
-      simp only [N, Function.comp_apply, div_inv_eq_mul]
-  have hatop := h.tendsto_atTop_of_tendsto_mul hU tendsto_natCast_atTop_atTop ha
-  have hratio : Tendsto (fun y ↦ U y / U (a (N y))) atTop (𝓝 (1 / c)) := by
-    refine (hNU.div (ha.comp hN) hc).congr' ?_
-    filter_upwards [hN.eventually_gt_atTop 0] with y hy
-    exact mul_div_mul_left _ _ (Nat.cast_ne_zero.2 hy.ne')
-  have hlim := h.tendsto_div_of_tendsto_comp_div hU hρ (one_div_pos.2 hc0) (hatop.comp hN) hratio
+  have hNU : Tendsto (fun y ↦ N y * U y) atTop (𝓝 1) := by
+    simpa using h.tendsto_natFloor_inv_mul (h.tendsto_nhds_zero hU.measurable hρ) one_pos
+  have hlim := h.tendsto_div_of_tendsto_mul hU hρ hc0 one_pos
+    (tendsto_natCast_atTop_atTop.comp hN) (ha.comp hN) hNU
   obtain ⟨y₀, hy₀⟩ := eventually_atTop.1 (hlim.eventually_le_const (lt_add_one _))
   -- Below `y₀` only the indices up to `N y₀` occur.
   have hL : 0 < (1 / c) ^ ρ⁻¹ + 1 := by positivity

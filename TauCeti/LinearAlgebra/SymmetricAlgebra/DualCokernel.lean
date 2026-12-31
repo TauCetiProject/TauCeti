@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.SymmetricAlgebra.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Dual
+import TauCeti.LinearAlgebra.Dual.Transpose
 
 /-!
 # The symmetric algebra of the cokernel of a dual map
@@ -91,14 +92,10 @@ end Algebra
 modules need not be finite or projective. For a cotangent complex, this is the case of a smooth
 algebra. -/
 theorem subsingleton_symmetricAlgebra_dualCokernel_points {B N P : Type*} (T : Type*)
-    [CommRing B] [AddCommGroup N] [Module B N] [AddCommGroup P] [Module B P] [CommRing T]
+    [CommRing B] [AddCommMonoid N] [Module B N] [AddCommMonoid P] [Module B P] [CommSemiring T]
     [Algebra B T] {d : N →ₗ[B] P} {r : P →ₗ[B] N} (hr : r ∘ₗ d = LinearMap.id) :
-    Subsingleton (SymmetricAlgebra B (Dual B N ⧸ LinearMap.range d.dualMap) →ₐ[B] T) := by
-  have hd : LinearMap.range d.dualMap = ⊤ := LinearMap.range_eq_top.mpr
-    (LinearMap.surjective_of_comp_eq_id r.dualMap d.dualMap <| by
-      rw [LinearMap.dualMap_comp_dualMap, hr, LinearMap.dualMap_id])
-  have : Subsingleton (Dual B N ⧸ LinearMap.range d.dualMap) :=
-    Submodule.Quotient.subsingleton_iff.mpr hd
-  exact SymmetricAlgebra.lift.symm.subsingleton
+    Subsingleton (SymmetricAlgebra B (Dual B N ⧸ LinearMap.range d.dualMap) →ₐ[B] T) :=
+  have := LinearMap.subsingleton_quotient_range_dualMap_of_comp_eq_id hr
+  SymmetricAlgebra.lift.symm.subsingleton
 
 end TauCeti

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Orientation
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Solution
-public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Configuration.Count
+public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Configuration.Count.ChargeConjugation
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Sign
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Uniqueness
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Clifford.Projection
@@ -41,10 +41,18 @@ empty curve contributes to the count of pseudoholomorphic curves. Three facts en
 The perturbations of the ray are not chosen generically. The count is nevertheless the regular one,
 since its only solution is nondegenerate.
 
+Charge conjugation of the count (`TauCeti.SpinCStructure.canonicalMonopoleCount_chargeConj`) gives
+the value for the charge conjugate of `s_ω`, which is `s_ω ⊗ K` with `K` the canonical line: for
+all large `r` and the perturbation `-(F_{A₀} - (r / 4) ω)` the count is
+`(-1) ^ ((b₀ - b₁ + b₂⁺) / 2)`.
+
 ## Main results
 
 * `TauCeti.OrthonormalFrameBundle.IsCanonicalConnection.`
   `exists_forall_ge_canonicalMonopoleCount_eq_one`: the count is `1` for large `r`.
+* `TauCeti.OrthonormalFrameBundle.IsCanonicalConnection.`
+  `exists_forall_ge_canonicalMonopoleCount_chargeConj_eq_negOnePow`: the count of the charge
+  conjugate structure is `(-1) ^ ((b₀ - b₁ + b₂⁺) / 2)` for large `r`.
 
 ## Smoothness of the canonical `Spinᶜ` structure
 
@@ -59,6 +67,8 @@ The principal bundle of `s_ω` and its frame map are smooth because `j` and the 
   809–822.
 * C. H. Taubes, *SW ⇒ Gr: From the Seiberg–Witten equations to pseudo-holomorphic curves*, J. Amer.
   Math. Soc. 9 (1996), 845–918, §1–2.
+* C. H. Taubes, *GR = SW: counting curves and connections*, J. Differential Geom. 52 (1999),
+  453–609.
 -/
 
 public section
@@ -274,5 +284,41 @@ theorem IsCanonicalConnection.exists_forall_ge_canonicalMonopoleCount_eq_one
       (ContMDiffSection.ext fun x ↦ ?_)⟩
     · rw [SpinCStructure.MonopoleConfiguration.coe_connection_smul, hv]
     · rw [SpinCStructure.MonopoleConfiguration.spinor_smul_apply, hψ, hψ']
+
+include hJV hu in
+/-- **The charge conjugate of the canonical `Spinᶜ` structure of a closed symplectic four-manifold
+counts `±1`.** Let `(X, g, j)` be a closed Riemannian four-manifold with an orthogonal almost
+complex structure whose Kähler form `ω` is closed, oriented by its canonical `Spinᶜ` structure
+`s_ω`, and let `A₀` be Taubes's canonical connection. There is `r₀` such that for every `r ≥ r₀` the
+signed count of the gauge classes of solutions of the Seiberg–Witten equations of the charge
+conjugate of `s_ω` with perturbation the two-form `-(F_{A₀} - (r / 4) ω)` is
+`(-1) ^ ((b₀ - b₁ + b₂⁺) / 2)`. For connected `X` the exponent is `(1 - b₁ + b₂⁺) / 2`. The charge
+conjugate of `s_ω` is `s_ω ⊗ K`, with `K` the canonical line
+(`TauCeti.OrthonormalFrameBundle.chargeConjEquivTwistCanonicalBundle`). -/
+theorem IsCanonicalConnection.exists_forall_ge_canonicalMonopoleCount_chargeConj_eq_negOnePow
+    {W' : Type*} [NormedAddCommGroup W'] [InnerProductSpace ℂ W'] [FiniteDimensional ℂ W']
+    {ρ' : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W'}
+    (hρ' : ∀ v, LinearMap.adjoint (ρ' (ι Q v)) = -ρ' (ι Q v))
+    (θ : W ≃ₗᵢ⋆[ℂ] W') (hθ : ∀ v w, θ (ρ (ι Q v) w) = ρ' (ι Q v) (θ w))
+    (hA : IsCanonicalConnection hj hJ₀ hF[n] e h₀ h₂ o hQ b ρ hρ u A') (hu₁ : ‖u‖ = 1)
+    (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2)
+    (he : (e.map b.repr.symm).toBasis.orientation = o)
+    (hoX : ∀ x, OrthonormalFrameLift.fiberOrientation (𝔰 : SpinCStructure _ _ 4)
+      (Orientation.map (Fin 4) b.repr.toLinearEquiv o) x = oX.orientationAt x)
+    (hω : (j.kahlerTwoForm hj).IsClosed) :
+    ∃ r₀ : ℝ, ∀ r ≥ r₀, SpinCStructure.canonicalMonopoleCount o hQ b ρ' hρ'
+      ((𝔰).contMDiff_fiberwiseMap_frameFiber_chargeConj h𝔰)
+      (fun x ↦ ((𝔰).fiberOrientation_chargeConj _ x).trans (hoX x))
+      (isCompatibleOrientation_of_fiberOrientation_canonicalSpinCStructure hj hJ₀ hF[n] e h₀ h₂ o b
+        hJV he hoX)
+      (-(hA.isConnectionForm.circleCurvature - (r / 4) • j.kahlerTwoForm hj)) =
+      ((finrank ℝ (deRhamCohomology 𝓘(ℝ, CoordinateSpace n) X 0) -
+          finrank ℝ (deRhamCohomology 𝓘(ℝ, CoordinateSpace n) X 1) +
+          finrank ℝ ((harmonicForms oX (show 2 + 2 = 2 + 2 from rfl)).comap
+            (SmoothForm.selfDualForms oX).subtype) : ℤ) / 2).negOnePow := by
+  obtain ⟨r₀, hr₀⟩ := hA.exists_forall_ge_canonicalMonopoleCount_eq_one hj hJ₀ e h₀ h₂ o hQ b ρ hρ
+    hJV hu hu₁ hW he hoX hω
+  refine ⟨r₀, fun r hr ↦ ?_⟩
+  rw [SpinCStructure.canonicalMonopoleCount_chargeConj hρ hρ' θ hθ h𝔰 hoX, hr₀ r hr, mul_one]
 
 end TauCeti.OrthonormalFrameBundle

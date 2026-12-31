@@ -35,6 +35,9 @@ The principal ideal of any element is comaximal with its annihilator modulo the 
 `1 = u * a + c` with `c * a` nilpotent, providing the coefficient `c` for stable-range-one
 shortening. The comaximality proof uses `Ideal.exists_mul_pow_mem_of_mem_minimalPrimes`.
 
+For an ideal `I` with `A ⧸ I` zero-dimensional, for instance Artinian, every prime containing `I`
+is minimal over `I` (`Ideal.mem_minimalPrimes_of_krullDimLE_zero_quotient`).
+
 The unit and spectrum results apply to the induced map of total rings of fractions along an
 injective ring homomorphism, when the source total ring of fractions is Artinian.
 -/
@@ -97,3 +100,13 @@ theorem span_singleton_sup_nilradical_colon_eq_top {A : Type*} [CommSemiring A]
   exact hs (hle (Ideal.mem_sup_right (Ideal.mem_colon_span_singleton.mpr hsa)))
 
 end TauCeti
+
+/-- If `A ⧸ I` has Krull dimension zero, for instance if it is Artinian, every prime containing
+`I` is minimal over `I`. -/
+theorem Ideal.mem_minimalPrimes_of_krullDimLE_zero_quotient {A : Type*} [CommRing A]
+    {I p : Ideal A} [Ring.KrullDimLE 0 (A ⧸ I)] [p.IsPrime] (hIp : I ≤ p) :
+    p ∈ I.minimalPrimes := by
+  have : (p.map (Ideal.Quotient.mk I)).IsPrime := Ideal.isPrime_map_quotientMk_of_isPrime hIp
+  rw [Ideal.minimalPrimes_eq_comap]
+  exact ⟨p.map (Ideal.Quotient.mk I), Ideal.mem_minimalPrimes_of_krullDimLE_zero _,
+    Ideal.comap_map_mk hIp⟩

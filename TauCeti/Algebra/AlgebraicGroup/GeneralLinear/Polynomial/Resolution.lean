@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Bounded
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Polynomial.Twist
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.LeftResolution.Dual
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.SmoothConnected
-import TauCeti.LinearAlgebra.TensorProduct.Finiteness
 
 /-!
 # Resolutions of representations of `GLₙ` with bounded weights
@@ -68,20 +67,11 @@ theorem exists_isLeftResolution_biproduct_dual_twistedPolynomialComodule
         ∀ j, ∃ (ι : Type) (_ : Finite ι) (d : ι → Fin (N + 1)),
           Nonempty (K.X j ≅
             ⨁ fun x ↦ FGComoduleCat.dual R _ (twistedPolynomialComodule R n (d x) (-k))) := by
-  obtain ⟨P, hP, hVP⟩ := (Comodule.coact (R := R) (C := coordinateHopfAlgebra R n)
-    (M := V)).exists_fg_forall_mem_range_lTensor
-  obtain ⟨N, k, h⟩ := exists_le_range_coalgHomDesc_twistedPolynomialCoalgHom R n
-    (hP.map (HopfAlgebra.antipode R))
-  -- The antipode is an involution, so the coefficients of `V` are antipodes of twisted polynomials.
-  have hPle : P ≤ LinearMap.range (Pi.coalgHomDesc fun d : Fin (N + 1) ↦
-      twistedPolynomialCoalgHom R n d (-k)).antipodeComp.toLinearMap := fun f hf ↦ by
-    obtain ⟨p, hp⟩ := h ⟨f, hf, rfl⟩
-    exact ⟨Coop.mk p, (CoalgHom.antipodeComp_apply _ _).trans <|
-      (congrArg _ hp).trans (HopfAlgebra.antipode_antipode f)⟩
-  obtain ⟨K, ε, hε, hK⟩ := FGComoduleCat.exists_isLeftResolution_biproduct_dualCorestrict _
-    (CoalgHom.antipodeComp_injective (Function.Involutive.injective HopfAlgebra.antipode_antipode)
-      (coalgHomDesc_twistedPolynomialCoalgHom_injective R n N (-k))) V hV fun v ↦
-        TensorProduct.range_map_mono le_rfl (P.range_subtype.trans_le hPle) (hVP v)
+  obtain ⟨P, hP, h⟩ :=
+    FGComoduleCat.exists_fg_forall_exists_isLeftResolution_biproduct_dualCorestrict V hV
+      (Function.Involutive.bijective HopfAlgebra.antipode_antipode)
+  obtain ⟨N, k, hN⟩ := exists_le_range_coalgHomDesc_twistedPolynomialCoalgHom R n hP
+  obtain ⟨K, ε, hε, hK⟩ := h _ (coalgHomDesc_twistedPolynomialCoalgHom_injective R n N (-k)) hN
   -- By definition, `FGComoduleCat.corestrict` keeps the module and changes the coaction to
   -- `Comodule.Corestrict`. So the terms `(twistedPolynomialCoalgHom R n d (-k)).dualCorestrict` of
   -- `hK` are the duals of the comodules `twistedPolynomialComodule R n d (-k)`.

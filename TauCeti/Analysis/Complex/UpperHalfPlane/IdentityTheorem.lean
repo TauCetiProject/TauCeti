@@ -8,7 +8,10 @@ public import Mathlib.Analysis.Complex.Convex
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Topology
 public import Mathlib.Analysis.Complex.UpperHalfPlane.FunctionsBoundedAtInfty
 public import Mathlib.Analysis.Analytic.IsolatedZeros
+public import Mathlib.Analysis.Analytic.Order
 public import Mathlib.Tactic.Linarith
+import Mathlib.Analysis.Complex.CauchyIntegral
+import TauCeti.Analysis.Analytic.Order
 /-!
 # Identity theorems for vector-valued analytic functions on the upper half plane
 
@@ -25,6 +28,10 @@ The `AnalyticOnNhd` statements require no completeness assumption. For
 manifold-holomorphic functions into a complete complex normed space, obtain the analytic
 canonical extensions pointwise using `TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex`
 from the upper-half-plane manifold module, then apply these identity theorems.
+
+A holomorphic function on the upper half-plane with values in a complete complex normed space that
+is not identically zero vanishes to finite order at each point
+(`DifferentiableOn.analyticOrderAt_ne_top_of_upperHalfPlaneSet`).
 -/
 public section
 namespace TauCeti.UpperHalfPlane
@@ -85,5 +92,18 @@ theorem eq_of_eventuallyEq_atImInfty {E : Type*} [NormedAddCommGroup E] [NormedS
     (hc : f =ᶠ[UpperHalfPlane.atImInfty] g) : f = g := by
   obtain ⟨R, hR⟩ := (UpperHalfPlane.atImInfty_mem _).mp hc
   exact eq_of_forall_im_gt_eq R hf hg (fun τ hτ ↦ hR τ hτ.le)
+
+/-! ### The order of the zeros of a holomorphic function -/
+
+open _root_.UpperHalfPlane (upperHalfPlaneSet isOpen_upperHalfPlaneSet)
+
+/-- A holomorphic function on the upper half-plane that is not identically zero vanishes to finite
+order at each point. -/
+theorem _root_.DifferentiableOn.analyticOrderAt_ne_top_of_upperHalfPlaneSet {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E] {θ : ℂ → E} {z : ℂ}
+    (hd : DifferentiableOn ℂ θ upperHalfPlaneSet) (h0 : ∃ w : ℂ, 0 < w.im ∧ θ w ≠ 0)
+    (hz : 0 < z.im) : analyticOrderAt θ z ≠ ⊤ :=
+  (hd.analyticOnNhd isOpen_upperHalfPlaneSet).analyticOrderAt_ne_top_of_exists_ne_zero
+    (convex_halfSpace_im_gt 0).isPreconnected h0 hz
 
 end TauCeti.UpperHalfPlane

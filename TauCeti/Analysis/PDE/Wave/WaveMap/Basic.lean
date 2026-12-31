@@ -10,7 +10,7 @@ public import Mathlib.Analysis.Calculus.TangentCone.Defs
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.PDE.Wave.Operator
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
-import TauCeti.Analysis.Calculus.SecondDerivative
+import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Calculus.TangentCone.LevelSet
 
 /-!
@@ -30,8 +30,6 @@ maps and writes the equation for a hypersurface `N = {g = 0}` explicitly.
   `TauCeti.IsWaveMapOn.contDiffOn`, `TauCeti.IsWaveMapOn.mem`,
   `TauCeti.IsWaveMapOn.inner_waveOp_eq_zero`: the characterization of wave maps, the introduction
   rule and the projections.
-* `TauCeti.fderiv_apply_waveOp_of_comp_eq`: if `g ∘ u` is constant, then
-  `Dg(u)(Pu) = -(D²g(u)(∂ₜu, ∂ₜu) - Σᵢ D²g(u)(∂ᵢu, ∂ᵢu))`.
 * `TauCeti.isWaveMapOn_setOf_eq_zero_iff`: for `N = {g = 0}` with `g` of class `C²` and `∇g ≠ 0` at
   the points of `N`, a smooth map into `N` is a wave map exactly when
   `Pu = -|∇g(u)|⁻² (D²g(u)(∂ₜu, ∂ₜu) - Σᵢ D²g(u)(∂ᵢu, ∂ᵢu)) ∇g(u)`.
@@ -40,8 +38,9 @@ maps and writes the equation for a hypersurface `N = {g = 0}` explicitly.
 
 The tangent cone of the level set `{g = 0}` at a regular point is the hyperplane `∇g(u)ᗮ`, by
 `HasStrictFDerivAt.tangentConeAt_preimage_singleton_of_gradient_ne_zero`. Differentiating
-`g(u) = 0` twice in time and along an orthonormal basis of `E` gives the formula for `Dg(u)(Pu)`,
-and a vector orthogonal to `∇g(u)ᗮ` is a multiple of `∇g(u)`.
+`g(u) = 0` twice in time and along an orthonormal basis of `E` gives the formula for `Dg(u)(Pu)`
+(`ContDiffAt.fderiv_apply_waveOp_of_comp_eq`), and a vector orthogonal to `∇g(u)ᗮ` is a
+multiple of `∇g(u)`.
 
 ## References
 
@@ -54,7 +53,7 @@ public section
 noncomputable section
 
 open Filter Topology Set InnerProductSpace
-open scoped RealInnerProductSpace ContDiff Laplacian Gradient
+open scoped RealInnerProductSpace ContDiff Gradient
 
 namespace TauCeti
 
@@ -105,47 +104,20 @@ theorem IsWaveMapOn.inner_waveOp_eq_zero (h : IsWaveMapOn N I u) {t : ℝ} (ht :
 
 end API
 
-/-- If `g ∘ u` is constant on `I × E` for a map `g` of class `C²` at `u(t, x)`, then
-`Dg(u)(Pu) = -(D²g(u)(∂ₜu, ∂ₜu) - Σᵢ D²g(u)(∂ᵢu, ∂ᵢu))`. -/
-theorem fderiv_apply_waveOp_of_comp_eq {F G : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    [NormedAddCommGroup G] [NormedSpace ℝ G] {g : F → G} {c : G} {I : Set ℝ} (hI : IsOpen I)
-    {u : ℝ → E → F} (hu : ContDiffOn ℝ 2 (Function.uncurry u) (I ×ˢ univ))
-    (hc : ∀ t ∈ I, ∀ x, g (u t x) = c) {t : ℝ} (ht : t ∈ I) (x : E)
-    (hg : ContDiffAt ℝ 2 g (u t x)) :
-    fderiv ℝ g (u t x) (waveOp u t x) =
-      -(fderiv ℝ (fderiv ℝ g) (u t x) (timeDeriv u t x) (timeDeriv u t x) -
-        ∑ i, fderiv ℝ (fderiv ℝ g) (u t x) (fderiv ℝ (u t) x (stdOrthonormalBasis ℝ E i))
-          (fderiv ℝ (u t) x (stdOrthonormalBasis ℝ E i))) := by
-  have hC : ContDiffAt ℝ 2 (Function.uncurry u) (t, x) :=
-    hu.contDiffAt ((hI.prod isOpen_univ).mem_nhds ⟨ht, trivial⟩)
-  -- the time section
-  have hγ : ContDiffAt ℝ 2 (fun s ↦ u s x) t :=
-    hC.comp t (contDiffAt_id.prodMk contDiffAt_const)
-  have hT := fderiv_apply_fderiv_fderiv_of_eventually_comp_eq (φ := fun s ↦ u s x) hg hγ
-    (eventually_of_mem (hI.mem_nhds ht) fun s hs ↦ hc s hs x) 1 1
-  -- the space section
-  have hf : ContDiffAt ℝ 2 (u t) x := hC.comp x (contDiffAt_const.prodMk contDiffAt_id)
-  have hS (v : E) := fderiv_apply_fderiv_fderiv_of_eventually_comp_eq hg hf
-    (Eventually.of_forall (hc t ht)) v v
-  rw [waveOp_def, map_sub, ← fderiv_fderiv_apply_one_one, hT,
-    laplacian_eq_iteratedFDeriv_stdOrthonormalBasis, map_sum]
-  simp only [iteratedFDeriv_two_apply, Matrix.cons_val_zero, Matrix.cons_val_one, hS,
-    timeDeriv_def, Finset.sum_neg_distrib, fderiv_apply_one_eq_deriv]
-  abel
-
 /-- **Wave maps into a hypersurface.** Let `N = {g = 0}` with `g` of class `C²` at every point of
 `N` and `∇g ≠ 0` on `N`. A smooth map `u` into `N` is a wave map exactly when
-`Pu = -|∇g(u)|⁻² (∇²g(u)(∂ₜu, ∂ₜu) - Σᵢ ∇²g(u)(∂ᵢu, ∂ᵢu)) ∇g(u)`. -/
+`Pu = -|∇g(u)|⁻² (∇²g(u)(∂ₜu, ∂ₜu) - Σᵢ ∇²g(u)(∂ᵢu, ∂ᵢu)) ∇g(u)`, with `∂ᵢ` the derivatives along
+any orthonormal basis of `E`. -/
 theorem isWaveMapOn_setOf_eq_zero_iff {g : EuclideanSpace ℝ (Fin m) → ℝ}
     (hg : ∀ z, g z = 0 → ContDiffAt ℝ 2 g z) (hg0 : ∀ z, g z = 0 → ∇ g z ≠ 0)
     {I : Set ℝ} (hI : IsOpen I)
     {u : ℝ → E → EuclideanSpace ℝ (Fin m)} (hu : ContDiffOn ℝ ∞ (Function.uncurry u) (I ×ˢ univ))
-    (h0 : ∀ t ∈ I, ∀ x, g (u t x) = 0) :
+    (h0 : ∀ t ∈ I, ∀ x, g (u t x) = 0) {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ E) :
     IsWaveMapOn {z | g z = 0} I u ↔ ∀ t ∈ I, ∀ x, waveOp u t x =
       -((‖∇ g (u t x)‖ ^ 2)⁻¹ *
         (fderiv ℝ (fderiv ℝ g) (u t x) (timeDeriv u t x) (timeDeriv u t x) -
-          ∑ i, fderiv ℝ (fderiv ℝ g) (u t x) (fderiv ℝ (u t) x (stdOrthonormalBasis ℝ E i))
-            (fderiv ℝ (u t) x (stdOrthonormalBasis ℝ E i)))) • ∇ g (u t x) := by
+          ∑ i, fderiv ℝ (fderiv ℝ g) (u t x) (fderiv ℝ (u t) x (b i))
+            (fderiv ℝ (u t) x (b i)))) • ∇ g (u t x) := by
   have hgu (t : ℝ) (ht : t ∈ I) (x : E) := hg _ (h0 t ht x)
   -- the tangent cone of `N` at `u t x` is the hyperplane `∇g(u)ᗮ`
   have hcone (t : ℝ) (ht : t ∈ I) (x : E) :
@@ -153,8 +125,11 @@ theorem isWaveMapOn_setOf_eq_zero_iff {g : EuclideanSpace ℝ (Fin m) → ℝ}
     simpa only [h0 t ht x, preimage, mem_singleton_iff] using
       ((hgu t ht x).hasStrictFDerivAt_fderiv
         (by norm_num)).tangentConeAt_preimage_singleton_of_gradient_ne_zero (hg0 _ (h0 t ht x))
-  have hP (t : ℝ) (ht : t ∈ I) (x : E) := fderiv_apply_waveOp_of_comp_eq hI
-    (hu.of_le (by norm_num)) h0 ht x (hgu t ht x)
+  have hC (t : ℝ) (ht : t ∈ I) (x : E) : ContDiffAt ℝ 2 (Function.uncurry u) (t, x) :=
+    (hu.of_le (by norm_num)).contDiffAt ((hI.prod isOpen_univ).mem_nhds ⟨ht, trivial⟩)
+  have hP (t : ℝ) (ht : t ∈ I) (x : E) := (hgu t ht x).fderiv_apply_waveOp_of_comp_eq
+    ((hC t ht x).comp t (contDiffAt_id.prodMk contDiffAt_const)) (hC t ht x).uncurry_left
+    (eventually_of_mem (hI.mem_nhds ht) fun s hs ↦ h0 s hs x) (Eventually.of_forall (h0 t ht)) b
   refine ⟨fun h t ht x ↦ ?_, fun h ↦ .of_inner_waveOp_eq_zero hu h0 fun t ht x v hv ↦ ?_⟩
   · -- `Pu` is orthogonal to `∇g(u)ᗮ`, so it is its own projection onto the line of `∇g(u)`
     have hmem : waveOp u t x ∈ ℝ ∙ ∇ g (u t x) := by

@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.FormalGroup.TopNilpotentPoint.Hom
-import TauCeti.RingTheory.FormalGroup.Basic
 import TauCeti.RingTheory.MvPowerSeries.Evaluation.IdealBounds
 import TauCeti.RingTheory.PowerSeries.Evaluation
-import TauCeti.RingTheory.PowerSeries.Trunc
 
 /-!
 # Formal-group points in an ideal
@@ -93,18 +91,8 @@ theorem range_val_idealPointSubgroup (F : FormalGroup R) (I : Ideal A) :
 coordinates congruent modulo `I`. The ideal need not be closed. -/
 theorem val_sub_val_mem_of_sub_mem_idealPointSubgroup (F : FormalGroup R) {I : Ideal A}
     {x y : F.TopNilpotentPoint A} (h : x - y ∈ F.idealPointSubgroup I) : x.val - y.val ∈ I := by
-  let _ : UniformSpace R := ⊥
-  -- Since `F(X, Y) = Y + X G(X, Y)`, the coordinate of `x = (x - y) + y` is that of `y` up to a
-  -- multiple of the coordinate of `x - y`.
-  obtain ⟨G, -, hG⟩ := F.exists_eq_X_one_add_X_zero_mul
-  have hxy := MvPowerSeries.hasEval_finTwo (x - y).hasEval y.hasEval
-  have hx : x.val = y.val + (x - y).val *
-      MvPowerSeries.eval₂ (algebraMap R A) ![(x - y).val, y.val] G := by
-    conv_lhs => rw [← sub_add_cancel x y, TopNilpotentPoint.val_add_eq_eval₂, hG]
-    rw [← MvPowerSeries.coe_eval₂Hom continuous_of_discreteTopology hxy, map_add, map_mul]
-    simp [MvPowerSeries.coe_eval₂Hom]
-  rw [hx, add_sub_cancel_left]
-  exact I.mul_mem_right _ ((F.mem_idealPointSubgroup I _).1 h)
+  exact I.mem_of_dvd (TopNilpotentPoint.associated_val_sub F x y).dvd
+    ((F.mem_idealPointSubgroup I _).1 h)
 
 end FormalGroup
 
@@ -171,19 +159,12 @@ theorem val_toTopNilpotentPointHom_mem_mul_sup (f : FormalGroupHom F G) {K J U :
     (hf : algebraMap R A (PowerSeries.coeff 1 f.toPowerSeries) ∈ K) (hJ : J ≤ K)
     {x : F.TopNilpotentPoint A} (hx : x.val ∈ J ⊔ U) :
     (f.toTopNilpotentPointHom A x).val ∈ K * J ⊔ U := by
-  let _ : UniformSpace R := ⊥
-  let _ : ContinuousSMul R A := DiscreteTopology.instContinuousSMul R A
-  obtain ⟨c, hc⟩ :=
-    PowerSeries.exists_aeval_eq_aeval_trunc_add_pow_mul x.hasEval f.toPowerSeries 2
-  replace hc : PowerSeries.aeval x.hasEval f.toPowerSeries =
-      algebraMap R A (PowerSeries.coeff 1 f.toPowerSeries) * x.val + x.val ^ 2 * c := by
-    simpa [PowerSeries.aeval_trunc, Finset.sum_range_succ, f.zero_constantCoeff,
-      Algebra.smul_def] using hc
+  obtain ⟨c, hc⟩ := f.exists_val_toTopNilpotentPointHom_eq x
   have hmul {b : A} (hb : b ∈ K ⊔ U) : b * x.val ∈ K * J ⊔ U := by
     refine (Ideal.sup_mul _ _ _).le.trans (sup_le ?_ (Ideal.mul_le_left.trans le_sup_right))
       (Ideal.mul_mem_mul hb hx)
     exact (Ideal.mul_sup _ _ _).le.trans (sup_le_sup_left Ideal.mul_le_right _)
-  rw [val_toTopNilpotentPointHom, ← PowerSeries.coe_aeval x.hasEval, hc, pow_two]
+  rw [hc, pow_two]
   exact add_mem (hmul (Ideal.mem_sup_left hf)) <|
     Ideal.mul_mem_right _ _ (hmul (sup_le_sup_right hJ U hx))
 

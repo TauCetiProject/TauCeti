@@ -159,6 +159,13 @@ theorem IsClosed.isClosed_support (hZ : Z.IsClosed) : _root_.IsClosed Z.support 
   (StackInGroupoids.Hom.IsClosedImmersion.isClosedEmbedding_pointSetMap
     (Z.isClosed_iff.1 hZ)).isClosed_range
 
+/-- A locally closed substack is closed exactly when its support is. -/
+theorem IsLocallyClosed.isClosed_iff_isClosed_support (hZ : Z.IsLocallyClosed) :
+    Z.IsClosed ↔ _root_.IsClosed Z.support := by
+  rw [isClosed_iff, support_def]
+  exact StackInGroupoids.Hom.IsImmersion.isClosedImmersion_iff_isClosed_range_pointSetMap
+    (Z.isLocallyClosed_iff.1 hZ)
+
 /-- The support of a locally closed substack of a stack with a smooth atlas, for instance of an
 algebraic stack, is locally closed. -/
 theorem IsLocallyClosed.isLocallyClosed_support (hZ : Z.IsLocallyClosed) {U : Scheme.{u}}
