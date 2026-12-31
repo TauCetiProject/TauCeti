@@ -40,9 +40,9 @@ stabilizer `P(λ)`, for a functional `φ` of the same weight as `v` with `φ(v) 
 Such a function exists when `R` is a principal ideal domain, `G` is smooth and `P(λ)` is a parabolic
 subgroup (`TauCeti.Cocharacter.exists_isParabolicSemiInvariant`). Chevalley's theorem over `R`
 provides `v`. The last property uses that `G/P(λ)` is proper: if `u ∈ U(-λ)` moves `v` but not the
-values `φ(g v)`, then the component `w` of highest weight of `u v - v` spans a line in the closure
-of the orbit of the line of `v`, so in the orbit. But `φ` vanishes on the orbit of `w`, and not on
-`v`.
+values `φ(g v)`, then the component `w` of `u v - v` of highest weight for `-λ` (lowest weight for
+`λ`) spans a line in the closure of the orbit of the line of `v`, so in the orbit. But
+`φ` vanishes on the orbit of `w`, and not on `v`.
 
 ## Main definitions and results
 
@@ -259,8 +259,8 @@ private theorem eq_one_of_forall_mul_apply_matrixCoefficient_eq [Algebra.Smooth 
   refine (disjoint_unipotent_parabolic_oppositeCocharacter l.oppositeCocharacter).le_bot ⟨hu, ?_⟩
   simpa using hP
 
-/-- **Matrix coefficients that are parabolic semi-invariants.** Let `V` be a finite representation of
-a smooth affine group `G`, let `λ` be a cocharacter such that `P(λ)` is a parabolic subgroup, and
+/-- **Matrix coefficients that are parabolic semi-invariants.** Let `V` be a finite representation
+of a smooth affine group `G`, let `λ` be a cocharacter such that `P(λ)` is a parabolic subgroup, and
 let `v ∈ V` be a vector of weight `n` such that `P(λ)` is the stabilizer of the line of `v`. If `φ`
 is a functional with `φ(v) = 1` and `πₙ` is the projection onto weight `n`, then the matrix
 coefficient `g ↦ φ(πₙ(g v))` is a parabolic semi-invariant for `λ`. -/

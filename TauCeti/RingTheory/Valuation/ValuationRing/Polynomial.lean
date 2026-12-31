@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Polynomial.Coeff
 public import Mathlib.Algebra.Polynomial.Lifts
-public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.Valuation.ValuationRing
 import Mathlib.Algebra.Polynomial.Degree.Support
@@ -25,9 +24,7 @@ divides all the others.
 
 Let `V` be a valuation ring with fraction field `L`. If the residue field of `V` is infinite, the
 integrality of a polynomial over `L` can be tested at a single unit of `V`, depending on the
-polynomial. If `L` is algebraically closed, then in finitely many coefficients `aᵢ` of positive
-degrees `nᵢ`, not all in `V`, the substitution `X ↦ t X` for a suitable `t` in the maximal ideal
-makes all the coefficients `aᵢ t ^ nᵢ` integral and one of them equal to `1`.
+polynomial.
 
 ## Main statements
 
@@ -35,8 +32,6 @@ makes all the coefficients `aᵢ t ^ nᵢ` integral and one of them equal to `1`
   nonzero constant times a polynomial with a coefficient equal to `1`.
 * `ValuationRing.exists_unit_mem_lifts_of_eval_mem_range`: if the residue field is infinite, a
   polynomial over the fraction field is integral as soon as its value at a suitable unit is.
-* `ValuationRing.exists_forall_mul_pow_mem_range`: weighted scaling of finitely many elements of an
-  algebraically closed fraction field to integral elements, one of which is `1`.
 -/
 
 public section
@@ -100,41 +95,5 @@ theorem exists_unit_mem_lifts_of_eval_mem_range [Infinite (ResidueField V)] (p :
   rw [hpq, eval_mul, eval_C, eval_map_apply, ← hw] at hy
   rw [hpq, (eq_mul_inv_iff_mul_eq₀ (by simp)).mpr hy.symm, ← map_units_inv, ← map_mul]
   exact mul_mem (C_mem_lifts _ _) ((mem_lifts _).mpr ⟨q, rfl⟩)
-
-/-- **Weighted scaling into a valuation ring.** Let `V` be a valuation ring with algebraically
-closed fraction field `L`, and let `aᵢ` be finitely many elements of `L`, not all in `V`, with
-positive weights `nᵢ`. There is a nonzero `t` in the maximal ideal of `V` such that all the elements
-`aᵢ t ^ nᵢ` lie in `V` and one of them is `1`. -/
-theorem exists_forall_mul_pow_mem_range [IsAlgClosed L] {ι : Type*} (I : Finset ι) (a : ι → L)
-    (n : ι → ℕ) (hn : ∀ i ∈ I, 0 < n i) (h : ∃ i ∈ I, a i ∉ Set.range (algebraMap V L)) :
-    ∃ t ∈ maximalIdeal V, t ≠ 0 ∧
-      (∀ i ∈ I, a i * algebraMap V L t ^ n i ∈ Set.range (algebraMap V L)) ∧
-      ∃ i ∈ I, a i * algebraMap V L t ^ n i = 1 := by
-  let v := valuation V L
-  have hv : v.Integers V := integers V L
-  -- Choose `nᵢ`-th roots of the `aᵢ` and among them one of largest valuation.
-  have hroot (i : ι) : ∃ r : L, i ∈ I → r ^ n i = a i := by
-    by_cases hi : i ∈ I
-    · exact (IsAlgClosed.exists_pow_nat_eq _ (hn i hi)).imp fun _ h _ ↦ h
-    · exact ⟨0, fun h ↦ absurd h hi⟩
-  choose r hr using hroot
-  obtain ⟨j, hj, hj1⟩ := h
-  obtain ⟨i, hi, hmax⟩ := I.exists_max_image (fun i ↦ v (r i)) ⟨j, hj⟩
-  have hi1 : 1 < v (r i) := by
-    refine lt_of_lt_of_le (not_le.mp fun hle ↦ hj1 ?_) (hmax j hj)
-    rw [← hr j hj]
-    exact hv.exists_of_le_one (by rw [map_pow]; exact pow_le_one₀ zero_le hle)
-  have hi0 : r i ≠ 0 := fun h ↦ by simp [h] at hi1
-  obtain ⟨t, ht⟩ := hv.exists_of_le_one (r := (r i)⁻¹) (by
-    rw [map_inv₀]; exact inv_le_one_of_one_le₀ hi1.le)
-  refine ⟨t, ?_, ?_, fun k hk ↦ hv.exists_of_le_one ?_, i, hi, ?_⟩
-  · rw [mem_maximalIdeal, mem_nonunits_iff, hv.isUnit_iff_valuation_eq_one, ht, map_inv₀,
-      inv_eq_one]
-    exact hi1.ne'
-  · rintro rfl
-    exact inv_ne_zero hi0 (by rw [← ht, map_zero])
-  · rw [ht, ← hr k hk, ← mul_pow, map_pow, map_mul, map_inv₀]
-    exact pow_le_one₀ zero_le (mul_inv_le_one_of_le₀ (hmax k hk) zero_le)
-  · rw [ht, ← hr i hi, ← mul_pow, mul_inv_cancel₀ hi0, one_pow]
 
 end ValuationRing

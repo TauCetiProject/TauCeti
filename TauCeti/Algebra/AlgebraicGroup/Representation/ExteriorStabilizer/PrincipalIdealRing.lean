@@ -81,7 +81,7 @@ theorem exists_comodule_mem_quotientPointsSubgroup_iff [IsDomain R] [IsPrincipal
   have : Module.IsTorsionFree R (W ⧸ I.definingSubspace W) :=
     Function.Injective.moduleIsTorsionFree _ (LinearMap.ker_eq_bot.mp
       ((I.definingSubspace W).ker_liftQ_eq_bot q hq.ge hq.le)) (map_smul _)
-  obtain ⟨n, b, s, hbs⟩ := (I.definingSubspace W).exists_basis_span_image_eq_of_free
+  obtain ⟨n, b, s, hbs, hs⟩ := (I.definingSubspace W).exists_basis_span_image_eq_of_free
   let := Comodule.exteriorPower R H W s.card
   let v := b.exteriorPower s.card ⟨s, rfl⟩
   have hline : LinearMap.range (_root_.exteriorPower.map s.card (I.definingSubspace W).subtype) =
@@ -93,14 +93,9 @@ theorem exists_comodule_mem_quotientPointsSubgroup_iff [IsDomain R] [IsPrincipal
   refine ⟨⋀[R]^s.card W, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
     v, Module.isUnimodular_of_apply_eq_one (f := (b.exteriorPower s.card).coord ⟨s, rfl⟩)
       (by simp [v]), fun A g ↦ ?_⟩
-  rw [← hline, Comodule.map_endOfPoint_baseChange_range_exteriorPowerMap_eq_iff]
-  have hWA : (I.definingSubspace W).baseChange A =
-      Submodule.span A ((b.baseChange A) '' (s : Set _)) := by
-    rw [← hbs, Submodule.baseChange_span, Set.image_image]
-    exact congrArg _ (by ext; simp)
-  rw [hWA, (b.baseChange A).map_ι_span_pow_eq_span_exteriorAlgebra s,
-    ← Comodule.pointsAction_toLinearMap,
-    (b.baseChange A).map_span_exteriorAlgebra_eq_iff s, ← hWA, Comodule.pointsAction_toLinearMap]
+  rw [← hline, Comodule.map_endOfPoint_baseChange_range_exteriorPowerMap_eq_iff, hs,
+    ← Comodule.pointsAction_toLinearMap, Submodule.map_topExteriorLine_baseChange_eq_iff,
+    Comodule.pointsAction_toLinearMap]
   constructor
   · exact fun hg ↦ Comodule.map_endOfPoint_eq_of_mapsTo W g g⁻¹ (mul_inv_cancel g) _
       (I.endOfPoint_mapsTo_definingSubspace_of_flat_quotient W A g hg)

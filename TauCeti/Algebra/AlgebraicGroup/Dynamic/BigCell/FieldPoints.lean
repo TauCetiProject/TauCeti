@@ -26,7 +26,7 @@ field `F` this has the following consequences.
   `R`-algebra `S` and `x ∈ G(F)` is generic for the base change `G_S`, that is, injective on the
   functions on `G_S`, then all translates of `x` by points of `G(S)` lie in the big cell.
 * `BialgHom.exists_unipotent_mul_parabolic_eq_of_mapValue`: a point of `G(F)` that is a product
-  `u q` with `u ∈ U(λ)` and `q ∈ P(-λ)` over some domain extending `F` is such a product over `F`,
+  `u q` with `u ∈ U(λ)` and `q ∈ P(-λ)` over some nontrivial `F`-algebra is such a product over `F`,
   with the same factors.
 
 ## References
@@ -46,29 +46,30 @@ namespace BialgHom
 variable {R H : Type u} [CommRing R] [CommRing H] [HopfAlgebra R H] [Algebra.Smooth R H]
   {F : Type v} [Field F] [Algebra R F]
 
-/-- Every point `u q` of the big cell with values in a domain has a principal open neighbourhood `f`
-in `G` whose field-valued points lie in the big cell. -/
+/-- Every point `u q` of the big cell with values in a nontrivial ring has a principal open
+neighbourhood `f` in `G` whose field-valued points lie in the big cell. -/
 private theorem exists_forall_exists_mul_eq (l : H →ₐc[R] LaurentPolynomial R)
-    {B : Type*} [CommRing B] [IsDomain B] [Algebra R B]
+    {B : Type*} [CommRing B] [Nontrivial B] [Algebra R B]
     {u q : WithConv (H →ₐ[R] B)} (hu : u ∈ unipotent B l)
     (hq : q ∈ parabolic B l.oppositeCocharacter) :
     ∃ f : H, (u * q).ofConv f ≠ 0 ∧ ∀ x : WithConv (H →ₐ[R] F), x.ofConv f ≠ 0 →
       ∃ u ∈ unipotent F l, ∃ q ∈ parabolic F l.oppositeCocharacter, u * q = x := by
   obtain ⟨d, hd⟩ := (l.exists_comp_bigCellCoordinateMap_eq_iff (g := (u * q).ofConv)).mpr
     ⟨u, hu, q, hq, toConv_ofConv _⟩
-  have := RingHom.ker_isPrime d.toRingHom
+  obtain ⟨m, hm⟩ := Ideal.exists_maximal B
   obtain ⟨f, hf, hcell⟩ :=
-    l.exists_forall_isUnit_exists_unipotent_mul_parabolic_eq (RingHom.ker d.toRingHom)
-  exact ⟨f, by simpa [← hd] using hf, fun x hx ↦ hcell x hx.isUnit⟩
+    l.exists_forall_isUnit_exists_unipotent_mul_parabolic_eq (m.comap d.toRingHom)
+  refine ⟨f, fun h0 ↦ hf ?_, fun x hx ↦ hcell x hx.isUnit⟩
+  have h1 : d (l.bigCellCoordinateMap f) = 0 := by simpa [← hd] using h0
+  exact Ideal.mem_comap.mpr (h1 ▸ m.zero_mem)
 
 /-- **Generic points lie in the big cell.** A point with values in a field that is injective on
 functions is a product of a point of `U(λ)` and a point of `P(-λ)`. -/
 theorem exists_unipotent_mul_parabolic_eq_of_injective (l : H →ₐc[R] LaurentPolynomial R)
     {x : WithConv (H →ₐ[R] F)} (hx : Function.Injective x.ofConv) :
     ∃ u ∈ unipotent F l, ∃ q ∈ parabolic F l.oppositeCocharacter, u * q = x := by
-  have hR : Function.Injective (algebraMap R H) :=
-    Function.LeftInverse.injective (g := Coalgebra.counit (R := R)) fun r ↦ by simp
-  have : IsDomain R := (hx.comp hR).isDomain (x.ofConv.toRingHom.comp (algebraMap R H))
+  have : Nontrivial H := x.ofConv.toRingHom.domain_nontrivial
+  have : Nontrivial R := (algebraMap R H).domain_nontrivial
   obtain ⟨f, hf, h⟩ := l.exists_forall_exists_mul_eq (F := F) (B := R) (one_mem _) (one_mem _)
   exact h x fun h0 ↦ hf (by rw [(map_eq_zero_iff _ hx).mp h0, map_zero])
 
@@ -96,10 +97,10 @@ theorem exists_unipotent_mul_parabolic_eq_mul_mapValue {S : Type u} [CommRing S]
     (AlgHom.baseChangePointsMulEquiv (k := R) (K := S)).injective (by rw [map_mul, h])⟩
 
 /-- **Membership in the big cell descends along extensions of fields.** If the image of
-`x ∈ G(F)` over a domain `B` extending `F` is `u q` with `u ∈ U(λ)(B)` and `q ∈ P(-λ)(B)`, then `u`
-and `q` come from points over `F` with product `x`. -/
+`x ∈ G(F)` over a nontrivial `F`-algebra `B` is `u q` with `u ∈ U(λ)(B)` and `q ∈ P(-λ)(B)`, then
+`u` and `q` come from points over `F` with product `x`. -/
 theorem exists_unipotent_mul_parabolic_eq_of_mapValue (l : H →ₐc[R] LaurentPolynomial R)
-    {B : Type*} [CommRing B] [IsDomain B] [Algebra R B] (φ : F →ₐ[R] B) {x : WithConv (H →ₐ[R] F)}
+    {B : Type*} [CommRing B] [Nontrivial B] [Algebra R B] (φ : F →ₐ[R] B) {x : WithConv (H →ₐ[R] F)}
     {u q : WithConv (H →ₐ[R] B)} (hu : u ∈ unipotent B l)
     (hq : q ∈ parabolic B l.oppositeCocharacter) (hx : u * q = AlgHom.mapValue φ x) :
     ∃ u' ∈ unipotent F l, ∃ q' ∈ parabolic F l.oppositeCocharacter, u' * q' = x ∧

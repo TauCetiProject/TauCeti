@@ -6,11 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.SemiInvariant.Basic
-import TauCeti.Algebra.Algebra.Tower
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Translation
 import TauCeti.Algebra.AlgebraicGroup.Connected.Irreducible
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell.FieldPoints
-import TauCeti.RingTheory.FiniteType.PointSeparation
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
 /-!
@@ -43,28 +41,6 @@ namespace TauCeti.Cocharacter.IsParabolicSemiInvariant
 variable {R : Type u} [CommRing R] {H : Type u} [CommRing H] [HopfAlgebra R H]
   {l : H →ₐc[R] LaurentPolynomial R} {f : H}
 
-/-- If right translation by `q ∈ G(k)` multiplies the values of `f` at the `k`-valued points by `d`,
-then it does so at the points with values in every `k`-algebra. -/
-private theorem apply_mul_mapValue_eq [Algebra.FiniteType R H] {k : Type u} [Field k] [Algebra R k]
-    [IsAlgClosed k] [IsReduced (k ⊗[R] H)] {q : WithConv (H →ₐ[R] k)} (d : k)
-    (h : ∀ x : WithConv (H →ₐ[R] k), (x * q).ofConv f = d * x.ofConv f)
-    {A : Type u} [CommRing A] [Algebra R A] [Algebra k A] [IsScalarTower R k A]
-    (x : WithConv (H →ₐ[R] A)) :
-    (x * AlgHom.mapValue (IsScalarTower.toAlgHom R k A) q).ofConv f =
-      algebraMap k A d * x.ofConv f := by
-  have : rightTranslationAlgHom (AlgHom.baseChangePointsMulEquiv (K := k) q) (1 ⊗ₜ f) =
-      d • (1 ⊗ₜ[R] f) := by
-    refine eq_of_forall_algHom_apply_eq (k := k) (K := k) fun x ↦ ?_
-    obtain ⟨y, hy⟩ := (AlgHom.baseChangePointsMulEquiv (k := R) (K := k)).surjective (toConv x)
-    have h1 := ofConv_mul_mapValue_apply y q f
-    rw [hy, ofConv_toConv, IsScalarTower.toAlgHom_self, AlgHom.mapValue_id, MonoidHom.id_apply,
-      h] at h1
-    have h2 : x (1 ⊗ₜ f) = y.ofConv f := by
-      simpa using (congrArg (fun z : WithConv (k ⊗[R] H →ₐ[k] k) ↦ z.ofConv (1 ⊗ₜ f)) hy).symm
-    rw [map_smul, ← h1, h2, smul_eq_mul]
-  rw [ofConv_mul_mapValue_apply, this, map_smul]
-  simp [Algebra.smul_def]
-
 /-- **The stabilizer of a semi-invariant function is the parabolic subgroup.** Let `f` be a
 parabolic semi-invariant function for the cocharacter `λ` of a smooth affine group `G`, connected
 over the algebraically closed field `k`. A point `q ∈ G(k)` such that right translation by `q`
@@ -82,7 +58,8 @@ theorem mem_parabolic_of_forall_apply_mul_eq [Algebra.Smooth R H]
   let y₀ : k ⊗[R] H →ₐ[k] L := IsScalarTower.toAlgHom k _ L
   obtain ⟨y, hy⟩ := (AlgHom.baseChangePointsMulEquiv (k := R) (K := k)).surjective (toConv y₀)
   have hyinj : Function.Injective (AlgHom.baseChangePointsMulEquiv (K := k) y).ofConv := by
-    rw [hy]
+    rw [hy, ofConv_toConv, IsScalarTower.coe_toAlgHom', IsScalarTower.algebraMap_eq _
+      (FractionRing (k ⊗[R] H)) L]
     exact (algebraMap (FractionRing (k ⊗[R] H)) L).injective.comp (IsFractionRing.injective _ _)
   obtain ⟨u₁, hu₁, p₁, hp₁, h₁⟩ :=
     l.oppositeCocharacter.exists_unipotent_mul_parabolic_eq_mul_mapValue hyinj 1
@@ -94,7 +71,7 @@ theorem mem_parabolic_of_forall_apply_mul_eq [Algebra.Smooth R H]
   have key (z : WithConv (H →ₐ[R] L)) : (z * (u₁⁻¹ * u₂)).ofConv f * p₂.ofConv f =
       algebraMap k L d * (z.ofConv f * p₁.ofConv f) := by
     rw [← hf.apply_mul_of_mem_parabolic _ hp₂, ← hf.apply_mul_of_mem_parabolic _ hp₁,
-      ← apply_mul_mapValue_eq d h, mul_assoc, mul_assoc, h₂, ← h₁]
+      ← ofConv_mul_mapValue_apply_eq_of_forall h, mul_assoc, mul_assoc, h₂, ← h₁]
     group
   have key1 : p₂.ofConv f = algebraMap k L d * p₁.ofConv f := by
     simpa only [one_mul, hf.apply_eq_one_of_mem_unipotent hw, hf.apply_one] using key 1

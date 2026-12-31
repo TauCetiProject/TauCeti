@@ -8,11 +8,11 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.SemiInvariant.Basic
 public import Mathlib.RingTheory.Valuation.ValuationRing
 import Mathlib.Algebra.GCDMonoid.IntegrallyClosed
-import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Representability
 import TauCeti.RingTheory.Henselian.IntegrallyClosed
 import TauCeti.RingTheory.Henselian.SmoothSection
 import TauCeti.RingTheory.Valuation.ValuationRing.Polynomial
+import TauCeti.RingTheory.Valuation.ValuationRing.Scaling
 
 /-!
 # An integrality criterion for points of the opposite unipotent subgroup
@@ -48,61 +48,6 @@ namespace TauCeti.Cocharacter
 variable {R : Type u} [CommRing R] {H : Type u} [CommRing H] [HopfAlgebra R H]
   {V L : Type u} [CommRing V] [IsDomain V] [ValuationRing V] [Field L]
   [Algebra V L] [IsFractionRing V L] [Algebra R V] [Algebra R L] [IsScalarTower R V L]
-
-/-- **Scaling a family of points.** Let `E` be an `L[X]`-valued point, for `L` algebraically closed,
-such that `E(0)` is integral and `E(1)` is not. There is a nonzero `t` in the maximal ideal of `V`
-such that `E(t X)` is a `V[X]`-valued point `F` with a coefficient of positive degree equal to `1`.
--/
-private theorem exists_extend_scale [IsAlgClosed L] [Algebra.FiniteType R H]
-    (E : H →ₐ[R] L[X]) (hE : ∀ h, (E h).coeff 0 ∈ Set.range (algebraMap V L))
-    (hE' : ∃ h, (E h).eval 1 ∉ Set.range (algebraMap V L)) :
-    ∃ t ∈ maximalIdeal V, t ≠ 0 ∧ ∃ F : H →ₐ[R] V[X],
-      (∀ h n, algebraMap V L ((F h).coeff n) = (E h).coeff n * algebraMap V L t ^ n) ∧
-      ∃ h, ∃ n > 0, (F h).coeff n = 1 := by
-  classical
-  let ψ : V[X] →ₐ[R] L[X] := mapAlgHom (IsScalarTower.toAlgHom R V L)
-  have hψ : Function.Injective ψ := map_injective _ (FaithfulSMul.algebraMap_injective V L)
-  have hψr (p : L[X]) : p ∈ Set.range ψ ↔ ∀ n, p.coeff n ∈ Set.range (algebraMap V L) :=
-    lifts_iff_coeff_lifts (f := algebraMap V L) p
-  obtain ⟨S, hS⟩ := Algebra.FiniteType.out (R := R) (A := H)
-  -- Integrality can be tested on the coefficients of finitely many generators.
-  have hlift (E' : H →ₐ[R] L[X])
-      (h' : ∀ h ∈ S, ∀ n, (E' h).coeff n ∈ Set.range (algebraMap V L)) :
-      ∃ F : H →ₐ[R] V[X], ψ.comp F = E' := by
-    refine (AlgHom.range_comp_left_eq_of_adjoin_eq_top (A := H) (a := ((↑) : S → H)) ψ hψ
-      (by simpa using hS)).ge fun i ↦ (hψr _).mpr (h' i i.property)
-  let I := (S.biUnion fun h ↦ (E h).support.image (h, ·)).filter fun i ↦ 0 < i.2
-  have hI {h : H} (hh : h ∈ S) {n : ℕ} (hn : 0 < n) (h0 : (E h).coeff n ≠ 0) : (h, n) ∈ I := by
-    simp [I, hh, hn, h0]
-  obtain ⟨t, ht, ht0, htI, i, hi, hi1⟩ :=
-    ValuationRing.exists_forall_mul_pow_mem_range (V := V) I (fun i ↦ (E i.1).coeff i.2) Prod.snd
-      (fun i hi ↦ (Finset.mem_filter.mp hi).2) <| by
-    by_contra! hcon
-    obtain ⟨F, hF⟩ := hlift E fun h hh n ↦ by
-      rcases Nat.eq_zero_or_pos n with rfl | hn
-      · exact hE h
-      · by_cases h0 : (E h).coeff n = 0
-        · exact ⟨0, by rw [h0, map_zero]⟩
-        · exact hcon _ (hI hh hn h0)
-    obtain ⟨h, hh⟩ := hE'
-    refine hh ⟨(F h).eval 1, ?_⟩
-    rw [← hF]
-    simp [ψ, aeval_def]
-  obtain ⟨F, hF⟩ := hlift (((aeval (C (algebraMap V L t) * X)).restrictScalars R).comp E)
-    fun h hh n ↦ by
-      simp only [AlgHom.comp_apply, AlgHom.restrictScalars_apply, ← comp_eq_aeval,
-        comp_C_mul_X_coeff]
-      rcases Nat.eq_zero_or_pos n with rfl | hn
-      · simpa using hE h
-      · by_cases h0 : (E h).coeff n = 0
-        · exact ⟨0, by rw [h0, map_zero, zero_mul]⟩
-        · exact htI _ (hI hh hn h0)
-  have hFc (h : H) (n : ℕ) :
-      algebraMap V L ((F h).coeff n) = (E h).coeff n * algebraMap V L t ^ n := by
-    have := congrArg (fun p : L[X] ↦ p.coeff n) (AlgHom.congr_fun hF h)
-    simpa [ψ, ← comp_eq_aeval, comp_C_mul_X_coeff] using this
-  refine ⟨t, ht, ht0, F, hFc, i.1, i.2, (Finset.mem_filter.mp hi).2, ?_⟩
-  exact FaithfulSMul.algebraMap_injective V L (by rw [hFc, hi1, map_one])
 
 /-- Under the hypothesis of `IsParabolicSemiInvariant.exists_mapValue_eq`, the function
 `a ↦ f(x u(a))` for the family `u(a) = λ(a)⁻¹ u λ(a)`, with `u(0) = 1`, is a polynomial with
@@ -181,8 +126,8 @@ private theorem exists_scaled_family [IsAlgClosed L] [Algebra.FiniteType R H]
   have hE1 (h : H) : ((extend L l P).ofConv h).eval 1 = u.ofConv h := by
     simpa using congrArg (fun x : WithConv (H →ₐ[R] L) ↦ x.ofConv h)
       (toConv_aeval_one_comp_extend P)
-  obtain ⟨t, ht, ht0, F, hF, h1⟩ := exists_extend_scale (V := V) (extend L l P).ofConv
-    (fun h ↦ ⟨algebraMap R V (Coalgebra.counit h), by
+  obtain ⟨t, ht, ht0, F, hF, h1⟩ := ValuationRing.exists_algHom_coeff_eq_mul_pow (V := V)
+    (extend L l P).ofConv (fun h ↦ ⟨algebraMap R V (Coalgebra.counit h), by
       rw [coeff_zero_extend_of_mem_unipotent hu, IsScalarTower.algebraMap_apply R V L]⟩) <| by
     by_contra! hc
     refine hcon (MonoidHom.mem_mrange.mp ((AlgHom.mem_mrange_mapValue_iff hι).mpr fun h ↦ ?_))

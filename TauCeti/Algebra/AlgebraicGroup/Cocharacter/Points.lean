@@ -26,7 +26,8 @@ import TauCeti.LinearAlgebra.Submodule.EqOn
 Let `l` be a cocharacter of an affine monoid over a commutative semiring. Its generic point
 `l(T)` acts on the weight space of weight `n` by multiplication by `Tⁿ`
 (`BialgHom.endOfPoint_genericPoint_tmul_of_mem_cocharacterWeightSpace`). Conversely, over a domain,
-a vector `v` with `φ(v) = 1` for some functional `φ` whose line is stable is a weight vector
+a vector `v` whose line is stable under `l(T)`, and on which some functional takes the value `1`, is
+a weight vector
 (`BialgHom.exists_mem_cocharacterWeightSpace_of_endOfPoint_genericPoint_eq`). On an arbitrary
 vector, taking the coefficient of `Tʲ` after applying `l(T)` to `a Tᵏ ⊗ v` gives
 `a ⊗ pⱼ₋ₖ(v)`, where `pⱼ₋ₖ` is the weight projection

@@ -16,7 +16,9 @@ public import TauCeti.LinearAlgebra.Basis.Submodule
 For a subspace `W` of dimension `d`, the submodule `(W.map (ExteriorAlgebra.ι k)) ^ d`
 is its top exterior line inside the exterior algebra of the ambient space. After extension
 to any commutative value algebra, a linear automorphism stabilizes this line exactly when
-it stabilizes the extended subspace. No reducedness assumption on the value algebra is needed.
+it stabilizes the extended subspace. No reducedness assumption on the value algebra is needed. The
+last statement holds more generally for a finite free submodule with finite free quotient over a
+commutative ring.
 
 This supplies the linear-algebra step in Chevalley's realization of a closed subgroup as a
 line stabilizer. The line is described intrinsically by a submodule power, independently of
@@ -111,16 +113,19 @@ theorem nonempty_basis_topExteriorLine_baseChange (W : Submodule k V)
       {(b.baseChange A).ExteriorAlgebra s} := Set.range_const
   exact ⟨hr ▸ c⟩
 
-/-- Over any commutative value algebra, an automorphism stabilizes the top exterior line
-of an extended subspace if and only if it stabilizes that subspace. The exponent is the
-dimension over the original field, so this also applies to the zero value algebra. -/
-theorem map_topExteriorLine_baseChange_eq_iff (W : Submodule k V)
-    (A : Type*) [CommRing A] [Algebra k A] (f : A ⊗[k] V ≃ₗ[A] A ⊗[k] V) :
-    (((W.baseChange A).map (ExteriorAlgebra.ι A)) ^ Module.finrank k W).map
+/-- Let `W` be a finite free submodule of `V` with finite free quotient, for example a subspace of a
+finite-dimensional vector space. Over any commutative value algebra, an automorphism stabilizes the
+top exterior line of the extension of `W` if and only if it stabilizes that extension. The exponent
+is the rank over the original ring, so this also applies to the zero value algebra. -/
+theorem map_topExteriorLine_baseChange_eq_iff {R V : Type*} [CommRing R]
+    [AddCommGroup V] [Module R V] (W : Submodule R V) [Module.Free R W] [Module.Finite R W]
+    [Module.Free R (V ⧸ W)] [Module.Finite R (V ⧸ W)]
+    (A : Type*) [CommRing A] [Algebra R A] (f : A ⊗[R] V ≃ₗ[A] A ⊗[R] V) :
+    (((W.baseChange A).map (ExteriorAlgebra.ι A)) ^ Module.finrank R W).map
         (ExteriorAlgebra.map f.toLinearMap).toLinearMap =
-      ((W.baseChange A).map (ExteriorAlgebra.ι A)) ^ Module.finrank k W ↔
+      ((W.baseChange A).map (ExteriorAlgebra.ι A)) ^ Module.finrank R W ↔
         (W.baseChange A).map f.toLinearMap = W.baseChange A := by
-  obtain ⟨b, s, hW, hs⟩ := W.exists_basis_span_image_eq (ι := Fin _) (Nat.card_fin _).symm
+  obtain ⟨n, b, s, hW, hs⟩ := W.exists_basis_span_image_eq_of_free
   have hWA : W.baseChange A = span A ((b.baseChange A) '' (s : Set _)) := by
     rw [← hW, Submodule.baseChange_span, Set.image_image]
     congr 1

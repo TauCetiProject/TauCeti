@@ -5,15 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import Mathlib.RingTheory.FiniteType
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.LeftTranslation
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Translation
+import Mathlib.RingTheory.FiniteStability
+import TauCeti.Algebra.Algebra.Tower
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
 import TauCeti.Algebra.Coalgebra.BaseChange
 import TauCeti.Algebra.TensorProduct.BaseChange
 import TauCeti.LinearAlgebra.Dual.BaseChange
 import TauCeti.LinearAlgebra.End.Basic
 import TauCeti.LinearAlgebra.End.TensorProduct
+import TauCeti.RingTheory.FiniteType.PointSeparation
 
 /-!
 # Translations commute with base change
@@ -39,10 +44,13 @@ converse holds whenever `h ↦ 1 ⊗ h` is injective: for instance when `S` is f
 
 * `TauCeti.HopfAlgebra.rightTranslationAlgHom_pointsBaseChange`: right translation by a
   base-changed point is the scalar extension of right translation by the point.
-* `WithConv.ofConv_mul_mapValue_apply`: translating by an `S`-valued point `g` is evaluating the
-  translate `ρ_g h`, a function on `G_S`.
 * `TauCeti.HopfAlgebra.leftTranslationAlgEquiv_pointsBaseChange_tmul`: the same for left
   translation, on pure tensors.
+* `WithConv.ofConv_mul_mapValue_apply`: translating by an `S`-valued point `g` is evaluating the
+  translate `ρ_g h`, a function on `G_S`.
+* `WithConv.ofConv_mul_mapValue_apply_eq_of_forall`: for `G` of finite type and an
+  algebraically closed field `k` with `G_k` reduced, an identity `h(x g) = d h(x)` for all
+  `k`-valued points `x` holds for the points `x` with values in every `k`-algebra.
 * `WithConv.exists_pow_rightTranslationAlgHom_pointsBaseChange_sub_one_apply_eq_zero`:
   the base change of a locally unipotent point is locally unipotent.
 * `WithConv.exists_pow_rightTranslationAlgHom_pointsBaseChange_sub_one_apply_eq_zero_iff`:
@@ -92,6 +100,38 @@ theorem _root_.WithConv.ofConv_mul_mapValue_apply {A : Type*} [CommSemiring A] [
     (baseChangePointsMulEquiv_comp_rightTranslationAlgHom x g)
   simpa only [ofConv_toConv, AlgHom.comp_apply, AlgHom.baseChangePointsMulEquiv_apply_tmul,
     one_smul] using this.symm
+
+end CommSemiring
+
+/-- **Eigenfunctions of a translation are detected on geometric points.** Let `G` be of
+finite type, and let `k` be an algebraically closed field such that `G_k` is reduced. If right
+translation by `g ∈ G(k)` multiplies the values of a function `h` at the `k`-valued points by `d`,
+then it does so at the points with values in every `k`-algebra. -/
+theorem _root_.WithConv.ofConv_mul_mapValue_apply_eq_of_forall {R H k A : Type*} [CommRing R]
+    [CommRing H] [_root_.HopfAlgebra R H] [Algebra.FiniteType R H] [Field k] [IsAlgClosed k]
+    [Algebra R k] [IsReduced (k ⊗[R] H)] [CommRing A] [Algebra R A] [Algebra k A]
+    [IsScalarTower R k A] {g : WithConv (H →ₐ[R] k)} {h : H} {d : k}
+    (hd : ∀ x : WithConv (H →ₐ[R] k), (x * g).ofConv h = d * x.ofConv h)
+    (x : WithConv (H →ₐ[R] A)) :
+    (x * AlgHom.mapValue (IsScalarTower.toAlgHom R k A) g).ofConv h =
+      algebraMap k A d * x.ofConv h := by
+  have : rightTranslationAlgHom (AlgHom.baseChangePointsMulEquiv (K := k) g) (1 ⊗ₜ h) =
+      d • (1 ⊗ₜ[R] h) := by
+    refine eq_of_forall_algHom_apply_eq (k := k) (K := k) fun x ↦ ?_
+    obtain ⟨y, hy⟩ := (AlgHom.baseChangePointsMulEquiv (k := R) (K := k)).surjective (toConv x)
+    have h1 := ofConv_mul_mapValue_apply y g h
+    rw [hy, ofConv_toConv, IsScalarTower.toAlgHom_self, AlgHom.mapValue_id, MonoidHom.id_apply,
+      hd] at h1
+    have h2 : x (1 ⊗ₜ h) = y.ofConv h := by
+      simpa using (congrArg (fun z : WithConv (k ⊗[R] H →ₐ[k] k) ↦ z.ofConv (1 ⊗ₜ h)) hy).symm
+    rw [map_smul, ← h1, h2, smul_eq_mul]
+  rw [ofConv_mul_mapValue_apply, this, map_smul, AlgHom.baseChangePointsMulEquiv_apply_tmul,
+    one_smul, Algebra.smul_def]
+
+section CommSemiring
+
+variable {R H : Type*} (S : Type*) [CommSemiring R] [CommSemiring S] [Algebra R S]
+  [CommSemiring H] [_root_.HopfAlgebra R H]
 
 /-- **Right translation commutes with base change.** Right translation by the base change of a
 point `g` is the scalar extension of right translation by `g`: it sends `s ⊗ h` to

@@ -111,16 +111,11 @@ theorem exists_mapValue_mul_eq_mapValue [IsNoetherianRing R] [Algebra.Smooth R H
   have hι : Function.Injective ι := FaithfulSMul.algebraMap_injective V L
   have hinj : Function.Injective
       (AlgHom.baseChangePointsMulEquiv (K := K) (AlgHom.mapValue ι x)).ofConv := by
-    refine (injective_iff_map_eq_zero _).mpr fun T hT ↦ ?_
-    obtain ⟨⟨h, r⟩, hrh⟩ :=
-      IsLocalizedModule.surj (nonZeroDivisors R) (TensorProduct.mk R K H 1) T
-    have hr : algebraMap R K r ≠ 0 := (IsLocalization.map_units K r).ne_zero
-    rw [Submonoid.smul_def, TensorProduct.mk_apply, ← algebraMap_smul K] at hrh
-    have h0 : h = 0 := by
-      have := congrArg (AlgHom.baseChangePointsMulEquiv (K := K) (AlgHom.mapValue ι x)).ofConv hrh
-      rw [map_smul, hT, smul_zero] at this
-      simpa [map_eq_zero_iff _ hι, map_eq_zero_iff _ hx] using this.symm
-    rwa [h0, TensorProduct.tmul_zero, smul_eq_zero_iff_right hr] at hrh
+    refine IsLocalizedModule.injective_of_map_zero (nonZeroDivisors R) (TensorProduct.mk R K H 1)
+      (g := (AlgHom.baseChangePointsMulEquiv (K := K)
+        (AlgHom.mapValue ι x)).ofConv.toLinearMap.restrictScalars R) fun h h0 ↦ ?_
+    have : h = 0 := by simpa [map_eq_zero_iff _ hι, map_eq_zero_iff _ hx] using h0
+    rw [this, map_zero]
   obtain ⟨u, hu, p, hp, hup⟩ :=
     l.oppositeCocharacter.exists_unipotent_mul_parabolic_eq_mul_mapValue hinj g
   rw [BialgHom.oppositeCocharacter_oppositeCocharacter] at hp

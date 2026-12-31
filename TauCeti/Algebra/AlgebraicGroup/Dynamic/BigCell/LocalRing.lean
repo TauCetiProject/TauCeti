@@ -70,7 +70,8 @@ theorem exists_mapValue_mul_mul_eq_of_vanishingIdeal_eq_bot (l : H →ₐc[k] La
     · rw [← AlgHom.mapValue_mapValue_ofId (IsScalarTower.toAlgHom k A _), ← map_mul]
       simpa using h g hg
   -- Hence the translate is a point of the cell.
-  obtain ⟨u, hu, q, hq, huq⟩ := hcell (AlgHom.mapValue (Algebra.ofId k A) g * x) (by simpa using hgf)
+  obtain ⟨u, hu, q, hq, huq⟩ :=
+    hcell (AlgHom.mapValue (Algebra.ofId k A) g * x) (by simpa using hgf)
   refine ⟨g⁻¹, inv_mem hg, u, hu, q, hq, ?_⟩
   rw [mul_assoc, huq, map_inv, inv_mul_cancel_left]
 
