@@ -63,7 +63,8 @@ there are infinitely many of them
 there are finitely many (`QuotientGroup.finite_support_indicator_doubleCoset`). So an additive map
 that is constant on the `K`-orbit of `ρ(g) v`, for instance a `K`-invariant one, sends `[K g K] v`
 to `[K : K ∩ g K g⁻¹]` times the image of `ρ(g) v`
-(`Representation.map_doubleCosetOperator_apply`).
+(`Representation.map_doubleCosetOperator_apply`), and `[K g K]` acts on `W^K` as `ρ(g)` when `g`
+normalizes `K` (`Representation.doubleCosetOperator_apply_of_mem_normalizer`).
 On `W^K` the operator of the indicator of a subgroup `K' ⊇ K` of finite index is the sum
 `∑_{h ∈ K' / K} ρ(h)` (`Representation.heckeOperator_indicator_apply`). Composing two double coset
 operators is the operator of the convolution of their indicators, read off a coset system of the
@@ -509,6 +510,18 @@ theorem map_doubleCosetOperator_apply {M : Type*} [AddCommMonoid M] (φ : W →+
     Nat.card_eq_fintype_card, ← Finset.card_univ, ← Finset.sum_const]
   refine Finset.sum_congr rfl fun q _ ↦ ?_
   rw [map_mul, mul_apply_eq_comp, hφ _ q.out.property]
+
+/-- **The double coset operator of an element normalizing `K`** acts on `W^K` as `ρ g`, since then
+`K g K = g K`. This applies to central elements `g`. -/
+theorem doubleCosetOperator_apply_of_mem_normalizer {g : G}
+    (hg : g ∈ Subgroup.normalizer (K : Set G)) (hv : v ∈ weightSpace (ρ.comp K.subtype) 1) :
+    ρ.doubleCosetOperator K g v = ρ g v := by
+  have hfix : ∀ k ∈ K, ρ k (ρ g v) = ρ g v := fun k hk ↦ by
+    rw [← mul_apply_eq_comp, ← map_mul, show k * g = g * (g⁻¹ * k * g) by group, map_mul,
+      mul_apply_eq_comp, mem_weightSpace_comp_subgroup_subtype_one_iff.1 hv _
+        ((Subgroup.mem_normalizer_iff''.1 hg k).1 hk)]
+  simpa [Subgroup.conjAct_pointwise_smul_iff.mpr hg] using
+    ρ.map_doubleCosetOperator_apply (.id W) (g := g) hfix hv
 
 /-- The double coset operator `[K g K]` preserves `W^K`. -/
 theorem doubleCosetOperator_apply_mem_weightSpace (g : G)

@@ -18,6 +18,7 @@ random variable `Y` with law `N(0, 2)`.
 ## Main declarations
 
 * `TauCeti.heatKernel_real_eq_gaussianPDFReal`: on the line `K_t` is the density of `N(0, 2t)`.
+* `TauCeti.heatKernel_half_eq_gaussianPDFReal`: `K_(v/2)` is the density of `N(0, v)`.
 * `TauCeti.heatCauchyPotential_eq_integral_gaussianReal`: on the line the Cauchy heat potential
   is the expectation `E g(x - √t Y)` for `Y` with law `N(0, 2)`.
 -/
@@ -43,6 +44,16 @@ theorem heatKernel_real_eq_gaussianPDFReal (t : ℝ≥0) (y : ℝ) :
   congr 2
   push_cast
   ring
+
+/-- On the line the heat kernel `K_(v/2)` is the density of the Gaussian law `N(0, v)`. For `v ≤ 0`
+both sides are `0` by convention. -/
+theorem heatKernel_half_eq_gaussianPDFReal (v y : ℝ) :
+    heatKernel (v / 2) y = gaussianPDFReal 0 v.toNNReal y := by
+  rcases le_or_gt v 0 with hv | hv
+  · simp [heatKernel_real_of_nonpos (by linarith : v / 2 ≤ 0), toNNReal_of_nonpos hv]
+  · have h := heatKernel_real_eq_gaussianPDFReal (v.toNNReal / 2) y
+    rwa [NNReal.coe_div, coe_toNNReal _ hv.le, NNReal.coe_ofNat,
+      mul_div_cancel₀ _ two_ne_zero] at h
 
 /-- On the line the Cauchy heat potential is a Gaussian expectation:
 `u(t, x) = E g(x - √t Y)` for `Y` with law `N(0, 2)`, whose density is the heat kernel `K₁`. -/

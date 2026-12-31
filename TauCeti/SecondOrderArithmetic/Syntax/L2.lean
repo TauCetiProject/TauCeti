@@ -324,6 +324,38 @@ lifting `σ` via `Term.liftSubst` into the body and substituting `σ` into the b
     (exLtN t φ).renameS τ = exLtN t (φ.renameS τ) := by
   simp [exLtN_def]
 
+/-- Binding free variables commutes with `ltFormula`. -/
+@[simp] theorem bindFree_ltFormula {p q n s : ℕ} (t₁ t₂ : L2.Term (Fin p ⊕ Fin n)) :
+    (ltFormula t₁ t₂ : SecondOrder.BoundedFormula L2 (Fin p) (Fin q) n s).bindFree =
+      ltFormula (t₁.relabel (Sum.inr ∘ finSumFinEquiv))
+        (t₂.relabel (Sum.inr ∘ finSumFinEquiv)) := by
+  simp only [ltFormula_def, SecondOrder.BoundedFormula.bindFree_rel]
+  exact congrArg _ (Matrix.comp_vec2
+    (fun t : L2.Term (Fin p ⊕ Fin n) => t.relabel (Sum.inr ∘ finSumFinEquiv)) t₁ t₂)
+
+/-- Binding free variables commutes with `leFormula`. -/
+@[simp] theorem bindFree_leFormula {p q n s : ℕ} (t₁ t₂ : L2.Term (Fin p ⊕ Fin n)) :
+    (leFormula t₁ t₂ : SecondOrder.BoundedFormula L2 (Fin p) (Fin q) n s).bindFree =
+      leFormula (t₁.relabel (Sum.inr ∘ finSumFinEquiv))
+        (t₂.relabel (Sum.inr ∘ finSumFinEquiv)) := by
+  simp [leFormula_def]
+
+/-- Binding free variables commutes with `allLtN`. -/
+@[simp] theorem bindFree_allLtN {p q n s : ℕ} (t : L2.Term (Fin p ⊕ Fin n))
+    (φ : SecondOrder.BoundedFormula L2 (Fin p) (Fin q) (n + 1) s) :
+    (allLtN t φ).bindFree =
+      allLtN (t.relabel (Sum.inr ∘ finSumFinEquiv)) φ.bindFree := by
+  have hlast : finSumFinEquiv (Sum.inr (Fin.last n) : Fin p ⊕ Fin (n + 1)) =
+      Fin.last (p + n) := Fin.ext (by simp [finSumFinEquiv_apply_right])
+  simp [allLtN_def, hlast, Term.relabel_sumInr_finSumFinEquiv_liftAt_one]
+
+/-- Binding free variables commutes with `exLtN`. -/
+@[simp] theorem bindFree_exLtN {p q n s : ℕ} (t : L2.Term (Fin p ⊕ Fin n))
+    (φ : SecondOrder.BoundedFormula L2 (Fin p) (Fin q) (n + 1) s) :
+    (exLtN t φ).bindFree =
+      exLtN (t.relabel (Sum.inr ∘ finSumFinEquiv)) φ.bindFree := by
+  simp [exLtN_def]
+
 /-- Zero element `0` interpreted by an `L2.Structure`. -/
 def zero {N : Type w} [L2.Structure N] : N :=
   Structure.funMap (L := L2) zeroFunc Fin.elim0

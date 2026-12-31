@@ -12,7 +12,7 @@ public import TauCeti.Algebra.Group.Subgroup.BiInvariant
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IntegralOn
 public import TauCeti.RepresentationTheory.FunLeft
 import TauCeti.Data.Set.Function
-import TauCeti.FieldTheory.Galois.Cyclic
+import TauCeti.FieldTheory.Galois.Cyclic.Basic
 import TauCeti.NumberTheory.NumberField.FinitePlace.Transport
 import TauCeti.NumberTheory.NumberField.LocalGlobal.DecompositionGroup
 import TauCeti.RingTheory.DedekindDomain.HeightOneSpectrumAction

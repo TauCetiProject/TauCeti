@@ -42,7 +42,8 @@ injective (`algebraMap_bDeRhamPlus_injective`).
 
 For a `p`-adically complete valuation ring of an algebraically closed characteristic-zero field,
 Mathlib's `BDeRhamPlus` is a discrete valuation domain whose maximal ideal is the kernel of `θ`
-(`maximalIdeal_bDeRhamPlus_of_isAlgClosed`), and `BDeRham` is a field (`bDeRham_isField`) of
+(`maximalIdeal_bDeRhamPlus_of_isAlgClosed`), and `BDeRham` is its fraction field
+(`bDeRham_isFractionRing`), a field (`bDeRham_isField`, `instFieldBDeRham`) of
 characteristic zero (`bDeRham_charZero`). In particular,
 this applies to the valuation ring of any complete algebraically closed field over `ℚ_p`.
 The residue
@@ -699,22 +700,23 @@ theorem bDeRham_isFractionRing : IsFractionRing (BDeRhamPlus R p) (BDeRham R p) 
       (nonZeroDivisors.ne_zero ha) ht
     exact ⟨t ^ n, pow_mem htM n, hn.dvd⟩).mp inferInstance
 
+attribute [instance] bDeRham_isFractionRing
+
 /-- The native de Rham localization of an algebraically closed characteristic-zero field
 with `p`-adically complete valuation ring is a field. Inverting the kernel generators inverts a
 uniformizer of the plus carrier. -/
-theorem bDeRham_isField : IsField (BDeRham R p) := by
-  have := bDeRham_isFractionRing p C R
-  exact (IsFractionRing.toField (BDeRhamPlus R p)).toIsField _
+theorem bDeRham_isField : IsField (BDeRham R p) :=
+  (IsFractionRing.toField (BDeRhamPlus R p)).toIsField _
 
 /-- The native de Rham localization of an algebraically closed characteristic-zero field
-with `p`-adically complete valuation ring is a domain. -/
-theorem bDeRham_isDomain : IsDomain (BDeRham R p) :=
-  (bDeRham_isField p C R).isDomain
+with `p`-adically complete valuation ring is a field. Its ring structure is the one of
+`BDeRham R p` as a localization of `BDeRhamPlus R p`. -/
+noncomputable instance instFieldBDeRham : Field (BDeRham R p) :=
+  (bDeRham_isField p C R).toField
 
 /-- The native de Rham localization of an algebraically closed characteristic-zero field
 with `p`-adically complete valuation ring has characteristic zero. -/
 theorem bDeRham_charZero : CharZero (BDeRham R p) :=
-  have := bDeRham_isDomain p C R
   charZero_of_injective_algebraMap (algebraMap ℚ_[p] (BDeRham R p)).injective
 
 /-- The native residue map onto the algebraically closed ambient field is surjective. -/

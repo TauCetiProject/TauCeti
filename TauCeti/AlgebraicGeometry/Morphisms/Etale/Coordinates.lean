@@ -38,6 +38,8 @@ requires; for `d` coordinates use `ULift (Fin d)`.
   étale coordinates.
 * `AlgebraicGeometry.Scheme.Hom.IsEtaleCoordinates.baseChange`: étale coordinates pull back to
   étale coordinates on a base change.
+* `AlgebraicGeometry.AffineSpace.etale_homOfVector_of_etale_aeval`: étale coordinates of an
+  `A`-algebra give étale coordinates of its spectrum over any `S` over which `Spec A` is étale.
 * `AlgebraicGeometry.AffineSpace.isEtaleCoordinates_coord`: the standard coordinates of affine
   space are étale coordinates.
 * `AlgebraicGeometry.Scheme.Hom.IsEtaleCoordinates.mono`: étale coordinates restrict to étale
@@ -87,6 +89,19 @@ theorem comp_homOfVector_ι_eq_iff (f : X ⟶ S) (U : X.Opens) (z : n → Γ(X, 
   refine and_congr_right fun _ ↦ forall_congr' fun i ↦ ?_
   rw [Function.comp_apply, Scheme.Hom.sectionValue_comp_ι]
   exact ⟨fun h ↦ by rw [h]; simp, fun h ↦ by rw [← h]; simp⟩
+
+/-- If the elements `vᵢ` of `T` make `T` étale over `A[Xᵢ]`, they are étale coordinates of `Spec T`
+over any `S` over which `Spec A` is étale, for instance if `Spec A` is an open subscheme of `S`. -/
+theorem etale_homOfVector_of_etale_aeval {A T : Type u} [CommRing A] [CommRing T] [Algebra A T]
+    {v : n → T} (hv : (MvPolynomial.aeval (R := A) v).toRingHom.Etale) (a : Spec (.of A) ⟶ S)
+    [Etale a] :
+    Etale (homOfVector (Spec.map (CommRingCat.ofHom (algebraMap A T)) ≫ a)
+      ((Scheme.ΓSpecIso (.of T)).inv ∘ v)) := by
+  have : Etale (Spec.map (CommRingCat.ofHom (MvPolynomial.aeval (R := A) v).toRingHom)) :=
+    HasRingHomProperty.Spec_iff.2 hv
+  have : Etale (map n a) := MorphismProperty.of_isPullback (isPullback_map a).flip ‹Etale a›
+  rw [← homOfVector_map, ← homOfAlgebra_eq_homOfVector, homOfAlgebra_def]
+  infer_instance
 
 end AffineSpace
 
@@ -151,7 +166,7 @@ theorem IsEtaleCoordinates.existsUnique_lift {f : X ⟶ S} {U : X.Opens} {z : n 
     (hc : ∀ i, ψ (c i) = y'.sectionValue (z i)) :
     ∃! y : Spec C ⟶ X, Spec.map ψ ≫ y = y' ∧ y ≫ f = t ∧ ∀ i, y.sectionValue (z i) = c i := by
   have := TauCeti.AlgebraicGeometry.IsFirstOrderThickening.SpecMap_of_ker_sq_eq_bot hψ hker
-  obtain ⟨w', rfl⟩ := y'.exists_comp_ι_eq_of_preimage_eq_top hy'
+  obtain ⟨w', rfl, -⟩ := y'.existsUnique_comp_ι_eq_of_preimage_eq_top hy'
   have hsq : w' ≫ AffineSpace.homOfVector (U.ι ≫ f) (fun i ↦ U.topIso.inv (z i)) =
       Spec.map ψ ≫ AffineSpace.homOfVector t (fun i ↦ (Scheme.ΓSpecIso C).inv (c i)) := by
     rw [AffineSpace.specMap_comp_homOfVector]
@@ -160,7 +175,8 @@ theorem IsEtaleCoordinates.existsUnique_lift {f : X ⟶ S} {U : X.Opens} {z : n 
     ((isEtaleCoordinates_iff f U z).1 hz).existsUnique_lift (Spec.map ψ) w' _ hsq
   obtain ⟨h₁, h₂⟩ := (AffineSpace.comp_homOfVector_ι_eq_iff f U z l t c).1 hl'
   refine ⟨l ≫ U.ι, ⟨by rw [reassoc_of% hl], h₁, h₂⟩, fun y ⟨hy₁, hy₂, hy₃⟩ ↦ ?_⟩
-  obtain ⟨w, rfl, hw⟩ := exists_comp_ι_eq_of_comp_eq_comp_ι (Spec.map ψ) y w' hy₁
+  obtain ⟨w, ⟨rfl, hw⟩, -⟩ :=
+    existsUnique_comp_ι_eq_of_comp_eq_comp_ι (Spec.map ψ) y w' hy₁
   rw [hu w ⟨hw, (AffineSpace.comp_homOfVector_ι_eq_iff f U z w t c).2 ⟨hy₂, hy₃⟩⟩]
 
 /-- Regular functions `z` on an open `U` of `X` are étale coordinates exactly when, along every
@@ -190,7 +206,7 @@ theorem isEtaleCoordinates_iff_existsUnique_lift (f : X ⟶ S) (U : X.Opens) (z 
     Ideal.Quotient.mk_surjective (by rwa [CommRingCat.hom_ofHom, Ideal.mk_ker]) (g ≫ U.ι) t w'.1
     (by simp) c fun i ↦ (w'.2 i).symm
   have := TauCeti.AlgebraicGeometry.IsFirstOrderThickening.SpecMap_quotient_mk hI
-  obtain ⟨l, rfl, hl⟩ := exists_comp_ι_eq_of_comp_eq_comp_ι (Spec.map _) y g h₁
+  obtain ⟨l, ⟨rfl, hl⟩, -⟩ := existsUnique_comp_ι_eq_of_comp_eq_comp_ι (Spec.map _) y g h₁
   refine ⟨l, ⟨hl, (AffineSpace.comp_homOfVector_ι_eq_iff f U z l t c).2 ⟨h₂, h₃⟩⟩,
     fun l' ⟨hl₁, hl₂⟩ ↦ ?_⟩
   obtain ⟨h₂', h₃'⟩ := (AffineSpace.comp_homOfVector_ι_eq_iff f U z l' t c).1 hl₂
@@ -247,8 +263,9 @@ theorem IsEtaleCoordinates.comp {Y : Scheme.{u}} {m : Type u} {g : X ⟶ Y} {h :
   -- every lift of `y'` factors through `U`, as `y'` does
   have hU {y : Spec C ⟶ X} (hy : Spec.map ψ ≫ y = y') : y ⁻¹ᵁ U = ⊤ := by
     have := TauCeti.AlgebraicGeometry.IsFirstOrderThickening.SpecMap_of_ker_sq_eq_bot hψ hker
-    obtain ⟨w', hw'⟩ := y'.exists_comp_ι_eq_of_preimage_eq_top hy'
-    obtain ⟨l, rfl, -⟩ := exists_comp_ι_eq_of_comp_eq_comp_ι (Spec.map ψ) y w' (hy.trans hw'.symm)
+    obtain ⟨w', hw', -⟩ := y'.existsUnique_comp_ι_eq_of_preimage_eq_top hy'
+    obtain ⟨l, ⟨rfl, -⟩, -⟩ :=
+      existsUnique_comp_ι_eq_of_comp_eq_comp_ι (Spec.map ψ) y w' (hy.trans hw'.symm)
     simp
   -- lift the image in `Y` first, then the point of `X` over it
   obtain ⟨w, ⟨hw₁, hw₂, hw₃⟩, hw⟩ := hz.existsUnique_lift ψ hψ hker (y' ≫ g) s

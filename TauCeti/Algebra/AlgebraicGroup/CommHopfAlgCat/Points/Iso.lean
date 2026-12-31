@@ -65,6 +65,14 @@ universe u w
 
 variable {R : Type u} [CommRing R] {H K : _root_.CommHopfAlgCat.{u} R}
 
+/-- Restricting a point along a composite `f ≫ g` is restricting it along `g` and then along `f`.
+This is the form of `BialgHom.mapDomain_comp` for points written as algebra homomorphisms. -/
+theorem toConv_comp_comp_hom {G H K : _root_.CommHopfAlgCat.{u} R} (f : G ⟶ H) (g : H ⟶ K)
+    {A : Type*} [CommSemiring A] [Algebra R A] (x : WithConv (K →ₐ[R] A)) :
+    toConv (x.ofConv.comp ((f ≫ g).hom : G →ₐ[R] K)) =
+      toConv ((toConv (x.ofConv.comp (g.hom : H →ₐ[R] K))).ofConv.comp (f.hom : G →ₐ[R] H)) := by
+  rw [_root_.CommHopfAlgCat.hom_comp, BialgHom.comp_toAlgHom, ofConv_toConv, AlgHom.comp_assoc]
+
 /-- Restricting a point of `K` along the inverse of an isomorphism `K ≅ H` and then along the
 isomorphism gives the point back. -/
 theorem toConv_comp_inv_comp_hom (i : K ≅ H) {A : CommAlgCat.{w} R}

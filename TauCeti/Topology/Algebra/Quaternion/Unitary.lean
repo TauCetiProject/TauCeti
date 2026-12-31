@@ -45,6 +45,8 @@ and the presentation `Sp(1) × U(1) → U(2)`, `(q, w) ↦ w • q`, of the unit
   surjection `Sp(1) × U(1) → U(2)` are continuous.
 * `TauCeti.specialUnitaryGroupTwoHomeomorphSphere`: `SU(2)` is homeomorphic to the unit sphere
   `S³ ⊆ ℍ`.
+* `Matrix.specialUnitaryGroup.homeomorphSphere`: `SU(2)` is homeomorphic to the unit sphere `S³` of
+  `EuclideanSpace ℝ (Fin 4)`.
 * `TauCeti.unitaryMatrixQuaternionUniqueHomeomorphSphere`: for a singleton index type `ι`, the
   homeomorphism `unitary (Matrix ι ι ℍ) ≃ₜ sphere (0 : ℍ) 1`.
 * `TauCeti.unitaryMatrixQuaternionUniqueContinuousMulEquivSpecialUnitaryGroup`: for a singleton
@@ -193,6 +195,47 @@ theorem continuous_unitaryProdCircleToUnitaryGroup :
   exact h.congr fun p ↦ (coe_unitaryProdCircleToUnitaryGroup_apply p).symm
 
 end Quaternion
+
+namespace Matrix.specialUnitaryGroup
+
+open Quaternion
+
+/-- **`SU(2)` is the unit sphere `S³` of `ℝ⁴`**: a matrix of `SU(2)` is that of a unit quaternion,
+and is sent to the coordinates `(re, imI, imJ, imK)` of this quaternion. The version with the unit
+sphere of `ℍ` is `TauCeti.specialUnitaryGroupTwoHomeomorphSphere`. -/
+noncomputable def homeomorphSphere :
+    specialUnitaryGroup (Fin 2) ℂ ≃ₜ sphere (0 : EuclideanSpace ℝ (Fin 4)) 1 :=
+  unitaryContinuousMulEquivSpecialUnitaryGroup.toHomeomorph.symm.trans
+    unitaryHomeomorphEuclideanSphere
+
+/-- The matrix of `SU(2)` attached to a point `x` of `S³` is that of the quaternion with
+coordinates `x`. -/
+@[simp]
+theorem coe_homeomorphSphere_symm_apply (x : sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) :
+    (homeomorphSphere.symm x : Matrix (Fin 2) (Fin 2) ℂ) =
+      toComplexMatrix (linearIsometryEquivTuple.symm x) := by
+  simp [homeomorphSphere, unitaryContinuousMulEquivSpecialUnitaryGroup_apply,
+    coe_unitaryEquivSpecialUnitaryGroup_apply]
+
+/-- The entries of the matrix of `SU(2)` attached to a point of `S³`. -/
+theorem coe_homeomorphSphere_symm_eq (x : sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) :
+    (homeomorphSphere.symm x : Matrix (Fin 2) (Fin 2) ℂ) =
+      !![(x.val 0 : ℂ) + x.val 1 * Complex.I, (x.val 2 : ℂ) + x.val 3 * Complex.I;
+        -(x.val 2 : ℂ) + x.val 3 * Complex.I, (x.val 0 : ℂ) - x.val 1 * Complex.I] := by
+  rw [coe_homeomorphSphere_symm_apply, toComplexMatrix_apply, linearIsometryEquivTuple_symm_apply]
+
+/-- The coordinates of the point of `S³` attached to a matrix of `SU(2)`, read off from its first
+row. -/
+@[simp]
+theorem coe_homeomorphSphere_apply (g : specialUnitaryGroup (Fin 2) ℂ) :
+    (homeomorphSphere g : EuclideanSpace ℝ (Fin 4)) =
+      !₂[(g.val 0 0).re, (g.val 0 0).im, (g.val 0 1).re, (g.val 0 1).im] := by
+  obtain ⟨x, rfl⟩ := homeomorphSphere.symm.surjective g
+  rw [Homeomorph.apply_symm_apply, coe_homeomorphSphere_symm_eq]
+  ext i
+  fin_cases i <;> simp
+
+end Matrix.specialUnitaryGroup
 
 namespace TauCeti
 

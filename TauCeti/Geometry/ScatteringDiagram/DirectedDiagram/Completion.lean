@@ -60,7 +60,7 @@ variable {Γ Λ R V L ι : Type*}
   [GradedLieAlgebra ℒ] [IsPositiveGrading d ℒ]
   {i : Λ →+ V} {h : Toric.IsIntegralLattice i} {H : DirectedWallSpaces ρ ℒ}
   [Module.Free ℤ Γ] {D : DirectedDiagram (d := d) h H ι}
-  (hfull : ∀ j, ∃ b, (D.wall j).support = {v | h.realCharacter (D.wall j).normal v = b})
+  (hfull : ∀ j, (D.wall j).IsFullHyperplane)
 
 variable (D) in
 /-- A correction stage of index `k + 1`, with an explicit index type for its added walls. -/

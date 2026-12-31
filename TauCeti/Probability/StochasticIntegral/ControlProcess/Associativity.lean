@@ -8,7 +8,7 @@ module
 public import TauCeti.Probability.Process.SimpleProcess.Map
 public import TauCeti.Probability.StochasticIntegral.ControlProcess.Basic
 public import TauCeti.Probability.StochasticIntegral.ControlProcess.Integrable
-public import TauCeti.Probability.StochasticIntegral.SqNormIntegral
+public import TauCeti.Probability.StochasticIntegral.SqNorm.Integral
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Function.LpSeminorm.UniformConvergence
 import TauCeti.Probability.Process.Predictable.Basic

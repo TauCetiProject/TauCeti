@@ -8,8 +8,6 @@ module
 public import TauCeti.Geometry.Toric.Delzant.Quotient.Symplectic
 public import TauCeti.Geometry.Toric.Delzant.Quotient.Vertex
 
-import Mathlib.Analysis.Calculus.ContDiff.WithLp
-import Mathlib.Analysis.Calculus.FDeriv.WithLp
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
@@ -111,68 +109,9 @@ theorem contDiffAt_vertexLift {n : WithTop ℕ∞}
     (hw : w ∈ (vertexChart hv hi hvP).target) :
     ContDiffAt ℝ n (vertexLift hv hi) w := by
   have hw' := (mem_vertexChart_target_iff hv hi hvP).1 hw
-  refine ContDiffAt.prodMk (contDiffAt_piLp' 2 fun j ↦ ?_) (contDiffAt_piLp' 2 fun j ↦ ?_)
-  · by_cases hj : j ∈ activeSet (facetPairing i u) c v
-    · simp only [vertexLift_fst_of_mem hv hi _ hj]
-      fun_prop
-    · simp only [vertexLift_fst_of_notMem hv hi _ hj]
-      refine ContDiffAt.sqrt (by fun_prop) ?_
-      linarith [hw' j hj]
-  · by_cases hj : j ∈ activeSet (facetPairing i u) c v
-    · simp only [vertexLift_snd_of_mem hv hi _ hj]
-      fun_prop
-    · simp only [vertexLift_snd_of_notMem hv hi _ hj]
-      exact contDiffAt_const
-
-/-- The derivative of a coordinate of the lift of the inverse vertex chart, read off from an
-explicit formula for that coordinate. -/
-private theorem fderiv_vertexLift_apply_eq
-    {w : EuclideanSpace ℝ (activeSet (facetPairing i u) c v) ×
-      EuclideanSpace ℝ (activeSet (facetPairing i u) c v)}
-    (hw : w ∈ (vertexChart hv hi hvP).target)
-    (L : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι →L[ℝ] ℝ)
-    {f : EuclideanSpace ℝ (activeSet (facetPairing i u) c v) ×
-      EuclideanSpace ℝ (activeSet (facetPairing i u) c v) → ℝ}
-    {f' : (EuclideanSpace ℝ (activeSet (facetPairing i u) c v) ×
-      EuclideanSpace ℝ (activeSet (facetPairing i u) c v)) →L[ℝ] ℝ}
-    (hf : L ∘ vertexLift hv hi = f) (hf' : HasFDerivAt f f' w)
-    (a : EuclideanSpace ℝ (activeSet (facetPairing i u) c v) ×
-      EuclideanSpace ℝ (activeSet (facetPairing i u) c v)) :
-    L (fderiv ℝ (vertexLift hv hi) w a) = f' a := by
-  have hd : DifferentiableAt ℝ (vertexLift hv hi) w :=
-    (contDiffAt_vertexLift hv hi hvP hw (n := 1)).differentiableAt one_ne_zero
-  have h := L.hasFDerivAt.comp w hd.hasFDerivAt
-  rw [hf] at h
-  exact congrArg (· a) (h.unique hf')
-
-/-- The coordinates in the active facets of the derivative of the lift are those of the tangent
-vector, and its momentum coordinates outside the active facets vanish. -/
-private theorem fderiv_vertexLift_apply
-    {w : EuclideanSpace ℝ (activeSet (facetPairing i u) c v) ×
-      EuclideanSpace ℝ (activeSet (facetPairing i u) c v)}
-    (hw : w ∈ (vertexChart hv hi hvP).target)
-    (a : EuclideanSpace ℝ (activeSet (facetPairing i u) c v) ×
-      EuclideanSpace ℝ (activeSet (facetPairing i u) c v)) :
-    (∀ j (hj : j ∈ activeSet (facetPairing i u) c v),
-      (fderiv ℝ (vertexLift hv hi) w a).1 j = a.1 ⟨j, hj⟩ ∧
-        (fderiv ℝ (vertexLift hv hi) w a).2 j = a.2 ⟨j, hj⟩) ∧
-      ∀ j ∉ activeSet (facetPairing i u) c v, (fderiv ℝ (vertexLift hv hi) w a).2 j = 0 := by
-  refine ⟨fun j hj ↦ ⟨?_, ?_⟩, fun j hj ↦ ?_⟩
-  · exact fderiv_vertexLift_apply_eq hv hi hvP hw
-      ((PiLp.proj 2 (fun _ ↦ ℝ) j).comp (ContinuousLinearMap.fst ℝ _ _))
-      (funext fun w ↦ vertexLift_fst_of_mem hv hi w hj)
-      (f' := (PiLp.proj 2 (fun _ ↦ ℝ) (⟨j, hj⟩ : activeSet (facetPairing i u) c v)).comp
-        (ContinuousLinearMap.fst ℝ _ _))
-      ((PiLp.hasFDerivAt_apply (𝕜 := ℝ) 2 w.1 _).comp w (hasFDerivAt_fst (p := w))) a
-  · exact fderiv_vertexLift_apply_eq hv hi hvP hw
-      ((PiLp.proj 2 (fun _ ↦ ℝ) j).comp (ContinuousLinearMap.snd ℝ _ _))
-      (funext fun w ↦ vertexLift_snd_of_mem hv hi w hj)
-      (f' := (PiLp.proj 2 (fun _ ↦ ℝ) (⟨j, hj⟩ : activeSet (facetPairing i u) c v)).comp
-        (ContinuousLinearMap.snd ℝ _ _))
-      ((PiLp.hasFDerivAt_apply (𝕜 := ℝ) 2 w.2 _).comp w (hasFDerivAt_snd (p := w))) a
-  · exact fderiv_vertexLift_apply_eq hv hi hvP hw
-      ((PiLp.proj 2 (fun _ ↦ ℝ) j).comp (ContinuousLinearMap.snd ℝ _ _))
-      (funext fun w ↦ vertexLift_snd_of_notMem hv hi w hj) (hasFDerivAt_const 0 w) a
+  rw [vertexLift_eq_realExtension]
+  refine contDiffAt_realExtension fun j hj ↦ ContDiffAt.sqrt (by fun_prop) ?_
+  linarith [hw' j hj]
 
 /-- **The lift of the inverse vertex chart is symplectic.** Its differential on the target of the
 vertex chart pulls the standard symplectic form of `ℂ^ι` back to that of `ℂ^A`: the coordinates
@@ -185,23 +124,9 @@ theorem stdSymplecticForm_fderiv_vertexLift
       EuclideanSpace ℝ (activeSet (facetPairing i u) c v)) :
     stdSymplecticForm (fderiv ℝ (vertexLift hv hi) w a) (fderiv ℝ (vertexLift hv hi) w b) =
       stdSymplecticForm a b := by
-  classical
-  obtain ⟨ha, ha'⟩ := fderiv_vertexLift_apply hv hi hvP hw a
-  obtain ⟨hb, hb'⟩ := fderiv_vertexLift_apply hv hi hvP hw b
-  simp only [stdSymplecticForm_apply, PiLp.inner_apply, RCLike.inner_apply, conj_trivial]
-  -- Coordinates outside the active facets contribute nothing.
-  have hsplit (f : ι → ℝ) (hf : ∀ j ∉ activeSet (facetPairing i u) c v, f j = 0) :
-      ∑ j, f j = ∑ j : activeSet (facetPairing i u) c v, f j := by
-    rw [← Fintype.sum_subtype_add_sum_subtype (· ∈ activeSet (facetPairing i u) c v) f,
-      Finset.sum_eq_zero fun (j : {j // j ∉ activeSet (facetPairing i u) c v}) _ ↦ hf j j.property,
-      add_zero]
-    -- The two sums over the active facets differ only in their `Fintype` instances.
-    convert rfl
-  rw [hsplit _ fun j hj ↦ by rw [hb' j hj, zero_mul],
-    hsplit _ fun j hj ↦ by rw [ha' j hj, mul_zero]]
-  refine congrArg₂ (· - ·) (Finset.sum_congr rfl fun j _ ↦ ?_) (Finset.sum_congr rfl fun j _ ↦ ?_)
-  · rw [(ha j j.property).1, (hb j j.property).2]
-  · rw [(ha j j.property).2, (hb j j.property).1]
+  have hd := (contDiffAt_vertexLift hv hi hvP hw (n := 1)).differentiableAt one_ne_zero
+  rw [vertexLift_eq_realExtension] at hd ⊢
+  exact stdSymplecticForm_fderiv_realExtension hd a b
 
 /-- The target of the vertex chart, as an open subset of `ℂ^A`. -/
 private def vertexChartTargetOpens : TopologicalSpace.Opens
