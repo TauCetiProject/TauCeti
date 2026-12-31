@@ -48,8 +48,8 @@ at `x` with class `o' × o`.
 
 The base points `ψ_IJ (ψ_JK x)` and `ψ_IK x`, and the degrees `s + (r + k)` and `(s + r) + k`, are
 equal but not definitionally so; the statement compares them by `eqToHom`. The local constancy of
-the coordinate changes is in `TauCeti.Topology.ImplicitAtlas.LocallyOrientable.LocallyConstant`; the
-sheaf `o_X` itself is not treated here.
+the coordinate changes is in `TauCeti.Topology.ImplicitAtlas.LocallyOrientable.LocallyConstant`, and
+the sheaf `o_X` is constructed in `TauCeti.Topology.ImplicitAtlas.LocallyOrientable.Sheaf.Basic`.
 
 ## References
 

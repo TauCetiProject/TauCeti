@@ -7,6 +7,8 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Neighborhood
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.OpenPartialHomeomorph
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Basic
+import TauCeti.Topology.OpenPartialHomeomorph.ClosedBall
 
 /-!
 # Locally represented families of local homology classes
@@ -30,6 +32,8 @@ manifold structure and no local compactness is needed.
 
 * `TauCeti.IsLocallyRepresentedAt`: the family `α` along `p` is locally represented at `y₀`.
 * `TauCeti.IsLocallyRepresentedAt.eventually`: it is then locally represented near `y₀`.
+* `TauCeti.IsLocallyRepresentedAt.comp`, `TauCeti.IsLocallyRepresentedAt.comp_iff`: locally
+  represented families pull back along continuous maps, and descend along open ones.
 * `TauCeti.IsLocallyRepresentedAt.exists_eventually_eq_comp`: near `y₀` it is the pullback along
   `p` of a locally represented family defined on all of `M`.
 * `TauCeti.IsLocallyRepresentedAt.add`, `TauCeti.IsLocallyRepresentedAt.smul`: the locally
@@ -38,6 +42,9 @@ manifold structure and no local compactness is needed.
   partial homeomorphism preserve locally represented families.
 * `TauCeti.IsLocallyRepresentedAt.of_map`: if maps `F y` of local homology groups preserve locally
   represented families and are injective, they also reflect them.
+* `TauCeti.IsLocallyRepresentedAt.eventually_isLocalOrientation`: near a point of a manifold, a
+  locally represented family of integral classes which is a local orientation at one point is one at
+  all nearby points.
 
 ## References
 
@@ -116,6 +123,15 @@ theorem comp {Z : Type*} [TopologicalSpace Z] {q : Z → Y} {z₀ : Z}
     IsLocallyRepresentedAt N (fun z ↦ p (q z)) k (fun z ↦ α (q z)) z₀ := by
   obtain ⟨U, hU, β, hβ⟩ := h
   exact ⟨U, hU, β, hq.eventually hβ⟩
+
+/-- **Descent along maps which are open at a point.** If `q` is continuous at `z₀` and carries
+neighbourhoods of `z₀` to neighbourhoods of `q z₀`, then a family is locally represented at `q z₀`
+exactly when its pullback along `q` is locally represented at `z₀`. -/
+theorem comp_iff {Z : Type*} [TopologicalSpace Z] {q : Z → Y} {z₀ : Z} (hq : ContinuousAt q z₀)
+    (hq' : 𝓝 (q z₀) ≤ map q (𝓝 z₀)) :
+    IsLocallyRepresentedAt N (fun z ↦ p (q z)) k (fun z ↦ α (q z)) z₀ ↔
+      IsLocallyRepresentedAt N p k α (q z₀) :=
+  ⟨fun ⟨U, hU, β, hβ⟩ ↦ ⟨U, hU, β, hq' (eventually_map.2 hβ)⟩, fun h ↦ h.comp hq⟩
 
 /-- **Uniqueness.** In a Hausdorff space, two locally represented families which agree at `y₀` agree
 near `y₀`. -/
@@ -273,6 +289,48 @@ theorem localHomologyIso {M' : Type w} [TopologicalSpace M'] [T2Space M] [T1Spac
   rw [← localHomologyIso_hom_localHomologyRestriction Φ hjV hφV β hy hy' (hWV hyW) hyV, ← hyα,
     ← hyβ, ← localHomologyRestriction_comp_apply N (singleton_subset_iff.2 hyW) hWU, hWeq,
     localHomologyRestriction_comp_apply]
+
+/-- **Local orientations spread to nearby points.** Let `M` be a Hausdorff space with a chart
+at `p y₀` in a finite-dimensional real normed space. If a locally represented family of integral
+classes is a local orientation at `y₀`, then it is one at all points near `y₀`. -/
+theorem eventually_isLocalOrientation {M E : Type} [TopologicalSpace M] [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [T2Space M] {p : Y → M}
+    {α : ∀ y, localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) {p y} k}
+    (h : IsLocallyRepresentedAt (ModuleCat.of ℤ (ULift.{0} ℤ)) p k α y₀) (hp : ContinuousAt p y₀)
+    (φ : OpenPartialHomeomorph M E) (hφ : p y₀ ∈ φ.source)
+    (h₀ : IsLocalOrientation (p y₀) k (α y₀)) :
+    ∀ᶠ y in 𝓝 y₀, IsLocalOrientation (p y) k (α y) := by
+  -- Along the image `B` of a closed ball the local homology is constant.
+  classical
+  obtain ⟨r, -, hrφ, -, hB⟩ := φ.exists_symm_image_closedBall_subset hφ univ_mem
+  set B := φ.symm '' Metric.closedBall (φ (p y₀)) r
+  have hiso (x : M) (hx : x ∈ B) : IsIso (localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ))
+      (singleton_subset_iff.2 hx) k) := by
+    obtain ⟨w, hw, rfl⟩ := hx
+    have hw' : φ (φ.symm w) ∈ Metric.closedBall (φ (p y₀)) r := by rwa [φ.right_inv (hrφ hw)]
+    exact isIso_localHomologyRestriction_symm_image _ φ ((convex_closedBall _ _).starConvex hw')
+      (isCompact_closedBall _ _) hrφ (φ.map_target (hrφ hw)) hw' k
+  have h₀B : p y₀ ∈ B := mem_of_mem_nhds hB
+  have := hiso _ h₀B
+  -- The class along `B` with the value `α y₀` represents `α` near `y₀`.
+  obtain ⟨β, hβ⟩ := (ConcreteCategory.bijective_of_isIso (localHomologyRestriction
+    (ModuleCat.of ℤ (ULift.{0} ℤ)) (singleton_subset_iff.2 h₀B) k)).2 (α y₀)
+  let α' (y : Y) : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) {p y} k :=
+    if hy : p y ∈ B then localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ))
+      (singleton_subset_iff.2 hy) k β else 0
+  have hα'B (y : Y) (hy : p y ∈ B) : localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ))
+      (singleton_subset_iff.2 hy) k β = α' y := by simp [α', hy]
+  have hα' : IsLocallyRepresentedAt (ModuleCat.of ℤ (ULift.{0} ℤ)) p k α' y₀ :=
+    ⟨B, hB, β, (hp.eventually_mem hB).mono fun y hy ↦ ⟨hy, hα'B y hy⟩⟩
+  filter_upwards [h.eventually_eq hα' hp (hβ.symm.trans (hα'B y₀ h₀B)),
+    hp.eventually_mem hB] with y hy hyB
+  have := hiso _ hyB
+  -- So `α y` is the image of `α y₀` under an isomorphism.
+  have hmap := h₀.map ((asIso (localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ))
+    (singleton_subset_iff.2 h₀B) k)).symm ≪≫ asIso (localHomologyRestriction _
+      (singleton_subset_iff.2 hyB) k))
+  rw [hy, ← hα'B y hyB]
+  simpa [← hβ] using hmap
 
 end IsLocallyRepresentedAt
 

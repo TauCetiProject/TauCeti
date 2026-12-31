@@ -36,19 +36,23 @@ orientation transport along a chosen element of `Γ_I`, and in a general atlas t
 change sign with that element, so it is not canonical; in a locally orientable atlas, in the degree
 `n = d + dim E_I`, it does not depend on the element.
 
-In a locally orientable atlas the transitions have two further properties:
+In a locally orientable atlas the transitions have three further properties:
 
 * **Independence of the lifts.** They are compatible with the lift transports in the source and in
   the target
   (`TauCeti.ImplicitAtlas.IsLocallyOrientable.orientationLineTransition_liftTransport`,
   `TauCeti.ImplicitAtlas.IsLocallyOrientable.liftTransport_orientationLineTransition`), so between
   the lines at regular lifts to `X_I` and to `X_J` of a point of `X` they give one identification.
+* **Functoriality.** For `I ⊆ J ⊆ K` they compose
+  (`TauCeti.ImplicitAtlas.IsLocallyOrientable.orientationLineTransition_orientationLineTransition`),
+  and for `I = J` they are given by the lift transport
+  (`TauCeti.ImplicitAtlas.IsLocallyOrientable.orientationLineTransition_self_apply`).
 * **Local constancy.** Along continuous families of lifts they preserve and reflect locally
   represented families of homomorphisms, that is, sections of the orientation sheaves:
   `TauCeti.ImplicitAtlas.IsLocallyOrientable.isLocallyRepresentedAt_orientationLineTransition_iff`.
 
-The composition of the transitions for `I ⊆ J ⊆ K` and the sheaf glued from them are not treated
-here.
+So the transitions are the gluing data of the sheaf `o_X`, which is constructed in
+`TauCeti.Topology.ImplicitAtlas.LocallyOrientable.Sheaf.Basic`.
 
 ## Implementation notes
 
@@ -79,7 +83,18 @@ variable {A : Type} [DecidableEq A] {Γ : A → Type*} [∀ α, Group (Γ α)] [
   [∀ α, FiniteDimensional ℝ (E α)] {ρ : ∀ α, Representation ℝ (Γ α) (E α)}
   {T : Finset A → Type} [∀ I, TopologicalSpace (T I)] [∀ I, T2Space (T I)]
   {act : ∀ I : Finset A, ((α : I) → Γ α) →* (T I ≃ₜ T I)}
-  {X : Type*} [TopologicalSpace X] {d : ℤ} (𝒜 : ImplicitAtlas Γ E ρ T act X d) {I J : Finset A}
+  {X : Type*} [TopologicalSpace X] {d : ℤ} (𝒜 : ImplicitAtlas Γ E ρ T act X d) {I J K : Finset A}
+
+/-- The expected dimensions `d + dim E_I` and `d + dim E_J` of the thickenings `X_I` and `X_J`, for
+`I ⊆ J`, differ by `dim E_(J ∖ I)`. -/
+theorem natCast_finrank_add_eq_add_sum (hIJ : I ⊆ J) {r n : ℕ}
+    (hr : finrank ℝ ((α : ↥(J \ I)) → E α) = r)
+    (hnd : (n : ℤ) = d + ∑ α ∈ I, (finrank ℝ (E α) : ℤ)) :
+    ((r + n : ℕ) : ℤ) = d + ∑ α ∈ J, (finrank ℝ (E α) : ℤ) := by
+  have hsum := Finset.sum_sdiff hIJ (f := fun α ↦ (finrank ℝ (E α) : ℤ))
+  rw [finrank_pi_fintype, Finset.sum_coe_sort (J \ I) fun α ↦ finrank ℝ (E α)] at hr
+  push_cast [← hr]
+  lia
 
 /-- **The transition between orientation lines.** Let `I ⊆ J`, and let `x ∈ X_I` and `y ∈ X_J` lift
 the same point of `X`, with `x` regular. The transition is the isomorphism from the line of `x` to
@@ -187,11 +202,7 @@ theorem liftTransport_orientationLineTransition (h𝒜 : 𝒜.IsLocallyOrientabl
         (𝒜.orientationLineTransition hIJ hx h hr hm hn ℓ) =
       𝒜.orientationLineTransition hIJ hx (h.trans h') hr hm hn ℓ := by
   subst hm hn
-  have hnd' : ((r + n : ℕ) : ℤ) = d + ∑ α ∈ J, (finrank ℝ (E α) : ℤ) := by
-    have hsum := Finset.sum_sdiff hIJ (f := fun α ↦ (finrank ℝ (E α) : ℤ))
-    rw [finrank_pi_fintype, Finset.sum_coe_sort (J \ I) fun α ↦ finrank ℝ (E α)] at hr
-    push_cast [← hr]
-    lia
+  have hnd' := natCast_finrank_add_eq_add_sum hIJ hr hnd
   obtain ⟨o'⟩ := LocalOrientation.nonempty (M := (α : ↥(J \ I)) → E α) hr 0
   have hmaps : 𝒜.liftTransport (𝒜.footprintMap_eq_footprintMap_footprintLift hIJ h) n ≫
         𝒜.localHomologyCoordinateChange hIJ (𝒜.liftToZeroSet I y)
@@ -210,6 +221,94 @@ theorem liftTransport_orientationLineTransition (h𝒜 : 𝒜.IsLocallyOrientabl
     orientationLineTransition_apply]
   simp only [eqToHom_refl, ConcreteCategory.id_apply]
   exact this
+
+/-- **Functoriality of the transitions.** In a locally orientable atlas, let `I ⊆ J ⊆ K` and let
+`x ∈ X_I`, `y ∈ X_J` and `z ∈ X_K` lift the same point of `X`, with `x` and `y` regular. The
+transition from `x` to `y` followed by that from `y` to `z` is the transition from `x` to `z`, in
+the degrees of the orientation lines. -/
+theorem orientationLineTransition_orientationLineTransition
+    (h𝒜 : 𝒜.IsLocallyOrientable) (hIJ : I ⊆ J) (hJK : J ⊆ K)
+    {x : kuranishiZeroSet 𝒜.kuranishi ∅ I}
+    {y : kuranishiZeroSet 𝒜.kuranishi ∅ J} {z : kuranishiZeroSet 𝒜.kuranishi ∅ K}
+    (hx : x.val ∈ 𝒜.regLocus I) (hy : y.val ∈ 𝒜.regLocus J)
+    (h : 𝒜.footprintMap (Finset.empty_subset I) x = 𝒜.footprintMap (Finset.empty_subset J) y)
+    (h' : 𝒜.footprintMap (Finset.empty_subset J) y = 𝒜.footprintMap (Finset.empty_subset K) z)
+    {r s t m n m' n' m'' n'' : ℕ} (hr : finrank ℝ ((α : ↥(J \ I)) → E α) = r)
+    (hs : finrank ℝ ((α : ↥(K \ J)) → E α) = s) (ht : finrank ℝ ((α : ↥(K \ I)) → E α) = t)
+    (hm : r + m = m') (hn : r + n = n') (hm' : s + m' = m'') (hn' : s + n' = n'')
+    (hm'' : t + m = m'') (hn'' : t + n = n'')
+    (hnd : (n : ℤ) = d + ∑ α ∈ I, (finrank ℝ (E α) : ℤ)) (ℓ : OrientationLine E I x.val m n) :
+    𝒜.orientationLineTransition hJK hy h' hs hm' hn'
+        (𝒜.orientationLineTransition hIJ hx h hr hm hn ℓ) =
+      𝒜.orientationLineTransition (hIJ.trans hJK) hx (h.trans h') ht hm'' hn'' ℓ := by
+  obtain rfl : t = s + r := by omega
+  subst hm hn hm' hn'
+  have hnd' := natCast_finrank_add_eq_add_sum hIJ hr hnd
+  obtain ⟨o₁⟩ := LocalOrientation.nonempty (M := (α : ↥(J \ I)) → E α) hr 0
+  obtain ⟨o₂⟩ := LocalOrientation.nonempty (M := (α : ↥(K \ J)) → E α) hs 0
+  ext w
+  obtain ⟨w, rfl⟩ :=
+    (localHomologySdiffCrossEquiv (Finset.empty_subset J) hJK hs o₂ rfl).surjective w
+  obtain ⟨o, rfl⟩ :=
+    (localHomologySdiffCrossEquiv (Finset.empty_subset I) hIJ hr o₁ rfl).surjective w
+  have hyI := 𝒜.footprintLift_mem_regLocus hIJ hx h
+  have hzI : 𝒜.footprintMap (hIJ.trans hJK) (𝒜.liftToZeroSet I z) ∈ 𝒜.regLocus I :=
+    𝒜.footprintLift_mem_regLocus (hIJ.trans hJK) hx (h.trans h')
+  have hbase : 𝒜.footprintLift hIJ (𝒜.footprintLift hJK z) = 𝒜.footprintLift (hIJ.trans hJK) z :=
+    Subtype.ext (𝒜.footprintMap_footprintMap_mk hIJ hJK (𝒜.liftToZeroSet J z) _)
+  have hcomm := h𝒜.localHomologyCoordinateChange_comp_liftTransport hIJ
+    (𝒜.footprintMap_eq_footprintMap_footprintLift hJK h') hyI hnd hnd' o₁.val
+  have hcoc := 𝒜.localHomologyCoordinateChange_comp hIJ hJK (𝒜.liftToZeroSet J z)
+    (𝒜.liftToZeroSet I z).property hzI o₂.val o₁.val n
+  rw [localHomologySdiffCrossEquiv_apply, localHomologySdiffCrossEquiv_apply,
+    orientationLineTransition_apply, orientationLineTransition_apply]
+  simp only [eqToHom_refl, ConcreteCategory.id_apply]
+  rw [localHomologySdiffCross_assoc, orientationLineTransition_apply]
+  have hmaps : 𝒜.liftTransport (𝒜.footprintMap_eq_footprintMap_footprintLift hIJ h) n ≫
+        𝒜.localHomologyCoordinateChange hIJ (𝒜.liftToZeroSet I y) hyI o₁.val n ≫
+          𝒜.liftTransport (𝒜.footprintMap_eq_footprintMap_footprintLift hJK h') (r + n) ≫
+            𝒜.localHomologyCoordinateChange hJK (𝒜.liftToZeroSet J z)
+              (𝒜.footprintLift_mem_regLocus hJK hy h') o₂.val (r + n) =
+      𝒜.liftTransport
+          (𝒜.footprintMap_eq_footprintMap_footprintLift (hIJ.trans hJK) (h.trans h')) n ≫
+        𝒜.localHomologyCoordinateChange (hIJ.trans hJK) (𝒜.liftToZeroSet I z) hzI
+          (localHomologySdiffCross hIJ hJK o₂.val o₁.val) n ≫
+          eqToHom (by rw [Nat.add_assoc]) := by
+    rw [reassoc_of% hcomm, hcoc, h𝒜.liftTransport_comp_assoc hx _ _ hnd,
+      ← 𝒜.liftTransport_comp_eqToHom hbase (𝒜.footprintMap_eq_footprintMap_footprintLift hIJ
+        (h.trans (𝒜.footprintMap_eq_footprintMap_footprintLift hJK h'))) n
+        (by rw [hbase]), Category.assoc]
+  simpa only [ConcreteCategory.comp_apply] using ConcreteCategory.congr_hom hmaps (ℓ o)
+
+/-- In a locally orientable atlas, the transition between two lifts `x` and `x'` to the same
+thickening is given by the lift transport from `x` to `x'`. -/
+theorem orientationLineTransition_self_apply
+    (h𝒜 : 𝒜.IsLocallyOrientable) {x x' : kuranishiZeroSet 𝒜.kuranishi ∅ I}
+    (hx : x.val ∈ 𝒜.regLocus I)
+    (h : 𝒜.footprintMap (Finset.empty_subset I) x = 𝒜.footprintMap (Finset.empty_subset I) x')
+    {r m n : ℕ} (hr : finrank ℝ ((α : ↥(I \ I)) → E α) = r) (hm : r + m = m) (hn : r + n = n)
+    (hnd : (n : ℤ) = d + ∑ α ∈ I, (finrank ℝ (E α) : ℤ)) (ℓ : OrientationLine E I x.val m n)
+    (o : (localHomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ({0} : Set ((α : ↥(I \ ∅)) → E α)) m :
+        ModuleCat.{0} ℤ)) :
+    𝒜.orientationLineTransition subset_rfl hx h hr hm hn ℓ o = 𝒜.liftTransport h n (ℓ o) := by
+  have hx' : x'.val ∈ 𝒜.regLocus I := 𝒜.mem_regLocus_of_footprintMap_eq _ h hx
+  -- The transition from `x'` to itself is idempotent and injective, so it is the identity.
+  have hself (ℓ' : OrientationLine E I x'.val m n) :
+      𝒜.orientationLineTransition subset_rfl hx' rfl hr hm hn ℓ' = ℓ' :=
+    (𝒜.orientationLineTransition subset_rfl hx' rfl hr hm hn).injective
+      (h𝒜.orientationLineTransition_orientationLineTransition subset_rfl subset_rfl hx' hx' rfl rfl
+        hr hr hr hm hn hm hn hm hn hnd ℓ')
+  let ℓ' : OrientationLine E I x'.val m n := (𝒜.liftTransport h n).hom.toAddMonoidHom.comp ℓ
+  refine Eq.trans ?_ (DFunLike.congr_fun (hself ℓ') o)
+  obtain ⟨o₁⟩ := LocalOrientation.nonempty (M := (α : ↥(I \ I)) → E α) hr 0
+  obtain ⟨o, rfl⟩ :=
+    (localHomologySdiffCrossEquiv (Finset.empty_subset I) subset_rfl hr o₁ hm).surjective o
+  rw [localHomologySdiffCrossEquiv_apply, orientationLineTransition_apply,
+    orientationLineTransition_apply]
+  congr 2
+  have := ConcreteCategory.congr_hom (h𝒜.liftTransport_comp hx h
+    (𝒜.footprintMap_eq_footprintMap_footprintLift subset_rfl rfl) hnd) (ℓ o)
+  exact this.symm
 
 /-- **The transitions are locally constant.** In a locally orientable atlas, let `a y ∈ X_I` and
 `b y ∈ X_J` be lifts of the same points of `X` which are continuous at `y₀`, with `a y` regular. Let

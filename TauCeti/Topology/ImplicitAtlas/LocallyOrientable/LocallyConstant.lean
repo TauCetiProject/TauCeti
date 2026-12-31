@@ -38,9 +38,12 @@ sheaves of the regular loci.
   reflect locally represented families
   (`TauCeti.ImplicitAtlas.IsLocallyOrientable.isLocallyRepresentedAt_liftTransport_iff`), because an
   element fixing a regular zero `x` fixes the germs at `x` of locally represented families
-  (`TauCeti.ImplicitAtlas.IsLocallyOrientable.eventually_orientationTransport_eq`).
+  (`TauCeti.ImplicitAtlas.IsLocallyOrientable.eventually_orientationTransport_eq`). So such a
+  family is invariant under all of `Γ_I` near `x`
+  (`TauCeti.ImplicitAtlas.IsLocallyOrientable.eventually_prod_orientationTransport_eq`).
 
-The sheaf `o_X` itself is not constructed here.
+The sheaf `o_X` is constructed from these identifications in
+`TauCeti.Topology.ImplicitAtlas.LocallyOrientable.Sheaf.Basic`.
 
 ## References
 
@@ -200,6 +203,26 @@ theorem eventually_orientationTransport_eq (h𝒜 : 𝒜.IsLocallyOrientable) {x
   filter_upwards [h₁.eventually_eq h₂ hgc (h₀ _ rfl)] with z hz z' hz'
   subst hz'
   exact hz
+
+/-- **Locally represented families are invariant under the isotropy group.** In a locally orientable
+atlas, let `x` be a regular zero in `X_I` and `c` a family of classes in the degree
+`n = d + dim E_I` which is locally represented at `x`. Then for all `z` and `z'` near `x` and all
+`g ∈ Γ_I` with `g z = z'`, the orientation transport along `g` carries `c z` to `c z'`. -/
+theorem eventually_prod_orientationTransport_eq (h𝒜 : 𝒜.IsLocallyOrientable) {x : T I}
+    (hx : x ∈ 𝒜.regLocus I) (hx₀ : x ∈ kuranishiZeroSet 𝒜.kuranishi ∅ I) {n : ℕ}
+    (hn : (n : ℤ) = d + ∑ α ∈ I, (finrank ℝ (E α) : ℤ))
+    {c : ∀ z : T I, (localHomology (ModuleCat.of ℤ (ULift.{0} ℤ)) {z} n : ModuleCat.{0} ℤ)}
+    (hc : IsLocallyRepresentedAt (ModuleCat.of ℤ (ULift.{0} ℤ)) (fun z ↦ z) n c x) :
+    ∀ᶠ q : T I × T I in 𝓝 (x, x), ∀ (g : (α : I) → Γ α) (hg : act I g q.1 = q.2),
+      orientationTransport ρ g hg n (c q.1) = c q.2 := by
+  refine eventually_all.2 fun g ↦ ?_
+  by_cases hg : act I g x = x
+  · exact (continuous_fst.tendsto (x, x)).eventually
+      (h𝒜.eventually_orientationTransport_eq hx hx₀ hg hn hc) |>.mono fun q hq hgq ↦ hq _ hgq
+  · have h₁ : ContinuousAt (fun q : T I × T I ↦ act I g q.1) (x, x) :=
+      ((act I g).continuous.comp continuous_fst).continuousAt
+    exact ((h₁.ne_iff_eventually_ne continuous_snd.continuousAt).1 hg).mono
+      fun q hq hgq ↦ absurd hgq hq
 
 /-- **The transports between lifts preserve locally represented families.** In a locally orientable
 atlas, let `p y` and `p' y` be lifts to `X_I` of the same point of `X`, varying continuously at

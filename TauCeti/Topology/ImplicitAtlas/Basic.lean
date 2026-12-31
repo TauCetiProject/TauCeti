@@ -536,6 +536,22 @@ theorem continuous_footprintLift {I J : Finset A} (hIJ : I ⊆ J) :
     Continuous (𝒜.footprintLift hIJ) :=
   ((𝒜.continuous_footprintMap hIJ).comp (𝒜.continuous_liftToZeroSet I)).subtype_mk _
 
+/-- The map `ψ_IJ : Z_∅J → Z_∅I` on the lifts of the points of `X` is open. -/
+theorem isOpenMap_footprintLift {I J : Finset A} (hIJ : I ⊆ J) :
+    IsOpenMap (𝒜.footprintLift hIJ) := by
+  -- `Z_∅J`, as a subset of `Z_IJ`, is the preimage of `Z_∅I`.
+  intro U hU
+  obtain ⟨V, hV, rfl⟩ := isOpen_induced_iff.1 hU
+  refine isOpen_induced_iff.2 ⟨𝒜.footprintMap hIJ '' (Subtype.val ⁻¹' V),
+    𝒜.isOpenMap_footprintMap hIJ _ (hV.preimage continuous_subtypeVal), ?_⟩
+  ext z
+  constructor
+  · rintro ⟨x, hxV, hxz⟩
+    exact ⟨⟨x.val, (𝒜.mem_kuranishiZeroSet_iff_footprintMap_mem hIJ x).2 (hxz ▸ z.property)⟩, hxV,
+      Subtype.ext hxz⟩
+  · rintro ⟨x, hxV, rfl⟩
+    exact ⟨𝒜.liftToZeroSet I x, hxV, rfl⟩
+
 /-- **Regularity is open near a regular point.** Let `x ∈ Z_SJ` lie over the regular locus
 `X_S^reg`. Then there is a neighbourhood `W` of `x` in `X_J` such that every point `y ∈ W` of the
 zero set `Z_(S'J)`, for any `S ⊆ S' ⊆ J`, lies over `X_(S')^reg`. -/

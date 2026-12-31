@@ -62,8 +62,8 @@ between these lines, which combine them with the dual lines `o(E_I)^∨` and `o(
 cancels (`TauCeti.Topology.ImplicitAtlas.LocallyOrientable.Transition`). The cocycle condition of
 the coordinate changes for `I ⊆ J ⊆ K` is in
 `TauCeti.Topology.ImplicitAtlas.LocallyOrientable.Cocycle`, and their local constancy in
-`TauCeti.Topology.ImplicitAtlas.LocallyOrientable.LocallyConstant`; the sheaf `o_X` itself is not
-treated here.
+`TauCeti.Topology.ImplicitAtlas.LocallyOrientable.LocallyConstant`. The sheaf `o_X` is constructed
+in `TauCeti.Topology.ImplicitAtlas.LocallyOrientable.Sheaf.Basic`.
 
 The thickenings and the obstruction spaces are taken in `Type`, as for
 `TauCeti.localHomologyCross`.
