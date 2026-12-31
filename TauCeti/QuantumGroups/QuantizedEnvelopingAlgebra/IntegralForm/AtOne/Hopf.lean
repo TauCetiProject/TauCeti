@@ -67,9 +67,11 @@ noncomputable def mkBialgHom : U →ₐc[R] Q :=
     (lift_comp_mk D R ⟨δ, fun y => by simp [Algebra.TensorProduct.one_def]⟩)
     (lift_comp_mk D R ⟨ε, fun y => by simp⟩)
 
-@[simp] theorem mkBialgHom_toAlgHom : (mkBialgHom D R).toAlgHom = mk D R := (rfl)
+@[simp] theorem mkBialgHom_toAlgHom : (mkBialgHom D R).toAlgHom = mk D R := by
+  rw [mkBialgHom, Bialgebra.ofSurjectiveHom_toAlgHom]
 
-@[simp] theorem mkBialgHom_apply (x : U) : mkBialgHom D R x = mk D R x := (rfl)
+@[simp] theorem mkBialgHom_apply (x : U) : mkBialgHom D R x = mk D R x := by
+  rw [mkBialgHom, Bialgebra.ofSurjectiveHom_apply]
 
 theorem mkBialgHom_surjective : Function.Surjective (mkBialgHom D R) := by
   simpa only [Function.Surjective, mkBialgHom_apply] using mk_surjective D R
@@ -227,6 +229,26 @@ theorem comul_mk_specializedToralBinomial (y : Y) (c : ℤ) (n : ℕ) :
   refine ⟨by simp [simpleH_def], ?_⟩
   rw [simpleH_def, comul_mk, comul_specializedSimpleToralBinomial]
   simp [sum_range_succ]
+
+@[simp] theorem comul_dividedE_one (i : ι) :
+    comul (R := R) (dividedE D R i 1) =
+      1 ⊗ₜ[R] dividedE D R i 1 + dividedE D R i 1 ⊗ₜ[R] 1 :=
+  (isPrimitiveElem_dividedE_one D R i).comul_eq_tmul_add_tmul
+
+@[simp] theorem comul_dividedF_one (i : ι) :
+    comul (R := R) (dividedF D R i 1) =
+      1 ⊗ₜ[R] dividedF D R i 1 + dividedF D R i 1 ⊗ₜ[R] 1 :=
+  (isPrimitiveElem_dividedF_one D R i).comul_eq_tmul_add_tmul
+
+@[simp] theorem comul_toralH (y : Y) :
+    comul (R := R) (toralH D R y) =
+      1 ⊗ₜ[R] toralH D R y + toralH D R y ⊗ₜ[R] 1 :=
+  (isPrimitiveElem_toralH D R y).comul_eq_tmul_add_tmul
+
+@[simp] theorem comul_simpleH (i : ι) :
+    comul (R := R) (simpleH D R i) =
+      1 ⊗ₜ[R] simpleH D R i + simpleH D R i ⊗ₜ[R] 1 :=
+  (isPrimitiveElem_simpleH D R i).comul_eq_tmul_add_tmul
 
 @[simp] theorem counit_simpleH (i : ι) : counit (R := R) (simpleH D R i) = 0 :=
   (isPrimitiveElem_simpleH D R i).counit_eq_zero

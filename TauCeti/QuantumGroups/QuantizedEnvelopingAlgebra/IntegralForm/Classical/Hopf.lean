@@ -142,12 +142,7 @@ noncomputable def envelopingBaseChangeBialgHom : R ⊗[ℚ] U →ₐc[R] Integra
       TensorProduct.tmul_add, map_add, TensorProduct.AlgebraTensorModule.distribBaseChange_tmul,
       Algebra.TensorProduct.map_tmul, envelopingBaseChangeHom_tmul, one_smul,
       envelopingHom_ι, chevalleyHom_cartan]
-  · simp
-  · simp
-  · simp
-  · simpa [add_comm] using (isPrimitiveElem_toralH D R y).comul_eq_tmul_add_tmul.symm
-  · simpa [add_comm] using (isPrimitiveElem_dividedE_one D R i).comul_eq_tmul_add_tmul.symm
-  · simpa [add_comm] using (isPrimitiveElem_dividedF_one D R i).comul_eq_tmul_add_tmul.symm
+    simp [add_comm]
 
 @[simp] theorem envelopingBaseChangeBialgHom_toAlgHom :
     (envelopingBaseChangeBialgHom σ c hR).toAlgHom = envelopingBaseChangeHom σ c hR := (rfl)

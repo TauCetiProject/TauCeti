@@ -61,12 +61,38 @@ noncomputable abbrev ofSurjective : Bialgebra R B := by
   · rw [CoassocSimps.map_counit_comp_comul_right]
     rfl
 
+/-- The descended coproduct is the given algebra map. -/
+@[simp] theorem ofSurjective_comulAlgHom :
+    letI := ofSurjective q hq δ ε hδ hε
+    comulAlgHom R B = δ := (rfl)
+
+/-- The descended counit is the given algebra map. -/
+@[simp] theorem ofSurjective_counitAlgHom :
+    letI := ofSurjective q hq δ ε hδ hε
+    counitAlgHom R B = ε := (rfl)
+
+@[simp] theorem ofSurjective_comul :
+    letI := ofSurjective q hq δ ε hδ hε
+    comul (R := R) = δ.toLinearMap := (rfl)
+
+@[simp] theorem ofSurjective_counit :
+    letI := ofSurjective q hq δ ε hδ hε
+    counit (R := R) = ε.toLinearMap := (rfl)
+
 /-- The original surjection as a morphism to the descended bialgebra. -/
-noncomputable abbrev ofSurjectiveHom :
+noncomputable def ofSurjectiveHom :
     letI := ofSurjective q hq δ ε hδ hε
     A →ₐc[R] B :=
   letI := ofSurjective q hq δ ε hδ hε
   BialgHom.ofAlgHom q hε hδ.symm
+
+@[simp] theorem ofSurjectiveHom_toAlgHom :
+    letI := ofSurjective q hq δ ε hδ hε
+    (ofSurjectiveHom q hq δ ε hδ hε).toAlgHom = q := (rfl)
+
+@[simp] theorem ofSurjectiveHom_apply (x : A) :
+    letI := ofSurjective q hq δ ε hδ hε
+    ofSurjectiveHom q hq δ ε hδ hε x = q x := (rfl)
 
 end Bialgebra
 
