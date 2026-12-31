@@ -85,7 +85,7 @@ private theorem exists_mem_regularNormalCone_of_disjoint (T : E →L[ℝ] F)
   refine ⟨c, hc, d, hd, ‖T (c - (a + d))‖⁻¹ • T (c - (a + d)), norm_smul_inv_norm hne, hcδ, hdδ,
     ?_, ?_⟩
   · refine IsLocalMinOn.neg_mem_regularNormalCone ?_
-      (T.hasFDerivAt_norm_add_norm_sq hne).hasFDerivWithinAt hc
+      (T.hasFDerivAt_norm_sub_add_norm_sub_sq hne).hasFDerivWithinAt hc
     filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (hnear hcδ)] with y hy hyB
     linarith [hmin y d ⟨hy, hyB⟩ ⟨hd, hdB⟩]
   · have hflip (y : E) : T (y - (c - a)) = -T (c - (a + y)) := by
@@ -93,7 +93,7 @@ private theorem exists_mem_regularNormalCone_of_disjoint (T : E →L[ℝ] F)
       congr 1
       abel
     have h := IsLocalMinOn.neg_mem_regularNormalCone (C := D) ?_
-      (T.hasFDerivAt_norm_add_norm_sq (x := x) hne').hasFDerivWithinAt hd
+      (T.hasFDerivAt_norm_sub_add_norm_sub_sq (x := x) hne').hasFDerivWithinAt hd
     · simpa only [hflip, norm_neg, smul_neg] using h
     · filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (hnear hdδ)] with y hy hyB
       simp only [hflip, norm_neg]

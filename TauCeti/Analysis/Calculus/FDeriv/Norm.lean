@@ -290,7 +290,7 @@ theorem hasFDerivAt_norm_sq_sub (x₀ x : F) :
   simpa using ((hasFDerivAt_id x).sub_const x₀).norm_sq
 
 /-- The derivative of `z ↦ ‖T (z - b)‖ + ‖T (z - x)‖ ^ 2` at `z` where `T (z - b) ≠ 0`. -/
-theorem _root_.ContinuousLinearMap.hasFDerivAt_norm_add_norm_sq (T : E →L[ℝ] F)
+theorem _root_.ContinuousLinearMap.hasFDerivAt_norm_sub_add_norm_sub_sq (T : E →L[ℝ] F)
     {b x z : E} (h : T (z - b) ≠ 0) :
     HasFDerivAt (fun z ↦ ‖T (z - b)‖ + ‖T (z - x)‖ ^ 2)
       ((innerSL ℝ (‖T (z - b)‖⁻¹ • T (z - b) + (2 : ℝ) • T (z - x))).comp T) z := by
