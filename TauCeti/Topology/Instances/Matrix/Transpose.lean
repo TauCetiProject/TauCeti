@@ -47,4 +47,11 @@ variable {m n R}
 theorem transposeHomeomorph_apply (A : Matrix m n R) : transposeHomeomorph m n R A = Aᵀ :=
   (rfl)
 
+/-- Projecting a matrix onto its first `r` columns is open for the product topologies. -/
+theorem isOpenMap_col_comp_castLE {r N : ℕ} (h : r ≤ N) :
+    IsOpenMap fun A : Matrix m (Fin N) R ↦ A.col ∘ Fin.castLE h := by
+  obtain ⟨q, rfl⟩ := Nat.exists_eq_add_of_le h
+  exact isOpenMap_fst.comp ((Fin.appendHomeomorph (X := m → R) r q).symm.isOpenMap.comp
+    (transposeHomeomorph m (Fin (r + q)) R).isOpenMap)
+
 end Matrix

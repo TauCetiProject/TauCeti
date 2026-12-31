@@ -212,6 +212,14 @@ theorem coe_standardPlane (h : r ≤ N) :
     (standardPlane 𝕜 h).val = Pi.spanSubset 𝕜 {i : Fin N | i.val < r} :=
   congrArg (Pi.spanSubset 𝕜) (Fin.range_castLE h)
 
+/-- The standard plane is the span of the first `r` standard basis vectors. -/
+theorem standardPlane_eq_frameSpan_basisFun (h : r ≤ N) :
+    standardPlane 𝕜 h = frameSpan
+      ⟨Pi.basisFun 𝕜 (Fin N) ∘ Fin.castLE h,
+        (Pi.basisFun 𝕜 (Fin N)).linearIndependent.comp _ (Fin.castLE_injective h)⟩ := by
+  apply Subtype.ext
+  rw [coe_standardPlane, ← Fin.range_castLE h, Pi.spanSubset, coe_frameSpan, Set.range_comp]
+
 /-- A vector belongs to the standard plane exactly when its remaining coordinates vanish. -/
 @[simp]
 theorem mem_standardPlane (h : r ≤ N) (x : Fin N → 𝕜) :
