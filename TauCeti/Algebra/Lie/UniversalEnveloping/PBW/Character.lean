@@ -569,56 +569,30 @@ theorem _root_.LieAlgebra.LieCharacter.span_cyclicMk_pbwMonomial_eq_top {κ : Ty
     Submodule.span R ((fun α : κ →₀ ℕ ↦
       cyclicMk J (pbwMonomial R L v (α.toMultiset.sort (· ≤ ·)))) '' {α | ∀ i ∈ α.support, p i}) =
         ⊤ := by
-  classical
-  let S := Submodule.span R ((fun α : κ →₀ ℕ ↦ cyclicMk J (pbwMonomial R L v
-    (α.toMultiset.sort (· ≤ ·)))) '' {α | ∀ i ∈ α.support, p i})
   let _ : LinearOrder B := IsWellOrder.linearOrder WellOrderingRel
-  -- List the members `v i` with `p i` before all elements of `B`. This family spans `L`.
-  let e : {i // p i} ⊕ₗ B → L :=
-    Sum.elim (fun i : {i // p i} ↦ v i) (fun y : B ↦ (y : L)) ∘ ofLex
-  have he₁ (i) : e (Sum.inlₗ i) = v i := by simp [e]
-  have he : Submodule.span R (Set.range e) = ⊤ := by
-    rw [eq_top_iff, ← hv, sup_le_iff, Submodule.span_le]
-    refine ⟨?_, fun y hy ↦ Submodule.subset_span ⟨Sum.inrₗ ⟨y, hy⟩, by simp [e]⟩⟩
-    rintro _ ⟨i, hi, rfl⟩
-    exact Submodule.subset_span ⟨Sum.inlₗ ⟨i, hi⟩, he₁ _⟩
-  -- Ordered words in the first part of the family are the given monomials.
-  have hgen (l : List {i // p i}) (hl : (l.map (Sum.inlₗ (β := B))).Pairwise (· ≤ ·)) :
-      cyclicMk J (pbwMonomial R L e (l.map Sum.inlₗ)) ∈ S := by
-    have hl' : (l.map Subtype.val).Pairwise (· ≤ ·) :=
-      List.pairwise_map.2 ((List.pairwise_map.1 hl).imp Sum.Lex.inl_le_inl_iff.1)
-    refine Submodule.subset_span ⟨Multiset.toFinsupp (l.map Subtype.val : Multiset κ), fun i hi ↦
-      (show ∃ h : p i, (⟨i, h⟩ : {i // p i}) ∈ l by simpa using hi).fst, ?_⟩
-    dsimp only
-    rw [Multiset.toFinsupp_toMultiset, Multiset.coe_sort,
-      List.mergeSort_eq_self _ (by simpa using hl'), pbwMonomial_def, pbwMonomial_def]
-    simp only [List.map_map, Function.comp_def, he₁]
+  -- Products of an ordered monomial in the `v i` with `p i` and one in elements of `B` span `U(L)`.
+  have hspan := span_range_pbwMonomial_mul_pbwMonomial_eq_top
+    (a := v ∘ OrderEmbedding.subtype p) (b := B.incl) (by
+      rwa [Set.range_comp, OrderEmbedding.coe_subtype, Subtype.range_coe, LieSubalgebra.coe_incl,
+        Subtype.range_coe, ← LieSubalgebra.coe_toSubmodule, Submodule.span_eq])
   rw [eq_top_iff, ← LinearMap.range_eq_top_of_surjective ((cyclicMk J).restrictScalars R)
-      (cyclicMk_surjective J), LinearMap.range_eq_map,
-    ← span_iUnion_orderedPBWMonomials_eq_top R L e he, Submodule.map_span_le]
-  simp only [Set.mem_iUnion, mem_orderedPBWMonomials_iff, LinearMap.restrictScalars_apply]
-  rintro _ ⟨-, l, hl, -, rfl⟩
-  induction l using List.reverseRecOn with
-  | nil => exact hgen [] .nil
-  | append_singleton l x ih =>
-    obtain ⟨hl₁, -, hx⟩ := List.pairwise_append.1 hl
-    induction x using Lex.rec with | _ x
-    rcases x with i | y
-    · -- If the last letter lies in the first part, so do all letters.
-      obtain ⟨l', hl'⟩ : l ++ [toLex (Sum.inl i)] ∈ Set.range (List.map Sum.inlₗ) := by
-        refine Set.range_list_map _ ▸ fun z hz ↦ ?_
-        have hzi := (List.mem_append.1 hz).elim (hx z · _ (List.mem_singleton_self _))
-          fun h ↦ (List.mem_singleton.1 h).le
-        induction z using Lex.rec with | _ z
-        exact z.casesOn (fun j _ ↦ ⟨j, rfl⟩) (fun _ h ↦ absurd h Sum.Lex.not_inr_le_inl) hzi
-      exact hl' ▸ hgen l' (hl' ▸ hl)
-    · -- A last letter `y` in `B` acts by the scalar `χ y`.
-      have hy : pbwMonomial R L e (l ++ [toLex (Sum.inr y)]) - χ y • pbwMonomial R L e l ∈ J := by
-        simp only [pbwMonomial_append, pbwMonomial_cons, pbwMonomial_nil, mul_one, Algebra.smul_def]
-        rw [Algebra.commutes, ← mul_sub, hJ]
-        exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨y, by simp [e]⟩)
-      rw [(cyclicMk_eq_iff J).2 hy, LinearMap.map_smul_of_tower]
-      exact Submodule.smul_mem _ _ (ih hl₁)
+      (cyclicMk_surjective J), LinearMap.range_eq_map, ← hspan, Submodule.map_span_le]
+  rintro _ ⟨⟨α, β⟩, rfl⟩
+  -- The factor in `U(B)` acts by the scalar `χ`.
+  have hβ := Submodule.smul_mem J (pbwMonomial R L (v ∘ OrderEmbedding.subtype p)
+    (α.toMultiset.sort (· ≤ ·))) (hJ ▸
+      _root_.UniversalEnvelopingAlgebra.map_sub_algebraMap_lift_mem_span_range_ι_sub_algebraMap B χ
+        (pbwMonomial R B id (β.toMultiset.sort (· ≤ ·))))
+  rw [map_pbwMonomial, smul_eq_mul, mul_sub, ← Algebra.commutes, ← Algebra.smul_def] at hβ
+  rw [LinearMap.restrictScalars_apply]
+  refine (cyclicMk_eq_iff J).2 hβ ▸ ?_
+  rw [LinearMap.map_smul_of_tower]
+  refine Submodule.smul_mem _ _ (Submodule.subset_span
+    ⟨α.mapDomain (OrderEmbedding.subtype p), fun i hi ↦ ?_, congrArg (cyclicMk J)
+      (pbwMonomial_sort_toMultiset_mapDomain R L (OrderEmbedding.subtype p) v α)⟩)
+  classical
+  obtain ⟨j, -, rfl⟩ := Finset.mem_image.1 (Finsupp.mapDomain_support hi)
+  exact j.property
 
 variable {B} in
 /-- **The PBW basis of an induced module.** Let `A` be a complement of a free Lie subalgebra `B`,

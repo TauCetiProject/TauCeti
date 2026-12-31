@@ -7,12 +7,9 @@ module
 
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
-public import TauCeti.Algebra.Lie.BaseChange.Hom
 public import TauCeti.Geometry.Lie.Subgroup.Embedded
 public import TauCeti.Geometry.Manifold.Algebra.ComplexSmoothFunctions
 public import TauCeti.Topology.Algebra.PointTopology.Separation
-import Mathlib.RingTheory.Flat.Basic
-import TauCeti.Geometry.Lie.Subgroup.Differential
 import TauCeti.Geometry.Manifold.Algebra.SmoothFunctions
 
 /-!
@@ -21,7 +18,8 @@ import TauCeti.Geometry.Manifold.Algebra.SmoothFunctions
 For a real coordinate Hopf algebra, use the point topology on the full group of real points.
 A model specifies Lie charts, smoothness of regular functions and a maximal compact subgroup.
 The closed-subgroup theorem supplies the Lie structure on this subgroup. Its inclusion
-induces an injective map of real Lie algebras into the complexified Lie algebra of the group.
+induces an injective map of real Lie algebras into the complexified Lie algebra of the group; see
+`TauCeti.Geometry.Lie.Subgroup.ComplexDifferential`.
 
 The map from complex regular functions to smooth functions on the real group is determined by
 evaluation. Both the real group and the maximal compact subgroup retain every component.
@@ -87,33 +85,6 @@ instance : LieGroup 𝓘(ℝ, m.compactModel) ∞ m.K := m.embeddedLieSubgroupDa
 
 /-- The complexified Lie algebra of the group of real points. -/
 abbrev complexLieAlgebra := ℂ ⊗[ℝ] GroupLieAlgebra 𝓘(ℝ, m.E) (points H)
-
-/-- The differential of the compact inclusion followed by complexification. -/
-def compactDifferential : GroupLieAlgebra 𝓘(ℝ, m.compactModel) m.K →ₗ[ℝ] m.complexLieAlgebra :=
-  (TauCeti.LieAlgebra.includeRight ℝ (GroupLieAlgebra 𝓘(ℝ, m.E) (points H)) ℂ).toLinearMap.comp
-    (m.K.subtype.groupLieAlgebraMap 𝓘(ℝ, m.compactModel) 𝓘(ℝ, m.E)).toLinearMap
-
-/-- The compact differential sends a tangent vector to the complexification of its image. -/
-@[simp]
-theorem compactDifferential_apply (X : GroupLieAlgebra 𝓘(ℝ, m.compactModel) m.K) :
-    m.compactDifferential X =
-      1 ⊗ₜ[ℝ] (m.K.subtype.groupLieAlgebraMap 𝓘(ℝ, m.compactModel) 𝓘(ℝ, m.E)) X :=
-  TauCeti.LieAlgebra.includeRight_apply ℝ _ ℂ _
-
-/-- The differential of the inclusion respects Lie brackets after complexification. -/
-theorem compactDifferential_lie (X Y : GroupLieAlgebra 𝓘(ℝ, m.compactModel) m.K) :
-    m.compactDifferential ⁅X, Y⁆ = ⁅m.compactDifferential X, m.compactDifferential Y⁆ := by
-  simpa only [compactDifferential_apply, TauCeti.LieAlgebra.includeRight_apply,
-    LieHom.comp_apply, ContMDiffMonoidMorphism.coe_groupLieAlgebraLieHom,
-    EmbeddedLieSubgroupData.toMonoidHom_subtypeVal] using
-      ((TauCeti.LieAlgebra.includeRight ℝ _ ℂ).comp
-        m.embeddedLieSubgroupData.subtypeVal.groupLieAlgebraLieHom).map_lie X Y
-
-/-- The differential of the embedded subgroup stays injective after complexification. -/
-theorem compactDifferential_injective : Function.Injective m.compactDifferential := by
-  rw [compactDifferential, TauCeti.LieAlgebra.coe_includeRight]
-  exact (Module.Flat.tensorProduct_mk_injective ℝ _ ℂ).comp
-    m.embeddedLieSubgroupData.injective_groupLieAlgebraMap_subtype
 
 private def evalReal : H →ₐ[ℝ] C^∞⟮𝓘(ℝ, m.E), points H; ℝ⟯ where
   toFun a := ⟨fun g ↦ g.ofConv a, m.smooth a⟩
