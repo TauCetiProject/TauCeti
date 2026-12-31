@@ -190,6 +190,16 @@ theorem inducedEval_gl2DiscreteSeries (g a : GL (Fin 2) ℝ) (f : gl2DiscreteSer
       ((|g.det.val| : ℝ) : ℂ) ^ (μ / 2) • inducedEval (gl2PosDiscreteSeries n) (g⁻¹ * a) f := by
   rw [gl2DiscreteSeries_apply, map_smul, inducedEval_induced]
 
+/-- The value at `1` of `D_n(μ)(J) f`, `J = diag(-1, 1)`, is the value of `f` at `J`: the matrix `J`
+exchanges the two components of `D_n(μ)`. -/
+theorem inducedEval_one_gl2DiscreteSeries_J (f : gl2DiscreteSeriesSpace n) :
+    inducedEval (gl2PosDiscreteSeries n) 1 (gl2DiscreteSeries n μ UpperHalfPlane.J f) =
+      inducedEval (gl2PosDiscreteSeries n) UpperHalfPlane.J f := by
+  have hJ : UpperHalfPlane.J⁻¹ * 1 = UpperHalfPlane.J := by
+    rw [mul_one, inv_eq_iff_mul_eq_one, ← sq, UpperHalfPlane.J_sq]
+  rw [inducedEval_gl2DiscreteSeries, hJ, UpperHalfPlane.det_J]
+  simp
+
 /-- **The central character of `D_n(μ)`**: the scalar matrix `a` acts by `sign(a) ^ n |a| ^ μ`. -/
 theorem gl2DiscreteSeries_scalar (a : ℝˣ) (f : gl2DiscreteSeriesSpace n) :
     gl2DiscreteSeries n μ (GeneralLinearGroup.scalar (Fin 2) a) f =
