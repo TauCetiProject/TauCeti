@@ -106,7 +106,7 @@ theorem WithCoefficients.isIso_iff_isIsogeny_of_zsmul_eq_ofHom {X Y : WithCoeffi
       Units.mk0 (n : ℚ) (Int.cast_ne_zero.mpr hn) • φ := by
     rw [LinearEquiv.symm_apply_eq, ← h, Units.smul_mk0, map_smul, Int.cast_smul_eq_zsmul]
   rw [← isIso_rat_coefficientFunctor_map_iff_isIsogeny, coefficientFunctor_map, hφ]
-  simp only [isIso_comp_left_iff, isIso_comp_right_iff, Linear.isIso_units_smul_iff]
+  simp only [isIso_comp_left_iff, isIso_comp_right_iff, Units.isIso_smul_iff]
 
 /-- Two abelian varieties are isomorphic with rational coefficients exactly when there is an
 isogeny from one to the other. -/
