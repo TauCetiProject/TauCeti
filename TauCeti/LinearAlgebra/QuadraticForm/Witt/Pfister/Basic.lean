@@ -240,7 +240,7 @@ theorem pfisterPresentation_cons {n : ℕ} (a : Fin (n + 1) → Kˣ) :
 /-- A Pfister form takes the value `1` at the first coordinate vector `e₀`. -/
 theorem presentedForm_pfisterForm_single_zero {n : ℕ} (a : Fin n → Kˣ) :
     presentedForm ⟨2 ^ n, pfisterForm a⟩ (Pi.single 0 1) = 1 := by
-  rw [presentedForm_apply_single]
+  rw [presentedForm_apply_single, mul_one, mul_one]
   exact congrArg Units.val (pfisterForm_apply_zero a)
 
 /-- A Pfister form represents `1`. -/
