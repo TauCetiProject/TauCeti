@@ -7,11 +7,10 @@ module
 
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.Localization.FractionRing
-public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Datum
+public import TauCeti.Algebra.AlgebraicGroup.Chevalley.BruhatTits.Involution
 public import TauCeti.Algebra.GroupAction.DiagonalOrbits
 public import TauCeti.RepresentationTheory.HeckeAlgebra.FunctionAlgebra
 public import TauCeti.RepresentationTheory.HeckeAlgebra.Level
-import TauCeti.Algebra.AlgebraicGroup.Chevalley.BruhatTits.Involution
 
 /-!
 # The spherical Hecke algebra of a split Chevalley group

@@ -8,8 +8,8 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.RepresentationTheory.Smooth.Hecke.Level
 import TauCeti.LinearAlgebra.Dimension.FinrankOne
+import TauCeti.RepresentationTheory.Irreducible.FiniteIndex
 import TauCeti.RepresentationTheory.Smooth.Hecke.Corner
-import TauCeti.RepresentationTheory.Smooth.Schur
 import TauCeti.RingTheory.Semisimple.Schur
 
 /-!
@@ -30,8 +30,7 @@ lemma makes a simple module over a commutative `k`-algebra a line when its dimen
 the cardinality of `k`. So `V^U` has dimension at most one in each of two cases:
 
 * `V^U` is finite-dimensional, for instance because `V` is admissible;
-* `k` is uncountable and every open subgroup of `G` has countable index, with no admissibility
-  hypothesis on `V`.
+* `k` is uncountable and `U` has countable index in `G`, with no admissibility hypothesis on `V`.
 
 The bound is an inequality: a representation with no nonzero `U`-invariant vector has `V^U = 0`.
 When `V^U` is nonzero it is a line, spanned by each of its nonzero vectors, and `H(G, U; k)` acts
@@ -108,19 +107,25 @@ theorem finrank_invariants_le_one (hUo : IsOpen (U : Set G)) (hU : HasUnitProOrd
   · simp [Module.finrank_of_not_finite hfin]
 
 /-- **Invariants at a level with commutative Hecke algebra, uncountable field.** Over an
-uncountable algebraically closed field, such as `ℂ`, and for a group whose open subgroups all have
-countable index, the `U`-invariants of every irreducible representation have dimension at most
-one. In particular they are finite-dimensional, which is not assumed. -/
-theorem rank_invariants_le_one_of_uncountable [Uncountable k] (hUo : IsOpen (U : Set G))
-    (hU : HasUnitProOrder k U)
-    (hG : ∀ W : Subgroup G, IsOpen (W : Set G) → Countable (G ⧸ W)) :
+uncountable algebraically closed field, such as `ℂ`, and at a level `U` of countable index, the
+`U`-invariants of every irreducible representation have dimension at most one. In particular they
+are finite-dimensional, which is not assumed. -/
+theorem rank_invariants_le_one_of_uncountable [Uncountable k] [Countable (G ⧸ U)]
+    (hUo : IsOpen (U : Set G)) (hU : HasUnitProOrder k U) :
     Module.rank k (invariants (ρ.comp U.subtype)) ≤ 1 := by
   rcases subsingleton_or_nontrivial (invariants (ρ.comp U.subtype)) with hV | hV
   · simp [rank_subsingleton']
-  have := IsIrreducible.isSmooth_of_invariants_ne_bot ‹_› hUo (Submodule.nontrivial_iff_ne_bot.1 hV)
+  obtain ⟨v, hv, hv0⟩ :=
+    Submodule.exists_mem_ne_zero_of_ne_bot (Submodule.nontrivial_iff_ne_bot.1 hV)
+  -- The translates of `v` are indexed by `G ⧸ U` and span `V`.
+  have hrank := IsIrreducible.lift_rank_le_mk_quotient_of_forall_apply_mem_span ‹_› U hv0
+    fun g hg ↦ by
+      rw [mem_stabilizer.1 (mem_invariants_comp_subtype_iff.1 hv hg)]
+      exact Submodule.mem_span_singleton_self v
   refine rank_invariants_le_one_of_lift_rank_lt hUo hU <|
     (Cardinal.lift_le_aleph0.2 ?_).trans_lt (Cardinal.aleph0_lt_lift.2 Cardinal.aleph0_lt_mk)
-  exact (Submodule.rank_le _).trans (IsIrreducible.rank_le_aleph0_of_isSmooth (ρ := ρ) hG)
+  exact (Submodule.rank_le _).trans <|
+    Cardinal.lift_le_aleph0.1 (hrank.trans (Cardinal.lift_le_aleph0.2 Cardinal.mk_le_aleph0))
 
 /-- The finite-dimensional `U`-invariants of an irreducible representation, at a level with
 commutative Hecke algebra, are a line exactly when they are nonzero. -/

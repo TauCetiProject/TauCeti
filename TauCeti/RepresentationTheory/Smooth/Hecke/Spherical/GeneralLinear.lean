@@ -100,8 +100,8 @@ theorem rank_invariants_integralGL_le_one_of_uncountable [SecondCountableTopolog
     (h : IsOpenEmbedding (algebraMap R F)) (hU : HasUnitProOrder k (integralGL R F n)) :
     Module.rank k (invariants (ρ.comp (integralGL R F n).subtype)) ≤ 1 :=
   have := compactSpace_integralGL n h.continuous
+  have := QuotientGroup.countable_of_isOpen (isOpen_integralGL n h)
   HeckeAlgebraLevel.rank_invariants_le_one_of_uncountable (isOpen_integralGL n h) hU
-    fun _ hW ↦ QuotientGroup.countable_of_isOpen hW
 
 end HeckeRing.GLn
 

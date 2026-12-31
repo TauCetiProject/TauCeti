@@ -89,7 +89,8 @@ theorem rank_spherical_le_one_of_uncountable [Uncountable k] :
     Module.rank k (invariants (ρ.comp (𝒢𝒪).subtype)) ≤ 1 :=
   have : SecondCountableTopology (D.points F) :=
     Topology.IsInducing.subtypeVal.secondCountableTopology
+  have := QuotientGroup.countable_of_isOpen (D.isOpen_range_map_integer F)
   HeckeAlgebraLevel.rank_invariants_le_one_of_uncountable (D.isOpen_range_map_integer F)
-    (hasUnitProOrder_of_algebra ℚ) fun _ hW ↦ QuotientGroup.countable_of_isOpen hW
+    (hasUnitProOrder_of_algebra ℚ)
 
 end TauCeti.DynkinType.ChevalleyDatum

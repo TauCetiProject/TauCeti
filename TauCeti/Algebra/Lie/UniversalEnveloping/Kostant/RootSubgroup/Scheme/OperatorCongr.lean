@@ -122,7 +122,9 @@ theorem ker_kostantRootSubgroupCoordinateMap_le_of_operator_eq_zsmul (z : ℤ)
   intro x hx
   -- Take `q` to be the universal point, the identity of the coordinate algebra.
   have h' := DFunLike.congr_fun (congrArg ofConv (key (toConv (AlgHom.id ℤ _)))) x
-  exact h'.trans ((congrArg (toConv (AlgHom.id ℤ _) ^ z).ofConv hx).trans (map_zero _))
+  simp only [AlgHom.toRingHom_eq_coe, RingHom.mem_ker, RingHom.coe_coe] at hx ⊢
+  rwa [ofConv_toConv, ofConv_toConv, ofConv_toConv, AlgHom.id_comp, AlgHom.comp_apply, hx,
+    map_zero] at h'
 
 /-- Two presentations on the same lattice whose root operators match up to signs along a bijection
 `σ : I ≃ I'` and whose weight-torus coordinate maps have the same kernel define the same integral

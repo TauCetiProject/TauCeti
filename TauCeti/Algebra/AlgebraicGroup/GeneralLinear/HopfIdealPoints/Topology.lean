@@ -32,8 +32,8 @@ assertion of Platonov, Rapinchuk and Rapinchuk, *Algebraic Groups and Number The
 second edition, Theorem 3.12.
 
 A continuous homomorphism `f : B → A` of topological rings induces a continuous map from the points
-over `B` to the points over `A`. Its image is open if `f` is an open embedding, and compact if `B` is
-compact Hausdorff.
+over `B` to the points over `A`. Its image is open if `f` is an open embedding, and compact if `B`
+is compact Hausdorff.
 
 ## Main declarations
 
