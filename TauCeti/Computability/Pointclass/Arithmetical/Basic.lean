@@ -17,8 +17,10 @@ on product spaces `α × (ℕ → ℕ)` where `α` is any `Primcodable` type (co
 natural numbers via `Nat.pair`) and `ℕ → ℕ` is Baire space (coding finite tuples of reals via
 `TauCeti.TypeTwo.joinFin`).
 
-They instantiate the indexed-oracle hierarchy `TauCeti.ArithmeticalHierarchy.Uniform` at the
-Baire-space oracle family `fun x : ℕ → ℕ => (x : ℕ →. ℕ)`. This development adapts
+They are abbreviations for the indexed-oracle hierarchy `TauCeti.ArithmeticalHierarchy.Uniform` at
+the Baire-space oracle family `fun x : ℕ → ℕ => (x : ℕ →. ℕ)`, so all general basic,
+complementation, closure, quantifier-contraction, monotonicity, and bounded-quantifier results from
+`TauCeti.Computability.Hierarchy.Uniform` apply directly. This development adapts
 `TauCeti.Computability.Hierarchy.Basic` via `TauCeti.Computability.Hierarchy.Uniform`.
 
 ## Main definitions
@@ -63,112 +65,19 @@ namespace TauCeti.ArithmeticalPointset
 /-- Lightface `Σ⁰ₙ` pointsets on `α × (ℕ → ℕ)`: quantifier-free pointsets are decided by a
 uniformly computable Boolean program, and each successor adds an existential number quantifier in
 front of the complement of a predicate at the preceding level. -/
-def IsSigma (n : ℕ) {α : Type*} [Primcodable α] (P : α × (ℕ → ℕ) → Prop) : Prop :=
+abbrev IsSigma (n : ℕ) {α : Type*} [Primcodable α] (P : α × (ℕ → ℕ) → Prop) : Prop :=
   ArithmeticalHierarchy.Uniform.IsSigma (fun x : ℕ → ℕ => (x : ℕ →. ℕ)) n P
 
 /-- Lightface `Π⁰ₙ` pointsets: the complement is `Σ⁰ₙ`. -/
-def IsPi (n : ℕ) {α : Type*} [Primcodable α] (P : α × (ℕ → ℕ) → Prop) : Prop :=
+abbrev IsPi (n : ℕ) {α : Type*} [Primcodable α] (P : α × (ℕ → ℕ) → Prop) : Prop :=
   ArithmeticalHierarchy.Uniform.IsPi (fun x : ℕ → ℕ => (x : ℕ →. ℕ)) n P
 
 /-- Lightface `Δ⁰ₙ` pointsets: both `Σ⁰ₙ` and `Π⁰ₙ`. -/
-def IsDelta (n : ℕ) {α : Type*} [Primcodable α] (P : α × (ℕ → ℕ) → Prop) : Prop :=
+abbrev IsDelta (n : ℕ) {α : Type*} [Primcodable α] (P : α × (ℕ → ℕ) → Prop) : Prop :=
   ArithmeticalHierarchy.Uniform.IsDelta (fun x : ℕ → ℕ => (x : ℕ →. ℕ)) n P
 
-/-- Characterization of `IsSigma` as a Baire-space `Uniform.IsSigma`. -/
-theorem isSigma_iff_uniform {n : ℕ} {α : Type*} [Primcodable α] {P : α × (ℕ → ℕ) → Prop} :
-    IsSigma n P ↔ ArithmeticalHierarchy.Uniform.IsSigma (fun x : ℕ → ℕ => (x : ℕ →. ℕ)) n P :=
-  Iff.rfl
-
-/-- Characterization of `IsPi` as a Baire-space `Uniform.IsPi`. -/
-theorem isPi_iff_uniform {n : ℕ} {α : Type*} [Primcodable α] {P : α × (ℕ → ℕ) → Prop} :
-    IsPi n P ↔ ArithmeticalHierarchy.Uniform.IsPi (fun x : ℕ → ℕ => (x : ℕ →. ℕ)) n P :=
-  Iff.rfl
-
-/-- Characterization of `IsDelta` as a Baire-space `Uniform.IsDelta`. -/
-theorem isDelta_iff_uniform {n : ℕ} {α : Type*} [Primcodable α] {P : α × (ℕ → ℕ) → Prop} :
-    IsDelta n P ↔ ArithmeticalHierarchy.Uniform.IsDelta (fun x : ℕ → ℕ => (x : ℕ →. ℕ)) n P :=
-  Iff.rfl
-
 variable {n : ℕ} {α β : Type*} [Primcodable α] [Primcodable β]
-  {P Q : α × (ℕ → ℕ) → Prop}
-
-/-- `Δ⁰ₙ` membership means simultaneous `Σ⁰ₙ` and `Π⁰ₙ` membership. -/
-theorem isDelta_iff : IsDelta n P ↔ IsSigma n P ∧ IsPi n P :=
-  ArithmeticalHierarchy.Uniform.isDelta_iff
-
-/-- Level-zero `Σ⁰₀` pointsets are those decided by a uniformly computable Boolean program. -/
-theorem isSigma_zero_iff :
-    IsSigma 0 P ↔ ∃ b : α × (ℕ → ℕ) → Bool, TypeTwo.UniformComputable b ∧ ∀ p, b p = true ↔ P p :=
-  ArithmeticalHierarchy.Uniform.isSigma_zero_iff
-
-/-- `Σ⁰ₙ` membership depends only on the extension of the predicate. -/
-theorem IsSigma.of_eq (h : IsSigma n P) (hPQ : ∀ p, P p ↔ Q p) : IsSigma n Q :=
-  ArithmeticalHierarchy.Uniform.IsSigma.of_eq h hPQ
-
-/-- `Π⁰ₙ` membership depends only on the extension of the predicate. -/
-theorem IsPi.of_eq (h : IsPi n P) (hPQ : ∀ p, P p ↔ Q p) : IsPi n Q :=
-  ArithmeticalHierarchy.Uniform.IsPi.of_eq h hPQ
-
-/-- `Δ⁰ₙ` membership depends only on the extension of the predicate. -/
-theorem IsDelta.of_eq (h : IsDelta n P) (hPQ : ∀ p, P p ↔ Q p) : IsDelta n Q :=
-  ArithmeticalHierarchy.Uniform.IsDelta.of_eq h hPQ
-
-/-- Complementation exchanges `Π⁰ₙ` and `Σ⁰ₙ`. -/
-@[simp]
-theorem isPi_not_iff : IsPi n (fun p => ¬ P p) ↔ IsSigma n P :=
-  ArithmeticalHierarchy.Uniform.isPi_not_iff
-
-/-- Complementation exchanges `Σ⁰ₙ` and `Π⁰ₙ`. -/
-@[simp]
-theorem isSigma_not_iff : IsSigma n (fun p => ¬ P p) ↔ IsPi n P :=
-  ArithmeticalHierarchy.Uniform.isSigma_not_iff
-
-/-- Complementation preserves `Δ⁰ₙ`. -/
-@[simp]
-theorem isDelta_not_iff : IsDelta n (fun p => ¬ P p) ↔ IsDelta n P :=
-  ArithmeticalHierarchy.Uniform.isDelta_not_iff
-
-/-- A `Σ⁰ₙ₊₁` pointset is an existential number projection of a `Π⁰ₙ` pointset. -/
-theorem isSigma_succ_iff : IsSigma (n + 1) P ↔
-    ∃ R : (α × ℕ) × (ℕ → ℕ) → Prop, IsPi n R ∧ ∀ p, P p ↔ ∃ y : ℕ, R ((p.1, y), p.2) :=
-  ArithmeticalHierarchy.Uniform.isSigma_succ_iff
-
-/-- A `Π⁰ₙ₊₁` pointset is a universal number projection of a `Σ⁰ₙ` pointset. -/
-theorem isPi_succ_iff : IsPi (n + 1) P ↔
-    ∃ R : (α × ℕ) × (ℕ → ℕ) → Prop, IsSigma n R ∧ ∀ p, P p ↔ ∀ y : ℕ, R ((p.1, y), p.2) :=
-  ArithmeticalHierarchy.Uniform.isPi_succ_iff
-
-/-- At level zero complementation preserves `Σ⁰₀`. -/
-@[simp]
-theorem isPi_zero_iff : IsPi 0 P ↔ IsSigma 0 P :=
-  ArithmeticalHierarchy.Uniform.isPi_zero_iff
-
-/-- The level-zero intersection class coincides with `Σ⁰₀`. -/
-@[simp]
-theorem isDelta_zero_iff : IsDelta 0 P ↔ IsSigma 0 P :=
-  ArithmeticalHierarchy.Uniform.isDelta_zero_iff
-
-/-- Every constant pointset belongs to `Σ⁰ₙ` at every level. -/
-@[simp]
-theorem isSigma_const (p : Prop) : IsSigma n (fun _ : α × (ℕ → ℕ) => p) :=
-  ArithmeticalHierarchy.Uniform.isSigma_const p
-
-/-- Every constant pointset belongs to `Π⁰ₙ` at every level. -/
-@[simp]
-theorem isPi_const (p : Prop) : IsPi n (fun _ : α × (ℕ → ℕ) => p) :=
-  ArithmeticalHierarchy.Uniform.isPi_const p
-
-/-- Every constant pointset belongs to `Δ⁰ₙ` at every level. -/
-@[simp]
-theorem isDelta_const (p : Prop) : IsDelta n (fun _ : α × (ℕ → ℕ) => p) :=
-  ArithmeticalHierarchy.Uniform.isDelta_const p
-
-/-- At level one there is a single existential number quantifier over a uniformly computable
-Boolean matrix. -/
-theorem isSigma_one_iff : IsSigma 1 P ↔
-    ∃ b : (α × ℕ) × (ℕ → ℕ) → Bool, TypeTwo.UniformComputable b ∧
-      ∀ p, P p ↔ ∃ y : ℕ, b ((p.1, y), p.2) = true :=
-  ArithmeticalHierarchy.Uniform.isSigma_one_iff
+  {P : α × (ℕ → ℕ) → Prop}
 
 /-! ### Closure under uniformly computable substitution -/
 
@@ -185,14 +94,17 @@ theorem IsPi.preimage (h : IsPi n P) {f : β × (ℕ → ℕ) → α} {F : β ×
     (hf : TypeTwo.UniformComputable f)
     (hF : TypeTwo.UniformComputable (fun p : (β × ℕ) × (ℕ → ℕ) => F (p.1.1, p.2) p.1.2)) :
     IsPi n (fun p => P (f p, F p)) :=
-  isSigma_not_iff.1 ((isSigma_not_iff.2 h).preimage hf hF)
+  ArithmeticalHierarchy.Uniform.isSigma_not_iff.1
+    (IsSigma.preimage (ArithmeticalHierarchy.Uniform.isSigma_not_iff.2 h) hf hF)
 
 /-- `Δ⁰ₙ` is closed under uniformly computable substitution in both coordinates. -/
 theorem IsDelta.preimage (h : IsDelta n P) {f : β × (ℕ → ℕ) → α} {F : β × (ℕ → ℕ) → ℕ → ℕ}
     (hf : TypeTwo.UniformComputable f)
     (hF : TypeTwo.UniformComputable (fun p : (β × ℕ) × (ℕ → ℕ) => F (p.1.1, p.2) p.1.2)) :
     IsDelta n (fun p => P (f p, F p)) :=
-  isDelta_iff.2 ⟨(isDelta_iff.1 h).1.preimage hf hF, (isDelta_iff.1 h).2.preimage hf hF⟩
+  ArithmeticalHierarchy.Uniform.isDelta_iff.2
+    ⟨IsSigma.preimage (ArithmeticalHierarchy.Uniform.isDelta_iff.1 h).1 hf hF,
+      IsPi.preimage (ArithmeticalHierarchy.Uniform.isDelta_iff.1 h).2 hf hF⟩
 
 /-- `Σ⁰ₙ` is closed under substitution by a computable discrete map and a Type-2 computable map. -/
 theorem IsSigma.preimage_computable_type2 (h : IsSigma n P) {f : β → α}
@@ -206,29 +118,16 @@ theorem IsSigma.preimage_computable_type2 (h : IsSigma n P) {f : β → α}
 theorem IsPi.preimage_computable_type2 (h : IsPi n P) {f : β → α}
     {F : (ℕ → ℕ) → ℕ → ℕ} (hf : Computable f) (hF : Type2Computable F) :
     IsPi n (fun p => P (f p.1, F p.2)) :=
-  isSigma_not_iff.1 ((isSigma_not_iff.2 h).preimage_computable_type2 hf hF)
+  ArithmeticalHierarchy.Uniform.isSigma_not_iff.1
+    (IsSigma.preimage_computable_type2 (ArithmeticalHierarchy.Uniform.isSigma_not_iff.2 h) hf hF)
 
 /-- `Δ⁰ₙ` is closed under substitution by a computable discrete map and a Type-2 computable map. -/
 theorem IsDelta.preimage_computable_type2 (h : IsDelta n P) {f : β → α}
     {F : (ℕ → ℕ) → ℕ → ℕ} (hf : Computable f) (hF : Type2Computable F) :
     IsDelta n (fun p => P (f p.1, F p.2)) :=
-  isDelta_iff.2 ⟨(isDelta_iff.1 h).1.preimage_computable_type2 hf hF,
-    (isDelta_iff.1 h).2.preimage_computable_type2 hf hF⟩
-
-/-- `Σ⁰ₙ` is closed under computable changes of the discrete coordinate. -/
-theorem IsSigma.preimage_fst (h : IsSigma n P) {f : β → α} (hf : Computable f) :
-    IsSigma n (fun p => P (f p.1, p.2)) :=
-  ArithmeticalHierarchy.Uniform.IsSigma.preimage_fst h hf
-
-/-- `Π⁰ₙ` is closed under computable changes of the discrete coordinate. -/
-theorem IsPi.preimage_fst (h : IsPi n P) {f : β → α} (hf : Computable f) :
-    IsPi n (fun p => P (f p.1, p.2)) :=
-  ArithmeticalHierarchy.Uniform.IsPi.preimage_fst h hf
-
-/-- `Δ⁰ₙ` is closed under computable changes of the discrete coordinate. -/
-theorem IsDelta.preimage_fst (h : IsDelta n P) {f : β → α} (hf : Computable f) :
-    IsDelta n (fun p => P (f p.1, p.2)) :=
-  ArithmeticalHierarchy.Uniform.IsDelta.preimage_fst h hf
+  ArithmeticalHierarchy.Uniform.isDelta_iff.2
+    ⟨IsSigma.preimage_computable_type2 (ArithmeticalHierarchy.Uniform.isDelta_iff.1 h).1 hf hF,
+      IsPi.preimage_computable_type2 (ArithmeticalHierarchy.Uniform.isDelta_iff.1 h).2 hf hF⟩
 
 /-- `Σ⁰ₙ` is closed under Type-2 computable changes of the real coordinate. -/
 theorem IsSigma.preimage_snd (h : IsSigma n P) {F : (ℕ → ℕ) → ℕ → ℕ}
@@ -238,24 +137,15 @@ theorem IsSigma.preimage_snd (h : IsSigma n P) {F : (ℕ → ℕ) → ℕ → �
 /-- `Π⁰ₙ` is closed under Type-2 computable changes of the real coordinate. -/
 theorem IsPi.preimage_snd (h : IsPi n P) {F : (ℕ → ℕ) → ℕ → ℕ}
     (hF : Type2Computable F) : IsPi n (fun p => P (p.1, F p.2)) :=
-  isSigma_not_iff.1 ((isSigma_not_iff.2 h).preimage_snd hF)
+  ArithmeticalHierarchy.Uniform.isSigma_not_iff.1
+    (IsSigma.preimage_snd (ArithmeticalHierarchy.Uniform.isSigma_not_iff.2 h) hF)
 
 /-- `Δ⁰ₙ` is closed under Type-2 computable changes of the real coordinate. -/
 theorem IsDelta.preimage_snd (h : IsDelta n P) {F : (ℕ → ℕ) → ℕ → ℕ}
     (hF : Type2Computable F) : IsDelta n (fun p => P (p.1, F p.2)) :=
-  isDelta_iff.2 ⟨(isDelta_iff.1 h).1.preimage_snd hF, (isDelta_iff.1 h).2.preimage_snd hF⟩
-
-/-- A `Π⁰ₙ` pointset is `Σ⁰ₙ₊₁` by adding a dummy existential quantifier. -/
-theorem IsPi.sigma_succ (hP : IsPi n P) : IsSigma (n + 1) P :=
-  ArithmeticalHierarchy.Uniform.IsPi.sigma_succ hP
-
-/-- A `Σ⁰ₙ` pointset is `Π⁰ₙ₊₁` by adding a dummy universal quantifier. -/
-theorem IsSigma.pi_succ (hP : IsSigma n P) : IsPi (n + 1) P :=
-  ArithmeticalHierarchy.Uniform.IsSigma.pi_succ hP
-
-/-- Quantifier-free pointsets are `Σ⁰₁` by adding a dummy number variable. -/
-theorem IsSigma.one_of_zero (h : IsSigma 0 P) : IsSigma 1 P :=
-  ArithmeticalHierarchy.Uniform.IsSigma.one_of_zero h
+  ArithmeticalHierarchy.Uniform.isDelta_iff.2
+    ⟨IsSigma.preimage_snd (ArithmeticalHierarchy.Uniform.isDelta_iff.1 h).1 hF,
+      IsPi.preimage_snd (ArithmeticalHierarchy.Uniform.isDelta_iff.1 h).2 hF⟩
 
 /-! ### Level-one halting characterizations -/
 
@@ -295,9 +185,10 @@ theorem isSigma_one_unjoinFin_iff_exists_code {m : ℕ} {R : α × (Fin m → �
 theorem isPi_one_unjoinFin_iff_exists_code {m : ℕ} {R : α × (Fin m → ℕ → ℕ) → Prop} :
     IsPi 1 (fun q : α × (ℕ → ℕ) => R (q.1, unjoinFin m q.2)) ↔
       ∃ c : Code, ∀ (a : α) (xs : Fin m → ℕ → ℕ),
-        R (a, xs) ↔ ¬ (Code.eval (joinFin xs : ℕ →. ℕ) c (encode a)).Dom := by
-  rw [← isSigma_not_iff, isSigma_one_unjoinFin_iff_exists_code (R := fun p => ¬ R p)]
-  exact exists_congr fun _ => forall₂_congr fun _ _ => not_iff_comm.trans (by tauto)
+        R (a, xs) ↔ ¬ (Code.eval (joinFin xs : ℕ →. ℕ) c (encode a)).Dom :=
+  ArithmeticalHierarchy.Uniform.isSigma_not_iff.symm.trans <|
+    (isSigma_one_unjoinFin_iff_exists_code (R := fun p => ¬ R p)).trans <|
+      exists_congr fun _ => forall₂_congr fun _ _ => not_iff_comm.trans (by tauto)
 
 /-! ### Agreement with `TauCeti.ArithmeticalHierarchy` -/
 
@@ -314,14 +205,15 @@ theorem IsSigma.section_indicator (h : IsSigma n P) (Z : Set ℕ) :
 theorem IsPi.section_indicator (h : IsPi n P) (Z : Set ℕ) :
     TauCeti.ArithmeticalHierarchy.IsPi Z n (fun a => P (a, Z.indicator 1)) :=
   TauCeti.ArithmeticalHierarchy.isSigma_not_iff.1
-    ((isSigma_not_iff.2 h).section_indicator Z)
+    (IsSigma.section_indicator (ArithmeticalHierarchy.Uniform.isSigma_not_iff.2 h) Z)
 
 /-- Fixing the real argument to the indicator of `Z` sends `Δ⁰ₙ` pointsets to
 `TauCeti.ArithmeticalHierarchy.IsDelta Z n`. -/
 theorem IsDelta.section_indicator (h : IsDelta n P) (Z : Set ℕ) :
     TauCeti.ArithmeticalHierarchy.IsDelta Z n (fun a => P (a, Z.indicator 1)) :=
   TauCeti.ArithmeticalHierarchy.isDelta_iff.2
-    ⟨(isDelta_iff.1 h).1.section_indicator Z, (isDelta_iff.1 h).2.section_indicator Z⟩
+    ⟨IsSigma.section_indicator (ArithmeticalHierarchy.Uniform.isDelta_iff.1 h).1 Z,
+      IsPi.section_indicator (ArithmeticalHierarchy.Uniform.isDelta_iff.1 h).2 Z⟩
 
 /-- On predicates ignoring the real coordinate, `Σ⁰ₙ` agrees with
 `TauCeti.ArithmeticalHierarchy.IsSigma ∅ n`. -/
@@ -343,7 +235,7 @@ theorem isSigma_comp_fst_iff {p : α → Prop} :
 theorem isPi_comp_fst_iff {p : α → Prop} :
     IsPi n (fun q : α × (ℕ → ℕ) => p q.1) ↔
       TauCeti.ArithmeticalHierarchy.IsPi ∅ n p :=
-  isSigma_not_iff.symm.trans <|
+  ArithmeticalHierarchy.Uniform.isSigma_not_iff.symm.trans <|
     (isSigma_comp_fst_iff (p := fun a => ¬ p a)).trans
       TauCeti.ArithmeticalHierarchy.isSigma_not_iff
 
@@ -353,7 +245,7 @@ theorem isPi_comp_fst_iff {p : α → Prop} :
 theorem isDelta_comp_fst_iff {p : α → Prop} :
     IsDelta n (fun q : α × (ℕ → ℕ) => p q.1) ↔
       TauCeti.ArithmeticalHierarchy.IsDelta ∅ n p :=
-  (isDelta_iff (P := fun q : α × (ℕ → ℕ) => p q.1)).trans <|
+  (ArithmeticalHierarchy.Uniform.isDelta_iff (P := fun q : α × (ℕ → ℕ) => p q.1)).trans <|
     (and_congr isSigma_comp_fst_iff isPi_comp_fst_iff).trans
       TauCeti.ArithmeticalHierarchy.isDelta_iff.symm
 

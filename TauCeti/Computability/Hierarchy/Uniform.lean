@@ -34,7 +34,7 @@ number quantifier closure, and level-one halting characterizations (`isSigma_one
 and `isPi_one_iff_exists_code` for total oracle families, with the forward direction
 `IsSigma.exists_code` for arbitrary partial oracles) are proved once here. Both
 `TauCeti.ArithmeticalHierarchy` (instantiating `ι = Unit`) and `TauCeti.ArithmeticalPointset`
-(instantiating `ι = ℕ → ℕ`) delegate to this development.
+(abbreviating at `ι = ℕ → ℕ`) build on this development.
 
 This formalization adapts `TauCeti.Computability.Hierarchy.Basic` and
 `TauCeti.Computability.Hierarchy.Closure` to indexed oracle families.

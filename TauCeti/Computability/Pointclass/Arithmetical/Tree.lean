@@ -47,9 +47,11 @@ private theorem isPi_one_of_exists_computablePred
   have hpair : TypeTwo.UniformComputable
       (fun q : (α × ℕ) × (ℕ → ℕ) => (q.1.1, Descriptive.Tree.initialSegment q.2 q.1.2)) :=
     Computable.fst.uniformComputable.pair hpref
-  refine isPi_succ_iff.2 ⟨fun q => R (q.1.1, Descriptive.Tree.initialSegment q.2 q.1.2),
+  refine ArithmeticalHierarchy.Uniform.isPi_succ_iff.2
+    ⟨fun q => R (q.1.1, Descriptive.Tree.initialSegment q.2 q.1.2),
     ?_, fun p => heq p.1 p.2⟩
-  exact isSigma_zero_iff.2 ⟨fun q => b (q.1.1, Descriptive.Tree.initialSegment q.2 q.1.2),
+  exact ArithmeticalHierarchy.Uniform.isSigma_zero_iff.2
+    ⟨fun q => b (q.1.1, Descriptive.Tree.initialSegment q.2 q.1.2),
     hb.comp_uniformComputable hpair, fun q => by dsimp only; rw [congrFun hbeq _]⟩
 
 private theorem exists_computable_tree_of_isPi_one (h : IsPi 1 P) :
@@ -89,7 +91,8 @@ computable predicate. -/
 theorem isSigma_one_iff_exists_computablePred : IsSigma 1 P ↔
     ∃ R : α × List ℕ → Prop, ComputablePred R ∧
       ∀ (a : α) (x : ℕ → ℕ), P (a, x) ↔ ∃ k, R (a, Descriptive.Tree.initialSegment x k) := by
-  rw [← isPi_not_iff, isPi_one_iff_exists_computablePred]
+  rw [IsSigma, ← ArithmeticalHierarchy.Uniform.isPi_not_iff,
+    ← IsPi, isPi_one_iff_exists_computablePred]
   constructor
   · rintro ⟨R, hR, heq⟩
     exact ⟨fun p => ¬ R p, hR.not, fun a x => by simpa using (heq a x).not⟩

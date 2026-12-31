@@ -38,7 +38,7 @@ example : ¬ ArithmeticalPointset.IsPi 1 (fun q : ℕ × (ℕ → ℕ) => q.1 �
   Set.not_computablePred_mem_jump ∅ <|
     ArithmeticalHierarchy.isDelta_one_empty_iff_computablePred.1 <|
       ArithmeticalPointset.isDelta_comp_fst_iff.1
-        (ArithmeticalPointset.isDelta_iff.2
+        (ArithmeticalHierarchy.Uniform.isDelta_iff.2
           ⟨ArithmeticalPointset.isSigma_comp_fst_iff.2 ArithmeticalHierarchy.isSigma_one_jump,
             hpi⟩)
 
