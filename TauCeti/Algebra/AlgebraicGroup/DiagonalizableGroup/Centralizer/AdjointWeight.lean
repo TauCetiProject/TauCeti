@@ -5,11 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Center.Basic
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Central
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Smooth
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Functoriality
+import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.InfinitesimalNeighborhood
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Adjoint.Points
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike
 
@@ -27,11 +32,15 @@ the kernels of these weights. This file proves the following.
 2. The weights of `D(X)` on a simple representation of `G` lie in one coset of `Q`.
 3. If `D(X)` is closed in `G`, every character `x` of `D(X)` has a power `x ^ n`, `n ≥ 1`, that
    agrees modulo `Q` with the restriction of a character of `G`.
+4. A point of `D(X)` over any `k`-algebra is central in `G` exactly when the nontrivial adjoint
+   weights take the value `1` at it. So if `D(X)` is closed in `G` and contains the centre of `G`,
+   then `D(X ⧸ Q)` is the centre.
 
-These are the facts that make the order by the root lattice usable for the weights of a simple
-module: its weights are comparable only within one coset of `Q`. There is no root datum, no
-reductivity and no smoothness hypothesis, `D(X)` need not be a torus, and `D(X ⧸ Q)` need not be
-reduced.
+The first three facts make the order by the root lattice usable for the weights of a simple
+module: its weights are comparable only within one coset of `Q`. The fourth, applied to a split
+maximal torus that contains the centre, computes the scheme-theoretic centre from the roots. The
+statements here use no root datum, no reductivity and no smoothness hypothesis, `D(X)` need not be
+a torus, and `D(X ⧸ Q)` need not be reduced.
 
 ## Proof
 
@@ -56,6 +65,11 @@ Characters are written multiplicatively, so `x⁻¹ * y ∈ Q` says that `x` and
   nontrivial adjoint weights.
 * `BialgHom.centralizerHopfIdeal_mapDomainBialgHom_mk'_closure_comp_eq_bot`: **the intersection of
   the kernels of the nontrivial adjoint weights is central.**
+* `BialgHom.isCentralPoint_mapDomain_iff`: a point of `D(X)` over a `k`-algebra is central in `G`
+  exactly when every nontrivial adjoint weight takes the value `1` at it.
+* `BialgHom.range_mapDomain_mapDomainBialgHom_comp_eq_center` and
+  `BialgHom.kerOfSurjective_mapDomainBialgHom_comp_eq_centerDefiningIdeal`: if `D(X)` is closed and
+  contains the centre, then the centre is `D(X ⧸ Q)`, on points and as a closed subgroup scheme.
 * `BialgHom.inv_mul_mem_closure_nontrivialAdjointWeights`: **the weights of a simple module lie in
   one coset of the root lattice.**
 * `BialgHom.exists_groupLike_map_eq_single_and_inv_mul_mem_closure`: **a positive power of every
@@ -71,7 +85,7 @@ Characters are written multiplicatively, so `x⁻¹ * y ∈ Q` says that `x` and
 public section
 
 open scoped TensorProduct
-open TauCeti
+open TauCeti WithConv
 
 namespace BialgHom
 
@@ -154,6 +168,106 @@ theorem centralizerHopfIdeal_mapDomainBialgHom_mk'_closure_comp_eq_bot
       (Subgroup.closure (Derivation.nontrivialAdjointWeights π)))).comp π) = ⊥ := by
   rw [centralizerHopfIdeal_mapDomainBialgHom_comp_eq_bot_iff, QuotientGroup.ker_mk']
   exact Subgroup.subset_closure
+
+/-- **A central point of a diagonalizable subgroup is killed by the roots.** Let `G` be an affine
+group over a field whose cotangent space at the identity is finite-dimensional, for example a group
+of finite type, and let `D(X) → G` be a homomorphism from a diagonalizable group. If the image in
+`G` of a point of `D(X)` over a `k`-algebra `A` is central, then every nontrivial adjoint weight
+takes the value `1` at the point. For connected `G` of finite type the converse is
+`isCentralPoint_mapDomain_iff`. -/
+theorem charOfPoint_eq_one_of_isCentralPoint_mapDomain {k H X : Type*} [Field k]
+    [CommRing H] [HopfAlgebra k H] [Module.Finite k (Bialgebra.CotangentSpace k H)] [CommGroup X]
+    (π : H →ₐc[k] MonoidAlgebra k X) {A : Type w}
+    [CommRing A] [Algebra k A] {t : WithConv (MonoidAlgebra k X →ₐ[k] A)}
+    (ht : HopfAlgebra.IsCentralPoint (BialgHom.mapDomain π t)) {x : X}
+    (hx : x ∈ Derivation.nontrivialAdjointWeights π) :
+    DiagonalizableGroup.charOfPoint t.ofConv x = 1 := by
+  obtain ⟨v, hv, hv0⟩ :=
+    (Submodule.ne_bot_iff _).mp (Derivation.mem_nontrivialAdjointWeights.mp hx).2
+  -- The point scales `1 ⊗ v` by `t x` since `v` has weight `x`, and fixes it since it is central.
+  have hscale := (Derivation.tangentScalarExtensionEquiv (R := k) (A := H) (B := A)).injective <|
+    (Derivation.adDerivation_tmul_of_mem_adjointWeightSpace π t 1 hv).symm.trans <| by
+      rw [Derivation.adDerivation_pointsMulEquiv_symm,
+        Derivation.adjointRepresentation_eq_one_of_isCentralPoint ht, one_apply_eq_self]
+  have hinj := Module.Flat.lTensor_preserves_injective_linearMap (M := A)
+    (LinearMap.toSpanSingleton k _ v)
+    (LinearMap.ker_eq_bot.mp (LinearMap.ker_toSpanSingleton k hv0))
+  have h1 := @hinj ((1 * t.ofConv (.single x 1)) ⊗ₜ 1) (1 ⊗ₜ 1) (by simpa using hscale)
+  ext
+  simpa using congrArg (TensorProduct.rid k A) h1
+
+/-- **The central points of a diagonalizable subgroup.** Let `G` be connected of finite type over a
+field and `D(X) → G` a homomorphism from a diagonalizable group. The image in `G` of a point of
+`D(X)` over a `k`-algebra `A` is central exactly when every nontrivial adjoint weight takes the
+value `1` at the point. -/
+theorem isCentralPoint_mapDomain_iff (π : H →ₐc[k] MonoidAlgebra k X) {A : Type w} [CommRing A]
+    [Algebra k A] {t : WithConv (MonoidAlgebra k X →ₐ[k] A)} :
+    HopfAlgebra.IsCentralPoint (BialgHom.mapDomain π t) ↔
+      ∀ x ∈ Derivation.nontrivialAdjointWeights π,
+        DiagonalizableGroup.charOfPoint t.ofConv x = 1 := by
+  refine ⟨fun ht x hx ↦ charOfPoint_eq_one_of_isCentralPoint_mapDomain π ht hx, fun ht ↦ ?_⟩
+  let q := QuotientGroup.mk' (Subgroup.closure (Derivation.nontrivialAdjointWeights π))
+  -- The point comes from a point `s` of the central subgroup `D(X ⧸ Q)`.
+  obtain ⟨s, rfl⟩ : t ∈ (DiagonalizableGroup.pointsMap q).range := by
+    rw [DiagonalizableGroup.mem_range_pointsMap_iff (QuotientGroup.mk'_surjective _),
+      QuotientGroup.ker_mk', Subgroup.closure_le]
+    exact fun x hx ↦ MonoidHom.mem_ker.mpr (ht x hx)
+  have hc := (centralizerHopfIdeal_eq_bot_iff_isCentralPoint _).mp
+    (centralizerHopfIdeal_mapDomainBialgHom_mk'_closure_comp_eq_bot π)
+  convert hc.mapValue s.ofConv using 1
+  ext h
+  simp [DiagonalizableGroup.pointsMap_apply, q]
+
+section Center
+
+variable {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
+  [ConnectedSpace (PrimeSpectrum H)] (π : H →ₐc[k] MonoidAlgebra k X)
+  (hπ : Function.Surjective π)
+  (hZ : HopfIdeal.kerOfSurjective π hπ ≤ CommHopfAlgCat.centerDefiningIdeal H)
+  {Y : Type v} [CommGroup Y] {q : X →* Y} (hq : Function.Surjective q)
+  (hker : q.ker = Subgroup.closure (Derivation.nontrivialAdjointWeights π))
+
+include hZ hq hker
+
+/-- **The points of the centre.** Let `G` be connected of finite type over a field with a closed
+diagonalizable subgroup `D(X)` that contains the centre of `G`, and let `Q` be the subgroup of `X`
+that the nontrivial adjoint weights generate. If `q : X →* Y` presents `Y` as `X ⧸ Q`, then for
+every `k`-algebra `A` the image of `D(Y)(A)` in `G(A)` is the group of central points. -/
+theorem range_mapDomain_mapDomainBialgHom_comp_eq_center (A : Type w) [CommRing A] [Algebra k A] :
+    (BialgHom.mapDomain (A := A) ((MonoidAlgebra.mapDomainBialgHom k q).comp π)).range =
+      HopfAlgebra.center k H A := by
+  ext g
+  rw [HopfAlgebra.mem_center, BialgHom.mapDomain_comp, ← DiagonalizableGroup.pointsMap,
+    MonoidHom.range_comp, Subgroup.mem_map]
+  constructor
+  · rintro ⟨t, ht, rfl⟩
+    rw [isCentralPoint_mapDomain_iff]
+    exact fun x hx ↦ MonoidHom.mem_ker.mp <|
+      (DiagonalizableGroup.mem_range_pointsMap_iff hq).mp ht (hker ▸ Subgroup.subset_closure hx)
+  · intro hg
+    -- The centre lies in `D(X)`, so `g` comes from a point `t` of `D(X)`.
+    obtain ⟨t, rfl⟩ :=
+      (HopfIdeal.quotientPointsSubgroup_kerOfSurjective_eq_range π hπ (CommAlgCat.of k A)).le <|
+        CommHopfAlgCat.quotientPointsSubgroup_le_of_le H hZ (CommAlgCat.of k A)
+          ((CommHopfAlgCat.mem_centerPointsSubgroup_iff H (CommAlgCat.of k A) g).mpr hg)
+    refine ⟨t, (DiagonalizableGroup.mem_range_pointsMap_iff hq).mpr ?_, rfl⟩
+    rw [hker, Subgroup.closure_le]
+    exact fun x hx ↦ MonoidHom.mem_ker.mpr ((isCentralPoint_mapDomain_iff π).mp hg x hx)
+
+/-- **The centre is the intersection of the kernels of the roots.** Let `G` be connected of finite
+type over a field with a closed diagonalizable subgroup `D(X)` that contains the centre of `G`, and
+let `Q` be the subgroup of `X` that the nontrivial adjoint weights generate. If `q : X →* Y`
+presents `Y` as `X ⧸ Q`, then the closed subgroup `D(Y)` is the scheme-theoretic centre of `G`. -/
+theorem kerOfSurjective_mapDomainBialgHom_comp_eq_centerDefiningIdeal
+    (hs : Function.Surjective ((MonoidAlgebra.mapDomainBialgHom k q).comp π)) :
+    HopfIdeal.kerOfSurjective ((MonoidAlgebra.mapDomainBialgHom k q).comp π) hs =
+      CommHopfAlgCat.centerDefiningIdeal H :=
+  HopfIdeal.eq_of_forall_quotientPointsSubgroup_eq fun A ↦
+    (HopfIdeal.quotientPointsSubgroup_kerOfSurjective_eq_range _ hs A).trans <|
+      (range_mapDomain_mapDomainBialgHom_comp_eq_center π hπ hZ hq hker A).trans
+        (CommHopfAlgCat.centerPointsSubgroup_eq_center H A).symm
+
+end Center
 
 /-- **The weights of a simple module lie in one coset of the root lattice.** Let `G` be a connected
 affine group of finite type over a field, `D(X) → G` a homomorphism from a diagonalizable group,

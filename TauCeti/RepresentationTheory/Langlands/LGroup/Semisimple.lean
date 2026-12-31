@@ -202,19 +202,26 @@ theorem isSemisimple_inr_iff (w : W) :
   refine isSemisimplePoint_of_pow_eq_one hn ?_
   rw [← map_pow, ← map_pow, toFiniteForm_inr, hw, map_one, map_one]
 
+/-- After a change of coefficients, semisimplicity of an element of the L-group can be read off from
+the change of coefficients of its image in the finite form with group `σ(W)`. -/
+theorem isSemisimple_mapValue_iff_isSemisimplePoint {L : Type u} [Field L] [Algebra k L]
+    (f : K →ₐ[k] L) (x : LGroup σ K) :
+    IsSemisimple (mapValue σ f x) ↔
+      IsSemisimplePoint (AlgHom.mapValue f (toFiniteForm σ.subtype_comp_rangeRestrict x)) := by
+  rw [isSemisimple_def, ← mapValue_toFiniteForm]
+
 /-- **Change of coefficients preserves semisimple elements** of the L-group, if the field `K` is
 perfect. -/
 theorem IsSemisimple.mapValue [PerfectField K] {L : Type u} [Field L] [Algebra k L]
-    {x : LGroup σ K} (hx : IsSemisimple x) (f : K →ₐ[k] L) : IsSemisimple (mapValue σ f x) := by
-  rw [isSemisimple_def, ← mapValue_toFiniteForm]
-  exact ((isSemisimple_def x).mp hx).mapValue f
+    {x : LGroup σ K} (hx : IsSemisimple x) (f : K →ₐ[k] L) : IsSemisimple (mapValue σ f x) :=
+  (isSemisimple_mapValue_iff_isSemisimplePoint f x).mpr (((isSemisimple_def x).mp hx).mapValue f)
 
 /-- **Change of coefficients detects semisimple elements** of the L-group: an element of `G(K) ⋊ W`
 is semisimple if its image in `G(L) ⋊ W` is, for an extension `L` of `K`. -/
 theorem IsSemisimple.of_mapValue {L : Type u} [Field L] [Algebra k L] {x : LGroup σ K}
-    (f : K →ₐ[k] L) (hx : IsSemisimple (LGroup.mapValue σ f x)) : IsSemisimple x := by
-  rw [isSemisimple_def, ← mapValue_toFiniteForm] at hx
-  exact (isSemisimple_def x).mpr (.of_mapValue f hx)
+    (f : K →ₐ[k] L) (hx : IsSemisimple (LGroup.mapValue σ f x)) : IsSemisimple x :=
+  (isSemisimple_def x).mpr
+    (.of_mapValue f ((isSemisimple_mapValue_iff_isSemisimplePoint f x).mp hx))
 
 /-- Over a perfect field `K`, an element of `G(K) ⋊ W` is semisimple exactly when its image in
 `G(L) ⋊ W` is, for an extension `L` of `K`. -/

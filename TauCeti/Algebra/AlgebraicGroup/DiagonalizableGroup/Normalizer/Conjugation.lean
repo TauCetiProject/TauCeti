@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.WeylGroup
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Conjugacy
 
 /-!
 # Isomorphisms of character groups induced by conjugation
@@ -144,19 +145,8 @@ subgroups of `G` with `D(X) = g D(Y) g⁻¹`. -/
 theorem exists_isConjugationEquiv (hπ : Function.Surjective π) (hρ : Function.Surjective ρ)
     {g : WithConv (H →ₐ[R] R)}
     (h : HopfIdeal.kerOfSurjective π hπ = (HopfIdeal.kerOfSurjective ρ hρ).conjugate g) :
-    ∃ u, π.IsConjugationEquiv ρ u := by
-  let e : MonoidAlgebra R X ≃ₐc[R] MonoidAlgebra R Y :=
-    (HopfIdeal.kerLiftBialgEquiv _ hπ).symm.trans <|
-      (HopfIdeal.quotientConjugationEquiv _ _ g h).trans (HopfIdeal.kerLiftBialgEquiv _ hρ)
-  have he (x : H) : e (π x) = ρ (HopfAlgebra.pointConjugationAlgHom g x) := by
-    simp only [e, BialgEquiv.trans_apply, HopfIdeal.kerLiftBialgEquiv_symm_apply,
-      HopfIdeal.quotientConjugationEquiv_mk, HopfIdeal.kerLiftBialgEquiv_apply,
-      HopfIdeal.kerLiftBialgHom_mk]
-  -- The isomorphism `e` of group algebras comes from an isomorphism of groups.
-  obtain ⟨u, hu⟩ := MonoidAlgebra.domCongrBialgEquiv_surjective R e
-  refine ⟨u, g, AlgHom.ext fun x ↦ ?_⟩
-  rw [← MonoidAlgebra.domCongrBialgEquiv_toAlgHom, hu]
-  exact (he x).symm
+    ∃ u, π.IsConjugationEquiv ρ u :=
+  ⟨_, g, DiagonalizableGroup.characterEquivOfConjugate_comp ρ π hρ hπ g h⟩
 
 end Existence
 
