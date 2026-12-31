@@ -256,21 +256,24 @@ noncomputable def isLimitKernelForkOfApp (f : F ⟶ G) (g : G ⟶ H) (w : f ≫ 
 /-- A sequence of sheaves of modules is exact when the sequences of its sections over the members of
 a basis of the topology are exact: every section of `F₂` over a basic open killed by `F₂ ⟶ F₃` comes
 from a section of `F₁`. This is `TopCat.Sheaf.exact_of_isBasis` for the underlying sequence of
-sheaves of abelian groups. The modules may lie in any universe for which sheafification exists. -/
-theorem exact_of_isBasis_moduleCat
-    [HasSheafify (Opens.grothendieckTopology X) AddCommGrpCat.{w}]
-    [HasSheafify (Opens.grothendieckTopology X) (ModuleCat.{w} R)]
-    [(Opens.grothendieckTopology X).HasSheafCompose (forget₂ (ModuleCat.{w} R) AddCommGrpCat.{w})]
-    {S : ShortComplex (TopCat.Sheaf (ModuleCat.{w} R) X)} {B : Set (Opens X)} (hB : Opens.IsBasis B)
+sheaves of abelian groups. The modules may lie in any universe containing that of the space. -/
+theorem exact_of_isBasis_moduleCat {S : ShortComplex (TopCat.Sheaf (ModuleCat.{max u w} R) X)}
+    {B : Set (Opens X)} (hB : Opens.IsBasis B)
     (h : ∀ V ∈ B, ∀ s : S.X₂.obj.obj (op V), S.g.hom.app (op V) s = 0 →
       ∃ t : S.X₁.obj.obj (op V), S.f.hom.app (op V) t = s) :
-    S.Exact :=
-  (sheafCompose (Opens.grothendieckTopology X)
-    (forget₂ (ModuleCat.{w} R) AddCommGrpCat.{w})).reflects_exact_of_faithful _ <|
-      exact_of_isBasis.{u, w} hB fun V hV s hs ↦
-        -- a morphism of sheaves of modules and the underlying one have the same values on sections
-        (h V hV s ((ModuleCat.forget₂_map_apply (S.g.hom.app (op V)) s).symm.trans hs)).imp
-          fun t ht ↦ (ModuleCat.forget₂_map_apply (S.f.hom.app (op V)) t).trans ht
+    S.Exact := by
+  -- sheafification in the universe of the modules, which may be larger than that of the space
+  let : SmallCategory (SmallModel.{max u w} (Opens X)) := smallCategorySmallModel.{max u w} _
+  have : HasSheafify (Opens.grothendieckTopology X) AddCommGrpCat.{max u w} :=
+    hasSheafifyEssentiallySmallSite.{u, _, u, _, max u w} _ _
+  have : HasSheafify (Opens.grothendieckTopology X) (ModuleCat.{max u w} R) :=
+    hasSheafifyEssentiallySmallSite.{u, _, u, _, max u w} _ _
+  refine (sheafCompose (Opens.grothendieckTopology X)
+    (forget₂ (ModuleCat.{max u w} R) AddCommGrpCat.{max u w})).reflects_exact_of_faithful _ <|
+      exact_of_isBasis.{u, max u w} hB fun V hV s hs ↦ ?_
+  -- a morphism of sheaves of modules and the underlying one have the same values on sections
+  obtain ⟨t, ht⟩ := h V hV s ((ModuleCat.forget₂_map_apply (S.g.hom.app (op V)) s).symm.trans hs)
+  exact ⟨t, (ModuleCat.forget₂_map_apply (S.f.hom.app (op V)) t).trans ht⟩
 
 end Modules
 
