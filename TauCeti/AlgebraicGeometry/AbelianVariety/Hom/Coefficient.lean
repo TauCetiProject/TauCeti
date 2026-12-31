@@ -201,19 +201,12 @@ lemma comp_assoc (f : CoefficientHom R A B) (g : CoefficientHom R B C)
 endomorphism ring. -/
 def endEquiv (R : Type v) [CommRing R] (A : AbelianVariety K) :
     CoefficientHom R A A ≃ₗ[R] R ⊗[ℤ] End A :=
-  AlgebraTensorModule.congr (.refl R R)
-    ({ toFun := fun f => End.ofHom f.toMul
-       invFun := fun x => Additive.ofMul x.toHom
-       left_inv := fun f => by simp
-       right_inv := fun x => by simp
-       map_add' := fun f g => End.toHom_injective (by simp) } :
-      Additive (A ⟶ A) ≃+ End A).toIntLinearEquiv
+  AlgebraTensorModule.congr (.refl R R) (End.ofHomAddEquiv A).toIntLinearEquiv
 
 /-- The endomorphism comparison maps a pure tensor by its native endomorphism. -/
 @[simp] lemma endEquiv_tmul (r : R) (f : A ⟶ A) :
     endEquiv R A (r ⊗ₜ[ℤ] Additive.ofMul f) = r ⊗ₜ[ℤ] End.ofHom f := by
-  simp only [endEquiv, AlgebraTensorModule.congr_tmul]
-  rfl
+  simp [endEquiv]
 
 /-- The self-Hom comparison sends an integral endomorphism to its canonical scalar extension. -/
 @[simp] lemma endEquiv_ofHom (f : A ⟶ A) :

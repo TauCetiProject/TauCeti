@@ -51,9 +51,10 @@ surely.
   (`IsSquareIntegrable.memLp_two_indicator_stoppedValue`).
 * Stopping, under the same assumptions: for a stopping time `τ`, possibly infinite, the stopped
   process `X^τ` is a square-integrable martingale (`IsSquareIntegrable.stoppedProcess`) with
-  `‖X^τ_t‖_{L²} ≤ ‖X_t‖_{L²}` (`IsSquareIntegrable.eLpNorm_stoppedProcess_le`), and being a
-  square-integrable martingale is a stable property
-  (`MeasureTheory.Filtration.isStable_isSquareIntegrable`).
+  `‖X^τ_t‖_{L²} ≤ ‖X_t‖_{L²}` (`IsSquareIntegrable.eLpNorm_stoppedProcess_le`). If time has a least
+  element, it is enough that the measure is σ-finite on the filtration
+  (`IsSquareIntegrable.stoppedProcess_of_sigmaFiniteFiltration`), and then being a square-integrable
+  martingale is a stable property (`MeasureTheory.Filtration.isStable_isSquareIntegrable`).
 * Terminal value `X_∞ = ℱ.limitProcess X μ`, if moreover the values are in a space with the
   Radon–Nikodým property, such as a Hilbert space: `X_∞` is in `L²` and
   `sup_t ‖X_t‖_{L²} = ‖X_∞‖_{L²}` (`IsSquareIntegrable.memLp_limitProcess`,
@@ -364,21 +365,41 @@ protected theorem stoppedProcess [Nonempty ι] (hX : IsSquareIntegrable X ℱ μ
       (fun ω ↦ (hX.isCadlag ω).stoppedProcess) hX.iSup_eLpNorm_lt_top.ne
       fun t ↦ (hX.eLpNorm_stoppedProcess_le hτ t).trans (le_iSup (fun t ↦ eLpNorm (X t) 2 μ) t)
 
+omit [IsFiniteMeasure μ] in
+/-- A square-integrable martingale stopped at a stopping time, possibly infinite, is a
+square-integrable martingale, for a measure which is σ-finite on the filtration and times in a
+second-countable linear order with a least element and its order topology. For a finite measure,
+`TauCeti.IsSquareIntegrable.stoppedProcess` does not need a least element. -/
+theorem stoppedProcess_of_sigmaFiniteFiltration [OrderBot ι] [SigmaFiniteFiltration μ ℱ]
+    (hX : IsSquareIntegrable X ℱ μ) (hτ : IsStoppingTime ℱ τ) :
+    IsSquareIntegrable (stoppedProcess X τ) ℱ μ := by
+  borelize ι
+  have hc : ∀ᵐ ω ∂μ, IsRightContinuous (X · ω) :=
+    ae_of_all _ fun ω ↦ (hX.isCadlag ω).isRightContinuous
+  exact (hX.martingale.stoppedProcess_of_sigmaFiniteFiltration hX.isStronglyProgressive hc
+    hτ).isSquareIntegrable_of_eLpNorm_le (fun ω ↦ (hX.isCadlag ω).stoppedProcess)
+      hX.iSup_eLpNorm_lt_top.ne fun t ↦
+        (hX.martingale.eLpNorm_stoppedProcess_le_of_sigmaFiniteFiltration hc hτ one_le_two t).trans
+          (le_iSup (fun t ↦ eLpNorm (X t) 2 μ) t)
+
+omit [IsFiniteMeasure μ] in
 /-- The process obtained from a square-integrable martingale by stopping it at `τ` and replacing it
-by zero where `τ = ⊥` is a square-integrable martingale, for a finite measure and times in a
-second-countable linear order with its order topology. -/
-protected theorem stopIndicator [OrderBot ι] (hX : IsSquareIntegrable X ℱ μ)
-    (hτ : IsStoppingTime ℱ τ) : IsSquareIntegrable (stopIndicator τ X) ℱ μ := by
+by zero where `τ = ⊥` is a square-integrable martingale, for a measure which is σ-finite on the
+filtration and times in a second-countable linear order with its order topology. -/
+protected theorem stopIndicator [OrderBot ι] [SigmaFiniteFiltration μ ℱ]
+    (hX : IsSquareIntegrable X ℱ μ) (hτ : IsStoppingTime ℱ τ) :
+    IsSquareIntegrable (stopIndicator τ X) ℱ μ := by
   rw [stopIndicator_eq_indicator']
-  exact (hX.stoppedProcess hτ).indicator fun t ↦ ℱ.mono bot_le _ (hτ.measurableSet_gt ⊥)
+  exact (hX.stoppedProcess_of_sigmaFiniteFiltration hτ).indicator
+    fun t ↦ ℱ.mono bot_le _ (hτ.measurableSet_gt ⊥)
 
 end IsSquareIntegrable
 
-/-- Being a square-integrable martingale is stable under stopping, for a finite measure and times in
-a second-countable linear order with its order topology. -/
+/-- Being a square-integrable martingale is stable under stopping, for a measure which is σ-finite
+on the filtration and times in a second-countable linear order with its order topology. -/
 theorem _root_.MeasureTheory.Filtration.isStable_isSquareIntegrable [OrderBot ι] [OrderTopology ι]
     [SecondCountableTopology ι] [CompleteSpace E] (ℱ : Filtration ι mΩ) (μ : Measure Ω)
-    [IsFiniteMeasure μ] : IsStable ℱ fun X : ι → Ω → E ↦ IsSquareIntegrable X ℱ μ :=
+    [SigmaFiniteFiltration μ ℱ] : IsStable ℱ fun X : ι → Ω → E ↦ IsSquareIntegrable X ℱ μ :=
   isStable_iff_stopIndicator.2 fun _ hX _ hτ ↦ hX.stopIndicator hτ
 
 /-! ### The terminal value -/

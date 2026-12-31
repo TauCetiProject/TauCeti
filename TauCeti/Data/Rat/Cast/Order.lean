@@ -45,6 +45,8 @@ denominator (`Rat.inv_den_le_abs`).
 * `Rat.castOrderAddMonoidHom_comp_intCastOrderAddMonoidHom`: composing the standard
   integer-to-rational and rational casts gives the standard integer cast.
 * `Rat.inv_den_le_abs`: `(q.den)⁻¹ ≤ |q|` for `q ≠ 0`, in a linearly ordered field.
+* `Rat.inv_den_le_abs_sub_mul`: the same lower bound for nonzero `x - q * y` with integer
+  `x` and `y`.
 -/
 
 public section
@@ -103,6 +105,20 @@ theorem inv_den_le_abs {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRin
   have h : (1 : K) ≤ |(q.num : K)| := by exact_mod_cast Int.one_le_abs (num_ne_zero.2 hq)
   rw [cast_def, abs_div, Nat.abs_cast, ← one_div]
   exact div_le_div_of_nonneg_right h q.den.cast_nonneg
+
+/-- Every nonzero value of `x - r y` at integer arguments has absolute value at least the
+reciprocal of the denominator of the rational number `r`. -/
+theorem inv_den_le_abs_sub_mul {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] (r : ℚ) {x y : ℤ} (h : (x : K) ≠ r * y) :
+    (r.den : K)⁻¹ ≤ |(x : K) - r * y| := by
+  have hne : (x : ℚ) - r * y ≠ 0 := by
+    exact sub_ne_zero.mpr fun he ↦ h (by exact_mod_cast he)
+  have hd : ((x : ℚ) - r * y).den ∣ r.den := by
+    simpa using Rat.mul_den_dvd r y
+  have hle := Nat.le_of_dvd r.den_pos hd
+  refine (inv_anti₀ (Nat.cast_pos.mpr (Rat.den_pos _)) (Nat.cast_le.mpr hle)).trans ?_
+  simpa only [Rat.cast_sub, Rat.cast_mul, Rat.cast_intCast] using
+    Rat.inv_den_le_abs (K := K) hne
 
 section OrderAddMonoidHom
 
