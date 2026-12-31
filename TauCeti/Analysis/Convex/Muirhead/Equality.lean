@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Convex.Muirhead
 import TauCeti.Analysis.Convex.HardyLittlewoodPolya
-import TauCeti.Analysis.Convex.PermutationOrbit
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # The equality case of Muirhead's inequality
@@ -45,12 +45,6 @@ namespace TauCeti
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {α β x : ι → ℝ}
 
-/-- For positive `x`, the Muirhead sum is a sum of exponentials of linear forms in the exponent. -/
-private theorem muirheadSum_eq_sum_exp (hx : ∀ i, 0 < x i) (α : ι → ℝ) :
-    muirheadSum α x = ∑ σ : Equiv.Perm ι, exp (α ⬝ᵥ ((log ∘ x) ∘ σ)) := by
-  simp only [muirheadSum_def, dotProduct, Function.comp_apply, exp_sum,
-    rpow_def_of_pos (hx _), mul_comm]
-
 /-- For a positive vector `x` whose coordinates are not all equal, the Muirhead sum
 `α ↦ muirheadSum α x` is strictly convex on the exponent vectors with a given total. If
 `∏ i, x i = 1`, it is constant along the direction `(1, …, 1)`, so the total has to be fixed. -/
@@ -73,14 +67,14 @@ coordinates. Then `muirheadSum α x = muirheadSum β x` if and only if `α` is a
 all coordinates of `x` are equal. -/
 theorem Majorizes.muirheadSum_eq_iff (h : Majorizes α β) (hx : ∀ i, 0 < x i) :
     muirheadSum α x = muirheadSum β x ↔
-      (∃ τ : Equiv.Perm ι, β ∘ τ = α) ∨ ∀ i j, x i = x j := by
+      (∃ τ : Equiv.Perm ι, α = β ∘ τ) ∨ ∀ i j, x i = x j := by
   refine ⟨fun heq ↦ ?_, ?_⟩
   · by_cases hc : ∀ i j, x i = x j
     · exact Or.inr hc
     push Not at hc
-    obtain ⟨τ, hτ⟩ := (h.eq_iff_of_strictConvexOn (strictConvexOn_muirheadSum hx hc (∑ i, β i))
-      (fun σ ↦ Equiv.sum_comp σ β) (muirheadSum_comp_perm_left β x)).mp heq
-    exact Or.inl ⟨τ, hτ.symm⟩
+    exact Or.inl ((h.map_eq_map_iff_of_strictConvexOn
+      (strictConvexOn_muirheadSum hx hc (∑ i, β i))
+      (fun σ ↦ Equiv.sum_comp σ β) (muirheadSum_comp_perm_left β x)).mp heq)
   · rintro (⟨τ, rfl⟩ | hconst)
     · exact muirheadSum_comp_perm_left β x τ
     · obtain hι | ⟨⟨i⟩⟩ := isEmpty_or_nonempty ι
@@ -93,7 +87,7 @@ coordinates. Then `muirheadSum α x < muirheadSum β x` if and only if `α` is n
 and the coordinates of `x` are not all equal. -/
 theorem Majorizes.muirheadSum_lt_iff (h : Majorizes α β) (hx : ∀ i, 0 < x i) :
     muirheadSum α x < muirheadSum β x ↔
-      (∀ τ : Equiv.Perm ι, β ∘ τ ≠ α) ∧ ∃ i j, x i ≠ x j := by
+      (∀ τ : Equiv.Perm ι, α ≠ β ∘ τ) ∧ ∃ i j, x i ≠ x j := by
   rw [(h.muirheadSum_le hx).lt_iff_ne, Ne, h.muirheadSum_eq_iff hx]
   push Not
   rfl

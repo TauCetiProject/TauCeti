@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Trace
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Algebra.Polynomial.OfFn
 import Mathlib.Algebra.Polynomial.Roots
+import Mathlib.GroupTheory.GroupAction.MultipleTransitivity
 import Mathlib.LinearAlgebra.Matrix.DotProduct
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
@@ -17,6 +18,7 @@ import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 import TauCeti.Algebra.BigOperators.Finset.WeightedVariance
 import TauCeti.Algebra.BigOperators.Ring.Finset
+import TauCeti.LinearAlgebra.Pi.Swap
 
 /-!
 # Dot product lemmas
@@ -25,6 +27,9 @@ A nonnegative vector paired with strictly positive weights has dot product zero 
 the vector is zero, and strictly positive dot product when the vector is nonzero. So against
 strictly positive weights a vector that dominates another coordinatewise and has no larger pairing
 equals it.
+
+Permutations of any nonconstant weight vector separate distinct vectors of equal total. Applied
+to logarithmic weights, this gives strict convexity of the Muirhead sum at fixed total exponent.
 
 Over an infinite integral domain, finitely many nonzero vectors are simultaneously paired
 nontrivially with a single vector: no finite union of the hyperplanes `v ⬝ᵥ w = 0` covers the whole
@@ -123,6 +128,8 @@ the same affine change of the bilinear form of `A`.
   with strictly positive weights vanishes.
 * `TauCeti.eq_of_le_of_dotProduct_le`: against strictly positive weights, a vector `x ≥ y` whose
   pairing is at most that of `y` is `y`.
+* `TauCeti.exists_dotProduct_comp_perm_ne`: some permutation of nonconstant weights gives
+  different dot products with two distinct vectors of equal total.
 * `TauCeti.dotProduct_const`: the pairing with a constant vector `t` is the sum of the entries
   times `t`.
 * `TauCeti.inf'_mul_sum_le_dotProduct`: a nonnegative vector pairs with `v` to at least the least
@@ -531,6 +538,38 @@ theorem dotProduct_const {n R : Type*} [Fintype n] [NonUnitalNonAssocSemiring R]
 theorem const_dotProduct {n R : Type*} [Fintype n] [NonUnitalNonAssocSemiring R] (t : R)
     (v : n → R) : ((fun _ => t) ⬝ᵥ v) = t * ∑ i, v i := by
   simp [dotProduct, Finset.mul_sum]
+
+open Finset in
+/-- Permutations of a nonconstant weight vector separate distinct vectors of equal total
+by their dot products. -/
+theorem exists_dotProduct_comp_perm_ne {ι R : Type*} [Fintype ι] [Ring R] [LinearOrder R]
+    [IsStrictOrderedRing R] {α β w : ι → R} (hw : ∃ p q, w p ≠ w q)
+    (hsum : ∑ i, α i = ∑ i, β i) (hne : α ≠ β) :
+    ∃ σ : Equiv.Perm ι, α ⬝ᵥ (w ∘ σ) ≠ β ⬝ᵥ (w ∘ σ) := by
+  classical
+  obtain ⟨p, q, hpq⟩ := hw
+  have h0 : ∑ i, (α i - β i) = 0 := by rw [sum_sub_distrib, hsum, sub_self]
+  have hex : ∃ i ∈ univ, α i - β i ≠ 0 := by
+    obtain ⟨i, hi⟩ := Function.ne_iff.mp hne
+    exact ⟨i, mem_univ _, sub_ne_zero.mpr hi⟩
+  obtain ⟨i, -, hi⟩ := exists_pos_of_sum_zero_of_exists_nonzero _ h0 hex
+  obtain ⟨j, -, hj⟩ := exists_neg_of_sum_zero_of_exists_nonzero _ h0 hex
+  have hij := (hj.trans hi).ne'
+  have hne' : i ≠ j := fun h ↦ hij (h ▸ rfl)
+  by_contra! hc
+  obtain ⟨σ, rfl, rfl⟩ := MulAction.is_two_pretransitive_iff.mp
+    (Equiv.Perm.isMultiplyPretransitive ι 2) hne' (show p ≠ q from fun h ↦ hpq (congrArg w h))
+  have hz (τ : Equiv.Perm ι) : (α - β) ⬝ᵥ (w ∘ τ) = 0 := by
+    rw [sub_dotProduct, hc τ, sub_self]
+  simp only [Equiv.Perm.smul_def] at hpq
+  have hswap := hz (σ * Equiv.swap i j)
+  rw [Equiv.Perm.coe_mul, ← Function.comp_assoc] at hswap
+  have h : (α - β) ⬝ᵥ (w ∘ σ) - (α - β) ⬝ᵥ ((w ∘ σ) ∘ Equiv.swap i j) = 0 := by
+    rw [hz σ, hswap, sub_self]
+  rw [← dotProduct_sub, sub_comp_swap_eq_single_sub_single (w ∘ σ) i j,
+    dotProduct_sub, dotProduct_single, dotProduct_single, ← sub_mul] at h
+  simp only [Function.comp_apply, Pi.sub_apply] at h
+  exact mul_ne_zero (sub_ne_zero.2 hij) (sub_ne_zero.2 hpq) h
 
 /-- A vector is orthogonal to all vectors summing to `0` if and only if it is constant (all entries
 equal `w i₀`). -/

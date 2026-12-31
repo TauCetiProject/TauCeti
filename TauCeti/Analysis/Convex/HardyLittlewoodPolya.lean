@@ -38,9 +38,10 @@ stochastic averaging (`ConvexOn.sum_map_mulVec_le_of_mem_doublyStochastic`); its
 form for antitone tuples on `Fin n` is `TauCeti.sum_comp_le_of_prefixSum_le_of_sum_eq`.
 Conversely, the convex functions `t ↦ max (t - c) 0` detect every largest subset sum
 (`TauCeti.exists_sum_max_sub_add_eq_maxSubsetSum`), and `t ↦ t`, `t ↦ -t` detect the total.
-For strictly convex `φ`, equality holds in Karamata's inequality only for rearrangements: write
-`x` as a convex combination of rearrangements of `y`; apply strict Jensen to the sum of `φ`
-over the coordinates to see that every rearrangement of positive weight agrees with `x`.
+If a strictly convex function is constant on the rearrangements of `y`, it takes the value
+`φ y` at `x ≺ y` exactly when `x` is a rearrangement of `y`. Indeed, strict Jensen forces every
+rearrangement of positive weight in a convex combination representing `x` to agree with `x`.
+Applying this to `z ↦ ∑ i, φ (z i)` gives the equality case of Karamata's inequality.
 
 ## Main results
 
@@ -54,6 +55,8 @@ over the coordinates to see that every rearrangement of positive weight agrees w
 * `TauCeti.majorizes_iff_exists_doublyStochastic`: the Hardy–Littlewood–Pólya theorem.
 * `TauCeti.Majorizes.sum_le_sum_of_convexOn`: Karamata's inequality.
 * `TauCeti.majorizes_iff_forall_convexOn`: majorization is the order tested by convex functions.
+* `TauCeti.Majorizes.map_eq_map_iff_of_strictConvexOn`: equality for a strictly convex function
+  constant on the rearrangements of `y` characterizes those rearrangements under majorization.
 * `TauCeti.Majorizes.sum_eq_sum_iff_of_strictConvexOn`: for strictly convex `φ`, equality holds
   in Karamata's inequality exactly when `x` is a rearrangement of `y`.
 
@@ -174,7 +177,7 @@ theorem majorizes_iff_forall_convexOn (x y : ι → ℝ) :
 
 /-- A strictly convex function constant on the rearrangements of `y` takes the same value
 at a vector majorized by `y` exactly when that vector is a rearrangement of `y`. -/
-theorem Majorizes.eq_iff_of_strictConvexOn {𝕜 β : Type*} [Field 𝕜] [LinearOrder 𝕜]
+theorem Majorizes.map_eq_map_iff_of_strictConvexOn {𝕜 β : Type*} [Field 𝕜] [LinearOrder 𝕜]
     [IsStrictOrderedRing 𝕜] [AddCommGroup β] [PartialOrder β] [IsOrderedAddMonoid β]
     [Module 𝕜 β] [IsStrictOrderedModule 𝕜 β] {x y : ι → 𝕜} (hxy : Majorizes x y)
     {s : Set (ι → 𝕜)} {φ : (ι → 𝕜) → β} (hφ : StrictConvexOn 𝕜 s φ)
@@ -195,12 +198,13 @@ theorem Majorizes.eq_iff_of_strictConvexOn {𝕜 β : Type*} [Field 𝕜] [Linea
 /-- **Equality case of Karamata's inequality.** If `x` is majorized by `y` and `φ` is strictly
 convex on a set `s` containing the coordinates of `y`, then `∑ i, φ (x i) = ∑ i, φ (y i)` exactly
 when `x` is a rearrangement `y ∘ σ` of `y`. -/
-theorem Majorizes.sum_eq_sum_iff_of_strictConvexOn {β : Type*} [AddCommGroup β] [PartialOrder β]
-    [IsOrderedAddMonoid β] [Module ℝ β] [IsStrictOrderedModule ℝ β] {x y : ι → ℝ}
-    (hxy : Majorizes x y) {s : Set ℝ} {φ : ℝ → β} (hφ : StrictConvexOn ℝ s φ)
+theorem Majorizes.sum_eq_sum_iff_of_strictConvexOn {𝕜 β : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [AddCommGroup β] [PartialOrder β] [IsOrderedAddMonoid β]
+    [Module 𝕜 β] [IsStrictOrderedModule 𝕜 β] {x y : ι → 𝕜}
+    (hxy : Majorizes x y) {s : Set 𝕜} {φ : 𝕜 → β} (hφ : StrictConvexOn 𝕜 s φ)
     (hy : ∀ i, y i ∈ s) :
     ∑ i, φ (x i) = ∑ i, φ (y i) ↔ ∃ σ : Equiv.Perm ι, x = y ∘ σ := by
-  have hsum : StrictConvexOn ℝ (Set.univ.pi fun _ : ι ↦ s)
+  have hsum : StrictConvexOn 𝕜 (Set.univ.pi fun _ : ι ↦ s)
       (fun z ↦ ∑ i, φ (z i)) := by
     refine ⟨convex_pi fun _ _ ↦ hφ.1, fun u hu v hv hne a b ha hb hab ↦ ?_⟩
     obtain ⟨i, hi⟩ := Function.ne_iff.mp hne
@@ -208,7 +212,7 @@ theorem Majorizes.sum_eq_sum_iff_of_strictConvexOn {β : Type*} [AddCommGroup β
     exact sum_lt_sum
       (fun j _ ↦ hφ.convexOn.2 (hu j trivial) (hv j trivial) ha.le hb.le hab)
       ⟨i, mem_univ _, hφ.2 (hu i trivial) (hv i trivial) hi ha hb hab⟩
-  exact hxy.eq_iff_of_strictConvexOn hsum (fun σ i _ ↦ hy (σ i))
+  exact hxy.map_eq_map_iff_of_strictConvexOn hsum (fun σ i _ ↦ hy (σ i))
     (fun σ ↦ Equiv.sum_comp σ fun i ↦ φ (y i))
 
 end TauCeti

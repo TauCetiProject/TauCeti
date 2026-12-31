@@ -13,9 +13,7 @@ public import TauCeti.Algebra.Order.BigOperators.Majorization.RobinHood
 
 import Mathlib.Algebra.Order.Rearrangement
 import Mathlib.Analysis.InnerProductSpace.PiL2
-import Mathlib.GroupTheory.GroupAction.MultipleTransitivity
 import TauCeti.Analysis.Convex.Majorization
-import TauCeti.LinearAlgebra.Pi.Swap
 
 /-!
 # The convex hull of the permutation orbit of a vector
@@ -160,33 +158,6 @@ theorem robinHood_mem_convexHull_range_comp_perm {R ι : Type*} [Field R] [Linea
     ((Equiv.Perm.comp_perm_mem_convexHull_range_comp_perm_iff _).2 hz) h₀ h₁
 
 variable {ι : Type*} [Fintype ι]
-
-/-- Permutations of a nonconstant weight vector separate distinct vectors of equal total
-by their dot products. -/
-theorem exists_dotProduct_comp_perm_ne {α β w : ι → ℝ} (hw : ∃ p q, w p ≠ w q)
-    (hsum : ∑ i, α i = ∑ i, β i) (hne : α ≠ β) :
-    ∃ σ : Equiv.Perm ι, α ⬝ᵥ (w ∘ σ) ≠ β ⬝ᵥ (w ∘ σ) := by
-  classical
-  obtain ⟨p, q, hpq⟩ := hw
-  have h0 : ∑ i, (α i - β i) = 0 := by rw [sum_sub_distrib, hsum, sub_self]
-  have hex : ∃ i ∈ univ, α i - β i ≠ 0 := by
-    obtain ⟨i, hi⟩ := Function.ne_iff.mp hne
-    exact ⟨i, mem_univ _, sub_ne_zero.mpr hi⟩
-  obtain ⟨i, -, hi⟩ := exists_pos_of_sum_zero_of_exists_nonzero _ h0 hex
-  obtain ⟨j, -, hj⟩ := exists_neg_of_sum_zero_of_exists_nonzero _ h0 hex
-  have hij := (hj.trans hi).ne'
-  have hne' : i ≠ j := fun h ↦ hij (h ▸ rfl)
-  by_contra! hc
-  obtain ⟨σ, rfl, rfl⟩ := MulAction.is_two_pretransitive_iff.mp
-    (Equiv.Perm.isMultiplyPretransitive ι 2) hne' (show p ≠ q from fun h ↦ hpq (congrArg w h))
-  have hz (τ : Equiv.Perm ι) : (α - β) ⬝ᵥ (w ∘ τ) = 0 := by
-    rw [sub_dotProduct, hc τ, sub_self]
-  have heq := (hz σ).trans (hz (σ * Equiv.swap i j)).symm
-  have h : (α - β) ⬝ᵥ (w ∘ σ) - (α - β) ⬝ᵥ ((w ∘ σ) ∘ Equiv.swap i j) = 0 :=
-    sub_eq_zero.mpr heq
-  rw [← dotProduct_sub, sub_comp_swap_eq_single_sub_single (w ∘ σ) i j,
-    dotProduct_sub, dotProduct_single, dotProduct_single, ← sub_mul] at h
-  exact mul_ne_zero (sub_ne_zero.2 hij) (sub_ne_zero.2 hpq) h
 
 /-- For a single rearrangement `w ∘ σ` of a vector `w` with `γ`-separated coordinates, the
 displacement estimate `(γ / √2) ‖w - w ∘ σ‖ ≤ ⟪w - w ∘ σ, w⟫`. -/
