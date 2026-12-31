@@ -82,6 +82,72 @@ theorem pairing_basis [Finite I] [DecidableEq I] (s : SiegelLeviFrame I P) (i j 
       (SheafOfModules.ιFree_tensorHom_ιFree_evaluation_of_ne (R := X.sheaf) h)).trans
         Limits.zero_comp
 
+section Coordinates
+
+open FiniteLocallyFreeSheaf
+open MonoidalPreadditive
+
+variable [Fintype I] {J : Type u} [Fintype J]
+
+/-- Taking the mate for the standard pairings transposes the matrix of a map of free sheaves. -/
+@[simp]
+theorem leftMate_freeMatrixHom (A : Matrix J I Γ(X, ⊤)) :
+    ExactPairing.leftMate (standardPairing X I) (standardPairing X J) (freeMatrixHom A).hom =
+      (freeMatrixHom Aᵀ).hom := by
+  -- Use the bicone inclusions throughout. They are definitionally the basis sections,
+  -- but rewriting with the site-level inclusions would change the category from X.Modules.
+  have diag {K : Type u} [Fintype K] (k : K) :
+      ((freeBicone X K).ι k ⊗ₘ (freeBicone X K).ι k) ≫ (standardPairing X K).evaluation =
+        (ρ_ (𝟙_ X.Modules)).hom :=
+    TauCeti.SheafOfModules.ιFree_tensorHom_ιFree_evaluation (R := X.sheaf) k
+  have offDiag {K : Type u} [Fintype K] {k l : K} (h : k ≠ l) :
+      ((freeBicone X K).ι k ⊗ₘ (freeBicone X K).ι l) ≫ (standardPairing X K).evaluation = 0 :=
+    TauCeti.SheafOfModules.ιFree_tensorHom_ιFree_evaluation_of_ne (R := X.sheaf) h
+  -- Evaluate both sides on the i-th and j-th basis sections.
+  let := standardPairing X I
+  refine free_obj_hom_ext fun j ↦ ?_
+  change (freeBicone X J).ι j ≫ _ = (freeBicone X J).ι j ≫ _
+  refine ExactPairing.leftDualHom_ext (Y := (free X I).obj) ?_
+  rw [← cancel_epi (ρ_ (free X I).obj).inv]
+  refine free_obj_hom_ext fun i ↦ ?_
+  change (freeBicone X I).ι i ≫ _ = (freeBicone X I).ι i ≫ _
+  rw [rightUnitor_inv_naturality_assoc, rightUnitor_inv_naturality_assoc, cancel_epi,
+    ← tensorHom_def_assoc, ← tensorHom_def_assoc]
+  rw [← tensorHom_comp_whiskerLeft_assoc,
+    ExactPairing.leftMate_comp_evaluation, tensorHom_comp_whiskerRight_assoc]
+  -- Expand the two columns using the basis inclusions of the free bicone.
+  rw [show (freeBicone X I).ι i ≫ (freeMatrixHom A).hom = _ from ιFree_freeMatrixHom A i,
+    show (freeBicone X J).ι j ≫ (freeMatrixHom Aᵀ).hom = _ from ιFree_freeMatrixHom Aᵀ j,
+    unitHomFreeEquiv_symm_apply, unitHomFreeEquiv_symm_apply]
+  rw [sum_tensor, tensor_sum, Preadditive.sum_comp, Preadditive.sum_comp]
+  -- Orthogonality leaves just the entry A j i in each sum.
+  rw [Finset.sum_eq_single j, Finset.sum_eq_single i]
+  · rw [← whiskerRight_comp_tensorHom_assoc, ← whiskerLeft_comp_tensorHom_assoc,
+      diag j, diag i, rightUnitor_naturality,
+      ← unitors_equal, leftUnitor_naturality, transpose_apply]
+  · intro k _ h
+    rw [← whiskerLeft_comp_tensorHom_assoc, offDiag h.symm, Limits.comp_zero]
+  · simp
+  · intro k _ h
+    rw [← whiskerRight_comp_tensorHom_assoc, offDiag h, Limits.comp_zero]
+  · simp
+
+/-- A unit acting on the free model of a frame has scalar matrix. -/
+@[simp]
+theorem scalarRightHom_free [DecidableEq I] (c : Γ(X, ⊤)ˣ) :
+    (scalarRightHom (free X I).obj (unitsGlobalSectionsMulEquivAut _ c).toEnd).asHom =
+      (freeMatrixHom ((c : Γ(X, ⊤)) • (1 : Matrix I I Γ(X, ⊤)))).hom := by
+  refine free_obj_hom_ext fun i ↦ ?_
+  -- View the basis inclusion in X.Modules so scalar naturality applies.
+  change (freeBicone X I).ι i ≫ _ = (freeBicone X I).ι i ≫ _
+  rw [← End.scalarRightHom_naturality, scalarRightHom_tensorUnit, MonoidHom.id_apply,
+    Aut.toEnd_apply_asHom, unitsGlobalSectionsMulEquivAut_apply_hom]
+  apply (unitHomFreeEquiv X I).injective
+  rw [unitHomFreeEquiv_globalSectionsSmul_comp, unitHomFreeEquiv_comp_freeMatrixHom,
+    Matrix.smul_mulVec, Matrix.one_mulVec]
+
+end Coordinates
+
 section Action
 
 variable [Fintype I] [DecidableEq I]
@@ -143,11 +209,13 @@ theorem op_smul_multiplier : (op a • s).multiplier =
 /-- The dual Hodge frame changes by the transpose of the inverse matrix, scaled by the unit. -/
 @[simp]
 theorem op_smul_snd_hom : (op a • s).snd.hom =
-    ExactPairing.leftMate (standardPairing X I) (standardPairing X I)
-      (freeMatrixHom (a.1⁻¹).val).hom ≫
-        (scalarRightHom (free X I).obj (unitsGlobalSectionsMulEquivAut _ a.2).toEnd).asHom ≫
-          s.snd.hom := by
-  rw [op_smul_eq, Similitude.smul_snd_hom, unop_op, leviEquiv_fst_inv, leviEquiv_snd]
+    (freeMatrixHom ((a.2 : Γ(X, ⊤)) • (a.1⁻¹).valᵀ)).hom ≫ s.snd.hom := by
+  rw [op_smul_eq, Similitude.smul_snd_hom, unop_op, leviEquiv_fst_inv, leviEquiv_snd,
+    leftMate_freeMatrixHom, scalarRightHom_free, ← Category.assoc]
+  have h := FiniteLocallyFreeSheaf.freeMatrixHom_mul
+    ((a.2 : Γ(X, ⊤)) • (1 : Matrix I I Γ(X, ⊤))) (a.1⁻¹).valᵀ
+  rw [smul_mul_assoc, one_mul] at h
+  exact congrArg (fun f ↦ f.hom ≫ s.snd.hom) h.symm
 
 /-- A polarized frame trivializes the frame space equivariantly. A Lie frame alone suffices,
 by completing it with multiplier one via `ExactPairing.Similitude.ofIso`. -/
@@ -157,6 +225,11 @@ def leviTrivialization : (GL I Γ(X, ⊤) × Γ(X, ⊤)ˣ) ≃ SiegelLeviFrame I
 @[simp]
 theorem leviTrivialization_apply : s.leviTrivialization a = op a • s :=
   s.trivialization_apply (leviEquiv X I a)
+
+/-- The trivialization intertwines right multiplication with the Siegel Levi action. -/
+theorem leviTrivialization_mul (b : GL I Γ(X, ⊤) × Γ(X, ⊤)ˣ) :
+    s.leviTrivialization (a * b) = op b • s.leviTrivialization a := by
+  rw [leviTrivialization_apply, op_mul, mul_smul, leviTrivialization_apply]
 
 /-- Recover the change of frame in matrix and unit coordinates. -/
 @[simp]

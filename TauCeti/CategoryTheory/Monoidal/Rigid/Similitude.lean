@@ -65,14 +65,13 @@ def ofIso (P : ExactPairing X' X) (Q : ExactPairing Y' Y) (e : X ≅ Y) (c : Aut
     P.Similitude Q where
   fst := e
   snd := (@Iso.leftAdjointMate C _ _ X Y ⟨X'⟩ ⟨Y'⟩ e).symm ≪≫
-    (Aut.unitsEndEquivAut Y' (Units.map (scalarRightHom Y')
-      ((Aut.unitsEndEquivAut _).symm c))).asIso
+    (scalarRightAut Y' c).asIso
   multiplier := c
   pairing := by
     let : HasLeftDual X := ⟨X'⟩
     let : HasLeftDual Y := ⟨Y'⟩
-    rw [Iso.trans_hom, Iso.symm_hom, Iso.leftAdjointMate_inv, scalarAut_hom,
-      ← tensorHom_comp_whiskerLeft, Category.assoc]
+    rw [Iso.trans_hom, Iso.symm_hom, Iso.leftAdjointMate_inv,
+      scalarRightAut_apply_asIso_hom, ← tensorHom_comp_whiskerLeft, Category.assoc]
     rw [End.whiskerLeft_scalarRightHom c.toEnd Y Y',
       End.scalarRightHom_naturality c.toEnd (ε_ Y' Y), scalarRightHom_tensorUnit]
     exact Iso.hom_tensorHom_leftAdjointMate_inv_comp_evaluation_assoc e c.asIso.hom
@@ -91,7 +90,7 @@ theorem snd_hom (f : P.Similitude Q) :
   have h : f = ofIso P Q f.fst f.multiplier := ext rfl rfl
   refine (congrArg (fun g ↦ g.snd.hom) h).trans ?_
   rw [ofIso, Iso.trans_hom, Iso.symm_hom, Iso.leftAdjointMate_inv,
-    scalarAut_hom]
+    scalarRightAut_apply_asIso_hom]
   exact congrArg (· ≫ (scalarRightHom Y' f.multiplier.toEnd).asHom)
     (leftAdjointMate_eq_leftMate f.fst.inv)
 
@@ -211,6 +210,11 @@ def trivialization : (Aut X × Aut (𝟙_ C)) ≃ P.Similitude Q where
 @[simp]
 theorem trivialization_apply (b : Aut X × Aut (𝟙_ C)) :
     f.trivialization b = op b • f := (rfl)
+
+/-- The trivialization intertwines right multiplication with change of frames. -/
+theorem trivialization_mul (b c : Aut X × Aut (𝟙_ C)) :
+    f.trivialization (b * c) = op c • f.trivialization b := by
+  rw [trivialization_apply, op_mul, mul_smul, trivialization_apply]
 
 @[simp]
 theorem trivialization_symm_apply (g : P.Similitude Q) :

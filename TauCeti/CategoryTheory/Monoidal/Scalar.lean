@@ -126,12 +126,16 @@ theorem scalarRightHom_apply_asHom (X : C) (r : End (𝟙_ C)) :
   rw [scalarRightHom, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, Iso.conj_apply_asHom,
     Functor.mapEnd_apply_asHom, curriedTensor_obj_map]
 
-/-- The automorphism induced by an invertible scalar acts on the right by its underlying
-endomorphism of the tensor unit. -/
-theorem scalarAut_hom (Y : C) (c : Aut (𝟙_ C)) :
-    (Aut.unitsEndEquivAut Y (Units.map (scalarRightHom Y)
-      ((Aut.unitsEndEquivAut _).symm c))).asIso.hom = (scalarRightHom Y c.toEnd).asHom := by
-  simp [Aut.unitsEndEquivAut, Aut.toEnd]
+/-- The right action of invertible scalars on an object as automorphisms. -/
+def scalarRightAut (Y : C) : Aut (𝟙_ C) →* Aut Y :=
+  (ρ_ Y).conjAut.toMonoidHom.comp ((tensorLeft Y).mapAut (𝟙_ C))
+
+@[simp]
+theorem scalarRightAut_apply_asIso_hom (Y : C) (c : Aut (𝟙_ C)) :
+    (scalarRightAut Y c).asIso.hom = (scalarRightHom Y c.toEnd).asHom := by
+  rw [scalarRightAut, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, Iso.conjAut_apply]
+  rw [Iso.trans_hom, Iso.trans_hom, Iso.symm_hom, Functor.mapAut_apply_asIso, Functor.mapIso_hom]
+  rw [scalarRightHom_apply_asHom, Aut.toEnd_apply_asHom, curriedTensor_obj_map]
 
 /-- A scalar acts on the unit as itself. -/
 @[simp]
