@@ -17,6 +17,8 @@ public import TauCeti.Algebra.GroupAction.Equiv
 public import TauCeti.Algebra.TensorProduct.BaseChange
 import TauCeti.Algebra.Algebra.SMulDistribClass
 import TauCeti.Algebra.TensorProduct.Ideal
+import TauCeti.LinearAlgebra.FiniteDimensional.Semilinear
+import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 import TauCeti.RingTheory.IsTensorProduct.Pushout
@@ -65,6 +67,10 @@ For integral extensions, each tensor also has an open stabilizer in the Krull to
   stable under a group with fixed field `k` is the scalar extension of its intersection with the
   original space.
 * `Submodule.baseChange_comap_eq_of_forall_map_mem`: the same for the automorphism group.
+* `Submodule.baseChange_comap_eq_of_forall_algEquiv_smul_mem`: the same for a single automorphism
+  with fixed field `k`, for instance a Frobenius.
+* `Submodule.inv_smul_mem_of_forall_algEquiv_smul_mem`: a subspace of a scalar extension which an
+  automorphism maps into itself is stable under the inverse automorphism.
 * `Ideal.map_comap_includeRight_eq_of_forall_smul_mem`: a left ideal of the scalar extension of
   an algebra that is stable under a group with fixed field `k` is extended from its
   contraction.
@@ -294,6 +300,53 @@ theorem baseChange_comap_eq_of_forall_smul_mem (W : Submodule L (L ⊗[k] V))
   exact hker hfx
 
 end Group
+
+/-- A subspace of `L ⊗[k] V` which an automorphism `σ` of `L` over `k` maps into itself is also
+stable under `σ⁻¹`. -/
+theorem inv_smul_mem_of_forall_algEquiv_smul_mem {σ : L ≃ₐ[k] L} {W : Submodule L (L ⊗[k] V)}
+    (hW : ∀ x ∈ W, σ • x ∈ W) {x : L ⊗[k] V} (hx : x ∈ W) : σ⁻¹ • x ∈ W := by
+  -- `x` comes from `L ⊗[k] V'` for a finite-dimensional `V'`, where the preimage `W'` of `W` is
+  -- finite-dimensional, so that it contains `y` as soon as it contains `σ • y`
+  obtain ⟨V', _, hV'⟩ := TensorProduct.exists_finite_submodule_right_of_setFinite {x}
+    (Set.finite_singleton x)
+  obtain ⟨x, rfl⟩ := hV' rfl
+  have hcomm (τ : L ≃ₐ[k] L) (y : L ⊗[k] V') :
+      τ • V'.subtype.lTensor L y = V'.subtype.lTensor L (τ • y) := by
+    rw [← TauCeti.ScalarAut.rTensor_toLinearMap_eq_smul,
+      ← TauCeti.ScalarAut.rTensor_toLinearMap_eq_smul]
+    exact (LinearMap.lTensor_rTensor_comm τ.toLinearMap V'.subtype y).symm
+  let W' : Submodule L (L ⊗[k] V') := W.comap (V'.subtype.baseChange L)
+  have hmem {y : L ⊗[k] V'} : y ∈ W' ↔ V'.subtype.lTensor L y ∈ W := by
+    rw [Submodule.mem_comap, LinearMap.baseChange_eq_lTensor]
+  have : RingHomSurjective σ.toRingHom := ⟨σ.surjective⟩
+  let f : L ⊗[k] V' →ₛₗ[σ.toRingHom] L ⊗[k] V' := TauCeti.ScalarAut.semilinearMap σ
+  have hf (y) : f y = σ • y := TauCeti.ScalarAut.semilinearMap_apply σ y
+  have hinj : Function.Injective f := fun y z h ↦ smul_left_cancel σ <| by rw [← hf, ← hf, h]
+  have hstable : W' ≤ W'.comap f := fun y hy ↦ by
+    rw [Submodule.mem_comap, hf, hmem, ← hcomm]
+    exact hW _ (hmem.1 hy)
+  have hle : W'.comap f ≤ W' :=
+    (W'.mapQ_injective_iff W' f hstable).1 (W'.injective_mapQ_of_injectiveₛₗ hstable hinj)
+  rw [hcomm, ← hmem]
+  exact hle (by rwa [Submodule.mem_comap, hf, TauCeti.ScalarAut.smul_inv_smul_tensor, hmem])
+
+/-- Let `σ` be an automorphism of `L` over `k` with fixed field `k`. A subspace of `L ⊗[k] V` which
+`σ` maps into itself is the scalar extension of the subspace of `V` consisting of the vectors `v`
+with `1 ⊗ v` in it. -/
+theorem baseChange_comap_eq_of_forall_algEquiv_smul_mem {σ : L ≃ₐ[k] L}
+    (hσ : ∀ x, σ x = x → x ∈ Set.range (algebraMap k L)) (W : Submodule L (L ⊗[k] V))
+    (hW : ∀ x ∈ W, σ • x ∈ W) :
+    ((W.restrictScalars k).comap (TensorProduct.mk k L V 1)).baseChange L = W := by
+  have : Algebra.IsInvariant k L (Subgroup.zpowers σ) :=
+    ⟨fun x hx ↦ hσ x (hx ⟨σ, Subgroup.mem_zpowers σ⟩)⟩
+  refine W.baseChange_comap_eq_of_forall_smul_mem (Subgroup.zpowers σ) ?_
+  rintro ⟨_, n, rfl⟩
+  refine zpow_induction_left (g := σ) (P := fun τ ↦ ∀ x ∈ W, τ • x ∈ W)
+    (fun x hx ↦ (one_smul (L ≃ₐ[k] L) x).symm ▸ hx) (fun τ hτ x hx ↦ ?_) (fun τ hτ x hx ↦ ?_) n
+  · rw [TauCeti.ScalarAut.mul_smul_tensor]
+    exact hW _ (hτ x hx)
+  · rw [TauCeti.ScalarAut.mul_smul_tensor]
+    exact inv_smul_mem_of_forall_algEquiv_smul_mem hW (hτ x hx)
 
 variable [Algebra.IsInvariant k L (L ≃ₐ[k] L)]
 

@@ -24,6 +24,9 @@ reflects equality of affine spans, and for nonempty sets also equality of their 
 
 An affine equivalence preserves the dimension of the vector span of a set.
 
+The complement of an affine subspace through a point `p` is the translate by `p` of the complement
+of its direction.
+
 A predicate describing a set can be restricted to its own affine span without changing that set.
 
 The vector span of a Minkowski sum of nonempty sets is the sum of the vector spans.
@@ -52,6 +55,8 @@ constant on a nonempty set `W₁` whose affine span is a fiber of `ν`, then `ke
   of the two vector spans.
 * `TauCeti.vectorSpan_add`: the vector span of the Minkowski sum of two nonempty sets is the sum
   of their vector spans.
+* `AffineSubspace.image_vaddConst_compl_direction`: the complement of an affine subspace through `p`
+  is the image of the complement of its direction under `v ↦ v +ᵥ p`.
 * `AffineEquiv.finrank_vectorSpan_image`: an affine equivalence preserves the dimension of the
   vector span of a set.
 * `LinearMap.map_eq_zero_of_affineSpan_eq`: if `f` is constant on a set `W₁` containing a point
@@ -61,6 +66,7 @@ constant on a nonempty set `W₁` whose affine span is a fiber of `ν`, then `ke
 
 Adapted from `Mei/Geometry/Affine/Span.lean` in Mei at commit
 `68536122a97fed8e87bc6870b9427151971b9ab2`. Original copyright and author credit are retained.
+`AffineSubspace.image_vaddConst_compl_direction` was added in Tau Ceti and is not from Mei.
 
 Source: https://github.com/yuma-mizuno-lean/Mei/blob/68536122a97fed8e87bc6870b9427151971b9ab2/Mei/Geometry/Affine/Span.lean
 -/
@@ -81,6 +87,20 @@ theorem finrank_vectorSpan_image {k V₁ V₂ P₁ P₂ : Type*} [Ring k] [AddCo
   exact e.linear.finrank_map_eq _
 
 end AffineEquiv
+
+namespace AffineSubspace
+
+/-- The complement of an affine subspace through `p` is the image under `v ↦ v +ᵥ p` of the
+complement of its direction. -/
+theorem image_vaddConst_compl_direction {k V P : Type*} [Ring k] [AddCommGroup V] [Module k V]
+    [AddTorsor V P] {S : AffineSubspace k P} {p : P} (hp : p ∈ S) :
+    Equiv.vaddConst p '' (S.direction : Set V)ᶜ = (S : Set P)ᶜ := by
+  ext x
+  rw [Equiv.image_eq_preimage_symm, Set.mem_preimage, Equiv.coe_vaddConst_symm, Set.mem_compl_iff,
+    Set.mem_compl_iff, SetLike.mem_coe, SetLike.mem_coe, ← S.vadd_mem_iff_mem_direction _ hp,
+    vsub_vadd]
+
+end AffineSubspace
 
 namespace LinearMap
 

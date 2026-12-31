@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Injective
 
+import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.Topology.InverseSystem
 
 /-!
@@ -42,6 +43,7 @@ converge on a punctured disc: there is no variable here.
 * `TauCeti.RamifiedWittVector.PuncturedPeriodDiscRing`: the ring `B_(0,r]`.
 * `TauCeti.RamifiedWittVector.puncturedDiscToInterval`: restriction `B_(0,r] → B_[s,t]`.
 * `TauCeti.RamifiedWittVector.puncturedDiscLift`: the universal property of the inverse limit.
+* `TauCeti.RamifiedWittVector.puncturedDiscUniformizer`: the uniformizer `π` as a unit of `B_(0,r]`.
 
 ## Main results
 
@@ -51,6 +53,8 @@ converge on a punctured disc: there is no variable here.
   of inner exponents `u i` arbitrarily close to `0`.
 * `TauCeti.RamifiedWittVector.puncturedDiscToInterval_injective`: restriction to a single annulus is
   injective.
+* `TauCeti.RamifiedWittVector.isUnit_puncturedPeriodDiscRing_iff`: a function is invertible if and
+  only if its restrictions to the annuli with exponents in `[s, r]` are.
 * `TauCeti.RamifiedWittVector.hasBasis_nhds_zero_puncturedPeriodDiscRing`: the norms of the
   restrictions define the topology.
 * `TauCeti.RamifiedWittVector.dense_setOf_pow_mul_eq_algebraMap_puncturedPeriodDiscRing`: bounded
@@ -318,6 +322,22 @@ theorem existsUnique_puncturedDiscToInterval_eq
 
 end Cofinal
 
+/-- **Units of `B_(0,r]`.** A function on the punctured disc is invertible if and only if its
+restrictions to the annuli with exponents in `[s, r]` are. -/
+theorem isUnit_puncturedPeriodDiscRing_iff {x : D r} : IsUnit x ↔
+    ∀ (s : ℝ) (hs : 0 < s) (hsr : s ≤ r), IsUnit (puncturedDiscToInterval hs hsr le_rfl x) := by
+  refine ⟨fun h s hs hsr ↦ h.map _, fun h ↦ ?_⟩
+  -- The inverses on the annuli are compatible because restriction preserves inverses.
+  obtain ⟨y, hy, -⟩ := existsUnique_puncturedDiscToInterval_eq (hpow := hpow) (hπ := hπ) (hc := hc)
+    (u := fun s : Ioc (0 : ℝ) r ↦ s.val) (fun s ↦ s.property.1) (fun s ↦ s.property.2)
+    (fun s hs hsr ↦ ⟨⟨s, hs, hsr⟩, le_rfl⟩)
+    (fun s ↦ Ring.inverse (puncturedDiscToInterval s.property.1 s.property.2 le_rfl x))
+    fun s t hst ↦ by
+      rw [(h s.val s.property.1 s.property.2).map_ringInverse,
+        intervalRingRestrict_puncturedDiscToInterval]
+  refine .of_mul_eq_one y (PuncturedPeriodDiscRing.ext fun s hs hsr ↦ ?_)
+  rw [map_mul, hy ⟨s, hs, hsr⟩, Ring.mul_inverse_cancel _ (h s hs hsr), map_one]
+
 /-- A map to `B_(0,r]` is continuous if its composites with the restrictions to the annuli with
 exponents in `[s, r]` are. -/
 theorem continuous_puncturedPeriodDiscRing_iff {X : Type*} [TopologicalSpace X] {g : X → D r} :
@@ -427,6 +447,50 @@ theorem dense_setOf_pow_mul_eq_algebraMap_puncturedPeriodDiscRing :
 theorem isUnit_algebraMap_self_puncturedPeriodDiscRing : IsUnit (algebraMap O (D r) π) := by
   rw [IsScalarTower.algebraMap_apply O Wᵇ, ← ofLocalization_algebraMap]
   exact (IsLocalization.Away.algebraMap_isUnit _).map _
+
+variable (hpow hπ hc r) in
+/-- The uniformizer `π` as a unit of `B_(0,r]`. -/
+noncomputable def puncturedDiscUniformizer : (D r)ˣ :=
+  (isUnit_algebraMap_self_puncturedPeriodDiscRing (hpow := hpow) (hπ := hπ) (hc := hc)).unit
+
+@[simp]
+theorem coe_puncturedDiscUniformizer :
+    (puncturedDiscUniformizer hpow hπ hc r : D r) = algebraMap O (D r) π :=
+  IsUnit.unit_spec _
+
+/-- Restriction to an annulus preserves the integer powers of `π`. -/
+@[simp]
+theorem puncturedDiscToInterval_puncturedDiscUniformizer_zpow {s t : ℝ} (hs : 0 < s) (hst : s ≤ t)
+    (htr : t ≤ r) (n : ℤ) :
+    puncturedDiscToInterval hs hst htr
+        ((puncturedDiscUniformizer hpow hπ hc r ^ n : (D r)ˣ) : D r) =
+      ((intervalRingUniformizer hpow hπ hc hs (hs.trans_le hst) ^ n :
+        (IntervalRing hpow hπ hc hs (hs.trans_le hst))ˣ) : IntervalRing hpow hπ hc _ _) :=
+  Units.map_val_zpow (by simp [IsScalarTower.algebraMap_apply O Wᵇ (D r),
+    IsScalarTower.algebraMap_apply O Wᵇ (IntervalRing hpow hπ hc hs _)]) n
+
+/-- Restriction to an annulus preserves the inverses of the integer powers of `π`. This is the
+simp-normal form of `puncturedDiscToInterval_puncturedDiscUniformizer_zpow` for negated exponents.
+-/
+@[simp]
+theorem puncturedDiscToInterval_puncturedDiscUniformizer_zpow_inv {s t : ℝ} (hs : 0 < s)
+    (hst : s ≤ t) (htr : t ≤ r) (n : ℤ) :
+    puncturedDiscToInterval hs hst htr
+        (((puncturedDiscUniformizer hpow hπ hc r ^ n)⁻¹ : (D r)ˣ) : D r) =
+      (((intervalRingUniformizer hpow hπ hc hs (hs.trans_le hst) ^ n)⁻¹ :
+        (IntervalRing hpow hπ hc hs (hs.trans_le hst))ˣ) : IntervalRing hpow hπ hc _ _) := by
+  simpa only [zpow_neg] using puncturedDiscToInterval_puncturedDiscUniformizer_zpow hs hst htr (-n)
+
+/-- Restriction to an annulus preserves the inverse of `π`. -/
+@[simp]
+theorem puncturedDiscToInterval_puncturedDiscUniformizer_inv {s t : ℝ} (hs : 0 < s) (hst : s ≤ t)
+    (htr : t ≤ r) :
+    puncturedDiscToInterval hs hst htr
+        (((puncturedDiscUniformizer hpow hπ hc r)⁻¹ : (D r)ˣ) : D r) =
+      (((intervalRingUniformizer hpow hπ hc hs (hs.trans_le hst))⁻¹ :
+        (IntervalRing hpow hπ hc hs (hs.trans_le hst))ˣ) : IntervalRing hpow hπ hc _ _) := by
+  simpa only [zpow_one] using
+    puncturedDiscToInterval_puncturedDiscUniformizer_zpow_inv hs hst htr 1
 
 /-- Continuous ring homomorphisms from `B_(0,r]` to a semiring with a Hausdorff topology are
 determined by their values on bounded vectors. -/

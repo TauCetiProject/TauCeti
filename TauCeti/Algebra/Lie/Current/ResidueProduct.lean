@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Current.Field
-public import TauCeti.Algebra.Vertex.ResidueProduct
+public import TauCeti.Algebra.Vertex.NthProduct
+import TauCeti.Algebra.Vertex.Borcherds.Field
 
 /-!
-# Singular products of affine current fields
+# Products of affine current fields
 
 For a smooth representation of a residue central extension, the zeroth residue
 product of `Jˣ` and `Jʸ` is `J⁅x,y⁆`. The first is the constant field
@@ -21,6 +22,10 @@ Here `a` is the central scalar and `Φ` follows Mathlib's positive-residue
 convention. The usual affine form is `κ = -Φ`, so the first product is
 `a κ(x,y) id`. The results include central value zero and arbitrary commutative
 coefficient rings.
+
+These singular products determine the commutators of the operators `B ↦ Jˣ₍ₙ₎ B` on the space of
+all fields: they satisfy the relations of the affine modes `xₙ`
+(`TauCeti.CurrentAlgebra.nthProduct_currentField_mul_sub_mul`).
 
 ## References
 
@@ -78,5 +83,32 @@ theorem ncoeff_nonnegResidueProduct_currentField_one (x y : L) (m : ℤ) :
 theorem nonnegResidueProduct_currentField_eq_zero (x y : L) {n : ℕ} (hn : 2 ≤ n) :
     nonnegResidueProduct n (currentField σ hσ x) (currentField σ hσ y) = 0 :=
   (isLocalOfOrder_currentField Φ a hσ hσc x y).nonnegResidueProduct_eq_zero hn
+
+/-- The operators `B ↦ J^x(z)₍ₙ₎ B` on the space of all fields on a smooth module satisfy the
+commutator relations of the affine modes `xₙ`. -/
+theorem nthProduct_currentField_mul_sub_mul (x y : L) (m n : ℤ) :
+    (nthProduct m (currentField σ hσ x) * nthProduct n (currentField σ hσ y) -
+        nthProduct n (currentField σ hσ y) * nthProduct m (currentField σ hσ x) :
+          Module.End R (VertexOperator R M)) =
+      nthProduct (m + n) (currentField σ hσ ⁅x, y⁆) +
+        algebraMap R _ (if m + n = 0 then a * n * Φ x y else 0) := by
+  have h₁ : nonnegResidueProduct 1 (currentField σ hσ x) (currentField σ hσ y) =
+      (-(a * Φ x y)) • idField := ext_ncoeff fun k ↦ by
+    rw [ncoeff_nonnegResidueProduct_currentField_one Φ a hσ hσc, map_smul, Pi.smul_apply,
+      ncoeff_idField]
+    split_ifs <;> simp [Algebra.algebraMap_eq_smul_one]
+  refine LinearMap.ext fun B ↦ ?_
+  rw [LinearMap.sub_apply, mul_apply_eq_comp, mul_apply_eq_comp,
+    (isLocalOfOrder_currentField Φ a hσ hσc x y).nthProduct_nthProduct_sub, sum_range_succ,
+    sum_range_one, nthProduct_natCast, nthProduct_natCast,
+    nonnegResidueProduct_currentField_zero Φ a hσ hσc, h₁, map_smul, LinearMap.smul_apply,
+    nthProduct_idField_left, LinearMap.add_apply, Module.algebraMap_end_apply]
+  by_cases hmn : m + n = 0
+  · have hm : (m : R) = -n := by rw [show m = -n by omega, Int.cast_neg]
+    simp only [Nat.cast_zero, Nat.cast_one, Ring.choose_zero_right, Ring.choose_one_right,
+      sub_zero, hmn, zero_sub, ite_true, ← Int.cast_smul_eq_zsmul R, hm]
+    module
+  · have h' : m + n - 1 ≠ -1 := by omega
+    simp [hmn, h']
 
 end TauCeti.CurrentAlgebra

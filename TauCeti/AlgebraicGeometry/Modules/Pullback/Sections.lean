@@ -471,6 +471,18 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.exists_linearEquiv_pullbackSecti
       map_smul' r s := by rw [h, map_smulₛₗ, RingHom.id_apply, h'] }
     (P.bijective_pullbackSectionsLE_ι U ⊤ rfl), LinearEquiv.ofBijective_apply _⟩
 
+/-- For isomorphic modules `M ≅ N`, every section of `g^* M` over `g⁻¹ U` is pulled back from `M`
+exactly when every section of `g^* N` over `g⁻¹ U` is pulled back from `N`. -/
+theorem surjective_pullbackSections_iff_of_iso {N : X.Modules} (e : M ≅ N) :
+    Function.Surjective (pullbackSections g M U) ↔
+      Function.Surjective (pullbackSections g N U) := by
+  have h : ⇑(pullbackSections g N U) ∘ ⇑(e.hom.app U) =
+      ⇑(((pullback g).map e.hom).app (g ⁻¹ᵁ U)) ∘ ⇑(pullbackSections g M U) :=
+    funext fun s ↦ (pullbackSections_naturality g M U e.hom s).symm
+  rw [← Function.Surjective.of_comp_iff' (ConcreteCategory.bijective_of_isIso
+    (((pullback g).map e.hom).app (g ⁻¹ᵁ U))), ← h, Function.Surjective.of_comp_iff _
+      (ConcreteCategory.bijective_of_isIso (e.hom.app U)).2]
+
 /-- Pullback to a smaller open is injective if pullback to the full inverse image is injective
 and restriction to that smaller open is an isomorphism. -/
 lemma pullbackSectionsLE_injective_of_isIso
@@ -491,6 +503,19 @@ lemma pullbackSections_comp_of_eq {gf : Z ⟶ X} (h : f ≫ g = gf) (s : Γ(M, �
     pullbackSections f ((pullback g).obj M) ⊤ (pullbackSections g M ⊤ s) := by
   subst h
   exact pullbackSections_comp g M ⊤ f s
+
+/-- For `h : f ≫ g = gf`, if every section of `g^* M` over `g⁻¹ U` is pulled back from `M` and every
+section of `f^* g^* M` over `f⁻¹ g⁻¹ U` is pulled back from `g^* M`, then every section of `gf^* M`
+over `gf⁻¹ U` is pulled back from `M`. -/
+theorem surjective_pullbackSections_of_comp_eq {gf : Z ⟶ X} (h : f ≫ g = gf)
+    (hg : Function.Surjective (pullbackSections g M U))
+    (hf : Function.Surjective (pullbackSections f ((pullback g).obj M) (g ⁻¹ᵁ U))) :
+    Function.Surjective (pullbackSections gf M U) := by
+  subst h
+  refine (Function.Surjective.of_comp_iff' (ConcreteCategory.bijective_of_isIso
+    (((pullbackComp f g).inv.app M).app ((f ≫ g) ⁻¹ᵁ U))) _).mp ?_
+  exact (congrArg Function.Surjective
+    (funext fun s ↦ pullbackSections_comp g M U f s)).mpr (hf.comp hg)
 
 /-- A morphism out of a pullback `g^* M` is determined by its values on the pullbacks of the
 sections of `M`. -/

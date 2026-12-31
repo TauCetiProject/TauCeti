@@ -84,7 +84,7 @@ theorem hasDerivAt_phase_add_I {ψ : ℝ → ℝ} {x : ℝ} (hψ : ContinuousAt 
   have h1 := hasDerivAt_phase (E := fun z ↦ z + I) (by fun_prop) hx hψ h
   have h2 : ‖(x : ℂ) + I‖ ^ 2 = 1 + x ^ 2 := by
     rw [← normSq_eq_norm_sq, normSq_apply]
-    simp
+    simp only [add_re, add_im, ofReal_re, ofReal_im, I_re, I_im]
     ring
   have h3 : (1 / π : ℂ).re = 1 / π := by rw [← ofReal_one, ← ofReal_div, ofReal_re]
   rwa [DeBranges.deBrangesKernel_add_I, h2, h3, mul_one_div_cancel Real.pi_ne_zero] at h1
@@ -110,8 +110,8 @@ theorem norm_deriv_sub_I_div_mul_sub_two_mul_I_div (x : ℝ) :
     le_rfl (fun z _ ↦ ?_) (x := x) ?_ ?_
   · rw [sub_zero] at h
     rw [h.unique (hasSum_fintype _), Fin.sum_univ_two]
-    simp only [a, Matrix.cons_val_zero, Matrix.cons_val_one, ← normSq_eq_norm_sq, normSq_apply]
-    simp
+    simp only [a, Matrix.cons_val_zero, Matrix.cons_val_one, ← normSq_eq_norm_sq, normSq_apply,
+      sub_re, sub_im, mul_re, mul_im, ofReal_re, ofReal_im, re_ofNat, im_ofNat, I_re, I_im]
     ring
   · beta_reduce
     rw [upperHalfPlaneBlaschkeProduct_def, tprod_fintype, Fin.prod_univ_two]
@@ -157,7 +157,7 @@ theorem norm_deriv_sub_one_add_I_div_sub_one_sub_I (x : ℝ) :
     (by simp) .of_finite ?_ le_rfl (fun z _ ↦ ?_) (x := x) ?_ ?_
   · rw [sub_zero] at h
     rw [h.unique (hasSum_fintype _), Fintype.sum_unique, ← normSq_eq_norm_sq, normSq_apply]
-    simp
+    simp only [sub_re, sub_im, add_re, add_im, ofReal_re, ofReal_im, one_re, one_im, I_re, I_im]
     ring
   · rw [norm_div, norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg 5), norm_def, normSq_apply]
     norm_num

@@ -48,7 +48,7 @@ canonical character of each normal form is found (Labute, Theorem 4).
 
 ## References
 
-* J. P. Labute, *Classification of Demushkin groups*, Canad. J. Math. 19 (1967), 106–132, §2,
+* J. P. Labute, *Classification of Demushkin groups*, Canad. J. Math. 19 (1967), 106–132, §3,
   Proposition 6 and Theorem 4.
 -/
 

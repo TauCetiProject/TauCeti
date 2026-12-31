@@ -72,10 +72,8 @@ theorem hasSum_norm_deriv_sub_of_eqOn_const_mul_cexp_mul_upperHalfPlaneBlaschkeP
       rw [logDeriv_upperHalfPlaneBlaschkeProduct_ofReal ha hs hx]
       simp
     rw [hR, logDeriv_fun_mul (f := fun z ↦ α * cexp (I * c * z)) (x : ℂ)
-      (mul_ne_zero hα0 (exp_ne_zero _)) hB0 (by fun_prop) hB, h1, h2]
-    push_cast
-    simp
-    ring
+      (mul_ne_zero hα0 (exp_ne_zero _)) hB0 (by fun_prop) hB, h1, ofReal_add]
+    linear_combination h2
   have hnorm : ‖R x‖ = 1 := by simp [R, B, hα, ha, norm_exp]
   have hnonneg : 0 ≤ c + (logDeriv B x).im :=
     add_nonneg hc (hsum.nonneg fun i ↦ div_nonneg (by linarith [ha i]) (by positivity))

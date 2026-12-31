@@ -126,6 +126,18 @@ theorem im_inner_trivializedCoeff_add_eq_zero (hω : ω.IsNondegenerate)
     (fun r v w ↦ (hω.symplecticFormAt_apply x _ _).trans (h.eval₂_apply r v w))
     (fun v w ↦ by simp) v w
 
+/-- Along the trajectory a unitary frame is injective, for a Hamiltonian with `C¹` Hamiltonian
+vector field. -/
+theorem injective (h : IsUnitaryOrbitFrame ω J G x Θ Ψ)
+    (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
+      (fun p : ℝ × M ↦ (⟨p.2, ω.hamiltonianVectorField (G p.1) p.2⟩ : TangentBundle I M)))
+    {t : ℝ} (hx : ((0, t), x) ∈ timeDependentFlowDomain fun t ↦ ω.hamiltonianVectorField (G t)) :
+    Injective (Θ t (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (G t)) 0 t x)) := by
+  intro v w hvw
+  obtain ⟨e, he⟩ := h.isInvertible t
+  simp only [h.apply_flow, ← he] at hvw
+  exact e.injective (injective_mfderiv_timeDependentFlowOf hX hx hvw)
+
 omit [FiniteDimensional ℝ E] [T2Space M] [BoundarylessManifold I M] in
 /-- **Change of the frame by a unitary loop.** If `Θ` is a unitary frame near an orbit, with the
 family `Ψ`, and `g_t` is a `C⁴` loop of unitary automorphisms of `F`, then `Θ_t(y) ∘ g_t` is a
