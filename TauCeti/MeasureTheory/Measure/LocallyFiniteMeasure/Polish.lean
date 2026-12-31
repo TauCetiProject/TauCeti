@@ -47,9 +47,7 @@ variable {S : Type*} [TopologicalSpace S] [T2Space S] [LocallyCompactSpace S]
   [SecondCountableTopology S]
 
 /-! ### A countable determining family of tests -/
-
 private def exhaustion : CompactExhaustion S := default
-
 private theorem exists_cutoff (m : ℕ) :
     ∃ χ : C(S, ℝ), EqOn χ 1 (exhaustion m) ∧ IsCompact (tsupport χ) ∧
       ∀ x, 0 ≤ χ x ∧ χ x ≤ 1 := by
@@ -59,6 +57,9 @@ private theorem exists_cutoff (m : ℕ) :
   exact ⟨χ, h1, hK, hχ⟩
 
 private def cutoff (m : ℕ) : C(S, ℝ) := (exists_cutoff (S := S) m).choose
+
+private theorem isCompact_tsupport_cutoff (m : ℕ) :
+  IsCompact (tsupport (cutoff (S := S) m)) := (exists_cutoff (S := S) m).choose_spec.2.1
 
 private theorem cutoff_eqOn_one (m : ℕ) : EqOn (cutoff (S := S) m) 1 (exhaustion m) :=
   (exists_cutoff (S := S) m).choose_spec.1
