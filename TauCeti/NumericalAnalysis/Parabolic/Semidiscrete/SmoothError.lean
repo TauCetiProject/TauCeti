@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.DirichletProblem.LaplacianDomain
+public import TauCeti.Analysis.PDE.DirichletProblem.LaplacianForm
 public import TauCeti.NumericalAnalysis.Parabolic.EllipticInverse
 public import TauCeti.NumericalAnalysis.Parabolic.Semidiscrete.InverseError
 
