@@ -9,24 +9,13 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.Subcomplex
 public import TauCeti.AlgebraicTopology.Singular.MayerVietoris.Basic
 public import TauCeti.AlgebraicTopology.Singular.Subdivision.Small.Subcomplex
 public import TauCeti.Geometry.Manifold.SmoothSingular.Subdivision
-import TauCeti.AlgebraicTopology.Singular.MayerVietoris.Subcomplex
 
 /-!
 # The Mayer–Vietoris sequence of smooth singular chains
 
-Let `M` be a manifold and let `U` and `V` be open subsets. This file proves that if the inclusion
-of smooth singular chains into singular chains is a quasi-isomorphism on `U`, on `V` and on
-`U ∩ V`, then it is one on `U ∪ V`
-(`TauCeti.quasiIso_chainComplexMap_smoothSingularSubcomplex_ι_sup`). This is the binary-union
-hypothesis of Mayer–Vietoris induction (`TauCeti.mayerVietoris_induction`) for the comparison of
-smooth with singular homology; the disjoint-union hypothesis is
-`TauCeti.quasiIso_chainComplexMap_smoothSingularSubcomplex_ι_iSup`.
-
-The smooth singular simplices of an open set `U` are the singular simplices of `U` that are smooth
-as simplices of `M` (`TauCeti.smoothSingularSubcomplex_preimage_subtypeVal`), and the smooth
-singular subcomplex of `M` is affinely stable. So this is the case of smooth simplices of the
-Mayer–Vietoris step for affinely stable subcomplexes
-(`TauCeti.quasiIso_chainComplexMap_preimage_subtypeVal_ι_sup`).
+Let `M` be a manifold and let `U` and `V` be open subsets. This file constructs the Mayer–Vietoris
+long exact sequence of smooth singular homology when `U` and `V` cover `M`, and compares its
+connecting morphism with the singular one.
 
 A singular simplex of an open set `U` is smooth in `U` precisely when its image in `M` is smooth,
 so the smooth singular subcomplexes of `U ⊓ V`, `U`, and `V` form a pushout square with the
@@ -40,12 +29,17 @@ this gives the Mayer–Vietoris long exact sequence of smooth singular homology,
 morphism `TauCeti.smoothMayerVietorisδ`, compatible with the singular Mayer–Vietoris connecting
 morphism (`TauCeti.smoothMayerVietorisδ_ι`).
 
+If the inclusion of smooth singular chains into singular chains is a quasi-isomorphism on `U`, on
+`V` and on `U ∩ V`, then it is one on `U ∪ V`. This is a case of the Mayer–Vietoris step for
+affinely stable subcomplexes, `TauCeti.quasiIso_chainComplexMap_preimage_subtypeVal_ι_sup`: the
+smooth singular simplices of an open set are its singular simplices that are smooth as simplices of
+`M` (`TauCeti.smoothSingularSubcomplex_preimage_subtypeVal`). For `U ∪ V = M`, pass to `M` by
+`TauCeti.quasiIso_chainComplexMap_preimage_subtypeVal_ι_top_iff`.
+
 No `IsManifold` hypothesis on `M`, Hausdorff property or finite-dimensionality is used.
 
 ## Main results
 
-* `TauCeti.quasiIso_chainComplexMap_smoothSingularSubcomplex_ι_sup`: the Mayer–Vietoris step of the
-  comparison of smooth and singular chains.
 * `TauCeti.smallSmoothSingularSubcomplex`, `TauCeti.mem_smallSmoothSingularSubcomplex_iff`, and
   `TauCeti.toSmallSmoothSingularSubcomplex`: the subcomplex of smooth singular simplices
   subordinate to a family of subsets, its membership characterization, and the map into it from an
@@ -56,9 +50,6 @@ No `IsManifold` hypothesis on `M`, Hausdorff property or finite-dimensionality i
   `TauCeti.smoothMayerVietoris_exact₂`, `TauCeti.smoothMayerVietoris_exact₃`: the Mayer–Vietoris
   connecting morphism and long exact sequence in smooth singular homology, compatible with singular
   Mayer–Vietoris via `TauCeti.smoothMayerVietorisδ_ι`.
-* `TauCeti.quasiIso_chainComplexMap_smoothSingularSubcomplex_ι_of_sup_eq_top`: the binary-cover
-  step of the comparison: for `U ⊔ V = ⊤`, quasi-isomorphisms on `U`, `V` and `U ⊓ V` give one on
-  `M`.
 
 ## References
 
@@ -80,23 +71,6 @@ namespace TauCeti
 
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} {M : Type u} [TopologicalSpace M] [ChartedSpace H M]
-
-section MayerVietoris
-
-variable (I) {C : Type v} [Category.{w} C] [Abelian C] [HasCoproducts.{u} C] (R : C)
-
-/-- **The Mayer–Vietoris step of the comparison of smooth and singular chains.** If the inclusion
-of smooth singular chains into singular chains, with coefficients in `R`, is a quasi-isomorphism on
-the open sets `U`, `V` and `U ∩ V` of `M`, then it is a quasi-isomorphism on `U ∪ V`. -/
-theorem quasiIso_chainComplexMap_smoothSingularSubcomplex_ι_sup (U V : Opens M)
-    (hU : QuasiIso (SSet.chainComplexMap (smoothSingularSubcomplex I U).ι R))
-    (hV : QuasiIso (SSet.chainComplexMap (smoothSingularSubcomplex I V).ι R))
-    (hUV : QuasiIso (SSet.chainComplexMap (smoothSingularSubcomplex I ↥(U ⊓ V)).ι R)) :
-    QuasiIso (SSet.chainComplexMap (smoothSingularSubcomplex I ↥(U ⊔ V)).ι R) := by
-  rw [← smoothSingularSubcomplex_preimage_subtypeVal] at hU hV hUV ⊢
-  exact quasiIso_chainComplexMap_preimage_subtypeVal_ι_sup R _ U V hU hV hUV
-
-end MayerVietoris
 
 /-! ### Small smooth singular simplices -/
 
@@ -421,27 +395,5 @@ theorem smoothMayerVietoris_exact₃ (hUV : U ⊔ V = ⊤) (n m : ℕ) (h : m + 
   · simp
 
 end SmoothMayerVietoris
-
-/-! ### The binary-cover step of smoothing -/
-
-section QuasiIso
-
-variable {C : Type v} [Category.{w} C] [HasCoproducts.{u} C] [Abelian C] (R : C)
-
-/-- **The binary-cover step of the smoothing theorem.** Let `U` and `V` be open subsets of `M`
-with `U ⊔ V = ⊤`. If the inclusion of smooth singular chains into singular chains with
-coefficients in `R` is a quasi-isomorphism on `U`, on `V`, and on `U ⊓ V`, then it is a
-quasi-isomorphism on `M`. -/
-theorem quasiIso_chainComplexMap_smoothSingularSubcomplex_ι_of_sup_eq_top
-    {U V : Opens M} (hUV : U ⊔ V = ⊤)
-    (hU : QuasiIso (SSet.chainComplexMap (smoothSingularSubcomplex I U).ι R))
-    (hV : QuasiIso (SSet.chainComplexMap (smoothSingularSubcomplex I V).ι R))
-    (hI : QuasiIso (SSet.chainComplexMap (smoothSingularSubcomplex I ↥(U ⊓ V)).ι R)) :
-    QuasiIso (SSet.chainComplexMap (smoothSingularSubcomplex I M).ι R) := by
-  rw [← quasiIso_chainComplexMap_preimage_subtypeVal_ι_top_iff, ← hUV,
-    smoothSingularSubcomplex_preimage_subtypeVal]
-  exact quasiIso_chainComplexMap_smoothSingularSubcomplex_ι_sup I R U V hU hV hI
-
-end QuasiIso
 
 end TauCeti

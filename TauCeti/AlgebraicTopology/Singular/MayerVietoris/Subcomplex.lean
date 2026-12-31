@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Singular.Additivity
 public import TauCeti.AlgebraicTopology.Singular.MayerVietoris.Basic
 public import TauCeti.AlgebraicTopology.Singular.Subdivision.Small.Subcomplex
+import TauCeti.Algebra.Homology.ShortComplex.Colimit
 import TauCeti.AlgebraicTopology.SimplicialSet.Subcomplex
 import TauCeti.AlgebraicTopology.Singular.Subspace
 import TauCeti.CategoryTheory.Subfunctor.Coproduct
@@ -154,25 +155,17 @@ theorem quasiIso_chainComplexMap_preimage_subtypeVal_ι_iSup {ι : Type u}
   have hc : IsColimit (Cofan.mk (T (⨆ i, s i) : SSet) g) :=
     Subfunctor.isColimitCofanOfPreimageLE _ _ (isColimitCofanToSSetOpens s hs) _
       (fun i ↦ by rw [← SSet.Subcomplex.preimage_eq_subfunctor_preimage]; exact (hT i).ge) _ hg
-  rw [quasiIso_iff]
-  intro k
-  rw [quasiIsoAt_iff_isIso_homologyMap]
-  -- Homology commutes with these coproducts, and the comparison is the coproduct of comparisons.
-  have hc₁ := isColimitCofanMkObjOfIsColimit (HomologicalComplex.homologyFunctor C _ k) _ _
+  -- Chains preserve these coproducts, and a coproduct of quasi-isomorphisms is one.
+  let α : Discrete.functor (fun i ↦ (T (s i) : SSet).chainComplex R) ⟶
+      Discrete.functor (fun i ↦ (toSSet.obj (of (s i))).chainComplex R) :=
+    Discrete.natTrans fun i ↦ SSet.chainComplexMap (T (s i.as)).ι R
+  have (i : Discrete ι) : QuasiIso (α.app i) := h i.as
+  refine quasiIso_of_isColimit
     (isColimitCofanMkObjOfIsColimit ((SSet.chainComplexFunctor C).obj R) _ _ hc)
-  have hc₂ := isColimitCofanSingularHomologyOpens s C R k hs
-  let e := hc₁.coconePointsIsoOfNatIso hc₂
-    (Discrete.natIso fun i ↦ asIso (SSet.homologyMap (T (s i.as)).ι R k))
-  have he : e.hom = SSet.homologyMap (T (⨆ i, s i)).ι R k := by
-    refine hc₁.hom_ext fun ⟨i⟩ ↦ ?_
-    rw [IsColimit.comp_coconePointsIsoOfNatIso_hom]
-    simp only [Cofan.mk_ι_app, Discrete.natIso_hom_app, asIso_hom]
-    exact (SSet.homologyMap_comp (f := (T (s i)).ι) (g := j i) ..).symm.trans
-      ((congrArg (SSet.homologyMap · R k) (hg i)).symm.trans
-        (SSet.homologyMap_comp (f := g i) (g := (T (⨆ i, s i)).ι) ..))
-  have he' : IsIso e.hom := inferInstance
-  rw [he] at he'
-  exact he'
+    (isColimitCofanSingularChainComplexOpens s C R hs) α _ fun ⟨i⟩ ↦ ?_
+  -- Compatibility with the cofan legs is the image of `hg i` under the chain complex functor.
+  exact (Functor.map_comp _ _ _).symm.trans
+    ((congrArg (SSet.chainComplexMap · R) (hg i)).trans (Functor.map_comp _ _ _))
 
 /-- **The countable disjoint-union step.** If countable coproducts are exact in the coefficient
 category and the chains of the simplices in `S` include into singular chains by a quasi-isomorphism

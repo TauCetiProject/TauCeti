@@ -39,7 +39,7 @@ the inclusion of smooth into Lipschitz chains.
 
 ## Main results
 
-* `TauCeti.quasiIso_chainComplexMap_lipschitzSingularSubcomplex_ι_opens` and
+* `TauCeti.quasiIso_chainComplexMap_lipschitzSingularSubcomplex_ι_of_isOpen` and
   `TauCeti.quasiIso_chainComplexMap_lipschitzSingularSubcomplex_ι`: the comparison on open subsets
   of `M` and on `M`, for coefficients in an abelian category with exact countable coproducts.
 * `TauCeti.TopCat.quasiIso_lipschitzSingularChainInclusion`: the comparison for the integral
@@ -71,16 +71,6 @@ namespace TauCeti
 
 section Comparison
 
-/-- A singular simplex of an open subset `U` of `M` is Lipschitz exactly when it is Lipschitz as a
-simplex of `M`. This is `lipschitzSingularSubcomplex_preimage_subtypeVal` with the subspace written
-as the coercion of `U : Opens M` to a type rather than that of `(U : Set M)`. -/
-private lemma lipschitzSingularSubcomplex_preimage_opens {M : Type u} [PseudoEMetricSpace M]
-    (U : Opens M) :
-    (lipschitzSingularSubcomplex M).preimage
-        (toSSet.map (ofHom (ContinuousMap.subtypeVal (U : Set M)))) =
-      lipschitzSingularSubcomplex U :=
-  (isometry_subtypeVal (s := (U : Set M))).lipschitzSingularSubcomplex_preimage
-
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   (I : ModelWithCorners ℝ E H) {M : Type u} [PseudoEMetricSpace M] [ChartedSpace H M]
   [IsManifold I 1 M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [IsRiemannianManifold I M]
@@ -89,9 +79,9 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
 
 include I
 
-/-- The comparison holds on an open set in the domain of an extended chart with convex image. -/
+/-- The comparison holds on a subset of the domain of an extended chart with convex image. -/
 private lemma quasiIso_of_convex_image_extChartAt [Preadditive C] [CategoryWithHomology C]
-    (x : M) {V : Opens M} (hV : (V : Set M) ⊆ (extChartAt I x).source)
+    (x : M) {V : Set M} (hV : V ⊆ (extChartAt I x).source)
     (hc : Convex ℝ (extChartAt I x '' V)) :
     QuasiIso (SSet.chainComplexMap (lipschitzSingularSubcomplex V).ι R) := by
   have hV' : extChartAt I x '' V ⊆ (extChartAt I x).target :=
@@ -111,19 +101,21 @@ private lemma quasiIso_of_convex_image_extChartAt [Preadditive C] [CategoryWithH
 variable [Abelian C] [HasExactColimitsOfShape (Discrete ℕ) C] [T2Space M] [FiniteDimensional ℝ E]
   [SigmaCompactSpace M]
 
-/-- **Lipschitz chains compute singular homology on open subsets.** Let `U` be an open subset of a
+/-- **Lipschitz chains compute singular homology on open subsets.** Let `A` be an open subset of a
 Hausdorff `σ`-compact finite-dimensional Riemannian manifold, with the restricted Riemannian
-distance. The inclusion of Lipschitz into singular chains of `U`, with coefficients in `R`, is a
+distance. The inclusion of Lipschitz into singular chains of `A`, with coefficients in `R`, is a
 quasi-isomorphism. -/
-theorem quasiIso_chainComplexMap_lipschitzSingularSubcomplex_ι_opens (U : Opens M) :
-    QuasiIso (SSet.chainComplexMap (lipschitzSingularSubcomplex U).ι R) := by
+theorem quasiIso_chainComplexMap_lipschitzSingularSubcomplex_ι_of_isOpen {A : Set M}
+    (hA : IsOpen A) :
+    QuasiIso (SSet.chainComplexMap (lipschitzSingularSubcomplex A).ι R) := by
   have : LocallyCompactSpace H := I.locallyCompactSpace
   have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
   have : SecondCountableTopology H := I.secondCountableTopology
   have : SecondCountableTopology M := ChartedSpace.secondCountable_of_sigmaCompact H M
-  rw [← lipschitzSingularSubcomplex_preimage_opens]
-  refine quasiIso_chainComplexMap_preimage_subtypeVal_ι_of_extChartAt I R _ (fun x V hV hc _ ↦ ?_) U
-  rw [lipschitzSingularSubcomplex_preimage_opens]
+  rw [← lipschitzSingularSubcomplex_preimage_subtypeVal]
+  refine quasiIso_chainComplexMap_preimage_subtypeVal_ι_of_extChartAt I R _ (fun x V hV hc _ ↦ ?_)
+    ⟨A, hA⟩
+  rw [lipschitzSingularSubcomplex_preimage_subtypeVal]
   exact quasiIso_of_convex_image_extChartAt I R x hV hc
 
 /-- **Lipschitz chains compute singular homology.** On a Hausdorff `σ`-compact finite-dimensional
@@ -132,8 +124,8 @@ chains, with coefficients in `R`, is a quasi-isomorphism. -/
 theorem quasiIso_chainComplexMap_lipschitzSingularSubcomplex_ι :
     QuasiIso (SSet.chainComplexMap (lipschitzSingularSubcomplex M).ι R) := by
   rw [← quasiIso_chainComplexMap_preimage_subtypeVal_ι_top_iff,
-    lipschitzSingularSubcomplex_preimage_opens]
-  exact quasiIso_chainComplexMap_lipschitzSingularSubcomplex_ι_opens I R ⊤
+    lipschitzSingularSubcomplex_preimage_subtypeVal]
+  exact quasiIso_chainComplexMap_lipschitzSingularSubcomplex_ι_of_isOpen I R (⊤ : Opens M).isOpen
 
 end Comparison
 
@@ -198,15 +190,10 @@ the comparison from relative Lipschitz to relative singular chains of `(M, A)` i
 quasi-isomorphism. -/
 theorem quasiIso_relativeLipschitzSingularChainInclusion_of_isOpen {A : Set M} (hA : IsOpen A) :
     QuasiIso (relativeLipschitzSingularChainInclusion A) := by
-  have h := quasiIso_chainComplexMap_lipschitzSingularSubcomplex_ι_opens I
-    (ModuleCat.of ℤ (ULift.{u} ℤ)) (⟨A, hA⟩ : Opens M)
-  -- Pass from the open set `⟨A, hA⟩` to its carrier, which is `A` by definition, through the
-  -- subcomplex of `M`.
-  rw [← lipschitzSingularSubcomplex_preimage_opens,
-    lipschitzSingularSubcomplex_preimage_subtypeVal] at h
   refine quasiIso_relativeLipschitzSingularChainInclusion A
     (quasiIso_lipschitzSingularChainInclusion I M) ?_
-  rwa [lipschitzSingularChainInclusion_eq_chainComplexMap]
+  rw [lipschitzSingularChainInclusion_eq_chainComplexMap]
+  exact quasiIso_chainComplexMap_lipschitzSingularSubcomplex_ι_of_isOpen I _ hA
 
 end Integral
 
@@ -230,8 +217,8 @@ theorem lipschitzChainFillingVolume_lt_top_iff_exists_d_eq {n : ℕ}
       ∃ b, (((AlgebraicTopology.singularChainComplexFunctor (ModuleCat.{u} ℤ)).obj
         (ModuleCat.of ℤ (ULift.{u} ℤ))).obj (of M)).d (n + 1) n b =
           (lipschitzSingularChainInclusion M).f n c :=
-  lipschitzChainFillingVolume_lt_top_iff_exists_d_eq_of_quasiIso
-    (quasiIso_lipschitzSingularChainInclusion I M) hc
+  lipschitzChainFillingVolume_lt_top_iff_exists_d_eq_of_quasiIsoAt
+    ((quasiIso_lipschitzSingularChainInclusion I M).quasiIsoAt n) hc
 
 end Filling
 

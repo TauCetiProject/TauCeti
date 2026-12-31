@@ -90,11 +90,12 @@ theorem lipschitzChainFillingVolume_eq_top_iff (c : (lipschitzSingularChainCompl
   simpa only [lt_top_iff_ne_top, not_ne_iff] using
     not_congr (lipschitzChainFillingVolume_lt_top_iff c)
 
-/-- If Lipschitz chains of `Y` include into singular chains by a quasi-isomorphism, a Lipschitz
-cycle has finite filling volume exactly when it is the boundary of a singular chain, that is, when
-its class in singular homology vanishes. -/
-theorem lipschitzChainFillingVolume_lt_top_iff_exists_d_eq_of_quasiIso
-    (hY : QuasiIso (lipschitzSingularChainInclusion Y)) {c : (lipschitzSingularChainComplex Y).X n}
+/-- If the inclusion of Lipschitz chains of `Y` into singular chains is a quasi-isomorphism in
+degree `n`, a Lipschitz `n`-cycle has finite filling volume exactly when it is the boundary of a
+singular chain, that is, when its class in singular homology vanishes. -/
+theorem lipschitzChainFillingVolume_lt_top_iff_exists_d_eq_of_quasiIsoAt
+    (hY : QuasiIsoAt (lipschitzSingularChainInclusion Y) n)
+    {c : (lipschitzSingularChainComplex Y).X n}
     (hc : (lipschitzSingularChainComplex Y).d n (n - 1) c = 0) :
     lipschitzChainFillingVolume c < ⊤ ↔
       ∃ b, (((AlgebraicTopology.singularChainComplexFunctor (ModuleCat.{u} ℤ)).obj
@@ -105,7 +106,7 @@ theorem lipschitzChainFillingVolume_lt_top_iff_exists_d_eq_of_quasiIso
   · rw [HomologicalComplex.Hom.comm_apply, mem_lipschitzChainFillings_iff.1 hb]
   · have hnext : (ComplexShape.down ℕ).next n = n - 1 := by cases n <;> simp
     exact ((HomologicalComplex.moduleCat_quasiIsoAt_iff _ (ChainComplex.prev ℕ n) hnext).1
-      (hY.quasiIsoAt n)).2 c hc b hb
+      hY).2 c hc b hb
 
 /-- The zero chain has filling volume zero, witnessed by its zero filling. -/
 @[simp]
