@@ -199,10 +199,8 @@ private def stageHomologyIso (hp : ∀ z, p z ∈ pathComponent γ₀) :
         (cyclicDiscreteEnergyCoconeEndpoint hr S.sqrt_two_mul_cutoff_lt p)) ⋙
           cubicalHomology k m).obj n :=
   have := (S.datum n).latourCellChains.isIso_homotopyPullbackHomologyMap
-    (DGMorseRegionDatum.isSublevelRegion_iff.2 ⟨_, S.setOf_morseFunction_lt_cutoff n ▸ fun _ hq ↦
-      ((mem_freeLoopRegion hr S.sqrt_two_mul_cutoff_lt).1 hq).choose,
-    fun _ hq _ hq' ↦ mem_freeLoopRegion_of_joinedIn hr S.sqrt_two_mul_cutoff_lt
-      pathComponent_subset_of_mem (S.setOf_morseFunction_lt_cutoff n ▸ hq') hq⟩) p m
+    ((S.datum n).isSublevelRegion_freeLoopRegion hr S.sqrt_two_mul_cutoff_lt
+      pathComponent_subset_of_mem (S.setOf_morseFunction_lt_cutoff n)) p m
   asIso ((S.datum n).latourCellChains.homotopyPullbackHomologyMap p m) ≪≫
     (cubicalHomology k m).mapIso
       (freeLoopRegionPullbackIso hr S.sqrt_two_mul_cutoff_lt n pathComponent_subset_of_mem hp)
