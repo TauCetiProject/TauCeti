@@ -8,9 +8,6 @@ module
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.DirectSum
 public import TauCeti.Algebra.Coalgebra.Comodule.SemiInvariant.Basic
 import TauCeti.Algebra.DirectSum.Exact
-import Mathlib.LinearAlgebra.DirectSum.TensorProduct
-import Mathlib.LinearAlgebra.TensorProduct.Associator
-import Mathlib.RingTheory.Flat.Basic
 
 /-!
 # Right semi-invariants in a Peter–Weyl decomposition
@@ -33,7 +30,9 @@ public noncomputable section
 open TensorProduct
 open scoped DirectSum
 
-namespace TauCeti.Comodule
+namespace LinearMap
+
+open TauCeti TauCeti.Comodule
 
 variable {R C D ι : Type*} [CommRing R] [AddCommGroup C] [Module R C] [Coalgebra R C]
   [AddCommGroup D] [Module R D] (f : C →ₗ[R] D) (g : D)
@@ -41,11 +40,6 @@ variable {R C D ι : Type*} [CommRing R] [AddCommGroup C] [Module R C] [Coalgebr
 private def defect (V : Type*) [AddCommGroup V] [Module R V] [Comodule R C V] :
     V →ₗ[R] V ⊗[R] D :=
   f.lTensor V ∘ₗ coact (R := R) (C := C) - (TensorProduct.mk R V D).flip g
-
-private theorem ker_defect (V : Type*) [AddCommGroup V] [Module R V] [Comodule R C V] :
-    LinearMap.ker (defect f g V) = f.semiInvariants g V := by
-  ext v
-  simp [defect, sub_eq_zero]
 
 variable [DecidableEq ι] (M : ι → Type*) [∀ i, AddCommGroup (M i)] [∀ i, Module R (M i)]
   [∀ i, Comodule R C (M i)]
@@ -89,27 +83,15 @@ theorem range_directSumMatrixCoefficientTensor_comp_lmap_semiInvariants
     LinearMap.range (directSumMatrixCoefficientTensor (C := C) M ∘ₗ
       DirectSum.lmap (fun i ↦ (f.semiInvariants g (M i)).subtype.lTensor
         (Module.Dual R (M i)))) = f.semiInvariants g C := by
-  let e := LinearEquiv.ofBijective _ h
-  have hinj : Function.Injective
-      ((directSumMatrixCoefficientTensor (R := R) (C := C) M).rTensor D) :=
-    (e.rTensor D).injective
-  ext c
-  obtain ⟨x, rfl⟩ := h.surjective c
-  rw [LinearMap.range_comp, Submodule.mem_map, ← ker_defect, LinearMap.mem_ker]
-  rw [← LinearMap.comp_apply, defect_comp_directSumMatrixCoefficientTensor,
-    LinearMap.comp_apply,
-    map_eq_zero_iff _ hinj, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    map_eq_zero_iff _ (LinearEquiv.injective _)]
-  simp only [h.injective.eq_iff, exists_eq_right]
-  -- Each equation now involves only the vector factor of a single summand.
-  symm
-  apply DirectSum.exact_lmap_iff.mpr _ x
+  rw [semiInvariants_eq_ker, eq_comm, ← LinearMap.exact_iff]
+  refine (LinearMap.exact_iff_of_surjective_of_bijective_of_injective
+    (DirectSum.lmap (fun i ↦ (f.semiInvariants g (M i)).subtype.lTensor (Module.Dual R (M i))))
+    _ _ _ LinearMap.id _ _ rfl (defect_comp_directSumMatrixCoefficientTensor f g M)
+    Function.surjective_id h ((LinearEquiv.ofBijective _ h).rTensor D).injective).mp ?_
+  rw [LinearEquiv.postcomp_exact_iff_exact, DirectSum.exact_lmap_iff]
   intro i
-  rw [← ker_defect]
-  intro y
-  rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    map_eq_zero_iff _ (LinearEquiv.injective _)]
-  exact Module.Flat.lTensor_exact _ (LinearMap.exact_subtype_ker_map _) y
+  rw [LinearEquiv.postcomp_exact_iff_exact, semiInvariants_eq_ker]
+  exact Module.Flat.lTensor_exact _ (LinearMap.exact_subtype_ker_map _)
 
 /-- The Peter–Weyl coefficient isomorphism restricted to right semi-invariants.
 For a subgroup and the trivial character this is the decomposition of right invariants. -/
@@ -123,14 +105,25 @@ def peterWeylSemiInvariantsEquiv
       (LinearEquiv.ofEq _ _
         (range_directSumMatrixCoefficientTensor_comp_lmap_semiInvariants f g M h))
 
-/-- On each summand the restricted isomorphism still takes the ordinary matrix coefficient. -/
+/-- Forgetting semi-invariance gives the coefficient map after the componentwise inclusions. -/
 @[simp]
-theorem peterWeylSemiInvariantsEquiv_lof_tmul
+theorem coe_peterWeylSemiInvariantsEquiv_apply
+    (h : Function.Bijective (directSumMatrixCoefficientTensor (R := R) (C := C) M))
+    (x : ⨁ i, Module.Dual R (M i) ⊗[R] f.semiInvariants g (M i)) :
+    (f.peterWeylSemiInvariantsEquiv g M h x : C) =
+      directSumMatrixCoefficientTensor (C := C) M
+        (DirectSum.lmap (fun i ↦ (f.semiInvariants g (M i)).subtype.lTensor
+          (Module.Dual R (M i))) x) :=
+  by rfl
+
+/-- On each summand the restricted isomorphism still takes the ordinary matrix coefficient. -/
+theorem coe_peterWeylSemiInvariantsEquiv_lof_tmul
     (h : Function.Bijective (directSumMatrixCoefficientTensor (R := R) (C := C) M))
     (i : ι) (φ : Module.Dual R (M i)) (m : f.semiInvariants g (M i)) :
     (peterWeylSemiInvariantsEquiv f g M h (DirectSum.lof R ι _ i (φ ⊗ₜ[R] m)) : C) =
       matrixCoefficient (C := C) φ (m : M i) := by
-  simp [peterWeylSemiInvariantsEquiv]
+  rw [coe_peterWeylSemiInvariantsEquiv_apply]
+  simp
 
 /-- The inverse places a semi-invariant coefficient in its original summand. -/
 @[simp]
@@ -144,6 +137,6 @@ theorem peterWeylSemiInvariantsEquiv_symm_matrixCoefficient
       DirectSum.lof R ι (fun j ↦ Module.Dual R (M j) ⊗[R] f.semiInvariants g (M j))
         i (φ ⊗ₜ[R] m) := by
   rw [LinearEquiv.symm_apply_eq]
-  exact Subtype.ext (peterWeylSemiInvariantsEquiv_lof_tmul f g M h i φ m).symm
+  exact Subtype.ext (coe_peterWeylSemiInvariantsEquiv_lof_tmul f g M h i φ m).symm
 
-end TauCeti.Comodule
+end LinearMap
