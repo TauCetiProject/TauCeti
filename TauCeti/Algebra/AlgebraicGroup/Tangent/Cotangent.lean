@@ -54,6 +54,8 @@ to turn the coefficient-natural adjoint action into an action on one fixed finit
   (`Derivation.dualCotangentMap_eq_dualMap`) and agrees with precomposition of derivations
   (`Derivation.cotangentLinearEquiv_comp_cotangentSpaceMap`,
   `Derivation.cotangentLinearEquiv_dualCotangentMap`).
+* `BialgHom.dualCotangentMap_injective_iff`: injectivity of the differential on cotangent duals
+  is injectivity of precomposition of `R`-valued derivations.
 * `Derivation.dualCotangentEquiv`: the differential of a bialgebra equivalence.
 * `Derivation.tangentScalarExtensionEquiv_eq_dualTensorHom`: scalar extension of tangent vectors
   through `dualTensorHom`.
@@ -639,14 +641,20 @@ lemma dualCotangentMap_eq_of_derivationComp_cotangentLinearEquiv (φ : A →ₐc
   rw [cotangentLinearEquiv_dualCotangentMap, ← hw,
     derivationComp_derivationComp_eq_self_of_comp_eq_id φ χ h]
 
+/-- The differential on cotangent duals is injective exactly when precomposition of `R`-valued
+derivations along `φ` is. -/
+lemma _root_.BialgHom.dualCotangentMap_injective_iff (φ : A →ₐc[R] A') :
+    Function.Injective (dualCotangentMap φ) ↔
+      Function.Injective (derivationComp (B := R) φ) := by
+  rw [← (cotangentLinearEquiv (R := R) (A := A) (B := R)).injective.of_comp_iff,
+    ← Function.Injective.of_comp_iff' _
+      (cotangentLinearEquiv (R := R) (A := A') (B := R)).bijective]
+  exact iff_of_eq (congrArg _ (funext (cotangentLinearEquiv_dualCotangentMap φ)))
+
 /-- A surjective coordinate map induces an injective differential on cotangent duals. -/
 lemma _root_.BialgHom.dualCotangentMap_injective_of_surjective (φ : A →ₐc[R] A')
-    (hφ : Function.Surjective φ) : Function.Injective (dualCotangentMap φ) := by
-  intro x y hxy
-  apply (cotangentLinearEquiv (R := R) (A := A') (B := R)).injective
-  apply derivationComp_injective_of_surjective φ hφ
-  simpa only [← cotangentLinearEquiv_dualCotangentMap] using
-    congrArg (cotangentLinearEquiv (R := R) (A := A) (B := R)) hxy
+    (hφ : Function.Surjective φ) : Function.Injective (dualCotangentMap φ) :=
+  φ.dualCotangentMap_injective_iff.mpr (derivationComp_injective_of_surjective φ hφ)
 
 /-- The differential on cotangent duals of a derivation is its precomposition along `φ`. -/
 lemma dualCotangentMap_cotangentLinearEquiv_symm (φ : A →ₐc[R] A')

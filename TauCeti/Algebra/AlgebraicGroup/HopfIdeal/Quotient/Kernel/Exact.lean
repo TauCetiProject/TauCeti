@@ -229,7 +229,7 @@ theorem isShortExact_baseChangeMap_iff {S : Type w} [CommRing S] [Algebra R S]
   have hmap : (i.hom : G →ₗ[R] N).lTensor S =
       ((baseChangeMap (K := S) i).hom :
         baseChange (K := S) G →ₗ[S] baseChange (K := S) N).restrictScalars R :=
-    TensorProduct.ext' fun s g ↦ by simp
+    LinearMap.ext fun y ↦ (hom_baseChangeMap_apply i y).symm
   have hi : Function.Surjective i.hom := by
     rw [← BialgHom.coe_toLinearMap, ← Module.FaithfullyFlat.lTensor_surjective_iff_surjective R S,
       hmap, LinearMap.coe_restrictScalars, BialgHom.coe_toLinearMap]
