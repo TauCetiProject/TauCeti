@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 public import TauCeti.LinearAlgebra.Matrix.RaisesDegree
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL
 import TauCeti.LinearAlgebra.Matrix.HermiteNormalForm.Valuation.Pair
+import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
 # Triangular decomposition of matrices over the finite adeles
@@ -33,6 +35,14 @@ degree `≥ 0`, that is, are block triangular for the blocks of equal degree
 
 * `IsDedekindDomain.FiniteAdeleRing.exists_raisesDegree_mul_integralGL`: for every square matrix
   `Z` over `𝔸_f` there is `k ∈ GL_n(Ô)` such that `Z k` and `(Z k)⁻¹` have degree `≥ 0`.
+* `IsDedekindDomain.FiniteAdeleRing.exists_mem_range_integralGL_mul_mem_blockTriangularGroup`: every
+  element of `GL_n(𝔸_f)` is the product of an element of `GL_n(Ô)` and one of a given standard
+  parabolic subgroup `P(𝔸_f)`.
+* `IsDedekindDomain.FiniteAdeleRing.compactSpace_quotient_blockTriangularGroup`: the quotient
+  `GL_n(𝔸_f) ⧸ P(𝔸_f)` is compact if the local integer rings are.
+* `IsDedekindDomain.FiniteAdeleRing.ofAdicCompletionGL_mem_upperTriangularGroup_iff`,
+  `IsDedekindDomain.FiniteAdeleRing.diag_ofAdicCompletionGL`: upper triangular matrices with
+  trivial components away from one place, and their diagonals.
 
 ## References
 
@@ -48,7 +58,7 @@ hermitian space. The proof here is independent: it goes through valuation pairs.
 
 public section
 
-open Matrix
+open Matrix TauCeti
 
 namespace IsDedekindDomain.FiniteAdeleRing
 
@@ -74,5 +84,77 @@ theorem exists_raisesDegree_mul_integralGL {ι : Type*} [Fintype ι] [DecidableE
     rw [integralGL_def, raisesDegree_zero_iff_blockTriangular]
     exact hk
   exact ⟨k, hb, hb.inv⟩
+
+/-- **The Iwasawa decomposition** for a standard parabolic subgroup of `GL_ι(𝔸_f)`: every `g` is
+`k * p` with `k ∈ GL_ι(Ô)` and `p` block upper triangular. -/
+theorem exists_mem_range_integralGL_mul_mem_blockTriangularGroup {ι α : Type*} [Fintype ι]
+    [DecidableEq ι] [LinearOrder α] (b : ι → α) (g : GL ι (FiniteAdeleRing R K)) :
+    ∃ k ∈ (integralGL K ι (R := R)).range, ∃ p ∈ blockTriangularGroup (FiniteAdeleRing R K) b,
+      g = k * p := by
+  obtain ⟨W, hW⟩ := (isValuationPair_integralAdeles R K).exists_blockTriangular_mul b g.val
+  -- `W` lives in `GL ι` of the subring `(integralAdeles R K).toSubring`, whose underlying subtype
+  -- is that of `integralAdeles R K`; `Subalgebra.toSubring_subtype` identifies the inclusions.
+  rw [Subalgebra.toSubring_subtype] at hW
+  refine ⟨(integralGL K ι W)⁻¹, inv_mem ⟨W, rfl⟩, integralGL K ι W * g,
+    mem_blockTriangularGroup_iff.2 ?_, (inv_mul_cancel_left _ g).symm⟩
+  rw [integralGL_def]
+  exact hW
+
+/-- **The partial flag varieties of `GL_ι` over the finite adeles are compact** if the local integer
+rings are, for instance over a number field: the quotient by a standard parabolic subgroup is
+compact. -/
+instance compactSpace_quotient_blockTriangularGroup {ι α : Type*} [Fintype ι] [DecidableEq ι]
+    [LinearOrder α] [∀ v : HeightOneSpectrum R, CompactSpace (v.adicCompletionIntegers K)]
+    (b : ι → α) :
+    CompactSpace (GL ι (FiniteAdeleRing R K) ⧸ blockTriangularGroup (FiniteAdeleRing R K) b) := by
+  refine QuotientGroup.compactSpace_of_isCompact_mul_eq_univ (isCompact_range_integralGL K ι) <|
+    Set.eq_univ_of_forall fun g ↦ ?_
+  obtain ⟨k, hk, p, hp, rfl⟩ := exists_mem_range_integralGL_mul_mem_blockTriangularGroup b g
+  exact Set.mul_mem_mul hk hp
+
+/-- The full flag variety of `GL_ι` over the finite adeles is compact if the local integer rings
+are. -/
+instance compactSpace_quotient_upperTriangularGroup {ι : Type*} [Fintype ι] [LinearOrder ι]
+    [∀ v : HeightOneSpectrum R, CompactSpace (v.adicCompletionIntegers K)] :
+    CompactSpace (GL ι (FiniteAdeleRing R K) ⧸ upperTriangularGroup ι (FiniteAdeleRing R K)) := by
+  rw [← blockTriangularGroup_eq_upperTriangularGroup_of_strictMono strictMono_id]
+  infer_instance
+
+section OfAdicCompletion
+
+variable {ι : Type*} [Fintype ι] [LinearOrder ι] (v : HeightOneSpectrum R)
+
+/-- A matrix over the completion at `v`, extended by the identity matrix at the other places, is
+upper triangular exactly if the matrix is. -/
+-- Not a simp lemma: `UpperTriangularGroup.mem_iff` already rewrites the left-hand side.
+theorem ofAdicCompletionGL_mem_upperTriangularGroup_iff {g : GL ι (v.adicCompletion K)} :
+    ofAdicCompletionGL K v g ∈ upperTriangularGroup ι (FiniteAdeleRing R K) ↔
+      g ∈ upperTriangularGroup ι (v.adicCompletion K) := by
+  refine ⟨fun h ↦ ?_, fun h ↦ UpperTriangularGroup.mem_iff.2 fun i j hij ↦ ext K fun u ↦ ?_⟩
+  · simpa using
+      (UpperTriangularGroup.map (proj K v : _ →+* v.adicCompletion K) ⟨_, h⟩).property
+  · rw [apply_eq_map_proj_apply]
+    obtain rfl | hu := eq_or_ne u v
+    · simpa using UpperTriangularGroup.mem_iff.1 h hij
+    · rw [map_proj_ofAdicCompletionGL_of_ne hu]
+      simp [(show j < i from hij).ne']
+
+/-- The diagonal of a matrix over the completion at `v`, extended by the identity matrix at the
+other places. -/
+@[simp]
+theorem diag_ofAdicCompletionGL (b : upperTriangularGroup ι (v.adicCompletion K))
+    (h : ofAdicCompletionGL K v b ∈ upperTriangularGroup ι (FiniteAdeleRing R K)) (i : ι) :
+    UpperTriangularGroup.diag ⟨ofAdicCompletionGL K v b, h⟩ i =
+      unitsOfAdicCompletion K v (UpperTriangularGroup.diag b i) := by
+  ext : 1
+  rw [UpperTriangularGroup.diag_apply_val]
+  refine ext K fun u ↦ ?_
+  rw [apply_eq_map_proj_apply]
+  obtain rfl | hu := eq_or_ne u v
+  · simp
+  · rw [map_proj_ofAdicCompletionGL_of_ne hu]
+    simp [ofAdicCompletion_apply_of_ne K hu]
+
+end OfAdicCompletion
 
 end IsDedekindDomain.FiniteAdeleRing

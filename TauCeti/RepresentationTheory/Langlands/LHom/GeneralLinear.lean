@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Langlands.LGroup.GeneralLinear
 public import TauCeti.RepresentationTheory.Langlands.LHom.Basic
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Commutative
+import TauCeti.Algebra.BigOperators.ZPow
 
 /-!
 # L-homomorphisms between general linear groups
@@ -22,18 +23,21 @@ part of `φ`. It is the identity on `GL_n(E)` for the identity L-homomorphism, i
 of L-homomorphisms into composition over `W`, and conjugating `φ` by a point of `GL_m` conjugates
 it.
 
-Two families of examples are given. A continuous homomorphism `r : W → GL_m(E)` defines an
+Three families of examples are given. A continuous homomorphism `r : W → GL_m(E)` defines an
 L-homomorphism with trivial homomorphism of affine groups and matrix part `(t, w) ↦ r(w)`; for
 `n = 0`, where the source is the L-group of the trivial group, this is the L-homomorphism of
 the L-parameter `r`, for example of an Artin representation if `W` is a Galois group and `E = ℂ`.
 The integral powers `det ^ k` of the determinant define L-homomorphisms to `GL₁`. For `n = 1` these
-are the power maps `x ↦ x ^ k`.
+are the power maps `x ↦ x ^ k`. In the other direction, integers `k₀, …, kₙ₋₁` define the
+L-homomorphism `x ↦ diag(x ^ k₀, …, x ^ kₙ₋₁)` from `GL₁` to `GL_n`.
 
 ## Main definitions
 
 * `TauCeti.Langlands.LHom.generalLinearHom`: the matrix part `GL_n(E) × W → GL_m(E)`.
 * `TauCeti.Langlands.LHom.ofContinuousMonoidHom`: the L-homomorphism of `r : W → GL_m(E)`.
 * `TauCeti.Langlands.LHom.determinantZPow`: the L-homomorphism `det ^ k` from `GL_n` to `GL₁`.
+* `TauCeti.Langlands.LHom.diagonalZPow`: the L-homomorphism `x ↦ diag(x ^ k₀, …, x ^ kₙ₋₁)` from
+  `GL₁` to `GL_n`.
 
 ## Main results
 
@@ -51,6 +55,11 @@ are the power maps `x ↦ x ^ k`.
   `TauCeti.Langlands.LHom.determinantZPow_comp_determinantZPow`,
   `TauCeti.Langlands.LHom.determinantZPow_comap`, `TauCeti.Langlands.LHom.smul_determinantZPow`:
   the identity, composition, pull-back and conjugation for `det ^ k`.
+* `TauCeti.Langlands.LHom.generalLinearHom_diagonalZPow_apply`: the map
+  `x ↦ diag(x ^ k₀, …, x ^ kₙ₋₁)` on points.
+* `TauCeti.Langlands.LHom.determinantZPow_comp_diagonalZPow`,
+  `TauCeti.Langlands.LHom.diagonalZPow_comp_determinantZPow`: its composites with powers of the
+  determinant.
 
 ## References
 
@@ -280,5 +289,88 @@ theorem smul_determinantZPow
     g • determinantZPow E W n k = determinantZPow E W n k :=
   LHom.ext (by rw [smul_hom, CommHopfAlgCat.smul_hom_of_isCocomm]) <|
     CrossedCocycle.ext fun w ↦ by simp [smul_cocycle]
+
+/-! ### Powers of the determinant on the diagonal -/
+
+variable (E W) in
+/-- **The L-homomorphism `x ↦ diag(x ^ k₀, …, x ^ kₙ₋₁)`** from the L-group of `GL₁` to the L-group
+of `GL_n`. If all `k i` are `1`, it is the inclusion of the scalar matrices. -/
+def diagonalZPow (k : Fin n → ℤ) :
+    LHom (1 : W →* Aut (GeneralLinear.coordinateHopfAlgebra E 1))
+      (1 : W →* Aut (GeneralLinear.coordinateHopfAlgebra E n)) :=
+  ofEquivariant (CommHopfAlgCat.ofHom
+    (GeneralLinear.coordinateBialgHomOfDiagonal E fun i ↦
+      GeneralLinear.determinantGroupLike E 1 ^ k i))
+    (by simp)
+
+omit [IsTopologicalRing E] in
+@[simp]
+theorem diagonalZPow_hom (k : Fin n → ℤ) :
+    (diagonalZPow E W k).hom = CommHopfAlgCat.ofHom
+      (GeneralLinear.coordinateBialgHomOfDiagonal E fun i ↦
+        GeneralLinear.determinantGroupLike E 1 ^ k i) :=
+  ofEquivariant_hom ..
+
+omit [IsTopologicalRing E] in
+@[simp]
+theorem diagonalZPow_cocycle (k : Fin n → ℤ) : (diagonalZPow E W k).cocycle = 1 :=
+  ofEquivariant_cocycle ..
+
+/-- **The L-homomorphism `x ↦ diag(x ^ k₀, …, x ^ kₙ₋₁)` on points**, where the point `x` of `GL₁`
+is written as a determinant. -/
+@[simp]
+theorem generalLinearHom_diagonalZPow_apply (k : Fin n → ℤ) (x : GL (Fin 1) E × W) :
+    (diagonalZPow E W k).generalLinearHom x =
+      GeneralLinearGroup.diagonal fun i ↦ GeneralLinearGroup.det x.1 ^ k i := by
+  rw [generalLinearHom_apply, diagonalZPow_hom, diagonalZPow_cocycle, CommHopfAlgCat.hom_ofHom,
+    GeneralLinear.pointsMulEquiv_mapDomain_coordinateBialgHomOfDiagonal]
+  simp
+
+/-- For `k = 1` the L-homomorphism `diagonalZPow` is the inclusion of the scalar matrices on
+points. -/
+theorem generalLinearHom_diagonalZPow_one_apply (x : GL (Fin 1) E × W) :
+    (diagonalZPow E W (1 : Fin n → ℤ)).generalLinearHom x =
+      GeneralLinearGroup.scalar (Fin n) (GeneralLinearGroup.det x.1) := by
+  ext i j
+  simp [diagonal_apply]
+
+omit [IsTopologicalRing E] in
+/-- For `n = 1` the L-homomorphism `diagonalZPow` is a power map of `GL₁`. -/
+@[simp]
+theorem diagonalZPow_fin_one (k : Fin 1 → ℤ) :
+    diagonalZPow E W k = determinantZPow E W 1 (k 0) :=
+  LHom.ext (by
+    rw [diagonalZPow_hom, determinantZPow_hom,
+      GeneralLinear.coordinateBialgHomOfDiagonal_fin_one]) (by simp)
+
+omit [IsTopologicalRing E] in
+/-- The pull-back of `x ↦ diag(x ^ k₀, …, x ^ kₙ₋₁)` along `ι : W' → W` is the same map. -/
+@[simp]
+theorem diagonalZPow_comap {W' : Type*} [Group W'] [TopologicalSpace W'] (k : Fin n → ℤ)
+    (ι : W' →ₜ* W) :
+    -- The trivial action of `W` pulls back to the trivial action of `W'` by definition.
+    (diagonalZPow E W k).comap ι = diagonalZPow E W' k :=
+  ofEquivariant_comap ..
+
+/-- The map `x ↦ diag(x ^ k₀, …, x ^ kₙ₋₁)`, followed by `det ^ j`, is the power map with exponent
+`(∑ i, k i) * j`. -/
+@[simp]
+theorem determinantZPow_comp_diagonalZPow (j : ℤ) (k : Fin n → ℤ) :
+    (determinantZPow E W n j).comp (diagonalZPow E W k) =
+      determinantZPow E W 1 ((∑ i, k i) * j) := by
+  simp only [determinantZPow, diagonalZPow, ofEquivariant_comp_ofEquivariant,
+    ← CommHopfAlgCat.ofHom_comp, GeneralLinear.comp_coordinateBialgHomOfGroupLike, map_zpow,
+    GeneralLinear.mapGroupLike_coordinateBialgHomOfDiagonal, _root_.zpow_mul,
+    Finset.prod_zpow_eq_zpow_sum]
+
+/-- The power map with exponent `j`, followed by `x ↦ diag(x ^ k₀, …, x ^ kₙ₋₁)`, has the
+exponents `j * k i`. -/
+@[simp]
+theorem diagonalZPow_comp_determinantZPow (j : ℤ) (k : Fin n → ℤ) :
+    (diagonalZPow E W k).comp (determinantZPow E W 1 j) =
+      diagonalZPow E W fun i ↦ j * k i := by
+  simp only [determinantZPow, diagonalZPow, ofEquivariant_comp_ofEquivariant,
+    ← CommHopfAlgCat.ofHom_comp, GeneralLinear.comp_coordinateBialgHomOfDiagonal, map_zpow,
+    GeneralLinear.mapGroupLike_coordinateBialgHomOfGroupLike, _root_.zpow_mul]
 
 end TauCeti.Langlands.LHom

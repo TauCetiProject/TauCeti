@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import TauCeti.Algebra.GroupAction.DiagonalOrbits
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 public import TauCeti.RepresentationTheory.HeckeAlgebra.FunctionAlgebra
@@ -15,6 +16,7 @@ public import TauCeti.RepresentationTheory.HeckeOperator.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Symmetric
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.IwasawaBruhat
+import TauCeti.LinearAlgebra.Matrix.HermiteNormalForm.Valuation.Pair
 
 /-!
 # Gelfand's trick for `GL_n` over a valuation subring
@@ -47,6 +49,13 @@ Combining the symmetrizing right factor over a valuation pair
   valuation are those over its valuation subring.
 * `Valuation.isMulCommutative_heckeAlgebraLevel_integralGL_integer`: the Hecke algebra of level
   `integralGL v.integer F n` over a commutative ring is commutative, for a valuation `v` of `F`.
+
+For a valuation ring `R` with fraction field `K` the file also has:
+
+* `TauCeti.exists_mem_integralGL_mul_mem_blockTriangularGroup`: the Iwasawa decomposition for a
+  standard parabolic subgroup.
+* `HeckeRing.GLn.diag_mem_range_unitsMap_of_mem_integralGL`: the diagonal entries of an integral
+  upper triangular matrix are units.
 
 For the ring of integers of a valuation the file also has:
 
@@ -239,6 +248,38 @@ theorem diagGL_mem_integralGL_integer_iff {m F : Type*} [Fintype m] [DecidableEq
   refine forall_congr' fun i ↦ ?_
   rw [Pi.inv_apply, Units.val_inv_eq_inv_val, map_inv₀,
     inv_le_one₀ (pos_iff_ne_zero.2 (v.ne_zero_iff.2 (t i).ne_zero)), ← le_antisymm_iff]
+
+/-- **The Iwasawa decomposition** for a standard parabolic subgroup of `GL_m(K)`, where `K` is the
+fraction field of a valuation ring `R`: every `g` is `k * p` with `k ∈ GL_m(R)` and `p` block upper
+triangular. -/
+theorem _root_.TauCeti.exists_mem_integralGL_mul_mem_blockTriangularGroup (R : Type*) {K : Type*}
+    [CommRing R] [IsDomain R] [ValuationRing R] [Field K] [Algebra R K] [IsFractionRing R K]
+    {m α : Type*} [Fintype m] [DecidableEq m] [LinearOrder α] (b : m → α) (g : GL m K) :
+    ∃ k ∈ integralGL R K m, ∃ p ∈ blockTriangularGroup K b, g = k * p := by
+  -- Row reduction over the valuation subring makes `W * g` block triangular.
+  let O := (ValuationRing.valuation R K).valuationSubring
+  obtain ⟨W, hW⟩ := O.isValuationPair_toSubring.exists_blockTriangular_mul b g.val
+  let k : GL m K := GeneralLinearGroup.map O.toSubring.subtype W
+  have hk : k ∈ integralGL R K m := by
+    refine ⟨GeneralLinearGroup.map (ValuationRing.equivInteger R K).symm W, ?_⟩
+    ext i j
+    simp only [GeneralLinearGroup.map_apply, k, ← ValuationRing.coe_equivInteger_apply]
+    exact congrArg Subtype.val ((ValuationRing.equivInteger R K).apply_symm_apply _)
+  exact ⟨k⁻¹, inv_mem hk, k * g, mem_blockTriangularGroup_iff.2 hW, (inv_mul_cancel_left k g).symm⟩
+
+/-- The diagonal entries of an upper triangular matrix in `GL_m(R)` are units of `R`, where `R` is a
+subring of `K`. -/
+theorem diag_mem_range_unitsMap_of_mem_integralGL {R K m : Type*} [CommRing R] [CommRing K]
+    [Algebra R K] [FaithfulSMul R K] [Fintype m] [LinearOrder m] {b : upperTriangularGroup m K}
+    (hb : (b : GL m K) ∈ integralGL R K m) (i : m) :
+    UpperTriangularGroup.diag b i ∈ (Units.map (algebraMap R K : R →* K)).range := by
+  obtain ⟨a, ha⟩ := hb
+  have hij (i j : m) : algebraMap R K (a i j) = (b : GL m K) i j := by
+    rw [← ha, GeneralLinearGroup.map_apply]
+  have hau : a ∈ upperTriangularGroup m R := UpperTriangularGroup.mem_iff.2 fun i j h ↦
+    FaithfulSMul.algebraMap_injective R K <| by
+      rw [hij, map_zero, UpperTriangularGroup.isUpperTriangular b h]
+  exact ⟨UpperTriangularGroup.diag ⟨a, hau⟩ i, Units.ext <| by simp [hij]⟩
 
 /-- **The Iwasawa decomposition** `GL_m(F) = N T GL_m(𝒪)` for the ring of integers `𝒪` of a
 valuation of a field `F`: every `g` is `u * t * k` with `u` upper unitriangular, `t` diagonal and

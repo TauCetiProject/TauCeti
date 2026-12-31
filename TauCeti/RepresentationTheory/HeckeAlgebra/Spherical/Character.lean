@@ -20,7 +20,9 @@ double coset operators. `Representation.hasSphericalCharacter_iff_of_isCosetSyst
 only a family of representatives covering all double cosets, using a finite system of
 left cosets for each. For the level algebra, the kernel of `x ↦ f x⁻¹` must act on the
 right as the scalar `χ f` for every Hecke function `f`
-(`Representation.hasSphericalCharacter_iff_rightAction`).
+(`Representation.hasSphericalCharacter_iff_rightAction`). A character passes from `σ` to `π` along
+a family of intertwining maps `π → σ` that separates the vectors of `π`, if `π` has nonzero fixed
+vectors (`Representation.HasSphericalCharacter.of_forall_intertwiningMap`).
 -/
 
 public section
@@ -70,6 +72,26 @@ theorem HasSphericalCharacter.unique
     (h' : π.HasSphericalCharacter K ψ) : χ = ψ :=
   AlgHom.ext fun f ↦ eq_of_smul_eq_smul fun v : ↥(weightSpace (π.comp K.subtype) 1) ↦
     (h.heckeAction_apply f v).symm.trans (h'.heckeAction_apply f v)
+
+/-- **Spherical characters pull back along jointly injective families of intertwining maps.** If the
+Hecke algebra acts through `χ` on the fixed vectors of `σ`, and the intertwining maps `Φ i : π → σ`
+separate the vectors of `π`, then it acts through `χ` on the fixed vectors of `π`, provided that
+there are nonzero ones. For a single map this is the case of a subrepresentation. -/
+theorem HasSphericalCharacter.of_forall_intertwiningMap {ι : Sort*}
+    (h : σ.HasSphericalCharacter K χ) (Φ : ι → π.IntertwiningMap σ)
+    (hΦ : ∀ v w, (∀ i, Φ i v = Φ i w) → v = w)
+    (hπ : Nontrivial (weightSpace (π.comp K.subtype) 1)) : π.HasSphericalCharacter K χ := by
+  rw [hasSphericalCharacter_iff] at h ⊢
+  refine ⟨hπ, fun f v hv ↦ hΦ _ _ fun i ↦ ?_⟩
+  have hv' : Φ i v ∈ weightSpace (σ.comp K.subtype) 1 := by
+    rw [mem_weightSpace_comp_subgroup_subtype_one_iff] at hv ⊢
+    exact fun k hk ↦ (Φ i).stabilizer_le v (hv k hk)
+  have heq := heckeOperator_apply_map (ρ := π) (ρ' := σ) f.isHeckeFunction.finite_support
+    (Φ i).toLinearMap (fun g _ ↦ (Φ i).isIntertwining _ _ g) v
+  rwa [π.heckeOperator_apply_eq_heckeOp f.isHeckeFunction.finite_support,
+    σ.heckeOperator_apply_eq_heckeOp f.isHeckeFunction.finite_support,
+    IntertwiningMap.toLinearMap_apply, IntertwiningMap.toLinearMap_apply, h.2 f _ hv',
+    ← map_smul] at heq
 
 /-- Transport the character through an equivalence of representations. -/
 theorem HasSphericalCharacter.map (h : π.HasSphericalCharacter K χ)
