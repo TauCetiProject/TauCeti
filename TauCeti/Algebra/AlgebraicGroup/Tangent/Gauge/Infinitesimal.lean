@@ -648,8 +648,10 @@ theorem pointRightLogDeriv_lie (D' : Derivation R B B) (g : WithConv (H →ₐ[R
         ⁅D.pointRightLogDeriv g, D'.pointRightLogDeriv g⁆ := by
   have hDD : toConv (((⁅D, D'⁆ : Derivation R B B) : B →ₗ[R] B) ∘ₗ g.ofConv.toLinearMap) =
       toConv ((D : B →ₗ[R] B) ∘ₗ (D' : B →ₗ[R] B) ∘ₗ g.ofConv.toLinearMap) -
-        toConv ((D' : B →ₗ[R] B) ∘ₗ (D : B →ₗ[R] B) ∘ₗ g.ofConv.toLinearMap) :=
-    ofConv_injective (LinearMap.ext fun a ↦ commutator_apply (D1 := D) (D2 := D') _)
+        toConv ((D' : B →ₗ[R] B) ∘ₗ (D : B →ₗ[R] B) ∘ₗ g.ofConv.toLinearMap) := by
+    rw [← toConv_sub]
+    refine congrArg toConv (LinearMap.ext fun a ↦ ?_)
+    simp only [LinearMap.comp_apply, LinearMap.sub_apply, coeFn_coe, commutator_apply]
   have hω (E : Derivation R B B) : (Bialgebra.CounitAlgebra.algEquivSelf R H B).toLinearMap ∘ₗ
       (E.pointRightLogDeriv g : H →ₗ[R] Bialgebra.CounitAlgebra R H B) =
         (toConv ((E : B →ₗ[R] B) ∘ₗ g.ofConv.toLinearMap) *

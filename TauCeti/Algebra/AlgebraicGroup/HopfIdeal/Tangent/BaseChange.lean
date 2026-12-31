@@ -231,10 +231,9 @@ theorem projective_cotangentSpace_quotient_of_forall_mem_iff {R : Type u} {H : T
       (x : B ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)),
       Derivation.tangentScalarExtensionEquiv x ∈ J.lieSubalgebra (B := B) ↔ x ∈ V.baseChange B) :
     Module.Projective R (Bialgebra.CotangentSpace R (H ⧸ J.toIdeal)) := by
-  let ω := Bialgebra.CotangentSpace R H
   let W := Bialgebra.CotangentSpace R (H ⧸ J.toIdeal)
   let ψ := Bialgebra.Quotient.mkBialgHom (R := R) J.toIdeal
-  let π : ω →ₗ[R] W := Bialgebra.cotangentSpaceMap ψ
+  let π : Bialgebra.CotangentSpace R H →ₗ[R] W := Bialgebra.cotangentSpaceMap ψ
   have hψ : Function.Surjective ψ := Bialgebra.Quotient.mkBialgHom_surjective _
   have hπ : Function.Surjective π := Bialgebra.cotangentSpaceMap_surjective hψ
   have hψJ {a : H} : ψ a = 0 ↔ a ∈ J.toIdeal := by
@@ -244,18 +243,21 @@ theorem projective_cotangentSpace_quotient_of_forall_mem_iff {R : Type u} {H : T
   have := TrivSqZeroExt.isCentralScalar_moduleMulOpposite R W
   let B := _root_.TrivSqZeroExt R W
   -- The tangent vectors in `V` vanish on `J`, so they factor through `π`.
-  have hker {f : Module.Dual R ω} (hf : f ∈ V) : LinearMap.ker π ≤ LinearMap.ker f := by
+  have hker {f : Module.Dual R _} (hf : f ∈ V) : LinearMap.ker π ≤ LinearMap.ker f := by
     rw [Bialgebra.ker_cotangentSpaceMap_of_surjective hψ]
     rintro _ ⟨a, ha, rfl⟩
-    have hfa := (mem_lieSubalgebra_iff J _).1 ((h B (1 ⊗ₜ f)).2
-      (Submodule.tmul_mem_baseChange_of_mem _ hf)) a (hψJ.1 ha)
-    rw [Derivation.tangentScalarExtensionEquiv_tmul_apply, one_mul] at hfa
+    have hfa := congrArg (Bialgebra.CounitAlgebra.algEquivSelf R H B)
+      ((mem_lieSubalgebra_iff J _).1 ((h B (1 ⊗ₜ f)).2
+        (Submodule.tmul_mem_baseChange_of_mem _ hf)) a (hψJ.1 ha))
+    rw [Derivation.algEquivSelf_tangentScalarExtensionEquiv_tmul_apply, one_mul, map_zero,
+      TrivSqZeroExt.algebraMap_eq_inl, ← TrivSqZeroExt.inl_zero] at hfa
     exact TrivSqZeroExt.inl_injective hfa
   -- Hence the `W`-component of an element of `B ⊗ V` is the composite of `π` with a map in the
   -- range of `W* ⊗ W → Hom(W, W)`.
-  have hV {x : B ⊗[R] Module.Dual R ω} (hx : x ∈ V.baseChange B) :
+  have hV {x : B ⊗[R] Module.Dual R _} (hx : x ∈ V.baseChange B) :
       ∃ t, dualTensorHom R W W t ∘ₗ π =
-        TrivSqZeroExt.sndHom R W ∘ₗ dualTensorHom R ω B (TensorProduct.comm R B _ x) := by
+        TrivSqZeroExt.sndHom R W ∘ₗ dualTensorHom R _ B (TensorProduct.comm R B _ x) := by
+    rw [Submodule.baseChange, LinearMap.mem_range] at hx
     obtain ⟨y, rfl⟩ := hx
     induction y using TensorProduct.inductionOn with
     | tmul b v =>
