@@ -88,7 +88,7 @@ theorem existsUnique_isSeqCode_of_isSigma01 (hB : M ⊨ basicAxioms) (hI : M ⊨
         (Fin.snoc (Fin.snoc (Fin.snoc xs l) k) p) Xs} = S := by
     ext p
     rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, BareFormula.Realize,
-      realize_boundedPairRelFormula hB hI0]
+      realize_boundedPairRelFormula]
     refine ⟨fun ⟨_, i, j, hi, _, hp, hφij⟩ => ⟨i, j, hi, hp, (hR i j hi).mp hφij⟩,
       fun ⟨i, j, hi, hp, hij⟩ => ?_⟩
     have hjk : lt j k := hbound i j hi hij

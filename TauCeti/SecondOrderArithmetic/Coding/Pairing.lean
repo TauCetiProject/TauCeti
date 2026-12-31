@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.SecondOrderArithmetic.Subsystems.Arithmetic
+public import TauCeti.SecondOrderArithmetic.Syntax.Prenex
 import TauCeti.ModelTheory.Semantics
 
 /-!
@@ -267,65 +268,65 @@ It is `Σ⁰₁` whenever `φ` is `Σ⁰₁` (`isSigma01_boundedPairRelFormula`)
 def boundedPairRelFormula {α : Type u'} {β : Type v'} {n s : ℕ}
     (φ : SecondOrder.BoundedFormula L2 α β (n + 2) s) :
     SecondOrder.BoundedFormula L2 α β (n + 3) s :=
-  let σ : Fin (n + 3) → L2.Term (α ⊕ Fin (n + 6)) :=
+  let σ : Fin (n + 2) → L2.Term (α ⊕ Fin (n + 5)) :=
     Fin.snoc
-      (Fin.snoc
-        (Fin.snoc (fun i : Fin n => &(Fin.castAdd 6 i))
-          (&(Fin.last (n + 4)).castSucc))
-        (&(Fin.last (n + 5))))
-      (&(Fin.last (n + 3)).castSucc.castSucc)
-  ∃ⁿ (exLtN (&(Fin.last n).castSucc.castSucc.castSucc)
-    (exLtN (&(Fin.last (n + 1)).castSucc.castSucc.castSucc)
-      ((&(Fin.last (n + 2)).castSucc.castSucc.castSucc ='
-          pairTerm (&(Fin.last (n + 4)).castSucc) (&(Fin.last (n + 5)))) ⊓
-        φ.boundExN.substBoundN σ)))
+      (Fin.snoc (fun i : Fin n => &(Fin.castAdd 5 i)) (&(Fin.last (n + 3)).castSucc))
+      (&(Fin.last (n + 4)))
+  SecondOrder.BoundedFormula.prenexExLtN 0 (&(Fin.last n).castSucc.castSucc)
+    (SecondOrder.BoundedFormula.prenexExLtN 0 (&(Fin.last (n + 1)).castSucc.castSucc)
+      (SecondOrder.BoundedFormula.prenexInf true 1
+        (&(Fin.last (n + 2)).castSucc.castSucc ='
+          pairTerm (&(Fin.last (n + 3)).castSucc) (&(Fin.last (n + 4))))
+        (φ.substBoundN σ)))
+
+theorem boundedPairRelFormula_def {α : Type u'} {β : Type v'} {n s : ℕ}
+    (φ : SecondOrder.BoundedFormula L2 α β (n + 2) s) :
+    boundedPairRelFormula φ =
+      SecondOrder.BoundedFormula.prenexExLtN 0 (&(Fin.last n).castSucc.castSucc)
+        (SecondOrder.BoundedFormula.prenexExLtN 0 (&(Fin.last (n + 1)).castSucc.castSucc)
+          (SecondOrder.BoundedFormula.prenexInf true 1
+            (&(Fin.last (n + 2)).castSucc.castSucc ='
+              pairTerm (&(Fin.last (n + 3)).castSucc) (&(Fin.last (n + 4))))
+            (φ.substBoundN
+              (Fin.snoc
+                (Fin.snoc (fun i : Fin n => &(Fin.castAdd 5 i))
+                  (&(Fin.last (n + 3)).castSucc))
+                (&(Fin.last (n + 4))))))) :=
+  (rfl)
 
 /-- If `φ` is `Σ⁰₁`, then `boundedPairRelFormula φ` is `Σ⁰₁`. -/
 theorem isSigma01_boundedPairRelFormula {α : Type u'} {β : Type v'} {n s : ℕ}
     {φ : SecondOrder.BoundedFormula L2 α β (n + 2) s} (hφ : φ.IsSigma0 1) :
-    (boundedPairRelFormula φ).IsSigma0 1 :=
-  .exN (.of_isSigma00 (by simp [hφ.isSigma00_boundExN.substBoundN]))
+    (boundedPairRelFormula φ).IsSigma0 1 := by
+  rw [boundedPairRelFormula_def]
+  exact .prenexExLtN _ (.prenexExLtN _
+    ((SecondOrder.BoundedFormula.IsArithLevel.of_isSigma00 (by simp)).prenexInf
+      (hφ.substBoundN _)))
 
-/-- In any model of `basicAxioms` and `Σ⁰₀` induction, `boundedPairRelFormula φ` holds at
-`(xs, l, k, p)` iff `p = pair i j` for some `i < l` and `j < k` satisfying `φ(xs, i, j)`. -/
+/-- In any `L2`-model, `boundedPairRelFormula φ` holds at `(xs, l, k, p)` iff `p = pair i j` for
+some `i < l` and `j < k` satisfying `φ(xs, i, j)`. -/
 @[simp] theorem realize_boundedPairRelFormula {α : Type u'} {β : Type v'} {N : Type w}
-    [L2.Structure N] {M : SecondOrder.Model N} (hB : M ⊨ basicAxioms) (hI0 : M ⊨ sigma0kInd 0)
+    [L2.Structure N] {M : SecondOrder.Model N}
     {n s : ℕ} {v : α → N} {xs : Fin n → N} {V : β → CodedSet M} {Xs : Fin s → CodedSet M}
     (φ : SecondOrder.BoundedFormula L2 α β (n + 2) s) (l k p : N) :
     (boundedPairRelFormula φ).Realize M v (Fin.snoc (Fin.snoc (Fin.snoc xs l) k) p) V Xs ↔
       ∃ i j : N, lt i l ∧ lt j k ∧ p = pair i j ∧
         φ.Realize M v (Fin.snoc (Fin.snoc xs i) j) V Xs := by
-  simp only [boundedPairRelFormula, SecondOrder.BoundedFormula.realize_exN,
-    realize_exLtN, SecondOrder.BoundedFormula.realize_inf,
-    SecondOrder.BoundedFormula.realize_equal, realize_pairTerm,
-    SecondOrder.BoundedFormula.realize_substBoundN_snoc_snoc,
+  simp only [boundedPairRelFormula_def, SecondOrder.BoundedFormula.realize_prenexExLtN,
+    SecondOrder.BoundedFormula.realize_prenexInf, SecondOrder.BoundedFormula.realize_equal,
+    realize_pairTerm, SecondOrder.BoundedFormula.realize_substBoundN_snoc_snoc,
     FirstOrder.Language.Term.realize_var, Function.comp_apply, Sum.elim_inr,
-    Fin.snoc_last, Fin.snoc_castSucc]
-  have hreal : ∀ w i j : N,
-      φ.boundExN.Realize M v
-        (Fin.snoc (Fin.snoc
-          (fun a : Fin (n + 1) =>
-            (Fin.snoc (fun t : Fin n => Term.var (Sum.inr (Fin.castAdd 6 t)))
-              (Term.var (Sum.inr (Fin.last (n + 4)).castSucc)) :
-                Fin (n + 1) → L2.Term (α ⊕ Fin (n + 6))) a |>.realize
-              (Sum.elim v
-                (Fin.snoc (Fin.snoc (Fin.snoc (Fin.snoc (Fin.snoc (Fin.snoc xs l) k) p) w) i) j)))
-          j) w) V Xs ↔
-        φ.boundExN.Realize M v (Fin.snoc (Fin.snoc (Fin.snoc xs i) j) w) V Xs := fun w i j => by
-    refine (iff_of_eq (congrArg
-      (fun ys => φ.boundExN.Realize M v (Fin.snoc (Fin.snoc ys j) w) V Xs)
-      (Fin.comp_snoc (FirstOrder.Language.Term.realize (Sum.elim v _)) _ _))).trans ?_
-    simp [Function.comp_def, Fin.snoc_castAdd (m := 5), Fin.snoc_castAdd (m := 4),
-      Fin.snoc_castAdd (m := 3), Fin.snoc_castAdd (m := 2), Fin.snoc_castAdd (m := 1),
-      Fin.snoc_castAdd (m := 0), Fin.castAdd_zero]
-  constructor
-  · rintro ⟨w, i, hi, j, hj, hp, hφw⟩
-    exact ⟨i, j, hi, hj, hp,
-      (SecondOrder.BoundedFormula.realize_iff_exists_boundExN hB hI0).mpr
-        ⟨w, (hreal w i j).mp hφw⟩⟩
-  · rintro ⟨i, j, hi, hj, hp, hφij⟩
-    obtain ⟨w, hφw⟩ := (SecondOrder.BoundedFormula.realize_iff_exists_boundExN hB hI0).mp hφij
-    exact ⟨w, i, hi, j, hj, hp, (hreal w i j).mpr hφw⟩
+    Fin.snoc_last, Fin.snoc_castSucc, ← exists_and_left]
+  refine exists_congr fun i => exists_congr fun j =>
+    and_congr_right fun _ => and_congr_right fun _ => and_congr_right fun _ => ?_
+  have hxs :
+      (fun a : Fin n =>
+        Fin.snoc (α := fun _ => N)
+          (Fin.snoc (Fin.snoc (Fin.snoc (Fin.snoc xs l) k) p) i) j (Fin.castAdd 5 a)) = xs := by
+    funext a
+    simp [Fin.snoc_castAdd (m := 4), Fin.snoc_castAdd (m := 3), Fin.snoc_castAdd (m := 2),
+      Fin.snoc_castAdd (m := 1), Fin.snoc_castAdd (m := 0), Fin.castAdd_zero]
+  rw [hxs]
 
 section PairCodedSets
 
