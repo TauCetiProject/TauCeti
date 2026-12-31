@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Chevalley.SchemePoints
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.ToralExtension.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.SchemePoints
 
@@ -30,6 +31,9 @@ of `G` in the coordinate ring of `GLₙ`.
 
 * `ToralExtension.schemePointsMulEquiv_comp_groupSchemeι`: composing with the closed immersion of
   the group scheme into `GLₙ` is the inclusion of the matrix points into `GLₙ(A)`.
+* `ToralExtension.schemePointsMulEquiv_comp_groupSchemeInclusion` and
+  `ToralExtension.schemePointsMulEquiv_comp_torus`: on points, the closed immersions of the group
+  scheme of `D` and of the larger torus are the inclusions of the matrix points.
 * `ToralExtension.schemePointsMulEquiv_mapValue`: the identification of scheme-valued points with
   matrices commutes with change of the value ring.
 * `ToralExtension.schemePointsMulEquiv_comp_leftTranslation`: translation by an integral point is
@@ -72,15 +76,33 @@ with the closed immersion of the group scheme into `GLₙ` is the inclusion of `
 theorem schemePointsMulEquiv_comp_groupSchemeι (A : Type) [CommRing A]
     (p : (Spec (CommRingCat.of A)).asOver (Spec (CommRingCat.of ℤ)) ⟶ E.groupScheme.X) :
     GeneralLinear.schemePointsMulEquiv D.dim A (p ≫ E.groupSchemeι.hom.hom) =
-      (E.schemePointsMulEquiv A p : Matrix.GeneralLinearGroup (Fin D.dim) A) := by
-  obtain ⟨q, rfl⟩ := (CommHopfAlgCat.mapMulEquivOfPresentation E.coordinateHopfAlgebra A
-    (kostantToralGroupScheme_eq_hopfSpec _ _ _ _ _ _ _ _)).surjective p
-  rw [schemePointsMulEquiv,
-    GeneralLinear.IntegralPointsPresentation.schemePointsMulEquiv_mapMulEquivOfPresentation,
-    GeneralLinear.IntegralPointsPresentation.coe_mulEquiv_apply, CommHopfAlgCat.quotientPointsHom,
-    groupSchemeι_def]
-  exact schemePointsMulEquiv_mapMulEquivOfPresentation_comp_kostantToralGroupSchemeι
-    _ _ _ _ _ _ _ _ A q
+      (E.schemePointsMulEquiv A p : Matrix.GeneralLinearGroup (Fin D.dim) A) :=
+  (E.pointsPresentation A).schemePointsMulEquiv_comp_quotientSpecι _
+    (by rw [groupSchemeι_def, kostantToralGroupSchemeι_def, eqToHom_refl, Category.id_comp]) p
+
+/-- On points, the inclusion of the group scheme of `D` is the inclusion of its matrix points. -/
+@[simp]
+theorem schemePointsMulEquiv_comp_groupSchemeInclusion (A : Type) [CommRing A]
+    (p : (Spec (CommRingCat.of A)).asOver (Spec (CommRingCat.of ℤ)) ⟶ D.groupScheme.X) :
+    E.schemePointsMulEquiv A (p ≫ E.groupSchemeInclusion.hom.hom) =
+      E.pointsInclusion A (D.schemePointsMulEquiv A p) := by
+  refine Subtype.ext ?_
+  rw [← schemePointsMulEquiv_comp_groupSchemeι, coe_pointsInclusion,
+    ← D.schemePointsMulEquiv_comp_groupSchemeι, ← E.groupSchemeInclusion_comp_groupSchemeι,
+    Grp.comp_hom_hom, Category.assoc]
+
+/-- On points, the larger torus is `ToralExtension.torusPoints`. -/
+@[simp]
+theorem schemePointsMulEquiv_comp_torus {κ : Type} [Fintype κ] (E : D.ToralExtension κ) (A : Type)
+    [CommRing A]
+    (p : (Spec (CommRingCat.of A)).asOver (Spec (CommRingCat.of ℤ)) ⟶
+      (SplitTorus.groupScheme ℤ κ).X) :
+    E.schemePointsMulEquiv A (p ≫ E.torus.hom.hom) =
+      E.torusPoints A (SplitTorus.schemePointsMulEquiv p) := by
+  refine Subtype.ext ?_
+  rw [← schemePointsMulEquiv_comp_groupSchemeι, coe_torusPoints,
+    ← GeneralLinear.schemePointsMulEquiv_weightTorus, ← E.torus_comp_groupSchemeι,
+    Grp.comp_hom_hom, Category.assoc]
 
 /-- The identification of scheme-valued points with matrices commutes with change of the value
 ring. -/

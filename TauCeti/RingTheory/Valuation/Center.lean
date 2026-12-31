@@ -448,8 +448,10 @@ theorem _root_.RingHom.exists_valuationSubring_comp_algebraMap_residueField_eq (
         ψ.comp (algebraMap B P.ResidueField) = (IsLocalRing.residue A).comp φ := by
   let := j.toAlgebra
   obtain ⟨A, h⟩ := P.exists_valuationSubring_isCenteredAt (L := L) hP
-  exact ⟨A, (algebraMap B L).codRestrict A h.algebraMap_mem, h.residueFieldMap,
-    RingHom.ext fun _ ↦ (rfl), RingHom.ext h.residueFieldMap_algebraMap⟩
+  refine ⟨A, (algebraMap B L).codRestrict A h.algebraMap_mem, h.residueFieldMap,
+    RingHom.ext fun b ↦ ?_, RingHom.ext h.residueFieldMap_algebraMap⟩
+  rw [RingHom.comp_apply, ValuationSubring.algebraMap_apply, RingHom.codRestrict_apply,
+    RingHom.algebraMap_toAlgebra]
 
 section Action
 

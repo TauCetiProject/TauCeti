@@ -11,6 +11,7 @@ import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.Primitive
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.MultiplicativeMatrix
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.LinearMap
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Coefficient
+import TauCeti.LinearAlgebra.LinearMap.Range
 import TauCeti.LinearAlgebra.RootSystem.FiniteType.Dynkin
 
 /-!
@@ -114,11 +115,9 @@ variable {D : ChevalleyDatum t ht} {κ : Type} (E : D.ToralExtension κ)
 attribute [simp] restrict_weight
 
 /-- Every character of the torus of `D` extends to the larger torus. -/
-theorem restrict_surjective : Function.Surjective E.restrict := by
-  rw [← LinearMap.range_eq_top, eq_top_iff, ← D.span_range_coordinateWeight_eq_top,
-    Submodule.span_le]
-  rintro _ ⟨j, rfl⟩
-  exact ⟨_, E.restrict_weight j⟩
+theorem restrict_surjective : Function.Surjective E.restrict :=
+  E.restrict.surjective_of_span_range_eq_top D.span_range_coordinateWeight_eq_top
+    fun j => ⟨_, E.restrict_weight j⟩
 
 /-! ### The roots -/
 

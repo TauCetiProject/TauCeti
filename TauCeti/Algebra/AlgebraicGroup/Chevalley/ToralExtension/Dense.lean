@@ -211,15 +211,16 @@ theorem pointsInclusion_bigCellMul_mul_torusPoints {A : Type v} [CommRing A]
   simp only [bigCellMul_apply, D.bigCellMul_apply, map_mul, pointsInclusion_torusPoints, mul_assoc,
     h]
 
-/-- A point of the big cell is the product of a point of `D` and a point of the larger torus. -/
+/-- A point of the big cell is the product of a point of the big cell of `D` and a point of the
+larger torus. -/
 theorem exists_pointsInclusion_mul_torusPoints_eq_bigCellMul {A : Type*} [CommRing A]
     (x : D.negativePoints A × ((κ → Aˣ) × D.positivePoints A)) :
-    ∃ g : D.points A, E.pointsInclusion A g * E.torusPoints A x.2.1 = E.bigCellMul A x := by
+    ∃ y, E.pointsInclusion A (D.bigCellMul A y) * E.torusPoints A x.2.1 = E.bigCellMul A x := by
   obtain ⟨a, -, hp⟩ := D.exists_rootProd_eq x.1.property x.2.2.property
-  refine ⟨x.1 * D.rootProd (t.posRootList ht) A fun γ =>
-    (torusCharacter x.2.1 (E.root γ) : A) * a γ, ?_⟩
-  rw [map_mul, mul_assoc, ← torusPoints_mul_pointsInclusion_rootProd, hp, bigCellMul_apply,
-    mul_assoc]
+  refine ⟨(x.1, 1, ⟨_, D.rootProd_mem_positivePoints A fun γ =>
+    (torusCharacter x.2.1 (E.root γ) : A) * a γ⟩), ?_⟩
+  rw [D.bigCellMul_apply, map_one, mul_one, map_mul, mul_assoc,
+    ← torusPoints_mul_pointsInclusion_rootProd, hp, bigCellMul_apply, mul_assoc]
 
 private theorem map_coe_torusPoints {A : Type v} {B : Type w} [CommRing A] [CommRing B]
     (f : A →+* B) (s : κ → Aˣ) :

@@ -107,15 +107,9 @@ with the closed immersion of the group scheme into `GLₙ` is the inclusion of `
 theorem schemePointsMulEquiv_comp_groupSchemeι (A : Type) [CommRing A]
     (p : (Spec (CommRingCat.of A)).asOver (Spec (CommRingCat.of ℤ)) ⟶ D.groupScheme.X) :
     GeneralLinear.schemePointsMulEquiv D.dim A (p ≫ D.groupSchemeι.hom.hom) =
-      (D.schemePointsMulEquiv A p : Matrix.GeneralLinearGroup (Fin D.dim) A) := by
-  obtain ⟨q, rfl⟩ := (D.groupSchemePointMulEquiv A).surjective p
-  rw [schemePointsMulEquiv, groupSchemePointMulEquiv,
-    GeneralLinear.IntegralPointsPresentation.schemePointsMulEquiv_mapMulEquivOfPresentation,
-    GeneralLinear.IntegralPointsPresentation.coe_mulEquiv_apply, CommHopfAlgCat.quotientPointsHom,
-    groupSchemeι_def]
-  -- The group scheme and the coordinate algebra of `D` abbreviate those of its toral closure.
-  exact schemePointsMulEquiv_mapMulEquivOfPresentation_comp_kostantToralGroupSchemeι
-    _ _ _ _ _ _ _ _ A q
+      (D.schemePointsMulEquiv A p : Matrix.GeneralLinearGroup (Fin D.dim) A) :=
+  (D.pointsPresentation A).schemePointsMulEquiv_comp_quotientSpecι _
+    (by rw [groupSchemeι_def, kostantToralGroupSchemeι_def, eqToHom_refl, Category.id_comp]) p
 
 /-- The comparison commutes with change of the value ring. -/
 theorem schemePointsMulEquiv_mapValue {A B : Type} [CommRing A] [CommRing B] (f : A →ₐ[ℤ] B)

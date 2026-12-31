@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.SchemePoints
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.Presentation
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Scheme
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Scheme.Basic
 public import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Basic
 import Mathlib.AlgebraicGeometry.Limits
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Sections
@@ -30,6 +32,8 @@ section attached to an integral matrix `m` multiplies points by `m`.
 
 ## Main results
 
+* `GeneralLinear.IntegralPointsPresentation.schemePointsMulEquiv_comp_quotientSpecι`: composing with
+  the closed immersion into `GLₙ` is the inclusion of the matrix points into `GLₙ(A)`.
 * `GeneralLinear.IntegralPointsPresentation.schemePointsMulEquiv_mapValue`: the identification of
   scheme-valued points with matrices commutes with change of the value ring.
 * `GeneralLinear.IntegralPointsPresentation.schemePointsMulEquiv_comp_leftTranslation`: translation
@@ -78,6 +82,28 @@ theorem schemePointsMulEquiv_symm_apply_left (P : IntegralPointsPresentation n I
         ((P.mulEquiv (A := CommAlgCat.of ℤ A)).symm g).ofConv.toRingHom) ≫ eqToHom hX.symm := by
   rw [schemePointsMulEquiv, MulEquiv.symm_trans_apply, MulEquiv.symm_symm]
   exact CommHopfAlgCat.mapMulEquivOfPresentation_apply_left _ A hG hX _
+
+/-- **The matrix of a scheme-valued point is the matrix of its inclusion into `GLₙ`**: composing
+with the closed immersion `i` of the subgroup scheme into `GLₙ` is the inclusion of the matrices cut
+out by `I` into `GLₙ(A)`. -/
+theorem schemePointsMulEquiv_comp_quotientSpecι (P : IntegralPointsPresentation n I A)
+    {i : G ⟶ groupScheme ℤ n}
+    (hi : i = eqToHom hG ≫ CommHopfAlgCat.quotientSpecι (coordinateHopfAlgebra ℤ n) I ≫
+      eqToHom (groupScheme_def ℤ n).symm)
+    (p : (Spec (CommRingCat.of A)).asOver (Spec (CommRingCat.of ℤ)) ⟶ G.X) :
+    GeneralLinear.schemePointsMulEquiv n A (p ≫ i.hom.hom) =
+      (P.schemePointsMulEquiv hG p : Matrix.GeneralLinearGroup (Fin n) A) := by
+  obtain ⟨q, rfl⟩ := (CommHopfAlgCat.mapMulEquivOfPresentation _ A hG).surjective p
+  have h := CommHopfAlgCat.pointMulEquivOfPresentation_mapDomain (R := ℤ) A
+    (GeneralLinear.groupScheme_def ℤ n) hG (GeneralLinear.groupSchemePointMulEquiv n A)
+    (CommHopfAlgCat.mapMulEquivOfPresentation _ A hG)
+    (GeneralLinear.groupSchemePointMulEquiv_apply_left n A)
+    (CommHopfAlgCat.mapMulEquivOfPresentation_apply_left _ A hG
+      (congrArg (fun K : Grp (Over (Spec (CommRingCat.of ℤ))) => K.X.left) hG))
+    (CommHopfAlgCat.mkQuotient (coordinateHopfAlgebra ℤ n) I) q
+  rw [hi, CommHopfAlgCat.quotientSpecι_def, h, schemePointsMulEquiv_mapMulEquivOfPresentation,
+    coe_mulEquiv_apply]
+  exact GeneralLinear.schemePointsMulEquiv_groupSchemePointMulEquiv (R := ℤ) n A _
 
 /-- The identification of scheme-valued points with matrices commutes with change of the value
 ring. -/

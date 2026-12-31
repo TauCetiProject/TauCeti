@@ -10,7 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Weyl.Quotient
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.ToralExtension.SchemePoints
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.ToralExtension.Points
 import TauCeti.Algebra.Algebra.Hom
-import TauCeti.AlgebraicGeometry.GroupScheme.Translation
+import TauCeti.AlgebraicGeometry.FunctorOfPoints.GeometricPoints
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 
 /-!
@@ -138,7 +138,7 @@ theorem exists_comp_bigCellTranslateι_eq_iff (n : E.points ℤ)
       ((E.pointsPresentation ℤ).map (E.pointsPresentation A) (Int.castRingHom A) n)⁻¹ *
         E.schemePointsMulEquiv A p ∈ Set.range (E.bigCellMul A) := by
   rw [bigCellTranslateι_def]
-  refine (AlgebraicGeometry.exists_comp_leftTranslation_hom_left_eq_iff _ _ p).trans ?_
+  refine (exists_comp_leftTranslation_hom_left_eq_iff _ _ p).trans ?_
   refine (E.exists_comp_bigCellι_eq_iff _).trans ?_
   rw [map_mul, map_inv, toUnit_comp_integralSection, MulEquiv.apply_symm_apply]
 
@@ -164,18 +164,10 @@ include hrep in
 /-- **The translates `n_w Ω` cover the group scheme**, for any choice of representatives `n_w` over
 `ℤ` of the elements of the Weyl group. -/
 theorem exists_mem_range_bigCellTranslateι (x : E.groupScheme.X.left) :
-    ∃ w, x ∈ Set.range (E.bigCellTranslateι (E.pointsInclusion ℤ (rep w))) := by
-  -- Stated for a variable `k`: the residue field carries a second `ℤ`-algebra structure.
-  have h (k : Type) [CommRing k] [IsLocalRing k]
-      (f : Spec (CommRingCat.of k) ⟶ E.groupScheme.X.left) :
-      ∃ w, ∃ q : Spec (CommRingCat.of k) ⟶ Spec (CommRingCat.of (t.BigCellCoordinateRing κ)),
-        q ≫ E.bigCellTranslateι (E.pointsInclusion ℤ (rep w)) = f :=
+    ∃ w, x ∈ Set.range (E.bigCellTranslateι (E.pointsInclusion ℤ (rep w))) :=
+  Scheme.exists_mem_range_of_forall_field _ (fun _ _ p =>
     E.exists_comp_bigCellTranslateι_eq_of_isLocalRing rep hrep
-      (Over.homMk f (specZIsTerminal.hom_ext _ _))
-  obtain ⟨w, q, hq⟩ := h _ (E.groupScheme.X.left.fromSpecResidueField x)
-  refine ⟨w, q default, ?_⟩
-  rw [← Scheme.Hom.comp_apply, hq]
-  exact E.groupScheme.X.left.fromSpecResidueField_apply x _
+      (Over.homMk p (specZIsTerminal.hom_ext _ _))) x
 
 /-- **The open cover of the group scheme of a toral extension by the Weyl translates of the open
 cell**, for a choice of representatives over `ℤ` of the elements of the Weyl group. -/
