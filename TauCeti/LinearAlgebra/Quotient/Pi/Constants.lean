@@ -40,13 +40,13 @@ theorem sub_eq_sub_of_quotientByConstants_mk_eq {R ι : Type*} [Ring R] {v w : �
 
 namespace QuotientByConstants
 
-variable (R : Type*) [Ring R] {ι κ υ : Type*}
-
 /-- Precomposition with `f` preserves the constants. -/
-theorem span_one_le_comap_funLeft (f : ι → κ) :
+theorem span_one_le_comap_funLeft (R : Type*) [Semiring R] {ι κ : Type*} (f : ι → κ) :
     R ∙ (1 : κ → R) ≤ (R ∙ (1 : ι → R)).comap (LinearMap.funLeft R R f) := by
   rw [span_singleton_le_iff_mem, mem_comap, LinearMap.funLeft_one]
   exact mem_span_singleton_self _
+
+variable (R : Type*) [Ring R] {ι κ υ : Type*}
 
 /-- The map `R^κ ⧸ R ∙ (1, …, 1) → R^ι ⧸ R ∙ (1, …, 1)` induced by precomposition with
 `f : ι → κ`. -/

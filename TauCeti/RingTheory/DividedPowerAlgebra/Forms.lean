@@ -123,6 +123,46 @@ theorem derivation_map_eq_zero {K : Type*} [AddCommMonoid K] [Module R K] {g : K
     (hg : π ∘ₗ g = 0) (a : DividedPowerAlgebra R K) : derivation π (map R g a) = 0 :=
   dpDerivation_map_eq_zero (by rw [LinearMap.comp_assoc, hg, LinearMap.comp_zero]) a
 
+variable {M' Q' : Type*} [AddCommMonoid M'] [Module R M'] [AddCommMonoid Q'] [Module R Q']
+
+/-- The map of one-forms `Γ_R(M) ⊗[R] Q → Γ_R(M') ⊗[R] Q'`, `a ⊗ₜ q ↦ Γ_R(g) a ⊗ₜ h q`, which is
+semilinear along `Γ_R(g)`. -/
+private def mapOneForms (g : M →ₗ[R] M') (h : Q →ₗ[R] Q') :
+    DividedPowerAlgebra R M ⊗[R] Q →ₛₗ[(DividedPowerAlgebra.map R g).toRingHom]
+      DividedPowerAlgebra R M' ⊗[R] Q' :=
+  h.baseChangeₛₗ (σ := RingHom.id R) fun r ↦ (DividedPowerAlgebra.map R g).commutes r
+
+private theorem mapOneForms_tmul (g : M →ₗ[R] M') (h : Q →ₗ[R] Q') (a : DividedPowerAlgebra R M)
+    (q : Q) : mapOneForms g h (a ⊗ₜ q) = DividedPowerAlgebra.map R g a ⊗ₜ h q :=
+  LinearMap.baseChangeₛₗ_tmul _ _ a q
+
+private theorem coe_mapOneForms (g : M →ₗ[R] M') (h : Q →ₗ[R] Q') :
+    ⇑(mapOneForms g h) = TensorProduct.map (DividedPowerAlgebra.map R g).toLinearMap h :=
+  LinearMap.coe_baseChangeₛₗ _ (fun _ ↦ rfl) _ _
+
+private theorem derivation_map_eq_mapOneForms {π' : M' →ₗ[R] Q'} {g : M →ₗ[R] M'}
+    {h : Q →ₗ[R] Q'} (hgh : h ∘ₗ π = π' ∘ₗ g) (a : DividedPowerAlgebra R M) :
+    derivation π' (DividedPowerAlgebra.map R g a) = mapOneForms g h (derivation π a) := by
+  induction a using DividedPowerAlgebra.induction_on with
+  | C r => simp only [AlgHom.commutes, Derivation.map_algebraMap, map_zero]
+  | add x y hx hy => rw [map_add, map_add, map_add, hx, hy, map_add]
+  | dp x n m hx =>
+    rw [map_mul, Derivation.leibniz, Derivation.leibniz, hx, map_add, map_smulₛₗ, map_smulₛₗ]
+    congr 2
+    rcases n with _ | n
+    · simp only [DividedPowerAlgebra.map_apply_dp, derivation_dp_zero, map_zero]
+    · rw [DividedPowerAlgebra.map_apply_dp, derivation_dp_succ, derivation_dp_succ,
+        mapOneForms_tmul, DividedPowerAlgebra.map_apply_dp, ← LinearMap.comp_apply h, hgh,
+        LinearMap.comp_apply]
+
+/-- **The derivation along `π` is natural**: if `h ∘ π = π' ∘ g`, then the derivation along `π'` of
+`Γ_R(g) a` is the image of the derivation along `π` of `a` under `Γ_R(g) ⊗ h`. -/
+theorem derivation_map {π' : M' →ₗ[R] Q'} {g : M →ₗ[R] M'} {h : Q →ₗ[R] Q'}
+    (hgh : h ∘ₗ π = π' ∘ₗ g) (a : DividedPowerAlgebra R M) :
+    derivation π' (DividedPowerAlgebra.map R g a) =
+      TensorProduct.map (DividedPowerAlgebra.map R g).toLinearMap h (derivation π a) := by
+  rw [derivation_map_eq_mapOneForms π hgh, coe_mapOneForms]
+
 end Derivation
 
 end DividedPowerForms
@@ -234,21 +274,6 @@ section Map
 
 variable {M' Q' : Type*} [AddCommMonoid M'] [Module R M'] [AddCommGroup Q'] [Module R Q']
 
-/-- The map of one-forms `Γ_R(M) ⊗[R] Q → Γ_R(M') ⊗[R] Q'`, `a ⊗ₜ q ↦ Γ_R(g) a ⊗ₜ h q`, which is
-semilinear along `Γ_R(g)`. -/
-private def mapOneForms (g : M →ₗ[R] M') (h : Q →ₗ[R] Q') :
-    DividedPowerAlgebra R M ⊗[R] Q →ₛₗ[(DividedPowerAlgebra.map R g).toRingHom]
-      DividedPowerAlgebra R M' ⊗[R] Q' :=
-  h.baseChangeₛₗ (σ := RingHom.id R) fun r ↦ (DividedPowerAlgebra.map R g).commutes r
-
-private theorem mapOneForms_tmul (g : M →ₗ[R] M') (h : Q →ₗ[R] Q') (a : DividedPowerAlgebra R M)
-    (q : Q) : mapOneForms g h (a ⊗ₜ q) = DividedPowerAlgebra.map R g a ⊗ₜ h q :=
-  LinearMap.baseChangeₛₗ_tmul _ _ a q
-
-private theorem coe_mapOneForms (g : M →ₗ[R] M') (h : Q →ₗ[R] Q') :
-    ⇑(mapOneForms g h) = TensorProduct.map (DividedPowerAlgebra.map R g).toLinearMap h :=
-  LinearMap.coe_baseChangeₛₗ _ (fun _ ↦ rfl) _ _
-
 /-- The map of divided-power forms induced by linear maps `g : M → M'` and `h : Q → Q'`: the
 `R`-algebra map `⋀_Γ (Γ ⊗[R] Q) → ⋀_Γ' (Γ' ⊗[R] Q')`, for `Γ = Γ_R(M)` and `Γ' = Γ_R(M')`, which is
 `Γ_R(g)` in degree zero and sends the one-form `ι (a ⊗ₜ q)` to `ι (Γ_R(g) a ⊗ₜ h q)`. If
@@ -317,29 +342,6 @@ theorem map_comp {M'' Q'' : Type*} [AddCommMonoid M''] [Module R M''] [AddCommGr
     [Module R Q''] (g' : M' →ₗ[R] M'') (h' : Q' →ₗ[R] Q'') (g : M →ₗ[R] M') (h : Q →ₗ[R] Q') :
     map (g' ∘ₗ g) (h' ∘ₗ h) = (map g' h').comp (map g h) :=
   algHom_ext (fun n m ↦ by simp) fun q ↦ by simp
-
-private theorem derivation_map_eq_mapOneForms {π' : M' →ₗ[R] Q'} {g : M →ₗ[R] M'}
-    {h : Q →ₗ[R] Q'} (hgh : h ∘ₗ π = π' ∘ₗ g) (a : DividedPowerAlgebra R M) :
-    derivation π' (DividedPowerAlgebra.map R g a) = mapOneForms g h (derivation π a) := by
-  induction a using DividedPowerAlgebra.induction_on with
-  | C r => simp only [AlgHom.commutes, Derivation.map_algebraMap, map_zero]
-  | add x y hx hy => rw [map_add, map_add, map_add, hx, hy, map_add]
-  | dp x n m hx =>
-    rw [map_mul, Derivation.leibniz, Derivation.leibniz, hx, map_add, map_smulₛₗ, map_smulₛₗ]
-    congr 2
-    rcases n with _ | n
-    · simp only [DividedPowerAlgebra.map_apply_dp, derivation_dp_zero, map_zero]
-    · rw [DividedPowerAlgebra.map_apply_dp, derivation_dp_succ, derivation_dp_succ,
-        mapOneForms_tmul, DividedPowerAlgebra.map_apply_dp, ← LinearMap.comp_apply h, hgh,
-        LinearMap.comp_apply]
-
-/-- **The derivation along `π` is natural**: if `h ∘ π = π' ∘ g`, then the derivation along `π'` of
-`Γ_R(g) a` is the image of the derivation along `π` of `a` under `Γ_R(g) ⊗ h`. -/
-theorem derivation_map {π' : M' →ₗ[R] Q'} {g : M →ₗ[R] M'} {h : Q →ₗ[R] Q'}
-    (hgh : h ∘ₗ π = π' ∘ₗ g) (a : DividedPowerAlgebra R M) :
-    derivation π' (DividedPowerAlgebra.map R g a) =
-      TensorProduct.map (DividedPowerAlgebra.map R g).toLinearMap h (derivation π a) := by
-  rw [derivation_map_eq_mapOneForms π hgh, coe_mapOneForms]
 
 /-- **The map of divided-power forms commutes with the differentials**: if `h ∘ π = π' ∘ g`, then
 the map induced by `g` and `h` intertwines the differentials along `π` and `π'`. -/
