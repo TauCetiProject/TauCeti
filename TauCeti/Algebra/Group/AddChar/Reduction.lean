@@ -7,7 +7,9 @@ module
 
 public import Mathlib.NumberTheory.LegendreSymbol.AddCharacter
 public import Mathlib.RingTheory.Ideal.Maps
+public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 import TauCeti.Algebra.Group.Hom.Lift
+import TauCeti.NumberTheory.LegendreSymbol.AddCharacter
 import TauCeti.RingTheory.Ideal.Span.Basic
 
 /-!
@@ -22,6 +24,9 @@ conductor `O`, that is, trivial on `t O` exactly when `t ∈ O`, induces the add
 * `TauCeti.exists_addChar_apply_eq`: the reduced additive character exists if `ψ` is trivial on `O`.
 * `TauCeti.exists_isPrimitive_addChar_apply_eq`: the reduced additive character exists and is
   primitive.
+* `AddChar.natCast_card_residueField_ne_zero`: if an additive character is trivial on a local ring
+  with finite residue field and maximal ideal contained in `(ϖ)`, but not on the multiples of `ϖ⁻¹`,
+  then the number of elements of the residue field is not zero in the coefficients.
 -/
 
 public section
@@ -69,3 +74,36 @@ theorem exists_isPrimitive_addChar_apply_eq {M : Type*} [CommMonoid M] (hϖ : (�
   simp [mul_assoc]
 
 end TauCeti
+
+open IsLocalRing in
+/-- Let `R` be a local ring with finite residue field whose maximal ideal is contained in `(ϖ)`, for
+instance a discrete valuation ring with uniformizer `ϖ`, and `ψ` an additive character of an
+`R`-algebra `K` in which `ϖ` is a unit `π`. If `ψ` is trivial on `R` but not on `π⁻¹ R`, then the
+number of elements of the residue field is not zero in the reduced ring `S` in which `ψ` takes its
+values. -/
+theorem AddChar.natCast_card_residueField_ne_zero {R K S : Type*} [CommRing R] [IsLocalRing R]
+    [Finite (ResidueField R)] [CommRing K] [Algebra R K] [CommRing S] [IsReduced S] {ϖ : R}
+    (hϖ : maximalIdeal R ≤ Ideal.span {ϖ}) {π : Kˣ} (hπ : algebraMap R K ϖ = π)
+    {ψ : AddChar K Sˣ} (hψ : ∀ x : R, ψ (algebraMap R K x) = 1)
+    (hψ' : ∃ x : R, ψ (((π⁻¹ : Kˣ) : K) * algebraMap R K x) ≠ 1) :
+    (Nat.card (ResidueField R) : S) ≠ 0 := by
+  -- `x ↦ ψ (π⁻¹ x)` is trivial on the maximal ideal, so it factors through the residue field
+  let ψR : AddChar R S := (Units.coeHom S).compAddChar
+    ((ψ.mulShift ((π⁻¹ : Kˣ) : K)).compAddMonoidHom (algebraMap R K).toAddMonoidHom)
+  have hψR (x : R) : ψR x = ψ (((π⁻¹ : Kˣ) : K) * algebraMap R K x) := by simp [ψR]
+  have hle : (residue R).toAddMonoidHom.ker ≤ (toAddMonoidHomEquiv ψR).ker := fun x hx ↦ by
+    have hx' : x ∈ maximalIdeal R := by simpa using hx
+    obtain ⟨y, rfl⟩ := Ideal.mem_span_singleton.1 (hϖ hx')
+    have h : ψR (ϖ * y) = 1 := by
+      rw [hψR, map_mul (algebraMap R K), hπ, Units.inv_mul_cancel_left, hψ, Units.val_one]
+    simpa using h
+  obtain ⟨φ, hφ, -⟩ := (AddMonoidHom.existsUnique_comp_eq_iff_ker_le
+    (toAddMonoidHomEquiv ψR) (residue R).toAddMonoidHom residue_surjective).2 hle
+  have := Fintype.ofFinite (ResidueField R)
+  rw [Nat.card_eq_fintype_card]
+  obtain ⟨x, hx⟩ := hψ'
+  refine natCast_card_ne_zero_of_ne_one (ψ := toAddMonoidHomEquiv.symm φ) fun h ↦ hx ?_
+  have h1 : ψR x = 1 := by
+    simpa using (congrArg Additive.toMul (DFunLike.congr_fun hφ x)).symm.trans
+      (DFunLike.congr_fun h (residue R x))
+  exact Units.val_eq_one.1 ((hψR x).symm.trans h1)

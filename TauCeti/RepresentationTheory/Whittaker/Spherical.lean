@@ -8,10 +8,10 @@ module
 public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.UpperTriangularCosets
 public import TauCeti.RepresentationTheory.Whittaker.Model
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.DominantWeight
-import TauCeti.Data.Nat.Choose.Basic
+import TauCeti.Algebra.Group.AddChar.Reduction
+import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Basic
 import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Inversion
-import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.Polynomial.GaussianBinomial.Subsets
 
 /-!
@@ -58,8 +58,8 @@ unit `s` with `s² = q`; `s` plays the role of `q^{1/2}`.
   `Representation.whittakerMap_apply_diagonal_zpow_eq_diagramSchurPoly_shape`: the same for `λ` with
   nonnegative entries, in terms of the Schur polynomial of the Young diagram of `λ`.
 * `Representation.whittakerMap_eq_zero_of_apply_eq_zero`: `W_v = 0` if `W_v(1) = 0`.
-* `Representation.whittakerFunctional_apply_ne_zero`: `W_v(1) ≠ 0` for `ρ` irreducible.
-* `Representation.whittakerFunctional_apply_smul_eq`: in an irreducible generic representation the
+* `Representation.whittakerFunctionals_apply_ne_zero`: `W_v(1) ≠ 0` for `ρ` irreducible.
+* `Representation.whittakerFunctionals_apply_smul_eq`: in an irreducible generic representation the
   spherical vectors with given Hecke eigenvalues are proportional.
 
 ## References
@@ -88,7 +88,7 @@ variable [CommRing k] [AddCommGroup V] [Module k V]
   {ρ : Representation k (GL (Fin (n + 1)) K) V} {ψ : AddChar K kˣ}
 
 /-- If `ψ` is trivial on `R` and `λ` is weakly decreasing, then `W_v(ϖ^λ u g) = W_v(ϖ^λ g)` for `u`
-unitriangular with entries in `R`: conjugation by `ϖ^λ` keeps the entries of `u` integral. -/
+unitriangular with entries in `R`. -/
 theorem whittakerMap_apply_diagonal_zpow_mul_map_mul (hπ : algebraMap R K ϖ = π)
     (hψ : ∀ x : R, ψ (algebraMap R K x) = 1) (ℓ : ρ.whittakerFunctionals ψ) (v : V)
     {l : Fin (n + 1) → ℤ} (hl : Antitone l) {γ : GL (Fin (n + 1)) R}
@@ -105,11 +105,9 @@ theorem whittakerMap_apply_diagonal_zpow_mul_map_mul (hπ : algebraMap R K ϖ = 
       algebraMap R K (∑ i : Fin n, ϖ ^ (l i.castSucc - l i.succ).toNat * γ i.castSucc i.succ) := by
     rw [map_sum]
     refine sum_congr rfl fun i _ ↦ ?_
-    have h : ((l i.castSucc - l i.succ).toNat : ℤ) = l i.castSucc - l i.succ :=
-      Int.toNat_of_nonneg (sub_nonneg.2 (hl i.castSucc_le_succ))
-    rw [map_mul, map_pow, hπ, ← zpow_natCast, h, zpow_sub₀ π.ne_zero,
-      GeneralLinearGroup.map_apply, Units.val_inv_eq_inv_val, Units.val_zpow_eq_zpow_val,
-      Units.val_zpow_eq_zpow_val]
+    rw [map_mul, map_pow_toNat_eq_val_zpow (algebraMap R K) hπ
+      (sub_nonneg.2 (hl i.castSucc_le_succ)), _root_.zpow_sub, Units.val_mul,
+      GeneralLinearGroup.map_apply]
     ring
   rw [whittakerMap_apply_diagonal_mul_mul ℓ v _ hu, hsum, hψ, Units.val_one, one_mul]
 
@@ -139,14 +137,9 @@ theorem whittakerMap_apply_diagonal_zpow_eq_zero [NoZeroDivisors k] (hπ : algeb
     simp only [Pi.one_apply, one_mul, MulEquiv.coe_toMonoidHom, coe_diagGLConj_apply] at h
     rw [h]
     convert hx using 2
-    have hc : ((l i.succ - l i.castSucc - 1).toNat : ℤ) = l i.succ - l i.castSucc - 1 :=
-      Int.toNat_of_nonneg (by omega)
-    rw [map_mul, map_pow, hπ, ← zpow_natCast, hc, ← mul_assoc]
-    congr 1
-    rw [← Units.val_zpow_eq_zpow_val, ← Units.val_mul, ← Units.val_mul, ← Units.val_inv_eq_inv_val,
-      ← _root_.zpow_neg, ← _root_.zpow_add, ← _root_.zpow_add, ← _root_.zpow_neg_one]
-    congr 2
-    ring
+    rw [map_mul, map_pow_toNat_eq_val_zpow (algebraMap R K) hπ (by omega)]
+    simp only [_root_.zpow_sub, zpow_one, Units.val_mul, Units.val_inv_eq_inv_val]
+    field_simp
 
 /-- **The Hecke operators on a spherical Whittaker function.** Let `ψ` be trivial on `R`, let `v` be
 fixed by `K₀ = GLₙ₊₁(R)`, and let `λ` be weakly decreasing. Then
@@ -205,20 +198,6 @@ private theorem whittakerMap_apply_diagonal_zpow_zero (ℓ : ρ.whittakerFunctio
     simp
   rw [h, whittakerMap_apply_apply, map_one, one_apply_eq_self]
 
-/-- Twice the number of inversions of `I` in terms of the exponents of the modulus character. -/
-private theorem two_mul_card_filter_lt (I : Finset (Fin (n + 1))) :
-    2 * (#({p | p.1 < p.2 ∧ p.1 ∈ I ∧ p.2 ∉ I} : Finset (Fin (n + 1) × Fin (n + 1))) : ℤ) =
-      #I * (n + 1 - #I) + ∑ i ∈ I, ((n : ℤ) - 2 * i) := by
-  have h := congrArg (Nat.cast (R := ℤ)) (card_filter_lt_mem_notMem_add_choose_two I)
-  have hsum : ((∑ a ∈ I, (n + 1 - 1 - (a : ℕ)) : ℕ) : ℤ) = ∑ a ∈ I, ((n : ℤ) - a) := by
-    push_cast
-    exact sum_congr rfl fun a _ ↦ by omega
-  have hchoose : (#I : ℤ) ^ 2 = #I + 2 * (#I).choose 2 := by
-    exact_mod_cast Nat.sq_eq_add_two_mul_choose_two #I
-  rw [hsum, Nat.cast_add, sum_sub_distrib, sum_const, nsmul_eq_mul] at h
-  rw [sum_sub_distrib, sum_const, nsmul_eq_mul, ← mul_sum]
-  linear_combination 2 * h + hchoose
-
 /-- The powers of `s = q^{1/2}` in the Hecke recursion: with `δ^{-1/2}(ϖ^λ) = s^{∑ᵢ (n - 2 i) λᵢ}`,
 adding `1_I` to `λ` multiplies it by `q^{inv(I)}`, up to a power of `s` depending only on `#I`. -/
 private theorem pow_mul_zpow_add_indicator (s : kˣ) (l : Fin (n + 1) → ℤ)
@@ -227,16 +206,19 @@ private theorem pow_mul_zpow_add_indicator (s : kˣ) (l : Fin (n + 1) → ℤ)
         (l + fun i ↦ if i ∈ I then 1 else 0 : Fin (n + 1) → ℤ) i) =
       s ^ (∑ i : Fin (n + 1), ((n : ℤ) - 2 * i) * l i) * (s ^ 2) ^
         #({p | p.1 < p.2 ∧ p.1 ∈ I ∧ p.2 ∉ I} : Finset (Fin (n + 1) × Fin (n + 1))) := by
-  have he : ∑ i : Fin (n + 1), ((n : ℤ) - 2 * i) *
+  have he : ((#I * (n + 1 - #I) : ℕ) : ℤ) + ∑ i : Fin (n + 1), ((n : ℤ) - 2 * i) *
       (l + fun i ↦ if i ∈ I then 1 else 0 : Fin (n + 1) → ℤ) i =
-        ∑ i : Fin (n + 1), ((n : ℤ) - 2 * i) * l i + ∑ i ∈ I, ((n : ℤ) - 2 * i) := by
-    simp [mul_add, sum_add_distrib]
-  rw [← pow_mul, ← zpow_natCast, ← zpow_natCast, ← _root_.zpow_add, ← _root_.zpow_add, he,
-    Nat.cast_mul 2, Nat.cast_two, two_mul_card_filter_lt, Nat.cast_mul,
-    Nat.cast_sub (card_finset_fin_le I)]
-  congr 1
-  push_cast
-  ring
+        ∑ i : Fin (n + 1), ((n : ℤ) - 2 * i) * l i + (2 : ℕ) *
+          #({p | p.1 < p.2 ∧ p.1 ∈ I ∧ p.2 ∉ I} : Finset (Fin (n + 1) × Fin (n + 1))) := by
+    have h := two_mul_card_filter_lt_mem_notMem I
+    have hsum : ∑ i : Fin (n + 1), ((n : ℤ) - 2 * i) *
+        (l + fun i ↦ if i ∈ I then 1 else 0 : Fin (n + 1) → ℤ) i =
+          ∑ i : Fin (n + 1), ((n : ℤ) - 2 * i) * l i + ∑ i ∈ I, ((n : ℤ) - 2 * i) := by
+      simp [mul_add, sum_add_distrib]
+    push_cast [Nat.cast_sub (card_finset_fin_le I)] at h ⊢
+    simp only [add_sub_cancel_right] at h
+    linear_combination hsum - h
+  simp only [← zpow_natCast, ← _root_.zpow_mul, ← _root_.zpow_add, he]
 
 /-- **Shintani's formula for the spherical Whittaker function of `GLₙ₊₁`.** Let `ψ` be trivial on
 `R` and not on `ϖ⁻¹ R`, let `ℓ` be a Whittaker functional for `ψ` and `v` a vector fixed by
@@ -332,37 +314,9 @@ end CommRing
 
 section Field
 
-variable [IsDomain R] [IsDiscreteValuationRing R] [Finite (ResidueField R)] [Field k]
-  [AddCommGroup V] [Module k V] {ρ : Representation k (GL (Fin (n + 1)) K) V} {ψ : AddChar K kˣ}
-
-/-- If `ψ : K → kˣ` is trivial on `R` but not on `ϖ⁻¹ R`, then the characteristic of `k` is not that
-of the residue field of `R`. -/
-private theorem natCast_card_residueField_ne_zero (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
-    (hψ : ∀ x : R, ψ (algebraMap R K x) = 1)
-    (hψ' : ∃ x : R, ψ ((π : K)⁻¹ * algebraMap R K x) ≠ 1) :
-    (Nat.card (ResidueField R) : k) ≠ 0 := by
-  intro h
-  obtain ⟨x, hx⟩ := hψ'
-  have := Fintype.ofFinite (ResidueField R)
-  obtain ⟨p, _, m, hp, hcard⟩ := FiniteField.card' (ResidueField R)
-  rw [Nat.card_eq_fintype_card, hcard] at h
-  have := Fact.mk hp
-  have : CharP k p := (CharP.charP_iff_prime_eq_zero hp).2 (by simpa using h)
-  -- `ϖ` divides `q = p ^ m`, so `ψ (ϖ⁻¹ x) ^ q = 1`; in characteristic `p` then `ψ (ϖ⁻¹ x) = 1`
-  obtain ⟨r, hr⟩ : ϖ ∣ ((p ^ (m : ℕ) : ℕ) : R) := by
-    rw [← hϖ.residue_eq_zero_iff_dvd, map_natCast, ← hcard, Nat.cast_card_eq_zero]
-  have hpow : ψ ((π : K)⁻¹ * algebraMap R K x) ^ p ^ (m : ℕ) = 1 := by
-    have hmul : p ^ (m : ℕ) • ((π : K)⁻¹ * algebraMap R K x) = algebraMap R K (r * x) := by
-      rw [nsmul_eq_mul, ← map_natCast (algebraMap R K), hr, map_mul, map_mul, hπ]
-      field_simp
-    rw [← AddChar.map_nsmul_eq_pow, hmul, hψ]
-  have : ExpChar k p := .prime hp
-  have h1 := congrArg Units.val hpow
-  rw [Units.val_pow_eq_pow_val, Units.val_one, ← mul_one (p ^ (m : ℕ)),
-    ExpChar.pow_prime_pow_mul_eq_one_iff, pow_one] at h1
-  exact hx (Units.val_eq_one.1 h1)
-
-variable [IsFractionRing R K]
+variable [IsDomain R] [IsDiscreteValuationRing R] [IsFractionRing R K] [Finite (ResidueField R)]
+  [Field k] [AddCommGroup V] [Module k V] {ρ : Representation k (GL (Fin (n + 1)) K) V}
+  {ψ : AddChar K kˣ}
 
 /-- **A spherical Whittaker function is determined by its value at the identity.** Let `ψ` be
 trivial on `R` and not on `ϖ⁻¹ R`, and let `v` be fixed by `K₀ = GLₙ₊₁(R)` and an eigenvector of the
@@ -400,7 +354,8 @@ theorem whittakerMap_eq_zero_of_apply_eq_zero (hϖ : Irreducible ϖ) (hπ : alge
       (a := fun I ↦ (Nat.card (ResidueField R) : k) ^
         #({p | p.1 < p.2 ∧ p.1 ∈ I ∧ p.2 ∉ I} : Finset (Fin (n + 1) × Fin (n + 1))))
       (fun _ _ ↦ ?_) (fun l j hj ↦ ?_) ?_ ⟨l, hl⟩
-    · exact (IsUnit.mk0 _ (natCast_card_residueField_ne_zero hϖ hπ hψ hψ')).pow _
+    · exact (IsUnit.mk0 _ (AddChar.natCast_card_residueField_ne_zero hϖ.maximalIdeal_eq.le hπ hψ
+        (by simpa using hψ'))).pow _
     · have hrec := whittakerMap_doubleCosetOperator_minusculeDiag_apply_diagonal_zpow hϖ hπ hψ ℓ
         hv l.antitone hj
       rw [hc j hj, whittakerMap_apply_apply, map_smul, map_smul, ← whittakerMap_apply_apply] at hrec
@@ -416,7 +371,7 @@ theorem whittakerMap_eq_zero_of_apply_eq_zero (hϖ : Irreducible ϖ) (hπ : alge
 `ℓ` a nonzero Whittaker functional. If `v ≠ 0` is fixed by `K₀ = GLₙ₊₁(R)` and is an eigenvector
 of the Hecke operators `[K₀ η_j K₀]`, then `ℓ v ≠ 0`. So `v` can be rescaled so that
 `W_v(1) = 1`. -/
-theorem whittakerFunctional_apply_ne_zero [ρ.IsIrreducible] (hϖ : Irreducible ϖ)
+theorem whittakerFunctionals_apply_ne_zero [ρ.IsIrreducible] (hϖ : Irreducible ϖ)
     (hπ : algebraMap R K ϖ = π) (hψ : ∀ x : R, ψ (algebraMap R K x) = 1)
     (hψ' : ∃ x : R, ψ ((π : K)⁻¹ * algebraMap R K x) ≠ 1) {ℓ : ρ.whittakerFunctionals ψ}
     (hℓ : ℓ ≠ 0) {v : V} (hv0 : v ≠ 0)
@@ -430,7 +385,7 @@ theorem whittakerFunctional_apply_ne_zero [ρ.IsIrreducible] (hϖ : Irreducible 
 and generic. Two vectors `v` and `v'` fixed by `K₀ = GLₙ₊₁(R)` on which the Hecke operators
 `[K₀ η_j K₀]` act by the same scalars are proportional: `ℓ(v') v = ℓ(v) v'` for every Whittaker
 functional `ℓ`. -/
-theorem whittakerFunctional_apply_smul_eq [ρ.IsIrreducible] (hϖ : Irreducible ϖ)
+theorem whittakerFunctionals_apply_smul_eq [ρ.IsIrreducible] (hϖ : Irreducible ϖ)
     (hπ : algebraMap R K ϖ = π) (hψ : ∀ x : R, ψ (algebraMap R K x) = 1)
     (hψ' : ∃ x : R, ψ ((π : K)⁻¹ * algebraMap R K x) ≠ 1) (ℓ : ρ.whittakerFunctionals ψ)
     {v v' : V} (hv : v ∈ weightSpace (ρ.comp (integralGL R K (Fin (n + 1))).subtype) 1)
@@ -444,7 +399,7 @@ theorem whittakerFunctional_apply_smul_eq [ρ.IsIrreducible] (hϖ : Irreducible 
   · simp
   rw [← sub_eq_zero]
   by_contra hne
-  refine whittakerFunctional_apply_ne_zero hϖ hπ hψ hψ' hℓ hne
+  refine whittakerFunctionals_apply_ne_zero hϖ hπ hψ hψ' hℓ hne
     (Submodule.sub_mem _ (Submodule.smul_mem _ _ hv) (Submodule.smul_mem _ _ hv'))
     (fun j hj ↦ ⟨c j, ?_⟩) ?_
   · rw [map_sub, map_smul, map_smul, hT j hj, hT' j hj, smul_comm, smul_comm _ (c j), ← smul_sub]

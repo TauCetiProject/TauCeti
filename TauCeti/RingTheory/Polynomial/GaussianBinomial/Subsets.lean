@@ -9,8 +9,10 @@ public import TauCeti.RingTheory.Polynomial.GaussianBinomial.Basic
 public import Mathlib.Data.Finset.Powerset
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Data.Fintype.Fin
+import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.BigOperators.Finset.Powerset
 import TauCeti.Algebra.Order.BigOperators.Group.Finset
+import TauCeti.Data.Nat.Choose.Basic
 
 /-!
 # Gaussian binomials as weighted subset sums
@@ -68,10 +70,29 @@ theorem card_filter_lt_mem_notMem_add_choose_two {n : ℕ} (I : Finset (Fin n)) 
       {p ∈ I ×ˢ I | p.1 < p.2} := by grind
   have hout : ({p ∈ I ×ˢ univ | p.1 < p.2 ∧ p.2 ∉ I} : Finset (Fin n × Fin n)) =
       ({p | p.1 < p.2 ∧ p.1 ∈ I ∧ p.2 ∉ I} : Finset (Fin n × Fin n)) := by grind
-  rw [← card_product_filter_lt, ← hin, ← hout, ← filter_filter, ← filter_filter, add_comm,
-    card_filter_add_card_filter_not, card_filter, sum_product]
-  exact sum_congr rfl fun a _ ↦ by
-    rw [← card_filter, filter_lt_eq_Ioi, Fin.card_Ioi]
+  -- the pairs `a < b` with `a ∈ I` are split according to whether `b ∈ I`
+  have hsplit := card_filter_add_card_filter_not (s := {p ∈ I ×ˢ (univ : Finset (Fin n)) |
+    p.1 < p.2}) (fun p ↦ p.2 ∈ I)
+  rw [filter_filter, filter_filter, hin, hout, card_product_filter_lt] at hsplit
+  have hcard : #{p ∈ I ×ˢ (univ : Finset (Fin n)) | p.1 < p.2} = ∑ a ∈ I, (n - 1 - (a : ℕ)) := by
+    rw [card_filter, sum_product]
+    exact sum_congr rfl fun a _ ↦ by rw [← card_filter, filter_lt_eq_Ioi, Fin.card_Ioi]
+  omega
+
+/-- Twice the number of pairs `a < b` with `a ∈ I` and `b ∉ I`, for a subset `I` of `Fin n`, is
+`#I (n - #I) + ∑_{i ∈ I} (n - 1 - 2 i)`. -/
+theorem two_mul_card_filter_lt_mem_notMem {n : ℕ} (I : Finset (Fin n)) :
+    2 * (#({p | p.1 < p.2 ∧ p.1 ∈ I ∧ p.2 ∉ I} : Finset (Fin n × Fin n)) : ℤ) =
+      #I * (n - #I) + ∑ i ∈ I, ((n : ℤ) - 1 - 2 * i) := by
+  have h := congrArg (Nat.cast (R := ℤ)) (card_filter_lt_mem_notMem_add_choose_two I)
+  have hsum : ((∑ a ∈ I, (n - 1 - (a : ℕ)) : ℕ) : ℤ) = ∑ a ∈ I, ((n : ℤ) - 1 - a) := by
+    push_cast
+    exact sum_congr rfl fun a _ ↦ by omega
+  have hchoose : (#I : ℤ) ^ 2 = #I + 2 * (#I).choose 2 := by
+    exact_mod_cast Nat.sq_eq_add_two_mul_choose_two #I
+  rw [hsum, Nat.cast_add, sum_sub_distrib, sum_const, nsmul_eq_mul] at h
+  rw [sum_sub_distrib, sum_const, nsmul_eq_mul, ← mul_sum]
+  linear_combination 2 * h + hchoose
 
 /-- The Gaussian binomial counts the `k`-subsets `I` of `Fin n` by their number of inversions, the
 pairs `a < b` with `a ∈ I` and `b ∉ I`. -/

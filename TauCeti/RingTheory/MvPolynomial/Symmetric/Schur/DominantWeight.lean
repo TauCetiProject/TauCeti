@@ -56,38 +56,26 @@ variable {N : ℕ}
 
 namespace DominantWeight
 
+/-- Adding the indicator of a set of coordinates to a polynomial weight gives a dominant weight
+exactly when adding it to the row lengths of its Young diagram gives a weakly decreasing
+sequence. -/
+theorem antitone_add_indicator_iff {l : DominantWeight N} (hl : l.IsPolynomial)
+    {I : Finset (Fin N)} : Antitone (l.val + fun i ↦ if i ∈ I then 1 else 0) ↔
+      Antitone fun i : Fin N ↦ l.shape.rowLen i + if i ∈ I then 1 else 0 := by
+  simp only [Antitone, Pi.add_apply, ← natCast_rowLen_shape hl]
+  norm_cast
+
 /-- Adding to a polynomial weight the indicator of a set `I` of coordinates lengthens by one cell
 the rows of its Young diagram indexed by `I`. -/
-theorem rowLen_shape_add_indicator {l : DominantWeight N} (hl : l.IsPolynomial)
-    {I : Finset (Fin N)} (h : Antitone (l.val + fun i ↦ if i ∈ I then 1 else 0)) (i : Fin N) :
-    (shape ⟨_, h⟩).rowLen i = l.shape.rowLen i + if i ∈ I then 1 else 0 := by
+theorem shape_add_indicator {l : DominantWeight N} (hl : l.IsPolynomial) {I : Finset (Fin N)}
+    (h : Antitone (l.val + fun i ↦ if i ∈ I then 1 else 0)) :
+    shape ⟨_, h⟩ = ofRowLensFin _ ((antitone_add_indicator_iff hl).1 h) := by
+  rw [← ofRowLensFin_rowLen (shape ⟨_, h⟩) (colLen_zero_shape_le _)]
+  congr 1 with i
   have := l.isPolynomial_def.1 hl i
   rw [rowLen_shape, rowLen_shape]
   dsimp only [Pi.add_apply]
   split_ifs <;> omega
-
-/-- Adding to a polynomial weight the indicator of a set of coordinates adds a vertical strip to its
-Young diagram. -/
-theorem isVerticalStrip_shape_add_indicator {l : DominantWeight N} (hl : l.IsPolynomial)
-    {I : Finset (Fin N)} (h : Antitone (l.val + fun i ↦ if i ∈ I then 1 else 0)) :
-    (shape ⟨_, h⟩).IsVerticalStrip l.shape := by
-  refine isVerticalStrip_iff.2 fun i ↦ ?_
-  by_cases hi : i < N
-  · have := rowLen_shape_add_indicator hl h ⟨i, hi⟩
-    dsimp only at this
-    split_ifs at this <;> omega
-  · simp [not_lt.1 hi]
-
-/-- Adding to a polynomial weight the indicator of a set of `r` coordinates adds `r` cells to its
-Young diagram. -/
-theorem card_shape_add_indicator {l : DominantWeight N} (hl : l.IsPolynomial)
-    {I : Finset (Fin N)} (h : Antitone (l.val + fun i ↦ if i ∈ I then 1 else 0)) :
-    (shape ⟨_, h⟩).card = l.shape.card + #I := by
-  rw [(isVerticalStrip_shape_add_indicator hl h).card_eq_add_card_lengthenedRows
-    (colLen_zero_shape_le _)]
-  congr 2 with i
-  rw [mem_lengthenedRows, rowLen_shape_add_indicator hl h]
-  split_ifs with hi <;> simp [hi]
 
 end DominantWeight
 
@@ -112,31 +100,23 @@ theorem esymm_mul_diagramSchurPoly_shape {R : Type*} [CommSemiring R] {l : Domin
     exact h (dite_eq_right hI)
   symm
   refine sum_bij_ne_zero (fun I hI h ↦ (shape ⟨_, hanti h⟩).toPartition
-    (by rw [card_shape_add_indicator hl, (mem_powersetCard.1 hI).2])) (fun I hI h ↦ ?_)
+    (by rw [shape_add_indicator hl, card_ofRowLensFin_add_ite _ l.colLen_zero_shape_le,
+      (mem_powersetCard.1 hI).2])) (fun I hI h ↦ ?_)
     (fun I hI h J hJ h' hIJ ↦ ?_) (fun μ hμ hμ0 ↦ ?_) (fun I hI h ↦ ?_)
-  · simpa only [mem_filter, mem_univ, true_and, ofPartition_toPartition] using
-      isVerticalStrip_shape_add_indicator hl (hanti h)
+  · simpa only [mem_filter, mem_univ, true_and, ofPartition_toPartition,
+      shape_add_indicator hl] using isVerticalStrip_ofRowLensFin _ l.colLen_zero_shape_le
   · have hshape := congrArg ofPartition hIJ
-    simp only [ofPartition_toPartition] at hshape
+    simp only [ofPartition_toPartition, shape_add_indicator hl] at hshape
     ext i
-    have h1 := rowLen_shape_add_indicator hl (hanti h) i
-    rw [hshape, rowLen_shape_add_indicator hl (hanti h') i] at h1
+    have h1 := congrArg (·.rowLen i) hshape
+    simp only [rowLen_ofRowLensFin] at h1
     split_ifs at h1 <;> simp_all
   · obtain ⟨-, hstrip⟩ := mem_filter.1 hμ
     have hN : (ofPartition μ).colLen 0 ≤ N :=
       not_lt.1 fun hlt ↦ hμ0 (diagramSchurPoly_eq_zero_of_lt_colLen hlt)
-    have hrow (i : Fin N) : ((ofPartition μ).rowLen i : ℤ) =
-        l.val i + if i ∈ lengthenedRows N (ofPartition μ) l.shape then 1 else 0 := by
-      rw [hstrip.rowLen_eq_add_ite i, ← natCast_rowLen_shape hl i]
-      simp
-    have h : Antitone (l.val + fun i ↦
-        if i ∈ lengthenedRows N (ofPartition μ) l.shape then 1 else 0) := fun a b hab ↦ by
-      simpa only [Pi.add_apply, ← hrow, Nat.cast_le] using
-        (ofPartition μ).rowLen_anti _ _ (Fin.val_le_of_le hab)
-    have hshape : shape ⟨_, h⟩ = ofPartition μ := by
-      refine Eq.trans ?_ (shape_weightOfShape hN)
-      congr 1
-      exact Subtype.ext (funext fun i ↦ (hrow i).symm)
+    have h := (antitone_add_indicator_iff hl).2 hstrip.antitone_rowLen_add_ite
+    have hshape : shape ⟨_, h⟩ = ofPartition μ :=
+      (shape_add_indicator hl h).trans (hstrip.ofRowLensFin_lengthenedRows hN)
     refine ⟨lengthenedRows N (ofPartition μ) l.shape, mem_powersetCard.2 ⟨subset_univ _, ?_⟩, ?_,
       ofPartition_injective ?_⟩
     · have := hstrip.card_eq_add_card_lengthenedRows hN
@@ -203,12 +183,7 @@ private theorem card_pos_lt_card_pos_add_indicator {l : DominantWeight N} {μ : 
 function on `ℤᴺ` that vanishes at the vectors that are not weakly decreasing, and suppose that
 `c_j • f(λ) = ∑_{#I = j} a_I • f(λ + 1_I)` for all polynomial dominant weights `λ`, with scalars
 `c_j` and `a_I` such that `a_I` is a unit for `I = {0, …, j - 1}`. If `f(0) = 0`, then `f` vanishes
-at all polynomial dominant weights.
-
-The proof is an induction on `∑ λᵢ` and, for a given sum, a descending induction on the number of
-nonzero entries: if `λ` has `j` nonzero entries and `μ` is obtained by lowering each of them by one,
-then `λ` is the term `I = {0, …, j - 1}` of the recursion at `μ`, and the other dominant terms have
-more than `j` nonzero entries. -/
+at all polynomial dominant weights. -/
 theorem eq_zero_of_isPolynomial_of_forall_smul_eq_sum_powersetCard [Monoid A] [AddCommMonoid M]
     [DistribMulAction A M] {f : (Fin N → ℤ) → M} (hf : ∀ l, ¬ Antitone l → f l = 0) {c : ℕ → A}
     {a : Finset (Fin N) → A}
@@ -217,6 +192,10 @@ theorem eq_zero_of_isPolynomial_of_forall_smul_eq_sum_powersetCard [Monoid A] [A
       ∑ I ∈ (univ : Finset (Fin N)).powersetCard j,
         a I • f (l.val + fun i ↦ if i ∈ I then 1 else 0))
     (h0 : f 0 = 0) {l : DominantWeight N} (hl : l.IsPolynomial) : f l.val = 0 := by
+  -- Induction on `∑ λᵢ` and, for a given sum, descending induction on the number of nonzero
+  -- entries: if `λ` has `j` nonzero entries and `μ` is obtained by lowering each of them by one,
+  -- then `λ` is the term `I = {0, …, j - 1}` of the recursion at `μ`, and the other dominant terms
+  -- have more than `j` nonzero entries.
   induction hs : (∑ i, l.val i).toNat using Nat.strong_induction_on generalizing l with
   | _ s ihs =>
   induction hm : N - #{i | 0 < l.val i} using Nat.strong_induction_on generalizing l with
@@ -271,7 +250,7 @@ theorem eq_zero_of_isPolynomial_of_forall_smul_eq_sum_powersetCard [Monoid A] [A
 /-- **A solution of the vertical strip recursion on all dominant weights is determined by its value
 at `0`**, if the scalar `c_N` acts injectively. This is
 `TauCeti.eq_zero_of_isPolynomial_of_forall_smul_eq_sum_powersetCard` without the restriction to
-polynomial weights: for `j = N` the recursion reads `c_N • f(λ) = a • f(λ + (1, …, 1))`. -/
+polynomial weights. -/
 theorem eq_zero_of_forall_smul_eq_sum_powersetCard [Monoid A] [AddCommMonoid M]
     [DistribMulAction A M] {f : (Fin N → ℤ) → M} (hf : ∀ l, ¬ Antitone l → f l = 0) {c : ℕ → A}
     (hcN : IsSMulRegular M (c N)) {a : Finset (Fin N) → A}
@@ -280,6 +259,7 @@ theorem eq_zero_of_forall_smul_eq_sum_powersetCard [Monoid A] [AddCommMonoid M]
       ∑ I ∈ (univ : Finset (Fin N)).powersetCard j,
         a I • f (l.val + fun i ↦ if i ∈ I then 1 else 0))
     (h0 : f 0 = 0) (l : DominantWeight N) : f l.val = 0 := by
+  -- for `j = N` the recursion reads `c_N • f(λ) = a • f(λ + (1, …, 1))`
   have hstep (l : DominantWeight N) (h : f (l.shift 1).val = 0) : f l.val = 0 := by
     have hl := hc l N le_rfl
     rw [powersetCard_univ_self, sum_singleton, add_indicator_univ, h, smul_zero] at hl
