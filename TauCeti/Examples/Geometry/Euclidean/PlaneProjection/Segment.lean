@@ -44,6 +44,14 @@ namespace TauCeti
 noncomputable def planeUnitSegment : Set (EuclideanSpace ℝ (Fin 2)) :=
   EuclideanSpace.single 0 '' Icc 0 1
 
+/-- The unit segment is the segment from the origin to the first basis vector of the plane. -/
+theorem planeUnitSegment_eq_segment :
+    planeUnitSegment = segment ℝ 0 (EuclideanSpace.single 0 1) := by
+  rw [planeUnitSegment, segment_eq_image]
+  refine image_congr fun t _ => ?_
+  ext i
+  simp
+
 /-- The unit segment is compact. -/
 theorem isCompact_planeUnitSegment : IsCompact planeUnitSegment :=
   isCompact_Icc.image (PiLp.isometry_single 2 (fun _ => ℝ) 0).continuous
@@ -59,7 +67,7 @@ theorem capacity_planeUnitSegment_ne_zero_iff {s : ℝ} :
     capacity s planeUnitSegment ≠ 0 ↔ s < 1 := by
   rw [planeUnitSegment, (PiLp.isometry_single 2 (fun _ => ℝ) 0).capacity_image
     (PiLp.isometry_single 2 (fun _ => ℝ) 0).isClosedEmbedding.measurableEmbedding]
-  exact Real.capacity_ne_zero_iff_of_nonempty_interior (by simp)
+  simpa using capacity_ne_zero_iff_of_nonempty_interior (A := Icc (0 : ℝ) 1) (by simp) (s := s)
 
 /-- The projection of the unit segment in the direction `θ` is the interval between `0` and
 `cos θ`. -/

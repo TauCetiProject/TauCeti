@@ -17,11 +17,11 @@ import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.CantorSet
 * The empty set has capacity `0` for every exponent, while a nonempty set has `0`-capacity `1`; for
   `s > 0` every finite set has capacity `0`.
 * A nondegenerate compact interval of the line, like every set of reals with nonempty interior,
-  has nonzero `s`-capacity exactly when `s < 1`
-  (`Real.capacity_ne_zero_iff_of_nonempty_interior`); a point has nonzero `s`-capacity exactly when
-  `s ≤ 0`. In the capacitary description of dimension, `dimH K = ⨆ {s | capacity s K ≠ 0}, s`,
-  the supremum is therefore `1` for `[0, 1]`, and it is not attained, and `0` for a point and for
-  the empty set.
+  has nonzero `s`-capacity exactly when `s < 1`: this is
+  `TauCeti.capacity_ne_zero_iff_of_nonempty_interior` in dimension `1`. A point has nonzero
+  `s`-capacity exactly when `s ≤ 0`. In the capacitary description of dimension,
+  `dimH K = ⨆ {s | capacity s K ≠ 0}, s`, the supremum is therefore `1` for `[0, 1]`, and it is
+  not attained, and `0` for a point and for the empty set.
 * The middle-thirds Cantor set, of dimension `log 2 / log 3`, has nonzero `s`-capacity for every
   `s < log 2 / log 3` and capacity `0` for every larger `s`.
 -/
@@ -71,8 +71,8 @@ example (x : ℝ) : ⨆ (s : ℝ) (_ : capacity s ({x} : Set ℝ) ≠ 0), ENNRea
 attained: the interval has `1`-capacity `0`. -/
 example : ⨆ (s : ℝ) (_ : capacity s (Icc (0 : ℝ) 1) ≠ 0), ENNReal.ofReal s = 1 ∧
     capacity 1 (Icc (0 : ℝ) 1) = 0 := by
-  refine ⟨?_, not_not.1 fun h =>
-    (Real.capacity_ne_zero_iff_of_nonempty_interior (by simp)).1 h |>.false⟩
+  refine ⟨?_, not_not.1 fun h => by
+    simpa using (capacity_ne_zero_iff_of_nonempty_interior (A := Icc (0 : ℝ) 1) (by simp)).1 h⟩
   rw [← dimH_eq_iSup_capacity isCompact_Icc, Real.dimH_of_nonempty_interior (by simp)]
   simp
 

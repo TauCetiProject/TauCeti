@@ -43,8 +43,9 @@ Compactness enters only through Frostman's lemma.
 * `TauCeti.capacity_ne_zero_of_nonempty_interior`: a set with nonempty interior in a space of
   dimension `n` has nonzero `t`-capacity for every `t < n`. For sets of nonnegative reals this is
   `NNReal.capacity_ne_zero_of_nonempty_interior`, with `n = 1`.
-* `Real.capacity_ne_zero_iff_of_nonempty_interior`: a set of reals with nonempty interior, such as
-  a nondegenerate interval, has nonzero `s`-capacity exactly when `s < 1`.
+* `TauCeti.capacity_ne_zero_iff_of_nonempty_interior`: in a nontrivial space of dimension `n`, a
+  set with nonempty interior, such as a nondegenerate interval of reals, has nonzero `s`-capacity
+  exactly when `s < n`.
 * `IsCompact.exists_isProbabilityMeasure_energy_lt_top`: a compact set of positive
   `s`-dimensional Hausdorff measure carries a probability measure of finite `t`-energy for every
   `t < s`.
@@ -139,19 +140,19 @@ theorem capacity_ne_zero_of_nonempty_interior {A : Set E} (hA : (interior A).Non
     exact (ENNReal.ofReal_lt_ofReal_iff_of_nonneg ht0.le).2 ht)
   exact fun h0 ↦ h (nonpos_iff_eq_zero.1 (h0 ▸ capacity_mono (hKA.trans interior_subset)))
 
-/-- A set of reals with nonempty interior has nonzero `s`-capacity exactly when `s < 1`: for
-`s < 1` because of its interior, for `s ≥ 1` because its compact subsets have finite
-`s`-dimensional Hausdorff measure. -/
-theorem _root_.Real.capacity_ne_zero_iff_of_nonempty_interior {A : Set ℝ}
-    (hA : (interior A).Nonempty) {s : ℝ} : capacity s A ≠ 0 ↔ s < 1 := by
-  refine ⟨fun h => ?_, fun hs => capacity_ne_zero_of_nonempty_interior hA (by simpa using hs)⟩
+/-- A set with nonempty interior in a nontrivial finite-dimensional real normed space has nonzero
+`s`-capacity exactly when `s` is less than the dimension of the space: for smaller `s` because of
+its interior, for larger `s` because its compact subsets have finite Hausdorff measure in the
+dimension of the space. -/
+theorem capacity_ne_zero_iff_of_nonempty_interior [Nontrivial E] {A : Set E}
+    (hA : (interior A).Nonempty) {s : ℝ} : capacity s A ≠ 0 ↔ s < Module.finrank ℝ E := by
+  refine ⟨fun h => ?_, capacity_ne_zero_of_nonempty_interior hA⟩
   by_contra! hs
+  have hn : (0 : ℝ) < Module.finrank ℝ E := Nat.cast_pos.2 Module.finrank_pos
   refine h ((capacity_eq_iSup_isCompact s A).trans (ENNReal.iSup_eq_zero.2 fun K =>
     ENNReal.iSup_eq_zero.2 fun _ => ENNReal.iSup_eq_zero.2 fun hK => ?_))
-  refine capacity_eq_zero_of_hausdorffMeasure_ne_top (zero_lt_one.trans_le hs) ?_
-  refine ne_top_of_le_ne_top ?_ (Measure.hausdorffMeasure_mono hs _)
-  rw [hausdorffMeasure_real]
-  exact hK.measure_lt_top.ne
+  refine capacity_eq_zero_of_hausdorffMeasure_ne_top (hn.trans_le hs) ?_
+  exact ne_top_of_le_ne_top hK.measure_lt_top.ne (Measure.hausdorffMeasure_mono hs _)
 
 /-- A set of nonnegative reals with nonempty interior has nonzero `t`-capacity for every real
 `t < 1`. -/
