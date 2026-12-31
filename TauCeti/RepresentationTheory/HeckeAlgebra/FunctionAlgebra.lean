@@ -28,7 +28,9 @@ of left cosets.
 * `Subgroup.HeckeFunctionAlgebra.finite_support_apply_mul_out`: on a translate `g H` of a subgroup
   `H`, a Hecke function is supported on finitely many cosets of `H ∩ K`, and
   `Subgroup.HeckeFunctionAlgebra.apply_mul_out_subgroupOf`: its values there can be computed at any
-  representatives of these cosets.
+  representatives of these cosets. Its sum over `g H` does not change when `g` is multiplied on the
+  right by an element of `K` that normalizes `H`
+  (`Subgroup.HeckeFunctionAlgebra.finsum_apply_mul_mul_out_of_mem_normalizer`).
 * `Representation.heckeAction`: for a representation `π` of `G` on an `A`-module `W`, the
   `A`-algebra homomorphism from `Subgroup.HeckeFunctionAlgebra K A` to the endomorphisms of the
   `K`-fixed vectors `weightSpace (π.comp K.subtype) 1` of `π`, sending `f` to the Hecke operator
@@ -230,6 +232,22 @@ theorem finite_support_apply_mul_out (f : K.HeckeFunctionAlgebra A) (H : Subgrou
   Subgroup.finite_support_apply_mul_out (fun x _ hk ↦ f.isHeckeFunction.mul_right x hk)
     f.isHeckeFunction.finite_support H g
 
+/-- The sum of a Hecke function of level `K` over `g H`, modulo `H ∩ K`, does not change when `g` is
+multiplied on the right by an element of `K` that normalizes `H`. -/
+theorem finsum_apply_mul_mul_out_of_mem_normalizer (f : K.HeckeFunctionAlgebra A)
+    {H : Subgroup G} (g : G) {k : G} (hk : k ∈ K) (hkH : k ∈ Subgroup.normalizer (H : Set G)) :
+    ∑ᶠ u : H ⧸ K.subgroupOf H, f (g * k * u.out) = ∑ᶠ u : H ⧸ K.subgroupOf H, f (g * u.out) := by
+  let e : H ≃* H := H.normalizerMonoidHom ⟨k, hkH⟩
+  -- by definition, `H.normalizerMonoidHom` sends `k` to conjugation by `k`
+  have he (x : H) : (e x : G) = k * x * k⁻¹ := rfl
+  have hbij := Subgroup.mk_mulEquiv_out_bijective (H := K.subgroupOf H)
+    (H' := K.subgroupOf H) e fun x ↦ by
+      rw [Subgroup.mem_subgroupOf, Subgroup.mem_subgroupOf, he, K.mul_mem_cancel_right (inv_mem hk),
+        K.mul_mem_cancel_left hk]
+  refine finsum_eq_of_bijective _ hbij fun u ↦ ?_
+  rw [f.apply_mul_out_subgroupOf, he, ← mul_assoc, ← mul_assoc,
+    f.isHeckeFunction.mul_right _ (inv_mem hk)]
+
 instance : Zero (K.HeckeFunctionAlgebra A) := ⟨⟨0, K.isHeckeFunction_zero⟩⟩
 
 instance : Add (K.HeckeFunctionAlgebra A) :=
@@ -268,6 +286,19 @@ instance instIsSMulApplyNat : IsSMulApply ℕ (K.HeckeFunctionAlgebra A) where
 theorem mul_apply (f f' : K.HeckeFunctionAlgebra A) (x : G) :
     (f * f') x = ∑ᶠ q : G ⧸ K, f q.out * f' (q.out⁻¹ * x) := by
   rw [coe_mul, heckeConv_def]
+
+/-- The sum of a product `f * f'` of Hecke functions over a translate `g H`, modulo `H ∩ K`, in
+terms of the sums of `f'` over translates of `H`. -/
+theorem finsum_mul_apply_mul_out (f f' : K.HeckeFunctionAlgebra A) (H : Subgroup G) (g : G) :
+    ∑ᶠ u : H ⧸ K.subgroupOf H, (f * f') (g * u.out) =
+      ∑ᶠ q : G ⧸ K, f q.out * ∑ᶠ u : H ⧸ K.subgroupOf H, f' (q.out⁻¹ * g * u.out) := by
+  have hfin := f.isHeckeFunction.finite_support
+  have hsupp (F : G ⧸ K → A) : (Function.support fun q : G ⧸ K ↦ f q.out * F q) ⊆
+      hfin.toFinset := fun q hq ↦ by simpa using left_ne_zero_of_mul hq
+  simp only [mul_apply, finsum_eq_sum_of_support_subset _ (hsupp _), ← mul_assoc]
+  rw [finsum_sum_comm _ _ fun q _ ↦ (f'.finite_support_apply_mul_out _ _).subset
+    fun u hu ↦ right_ne_zero_of_mul hu]
+  exact Finset.sum_congr rfl fun q _ ↦ (mul_finsum' _ _ (f'.finite_support_apply_mul_out _ _)).symm
 
 instance : AddCommMonoid (K.HeckeFunctionAlgebra A) :=
   DFunLike.coe_injective.addCommMonoid _ FunLike.coe_zero FunLike.coe_add fun _ _ ↦

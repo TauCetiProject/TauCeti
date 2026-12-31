@@ -13,6 +13,8 @@ public import TauCeti.Topology.Algebra.Group.Units.TotallyDisconnected
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UnipotentRadical
 public import TauCeti.Topology.Algebra.Nonarchimedean.Basic
 public import TauCeti.Topology.Instances.Matrix
+import TauCeti.Algebra.BigOperators.ZPow
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 import TauCeti.MeasureTheory.Measure.Haar.Matrix.UnipotentRadical
 import TauCeti.MeasureTheory.Measure.Haar.NormalizerConj
 import TauCeti.NumberTheory.LocalField.Haar.Module
@@ -53,7 +55,9 @@ For the upper triangular subgroup of `GL₂` this gives `δ_P(p) = |p₀| / |p�
 * `TauCeti.sq_blockModulusChar_of_sq_eq`: the character for a square root of `q` is a square root
   of `δ_P`.
 * `Units.blockModulusChar_id`: for the upper triangular subgroup the character is
-  `TauCeti.borelModulusChar` of the diagonal entries.
+  `TauCeti.borelModulusChar` of the diagonal entries, and `Units.blockModulusChar_id_diagonal` is
+  its value at the diagonal matrices `ϖ ^ a`.
+* `Units.blockModulusChar_eq_one_of_mem_range_map`: the character is trivial on integral matrices.
 * `Units.isSmoothCharacter_blockModulusChar`: the character is smooth.
 
 ## References
@@ -197,6 +201,20 @@ theorem blockModulusChar_eq_one_of_mem_unitriangularSubgroup (u : Aˣ)
     blockModulusChar F b u p = 1 := by
   simp [blockModulusChar_apply, blockRadicalAdDet_eq_one_of_mem_unitriangularSubgroup p hp]
 
+/-- The modulus character of a standard parabolic subgroup, and its square roots, are trivial on
+integral matrices. -/
+theorem blockModulusChar_eq_one_of_mem_range_map (u : Aˣ) {p : blockTriangularGroup F b}
+    (hp : (p : GL m F) ∈ (GeneralLinearGroup.map (n := m) (algebraMap 𝒪[F] F)).range) :
+    blockModulusChar F b u p = 1 := by
+  obtain ⟨p, hP⟩ := p
+  obtain ⟨k, rfl⟩ := hp
+  have hk := (comap_generalLinearGroupMap_blockTriangularGroup_of_injective b
+    (FaithfulSMul.algebraMap_injective 𝒪[F] F)).le hP
+  have hv : normalizedValuation F (blockRadicalAdDet F b ⟨_, hP⟩) = 1 := by
+    rw [← map_blockRadicalAdDet (algebraMap 𝒪[F] F) ⟨k, hk⟩, normalizedValuation_eq_one_iff]
+    exact (Valuation.integer.integers (valuation F)).one_of_isUnit (Units.isUnit _)
+  rw [blockModulusChar_apply, hv, toAdd_one, neg_zero, zpow_zero]
+
 /-- **The modulus character of a standard parabolic subgroup is smooth**: its kernel is open. -/
 theorem isSmoothCharacter_blockModulusChar (u : Aˣ) :
     IsSmoothCharacter (blockModulusChar F b u) :=
@@ -239,6 +257,27 @@ theorem blockModulusChar_id {m : Type*} [Fintype m] [LinearOrder m] (u : Aˣ)
       (zpowersHom Aˣ u⁻¹).comp (normalizedValuation F) x := by
     simp [zpowersHom_apply]
   rw [blockModulusChar_apply, blockRadicalAdDet_id, h, map_borelModulusChar, MonoidHom.comp_id]
+
+/-- The modulus character of the upper triangular subgroup of `GL_m(F)` for the unit `s` has the
+value `s ^ (-∑_{i < j} (a_i - a_j))` at `ϖ ^ a`, for a uniformizer `ϖ`. -/
+theorem blockModulusChar_id_diagonal {m : Type*} [Fintype m] [LinearOrder m] (s : Aˣ) {ϖ : Fˣ}
+    (hϖ : normalizedValuation F ϖ = .ofAdd 1) (a : m → ℤ) :
+    blockModulusChar F (id : m → m) s (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup
+        ⟨_, diagGL_mem_leviSubgroup id fun i ↦ ϖ ^ a i⟩) =
+      s ^ (-∑ p : m × m with p.1 < p.2, (a p.1 - a p.2)) := by
+  have h : Subgroup.inclusion leviSubgroup_le_blockTriangularGroup
+      ⟨_, diagGL_mem_leviSubgroup id fun i ↦ ϖ ^ a i⟩ =
+        Subgroup.inclusion (upperTriangularGroup_le_blockTriangularGroup monotone_id)
+          (UpperTriangularGroup.diagonalHom fun i ↦ ϖ ^ a i) :=
+    Subtype.ext (UpperTriangularGroup.coe_diagonalHom _).symm
+  rw [h, blockModulusChar_id, UpperTriangularGroup.diag_diagonalHom, borelModulusChar_apply,
+    ← Finset.sum_neg_distrib, ← Finset.prod_zpow_eq_zpow_sum]
+  refine Finset.prod_congr rfl fun p _ ↦ ?_
+  simp only [MonoidHom.comp_apply, normalizedValuation_zpow_of_eq_ofAdd_one hϖ, zpowersHom_apply,
+    toAdd_ofAdd]
+  rw [_root_.inv_zpow', _root_.inv_zpow', ← _root_.zpow_neg, ← _root_.zpow_add]
+  congr 1
+  ring
 
 end CommMonoid
 

@@ -45,6 +45,7 @@ value of this determinant is the modulus character of `P`. The module `𝔫` is
 * `TauCeti.blockRadicalAdDet_eq_prod`: the formula above.
 * `TauCeti.blockRadicalAdDet_eq_one_of_mem_unitriangularSubgroup`: the determinant is trivial on
   `N`.
+* `TauCeti.map_blockRadicalAdDet`: the determinant commutes with ring homomorphisms.
 * `TauCeti.blockRadicalAdDet_id`: the case of the upper triangular subgroup.
 * `TauCeti.detChar_blockTriangularAd_id`: for the upper triangular subgroup, the determinant of the
   adjoint action on the whole Lie algebra is the same character.
@@ -111,6 +112,18 @@ theorem blockRadicalAdDet_eq_prod (p : blockTriangularGroup R b) :
     BlockTriangular.det_strictMulLeftRight]
   simp only [Units.coe_prod, Units.val_mul, Units.val_pow_eq_pow_val, ← inv_pow, ← map_inv,
     GeneralLinearGroup.val_det_apply, coe_diagBlock, InvMemClass.coe_inv]
+
+open BlockTriangularGroup in
+/-- The determinant of the adjoint action commutes with ring homomorphisms. -/
+theorem map_blockRadicalAdDet {S : Type*} [CommRing S] (f : R →+* S) (p : blockTriangularGroup R b)
+    (hp : GeneralLinearGroup.map f (p : GL m R) ∈ blockTriangularGroup S b) :
+    Units.map f (blockRadicalAdDet R b p) = blockRadicalAdDet S b ⟨_, hp⟩ := by
+  have hdet (a : α) : Units.map f (GeneralLinearGroup.det (diagBlock b a p)) =
+      GeneralLinearGroup.det (diagBlock b a ⟨_, hp⟩) := Units.ext <| by
+    rw [Units.coe_map, MonoidHom.coe_ofClass, GeneralLinearGroup.val_det_apply,
+      GeneralLinearGroup.val_det_apply, RingHom.map_det, coe_diagBlock, coe_diagBlock]
+    rfl
+  simp only [blockRadicalAdDet_eq_prod, map_prod, map_mul, map_inv, map_pow, hdet]
 
 /-- The determinant of the adjoint action is trivial on the unipotent radical. -/
 theorem blockRadicalAdDet_eq_one_of_mem_unitriangularSubgroup (p : blockTriangularGroup R b)

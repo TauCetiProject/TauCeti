@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.LeviProjection
 public import TauCeti.NumberTheory.LocalField.Haar.ParabolicModulus
+public import TauCeti.Order.Compare
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.LeviProjection
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.StrictlyTriangular
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic
@@ -30,6 +31,8 @@ is defined over every ring with a chosen square root of `q`, as for `P` and `Q`.
   of conjugation on `N_Q ∩ M` takes values in the powers of `q`.
 * `TauCeti.conjModulus_unitriangularSubgroup_eq_one_of_mem`: conjugation by an element of `P` that
   is block upper unitriangular for some ranking has modulus `1` on the unipotent radical of `P`.
+* `TauCeti.blockModulusChar_eq_mul_modulusChar`: on the Levi subgroup of `Q`, the modulus character
+  of `Q` is the product of those of `P` and of `Q ∩ M`, also for a square root of `q`.
 -/
 
 public section
@@ -96,5 +99,35 @@ theorem conjModulus_unitriangularSubgroup_eq_one_of_mem {p : blockTriangularGrou
     exact (((mem_unitriangularSubgroup b').1 hp).toSquareBlockProp (b · = a)).det_eq_one
   rw [conjModulus_unitriangularSubgroup_eq_zpow, blockRadicalAdDet_eq_prod]
   simp [hdet]
+
+/-- **The modulus character in stages.** Let `b'` be a ranking finer than `b`, with parabolic
+subgroups `Q ≤ P`, and let `M` be the Levi subgroup of `P`. On the Levi subgroup of `Q`, the modulus
+character of `Q` is the product of those of `P` and of the parabolic subgroup `Q ∩ M` of `M`, for
+the same unit `u`. For a square root `u` of `q` this is `δ_Q^{1/2} = δ_P^{1/2} δ_{Q ∩ M}^{1/2}`. -/
+theorem blockModulusChar_eq_mul_modulusChar (h : ∀ i j, b i < b j → b' i < b' j) {A : Type*}
+    [Monoid A] (u : Aˣ) (g : leviSubgroup b' F) :
+    blockModulusChar F b' u (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup g) =
+      blockModulusChar F b u (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup
+        (Subgroup.inclusion (leviSubgroup_le_of_eq_imp_eq (eq_imp_eq_of_lt_imp_lt h)) g)) *
+      ((unitriangularSubgroup b' F).subgroupOf (leviSubgroup b F)).modulusChar
+        (blockTriangularGroup_subgroupOf_leviSubgroup_le_normalizer F b b')
+        (one_lt_natCard_residueField (K := F) (R := ℕ))
+        (exists_conjModulus_unitriangularSubgroup_subgroupOf_leviSubgroup_eq_zpow h) u
+        (leviSubgroupLeviInclusion F h g) := by
+  have hO : IsOpenQuotientMap (leviProjection b F) :=
+    coe_continuousLeviProjection (b := b) (R := F) ▸
+      isOpenQuotientMap_continuousLeviProjection (b := b) (R := F)
+  rw [Units.blockModulusChar_def, Units.blockModulusChar_def]
+  exact Subgroup.modulusChar_eq_mul (φ := leviProjection b F) hO
+    (unitriangularSubgroup_le_blockTriangularGroup _)
+    ((unitriangularSubgroup_le_blockTriangularGroup _).trans
+      (blockTriangularGroup_le_of_lt_imp_lt h))
+    (fun p ↦ (leviProjection_eq_one_iff p).symm)
+    (fun p ↦ (leviProjection_mem_unitriangularSubgroup_iff h p).symm)
+    (blockTriangularGroup_le_normalizer_unitriangularSubgroup F b)
+    (blockTriangularGroup_le_normalizer_unitriangularSubgroup F b')
+    (blockTriangularGroup_subgroupOf_leviSubgroup_le_normalizer F b b')
+    (one_lt_natCard_residueField (K := F) (R := ℕ)) _ _ _ u rfl
+    (Subtype.ext (coe_leviSubgroupLeviInclusion h g) |>.trans (leviProjection_inclusion _).symm)
 
 end TauCeti

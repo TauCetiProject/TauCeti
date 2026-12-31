@@ -7,14 +7,17 @@ module
 
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import TauCeti.Algebra.GroupAction.DiagonalOrbits
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 public import TauCeti.RepresentationTheory.HeckeAlgebra.FunctionAlgebra
 public import TauCeti.RepresentationTheory.HeckeAlgebra.Level
 public import TauCeti.RepresentationTheory.HeckeOperator.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.LeviProjection
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Symmetric
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.IwasawaBruhat
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
 
 /-!
 # Gelfand's trick for `GL_n` over a valuation subring
@@ -54,6 +57,9 @@ For the ring of integers of a valuation the file also has:
   membership in `integralGL v.integer F n` in terms of the entries.
 * `Valuation.exists_eq_mul_diagGL_mul_mem_integralGL`, `Valuation.map_eq_of_mul_diagGL_mul_eq`: the
   Iwasawa decomposition, and the uniqueness of the valuations of its diagonal entries.
+* `HeckeRing.GLn.coe_leviSubgroup_mul_unitriangularSubgroup_mul_integralGL`: the Iwasawa
+  decomposition `GL_m(F) = M N GL_m(R)` for a standard parabolic subgroup `M N` and a valuation
+  ring `R` with fraction field `F`.
 
 ## References
 
@@ -69,6 +75,7 @@ public section
 noncomputable section
 
 open Matrix Matrix.GeneralLinearGroup HeckeRing.GLn
+open scoped Pointwise
 
 universe u
 
@@ -254,6 +261,29 @@ theorem _root_.Valuation.exists_eq_mul_diagGL_mul_mem_integralGL {m F : Type*} [
     by rw [h, mul_assoc _ (permutationGL σ)]⟩
   rw [v.integralGL_integer_eq]
   exact ⟨k, rfl⟩
+
+/-- **The Iwasawa decomposition for a standard parabolic subgroup**: `GL_m(F) = M N GL_m(R)` for a
+valuation ring `R` with fraction field `F`, where `M` and `N` are the groups of block diagonal and
+of block upper unitriangular matrices for a ranking `b` of the indices. -/
+theorem coe_leviSubgroup_mul_unitriangularSubgroup_mul_integralGL {m α F R : Type*} [Fintype m]
+    [DecidableEq m] [LinearOrder α] [CommRing R] [IsDomain R] [ValuationRing R] [Field F]
+    [Algebra R F] [IsFractionRing R F] (b : m → α) :
+    (leviSubgroup b F : Set (GL m F)) * (unitriangularSubgroup b F : Set (GL m F)) *
+      (integralGL R F m : Set (GL m F)) = Set.univ := by
+  -- Choose a linear order of the indices for which `b` is monotone.
+  let e : m → α ×ₗ Fin (Fintype.card m) := fun i ↦ toLex (b i, Fintype.equivFin m i)
+  let _ : LinearOrder m := LinearOrder.lift' e fun i j h ↦
+    (Fintype.equivFin m).injective (congrArg (fun x ↦ (ofLex x).2) h)
+  obtain rfl : ‹DecidableEq m› = LinearOrder.toDecidableEq := Subsingleton.elim _ _
+  have hb : Monotone b := fun i j hij ↦ Prod.Lex.monotone_fst _ _ (show e i ≤ e j from hij)
+  refine Set.eq_univ_of_forall fun g ↦ ?_
+  obtain ⟨u, hu, t, k, hk, rfl⟩ :=
+    (ValuationRing.valuation R F).exists_eq_mul_diagGL_mul_mem_integralGL g
+  rw [← coe_blockTriangularGroup_eq_mul]
+  refine Set.mul_mem_mul (mul_mem (upperTriangularGroup_le_blockTriangularGroup hb
+    (UpperTriangularGroup.upperUnitriangularGroup_le_upperTriangularGroup hu))
+      (leviSubgroup_le_blockTriangularGroup (diagGL_mem_leviSubgroup b t))) ?_
+  exact (ValuationRing.integers R F).range_map_algebraMap_integer.le hk
 
 /-- **Uniqueness in the Iwasawa decomposition** `GL_m(F) = N T GL_m(𝒪)` for the ring of integers `𝒪`
 of a valuation of a field `F`: the valuations of the entries of the diagonal factor are determined

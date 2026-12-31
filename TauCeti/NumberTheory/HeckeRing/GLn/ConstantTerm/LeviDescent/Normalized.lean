@@ -1,0 +1,197 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.NumberTheory.HeckeRing.GLn.ConstantTerm.LeviDescent.Basic
+public import TauCeti.NumberTheory.LocalField.Haar.LeviModulus
+
+/-!
+# Normalized descent of spherical functions on `GL_m` to standard Levi subgroups
+
+Let `F` be a nonarchimedean local field with residue field of order `q`, let `P = M N` be the
+standard parabolic subgroup of `GL_m(F)` for a ranking `b` of the indices, and let `A` be a
+commutative semiring with a chosen unit `s`. If `s² = q`, then `s` defines a square root
+`δ_P^{1/2}` of the modulus character of `P` with values in `A`. The normalized descent of a Hecke
+function `f` of level `GL_m(𝒪)` is the Hecke function
+
+`g ↦ δ_P(g)^{1/2} * ∑ f (g * u)`, the sum over `u ∈ N ⧸ N(𝒪)`,
+
+of level `M ∩ GL_m(𝒪)` on `M`. The sum is the integral of `u ↦ f (g u)` over `N`, for the Haar
+measure for which `N(𝒪)` has volume `1`. The definition makes sense for every unit `s`, and the
+results do not use the equation `s² = q`.
+
+Normalized descent is a homomorphism of algebras, and it is transitive, because
+`δ_Q^{1/2} = δ_P^{1/2} δ_{Q ∩ M}^{1/2}` for a parabolic subgroup `Q ≤ P`. The value at `ϖ ^ a` of
+the descent to the diagonal torus is the normalized constant term
+`s ^ (-∑_{i < j} (a_i - a_j)) * ∑ f (ϖ ^ a * u)`, the coefficient at `a` of the normalized Satake
+transform of `f`. So the normalized Satake transform of `f`, as a function on `ℤ ^ m`, is that of
+its descent to `M`.
+
+## Main definitions
+
+* `HeckeRing.GLn.normalizedLeviDescent`: normalized descent from `GL_m(F)` to a standard Levi
+  subgroup, as a homomorphism of algebras.
+* `HeckeRing.GLn.normalizedLeviDescentLevi`: normalized descent between standard Levi subgroups.
+
+## Main results
+
+* `HeckeRing.GLn.normalizedLeviDescentLevi_normalizedLeviDescent`: descent in stages.
+* `HeckeRing.GLn.normalizedLeviDescent_id_diagonal`: the values of the descent to the diagonal torus
+  are normalized constant terms.
+* `HeckeRing.GLn.normalizedLeviDescentLevi_normalizedLeviDescent_diagonal`: the normalized constant
+  terms of `f` are those of its descent to `M`.
+
+## References
+
+* I. Satake, *Theory of spherical functions on reductive algebraic groups over `p`-adic fields*,
+  Publ. Math. IHÉS 18 (1963), 5–69.
+* P. Cartier, *Representations of `p`-adic groups: a survey*, Automorphic Forms, Representations and
+  L-Functions, Proc. Sympos. Pure Math. 33 (1979), Part 1, §4.2.
+-/
+
+public section
+
+open Matrix TauCeti ValuativeRel
+
+namespace HeckeRing.GLn
+
+variable {m α β A : Type*} [Fintype m] [LinearOrder α] [LinearOrder β] {F : Type*} [Field F]
+  [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F]
+
+variable [CommSemiring A]
+
+section Descent
+
+variable [DecidableEq m] {b : m → α} {b' : m → β}
+
+/-- The weight `δ_P^{1/2}` of the normalized descent from `GL_m(F)`, on the Levi subgroup. -/
+private noncomputable def halfModulus (b : m → α) (s : Aˣ) : leviSubgroup b F →* A :=
+  (Units.coeHom A).comp ((blockModulusChar F b s).comp
+    (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup))
+
+private theorem halfModulus_apply (s : Aˣ) (g : leviSubgroup b F) : halfModulus b s g =
+    blockModulusChar F b s (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup g) :=
+  rfl
+
+private theorem halfModulus_eq_one (s : Aˣ) (g : leviSubgroup b F)
+    (hg : (g : GL m F) ∈ integralGL 𝒪[F] F m) : halfModulus b s g = 1 := by
+  rw [halfModulus_apply, Units.blockModulusChar_eq_one_of_mem_range_map s hg, Units.val_one]
+
+/-- The weight `δ_{Q ∩ M}^{1/2}` of the normalized descent from the Levi subgroup `M` of `b`, on the
+Levi subgroup of a finer ranking `b'` with parabolic subgroup `Q`. -/
+private noncomputable def halfModulusLevi (h : ∀ i j, b i < b j → b' i < b' j) (s : Aˣ) :
+    leviSubgroup b' F →* A :=
+  (Units.coeHom A).comp ((((unitriangularSubgroup b' F).subgroupOf (leviSubgroup b F)).modulusChar
+    (blockTriangularGroup_subgroupOf_leviSubgroup_le_normalizer F b b')
+    (one_lt_natCard_residueField (K := F) (R := ℕ))
+    (exists_conjModulus_unitriangularSubgroup_subgroupOf_leviSubgroup_eq_zpow h) s).comp
+      (leviSubgroupLeviInclusion F h : leviSubgroup b' F →* _))
+
+private theorem halfModulus_eq_mul (h : ∀ i j, b i < b j → b' i < b' j) (s : Aˣ)
+    (g : leviSubgroup b' F) : (halfModulus b' s g : A) = halfModulus b s
+      (Subgroup.inclusion (leviSubgroup_le_of_eq_imp_eq (eq_imp_eq_of_lt_imp_lt h)) g) *
+        halfModulusLevi h s g :=
+  (congrArg Units.val (blockModulusChar_eq_mul_modulusChar h s g)).trans (Units.val_mul _ _)
+
+private theorem halfModulusLevi_eq_one (h : ∀ i j, b i < b j → b' i < b' j) (s : Aˣ)
+    (g : leviSubgroup b' F) (hg : (g : GL m F) ∈ integralGL 𝒪[F] F m) :
+    (halfModulusLevi h s g : A) = 1 := by
+  have key := halfModulus_eq_mul (A := A) h s g
+  rw [halfModulus_eq_one s g hg, halfModulus_eq_one (b := b) s _ hg, one_mul] at key
+  exact key.symm
+
+/-- **Normalized descent of spherical functions on `GL_m(F)` to a standard Levi subgroup**, as a
+homomorphism of algebras: a Hecke function `f` of level `GL_m(𝒪)` is sent to the Hecke function
+`g ↦ δ_P(g)^{1/2} * ∑ f (g * u)` of level `M ∩ GL_m(𝒪)` on the Levi subgroup `M`, with `u` in
+`N ⧸ N(𝒪)`. The square root of the modulus character is that for the unit `s`, where `s² = q`. -/
+noncomputable def normalizedLeviDescent (b : m → α) (s : Aˣ) :
+    (integralGL 𝒪[F] F m).HeckeFunctionAlgebra A →ₐ[A]
+      ((integralGL 𝒪[F] F m).subgroupOf (leviSubgroup b F)).HeckeFunctionAlgebra A :=
+  leviDescentAlgHom b (halfModulus b s) (halfModulus_eq_one s)
+
+/-- The defining sum of the normalized descent. -/
+theorem normalizedLeviDescent_apply (s : Aˣ) (f : (integralGL 𝒪[F] F m).HeckeFunctionAlgebra A)
+    (g : leviSubgroup b F) :
+    normalizedLeviDescent b s f g =
+      blockModulusChar F b s (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup g) *
+        ∑ᶠ u : unitriangularSubgroup b F ⧸
+          (integralGL 𝒪[F] F m).subgroupOf (unitriangularSubgroup b F),
+        f (g * (u.out : GL m F)) := by
+  rw [normalizedLeviDescent, leviDescentAlgHom_apply, leviDescent_apply, halfModulus_apply]
+
+/-- **Normalized descent between standard Levi subgroups.** Let `b'` be a ranking finer than `b`,
+with Levi subgroups `M' ≤ M`. This is the descent from `M` to `M'` whose weight is the square root
+of the modulus character of the parabolic subgroup of `M` defined by `b'`, for the unit `s`. -/
+noncomputable def normalizedLeviDescentLevi (h : ∀ i j, b i < b j → b' i < b' j) (s : Aˣ) :
+    ((integralGL 𝒪[F] F m).subgroupOf (leviSubgroup b F)).HeckeFunctionAlgebra A →ₗ[A]
+      ((integralGL 𝒪[F] F m).subgroupOf (leviSubgroup b' F)).HeckeFunctionAlgebra A :=
+  leviDescentLevi h (halfModulusLevi h s) (halfModulusLevi_eq_one h s)
+
+/-- The defining sum of the normalized descent between standard Levi subgroups. -/
+theorem normalizedLeviDescentLevi_apply (h : ∀ i j, b i < b j → b' i < b' j) (s : Aˣ)
+    (f : ((integralGL 𝒪[F] F m).subgroupOf (leviSubgroup b F)).HeckeFunctionAlgebra A)
+    (g : leviSubgroup b' F) :
+    normalizedLeviDescentLevi h s f g =
+      ((unitriangularSubgroup b' F).subgroupOf (leviSubgroup b F)).modulusChar
+        (blockTriangularGroup_subgroupOf_leviSubgroup_le_normalizer F b b')
+        (one_lt_natCard_residueField (K := F) (R := ℕ))
+        (exists_conjModulus_unitriangularSubgroup_subgroupOf_leviSubgroup_eq_zpow h) s
+        (leviSubgroupLeviInclusion F h g) *
+      ∑ᶠ u : (unitriangularSubgroup b' F).subgroupOf (leviSubgroup b F) ⧸
+          ((integralGL 𝒪[F] F m).subgroupOf (leviSubgroup b F)).subgroupOf
+            ((unitriangularSubgroup b' F).subgroupOf (leviSubgroup b F)),
+        f (Subgroup.inclusion (leviSubgroup_le_of_eq_imp_eq (eq_imp_eq_of_lt_imp_lt h)) g *
+          (u.out : leviSubgroup b F)) := by
+  rw [normalizedLeviDescentLevi, leviDescentLevi_apply]
+  rfl
+
+/-- **Normalized descent in stages.** For a ranking `b'` finer than `b`, with Levi subgroups
+`M' ≤ M`, normalized descent from `GL_m(F)` to `M` followed by normalized descent from `M` to `M'`
+is normalized descent from `GL_m(F)` to `M'`. -/
+theorem normalizedLeviDescentLevi_normalizedLeviDescent (h : ∀ i j, b i < b j → b' i < b' j)
+    (s : Aˣ) (f : (integralGL 𝒪[F] F m).HeckeFunctionAlgebra A) :
+    normalizedLeviDescentLevi h s (normalizedLeviDescent b s f) = normalizedLeviDescent b' s f := by
+  ext g
+  rw [normalizedLeviDescentLevi, normalizedLeviDescent, normalizedLeviDescent,
+    leviDescentAlgHom_apply, leviDescentAlgHom_apply]
+  refine leviDescentLevi_leviDescent_apply h _ (fun g hg ↦ ?_) _ _ (halfModulus_eq_mul h s) f g
+  rw [halfModulus_apply, Units.blockModulusChar_def, Subgroup.modulusChar_apply_eq_one _ _ _ s
+    (conjModulus_unitriangularSubgroup_eq_one_of_mem (b' := b') hg), Units.val_one]
+
+end Descent
+
+section Torus
+
+variable [LinearOrder m]
+
+/-- **Normalized descent to the diagonal torus is the normalized constant term.** For a uniformizer
+`ϖ`, the value at `ϖ ^ a` is `s ^ (-∑_{i < j} (a_i - a_j))` times the constant term at `a`. -/
+theorem normalizedLeviDescent_id_diagonal (s : Aˣ) {ϖ : Fˣ}
+    (hϖ : normalizedValuation F ϖ = .ofAdd 1) (f : (integralGL 𝒪[F] F m).HeckeFunctionAlgebra A)
+    (a : m → ℤ) :
+    normalizedLeviDescent id s f ⟨_, diagGL_mem_leviSubgroup id fun i ↦ ϖ ^ a i⟩ =
+      ((s ^ (-∑ p : m × m with p.1 < p.2, (a p.1 - a p.2)) : Aˣ) : A) * constantTerm ϖ f a := by
+  rw [normalizedLeviDescent, leviDescentAlgHom_apply, leviDescent_id_diagonal, halfModulus_apply,
+    Units.blockModulusChar_id_diagonal s hϖ]
+
+/-- **The normalized Satake transform is compatible with descent to a Levi subgroup.** Let `b` be a
+monotone ranking with Levi subgroup `M`. The normalized constant terms of a spherical function `f`
+on `GL_m(F)` are the values at the matrices `ϖ ^ a` of the normalized descent to the diagonal torus
+of the normalized descent of `f` to `M`. -/
+theorem normalizedLeviDescentLevi_normalizedLeviDescent_diagonal {b : m → α}
+    (hb : Monotone b) (s : Aˣ) {ϖ : Fˣ}
+    (hϖ : normalizedValuation F ϖ = .ofAdd 1) (f : (integralGL 𝒪[F] F m).HeckeFunctionAlgebra A)
+    (a : m → ℤ) :
+    normalizedLeviDescentLevi (b' := id) (fun _ _ ↦ hb.reflect_lt) s (normalizedLeviDescent b s f)
+        ⟨_, diagGL_mem_leviSubgroup id fun i ↦ ϖ ^ a i⟩ =
+      ((s ^ (-∑ p : m × m with p.1 < p.2, (a p.1 - a p.2)) : Aˣ) : A) * constantTerm ϖ f a :=
+  (DFunLike.congr_fun
+    (normalizedLeviDescentLevi_normalizedLeviDescent (b' := id) (fun _ _ ↦ hb.reflect_lt) s f)
+      _).trans (normalizedLeviDescent_id_diagonal s hϖ f a)
+
+end Torus
+
+end HeckeRing.GLn

@@ -1,0 +1,226 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.RingTheory.Valuation.ValuationRing
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
+public import TauCeti.NumberTheory.HeckeRing.GLn.ConstantTerm.Basic
+public import TauCeti.Order.Compare
+public import TauCeti.RepresentationTheory.HeckeAlgebra.ParabolicDescent
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.LeviProjection
+import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
+
+/-!
+# Descent of spherical functions on `GL_m` to standard Levi subgroups
+
+Let `R → K` be a homomorphism of commutative rings, and let `b` be a ranking of the
+finite index type `m`. Let `M` and `N` be the groups of block diagonal and of block upper
+unitriangular matrices in `GL_m(K)`: the Levi subgroup and the unipotent radical of the standard
+parabolic subgroup of `b`. For a character `δ` of `M` that is trivial on `M ∩ GL_m(R)`, the descent
+to `M` of a Hecke function `f` of level `GL_m(R)` is
+
+`g ↦ δ g * ∑ f (g * u)`, the sum over `u ∈ N ⧸ N(R)`,
+
+a Hecke function of level `M ∩ GL_m(R)` on `M`. If `b'` is a ranking finer than `b`, there is a
+descent from `M` to the Levi subgroup of `b'` in the same way, and the composite is the descent from
+`GL_m(K)`. Take a linear order of `m` for which `b` is monotone, and let `b'` be the identity of
+`m`. Then the Levi subgroup of `b'` is the diagonal torus, and the values of the descent of `f` to
+the torus are, up to the weight, the constant terms of `f`: the coefficients of its Satake
+transform. So the Satake transform of `f` is that of its descent to `M`.
+
+If `R` is a valuation ring with fraction field `K`, descent is a homomorphism of algebras, by the
+Iwasawa decomposition.
+
+The normalized descent, for `δ = δ_P^{1/2}`, is in
+`TauCeti.NumberTheory.HeckeRing.GLn.ConstantTerm.LeviDescent.Normalized`.
+
+## Main definitions
+
+* `HeckeRing.GLn.leviDescent`: descent from `GL_m(K)` to a standard Levi subgroup.
+* `HeckeRing.GLn.leviDescentLevi`: descent between standard Levi subgroups.
+* `HeckeRing.GLn.leviDescentAlgHom`: descent from `GL_m(K)` as a homomorphism of algebras.
+
+## Main results
+
+* `HeckeRing.GLn.leviDescentLevi_leviDescent_apply`: descent in stages.
+* `HeckeRing.GLn.leviDescent_id_diagonal`: the values of the descent to the diagonal torus are
+  constant terms.
+* `HeckeRing.GLn.leviDescentLevi_leviDescent_diagonal`: the constant terms of `f` are those of its
+  descent to `M`.
+* `HeckeRing.GLn.leviDescent_const_apply`: for `M = GL_m(K)`, descent only multiplies by the weight.
+
+## References
+
+* I. Satake, *Theory of spherical functions on reductive algebraic groups over `p`-adic fields*,
+  Publ. Math. IHÉS 18 (1963), 5–69.
+* P. Cartier, *Representations of `p`-adic groups: a survey*, Automorphic Forms, Representations and
+  L-Functions, Proc. Sympos. Pure Math. 33 (1979), Part 1, §4.2.
+-/
+
+public section
+
+open Matrix TauCeti Subgroup.HeckeFunctionAlgebra
+open scoped Pointwise
+
+namespace HeckeRing.GLn
+
+variable {R K m α β A : Type*} [CommRing R] [CommRing K] [Algebra R K] [Fintype m]
+  [LinearOrder α] [LinearOrder β] [CommSemiring A]
+
+section DecidableEq
+
+variable [DecidableEq m] {b : m → α} {b' : m → β}
+
+/-- **Descent of spherical functions to a standard Levi subgroup.** Let `M` and `N` be the groups of
+block diagonal and of block upper unitriangular matrices in `GL_m(K)` for the ranking `b`. The
+descent of a Hecke function `f` of level `GL_m(R)` is the Hecke function
+`g ↦ δ g * ∑ f (g * u)` of level `M ∩ GL_m(R)` on `M`, with `u` in `N ⧸ N(R)`. The weight `δ` is a
+character of `M` that is trivial on `M ∩ GL_m(R)`. -/
+noncomputable def leviDescent (b : m → α) (δ : leviSubgroup b K →* A)
+    (hδ : ∀ g : leviSubgroup b K, (g : GL m K) ∈ integralGL R K m → δ g = 1) :
+    (integralGL R K m).HeckeFunctionAlgebra A →ₗ[A]
+      ((integralGL R K m).subgroupOf (leviSubgroup b K)).HeckeFunctionAlgebra A :=
+  parabolicDescent (leviSubgroup b K).subtype (unitriangularSubgroup b K)
+    (fun g ↦ leviSubgroup_le_normalizer_unitriangularSubgroup K b g.property)
+    (fun g _ hu ↦ mem_range_generalLinearGroupMap_of_mul_mem g.property hu) δ hδ
+
+/-- The defining sum of the descent of a spherical function. -/
+theorem leviDescent_apply {δ : leviSubgroup b K →* A}
+    (hδ : ∀ g : leviSubgroup b K, (g : GL m K) ∈ integralGL R K m → δ g = 1)
+    (f : (integralGL R K m).HeckeFunctionAlgebra A) (g : leviSubgroup b K) :
+    leviDescent b δ hδ f g = δ g * ∑ᶠ u : unitriangularSubgroup b K ⧸
+      (integralGL R K m).subgroupOf (unitriangularSubgroup b K), f (g * (u.out : GL m K)) :=
+  parabolicDescent_apply _ _ _ _ _ _
+
+/-- For a constant ranking the Levi subgroup is `GL_m(K)`, and descent is multiplication by the
+weight. -/
+theorem leviDescent_const_apply (c : α) {δ : leviSubgroup (fun _ : m ↦ c) K →* A}
+    (hδ : ∀ g : leviSubgroup (fun _ : m ↦ c) K, (g : GL m K) ∈ integralGL R K m → δ g = 1)
+    (f : (integralGL R K m).HeckeFunctionAlgebra A) (g : leviSubgroup (fun _ : m ↦ c) K) :
+    leviDescent (fun _ ↦ c) δ hδ f g = δ g * f g := by
+  have h := unitriangularSubgroup_const (n := m) c K
+  rw [leviDescent_apply, h]
+  exact (parabolicDescent_apply _ _ _ _ _ _).symm.trans <| parabolicDescent_bot_apply
+    (φ := (leviSubgroup (fun _ : m ↦ c) K).subtype) δ hδ
+    (fun g ↦ h ▸ leviSubgroup_le_normalizer_unitriangularSubgroup K _ g.property)
+    (fun g n hn ↦ by simp [Subgroup.mem_bot.1 hn]) f g
+
+/-- **Descent between standard Levi subgroups.** Let `b'` be a ranking finer than `b`, with Levi
+subgroups `M' ≤ M`, and let `N'` be the group of block upper unitriangular matrices for `b'`. The
+descent of a Hecke function `f` of level `M ∩ GL_m(R)` on `M` is the Hecke function
+`g ↦ δ g * ∑ f (g * u)` of level `M' ∩ GL_m(R)` on `M'`, with `u` in `(N' ∩ M) ⧸ (N' ∩ M)(R)`. -/
+noncomputable def leviDescentLevi (h : ∀ i j, b i < b j → b' i < b' j)
+    (δ : leviSubgroup b' K →* A)
+    (hδ : ∀ g : leviSubgroup b' K, (g : GL m K) ∈ integralGL R K m → δ g = 1) :
+    ((integralGL R K m).subgroupOf (leviSubgroup b K)).HeckeFunctionAlgebra A →ₗ[A]
+      ((integralGL R K m).subgroupOf (leviSubgroup b' K)).HeckeFunctionAlgebra A :=
+  parabolicDescent (Subgroup.inclusion (leviSubgroup_le_of_eq_imp_eq (eq_imp_eq_of_lt_imp_lt h)))
+    ((unitriangularSubgroup b' K).subgroupOf (leviSubgroup b K))
+    (fun g ↦ blockTriangularGroup_subgroupOf_leviSubgroup_le_normalizer K b b'
+      (leviSubgroup_le_blockTriangularGroup g.property))
+    (fun g _ hu ↦ mem_range_generalLinearGroupMap_of_mul_mem g.property hu) δ hδ
+
+/-- The defining sum of the descent between standard Levi subgroups. -/
+theorem leviDescentLevi_apply (h : ∀ i j, b i < b j → b' i < b' j) {δ : leviSubgroup b' K →* A}
+    (hδ : ∀ g : leviSubgroup b' K, (g : GL m K) ∈ integralGL R K m → δ g = 1)
+    (f : ((integralGL R K m).subgroupOf (leviSubgroup b K)).HeckeFunctionAlgebra A)
+    (g : leviSubgroup b' K) :
+    leviDescentLevi h δ hδ f g =
+      δ g * ∑ᶠ u : (unitriangularSubgroup b' K).subgroupOf (leviSubgroup b K) ⧸
+          ((integralGL R K m).subgroupOf (leviSubgroup b K)).subgroupOf
+            ((unitriangularSubgroup b' K).subgroupOf (leviSubgroup b K)),
+        f (Subgroup.inclusion (leviSubgroup_le_of_eq_imp_eq (eq_imp_eq_of_lt_imp_lt h)) g *
+          (u.out : leviSubgroup b K)) :=
+  parabolicDescent_apply _ _ _ _ _ _
+
+/-- **Descent of spherical functions in stages.** Let `b'` be a ranking finer than `b`, with Levi
+subgroups `M' ≤ M`. If the weight `δ` is trivial on the block upper unitriangular matrices for `b'`
+in `M`, then descent from `GL_m(K)` to `M` followed by descent from `M` to `M'` is descent from
+`GL_m(K)` to `M'` with the product of the weights. -/
+theorem leviDescentLevi_leviDescent_apply (h : ∀ i j, b i < b j → b' i < b' j)
+    {δ : leviSubgroup b K →* A}
+    (hδ : ∀ g : leviSubgroup b K, (g : GL m K) ∈ integralGL R K m → δ g = 1)
+    (hδN : ∀ g : leviSubgroup b K, (g : GL m K) ∈ unitriangularSubgroup b' K → δ g = 1)
+    {δ' : leviSubgroup b' K →* A}
+    (hδ' : ∀ g : leviSubgroup b' K, (g : GL m K) ∈ integralGL R K m → δ' g = 1)
+    {δ'' : leviSubgroup b' K →* A}
+    (hδ'' : ∀ g : leviSubgroup b' K, (g : GL m K) ∈ integralGL R K m → δ'' g = 1)
+    (hδδ : ∀ g, δ'' g =
+      δ (Subgroup.inclusion (leviSubgroup_le_of_eq_imp_eq (eq_imp_eq_of_lt_imp_lt h)) g) * δ' g)
+    (f : (integralGL R K m).HeckeFunctionAlgebra A) (g : leviSubgroup b' K) :
+    leviDescentLevi h δ' hδ' (leviDescent b δ hδ f) g = leviDescent b' δ'' hδ'' f g :=
+  parabolicDescent_parabolicDescent_apply (φ := (leviSubgroup b K).subtype) _ _ _ hδ _ _ hδ'
+    (by rw [coe_unitriangularSubgroup_eq_mul h, ← Subgroup.coe_map,
+      Subgroup.subgroupOf_map_subtype])
+    hδN _ _ hδ'' hδδ f g
+
+end DecidableEq
+
+section Torus
+
+variable [LinearOrder m]
+
+/-- **The descent to the diagonal torus is the constant term.** The value at `π ^ a` of the descent
+of `f` to the diagonal torus is the constant term of `f` at `a`, multiplied by the weight. -/
+theorem leviDescent_id_diagonal {δ : leviSubgroup (id : m → m) K →* A}
+    (hδ : ∀ g : leviSubgroup (id : m → m) K, (g : GL m K) ∈ integralGL R K m → δ g = 1)
+    (f : (integralGL R K m).HeckeFunctionAlgebra A) (π : Kˣ) (a : m → ℤ) :
+    leviDescent id δ hδ f ⟨_, diagGL_mem_leviSubgroup id fun i ↦ π ^ a i⟩ =
+      δ ⟨_, diagGL_mem_leviSubgroup id fun i ↦ π ^ a i⟩ * constantTerm π f a := by
+  rw [leviDescent_apply, constantTerm_apply, unitriangularSubgroup_id]
+
+/-- **The Satake transform is compatible with descent to a Levi subgroup.** Let `b` be a monotone
+ranking, with Levi subgroup `M`, and let `f` be a spherical function on `GL_m(K)`. Descend `f` to
+`M`, and then from `M` to the diagonal torus. The value at `π ^ a` is the constant term of `f` at
+`a`, multiplied by the weights. -/
+theorem leviDescentLevi_leviDescent_diagonal {b : m → α} (hb : Monotone b)
+    {δ : leviSubgroup b K →* A}
+    (hδ : ∀ g : leviSubgroup b K, (g : GL m K) ∈ integralGL R K m → δ g = 1)
+    (hδN : ∀ g : leviSubgroup b K, (g : GL m K) ∈ upperUnitriangularGroup m K → δ g = 1)
+    {δ' : leviSubgroup (id : m → m) K →* A}
+    (hδ' : ∀ g : leviSubgroup (id : m → m) K, (g : GL m K) ∈ integralGL R K m → δ' g = 1)
+    (f : (integralGL R K m).HeckeFunctionAlgebra A) (π : Kˣ) (a : m → ℤ) :
+    leviDescentLevi (b' := id) (fun _ _ ↦ hb.reflect_lt) δ' hδ' (leviDescent b δ hδ f)
+        ⟨_, diagGL_mem_leviSubgroup id fun i ↦ π ^ a i⟩ =
+      δ ⟨_, diagGL_mem_leviSubgroup b fun i ↦ π ^ a i⟩ *
+        δ' ⟨_, diagGL_mem_leviSubgroup id fun i ↦ π ^ a i⟩ * constantTerm π f a := by
+  let ι := Subgroup.inclusion (leviSubgroup_le_of_eq_imp_eq (R := K) (τ := b) (τ' := id)
+    fun _ _ ↦ congrArg b)
+  rw [leviDescentLevi_leviDescent_apply _ hδ (by simpa using hδN) hδ' (δ'' := δ.comp ι * δ')
+    (fun g hg ↦ by simp [hδ (ι g) hg, hδ' g hg]) (fun _ ↦ rfl), leviDescent_id_diagonal]
+  -- The inclusion `ι` does not change the matrix, so the weights agree by definition.
+  rfl
+
+end Torus
+
+section ValuationRing
+
+variable {F : Type*} [Field F] [IsDomain R] [ValuationRing R] [Algebra R F] [IsFractionRing R F]
+  [DecidableEq m]
+
+/-- **Descent to a standard Levi subgroup is a homomorphism of algebras**, for a valuation ring `R`
+with fraction field `F`. -/
+noncomputable def leviDescentAlgHom (b : m → α) (δ : leviSubgroup b F →* A)
+    (hδ : ∀ g : leviSubgroup b F, (g : GL m F) ∈ integralGL R F m → δ g = 1) :
+    (integralGL R F m).HeckeFunctionAlgebra A →ₐ[A]
+      ((integralGL R F m).subgroupOf (leviSubgroup b F)).HeckeFunctionAlgebra A :=
+  parabolicDescentAlgHom (φ := (leviSubgroup b F).subtype)
+    (fun g ↦ leviSubgroup_le_normalizer_unitriangularSubgroup F b g.property)
+    (fun g _ hu ↦ mem_range_generalLinearGroupMap_of_mul_mem g.property hu) δ hδ
+    (by rw [Subgroup.coe_subtype, Subtype.range_coe,
+      coe_leviSubgroup_mul_unitriangularSubgroup_mul_integralGL])
+
+/-- The algebra homomorphism `leviDescentAlgHom` is `leviDescent`. -/
+@[simp]
+theorem leviDescentAlgHom_apply {b : m → α} {δ : leviSubgroup b F →* A}
+    (hδ : ∀ g : leviSubgroup b F, (g : GL m F) ∈ integralGL R F m → δ g = 1)
+    (f : (integralGL R F m).HeckeFunctionAlgebra A) :
+    leviDescentAlgHom b δ hδ f = leviDescent b δ hδ f :=
+  parabolicDescentAlgHom_apply _ _ _ _ _ _
+
+end ValuationRing
+
+end HeckeRing.GLn
