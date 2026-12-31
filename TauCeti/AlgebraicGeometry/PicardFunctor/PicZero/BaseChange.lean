@@ -186,6 +186,32 @@ theorem relativePicardFiberDegree_mk_id_eq_eulerDegree {K : Type u} [Field K]
     (fiberToBaseChange_fst f (T := Over.mk g) (𝟙 _)).trans (Category.comp_id _)
   exact LineBundleClass.eulerDegree_pullback_of_isIso (k := K) γ hγ a
 
+open LineBundleClass in
+/-- At a rational section of the test, the relative fibre degree equals the Euler degree of
+the restricted class on the original family. -/
+theorem relativePicardFiberDegree_at_section_of_field {K : Type u} [Field K] {Y : Scheme.{u}}
+    (f : Y ⟶ Spec (.of K)) {T : Over (Spec (.of K))}
+    (s : Spec (.of K) ⟶ T.left) (hs : s ≫ T.hom = 𝟙 _)
+    (c : LineBundleClass (pullback f T.hom)) :
+    relativePicardFiberDegree f (T := op T) s
+        (QuotientGroup.mk (pullback (pullbackSymmetry T.hom f).hom c)) =
+      letI : Y.Over (Spec (.of K)) := ⟨f⟩
+      eulerDegree K (pullback (baseChangeSection T.hom s hs (Over.mk f)) c) := by
+  let φ : Over.mk (𝟙 (Spec (.of K))) ⟶ T := Over.homMk s hs
+  let j := Limits.pullback.snd (𝟙 (Spec (.of K))) f
+  have hj : j ≫ f = Limits.pullback.fst (𝟙 (Spec (.of K))) f := by
+    simpa [j] using (Limits.pullback.condition (f := 𝟙 (Spec (.of K))) (g := f)).symm
+  have h := baseChangeMap_id_comp_pullbackSymmetry_hom f φ
+  let : Y.Over (Spec (.of K)) := ⟨f⟩
+  let : (Limits.pullback (𝟙 (Spec (.of K))) f).Over (Spec (.of K)) := ⟨Limits.pullback.fst _ _⟩
+  have hdeg := relativePicardFiberDegree_map f φ.op (𝟙 (Spec (.of K)))
+    (QuotientGroup.mk (pullback (pullbackSymmetry T.hom f).hom c))
+  rw [relativePicardPresheaf_map_mk, Quiver.Hom.unop_op, ← baseChangeMap_def] at hdeg
+  rw [pullback_comp, h, ← pullback_comp, relativePicardFiberDegree_mk_id_eq_eulerDegree,
+    eulerDegree_pullback_of_isIso (k := K) j hj] at hdeg
+  have hφ : φ.left = s := rfl
+  simpa only [Category.id_comp, hφ] using hdeg.symm
+
 /-- At a field-valued point of a test scheme, the degree is the Euler degree of the line-bundle
 class pulled back to the fibre of the family `T ×[S] X ⟶ T` over the test scheme. -/
 theorem relativePicardFiberDegree_mk_eq_eulerDegree_pullback

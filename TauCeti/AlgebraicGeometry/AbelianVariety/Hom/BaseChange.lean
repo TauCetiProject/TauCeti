@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.MorphismGroup
+public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange.Monoid
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.Points
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.Sections
 
@@ -39,6 +40,8 @@ A homomorphism `D ⟶ B.baseChange L` over `L` is determined by its composite wi
 
 This lets base-change comparisons of abelian varieties be stated as isomorphisms of abelian
 varieties, not merely as isomorphisms of their underlying schemes.
+For the underlying schemes over `Spec L`, `AbelianVariety.fieldBaseChangeSymmetry` compares
+the two orders of the pullback and preserves the monoid structure.
 
 No external mathematics is vendored. The implementation uses Mathlib's lax monoidal pullback
 functor on `Over` categories, whose action on group objects proves that the pulled-back morphism
@@ -287,6 +290,42 @@ instance isMonHom_eqToHom_baseChange_toOver_symm (A : AbelianVariety K) (L : Typ
   haveI : IsMonHom (eqToIso (baseChange_toOver A L)).hom :=
     isMonHom_eqToHom_baseChange_toOver A L
   inferInstanceAs (IsMonHom (eqToIso (baseChange_toOver A L)).inv)
+
+section FieldBaseChangeSymmetry
+
+open TauCeti.GroupScheme
+
+variable (A : AbelianVariety K)
+
+/-- The field base change of an abelian variety as the pullback with the base first. -/
+def fieldBaseChangeSymmetry (L : Type u) [Field L] [Algebra K L] :
+    (A.baseChange L).toOver ≅ Over.mk (pullback.fst (Spec.map
+      (CommRingCat.ofHom (algebraMap K L))) A.toOver.hom) :=
+  eqToIso (A.baseChange_toOver L) ≪≫ Over.baseChangePullbackSymmetry _
+
+/-- Projecting the base-first pullback back to the variety gives the base-change projection. -/
+@[reassoc (attr := simp)]
+theorem fieldBaseChangeSymmetry_hom_left_snd (L : Type u) [Field L] [Algebra K L] :
+    (A.fieldBaseChangeSymmetry L).hom.left ≫
+      pullback.snd (Spec.map (CommRingCat.ofHom (algebraMap K L))) A.toOver.hom =
+        A.baseChangeπ L := by
+  simp [fieldBaseChangeSymmetry, Over.baseChangePullbackSymmetry_hom_left_snd, baseChangeπ]
+
+attribute [local instance] baseChangeMonObj
+
+/-- The comparison with the base-first pullback preserves the unit and multiplication. -/
+theorem isMonHom_fieldBaseChangeSymmetry (L : Type u) [Field L] [Algebra K L] :
+    IsMonHom (A.fieldBaseChangeSymmetry L).hom := by
+  let g := Spec.map (CommRingCat.ofHom (algebraMap K L))
+  let B := (Over.pullback g).obj A.toOver
+  let : MonObj B := Functor.monObjObj (F := Over.pullback g) A.toOver
+  let e := Over.baseChangePullbackSymmetry g (G := A.toOver)
+  have : IsMonHom e.hom := isMonHom_baseChangePullbackSymmetry (G := A.toOver) g
+  -- Expose the transport to the pullback and the symmetry as separate monoid maps.
+  change IsMonHom (eqToHom (A.baseChange_toOver L) ≫ e.hom)
+  infer_instance
+
+end FieldBaseChangeSymmetry
 
 /-- Base change carries the identity element of the group of homomorphisms — the homomorphism
 factoring through the unit section — to the identity element. -/

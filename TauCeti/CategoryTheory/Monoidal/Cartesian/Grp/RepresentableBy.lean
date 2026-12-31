@@ -147,6 +147,57 @@ end Group
 
 end Additive
 
+section Multiplicative
+
+variable {C : Type u} [Category.{v} C] [CartesianMonoidalCategory C]
+  {F : Cᵒᵖ ⥤ MonCat.{w}} {M T : C} [MonObj M]
+  (r : (F ⋙ forget MonCat).RepresentableBy M)
+  (hmul : let e : (T ⟶ M) ≃ F.obj (op T) := r.homEquiv
+    ∀ a b, e (a * b) = e a * e b)
+
+/-- A multiplicative representing bijection bundles as a multiplicative equivalence. -/
+def homMulEquivOfMapMulMonCat : (T ⟶ M) ≃* F.obj (op T) where
+  toEquiv := r.homEquiv
+  map_mul' := hmul
+
+/-- The bundled map evaluates by the representing bijection. -/
+@[simp]
+theorem homMulEquivOfMapMulMonCat_apply (a : T ⟶ M) :
+    r.homMulEquivOfMapMulMonCat hmul a = r.homEquiv a := by
+  unfold homMulEquivOfMapMulMonCat
+  rfl
+
+/-- The bundled inverse evaluates by the inverse representing bijection. -/
+@[simp]
+theorem homMulEquivOfMapMulMonCat_symm_apply (b : F.obj (op T)) :
+    (r.homMulEquivOfMapMulMonCat hmul).symm b = r.homEquiv.symm b := by
+  unfold homMulEquivOfMapMulMonCat
+  rfl
+
+/-- Recover a parameter before simplifying the forward map on a product. -/
+@[simp↓]
+theorem homMulEquivOfMapMulMonCat_symm_apply_apply (a : T ⟶ M) :
+    (r.homMulEquivOfMapMulMonCat hmul).symm (r.homMulEquivOfMapMulMonCat hmul a) = a :=
+  MulEquiv.symm_apply_apply _ _
+
+include hmul in
+/-- A multiplicative representing bijection sends the unit to the unit. -/
+theorem homEquiv_one_of_map_mul_monCat :
+    let e : (T ⟶ M) ≃ F.obj (op T) := r.homEquiv
+    e 1 = 1 := by
+  simpa only [homMulEquivOfMapMulMonCat_apply] using (r.homMulEquivOfMapMulMonCat hmul).map_one
+
+end Multiplicative
+
+/-- A multiplicative representing bijection on a group object preserves inversion. -/
+theorem homEquiv_inv_of_map_mul_grpCat {C : Type u} [Category.{v} C]
+    [CartesianMonoidalCategory C] {F : Cᵒᵖ ⥤ GrpCat.{w}} {M T : C} [GrpObj M]
+    (r : (F ⋙ forget GrpCat).RepresentableBy M)
+    (hmul : ∀ a b : T ⟶ M, r.homEquiv (a * b) = r.homEquiv a * r.homEquiv b)
+    (a : T ⟶ M) : r.homEquiv a⁻¹ = (r.homEquiv a)⁻¹ := by
+  let e : (T ⟶ M) ≃* F.obj (op T) := ⟨r.homEquiv, hmul⟩
+  exact e.map_inv a
+
 variable {D : Type u} [Category.{v} D] [CartesianMonoidalCategory D] {Y : D}
   {F : Dᵒᵖ ⥤ GrpCat.{w}} (α : (F ⋙ forget _).RepresentableBy Y)
 

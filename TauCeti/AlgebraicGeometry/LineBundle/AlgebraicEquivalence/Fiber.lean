@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.LineBundle.AlgebraicEquivalence.Basic
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 
 /-!
 # Algebraically trivial line bundles on geometric fibres
@@ -79,3 +80,32 @@ theorem pullback_mem_fiberwiseAlgebraicallyTrivial_of_mem (v : Y ⟶ X) (w : T �
       (ha K (ξ ≫ w))
 
 end AlgebraicGeometry.Scheme.Hom
+
+namespace TauCeti.AlgebraicGeometry
+
+variable {S X : Scheme.{u}} (f : X ⟶ S)
+
+/-- The fibrewise condition can be tested on the base change of `X` along the composite
+geometric point, using the fibre map into the original family. -/
+theorem mem_fiberwiseAlgebraicallyTrivial_baseChange_iff {T : Over S}
+    (a : LineBundleClass (pullback T.hom f)) :
+    a ∈ (pullback.fst T.hom f).fiberwiseAlgebraicallyTrivial ↔
+      ∀ (Ω : Type u) [Field Ω] [IsAlgClosed Ω] (t : Spec (.of Ω) ⟶ T.left),
+        LineBundleClass.pullback (fiberToBaseChange f t) a ∈
+          (pullback.fst (t ≫ T.hom) f).algebraicallyTrivial := by
+  rw [Scheme.Hom.mem_fiberwiseAlgebraicallyTrivial]
+  refine forall_congr' fun Ω ↦ forall_congr' fun _ ↦ forall_congr' fun _ ↦ forall_congr' fun t ↦ ?_
+  have H : IsPullback (fiberToBaseChange f t) (pullback.fst (t ≫ T.hom) f)
+      (pullback.fst T.hom f) t :=
+    IsPullback.pullback_map_fst (Category.comp_id (t ≫ T.hom)) (IsPullback.id_vert f)
+  constructor
+  · intro h
+    have h' := H.isoPullback.hom.pullback_mem_algebraicallyTrivial_of_mem
+      (H.isoPullback_hom_snd.trans (Category.comp_id _).symm) h
+    rwa [LineBundleClass.pullback_comp, H.isoPullback_hom_fst] at h'
+  · intro h
+    have h' := H.isoPullback.inv.pullback_mem_algebraicallyTrivial_of_mem
+      (H.isoPullback_inv_snd.trans (Category.comp_id _).symm) h
+    rwa [LineBundleClass.pullback_comp, H.isoPullback_inv_fst] at h'
+
+end TauCeti.AlgebraicGeometry

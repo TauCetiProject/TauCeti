@@ -133,6 +133,23 @@ def rigidifiedPicardZeroUniversalBundle :
   hP.universalRigidifiedLineBundle
     (Functor.whiskerRight (rigidifiedPicardZeroFunctorι G) (forget CommGrpCat))
 
+/-- A rigidified bundle in Picard zero on any test scheme is the pullback of the universal
+bundle along a unique parameter, up to an isomorphism respecting the rigidification. -/
+theorem existsUnique_nonempty_rigidifiedIso_pullback_rigidifiedPicardZeroUniversalBundle
+    {T : Over S} (L : RigidifiedLineBundle (baseChangeSection G.hom η[G].left
+      (η[G].w.trans Over.tensorUnit_hom) T))
+    (hL : RigidifiedLineBundleClass.mk L ∈ rigidifiedPicardZeroSubgroup G T) :
+    ∃! a : T ⟶ P, Nonempty (RigidifiedIso (RigidifiedLineBundle.pullback
+      (baseChangeSection_comp_baseChangeMap G.hom η[G].left _ a)
+      hP.rigidifiedPicardZeroUniversalBundle) L) := by
+  let incl := Functor.whiskerRight (rigidifiedPicardZeroFunctorι G) (forget CommGrpCat)
+  have h : RigidifiedLineBundleClass.mk L ∈ Set.range (incl.app (op T)) :=
+    ⟨rigidifiedPicardZeroFunctor.mk G (T := op T) _ hL,
+      rigidifiedPicardZeroFunctorι_app_mk G (T := op T) _ hL⟩
+  simpa only [← RigidifiedLineBundleClass.mk_eq_mk_iff, rigidifiedPicardZeroUniversalBundle] using
+    hP.existsUnique_mk_pullback_universalRigidifiedLineBundle_eq incl
+      (rigidifiedPicardZeroFunctorι_app_injective G (op T)) h
+
 /-- The class of the normalized universal family is the universal class corresponding to `𝟙 P`. -/
 @[simp]
 theorem mk_rigidifiedPicardZeroUniversalBundle :
@@ -151,6 +168,30 @@ theorem mk_pullback_rigidifiedPicardZeroUniversalBundle {T : Over S} (a : T ⟶ 
       (rigidifiedPicardZeroFunctorι G).app (op T) (hP.homEquiv' a) :=
   hP.mk_pullback_universalRigidifiedLineBundle
     (Functor.whiskerRight (rigidifiedPicardZeroFunctorι G) (forget CommGrpCat)) a
+
+/-- A parameter classifying the unit gives a trivial pullback class. -/
+theorem mk_pullback_rigidifiedPicardZeroUniversalBundle_of_homEquiv_eq_one
+    {T : Over S} (a : T ⟶ P) (ha : hP.homEquiv a = 1) :
+    RigidifiedLineBundleClass.mk (RigidifiedLineBundle.pullback
+      (baseChangeSection_comp_baseChangeMap G.hom η[G].left _ a)
+      hP.rigidifiedPicardZeroUniversalBundle) = 1 := by
+  rw [hP.mk_pullback_rigidifiedPicardZeroUniversalBundle]
+  -- The pullback formula evaluates the same representing bijection via Yoneda.
+  change (rigidifiedPicardZeroFunctorι G).app (op T) (hP.homEquiv a) = 1
+  rw [ha]
+  exact map_one _
+
+/-- A parameter classifying the unit gives a trivial rigidified pullback bundle. -/
+theorem nonempty_rigidifiedIso_pullback_rigidifiedPicardZeroUniversalBundle_of_homEquiv_eq_one
+    {T : Over S} (a : T ⟶ P) (ha : hP.homEquiv a = 1) :
+    Nonempty (RigidifiedIso (RigidifiedLineBundle.pullback
+      (baseChangeSection_comp_baseChangeMap G.hom η[G].left _ a)
+      hP.rigidifiedPicardZeroUniversalBundle)
+      (RigidifiedLineBundle.trivial (baseChangeSection G.hom η[G].left
+        (η[G].w.trans Over.tensorUnit_hom) T))) := by
+  apply RigidifiedLineBundleClass.mk_eq_mk_iff.mp
+  rw [← RigidifiedLineBundleClass.one_def]
+  exact hP.mk_pullback_rigidifiedPicardZeroUniversalBundle_of_homEquiv_eq_one a ha
 
 /-- Pullback of the class of the normalized universal bundle gives the rigidified class of
 the parameter morphism. -/

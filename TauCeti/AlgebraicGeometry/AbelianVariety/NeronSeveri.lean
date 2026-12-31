@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Basic
+public import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.AlgebraicEquivalence
 public import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Kernel
 public import TauCeti.AlgebraicGeometry.LineBundle.Ample
 public import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
@@ -31,6 +32,8 @@ equivalent to zero (Mumford, §8). Over a general field the condition on `K`-poi
 suffice, but translations by all geometric points do: `c ∈ Pic⁰(A)` exactly when `c` is invariant
 under translation by every point of `A` with values in an algebraically closed field
 (`TauCeti.GroupScheme.mumfordClass_eq_one_iff_forall_geometricPoint_pullback_mul_eq`).
+Over every field, algebraically trivial classes lie in `Pic⁰(A)`
+(`AbelianVariety.algebraicallyTrivial_le_picZero`).
 
 The Néron–Severi group `AbelianVariety.NeronSeveri A` is the quotient `Pic(A) / Pic⁰(A)`, that is,
 `TauCeti.GroupScheme.MumfordQuotient A.toOver`. Its API (the class map, the criterion for two
@@ -82,6 +85,11 @@ variable {K : Type u} [Field K]
 normalized Mumford correspondence, equivalently of `L ↦ φ_L`. -/
 noncomputable abbrev picZero (A : AbelianVariety K) : Subgroup (LineBundleClass A.toScheme) :=
   (GroupScheme.mumfordClass A.toOver).ker
+
+/-- An algebraically trivial class belongs to the Mumford kernel of an abelian variety. -/
+theorem algebraicallyTrivial_le_picZero (A : AbelianVariety K) :
+    A.toOver.hom.algebraicallyTrivial ≤ A.picZero :=
+  fun _ h ↦ GroupScheme.mumfordClass_eq_one_of_mem_algebraicallyTrivial h
 
 /-- A class `c` on an abelian variety lies in `Pic⁰` exactly when `m^*c = p₁^*c · p₂^*c` on
 `A × A`. -/

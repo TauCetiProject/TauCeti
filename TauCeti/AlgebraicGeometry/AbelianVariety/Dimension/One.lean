@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AbelianVariety.Basic
+public import TauCeti.AlgebraicGeometry.AbelianVariety.Dimension.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Basic
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.Degree
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.Etale
@@ -47,7 +47,7 @@ theorem nonempty_pointedWeierstrassAtlas_of_dim_eq_one (hA : A.dim = 1) :
   let : A.toScheme.Over (Spec (.of K)) := ⟨A.toOver.hom⟩
   have : IsProper (A.toScheme ↘ Spec (.of K)) := A.isProper
   have : SmoothOfRelativeDimension 1 (A.toScheme ↘ Spec (.of K)) :=
-    smoothOfRelativeDimension_of_topologicalKrullDim_eq A.toOver.hom hA
+    A.smoothOfRelativeDimension_of_dim_eq hA
   have : GeometricallyConnected (A.toScheme ↘ Spec (.of K)) := A.geometricallyConnected
   obtain ⟨n, hn, hn₁⟩ : ∃ n : ℤ, (n : K) ≠ 0 ∧ 1 < n.natAbs := by
     by_cases h : (2 : K) = 0

@@ -35,6 +35,9 @@ A morphism over `S` carries the base point of a section to that of its image
 (`basePoint_comp_homMk`).
 Swapping the factors of a paired map yields the graph of its first component followed by base
 change along its second component (`lift_left_comp_pullbackSymmetry_hom`).
+Base change along a section of the parameter scheme, followed by swapping the factors,
+is the base-changed section after the identity base change
+(`baseChangeMap_id_comp_pullbackSymmetry_hom`).
 Postcomposing a point with a monomorphism over the base also makes its graph a pullback
 of the resulting graph (`isPullback_graphSection_comp_of_mono`).
 A morphism over `S` carrying one section to another carries their base-changed sections to each
@@ -331,6 +334,26 @@ lemma baseChangeSection_comp_pullbackSymmetry_hom {A B : Over S} (b : 𝟙_ (Ove
         baseChangeMap A.hom (toUnit A ≫ b) := by
   rw [baseChangeSection_eq_lift_left]
   exact lift_left_comp_pullbackSymmetry_hom (𝟙 A) (toUnit A ≫ b)
+
+/-- Base change along a point of the parameter scheme is restriction along that section,
+after the identity base change and exchange of the two factors. -/
+lemma baseChangeMap_id_comp_pullbackSymmetry_hom {T : Over S}
+    (s : Over.mk (𝟙 S) ⟶ T) :
+    baseChangeMap f s ≫ (pullbackSymmetry T.hom f).hom =
+      pullback.snd (𝟙 S) f ≫ baseChangeSection T.hom s.left s.w (Over.mk f) := by
+  have hfst : baseChangeSection T.hom s.left s.w (Over.mk f) ≫ pullback.fst f T.hom = 𝟙 X :=
+    baseChangeSection_fst T.hom s.left s.w (Over.mk f)
+  have hsnd : baseChangeSection T.hom s.left s.w (Over.mk f) ≫ pullback.snd f T.hom =
+      f ≫ s.left := baseChangeSection_snd T.hom s.left s.w (Over.mk f)
+  have h : pullback.snd (𝟙 S) f ≫ f = pullback.fst (𝟙 S) f := by
+    simpa using (pullback.condition (f := 𝟙 S) (g := f)).symm
+  apply pullback.hom_ext
+  · simp only [Category.assoc, pullbackSymmetry_hom_comp_fst, baseChangeMap_snd, hfst,
+      Category.comp_id]
+    rfl
+  · rw [Category.assoc, Category.assoc, pullbackSymmetry_hom_comp_snd, baseChangeMap_fst,
+      hsnd, ← Category.assoc, h]
+    rfl
 
 /-- Over a scheme with at most one point, a point of a base change that projects into the image
 of a section is the value of the base-changed section. -/

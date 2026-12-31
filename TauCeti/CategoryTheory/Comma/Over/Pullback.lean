@@ -126,6 +126,29 @@ namespace Over
 
 variable {C : Type u} [Category.{v} C]
 
+section PullbackSymmetry
+
+variable {S S' : C} (g : S' ⟶ S) [HasPullbacksAlong g] {G : Over S} [HasPullback g G.hom]
+
+/-- Compare the functorial base change with the presentation having the base first. -/
+noncomputable def baseChangePullbackSymmetry :
+    (Over.pullback g).obj G ≅ Over.mk (pullback.fst g G.hom) :=
+  Over.isoMk (pullbackSymmetry _ _) (by simp)
+
+/-- The second projection after reversing the pullback factors is the first projection. -/
+@[reassoc]
+theorem baseChangePullbackSymmetry_hom_left_snd :
+    (baseChangePullbackSymmetry g (G := G)).hom.left ≫ pullback.snd g G.hom =
+      pullback.fst G.hom g := by
+  simp [baseChangePullbackSymmetry]
+
+/-- The inverse comparison has the underlying map that swaps the pullback factors. -/
+theorem baseChangePullbackSymmetry_inv_left :
+    (baseChangePullbackSymmetry g (G := G)).inv.left = (pullbackSymmetry g G.hom).hom := by
+  apply pullback.hom_ext <;> simp [baseChangePullbackSymmetry]
+
+end PullbackSymmetry
+
 /-- A morphism `t : T ⟶ S'` lifts to the base change of `X` along `p : S' ⟶ S` if and only if
 `t ≫ p` lifts to `X`. For `t = 𝟙 S'`, the base change of `X` along `p` has a section if and only if
 `p` lifts to `X`. -/
