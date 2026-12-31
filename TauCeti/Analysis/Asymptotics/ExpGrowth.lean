@@ -6,7 +6,6 @@ Authors: Claude
 module
 
 public import Mathlib.Analysis.Asymptotics.ExpGrowth
-import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Exp.ENNReal.Basic
 import TauCeti.Topology.Instances.EReal
 
@@ -48,7 +47,6 @@ growth rates over real horizons therefore equal those of its restriction to natu
   real `t ≥ 0`.
 * `ExpGrowth.expGrowthSup_eq_log_of_tendsto_rpow` — if `u n ^ (1 / n) → a`, then
   `expGrowthSup u = log a`.
-* `ExpGrowth.expGrowthSup_natCast` — `expGrowthSup (fun n : ℕ ↦ (n : ℝ≥0∞)) = 0`.
 * `ExpGrowth.limsup_log_div_eq_expGrowthSup_of_le_exp_mul`,
   `ExpGrowth.liminf_log_div_eq_expGrowthInf_of_le_exp_mul` — if `f : ℝ → ℝ≥0∞` satisfies
   `f a ≤ exp (K * (b - a)) * f b` for `0 ≤ a ≤ b`, its upper and lower growth rates over real
@@ -158,19 +156,6 @@ theorem expGrowthSup_eq_log_of_tendsto_rpow {a : ℝ≥0∞}
     ((continuous_log.tendsto a).comp h).limsup_eq
   rw [Function.comp_apply, log_rpow, EReal.div_eq_inv_mul, one_div, EReal.coe_inv,
     EReal.coe_natCast]
-
-open Topology in
-/-- The sequence of natural numbers has upper exponential growth `0`. -/
-theorem expGrowthSup_natCast : expGrowthSup (fun n : ℕ ↦ (n : ℝ≥0∞)) = 0 := by
-  have htend : Tendsto (fun n : ℕ ↦ (n : ℝ≥0∞) ^ (1 / n : ℝ)) atTop (𝓝 1) := by
-    have hreal : Tendsto (fun n : ℕ ↦ (n : ℝ) ^ (1 / (n : ℝ))) atTop (𝓝 1) :=
-      tendsto_rpow_div.comp tendsto_natCast_atTop_atTop
-    have h1 : Tendsto (fun n : ℕ ↦ ENNReal.ofReal ((n : ℝ) ^ (1 / (n : ℝ)))) atTop (𝓝 1) := by
-      simpa only [ENNReal.ofReal_one] using ENNReal.tendsto_ofReal hreal
-    refine h1.congr fun n ↦ ?_
-    rw [← ENNReal.ofReal_rpow_of_nonneg (Nat.cast_nonneg n)
-      (one_div_nonneg.2 (Nat.cast_nonneg n)), ENNReal.ofReal_natCast]
-  rw [expGrowthSup_eq_log_of_tendsto_rpow htend, ENNReal.log_one]
 
 section RealHorizon
 

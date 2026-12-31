@@ -16,9 +16,11 @@ public import TauCeti.Dynamics.LocalProduct
 public import TauCeti.Dynamics.SymbolicDynamics.FiniteType.TwoSided
 public import TauCeti.Dynamics.SymbolicDynamics.TwoSidedShift
 import Mathlib.Algebra.Order.Interval.Set.SuccPred
+import Mathlib.Dynamics.TopologicalEntropy.Semiconj
 import Mathlib.MeasureTheory.Measure.Regular
 import Mathlib.Order.Int.ConditionallyCompleteOrder
-import TauCeti.Analysis.Asymptotics.ExpGrowth
+import TauCeti.Analysis.Matrix.Eigenvalues.Enumeration
+import TauCeti.Dynamics.Entropy.FiniteType.TwoSided
 import TauCeti.Dynamics.Ergodic.InvariantProbabilities.Extreme
 import TauCeti.Dynamics.LocalProduct.FiniteType
 import TauCeti.Dynamics.LocalProduct.PeriodicPts
@@ -63,7 +65,7 @@ with hyperbolic local product structure.
 public section
 
 open Dynamics Filter Function MeasureTheory Set SymbolicDynamics.FullShift TauCeti
-open scoped ENNReal NNReal Topology Uniformity
+open scoped Topology
 
 namespace TauCeti.Examples.MonotoneShift
 
@@ -320,73 +322,14 @@ theorem not_isTopologicallyTransitive_monotoneShift :
 
 /-! ### Zero topological entropy -/
 
-/-- At scale `(1 / 2) ^ m`, the minimal `n`-step dynamical cover of `monotoneShift` has at most
-`n + (2 * m + 3)` points. -/
-theorem coverMincard_monotoneShift_le (m n : ℕ) :
-    coverMincard monotoneShift univ {p | dist p.1 p.2 < (1 / 2) ^ m} n ≤ n + (2 * m + 3) := by
-  classical
-  let s : Finset monotoneShiftSet :=
-    insert constFalse (insert constTrue ((Finset.Icc (-(m : ℤ)) (n + m : ℤ)).image switch))
-  have hcover : IsDynCoverOf monotoneShift univ {p | dist p.1 p.2 < (1 / 2) ^ m} n (s : Set _) := by
-    have hrefl (x : monotoneShiftSet) :
-        (x, x) ∈ dynEntourage monotoneShift {p | dist p.1 p.2 < (1 / 2) ^ m} n :=
-      mem_dynEntourage.2 fun _ _ ↦ by simp
-    intro x _
-    rcases eq_constFalse_or_eq_constTrue_or_exists_switch x with rfl | rfl | ⟨k, rfl⟩
-    · exact ⟨constFalse, by simp [s], hrefl _⟩
-    · exact ⟨constTrue, by simp [s], hrefl _⟩
-    · by_cases hlo : k < -(m : ℤ)
-      · refine ⟨constTrue, by simp [s], mem_dynEntourage.2 fun j _ ↦ ?_⟩
-        refine dist_twoSided_lt_iff.2 fun i hi ↦ ?_
-        rw [monotoneShift_iterate_apply, switch_apply, monotoneShift_iterate_apply, constTrue_apply]
-        exact decide_eq_true (by omega)
-      · by_cases hhi : (n + m : ℤ) < k
-        · refine ⟨constFalse, by simp [s], mem_dynEntourage.2 fun j hj ↦ ?_⟩
-          refine dist_twoSided_lt_iff.2 fun i hi ↦ ?_
-          rw [monotoneShift_iterate_apply, switch_apply, monotoneShift_iterate_apply,
-            constFalse_apply]
-          exact decide_eq_false (by omega)
-        · refine ⟨switch k, ?_, hrefl _⟩
-          have hk : k ∈ Finset.Icc (-(m : ℤ)) (n + m : ℤ) :=
-            Finset.mem_Icc.2 ⟨le_of_not_gt hlo, le_of_not_gt hhi⟩
-          exact Finset.mem_coe.2 (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem
-            (Finset.mem_image_of_mem switch hk)))
-  have hcard : s.card ≤ n + (2 * m + 3) := by
-    have hIcc : (Finset.Icc (-(m : ℤ)) (n + m : ℤ)).card = n + (2 * m + 1) := by
-      rw [Int.card_Icc]
-      omega
-    calc s.card ≤ (insert constTrue ((Finset.Icc (-(m : ℤ)) (n + m : ℤ)).image switch)).card + 1 :=
-          Finset.card_insert_le _ _
-      _ ≤ ((Finset.Icc (-(m : ℤ)) (n + m : ℤ)).image switch).card + 1 + 1 := by
-          gcongr; exact Finset.card_insert_le _ _
-      _ ≤ (Finset.Icc (-(m : ℤ)) (n + m : ℤ)).card + 1 + 1 := by
-          gcongr; exact Finset.card_image_le
-      _ = n + (2 * m + 3) := by rw [hIcc]; omega
-  exact hcover.coverMincard_le_card.trans (by exact_mod_cast hcard)
-
-/-- At every scale `(1 / 2) ^ m`, the cover entropy entourage of the monotone shift is at most
-`0`. -/
-private theorem coverEntropyEntourage_monotoneShift_nonpos (m : ℕ) :
-    coverEntropyEntourage monotoneShift univ {p | dist p.1 p.2 < (1 / 2) ^ m} ≤ 0 := by
-  refine (ExpGrowth.expGrowthSup_monotone fun n ↦
-    (ENat.toENNReal_mono (coverMincard_monotoneShift_le m n)).trans_eq (by norm_cast)).trans_eq ?_
-  rw [ExpGrowth.expGrowthSup_comp_add (fun n : ℕ ↦ (n : ℝ≥0∞)) (2 * m + 3),
-    ExpGrowth.expGrowthSup_natCast]
-
 /-- The monotone shift has topological entropy `0`. -/
 theorem coverEntropy_monotoneShift_eq_zero : coverEntropy monotoneShift univ = 0 := by
-  refine le_antisymm ?_ (coverEntropy_nonneg monotoneShift univ_nonempty)
-  have hbasis : (𝓤 monotoneShiftSet).HasBasis (fun _ : ℕ ↦ True)
-      (fun m : ℕ ↦ {p : monotoneShiftSet × monotoneShiftSet | dist p.1 p.2 < (1 / 2) ^ m}) := by
-    have hu : (inferInstance : UniformSpace monotoneShiftSet) = PseudoMetricSpace.toUniformSpace :=
-      unique_uniformity_of_compact rfl rfl
-    have heq : (𝓤 monotoneShiftSet) =
-        @uniformity monotoneShiftSet PseudoMetricSpace.toUniformSpace :=
-      congrArg (fun u : UniformSpace monotoneShiftSet ↦ @uniformity monotoneShiftSet u) hu
-    rw [heq]
-    exact Metric.uniformity_basis_dist_pow (r := 1 / 2) (by norm_num) (by norm_num)
-  rw [coverEntropy_eq_iSup_basis hbasis monotoneShift univ]
-  exact iSup₂_le fun m _ ↦ coverEntropyEntourage_monotoneShift_nonpos m
+  have htri : (sftTransitionMatrix ℝ fun i j : Bool ↦ decide (i ≤ j)).IsUpperTriangular :=
+    fun _ _ hij ↦ by simpa [sftTransitionMatrix_apply] using hij
+  rw [monotoneShift, coe_sftTwoSidedShiftHomeomorph, coe_sftTwoSidedShift,
+    Dynamics.coverEntropy_restrict, coverEntropy_shift_sftTwoSided,
+    htri.isEigenvalueEnumeration_diag.spectralRadius_eq_iSup]
+  simp [Matrix.diag, sftTransitionMatrix_apply]
 
 /-! ### Invariant probabilities and measures of maximal entropy -/
 
