@@ -47,6 +47,8 @@ policies, so the sequence is constant and optimal from step `|A|^|S| - 1` on.
   `MDP.IsPolicyIteration.norm_value_sub_optimalValue_le` and
   `MDP.IsPolicyIteration.tendsto_value`: the values of policy iteration increase, dominate value
   iteration and converge to `V⋆` at rate `γ^k`.
+* `MDP.eq_of_value_ofDet_eq_optimalValue`: with the tie-breaking rule above, the policies are
+  constant from the first optimal one on, on any countable state space.
 * `MDP.IsPolicyIteration.apply_succ_eq_of_card_pow_le`,
   `MDP.IsPolicyIteration.value_eq_optimalValue_of_card_pow_le`: on a finite state space and with
   the tie-breaking rule above, the policies are constant and optimal once
@@ -147,6 +149,21 @@ theorem exists_isPolicyIteration (γ : ℝ≥0) (π₀ : S → A) :
   dsimp only
   rw [Function.iterate_succ_apply']
   exact hg _
+
+/-- For `γ < 1`, let a sequence of deterministic stationary policies keep the current action at
+every state where it maximizes the one-step value of the current value, as in policy iteration with
+the tie-breaking rule. Then the sequence is constant from any optimal policy on. -/
+theorem eq_of_value_ofDet_eq_optimalValue (hγ : γ < 1) {π : ℕ → S → A}
+    (htie : ∀ k s, (∀ a, M.reward s a + γ * M.expect (M.value γ (ofDet (π k))) s a ≤
+      M.reward s (π k s) + γ * M.expect (M.value γ (ofDet (π k))) s (π k s)) →
+        π (k + 1) s = π k s)
+    {j k : ℕ} (hj : M.value γ (ofDet (π j)) = M.optimalValue γ) (hjk : j ≤ k) : π k = π j := by
+  induction k, hjk using Nat.le_induction with
+  | base => rfl
+  | succ k _ ih =>
+    -- The policy `π k = π j` is optimal, so it is greedy for its own value and the rule keeps it.
+    have hk := (M.value_ofDet_eq_optimalValue_iff_isGreedy_value hγ (π k)).1 (by rw [ih, hj])
+    exact (funext fun s ↦ htie k s ((M.isGreedy_iff γ _ _).1 hk s)).trans ih
 
 namespace IsPolicyIteration
 

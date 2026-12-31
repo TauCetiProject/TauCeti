@@ -11,10 +11,13 @@ public import TauCeti.Probability.MDP.PolicyIteration
 /-!
 # Checks for policy iteration
 
+The discount satisfies `γ < 1` in every statement of this file about optimal policies.
+
 Policy iteration may change an action that is already a maximizer. The rule that keeps such
-actions makes it stationary from the first optimal policy on. Without the rule it can alternate
-forever between optimal policies: on `indifferent`, one state with two actions of reward `0`,
-every sequence of policies is a policy iteration.
+actions makes it stationary from the first optimal policy on
+(`MDP.eq_of_value_ofDet_eq_optimalValue`). Without the rule it can alternate forever between
+optimal policies: on `indifferent`, one state with two actions of reward `0`, every sequence of
+policies is a policy iteration, and every policy is optimal.
 
 On the two-state process `chooseNext`, policy iteration reaches the optimal policy in one step from
 any starting policy and stays there, within the bound `|A| ^ |S| = 4` on the number of steps. With
@@ -33,20 +36,6 @@ open TauCeti TauCeti.MDP TauCeti.Examples.MDPChooseNext
 
 /-! ### Ties -/
 
-/-- With the rule that keeps an action that is already a maximizer, policy iteration started at an
-optimal policy does not move. -/
-example {S A : Type*} [MeasurableSpace S] [Countable S] [MeasurableSingletonClass S] [Fintype A]
-    [Nonempty A] (M : MDP S A) {γ : ℝ≥0} (hγ : γ < 1) {π : ℕ → S → A}
-    (htie : ∀ k s, (∀ a, M.reward s a + γ * M.expect (M.value γ (ofDet (π k))) s a ≤
-      M.reward s (π k s) + γ * M.expect (M.value γ (ofDet (π k))) s (π k s)) →
-        π (k + 1) s = π k s)
-    (h0 : M.value γ (ofDet (π 0)) = M.optimalValue γ) (k : ℕ) : π k = π 0 := by
-  induction k with
-  | zero => rfl
-  | succ k ih =>
-    have hk := (M.value_ofDet_eq_optimalValue_iff_isGreedy_value hγ (π k)).1 (by rw [ih, h0])
-    exact (funext fun s ↦ htie k s ((M.isGreedy_iff γ _ _).1 hk s)).trans ih
-
 /-- One state and two actions, both of reward `0`. -/
 def indifferent : MDP Unit Bool where
   trans _ _ := PMF.pure ()
@@ -54,13 +43,31 @@ def indifferent : MDP Unit Bool where
   rewardBound := 0
   abs_reward_le _ _ := by simp
 
+/-- Every action of `indifferent` stays at the only state. -/
+@[simp]
+theorem trans_indifferent (s : Unit) (a : Bool) : indifferent.trans s a = PMF.pure () := (rfl)
+
+/-- Every action of `indifferent` has reward `0`. -/
+@[simp]
+theorem reward_indifferent (s : Unit) (a : Bool) : indifferent.reward s a = 0 := (rfl)
+
+/-- The reward bound of `indifferent` is `0`. -/
+@[simp]
+theorem rewardBound_indifferent : indifferent.rewardBound = 0 := (rfl)
+
+/-- In `indifferent` the expected next value is the value at the only state. -/
+@[simp]
+theorem expect_indifferent (v : Unit → ℝ) (s : Unit) (a : Bool) :
+    indifferent.expect v s a = v () :=
+  indifferent.expect_eq_of_trans_eq_pure (trans_indifferent s a)
+
 /-- Every policy of `indifferent` is greedy for every function. -/
 theorem isGreedy_indifferent (γ : ℝ≥0) (v : Unit → ℝ) (π : Unit → Bool) :
-    indifferent.IsGreedy γ v π := (indifferent.isGreedy_iff γ v π).2 fun s a ↦ by
-  simp only [indifferent.expect_eq_of_trans_eq_pure (v := v) (t := ()) rfl]
-  simp [indifferent]
+    indifferent.IsGreedy γ v π :=
+  (indifferent.isGreedy_iff γ v π).2 fun s a ↦ by simp
 
-/-- Without a rule for ties, policy iteration can alternate forever between optimal policies. -/
+/-- For `γ < 1` and without a rule for ties, policy iteration can alternate forever between optimal
+policies. -/
 example {γ : ℝ≥0} (hγ : γ < 1) :
     ∃ π : ℕ → Unit → Bool, indifferent.IsPolicyIteration γ π ∧
       (∀ k, indifferent.value γ (ofDet (π k)) = indifferent.optimalValue γ) ∧
@@ -101,8 +108,9 @@ theorem apply_succ_eq_true_of_isPolicyIteration_chooseNext {γ : ℝ≥0} (hγ :
     π (k + 1) = fun _ ↦ true :=
   (isGreedy_value_ofDet_chooseNext_iff hγ _ _).1 ((chooseNext.isPolicyIteration_iff γ π).1 hπ k)
 
-/-- On `chooseNext`, policy iteration from the policy that always plays `false` has value `0` at
-the start and the optimal value `1 / (1 - γ)` after one step, within the bound `|A| ^ |S| = 4`. -/
+/-- For `γ < 1`, policy iteration on `chooseNext` from the policy that always plays `false` has
+value `0` at the start and the optimal value `1 / (1 - γ)` after one step, within the bound
+`|A| ^ |S| = 4`. -/
 example {γ : ℝ≥0} (hγ : γ < 1) {π : ℕ → Bool → Bool} (hπ : chooseNext.IsPolicyIteration γ π)
     (h0 : π 0 = fun _ ↦ false) :
     chooseNext.value γ (ofDet (π 0)) = 0 ∧

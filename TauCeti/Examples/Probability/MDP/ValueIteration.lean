@@ -11,8 +11,12 @@ public import TauCeti.Probability.MDP.ValueIteration
 /-!
 # Checks for value iteration
 
-Value iteration started at the optimal value stays there, and at discount `0` one step reaches
-the optimal value from any starting function and every greedy policy is optimal.
+The discount satisfies `γ < 1` in every statement of this file about optimal values or optimal
+policies. The example at `γ = 1` is about the iterates alone.
+
+Value iteration started at the optimal value stays there. At discount `0` one step reaches the
+optimal value from any starting function (`MDP.bellman_zero_eq_optimalValue`), and every greedy
+policy is optimal (`MDP.value_zero_ofDet_eq_optimalValue_of_isGreedy`).
 
 On the two-state process `chooseNext`, value iteration from `0` is the constant `∑ i < k, γ ^ i`.
 For `γ < 1` its distance to the optimal value is exactly `γ ^ k / (1 - γ)`, which is `γ ^ k` times
@@ -20,15 +24,15 @@ the initial distance, so the geometric rate `MDP.norm_iterate_bellman_sub_optima
 attained at every step. The only policy greedy for any iterate is already the optimal one. At
 `γ = 1` the iterates are `k`, which has no limit.
 
-On a finite state space the greedy policies of value iteration are eventually optimal
-(`MDP.eventually_isGreedy_iterate_bellman_imp_value_ofDet_eq_optimalValue`). The process `twoTraps`
-on `ℕ` shows that this fails on an infinite state space. Its states `0` and `1` are absorbing with
-reward `0`. At a state `n ≥ 2` the action `false` moves to `0` with reward `1 / n`, and the action
-`true` moves to `1` with reward `0`, so an optimal policy plays `false` at every `n ≥ 2`. Value
-iteration from the indicator of the state `1` has the value `γ ^ k` at `1` after `k` steps, so a
-greedy policy still plays `true` at every `n` with `1 / n < γ ^ (k + 1)`. For `0 < γ < 1` there is
-such an `n` for every `k`, and no greedy policy of any iterate is optimal, although the iterates
-converge to the optimal value in norm.
+On a finite state space and for `γ < 1`, the greedy policies of value iteration are eventually
+optimal (`MDP.eventually_isGreedy_iterate_bellman_imp_value_ofDet_eq_optimalValue`). The process
+`twoTraps` on `ℕ` shows that this fails on an infinite state space. Its states `0` and `1` are
+absorbing with reward `0`. At a state `n ≥ 2` the action `false` moves to `0` with reward `1 / n`,
+and the action `true` moves to `1` with reward `0`, so for `γ < 1` an optimal policy plays `false`
+at every `n ≥ 2`. Value iteration from the indicator of the state `1` has the value `γ ^ k` at `1`
+after `k` steps, so a greedy policy still plays `true` at every `n ≥ 2` with
+`1 / n < γ ^ (k + 1)`. For `0 < γ < 1` there is such an `n` for every `k`, and no greedy policy of
+any iterate is optimal, although the iterates converge to the optimal value in norm.
 -/
 
 public section
@@ -42,30 +46,13 @@ namespace TauCeti.Examples.MDPValueIteration
 
 open TauCeti TauCeti.MDP TauCeti.Examples.MDPChooseNext
 
-/-! ### Starting at the optimal value, and discount zero -/
+/-! ### Starting at the optimal value -/
 
-section General
-
-variable {S A : Type*} [MeasurableSpace S] [Countable S] [MeasurableSingletonClass S]
-  [Nonempty A] (M : MDP S A)
-
-/-- Value iteration started at the optimal value stays there. -/
-example [Finite A] {γ : ℝ≥0} (hγ : γ < 1) (k : ℕ) :
+/-- For `γ < 1`, value iteration started at the optimal value stays there. -/
+example {S A : Type*} [MeasurableSpace S] [Countable S] [MeasurableSingletonClass S] [Finite A]
+    [Nonempty A] (M : MDP S A) {γ : ℝ≥0} (hγ : γ < 1) (k : ℕ) :
     (M.bellman γ)^[k] (M.optimalValue γ) = M.optimalValue γ :=
   Function.iterate_fixed (M.bellman_optimalValue hγ) k
-
-/-- At discount `0` one step of value iteration reaches the optimal value. -/
-example [Finite A] (v : BoundedFn S) : M.bellman 0 v = M.optimalValue 0 := by
-  rw [← M.bellman_optimalValue zero_lt_one]
-  exact lp.ext (funext fun s ↦ by simp)
-
-/-- At discount `0` a policy greedy for any bounded function is optimal. -/
-example [Fintype A] {v : BoundedFn S} {π : S → A} (hπ : M.IsGreedy 0 v π) :
-    M.value 0 (ofDet π) = M.optimalValue 0 := by
-  simpa [sub_eq_zero] using
-    M.norm_value_ofDet_sub_optimalValue_le_of_isGreedy zero_lt_one hπ
-
-end General
 
 /-! ### Two states -/
 
@@ -94,7 +81,7 @@ theorem norm_iterate_bellman_chooseNext_zero_sub_optimalValue {γ : ℝ≥0} (h�
   rw [iterate_bellman_chooseNext_zero, optimalValue_chooseNext hγ, ← sub_smul, h, norm_smul,
     norm_one, mul_one, norm_neg, Real.norm_of_nonneg (by positivity)]
 
-/-- The geometric rate of value iteration is attained on `chooseNext` at every step. -/
+/-- For `γ < 1` the geometric rate of value iteration is attained on `chooseNext` at every step. -/
 example {γ : ℝ≥0} (hγ : γ < 1) (k : ℕ) :
     ‖(chooseNext.bellman γ)^[k] 0 - chooseNext.optimalValue γ‖ =
       γ ^ k * ‖0 - chooseNext.optimalValue γ‖ := by
@@ -102,8 +89,8 @@ example {γ : ℝ≥0} (hγ : γ < 1) (k : ℕ) :
   simp only [Function.iterate_zero, id_eq, pow_zero] at h
   rw [norm_iterate_bellman_chooseNext_zero_sub_optimalValue hγ, h, mul_one_div]
 
-/-- On `chooseNext` the policies greedy for an iterate of value iteration from `0` are, from the
-start, exactly the optimal ones. -/
+/-- For `γ < 1` the policies of `chooseNext` greedy for an iterate of value iteration from `0` are,
+from the start, exactly the optimal ones. -/
 example {γ : ℝ≥0} (hγ : γ < 1) (k : ℕ) (π : Bool → Bool) :
     chooseNext.IsGreedy γ ((chooseNext.bellman γ)^[k] 0) π ↔
       chooseNext.value γ (ofDet π) = chooseNext.optimalValue γ := by
@@ -128,25 +115,46 @@ def twoTraps : MDP ℕ Bool where
 
 variable {γ : ℝ≥0} {n : ℕ}
 
+/-- The states `0` and `1` of `twoTraps` are absorbing. -/
+@[simp]
+theorem trans_twoTraps_of_lt (hn : n < 2) (a : Bool) : twoTraps.trans n a = PMF.pure n := by
+  simp only [twoTraps, ite_eq_left hn]
+
+/-- From a state `n ≥ 2` of `twoTraps` the action `true` leads to `1` and `false` to `0`. -/
+@[simp]
+theorem trans_twoTraps_of_le (hn : 2 ≤ n) (a : Bool) :
+    twoTraps.trans n a = PMF.pure (if a then 1 else 0) := by
+  simp only [twoTraps, ite_eq_right hn.not_gt]
+
+/-- The reward bound of `twoTraps` is `1`. -/
+@[simp]
+theorem rewardBound_twoTraps : twoTraps.rewardBound = 1 := (rfl)
+
 /-- The states `0` and `1` of `twoTraps` have reward `0`. -/
+@[simp]
 theorem reward_twoTraps_of_lt (hn : n < 2) (a : Bool) : twoTraps.reward n a = 0 := by
   simp only [twoTraps, ite_eq_left hn]
 
 /-- At a state `n ≥ 2` of `twoTraps` the action `true` has reward `0` and `false` has
 reward `1 / n`. -/
+@[simp]
 theorem reward_twoTraps_of_le (hn : 2 ≤ n) (a : Bool) :
     twoTraps.reward n a = if a then 0 else 1 / (n : ℝ) := by
   simp only [twoTraps, ite_eq_right hn.not_gt]
 
-/-- The states `0` and `1` of `twoTraps` are absorbing. -/
+/-- At the absorbing states `0` and `1` of `twoTraps` the expected next value is the value at the
+state itself. -/
+@[simp]
 theorem expect_twoTraps_of_lt (hn : n < 2) (v : ℕ → ℝ) (a : Bool) :
     twoTraps.expect v n a = v n :=
-  twoTraps.expect_eq_of_trans_eq_pure (by simp only [twoTraps, ite_eq_left hn])
+  twoTraps.expect_eq_of_trans_eq_pure (trans_twoTraps_of_lt hn a)
 
-/-- From a state `n ≥ 2` of `twoTraps` the action `true` leads to `1` and `false` to `0`. -/
+/-- At a state `n ≥ 2` of `twoTraps` the expected next value is the value at `1` for the action
+`true` and the value at `0` for `false`. -/
+@[simp]
 theorem expect_twoTraps_of_le (hn : 2 ≤ n) (v : ℕ → ℝ) (a : Bool) :
     twoTraps.expect v n a = v (if a then 1 else 0) :=
-  twoTraps.expect_eq_of_trans_eq_pure (by simp only [twoTraps, ite_eq_right hn.not_gt])
+  twoTraps.expect_eq_of_trans_eq_pure (trans_twoTraps_of_le hn a)
 
 /-- Value iteration on `twoTraps` multiplies the value at each absorbing state by `γ`. -/
 theorem iterate_bellman_twoTraps_of_lt (hn : n < 2) (γ : ℝ≥0) (v : BoundedFn ℕ) (k : ℕ) :
@@ -227,8 +235,9 @@ theorem value_ofDet_twoTraps_ne_optimalValue_of_isGreedy_iterate (hγ₀ : 0 < �
   have h1 := (value_ofDet_twoTraps_eq_optimalValue_iff hγ π).1 h (m + 2) (by omega)
   simp [eq_true_of_isGreedy_iterate_bellman_twoTraps hπ (by omega) hm'] at h1
 
-/-- The conclusion of `MDP.eventually_isGreedy_iterate_bellman_imp_value_ofDet_eq_optimalValue`
-fails for `twoTraps`, so the state space there has to be finite. -/
+/-- For `0 < γ < 1` the conclusion of
+`MDP.eventually_isGreedy_iterate_bellman_imp_value_ofDet_eq_optimalValue` fails for `twoTraps`,
+so the state space there has to be finite. -/
 example (hγ₀ : 0 < γ) (hγ : γ < 1) :
     ¬∀ᶠ k in atTop, ∀ π : ℕ → Bool,
       twoTraps.IsGreedy γ ((twoTraps.bellman γ)^[k] (lp.single ∞ 1 (1 : ℝ))) π →

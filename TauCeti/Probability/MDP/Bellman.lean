@@ -41,6 +41,8 @@ state space whose singletons are measurable.
   `MDP.bellmanEval_eq_self_iff`, `MDP.bellman_eq_self_iff`: for `γ < 1` these fixed points are
   unique; `MDP.tendsto_iterate_bellmanEval`, `MDP.tendsto_iterate_bellman`: for `γ < 1` the
   iterates from any bounded function converge to them.
+* `MDP.bellmanEval_zero_eq_value`, `MDP.bellman_zero_eq_optimalValue`: at discount `0` one step of
+  either operator reaches its value from any bounded function.
 * `MDP.norm_value_le`, `MDP.norm_optimalValue_le`: for `γ < 1` and a nonempty state space, both
   are bounded by `rewardBound / (1 - γ)`.
 * `MDP.le_optimalValue_of_le_bellman`, `MDP.optimalValue_le_of_bellman_le`: for `γ < 1` a
@@ -54,9 +56,10 @@ state space whose singletons are measurable.
   `MDP.bellmanEval_ofDet_eq_bellman_iff`: the evaluation operator of a deterministic policy
   agrees with the optimality operator at `v` exactly when the policy is greedy for `v`.
 
-Both values are defined with `limUnder` for every `γ`. For `γ < 1` and a countable state space
-whose singletons are measurable, the iterates converge, and the statements about the values in
-this file assume these hypotheses. Outside this regime the iterates can fail to converge: for
+Both values are defined with `limUnder` for every `γ`. For `γ < 1` and a countable state space whose
+singletons are measurable, the iterates converge, and the statements about the values in this file
+assume these hypotheses, except those at discount `0`, where the iterates are constant from the
+first step on for any state space. Outside this regime the iterates can fail to converge: for
 `γ = 1` and the one-state MDP with reward `1`, the `k`-th iterate of `0` is the constant `k`, so
 the iterates have no limit.
 
@@ -223,6 +226,14 @@ converge to it (`MDP.tendsto_iterate_bellman`). -/
 def optimalValue (γ : ℝ≥0) : BoundedFn S :=
   limUnder atTop fun k ↦ (M.bellman γ)^[k] 0
 
+/-- At discount `0` the optimality operator sends every bounded function to the optimal value. -/
+theorem bellman_zero_eq_optimalValue (v : BoundedFn S) : M.bellman 0 v = M.optimalValue 0 := by
+  -- The operator is constant, so its iterates are constant from the first step on.
+  refine (tendsto_atTop_of_eventually_const (i₀ := 1) fun k hk ↦ ?_).limUnder_eq.symm
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hk
+  rw [Function.iterate_succ_apply']
+  exact lp.ext (funext fun s ↦ by simp)
+
 section Countable
 
 variable [Countable S] [MeasurableSingletonClass S] {γ : ℝ≥0}
@@ -354,6 +365,17 @@ evaluation operator from `0`. For `γ < 1` and a countable state space whose sin
 measurable, these iterates converge to it (`MDP.tendsto_iterate_bellmanEval`). -/
 def value (γ : ℝ≥0) (π : S → PMF A) : BoundedFn S :=
   limUnder atTop fun k ↦ (M.bellmanEval γ π)^[k] 0
+
+omit [Nonempty A] in
+/-- At discount `0` the evaluation operator of a randomized stationary policy sends every bounded
+function to the value of the policy. -/
+theorem bellmanEval_zero_eq_value (π : S → PMF A) (v : BoundedFn S) :
+    M.bellmanEval 0 π v = M.value 0 π := by
+  -- The operator is constant, so its iterates are constant from the first step on.
+  refine (tendsto_atTop_of_eventually_const (i₀ := 1) fun k hk ↦ ?_).limUnder_eq.symm
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hk
+  rw [Function.iterate_succ_apply']
+  exact lp.ext (funext fun s ↦ by simp)
 
 section Countable
 
