@@ -25,8 +25,9 @@ The Kreiss matrix theorem compares the two constants. Its easy half,
 `𝒦(a) ≤ sup_k ‖aᵏ‖` (`TauCeti.kreissConstant_le_powerBound`), holds in every complex Banach
 algebra: when the powers are bounded by `C`, the Neumann series `∑ z⁻⁽ᵏ⁺¹⁾ aᵏ` converges for
 `|z| > 1` to the resolvent, and its norm is at most `C / (|z| - 1)`. The hard half, a bound of the
-power bound by `e N 𝒦(a)` for operators on a space of dimension `N`, fails in infinite dimension;
-in a general Banach algebra the Kreiss condition does not bound the powers.
+power bound by `e N 𝒦(a)` for operators on a space of dimension `N`
+(`TauCeti.powerBound_le_exp_one_mul_finrank_mul_kreissConstant`), fails in infinite dimension; in a
+general Banach algebra the Kreiss condition does not bound the powers.
 
 At a spectral point the resolvent `Ring.inverse (z1 - a)` is the junk value `0`; giving such a
 point the value `⊤` instead makes the Kreiss constant infinite exactly when the resolvent
