@@ -49,6 +49,8 @@ cycles.
   `α ⊕ β`, given by `e, e' : α ≃ β`, the cycle type of the union is that of `e.symm ∘ e'`.
 * `TauCeti.PerfectMatching.two_nsmul_unionCycleType`: the cycle type of the permutation `D * E` is
   that of the union with every part repeated.
+* `TauCeti.PerfectMatching.unionCycleType_sumCongr`: the cycle type of the union is additive over
+  a disjoint sum of matchings.
 * `TauCeti.PerfectMatching.exists_congr_ofEquiv_eq`: the normal form of a pair of matchings.
 * `TauCeti.PerfectMatching.exists_congr_eq_and_congr_eq_iff`: two pairs of matchings differ by a
   relabelling of the points exactly when their unions have the same cycle type.
@@ -287,6 +289,25 @@ theorem two_nsmul_unionCycleType [Fintype α] [DecidableEq α] (D E : PerfectMat
     ext (x | x) <;> simp [Perm.inv_def]
   rw [congr_val, congr_val, ← permCongr_mul, h]
   simp [fullCycleType_def, two_nsmul]
+
+/-- **The cycle type of a union is additive over a disjoint sum**: for matchings `D, E` of `α` and
+`D', E'` of `β`, every alternating cycle of `D ⊕ D'` and `E ⊕ E'` lies in one summand, so the cycle
+type of the union is the sum of the cycle types of the unions of `D, E` and of `D', E'`. -/
+theorem unionCycleType_sumCongr [Finite α] [Finite β] (D E : PerfectMatching α)
+    (D' E' : PerfectMatching β) :
+    unionCycleType (D.sumCongr D') (E.sumCongr E') = unionCycleType D E + unionCycleType D' E' := by
+  classical
+  have := Fintype.ofFinite α
+  have := Fintype.ofFinite β
+  have h : 2 • unionCycleType (D.sumCongr D') (E.sumCongr E') =
+      2 • (unionCycleType D E + unionCycleType D' E') := by
+    rw [nsmul_add, two_nsmul_unionCycleType, two_nsmul_unionCycleType, two_nsmul_unionCycleType,
+      sumCongr_val, sumCongr_val, Perm.sumCongr_mul, fullCycleType_def, fullCycleType_def,
+      fullCycleType_def, Perm.parts_partition_sumCongr]
+  ext r
+  have hr := congrArg (Multiset.count r) h
+  simp only [Multiset.count_nsmul] at hr
+  omega
 
 /-- **Classification of pairs of perfect matchings.** Two pairs of perfect matchings differ by a
 relabelling of the points exactly when their unions have the same cycle type. -/
