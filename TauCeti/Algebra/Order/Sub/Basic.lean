@@ -86,27 +86,25 @@ theorem inf_add_sup_sub_zero_eq_right (a b : α) : a ⊓ b + ((b - a) ⊔ 0) = b
   exact le_inf (tsub_le_iff_right.2 (tsub_le_iff_left.1 le_sup_left))
     (tsub_le_iff_right.2 (le_add_of_nonneg_right le_sup_right))
 
-/-- Clamping `t` to `[0, a]` can be done in either order, even if the lattice is not modular. -/
-private theorem sup_inf_eq_of_nonneg {a : α} (ha : 0 ≤ a) (t : α) : 0 ⊔ (t ⊓ a) = (0 ⊔ t) ⊓ a := by
-  have : AddLeftMono α := ⟨fun _ _ _ h ↦ tsub_le_iff_left.1 (add_tsub_le_left.trans h)⟩
-  refine le_antisymm (sup_le (le_inf le_sup_left ha) (inf_le_inf_right _ le_sup_right)) ?_
-  -- Every `y` is `0 ⊓ y + 0 ⊔ y`; compare after adding the invertible element `0 ⊓ t`.
-  have hsum (y : α) : 0 ⊓ y + (0 ⊔ y) = y := by
-    simpa only [tsub_zero, sup_comm] using inf_add_sup_sub_zero_eq_right 0 y
-  obtain ⟨u, hu⟩ := exists_add_of_le (inf_le_left : 0 ⊓ t ≤ 0)
-  have h : 0 ⊓ t + (0 ⊔ t) ⊓ a ≤ 0 ⊓ t + (0 ⊔ (t ⊓ a)) := by
-    have hw : 0 ⊓ (t ⊓ a) = 0 ⊓ t := by rw [← inf_assoc, inf_eq_left.2 (inf_le_left.trans ha)]
-    rw [← hw, hsum, hw]
-    exact le_inf ((add_le_add_right inf_le_left _).trans (hsum t).le)
-      ((add_le_add inf_le_left inf_le_right).trans (zero_add a).le)
-  simpa only [← add_assoc, add_comm u (0 ⊓ t), ← hu, zero_add] using add_le_add_right h u
-
 /-- Clamping `t` to `[0, a + b]` is the sum of clamping `t` to `[0, a]` and clamping the remaining
 time `t - a` to `[0, b]`. -/
 theorem sup_zero_inf_add {a b : α} (ha : 0 ≤ a) (hb : 0 ≤ b) (t : α) :
     0 ⊔ (t ⊓ (a + b)) = (0 ⊔ (t ⊓ a)) + (0 ⊔ ((t - a) ⊓ b)) := by
   have : AddLeftMono α := ⟨fun _ _ _ h ↦ tsub_le_iff_left.1 (add_tsub_le_left.trans h)⟩
-  rw [sup_inf_eq_of_nonneg (add_nonneg ha hb), sup_inf_eq_of_nonneg ha, sup_inf_eq_of_nonneg hb]
+  -- Clamping `s` to `[0, c]` can be done in either order, even if the lattice is not modular.
+  have hmod {c : α} (hc : 0 ≤ c) (s : α) : 0 ⊔ (s ⊓ c) = (0 ⊔ s) ⊓ c := by
+    refine le_antisymm (sup_le (le_inf le_sup_left hc) (inf_le_inf_right _ le_sup_right)) ?_
+    -- Every `y` is `0 ⊓ y + 0 ⊔ y`; compare after adding the invertible element `0 ⊓ s`.
+    have hsum (y : α) : 0 ⊓ y + (0 ⊔ y) = y := by
+      simpa only [tsub_zero, sup_comm] using inf_add_sup_sub_zero_eq_right 0 y
+    obtain ⟨u, hu⟩ := exists_add_of_le (inf_le_left : 0 ⊓ s ≤ 0)
+    have h : 0 ⊓ s + (0 ⊔ s) ⊓ c ≤ 0 ⊓ s + (0 ⊔ (s ⊓ c)) := by
+      have hw : 0 ⊓ (s ⊓ c) = 0 ⊓ s := by rw [← inf_assoc, inf_eq_left.2 (inf_le_left.trans hc)]
+      rw [← hw, hsum, hw]
+      exact le_inf ((add_le_add_right inf_le_left _).trans (hsum s).le)
+        ((add_le_add inf_le_left inf_le_right).trans (zero_add c).le)
+    simpa only [← add_assoc, add_comm u (0 ⊓ s), ← hu, zero_add] using add_le_add_right h u
+  rw [hmod (add_nonneg ha hb), hmod ha, hmod hb]
   have hr : (0 ⊔ t) ⊓ a + (0 ⊔ (t - a)) = 0 ⊔ t := by
     have h : (0 ⊔ t - a) ⊔ 0 = 0 ⊔ (t - a) := by
       refine le_antisymm (sup_le (tsub_le_iff_right.2 (sup_le (add_nonneg le_sup_left ha)

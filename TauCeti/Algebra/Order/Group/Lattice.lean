@@ -30,8 +30,8 @@ Clamping to `[-r, r]` is written `(-r) ⊔ (x ⊓ r)` for sums. It leaves a nonn
 when applied to both summands (`TauCeti.add_sup_neg_inf_nonneg`). For `0 ≤ r` it commutes with
 negation (`TauCeti.neg_sup_neg_inf`) and does not increase the positive part or the absolute value
 of a sum (`TauCeti.sup_neg_inf_add_sup_neg_inf_le`, `TauCeti.abs_sup_neg_inf_add_sup_neg_inf_le`).
-These use that every lattice-ordered additive group is a distributive lattice
-(`AddGroup.toDistribLattice`).
+These use that every lattice-ordered group, commutative or not, is a distributive lattice
+(`Group.toDistribLattice`, `AddGroup.toDistribLattice`).
 
 In a lattice-ordered abelian group, `|x - y| + |y - z| = |x - z|` for `y` between `x ⊓ z` and
 `x ⊔ z` (`TauCeti.abs_sub_add_abs_sub_of_inf_le_of_le_sup`). The median
@@ -42,13 +42,31 @@ it satisfies `|u| + |a - u| = |a|` (`TauCeti.abs_sup_zero_inf_add_inf_zero_sup_a
 
 public section
 
+/-- Every lattice-ordered group, commutative or not, is a distributive lattice. The commutative case
+is `CommGroup.toDistribLattice`. -/
+@[to_additive /-- Every lattice-ordered additive group, commutative or not, is a distributive
+lattice. The commutative case is `AddCommGroup.toDistribLattice`. -/]
+abbrev Group.toDistribLattice (α : Type*) [Group α] [Lattice α] [MulLeftMono α]
+    [MulRightMono α] : DistribLattice α :=
+  .ofInfSupLe fun z x y ↦ by
+    suffices h : ∀ u, z ⊓ x ≤ u → z ⊓ y ≤ u → z ⊓ (x ⊔ y) ≤ u from h _ le_sup_left le_sup_right
+    intro u hx hy
+    -- Both `x` and `y`, hence `x ⊔ y`, are at most `((x ⊔ y) / z ⊔ 1) * u`.
+    have key {v : α} (hv : v ≤ x ⊔ y) (hu : z ⊓ v ≤ u) : v ≤ ((x ⊔ y) / z ⊔ 1) * u :=
+      calc v = (v / z ⊔ 1) * (z ⊓ v) := by
+            rw [← div_self' v, ← div_inf, inf_comm, div_mul_cancel]
+        _ ≤ _ := mul_le_mul' (sup_le_sup_right (div_le_div_right hv z) 1) hu
+    calc z ⊓ (x ⊔ y) = ((x ⊔ y) / z ⊔ 1)⁻¹ * (x ⊔ y) := by
+          rw [inv_sup, inv_div, inv_one, inf_mul, div_mul_cancel, one_mul]
+      _ ≤ u := inv_mul_le_iff_le_mul.2 (sup_le (key le_sup_left hx) (key le_sup_right hy))
+
 /-- Taking the infimum with a nonnegative element is subadditive on nonnegative elements. -/
 theorem TauCeti.add_inf_le_inf_add_inf_of_nonneg {E : Type*}
-    [AddGroup E] [Lattice E] [AddLeftMono E] [AddRightMono E] {a b c : E}
+    [AddGroup E] [SemilatticeInf E] [AddLeftMono E] [AddRightMono E] {a b c : E}
     (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c) :
     (a + b) ⊓ c ≤ a ⊓ c + b ⊓ c :=
-  inf_le_inf_add_inf_of_nonneg (fun a b c ↦ add_inf b c a) (fun a b c ↦ inf_add a b c)
-    ha hb hc le_rfl
+  inf_le_inf_add_inf_of_nonneg (fun a ↦ (OrderIso.addLeft a).map_inf)
+    (fun a b c ↦ (OrderIso.addRight c).map_inf a b) ha hb hc le_rfl
 
 namespace TauCeti
 
@@ -150,22 +168,6 @@ its height. -/
 theorem sup_neg_inf_eq_self_of_abs_le {M x : α} (h : |x| ≤ M) :
     (-M) ⊔ (M ⊓ x) = x := by
   rw [inf_eq_right.2 (abs_le'.1 h).1, sup_eq_right.2 (neg_le.1 (abs_le'.1 h).2)]
-
-variable (α) in
-/-- Every lattice-ordered additive group, commutative or not, is a distributive lattice. The
-commutative case is `AddCommGroup.toDistribLattice`. -/
-abbrev _root_.AddGroup.toDistribLattice : DistribLattice α :=
-  .ofInfSupLe fun z x y ↦ by
-    suffices h : ∀ u, z ⊓ x ≤ u → z ⊓ y ≤ u → z ⊓ (x ⊔ y) ≤ u from h _ le_sup_left le_sup_right
-    intro u hx hy
-    -- Both `x` and `y`, hence `x ⊔ y`, are at most `((x ⊔ y - z) ⊔ 0) + u`.
-    have key {v : α} (hv : v ≤ x ⊔ y) (hu : z ⊓ v ≤ u) : v ≤ ((x ⊔ y - z) ⊔ 0) + u :=
-      calc v = ((v - z) ⊔ 0) + z ⊓ v := by
-            rw [← sub_self v, ← sub_inf, inf_comm, sub_add_cancel]
-        _ ≤ _ := add_le_add (sup_le_sup_right (sub_le_sub_right hv z) 0) hu
-    calc z ⊓ (x ⊔ y) = -((x ⊔ y - z) ⊔ 0) + (x ⊔ y) := by
-          rw [neg_sup, neg_sub, neg_zero, inf_add, sub_add_cancel, zero_add]
-      _ ≤ u := neg_add_le_iff_le_add.2 (sup_le (key le_sup_left hx) (key le_sup_right hy))
 
 /-- Negation commutes with clamping to a symmetric interval `[-r, r]`. -/
 theorem neg_sup_neg_inf {r : α} (hr : 0 ≤ r) (x : α) :
