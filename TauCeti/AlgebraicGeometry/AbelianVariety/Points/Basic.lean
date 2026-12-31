@@ -153,7 +153,9 @@ theorem map_injective_of_injective (f : L →ₐ[K] M) (hf : Function.Injective 
     Function.Injective (map f : A.Points L →+ A.Points M) := fun P Q h ↦ by
   let := f.toRingHom.toAlgebra
   have : IsScalarTower K L M := .of_algHom f
-  have hf' : IsScalarTower.toAlgHom K L M = f := AlgHom.ext fun _ ↦ rfl
+  have hf' : IsScalarTower.toAlgHom K L M = f := AlgHom.ext fun x ↦ by
+    rw [IsScalarTower.coe_toAlgHom', RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe,
+      RingHom.coe_coe]
   refine Additive.toMul.injective (A.toOver.specOverMap_comp_injective (O := L) (M := M) hf ?_)
   simpa only [toMul_map, hf'] using congrArg Additive.toMul h
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Integral
+import TauCeti.AlgebraicGeometry.Fibers.Composition
 import TauCeti.AlgebraicGeometry.Fibers.Integral
 import TauCeti.AlgebraicGeometry.Morphisms.Immersion
 import TauCeti.RingTheory.KrullDimension.Zero
@@ -37,9 +38,8 @@ theorem AlgebraicGeometry.Scheme.Hom.totallyDisconnectedSpace_of_isIntegralHom {
   refine ⟨fun C _ hC x hx y hy ↦ ?_⟩
   -- the fibre `F` over `f x` is the spectrum of a ring of dimension zero
   let F := f.fiber (f x)
-  have : IsIntegralHom (f.fiberToSpecResidueField (f x)) :=
-    inferInstanceAs (IsIntegralHom (pullback.snd f (Y.fromSpecResidueField (f x))))
   have : T1Space F := f.t1Space_fiber_of_isIntegralHom_fiberToSpecResidueField (f x)
+  -- here and below, the underlying space of `Spec R` is the prime spectrum of `R`, by definition
   have : T1Space (PrimeSpectrum Γ(F, ⊤)) := F.isoSpec.hom.homeomorph.t1Space
   have : Ring.KrullDimLE 0 Γ(F, ⊤) := .mk₀ fun I hI ↦
     (PrimeSpectrum.isClosed_singleton_iff_isMaximal ⟨I, hI⟩).mp isClosed_singleton

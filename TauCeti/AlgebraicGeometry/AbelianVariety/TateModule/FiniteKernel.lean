@@ -24,8 +24,9 @@ Let `f : A ⟶ B` be a homomorphism of abelian varieties over a field `K` and `�
 `K`. The Tate map `T_ℓ f : T_ℓ A → T_ℓ B` is injective exactly when `f` is finite, that is, when its
 kernel is finite: if the kernel were infinite, it would contain a nonzero abelian variety over the
 algebraic closure of `K`, whose nonzero Tate module would be killed by `T_ℓ f`. Conversely, since
-`T_ℓ A` is torsion-free, `T_ℓ f` is injective as soon as `f` has finite kernel on points with values
-in a separably closed field, for every prime `ℓ`. It follows that such an `f` is finite.
+the Tate module of a finite group is zero, `T_ℓ f` is injective as soon as `f` has finite kernel on
+points with values in a separably closed field, for every prime `ℓ`. It follows that such an `f` is
+finite.
 
 If moreover `dim B ≤ dim A`, for instance if `f` is an endomorphism, then `T_ℓ f` is injective
 exactly when `f` is an isogeny. A criterion without the assumption on dimensions is
@@ -73,9 +74,8 @@ theorem tateMap_injective_of_finite_ker_mapHom (ℓ : ℕ) [Fact ℓ.Prime] (f :
   let σ : SeparableClosure K →ₐ[K] Ω := IsSepClosed.lift
   have : Finite (Points.mapHom (SeparableClosure K) f).ker :=
     .of_injective _ (Points.kerMap_injective σ σ.toRingHom.injective f)
-  simpa only [Function.Injective, tateMap_apply, TateModule.mapLinearMap_apply] using
-    TateModule.mapLinearMap_injective_of_finite_ker (p := ℓ)
-      (Points.mapHom (SeparableClosure K) f)
+  simpa only [Function.Injective, tateMap_apply] using
+    TateModule.map_injective_of_finite_ker (p := ℓ) (Points.mapHom (SeparableClosure K) f)
 
 /-- Over an algebraically closed field, a homomorphism whose kernel has finitely many rational
 points is finite. This is the case of an algebraically closed field of

@@ -126,7 +126,8 @@ theorem bijective_comp_of_isIntegralHom [IsIntegralHom f] {Ω : Type u} [Field �
   obtain ⟨g, hg⟩ := Spec.map_surjective (j ≫ φ)
   let := ρ.hom.toAlgebra
   let := g.hom.toAlgebra
-  have : Algebra.IsIntegral Ω R := ⟨hρ⟩
+  have : Algebra.IsIntegral Ω R :=
+    algebraMap_isIntegral_iff.mp (by rwa [RingHom.algebraMap_toAlgebra])
   -- points of `Spec R` with values in `Ω` and in the residue field are its underlying scheme points
   have hw : (j ≫ h.lift v φ hv).IsOver (Spec (.of Ω)) :=
     ⟨by rw [Category.assoc]; exact congr(j ≫ $(h.lift_snd v φ hv)).trans hg.symm⟩

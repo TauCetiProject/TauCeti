@@ -56,7 +56,8 @@ theorem Hom.natCard_comp_eq_finSepDegree_of_isDominant (f : X ⟶ Y) [IsDominant
   let := f.functionFieldMap.hom.toAlgebra
   let := b.hom.toAlgebra
   let := f.functionFieldMap.hom.rangeRestrictField.toAlgebra
-  have : Algebra.IsIntegral Y.functionField X.functionField := ⟨hf⟩
+  have : Algebra.IsIntegral Y.functionField X.functionField :=
+    algebraMap_isIntegral_iff.mp (by rwa [RingHom.algebraMap_toAlgebra])
   -- the two algebra structures are both given by `f^*`
   have : IsScalarTower Y.functionField f.functionFieldMap.hom.fieldRange X.functionField :=
     .of_algebraMap_eq' rfl
@@ -69,8 +70,8 @@ theorem Hom.natCard_comp_eq_finSepDegree_of_isDominant (f : X ⟶ Y) [IsDominant
       g ≫ Spec.algebraMap Y.functionField X.functionField = Spec.algebraMap Y.functionField Ω ↔
         (g ≫ ξ) ≫ f = y := by
     rw [Category.assoc, ← f.SpecMap_functionFieldMap_fromSpecStalk, hb, ← Category.assoc,
-      cancel_mono]
-    rfl
+      cancel_mono, Spec.algebraMap, Spec.algebraMap, RingHom.algebraMap_toAlgebra,
+      RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom, CommRingCat.ofHom_hom]
   refine Nat.card_congr ((Equiv.ofBijective (Subtype.map (· ≫ ξ) fun g ↦ (h g).mp)
     ⟨Subtype.map_injective _ fun _ _ ↦ (cancel_mono ξ).mp, ?_⟩).symm.trans Spec.homEquivAlgHom)
   rintro ⟨x, hx⟩

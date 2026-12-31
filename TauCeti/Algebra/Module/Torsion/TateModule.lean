@@ -13,6 +13,7 @@ public import Mathlib.Topology.Algebra.Group.Subgroup
 public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.Algebra.Module.Torsion.Map
 import TauCeti.Algebra.Group.Action.Pow
+import TauCeti.Data.Nat.Factorization.DvdPow
 import TauCeti.GroupTheory.Coset.Fiber
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.RootsOfUnity.Congruence
@@ -91,13 +92,14 @@ introducing an elliptic-curve-specific copy of the inverse-limit machinery.
 * `TauCeti.TateModule.eq_one_of_isOfFinOrder_of_forall_proj_eq`: **Serre's lemma**. An
   endomorphism of finite order of `T_p A` that is the identity after projection to `A[p^k]`, that
   is modulo `p^k T_p A`, with `p^k ≥ 3`, is the identity.
-* `TauCeti.TateModule.instIsTorsionFreePadicInt`: `T_p A` is torsion-free over `ℤ_p`. Hence a
-  homomorphism whose kernel has bounded exponent, for instance a finite kernel, induces an
-  injective map on Tate modules (`TauCeti.TateModule.mapLinearMap_injective_of_exponentExists_ker`,
-  `TauCeti.TateModule.mapLinearMap_injective_of_finite_ker`).
+* `TauCeti.TateModule.instIsTorsionFreePadicInt`: `T_p A` is torsion-free over `ℤ_p`.
 * `TauCeti.TateModule.subsingleton_of_pow_nsmul_eq_zero`: if `p ^ N` kills the `p`-power torsion
   of `A`, then `T_p A = 0`. In particular the Tate module of a torsion-free group, such as `ℤ`,
-  is zero.
+  is zero. It is enough that some positive integer kills the `p`-power torsion
+  (`TauCeti.TateModule.subsingleton_of_exponentExists_primaryComponent`).
+* `TauCeti.TateModule.map_injective_iff_subsingleton_ker`: a homomorphism `g` induces an
+  injective map on Tate modules exactly when `T_p (ker g) = 0`, for instance if its kernel is
+  finite (`TauCeti.TateModule.map_injective_of_finite_ker`).
 
 ## References
 
@@ -1003,28 +1005,6 @@ instance instIsTorsionFreePadicInt [Fact p.Prime] :
       Nat.cast_smul_eq_nsmul] at h
     simpa using eq_zero_of_pow_nsmul_eq_zero h
 
-/-- **A homomorphism whose kernel has bounded exponent induces an injective map on Tate modules.**
-The kernel of `T_p g` is the Tate module of `ker g`, which is torsion-free and killed by every
-positive integer that kills `ker g`. -/
-theorem mapLinearMap_injective_of_exponentExists_ker [Fact p.Prime] {B : Type*} [AddCommGroup B]
-    (g : A →+ B) (hg : AddMonoid.ExponentExists g.ker) :
-    Function.Injective (mapLinearMap (p := p) g) := by
-  obtain ⟨m, hm, hmg⟩ := hg
-  refine (injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_
-  rw [mapLinearMap_apply] at hx
-  obtain ⟨y, rfl⟩ := (exact_map (f := g.ker.subtype) (fun a ↦ by simp [AddMonoidHom.mem_ker])
-    Subtype.val_injective x).mp hx
-  have hy : (m : ℤ_[p]) • y = 0 := by
-    rw [Nat.cast_smul_eq_nsmul]
-    refine ext fun n ↦ Subtype.ext ?_
-    rw [map_nsmul, AddSubgroup.coe_nsmul, hmg, map_zero, ZeroMemClass.coe_zero]
-  rw [(smul_eq_zero.mp hy).resolve_left (Nat.cast_ne_zero.mpr hm.ne'), map_zero]
-
-/-- **A homomorphism with finite kernel induces an injective map on Tate modules.** -/
-theorem mapLinearMap_injective_of_finite_ker [Fact p.Prime] {B : Type*} [AddCommGroup B]
-    (g : A →+ B) [Finite g.ker] : Function.Injective (mapLinearMap (p := p) g) :=
-  mapLinearMap_injective_of_exponentExists_ker g .of_finite
-
 /-- **The Tate module vanishes under bounded exponent.** If `p ^ N` kills the whole `p`-power
 torsion subgroup of `A`, then `T_p A = 0`. This applies in particular when `A` itself is killed by
 `p ^ N`, and needs no finiteness hypothesis on `A`. -/
@@ -1041,6 +1021,43 @@ instance [IsAddTorsionFree A] : Subsingleton (TateModule p A) :=
   subsingleton_of_pow_nsmul_eq_zero (N := 1) fun n a ha ↦ by
     simp only [nsmul_eq_zero_iff, Nat.pow_eq_zero, ne_eq, pow_one] at ha ⊢
     tauto
+
+/-- **The Tate module of a group whose `p`-primary component has bounded exponent is zero.** Here
+`p` need not be prime. In contrast to `subsingleton_of_pow_nsmul_eq_zero`, the positive integer that
+kills the `p`-primary component need not be a power of `p`. -/
+theorem subsingleton_of_exponentExists_primaryComponent
+    (h : AddMonoid.ExponentExists (AddCommGroup.primaryComponent A p)) :
+    Subsingleton (TateModule p A) := by
+  obtain ⟨m, hm, h⟩ := h
+  refine subsingleton_of_pow_nsmul_eq_zero (N := m) fun n a ha ↦ ?_
+  -- the order of `a` divides `m`, and its prime factors divide `p`
+  have hma : addOrderOf a ∣ m := addOrderOf_dvd_iff_nsmul_eq_zero.mpr <| by
+    simpa using congrArg Subtype.val (h ⟨a, AddCommGroup.mem_primaryComponent.mpr ⟨n, ha⟩⟩)
+  exact addOrderOf_dvd_iff_nsmul_eq_zero.mp <|
+    Nat.dvd_pow_of_le_two_pow_of_forall_prime_dvd _ (ne_zero_of_dvd_ne_zero hm.ne' hma)
+      ((Nat.le_of_dvd hm hma).trans Nat.lt_two_pow_self.le) fun q hq hqa ↦
+        hq.dvd_of_dvd_pow (hqa.trans (addOrderOf_dvd_iff_nsmul_eq_zero.mpr ha))
+
+/-- **The map of Tate modules induced by a homomorphism `g` is injective exactly when the Tate
+module of `ker g` is zero.** By `subsingleton_of_exponentExists_primaryComponent` this holds if the
+`p`-primary component of `ker g` has bounded exponent. -/
+theorem map_injective_iff_subsingleton_ker {B : Type*} [AddCommGroup B] (g : A →+ B) :
+    Function.Injective (map (p := p) g) ↔ Subsingleton (TateModule p g.ker) := by
+  have hi : Function.Injective (map (p := p) g.ker.subtype) :=
+    map_injective_of_injective Subtype.val_injective
+  have hex : Function.Exact (map (p := p) g.ker.subtype) (map (p := p) g) :=
+    exact_map (fun a ↦ by simp [AddMonoidHom.mem_ker]) Subtype.val_injective
+  refine ⟨fun h ↦ subsingleton_of_forall_eq 0 fun y ↦ hi (h ?_), fun _ ↦
+    (injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_⟩
+  · rw [hex.apply_apply_eq_zero, map_zero, map_zero]
+  · obtain ⟨y, rfl⟩ := (hex x).mp hx
+    rw [Subsingleton.elim y 0, map_zero]
+
+/-- **A homomorphism with finite kernel induces an injective map on Tate modules.** -/
+theorem map_injective_of_finite_ker {B : Type*} [AddCommGroup B] (g : A →+ B) [Finite g.ker] :
+    Function.Injective (map (p := p) g) :=
+  (map_injective_iff_subsingleton_ker g).mpr
+    (subsingleton_of_exponentExists_primaryComponent .of_finite)
 
 /-- **Serre's lemma on the Tate module.** An endomorphism `φ` of finite order of `T_p A` such that
 `φ t` and `t` have the same projection to `A[p ^ k]` for every `t`, with `p ^ k ≥ 3`, is the

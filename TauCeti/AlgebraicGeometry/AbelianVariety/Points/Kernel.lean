@@ -122,11 +122,13 @@ theorem kerCoeffBaseChange_bijective_of_formallyUnramified
     [IsScalarTower K L M] (τ : SeparableClosure L →ₐ[L] SeparableClosure M) :
     Function.Bijective (kerCoeffBaseChange φ τ) := by
   refine ⟨kerCoeffBaseChange_injective τ, fun ⟨P, hP⟩ ↦ ?_⟩
-  have hP' : pointCoeffMap M φ P = 0 := hP
+  have hP' : pointCoeffMap M φ P = 0 := by
+    rwa [AddMonoidHom.mem_ker, AddMonoidHom.coe_ofClass] at hP
   obtain ⟨Q, hQ⟩ := (pointCoeffMap_mem_range_pointCoeffBaseChange_iff_of_formallyUnramified τ).1
     ⟨0, by rw [map_zero, hP']⟩
   have hQ' : pointCoeffMap L φ Q = 0 := B.pointCoeffBaseChange_injective τ <| by
     rw [pointCoeffBaseChange_pointCoeffMap, hQ, hP', map_zero]
-  exact ⟨⟨Q, hQ'⟩, Subtype.ext ((coe_kerCoeffBaseChange τ _).trans hQ)⟩
+  exact ⟨⟨Q, by rwa [AddMonoidHom.mem_ker, AddMonoidHom.coe_ofClass]⟩,
+    Subtype.ext ((coe_kerCoeffBaseChange τ _).trans hQ)⟩
 
 end TauCeti.AlgebraicGeometry.AbelianVariety

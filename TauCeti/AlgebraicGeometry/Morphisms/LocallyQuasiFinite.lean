@@ -198,7 +198,9 @@ theorem Scheme.Hom.finite_functionFieldMap_of_quasiFiniteAt {X Y : Scheme.{u}} [
     exact RingHom.QuasiFinite.comp hf (.of_finite (.of_surjective _
       (ConcreteCategory.bijective_of_isIso _).2))
   let := f.functionFieldMap.hom.toAlgebra
-  have : Algebra.QuasiFinite Y.functionField X.functionField := h
+  have : Algebra.QuasiFinite Y.functionField X.functionField :=
+    RingHom.quasiFinite_algebraMap.mp (by rwa [RingHom.algebraMap_toAlgebra])
+  -- finiteness of `f^*` is by definition finiteness for the algebra structure given by `f^*`
   exact .of_quasiFinite
 
 /-- A locally quasi-finite dominant morphism `f : X ⟶ Y` from an irreducible scheme to an integral

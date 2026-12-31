@@ -97,6 +97,7 @@ theorem natCard_ker_mapHom_eq_finSepDegree (f : A ⟶ B) [Surjective (Hom.toSche
         (Ω := A.toScheme.functionField) (ξ ≫ A.toOver.hom)
     let x := Spec.map (CommRingCat.ofHom (algebraMap A.toScheme.functionField L)) ≫ ξ
     obtain ⟨ψ, rfl⟩ := Spec.map_surjective φ
+    -- `ψ` is a homomorphism of `K`-algebras by definition of the algebra structure on `L`
     let := (ψ.hom.comp (algebraMap K Ω)).toAlgebra
     let ψ' : Ω →ₐ[K] L := { ψ.hom with commutes' _ := rfl }
     let P : A.Points L := .ofMul (Over.homMk x
