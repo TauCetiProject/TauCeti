@@ -83,6 +83,8 @@ for a nonempty weight (`TauCeti.DominantWeight.detShift_shift`).
 * `TauCeti.DominantWeight.antitone_add_iff_of_zero_le_le_one`: adding a `0`/`1` vector to a
   dominant weight gives a dominant weight exactly when the vector decreases weakly along each
   block of equal coordinates.
+* `TauCeti.DominantWeight.shape_add_ite`: adding the indicator of a set `I` of coordinates to a
+  polynomial weight lengthens the rows of its Young diagram indexed by `I` by one cell.
 * `TauCeti.existsUnique_dominantWeight`: each orbit of the symmetric group permuting the
   coordinates of `ℤⁿ` contains exactly one dominant weight.
 
@@ -401,6 +403,27 @@ theorem colLen_zero_shape_le (l : DominantWeight n) : l.shape.colLen 0 ≤ n :=
 theorem natCast_rowLen_shape {l : DominantWeight n} (hl : l.IsPolynomial) (i : Fin n) :
     (l.shape.rowLen i : ℤ) = l.val i := by
   rw [rowLen_shape, Int.toNat_of_nonneg (hl i)]
+
+/-- Adding the indicator of a set of coordinates to a polynomial weight gives a dominant weight
+exactly when adding it to the row lengths of its Young diagram gives a weakly decreasing
+sequence. -/
+theorem antitone_add_ite_iff {l : DominantWeight n} (hl : l.IsPolynomial)
+    {I : Finset (Fin n)} : Antitone (l.val + fun i ↦ if i ∈ I then 1 else 0) ↔
+      Antitone fun i : Fin n ↦ l.shape.rowLen i + if i ∈ I then 1 else 0 := by
+  simp only [Antitone, Pi.add_apply, ← natCast_rowLen_shape hl]
+  norm_cast
+
+/-- Adding to a polynomial weight the indicator of a set `I` of coordinates lengthens by one cell
+the rows of its Young diagram indexed by `I`. -/
+theorem shape_add_ite {l : DominantWeight n} (hl : l.IsPolynomial) {I : Finset (Fin n)}
+    (h : Antitone (l.val + fun i ↦ if i ∈ I then 1 else 0)) :
+    shape ⟨_, h⟩ = YoungDiagram.ofRowLensFin _ ((antitone_add_ite_iff hl).1 h) := by
+  rw [← YoungDiagram.ofRowLensFin_rowLen (shape ⟨_, h⟩) (colLen_zero_shape_le _)]
+  congr 1 with i
+  have := l.isPolynomial_def.1 hl i
+  rw [rowLen_shape, rowLen_shape]
+  dsimp only [Pi.add_apply]
+  split_ifs <;> omega
 
 /-- The Young diagram of a polynomial weight has `∑ λᵢ` cells. -/
 theorem natCast_card_shape {l : DominantWeight n} (hl : l.IsPolynomial) :

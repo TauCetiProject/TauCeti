@@ -54,31 +54,6 @@ namespace TauCeti
 
 variable {N : ℕ}
 
-namespace DominantWeight
-
-/-- Adding the indicator of a set of coordinates to a polynomial weight gives a dominant weight
-exactly when adding it to the row lengths of its Young diagram gives a weakly decreasing
-sequence. -/
-theorem antitone_add_indicator_iff {l : DominantWeight N} (hl : l.IsPolynomial)
-    {I : Finset (Fin N)} : Antitone (l.val + fun i ↦ if i ∈ I then 1 else 0) ↔
-      Antitone fun i : Fin N ↦ l.shape.rowLen i + if i ∈ I then 1 else 0 := by
-  simp only [Antitone, Pi.add_apply, ← natCast_rowLen_shape hl]
-  norm_cast
-
-/-- Adding to a polynomial weight the indicator of a set `I` of coordinates lengthens by one cell
-the rows of its Young diagram indexed by `I`. -/
-theorem shape_add_indicator {l : DominantWeight N} (hl : l.IsPolynomial) {I : Finset (Fin N)}
-    (h : Antitone (l.val + fun i ↦ if i ∈ I then 1 else 0)) :
-    shape ⟨_, h⟩ = ofRowLensFin _ ((antitone_add_indicator_iff hl).1 h) := by
-  rw [← ofRowLensFin_rowLen (shape ⟨_, h⟩) (colLen_zero_shape_le _)]
-  congr 1 with i
-  have := l.isPolynomial_def.1 hl i
-  rw [rowLen_shape, rowLen_shape]
-  dsimp only [Pi.add_apply]
-  split_ifs <;> omega
-
-end DominantWeight
-
 open DominantWeight
 
 /-- **The dual Pieri rule for dominant weights.** For a polynomial dominant weight `λ`, multiplying
@@ -100,13 +75,13 @@ theorem esymm_mul_diagramSchurPoly_shape {R : Type*} [CommSemiring R] {l : Domin
     exact h (dite_eq_right hI)
   symm
   refine sum_bij_ne_zero (fun I hI h ↦ (shape ⟨_, hanti h⟩).toPartition
-    (by rw [shape_add_indicator hl, card_ofRowLensFin_add_ite _ l.colLen_zero_shape_le,
+    (by rw [shape_add_ite hl, card_ofRowLensFin_add_ite _ l.colLen_zero_shape_le,
       (mem_powersetCard.1 hI).2])) (fun I hI h ↦ ?_)
     (fun I hI h J hJ h' hIJ ↦ ?_) (fun μ hμ hμ0 ↦ ?_) (fun I hI h ↦ ?_)
   · simpa only [mem_filter, mem_univ, true_and, ofPartition_toPartition,
-      shape_add_indicator hl] using isVerticalStrip_ofRowLensFin _ l.colLen_zero_shape_le
+      shape_add_ite hl] using isVerticalStrip_ofRowLensFin _ l.colLen_zero_shape_le
   · have hshape := congrArg ofPartition hIJ
-    simp only [ofPartition_toPartition, shape_add_indicator hl] at hshape
+    simp only [ofPartition_toPartition, shape_add_ite hl] at hshape
     ext i
     have h1 := congrArg (·.rowLen i) hshape
     simp only [rowLen_ofRowLensFin] at h1
@@ -114,9 +89,9 @@ theorem esymm_mul_diagramSchurPoly_shape {R : Type*} [CommSemiring R] {l : Domin
   · obtain ⟨-, hstrip⟩ := mem_filter.1 hμ
     have hN : (ofPartition μ).colLen 0 ≤ N :=
       not_lt.1 fun hlt ↦ hμ0 (diagramSchurPoly_eq_zero_of_lt_colLen hlt)
-    have h := (antitone_add_indicator_iff hl).2 hstrip.antitone_rowLen_add_ite
+    have h := (antitone_add_ite_iff hl).2 hstrip.antitone_rowLen_add_ite
     have hshape : shape ⟨_, h⟩ = ofPartition μ :=
-      (shape_add_indicator hl h).trans (hstrip.ofRowLensFin_lengthenedRows hN)
+      (shape_add_ite hl h).trans (hstrip.ofRowLensFin_lengthenedRows hN)
     refine ⟨lengthenedRows N (ofPartition μ) l.shape, mem_powersetCard.2 ⟨subset_univ _, ?_⟩, ?_,
       ofPartition_injective ?_⟩
     · have := hstrip.card_eq_add_card_lengthenedRows hN
@@ -148,7 +123,7 @@ section Recursion
 variable {A M : Type*}
 
 /-- Adding the indicator of all coordinates is the shift by one. -/
-private theorem add_indicator_univ (l : DominantWeight N) :
+private theorem add_ite_univ (l : DominantWeight N) :
     (l.val + fun i ↦ if i ∈ (univ : Finset (Fin N)) then 1 else 0) = (l.shift 1).val := by
   ext i
   simp
@@ -156,7 +131,7 @@ private theorem add_indicator_univ (l : DominantWeight N) :
 /-- Let `λ` be a dominant weight with `j` positive entries and `μ` a vector with nonnegative
 entries. If `μ + 1_I` is dominant for a set `I` of `j` coordinates that are not the ones where `λ`
 is positive, then `μ + 1_I` has more than `j` positive entries. -/
-private theorem card_pos_lt_card_pos_add_indicator {l : DominantWeight N} {μ : Fin N → ℤ}
+private theorem card_pos_lt_card_pos_add_ite {l : DominantWeight N} {μ : Fin N → ℤ}
     (hμ : ∀ i, 0 ≤ μ i) {I : Finset (Fin N)} (hcard : #I = #{i | 0 < l.val i})
     (hI : I ≠ ({i | 0 < l.val i} : Finset (Fin N)))
     (hanti : Antitone (μ + fun i ↦ if i ∈ I then 1 else 0)) :
@@ -178,12 +153,12 @@ private theorem card_pos_lt_card_pos_add_indicator {l : DominantWeight N} {μ : 
 /-- **A solution of the vertical strip recursion that vanishes at `0` vanishes.** Let `f` be a
 function on `ℤᴺ` that vanishes at the vectors that are not weakly decreasing, and suppose that
 `c_j • f(λ) = ∑_{#I = j} a_I • f(λ + 1_I)` for all polynomial dominant weights `λ`, with scalars
-`c_j` and `a_I` such that `a_I` is a unit for `I = {0, …, j - 1}`. If `f(0) = 0`, then `f` vanishes
-at all polynomial dominant weights. -/
+`c_j` and `a_I` such that `a_I` acts injectively for `I = {0, …, j - 1}`. If `f(0) = 0`, then `f`
+vanishes at all polynomial dominant weights. -/
 theorem eq_zero_of_isPolynomial_of_forall_smul_eq_sum_powersetCard [Monoid A] [AddCommMonoid M]
     [DistribMulAction A M] {f : (Fin N → ℤ) → M} (hf : ∀ l, ¬ Antitone l → f l = 0) {c : ℕ → A}
     {a : Finset (Fin N) → A}
-    (ha : ∀ I : Finset (Fin N), IsLowerSet (I : Set (Fin N)) → IsUnit (a I))
+    (ha : ∀ I : Finset (Fin N), IsLowerSet (I : Set (Fin N)) → IsSMulRegular M (a I))
     (hc : ∀ l : DominantWeight N, l.IsPolynomial → ∀ j ≤ N, c j • f l.val =
       ∑ I ∈ (univ : Finset (Fin N)).powersetCard j,
         a I • f (l.val + fun i ↦ if i ∈ I then 1 else 0))
@@ -224,7 +199,7 @@ theorem eq_zero_of_isPolynomial_of_forall_smul_eq_sum_powersetCard [Monoid A] [A
   rw [ihs _ (by have := hne.card_pos; omega) hμ rfl, smul_zero, sum_eq_single S, ← hlμ] at hrec
   · have hS' : IsLowerSet (S : Set (Fin N)) := fun x y hyx hx ↦
       mem_filter.2 ⟨mem_univ _, (mem_filter.1 hx).2.trans_le (l.antitone hyx)⟩
-    exact ((ha S hS').smul_eq_zero).1 hrec.symm
+    exact ha S hS' (hrec.symm.trans (smul_zero _).symm)
   · intro I hI hIS
     refine (congrArg _ ?_).trans (smul_zero _)
     by_cases hanti : Antitone (μ.val + fun i ↦ if i ∈ I then 1 else 0)
@@ -232,7 +207,7 @@ theorem eq_zero_of_isPolynomial_of_forall_smul_eq_sum_powersetCard [Monoid A] [A
     · exact hf _ hanti
     have hcard := (mem_powersetCard.1 hI).2
     have hlt :=
-      card_pos_lt_card_pos_add_indicator (l := l) (μ.isPolynomial_def.1 hμ) hcard hIS hanti
+      card_pos_lt_card_pos_add_ite (l := l) (μ.isPolynomial_def.1 hμ) hcard hIS hanti
     have hle := card_finset_fin_le {i | 0 < (μ.val + fun i ↦ if i ∈ I then 1 else 0 : Fin N → ℤ) i}
     refine ihm _ ?_ (l := ⟨_, hanti⟩) (isPolynomial_def _ |>.2 fun a ↦ ?_) ?_ rfl
     · exact (Nat.sub_lt_sub_left (hlt.trans_le hle) hlt).trans_eq hm
@@ -250,7 +225,7 @@ polynomial weights. -/
 theorem eq_zero_of_forall_smul_eq_sum_powersetCard [Monoid A] [AddCommMonoid M]
     [DistribMulAction A M] {f : (Fin N → ℤ) → M} (hf : ∀ l, ¬ Antitone l → f l = 0) {c : ℕ → A}
     (hcN : IsSMulRegular M (c N)) {a : Finset (Fin N) → A}
-    (ha : ∀ I : Finset (Fin N), IsLowerSet (I : Set (Fin N)) → IsUnit (a I))
+    (ha : ∀ I : Finset (Fin N), IsLowerSet (I : Set (Fin N)) → IsSMulRegular M (a I))
     (hc : ∀ l : DominantWeight N, ∀ j ≤ N, c j • f l.val =
       ∑ I ∈ (univ : Finset (Fin N)).powersetCard j,
         a I • f (l.val + fun i ↦ if i ∈ I then 1 else 0))
@@ -258,7 +233,7 @@ theorem eq_zero_of_forall_smul_eq_sum_powersetCard [Monoid A] [AddCommMonoid M]
   -- for `j = N` the recursion reads `c_N • f(λ) = a • f(λ + (1, …, 1))`
   have hstep (l : DominantWeight N) (h : f (l.shift 1).val = 0) : f l.val = 0 := by
     have hl := hc l #(univ : Finset (Fin N)) (card_finset_fin_le _)
-    rw [powersetCard_self, card_fin, sum_singleton, add_indicator_univ, h, smul_zero] at hl
+    rw [powersetCard_self, card_fin, sum_singleton, add_ite_univ, h, smul_zero] at hl
     exact hcN (hl.trans (smul_zero _).symm)
   have hshift (m : ℕ) (l : DominantWeight N) (h : f (l.shift m).val = 0) : f l.val = 0 := by
     induction m generalizing l with
@@ -288,8 +263,8 @@ theorem eq_eval_diagramSchurPoly_shape_smul [CommRing A] [AddCommGroup M] [Modul
     dite_eq_left l.antitone
   rw [← hg, ← sub_eq_zero]
   refine eq_zero_of_isPolynomial_of_forall_smul_eq_sum_powersetCard (f := fun l ↦ f l - g l)
-    (fun l h ↦ ?_) (c := fun j ↦ eval z (esymm (Fin N) A j)) (a := 1) (fun _ _ ↦ isUnit_one)
-    (fun l hl j hj ↦ ?_) ?_ hl
+    (fun l h ↦ ?_) (c := fun j ↦ eval z (esymm (Fin N) A j)) (a := 1)
+    (fun _ _ ↦ isUnit_one.isSMulRegular M) (fun l hl j hj ↦ ?_) ?_ hl
   · simp [g, h, hf l h]
   · simp only [Pi.one_apply, one_smul]
     rw [smul_sub, hz l hl j hj, sum_sub_distrib, hg, smul_smul, ← eval_mul,
@@ -315,7 +290,7 @@ theorem eq_zpow_detShift_smul_eval_diagramSchurPoly_smul [CommRing A] [AddCommGr
       eval (fun i ↦ (z i : A)) (diagramSchurPoly N A l.detShiftShape) • f 0 := by
   have hstep (l : DominantWeight N) : (∏ i, z i) • f l.val = f (l.shift 1).val := by
     have h := hz l #(univ : Finset (Fin N)) (card_finset_fin_le _)
-    rw [esymm, powersetCard_self, sum_singleton, sum_singleton, add_indicator_univ] at h
+    rw [esymm, powersetCard_self, sum_singleton, sum_singleton, add_ite_univ] at h
     rw [← h, Units.smul_def]
     simp
   have hshift (l : DominantWeight N) (m : ℤ) : f (l.shift m).val = (∏ i, z i) ^ m • f l.val := by

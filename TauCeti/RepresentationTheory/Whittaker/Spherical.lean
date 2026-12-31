@@ -49,9 +49,10 @@ rule for the Schur polynomials, which determines them
 
 Shintani's formula is proved with coefficients in an arbitrary commutative ring without zero
 divisors that contains a unit `s` with `s² = q`; `s` plays the role of `q^{1/2}`. The results on the
-value `W_v(1)`, that is, that `W_v = 0` if it is zero, that it is nonzero for `ρ` irreducible, and
-the proportionality of spherical vectors, are proved over a field, for arbitrary eigenvalues of the
-Hecke operators. They need no square root of `q` and no Satake parameters.
+value `W_v(1)` hold for arbitrary eigenvalues of the Hecke operators and need no square root of `q`
+and no Satake parameters. That `W_v = 0` if this value is zero is proved over a commutative ring
+without zero divisors; that it is nonzero for `ρ` irreducible, and the proportionality of spherical
+vectors, are proved over a field.
 
 ## Main results
 
@@ -62,7 +63,7 @@ Hecke operators. They need no square root of `q` and no Satake parameters.
 * `Representation.whittakerMap_apply_diagonal_zpow_eq_diagramSchurPoly`: **Shintani's formula**;
   `Representation.whittakerMap_apply_diagonal_zpow_eq_diagramSchurPoly_shape`: the same for `λ` with
   nonnegative entries, in terms of the Schur polynomial of the Young diagram of `λ`.
-* `Representation.whittakerMap_eq_zero_of_apply_eq_zero`: `W_v = 0` if `W_v(1) = 0`.
+* `Representation.whittakerMap_apply_eq_zero_of_apply_eq_zero`: `W_v = 0` if `W_v(1) = 0`.
 * `Representation.whittakerFunctionals_apply_ne_zero`: `W_v(1) ≠ 0` for `ρ` irreducible.
 * `Representation.whittakerFunctionals_apply_smul_eq`: in an irreducible generic representation the
   spherical vectors with given Hecke eigenvalues are proportional.
@@ -198,7 +199,7 @@ private theorem whittakerMap_apply_diagonal_zpow_zero (ℓ : ρ.whittakerFunctio
 
 /-- The powers of `s = q^{1/2}` in the Hecke recursion: with `δ^{-1/2}(ϖ^λ) = s^{∑ᵢ (n - 2 i) λᵢ}`,
 adding `1_I` to `λ` multiplies it by `q^{inv(I)}`, up to a power of `s` depending only on `#I`. -/
-private theorem pow_mul_zpow_add_indicator (s : kˣ) (l : Fin (n + 1) → ℤ)
+private theorem pow_mul_zpow_add_ite (s : kˣ) (l : Fin (n + 1) → ℤ)
     (I : Finset (Fin (n + 1))) :
     s ^ (#I * (n + 1 - #I)) * s ^ (∑ i : Fin (n + 1), ((n : ℤ) - 2 * i) *
         (l + fun i ↦ if i ∈ I then 1 else 0 : Fin (n + 1) → ℤ) i) =
@@ -277,7 +278,7 @@ theorem whittakerMap_apply_diagonal_zpow_eq_diagramSchurPoly [IsDomain R]
       _ = _ := by
           rw [hrec, mul_sum, mul_sum]
           refine sum_congr rfl fun I hI ↦ ?_
-          have h := congrArg Units.val (pow_mul_zpow_add_indicator s l.val I)
+          have h := congrArg Units.val (pow_mul_zpow_add_ite s l.val I)
           rw [(mem_powersetCard.1 hI).2] at h
           rw [Units.val_mul, Units.val_mul, Units.val_pow_eq_pow_val (s ^ 2),
             Units.val_pow_eq_pow_val s 2, hs] at h
@@ -309,17 +310,17 @@ end CommRing
 
 /-! ### The value of a spherical Whittaker function at the identity -/
 
-section Field
+section Identity
 
 variable [IsDomain R] [IsDiscreteValuationRing R] [IsFractionRing R K] [Finite (ResidueField R)]
-  [Field k] [AddCommGroup V] [Module k V] {ρ : Representation k (GL (Fin (n + 1)) K) V}
-  {ψ : AddChar K kˣ}
+  [AddCommGroup V]
 
 /-- **A spherical Whittaker function that vanishes at the identity is zero.** Let `ψ` be trivial on
 `R` and not on `ϖ⁻¹ R`, and let `v` be fixed by `K₀ = GLₙ₊₁(R)` and an eigenvector of the Hecke
 operators `[K₀ η_j K₀]`. If `W_v(1) = ℓ(v)` is zero, then `W_v = 0`. -/
-theorem whittakerMap_eq_zero_of_apply_eq_zero (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
-    (hψ : ∀ x : R, ψ (algebraMap R K x) = 1)
+theorem whittakerMap_apply_eq_zero_of_apply_eq_zero [CommRing k] [NoZeroDivisors k] [Module k V]
+    {ρ : Representation k (GL (Fin (n + 1)) K) V} {ψ : AddChar K kˣ} (hϖ : Irreducible ϖ)
+    (hπ : algebraMap R K ϖ = π) (hψ : ∀ x : R, ψ (algebraMap R K x) = 1)
     (hψ' : ∃ x : R, ψ ((π : K)⁻¹ * algebraMap R K x) ≠ 1) (ℓ : ρ.whittakerFunctionals ψ) {v : V}
     (hv : v ∈ weightSpace (ρ.comp (integralGL R K (Fin (n + 1))).subtype) 1)
     (hT : ∀ j ≤ n + 1, ∃ c : k, ρ.doubleCosetOperator (integralGL R K (Fin (n + 1)))
@@ -347,12 +348,11 @@ theorem whittakerMap_eq_zero_of_apply_eq_zero (hϖ : Irreducible ϖ) (hπ : alge
     refine eq_zero_of_forall_smul_eq_sum_powersetCard
       (f := fun l ↦ (whittakerMap ℓ v).val (GeneralLinearGroup.diagonal fun i ↦ π ^ l i))
       (fun l hl ↦ whittakerMap_apply_diagonal_zpow_eq_zero hπ hψ' ℓ hv hl) (c := c)
-      ((IsUnit.mk0 _ hcn).isSMulRegular k)
-      (a := fun I ↦ (Nat.card (ResidueField R) : k) ^
-        #(univ.inversions fun i ↦ decide (i ∈ I)))
+      (IsSMulRegular.of_ne_zero hcn)
+      (a := fun I ↦ (Nat.card (ResidueField R) : k) ^ #(univ.inversions fun i ↦ decide (i ∈ I)))
       (fun _ _ ↦ ?_) (fun l j hj ↦ ?_) ?_ ⟨l, hl⟩
-    · exact (IsUnit.mk0 _ (AddChar.natCast_card_residueField_ne_zero hϖ.maximalIdeal_eq.le hπ hψ
-        (by simpa using hψ'))).pow _
+    · exact (IsSMulRegular.of_ne_zero (AddChar.natCast_card_residueField_ne_zero
+        hϖ.maximalIdeal_eq.le hπ hψ (by simpa using hψ'))).pow _
     · have hrec := whittakerMap_doubleCosetOperator_minusculeDiag_apply_diagonal_zpow hϖ hπ hψ ℓ
         hv l.antitone hj
       rw [hc j hj, whittakerMap_apply_apply, map_smul, map_smul, ← whittakerMap_apply_apply] at hrec
@@ -363,6 +363,10 @@ theorem whittakerMap_eq_zero_of_apply_eq_zero (hϖ : Irreducible ϖ) (hπ : alge
   rw [mul_assoc, whittakerMap_apply_mul_left ℓ v hu, whittakerMap_apply_mul_right,
     mem_weightSpace_comp_subgroup_subtype_one_iff.1 hv κ hκ, htorus, mul_zero,
     ZeroMemClass.coe_zero, Pi.zero_apply]
+
+section Field
+
+variable [Field k] [Module k V] {ρ : Representation k (GL (Fin (n + 1)) K) V} {ψ : AddChar K kˣ}
 
 /-- **A Whittaker functional does not vanish on the spherical vector.** Let `ρ` be irreducible and
 `ℓ` a nonzero Whittaker functional. If `v ≠ 0` is fixed by `K₀ = GLₙ₊₁(R)` and is an eigenvector
@@ -376,7 +380,7 @@ theorem whittakerFunctionals_apply_ne_zero [ρ.IsIrreducible] (hϖ : Irreducible
     (hT : ∀ j ≤ n + 1, ∃ c : k, ρ.doubleCosetOperator (integralGL R K (Fin (n + 1)))
       (minusculeDiag π (n + 1) j) v = c • v) : (ℓ : Dual k V) v ≠ 0 := fun h ↦
   hv0 ((map_eq_zero_iff _ (whittakerMap_injective hℓ)).1
-    (whittakerMap_eq_zero_of_apply_eq_zero hϖ hπ hψ hψ' ℓ hv hT h))
+    (whittakerMap_apply_eq_zero_of_apply_eq_zero hϖ hπ hψ hψ' ℓ hv hT h))
 
 /-- **Uniqueness of the spherical vector with given Hecke eigenvalues.** Let `ρ` be irreducible
 and generic. Two vectors `v` and `v'` fixed by `K₀ = GLₙ₊₁(R)` on which the Hecke operators
@@ -403,5 +407,7 @@ theorem whittakerFunctionals_apply_smul_eq [ρ.IsIrreducible] (hϖ : Irreducible
   · rw [map_sub, map_smul, map_smul, smul_eq_mul, smul_eq_mul, mul_comm, sub_self]
 
 end Field
+
+end Identity
 
 end Representation

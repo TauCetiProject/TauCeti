@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Data.Finset.Inversions
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.SubsetInversions
 public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.ResidueKernel
 public import TauCeti.RepresentationTheory.HeckeOperator.Basic
 import TauCeti.Combinatorics.Enumerative.WordsOfContent.MacMahon
@@ -21,13 +20,13 @@ Let `R` be a discrete valuation ring with uniformizer `ϖ`, finite residue field
 of `K₀` in `K₀ η_j K₀`.
 
 An *inversion* of a set `I` of indices is a pair `a < b` with `a ∈ I` and `b ∉ I`, that is, an
-inversion (`Finset.inversions`) of the word `i ↦ decide (i ∈ I)`. For a function
-`x` on the inversions of `I` let `u_I(x)` be the unipotent matrix with entries `x` at the inversions
-of `I` and `0` at the other places off the diagonal, and let `ϖ^I` be the diagonal matrix with
-entries `ϖ` at `I` and `1` elsewhere. The representatives are the matrices `u_I(x) ϖ^I`, for the
-`j`-element sets `I`, with `x` running over a set of representatives modulo `ϖ`. So the set `I`
-contributes `q ^ inv(I)` cosets, for a residue field of `q` elements, where `inv(I)` is the number
-of inversions of `I`.
+inversion (`Finset.inversions`) of the word `i ↦ decide (i ∈ I)`. For a function `x` on the
+inversions of `I` let `u_I(x)` be the unipotent matrix with entries `x` at the inversions of `I` and
+`0` at the other places off the diagonal (`TauCeti.inversionUnipotent`), and let `ϖ^I` be the
+diagonal matrix with entries `ϖ` at `I` and `1` elsewhere. The representatives are the matrices
+`u_I(x) ϖ^I`, for the `j`-element sets `I`, with `x` running over a set of representatives modulo
+`ϖ`. So the set `I` contributes `q ^ inv(I)` cosets, for a residue field of `q` elements, where
+`inv(I)` is the number of inversions of `I`.
 
 The matrices lie in different cosets: if `u_J(y) ϖ^J = u_I(x) ϖ^I k` with `k` integral, then
 comparing entries gives `I = J` and `x ≡ y` modulo `ϖ`. They represent all cosets because there are
@@ -39,15 +38,8 @@ For `n = 2` and `j = 1` these are the representatives `!![π, α i; 0, 1]` and `
 `HeckeRing.GLn.isCosetSystem_minusculeDiag_transpose_reps` are indexed by the subspaces of the
 residue space and are not explicit matrices.
 
-## Main definitions
-
-* `HeckeRing.GLn.inversionUnipotent I x`: the unipotent matrix `u_I(x)`.
-
 ## Main results
 
-* `HeckeRing.GLn.inversionUnipotent_add`, `HeckeRing.GLn.inversionUnipotent_injective`: for fixed
-  `I`, the map `u_I` is an injective homomorphism from the additive group of functions on the
-  inversions of `I`.
 * `HeckeRing.GLn.isCosetSystem_minusculeDiag_upperTriangular`: the matrices `u_I(x) ϖ^I` represent
   the left cosets in `K₀ η_j K₀`.
 * `HeckeRing.GLn.doubleCosetOperator_minusculeDiag_apply_eq_sum_upperTriangular`: the operator
@@ -65,99 +57,11 @@ open DoubleCoset Finset IsLocalRing Matrix TauCeti UpperUnitriangularGroup
 
 namespace HeckeRing.GLn
 
-/-! ### Unipotent matrices supported on the inversions of a set of indices -/
+/-! ### Relations between the matrices `u_I(x) ϖ^I` -/
 
-section Inversions
+section Relations
 
-variable {ι : Type*} [Fintype ι] [LinearOrder ι]
-
-section Ring
-
-variable {A : Type*} [Ring A]
-
-/-- The unipotent matrix `u_I(x)` in `GL ι A` with entries `x` at the inversions of `I`, the pairs
-`a < b` with `a ∈ I` and `b ∉ I`. For `I = {0, …, j - 1}` in `Fin n` these are the positions of the
-upper right block of size `j × (n - j)`. -/
-noncomputable def inversionUnipotent (I : Finset ι)
-    (x : (univ.inversions fun i ↦ decide (i ∈ I)) → A) : GL ι A :=
-  (isUpperUnitriangular_unitDiagonalMatrixOfEntries
-    (· ∈ univ.inversions fun i ↦ decide (i ∈ I)) (fun _ h ↦ (mem_inversions.1 h).2.2.1) x).toGL
-
-/-- The matrix of `u_I(x)`. -/
-@[simp]
-theorem coe_inversionUnipotent (I : Finset ι)
-    (x : (univ.inversions fun i ↦ decide (i ∈ I)) → A) :
-    (inversionUnipotent I x : Matrix ι ι A) =
-      unitDiagonalMatrixOfEntries (· ∈ univ.inversions fun i ↦ decide (i ∈ I)) x := by
-  rw [inversionUnipotent, IsUpperUnitriangular.coe_toGL]
-
-/-- The matrix `u_I(x)` is upper unitriangular. -/
-theorem inversionUnipotent_mem_upperUnitriangularGroup (I : Finset ι)
-    (x : (univ.inversions fun i ↦ decide (i ∈ I)) → A) :
-    inversionUnipotent I x ∈ upperUnitriangularGroup ι A := by
-  rw [inversionUnipotent]
-  exact toGL_mem_upperUnitriangularGroup _
-
-/-- `u_I(0) = 1`. -/
-@[simp]
-theorem inversionUnipotent_zero (I : Finset ι) :
-    inversionUnipotent I (0 : (univ.inversions fun i ↦ decide (i ∈ I)) → A) = 1 := by
-  ext a b
-  simp [unitDiagonalMatrixOfEntries_apply, Matrix.one_apply]
-
-/-- `u_I(x + y) = u_I(x) u_I(y)`. -/
-theorem inversionUnipotent_add (I : Finset ι)
-    (x y : (univ.inversions fun i ↦ decide (i ∈ I)) → A) :
-    inversionUnipotent I (x + y) = inversionUnipotent I x * inversionUnipotent I y := by
-  -- `u_I(x) - 1` is supported on the block with rows in `I` and columns outside `I`
-  have hblock (z : (univ.inversions fun i ↦ decide (i ∈ I)) → A) :
-      ((inversionUnipotent I z : Matrix ι ι A) - 1).StrictBlockTriangular
-        fun i ↦ decide (i ∉ I) := fun a b hab ↦ by
-    rcases eq_or_ne a b with rfl | hne
-    · simp
-    · have h : (a, b) ∉ univ.inversions fun i ↦ decide (i ∈ I) := fun h ↦
-        hab.not_gt (by simpa [Bool.lt_iff, and_comm] using (mem_inversions.1 h).2.2.2)
-      simp [hne, h]
-  have hzero := (hblock x).mul_eq_zero (hblock y)
-  have hadd : (inversionUnipotent I (x + y) : Matrix ι ι A) =
-      inversionUnipotent I x + inversionUnipotent I y - 1 := by
-    ext a b
-    simp only [coe_inversionUnipotent, unitDiagonalMatrixOfEntries_apply, Matrix.sub_apply,
-      Matrix.add_apply, Matrix.one_apply, Pi.add_apply]
-    split_ifs <;> simp
-  refine Units.ext ?_
-  rw [Units.val_mul, hadd, ← sub_eq_zero, ← neg_eq_zero, ← hzero]
-  noncomm_ring
-
-/-- `u_I(-x) = u_I(x)⁻¹`. -/
-theorem inversionUnipotent_neg (I : Finset ι)
-    (x : (univ.inversions fun i ↦ decide (i ∈ I)) → A) :
-    inversionUnipotent I (-x) = (inversionUnipotent I x)⁻¹ := by
-  rw [eq_inv_iff_mul_eq_one, ← inversionUnipotent_add, neg_add_cancel, inversionUnipotent_zero]
-
-/-- The matrix `u_I(x)` determines `x`. -/
-theorem inversionUnipotent_injective (I : Finset ι) :
-    Function.Injective (inversionUnipotent (A := A) I) := fun x y h ↦ by
-  ext ⟨⟨a, b⟩, hab⟩
-  have hne : a ≠ b := (mem_inversions.1 hab).2.2.1.ne
-  simpa only [coe_inversionUnipotent, unitDiagonalMatrixOfEntries_apply_of_mem _ _ hne hab] using
-    congrArg (fun g : GL ι A ↦ (g : Matrix ι ι A) a b) h
-
-end Ring
-
-section CommRing
-
-variable {A : Type*} [CommRing A]
-
-/-- A ring homomorphism `f` carries `u_I(x)` to `u_I(f ∘ x)`. -/
-@[simp]
-theorem map_inversionUnipotent {B : Type*} [CommRing B] (f : A →+* B) (I : Finset ι)
-    (x : (univ.inversions fun i ↦ decide (i ∈ I)) → A) :
-    GeneralLinearGroup.map f (inversionUnipotent I x) = inversionUnipotent I (f ∘ x) := by
-  ext a b
-  simp only [GeneralLinearGroup.map_apply, coe_inversionUnipotent,
-    unitDiagonalMatrixOfEntries_apply, Function.comp_apply]
-  split_ifs <;> simp
+variable {ι A : Type*} [Fintype ι] [LinearOrder ι] [CommRing A]
 
 /-- Let `D_I` be the diagonal matrix with entries `ϖ` at `I` and `1` elsewhere. If
 `u_J(y) D_J = u_I(x) D_I k`, then the rows of `k` outside `I` are those of `u_J(y) D_J`, and this
@@ -230,9 +134,7 @@ private theorem dvd_sub_of_mul_diagonal_eq {ϖ : A} {I : Finset ι}
         hcI]
     · simp [unitDiagonalMatrixOfEntries_apply_of_notMem, Bool.lt_iff, hcb, hcI]
 
-end CommRing
-
-end Inversions
+end Relations
 
 /-! ### The coset system -/
 
@@ -311,18 +213,6 @@ private theorem injective_mk_inversionUnipotent_mul_diagonal (hϖ : Irreducible 
   rw [Function.comp_apply, Function.comp_apply, ← sub_eq_zero, ← map_sub, residue_eq_zero_iff,
     hϖ.maximalIdeal_eq, Ideal.mem_span_singleton]
   exact dvd_sub_of_mul_diagonal_eq hk p
-
-/-- The pairs `(I, x)` of a `j`-element subset `I` of `Fin n` and a function `x` from the inversions
-of `I` to a finite type `κ` with `q` elements are counted by the Gaussian binomial `[n, j]_q`. These
-pairs index the matrices `u_I(x) ϖ^I`. -/
-theorem natCard_sigma_inversions_fun (n j : ℕ) (κ : Type*) [Finite κ] :
-    Nat.card ((I : {I : Finset (Fin n) // #I = j}) ×
-        ((univ.inversions fun i ↦ decide (i ∈ I.val)) → κ)) =
-      gaussianBinomial (Nat.card κ) n j := by
-  simp only [Nat.card_sigma, Nat.card_fun, Nat.card_eq_fintype_card, Fintype.card_coe]
-  rw [← sum_powersetCard_pow_card_inversions]
-  exact (sum_subtype (univ.powersetCard j) (by simp [mem_powersetCard]) fun I ↦
-    Nat.card κ ^ #(univ.inversions fun i ↦ decide (i ∈ I))).symm
 
 /-- **Upper triangular representatives of `K₀ η_j K₀`.** Let `K₀ = GL_n(R)` and `j ≤ n`, and let
 `α : κ → R` be a system of representatives of the finite residue field. The matrices
