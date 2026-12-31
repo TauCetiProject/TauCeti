@@ -12,6 +12,7 @@ import TauCeti.AlgebraicGeometry.Cohomology.Pullback.IdealSheaf
 import TauCeti.AlgebraicGeometry.Cohomology.Pullback.Slices
 import TauCeti.AlgebraicGeometry.IdealSheaf.Flat
 import TauCeti.AlgebraicGeometry.IdealSheaf.MayerVietoris
+import TauCeti.AlgebraicGeometry.IdealSheaf.Pullback
 import TauCeti.AlgebraicGeometry.IdealSheaf.Slices
 import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Sequence
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
@@ -43,6 +44,12 @@ then two points. All functions on the connected union `V(I)` are constants, so t
 surjective. A class in the image of `H¹(P, I)` restricts to zero on both slices, and a class in
 `H¹(P, 𝒪)` with this property is zero
 (`CategoryTheory.IsPullback.eq_zero_of_cohomologyPullback_eq_zero`).
+
+In families the ideal sheaf is first pulled back as a module. Let `T` be a scheme over `S`, and
+let `J` be the inverse image of `I` in `P ×_S T`. If `V(J)` is flat over `T`, for instance if `X`
+and `B` are flat over `S`, then the pullback of `J` to the fibre over a point `Spec K ⟶ T` is the
+ideal sheaf `I_K`, so its first cohomology vanishes under the same conditions on the fibre
+(`CategoryTheory.IsPullback.subsingleton_cohomology_one_pullback_comap_ker_inf_ker`).
 
 This vanishing is used in the local step of the theorem of the cube. Suppose that `X` and `B` are
 moreover proper and flat over `S`, and let `L` be a line bundle on the base change of `P` to a
@@ -167,5 +174,33 @@ theorem subsingleton_cohomology_one_comap_ker_inf_ker {S X B P : Scheme.{u}} {pX
   · apply pullback.hom_ext <;> simp [sX', hsXb, pullback.condition_assoc]
   · apply pullback.hom_ext <;> simp [sB', hsB]
   · apply pullback.hom_ext <;> simp [sB', hsBx, pullback.condition_assoc]
+
+/-- **The pullback to a fibre of the ideal of the union of the two slices has no first cohomology.**
+Let `X` and `B` be schemes over a scheme `S` with sections `x₀` and `b₀`, let `P = X ×_S B`, and
+suppose that the slices `sX : x ↦ (x, b₀)` and `sB : b ↦ (x₀, b)` are closed immersions. Let
+`Q = P ×_S T` for a scheme `T` over `S`, and let `J` be the inverse image in `Q` of the ideal of the
+union of the slices, such that `V(J)` is flat over `T`, as it is if `X` and `B` are flat over `S`.
+Let `Spec K ⟶ T` be a morphism from the spectrum of a field such that the fibre of `X` is
+quasi-compact and quasi-separated and the fibres of `X` and `B` have only constant global functions.
+If `g : Z ⟶ Q` is the fibre of `Q`, then `H¹(Z, g^* J) = 0`, where `g^* J` is the pullback of `J`
+as a module. -/
+theorem subsingleton_cohomology_one_pullback_comap_ker_inf_ker {S X B P T Q : Scheme.{u}}
+    {pX : P ⟶ X} {π : P ⟶ B} {f : X ⟶ S} {b : B ⟶ S} (H : IsPullback pX π f b)
+    {sX : X ⟶ P} [IsClosedImmersion sX] (hsX : sX ≫ pX = 𝟙 X) {b₀ : S ⟶ B}
+    (hsXb : sX ≫ π = f ≫ b₀) {sB : B ⟶ P} [IsClosedImmersion sB] (hsB : sB ≫ π = 𝟙 B)
+    {x₀ : S ⟶ X} (hsBx : sB ≫ pX = b ≫ x₀) (hx₀ : x₀ ≫ f = 𝟙 _)
+    {t : T ⟶ S} {q : Q ⟶ P} {r : Q ⟶ T} (HQ : IsPullback q r (pX ≫ f) t)
+    [Flat (((sX.ker ⊓ sB.ker).comap q).subschemeι ≫ r)] {φ : Spec (.of K) ⟶ T}
+    [QuasiCompact (pullback.snd f (φ ≫ t))] [QuasiSeparated (pullback.snd f (φ ≫ t))]
+    [IsIso (pullback.snd f (φ ≫ t)).appTop] [IsIso (pullback.snd b (φ ≫ t)).appTop]
+    {Z : Scheme.{u}} {g : Z ⟶ Q} {z : Z ⟶ Spec (.of K)} (HZ : IsPullback g z r φ) :
+    Subsingleton (Cohomology
+      ((Scheme.Modules.pullback g).obj ((sX.ker ⊓ sB.ker).comap q).sheaf) 1) := by
+  -- Since `V(J)` is flat over `T`, the pullback of `J` to the fibre is an ideal sheaf.
+  have := ((sX.ker ⊓ sB.ker).comap q).isIso_pullbackSheafHom_of_isPullback HZ
+  refine (Scheme.Modules.subsingleton_cohomology_congr
+    (asIso (((sX.ker ⊓ sB.ker).comap q).pullbackSheafHom g)) 1).2 ?_
+  rw [← Scheme.IdealSheafData.comap_comp]
+  exact H.subsingleton_cohomology_one_comap_ker_inf_ker hsX hsXb hsB hsBx hx₀ (HZ.paste_horiz HQ)
 
 end CategoryTheory.IsPullback

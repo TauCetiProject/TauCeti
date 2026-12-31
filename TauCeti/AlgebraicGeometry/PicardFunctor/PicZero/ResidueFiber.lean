@@ -16,8 +16,9 @@ import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 For a universally closed, quasi-separated monoid scheme locally of finite type with geometrically
 integral fibres, a rigidified class belongs to the translation-invariant subgroup if its
 normalized Mumford class is trivial on every residue fibre. At a field-valued point the
-criterion is triviality of the Mumford class over that field. For a proper flat monoid scheme over
-a locally Noetherian base it is triviality of the Mumford class on the whole family.
+criterion is triviality of the Mumford class over that field. For a proper, flat and geometrically
+integral monoid scheme over a locally Noetherian base it is triviality of the Mumford class on the
+whole family.
 -/
 
 public section
