@@ -55,6 +55,8 @@ Bernstein's notes onto `V^U`.
   (`Representation.commute_smoothAverage`).
 * `Representation.map_smoothAverage_of_forall_apply_eq`: a linear map constant on the orbit of `v`
   does not see the average of `v`.
+* `Representation.linearMap_ext_of_invariants`: linear maps constant on orbits are determined by
+  their values on `V^K`.
 * `Representation.map_apply_smoothAverage_of_factor`: for a `C`-invariant linear map `φ`, `e_C`
   drops out of `φ (ρ t (e_C v))` whenever every `c ∈ C` factors as `a * b` with `t a t⁻¹ ∈ C` and
   `ρ b v = v`.
@@ -373,6 +375,17 @@ theorem map_smoothAverage_of_forall_apply_eq {W' : Type*} [AddCommMonoid W'] [Mo
   rw [smoothAverage_apply_of_le σ hK hH le_rfl, map_smul, finsum_eq_sum_of_fintype, map_sum]
   simp only [hφ, Finset.sum_const, Finset.card_univ, ← Nat.card_eq_fintype_card]
   exact Ring.inverse_natCast_smul_nsmul (hK.isUnit_index hH) _
+
+include hK in
+/-- Two linear maps that are constant on the orbits of a compact group of invertible pro-order are
+equal if they agree on the invariant vectors. -/
+theorem linearMap_ext_of_invariants {W' : Type*} [AddCommMonoid W'] [Module A W']
+    {f f' : V →ₗ[A] W'} (hf : ∀ k v, f (σ k v) = f v) (hf' : ∀ k v, f' (σ k v) = f' v)
+    (h : ∀ v ∈ invariants σ, f v = f' v) : f = f' :=
+  LinearMap.ext fun v ↦ by
+    rw [← σ.map_smoothAverage_of_forall_apply_eq hK f fun k ↦ hf k v,
+      ← σ.map_smoothAverage_of_forall_apply_eq hK f' fun k ↦ hf' k v,
+      h _ (σ.smoothAverage_apply_mem_invariants hK v)]
 
 /-- **The average is self-adjoint** for every `σ`-invariant sesquilinear form `B`:
 `B (e_K x) y = B x (e_K y)` for all `x y`, stated with `LinearMap.IsSelfAdjoint` for `B.flip`,

@@ -404,18 +404,20 @@ theorem ker_casselmanMap : LinearMap.ker (pr.casselmanMap hsurj hker hφ ha hl).
     -- By the cone formula at `b = 1`, the form `l ∘ ρ(φ a ^ k)` vanishes on `V^K` for some `k`.
     obtain ⟨k, hk⟩ := pr.exists_forall_casselmanMap_apply_eq hsurj hker hφ ha hl K hKc hK hKL
     have hk0 : ∀ x ∈ invariants (ρ.comp K.toSubgroup.subtype),
-        (l : Dual A V) (ρ (φ (a ^ k)) x) = 0 := fun x hx ↦ by
+        (l : Dual A V) (ρ (φ a ^ k) x) = 0 := fun x hx ↦ by
       have h := hk 1 (by simp) (by simpa using fun n' hn' _ ↦ hn') l hKl x
         (mem_invariants_comp_subtype_iff.1 hx)
-      rwa [hl0, ZeroMemClass.coe_zero, LinearMap.zero_apply, mul_one, eq_comm] at h
+      rwa [hl0, ZeroMemClass.coe_zero, LinearMap.zero_apply, mul_one, eq_comm, map_pow φ] at h
+    have hU := ρ.invariantsUOperator_smoothDual_pow_apply_eq_zero_of_isContractingLevel hK hKL
+      (Subgroup.mul_mul_inv_mem_of_mem_center ha) hlK hk0
+    rw [← map_inv φ] at hU
     refine (pr'.apply_eq_zero_iff_exists_invariantsUOperator_pow_apply_eq_zero
       (L := (K.toSubgroup ⊓ N : Subgroup G)) (a := a⁻¹) hker' hK
       (fun _ ↦ hKL.exists_eq_mul_symm) (fun _ h ↦ (Subgroup.mem_inf.1 h).1)
       (Subgroup.inv_mul_mul_mem_of_mem_center (inv_mem ha))
       (by simpa using hKL.inv_conj_mem) (by simpa using hKL.conj_mem)
       (by simpa using hKL.exists_inv_pow_conj_mem) ⟨l, hlK⟩).2
-      ⟨k, ρ.invariantsUOperator_smoothDual_pow_apply_eq_zero hK hKL
-        (Subgroup.mul_mul_inv_mem_of_mem_center ha) hlK hk0⟩
+      ⟨k, hU⟩
   · rw [hker', Coinvariants.ker, Submodule.span_le]
     rintro _ ⟨⟨n', l⟩, rfl⟩
     rw [SetLike.mem_coe, LinearMap.mem_ker, toLinearMap_apply, map_sub, sub_eq_zero]

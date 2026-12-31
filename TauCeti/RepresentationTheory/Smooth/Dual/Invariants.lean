@@ -17,8 +17,9 @@ identifies the fixed smooth functionals with the algebraic dual of the fixed vec
 extends a functional by precomposing with the averaging projector. This fixed-space dual
 equivalence commutes with smooth transposes for compact open subgroups of invertible pro-order.
 A smooth functional fixed by a compact subgroup of invertible pro-order, open or not, is determined
-by its values on the fixed vectors (`Representation.smoothDual_ext_of_invariants`). Every
-smooth functional is fixed by such a subgroup as soon as one exists.
+by its values on the fixed vectors (`Representation.smoothDual_ext_of_invariants`). Every smooth
+functional is fixed by a compact open subgroup of invertible pro-order as soon as one exists
+(`Representation.exists_openSubgroup_forall_apply_eq`).
 The general restriction square for every subgroup is proved in `RepresentationTheory.Invariants`.
 
 Over a field, fixed smooth functionals lift along an injective map into a smooth representation
@@ -60,14 +61,9 @@ they agree on its fixed vectors. -/
 theorem smoothDual_ext_of_invariants (K : Subgroup G) [CompactSpace K]
     (hK : TauCeti.HasUnitProOrder A K) {l l' : ρ.dual.smoothVectors.toSubmodule}
     (hl : ∀ u ∈ K, ∀ v, l.val (ρ u v) = l.val v) (hl' : ∀ u ∈ K, ∀ v, l'.val (ρ u v) = l'.val v)
-    (h : ∀ v, (∀ u ∈ K, ρ u v = v) → l.val v = l'.val v) : l = l' := by
-  -- A functional fixed by `K` has the same value at `v` as at the average of `v` over `K`.
-  have havg {m : ρ.dual.smoothVectors.toSubmodule} (hm : ∀ u ∈ K, ∀ v, m.val (ρ u v) = m.val v)
-      (v : V) : m.val (smoothAverage (ρ.comp K.subtype) hK v) = m.val v :=
-    map_smoothAverage_of_forall_apply_eq (ρ.comp K.subtype) hK m.val fun u ↦ hm u u.property v
-  refine Subtype.ext (LinearMap.ext fun v ↦ ?_)
-  rw [← havg hl v, ← havg hl' v]
-  exact h _ fun u hu ↦ smoothAverage_apply_mem_invariants (ρ.comp K.subtype) hK v ⟨u, hu⟩
+    (h : ∀ v, (∀ u ∈ K, ρ u v = v) → l.val v = l'.val v) : l = l' :=
+  Subtype.ext <| linearMap_ext_of_invariants (ρ.comp K.subtype) hK (fun u ↦ hl u u.property)
+    (fun u ↦ hl' u u.property) fun v hv ↦ h v fun u hu ↦ hv ⟨u, hu⟩
 
 section Invariants
 
