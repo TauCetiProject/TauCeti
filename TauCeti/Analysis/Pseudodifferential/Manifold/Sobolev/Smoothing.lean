@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Distribution.SchwartzSpace.ContMDiffMap
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Smoothing
+public import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.SchwartzCompression
 public import TauCeti.Geometry.Manifold.Sobolev.Completion
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev.Basic
@@ -52,10 +52,9 @@ whose integral operator is the quantization of a smoothing symbol (`TauCeti.Symb
 
 ## Main declarations
 
-* `TauCeti.schwartzCompression`: the chart compression of an operator on `M` by two cutoffs, as an
-  operator on the Schwartz functions on `ℝⁿ`.
-* `TauCeti.exists_norm_schwartzCompression_le`: Sobolev bounds on `M` pass to chart compressions,
-  with a constant that does not depend on the operator.
+* `TauCeti.exists_norm_schwartzCompression_le`: Sobolev bounds on `M` pass to chart compressions
+  (`OpenPartialHomeomorph.schwartzCompression`), with a constant that does not depend on the
+  operator.
 * `TauCeti.mem_smoothingPseudodifferentialOperators_of_forall_norm_chartReading_le`: an operator
   gaining every Sobolev order on a compact manifold has order `-∞`.
 * `TauCeti.mem_smoothingPseudodifferentialOperators_iff_forall_norm_chartReading_le`: on a compact
@@ -85,32 +84,6 @@ variable {c : OpenPartialHomeomorph M (CoordinateSpace n)}
   (P : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
     C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯)
 
-/-- The chart compression `u ↦ φ · P ((χ u) ∘ c) ∘ c⁻¹` of `P`, as an operator on the Schwartz
-functions on `ℝⁿ`. -/
-noncomputable def schwartzCompression :
-    𝓢(CoordinateSpace n, ℂ) →ₗ[ℂ] 𝓢(CoordinateSpace n, ℂ) :=
-  c.cutoffPushforwardSchwartz hc φ ∘ₗ P ∘ₗ c.complexCutoffPullback hc χ ∘ₗ
-    SchwartzMap.toContMDiffMapₗ
-
-theorem schwartzCompression_eq (u : 𝓢(CoordinateSpace n, ℂ)) :
-    schwartzCompression hc φ χ P u = c.cutoffPushforwardSchwartz hc φ
-      (P (c.complexCutoffPullback hc χ (SchwartzMap.toContMDiffMapₗ u))) :=
-  (rfl)
-
-/-- The values of `TauCeti.schwartzCompression` are those of the chart compression. -/
-@[simp]
-theorem schwartzCompression_apply (u : 𝓢(CoordinateSpace n, ℂ)) (x : CoordinateSpace n) :
-    schwartzCompression hc φ χ P u x =
-      c.complexChartCompression hc φ χ P (ContMDiffMap.ofContDiff u (u.smooth ⊤)) x := by
-  simp [schwartzCompression]
-
-/-- The chart compression depends linearly on the operator. -/
-theorem schwartzCompression_sub (P Q : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
-      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
-    schwartzCompression hc φ χ (P - Q) =
-      schwartzCompression hc φ χ P - schwartzCompression hc φ χ Q := by
-  simp only [schwartzCompression, LinearMap.sub_comp, LinearMap.comp_sub]
-
 /-- **Chart compressions inherit Sobolev bounds.** For all real `s` and `t` there is a constant `D`
 such that every operator `P` on the smooth functions on `M` with
 `‖P u‖_{H^s(M)} ≤ C ‖u‖_{H^t(M)}` in the chart readings has chart compression bounded by `D C`
@@ -123,15 +96,15 @@ theorem exists_norm_schwartzCompression_le {ι : Type*} [Fintype ι]
     ∃ D, 0 ≤ D ∧ ∀ (P : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
         C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) (C : ℝ), 0 ≤ C →
       (∀ u, ‖chartReading he ψ s (P u)‖ ≤ C * ‖chartReading he ψ t u‖) →
-      ∀ u, ‖SchwartzMap.toBesselPotentialSpaceCLM s 2 (schwartzCompression hc φ χ P u)‖ ≤
+      ∀ u, ‖SchwartzMap.toBesselPotentialSpaceCLM s 2 (c.schwartzCompression hc φ χ P u)‖ ≤
         D * C * ‖SchwartzMap.toBesselPotentialSpaceCLM t 2 u‖ := by
   obtain ⟨C₁, hC₁⟩ := exists_norm_chartReading_le he ψ (fun _ : Unit ↦ hc) (fun _ ↦ φ) hψ s
   obtain ⟨C₃, hC₃⟩ := exists_norm_chartReading_complexCutoffPullback_le he ψ hc χ t
   refine ⟨|C₁| * |C₃|, by positivity, fun P C hC0 hP u ↦ ?_⟩
   set v := c.complexCutoffPullback hc χ (SchwartzMap.toContMDiffMapₗ u) with hv
-  calc ‖SchwartzMap.toBesselPotentialSpaceCLM s 2 (schwartzCompression hc φ χ P u)‖
+  calc ‖SchwartzMap.toBesselPotentialSpaceCLM s 2 (c.schwartzCompression hc φ χ P u)‖
       ≤ ‖chartReading (fun _ : Unit ↦ hc) (fun _ ↦ φ) s (P v)‖ := by
-        rw [schwartzCompression, LinearMap.comp_apply, LinearMap.comp_apply,
+        rw [schwartzCompression_def, LinearMap.comp_apply, LinearMap.comp_apply,
           LinearMap.comp_apply, ← chartReading_apply (fun _ : Unit ↦ hc) (fun _ ↦ φ) s _ ()]
         exact PiLp.norm_apply_le _ ()
     _ ≤ |C₁| * ‖chartReading he ψ s (P v)‖ := (hC₁ _).trans (by gcongr; exact le_abs_self _)
@@ -144,29 +117,12 @@ theorem exists_norm_schwartzCompression_le {ι : Type*} [Fintype ι]
         exact (hC₃ u).trans (by gcongr; exact le_abs_self _)
     _ = _ := by ring
 
-/-- **A chart compression only sees its input near the support of the input cutoff.** If `θ = 1`
-on the support of `χ`, multiplying the input by `θ` does not change the compression. -/
-theorem schwartzCompression_smulLeftCLM {θ : 𝓢(CoordinateSpace n, ℂ)}
-    (hθ : ∀ y ∈ tsupport χ, θ y = 1) (u : 𝓢(CoordinateSpace n, ℂ)) :
-    schwartzCompression hc φ χ P (SchwartzMap.smulLeftCLM ℂ ⇑θ u) =
-      schwartzCompression hc φ χ P u := by
-  simp only [schwartzCompression, LinearMap.comp_apply, SchwartzMap.toContMDiffMapₗ_apply]
-  congr 2
-  ext q
-  by_cases hq : q ∈ c.source
-  · simp only [complexCutoffPullback_apply_of_mem hc _ _ hq, ContMDiffMap.coe_ofContDiff,
-      SchwartzMap.smulLeftCLM_apply_apply θ.hasTemperateGrowth]
-    by_cases hχq : χ (c q) = 0
-    · simp [hχq]
-    · rw [hθ _ (subset_tsupport _ hχq), one_smul]
-  · simp [complexCutoffPullback_apply_of_notMem hc _ _ hq]
-
 /-- If a chart compression of `P` is the integral operator of a smooth kernel, it is the
 quantization of a smoothing symbol: cutting the kernel off near the supports of the two cutoffs
 changes neither the compression nor its values, and makes the kernel compactly supported. -/
 private theorem exists_isSmoothing_of_schwartzCompression_eq_integral
     {K : CoordinateSpace n × CoordinateSpace n → ℂ} (hK : ContDiff ℝ ∞ K)
-    (hKT : ∀ u x, schwartzCompression hc φ χ P u x = ∫ y, K (x, y) * u y) :
+    (hKT : ∀ u x, c.schwartzCompression hc φ χ P u x = ∫ y, K (x, y) * u y) :
     ∃ r : Symbol n ℂ ℂ 0, r.IsSmoothing ∧ ∀ (u : 𝓢(CoordinateSpace n, ℂ)) x,
       quantizeSchwartzValue r.coefficient u x =
         c.complexChartCompression hc φ χ P (ContMDiffMap.ofContDiff u (u.smooth ⊤)) x := by
@@ -191,13 +147,14 @@ private theorem exists_isSmoothing_of_schwartzCompression_eq_integral
   -- The input cutoff does not change the compression, nor the output cutoff its values.
   have hθt : (⇑(θ₂ ()) : CoordinateSpace n → ℝ).HasTemperateGrowth :=
     (θ₂ ()).hasCompactSupport.hasTemperateGrowth (θ₂ ()).contDiff
-  have hTθ : schwartzCompression hc φ χ P (SchwartzMap.smulLeftCLM ℂ ⇑(θ₂ ()) u) =
-      schwartzCompression hc φ χ P u := by
-    simp only [schwartzCompression, LinearMap.comp_apply, SchwartzMap.toContMDiffMapₗ_apply,
+  have hTθ : c.schwartzCompression hc φ χ P (SchwartzMap.smulLeftCLM ℂ ⇑(θ₂ ()) u) =
+      c.schwartzCompression hc φ χ P u := by
+    simp only [schwartzCompression_def, LinearMap.comp_apply, SchwartzMap.toContMDiffMapₗ_apply,
       c.complexCutoffPullback_ofContDiff_smulLeftCLM_of_eq_one hc hθt (hθ₂ ()) u]
-  have hout : schwartzCompression hc φ χ P u x = θ₁ () x * schwartzCompression hc φ χ P u x := by
+  have hout :
+      c.schwartzCompression hc φ χ P u x = θ₁ () x * c.schwartzCompression hc φ χ P u x := by
     by_cases hφx : φ x = 0
-    · simp [schwartzCompression, hφx]
+    · simp [schwartzCompression_def, hφx]
     · rw [hθ₁ () _ (subset_tsupport _ hφx), Complex.ofReal_one, one_mul]
   rw [Symbol.quantizeSchwartzValue_ofKernel, ← schwartzCompression_apply, hout, ← hTθ, hKT,
     ← integral_const_mul]
@@ -224,7 +181,7 @@ theorem mem_smoothingPseudodifferentialOperators_of_forall_norm_chartReading_le 
   refine (mem_smoothingPseudodifferentialOperators_iff_isSmoothing 0).2
     ⟨isProperlySupported_of_compactSpace P, fun c hc φ χ ↦ ?_⟩
   obtain ⟨K, hK, hKT⟩ :=
-    (schwartzCompression hc φ χ P).exists_contDiff_apply_eq_integral_of_forall_norm_le fun s ↦ by
+    (c.schwartzCompression hc φ χ P).exists_contDiff_apply_eq_integral_of_forall_norm_le fun s ↦ by
       obtain ⟨C, hC⟩ := hP s
       obtain ⟨D, -, hD⟩ := exists_norm_schwartzCompression_le hc φ χ hψ s (-s)
       exact ⟨D * |C|, hD P |C| (abs_nonneg C) fun u ↦

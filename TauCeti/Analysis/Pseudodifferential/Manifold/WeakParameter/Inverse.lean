@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.Elliptic.Basic
 public import TauCeti.Analysis.Pseudodifferential.Manifold.WeakParameter.Basic
 public import TauCeti.Geometry.Manifold.Measure.SmoothDensity
 public import TauCeti.Geometry.Manifold.Sobolev.Completion
+import TauCeti.Analysis.Complex.Sector.Bounds
 import TauCeti.Analysis.Pseudodifferential.Manifold.Elliptic.Estimate
 import TauCeti.Analysis.Pseudodifferential.Manifold.Positivity
 import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev.Basic
@@ -22,7 +23,8 @@ import TauCeti.Geometry.Manifold.Sobolev.L2
 
 Let `P` be an operator on the complex-valued smooth functions on a compact manifold `M`, whose
 principal symbol of order `d > 0` is positive, and let `Q(r)` be the two-sided inverse of `1 - r P`
-for `r` in an open set `R` contained in a sector `re r ≤ c |r|`, `c < 1`. With `r = 1 / λ` the
+for `r` in an open set `R` contained in a sector `re r ≤ c |r|`, `c < 1`, which contains from each
+of its points a segment of a fixed length `δ > 0`. With `r = 1 / λ` the
 operator `-r Q(r)` is the resolvent `(P - λ)⁻¹`. If the `Q(r)` are bounded between two Sobolev
 spaces, uniformly in `r`, then `(Q(r))` is a weakly parametric pseudodifferential operator of
 frequency order `0` and anisotropy `d`
@@ -33,7 +35,8 @@ frequency order `0` and anisotropy `d`
 A uniform bound cannot be omitted: when `P` has a nontrivial Jordan block at the eigenvalue `0`,
 the inverses `Q(r)` are unbounded on it as `r → ∞`. For an elliptic `P` with `0 ≤ ∫ ⟪P u, u⟫ dμ` for
 all smooth `u`, the bound on `L²(M, μ)` holds, and `Q(r)` only needs to be a right inverse of
-`1 - r P` (`TauCeti.IsClassicalElliptic.mem_weakParameterPseudodifferentialOperators_of_nonneg`).
+`1 - r P`, for the same sets `R`
+(`TauCeti.IsClassicalElliptic.mem_weakParameterPseudodifferentialOperators_of_nonneg`).
 
 ## Implementation notes
 
@@ -323,6 +326,37 @@ private theorem mem_weakParameterPseudodifferentialOperators_of_eq_smul {δ m c 
     (by linarith [Nat.le_ceil (t + s)]) u) (norm_nonneg _) (abs_nonneg D))
 
 omit hψ [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M] in
+/-- If `r Q(r)` is bounded on the Sobolev scale, so is the inverse `Q(r)` of `1 - r P`, since
+`Q(r) = 1 + P (r Q(r))`. -/
+private theorem UniformBdd.of_smul_inverse (hPb : UniformBdd R he ψ fun _ ↦ P)
+    (hrQb : UniformBdd R he ψ fun r ↦ r • Q r) (hr : ∀ r ∈ R, (1 - r • P) * Q r = 1) :
+    UniformBdd R he ψ Q := fun s ↦ by
+  obtain ⟨t, C, hC0, hC⟩ := (hPb.mul hrQb) s
+  refine ⟨max s t, 1 + C, by positivity, fun r hrR u ↦ ?_⟩
+  have h : Q r u = u + (P * r • Q r) u := by
+    have := congr($(hr r hrR) u)
+    simp only [sub_mul, one_mul, smul_mul_assoc, LinearMap.sub_apply, one_apply_eq_self] at this
+    rw [mul_smul_comm]
+    exact sub_eq_iff_eq_add.1 this
+  rw [h, map_add, add_mul, one_mul]
+  exact (norm_add_le _ _).trans (add_le_add (norm_chartReading_le_of_le he ψ (le_max_left _ _) u)
+    ((hC r hrR u).trans (mul_le_mul_of_nonneg_left
+      (norm_chartReading_le_of_le he ψ (le_max_right _ _) u) hC0)))
+
+/-- The common setup of the two main theorems: an operator with positive principal symbol on a
+compact manifold is classical and elliptic, and bounded on the Sobolev scale. -/
+private theorem isClassicalElliptic_and_uniformBdd_of_pos
+    (hpos : ∀ (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ), ξ ≠ 0 →
+      0 < classicalPrincipalSymbol d P x ξ) :
+    IsClassicalElliptic d P ∧ P ∈ classicalPseudodifferentialOperators d ∧
+      UniformBdd R he ψ fun _ ↦ P := by
+  have := compactSpace_of_forall_sum_cutoffPullback_eq_one he ψ hψ
+  have hPe : IsClassicalElliptic d P :=
+    isClassicalElliptic_iff.2 fun x ↦ isClassicalEllipticAt_iff.2 fun ξ hξ ↦ (hpos x ξ hξ).ne'
+  have hP := hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P)
+  exact ⟨hPe, hP, uniformBdd_const_of_mem hψ hP⟩
+
+omit hψ [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M] in
 /-- A family on `R` is the restriction of a family on `ℂ`. -/
 private theorem exists_eq_restrict
     (Q : R → Module.End ℂ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
@@ -350,20 +384,16 @@ with `C` independent of `r ∈ R` and of the smooth function `u`, then `(Q(r))` 
 pseudodifferential operator of frequency order `0` and anisotropy `d`.
 
 The set `R` is open, lies in the sector `re r ≤ c |r|`, and from each of its points it contains a
-segment of a fixed length `δ`; see `TauCeti.exists_forall_add_mul_mem_inter_ball` for sectors and
-truncated sectors. -/
+segment of a fixed length `δ`; see `TauCeti.exists_forall_add_mul_mem_of_forall_mul_mem` for sectors
+and `TauCeti.exists_forall_add_mul_mem_inter_ball` for truncated sectors. -/
 theorem mem_weakParameterPseudodifferentialOperators_of_mul_one_sub_smul_eq_one
     (hQ : ∃ s t C : ℝ, ∀ (r : R) u,
       ‖chartReading he ψ s (Q r u)‖ ≤ C * ‖chartReading he ψ t u‖) :
     Q ∈ weakParameterPseudodifferentialOperators R d 0 := by
-  have := compactSpace_of_forall_sum_cutoffPullback_eq_one he ψ hψ
   obtain ⟨Q, rfl⟩ := exists_eq_restrict Q
   replace hl (r : ℂ) (h : r ∈ R) : Q r * (1 - r • P) = 1 := hl ⟨r, h⟩
   replace hr (r : ℂ) (h : r ∈ R) : (1 - r • P) * Q r = 1 := hr ⟨r, h⟩
-  have hPe : IsClassicalElliptic d P :=
-    isClassicalElliptic_iff.2 fun x ↦ isClassicalEllipticAt_iff.2 fun ξ hξ ↦ (hpos x ξ hξ).ne'
-  have hP := hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P)
-  have hPb := uniformBdd_const_of_mem (R := R) (he := he) hψ hP
+  obtain ⟨hPe, hP, hPb⟩ := isClassicalElliptic_and_uniformBdd_of_pos (R := R) hψ hpos
   have hQb : UniformBdd R he ψ Q :=
     .of_commute hψ hd hP hPe (fun r hrR ↦ commute_of_inverse (hl r hrR) (hr r hrR))
       (let ⟨s, t, C, hC⟩ := hQ; ⟨s, t, C, fun r h ↦ hC ⟨r, h⟩⟩)
@@ -389,31 +419,15 @@ theorem smul_mem_weakParameterPseudodifferentialOperators_of_mul_one_sub_smul_eq
     (hQ : ∃ s t C : ℝ, ∀ (r : R) u,
       ‖chartReading he ψ s ((r : ℂ) • Q r u)‖ ≤ C * ‖chartReading he ψ t u‖) :
     (fun r : R ↦ (r : ℂ) • Q r) ∈ weakParameterPseudodifferentialOperators R d (-d) := by
-  have := compactSpace_of_forall_sum_cutoffPullback_eq_one he ψ hψ
   obtain ⟨Q, rfl⟩ := exists_eq_restrict Q
   replace hl (r : ℂ) (h : r ∈ R) : Q r * (1 - r • P) = 1 := hl ⟨r, h⟩
   replace hr (r : ℂ) (h : r ∈ R) : (1 - r • P) * Q r = 1 := hr ⟨r, h⟩
-  have hPe : IsClassicalElliptic d P :=
-    isClassicalElliptic_iff.2 fun x ↦ isClassicalEllipticAt_iff.2 fun ξ hξ ↦ (hpos x ξ hξ).ne'
-  have hP := hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P)
-  have hPb := uniformBdd_const_of_mem (R := R) (he := he) hψ hP
+  obtain ⟨hPe, hP, hPb⟩ := isClassicalElliptic_and_uniformBdd_of_pos (R := R) hψ hpos
   have hrQb : UniformBdd R he ψ fun r ↦ r • Q r :=
     .of_commute hψ hd hP hPe
       (fun r hrR ↦ (commute_of_inverse (hl r hrR) (hr r hrR)).smul_right r)
       (let ⟨s, t, C, hC⟩ := hQ; ⟨s, t, C, fun r h ↦ hC ⟨r, h⟩⟩)
-  -- `Q(r) = 1 + P (r Q(r))`.
-  have hQb : UniformBdd R he ψ Q := fun s ↦ by
-    obtain ⟨t, C, hC0, hC⟩ := (hPb.mul hrQb) s
-    refine ⟨max s t, 1 + C, by positivity, fun r hrR u ↦ ?_⟩
-    have h : Q r u = u + (P * r • Q r) u := by
-      have := congr($(hr r hrR) u)
-      simp only [sub_mul, one_mul, smul_mul_assoc, LinearMap.sub_apply, one_apply_eq_self] at this
-      rw [mul_smul_comm]
-      exact sub_eq_iff_eq_add.1 this
-    rw [h, map_add, add_mul, one_mul]
-    exact (norm_add_le _ _).trans (add_le_add (norm_chartReading_le_of_le he ψ (le_max_left _ _) u)
-      ((hC r hrR u).trans (mul_le_mul_of_nonneg_left
-        (norm_chartReading_le_of_le he ψ (le_max_right _ _) u) hC0)))
+  have hQb : UniformBdd R he ψ Q := .of_smul_inverse hPb hrQb hr
   refine mem_weakParameterPseudodifferentialOperators_of_eq_smul hψ hδ hseg hc hR hP hpos hl
     id (fun G _ hG ↦ hG)
     (A := fun j r ↦ j.casesOn (r • Q r)
@@ -448,25 +462,15 @@ variable [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M] [CompactSpa
   {P : Module.End ℂ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
   {Q : R → Module.End ℂ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
 
-/-- A point of a sector around the negative axis is far from the positive reals. -/
-private theorem one_sub_mul_le_norm_ofReal_sub {a : ℝ} {w : ℂ} (hc0 : 0 ≤ c) (hc : c < 1)
-    (hw : w.re ≤ c * ‖w‖) (ha : 0 ≤ a) : (1 - c) * a ≤ ‖(a : ℂ) - w‖ := by
-  refine le_of_sq_le_sq ?_ (norm_nonneg _)
-  have h1 : ‖(a : ℂ) - w‖ ^ 2 = a ^ 2 - 2 * a * w.re + ‖w‖ ^ 2 := by
-    simp only [Complex.sq_norm, Complex.normSq_apply, Complex.sub_re, Complex.sub_im,
-      Complex.ofReal_re, Complex.ofReal_im]
-    ring
-  rw [h1]
-  nlinarith [mul_le_mul_of_nonneg_left hw ha, sq_nonneg (‖w‖ - c * a),
-    mul_nonneg (mul_nonneg hc0 (sq_nonneg a)) (sub_nonneg.2 hc.le)]
-
 omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M] in
 /-- For a nonnegative `P` the operators `1 - r P` are bounded below in `L²(M, μ)`, uniformly in a
-sector. -/
-private theorem one_sub_mul_norm_toL2_le (hc0 : 0 ≤ c) (hc : c < 1)
-    (hnonneg : ∀ u, 0 ≤ ∫ x, ⟪P u x, u x⟫_ℂ ∂μ) {r : ℂ} (hr : r.re ≤ c * ‖r‖)
-    (v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
-    (1 - c) * ‖ContMDiffMap.toL2 μ v‖ ≤ ‖ContMDiffMap.toL2 μ ((1 - r • P) v)‖ := by
+sector `re r ≤ c |r|` with `c < 1`. -/
+private theorem exists_pos_mul_norm_toL2_le (hc : c < 1)
+    (hnonneg : ∀ u, 0 ≤ ∫ x, ⟪P u x, u x⟫_ℂ ∂μ) :
+    ∃ k : ℝ, 0 < k ∧ ∀ r : ℂ, r.re ≤ c * ‖r‖ → ∀ v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
+      k * ‖ContMDiffMap.toL2 μ v‖ ≤ ‖ContMDiffMap.toL2 μ ((1 - r • P) v)‖ := by
+  have hk : 0 < (1 - max c (-1)) / 2 := by linarith [max_lt hc (by norm_num : (-1 : ℝ) < 1)]
+  refine ⟨_, hk, fun r hr v ↦ ?_⟩
   have hq := hnonneg v
   rw [← ContMDiffMap.inner_toL2] at hq
   set V := ContMDiffMap.toL2 μ v
@@ -477,13 +481,17 @@ private theorem one_sub_mul_norm_toL2_le (hc0 : 0 ≤ c) (hc : c < 1)
     rw [LinearMap.sub_apply, one_apply_eq_self, LinearMap.smul_apply, map_sub, map_smul,
       inner_sub_left, inner_smul_left, hqe, inner_self_eq_norm_sq_to_K]
     simp [V]
-  have h2 := one_sub_mul_le_norm_ofReal_sub (a := ‖V‖ ^ 2) (w := (starRingEnd ℂ) r * q) hc0 hc
+  -- The distance from `‖V‖²` to the sector bounds the inner product from below.
+  have h2 := Complex.mul_add_norm_le_norm_ofReal_sub (t := ‖V‖ ^ 2)
+    (z := (starRingEnd ℂ) r * q) (sq_nonneg _)
     (by
       rw [Complex.re_mul_ofReal, Complex.conj_re, norm_mul, Complex.norm_conj, Complex.norm_real,
         Real.norm_of_nonneg hq0, ← mul_assoc]
-      exact mul_le_mul_of_nonneg_right hr hq0) (sq_nonneg _)
+      exact mul_le_mul_of_nonneg_right hr hq0)
   rw [← h1] at h2
-  have h3 := h2.trans (norm_inner_le_norm _ _)
+  have h3 : (1 - max c (-1)) / 2 * ‖V‖ ^ 2 ≤ ‖ContMDiffMap.toL2 μ ((1 - r • P) v)‖ * ‖V‖ :=
+    (mul_le_mul_of_nonneg_left (le_add_of_nonneg_right (norm_nonneg _)) hk.le).trans
+      (h2.trans (norm_inner_le_norm _ _))
   rcases (norm_nonneg V).eq_or_lt with h | h
   · rw [← h, mul_zero]; positivity
   · rw [pow_two, ← mul_assoc] at h3
@@ -501,12 +509,12 @@ private theorem mul_one_sub_smul_eq_one_of_nonneg (r : R) : Q r * (1 - (r : ℂ)
   have hinj : Function.Injective
       (1 - (r : ℂ) • P : Module.End ℂ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :=
     (injective_iff_map_eq_zero _).2 fun v hv ↦ by
-      have h := one_sub_mul_norm_toL2_le (μ := μ) (le_max_right c 0) (max_lt hc one_pos) hnonneg
-        ((hR r r.property).trans (mul_le_mul_of_nonneg_right (le_max_left c 0) (norm_nonneg _))) v
+      obtain ⟨k, hk, hkP⟩ := exists_pos_mul_norm_toL2_le (μ := μ) hc hnonneg
+      have h := hkP r (hR r r.property) v
       rw [hv, map_zero, norm_zero] at h
       refine ContMDiffMap.toL2_injective (μ := μ) ?_
       rw [map_zero, ← norm_le_zero_iff]
-      exact nonpos_of_mul_nonpos_right h (sub_pos.2 (max_lt hc one_pos))
+      exact nonpos_of_mul_nonpos_right h hk
   ext1 v
   refine hinj ?_
   exact congr($(hQ r) ((1 - (r : ℂ) • P) v))
@@ -519,15 +527,34 @@ private theorem exists_norm_chartReading_zero_le_of_nonneg
   obtain ⟨C, hC⟩ := exists_norm_chartReading_zero_le_norm_toLp he ψ hμ
   obtain ⟨D, hD⟩ := exists_norm_toLp_le_norm_chartReading_zero he ψ hμ hψ
   simp only [← ContMDiffMap.toL2_apply] at hC hD
-  have hc' : 0 < 1 - max c 0 := sub_pos.2 (max_lt hc one_pos)
-  refine ⟨|C| * ((1 - max c 0)⁻¹ * D), fun r u ↦ (hC _).trans ?_⟩
-  have h := one_sub_mul_norm_toL2_le (μ := μ) (le_max_right c 0) (max_lt hc one_pos) hnonneg
-    ((hR r r.property).trans (mul_le_mul_of_nonneg_right (le_max_left c 0) (norm_nonneg _))) (Q r u)
-  rw [show (1 - (r : ℂ) • P) (Q r u) = u from congr($(hQ r) u), mul_comm, ← le_div_iff₀ hc',
+  obtain ⟨k, hk, hkP⟩ := exists_pos_mul_norm_toL2_le (μ := μ) hc hnonneg
+  refine ⟨|C| * (k⁻¹ * D), fun r u ↦ (hC _).trans ?_⟩
+  have h := hkP r (hR r r.property) (Q r u)
+  rw [show (1 - (r : ℂ) • P) (Q r u) = u from congr($(hQ r) u), mul_comm, ← le_div_iff₀ hk,
     div_eq_inv_mul] at h
   rw [mul_assoc, mul_assoc]
   exact mul_le_mul (le_abs_self C) (h.trans (mul_le_mul_of_nonneg_left (hD u) (by positivity)))
     (norm_nonneg _) (abs_nonneg C)
+
+/-- The common part of the two theorems for a nonnegative elliptic `P`: a finite chart partition of
+`M` in which the right inverses `Q(r)` are bounded on `H⁰(M)` uniformly in `r`, the positivity of
+the principal symbol of `P`, and the fact that the `Q(r)` are also left inverses. -/
+private theorem exists_chartPartition_of_nonneg (hPe : IsClassicalElliptic d P) :
+    ∃ (N : ℕ) (e : Fin N → OpenPartialHomeomorph M (CoordinateSpace n))
+      (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+      (ψ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)),
+      (∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1) ∧
+      (∃ C : ℝ, ∀ (r : R) u, ‖chartReading he ψ 0 (Q r u)‖ ≤ C * ‖chartReading he ψ 0 u‖) ∧
+      (∀ (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ), ξ ≠ 0 →
+        0 < classicalPrincipalSymbol d P x ξ) ∧
+      ∀ r : R, Q r * (1 - (r : ℂ) • P) = 1 := by
+  obtain ⟨N, x, ρ, hρ⟩ := isCompact_univ.exists_sum_cutoffPullback_eq_one
+    (E := CoordinateSpace n) (M := M)
+  have hψ (y : M) := hρ y (mem_univ y)
+  exact ⟨N, _, _, ρ, hψ, exists_norm_chartReading_zero_le_of_nonneg hμ hnonneg hc hR hQ hψ,
+    fun y _ hξ ↦ hPe.classicalPrincipalSymbol_pos hμ.isPositiveDensityMeasure
+      (fun f _ ↦ hnonneg f) y hξ,
+    mul_one_sub_smul_eq_one_of_nonneg hμ hnonneg hc hR hQ⟩
 
 /-- **The exact resolvent of a nonnegative elliptic operator is weakly parametric.** Let `P` be
 elliptic of order `d > 0` on a compact manifold with a smooth positive density measure `μ`, with
@@ -535,21 +562,16 @@ elliptic of order `d > 0` on a compact manifold with a smooth positive density m
 weakly parametric pseudodifferential operator of frequency order `0` and anisotropy `d`.
 
 The set `R` is open, lies in the sector `re r ≤ c |r|`, and from each of its points it contains a
-segment of a fixed length `δ`; see `TauCeti.exists_forall_add_mul_mem_inter_ball` for sectors and
-truncated sectors. -/
+segment of a fixed length `δ`; see `TauCeti.exists_forall_add_mul_mem_of_forall_mul_mem` for sectors
+and `TauCeti.exists_forall_add_mul_mem_inter_ball` for truncated sectors. -/
 theorem IsClassicalElliptic.mem_weakParameterPseudodifferentialOperators_of_nonneg
     (hPe : IsClassicalElliptic d P) (hd : 0 < d) (hδ : 0 < δ)
     (hseg : ∀ r ∈ R, ∃ v : ℂ, ‖v‖ = 1 ∧ ∀ t ∈ Icc (0 : ℝ) δ, r + t * v ∈ R) :
     Q ∈ weakParameterPseudodifferentialOperators R d 0 := by
-  obtain ⟨N, x, ρ, hρ⟩ := isCompact_univ.exists_sum_cutoffPullback_eq_one
-    (E := CoordinateSpace n) (M := M)
-  obtain ⟨C, hC⟩ := exists_norm_chartReading_zero_le_of_nonneg hμ hnonneg hc hR hQ
-    fun y ↦ hρ y (mem_univ y)
-  exact mem_weakParameterPseudodifferentialOperators_of_mul_one_sub_smul_eq_one
-    (fun y ↦ hρ y (mem_univ y)) hδ hseg hc hR hd
-    (fun x _ hξ ↦ hPe.classicalPrincipalSymbol_pos hμ.isPositiveDensityMeasure
-      (fun f _ ↦ hnonneg f) x hξ)
-    (mul_one_sub_smul_eq_one_of_nonneg hμ hnonneg hc hR hQ) hQ ⟨0, 0, C, hC⟩
+  obtain ⟨N, e, he, ψ, hψ, ⟨C, hC⟩, hpos, hl⟩ :=
+    exists_chartPartition_of_nonneg hμ hnonneg hc hR hQ hPe
+  exact mem_weakParameterPseudodifferentialOperators_of_mul_one_sub_smul_eq_one hψ hδ hseg hc hR
+    hd hpos hl hQ ⟨0, 0, C, hC⟩
 
 /-- **The exact resolvent of a nonnegative elliptic operator has order `-d`.** Under the hypotheses
 of `TauCeti.IsClassicalElliptic.mem_weakParameterPseudodifferentialOperators_of_nonneg`, if moreover
@@ -560,16 +582,11 @@ theorem IsClassicalElliptic.smul_mem_weakParameterPseudodifferentialOperators_of
     (hseg : ∀ r ∈ R, ∃ v : ℂ, ‖v‖ = 1 ∧ ∀ t ∈ Icc (0 : ℝ) δ, r + t * v ∈ R)
     (hb : Bornology.IsBounded (R : Set ℂ)) :
     (fun r : R ↦ (r : ℂ) • Q r) ∈ weakParameterPseudodifferentialOperators R d (-d) := by
-  obtain ⟨N, x, ρ, hρ⟩ := isCompact_univ.exists_sum_cutoffPullback_eq_one
-    (E := CoordinateSpace n) (M := M)
-  obtain ⟨C, hC⟩ := exists_norm_chartReading_zero_le_of_nonneg hμ hnonneg hc hR hQ
-    fun y ↦ hρ y (mem_univ y)
+  obtain ⟨N, e, he, ψ, hψ, ⟨C, hC⟩, hpos, hl⟩ :=
+    exists_chartPartition_of_nonneg hμ hnonneg hc hR hQ hPe
   obtain ⟨B, hB⟩ := hb.exists_norm_le
-  refine smul_mem_weakParameterPseudodifferentialOperators_of_mul_one_sub_smul_eq_one
-    (fun y ↦ hρ y (mem_univ y)) hδ hseg hc hR hd
-    (fun x _ hξ ↦ hPe.classicalPrincipalSymbol_pos hμ.isPositiveDensityMeasure
-      (fun f _ ↦ hnonneg f) x hξ)
-    (mul_one_sub_smul_eq_one_of_nonneg hμ hnonneg hc hR hQ) hQ ⟨0, 0, |B| * C, fun r u ↦ ?_⟩
+  refine smul_mem_weakParameterPseudodifferentialOperators_of_mul_one_sub_smul_eq_one hψ hδ hseg
+    hc hR hd hpos hl hQ ⟨0, 0, |B| * C, fun r u ↦ ?_⟩
   rw [map_smul, norm_smul, mul_assoc]
   exact mul_le_mul ((hB r r.property).trans (le_abs_self B)) (hC r u) (norm_nonneg _)
     (abs_nonneg B)

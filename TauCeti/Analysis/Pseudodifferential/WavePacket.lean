@@ -7,12 +7,15 @@ module
 
 import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
 import Mathlib.Analysis.Calculus.FDeriv.Partial
-public import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution
-public import TauCeti.Analysis.Distribution.TemperedDistribution.Regularization
+public import TauCeti.Analysis.Distribution.TemperedDistribution.WavePacket
 public import TauCeti.Analysis.Calculus.CoordinateDeriv
 public import TauCeti.Analysis.Pseudodifferential.Quantization
 public import TauCeti.Analysis.Sobolev.BesselPotential.Embedding.Schwartz
 public import TauCeti.Analysis.Sobolev.BesselPotential.Schwartz
+import TauCeti.Analysis.Calculus.Deriv.DominatedLinearMap
+import TauCeti.Analysis.Calculus.Deriv.ListSum
+import TauCeti.Analysis.Normed.Group.ListSum
+import TauCeti.Analysis.Pseudodifferential.OutputSupport.Basic
 import TauCeti.Analysis.Sobolev.BesselPotential.Operator
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 
@@ -24,39 +27,40 @@ function. The **wave packet symbol** of `T` with amplitude `θ` is
 
 `σ(x, ξ) = exp(-i ⟪x, ξ⟫) · T (exp(i ⟪·, ξ⟫) θ) (x)`
 
-(`TauCeti.wavePacketSymbol`). If every Sobolev norm `‖T u‖_{H^s}` is bounded by some Sobolev norm
-of `u`, then `σ` is smooth in `(x, ξ)` and `u ↦ T (θ u)` is the quantization of `σ`
-(`TauCeti.contDiff_wavePacketSymbol`, `TauCeti.quantizeSchwartzValue_wavePacketSymbol`). So an
-operator that only sees its input where `θ = 1`, such as an operator compressed by cutoffs, is a
+(`LinearMap.wavePacketSymbol`). If every Sobolev norm `‖T u‖_{H^s}` is bounded by some Sobolev
+norm of `u`, then `σ` is smooth in `(x, ξ)` and `u ↦ T (θ u)` is the quantization of `σ`
+(`TauCeti.contDiff_wavePacketSymbol`, `TauCeti.quantizeSchwartzValue_wavePacketSymbol`), and it is
+the only symbol with this quantization (`TauCeti.coefficient_eq_wavePacketSymbol`). So an operator
+that only sees its input where `θ = 1`, such as an operator compressed by cutoffs, is a
 quantization, with a symbol given by a formula.
 
-The derivatives of the symbol are controlled by Sobolev bounds of the operator: if `T` is bounded by
-`C` from `H^t` to `H^s`, with `s > |α| + n / 2`, then `∂_x^α ∂_ξ^β σ` is bounded, for `x` in a
-compact set, by a multiple of `C ⟨ξ⟩ ^ (t + ℓ)`. The exponent `ℓ` depends only on `α`, `β`, `θ` and
-the compact set, and not on `T`, `s` or `t`
-(`TauCeti.exists_norm_mixedDeriv_wavePacketSymbol_le`). In particular an operator gaining many
-Sobolev orders has a symbol decaying to a high order. If `T` depends differentiably on a complex
-parameter in all Sobolev norms, so does its symbol
-(`TauCeti.hasDerivAt_mixedDeriv_wavePacketSymbol`).
+The derivatives of the symbol are controlled by Sobolev bounds of the operator. Let every Sobolev
+norm of `T u` be bounded by some Sobolev norm of `u`. If moreover `T` is bounded by `C` from `H^t`
+to `H^s`, with `s > |α| + n / 2`, then `∂_x^α ∂_ξ^β σ` is bounded, for `x` in a compact set, by a
+multiple of `C ⟨ξ⟩ ^ (t + ℓ)`. The exponent `ℓ` depends only on `α`, `β`, `θ` and the compact set,
+and not on `T`, `s` or `t` (`TauCeti.exists_norm_mixedDeriv_wavePacketSymbol_le`). In particular an
+operator gaining many Sobolev orders has a symbol decaying to a high order. If a family `T z` of
+such operators, for `z` near `r`, depends differentiably on the complex parameter `z` in all
+Sobolev norms, with a derivative `T'` that is again bounded into every Sobolev space from some
+Sobolev space, so does its symbol (`TauCeti.hasDerivAt_mixedDeriv_wavePacketSymbol`).
 
 ## The argument
 
 The wave packet of frequency `ξ` is the inverse Fourier transform of a translate of `𝓕 θ`, so
 `ξ ↦ L (exp(i ⟪·, ξ⟫) θ)` is, for a continuous linear map `L` on Schwartz space, the convolution of
-a tempered distribution with a Schwartz function
-(`TemperedDistribution.schwartzConvolution`). Hence it is smooth, its derivative in the direction
-`v` is its value for the amplitude `i ⟪·, v⟫ θ`, and integrating it against `𝓕 u` gives `L (θ u)`.
+a tempered distribution with a Schwartz function. Hence it is smooth, its derivative in the
+direction `v` is its value for the amplitude `i ⟪·, v⟫ θ`, and integrating it against `𝓕 u` gives
+`L (θ u)` (`SchwartzMap.contDiff_apply_cutoffExponential_one`,
+`SchwartzMap.fderiv_apply_cutoffExponential_one`,
+`SchwartzMap.integral_smul_apply_cutoffExponential_one`).
 Differentiating `T (exp(i ⟪·, ξ⟫) θ) (x)` in `x` replaces `T` by a derivative of `T`, so all mixed
 derivatives are values of the same form.
 
 ## Main declarations
 
-* `SchwartzMap.contDiff_apply_cutoffExponential_one`,
-  `SchwartzMap.fderiv_apply_cutoffExponential_one`,
-  `SchwartzMap.integral_smul_apply_cutoffExponential_one`: a continuous linear map applied to the
-  wave packets of a fixed amplitude, as a function of the frequency.
-* `TauCeti.wavePacketSymbol`: the wave packet symbol.
+* `LinearMap.wavePacketSymbol`: the wave packet symbol.
 * `TauCeti.quantizeSchwartzValue_wavePacketSymbol`: it quantizes to `u ↦ T (θ u)`.
+* `TauCeti.coefficient_eq_wavePacketSymbol`: it is the only symbol quantizing to `u ↦ T (θ u)`.
 * `TauCeti.exists_norm_mixedDeriv_wavePacketSymbol_le`: symbol bounds from Sobolev bounds.
 * `TauCeti.hasDerivAt_mixedDeriv_wavePacketSymbol`: differentiation in a parameter.
 
@@ -79,75 +83,6 @@ namespace SchwartzMap
 variable {E X : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup X] [NormedSpace ℂ X]
 
-/-- The wave packet `y ↦ exp(i ⟪y, ξ⟫) θ(y)` is the inverse Fourier transform of the translate of
-`𝓕 θ` by `ξ / 2π`, written as a reflected translate of `𝓕⁻ θ`. -/
-theorem cutoffExponential_one_eq_fourierInv (θ : 𝓢(E, ℂ)) (ξ : E) :
-    θ.cutoffExponential 1 ξ (1 : ℂ) =
-      𝓕⁻ (reflectTranslateCLM ℂ ((2 * π)⁻¹ • ξ) (𝓕⁻ θ)) := by
-  rw [← FourierTransform.fourierInv_fourier_eq (F := 𝓢(E, ℂ)) (θ.cutoffExponential 1 ξ (1 : ℂ))]
-  congr 1
-  ext ζ
-  rw [fourier_cutoffExponential θ one_ne_zero, reflectTranslateCLM_apply, fourierInv_coe,
-    fourier_coe, Real.fourierInv_eq_fourier_neg]
-  simp
-
-/-- The tempered distribution `f ↦ L (𝓕⁻ f)`. -/
-private def packetDistribution (L : 𝓢(E, ℂ) →L[ℂ] X) : 𝓢'(E, X) :=
-  ContinuousLinearMap.toPointwiseConvergenceCLM _ _ _ _ <|
-    L ∘L (fourierInvCLM ℂ 𝓢(E, ℂ))
-
-private theorem packetDistribution_apply (L : 𝓢(E, ℂ) →L[ℂ] X) (f : 𝓢(E, ℂ)) :
-    packetDistribution L f = L (𝓕⁻ f) := by
-  simp only [packetDistribution, ContinuousLinearMap.toPointwiseConvergenceCLM_apply]
-  rfl
-
-private theorem apply_cutoffExponential_one_eq (L : 𝓢(E, ℂ) →L[ℂ] X) (θ : 𝓢(E, ℂ)) (ξ : E) :
-    L (θ.cutoffExponential 1 ξ (1 : ℂ)) =
-      schwartzConvolution (packetDistribution L) (𝓕⁻ θ) ((2 * π)⁻¹ • ξ) := by
-  rw [cutoffExponential_one_eq_fourierInv, schwartzConvolution_apply, packetDistribution_apply]
-
-/-- A continuous linear map on Schwartz space, applied to the wave packets of a fixed amplitude,
-depends smoothly on the frequency. -/
-theorem contDiff_apply_cutoffExponential_one (L : 𝓢(E, ℂ) →L[ℂ] X) (θ : 𝓢(E, ℂ)) :
-    ContDiff ℝ ∞ fun ξ ↦ L (θ.cutoffExponential 1 ξ (1 : ℂ)) := by
-  simp only [apply_cutoffExponential_one_eq]
-  exact (contDiff_schwartzConvolution _ _).comp (contDiff_const_smul _)
-
-/-- The derivative of `ξ ↦ L (exp(i ⟪·, ξ⟫) θ)` in the direction `v` is
-`L (exp(i ⟪·, ξ⟫) (i ⟪·, v⟫ θ))`. -/
-theorem fderiv_apply_cutoffExponential_one (L : 𝓢(E, ℂ) →L[ℂ] X) (θ : 𝓢(E, ℂ)) (ξ v : E) :
-    fderiv ℝ (fun ξ ↦ L (θ.cutoffExponential 1 ξ (1 : ℂ))) ξ v =
-      L ((Complex.I • smulLeftCLM ℂ (⟪·, v⟫) θ).cutoffExponential 1 ξ (1 : ℂ)) := by
-  simp only [apply_cutoffExponential_one_eq]
-  have h := ((differentiable_schwartzConvolution (packetDistribution L) (𝓕⁻ θ)
-    ((2 * π)⁻¹ • ξ)).hasFDerivAt.comp ξ ((hasFDerivAt_id ξ).const_smul (2 * π)⁻¹)).fderiv
-  simp only [Function.comp_def] at h
-  rw [h, ContinuousLinearMap.comp_apply, smul_apply, ContinuousLinearMap.id_apply, map_smul,
-    fderiv_schwartzConvolution_apply, SchwartzMap.lineDerivOp_fourierInv_eq,
-    FourierTransform.fourierInv_smul, FourierTransform.fourierInv_smul,
-    schwartzConvolution_smul_right, schwartzConvolution_smul_right, Pi.smul_apply, Pi.smul_apply,
-    ← Complex.coe_smul, smul_smul]
-  congr 1
-  push_cast
-  field_simp
-
-/-- **Fourier inversion through wave packets.** Superposing the wave packets
-`exp(2πi ⟪·, ζ⟫) θ` with the weights `𝓕 u ζ` gives `θ u`, and a continuous linear map `L` on
-Schwartz space passes under the integral. -/
-theorem integral_smul_apply_cutoffExponential_one [CompleteSpace X] (L : 𝓢(E, ℂ) →L[ℂ] X)
-    (θ u : 𝓢(E, ℂ)) :
-    ∫ ζ, 𝓕 u ζ • L (θ.cutoffExponential 1 ((2 * π) • ζ) (1 : ℂ)) = L (smulLeftCLM ℂ ⇑θ u) := by
-  simp only [apply_cutoffExponential_one_eq, inv_smul_smul₀ (by positivity : 2 * π ≠ 0)]
-  rw [integral_smul_schwartzConvolution, packetDistribution_apply]
-  congr 1
-  ext x
-  rw [fourierInv_convolution_apply, FourierTransform.fourierInv_fourier_eq,
-    smulLeftCLM_apply_apply θ.hasTemperateGrowth, ContinuousLinearMap.lsmul_apply]
-  have h : (𝓕⁻ (𝓕⁻ θ) : 𝓢(E, ℂ)) (-x) = θ x := by
-    rw [fourierInv_coe, Real.fourierInv_eq_fourier_neg, neg_neg, ← fourier_coe,
-      FourierTransform.fourier_fourierInv_eq]
-  simp [h]
-
 /-- An operator on Schwartz functions bounded from `H^t` to `H^s`, `s > dim E / 2`, is continuous
 into the bounded continuous functions with the supremum norm. -/
 private theorem exists_clm_apply_eq {T : 𝓢(E, ℂ) →ₗ[ℂ] 𝓢(E, ℂ)} {s t C : ℝ}
@@ -157,7 +92,9 @@ private theorem exists_clm_apply_eq {T : 𝓢(E, ℂ) →ₗ[ℂ] 𝓢(E, ℂ)} 
   obtain ⟨D, hD0, hD⟩ := exists_norm_iteratedFDeriv_le_mul_norm_toBesselPotentialSpaceCLM
     (E := E) (F := ℂ) (s := s) (k := 0) (by simpa using hs)
   let L₀ : 𝓢(E, ℂ) →ₗ[ℂ] (E →ᵇ ℂ) := (toBoundedContinuousFunctionCLM ℂ E ℂ).toLinearMap ∘ₗ T
-  refine ⟨⟨L₀, ?_⟩, fun u x ↦ rfl⟩
+  refine ⟨⟨L₀, ?_⟩, fun u x ↦ by
+    rw [ContinuousLinearMap.coe_mk', LinearMap.comp_apply, ContinuousLinearMap.coe_coe,
+      toBoundedContinuousFunctionCLM_apply]⟩
   have hb (u : 𝓢(E, ℂ)) : ‖L₀ u‖ ≤ D * |C| * ‖toBesselPotentialSpaceCLM t 2 u‖ := by
     refine (BoundedContinuousFunction.norm_le (by positivity)).2 fun x ↦ ?_
     have h := hD (T u) 0 le_rfl x
@@ -202,11 +139,15 @@ private theorem SobolevCont.lineDeriv_comp {T : 𝓢(E, ℂ) →ₗ[ℂ] 𝓢(E,
 private def packetValue (T : 𝓢(E, ℂ) →ₗ[ℂ] 𝓢(E, ℂ)) (θ : 𝓢(E, ℂ)) (p : E × E) : ℂ :=
   T (θ.cutoffExponential 1 p.2 1) p.1
 
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+private theorem packetValue_apply (T : 𝓢(E, ℂ) →ₗ[ℂ] 𝓢(E, ℂ)) (θ : 𝓢(E, ℂ)) (p : E × E) :
+    packetValue T θ p = T (θ.cutoffExponential 1 p.2 1) p.1 := (rfl)
+
 private theorem SobolevCont.continuous_packetValue {T : 𝓢(E, ℂ) →ₗ[ℂ] 𝓢(E, ℂ)}
     (hT : SobolevCont T) (θ : 𝓢(E, ℂ)) : Continuous (packetValue T θ) := by
   obtain ⟨L, hL⟩ := hT.exists_clm
   have h : packetValue T θ = fun p ↦ L (θ.cutoffExponential 1 p.2 (1 : ℂ)) p.1 :=
-    funext fun p ↦ (hL _ _).symm
+    funext fun p ↦ by rw [packetValue_apply, hL]
   rw [h]
   exact ((contDiff_apply_cutoffExponential_one L θ).continuous.comp continuous_snd).eval
     continuous_fst
@@ -214,14 +155,16 @@ private theorem SobolevCont.continuous_packetValue {T : 𝓢(E, ℂ) →ₗ[ℂ]
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 private theorem hasFDerivAt_packetValue_fst (T : 𝓢(E, ℂ) →ₗ[ℂ] 𝓢(E, ℂ)) (θ : 𝓢(E, ℂ)) (p : E × E) :
     HasFDerivAt (fun x ↦ packetValue T θ (x, p.2))
-      (fderiv ℝ (fun x ↦ packetValue T θ (x, p.2)) p.1) p.1 :=
-  (T (θ.cutoffExponential 1 p.2 1)).differentiableAt.hasFDerivAt
+      (fderiv ℝ (fun x ↦ packetValue T θ (x, p.2)) p.1) p.1 := by
+  simp only [packetValue_apply]
+  exact (T (θ.cutoffExponential 1 p.2 1)).differentiableAt.hasFDerivAt
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 private theorem fderiv_packetValue_fst (T : 𝓢(E, ℂ) →ₗ[ℂ] 𝓢(E, ℂ)) (θ : 𝓢(E, ℂ)) (p : E × E)
     (v : E) : fderiv ℝ (fun x ↦ packetValue T θ (x, p.2)) p.1 v =
-      packetValue ((lineDerivOpCLM ℂ 𝓢(E, ℂ) v).toLinearMap ∘ₗ T) θ p :=
-  (lineDerivOp_apply_eq_fderiv v (T (θ.cutoffExponential 1 p.2 1)) p.1).symm
+      packetValue ((lineDerivOpCLM ℂ 𝓢(E, ℂ) v).toLinearMap ∘ₗ T) θ p := by
+  simp only [packetValue_apply, LinearMap.comp_apply, ContinuousLinearMap.coe_coe,
+    lineDerivOpCLM_apply, lineDerivOp_apply_eq_fderiv]
 
 private theorem SobolevCont.fderiv_packetValue_snd {T : 𝓢(E, ℂ) →ₗ[ℂ] 𝓢(E, ℂ)}
     (hT : SobolevCont T) (θ : 𝓢(E, ℂ)) (p : E × E) :
@@ -231,7 +174,9 @@ private theorem SobolevCont.fderiv_packetValue_snd {T : 𝓢(E, ℂ) →ₗ[ℂ]
   obtain ⟨L, hL⟩ := hT.exists_clm
   let L' : 𝓢(E, ℂ) →L[ℂ] ℂ := BoundedContinuousFunction.evalCLM ℂ p.1 ∘L L
   have h (θ' : 𝓢(E, ℂ)) (ξ : E) : packetValue T θ' (p.1, ξ) =
-      L' (θ'.cutoffExponential 1 ξ (1 : ℂ)) := (hL _ _).symm
+      L' (θ'.cutoffExponential 1 ξ (1 : ℂ)) := by
+    rw [packetValue_apply, ContinuousLinearMap.comp_apply, BoundedContinuousFunction.evalCLM_apply,
+      hL]
   simp only [h]
   refine ⟨(contDiff_apply_cutoffExponential_one L' θ).differentiable (by simp) _, fun v ↦ ?_⟩
   rw [fderiv_apply_cutoffExponential_one, ← h]
@@ -287,8 +232,8 @@ private theorem coordinateDeriv_apply_schwartz (α : List (Fin n)) :
     obtain ⟨D, hD⟩ := ih
     refine ⟨(lineDerivOpCLM ℂ 𝓢(CoordinateSpace n, ℂ)
       (EuclideanSpace.single j (1 : ℝ))).toLinearMap ∘ₗ D, fun f ↦ funext fun x ↦ ?_⟩
-    rw [coordinateDeriv_cons, hD]
-    exact (lineDerivOp_apply_eq_fderiv _ _ _).symm
+    rw [coordinateDeriv_cons, hD, LinearMap.comp_apply, ContinuousLinearMap.coe_coe,
+      lineDerivOpCLM_apply, lineDerivOp_apply_eq_fderiv]
 
 /-- The mixed derivatives of `(x, ξ) ↦ T (exp(i ⟪·, ξ⟫) θ) (x)` are the position derivatives of `T`
 applied to wave packets of another amplitude, which does not depend on `T`. -/
@@ -303,7 +248,7 @@ private theorem exists_mixedDeriv_packetValue (α β : List (Fin n)) (θ : 𝓢(
     refine ⟨θ', fun T hT x ξ ↦ ?_⟩
     rw [mixedDeriv_def]
     simp only [h T hT]
-    rfl
+    simp only [packetValue_apply]
   induction β with
   | nil => exact ⟨θ, fun T _ x ξ ↦ by simp⟩
   | cons j β ih =>
@@ -313,6 +258,14 @@ private theorem exists_mixedDeriv_packetValue (α β : List (Fin n)) (θ : 𝓢(
     rw [coordinateDeriv_cons, funext (h T hT x)]
     exact (hT.fderiv_packetValue_snd θ' (x, ξ)).2 _
 
+end TauCeti
+
+namespace LinearMap
+
+open TauCeti
+
+variable {n : ℕ}
+
 /-- The **wave packet symbol** `σ(x, ξ) = exp(-i ⟪x, ξ⟫) T (exp(i ⟪·, ξ⟫) θ) (x)` of an operator `T`
 on Schwartz functions, for the amplitude `θ`, as a multiple of the identity of `ℂ`. -/
 def wavePacketSymbol (T : 𝓢(CoordinateSpace n, ℂ) →ₗ[ℂ] 𝓢(CoordinateSpace n, ℂ))
@@ -320,18 +273,49 @@ def wavePacketSymbol (T : 𝓢(CoordinateSpace n, ℂ) →ₗ[ℂ] 𝓢(Coordina
   (Complex.exp (((-⟪p.1, p.2⟫ : ℝ) : ℂ) * Complex.I) * T (θ.cutoffExponential 1 p.2 1) p.1) •
     ContinuousLinearMap.id ℂ ℂ
 
-variable {T T' : 𝓢(CoordinateSpace n, ℂ) →ₗ[ℂ] 𝓢(CoordinateSpace n, ℂ)}
-  {θ : 𝓢(CoordinateSpace n, ℂ)}
+variable {θ : 𝓢(CoordinateSpace n, ℂ)}
 
-theorem wavePacketSymbol_apply (p : CoordinateSpace n × CoordinateSpace n) :
-    wavePacketSymbol T θ p = (Complex.exp (((-⟪p.1, p.2⟫ : ℝ) : ℂ) * Complex.I) *
+theorem wavePacketSymbol_apply (T : 𝓢(CoordinateSpace n, ℂ) →ₗ[ℂ] 𝓢(CoordinateSpace n, ℂ))
+    (p : CoordinateSpace n × CoordinateSpace n) :
+    T.wavePacketSymbol θ p = (Complex.exp (((-⟪p.1, p.2⟫ : ℝ) : ℂ) * Complex.I) *
       T (θ.cutoffExponential 1 p.2 1) p.1) • ContinuousLinearMap.id ℂ ℂ := (rfl)
 
-/-- The wave packet symbol depends linearly on the operator. -/
+/-- The wave packet symbol of the zero operator is zero. -/
+@[simp]
+theorem wavePacketSymbol_zero :
+    (0 : 𝓢(CoordinateSpace n, ℂ) →ₗ[ℂ] 𝓢(CoordinateSpace n, ℂ)).wavePacketSymbol θ = 0 := by
+  ext p
+  simp [wavePacketSymbol_apply]
+
+/-- The wave packet symbol of a sum of operators is the sum of their wave packet symbols. -/
+theorem wavePacketSymbol_add (T T' : 𝓢(CoordinateSpace n, ℂ) →ₗ[ℂ] 𝓢(CoordinateSpace n, ℂ)) :
+    (T + T').wavePacketSymbol θ = T.wavePacketSymbol θ + T'.wavePacketSymbol θ := by
+  ext p
+  simp [wavePacketSymbol_apply, mul_add]
+
+/-- The wave packet symbol of a multiple of an operator is the multiple of its wave packet
+symbol. -/
+theorem wavePacketSymbol_smul (c : ℂ)
+    (T : 𝓢(CoordinateSpace n, ℂ) →ₗ[ℂ] 𝓢(CoordinateSpace n, ℂ)) :
+    (c • T).wavePacketSymbol θ = c • T.wavePacketSymbol θ := by
+  funext p
+  simp [wavePacketSymbol_apply, smul_smul, mul_left_comm]
+
+/-- The wave packet symbol of a difference of operators is the difference of their wave packet
+symbols. -/
 theorem wavePacketSymbol_sub (T T' : 𝓢(CoordinateSpace n, ℂ) →ₗ[ℂ] 𝓢(CoordinateSpace n, ℂ)) :
-    wavePacketSymbol (T - T') θ = wavePacketSymbol T θ - wavePacketSymbol T' θ := by
+    (T - T').wavePacketSymbol θ = T.wavePacketSymbol θ - T'.wavePacketSymbol θ := by
   ext p
   simp [wavePacketSymbol_apply, mul_sub]
+
+end LinearMap
+
+namespace TauCeti
+
+open SchwartzMap
+
+variable {n : ℕ} {T : 𝓢(CoordinateSpace n, ℂ) →ₗ[ℂ] 𝓢(CoordinateSpace n, ℂ)}
+  {θ : 𝓢(CoordinateSpace n, ℂ)}
 
 private theorem hasTemperateGrowth_phase :
     (fun p : CoordinateSpace n × CoordinateSpace n ↦
@@ -354,15 +338,20 @@ private theorem mulId_apply (a b : ℂ) : mulId a b = (a * b) • ContinuousLine
 norm by some Sobolev norm of the argument. -/
 theorem contDiff_wavePacketSymbol (hT : ∀ s : ℝ, ∃ t C : ℝ, ∀ u,
       ‖toBesselPotentialSpaceCLM s 2 (T u)‖ ≤ C * ‖toBesselPotentialSpaceCLM t 2 u‖) :
-    ContDiff ℝ ∞ (wavePacketSymbol T θ) :=
-  (hasTemperateGrowth_phase.1.mul (SobolevCont.contDiff_packetValue hT θ)).smul
+    ContDiff ℝ ∞ (T.wavePacketSymbol θ) := by
+  have h : T.wavePacketSymbol θ = fun p ↦ (Complex.exp (((-⟪p.1, p.2⟫ : ℝ) : ℂ) * Complex.I) *
+      packetValue T θ p) • ContinuousLinearMap.id ℂ ℂ :=
+    funext fun p ↦ by rw [T.wavePacketSymbol_apply, packetValue_apply]
+  rw [h]
+  exact (hasTemperateGrowth_phase.1.mul (SobolevCont.contDiff_packetValue hT θ)).smul
     contDiff_const
 
-/-- **The wave packet symbol of `T` with amplitude `θ` quantizes to `u ↦ T (θ u)`.** -/
+/-- **The wave packet symbol of `T` with amplitude `θ` quantizes to `u ↦ T (θ u)`**, for an operator
+whose values are bounded in every Sobolev norm by some Sobolev norm of the argument. -/
 theorem quantizeSchwartzValue_wavePacketSymbol (hT : ∀ s : ℝ, ∃ t C : ℝ, ∀ u,
       ‖toBesselPotentialSpaceCLM s 2 (T u)‖ ≤ C * ‖toBesselPotentialSpaceCLM t 2 u‖)
     (u : 𝓢(CoordinateSpace n, ℂ)) (x : CoordinateSpace n) :
-    quantizeSchwartzValue (wavePacketSymbol T θ) u x =
+    quantizeSchwartzValue (T.wavePacketSymbol θ) u x =
       T (SchwartzMap.smulLeftCLM ℂ ⇑θ u) x := by
   obtain ⟨L, hL⟩ := SobolevCont.exists_clm hT
   have h := integral_smul_apply_cutoffExponential_one
@@ -375,8 +364,8 @@ theorem quantizeSchwartzValue_wavePacketSymbol (hT : ∀ s : ℝ, ∃ t C : ℝ,
     push_cast
     ring_nf
     simp
-  simp only [wavePacketSymbol_apply, Circle.smul_def, smul_apply, ContinuousLinearMap.id_apply,
-    smul_eq_mul, SchwartzMap.fourier_coe]
+  simp only [LinearMap.wavePacketSymbol_apply, Circle.smul_def, smul_apply,
+    ContinuousLinearMap.id_apply, smul_eq_mul, SchwartzMap.fourier_coe]
   linear_combination (T (θ.cutoffExponential 1 ((2 * π) • ζ) 1) x * 𝓕 (⇑u) ζ) * hexp
 
 /-- The mixed derivatives of the wave packet symbol, by the Leibniz rule: they are finite sums of
@@ -385,35 +374,19 @@ derivatives of the phase times position derivatives of `T` applied to wave packe
 private theorem exists_mixedDeriv_wavePacketSymbol (θ : 𝓢(CoordinateSpace n, ℂ)) :
     ∃ Θ : List (Fin n) → List (Fin n) → 𝓢(CoordinateSpace n, ℂ),
       ∀ T : 𝓢(CoordinateSpace n, ℂ) →ₗ[ℂ] 𝓢(CoordinateSpace n, ℂ), SobolevCont T →
-      ∀ α β x ξ, mixedDeriv α β (wavePacketSymbol T θ) x ξ =
+      ∀ α β x ξ, mixedDeriv α β (T.wavePacketSymbol θ) x ξ =
         (β.sublists'.revzip.map fun t ↦ (α.sublists'.revzip.map fun s ↦
           mulId (mixedDeriv s.1 t.1 (fun p : CoordinateSpace n × CoordinateSpace n ↦
             Complex.exp (((-⟪p.1, p.2⟫ : ℝ) : ℂ) * Complex.I)) x ξ)
             (coordinateDeriv s.2 (T ((Θ s.2 t.2).cutoffExponential 1 ξ 1)) x)).sum).sum := by
   choose Θ hΘ using fun α β : List (Fin n) ↦ exists_mixedDeriv_packetValue α β θ
   refine ⟨Θ, fun T hT α β x ξ ↦ ?_⟩
-  have h : wavePacketSymbol T θ = fun p ↦
+  have h : T.wavePacketSymbol θ = fun p ↦
       mulId (Complex.exp (((-⟪p.1, p.2⟫ : ℝ) : ℂ) * Complex.I)) (packetValue T θ p) :=
-    funext fun p ↦ (mulId_apply _ _).symm
+    funext fun p ↦ by rw [mulId_apply, T.wavePacketSymbol_apply, packetValue_apply]
   rw [h, mulId.mixedDeriv_of_bilinear (hasTemperateGrowth_phase.1.of_le (by simp))
     ((hT.contDiff_packetValue θ).of_le (by simp))]
   simp only [hΘ _ _ T hT]
-
-private theorem norm_list_sum_map_le {ι F : Type*} [SeminormedAddCommGroup F] {l : List ι}
-    {f : ι → F} {c : ι → ℝ} {w : ℝ} (h : ∀ i ∈ l, ‖f i‖ ≤ c i * w) :
-    ‖(l.map f).sum‖ ≤ (l.map c).sum * w := by
-  refine (List.le_sum_of_subadditive norm norm_zero.le norm_add_le _).trans ?_
-  rw [List.map_map, ← List.sum_map_mul_right]
-  exact List.sum_le_sum h
-
-private theorem hasDerivAt_list_sum {ι F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
-    {l : List ι} {f : ι → ℂ → F} {f' : ι → F} {r : ℂ} (h : ∀ i ∈ l, HasDerivAt (f i) (f' i) r) :
-    HasDerivAt (fun r ↦ (l.map fun i ↦ f i r).sum) (l.map f').sum r := by
-  induction l with
-  | nil => simpa using hasDerivAt_const r (0 : F)
-  | cons i l ih =>
-    simp only [List.map_cons, List.sum_cons]
-    exact (h i (by simp)).add (ih fun j hj ↦ h j (by simp [hj]))
 
 private theorem exists_norm_coordinateDeriv_le (α : List (Fin n)) {s : ℝ}
     (hs : (n : ℝ) < 2 * (s - α.length)) : ∃ C, 0 ≤ C ∧ ∀ (f : 𝓢(CoordinateSpace n, ℂ)) x,
@@ -491,9 +464,10 @@ private theorem exists_norm_toBesselPotentialSpaceCLM_cutoffExponential_le (t : 
 
 /-- **Symbol bounds from Sobolev bounds.** For all words `α`, `β` and every compact set `K` of
 positions there is an exponent `ℓ` with the following property. For all real `s`, `t` with
-`s > |α| + n / 2` there is a constant `D` such that every operator `T`, bounded by `C` from `H^t` to
-`H^s`, satisfies `‖∂_x^α ∂_ξ^β σ(x, ξ)‖ ≤ D C (1 + ‖ξ‖²) ^ ((t + ℓ) / 2)` for `x ∈ K`, where `σ` is
-its wave packet symbol. -/
+`s > |α| + n / 2` there is a constant `D` with the following property. Let `T` be an operator whose
+values are bounded in every Sobolev norm by some Sobolev norm of the argument, and which is bounded
+by `C` from `H^t` to `H^s`. Then `‖∂_x^α ∂_ξ^β σ(x, ξ)‖ ≤ D C (1 + ‖ξ‖²) ^ ((t + ℓ) / 2)` for
+`x ∈ K`, where `σ` is its wave packet symbol. -/
 theorem exists_norm_mixedDeriv_wavePacketSymbol_le (θ : 𝓢(CoordinateSpace n, ℂ))
     (α β : List (Fin n)) {K : Set (CoordinateSpace n)} (hK : IsCompact K) :
     ∃ ℓ : ℝ, 0 ≤ ℓ ∧ ∀ s t : ℝ, n < 2 * (s - α.length) → ∃ D, 0 ≤ D ∧
@@ -502,7 +476,7 @@ theorem exists_norm_mixedDeriv_wavePacketSymbol_le (θ : 𝓢(CoordinateSpace n,
           ‖toBesselPotentialSpaceCLM s 2 (T u)‖ ≤ C * ‖toBesselPotentialSpaceCLM t 2 u‖) →
         ∀ C : ℝ, 0 ≤ C → (∀ u, ‖toBesselPotentialSpaceCLM s 2 (T u)‖ ≤
           C * ‖toBesselPotentialSpaceCLM t 2 u‖) →
-        ∀ x ∈ K, ∀ ξ, ‖mixedDeriv α β (wavePacketSymbol T θ) x ξ‖ ≤
+        ∀ x ∈ K, ∀ ξ, ‖mixedDeriv α β (T.wavePacketSymbol θ) x ξ‖ ≤
           D * C * (1 + ‖ξ‖ ^ 2) ^ ((t + ℓ) / 2) := by
   obtain ⟨Θ, hΘ⟩ := exists_mixedDeriv_wavePacketSymbol θ
   choose! ℓ D₁ hD₁0 hD₁ using fun (s t : List (Fin n)) ↦ exists_norm_mixedDeriv_phase_le s t hK
@@ -553,9 +527,11 @@ theorem exists_norm_mixedDeriv_wavePacketSymbol_le (θ : 𝓢(CoordinateSpace n,
         rw [add_div, Real.rpow_add (by positivity)]
         ring
 
-/-- **Wave packet symbols of a differentiable family.** If `z ↦ T z u` is differentiable at `r` in
-every Sobolev norm, with derivative `T' u`, then every derivative `∂_x^α ∂_ξ^β` of the wave packet
-symbol of `T z` is differentiable at `r`, and its derivative is that of the symbol of `T'`. -/
+/-- **Wave packet symbols of a differentiable family.** Let the operators `T z`, for `z` near `r`,
+and `T'` have values bounded in every Sobolev norm by some Sobolev norm of the argument. If
+`z ↦ T z u` is differentiable at `r` in every Sobolev norm, with derivative `T' u`, then every
+derivative `∂_x^α ∂_ξ^β` of the wave packet symbol of `T z` is differentiable at `r`, and its
+derivative is that of the symbol of `T'`. -/
 theorem hasDerivAt_mixedDeriv_wavePacketSymbol {T : ℂ → 𝓢(CoordinateSpace n, ℂ) →ₗ[ℂ]
       𝓢(CoordinateSpace n, ℂ)} {T' : 𝓢(CoordinateSpace n, ℂ) →ₗ[ℂ] 𝓢(CoordinateSpace n, ℂ)} {r : ℂ}
     (hT : ∀ᶠ z in nhds r, ∀ s : ℝ, ∃ t C : ℝ, ∀ u,
@@ -565,12 +541,12 @@ theorem hasDerivAt_mixedDeriv_wavePacketSymbol {T : ℂ → 𝓢(CoordinateSpace
     (h : ∀ (s : ℝ) u, HasDerivAt (fun z ↦ toBesselPotentialSpaceCLM s 2 (T z u))
       (toBesselPotentialSpaceCLM s 2 (T' u)) r)
     (θ : 𝓢(CoordinateSpace n, ℂ)) (α β : List (Fin n)) (x ξ : CoordinateSpace n) :
-    HasDerivAt (fun z ↦ mixedDeriv α β (wavePacketSymbol (T z) θ) x ξ)
-      (mixedDeriv α β (wavePacketSymbol T' θ) x ξ) r := by
+    HasDerivAt (fun z ↦ mixedDeriv α β ((T z).wavePacketSymbol θ) x ξ)
+      (mixedDeriv α β (T'.wavePacketSymbol θ) x ξ) r := by
   obtain ⟨Θ, hΘ⟩ := exists_mixedDeriv_wavePacketSymbol θ
   rw [hΘ T' hT']
   refine HasDerivAt.congr_of_eventuallyEq ?_ (hT.mono fun z hz ↦ hΘ (T z) hz α β x ξ)
-  refine hasDerivAt_list_sum fun q _ ↦ hasDerivAt_list_sum fun p _ ↦ ?_
+  refine HasDerivAt.list_sum fun q _ ↦ HasDerivAt.list_sum fun p _ ↦ ?_
   simp only [mulId_apply]
   suffices hd : HasDerivAt (fun z ↦ coordinateDeriv p.2
       (T z ((Θ p.2 q.2).cutoffExponential 1 ξ 1)) x)
@@ -581,11 +557,36 @@ theorem hasDerivAt_mixedDeriv_wavePacketSymbol {T : ℂ → 𝓢(CoordinateSpace
   obtain ⟨C, -, hC⟩ := exists_norm_coordinateDeriv_le (n := n) (s := n + p.2.length + 1) p.2
     (by linarith [n.cast_nonneg (α := ℝ)])
   obtain ⟨D, hD⟩ := coordinateDeriv_apply_schwartz p.2
-  have h' := h (n + p.2.length + 1) u
-  rw [hasDerivAt_iff_isLittleO] at h' ⊢
-  refine Asymptotics.IsBigO.trans_isLittleO (.of_bound C (.of_forall fun z ↦ ?_)) h'
-  have hz := hC (T z u - T r u - (z - r) • T' u) x
-  simp only [hD, map_sub, map_smul] at hz ⊢
-  exact hz
+  let Φ : 𝓢(CoordinateSpace n, ℂ) →ₗ[ℂ] ℂ := ((BoundedContinuousFunction.evalCLM ℂ x).comp
+    (toBoundedContinuousFunctionCLM ℂ (CoordinateSpace n) ℂ)).toLinearMap ∘ₗ D
+  have hΦ (w : 𝓢(CoordinateSpace n, ℂ)) : Φ w = coordinateDeriv p.2 w x := by
+    simp [Φ, hD]
+  simp only [← hΦ]
+  exact HasDerivAt.linearMap_of_norm_le (Ψ := (toBesselPotentialSpaceCLM _ 2).toLinearMap)
+    (fun w ↦ (hΦ w).symm ▸ hC w x) (h (n + p.2.length + 1) u)
+
+/-- **The wave packet symbol is the only symbol quantizing to `u ↦ T (θ u)`**, for an operator whose
+values are bounded in every Sobolev norm by some Sobolev norm of the argument. -/
+theorem coefficient_eq_wavePacketSymbol {m : ℝ} {b : Symbol n ℂ ℂ m}
+    (hT : ∀ s : ℝ, ∃ t C : ℝ, ∀ u,
+      ‖toBesselPotentialSpaceCLM s 2 (T u)‖ ≤ C * ‖toBesselPotentialSpaceCLM t 2 u‖)
+    (hb : ∀ u x, quantizeSchwartzValue b.coefficient u x = T (smulLeftCLM ℂ ⇑θ u) x) :
+    b.coefficient = T.wavePacketSymbol θ := by
+  funext ⟨x, ξ⟩
+  obtain ⟨C, -, hC⟩ := b.exists_bound {x} isCompact_singleton [] []
+  obtain ⟨ℓ, -, hℓ⟩ := exists_norm_mixedDeriv_wavePacketSymbol_le θ [] []
+    (isCompact_singleton (x := x))
+  obtain ⟨t, C', hC'⟩ := hT (n + 1)
+  obtain ⟨D, -, hD⟩ := hℓ (n + 1) t (by simp; linarith [n.cast_nonneg (α := ℝ)])
+  refine eq_of_forall_quantizeSchwartzValue_eq
+    (b.contDiff_coefficient.continuous.comp (by fun_prop))
+    ((contDiff_wavePacketSymbol hT).continuous.comp (by fun_prop))
+    (C := C) (m := m) (C' := D * |C'|) (m' := t + ℓ)
+    (fun η ↦ by simpa using hC x rfl η)
+    (fun η ↦ by
+      have := hD _ hT _ (abs_nonneg C') (fun u ↦ (hC' u).trans (by gcongr; exact le_abs_self C'))
+        x rfl η
+      simpa using this) (fun u _ ↦ ?_) ξ
+  rw [hb, quantizeSchwartzValue_wavePacketSymbol hT]
 
 end TauCeti
