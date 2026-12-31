@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.Kernel.Disintegration.Unique
+public import Mathlib.Probability.Kernel.Disintegration.StandardBorel
 public import Mathlib.Probability.Kernel.Composition.WithDensity
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
 public import TauCeti.MeasureTheory.Measure.Prod
@@ -41,8 +41,8 @@ standard-Borel assumption.
 * G. Last and M. Penrose, *Lectures on the Poisson Process*, Cambridge University Press, 2018,
   Chapter 13.
 
-The finite disintegration and its uniqueness are Mathlib's `Measure.condKernel` and
-`ProbabilityTheory.eq_condKernel_of_measure_eq_compProd`.
+The finite disintegration is Mathlib's `Measure.condKernel`. For finite measures Mathlib also has
+its uniqueness, `ProbabilityTheory.eq_condKernel_of_measure_eq_compProd`, which is not used here.
 -/
 
 public section

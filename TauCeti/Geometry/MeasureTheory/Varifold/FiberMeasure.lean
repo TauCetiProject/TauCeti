@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Measure.Prod.Marginal
 public import TauCeti.Probability.Kernel.Disintegration.SigmaFinite
 public import TauCeti.Topology.Grassmannian.StarProjection.StandardBorel
 import Mathlib.MeasureTheory.Covering.BesicovitchVectorSpace
+import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 import TauCeti.MeasureTheory.Covering.Besicovitch
 import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 import TauCeti.Probability.Kernel.Disintegration.Differentiation
@@ -160,8 +161,9 @@ theorem compProd_eq_iff_ae_eq_fiberMeasure {κ : Kernel W (grassmannian ℝ E k)
 `A`. -/
 theorem fiberMeasure_restrict_ae_eq {A : Set W} (hA : MeasurableSet A) :
     fiberMeasure (V.restrict (Prod.fst ⁻¹' A)) =ᵐ[V.fst.restrict A] fiberMeasure V := by
-  have hfst : (V.restrict (Prod.fst ⁻¹' A)).fst = V.fst.restrict A :=
-    (Measure.restrict_map measurable_fst hA).symm
+  -- `Measure.fst` is by definition the pushforward along `Prod.fst`.
+  have hfst : (V.restrict (Prod.fst ⁻¹' A)).fst = V.fst.restrict A := by
+    rw [Measure.fst, Measure.fst, Measure.restrict_map measurable_fst hA]
   rw [← hfst]
   refine (compProd_eq_iff_ae_eq_fiberMeasure.1 ?_).symm
   rw [hfst, Measure.compProd_restrict_left _ _ hA, compProd_fst_fiberMeasure, prod_univ]

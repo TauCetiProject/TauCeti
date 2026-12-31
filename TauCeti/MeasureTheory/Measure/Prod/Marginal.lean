@@ -41,7 +41,7 @@ variable {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
 /-- If the first marginal of `ρ` is σ-finite, then so is that of its restriction to any set. -/
 instance sigmaFinite_fst_restrict (ρ : Measure (α × β)) [SigmaFinite ρ.fst] (s : Set (α × β)) :
     SigmaFinite (ρ.restrict s).fst :=
-  sigmaFinite_of_le ρ.fst (map_mono restrict_le_self measurable_fst)
+  sigmaFinite_of_le ρ.fst (fst_mono restrict_le_self)
 
 /-- If the first marginal of `ρ` is σ-finite, then so is that of any finite multiple of `ρ`. -/
 instance sigmaFinite_fst_smul (ρ : Measure (α × β)) [SigmaFinite ρ.fst] (c : ℝ≥0) :
