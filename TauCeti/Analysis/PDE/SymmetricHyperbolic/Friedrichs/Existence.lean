@@ -229,12 +229,11 @@ theorem exists_isClassicalSolution_of_A0_eq_one_of_contDiff [NeZero n] {S : Line
       ‖iteratedFDeriv ℝ m (fun q : ℝ × EuclideanSpace ℝ (Fin n) =>
         Matrix.of.symm (S.B q.1 q.2)) p‖ ≤ K := by
     choose C hC using hbd
-    refine ⟨∑ m : Fin (n + 4), |C m (Nat.lt_succ_iff.1 m.isLt)|, fun m hm p ↦ ?_⟩
-    have hle : C m hm ≤ ∑ m : Fin (n + 4), |C m (Nat.lt_succ_iff.1 m.isLt)| :=
-      (le_abs_self _).trans (Finset.single_le_sum (f := fun m : Fin (n + 4) ↦
-        |C m (Nat.lt_succ_iff.1 m.isLt)|) (fun _ _ ↦ abs_nonneg _)
-        (Finset.mem_univ ⟨m, Nat.lt_succ_iff.2 hm⟩))
-    exact ⟨fun j ↦ ((hC m hm p).1 j).trans hle, (hC m hm p).2.trans hle⟩
+    obtain ⟨K, hK⟩ := Finite.exists_le fun m : Fin (n + 4) ↦
+      C m (Nat.lt_succ_iff.1 m.isLt)
+    exact ⟨K, fun m hm p ↦ ⟨fun j ↦ ((hC m hm p).1 j).trans
+      (hK ⟨m, Nat.lt_succ_iff.2 hm⟩), (hC m hm p).2.trans
+      (hK ⟨m, Nat.lt_succ_iff.2 hm⟩)⟩⟩
   have hK0 : 0 ≤ K := (norm_nonneg _).trans (hK 0 (Nat.zero_le _) 0).2
   obtain ⟨C₀, -, hu₀C⟩ := hu₀c.exists_bound_iteratedFDeriv_of_contDiff hu₀
   obtain ⟨C₁, -, hFC⟩ := hFc.exists_bound_iteratedFDeriv_of_contDiff hF
