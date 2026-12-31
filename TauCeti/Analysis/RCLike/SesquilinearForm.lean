@@ -62,6 +62,9 @@ real-part bilinear pairing `(u, v) ↦ RCLike.re (a u v)`:
 * `ContinuousLinearMap.reBilin` and `ContinuousLinearMap.norm_reBilin`: the real part
   `(x, y) ↦ RCLike.re (a x y)` of a continuous sesquilinear form as an isometric continuous
   real-bilinear map.
+* `ContinuousLinearMap.norm_apply_le_sqrt_opNorm_mul_sqrt_re` and
+  `ContinuousLinearMap.norm_le_mul_sqrt_opNorm_mul_sqrt_re`: Cauchy–Schwarz upper and lower norm
+  estimates for positive Hermitian continuous sesquilinear forms on seminormed spaces.
 * `ContinuousLinearMap.hasStrictFDerivAt_re_apply_self_of_eq_star`: the real strict Fréchet
   derivative of `u ↦ RCLike.re (a u u)` for a continuous Hermitian form.
 -/
@@ -551,6 +554,37 @@ theorem flip_reBilin_of_eq_star [NormedSpace ℝ V] [IsScalarTower ℝ 𝕜 V]
     a.reBilin.flip = a.reBilin := by
   ext u v
   exact a.reBilin_comm_of_eq_star ha v u
+
+/-- Cauchy–Schwarz bound for a positive Hermitian continuous sesquilinear form
+`a : V →L⋆[𝕜] V →L[𝕜] 𝕜`: `‖a x‖ ≤ √‖a‖ * √(RCLike.re (a x x))`. -/
+theorem norm_apply_le_sqrt_opNorm_mul_sqrt_re (a : V →L⋆[𝕜] V →L[𝕜] 𝕜)
+    (ha : ∀ x y, a x y = star (a y x)) (hpos : ∀ x, 0 ≤ RCLike.re (a x x)) (x : V) :
+    ‖a x‖ ≤ Real.sqrt ‖a‖ * Real.sqrt (RCLike.re (a x x)) := by
+  refine opNorm_le_bound (a x) (mul_nonneg (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)) fun y ↦ ?_
+  have hcs : ‖a x y‖ ≤ Real.sqrt (RCLike.re (a x x)) * Real.sqrt (RCLike.re (a y y)) :=
+    a.toLinearMap₁₂.norm_apply_le_sqrt_re_apply_self_mul ha hpos x y
+  calc ‖a x y‖ ≤ Real.sqrt (RCLike.re (a x x)) * Real.sqrt (RCLike.re (a y y)) := hcs
+    _ ≤ Real.sqrt (RCLike.re (a x x)) * (Real.sqrt ‖a‖ * ‖y‖) :=
+        mul_le_mul_of_nonneg_left (a.sqrt_re_apply_self_le_mul_norm y) (Real.sqrt_nonneg _)
+    _ = Real.sqrt ‖a‖ * Real.sqrt (RCLike.re (a x x)) * ‖y‖ := by ring
+
+/-- Lower norm estimate for a positive Hermitian continuous sesquilinear form
+`a : V →L⋆[𝕜] V →L[𝕜] 𝕜` satisfying `‖x‖ ≤ K * ‖a x‖`:
+`‖x‖ ≤ K * √‖a‖ * √(RCLike.re (a x x))`. -/
+theorem norm_le_mul_sqrt_opNorm_mul_sqrt_re (a : V →L⋆[𝕜] V →L[𝕜] 𝕜)
+    (ha : ∀ x y, a x y = star (a y x)) (hpos : ∀ x, 0 ≤ RCLike.re (a x x))
+    {K : ℝ} {x : V} (hbound : ‖x‖ ≤ K * ‖a x‖) :
+    ‖x‖ ≤ K * Real.sqrt ‖a‖ * Real.sqrt (RCLike.re (a x x)) := by
+  by_cases hax : ‖a x‖ = 0
+  · have hx0 : ‖x‖ = 0 := le_antisymm (by simpa [hax] using hbound) (norm_nonneg x)
+    have hre0 : RCLike.re (a x x) = 0 := by simpa [hx0] using a.abs_re_apply_self_le x
+    simp [hx0, hre0]
+  · have hax_pos : 0 < ‖a x‖ := lt_of_le_of_ne (norm_nonneg _) (Ne.symm hax)
+    have hK : 0 ≤ K := nonneg_of_mul_nonneg_left ((norm_nonneg x).trans hbound) hax_pos
+    calc ‖x‖ ≤ K * ‖a x‖ := hbound
+      _ ≤ K * (Real.sqrt ‖a‖ * Real.sqrt (RCLike.re (a x x))) :=
+          mul_le_mul_of_nonneg_left (a.norm_apply_le_sqrt_opNorm_mul_sqrt_re ha hpos x) hK
+      _ = K * Real.sqrt ‖a‖ * Real.sqrt (RCLike.re (a x x)) := by ring
 
 end SeminormedSelf
 

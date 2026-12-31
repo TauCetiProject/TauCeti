@@ -30,6 +30,11 @@ as an order embedding preserves its underlying `Function.Embedding`, and
 `OrderIso.forall_inf_eq_bot_iff` transports bounded infimum-triviality conditions across an order
 isomorphism of semilattices with bottom.
 
+`OrderIso.ofAntitoneInvolutive` turns an antitone involution on a preorder into an order
+isomorphism with its order dual, with evaluation lemmas `OrderIso.ofAntitoneInvolutive_apply` and
+`OrderIso.ofAntitoneInvolutive_symm_apply`, accompanied by `Antitone.le_apply_iff_of_involutive`
+and `Antitone.map_bot_of_involutive`.
+
 Order isomorphisms can be assembled piece by piece. If `p : α → ι` and `q : β → ι` are monotone
 maps from linear orders to a common partial order, their fibres are convex pieces laid out in the
 order of `ι`, so order isomorphisms between the fibres `p ⁻¹' {i}` and `q ⁻¹' {i}` glue to an order
@@ -123,6 +128,34 @@ theorem forall_inf_eq_bot_iff {α β : Type*} [SemilatticeInf α] [OrderBot α]
     refine h (e.symm b) (hQP b hb) (e.injective ?_)
     rw [map_inf, e.apply_symm_apply, hxb, map_bot]
 
+/-- An antitone involution on a preorder induces an order isomorphism with its order dual. -/
+def ofAntitoneInvolutive {α : Type*} [Preorder α] {f : α → α} (hf : Antitone f)
+    (hinv : Function.Involutive f) : α ≃o αᵒᵈ :=
+  ((Function.Involutive.toPerm f hinv).trans OrderDual.toDual).toOrderIso
+    (fun _ _ h ↦ by
+      simp only [Equiv.trans_apply, Function.Involutive.coe_toPerm (h := hinv),
+        OrderDual.toDual_le_toDual]
+      exact hf h)
+    (fun _ _ h ↦ by
+      simp only [Equiv.symm_trans_apply, OrderDual.toDual_symm_eq,
+        Function.Involutive.toPerm_symm (h := hinv),
+        Function.Involutive.coe_toPerm (h := hinv)]
+      exact hf (OrderDual.ofDual_le_ofDual.mpr h))
+
+/-- Forward evaluation of `OrderIso.ofAntitoneInvolutive`. -/
+@[simp]
+theorem ofAntitoneInvolutive_apply {α : Type*} [Preorder α] {f : α → α} (hf : Antitone f)
+    (hinv : Function.Involutive f) (a : α) :
+    ofAntitoneInvolutive hf hinv a = OrderDual.toDual (f a) :=
+  (rfl)
+
+/-- Inverse evaluation of `OrderIso.ofAntitoneInvolutive`. -/
+@[simp]
+theorem ofAntitoneInvolutive_symm_apply {α : Type*} [Preorder α] {f : α → α} (hf : Antitone f)
+    (hinv : Function.Involutive f) (a : αᵒᵈ) :
+    (ofAntitoneInvolutive hf hinv).symm a = f (OrderDual.ofDual a) := by
+  rw [symm_apply_eq, ofAntitoneInvolutive_apply, hinv, OrderDual.toDual_ofDual]
+
 section OfPreimageEquiv
 
 variable {α β ι : Type*} [LinearOrder α] [LinearOrder β] [PartialOrder ι] {p : α → ι} {q : β → ι}
@@ -185,3 +218,17 @@ theorem ofPreimageEquiv_symm :
 end OfPreimageEquiv
 
 end OrderIso
+
+namespace Antitone
+
+/-- For an antitone involution `f` on a preorder, `a ≤ f b` holds if and only if `b ≤ f a`. -/
+theorem le_apply_iff_of_involutive {α : Type*} [Preorder α] {f : α → α} (hf : Antitone f)
+    (hinv : Function.Involutive f) {a b : α} : a ≤ f b ↔ b ≤ f a :=
+  ⟨fun h ↦ hinv b ▸ hf h, fun h ↦ hinv a ▸ hf h⟩
+
+/-- An antitone involution on a bounded partial order sends `⊥` to `⊤`. -/
+theorem map_bot_of_involutive {α : Type*} [PartialOrder α] [OrderBot α] [OrderTop α] {f : α → α}
+    (hf : Antitone f) (hinv : Function.Involutive f) : f ⊥ = ⊤ :=
+  eq_top_iff.mpr (hinv ⊤ ▸ hf bot_le)
+
+end Antitone

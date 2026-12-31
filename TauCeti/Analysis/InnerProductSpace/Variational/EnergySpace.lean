@@ -53,12 +53,9 @@ underlying sesquilinear form.
 * `TauCeti.CoerciveHermitianForm.isUnit_continuousLinearMapOfBilin`: when `V` is a Hilbert
   space, the Fréchet–Riesz operator of `a.form` is invertible, so the Lax–Milgram solution maps
   of `a.form` are defined.
-* `ContinuousLinearMap.sqrt_re_apply_self_le_mul_norm`,
-  `ContinuousLinearMap.norm_apply_le_sqrt_opNorm_mul_sqrt_re`,
-  `ContinuousLinearMap.norm_le_mul_sqrt_opNorm_mul_sqrt_re`,
-  `ContinuousLinearMap.coerciveHermitianFormOfBound`, and
-  `ContinuousLinearMap.coerciveHermitianFormOfBound_form`: equivalent-norm estimates and the
-  coercive-form constructor for a positive Hermitian operator bounded below.
+* `ContinuousLinearMap.coerciveHermitianFormOfBound` and
+  `ContinuousLinearMap.coerciveHermitianFormOfBound_form`: the coercive-form constructor for a
+  positive Hermitian operator bounded below.
 
 ## References
 
@@ -74,54 +71,6 @@ noncomputable section
 
 open RCLike
 open scoped InnerProductSpace
-
-namespace ContinuousLinearMap
-
-section Seminormed
-
-variable {𝕜 V : Type*} [RCLike 𝕜] [SeminormedAddCommGroup V] [NormedSpace 𝕜 V]
-
-/-- The Hilbert seminorm `√(re (S x x))` of a continuous map `S : V →SL[σ₁] V →SL[σ₂] 𝕜` with
-isometric scalar maps is bounded above by `√‖S‖ * ‖x‖`. -/
-theorem sqrt_re_apply_self_le_mul_norm {σ₁ σ₂ : 𝕜 →+* 𝕜} [RingHomIsometric σ₁]
-    [RingHomIsometric σ₂] (S : V →SL[σ₁] V →SL[σ₂] 𝕜) (x : V) :
-    √(re (S x x)) ≤ √‖S‖ * ‖x‖ := by
-  rw [← Real.sqrt_sq (norm_nonneg x), ← Real.sqrt_mul' _ (sq_nonneg _)]
-  exact Real.sqrt_le_sqrt ((le_abs_self _).trans (S.abs_re_apply_self_le x))
-
-/-- Cauchy–Schwarz bound for a positive Hermitian map `S : V →L⋆[𝕜] V*`:
-`‖S x‖ ≤ √‖S‖ * √(re (S x x))`. -/
-theorem norm_apply_le_sqrt_opNorm_mul_sqrt_re (S : V →L⋆[𝕜] StrongDual 𝕜 V)
-    (hS : ∀ x y, S x y = star (S y x)) (hpos : ∀ x, 0 ≤ re (S x x)) (x : V) :
-    ‖S x‖ ≤ √‖S‖ * √(re (S x x)) := by
-  refine opNorm_le_bound (S x) (mul_nonneg (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)) fun y ↦ ?_
-  have hcs : ‖S x y‖ ≤ √(re (S x x)) * √(re (S y y)) :=
-    S.toLinearMap₁₂.norm_apply_le_sqrt_re_apply_self_mul hS hpos x y
-  calc ‖S x y‖ ≤ √(re (S x x)) * √(re (S y y)) := hcs
-    _ ≤ √(re (S x x)) * (√‖S‖ * ‖y‖) :=
-        mul_le_mul_of_nonneg_left (S.sqrt_re_apply_self_le_mul_norm y) (Real.sqrt_nonneg _)
-    _ = √‖S‖ * √(re (S x x)) * ‖y‖ := by ring
-
-/-- Lower norm estimate for a positive Hermitian map `S : V →L⋆[𝕜] V*` satisfying
-`‖x‖ ≤ K * ‖S x‖`: `‖x‖ ≤ K * √‖S‖ * √(re (S x x))`. -/
-theorem norm_le_mul_sqrt_opNorm_mul_sqrt_re (S : V →L⋆[𝕜] StrongDual 𝕜 V)
-    (hS : ∀ x y, S x y = star (S y x)) (hpos : ∀ x, 0 ≤ re (S x x))
-    {K : ℝ} {x : V} (hbound : ‖x‖ ≤ K * ‖S x‖) :
-    ‖x‖ ≤ K * √‖S‖ * √(re (S x x)) := by
-  by_cases hSx : ‖S x‖ = 0
-  · have hx0 : ‖x‖ = 0 := le_antisymm (by simpa [hSx] using hbound) (norm_nonneg x)
-    have hre0 : re (S x x) = 0 := by simpa [hx0] using S.abs_re_apply_self_le x
-    simp [hx0, hre0]
-  · have hSx_pos : 0 < ‖S x‖ := lt_of_le_of_ne (norm_nonneg _) (Ne.symm hSx)
-    have hK : 0 ≤ K := nonneg_of_mul_nonneg_left ((norm_nonneg x).trans hbound) hSx_pos
-    calc ‖x‖ ≤ K * ‖S x‖ := hbound
-      _ ≤ K * (√‖S‖ * √(re (S x x))) :=
-          mul_le_mul_of_nonneg_left (S.norm_apply_le_sqrt_opNorm_mul_sqrt_re hS hpos x) hK
-      _ = K * √‖S‖ * √(re (S x x)) := by ring
-
-end Seminormed
-
-end ContinuousLinearMap
 
 namespace TauCeti
 

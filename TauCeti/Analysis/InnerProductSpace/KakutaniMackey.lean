@@ -31,6 +31,7 @@ import TauCeti.LinearAlgebra.SesquilinearForm.Basic
 import TauCeti.LinearAlgebra.SesquilinearForm.Rank
 import TauCeti.LinearAlgebra.SesquilinearForm.Reflexive
 import TauCeti.LinearAlgebra.Span.Basic
+import TauCeti.Order.Hom.Basic
 
 /-!
 # The Kakutani–Mackey Hilbertization theorems
@@ -54,8 +55,10 @@ The proof also exports the reusable polarity image formula:
   surjective map `S : B → B*` satisfies `S x y = 0 ↔ y ∈ perp (𝕜 ∙ x)`, then `S '' X = (perp X)⁰`
   for every closed subspace `X`.
 
-The equivalent-norm estimates and coercivity constructor for positive Hermitian dual maps live in
-`TauCeti.Analysis.InnerProductSpace.Variational.EnergySpace` under `ContinuousLinearMap`.
+The diagonal square-root upper bound lives in `TauCeti.Analysis.Normed.Operator.Bilinear`, the
+Cauchy–Schwarz upper and lower norm estimates live in `TauCeti.Analysis.RCLike.SesquilinearForm`,
+and the coercivity constructor for positive Hermitian dual maps lives in
+`TauCeti.Analysis.InnerProductSpace.Variational.EnergySpace`, all under `ContinuousLinearMap`.
 
 ## Proof outline
 
@@ -196,49 +199,19 @@ private lemma closedPair_eq_sup (x y : B) : closedPair 𝕜 x y = closedLine �
   exact congrArg ClosedSubmodule.toSubmodule
     (Submodule.closure_eq' (closedPair 𝕜 x y).isClosed').symm
 
-private def perpOrderIso {perp : ClosedSubmodule 𝕜 B → ClosedSubmodule 𝕜 B}
-    (hanti : ∀ X Y, X ≤ Y → perp Y ≤ perp X) (hinv : ∀ X, perp (perp X) = X) :
-    ClosedSubmodule 𝕜 B ≃o (ClosedSubmodule 𝕜 B)ᵒᵈ :=
-  ((Function.Involutive.toPerm perp hinv).trans OrderDual.toDual).toOrderIso
-    (fun _ _ h ↦ by
-      simp only [Equiv.trans_apply, Function.Involutive.coe_toPerm (h := hinv),
-        OrderDual.toDual_le_toDual]
-      exact hanti _ _ h)
-    (fun _ _ h ↦ by
-      simp only [Equiv.symm_trans_apply, OrderDual.toDual_symm_eq,
-        Function.Involutive.toPerm_symm (h := hinv), Function.Involutive.coe_toPerm (h := hinv)]
-      exact hanti _ _ (OrderDual.ofDual_le_ofDual.mpr h))
-
 variable {perp : ClosedSubmodule 𝕜 B → ClosedSubmodule 𝕜 B}
-
-private lemma perpOrderIso_apply (hanti : ∀ X Y, X ≤ Y → perp Y ≤ perp X)
-    (hinv : ∀ X, perp (perp X) = X) (X : ClosedSubmodule 𝕜 B) :
-    perpOrderIso hanti hinv X = OrderDual.toDual (perp X) := rfl
-
-private lemma perpOrderIso_symm_apply (hanti : ∀ X Y, X ≤ Y → perp Y ≤ perp X)
-    (hinv : ∀ X, perp (perp X) = X) (X : (ClosedSubmodule 𝕜 B)ᵒᵈ) :
-    (perpOrderIso hanti hinv).symm X = perp (OrderDual.ofDual X) := by
-  rw [OrderIso.symm_apply_eq, perpOrderIso_apply, hinv, OrderDual.toDual_ofDual]
-
-private lemma le_perp_iff (hanti : ∀ X Y, X ≤ Y → perp Y ≤ perp X)
-    (hinv : ∀ X, perp (perp X) = X) {X Y : ClosedSubmodule 𝕜 B} :
-    X ≤ perp Y ↔ Y ≤ perp X := by
-  simpa only [perpOrderIso_apply, perpOrderIso_symm_apply, OrderDual.ofDual_toDual,
-    OrderDual.toDual_le_toDual] using
-    (perpOrderIso hanti hinv).le_symm_apply (x := X) (y := OrderDual.toDual Y)
-
-private lemma perp_bot (hanti : ∀ X Y, X ≤ Y → perp Y ≤ perp X)
-    (hinv : ∀ X, perp (perp X) = X) : perp ⊥ = ⊤ := by
-  have h := congrArg OrderDual.ofDual (perpOrderIso hanti hinv).map_bot
-  simpa only [perpOrderIso_apply, OrderDual.ofDual_toDual, OrderDual.ofDual_bot] using h
 
 private lemma perp_closedPair (hanti : ∀ X Y, X ≤ Y → perp Y ≤ perp X)
     (hinv : ∀ X, perp (perp X) = X) (x y : B) :
     perp (closedPair 𝕜 x y) = perp (closedLine 𝕜 x) ⊓ perp (closedLine 𝕜 y) := by
   rw [closedPair_eq_sup]
-  have h := congrArg OrderDual.ofDual
-    ((perpOrderIso hanti hinv).map_sup (closedLine 𝕜 x) (closedLine 𝕜 y))
-  simpa only [perpOrderIso_apply, OrderDual.ofDual_toDual, ofDual_sup] using h
+  let hanti' : Antitone perp := fun _ _ h ↦ hanti _ _ h
+  let e := OrderIso.ofAntitoneInvolutive hanti' hinv
+  have he (Z : ClosedSubmodule 𝕜 B) : e Z = OrderDual.toDual (perp Z) :=
+    OrderIso.ofAntitoneInvolutive_apply hanti' hinv Z
+  have h := congrArg OrderDual.ofDual (e.map_sup (closedLine 𝕜 x) (closedLine 𝕜 y))
+  rw [he, he, he] at h
+  simpa only [OrderDual.ofDual_toDual, ofDual_sup] using h
 
 private lemma exists_ne_zero_perp_closedKer (hanti : ∀ X Y, X ≤ Y → perp Y ≤ perp X)
     (hinv : ∀ X, perp (perp X) = X) (hdisj : ∀ X, ∀ v ∈ X, v ∈ perp X → v = 0)
@@ -246,7 +219,8 @@ private lemma exists_ne_zero_perp_closedKer (hanti : ∀ X Y, X ≤ Y → perp Y
     ∃ x : B, x ≠ 0 ∧ perp (closedKer 𝕜 f) = closedLine 𝕜 x := by
   have hne : (perp (closedKer 𝕜 f)).toSubmodule ≠ ⊥ := fun h ↦ hf <| by
     have htop : closedKer 𝕜 f = ⊤ := by
-      rw [← hinv (closedKer 𝕜 f), ClosedSubmodule.toSubmodule_eq_bot.mp h, perp_bot hanti hinv]
+      rw [← hinv (closedKer 𝕜 f), ClosedSubmodule.toSubmodule_eq_bot.mp h,
+        Antitone.map_bot_of_involutive (fun _ _ h ↦ hanti _ _ h) hinv]
     ext y
     exact mem_closedKer_iff.mp (htop.symm ▸ ClosedSubmodule.mem_top)
   obtain ⟨x, hx, hx0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hne
@@ -334,9 +308,12 @@ private lemma polarityMap_preservesLines (hanti : ∀ X Y, X ≤ Y → perp Y �
     _ ↔ closedLine 𝕜 z.rep ≤ closedPair 𝕜 x.rep y.rep := by
         rw [closedLine_le_iff, ← ClosedSubmodule.mem_toSubmodule_iff, toSubmodule_closedPair]
     _ ↔ perp (closedPair 𝕜 x.rep y.rep) ≤ perp (closedLine 𝕜 z.rep) := by
-        simpa only [perpOrderIso_apply, OrderDual.toDual_le_toDual] using
-          ((perpOrderIso hanti hinv).map_rel_iff
-            (a := closedLine 𝕜 z.rep) (b := closedPair 𝕜 x.rep y.rep)).symm
+        let hanti' : Antitone perp := fun _ _ h ↦ hanti _ _ h
+        let e := OrderIso.ofAntitoneInvolutive hanti' hinv
+        have he (Z : ClosedSubmodule 𝕜 B) : e Z = OrderDual.toDual (perp Z) :=
+          OrderIso.ofAntitoneInvolutive_apply hanti' hinv Z
+        simpa only [he, OrderDual.toDual_le_toDual] using
+          (e.map_rel_iff (a := closedLine 𝕜 z.rep) (b := closedPair 𝕜 x.rep y.rep)).symm
     _ ↔ W.orthogonalBilin P ≤ (κ z).submodule.orthogonalBilin P := by
         rw [← ClosedSubmodule.toSubmodule_le_toSubmodule, hW_orth,
           polarityMap_ker hanti hinv hdisj z]
@@ -379,7 +356,7 @@ private lemma exists_polarity_semilinearEquiv (hrank : 3 ≤ Module.rank 𝕜 B)
         ClosedSubmodule.toSubmodule_injective <| by
           rw [toSubmodule_closedLine, ClosedSubmodule.toSubmodule_bot,
             Submodule.span_singleton_eq_bot]
-      rw [hbot, perp_bot hanti hinv]; simp
+      rw [hbot, Antitone.map_bot_of_involutive (fun _ _ h ↦ hanti _ _ h) hinv]; simp
     let p : ℙ 𝕜 B := Projectivization.mk 𝕜 x hx
     have hsub : 𝕜 ∙ S x = (κ p).submodule := by
       have h1 := congrArg Projectivization.submodule (congrFun hmap p)
@@ -390,7 +367,9 @@ private lemma exists_polarity_semilinearEquiv (hrank : 3 ≤ Module.rank 𝕜 B)
       Submodule.orthogonalBilin_span_singleton, LinearMap.mem_ker, topDualPairing_apply]
   have hrefl (x y : B) : S x y = 0 → S y x = 0 := fun h ↦ by
     rw [hSker] at h ⊢
-    exact closedLine_le_iff.mp ((le_perp_iff hanti hinv).mp (closedLine_le_iff.mpr h))
+    exact closedLine_le_iff.mp
+      ((Antitone.le_apply_iff_of_involutive (fun _ _ h ↦ hanti _ _ h) hinv).mp
+        (closedLine_le_iff.mpr h))
   have hdef (x : B) : S x x = 0 ↔ x = 0 :=
     ⟨fun h ↦ hdisj (closedLine 𝕜 x) x (self_mem_closedLine x) ((hSker x x).mp h),
       fun h ↦ by simp [h]⟩
@@ -422,8 +401,12 @@ private lemma exists_hilbert_of_hermitian_bound {𝕜 : Type*} {B : Type u} [RCL
     refine ⟨a.EnergySpace, inferInstance, inferInstance, inferInstance, a.toEnergySpace,
       fun X v ↦ ?_⟩
     have hmem : v ∈ perp X ↔ ∀ u ∈ X, u ∈ perp (closedLine 𝕜 v) :=
-      ⟨fun hv u hu ↦ (le_perp_iff hanti hinv).mp (closedLine_le_iff.mpr hv) hu,
-        fun h ↦ closedLine_le_iff.mp ((le_perp_iff hanti hinv).mpr fun u hu ↦ h u hu)⟩
+      ⟨fun hv u hu ↦
+          (Antitone.le_apply_iff_of_involutive (fun _ _ h ↦ hanti _ _ h) hinv).mp
+            (closedLine_le_iff.mpr hv) hu,
+        fun h ↦ closedLine_le_iff.mp
+          ((Antitone.le_apply_iff_of_involutive (fun _ _ h ↦ hanti _ _ h) hinv).mpr
+            fun u hu ↦ h u hu)⟩
     rw [hmem]
     refine forall₂_congr fun u _ ↦ ?_
     rw [a.inner_toEnergySpace, ContinuousLinearMap.coerciveHermitianFormOfBound_form,

@@ -56,7 +56,9 @@ orthonormal basis taken twice, this is the dimension times `‖A‖`. Every valu
 Young-type bound `‖B u v‖ ≤ ‖B‖ * ((c⁻¹ * ‖u‖ ^ 2 + c * ‖v‖ ^ 2) / 2)` for `c > 0`
 (`ContinuousLinearMap.norm_apply_apply_le_mul_add_sq`), and an `RCLike`-valued sesquilinear (or
 bilinear) form `a` satisfies `|RCLike.re (a u u)| ≤ ‖a‖ * ‖u‖ ^ 2`
-(`ContinuousLinearMap.abs_re_apply_self_le`). For a real form nonpositive on the kernel of a
+(`ContinuousLinearMap.abs_re_apply_self_le`), whence
+`√(RCLike.re (a u u)) ≤ √‖a‖ * ‖u‖` (`ContinuousLinearMap.sqrt_re_apply_self_le_mul_norm`). For a
+real form nonpositive on the kernel of a
 functional, `ContinuousLinearMap.apply_self_le_of_nonpos_on_ker` bounds its diagonal by a
 multiple of the absolute value of the functional.
 
@@ -478,6 +480,14 @@ theorem abs_re_apply_self_le {σ₁ σ₂ : 𝕜 →+* 𝕜} [RingHomIsometric �
     (a : V →SL[σ₁] V →SL[σ₂] 𝕜) (u : V) :
     |RCLike.re (a u u)| ≤ ‖a‖ * ‖u‖ ^ 2 :=
   (RCLike.abs_re_le_norm (a u u)).trans ((a.le_opNorm₂ u u).trans_eq (by ring))
+
+/-- The diagonal square-root expression `√(RCLike.re (a u u))` of a continuous map
+`a : V →SL[σ₁] V →SL[σ₂] 𝕜` with isometric scalar maps is bounded above by `√‖a‖ * ‖u‖`. -/
+theorem sqrt_re_apply_self_le_mul_norm {σ₁ σ₂ : 𝕜 →+* 𝕜} [RingHomIsometric σ₁]
+    [RingHomIsometric σ₂] (a : V →SL[σ₁] V →SL[σ₂] 𝕜) (u : V) :
+    Real.sqrt (RCLike.re (a u u)) ≤ Real.sqrt ‖a‖ * ‖u‖ := by
+  rw [← Real.sqrt_sq (norm_nonneg u), ← Real.sqrt_mul' _ (sq_nonneg _)]
+  exact Real.sqrt_le_sqrt ((le_abs_self _).trans (a.abs_re_apply_self_le u))
 
 end SeminormedSesq
 
