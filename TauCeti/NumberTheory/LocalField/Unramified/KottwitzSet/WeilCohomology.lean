@@ -169,22 +169,13 @@ theorem subsingleton_nonabelianH1_ker_weilDegree
     [Subsingleton (GaloisH1 (Breve E) (Breve E ⊗[E] H))] :
     Subsingleton (NonabelianH1 (weilDegree E).ker
       (GaloisPoints E H (SeparableClosure (Breve E)))) := by
-  let ψ : AbsoluteGaloisGroup (Breve E) →ₜ* (weilDegree E).ker :=
-    ⟨((inertiaToWeil E).comp (absoluteGaloisGroupBreveEquiv E).toMonoidHom).codRestrict _
-      fun g ↦ weilDegree_inertiaToWeil _,
-      ((isOpenEmbedding_inertiaToWeil E).continuous.comp
-        (absoluteGaloisGroupBreveEquiv E).continuous).subtype_mk _⟩
-  -- `ψ` is defined by this formula, with the codomain restricted.
-  have hψg (g) : (ψ g : WeilGroup E) = inertiaToWeil E (absoluteGaloisGroupBreveEquiv E g) := rfl
-  have hψ : Function.Surjective ψ := fun ⟨w, hw⟩ ↦ by
-    have hw' : w ∈ (inertiaToWeil E).range := by rwa [range_inertiaToWeil, ← ker_weilDegree]
-    obtain ⟨v, rfl⟩ := hw'
-    obtain ⟨g, rfl⟩ := (absoluteGaloisGroupBreveEquiv E).surjective v
-    exact ⟨g, Subtype.ext (hψg g)⟩
-  refine (NonabelianH1.map_injective_of_surjective_of_bijective (ψ := ψ)
+  refine (NonabelianH1.map_injective_of_surjective_of_bijective
+    (ψ := (absoluteGaloisGroupBreveEquivKer E).toContinuousMonoidHom)
     (φ := GaloisPoints.baseChange (Breve E) H (.id E (SeparableClosure (Breve E))))
-    (fun g x ↦ ?_) hψ (GaloisPoints.baseChange_id_bijective (Breve E) H)).subsingleton
-  rw [Subgroup.smul_def, hψg, weilGroup_smul_galoisPoints_def]
+    (fun g x ↦ ?_) (absoluteGaloisGroupBreveEquivKer E).surjective
+    (GaloisPoints.baseChange_id_bijective (Breve E) H)).subsingleton
+  rw [Subgroup.smul_def, ContinuousMulEquiv.coe_toContinuousMonoidHom, coe_absoluteGaloisGroupBreveEquivKer,
+    weilGroup_smul_galoisPoints_def]
   refine GaloisPoints.baseChange_smul (Breve E)
     (σ := weilAction E (inertiaToWeil E (absoluteGaloisGroupBreveEquiv E g))) (fun y ↦ ?_) x
   simp
