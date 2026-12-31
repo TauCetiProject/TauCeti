@@ -219,6 +219,23 @@ theorem heisenbergCongr_apply (e : V ≃ₗ[k] V') (he : ∀ v w, ω' (e v) (e w
     (p : ω.Heisenberg) : heisenbergCongr e he p = ⟨p.left, ofAdd (e p.right.toAdd)⟩ :=
   IsometryEquiv.extensionCongr_apply _ p
 
+/-- The inverse of the isomorphism induced by `e` is the isomorphism induced by `e⁻¹`. -/
+@[simp]
+theorem heisenbergCongr_symm (e : V ≃ₗ[k] V') (he : ∀ v w, ω' (e v) (e w) = ω v w) :
+    (heisenbergCongr e he).symm =
+      heisenbergCongr e.symm fun v w ↦ by simpa using (he (e.symm v) (e.symm w)).symm :=
+  IsometryEquiv.extensionCongr_symm _
+
+/-- The composite of the isomorphisms induced by `e` and `f` is the isomorphism induced by the
+composite isometry `e.trans f`, which applies `e` first. -/
+@[simp]
+theorem heisenbergCongr_trans {V'' : Type*} [AddCommGroup V''] [Module k V'']
+    {ω'' : BilinForm k V''} (e : V ≃ₗ[k] V') (f : V' ≃ₗ[k] V'')
+    (he : ∀ v w, ω' (e v) (e w) = ω v w) (hf : ∀ v w, ω'' (f v) (f w) = ω' v w) :
+    (heisenbergCongr e he).trans (heisenbergCongr f hf) =
+      heisenbergCongr (e.trans f) fun v w ↦ by simp [hf, he] := by
+  ext p <;> simp
+
 /-- **The isomorphism of semidirect products `H(V) ⋊ Sp(V) ≃* H(V') ⋊ Sp(V')` induced by an
 isometry** `e` from `ω` to `ω'`: `(h, g) ↦ (e · h, e g e⁻¹)`, combining
 `LinearMap.BilinForm.heisenbergCongr` with conjugation `LinearMap.isometryGroupCongr` of
@@ -236,6 +253,42 @@ theorem heisenbergSemidirectProductCongr_apply (e : V ≃ₗ[k] V')
     heisenbergSemidirectProductCongr e he x =
       ⟨heisenbergCongr e he x.left, LinearMap.isometryGroupCongr e he x.right⟩ :=
   (rfl)
+
+/-- On the normal factor `H(V)`, the isomorphism of semidirect products induced by `e` is
+`LinearMap.BilinForm.heisenbergCongr`. -/
+theorem heisenbergSemidirectProductCongr_inl (e : V ≃ₗ[k] V')
+    (he : ∀ v w, ω' (e v) (e w) = ω v w) (h : ω.Heisenberg) :
+    heisenbergSemidirectProductCongr e he (SemidirectProduct.inl h) =
+      SemidirectProduct.inl (heisenbergCongr e he h) := by
+  ext <;> simp
+
+/-- On the factor `Sp(V)`, the isomorphism of semidirect products induced by `e` is conjugation
+by `e` (`LinearMap.isometryGroupCongr`). -/
+theorem heisenbergSemidirectProductCongr_inr (e : V ≃ₗ[k] V')
+    (he : ∀ v w, ω' (e v) (e w) = ω v w) (g : isometryGroup ω) :
+    heisenbergSemidirectProductCongr e he (SemidirectProduct.inr g) =
+      SemidirectProduct.inr (LinearMap.isometryGroupCongr e he g) := by
+  ext <;> simp
+
+/-- The inverse of the isomorphism of semidirect products induced by `e` is the one induced by
+`e⁻¹`. -/
+@[simp]
+theorem heisenbergSemidirectProductCongr_symm (e : V ≃ₗ[k] V')
+    (he : ∀ v w, ω' (e v) (e w) = ω v w) :
+    (heisenbergSemidirectProductCongr e he).symm =
+      heisenbergSemidirectProductCongr e.symm
+        fun v w ↦ by simpa using (he (e.symm v) (e.symm w)).symm :=
+  MulEquiv.ext fun x ↦ (MulEquiv.symm_apply_eq _).2 (by ext <;> simp)
+
+/-- The composite of the isomorphisms of semidirect products induced by `e` and `f` is the one
+induced by the composite isometry `e.trans f`, which applies `e` first. -/
+@[simp]
+theorem heisenbergSemidirectProductCongr_trans {V'' : Type*} [AddCommGroup V''] [Module k V'']
+    {ω'' : BilinForm k V''} (e : V ≃ₗ[k] V') (f : V' ≃ₗ[k] V'')
+    (he : ∀ v w, ω' (e v) (e w) = ω v w) (hf : ∀ v w, ω'' (f v) (f w) = ω' v w) :
+    (heisenbergSemidirectProductCongr e he).trans (heisenbergSemidirectProductCongr f hf) =
+      heisenbergSemidirectProductCongr (e.trans f) fun v w ↦ by simp [hf, he] := by
+  ext x <;> simp
 
 end Congr
 

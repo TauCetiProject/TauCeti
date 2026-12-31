@@ -28,14 +28,20 @@ Applied to the normalized Weil representation (`LinearMap.IsNormalizedWeil`), th
 **Weil–Heisenberg representation** from which the representations of Heisenberg groups with
 symplectic symmetries in constructions of types for `p`-adic groups are pulled back.
 
-Over a finite field, the representation does not depend on the polarized model: if `e` is a
-linear isometry from the symplectic space of `B` to that of a second perfect pairing `B'`, and
-`T` intertwines the two Schrödinger models along `e`, then `T` intertwines the Weil–Heisenberg
-representations along the isomorphism `(h, g) ↦ (e · h, e g e⁻¹)` of semidirect products
-(`LinearMap.BilinForm.heisenbergSemidirectProductCongr`), exactly and without a residual scalar on
-the symplectic factor (`LinearMap.weilHeisenberg_congr`). Equivalently, the pullback of the
+The construction is compatible with changes of polarized model. Let `e` be a linear isometry from
+the symplectic space of `B` to that of a second pairing `B'`. If `T` intertwines the two
+Schrödinger models along `e`, and `W` with `W'` along `g ↦ e g e⁻¹`, then `T` intertwines the
+Weil–Heisenberg representations along the isomorphism `(h, g) ↦ (e · h, e g e⁻¹)` of semidirect
+products (`LinearMap.BilinForm.heisenbergSemidirectProductCongr`,
+`LinearMap.weilHeisenberg_congr`). Equivalently, for `T` invertible, the pullback of the
 Weil–Heisenberg representation of `B'` along this isomorphism is that of `B` conjugated by `T`
 (`LinearMap.weilHeisenberg_comp_heisenbergSemidirectProductCongr`).
+
+Over a finite field, and for the normalized Weil representations of perfect pairings, the
+condition on `W` and `W'` is automatic, so the representation does not depend on the polarized
+model: every intertwiner of the Schrödinger models transports it exactly, without a residual
+scalar on the symplectic factor (`LinearMap.IsNormalizedWeil.weilHeisenberg_congr`,
+`LinearMap.IsNormalizedWeil.weilHeisenberg_comp_heisenbergSemidirectProductCongr`).
 
 ## References
 
@@ -136,17 +142,65 @@ section Transport
 
 variable {k X Y X' Y' K : Type*} [Field k] [AddCommGroup X] [Module k X] [AddCommGroup Y]
   [Module k Y] [AddCommGroup X'] [Module k X'] [AddCommGroup Y'] [Module k Y']
+  [CommSemiring K] [Invertible (2 : k)] (B : X →ₗ[k] Y →ₗ[k] k) (ψ : AddChar k K)
+  {B' : X' →ₗ[k] Y' →ₗ[k] k}
+  {W : isometryGroup (B.polarizedForm - B.polarizedForm.flip) →* ((X → K) ≃ₗ[K] (X → K))}
+  (hW : ∀ g p f, W g (B.schroedinger ψ K p f) =
+    B.schroedinger ψ K ⟨p.left, ofAdd ((g : (X × Y) ≃ₗ[k] (X × Y)) p.right.toAdd)⟩ (W g f))
+  {W' : isometryGroup (B'.polarizedForm - B'.polarizedForm.flip) →* ((X' → K) ≃ₗ[K] (X' → K))}
+  (hW' : ∀ g p f, W' g (B'.schroedinger ψ K p f) =
+    B'.schroedinger ψ K ⟨p.left, ofAdd ((g : (X' × Y') ≃ₗ[k] (X' × Y')) p.right.toAdd)⟩ (W' g f))
+  (e : (X × Y) ≃ₗ[k] (X' × Y'))
+  (he : ∀ v w, (B'.polarizedForm - B'.polarizedForm.flip) (e v) (e w) =
+    (B.polarizedForm - B.polarizedForm.flip) v w)
+
+/-- **Transport of the Weil–Heisenberg representation between polarized models.** Let `e` be a
+linear isometry from the symplectic space of `B` to that of `B'`, and let the linear map `T`
+intertwine the Schrödinger models of `B` and `B'` along `e` and the homomorphisms `W` and `W'` along
+`g ↦ e g e⁻¹`. Then `T` intertwines the Weil–Heisenberg representations built from `W` and `W'`
+along `(h, g) ↦ (e · h, e g e⁻¹)` (`LinearMap.BilinForm.heisenbergSemidirectProductCongr`). -/
+theorem weilHeisenberg_congr (T : (X → K) →ₗ[K] (X' → K))
+    (hT : ∀ p f, T (B.schroedinger ψ K p f) =
+      B'.schroedinger ψ K ⟨p.left, ofAdd (e p.right.toAdd)⟩ (T f))
+    (hTW : ∀ g f, T (W g f) = W' (isometryGroupCongr e he g) (T f))
+    (x : Heisenberg (B.polarizedForm - B.polarizedForm.flip) ⋊[heisenbergAction
+      (B.polarizedForm - B.polarizedForm.flip)]
+      isometryGroup (B.polarizedForm - B.polarizedForm.flip)) (f : X → K) :
+    T (B.weilHeisenberg ψ W hW x f) =
+      B'.weilHeisenberg ψ W' hW' (heisenbergSemidirectProductCongr e he x) (T f) := by
+  simp [hT, hTW]
+
+/-- Under the hypotheses of `LinearMap.weilHeisenberg_congr`, for an invertible intertwiner `T`, the
+pullback of the Weil–Heisenberg representation of `B'` along the isomorphism
+`H(V) ⋊ Sp(V) ≃* H(V') ⋊ Sp(V')` induced by `e`
+(`LinearMap.BilinForm.heisenbergSemidirectProductCongr`) is the Weil–Heisenberg representation of
+`B` conjugated by `T`. -/
+theorem weilHeisenberg_comp_heisenbergSemidirectProductCongr (T : (X → K) ≃ₗ[K] (X' → K))
+    (hT : ∀ p f, T (B.schroedinger ψ K p f) =
+      B'.schroedinger ψ K ⟨p.left, ofAdd (e p.right.toAdd)⟩ (T f))
+    (hTW : ∀ g f, T (W g f) = W' (isometryGroupCongr e he g) (T f)) :
+    (B'.weilHeisenberg ψ W' hW').comp (heisenbergSemidirectProductCongr e he).toMonoidHom =
+      T.conjRingEquiv.toMonoidHom.comp (B.weilHeisenberg ψ W hW) :=
+  MonoidHom.ext fun x ↦ LinearMap.ext fun f ↦ by
+    simpa using (weilHeisenberg_congr B ψ hW hW' e he T hT hTW x (T.symm f)).symm
+
+end Transport
+
+section NormalizedTransport
+
+variable {k X Y X' Y' K : Type*} [Field k] [AddCommGroup X] [Module k X] [AddCommGroup Y]
+  [Module k Y] [AddCommGroup X'] [Module k X'] [AddCommGroup Y'] [Module k Y']
   [Finite k] [Finite X] [Field K] [CharZero K] [IsAlgClosed K] [Invertible (2 : k)]
   [Invertible (2 : K)] (B : X →ₗ[k] Y →ₗ[k] k) [B.IsPerfPair] (ψ : AddChar k K)
   {B' : X' →ₗ[k] Y' →ₗ[k] k} [B'.IsPerfPair]
 
-/-- **Transport of the Weil–Heisenberg representation between polarized models.** Let `e` be a
-linear isometry from the symplectic space of `B` to that of `B'`, and let `T` intertwine the
-Schrödinger models of `B` and `B'` along `e`. Then `T` intertwines the Weil–Heisenberg
-representations of the normalized Weil representations `W` and `W'` along
-`(h, g) ↦ (e · h, e g e⁻¹)` (`LinearMap.BilinForm.heisenbergSemidirectProductCongr`), exactly, with
-no residual scalar on the symplectic factor. -/
-theorem weilHeisenberg_congr (hψ : ψ ≠ 1)
+/-- **Transport of the normalized Weil–Heisenberg representation.** For the normalized Weil
+representations `W` and `W'` of `B` and `B'`, an intertwiner `T` of the Schrödinger models along a
+linear isometry `e` of the symplectic spaces intertwines the Weil–Heisenberg representations along
+`(h, g) ↦ (e · h, e g e⁻¹)`, exactly, with no residual scalar on the symplectic factor: the
+hypothesis on `W` and `W'` in `LinearMap.weilHeisenberg_congr` is automatic
+(`LinearMap.IsNormalizedWeil.apply_congr`). -/
+theorem IsNormalizedWeil.weilHeisenberg_congr (hψ : ψ ≠ 1)
     {W : isometryGroup (B.polarizedForm - B.polarizedForm.flip) →* ((X → K) ≃ₗ[K] (X → K))}
     (hW : B.IsNormalizedWeil ψ W)
     {W' : isometryGroup (B'.polarizedForm - B'.polarizedForm.flip) →* ((X' → K) ≃ₗ[K] (X' → K))}
@@ -161,15 +215,15 @@ theorem weilHeisenberg_congr (hψ : ψ ≠ 1)
       isometryGroup (B.polarizedForm - B.polarizedForm.flip)) (f : X → K) :
     T (B.weilHeisenberg ψ W hW.apply_schroedinger x f) =
       B'.weilHeisenberg ψ W' hW'.apply_schroedinger (heisenbergSemidirectProductCongr e he x)
-        (T f) := by
-  simp [hT, hW.apply_congr B ψ e he T hψ hW' hT]
+        (T f) :=
+  LinearMap.weilHeisenberg_congr B ψ _ _ e he T hT (hW.apply_congr B ψ e he T hψ hW' hT) x f
 
-/-- **The Weil–Heisenberg representation is independent of the polarized model.** Under the
-hypotheses of `LinearMap.weilHeisenberg_congr`, the pullback of the Weil–Heisenberg
-representation of `B'` along the isomorphism `H(V) ⋊ Sp(V) ≃* H(V') ⋊ Sp(V')` induced by `e`
-(`LinearMap.BilinForm.heisenbergSemidirectProductCongr`) is the Weil–Heisenberg representation of
-`B` conjugated by `T`. -/
-theorem weilHeisenberg_comp_heisenbergSemidirectProductCongr (hψ : ψ ≠ 1)
+/-- **The normalized Weil–Heisenberg representation is independent of the polarized model.** Under
+the hypotheses of `LinearMap.IsNormalizedWeil.weilHeisenberg_congr`, the pullback of the
+Weil–Heisenberg representation of `B'` along the isomorphism `H(V) ⋊ Sp(V) ≃* H(V') ⋊ Sp(V')`
+induced by `e` (`LinearMap.BilinForm.heisenbergSemidirectProductCongr`) is the Weil–Heisenberg
+representation of `B` conjugated by `T`. -/
+theorem IsNormalizedWeil.weilHeisenberg_comp_heisenbergSemidirectProductCongr (hψ : ψ ≠ 1)
     {W : isometryGroup (B.polarizedForm - B.polarizedForm.flip) →* ((X → K) ≃ₗ[K] (X → K))}
     (hW : B.IsNormalizedWeil ψ W)
     {W' : isometryGroup (B'.polarizedForm - B'.polarizedForm.flip) →* ((X' → K) ≃ₗ[K] (X' → K))}
@@ -182,9 +236,9 @@ theorem weilHeisenberg_comp_heisenbergSemidirectProductCongr (hψ : ψ ≠ 1)
     (B'.weilHeisenberg ψ W' hW'.apply_schroedinger).comp
         (heisenbergSemidirectProductCongr e he).toMonoidHom =
       T.conjRingEquiv.toMonoidHom.comp (B.weilHeisenberg ψ W hW.apply_schroedinger) :=
-  MonoidHom.ext fun x ↦ LinearMap.ext fun f ↦ by
-    simpa using (weilHeisenberg_congr B ψ hψ hW hW' e he T hT x (T.symm f)).symm
+  LinearMap.weilHeisenberg_comp_heisenbergSemidirectProductCongr B ψ _ _ e he T hT
+    (hW.apply_congr B ψ e he T hψ hW' hT)
 
-end Transport
+end NormalizedTransport
 
 end LinearMap
