@@ -11,7 +11,7 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 public import TauCeti.LinearAlgebra.Eigenspace.Separation
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 import Mathlib.Tactic.NormNum
-import TauCeti.LinearAlgebra.Submodule.Independent
+import TauCeti.Algebra.Module.GradedModule.Internal
 
 /-!
 # Vertex operator algebras on an existing native state space
@@ -149,11 +149,10 @@ theorem symm_apply_mem_grading {W : Type*} [AddCommGroup W] [Module K W]
     {B : VertexOperatorAlgebraAxioms K W} {e : V ≃ₗ[K] W}
     (he : ∀ d u, u ∈ A.grading d → e u ∈ B.grading d) {d : ℤ} {w : W} (hw : w ∈ B.grading d) :
     e.symm w ∈ A.grading d := by
-  rw [← B.isInternal_grading.submodule_iSupIndep.map_eq_of_surjective
-    A.isInternal_grading.submodule_iSup_eq_top (f := (e : V →ₗ[K] W)) e.surjective
-    (fun d ↦ Submodule.map_le_iff_le_comap.2 (he d)) d] at hw
-  obtain ⟨u, hu, rfl⟩ := hw
-  simpa using hu
+  let := A.isInternal_grading.chooseDecomposition
+  let := B.isInternal_grading.chooseDecomposition
+  simpa using (LinearMap.IsHomogeneous.linearEquiv_symm (ℳ := A.grading) (𝓝 := B.grading)
+    (e := e) (LinearMap.isHomogeneous_def.2 fun d u hu ↦ by simpa using he d u hu)).map_mem hw
 
 /-- The Virasoro mode `L(-1)` equals the translation operator. -/
 @[simp]
