@@ -54,8 +54,9 @@ theorem sub_add_one_mul_binom {R : Type*} [NonAssocRing R] (n : ℕ) (k : ℤ) :
   lift k to ℕ using hk
   rw [binom_natCast, binom_natCast, Int.cast_natCast]
   rw [sub_add_eq_add_sub, ← cast_succ, ← (cast_commute ((n + 1).choose k) _).eq,
-    cast_choose_mul_sub, ← cast_succ, (cast_commute (k + 1) _).eq, ← cast_mul,
-    ← add_one_mul_choose_eq, cast_mul, cast_succ]
+    cast_choose_mul_sub]
+  simpa only [cast_mul, cast_succ] using congrArg (Nat.cast : ℕ → R)
+    ((Nat.mul_comm (k + 1) _).trans (Nat.add_one_mul_choose_eq n k).symm)
 
 /-- `(k + 1) C(n, k + 1) = (n - k) C(n, k)`. -/
 theorem add_one_mul_binom {R : Type*} [NonAssocRing R] (n : ℕ) (k : ℤ) :
