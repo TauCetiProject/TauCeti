@@ -49,6 +49,9 @@ generating a quadratic extension is negated by an automorphism, and in a normal 
   forces `2 ≠ 0` in the base field.
 * `TauCeti.mem_range_algebraMap_of_sq_eq_of_forall_apply_eq`: in a normal extension, with
   `2 ≠ 0` in the base field, a square root fixed by every automorphism lies in the base field.
+* `Subgroup.exists_mem_apply_eq_self_and_apply_eq_neg`: a subgroup that contains an element negating
+  `y`, and an element negating a square root `x` and fixing `y`, contains one that fixes `x` and
+  negates `y`.
 * `Subgroup.card_le_two_pow_of_forall_apply_eq_self`: a subgroup in which only the identity fixes
   each of `n` square roots has at most `2ⁿ` elements.
 * `Subgroup.card_eq_four_of_exists_apply_eq_neg`: a finite subgroup of order at most four
@@ -147,6 +150,16 @@ namespace Subgroup
 
 variable {R F L : Type*} [CommSemiring R] [CommSemiring F] [CommRing L] [NoZeroDivisors L]
   [Algebra R F] [Algebra R L] [Algebra F L] [IsScalarTower R F L]
+
+/-- **Correcting a sign.** Let `x` be a square root of an element of `R`. If a subgroup of
+`L ≃ₐ[F] L` contains an element `φ` that negates `y` and an element `σ` that negates `x` and fixes
+`y`, then it contains an element that fixes `x` and negates `y`, namely `φ` or `φ * σ`. -/
+theorem exists_mem_apply_eq_self_and_apply_eq_neg (H : Subgroup (L ≃ₐ[F] L)) {x y : L} {c : R}
+    (hx : x ^ 2 = algebraMap R L c) {φ σ : L ≃ₐ[F] L} (hφ : φ ∈ H) (hφy : φ y = -y) (hσ : σ ∈ H)
+    (hσx : σ x = -x) (hσy : σ y = y) : ∃ ψ ∈ H, ψ x = x ∧ ψ y = -y := by
+  rcases φ.apply_eq_or_eq_neg_of_sq_eq hx with hφx | hφx
+  · exact ⟨φ, hφ, hφx, hφy⟩
+  · exact ⟨φ * σ, mul_mem hφ hσ, by simp [hσx, hφx], by simp [hσy, hφy]⟩
 
 /-- A subgroup of `L ≃ₐ[F] L` in which only the identity fixes each of `n` square roots of elements
 of `R` has at most `2ⁿ` elements: an element is determined by the signs by which it acts on

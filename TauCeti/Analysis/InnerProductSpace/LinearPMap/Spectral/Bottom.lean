@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.Perturbation
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Rayleigh.Bottom
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.Separation
 public import TauCeti.Analysis.Normed.Operator.Resolvent.RealSpectrum
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Conj
@@ -54,6 +55,9 @@ with relative bound `b < 1` (the Kato–Rellich setting), `λ₀(A + W)` is at l
 * `IsSelfAdjoint.le_spectralBottom_iff`: `γ ≤ λ₀(A)` iff `γ ‖x‖² ≤ re ⟪A x, x⟫` on `dom A`.
 * `IsSelfAdjoint.isGLB_spectralBottom_of_hasCore`, `IsSelfAdjoint.spectralBottom_eq_sInf`: the
   variational characterisation, over a core and over the whole domain.
+* `IsSelfAdjoint.isGLB_rayleighQuotients_top`, `IsSelfAdjoint.rayleighBottom_top`: the same through
+  the Rayleigh quotients `re ⟪A x, x⟫ / ‖x‖²` of nonzero vectors; the second does not assume that
+  `A` is bounded below.
 * `LinearPMap.HasCore.mul_norm_sq_le_re_inner`: a lower bound of the form on a core holds on the
   whole domain.
 * `LinearPMap.spectralBottom_conj`: invariance under conjugation.
@@ -283,6 +287,42 @@ theorem _root_.IsSelfAdjoint.spectralBottom_eq_sInf [Nontrivial H] (hA : IsSelfA
     (hbdd : BddBelow (realSpectrum A)) :
     A.spectralBottom = sInf ((fun x : A.domain ↦ re ⟪A x, x⟫_ℂ) '' {x | ‖(x : H)‖ = 1}) :=
   (hA.isGLB_spectralBottom hbdd).sInf_eq.symm
+
+/-! ### The bottom of the spectrum through Rayleigh quotients -/
+
+/-- A self-adjoint operator is bounded below exactly when its Rayleigh quotients on the whole space
+are. -/
+theorem _root_.IsSelfAdjoint.bddBelow_realSpectrum_iff_rayleighQuotients_top
+    (hA : IsSelfAdjoint A) :
+    BddBelow (realSpectrum A) ↔ BddBelow (A.rayleighQuotients ⊤) := by
+  rw [hA.bddBelow_realSpectrum_iff]
+  refine exists_congr fun γ ↦ ?_
+  simp only [mem_lowerBounds_rayleighQuotients_iff, Submodule.mem_top, forall_const,
+    RCLike.re_eq_complex_re]
+
+/-- The bottom of the spectrum of a self-adjoint operator bounded below on a nonzero Hilbert space
+is the greatest lower bound of its Rayleigh quotients on the whole space. -/
+theorem _root_.IsSelfAdjoint.isGLB_rayleighQuotients_top [Nontrivial H] (hA : IsSelfAdjoint A)
+    (hbdd : BddBelow (realSpectrum A)) : IsGLB (A.rayleighQuotients ⊤) A.spectralBottom :=
+  isGLB_iff_le_iff.2 fun t ↦ by
+    rw [hA.le_spectralBottom_iff hbdd]
+    simp only [mem_lowerBounds_rayleighQuotients_iff, Submodule.mem_top, forall_const,
+      RCLike.re_eq_complex_re]
+
+/-- The bottom of the spectrum of a self-adjoint operator is the infimum of its Rayleigh quotients
+on the whole space. On the zero space, or when the operator is not bounded below, both take the
+junk value `0`. -/
+theorem _root_.IsSelfAdjoint.rayleighBottom_top (hA : IsSelfAdjoint A) :
+    A.rayleighBottom ⊤ = A.spectralBottom := by
+  rw [rayleighBottom_def]
+  cases subsingleton_or_nontrivial H
+  · have : Subsingleton (Submodule ℂ H) := (Submodule.subsingleton_iff ℂ).2 ‹_›
+    rw [Subsingleton.elim (⊤ : Submodule ℂ H) ⊥, rayleighQuotients_bot, spectralBottom_def,
+      hA.realSpectrum_eq_empty]
+  by_cases hbdd : BddBelow (realSpectrum A)
+  · exact (hA.isGLB_rayleighQuotients_top hbdd).sInf_eq
+  · rw [spectralBottom_def, Real.sInf_of_not_bddBelow hbdd, Real.sInf_of_not_bddBelow
+      (mt hA.bddBelow_realSpectrum_iff_rayleighQuotients_top.2 hbdd)]
 
 /-! ### Perturbations -/
 

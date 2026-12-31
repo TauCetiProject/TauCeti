@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.HomotopyInvariance
+public import TauCeti.Topology.PathSpace.Moore.OverMap.Pullback
 public import TauCeti.Topology.PathSpace.Moore.Replacement.Identity
 
 /-!
@@ -21,6 +22,10 @@ of `X`, the map `(y, (e, γ)) ↦ e` is homotopic to `g ∘ fst`
 (`TauCeti.MooreReplacement.pullbackIdHomotopyEquiv`). So `(y, (e, γ)) ↦ e` is injective on cubical
 homology exactly when `g` is.
 
+The homotopy pullbacks of `p` along two homotopic maps are homotopy equivalent, by appending the
+tracks of the homotopy (`TauCeti.MooreOverMap.replacementPullbackMap`), so this map induces a
+quasi-isomorphism as well.
+
 ## Main results
 
 * `TauCeti.quasiIso_normalizedCubicalChainComplex_map_proj`: the projection from the total space of
@@ -28,6 +33,9 @@ homology exactly when `g` is.
 * `TauCeti.MooreReplacement.injective_homologyMap_proj_comp_pullbackSnd_iff`: on the base change
   along `g` of the Moore-path replacement of the identity, `(y, (e, γ)) ↦ e` is injective on
   cubical homology if and only if `g` is.
+* `TauCeti.MooreOverMap.quasiIso_normalizedCubicalChainComplex_map_replacementPullbackMap_ofTrack`:
+  appending the tracks of a homotopy induces a quasi-isomorphism between the normalized cubical
+  chains of homotopy pullbacks.
 
 ## References
 
@@ -111,6 +119,20 @@ theorem injective_homologyMap_proj_comp_pullbackSnd_iff {X Y : Type u} [Topologi
   rw [← ModuleCat.mono_iff_injective, ← ModuleCat.mono_iff_injective, h, mono_comp_iff_of_isIso]
 
 end MooreReplacement
+
+/-- **Following the tracks of a homotopy is a quasi-isomorphism** on the normalized cubical chains
+of homotopy pullbacks: for a homotopy `H` from `θ` to `θ'` and a map `p : E → B`, the map
+`(d, (e, γ)) ↦ (d, (e, γ ⋆ H_d))` from the homotopy pullback along `θ` to the one along `θ'` has a
+homotopy inverse, which follows the tracks backwards. -/
+theorem MooreOverMap.quasiIso_normalizedCubicalChainComplex_map_replacementPullbackMap_ofTrack
+    {D : Type u} [TopologicalSpace D] {θ θ' : C(D, B)} (H : θ.Homotopy θ') (p : C(E, B)) :
+    QuasiIso ((normalizedCubicalChainComplex R).map
+      (TopCat.ofHom ((ofTrack H).replacementPullbackMap p))) := by
+  have h := ((ofTrack H).replacementPullbackHomotopyEquiv (.ofTrack H.symm)
+    (homotopic_ofTrack_symm_comp_ofTrack H)
+    (by simpa using homotopic_ofTrack_symm_comp_ofTrack H.symm)
+    p).quasiIso_normalizedCubicalChainComplex_map (k := R)
+  rwa [replacementPullbackHomotopyEquiv_toFun] at h
 
 end TauCeti
 

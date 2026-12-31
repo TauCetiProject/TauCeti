@@ -260,6 +260,14 @@ theorem criticalPoints_neg : criticalPoints I (-f) = criticalPoints I f := by
   ext x
   rw [mem_criticalPoints, mem_criticalPoints, mvfderiv_neg, neg_eq_zero]
 
+/-- The functions `c - f` and `f` have the same critical points. -/
+@[simp]
+theorem criticalPoints_const_sub (c : ℝ) (f : M → ℝ) :
+    criticalPoints I (fun x ↦ c - f x) = criticalPoints I f := by
+  ext x
+  simp only [mem_criticalPoints, sub_eq_add_neg, TauCeti.mvfderiv_const_add,
+    mvfderiv_fun_neg, neg_eq_zero]
+
 /-! ### Composition with a local diffeomorphism -/
 
 section LocalDiffeomorph

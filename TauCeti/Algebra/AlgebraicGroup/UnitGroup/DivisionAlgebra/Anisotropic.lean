@@ -8,8 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Centralizer
 public import TauCeti.Algebra.AlgebraicGroup.UnitGroup.StandardComodule
-import Mathlib.RingTheory.Algebraic.Integral
-import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.CentralPoint
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Faithful
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Indecomposable
 
 /-!
 # The unit group of a division algebra is anisotropic modulo its centre
@@ -23,13 +23,13 @@ The proofs use only that `D` has no zero divisors and is finite free as a module
 may be any commutative ring. So the results also apply to an order in a division algebra that is
 free over its base ring.
 
-Let `D(X) → G` be a homomorphism from a diagonalizable group, and decompose the standard
-representation of `G` on `D` into weight spaces for `D(X)`. Right multiplications by elements of `D`
-commute with `G`, so each weight space is a right ideal of `D`
-(`TauCeti.UnitGroup.mul_mem_weightSpace`). If `a` and `b` are nonzero elements of `D`, then some
-multiple `b * c` is a nonzero scalar multiple of `a`. So any two nonzero weight spaces meet, and
-there is only one weight (`TauCeti.UnitGroup.exists_weightSpace_eq_top`). Hence `D(X)` acts by
-scalars, and it is central because the representation is faithful.
+Right multiplications by elements of `D` are endomorphisms of the standard representation of `G` on
+`D`, so every endomorphism of the module `D` over the ring of these endomorphisms is the left
+multiplication by an element of `D`. The only idempotents of `D` are `0` and `1`, so this module is
+indecomposable (`TauCeti.UnitGroup.isIndecomposableModule_standardComodule`). Hence every
+homomorphism `D(X) → G` from a diagonalizable group has only one weight on `D`
+(`TauCeti.UnitGroup.exists_weightSpace_eq_top`). So `D(X)` acts by scalars, and it is central
+because the representation is faithful.
 
 In particular every cocharacter `λ` of `G` is of the form `t ↦ tⁿ`, so its dynamic parabolic
 subgroup `P(λ)` and its dynamic Levi subgroup `Z(λ)` are both the whole of `G`. By the theorem of
@@ -76,23 +76,9 @@ from a diagonalizable group to the unit group of `D`, one weight space of the st
 representation is all of `D`. -/
 theorem exists_weightSpace_eq_top {X : Type*}
     (π : coordinateHopfAlgebra R D →ₗc[R] MonoidAlgebra R X) :
-    ∃ x, DiagonalizableGroup.weightSpace D π x = ⊤ := by
-  have hinj := FaithfulSMul.algebraMap_injective R D
-  have : Nontrivial R := Module.nontrivial R D
-  obtain ⟨x, hx⟩ := DiagonalizableGroup.exists_weightSpace_ne_bot D π
-  obtain ⟨a, ha, ha0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hx
-  let := Classical.decEq X
-  have h := DiagonalizableGroup.isInternal_weightSpace D π
-  refine ⟨x, eq_top_iff.mpr (h.submodule_iSup_eq_top.ge.trans (iSup_le fun y b hb ↦ ?_))⟩
-  rcases eq_or_ne b 0 with rfl | hb0
-  · exact zero_mem _
-  -- Two nonzero elements of `D` have a common nonzero right multiple up to a scalar.
-  obtain ⟨c, d, hd, hcd⟩ := Algebra.IsAlgebraic.exists_smul_eq_mul R a hb0
-  have hda : d • a ≠ 0 := by
-    rw [Algebra.smul_def]
-    exact mul_ne_zero ((map_ne_zero_iff _ hinj).mpr hd) ha0
-  rwa [DiagonalizableGroup.eq_of_mem_weightSpace hda (Submodule.smul_mem _ d ha)
-    (hcd ▸ mul_mem_weightSpace hb c)]
+    ∃ x, DiagonalizableGroup.weightSpace D π x = ⊤ :=
+  (isIndecomposableModule_standardComodule
+    (isIndecomposableModule_self_of_isDomain D)).exists_weightSpace_eq_top π
 
 /-- A cocharacter of the unit group of a division algebra `D` has only one weight on the standard
 representation. -/
@@ -109,9 +95,7 @@ theorem isCentralPoint_of_bialgHom {X : Type*} [CommMonoid X]
     (π : coordinateHopfAlgebra R D →ₐc[R] MonoidAlgebra R X) :
     HopfAlgebra.IsCentralPoint (toConv π.toAlgHom) := by
   obtain ⟨x, hx⟩ := exists_weightSpace_eq_top π.toCoalgHom
-  exact HopfAlgebra.isCentralPoint_of_endOfPoint_one_tmul_eq_tmul (isFaithful_standardComodule R D)
-    fun v ↦ (DiagonalizableGroup.mem_weightSpace_iff_endOfPoint _ _ _ v).mp
-      (hx ▸ Submodule.mem_top)
+  exact (isFaithful_standardComodule R D).isCentralPoint_of_weightSpace_eq_top hx
 
 /-- **Every cocharacter of the unit group of a division algebra is `t ↦ tⁿ`** for some integer
 `n`, where the unit `t` of a commutative algebra `S` is regarded as the scalar `1 ⊗ t` of

@@ -46,6 +46,8 @@ function is `∑ count(n) xⁿ`, a power series over any semiring.
 * `TauCeti.CombinatorialClass.finite_and_coeff_pow_powerSeriesMk_natCard`: for a weight with
   finitely many elements of each weight, the lists of `k` elements are finite in each total weight
   and counted by the `k`-th power of the series counting the elements by weight.
+  For a class this is `TauCeti.CombinatorialClass.coeff_ogf_pow`: the sequences of `k` objects have
+  the series `A(x)ᵏ`.
 * `TauCeti.CombinatorialClass.ogf_seq`: if `A` has finite sizes and no object of size `0`, then
   `SEQ(A)` has finite sizes and `(1 - A(x)) · SEQ(A)(x) = 1` over every ring; over a semiring
   this is `SEQ(A)(x) = 1 + A(x) · SEQ(A)(x)` (`TauCeti.CombinatorialClass.ogf_seq_eq`).
@@ -131,6 +133,12 @@ size `n`. -/
 @[simp]
 theorem coeff_ogf (R : Type*) [Semiring R] (n : ℕ) : coeff n (A.ogf R) = A.count n := by
   rw [ogf, coeff_mk]
+
+/-- The constant coefficient of the ordinary generating function is the number of objects of
+size `0`. -/
+@[simp]
+theorem constantCoeff_ogf (R : Type*) [Semiring R] : constantCoeff (A.ogf R) = A.count 0 := by
+  rw [← coeff_zero_eq_constantCoeff_apply, coeff_ogf]
 
 /-- Unfolding `ogf`. -/
 theorem ogf_def (R : Type*) [Semiring R] : A.ogf R = PowerSeries.mk fun n => (A.count n : R) := by
@@ -508,6 +516,15 @@ theorem finite_and_coeff_pow_powerSeriesMk_natCard (h : ∀ i, Finite {a // p a 
       Nat.card_congr (eB q.2)]
 
 end ListPow
+
+/-- **Sequences of a fixed length.** If `A` has finite sizes, the lists of `k` objects of total size
+`n` are counted by the coefficient of `xⁿ` in `A(x)ᵏ`. -/
+theorem coeff_ogf_pow (R : Type*) [Semiring R] (hA : A.FiniteSizes) (k n : ℕ) :
+    coeff n (A.ogf R ^ k) =
+      Nat.card {l : List A.Carrier // l.length = k ∧ (l.map A.size).sum = n} := by
+  have h := (finite_and_coeff_pow_powerSeriesMk_natCard (fun _ : A.Carrier => True) A.size
+    (by simpa using (finiteSizes_iff A).1 hA) R k n).2
+  simpa [ogf_def, count_def] using h
 
 end CombinatorialClass
 

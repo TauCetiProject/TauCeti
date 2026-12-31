@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.Probability.Distributions.Gibbs.Potential
+import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
@@ -46,8 +47,9 @@ the dynamics is hypocoercive rather than coercive.
 * `TauCeti.langevinSym_clm_apply`, `TauCeti.velocityAverage_clm_apply`: for `f (x, ω) = L x ω`
   linear in the velocity, `S f = -α f` and `f_S = 0`.
 * `TauCeti.langevinSym_eq_sum`: `S f` in terms of the derivatives of `f` on phase space.
-* `ContDiff.continuous_langevinSym`, `HasCompactSupport.langevinSym`: `S f` is continuous for `f` of
-  class `C²` and has compact support if `f` has.
+* `ContDiff.continuous_langevinSym`, `ContDiff.measurable_langevinSym`,
+  `HasCompactSupport.langevinSym`: `S f` is continuous for `f` of class `C²`, measurable for `f` of
+  class `C¹`, and has compact support if `f` has.
 
 ## References
 
@@ -247,6 +249,21 @@ theorem _root_.ContDiff.continuous_langevinSym (α β : ℝ) {f : X × Euclidean
   have := (hf.fderiv_right (m := 1) (by norm_num)).continuous_fderiv one_ne_zero
   refine .congr ?_ fun z ↦ (langevinSym_eq_sum α β hf.contDiffAt).symm
   fun_prop
+
+/-- `S f` is measurable for `f` of class `C¹`. The Laplacian in the velocity is then defined with
+junk values where the second derivatives do not exist. -/
+theorem _root_.ContDiff.measurable_langevinSym [MeasurableSpace X] [OpensMeasurableSpace X]
+    (α β : ℝ) {f : X × EuclideanSpace ℝ ι → ℝ} (hf : ContDiff ℝ 1 f) :
+    Measurable (langevinSym α β f) := by
+  -- The derivative in the velocity is jointly continuous, so its own derivative is measurable.
+  have hD : Continuous fun z : X × EuclideanSpace ℝ ι ↦ fderiv ℝ (fun w ↦ f (z.1, w)) z.2 := by
+    simp_rw [fun z : X × EuclideanSpace ℝ ι ↦
+      fderiv_slice_right (a := z.1) (b := z.2) (hf.differentiable one_ne_zero z)]
+    exact (hf.continuous_fderiv one_ne_zero).clm_comp continuous_const
+  have hD₂ := measurable_fderiv_with_param ℝ (f := fun x w ↦ fderiv ℝ (fun w ↦ f (x, w)) w) hD
+  simp only [funext (langevinSym_def α β f), laplacian_eq_traceL]
+  exact ((ContinuousLinearMap.continuous _).measurable.comp hD₂ |>.const_mul _).sub
+    ((hD.clm_apply continuous_snd).measurable.const_mul _)
 
 end Normed
 

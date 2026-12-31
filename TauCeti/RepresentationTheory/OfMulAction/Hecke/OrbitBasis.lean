@@ -15,6 +15,9 @@ many such orbits. Thus its orbit values identify its underlying module with the 
 the diagonal orbit space. The resulting basis consists of orbit indicators. Neither the orbits
 nor the underlying permutation set need be finite for this module identification.
 
+Coefficient change along any semiring homomorphism preserves the orbit indicators, so its
+image spans the target module (`TauCeti.PermutationHecke.span_range_map_eq_top`).
+
 When the action has finitely many group orbits and finite point-stabilizer orbits, these
 coordinates give an integral basis for the full permutation centralizer and allow coefficient
 extension without a flatness assumption.
@@ -117,5 +120,13 @@ theorem map_orbitBasis {B : Type*} [Semiring B] (f : A →+* B)
     map f (orbitBasis G S A q) = orbitBasis G S B q := by
   induction q using Quotient.inductionOn with | h p => ?_
   simpa only [orbitBasis_mk] using map_indicator_orbit f p
+
+variable (G S) in
+/-- For any semiring homomorphism `f : A →+* B`, every element of the permutation Hecke module
+over `B` is a `B`-linear combination of images of elements over `A`. -/
+theorem span_range_map_eq_top {B : Type*} [Semiring B] (f : A →+* B) :
+    Submodule.span B (Set.range (map (G := G) (S := S) f)) = ⊤ :=
+  eq_top_iff.mpr <| (orbitBasis G S B).span_eq.ge.trans <| Submodule.span_mono <|
+    Set.range_subset_iff.mpr fun q ↦ ⟨orbitBasis G S A q, map_orbitBasis f q⟩
 
 end TauCeti.PermutationHecke
