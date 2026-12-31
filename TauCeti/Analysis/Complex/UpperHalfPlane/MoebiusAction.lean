@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.UpperHalfPlane.MoebiusAction
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjJ.Basic
 import TauCeti.Algebra.Field.LinearFractional
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.GLPos.Basic
 
 /-!
 # The Möbius-action conjugation at a positive determinant
@@ -37,12 +38,16 @@ unfolded by hand.
 * `UpperHalfPlane.num_sub_smul_mul_denom`: the difference formula
   `g • z - g • τ = det g · (z - τ) / ((cz + d)(cτ + d))` for `det g > 0`, with the denominator of
   `g • z` cleared.
+* `UpperHalfPlane.smul_eq_vadd_smul_of_apply_one_zero_eq_zero`: an upper triangular real matrix
+  of positive determinant acts by scaling by `a / d` followed by translation by `b / d`.
 * `UpperHalfPlane.coe_smul_of_apply_zero_one_eq_zero`: an upper triangular element
   `!![a, b; 0, a⁻¹]` of `SL(2, ℝ)` acts on `ℍ` by `τ ↦ a ^ 2 * τ + a * b`.
 * `UpperHalfPlane.J_smul_re`, `UpperHalfPlane.J_smul_im`, `UpperHalfPlane.J_smul_J_smul`: the
   involution `J : z ↦ -conj z` negates the real part, preserves the imaginary part, and is an
   involution of `ℍ`.
 * `UpperHalfPlane.J_notMem_glPos`: the matrix `J` does not have positive determinant.
+* `UpperHalfPlane.val_J_mul_mul_val_J`: conjugation by `J` changes the signs of the off-diagonal
+  entries of a matrix.
 * `Matrix.SpecialLinearGroup.J_mul_mapGL_mul_J`, `Matrix.SpecialLinearGroup.inv_J_mul_mapGL_mul_J`,
   `Matrix.SpecialLinearGroup.J_mul_mapGL`: conjugation by `J` realizes `conjJ` on the image of
   `SL(2, R)` in `GL(2, ℝ)`.
@@ -118,6 +123,22 @@ form and only this form makes the lemma usable as a conditional `simp` rule. -/
 lemma σ_eq_refl_of_det_pos {g : GL (Fin 2) ℝ}
     (hg : 0 < (g : Matrix (Fin 2) (Fin 2) ℝ).det) : σ g = ContinuousAlgEquiv.refl ℝ ℂ :=
   ite_eq_left (by rwa [Matrix.GeneralLinearGroup.val_det_apply])
+
+/-- An upper triangular real matrix with positive diagonal ratio acts on the upper half-plane
+by scaling by `a / d` and then translating by `b / d`. -/
+theorem smul_eq_vadd_smul_of_apply_one_zero_eq_zero {g : GL (Fin 2) ℝ} (hg : g 1 0 = 0)
+    (hpos : 0 < g 0 0 / g 1 1) (τ : ℍ) :
+    g • τ = (g 0 1 / g 1 1 : ℝ) +ᵥ (⟨g 0 0 / g 1 1, hpos⟩ : {x : ℝ // 0 < x}) • τ := by
+  have hd : ((g 1 1 : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr fun h ↦ by
+    simp [h] at hpos
+  have hdet : 0 < g.det.val := by
+    rw [Matrix.GeneralLinearGroup.val_det_apply]
+    exact Matrix.GeneralLinearGroup.det_pos_of_apply_one_zero_eq_zero_of_div_pos hg hpos
+  apply UpperHalfPlane.ext
+  rw [coe_smul_of_det_pos hdet, coe_vadd, coe_pos_real_smul, num, denom, hg]
+  simp only [Complex.ofReal_zero, zero_mul, zero_add, Complex.real_smul, Complex.ofReal_div]
+  field_simp
+  ring
 
 /-- The `SL(2, ℝ)`-action on `ℍ` is the `GL(2, ℝ)`-action of the underlying matrix. -/
 @[simp]
@@ -211,6 +232,12 @@ theorem J_smul_J_smul (τ : ℍ) : J • J • τ = τ := by
 theorem J_notMem_glPos : J ∉ GL(2, ℝ)⁺ := by
   rw [Matrix.mem_glpos, det_J]
   norm_num
+
+/-- Conjugation by `J = diag(-1, 1)` changes the signs of the off-diagonal entries of a matrix. -/
+theorem val_J_mul_mul_val_J (M : Matrix (Fin 2) (Fin 2) ℝ) :
+    (J : Matrix (Fin 2) (Fin 2) ℝ) * M * J = !![M 0 0, -M 0 1; -M 1 0, M 1 1] := by
+  rw [val_J, Matrix.eta_fin_two M]
+  simp
 
 /-- Conjugation by `J` realizes `conjJ` on the image of `SL(2, R)` in `GL(2, ℝ)`. -/
 theorem _root_.Matrix.SpecialLinearGroup.J_mul_mapGL_mul_J {R : Type*} [CommRing R]

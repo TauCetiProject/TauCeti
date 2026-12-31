@@ -11,7 +11,7 @@ public import Mathlib.LinearAlgebra.Projectivization.Basic
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
 public import TauCeti.NumberTheory.Dwork.SymmetryGroup
-public import TauCeti.RingTheory.LocalRing.Hessian
+public import TauCeti.RingTheory.Derivation.Hessian
 public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Projective.ZeroLocus
 public import TauCeti.RingTheory.MvPolynomial.Ideal.Derivative
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas

@@ -89,7 +89,7 @@ an infinite type it vanishes when `p < 1`.
 
 A finite sum in `ℝ≥0∞` has only finitely many terms at least one, so for `0 ≤ p` the `p`-th power
 sum of the distances from a real family that is not bounded above to one that is bounded above is
-infinite.
+infinite. For the same reason a finite sum of natural numbers is a natural number.
 
 ## Main declarations
 
@@ -102,6 +102,7 @@ infinite.
   sum.
 * `ENNReal.tendsto_tsum_subtype_of_ne_top`: sums over sets which converge pointwise inside a set
   with finite sum converge.
+* `ENNReal.exists_tsum_eq_natCast`: a finite sum of natural numbers is a natural number.
 * `ENNReal.tsum_indicator_one`: summing the indicator of `s` with value one gives `s.encard`.
 * `ENNReal.tsum_ite_eq_div` factors a common divisor out of a sum omitting one index.
 * `ENNReal.le_one_add_tsum_pow_indicator`: `y ≤ 1 + ∑ₖ 2^k 1{2^k < y}`.
@@ -258,6 +259,19 @@ theorem ENNReal.tendsto_tsum_subtype_of_ne_top {α ι : Type*} {l : Filter α} {
   rw [← key hS₀]
   refine Tendsto.congr' (hB.mono fun u hu ↦ key hu) (ENNReal.tendsto_ofReal ?_)
   exact (ENNReal.summable_toReal hφ).tendsto_tsum_subtype (φ := fun s ↦ (φ s).toReal) hS hB
+
+/-- The sum of a family of natural numbers in `ℝ≥0∞` is a natural number if it is finite. -/
+theorem ENNReal.exists_tsum_eq_natCast {ι : Type*} {a : ι → ℝ≥0∞} (ha : ∀ i, ∃ n : ℕ, a i = n)
+    (hfin : ∑' i, a i ≠ ∞) : ∃ n : ℕ, ∑' i, a i = n := by
+  choose n hn using ha
+  -- Only finitely many terms are at least one, and the others vanish.
+  have hs := ENNReal.finite_const_le_of_tsum_ne_top hfin one_ne_zero
+  refine ⟨∑ i ∈ hs.toFinset, n i, ?_⟩
+  rw [tsum_eq_sum (s := hs.toFinset) fun i hi ↦ ?_, Nat.cast_sum]
+  · exact Finset.sum_congr rfl fun i _ ↦ hn i
+  · have hi' : a i < 1 := by simpa using hi
+    rw [hn, Nat.cast_lt_one] at hi'
+    rw [hn, hi', Nat.cast_zero]
 
 /-- Summing the indicator of a set with value one counts its elements. -/
 theorem ENNReal.tsum_indicator_one {β : Type*} (s : Set β) :

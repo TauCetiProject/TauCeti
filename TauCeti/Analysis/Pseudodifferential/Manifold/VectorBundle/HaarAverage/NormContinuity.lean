@@ -10,10 +10,8 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Topology
 public import TauCeti.Geometry.Manifold.VectorBundle.IsometricAction
 public import TauCeti.RepresentationTheory.Compact.Intertwiner.NormContinuous
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HaarAverage.Bochner
-import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HaarAverage.Continuity
-import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HaarAverage.Equivariant
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HaarAverage.JointContinuity
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Topology.Compact
-import TauCeti.Geometry.Diffeomorphism.Action
 import TauCeti.Geometry.Manifold.VectorBundle.Section.IsometricAction.Representation
 
 /-!
@@ -189,11 +187,13 @@ theorem sectionChartSobolevExtension_mem_continuousVectors_linHom
       (linHom (sectionChartSobolevRepresentation he ψ t ρ hρ b hψ hρψ σ hσ s)
         (sectionChartSobolevRepresentation he' φ t' χ hχ b' hφ hχφ τ hτ q)).continuousVectors := by
   have := compactSpace_of_forall_sum_cutoffPullback_eq_one he ψ hψ
-  obtain ⟨Q, hQ⟩ :=
-    exists_continuousMap_sectionClassicalPseudodifferentialOperators_of_isContMDiff hΦ hΨ hP
+  obtain ⟨T, hTc, hT⟩ :=
+    sectionClassicalPseudodifferentialOperators.exists_continuousLinearMap_of_isContMDiff (m := m)
+      hΦ hΨ
+  have hTP : Continuous fun g ↦ T g ⟨P, hP⟩ := hTc.comp (.prodMk_left _)
   refine sectionChartSobolevExtension_mem_continuousVectors_linHom_of_continuousMap hψ hρψ hφ hχφ hσ
-    hτ (Q := Q) (fun g ↦ LinearMap.ext fun v ↦ ContMDiffSection.ext fun x ↦ ?_) hq
-  rw [hQ g (σ g⁻¹ v) v fun x ↦ by rw [← hσΦ, σ.self_inv_apply], ← hτΨ]
+    hτ (Q := ⟨_, hTP⟩) (fun g ↦ LinearMap.ext fun v ↦ ContMDiffSection.ext fun x ↦ ?_) hq
+  rw [ContinuousMap.coe_mk, hT g ⟨P, hP⟩ (σ g⁻¹ v) v fun x ↦ by rw [← hσΦ, σ.self_inv_apply], ← hτΨ]
   rfl
 
 /-- **Conjugation is norm continuous on limits of classical operators.** For smooth isometric
@@ -245,33 +245,6 @@ theorem sectionChartSobolevExtension_eq_integral_linHom [IsTopologicalGroup G]
 
 omit [MeasurableSpace G] [BorelSpace G]
 
-/-- A classical operator has a Haar average, which is an equivariant classical operator. -/
-private theorem exists_average
-    {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
-    [IsTopologicalGroup G] [MeasurableSpace G] [BorelSpace G]
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) :
-    ∃ Q ∈ sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F)
-      m, (∀ g u, Q (σ g u) = τ g (Q u)) ∧
-        ∀ u x (ℓ : F x →L[ℂ] ℂ), ℓ (Q u x) = ∫ g, ℓ (τ g (P (σ g⁻¹ u)) x) ∂haarProb G := by
-  have : ContMDiffConstSMul 𝓘(ℝ, CoordinateSpace n) ∞ G M := ContMDiffSMul.contMDiffConstSMul IG
-  -- For `ρ = Diffeomorph.smulMonoidHom _ ∞ G M`, by definition `ρ g` is the map `g • ·` and
-  -- `(ρ g).symm x` is `g⁻¹ • x`, so the smoothness, fibre and section arguments below typecheck.
-  -- This relies on the exposed bodies of `Diffeomorph.smulMonoidHom` and `Diffeomorph.constSmul`.
-  obtain ⟨Q, hQ, hPQ, hQG⟩ :=
-    exists_mem_sectionClassicalPseudodifferentialOperators_forall_apply_eq_integral_and_apply_eq
-      (IG := IG) (haarProb G) (ρ := Diffeomorph.smulMonoidHom 𝓘(ℝ, CoordinateSpace n) ∞ G M)
-      (Φ := fun g x ↦ (Ψ g x).toContinuousLinearMap)
-      (Ψ := fun g x ↦ ((Φ.linearIsometryEquiv g x).symm.toContinuousLinearEquiv :
-        E x →L[ℂ] E (g⁻¹ • x)))
-      (contMDiff_inv_smul IG 𝓘(ℝ, CoordinateSpace n) ∞)
-      (IsometricBundleAction.isContMDiff_iff.1 hΨ) hΦ.contMDiffOn_linearIsometryEquiv_symm
-      (fun g ↦ σ g⁻¹)
-      (fun g u x ↦ (hσΦ g⁻¹ u _).trans (Φ.linearIsometryEquiv_symm_apply_section g u x).symm)
-      Φ Ψ (fun _ _ _ ↦ rfl) (fun g ↦ hσΦ g⁻¹) hP
-  refine ⟨Q, hQ, fun g u ↦ ContMDiffSection.ext fun x ↦ ?_, fun u x ℓ ↦ ?_⟩
-  · rw [hQG g u (σ g u) (hσΦ g u), hτΨ]
-  · simp only [hτΨ, (hPQ u x ℓ).2]
-
 /-- **Equivariant limits of classical operators are limits of equivariant classical operators.** For
 smooth isometric actions of a compact Lie group `G` as in
 `TauCeti.sectionChartSobolevExtension_mem_continuousVectors_linHom` and `q ≤ s - m`, a bounded
@@ -300,10 +273,15 @@ theorem closure_sectionChartSobolevExtension_inter_intertwining (hq : q ≤ s - 
       (continuous_sectionChartSobolevRepresentation_apply he ψ t ρ hρ b hψ hρψ σ hσ hσG s) _
       (continuous_sectionChartSobolevRepresentation_apply he' φ t' χ hχ b' hφ hχφ τ hτ hτG q) T hTG]
     refine map_mem_closure (continuous_averageOperator _ _ _ _) hT ?_
+    open sectionClassicalPseudodifferentialOperators in
+    obtain ⟨A, hA, hAG, -⟩ :=
+      exists_continuousLinearMap_haarAverage_of_isContMDiff (m := m) hΦ hΨ (haarProb G)
     rintro _ ⟨P, hP, rfl⟩
-    obtain ⟨Q, hQ, hQG, hPQ⟩ := exists_average hΦ hΨ hσΦ hτΨ hP
-    exact ⟨Q, ⟨hQ, hQG⟩,
-      (averageOperator_sectionChartSobolevExtension_eq hψ hρψ hφ hχφ hσ hτ hσG hτG hP hPQ hq).symm⟩
+    refine ⟨(A ⟨P, hP⟩).val, ⟨(A ⟨P, hP⟩).property, fun g u ↦ ContMDiffSection.ext fun x ↦ ?_⟩,
+      (averageOperator_sectionChartSobolevExtension_eq hψ hρψ hφ hχφ hσ hτ hσG hτG hP
+        (fun u x ℓ ↦ ?_) hq).symm⟩
+    · rw [hAG ⟨P, hP⟩ g u (σ g u) (hσΦ g u), hτΨ]
+    · simp only [hτΨ, (hA ⟨P, hP⟩ (fun g ↦ σ g⁻¹) (fun g ↦ hσΦ g⁻¹) u x ℓ).2]
   · rintro _ ⟨P, ⟨hP, hPG⟩, rfl⟩ g
     exact sectionChartSobolevExtension_comp_sectionChartSobolevRepresentation he ψ t ρ hρ b hψ hρψ σ
       hσ he' φ t' χ hχ b' hφ hχφ τ hτ hP (hPG g) hq
