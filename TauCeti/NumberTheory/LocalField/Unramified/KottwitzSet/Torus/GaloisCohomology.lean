@@ -198,13 +198,9 @@ open Representation TauCeti.MultiplicativeType
 /-- **The group `H¹(E, T)` is finite** for a torus `T`, in every characteristic. -/
 instance : Finite (GaloisH1 E T.obj) := by
   obtain ⟨M, _, ⟨e⟩⟩ := T.exists_nonempty_kottwitzSet_mulEquiv_coinvariants
-  have : AddGroup.FG (CocharacterGroup E M T.obj) :=
-    Module.Finite.iff_addGroup_fg.1 inferInstance
   have : AddGroup.FG (cocharacterRepresentation E M T.obj).Coinvariants :=
-    AddGroup.fg_of_surjective (f := (Coinvariants.mk _).toAddMonoidHom)
-      (Coinvariants.mk_surjective _)
-  have : Group.FG (KottwitzSet E T.obj) :=
-    Group.fg_of_surjective (f := e.symm.toMonoidHom) e.symm.surjective
+    Module.Finite.iff_addGroup_fg.1 (Coinvariants.instFinite _)
+  have : Group.FG (KottwitzSet E T.obj) := (isMulFG_congr e).2 inferInstance
   have := TauCeti.CommGroup.finite_torsion_of_fg (KottwitzSet E T.obj)
   exact .of_equiv _ (galoisH1MulEquivTorsion T).symm.toEquiv
 

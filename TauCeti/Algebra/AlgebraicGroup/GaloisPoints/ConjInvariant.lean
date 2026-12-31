@@ -98,14 +98,6 @@ end Centralizer
 
 variable {L : Type*} [CommRing L] [Algebra R L] {g g' g'' : WithConv (H →ₐ[R] R)}
 
-/-- The inclusion of the centralizer is equivariant, in the form that `NonabelianH1.conjInvariant`
-expects. -/
-private theorem map_id_smul [TopologicalSpace Gal(L/R)] (γ : Gal(L/R))
-    (x : GaloisPoints R (CommHopfAlgCat.quotient (.of R H) (pointCentralizer {g})) L) :
-    map L (mkPointCentralizer {g}) (ContinuousMonoidHom.id Gal(L/R) γ • x) =
-      γ • map L (mkPointCentralizer {g}) x :=
-  map_smul _ γ x
-
 /-- A rational point conjugate to `g` over `L` is a fixed point in the conjugacy class of `g`. -/
 private theorem ofRational_mem_fixedConjClass
     (h : IsConj (AlgHom.mapValue (Algebra.ofId R L) g) (AlgHom.mapValue (Algebra.ofId R L) g')) :
@@ -125,7 +117,9 @@ noncomputable def conjInvariant
     NonabelianH1 Gal(L/R)
       (GaloisPoints R (CommHopfAlgCat.quotient (.of R H) (pointCentralizer {g})) L) :=
   NonabelianH1.conjInvariant (fun γ ↦ smul_ofRational γ g) (range_map_mkPointCentralizer g L)
-    map_id_smul (isEmbedding_map_mkPointCentralizer g L)
+    -- This is `map_smul`. The bare term has a type with `γ` in place of `ContinuousMonoidHom.id _ γ`,
+    -- and then `rw` does not recognize `NonabelianH1.conjInvariant` in the proofs below.
+    (fun γ x ↦ by simp) (isEmbedding_map_mkPointCentralizer g L)
     ⟨_, ofRational_mem_fixedConjClass h⟩
 
 variable
@@ -150,7 +144,7 @@ theorem exists_cocycle_map_mkPointCentralizer_eq {y : WithConv (H →ₐ[R] L)}
     ∃ c : NonabelianH1.Cocycle Gal(L/R)
       (GaloisPoints R (CommHopfAlgCat.quotient (.of R H) (pointCentralizer {g})) L),
       ∀ γ, map L (mkPointCentralizer {g}) (c γ) = (equiv R H L y)⁻¹ * γ • equiv R H L y :=
-  ⟨.connecting map_id_smul (isEmbedding_map_mkPointCentralizer g L) (equiv R H L y)
+  ⟨.connecting (fun γ x ↦ map_smul _ γ x) (isEmbedding_map_mkPointCentralizer g L) (equiv R H L y)
     (NonabelianH1.inv_mul_smul_mem_range_of_smul_mul_mul_inv_eq (fun γ ↦ smul_ofRational γ g)
       (range_map_mkPointCentralizer g L) fun γ ↦ by
         have hy' := congrArg (equiv R H L) hy
@@ -201,7 +195,7 @@ theorem exists_conjInvariant_eq {z : NonabelianH1 Gal(L/R)
     ∃ (g' : WithConv (H →ₐ[R] R)) (h : IsConj (AlgHom.mapValue (Algebra.ofId R L) g)
       (AlgHom.mapValue (Algebra.ofId R L) g')), conjInvariant g g' h = z := by
   obtain ⟨⟨x, hx⟩, rfl⟩ := (NonabelianH1.map_eq_one_iff_mem_range_conjInvariant
-    (fun γ ↦ smul_ofRational γ g) (range_map_mkPointCentralizer g L) map_id_smul
+    (fun γ ↦ smul_ofRational γ g) (range_map_mkPointCentralizer g L) (fun γ x ↦ map_smul _ γ x)
     (isEmbedding_map_mkPointCentralizer g L)).1 hz
   obtain ⟨hconj, hfix⟩ := mem_fixedConjClass_iff.1 hx
   obtain ⟨g', rfl⟩ := mem_range_ofRational_iff.2 hfix
