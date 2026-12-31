@@ -32,8 +32,8 @@ representations of `Q`, then so are the former.
 This is a form of the Hochschild–Serre argument for `ker φ` and its subgroup `H ∩ ker φ` of finite
 index. The proof is by dimension shifting. The representation `V` embeds into `Ind_H^G V`.
 
-* The representations `Ind_H^G W` are acyclic. Indeed `Ind_H^G` is exact and preserves injective
-  objects, and `(Ind_H^G W)^{ker φ}` is `W^{H ∩ ker φ}`
+* The representations `Ind_H^G W`, for `W` a smooth representation of `H`, are acyclic. Indeed
+  `Ind_H^G` is exact and preserves injective objects, and `(Ind_H^G W)^{ker φ}` is `W^{H ∩ ker φ}`
   (`TauCeti.SmoothRep.indFunctorCompKerInvariantsFunctorIso`), so that the derived invariants of
   `Ind_H^G W` are those of `W`, which vanish in positive degrees.
 * The invariants of `Ind_H^G W` under `H ∩ ker φ` embed into a finite product of copies of
@@ -100,10 +100,12 @@ private theorem prop_kerInvariantsFunctor_obj_res_ind [SeparatelyContinuousMul Q
     change φ (h : G) = φ g at hh
     exact ⟨⟨g * (h : G)⁻¹, by simp [MonoidHom.mem_ker, hh]⟩, by simp⟩
   choose γ hγ using hγ
+  have hγH (c : G ⧸ H) : ∀ h ∈ H, (γ c : G)⁻¹ * h * γ c ∈ H :=
+    fun h hh ↦ Subgroup.Normal.conj_mem' ‹_› h hh (γ c)
   let ev (c : G ⧸ H) : (kerInvariantsFunctor A _ hφH).obj
       ((resFunctor A ⟨H.subtype, continuous_subtypeVal⟩).obj ((indFunctor.{u, v, u} A H).obj W)) ⟶
         (kerInvariantsFunctor A _ hφH).obj W :=
-    (indKerInvariantsEval.{u, u, v, v'} (A := A) hφH (γ c)).app W
+    (indKerInvariantsEval.{u, u, v, v'} (A := A) hφH (γ c) (hγH c)).app W
   have : Mono (Pi.lift ev) := by
     refine (mono_iff_injective _).2 fun f f' hff' ↦ Subtype.ext (indFunctor_obj_ext fun g ↦ ?_)
     -- Write `g` as the product of an element `h` of `H` and the representative of its coset.
@@ -114,8 +116,9 @@ private theorem prop_kerInvariantsFunctor_obj_res_ind [SeparatelyContinuousMul Q
       rw [← Pi.lift_comp_π ev g]
       exact congrArg (Pi.π (fun _ : G ⧸ H ↦ (kerInvariantsFunctor A _ hφH).obj W) g).hom.hom hff'
     have hval : f.val.val.val (γ g) = f'.val.val.val (γ g) :=
-      (coe_indKerInvariantsEval_app_hom_hom_apply hφH (γ g) W f).symm.trans <|
-        (congrArg Subtype.val hev).trans (coe_indKerInvariantsEval_app_hom_hom_apply hφH (γ g) W f')
+      (coe_indKerInvariantsEval_app_hom_hom_apply hφH (γ g) (hγH g) W f).symm.trans <|
+        (congrArg Subtype.val hev).trans
+          (coe_indKerInvariantsEval_app_hom_hom_apply hφH (γ g) (hγH g) W f')
     have hmul (f : ((indFunctor.{u, v, u} A H).obj W).obj) :
         f.val.val g = W.obj.ρ h (f.val.val (γ g)) :=
       (congrArg f.val.val (by simp [h])).trans (Representation.mem_coindV.1 f.val.property h (γ g))

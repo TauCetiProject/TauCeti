@@ -227,7 +227,12 @@ theorem coe_kerInvariantsFunctorToRes_app_hom_hom_apply (h : φ.comp i = φ') (V
     (resKerInvariantsAdjunction A φ' hφ') α V
   rw [← ht, hα] at hm
   refine (resKerInvariantsAdjunction_counit_app_hom_hom_apply A φ' hφ' ((resFunctor A i).obj V)
-    _).symm.trans (congr(($hm).hom.hom v).trans ?_)
+    _).symm.trans ?_
+  refine (congrArg
+    ((resKerInvariantsAdjunction A φ' hφ').counit.app ((resFunctor A i).obj V)).hom.hom
+      (resFunctor_map_hom_hom_apply φ'
+        ((kerInvariantsFunctorToRes A φ hφ hφ' i h).app V) v)).symm.trans
+          (congr(($hm).hom.hom v).trans ?_)
   refine (resFunctor_map_hom_hom_apply i ((resKerInvariantsAdjunction A φ hφ).counit.app V)
     _).trans ?_
   refine (congrArg ((resKerInvariantsAdjunction A φ hφ).counit.app V).hom.hom ?_).trans

@@ -81,12 +81,15 @@ variable {A : Type u} [CommRing A] {G J : Type v} [Group G] [TopologicalSpace G]
   [Group J] [TopologicalSpace J] {K N : Subgroup G}
 
 /-- For `N ≤ K`, the isomorphism from `N × J` to its copy in `K × J`. -/
--- It does not change elements of `G × J`, by definition
--- (`Subgroup.subgroupOfContinuousMulEquivOfLe_symm_apply`). The proofs below use this.
 private noncomputable def prodTopToSubgroupOf (hNK : N ≤ K) :
     N.prod (⊤ : Subgroup J) →ₜ* (N.prod (⊤ : Subgroup J)).subgroupOf (K.prod ⊤) :=
   (Subgroup.subgroupOfContinuousMulEquivOfLe
     (Subgroup.prod_mono hNK (le_refl (⊤ : Subgroup J)))).symm.toContinuousMonoidHom
+
+/-- The isomorphism from `N × J` to its copy in `K × J` does not change elements of `G × J`. -/
+private theorem coe_prodTopToSubgroupOf_apply (hNK : N ≤ K) (x : N.prod (⊤ : Subgroup J)) :
+    ((prodTopToSubgroupOf hNK x).val : G × J) = x := by
+  simp [prodTopToSubgroupOf]
 
 /-- The invariants under the kernel of the projection to `J` agree for `N × J` and for its copy in
 `K × J`. -/
@@ -98,11 +101,13 @@ private noncomputable def kerInvariantsFunctorSubgroupOfIso (hNK : N ≤ K) :
       (K.isOpenQuotientMap_prodTopSnd_comp_subtype J N) (N.isOpenQuotientMap_prodTopSnd J)
       (prodTopToSubgroupOf hNK) (ContinuousMonoidHom.ext fun x ↦
         (K.prodTopSnd_apply (prodTopToSubgroupOf hNK x).val).trans
-          (N.prodTopSnd_apply x).symm)) := by
+          ((congrArg Prod.snd (coe_prodTopToSubgroupOf_apply hNK x)).trans
+            (N.prodTopSnd_apply x).symm))) := by
     refine isIso_kerInvariantsFunctorToRes A _ _ _ _ _ fun x hx ↦ ?_
     -- The element `y` of `N × J` and its image `x` are the same element of `G × J`.
     let y : N.prod (⊤ : Subgroup J) := ⟨x.val.val, x.property⟩
-    exact ⟨y, (N.prodTopSnd_apply y).trans ((K.prodTopSnd_apply x.val).symm.trans hx), rfl⟩
+    exact ⟨y, (N.prodTopSnd_apply y).trans ((K.prodTopSnd_apply x.val).symm.trans hx),
+      Subtype.ext (Subtype.ext (coe_prodTopToSubgroupOf_apply hNK y))⟩
   asIso (kerInvariantsFunctorToRes.{max u v} A _ _ _ _ _)
 
 variable [SeparatelyContinuousMul G] [SeparatelyContinuousMul J]
@@ -124,8 +129,8 @@ theorem prop_rightDerived_prodInvariantsFunctor_obj (hNK : N ≤ K) (hN : IsOpen
   let ιN : N.prod (⊤ : Subgroup J) →ₜ* G × J := ⟨(N.prod ⊤).subtype, continuous_subtypeVal⟩
   let ιH : H →ₜ* K.prod (⊤ : Subgroup J) := ⟨H.subtype, continuous_subtypeVal⟩
   let i : N.prod (⊤ : Subgroup J) →ₜ* H := prodTopToSubgroupOf hNK
-  -- Both sides are the inclusion, since `i` does not change elements of `G × J`.
-  have hιi : ιK.comp (ιH.comp i) = ιN := ContinuousMonoidHom.ext fun _ ↦ rfl
+  have hιi : ιK.comp (ιH.comp i) = ιN :=
+    ContinuousMonoidHom.ext (coe_prodTopToSubgroupOf_apply hNK)
   let e := kerInvariantsFunctorSubgroupOfIso.{u, v} (A := A) (J := J) hNK
   have : CompactSpace N :=
     Subgroup.compactSpace_of_le_of_isOpen_subgroupOf hNK (K.subgroupOf_isOpen N hN)
