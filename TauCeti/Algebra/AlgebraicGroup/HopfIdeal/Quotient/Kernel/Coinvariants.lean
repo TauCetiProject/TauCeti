@@ -30,8 +30,8 @@ fibers over every value algebra, connecting the functor-of-points and coordinate
 descriptions of affine-group quotients. As a consequence, under flatness
 hypotheses a faithfully flat morphism `f : H ⟶ K` satisfies the quotient universal property
 `existsUnique_comp_iff_kernelHopfIdeal_le_of_faithfullyFlat`: a morphism `g : M ⟶ K` factors
-uniquely through `f` iff `kernelHopfIdeal g ≤ kernelHopfIdeal f`. So such a quotient is determined
-by its kernel, up to a unique isomorphism
+uniquely through `f` iff `kernelHopfIdeal g ≤ kernelHopfIdeal f`. So, under the same
+flatness hypotheses, such a quotient is determined by its kernel, up to a unique isomorphism
 (`existsUnique_iso_of_kernelHopfIdeal_eq_of_faithfullyFlat`).
 
 ## References
@@ -189,9 +189,11 @@ theorem existsUnique_comp_iff_kernelHopfIdeal_le_of_faithfullyFlat
     hf.injective
       (DFunLike.congr_fun (congrArg _root_.CommHopfAlgCat.Hom.hom (hψ.trans hψ₀.symm)) x))⟩
 
-/-- **A faithfully flat quotient is determined by its kernel.** If two faithfully flat affine-group
-morphisms from the same group have the same scheme-theoretic kernel, then their targets are
-isomorphic by a unique isomorphism that is compatible with the two morphisms. -/
+/-- **A faithfully flat quotient is determined by its kernel.** Suppose that `K`, the coinvariants of
+the kernel of `f` and the quotient of `K` by these coinvariants are flat over `R`, which is
+automatic over a field. If two faithfully flat affine-group morphisms from `Spec K` have the same
+scheme-theoretic kernel, then their targets are isomorphic by a unique isomorphism that is
+compatible with the two morphisms. -/
 theorem existsUnique_iso_of_kernelHopfIdeal_eq_of_faithfullyFlat
     {H' : _root_.CommHopfAlgCat.{v} R} (f : H ⟶ K) (f' : H' ⟶ K)
     [Module.Flat R K] [Module.Flat R (kernelHopfIdeal f).coinvariants]
