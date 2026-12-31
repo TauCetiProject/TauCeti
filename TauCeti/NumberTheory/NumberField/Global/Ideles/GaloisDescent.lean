@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Ideles.Extension
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.GaloisAction
 
 import Mathlib.RepresentationTheory.Homological.GroupCohomology.Hilbert90
-import TauCeti.GroupTheory.GroupAction.Orbit.Finsum
+import TauCeti.GroupTheory.GroupAction.Orbit.Quotient
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.DecompositionGroup
 
 /-!

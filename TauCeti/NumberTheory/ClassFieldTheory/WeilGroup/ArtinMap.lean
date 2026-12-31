@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Abelianization
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Transfer
 import Mathlib.Topology.Algebra.Group.OpenMapping
 import Mathlib.Topology.Baire.LocallyCompactRegular
-import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.FiniteSubextension
 import TauCeti.NumberTheory.LocalField.Units.Decomposition
 import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Decomposition
 
