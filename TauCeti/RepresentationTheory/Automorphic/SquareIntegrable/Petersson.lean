@@ -36,9 +36,9 @@ is square integrable and a right translate of `f` is `c f`, then `‖c‖ = 1`
 (`norm_eq_one_of_rightTranslate_eq_smul`). So let `y` act on `f ≠ 0` by the scalar `c`, for instance
 a central `y`, and let `θ` be a character with `‖θ y‖ ‖c‖ ≠ 1`, such as a nonzero real power of the
 norm if `‖c‖ = 1`. Then `θ f` is not square integrable over `Δ \ (G × D)` for any subgroup `Δ` under
-which it has a unitary character (`not_memLp_norm_mulCharacter`). Such a `Δ` does not contain `y`:
-it can be the group `Γ` of rational points, but not `Γ Z`. For these two statements the derivatives
-of the functions play no role.
+which it has a unitary character (`not_memLp_norm_mulCharacter`). If `y` is central, then
+such a `Δ` does not contain `y`: it can be the group `Γ` of rational points, but not `Γ Z`. For
+these two statements the derivatives of the functions play no role.
 
 ## Main definitions
 
@@ -89,14 +89,13 @@ attribute [local instance] ContMDiffMul.boundarylessManifold
 /-! ### Translation along a one-parameter subgroup -/
 
 /-- The derivative of `conj f * f'` along the curve `s ↦ x exp(sX)` at `s = 0`. -/
-private theorem hasDerivAt_conj_mul (f f' : adelicSmoothFunctions I G D) (X : GroupLieAlgebra I G)
-    (x : G × D) :
-    let _ : T2Space G := I.t2Space_of_lieGroup ∞
-    let y (s : ℝ) := x * (mulInvariantExp (I := I) (G := G) (s • X), 1)
-    HasDerivAt (fun s ↦ conj (f.val (y s)) * f'.val (y s))
+private theorem hasDerivAt_conj_mul [T2Space G] (f f' : adelicSmoothFunctions I G D)
+    (X : GroupLieAlgebra I G) (x : G × D) :
+    HasDerivAt (fun s : ℝ ↦
+        conj (f.val (x * (mulInvariantExp (I := I) (G := G) (s • X), 1))) *
+          f'.val (x * (mulInvariantExp (I := I) (G := G) (s • X), 1)))
       (conj ((derivedAction I G D (1 ⊗ₜ[ℝ] X) f).val x) * f'.val x +
         conj (f.val x) * (derivedAction I G D (1 ⊗ₜ[ℝ] X) f').val x) 0 := by
-  let _ : T2Space G := I.t2Space_of_lieGroup ∞
   have h := hasDerivAt_apply_mul_mulInvariantExp_smul_zero X f x.1 x.2
   have h' := hasDerivAt_apply_mul_mulInvariantExp_smul_zero X f' x.1 x.2
   simpa only [Prod.mul_def, mul_one, starRingEnd_apply, zero_smul, mulInvariantExp_zero] using
@@ -308,8 +307,8 @@ theorem peterssonForm_lie_one_tmul_left (X : GroupLieAlgebra I G)
       funext (expFlow_apply Δ X t)]
     exact SMulInvariantMeasure.measure_preimage_smul _ hs
   · simp only [coe_lie_smoothSquareIntegrable]
-    convert hasDerivAt_conj_mul f.val f'.val X q.out using 1
-    funext s
+    refine (hasDerivAt_conj_mul f.val f'.val X q.out).congr_of_eventuallyEq (.of_forall fun s ↦ ?_)
+    beta_reduce
     have hq (y : G × D) : MulOpposite.op y • q = Quotient.mk (orbitRel Δ (G × D)) (q.out * y) := by
       rw [← op_smul_eq_mul, ← orbitRel.Quotient.smul_mk, Quotient.out_eq]
     rw [expFlow_apply, hq, conj_apply_out_mk_mul_apply_out_mk hχ hχ']
