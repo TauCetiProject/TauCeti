@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Group.Measure
+public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.InternalEnergy.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Data.EReal.Operations
 import TauCeti.MeasureTheory.Function.Jacobian
+import TauCeti.MeasureTheory.Measure.Haar.EuclideanSpace
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
@@ -23,7 +25,9 @@ with an almost everywhere measurable, almost everywhere nonnegative density `f` 
 `f log f` is integrable has entropy `-∫ f log f` (`TauCeti.differentialEntropy_withDensity_ofReal`).
 `TauCeti.differentialEntropy_map_of_measurePreserving` gives
 invariance under volume-preserving measurable equivalences via internal energy.
-`TauCeti.differentialEntropy_map_add_right` specializes this to right translation.
+`TauCeti.differentialEntropy_map_add_right` specializes this to right translation, and
+`TauCeti.differentialEntropy_map_single` to the inclusion of `ℝ` as a one-coordinate Euclidean
+space.
 
 Two kinds of laws have explicit entropies. The uniform law `volume[|s]` on a set `s` has entropy
 `log (volume s)` (`TauCeti.differentialEntropy_cond`); so the uniform law on `[0, 2]` has entropy
@@ -116,6 +120,14 @@ theorem differentialEntropy_map_add_right {G : Type*} [AddGroup G] [MeasureSpace
     differentialEntropy (μ.map (· + a)) = differentialEntropy μ :=
   differentialEntropy_map_of_measurePreserving (MeasurableEquiv.addRight a)
     (measurePreserving_add_right volume a) μ
+
+/-- A measure on `ℝ` and its image in the one-coordinate Euclidean space have the same differential
+entropy. This transports entropy statements on `EuclideanSpace ℝ ι` to laws on the real line. -/
+theorem differentialEntropy_map_single {ι : Type*} [Unique ι] [DecidableEq ι] (μ : Measure ℝ) :
+    differentialEntropy (μ.map (EuclideanSpace.single (default : ι))) = differentialEntropy μ := by
+  rw [← OrthonormalBasis.coe_measurableEquiv_singleton]
+  exact differentialEntropy_map_of_measurePreserving _
+    (OrthonormalBasis.singleton ι ℝ).measurePreserving_measurableEquiv μ
 
 /-! ### Uniform laws and laws without a density -/
 

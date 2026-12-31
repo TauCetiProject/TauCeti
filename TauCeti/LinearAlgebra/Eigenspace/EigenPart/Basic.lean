@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
+import TauCeti.Algebra.DirectSum.Supported
 import TauCeti.LinearAlgebra.Eigenspace.AlgHom
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.Order.SupIndep
@@ -180,17 +181,11 @@ theorem AlgHom.mul_mem_eigenPart {K E : Type*} [Field K] [Ring E] [Algebra K E]
     (hx : x ∈ eigenPart f.toLinearMap ⊤ p)
     (hy : y ∈ eigenPart f.toLinearMap ⊤ q) :
     x * y ∈ eigenPart f.toLinearMap ⊤ m := by
-  let W := eigenPart f.toLinearMap ⊤ m
-  have hx' : eigenPart f.toLinearMap ⊤ p ≤ W.comap (LinearMap.mulRight K y) := by
-    refine eigenPart_top_le_iff.mpr fun r hr u hu ↦ ?_
-    rw [Submodule.mem_comap, LinearMap.mulRight_apply]
-    have hy' : eigenPart f.toLinearMap ⊤ q ≤ W.comap (LinearMap.mulLeft K u) := by
-      refine eigenPart_top_le_iff.mpr fun t ht v hv ↦ ?_
-      rw [Submodule.mem_comap, LinearMap.mulLeft_apply]
-      exact mem_eigenPart_of_mem_eigenspace Submodule.mem_top
-        (f.mul_mem_eigenspace hu hv) (h r t hr ht)
-    simpa only [Submodule.mem_comap, LinearMap.mulLeft_apply] using hy' hy
-  simpa only [Submodule.mem_comap, LinearMap.mulRight_apply] using hx' hx
+  rw [eigenPart_def, top_inf_eq, iSup_subtype'] at hx hy ⊢
+  exact TauCeti.DirectSum.mul_mem_iSup
+    (𝒜 := fun r : Additive K ↦ eigenspace f.toLinearMap r.toMul)
+    (S := {r | p r.toMul}) (T := {r | q r.toMul}) (U := {r | m r.toMul})
+    (fun r hr t ht ↦ h r.toMul t.toMul hr ht) hx hy
 
 namespace Module.Basis
 

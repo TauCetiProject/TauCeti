@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.Homotopy
+public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.Homotopy.Basic
 
 /-!
 # Homologous row-finite twisting cocycles give homotopy equivalent complexes

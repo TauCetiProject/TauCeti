@@ -23,6 +23,8 @@ the Weyl coordinates of its values at the class representatives are integral.
 
 * `TauCeti.FramedHermitianSpace.weylTwistedLatticeOfLevelForms`: the twisted lattice of lifts
   into Weyl-valued algebraic modular forms at varying character levels.
+* `TauCeti.FramedHermitianSpace.weylLevelFormNormSqAt`: specialization of `levelFormNormSqAt` to
+  Weyl-valued forms with `WeylCoord.toCoords` and `prodGramMatrix`.
 
 ## Main results
 
@@ -34,6 +36,9 @@ the Weyl coordinates of its values at the class representatives are integral.
   vector is integral exactly when its lifts at all allowed levels have integral Weyl coordinates.
 * `TauCeti.FramedHermitianSpace.weylTwistedLatticeOfLevelForms_normSqAt`: the conjugate squared
   norm is the sum over classes of the Gram norms of the conjugated Weyl coordinates.
+* `TauCeti.FramedHermitianSpace.weylTwistedLatticeOfLevelForms_normSqAt_eq_weylLevelFormNormSqAt`:
+  at a free distinguished level with finitely many double cosets, the twisted-lattice `normSqAt`
+  equals `weylLevelFormNormSqAt` of the distinguished lift.
 
 ## Provenance
 
@@ -62,7 +67,18 @@ namespace FramedHermitianSpace
 variable [DecidableEq Φ] {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*}
   [Fintype ι] [DecidableEq ι] {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
   (ρ : Representation ℂ (infiniteAdelicUnitaryGroup E s) (WeylCoord N μ))
-  {T U : Type*} [One T] [AddCommMonoid U] [Module ℂ U]
+
+/-- The Weyl specialization of the weighted conjugate Gram pairing `levelFormNormSqAt`, using
+`WeylCoord.toCoords` and the rational Gram matrix `prodGramMatrix ℚ N μ`. When there are finitely
+many classes with finite stabilisers (and the action and character satisfy the representative-
+independence hypotheses of `levelFormNormSqAt_eq_finsum`), this is the conjugate squared norm
+`‖φ‖²_σ` of a Weyl-valued algebraic modular form. -/
+abbrev weylLevelFormNormSqAt
+    (K : Subgroup (finiteAdelicUnitaryGroup E ι)) (χ : K →* ℂ) (σ : ℂ ≃+* ℂ)
+    (φ : V.algebraicModularFormsOfLevel ρ K χ) : ℝ :=
+  V.levelFormNormSqAt ρ K χ (WeylCoord.toCoords N μ).toLinearMap (prodGramMatrix ℚ N μ) σ φ
+
+variable {T U : Type*} [One T] [AddCommMonoid U] [Module ℂ U]
   (K : T → Subgroup (finiteAdelicUnitaryGroup E ι)) (χ : ∀ t, K t →* ℂ)
   [∀ t, Fintype (DoubleCoset.Quotient (V.finiteRationalPoints : Set (finiteAdelicUnitaryGroup E ι))
     (K t : Set (finiteAdelicUnitaryGroup E ι)))]
@@ -159,6 +175,20 @@ theorem weylTwistedLatticeOfLevelForms_normSqAt (σ : ℂ ≃+* ℂ) (u : U) :
     twistedLatticeOfLevelForms_normSqAt V ρ K χ lift allowed
     (WeylCoord.toCoords N μ).toLinearMap (prodGramMatrix ℚ N μ) (posDef_map_prodGramMatrix μ)
     WeylCoord.inner_eq_map_rat (fun _ v _ ↦ algebraMap_prodGramMatrix_mem v.integers μ) σ u
+
+/-- At a free distinguished level with finitely many double cosets, the conjugate squared norm of
+`weylTwistedLatticeOfLevelForms` equals `weylLevelFormNormSqAt` of the distinguished lift. -/
+theorem weylTwistedLatticeOfLevelForms_normSqAt_eq_weylLevelFormNormSqAt
+    (hfree : ∀ q : Classes[1],
+      Nat.card (mackeySubgroup q.out (K 1) V.finiteRationalPoints) = 1)
+    (σ : ℂ ≃+* ℂ) (u : U) :
+    letI : ∀ t, NormedAddCommGroup Forms[t] := fun t ↦ V.levelClassNormedAddCommGroup ρ (K t) (χ t)
+    letI : ∀ t, InnerProductSpace ℂ Forms[t] := fun t ↦ V.levelClassInnerProductSpace ρ (K t) (χ t)
+    (V.weylTwistedLatticeOfLevelForms N μ ρ K χ lift allowed).normSqAt σ u =
+      V.weylLevelFormNormSqAt N μ ρ (K 1) (χ 1) σ (lift 1 u) :=
+  V.twistedLatticeOfLevelForms_normSqAt_eq_levelFormNormSqAt ρ K χ lift allowed
+    (WeylCoord.toCoords N μ).toLinearMap (prodGramMatrix ℚ N μ) (posDef_map_prodGramMatrix μ)
+    WeylCoord.inner_eq_map_rat (fun _ v _ ↦ algebraMap_prodGramMatrix_mem v.integers μ) hfree σ u
 
 end FramedHermitianSpace
 

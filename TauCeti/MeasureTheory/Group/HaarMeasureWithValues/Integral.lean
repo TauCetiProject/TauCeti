@@ -11,6 +11,7 @@ public import TauCeti.Topology.Algebra.Group.LocallyConstant.CompactSupport
 import Mathlib.Algebra.BigOperators.Finprod
 import Mathlib.Algebra.Module.BigOperators
 import TauCeti.GroupTheory.Coset.Basic
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 
 /-!
 # Integration against a Haar measure with values in a ring
@@ -38,6 +39,9 @@ under a compact open subgroup `U` integrates to `μ(U)` times its sum over the c
 * `TauCeti.HaarMeasureWithValues.integral_eq_smul_finsum_of_mul_right_invariant`: the integral of
   a right `U`-invariant test function is `μ(U)` times the sum over the cosets `G ⧸ U` of its
   values at the chosen representatives.
+* `TauCeti.HaarMeasureWithValues.exists_forall_integral_eq_smul_sum`: for the test functions
+  supported in one compact set and right invariant under one open subgroup, the integral is a fixed
+  multiple of the sum of the values at finitely many fixed points.
 
 ## References
 
@@ -161,6 +165,33 @@ theorem integral_eq_smul_finsum_of_mul_right_invariant [IsTopologicalGroup G] (U
     (fun q hq ↦ by
       rw [Finset.mem_coe, Finsupp.mem_support_iff, hφ]
       exact Function.mem_support.1 hq)).symm
+
+/-- **Finitely many points suffice for all functions of one support and one level.** Let `C` be
+compact and `U` an open subgroup, not necessarily compact. There are finitely many points and a
+scalar `c` such that `∫ F dμ = c • ∑ s ∈ t, F s` for every test function `F` that vanishes outside
+`C` and is invariant under right translation by `U`. -/
+theorem exists_forall_integral_eq_smul_sum [IsTopologicalGroup G] {C : Set G} (hC : IsCompact C)
+    (U : OpenSubgroup G) :
+    ∃ (t : Finset G) (c : A), ∀ F : compactlySupported A G M,
+      (∀ y ∉ C, (F : LocallyConstant G M) y = 0) →
+      (∀ u ∈ U, ∀ y, (F : LocallyConstant G M) (y * u) = (F : LocallyConstant G M) y) →
+      μ.integral F = c • ∑ s ∈ t, (F : LocallyConstant G M) s := by
+  classical
+  by_cases hU : IsCompact (U : Set G)
+  · have hfin := hC.finite_image_mk U
+    refine ⟨hfin.toFinset.image Quotient.out, μ (U.toCompactOpens hU), fun F hF hFU ↦ ?_⟩
+    rw [μ.integral_eq_smul_finsum_of_mul_right_invariant U hU F hFU,
+      Finset.sum_image Quotient.out_injective.injOn]
+    refine congrArg _ (finsum_eq_sum_of_support_subset _ fun q hq ↦ ?_)
+    exact hfin.mem_toFinset.2 ⟨q.out, not_imp_comm.1 (hF _) hq, QuotientGroup.out_eq' q⟩
+  · -- If `F y ≠ 0`, then `y U ⊆ C`, so that `U` is compact.
+    refine ⟨∅, 0, fun F hF hFU ↦ ?_⟩
+    have h0 : F = 0 := compactlySupported.ext fun y ↦ by
+      by_contra hy
+      refine hU (((Homeomorph.mulLeft y).isCompact_preimage.2 hC).of_isClosed_subset U.isClosed
+        fun u hu ↦ not_imp_comm.1 (hF _) ?_)
+      rwa [Homeomorph.coe_mulLeft, hFU u hu]
+    simp [h0]
 
 end Finsum
 

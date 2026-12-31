@@ -55,7 +55,7 @@ def contractingSubmodule (F : Module.End R V) : Submodule R V where
 end Semiring
 
 /-- A left inverse of `F` contracts no nonzero vector of the nonpositive weight space
-of `F`. The intersection is invariant under `F`, so it suffices to test eigenvectors. -/
+of `F`. -/
 theorem disjoint_nonpositiveWeightSpace_contractingSubmodule_of_mul_eq_one
     {K V : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [Archimedean K]
     [TopologicalSpace K] [OrderTopology K] [AddCommGroup V] [Module K V]

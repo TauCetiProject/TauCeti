@@ -32,11 +32,15 @@ projectivization `Matrix.GLPos.toPSL` to `PSL(n, ℝ)` lifts the projection of `
   real `2 × 2`
   matrix with positive diagonal ratio has positive determinant.
 * `Matrix.SpecialLinearGroup.coe_toGLPos`: the embeddings of `SL(n, R)` in `GL(n, R)` through
-  `GLPos n R` and by `mapGL` agree.
+  `GLPos n R` and by `mapGL` agree. `Matrix.SpecialLinearGroup.coe_toGLPos_eq_toGL` is the same
+  statement for `toGL`.
+* `Matrix.SpecialLinearGroup.range_toGL_le_GLPos`: `SL(n, R)` is contained in `GLPos n R`.
 * `Matrix.GLPos.scalar_mem`: in even size, invertible scalar matrices have positive determinant.
 * `Matrix.SpecialLinearGroup.toSL_toGLPos`: a matrix of determinant one is its own rescaling, so
   `toSL` and `toPSL` are onto (`Matrix.GLPos.toSL_surjective`, `Matrix.GLPos.toPSL_surjective`).
 * `Matrix.GLPos.toPGL_toPSL`: the class of `toPSL g` in `PGL(n, ℝ)` is the class of `g`.
+* `Matrix.SpecialLinearGroup.range_toPGL`: the image of `SL(n, ℝ)` in `PGL(n, ℝ)` is the image of
+  `GLPos n ℝ`.
 
 The dimension-two case, where the rescaling is `(√ det g)⁻¹ • g`, is split out of the AINTLIB
 `LeanModularForms` port (`LeanModularForms/Modularforms/PSL2Action.lean`,
@@ -101,6 +105,20 @@ theorem SpecialLinearGroup.coe_toGLPos {R : Type*} [CommRing R] [LinearOrder R]
   ext i j
   simp
 
+/-- `SL(n, R)`, as a subgroup of `GL(n, R)`, is contained in `GLPos n R`. -/
+theorem SpecialLinearGroup.range_toGL_le_GLPos {R : Type*} [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] :
+    (SpecialLinearGroup.toGL : SpecialLinearGroup n R →* GL n R).range ≤ GLPos n R := by
+  rw [SpecialLinearGroup.range_toGL_eq_ker_det, GLPos]
+  exact MonoidHom.ker_le_comap _ _
+
+/-- The embedding of `SL(n, R)` in `GL(n, R)` through `GLPos n R` is `toGL`. Not `@[simp]`: the
+simp normal form of the left side is `mapGL R s`, by `coe_toGLPos`. -/
+theorem SpecialLinearGroup.coe_toGLPos_eq_toGL {R : Type*} [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] (s : SpecialLinearGroup n R) :
+    ((SpecialLinearGroup.toGLPos s : GLPos n R) : GL n R) = SpecialLinearGroup.toGL s :=
+  Units.ext rfl
+
 /-- In even size, invertible scalar matrices have positive determinant. -/
 theorem GLPos.scalar_mem {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
     (hn : Even (Fintype.card n)) (a : Rˣ) : GeneralLinearGroup.scalar n a ∈ GLPos n R := by
@@ -147,5 +165,19 @@ theorem toPGL_toPSL (g : GLPos n ℝ) :
   simp [← Matrix.smul_one_eq_diagonal, smul_smul, mul_inv_cancel₀ hr]
 
 end GLPos
+
+/-- Over `ℝ`, the image of `SL n ℝ` in `PGL(n, ℝ)` consists of the classes of the matrices of
+positive determinant. -/
+theorem SpecialLinearGroup.range_toPGL :
+    Set.range (SpecialLinearGroup.toPGL (n := n) (R := ℝ)) =
+      ProjGenLinGroup.mk '' (GLPos n ℝ : Set (GL n ℝ)) := by
+  ext x
+  constructor
+  · rintro ⟨g, rfl⟩
+    exact ⟨toGL g, coe_toGLPos_eq_toGL g ▸ (toGLPos g).property, rfl⟩
+  · rintro ⟨g, hg, rfl⟩
+    have h := GLPos.toPGL_toPSL ⟨g, hg⟩
+    rw [GLPos.toPSL_apply, ProjectiveSpecialLinearGroup.toPGL_mk] at h
+    exact ⟨GLPos.toSL ⟨g, hg⟩, h⟩
 
 end Matrix

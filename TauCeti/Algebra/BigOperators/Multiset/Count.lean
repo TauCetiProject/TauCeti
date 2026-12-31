@@ -23,6 +23,8 @@ For multisets `s` and `s'` with multiplicity functions `m` and `m'`, the sum
 
 * `Multiset.sum_map_count_self`: `∑_{a ∈ s} m_a = ∑_q m_q²`.
 * `Multiset.two_mul_sum_map_count_le`: `2 ∑_{a ∈ s} m'_a ≤ ∑_{a ∈ s} m_a + ∑_{a ∈ s'} m'_a`.
+* `Multiset.count_map_product`: multiplicities after mapping a function over a multiset product.
+* `Multiset.count_map_product_add`: the multiplicities of pairwise sums.
 * `Multiset.count_map_product_sub`: the multiplicities of the differences `a - b`, for `a ∈ s` and
   `b ∈ t`; that of `0`, for `s = t`, is the sum of the squared multiplicities
   (`Multiset.count_zero_map_product_sub_self`).
@@ -59,6 +61,22 @@ theorem two_mul_sum_map_count_le (s s' : Multiset α) :
   refine Finset.sum_le_sum fun q _ => ?_
   nlinarith [sq_nonneg ((count q s : ℤ) - count q s')]
 
+/-- Each occurrence of `a` in `s` contributes the multiplicity of `g` among the values
+`f (a, b)` for `b ∈ t` to the multiplicity of `g` in `(s ×ˢ t).map f`. -/
+theorem count_map_product {β γ : Type*} (s : Multiset β) (t : Multiset γ)
+    (f : β × γ → α) (g : α) :
+    count g ((s ×ˢ t).map f) = (s.map fun a => count g (t.map fun b => f (a, b))).sum := by
+  simp only [SProd.sprod, product, map_bind, map_map, Function.comp_def, count_bind]
+
+/-- Each occurrence of `a` in `s` contributes the multiplicity of `-a + g` in `t`
+to the multiplicity of `g` among the pairwise sums. -/
+theorem count_map_product_add {G : Type*} [AddGroup G] [DecidableEq G] (s t : Multiset G) (g : G) :
+    count g ((s ×ˢ t).map fun p => p.1 + p.2) = (s.map fun a => count (-a + g) t).sum := by
+  have h (a : G) : count g (t.map (a + ·)) = count (-a + g) t := by
+    simpa only [add_neg_cancel_left] using
+      count_map_eq_count' (a + ·) t (add_right_injective a) (-a + g)
+  simp only [count_map_product, h]
+
 /-- The multiplicity of `g` among the differences `a - b`, for `a ∈ s` and `b ∈ t`: it is
 `∑_{a ∈ s} m_{-g + a}`, for the multiplicity function `m` of `t`. -/
 theorem count_map_product_sub {G : Type*} [AddGroup G] [DecidableEq G] (s t : Multiset G) (g : G) :
@@ -66,7 +84,7 @@ theorem count_map_product_sub {G : Type*} [AddGroup G] [DecidableEq G] (s t : Mu
   have h (a : G) : count g (t.map (a - ·)) = count (-g + a) t := by
     simpa [sub_eq_add_neg, neg_add_rev] using
       count_map_eq_count' (a - ·) t sub_right_injective (-g + a)
-  simp only [SProd.sprod, product, map_bind, map_map, Function.comp_def, count_bind, h]
+  simp only [count_map_product, h]
 
 /-- The multiplicity of `0` among the differences of the elements of `s` is the sum
 `∑_{a ∈ s} m_a = ∑_q m_q²` of the squared multiplicities. -/

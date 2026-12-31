@@ -100,6 +100,9 @@ a map of bases, using the pullback connection on the source
   differentiable horizontally constant maps are invariant under parallel transport.
 * `TauCeti.PrincipalBundle.IsConnectionForm.exists_op_smul_horizontalLift_eq`: points over one
   connected component of the base are related by parallel transport and right translation.
+* `TauCeti.PrincipalBundle.IsConnectionForm.eq_of_apply_eq_of_mfderiv_apply_eq_zero`: over a
+  preconnected base, differentiable equivariant horizontally constant maps agreeing at one point
+  are equal.
 * `TauCeti.PrincipalBundle.IsHorizontalSectionOn.horizontalLift_eq_comp`: for a connection form,
   transport along a differentiable path in the open domain of a horizontal section follows it
   when started on that section.
@@ -965,6 +968,27 @@ theorem exists_op_smul_horizontalLift_eq (hA : IsConnectionForm A) (x₀ y : Man
   have hp₀ : proj G P x₀ = γ 0 := (hγ₀ 0 le_rfl).symm
   exact ⟨γ, hγ, hp₀, ManifoldTotalSpace.exists_op_smul_eq_of_proj_eq G
     (by rw [hA.proj_horizontalLift hγ hp₀, hγ₁ 1 le_rfl])⟩
+
+/-- **Horizontally constant equivariant maps are determined by one value**, over a preconnected
+base: two differentiable maps on the total space with `u(y · g) = g⁻¹ • u(y)`, whose derivatives
+vanish on horizontal vectors, are equal when they agree at one point. -/
+theorem eq_of_apply_eq_of_mfderiv_apply_eq_zero [PreconnectedSpace B]
+    {F : Type*} {EF : Type*} [NormedAddCommGroup EF] [NormedSpace ℝ EF]
+    {HF : Type*} [TopologicalSpace HF] {IF : ModelWithCorners ℝ EF HF}
+    [TopologicalSpace F] [ChartedSpace HF F] [IsManifold IF 1 F] [MulAction G F]
+    (hA : IsConnectionForm A) {x₀ : ManifoldTotalSpace G P}
+    {u u' : ManifoldTotalSpace G P → F} (hu : MDifferentiable (IB.prod IG) IF u)
+    (hu' : MDifferentiable (IB.prod IG) IF u')
+    (huA : ∀ x, ∀ w ∈ horizontalDistribution A x, mfderiv (IB.prod IG) IF u x w = 0)
+    (huA' : ∀ x, ∀ w ∈ horizontalDistribution A x, mfderiv (IB.prod IG) IF u' x w = 0)
+    (hug : ∀ (y : ManifoldTotalSpace G P) (g : G), u (op g • y) = g⁻¹ • u y)
+    (hug' : ∀ (y : ManifoldTotalSpace G P) (g : G), u' (op g • y) = g⁻¹ • u' y)
+    (h : u x₀ = u' x₀) : u = u' := by
+  funext y
+  obtain ⟨γ, -, -, g, rfl⟩ := hA.exists_op_smul_horizontalLift_eq x₀ y
+    (by simp [PreconnectedSpace.connectedComponent_eq_univ])
+  rw [hug, hug', apply_horizontalLift_of_mfderiv_apply_eq_zero A γ 0 x₀ hu huA,
+    apply_horizontalLift_of_mfderiv_apply_eq_zero A γ 0 x₀ hu' huA', h]
 
 end IsConnectionForm
 

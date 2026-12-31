@@ -15,8 +15,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Submodule
 
 For a unit `s` of a finite-dimensional real normed algebra, the Lie algebra
 of the contraction group consists of the vectors whose iterates under
-conjugation by `s` tend to zero. The proof differentiates an exponential
-line in the closed subspace of contracting displacements.
+conjugation by `s` tend to zero.
 
 Suppose conjugation by `s` has a basis of eigenvectors with positive eigenvalues.
 The Lie algebra of the contraction group of conjugation by `s⁻¹` is then the sum

@@ -21,6 +21,7 @@ import TauCeti.Geometry.Manifold.ContMDiff.RestrictScalars
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.ModelSpace
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
 import TauCeti.LinearAlgebra.Complex.BasisExt
 import TauCeti.LinearAlgebra.Complex.LeviForm
@@ -58,7 +59,10 @@ The metric read in coordinates is the field of real bilinear forms
 * `Bundle.ContMDiffRiemannianMetric.isHermitian_metricMatrix` and
   `Bundle.ContMDiffRiemannianMetric.posDef_metricMatrix`: the matrix of a Hermitian metric in
   holomorphic coordinates is Hermitian, and positive definite for linearly independent vectors where
-  the coordinates are immersive.
+  the coordinates are immersive. `Bundle.ContMDiffRiemannianMetric.posDef_metricMatrix_symm` is the
+  case of a holomorphic chart.
+* `Bundle.ContMDiffRiemannianMetric.twoFormHermitianForm_eq_sum_metricMatrix`: in a holomorphic
+  chart, the metric matrix is the matrix of the Hermitian form `g + i ω`.
 * `Bundle.ContMDiffRiemannianMetric.mextDeriv_fundamentalForm_apply_mfderiv`: `dω` in a holomorphic
   chart, through the first derivative of the metric.
 * `Bundle.ContMDiffRiemannianMetric.mextDeriv_fundamentalForm_eq_zero_iff`: `dω = 0` at a point as
@@ -89,7 +93,7 @@ public section
 noncomputable section
 
 open Bundle Filter Function Module Set TauCeti
-open scoped ContDiff Manifold Topology TauCeti.ComplexManifold
+open scoped ComplexConjugate ContDiff Manifold Topology TauCeti.ComplexManifold
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M]
@@ -224,6 +228,19 @@ private theorem coordinateForm_symm_properties
     fun _ hv ↦ g.coordinateForm_apply_self_pos ((e.isLocalDiffeomorphAt_symm_of_mem_maximalAtlas
       (IsManifold.maximalAtlas_subset_restrictScalars ℝ he) hw).mfderivToContinuousLinearEquiv
         (by simp)).injective hv⟩
+
+omit [FiniteDimensional ℂ E] in
+open scoped ComplexOrder in
+include hg in
+/-- In a holomorphic chart, the matrix of a Hermitian metric in a linearly independent family of
+vectors is positive definite at every point of the target. -/
+theorem posDef_metricMatrix_symm {b : ι → E} (hb : LinearIndependent ℂ b)
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℂ, E) ∞ M) (hw : w ∈ e.target) :
+    (g.metricMatrix b e.symm w).PosDef :=
+  posDef_metricMatrix hg ((contMDiffAt_symm_of_mem_maximalAtlas he hw).mdifferentiableAt (by simp))
+    ((e.isLocalDiffeomorphAt_symm_of_mem_maximalAtlas
+      (IsManifold.maximalAtlas_subset_restrictScalars ℝ he) hw).mfderivToContinuousLinearEquiv
+        (by simp)).injective hb
 
 omit [FiniteDimensional ℂ E] in
 include hg in
@@ -387,6 +404,40 @@ theorem metricMatrix_apply_eq_twoFormHermitianForm (b : ι → E) {ψ : E → M}
   · exact ((g.fundamentalForm_apply_eq_inner_I_smul hg (ψ w) _).trans (hg _ _ _)).symm
   · refine Eq.trans ?_ (g.fundamentalForm_apply_eq_inner_I_smul hg (ψ w) _).symm
     exact congrArg (fun a ↦ g.inner (ψ w) a (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) ψ w (b k))) hs
+
+/-- In a holomorphic chart `e`, the Hermitian form `h = g + i ω` of a Hermitian metric is the
+sesquilinear form whose matrix in the basis `b` is the metric matrix, evaluated on the images of the
+tangent vectors under the differential of `e`. -/
+theorem twoFormHermitianForm_eq_sum_metricMatrix [Fintype ι] (b : Basis ι ℂ E)
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℂ, E) ∞ M) {x : M} (hx : x ∈ e.source) (u v : E) :
+    twoFormHermitianForm E (g.fundamentalForm hg).val x u v =
+      ∑ i, ∑ k, conj (b.repr (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) e x u) i) *
+        (b.repr (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) e x v) k * g.metricMatrix b e.symm (e x) i k) := by
+  have hex := e.map_source hx
+  have heℝ := IsManifold.maximalAtlas_subset_restrictScalars ℝ he
+  have hψ := (contMDiffAt_symm_of_mem_maximalAtlas he hex).mdifferentiableAt (by simp)
+  have hinv (v : E) : mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) e.symm (e x)
+      (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) e x v) = v :=
+    e.mfderiv_symm_apply_mfderiv_apply hx
+      ((contMDiffAt_of_mem_maximalAtlas heℝ hx).mdifferentiableAt (by simp))
+      ((contMDiffAt_symm_of_mem_maximalAtlas heℝ hex).mdifferentiableAt (by simp)) v
+  have hα := (g.compatible_fundamentalForm hg).invariant.apply_I_smul_I_smul x
+  let L : E →ₗ[ℂ] E := (mfderiv 𝓘(ℂ, E) 𝓘(ℂ, E) e.symm (e x)).toLinearMap
+  have hL (v : E) : mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) e.symm (e x) v = L v :=
+    hψ.mfderiv_modelWithCornersSelf_restrictScalars_apply ℝ v
+  let S : E →ₗ⋆[ℂ] E →ₗ[ℂ] ℂ :=
+    ((twoFormSesqForm E (g.fundamentalForm hg).val x hα).comp L).compl₂ L
+  have hS (j k : ι) : S (b j) (b k) = g.metricMatrix b e.symm (e x) j k := by
+    refine .trans ?_ (g.metricMatrix_apply_eq_twoFormHermitianForm hg b hψ j k).symm
+    rw [e.left_inv hx]
+    exact (twoFormSesqForm_apply hα _ _).trans (congrArg₂ _ (hL _).symm (hL _).symm)
+  set u' : E := mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) e x u
+  set v' : E := mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) e x v
+  have hSuv : S u' v' = twoFormHermitianForm E (g.fundamentalForm hg).val x u v :=
+    (twoFormSesqForm_apply hα _ _).trans
+      (congrArg₂ _ ((hL _).symm.trans (hinv u)) ((hL _).symm.trans (hinv v)))
+  rw [← hSuv, ← LinearMap.sum_repr_mul_repr_mulₛₗ b b u' v']
+  simp [Finsupp.sum_fintype, hS]
 
 /-- A holomorphic change of coordinates `φ` around `0`, with differentials `φ' w`, turns a
 holomorphic chart `e₀` into a holomorphic chart `e` with inverse `e₀.symm ∘ φ` near `0`. In `e`, the

@@ -21,9 +21,6 @@ the Lie algebra of the opposite subgroup consists of the contracting vectors
 in the core. If `s` also normalizes `P`, the exponential maps these vectors
 onto the opposite subgroup.
 
-We use `IsClosed.coe_eq_image_expUnit_of_le_contractingSubgroup` to pass
-from the Lie algebra to the subgroup.
-
 ## References
 
 * G. A. Margulis and G. M. Tomanov, *Invariant measures for actions of unipotent groups

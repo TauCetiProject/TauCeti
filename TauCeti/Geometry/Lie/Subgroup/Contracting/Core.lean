@@ -21,9 +21,10 @@ conjugation by `P`. This core is closed under commutators. If conjugation by
 `s⁻¹` contracts `P`, the vectors in the core that contract under conjugation
 by `s⁻¹` form the Lie algebra of `P`.
 
-The construction uses `Subgroup.conjInvariantCore`. For closed connected `P`,
-every vector of the nonpositive weight space that lies in the Lie algebra of
-the stabilizer of the core belongs to the core
+The core contains the Lie algebra of `P` and lies in the Lie algebra of its
+stabilizer under conjugation. For closed connected `P`, every vector of the
+nonpositive weight space that lies in the Lie algebra of the stabilizer of
+the core belongs to the core
 (`Subgroup.mem_nonpositiveConjInvariantCore_of_mem_linearLieSubalgebra_conjStabilizer`).
 
 ## References
@@ -69,8 +70,9 @@ theorem nonpositiveConjInvariantCore_le (s : Eˣ) (P : Subgroup Eˣ) :
       (Units.conjLinear ℝ s).nonpositiveWeightSpace ⊔ P.linearLieSubalgebra.toSubmodule :=
   conjInvariantCore_le _ _
 
-/-- For a subspace invariant under conjugation by `P`, membership in the sum suffices
-for membership in the core. -/
+/-- Suppose conjugation by `P` preserves the subspace `D`. The core contains `D` if and
+only if the sum of the nonpositive weight space for conjugation by `s` and the Lie algebra
+of `P` contains `D`. -/
 theorem le_nonpositiveConjInvariantCore_iff {D : Submodule ℝ E} (hD : P ≤ D.conjStabilizer) :
     D ≤ nonpositiveConjInvariantCore s P ↔
       D ≤ (Units.conjLinear ℝ s).nonpositiveWeightSpace ⊔ P.linearLieSubalgebra.toSubmodule :=
@@ -85,6 +87,7 @@ theorem normalizer_le_conjStabilizer_linearLieSubalgebra (P : Subgroup Eˣ) :
     exact conj_mem_linearLieSubalgebra_of_mem_normalizer hg hx
   exact fun g hg ↦ Submodule.mem_conjStabilizer_iff.mpr ⟨h g hg, h _ (inv_mem hg)⟩
 
+/-- The core contains the Lie algebra of `P`. -/
 theorem linearLieSubalgebra_le_nonpositiveConjInvariantCore (s : Eˣ) (P : Subgroup Eˣ) :
     P.linearLieSubalgebra.toSubmodule ≤ nonpositiveConjInvariantCore s P :=
   (le_nonpositiveConjInvariantCore_iff
@@ -169,6 +172,7 @@ theorem commutator_mem_nonpositiveConjInvariantCore {x y : E}
     (le_conjStabilizer_nonpositiveConjInvariantCore s P hp)).1
   simpa only [Units.conjLinear_eq_smul] using commutator_mem_sum (h x hx) (h y hy)
 
+/-- The core lies in the Lie algebra of its stabilizer under conjugation. -/
 theorem nonpositiveConjInvariantCore_le_linearLieSubalgebra_conjStabilizer
     (s : Eˣ) (P : Subgroup Eˣ) :
     nonpositiveConjInvariantCore s P ≤
