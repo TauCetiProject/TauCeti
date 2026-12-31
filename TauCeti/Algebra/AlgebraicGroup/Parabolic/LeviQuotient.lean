@@ -9,8 +9,11 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.UnipotentRadical
 public import TauCeti.Algebra.AlgebraicGroup.Parabolic.Basic
 public import TauCeti.Topology.Algebra.PointTopology.HopfIdeal
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
+import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Unipotent
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Kernel
 import TauCeti.Algebra.AlgebraicGroup.Parabolic.Quotient
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.AffineQuotient
+import TauCeti.Algebra.AlgebraicGroup.Unipotent.GeometricPoints
 
 /-!
 # Levi quotients of closed subgroups
@@ -39,6 +42,9 @@ of parabolic induction and restriction.
   has trivial unipotent radical.
 * `TauCeti.HopfIdeal.IsLeviQuotient.ker_quotientPointsMap`: the kernel of `P(F) → M(F)` is
   `R_u(P)(F)`.
+* `TauCeti.HopfIdeal.IsLeviQuotient.quotientPointsMap_surjective`: the map `P(F) → M(F)` is
+  surjective if `F` has characteristic zero.
+* `TauCeti.HopfIdeal.exists_isLeviQuotient`: every closed subgroup has a Levi quotient.
 
 ## References
 
@@ -126,7 +132,38 @@ theorem ker_quotientPointsMap [TopologicalSpace F] (hp : I.IsLeviQuotient p) :
       WithConv (M →ₐ[F] F)).ker = I.unipotentRadicalPoints.subgroupOf _ := by
   rw [PointTopology.ker_quotientPointsMap, hp.kernelHopfIdeal_eq, ← unipotentRadical_def]
 
+/-- **Levi quotients are surjective on rational points** in characteristic zero: if `P → M` is a
+Levi quotient, then `P(F) → M(F)` is surjective. -/
+theorem quotientPointsMap_surjective [CharZero F] [TopologicalSpace F] (hp : I.IsLeviQuotient p) :
+    Function.Surjective (quotientPointsMap F p) := by
+  have hN := (FiniteTypeCommHopfAlgCat.isUnipotentRadicalCandidate_unipotentRadicalDefiningIdeal
+    (FiniteTypeCommHopfAlgCat.quotient G I)).smoothUnipotent
+  rw [← hp.kernelHopfIdeal_eq] at hN
+  have : Algebra.FiniteType F (CommHopfAlgCat.quotient G.obj I) :=
+    (FiniteTypeCommHopfAlgCat.quotient G I).property
+  intro y
+  obtain ⟨x, rfl⟩ := p.mapDomain_surjective_of_unipotent_kernel hp.injective
+    ((smoothUnipotentCommHopfAlgProperty_iff_smooth_and_unipotent _).mp hN).2 y
+  exact ⟨PointTopology.quotientPointsSubgroupContinuousMulEquiv F G.obj I x,
+    PointTopology.quotientPointsMap_quotientPointsSubgroupContinuousMulEquiv p x⟩
+
 end IsLeviQuotient
+
+/-- **Levi quotients exist**: every closed subgroup `P` of `G` has the Levi quotient
+`P → P ⧸ R_u(P)`. -/
+theorem exists_isLeviQuotient (I : HopfIdeal F G) :
+    ∃ (M : FiniteTypeCommHopfAlgCat.{u, u} F) (p : M.obj ⟶ CommHopfAlgCat.quotient G.obj I),
+      I.IsLeviQuotient p := by
+  have hN := FiniteTypeCommHopfAlgCat.isNormal_unipotentRadicalDefiningIdeal
+    (FiniteTypeCommHopfAlgCat.quotient G I)
+  have : Algebra.FiniteType F (CommHopfAlgCat.quotient G.obj I) :=
+    (FiniteTypeCommHopfAlgCat.quotient G I).property
+  exact ⟨⟨CommHopfAlgCat.coinvariants hN,
+    (finiteTypeCommHopfAlgProperty_iff _).mpr hN.finiteType_coinvariants⟩,
+    CommHopfAlgCat.coinvariantsι hN,
+    (CommHopfAlgCat.coinvariantsι hN).faithfullyFlat_iff_injective.mp
+      (CommHopfAlgCat.faithfullyFlat_coinvariantsι hN),
+    CommHopfAlgCat.kernelHopfIdeal_coinvariantsι hN⟩
 
 /-- **Levi factors give Levi quotients.** Let `p` and `q` be the coordinate maps of homomorphisms
 `P → M` and `M → P` whose composite `M → P → M` is the identity, and suppose that the kernel of

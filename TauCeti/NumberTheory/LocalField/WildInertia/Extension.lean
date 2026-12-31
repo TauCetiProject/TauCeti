@@ -58,11 +58,13 @@ theorem comap_absoluteGaloisGroupExtend_wildInertiaSubgroup :
     (wildInertiaSubgroup K).comap (absoluteGaloisGroupExtend K L ι) = wildInertiaSubgroup L := by
   have : CharP 𝓀[L] (ringChar 𝓀[K]) :=
     charP_of_injective_algebraMap (algebraMap 𝓀[K] 𝓀[L]).injective _
+  have hind : Topology.IsInducing (absoluteGaloisGroupExtend K L ι) := by
+    rw [← funext (coe_absoluteGaloisGroupExtendEquiv_apply K L ι rfl)]
+    exact Topology.IsInducing.subtypeVal.comp
+      (absoluteGaloisGroupExtendEquiv K L ι rfl).toHomeomorph.isInducing
   -- The preimage of `P_K` is pro-`p`, since `G_L` is topologically isomorphic to its image.
   refine le_antisymm (le_wildInertiaSubgroup_of_isProP (ringChar 𝓀[K])
-    ((isProP_wildInertiaSubgroup K _).comap_of_continuousMulEquiv
-      (absoluteGaloisGroupExtendEquiv K L ι rfl)
-      (coe_absoluteGaloisGroupExtendEquiv_apply K L ι rfl)) ?_) ?_
+    ((isProP_wildInertiaSubgroup K _).comap_of_isInducing hind) ?_) ?_
   · rw [← comap_absoluteGaloisGroupExtend_inertiaSubgroup ι]
     exact Subgroup.comap_mono (wildInertiaSubgroup_le_inertiaSubgroup K)
   · -- The image of `P_L` is a pro-`p` subgroup of `I_K`.

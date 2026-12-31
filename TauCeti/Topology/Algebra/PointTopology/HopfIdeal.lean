@@ -167,6 +167,15 @@ theorem quotientPointsMap_apply_apply_of_eq (p : K ⟶ CommHopfAlgCat.quotient H
   rw [quotientPointsMap_apply_apply, hah]
   exact quotientPointsSubgroupContinuousMulEquiv_symm_apply_mk A H I g h
 
+/-- The map `P(A) → M(A)` takes the point of `P` with coordinates `x` to the composite of `p` and
+`x`. -/
+@[simp]
+theorem quotientPointsMap_quotientPointsSubgroupContinuousMulEquiv
+    (p : K ⟶ CommHopfAlgCat.quotient H I) (x : WithConv (CommHopfAlgCat.quotient H I →ₐ[R] A)) :
+    quotientPointsMap A p (quotientPointsSubgroupContinuousMulEquiv A H I x) =
+      BialgHom.mapDomain p.hom x := by
+  rw [quotientPointsMap_apply, ContinuousMulEquiv.symm_apply_apply]
+
 /-- The kernel of `P(A) → M(A)` consists of the points of the kernel of `P → M`. -/
 theorem ker_quotientPointsMap (p : K ⟶ CommHopfAlgCat.quotient H I) :
     (quotientPointsMap A p :
@@ -178,7 +187,7 @@ theorem ker_quotientPointsMap (p : K ⟶ CommHopfAlgCat.quotient H I) :
   obtain ⟨x, rfl⟩ := (quotientPointsSubgroupContinuousMulEquiv A H I).surjective g
   have h : quotientPointsMap A p (quotientPointsSubgroupContinuousMulEquiv A H I x) =
       toConv (x.ofConv.comp (p.hom : K →ₐ[R] _)) := by
-    rw [quotientPointsMap_apply, ContinuousMulEquiv.symm_apply_apply, BialgHom.mapDomain_apply]
+    rw [quotientPointsMap_quotientPointsSubgroupContinuousMulEquiv, BialgHom.mapDomain_apply]
   rw [MonoidHom.mem_ker, Subgroup.mem_subgroupOf,
     coe_quotientPointsSubgroupContinuousMulEquiv_apply, coe_quotientPointsHom]
   exact (h ▸ mapPointsFunctor_app_eq_one_iff p (CommAlgCat.of R A) x).trans
@@ -192,7 +201,7 @@ theorem quotientPointsMap_surjective_of_comp_eq_id (p : K ⟶ CommHopfAlgCat.quo
     {q : CommHopfAlgCat.quotient H I ⟶ K} (hpq : p ≫ q = 𝟙 K) :
     Function.Surjective (quotientPointsMap A p) := fun y ↦
   ⟨quotientPointsSubgroupContinuousMulEquiv A H I (BialgHom.mapDomain q.hom y), by
-    rw [quotientPointsMap_apply, ContinuousMulEquiv.symm_apply_apply, ← MonoidHom.comp_apply,
+    rw [quotientPointsMap_quotientPointsSubgroupContinuousMulEquiv, ← MonoidHom.comp_apply,
       ← BialgHom.mapDomain_comp, ← _root_.CommHopfAlgCat.hom_comp, hpq]
     exact congr($(BialgHom.mapDomain_id) y)⟩
 

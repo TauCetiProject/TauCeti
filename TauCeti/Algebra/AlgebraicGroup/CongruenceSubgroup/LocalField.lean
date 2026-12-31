@@ -9,8 +9,12 @@ public import Mathlib.Topology.Algebra.Group.Matrix
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Basic
 public import TauCeti.Topology.Algebra.PointTopology.IntegralPoints
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.ProP
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.ClosedImmersion
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
+import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.Topology.Algebra.Group.ClosedSubgroup
+import TauCeti.Topology.Algebra.Group.Profinite.ProP.Subgroup
+import TauCeti.Topology.Algebra.Group.Units.TotallyDisconnected
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 
 /-!
@@ -19,12 +23,16 @@ import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 Let `E` be a nonarchimedean local field of residue characteristic `p`, and `𝒢` an affine group of
 finite type over its valuation ring `𝒪`. The first congruence subgroup of `𝒢(𝒪)` is a pro-`p` group,
 and its image in `𝒢(E)` is compact and open. For `𝒢 = GL_m` this gives a compact open pro-`p`
-subgroup of the group of invertible matrices over `E`.
+subgroup of the group of invertible matrices over `E`. An affine group of finite type over `E` is a
+closed subgroup of some `GL_n`, so its group of rational points has a compact open pro-`p` subgroup
+too.
 
 ## Main results
 
 * `TauCeti.HopfAlgebra.exists_openSubgroup_isCompact_isProP`: `𝒢(E)` has a compact open pro-`p`
   subgroup.
+* `TauCeti.HopfAlgebra.exists_openSubgroup_isCompact_isProP_of_field`: the group of rational points
+  of an affine group of finite type over `E` has a compact open pro-`p` subgroup.
 * `TauCeti.GeneralLinear.exists_openSubgroup_isCompact_isProP`: `GL_m(E)` has a compact open
   pro-`p` subgroup.
 
@@ -86,5 +94,24 @@ theorem exists_openSubgroup_isCompact_isProP (E : Type*) [Field E] [ValuativeRel
   · exact hUc.image e.continuous
 
 end GeneralLinear
+
+/-- Let `H` be the coordinate ring of an affine group of finite type over a nonarchimedean local
+field `E` of residue characteristic `p`. Then the group of rational points has a compact open
+pro-`p` subgroup. -/
+theorem HopfAlgebra.exists_openSubgroup_isCompact_isProP_of_field {E : Type*} [Field E]
+    [ValuativeRel E] [TopologicalSpace E] [IsNonarchimedeanLocalField E] (H : Type*) [CommRing H]
+    [_root_.HopfAlgebra E H] [Algebra.FiniteType E H] (p : ℕ) [CharP 𝓀[E] p] :
+    ∃ U : OpenSubgroup (WithConv (H →ₐ[E] E)), IsCompact (U : Set (WithConv (H →ₐ[E] E))) ∧
+      IsProP p U := by
+  -- Intersect with a compact open pro-`p` subgroup of `GL_n(E)`.
+  obtain ⟨e⟩ : Nonempty (GeneralLinear.ClosedImmersion E H) := inferInstance
+  obtain ⟨J, hJc, hJ⟩ := GeneralLinear.exists_openSubgroup_isCompact_isProP E (Fin e.dim) p
+  have hg := e.isClosedEmbedding_onPoints E
+  have : CompactSpace J.toSubgroup := isCompact_iff_compactSpace.mp hJc
+  refine ⟨J.comap (e.onPoints E) hg.continuous, hg.isCompact_preimage hJc,
+    IsProP.of_isInducing (G := J.toSubgroup) (IsProP.top hJ)
+      (f := (e.onPoints E).subgroupComap J.toSubgroup) ?_ le_top⟩
+  -- By definition, `subgroupComap` restricts the domain and the codomain of the function.
+  exact .codRestrict (hg.isInducing.comp .subtypeVal) _
 
 end TauCeti

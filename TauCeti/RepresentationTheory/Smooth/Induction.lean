@@ -271,6 +271,22 @@ theorem resIndHomEquiv_symm_apply {X : SmoothRep.{max v w} A G} {Y : SmoothRep.{
   ext x
   exact (resIndHomEquiv_symm_apply_hom_apply F x).trans (indEvalOne_hom_apply Y (F.hom.hom x)).symm
 
+/-- Inverse Frobenius reciprocity takes only the zero map to the zero map. -/
+@[simp]
+theorem resIndHomEquiv_symm_eq_zero_iff {X : SmoothRep.{max v w} A G}
+    {Y : SmoothRep.{max v w} A H} {F : X ⟶ (indFunctor A H).obj Y} :
+    (resIndHomEquiv X Y).symm F = 0 ↔ F = 0 := by
+  refine (resIndHomEquiv X Y).symm.injective.eq_iff' ?_
+  rw [resIndHomEquiv_symm_apply]
+  ext x
+  simp
+
+/-- Frobenius reciprocity takes only the zero map to the zero map. -/
+@[simp]
+theorem resIndHomEquiv_eq_zero_iff {X : SmoothRep.{max v w} A G} {Y : SmoothRep.{max v w} A H}
+    {f : Rep.res H.subtype X.obj ⟶ Y.obj} : resIndHomEquiv X Y f = 0 ↔ f = 0 := by
+  rw [← resIndHomEquiv_symm_eq_zero_iff, Equiv.symm_apply_apply]
+
 variable (A H) in
 /-- **Frobenius reciprocity for smooth induction**, as an adjunction: restriction from `G` to `H`
 is left adjoint to smooth induction `Ind_H^G : SmoothRep A H ⥤ SmoothRep A G`. Its bijection on

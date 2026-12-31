@@ -6,8 +6,8 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Basic
-import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Comap
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Image.FaithfullyFlat
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Image.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Solvable.FaithfullyFlat
 
@@ -67,8 +67,7 @@ theorem IsBorelCandidate.comap {Q G : FiniteTypeCommHopfAlgCat.{u, u} k} {I : Ho
   have hsmooth := smoothCommHopfAlgProperty.image g hI.smooth
   have hconnected := geometricallyConnectedCommHopfAlgProperty.image g hI.geometricallyConnected
   have hsolvable := geometricallySolvablePointsCommHopfAlgProperty.image_of_faithfullyFlat g
-    hI.geometricallySolvable ((CommHopfAlgCat.imageι g).faithfullyFlat_of_injective
-      (CommHopfAlgCat.imageι_injective g))
+    hI.geometricallySolvable (CommHopfAlgCat.faithfullyFlat_imageι g)
   rw [CommHopfAlgCat.image, hker] at hsmooth hconnected hsolvable
   exact .mk hsmooth hconnected hsolvable
 

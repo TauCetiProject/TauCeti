@@ -8,7 +8,9 @@ module
 public import TauCeti.Topology.Algebra.Group.Profinite.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Basic
 public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Basic
+import Mathlib.Topology.Separation.Connected
 import TauCeti.Topology.Algebra.Group.ClosedSubgroup
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
 /-!
 # Subgroups of pro-p groups
@@ -31,14 +33,18 @@ algebraically and then promoted to a profinite subgroup.
 * `Subgroup.isProP_iff_isPGroup_map_mk'`: a subgroup is pro-`p` exactly when all its images
   in the ambient finite continuous quotients are `p`-groups.
 * `IsProP.subgroup`, `IsProP.mono`: the pro-`p` property passes to subgroups.
-* `IsProP.comap_of_continuousMulEquiv`: the preimage of a pro-`p` subgroup under a homomorphism
-  that is a topological group isomorphism onto a subgroup is pro-`p`.
+* `IsProP.of_isInducing`: a topological group with the topology induced by a homomorphism to a
+  profinite group is pro-`p` if the image lies in a pro-`p` subgroup.
+* `IsProP.comap_of_isInducing`: the preimage of a pro-`p` subgroup under such a homomorphism is
+  pro-`p`.
 * `IsProP.topologicalAbelianization`: the topological abelianization of a subgroup of a pro-`p`
   group is pro-`p`.
 * `IsProP.topologicalClosure`, `Subgroup.isProP_topologicalClosure_iff`: the topological closure
   of a pro-`p` subgroup is pro-`p`, and the converse holds as well.
 * `IsProP.tendsto_pow_pow_of_mem`: if `g` belongs to a compact, totally disconnected
   pro-`p` subgroup, the powers `g ^ (p ^ n)` converge to the identity.
+* `IsProP.exists_relIndex_eq_pow`: the index of an open subgroup in a compact pro-`p` subgroup is a
+  power of `p`.
 
 ## References
 
@@ -67,31 +73,42 @@ theorem _root_.Subgroup.isProP_iff_isPGroup_map_mk' (H : Subgroup G) :
 
 namespace IsProP
 
+/-- Let `P` be a pro-`p` subgroup of a profinite group `G`. A topological group that carries the
+topology induced by a homomorphism to `G` with image in `P` is pro-`p`. -/
+theorem of_isInducing {P : Subgroup G} (hP : IsProP p P) {H : Type*} [Group H] [TopologicalSpace H]
+    {f : H →* G} (hf : Topology.IsInducing f) (hfP : f.range ≤ P) : IsProP p H := by
+  refine isProP_iff.mpr fun U ↦ ?_
+  obtain ⟨W, hW, hWU⟩ := hf.isOpen_iff.mp U.isOpen
+  obtain ⟨V, hV⟩ := ProfiniteGrp.exist_openNormalSubgroup_sub_open_nhds_of_one hW
+    (show (1 : G) ∈ W from map_one f ▸ hWU.ge U.one_mem)
+  rintro ⟨x⟩
+  have hx : f x ∈ P := hfP (MonoidHom.mem_range.mpr ⟨x, rfl⟩)
+  obtain ⟨n, hn⟩ := P.isProP_iff_isPGroup_map_mk'.mp hP V
+    ⟨QuotientGroup.mk' V.toSubgroup (f x), Subgroup.mem_map_of_mem _ hx⟩
+  refine ⟨n, (QuotientGroup.eq_one_iff (x ^ p ^ n)).mpr (hWU.le (hV ?_))⟩
+  have hn' := congr(($hn).val)
+  rw [SubmonoidClass.coe_pow, OneMemClass.coe_one, ← map_pow, ← map_pow,
+    QuotientGroup.mk'_apply] at hn'
+  exact (QuotientGroup.eq_one_iff (f (x ^ p ^ n))).mp hn'
+
+/-- The pro-`p` property is antitone on the subgroups of a profinite group. -/
+theorem mono {K H : Subgroup G} (hH : IsProP p H) (hKH : K ≤ H) : IsProP p K :=
+  hH.of_isInducing (f := K.subtype) .subtypeVal (K.range_subtype.trans_le hKH)
+
 /-- Every subgroup of a pro-`p` profinite group is pro-`p` in the subspace topology.
 
 In particular, a closed subgroup is again a profinite pro-`p` group, since closed subgroups
 inherit the remaining profinite instances. -/
-theorem subgroup (hG : IsProP p G) (H : Subgroup G) : IsProP p H := by
-  exact H.isProP_iff_isPGroup_map_mk'.mpr fun U ↦ (isProP_iff.mp hG U).to_subgroup _
+theorem subgroup (hG : IsProP p G) (H : Subgroup G) : IsProP p H :=
+  hG.top.mono le_top
 
-/-- The pro-`p` property is antitone on the subgroups of a profinite group. -/
-theorem mono {K H : Subgroup G} (hH : IsProP p H) (hKH : K ≤ H) : IsProP p K := by
-  rw [K.isProP_iff_isPGroup_map_mk']
-  intro U
-  exact (hH.isPGroup_map_mk' U).of_injective
-    (Subgroup.inclusion (Subgroup.map_mono hKH)) (Subgroup.inclusion_injective _)
-
-/-- The preimage of a pro-`p` subgroup `P` of a profinite group under a homomorphism `f : H →* G`
-is pro-`p` when `f` is a topological group isomorphism `e : H ≃ₜ* U` onto a subgroup `U`: the
-isomorphism carries the preimage onto `P ⊓ U`, viewed in `U`. -/
-theorem comap_of_continuousMulEquiv {H : Type*} [Group H] [TopologicalSpace H] {P : Subgroup G}
-    (hP : IsProP p P) {U : Subgroup G} (e : H ≃ₜ* U) {f : H →* G}
-    (hf : ∀ h, (e h : G) = f h) : IsProP p (P.comap f) := by
-  obtain rfl : f = U.subtype.comp ((e : H ≃* U) : H →* U) := MonoidHom.ext fun h ↦ (hf h).symm
-  rw [← Subgroup.comap_comap, Subgroup.comap_subtype, isProP_congr (e.subgroupMap _),
-    Subgroup.map_comap_eq_self_of_surjective e.surjective, ← Subgroup.inf_subgroupOf_right,
-    Subgroup.isProP_subgroupOf_iff inf_le_right]
-  exact hP.mono inf_le_left
+/-- The preimage of a pro-`p` subgroup of a profinite group under a homomorphism that induces the
+topology of its source, for instance a topological embedding, is pro-`p`. -/
+theorem comap_of_isInducing {P : Subgroup G} (hP : IsProP p P) {H : Type*} [Group H]
+    [TopologicalSpace H] {f : H →* G} (hf : Topology.IsInducing f) : IsProP p (P.comap f) :=
+  hP.of_isInducing (f := f.comp (P.comap f).subtype) (hf.comp .subtypeVal) <| by
+    rintro _ ⟨x, rfl⟩
+    exact x.property
 
 /-- The topological abelianization of a subgroup of a pro-`p` group is pro-`p`. -/
 theorem topologicalAbelianization (hG : IsProP p G) (N : Subgroup G) :
@@ -130,5 +147,21 @@ theorem IsProP.tendsto_pow_pow_of_mem {H : Subgroup G} {g : G}
   have hlim := hH.tendsto_pow_pow ⟨g, hg⟩
   simpa only [Function.comp_def, Subgroup.coe_pow, Subgroup.coe_one] using
     (continuous_subtypeVal.tendsto (1 : H)).comp hlim
+
+omit [CompactSpace G] [TotallyDisconnectedSpace G] in
+/-- If `H` is an open subgroup and `K` a compact pro-`p` subgroup of a topological group, then the
+index `[K : H ∩ K]` is a power of `p`. -/
+theorem IsProP.exists_relIndex_eq_pow [Fact p.Prime] {H K : Subgroup G} (hK : IsProP p K)
+    (hKc : IsCompact (K : Set G)) (hH : IsOpen (H : Set G)) : ∃ n : ℕ, H.relIndex K = p ^ n := by
+  have : CompactSpace K := isCompact_iff_compactSpace.mp hKc
+  let U : OpenSubgroup K := ⟨H.subgroupOf K, hH.preimage continuous_subtypeVal⟩
+  have := U.finiteIndex_toSubgroup
+  obtain ⟨V, hVU, _⟩ := U.exists_openNormalSubgroup_le
+  obtain ⟨n, hn⟩ := IsPGroup.iff_card.mp (isProP_iff.mp hK V)
+  have hdvd := Subgroup.index_dvd_of_le hVU
+  rw [V.toSubgroup.index_eq_card, hn] at hdvd
+  obtain ⟨m, -, hm⟩ := (Nat.dvd_prime_pow Fact.out).mp hdvd
+  -- `H.relIndex K` is by definition the index of `H.subgroupOf K`.
+  exact ⟨m, hm⟩
 
 end TauCeti
