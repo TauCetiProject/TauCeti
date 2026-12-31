@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.PointProcess.SummaryStatistics.ReducedSecondMoment
 public import TauCeti.MeasureTheory.Group.StandardBorel
+import TauCeti.MeasureTheory.Group.Measure
 
 /-!
 # The translation-corrected estimator of the reduced second moment measure
@@ -86,20 +87,12 @@ theorem translationWeight_ne_top [Add G] (W : Set G) (μ : Measure G) (h : G) :
   · exact ENNReal.zero_ne_top
   · exact ENNReal.inv_ne_top.mpr ‹_›
 
-/-- Translating the starting points of pairs at offset `h` by `h` preserves their measure
-and gives the overlap of the window with its right translate. -/
-theorem measure_preimage_add_right_inter [AddGroup G] [MeasurableAdd G] (W : Set G)
-    (μ : Measure G) [μ.IsAddRightInvariant] (h : G) :
-    μ ((· + h) ⁻¹' W ∩ W) = μ (W ∩ (· + h) '' W) := by
-  rw [← measure_preimage_add_right μ h (W ∩ (· + h) '' W), preimage_inter,
-    preimage_image_eq _ (add_left_injective h)]
-
 /-- Reversing the offset preserves the weight for a right-invariant reference measure. -/
 @[simp]
 theorem translationWeight_neg [AddGroup G] [MeasurableAdd G] (W : Set G)
     (μ : Measure G) [μ.IsAddRightInvariant] (h : G) :
     translationWeight W μ (-h) = translationWeight W μ h := by
-  rw [translationWeight_def, translationWeight_def, ← measure_preimage_add_right_inter W μ h,
+  rw [translationWeight_def, translationWeight_def, ← measure_preimage_add_right_inter μ h W W,
     image_add_right, neg_neg, inter_comm W]
 
 /-- The translation weight of a measurable window on which `μ` is s-finite, for example one of
@@ -130,6 +123,18 @@ theorem translationEstimator_def (W : Set G) (μ : Measure G) (ρ : G → ℝ≥
       B.indicator 1 (y - x) * pairWeight ρ x y * translationWeight W μ (y - x) :=
   (rfl)
 
+/-- No pair contributes to the estimate for the empty offset set. -/
+@[simp]
+theorem translationEstimator_empty (W : Set G) (μ : Measure G) (ρ : G → ℝ≥0) (ν : Measure G) :
+    translationEstimator W μ ρ ∅ ν = 0 := by
+  simp [translationEstimator_def]
+
+/-- With no observations the translation-corrected estimate is zero. -/
+@[simp]
+theorem translationEstimator_zero_measure (W : Set G) (μ : Measure G) (ρ : G → ℝ≥0) (B : Set G) :
+    translationEstimator W μ ρ B 0 = 0 := by
+  simp [translationEstimator_def]
+
 /-- The estimator depends only on the observations inside the measurable window. -/
 @[simp]
 theorem translationEstimator_restrict {W : Set G} (hW : MeasurableSet W) (μ : Measure G)
@@ -146,7 +151,6 @@ theorem translationEstimator_mono (W : Set G) (μ : Measure G) (ρ : G → ℝ�
     {B B' : Set G} (h : B ⊆ B') (ν : Measure G) :
     translationEstimator W μ ρ B ν ≤ translationEstimator W μ ρ B' ν := by
   unfold translationEstimator
-  refine pairSum_mono _ fun x y ↦ ?_
   gcongr
 
 end Definitions
@@ -196,7 +200,7 @@ theorem lintegral_translationEstimator {μ : Measure G} [μ.IsAddLeftInvariant]
   · -- A null window has null overlaps, so there are no offsets to estimate.
     have hB0 : B = ∅ := eq_empty_of_forall_notMem fun h hh ↦
       (hWB h hh).ne' (measure_mono_null inter_subset_left hW0)
-    simp [hB0, translationEstimator_def]
+    simp [hB0]
   have : IsFiniteMeasure (μ.restrict W) := isFiniteMeasure_restrict.2 hWf.ne
   -- The estimator is the reweighted pair sum of a function of the first point and the offset.
   set F : G → G → ℝ≥0∞ := fun x h ↦

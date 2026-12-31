@@ -125,13 +125,18 @@ theorem reducedSecondMoment_def (P : Measure Ω) (N : Ω → PointMeasure G) (μ
       (fun x y ↦ A.indicator 1 x * B.indicator 1 (y - x) * pairWeight ρ x y) ∂P :=
   (rfl)
 
+/-- The reduced second moment vanishes on the empty offset set. -/
+@[simp]
+theorem reducedSecondMoment_empty (P : Measure Ω) (N : Ω → PointMeasure G) (μ : Measure G)
+    (ρ : G → ℝ≥0) (A : Set G) : reducedSecondMoment P N μ ρ A ∅ = 0 := by
+  simp [reducedSecondMoment_def]
+
 /-- Enlarging the offset set increases the reduced second moment functional. -/
 @[gcongr]
 theorem reducedSecondMoment_mono (P : Measure Ω) (N : Ω → PointMeasure G) (μ : Measure G)
     (ρ : G → ℝ≥0) (A : Set G) {B B' : Set G} (h : B ⊆ B') :
     reducedSecondMoment P N μ ρ A B ≤ reducedSecondMoment P N μ ρ A B' := by
   unfold reducedSecondMoment
-  refine mul_le_mul_right (lintegral_mono fun ω ↦ pairSum_mono _ fun x y ↦ ?_) _
   gcongr
 
 /-- **Second-order intensity-reweighted stationarity**: the functionals `𝒦_A` are one σ-finite

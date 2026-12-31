@@ -89,7 +89,8 @@ theorem pairSum_dirac (a : X) (f : X → X → ℝ≥0∞) : pairSum (Measure.di
 
 /-- The pair sum is monotone in the function. -/
 @[gcongr]
-theorem pairSum_mono (μ : Measure X) {f g : X → X → ℝ≥0∞} (h : f ≤ g) :
+theorem pairSum_mono (μ : Measure X) {f g : X → X → ℝ≥0∞}
+    (h : ∀ x y, f x y ≤ g x y) :
     pairSum μ f ≤ pairSum μ g :=
   lintegral_mono fun x ↦ lintegral_mono fun y ↦ h x y
 
