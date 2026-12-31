@@ -400,6 +400,14 @@ theorem mulEquiv_bigCellEval :
       (WithConv.toConv E.bigCellEval) = E.genericBigCellPoint := by
   rw [bigCellEval, WithConv.toConv_ofConv, MulEquiv.apply_symm_apply]
 
+/-- Evaluation at the generic point of the big cell, as a ring homomorphism, is `bigCellEval`. -/
+@[simp]
+theorem evalRingHom_genericBigCellPoint :
+    (E.pointsPresentation _).evalRingHom E.genericBigCellPoint =
+      (E.bigCellEval : E.coordinateHopfAlgebra →+* t.BigCellCoordinateRing κ) := by
+  rw [GeneralLinear.IntegralPointsPresentation.evalRingHom_eq_mulEquiv_symm,
+    AlgHom.toRingHom_eq_coe, bigCellEval]
+
 /-- On points, `U⁻ × T × U → G` sends a point `f` of `U⁻ × T × U` to the specialization of the
 generic point along `f`. -/
 @[simp]

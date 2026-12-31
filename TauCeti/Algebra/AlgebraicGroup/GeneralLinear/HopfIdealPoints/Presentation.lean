@@ -20,7 +20,8 @@ of `IntegralPointsPresentation.map`.
 
 The identity of the quotient coordinate algebra corresponds to the *universal point*
 `IntegralPointsPresentation.universalPoint`. Every presented point is its specialization along a
-unique ring homomorphism (`IntegralPointsPresentation.existsUnique_map_universalPoint_eq`).
+unique ring homomorphism (`IntegralPointsPresentation.existsUnique_map_universalPoint_eq`),
+evaluation at the point (`IntegralPointsPresentation.evalRingHom`).
 
 A family of presentations over commutative rings determines a group-valued functor on
 commutative `ℤ`-algebras. The quotient coordinate Hopf algebra represents this functor.
@@ -374,18 +375,66 @@ theorem map_universalPoint {A : Type v} [CommRing A] [Algebra ℤ A]
   rw [AlgHom.comp_id] at h
   rw [universalPoint, h]
 
+/-- The ring homomorphism out of the quotient coordinate algebra corresponding to a presented point:
+evaluation of regular functions at the point. -/
+def evalRingHom {A : Type v} [CommRing A] (P : IntegralPointsPresentation n I A) (g : P.val) :
+    CommHopfAlgCat.quotient (coordinateHopfAlgebra ℤ n) I →+* A :=
+  ((P.mulEquiv (A := CommAlgCat.of ℤ A)).symm g).ofConv.toRingHom
+
+/-- Evaluation at a presented point is the homomorphism corresponding to it under the representing
+equivalence, for any `ℤ`-algebra structure on the value ring. -/
+theorem evalRingHom_eq_mulEquiv_symm {A : Type v} [CommRing A] [h : Algebra ℤ A]
+    (P : IntegralPointsPresentation n I A) (g : P.val) :
+    P.evalRingHom g = ((P.mulEquiv (A := CommAlgCat.of ℤ A)).symm g).ofConv.toRingHom := by
+  obtain rfl : h = Ring.toIntAlgebra A := Subsingleton.elim _ _
+  rw [evalRingHom]
+
+/-- Every presented point is the specialization of the universal point along evaluation at the
+point. -/
+@[simp↓]
+theorem map_evalRingHom_universalPoint {A : Type v} [CommRing A]
+    (P : IntegralPointsPresentation n I (CommHopfAlgCat.quotient (coordinateHopfAlgebra ℤ n) I))
+    (Q : IntegralPointsPresentation n I A) (g : Q.val) :
+    P.map Q (Q.evalRingHom g) P.universalPoint = g := by
+  rw [evalRingHom, map_universalPoint, WithConv.toConv_ofConv, MulEquiv.apply_symm_apply]
+
 /-- **Every presented point is the specialization of the universal point along a unique
-homomorphism** out of the quotient coordinate algebra. -/
+homomorphism** out of the quotient coordinate algebra, evaluation at the point. -/
 theorem existsUnique_map_universalPoint_eq {A : Type v} [CommRing A]
     (P : IntegralPointsPresentation n I (CommHopfAlgCat.quotient (coordinateHopfAlgebra ℤ n) I))
     (Q : IntegralPointsPresentation n I A) (g : Q.val) :
     ∃! f : CommHopfAlgCat.quotient (coordinateHopfAlgebra ℤ n) I →+* A,
       P.map Q f P.universalPoint = g := by
-  refine ⟨((Q.mulEquiv (A := CommAlgCat.of ℤ A)).symm g).ofConv.toRingHom,
-    (P.map_universalPoint Q _).trans ?_, fun f hf => ?_⟩
-  · rw [WithConv.toConv_ofConv, MulEquiv.apply_symm_apply]
-  · rw [← hf, ← f.toIntAlgHom'_toRingHom, ← AlgHom.toRingHom_eq_coe, map_universalPoint,
-      MulEquiv.symm_apply_apply, WithConv.ofConv_toConv]
+  refine ⟨Q.evalRingHom g, P.map_evalRingHom_universalPoint Q g, fun f hf => ?_⟩
+  rw [← hf, ← f.toIntAlgHom'_toRingHom, ← AlgHom.toRingHom_eq_coe, map_universalPoint,
+    evalRingHom, MulEquiv.symm_apply_apply, WithConv.ofConv_toConv]
+
+/-- Evaluation at a specialization of the universal point is the homomorphism along which it is
+specialized. -/
+-- Not `@[simp]`: `simp` proves it from `evalRingHom_map` and `evalRingHom_universalPoint`.
+theorem evalRingHom_map_universalPoint {A : Type v} [CommRing A]
+    (P : IntegralPointsPresentation n I (CommHopfAlgCat.quotient (coordinateHopfAlgebra ℤ n) I))
+    (Q : IntegralPointsPresentation n I A)
+    (f : CommHopfAlgCat.quotient (coordinateHopfAlgebra ℤ n) I →+* A) :
+    Q.evalRingHom (P.map Q f P.universalPoint) = f :=
+  (P.existsUnique_map_universalPoint_eq Q _).unique (P.map_evalRingHom_universalPoint Q _) rfl
+
+/-- Evaluation at the universal point is the identity. -/
+@[simp]
+theorem evalRingHom_universalPoint
+    (P : IntegralPointsPresentation n I (CommHopfAlgCat.quotient (coordinateHopfAlgebra ℤ n) I)) :
+    P.evalRingHom P.universalPoint = RingHom.id _ := by
+  simpa only [map_id, MonoidHom.id_apply] using P.evalRingHom_map_universalPoint P (RingHom.id _)
+
+/-- Evaluation at a specialized point is evaluation at the point followed by the specialization. -/
+@[simp↓]
+theorem evalRingHom_map {A : Type v} {B : Type w} [CommRing A] [CommRing B]
+    (P : IntegralPointsPresentation n I A) (Q : IntegralPointsPresentation n I B) (f : A →+* B)
+    (g : P.val) : Q.evalRingHom (P.map Q f g) = f.comp (P.evalRingHom g) := by
+  let U : IntegralPointsPresentation n I
+    (CommHopfAlgCat.quotient (coordinateHopfAlgebra ℤ n) I) := ⟨_, rfl⟩
+  rw [← U.evalRingHom_map_universalPoint Q (f.comp (P.evalRingHom g)),
+    ← U.map_map_of_comp_eq P Q rfl, map_evalRingHom_universalPoint]
 
 /-- The representing equivalence is natural in the value algebra.
 

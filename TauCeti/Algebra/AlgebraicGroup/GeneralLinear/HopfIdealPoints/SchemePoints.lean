@@ -78,9 +78,9 @@ theorem schemePointsMulEquiv_symm_apply_left (P : IntegralPointsPresentation n I
     (hX : G.X.left =
       Spec (CommRingCat.of (CommHopfAlgCat.quotient (coordinateHopfAlgebra ℤ n) I))) (g : P.val) :
     ((P.schemePointsMulEquiv hG).symm g).left =
-      Spec.map (CommRingCat.ofHom
-        ((P.mulEquiv (A := CommAlgCat.of ℤ A)).symm g).ofConv.toRingHom) ≫ eqToHom hX.symm := by
-  rw [schemePointsMulEquiv, MulEquiv.symm_trans_apply, MulEquiv.symm_symm]
+      Spec.map (CommRingCat.ofHom (P.evalRingHom g)) ≫ eqToHom hX.symm := by
+  rw [evalRingHom_eq_mulEquiv_symm, schemePointsMulEquiv, MulEquiv.symm_trans_apply,
+    MulEquiv.symm_symm]
   exact CommHopfAlgCat.mapMulEquivOfPresentation_apply_left _ A hG hX _
 
 /-- **The matrix of a scheme-valued point is the matrix of its inclusion into `GLₙ`**: composing
@@ -152,8 +152,7 @@ theorem integralSection_left (P : IntegralPointsPresentation n I ℤ)
     (hX : G.X.left =
       Spec (CommRingCat.of (CommHopfAlgCat.quotient (coordinateHopfAlgebra ℤ n) I))) (m : P.val) :
     (P.integralSection hG m).left =
-      Spec.map (CommRingCat.ofHom
-        ((P.mulEquiv (A := CommAlgCat.of ℤ ℤ)).symm m).ofConv.toRingHom) ≫ eqToHom hX.symm := by
+      Spec.map (CommRingCat.ofHom (P.evalRingHom m)) ≫ eqToHom hX.symm := by
   rw [← P.schemePointsMulEquiv_symm_apply_left hG hX, ← toUnit_comp_specSectionsMulEquiv_symm ℤ _
     ((P.schemePointsMulEquiv hG).symm m), ← MulEquiv.trans_apply, ← integralSection,
     Over.comp_left, Over.toUnit_left, specZIsTerminal.hom_ext (Over.hom _) (𝟙 _)]

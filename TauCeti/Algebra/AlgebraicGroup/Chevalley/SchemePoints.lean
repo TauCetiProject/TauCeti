@@ -96,7 +96,7 @@ point. -/
 theorem schemePointsMulEquiv_symm_apply_left (A : Type) [CommRing A] (g : D.points A) :
     ((D.schemePointsMulEquiv A).symm g).left =
       Spec.map (CommRingCat.ofHom (D.evalRingHom g)) ≫ eqToHom D.groupScheme_X_left.symm := by
-  rw [evalRingHom_eq_mulEquiv_symm]
+  rw [evalRingHom_def]
   exact (D.pointsPresentation A).schemePointsMulEquiv_symm_apply_left _ D.groupScheme_X_left g
 
 /-- **The matrix of a scheme-valued point is the matrix of its inclusion into `GLₙ`**: composing
@@ -145,7 +145,7 @@ at the point. -/
 theorem integralSection_left (n : D.points ℤ) :
     (D.integralSection n).left =
       Spec.map (CommRingCat.ofHom (D.evalRingHom n)) ≫ eqToHom D.groupScheme_X_left.symm := by
-  rw [evalRingHom_eq_mulEquiv_symm]
+  rw [evalRingHom_def]
   exact (D.pointsPresentation ℤ).integralSection_left _ D.groupScheme_X_left n
 
 end

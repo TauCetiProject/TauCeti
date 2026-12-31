@@ -58,13 +58,12 @@ def schemePointsMulEquiv (A : Type) [CommRing A] :
   (E.pointsPresentation A).schemePointsMulEquiv
     (kostantToralGroupScheme_eq_hopfSpec _ _ _ _ _ _ _ _)
 
-/-- The morphism of schemes underlying a matrix point is the spectrum of the homomorphism out of the
-coordinate algebra that corresponds to the point. -/
+/-- The morphism of schemes underlying a matrix point is the spectrum of evaluation at the
+point. -/
 theorem schemePointsMulEquiv_symm_apply_left (A : Type) [CommRing A] (g : E.points A) :
     ((E.schemePointsMulEquiv A).symm g).left =
-      Spec.map (CommRingCat.ofHom
-        (((E.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A)).symm g).ofConv.toRingHom) ≫
-          eqToHom E.groupScheme_X_left.symm :=
+      Spec.map (CommRingCat.ofHom ((E.pointsPresentation A).evalRingHom g)) ≫
+        eqToHom E.groupScheme_X_left.symm :=
   (E.pointsPresentation A).schemePointsMulEquiv_symm_apply_left _ E.groupScheme_X_left g
 
 /-- **The matrix of a scheme-valued point is the matrix of its inclusion into `GLₙ`**: composing
@@ -132,13 +131,12 @@ theorem toUnit_comp_integralSection (A : Type) [CommRing A] (n : E.points ℤ) :
         ((E.pointsPresentation ℤ).map (E.pointsPresentation A) (Int.castRingHom A) n) :=
   (E.pointsPresentation ℤ).toUnit_comp_integralSection _ (E.pointsPresentation A) n
 
-/-- The underlying morphism of the section given by an integral point is the spectrum of the
-homomorphism out of the coordinate algebra that corresponds to the point. -/
+/-- The underlying morphism of the section given by an integral point is the spectrum of evaluation
+at the point. -/
 theorem integralSection_left (n : E.points ℤ) :
     (E.integralSection n).left =
-      Spec.map (CommRingCat.ofHom
-        (((E.pointsPresentation ℤ).mulEquiv (A := CommAlgCat.of ℤ ℤ)).symm n).ofConv.toRingHom) ≫
-          eqToHom E.groupScheme_X_left.symm :=
+      Spec.map (CommRingCat.ofHom ((E.pointsPresentation ℤ).evalRingHom n)) ≫
+        eqToHom E.groupScheme_X_left.symm :=
   (E.pointsPresentation ℤ).integralSection_left _ E.groupScheme_X_left n
 
 end
