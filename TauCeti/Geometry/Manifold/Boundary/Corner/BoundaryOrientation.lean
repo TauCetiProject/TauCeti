@@ -137,9 +137,9 @@ include hk in
 /-- Off the corner, let `F` be a map into the boundary of the rounded product whose underlying map
 is a product `fA × fB` of maps differentiable at `w` with injective derivatives, and let `B'` be a
 basis of the product tangent space at `F w` that starts with an outward vector and continues with
-the image of a basis `b` at `w`. Then the image `b'` of `b` under the derivative of `F` is oriented for the
-boundary orientation of `TauCeti.roundedOrientation` exactly when `B'` is oriented for the product
-orientation. -/
+the image of a basis `b` at `w`. Then the image `b'` of `b` under the derivative of `F` is oriented
+for the boundary orientation of `TauCeti.roundedOrientation` exactly when `B'` is oriented for the
+product orientation. -/
 private theorem exists_basis_orientation_roundedFace_iff {EA HA A EB HB B : Type*}
     [NormedAddCommGroup EA] [NormedSpace ℝ EA] [TopologicalSpace HA]
     {IA : ModelWithCorners ℝ EA HA} [TopologicalSpace A] [ChartedSpace HA A]
