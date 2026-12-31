@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Basic
 public import Mathlib.RingTheory.SimpleModule.Basic
-import Mathlib.LinearAlgebra.TensorProduct.Map
 
 /-!
 # Images of balanced tensor maps
