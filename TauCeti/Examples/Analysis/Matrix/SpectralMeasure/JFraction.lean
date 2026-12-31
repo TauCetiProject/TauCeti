@@ -49,7 +49,8 @@ theorem integrable_pow (n : ℕ) : Integrable (fun x : ℝ ↦ x ^ n) specMeasur
   rw [specMeasure_def]
   exact IsHermitian.integrable_vectorSpectralMeasure _ _ _
 
-private theorem encard_support : specMeasure.support.encard = (3 : ℕ) := by
+/-- The support of the spectral measure has three points. -/
+theorem encard_support : specMeasure.support.encard = (3 : ℕ) := by
   rw [← ncard_support_specMeasure, specMeasure_def,
     (IsHermitian.finite_support_vectorSpectralMeasure _ _).cast_ncard_eq]
 

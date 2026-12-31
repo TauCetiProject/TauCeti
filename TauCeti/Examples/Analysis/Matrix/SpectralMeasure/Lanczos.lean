@@ -8,9 +8,11 @@ module
 public import TauCeti.Analysis.Matrix.SpectralMeasure.ConjugateGradient
 public import TauCeti.Analysis.Matrix.SpectralMeasure.Lanczos.Ritz
 public import TauCeti.Examples.Analysis.Matrix.SpectralMeasure.JFraction
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import Mathlib.Tactic.NormNum
 import TauCeti.Analysis.Matrix.SpectralMeasure.Lanczos.Quadrature
 import TauCeti.Analysis.Matrix.SpectralMeasure.Vector.Diagonal
+import TauCeti.LinearAlgebra.Eigenspace.Matrix
 
 /-!
 # Checks for the Lanczos matrices and Ritz values
@@ -26,14 +28,15 @@ steps. After two steps the Gauss rule of Lanczos is not yet exact, and after thr
   of `A`.
 * The two-point Gauss rule has the weights `3/2 ± 5/(2 √79)`. It is exact for the moments of degree
   at most `3`, and gives `1893/7` instead of `273` in degree `4`, both from the nodes and weights
-  and from the entry `3 (T₂⁴)₀₀`.
+  and as `3 (T₂⁴)₀₀`, three times the `(0, 0)` entry of the fourth power of `T₂`.
 * The unit Ritz vectors after two steps have the squared residuals `27/98 ± 45 √79/7742`, and the
   Kato–Temple bound on `(5/2, 5)` encloses the eigenvalue `4`.
 * Conjugate gradients for `A x = b` from `x₀ = 0` reach the solution at the third step.
 
-The characteristic polynomial of a Lanczos matrix is the monic orthogonal polynomial only up to the
-grade of `b`: for `A = (3)` and `b = (2)`, of grade `1`, that of `T₂ = diag(3, 0)` is `X² - 3 X`,
-while the monic orthogonal polynomial of degree `2` is `X² - 9`.
+The characteristic polynomial of a Lanczos matrix is the monic orthogonal polynomial for sizes up to
+the grade of `b`. Past the grade the two can differ: for `A = (3)` and `b = (2)`, of grade `1`, the
+characteristic polynomial of `T₂ = diag(3, 0)` is `X² - 3 X`, while the monic orthogonal polynomial
+of degree `2` is `X² - 9`.
 -/
 
 public section
@@ -50,7 +53,7 @@ private theorem le_ncard {k : ℕ} (hk : k ≤ 3) :
   rwa [← specMeasure_def, ncard_support_specMeasure]
 
 private theorem le_encard {k : ℕ} (hk : k ≤ 3) : (k : ℕ∞) ≤ specMeasure.support.encard :=
-  (Nat.cast_le.2 (hk.trans_eq ncard_support_specMeasure.symm)).trans (Set.ncard_le_encard _)
+  (Nat.cast_le.2 hk).trans_eq encard_support.symm
 
 /-- The Lanczos matrix of size `2`. -/
 theorem lanczosMatrix_two : lanczosMatrix (diagonal ![(1 : ℝ), 2, 4]) ![1, 1, 1] 2 =
@@ -105,38 +108,19 @@ private theorem sq_sqrt : √(79 : ℝ) ^ 2 = 79 := Real.sq_sqrt (by norm_num)
 
 /-- The Ritz values after two steps are `(18 ± √79)/7`. -/
 theorem zeros_two_eq : zeros specMeasure 2 = ![(18 - √79) / 7, (18 + √79) / 7] := by
-  have hz (i : Fin 2) : (zeros specMeasure 2 i - (18 - √79) / 7) *
-      (zeros specMeasure 2 i - (18 + √79) / 7) = 0 := by
-    have h := eval_monic_zeros_of_le_encard integrable_pow (le_encard (by norm_num)) i
-    simp only [monic_two_eq_quadratic, eval_add, eval_sub, eval_mul, eval_pow, eval_X, eval_C] at h
-    linear_combination h - sq_sqrt / 49
-  have hlt : zeros specMeasure 2 0 < zeros specMeasure 2 1 :=
-    zeros_strictMono_of_le_encard integrable_pow (le_encard (by norm_num)) Fin.zero_lt_one
-  have hs : 0 < √(79 : ℝ) := by positivity
-  have h0 := mul_eq_zero.1 (hz 0)
-  have h1 := mul_eq_zero.1 (hz 1)
-  have h : zeros specMeasure 2 0 = (18 - √79) / 7 ∧ zeros specMeasure 2 1 = (18 + √79) / 7 := by
-    rcases h0 with h0 | h0 <;> rcases h1 with h1 | h1 <;> constructor <;> linarith
-  ext i
-  fin_cases i
-  exacts [h.1, h.2]
+  refine zeros_eq_of_monotone ?_ ?_
+  · simpa [monotone_vecCons] using by gcongr; linarith [Real.sqrt_nonneg 79]
+  · rw [monic_two_eq_quadratic, Fin.prod_univ_two]
+    refine Polynomial.funext fun x ↦ ?_
+    simp only [eval_add, eval_sub, eval_mul, eval_pow, eval_X, eval_C, cons_val_zero, cons_val_one]
+    linear_combination sq_sqrt / 49
 
 /-- The Ritz values after three steps are the eigenvalues `1, 2, 4`. -/
 theorem zeros_three_eq : zeros specMeasure 3 = ![1, 2, 4] := by
-  have hz (i : Fin 3) : zeros specMeasure 3 i = 1 ∨ zeros specMeasure 3 i = 2 ∨
-      zeros specMeasure 3 i = 4 := by
-    have h := eval_monic_zeros_of_le_encard integrable_pow (le_encard le_rfl) i
-    simpa only [monic_three_eq, eval_sub, eval_mul, eval_X, eval_C, mul_eq_zero, sub_eq_zero,
-      or_assoc] using h
-  have hmono := zeros_strictMono_of_le_encard integrable_pow (le_encard le_rfl)
-  have h01 : zeros specMeasure 3 0 < zeros specMeasure 3 1 := hmono (by decide)
-  have h12 : zeros specMeasure 3 1 < zeros specMeasure 3 2 := hmono (by decide)
-  have h : zeros specMeasure 3 0 = 1 ∧ zeros specMeasure 3 1 = 2 ∧ zeros specMeasure 3 2 = 4 := by
-    rcases hz 0 with h0 | h0 | h0 <;> rcases hz 1 with h1 | h1 | h1 <;>
-      rcases hz 2 with h2 | h2 | h2 <;> first | exact ⟨h0, h1, h2⟩ | exfalso; linarith
-  ext i
-  fin_cases i
-  exacts [h.1, h.2.1, h.2.2]
+  refine zeros_eq_of_monotone ?_ ?_
+  · simpa [monotone_vecCons] using by norm_num
+  · rw [monic_three_eq, Fin.prod_univ_three]
+    rfl
 
 /-! ### The Gauss rules -/
 
@@ -171,18 +155,15 @@ theorem two_point_rule_pow_four :
     ∑ i, christoffelNumber specMeasure 2 i * zeros specMeasure 2 i ^ 4 = 1893 / 7 ∧
       ∫ x, x ^ 4 ∂specMeasure = 273 := by
   refine ⟨?_, by rw [integral_pow]; norm_num⟩
-  -- the nodes satisfy `θ⁴ = (36/7) θ³ - 5 θ²`, and the rule is exact in the degrees `2` and `3`
-  have h2 := sum_christoffelNumber_mul_pow (k := 2) (by norm_num) (j := 2) (by norm_num)
-  have h3 := sum_christoffelNumber_mul_pow (k := 2) (by norm_num) (j := 3) (by norm_num)
-  have hz (i : Fin 2) :
-      zeros specMeasure 2 i ^ 2 - 36 / 7 * zeros specMeasure 2 i + 5 = 0 := by
-    simpa [monic_two_eq_quadratic] using
-      eval_monic_zeros_of_le_encard integrable_pow (le_encard (by norm_num)) i
-  rw [Fin.sum_univ_two] at h2 h3 ⊢
-  linear_combination christoffelNumber specMeasure 2 0 * zeros specMeasure 2 0 ^ 2 * hz 0 +
-    christoffelNumber specMeasure 2 1 * zeros specMeasure 2 1 ^ 2 * hz 1 + 36 / 7 * h3 - 5 * h2
+  have h := integral_sub_sum_christoffelNumber_of_le_encard integrable_pow
+    (le_encard (k := 2) (by norm_num)) (q := X ^ 4) (by simp)
+  rw [normSq_monic_eq_mul_prod integrable_pow, normSq_monic_zero, measureReal_univ,
+    Finset.prod_range_succ, Finset.prod_range_one, beta_one, beta_two] at h
+  simp only [eval_pow, eval_X, integral_pow, coeff_X_pow_self] at h
+  linear_combination -h
 
-/-- The entry `3 (T₂⁴)₀₀` of the Lanczos matrix is the value `1893/7` of the two-point rule. -/
+/-- Three times the `(0, 0)` entry of the fourth power of the Lanczos matrix `T₂` is the value
+`1893/7` of the two-point rule. -/
 theorem three_mul_lanczosMatrix_two_pow_four :
     3 * (lanczosMatrix (diagonal ![(1 : ℝ), 2, 4]) ![1, 1, 1] 2 ^ 4) 0 0 = 1893 / 7 := by
   have h : √(14 / 9 : ℝ) * √(14 / 9) = 14 / 9 := Real.mul_self_sqrt (by norm_num)
@@ -192,12 +173,12 @@ theorem three_mul_lanczosMatrix_two_pow_four :
 
 /-- The weights of the three-point Gauss rule are the masses `1, 1, 1` of the spectral measure. -/
 theorem christoffelNumber_three_eq : christoffelNumber specMeasure 3 = ![1, 1, 1] := by
-  have h0 := sum_christoffelNumber_mul_pow (k := 3) le_rfl (j := 0) (by norm_num)
-  have h1 := sum_christoffelNumber_mul_pow (k := 3) le_rfl (j := 1) (by norm_num)
-  have h2 := sum_christoffelNumber_mul_pow (k := 3) le_rfl (j := 2) (by norm_num)
-  simp only [zeros_three_eq, Fin.sum_univ_three, cons_val_zero, cons_val_one, cons_val] at h0 h1 h2
+  have hμ := gaussMeasure_eq_self_of_encard_eq integrable_pow encard_support
+  rw [gaussMeasure_three] at hμ
   ext i
-  fin_cases i <;> simp <;> linarith
+  rw [christoffelNumber_eq_measureReal_singleton_of_encard_eq integrable_pow encard_support,
+    zeros_three_eq, ← hμ]
+  fin_cases i <;> simp [measureReal_def]
 
 /-- Three steps of Lanczos reproduce the moments of every degree. -/
 theorem three_mul_lanczosMatrix_three_pow (j : ℕ) :
@@ -214,6 +195,16 @@ theorem three_mul_lanczosMatrix_three_pow (j : ℕ) :
 
 /-! ### Residuals of the Ritz vectors -/
 
+/-- `(18 + u)/7` is an eigenvalue of `T₂` exactly when `u² = 79`. -/
+private theorem isRoot_charpoly_two_iff {u : ℝ} :
+    (lanczosMatrix (diagonal ![(1 : ℝ), 2, 4]) ![1, 1, 1] 2).charpoly.IsRoot ((18 + u) / 7) ↔
+      u ^ 2 = 79 := by
+  rw [charpoly_lanczosMatrix_two, IsRoot.def]
+  simp only [eval_add, eval_sub, eval_mul, eval_pow, eval_X, eval_C]
+  constructor <;> intro h
+  · linear_combination 49 * h
+  · linear_combination h / 49
+
 /-- A unit eigenvector `s` of `T₂` for the Ritz value `θ = (18 + ε √79)/7` gives a Ritz vector
 `y = Q₂ s` with the squared residual `‖A y - θ y‖² = 27/98 + ε 45 √79/7742`. Here `ε = ±1`, as `θ`
 is an eigenvalue of `T₂`. -/
@@ -224,6 +215,11 @@ theorem energyNorm_sq_ritz_residual_two {ε : ℝ} {s : Fin 2 → ℝ}
     let y := arnoldiBasis (diagonal ![(1 : ℝ), 2, 4]) ![1, 1, 1] 2 *ᵥ s
     energyNorm 1 (diagonal ![(1 : ℝ), 2, 4] *ᵥ y - ((18 + ε * √79) / 7) • y) ^ 2 =
       27 / 98 + ε * (45 * √79 / 7742) := by
+  have hs0 : s ≠ 0 := by
+    rintro rfl
+    simp at hs
+  have hu := isRoot_charpoly_two_iff.1 (mem_spectrum_iff_isRoot_charpoly.1
+    (mem_spectrum_iff_exists_mulVec_eq_smul.2 ⟨s, hs0, hθ⟩))
   dsimp only
   rw [(isHermitian_diagonal _).energyNorm_sq_ritz_residual hθ, ← specMeasure_def, beta_two,
     Real.norm_eq_abs, sq_abs]
@@ -233,40 +229,18 @@ theorem energyNorm_sq_ritz_residual_two {ε : ℝ} {s : Fin 2 → ℝ}
   simp only [lanczosMatrix_two, mulVec, dotProduct, Fin.sum_univ_two, of_apply, cons_val',
     cons_val_zero, cons_val_one, cons_val_fin_one, Pi.smul_apply, smul_eq_mul] at h0 h1
   simp only [dotProduct, Fin.sum_univ_two, Pi.star_apply, star_trivial] at hs
-  have hr : √(14 / 9 : ℝ) ^ 2 = 14 / 9 := Real.sq_sqrt (by norm_num)
   set u := ε * √79
-  have hu : u ^ 2 = 79 := by
-    linear_combination 49 * hr -
-      49 * (s 0 * (√(14 / 9) * h1 + (3 * u - 5) / 21 * h0) +
-        s 1 * (√(14 / 9) * h0 + (3 * u + 5) / 21 * h1)) +
-      49 * (√(14 / 9) ^ 2 - (3 * u - 5) / 21 * ((3 * u + 5) / 21)) * hs
-  have h2 : (1422 + 30 * u) * s 1 ^ 2 = 736 + 30 * u := by
-    linear_combination 441 * (√(14 / 9) * s 1 + (5 + 3 * u) / 21 * s 0) * h0 -
-      441 * s 1 ^ 2 * hr + (25 + 30 * u + 9 * u ^ 2) * hs + 9 * (1 - s 1 ^ 2) * hu
-  have h3 : s 1 ^ 2 = 1 / 2 + 245 / 23226 * u := by
-    linear_combination (1422 - 30 * u) / 1950984 * h2 + 900 / 1950984 * (s 1 ^ 2 - 1) * hu
-  linear_combination 27 / 49 * h3
+  -- the components of the eigenvector equation give `(3u + 5) s₀² = (3u - 5) s₁²`
+  have h2 : 6 * u * s 1 ^ 2 = 3 * u + 5 := by
+    linear_combination (3 * u + 5) * hs - 21 * (s 1 * h1 - s 0 * h0)
+  linear_combination 9 / 7742 * (u * h2 - (6 * s 1 ^ 2 - 3) * hu)
 
 /-- The Ritz value `(18 + √79)/7` has a unit eigenvector. -/
 private theorem exists_unit_ritz_vector : ∃ s : Fin 2 → ℝ, star s ⬝ᵥ s = 1 ∧
     lanczosMatrix (diagonal ![(1 : ℝ), 2, 4]) ![1, 1, 1] 2 *ᵥ s = ((18 + √79) / 7) • s := by
-  have hr : √(14 / 9 : ℝ) ^ 2 = 14 / 9 := Real.sq_sqrt (by norm_num)
-  set v : Fin 2 → ℝ := ![√(14 / 9), (5 + 3 * √79) / 21]
-  have hv : lanczosMatrix (diagonal ![(1 : ℝ), 2, 4]) ![1, 1, 1] 2 *ᵥ v =
-      ((18 + √79) / 7) • v := by
-    ext i
-    fin_cases i <;> simp only [v, lanczosMatrix_two, mulVec, dotProduct, Fin.sum_univ_two,
-      of_apply, cons_val', cons_val_zero, cons_val_one, cons_val_fin_one, Pi.smul_apply,
-      smul_eq_mul, Fin.zero_eta, Fin.mk_one]
-    · ring
-    · linear_combination hr - sq_sqrt / 49
-  have hpos : 0 < star v ⬝ᵥ v := by
-    rw [dotProduct_star_self_pos_iff]
-    intro h
-    have := congrFun h 1
-    simp only [v, cons_val_one, cons_val_fin_one, Pi.zero_apply] at this
-    have : 0 < √(79 : ℝ) := by positivity
-    linarith
+  obtain ⟨v, hv0, hv⟩ := mem_spectrum_iff_exists_mulVec_eq_smul.1
+    (mem_spectrum_iff_isRoot_charpoly.2 (isRoot_charpoly_two_iff.2 sq_sqrt))
+  have hpos : 0 < star v ⬝ᵥ v := dotProduct_star_self_pos_iff.2 hv0
   refine ⟨(√(star v ⬝ᵥ v))⁻¹ • v, ?_, by rw [mulVec_smul, hv, smul_comm]⟩
   rw [star_smul, smul_dotProduct, dotProduct_smul, star_trivial, smul_eq_mul, smul_eq_mul,
     ← mul_assoc, ← mul_inv, Real.mul_self_sqrt hpos.le, inv_mul_cancel₀ hpos.ne']
@@ -329,19 +303,25 @@ private theorem integral_three (f : ℝ → ℝ) :
   rw [vectorSpectralMeasure_three, integral_smul_measure, integral_dirac,
     ENNReal.toReal_ofReal (by norm_num), smul_eq_mul]
 
+private theorem alpha_zero_three :
+    alpha ((isHermitian_diagonal ![(3 : ℝ)]).vectorSpectralMeasure ![2]) 0 = 3 := by
+  rw [alpha_def, normSqX_def, normSq_def, pairing_def, integral_three, integral_three]
+  norm_num
+
+private theorem normSq_monic_one_three :
+    normSq ((isHermitian_diagonal ![(3 : ℝ)]).vectorSpectralMeasure ![2])
+      (monic ((isHermitian_diagonal ![(3 : ℝ)]).vectorSpectralMeasure ![2])) 1 = 0 := by
+  rw [normSq_def, pairing_def, integral_three, monic_one_eq_X_sub_C_alpha, alpha_zero_three]
+  simp
+
 /-- For `A = (3)` and `b = (2)`, of grade `1`, the Lanczos matrix of size `2` is `diag(3, 0)`. -/
 theorem lanczosMatrix_past_grade :
     lanczosMatrix (diagonal ![(3 : ℝ)]) ![2] 2 = diagonal ![3, 0] := by
   rw [(isHermitian_diagonal _).lanczosMatrix_eq_map_orthonormalJacobiMatrix,
     orthonormalJacobiMatrix_def]
-  have hI := integral_three
+  have hα₀ := alpha_zero_three
+  have h1 := normSq_monic_one_three
   set μ := (isHermitian_diagonal ![(3 : ℝ)]).vectorSpectralMeasure ![2]
-  have hα₀ : alpha μ 0 = 3 := by
-    rw [alpha_def, normSqX_def, normSq_def, pairing_def, hI, hI]
-    norm_num
-  have h1 : normSq μ (monic μ) 1 = 0 := by
-    rw [normSq_def, pairing_def, hI, monic_one_eq_X_sub_C_alpha, hα₀]
-    simp
   have hα₁ : alpha μ 1 = 0 := by rw [alpha_def, h1, div_zero]
   have hβ : beta μ 1 = 0 := by rw [beta_succ, h1, zero_div]
   ext i j
@@ -357,14 +337,11 @@ theorem charpoly_lanczosMatrix_past_grade :
   · rw [lanczosMatrix_past_grade, charpoly_diagonal, Fin.prod_univ_two]
     simp only [cons_val_zero, cons_val_one, cons_val_fin_one, C_0, sub_zero]
     ring
-  · have hI := integral_three
-    set μ := (isHermitian_diagonal ![(3 : ℝ)]).vectorSpectralMeasure ![2]
-    have h1 : pairing μ (monic μ 1) (monic μ 1) = 0 := by
-      rw [pairing_def, hI, monic_one_eq_X_sub_C_alpha, alpha_def, normSqX_def, normSq_def,
-        pairing_def, hI, hI]
-      norm_num
-    rw [monic_def, Fin.sum_univ_two, Fin.val_zero, Fin.val_one, h1, div_zero, zero_smul, add_zero,
-      pairing_def, pairing_def, hI, hI, monic_zero, smul_eq_C_mul]
+  · have h1 := normSq_monic_one_three
+    rw [normSq_def] at h1
+    rw [monic_def]
+    simp only [Fin.sum_univ_two, Fin.val_zero, Fin.val_one, h1, div_zero, zero_smul, add_zero]
+    simp only [monic_zero, pairing_def, integral_three, smul_eq_C_mul]
     norm_num
 
 end TauCeti.Examples.SpectralGaussQuadrature
