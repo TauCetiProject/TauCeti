@@ -53,9 +53,12 @@ theorem exists_congr_quotient_shift_eq_translate :
         ((shift 1).quotient _ (coeff_shift_mem_span_X_zero R)).congr e = translate R := by
   let e : (MvPolynomial (Fin 2) R ⧸ Ideal.span {(MvPolynomial.X 0 : MvPolynomial (Fin 2) R)})
       ≃ₐ[R] R[X] :=
-    (AlgEquiv.refl : MvPolynomial (Fin 2) R ≃ₐ[R] _).quotientSpanApplyXEquivPolynomial 0
-  have he : e (Ideal.Quotient.mk _ (MvPolynomial.X 1)) = X :=
-    AlgEquiv.refl.quotientSpanApplyXEquivPolynomial_mk_apply_X (i := 0) (j := 1) (by decide)
+    (Ideal.quotientEquivAlgOfEq R (by rw [AlgEquiv.coe_refl, id_eq])).trans <|
+      (AlgEquiv.refl : MvPolynomial (Fin 2) R ≃ₐ[R] _).quotientSpanApplyXEquivPolynomial 0
+  have he : e (Ideal.Quotient.mk _ (MvPolynomial.X 1)) = X := by
+    rw [AlgEquiv.trans_apply, Ideal.quotientEquivAlgOfEq_mk,
+      AlgEquiv.quotientSpanApplyXEquivPolynomial_mk]
+    simp
   refine ⟨e, he, ext_X ?_⟩
   conv_lhs => rw [← he]
   rw [congr_apply_apply, quotient_mk, shift_X_self, translate_X]

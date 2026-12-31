@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.ExponentialMap.Invariants
 public import Mathlib.Algebra.MvPolynomial.Supported
+import TauCeti.Algebra.Algebra.Hom.CodRestrictOfInjective
 import TauCeti.Algebra.MvPolynomial.Supported
 
 /-!
@@ -307,9 +308,8 @@ variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A] (φ : Exponential
 
 /-- The algebra homomorphism `B → B[t]` whose image in `A[t]` is `φ` on `B`. -/
 private noncomputable def restrictAlgHom : B →ₐ[R] B[X] :=
-  (AlgEquiv.ofInjective (mapAlgHom B.val)
-      (map_injective _ Subtype.val_injective)).symm.toAlgHom.comp <|
-    (φ.toAlgHom.comp B.val).codRestrict _ fun b ↦ by
+  (φ.toAlgHom.comp B.val).codRestrictOfInjective (mapAlgHom B.val)
+    (by rw [coe_mapAlgHom]; exact map_injective _ Subtype.val_injective) fun b ↦ by
       -- The coefficients of `φ b` lie in `B`, so `φ b` is the image of a polynomial over `B`.
       obtain ⟨q, hq⟩ := (mem_lifts (f := (B.val : B →+* A)) (φ b)).1 <|
         (lifts_iff_coeff_lifts _).2 fun n ↦ ⟨⟨φ.coeff n b, hB b b.property n⟩, φ.coeff_apply n b⟩
@@ -317,8 +317,8 @@ private noncomputable def restrictAlgHom : B →ₐ[R] B[X] :=
 
 private theorem map_restrictAlgHom (b : B) :
     (φ.restrictAlgHom B hB b).map B.val = φ b := by
-  rw [← coe_mapAlgHom, ← AlgEquiv.ofInjective_apply _ (map_injective _ Subtype.val_injective)]
-  simp [restrictAlgHom]
+  rw [← coe_mapAlgHom, restrictAlgHom, AlgHom.codRestrictOfInjective_comp_apply,
+    AlgHom.comp_apply, Subalgebra.coe_val, coe_toAlgHom]
 
 private theorem coeff_restrictAlgHom (n : ℕ) (b : B) :
     ((φ.restrictAlgHom B hB b).coeff n : A) = φ.coeff n b := by
@@ -394,8 +394,9 @@ private noncomputable def quotientAlgHom : A ⧸ I →ₐ[R] (A ⧸ I)[X] :=
 
 private theorem quotientAlgHom_mk (a : A) :
     φ.quotientAlgHom I hI (Ideal.Quotient.mk I a) = (φ a).map (Ideal.Quotient.mk I) := by
-  rw [quotientAlgHom, Ideal.Quotient.liftₐ_apply]
-  exact Ideal.Quotient.lift_mk _ _ _
+  rw [← Ideal.Quotient.mkₐ_eq_mk R, ← AlgHom.comp_apply, quotientAlgHom,
+    Ideal.Quotient.liftₐ_comp, AlgHom.comp_apply, coe_mapAlgHom, coe_toAlgHom,
+    ← AlgHom.toRingHom_eq_coe, Ideal.Quotient.mkₐ_toRingHom]
 
 private theorem coeff_quotientAlgHom_mk (n : ℕ) (a : A) :
     (φ.quotientAlgHom I hI (Ideal.Quotient.mk I a)).coeff n =
