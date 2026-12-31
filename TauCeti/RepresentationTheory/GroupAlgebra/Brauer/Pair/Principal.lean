@@ -77,6 +77,20 @@ noncomputable def principal (hQ : IsPGroup p Q) : BrauerPair k G p where
 @[simp]
 theorem subgroup_principal (hQ : IsPGroup p Q) : (principal k hQ).subgroup = Q := (rfl)
 
+/-- The centralizer of the first component of the principal Brauer pair over `Q` is `C_G(Q)`, hence
+finite. This lets `block_principal` speak of the principal block of its group algebra. -/
+instance finite_centralizer_subgroup_principal (hQ : IsPGroup p Q) :
+    Finite (Subgroup.centralizer ((principal k hQ).subgroup : Set G)) := by
+  rwa [subgroup_principal]
+
+/-- The block of the principal Brauer pair over `Q` is the principal block idempotent of
+`k[C_G(Q)]`. The group on the right is written with the first component of the pair, which is `Q` by
+`subgroup_principal`, as that is the group algebra in which the block of the pair lives. -/
+@[simp]
+theorem block_principal (hQ : IsPGroup p Q) : (principal k hQ).block =
+    principalBlockIdempotent k (Subgroup.centralizer ((principal k hQ).subgroup : Set G)) :=
+  (rfl)
+
 /-- The block of the principal Brauer pair over `Q`, read in `k[G]`, is the principal block
 idempotent of `k[C_G(Q)]`. -/
 theorem idempotent_principal (hQ : IsPGroup p Q) : (principal k hQ).idempotent =
