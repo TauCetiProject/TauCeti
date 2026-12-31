@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Distribution.TemperedDistribution
+public import TauCeti.Analysis.Distribution.TemperedDistribution.Dilation
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
@@ -22,6 +23,10 @@ by integration. This includes `log |x|` on the line with Lebesgue measure.
 weighted function by the polynomial weight. The pairing is the absolutely convergent integral
 of `φ • g`. The exponent disappears from the pairing, and two admissible functions define
 the same distribution exactly when they agree almost everywhere in finite dimension.
+
+For an additive Haar measure the dilation `u ↦ u (a ·)` of `TemperedDistribution.dilate` acts on
+`ofIntegrableWeighted g k μ` by composing `g` with `x ↦ a • x`
+(`TemperedDistribution.dilate_ofIntegrableWeighted`), whether or not `g` is admissible.
 
 ## References
 
@@ -49,6 +54,8 @@ def ofIntegrableWeighted (g : E → F) (k : ℕ)
   if hg : Integrable (fun x ↦ ((1 + ‖x‖ ^ 2) ^ k)⁻¹ • g x) μ then
     smulLeftCLM F (fun x : E ↦ (((1 + ‖x‖ ^ 2) ^ k : ℝ) : ℂ)) (hg.toL1 _)
   else 0
+
+section TemperateGrowth
 
 variable {μ : Measure E} [μ.HasTemperateGrowth]
 
@@ -87,6 +94,26 @@ theorem ofIntegrableWeighted_zero (k : ℕ) :
   rw [ofIntegrableWeighted_apply (by simp)]
   simp
 
+/-- Scalar multiplication of the function commutes with taking its tempered distribution. -/
+@[simp]
+theorem ofIntegrableWeighted_smul (c : ℂ) (g : E → F) (k : ℕ) :
+    ofIntegrableWeighted (c • g) k μ = c • ofIntegrableWeighted g k μ := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · simp
+  by_cases hg : Integrable (fun x ↦ ((1 + ‖x‖ ^ 2) ^ k)⁻¹ • g x) μ
+  · have hcg : Integrable (fun x ↦ ((1 + ‖x‖ ^ 2) ^ k)⁻¹ • (c • g) x) μ := by
+      refine (hg.smul c).congr (.of_forall fun x ↦ ?_)
+      simp only [Pi.smul_apply]
+      exact smul_comm _ _ _
+    ext φ
+    rw [smul_apply, ofIntegrableWeighted_apply hcg, ofIntegrableWeighted_apply hg,
+      ← integral_smul]
+    simp only [Pi.smul_apply, smul_comm c]
+  · have hcg : ¬ Integrable (fun x ↦ ((1 + ‖x‖ ^ 2) ^ k)⁻¹ • (c • g) x) μ := by
+      simpa only [Pi.smul_apply, smul_comm _ c, ← Pi.smul_def, integrable_smul_iff hc] using hg
+    rw [ofIntegrableWeighted_of_not_integrable hg, ofIntegrableWeighted_of_not_integrable hcg,
+      smul_zero]
+
 /-- Almost everywhere equal functions give the same distribution for any admissible exponents. -/
 theorem ofIntegrableWeighted_congr_ae
     (hf : Integrable (fun x ↦ ((1 + ‖x‖ ^ 2) ^ k)⁻¹ • f x) μ)
@@ -95,6 +122,17 @@ theorem ofIntegrableWeighted_congr_ae
   ext φ
   rw [ofIntegrableWeighted_apply hf, ofIntegrableWeighted_apply hg]
   exact integral_congr_ae (h.mono fun x hx ↦ congrArg (φ x • ·) hx)
+
+/-- Almost everywhere equal functions give the same distribution for a common exponent, whether
+or not they are admissible for it. -/
+theorem ofIntegrableWeighted_congr (h : f =ᵐ[μ] g) (k : ℕ) :
+    ofIntegrableWeighted f k μ = ofIntegrableWeighted g k μ := by
+  have hfg : (fun x ↦ ((1 + ‖x‖ ^ 2) ^ k)⁻¹ • f x) =ᵐ[μ]
+      fun x ↦ ((1 + ‖x‖ ^ 2) ^ k)⁻¹ • g x := h.mono fun x hx ↦ by simp only [hx]
+  by_cases hf : Integrable (fun x ↦ ((1 + ‖x‖ ^ 2) ^ k)⁻¹ • f x) μ
+  · exact ofIntegrableWeighted_congr_ae hf (hf.congr hfg) h
+  · rw [ofIntegrableWeighted_of_not_integrable hf,
+      ofIntegrableWeighted_of_not_integrable fun hg ↦ hf (hg.congr hfg.symm)]
 
 /-- Increasing an admissible exponent preserves the tempered distribution. -/
 theorem ofIntegrableWeighted_eq_of_le
@@ -116,5 +154,33 @@ theorem ofIntegrableWeighted_eq_iff [FiniteDimensional ℝ E]
     hc.comp_left (map_zero Complex.ofRealCLM)
   have he := DFunLike.congr_fun h (hcomp.toSchwartzMap (by fun_prop))
   simpa [ofIntegrableWeighted_apply hf, ofIntegrableWeighted_apply hg] using he
+
+end TemperateGrowth
+
+section Dilation
+
+variable [FiniteDimensional ℝ E] {μ : Measure E} [μ.IsAddHaarMeasure]
+
+/-- For an additive Haar measure, the dilation `u ↦ u (a ·)` of the tempered distribution of `g`
+is the tempered distribution of `x ↦ g (a • x)`, with the same exponent. -/
+@[simp]
+theorem dilate_ofIntegrableWeighted {a : ℝ} (ha : a ≠ 0) (g : E → F) (k : ℕ) :
+    dilate F ha (ofIntegrableWeighted g k μ) = ofIntegrableWeighted (fun x ↦ g (a • x)) k μ := by
+  by_cases hg : Integrable (fun x ↦ ((1 + ‖x‖ ^ 2) ^ k)⁻¹ • g x) μ
+  · have hga := hg.inv_one_add_norm_sq_pow_smul_comp_smul ha
+    ext φ
+    -- Substitute `x = a • y` in `∫ φ (a⁻¹ • x) • g x ∂μ`.
+    have h := Measure.integral_comp_inv_smul μ (fun y ↦ φ y • g (a • y)) a
+    simp only [smul_inv_smul₀ ha] at h
+    rw [dilate_apply_apply, ofIntegrableWeighted_apply hg, ofIntegrableWeighted_apply hga]
+    simp only [SchwartzMap.dilate_apply, h, Complex.coe_smul, smul_smul, abs_pow]
+    rw [inv_mul_cancel₀ (pow_ne_zero _ (abs_ne_zero.mpr ha)), one_smul]
+  · have hga : ¬ Integrable (fun x ↦ ((1 + ‖x‖ ^ 2) ^ k)⁻¹ • g (a • x)) μ := fun h ↦ hg <| by
+      simpa only [smul_inv_smul₀ ha] using
+        h.inv_one_add_norm_sq_pow_smul_comp_smul (inv_ne_zero ha)
+    rw [ofIntegrableWeighted_of_not_integrable hg, ofIntegrableWeighted_of_not_integrable hga,
+      map_zero]
+
+end Dilation
 
 end TemperedDistribution

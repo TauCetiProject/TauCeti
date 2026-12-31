@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Distribution.TemperedDistribution.Dilation
+public import TauCeti.Analysis.Distribution.TemperedDistribution.Weighted
+import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Weighted
 
 /-!
 # Homogeneity of tempered distributions
@@ -14,7 +15,11 @@ A tempered distribution `u` is **homogeneous of degree `γ ∈ ℂ`** if `u (a �
 `a > 0` (`TemperedDistribution.IsHomogeneous`). The Fourier transform exchanges the degrees `γ`
 and `-n - γ` (`TemperedDistribution.isHomogeneous_fourier_iff`), and the point mass at the origin
 is homogeneous of degree `-n` (`TemperedDistribution.isHomogeneous_delta_zero`), consistently with
-`𝓕 δ₀ = 1`, which is homogeneous of degree `0`.
+`𝓕 δ₀ = 1`, which is homogeneous of degree `0`. A function `g` with `g (a x) = a^γ g (x)` for
+every `a > 0` gives a homogeneous distribution of degree `γ`
+(`TemperedDistribution.isHomogeneous_ofIntegrableWeighted`), and for an admissible `g` this
+characterizes homogeneity of its distribution
+(`TemperedDistribution.isHomogeneous_ofIntegrableWeighted_iff`).
 
 The proofs follow B. Braams, `lean-SFIT`, files `SFIT/Fourier/Basic/Distribution.lean` and
 `SFIT/Fourier/Distribution.lean` (<https://github.com/bjbraams/lean-SFIT>).
@@ -30,6 +35,10 @@ The proofs follow B. Braams, `lean-SFIT`, files `SFIT/Fourier/Basic/Distribution
 * `TemperedDistribution.isHomogeneous_fourier_iff`: `𝓕 u` is homogeneous of degree `-n - γ` if
   and only if `u` is homogeneous of degree `γ`.
 * `TemperedDistribution.isHomogeneous_delta_zero`: `δ₀` is homogeneous of degree `-n`.
+* `TemperedDistribution.isHomogeneous_ofIntegrableWeighted`: the distribution of a homogeneous
+  function of degree `γ` is homogeneous of degree `γ`.
+* `TemperedDistribution.isHomogeneous_ofIntegrableWeighted_iff`: for an admissible function,
+  homogeneity of its distribution is almost everywhere homogeneity of the function.
 
 ## References
 
@@ -142,5 +151,40 @@ theorem isHomogeneous_fourier_iff {u : 𝓢'(E, F)} {γ : ℂ} :
   simpa only [inv_inv] using (he a⁻¹ (inv_pos.mpr ha)).mp (h _ (inv_pos.mpr ha))
 
 end Fourier
+
+section Weighted
+
+open MeasureTheory
+
+variable [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+  {μ : Measure E} [μ.IsAddHaarMeasure] {g : E → F} {k : ℕ} {γ : ℂ}
+
+/-- **Homogeneous functions give homogeneous distributions**: if `g (a • x) = a^γ g x` for every
+`a > 0` and almost every `x`, then the tempered distribution of `g` is homogeneous of degree `γ`
+(Grafakos, Exercise 2.3.9(a)). -/
+theorem isHomogeneous_ofIntegrableWeighted
+    (hg : ∀ a : ℝ, 0 < a → ∀ᵐ x ∂μ, g (a • x) = ((a : ℂ) ^ γ) • g x) :
+    IsHomogeneous (ofIntegrableWeighted g k μ) γ := fun a ha ↦ by
+  rw [dilate_ofIntegrableWeighted, ofIntegrableWeighted_congr (g := ((a : ℂ) ^ γ) • g) (hg a ha),
+    ofIntegrableWeighted_smul]
+
+/-- For a function `g` admissible for the exponent `k`, the tempered distribution of `g` is
+homogeneous of degree `γ` if and only if `g (a • x) = a^γ g x` for every `a > 0` and almost
+every `x`. -/
+theorem isHomogeneous_ofIntegrableWeighted_iff
+    (hg : Integrable (fun x ↦ ((1 + ‖x‖ ^ 2) ^ k)⁻¹ • g x) μ) :
+    IsHomogeneous (ofIntegrableWeighted g k μ) γ ↔
+      ∀ a : ℝ, 0 < a → ∀ᵐ x ∂μ, g (a • x) = ((a : ℂ) ^ γ) • g x := by
+  refine forall₂_congr fun a ha ↦ ?_
+  have hc : Integrable (fun x ↦ ((1 + ‖x‖ ^ 2) ^ k)⁻¹ • (((a : ℂ) ^ γ) • g) x) μ := by
+    refine (hg.smul ((a : ℂ) ^ γ)).congr (.of_forall fun x ↦ ?_)
+    simp only [Pi.smul_apply]
+    exact smul_comm _ _ _
+  rw [dilate_ofIntegrableWeighted, ← ofIntegrableWeighted_smul,
+    ofIntegrableWeighted_eq_iff (hg.inv_one_add_norm_sq_pow_smul_comp_smul ha.ne') hc]
+  simp only [Filter.EventuallyEq, Pi.smul_apply]
+
+end Weighted
 
 end TemperedDistribution
