@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Symmetric
+import Mathlib.Analysis.InnerProductSpace.Projection.Minimal
 
 /-!
 # Symmetric projections
@@ -51,6 +52,8 @@ squared lengths `‖P_{K i} y‖²` of the projections onto pairwise orthogonal 
   products vanish have pairwise orthogonal ranges.
 * `LinearMap.isSymmetric_of_forall_mem_orthogonal`: an endomorphism `P` with `P x ∈ U` and
   `x - P x ∈ Uᗮ` for every `x` is symmetric.
+* `LinearMap.IsIdempotentElem.isSymmetricProjection_iff_norm_apply_le`: an idempotent endomorphism
+  is a symmetric projection if and only if it does not increase norms.
 -/
 
 public section
@@ -134,6 +137,24 @@ theorem isSymmetric_of_forall_mem_orthogonal {P : E →ₗ[𝕜] E} {U : Submodu
   rw [inner_sub_right, sub_eq_zero] at h₁
   rw [inner_sub_left, sub_eq_zero] at h₂
   rw [h₁, h₂]
+
+/-- An idempotent endomorphism of an inner product space is a symmetric projection, that is the
+orthogonal projection onto its range, if and only if it does not increase norms. The space need not
+be complete. -/
+theorem IsIdempotentElem.isSymmetricProjection_iff_norm_apply_le {p : E →ₗ[𝕜] E}
+    (hp : IsIdempotentElem p) : p.IsSymmetricProjection ↔ ∀ x, ‖p x‖ ≤ ‖x‖ := by
+  refine ⟨fun h ↦ h.norm_apply_le, fun h ↦
+    ⟨hp, (IsIdempotentElem.isSymmetric_iff_isOrtho_range_ker hp).2 ?_⟩⟩
+  refine Submodule.isOrtho_iff_inner_eq.2 ?_
+  rintro _ ⟨x, rfl⟩ w hw
+  -- `0` is the point of the kernel of `p` closest to `p x`, since `‖p x‖ = ‖p (p x - v)‖`
+  have hmin : ‖p x - 0‖ = ⨅ v : LinearMap.ker p, ‖p x - v‖ := by
+    refine le_antisymm (le_ciInf fun v ↦ ?_)
+      (ciInf_le ⟨0, by rintro _ ⟨v, rfl⟩; exact norm_nonneg _⟩ (0 : LinearMap.ker p))
+    have hv : p (p x - v) = p x := by
+      rw [map_sub, LinearMap.mem_ker.1 v.property, sub_zero, ← mul_apply_eq_comp, hp.eq]
+    simpa only [sub_zero, hv] using h (p x - v)
+  simpa using (Submodule.norm_eq_iInf_iff_inner_eq_zero _ (zero_mem _)).1 hmin w hw
 
 end LinearMap
 

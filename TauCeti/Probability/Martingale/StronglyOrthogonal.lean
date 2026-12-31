@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Martingale.ExpectedStoppedValue
 import TauCeti.Analysis.InnerProductSpace.LinearMap
 import TauCeti.MeasureTheory.Function.Holder
+import TauCeti.Probability.Martingale.ContinuousStopping
 
 /-!
 # Strongly orthogonal martingales
@@ -29,7 +30,8 @@ stopping time the expected value may change.
 A different statement is that strong orthogonality is preserved when the processes are stopped.
 There the stopping time may be unbounded, since the stopped processes are observed at fixed times.
 
-Stopping times have countably many values, so that neither a topology on the time set nor regularity
+Except in `TauCeti.IsStronglyOrthogonal.stoppedProcess`, which is about right-continuous processes,
+stopping times have countably many values, so that neither a topology on the time set nor regularity
 of the paths nor completeness or right-continuity of the filtration is needed. The time set is a
 directed partial order in the stopping-time criterion, and a linear order in the results on stopped
 processes, which are evaluated at the minimum of two times.
@@ -58,6 +60,9 @@ countably many values.
 * `TauCeti.IsStronglyOrthogonal.stoppedProcess_stoppedProcess_of_countable_range`: strongly
   orthogonal martingales in `Lᵖ` and `L^q`, with Hölder conjugate exponents, remain strongly
   orthogonal when they are stopped, even at two different stopping times.
+* `TauCeti.IsStronglyOrthogonal.stoppedProcess`: strongly orthogonal progressive processes with
+  right-continuous paths remain strongly orthogonal when both are stopped at the same stopping time,
+  which may have uncountably many values.
 
 ## References
 
@@ -294,6 +299,20 @@ theorem IsStronglyOrthogonal.stoppedProcess_of_countable_range [LinearOrder ι]
     IsStronglyOrthogonal (stoppedProcess M τ) (stoppedProcess N τ) ℱ P := by
   simpa only [isStronglyOrthogonal_iff, stoppedProcess_inner] using
     (isStronglyOrthogonal_iff.1 h).stoppedProcess_of_countable_range hτ hc
+
+/-- Strong orthogonality is preserved by stopping both processes at the same stopping time, if the
+processes are strongly progressive with almost surely right-continuous paths and the measure is
+finite. The processes need not be martingales or satisfy moment bounds. -/
+protected theorem IsStronglyOrthogonal.stoppedProcess [LinearOrder ι] [TopologicalSpace ι]
+    [OrderTopology ι] [SecondCountableTopology ι] [MeasurableSpace ι] [BorelSpace ι]
+    [IsFiniteMeasure P] {ℱ : Filtration ι m} (h : IsStronglyOrthogonal M N ℱ P)
+    (hM : IsStronglyProgressive ℱ M) (hN : IsStronglyProgressive ℱ N)
+    (hMc : ∀ᵐ ω ∂P, IsRightContinuous (M · ω)) (hNc : ∀ᵐ ω ∂P, IsRightContinuous (N · ω))
+    (hτ : IsStoppingTime ℱ τ) :
+    IsStronglyOrthogonal (stoppedProcess M τ) (stoppedProcess N τ) ℱ P := by
+  simpa only [isStronglyOrthogonal_iff, stoppedProcess_inner] using
+    (isStronglyOrthogonal_iff.1 h).stoppedProcess (fun t ↦ (hM t).inner (hN t))
+      (by filter_upwards [hMc, hNc] with ω h₁ h₂ t using (h₁ t).inner (h₂ t)) hτ
 
 end StoppingTime
 

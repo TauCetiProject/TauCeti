@@ -56,8 +56,11 @@ variations of the paths of `X` up to the times `t ≤ τ`
 events, with pointwise maps and operations vanishing at `0` (sums, differences, negation and
 scalar multiples among them), its almost-sure nonnegativity when `X` is nonnegative
 (`MeasureTheory.ae_nonneg_stopIndicator`), its compatibility with indistinguishability
-(`ProbabilityTheory.Indistinguishable.stopIndicator`), and the bound of its extended norm by the
-supremum of the extended norm of the path before `τ`.
+(`ProbabilityTheory.Indistinguishable.stopIndicator`) and with the stopped process for processes
+vanishing at the initial time
+(`ProbabilityTheory.indist_stopIndicator_stoppedProcess_of_bot_ae_eq_zero`), and the bound of its
+extended norm by the supremum of the extended norm of the path before `τ`. If a path of `X` has no
+jumps, neither has that of `stopIndicator τ X` (`TauCeti.HasNoJumps.stopIndicator`).
 
 ## References
 
@@ -464,6 +467,17 @@ protected theorem IsRightContinuous.stopIndicator {ι Ω E : Type*} [LinearOrder
   MeasureTheory.prop_stopIndicator_of_prop continuous_const.isRightContinuous
     (fun _ u _ hf ↦ hf.comp_min_const u) hX
 
+/-- If a path of `X` has no jumps, neither has the same path of `stopIndicator τ X`, for every
+random time `τ`. -/
+protected theorem TauCeti.HasNoJumps.stopIndicator {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι]
+    [TopologicalSpace ι] [OrderClosedTopology ι] [TopologicalSpace E] [Zero E]
+    {X : ι → Ω → E} {τ : Ω → WithTop ι} {ω : Ω} (hX : HasNoJumps (X · ω)) :
+    HasNoJumps (MeasureTheory.stopIndicator τ X · ω) := by
+  rw [MeasureTheory.stopIndicator_eq_indicator']
+  by_cases hω : ω ∈ {ω | ⊥ < τ ω}
+  · simpa only [Set.indicator_of_mem hω] using hX.stoppedProcess
+  · simpa only [Set.indicator_of_notMem hω] using hasNoJumps_const 0
+
 namespace ProbabilityTheory
 
 open MeasureTheory
@@ -476,6 +490,19 @@ variable {ι Ω E : Type*} {mΩ : MeasurableSpace Ω} [LinearOrder ι] [OrderBot
 protected theorem Indistinguishable.stopIndicator {P : Measure Ω} {X Y : ι → Ω → E}
     (h : X ≡ᵐ[P] Y) (τ : Ω → WithTop ι) : stopIndicator τ X ≡ᵐ[P] stopIndicator τ Y := by
   filter_upwards [h] with ω hω t using stopIndicator_apply_congr rfl fun s _ ↦ hω s
+
+/-- If a process `X` almost surely vanishes at the initial time, then `stopIndicator τ X` is
+indistinguishable from the stopped process `X^τ`, for every random time `τ`: they can only differ
+where `τ = ⊥`. -/
+theorem indist_stopIndicator_stoppedProcess_of_bot_ae_eq_zero {P : Measure Ω} {X : ι → Ω → E}
+    (h : X ⊥ =ᵐ[P] 0) (τ : Ω → WithTop ι) : stopIndicator τ X ≡ᵐ[P] stoppedProcess X τ := by
+  filter_upwards [h] with ω hω t
+  rw [stopIndicator_eq_indicator]
+  by_cases hτ : ω ∈ {ω | ⊥ < τ ω}
+  · exact Set.indicator_of_mem hτ _
+  · have hbot : τ ω = ⊥ := not_bot_lt_iff.1 hτ
+    rw [Set.indicator_of_notMem hτ, stoppedProcess_eq_of_ge (hbot.trans_le bot_le), hbot]
+    exact hω.symm
 
 /-- A process has a property locally iff, along some localizing sequence `τ n`, every process
 `stopIndicator (τ n) X` has the property. -/
