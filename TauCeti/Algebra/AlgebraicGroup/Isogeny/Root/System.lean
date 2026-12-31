@@ -105,6 +105,17 @@ private theorem dualCotangentMap_symm_derivationComp (e) :
     dualCotangentMap_cotangentLinearEquiv_symm, derivationCompLieHom_apply,
     ← LinearMap.comp_apply, ← LinearMap.comp_apply, ← derivationComp_comp, ← derivationComp_comp, h]
 
+omit [CharZero k] in
+/-- On the tangent vectors of the tori, the differential vanishes exactly when that of `D(p)`
+does. -/
+private theorem dualCotangentMap_symm_derivationComp_eq_zero_iff (e) :
+    dualCotangentMap φ.hom
+        (cotangentDualLieEquiv.symm (derivationComp (B := k) T'.coordinateMap.hom e)) = 0 ↔
+      derivationCompLieHom (MonoidAlgebra.mapDomainBialgHom k p) e = 0 := by
+  rw [dualCotangentMap_symm_derivationComp h, cotangentDualLieEquiv_symm_apply,
+    LinearEquiv.map_eq_zero_iff,
+    map_eq_zero_iff _ (derivationComp_injective_of_surjective _ T.surjective)]
+
 variable (hp : Function.Injective p)
 include hp
 
@@ -132,9 +143,7 @@ private theorem eq_zero_of_mem_adjointWeightSpace_of_dualCotangentMap_eq_zero
   obtain ⟨c, hc, -, he, h2⟩ := exists_mem_one_of_dualCotangentMap_eq_zero hH'
     (fun h0 ↦ hα ((map_eq_one_iff p hp).mp h0)) hx hx₀ hne
   obtain ⟨e, rfl⟩ := T'.exists_eq_derivationComp_of_mem_adjointWeightSpace_one hH' hc
-  rw [dualCotangentMap_symm_derivationComp h, cotangentDualLieEquiv_symm_apply,
-    LinearEquiv.map_eq_zero_iff,
-    map_eq_zero_iff _ (derivationComp_injective_of_surjective _ T.surjective)] at he
+  rw [dualCotangentMap_symm_derivationComp_eq_zero_iff h] at he
   have heα : Bialgebra.CounitAlgebra.algEquivSelf k _ k (e (MonoidAlgebra.single (p α) 1)) = 0 := by
     have := congrArg (Bialgebra.CounitAlgebra.algEquivSelf k _ k)
       (DFunLike.congr_fun he (MonoidAlgebra.single α 1))
@@ -198,10 +207,7 @@ private theorem eq_zero_of_mem_one_of_dualCotangentMap_eq_zero
     (hx : x ∈ adjointWeightSpace T'.coordinateMap.hom 1) (hx₀ : dualCotangentMap φ.hom x = 0) :
     x = 0 := by
   obtain ⟨e, rfl⟩ := T'.exists_eq_derivationComp_of_mem_adjointWeightSpace_one hH' hx
-  rw [dualCotangentMap_symm_derivationComp h, cotangentDualLieEquiv_symm_apply,
-    LinearEquiv.map_eq_zero_iff,
-    map_eq_zero_iff _ (derivationComp_injective_of_surjective _ T.surjective),
-    map_eq_zero_iff _
+  rw [dualCotangentMap_symm_derivationComp_eq_zero_iff h, map_eq_zero_iff _
       (DiagonalizableGroup.derivationCompLieHom_mapDomainBialgHom_bijective k hp
         (Nat.cast_ne_zero.mpr Nat.card_pos.ne').isUnit).injective] at hx₀
   rw [hx₀, map_zero, map_zero]
