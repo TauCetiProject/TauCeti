@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Orbit
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Tangent.Basic
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Subfunctor
+public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Points
 public import TauCeti.LinearAlgebra.RootSystem.SaturatedSet.CurveExponents
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RelativePosition
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
@@ -245,6 +246,23 @@ theorem mono_affineRootCurve (hj : 0 < j) : Mono (D.affineRootCurve y i j) := by
     (mono_iff_injective _).mpr fun a b h ↦ ULift.down_injective
       ((affineRootCurve_app_eq_iff (a := a.down) (b := b.down)).mp h |>.resolve_left hj.not_ge)
   exact NatTrans.mono_of_mono_app _
+
+variable (D) in
+/-- **Constant root group elements which fix `t^y`.** If `⟨α_i, y⟩ ≤ 0`, then the constant loops
+`x_i(a)` fix the class of `t^y`: the loop `t^(-y) x_i(a) t^y = x_i(t^(-⟨α_i, y⟩) a)` is positive. -/
+theorem rootPoints_algebraMap_smul_loopGrassmannianClass_loopPoint
+    (hi : P.toLinearMap (P.root i) y ≤ 0) {R : Type u} [CommRing R] [Algebra k R] (a : R) :
+    D.rootPoints i (.ofAdd (algebraMap R R⸨X⸩ a)) •
+        loopGrassmannianClass (loopPoint R (T.cocharacter P y)) =
+      loopGrassmannianClass (loopPoint R (T.cocharacter P y)) := by
+  have h (a : R) : (D.affineRootCurve y i (P.toLinearMap (P.root i) y)).app (op (op (.of k R)))
+      (ULift.up a) = loopGrassmannianClass (D.rootPoints i (.ofAdd (algebraMap R R⸨X⸩ a)) *
+        loopPoint R (T.cocharacter P y)) := by
+    rw [affineRootCurve_app_apply, affineRootLoop_eq_rootPoints_mul, sub_self,
+      loopGrassmannianClass_def, HahnSeries.algebraMap_apply, Algebra.algebraMap_self_apply,
+      HahnSeries.C_apply]
+  rw [smul_loopGrassmannianClass, ← h, affineRootCurve_app_eq_iff (b := 0) |>.mpr (.inl hi), h,
+    map_zero, ofAdd_zero, map_one, one_mul]
 
 variable (D y) in
 include D in

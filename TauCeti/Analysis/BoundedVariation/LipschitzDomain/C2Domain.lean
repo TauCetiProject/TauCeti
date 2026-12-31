@@ -9,7 +9,6 @@ public import TauCeti.Analysis.BoundedVariation.LipschitzDomain.OuterNormal
 public import TauCeti.Analysis.Sobolev.Fractional.Boundary
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.C2Domain.Basic
 import TauCeti.Analysis.BoundedVariation.LipschitzDomain.ContDiff
-import TauCeti.Analysis.Normed.Lp.ProdLp
 
 /-!
 # The divergence theorem on a bounded `C²` domain
@@ -26,9 +25,6 @@ therefore becomes, on a bounded `C²` domain,
 `∫_Ω div φ = ∫_{∂Ω} ⟪φ, ν⟫ dσ`,
 
 with `ν` the outer unit normal and `σ` the surface measure `TauCeti.boundaryMeasure Ω`.
-
-The dimension of `E` is assumed positive, so that the ambient dimension is at least two, as in the
-theorems on Lipschitz domains used here.
 
 ## Main results
 
@@ -51,7 +47,7 @@ open scoped RealInnerProductSpace Topology
 namespace Set.IsC2Domain
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [Nontrivial E] [MeasurableSpace E] [BorelSpace E] {Ω : Set (WithLp 2 (ℝ × E))}
+  [MeasurableSpace E] [BorelSpace E] {Ω : Set (WithLp 2 (ℝ × E))}
 
 /-- **The two outer normals of a `C²` domain agree**: at every point `x` of the open set `U`, the
 measure-theoretic outer normal of `Ω` in `U` is the pointwise outer unit normal. Off the boundary
@@ -67,7 +63,7 @@ theorem outerNormal_eq_outerUnitNormal {μ : Measure (WithLp 2 (ℝ × E))} [μ.
   have hxC : e x ∈ normalCylinder a b := hex ▸ zero_mem_normalCylinder ha hb
   rw [outerUnitNormal_eq_of_symm_mem_iff hφ.continuous hgraph hxC hx
     (hφ.differentiable two_ne_zero _)]
-  exact ((eventually_mem_reducedBoundary_and_outerNormal_eq WithLp.two_le_finrank_prod hL U hxC
+  exact ((eventually_mem_reducedBoundary_and_outerNormal_eq hL U hxC
     (hφ.of_le (by norm_num)).contDiffAt hgraph).self_of_nhds hx hxU).2
 
 /-- **The divergence theorem on a bounded `C²` domain.** For a vector field `φ` of class `C¹` near
@@ -79,8 +75,8 @@ theorem setIntegral_trace_fderiv_eq_integral_inner_outerUnitNormal (hΩ : Ω.IsC
     ∫ x in Ω, LinearMap.trace ℝ _ (fderiv ℝ φ x : WithLp 2 (ℝ × E) →ₗ[ℝ] WithLp 2 (ℝ × E)) =
       ∫ x, ⟪φ x, Ω.outerUnitNormal x⟫ ∂boundaryMeasure Ω := by
   rw [(hΩ.isLipschitzDomainWith one_pos).isLipschitzDomain
-    |>.setIntegral_trace_fderiv_eq_setIntegral_inner_outerNormal_of_isBounded
-      WithLp.two_le_finrank_prod hb hφ, boundaryMeasure_def]
+    |>.setIntegral_trace_fderiv_eq_setIntegral_inner_outerNormal_of_isBounded hb hφ,
+    boundaryMeasure_def]
   simp only [hΩ.outerNormal_eq_outerUnitNormal (Opens.mem_top _)]
 
 end Set.IsC2Domain

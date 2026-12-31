@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
+import TauCeti.LinearAlgebra.QuadraticForm.LinearCombination
 
 /-!
 # Continuity of quadratic maps
@@ -34,22 +35,13 @@ theorem QuadraticMap.continuous
     [ContinuousAdd N] [ContinuousSMul R N] (Q : QuadraticMap R M N) : Continuous Q := by
   classical
   obtain ⟨n, f, hf⟩ := Module.Finite.exists_fin' R M
-  obtain ⟨B, hB⟩ := Q.exists_companion
-  have : ContinuousAdd M := IsModuleTopology.toContinuousAdd R M
-  let v (i : Fin n) := f (fun j => if i = j then 1 else 0)
-  -- The quadratic-map axioms give continuity on every finite sum of generators.
-  have hs (s : Finset (Fin n)) :
-      Continuous (fun x : Fin n → R => Q (∑ i ∈ s, x i • v i)) := by
-    induction s using Finset.induction_on with
-    | empty => simpa using continuous_const
-    | @insert i s hi ih =>
-      have := IsModuleTopology.continuous_of_linearMap (B (v i))
-      simp_rw [Finset.sum_insert hi, hB, Q.map_smul, map_smul, LinearMap.smul_apply]
-      exact ((by fun_prop : Continuous fun x : Fin n → R => (x i * x i) • Q (v i)).add ih).add
-        (by fun_prop)
+  obtain ⟨w, hw⟩ := Q.exists_forall_apply_sum_smul_eq fun i ↦ f fun j ↦ if i = j then 1 else 0
   -- The coordinate surjection is a quotient map for the module topology.
   rw [(IsModuleTopology.isQuotientMap_of_surjective hf).continuous_iff]
-  exact (hs Finset.univ).congr fun x => congrArg Q (f.pi_apply_eq_sum_univ x).symm
+  -- In the coordinates `Q` is a quadratic expression.
+  refine (by fun_prop : Continuous fun x : Fin n → R ↦ ∑ p, (x p.1 * x p.2) • w p).congr
+    fun x ↦ ?_
+  rw [← hw, Function.comp_apply, f.pi_apply_eq_sum_univ x]
 
 /-- A quadratic map on a finite-dimensional Hausdorff topological vector space over a complete
 field is continuous into any topological vector space. -/
