@@ -78,7 +78,8 @@ monoid.
 * `Finset.prod_Ioo_eq_prod_Ioc_of_forall_eq_one`, `Finset.sum_Ioo_eq_sum_Ioc_of_forall_eq_zero`: for
   `m < n`, the product (sum) over `(p, n)` is the one over `(p, m]` if the factors (terms) at
   `m < i < n` are trivial.
-* `Nat.card_Ico_two_pow`: the dyadic block `[2^k, 2^{k+1})` has `2^k` elements.
+* `Nat.card_Ico_two_pow`: the dyadic block `[2^k, 2^{k+1})` has `2^k` elements, as does its
+  shift `[2^k - 1, 2^{k+1} - 1)` (`Nat.card_Ico_two_pow_sub_one`).
 * `Finset.prod_Ioc_eq_prod_range`, `Finset.sum_Ioc_eq_sum_range`: a product or sum over a natural
   interval `(m, n]` as one over `range (n - m)` shifted by `m + 1`.
 
@@ -130,6 +131,8 @@ monoid.
   `Finset.six_mul_sum_Ico_zero_sq_sub_sum_Ico_zero_sq`,
   `Finset.six_mul_sum_Ico_zero_mul_sub_sub_sum_Ico_zero_mul_sub`: signed cardinality and signed
   sums of `k - j`, `j ^ 2`, and `j (k - j)` between `0` and `k : ℤ`, with denominators cleared.
+* `Finset.prod_range_pow_eq_mul_prod_inv`, `Finset.sum_range_pow_eq_add_sum_inv`: pair powers
+  with their inverses in a product or sum over an odd cycle.
 * `Finset.prod_Icc_one_eq_prod_range`, `Finset.sum_Icc_one_eq_sum_range`: a product or sum over
   `Icc 1 k` as one over `range k` of the shifted factors.
 * `Finset.sum_Icc_zero_eq_sum_Icc_one`: a sum over `Icc 0 N` of a sequence vanishing at `0` is
@@ -168,6 +171,8 @@ monoid.
   product over `k < N` of the pairs `f (-k) * f (k + 1)`.
 * `Finset.prod_Icc_neg_natCast_eq_mul_prod_Icc_one_sub`: the product over `Icc (-(N : ℤ)) N` is
   `f (-N)` times the product over `Icc (1 - (N : ℤ)) N`.
+* `Finset.sum_Ioo_sub_add_sum_Ioo`: reflecting the upper tail `(i, n)` of `(0, n)` complements the
+  reflected upper tail `(n - 1 - i, n)`.
 -/
 
 public section
@@ -188,6 +193,27 @@ theorem prod_Icc_one_eq_prod_range {M : Type*} [CommMonoid M] (g : ℕ → M) (k
     ∏ j ∈ Icc 1 k, g j = ∏ j ∈ range k, g (j + 1) := by
   simpa only [← Icc_add_one_left_eq_Ioc, zero_add, Nat.sub_zero, Nat.add_comm 1] using
     prod_Ioc_eq_prod_range 0 k g
+
+/-- Multiply over an odd cycle of powers by pairing opposite exponents. -/
+@[to_additive (dont_translate := G) sum_range_pow_eq_add_sum_inv
+  /-- Sum over an odd cycle of powers by pairing opposite exponents. -/]
+theorem prod_range_pow_eq_mul_prod_inv {G M : Type*} [DivisionMonoid G] [CommMonoid M]
+    {ζ : G} {m : ℕ} (hζ : ζ ^ (2 * m + 1) = 1) (f : G → M) :
+    ∏ j ∈ range (2 * m + 1), f (ζ ^ j) =
+      f 1 * ∏ k ∈ Icc 1 m, f (ζ ^ k) * f (ζ ^ k)⁻¹ := by
+  calc
+    _ = f 1 * ∏ i ∈ range (m + m), f (ζ ^ (i + 1)) := by
+      rw [prod_range_succ', pow_zero, mul_comm, two_mul]
+    _ = f 1 * ∏ i ∈ range m, f (ζ ^ (i + 1)) * f (ζ ^ (m + m - i)) := by
+      rw [prod_range_add, prod_mul_distrib,
+        prod_range_add_sub_eq (fun j ↦ f (ζ ^ j))]
+    _ = _ := by
+      rw [prod_Icc_one_eq_prod_range]
+      refine congrArg (f 1 * ·) (prod_congr rfl fun i hi ↦ ?_)
+      have hinv : (ζ ^ (i + 1))⁻¹ = ζ ^ (m + m - i) := by
+        apply inv_eq_of_mul_eq_one_right
+        rw [← pow_add, show i + 1 + (m + m - i) = 2 * m + 1 by simp at hi; omega, hζ]
+      rw [hinv]
 
 /-- For a sequence symmetric on `0, …, R`, the sum of its central `k` terms equals
 the sum obtained by reading from the middle outwards, using the lower index of each
@@ -887,6 +913,18 @@ theorem prod_Icc_neg_natCast_eq_mul_prod_Icc_one_sub {M : Type*} [CommMonoid M] 
     omega
   rw [h, prod_insert (by simp only [mem_Icc]; omega)]
 
+/-- Reflecting the upper tail `(i, n)` of `(0, n)` complements the reflected upper tail
+`(n - 1 - i, n)`:
+`∑ h ∈ Ioo i n, f (n - h) + ∑ h ∈ Ioo (n - 1 - i) n, f h = ∑ h ∈ Ioo 0 n, f h`. -/
+theorem sum_Ioo_sub_add_sum_Ioo {M : Type*} [AddCommMonoid M] (f : ℕ → M) (i n : ℕ) :
+    ∑ h ∈ Ioo i n, f (n - h) + ∑ h ∈ Ioo (n - 1 - i) n, f h = ∑ h ∈ Ioo 0 n, f h := by
+  rcases lt_or_ge i n with hi | hi
+  · rw [← Ico_add_one_left_eq_Ioo i, sum_Ico_reflect f (i + 1) (Nat.le_succ n),
+      Nat.add_sub_cancel_left, Nat.add_sub_add_right, ← Ico_add_one_left_eq_Ioo (n - 1 - i),
+      show n - 1 - i + 1 = n - i by omega, ← Ico_add_one_left_eq_Ioo 0, zero_add]
+    exact sum_Ico_consecutive f (by omega) (Nat.sub_le n i)
+  · rw [Ioo_eq_empty_of_le hi, sum_empty, zero_add, Nat.sub_eq_zero_of_le (by omega)]
+
 end Finset
 
 namespace Nat
@@ -903,6 +941,13 @@ theorem sum_Icc_one_two_mul_sub_one (z : ℕ) :
 /-- The dyadic block `[2^k, 2^{k+1})` has `2^k` elements. -/
 theorem card_Ico_two_pow (k : ℕ) : (Finset.Ico (2 ^ k) (2 ^ (k + 1))).card = 2 ^ k := by
   rw [Nat.card_Ico, pow_succ]
+  omega
+
+/-- The shifted dyadic block `[2^k - 1, 2^{k+1} - 1)` has `2^k` elements. -/
+theorem card_Ico_two_pow_sub_one (k : ℕ) :
+    (Finset.Ico (2 ^ k - 1) (2 ^ (k + 1) - 1)).card = 2 ^ k := by
+  rw [Nat.card_Ico, pow_succ]
+  have := Nat.one_le_two_pow (n := k)
   omega
 
 /-- The even numbers `2 k - 2` over `2 ≤ k ≤ m` sum to `m (m - 1)`. -/

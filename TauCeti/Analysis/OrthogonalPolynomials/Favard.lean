@@ -164,11 +164,11 @@ theorem represents_recurrenceFunctional_iff (hβ : ∀ n, 0 < β (n + 1)) :
   rw [← hL, rieszFunctional_X_pow, ProbabilityTheory.moment_def]
   simp
 
-/-- **Favard's theorem** (Chihara, Ch. II, Theorem 3.2; Ismail, Theorem 2.5.2; Schmüdgen,
-Theorem 5.10; DLMF §18.2(viii)). For every `α : ℕ → ℝ` and every `β : ℕ → ℝ` with `β_{n+1} > 0`,
-there is a probability orthogonality measure whose monic orthogonal polynomials are the
-polynomials `monicThreeTerm α β` of the recurrence `p₀ = 1`, `p₁ = x - α₀`,
-`p_{n+2} = (x - α_{n+1}) p_{n+1} - β_{n+1} p_n`. -/
+/-- **Favard's theorem** (Chihara, Ch. I, Theorem 4.4, combined with the representation theorem
+Ch. II, Theorem 3.2; Ismail, Theorem 2.5.2; Schmüdgen, Theorem 5.10; DLMF §18.2(viii)). For every
+`α : ℕ → ℝ` and every `β : ℕ → ℝ` with `β_{n+1} > 0`, there is a probability orthogonality measure
+whose monic orthogonal polynomials are the polynomials `monicThreeTerm α β` of the recurrence
+`p₀ = 1`, `p₁ = x - α₀`, `p_{n+2} = (x - α_{n+1}) p_{n+1} - β_{n+1} p_n`. -/
 theorem favard (α β : ℕ → ℝ) (hβ : ∀ n, 0 < β (n + 1)) :
     ∃ μ : Measure ℝ, IsProbabilityMeasure μ ∧ IsOrthogonalityMeasure μ ∧
       monic μ = monicThreeTerm α β := by

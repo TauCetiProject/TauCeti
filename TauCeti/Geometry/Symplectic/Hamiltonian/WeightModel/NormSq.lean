@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
-import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Slice
+import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.RealExtension
 
 /-!
 # The norm square of a map read as the weight model in a chart
@@ -59,30 +59,25 @@ variable {ι : Type*} [Fintype ι] {𝔱 : Type*} [NormedAddCommGroup 𝔱] [Nor
   {F : Submodule ℝ 𝔱} {β : ι → StrongDual ℝ F} {s : Finset ι}
   {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
 
-/-- The identification `ℝ^s × ℝ^s ≃ ℂ^s`, `(q, p) ↦ q + i p`
-(`TauCeti.complexEuclideanEquivRealProd`), with values in plain functions. -/
-private noncomputable def complexCoordEquiv (s : Finset ι) :
-    (EuclideanSpace ℝ s × EuclideanSpace ℝ s) ≃L[ℝ] (s → ℂ) :=
-  (complexEuclideanEquivRealProd s).symm.trans (PiLp.continuousLinearEquiv 2 ℝ fun _ : s ↦ ℂ)
-
-/-- The complex coordinates `zₖ = qₖ + i pₖ`, `k ∈ s`, of `ℂ^ι = ℝ^ι × ℝ^ι`: the coordinates
-`TauCeti.finsetCoord s` read through `complexCoordEquiv s`. -/
+/-- The complex coordinates `zₖ = qₖ + i pₖ`, `k ∈ s`, of `ℂ^ι = ℝ^ι × ℝ^ι`. -/
 private noncomputable def complexCoord (s : Finset ι) :
     (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) →L[ℝ] (s → ℂ) :=
-  (complexCoordEquiv s : _ →L[ℝ] _).comp (finsetCoord s)
+  ContinuousLinearMap.pi fun k ↦ complexCoordCLM (k : ι)
 
+omit [Fintype ι] in
 private theorem complexCoord_apply (s : Finset ι) (v : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)
     (k : s) : complexCoord s v k = v.1 k + v.2 k * Complex.I := by
-  simp [complexCoord, complexCoordEquiv]
+  simp [complexCoord]
 
+omit [Fintype ι] in
 private theorem norm_complexCoord_sq (s : Finset ι) (v : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)
     (k : s) : ‖complexCoord s v k‖ ^ 2 = v.1 k ^ 2 + v.2 k ^ 2 := by
   rw [complexCoord_apply, Complex.sq_norm, Complex.normSq_add_mul_I]
 
-/-- If `λ - λ₀` reads as the weight model `μ_β(v)` on `F`, then for a left inverse `r` of the
-inclusion of `F`, `T λ = T λ₀ + T P (λ - λ₀) + ∑_{βₖ ≠ 0} |zₖ|² (-½ T (βₖ ∘ r))`, where
+/-- If `λ - λ₀` reads as the weight model `μ_β(v)` on `F`, then for a continuous linear `r : 𝔱 → F`
+with `βₖ ∘ r = 0` for `k ∉ s`, `T λ = T λ₀ + T P (λ - λ₀) + ∑_{k ∈ s} |zₖ|² (-½ T (βₖ ∘ r))`, where
 `P μ = μ - (μ|_F) ∘ r`. -/
-private theorem apply_eq_add_add_sum (hs : ∀ k, k ∈ s ↔ β k ≠ 0) {r : 𝔱 →L[ℝ] F}
+private theorem apply_eq_add_add_sum {r : 𝔱 →L[ℝ] F} (hs : ∀ k ∉ s, (β k).comp r = 0)
     (T : StrongDual ℝ 𝔱 →L[ℝ] V) {lam₀ lam : StrongDual ℝ 𝔱}
     {v : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι}
     (h : (lam - lam₀).comp F.subtypeL = weightMomentMap β v) :
@@ -90,19 +85,20 @@ private theorem apply_eq_add_add_sum (hs : ∀ k, k ∈ s ↔ β k ≠ 0) {r : �
       ∑ k : s, ‖complexCoord s v k‖ ^ 2 • ((-(1 / 2) : ℝ) • T ((β k).comp r)) := by
   have hsum : T ((weightMomentMap β v).comp r) =
       ∑ k : s, ‖complexCoord s v k‖ ^ 2 • ((-(1 / 2) : ℝ) • T ((β k).comp r)) := by
-    rw [weightMomentMap_comp_eq s (fun k hk ↦ not_not.1 (mt (hs k).2 hk)) r v,
-      weightMomentMap_def, map_sum]
+    rw [weightMomentMap_comp_eq (s : Set ι) r hs v, weightMomentMap_def]
+    simp only [coordRestrict_apply_fst, coordRestrict_apply_snd, norm_complexCoord_sq]
+    rw [Finset.sum_finset_coe
+      (fun k ↦ (-(1 / 2) * (v.1 k ^ 2 + v.2 k ^ 2) : ℝ) • (β k).comp r) s,
+      ← Finset.sum_coe_sort s, map_sum]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    simp only [map_smul, norm_complexCoord_sq, smul_smul, finsetCoord_apply_fst,
-      finsetCoord_apply_snd]
-    congr 1
-    ring
+    rw [map_smul, smul_smul, mul_comm]
   rw [← hsum, ← h, add_assoc, ← map_add, ← map_add, sub_add_cancel, add_sub_cancel]
 
+omit [Fintype ι] in
 /-- If `Q` is onto from the covectors vanishing on `F`, `D` is onto the covectors vanishing on `F`
-and vanishes on the vectors supported on the coordinates of nonzero weight, then
-`v ↦ (Q (D v), (zₖ)_{βₖ ≠ 0})` is onto. -/
-private theorem range_prod_complexCoord_eq_top (hs : ∀ k, k ∈ s ↔ β k ≠ 0)
+and vanishes on the vectors supported on the coordinates of nonzero weight, and the weights in `s`
+are nonzero, then `v ↦ (Q (D v), (zₖ)_{k ∈ s})` is onto. -/
+private theorem range_prod_complexCoord_eq_top (hs : ∀ k ∈ s, β k ≠ 0)
     {W : Type*} [AddCommGroup W]
     [Module ℝ W] [TopologicalSpace W] {Q : StrongDual ℝ 𝔱 →L[ℝ] W}
     {D : (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) →L[ℝ] StrongDual ℝ 𝔱}
@@ -111,17 +107,29 @@ private theorem range_prod_complexCoord_eq_top (hs : ∀ k, k ∈ s ↔ β k ≠
     (hvan : ∀ v : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι,
       (∀ k, β k = 0 → v.1 k = 0 ∧ v.2 k = 0) → D v = 0) :
     ((Q ∘L D).prod (complexCoord s)).range = ⊤ := by
-  -- `complexCoord s` is `finsetCoord s` followed by an isomorphism.
-  have h := range_prod_finsetCoord_eq_top (i := F.subtypeL) hQ hrange fun v hv ↦
-    hvan v fun k hk ↦ hv k fun hks ↦ (hs k).1 hks hk
+  have hQD : Surjective (Q ∘L D) := fun w ↦ by
+    obtain ⟨a, ha, rfl⟩ := hQ w
+    obtain ⟨v, rfl⟩ := hrange a ha
+    exact ⟨v, rfl⟩
+  have h := range_prod_coordRestrict_eq_top (A := (s : Set ι)) hQD fun v hv ↦ by
+    rw [ContinuousLinearMap.comp_apply,
+      hvan v fun k hk ↦ hv k fun hks ↦ hs k (Finset.mem_coe.1 hks) hk, map_zero]
   rw [LinearMap.range_eq_top] at h ⊢
   rintro ⟨w, z⟩
-  obtain ⟨v, hv⟩ := h (w, (complexCoordEquiv s).symm z)
-  have h₁ : Q (D v) = w := by simpa using congr_arg Prod.fst hv
-  have h₂ : finsetCoord s v = (complexCoordEquiv s).symm z := by
+  obtain ⟨v, hv⟩ := h (w, complexEuclideanEquivRealProd (s : Set ι)
+    (WithLp.toLp 2 fun k ↦ z ⟨k, Finset.mem_coe.1 k.property⟩))
+  have hv₁ : Q (D v) = w := by simpa using congr_arg Prod.fst hv
+  have hv₂ : coordRestrict (s : Set ι) v = complexEuclideanEquivRealProd (s : Set ι)
+      (WithLp.toLp 2 fun k ↦ z ⟨k, Finset.mem_coe.1 k.property⟩) := by
     simpa using congr_arg Prod.snd hv
-  refine ⟨v, Prod.ext (by simpa using h₁) ?_⟩
-  simp [complexCoord, h₂]
+  refine ⟨v, Prod.ext (by simpa using hv₁) (funext fun k ↦ ?_)⟩
+  have h₁ : v.1 k = (z k).re := by
+    rw [← coordRestrict_apply_fst v ⟨k, Finset.mem_coe.2 k.property⟩, hv₂]
+    simp
+  have h₂ : v.2 k = (z k).im := by
+    rw [← coordRestrict_apply_snd v ⟨k, Finset.mem_coe.2 k.property⟩, hv₂]
+    simp
+  simp [complexCoord_apply, h₁, h₂, Complex.re_add_im]
 
 variable [FiniteDimensional ℝ 𝔱]
 
@@ -186,12 +194,14 @@ theorem exists_eventuallyEq_norm_sq_comp_of_comp_eq_weightMomentMap
     simp only [Q, L, ContinuousLinearMap.coe_codRestrict_apply, ContinuousLinearMap.comp_apply,
       Submodule.subtypeL_apply, hPP, ContinuousLinearMap.coe_coe]
   obtain ⟨R, hR⟩ := (fderiv ℝ Φ 0).exists_rightInverse_of_surjective
-    (hΦ0 ▸ range_prod_complexCoord_eq_top hs hQ hrange hvan)
+    (hΦ0 ▸ range_prod_complexCoord_eq_top (fun k ↦ (hs k).1) hQ hrange hvan)
   refine ⟨W, inferInstance, s, fun k ↦ (-(1 / 2) : ℝ) • T ((β k).comp r), Φ, R, ?_, hΦ, hR, ?_⟩
   · simp [Φ]
   -- Near `0`, `‖T ∘ g‖² = p ∘ Φ`.
-  · exact hgF.mono fun v hv ↦ by
-      simp only [comp_apply, Φ, hQa]
-      rw [← apply_eq_add_add_sum hs T (r := r) hv]
+  have hβr (k) (hk : k ∉ s) : (β k).comp r = 0 := by
+    rw [not_not.1 (mt (hs k).2 hk), ContinuousLinearMap.zero_comp]
+  exact hgF.mono fun v hv ↦ by
+    simp only [comp_apply, Φ, hQa]
+    rw [← apply_eq_add_add_sum hβr T hv]
 
 end TauCeti

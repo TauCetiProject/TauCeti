@@ -79,6 +79,10 @@ evaluations `f ↦ f x`. -/
 noncomputable def standardInformation : Set (StrongDual ℝ H) :=
   Set.range (RKHS.eval H)
 
+/-- Standard information is the range of the evaluation map. -/
+theorem standardInformation_def : standardInformation H = Set.range (RKHS.eval H) :=
+  (rfl)
+
 variable {H}
 
 /-- A functional belongs to the standard information if it is the evaluation at some point. -/
@@ -103,6 +107,10 @@ cube. It is `0` at a function that is not integrable. -/
 noncomputable def cubeIntegral : H → ℝ :=
   fun f ↦ ∫ x, f x
 
+/-- The cube integral as a function on the reproducing kernel Hilbert space. -/
+theorem cubeIntegral_def : cubeIntegral H = fun f : H ↦ ∫ x, f x :=
+  (rfl)
+
 /-- The defining formula of `cubeIntegral`. -/
 @[simp]
 theorem cubeIntegral_apply (f : H) : cubeIntegral H f = ∫ x, f x :=
@@ -116,6 +124,7 @@ theorem initialError_cubeIntegral :
 
 /-- The worst-case error of the equal-weight rule on the points `P i`, as an algorithm that uses the
 values at these points, is `worstCaseError H P`. -/
+@[simp]
 theorem algorithmError_cubeIntegral_eval {n : ℕ} (P : Fin n → Cube s) :
     algorithmError (cubeIntegral H) (Metric.closedBall 0 1) (fun i ↦ RKHS.eval H (P i))
       (fun y ↦ (∑ i, y i) / n) = worstCaseError H P := by

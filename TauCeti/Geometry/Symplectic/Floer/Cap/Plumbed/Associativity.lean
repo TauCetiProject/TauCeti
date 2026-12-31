@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.Sphere.Congr
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Associativity.Flow
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Affine
 
 /-!
 # The class of a member of the associativity family
@@ -75,6 +76,8 @@ their seamed four-holed sphere `TauCeti.Floer.plumbedSphereHomRight` is not prov
   the glued cap is that of the seamed four-holed sphere.
 * `TauCeti.Floer.SphericalCapClass.associativityGlue_eq_of_continuous`: the glued cap is constant
   along continuous families of members.
+* `TauCeti.Floer.SphericalCapClass.associativityGlue_congr`: the glued cap depends only on the
+  values of the map on the sphere of the member.
 
 ## References
 
@@ -321,6 +324,91 @@ theorem associativityGlue_eq_of_continuous {u : I → ℝ × ℝ → X} {τ : I 
       equivRealProdCLM_symm_endChart_one_eq_associativityCenter_add_mul (Hγ₃ μ t))
     (fun μ t ↦ tendsto_comp_realChart_associativityFlow_endChart_inf_family hL₀ (Hγ μ t))
     _ _ _ _ _ _ _ _ _ _ q₁ q₂ q₃
+
+/-- **The cap glued along a member depends only on the values of the map on the sphere.** If `u`
+and `u'` agree on the sphere of the member `τ`, the plane minus its centers, then gluing cap classes
+of `γ₁`, `γ₂`, `γ₃` along `u` and along `u'` gives the same cap class of `γ`. The continuity and
+convergence of `u'`, which follow from those of `u`, are arguments because the statement involves
+them. -/
+theorem associativityGlue_congr {u' : ℝ × ℝ → X}
+    (hu : ContinuousOn u {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
+      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i})
+    (hγ₁ : ∀ t : I, Tendsto (u ∘ realChart (fun w ↦
+      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ 0 +
+        associativityScale (Real.exp (-(2 * π * L)) / 4) τ 0 * zero.cylindricalEndLift w))
+      (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)))
+    (hγ₂ : ∀ t : I, Tendsto (u ∘ realChart (fun w ↦
+      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ 1 +
+        associativityScale (Real.exp (-(2 * π * L)) / 4) τ 1 * zero.cylindricalEndLift w))
+      (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₂ t)))
+    (hγ₃ : ∀ t : I, Tendsto (u ∘ realChart (fun w ↦
+      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ 2 +
+        associativityScale (Real.exp (-(2 * π * L)) / 4) τ 2 * zero.cylindricalEndLift w))
+      (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₃ t)))
+    (hγ : ∀ t : I, Tendsto (u ∘ endChart inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
+    (hu' : ContinuousOn u' {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
+      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i})
+    (h'γ₁ : ∀ t : I, Tendsto (u' ∘ realChart (fun w ↦
+      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ 0 +
+        associativityScale (Real.exp (-(2 * π * L)) / 4) τ 0 * zero.cylindricalEndLift w))
+      (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)))
+    (h'γ₂ : ∀ t : I, Tendsto (u' ∘ realChart (fun w ↦
+      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ 1 +
+        associativityScale (Real.exp (-(2 * π * L)) / 4) τ 1 * zero.cylindricalEndLift w))
+      (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₂ t)))
+    (h'γ₃ : ∀ t : I, Tendsto (u' ∘ realChart (fun w ↦
+      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ 2 +
+        associativityScale (Real.exp (-(2 * π * L)) / 4) τ 2 * zero.cylindricalEndLift w))
+      (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₃ t)))
+    (h'γ : ∀ t : I, Tendsto (u' ∘ endChart inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
+    (h : EqOn u u' {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
+      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i})
+    (q₁ : SphericalCapClass ω c γ₁) (q₂ : SphericalCapClass ω c γ₂)
+    (q₃ : SphericalCapClass ω c γ₃) :
+    associativityGlue hL hu hγ₁ hγ₂ hγ₃ hγ q₁ q₂ q₃ =
+      associativityGlue hL hu' h'γ₁ h'γ₂ h'γ₃ h'γ q₁ q₂ q₃ := by
+  -- A family of maps with a jump from `u` to `u'` is constant on the sphere, so it is continuous
+  -- there, and the glued cap class is constant along it.
+  obtain ⟨U, hU, rfl, rfl⟩ : ∃ U : I → ℝ × ℝ → X, (∀ μ, EqOn u (U μ) {z : ℝ × ℝ | ∀ i,
+      Complex.equivRealProdCLM.symm z ≠ associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i}) ∧
+      U 0 = u ∧ U 1 = u' := by
+    classical
+    refine ⟨fun μ ↦ if μ = 0 then u else u', fun μ ↦ ?_, ite_eq_left rfl, ite_eq_right one_ne_zero⟩
+    by_cases hμ : μ = 0
+    · simpa [hμ] using eqOn_refl u _
+    · simpa [hμ] using h
+  -- Along an end which eventually lies in the sphere, the family has the limits of `U 0`.
+  have htr {φ : ℝ × ℝ → ℝ × ℝ} {F : Filter (ℝ × ℝ)} {y : X}
+      (hφ : ∀ᶠ w in F, ∀ i, Complex.equivRealProdCLM.symm (φ w) ≠
+        associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i)
+      (hlim : Tendsto (U 0 ∘ φ) F (𝓝 y)) (μ : I) :
+      Tendsto (fun z : I × ℝ × ℝ ↦ U z.1 (φ z.2)) (𝓝 μ ×ˢ F) (𝓝 y) :=
+    (hlim.comp tendsto_snd).congr' (by
+      filter_upwards [tendsto_snd.eventually hφ] with z hz
+      exact hU z.1 hz)
+  have hs := (associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le
+    (L := L) (by linarith) τ).1
+  have hin (i : Fin 3) (t : ℝ) : ∀ᶠ w in atTop ×ˢ 𝓝 t, ∀ j, Complex.equivRealProdCLM.symm
+      (realChart (fun w ↦ associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i +
+        associativityScale (Real.exp (-(2 * π * L)) / 4) τ i * zero.cylindricalEndLift w) w) ≠
+      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ j := by
+    obtain ⟨b, hb⟩ := exists_forall_realChart_add_mul_positiveEndChart_mem_sdiff .zero (hs i)
+      (c' := associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i)
+      (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ) ∅
+    filter_upwards [tendsto_fst.eventually (eventually_gt_atTop b)] with w hw
+    have := (hb w hw).1
+    rwa [realChart_add_mul_positiveEndChart_zero] at this
+  have hout (t : ℝ) : ∀ᶠ w in atBot ×ˢ 𝓝 t, ∀ j, Complex.equivRealProdCLM.symm (endChart inf w) ≠
+      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ j := by
+    filter_upwards [tendsto_fst.eventually (eventually_le_atBot 0)] with w hw
+    have := equivRealProdCLM_symm_positiveEndChart_inf_ne_associativityCenter (L := L)
+      (by linarith) τ (ζ := (-w.1, -w.2)) (neg_nonneg.2 hw)
+    rwa [positiveEndChart_inf, neg_neg, neg_neg] at this
+  exact associativityGlue_eq_of_continuous hL (u := U) (τ := fun _ ↦ τ) continuous_const
+    ((hu.comp continuousOn_snd fun z hz ↦ hz).congr fun z hz ↦ (hU z.1 hz).symm)
+    (fun μ t ↦ htr (hin 0 t) (hγ₁ t) μ) (fun μ t ↦ htr (hin 1 t) (hγ₂ t) μ)
+    (fun μ t ↦ htr (hin 2 t) (hγ₃ t) μ) (fun μ t ↦ htr (hout t) (hγ t) μ) _ _ _ _ _ _ _ _ _ _
+    q₁ q₂ q₃
 
 /-- **For the plumbed members `τ ≤ 0` the cap glued along a member is the cap glued along its
 seamed four-holed sphere.** For `τ ≤ 0` the member `τ` of the associativity path is the plumbed

@@ -18,25 +18,28 @@ target maps the tangent image by the canonical tangent-space equivalence. These 
 pointwise conditions on tangent images be checked in open submanifolds. Since the differential of
 the inclusion of an open subset is the identity of the model space, restricting a map to an open
 source, or following a map into an open target by the inclusion, does not change its differential
-applied to a tangent vector. Differentiability itself is local, so a map and its restriction to
-an open source have vanishing differentials at the same points, with no differentiability
-assumption. The same holds for the differential `mvfderiv` of a vector-valued function
-(`TauCeti.Manifold.mvfderiv_comp_subtype_val`). Conversely, extending a map on an open subset to
-the whole manifold, by arbitrary values off the subset, changes neither its smoothness nor its
-differential at the points of the subset (`TauCeti.contMDiffAt_extend_subtypeVal_iff`,
-`TauCeti.Manifold.mvfderiv_extend_subtype_val`). The differential of a `C¹` map on an open
-subset of a normed space depends continuously on the point
+applied to a tangent vector. As a linear map, the differential of the restriction is that of the map
+composed with that of the inclusion (`TauCeti.Manifold.mfderiv_comp_subtype_val`).
+Differentiability itself is local, so a map and its restriction to an open source have vanishing
+differentials at the same points, with no differentiability assumption. The same holds for the
+differential `mvfderiv` of a vector-valued function
+(`TauCeti.Manifold.mvfderiv_comp_subtype_val`). For a map of normed spaces, the differential of the
+restriction is the Fréchet derivative of the map
+(`TauCeti.Manifold.mfderiv_comp_subtype_val_apply_eq_fderiv`). Conversely, extending a map on an
+open subset to the whole manifold, by arbitrary values off the subset, changes neither its
+smoothness nor its differential at the points of the subset
+(`TauCeti.contMDiffAt_extend_subtypeVal_iff`, `TauCeti.Manifold.mvfderiv_extend_subtype_val`). The
+differential of a `C¹` map on an open subset of a normed space depends continuously on the point
 (`TauCeti.Manifold.continuous_mfderiv_of_contMDiff_opens`). For a map between open subsets, an
 ambient representative computes its differential by the ordinary Fréchet derivative
-(`TauCeti.Manifold.exists_fderiv_eq_mfderiv_of_opens`). Likewise the restriction
-`f⁻¹(U) → U` of a map to the preimage of an open subset has the differential of the map
+(`TauCeti.Manifold.exists_fderiv_eq_mfderiv_of_opens`). Likewise the restriction `f⁻¹(U) → U` of a
+map to the preimage of an open subset has the differential of the map
 (`TauCeti.Manifold.mfderiv_restrictPreimage`), and so the same tangent image
 (`TauCeti.Manifold.mem_range_mfderiv_restrictPreimage_iff`). This restriction also preserves
-manifold differentiability (`TauCeti.Manifold.mdifferentiable_restrictPreimage`).
-Precomposing a linear map with the
-differential of the inclusion of an open subset leaves it unchanged
-(`ContinuousLinearMap.comp_mfderiv_subtype_val`), and the restriction of a continuous linear map
-to an open subset of its domain has that map as its differential
+manifold differentiability (`TauCeti.Manifold.mdifferentiable_restrictPreimage`). Precomposing a
+linear map with the differential of the inclusion of an open subset leaves it unchanged
+(`ContinuousLinearMap.comp_mfderiv_subtype_val`), and the restriction of a continuous linear map to
+an open subset of its domain has that map as its differential
 (`ContinuousLinearMap.mvfderiv_comp_subtype_val`).
 
 For a map `f` from a normed space and a scalar `c ≠ 0`, the map `t ↦ f (a + c • t)` on an open
@@ -67,6 +70,15 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
   [TopologicalSpace H'] {J : ModelWithCorners 𝕜 E' H'}
   [TopologicalSpace N] [ChartedSpace H' N]
+
+/-- The differential of the restriction of a map to an open source is the differential of the map
+composed with that of the inclusion. No differentiability is assumed: where the map is not
+differentiable, neither is its restriction. -/
+theorem mfderiv_comp_subtype_val {U : Opens N} (f : N → M) (x : U) :
+    mfderiv J I (f ∘ (Subtype.val : U → N)) x =
+      (mfderiv J I f (x : N)).comp (mfderiv J J (Subtype.val : U → N) x) :=
+  ContinuousLinearMap.ext fun v ↦ (mfderiv_comp_subtype_val_apply v).trans
+    (congrArg (mfderiv J I f (x : N)) (mfderiv_subtype_val_apply x v).symm)
 
 /-- Restricting a map to an open source preserves its tangent image. No differentiability is
 assumed: where the map is not differentiable, neither is its restriction. -/
@@ -151,6 +163,15 @@ theorem mvfderiv_comp_subtype_val {F : Type*} [NormedAddCommGroup F] [NormedSpac
   -- `fromTangentSpace` is the identity of it at either base point.
   rfl
 
+/-- The differential of the restriction of a map `ψ` of normed spaces to an open subset is the
+Fréchet derivative of `ψ`. No differentiability is assumed: where `ψ` is not differentiable,
+neither is its restriction, and both derivatives are zero by convention. -/
+theorem mfderiv_comp_subtype_val_apply_eq_fderiv {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] {U : Opens E} (ψ : E → F) (x : U) (v : TangentSpace 𝓘(𝕜, E) x) :
+    mfderiv 𝓘(𝕜, E) 𝓘(𝕜, F) (ψ ∘ (Subtype.val : U → E)) x v = fderiv 𝕜 ψ x v :=
+  -- The tangent spaces at `x` in `U` and at `(x : E)` in `E` are both the model space `E`.
+  (mfderiv_comp_subtype_val_apply v).trans (DFunLike.congr_fun mfderiv_eq_fderiv v)
+
 /-- The differential of the restriction of a continuous linear map `φ` on a normed space to an
 open subset is `φ` itself at every point. -/
 theorem _root_.ContinuousLinearMap.mvfderiv_comp_subtype_val {F : Type*} [NormedAddCommGroup F]
@@ -192,8 +213,7 @@ theorem continuous_mfderiv_of_contMDiff_opens {F : Type*} [NormedAddCommGroup F]
   have hda (x : U) : (mfderiv 𝓘(𝕜, E) 𝓘(𝕜, F) a x : E →L[𝕜] F) = fderiv 𝕜 ã x := by
     refine ContinuousLinearMap.ext fun w ↦ ?_
     rw [← hãa]
-    exact (mfderiv_comp_subtype_val_apply (f := ã) w).trans
-      (DFunLike.congr_fun mfderiv_eq_fderiv w)
+    exact mfderiv_comp_subtype_val_apply_eq_fderiv ã x w
   simp only [hda]
   exact continuous_iff_continuousAt.2 fun x ↦ ContinuousAt.comp (g := fderiv 𝕜 ã)
     ((contMDiffAt_iff_contDiffAt.1 (contMDiffAt_subtype_iff.1 (hãa ▸ ha x))).continuousAt_fderiv

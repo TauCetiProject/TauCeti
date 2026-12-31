@@ -130,8 +130,8 @@ theorem eventually_integrable_exp_mul_norm_sq_sub_partialSum_of_hasLaw_gaussianR
     simpa [eLpNorm_sub_comm] using h0.const_mul (2 * exp 1 * δ)
   filter_upwards [ht.eventually (gt_mem_nhds one_pos)] with n hn
   have hT := hS2.sub (memLp_partialSum (n := n) fun i _ ↦ hZ i)
-  refine hT.aestronglyMeasurable.integrable_exp_mul_norm_sq_of_eLpNorm_le_sqrt_mul prob_le_one
-    hT.eLpNorm_ne_top 1 (fun (k : ℕ) hk ↦ ?_) (by rwa [NNReal.coe_one, one_pow, mul_one])
+  refine hT.integrable_exp_mul_norm_sq_of_eLpNorm_le_sqrt_mul prob_le_one 1
+    (fun (k : ℕ) hk ↦ ?_) (by rwa [NNReal.coe_one, one_pow, mul_one])
   have hk' : (2 : ℝ) ≤ 2 * k := by
     have : (1 : ℝ) ≤ k := by exact_mod_cast hk
     linarith
@@ -166,13 +166,11 @@ private theorem two_mul_mul_integral_sq_apply_le (hi : iIndepFun g μ)
       (.of_forall fun ω ↦ by rw [norm_of_nonneg (exp_pos _).le]; exact hle ω)
   have hlt := (hY.integrable_exp_mul_sq_gaussianReal_iff δ).1 hYi
   have hM := integral_mono hYi hint hle
-  rw [hY.integral_exp_mul_sq_gaussianReal_noncentral δ, zero_pow two_ne_zero, mul_zero, zero_div,
-    exp_zero, mul_one] at hM
+  rw [hY.integral_exp_mul_sq_gaussianReal δ] at hM
   rw [Real.coe_toNNReal _ (integral_nonneg fun _ ↦ sq_nonneg _)] at hlt hM
-  -- Invert `u ^ (-1/2) ≤ M` for `u = 1 - 2 δ v > 0`.
+  -- Invert `(√u)⁻¹ ≤ M` for `u = 1 - 2 δ v > 0`.
   set u := 1 - 2 * δ * ∫ ω, f (S ω) ^ 2 ∂μ
   have hu0 : 0 < u := by linarith
-  rw [neg_div, rpow_neg hu0.le, ← sqrt_eq_rpow] at hM
   have hsq := pow_le_pow_left₀ (by positivity) hM 2
   rw [inv_pow, sq_sqrt hu0.le] at hsq
   have := inv_anti₀ (by positivity) hsq

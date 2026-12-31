@@ -34,6 +34,9 @@ derivative of real Gamma, and relates it to Mathlib's `Complex.digamma`.
 * `Real.digamma_one`, `Real.digamma_apply_add_one`, `Real.digamma_apply_add_nat`: the value
   `ψ(1) = -γ` and the recurrence `ψ(x + 1) = ψ(x) + 1 / x` with its iterates.
 * `Real.digamma_le_log_le`: for `x > 0`, `ψ(x) ≤ log x ≤ ψ(x + 1)`.
+* `Real.digamma_half_lt_log_pi`, `Real.digamma_lt_log_two_mul_pi`: for `0 < σ < 2π`,
+  `ψ(σ / 2) < log π` and `ψ(σ) < log (2π)`, so the logarithmic derivatives of the archimedean
+  gamma factors `Γ_ℝ` and `Γ_ℂ` are negative there.
 * `Real.monotoneOn_digamma`: digamma is monotone on the positive real axis, being the derivative
   of the convex function `log ∘ Gamma`.
 * `Real.differentiableAt_digamma`, `Real.deriv_digamma_apply_add_nat`, `Real.deriv_digamma_pos`:
@@ -173,6 +176,18 @@ theorem digamma_le_log_le {x : ℝ} (hx : 0 < x) :
     (hasDerivAt_log_Gamma (Real.ne_neg_natCast_of_pos (by linarith : 0 < x + 1)))
   rw [log_Gamma_slope hx] at hu hl
   exact ⟨hu, hl⟩
+
+/-- For `0 < σ < 2π`, `ψ(σ / 2) < log π`: the logarithmic derivative
+`ψ(s / 2) / 2 - (log π) / 2` of `Γ_ℝ` is negative on `(0, 2π)`. -/
+theorem digamma_half_lt_log_pi {σ : ℝ} (hσ : 0 < σ) (hσ2 : σ < 2 * π) :
+    digamma (σ / 2) < log π :=
+  (digamma_le_log_le (half_pos hσ)).1.trans_lt (log_lt_log (half_pos hσ) (by linarith))
+
+/-- For `0 < σ < 2π`, `ψ(σ) < log (2π)`: the logarithmic derivative `ψ(s) - log (2π)` of `Γ_ℂ` is
+negative on `(0, 2π)`. -/
+theorem digamma_lt_log_two_mul_pi {σ : ℝ} (hσ : 0 < σ) (hσ2 : σ < 2 * π) :
+    digamma σ < log (2 * π) :=
+  (digamma_le_log_le hσ).1.trans_lt (log_lt_log hσ hσ2)
 
 /-- The explicit digamma error bound holds on the whole positive real axis. -/
 theorem abs_digamma_sub_log_le {x : ℝ} (hx : 0 < x) : |digamma x - log x| ≤ 1 / x := by

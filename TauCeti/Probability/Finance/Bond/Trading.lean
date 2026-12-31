@@ -9,6 +9,7 @@ public import TauCeti.Probability.Finance.Bond.Basic
 public import TauCeti.MeasureTheory.VectorMeasure.FiniteHorizon
 public import TauCeti.MeasureTheory.VectorMeasure.WithDensity
 public import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
+import TauCeti.MeasureTheory.VectorMeasure.Primitive
 
 /-!
 # Pathwise integration against the money-market account
@@ -67,20 +68,10 @@ In particular this identification does not require the interest rate to be nonne
 theorem vectorMeasureIcc_bondPrice (hr : ContinuousOn r (Icc 0 T)) (hT : 0 ≤ T)
     (β₀ : ℝ) :
     (boundedVariationOn_bondPrice hr hT β₀).vectorMeasureIcc hT =
-      (volume.restrict (Ioc 0 T)).withDensityᵥ (fun t ↦ r t * bondPrice r β₀ t) := by
-  have hint : IntegrableOn (fun t ↦ r t * bondPrice r β₀ t) (Ioc 0 T) :=
-    (hr.mul (continuousOn_bondPrice hr β₀)).integrableOn_Icc.mono_set Ioc_subset_Icc_self
-  symm
-  apply ((boundedVariationOn_bondPrice hr hT β₀).eq_vectorMeasureIcc_iff hT
-    (fun t ht ↦ (continuousOn_bondPrice hr β₀ t ht).mono
-      (Icc_subset_Icc_left ht.1)) _).2
-  constructor
-  · rw [restrict_withDensityᵥ hint measurableSet_Ioc, Measure.restrict_restrict measurableSet_Ioc,
-      inter_self]
-  · intro t ht
-    rw [withDensityᵥ_apply hint measurableSet_Ioc,
-      Measure.restrict_restrict_of_subset (Ioc_subset_Ioc_right ht.2),
-      ← intervalIntegral.integral_of_le ht.1, integral_mul_bondPrice hr β₀ ⟨le_rfl, hT⟩ ht]
+      (volume.restrict (Ioc 0 T)).withDensityᵥ (fun t ↦ r t * bondPrice r β₀ t) :=
+  (boundedVariationOn_bondPrice hr hT β₀).vectorMeasureIcc_eq_withDensityᵥ hT
+    ((hr.mul (continuousOn_bondPrice hr β₀)).integrableOn_Icc.mono_set Ioc_subset_Icc_self)
+    fun _ ht ↦ integral_mul_bondPrice hr β₀ ⟨le_rfl, hT⟩ ht
 
 /-- Absolute bond variation is integration against the absolute interest-income density. -/
 theorem variation_vectorMeasureIcc_bondPrice (hr : ContinuousOn r (Icc 0 T))

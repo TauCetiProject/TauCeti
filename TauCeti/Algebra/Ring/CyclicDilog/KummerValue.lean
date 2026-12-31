@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Group.PowerClassGroup.Basic
+public import TauCeti.Algebra.Group.PowerClassGroup.Reduction
 public import TauCeti.Algebra.Ring.CyclicDilog.Basic
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
@@ -57,6 +57,10 @@ agreement with the convention `P(1) = 1`. At `x = 0` the value is the class of `
   the inverse of `a` modulo `n`.
 * `TauCeti.powerClassMap_kummerValue_eq_self`, `TauCeti.powerClassMap_kummerValue_eq_pow`: the
   action of field endomorphisms fixing `ζ` and `X`, and of those fixing `X` but moving `ζ`.
+* `TauCeti.powerClassReduce_kummerValue`, `TauCeti.powerClassReduce_kummerValueOfPow`: for `m ∣ n`
+  and a primitive `n`-th root of unity `ζ`, the value of order `n` at `(ζ, x)` reduces modulo `m`-th
+  powers to the value of order `m` at `(ζ ^ (n / m), x ^ (n / m))`; so the values of `X` at `ζ` and
+  at `ζ ^ (n / m)` correspond if `X` and `1 - X` have `n`-th roots in `E`.
 * `TauCeti.kummerValueOfPow_eq_kummerValue`: the Kummer value of `X ∈ F` is the Kummer value at
   every `n`-th root of `X`, if `1 - X` has an `n`-th root in `E`.
 * `TauCeti.kummerValueOfPow_mul_kummerValueOfPow_inv_sq`,
@@ -69,7 +73,8 @@ agreement with the convention `P(1) = 1`. At `x = 0` the value is the class of `
 ## References
 
 * F. Calegari, S. Garoufalidis and D. Zagier, *Bloch groups, algebraic K-theory, units, and Nahm's
-  conjecture*, Ann. Sci. Éc. Norm. Supér. 56 (2023); arXiv:1712.04887v3, §2.2.
+  conjecture*, Ann. Sci. Éc. Norm. Supér. 56 (2023); arXiv:1712.04887v3, §2.2,
+  and Lemma 2.7 for the reduction of the order.
 -/
 
 public section
@@ -313,6 +318,33 @@ theorem kummerValue_pow_eq_pow_of_mul_modEq_one (hζ : ζ ^ n = 1) {a b : ℕ}
   simp only [Units.val_mk0, Units.val_pow_eq_pow_val, div_pow, hv, hv']
   rw [one_pow, mul_one, div_mul_div_comm]
 
+/-- **Reducing the order of Kummer values.** For `m ∣ n` and a primitive `n`-th root of unity `ζ`,
+the Kummer value of order `n` at `(ζ, x)` reduces modulo `m`-th powers to the Kummer value of order
+`m` at `(ζ ^ (n / m), x ^ (n / m))`. -/
+theorem powerClassReduce_kummerValue {m : ℕ} (h : m ∣ n) (hζ : IsPrimitiveRoot ζ n) (x : E) :
+    powerClassReduce h (kummerValue n ζ x) = kummerValue m (ζ ^ (n / m)) (x ^ (n / m)) := by
+  rcases n.eq_zero_or_pos with rfl | hn
+  · rw [kummerValue_eq_powerClassHom 1 (by simp), map_one, map_one, Nat.zero_div, pow_zero,
+      pow_zero, kummerValue_one]
+  have hζm : IsPrimitiveRoot (ζ ^ (n / m)) m := hζ.pow hn (Nat.div_mul_cancel h).symm
+  have hroot (y : E) : (y ^ (n / m)) ^ m = y ^ n := by rw [← pow_mul, Nat.div_mul_cancel h]
+  by_cases hx : x ^ n = 1
+  · rw [kummerValue_eq_one_of_pow_eq_one hζ.pow_eq_one hx, map_one,
+      kummerValue_eq_one_of_pow_eq_one hζm.pow_eq_one ((hroot x).trans hx)]
+  have hD (y : E) : ∃ v : E,
+      cyclicDilog n ζ y = cyclicDilog m (ζ ^ (n / m)) (y ^ (n / m)) * v ^ m := by
+    obtain ⟨k, rfl⟩ := h
+    rw [Nat.mul_div_cancel_left k (Nat.pos_of_mul_pos_right hn)]
+    exact exists_cyclicDilog_mul_eq_mul_pow (Nat.pos_of_mul_pos_left hn) (hζ.pow hn rfl) y
+  obtain ⟨v, hv⟩ := hD x
+  obtain ⟨w, hw⟩ := hD 1
+  have hDx := cyclicDilog_ne_zero hζm.pow_eq_one (by rwa [hroot x])
+  rw [kummerValue_eq_powerClassHom_mk0 (cyclicDilog_ne_zero hζ.pow_eq_one hx)
+    (cyclicDilog_one_ne_zero hζ), kummerValue_eq_powerClassHom_mk0 hDx
+    (cyclicDilog_one_ne_zero hζm), ← MonoidHom.comp_apply, powerClassReduce_comp_powerClassHom]
+  refine (Units.powerClassHom_eq_of_mul_pow_eq one_ne_zero (c := v / w) ?_).symm
+  rw [Units.val_mk0, Units.val_mk0, hv, hw, one_pow, one_pow, mul_one, div_pow, div_mul_div_comm]
+
 /-- **The Kummer action fixes Kummer values.** For an `n`-th root of unity `ζ`, if `1 - X` is an
 `n`-th power, then a field endomorphism fixing `ζ` and `X = x ^ n` fixes `P_ζ(x)`. -/
 theorem powerClassMap_kummerValue_eq_self (hζ : ζ ^ n = 1) {σ : E →+* E}
@@ -402,6 +434,17 @@ theorem kummerValueOfPow_eq_kummerValue (hζ : ζ ^ n = 1) {X : F} {x w : E}
   rw [kummerValueOfPow_eq_kummerValue_choose h]
   exact kummerValue_eq_of_pow_eq hζ (h.choose_spec.trans hx.symm) w
     (by rw [hw, hx, map_sub, map_one])
+
+/-- **Reducing the order of Kummer values.** For `m ∣ n` and a primitive `n`-th root of unity `ζ`,
+the Kummer value `P_ζ(X)` of order `n` reduces modulo `m`-th powers to the Kummer value of `X` of
+order `m` at `ζ ^ (n / m)`, for `X` such that `X` and `1 - X` have `n`-th roots in `E`. -/
+theorem powerClassReduce_kummerValueOfPow {m : ℕ} (h : m ∣ n) (hζ : IsPrimitiveRoot ζ n) {X : F}
+    {x w : E} (hx : x ^ n = algebraMap F E X) (hw : w ^ n = algebraMap F E (1 - X)) :
+    powerClassReduce h (kummerValueOfPow n ζ X) = kummerValueOfPow m (ζ ^ (n / m)) X := by
+  have hroot (y : E) : (y ^ (n / m)) ^ m = y ^ n := by rw [← pow_mul, Nat.div_mul_cancel h]
+  rw [kummerValueOfPow_eq_kummerValue hζ.pow_eq_one hx hw, powerClassReduce_kummerValue h hζ,
+    kummerValueOfPow_eq_kummerValue ((hroot ζ).trans hζ.pow_eq_one) ((hroot x).trans hx)
+      ((hroot w).trans hw)]
 
 /-- **Naturality of Kummer values.** For a commutative square formed by a homomorphism
 `f : F →+* F'` of commutative rings and a homomorphism `g : E →+* E'` of fields, `g` carries
