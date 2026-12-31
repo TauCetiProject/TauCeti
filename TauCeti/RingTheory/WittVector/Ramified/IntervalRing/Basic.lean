@@ -626,6 +626,16 @@ theorem toIntervalRing_map {R' : Type*} [CommRing R'] [Algebra O R'] [Algebra R'
   ext n
   simp [h]
 
+/-- The maps `W(A⁺) → B_[r,s]` for different subalgebras `A⁺` are compatible. This is the case of
+`toIntervalRing_map` in which `simp` does not find the compatibility with the maps to `A`. -/
+@[simp]
+theorem toIntervalRing_map_inclusion {A₁ A' : Subalgebra O A}
+    (hA' : ∀ a : A', f (algebraMap A' A a) ≤ 1) (hle : A₁ ≤ A') (x : RamifiedWittVector π A₁) :
+    toIntervalRing hpow hπ hc hr hs hA' (map (Subalgebra.inclusion hle) x) =
+      toIntervalRing hpow hπ hc hr hs
+        (fun a ↦ by simpa using hA' (Subalgebra.inclusion hle a)) x :=
+  toIntervalRing_map hpow hπ hc hr hs hA' (Subalgebra.inclusion hle) (fun _ ↦ rfl) x
+
 end Integral
 
 /-- **A lower bound for products in `B_[r,s]`.** If `f` is multiplicative at the coordinate `ξₘ` of
