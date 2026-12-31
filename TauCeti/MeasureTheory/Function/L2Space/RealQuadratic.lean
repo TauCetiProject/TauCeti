@@ -22,6 +22,8 @@ misspecified second-order structure. Finite affine combinations and their residu
 
 * `MeasureTheory.MemLp.integral_add_const_mul_sq`:
   `∫ (f + t g)² = ∫ f² + 2 t ∫ f g + t² ∫ g²`.
+* `MeasureTheory.MemLp.two_mul_mul_integral_norm_mul_norm_le`: the weighted
+  arithmetic-geometric mean inequality `2 t ∫ ‖f‖ ‖g‖ ≤ t² ∫ ‖f‖² + ∫ ‖g‖²`.
 * `MeasureTheory.MemLp.integral_mul_eq_zero_of_forall_integral_sq_le`: if
   `∫ f² ≤ ∫ (f + t g)²` for every `t`, then `∫ f g = 0`.
 * `MeasureTheory.MemLp.four_mul_mul_mul_integral_sq_le`: Cleveland's inequality for two
@@ -57,6 +59,16 @@ theorem MemLp.integral_add_const_mul_sq (hf : MemLp f 2 μ) (hg : MemLp g 2 μ) 
           (hf.integrable_sq.add (hfg.const_mul (2 * t))) (hg.integrable_sq.const_mul (t ^ 2)),
           integral_add hf.integrable_sq (hfg.const_mul (2 * t)), integral_const_mul,
           integral_const_mul]
+
+/-- **The weighted arithmetic-geometric mean inequality for square-integrable functions**:
+`2 t ∫ ‖f‖ ‖g‖ ≤ t² ∫ ‖f‖² + ∫ ‖g‖²`. -/
+theorem MemLp.two_mul_mul_integral_norm_mul_norm_le {F G : Type*} [NormedAddCommGroup F]
+    [NormedAddCommGroup G] {f : α → F} {g : α → G} (hf : MemLp f 2 μ) (hg : MemLp g 2 μ) (t : ℝ) :
+    2 * t * ∫ x, ‖f x‖ * ‖g x‖ ∂μ ≤ t ^ 2 * ∫ x, ‖f x‖ ^ 2 ∂μ + ∫ x, ‖g x‖ ^ 2 ∂μ := by
+  have h := hg.norm.integral_add_const_mul_sq hf.norm (-t)
+  have h0 : 0 ≤ ∫ x, (‖g x‖ + -t * ‖f x‖) ^ 2 ∂μ := integral_nonneg fun x ↦ sq_nonneg _
+  simp only [mul_comm ‖g _‖] at h
+  linarith
 
 /-- If `V` and `D` have the same moment against `V - Q`, then `V` approximates `D` at least
 as well as `Q` in `L²(μ)`. -/

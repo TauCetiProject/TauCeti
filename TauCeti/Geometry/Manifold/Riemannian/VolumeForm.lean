@@ -29,7 +29,9 @@ alternating top form bounded by `1` in absolute value on orthonormal frames is d
 by the Riemannian volume form (`TauCeti.abs_apply_le_abs_riemannianVolumeForm`,
 `TauCeti.abs_apply_le_riemannianVolumeForm`, `TauCeti.apply_le_riemannianVolumeForm`), the
 coefficient `c` of a top form `c vol` is bounded by its comass
-(`TauCeti.abs_le_norm_smul_riemannianVolumeForm`), and pulling back along a map whose
+(`TauCeti.abs_le_norm_smul_riemannianVolumeForm`), every top form at a point, with values in any
+vector space, is its value on a positive orthonormal basis times the volume form
+(`TauCeti.apply_eq_smul_riemannianVolumeForm_of_apply_eq_one`), and pulling back along a map whose
 differential preserves orientations and inner products recovers the source volume form
 (`TauCeti.mpullback_riemannianVolumeForm_apply_of_isOrientationPreservingAt`,
 `TauCeti.mpullback_riemannianVolumeForm_of_isOrientationPreservingAt`).
@@ -213,6 +215,16 @@ theorem eq_riemannianVolumeForm_of_apply_of_orthonormal
     ω = riemannianVolumeForm o x :=
   eq_riemannianVolumeForm_of_apply_orthonormal o x ω (b.toOrthonormalBasis horth)
     (by rwa [b.toBasis_toOrthonormalBasis]) (by rwa [b.coe_toOrthonormalBasis])
+
+/-- **A top form is its value on unit volume times the volume form**: `φ v = vol v • φ b` for
+vectors `b` spanning unit volume, such as a positively oriented orthonormal basis, and `φ` with
+values in any real vector space. -/
+theorem apply_eq_smul_riemannianVolumeForm_of_apply_eq_one {N : Type*} [AddCommGroup N]
+    [Module ℝ N] [TopologicalSpace N] (o : Manifold.Orientation I M (Fin m)) {x : M}
+    (φ : TangentSpace I x [⋀^Fin m]→L[ℝ] N) {b : Fin m → TangentSpace I x}
+    (hb : riemannianVolumeForm o x b = 1) (v : Fin m → TangentSpace I x) :
+    φ v = riemannianVolumeForm o x v • φ b :=
+  ContinuousAlternatingMap.apply_eq_smul_of_apply_eq_one (o.finrank_tangentSpace_eq x) φ _ hb v
 
 /-- **Pointwise comass inequality** on arbitrary tangent `m`-tuples: in every degree `m : ℕ`, if a
 continuous alternating form `ω` on `T_x M` has absolute value at most `1` on every orthonormal

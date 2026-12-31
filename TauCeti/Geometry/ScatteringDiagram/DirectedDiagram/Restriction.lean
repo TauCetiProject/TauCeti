@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Basic
+-- A polygonal path is indexed by the supports. The selected walls compute here so that forgetting
+-- deleted walls gives exactly the support family of the restricted diagram.
+import all TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Basic
 import TauCeti.Geometry.ScatteringDiagram.Path.Restriction.Consistency
 
 /-!
@@ -22,16 +25,25 @@ the target (`DirectedDiagram.IsLevelConsistent.of_embedding`). In particular, ad
 with no active walls at order `k` preserves consistency at order `k`
 (`DirectedDiagram.IsLevelConsistent.sum`).
 
+The active walls may also be embedded in any finite wall family, whatever labels its other members
+carry: the path product is then computed there with the masked label family that replaces the labels
+outside the range of the embedding by the identity
+(`DirectedDiagram.levelPathProduct_eq_wallPathProduct_subsetLabel`). This compares diagrams with
+different active walls inside one common family.
+
 Conversely, consistency at a cutoff can be tested on loops that also avoid finitely many extra
 codimension-one convex polyhedra, regarded as walls with identity labels
 (`DirectedDiagram.isLevelConsistent_iff_levelPathProduct_restrictPrefunctor_eq_one`). This lets
-the loops of a consistency argument be chosen generic with respect to auxiliary cells.
+the loops of a consistency argument be chosen generic with respect to auxiliary cells. In
+particular, consistency passes to every lower order (`DirectedDiagram.IsLevelConsistent.of_le`).
 
 Adapted from `Mei/Geometry/ScatteringDiagram/DirectedDiagram/Restriction.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
 commit `b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0). The consistency of a disjoint
 union with inactive added walls (`DirectedDiagram.IsLevelConsistent.sum`) follows the cutoff
-comparison in `Mei/Geometry/ScatteringDiagram/DirectedDiagram/Append.lean` at the same commit.
+comparison in `Mei/Geometry/ScatteringDiagram/DirectedDiagram/Append.lean`, and the computation in
+a common wall family follows `Mei/Geometry/ScatteringDiagram/DirectedDiagram/Uniqueness.lean`, both
+at the same commit.
 -/
 
 public section
@@ -53,20 +65,19 @@ variable {Γ Λ R V L : Type*}
   {ι : Type*} (D : DirectedDiagram (d := d) h H ι)
 
 /-- Retain the directed walls with indices in `s`. -/
-def restrict (s : Set ι) : DirectedDiagram (d := d) h H s where
-  wall j := D.wall j.val
-  finite_active k := (D.finite_active k).preimage Subtype.val_injective.injOn
+def restrict (s : Set ι) : DirectedDiagram (d := d) h H s :=
+  D.reindex (Function.Embedding.subtype (· ∈ s))
 
 /-- A restricted wall keeps its support, normal and label. -/
 @[simp]
-theorem restrict_wall (s : Set ι) (j : s) : (D.restrict s).wall j = D.wall j.val := (rfl)
+theorem restrict_wall (s : Set ι) (j : s) : (D.restrict s).wall j = D.wall j.val :=
+  D.reindex_wall _ j
 
 /-- The active indices of a restriction are the preimage of the original active indices. -/
 @[simp]
 theorem active_restrict (s : Set ι) (k : ℕ) :
-    (D.restrict s).active k = Subtype.val ⁻¹' D.active k := by
-  ext j
-  simp only [mem_preimage, mem_active, restrict_wall]
+    (D.restrict s).active k = Subtype.val ⁻¹' D.active k :=
+  D.active_reindex _ k
 
 -- Give the path quiver the underlying index explicitly so its support family computes.
 private def activeOfRestrict (s : Set ι) (k : ℕ) (j : (D.restrict s).active k) : D.active k :=
@@ -208,6 +219,53 @@ theorem isLevelConsistent_iff_levelPathProduct_restrictPrefunctor_eq_one {κ : T
   refine (D.isLevelConsistent_iff k).mpr fun y₁ y₂ P₁ P₂ => ?_
   rw [levelPathProduct_def, levelPathProduct_def]
   exact hres.wallPathProduct_eq P₁ P₂
+
+/-- A diagram consistent at order `l` is consistent at every lower order. -/
+theorem IsLevelConsistent.of_le {D : DirectedDiagram (d := d) h H ι} {k l : ℕ} (hkl : k ≤ l)
+    (hD : D.IsLevelConsistent l) : D.IsLevelConsistent k := by
+  refine (D.isLevelConsistent_iff_levelPathProduct_restrictPrefunctor_eq_one (D.levelSupport l)
+    (fun j => (D.wall j).isConvexPolyhedron) (fun j => (D.wall j).finrank_direction_add_one)
+    k).mpr fun y P => ?_
+  -- The loop also avoids the walls active at order `l`, so its product is a truncation of `1`.
+  let Q := (WallComplement.restrictPrefunctor (Sum.elim (D.levelSupport k) (D.levelSupport l))
+    Sum.inr).mapPath P
+  have hQ := D.truncationMap_levelPathProduct hkl Q
+  rw [(D.isLevelConsistent_iff_levelPathProduct_eq_one l).mp hD _ Q, map_one] at hQ
+  exact (levelPathProduct_eq_of_map_vertices_eq rfl _ _ <|
+    (WallComplement.vertices_restrictPrefunctor _ Sum.inl P).trans <|
+      ((WallComplement.vertices_restrictPrefunctor (D.levelSupport l)
+        (Set.inclusion (D.active_mono hkl)) Q).trans
+        (WallComplement.vertices_restrictPrefunctor _ Sum.inr P)).symm).trans hQ.symm
+
+/-- **Path products in a common wall family.** Let `e` embed the active walls of `D` at order `k`
+in a finite wall family `W`, preserving supports, projected labels, and normal characters up to
+positive rescaling. Then the order-`k` product along a path is the product along a path with the
+same vertices admissible for `W`, where the walls outside the range of `e` carry the identity. -/
+theorem levelPathProduct_eq_wallPathProduct_subsetLabel {η : Type*} [Finite η]
+    (W : η → DirectedWall (d := d) h H) {k : ℕ} (e : D.active k ↪ η)
+    (hW : (fun a => (W a).support) ∘ e = D.levelSupport k)
+    (hν : ∀ j : D.active k, ∃ r : ℝ, 0 < r ∧
+      h.realCharacter (D.wall j).normal = r • h.realCharacter (W (e j)).normal)
+    (hl : ∀ j : D.active k, projection k (W (e j)).label = projection k (D.wall j).label)
+    {x y : WallComplement (D.levelSupport k)} (p : AdmissiblePLPath x y)
+    {u v : WallComplement (fun a => (W a).support)} (q : AdmissiblePLPath u v)
+    (hpq : p.vertices.map WallComplement.val = q.vertices.map WallComplement.val) :
+    D.levelPathProduct k p = q.wallPathProduct (fun a => h.realCharacter (W a).normal)
+      (subsetLabel W (range e) k) (commute_subsetLabel W (range e) k) := by
+  obtain ⟨_, _, p', hcomm', -, -, hv, hp'⟩ := Quiver.Path.exists_wallPathProduct_eq_of_walls_eq
+    ((fun a => h.realCharacter (W a).normal) ∘ e) (subsetLabel W (range e) k ∘ e) hW
+    (fun a b => commute_subsetLabel W (range e) k (e a) (e b))
+    ((WallComplement.restrictPrefunctor _ e).mapPath q)
+  choose r hr hν using hν
+  have hlabel : (fun j : D.active k => projection k (D.wall j).label) =
+      subsetLabel W (range e) k ∘ e :=
+    funext fun j => ((subsetLabel_of_mem W k (mem_range_self j)).trans (hl j)).symm
+  rw [← q.wallPathProduct_restrict _ _ (commute_subsetLabel W (range e) k) e e.injective
+    fun _ ha => subsetLabel_of_notMem W k ha, ← hp', ← p'.wallPathProduct_smul _ _ _ r hr,
+    levelPathProduct_def]
+  exact (p.wallPathProduct_congr (funext hν) hlabel).trans
+    (Quiver.Path.wallPathProduct_eq_of_map_vertices_eq _ _ _ p p'
+      (hpq.trans (hv.trans (WallComplement.vertices_restrictPrefunctor _ _ q)).symm))
 
 section Embedding
 

@@ -93,6 +93,8 @@ one-parameter automorphism groups of C⋆-algebras.
 * `TauCeti.hasDerivAt_dysonSeries_apply`: the series of a path of bounded operators is an
   integrating factor, `(Γ w)' = Γ (w' + M w)`.
 * `TauCeti.dysonSeriesLeft_const`: the left series of a constant path `a` is `t ↦ exp (t • a)`.
+  In finite dimension its return map is nondegenerate, `det (1 - Γ 1) ≠ 0`, exactly when `exp a`
+  fixes no nonzero vector (`TauCeti.det_one_sub_dysonSeriesLeft_const_ne_zero_iff`).
 * `TauCeti.dysonSeriesLeft_add`: `Γ (a + t) = Γₐ t * Γ a` for the left series `Γₐ` of the
   translated path `s ↦ p (a + s)`.
 * `TauCeti.dysonSeriesLeft_comp_const_add`: `Γₐ t = Γ (a + t) * Γ(a)⁻¹`, with the inverse given
@@ -927,6 +929,19 @@ theorem det_one_sub_dysonSeriesLeft_mul_sub_mul_mul {J D M : ℝ → X →L[ℝ]
       ContinuousLinearMap.toLinearMap_one]
   rw [h, ContinuousLinearMap.toLinearMap_mul, ContinuousLinearMap.toLinearMap_mul, map_mul, map_mul,
     mul_right_comm, ← map_mul, hj, map_one, one_mul]
+
+/-- **Nondegeneracy of a constant equation.** The return map `exp a` of `w' = a w` on a
+finite-dimensional space satisfies `det (1 - exp a) ≠ 0` if and only if it fixes no nonzero
+vector. -/
+theorem det_one_sub_dysonSeriesLeft_const_ne_zero_iff {Y : Type*} [NormedAddCommGroup Y]
+    [NormedSpace ℝ Y] [FiniteDimensional ℝ Y] {a : Y →L[ℝ] Y} :
+    LinearMap.det ((1 - dysonSeriesLeft (fun _ ↦ a) 1 : Y →L[ℝ] Y) : Y →ₗ[ℝ] Y) ≠ 0 ↔
+      ∀ y, NormedSpace.exp a y = y → y = 0 := by
+  have : CompleteSpace Y := FiniteDimensional.completeSpace ℝ Y
+  rw [Ne, LinearMap.det_eq_zero_iff_ker_ne_bot, not_not, LinearMap.ker_eq_bot',
+    dysonSeriesLeft_const, one_smul]
+  simp only [ContinuousLinearMap.coe_coe, sub_apply, one_apply_eq_self, sub_eq_zero]
+  exact forall_congr' fun y ↦ imp_congr_left eq_comm
 
 /-- **The deviation from the homogeneous solution.** For `d ≥ 0` there is a constant `C ≥ 0`
 such that every solution of `w' = M w + f` with `f` continuous stays within `C ∫₀ᵈ ‖f‖` of the

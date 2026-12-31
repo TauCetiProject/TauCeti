@@ -21,7 +21,8 @@ For a linear map `f : M → N` between such modules, applying `f` on the vector 
 equals applying its transpose on the dual factor at `N` (`LinearMap.rTensor_coevaluationTensor`).
 After `TensorProduct.comm` swaps the factors to `M* ⊗ N`, `dualTensorHomEquiv` sends both
 tensors to `f`. This dinaturality proves invariance under the contragredient action of a
-Hopf algebra.
+Hopf algebra. The coevaluation tensor of `M*` is the swapped tensor of `M`, read in `M* ⊗ M**`
+(`TauCeti.coevaluationTensor_dual`).
 
 The coevaluation tensor and the evaluation `contractLeft R M` satisfy both zigzag equations
 (`TauCeti.contractLeft_assoc_coevaluationTensor` and
@@ -211,6 +212,32 @@ theorem LinearMap.rTensor_coevaluationTensor {N : Type*} [AddCommMonoid N] [Modu
     dualTensorHom_comp_rTensor_dualMap]
   ext m
   simp
+
+variable (R M) in
+/-- The coevaluation tensor of the dual module is the one of the module with the factors swapped,
+where a vector is read as a functional on the dual by evaluation. -/
+theorem TauCeti.coevaluationTensor_dual :
+    coevaluationTensor R (Module.Dual R M) =
+      (Module.Dual.eval R M).lTensor (Module.Dual R M)
+        (TensorProduct.comm R _ _ (coevaluationTensor R M)) := by
+  have h (t : M ⊗[R] Module.Dual R M) (φ : Module.Dual R M) (m : M) :
+      dualTensorHom R (Module.Dual R M) (Module.Dual R M) (TensorProduct.comm R _ _
+        ((Module.Dual.eval R M).lTensor (Module.Dual R M) (TensorProduct.comm R _ _ t))) φ m =
+          φ (dualTensorHom R M M (TensorProduct.comm R _ _ t) m) := by
+    calc
+      _ = TensorProduct.lid R (Module.Dual R M)
+          (φ.rTensor (Module.Dual R M) (TensorProduct.comm R _ _ (TensorProduct.comm R _ _ t)))
+          m := by
+        rw [← LinearMap.rTensor_comm, LinearMap.rTensor_def,
+          TensorProduct.dualTensorHom_map_eval_apply, LinearMap.rTensor_def]
+      _ = LinearMap.tensorComponent φ (TensorProduct.comm R _ _ t) m := by
+        rw [LinearMap.rTensor_comm, TensorProduct.lid_comm, LinearMap.tensorComponent_def,
+          LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+      _ = _ := LinearMap.tensorComponent_apply_eq_dualTensorHom φ _ m
+  apply (TensorProduct.comm R _ _).injective
+  apply dualTensorHom_bijective.1
+  ext φ m
+  simp [h]
 
 end FiniteProjective
 

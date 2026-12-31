@@ -28,13 +28,15 @@ function is `∑ count(n) xⁿ`, a power series over any semiring.
 * `TauCeti.CombinatorialClass.atom`: one object, of size `1`.
 * `TauCeti.CombinatorialClass.sum A B`: the disjoint union of `A` and `B`.
 * `TauCeti.CombinatorialClass.prod A B`: the Cartesian product, sizes added.
+* `TauCeti.CombinatorialClass.sigma X`: the class whose objects of size `n` are the elements of
+  `X n`, for a family of types `X`.
 * `TauCeti.CombinatorialClass.seq A`: the sequence construction `SEQ(A)`, finite lists of
   objects, sizes added.
 
 ## Main results
 
-* `TauCeti.CombinatorialClass.count_sigma`: the class whose objects of size `n` are the elements of
-  `X n` has `Nat.card (X n)` objects of size `n`.
+* `TauCeti.CombinatorialClass.count_sigma`: the class `sigma X` has `Nat.card (X n)` objects of
+  size `n`.
 * `TauCeti.CombinatorialClass.ogf_eq_X_pow_mul`: an equivalence that raises every size by `m`
   multiplies the ordinary generating function by `x ^ m`;
   `TauCeti.CombinatorialClass.powerSeriesMk_natCard_eq_X_pow_mul` is the same rule for two types
@@ -107,6 +109,10 @@ noncomputable def ogf (R : Type*) [Semiring R] : PowerSeries R :=
 @[expose] def prod : CombinatorialClass.{u} :=
   ⟨A.Carrier × B.Carrier, fun p => A.size p.1 + B.size p.2⟩
 
+/-- The class whose objects of size `n` are the elements of `X n`, for a family of types `X`. -/
+@[expose] def sigma (X : ℕ → Type u) : CombinatorialClass.{u} :=
+  ⟨Σ n, X n, fun t => t.1⟩
+
 /-- The **sequence construction** `SEQ(A)`: finite lists of objects; the size of a list is the
 sum of the sizes of its entries. -/
 @[expose] def seq : CombinatorialClass.{u} :=
@@ -155,6 +161,11 @@ theorem size_sum_inr (b : B.Carrier) : (A.sum B).size (Sum.inr b) = B.size b :=
 /-- The size of a pair in `A.prod B` is the sum of the sizes. -/
 @[simp]
 theorem size_prod (p : A.Carrier × B.Carrier) : (A.prod B).size p = A.size p.1 + B.size p.2 :=
+  rfl
+
+/-- The size of an element of `X n`, as an object of `sigma X`, is `n`. -/
+@[simp]
+theorem size_sigma (X : ℕ → Type u) (t : Σ n, X n) : (sigma X).size t = t.1 :=
   rfl
 
 /-- The size of a list in `SEQ(A)` is the sum of the sizes of its entries. -/
@@ -223,26 +234,28 @@ theorem FiniteSizes.size_ne_zero (hA : A.FiniteSizes) (h0 : A.count 0 = 0) (a : 
   · exact h0.false ⟨a, ha⟩
   · exact not_finite {a : A.Carrier // A.size a = 0}
 
+/-- In a class with finite sizes, finitely many objects have size `n`. -/
+theorem FiniteSizes.finite_setOf_size_eq (hA : A.FiniteSizes) (n : ℕ) :
+    {a : A.Carrier | A.size a = n}.Finite :=
+  Set.finite_coe_iff.1 ((finiteSizes_iff A).1 hA n)
+
 /-- In a class with finite sizes, finitely many objects have size at most `n`. -/
 theorem FiniteSizes.finite_setOf_size_le (hA : A.FiniteSizes) (n : ℕ) :
     {a : A.Carrier | A.size a ≤ n}.Finite :=
-  (Set.finite_le_nat n).preimage' fun k _ => Set.finite_coe_iff.1 ((finiteSizes_iff A).1 hA k)
+  (Set.finite_le_nat n).preimage' fun k _ => hA.finite_setOf_size_eq k
 
 /-! ### Classes given by their objects of each size -/
 
-/-- The class whose objects of size `n` are the elements of `X n` has `Nat.card (X n)` objects of
-size `n`. -/
+/-- The class `sigma X` has `Nat.card (X n)` objects of size `n`. -/
 @[simp]
-theorem count_sigma (X : ℕ → Type u) (n : ℕ) :
-    count ⟨Σ n, X n, fun t => t.1⟩ n = Nat.card (X n) := by
+theorem count_sigma (X : ℕ → Type u) (n : ℕ) : (sigma X).count n = Nat.card (X n) := by
   rw [count_def]
   exact Nat.card_congr (Equiv.sigmaSubtype (β := X) n)
 
-/-- The class whose objects of size `n` are the elements of `X n` has finite sizes when every `X n`
-is finite. -/
-theorem finiteSizes_sigma (X : ℕ → Type u) [∀ n, Finite (X n)] :
-    FiniteSizes ⟨Σ n, X n, fun t => t.1⟩ :=
-  (finiteSizes_iff _).2 fun n => Finite.of_equiv (X n) (Equiv.sigmaSubtype (β := X) n).symm
+/-- The class `sigma X` has finite sizes exactly when every `X n` is finite. -/
+@[simp]
+theorem finiteSizes_sigma_iff {X : ℕ → Type u} : (sigma X).FiniteSizes ↔ ∀ n, Finite (X n) :=
+  (finiteSizes_iff _).trans (forall_congr' fun n => (Equiv.sigmaSubtype (β := X) n).finite_iff)
 
 /-! ### The atomic class -/
 
