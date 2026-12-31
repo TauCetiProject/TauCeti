@@ -10,7 +10,6 @@ public import Mathlib.Data.Set.Card
 public import Mathlib.Order.Antichain
 import Mathlib.Data.Finset.Range
 import Mathlib.Data.Int.CardIntervalMod
-import Mathlib.Order.Atoms.Finite
 
 /-!
 # Singular and regular elements of a 1-truss
@@ -66,21 +65,15 @@ lemma isAntichain_reg (t : OneTruss T) : IsAntichain (· ≤ ·) t.reg := by
   · exact (hne rfl).elim
   · exact notMem_sing_iff.2 hb (t.mem_sing_of_lt hlt)
 
-/-- The image of a set of elements of a 1-truss in the frame order is a chain, because the
-frame order is linear. -/
-lemma isChain_toFrame (t : OneTruss T) (s : Set T) :
-    IsChain (· ≤ ·) (t.toFrame '' s) :=
-  isChain_of_trichotomous _
-
 /-- Singular elements form a chain for the frame order. -/
 lemma isChain_toFrame_sing (t : OneTruss T) :
     IsChain (· ≤ ·) (t.toFrame '' t.sing) :=
-  t.isChain_toFrame _
+  isChain_of_trichotomous _
 
 /-- Regular elements form a chain for the frame order. -/
 lemma isChain_toFrame_reg (t : OneTruss T) :
     IsChain (· ≤ ·) (t.toFrame '' t.reg) :=
-  t.isChain_toFrame _
+  isChain_of_trichotomous _
 
 /-- Frame-adjacent elements of a 1-truss have opposite types: one is singular and the other
 regular. -/
@@ -96,6 +89,30 @@ variable [Finite T]
 
 end Finite
 
+/-! ### Neighbouring elements in nontrivial finite 1-trusses -/
+
+section Nontrivial
+
+variable [Finite T] [Nontrivial T]
+
+/-- A singular element of a nontrivial finite 1-truss has a regular element strictly below it in
+the face order. -/
+lemma exists_reg_lt_of_mem_sing (t : OneTruss T) {a : T}
+    (ha : a ∈ t.sing) : ∃ b, b < a ∧ b ∈ t.reg := by
+  obtain ⟨a', hne⟩ := exists_ne a
+  obtain ⟨b, hb⟩ := t.exists_lt_of_mem_sing ha hne.symm
+  exact ⟨b, hb, t.mem_reg_of_lt hb⟩
+
+/-- A regular element of a nontrivial finite 1-truss has a singular element strictly above it in
+the face order. -/
+lemma exists_sing_gt_of_mem_reg (t : OneTruss T) {a : T}
+    (ha : a ∈ t.reg) : ∃ b, a < b ∧ b ∈ t.sing := by
+  obtain ⟨a', hne⟩ := exists_ne a
+  obtain ⟨b, hb⟩ := t.exists_gt_of_mem_reg ha hne.symm
+  exact ⟨b, hb, t.mem_sing_of_lt hb⟩
+
+end Nontrivial
+
 /-! ### Endpoint types -/
 
 section Endpoints
@@ -103,20 +120,30 @@ section Endpoints
 variable [Fintype T] [Nonempty T]
 
 /-- A finite nonempty 1-truss is **closed** when both frame-endpoints are singular. -/
-@[expose]
 def IsClosed (t : OneTruss T) : Prop :=
   t.endMin ∈ t.sing ∧ t.endMax ∈ t.sing
 
 /-- A finite nonempty 1-truss is **open** when both frame-endpoints are regular. -/
-@[expose]
 def IsOpen (t : OneTruss T) : Prop :=
   t.endMin ∈ t.reg ∧ t.endMax ∈ t.reg
 
 /-- A finite nonempty 1-truss is **half-open** when its two frame-endpoints have different
 dimensions. -/
-@[expose]
 def IsHalfOpen (t : OneTruss T) : Prop :=
   (t.endMin ∈ t.sing ∧ t.endMax ∈ t.reg) ∨ (t.endMin ∈ t.reg ∧ t.endMax ∈ t.sing)
+
+lemma isClosed_def (t : OneTruss T) :
+    t.IsClosed ↔ t.endMin ∈ t.sing ∧ t.endMax ∈ t.sing :=
+  Iff.rfl
+
+lemma isOpen_def (t : OneTruss T) :
+    t.IsOpen ↔ t.endMin ∈ t.reg ∧ t.endMax ∈ t.reg :=
+  Iff.rfl
+
+lemma isHalfOpen_def (t : OneTruss T) :
+    t.IsHalfOpen ↔
+      (t.endMin ∈ t.sing ∧ t.endMax ∈ t.reg) ∨ (t.endMin ∈ t.reg ∧ t.endMax ∈ t.sing) :=
+  Iff.rfl
 
 lemma isClosed_iff (t : OneTruss T) :
     t.IsClosed ↔ t.dim t.endMin = 0 ∧ t.dim t.endMax = 0 := by
@@ -141,7 +168,7 @@ lemma IsOpen.endMax_mem_reg {t : OneTruss T} (h : t.IsOpen) : t.endMax ∈ t.reg
 /-- The frame-maximum of a finite nonempty 1-truss is singular exactly when the number of
 elements is odd and the frame-minimum is singular, or the number of elements is even and the
 frame-minimum is regular. -/
-lemma mem_sing_endMax_iff (t : OneTruss T) :
+lemma endMax_mem_sing_iff (t : OneTruss T) :
     t.endMax ∈ t.sing ↔ (Fintype.card T % 2 = 1 ↔ t.endMin ∈ t.sing) := by
   have hval := t.val_dim_endMax
   have hmin := (t.dim t.endMin).isLt
@@ -157,7 +184,7 @@ lemma mem_sing_endMax_iff (t : OneTruss T) :
 /-- The frame-maximum is regular exactly when the number of elements is odd and the
 frame-minimum is regular, or the number of elements is even and the frame-minimum is
 singular. -/
-lemma mem_reg_endMax_iff (t : OneTruss T) :
+lemma endMax_mem_reg_iff (t : OneTruss T) :
     t.endMax ∈ t.reg ↔ (Fintype.card T % 2 = 1 ↔ t.endMin ∈ t.reg) := by
   have hval := t.val_dim_endMax
   have hmin := (t.dim t.endMin).isLt
@@ -175,21 +202,21 @@ lemma mem_reg_endMax_iff (t : OneTruss T) :
 singular frame-minimum. -/
 lemma isClosed_iff_odd_card (t : OneTruss T) :
     t.IsClosed ↔ Odd (Fintype.card T) ∧ t.endMin ∈ t.sing := by
-  simp only [IsClosed, t.mem_sing_endMax_iff, Nat.odd_iff]
+  simp only [IsClosed, t.endMax_mem_sing_iff, Nat.odd_iff]
   tauto
 
 /-- A finite nonempty 1-truss is open exactly when it has an odd number of elements and a
 regular frame-minimum. -/
 lemma isOpen_iff_odd_card (t : OneTruss T) :
     t.IsOpen ↔ Odd (Fintype.card T) ∧ t.endMin ∈ t.reg := by
-  simp only [IsOpen, t.mem_reg_endMax_iff, Nat.odd_iff]
+  simp only [IsOpen, t.endMax_mem_reg_iff, Nat.odd_iff]
   tauto
 
 /-- A finite nonempty 1-truss is half-open exactly when it has an even number of elements. -/
 lemma isHalfOpen_iff_even_card (t : OneTruss T) :
     t.IsHalfOpen ↔ Even (Fintype.card T) := by
   have hmin := (t.dim t.endMin).isLt
-  simp only [IsHalfOpen, mem_sing_iff, mem_reg_iff, t.mem_sing_endMax_iff, t.mem_reg_endMax_iff,
+  simp only [IsHalfOpen, mem_sing_iff, mem_reg_iff, t.endMax_mem_sing_iff, t.endMax_mem_reg_iff,
     Nat.even_iff]
   omega
 
@@ -215,26 +242,6 @@ lemma IsOpen.not_isHalfOpen {t : OneTruss T} (h : t.IsOpen) : ¬ t.IsHalfOpen :=
   intro hh
   exact (Nat.not_even_iff_odd.2 (t.isOpen_iff_odd_card.1 h).1)
     ((t.isHalfOpen_iff_even_card).1 hh)
-
-/-- A singular element of a finite open 1-truss has a regular element strictly below it in the
-face order. -/
-lemma exists_reg_lt_of_mem_sing_of_isOpen (t : OneTruss T) (hopen : t.IsOpen) {a : T}
-    (ha : a ∈ t.sing) : ∃ b, b < a ∧ b ∈ t.reg := by
-  have hne : a ≠ t.endMin := by
-    intro h
-    exact notMem_reg_iff.2 ha (h ▸ hopen.endMin_mem_reg)
-  obtain ⟨b, hb⟩ := t.exists_lt_of_mem_sing ha hne
-  exact ⟨b, hb, t.mem_reg_of_lt hb⟩
-
-/-- A regular element of a finite closed 1-truss has a singular element strictly above it in
-the face order. -/
-lemma exists_sing_gt_of_mem_reg_of_isClosed (t : OneTruss T) (hcl : t.IsClosed) {a : T}
-    (ha : a ∈ t.reg) : ∃ b, a < b ∧ b ∈ t.sing := by
-  have hne : a ≠ t.endMin := by
-    intro h
-    exact notMem_sing_iff.2 ha (h ▸ hcl.endMin_mem_sing)
-  obtain ⟨b, hb⟩ := t.exists_gt_of_mem_reg ha hne
-  exact ⟨b, hb, t.mem_sing_of_lt hb⟩
 
 end Endpoints
 
@@ -269,14 +276,17 @@ lemma ncard_sing_coord (n : ℕ) (d : Fin 2) :
   have hmod : ((Finset.range n).filter fun k => ((d : ℕ) + k) % 2 = 0) =
       ((Finset.range n).filter fun k => k ≡ (if d = 0 then 0 else 1) [MOD 2]) := by
     ext k
-    simp only [Finset.mem_filter, Finset.mem_range, Nat.ModEq]
+    simp only [Finset.mem_filter, Finset.mem_range]
+    apply and_congr_right
+    intro _
+    change ((d : ℕ) + k) % 2 = 0 ↔ k % 2 = (if d = 0 then 0 else 1) % 2
     have hd := d.isLt
-    by_cases hd0 : d = 0
-    · simp [hd0]
-    · have hd1 : (d : ℕ) = 1 := by
-        have : d ≠ 0 := hd0
-        omega
-      simp [hd0, hd1]
+    split_ifs with hd0
+    · have hd' : (d : ℕ) = 0 := congrArg Fin.val hd0
+      rw [hd']
+      omega
+    · have hd1 : (d : ℕ) = 1 := by omega
+      rw [hd1]
       omega
   rw [hcard, hmod, ← Nat.count_eq_card_filter_range,
     Nat.count_modEq_card (r := 2) (b := n) (v := if d = 0 then 0 else 1) (by decide)]
@@ -309,12 +319,7 @@ lemma ncard_reg (t : OneTruss T) :
   have hcard : Nat.card T = Fintype.card T := Nat.card_eq_fintype_card
   have hmin := (t.dim t.endMin).isLt
   rw [hcard] at hsum
-  by_cases h0 : t.dim t.endMin = 0
-  · simp [h0] at hsing ⊢
-    omega
-  · have h1 : t.dim t.endMin = 1 := by omega
-    simp [h1] at hsing ⊢
-    omega
+  split_ifs at hsing ⊢ <;> omega
 
 /-- **Counting singular and regular elements.** In a finite nonempty 1-truss, `#sing T − #reg T`
 is `1` if `T` is closed, `−1` if `T` is open, and `0` if `T` is half-open. -/
@@ -328,24 +333,17 @@ theorem ncard_sing_sub_ncard_reg (t : OneTruss T) :
   rcases t.isClosed_or_isOpen_or_isHalfOpen with hcl | hop | hhalf
   · obtain ⟨k, hk⟩ := (t.isClosed_iff_odd_card.1 hcl).1
     have h0 : t.dim t.endMin = 0 := mem_sing_iff.1 (t.isClosed_iff_odd_card.1 hcl).2
-    have hs : t.sing.ncard = k + 1 := by simp [hsing, h0, hk]; omega
-    have hr : t.reg.ncard = k := by simp [hreg, h0, hk]; omega
-    exact Or.inl ⟨hcl, by simp [hs, hr]⟩
+    rw [ite_eq_left h0] at hsing
+    rw [ite_eq_right (by omega : ¬ t.dim t.endMin = 1)] at hreg
+    exact Or.inl ⟨hcl, by omega⟩
   · obtain ⟨k, hk⟩ := (t.isOpen_iff_odd_card.1 hop).1
     have h1 : t.dim t.endMin = 1 := mem_reg_iff.1 (t.isOpen_iff_odd_card.1 hop).2
-    have hs : t.sing.ncard = k := by simp [hsing, h1, hk]; omega
-    have hr : t.reg.ncard = k + 1 := by simp [hreg, h1, hk]; omega
-    exact Or.inr <| Or.inl ⟨hop, by simp [hs, hr]⟩
+    rw [ite_eq_right (by omega : ¬ t.dim t.endMin = 0)] at hsing
+    rw [ite_eq_left h1] at hreg
+    exact Or.inr <| Or.inl ⟨hop, by omega⟩
   · obtain ⟨k, hk⟩ := (t.isHalfOpen_iff_even_card.1 hhalf)
     refine Or.inr <| Or.inr ⟨hhalf, ?_⟩
-    by_cases h0 : t.dim t.endMin = 0
-    · have hs : t.sing.ncard = k := by simp [hsing, h0, hk]; omega
-      have hr : t.reg.ncard = k := by simp [hreg, h0, hk]; omega
-      simp [hs, hr]
-    · have h1 : t.dim t.endMin = 1 := by omega
-      have hs : t.sing.ncard = k := by simp [hsing, h1, hk]; omega
-      have hr : t.reg.ncard = k := by simp [hreg, h1, hk]; omega
-      simp [hs, hr]
+    split_ifs at hsing hreg <;> omega
 
 end OneTruss
 

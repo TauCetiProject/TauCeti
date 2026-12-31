@@ -14,17 +14,15 @@ A *map of 1-trusses* is a function that is monotone for both the face order and 
 order. It is *singular* when it sends singular elements to singular elements, *regular* when
 it sends regular elements to regular elements, and *balanced* when it is both.
 
-Injectivity is essential for the comparison of these classes: an injective regular map out of
-an open 1-truss is balanced, and an injective singular map out of a closed 1-truss is balanced,
-when the source is finite and nonempty.
+Injectivity is essential for the comparison of these classes: an injective map that is regular or
+singular is balanced when the source is finite and nontrivial.
 The constant maps `𝕋(3, 1) → 𝕋(1, 1)` and `𝕋(3, 0) → 𝕋(1, 0)` show that injectivity cannot be
-dropped. An isomorphism of 1-trusses is a balanced map, and isomorphisms are unique when they
-exist.
+dropped. An isomorphism of 1-trusses is a balanced map (`OneTruss.Iso.isBalanced_toHom`).
 
 * `OneTruss.Hom`: maps of 1-trusses, with identity and composition.
 * `OneTruss.Hom.IsSingular`, `OneTruss.Hom.IsRegular`, `OneTruss.Hom.IsBalanced`.
-* `OneTruss.Hom.IsRegular.isBalanced_of_injective_of_isOpen` and
-  `OneTruss.Hom.IsSingular.isBalanced_of_injective_of_isClosed`.
+* `OneTruss.Hom.IsRegular.isBalanced_of_injective` and
+  `OneTruss.Hom.IsSingular.isBalanced_of_injective`.
 * `OneTruss.Iso.toHom`: an isomorphism is a balanced map.
 
 ## References
@@ -67,10 +65,10 @@ instance : FunLike (t.Hom s) T S where
     cases g
     congr
 
-/-- Applying a map of 1-trusses `f` between the 1-trusses `t` and `s` to an element `a`
-gives the value of its underlying function `f.toFun` at `a`. The partial orders on the
-carriers are the face orders of `t` and `s`. -/
-lemma _root_.TauCeti.OneTruss.Hom_apply (f : t.Hom s) (a : T) : f a = f.toFun a :=
+/-- The underlying function of a map of 1-trusses `f` between the 1-trusses `t` and `s` is its
+coercion to a function. The partial orders on the carriers are the face orders of $t$ and $s$. -/
+@[simp]
+lemma toFun_eq_coe (f : t.Hom s) : f.toFun = ⇑f :=
   -- The coercion of a map to a function is its underlying function.
   (rfl)
 
@@ -92,14 +90,12 @@ lemma toFrame_mono (f : t.Hom s) {a b : T} (h : t.toFrame a ≤ t.toFrame b) :
   f.toFrame_mono' h
 
 /-- The identity map of a 1-truss. -/
-@[expose]
 def id (t : OneTruss T) : t.Hom t where
   toFun := _root_.id
   monotone_face' := monotone_id
   toFrame_mono' := fun {_ _} h => h
 
 /-- The composite of two maps of 1-trusses. -/
-@[expose]
 def comp (g : s.Hom r) (f : t.Hom s) : t.Hom r where
   toFun := g ∘ f
   monotone_face' := g.monotone_face.comp f.monotone_face
@@ -127,19 +123,16 @@ lemma comp_assoc {V : Type*} [PartialOrder V] {q : OneTruss V} (h : r.Hom q) (g 
 
 /-- A map of 1-trusses is **singular** when it sends singular elements to singular elements,
 equivalently when it does not increase dimension. -/
-@[expose]
 def IsSingular (f : t.Hom s) : Prop :=
   ∀ a, s.dim (f a) ≤ t.dim a
 
 /-- A map of 1-trusses is **regular** when it sends regular elements to regular elements,
 equivalently when it does not decrease dimension. -/
-@[expose]
 def IsRegular (f : t.Hom s) : Prop :=
   ∀ a, t.dim a ≤ s.dim (f a)
 
 /-- A map of 1-trusses is **balanced** when it is both singular and regular, equivalently when
 it preserves dimension. -/
-@[expose]
 def IsBalanced (f : t.Hom s) : Prop :=
   f.IsSingular ∧ f.IsRegular
 
@@ -147,6 +140,10 @@ lemma isSingular_iff (f : t.Hom s) : f.IsSingular ↔ ∀ a, s.dim (f a) ≤ t.d
   Iff.rfl
 
 lemma isRegular_iff (f : t.Hom s) : f.IsRegular ↔ ∀ a, t.dim a ≤ s.dim (f a) :=
+  Iff.rfl
+
+lemma isBalanced_iff_isSingular_and_isRegular (f : t.Hom s) :
+    f.IsBalanced ↔ f.IsSingular ∧ f.IsRegular :=
   Iff.rfl
 
 lemma isBalanced_iff (f : t.Hom s) : f.IsBalanced ↔ ∀ a, s.dim (f a) = t.dim a := by
@@ -223,7 +220,6 @@ lemma IsBalanced.comp {f : t.Hom s} {g : s.Hom r} (hg : g.IsBalanced) (hf : f.Is
 
 /-- A constant map of 1-trusses, available because a constant function is monotone for both
 orders. -/
-@[expose]
 def const (t : OneTruss T) (s : OneTruss S) (b : S) : t.Hom s where
   toFun := Function.const T b
   monotone_face' := monotone_const
@@ -238,7 +234,6 @@ end Hom
 /-! ### Isomorphisms are balanced maps -/
 
 /-- The map of 1-trusses underlying an isomorphism. -/
-@[expose]
 def Iso.toHom {t : OneTruss T} {s : OneTruss S} (f : t.Iso s) : t.Hom s where
   toFun := f
   monotone_face' := fun _ _ h => (OrderIsoClass.map_le_map_iff f).2 h
@@ -255,21 +250,21 @@ lemma Iso.isBalanced_toHom {t : OneTruss T} {s : OneTruss S} (f : t.Iso s) :
 
 /-! ### Injective regular and singular maps -/
 
-section Finite
+section Nontrivial
 
-variable [Fintype T] [Nonempty T]
+variable [Finite T] [Nontrivial T]
 variable {t : OneTruss T} {s : OneTruss S}
 
-/-- **Injective regular maps out of open 1-trusses are balanced.** -/
-theorem Hom.IsRegular.isBalanced_of_injective_of_isOpen {f : t.Hom s} (hf : f.IsRegular)
-    (hinj : Function.Injective f) (ht : t.IsOpen) : f.IsBalanced := by
+/-- **Injective regular maps out of nontrivial finite 1-trusses are balanced.** -/
+theorem Hom.IsRegular.isBalanced_of_injective {f : t.Hom s} (hf : f.IsRegular)
+    (hinj : Function.Injective f) : f.IsBalanced := by
   refine ⟨fun a => ?_, hf⟩
   by_cases ha : a ∈ t.reg
   · have hfa := hf.apply_mem_reg ha
     rw [mem_reg_iff] at hfa ha
     simp [hfa, ha]
   · have ha' : a ∈ t.sing := notMem_reg_iff.1 ha
-    obtain ⟨b, hba, hb⟩ := t.exists_reg_lt_of_mem_sing_of_isOpen ht ha'
+    obtain ⟨b, hba, hb⟩ := t.exists_reg_lt_of_mem_sing ha'
     have hle : f b ≤ f a := f.monotone_face hba.le
     have hfa : f a ∈ s.sing := by
       by_contra h
@@ -280,16 +275,16 @@ theorem Hom.IsRegular.isBalanced_of_injective_of_isOpen {f : t.Hom s} (hf : f.Is
     rw [mem_sing_iff] at hfa ha'
     simp [hfa, ha']
 
-/-- **Injective singular maps out of closed 1-trusses are balanced.** -/
-theorem Hom.IsSingular.isBalanced_of_injective_of_isClosed {f : t.Hom s} (hf : f.IsSingular)
-    (hinj : Function.Injective f) (ht : t.IsClosed) : f.IsBalanced := by
+/-- **Injective singular maps out of nontrivial finite 1-trusses are balanced.** -/
+theorem Hom.IsSingular.isBalanced_of_injective {f : t.Hom s} (hf : f.IsSingular)
+    (hinj : Function.Injective f) : f.IsBalanced := by
   refine ⟨hf, fun a => ?_⟩
   by_cases ha : a ∈ t.sing
   · have hfa := hf.apply_mem_sing ha
     rw [mem_sing_iff] at hfa ha
     simp [hfa, ha]
   · have ha' : a ∈ t.reg := notMem_sing_iff.1 ha
-    obtain ⟨b, hab, hb⟩ := t.exists_sing_gt_of_mem_reg_of_isClosed ht ha'
+    obtain ⟨b, hab, hb⟩ := t.exists_sing_gt_of_mem_reg ha'
     have hle : f a ≤ f b := f.monotone_face hab.le
     have hfa : f a ∈ s.reg := by
       by_contra h
@@ -299,6 +294,37 @@ theorem Hom.IsSingular.isBalanced_of_injective_of_isClosed {f : t.Hom s} (hf : f
       · exact notMem_sing_iff.2 (s.mem_reg_of_lt hlt) hfasing
     rw [mem_reg_iff] at hfa ha'
     simp [hfa, ha']
+
+end Nontrivial
+
+section Finite
+
+variable [Fintype T] [Nonempty T]
+variable {t : OneTruss T} {s : OneTruss S}
+
+/-- **Injective regular maps out of open 1-trusses are balanced.** -/
+theorem Hom.IsRegular.isBalanced_of_injective_of_isOpen {f : t.Hom s} (hf : f.IsRegular)
+    (hinj : Function.Injective f) (ht : t.IsOpen) : f.IsBalanced := by
+  rcases subsingleton_or_nontrivial T with hsub | hnt
+  · refine ⟨fun a => ?_, hf⟩
+    have ha : a ∈ t.reg := (Subsingleton.elim a t.endMin).symm ▸ ht.endMin_mem_reg
+    have hfa := hf.apply_mem_reg ha
+    rw [mem_reg_iff] at ha hfa
+    simp [ha, hfa]
+  · have := hnt
+    exact hf.isBalanced_of_injective hinj
+
+/-- **Injective singular maps out of closed 1-trusses are balanced.** -/
+theorem Hom.IsSingular.isBalanced_of_injective_of_isClosed {f : t.Hom s} (hf : f.IsSingular)
+    (hinj : Function.Injective f) (ht : t.IsClosed) : f.IsBalanced := by
+  rcases subsingleton_or_nontrivial T with hsub | hnt
+  · refine ⟨hf, fun a => ?_⟩
+    have ha : a ∈ t.sing := (Subsingleton.elim a t.endMin).symm ▸ ht.endMin_mem_sing
+    have hfa := hf.apply_mem_sing ha
+    rw [mem_sing_iff] at ha hfa
+    simp [ha, hfa]
+  · have := hnt
+    exact hf.isBalanced_of_injective hinj
 
 end Finite
 
@@ -348,15 +374,10 @@ lemma not_isRegular_const_coord_three_zero :
 from the comparison of regular maps with balanced maps. -/
 lemma not_injective_const_coord_three_one :
     ¬ Function.Injective (Hom.const (coord 3 1) (coord 1 1) (coord 1 1).endMin) := by
-  have hnt : Nontrivial (Coord 3 1) :=
-    ⟨⟨Coord.toFin.symm 0, Coord.toFin.symm 1, fun h =>
-      (by decide : (0 : Fin 3) ≠ 1) (by simpa using congrArg Coord.toFin h)⟩⟩
-  have hfun : ⇑(Hom.const (coord 3 1) (coord 1 1) (coord 1 1).endMin) =
-      Function.const _ (coord 1 1).endMin := by
-    ext a
-    simp
-  rw [hfun]
-  exact @Function.not_injective_const _ _ hnt _
+  intro h
+  have he : (Coord.toFin.symm 0 : Coord 3 1) = Coord.toFin.symm 1 :=
+    h (by rw [Hom.const_apply, Hom.const_apply])
+  exact (by decide : (0 : Fin 3) ≠ 1) (Coord.toFin.symm.injective he)
 
 /-- The constant map `𝕋(3, 0) → 𝕋(1, 0)` is not injective, so injectivity cannot be dropped
 from the comparison of singular maps with balanced maps. -/

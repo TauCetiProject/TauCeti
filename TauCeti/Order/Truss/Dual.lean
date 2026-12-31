@@ -25,7 +25,7 @@ the original left-to-right order. The dual dimension is `Fin.rev` on `Fin 2`.
 * `OneTruss.dualDualIso`: `T††` is isomorphic to `T`.
 * `OneTruss.dual_isOpen_iff_isClosed` and `OneTruss.dual_isClosed_iff_isOpen`.
 * `OneTruss.Hom.dual`: duality of maps, exchanging singular and regular maps.
-* Duality exchanges the trivial closed and open 1-trusses.
+* `OneTruss.dualCoordIso`: duality reverses the dimension of a coordinate 1-truss.
 
 ## References
 
@@ -47,7 +47,7 @@ variable {T : Type u} {S : Type v} [PartialOrder T] [PartialOrder S]
 
 /-- The frame order of the dual 1-truss: the original left-to-right order, transported to
 `Tᵒᵈ`. -/
-@[expose, instance_reducible]
+@[instance_reducible]
 noncomputable def dualFrame (t : OneTruss T) : LinearOrder Tᵒᵈ :=
   letI := t.frame
   LinearOrder.lift' (ofDual : Tᵒᵈ → T) ofDual.injective
@@ -72,7 +72,6 @@ lemma dualFrame_covBy_iff (t : OneTruss T) {a b : Tᵒᵈ} :
 
 /-- The **dual** `T†` of a 1-truss: opposite face order, dimension `1 − dim`, and the same
 frame order. -/
-@[expose]
 noncomputable def dual (t : OneTruss T) : OneTruss Tᵒᵈ where
   frame := t.dualFrame
   dim := fun a => (t.dim (ofDual a)).rev
@@ -117,14 +116,14 @@ lemma dual_toFrame_covBy_iff (t : OneTruss T) {a b : Tᵒᵈ} :
 
 /-- Duality exchanges singular and regular elements. -/
 @[simp]
-lemma ofDual_mem_dual_sing_iff (t : OneTruss T) {a : Tᵒᵈ} :
+lemma mem_dual_sing_iff (t : OneTruss T) {a : Tᵒᵈ} :
     a ∈ t.dual.sing ↔ ofDual a ∈ t.reg := by
   have h0 : ∀ d : Fin 2, d.rev = 0 ↔ d = 1 := by decide
   simpa [mem_sing_iff, mem_reg_iff, dual_dim] using h0 (t.dim (ofDual a))
 
 /-- Duality exchanges regular and singular elements. -/
 @[simp]
-lemma ofDual_mem_dual_reg_iff (t : OneTruss T) {a : Tᵒᵈ} :
+lemma mem_dual_reg_iff (t : OneTruss T) {a : Tᵒᵈ} :
     a ∈ t.dual.reg ↔ ofDual a ∈ t.sing := by
   have h1 : ∀ d : Fin 2, d.rev = 1 ↔ d = 0 := by decide
   simpa [mem_reg_iff, mem_sing_iff, dual_dim] using h1 (t.dim (ofDual a))
@@ -157,7 +156,6 @@ lemma dualDualIso_apply (t : OneTruss T) (a : Tᵒᵈᵒᵈ) :
 /-! ### Duality of maps -/
 
 /-- The dual of a map of 1-trusses, acting as the same function on the dual carriers. -/
-@[expose]
 def Hom.dual {t : OneTruss T} {s : OneTruss S} (f : t.Hom s) : t.dual.Hom s.dual where
   toFun := fun a => toDual (f (ofDual a))
   monotone_face' := fun {a b} h => by
@@ -174,14 +172,15 @@ lemma Hom.dual_apply {t : OneTruss T} {s : OneTruss S} (f : t.Hom s) (a : Tᵒ�
 
 @[simp]
 lemma Hom.dual_id (t : OneTruss T) : (Hom.id t).dual = Hom.id t.dual :=
-  Hom.ext fun _ => rfl
+  Hom.ext fun a => by simp
 
 @[simp]
 lemma Hom.dual_comp {U : Type*} [PartialOrder U] {t : OneTruss T} {s : OneTruss S}
     {r : OneTruss U} (g : s.Hom r) (f : t.Hom s) : (g.comp f).dual = g.dual.comp f.dual :=
-  Hom.ext fun _ => rfl
+  Hom.ext fun a => by simp
 
 /-- Duality exchanges singular and regular maps. -/
+@[simp]
 lemma Hom.isSingular_dual_iff {t : OneTruss T} {s : OneTruss S} (f : t.Hom s) :
     f.dual.IsSingular ↔ f.IsRegular := by
   rw [isSingular_iff, isRegular_iff]
@@ -196,6 +195,7 @@ lemma Hom.isSingular_dual_iff {t : OneTruss T} {s : OneTruss S} (f : t.Hom s) :
     exact Fin.rev_le_rev.2 this
 
 /-- Duality exchanges regular and singular maps. -/
+@[simp]
 lemma Hom.isRegular_dual_iff {t : OneTruss T} {s : OneTruss S} (f : t.Hom s) :
     f.dual.IsRegular ↔ f.IsSingular := by
   rw [isRegular_iff, isSingular_iff]
@@ -210,15 +210,12 @@ lemma Hom.isRegular_dual_iff {t : OneTruss T} {s : OneTruss S} (f : t.Hom s) :
     exact Fin.rev_le_rev.2 this
 
 /-- Duality preserves balanced maps. -/
+@[simp]
 lemma Hom.isBalanced_dual_iff {t : OneTruss T} {s : OneTruss S} (f : t.Hom s) :
-    f.dual.IsBalanced ↔ f.IsBalanced := by
-  rw [isBalanced_iff, isBalanced_iff]
-  constructor
-  · intro h a
-    have := congrArg Fin.rev (h (toDual a))
-    simpa [dual_apply, ofDual_toDual, dual_dim] using this
-  · intro h a
-    simp [dual_apply, dual_dim, h]
+    f.dual.IsBalanced ↔ f.IsBalanced :=
+  (isBalanced_iff_isSingular_and_isRegular _).trans <|
+    ((f.isSingular_dual_iff.and f.isRegular_dual_iff).trans and_comm).trans
+      (isBalanced_iff_isSingular_and_isRegular _).symm
 
 /-! ### Duality of endpoint types -/
 
@@ -241,52 +238,45 @@ lemma ofDual_dual_endMax (t : OneTruss T) : ofDual t.dual.endMax = t.endMax :=
     rwa [dual_toFrame_le_iff, ofDual_toDual] at this
 
 /-- Duality exchanges open and closed 1-trusses. -/
+@[simp]
 lemma dual_isOpen_iff_isClosed (t : OneTruss T) : t.dual.IsOpen ↔ t.IsClosed := by
   simp [isOpen_iff, isClosed_iff, dual_dim, ofDual_dual_endMin, ofDual_dual_endMax,
     Fin.rev_eq_iff]
 
 /-- Duality exchanges closed and open 1-trusses. -/
+@[simp]
 lemma dual_isClosed_iff_isOpen (t : OneTruss T) : t.dual.IsClosed ↔ t.IsOpen := by
   simp [isClosed_iff, isOpen_iff, dual_dim, ofDual_dual_endMin, ofDual_dual_endMax,
     Fin.rev_eq_iff]
 
 /-- Duality preserves half-open 1-trusses. -/
+@[simp]
 lemma dual_isHalfOpen_iff (t : OneTruss T) : t.dual.IsHalfOpen ↔ t.IsHalfOpen := by
   simp [isHalfOpen_iff_even_card, Fintype.card_congr (ofDual : Tᵒᵈ ≃ T)]
 
 end Endpoints
 
-/-! ### Checks -/
+/-! ### Duality of coordinate 1-trusses -/
 
-/-- Duality sends the trivial closed 1-truss to a 1-truss isomorphic to the trivial open
-1-truss. -/
-@[expose]
-noncomputable def dualCoordOneZeroIsoCoordOneOne :
-    (coord 1 0).dual.Iso (coord 1 1) :=
+/-- The dual of the coordinate 1-truss `𝕋(n, d)` is isomorphic to `𝕋(n, d.rev)`. In particular,
+duality exchanges the trivial closed 1-truss `𝕋(1, 0)` and the trivial open 1-truss `𝕋(1, 1)`. -/
+noncomputable def dualCoordIso (n : ℕ) (d : Fin 2) : (coord n d).dual.Iso (coord n d.rev) :=
   Iso.ofFrame ((ofDual.trans Coord.toFin).trans Coord.toFin.symm)
     (fun a b => by
       rw [dual_toFrame_le_iff, coord_toFrame_le_iff, coord_toFrame_le_iff]
       simp)
     (fun a => by
-      have ha : (coord 1 0).dim (ofDual a) = 0 := coord_one_dim _
-      have hb : (coord 1 1).dim (Coord.toFin.symm (Coord.toFin (ofDual a))) = 1 :=
-        coord_one_dim _
-      simp [dual_dim, ha, hb])
+      apply Fin.ext
+      rw [val_dual_dim, val_coord_dim, val_coord_dim]
+      simp only [Equiv.trans_apply, Equiv.apply_symm_apply, Fin.val_rev]
+      have := d.isLt
+      omega)
 
-/-- Duality sends the trivial open 1-truss to a 1-truss isomorphic to the trivial closed
-1-truss. -/
-@[expose]
-noncomputable def dualCoordOneOneIsoCoordOneZero :
-    (coord 1 1).dual.Iso (coord 1 0) :=
-  Iso.ofFrame ((ofDual.trans Coord.toFin).trans Coord.toFin.symm)
-    (fun a b => by
-      rw [dual_toFrame_le_iff, coord_toFrame_le_iff, coord_toFrame_le_iff]
-      simp)
-    (fun a => by
-      have ha : (coord 1 1).dim (ofDual a) = 1 := coord_one_dim _
-      have hb : (coord 1 0).dim (Coord.toFin.symm (Coord.toFin (ofDual a))) = 0 :=
-        coord_one_dim _
-      simp [dual_dim, ha, hb])
+@[simp]
+lemma dualCoordIso_apply (n : ℕ) (d : Fin 2) (a : (Coord n d)ᵒᵈ) :
+    dualCoordIso n d a = Coord.toFin.symm (Coord.toFin (ofDual a)) :=
+  Iso.ofFrame_apply _ _ _ _
+
 
 end OneTruss
 
