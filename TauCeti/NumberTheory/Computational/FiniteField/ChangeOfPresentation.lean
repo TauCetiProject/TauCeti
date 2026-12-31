@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.AdjoinRoot.Comp
 import Mathlib.FieldTheory.Finite.GaloisField
-import Mathlib.RingTheory.IsAdjoinRoot
 import Mathlib.Tactic.ComputeDegree
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Algebra.Hom
