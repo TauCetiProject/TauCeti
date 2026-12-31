@@ -44,8 +44,8 @@ the product of the new reductions.
 
 * `Matrix.PosSemidef.relativeEntropy_partialTraceRight_kronecker_partialTraceLeft`: the mutual
   information as a relative entropy, `D(ρ ‖ ρ_A ⊗ ρ_B) = I(A : B)`.
-* `Matrix.PosSemidef.ker_partialTraceRight_kronecker_partialTraceLeft_le`: the support inclusion
-  `ker (ρ_A ⊗ ρ_B) ≤ ker ρ`.
+* `Matrix.PosSemidef.ker_mulVecLin_partialTraceRight_kronecker_partialTraceLeft_le`: the support
+  inclusion `ker (ρ_A ⊗ ρ_B) ≤ ker ρ`.
 * `Matrix.mutualInformation_kronecker_mul_mul_conjTranspose`: invariance under local isometries.
 * `Matrix.IsHermitian.mutualInformation_kronecker`: product states have zero mutual information.
 * `Matrix.PosSemidef.mutualInformation_nonneg`: `0 ≤ I(A : B)` when `Tr ρ ≤ 1`.
@@ -172,7 +172,7 @@ private theorem PosSemidef.relativeEntropy_kronecker_partialTrace_of_diagonal
 bipartite system, with reductions `ρ_A = Tr₂ ρ` and `ρ_B = Tr₁ ρ`,
 `D(ρ ‖ ρ_A ⊗ ρ_B) = S(ρ_A) + S(ρ_B) - S(ρ)`. In particular the relative entropy is finite: the
 kernel of `ρ_A ⊗ ρ_B` is contained in the kernel of `ρ`
-(`Matrix.PosSemidef.ker_partialTraceRight_kronecker_partialTraceLeft_le`). -/
+(`Matrix.PosSemidef.ker_mulVecLin_partialTraceRight_kronecker_partialTraceLeft_le`). -/
 theorem PosSemidef.relativeEntropy_partialTraceRight_kronecker_partialTraceLeft
     {ρ : Matrix (ι × κ) (ι × κ) 𝕜} (hρ : ρ.PosSemidef) :
     relativeEntropy ρ (ρ.partialTraceRight ⊗ₖ ρ.partialTraceLeft) = ρ.mutualInformation := by
@@ -210,7 +210,7 @@ theorem PosSemidef.relativeEntropy_partialTraceRight_kronecker_partialTraceLeft
 omit [DecidableEq ι] [DecidableEq κ] in
 /-- **Support inclusion.** For a positive semidefinite `ρ` on a bipartite system, the kernel of the
 product `ρ_A ⊗ ρ_B` of its reductions is contained in the kernel of `ρ`. -/
-theorem PosSemidef.ker_partialTraceRight_kronecker_partialTraceLeft_le
+theorem PosSemidef.ker_mulVecLin_partialTraceRight_kronecker_partialTraceLeft_le
     {ρ : Matrix (ι × κ) (ι × κ) 𝕜} (hρ : ρ.PosSemidef) :
     LinearMap.ker (ρ.partialTraceRight ⊗ₖ ρ.partialTraceLeft).mulVecLin ≤
       LinearMap.ker ρ.mulVecLin := by

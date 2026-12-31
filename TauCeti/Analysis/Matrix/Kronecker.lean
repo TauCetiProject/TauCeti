@@ -20,8 +20,8 @@ logarithm of their Kronecker product splits as a sum,
 `log (A ⊗ₖ B) = log A ⊗ₖ 1 + 1 ⊗ₖ log B`.
 
 When the index `m × n` labels a basis of the tensor product of two finite quantum systems, this is
-the additivity of the logarithm of a product state, which underlies the subadditivity of the von
-Neumann entropy (`TauCeti/Analysis/Matrix/Entropy.lean`).
+the additivity of the logarithm of a product state; it computes the logarithm of the relative
+modular operator (`TauCeti/Analysis/Matrix/StrongSubadditivity.lean`).
 
 ## Main results
 
