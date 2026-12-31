@@ -85,6 +85,11 @@ def hyperplaneIntensity (γ : ℝ) (φ : Measure E) : Measure (E × ℝ) :=
 theorem hyperplaneIntensity_def (γ : ℝ) (φ : Measure E) :
     hyperplaneIntensity γ φ = ENNReal.ofReal γ • φ.prod volume := (rfl)
 
+instance instSigmaFiniteHyperplaneIntensity (γ : ℝ) (φ : Measure E) [SigmaFinite φ] :
+    SigmaFinite (hyperplaneIntensity γ φ) := by
+  rw [hyperplaneIntensity_def, ← ENNReal.ofNNReal_toNNReal, ← ENNReal.smul_def]
+  exact SMul.sigmaFinite γ.toNNReal
+
 end Intensity
 
 section SeminormedSpace
