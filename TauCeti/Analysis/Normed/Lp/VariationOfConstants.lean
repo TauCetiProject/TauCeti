@@ -18,10 +18,14 @@ Let `p, q` be square summable sequences in a possibly nonunital normed ring. A s
 `tₙ₊₁ - tₙ = c uₙ₊₁ qₙ₊₁`, is again square summable. This is the shape of the variation of
 constants formula for a second order linear recurrence with the fundamental solutions `p` and `q`:
 the coefficients satisfy a discrete Grönwall inequality with the summable rates `‖c‖ (‖pₙ₊₁‖ +
-‖qₙ₊₁‖)²`, so they stay bounded, and `u` is dominated by a square summable sequence.
+‖qₙ₊₁‖)²`, so they stay bounded, and `u` is dominated by a square summable sequence. The bound is
+explicit in the initial coefficients and in `c`, so it is uniform in a parameter on which these
+depend boundedly.
 
 ## Main results
 
+* `Memℓp.norm_le_of_variation_of_constants`: the pointwise bound of `uₙ₊₁` by a constant times
+  `‖pₙ₊₁‖ + ‖qₙ₊₁‖`.
 * `Memℓp.two_of_variation_of_constants`: `u ∈ ℓ²`.
 
 ## References
@@ -39,11 +43,15 @@ namespace Memℓp
 variable {𝕜 : Type*} [NonUnitalNormedRing 𝕜]
 
 /-- Let `p, q ∈ ℓ²` and let `uₙ₊₁ = sₙ qₙ₊₁ - tₙ pₙ₊₁`, where the increments of the coefficients
-`s` and `t` are `c uₙ₊₁ pₙ₊₁` and `c uₙ₊₁ qₙ₊₁`. Then `u ∈ ℓ²`. -/
-theorem two_of_variation_of_constants {p q u s t : ℕ → 𝕜} {c : 𝕜} (hp : Memℓp p 2)
+`s` and `t` are `c uₙ₊₁ pₙ₊₁` and `c uₙ₊₁ qₙ₊₁`. With `vₙ = ‖pₙ₊₁‖ + ‖qₙ₊₁‖`,
+`‖uₙ₊₁‖ ≤ (‖s₀‖ + ‖t₀‖) exp(‖c‖ ∑ₖ vₖ²) vₙ`. -/
+theorem norm_le_of_variation_of_constants {p q u s t : ℕ → 𝕜} {c : 𝕜} (hp : Memℓp p 2)
     (hq : Memℓp q 2) (hu : ∀ n, u (n + 1) = s n * q (n + 1) - t n * p (n + 1))
     (hs : ∀ n, s (n + 1) = s n + c * (u (n + 1) * p (n + 1)))
-    (ht : ∀ n, t (n + 1) = t n + c * (u (n + 1) * q (n + 1))) : Memℓp u 2 := by
+    (ht : ∀ n, t (n + 1) = t n + c * (u (n + 1) * q (n + 1))) (n : ℕ) :
+    ‖u (n + 1)‖ ≤ (‖s 0‖ + ‖t 0‖) *
+      Real.exp (‖c‖ * ∑' k, (‖p (k + 1)‖ + ‖q (k + 1)‖) ^ 2) *
+        (‖p (n + 1)‖ + ‖q (n + 1)‖) := by
   -- `X` bounds the coefficients and `v ∈ ℓ²` bounds the solutions `p` and `q`.
   obtain ⟨X, hX⟩ : ∃ X : ℕ → ℝ, ∀ n, X n = ‖s n‖ + ‖t n‖ := ⟨_, fun _ ↦ rfl⟩
   obtain ⟨v, hv⟩ : ∃ v : ℕ → ℝ, ∀ n, v n = ‖p (n + 1)‖ + ‖q (n + 1)‖ := ⟨_, fun _ ↦ rfl⟩
@@ -68,16 +76,23 @@ theorem two_of_variation_of_constants {p q u s t : ℕ → 𝕜} {c : 𝕜} (hp 
       _ ≤ X n + ‖c‖ * (X n * v n * v n) := by gcongr; exacts [hv₀ n, huX n]
       _ = (1 + ‖c‖ * v n ^ 2) * X n + 0 := by ring
   have hsum : Summable fun n ↦ ‖c‖ * v n ^ 2 := (memℓp_two_iff_summable_sq.1 hv₂).mul_left _
-  have hbound (n : ℕ) : X n ≤ X 0 * Real.exp (∑' n, ‖c‖ * v n ^ 2) := by
+  have hbound : X n ≤ X 0 * Real.exp (‖c‖ * ∑' k, v k ^ 2) := by
     refine (discrete_gronwall (hX₀ 0) (fun n _ ↦ hstep n) (fun n _ ↦ by positivity)
       (fun _ _ ↦ le_rfl) n.zero_le).trans ?_
-    rw [sum_const_zero, add_zero]
+    rw [sum_const_zero, add_zero, ← tsum_mul_left]
     gcongr
     · exact hX₀ 0
     · exact hsum.sum_le_tsum _ fun n _ ↦ by positivity
-  refine (memℓp_nat_add_iff 1).1 ((hv₂.const_mul (X 0 * Real.exp (∑' n, ‖c‖ * v n ^ 2))).mono
-    fun n ↦ (huX n).trans ?_)
-  gcongr
-  exacts [hv₀ n, hbound n]
+  simp only [← hv, ← hX]
+  exact (huX n).trans (mul_le_mul_of_nonneg_right hbound (hv₀ n))
+
+/-- Let `p, q ∈ ℓ²` and let `uₙ₊₁ = sₙ qₙ₊₁ - tₙ pₙ₊₁`, where the increments of the coefficients
+`s` and `t` are `c uₙ₊₁ pₙ₊₁` and `c uₙ₊₁ qₙ₊₁`. Then `u ∈ ℓ²`. -/
+theorem two_of_variation_of_constants {p q u s t : ℕ → 𝕜} {c : 𝕜} (hp : Memℓp p 2)
+    (hq : Memℓp q 2) (hu : ∀ n, u (n + 1) = s n * q (n + 1) - t n * p (n + 1))
+    (hs : ∀ n, s (n + 1) = s n + c * (u (n + 1) * p (n + 1)))
+    (ht : ∀ n, t (n + 1) = t n + c * (u (n + 1) * q (n + 1))) : Memℓp u 2 :=
+  (memℓp_nat_add_iff 1).1 <| (((memℓp_nat_add_iff 1).2 (hp.norm.add hq.norm)).const_mul _).mono
+    (hp.norm_le_of_variation_of_constants hq hu hs ht)
 
 end Memℓp

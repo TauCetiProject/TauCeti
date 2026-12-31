@@ -29,10 +29,13 @@ about the sequences `p_z` and `q_z` as defined, with no limit circle interpretat
 vanishes, then `pₙ = qₙ = 0` for all `n > m`, and all these sequences are finitely supported.
 
 The step from `w` to `z` is the variation of constants formula, through
-`Memℓp.two_of_variation_of_constants`.
+`Memℓp.norm_le_of_variation_of_constants`. Its bound is uniform for `z` in a bounded set, so there
+one square summable sequence dominates all `p_z` and `q_z`.
 
 ## Main results
 
+* `TauCeti.JacobiMatrix.exists_memℓp_forall_norm_kindSeq_le`: if `p_w, q_w ∈ ℓ²` for one complex
+  `w`, then one `v ∈ ℓ²` dominates `p_z` and `q_z` for all `z` in a given bounded set.
 * `Memℓp.jacobiMatrix_kindSeq`: if `p_w, q_w ∈ ℓ²` for one complex `w`, then
   `p_z, q_z ∈ ℓ²` for every complex `z`.
 * `TauCeti.JacobiMatrix.exists_memℓp_kindSeq_iff_forall`: the same as an equivalence.
@@ -40,7 +43,7 @@ The step from `w` to `z` is the variation of constants formula, through
 ## References
 
 * K. Schmüdgen, *The Moment Problem*, Graduate Texts in Mathematics 277, Springer, Cham, 2017,
-  Lemma 6.15, p. 129, and Theorem 6.16, pp. 130-131.
+  Lemma 6.15, p. 129, Theorem 6.16, pp. 130-131, and Lemma 7.1, p. 145.
 -/
 
 public section
@@ -48,16 +51,47 @@ public section
 namespace TauCeti.JacobiMatrix
 
 /-- If the sequences `p_w` and `q_w` of both kinds are square summable for one complex number `w`,
+then on every bounded set of `z` the sequences `p_z` and `q_z` are dominated by one square summable
+sequence (Schmüdgen 2017, Lemma 7.1). -/
+theorem exists_memℓp_forall_norm_kindSeq_le {a b : ℕ → ℝ}
+    (h : ∃ w : ℂ, Memℓp (firstKindSeq a b w) 2 ∧ Memℓp (secondKindSeq a b w) 2) {K : Set ℂ}
+    (hK : Bornology.IsBounded K) :
+    ∃ v : ℕ → ℝ, Memℓp v 2 ∧
+      ∀ z ∈ K, ∀ n, ‖firstKindSeq a b z n‖ ≤ v n ∧ ‖secondKindSeq a b z n‖ ≤ v n := by
+  obtain ⟨w, hp, hq⟩ := h
+  obtain ⟨R, hR₀, hR⟩ := hK.subset_closedBall_lt 0 w
+  set T : ℝ := ∑' k, (‖firstKindSeq a b w (k + 1)‖ + ‖secondKindSeq a b w (k + 1)‖) ^ 2
+  refine ⟨fun n ↦ (R + 1) * Real.exp (R * T) *
+    (‖firstKindSeq a b w n‖ + ‖secondKindSeq a b w n‖), (hp.norm.add hq.norm).const_mul _,
+    fun z hz n ↦ ?_⟩
+  have hzw : ‖z - w‖ ≤ R := mem_closedBall_iff_norm.1 (hR hz)
+  beta_reduce
+  cases n with
+  | zero =>
+    have h₁ : 1 ≤ (R + 1) * Real.exp (R * T) :=
+      one_le_mul_of_one_le_of_one_le (by linarith) (Real.one_le_exp (by positivity))
+    simpa using ⟨h₁, zero_le_one.trans h₁⟩
+  | succ n =>
+    constructor
+    · refine (hp.norm_le_of_variation_of_constants hq
+        (fun n ↦ firstKindSeq_succ_eq_nevDPoly_mul_sub a b n z w)
+        (fun n ↦ nevDPoly_succ a b n z w) (fun n ↦ nevBPoly_succ a b n z w) n).trans ?_
+      rw [nevDPoly_zero, nevBPoly_zero, norm_neg, norm_one]
+      gcongr
+    · refine (hp.norm_le_of_variation_of_constants hq
+        (fun n ↦ secondKindSeq_succ_eq_nevCPoly_mul_sub a b n z w)
+        (fun n ↦ nevCPoly_succ a b n z w) (fun n ↦ nevAPoly_succ a b n z w) n).trans ?_
+      rw [nevCPoly_zero, nevAPoly_zero, norm_zero, norm_one, add_comm]
+      gcongr
+
+/-- If the sequences `p_w` and `q_w` of both kinds are square summable for one complex number `w`,
 then `p_z` and `q_z` are square summable for every complex `z` (Schmüdgen 2017, Theorem 6.16). -/
 theorem _root_.Memℓp.jacobiMatrix_kindSeq {a b : ℕ → ℝ} {w : ℂ} (hp : Memℓp (firstKindSeq a b w) 2)
     (hq : Memℓp (secondKindSeq a b w) 2) (z : ℂ) :
     Memℓp (firstKindSeq a b z) 2 ∧ Memℓp (secondKindSeq a b z) 2 :=
-  ⟨hp.two_of_variation_of_constants hq
-      (fun n ↦ firstKindSeq_succ_eq_nevDPoly_mul_sub a b n z w)
-      (fun n ↦ nevDPoly_succ a b n z w) (fun n ↦ nevBPoly_succ a b n z w),
-    hp.two_of_variation_of_constants hq
-      (fun n ↦ secondKindSeq_succ_eq_nevCPoly_mul_sub a b n z w)
-      (fun n ↦ nevCPoly_succ a b n z w) (fun n ↦ nevAPoly_succ a b n z w)⟩
+  let ⟨_, hv, hle⟩ := exists_memℓp_forall_norm_kindSeq_le ⟨w, hp, hq⟩
+    (Bornology.isBounded_singleton (x := z))
+  ⟨hv.mono fun n ↦ (hle z rfl n).1, hv.mono fun n ↦ (hle z rfl n).2⟩
 
 /-- The sequences of both kinds are square summable at some complex number if and only if they are
 at every complex number. -/
