@@ -12,6 +12,7 @@ import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 import TauCeti.Algebra.Module.Lattice
 import TauCeti.GroupTheory.DoubleCoset.Orbits
 import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Pointwise
 
 /-!
 # Locally principal lattices and the class set of an order
@@ -130,16 +131,11 @@ theorem IsLocallyPrincipal.exists_lattice_eq (hΛ : IsOrder F Λ) {M : Submodule
     have ht := restrictScalars_span A F hs (M : Set B)
     rw [span_eq, IsFullLattice.span_eq_top, restrictScalars_top] at ht
     exact ⟨1, by rw [lattice_eq_top_of_isField hA, ht]⟩
+  have := isOrder_iff_isFullLattice.1 hΛ
+  -- `M` and `Λ` are both full lattices, so they agree at almost every place.
   refine exists_lattice_eq_of_baseChange_eq_smul hA hM ?_
-  -- `M` and `Λ` are both finitely generated and spanning, so each contains the other at almost
-  -- every place.
-  filter_upwards [eventually_baseChange_le (N := Λ.toSubmodule) (IsLattice.fg F M)
-      hΛ.span_eq_top,
-    eventually_baseChange_le (isOrder_iff_isFullLattice.1 hΛ).fg
-      (IsFullLattice.span_eq_top (A := F) (M := M))]
-    with v hle hge
-  rw [Subalgebra.toSubmodule_baseChange]
-  exact le_antisymm hle hge
+  simpa only [Subalgebra.toSubmodule_baseChange] using
+    eventually_baseChange_eq_of_isFullLattice (K := F) M Λ.toSubmodule
 
 /-- **Idele lattices are the locally principal full lattices.** For an order `Λ`, a submodule of
 `B` is `I(α)` for some finite idele `α` exactly when it is a locally principal full lattice. -/

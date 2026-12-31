@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Lattice.Full
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.FaithfullyFlat
 import TauCeti.Algebra.Module.Lattice
 import TauCeti.LinearAlgebra.TensorProduct.Tower
@@ -47,6 +48,8 @@ of an order.
   at all but finitely many places.
 * `TauCeti.eventually_baseChange_le`: the completions of a finitely generated submodule lie in
   those of a spanning submodule at all but finitely many places.
+* `TauCeti.eventually_baseChange_eq_of_isFullLattice`: two full lattices have the same completion
+  at all but finitely many places.
 * `TauCeti.exists_sub_tmul_mem_baseChange_and_forall_ne`: strong approximation for a spanning
   submodule `N`: every element of `𝒪_v ⊗[R] V` is congruent modulo `N.baseChange 𝒪_v` to the image
   of a vector whose image lies in `N.baseChange 𝒪_w` at every other place `w`.
@@ -128,9 +131,9 @@ theorem eventually_one_tmul_mem_baseChange {N : Submodule R V} (hN : span K (N :
   exact hv (N.one_tmul_mem_baseChange_of_smul_mem
     ((v.isUnit_algebraMap_adicCompletionIntegers_iff _).2 h) hax)
 
-/-- **Completions of lattices agree almost everywhere.** If `M` is finitely generated and `N` spans
-`V` over `K`, then the completion of `M` at `v` lies in that of `N` for all but finitely many
-height-one primes `v`. -/
+/-- **Completions of lattices are comparable almost everywhere.** If `M` is finitely generated
+and `N` spans `V` over `K`, then the completion of `M` at `v` lies in that of `N` for all but
+finitely many height-one primes `v`. -/
 theorem eventually_baseChange_le {M N : Submodule R V} (hM : M.FG)
     (hN : span K (N : Set V) = ⊤) :
     ∀ᶠ v : HeightOneSpectrum R in Filter.cofinite,
@@ -140,6 +143,18 @@ theorem eventually_baseChange_le {M N : Submodule R V} (hM : M.FG)
     eventually_one_tmul_mem_baseChange hN x] with v hv
   rw [baseChange_le_iff_le_comap, span_le]
   exact hv
+
+/-- **Completions of full lattices agree almost everywhere.** Two full lattices of `V` have the
+same completion at all but finitely many height-one primes `v`. -/
+theorem eventually_baseChange_eq_of_isFullLattice (M N : Submodule R V) [M.IsFullLattice K]
+    [N.IsFullLattice K] :
+    ∀ᶠ v : HeightOneSpectrum R in Filter.cofinite,
+      M.baseChange (v.adicCompletionIntegers K) = N.baseChange (v.adicCompletionIntegers K) := by
+  filter_upwards [eventually_baseChange_le (IsLattice.fg K M)
+      (IsFullLattice.span_eq_top (A := K) (M := N)),
+    eventually_baseChange_le (IsLattice.fg K N)
+      (IsFullLattice.span_eq_top (A := K) (M := M))] with v h₁ h₂
+  exact h₁.antisymm h₂
 
 /-- **Strong approximation for a spanning submodule.** Let `N` be an `R`-submodule spanning `V`
 over `K`. Every element `y` of `𝒪_v ⊗[R] V` is congruent modulo `N.baseChange 𝒪_v` to the image

@@ -28,11 +28,9 @@ Its range is the bilinear image, using Mathlib's `TensorProduct.mapOfCompatibleS
 Extension of scalars commutes with taking images of submodules under linear maps, and preserves
 products and powers of submodules of an algebra (`Submodule.baseChange_mul`,
 `Submodule.baseChange_pow`). The latter applies, in particular, to the homogeneous pieces of
-tensor and exterior algebras, defined as powers of their generators. It carries the translate
-`b p` by an element `b` to the translate by `1 ⊗ b` (`Submodule.baseChange_pointwise_smul`). It
-also commutes with multiplication of a submodule by an ideal, extended to the algebra
-(`Submodule.baseChange_smul`), so it carries `I ^ i • M` to `(I A) ^ i • (A ⊗[R] M)`
-(`Submodule.baseChange_pow_smul_top`).
+tensor and exterior algebras, defined as powers of their generators. It also commutes with
+multiplication of a submodule by an ideal, extended to the algebra (`Submodule.baseChange_smul`),
+so it carries `I ^ i • M` to `(I A) ^ i • (A ⊗[R] M)` (`Submodule.baseChange_pow_smul_top`).
 When `A ⊗[R] p → A ⊗[R] M` is injective, `A ⊗[R] p` is isomorphic to the base change
 `p.baseChange A` (`Submodule.baseChangeEquivOfInjective`).
 
@@ -330,15 +328,6 @@ theorem baseChange_pow (p : Submodule R B) (n : ℕ) :
   rw [baseChange_eq_span, map_coe, span_pow]
   exact congrArg (span A) (Set.image_pow
     (Algebra.TensorProduct.includeRight : B →ₐ[R] A ⊗[R] B) (p : Set B) n)
-
-/-- Extension of scalars carries the translate `b p` of a submodule of an algebra by an element
-`b` to the translate of `p.baseChange A` by `1 ⊗ b`. -/
-theorem baseChange_pointwise_smul (p : Submodule R B) (b : B) :
-    (b • p).baseChange A = ((1 : A) ⊗ₜ[R] b) • p.baseChange A := by
-  rw [pointwise_smul_def, baseChange_map, pointwise_smul_def]
-  -- `id ⊗ (b * ·)` is left multiplication by `1 ⊗ b`.
-  congr 1
-  exact Algebra.baseChange_lmul (R := R) (A := A) b
 
 section Smul
 
