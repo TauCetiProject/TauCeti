@@ -5,14 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.MonoidAlgebra.Basic
-public import Mathlib.Algebra.MonoidAlgebra.MapDomain
-public import Mathlib.GroupTheory.PGroup
-public import Mathlib.RingTheory.IntegralClosure.Algebra.Defs
-public import Mathlib.RingTheory.Jacobson.Radical
-import Mathlib.Algebra.MonoidAlgebra.Module
+public import TauCeti.Algebra.MonoidAlgebra.Center.MapDomain
 import Mathlib.RingTheory.Nakayama
-import Mathlib.RingTheory.SimpleModule.Basic
 import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.Algebra.MonoidAlgebra.MapDomain
 import TauCeti.RepresentationTheory.PGroupInvariants
@@ -48,8 +42,10 @@ coefficients in the Jacobson radical of `R` is zero. Hence no nonzero idempotent
 * `TauCeti.MonoidAlgebra.ker_mapRingHom_le_jacobson`: the kernel of a coefficient map
   `O[G] → k[G]` lies in the Jacobson radical when the kernel of `O → k` does and `O[G]` is integral
   over `O`; for instance when `O` is a local ring, `k` its residue field and `G` is finite.
-* `TauCeti.MonoidAlgebra.smul_eq_zero_of_mapDomainRingHom_eq_zero`: an element of `k[G]` with zero
-  image in `k[H]` acts by zero on every module on which the kernel of `G →* H` acts trivially.
+* `TauCeti.MonoidAlgebra.smul_eq_smul_of_mapDomainRingHom_eq`: two elements of `k[G]` with the same
+  image in `k[H]` act in the same way on every module on which the kernel of `G →* H` acts
+  trivially. In particular (`TauCeti.MonoidAlgebra.smul_eq_zero_of_mapDomainRingHom_eq_zero`) an
+  element with zero image acts by zero on such a module.
 * `TauCeti.MonoidAlgebra.ker_mapDomainRingHom_le_jacobson`: over a field of characteristic `p`,
   the kernel of `k[G] → k[H]` lies in the Jacobson radical when the kernel of `G →* H` is a finite
   `p`-group.
@@ -60,6 +56,8 @@ coefficients in the Jacobson radical of `R` is zero. Hence no nonzero idempotent
 * `IsIdempotentElem.eq_zero_of_mapDomain_eq_zero`: an idempotent of `R[G]` with zero image in `R[H]`
   is zero, when `p` lies in the Jacobson radical of `R` and the kernel of `G →* H` is a finite
   `p`-group.
+* `TauCeti.MonoidAlgebra.centerMapDomain_ne_zero_of_isPGroup`: hence, for `G →* H` surjective, no
+  nonzero central idempotent of `R[G]` maps to `0` in the centre of `R[H]`.
 
 ## References
 
@@ -115,14 +113,15 @@ section GroupMap
 
 variable {k G H : Type*} [Group G] [Group H]
 
-/-- **The action of `k[G]` factors through `k[H]` on modules killed by the kernel.** Let
+/-- **The action of `k[G]` factors through `k[H]` on modules fixed by the kernel.** Let
 `f : G →* H` be a group homomorphism and `M` a `k[G]`-module on which every element of the kernel
-of `f` acts trivially. Then an element of `k[G]` whose image in `k[H]` vanishes acts by zero on
-`M`. -/
-theorem smul_eq_zero_of_mapDomainRingHom_eq_zero [Semiring k] (f : G →* H) {M : Type*}
+of `f` acts trivially. Then two elements of `k[G]` with the same image in `k[H]` act in the same way
+on `M`. -/
+theorem smul_eq_smul_of_mapDomainRingHom_eq [Semiring k] (f : G →* H) {M : Type*}
     [AddCommMonoid M] [Module (MonoidAlgebra k G) M]
-    (hM : ∀ n ∈ f.ker, ∀ m : M, MonoidAlgebra.of k G n • m = m) {x : MonoidAlgebra k G}
-    (hx : MonoidAlgebra.mapDomainRingHom k f x = 0) (m : M) : x • m = 0 := by
+    (hM : ∀ n ∈ f.ker, ∀ m : M, MonoidAlgebra.of k G n • m = m) {x y : MonoidAlgebra k G}
+    (hxy : MonoidAlgebra.mapDomainRingHom k f x = MonoidAlgebra.mapDomainRingHom k f y) (m : M) :
+    x • m = y • m := by
   have : Nonempty G := ⟨1⟩
   -- Each group element acts on `M` as the chosen preimage `s (f g)` of its image.
   let s : H → G := Function.invFun f
@@ -142,7 +141,17 @@ theorem smul_eq_zero_of_mapDomainRingHom_eq_zero [Semiring k] (f : G →* H) {M 
             rw [MonoidAlgebra.of_apply, MonoidAlgebra.single_mul_single, mul_inv_cancel_left,
               mul_one]
         _ = MonoidAlgebra.single (s (f g)) r • m := by rw [mul_smul, hM _ hn]
-  rw [key, ← MonoidAlgebra.mapDomainRingHom_apply, hx, MonoidAlgebra.mapDomain_zero, zero_smul]
+  rw [key x, key y, ← MonoidAlgebra.mapDomainRingHom_apply, hxy,
+    MonoidAlgebra.mapDomainRingHom_apply]
+
+/-- Let `f : G →* H` be a group homomorphism and `M` a `k[G]`-module on which every element of the
+kernel of `f` acts trivially. Then an element of `k[G]` whose image in `k[H]` vanishes acts by zero
+on `M`. -/
+theorem smul_eq_zero_of_mapDomainRingHom_eq_zero [Semiring k] (f : G →* H) {M : Type*}
+    [AddCommMonoid M] [Module (MonoidAlgebra k G) M]
+    (hM : ∀ n ∈ f.ker, ∀ m : M, MonoidAlgebra.of k G n • m = m) {x : MonoidAlgebra k G}
+    (hx : MonoidAlgebra.mapDomainRingHom k f x = 0) (m : M) : x • m = 0 := by
+  rw [smul_eq_smul_of_mapDomainRingHom_eq f hM (hx.trans (map_zero _).symm), zero_smul]
 
 /-- **The kernel of `k[G] → k[H]` is radical when `ker (G →* H)` is a finite `p`-group.** Over a
 field `k` of characteristic `p`, if the kernel of the group homomorphism `f : G →* H` is a finite
@@ -205,6 +214,22 @@ theorem _root_.IsIdempotentElem.eq_zero_of_mapDomain_eq_zero {R : Type*} [CommRi
   have hg := congrArg (fun x ↦ x.coeff g) h0
   rwa [MonoidAlgebra.coeff_mapRingHom, MonoidAlgebra.coeff_zero, zero_apply,
     Ideal.Quotient.eq_zero_iff_mem] at hg
+
+/-- **No nonzero central idempotent dies in the quotient by a finite normal `p`-subgroup.** Let `R`
+be a commutative ring whose Jacobson radical contains `p`, for instance a field of characteristic
+`p` or a local ring in which `p` is not a unit, and `f : G →* H` a surjection whose kernel is a
+finite `p`-group. Then a nonzero central idempotent of `R[G]` has nonzero image in `R[H]`. -/
+theorem centerMapDomain_ne_zero_of_isPGroup {R : Type*} [CommRing R] (f : G →* H)
+    (hf : Function.Surjective f) (p : ℕ) [Fact p.Prime] (hpR : (p : R) ∈ Ring.jacobson R)
+    [Finite f.ker] (hp : IsPGroup p f.ker) {b : Subalgebra.center R (MonoidAlgebra R G)}
+    (hb : IsIdempotentElem b) (h0 : b ≠ 0) : MonoidAlgebra.centerMapDomain R f hf b ≠ 0 := by
+  intro h
+  have hb' := hb.map (Subalgebra.center R (MonoidAlgebra R G)).val
+  rw [Subalgebra.coe_val] at hb'
+  rw [Subtype.ext_iff, MonoidAlgebra.coe_centerMapDomain, ZeroMemClass.coe_zero] at h
+  refine h0 (Subtype.ext ?_)
+  rw [ZeroMemClass.coe_zero]
+  exact hb'.eq_zero_of_mapDomain_eq_zero hpR f hp h
 
 end GroupMap
 

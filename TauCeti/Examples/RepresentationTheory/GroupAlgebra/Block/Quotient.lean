@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Examples.RepresentationTheory.GroupAlgebra.Block.Basic
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Quotient
-import Mathlib.Algebra.Field.ZMod
 
 /-!
 # Regression examples: blocks of `S₃` and of its quotient of order two

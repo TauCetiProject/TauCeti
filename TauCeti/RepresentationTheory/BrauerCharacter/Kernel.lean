@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.Torsion
 public import TauCeti.RepresentationTheory.BrauerCharacter.Basic
 import TauCeti.GroupTheory.OrderOfElement.PPart
 import TauCeti.RepresentationTheory.Basic

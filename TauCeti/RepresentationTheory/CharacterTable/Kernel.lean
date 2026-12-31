@@ -8,7 +8,6 @@ module
 public import Mathlib.RepresentationTheory.Character
 public import Mathlib.RepresentationTheory.Semisimple
 public import TauCeti.LinearAlgebra.End.FiniteOrder
-import TauCeti.RepresentationTheory.FDRep.Basic
 import TauCeti.RepresentationTheory.Quotient
 import TauCeti.RepresentationTheory.Semisimple
 import TauCeti.RepresentationTheory.Subrepresentation.Semisimple

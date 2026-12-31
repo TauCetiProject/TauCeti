@@ -70,6 +70,8 @@ drag in the semisimple isotypic-component theory that only the comparison needs.
   representation `ρ`.
 * `FDRep.isSimpleModule_asModule_of_simple`: the instance making Mathlib's simple-module API on
   `X.ρ.asModule` available from `Simple X` alone.
+* `FDRep.simple_comp_of_surjective`: the inflation of a simple object along a surjective
+  homomorphism is simple.
 * `TauCeti.SimpleFDRepClasses`: the isomorphism classes of simple objects of `FDRep k G`.
 * `TauCeti.SimpleFDRepClasses.mk_eq_mk_iff`: two simple objects have the same class exactly when
   they are isomorphic in `FDRep k G`.
@@ -181,6 +183,13 @@ instance FDRep.isSimpleModule_asModule_of_simple (X : FDRep k G) [Simple X] :
     IsSimpleModule k[G] (Representation.asModule X.ρ) :=
   haveI := FDRep.isIrreducible_of_simple X
   inferInstance
+
+/-- The inflation of a simple representation along a surjective homomorphism is simple. -/
+theorem FDRep.simple_comp_of_surjective {H : Type*} [Monoid H] {f : G →* H}
+    (hf : Function.Surjective f) (X : FDRep k H) [Simple X] :
+    Simple (FDRep.of (X.ρ.comp f : Representation k G X)) :=
+  have := (f.isIrreducible_comp_surjective_iff hf X.ρ).2 (FDRep.isIrreducible_of_simple X)
+  FDRep.simple_of_of_isIrreducible _
 
 end FDRep
 

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.Torsion
 public import TauCeti.RepresentationTheory.BrauerCharacter.Basic
 import TauCeti.GroupTheory.OrderOfElement.PPart
 import TauCeti.RepresentationTheory.BrauerCharacter.Kernel
@@ -74,17 +73,8 @@ theorem brauerCharacter_comp_eq_iff [CommRing L] {p : ℕ} (hp : p.Prime)
       ρ.brauerCharacter p τ = σ.brauerCharacter p τ := by
   refine ⟨fun h ↦ funext fun y ↦ ?_, fun h ↦ funext fun g ↦ ?_⟩
   · by_cases hy : p.Coprime (orderOf y)
-    · obtain ⟨g, rfl⟩ := hf y
-      -- `g` has finite order, since `f g` has and the kernel is torsion.
-      have hy0 : orderOf (f g) ≠ 0 := fun h0 ↦ hp.ne_one ((Nat.coprime_zero_right p).1 (h0 ▸ hy))
-      have hfin : IsOfFinOrder g := .of_pow (f.ker.subtype.isOfFinOrder <| hker
-        ⟨g ^ orderOf (f g), by rw [MonoidHom.mem_ker, map_pow, pow_orderOf_eq_one]⟩) hy0
-      have hg := (coprime_orderOf_pFreePart hp hfin).symm
-      have hfg : f (pFreePart p g) = f g := by
-        rw [map_pFreePart f hfin]
-        exact (eq_pFreePart hp (Commute.one_right _) (mul_one _)
-          ((hp.coprime_iff_not_dvd).1 hy) (k := 0) (by simp)).symm
-      rw [← hfg, ← brauerCharacter_comp p τ ρ f hg, ← brauerCharacter_comp p τ σ f hg, h]
+    · obtain ⟨g, rfl, hg⟩ := exists_map_eq_and_coprime_orderOf hp hker (hf y) hy
+      rw [← brauerCharacter_comp p τ ρ f hg, ← brauerCharacter_comp p τ σ f hg, h]
     · rw [brauerCharacter_of_not_coprime p τ ρ hy, brauerCharacter_of_not_coprime p τ σ hy]
   · by_cases hg : p.Coprime (orderOf g)
     · rw [brauerCharacter_comp p τ ρ f hg, brauerCharacter_comp p τ σ f hg, h]

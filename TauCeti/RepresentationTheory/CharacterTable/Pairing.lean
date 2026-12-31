@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Group.Conj
 public import TauCeti.RepresentationTheory.CharacterTable.ClassSum.Basis
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
+import TauCeti.GroupTheory.Coset.Fiber
 
 /-!
 # The bilinear pairing of finite-group class functions
@@ -28,6 +29,9 @@ function in the basis of irreducible characters into the second orthogonality re
 Splitting the defining sum over a subgroup `N` and its complement,
 `TauCeti.ClassFunction.characterPairing_eq_add_inv_index_mul` computes the pairing with a class
 function glued from a class function of `N` on `N` and a class function of `G` off `N`.
+
+Pulling class functions back along a surjection `G →* H` whose kernel has order nonzero in the
+semifield preserves the pairing (`TauCeti.ClassFunction.characterPairing_comap_of_surjective`).
 
 ## References
 
@@ -114,6 +118,19 @@ theorem characterPairing_comap_mulEquiv {H : Type*} [Group H] [Fintype H] (e : H
   rw [characterPairing_apply, characterPairing_apply, Nat.card_congr e.toEquiv]
   congr 1
   exact Fintype.sum_equiv e.toEquiv _ _ fun h => by simp
+
+/-- **Inflation preserves the character pairing.** Pulling two class functions back along a
+surjection `f : G →* H` does not change their pairing, if the order of the kernel is nonzero in the
+semifield of coefficients. -/
+theorem characterPairing_comap_of_surjective {H : Type*} [Group H] [Fintype H] (f : G →* H)
+    (hf : Function.Surjective f) (hk : (Nat.card f.ker : k) ≠ 0) (α β : ClassFunction k H) :
+    characterPairing (comap f α) (comap f β) = characterPairing α β := by
+  have hcard : Nat.card G = Nat.card f.ker * Nat.card H :=
+    (Subgroup.card_ker_mul_card_of_surjective hf).symm
+  have hsum := f.sum_comp_of_surjective hf fun h ↦ α.val h * β.val h⁻¹
+  simp only [characterPairing_apply, comap_apply, map_inv, hsum, hcard, Nat.cast_mul, mul_inv,
+    nsmul_eq_mul]
+  field_simp
 
 /-- **Pairing against a class indicator evaluates a class function.** Pairing `f` with the indicator
 of the class of `x⁻¹` returns the value of `f` at `x`, weighted by the size of the class of `x` and

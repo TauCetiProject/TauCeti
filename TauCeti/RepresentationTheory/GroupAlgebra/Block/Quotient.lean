@@ -5,23 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.PGroup
-public import Mathlib.RingTheory.Jacobson.Radical
-public import TauCeti.Algebra.MonoidAlgebra.Center.MapDomain
-public import TauCeti.Algebra.MonoidAlgebra.SubgroupCharSum
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Characters
-public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Principal
-public import TauCeti.RepresentationTheory.GroupAlgebra.Block.SimpleModules
 public import TauCeti.RepresentationTheory.Simple.Inflation
-import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
-import TauCeti.Algebra.MonoidAlgebra.Jacobson
-import TauCeti.Algebra.MonoidAlgebra.MapDomain
 import TauCeti.Algebra.MonoidAlgebra.SubgroupCharSum.Quotient
 import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.CharacterTable.Inflation
-import TauCeti.RepresentationTheory.CharacterTable.Kernel
-import TauCeti.RepresentationTheory.Induction.Clifford.Basic
-import TauCeti.RingTheory.Idempotents.Primitive.Central
+import TauCeti.RepresentationTheory.Quotient
 import TauCeti.RingTheory.Idempotents.Primitive.RingHom
 
 /-!
@@ -32,7 +21,7 @@ map `G →* G ⧸ N` of a normal subgroup. It induces a homomorphism of centres
 `Z(R[G]) →ₐ[R] Z(R[H])` (`MonoidAlgebra.centerMapDomain`). The image of a block idempotent `b` of
 `R[G]` is a central idempotent of `R[H]`. If `1` is a finite sum of orthogonal block idempotents of
 `R[H]`, for instance for `R` a field and `H` finite, then this image is a sum of some of them, those
-of the blocks that `b` **dominates**. The statements that do not mention `N` hold for a surjective
+of the blocks that `b` **dominates**. The results of the section `Domination` hold for a surjective
 homomorphism of monoids.
 
 * If `G` is finite and `R` embeds in a commutative Artinian ring, for instance if `R` is a domain,
@@ -40,8 +29,8 @@ homomorphism of monoids.
   blocks of `R[H]`, not a bijection: a block of `R[G]` may dominate several blocks, or none.
 * If `N` is a finite `p`-group and `p` lies in the Jacobson radical of `R`, for instance if `R` is a
   field of characteristic `p` or a local ring with such a residue field, then every block of `R[G]`
-  has nonzero image. So it dominates at least one block, if `1` is a finite sum of orthogonal block
-  idempotents of `R[H]`.
+  has nonzero image (`TauCeti.MonoidAlgebra.centerMapDomain_ne_zero_of_isPGroup`). So it dominates
+  at least one block, if `1` is a finite sum of orthogonal block idempotents of `R[H]`.
 * If `N` is finite and `|N|` is a unit of `R`, then the blocks of `R[H]` are in bijection with the
   blocks `b` of `R[G]` below the central idempotent `e_N = |N|⁻¹ ∑_{n ∈ N} n`, that is, with
   `b e_N = b`; the blocks not below `e_N` map to `0`. Corresponding blocks have the same characters
@@ -53,14 +42,16 @@ homomorphism of monoids.
   dominated by exactly one block of `R[G]`.
 * `TauCeti.exists_centerMapDomain_eq_sum`: if `1` is a finite sum of orthogonal block idempotents of
   `R[H]`, the image of a central idempotent is a sum of some of them.
-* `TauCeti.centerMapDomain_ne_zero_of_isPGroup`: if the kernel is a finite `p`-group and `p` lies in
-  the Jacobson radical of `R`, no nonzero central idempotent maps to `0`.
+* `TauCeti.bijOn_inflate_blockSimpleClasses_inter_range`: the simple modules of the image of `b`
+  are, by inflation, the inflated simple modules of `b`.
 * `TauCeti.bijOn_centerMapDomain_isBlockIdempotent`: the blocks of `R[H]` as the blocks of `R[G]`
   below `e_N`.
 * `TauCeti.bijOn_comp_blockCharacters`, `TauCeti.bijOn_inflate_blockSimpleClasses`: the characters
   and the simple modules of corresponding blocks.
-* `TauCeti.bijOn_inflate_blockSimpleClasses_of_isPGroup`: for a `p`-group kernel, the simple modules
-  of a block are the inflations of those of the blocks it dominates.
+* `TauCeti.bijOn_inflate_blockSimpleClasses_of_isPGroup`: for a `p`-group kernel and a field of
+  characteristic `p`, the simple modules of a block are the inflations of those of its image. If `1`
+  is a finite sum of orthogonal block idempotents of `R[H]`, these are the simple modules of the
+  blocks it dominates.
 * `TauCeti.centerMapDomain_principalBlockIdempotent_mul`: for finite groups, the principal block of
   `k[G]` dominates that of `k[H]`, for every kernel.
 * `TauCeti.centerMapDomain_principalBlockIdempotent`: if moreover `|N|` is nonzero in `k`, the
@@ -110,6 +101,7 @@ variable {f}
 
 /-- **The simple modules of the image of a block.** For `b ∈ O[G]`, a simple class `c` of `H`
 belongs to the image of `b` in `O[H]` if and only if its inflation belongs to `b`. -/
+@[simp]
 theorem inflate_mem_blockSimpleClasses_iff {O k : Type*} [CommSemiring O] [Field k] [Algebra O k]
     {b : O[G]} (c : SimpleFDRepClasses k H) :
     SimpleFDRepClasses.inflate f hf c ∈ blockSimpleClasses k b ↔
@@ -119,12 +111,18 @@ theorem inflate_mem_blockSimpleClasses_iff {O k : Type*} [CommSemiring O] [Field
   rw [SimpleFDRepClasses.inflate_mk, mk_mem_blockSimpleClasses_iff, mk_mem_blockSimpleClasses_iff,
     FDRep.of_ρ', mapRingHom_mapDomain, Representation.asAlgebraHom_mapDomain]
 
-/-- The augmentation is compatible with `Z(R[G]) → Z(R[H])`. -/
-theorem centerAugmentation_centerMapDomain {R : Type*} [CommRing R]
-    (b : Subalgebra.center R R[G]) :
-    centerAugmentation R H (centerMapDomain R f hf b) = centerAugmentation R G b := by
-  rw [centerAugmentation_apply, centerAugmentation_apply, coe_centerMapDomain,
-    ← augmentation_comp_mapDomainRingHom R f, RingHom.comp_apply, mapDomainRingHom_apply]
+/-- **The inflated simple modules of a block.** For `b ∈ O[G]`, inflation is a bijection from the
+simple classes of the image of `b` in `O[H]` onto the simple classes of `b` that are inflated from
+`H`. -/
+theorem bijOn_inflate_blockSimpleClasses_inter_range {O k : Type*} [CommSemiring O] [Field k]
+    [Algebra O k] (b : O[G]) :
+    Set.BijOn (SimpleFDRepClasses.inflate f hf) (blockSimpleClasses k (mapDomain f b))
+      (blockSimpleClasses k b ∩ Set.range (SimpleFDRepClasses.inflate f hf)) := by
+  have h : blockSimpleClasses k (mapDomain f b) =
+      SimpleFDRepClasses.inflate f hf ⁻¹' blockSimpleClasses k b :=
+    Set.ext fun c ↦ (inflate_mem_blockSimpleClasses_iff hf c).symm
+  rw [h, ← Set.image_preimage_eq_inter_range]
+  exact (SimpleFDRepClasses.inflate_injective f hf).bijOn_image
 
 /-- **The principal block dominates the principal block**: the principal block of `k[H]` lies below
 the image of the principal block of `k[G]`. -/
@@ -144,31 +142,18 @@ end Domination
 
 variable {G H : Type*} [Group G] [Group H] (f : G →* H) (hf : Function.Surjective f)
 
-section PGroup
-
-variable (p : ℕ) [Fact p.Prime]
-
-/-- **A block survives in the quotient by a finite normal `p`-subgroup.** Let `R` be a commutative
-ring whose Jacobson radical contains `p`, for instance a field of characteristic `p` or a local ring
-in which `p` is not a unit, and `f : G →* H` a surjection whose kernel is a finite `p`-group. Then a
-nonzero central idempotent of `R[G]` has nonzero image in `R[H]`. -/
-theorem centerMapDomain_ne_zero_of_isPGroup {R : Type*} [CommRing R]
-    (hpR : (p : R) ∈ Ring.jacobson R) [Finite f.ker] (hp : IsPGroup p f.ker)
-    {b : Subalgebra.center R R[G]} (hb : IsIdempotentElem b) (h0 : b ≠ 0) :
-    centerMapDomain R f hf b ≠ 0 := by
-  intro h
-  have hb' := hb.map (Subalgebra.center R R[G]).val
-  rw [Subalgebra.coe_val] at hb'
-  rw [Subtype.ext_iff, coe_centerMapDomain, ZeroMemClass.coe_zero] at h
-  refine h0 (Subtype.ext ?_)
-  rw [ZeroMemClass.coe_zero]
-  exact hb'.eq_zero_of_mapDomain_eq_zero hpR f hp h
-
-end PGroup
-
 section Inflation
 
 variable {f} {O : Type*} [CommSemiring O]
+
+include hf in
+/-- The inflation of a character of the image of `b` in `O[H]` is a character of `b`. -/
+theorem comp_mem_blockCharacters {K : Type*} [Field K] [Algebra O K] {b : O[G]} {χ : H → K}
+    (hχ : χ ∈ blockCharacters K (mapDomain f b)) : χ ∘ f ∈ blockCharacters K b := by
+  obtain ⟨n, ρ, hρ, rfl, h⟩ := mem_blockCharacters_iff.1 hχ
+  rw [mapRingHom_mapDomain, Representation.asAlgebraHom_mapDomain] at h
+  exact mem_blockCharacters_iff.2
+    ⟨n, ρ.comp f, (f.isIrreducible_comp_surjective_iff hf ρ).2 hρ, ρ.character_comp f, h⟩
 
 include hf in
 /-- **The characters of the image of a block.** For `b ∈ O[G]`, a function `χ` on `H` is a character
@@ -176,27 +161,23 @@ of the image of `b` in `O[H]` if and only if its inflation is a character of `b`
 theorem comp_mem_blockCharacters_iff {K : Type*} [Field K] [CharZero K] [Algebra O K]
     {b : O[G]} {χ : H → K} :
     χ ∘ f ∈ blockCharacters K b ↔ χ ∈ blockCharacters K (mapDomain f b) := by
-  have key (hχ : χ ∈ irreducibleCharacters K H) :
-      χ ∘ f ∈ blockCharacters K b ↔ χ ∈ blockCharacters K (mapDomain f b) := by
-    obtain ⟨n, ρ, hρ, rfl⟩ := mem_irreducibleCharacters_iff.1 hχ
-    have := (f.isIrreducible_comp_surjective_iff hf ρ).2 hρ
-    rw [character_mem_blockCharacters_iff, ← Representation.character_comp,
-      character_mem_blockCharacters_iff, mapRingHom_mapDomain,
-      Representation.asAlgebraHom_mapDomain]
-  exact ⟨fun h ↦ (key ((comp_mem_irreducibleCharacters_iff hf).1
-    (blockCharacters_subset_irreducibleCharacters K b h))).1 h,
-    fun h ↦ (key (blockCharacters_subset_irreducibleCharacters K _ h)).2 h⟩
+  refine ⟨fun h ↦ ?_, comp_mem_blockCharacters hf⟩
+  obtain ⟨n, ρ, hρ, rfl⟩ := mem_irreducibleCharacters_iff.1 <|
+    (comp_mem_irreducibleCharacters_iff hf).1 (blockCharacters_subset_irreducibleCharacters K b h)
+  have := (f.isIrreducible_comp_surjective_iff hf ρ).2 hρ
+  rwa [← Representation.character_comp, character_mem_blockCharacters_iff,
+    ← Representation.asAlgebraHom_mapDomain, ← mapRingHom_mapDomain,
+    ← character_mem_blockCharacters_iff] at h
 
 /-- **For a `p`-group kernel, the simple modules of a block are inflated** from the simple modules
-of the blocks it dominates, over a field of characteristic `p`. -/
+of its image in `O[H]`, over a field of exponential characteristic `p`. If the image of `b` is a sum
+of orthogonal block idempotents, these are the simple modules of the blocks that `b` dominates. -/
 theorem bijOn_inflate_blockSimpleClasses_of_isPGroup {k : Type*} [Field k] [Algebra O k] (p : ℕ)
-    [Fact p.Prime] [CharP k p] (hp : IsPGroup p f.ker) (b : O[G]) :
+    [ExpChar k p] (hp : IsPGroup p f.ker) (b : O[G]) :
     Set.BijOn (SimpleFDRepClasses.inflate f hf) (blockSimpleClasses k (mapDomain f b))
       (blockSimpleClasses k b) := by
-  refine ⟨fun c hc ↦ (inflate_mem_blockSimpleClasses_iff hf c).2 hc,
-    (SimpleFDRepClasses.inflate_injective f hf).injOn, fun c hc ↦ ?_⟩
-  obtain ⟨d, rfl⟩ := (SimpleFDRepClasses.inflate_bijective_of_isPGroup f hf p hp).surjective c
-  exact ⟨d, (inflate_mem_blockSimpleClasses_iff hf d).1 hc, rfl⟩
+  simpa only [(SimpleFDRepClasses.inflate_bijective_of_isPGroup f hf p hp).surjective.range_eq,
+    Set.inter_univ] using bijOn_inflate_blockSimpleClasses_inter_range (k := k) hf b
 
 variable {N : Subgroup G} [Fintype N]
 
@@ -207,34 +188,34 @@ theorem bijOn_inflate_blockSimpleClasses {k : Type*} [Field k] [Algebra O k] (hN
     Set.BijOn (SimpleFDRepClasses.inflate f hf) (blockSimpleClasses k (mapDomain f b))
       (blockSimpleClasses k b) := by
   have : N.Normal := hN ▸ inferInstance
-  refine ⟨fun c hc ↦ (inflate_mem_blockSimpleClasses_iff hf c).2 hc,
-    (SimpleFDRepClasses.inflate_injective f hf).injOn, fun c hc ↦ ?_⟩
-  obtain ⟨d, rfl⟩ : c ∈ Set.range (SimpleFDRepClasses.inflate (k := k) f hf) := by
+  have hrange : blockSimpleClasses k b ⊆ Set.range (SimpleFDRepClasses.inflate f hf) := by
+    intro c hc
     induction c using SimpleFDRepClasses.ind with | h X hX
     rw [SimpleFDRepClasses.mk_mem_range_inflate_iff, hN]
     exact Representation.le_ker_of_asAlgebraHom_mapRingHom_eq_one X.ρ
       (fun n hn ↦ single_mul_eq_self_of_mul_groupAlgebraSubgroupAverage_eq_self hb hn)
       ((mk_mem_blockSimpleClasses_iff X).1 hc)
-  exact ⟨d, (inflate_mem_blockSimpleClasses_iff hf d).1 hc, rfl⟩
+  simpa only [Set.inter_eq_left.2 hrange] using
+    bijOn_inflate_blockSimpleClasses_inter_range (k := k) hf b
 
 include hf in
 /-- **The characters of a block below `e_N` are inflated** from those of its image in `O[H]`, where
 `N` is the kernel of the surjection `f : G →* H`. -/
-theorem bijOn_comp_blockCharacters {K : Type*} [Field K] [CharZero K] [Algebra O K]
-    (hN : f.ker = N) {b : O[G]} (hb : b * groupAlgebraSubgroupAverage O N = b) :
+theorem bijOn_comp_blockCharacters {K : Type*} [Field K] [Algebra O K] (hN : f.ker = N)
+    {b : O[G]} (hb : b * groupAlgebraSubgroupAverage O N = b) :
     Set.BijOn (fun χ : H → K ↦ χ ∘ f) (blockCharacters K (mapDomain f b))
       (blockCharacters K b) := by
   have : N.Normal := hN ▸ inferInstance
-  refine ⟨fun χ hχ ↦ (comp_mem_blockCharacters_iff hf).2 hχ, hf.injective_comp_right.injOn,
+  refine ⟨fun χ hχ ↦ comp_mem_blockCharacters hf hχ, hf.injective_comp_right.injOn,
     fun χ hχ ↦ ?_⟩
   obtain ⟨n, ρ, hρ, rfl, h⟩ := mem_blockCharacters_iff.1 hχ
-  have hker : f.ker ≤ ρ.ker := hN ▸ ρ.le_ker_of_asAlgebraHom_mapRingHom_eq_one
-    (fun n hn ↦ single_mul_eq_self_of_mul_groupAlgebraSubgroupAverage_eq_self hb hn) h
-  have := ρ.isSemisimpleRepresentation_comp_subtype_of_isIrreducible (N := f.ker)
-  obtain ⟨χ, -, hχ'⟩ := (bijOn_comp_irreducibleCharacters hf).surjOn
-    ⟨mem_irreducibleCharacters_iff.2 ⟨n, ρ, hρ, rfl⟩, ρ.le_ker_iff_forall_character_eq.1 hker⟩
-  exact ⟨χ, (comp_mem_blockCharacters_iff hf).1
-    ((congrArg (· ∈ blockCharacters K b) hχ').mpr hχ), hχ'⟩
+  -- `N` acts trivially on a representation on which `b` acts as the identity, so it descends.
+  obtain ⟨σ, rfl⟩ := (ρ.exists_comp_eq_iff_ker_le hf).2 <| hN ▸
+    ρ.le_ker_of_asAlgebraHom_mapRingHom_eq_one
+      (fun n hn ↦ single_mul_eq_self_of_mul_groupAlgebraSubgroupAverage_eq_self hb hn) h
+  rw [← Representation.asAlgebraHom_mapDomain, ← mapRingHom_mapDomain] at h
+  exact ⟨σ.character, mem_blockCharacters_iff.2
+    ⟨n, σ, (f.isIrreducible_comp_surjective_iff hf σ).1 hρ, rfl, h⟩, (σ.character_comp f).symm⟩
 
 end Inflation
 

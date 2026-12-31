@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.RepresentationTheory.Basic
+import TauCeti.Algebra.Group.Hom.Lift
 import TauCeti.GroupTheory.QuotientGroup.Basic
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 
@@ -137,11 +138,9 @@ theorem ofSurjective_comp {H : Type*} [Group H] (φ : G →* H) (hφ : Function.
 theorem exists_comp_eq_iff_ker_le {H : Type*} [Group H] {φ : G →* H}
     (hφ : Function.Surjective φ) :
     (∃ σ : Representation R H M, σ.comp φ = ρ) ↔ φ.ker ≤ ρ.ker := by
-  refine ⟨?_, fun h ↦ ?_⟩
-  · rintro ⟨σ, rfl⟩ g hg
-    rw [MonoidHom.mem_ker, MonoidHom.comp_apply, MonoidHom.mem_ker.1 hg, map_one]
-  · have := ρ.isTrivial_comp_subtype_iff_le_ker.2 h
-    exact ⟨ρ.ofSurjective φ hφ, ρ.ofSurjective_comp φ hφ⟩
+  have hinj : Function.Injective fun σ : Representation R H M ↦ σ.comp φ :=
+    fun _ _ ↦ (MonoidHom.cancel_right hφ).1
+  rw [← hinj.existsUnique_iff_exists, MonoidHom.existsUnique_comp_eq_iff_ker_le ρ φ hφ]
 
 /-- **Extending a representation across a normal subgroup.** Let `N` be a normal subgroup of `G`
 and `H₁` a subgroup of a subgroup `G₁` with `N ∩ G₁ ≤ H₁`. A representation `σ` of `H₁` trivial on

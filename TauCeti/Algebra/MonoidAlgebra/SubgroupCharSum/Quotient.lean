@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.MonoidAlgebra.Center.MapDomain
-public import TauCeti.Algebra.MonoidAlgebra.SubgroupCharSum
+public import TauCeti.Algebra.MonoidAlgebra.SubgroupCharSum.Center
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
 import TauCeti.Algebra.MonoidAlgebra.Jacobson
 import TauCeti.Algebra.MonoidAlgebra.MapDomain
@@ -15,27 +15,29 @@ import TauCeti.RingTheory.Idempotents.Corner.Central
 /-!
 # The average of a normal subgroup and the group algebra of the quotient
 
-Let `N` be a finite normal subgroup of a group `G`. The average `e_N = |N|⁻¹ ∑_{n ∈ N} n`
-(`TauCeti.groupAlgebraSubgroupAverage`) is a central idempotent of `R[G]`. If `|N|` is a unit of
-`R`, the kernel of `R[G] → R[G ⧸ N]` is the annihilator of `e_N`, so `R[G ⧸ N]` is the direct factor
-`R[G] e_N` of `R[G]`.
+Let `N` be a finite normal subgroup of a group `G` whose order is a unit of the commutative semiring
+`R`. The average `e_N = |N|⁻¹ ∑_{n ∈ N} n` (`TauCeti.groupAlgebraSubgroupAverage`) is a central
+idempotent of `R[G]`. Two elements `x` and `y` of `R[G]` have the same image in `R[G ⧸ N]` exactly
+when `x e_N = y e_N`, so `R[G ⧸ N]` is the direct factor `R[G] e_N` of `R[G]`.
+
+The hypothesis on `|N|` is needed throughout: if `|N|` is not a unit of `R`, then
+`TauCeti.groupAlgebraSubgroupAverage R N` is `0` by definition.
 
 The quotient is given by a surjective homomorphism `f : G →* H` with kernel `N`, for instance
 `QuotientGroup.mk' N`, whose kernel is `N` by `QuotientGroup.ker_mk'`.
 
 ## Main definitions
 
-* `TauCeti.centerGroupAlgebraSubgroupAverage`: `e_N` as an element of the centre of `R[G]`.
 * `TauCeti.groupAlgebraSubgroupAverageCornerEquiv`: the isomorphism `R[G] e_N ≃ₐ[R] R[H]`.
 
 ## Main results
 
-* `TauCeti.groupAlgebraSubgroupAverage_mem_center`: `e_N` is central.
-* `TauCeti.mapDomain_groupAlgebraSubgroupAverage`: `e_N` maps to `1` in `R[H]`.
-* `TauCeti.mapDomain_eq_zero_iff_mul_groupAlgebraSubgroupAverage_eq_zero`: `x ∈ R[G]` maps to `0` in
-  `R[H]` exactly when `x e_N = 0`.
-* `TauCeti.single_mul_eq_self_of_mul_groupAlgebraSubgroupAverage_eq_self`: `N` fixes the elements
-  `b` with `b e_N = b` under left multiplication.
+* `TauCeti.mapDomain_groupAlgebraSubgroupAverage`: if `|N|` is a unit of `R`, then `e_N` maps to `1`
+  in `R[H]`.
+* `TauCeti.mapDomain_eq_mapDomain_iff_mul_groupAlgebraSubgroupAverage_eq`: if `|N|` is a unit of
+  `R`, then `x` and `y` have the same image in `R[H]` exactly when `x e_N = y e_N`. In particular
+  `x` maps to `0` exactly when `x e_N = 0`
+  (`TauCeti.mapDomain_eq_zero_iff_mul_groupAlgebraSubgroupAverage_eq_zero`).
 * `TauCeti.centerMapDomain_surjective_of_isUnit_natCard`: if `|N|` is a unit of `R`, then
   `Z(R[G]) → Z(R[H])` is surjective.
 
@@ -52,49 +54,7 @@ open MonoidAlgebra
 namespace TauCeti
 
 variable {G H : Type*} [Group G] [Group H] {N : Subgroup G} [Fintype N]
-
-section CommSemiring
-
-variable (R : Type*) [CommSemiring R]
-
-/-- The average of a finite normal subgroup is central in the group algebra. -/
-theorem groupAlgebraSubgroupAverage_mem_center (N : Subgroup G) [Fintype N] [N.Normal] :
-    groupAlgebraSubgroupAverage R N ∈ Subalgebra.center R (MonoidAlgebra R G) := by
-  classical
-  refine Subalgebra.mem_center_iff.2 fun x ↦ ?_
-  induction x using MonoidAlgebra.induction_on with
-  | of g =>
-    ext h
-    simp only [of_apply, coeff_single_mul_apply, coeff_mul_single_apply, one_mul, mul_one,
-      groupAlgebraSubgroupAverage_coeff, (inferInstance : N.Normal).mem_comm_iff (a := g⁻¹)]
-  | add x y hx hy => rw [add_mul, hx, hy, mul_add]
-  | smul r x hx => rw [smul_mul_assoc, hx, mul_smul_comm]
-
-/-- The average of a finite normal subgroup, as an element of the centre of the group algebra. -/
-noncomputable def centerGroupAlgebraSubgroupAverage (N : Subgroup G) [Fintype N] [N.Normal] :
-    Subalgebra.center R (MonoidAlgebra R G) :=
-  ⟨groupAlgebraSubgroupAverage R N, groupAlgebraSubgroupAverage_mem_center R N⟩
-
-/-- `TauCeti.centerGroupAlgebraSubgroupAverage` is the average, read in the group algebra. -/
-@[simp]
-theorem coe_centerGroupAlgebraSubgroupAverage (N : Subgroup G) [Fintype N] [N.Normal] :
-    (centerGroupAlgebraSubgroupAverage R N : MonoidAlgebra R G) =
-      groupAlgebraSubgroupAverage R N :=
-  (rfl)
-
-/-- The central average of a finite normal subgroup is idempotent. -/
-theorem isIdempotentElem_centerGroupAlgebraSubgroupAverage (N : Subgroup G) [Fintype N]
-    [N.Normal] : IsIdempotentElem (centerGroupAlgebraSubgroupAverage R N) :=
-  Subtype.ext (isIdempotentElem_groupAlgebraSubgroupAverage R N).eq
-
-variable {R}
-
-/-- An element `b` with `b e_N = b` is fixed by left multiplication by `N`. -/
-theorem single_mul_eq_self_of_mul_groupAlgebraSubgroupAverage_eq_self [N.Normal]
-    {b : MonoidAlgebra R G} (hb : b * groupAlgebraSubgroupAverage R N = b) {n : G} (hn : n ∈ N) :
-    single n 1 * b = b := by
-  have hc := Subalgebra.mem_center_iff.1 (groupAlgebraSubgroupAverage_mem_center R N) b
-  rw [← hb, hc, ← mul_assoc, single_mul_groupAlgebraSubgroupAverage R N ⟨n, hn⟩]
+  {R : Type*} [CommSemiring R]
 
 /-- The average of a finite subgroup whose order is a unit of `R` maps to `1` in `R[H]` under a
 homomorphism `G →* H` that is trivial on the subgroup. -/
@@ -108,36 +68,38 @@ theorem mapDomain_groupAlgebraSubgroupAverage (hN : IsUnit (Nat.card N : R)) {f 
   rw [← Nat.card_eq_fintype_card, ← Nat.cast_smul_eq_nsmul R, smul_smul,
     Ring.inverse_mul_cancel _ hN, one_smul]
 
-/-- For a surjection `f : G →* H` whose kernel `N` is finite, of order a unit of `R`, an element of
-`R[G]` maps to `0` in `R[H]` exactly when it is annihilated by the average of `N`. -/
-theorem mapDomain_eq_zero_iff_mul_groupAlgebraSubgroupAverage_eq_zero
-    (hN : IsUnit (Nat.card N : R)) {f : G →* H} (hf : f.ker = N) {x : MonoidAlgebra R G} :
-    mapDomain f x = 0 ↔ x * groupAlgebraSubgroupAverage R N = 0 := by
+/-- For a homomorphism `f : G →* H` whose kernel `N` is finite, of order a unit of `R`, two elements
+of `R[G]` have the same image in `R[H]` exactly when their products with the average of `N` are
+equal. -/
+theorem mapDomain_eq_mapDomain_iff_mul_groupAlgebraSubgroupAverage_eq
+    (hN : IsUnit (Nat.card N : R)) {f : G →* H} (hf : f.ker = N) {x y : MonoidAlgebra R G} :
+    mapDomain f x = mapDomain f y ↔
+      x * groupAlgebraSubgroupAverage R N = y * groupAlgebraSubgroupAverage R N := by
   have : N.Normal := hf ▸ f.normal_ker
   have he := groupAlgebraSubgroupAverage_mem_center R N
-  refine ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
+  refine ⟨fun hxy ↦ ?_, fun hxy ↦ ?_⟩
   · -- The kernel of `f` acts trivially on the left ideal generated by the average.
     let I : Ideal (MonoidAlgebra R G) := Ideal.span {groupAlgebraSubgroupAverage R N}
     have htriv (n : G) (hn : n ∈ f.ker) (m : I) : of R G n • m = m := by
-      obtain ⟨y, hy⟩ := Ideal.mem_span_singleton'.1 m.property
+      obtain ⟨z, hz⟩ := Ideal.mem_span_singleton'.1 m.property
       refine Subtype.ext ?_
-      rw [Submodule.coe_smul, smul_eq_mul, ← hy, Subalgebra.mem_center_iff.1 he y, ← mul_assoc,
+      rw [Submodule.coe_smul, smul_eq_mul, ← hz, Subalgebra.mem_center_iff.1 he z, ← mul_assoc,
         of_apply, single_mul_groupAlgebraSubgroupAverage R N ⟨n, hf ▸ hn⟩]
-    rw [← mapDomainRingHom_apply] at hx
-    have h := MonoidAlgebra.smul_eq_zero_of_mapDomainRingHom_eq_zero f htriv hx
+    rw [← mapDomainRingHom_apply, ← mapDomainRingHom_apply] at hxy
+    have h := MonoidAlgebra.smul_eq_smul_of_mapDomainRingHom_eq f htriv hxy
       ⟨_, Ideal.mem_span_singleton_self _⟩
-    rwa [Subtype.ext_iff, Submodule.coe_smul, smul_eq_mul, ZeroMemClass.coe_zero] at h
-  · have h := congrArg (mapDomainAlgHom R R f) hx
-    rwa [map_mul, mapDomainAlgHom_apply, mapDomainAlgHom_apply,
-      mapDomain_groupAlgebraSubgroupAverage hN hf.ge, mul_one, map_zero] at h
+    rwa [Subtype.ext_iff, Submodule.coe_smul, Submodule.coe_smul, smul_eq_mul, smul_eq_mul] at h
+  · have h := congrArg (mapDomainAlgHom R R f) hxy
+    rwa [map_mul, map_mul, mapDomainAlgHom_apply, mapDomainAlgHom_apply, mapDomainAlgHom_apply,
+      mapDomain_groupAlgebraSubgroupAverage hN hf.ge, mul_one, mul_one] at h
 
-/-- A central element lies below the central average exactly when it lies below the average in the
-group algebra. -/
-theorem mul_centerGroupAlgebraSubgroupAverage_eq_self_iff [N.Normal]
-    {x : Subalgebra.center R (MonoidAlgebra R G)} :
-    x * centerGroupAlgebraSubgroupAverage R N = x ↔
-      (x : MonoidAlgebra R G) * groupAlgebraSubgroupAverage R N = x := by
-  rw [Subtype.ext_iff, MulMemClass.coe_mul, coe_centerGroupAlgebraSubgroupAverage]
+/-- For a homomorphism `f : G →* H` whose kernel `N` is finite, of order a unit of `R`, an element
+of `R[G]` maps to `0` in `R[H]` exactly when it is annihilated by the average of `N`. -/
+theorem mapDomain_eq_zero_iff_mul_groupAlgebraSubgroupAverage_eq_zero
+    (hN : IsUnit (Nat.card N : R)) {f : G →* H} (hf : f.ker = N) {x : MonoidAlgebra R G} :
+    mapDomain f x = 0 ↔ x * groupAlgebraSubgroupAverage R N = 0 := by
+  rw [← mapDomain_zero f, mapDomain_eq_mapDomain_iff_mul_groupAlgebraSubgroupAverage_eq hN hf,
+    zero_mul]
 
 /-- The central average of a finite normal subgroup whose order is a unit of `R` maps to `1` in the
 centre of `R[H]` under a surjection `G →* H` that is trivial on the subgroup. -/
@@ -159,12 +121,6 @@ theorem centerMapDomain_eq_zero_iff_mul_centerGroupAlgebraSubgroupAverage_eq_zer
     MulMemClass.coe_mul, coe_centerGroupAlgebraSubgroupAverage, ZeroMemClass.coe_zero]
   exact mapDomain_eq_zero_iff_mul_groupAlgebraSubgroupAverage_eq_zero hN hf
 
-end CommSemiring
-
-section CommRing
-
-variable {R : Type*} [CommRing R]
-
 /-- **The group algebra of a quotient by a normal subgroup of invertible order.** For a surjection
 `f : G →* H` whose kernel `N` is finite, of order a unit of `R`, the group algebra `R[H]` is
 isomorphic to the direct factor `R[G] e_N` of `R[G]` cut out by the average `e_N` of `N`, the
@@ -178,10 +134,11 @@ noncomputable def groupAlgebraSubgroupAverageCornerEquiv (hN : IsUnit (Nat.card 
   AlgEquiv.ofBijective (he.restrictCorner (mapDomainAlgHom R R f) h1) <| by
     have : N.Normal := hf ▸ f.normal_ker
     have hc := Subalgebra.mem_center_iff.1 (groupAlgebraSubgroupAverage_mem_center R N)
-    refine ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦ Subtype.ext ?_, fun y ↦ ?_⟩
-    · rw [IsIdempotentElem.restrictCorner_apply, mapDomainAlgHom_apply,
-        mapDomain_eq_zero_iff_mul_groupAlgebraSubgroupAverage_eq_zero hN hf] at hx
-      rw [← he.corner_val_mul x, hx, IsIdempotentElem.Corner.val_zero]
+    refine ⟨fun x y hxy ↦ Subtype.ext ?_, fun y ↦ ?_⟩
+    · rwa [IsIdempotentElem.restrictCorner_apply, IsIdempotentElem.restrictCorner_apply,
+        mapDomainAlgHom_apply, mapDomainAlgHom_apply,
+        mapDomain_eq_mapDomain_iff_mul_groupAlgebraSubgroupAverage_eq hN hf, he.corner_val_mul,
+        he.corner_val_mul] at hxy
     · obtain ⟨x, rfl⟩ := mapDomainAlgHom_surjective (k := R) (R := R) hfs y
       exact ⟨he.compress x, by rw [IsIdempotentElem.restrictCorner_apply,
         he.val_compress_of_commute (hc x).symm, map_mul, h1, one_mul]⟩
@@ -233,7 +190,5 @@ theorem centerMapDomain_surjective_of_isUnit_natCard {f : G →* H} (hfs : Funct
       (groupAlgebraSubgroupAverage_mem_center R f.ker))).2 hz⟩, Subtype.ext ?_⟩
   rw [coe_centerMapDomain, ← groupAlgebraSubgroupAverageCornerEquiv_apply hN f hfs rfl,
     AlgEquiv.apply_symm_apply]
-
-end CommRing
 
 end TauCeti

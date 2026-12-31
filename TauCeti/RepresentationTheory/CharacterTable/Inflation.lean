@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.CharacterTable.Pairing
 public import TauCeti.RepresentationTheory.CharacterTable.Table
-import TauCeti.GroupTheory.Coset.Fiber
 import TauCeti.RepresentationTheory.CharacterTable.Automorphism
 import TauCeti.RepresentationTheory.CharacterTable.Kernel
 import TauCeti.RepresentationTheory.Induction.Clifford.Basic
@@ -19,18 +17,15 @@ import TauCeti.RepresentationTheory.Quotient
 Let `f : G →* H` be a surjective homomorphism of groups with kernel `N`, for instance the quotient
 map `G →* G ⧸ N` of a normal subgroup. Composition with `f` is the **inflation** of
 functions from `H` to `G`; on class functions it is `TauCeti.ClassFunction.comap f`. This file
-proves, over a field `k` that need not be algebraically closed:
+proves, over a field of characteristic zero that need not be algebraically closed, that inflation is
+a bijection from the irreducible characters of `H` onto the irreducible characters `χ` of `G` with
+`N` in their kernel, that is, with `χ n = χ 1` for all `n ∈ N`. The groups may be infinite.
 
-* for finite groups, inflation preserves the character pairing,
-  `⟨α ∘ f, β ∘ f⟩_G = ⟨α, β⟩_H`, if `|N|` is nonzero in `k`. In characteristic `p` dividing `|N|`
-  the left side is `0`, because `|G| = 0` in `k`;
-* in characteristic zero, inflation is a bijection from the irreducible characters of `H` onto the
-  irreducible characters `χ` of `G` with `N` in their kernel, that is, with `χ n = χ 1` for all
-  `n ∈ N`. Here the groups may be infinite.
+For finite groups, inflation preserves the character pairing if `|N|` is nonzero in the field; this
+is `TauCeti.ClassFunction.characterPairing_comap_of_surjective`.
 
 ## Main results
 
-* `TauCeti.ClassFunction.characterPairing_comap_of_surjective`: inflation preserves the pairing.
 * `TauCeti.bijOn_comp_irreducibleCharacters`: inflation as a bijection of irreducible characters.
 * `TauCeti.comp_mem_irreducibleCharacters_iff`: a function on `H` is an irreducible character
   exactly when its inflation is one.
@@ -45,26 +40,6 @@ proves, over a field `k` that need not be algebraically closed:
 public section
 
 namespace TauCeti
-
-namespace ClassFunction
-
-/-- **Inflation preserves the character pairing.** Pulling two class functions back along a
-surjection `f : G →* H` does not change their pairing, if the order of the kernel is nonzero in the
-field of coefficients. -/
-theorem characterPairing_comap_of_surjective {k G H : Type*} [Semifield k] [Group G] [Fintype G]
-    [Group H] [Fintype H] (f : G →* H) (hf : Function.Surjective f)
-    (hk : (Nat.card f.ker : k) ≠ 0) (α β : ClassFunction k H) :
-    characterPairing (comap f α) (comap f β) = characterPairing α β := by
-  have hcard : Nat.card G = Nat.card f.ker * Nat.card H :=
-    (Subgroup.card_ker_mul_card_of_surjective hf).symm
-  have hsum := f.sum_comp_of_surjective hf fun h ↦ α.val h * β.val h⁻¹
-  simp only [characterPairing_apply, comap_apply, map_inv, hsum, hcard, Nat.cast_mul, mul_inv,
-    nsmul_eq_mul]
-  field_simp
-
-end ClassFunction
-
-section Irreducible
 
 variable {k G H : Type*} [Field k] [CharZero k] [Group G] [Group H] {f : G →* H}
 
@@ -90,7 +65,5 @@ theorem comp_mem_irreducibleCharacters_iff (hf : Function.Surjective f)
   obtain ⟨β', hβ', h'⟩ := (bijOn_comp_irreducibleCharacters hf).surjOn
     ⟨h, fun n hn ↦ by simp [MonoidHom.mem_ker.1 hn]⟩
   rwa [← hf.injective_comp_right h']
-
-end Irreducible
 
 end TauCeti
