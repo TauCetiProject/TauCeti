@@ -39,8 +39,9 @@ sesquilinear form on a space without a chosen norm.
   is the line pairing.
 * `LinearMap.IsPosDef.isCompl_orthogonalBilin`: a finite-dimensional subspace is complemented by its
   orthogonal complement.
-* `LinearMap.IsPosDef.commute_projection_orthogonalBilin`: the orthogonal projection to such a
-  subspace commutes with an operator if the subspace is stable under it and under its adjoint.
+* `LinearMap.commute_projection_orthogonalBilin`: the orthogonal projection to a subspace
+  complemented by its orthogonal commutes with an operator if the subspace is stable under it and
+  under its adjoint.
 * `LinearMap.IsPosDef.mem_sup_orthogonalBilin`: a criterion for a vector to be the sum of a vector
   of a possibly infinite-dimensional subspace `U` and one orthogonal to `U`.
 
@@ -151,6 +152,19 @@ theorem linearIsometry_apply (f : W →ₗ[𝕜] W) (hf : ∀ x y, P (f x) (f y)
 
 end PairingSpace
 
+/-- Let `T'` be a formal adjoint of `T` for the form `P`, and let the subspace `X` be complemented by
+its orthogonal for `P`. If `T` and `T'` preserve `X`, the orthogonal projection to `X` commutes with
+`T`. -/
+theorem commute_projection_orthogonalBilin {V : Type*} [AddCommGroup V] [Module 𝕜 V]
+    {P : V →ₗ⋆[𝕜] V →ₗ[𝕜] 𝕜} {X : Submodule 𝕜 V} (hX : IsCompl X (X.orthogonalBilin P))
+    {T T' : Module.End 𝕜 V} (h : ∀ v w, P (T' v) w = P v (T w)) (hT : ∀ x ∈ X, T x ∈ X)
+    (hT' : ∀ x ∈ X, T' x ∈ X) : Commute (X.projection _ hX) T := by
+  rw [LinearMap.IsIdempotentElem.commute_iff (Submodule.isIdempotentElem_projection _),
+    Submodule.range_projection, Submodule.ker_projection, Module.End.mem_invtSubmodule,
+    Module.End.mem_invtSubmodule]
+  exact ⟨hT, fun y hy ↦ Submodule.mem_orthogonalBilin.2 fun x hx ↦
+    (h x y).symm.trans (Submodule.mem_orthogonalBilin.1 hy _ (hT' x hx))⟩
+
 namespace IsPosDef
 
 variable {V : Type*} [AddCommGroup V] [Module 𝕜 V] (P : V →ₗ⋆[𝕜] V →ₗ[𝕜] 𝕜) [P.IsPosDef]
@@ -179,18 +193,6 @@ theorem isCompl_orthogonalBilin (X : Submodule 𝕜 V) [FiniteDimensional 𝕜 X
     simp
 
 variable {P}
-
-/-- Let `T'` be a formal adjoint of `T` for a positive definite form. If `T` and `T'` preserve the
-finite-dimensional subspace `X`, the orthogonal projection to `X` commutes with `T`. -/
-theorem commute_projection_orthogonalBilin {X : Submodule 𝕜 V}
-    [FiniteDimensional 𝕜 X] {T T' : Module.End 𝕜 V} (h : ∀ v w, P (T' v) w = P v (T w))
-    (hT : ∀ x ∈ X, T x ∈ X) (hT' : ∀ x ∈ X, T' x ∈ X) :
-    Commute (X.projection _ (isCompl_orthogonalBilin P X)) T := by
-  rw [LinearMap.IsIdempotentElem.commute_iff (Submodule.isIdempotentElem_projection _),
-    Submodule.range_projection, Submodule.ker_projection, Module.End.mem_invtSubmodule,
-    Module.End.mem_invtSubmodule]
-  exact ⟨hT, fun y hy ↦ Submodule.mem_orthogonalBilin.2 fun x hx ↦
-    (h x y).symm.trans (Submodule.mem_orthogonalBilin.1 hy _ (hT' x hx))⟩
 
 /-- Let `F` be a finite-dimensional subspace containing `v`. Suppose that each vector of `U` lies in
 a subspace `X ≤ U` such that every vector of `F` has an orthogonal projection to `X`, and this

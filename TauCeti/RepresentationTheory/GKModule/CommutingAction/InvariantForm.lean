@@ -103,9 +103,10 @@ theorem comp_compl₂ (h : A.IsInvariantSesqForm P) (q : N.Hom M)
     (hq : B.ρ.IsIntertwiningMap A.ρ q.toLieModuleHom.toLinearMap) :
     B.IsInvariantSesqForm
       ((P.comp q.toLieModuleHom.toLinearMap).compl₂ q.toLieModuleHom.toLinearMap) where
-  gkModule := isInvariantSesqForm_iff.2 fun a v w ↦ by simp [h.gkModule.apply]
-  action := isInvariantSesqForm_iff.2 fun g v w ↦ by
-    simp [hq.isIntertwining_gkModuleHom, h.action.apply]
+  gkModule := h.gkModule.comp_compl₂
+    (q.toLieModuleHom.toLinearMap.intertwiningMap_of_isIntertwiningMap _ _ q.map_ρ)
+  action := h.action.comp_compl₂
+    (q.toLieModuleHom.toLinearMap.intertwiningMap_of_isIntertwiningMap _ _ hq.isIntertwining)
   apply_one_tmul_lie x v w := by simp [h.apply_one_tmul_lie]
 
 /-- The adjoint of the operator of `x ∈ 𝔤` is the operator of the negative of its complex
@@ -152,10 +153,13 @@ end Monoid
 section Group
 
 variable [Group K] {Ad : Representation ℂ K (ℂ ⊗[ℝ] 𝔤₀)} [IsLieAction Ad]
-  {M : GKModule Ad V}
-  {N : GKModule Ad W} [Group G] {A : CommutingAction M G} {B : CommutingAction N G}
+  {M : GKModule Ad V} {N : GKModule Ad W}
 
 namespace IsInvariantSesqForm
+
+section Orthogonal
+
+variable [Monoid G] {A : CommutingAction M G}
 
 /-- The orthogonal of a `(𝔤, K)`-submodule for an invariant form, a `(𝔤, K)`-submodule. It consists
 of the `v` with `P u v = 0` for all `u` in the submodule. -/
@@ -173,6 +177,10 @@ def orthogonal (h : A.IsInvariantSesqForm P) (U : GKSubmodule M) : GKSubmodule M
 theorem mem_orthogonal {h : A.IsInvariantSesqForm P} {U : GKSubmodule M} {v : V} :
     v ∈ h.orthogonal U ↔ ∀ u ∈ U, P u v = 0 :=
   Submodule.mem_orthogonalBilin
+
+end Orthogonal
+
+variable [Group G] {A : CommutingAction M G} {B : CommutingAction N G}
 
 /-- The orthogonal of a stable submodule is stable. -/
 theorem isStable_orthogonal (h : A.IsInvariantSesqForm P) {U : GKSubmodule M}
@@ -193,23 +201,22 @@ theorem isCompl_orthogonal (h : A.IsInvariantSesqForm P) [P.IsPosDef]
   refine ⟨disjoint_iff.2 (GKSubmodule.eq_bot_iff.2 fun v hv ↦ ?_),
     codisjoint_iff.2 (GKSubmodule.ext fun v ↦ iff_of_true ?_ (GKSubmodule.mem_top v))⟩
   · obtain ⟨hv, hv'⟩ := GKSubmodule.mem_inf.1 hv
-    exact by_contra fun h0 ↦ (IsPosDef.re_apply_self_pos (P := P) v h0).ne' <| by
-      rw [mem_orthogonal.1 hv' v hv, map_zero]
+    exact Submodule.disjoint_def.1
+      (IsPosDef.disjoint_orthogonalBilin P U.toLieSubmodule.toSubmodule) v hv
+        (Submodule.mem_orthogonalBilin.2 (mem_orthogonal.1 hv'))
   obtain ⟨J, hJ, I, hI, hvI⟩ := A.exists_isCompact_mem_killedInvariants (fun a ↦ hZ (M.ρ a v))
   -- `F` consists of the values at `v` of the `K`-maps from the span `C` of the orbit of `v`.
   let C := cyclicSubrepresentation M.ρ v
   let v₀ : C.toSubmodule := ⟨v, mem_cyclicSubrepresentation_self v⟩
-  have : FiniteDimensional ℂ C.toSubmodule := by
-    rw [toSubmodule_cyclicSubrepresentation]
-    exact (M.ρ.isGFinite_iff v).1 (M.isGFinite v)
+  have : FiniteDimensional ℂ C.toSubmodule :=
+    (M.isGFinite v).finiteDimensional_cyclicSubrepresentation
   have := hA.finiteDimensional_of_finiteDimensional C.toRepresentation J hJ I
   let F := (A.fixedTypeHom C.toRepresentation J.toSubgroup I).map
     (LinearMap.applyₗ v₀ ∘ₗ IntertwiningMap.toLinearMapl C.toRepresentation M.ρ)
   have hF {f : IntertwiningMap C.toRepresentation M.ρ}
       (hf : f ∈ A.fixedTypeHom C.toRepresentation J.toSubgroup I) : f v₀ ∈ F := ⟨f, hf, by simp⟩
   have hvF : v ∈ F := by
-    have hv₀ : C.subtype v₀ = v := by rw [Subrepresentation.coe_subtype]
-    exact hv₀ ▸ hF (subtype_cyclicSubrepresentation_mem_fixedTypeHom hvI)
+    simpa [v₀] using hF (subtype_cyclicSubrepresentation_mem_fixedTypeHom hvI)
   suffices v ∈ U.toLieSubmodule.toSubmodule ⊔ U.toLieSubmodule.toSubmodule.orthogonalBilin P by
     obtain ⟨x, hx, y, hy, hxy⟩ := Submodule.mem_sup.1 this
     exact GKSubmodule.mem_sup.2
@@ -222,15 +229,16 @@ theorem isCompl_orthogonal (h : A.IsInvariantSesqForm P) [P.IsPosDef]
   obtain ⟨X, _, huX, hXK, hXJ, hXZ, hXU⟩ := A.exists_finiteDimensional_hull hJu (hZ u)
   refine ⟨X, hXU U hU hu, huX, ?_⟩
   -- The projection `π` to `X` commutes with `K`, `J` and the centre, so it preserves `F`.
-  let π := X.projection _ (IsPosDef.isCompl_orthogonalBilin P X)
-  have hπK (a : K) : Commute π (M.ρ a) := IsPosDef.commute_projection_orthogonalBilin
+  have hX := IsPosDef.isCompl_orthogonalBilin P X
+  let π := X.projection _ hX
+  have hπK (a : K) : Commute π (M.ρ a) := commute_projection_orthogonalBilin hX
     (fun v w ↦ by rw [h.gkModule.apply_left, inv_inv]) (hXK a) (hXK a⁻¹)
-  have hπJ (g : J.toSubgroup) : Commute π (A.ρ g) := IsPosDef.commute_projection_orthogonalBilin
+  have hπJ (g : J.toSubgroup) : Commute π (A.ρ g) := commute_projection_orthogonalBilin hX
     (fun v w ↦ by rw [h.action.apply_left, inv_inv]) (hXJ g g.property)
     (hXJ _ (J.toSubgroup.inv_mem g.property))
   have hπZ (z : Z) : Commute π (centralAction ℂ 𝔤 V z) := by
     obtain ⟨z', hz'⟩ := h.exists_apply_centralAction z
-    exact IsPosDef.commute_projection_orthogonalBilin hz' (hXZ z) (hXZ z')
+    exact commute_projection_orthogonalBilin hX hz' (hXZ z) (hXZ z')
   rintro _ ⟨f, hf, rfl⟩
   let e : IntertwiningMap M.ρ M.ρ := ⟨π, fun a ↦ (hπK a).eq⟩
   have he (w : V) : e w = π w := congrFun (IntertwiningMap.coe_mk ..) w
@@ -240,7 +248,7 @@ theorem isCompl_orthogonal (h : A.IsInvariantSesqForm P) [P.IsPosDef]
       (fun z _ w ↦ by rw [he, he]; exact LinearMap.congr_fun (hπZ z).eq w) hf
   refine ⟨π (f v₀), ⟨Submodule.projection_apply_mem _ _, ?_⟩, ?_⟩
   · simpa [he] using hF hef
-  · simpa using Submodule.sub_projection_mem (IsPosDef.isCompl_orthogonalBilin P X) (f v₀)
+  · simpa using Submodule.sub_projection_mem hX (f v₀)
 
 /-- **A joint action with an invariant positive definite form is semisimple** if `G` is
 nonarchimedean and locally compact, its action is smooth, every vector is finite under the centre of

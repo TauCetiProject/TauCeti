@@ -18,21 +18,23 @@ Let `M` be a `(𝔤, K)`-module with a commuting action `A` of a topological gro
 the centre of `U(𝔤)`. The space of automorphic forms on a reductive group is not admissible in
 general: at a fixed level a single `K`-type can occur in it with infinite multiplicity. What is
 finite-dimensional is the part of a fixed `K`-type, a fixed level and a fixed ideal of finite
-codimension in `Z`. This file takes that property as a predicate on `A` and deduces that
-irreducible modules occur in `A` with finite multiplicity.
+codimension in `Z`. This file takes that property as a predicate on `A` and deduces that an
+irreducible module `B` occurs in `A` with finite multiplicity if it has a nonzero vector of compact
+open level whose `K`-orbit is killed by an ideal of finite codimension in `Z`.
 
-A joint intertwiner from an irreducible `B` to `A` is determined by its value at one nonzero vector
+Indeed, a joint intertwiner from an irreducible `B` to `A` is determined by its value at one nonzero vector
 `w`. If `w` is fixed by a compact open subgroup and its `K`-orbit is killed by an ideal of finite
 codimension in `Z`, then so is its image, and the finiteness of the fixed types bounds the dimension
 of the space of such maps. This step holds for every topological group `G`.
 
-The other results produce such a vector. They assume that `G` is nonarchimedean and locally compact,
-as the finite adelic group is. Then a vector with an open stabilizer is fixed by a compact open
+Such a vector exists in two cases, for `G` nonarchimedean and locally compact, as the finite adelic
+group is: if `B` is admissible and `K` commutes with `Z`, since `Z` then acts on `B` through a
+finite-dimensional quotient, and if `A` is smooth and all its vectors are finite under `Z`. The
+condition on `G` is used because a vector with an open stabilizer is then fixed by a compact open
 subgroup, so a nonzero smooth action has nonzero vectors at some compact open level. Without such
-subgroups the conditions at compact open levels are empty. The ideal exists in two cases: if `B` is
-admissible and `K` commutes with `Z`, since `Z` then acts on `B` through a finite-dimensional
-quotient, and if every vector of `A` is finite under `Z`. No assumption that the field is
-algebraically closed is used.
+subgroups the conditions at compact open levels are empty. If `A` itself is admissible, no ideal of
+`Z` is needed, for the same `G`: each `K`-type has finite multiplicity at each compact open level.
+No assumption that the field is algebraically closed is used.
 
 ## Main definitions
 
@@ -414,9 +416,8 @@ theorem HasFiniteFixedTypes.multiplicity_lt_top_of_mem_killedInvariants
     (hJ : IsCompact (J : Set G)) (I : Ideal Z) [FiniteDimensional k (Z ⧸ I)] {w : W} (hw : w ≠ 0)
     (hwI : w ∈ B.killedInvariants J.toSubgroup I) : A.multiplicity B < ⊤ := by
   let C := cyclicSubrepresentation N.ρ w
-  have : FiniteDimensional k C.toSubmodule := by
-    rw [toSubmodule_cyclicSubrepresentation]
-    exact (N.ρ.isGFinite_iff w).1 (N.isGFinite w)
+  have : FiniteDimensional k C.toSubmodule :=
+    (N.isGFinite w).finiteDimensional_cyclicSubrepresentation
   have := hA.finiteDimensional_of_finiteDimensional C.toRepresentation J hJ I
   refine multiplicity_lt_top_iff.2 <| hB.finiteDimensional_jointHom
     (subtype_cyclicSubrepresentation_mem_fixedTypeHom hwI)

@@ -99,13 +99,11 @@ theorem exists_algEquiv_map_centralAction {K : Type*} [Group K] {Ad : Representa
         ∀ z v, M.ρ a (centralAction k 𝔤 V z v) = centralAction k 𝔤 V (e z) (M.ρ a v) := by
   let e : 𝔤 ≃ₗ⁅k⁆ 𝔤 := LieEquiv.ofBijective (Ad.toLieHom a) <| by
     simpa only [funext (Ad.toLieHom_apply a)] using Ad.apply_bijective a
+  refine ⟨Subalgebra.centerCongr (mapEquiv k e), fun z ↦ ?_, map_centralAction_of_map_lie e (M.ρ a)
+    fun x v ↦ (M.map_lie a x v).trans (by rw [LieEquiv.ofBijective_apply, Ad.toLieHom_apply])⟩
   have he : e.toLieHom = Ad.toLieHom a := rfl
-  have hz (z) : (Subalgebra.centerCongr (mapEquiv k e) z : UniversalEnvelopingAlgebra k 𝔤) =
-      map k (Ad.toLieHom a) z := by
-    rw [← he, ← mapEquiv_toAlgHom, AlgEquiv.toAlgHom_apply]
-    exact Subalgebra.centerCongr_apply_coe _ z
-  refine ⟨Subalgebra.centerCongr (mapEquiv k e), hz, fun z v ↦ ?_⟩
-  rw [centralAction_apply, centralAction_apply, map_representation, hz]
+  rw [← he, ← mapEquiv_toAlgHom, AlgEquiv.toAlgHom_apply]
+  exact Subalgebra.centerCongr_apply_coe _ z
 
 /-- **The action of a group `K` preserves finiteness under the centre.** The ideal of `Z(U(𝔤))`
 killing `v` is moved by the automorphism that `Ad a` induces on the centre, so `Ad(K)` need not fix
