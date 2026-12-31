@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.RestrictedProduct
+public import TauCeti.RepresentationTheory.InvariantForm.Hermitian
 public import TauCeti.RepresentationTheory.Smooth.Admissible
 public import TauCeti.RepresentationTheory.Tensor.Restricted
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.CompactLevel
@@ -37,6 +38,9 @@ algebraically closed field, if almost all references `w_v` are nonzero and the c
 
 * `TauCeti.IntegralModel.SIntegerModel.restrictedTensor_tprod`: the action on pure tensors.
 * `TauCeti.IntegralModel.SIntegerModel.restrictedTensor_eq`: independence of the integral model.
+* `TauCeti.IntegralModel.SIntegerModel.isInvariantSesqForm_restrictedTensor_iff`: the invariant
+  sesquilinear forms are those of the representation of the restricted product of the `G(K_v)`, so
+  that the results of `TauCeti.RepresentationTheory.Tensor.Restricted.SesquilinearForm` apply.
 * `TauCeti.IntegralModel.SIntegerModel.isSmooth_restrictedTensor`,
   `TauCeti.IntegralModel.SIntegerModel.isAdmissible_restrictedTensor`,
   `TauCeti.IntegralModel.SIntegerModel.isIrreducible_restrictedTensor`: smoothness, admissibility
@@ -120,6 +124,17 @@ models, away from finite sets of places, are the same representation of `G(𝔸_
 theorem restrictedTensor_eq (hw' : ∀ᶠ v in cofinite, ∀ g ∈ N.level v, ρ v g (w v) = w v) :
     M.restrictedTensor hS ρ w hw = N.restrictedTensor hS' ρ w hw' :=
   MonoidHom.ext fun x ↦ hom_ext_tprod fun f hf ↦ by simp
+
+/-- A sesquilinear form on a restricted tensor product of representations of the local points is
+invariant under the finite adelic points exactly when it is invariant under the restricted product
+of the local points. -/
+theorem isInvariantSesqForm_restrictedTensor_iff [StarRing A]
+    {B : RestrictedTensor A W w →ₗ⋆[A] RestrictedTensor A W w →ₗ[A] A} :
+    IsInvariantSesqForm (M.restrictedTensor hS ρ w hw) B ↔
+      IsInvariantSesqForm (Representation.restrictedTensor ρ w hw) B := by
+  rw [restrictedTensor_def]
+  exact isInvariantSesqForm_comp_iff_of_surjective
+    (M.restrictedProductContinuousMulEquiv hS).surjective
 
 /-- A restricted tensor product of smooth representations of the local points is smooth. -/
 instance isSmooth_restrictedTensor [∀ v, IsSmooth (ρ v)] :
