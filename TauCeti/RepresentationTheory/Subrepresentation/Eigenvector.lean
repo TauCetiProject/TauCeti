@@ -8,8 +8,6 @@ module
 public import Mathlib.RepresentationTheory.Irreducible
 public import TauCeti.RepresentationTheory.Irreducible
 public import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
-import Mathlib.RingTheory.Jacobson.Semiprimary
-import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.LinearCharacter.Extension
 
 /-!
@@ -65,7 +63,6 @@ public section
 namespace Representation
 
 open Module
-open scoped MonoidAlgebra
 
 variable {k G V : Type*} [Field k] [Monoid G] [AddCommGroup V] [Module k V]
   (ρ : Representation k G V)
@@ -194,19 +191,8 @@ theorem hasEigenvalue_iff_exists_isIrreducible {ρ : Representation k G V}
       τ.toRepresentation.IsIrreducible ∧ End.HasEigenvalue (τ.toRepresentation g) α := by
   refine ⟨fun h ↦ ?_, fun ⟨τ, _, h⟩ ↦ ?_⟩
   · obtain ⟨v, hv⟩ := h.exists_hasEigenvector
-    -- Some maximal subrepresentation `C` does not contain `v`. Project onto a complement of `C`.
-    obtain ⟨C, hC, hvC⟩ : ∃ C : Subrepresentation ρ, IsCoatom C ∧ v ∉ C := by
-      have := (isSemisimpleRepresentation_iff_isSemisimpleModule_asModule ρ).mp ‹_›
-      have hv0 : ρ.asModuleEquiv.symm v ∉ jacobson k[G] ρ.asModule := by
-        rw [IsSemisimpleModule.jacobson_eq_bot, Submodule.mem_bot, LinearEquiv.map_eq_zero_iff]
-        exact hv.2
-      rw [jacobson, Submodule.mem_sInf] at hv0
-      push Not at hv0
-      obtain ⟨m, hm, hvm⟩ := hv0
-      obtain ⟨C, rfl⟩ := Subrepresentation.subrepresentationSubmoduleOrderIso.surjective m
-      refine ⟨C, (OrderIso.isCoatom_iff _ C).1 hm, fun h ↦ hvm ?_⟩
-      rw [Subrepresentation.subrepresentationSubmoduleOrderIso_apply, asModuleEquiv_symm_apply]
-      exact (Subrepresentation.mem_asSubmodule_iff (σ := C) (v := v)).2 h
+    -- Project onto a complement of a maximal subrepresentation `C` that does not contain `v`.
+    obtain ⟨C, hC, hvC⟩ := Subrepresentation.exists_isCoatom_notMem (ρ := ρ) hv.2
     obtain ⟨τ, hτ⟩ := exists_isCompl C
     have hc := Subrepresentation.isCompl_toSubmodule.2 hτ.symm
     refine ⟨τ, isIrreducible_toRepresentation_of_isAtom (hτ.symm.isAtom_iff_isCoatom.2 hC),
