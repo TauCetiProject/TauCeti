@@ -212,24 +212,12 @@ theorem dvd_absNorm_add_one_of_mem_auxiliaryPrimes (hv : v ∈ ρ.auxiliaryPrime
   rw [mul_add, mul_one]
   omega
 
-/-- The norm `q` of an auxiliary prime does not divide `p`: the congruence `q ≡ -1 (mod p)` rules
-out `q = p`, and `q = p - 1` does not divide `p`. -/
+/-- The norm `q` of an auxiliary prime does not divide `p`: from `q ∣ p` and `p ∣ q + 1` we would
+get `q ∣ q + 1`, hence `q ∣ 1`, but `q` is prime. -/
 theorem absNorm_not_dvd_of_mem_auxiliaryPrimes (hv : v ∈ ρ.auxiliaryPrimes p c) :
-    ¬Ideal.absNorm v.asIdeal ∣ p := by
-  intro h
-  have hq := Rat.HeightOneSpectrum.prime_absNorm_asIdeal v
-  have hmod := absNorm_mod_eq_sub_one_of_mem_auxiliaryPrimes hv
-  rcases Nat.eq_zero_or_pos p with rfl | hp
-  · exact hq.ne_zero (by simpa using hmod)
-  rcases (Nat.le_of_dvd hp h).lt_or_eq with hlt | heq
-  · -- `q = p - 1` divides `p - q = 1`
-    rw [Nat.mod_eq_of_lt hlt] at hmod
-    have h1 := Nat.dvd_sub h (dvd_refl _)
-    rw [show p - Ideal.absNorm v.asIdeal = 1 by omega] at h1
-    exact hq.ne_one (Nat.dvd_one.1 h1)
-  · rw [heq, Nat.mod_self] at hmod
-    have := hq.two_le
-    omega
+    ¬Ideal.absNorm v.asIdeal ∣ p := fun h ↦
+  (Rat.HeightOneSpectrum.prime_absNorm_asIdeal v).ne_one (Nat.dvd_one.1
+    ((Nat.dvd_add_right (dvd_refl _)).1 (h.trans (dvd_absNorm_add_one_of_mem_auxiliaryPrimes hv))))
 
 /-- The norm `q` of an auxiliary prime satisfies `q = -1` in `ZMod p`. -/
 theorem natCast_absNorm_eq_neg_one_of_mem_auxiliaryPrimes (hv : v ∈ ρ.auxiliaryPrimes p c) :

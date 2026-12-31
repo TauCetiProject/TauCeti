@@ -181,22 +181,8 @@ theorem apply_mem_zpowers_of_mem_decompositionGroup {H : Type*} [Group H]
     {Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F))} [Q.IsPrime]
     (hI : inertiaGroup F Q ≤ φ.ker) {σ : Field.absoluteGaloisGroup F}
     (hσ : IsArithFrobAtIntegralPrime σ Q) {τ : Field.absoluteGaloisGroup F}
-    (hτ : τ ∈ decompositionGroup F Q) : φ τ ∈ Subgroup.zpowers (φ σ) := by
-  -- The preimage of `⟨φ σ⟩` contains the open kernel, so it is open, hence closed, and so it
-  -- contains the closure of `⟨σ⟩`.
-  have hopen : IsOpen ((Subgroup.zpowers (φ σ)).comap φ : Set (Field.absoluteGaloisGroup F)) :=
-    Subgroup.isOpen_mono (fun g hg ↦ by
-      rw [Subgroup.mem_comap, MonoidHom.mem_ker.1 hg]
-      exact one_mem _) hφ
-  have hcl : (Subgroup.zpowers σ).topologicalClosure ≤ (Subgroup.zpowers (φ σ)).comap φ :=
-    Subgroup.topologicalClosure_minimal _
-      (Subgroup.zpowers_le.2 (Subgroup.mem_zpowers (φ σ)))
-      (Subgroup.isClosed_of_isOpen _ hopen)
-  rw [← SetLike.mem_coe, ← topologicalClosure_zpowers_mul_inertiaGroup_eq_decompositionGroup hσ]
-    at hτ
-  obtain ⟨s, hs, i, hi, rfl⟩ := Set.mem_mul.1 hτ
-  rw [map_mul, MonoidHom.mem_ker.1 (hI hi), mul_one]
-  exact hcl hs
+    (hτ : τ ∈ decompositionGroup F Q) : φ τ ∈ Subgroup.zpowers (φ σ) :=
+  Ideal.apply_mem_zpowers_of_mem_stabilizer_of_isArithFrobAt hφ Q hI hσ hτ
 
 /-- **Frobenius lifts at an unramified place have conjugate images.** Let `Q` and `Q'` be primes of
 `O` above the finite place `v` and let `φ` be a homomorphism out of `G_F` that is trivial on the
