@@ -44,13 +44,14 @@ of height `h` leaves a column of height `n - h`.
 ## Main results
 
 * `YoungDiagram.rowLen_ofColCounts`: its row lengths are `∑ h ∈ Ioo i n, c h`.
-* `YoungDiagram.colLen_zero_ofColCounts_lt`: it has fewer than `n` rows.
+* `YoungDiagram.colLen_zero_ofColCounts_lt`: for `0 < n`, it has fewer than `n` rows.
 * `YoungDiagram.colLen_zero_ofColCounts_le`, `YoungDiagram.card_ofColCounts_le`: bounds on its
   rows and cells from vanishing and bounded column counts.
 * `YoungDiagram.card_filter_colLen_eq_columnMultiplicity`: the column multiplicities count the
   columns of a given height.
 * `YoungDiagram.columnMultiplicity_ofColCounts`,
-  `YoungDiagram.ofColCounts_columnMultiplicity`: the two constructions are mutually inverse.
+  `YoungDiagram.ofColCounts_columnMultiplicity`: the two constructions are mutually inverse, for
+  the counts of the heights `0 < h < n` and the diagrams `ν` with `ν.rowLen (n - 1) = 0`.
 * `YoungDiagram.sum_Ioo_columnMultiplicity_add`,
   `YoungDiagram.rowLen_eq_rowLen_ofColCounts_add`: the rows of `ν` from its column multiplicities.
 * `YoungDiagram.prod_colLen_ofColCounts`: a product over the columns of `ofColCounts n c` groups
@@ -99,8 +100,8 @@ theorem colLen_zero_ofColCounts_le {m n : ℕ} {c : ℕ → ℕ} (h : ∀ i ∈ 
     rw [rowLen_ofColCounts]
     exact sum_eq_zero h
 
-/-- The diagram of column counts has fewer than `n` rows, since its columns have heights below
-`n`. -/
+/-- For `0 < n`, the diagram of column counts has fewer than `n` rows, since its columns have
+heights below `n`. -/
 theorem colLen_zero_ofColCounts_lt {n : ℕ} (hn : 0 < n) (c : ℕ → ℕ) :
     (ofColCounts n c).colLen 0 < n := by
   have := colLen_zero_ofColCounts_le (m := n - 1) (n := n) (c := c) fun h hh ↦ by
@@ -171,8 +172,9 @@ theorem sum_Ioo_columnMultiplicity_add (ν : YoungDiagram) {i n : ℕ} (hi : i <
       columnMultiplicity_def, ← ih]
     omega
 
-/-- A diagram with at most `n` rows has the rows of the diagram of its column multiplicities,
-lengthened by its number `ν.rowLen (n - 1)` of full columns. -/
+/-- For `i < n`, row `i` of a Young diagram `ν` is row `i` of the diagram of its column
+multiplicities, lengthened by `ν.rowLen (n - 1)`. If `ν` has at most `n` rows and `0 < n`, that
+length is the number of its columns of the full height `n`. -/
 theorem rowLen_eq_rowLen_ofColCounts_add (ν : YoungDiagram) {n i : ℕ} (hi : i < n) :
     ν.rowLen i = (ofColCounts n ν.columnMultiplicity).rowLen i + ν.rowLen (n - 1) := by
   rw [rowLen_ofColCounts, sum_Ioo_columnMultiplicity_add ν hi]
