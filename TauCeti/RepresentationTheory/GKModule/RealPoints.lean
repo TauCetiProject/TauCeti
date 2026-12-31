@@ -36,6 +36,7 @@ variable {H : Type*} [Semiring H] [HopfAlgebra ℝ H] (m : Model H)
 /-- An irreducible admissible module with the differential of the full compact subgroup. -/
 abbrev IrreducibleAdmissible :=
   TauCeti.GKModule.IrreducibleAdmissible.{w} ((complexAd 𝓘(ℝ, m.E) (points H)).comp m.K.subtype)
-    m.compactDifferential
+    (complexLieSubtype 𝓘(ℝ, m.E) 𝓘(ℝ, m.compactModel) m.K :
+      GroupLieAlgebra 𝓘(ℝ, m.compactModel) m.K →ₗ[ℝ] m.complexLieAlgebra)
 
 end TauCeti.RealPoints.Model
