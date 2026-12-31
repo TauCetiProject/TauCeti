@@ -105,6 +105,9 @@ The integrated energy identities and their applications to closed and exact form
   `TauCeti.SmoothForm.antiSelfDualPart_eq_zero_of_mem_selfDualForms` and their anti-self-dual
   counterparts: in every middle degree, a smooth self-dual form is its own self-dual part and has
   no anti-self-dual part.
+* `TauCeti.SmoothForm.selfDualForms_eq_bot_of_odd`,
+  `TauCeti.SmoothForm.antiSelfDualForms_eq_bot_of_odd`: in odd middle degree, where `⋆⋆ = -1`,
+  there is no nonzero smooth self-dual or anti-self-dual form.
 * `TauCeti.SmoothForm.selfDualPart_wedge_zero_right`,
   `TauCeti.SmoothForm.alternatingFormEquiv_symm_selfDualPart`,
   `TauCeti.SmoothForm.hodgeStar_alternatingFormEquiv_symm_of_mem_selfDualForms`: right
@@ -1098,6 +1101,19 @@ theorem selfDualForms_neg_orientation : selfDualForms (-o) = antiSelfDualForms o
 @[simp]
 theorem antiSelfDualForms_neg_orientation : antiSelfDualForms (-o) = selfDualForms o := by
   rw [← selfDualForms_neg_orientation, neg_neg]
+
+/-- **There is no nonzero self-dual form in odd middle degree**: `⋆⋆α = -α` and `⋆α = α` force
+`α = 0`. -/
+theorem selfDualForms_eq_bot_of_odd (hk : Odd k) : selfDualForms o = ⊥ := by
+  refine eq_bot_iff.2 fun α hα ↦ (Submodule.mem_bot ℝ).2 ?_
+  have h := hodgeStar_hodgeStar o rfl rfl α
+  rw [mem_selfDualForms.1 hα, mem_selfDualForms.1 hα, (hk.mul hk).neg_one_pow] at h
+  linear_combination (norm := module) (2⁻¹ : ℝ) • h
+
+/-- **There is no nonzero anti-self-dual form in odd middle degree**, by reversing the orientation
+in `TauCeti.SmoothForm.selfDualForms_eq_bot_of_odd`. -/
+theorem antiSelfDualForms_eq_bot_of_odd (hk : Odd k) : antiSelfDualForms o = ⊥ := by
+  rw [← selfDualForms_neg_orientation, selfDualForms_eq_bot_of_odd (-o) hk]
 
 /-- The self-dual part of a smooth form is self-dual. -/
 theorem selfDualPart_mem_selfDualForms (hk : Even k) (α : SmoothForm I M ℝ k) :

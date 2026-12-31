@@ -59,17 +59,18 @@ Seiberg–Witten deformation complex, with the positive index of inertia of the 
   dimension of the self-dual harmonic forms
   (`TauCeti.deRhamCohomology.sigPos_intersectionForm`), and its negative index that of the
   anti-self-dual harmonic forms (`TauCeti.deRhamCohomology.sigNeg_intersectionForm`), in every
-  middle degree: for odd `p` both sides vanish, since `Q` is alternating and `⋆⋆ = -1`. The space
-  of self-dual harmonic forms depends on the metric; its dimension does not.
-* **Orientation reversal.** Reversing the orientation negates `Q`, so it interchanges the two
-  indices in every middle degree, with no metric
-  (`TauCeti.deRhamCohomology.sigPos_intersectionForm_neg_orientation`,
-  `TauCeti.deRhamCohomology.sigNeg_intersectionForm_neg_orientation`). In the harmonic picture,
-  it preserves the harmonic forms and negates the Hodge star, interchanging `H⁺` and `H⁻`.
+  middle degree: for odd `p` both sides vanish, since `Q` is alternating
+  (`TauCeti.deRhamCohomology.isAlt_intersectionForm`) and there is no nonzero self-dual form
+  (`TauCeti.SmoothForm.selfDualForms_eq_bot_of_odd`). The space of self-dual harmonic forms
+  depends on the metric; its dimension does not. The negative index follows from the positive
+  one by reversing the orientation, which interchanges the two indices of `Q` with no metric
+  (`TauCeti.deRhamCohomology.sigPos_intersectionForm_neg_orientation`) and, in the harmonic
+  picture, preserves the harmonic forms and negates the Hodge star, interchanging `H⁺` and
+  `H⁻`.
 * **The case `b⁺ = 1`.** Every closed self-dual form is then a multiple of any given nonzero one
   (`TauCeti.deRhamCohomology.exists_eq_smul_of_finrank_selfDualClasses_eq_one`).
-* **No nonzero class with nonnegative square lies on the wall.** A class `c` with `Q(c, a) = 0`
-  for every `a ∈ H⁺` and `Q(c, c) ≥ 0` is zero
+* **No nonzero class with nonnegative square lies on the wall.** For even `p`, a class `c` with
+  `Q(c, a) = 0` for every `a ∈ H⁺` and `Q(c, c) ≥ 0` is zero
   (`TauCeti.deRhamCohomology.eq_zero_of_forall_intersectionForm_eq_zero_of_nonneg`). For a
   self-dual form `a`, `∫_M l ∧ a = ∫_M ⟨l, a⟩ vol`
   (`TauCeti.SmoothForm.integralTopForm_inner_smul_riemannianVolumeForm_eq_poincarePairing`), so
@@ -94,42 +95,6 @@ open Bundle Module
 open scoped Manifold ContDiff
 
 namespace TauCeti.deRhamCohomology
-
-section NegOrientation
-
-variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  [IsManifold I ∞ M] [CompactSpace M] [BoundarylessManifold I M] [T2Space M] {k : ℕ}
-  (o : Manifold.Orientation I M (Fin (k + k)))
-
-/-- In odd middle degree the intersection form is alternating, so its quadratic form vanishes. -/
-private theorem toQuadraticMap_intersectionForm_of_odd (hk : Odd k) :
-    (intersectionForm o).toQuadraticMap = 0 := by
-  ext x
-  have h := intersectionForm_swap o x x
-  rw [(hk.mul hk).neg_one_pow, neg_one_mul] at h
-  change intersectionForm o x x = 0
-  linarith
-
-/-- **Reversing the orientation interchanges the two inertia indices** of the intersection form,
-in every middle degree and with no metric, since it negates the form
-(`TauCeti.deRhamCohomology.intersectionForm_neg_orientation`). In the Riemannian description of
-the indices (`TauCeti.deRhamCohomology.sigPos_intersectionForm`), reversing the orientation
-preserves the harmonic space and negates the Hodge star, interchanging its two eigenspaces. -/
-theorem sigPos_intersectionForm_neg_orientation :
-    sigPos (intersectionForm (-o)).toQuadraticMap = sigNeg (intersectionForm o).toQuadraticMap := by
-  rw [intersectionForm_neg_orientation, LinearMap.BilinMap.toQuadraticMap_neg, sigPos_neg]
-
-/-- **Reversing the orientation interchanges the two inertia indices** of the intersection form,
-in every middle degree and with no metric, since it negates the form
-(`TauCeti.deRhamCohomology.intersectionForm_neg_orientation`). In the Riemannian description of
-the indices (`TauCeti.deRhamCohomology.sigNeg_intersectionForm`), reversing the orientation
-preserves the harmonic space and negates the Hodge star, interchanging its two eigenspaces. -/
-theorem sigNeg_intersectionForm_neg_orientation :
-    sigNeg (intersectionForm (-o)).toQuadraticMap = sigPos (intersectionForm o).toQuadraticMap := by
-  rw [intersectionForm_neg_orientation, LinearMap.BilinMap.toQuadraticMap_neg, sigNeg_neg]
-
-end NegOrientation
 
 section General
 
@@ -468,16 +433,12 @@ theorem sigPos_intersectionForm :
       finrank ℝ ((harmonicForms o rfl).comap (SmoothForm.selfDualForms o).subtype) := by
   rcases Nat.even_or_odd (k + 1) with hk | hk
   swap
-  · -- For odd `k + 1`, `⋆⋆γ = -γ` and `⋆γ = γ` force `γ = 0`.
+  · -- In odd degree `k + 1` the form is alternating and there is no nonzero self-dual form.
     have hbot : (harmonicForms o rfl).comap (SmoothForm.selfDualForms o).subtype = ⊥ := by
       refine eq_bot_iff.2 ?_
       rintro ⟨γ, hγ⟩ -
-      have h := SmoothForm.hodgeStar_hodgeStar o rfl rfl γ
-      rw [SmoothForm.mem_selfDualForms.1 hγ, SmoothForm.mem_selfDualForms.1 hγ,
-        (hk.mul hk).neg_one_pow] at h
-      refine (Submodule.mem_bot ℝ).2 (Subtype.ext ?_)
-      change γ = 0
-      linear_combination (norm := module) (2⁻¹ : ℝ) • h
+      exact (Submodule.mem_bot ℝ).2 (Subtype.ext
+        ((Submodule.mem_bot ℝ).1 (SmoothForm.selfDualForms_eq_bot_of_odd o hk ▸ hγ)))
     rw [toQuadraticMap_intersectionForm_of_odd o hk, QuadraticForm.sigPos_zero, hbot, finrank_bot]
   have := o.finiteDimensional_deRhamCohomology
   rw [← finrank_selfDualClasses o]
@@ -496,28 +457,9 @@ anti-self-dual form. -/
 theorem sigNeg_intersectionForm :
     sigNeg (intersectionForm o).toQuadraticMap =
       finrank ℝ ((harmonicForms o rfl).comap (SmoothForm.antiSelfDualForms o).subtype) := by
-  rcases Nat.even_or_odd (k + 1) with hk | hk
-  swap
-  · -- For odd `k + 1`, `⋆⋆γ = -γ` and `⋆γ = -γ` force `γ = 0`.
-    have hbot : (harmonicForms o rfl).comap (SmoothForm.antiSelfDualForms o).subtype = ⊥ := by
-      refine eq_bot_iff.2 ?_
-      rintro ⟨γ, hγ⟩ -
-      have h := SmoothForm.hodgeStar_hodgeStar o rfl rfl γ
-      rw [SmoothForm.mem_antiSelfDualForms.1 hγ, map_neg, SmoothForm.mem_antiSelfDualForms.1 hγ,
-        (hk.mul hk).neg_one_pow] at h
-      refine (Submodule.mem_bot ℝ).2 (Subtype.ext ?_)
-      change γ = 0
-      linear_combination (norm := module) (2⁻¹ : ℝ) • h
-    rw [toQuadraticMap_intersectionForm_of_odd o hk, QuadraticForm.sigNeg_zero, hbot, finrank_bot]
-  have := o.finiteDimensional_deRhamCohomology
-  rw [← finrank_antiSelfDualClasses o]
-  refine QuadraticForm.sigNeg_eq_finrank_of_isCompl_of_negDef _
-    (isCompl_selfDualClasses_antiSelfDualClasses o hk).symm
-    (posDef_restrict_neg_antiSelfDualClasses o) fun x hx ↦ ?_
-  obtain rfl | hx0 := eq_or_ne x 0
-  · simp
-  rw [LinearMap.BilinMap.toQuadraticMap_apply]
-  exact (intersectionForm_self_pos_of_mem_selfDualClasses o hx hx0).le
+  have h := sigPos_intersectionForm (-o)
+  rwa [sigPos_intersectionForm_neg_orientation, SmoothForm.selfDualForms_neg_orientation,
+    harmonicForms_neg_orientation] at h
 
 /-- **A class `Q`-orthogonal to `H⁺` with `Q(c, c) ≥ 0` is zero**, in even middle degree.
 Informally, `Q`-orthogonality to `H⁺` says that the self-dual harmonic part of `c` vanishes, so a

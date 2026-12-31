@@ -132,12 +132,9 @@ theorem exists_mem_selfDualForms_sub_hodgeLaplacian_mem_harmonicForms
     rw [hΔ, sub_sub_cancel]
     exact Submodule.smul_mem _ _
       (add_mem h.property (hodgeStar_mem_harmonicForms o rfl rfl h.property))
-  · -- For odd `k + 1`, `⋆⋆γ = -γ` and `⋆γ = γ` force `γ = 0`.
-    have hγ0 : γ = 0 := by
-      have h := SmoothForm.hodgeStar_hodgeStar o rfl rfl γ
-      rw [SmoothForm.mem_selfDualForms.1 hγ, SmoothForm.mem_selfDualForms.1 hγ,
-        (hk.mul hk).neg_one_pow] at h
-      linear_combination (norm := module) (2⁻¹ : ℝ) • h
+  · -- In odd degree `k + 1` there is no nonzero self-dual form.
+    have hγ0 : γ = 0 :=
+      (Submodule.mem_bot ℝ).1 (SmoothForm.selfDualForms_eq_bot_of_odd o hk ▸ hγ)
     refine ⟨0, zero_mem _, ?_⟩
     rw [hγ0, map_zero, sub_zero]
     exact zero_mem _

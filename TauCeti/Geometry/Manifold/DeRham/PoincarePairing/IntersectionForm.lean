@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.QuadraticForm.Signature
 public import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.Basic
 import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.Duality
 
@@ -29,8 +30,14 @@ Seiberg–Witten deformation complex and the chamber structure of the Seiberg–
 * It is graded symmetric, `Q(y, x) = (-1)^(k k) Q(x, y)`
   (`TauCeti.deRhamCohomology.intersectionForm_swap`), and in particular symmetric for even `k`
   (`TauCeti.deRhamCohomology.isSymm_intersectionForm`).
+* In odd middle degree it is alternating
+  (`TauCeti.deRhamCohomology.isAlt_intersectionForm`), so its quadratic form vanishes
+  (`TauCeti.deRhamCohomology.toQuadraticMap_intersectionForm_of_odd`).
 * Reversing the orientation negates it
-  (`TauCeti.deRhamCohomology.intersectionForm_neg_orientation`).
+  (`TauCeti.deRhamCohomology.intersectionForm_neg_orientation`), so it interchanges the positive
+  and negative indices of inertia in every middle degree
+  (`TauCeti.deRhamCohomology.sigPos_intersectionForm_neg_orientation`,
+  `TauCeti.deRhamCohomology.sigNeg_intersectionForm_neg_orientation`).
 * It is nondegenerate in every middle degree, by Poincaré duality
   (`TauCeti.deRhamCohomology.intersectionForm_nondegenerate`).
 * It vanishes on the classes pulled back along a smooth map to a manifold of dimension less than
@@ -104,6 +111,18 @@ theorem isSymm_intersectionForm (hk : Even k) : (intersectionForm o).IsSymm :=
   LinearMap.BilinForm.isSymm_def.2 fun x y ↦ by
     rw [intersectionForm_swap o x y, (hk.mul_right k).neg_one_pow, one_mul]
 
+/-- **The intersection form is alternating in odd middle degree.** -/
+theorem isAlt_intersectionForm (hk : Odd k) : (intersectionForm o).IsAlt := fun x ↦ by
+  have h := intersectionForm_swap o x x
+  rw [(hk.mul hk).neg_one_pow, neg_one_mul] at h
+  linarith
+
+/-- **The quadratic form of the intersection form vanishes in odd middle degree**, since the form
+is alternating there. -/
+theorem toQuadraticMap_intersectionForm_of_odd (hk : Odd k) :
+    (intersectionForm o).toQuadraticMap = 0 :=
+  QuadraticMap.ext fun x ↦ isAlt_intersectionForm o hk x
+
 /-- **Reversing the orientation negates the intersection form**, in every middle degree. -/
 @[simp]
 theorem intersectionForm_neg_orientation : intersectionForm (-o) = -intersectionForm o := by
@@ -112,6 +131,24 @@ theorem intersectionForm_neg_orientation : intersectionForm (-o) = -intersection
   obtain ⟨ψ, rfl⟩ := mk_surjective I k y
   rw [LinearMap.neg_apply, LinearMap.neg_apply, intersectionForm_mk, intersectionForm_mk,
     integralTopForm_neg]
+
+/-- **Reversing the orientation interchanges the two inertia indices** of the intersection form,
+in every middle degree and with no metric, since it negates the form
+(`TauCeti.deRhamCohomology.intersectionForm_neg_orientation`). In the Riemannian description of
+the indices (`TauCeti.deRhamCohomology.sigPos_intersectionForm`), reversing the orientation
+preserves the harmonic space and negates the Hodge star, interchanging its two eigenspaces. -/
+theorem sigPos_intersectionForm_neg_orientation :
+    sigPos (intersectionForm (-o)).toQuadraticMap = sigNeg (intersectionForm o).toQuadraticMap := by
+  rw [intersectionForm_neg_orientation, LinearMap.BilinMap.toQuadraticMap_neg, sigPos_neg]
+
+/-- **Reversing the orientation interchanges the two inertia indices** of the intersection form,
+in every middle degree and with no metric, since it negates the form
+(`TauCeti.deRhamCohomology.intersectionForm_neg_orientation`). In the Riemannian description of
+the indices (`TauCeti.deRhamCohomology.sigNeg_intersectionForm`), reversing the orientation
+preserves the harmonic space and negates the Hodge star, interchanging its two eigenspaces. -/
+theorem sigNeg_intersectionForm_neg_orientation :
+    sigNeg (intersectionForm (-o)).toQuadraticMap = sigPos (intersectionForm o).toQuadraticMap := by
+  rw [intersectionForm_neg_orientation, LinearMap.BilinMap.toQuadraticMap_neg, sigNeg_neg]
 
 /-- **The intersection form is nondegenerate** (Poincaré duality), in every middle degree. -/
 theorem intersectionForm_nondegenerate : (intersectionForm o).Nondegenerate := by
