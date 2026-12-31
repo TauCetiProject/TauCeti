@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.RingHom.Etale
 public import Mathlib.FieldTheory.IsSepClosed
 public import TauCeti.RingTheory.TotallySplit
 
-import TauCeti.RingTheory.Etale.Coordinates
+import TauCeti.RingTheory.Etale.Coordinates.Basic
 import TauCeti.RingTheory.Ideal.Quotient.Operations
 import TauCeti.RingTheory.Kaehler.FormallyEtale
 

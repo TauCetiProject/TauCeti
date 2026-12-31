@@ -177,6 +177,14 @@ theorem mk_mem_trans_symm_source_iff (h : IsPathTube J x y Θ) {s : ℝ} {v : E}
   rw [Θ.trans_source, Θ'.symm_source, mem_inter_iff, mem_preimage]
   exact and_congr_right fun hv ↦ by rw [← h.apply_mk hv]
 
+/-- A point of the images of two tubes is read in the first tube at a point of the domain of the
+change of coordinates to the second. -/
+theorem mk_snd_symm_mem_trans_symm_source (h : IsPathTube J x y Θ) {s : ℝ} {n : N}
+    (hn : (s, n) ∈ Θ.target) (hn' : (s, n) ∈ Θ'.target) :
+    (s, (Θ.symm (s, n)).2) ∈ (Θ.trans Θ'.symm).source := by
+  rw [← h.symm_apply_mk hn, Θ.trans_source, Θ'.symm_source]
+  exact ⟨Θ.map_target hn, by rwa [mem_preimage, Θ.right_inv hn]⟩
+
 /-- The change of coordinates between two tubes preserves the time. -/
 theorem trans_symm_apply_mk (h : IsPathTube J x y Θ) (h' : IsPathTube J x y Θ') {s : ℝ} {v : E}
     (hv : (s, v) ∈ (Θ.trans Θ'.symm).source) :
@@ -390,11 +398,9 @@ theorem fderiv_pathTubeTransition_apply (h : IsPathTube J x y Θ)
     (hn' : (s, n) ∈ Θ'.target) (v : TangentSpace J n) :
     fderiv ℝ (pathTubeTransition Θ Θ') (s, (Θ.symm (s, n)).2)
       (0, pathTubeTangentCoord J Θ s n v) = pathTubeTangentCoord J Θ' s n v := by
-  have hmem : (s, (Θ.symm (s, n)).2) ∈ (Θ.trans Θ'.symm).source := by
-    rw [← h.symm_apply_mk hn, Θ.trans_source, Θ'.symm_source]
-    exact ⟨Θ.map_target hn, by rwa [mem_preimage, Θ.right_inv hn]⟩
   have hd := hasFDerivAt_timeSlice (((h.contDiffOn_pathTubeTransition h').contDiffAt
-    ((Θ.trans Θ'.symm).open_source.mem_nhds hmem)).differentiableAt (by simp))
+    ((Θ.trans Θ'.symm).open_source.mem_nhds
+      (h.mk_snd_symm_mem_trans_symm_source hn hn'))).differentiableAt (by simp))
   have heq : (fun m ↦ (Θ'.symm (s, m)).2) =ᶠ[𝓝 n]
       (fun w ↦ pathTubeTransition Θ Θ' (s, w)) ∘ fun m ↦ (Θ.symm (s, m)).2 := by
     filter_upwards [(Continuous.prodMk_right s).continuousAt.preimage_mem_nhds

@@ -31,7 +31,8 @@ calculation on the trace-zero summand of `K̂_∞`.
 * `exists_sub_eq_of_mem_cyclotomicTower_of_normalizedTrace_eq_zero`: algebraic surjectivity.
 * `normalizedTraceCompletionToLevelKerSub`: the completed Galois difference as a continuous
   linear automorphism with its bounded inverse. Both equivalences have application and
-  inverse-bound lemmas.
+  inverse-bound lemmas; `norm_le_mul_norm_normalizedTraceCompletionToLevelKerSub_apply` restates
+  the completed bound as an a priori estimate.
 
 ## References
 
@@ -233,5 +234,16 @@ theorem norm_normalizedTraceCompletionToLevelKerSub_symm_apply_le (n : ℕ)
     ‖(normalizedTraceCompletionToLevelKerSub p n hσ).symm y‖ ≤
       (p : ℝ) ^ (1 + ((p : ℝ) ^ (n + 1) * ((p : ℝ) - 1))⁻¹) * ‖y‖ :=
   (exists_normalizedTraceCompletionToLevelKerSub p n hσ).choose_spec.2 y
+
+/-- Tate's a priori estimate for the completed Galois difference on the trace kernel:
+`‖x‖ ≤ p ^ (1 + δ) ‖σ̂ x - x‖`. -/
+theorem norm_le_mul_norm_normalizedTraceCompletionToLevelKerSub_apply (n : ℕ)
+    {σ : Ω ≃ₐ[ℚ_[p]] Ω} (hσ : IsSuccessiveGenerator p n σ)
+    (x : (normalizedTraceCompletionToLevel p n).ker) :
+    ‖x‖ ≤ (p : ℝ) ^ (1 + ((p : ℝ) ^ (n + 1) * ((p : ℝ) - 1))⁻¹) *
+      ‖normalizedTraceCompletionToLevelKerSub p n hσ x‖ := by
+  simpa only [ContinuousLinearEquiv.symm_apply_apply] using
+    norm_normalizedTraceCompletionToLevelKerSub_symm_apply_le p n hσ
+      (normalizedTraceCompletionToLevelKerSub p n hσ x)
 
 end TauCeti.padicCyclotomicField

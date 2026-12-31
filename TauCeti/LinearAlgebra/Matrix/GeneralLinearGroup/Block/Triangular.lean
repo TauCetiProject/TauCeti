@@ -76,6 +76,8 @@ standard subgroups of `GL n R` cut out by entry conditions.
   stays block triangular for any ranking `b'` whose strict inequalities between indices with the
   same label are strict inequalities of `b`.
 * `TauCeti.diagGL_mem_leviSubgroup`: every invertible diagonal matrix lies in the Levi subgroup.
+* `TauCeti.eq_of_unitriangular_mul_levi_mul_unitriangular_eq`: the factors of a product of a block
+  upper unitriangular, a block diagonal and a block lower unitriangular matrix are unique.
 * `TauCeti.leviSubgroup_const`, `TauCeti.parahoricSubgroup_const`: for a constant labelling the
   Levi and parahoric subgroups are all of `GL n R`.
 * `Matrix.GeneralLinearGroup.smul_pi_le_pi_iff`: `g ∈ GL n R` maps the vectors with coordinates
@@ -437,6 +439,28 @@ theorem leviSubgroup_const (c : α) (R : Type*) [CommRing R] :
 theorem parahoricSubgroup_const [LinearOrder α] (c : α) (I : Ideal R) :
     parahoricSubgroup (fun _ : n ↦ c) I = ⊤ :=
   eq_top_iff.mpr fun _ _ ↦ (mem_parahoricSubgroup _ I).2 fun _ _ h ↦ (lt_irrefl c h).elim
+
+variable {τ} in
+/-- **Uniqueness of the block `UDL` factorization.** An invertible matrix is in at most one way a
+product of a block upper unitriangular, a block diagonal and a block lower unitriangular matrix. -/
+theorem eq_of_unitriangular_mul_levi_mul_unitriangular_eq [LinearOrder α]
+    {u u' d d' l l' : GL n R}
+    (hu : u ∈ unitriangularSubgroup τ R) (hd : d ∈ leviSubgroup τ R)
+    (hl : l ∈ unitriangularSubgroup (OrderDual.toDual ∘ τ) R)
+    (hu' : u' ∈ unitriangularSubgroup τ R) (hd' : d' ∈ leviSubgroup τ R)
+    (hl' : l' ∈ unitriangularSubgroup (OrderDual.toDual ∘ τ) R)
+    (h : u * d * l = u' * d' * l') : u = u' ∧ d = d' ∧ l = l' := by
+  -- The inverses of the two products are block `LDU` factorizations.
+  have hD {g : GL n R} (hg : g ∈ leviSubgroup τ R) :
+      (g : Matrix n n R).BlockTriangular (OrderDual.toDual ∘ τ) :=
+    blockTriangular_val_of_mem_leviSubgroup (by rwa [leviSubgroup_toDual])
+  obtain ⟨h₁, h₂, h₃⟩ := eq_of_blockLDU_eq ((mem_unitriangularSubgroup _).1 (inv_mem hl))
+    (blockTriangular_val_of_mem_leviSubgroup (inv_mem hd)) (hD (inv_mem hd))
+    ((mem_unitriangularSubgroup _).1 (inv_mem hu)) ((mem_unitriangularSubgroup _).1 (inv_mem hl'))
+    (blockTriangular_val_of_mem_leviSubgroup (inv_mem hd')) (hD (inv_mem hd'))
+    ((mem_unitriangularSubgroup _).1 (inv_mem hu')) (isUnits_det_units d⁻¹)
+    (by simpa only [_root_.mul_inv_rev, mul_assoc, Units.val_mul] using congrArg (Units.val ·⁻¹) h)
+  exact ⟨inv_injective (Units.ext h₃), inv_injective (Units.ext h₂), inv_injective (Units.ext h₁)⟩
 
 end Parahoric
 
