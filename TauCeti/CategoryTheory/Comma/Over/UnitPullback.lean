@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Comma.Over.Basic
-public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
+public import Mathlib.CategoryTheory.ExtremalEpi
 public import Mathlib.CategoryTheory.Localization.Bousfield
 import TauCeti.CategoryTheory.Comma.Over.Pullback
 
@@ -21,7 +20,7 @@ back to `Y` gives a relative version of the unit for each `X ⟶ Y`.
 * `CategoryTheory.Over.isIso_map_lift_of_preservesLimit` shows that `L` inverts the
   relative unit when it preserves this pullback, inverts the unit at `X` and sends
   the unit at `Y` to a monomorphism.
-* When `L` preserves this pullback and sends the units at `X` and `Y` to a strong epimorphism
+* When `L` preserves this pullback and sends the units at `X` and `Y` to an extremal epimorphism
   and a monomorphism, respectively, `CategoryTheory.Over.isLocal_homMk_of_preservesLimit`
   gives unique extension along the relative unit into objects with cartesian unit square.
 * When `L` preserves this pullback, `L η` is invertible at `X` and mono at `Y`, and
@@ -94,18 +93,14 @@ variable (η : 𝟭 C ⟶ L) {a : P.left ⟶ L.obj X.left}
 
 include h in
 /-- Suppose `L` preserves `h`, sends the unit at `Y` to a monomorphism and sends the unit
-at `X` to a strong epimorphism. If the latter factors through `L.map a` via `L.map j`,
+at `X` to an extremal epimorphism. If the latter factors through `L.map a` via `L.map j`,
 then `L.map a` is invertible. -/
-private theorem isIso_map_fst_of_strongEpi
-    [StrongEpi (L.map (η.app X.left))] [Mono (L.map (η.app Y))]
+private theorem isIso_map_fst_of_extremalEpi
+    [ExtremalEpi (L.map (η.app X.left))] [Mono (L.map (η.app Y))]
     {j : X.left ⟶ P.left} (hj : L.map j ≫ L.map a = L.map (η.app X.left)) :
     IsIso (L.map a) := by
   have hm : Mono (L.map a) := (L.map_isPullback h).mono_fst_of_mono
-  have hs : StrongEpi (L.map j ≫ L.map a) := by
-    rw [hj]
-    infer_instance
-  have ha : StrongEpi (L.map a) := strongEpi_of_strongEpi (L.map j) (L.map a)
-  exact isIso_of_mono_of_strongEpi _
+  exact ExtremalEpi.isIso _ (L.map j) (L.map a) hj
 
 /-- If `L` preserves the pullback `h`, inverts the unit at `X` and sends the unit at `Y`
 to a monomorphism, it inverts the induced map from `X` to the pullback. -/
@@ -115,14 +110,14 @@ theorem isIso_map_lift_of_preservesLimit
   let j := h.lift _ _ (η.naturality X.hom).symm
   have hj : L.map j ≫ L.map a = L.map (η.app X.left) := by
     rw [← L.map_comp, h.lift_fst]
-  have ha : IsIso (L.map a) := isIso_map_fst_of_strongEpi η h hj
+  have ha : IsIso (L.map a) := isIso_map_fst_of_extremalEpi η h hj
   exact IsIso.of_isIso_fac_right hj
 
-/-- If `L` preserves the pullback `h` and sends the units at `X` and `Y` to a strong epimorphism
+/-- If `L` preserves the pullback `h` and sends the units at `X` and `Y` to an extremal epimorphism
 and a monomorphism, respectively, the relative unit is local for the property of having
 cartesian unit square. -/
 theorem isLocal_homMk_of_preservesLimit
-    [StrongEpi (L.map (η.app X.left))] [Mono (L.map (η.app Y))] :
+    [ExtremalEpi (L.map (η.app X.left))] [Mono (L.map (η.app Y))] :
     ObjectProperty.isLocal
       (fun Z : Over Y => IsPullback (η.app Z.left) Z.hom (L.map Z.hom) (η.app Y))
       (homMk (U := X) (V := P) (h.lift _ _ (η.naturality X.hom).symm) (h.lift_snd ..)) := by
@@ -132,7 +127,7 @@ theorem isLocal_homMk_of_preservesLimit
     simp only [j, homMk_left, IsPullback.lift_fst]
   have e : L.map j.left ≫ L.map a = L.map (η.app X.left) := by
     rw [← L.map_comp, hj]
-  have ha : IsIso (L.map a) := isIso_map_fst_of_strongEpi η h e
+  have ha : IsIso (L.map a) := isIso_map_fst_of_extremalEpi η h e
   have he : Epi (L.map j.left) := by
     apply (epi_comp_iff_of_isIso _ (L.map a)).mp
     rw [e]

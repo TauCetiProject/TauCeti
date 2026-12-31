@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Comma.Over.Pullback
-public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Defs
+public import Mathlib.CategoryTheory.ExtremalEpi
 public import Mathlib.CategoryTheory.Localization.Bousfield
 import TauCeti.CategoryTheory.Comma.Over.UnitPullback
 import TauCeti.CategoryTheory.Comma.Over.Pullback
@@ -25,7 +24,7 @@ extend maps over the base in relative compactification.
   `CategoryTheory.Over.isIso_relativeUnit_app_iff` characterizes
   its invertible components by cartesian naturality squares.
 * For `η : 𝟭 C ⟶ L`, suppose `L` preserves the pullback for `X` and sends the units at
-  `X.left` and `Y` to a strong epimorphism and a monomorphism, respectively. Then
+  `X.left` and `Y` to an extremal epimorphism and a monomorphism, respectively. Then
   `CategoryTheory.Over.isLocal_relativeUnit_app_of_preservesLimit` gives unique extension
   into objects with invertible relative unit.
 * If `L` preserves the pullback for `X`, inverts the unit at `X.left`, sends the unit at
@@ -102,11 +101,11 @@ variable {C : Type*} [Category* C] {L : C ⥤ C} {Y : C}
 variable (X : Over Y) [PreservesLimit (cospan (L.map X.hom) (η.app Y)) L]
 
 /-- Suppose pullbacks along `η.app Y` exist and `L` preserves the pullback for `X`.
-If `L` sends the units at `X.left` and `Y` to a strong epimorphism and a monomorphism,
+If `L` sends the units at `X.left` and `Y` to an extremal epimorphism and a monomorphism,
 respectively, maps from `X` to an object with invertible relative unit extend uniquely
 along the relative unit at `X`. -/
 theorem isLocal_relativeUnit_app_of_preservesLimit
-    [StrongEpi (L.map (η.app X.left))] [Mono (L.map (η.app Y))] :
+    [ExtremalEpi (L.map (η.app X.left))] [Mono (L.map (η.app Y))] :
     ObjectProperty.isLocal (fun Z : Over Y => IsIso ((relativeUnit η).app Z))
       ((relativeUnit η).app X) := by
   let P : Over Y := (post (X := Y) L ⋙ pullback (η.app Y)).obj X
