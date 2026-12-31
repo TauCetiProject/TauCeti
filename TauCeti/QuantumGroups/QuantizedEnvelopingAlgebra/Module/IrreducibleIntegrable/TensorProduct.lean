@@ -108,11 +108,10 @@ theorem contractSnd_kashiwaraEmbedding_smul (hη : ∀ i v, η (normalizedF D q 
 theorem contractSnd_k_smul (y : Y) {c : K} (hη : ∀ v, η (k D q y • v) = c • η v)
     (z : Tensor K U M N) :
     contractSnd U η (k D q y • z) = c • k D q y • contractSnd U η z := by
-  induction z using Tensor.inductionOn with
-  | hadd x y hx hy => rw [smul_add, map_add, hx, hy, map_add, smul_add, smul_add]
-  | htmul m n =>
-    simp [contractSnd_apply, tensorEquiv_smul, tensorAction_apply, hη, mul_smul,
-      smul_comm (k D q y) (_ : K)]
+  rw [contractSnd_apply, contractSnd_apply,
+    tensorEquiv_smul_of_comul_eq_tmul (isGroupLikeElem_k D q y).comul_eq_tmul_self]
+  exact LinearMap.tensorComponent_map_of_eq_mul (σ := RingHom.id K) (phi := η) (psi := η)
+    (g := Algebra.lsmul K K N (k D q y)) (u := c) hη (Algebra.lsmul K K M (k D q y)) _
 
 namespace IrreducibleIntegrable
 
