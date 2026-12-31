@@ -38,6 +38,8 @@ homomorphism preserves augmentations, a pair contained in a principal pair is pr
 * `TauCeti.BrauerPair.ofBlock_principalBlockIdempotent_le_iff`: the `B₀`-Brauer pairs are the
   principal Brauer pairs.
 * `TauCeti.BrauerPair.principal_le_principal_iff`: `(Q, b₀) ≤ (P, b₀)` exactly when `Q ≤ P`.
+* `TauCeti.BrauerPair.eq_principal_of_le`, `TauCeti.BrauerPair.le_principal_iff`: the Brauer pairs
+  contained in `(P, b₀)` are the principal pairs over the subgroups of `P`.
 * `TauCeti.brauerProjection_principalBlockIdempotent`: `Br_P(e_{B₀(G)}) = e_{B₀(C_G(P))}`.
 
 ## References
@@ -54,14 +56,6 @@ open MonoidAlgebra
 open scoped Pointwise
 
 namespace BrauerPair
-
-/-- The augmentation of the block `f` of a Brauer pair `(Q, f)` is the same in `R[C_G(Q)]` and in
-`R[G]`. -/
-theorem augmentation_idempotent {R G : Type*} [CommSemiring R] [Group G] {p : ℕ}
-    (P : BrauerPair R G p) :
-    augmentation R G P.idempotent = augmentation R (Subgroup.centralizer (P.subgroup : Set G))
-      (P.block : MonoidAlgebra R (Subgroup.centralizer (P.subgroup : Set G))) := by
-  rw [idempotent_def, ← RingHom.comp_apply, augmentation_comp_mapDomainRingHom]
 
 section Principal
 
@@ -131,7 +125,7 @@ theorem ofBlock_principalBlockIdempotent :
 variable [Fact p.Prime] [CharP k p]
 
 /-- A Brauer pair contained in a principal Brauer pair is principal. -/
-private theorem eq_principal_of_le {A : BrauerPair k G p} {hP : IsPGroup p P}
+theorem eq_principal_of_le {A : BrauerPair k G p} {hP : IsPGroup p P}
     (h : A ≤ principal k hP) : A = principal k A.isPGroup := by
   have key {A B : BrauerPair k G p} (h : A.NormalLE B) (hB : augmentation k G B.idempotent ≠ 0) :
       augmentation k G A.idempotent ≠ 0 := fun h0 => hB <| by
@@ -176,6 +170,13 @@ theorem principal_le_principal_iff {hQ : IsPGroup p Q} {hP : IsPGroup p P} :
   refine ⟨fun h => by simpa using subgroup_mono h, fun h => ?_⟩
   obtain ⟨A, ⟨rfl, hA⟩, -⟩ := (principal k hP).existsUnique_le (by simpa using h)
   exact eq_principal_of_le hA ▸ hA
+
+/-- The Brauer pairs contained in the principal pair over `P` are the principal pairs over the
+subgroups of `P`. -/
+theorem le_principal_iff {A : BrauerPair k G p} {hP : IsPGroup p P} :
+    A ≤ principal k hP ↔ A = principal k A.isPGroup ∧ A.subgroup ≤ P :=
+  ⟨fun h => ⟨eq_principal_of_le h, by simpa using subgroup_mono h⟩,
+    fun ⟨h, hle⟩ => h.le.trans (principal_le_principal_iff.2 hle)⟩
 
 end Principal
 

@@ -31,8 +31,9 @@ which is `e_{B₀(C_G(D))} Br_D(e_b)`. If `b` were not principal, `Br_D(e_b)` wo
 idempotent of augmentation `0`, and this product would vanish.
 
 No splitting hypothesis on `k` is needed: it only serves to know that `b^G` exists, as in
-`TauCeti.IsBlockIdempotent.exists_isInducedBlock_of_scalarSchur`. The principal block of `k[H]`
-always induces, since its central character is the augmentation
+`TauCeti.IsBlockIdempotent.exists_isInducedBlock_of_scalarSchur`. If `C_G(D) ≤ H` for some
+`p`-subgroup `D` of `H`, the principal block of `k[H]` induces over every `k`, since its central
+character, the augmentation, is defined over `k`
 (`TauCeti.isInducedBlock_principalBlockIdempotent`).
 
 ## Main results
@@ -192,8 +193,8 @@ theorem centerBrauerCorrespondent_principalBlockIdempotent (hP : IsPGroup p P) (
     exact one_ne_zero
   have hze : z * e = z := Subtype.ext <| by
     rw [Subalgebra.coe_mul, hz, hey, ← map_mul, ← Subalgebra.coe_mul,
-      (principalBlockIdempotent_mul_eq_self_iff hy).2 hyε]
-  rw [← hze, mul_comm, (principalBlockIdempotent_mul_eq_self_iff
+      (principalBlockIdempotent_mul_eq_left_iff hy).2 hyε]
+  rw [← hze, mul_comm, (principalBlockIdempotent_mul_eq_left_iff
     (isIdempotentElem_centerBrauerCorrespondent hCH hHN hP
       (isBlockIdempotent_principalBlockIdempotent k G).isIdempotentElem)).2 hzε]
 

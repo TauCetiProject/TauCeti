@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Examples.RepresentationTheory.GroupAlgebra.Block.Defect.Symmetric
 public import TauCeti.Examples.RepresentationTheory.GroupAlgebra.Block.Induction
 public import TauCeti.Examples.RepresentationTheory.GroupAlgebra.PrincipalBlock
+public import TauCeti.GroupTheory.Perm.FinThree.Complement
 public import TauCeti.RepresentationTheory.GroupAlgebra.Brauer.ThirdMain
 
 /-!
@@ -32,10 +32,6 @@ open _root_.MonoidAlgebra TauCeti.GroupAlgebraBlockExamples TauCeti.BlockInducti
   TauCeti.PrincipalBlockExamples
 
 /-! ### `S₃` at `p = 2` -/
-
-/-- The single block `1` of `𝔽₂[D]` is principal. -/
-theorem principalBlockIdempotent_D : principalBlockIdempotent (ZMod 2) D = 1 :=
-  isBlockIdempotent_iff_eq_one_D.1 (isBlockIdempotent_principalBlockIdempotent _ _)
 
 /-- **Check.** The local form at `P = H = D`: `Br_D(e_{B₀}) = 1`, in agreement with the computation
 `Br_D(1 + ρ + ρ²) = 1` of `TauCeti.BlockInductionExamples.centerBrauerCorrespondent_blockOneS₃`. -/
@@ -69,15 +65,11 @@ example {k G : Type*} [Field k] [Group G] [Finite G] {p : ℕ} [Fact p.Prime] [C
 
 /-! ### `S₃` at `p = 3` -/
 
-/-- The single block `1` of `𝔽₃[S₃]` is principal. -/
-theorem principalBlockIdempotent_zmod_three : principalBlockIdempotent (ZMod 3) S₃ = 1 :=
-  (isBlockIdempotent_iff_eq_one_zmod_three_s₃ _).1 (isBlockIdempotent_principalBlockIdempotent _ _)
-
 /-- **Check.** The local form at `P = A₃` and `H = S₃`: `Br_{A₃}(1) = 1` is the principal block of
 `H`. -/
 example : principalBlockIdempotent (ZMod 3) (⊤ : Subgroup S₃) = 1 := by
   rw [← centerBrauerCorrespondent_principalBlockIdempotent (G := S₃) (p := 3)
     isPGroup_three_alternatingGroup_fin_three le_top le_top (Subgroup.normalizer_eq_top _).ge,
-    principalBlockIdempotent_zmod_three, centerBrauerCorrespondent_one]
+    principalBlockIdempotent_zmod_three_s₃, centerBrauerCorrespondent_one]
 
 end TauCeti.Examples.BrauerThirdMain

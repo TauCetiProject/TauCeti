@@ -46,7 +46,7 @@ central idempotent below it is `0` or `e`. Over `𝔽₂` and for `G = C₃` thi
 * `TauCeti.existsUnique_isBlockIdempotent_apply_eq_one`: over a field and for a finite group, a
   `k`-algebra homomorphism `Z(k[G]) → k` takes the value `1` at exactly one block idempotent.
 * `TauCeti.principalBlockIdempotent_mul_eq_zero_iff`,
-  `TauCeti.principalBlockIdempotent_mul_eq_self_iff`: the product of the principal block idempotent
+  `TauCeti.principalBlockIdempotent_mul_eq_left_iff`: the product of the principal block idempotent
   `e` with a central idempotent `f` is `0` or `e`, according to whether the augmentation of `f`
   vanishes.
 * `TauCeti.IsBlockIdempotent.eq_principalBlockIdempotent_iff`: a block idempotent is the principal
@@ -160,7 +160,7 @@ theorem principalBlockIdempotent_mul_eq_zero_iff {f : Subalgebra.center k (Monoi
 
 /-- A central idempotent lies above the principal block idempotent exactly when its augmentation is
 nonzero. -/
-theorem principalBlockIdempotent_mul_eq_self_iff {f : Subalgebra.center k (MonoidAlgebra k G)}
+theorem principalBlockIdempotent_mul_eq_left_iff {f : Subalgebra.center k (MonoidAlgebra k G)}
     (hf : IsIdempotentElem f) :
     principalBlockIdempotent k G * f = principalBlockIdempotent k G ↔
       centerAugmentation k G f ≠ 0 := by
