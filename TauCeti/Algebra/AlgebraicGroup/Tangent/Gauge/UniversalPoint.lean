@@ -12,11 +12,11 @@ import TauCeti.Algebra.AlgebraicGroup.Tangent.Equivariance
 /-!
 # The logarithmic derivative of the universal point
 
-Let `G` be an affine group with Hopf algebra `H` over `R` and Lie algebra `𝔤`. The identity of `H`
-is a point `u ∈ G(H)`, the universal point. Its logarithmic derivative along the left-invariant
-derivation of `x ∈ 𝔤` is `Ad u (1 ⊗ x)`, and `D ↦ dlog_D u` is an isomorphism from the module of
-derivations of `H` onto `H ⊗ 𝔤`: the tangent bundle of a group is trivial, and it is spanned by
-the left-invariant vector fields.
+Let `G` be an affine group with Hopf algebra `H` over `R`, finite projective cotangent space and Lie
+algebra `𝔤`. The identity of `H` is a point `u ∈ G(H)`, the universal point. Its logarithmic
+derivative along the left-invariant derivation of `x ∈ 𝔤` is `Ad u (1 ⊗ x)`, and `D ↦ dlog_D u` is
+an isomorphism from the module of derivations of `H` onto `H ⊗ 𝔤`: the tangent bundle of a group is
+trivial, and it is spanned by the left-invariant vector fields.
 
 ## Main definitions
 

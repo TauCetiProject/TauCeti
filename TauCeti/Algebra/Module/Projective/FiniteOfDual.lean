@@ -19,8 +19,7 @@ A linear map `f : M → P` with injective transpose need not be surjective, but 
 public section
 
 /-- **A projective module `P` is finite as soon as some linear map `f : M → P` from a finite module
-has injective transpose**, that is, as soon as every functional on `P` which vanishes on the range
-of `f` is zero. -/
+has injective transpose**. -/
 theorem Module.Finite.of_dualMap_injective {R M P : Type*} [CommSemiring R] [AddCommMonoid M]
     [Module R M] [AddCommMonoid P] [Module R P] [Module.Finite R M] [Module.Projective R P]
     (f : M →ₗ[R] P) (hf : Function.Injective f.dualMap) : Module.Finite R P := by

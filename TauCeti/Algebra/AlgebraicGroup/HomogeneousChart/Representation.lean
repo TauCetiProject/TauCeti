@@ -77,13 +77,7 @@ theorem sectionRep_apply (x : 𝔤) (m : B ⊗[R] V) :
 /-- The operators `T_x` are first-order: `T_x (b • m) = b • T_x m + D_x b • m`. -/
 theorem sectionRep_smul (x : 𝔤) (b : B) (m : B ⊗[R] V) :
     hg.sectionRep V x (b • m) = b • hg.sectionRep V x m + hg.vectorField x b • m := by
-  have h : (hg.vectorField x : B →ₗ[R] B).rTensor V (b • m) =
-      b • (hg.vectorField x : B →ₗ[R] B).rTensor V m + hg.vectorField x b • m := by
-    induction m with
-    | add m m' h h' => simp only [smul_add, map_add, h, h']; abel
-    | tmul b' v => simp [TensorProduct.smul_tmul', TensorProduct.add_tmul, mul_comm]
-  rw [sectionRep_apply, sectionRep_apply, h, lie_smul b (hg.correction x) m, smul_add,
-    add_assoc]
+  rw [sectionRep, LieHom.comp_apply, Lie.Derivation.extendScalarsRep_smul, toSemiDirectSum_right]
 
 end Module
 

@@ -209,6 +209,14 @@ theorem vectorField_eq_and_correction_eq {x : 𝔤} {D : Derivation R B B} {β :
   hg.eq_and_eq_of_add_eq_add <|
     (hg.scalarExtensionLogDeriv_vectorField_add_correction x).trans h.symm
 
+/-- The inverse of the decomposition of `B ⊗ 𝔤` on a chart sends `Ad g x` to the vector field and
+the correction of `x`. -/
+@[simp]
+theorem linearEquiv_symm_adjointLieAut (x : 𝔤) :
+    hg.linearEquiv.symm (adjointLieAut R H B g (1 ⊗ₜ x)) = (hg.vectorField x, hg.correction x) := by
+  rw [LinearEquiv.symm_apply_eq, linearEquiv_apply, homogeneousChartMap_apply,
+    scalarExtensionLogDeriv_vectorField_add_correction]
+
 /-- **The correction is a nonabelian cocycle** for the vector fields:
 `c([x, y]) = D_x c(y) - D_y c(x) + [c(x), c(y)]`. -/
 theorem correction_lie (x y : 𝔤) :

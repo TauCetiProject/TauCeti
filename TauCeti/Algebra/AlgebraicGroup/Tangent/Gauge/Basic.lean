@@ -57,6 +57,7 @@ nonreduced ones included.
 * `Derivation.pointRightLogDeriv_mul`: the crossed-homomorphism law.
 * `Derivation.pointRightLogDeriv_smul`, `Derivation.zero_pointRightLogDeriv`: compatibility with
   rescaling the derivation, and vanishing for the zero derivation.
+* `Derivation.toConv_comp_toLinearMap_inv`: the derivative of the inverse of a point.
 * `Derivation.pointRightLogDeriv_eq_zero_iff`: `dlog g = 0` exactly when `D ∘ g = 0`.
 * `Derivation.pointRightLogDeriv_mapValue_ofId`: `dlog g = 0` for a constant point `g`.
 * `Derivation.algEquivSelf_pointRightLogDeriv_apply_mem`: if `D` maps the coordinates of `g` into
@@ -371,6 +372,23 @@ section CommRing
 
 variable {R H B : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H]
   [CommRing B] [Algebra R B] (D : Derivation R B B)
+
+/-- Differentiating the inverse of a point: `D ∘ g⁻¹ = -(g⁻¹ ⋆ (D ∘ g) ⋆ g⁻¹)`. -/
+theorem toConv_comp_toLinearMap_inv (g : WithConv (H →ₐ[R] B)) :
+    toConv ((D : B →ₗ[R] B) ∘ₗ (g⁻¹).ofConv.toLinearMap) =
+      -(toConv (g⁻¹).ofConv.toLinearMap * (toConv ((D : B →ₗ[R] B) ∘ₗ g.ofConv.toLinearMap) *
+        toConv (g⁻¹).ofConv.toLinearMap)) := by
+  -- `D` kills the identity point, whose values are scalars.
+  have hD1 : toConv ((D : B →ₗ[R] B) ∘ₗ (1 : WithConv (H →ₗ[R] B)).ofConv) = 0 := by
+    refine ofConv_injective (LinearMap.ext fun a => ?_)
+    simp [LinearMap.convOne_apply]
+  -- Differentiate `g ⋆ g⁻¹ = 1` and multiply by `g⁻¹` on the left.
+  have h := Derivation.toConv_comp_convMul D (toConv g.ofConv.toLinearMap)
+    (toConv (g⁻¹).ofConv.toLinearMap)
+  rw [WithConv.algHom_toConv_mul_toConv_inv, hD1, ofConv_toConv, ofConv_toConv] at h
+  rw [← one_mul (toConv ((D : B →ₗ[R] B) ∘ₗ (g⁻¹).ofConv.toLinearMap)),
+    ← WithConv.algHom_toConv_inv_mul_toConv g, mul_assoc, eq_neg_of_add_eq_zero_right h.symm,
+    mul_neg]
 
 /-- The logarithmic derivative of an inverse: `dlog g⁻¹ = -Ad g⁻¹ (dlog g)`. -/
 theorem pointRightLogDeriv_inv (g : WithConv (H →ₐ[R] B)) :

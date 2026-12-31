@@ -106,6 +106,18 @@ theorem lift_apply (f : K →ₗ⁅R⁆ A) (g : L →ₗ⁅R⁆ A) (h : ∀ y x,
     (z : K ⋊⁅ψ⁆ L) : lift f g h z = f z.left + g z.right :=
   (rfl)
 
+/-- The homomorphism `lift f g h` restricts to `f` on the left factor. -/
+@[simp]
+theorem lift_comp_inl (f : K →ₗ⁅R⁆ A) (g : L →ₗ⁅R⁆ A) (h : ∀ y x, ⁅g y, f x⁆ = f (ψ y x)) :
+    (lift f g h).comp (inl ψ) = f := by
+  ext; simp
+
+/-- The homomorphism `lift f g h` restricts to `g` on the right factor. -/
+@[simp]
+theorem lift_comp_inr (f : K →ₗ⁅R⁆ A) (g : L →ₗ⁅R⁆ A) (h : ∀ y x, ⁅g y, f x⁆ = f (ψ y x)) :
+    (lift f g h).comp (inr ψ) = g := by
+  ext; simp
+
 /-- A homomorphism out of a semidirect sum is determined by its restrictions to the factors. -/
 @[ext high]
 theorem lieHom_ext {f g : (K ⋊⁅ψ⁆ L) →ₗ⁅R⁆ A} (hl : f.comp (inl ψ) = g.comp (inl ψ))

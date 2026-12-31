@@ -79,6 +79,23 @@ theorem scalarExtensionLogDerivLinearMap_apply (g : WithConv (H →ₐ[R] B)) :
   rw [scalarExtensionLogDerivLinearMap, LinearMap.comp_apply, pointRightLogDerivLinearMap_apply,
     LinearEquiv.coe_toLinearMap, scalarExtensionLogDeriv]
 
+/-- The logarithmic derivative is additive in the derivation. -/
+theorem add_scalarExtensionLogDeriv (D' : Derivation R B B) (g : WithConv (H →ₐ[R] B)) :
+    (D + D').scalarExtensionLogDeriv g =
+      D.scalarExtensionLogDeriv g + D'.scalarExtensionLogDeriv g := by
+  simp only [← scalarExtensionLogDerivLinearMap_apply, LinearMap.map_add]
+
+/-- Rescaling the derivation rescales the logarithmic derivative. -/
+theorem scalarExtensionLogDeriv_smul (b : B) (g : WithConv (H →ₐ[R] B)) :
+    (b • D).scalarExtensionLogDeriv g = b • D.scalarExtensionLogDeriv g := by
+  simp only [← scalarExtensionLogDerivLinearMap_apply, LinearMap.map_smul]
+
+/-- The logarithmic derivative along the zero derivation vanishes. -/
+@[simp]
+theorem zero_scalarExtensionLogDeriv (g : WithConv (H →ₐ[R] B)) :
+    (0 : Derivation R B B).scalarExtensionLogDeriv g = 0 := by
+  rw [← scalarExtensionLogDerivLinearMap_apply, LinearMap.map_zero]
+
 /-- The identity point has zero logarithmic derivative. -/
 @[simp]
 theorem scalarExtensionLogDeriv_one : D.scalarExtensionLogDeriv (1 : WithConv (H →ₐ[R] B)) = 0 := by
@@ -131,6 +148,7 @@ theorem scalarExtensionLogDeriv_lie (D' : Derivation R B B) (g : WithConv (H →
 /-- **The logarithmic derivative is natural in the group**: the differential of a homomorphism
 `φ : H →ₐc[R] K` of coordinate algebras sends `dlog g` to the logarithmic derivative of the image
 of `g`. -/
+@[simp]
 theorem lTensor_dualCotangentMap_scalarExtensionLogDeriv {K : Type*} [CommRing K] [HopfAlgebra R K]
     [Module.Finite R (Bialgebra.CotangentSpace R K)]
     [Module.Projective R (Bialgebra.CotangentSpace R K)] (φ : H →ₐc[R] K)

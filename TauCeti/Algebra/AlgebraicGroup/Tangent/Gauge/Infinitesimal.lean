@@ -15,6 +15,7 @@ public import TauCeti.RingTheory.Derivation.DualNumber
 public import TauCeti.RingTheory.Derivation.FirstOrderAut
 public import Mathlib.Algebra.Lie.Derivation.BaseChange
 import TauCeti.Algebra.DualNumber.Convolution
+import TauCeti.RingTheory.Derivation.BaseChange
 
 /-!
 # The infinitesimal gauge action
@@ -265,13 +266,6 @@ theorem leftInvariantDerivation_rTensor (d : Derivation R H (Bialgebra.CounitAlg
         (D.toLinearMap.rTensor H x) =
       D.toLinearMap.rTensor H (Bialgebra.leftInvariantDerivation (tangentBaseChangeLieEquiv d) x) -
         Bialgebra.leftInvariantDerivation (tangentBaseChangeLieEquiv (D.tangentDeriv d)) x := by
-  -- `D ⊗ 1` satisfies the Leibniz rule for scalars in `B`. Mathlib states it for a Lie algebra, and
-  -- `H` is one for the commutator bracket.
-  let := LieRing.ofAssociativeRing (A := H)
-  let := LieAlgebra.ofAssociativeAlgebra (R := R) (A := H)
-  have hsmul (b : B) (y : B ⊗[R] H) :
-      D.toLinearMap.rTensor H (b • y) = b • D.toLinearMap.rTensor H y + D b • y := by
-    simpa only [Lie.Derivation.ofDerivation_apply] using Lie.Derivation.ofDerivation_leibniz D b y
   -- Differentiating the coefficients of `∑ d(h₍₂₎) ⊗ h₍₁₎` differentiates `d`.
   have hone (h : H) : D.toLinearMap.rTensor H
       (Bialgebra.leftInvariantDerivation (tangentBaseChangeLieEquiv d) (1 ⊗ₜ[R] h)) =
@@ -285,8 +279,9 @@ theorem leftInvariantDerivation_rTensor (d : Derivation R H (Bialgebra.CounitAlg
   | add x y hx hy => simp only [map_add, hx, hy]; abel
   | tmul b h =>
     have hb : b ⊗ₜ[R] h = b • (1 : B) ⊗ₜ[R] h := by simp [TensorProduct.smul_tmul']
-    rw [hb, hsmul, LinearMap.rTensor_tmul, coeFn_coe, D.map_one_eq_zero, TensorProduct.zero_tmul,
-      smul_zero, zero_add, map_smul, map_smul, map_smul, hsmul, hone, add_sub_cancel_left]
+    rw [hb, toLinearMap_rTensor_smul, LinearMap.rTensor_tmul, coeFn_coe, D.map_one_eq_zero,
+      TensorProduct.zero_tmul, smul_zero, zero_add, map_smul, map_smul, map_smul,
+      toLinearMap_rTensor_smul, hone, add_sub_cancel_left]
 
 /-- **The Leibniz rule for the bracket**: the derivative of tangent vectors along `D` satisfies
 `⁅x, y⁆′ = ⁅x, y′⁆ - ⁅y, x′⁆`. -/
@@ -579,23 +574,6 @@ section GaugeCovariance
 
 variable {R H B : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H]
   [CommRing B] [Algebra R B] (D : Derivation R B B)
-
-/-- Differentiating the inverse of a point: `D ∘ g⁻¹ = -(g⁻¹ ⋆ (D ∘ g) ⋆ g⁻¹)`. -/
-theorem toConv_comp_toLinearMap_inv (g : WithConv (H →ₐ[R] B)) :
-    toConv ((D : B →ₗ[R] B) ∘ₗ (g⁻¹).ofConv.toLinearMap) =
-      -(toConv (g⁻¹).ofConv.toLinearMap * (toConv ((D : B →ₗ[R] B) ∘ₗ g.ofConv.toLinearMap) *
-        toConv (g⁻¹).ofConv.toLinearMap)) := by
-  -- `D` kills the identity point, whose values are scalars.
-  have hD1 : toConv ((D : B →ₗ[R] B) ∘ₗ (1 : WithConv (H →ₗ[R] B)).ofConv) = 0 := by
-    refine ofConv_injective (LinearMap.ext fun a => ?_)
-    simp [LinearMap.convOne_apply]
-  -- Differentiate `g ⋆ g⁻¹ = 1` and multiply by `g⁻¹` on the left.
-  have h := Derivation.toConv_comp_convMul D (toConv g.ofConv.toLinearMap)
-    (toConv (g⁻¹).ofConv.toLinearMap)
-  rw [WithConv.algHom_toConv_mul_toConv_inv, hD1, ofConv_toConv, ofConv_toConv] at h
-  rw [← one_mul (toConv ((D : B →ₗ[R] B) ∘ₗ (g⁻¹).ofConv.toLinearMap)),
-    ← WithConv.algHom_toConv_inv_mul_toConv g, mul_assoc, eq_neg_of_add_eq_zero_right h.symm,
-    mul_neg]
 
 /-- **Gauge covariance of the adjoint connection.** The adjoint action of `g ∈ G(B)` carries the
 adjoint connection of `D + A` to that of its gauge transform `g · A = Ad g A - dlog g`:

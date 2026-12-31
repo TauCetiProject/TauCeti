@@ -59,7 +59,9 @@ bundle, inner derivations, and ideal descent specialize to `M = L`.
 
 The derivations of `A ⊗[R] L` that come from the coefficients preserve the extension of scalars of
 every submodule of `L` (`Lie.Derivation.ofDerivation_mem_baseChange`), and they are natural in the
-coefficient algebra with derivation and in `L` (`Lie.Derivation.ofDerivation_map`).
+coefficient algebra with derivation and in `L` (`Lie.Derivation.ofDerivation_map`). For a Lie
+`L`-module `M`, a derivation of the coefficients satisfies the Leibniz rule for the action of
+`A ⊗[R] L` on `A ⊗[R] M` (`Derivation.rTensor_lie`).
 
 ## Derivations of algebras
 
@@ -107,6 +109,25 @@ theorem Lie.Derivation.ofDerivation_map {R A B L L' : Type*} [CommRing R] [CommR
   induction x with
   | add x y hx hy => simp only [map_add, hx, hy]
   | tmul a y => simp [hg]
+
+/-- The Leibniz rule for a derivation of the coefficients and the action of `A ⊗[R] L` on
+`A ⊗[R] M`. -/
+theorem Derivation.rTensor_lie {R A L M : Type*} [CommRing R] [CommRing A] [Algebra R A]
+    [LieRing L] [LieAlgebra R L] [AddCommGroup M] [Module R M] [LieRingModule L M]
+    [LieModule R L M] (D : Derivation R A A) (β : A ⊗[R] L) (m : A ⊗[R] M) :
+    (D : A →ₗ[R] A).rTensor M ⁅β, m⁆ =
+      ⁅(D : A →ₗ[R] A).rTensor L β, m⁆ + ⁅β, (D : A →ₗ[R] A).rTensor M m⁆ := by
+  induction β with
+  | add β β' h h' => rw [add_lie β β' m, map_add, h, h', map_add, add_lie _ _ m,
+      add_lie β β' ((D : A →ₗ[R] A).rTensor M m)]; abel
+  | tmul a x =>
+    induction m with
+    | add m m' h h' => rw [lie_add _ m m', map_add, h, h', map_add, lie_add _ m m',
+        lie_add (a ⊗ₜ[R] x) (_ : A ⊗[R] M)]; abel
+    | tmul b v =>
+      simp only [LieAlgebra.ExtendScalars.bracket_tmul, LinearMap.rTensor_tmul,
+        Derivation.coeFn_coe, Derivation.leibniz, smul_eq_mul, TensorProduct.add_tmul]
+      rw [add_comm, mul_comm b]
 
 namespace LieDerivation
 

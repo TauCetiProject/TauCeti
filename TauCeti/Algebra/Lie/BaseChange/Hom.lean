@@ -191,10 +191,12 @@ theorem coe_baseChange :
 theorem baseChange_tmul (a : A) (x : L) : baseChange A f (a ⊗ₜ[R] x) = a ⊗ₜ[R] f x :=
   LinearMap.baseChange_tmul (f : L →ₗ[R] L') a x
 
-/-- The extension of scalars of a homomorphism commutes with every `R`-linear endomorphism of the
+variable {A} in
+/-- The extension of scalars of a homomorphism commutes with every `R`-linear map of the
 coefficients, for instance with a derivation. -/
-theorem baseChange_rTensor (φ : A →ₗ[R] A) (x : A ⊗[R] L) :
-    baseChange A f (φ.rTensor L x) = φ.rTensor L' (baseChange A f x) := by
+theorem baseChange_rTensor {B : Type*} [CommRing B] [Algebra R B] (φ : A →ₗ[R] B)
+    (x : A ⊗[R] L) :
+    baseChange B f (φ.rTensor L x) = φ.rTensor L' (baseChange A f x) := by
   induction x with
   | tmul a x => simp
   | add x y hx hy => simp only [map_add, hx, hy]
