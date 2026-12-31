@@ -19,6 +19,7 @@ For independent standard coefficients over a real or complex field, a finite sum
 real Gaussian projections. Their variances determine its law even if the target is
 incomplete or nonseparable. Comparing the quadratic forms on the dual is equivalent
 to comparing probabilities of all symmetric convex Borel sets in the opposite order.
+Centered closed balls give the comparison of the strict norm tails.
 
 We use the real covariance comparison `TauCeti.gaussianSum_measure_ge_of_weakTwo_le`
 and the scalar law `MeasureTheory.Measure.IsStandardGaussianLaw.map_sum_mul_pi`.
@@ -43,16 +44,15 @@ open scoped ENNReal NNReal Real
 namespace MeasureTheory.Measure.IsStandardGaussianLaw
 
 variable {𝕜 ι κ E : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜]
-  [Fintype ι] [Fintype κ] [NormedAddCommGroup E] [NormedSpace 𝕜 E] {g : Measure 𝕜}
-
-section Real
-
-variable [NormedSpace ℝ E] [IsScalarTower ℝ 𝕜 E]
+  [Fintype ι] [Fintype κ] {g : Measure 𝕜}
 
 /-- Each real projection of a standard Gaussian sum is centered Gaussian. Its variance is
 the sum of `‖f.extendRCLike (x i)‖ ^ 2` over the vectors `x i`, divided by `1 + ‖I‖`, which
-is two over the complex field and one over the reals. -/
-theorem map_dual_sum_smul (hg : IsStandardGaussianLaw g) (x : ι → E) (f : StrongDual ℝ E) :
+is two over the complex field and one over the reals. The target may be any topological vector
+space. -/
+theorem map_dual_sum_smul [TopologicalSpace E] [AddCommGroup E] [Module 𝕜 E]
+    [ContinuousConstSMul 𝕜 E] [Module ℝ E] [IsScalarTower ℝ 𝕜 E]
+    (hg : IsStandardGaussianLaw g) (x : ι → E) (f : StrongDual ℝ E) :
     (Measure.pi fun _ : ι ↦ g).map (fun z ↦ f (∑ i, z i • x i)) =
       gaussianReal 0 ((∑ i, ‖(f.extendRCLike : StrongDual 𝕜 E) (x i)‖₊ ^ 2) /
         (1 + ‖(RCLike.I : 𝕜)‖₊)) := by
@@ -68,6 +68,12 @@ theorem map_dual_sum_smul (hg : IsStandardGaussianLaw g) (x : ι → E) (f : Str
   congr 2
   ext
   simp [EuclideanSpace.norm_sq_eq, a]
+
+variable [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+
+section Real
+
+variable [NormedSpace ℝ E] [IsScalarTower ℝ 𝕜 E]
 
 /-- The real Gaussian sum representing a standard sum over either field. -/
 theorem identDistrib_sum_smul_gaussianSumCLM [MeasurableSpace E] [BorelSpace E]
@@ -135,18 +141,14 @@ theorem forall_measure_preimage_sum_smul_le_iff (hg : IsStandardGaussianLaw g)
       ((aestronglyMeasurable_id (μ := g)).sum_smul_pi (f ∘ y))
       (C := 1) ?_ 2) (by simp)
     intro t _
-    let C := f ⁻¹' Metric.closedBall 0 t
-    have hc : IsClosed C := Metric.isClosed_closedBall.preimage f.continuous
-    have hle := h C hc.measurableSet
-      ((convex_closedBall (0 : 𝕜) t).linear_preimage (f.restrictScalars ℝ).toLinearMap)
-      (fun v hv ↦ by simpa [C, Metric.mem_closedBall] using hv)
-    have hcomp := tsub_le_tsub_left hle (1 : ℝ≥0∞)
-    have hx : MeasurableSet ((fun z : ι → 𝕜 ↦ ∑ i, z i • x i) ⁻¹' C) :=
-      (hc.preimage (by fun_prop)).measurableSet
-    have hy : MeasurableSet ((fun z : κ → 𝕜 ↦ ∑ j, z j • y j) ⁻¹' C) :=
-      (hc.preimage (by fun_prop)).measurableSet
-    rw [← prob_compl_eq_one_sub hx, ← prob_compl_eq_one_sub hy] at hcomp
-    simpa [C, Set.preimage, Set.compl_ofPred, Metric.mem_closedBall, _root_.map_sum] using hcomp
+    rw [one_mul]
+    refine measure_lt_norm_le_of_measure_norm_le_le
+      ((aestronglyMeasurable_id (μ := g)).sum_smul_pi (f ∘ x)) ?_
+    simpa [Set.preimage, Metric.mem_closedBall, _root_.map_sum] using
+      h (f ⁻¹' Metric.closedBall 0 t)
+        (Metric.isClosed_closedBall.preimage f.continuous).measurableSet
+        ((convex_closedBall (0 : 𝕜) t).linear_preimage (f.restrictScalars ℝ).toLinearMap)
+        (fun v hv ↦ by simpa [Metric.mem_closedBall] using hv)
   rw [lawNorm_two_eq_ofReal_sqrt hg.integral_id hg.integral_norm_sq,
     lawNorm_two_eq_ofReal_sqrt hg.integral_id hg.integral_norm_sq,
     ENNReal.ofReal_le_ofReal_iff (Real.sqrt_nonneg _),
@@ -154,6 +156,23 @@ theorem forall_measure_preimage_sum_smul_le_iff (hg : IsStandardGaussianLaw g)
   exact hl
 
 end Real
+
+/-- Covariance domination orders every strict norm tail of two finite standard Gaussian sums,
+including the tail at zero. -/
+theorem measure_lt_norm_sum_smul_le_of_forall_dual (hg : IsStandardGaussianLaw g)
+    (x : ι → E) (y : κ → E)
+    (h : ∀ f : StrongDual 𝕜 E, ∑ i, ‖f (x i)‖ ^ 2 ≤ ∑ j, ‖f (y j)‖ ^ 2) (t : ℝ) :
+    (Measure.pi fun _ : ι ↦ g) {z | t < ‖∑ i, z i • x i‖} ≤
+      (Measure.pi fun _ : κ ↦ g) {z | t < ‖∑ j, z j • y j‖} := by
+  let : NormedSpace ℝ E := NormedSpace.restrictScalars ℝ 𝕜 E
+  have : IsScalarTower ℝ 𝕜 E := .restrictScalars ℝ 𝕜 E
+  have := hg.isProbabilityMeasure
+  borelize E
+  refine measure_lt_norm_le_of_measure_norm_le_le (aestronglyMeasurable_id.sum_smul_pi x) ?_
+  simpa only [Set.preimage, Metric.mem_closedBall, dist_zero_right] using
+    hg.measure_preimage_sum_smul_le_of_forall_dual x y h
+      Metric.isClosed_closedBall.measurableSet (convex_closedBall (0 : E) t)
+      (fun v hv ↦ by simpa only [Metric.mem_closedBall, dist_zero_right, norm_neg] using hv)
 
 /-- Two finite standard Gaussian sums have the same distribution exactly when their
 scalar covariance forms agree. The numbers of summands may differ. -/
