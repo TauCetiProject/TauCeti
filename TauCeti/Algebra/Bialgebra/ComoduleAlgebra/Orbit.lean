@@ -30,6 +30,10 @@ comodule `A`.
 * `TauCeti.ComoduleAlgebra.counitAlgHom_comp_orbitAlgHom`: the value of the orbit map at the unit
   point is the given point.
 * `TauCeti.ComoduleAlgebra.coact_orbitAlgHom`: the orbit map is equivariant.
+* `TauCeti.ComoduleAlgebra.orbitAlgHom_apply_of_mem_coinvariants`: the orbit map is constant on
+  coinvariants.
+* `TauCeti.ComoduleAlgebra.apply_eq_of_ker_orbitAlgHom_le`: a coinvariant takes the same value at a
+  point and at every point of its orbit closure.
 * `TauCeti.ComoduleAlgebra.orbitAlgHom_pointAct_antipodeAlgHom`: translation by the inverse of the
   universal point takes the orbit map back to the given point.
 * `AlgHom.toLinearMap_baseChange_comp_endOfPoint_eq_iff`: a point of `G` fixes the point `q` if and
@@ -92,6 +96,24 @@ theorem coact_orbitAlgHom (q : A →ₐ[R] R) (a : A) :
   AlgHom.coact_apply_of_toLinearMap_eq _ (f := Comodule.matrixCoefficientHom (C := H) q.toLinearMap)
     (LinearMap.ext fun b ↦
       (Comodule.matrixCoefficientHom_apply _ b).trans (orbitAlgHom_apply q b).symm) a
+
+/-- The orbit map of `q` sends a coinvariant `a` to the constant `q a`. -/
+theorem orbitAlgHom_apply_of_mem_coinvariants (q : A →ₐ[R] R) {a : A}
+    (ha : a ∈ coinvariants R H A) : orbitAlgHom H q a = algebraMap R H (q a) := by
+  rw [orbitAlgHom_apply, Comodule.matrixCoefficient_def, mem_coinvariants.1 ha]
+  simp [Algebra.algebraMap_eq_smul_one]
+
+/-- **Coinvariants are constant on orbit closures.** The kernel of the orbit map of `p` is the ideal
+of the functions that vanish on the orbit of `p`. If they all vanish at `q`, then every coinvariant
+takes the same value at `p` and at `q`. -/
+theorem apply_eq_of_ker_orbitAlgHom_le {R A H : Type*} [CommRing R] [CommRing H] [Bialgebra R H]
+    [Ring A] [Algebra R A] [ComoduleAlgebra R H A] {p q : A →ₐ[R] R}
+    (h : RingHom.ker (orbitAlgHom H p : A →+* H) ≤ RingHom.ker (q : A →+* R)) {a : A}
+    (ha : a ∈ coinvariants R H A) : p a = q a := by
+  have hm : a - algebraMap R A (p a) ∈ RingHom.ker (orbitAlgHom H p : A →+* H) := by
+    simp [RingHom.mem_ker, orbitAlgHom_apply_of_mem_coinvariants p ha]
+  have hq : q (a - algebraMap R A (p a)) = 0 := h hm
+  rwa [map_sub, AlgHom.commutes, Algebra.algebraMap_self_apply, sub_eq_zero, eq_comm] at hq
 
 /-- A point `g` of `G` with values in `S` fixes the scalar extension of the linear form of `q` if
 and only if it fixes the point of `Spec A` with values in `S` that `q` gives. -/

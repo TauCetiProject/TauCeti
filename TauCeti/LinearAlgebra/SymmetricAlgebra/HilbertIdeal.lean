@@ -40,6 +40,8 @@ is a homogeneous ideal: the zero fibre is a cone.
 
 * `Subalgebra.symmetricAlgebraHilbertIdeal_le_iff`: an ideal contains `A₊ · Sym M` exactly when it
   contains every element of `A` vanishing at the origin.
+* `Subalgebra.symmetricAlgebraHilbertIdeal_le_ker_iff`: a point lies on the zero fibre exactly when
+  every element of `A` takes the same value at it as at the origin.
 * `Subalgebra.symmetricAlgebraHilbertIdeal_eq_map_under`: `A₊ · Sym M` is the extension of the
   contraction `A₊` of the irrelevant ideal to `A`.
 * `Subalgebra.symmetricAlgebraHilbertIdeal_le_irrelevant`: `A₊ · Sym M` lies in the irrelevant
@@ -232,5 +234,20 @@ theorem isHomogeneous_symmetricAlgebraHilbertIdeal
     A.symmetricAlgebraHilbertIdeal.IsHomogeneous (homogeneousSubmodule R M) := by
   rw [symmetricAlgebraHilbertIdeal_eq_span hA]
   exact Ideal.homogeneous_span _ _ fun _ ⟨_, n, _, hpn⟩ ↦ ⟨n, hpn⟩
+
+/-- **The points of the zero fibre.** Over a commutative ring, an algebra map `f` out of `Sym M`
+kills `A₊ · Sym M` exactly when it agrees on `A` with evaluation at the origin. So the zero fibre
+consists of the points with the same image in `Spec A` as the origin. -/
+theorem symmetricAlgebraHilbertIdeal_le_ker_iff {R M B : Type*} [CommRing R] [AddCommGroup M]
+    [Module R M] [Semiring B] [Algebra R B] {A : Subalgebra R (SymmetricAlgebra R M)}
+    {f : SymmetricAlgebra R M →ₐ[R] B} :
+    A.symmetricAlgebraHilbertIdeal ≤ RingHom.ker (f : SymmetricAlgebra R M →+* B) ↔
+      ∀ p ∈ A, f p = algebraMap R B (SymmetricAlgebra.algebraMapInv p) := by
+  rw [symmetricAlgebraHilbertIdeal_le_iff]
+  refine ⟨fun h p hp ↦ ?_, fun h p hp hp₀ ↦ by simp [RingHom.mem_ker, h p hp, hp₀]⟩
+  have h₀ : f (p - algebraMap R _ (SymmetricAlgebra.algebraMapInv p)) = 0 :=
+    h _ (sub_mem hp (A.algebraMap_mem _)) (by simp)
+  rw [← f.commutes, ← sub_add_cancel p (algebraMap R _ (SymmetricAlgebra.algebraMapInv p)), map_add,
+    h₀, zero_add, sub_add_cancel]
 
 end Subalgebra
