@@ -10,7 +10,7 @@ public import TauCeti.RepresentationTheory.Langlands.LiftedComponentGroup
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ProjGenLinGroup
 import TauCeti.GroupTheory.SpecificGroups.KleinFour
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SpecialLinear
-import TauCeti.Topology.Algebra.Group.Covering
+import TauCeti.Topology.Algebra.Group.Preconnected
 import TauCeti.Topology.Algebra.Matrix.SpecialLinearGroup.Connected
 
 /-!

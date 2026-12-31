@@ -27,8 +27,6 @@ its source as a central extension of the compact group `G ⧸ f.ker` by a discre
 * `MonoidHom.discreteTopology_ker_of_isLocalHomeomorph`: the same, as a `DiscreteTopology`
   instance on the kernel.
 * `MonoidHom.ker_le_center_of_isLocalHomeomorph`: it is central when the source is preconnected.
-* `MonoidHom.comap_center_le_center`: if the source is preconnected and the kernel is totally
-  disconnected, every element with central image is central.
 * `MonoidHom.isCoveringMap_of_isLocalHomeomorph_of_surjective`: a surjective homomorphism
   which is a local homeomorphism is a covering map, with its additive counterpart
   `AddMonoidHom.isCoveringMap_of_isLocalHomeomorph_of_surjective`.
@@ -104,25 +102,6 @@ theorem ker_le_center_of_isLocalHomeomorph [PreconnectedSpace G] (f : G →* K)
     (hf : IsLocalHomeomorph f) : f.ker ≤ Subgroup.center G :=
   have := f.discreteTopology_ker_of_isLocalHomeomorph hf
   f.ker.le_center_of_discreteTopology
-
-/-- **The preimage of the centre is central.** If the kernel of a homomorphism from a connected
-topological group is totally disconnected, for instance finite in a Hausdorff group, then every
-element with central image is central. No topology on the target is involved. -/
-@[to_additive /-- If the kernel of an additive homomorphism from a connected topological additive
-group is totally disconnected, then every element with central image is central. -/]
-theorem comap_center_le_center [PreconnectedSpace G] {M : Type*} [Group M] (f : G →* M)
-    [TotallyDisconnectedSpace f.ker] : (Subgroup.center M).comap f ≤ Subgroup.center G := by
-  intro z hz
-  -- The commutator with `z` is a continuous map from `G` to the kernel, so it is constant.
-  have hker (g : G) : g * z * g⁻¹ * z⁻¹ ∈ f.ker := by
-    rw [mem_ker, map_mul, map_mul, map_mul, Subgroup.mem_center_iff.mp hz (f g), map_inv, map_inv,
-      mul_inv_cancel_right, mul_inv_cancel]
-  let c (g : G) : f.ker := ⟨g * z * g⁻¹ * z⁻¹, hker g⟩
-  have hc : Continuous c := by fun_prop
-  refine Subgroup.mem_center_iff.mpr fun g ↦ ?_
-  have h : g * z * g⁻¹ * z⁻¹ = 1 * z * 1⁻¹ * z⁻¹ :=
-    congrArg Subtype.val ((isPreconnected_range hc).subsingleton ⟨g, rfl⟩ ⟨1, rfl⟩)
-  rwa [one_mul, inv_one, mul_one, mul_inv_cancel, mul_inv_eq_one, mul_inv_eq_iff_eq_mul] at h
 
 end MonoidHom
 

@@ -14,8 +14,9 @@ public import Mathlib.Topology.Algebra.OpenSubgroup
 This file records a local-to-global principle for monoid homomorphisms from a preconnected
 topological group: two such homomorphisms that agree near the identity agree everywhere.
 An open homomorphism into a preconnected group is surjective, and a discrete normal subgroup of a
-preconnected group is central. If the commutator subgroup of a topological group is discrete, then
-its identity component is central.
+preconnected group is central. If a homomorphism from a preconnected group has totally disconnected
+kernel, then every element with central image is central. If the commutator subgroup of a
+topological group is discrete, then its identity component is central.
 
 A proper subgroup of a preconnected group has empty interior. Applied to the centre and to
 centralizers, this shows that in a noncommutative preconnected group the pairs that do not commute
@@ -28,6 +29,8 @@ are dense.
   homomorphism into a preconnected group is onto.
 * `Subgroup.le_center_of_discreteTopology`: a discrete normal subgroup of a preconnected group is
   central.
+* `MonoidHom.comap_center_le_center`: if the source of a homomorphism is preconnected and the kernel
+  is totally disconnected, every element with central image is central.
 * `Subgroup.dense_compl_of_ne_top`: the complement of a proper subgroup of a preconnected group is
   dense.
 * `TauCeti.dense_setOf_not_commute`: in a noncommutative preconnected group the noncommuting pairs
@@ -83,6 +86,26 @@ theorem Subgroup.le_center_of_discreteTopology {G : Type*} [Group G] [Topologica
     simpa [c] using congrArg Subtype.val (hc.isConst_of_preconnectedSpace g 1)
   calc g * n = g * n * g⁻¹ * g := (inv_mul_cancel_right _ g).symm
     _ = n * g := by rw [hconj]
+
+/-- **The preimage of the centre is central.** If the kernel of a homomorphism from a connected
+topological group is totally disconnected, for instance finite in a Hausdorff group, then every
+element with central image is central. No topology on the target is involved. -/
+@[to_additive /-- If the kernel of an additive homomorphism from a connected topological additive
+group is totally disconnected, then every element with central image is central. -/]
+theorem MonoidHom.comap_center_le_center {G M : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [PreconnectedSpace G] [Group M] (f : G →* M)
+    [TotallyDisconnectedSpace f.ker] : (Subgroup.center M).comap f ≤ Subgroup.center G := by
+  intro z hz
+  -- The commutator with `z` is a continuous map from `G` to the kernel, so it is constant.
+  have hker (g : G) : g * z * g⁻¹ * z⁻¹ ∈ f.ker := by
+    rw [mem_ker, map_mul, map_mul, map_mul, Subgroup.mem_center_iff.mp hz (f g), map_inv, map_inv,
+      mul_inv_cancel_right, mul_inv_cancel]
+  let c (g : G) : f.ker := ⟨g * z * g⁻¹ * z⁻¹, hker g⟩
+  have hc : Continuous c := by fun_prop
+  refine Subgroup.mem_center_iff.mpr fun g ↦ ?_
+  have h : g * z * g⁻¹ * z⁻¹ = 1 * z * 1⁻¹ * z⁻¹ :=
+    congrArg Subtype.val ((isPreconnected_range hc).subsingleton ⟨g, rfl⟩ ⟨1, rfl⟩)
+  rwa [one_mul, inv_one, mul_one, mul_inv_cancel, mul_inv_eq_one, mul_inv_eq_iff_eq_mul] at h
 
 /-- **The complement of a proper subgroup of a preconnected group is dense.** -/
 @[to_additive /-- **The complement of a proper additive subgroup of a preconnected additive group is
