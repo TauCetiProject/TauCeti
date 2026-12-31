@@ -41,6 +41,13 @@ a `(π₁(S, y), N_b)`-torsor in the sense of `TauCeti.IsSemilinearTorsor` (Kim,
 2010, pp. 637–642): `σ ∈ π₁(S, y)` acts by `γ ↦ s_a(σ) ∘ γ ∘ s_b(σ)⁻¹`, and this action is
 semilinear for the action of `π₁(S, y)` on `N_b` by conjugation through `s_b`.
 
+The types `N_b` and `ArithmeticPath` depend only on the points of the endpoints, while these two
+actions also depend on the sections `s_a` and `s_b`. So the actions are not global instances but
+definitions taking the endpoints explicitly
+(`TauCeti.FiniteEtaleScheme.Endpoint.geometricKernelAction` and
+`TauCeti.FiniteEtaleScheme.ArithmeticPath.endpointAction`), to be enabled with
+`attribute [local instance]`, or with `letI` when several sections at one point are compared.
+
 Its class in continuous nonabelian `H¹(π₁(S, y), N_b)` (`TauCeti.NonabelianH1.ofTorsor`) is the
 path class of `a` relative to `b` of nonabelian Chabauty (Kim, Cent. Eur. J. Math. 2010,
 pp. 637–642; Kim, Invent. Math. 2005, §1, Proposition 1). It is computed by **transport**: an
@@ -67,6 +74,9 @@ conjugate to `s_b` by an element of `N_b`
   `s_b`, and
   `TauCeti.FiniteEtaleScheme.Endpoint.splitting b` its splitting `s_b`.
 * `TauCeti.FiniteEtaleScheme.ArithmeticPath f ha hb`: the arithmetic paths from `b` to `a`.
+* `TauCeti.FiniteEtaleScheme.Endpoint.geometricKernelAction b` and
+  `TauCeti.FiniteEtaleScheme.ArithmeticPath.endpointAction a b`: the actions of `π₁(S, y)` on
+  `N_b` and on the arithmetic paths from `b` to `a`.
 * `TauCeti.FiniteEtaleScheme.ArithmeticPath.transport γ`: the splitting `t_γ` transported from `s_a`
   along `γ`.
 
@@ -129,9 +139,15 @@ def geometricKernel : Subgroup (Aut (fiber b)) :=
 
 variable {f hb} in
 /-- A loop at `b` lies in the geometric kernel exactly when its image in `S` is trivial. -/
+@[simp]
 theorem mem_geometricKernel_iff {σ : Aut (fiber b)} :
     σ ∈ geometricKernel f hb ↔ mapAutFiber f hb σ = 1 :=
   Iff.rfl
+
+/-- The image in `S` of an element of the geometric kernel is trivial. -/
+@[simp]
+theorem mapAutFiber_coe_geometricKernel (n : geometricKernel f hb) : mapAutFiber f hb n = 1 :=
+  mem_geometricKernel_iff.1 n.property
 
 /-- The geometric kernel is closed. -/
 theorem isClosed_geometricKernel : IsClosed (geometricKernel f hb : Set (Aut (fiber b))) := by
@@ -195,10 +211,14 @@ theorem surjective_mapAutFiber : Function.Surjective (mapAutFiber f b.comp_eq) :
   fun σ ↦ ⟨b.sect σ, b.mapAutFiber_sect σ⟩
 
 /-- `π₁(S, y)` acts on the geometric kernel `N_b` at an endpoint by conjugation through its
-section `s_b`. -/
-instance : MulDistribMulAction (Aut (fiber y)) (geometricKernel f b.comp_eq) :=
+section `s_b`. This is not a global instance: the type `N_b` depends only on the point of `b`, and
+two endpoints with the same point and different sections give different actions on it. -/
+@[implicit_reducible]
+def geometricKernelAction : MulDistribMulAction (Aut (fiber y)) (geometricKernel f b.comp_eq) :=
   MulDistribMulAction.compHom _
     ((MulAut.conjNormal (H := geometricKernel f b.comp_eq)).comp b.sect.toMonoidHom)
+
+attribute [local instance] geometricKernelAction
 
 /-- `σ ∈ π₁(S, y)` acts on `N_b` by conjugation by `s_b(σ)`. -/
 @[simp]
@@ -236,7 +256,7 @@ theorem isInducing_extension_inl : Topology.IsInducing b.extension.inl :=
 def splitting : b.extension.Splitting where
   toMonoidHom := b.sect.toMonoidHom
   rightInverse_rightHom σ := by
-    rw [extension_rightHom]
+    rw [extension_rightHom, MonoidHom.toFun_eq_coe, ContinuousMonoidHom.coe_toMonoidHom]
     exact b.mapAutFiber_sect σ
 
 @[simp]
@@ -355,7 +375,7 @@ instance : SMul (geometricKernel f hb)ᵐᵒᵖ (ArithmeticPath f ha hb) where
     { iso := op (n.unop : Aut (fiber b)) • γ.iso
       mapFiberIso_iso := by
         rw [Aut.op_smul_iso_def, unop_op, mapFiberIso_trans f _ hb, ← mapAutFiber_apply_asIso,
-          mem_geometricKernel_iff.1 n.unop.property, γ.mapFiberIso_iso]
+          mapAutFiber_coe_geometricKernel, γ.mapFiberIso_iso]
         simp }
 
 @[simp]
@@ -482,9 +502,12 @@ namespace ArithmeticPath
 
 variable {f : T ⟶ S} {y : Spec (.of Ω) ⟶ S} {a b : Endpoint f y}
 
+variable (a b) in
 /-- `σ ∈ π₁(S, y)` acts on arithmetic paths between endpoints `b` and `a` by
-`γ ↦ s_a(σ) ∘ γ ∘ s_b(σ)⁻¹`. -/
-instance : SMul (Aut (fiber y)) (ArithmeticPath f a.comp_eq b.comp_eq) where
+`γ ↦ s_a(σ) ∘ γ ∘ s_b(σ)⁻¹`. This is not a global instance: the type of arithmetic paths depends
+only on the points of `a` and `b`, not on the sections `s_a` and `s_b`. -/
+@[implicit_reducible]
+def endpointAction : MulAction (Aut (fiber y)) (ArithmeticPath f a.comp_eq b.comp_eq) where
   smul σ γ :=
     { iso := (b.sect σ)⁻¹.asIso ≪≫ γ.iso ≪≫ (a.sect σ).asIso
       mapFiberIso_iso := by
@@ -492,15 +515,20 @@ instance : SMul (Aut (fiber y)) (ArithmeticPath f a.comp_eq b.comp_eq) where
           ← mapAutFiber_apply_asIso, ← mapAutFiber_apply_asIso, γ.mapFiberIso_iso, map_inv,
           Endpoint.mapAutFiber_sect, Endpoint.mapAutFiber_sect]
         simp }
+  -- `iso_smul` needs the finished action, so the underlying paths of `•` are written out here.
+  one_smul γ := ArithmeticPath.ext <|
+    show (b.sect 1)⁻¹.asIso ≪≫ γ.iso ≪≫ (a.sect 1).asIso = γ.iso by simp
+  mul_smul σ τ γ := ArithmeticPath.ext <|
+    show (b.sect (σ * τ))⁻¹.asIso ≪≫ γ.iso ≪≫ (a.sect (σ * τ)).asIso =
+      (b.sect σ)⁻¹.asIso ≪≫ ((b.sect τ)⁻¹.asIso ≪≫ γ.iso ≪≫ (a.sect τ).asIso) ≪≫
+        (a.sect σ).asIso by simp
+
+attribute [local instance] Endpoint.geometricKernelAction endpointAction
 
 @[simp]
 theorem iso_smul (σ : Aut (fiber y)) (γ : ArithmeticPath f a.comp_eq b.comp_eq) :
     (σ • γ).iso = (b.sect σ)⁻¹.asIso ≪≫ γ.iso ≪≫ (a.sect σ).asIso :=
   (rfl)
-
-instance : MulAction (Aut (fiber y)) (ArithmeticPath f a.comp_eq b.comp_eq) where
-  one_smul γ := ArithmeticPath.ext <| by simp
-  mul_smul σ τ γ := ArithmeticPath.ext <| by simp
 
 instance : ContinuousSMul (Aut (fiber y)) (ArithmeticPath f a.comp_eq b.comp_eq) where
   continuous_smul := isInducing_iso.continuous_iff.2 <|
@@ -558,10 +586,10 @@ the splitting `σ ↦ γ⁻¹ ∘ s_a(σ) ∘ γ` of `π₁(T, b) → π₁(S, y
 def transport (γ : ArithmeticPath f a.comp_eq b.comp_eq) : b.extension.Splitting where
   toMonoidHom := γ.iso.symm.conjAut.toMonoidHom.comp a.sect.toMonoidHom
   rightInverse_rightHom σ := by
-    rw [Endpoint.extension_rightHom]
-    change mapAutFiber f b.comp_eq (γ.iso.symm.conjAut (a.sect σ)) = σ
-    refine (mapAutFiber_conjAut f a.comp_eq b.comp_eq γ.iso.symm (a.sect σ)).trans ?_
-    rw [Endpoint.mapAutFiber_sect, mapFiberIso_symm, γ.mapFiberIso_iso]
+    rw [Endpoint.extension_rightHom, MonoidHom.toFun_eq_coe, MonoidHom.comp_apply,
+      MulEquiv.coe_toMonoidHom, ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass,
+      mapAutFiber_conjAut f a.comp_eq b.comp_eq, Endpoint.mapAutFiber_sect, mapFiberIso_symm,
+      γ.mapFiberIso_iso]
     ext1
     simp [Iso.conjAut_apply]
 
@@ -583,7 +611,9 @@ variable {a' : S ⟶ T} (ha' : a' ≫ f = 𝟙 S)
 theorem coe_transport_ofSection
     (γ : ArithmeticPath f (Endpoint.ofSection ha' y).comp_eq b.comp_eq) :
     ⇑γ.transport = mapAutFiberPath a' rfl γ.iso.symm :=
-  funext fun σ ↦ (mapAutFiberPath_apply a' rfl γ.iso.symm σ).symm
+  funext fun σ ↦ by
+    rw [transport_apply, Endpoint.ofSection_sect_apply]
+    exact (mapAutFiberPath_apply a' rfl γ.iso.symm σ).symm
 
 /-- From the endpoint of a section `a'` of `f`, the transported section is the section
 `mapAutFiberSection` of `f` given by `a'` and the étale path `γ⁻¹`, whose image in `S` is the
@@ -594,7 +624,7 @@ theorem transport_eq_mapAutFiberSection
       b.comp_eq γ.iso.symm σ := by
   have hγ : mapFiberIso f (Category.comp_comp_eq_of_comp_eq_id y ha') b.comp_eq γ.iso.symm =
       Iso.refl _ :=
-    γ.symm.mapFiberIso_iso
+    (mapFiberIso_symm f _ _ γ.iso).trans (by rw [γ.mapFiberIso_iso, Iso.refl_symm])
   have hσ : (mapFiberIso f (Category.comp_comp_eq_of_comp_eq_id y ha') b.comp_eq
       γ.iso.symm).symm.conjAut σ = σ := by
     rw [hγ]
@@ -603,7 +633,9 @@ theorem transport_eq_mapAutFiberSection
   rw [transport_apply]
   refine Eq.trans ?_ (mapAutFiberSection_apply f a' rfl _ b.comp_eq γ.iso.symm σ).symm
   rw [hσ]
-  rfl
+  -- The two sides live over `(Endpoint.ofSection ha' y).pt` and `y ≫ a'`, which agree by
+  -- definition only, so the value of the section is substituted by `congrArg`, not by `rw`.
+  exact congrArg γ.iso.symm.conjAut (Endpoint.ofSection_sect_apply ha' y σ)
 
 end OfSection
 
