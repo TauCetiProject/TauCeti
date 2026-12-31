@@ -84,15 +84,10 @@ private lemma isIso_morphismRestrict_normalizationPullback_of_isLocalization [Fl
     (M : Submonoid Γ(S, U))
     (hM : letI := (g.appLE U V hVU).hom.toAlgebra; IsLocalization M Γ(Y, V)) :
     IsIso (f.normalizationPullback g ∣_ pullback.snd f.fromNormalization g ⁻¹ᵁ V) := by
-  have h₁ : pullback.snd f.fromNormalization g ⁻¹ᵁ V ≤
-      pullback.fst f.fromNormalization g ⁻¹ᵁ f.fromNormalization ⁻¹ᵁ U := by
-    rw [← Scheme.Hom.comp_preimage, pullback.condition, Scheme.Hom.comp_preimage]
-    exact Scheme.Hom.preimage_mono _ hVU
+  have h₁ := Scheme.Pullback.snd_preimage_le_fst_preimage f.fromNormalization g hVU
   have h₂ : f ⁻¹ᵁ U ≤ f.toNormalization ⁻¹ᵁ f.fromNormalization ⁻¹ᵁ U := by
     simp [← Scheme.Hom.comp_preimage]
-  have h₃ : pullback.snd f g ⁻¹ᵁ V ≤ pullback.fst f g ⁻¹ᵁ f ⁻¹ᵁ U := by
-    rw [← Scheme.Hom.comp_preimage, pullback.condition, Scheme.Hom.comp_preimage]
-    exact Scheme.Hom.preimage_mono _ hVU
+  have h₃ := Scheme.Pullback.snd_preimage_le_fst_preimage f g hVU
   set f₁ := pullback.map f g f.fromNormalization g f.toNormalization (𝟙 Y) (𝟙 S) (by simp)
     (by simp)
   have hm₂ : f₁ ≫ pullback.snd f.fromNormalization g = pullback.snd f g :=
@@ -119,8 +114,8 @@ private lemma isIso_morphismRestrict_normalizationPullback_of_isLocalization [Fl
   · algebraize [(f.fromNormalization.app U).hom, (f.app U).hom,
       ((pullback.fst f.fromNormalization g).appLE _ _ h₁).hom,
       ((pullback.fst f g).appLE _ _ h₃).hom]
-    have := f.fromNormalization.isLocalization_appLE_pullbackFst g hU hV hVU M hM h₁
-    have := f.isLocalization_appLE_pullbackFst g hU hV hVU M hM h₃
+    have := f.fromNormalization.isLocalization_appLE_pullbackFst g hU hV hVU M hM
+    have := f.isLocalization_appLE_pullbackFst g hU hV hVU M hM
     exact TauCeti.IsLocalization.injective_of_apply_algebraMap_eq M
       (φ := { (f.toNormalization.appLE _ _ h₂).hom with commutes' := R₃ }) hNinj R₁
   · algebraize [(g.appLE U V hVU).hom, (f.app U).hom, ((pullback.fst f g).appLE _ _ h₃).hom,
@@ -128,7 +123,7 @@ private lemma isIso_morphismRestrict_normalizationPullback_of_isLocalization [Fl
     have : IsScalarTower Γ(S, U) Γ(Y, V) Γ(pullback f g, pullback.snd f g ⁻¹ᵁ V) :=
       .of_algebraMap_eq' (by simp only [RingHom.algebraMap_toAlgebra, ← CommRingCat.hom_comp,
         app_eq_appLE, appLE_comp_appLE, pullback.condition])
-    have := f.isLocalization_appLE_pullbackFst g hU hV hVU M hM h₃
+    have := f.isLocalization_appLE_pullbackFst g hU hV hVU M hM
     refine TauCeti.IsLocalization.mem_of_isIntegral (S := Γ(X, f ⁻¹ᵁ U)) M (T := F.hom.range)
       (fun b ↦ ⟨_, R₂ b⟩) (fun x hx ↦ ⟨(pullback.fst f.fromNormalization g).appLE _ _ h₁
         ((f.normalizationObjIso hU).inv ⟨x, hx⟩), ?_⟩) hs

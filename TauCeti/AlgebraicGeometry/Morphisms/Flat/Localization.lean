@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
+public import TauCeti.AlgebraicGeometry.Pullback.OpenImmersion
 import TauCeti.Algebra.Category.Ring.Pushout
 
 /-!
@@ -38,11 +39,13 @@ variable {X S Y : Scheme.{u}} (f : X ⟶ S) [QuasiCompact f] [QuasiSeparated f] 
 `X ×_S Y` over the preimage of `V` are the localization of `Γ(X, f⁻¹ U)` at the image of `M`. -/
 theorem isLocalization_appLE_pullbackFst [Flat g] {U : S.Opens} (hU : IsAffineOpen U)
     {V : Y.Opens} (hV : IsAffineOpen V) (hVU : V ≤ g ⁻¹ᵁ U) (M : Submonoid Γ(S, U))
-    (hM : letI := (g.appLE U V hVU).hom.toAlgebra; IsLocalization M Γ(Y, V))
-    (h : pullback.snd f g ⁻¹ᵁ V ≤ pullback.fst f g ⁻¹ᵁ f ⁻¹ᵁ U) :
-    letI := (f.app U).hom.toAlgebra; letI := ((pullback.fst f g).appLE _ _ h).hom.toAlgebra
+    (hM : letI := (g.appLE U V hVU).hom.toAlgebra; IsLocalization M Γ(Y, V)) :
+    letI := (f.app U).hom.toAlgebra
+    letI := ((pullback.fst f g).appLE _ _
+      (Scheme.Pullback.snd_preimage_le_fst_preimage f g hVU)).hom.toAlgebra
     IsLocalization (Algebra.algebraMapSubmonoid Γ(X, f ⁻¹ᵁ U) M)
       Γ(pullback f g, pullback.snd f g ⁻¹ᵁ V) := by
+  have h := Scheme.Pullback.snd_preimage_le_fst_preimage f g hVU
   have hP := (isIso_pushoutSection_iff (IsPullback.of_hasPullback f g) hVU le_rfl
     (UY := pullback.snd f g ⁻¹ᵁ V) (inf_eq_right.mpr h).symm).mp
     (isIso_pushoutSection_of_isQuasiSeparated_of_flat_right _ _ _ _ hU hV

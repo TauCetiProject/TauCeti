@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.Localization.Saturation
+import Mathlib.RingTheory.Localization.Algebra
 
 /-!
 # Algebra homomorphisms out of a localization
@@ -146,10 +147,9 @@ theorem IsLocalization.injective_of_apply_algebraMap_eq {R C D Cₘ Dₘ : Type*
     [IsLocalization (Algebra.algebraMapSubmonoid D M) Dₘ] {φ : C →ₐ[R] D}
     (hφ : Function.Injective φ) {F : Cₘ →+* Dₘ}
     (hF : ∀ c, F (algebraMap C Cₘ c) = algebraMap D Dₘ (φ c)) : Function.Injective F := by
-  have : IsLocalization ((Algebra.algebraMapSubmonoid C M).map φ.toRingHom) Dₘ := by
-    rw [AlgHom.toRingHom_eq_coe, ← Submonoid.map_coe_toMonoidHom, AlgHom.toRingHom_toMonoidHom,
-      Submonoid.map_coe_toMonoidHom, Algebra.algebraMapSubmonoid_map_eq M φ]
-    infer_instance
+  let : Algebra R Dₘ := ((algebraMap D Dₘ).comp (algebraMap R D)).toAlgebra
+  have : IsScalarTower R D Dₘ := .of_algebraMap_eq' rfl
+  have := IsLocalization.isLocalization_algebraMapSubmonoid_map_algHom M Dₘ φ
   rw [← IsLocalization.map_unique (M := Algebra.algebraMapSubmonoid C M) (S := Cₘ) (Q := Dₘ)
     (g := φ.toRingHom) (hy := Submonoid.le_comap_map _) F hF]
   exact IsLocalization.map_injective_of_injective _ _ _ hφ
