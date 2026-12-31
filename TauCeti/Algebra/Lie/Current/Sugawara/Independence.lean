@@ -161,7 +161,7 @@ theorem hasJetSymbols_sugawaraMode (h : (2 * a) • Φ = killingForm K L) :
     rw [← vacuumMode_sugawaraVacuum, sub_add_cancel]
   convert hasJetSymbols_vacuumMode (v := fun _ : Unit ↦ sugawaraVacuum Φ hΦ hΦs a)
     (fun _ n ↦ hS n ▸ sugawaraMode_mem_center h (n - 1))
-    (fun _ ↦ sugawaraVacuum_mem_vacuumDegreePiece Φ hΦ hΦs a)
+    (fun _ ↦ sugawaraVacuum_mem_vacuumDegreePiece)
     (fun _ ↦ hasVacuumSymbol_sugawaraVacuum Φ hΦ hΦs a) using 4 with _ j
   rw [hS]
   congr 1

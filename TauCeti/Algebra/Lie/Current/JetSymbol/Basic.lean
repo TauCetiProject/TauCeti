@@ -24,15 +24,15 @@ for the PBW filtration is the arc algebra of `S(L)`
 invariant of the formal currents `L⟦u⟧`
 (`TauCeti.CurrentAlgebra.orderExtensionArcEquiv_symbol_mem_currentInvariants`).
 
-**Series with jet symbols.** Let `Sᵢ(t) = ∑ⱼ s i j tʲ`, for `i` in a finite type `ι`, be series of
-elements of `Z`, and let `P i` be elements of `S(L)`. We say that the series have the jet symbols
+**Series with jet symbols.** Let `Sᵢ(t) = ∑ⱼ s i j tʲ`, for `i` in a type `ι`, be series of elements
+of `Z`, and let `P i` be elements of `S(L)`. We say that the series have the jet symbols
 `P i` in degrees `d i` (`TauCeti.CurrentAlgebra.HasJetSymbols`) if in every quotient `U / I_N` the
 coefficient `s i j` vanishes for `j < -d i N`, and the coefficient `s i (k - d i N)` has as symbol
 the jet coordinate `(P i)⁽ᵏ⁾`. An example is the series of Segal--Sugawara modes at the critical
 level, with the quadratic Casimir element as jet symbol, see
 `TauCeti.Algebra.Lie.Current.Sugawara.Independence`.
 
-**The comparison.** For such series there is a continuous homomorphism
+**The comparison.** If `ι` is finite, then for such series there is a continuous homomorphism
 
 `lim_N K[q_(i,j) : j ≥ -N] → Z`,  `q_(i,j) ↦ s i j`,
 
@@ -51,8 +51,9 @@ from the coordinate algebra of the `ι`-tuples of Laurent series
 symbol of an element of `Z` modulo `I_N` is a polynomial in the symbols of the `s i j`; subtracting
 the same polynomial in the `s i j` lowers the filtration degree. So `Z` is generated modulo each
 `Z ∩ ker (Û → U / I_N)`, although the filtration degrees of the approximations of an element of `Z`
-may be unbounded as `N` grows. Hence the image is dense, and it is closed because the coordinate
-algebra is complete.
+may be unbounded as `N` grows. Hence the polynomials in the `s i j` are dense in `Z`. This holds for
+any type `ι`; finiteness is assumed only from the homomorphism of the comparison onwards. Its image
+is then dense, and it is closed because the coordinate algebra is complete.
 
 ## Main definitions
 
@@ -379,10 +380,10 @@ coordinate algebra is dense in the center. -/
 theorem denseRange_centerHom (h : HasJetSymbols P d s)
     (hL : ArcAlgebra.currentInvariants (SymmetricAlgebra.lieModuleDerivation K L L) ≤
       Algebra.adjoin K (Set.range fun p : ι × ℕ ↦ jetCoord K ⊤ (P p.1) p.2)) :
-    DenseRange h.centerHom := fun z ↦
-  (mem_closure_iff_nhds_basis ((hasBasis_nhds_zero_center Φ hΦ hΦs a).nhds_of_zero z)).2 fun N _ ↦
-    have ⟨x, hx⟩ := h.exists_sub_centerHom_mem hL z N
-    ⟨_, ⟨x, rfl⟩, by simpa using neg_mem hx⟩
+    DenseRange h.centerHom := by
+  have hle : Algebra.adjoin K (Set.range fun p : ι × ℤ ↦ s p.1 p.2) ≤ h.centerHom.range :=
+    Algebra.adjoin_le <| Set.range_subset_iff.2 fun p ↦ ⟨_, h.centerHom_coord p.1 p.2⟩
+  exact (h.dense_adjoin_range_of_currentInvariants_le hL).mono hle
 
 /-- The polynomials in the central elements `s i j` are dense in the center as soon as the image of
 the coordinate algebra is. -/

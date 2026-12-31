@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Current.Sugawara.Vacuum.Basic
-public import TauCeti.Algebra.Lie.Current.Vacuum.Grading
 public import TauCeti.Algebra.Lie.Current.Vacuum.Symbol
 public import TauCeti.Algebra.Lie.Killing.SymmetricAlgebra
 import TauCeti.Algebra.Lie.Current.Sugawara.Vacuum.Field
@@ -20,7 +19,8 @@ Let `L` be a finite-dimensional Lie algebra over a field `K` with nondegenerate 
 central extension `ĝ` of an invariant symmetric form on `L` at a central value.
 
 The Segal--Sugawara vector `S₋₂|0⟩ = ∑ᵢ (xᵢ)₋₁ (yᵢ)₋₁|0⟩`, for Killing-dual bases `xᵢ`, `yᵢ` of `L`
-(`TauCeti.CurrentAlgebra.sugawaraVacuum`), has conformal weight two, and its symbol is the quadratic
+(`TauCeti.CurrentAlgebra.sugawaraVacuum`), has conformal weight two
+(`TauCeti.CurrentAlgebra.sugawaraVacuum_mem_vacuumDegreePiece`), and its symbol is the quadratic
 Casimir element `Ω = ∑ᵢ xᵢ yᵢ` of `S(L)`, evaluated at the origin of the arcs of `L*`. The
 Segal--Sugawara modes `Sₙ ∈ Û` (`TauCeti.CurrentAlgebra.sugawaraMode`) are the modes of this vector.
 So by the general description of the symbols of modes
@@ -32,7 +32,6 @@ These statements hold at every level and central value, over every field.
 ## Main results
 
 * `TauCeti.CurrentAlgebra.hasVacuumSymbol_sugawaraVacuum`: the symbol of `S₋₂|0⟩` is `Ω`.
-* `TauCeti.CurrentAlgebra.sugawaraVacuum_mem_vacuumDegreePiece`: `S₋₂|0⟩` has conformal weight two.
 * `TauCeti.CurrentAlgebra.exists_symbol_sugawaraMode_eq_jetCoord`: for `n ≤ 2 N - 2` the symbol of
   `Sₙ` in `U / I_N` is the jet coordinate `Ω⁽²ᴺ⁻²⁻ⁿ⁾`.
 
@@ -60,16 +59,6 @@ variable {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L] [FiniteDimensional
 local notation "c" => twoCocycleOfBilinear K L Φ hΦ hΦs
 local notation "E" => LieAlgebra.ofTwoCocycle c
 local notation "B" => orderExtensionLieSubalgebra Φ hΦ hΦs
-
-/-- **The Segal--Sugawara vector `S₋₂|0⟩` has conformal weight two**, at every level and central
-value and in every characteristic. -/
-theorem sugawaraVacuum_mem_vacuumDegreePiece :
-    sugawaraVacuum Φ hΦ hΦs a ∈ vacuumDegreePiece Φ hΦ hΦs a 2 := by
-  rw [sugawaraVacuum_eq_sum (Module.finBasis K L)]
-  refine Submodule.sum_mem _ fun i _ ↦ ?_
-  rw [mul_smul]
-  simpa using envelopingι_single_smul_mem_vacuumDegreePiece Φ hΦ hΦs a 0 1 _
-    (envelopingι_single_smul_vacuum_mem_vacuumDegreePiece Φ hΦ hΦs a 0 _)
 
 /-- **The symbol of the quadratic Segal--Sugawara state** `S₋₂|0⟩` in degree two is the quadratic
 Casimir element of `S(L)`, evaluated at the origin of the arcs of `L*`, at every level and central

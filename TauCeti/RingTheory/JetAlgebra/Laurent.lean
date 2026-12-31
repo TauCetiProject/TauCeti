@@ -8,8 +8,8 @@ module
 public import Mathlib.RingTheory.LaurentSeries
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Homogeneous
 public import TauCeti.RingTheory.JetAlgebra.Basic
+import TauCeti.RingTheory.Derivation.HasseSchmidt.LaurentSeries
 import TauCeti.RingTheory.HahnSeries.PowerSeries
-import TauCeti.RingTheory.LaurentSeries.HasseDeriv
 
 /-!
 # Functions on arcs along Laurent series
@@ -28,14 +28,13 @@ over the arc algebra. On homogeneous elements of degree `d` it is `p ↦ t⁻ᵈ
 
 ## Main definitions
 
-* `LaurentSeries.hasseSchmidtDerivation`: the Hasse derivatives of Laurent series over a commutative
-  ring as a Hasse--Schmidt derivation.
 * `TauCeti.ArcAlgebra.laurentLift`: the values of functions on arcs along a Laurent series.
 * `TauCeti.ArcAlgebra.poleArc`: the universal arc with a pole of given order.
 
 ## Main results
 
 * `TauCeti.ArcAlgebra.laurentLift_jetCoord`: the values of the jet coordinates.
+* `TauCeti.ArcAlgebra.poleArc_ι`: the universal arc with a pole on the generators.
 * `TauCeti.ArcAlgebra.coeff_poleArc_of_mem_homogeneousSubmodule`: the value of a homogeneous
   element on the universal arc with a pole.
 -/
@@ -49,27 +48,6 @@ open scoped LaurentSeries PowerSeries
 
 -- Match the coefficientwise algebra structure used by formal currents.
 attribute [local instance 1100] HahnSeries.instAlgebra
-
-namespace LaurentSeries
-
-variable (R T : Type*) [CommRing R] [CommRing T] [Algebra R T]
-
-/-- The Hasse derivatives of Laurent series over a commutative ring, as a Hasse--Schmidt derivation
-of infinite order. -/
-def hasseSchmidtDerivation : HasseSchmidtDerivation R T⸨X⸩ T⸨X⸩ ⊤ where
-  toFun k := hasseDeriv R k
-  zeroth_map_one' := by ext n; simp
-  leibniz' k _ f g := by
-    have h (k : ℕ) (f : T⸨X⸩) : hasseDeriv R k f = hasseDeriv T k f := by ext n; simp
-    simp only [h]
-    exact hasseDeriv_mul k f g
-  eq_zero_of_lt' k hk := by simp at hk
-
-@[simp]
-theorem hasseSchmidtDerivation_apply (k : ℕ) (f : T⸨X⸩) :
-    hasseSchmidtDerivation R T k f = hasseDeriv R k f := (rfl)
-
-end LaurentSeries
 
 namespace TauCeti.ArcAlgebra
 
@@ -119,6 +97,15 @@ def poleArc (N : ℤ) : SymmetricAlgebra R M →ₐ[R] 𝒜⸨X⸩ :=
 
 variable {R M}
 
+/-- The value of a generator `x` on the universal arc with a pole of order `N`, as the product of
+`t⁻ᴺ` and the power series `∑ₖ x⁽ᵏ⁾ tᵏ`. -/
+@[simp]
+theorem poleArc_ι (N : ℤ) (x : M) :
+    poleArc R M N (SymmetricAlgebra.ι R M x) =
+      HahnSeries.single (-N) 1 * HahnSeries.ofPowerSeries ℤ 𝒜
+        (homEquiv R (SymmetricAlgebra R M) 𝒜 (AlgHom.id R 𝒜) (SymmetricAlgebra.ι R M x)) := by
+  simp [poleArc]
+
 /-- The value of a homogeneous element of degree `d` on the universal arc with a pole of order `N`
 is `p(t⁻ᴺ A(t)) = t⁻ᵈᴺ ∑ₖ p⁽ᵏ⁾ tᵏ`. -/
 theorem coeff_poleArc_of_mem_homogeneousSubmodule {d : ℕ} {p : SymmetricAlgebra R M}
@@ -128,7 +115,7 @@ theorem coeff_poleArc_of_mem_homogeneousSubmodule {d : ℕ} {p : SymmetricAlgebr
   rw [AlgHom.apply_eq_pow_mul_of_forall_ι_eq
     ((HahnSeries.ofPowerSeriesAlg ℤ R).comp
       (homEquiv R (SymmetricAlgebra R M) 𝒜 (AlgHom.id R 𝒜)))
-    (poleArc R M N) (HahnSeries.single (-N) 1) (fun x ↦ by simp [poleArc]) hp,
+    (poleArc R M N) (HahnSeries.single (-N) 1) (fun x ↦ by simp) hp,
     HahnSeries.single_pow, one_pow, HahnSeries.coeff_single_mul, one_mul, AlgHom.comp_apply,
     HahnSeries.coe_ofPowerSeriesAlg, PowerSeries.coeff_coe]
   have hn : n - d • -N = n + d * N := by simp
@@ -141,8 +128,8 @@ theorem coeff_poleArc_of_mem_homogeneousSubmodule {d : ℕ} {p : SymmetricAlgebr
     omega
   · omega
 
-/-- The value of a generator `x` on the universal arc with a pole of order `N` is
-`t⁻ᴺ ∑ₖ x⁽ᵏ⁾ tᵏ`. -/
+/-- The coefficients of the value `t⁻ᴺ ∑ₖ x⁽ᵏ⁾ tᵏ` of a generator `x` on the universal arc with a
+pole of order `N`. -/
 theorem coeff_poleArc_ι (N n : ℤ) (x : M) :
     (poleArc R M N (SymmetricAlgebra.ι R M x)).coeff n =
       if 0 ≤ n + N then jetCoord R ⊤ (SymmetricAlgebra.ι R M x) (n + N).toNat else 0 := by
