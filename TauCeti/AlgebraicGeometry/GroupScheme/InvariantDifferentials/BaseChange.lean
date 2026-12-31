@@ -86,7 +86,7 @@ open Scheme.Modules
 
 /-- Naturality of the invariant-differential base-change isomorphism with respect to change of the
 monoid scheme. -/
-theorem invariantDifferentialsBaseChangeIso_pullbackMap
+theorem invariantDifferentialsBaseChangeIso_invariantDifferentialsMap
     {S S' : Scheme.{u}} {g : S' ⟶ S}
     (G H : Over S) [MonObj G] [MonObj H] (f : G ⟶ H)
     (hleft : η[G].left ≫ f.left = η[H].left)
@@ -97,10 +97,10 @@ theorem invariantDifferentialsBaseChangeIso_pullbackMap
     (hq : η[H'].left ≫ q = g ≫ η[H].left)
     (f' : G' ⟶ H')
     (hf : p ≫ f.left = f'.left ≫ q) :
-    (Scheme.Modules.pullback g).map (pullbackMap G H f hleft) ≫
+    (Scheme.Modules.pullback g).map (invariantDifferentialsMap G H f hleft) ≫
         (invariantDifferentialsBaseChangeIso g G G' p Hp hp).hom =
       (invariantDifferentialsBaseChangeIso g H H' q Hq hq).hom ≫
-        pullbackMap G' H' f'
+        invariantDifferentialsMap G' H' f'
           (congrArg Over.Hom.left (Over.hom_ext_of_isPullback Hq (x := η[G'] ≫ f')
             (y := η[H']) (by
               rw [Over.comp_left,

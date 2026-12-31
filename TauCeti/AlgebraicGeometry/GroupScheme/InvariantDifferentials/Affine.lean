@@ -152,7 +152,7 @@ noncomputable def affineColie {R B : Type u} [CommRing R] [CommRing B] [Algebra 
 
 /-- The conormal comparison is the composite of the conormal-to-Kähler comparison, the pullback
 comparison of affine differentials, and the chart comparison. -/
-theorem affineColie_eq {R B : Type u} [CommRing R] [CommRing B] [Algebra R B]
+theorem affineColie_def {R B : Type u} [CommRing R] [CommRing B] [Algebra R B]
     (G : Over (Spec (.of R))) [MonObj G]
     (chart : Spec (.of B) ⟶ G.left) [TauCeti.AlgebraicGeometry.FormallyEtale chart]
     (hchart : chart ≫ G.hom = Spec.map (CommRingCat.ofHom (algebraMap R B)))
@@ -195,7 +195,7 @@ theorem affineColie_toCotangent {R B : Type u} [CommRing R] [CommRing B] [Algebr
             (ModuleCat.of B Ω[B⁄R])).hom
             (ε.kerCotangentEquivTensorKaehler y)) := by
     intro y
-    rw [affineColie_eq]
+    rw [affineColie_def]
     let isoA := (CommRingCat.ofHom (ε : B →+* R)).moduleSpecΓPullbackTildeIso
       (ModuleCat.of B Ω[B⁄R])
     let isoB := (affineColieSectionsIso G chart hchart ε hu).symm

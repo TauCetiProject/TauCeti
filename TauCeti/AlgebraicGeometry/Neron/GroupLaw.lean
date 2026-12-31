@@ -196,6 +196,8 @@ end NeronModel
 
 variable {S T : Scheme.{u}} {j : T ⟶ S} {A : Over T} [GrpObj A]
 
+namespace NeronModel
+
 /-- The group law on a base change of a Néron model is the base change of its group law. -/
 theorem baseChange_grpObj_toMonObj {T S T' S' : Scheme.{u}} {j : T ⟶ S}
     {j' : T' ⟶ S'} {g : S' ⟶ S} {g' : T' ⟶ T} {A : Over T} [GrpObj A]
@@ -224,7 +226,7 @@ theorem one_baseChange_model {T S T' S' : Scheme.{u}} {j : T ⟶ S}
 
 /-- The unit section of the base change of a Néron model projects to the base change of its unit
 section. -/
-@[simp, reassoc]
+@[simp]
 theorem baseChange_one_left_fst {T S T' S' : Scheme.{u}} {j : T ⟶ S}
     {j' : T' ⟶ S'} {g' : T' ⟶ T} {g : S' ⟶ S} {A : Over T} [GrpObj A]
     (sq : IsPullback j' g' g j) [Smooth g] (M : NeronModel j A) :
@@ -233,8 +235,20 @@ theorem baseChange_one_left_fst {T S T' S' : Scheme.{u}} {j : T ⟶ S}
   rw [one_baseChange_model sq M]
   exact Over.baseChange_section_left_fst g (η[M.model])
 
+/-- The unit section of the base change of a Néron model projects to the base change of its unit
+section, followed by any morphism out of the model. -/
+@[simp]
+theorem baseChange_one_left_fst_assoc {T S T' S' : Scheme.{u}} {j : T ⟶ S}
+    {j' : T' ⟶ S'} {g' : T' ⟶ T} {g : S' ⟶ S} {A : Over T} [GrpObj A]
+    (sq : IsPullback j' g' g j) [Smooth g] (M : NeronModel j A) {Z : Scheme.{u}}
+    (k : M.model.left ⟶ Z) :
+    η[(NeronModel.baseChange sq M).model].left ≫ pullback.fst M.model.hom g ≫ k =
+      g ≫ η[M.model].left ≫ k :=
+  (Category.assoc _ _ _).symm.trans <|
+    (congrArg (· ≫ k) (baseChange_one_left_fst sq M)).trans (Category.assoc _ _ _)
+
 /-- The unit section of a Néron model restricts to the unit section of the generic fibre. -/
-@[simp, reassoc]
+@[reassoc (attr := simp)]
 theorem one_left_comp_genericι (M : NeronModel j A) :
     η[A].left ≫ M.genericι = j ≫ η[M.model].left := by
   rw [← Model.genericIso_inv_left_fst, ← Category.assoc]
@@ -243,6 +257,8 @@ theorem one_left_comp_genericι (M : NeronModel j A) :
     Over.one_hom_left M.genericIso.inv
   rw [h]
   exact Over.baseChange_section_left_fst j (η[M.model])
+
+end NeronModel
 
 end Neron
 

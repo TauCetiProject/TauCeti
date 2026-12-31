@@ -30,8 +30,8 @@ the square. It is an isomorphism if `g'` is an open immersion and `Ω_{Y'/Y}` va
   `g'^* Ω_{X/Y} ⟶ Ω_{X'/Y'}` of a commutative square.
 * `CategoryTheory.CommSq.relativeDifferentialsPullbackHom_comp`: its compatibility with
   composition of squares.
-* `CategoryTheory.CommSq.relativeDifferentialsPullbackHom_baseChange`: naturality of the canonical
-  morphism with respect to base change along the total spaces.
+* `CategoryTheory.CommSq.relativeDifferentialsPullbackHom_naturality`: naturality of the canonical
+  morphism around a commutative cube of commutative squares.
 * `CategoryTheory.CommSq.relativeDifferentialsPullbackHom_eq_of_app_d`: for an open immersion
   `g'`, its expression through any morphism `Ω_{X'/Y} ⟶ Ω_{X'/Y'}` with `d a ↦ d a`.
 * `CategoryTheory.CommSq.isIso_relativeDifferentialsPullbackHom_of_isOpenImmersion`: it is an
@@ -250,9 +250,9 @@ theorem isIso_relativeDifferentialsPullbackHom_of_isOpenImmersion [IsOpenImmersi
   rw [sq.relativeDifferentialsPullbackHom_of_isOpenImmersion hg]
   infer_instance
 
-/-- The canonical map on relative differentials is natural with respect to base change along a
-morphism of the total spaces, for two commutative squares over arbitrary base squares. -/
-theorem relativeDifferentialsPullbackHom_baseChange
+/-- The canonical map on relative differentials is natural around a commutative cube of
+commutative squares. -/
+theorem relativeDifferentialsPullbackHom_naturality
     {S S' T T' X X' Y Y' : Scheme.{u}} {g : S' ⟶ S} {b : S ⟶ T} {b' : S' ⟶ T'}
     {h : T' ⟶ T}
     {qX : X ⟶ S} {qX' : X' ⟶ S'} {p : X' ⟶ X} (hp : CommSq p qX' qX g)

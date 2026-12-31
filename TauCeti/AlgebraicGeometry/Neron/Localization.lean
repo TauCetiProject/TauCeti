@@ -322,6 +322,8 @@ end NeronModel
 
 open scoped CategoryTheory.Obj MonObj
 
+namespace NeronModel
+
 /-- The group law of the localization of a Néron model is the base change of the group law of
 the model. -/
 theorem localize_grpObj_toMonObj {S : Scheme.{u}} [IsIntegral S] [QuasiSeparatedSpace S]
@@ -356,7 +358,7 @@ theorem one_localize_model {S : Scheme.{u}} [IsIntegral S] [QuasiSeparatedSpace 
 
 /-- The unit section of the localization of a Néron model projects to the base change of its unit
 section. -/
-@[simp, reassoc]
+@[simp]
 theorem localize_one_left_fst {S : Scheme.{u}} [IsIntegral S] [QuasiSeparatedSpace S]
     {A : Over (Spec S.functionField)} [GrpObj A]
     (M : NeronModel (S.fromSpecStalk (genericPoint S)) A) (s : S) :
@@ -364,6 +366,20 @@ theorem localize_one_left_fst {S : Scheme.{u}} [IsIntegral S] [QuasiSeparatedSpa
       S.fromSpecStalk s ≫ η[M.model].left := by
   rw [one_localize_model M s]
   exact Over.baseChange_section_left_fst (S.fromSpecStalk s) (η[M.model])
+
+/-- The unit section of the localization of a Néron model projects to the base change of its unit
+section, followed by any morphism out of the model. -/
+@[simp]
+theorem localize_one_left_fst_assoc {S : Scheme.{u}} [IsIntegral S] [QuasiSeparatedSpace S]
+    {A : Over (Spec S.functionField)} [GrpObj A]
+    (M : NeronModel (S.fromSpecStalk (genericPoint S)) A) (s : S) {Z : Scheme.{u}}
+    (k : M.model.left ⟶ Z) :
+    η[(M.localize s).model].left ≫ pullback.fst M.model.hom (S.fromSpecStalk s) ≫ k =
+      S.fromSpecStalk s ≫ η[M.model].left ≫ k :=
+  (Category.assoc _ _ _).symm.trans <|
+    (congrArg (· ≫ k) (localize_one_left_fst M s)).trans (Category.assoc _ _ _)
+
+end NeronModel
 
 end Neron
 

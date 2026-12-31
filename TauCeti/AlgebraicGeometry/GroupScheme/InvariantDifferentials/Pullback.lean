@@ -27,14 +27,15 @@ identity and composition laws.
   `TauCeti.GroupScheme.invariantDifferentialsPullbackHom_comp` and
   `TauCeti.GroupScheme.invariantDifferentialsPullbackHom_congr`: its identity, composition and
   congruence laws.
-* `TauCeti.GroupScheme.pullbackMap`: the map `ω_{H/S} ⟶ ω_{G/S}` induced by a morphism
+* `TauCeti.GroupScheme.invariantDifferentialsMap`: the map `ω_{H/S} ⟶ ω_{G/S}` induced by a morphism
   `f : G ⟶ H` preserving the unit sections.
-* `TauCeti.GroupScheme.pullbackMap_def`: its defining formula.
-* `TauCeti.GroupScheme.pullbackMap_id` and `TauCeti.GroupScheme.pullbackMap_comp`: its identity
-  and composition laws.
-* `TauCeti.GroupScheme.invariantDifferentialsPullbackHom_comp_pullbackMap` and
-  `TauCeti.GroupScheme.invariantDifferentialsPullbackHom_pullbackMap_left`: precomposition laws
-  for `pullbackMap`.
+* `TauCeti.GroupScheme.invariantDifferentialsMap_def`: its defining formula.
+* `TauCeti.GroupScheme.invariantDifferentialsMap_id` and
+  `TauCeti.GroupScheme.invariantDifferentialsMap_comp`: its identity and composition laws.
+* `TauCeti.GroupScheme.invariantDifferentialsPullbackHom_comp_invariantDifferentialsMap` and
+  `TauCeti.GroupScheme.pullback_map_invariantDifferentialsMap_comp_invariantDifferentialsPullbackHom`:
+  postcomposition and precomposition laws for `invariantDifferentialsPullbackHom` with
+  `invariantDifferentialsMap`.
 * `TauCeti.GroupScheme.invariantDifferentialsPullbackHom_naturality`: naturality of the pullback
   map of invariant differentials over a commutative square.
 -/
@@ -52,8 +53,9 @@ noncomputable section
 
 variable {S : Scheme.{u}}
 
-/-- The map on invariant differentials induced by a morphism of monoid schemes compatible with
-the unit sections. -/
+/-- The map `g^* ω_{G/S} ⟶ ω_{G'/S'}` on invariant differentials induced by a commutative square
+with top morphism `p : G'.left ⟶ G.left` over `g : S' ⟶ S` that is compatible with the unit
+sections. -/
 noncomputable def invariantDifferentialsPullbackHom
     {S S' : Scheme.{u}} (g : S' ⟶ S) (G : Over S) [MonObj G] (G' : Over S') [MonObj G']
     (p : G'.left ⟶ G.left) (sq : CommSq p G'.hom G.hom g)
@@ -170,38 +172,38 @@ theorem invariantDifferentialsPullbackHom_congr
   simp only [Scheme.Modules.pullbackCongr_refl, Iso.refl_hom, NatTrans.id_app,
     Category.id_comp]
 
-/-- The map on invariant differentials induced by a morphism of monoid schemes compatible with
-the unit sections. -/
-noncomputable def pullbackMap (G H : Over S) [MonObj G] [MonObj H]
+/-- The map `ω_{H/S} ⟶ ω_{G/S}` on invariant differentials induced by a morphism of monoid
+schemes `f : G ⟶ H` compatible with the unit sections. -/
+noncomputable def invariantDifferentialsMap (G H : Over S) [MonObj G] [MonObj H]
     (f : G ⟶ H) (hleft : η[G].left ≫ f.left = η[H].left) :
     invariantDifferentials H ⟶ invariantDifferentials G :=
   (Scheme.Modules.pullbackId S).inv.app (invariantDifferentials H) ≫
     invariantDifferentialsPullbackHom (𝟙 S) H G f.left (Over.hom_commSq G H f)
       (by simpa using hleft)
 
-/-- Defining formula for `pullbackMap`. -/
-theorem pullbackMap_def (G H : Over S) [MonObj G] [MonObj H]
+/-- Defining formula for `invariantDifferentialsMap`. -/
+theorem invariantDifferentialsMap_def (G H : Over S) [MonObj G] [MonObj H]
     (f : G ⟶ H) (hleft : η[G].left ≫ f.left = η[H].left) :
-    pullbackMap G H f hleft =
+    invariantDifferentialsMap G H f hleft =
       (Scheme.Modules.pullbackId S).inv.app (invariantDifferentials H) ≫
         invariantDifferentialsPullbackHom (𝟙 S) H G f.left (Over.hom_commSq G H f)
           (by simpa using hleft) :=
   (rfl)
 
-/-- `pullbackMap` is constant on equal morphisms. -/
-theorem pullbackMap_congr (G H : Over S) [MonObj G] [MonObj H] {f g : G ⟶ H}
+/-- `invariantDifferentialsMap` is constant on equal morphisms. -/
+theorem invariantDifferentialsMap_congr (G H : Over S) [MonObj G] [MonObj H] {f g : G ⟶ H}
     (hfg : f = g) (hf : η[G].left ≫ f.left = η[H].left)
     (hg : η[G].left ≫ g.left = η[H].left) :
-    pullbackMap G H f hf = pullbackMap G H g hg := by
+    invariantDifferentialsMap G H f hf = invariantDifferentialsMap G H g hg := by
   subst hfg
   rfl
 
 /-- Pullback of invariant differentials along the identity of a monoid scheme is the identity. -/
 @[simp]
-theorem pullbackMap_id (G : Over S) [MonObj G] :
-    pullbackMap G G (𝟙 G) (by rw [Over.id_left, Category.comp_id]) =
+theorem invariantDifferentialsMap_id (G : Over S) [MonObj G] :
+    invariantDifferentialsMap G G (𝟙 G) (by rw [Over.id_left, Category.comp_id]) =
       𝟙 (invariantDifferentials G) := by
-  rw [pullbackMap_def]
+  rw [invariantDifferentialsMap_def]
   have hgen : invariantDifferentialsPullbackHom (𝟙 S) G G (Over.Hom.left (𝟙 G))
       (Over.hom_commSq G G (𝟙 G))
       (by simp [Over.id_left]) =
@@ -210,11 +212,11 @@ theorem pullbackMap_id (G : Over S) [MonObj G] :
   rw [hgen]
   simp
 
-/-- Postcomposing the pullback map of a unit-compatible commutative square with `pullbackMap`
-along a morphism over the source base rewrites to the pullback map of the composite top
-morphism, through the identity comparison of the base pullback. -/
+/-- Postcomposing `invariantDifferentialsPullbackHom` with `invariantDifferentialsMap` along a
+morphism over the source base rewrites to the pullback map of the composite top morphism, through
+the identity comparison of the base pullback. -/
 @[reassoc]
-theorem invariantDifferentialsPullbackHom_comp_pullbackMap
+theorem invariantDifferentialsPullbackHom_comp_invariantDifferentialsMap
     {S S' : Scheme.{u}} {g : S' ⟶ S}
     (H : Over S) [MonObj H]
     (H' : Over S') [MonObj H']
@@ -223,13 +225,13 @@ theorem invariantDifferentialsPullbackHom_comp_pullbackMap
     (G' : Over S') [MonObj G'] (f' : G' ⟶ H')
     (hleft' : η[G'].left ≫ f'.left = η[H'].left) :
     invariantDifferentialsPullbackHom g H H' q sq hq ≫
-        pullbackMap G' H' f' hleft' =
+        invariantDifferentialsMap G' H' f' hleft' =
       (Scheme.Modules.pullbackCongr (Category.id_comp g)).inv.app
           (invariantDifferentials H) ≫
         invariantDifferentialsPullbackHom (𝟙 S' ≫ g) H G' (f'.left ≫ q)
           ((Over.hom_commSq G' H' f').horiz_comp sq)
           (((CommSq.mk (by simpa using hleft')).vert_comp (CommSq.mk hq)).w) := by
-  rw [pullbackMap_def]
+  rw [invariantDifferentialsMap_def]
   have hunit_f' : η[G'].left ≫ f'.left = 𝟙 S' ≫ η[H'].left := by simpa using hleft'
   have hcompR := invariantDifferentialsPullbackHom_comp (S := S) (S' := S') (S'' := S')
     (g₁ := g) (g₂ := 𝟙 S') (G := H) (G' := H') (G'' := G')
@@ -241,25 +243,25 @@ theorem invariantDifferentialsPullbackHom_comp_pullbackMap
   simp only [Category.assoc]
   rw [← hcompR]
 
-/-- Precomposing the pullback map of a unit-compatible commutative square with `pullbackMap`
-along a morphism over the target base rewrites to the pullback map of the composite top
-morphism, through the identity comparison of the base pullback. -/
+/-- Precomposing `invariantDifferentialsPullbackHom` with `invariantDifferentialsMap` along a
+morphism over the target base rewrites to the pullback map of the composite top morphism, through
+the identity comparison of the base pullback. -/
 @[reassoc]
-theorem invariantDifferentialsPullbackHom_pullbackMap_left
+theorem pullback_map_invariantDifferentialsMap_comp_invariantDifferentialsPullbackHom
     {S S' : Scheme.{u}} {g : S' ⟶ S}
     (G H : Over S) [MonObj G] [MonObj H] (f : G ⟶ H)
     (hleft : η[G].left ≫ f.left = η[H].left)
     (G' : Over S') [MonObj G']
     (p : G'.left ⟶ G.left) (Hp : CommSq p G'.hom G.hom g)
     (hp : η[G'].left ≫ p = g ≫ η[G].left) :
-    (Scheme.Modules.pullback g).map (pullbackMap G H f hleft) ≫
+    (Scheme.Modules.pullback g).map (invariantDifferentialsMap G H f hleft) ≫
         invariantDifferentialsPullbackHom g G G' p Hp hp =
       (Scheme.Modules.pullbackCongr (Category.comp_id g)).inv.app
           (invariantDifferentials H) ≫
         invariantDifferentialsPullbackHom (g ≫ 𝟙 S) H G' (p ≫ f.left)
           (Hp.horiz_comp (Over.hom_commSq G H f))
           (((CommSq.mk hp).vert_comp (CommSq.mk (by simpa using hleft))).w) := by
-  rw [pullbackMap_def]
+  rw [invariantDifferentialsMap_def]
   simp only [Functor.map_comp, Category.assoc]
   have hunit_f : η[G].left ≫ f.left = 𝟙 S ≫ η[H].left := by simpa using hleft
   have hcompL := invariantDifferentialsPullbackHom_comp (S := S) (S' := S) (S'' := S')
@@ -283,12 +285,14 @@ theorem invariantDifferentialsPullbackHom_naturality
     (hq : η[H'].left ≫ q = g ≫ η[H].left)
     (f' : G' ⟶ H') (hleft' : η[G'].left ≫ f'.left = η[H'].left)
     (hf : p ≫ f.left = f'.left ≫ q) :
-    (Scheme.Modules.pullback g).map (pullbackMap G H f hleft) ≫
+    (Scheme.Modules.pullback g).map (invariantDifferentialsMap G H f hleft) ≫
         invariantDifferentialsPullbackHom g G G' p Hp hp =
       invariantDifferentialsPullbackHom g H H' q Hq hq ≫
-        pullbackMap G' H' f' hleft' := by
-  rw [invariantDifferentialsPullbackHom_pullbackMap_left G H f hleft G' p Hp hp,
-    invariantDifferentialsPullbackHom_comp_pullbackMap (g := g) H H' q Hq hq G' f' hleft']
+        invariantDifferentialsMap G' H' f' hleft' := by
+  rw [pullback_map_invariantDifferentialsMap_comp_invariantDifferentialsPullbackHom G H f hleft
+      G' p Hp hp,
+    invariantDifferentialsPullbackHom_comp_invariantDifferentialsMap
+      (g := g) H H' q Hq hq G' f' hleft']
   have hunitL : η[G'].left ≫ (p ≫ f.left) = (g ≫ 𝟙 S) ≫ η[H].left :=
     ((CommSq.mk hp).vert_comp (CommSq.mk (by simpa using hleft))).w
   have hunitR : η[G'].left ≫ (f'.left ≫ q) = (𝟙 S' ≫ g) ≫ η[H].left :=
@@ -307,14 +311,14 @@ theorem invariantDifferentialsPullbackHom_naturality
 
 /-- Pullback of invariant differentials is contravariantly functorial. -/
 @[reassoc]
-theorem pullbackMap_comp {G H K : Over S} [MonObj G] [MonObj H] [MonObj K]
+theorem invariantDifferentialsMap_comp {G H K : Over S} [MonObj G] [MonObj H] [MonObj K]
     (f : G ⟶ H) (g : H ⟶ K)
     (hf : η[G].left ≫ f.left = η[H].left)
     (hg : η[H].left ≫ g.left = η[K].left) :
-    pullbackMap G K (f ≫ g)
+    invariantDifferentialsMap G K (f ≫ g)
         (by rw [Over.comp_left, ← Category.assoc, hf, hg] :
           η[G].left ≫ (f ≫ g).left = η[K].left) =
-      pullbackMap H K g hg ≫ pullbackMap G H f hf := by
+      invariantDifferentialsMap H K g hg ≫ invariantDifferentialsMap G H f hf := by
   have hfg : η[G].left ≫ (f ≫ g).left = η[K].left := by
     rw [Over.comp_left, ← Category.assoc, hf, hg]
   have hnat := invariantDifferentialsPullbackHom_naturality (S := S) (S' := S)
@@ -324,9 +328,10 @@ theorem pullbackMap_comp {G H K : Over S} [MonObj G] [MonObj H] [MonObj K]
     (q := g.left) (Hq := Over.hom_commSq H K g) (hq := by simpa using hg)
     (f' := f) (hleft' := hf) (hf := by simp [Over.comp_left])
   rw [invariantDifferentialsPullbackHom_id G] at hnat
-  rw [pullbackMap_def H K g hg, Category.assoc, ← hnat,
-    NatIso.naturality_1 (Scheme.Modules.pullbackId S) (pullbackMap G K (f ≫ g) hfg),
-    pullbackMap_def G K (f ≫ g) hfg]
+  rw [invariantDifferentialsMap_def H K g hg, Category.assoc, ← hnat,
+    NatIso.naturality_1 (Scheme.Modules.pullbackId S)
+      (invariantDifferentialsMap G K (f ≫ g) hfg),
+    invariantDifferentialsMap_def G K (f ≫ g) hfg]
   rw [Functor.id_map]
 end
 

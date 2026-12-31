@@ -78,7 +78,7 @@ private lemma isIso_pullback_map_relativeDifferentialsPullbackHom (H : IsPullbac
   rw [← hU.SpecMap_appLE_fromSpec g hV e] at outer
   have K := outer.of_right' P
   -- The general base-change naturality compares the two pasted squares around the cube.
-  have h := CommSq.relativeDifferentialsPullbackHom_baseChange (hp := P'.toCommSq)
+  have h := CommSq.relativeDifferentialsPullbackHom_naturality (hp := P'.toCommSq)
     (hq := P.toCommSq)
     (hf := (P.lift_fst _ _ _).symm) (hleft := H.toCommSq) (hleft' := K.toCommSq)
   have := K.isIso_relativeDifferentialsPullbackHom_of_Spec
