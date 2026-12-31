@@ -129,6 +129,7 @@ theorem b2ElementarySpecialIsogeny_scChevalleyDatum :
 
 /-- **The square of the exceptional isogeny is the Frobenius**: `τ (τ g)` is the image of `g` under
 the Frobenius `x ↦ x ^ 2` of the matrix entries. -/
+@[simp]
 theorem b2ElementarySpecialIsogeny_apply_apply (g : D.elementarySubgroup K) :
     (D.b2ElementarySpecialIsogeny K (D.b2ElementarySpecialIsogeny K g) : D.points K) =
       D.frobenius 2 1 K g :=
@@ -185,6 +186,7 @@ variable (ht : (B 2).Valid) (K : Type u) [Field K] [CharP K 2]
 
 /-- **The square of the exceptional isogeny of `G_sc(B₂)` is the Frobenius**: `τ (τ g)` is the
 image of `g` under the Frobenius `x ↦ x ^ 2` of the matrix entries. -/
+@[simp]
 theorem b2ChevalleySpecialIsogeny_apply_apply
     (g : ((B 2).scChevalleyDatum ht).elementarySubgroup K) :
     (b2ChevalleySpecialIsogeny ht K (b2ChevalleySpecialIsogeny ht K g) :

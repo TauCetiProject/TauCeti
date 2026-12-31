@@ -134,6 +134,8 @@ Small pieces of product-measure theory with no `L²` or inner-product content.
   `MeasureTheory.IntegrableOn.integrable_setIntegral_prodMk_left` is the integrability of the slice
   integrals; `MeasureTheory.integral_measureReal_prodMk_left` integrates the measures of the slices
   of a set of finite measure to its measure.
+* `MeasureTheory.Integrable.mul_setIntegral_Iic`: the product of an integrable function on the line
+  with the cumulative integral `x ↦ ∫ y in Iic x, g y ∂ν` of an integrable `g` is integrable.
 
 ## References
 
@@ -750,6 +752,16 @@ theorem integral_setIntegral_Iio_eq_setIntegral {μ ν : Measure ℝ} [SFinite �
   rw [← integral_indicator measurableSet_Iio]
   exact integral_congr_ae (.of_forall fun s ↦ by simp [Set.indicator_apply])
 
+/-- The product of an integrable function with the primitive `x ↦ ∫_{-∞}^x g dν` of a function `g`
+integrable for an s-finite measure `ν` is integrable. -/
+theorem _root_.MeasureTheory.Integrable.mul_setIntegral_Iic {𝕜 : Type*} [RCLike 𝕜]
+    {μ ν : Measure ℝ} [SFinite ν] {f g : ℝ → 𝕜} (hf : Integrable f μ) (hg : Integrable g ν) :
+    Integrable (fun x ↦ f x * ∫ y in Iic x, g y ∂ν) μ := by
+  refine ((hf.mul_prod hg).indicator (measurableSet_le measurable_snd
+    measurable_fst)).integral_prod_left.congr (.of_forall fun x ↦ ?_)
+  simp only [← integral_const_mul, ← integral_indicator measurableSet_Iic, Set.indicator_apply,
+    Set.mem_ofPred_eq, Set.mem_Iic, mul_ite, mul_zero]
+
 /-- **Completeness in the first variable of a product.** Let `e k`, `k ∈ ι` countable, be a
 complete system for `μ`: an integrable function orthogonal to every `e k` vanishes almost
 everywhere. If `G` is integrable on `μ × ν` and for every `k` the coefficient
@@ -1114,3 +1126,44 @@ theorem Integrable.integral_norm_mul_mul_prod_le {𝕜 X Y : Type*} [NonUnitalNo
 end MeasureTheory
 
 end WeightedProduct
+
+namespace MeasureTheory.AEStronglyMeasurable
+
+open Set
+
+variable {X E : Type*} [MeasurableSpace X] {ν : Measure X} [SFinite ν]
+  [NormedAddCommGroup E] {B : ℝ}
+
+/-- Almost every slice of an essentially bounded measurable function on a product is
+locally integrable in the second variable for a locally finite measure. -/
+theorem ae_locallyIntegrable_prodMk_left [TopologicalSpace X] [IsLocallyFiniteMeasure ν]
+    {Y : Type*} [MeasurableSpace Y] {μ : Measure Y} {v : Y → X → E}
+    (hv : AEStronglyMeasurable (Function.uncurry v) (μ.prod ν))
+    (hB : ∀ᵐ z ∂μ.prod ν, ‖v z.1 z.2‖ ≤ B) :
+    ∀ᵐ t ∂μ, LocallyIntegrable (v t) ν := by
+  filter_upwards [hv.prodMk_left, Measure.ae_ae_of_ae_prod hB] with t h1 h2
+  exact (locallyIntegrable_const B).mono h1 (h2.mono fun x hx ↦ hx.trans (le_abs_self B))
+
+variable {Y : Type*} [MeasurableSpace Y] {μ : Measure Y} [IsFiniteMeasure μ] {v : Y → X → E}
+  (hv : AEStronglyMeasurable (Function.uncurry v) (μ.prod ν))
+  (hB : ∀ᵐ z ∂μ.prod ν, ‖v z.1 z.2‖ ≤ B)
+
+include hv hB
+
+omit [SFinite ν] in
+/-- For a finite first measure, weighting an essentially bounded function by an integrable
+function of the second variable gives an integrable function on the product. -/
+theorem integrable_smul_prod {𝕜 : Type*} [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
+    {ψ : X → 𝕜} (hψ : Integrable ψ ν) :
+    Integrable (fun p : Y × X ↦ ψ p.2 • v p.1 p.2) (μ.prod ν) := by
+  have hi : Integrable (fun p : Y × X ↦ ψ p.2) (μ.prod ν) := by
+    simpa only [one_mul] using (integrable_const (μ := μ) (1 : 𝕜)).mul_prod hψ
+  exact hi.smul_bdd B hv hB
+
+/-- Almost every slice of an essentially bounded measurable function is integrable
+in the first variable when the first measure is finite. -/
+theorem ae_integrable_prodMk_right : ∀ᵐ x ∂ν, Integrable (fun y ↦ v y x) μ := by
+  filter_upwards [hv.prodMk_right, Measure.ae_ae_snd_of_ae_prod _ _ hB] with x h1 h2
+  exact .of_bound h1 B h2
+
+end MeasureTheory.AEStronglyMeasurable

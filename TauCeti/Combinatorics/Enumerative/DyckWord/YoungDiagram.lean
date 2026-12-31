@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Set.Card
 public import TauCeti.Combinatorics.Enumerative.DyckWord.AreaSequence
+public import TauCeti.Combinatorics.Young.Corner
 public import TauCeti.Combinatorics.Young.OfRowLens
 import TauCeti.Combinatorics.Enumerative.DyckWord.LevelCount
 
@@ -26,6 +27,7 @@ by, the rook numbers, so this is the count of the Ferrers boards rook equivalent
 
 * `TauCeti.DyckArea.toYoungDiagram`, `TauCeti.DyckArea.ofYoungDiagram`: the diagram of a Dyck path
   and the Dyck path of a diagram, bundled as `TauCeti.DyckArea.equivYoungDiagram`.
+* `TauCeti.DyckArea.corners`: removable diagram corners in path coordinates.
 
 ## Main results
 
@@ -158,6 +160,50 @@ theorem equivYoungDiagram_symm_apply
     (μ : {μ : YoungDiagram // ∀ i < μ.colLen 0, μ.rowLen i + i < n}) :
     (equivYoungDiagram n).symm μ = ofYoungDiagram n μ :=
   (rfl)
+
+variable (a : DyckArea n)
+
+/-- Outer corners of the cell set: the last column before the path in a row where
+that column has just been crossed by an East step. -/
+def corners : Finset (Fin n × Fin n) :=
+  {c | (c.2.rev.val, c.1.val) ∈ a.toYoungDiagram.corners}
+
+/-- Reversing the row index identifies path corners with removable diagram corners. -/
+theorem mem_corners_iff_mem_toYoungDiagram_corners {c : Fin n × Fin n} :
+    c ∈ a.corners ↔ (c.2.rev.val, c.1.val) ∈ a.toYoungDiagram.corners := by
+  simp only [corners, mem_filter, mem_univ, true_and]
+
+@[simp]
+theorem mem_corners {c : Fin n × Fin n} :
+    c ∈ a.corners ↔ c.1.val < a.coarea c.2 ∧
+      (∀ i : Fin n, i.val < a.coarea c.2 → i ≤ c.1) ∧ ∀ j < c.2, a.coarea j ≤ c.1.val := by
+  simp only [mem_corners_iff_mem_toYoungDiagram_corners, YoungDiagram.mem_corners,
+    YoungDiagram.isCorner_def, YoungDiagram.mem_iff_lt_rowLen, rowLen_toYoungDiagram,
+    Fin.rev_rev, not_lt]
+  refine and_congr_right fun _ => and_congr ?_ ?_
+  · constructor
+    · intro h i hi
+      omega
+    · intro h
+      by_contra! hlt
+      have := a.apply_add_coarea c.2
+      have := h ⟨c.1.val + 1, by omega⟩ hlt
+      exact (Nat.not_succ_le_self _ this)
+  · constructor
+    · intro h j hj
+      rw [← Fin.rev_rev j, ← rowLen_toYoungDiagram]
+      exact (a.toYoungDiagram.rowLen_anti _ _ (Fin.rev_lt_rev.mpr hj)).trans h
+    · intro h
+      by_cases hl : c.2.rev.val + 1 < n
+      · rw [a.rowLen_toYoungDiagram ⟨_, hl⟩]
+        apply h
+        rw [← Fin.rev_lt_rev, Fin.rev_rev]
+        exact Nat.lt_succ_self _
+      · rw [rowLen_toYoungDiagram_eq_zero_of_le _ (by omega)]
+        exact Nat.zero_le _
+
+theorem disjoint_corners_areaCells : Disjoint a.corners a.areaCells := by
+  exact disjoint_left.mpr fun _ hc he => (a.mem_corners.mp hc).1.not_ge (a.mem_areaCells.mp he).1
 
 end DyckArea
 

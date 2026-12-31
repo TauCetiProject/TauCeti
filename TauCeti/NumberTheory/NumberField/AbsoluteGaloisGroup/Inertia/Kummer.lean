@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Above
+public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Above.Basic
 public import TauCeti.RingTheory.DedekindDomain.SInteger.Unit
 
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Over

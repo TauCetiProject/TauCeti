@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex.Stabilizer
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Exterior
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.Metric
@@ -41,11 +42,15 @@ harmonic representative: `ℋ¹_Θ ≃ H¹_Θ`.
   maps `ℋ¹_Θ` to the space of harmonic one-forms of `Φ_u^* Θ`.
 * `TauCeti.AssociatedBundle.gaugePullback_mem_adHarmonicOneForms_iff_of_mem_gaugeStabilizer`: the
   stabilizer of `Θ` preserves `ℋ¹_Θ`.
+* `TauCeti.AssociatedBundle.adCovariantDeriv_mem_adHarmonicOneForms_iff`: over a compact base, a
+  covariant derivative `d_Θ ξ` is harmonic only if it is zero.
 * `TauCeti.AssociatedBundle.finiteDimensional_adHarmonicOneForms`: over a compact base, `ℋ¹_Θ` is
   finite-dimensional.
 * `TauCeti.AssociatedBundle.mk_adHarmonicOneFormsEquiv_symm`,
   `TauCeti.AssociatedBundle.gaugeEquiv_adHarmonicOneFormsEquiv`: the inverse of `ℋ¹_Θ ≃ H¹_Θ`
   picks harmonic representatives, and the isomorphism commutes with gauge transformations.
+* `TauCeti.AssociatedBundle.gaugePullback_adHarmonicOneFormsEquiv_symm_of_mem_invariants`: the
+  harmonic representative of a class fixed by the stabilizer of `Θ` is fixed.
 * `TauCeti.AssociatedBundle.finrank_harmonicOneForms_eq_finrank_adCohomologyOne`: the space of
   harmonic `ad(P)`-valued one-forms on the base has the dimension of `H¹_Θ`.
 
@@ -207,6 +212,19 @@ attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianB
 
 local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
 
+/-- **An exact one-form is harmonic only if it is zero**: over a compact Riemannian manifold, a
+covariant derivative `d_Θ ξ` which is harmonic vanishes. -/
+@[simp]
+theorem adCovariantDeriv_mem_adHarmonicOneForms_iff {ξ : adTensorialForms G P I₀ IG 0} :
+    adCovariantDeriv hβ hΘ ξ ∈ adHarmonicOneForms hΘ (leviCivitaConnection I₀ M) ↔
+      adCovariantDeriv hβ hΘ ξ = 0 := by
+  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+  refine ⟨fun h ↦ adTensorialOneFormsEquivSection.map_eq_zero_iff.1 ?_, fun h ↦ h ▸ zero_mem _⟩
+  exact Submodule.disjoint_def.1 (isMetricCompatible_covariantDerivative
+    hΘ).disjoint_range_smoothCovariantDerivative_ker_smoothFormalAdjoint _
+      ⟨_, smoothCovariantDerivative_adTensorialZeroFormsEquivSection hβ hΘ ξ⟩
+        ((mem_adHarmonicOneForms_iff hΘ _ hβ).1 h).1
+
 /-- The class in `H¹_Θ` of a harmonic one-form. -/
 private def adHarmonicOneFormsToCohomology :
     adHarmonicOneForms hΘ (leviCivitaConnection I₀ M) →ₗ[ℝ] adCohomologyOne hβ hΘ :=
@@ -216,16 +234,10 @@ private def adHarmonicOneFormsToCohomology :
 /-- A harmonic one-form with zero class is zero. -/
 private theorem injective_adHarmonicOneFormsToCohomology :
     Injective (adHarmonicOneFormsToCohomology hβ hΘ) := by
-  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
-  refine (injective_iff_map_eq_zero _).2 fun η hη ↦ ?_
+  refine (injective_iff_map_eq_zero _).2 fun η hη ↦ Subtype.ext ?_
   obtain ⟨ξ, hξ⟩ := (adCohomologyOne.mk_eq_zero_iff hβ hΘ _).1 hη
   rw [Submodule.coe_inclusion] at hξ
-  refine Subtype.ext (adTensorialOneFormsEquivSection.map_eq_zero_iff.1 ?_)
-  refine Submodule.disjoint_def.1 (isMetricCompatible_covariantDerivative
-    hΘ).disjoint_range_smoothCovariantDerivative_ker_smoothFormalAdjoint _
-      ⟨adTensorialZeroFormsEquivSection ξ, ?_⟩
-        ((mem_adHarmonicOneForms_iff hΘ _ hβ).1 η.property).1
-  rw [smoothCovariantDerivative_adTensorialZeroFormsEquivSection hβ hΘ, hξ]
+  exact hξ.symm.trans ((adCovariantDeriv_mem_adHarmonicOneForms_iff hβ hΘ).1 (hξ ▸ η.property))
 
 /-- For a connection form with central curvature, every class in `H¹_Θ` has a harmonic
 representative. -/
@@ -288,6 +300,25 @@ theorem gaugeEquiv_adHarmonicOneFormsEquiv
         (gaugeCurvature_mpullback_bracket_eq_zero _ hF)
         ⟨gaugePullback u η, (gaugePullback_mem_adHarmonicOneForms_iff hΘ _ u).2 η.property⟩ := by
   rw [adHarmonicOneFormsEquiv_apply, adHarmonicOneFormsEquiv_apply, adCohomologyOne.gaugeEquiv_mk]
+
+/-- Let `Θ` have central curvature. If a class in `H¹_Θ` is fixed by the stabilizer of `Θ`, then so
+is its harmonic representative. -/
+theorem gaugePullback_adHarmonicOneFormsEquiv_symm_of_mem_invariants
+    (hF : ∀ p v z, β ((gaugeCurvature β Θ).val p v) z = 0) {c : adCohomologyOne hβ hΘ}
+    (hc : c ∈ (adCohomologyOne.stabilizerRep hβ hΘ).invariants) {u : gaugeGroup G P I₀ IG}
+    (hu : u ∈ gaugeStabilizer Θ) :
+    gaugePullback u ((adHarmonicOneFormsEquiv hβ hΘ hF).symm c : adTensorialForms G P I₀ IG 1) =
+      (adHarmonicOneFormsEquiv hβ hΘ hF).symm c := by
+  set h := (adHarmonicOneFormsEquiv hβ hΘ hF).symm c
+  have hmk : adCohomologyOne.mk hβ hΘ ⟨h, LinearMap.mem_ker.2
+      ((mem_adHarmonicOneForms_iff hΘ _ hβ).1 h.property).2⟩ = c :=
+    mk_adHarmonicOneFormsEquiv_symm hβ hΘ hF c
+  rw [← hmk, adCohomologyOne.mk_mem_invariants_stabilizerRep_iff] at hc
+  refine congrArg Subtype.val ((adHarmonicOneFormsEquiv hβ hΘ hF).injective
+    (a₁ := ⟨gaugePullback u h, (gaugePullback_mem_adHarmonicOneForms_iff_of_mem_gaugeStabilizer
+      hΘ _ hu).2 h.property⟩) (a₂ := h) ?_)
+  rw [adHarmonicOneFormsEquiv_apply, adHarmonicOneFormsEquiv_apply]
+  exact hc u hu
 
 /-- **The space of harmonic one-forms has the dimension of `H¹_Θ`**: over a compact Riemannian
 manifold, the harmonic `ad(P)`-valued one-forms of a connection form `Θ` with central curvature have
