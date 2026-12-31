@@ -523,9 +523,13 @@ theorem dsupport_precompCompactConvergenceCLM_compTestCLE_subset (g : C^∞⟮J,
     (T : BundleTest I F ((ContinuousMap.ofClass f) *ᵖ ((ContinuousMap.ofClass g) *ᵖ V')) →L_c[ℝ]
       W) :
     dsupport ⇑((compTestCLE g f).toContinuousLinearMap.precompCompactConvergenceCLM W T) ⊆
-      dsupport ⇑T :=
-  dsupport_precompCompactConvergenceCLM_subset (A := (compTestCLE g f).toContinuousLinearMap)
-    (fun s ↦ (congrArg closure (support_compTestCLE g f s)).le) T
+      dsupport ⇑T := by
+  have h : ⇑((compTestCLE g f).toContinuousLinearMap.precompCompactConvergenceCLM W T) =
+      ⇑T ∘ ⇑(compTestCLE g f) :=
+    funext fun s ↦ ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply _ T s
+  rw [h]
+  exact dsupport_comp_subset_dsupport ⇑T fun s ↦ (congrArg closure (support_compTestCLE g f s)).le
+
 
 omit [FiniteDimensional ℝ E] [T2Space X] in
 /-- **The pushforward along the identity.** Pushing a functional `T` on the tests of `id*V` forward
@@ -559,30 +563,33 @@ theorem pushforward_pushforward [FiniteDimensional ℝ E'] [T2Space Y] {g : C^�
     pushforward (pushforward T hT) hgT =
       pushforward ((compTestCLE g f).toContinuousLinearMap.precompCompactConvergenceCLM W T)
         hgfT' := by
-  -- Reading the tests of `(g ∘ f)*V'` as tests of `f*(g*V')` keeps supports.
-  have hι (t : BundleTest I F ((ContinuousMap.ofClass (g.comp f)) *ᵖ V')) :=
-    (congrArg closure (support_compTestCLE g f t)).le
-  have hR := (isCutoffPullback_cutoffCompCLM (V := V') (g.comp f)).clm_comp
-    (compTestCLE g f).toContinuousLinearMap hι
-  have hc (χ : C^∞⟮I, X; ℝ⟯) (hχ : HasCompactSupport χ) (χ' : C^∞⟮J, Y; ℝ⟯)
-      (hχ' : HasCompactSupport χ') (s : BundleTest K F V') (x : X) (h : χ x = 1)
-      (h' : χ' (f x) = 1) : cutoffCompCLM χ hχ f (cutoffCompCLM χ' hχ' g s) x =
-        (compTestCLE g f).toContinuousLinearMap.comp (cutoffCompCLM χ hχ (g.comp f)) s x := by
-    -- Both sides are `s (g (f x))`. The equations live in `((g ∘ f)*V') x`, `V' ((g.comp f) x)`
-    -- and `V' (g (f x))`: these fibres agree by definition, and `(g.comp f) x = g (f x)` holds by
-    -- `rfl`, so the equations are composed as terms.
-    have h₁ : cutoffCompCLM χ hχ f (cutoffCompCLM χ' hχ' g s) x = cutoffCompCLM χ' hχ' g s (f x) :=
-      (cutoffCompCLM_apply χ hχ f _ x).trans (by rw [h, one_smul])
-    have h₂ : cutoffCompCLM χ' hχ' g s (f x) = s (g (f x)) :=
-      (cutoffCompCLM_apply χ' hχ' g s (f x)).trans (by rw [h', one_smul])
-    have h₃ : cutoffCompCLM χ hχ (g.comp f) s x = s (g.comp f x) :=
-      (cutoffCompCLM_apply χ hχ (g.comp f) s x).trans (by rw [h, one_smul])
-    exact (h₁.trans h₂).trans ((compTestCLE_apply g f _ x).trans h₃).symm
-  have h₄ := (isCutoffPullback_cutoffCompCLM f).pushforward_pushforward f.contMDiff.continuous
-    (isCutoffPullback_cutoffCompCLM (V := V') g) hR hc hT hgfT hgT
-  have h₅ := (isCutoffPullback_cutoffCompCLM (V := V') (g.comp f)).pushforward_clm_comp
-    (compTestCLE g f).toContinuousLinearMap hι hgfT hgfT'
-  exact h₄.trans h₅
+  ext s
+  -- The part `L` of the support of `T` over `supp s` is compact, and so is its image in `Y`.
+  set L := dsupport ⇑T ∩ (g.comp f) ⁻¹' closure {z | s z ≠ 0}
+  have hL : IsCompact L := hgfT.isCompact s.isCompact_tsupport
+  obtain ⟨χ, hχc, hχ⟩ := hL.exists_contMDiffMap_one_nhds_hasCompactSupport I
+  obtain ⟨χ', hχc', hχ'⟩ :=
+    (hL.image f.contMDiff.continuous).exists_contMDiffMap_one_nhds_hasCompactSupport J
+  -- `f (supp T) ∩ g⁻¹(supp s)` is the image of `L`.
+  have hfL : f '' dsupport ⇑T ∩ g ⁻¹' closure {z | s z ≠ 0} = f '' L := by
+    rw [← image_inter_preimage, preimage_preimage]
+    simp_rw [L, ← ContMDiffMap.comp_apply g f]
+  -- Pull `s` back to `Y` with the cutoff `χ'`, which is one near the image of `L`.
+  have h₁ : pushforward (pushforward T hT) hgT s = pushforward T hT (cutoffCompCLM χ' hχc' g s) :=
+    pushforward_apply_of_eventuallyEq hgT s fun _ hy ↦ cutoffCompCLM_eventuallyEq hχc' g s
+      (by rwa [hfL]) (dsupport_pushforward_subset hT hy)
+  -- Pull `s` back to `X` with the cutoff `χ`, which is one near `L`.
+  have h₂ := pushforward_apply_eq_cutoffCompCLM hgfT' s hχc (hχ.filter_mono (nhdsSet_mono
+    (inter_subset_inter_left _ (dsupport_precompCompactConvergenceCLM_compTestCLE_subset g f T))))
+  rw [h₁, h₂, ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply]
+  refine pushforward_apply_of_eventuallyEq hT _ fun x hx ↦ ?_
+  filter_upwards [cutoffCompCLM_eventuallyEq hχc (g.comp f) s hχ hx,
+    (f.contMDiff.continuous.tendsto x).eventually (cutoffCompCLM_eventuallyEq hχc' g s
+      (S := f '' dsupport ⇑T) (by rwa [hfL]) ⟨x, hx, rfl⟩)] with z h h'
+  -- Both sides are `s (g (f z))` near `x`. The equations live in `((g ∘ f)*V') z`,
+  -- `V' ((g.comp f) z)` and `V' (g (f z))`: these fibres agree by definition, and
+  -- `(g.comp f) z = g (f z)` holds by `rfl`, so the equations are composed as terms.
+  exact ((compTestCLE_apply g f _ z).trans h).trans h'.symm
 
 end Functoriality
 

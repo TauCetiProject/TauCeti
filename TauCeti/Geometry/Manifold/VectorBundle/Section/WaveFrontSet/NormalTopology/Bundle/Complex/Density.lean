@@ -76,7 +76,7 @@ namespace TauCeti.BundleTest
 
 variable {E H M : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
-  [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
+  [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M] [LindelofSpace M]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
   {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
   [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, Module ℂ (V x)]
@@ -107,6 +107,7 @@ def complexLinearSubmodule (Γ : Set (CotangentBundle I M)) :
     rw [map_smul, precompSMulCLM_apply, _root_.smul_apply, _root_.smul_apply, _root_.smul_apply,
       hs, smul_comm]
 
+omit [LindelofSpace M] in
 /-- The elements of `complexLinearSubmodule F V Γ` are the functionals on which multiplication by
 `i` on the fibres is multiplication of the values by `i`. -/
 theorem mem_complexLinearSubmodule_iff_precompSMulCLM_eq {Γ : Set (CotangentBundle I M)}
@@ -115,6 +116,7 @@ theorem mem_complexLinearSubmodule_iff_precompSMulCLM_eq {Γ : Set (CotangentBun
       precompSMulCLM (RingHom.id ℝ) ℂ Complex.I S.toFunctional = Complex.I • S.toFunctional :=
   Iff.rfl
 
+omit [LindelofSpace M] in
 /-- The elements of `complexLinearSubmodule F V Γ` are the complex-linear extensions `T_ℂ`. -/
 theorem mem_complexLinearSubmodule_iff {Γ : Set (CotangentBundle I M)}
     {S : BundleDensityWaveFrontSpace F V ℂ Γ} :

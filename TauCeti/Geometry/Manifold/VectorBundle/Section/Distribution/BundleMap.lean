@@ -232,8 +232,11 @@ omit [I.Boundaryless] [T2Space M] [LindelofSpace M] in
 `V` to `W` is supported in the support of `T`. -/
 theorem dsupport_precompCompactConvergenceCLM_mapCLM_subset
     (T : BundleTest I G W →L_c[ℝ] U) :
-    dsupport ⇑((mapCLM ϕ hϕ).precompCompactConvergenceCLM U T) ⊆ dsupport ⇑T :=
-  dsupport_precompCompactConvergenceCLM_subset (closure_mapCLM_ne_zero_subset ϕ hϕ) T
+    dsupport ⇑((mapCLM ϕ hϕ).precompCompactConvergenceCLM U T) ⊆ dsupport ⇑T := by
+  have h : ⇑((mapCLM ϕ hϕ).precompCompactConvergenceCLM U T) = ⇑T ∘ ⇑(mapCLM ϕ hϕ) :=
+    funext fun s ↦ ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply _ T s
+  rw [h]
+  exact dsupport_comp_subset_dsupport _ (closure_mapCLM_ne_zero_subset ϕ hϕ)
 
 omit [I.Boundaryless] [T2Space M] [LindelofSpace M] in
 /-- **The transpose of a point mass** `δ_x ℓ` by a smooth bundle map `ϕ` is the point mass

@@ -23,9 +23,9 @@ satisfies every invariant notion of microlocal regularity wherever `T` does
 lies in that of `T` (`TauCeti.BundleTest.waveFrontSet_localOperatorDualCLM_mapLinearMap_subset`,
 `TauCeti.BundleTest.waveFrontSet_precompCompactConvergenceCLM_mapCLM_subset`); in the second form,
 with `T ∘ ϕ` written as a composite with `TauCeti.BundleTest.mapCLM`, the manifold need not be
-Lindelöf. In particular, again on manifolds that need not be Lindelöf, the contraction `φ ↦ T (φ s)`
-of `T` with a smooth section `s` of `V₂` (`TauCeti.BundleTest.smulSectionDualCLM`) has wave front
-set in that of `T` (`TauCeti.BundleTest.waveFrontSet_smulSectionDualCLM_subset`). This extends
+Lindelöf. In particular the contraction `φ ↦ T (φ s)` of `T` with a smooth section `s` of `V₂`
+(`TauCeti.BundleTest.smulSectionDualCLM`) has wave front set in that of `T`
+(`TauCeti.BundleTest.waveFrontSet_smulSectionDualCLM_subset`). This extends
 `TauCeti.BundleTest.waveFrontSet_localOperatorDualCLM_subset`, for differential operators on
 manifolds modelled by `𝓘(ℝ, E)`, to bundle maps on any boundaryless model. In particular a smooth
 section `A` of the hom bundle `Hom(V, W)` acting on distributional sections
@@ -39,9 +39,7 @@ set and the singular support
 
 If `ϕ` has a smooth fibrewise right inverse `ψ`, for instance if `ϕ` is a smooth bundle
 isomorphism, then `T = (T ∘ ϕ) ∘ ψ`, so the transpose changes no invariant notion of microlocal
-regularity (`TauCeti.BundleTest.isMicrolocallyAt_localOperatorDualCLM_mapLinearMap_iff`; on
-manifolds that need not be Lindelöf,
-`TauCeti.BundleTest.isMicrolocallyAt_precompCompactConvergenceCLM_mapCLM_iff`), and
+regularity (`TauCeti.BundleTest.isMicrolocallyAt_localOperatorDualCLM_mapLinearMap_iff`), and
 `T ∘ ϕ` has the same wave front set, `H^s` wave front set and singular support as `T`
 (`TauCeti.BundleTest.waveFrontSet_localOperatorDualCLM_mapLinearMap`,
 `TauCeti.BundleTest.sobolevWaveFrontSet_localOperatorDualCLM_mapLinearMap`,
@@ -168,22 +166,14 @@ theorem waveFrontSet_localOperatorDualCLM_mapLinearMap_subset (T : BundleTest I 
   rw [← precompCompactConvergenceCLM_mapCLM_eq_localOperatorDualCLM]
   exact waveFrontSet_precompCompactConvergenceCLM_mapCLM_subset hϕ T
 
-omit [LindelofSpace M] in
 /-- **Contractions do not enlarge wave front sets.** The wave front set of the contraction
 `φ ↦ T (φ s)` of a functional `T` on the bundle tests of `V₂` with a smooth section `s` lies in that
 of `T`. -/
 theorem waveFrontSet_smulSectionDualCLM_subset (s : Cₛ^∞⟮I; F₂, V₂⟯)
     (T : BundleTest I F₂ V₂ →L_c[ℝ] 𝕜) :
     waveFrontSet I (smulSectionDualCLM s T) ⊆ waveFrontSet I T := by
-  -- The contraction is the composite of `T` with the bundle map `r ↦ r • s`.
-  have h : smulSectionDualCLM s T = (mapCLM (fun x ↦ LinearMap.toSpanSingleton ℝ (V₂ x) (s x))
-      (ContMDiffSection.contMDiff_toSpanSingleton_totalSpace s)).precompCompactConvergenceCLM
-        𝕜 T := by
-    ext φ
-    rw [smulSectionDualCLM_apply, ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply]
-    exact congrArg T (BundleTest.ext fun x ↦ by simp)
-  rw [h]
-  exact waveFrontSet_precompCompactConvergenceCLM_mapCLM_subset _ T
+  rw [smulSectionDualCLM_eq_localOperatorDualCLM]
+  exact waveFrontSet_localOperatorDualCLM_mapLinearMap_subset _ T
 
 section
 
@@ -226,24 +216,6 @@ variable {ψ : ∀ x, V₂ x →ₗ[ℝ] V₁ x}
     (fun p : TotalSpace F₂ V₂ ↦ (⟨p.proj, ψ p.proj p.snd⟩ : TotalSpace F₁ V₁)))
   (hϕψ : ∀ x v, ϕ x (ψ x v) = v)
 
-omit [LindelofSpace M] in
-include hψ hϕψ in
-/-- **Bundle maps with a smooth right inverse preserve microlocal regularity**, with the bundle map
-acting on tests by `TauCeti.BundleTest.mapCLM`: if the smooth bundle map `ϕ` has a smooth fibrewise
-right inverse `ψ`, then for every invariant notion of microlocal regularity `P` the functional
-`T ∘ ϕ` satisfies `P` at a covector exactly when `T` does. -/
-theorem isMicrolocallyAt_precompCompactConvergenceCLM_mapCLM_iff
-    (hP : IsInvariantMicrolocalRegularity P) :
-    IsMicrolocallyAt P ((mapCLM ϕ hϕ).precompCompactConvergenceCLM 𝕜 T) x ξ ↔
-      IsMicrolocallyAt P T x ξ := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h.precompCompactConvergenceCLM_mapCLM hϕ hP⟩
-  have hT : (mapCLM ψ hψ).precompCompactConvergenceCLM 𝕜
-      ((mapCLM ϕ hϕ).precompCompactConvergenceCLM 𝕜 T) = T := by
-    ext s
-    simp only [ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply]
-    exact congrArg T (BundleTest.ext fun x ↦ by simp [hϕψ])
-  exact hT ▸ h.precompCompactConvergenceCLM_mapCLM hψ hP
-
 include hψ hϕψ in
 /-- **Bundle maps with a smooth right inverse preserve microlocal regularity.** If the smooth
 bundle map `ϕ` has a smooth fibrewise right inverse `ψ`, for instance if `ϕ` is a smooth bundle
@@ -254,8 +226,9 @@ theorem isMicrolocallyAt_localOperatorDualCLM_mapLinearMap_iff
     IsMicrolocallyAt P (localOperatorDualCLM (ContMDiffSection.mapLinearMap ϕ hϕ) (fun _ _ ↦
       ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq ϕ hϕ) T) x ξ ↔
       IsMicrolocallyAt P T x ξ := by
-  rw [← precompCompactConvergenceCLM_mapCLM_eq_localOperatorDualCLM]
-  exact isMicrolocallyAt_precompCompactConvergenceCLM_mapCLM_iff hϕ hψ hϕψ hP
+  refine ⟨fun h ↦ ?_, fun h ↦ h.localOperatorDualCLM_mapLinearMap hϕ hP⟩
+  simpa [localOperatorDualCLM_mapLinearMap_localOperatorDualCLM_mapLinearMap hϕ hψ hϕψ] using
+    h.localOperatorDualCLM_mapLinearMap hψ hP
 
 include hψ hϕψ in
 /-- If the smooth bundle map `ϕ` has a smooth fibrewise right inverse, the transpose `T ∘ ϕ` is
@@ -323,58 +296,62 @@ variable {𝕂 : Type*} [NontriviallyNormedField 𝕂] [NormedAlgebra ℝ 𝕂]
   [∀ x, TopologicalSpace (V x)] [FiberBundle F V] [VectorBundle ℝ F V] [VectorBundle 𝕂 F V]
   [ContMDiffVectorBundle ∞ F V I]
 
-omit [LindelofSpace M] in
+omit [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ] in
+/-- The multiple `s ↦ T (c s)` is the transpose of the bundle map `v ↦ c v` applied to `T`. -/
+private theorem precompSMulCLM_eq_localOperatorDualCLM (c : 𝕂) (T : BundleTest I F V →L_c[ℝ] 𝕜) :
+    CompactConvergenceCLM.precompSMulCLM (RingHom.id ℝ) 𝕜 c T = localOperatorDualCLM
+      (ContMDiffSection.mapLinearMap (fun x ↦ DistribSMul.toLinearMap ℝ (V x) c)
+        (contMDiff_distribSMul_toLinearMap I F V c)) (fun _ _ ↦
+        ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq _ _) T := by
+  ext s
+  rw [CompactConvergenceCLM.precompSMulCLM_apply, localOperatorDualCLM_apply,
+    ← mapCLM_eq_localOperatorCLM, mapCLM_distribSMul_toLinearMap]
+
 /-- For an invariant notion of microlocal regularity `P`, a nonzero multiple `s ↦ T (c s)` of a
 functional `T` satisfies `P` at a covector exactly when `T` does. -/
 theorem isMicrolocallyAt_precompSMulCLM_iff (hP : IsInvariantMicrolocalRegularity P) {c : 𝕂}
     (hc : c ≠ 0) {T : BundleTest I F V →L_c[ℝ] 𝕜} :
     IsMicrolocallyAt P (CompactConvergenceCLM.precompSMulCLM (RingHom.id ℝ) 𝕜 c T) x ξ ↔
       IsMicrolocallyAt P T x ξ := by
-  -- The multiple `s ↦ T (c s)` is the composite of `T` with the bundle map `v ↦ c v`.
-  have h : CompactConvergenceCLM.precompSMulCLM (RingHom.id ℝ) 𝕜 c T =
-      (mapCLM (fun x ↦ DistribSMul.toLinearMap ℝ (V x) c)
-        (contMDiff_distribSMul_toLinearMap I F V c)).precompCompactConvergenceCLM 𝕜 T := by
-    ext s
-    rw [CompactConvergenceCLM.precompSMulCLM_apply,
-      ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply, mapCLM_distribSMul_toLinearMap]
-  rw [h]
-  exact isMicrolocallyAt_precompCompactConvergenceCLM_mapCLM_iff _
+  rw [precompSMulCLM_eq_localOperatorDualCLM]
+  exact isMicrolocallyAt_localOperatorDualCLM_mapLinearMap_iff _
     (ψ := fun x ↦ DistribSMul.toLinearMap ℝ (V x) c⁻¹)
-    (contMDiff_distribSMul_toLinearMap I F V c⁻¹) (fun x v ↦ by simp [smul_smul, hc]) hP
+    (contMDiff_distribSMul_toLinearMap I F V c⁻¹) (fun _ v ↦ smul_inv_smul₀ hc v) hP
 
-omit [LindelofSpace M] in
 /-- A nonzero multiple `s ↦ T (c s)` of a functional `T` has the wave front set of `T`. -/
 @[simp]
 theorem waveFrontSet_precompSMulCLM {c : 𝕂} (hc : c ≠ 0) (T : BundleTest I F V →L_c[ℝ] 𝕜) :
     waveFrontSet I (CompactConvergenceCLM.precompSMulCLM (RingHom.id ℝ) 𝕜 c T) =
       waveFrontSet I T := by
-  ext p
-  simp only [mem_waveFrontSet_iff, isMicrolocallySmoothAt_def,
-    isMicrolocallyAt_precompSMulCLM_iff isInvariantMicrolocalRegularity_isMicrolocallySmoothAt hc]
+  rw [precompSMulCLM_eq_localOperatorDualCLM]
+  exact waveFrontSet_localOperatorDualCLM_mapLinearMap _
+    (ψ := fun x ↦ DistribSMul.toLinearMap ℝ (V x) c⁻¹)
+    (contMDiff_distribSMul_toLinearMap I F V c⁻¹) (fun _ v ↦ smul_inv_smul₀ hc v) T
 
 section
 
 variable [MeasurableSpace E] [BorelSpace E]
 
-omit [LindelofSpace M] in
 /-- A nonzero multiple `s ↦ T (c s)` of a functional `T` has the `H^s` wave front set of `T`. -/
 @[simp]
 theorem sobolevWaveFrontSet_precompSMulCLM (r : ℝ) {c : 𝕂} (hc : c ≠ 0)
     (T : BundleTest I F V →L_c[ℝ] 𝕜) :
     sobolevWaveFrontSet I r (CompactConvergenceCLM.precompSMulCLM (RingHom.id ℝ) 𝕜 c T) =
       sobolevWaveFrontSet I r T := by
-  ext p
-  simp only [mem_sobolevWaveFrontSet_iff, isMicrolocallySobolevAt_def,
-    isMicrolocallyAt_precompSMulCLM_iff
-      (isInvariantMicrolocalRegularity_isMicrolocallySobolevAt r) hc]
+  rw [precompSMulCLM_eq_localOperatorDualCLM]
+  exact sobolevWaveFrontSet_localOperatorDualCLM_mapLinearMap _
+    (ψ := fun x ↦ DistribSMul.toLinearMap ℝ (V x) c⁻¹)
+    (contMDiff_distribSMul_toLinearMap I F V c⁻¹) (fun _ v ↦ smul_inv_smul₀ hc v) r T
 
-omit [LindelofSpace M] in
 /-- A nonzero multiple `s ↦ T (c s)` of a functional `T` has the singular support of `T`. -/
 @[simp]
 theorem singularSupport_precompSMulCLM {c : 𝕂} (hc : c ≠ 0) (T : BundleTest I F V →L_c[ℝ] 𝕜) :
     singularSupport I (CompactConvergenceCLM.precompSMulCLM (RingHom.id ℝ) 𝕜 c T) =
       singularSupport I T := by
-  rw [← proj_image_waveFrontSet, ← proj_image_waveFrontSet, waveFrontSet_precompSMulCLM hc]
+  rw [precompSMulCLM_eq_localOperatorDualCLM]
+  exact singularSupport_localOperatorDualCLM_mapLinearMap _
+    (ψ := fun x ↦ DistribSMul.toLinearMap ℝ (V x) c⁻¹)
+    (contMDiff_distribSMul_toLinearMap I F V c⁻¹) (fun _ v ↦ smul_inv_smul₀ hc v) T
 
 end
 

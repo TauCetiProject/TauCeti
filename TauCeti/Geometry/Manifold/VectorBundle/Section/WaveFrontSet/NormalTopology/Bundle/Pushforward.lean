@@ -101,7 +101,7 @@ namespace TauCeti.BundleTest
 
 namespace BundleDensityWaveFrontSpace
 
-variable {Γ : Set (CotangentBundle I X)}
+variable [LindelofSpace X] [LindelofSpace Y] {Γ : Set (CotangentBundle I X)}
   (hΓ : IsOpen (zeroSectionCompl (E →L[ℝ] ℝ) (fun x : X ↦ TangentSpace I x →L[ℝ] ℝ) \ Γ))
   (hcone : ∀ p ∈ Γ, ∀ t : ℝ, 0 < t → TotalSpace.mk p.proj (t • p.snd) ∈ Γ)
   (hΓ0 : ∀ p ∈ Γ, p.snd ≠ 0)

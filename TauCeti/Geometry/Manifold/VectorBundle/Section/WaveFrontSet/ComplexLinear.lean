@@ -60,6 +60,7 @@ namespace TauCeti.BundleTest
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
+  [LindelofSpace M]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
   {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)]
   [∀ x, Module ℝ (V x)] [∀ x, Module ℂ (V x)] [∀ x, IsScalarTower ℝ ℂ (V x)]
@@ -98,21 +99,12 @@ open BundleTest
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
+  [LindelofSpace M]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
   {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)]
   [∀ x, Module ℝ (V x)] [∀ x, Module ℂ (V x)] [∀ x, IsScalarTower ℝ ℂ (V x)]
   [∀ x, TopologicalSpace (V x)] [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
   [FiberBundle F V] [VectorBundle ℝ F V] [VectorBundle ℂ F V] [ContMDiffVectorBundle ∞ F V I]
-
-omit [I.Boundaryless] [T2Space M] [FiniteDimensional ℂ F] in
-/-- The multiple `c u` is the composite of `u` with the bundle map `τ ↦ τ ∘ c` on tests. -/
-private theorem constSMulCLM_eq_precompCompactConvergenceCLM_mapCLM (c : ℂ)
-    (u : BundleDistribution I M F V) :
-    constSMulCLM c u = (BundleTest.mapCLM _ (contMDiff_precompLinearMap
-      (contMDiff_fiberSMulCLM F V c))).precompCompactConvergenceCLM ℝ u := by
-  ext τ
-  rw [constSMulCLM_apply, precompCLM_eq_mapCLM,
-    ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply]
 
 /-- For an invariant notion of microlocal regularity `P`, a nonzero complex multiple `c u` of a
 distributional section satisfies `P` at a covector exactly when `u` does. -/
@@ -120,8 +112,8 @@ theorem isMicrolocallyAt_constSMulCLM_iff {P : (Ω : Opens E) → 𝓓'(Ω, ℂ)
     (hP : Distribution.IsInvariantMicrolocalRegularity P) {c : ℂ} (hc : c ≠ 0)
     {u : BundleDistribution I M F V} {x : M} {ξ : TangentSpace I x →L[ℝ] ℝ} :
     IsMicrolocallyAt P (constSMulCLM c u) x ξ ↔ IsMicrolocallyAt P u x ξ := by
-  rw [constSMulCLM_eq_precompCompactConvergenceCLM_mapCLM]
-  exact isMicrolocallyAt_precompCompactConvergenceCLM_mapCLM_iff _
+  rw [constSMulCLM_eq_mapCLM, mapCLM_eq_localOperatorDualCLM]
+  exact isMicrolocallyAt_localOperatorDualCLM_mapLinearMap_iff _
     (contMDiff_precompLinearMap (contMDiff_fiberSMulCLM F V c⁻¹))
     (fun x τ ↦ ContinuousLinearMap.ext fun v ↦ by simp [smul_smul, hc]) hP
 
@@ -136,8 +128,8 @@ theorem waveFrontSet_constSMulCLM {c : ℂ} (hc : c ≠ 0) (u : BundleDistributi
 /-- A complex multiple of a distributional section has no larger wave front set. -/
 theorem waveFrontSet_constSMulCLM_subset (c : ℂ) (u : BundleDistribution I M F V) :
     waveFrontSet I (constSMulCLM c u) ⊆ waveFrontSet I u := by
-  rw [constSMulCLM_eq_precompCompactConvergenceCLM_mapCLM]
-  exact waveFrontSet_precompCompactConvergenceCLM_mapCLM_subset _ u
+  rw [constSMulCLM_eq_mapCLM]
+  exact waveFrontSet_mapCLM_subset _ u
 
 /-- **The wave front set of a distributional section is the symmetrized wave front set of its
 complex-linear extension**: `WF(u) = WF(u_ℂ) ∪ -WF(u_ℂ)`. -/
