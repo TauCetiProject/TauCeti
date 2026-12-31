@@ -20,8 +20,8 @@ Let `N` be the group of upper unitriangular matrices in `GLₙ(k)`, for a field 
 decomposition every `g ∈ GLₙ(k)` has the form `u P_w D u'` with `u, u' ∈ N`, a permutation matrix
 `P_w` and an invertible diagonal matrix `D`. This file shows how to read off `w` and `D` from `g`:
 
-* `w = TauCeti.bruhatPerm g` is determined by the ranks of the lower-left blocks of `g`, that is, by
-  `Matrix.cornerRank g`;
+* `w = Matrix.GeneralLinearGroup.bruhatPerm g` is determined by the ranks of the lower-left blocks
+  of `g`, that is, by `Matrix.cornerRank g`;
 * once `w` is known, the leading principal minors of `P_w⁻¹ g` are the partial products of the
   diagonal entries of `D`.
 

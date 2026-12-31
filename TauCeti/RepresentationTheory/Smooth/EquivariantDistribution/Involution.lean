@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Smooth.EquivariantDistribution.Basic
+public import TauCeti.Topology.Algebra.Group.CompactOpenSubgroup
 public import Mathlib.Topology.Semicontinuity.Defs
 import Mathlib.Topology.Semicontinuity.Basic
 import Mathlib.Topology.Baire.LocallyCompactRegular
@@ -137,7 +138,7 @@ private theorem sub_congrLeftₗ_mem_of_forall_orbit {τ : X ≃ₜ X} {θ : H �
     (hq : Continuous q) (hqH : ∀ (h : H) x, q (h • x) = q x)
     (horb : ∀ x y, q x = q y → y ∈ orbit H x)
     (h : ∀ x, (∃ y ∈ orbit H x, τ y = y) ∨
-      ∃ L : OpenSubgroup H, IsCompact (L : Set H) ∧ ∃ s ∈ L, s • x = x ∧ χ s ≠ 1)
+      ∃ L : CompactOpenSubgroup H, ∃ s ∈ L, s • x = x ∧ χ s ≠ 1)
     (f : compactlySupported k X k) :
     f - compactlySupported.congrLeftₗ k k τ f ∈ eigendistributionKer X χ := by
   refine mem_eigendistributionKer_of_forall_fiber hq hqH fun y ↦ ?_
@@ -164,7 +165,7 @@ private theorem sub_congrLeftₗ_mem_of_forall_orbit {τ : X ≃ₜ X} {θ : H �
   have : IsPretransitive H F := ⟨fun a b ↦ by
     obtain ⟨g, hg⟩ := horb a b ((hFm.1 a.property).trans (hFm.1 b.property).symm)
     exact ⟨g, Subtype.ext hg⟩⟩
-  rcases h x with ⟨z, ⟨g, rfl⟩, hz⟩ | ⟨L, hL, s, hs, hsx, hχs⟩
+  rcases h x with ⟨z, ⟨g, rfl⟩, hz⟩ | ⟨L, s, hs, hsx, hχs⟩
   · have hzF : g • x ∈ F := F.smul_mem g hx
     have hτF (a : X) (ha : a ∈ F) : τ a ∈ F := by
       obtain ⟨b, rfl⟩ := horb _ a ((hFm.1 hzF).trans (hFm.1 ha).symm)
@@ -176,7 +177,7 @@ private theorem sub_congrLeftₗ_mem_of_forall_orbit {τ : X ≃ₜ X} {θ : H �
     convert this using 1
     rw [map_sub, sub_right_inj]
     exact compactlySupported.ext fun a ↦ by simp [hρ, τF]
-  · rw [eigendistributionKer_eq_top_of_smul_eq_of_ne_one hL hs (x := (⟨x, hx⟩ : F))
+  · rw [eigendistributionKer_eq_top_of_smul_eq_of_ne_one hs (x := (⟨x, hx⟩ : F))
       (Subtype.ext hsx) hχs]
     trivial
 
@@ -200,7 +201,7 @@ theorem sub_congrLeftₗ_mem_eigendistributionKer {τ : X ≃ₜ X} {θ : H → 
     (hq : ∀ m, ContinuousOn q (r ⁻¹' {m})) (hqH : ∀ (h : H) x, q (h • x) = q x)
     (horb : ∀ x y, r x = r y → q x = q y → y ∈ orbit H x)
     (h : ∀ x, (∃ y ∈ orbit H x, τ y = y) ∨
-      ∃ L : OpenSubgroup H, IsCompact (L : Set H) ∧ ∃ s ∈ L, s • x = x ∧ χ s ≠ 1)
+      ∃ L : CompactOpenSubgroup H, ∃ s ∈ L, s • x = x ∧ χ s ≠ 1)
     (f : compactlySupported k X k) :
     f - compactlySupported.congrLeftₗ k k τ f ∈ eigendistributionKer X χ := by
   let V (m : ℕ) : SubMulAction H X := ⟨{x | m ≤ r x}, fun h x hx ↦ hx.trans_eq (hrH h x).symm⟩
@@ -242,7 +243,7 @@ theorem sub_congrLeftₗ_mem_eigendistributionKer {τ : X ≃ₜ X} {θ : H → 
       exact ⟨g, Subtype.ext hg⟩
     · rintro ⟨_, ⟨g, rfl⟩, hy⟩
       exact ⟨g • a, ⟨g, rfl⟩, Subtype.ext hy⟩
-    · rintro ⟨L, hL, s, hs, hsa, hχs⟩
-      exact ⟨L, hL, s, hs, Subtype.ext hsa, hχs⟩
+    · rintro ⟨L, s, hs, hsa, hχs⟩
+      exact ⟨L, s, hs, Subtype.ext hsa, hχs⟩
 
 end TauCeti

@@ -10,9 +10,9 @@ public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 public import Mathlib.Topology.Instances.Matrix
 public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
+public import TauCeti.Topology.Algebra.Group.CompactOpenSubgroup
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.DiagonalConjugation
-import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 import TauCeti.Topology.Instances.Matrix
 
 /-!
@@ -36,7 +36,7 @@ union of its compact open subgroups.
 * `OrderIso.continuous_reindexUpperUnitriangularGroup`: order-preserving reindexing is continuous.
 * `TauCeti.tendsto_diagonal_pow_mul_mul_inv_of_mem_upperUnitriangularGroup`: contraction by a
   diagonal matrix.
-* `TauCeti.UpperUnitriangularGroup.exists_isCompact_openSubgroup_mem`: given such a tuple `s`,
+* `TauCeti.UpperUnitriangularGroup.exists_mem_compactOpenSubgroup`: given such a tuple `s`,
   every upper-unitriangular matrix lies in a compact open subgroup of the upper-unitriangular group.
 
 ## References
@@ -112,16 +112,14 @@ theorem tendsto_diagonal_pow_mul_mul_inv_of_mem_upperUnitriangularGroup {ι R : 
 /-- Let `s` be a tuple of units such that `s i / s j` is topologically nilpotent for all `i < j`,
 and suppose that the upper-unitriangular group is locally compact and nonarchimedean. Then every
 upper-unitriangular matrix lies in a compact open subgroup of that group. -/
-theorem UpperUnitriangularGroup.exists_isCompact_openSubgroup_mem {ι R : Type*} [Fintype ι]
+theorem UpperUnitriangularGroup.exists_mem_compactOpenSubgroup {ι R : Type*} [Fintype ι]
     [LinearOrder ι] [CommRing R] [TopologicalSpace R] [IsTopologicalRing R]
     [NonarchimedeanGroup (upperUnitriangularGroup ι R)]
     [WeaklyLocallyCompactSpace (upperUnitriangularGroup ι R)]
     {s : ι → Rˣ} (hs : ∀ ⦃i j⦄, i < j → IsTopologicallyNilpotent ((s i * (s j)⁻¹ : Rˣ) : R))
     (u : upperUnitriangularGroup ι R) :
-    ∃ L : OpenSubgroup (upperUnitriangularGroup ι R),
-      IsCompact (L : Set (upperUnitriangularGroup ι R)) ∧ u ∈ L := by
-  obtain ⟨K, hK, -⟩ := NonarchimedeanGroup.nhds_one_hasBasis_isCompact_openSubgroup.mem_iff.1
-    (univ_mem (f := 𝓝 (1 : upperUnitriangularGroup ι R)))
+    ∃ L : CompactOpenSubgroup (upperUnitriangularGroup ι R), u ∈ L := by
+  obtain ⟨K⟩ : Nonempty (CompactOpenSubgroup (upperUnitriangularGroup ι R)) := inferInstance
   have hcont (t : ι → Rˣ) : Continuous (diagGLConj t : MulAut (upperUnitriangularGroup ι R)) :=
     continuous_induced_rng.2 <| ((continuous_const.mul continuous_subtypeVal).mul
       continuous_const).congr fun v ↦ (coe_diagGLConj_apply t v).symm
@@ -130,15 +128,16 @@ theorem UpperUnitriangularGroup.exists_isCompact_openSubgroup_mem {ι R : Type*}
     refine tendsto_subtype_rng.2 ((tendsto_diagonal_pow_mul_mul_inv_of_mem_upperUnitriangularGroup
       hs u.property).congr fun k ↦ ?_)
     rw [coe_diagGLConj_apply, map_pow]
-  obtain ⟨k, hk⟩ := (htend.eventually (K.isOpen.mem_nhds K.one_mem)).exists
-  let e : upperUnitriangularGroup ι R ≃ₜ upperUnitriangularGroup ι R :=
-    { toEquiv := (diagGLConj (s ^ k)).toEquiv
+  obtain ⟨k, hk⟩ := (htend.eventually K.mem_nhds_one).exists
+  let e : upperUnitriangularGroup ι R ≃ₜ* upperUnitriangularGroup ι R :=
+    { toMulEquiv := diagGLConj (s ^ k)
       continuous_toFun := hcont _
       continuous_invFun := by
         convert hcont (s ^ k)⁻¹ using 1
         rw [map_inv, MulAut.inv_def]
         simp }
-  exact ⟨K.comap (diagGLConj (s ^ k)).toMonoidHom (hcont _), e.isCompact_preimage.2 hK, hk⟩
+  exact ⟨e.compactOpenSubgroupOrderIso.symm K,
+    (e.mem_compactOpenSubgroupOrderIso_symm K).2 hk⟩
 
 end TauCeti
 

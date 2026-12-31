@@ -339,8 +339,7 @@ character `(u, u') ↦ ψ_N(u) ψ_N(u')⁻¹` is nontrivial on a compact element
 private theorem exists_fixed_or_exists_stabilizer {A : Type*} [CommGroup A] {ψ : AddChar F A}
     (hψ : ψ ≠ 1) (g : GL (Fin (n + 1)) F) :
     (∃ y ∈ orbit (N × N) g, GeneralLinearGroup.antitranspose y = y) ∨
-      ∃ L : OpenSubgroup (N × N), IsCompact (L : Set (N × N)) ∧
-        ∃ s ∈ L, s • g = g ∧ prodChar ψ s ≠ 1 := by
+      ∃ L : CompactOpenSubgroup (N × N), ∃ s ∈ L, s • g = g ∧ prodChar ψ s ≠ 1 := by
   obtain ⟨w, d, u, hu, u', hu', hg⟩ := exists_eq_mul_permutationGL_mul_diagGL_mul g
   by_cases h : ∀ v v' : N,
       (v : GL (Fin (n + 1)) F) * (permutationGL w * GeneralLinearGroup.diagonal d) =
@@ -361,9 +360,10 @@ private theorem exists_fixed_or_exists_stabilizer {A : Type*} [CommGroup A] {ψ 
     have hx' : IsTopologicallyNilpotent (Units.mk0 x hx : F) :=
       isTopologicallyNilpotent_of_valuation_lt_one hx1
     obtain ⟨t, ht⟩ := hx'.exists_forall_lt_isTopologicallyNilpotent_mul_inv (ι := Fin (n + 1))
-    obtain ⟨L₁, hL₁, h₁⟩ := UpperUnitriangularGroup.exists_isCompact_openSubgroup_mem ht s.1
-    obtain ⟨L₂, hL₂, h₂⟩ := UpperUnitriangularGroup.exists_isCompact_openSubgroup_mem ht s.2
-    refine .inr ⟨L₁.prod L₂, hL₁.prod hL₂, s, ⟨h₁, h₂⟩, ?_, ?_⟩
+    obtain ⟨L₁, h₁⟩ := UpperUnitriangularGroup.exists_mem_compactOpenSubgroup ht s.1
+    obtain ⟨L₂, h₂⟩ := UpperUnitriangularGroup.exists_mem_compactOpenSubgroup ht s.2
+    refine .inr ⟨⟨L₁.toOpenSubgroup.prod L₂.toOpenSubgroup, L₁.isCompact.prod L₂.isCompact⟩, s,
+      ⟨h₁, h₂⟩, ?_, ?_⟩
     · have := congrArg (· * u') hv
       simp only [mul_assoc] at this
       rw [prod_smul_def, mul_inv_eq_iff_eq_mul, hg]

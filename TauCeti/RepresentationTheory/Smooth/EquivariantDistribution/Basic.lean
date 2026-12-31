@@ -51,7 +51,10 @@ variable {k H X : Type*} [CommRing k] [Group H] [TopologicalSpace X] [MulAction 
 variable (X) in
 /-- The subspace of the test functions on `X` spanned by the functions `h • f - χ h • f`. A linear
 map `T` on the test functions vanishes on it if and only if `T (h • f) = χ h • T f` for all `h` and
-`f`; see `TauCeti.eigendistributionKer_le_ker_iff`. -/
+`f`; see `TauCeti.eigendistributionKer_le_ker_iff`. This is an abbreviation, so that the lemmas on
+coinvariant kernels apply to it, such as
+`Representation.mem_coinvariantsKer_charTwist_inv_of_apply_eq` and
+`Representation.IntertwiningMap.map_coinvariantsKer_of_surjective`. -/
 abbrev eigendistributionKer (χ : H →* kˣ) : Submodule k (compactlySupported k X k) :=
   Coinvariants.ker (charTwist χ⁻¹ (compactlySupportedRep k H X k))
 
