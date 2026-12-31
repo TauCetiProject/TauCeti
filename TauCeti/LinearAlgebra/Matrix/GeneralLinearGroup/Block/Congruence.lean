@@ -181,18 +181,22 @@ theorem unitriangularSubgroup_toDual_inf_le_blockCongruenceSubgroup (hKJ : K ≤
   rw [mem_blockCongruenceSubgroup_iff_of_le hKJ]
   exact ⟨hNK.1, fun i j h ↦ by simp [hN.apply_of_eq (congrArg OrderDual.toDual h)]⟩
 
-/-- The block congruence subgroup `P_lev(J, K)` has finite index in `GL_m(R)` when `R ⧸ (K ⊓ J)` is
-finite: it contains the kernel of reduction modulo `K ⊓ J`. -/
-instance finiteIndex_blockCongruenceSubgroup [Finite (R ⧸ K ⊓ J)] :
-    (blockCongruenceSubgroup lev J K).FiniteIndex := by
-  refine Subgroup.finiteIndex_of_le (H := (GeneralLinearGroup.map (n := m)
-    (Ideal.Quotient.mk (K ⊓ J))).ker) fun g hg ↦ ?_
-  have hgij (i j : m) : (g : Matrix m m R) i j - (1 : Matrix m m R) i j ∈ K ⊓ J := by
-    rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, sub_eq_zero]
-    simpa [Matrix.one_apply, apply_ite] using congr($(MonoidHom.mem_ker.mp hg) i j)
+/-- The principal congruence subgroup modulo `K ⊓ J` is contained in the block congruence
+subgroup `P_lev(J, K)`. -/
+theorem ker_map_quotientMk_le_blockCongruenceSubgroup :
+    (GeneralLinearGroup.map (n := m) (Ideal.Quotient.mk (K ⊓ J))).ker ≤
+      blockCongruenceSubgroup lev J K := by
+  intro g hg
+  have hgij := (GeneralLinearGroup.mem_ker_map_quotientMk_iff (K ⊓ J)).mp hg
   rw [mem_blockCongruenceSubgroup_iff]
   refine ⟨fun i j h ↦ ?_, fun i j _ ↦ (hgij i j).2⟩
-  simpa [Matrix.one_apply_ne (ne_of_apply_ne lev h.ne')] using hgij i j
+  exact GeneralLinearGroup.apply_mem_of_mem_ker_map_quotientMk hg (ne_of_apply_ne lev h.ne')
+
+/-- The block congruence subgroup `P_lev(J, K)` has finite index in `GL_m(R)` when `R ⧸ (K ⊓ J)` is
+finite. -/
+instance finiteIndex_blockCongruenceSubgroup [Finite (R ⧸ K ⊓ J)] :
+    (blockCongruenceSubgroup lev J K).FiniteIndex :=
+  Subgroup.finiteIndex_of_le ker_map_quotientMk_le_blockCongruenceSubgroup
 
 /-! ### The diagonal blocks modulo `J` -/
 
