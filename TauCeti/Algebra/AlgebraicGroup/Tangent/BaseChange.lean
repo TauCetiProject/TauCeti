@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
 public import Mathlib.RingTheory.Bialgebra.TensorProduct
+import Mathlib.LinearAlgebra.TensorProduct.Projective
 import TauCeti.RingTheory.TensorProduct.Augmentation
 
 /-!
@@ -36,8 +37,9 @@ along an arbitrary affine `S' = Spec S → Spec R`, including the reduction maps
 * `TauCeti.Bialgebra.cotangentSpaceBaseChangeEquiv`: the `S`-linear equivalence
   `S ⊗[R] CotangentSpace R A ≃ₗ[S] CotangentSpace S (S ⊗[R] A)`.
 * `TauCeti.Bialgebra.instModuleFiniteCotangentSpaceBaseChange`,
-  `TauCeti.Bialgebra.instModuleFreeCotangentSpaceBaseChange`: the cotangent space at the
-  identity of `S ⊗[R] A` is finite, respectively free, when that of `A` is.
+  `TauCeti.Bialgebra.instModuleFreeCotangentSpaceBaseChange`,
+  `TauCeti.Bialgebra.instModuleProjectiveCotangentSpaceBaseChange`: the cotangent space at the
+  identity of `S ⊗[R] A` is finite, free or projective when that of `A` is.
 * `TauCeti.Bialgebra.cotangentSpaceBaseChangeEquiv_tmul_cotangentMap`: the equivalence sends
   `s ⊗ [a - ε a]` to `s • [1 ⊗ a - ε a]`.
 * `TauCeti.Bialgebra.cotangentSpaceBaseChangeEquiv_symm_cotangentMap`: its inverse sends the
@@ -179,6 +181,12 @@ is, being its base change (`TauCeti.Bialgebra.cotangentSpaceBaseChangeEquiv`). -
 instance instModuleFreeCotangentSpaceBaseChange [Module.Free R (CotangentSpace R A)] :
     Module.Free S (CotangentSpace S (S ⊗[R] A)) :=
   Module.Free.of_equiv (cotangentSpaceBaseChangeEquiv R S A)
+
+/-- The cotangent space at the identity of `S ⊗[R] A` is projective over `S` when that of `A` is,
+being its base change (`TauCeti.Bialgebra.cotangentSpaceBaseChangeEquiv`). -/
+instance instModuleProjectiveCotangentSpaceBaseChange [Module.Projective R (CotangentSpace R A)] :
+    Module.Projective S (CotangentSpace S (S ⊗[R] A)) :=
+  .of_equiv (cotangentSpaceBaseChangeEquiv R S A)
 
 /-- The base change comparison sends `s ⊗ [a - ε a]` to `s • [1 ⊗ a - ε a]`. -/
 @[simp]

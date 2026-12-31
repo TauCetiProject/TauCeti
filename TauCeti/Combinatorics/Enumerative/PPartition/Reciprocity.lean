@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.MvPolynomial.Laurent.InvVars
 public import TauCeti.Combinatorics.Enumerative.PPartition.ComplLabel
 public import TauCeti.Combinatorics.Enumerative.PPartition.MvGeneratingFunction
+import TauCeti.RingTheory.MvPowerSeries.RationalValue
 
 /-!
 # Reciprocity for the generating function of P-partitions
@@ -196,11 +197,8 @@ theorem pPartitionRatFun_eq_div_iff (hγ : Injective γ) {A B : MvPolynomial P R
       pPartitionMvGenFun R γ * (B : MvPowerSeries P R) = A := by
   obtain ⟨N, D, hD, hF, h⟩ := exists_pPartitionRatFun_eq_div R hγ
   have hD0 : D ≠ 0 := fun h => by simp [h] at hD
-  have hinj := IsFractionRing.injective (MvPolynomial P R) (FractionRing (MvPolynomial P R))
-  have hD' : (D : MvPowerSeries P R) ≠ 0 := MvPolynomial.coe_eq_zero_iff.not.mpr hD0
-  rw [h, div_eq_div_iff ((map_ne_zero_iff _ hinj).mpr hD0) ((map_ne_zero_iff _ hinj).mpr hB)]
-  simp only [← map_mul, hinj.eq_iff, ← MvPolynomial.coe_inj, MvPolynomial.coe_mul]
-  rw [← hF, mul_right_comm (pPartitionMvGenFun R γ) (D : MvPowerSeries P R) B, mul_left_inj' hD']
+  rw [h]
+  exact eq_comm.trans (MvPowerSeries.mul_coe_eq_coe_iff_div_eq_div _ hF hD0 hB).symm
 
 /-- **The rational function depends on the labelling only through its descents along covering
 pairs**: if two injective labellings label the same covering pairs `s ⋖ t` decreasingly, then they

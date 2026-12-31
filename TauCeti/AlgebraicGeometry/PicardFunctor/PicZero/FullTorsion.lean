@@ -6,41 +6,43 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.Genus
-public import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Basic
-public import TauCeti.AlgebraicGeometry.PicardFunctor.Degree.Representability
-public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.RationalPoint
+public import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
+public import TauCeti.AlgebraicGeometry.LineBundle.Class
+public import Mathlib.AlgebraicGeometry.Geometrically.Connected
+public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.FieldTheory.Galois.Basic
 import TauCeti.AlgebraicGeometry.Curves.Genus.SeparablePoint
 import TauCeti.AlgebraicGeometry.Curves.SeparablePoint
 import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Splitting
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
+import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.RationalPoint
 import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Torsion
 import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 
 /-!
 # Full `ℓ`-torsion of the Picard group after a finite separable extension
 
-Let `X` be a smooth proper geometrically connected curve of genus `g` over a field `K`, and let
-`ℓ` be a prime different from the characteristic of `K`. Then there is a finite separable
-extension `L / K` such that `X_L` has an `L`-rational point and the `ℓ`-torsion of the Picard
-group of `X_L` is `(ℤ/ℓℤ) ^ (2g)`. When `g ≥ 2`, the extension can be chosen of degree at most
-`(2g - 2) · (ℓ ^ (2g))!` over `K`: the extension and the bound of the proof of the semistable
-reduction theorem in the Stacks Project. No algebraically closed field is assumed.
+Let `X` be a smooth proper geometrically connected curve of genus `g` over a field `K` and `ℓ` a
+prime different from the characteristic of `K`. Then there is a finite separable extension `L / K`
+such that `X_L` has an `L`-rational point and the `ℓ`-torsion of the Picard group of `X_L` is
+`(ℤ/ℓℤ) ^ (2g)`. When `g ≥ 2`, the extension can be chosen of degree at most
+`(2g - 2) · (ℓ ^ (2g))!` over `K`. These are the extension and the bound of the proof of the
+semistable reduction theorem in the Stacks Project.
 
 The degree-zero Picard component `Pic⁰_{X/K}` is represented by the commutative group scheme
-`picardComponent (X ↘ Spec K) 0` (`TauCeti.AlgebraicGeometry.hasPicardComponent_of_field`). Since
-`ℓ` is nonzero in `K`, its `ℓ`-torsion `Pic⁰_{X/K}[ℓ]` is finite and étale over `K`
-(`isFinite_torsion_picardComponent_zero` and `etale_torsion_picardComponent_zero` in
-`TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Torsion`), of rank `ℓ ^ (2g)`
-(`finrank_torsion_picardComponent_zero_eq_natAbs_pow`): the rank is the degree of multiplication
-by `ℓ` on the Jacobian, an abelian variety of dimension `g`, and that degree is `ℓ ^ (2g)` in every
-characteristic (`TauCeti.AlgebraicGeometry.AbelianVariety.deg_mulBy_of_dim_eq`).
+`picardComponent (X ↘ Spec K) 0` (`TauCeti.AlgebraicGeometry.hasPicardComponent_of_field`), and its
+`ℓ`-torsion `Pic⁰_{X/K}[ℓ]` is finite étale of rank `ℓ ^ (2g)` over `K`
+(`isFinite_torsion_picardComponent_zero`, `etale_torsion_picardComponent_zero` and
+`finrank_torsion_picardComponent_zero`). The prime `ℓ` has to differ from the characteristic: in
+characteristic `p` the `p`-torsion of the Picard group of an elliptic curve has order `1` or `p`
+over every extension.
 
 The extension is built in two steps. First `X` acquires a rational point over a finite separable
 extension `K₁ / K`, of degree at most `2g - 2` when `g ≥ 2`
 (`AlgebraicGeometry.Scheme.exists_finrank_le_and_section_of_two_le_genus`). Then the finite étale
 group scheme `Pic⁰_{X/K}[ℓ]` splits over a finite Galois extension `L / K₁` of degree dividing
-`(ℓ ^ (2g))!` (`TauCeti.GroupScheme.exists_isScalarTower_and_nonempty_mulEquiv_ker_zpowGroupHom`),
+`(ℓ ^ (2g))!`
+(`TauCeti.GroupScheme.exists_isScalarTower_and_nonempty_mulEquiv_ker_zpowGroupHom`),
 so that the `ℓ`-torsion of the group of `L`-points of `Pic⁰_{X/K}` is `(ℤ/ℓℤ) ^ (2g)`. The rational
 point of `X_{K₁}` gives one of `X_L`, and with it the `ℓ`-torsion `L`-points of `Pic⁰_{X/K}` are the
 `ℓ`-torsion line bundles on `X_L`
@@ -105,16 +107,14 @@ theorem exists_isScalarTower_and_section_and_nonempty_mulEquiv_ker_zpowGroupHom
       Nonempty ((zpowGroupHom (ℓ : ℤ) :
         LineBundleClass (pullback (Spec.algebraMap K L) (X ↘ Spec (.of K))) →* _).ker ≃*
           Multiplicative (Fin (2 * X.genus K) → ZMod ℓ)) := by
-  -- `Pic⁰_{X/K}[ℓ]` is finite étale of rank `ℓ ^ (2g)` over `K`.
-  have hℓK' : ((ℓ : ℤ) : K) ≠ 0 := by exact_mod_cast hℓK
+  have hℓK' : ((ℓ : ℤ) : K) ≠ 0 := by rwa [Int.cast_natCast]
   have := X.isFinite_torsion_picardComponent_zero hℓK'
   have := X.etale_torsion_picardComponent_zero hℓK'
-  have hr := (X.finrank_torsion_picardComponent_zero_eq_natAbs_pow
-    (Int.natCast_ne_zero.2 hℓ.ne_zero) (IsLocalRing.closedPoint K)).trans
-      (by rw [Int.natAbs_natCast])
   obtain ⟨L, _, _, _, _, _, _, hdeg, ⟨e⟩⟩ :=
     GroupScheme.exists_isScalarTower_and_nonempty_mulEquiv_ker_zpowGroupHom
-      (CommGrp.mk (picardComponent (X ↘ Spec (.of K)) 0)) hℓ _ hr K₁
+      (CommGrp.mk (picardComponent (X ↘ Spec (.of K)) 0)) hℓ (IsLocalRing.closedPoint K)
+      ((X.finrank_torsion_picardComponent_zero (Int.natCast_ne_zero.2 hℓ.ne_zero) _).trans
+        (by rw [Int.natAbs_natCast])) K₁
   -- The rational point of `X_{K₁}` gives a rational point of `X_L`.
   let σ : Spec (.of L) ⟶ pullback (Spec.algebraMap K L) (X ↘ Spec (.of K)) :=
     pullback.lift (𝟙 _) (Spec.algebraMap K₁ L ≫ σ₁ ≫ pullback.snd _ _) (by
@@ -129,10 +129,9 @@ theorem exists_isScalarTower_and_section_and_nonempty_mulEquiv_ker_zpowGroupHom
       (Int.natCast_ne_zero.2 hℓ.ne_zero)).symm.trans e⟩⟩
 
 /-- **Full `ℓ`-torsion of the Picard group after a finite separable extension.** Let `X` be a
-smooth proper geometrically connected curve of genus `g` over `K`, and let `ℓ` be a prime different
-from the characteristic of `K`. Then there is a finite separable extension `L / K` such that `X_L`
-has an `L`-rational point and the `ℓ`-torsion of the Picard group of `X_L` is isomorphic to
-`(ℤ/ℓℤ) ^ (2g)`. -/
+smooth proper geometrically connected curve of genus `g` over `K` and `ℓ` a prime nonzero in `K`.
+Then there is a finite separable extension `L / K` such that `X_L` has an `L`-rational point and
+the `ℓ`-torsion of the Picard group of `X_L` is isomorphic to `(ℤ/ℓℤ) ^ (2g)`. -/
 theorem exists_isSeparable_and_section_and_nonempty_mulEquiv_ker_zpowGroupHom :
     ∃ (L : Type u) (_ : Field L) (_ : Algebra K L), Module.Finite K L ∧ Algebra.IsSeparable K L ∧
       (∃ σ : Spec (.of L) ⟶ pullback (Spec.algebraMap K L) (X ↘ Spec (.of K)),
@@ -149,10 +148,10 @@ theorem exists_isSeparable_and_section_and_nonempty_mulEquiv_ker_zpowGroupHom :
   exact ⟨L, inferInstance, inferInstance, .trans K₁ L, .trans K K₁ L, hσ, he⟩
 
 /-- **Full `ℓ`-torsion of the Picard group over an extension of bounded degree.** Let `X` be a
-smooth proper geometrically connected curve of genus `g ≥ 2` over `K`, and let `ℓ` be a prime
-different from the characteristic of `K`. Then there is a finite separable extension `L / K` of
-degree at most `(2g - 2) · (ℓ ^ (2g))!` such that `X_L` has an `L`-rational point and the
-`ℓ`-torsion of the Picard group of `X_L` is isomorphic to `(ℤ/ℓℤ) ^ (2g)`. -/
+smooth proper geometrically connected curve of genus `g ≥ 2` over `K` and `ℓ` a prime nonzero in
+`K`. Then there is a finite separable extension `L / K` of degree at most `(2g - 2) · (ℓ ^ (2g))!`
+such that `X_L` has an `L`-rational point and the `ℓ`-torsion of the Picard group of `X_L` is
+isomorphic to `(ℤ/ℓℤ) ^ (2g)`. -/
 theorem exists_finrank_le_and_section_and_nonempty_mulEquiv_ker_zpowGroupHom_of_two_le_genus
     (hg : 2 ≤ X.genus K) :
     ∃ (L : Type u) (_ : Field L) (_ : Algebra K L), Module.Finite K L ∧
@@ -163,14 +162,15 @@ theorem exists_finrank_le_and_section_and_nonempty_mulEquiv_ker_zpowGroupHom_of_
       Nonempty ((zpowGroupHom (ℓ : ℤ) :
         LineBundleClass (pullback (Spec.algebraMap K L) (X ↘ Spec (.of K))) →* _).ker ≃*
           Multiplicative (Fin (2 * X.genus K) → ZMod ℓ)) := by
-  obtain ⟨K₁, _, _, _, hK₁, _, σ₁, hσ₁⟩ :=
-    X.exists_finrank_le_and_section_of_two_le_genus (by rwa [genus_def] at hg)
+  rw [genus_def] at hg
+  obtain ⟨K₁, _, _, _, hK₁, _, σ₁, hσ₁⟩ := X.exists_finrank_le_and_section_of_two_le_genus hg
+  rw [← genus_def] at hK₁
   obtain ⟨L, _, _, _, _, _, _, hdeg, hσ, he⟩ :=
     exists_isScalarTower_and_section_and_nonempty_mulEquiv_ker_zpowGroupHom X hℓ hℓK K₁
       (σ₁ ≫ (pullbackSymmetry _ _).hom) (by rw [Category.assoc, pullbackSymmetry_hom_comp_fst, hσ₁])
   -- The degrees multiply in the tower `K ⊆ K₁ ⊆ L`.
   refine ⟨L, inferInstance, inferInstance, .trans K₁ L, ?_, .trans K K₁ L, hσ, he⟩
   rw [← Module.finrank_mul_finrank K K₁ L]
-  exact Nat.mul_le_mul (by rwa [genus_def]) (Nat.le_of_dvd (Nat.factorial_pos _) hdeg)
+  exact Nat.mul_le_mul hK₁ (Nat.le_of_dvd (Nat.factorial_pos _) hdeg)
 
 end AlgebraicGeometry.Scheme

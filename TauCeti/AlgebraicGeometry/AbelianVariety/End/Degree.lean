@@ -17,30 +17,29 @@ import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.Ample
 /-!
 # Degree of multiplication on an abelian variety
 
-On an abelian variety of dimension `g`, multiplication by an integer `n` has degree `|n|^{2g}`, in
-every characteristic. For a symmetric class `c`, that is `[-1]^* c = c`, the theorem of the cube
-gives `[n]^* c = c^{n²}`, so the numerical self-intersection number satisfies
-`([n]^* c)^g = n^{2g} (c^g)`, while the projection formula for the finite flat morphism `[n]` gives
-`([n]^* c)^g = deg [n] · (c^g)`. Hence `deg [n] · (c^g) = n^{2g} · (c^g)`
-(`TauCeti.AlgebraicGeometry.AbelianVariety.deg_mulBy_mul_eulerIntersectionNumber`). An abelian
-variety carries a symmetric ample class, `a · [-1]^* a` for any ample class `a`
-(`TauCeti.AlgebraicGeometry.AbelianVariety.exists_isAmple_and_pullback_inv_eq`, in
-`TauCeti.AlgebraicGeometry.AbelianVariety.Projectivity`), and an ample class has positive top
-self-intersection (`TauCeti.AlgebraicGeometry.LineBundleClass.IsAmple.eulerIntersectionNumber_pos`).
-Cancelling `(c^g)` gives `deg [n] = |n|^{2g}`
-(`TauCeti.AlgebraicGeometry.AbelianVariety.deg_mulBy_of_dim_eq`; Milne, Theorem 8.2).
+Let `A` be an abelian variety of dimension `g` over a field of any characteristic. Multiplication
+by an integer `n` on `A` has degree `|n|^{2g}`
+(`TauCeti.AlgebraicGeometry.AbelianVariety.deg_mulBy_of_dim_eq`), and for `n ≠ 0` the
+scheme-theoretic `n`-torsion `A[n]`, including its nilpotents, has rank `|n|^{2g}` over the ground
+field (`TauCeti.AlgebraicGeometry.AbelianVariety.finrank_torsion_of_dim_eq`).
 
-In every dimension, the scheme-theoretic `n`-torsion of nonzero index has rank the degree of `[n]`
-(`TauCeti.AlgebraicGeometry.AbelianVariety.finrank_torsion_eq_deg_mulBy`), since it is the kernel
-of the isogeny `[n]`, so it has rank `|n|^{2g}`
-(`TauCeti.AlgebraicGeometry.AbelianVariety.finrank_torsion_of_dim_eq`).
+The degree is computed in two ways on the numerical self-intersection number `(c^g)` of a symmetric
+class `c`, that is `[-1]^* c = c`. The theorem of the cube gives `[n]^* c = c^{n²}`, so
+`([n]^* c)^g = n^{2g} (c^g)`. For `n ≠ 0` the morphism `[n]` is finite flat, and the projection
+formula gives `([n]^* c)^g = deg [n] · (c^g)`. Hence `deg [n] · (c^g) = n^{2g} · (c^g)`
+(`TauCeti.AlgebraicGeometry.AbelianVariety.deg_mulBy_mul_eulerIntersectionNumber`). For `n = 0` this
+identity follows instead from the degree of the zero endomorphism, which is `0` if `g > 0` and `1`
+if `g = 0`. There is a symmetric ample class on `A`, and its top self-intersection number is
+positive, so it cancels.
+
+The rank of the `n`-torsion of nonzero index is the degree of `[n]`
+(`TauCeti.AlgebraicGeometry.AbelianVariety.finrank_torsion_eq_deg_mulBy`), since `A[n]` is the
+kernel of the isogeny `[n]`.
 
 ## References
 
 * [Stacks Project, Tag 0BFG](https://stacks.math.columbia.edu/tag/0BFG).
 * J. S. Milne, *Abelian Varieties* (2022 revision), Theorem 8.2 and its proof.
-* R. Lazarsfeld, *Positivity in Algebraic Geometry I*, Example 1.2.33, for the positivity of the
-  top self-intersection of an ample class.
 -/
 
 public section
@@ -97,24 +96,25 @@ theorem deg_mulBy_mul_eulerIntersectionNumber (A : AbelianVariety K) {g : ℕ} (
     eulerIntersectionNumber_zpow K hX] at hp
   rw [← hp, Finset.prod_const, Finset.card_univ, Fintype.card_fin, ← pow_mul, mul_comm 2]
 
-/-- **The degree of multiplication by `n`.** On an abelian variety of dimension `g` over any
-field, in every characteristic, multiplication by an integer `n` has degree `|n|^{2g}`, with
-`0⁰ = 1` in dimension zero. -/
+/-- **The degree of multiplication by `n`.** On an abelian variety of dimension `g` over a field of
+any characteristic, multiplication by an integer `n` has degree `|n|^{2g}`, with `0⁰ = 1` in
+dimension zero. -/
+@[stacks 0BFG "The degree of `[n]`."]
 theorem deg_mulBy_of_dim_eq (A : AbelianVariety K) {g : ℕ} (hg : A.dim = g) (n : ℤ) :
     deg (mulBy A n) = n.natAbs ^ (2 * g) := by
   let _ : A.toScheme.Over (Spec (.of K)) := ⟨A.toOver.hom⟩
   have : IsProper (A.toScheme ↘ Spec (.of K)) := A.isProper
-  obtain ⟨c, ha, hc⟩ := A.exists_isAmple_and_pullback_inv_eq
-  have hX : topologicalKrullDim A.toScheme = Fintype.card (Fin g) := by
-    rw [Fintype.card_fin, ← A.dim_def, hg]
-  have hpos := ha.eulerIntersectionNumber_pos K hX
-  have h : (deg (mulBy A n) : ℤ) = n ^ (2 * g) :=
-    mul_right_cancel₀ hpos.ne' (deg_mulBy_mul_eulerIntersectionNumber A hg hc n)
-  rw [← Int.natAbs_pow, ← h, Int.natAbs_natCast]
+  obtain ⟨c, hample, hsymm⟩ := A.exists_isAmple_and_pullback_inv_eq
+  have hpos : 0 < eulerIntersectionNumber K fun _ : Fin g ↦ c :=
+    hample.eulerIntersectionNumber_pos K (by rw [← A.dim_def, hg, Fintype.card_fin])
+  have hd : (deg (mulBy A n) : ℤ) = n ^ (2 * g) :=
+    mul_right_cancel₀ hpos.ne' (A.deg_mulBy_mul_eulerIntersectionNumber hg hsymm n)
+  rw [pow_mul, ← Int.natAbs_pow_two, ← pow_mul] at hd
+  exact_mod_cast hd
 
-/-- **The rank of the torsion.** On an abelian variety of dimension `g` over any field, in every
+/-- **The rank of the torsion.** On an abelian variety of dimension `g` over a field `K` of any
 characteristic, the scheme-theoretic `n`-torsion `A[n]` of nonzero index `n` has rank `|n|^{2g}`
-over the ground field. -/
+over `K`. -/
 theorem finrank_torsion_of_dim_eq (A : AbelianVariety K) {g : ℕ} (hg : A.dim = g) {n : ℤ}
     (hn : n ≠ 0) (s : Spec (.of K)) :
     (GroupScheme.torsion (CommGrp.mk A.toOver) n).X.hom.finrank s = n.natAbs ^ (2 * g) :=

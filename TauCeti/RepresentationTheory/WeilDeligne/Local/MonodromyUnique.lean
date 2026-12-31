@@ -44,7 +44,7 @@ group, and in general in any closed subgroup with the full Lie algebra.
   values in an affine group, with the same `φ` and with adjoint composites pure of weight `0`, are
   conjugate.
 * `TauCeti.ClassFieldTheory.exists_conj_eq_of_isMonodromyGrading_iotaWeightPart_weilGroup`: the same
-  for the weights at one embedding of the coefficient field into `ℂ`.
+  for the weights at one embedding of the coefficient field into `ℂ` for each parameter.
 * `TauCeti.ClassFieldTheory.exists_conj_eq_iff_of_isPure_adjointComp_weilGroup`: two such parameters
   are conjugate exactly when their homomorphisms are.
 
@@ -117,21 +117,22 @@ theorem exists_conj_eq_of_isPure_adjointComp_weilGroup [Algebra ℚ E] (h : D.ad
   exact GroupWeilDeligneParameter.exists_conj_eq_of_isPure_adjointComp h h' hφ
     (finite_image_ker_weilDegree D.φ D.isOpen_ker) hΦ hJ
 
-/-- **The monodromy of a parameter of a local field is unique for weights at one embedding.** Let
-`ι` be an embedding of the coefficient field into `ℂ`, and let `Φ` be a geometric Frobenius lift. If
-two parameters of `W_K` have the same homomorphism `φ`, and the `ι`-weight parts of `Ad(φ(Φ))` are a
-monodromy grading centred at `0` of `ad N` for both monodromy operators `N`, then they are conjugate
-by a point of any closed subgroup with the full Lie algebra. -/
-theorem exists_conj_eq_of_isMonodromyGrading_iotaWeightPart_weilGroup (ι : E →+* ℂ)
+/-- **The monodromy of a parameter of a local field is unique for weights at embeddings.** Let
+`ι` and `ι'` be embeddings of the coefficient field into `ℂ`, and let `Φ` be a geometric Frobenius
+lift. Let `(φ, N)` and `(φ, N')` be parameters of `W_K` with the same homomorphism `φ`. If the
+`ι`-weight parts of `Ad(φ(Φ))` are a monodromy grading centred at `0` of `ad N`, and the `ι'`-weight
+parts are one of `ad N'`, then the parameters are conjugate by a point of any closed subgroup with
+the full Lie algebra. -/
+theorem exists_conj_eq_of_isMonodromyGrading_iotaWeightPart_weilGroup (ι ι' : E →+* ℂ)
     {Φ : WeilGroup K} (hΦ : weilDegree K Φ = Multiplicative.ofAdd (-1))
     (h : D.adjointComp.N.IsMonodromyGrading 0
       fun k ↦ iotaWeightPart ι (Nat.card 𝓀[K] : ℝ) (k : ℝ) (D.adjointComp.r Φ))
     (h' : D'.adjointComp.N.IsMonodromyGrading 0
-      fun k ↦ iotaWeightPart ι (Nat.card 𝓀[K] : ℝ) (k : ℝ) (D'.adjointComp.r Φ))
+      fun k ↦ iotaWeightPart ι' (Nat.card 𝓀[K] : ℝ) (k : ℝ) (D'.adjointComp.r Φ))
     (hφ : D'.φ = D.φ) (hJ : J.lieSubalgebra (B := E) = ⊤) :
     ∃ g ∈ CommHopfAlgCat.quotientPointsSubgroup (.of E H) J (CommAlgCat.of E E),
       D.conj g = D' :=
-  GroupWeilDeligneParameter.exists_conj_eq_of_isMonodromyGrading_iotaWeightPart ι
+  GroupWeilDeligneParameter.exists_conj_eq_of_isMonodromyGrading_iotaWeightPart ι ι'
     Finite.one_lt_card.ne' h h' hφ (finite_image_ker_weilDegree D.φ D.isOpen_ker) hΦ hJ
 
 /-- **A parameter of a local field with pure adjoint composite is determined by its Weil part.** Two
