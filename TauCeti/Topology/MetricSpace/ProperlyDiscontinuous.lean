@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.MetricSpace.ProperSpace
 public import TauCeti.Topology.Algebra.ConstMulAction
+import TauCeti.Topology.MetricSpace.Lebesgue
 
 /-!
 # Properly discontinuous actions on metric spaces
@@ -37,6 +38,8 @@ point a distance less than some `r > 0`.
   ball about a point, a scalar moving a point of the ball into the ball fixes the centre.
 * `TauCeti.exists_ball_disjoint_smul_of_notMem_stabilizer`: a small enough ball about a point is
   disjoint from each of its translates by a group element not fixing that point.
+* `IsCompact.exists_pos_forall_dist_smul_lt_imp_smul_eq_self`: uniformly over a compact
+  set, the scalars moving a given point sufficiently little have a common fixed point.
 * `ProperlyDiscontinuousSMul.finite_setOf_dist_smul_le`: finitely many elements move a point a
   bounded distance.
 * `TauCeti.discreteTopology_of_finite_setOf_dist_smul_lt`: a criterion for discreteness.
@@ -96,3 +99,17 @@ theorem discreteTopology_of_finite_setOf_dist_smul_lt {Γ X : Type*} [Group Γ] 
   discreteTopology_of_finite_setOf_smul_mem hcont (ball_mem_nhds x hr) h
 
 end TauCeti
+
+/-- For a properly discontinuous action, the scalars moving a given point by sufficiently
+little have a common fixed point. The threshold is uniform on compact sets. -/
+theorem IsCompact.exists_pos_forall_dist_smul_lt_imp_smul_eq_self {X : Type*}
+    [PseudoMetricSpace X] [T2Space X] [LocallyCompactSpace X] {K : Set X} (hK : IsCompact K)
+    (G : Type*) [SMul G X] [ContinuousConstSMul G X] [ProperlyDiscontinuousSMul G X] :
+    ∃ ε > 0, ∀ x ∈ K, ∃ y : X, ∀ g : G, dist (g • x) x < ε → g • y = y := by
+  choose U hU hfix using ProperlyDiscontinuousSMul.exists_nhds_image_smul_eq_self G (T := X)
+  obtain ⟨ε, hε, h⟩ :=
+    TauCeti.lebesgue_number_lemma_of_metric_of_mem_nhds hK (c := U) (fun x _ ↦ ⟨x, hU x⟩)
+  refine ⟨ε, hε, fun x hx ↦ ?_⟩
+  obtain ⟨y, hsub⟩ := h x hx
+  exact ⟨y, fun g hg ↦ hfix y g ⟨g • x, mem_image_of_mem _ (hsub (mem_ball_self hε)),
+    hsub (mem_ball.mpr hg)⟩⟩
