@@ -59,6 +59,8 @@ there is no residue field, and no congruence `σ x ≡ x ^ q`.
 * `NumberField.ComplexEmbedding.IsConj.notMem_range_restrictScalarsHom`: conversely, in a tower
   `F ⊆ K ⊆ Ω` with `K` totally complex, no complex conjugation in `Gal(Ω/F)` comes from
   `Gal(Ω/K)`.
+* `NumberField.ComplexEmbedding.IsConj.exists_apply_algebraMap_ne`: conjugation moves
+  some element of any totally complex subfield.
 * `NumberField.ComplexEmbedding.IsConj.apply_mul_apply`: if `σ` conjugates the embedding `φ`, then
   `φ (x * σ x) = ‖φ x‖ ^ 2`, so that a rational number of the form `x * σ x` is nonnegative
   (`NumberField.ComplexEmbedding.IsConj.nonneg_of_mul_apply_eq_ratCast`).
@@ -266,6 +268,17 @@ theorem _root_.NumberField.ComplexEmbedding.IsConj.notMem_range_restrictScalarsH
 end TauCeti.NumberField
 
 namespace NumberField.ComplexEmbedding
+
+/-- Complex conjugation moves some element of every totally complex subfield of `Ω`. -/
+theorem IsConj.exists_apply_algebraMap_ne {F Ω : Type*} [Field F] [Field Ω] [Algebra F Ω]
+    (K : Type*) [Field K] [Algebra K Ω] [IsTotallyComplex K] {φ : Ω →+* ℂ} {τ : Gal(Ω/F)}
+    (hφ : IsConj φ τ) :
+    ∃ x : K, τ (algebraMap K Ω x) ≠ algebraMap K Ω x := by
+  by_contra! h
+  apply IsTotallyComplex.complexEmbedding_not_isReal (φ.comp (algebraMap K Ω))
+  rw [isReal_iff]
+  ext x
+  simpa [h] using (hφ.eq (algebraMap K Ω x)).symm
 
 /-- If `σ` is the conjugation under the complex embedding `φ`, then `φ` sends `x * σ x` to the
 squared absolute value `‖φ x‖ ^ 2`. -/

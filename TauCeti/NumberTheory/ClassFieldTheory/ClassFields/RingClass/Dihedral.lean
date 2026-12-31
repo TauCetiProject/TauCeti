@@ -185,18 +185,11 @@ theorem restrictNormalHom_conj_of_ringClassField_of_exists_ne
 variable [IsTotallyComplex K] {φ : ringClassField O →+* ℂ}
   (hτ : ComplexEmbedding.IsConj φ τ)
 
-include hτ in
-private theorem moves_base_of_isConj :
-    ∃ x : K, τ (algebraMap K (ringClassField O) x) ≠ algebraMap K (ringClassField O) x := by
-  by_contra! h
-  exact hτ.notMem_range_restrictScalarsHom (K := K)
-    ⟨AlgEquiv.ofCommutes τ.toRingEquiv h, rfl⟩
-
 /-- The generalized dihedral description of the rational Galois group of a ring class field.
 The cyclic factor of order two is split by the conjugation at the chosen embedding. -/
 def ringClassDihedralEquiv :
     Pic O ⋊[inversionAction (Pic O)] Multiplicative (ZMod 2) ≃* Gal(ringClassField O/ℚ) :=
-  ringClassDihedralEquivOfLift hK (moves_base_of_isConj hτ)
+  ringClassDihedralEquivOfLift hK (hτ.exists_apply_algebraMap_ne K)
     (by rw [sq]; exact AlgEquiv.ext (ComplexEmbedding.isConj_apply_apply hτ))
 
 /-- In dihedral coordinates an automorphism is an Artin symbol, optionally followed on the
@@ -248,6 +241,6 @@ theorem restrictNormalHom_conj_of_ringClassField
     (i.restrictScalars ℚ).restrictNormalHom (τ * g.restrictScalars ℚ * τ⁻¹) =
       τ' * (i.restrictNormalHom g).restrictScalars ℚ * τ'⁻¹ := by
   exact restrictNormalHom_conj_of_ringClassField_of_exists_ne hK
-    (moves_base_of_isConj hτ) i (moves_base_of_isConj hτ') g
+    (hτ.exists_apply_algebraMap_ne K) i (hτ'.exists_apply_algebraMap_ne K) g
 
 end TauCeti.ClassFieldTheory
