@@ -29,6 +29,10 @@ for `n` nonzero in the field.
 * `Polynomial.exists_eq_expand_of_pow_eq_expand`: the case `B(0) ≠ 0`, where `r = 0`.
 * `Polynomial.exists_eq_X_pow_mul_of_comp_X_pow_eq`: the form of every solution of
   `G ∘ X ^ n = X ^ n ∘ B`.
+* `Polynomial.natCast_ne_zero_of_derivative_comp_X_pow_comp_ne_zero`: if `u ∘ X ^ n ∘ v` has nonzero
+  derivative, then `n` is nonzero in the ring.
+* `Polynomial.exists_eq_comp_X_pow_comp_of_sub_C_eq`: over a domain, a polynomial `p` is `X ^ n`
+  up to linear maps, with `n = deg p`, if some `p - y` is a constant times an `n`-th power.
 * `Polynomial.exists_eq_comp_X_pow_comp_of_map_eq`: a polynomial over a field `F` that is `X ^ n` up
   to linear maps over a larger field is so over `F`, for `n` nonzero in `F`.
 
@@ -46,6 +50,12 @@ for `n` nonzero in the field.
 public section
 
 namespace Polynomial
+
+/-- If `u ∘ X ^ n ∘ v` has nonzero derivative, then `n` is nonzero in the coefficient ring. -/
+theorem natCast_ne_zero_of_derivative_comp_X_pow_comp_ne_zero {R : Type*} [CommSemiring R]
+    {u v : R[X]} {n : ℕ} (h : derivative (u.comp ((X ^ n).comp v)) ≠ 0) : (n : R) ≠ 0 := by
+  intro hn
+  simp [derivative_comp, derivative_pow, hn] at h
 
 section IsDomain
 
@@ -121,6 +131,22 @@ theorem exists_eq_X_pow_mul_of_comp_X_pow_eq {n : ℕ} (hn : (n : R) ≠ 0) {B G
       exact this.symm
   obtain ⟨P, hP⟩ := exists_eq_expand_of_pow_eq_expand hn hE0 hEn
   exact ⟨r, P, by rw [← expand_eq_comp_X_pow, ← hP, ← hE]⟩
+
+/-- Over a domain, if `p - y` is a constant times an `n`-th power, with `n = deg p`, then `p` is
+`X ^ n` up to linear maps. -/
+theorem exists_eq_comp_X_pow_comp_of_sub_C_eq {p q : R[X]} {y a : R}
+    (h : p - C y = C a * q ^ p.natDegree) :
+    ∃ u v : R[X], u.natDegree = 1 ∧ v.natDegree = 1 ∧ p = u.comp ((X ^ p.natDegree).comp v) := by
+  rcases eq_or_ne p.natDegree 0 with hp | hp
+  · refine ⟨X + C (p.coeff 0 - 1), X, natDegree_X_add_C _, natDegree_X, ?_⟩
+    rw [hp, pow_zero, one_comp, add_comp, X_comp, C_comp, C_sub, C_1, add_sub_cancel]
+    exact eq_C_of_natDegree_eq_zero hp
+  have hd := congrArg natDegree h
+  rw [natDegree_sub_C] at hd
+  have ha : a ≠ 0 := by rintro rfl; simp [hp] at hd
+  rw [natDegree_C_mul ha, natDegree_pow] at hd
+  refine ⟨C a * X + C y, q, natDegree_linear ha, (left_eq_mul₀ hp).mp hd, ?_⟩
+  rw [X_pow_comp, add_comp, mul_comp, C_comp, X_comp, C_comp, ← h, sub_add_cancel]
 
 end IsDomain
 

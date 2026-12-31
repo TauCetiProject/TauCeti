@@ -270,10 +270,9 @@ private theorem isRittSolution_of_map_X_pow {l₁ l₂ μ ν : L[X]} (hl₁ : l�
     (hH' : derivative H ≠ 0) (hA : μ.comp (A.map φ) = (X ^ n).comp l₂)
     (hH : H.map φ = l₁.comp ((X ^ n).comp ν)) (h : G.comp A = H.comp B) :
     IsRittSolution G.natDegree n G A H B := by
-  have hnF : (n : F) ≠ 0 := fun h0 ↦ hH' <| map_injective φ φ.injective <| by
-    have h0' : (n : L) = 0 := by simpa using congrArg φ h0
-    rw [← derivative_map, hH, derivative_comp, derivative_comp, derivative_X_pow, h0']
-    simp
+  have hnL : (n : L) ≠ 0 := natCast_ne_zero_of_derivative_comp_X_pow_comp_ne_zero <| by
+    rwa [← hH, derivative_map, Polynomial.map_ne_zero_iff φ.injective]
+  have hnF : (n : F) ≠ 0 := fun h0 ↦ hnL (by simpa using congrArg φ h0)
   obtain ⟨μ', hμ', -, hμ'μ⟩ := exists_comp_eq_X_of_natDegree_eq_one hμ
   replace hA : A.map φ = μ'.comp ((X ^ n).comp l₂) := by rw [← hA, ← comp_assoc, hμ'μ, X_comp]
   obtain ⟨u, v, hu, hv, hA'⟩ := exists_eq_comp_X_pow_comp_of_map_eq hμ' hl₂ hnF hA

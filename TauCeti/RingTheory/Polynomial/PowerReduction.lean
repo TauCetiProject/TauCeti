@@ -19,12 +19,29 @@ For a positive integer `d`, extracting the largest scalar power with exponent di
 preserves the radical and leaves no nontrivial scalar power with exponent dividing the remaining
 quotient. Over a perfect field, a polynomial is a scalar times a `d`th power precisely when
 it acquires such a presentation over a field extension, including an algebraic closure.
+
+Over any domain, a polynomial that splits is its leading coefficient times the `n`th power of a
+monic polynomial as soon as `n` divides all its root multiplicities
+(`Polynomial.Splits.exists_eq_C_leadingCoeff_mul_pow_of_dvd_rootMultiplicity`).
 -/
 
 public section
 
 open Polynomial UniqueFactorizationMonoid
 open scoped Polynomial
+
+/-- Over a domain, if `n` divides the multiplicity of every root of a polynomial `p` that splits,
+then `p` is its leading coefficient times the `n`th power of a monic polynomial. -/
+theorem Polynomial.Splits.exists_eq_C_leadingCoeff_mul_pow_of_dvd_rootMultiplicity {R : Type*}
+    [CommRing R] [IsDomain R] {p : R[X]} (hp : p.Splits) {n : ℕ}
+    (h : ∀ x, n ∣ p.rootMultiplicity x) :
+    ∃ q : R[X], q.Monic ∧ p = C p.leadingCoeff * q ^ n := by
+  classical
+  obtain ⟨s, hs⟩ := Multiset.exists_smul_of_dvd_count p.roots (k := n) fun x _ ↦ by
+    rw [count_roots]
+    exact h x
+  refine ⟨(s.map (X - C ·)).prod, monic_multiset_prod_of_monic _ _ fun a _ ↦ monic_X_sub_C a, ?_⟩
+  conv_lhs => rw [hp.eq_prod_roots, hs, Multiset.map_nsmul, Multiset.prod_nsmul]
 
 namespace TauCeti.Polynomial
 
