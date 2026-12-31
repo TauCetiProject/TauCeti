@@ -82,6 +82,7 @@ the span of the values of `U` at infinitely many points of `K`.
 public section
 
 open IntermediateField Cardinal Polynomial
+open Representation (mem_invariants_comp_subtype_iff mem_stabilizer)
 
 namespace TauCeti.GaloisDescent
 
@@ -92,11 +93,6 @@ variable {E Ω V : Type*} [Field E] [Field Ω] [Algebra E Ω]
 private noncomputable abbrev fixedBy (ρ : Representation E Gal(Ω/E) V) (K : IntermediateField E Ω) :
     Submodule E V :=
   Representation.invariants (ρ.comp K.fixingSubgroup.subtype)
-
-omit [Module Ω V] in
-private theorem mem_fixedBy {K : IntermediateField E Ω} {v : V} :
-    v ∈ fixedBy ρ K ↔ ∀ g ∈ K.fixingSubgroup, ρ g v = v := by
-  simp [fixedBy, Representation.mem_invariants]
 
 /-- The operator `ρ g`, as a map semilinear along `g`. -/
 private def semilinearEnd (hsemi : ∀ (g : Gal(Ω/E)) (a : Ω) (v : V), ρ g (a • v) = g a • ρ g v)
@@ -114,7 +110,7 @@ private theorem apply_mem_span_fixedBy
     (hv : v ∈ Submodule.span Ω (fixedBy ρ K : Set V)) :
     ρ g v ∈ Submodule.span Ω (fixedBy ρ K : Set V) := by
   refine Submodule.mapsTo_span (f := semilinearEnd hsemi g) (fun w hw ↦ ?_) hv
-  rwa [semilinearEnd_apply, mem_fixedBy.mp hw g hg]
+  rwa [semilinearEnd_apply, mem_stabilizer.mp (mem_invariants_comp_subtype_iff.mp hw hg)]
 
 /-- In a basis of vectors fixed over `K`, a vector fixed over `K` has coordinates in `K`. -/
 private theorem repr_mem [IsAlgClosed Ω] [CharZero E]
@@ -127,7 +123,8 @@ private theorem repr_mem [IsAlgClosed Ω] [CharZero E]
       have hτ := K.restrictScalars_mem_fixingSubgroup τ
       have hF {x : V} (hx : x ∈ fixedBy ρ K) :
           Function.IsFixedPt (semilinearEnd hsemi (τ.restrictScalars E)) x :=
-        (semilinearEnd_apply hsemi _ x).trans (mem_fixedBy.mp hx _ hτ)
+        (semilinearEnd_apply hsemi _ x).trans
+          (mem_stabilizer.mp (mem_invariants_comp_subtype_iff.mp hx hτ))
       simpa [Function.IsFixedPt] using
         (b.isFixedPt_iff_forall_repr fun j ↦ hF (hb j)).mp (hF hv) i
   exact ha ▸ a.property
@@ -211,11 +208,11 @@ private theorem specialize_mem_fixedBy [IsAlgClosed Ω] [CharZero E]
     (hdc : d.eval c ≠ 0) :
     (d.eval c)⁻¹ • PolynomialModule.eval c U ∈ fixedBy ρ K := by
   set e := (d.eval c)⁻¹ • PolynomialModule.eval c U
-  have he : e ∈ fixedBy ρ (adj K t) := mem_fixedBy.2 fun g hg ↦ by
+  have he : e ∈ fixedBy ρ (adj K t) := mem_invariants_comp_subtype_iff.2 fun g hg ↦ by
     have hgc : g c = c := (K.mem_fixingSubgroup_iff g).1
       (mem_fixingSubgroup_restrictScalars_adjoin_simple.1 hg).1 c hc
-    simp only [e, hsemi, map_inv₀, hd g hg, hU g hg, hgc]
-  refine mem_fixedBy.2 fun τ hτ ↦ ?_
+    simp only [mem_stabilizer, e, hsemi, map_inv₀, hd g hg, hU g hg, hgc]
+  refine mem_invariants_comp_subtype_iff.2 fun τ hτ ↦ mem_stabilizer.2 ?_
   have hfin (x : Ω) : ({x} : Set Ω).Finite := Set.finite_singleton x
   obtain ⟨r, hr⟩ := exists_transcendental_of_trdeg_lt
     ((((hK.restrictScalars_adjoin (hfin t)).restrictScalars_adjoin
@@ -244,10 +241,10 @@ private theorem specialize_mem_fixedBy [IsAlgClosed Ω] [CharZero E]
   have hτ₁' := mem_fixingSubgroup_restrictScalars_adjoin_simple.1 hτ₁
   have hτ₂' := mem_fixingSubgroup_restrictScalars_adjoin_simple.1 hτ₂
   have h₁ : ρ τ₁ e = e := apply_eq_of_moves hsemi hτ₁'.1 hτ₁'.2 hsr
-    hd hU (mem_fixedBy.1 hy _ hτ₁) hsy hc hdc
-  have h₂ : ρ (τ₁⁻¹ * τ₂ * τ₁) e = e := mem_fixedBy.1 he _ <|
+    hd hU (mem_stabilizer.1 (mem_invariants_comp_subtype_iff.1 hy hτ₁)) hsy hc hdc
+  have h₂ : ρ (τ₁⁻¹ * τ₂ * τ₁) e = e := mem_stabilizer.1 <| mem_invariants_comp_subtype_iff.1 he <|
     inv_mul_mul_mem_fixingSubgroup_restrictScalars_adjoin_simple hτ₁'.1 hτ₂
-  have h₃ : ρ (τ₂⁻¹ * τ) e = e := mem_fixedBy.1 he _ <|
+  have h₃ : ρ (τ₂⁻¹ * τ) e = e := mem_stabilizer.1 <| mem_invariants_comp_subtype_iff.1 he <|
     mem_fixingSubgroup_restrictScalars_adjoin_simple.2
       ⟨mul_mem (inv_mem hτ₂'.1) hτ, by simp [← hτ₂t]⟩
   calc ρ τ e = ρ τ₂ (ρ (τ₂⁻¹ * τ) e) := by rw [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel_left]
@@ -297,7 +294,7 @@ private theorem mem_span_of_adj [IsAlgClosed Ω] [CharZero E]
     have := specialize_mem_fixedBy hΩ hsemi hK ht hs (d := d) (U := U)
       (fun g hg x ↦ by simp only [hd, apply_aeval_of_mem_fixingSubgroup hg])
       (fun g hg x ↦ by simp only [hU, map_sum, hsemi, apply_aeval_of_mem_fixingSubgroup hg,
-        mem_fixedBy.1 (hb _) g hg])
+        mem_stabilizer.1 (mem_invariants_comp_subtype_iff.1 (hb _) hg)])
       hy (by rwa [hd, hU]) hc.1 hdc
     rw [← smul_inv_smul₀ hdc (PolynomialModule.eval c U)]
     exact Submodule.smul_mem _ _ (Submodule.subset_span this)
@@ -332,7 +329,8 @@ private theorem mem_span_of_adj_algebraic
     -- `IntermediateField.fixingSubgroup` and `fixedField` are by definition the fixing subgroup and
     -- the fixed points of the action on `Ω`.
     (fixingSubgroup_le ((le_fixedField_iff_le_fixingSubgroup _ _).2 le_rfl))
-    (fun g a v ↦ by simpa [AlgEquiv.smul_def] using hsemi g a v) fun g hg ↦ mem_fixedBy.1 hw g hg
+    (fun g a v ↦ by simpa [AlgEquiv.smul_def] using hsemi g a v) fun g hg ↦
+      mem_stabilizer.1 (mem_invariants_comp_subtype_iff.1 hw hg)
 
 /-- **Semilinear descent from a finitely generated extension.** Let `E` be a field of characteristic
 zero, `Ω` an algebraically closed extension of `E` of infinite transcendence degree and `ρ` a
