@@ -52,6 +52,10 @@ evaluated on the directions.
   support.
 * `TauCeti.iteratedFDerivAlong_const_mul`, `TauCeti.iteratedFDerivAlong_sum`,
   `TauCeti.iteratedFDerivAlong_fun_sum`: linearity over constant left multiples and finite sums.
+* `TauCeti.iteratedFDerivAlong_const_smul_field`: scalars from a division semiring pull out of the
+  iterated directional derivative of an arbitrary map.
+* `TauCeti.iteratedFDerivAlong_map_smul`: scaling the directions `vᵢ` by scalars `cᵢ` multiplies the
+  iterated directional derivative by the product of the `cᵢ`.
 * `TauCeti.iteratedFDerivAlong_prod_clm_eq_zero`: differentiating a product of fewer than
   `vs.length` continuous linear maps along `vs` vanishes.
 * `TauCeti.iteratedFDerivAlong_comp_of_hasFDerivAt`: the chain rule for an affine change of
@@ -367,6 +371,31 @@ theorem iteratedFDerivAlong_const_smul {R : Type*} [Semiring R] [Module R F] [SM
     rw [iteratedFDerivAlong_cons_apply, ih hlt.le,
       fderiv_const_smul (hf.differentiable_iteratedFDerivAlong vs hlt x)]
     rfl
+
+/-- Scalars from a division semiring pull out of iterated directional derivatives, without any
+differentiability of the map. -/
+theorem iteratedFDerivAlong_const_smul_field {R : Type*} [DivisionSemiring R] [Module R F]
+    [SMulCommClass 𝕜 R F] [ContinuousConstSMul R F] (f : E → F) (c : R) (vs : List E) :
+    iteratedFDerivAlong 𝕜 vs (c • f) = c • iteratedFDerivAlong 𝕜 vs f := by
+  induction vs with
+  | nil => rfl
+  | cons v vs ih =>
+    funext x
+    rw [iteratedFDerivAlong_cons_apply, ih, fderiv_const_smul_field]
+    rfl
+
+/-- Scaling the directions `vᵢ` of an iterated directional derivative by scalars `cᵢ` multiplies it
+by the product of the `cᵢ`. -/
+theorem iteratedFDerivAlong_map_smul {ι : Type*} (f : E → F) (c : ι → 𝕜) (v : ι → E)
+    (l : List ι) :
+    iteratedFDerivAlong 𝕜 (l.map fun i ↦ c i • v i) f =
+      (l.map c).prod • iteratedFDerivAlong 𝕜 (l.map v) f := by
+  induction l with
+  | nil => simp
+  | cons i l ih =>
+    funext x
+    rw [List.map_cons, iteratedFDerivAlong_cons_apply, ih, fderiv_const_smul_field]
+    simp [iteratedFDerivAlong_cons_apply, smul_smul]
 
 /-- Iterated directional derivatives commute with constant left multiplication in a normed ring. -/
 theorem iteratedFDerivAlong_const_mul {A : Type*} [NormedRing A] [NormedSpace 𝕜 A]

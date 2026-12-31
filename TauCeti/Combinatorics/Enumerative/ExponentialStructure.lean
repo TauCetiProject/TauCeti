@@ -116,6 +116,23 @@ theorem card_one (hQ : IsExponentialStructure Q) : Nat.card (Q 1) = 1 := by
   exact (Set.ncard_le_one_iff C.toFinite).1 (hQ.ncard_of_isMaxChain one_ne_zero hC).le
     (hsub (by simp)) (hsub (by simp))
 
+/-- The member of index `n` of an exponential structure is a single point exactly when `n ≤ 1`. -/
+theorem subsingleton_iff (hQ : IsExponentialStructure Q) : Subsingleton (Q n) ↔ n ≤ 1 := by
+  refine ⟨fun _ => ?_, fun hn => ?_⟩
+  · rcases eq_or_ne n 0 with rfl | hn
+    · exact zero_le_one
+    · obtain ⟨C, hC, -⟩ := (IsChain.empty (α := Q n) (r := (· ≤ ·))).exists_maxChain
+      exact (hQ.ncard_of_isMaxChain hn hC).ge.trans (Set.ncard_le_one_of_subsingleton C)
+  · obtain rfl | rfl := Nat.le_one_iff_eq_zero_or_eq_one.1 hn
+    · exact (Nat.card_eq_one_iff_unique.1 hQ.card_zero).1
+    · exact (Nat.card_eq_one_iff_unique.1 hQ.card_one).1
+
+/-- Every element of a member of an exponential structure lies above a minimal element. -/
+theorem exists_isMin_le (hQ : IsExponentialStructure Q) (π : Q n) : ∃ ρ, IsMin ρ ∧ ρ ≤ π := by
+  have := hQ.finite n
+  obtain ⟨ρ, hρπ, hρ⟩ := Finite.exists_le_minimal (p := fun _ : Q n => True) (a := π) trivial
+  exact ⟨ρ, minimal_true.1 hρ, hρπ⟩
+
 /-- In an exponential structure, the elements of `Q n` above a minimal element form the lattice of
 partitions of `Fin n`. -/
 theorem nonempty_orderIso_Ici_of_isMin (hQ : IsExponentialStructure Q) (hρ : IsMin ρ) :
@@ -144,10 +161,8 @@ theorem isExponentialStructure_iff :
   constructor
   · refine fun hQ => ⟨hQ.finite, hQ.card_zero, hQ.exists_isTop, fun n hn C hC =>
       hQ.ncard_of_isMaxChain hn hC, fun n π => hQ.exists_orderIso_Ici π, fun n π => ?_⟩
-    have := hQ.finite n
-    obtain ⟨ρ, hρπ, hρ⟩ := Finite.exists_le_minimal (p := fun _ : Q n => True) (a := π) trivial
-    obtain ⟨m, b, hb, hsum, -, he⟩ :=
-      hQ.exists_orderIso_pi (minimal_true.1 hρ) hρπ
+    obtain ⟨ρ, hρ, hρπ⟩ := hQ.exists_isMin_le π
+    obtain ⟨m, b, hb, hsum, -, he⟩ := hQ.exists_orderIso_pi hρ hρπ
     exact ⟨m, b, hb, hsum, he⟩
   · rintro ⟨hfin, h0, htop, hchain, hupper, hlower⟩
     refine ⟨hfin, h0, htop, fun n hn C hC => hchain n hn C hC, fun n π => hupper n π,
@@ -180,8 +195,8 @@ namespace ExponentialStructure
 theorem denom_pos (hQ : IsExponentialStructure Q) (n : ℕ) : 0 < denom Q n := by
   have := hQ.finite n
   obtain ⟨t, -⟩ := hQ.exists_isTop n
-  obtain ⟨ρ, -, hρ⟩ := Finite.exists_le_minimal (p := fun _ : Q n => True) (a := t) trivial
-  have : Nonempty {ρ : Q n // IsMin ρ} := ⟨ρ, minimal_true.1 hρ⟩
+  obtain ⟨ρ, hρ, -⟩ := hQ.exists_isMin_le t
+  have : Nonempty {ρ : Q n // IsMin ρ} := ⟨ρ, hρ⟩
   exact Nat.card_pos
 
 /-- A denominator is `1` when the poset has a least element. -/

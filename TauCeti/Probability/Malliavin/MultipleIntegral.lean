@@ -12,6 +12,7 @@ import TauCeti.Analysis.InnerProductSpace.Gram.Factor
 import TauCeti.Analysis.InnerProductSpace.LinearCombination
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 
 /-!
 # Multiple Wiener–Itô integrals
@@ -43,6 +44,10 @@ symmetric kernels onto the Wiener chaos of order `q`.
 
 * `TauCeti.kernelTensorPow_zero`, `TauCeti.kernelTensorPow_one`, `TauCeti.kernelTensorPow_smul`:
   `h^{⊗0} = 1`, `h^{⊗1}(t) = h(t₀)` and `(c h)^{⊗q} = c^q h^{⊗q}`.
+* `TauCeti.compMeasurePreserving_append_swap_of_mem_symmetricKernels`: a symmetric kernel does not
+  change when the first `m` and the last `k` of its variables are exchanged.
+* `MeasureTheory.Lp.coeFn_compMeasurePreserving_append_kernelTensorPow`:
+  the tensor power `h^{⊗(m+k)}`, read on `T^m × T^k`, is the product of `h^{⊗m}` and `h^{⊗k}`.
 * `TauCeti.inner_kernelTensorPow`: `⟪h^{⊗q}, g^{⊗q}⟫ = ⟪h, g⟫^q`.
 * `TauCeti.IsIsonormal.existsUnique_isMultipleWienerIntegral`: the multiple Wiener–Itô integrals
   exist and are unique.
@@ -166,6 +171,53 @@ theorem inner_kernelTensorPow (h g : Lp ℝ 2 μ) (q : ℕ) :
 theorem norm_kernelTensorPow (h : Lp ℝ 2 μ) (q : ℕ) : ‖kernelTensorPow μ h q‖ = ‖h‖ ^ q := by
   rw [kernelTensorPow_eq_L2piMul]
   exact (norm_L2piMul _).trans (by simp)
+
+variable {μ} in
+/-- A tensor power `h^{⊗N}`, read on `T^m × T^k` for `N = m + k`, is the product of `h^{⊗m}` and
+`h^{⊗k}`. -/
+theorem _root_.MeasureTheory.Lp.coeFn_compMeasurePreserving_append_kernelTensorPow
+    (h : Lp ℝ 2 μ) {m k N : ℕ}
+    (hN : N = m + k) :
+    Lp.compMeasurePreserving _ (measurePreserving_append_kernelMeasure μ hN)
+        (kernelTensorPow μ h N) =ᵐ[(kernelMeasure μ m).prod (kernelMeasure μ k)]
+      fun z ↦ (∏ i, h (z.1 i)) * ∏ j, h (z.2 j) := by
+  have e := measurePreserving_append_kernelMeasure μ hN
+  filter_upwards [Lp.coeFn_compMeasurePreserving (kernelTensorPow μ h N) e,
+    e.quasiMeasurePreserving.ae_eq_comp (coeFn_kernelTensorPow μ h N)] with z h₁ h₂
+  rw [h₁, h₂]
+  subst hN
+  simp [Fin.prod_univ_add]
+
+variable {μ} in
+/-- **Exchange of blocks.** For a symmetric kernel `f` of order `N = m + k`, `f(s, u) = f(u, s)`
+for almost all `u ∈ T^k` and `s ∈ T^m`. -/
+theorem compMeasurePreserving_append_swap_of_mem_symmetricKernels {m k N : ℕ} (hN : N = m + k)
+    {f : Lp ℝ 2 (kernelMeasure μ N)} (hf : f ∈ symmetricKernels μ N) :
+    Lp.compMeasurePreserving _
+        ((measurePreserving_append_kernelMeasure μ hN).comp Measure.measurePreserving_swap) f =
+      Lp.compMeasurePreserving _
+        (measurePreserving_append_kernelMeasure μ (hN.trans (add_comm m k))) f := by
+  have e := measurePreserving_append_kernelMeasure μ hN
+  have hs := Measure.measurePreserving_swap (μ := kernelMeasure μ k) (ν := kernelMeasure μ m)
+  have hN' : N = k + m := hN.trans (add_comm m k)
+  have e' := measurePreserving_append_kernelMeasure μ hN'
+  have htensor (h : Lp ℝ 2 μ) : Lp.compMeasurePreserving _ (e.comp hs) (kernelTensorPow μ h N) =
+      Lp.compMeasurePreserving _ e' (kernelTensorPow μ h N) := by
+    refine Lp.ext ?_
+    filter_upwards [Lp.coeFn_compMeasurePreserving (kernelTensorPow μ h N) (e.comp hs),
+      hs.quasiMeasurePreserving.ae_eq_comp
+        (Lp.coeFn_compMeasurePreserving (kernelTensorPow μ h N) e),
+      hs.quasiMeasurePreserving.ae_eq_comp
+        (Lp.coeFn_compMeasurePreserving_append_kernelTensorPow h hN),
+      Lp.coeFn_compMeasurePreserving_append_kernelTensorPow h hN'] with z h₁ h₂ h₃ h₄
+    rw [h₁, h₄, mul_comm]
+    exact h₂.symm.trans h₃
+  -- The kernels with the asserted property form a closed subspace.
+  have hmem := symmetricKernels_le (ContinuousLinearMap.isClosed_eqLocus
+    (Lp.compMeasurePreservingₗᵢ ℝ _ (e.comp hs)).toContinuousLinearMap
+    (Lp.compMeasurePreservingₗᵢ ℝ _ e').toContinuousLinearMap)
+    (fun h ↦ by simpa [Lp.compMeasurePreservingₗᵢ_apply] using htensor h) hf
+  simpa [Lp.compMeasurePreservingₗᵢ_apply] using hmem
 
 end SigmaFinite
 

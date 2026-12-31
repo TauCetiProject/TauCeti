@@ -190,8 +190,7 @@ theorem IsCompatible.submodule (hM : M.IsCompatible ι) (P : GKSubmodule M) :
 /-- The quotient of a compatible `(𝔤, K)`-module by a `(𝔤, K)`-submodule is compatible. -/
 theorem IsCompatible.quotient (hM : M.IsCompatible ι) (P : GKSubmodule M) :
     (M.quotient P).IsCompatible ι :=
-  hM.of_surjective ⟨LieSubmodule.Quotient.mk' P.toLieSubmodule,
-    fun g v ↦ (M.quotient_ρ_apply_mk P g v).symm⟩ (LieSubmodule.Quotient.surjective_mk' _)
+  hM.of_surjective P.mkQ P.mkQ_surjective
 
 open DirectSum in
 /-- A direct sum of compatible `(𝔤, K)`-modules, over any index set, is compatible. -/

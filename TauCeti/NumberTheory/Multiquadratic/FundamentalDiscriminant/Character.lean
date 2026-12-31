@@ -102,6 +102,20 @@ theorem fundamentalDiscriminantChar_natCast_eq_legendreSym {D : ℤ}
     fundamentalDiscriminantChar D hD (q : ℤ) = legendreSym q D := by
   rw [fundamentalDiscriminantChar_intCast, kroneckerSym_eq_legendreSym D q hq]
 
+/-- A fundamental discriminant `δ` is coprime to an integer `n` as soon as `δ` is unramified at
+every prime divisor `p` of `n`, that is `χ_δ(p) ≠ 0`. -/
+theorem
+    _root_.Int.IsFundamentalDiscr.isCoprime_of_forall_prime_dvd_fundamentalDiscriminantChar_ne_zero
+    {δ : ℤ} (hδ : δ.IsFundamentalDiscr) {n : ℤ}
+    (h : ∀ p : ℕ, p.Prime → (p : ℤ) ∣ n → fundamentalDiscriminantChar δ hδ p ≠ 0) :
+    IsCoprime n δ := by
+  rw [Int.isCoprime_iff_gcd_eq_one, Int.gcd_eq_natAbs_gcd_natAbs]
+  refine Nat.coprime_of_dvd fun p hp hpn hpδ ↦ h p hp (Int.natCast_dvd.mpr hpn) ?_
+  -- `χ_δ(p) = (δ / p)` vanishes, since `p` divides `δ`
+  rw [← Int.cast_natCast, fundamentalDiscriminantChar_intCast, kroneckerSym_eq_zero_iff,
+    Int.gcd_eq_natAbs_gcd_natAbs, Int.natAbs_natCast]
+  exact fun h1 ↦ hp.one_lt.ne' (Nat.dvd_one.mp (h1 ▸ Nat.dvd_gcd hpδ dvd_rfl))
+
 /-- **The fundamental-discriminant character at `2` is `χ₈` of the discriminant.** It vanishes
 for even `D`, and for odd `D`, which is `1` modulo `4`, it is `1` when `D ≡ 1 (mod 8)` and `-1`
 when `D ≡ 5 (mod 8)`. This is the value of the Kronecker symbol `(D / 2)`. -/

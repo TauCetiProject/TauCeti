@@ -90,7 +90,7 @@ of which vanishes because `Δ = (E₄³ - E₆²) / 1728` has no zeros.
   identity; the orders of `E₄`, `E₆` and `j` at the elliptic points; VII.4 — the expansion
   `j = q⁻¹ + 744 + 196884 q + ⋯`.
 * D. Zagier, *Elliptic modular forms and their applications*, in *The 1-2-3 of Modular Forms*,
-  §5.2 — Ramanujan's differential equations for `E₂`, `E₄`, `E₆`.
+  §5.1, Proposition 15, (54) — Ramanujan's differential equations for `E₂`, `E₄`, `E₆`.
 -/
 
 public noncomputable section

@@ -90,7 +90,7 @@ namespace TauCeti
 
 section Cauchy
 
-variable (k : Type) [Field k] [CharZero k] (m n d : ℕ)
+variable (k : Type*) [Field k] [CharZero k] (m n d : ℕ)
 
 /-- The image `c_μ (kᵐ)^{⊗d}` of the Young symmetrizer of `μ` in the tensor power. -/
 private noncomputable abbrev youngSymmetrizerRange (μ : d.Partition) :

@@ -29,7 +29,7 @@ the coefficient sheaf is needed here.
 
 public section
 
-open CategoryTheory Limits Opposite TopologicalSpace
+open CategoryTheory Functor Limits Opposite TopologicalSpace
 
 universe u
 
@@ -89,6 +89,38 @@ lemma supportedSubmoduleFunctorCompIso_inv_app (hZS : Z ≤ S) :
     (supportedSubmoduleFunctorCompIso (R := R) hZS).inv.app F =
       (F.supportedSubmoduleCompIso hZS).inv :=
   (rfl)
+
+/-- For `Z ⊆ S`, taking sections on `W` supported in `Z` forgets a prior support condition
+in `S`. -/
+def supportedSubmoduleSectionsFunctorCompIso (hZS : Z ≤ S) (W : Opens X) :
+    supportedSubmoduleFunctor (R := R) S ⋙ supportedSubmoduleSectionsFunctor Z W ≅
+      supportedSubmoduleSectionsFunctor Z W :=
+  (associator _ _ _).symm ≪≫
+    isoWhiskerRight (supportedSubmoduleFunctorCompIso hZS) ((sheafSections _ _).obj (op W))
+
+/-- The comparison on `W` is induced by including the supported-section sheaf. -/
+@[simp]
+lemma supportedSubmoduleSectionsFunctorCompIso_hom_app (hZS : Z ≤ S) (W : Opens X)
+    (F : Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)) :
+    (supportedSubmoduleSectionsFunctorCompIso hZS W).hom.app F =
+      (supportedSubmoduleSectionsFunctor Z W).map (F.supportedSubmoduleι S) := by
+  simp only [supportedSubmoduleSectionsFunctorCompIso, Iso.trans_hom, NatTrans.comp_app,
+    Iso.symm_hom, associator_inv_app, isoWhiskerRight_hom, whiskerRight_app,
+    supportedSubmoduleFunctorCompIso_hom_app, supportedSubmoduleCompIso_hom, Category.id_comp]
+  rfl
+
+/-- The nested-support comparison on sections respects restriction of opens. -/
+@[reassoc]
+lemma supportedSubmoduleSectionsFunctorCompIso_hom_restrict (hZS : Z ≤ S)
+    {W' W : Opens X} (i : W' ⟶ W) :
+    whiskerLeft (supportedSubmoduleFunctor (R := R) S) (supportedSubmoduleSectionsRestrict Z i) ≫
+        (supportedSubmoduleSectionsFunctorCompIso hZS W').hom =
+      (supportedSubmoduleSectionsFunctorCompIso hZS W).hom ≫
+        supportedSubmoduleSectionsRestrict Z i := by
+  apply NatTrans.ext
+  funext F
+  simp only [NatTrans.comp_app, whiskerLeft_app, supportedSubmoduleSectionsFunctorCompIso_hom_app]
+  exact ((supportedSubmoduleSectionsRestrict Z i).naturality (F.supportedSubmoduleι S)).symm
 
 /-- The comparison forgets the intermediate support condition, leaving the same section. -/
 @[simp]
