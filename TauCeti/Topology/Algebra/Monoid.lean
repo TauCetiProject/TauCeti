@@ -24,10 +24,11 @@ compact sets. The partial products `Fin.partialProd` of a tuple of continuous
 functions into a topological monoid are continuous, next to Mathlib's `continuous_list_prod`, and so
 is the homomorphism `MonoidHom.noncommPiCoprod` out of a finite product built from continuous
 homomorphisms with commuting images, in particular `Subgroup.noncommPiCoprod` for commuting
-subgroups. In a Hausdorff monoid with separately continuous
-multiplication, the powers of an element tend to `1` only when the element is `1`. A jointly
-continuous family `(t, x) ↦ g t x` indexed by a topological magma stays jointly continuous when its
-parameter `t` is translated.
+subgroups. In a Hausdorff monoid with separately continuous multiplication, the powers of an element
+tend to `1` only when the element is `1`. In a topological commutative monoid, countably many
+neighbourhoods of `1` can be chosen with small finite products. A jointly continuous family
+`(t, x) ↦ g t x` indexed by a topological magma stays jointly continuous when its parameter `t` is
+translated.
 
 ## Main definitions
 
@@ -54,6 +55,10 @@ parameter `t` is translated.
 * `TauCeti.tendsto_pow_atTop_nhds_one_iff`: in a Hausdorff monoid with separately continuous
   multiplication, `c ^ n → 1` exactly when `c = 1`, with additive version
   `TauCeti.tendsto_nsmul_atTop_nhds_zero_iff`.
+* `TauCeti.exists_mem_nhds_one_forall_prod_mem`: in a topological commutative monoid, a countable
+  family of neighbourhoods of `1` can be chosen such that all finite products of elements of
+  distinct members lie in a given neighbourhood of `1`, with additive version
+  `TauCeti.exists_mem_nhds_zero_forall_sum_mem`.
 -/
 
 public section
@@ -209,5 +214,42 @@ theorem tendsto_pow_atTop_nhds_one_iff {M : Type*} [Monoid M] [TopologicalSpace 
   -- Both `c ^ (n + 1) = c ^ n * c → c` and `c ^ (n + 1) → 1`.
   refine tendsto_nhds_unique ?_ (h.comp (tendsto_add_atTop_nat 1))
   simpa [Function.comp_def, pow_succ] using h.mul_const c
+
+/-- **Neighbourhoods with small finite products.** For a countable index type `κ` and a
+neighbourhood `N` of `1` in a topological commutative monoid, there are neighbourhoods `B k` of `1`
+such that every finite product of elements of distinct `B k` lies in `N`. -/
+@[to_additive /-- **Neighbourhoods with small finite sums.** For a countable index type `κ` and a
+neighbourhood `N` of `0` in a topological additive commutative monoid, there are neighbourhoods
+`B k` of `0` such that every finite sum of elements of distinct `B k` lies in `N`. -/]
+theorem exists_mem_nhds_one_forall_prod_mem (κ : Type*) [Countable κ] {M : Type*} [CommMonoid M]
+    [TopologicalSpace M] [ContinuousMul M] {N : Set M} (hN : N ∈ 𝓝 1) :
+    ∃ B : κ → Set M, (∀ k, B k ∈ 𝓝 1) ∧
+      ∀ (s : Finset κ) (x : κ → M), (∀ k ∈ s, x k ∈ B k) → ∏ k ∈ s, x k ∈ N := by
+  classical
+  -- Iterate `H`, with `H s * H s ⊆ s`, to get `C 0 = N`, `C 1`, … with `C (n + 1) ^ 2 ⊆ C n`.
+  choose! H hH hHmul using fun (s : Set M) (hs : s ∈ 𝓝 1) ↦ exists_nhds_one_split hs
+  let C (n : ℕ) : Set M := H^[n] N
+  have hC (n : ℕ) : C n ∈ 𝓝 1 := by
+    induction n with
+    | zero => exact hN
+    | succ n ih => simpa only [C, Function.iterate_succ_apply'] using hH _ ih
+  have hCmul (n : ℕ) {v w : M} (hv : v ∈ C (n + 1)) (hw : w ∈ C (n + 1)) : v * w ∈ C n := by
+    simp only [C, Function.iterate_succ_apply'] at hv hw
+    exact hHmul _ (hC n) v hv w hw
+  have hCanti : Antitone C := antitone_nat_of_succ_le fun n v hv ↦ by
+    simpa using hCmul n hv (mem_of_mem_nhds (hC (n + 1)))
+  obtain ⟨e, he⟩ := exists_injective_nat κ
+  refine ⟨fun k ↦ C (e k + 1), fun k ↦ hC _, fun s x ↦ ?_⟩
+  -- Split off the factor with the smallest index.
+  suffices ∀ n, (∀ k ∈ s, n ≤ e k) → (∀ k ∈ s, x k ∈ C (e k + 1)) → ∏ k ∈ s, x k ∈ C n from
+    this 0 fun _ _ ↦ Nat.zero_le _
+  induction s using Finset.induction_on_min_value e with
+  | empty => exact fun n _ _ ↦ by simpa using mem_of_mem_nhds (hC n)
+  | insert a s ha hmin ih =>
+    intro n hn hx
+    rw [Finset.prod_insert ha]
+    refine hCanti (hn a (s.mem_insert_self a)) (hCmul _ (hx a (s.mem_insert_self a)) ?_)
+    refine ih _ (fun k hk ↦ ?_) fun k hk ↦ hx k (Finset.mem_insert_of_mem hk)
+    exact (hmin k hk).lt_of_ne (he.ne (ne_of_mem_of_not_mem hk ha).symm)
 
 end TauCeti
