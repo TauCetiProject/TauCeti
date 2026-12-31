@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Action
-public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SemidirectProduct.Points
+public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SemidirectProduct.MapNormal
 public import TauCeti.Algebra.Coalgebra.Comodule.PointsAction
 public import TauCeti.GroupTheory.CrossedCocycle.Splitting
 public import TauCeti.Topology.Algebra.Group.Semidirect.Product
@@ -73,6 +73,8 @@ trivially, the L-group is the product `G(K) × W`, by `SemidirectProduct.continu
   a finite form exactly when its set of `G(K)`-coordinates is finite.
 * `TauCeti.Langlands.LGroup.continuous_toFiniteForm`: the comparison with a finite form is
   continuous if the kernel of `W → Q` is open.
+* `TauCeti.Langlands.LGroup.representation_corestrict_mapNormal`: the pullback of an algebraic
+  representation along an equivariant homomorphism of affine groups.
 
 ## References
 
@@ -372,6 +374,34 @@ theorem representation_apply {Q : Type u} [Group Q] [Finite Q] (ρ : Q →* Aut 
     [Comodule k (action ρ).coordinateHopfAlgebra V] (x : LGroup ρ K) :
     representation ρ K V x = pointsRepresentation V (semidirectPoint ρ K x) :=
   (rfl)
+
+/-- On points, `TauCeti.ConstantGroup.mapNormal` is the homomorphism of L-groups given by an
+equivariant homomorphism of affine groups. -/
+theorem mapDomain_mapNormal_semidirectPoint_eq_map {Q K : Type u} [Group Q] [Finite Q]
+    [CommRing K] [Algebra k K] {H' : _root_.CommHopfAlgCat.{u} k} {ρ : Q →* Aut H}
+    {ρ' : Q →* Aut H'} {φ : H' ⟶ H} (h : ∀ q, (ρ' q).asIso.hom ≫ φ = φ ≫ (ρ q).asIso.hom)
+    (x : LGroup ρ K) :
+    BialgHom.mapDomain (mapNormal φ h).hom (semidirectPoint ρ K x) =
+      semidirectPoint ρ' K (map φ (.id Q) h K x) :=
+  (mapDomain_mapNormal_semidirectPoint h x.left x.right).trans <|
+    congrArg _ <| SemidirectProduct.ext (by simp) (by simp)
+
+/-- **Pullback of representations along an equivariant homomorphism.** Let `f : G → G'` be a
+`Q`-equivariant homomorphism, and let `V` be an algebraic representation of `G' ⋊ Q`. The
+representation of `G(K) ⋊ Q` given by the pullback of `V` to `G ⋊ Q` is the composite of that of
+`G'(K) ⋊ Q` with the homomorphism of L-groups given by `f`. -/
+theorem representation_corestrict_mapNormal {Q K : Type u} [Group Q] [Finite Q] [CommRing K]
+    [Algebra k K] {H' : _root_.CommHopfAlgCat.{u} k} {ρ : Q →* Aut H} {ρ' : Q →* Aut H'}
+    {φ : H' ⟶ H} (h : ∀ q, (ρ' q).asIso.hom ≫ φ = φ ≫ (ρ q).asIso.hom) (V : Type*)
+    [AddCommMonoid V] [Module k V] [Comodule k (action ρ').coordinateHopfAlgebra V] :
+    letI := Comodule.Corestrict (M := V) (mapNormal φ h).hom.toCoalgHom
+    representation ρ K V = (representation ρ' K V).comp (map φ (.id Q) h K) := by
+  let := Comodule.Corestrict (M := V) (mapNormal φ h).hom.toCoalgHom
+  ext1 x
+  rw [MonoidHom.comp_apply, representation_apply, representation_apply,
+    ← mapDomain_mapNormal_semidirectPoint_eq_map h, pointsRepresentation_apply,
+    pointsRepresentation_apply, BialgHom.mapDomain_apply, ofConv_toConv]
+  exact Comodule.endOfPoint_corestrict (V := V) (mapNormal φ h).hom (semidirectPoint ρ K x).ofConv
 
 end Representation
 
