@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.MultiDigraph.Basic
+import Mathlib.Data.List.Rotate
 
 /-!
 # Walks in multidigraphs
@@ -14,7 +15,9 @@ A walk in a multidigraph `G : TauCeti.MultiDigraph V E` is given by the list of 
 `G.IsWalk v w l` says that the edges of `l` lead, in this order, from the vertex `v` to the vertex
 `w`. Parallel edges give different walks. The list determines the last vertex from the first one
 (`TauCeti.MultiDigraph.IsWalk.unique`), and lists are concatenated when the first walk ends where
-the second one starts (`TauCeti.MultiDigraph.isWalk_append`).
+the second one starts (`TauCeti.MultiDigraph.isWalk_append`). A closed walk `G.IsClosedWalk l` is
+a walk from some vertex to itself, invariant under cyclic swapping and rotation
+(`TauCeti.MultiDigraph.IsClosedWalk.append_comm`, `TauCeti.MultiDigraph.isClosedWalk_rotate_iff`).
 
 Recording a walk by its edges lets quantities indexed by the edges, such as the maps of an iterated
 function system, be composed along a walk by the operations on lists.
@@ -56,5 +59,40 @@ theorem IsWalk.unique (h : G.IsWalk v u l) (h' : G.IsWalk v w l) : u = w := by
   induction h with
   | nil v => exact isWalk_nil.1 h'
   | cons e _ ih => exact ih (isWalk_cons.1 h').2
+
+/-- Predicate asserting that `l` is a closed walk based at some vertex of `G`. -/
+def IsClosedWalk (G : MultiDigraph V E) (l : List E) : Prop :=
+  ∃ v, G.IsWalk v v l
+
+/-- A list of edges is a closed walk iff there exists a base vertex at which it is a walk to
+itself. -/
+theorem isClosedWalk_iff : G.IsClosedWalk l ↔ ∃ v, G.IsWalk v v l :=
+  Iff.rfl
+
+/-- A walk from a vertex `v` to itself is a closed walk. -/
+theorem IsClosedWalk.of_isWalk (h : G.IsWalk v v l) : G.IsClosedWalk l :=
+  ⟨v, h⟩
+
+/-- The empty list is a closed walk at any vertex. -/
+theorem IsClosedWalk.nil (G : MultiDigraph V E) (v : V) : G.IsClosedWalk ([] : List E) :=
+  ⟨v, .nil v⟩
+
+/-- Cyclically swapping the two pieces of a closed walk yields a closed walk. -/
+theorem IsClosedWalk.append_comm (h : G.IsClosedWalk (l ++ l')) : G.IsClosedWalk (l' ++ l) := by
+  obtain ⟨u, hu⟩ := h
+  obtain ⟨v, h₁, h₂⟩ := isWalk_append.mp hu
+  exact ⟨v, isWalk_append.mpr ⟨u, h₂, h₁⟩⟩
+
+/-- Cyclically rotating a closed walk yields a closed walk. -/
+theorem IsClosedWalk.rotate (h : G.IsClosedWalk l) (k : ℕ) : G.IsClosedWalk (l.rotate k) := by
+  rw [List.rotate_eq_drop_append_take_mod]
+  exact IsClosedWalk.append_comm (by rwa [List.take_append_drop])
+
+@[simp]
+theorem isClosedWalk_rotate_iff {k : ℕ} : G.IsClosedWalk (l.rotate k) ↔ G.IsClosedWalk l := by
+  refine ⟨fun h => ?_, fun h => h.rotate k⟩
+  rw [List.rotate_eq_drop_append_take_mod] at h
+  have h' := IsClosedWalk.append_comm h
+  rwa [List.take_append_drop] at h'
 
 end TauCeti.MultiDigraph

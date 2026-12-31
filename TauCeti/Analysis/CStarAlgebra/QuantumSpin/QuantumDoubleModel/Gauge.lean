@@ -214,8 +214,13 @@ theorem labelProj_mul_labelProj (e : E) (h k : G) :
   exact Matrix.diagonal_ite_eq_mul_diagonal_ite_eq (R := ℂ) (fun z : E → G => z e) h k
 
 theorem isStarProjection_labelProj (e : E) (h : G) : IsStarProjection (labelProj e h) := by
-  rw [labelProj_def]
-  exact Matrix.isStarProjection_diagonal_ite_one_zero (R := ℂ) (fun z : E → G => z e = h)
+  have heq : labelProj e h =
+      diagonal ({z : E → G | z e = h}.indicator (1 : (E → G) → ℂ)) := by
+    rw [labelProj_def]
+    congr 1; ext z
+    simp only [Set.indicator_apply, Set.mem_ofPred_eq, Pi.one_apply]
+  rw [heq]
+  exact Matrix.isStarProjection_diagonal_indicator_one {z : E → G | z e = h}
 
 omit [DecidableEq E] in
 /-- The label projections of one edge resolve the identity. -/
@@ -509,9 +514,9 @@ theorem isStarProjection_vertexProj (v : V) : IsStarProjection (vertexProj G src
 theorem vertexProj_eq_one_of_forall (v : V) (h : ∀ g : G, vertexOp src tgt v g = 1) :
     vertexProj G src tgt v = 1 := by
   let := invertibleOfNonzero (Nat.cast_ne_zero.2 Fintype.card_ne_zero : (Fintype.card G : ℂ) ≠ 0)
-  rw [vertexProj_eq_lift_average]
-  exact GroupAlgebra.lift_average_eq_one_of_forall (k := ℂ) (G := G)
-    ((gaugeOp src tgt).comp (MonoidHom.mulSingle (fun _ => G) v)) h
+  have h1 : (gaugeOp src tgt).comp (MonoidHom.mulSingle (fun _ => G) v) = 1 :=
+    MonoidHom.ext fun g => (vertexOp_def src tgt v g).symm.trans (h g)
+  rw [vertexProj_eq_lift_average, h1, GroupAlgebra.lift_one_average]
 
 /-- The range of `A(v)` consists of the vectors fixed by every `A_g(v)`. -/
 theorem vertexProj_mulVec_eq_self_iff (v : V) (ψ : (E → G) → ℂ) :

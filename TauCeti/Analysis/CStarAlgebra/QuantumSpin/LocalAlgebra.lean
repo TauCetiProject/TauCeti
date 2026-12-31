@@ -32,8 +32,9 @@ injective when there is at least one basis state, and compatible:
 the union of the two regions is the product of their traces,
 `QuantumSpin.trace_inclusion_mul_inclusion`. For a finite set of sites `L`,
 `QuantumSpin.inclusionUniv` reindexes the inclusion of a region `Λ : Finset L` into `Finset.univ`
-to land directly in `Matrix (L → S) (L → S) R`, and `QuantumSpin.diagonal_mem_range_inclusionUniv`
-characterizes diagonal operators supported on `Λ`.
+to land directly in `Matrix (L → S) (L → S) R`, `QuantumSpin.reindex_inclusionUniv` identifies it
+with `x ⊗ₖ 1` under the splitting of configurations into `Λ` and its complement, and
+`QuantumSpin.diagonal_mem_range_inclusionUniv` characterizes diagonal operators supported on `Λ`.
 
 The *partial trace* `QuantumSpin.partialTrace : A_Λ' → A_Λ` traces out the sites of `Λ' \ Λ`.
 It preserves the trace, commutes with adjoints and preserves positive semidefiniteness, sends
@@ -304,6 +305,22 @@ theorem inclusionUniv_apply (Λ : Finset L) (x : Matrix (Λ → S) (Λ → S) R)
     coe_reindexStarAlgEquiv, reindex_apply, submatrix_apply, inclusion_apply,
     restrict₂_univConfigurationEquiv_symm]
   exact if_congr ⟨fun h i hi => h ⟨i, Finset.mem_univ i⟩ hi, fun h i hi => h i hi⟩ rfl rfl
+
+/-- Splitting a configuration of `L` into its restrictions to `Λ` and to the complement of `Λ`,
+the inclusion `inclusionUniv Λ x` is the Kronecker product `x ⊗ₖ 1`. -/
+theorem reindex_inclusionUniv (Λ : Finset L) (x : Matrix (Λ → S) (Λ → S) R) :
+    reindex (Equiv.piEquivPiSubtypeProd (· ∈ Λ) fun _ => S)
+      (Equiv.piEquivPiSubtypeProd (· ∈ Λ) fun _ => S) (inclusionUniv Λ x) = x ⊗ₖ 1 := by
+  ext ⟨a, b⟩ ⟨c, d⟩
+  have hres (u : Λ → S) (w : {i // i ∉ Λ} → S) :
+      Λ.restrict ((Equiv.piEquivPiSubtypeProd (· ∈ Λ) fun _ => S).symm (u, w)) = u := by
+    funext i
+    simp [Equiv.piEquivPiSubtypeProd_symm_apply, i.property]
+  rw [reindex_apply, submatrix_apply, inclusionUniv_apply, hres, hres]
+  simp only [kroneckerMap_apply, Matrix.one_apply, mul_ite, mul_one, mul_zero]
+  refine if_congr ⟨fun h => funext fun i => ?_, fun h i hi => ?_⟩ rfl rfl
+  · simpa [Equiv.piEquivPiSubtypeProd_symm_apply, i.property] using h i i.property
+  · simp [Equiv.piEquivPiSubtypeProd_symm_apply, hi, h]
 
 /-- Compatibility of `inclusionUniv` with regional inclusions `inclusion`. -/
 @[simp]

@@ -59,7 +59,8 @@ theorem isFlat_one (bdry : F → List (E × Bool)) : IsFlat bdry (1 : E → G) :
 
 /-- Flatness along closed face boundaries is invariant under gauge transformations. -/
 theorem isFlat_gaugePerm_iff (src tgt : E → V) {bdry : F → List (E × Bool)}
-    (hbdry : ∀ p, (SerreGraph.ofEnds src tgt).IsClosedWalk (bdry p)) (a : V → G) (z : E → G) :
+    (hbdry : ∀ p, (SerreGraph.ofEnds src tgt).toMultiDigraph.IsClosedWalk (bdry p))
+    (a : V → G) (z : E → G) :
     IsFlat bdry (gaugePerm src tgt a z) ↔ IsFlat bdry z :=
   forall_congr' fun p => pathHolonomy_gaugePerm_eq_one_iff src tgt a z (hbdry p)
 
@@ -108,7 +109,16 @@ omit [Fintype V] [DecidableEq V] in
 theorem isStarProjection_flatProj (bdry : F → List (E × Bool)) :
     IsStarProjection (flatProj (G := G) bdry) := by
   classical
-  exact Matrix.isStarProjection_diagonal_ite_one_zero (IsFlat bdry)
+  have heq : flatProj (G := G) bdry =
+      diagonal ({z : E → G | IsFlat bdry z}.indicator (1 : (E → G) → ℂ)) := by
+    ext x y
+    by_cases hxy : x = y
+    · subst hxy
+      rw [flatProj_apply, diagonal_apply_eq]
+      simp [Set.indicator_apply]
+    · simp [hxy]
+  rw [heq]
+  exact Matrix.isStarProjection_diagonal_indicator_one {z : E → G | IsFlat bdry z}
 
 omit [Fintype V] [DecidableEq V] in
 /-- The fixed points of `flatProj` are the vectors fixed by every flux projector `B(p)`. -/
@@ -192,7 +202,7 @@ theorem flatProj_eq_noncommProd_faceProj [Fintype F] (bdry : F → List (E × Bo
 
 omit [Fintype V] [DecidableEq V] in
 theorem commute_gaugeOp_flatProj (src tgt : E → V) {bdry : F → List (E × Bool)}
-    (hbdry : ∀ p, (SerreGraph.ofEnds src tgt).IsClosedWalk (bdry p)) (a : V → G) :
+    (hbdry : ∀ p, (SerreGraph.ofEnds src tgt).toMultiDigraph.IsClosedWalk (bdry p)) (a : V → G) :
     Commute (gaugeOp src tgt a) (flatProj (G := G) bdry) := by
   classical
   rw [Commute, SemiconjBy, flatProj, diagonal_mul_gaugeOp]
@@ -200,7 +210,7 @@ theorem commute_gaugeOp_flatProj (src tgt : E → V) {bdry : F → List (E × Bo
   simp [isFlat_gaugePerm_iff src tgt hbdry a z]
 
 theorem commute_gaugeProj_flatProj (src tgt : E → V) {bdry : F → List (E × Bool)}
-    (hbdry : ∀ p, (SerreGraph.ofEnds src tgt).IsClosedWalk (bdry p)) :
+    (hbdry : ∀ p, (SerreGraph.ofEnds src tgt).toMultiDigraph.IsClosedWalk (bdry p)) :
     Commute (gaugeProj G src tgt) (flatProj (G := G) bdry) := by
   rw [gaugeProj_def]
   exact (Commute.sum_left _ _ _ fun a _ => commute_gaugeOp_flatProj src tgt hbdry a).smul_left _
@@ -219,13 +229,13 @@ theorem groundProj_def (src tgt : E → V) (bdry : F → List (E × Bool)) :
 
 /-- If every face boundary is a closed walk, `groundProj` is an orthogonal projection. -/
 theorem isStarProjection_groundProj (src tgt : E → V) {bdry : F → List (E × Bool)}
-    (hbdry : ∀ p, (SerreGraph.ofEnds src tgt).IsClosedWalk (bdry p)) :
+    (hbdry : ∀ p, (SerreGraph.ofEnds src tgt).toMultiDigraph.IsClosedWalk (bdry p)) :
     IsStarProjection (groundProj G src tgt bdry) :=
   (isStarProjection_gaugeProj src tgt).mul (isStarProjection_flatProj bdry)
     (commute_gaugeProj_flatProj src tgt hbdry)
 
 theorem faceProj_mul_groundProj (src tgt : E → V) {bdry : F → List (E × Bool)}
-    (hbdry : ∀ p, (SerreGraph.ofEnds src tgt).IsClosedWalk (bdry p)) (p : F) :
+    (hbdry : ∀ p, (SerreGraph.ofEnds src tgt).toMultiDigraph.IsClosedWalk (bdry p)) (p : F) :
     faceProj (G := G) (bdry p) * groundProj G src tgt bdry = groundProj G src tgt bdry := by
   rw [groundProj_def, (commute_gaugeProj_flatProj src tgt hbdry).eq, ← Matrix.mul_assoc,
     faceProj_mul_flatProj]
@@ -278,7 +288,7 @@ theorem trivialGroundState_ne_zero (src tgt : E → V) :
 /-- If every face boundary is a closed walk, `groundProj` fixes `trivialGroundState`. -/
 theorem groundProj_mulVec_trivialGroundState (src tgt : E → V)
     {bdry : F → List (E × Bool)}
-    (hbdry : ∀ p, (SerreGraph.ofEnds src tgt).IsClosedWalk (bdry p)) :
+    (hbdry : ∀ p, (SerreGraph.ofEnds src tgt).toMultiDigraph.IsClosedWalk (bdry p)) :
     groundProj G src tgt bdry *ᵥ trivialGroundState G src tgt =
       trivialGroundState G src tgt := by
   have hflat : flatProj (G := G) bdry *ᵥ Pi.single 1 1 = Pi.single 1 1 := by
@@ -298,7 +308,7 @@ theorem groundProj_mulVec_trivialGroundState (src tgt : E → V)
 
 /-- The ground projector is always nonzero (it fixes `trivialGroundState`). -/
 theorem groundProj_ne_zero (src tgt : E → V) {bdry : F → List (E × Bool)}
-    (hbdry : ∀ p, (SerreGraph.ofEnds src tgt).IsClosedWalk (bdry p)) :
+    (hbdry : ∀ p, (SerreGraph.ofEnds src tgt).toMultiDigraph.IsClosedWalk (bdry p)) :
     groundProj G src tgt bdry ≠ 0 := by
   intro h
   have := groundProj_mulVec_trivialGroundState (G := G) src tgt hbdry
@@ -307,7 +317,7 @@ theorem groundProj_ne_zero (src tgt : E → V) {bdry : F → List (E × Bool)}
 
 /-- The ground space `range P` is always nontrivial. -/
 theorem range_groundProj_ne_bot (src tgt : E → V) {bdry : F → List (E × Bool)}
-    (hbdry : ∀ p, (SerreGraph.ofEnds src tgt).IsClosedWalk (bdry p)) :
+    (hbdry : ∀ p, (SerreGraph.ofEnds src tgt).toMultiDigraph.IsClosedWalk (bdry p)) :
     LinearMap.range (groundProj G src tgt bdry).mulVecLin ≠ ⊥ := by
   intro h
   have hmem : trivialGroundState G src tgt ∈
@@ -332,7 +342,7 @@ theorem vertexProj_mul_groundProj (src tgt : E → V) (bdry : F → List (E × B
   rw [groundProj_def, ← Matrix.mul_assoc, vertexProj_mul_gaugeProj]
 
 theorem groundProj_mul_vertexProj (src tgt : E → V) {bdry : F → List (E × Bool)}
-    (hbdry : ∀ p, (SerreGraph.ofEnds src tgt).IsClosedWalk (bdry p)) (v : V) :
+    (hbdry : ∀ p, (SerreGraph.ofEnds src tgt).toMultiDigraph.IsClosedWalk (bdry p)) (v : V) :
     groundProj G src tgt bdry * vertexProj G src tgt v = groundProj G src tgt bdry := by
   have h1 : Commute (vertexProj G src tgt v) (flatProj (G := G) bdry) := by
     rw [vertexProj_def]
@@ -343,7 +353,8 @@ theorem groundProj_mul_vertexProj (src tgt : E → V) {bdry : F → List (E × B
 
 /-- The fixed points of `groundProj` are the vectors fixed by every `A(v)` and every `B(p)`. -/
 theorem groundProj_mulVec_eq_self_iff (src tgt : E → V) {bdry : F → List (E × Bool)}
-    (hbdry : ∀ p, (SerreGraph.ofEnds src tgt).IsClosedWalk (bdry p)) (ψ : (E → G) → ℂ) :
+    (hbdry : ∀ p, (SerreGraph.ofEnds src tgt).toMultiDigraph.IsClosedWalk (bdry p))
+    (ψ : (E → G) → ℂ) :
     groundProj G src tgt bdry *ᵥ ψ = ψ ↔
       (∀ v : V, vertexProj G src tgt v *ᵥ ψ = ψ) ∧
       (∀ p : F, faceProj (G := G) (bdry p) *ᵥ ψ = ψ) := by

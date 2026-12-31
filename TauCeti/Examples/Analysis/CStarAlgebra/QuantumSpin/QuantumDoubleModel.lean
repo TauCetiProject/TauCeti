@@ -59,9 +59,9 @@ theorem one_mem_spectrum_real_hamiltonian_single_loop {G : Type*} [Group G] [Fin
       (hamiltonian G (V := Unit) (E := Unit) (F := Unit)
         (fun _ => ()) (fun _ => ()) (fun _ => [((), true)])) := by
   have hclosed : ∀ _ : Unit,
-      (SerreGraph.ofEnds (V := Unit) (E := Unit) (fun _ => ()) (fun _ => ())).IsClosedWalk
-        [((), true)] :=
-    fun _ => SerreGraph.IsClosedWalk.of_isWalk _ (SerreGraph.isWalk_iff_cons_map_tgt _ |>.mpr rfl)
+      (SerreGraph.ofEnds (V := Unit) (E := Unit)
+        (fun _ => ()) (fun _ => ())).toMultiDigraph.IsClosedWalk [((), true)] :=
+    fun _ => MultiDigraph.isClosedWalk_iff.mpr ⟨(), by simp⟩
   rw [spectrum_real_hamiltonian _ _ hclosed]
   refine ⟨∅, {()}, ?_, by simp⟩
   obtain ⟨g₀, hg₀⟩ := exists_ne (1 : G)

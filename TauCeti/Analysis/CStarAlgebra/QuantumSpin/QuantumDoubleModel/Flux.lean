@@ -28,7 +28,8 @@ For a boundary word `w : List (E × Bool)` (a dart list of `TauCeti.SerreGraph.o
 `(e, true)` runs from `src e` to `tgt e` and contributes `(z e)⁻¹` to the holonomy (`stepVal`);
 `(e, false)` runs from `tgt e` to `src e` and contributes `z e`. Reversal of words is Mathlib's
 `FreeGroup.invRev`. This matches the gauge action `z_e ↦ a_(tgt e) z_e a_(src e)⁻¹` of
-`Gauge.lean`: along any walk `w` from `u` to `v` (`(SerreGraph.ofEnds src tgt).IsWalk u v w`),
+`Gauge.lean`: along any walk `w` from `u` to `v`
+(`(SerreGraph.ofEnds src tgt).toMultiDigraph.IsWalk u v w`),
 the holonomy `pathHolonomy z w = FreeGroup.lift (fun e => (z e)⁻¹) (FreeGroup.mk w)` transforms as
 `a u * pathHolonomy z w * (a v)⁻¹` (`pathHolonomy_gaugePerm`), proved via the quiver telescoping
 lemma `Quiver.Path.weight_inv_mul_mul`. In particular, flatness (`pathHolonomy z w = 1`) of a
@@ -178,10 +179,11 @@ theorem pathHolonomy_congr [DecidableEq E] {z z' : E → G} {w : List (E × Bool
 /-- Under a gauge transformation `a`, the holonomy along a walk from `u` to `v` transforms as
 `a u * pathHolonomy z w * (a v)⁻¹`. -/
 theorem pathHolonomy_gaugePerm (src tgt : E → V) (a : V → G) (z : E → G)
-    {u v : V} {w : List (E × Bool)} (hw : (SerreGraph.ofEnds src tgt).IsWalk u v w) :
+    {u v : V} {w : List (E × Bool)}
+    (hw : (SerreGraph.ofEnds src tgt).toMultiDigraph.IsWalk u v w) :
     pathHolonomy (gaugePerm src tgt a z) w = a u * pathHolonomy z w * (a v)⁻¹ := by
   let := (SerreGraph.ofEnds src tgt).toQuiver
-  obtain ⟨p, rfl⟩ := (SerreGraph.isWalk_iff _).mp hw
+  obtain ⟨p, rfl⟩ := (SerreGraph.isWalk_toMultiDigraph_iff_exists_path _).mp hw
   have hL := SerreGraph.Path.weight_eq_prod_map_darts (SerreGraph.ofEnds src tgt)
     (stepVal (gaugePerm src tgt a z)) p
   have hR := SerreGraph.Path.weight_eq_prod_map_darts (SerreGraph.ofEnds src tgt) (stepVal z) p
@@ -196,9 +198,9 @@ theorem pathHolonomy_gaugePerm (src tgt : E → V) (a : V → G) (z : E → G)
 
 /-- Flatness of a closed walk is invariant under gauge transformations. -/
 theorem pathHolonomy_gaugePerm_eq_one_iff (src tgt : E → V) (a : V → G) (z : E → G)
-    {w : List (E × Bool)} (hw : (SerreGraph.ofEnds src tgt).IsClosedWalk w) :
+    {w : List (E × Bool)} (hw : (SerreGraph.ofEnds src tgt).toMultiDigraph.IsClosedWalk w) :
     pathHolonomy (gaugePerm src tgt a z) w = 1 ↔ pathHolonomy z w = 1 := by
-  obtain ⟨v, hv⟩ := (SerreGraph.isClosedWalk_iff _).mp hw
+  obtain ⟨v, hv⟩ := MultiDigraph.isClosedWalk_iff.mp hw
   rw [pathHolonomy_gaugePerm src tgt a z hv, conj_eq_one_iff]
 
 end Holonomy
@@ -238,8 +240,14 @@ theorem faceOp_mul_faceOp [DecidableEq E] [Fintype G] (w : List (E × Bool)) (h 
 
 /-- Every flux operator `B_h(v, p)` is an orthogonal projection. -/
 theorem isStarProjection_faceOp [DecidableEq E] [Fintype G] (w : List (E × Bool)) (h : G) :
-    IsStarProjection (faceOp w h) :=
-  Matrix.isStarProjection_diagonal_ite_one_zero (fun z => pathHolonomy z w = h)
+    IsStarProjection (faceOp w h) := by
+  have heq : faceOp w h =
+      diagonal ({z : E → G | pathHolonomy z w = h}.indicator (1 : (E → G) → ℂ)) := by
+    rw [faceOp_def]
+    congr 1; ext z
+    simp only [Set.indicator_apply, Set.mem_ofPred_eq, Pi.one_apply]
+  rw [heq]
+  exact Matrix.isStarProjection_diagonal_indicator_one {z : E → G | pathHolonomy z w = h}
 
 /-- The flux operators of a boundary word resolve the identity. -/
 theorem sum_faceOp [Fintype G] (w : List (E × Bool)) : ∑ h : G, faceOp w h = 1 :=
@@ -332,29 +340,8 @@ theorem faceOp_eq_sum_listProd_stepProj [DecidableEq E] [Fintype G]
     have hprod : (List.ofFn fun i : Fin w.length => stepVal x (w.get i)).prod =
         pathHolonomy x w := by
       rw [pathHolonomy_eq_prod_map_stepVal]
-      congr 1
-      apply List.ext_getElem <;> simp
-    by_cases hx : pathHolonomy x w = h
-    · rw [ite_eq_left hx, Finset.sum_eq_single (fun i : Fin w.length => stepVal x (w.get i))]
-      · simp
-      · intro gs _ hne
-        have hnot : ¬∀ i : Fin w.length, stepVal x (w.get i) = gs i := fun hall =>
-          hne (funext fun i => (hall i).symm)
-        exact ite_eq_right hnot
-      · intro hnotmem
-        have hmem : (fun i : Fin w.length => stepVal x (w.get i)) ∈
-            Finset.univ.filter (fun gs : Fin w.length → G => (List.ofFn gs).prod = h) :=
-          Finset.mem_filter.mpr ⟨Finset.mem_univ _, hprod.trans hx⟩
-        exact absurd hmem hnotmem
-    · rw [ite_eq_right hx]
-      symm
-      refine Finset.sum_eq_zero fun gs hgs => ?_
-      have hne : gs ≠ fun i : Fin w.length => stepVal x (w.get i) := by
-        rintro rfl
-        exact hx (hprod.symm.trans (Finset.mem_filter.mp hgs).2)
-      have hnot : ¬∀ i : Fin w.length, stepVal x (w.get i) = gs i := fun hall =>
-        hne (funext fun i => (hall i).symm)
-      exact ite_eq_right hnot
+      simp only [List.get_eq_getElem, List.ofFn_getElem_eq_map]
+    simp_rw [← funext_iff, Finset.sum_ite_eq, Finset.mem_filter, Finset.mem_univ, true_and, hprod]
   · simp [faceOp_apply, hxy, Matrix.sum_apply]
 
 /-- Kitaev's flux projector `B(p) = B_1(v, p)`. -/
@@ -411,7 +398,7 @@ theorem faceProj_rotate (w : List (E × Bool)) (k : ℕ) :
 /-- Gauge-flux covariance: for any walk `w` from `u` to `v`, moving `faceOp w h` past
 `gaugeOp src tgt a` conjugates `h` to `a u * h * (a v)⁻¹` (left by `a u`, right by `(a v)⁻¹`). -/
 theorem gaugeOp_mul_faceOp [DecidableEq E] [Fintype G] (src tgt : E → V) (a : V → G) {u v : V}
-    {w : List (E × Bool)} (hw : (SerreGraph.ofEnds src tgt).IsWalk u v w) (h : G) :
+    {w : List (E × Bool)} (hw : (SerreGraph.ofEnds src tgt).toMultiDigraph.IsWalk u v w) (h : G) :
     gaugeOp src tgt a * faceOp w h =
       faceOp w (a u * h * (a v)⁻¹) * gaugeOp src tgt a := by
   rw [faceOp, faceOp, diagonal_mul_gaugeOp]
@@ -427,9 +414,9 @@ theorem gaugeOp_mul_faceOp [DecidableEq E] [Fintype G] (src tgt : E → V) (a : 
 
 /-- Gauge invariance of `B(p)` under every gauge transformation. -/
 theorem commute_gaugeOp_faceProj [DecidableEq E] [Fintype G] (src tgt : E → V) (a : V → G)
-    {w : List (E × Bool)} (hw : (SerreGraph.ofEnds src tgt).IsClosedWalk w) :
+    {w : List (E × Bool)} (hw : (SerreGraph.ofEnds src tgt).toMultiDigraph.IsClosedWalk w) :
     Commute (gaugeOp src tgt a) (faceProj (G := G) w) := by
-  obtain ⟨v, hv⟩ := (SerreGraph.isClosedWalk_iff _).mp hw
+  obtain ⟨v, hv⟩ := MultiDigraph.isClosedWalk_iff.mp hw
   rw [Commute, SemiconjBy, faceProj, gaugeOp_mul_faceOp src tgt a hv 1]
   simp
 
@@ -440,13 +427,14 @@ variable [DecidableEq V] [DecidableEq E] [Fintype G]
 /-- Kitaev's vertex-flux covariance relation at the basepoint of a closed walk:
 `A_g(v) B_h(v, p) = B_(g h g⁻¹)(v, p) A_g(v)`. -/
 theorem vertexOp_mul_faceOp (src tgt : E → V) (v : V) (g : G) {w : List (E × Bool)}
-    (hw : (SerreGraph.ofEnds src tgt).IsWalk v v w) (h : G) :
+    (hw : (SerreGraph.ofEnds src tgt).toMultiDigraph.IsWalk v v w) (h : G) :
     vertexOp src tgt v g * faceOp w h = faceOp w (g * h * g⁻¹) * vertexOp src tgt v g := by
   simpa [vertexOp_def] using gaugeOp_mul_faceOp src tgt (Pi.mulSingle v g) hw h
 
 /-- Vertex operators away from both endpoints of a walk `w` commute with `faceOp w h`. -/
 theorem commute_vertexOp_faceOp (src tgt : E → V) {u v v' : V} (huv : u ≠ v) (huv' : u ≠ v')
-    (g : G) {w : List (E × Bool)} (hw : (SerreGraph.ofEnds src tgt).IsWalk v v' w) (h : G) :
+    (g : G) {w : List (E × Bool)}
+    (hw : (SerreGraph.ofEnds src tgt).toMultiDigraph.IsWalk v v' w) (h : G) :
     Commute (vertexOp src tgt u g) (faceOp w h) := by
   rw [Commute, SemiconjBy, vertexOp_def, gaugeOp_mul_faceOp src tgt (Pi.mulSingle u g) hw h,
     Pi.mulSingle_eq_of_ne (Ne.symm huv), Pi.mulSingle_eq_of_ne (Ne.symm huv')]
@@ -454,14 +442,14 @@ theorem commute_vertexOp_faceOp (src tgt : E → V) {u v v' : V} (huv : u ≠ v)
 
 /-- Every vertex operator `A_g(v)` commutes with every flux projector `B(p)`. -/
 theorem commute_vertexOp_faceProj (src tgt : E → V) (v : V) (g : G)
-    {w : List (E × Bool)} (hw : (SerreGraph.ofEnds src tgt).IsClosedWalk w) :
+    {w : List (E × Bool)} (hw : (SerreGraph.ofEnds src tgt).toMultiDigraph.IsClosedWalk w) :
     Commute (vertexOp src tgt v g) (faceProj (G := G) w) := by
   rw [vertexOp_def]
   exact commute_gaugeOp_faceProj src tgt (Pi.mulSingle v g) hw
 
 /-- Every vertex projector `A(v)` commutes with every flux projector `B(p)`. -/
 theorem commute_vertexProj_faceProj (src tgt : E → V) (v : V)
-    {w : List (E × Bool)} (hw : (SerreGraph.ofEnds src tgt).IsClosedWalk w) :
+    {w : List (E × Bool)} (hw : (SerreGraph.ofEnds src tgt).toMultiDigraph.IsClosedWalk w) :
     Commute (vertexProj G src tgt v) (faceProj (G := G) w) := by
   rw [vertexProj_def]
   exact (Commute.sum_left _ _ _ fun g _ => commute_vertexOp_faceProj src tgt v g hw).smul_left _

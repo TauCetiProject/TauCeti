@@ -22,8 +22,7 @@ on either side by its augmentation, so `e` is central. It also evaluates `e` und
 trivial character (the augmentation) sends `e` to `1`, and a nontrivial character with values in a
 domain sends it to `0`, by row orthogonality. For a homomorphism `ρ : G →* A` into a `k`-algebra,
 the image `MonoidAlgebra.lift k A G ρ e` is absorbed by every `ρ g` on both sides, is a star
-projection when `star (ρ g) = ρ g⁻¹`, equals `1` when every `ρ g = 1`, and projects a module onto
-its `G`-fixed vectors.
+projection when `star (ρ g) = ρ g⁻¹`, and projects a module onto its `G`-fixed vectors.
 
 For a subring `R` of `k`, the coefficient computation shows that `e` lies outside `R[G]` when
 `#G` is not a unit of `R`, while idempotence makes `e` integral over `R`. Together these show that
@@ -110,24 +109,12 @@ projection. -/
 theorem isStarProjection_lift_average {A : Type*} [Semiring A] [StarRing k] [StarRing A]
     [Algebra k A] [StarModule k A] (ρ : G →* A) (hρ : ∀ g, star (ρ g) = ρ g⁻¹) :
     IsStarProjection (lift k A G ρ (average k G)) := by
-  have hinv : star (⅟(Fintype.card G : k)) = ⅟(Fintype.card G : k) := by
-    calc star (⅟(Fintype.card G : k))
-        = star (⅟(Fintype.card G : k)) * ((Fintype.card G : k) * ⅟(Fintype.card G : k)) := by
-            rw [mul_invOf_self, mul_one]
-      _ = star ((Fintype.card G : k) * ⅟(Fintype.card G : k)) * ⅟(Fintype.card G : k) := by
-            rw [star_mul, star_natCast, mul_assoc]
-      _ = ⅟(Fintype.card G : k) := by rw [mul_invOf_self, star_one, one_mul]
+  have hinv : star (⅟(Fintype.card G : k)) = ⅟(Fintype.card G : k) :=
+    ((IsSelfAdjoint.invOf_iff (Fintype.card G : k)).2 (.natCast _)).star_eq
   refine ⟨(isIdempotentElem_average k G).map _, ?_⟩
   rw [IsSelfAdjoint, average, map_smul, map_sum, star_smul, star_sum, hinv]
   simp_rw [of_apply, lift_single, one_smul, hρ]
   exact congrArg _ (Equiv.sum_comp (Equiv.inv G) ρ)
-
-/-- If every `ρ g = 1`, the image of `average k G` under `ρ` is `1`. -/
-theorem lift_average_eq_one_of_forall {A : Type*} [Semiring A] [Algebra k A] (ρ : G →* A)
-    (hρ : ∀ g, ρ g = 1) : lift k A G ρ (average k G) = 1 := by
-  rw [average, map_smul, map_sum]
-  simp_rw [of_apply, lift_single, one_smul, hρ]
-  exact Fintype.invOf_card_smul_sum_const (R := k) (1 : A)
 
 /-- Under a representation `φ : A →ₐ[k] Module.End k M`, the fixed points of the image of
 `average k G` under `ρ` are precisely the vectors fixed by every `ρ g`. -/

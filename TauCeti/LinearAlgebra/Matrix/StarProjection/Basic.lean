@@ -50,7 +50,7 @@ projection and the reflection `2 • (v * vᴴ) - 1` fixes `v` by left multiplic
   `src/Lib/General/LinearAlgebra/MatricesNearIdentity.lean` of `lsernau/grh-lean`, commit `72fead1`,
   Apache 2.0, Copyright 2026 Anthropic, PBC.)
 * `Matrix.diagonal_ite_one_zero_apply`, `Matrix.diagonal_ite_one_zero_mulVec_single`,
-  `Matrix.star_diagonal_ite_one_zero`, `Matrix.isStarProjection_diagonal_ite_one_zero`,
+  `Matrix.star_diagonal_ite_one_zero`,
   `Matrix.diagonal_ite_eq_mul_diagonal_ite_eq`, and `Matrix.sum_diagonal_ite_eq`: basic entry,
   action, star, orthogonality, and resolution-of-identity lemmas for `0`/`1` diagonal predicate
   and level-set projectors.
@@ -166,14 +166,6 @@ theorem star_diagonal_ite_one_zero [NonAssocSemiring R] [StarRing R] [DecidableE
   rw [star_eq_conjTranspose, diagonal_conjTranspose]
   congr 1; ext z
   by_cases hz : p z <;> simp [hz]
-
-omit [Fintype n] in
-/-- Every diagonal `0`/`1` projector is a star projection. -/
-theorem isStarProjection_diagonal_ite_one_zero [NonAssocSemiring R] [StarRing R] [DecidableEq m]
-    (p : m → Prop) [DecidablePred p] :
-    IsStarProjection (diagonal fun z => if p z then (1 : R) else 0) :=
-  isStarProjection_diagonal_iff.2 fun z => by
-    by_cases hz : p z <;> simp [hz, IsStarProjection.one, IsStarProjection.zero]
 
 omit [Fintype n] in
 /-- Orthogonality and idempotence of diagonal level-set projectors of a function `f : m → α`. -/

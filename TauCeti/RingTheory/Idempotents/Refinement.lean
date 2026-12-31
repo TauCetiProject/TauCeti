@@ -153,6 +153,14 @@ private theorem commute_ite_one_sub_left {x : R} {P : ι → R} (S : Finset ι) 
   · exact (Commute.one_right x).sub_right hx
   · exact hx
 
+omit [Fintype ι] in
+/-- For a pairwise commuting family `P : ι → R` and a subset `S : Finset ι`, the selected
+factors `if i ∈ S then 1 - P i else P i` pairwise commute. -/
+theorem commute_ite_one_sub {P : ι → R} (hcomm : ∀ i j, Commute (P i) (P j))
+    (S : Finset ι) (i j : ι) :
+    Commute (if i ∈ S then 1 - P i else P i) (if j ∈ S then 1 - P j else P j) :=
+  commute_ite_one_sub_left S (commute_ite_one_sub_left S (hcomm j i)).symm
+
 omit [Fintype ι] [DecidableEq ι] in
 private theorem star_noncommProd_of_isSelfAdjoint [StarRing R] (s : Finset ι) (f : ι → R)
     (comm : (s : Set ι).Pairwise fun i j => Commute (f i) (f j))
@@ -188,29 +196,13 @@ private abbrev closureCommRing {P : ι → R} (hcomm : ∀ i j, Commute (P i) (P
 family `P : ι → R`: the product of `1 - P i` for `i ∈ S` and `P i` for `i ∉ S`. -/
 def projSector (P : ι → R) (hcomm : ∀ i j, Commute (P i) (P j)) (S : Finset ι) : R :=
   Finset.univ.noncommProd (fun i => if i ∈ S then 1 - P i else P i)
-    fun i _ j _ _ => by
-      have h1 : Commute (P i) (if j ∈ S then 1 - P j else P j) := by
-        by_cases hj : j ∈ S
-        · simpa only [hj, ↓reduceIte] using (Commute.one_right _).sub_right (hcomm i j)
-        · simpa only [hj, ↓reduceIte] using hcomm i j
-      change Commute (if i ∈ S then 1 - P i else P i) (if j ∈ S then 1 - P j else P j)
-      by_cases hi : i ∈ S
-      · simpa only [hi, ↓reduceIte] using (Commute.one_left _).sub_left h1
-      · simpa only [hi, ↓reduceIte] using h1
+    fun i _ j _ _ => commute_ite_one_sub hcomm S i j
 
 /-- Defining `Finset.noncommProd` formula for `projSector`. -/
 theorem projSector_def (P : ι → R) (hcomm : ∀ i j, Commute (P i) (P j)) (S : Finset ι) :
     projSector P hcomm S =
       Finset.univ.noncommProd (fun i => if i ∈ S then 1 - P i else P i)
-        fun i _ j _ _ => by
-          have h1 : Commute (P i) (if j ∈ S then 1 - P j else P j) := by
-            by_cases hj : j ∈ S
-            · simpa only [hj, ↓reduceIte] using (Commute.one_right _).sub_right (hcomm i j)
-            · simpa only [hj, ↓reduceIte] using hcomm i j
-          change Commute (if i ∈ S then 1 - P i else P i) (if j ∈ S then 1 - P j else P j)
-          by_cases hi : i ∈ S
-          · simpa only [hi, ↓reduceIte] using (Commute.one_left _).sub_left h1
-          · simpa only [hi, ↓reduceIte] using h1 :=
+        fun i _ j _ _ => commute_ite_one_sub hcomm S i j :=
   (rfl)
 
 /-- For the empty subset `∅`, `projSector` is the unordered product of all `P i`. -/
