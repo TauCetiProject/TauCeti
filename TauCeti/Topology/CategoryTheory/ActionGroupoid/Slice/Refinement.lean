@@ -26,7 +26,8 @@ recovered continuously from the label of its image and from its endpoints. When 
 homeomorphism and every point `σ x` lies in the orbit of some `τ y` it is a topological essential
 equivalence
 (`CategoryTheory.InducedCategory.isTopologicalEssentialEquivalence_actionCategoryRefine`), so
-the two families present `M ⧸ G` by essentially equivalent étale groupoids.
+the two families present the open subset `G • σ(X) / G` of the orbit space, which is all of
+`M ⧸ G` when `σ` meets every orbit, by essentially equivalent étale groupoids.
 
 ## Main results
 

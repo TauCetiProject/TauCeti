@@ -82,8 +82,7 @@ theorem IsLocalDiffeomorph.prodMap {f : M → M'} {g : N → N'}
   fun z ↦ (hf z.1).prodMap (hg z.2)
 
 /-- **The first factor of a local diffeomorphism of products is a local diffeomorphism.** If
-`Prod.map f g` is a `C^n` local diffeomorphism at `(x, y)`, then `f` is one at `x`: its local
-inverse sends `x'` to the first component of the local inverse of `Prod.map f g` at `(x', g y)`. -/
+`Prod.map f g` is a `C^n` local diffeomorphism at `(x, y)`, then `f` is one at `x`. -/
 theorem IsLocalDiffeomorphAt.fst_of_prodMap {f : M → M'} {g : N → N'} {x : M} {y : N}
     (h : IsLocalDiffeomorphAt (I.prod J) (I'.prod J') n (Prod.map f g) (x, y)) :
     IsLocalDiffeomorphAt I I' n f x := by
@@ -95,7 +94,9 @@ theorem IsLocalDiffeomorphAt.fst_of_prodMap {f : M → M'} {g : N → N'} {x : M
   have hsymm {z : M} (hz : (z, y) ∈ Ψ.source) : Ψ.symm (f z, g y) = (z, y) := by
     rw [← hf hz]
     exact Ψ.left_inv hz
-  -- The candidate local inverse is defined where its lift to `M × {y}` stays in the source of `Ψ`.
+  -- The local inverse of `f` sends `x'` to the first component of the local inverse of
+  -- `Prod.map f g` at `(x', g y)`; it is defined where its lift to `M × {y}` stays in the source
+  -- of `Ψ`.
   have hr : ContMDiffOn I' I n (fun z ↦ (Ψ.symm (z, g y)).1) ((fun z ↦ (z, g y)) ⁻¹' Ψ.target) :=
     contMDiff_fst.comp_contMDiffOn
       (Ψ.symm.contMDiffOn.comp hi'.contMDiffOn fun _ hz ↦ hz)

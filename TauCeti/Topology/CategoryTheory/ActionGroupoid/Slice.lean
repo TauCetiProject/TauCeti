@@ -421,9 +421,10 @@ theorem isTopologicalEssentialEquivalence_of_isLocalHomeomorph_smul [IsTopologic
 group acting continuously on `M`, let the slice map of `σ : X → M` be a local homeomorphism, and
 let `φ : Y → X` be a local homeomorphism such that every point `σ x` lies in the orbit of some
 `σ (φ z)`, for instance because every orbit meets the image of `σ ∘ φ`. Then the pullback along `φ`
-of the presentation of `M ⧸ G` by `σ` maps to it by a topological essential equivalence. For
-instance `φ` can be the inclusion of a subfamily of the slices that still meets every orbit, or the
-disjoint union of an open cover of the slices. -/
+of the presentation by `σ` of the open subset `G • σ(X) / G` of the orbit space (all of `M ⧸ G`
+when `σ` meets every orbit) maps to it by a topological essential equivalence. For
+instance `φ` can be the inclusion of a subfamily of the slices that still meets every orbit that
+`σ` meets, or the disjoint union of an open cover of the slices. -/
 theorem
     isTopologicalEssentialEquivalence_inducedFunctor_of_isLocalHomeomorph_smul_of_isLocalHomeomorph
     [IsTopologicalGroup G] [ContinuousSMul G M] {Y : Type*} [TopologicalSpace Y]

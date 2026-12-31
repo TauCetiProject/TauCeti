@@ -33,6 +33,9 @@ in the orbit of some `τ y`.
 * `CategoryTheory.InducedCategory.actionCategoryRefine`: the functor of a refinement.
 * `CategoryTheory.InducedCategory.actionCategoryRefineIso`: its compatibility with the inclusions
   into the action groupoid.
+* `CategoryTheory.InducedCategory.actionCategoryRefine_id_one`,
+  `CategoryTheory.InducedCategory.actionCategoryRefine_comp_actionCategoryRefine`: it is functorial
+  in the refinement.
 * `CategoryTheory.InducedCategory.essSurj_actionCategoryRefine`: it is essentially surjective when
   every point `σ x` lies in the orbit of some `τ y`.
 
@@ -100,6 +103,32 @@ noncomputable def actionCategoryRefineIso :
 theorem actionCategoryRefineIso_hom_app_hom (y : Y) :
     ((actionCategoryRefineIso h).hom.app y).hom = b y :=
   (rfl)
+
+/-- The inverse of the natural isomorphism of a refinement is labelled `(b y)⁻¹` at `y`. -/
+@[simp]
+theorem actionCategoryRefineIso_inv_app_hom (y : Y) :
+    ((actionCategoryRefineIso h).inv.app y).hom = (b y)⁻¹ := by
+  rw [← Iso.app_inv, ← IsIso.Iso.inv_hom, ActionCategory.inv_hom, Iso.app_hom,
+    actionCategoryRefineIso_hom_app_hom]
+
+/-- The functor of the identity refinement, with all labels `1`, is the identity functor. -/
+@[simp]
+theorem actionCategoryRefine_id_one :
+    actionCategoryRefine (σ := σ) (φ := id) (b := fun _ ↦ (1 : G)) (fun x ↦ one_smul G (σ x)) =
+      𝟭 _ :=
+  Functor.hext (fun _ ↦ rfl) fun _ _ a ↦ heq_of_eq <|
+    InducedCategory.hom_ext <| Functor.Elements.hom_ext <| by simp
+
+/-- **Composite refinements.** The functor of a refinement `(ψ, c)` of `τ` by `ρ` followed by the
+functor of `(φ, b)` is the functor of the refinement of `σ` by `ρ` along `φ ∘ ψ` with labels
+`c z * b (ψ z)`. -/
+theorem actionCategoryRefine_comp_actionCategoryRefine {Z : Type*} {ρ : Z → M} {ψ : Z → Y}
+    {c : Z → G} (h' : ∀ z, c z • τ (ψ z) = ρ z) :
+    actionCategoryRefine h' ⋙ actionCategoryRefine h =
+      actionCategoryRefine (φ := φ ∘ ψ) (b := fun z ↦ c z * b (ψ z))
+        fun z ↦ by rw [mul_smul, Function.comp_apply, h, h'] :=
+  Functor.hext (fun _ ↦ rfl) fun _ _ a ↦ heq_of_eq <|
+    InducedCategory.hom_ext <| Functor.Elements.hom_ext <| by simp [mul_assoc]
 
 /-- The functor of a refinement is faithful. -/
 instance faithful_actionCategoryRefine : (actionCategoryRefine h).Faithful :=
