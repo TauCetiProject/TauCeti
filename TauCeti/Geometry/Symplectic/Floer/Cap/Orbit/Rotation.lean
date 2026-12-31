@@ -46,6 +46,7 @@ In the namespace `TauCeti.Floer.CappedOrbit`:
 
 * `action_rotate`, `conleyZehnderIndex_rotate` and `grading_rotate`: the action, the Conley–Zehnder
   index and the grading of a rotated capped orbit.
+* `rotateEquiv_vadd`: the rotation of capped orbits commutes with recapping.
 * `hamiltonianAction_hamiltonianRotateEquiv` and `hamiltonianGrading_hamiltonianRotateEquiv`: the
   rotation preserves the action and the grading of the capped orbits of a Hamiltonian.
 
@@ -342,6 +343,16 @@ theorem rotateEquiv_mk {θ : ℝ} (hX'X : ∀ t, X' t = X (t + θ))
   obtain rfl : x' = (rotateEquiv θ hX'X ⟨x, q⟩).1 :=
     Subtype.ext (funext fun t ↦ (hx t).trans (rotateEquiv_fst_val hX'X ⟨x, q⟩ t).symm)
   rfl
+
+/-- **The rotation of capped orbits commutes with recapping.** Rotating the capped orbit
+`⟨x, B +ᵥ q⟩` gives the rotated capped orbit of `⟨x, q⟩`, recapped by `B`. -/
+@[simp]
+theorem rotateEquiv_vadd [PathConnectedSpace M] {θ : ℝ} (hX'X : ∀ t, X' t = X (t + θ))
+    (x : contractiblePeriodicSolutions X 1) (B : SphericalPeriodGroup ω c)
+    (q : OrbitCapClass ω c x) :
+    rotateEquiv θ hX'X ⟨x, B +ᵥ q⟩ =
+      ⟨(rotateEquiv θ hX'X ⟨x, q⟩).1, B +ᵥ (rotateEquiv θ hX'X ⟨x, q⟩).2⟩ :=
+  Sigma.ext rfl (heq_of_eq (OrbitCapClass.transportAlong_vadd _ B q))
 
 end RotateEquiv
 

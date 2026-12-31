@@ -36,6 +36,8 @@ In the namespace `TauCeti.Floer.CappedOrbit`:
 
 * `exchangeZero_mk`, `exchangeOne_mk` and `exchangeInf_mk`: the caps are the exchanged cap classes
   of `TauCeti.Floer.OrbitCapClass.exchange`.
+* `exchangeZero_vadd`, `exchangeOne_vadd` and `exchangeInf_vadd`: the bijections commute with
+  recapping.
 * `hamiltonianAction_exchangeZero`, `hamiltonianAction_exchangeOne` and
   `hamiltonianAction_exchangeInf`: the action is preserved.
 * `hamiltonianGrading_exchangeZero`, `hamiltonianGrading_exchangeOne` and
@@ -103,6 +105,36 @@ theorem exchangeOne_fst_val (p : CappedOrbit a c fun t ↦ σ.hamiltonianVectorF
 theorem exchangeInf_fst_val (p : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H inf t))
     (t : ℝ) : (exchangeInf H p).1.val t = p.1.val (t + 1 / 2) :=
   rotateEquiv_fst_val _ p t
+
+section Vadd
+
+variable [PathConnectedSpace M]
+
+/-- The exchange of capped orbits at the input `0` commutes with recapping. -/
+@[simp]
+theorem exchangeZero_vadd
+    (x : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H one t)) 1)
+    (B : SphericalPeriodGroup a c) (q : OrbitCapClass a c x) :
+    exchangeZero H ⟨x, B +ᵥ q⟩ = ⟨(exchangeZero H ⟨x, q⟩).1, B +ᵥ (exchangeZero H ⟨x, q⟩).2⟩ :=
+  rotateEquiv_vadd _ x B q
+
+/-- The exchange of capped orbits at the input `1` commutes with recapping. -/
+@[simp]
+theorem exchangeOne_vadd
+    (x : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H zero t)) 1)
+    (B : SphericalPeriodGroup a c) (q : OrbitCapClass a c x) :
+    exchangeOne H ⟨x, B +ᵥ q⟩ = ⟨(exchangeOne H ⟨x, q⟩).1, B +ᵥ (exchangeOne H ⟨x, q⟩).2⟩ :=
+  rotateEquiv_vadd _ x B q
+
+/-- The exchange of capped orbits at the output commutes with recapping. -/
+@[simp]
+theorem exchangeInf_vadd
+    (x : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H inf t)) 1)
+    (B : SphericalPeriodGroup a c) (q : OrbitCapClass a c x) :
+    exchangeInf H ⟨x, B +ᵥ q⟩ = ⟨(exchangeInf H ⟨x, q⟩).1, B +ᵥ (exchangeInf H ⟨x, q⟩).2⟩ :=
+  rotateEquiv_vadd _ x B q
+
+end Vadd
 
 section Mk
 
