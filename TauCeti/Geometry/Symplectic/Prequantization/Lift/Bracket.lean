@@ -41,15 +41,16 @@ horizontal sign in general does neither. Here `X_f` is the Hamiltonian vector fi
   (`TauCeti.PrincipalBundle.mlieDerivForm_mapCoeff_eq_zero_iff_of_mfderiv_proj_eq`), and everywhere
   exactly when `f` is locally constant
   (`TauCeti.PrincipalBundle.forall_mlieDerivForm_mapCoeff_eq_zero_iff_isLocallyConstant`). With the
-  bracket
-  formula `(L_F a)(G) = F (a(G)) - a([F, G])`, the connection takes the value
+  bracket formula `(L_F a)(G) = F (a(G)) - a([F, G])`, the connection takes the value
   `(dg(H) - df(K) - σ(H, K)) / ℏ` on the bracket of two such fields projecting to `H` and `K`
   (`TauCeti.PrincipalBundle.circleGroupLieAlgebraEquiv_apply_mlieBracket`).
 * **The prequantum lift.** Hence `L_{Y_f} a = 0`
   (`TauCeti.PrincipalBundle.IsConnectionForm.mlieDerivForm_prequantumLift_eq_zero`). For closed
-  nondegenerate `σ` and `C²` functions, the bracket `[Y_f, Y_g]` projects to
+  nondegenerate `σ` and functions `C²` at the base point, the bracket `[Y_f, Y_g]` projects to
   `[X_f, X_g] = -X_{{f, g}}` and takes the connection value `{f, g} / ℏ`, so
-  `[Y_f, Y_g] = Y_{{f, g}}`
+  `[Y_f, Y_g] = Y_{{f, g}}` at the point
+  (`TauCeti.PrincipalBundle.IsConnectionForm.mlieBracket_prequantumLift_apply`). For `C²`
+  functions this holds everywhere
   (`TauCeti.PrincipalBundle.IsConnectionForm.mlieBracket_prequantumLift`): `f ↦ Y_f` is a
   homomorphism from the Poisson algebra to the Lie algebra of vector fields.
 * **The opposite sign.** For lifts `F_f` of `+X_f` with `a(F_f) = π^* (f / ℏ)`, the connection
@@ -58,9 +59,9 @@ horizontal sign in general does neither. Here `X_f` is the Hamiltonian vector fi
   `[F_f, F_g] = Y_{{f, g}} - (4 {f, g} / ℏ) V`
   (`TauCeti.PrincipalBundle.IsConnectionForm.mlieBracket_eq_prequantumLift_sub`). For the lifts
   `F_f = X_f^hor + (f / ℏ) V` this is `[F_f, F_g] = F_{-{f, g}} - (2 {f, g} / ℏ) V`
-  (`TauCeti.PrincipalBundle.IsConnectionForm.mlieBracket_horizontalLiftField_add_smul`): this
-  assignment is not a homomorphism of Lie algebras.
-  Changing the sign of the base field is not a change of connection alone.
+  (`TauCeti.PrincipalBundle.IsConnectionForm.mlieBracket_horizontalLiftField_add_smul`), so in
+  general this assignment is not a homomorphism of Lie algebras: the opposite sign leaves the
+  extra vertical term `-(2 {f, g} / ℏ) V` in the bracket.
 
 ## Main results
 
@@ -68,10 +69,12 @@ horizontal sign in general does neither. Here `X_f` is the Hamiltonian vector fi
 * `TauCeti.PrincipalBundle.mlieDerivForm_mapCoeff_eq_zero_iff`: for `ℏ ≠ 0` and nondegenerate
   `σ`, `L_F a = 0` iff `H = -X_f`.
 * `TauCeti.PrincipalBundle.forall_mlieDerivForm_mapCoeff_eq_zero_iff_isLocallyConstant`: for
-  `ℏ ≠ 0`, a lift of `+X_f` preserves the connection iff `f` is locally constant.
+  `ℏ ≠ 0` and invertible flat maps, a lift of `+X_f` preserves the connection iff `f` is locally
+  constant.
 * `TauCeti.PrincipalBundle.IsConnectionForm.mlieDerivForm_prequantumLift_eq_zero`:
   `L_{Y_f} a = 0`.
-* `TauCeti.PrincipalBundle.IsConnectionForm.mlieBracket_prequantumLift`:
+* `TauCeti.PrincipalBundle.IsConnectionForm.mlieBracket_prequantumLift_apply`,
+  `TauCeti.PrincipalBundle.IsConnectionForm.mlieBracket_prequantumLift`:
   `[Y_f, Y_g] = Y_{{f, g}}`.
 * `TauCeti.PrincipalBundle.IsConnectionForm.mlieBracket_eq_prequantumLift_sub`: the bracket of
   lifts with the opposite horizontal sign.
@@ -202,32 +205,23 @@ theorem mlieDerivForm_mapCoeff_eq_zero_iff
     (hFa : ∀ᶠ y in 𝓝 p, circleGroupLieAlgebraEquiv (A.val y ![F y]) = f (πP y) / ℏ) :
     mlieDerivForm F (aP).val p = 0 ↔
       mfderiv (I.prod (𝓡 1)) I πP p (F p) = -σ.hamiltonianVectorField f (πP p) := by
-  have hdf (w : TangentSpace I (πP p)) : mvfderiv I f (πP p) w =
-      σ.val (πP p) ![σ.hamiltonianVectorField f (πP p), w] :=
-    (SmoothTwoForm.apply_hamiltonianVectorField_of_isInvertible hσ f w).symm
-  constructor
-  · intro h
-    -- Test the flat of `σ` on `H + X_f` against every vector of the base, lifted to `p`.
-    refine eq_neg_of_add_eq_zero_left (hσ.injective (ContinuousLinearMap.ext fun w ↦ ?_))
-    obtain ⟨v, rfl⟩ := (ManifoldTotalSpace.isSubmersion_proj ∞ Circle P I (𝓡 1)).surjective_mfderiv
-      (by simp) p w
-    have hv : ℏ⁻¹ * (σ.val (πP p) ![mfderiv (I.prod (𝓡 1)) I πP p (F p),
-        mfderiv (I.prod (𝓡 1)) I πP p v] +
-        mvfderiv I f (πP p) (mfderiv (I.prod (𝓡 1)) I πP p v)) = 0 := by
-      rw [← mlieDerivForm_mapCoeff_apply hcurv hF hf hFa, h, FunLike.coe_zero,
-        Pi.zero_apply]
-    rw [hdf] at hv
-    simpa [SmoothTwoForm.flat_apply, SmoothBundleForm.eval₂_apply] using
-      (mul_eq_zero.1 hv).resolve_left (inv_ne_zero hℏ)
-  · exact mlieDerivForm_mapCoeff_eq_zero hcurv hσ hF hf hFa
+  refine ⟨fun h ↦ ?_, mlieDerivForm_mapCoeff_eq_zero hcurv hσ hF hf hFa⟩
+  rw [← neg_eq_iff_eq_neg, eq_comm]
+  -- `X_f = -H` is tested against every vector of the base, lifted to `p`.
+  refine (SmoothTwoForm.hamiltonianVectorField_eq_iff_of_isInvertible_flat hσ).2 fun w ↦ ?_
+  obtain ⟨v, rfl⟩ := (ManifoldTotalSpace.isSubmersion_proj ∞ Circle P I (𝓡 1)).surjective_mfderiv
+    (by simp) p w
+  have hv := mlieDerivForm_mapCoeff_apply hcurv hF hf hFa v
+  rwa [h, FunLike.coe_zero, Pi.zero_apply, eq_comm, mul_eq_zero, or_iff_right (inv_ne_zero hℏ),
+    add_eq_zero_iff_neg_eq, ← SmoothBundleForm.eval₂_apply, ← SmoothBundleForm.eval₂_neg_left] at hv
 
-/-- **The lift with the opposite horizontal sign does not preserve the connection.** Under the
-hypotheses of `TauCeti.PrincipalBundle.mlieDerivForm_mapCoeff_apply`, if `σ` is nondegenerate at
-the base point and `F p` projects to `+X_f`, then at `p`
+/-- **The Lie derivative of the connection along a lift of `+X_f`.** Under the hypotheses of
+`TauCeti.PrincipalBundle.mlieDerivForm_mapCoeff_apply`, if `σ` is nondegenerate at the base point
+and `F p` projects to `+X_f`, then at `p`
 
 `L_F a = (2 / ℏ) π^* df`,
 
-which, for `ℏ ≠ 0`, vanishes only at critical points of `f`
+which, for `ℏ ≠ 0`, vanishes exactly where `df` does
 (`TauCeti.PrincipalBundle.mlieDerivForm_mapCoeff_eq_zero_iff_of_mfderiv_proj_eq`). -/
 theorem mlieDerivForm_mapCoeff_apply_of_mfderiv_proj_eq
     (hcurv : mextDerivₗ (I.prod (𝓡 1)) 1 aP =
@@ -246,7 +240,7 @@ theorem mlieDerivForm_mapCoeff_apply_of_mfderiv_proj_eq
     SmoothTwoForm.apply_hamiltonianVectorField_of_isInvertible hσ]
   ring
 
-/-- **The opposite-sign lift preserves the connection only at critical points.** Under the
+/-- **A lift of `+X_f` preserves the connection exactly at critical points.** Under the
 hypotheses of `TauCeti.PrincipalBundle.mlieDerivForm_mapCoeff_apply_of_mfderiv_proj_eq`, for
 `ℏ ≠ 0`, the Lie derivative `L_F a` vanishes at `p` exactly when `df` vanishes at its base point. -/
 theorem mlieDerivForm_mapCoeff_eq_zero_iff_of_mfderiv_proj_eq
@@ -260,30 +254,19 @@ theorem mlieDerivForm_mapCoeff_eq_zero_iff_of_mfderiv_proj_eq
     (hFa : ∀ᶠ y in 𝓝 p, circleGroupLieAlgebraEquiv (A.val y ![F y]) = f (πP y) / ℏ)
     (hFX : mfderiv (I.prod (𝓡 1)) I πP p (F p) = σ.hamiltonianVectorField f (πP p)) :
     mlieDerivForm F (aP).val p = 0 ↔ mvfderiv I f (πP p) = 0 := by
-  have h := mlieDerivForm_mapCoeff_apply_of_mfderiv_proj_eq hcurv hσ hF hf hFa hFX
-  constructor
-  · intro h0
-    -- Test `df` against every vector of the base, lifted to `p`.
-    refine ContinuousLinearMap.ext fun w ↦ ?_
-    obtain ⟨v, rfl⟩ := (ManifoldTotalSpace.isSubmersion_proj ∞ Circle P I (𝓡 1)).surjective_mfderiv
-      (by simp) p w
-    have hv := h v
-    rw [h0, FunLike.coe_zero, Pi.zero_apply] at hv
-    simpa [hℏ] using hv.symm
-  · intro h0
-    refine ContinuousAlternatingMap.ext fun v ↦ ?_
-    have hv : v = ![v 0] := (FinVec.etaExpand_eq v).symm
-    rw [hv, h, h0]
-    simp
+  rw [mlieDerivForm_mapCoeff_eq_zero_iff hcurv hℏ hσ hF hf hFa, hFX, eq_neg_iff_add_eq_zero,
+    ← two_smul ℝ, smul_eq_zero_iff_right two_ne_zero,
+    SmoothTwoForm.hamiltonianVectorField_eq_zero_iff_of_isInvertible hσ]
 
-/-- **The opposite-sign lift preserves the connection exactly for locally constant functions.**
-Let `da = π^* (σ / ℏ)` with `ℏ ≠ 0` and `σ` nondegenerate, and let `F` be a vector field on the
+/-- **A lift of `+X_f` preserves the connection exactly for locally constant functions.**
+Let `da = π^* (σ / ℏ)` with `ℏ ≠ 0` and every flat map of `σ` invertible (as for a nondegenerate
+form in finite dimension), and let `F` be a vector field on the
 total space, differentiable everywhere, projecting to `+X_f` and with `a(F) = π^* (f / ℏ)`, for
 a differentiable function `f`. Then `L_F a = 0` exactly when `f` is locally constant. -/
-theorem forall_mlieDerivForm_mapCoeff_eq_zero_iff_isLocallyConstant [FiniteDimensional ℝ E]
+theorem forall_mlieDerivForm_mapCoeff_eq_zero_iff_isLocallyConstant
     (hcurv : mextDerivₗ (I.prod (𝓡 1)) 1 aP =
       SmoothForm.mpullback πP (ManifoldTotalSpace.contMDiff_proj ∞ Circle P I (𝓡 1)) (ℏ⁻¹ • σ))
-    (hℏ : ℏ ≠ 0) (hσ : σ.IsNondegenerate)
+    (hℏ : ℏ ≠ 0) (hσ : ∀ x, (σ.flat x).IsInvertible)
     {F : Π p : ManifoldTotalSpace Circle P, TangentSpace (I.prod (𝓡 1)) p} {f : M → ℝ}
     (hF : ∀ p, MDifferentiableAt (I.prod (𝓡 1)) (I.prod (𝓡 1)).tangent
       (fun y ↦ (F y : TangentBundle (I.prod (𝓡 1)) (ManifoldTotalSpace Circle P))) p)
@@ -292,7 +275,7 @@ theorem forall_mlieDerivForm_mapCoeff_eq_zero_iff_isLocallyConstant [FiniteDimen
     (hFX : ∀ y, mfderiv (I.prod (𝓡 1)) I πP y (F y) = σ.hamiltonianVectorField f (πP y)) :
     (∀ p, mlieDerivForm F (aP).val p = 0) ↔ IsLocallyConstant f := by
   simp only [fun p ↦ mlieDerivForm_mapCoeff_eq_zero_iff_of_mfderiv_proj_eq hcurv hℏ
-    (hσ.isInvertible_flat (πP p)) (hF p) (hf _) (Filter.Eventually.of_forall hFa) (hFX p)]
+    (hσ (πP p)) (hF p) (hf _) (Filter.Eventually.of_forall hFa) (hFX p)]
   refine ⟨fun h ↦ hf.isLocallyConstant_of_mfderiv_eq_zero fun x ↦ ?_, fun h p ↦ ?_⟩
   · obtain ⟨p, rfl⟩ := ManifoldTotalSpace.proj_surjective Circle P x
     exact mvfderiv_eq_zero_iff.1 (h p)
@@ -418,6 +401,20 @@ local notation "V" =>
   rightFundamentalVectorField (I := 𝓡 1) (G := Circle) (M := ManifoldTotalSpace Circle P)
     (I.prod (𝓡 1)) circleGroupLieAlgebraGenerator
 
+omit [IsManifold I ∞ M] [ContMDiffFiberBundle ∞ Circle P I (𝓡 1)] hA in
+/-- A multiple of the vertical generator projects to zero. -/
+private theorem mfderiv_proj_smul_rightFundamentalVectorField (c : ℝ)
+    (p : ManifoldTotalSpace Circle P) : mfderiv (I.prod (𝓡 1)) I πP p (c • V p) = 0 := by
+  rw [map_smul, mfderiv_proj_rightFundamentalVectorField (IB := I) (IG := 𝓡 1) p _, smul_zero]
+
+omit [PrincipalBundle Circle P] in
+/-- The real connection form takes the value `c` on `c • V`. -/
+private theorem circleGroupLieAlgebraEquiv_apply_smul_rightFundamentalVectorField (c : ℝ)
+    (p : ManifoldTotalSpace Circle P) : circleGroupLieAlgebraEquiv (A.val p ![c • V p]) = c := by
+  rw [ContinuousAlternatingMap.vecCons_smul, map_smul,
+    hA.circleGroupLieAlgebraEquiv_apply_rightFundamentalVectorField_circleGroupLieAlgebraGenerator,
+    smul_eq_mul, mul_one]
+
 /-- The prequantum lift of a `C¹` function with a `C¹` Hamiltonian vector field is
 differentiable. -/
 private theorem mdifferentiableAt_prequantumLift [FiniteDimensional ℝ E]
@@ -444,85 +441,92 @@ theorem mlieDerivForm_prequantumLift_eq_zero [FiniteDimensional ℝ E]
     (.of_forall (hA.circleGroupLieAlgebraEquiv_apply_prequantumLift σ ℏ f))
     (hA.mfderiv_proj_prequantumLift σ ℏ f p)
 
-/-- **The prequantum lift is a homomorphism of Lie algebras**: for a closed nondegenerate two-form
-`σ` with `da = π^* (σ / ℏ)`, and `C²` functions `f` and `g`,
+/-- **The prequantum lift preserves brackets at a point**: for a closed nondegenerate two-form `σ`
+with `da = π^* (σ / ℏ)`, and functions `f` and `g` that are `C²` at the base point of `p`,
 
-`[Y_f, Y_g] = Y_{{f, g}}`.
+`[Y_f, Y_g] = Y_{{f, g}}`
 
-Both sides project to `[X_f, X_g] = -X_{{f, g}}`, and the connection takes the value
+at `p`. Both sides project to `[X_f, X_g] = -X_{{f, g}}`, and the connection takes the value
 `{f, g} / ℏ` on both. -/
-theorem mlieBracket_prequantumLift [FiniteDimensional ℝ E]
+theorem mlieBracket_prequantumLift_apply [FiniteDimensional ℝ E]
     (hcurv : mextDerivₗ (I.prod (𝓡 1)) 1 aP =
       SmoothForm.mpullback πP (ManifoldTotalSpace.contMDiff_proj ∞ Circle P I (𝓡 1)) (ℏ⁻¹ • σ))
-    (hσ : σ.IsNondegenerate) (hσc : σ.IsClosed) {f g : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) 2 f)
-    (hg : ContMDiff I 𝓘(ℝ) 2 g) :
-    mlieBracket (I.prod (𝓡 1)) (hA.prequantumLift σ ℏ f) (hA.prequantumLift σ ℏ g) =
-      hA.prequantumLift σ ℏ (σ.poissonBracket f g) := by
-  have hXf := hσ.contMDiff_hamiltonianVectorField (n := 1) (by simp) (f := f) hf
-  have hXg := hσ.contMDiff_hamiltonianVectorField (n := 1) (by simp) (f := g) hg
-  funext p
-  have hYf := hA.mdifferentiableAt_prequantumLift (ℏ := ℏ) (p := p)
-    (hf.contMDiffAt.of_le one_le_two) (hXf _)
-  have hYg := hA.mdifferentiableAt_prequantumLift (ℏ := ℏ) (p := p)
-    (hg.contMDiffAt.of_le one_le_two) (hXg _)
-  refine ((hA.eq_prequantumLift_iff σ ℏ).2 ⟨?_, ?_⟩)
+    (hσ : σ.IsNondegenerate) (hσc : σ.IsClosed) {f g : M → ℝ} {p : ManifoldTotalSpace Circle P}
+    (hf : ContMDiffAt I 𝓘(ℝ) 2 f (πP p)) (hg : ContMDiffAt I 𝓘(ℝ) 2 g (πP p)) :
+    mlieBracket (I.prod (𝓡 1)) (hA.prequantumLift σ ℏ f) (hA.prequantumLift σ ℏ g) p =
+      hA.prequantumLift σ ℏ (σ.poissonBracket f g) p := by
+  have hXf := SmoothTwoForm.contMDiffAt_hamiltonianVectorField_of_isInvertible (n := 1) (by simp)
+    (hσ.isInvertible_flat (πP p)) hf
+  have hXg := SmoothTwoForm.contMDiffAt_hamiltonianVectorField_of_isInvertible (n := 1) (by simp)
+    (hσ.isInvertible_flat (πP p)) hg
+  have hYf := hA.mdifferentiableAt_prequantumLift (ℏ := ℏ) (hf.of_le one_le_two) hXf
+  have hYg := hA.mdifferentiableAt_prequantumLift (ℏ := ℏ) (hg.of_le one_le_two) hXg
+  refine (hA.eq_prequantumLift_iff σ ℏ).2 ⟨?_, ?_⟩
   · -- The projection: the lifts are `π`-related to `-X_f` and `-X_g`.
     rw [mfderiv_proj_mlieBracket hYf hYg
-        (mdifferentiableAt_neg_section ((hXf _).mdifferentiableAt one_ne_zero))
-        (mdifferentiableAt_neg_section ((hXg _).mdifferentiableAt one_ne_zero))
+        (mdifferentiableAt_neg_section (hXf.mdifferentiableAt one_ne_zero))
+        (mdifferentiableAt_neg_section (hXg.mdifferentiableAt one_ne_zero))
         (.of_forall fun z ↦ hA.mfderiv_proj_prequantumLift σ ℏ f z)
         (.of_forall fun z ↦ hA.mfderiv_proj_prequantumLift σ ℏ g z),
       mlieBracket_neg_left, mlieBracket_neg_right, neg_neg,
-      hσ.hamiltonianVectorField_poissonBracket hσc hf hg, Pi.neg_apply, neg_neg]
+      SmoothTwoForm.hamiltonianVectorField_poissonBracket_apply_of_isInvertible
+        hσ.isInvertible_flat hσc hf hg, neg_neg]
   · -- The connection value, from the bracket formula for lifts of `-X_f` and `-X_g`.
     rw [circleGroupLieAlgebraEquiv_apply_mlieBracket_of_mfderiv_proj_eq_smul hcurv hYf hYg
-      (hf.contMDiffAt.mdifferentiableAt two_ne_zero) (hg.contMDiffAt.mdifferentiableAt two_ne_zero)
+      (hf.mdifferentiableAt two_ne_zero) (hg.mdifferentiableAt two_ne_zero)
       (.of_forall (hA.circleGroupLieAlgebraEquiv_apply_prequantumLift σ ℏ f))
       (.of_forall (hA.circleGroupLieAlgebraEquiv_apply_prequantumLift σ ℏ g)) (-1)
       (by rw [mfderiv_proj_prequantumLift, neg_one_smul])
       (by rw [mfderiv_proj_prequantumLift, neg_one_smul])]
     ring
 
+/-- **The prequantum lift is a homomorphism of Lie algebras**: for a closed nondegenerate two-form
+`σ` with `da = π^* (σ / ℏ)`, and `C²` functions `f` and `g`,
+
+`[Y_f, Y_g] = Y_{{f, g}}`
+
+(`TauCeti.PrincipalBundle.IsConnectionForm.mlieBracket_prequantumLift_apply` at each point). -/
+theorem mlieBracket_prequantumLift [FiniteDimensional ℝ E]
+    (hcurv : mextDerivₗ (I.prod (𝓡 1)) 1 aP =
+      SmoothForm.mpullback πP (ManifoldTotalSpace.contMDiff_proj ∞ Circle P I (𝓡 1)) (ℏ⁻¹ • σ))
+    (hσ : σ.IsNondegenerate) (hσc : σ.IsClosed) {f g : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) 2 f)
+    (hg : ContMDiff I 𝓘(ℝ) 2 g) :
+    mlieBracket (I.prod (𝓡 1)) (hA.prequantumLift σ ℏ f) (hA.prequantumLift σ ℏ g) =
+      hA.prequantumLift σ ℏ (σ.poissonBracket f g) :=
+  funext fun _ ↦ hA.mlieBracket_prequantumLift_apply hcurv hσ hσc (hf _) (hg _)
+
+/-- A tangent vector projecting to `+X_f`, on which the connection takes the value `f / ℏ`, is the
+prequantum lift of `-f` at the scale `-ℏ`. -/
+private theorem eq_prequantumLift_neg_neg [FiniteDimensional ℝ E] {f : M → ℝ}
+    {p : ManifoldTotalSpace Circle P} {w : TangentSpace (I.prod (𝓡 1)) p}
+    (hwa : circleGroupLieAlgebraEquiv (A.val p ![w]) = f (πP p) / ℏ)
+    (hwX : mfderiv (I.prod (𝓡 1)) I πP p w = σ.hamiltonianVectorField f (πP p)) :
+    w = hA.prequantumLift σ (-ℏ) (-f) p :=
+  (hA.eq_prequantumLift_iff σ (-ℏ)).2
+    ⟨by rw [hwX, SmoothTwoForm.hamiltonianVectorField_neg, neg_neg],
+      by rw [hwa, Pi.neg_apply, neg_div_neg_eq]⟩
+
 /-- A vector field projecting to `+X_f` near `p`, on which the connection takes the values
-`f / ℏ` there, agrees near `p` with `(2 f / ℏ) V - Y_f`; for nondegenerate `σ` and `C²` `f`, it
-is therefore differentiable at `p`. -/
+`f / ℏ` there, agrees near `p` with the prequantum lift of `-f` at the scale `-ℏ`; for nondegenerate
+`σ` and `f` that is `C²` at the base point, it is therefore differentiable at `p`. -/
 private theorem mdifferentiableAt_of_mfderiv_proj_eq [FiniteDimensional ℝ E]
-    (hσ : σ.IsNondegenerate) {f : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) 2 f)
+    (hσ : σ.IsNondegenerate) {f : M → ℝ}
     {F : Π p : ManifoldTotalSpace Circle P, TangentSpace (I.prod (𝓡 1)) p}
-    {p : ManifoldTotalSpace Circle P}
+    {p : ManifoldTotalSpace Circle P} (hf : ContMDiffAt I 𝓘(ℝ) 2 f (πP p))
     (hFa : ∀ᶠ y in 𝓝 p, circleGroupLieAlgebraEquiv (A.val y ![F y]) = f (πP y) / ℏ)
     (hFX : ∀ᶠ y in 𝓝 p,
       mfderiv (I.prod (𝓡 1)) I πP y (F y) = σ.hamiltonianVectorField f (πP y)) :
     MDifferentiableAt (I.prod (𝓡 1)) (I.prod (𝓡 1)).tangent
       (fun y ↦ (F y : TangentBundle (I.prod (𝓡 1)) (ManifoldTotalSpace Circle P))) p := by
-  have hπ : ContMDiffAt (I.prod (𝓡 1)) I ∞ πP p :=
-    ManifoldTotalSpace.contMDiff_proj ∞ Circle P I (𝓡 1) p
-  have hf1 : ContMDiff I 𝓘(ℝ) 1 f := hf.of_le one_le_two
-  have hY := hA.contMDiffAt_prequantumLift σ ℏ (by simp) (p := p) (hf1 _)
-    (hσ.contMDiff_hamiltonianVectorField (n := 1) (by simp) hf _)
-  have hV : ContMDiffAt (I.prod (𝓡 1)) (I.prod (𝓡 1)).tangent 1 (T% V) p :=
-    (contMDiff_rightFundamentalVectorField (n := ∞) (by simp) _).contMDiffAt
-  have hc : ContMDiffAt (I.prod (𝓡 1)) 𝓘(ℝ) 1 (fun q ↦ 2 * f (πP q) / ℏ) p :=
-    (contMDiffAt_const.mul ((hf1 _).comp p (hπ.of_le (by simp)))).div_const ℏ
-  refine (((hc.smul_section hV).sub_section hY).mdifferentiableAt one_ne_zero).congr_of_eventuallyEq
-    ?_
+  refine (hA.mdifferentiableAt_prequantumLift (ℏ := -ℏ) (f := -f)
+    (hf.neg.of_le one_le_two)
+    (SmoothTwoForm.contMDiffAt_hamiltonianVectorField_of_isInvertible (n := 1) (by simp)
+      (hσ.isInvertible_flat (πP p)) hf.neg)).congr_of_eventuallyEq ?_
   filter_upwards [hFa, hFX] with y hya hyX
-  have hVy :=
-    hA.circleGroupLieAlgebraEquiv_apply_rightFundamentalVectorField_circleGroupLieAlgebraGenerator y
-  have : F y = (2 * f (πP y) / ℏ) • V y - hA.prequantumLift σ ℏ f y := by
-    refine hA.eq_of_mfderiv_proj_eq_of_apply_eq ?_ (circleGroupLieAlgebraEquiv.injective ?_)
-    · rw [hyX, map_sub, map_smul, mfderiv_proj_prequantumLift,
-        mfderiv_proj_rightFundamentalVectorField (IB := I) (IG := 𝓡 1) y _, smul_zero, zero_sub,
-        neg_neg]
-    · rw [hya, ContinuousAlternatingMap.map_vecCons_sub, map_sub,
-        circleGroupLieAlgebraEquiv_apply_prequantumLift, ContinuousAlternatingMap.vecCons_smul,
-        map_smul, hVy, smul_eq_mul, mul_one]
-      ring
-  simp only [this]
-  rfl
+  rw [hA.eq_prequantumLift_neg_neg hya hyX]
 
-/-- **The lifts with the opposite horizontal sign do not preserve brackets.** For a closed
-nondegenerate two-form `σ` with `da = π^* (σ / ℏ)` and `C²` functions `f` and `g`, let `F` and
+/-- **The bracket of lifts of `+X_f` and `+X_g`.** For a closed nondegenerate two-form `σ` with
+`da = π^* (σ / ℏ)` and functions `f` and `g` that are `C²` at the base point of `p`, let `F` and
 `G` be vector fields on the total space projecting near `p` to `+X_f` and `+X_g`, with
 `a(F) = π^* (f / ℏ)` and `a(G) = π^* (g / ℏ)` near `p`, such as `F = X_f^hor + (f / ℏ) V`. Then
 
@@ -530,14 +534,15 @@ nondegenerate two-form `σ` with `da = π^* (σ / ℏ)` and `C²` functions `f` 
 
 at `p`: the vector projecting to `-X_{{f, g}}` on which the connection takes the value
 `-3 {f, g} / ℏ`. For `F_h = X_h^hor + (h / ℏ) V` this is `F_{-{f, g}} - (2 {f, g} / ℏ) V`
-(`TauCeti.PrincipalBundle.IsConnectionForm.mlieBracket_horizontalLiftField_add_smul`). -/
+(`TauCeti.PrincipalBundle.IsConnectionForm.mlieBracket_horizontalLiftField_add_smul`), so in
+general these lifts do not preserve brackets. -/
 theorem mlieBracket_eq_prequantumLift_sub [FiniteDimensional ℝ E]
     (hcurv : mextDerivₗ (I.prod (𝓡 1)) 1 aP =
       SmoothForm.mpullback πP (ManifoldTotalSpace.contMDiff_proj ∞ Circle P I (𝓡 1)) (ℏ⁻¹ • σ))
-    (hσ : σ.IsNondegenerate) (hσc : σ.IsClosed) {f g : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) 2 f)
-    (hg : ContMDiff I 𝓘(ℝ) 2 g)
+    (hσ : σ.IsNondegenerate) (hσc : σ.IsClosed) {f g : M → ℝ}
     {F G : Π p : ManifoldTotalSpace Circle P, TangentSpace (I.prod (𝓡 1)) p}
-    {p : ManifoldTotalSpace Circle P}
+    {p : ManifoldTotalSpace Circle P} (hf : ContMDiffAt I 𝓘(ℝ) 2 f (πP p))
+    (hg : ContMDiffAt I 𝓘(ℝ) 2 g (πP p))
     (hFa : ∀ᶠ y in 𝓝 p, circleGroupLieAlgebraEquiv (A.val y ![F y]) = f (πP y) / ℏ)
     (hGa : ∀ᶠ y in 𝓝 p, circleGroupLieAlgebraEquiv (A.val y ![G y]) = g (πP y) / ℏ)
     (hFX : ∀ᶠ y in 𝓝 p,
@@ -549,58 +554,35 @@ theorem mlieBracket_eq_prequantumLift_sub [FiniteDimensional ℝ E]
         (4 * σ.poissonBracket f g (πP p) / ℏ) • V p := by
   have hF := hA.mdifferentiableAt_of_mfderiv_proj_eq hσ hf hFa hFX
   have hG := hA.mdifferentiableAt_of_mfderiv_proj_eq hσ hg hGa hGX
-  have hXf := hσ.contMDiff_hamiltonianVectorField (n := 1) (by simp) (f := f) hf
-  have hXg := hσ.contMDiff_hamiltonianVectorField (n := 1) (by simp) (f := g) hg
-  have hV :=
-    hA.circleGroupLieAlgebraEquiv_apply_rightFundamentalVectorField_circleGroupLieAlgebraGenerator
   refine hA.eq_of_mfderiv_proj_eq_of_apply_eq ?_ (circleGroupLieAlgebraEquiv.injective ?_)
-  · rw [mfderiv_proj_mlieBracket hF hG ((hXf _).mdifferentiableAt one_ne_zero)
-        ((hXg _).mdifferentiableAt one_ne_zero) hFX hGX,
-      map_sub, map_smul, mfderiv_proj_prequantumLift,
-      mfderiv_proj_rightFundamentalVectorField (IB := I) (IG := 𝓡 1) p _, smul_zero, sub_zero,
-      hσ.hamiltonianVectorField_poissonBracket hσc hf hg, Pi.neg_apply, neg_neg]
+  · rw [mfderiv_proj_mlieBracket hF hG
+        (SmoothTwoForm.mdifferentiableAt_hamiltonianVectorField_of_isInvertible
+          (hσ.isInvertible_flat (πP p)) hf)
+        (SmoothTwoForm.mdifferentiableAt_hamiltonianVectorField_of_isInvertible
+          (hσ.isInvertible_flat (πP p)) hg) hFX hGX,
+      map_sub, mfderiv_proj_prequantumLift, mfderiv_proj_smul_rightFundamentalVectorField,
+      sub_zero, SmoothTwoForm.hamiltonianVectorField_poissonBracket_apply_of_isInvertible
+        hσ.isInvertible_flat hσc hf hg, neg_neg]
   · rw [circleGroupLieAlgebraEquiv_apply_mlieBracket_of_mfderiv_proj_eq hcurv hF hG
-        (hf.contMDiffAt.mdifferentiableAt two_ne_zero)
-        (hg.contMDiffAt.mdifferentiableAt two_ne_zero) hFa hGa hFX.self_of_nhds hGX.self_of_nhds,
+        (hf.mdifferentiableAt two_ne_zero) (hg.mdifferentiableAt two_ne_zero) hFa hGa
+        hFX.self_of_nhds hGX.self_of_nhds,
       ContinuousAlternatingMap.map_vecCons_sub, map_sub,
-      circleGroupLieAlgebraEquiv_apply_prequantumLift, ContinuousAlternatingMap.vecCons_smul,
-      map_smul, hV, smul_eq_mul, mul_one]
+      circleGroupLieAlgebraEquiv_apply_prequantumLift,
+      hA.circleGroupLieAlgebraEquiv_apply_smul_rightFundamentalVectorField]
     ring
 
-/-- The opposite-sign lift `X_f^hor + (f / ℏ) V` projects to `+X_f`. -/
-private theorem mfderiv_proj_horizontalLiftField_add_smul [FiniteDimensional ℝ E] (f : M → ℝ)
-    (y : ManifoldTotalSpace Circle P) :
-    mfderiv (I.prod (𝓡 1)) I πP y
-        (hA.isEhresmannConnection.horizontalLiftField (σ.hamiltonianVectorField f) y +
-          (f (πP y) / ℏ) • V y) =
-      σ.hamiltonianVectorField f (πP y) := by
-  rw [map_add, IsEhresmannConnection.mfderiv_horizontalLiftField, map_smul,
-    mfderiv_proj_rightFundamentalVectorField (IB := I) (IG := 𝓡 1) y _, smul_zero, add_zero]
-
-/-- The connection takes the value `f / ℏ` on the opposite-sign lift `X_f^hor + (f / ℏ) V`. -/
-private theorem circleGroupLieAlgebraEquiv_apply_horizontalLiftField_add_smul
-    [FiniteDimensional ℝ E] (f : M → ℝ)
-    (y : ManifoldTotalSpace Circle P) :
-    circleGroupLieAlgebraEquiv
-        (A.val y ![hA.isEhresmannConnection.horizontalLiftField (σ.hamiltonianVectorField f) y +
-          (f (πP y) / ℏ) • V y]) =
-      f (πP y) / ℏ := by
-  rw [ContinuousAlternatingMap.vecCons_add, mem_horizontalDistribution.1
-      (hA.isEhresmannConnection.horizontalLiftField_mem (σ.hamiltonianVectorField f) y),
-    zero_add, ContinuousAlternatingMap.vecCons_smul, map_smul,
-    hA.circleGroupLieAlgebraEquiv_apply_rightFundamentalVectorField_circleGroupLieAlgebraGenerator,
-    smul_eq_mul, mul_one]
-
-/-- **The opposite-sign lift is not a homomorphism of Lie algebras.** For a closed nondegenerate
-two-form `σ` with `da = π^* (σ / ℏ)` and `C²` functions `f` and `g`, the lifts
+/-- **The bracket of the opposite-sign lifts.** For a closed nondegenerate two-form `σ` with
+`da = π^* (σ / ℏ)` and functions `f` and `g` that are `C²` at the base point of `p`, the lifts
 `F_h = X_h^hor + (h / ℏ) V` with the opposite horizontal sign satisfy
 
-`[F_f, F_g] = F_{-{f, g}} - (2 {f, g} / ℏ) V`. -/
+`[F_f, F_g] = F_{-{f, g}} - (2 {f, g} / ℏ) V`
+
+at `p`, so in general `h ↦ F_h` is not a homomorphism of Lie algebras. -/
 theorem mlieBracket_horizontalLiftField_add_smul [FiniteDimensional ℝ E]
     (hcurv : mextDerivₗ (I.prod (𝓡 1)) 1 aP =
       SmoothForm.mpullback πP (ManifoldTotalSpace.contMDiff_proj ∞ Circle P I (𝓡 1)) (ℏ⁻¹ • σ))
-    (hσ : σ.IsNondegenerate) (hσc : σ.IsClosed) {f g : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) 2 f)
-    (hg : ContMDiff I 𝓘(ℝ) 2 g) (p : ManifoldTotalSpace Circle P) :
+    (hσ : σ.IsNondegenerate) (hσc : σ.IsClosed) {f g : M → ℝ} {p : ManifoldTotalSpace Circle P}
+    (hf : ContMDiffAt I 𝓘(ℝ) 2 f (πP p)) (hg : ContMDiffAt I 𝓘(ℝ) 2 g (πP p)) :
     mlieBracket (I.prod (𝓡 1))
         (fun y ↦ hA.isEhresmannConnection.horizontalLiftField (σ.hamiltonianVectorField f) y +
           (f (πP y) / ℏ) • V y)
@@ -610,14 +592,28 @@ theorem mlieBracket_horizontalLiftField_add_smul [FiniteDimensional ℝ E]
           (σ.hamiltonianVectorField (-σ.poissonBracket f g)) p +
         (-σ.poissonBracket f g (πP p) / ℏ) • V p -
         (2 * σ.poissonBracket f g (πP p) / ℏ) • V p := by
+  -- The opposite-sign lift `X_h^hor + (h / ℏ) V` is the prequantum lift of `-h` at the scale `-ℏ`.
+  have hlift (h : M → ℝ) (y : ManifoldTotalSpace Circle P) :
+      hA.isEhresmannConnection.horizontalLiftField (σ.hamiltonianVectorField h) y +
+        (h (πP y) / ℏ) • V y = hA.prequantumLift σ (-ℏ) (-h) y := by
+    refine hA.eq_prequantumLift_neg_neg ?_ ?_
+    · rw [ContinuousAlternatingMap.vecCons_add, mem_horizontalDistribution.1
+          (hA.isEhresmannConnection.horizontalLiftField_mem (σ.hamiltonianVectorField h) y),
+        zero_add, hA.circleGroupLieAlgebraEquiv_apply_smul_rightFundamentalVectorField]
+    · rw [map_add, IsEhresmannConnection.mfderiv_horizontalLiftField,
+        mfderiv_proj_smul_rightFundamentalVectorField, add_zero]
   have hneg : σ.hamiltonianVectorField (-σ.poissonBracket f g) =
       -σ.hamiltonianVectorField (σ.poissonBracket f g) :=
     funext fun x ↦ SmoothTwoForm.hamiltonianVectorField_neg x
   rw [hA.mlieBracket_eq_prequantumLift_sub hcurv hσ hσc hf hg
-      (.of_forall (hA.circleGroupLieAlgebraEquiv_apply_horizontalLiftField_add_smul f))
-      (.of_forall (hA.circleGroupLieAlgebraEquiv_apply_horizontalLiftField_add_smul g))
-      (.of_forall (hA.mfderiv_proj_horizontalLiftField_add_smul f))
-      (.of_forall (hA.mfderiv_proj_horizontalLiftField_add_smul g)),
+      (.of_forall fun y ↦ by rw [hlift, circleGroupLieAlgebraEquiv_apply_prequantumLift,
+        Pi.neg_apply, neg_div_neg_eq])
+      (.of_forall fun y ↦ by rw [hlift, circleGroupLieAlgebraEquiv_apply_prequantumLift,
+        Pi.neg_apply, neg_div_neg_eq])
+      (.of_forall fun y ↦ by rw [hlift, mfderiv_proj_prequantumLift,
+        SmoothTwoForm.hamiltonianVectorField_neg, neg_neg])
+      (.of_forall fun y ↦ by rw [hlift, mfderiv_proj_prequantumLift,
+        SmoothTwoForm.hamiltonianVectorField_neg, neg_neg]),
     prequantumLift_def, hneg, IsEhresmannConnection.horizontalLiftField_neg, Pi.neg_apply,
     add_sub_assoc, add_sub_assoc, ← sub_smul, ← sub_smul]
   congr 2

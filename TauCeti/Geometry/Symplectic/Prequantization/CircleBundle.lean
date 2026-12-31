@@ -40,7 +40,9 @@ by a form from the base, and it is a connection form
 * **Curvature.** The Lie algebra of the circle is abelian, so the curvature of `a` is `da`. When
   `dθ = -σ` it is `π^* (σ / ℏ) ξ` (`TauCeti.gaugeCurvature_exactPrequantumConnectionForm`), and
   the real curvature form on the base, read with a functional taking the value `1` on `ξ`, is
-  `σ / ℏ` (`TauCeti.curvaturePairing_exactPrequantumConnectionForm`). This is `da = π^* (σ / ℏ)`.
+  `σ / ℏ` (`TauCeti.curvaturePairing_exactPrequantumConnectionForm`). On the total space, the
+  real connection form read through the same coordinate satisfies `da = π^* (σ / ℏ)`
+  (`TauCeti.mextDerivₗ_mapCoeff_exactPrequantumConnectionForm`).
 * **Change of primitive.** Replacing `θ` by `θ + β` translates `a` by `-π^* β / ℏ`
   (`TauCeti.exactPrequantumConnectionForm_add`).
 * **Parallel transport and holonomy.** The horizontal lift of a `C¹` path `γ` through
@@ -69,7 +71,8 @@ line convention and curvature scale `1/ℏ` of `TauCeti.exactPrequantumConnectio
 * `TauCeti.isConnectionForm_exactPrequantumConnectionForm`: it is a connection form.
 * `TauCeti.mpullback_graph_exactPrequantumConnectionForm`: its local potentials.
 * `TauCeti.gaugeCurvature_exactPrequantumConnectionForm`,
-  `TauCeti.curvaturePairing_exactPrequantumConnectionForm`: its curvature is `σ / ℏ`.
+  `TauCeti.curvaturePairing_exactPrequantumConnectionForm`,
+  `TauCeti.mextDerivₗ_mapCoeff_exactPrequantumConnectionForm`: its curvature is `σ / ℏ`.
 * `TauCeti.horizontalLift_exactPrequantumConnectionForm`: its horizontal lifts of `C¹` paths.
 * `TauCeti.holonomy_exactPrequantumConnectionForm`: on a `C¹` loop, its holonomy based over the
   starting point is the inverse of the transport phase of the exact prequantum line.

@@ -45,7 +45,9 @@ says
 
 `X_{{f, g}} = -[X_f, X_g]`
 
-(`TauCeti.SmoothTwoForm.hamiltonianVectorField_poissonBracket_of_isInvertible`): the map
+(`TauCeti.SmoothTwoForm.hamiltonianVectorField_poissonBracket_of_isInvertible`, and at a point
+for functions `C²` there,
+`TauCeti.SmoothTwoForm.hamiltonianVectorField_poissonBracket_apply_of_isInvertible`): the map
 `f ↦ -X_f` takes Poisson brackets to Lie brackets of vector fields. It gives the identity
 `{f, {g, k}} = {{f, g}, k} - {{f, k}, g}` and the **Jacobi identity**
 `{f, {g, k}} + {g, {k, f}} + {k, {f, g}} = 0` for `C²` functions
@@ -259,17 +261,27 @@ variable [CompleteSpace E] (hflat : ∀ x, (σ.flat x).IsInvertible)
 include hflat
 
 /-- On a Banach manifold, if `σ` is closed and every flat map of `σ` is invertible, the Hamiltonian
+vector field of the Poisson bracket of two functions `C²` at `x` is `X_{{f, g}} = -[X_f, X_g]`
+at `x`. -/
+theorem hamiltonianVectorField_poissonBracket_apply_of_isInvertible (hσ : σ.IsClosed)
+    (hf : ContMDiffAt I 𝓘(ℝ) 2 f x) (hg : ContMDiffAt I 𝓘(ℝ) 2 g x) :
+    σ.hamiltonianVectorField (σ.poissonBracket f g) x =
+      -mlieBracket I (σ.hamiltonianVectorField f) (σ.hamiltonianVectorField g) x := by
+  refine (hamiltonianVectorField_eq_iff_of_isInvertible_flat (hflat x)).2 fun v ↦ ?_
+  rw [show σ.poissonBracket f g = _ from funext (σ.poissonBracket_def f g),
+    (isHamiltonianVectorField_hamiltonianVectorField_of_isInvertible hflat f).mvfderiv_eval₂ hσ
+      (isHamiltonianVectorField_hamiltonianVectorField_of_isInvertible hflat g) hf hg
+      (mdifferentiableAt_hamiltonianVectorField_of_isInvertible (hflat x) hf)
+      (mdifferentiableAt_hamiltonianVectorField_of_isInvertible (hflat x) hg),
+    SmoothBundleForm.eval₂_neg_left]
+
+/-- On a Banach manifold, if `σ` is closed and every flat map of `σ` is invertible, the Hamiltonian
 vector field of the Poisson bracket of two `C²` functions is `X_{{f, g}} = -[X_f, X_g]`. -/
 theorem hamiltonianVectorField_poissonBracket_of_isInvertible (hσ : σ.IsClosed)
     (hf : ContMDiff I 𝓘(ℝ) 2 f) (hg : ContMDiff I 𝓘(ℝ) 2 g) :
     σ.hamiltonianVectorField (σ.poissonBracket f g) =
-      -mlieBracket I (σ.hamiltonianVectorField f) (σ.hamiltonianVectorField g) := by
-  refine ((isHamiltonianVectorField_iff_eq_of_isInvertible hflat).1 ?_).symm
-  rw [show σ.poissonBracket f g = _ from funext (σ.poissonBracket_def f g)]
-  exact (isHamiltonianVectorField_hamiltonianVectorField_of_isInvertible hflat f).neg_mlieBracket hσ
-    (isHamiltonianVectorField_hamiltonianVectorField_of_isInvertible hflat g) hf hg
-    (mdifferentiable_hamiltonianVectorField_of_isInvertible hflat hf)
-    (mdifferentiable_hamiltonianVectorField_of_isInvertible hflat hg)
+      -mlieBracket I (σ.hamiltonianVectorField f) (σ.hamiltonianVectorField g) :=
+  funext fun x ↦ hamiltonianVectorField_poissonBracket_apply_of_isInvertible hflat hσ (hf x) (hg x)
 
 /-- **Locally Poisson-commuting functions have commuting Hamiltonian vector fields.** On a Banach
 manifold, if `σ` is closed and every flat map of `σ` is invertible, and the Poisson bracket of the
