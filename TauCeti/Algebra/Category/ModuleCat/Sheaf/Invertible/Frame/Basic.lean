@@ -33,7 +33,7 @@ applies to sheaves of modules given as sheafifications
   modules.
 * `SheafOfModules.isInvertible_iff_exists_isFrame`: a sheaf of modules is invertible if and only if
   it has frames over the members of a cover.
-* `SheafOfModules.isInvertible_unit`: the structure sheaf is invertible, with frame `1`.
+* `TauCeti.SheafOfModules.IsInvertible.unit`: the structure sheaf is invertible, with frame `1`.
 
 ## References
 
@@ -213,7 +213,8 @@ lemma isFrame_one (U : Cᵒᵖ) :
 
 variable (R) in
 /-- The structure sheaf is an invertible sheaf of modules: `1` is a frame over every object. -/
-instance isInvertible_unit [∀ Y : C, HasWeakSheafify (J.over Y) AddCommGrpCat.{u}]
+instance _root_.TauCeti.SheafOfModules.IsInvertible.unit
+    [∀ Y : C, HasWeakSheafify (J.over Y) AddCommGrpCat.{u}]
     [∀ Y : C, (J.over Y).WEqualsLocallyBijective AddCommGrpCat.{u}] :
     IsInvertible (unit R) :=
   isInvertible_iff_exists_isFrame.2 ⟨C, id, fun W ↦ J.superset_covering

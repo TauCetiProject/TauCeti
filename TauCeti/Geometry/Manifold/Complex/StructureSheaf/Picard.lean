@@ -27,8 +27,8 @@ sections `eᵢ` of this torsor is `gᵢⱼ⁻¹`.
 
 ## Main declarations
 
-* `TauCeti.holomorphicPicardGroup I X`: the Picard group of `X`.
-* `TauCeti.holomorphicPicardGroup.mulEquivSheafH`: the isomorphism `Pic(X) ≃* H¹(X, 𝒪ˣ)`.
+* `TauCeti.HolomorphicPicardGroup I X`: the Picard group of `X`.
+* `TauCeti.HolomorphicPicardGroup.mulEquivSheafH`: the isomorphism `Pic(X) ≃* H¹(X, 𝒪ˣ)`.
 * `TauCeti.holomorphicStructureSheaf.existsUnique_unitsLift_smul_eq`: the transition function of two
   frames.
 
@@ -51,14 +51,14 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
 /-- The Picard group of a complex manifold `X`: the isomorphism classes of invertible modules over
 the sheaf of holomorphic functions, with the tensor product as multiplication. -/
-abbrev holomorphicPicardGroup : Type 1 :=
+abbrev HolomorphicPicardGroup : Type 1 :=
   Sheaf.Pic (holomorphicStructureSheaf I X)
 
 /-- **The Picard group of a complex manifold is `H¹(X, 𝒪ˣ)`**: the isomorphism sends an invertible
 module to the class of its torsor of holomorphic frames. The inverse sends the class of a torsor to
 the module glued from trivial lines along it. -/
-abbrev holomorphicPicardGroup.mulEquivSheafH :
-    holomorphicPicardGroup I X ≃* Multiplicative ((holomorphicUnitsSheaf I X).H 1) :=
+abbrev HolomorphicPicardGroup.mulEquivSheafH :
+    HolomorphicPicardGroup I X ≃* Multiplicative ((holomorphicUnitsSheaf I X).H 1) :=
   Sheaf.Pic.mulEquivSheafH.{0, 0} (holomorphicStructureSheaf I X)
 
 namespace holomorphicStructureSheaf

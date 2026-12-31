@@ -142,7 +142,7 @@ private lemma isSheaf_equivariantHom : Presieve.IsSheaf J P.equivariantHom.toFun
           R.obj.map k.op (homApp φ V (g • p)) := map_mul (R.obj.map k.op).hom _ _
     _ = ((unitsGrpSheafObjEquiv R _).symm ((unitsGrpSheaf R).obj.map k.op g)).val *
           c ((unitsGrpSheaf R).obj.map k.op g • P.sheaf.obj.map k.op p) := by
-        rw [hc, P.map_smul, unitsGrpSheafObjEquiv_symm_map, Units.coe_map, MonoidHom.coe_ofClass]
+        rw [hc, P.map_smul, val_unitsGrpSheafObjEquiv_symm_map]
     _ = c (P.sheaf.obj.map k.op p) := hk (Over.mk (𝟙 Y)) _ _
     _ = R.obj.map k.op (homApp φ V p) := (hc p).symm
 
@@ -218,8 +218,7 @@ private lemma mul_ratio_smul (g : (unitsGrpSheaf R).obj.obj U) (p q : P.sheaf.ob
 
 private lemma map_ratio (f : U ⟶ V) (p q : P.sheaf.obj.obj U) :
     R.obj.map f (ratio p q) = ratio (P.sheaf.obj.map f p) (P.sheaf.obj.map f q) := by
-  rw [ratio, ratio, ← P.map_sdiv, unitsGrpSheafObjEquiv_symm_map, Units.coe_map,
-    MonoidHom.coe_ofClass]
+  rw [ratio, ratio, ← P.map_sdiv, val_unitsGrpSheafObjEquiv_symm_map]
 
 /-- The coordinate function of `r • p`: its value at `q` is `r * (p / q)`. -/
 private def ofCoord (p : P.sheaf.obj.obj U) (r : R.obj.obj U) : P.coordSubmodule U :=

@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.Grp.FilteredColimits
 public import Mathlib.CategoryTheory.Monoidal.Subcategory
-public import Mathlib.CategoryTheory.Sites.LeftExact
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.Frame.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.TensorProduct.Closure
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Monoidal
@@ -52,7 +50,7 @@ variable {C : Type u} [SmallCategory C] {J : GrothendieckTopology C} (R : Sheaf 
 /-- The structure sheaf is invertible, and so are tensor products of invertible modules. -/
 instance isMonoidal_isInvertible : (isInvertible (ringCatSheaf R)).IsMonoidal where
   -- the tensor unit is the structure sheaf by definition, see `tensorUnit_eq`
-  prop_unit := isInvertible_unit (ringCatSheaf R)
+  prop_unit := IsInvertible.unit (ringCatSheaf R)
   prop_tensor M N hM hN := by
     have : IsInvertible.{u, u, u} (tensorProduct R M N) := IsInvertible.tensorProduct.{u, u, u}
     exact IsInvertible.of_iso.{u, u, u} (tensorProductIso R M N ≪≫ (M.tensorUnderlyingIso N).symm)

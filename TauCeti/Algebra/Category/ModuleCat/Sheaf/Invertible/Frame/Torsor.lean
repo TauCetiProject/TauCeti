@@ -7,8 +7,8 @@ module
 
 public import Mathlib.CategoryTheory.Sites.Subsheaf
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.Frame.Basic
-public import TauCeti.CategoryTheory.Sites.AbelianSheafToGrpSheaf
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Basic
+public import TauCeti.CategoryTheory.Sites.UnitsGrpSheaf
 
 /-!
 # The torsor of frames of an invertible sheaf of modules
@@ -124,6 +124,15 @@ instance (U : Cᵒᵖ) : MulAction ((unitsGrpSheaf R).obj.obj U) ((frameSheaf M)
   mul_smul g h s := (frameSheafObjEquiv U).injective <| Subtype.ext <| by
     simp only [frameSheafObjEquiv_smul, map_mul, Units.val_mul, mul_smul]
 
+/-- Two frames of `M` over `U` differ by a unique section of the sheaf of units. -/
+private lemma existsUnique_smul_eq (s t : (frameSheaf M).obj.obj U) :
+    ∃! g : (unitsGrpSheaf R).obj.obj U, g • s = t := by
+  refine ((unitsGrpSheafObjEquiv R U).symm.bijective.existsUnique_iff.1 <|
+    (frameSheafObjEquiv U s).property.existsUnique_units_smul_eq
+      (frameSheafObjEquiv U t).property).imp fun g ↦ ?_
+  simp only [← (frameSheafObjEquiv U).injective.eq_iff, Subtype.ext_iff, frameSheafObjEquiv_smul,
+    imp_self]
+
 section Invertible
 
 variable [∀ Y : C, HasWeakSheafify (J.over Y) AddCommGrpCat.{u}]
@@ -136,7 +145,7 @@ variable (M) in
 def frameTorsor [IsInvertible M] : Torsor (unitsGrpSheaf R) where
   sheaf := frameSheaf M
   map_smul U V f g s := (frameSheafObjEquiv V).injective <| Subtype.ext <| by
-    simp only [frameSheafObjEquiv_map, frameSheafObjEquiv_smul, unitsGrpSheafObjEquiv_symm_map]
+    simp only [frameSheafObjEquiv_map, frameSheafObjEquiv_smul, val_unitsGrpSheafObjEquiv_symm_map]
     exact PresheafOfModules.map_smul M.val f _ _
   coversTop W := by
     obtain ⟨ι, X, hX, h⟩ := isInvertible_iff_exists_isFrame.1 ‹IsInvertible M›
@@ -144,13 +153,10 @@ def frameTorsor [IsInvertible M] : Torsor (unitsGrpSheaf R) where
     rintro V a ⟨i, ⟨b⟩⟩
     obtain ⟨s, hs⟩ := h i
     exact ⟨⟨X i, ⟨(frameSheafObjEquiv _).symm ⟨s, hs⟩⟩⟩, ⟨b⟩⟩
-  bijective U := (Equiv.prodCongrLeft fun s ↦ Equiv.ofBijective (fun g ↦ g • s) <|
-    (Function.bijective_iff_existsUnique _).2 fun t ↦
-      ((unitsGrpSheafObjEquiv R U).toEquiv.existsUnique_congr fun u ↦ by
-        rw [← (frameSheafObjEquiv U).injective.eq_iff, Subtype.ext_iff, frameSheafObjEquiv_smul,
-          MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv, MulEquiv.symm_apply_apply]).1
-        ((frameSheafObjEquiv U s).property.existsUnique_units_smul_eq
-          (frameSheafObjEquiv U t).property)).bijective
+  -- `Equiv.prodCongrLeft` sends `(g, s)` to `(g • s, s)`, by definition
+  bijective U := by
+    exact (Equiv.prodCongrLeft fun s ↦ Equiv.ofBijective (fun g ↦ g • s) <|
+      (Function.bijective_iff_existsUnique _).2 (existsUnique_smul_eq s)).bijective
 
 /-- The difference of two frames `t` and `s` in the torsor of frames is the unit `g` with
 `t = g • s`. For local frames `s_i` of `M`, the differences of `s_j` and `s_i` are thus the

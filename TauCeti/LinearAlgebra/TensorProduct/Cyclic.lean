@@ -69,8 +69,12 @@ multiple of `n₀`, then every element of `M ⊗[R] N` is a unique multiple of `
 theorem bijective_smul_tmul {m₀ : M} {n₀ : N} (hm : Function.Bijective fun r : R ↦ r • m₀)
     (hn : Function.Bijective fun r : R ↦ r • n₀) :
     Function.Bijective fun r : R ↦ r • (m₀ ⊗ₜ[R] n₀) := by
-  have hm' : Function.Bijective (LinearMap.toSpanSingleton R M m₀) := hm
-  have hn' : Function.Bijective (LinearMap.toSpanSingleton R N n₀) := hn
+  have hm' : Function.Bijective (LinearMap.toSpanSingleton R M m₀) := by
+    rwa [show ⇑(LinearMap.toSpanSingleton R M m₀) = fun r ↦ r • m₀ from
+      funext fun r ↦ LinearMap.toSpanSingleton_apply R M m₀ r]
+  have hn' : Function.Bijective (LinearMap.toSpanSingleton R N n₀) := by
+    rwa [show ⇑(LinearMap.toSpanSingleton R N n₀) = fun r ↦ r • n₀ from
+      funext fun r ↦ LinearMap.toSpanSingleton_apply R N n₀ r]
   let e := (TensorProduct.lid R R).symm.trans <| TensorProduct.congr
     (LinearEquiv.ofBijective _ hm') (LinearEquiv.ofBijective _ hn')
   convert e.bijective using 2 with r

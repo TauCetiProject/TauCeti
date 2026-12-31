@@ -8,18 +8,21 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.Frame.Torsor
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.TensorProduct.Closure
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Abelian.ContractedProduct
+import TauCeti.LinearAlgebra.TensorProduct.Cyclic
 
 /-!
-# The torsor of frames of a tensor product
+# Frames of a tensor product of sheaves of modules
 
-Let `R` be a sheaf of commutative rings on a site, and `M`, `N` invertible sheaves of `R`-modules.
-If `m`, `n` are frames of `M`, `N` over `U`, then `m ⊗ n` is a frame of `M ⊗ N`
-(`SheafOfModules.IsFrame.tensorProductTmul`). The map `(m, n) ↦ m ⊗ n` is equivariant in both
+Let `R` be a sheaf of commutative rings on a site, and `m`, `n` frames over `U` of two sheaves of
+`R`-modules `M`, `N`. The section `m ⊗ n` is a frame of `M ⊗ N`: over every `V` over `U`, the
+tensor product `M(V) ⊗ N(V)` is free of rank one on `m ⊗ n`, and this property passes to the
+sheafification. For invertible `M` and `N`, the map `(m, n) ↦ m ⊗ n` is equivariant in both
 variables for the units of `R`, so it induces an isomorphism from the contracted product of the
 torsors of frames of `M` and `N` to the torsor of frames of `M ⊗ N`.
 
 ## Main declarations
 
+* `SheafOfModules.IsFrame.tensorProductTmul`: `m ⊗ n` is a frame if `m` and `n` are.
 * `SheafOfModules.frameTorsorMul`: the morphism of torsors from the contracted product of the
   torsors of frames of `M` and `N` to the torsor of frames of `M ⊗ N`.
 
@@ -45,6 +48,22 @@ variable {C : Type u₁} [Category.{v₁} C] {J : GrothendieckTopology C} {R : S
   [J.HasSheafCompose (forget₂ CommRingCat RingCat.{u})]
   [HasWeakSheafify J AddCommGrpCat.{u}] [J.WEqualsLocallyBijective AddCommGrpCat.{u}]
   {M N : SheafOfModules.{u} (ringCatSheaf R)} {U V : Cᵒᵖ}
+
+/-- **The tensor product of two frames is a frame** of the tensor product of the sheaves of
+modules. -/
+theorem IsFrame.tensorProductTmul {m : M.val.obj U} {n : N.val.obj U} (hm : IsFrame m)
+    (hn : IsFrame n) : IsFrame (tensorProductTmul R U m n) := by
+  rw [tensorProductTmul_def]
+  refine IsFrame.map_iso (isFrame_sheafification_unit_app fun V f ↦ ?_)
+    (tensorProductIso R M N).symm
+  have h := TensorProduct.bijective_smul_tmul (R := R.obj.obj V) (M := M.val.obj V)
+    (N := N.val.obj V) (isFrame_iff.1 hm f) (isFrame_iff.1 hn f)
+  -- by definition, `ringCatSheaf R` has the same rings of sections as `R`, and the sections of
+  -- `M.val ⊗ N.val` over `V` are `M(V) ⊗ N(V)`
+  exact (congrArg (fun t ↦ Function.Bijective fun r : (ringCatSheaf R).obj.obj V ↦ r • t)
+    (PresheafOfModulesOfCommRing.Monoidal.tensorObj_map_tmul f m n)).mpr h
+
+section Mul
 
 open CategoryTheory.Sheaf
 
@@ -80,7 +99,9 @@ private lemma frameTmul_smul_right (u : (unitsGrpSheaf R).obj.obj U)
   (frameSheafObjEquiv U).injective <| Subtype.ext <| by
     simp only [frameSheafObjEquiv_smul, val_frameTmul, tensorProductTmul_smul_right]
 
-variable [∀ Y : C, HasWeakSheafify (J.over Y) AddCommGrpCat.{u}]
+-- the first condition is that of `IsInvertible.tensorProduct`, which makes `M ⊗ N` invertible
+variable [∀ Y : C, (J.over Y).HasSheafCompose (forget₂ CommRingCat RingCat.{u})]
+  [∀ Y : C, HasWeakSheafify (J.over Y) AddCommGrpCat.{u}]
   [∀ Y : C, (J.over Y).WEqualsLocallyBijective AddCommGrpCat.{u}]
   [HasWeakSheafify J (Type u)] [J.WEqualsLocallyBijective (Type u)]
   [IsInvertible M] [IsInvertible N]
@@ -110,5 +131,7 @@ lemma frameTorsorMul_hom_app_mulMk (m : (frameSheaf M).obj.obj U) (n : (frameShe
         tensorProductTmul R U (frameSheafObjEquiv U m).val (frameSheafObjEquiv U n).val :=
   (congrArg (fun x ↦ (frameSheafObjEquiv U x).val) (Torsor.mulLift_hom_app_mulMk
     (P := frameTorsor M) (Q := frameTorsor N) _ _ _ m n)).trans (val_frameTmul m n)
+
+end Mul
 
 end SheafOfModules
