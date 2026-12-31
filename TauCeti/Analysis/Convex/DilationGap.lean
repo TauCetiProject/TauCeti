@@ -70,6 +70,8 @@ the integrand on each of these intervals.
   `TauCeti.hasLowerDilationGap_principal_Ioi_iff_exists_setLIntegral_le`, its converse.
 * `TauCeti.hasLowerDilationGap_rpow`, `TauCeti.not_hasLowerDilationGap_const`: power functions
   have a uniform lower gap and positive constants have no gap.
+* `TauCeti.apply_pos_of_not_hasLowerDilationGap`: a nonnegative concave function without a
+  lower gap along some filter of positive arguments is positive on `(0, ∞)`.
 
 ## References
 
@@ -104,6 +106,12 @@ theorem hasLowerDilationGap_iff :
 theorem hasLowerDilationGap_principal_iff {S : Set ℝ} :
     HasLowerDilationGap ψ (𝓟 S) ↔ ∃ s > 1, ∃ c > 1, ∀ t ∈ S, c * ψ t ≤ ψ (s * t) := by
   simp only [hasLowerDilationGap_iff, eventually_principal]
+
+/-- `ψ` has no lower dilation gap along `l` exactly when for all `s > 1` and `c > 1` there are
+`l`-frequently `t` with `ψ (s * t) < c * ψ t`. -/
+theorem not_hasLowerDilationGap_iff :
+    ¬HasLowerDilationGap ψ l ↔ ∀ s > 1, ∀ c > 1, ∃ᶠ t in l, ψ (s * t) < c * ψ t := by
+  simp only [hasLowerDilationGap_iff, not_exists, not_and, not_eventually, not_le]
 
 /-- A lower dilation gap along `l` is also one along every finer filter `l' ≤ l`. -/
 theorem HasLowerDilationGap.mono (h : HasLowerDilationGap ψ l) (hl : l' ≤ l) :
@@ -523,5 +531,22 @@ theorem not_hasLowerDilationGap_const [l.NeBot] {a : ℝ} (ha : 0 < a) :
   obtain ⟨s, -, c, hc, h⟩ := hasLowerDilationGap_iff.1 h
   obtain ⟨_, ht⟩ := h.exists
   nlinarith
+
+/-- A function concave and nonnegative on `(0, ∞)` without a lower dilation gap along some filter
+of positive arguments is positive on `(0, ∞)`. -/
+theorem apply_pos_of_not_hasLowerDilationGap (hψ : ConcaveOn ℝ (Ioi 0) ψ)
+    (hψ₀ : ∀ t, 0 < t → 0 ≤ ψ t) (hl : ∀ᶠ t in l, 0 < t) (h : ¬HasLowerDilationGap ψ l) {t : ℝ}
+    (ht : 0 < t) : 0 < ψ t := by
+  refine (hψ₀ t ht).lt_of_ne fun ht₀ ↦ h ?_
+  -- If `ψ t = 0`, then `ψ` vanishes on `(0, ∞)`: below `t` by monotonicity, and above `t` since
+  -- `ψ (s * t) ≤ s * ψ t` for `s ≥ 1`.
+  have hzero (r : ℝ) (hr : 0 < r) : ψ r = 0 := by
+    refine le_antisymm ?_ (hψ₀ r hr)
+    rcases le_total r t with hrt | htr
+    · exact (hψ.monotoneOn_Ioi_of_nonneg hψ₀ hr ht hrt).trans ht₀.ge
+    · have := hψ.apply_mul_le_mul_apply hψ₀ ((one_le_div ht).2 htr) ht
+      rwa [div_mul_cancel₀ r ht.ne', ← ht₀, mul_zero] at this
+  refine hasLowerDilationGap_iff.2 ⟨2, one_lt_two, 2, one_lt_two, hl.mono fun r hr ↦ ?_⟩
+  rw [hzero r hr, hzero (2 * r) (by positivity), mul_zero]
 
 end TauCeti

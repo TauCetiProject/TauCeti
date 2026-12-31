@@ -94,6 +94,14 @@ polynomial over two alphabets.
 * W. Fulton, *Young Tableaux*, Cambridge University Press (1997), Sections 5.1 and 5.2.
 * R. P. Stanley, *Enumerative Combinatorics, Volume 2*, Cambridge University Press (1999),
   Section 7.10.
+* C. Defant, AxiomMath/EnumerativeCombinatorics,
+  https://github.com/AxiomMath/EnumerativeCombinatorics, commit
+  21382f1a5df31de0b713e59fd2bd0f8318cd6bfa, Apache-2.0.
+  `TauCeti.SkewSemistandardYoungTableau.entry_lt_of_lt_of_le` corresponds to
+  `EnumerativeCombinatorics.entry_lt_of_lt_of_le`, and
+  `TauCeti.SkewSemistandardYoungTableau.col_lt_of_apply_le` strengthens
+  `EnumerativeCombinatorics.col_lt_of_entry_eq_of_row_lt`, both in
+  `EnumerativeCombinatorics/YoungTableau/LittlewoodRichardson/HorizontalStrip.lean`.
 -/
 
 public section
@@ -173,6 +181,20 @@ theorem entry_le_of_le (T : SkewSemistandardYoungTableau inner outer) {i₁ i₂
   · exact le_rfl
   · exact (T.col_strict hi (fun h => h₁ (inner.up_left_mem le_rfl hj h)) hc).le
 
+/-- The entries of a skew tableau increase strictly from a skew cell to a cell of the outer diagram
+in a lower row and a weakly larger column. -/
+theorem entry_lt_of_lt_of_le (T : SkewSemistandardYoungTableau inner outer) {i₁ i₂ j₁ j₂ : ℕ}
+    (hi : i₁ < i₂) (hj : j₁ ≤ j₂) (h₁ : (i₁, j₁) ∉ inner) (h₂ : (i₂, j₂) ∈ outer) :
+    T i₁ j₁ < T i₂ j₂ :=
+  (T.col_strict hi h₁ (outer.up_left_mem le_rfl hj h₂)).trans_le (T.row_weak_of_le hj h₂)
+
+/-- If an entry of a skew tableau is at most an entry in a higher row, then it lies strictly to the
+left of it. In particular equal entries lie further to the left in lower rows. -/
+theorem col_lt_of_apply_le (T : SkewSemistandardYoungTableau inner outer) {i₁ i₂ j₁ j₂ : ℕ}
+    (hi : i₁ < i₂) (h₁ : (i₁, j₁) ∉ inner) (h₂ : (i₂, j₂) ∈ outer) (h : T i₂ j₂ ≤ T i₁ j₁) :
+    j₂ < j₁ :=
+  lt_of_not_ge fun hj => (T.entry_lt_of_lt_of_le hi hj h₁ h₂).not_ge h
+
 /-- A skew tableau vanishes on the cells of the inner diagram. -/
 theorem zeros_of_mem_inner (T : SkewSemistandardYoungTableau inner outer) {i j : ℕ}
     (h : (i, j) ∈ inner) : T i j = 0 :=
@@ -190,6 +212,14 @@ theorem zeros_of_notMem_sdiff (T : SkewSemistandardYoungTableau inner outer) {i 
   by_cases ho : (i, j) ∈ outer
   · exact T.zeros_of_mem_inner (h ho)
   · exact T.zeros ho
+
+/-- Two skew tableaux that agree on the skew cells are equal. -/
+theorem ext_of_mem_sdiff {T U : SkewSemistandardYoungTableau inner outer}
+    (h : ∀ i j, (i, j) ∈ outer.cells \ inner.cells → T i j = U i j) : T = U := by
+  ext i j
+  by_cases hc : (i, j) ∈ outer.cells \ inner.cells
+  · exact h i j hc
+  · rw [T.zeros_of_notMem_sdiff hc, U.zeros_of_notMem_sdiff hc]
 
 /-! ### Content -/
 
@@ -216,6 +246,13 @@ theorem sum_content (T : SkewSemistandardYoungTableau inner outer) :
   refine (Finsupp.card_toMultiset T.content).symm.trans ?_
   rw [content, Multiset.toFinsupp_toMultiset, Multiset.card_map, ← Finset.card_def,
     YoungDiagram.card_cells_sdiff T.le]
+
+/-- The first `k` values of the content of a skew tableau count the skew cells with entry less
+than `k`. -/
+theorem sum_content_eq_card_filter (T : SkewSemistandardYoungTableau inner outer) (k : ℕ) :
+    ∑ i ∈ Finset.range k, T.content i =
+      ((outer.cells \ inner.cells).filter fun c => T c.1 c.2 < k).card := by
+  simp only [content_apply, Finset.sum_card_fiberwise_eq_card_filter, Finset.mem_range]
 
 /-- When the content of a skew tableau is bounded by the row lengths of `ν`, every entry is a row
 of `ν`: the letter of a skew cell has positive content. -/
@@ -378,15 +415,10 @@ theorem sum_range_rowCount_eq_content (T : SkewSemistandardYoungTableau inner ou
 /-- **A skew tableau is determined by its row counts.** -/
 theorem eq_of_rowCount_eq {T T' : SkewSemistandardYoungTableau inner outer}
     (h : ∀ i k, T.rowCount i k = T'.rowCount i k) : T = T' := by
-  ext i j
-  by_cases hc : (i, j) ∈ outer.cells \ inner.cells
-  · rw [mem_sdiff, YoungDiagram.mem_cells, YoungDiagram.mem_cells,
-      YoungDiagram.mem_iff_lt_rowLen, YoungDiagram.mem_iff_lt_rowLen, not_lt] at hc
-    have key : ∀ x, T i j < x ↔ T' i j < x := fun x => by
-      rw [T.apply_lt_iff hc.2 hc.1, T'.apply_lt_iff hc.2 hc.1, sum_congr rfl fun k _ => h i k]
-    exact le_antisymm (Nat.lt_succ_iff.mp ((key _).mpr (Nat.lt_add_one _)))
-      (Nat.lt_succ_iff.mp ((key _).mp (Nat.lt_add_one _)))
-  · rw [T.zeros_of_notMem_sdiff hc, T'.zeros_of_notMem_sdiff hc]
+  refine ext_of_mem_sdiff fun i j hc => eq_of_forall_gt_iff fun x => ?_
+  rw [mem_sdiff, YoungDiagram.mem_cells, YoungDiagram.mem_cells,
+    YoungDiagram.mem_iff_lt_rowLen, YoungDiagram.mem_iff_lt_rowLen, not_lt] at hc
+  rw [T.apply_lt_iff hc.2 hc.1, T'.apply_lt_iff hc.2 hc.1, sum_congr rfl fun k _ => h i k]
 
 /-- **Column strictness in terms of row counts**: the cells of row `i + 1` holding a letter at
 most `x`, shifted by the inner diagram, end no later than the cells of row `i` holding a letter
@@ -721,11 +753,8 @@ theorem entry_lt_of_mem (T : BoundedSkewSSYT n inner outer) {i j : ℕ} (h₁ : 
 /-- A bounded skew tableau is determined by its entries on the skew cells. -/
 @[ext]
 theorem ext {T U : BoundedSkewSSYT n inner outer}
-    (h : ∀ i j, (i, j) ∈ outer.cells \ inner.cells → T.val i j = U.val i j) : T = U := by
-  refine Subtype.ext (SkewSemistandardYoungTableau.ext fun i j => ?_)
-  by_cases hc : (i, j) ∈ outer.cells \ inner.cells
-  · exact h i j hc
-  · rw [T.val.zeros_of_notMem_sdiff hc, U.val.zeros_of_notMem_sdiff hc]
+    (h : ∀ i j, (i, j) ∈ outer.cells \ inner.cells → T.val i j = U.val i j) : T = U :=
+  Subtype.ext (SkewSemistandardYoungTableau.ext_of_mem_sdiff h)
 
 /-- There are finitely many skew tableaux in a finite alphabet. -/
 instance finite (n : ℕ) (inner outer : YoungDiagram) :
@@ -1029,11 +1058,8 @@ theorem mem_splitShape_of_mem_sdiff {T : SkewSemistandardYoungTableau inner oute
 /-- A skew tableau is determined by its split shapes. -/
 theorem splitShape_injective :
     Function.Injective (splitShape (inner := inner) (outer := outer)) := fun T U h => by
-  ext i j
-  by_cases hc : (i, j) ∈ outer.cells \ inner.cells
-  · refine eq_of_forall_gt_iff fun d => ?_
-    rw [← mem_splitShape_of_mem_sdiff hc, ← mem_splitShape_of_mem_sdiff hc, h]
-  · rw [T.zeros_of_notMem_sdiff hc, U.zeros_of_notMem_sdiff hc]
+  refine ext_of_mem_sdiff fun i j hc => eq_of_forall_gt_iff fun d => ?_
+  rw [← mem_splitShape_of_mem_sdiff hc, ← mem_splitShape_of_mem_sdiff hc, h]
 
 /-- **The letter `d` fills the cells between consecutive split shapes**: the cells of the split
 shape at `d + 1` outside the one at `d` are the skew cells with entry `d`. -/

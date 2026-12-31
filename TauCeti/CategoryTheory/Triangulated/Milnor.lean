@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Products
 public import TauCeti.CategoryTheory.Preadditive.Tower.Lim
 public import TauCeti.CategoryTheory.Triangulated.HomologyShortExactSequence
+import TauCeti.CategoryTheory.Limits.IsLimit
 
 /-!
 # The Milnor sequence for a homological functor
@@ -20,6 +21,15 @@ When the product comparisons in degrees `q - 1` and `q` are isomorphisms,
 Here lim¹ is the cokernel of the product difference in degree `q - 1`.
 Taking `H := DerivedCategory.homologyFunctor C 0` gives the cohomology case of the triangle argument
 in [Stacks Project, Tag 0D6K](https://stacks.math.columbia.edu/tag/0D6K).
+
+The component of the projection to the limit at any stage `n` is the map induced by
+`i` followed by the product projection to `Fₙ`
+(`CategoryTheory.Functor.milnorπ_towerLimCone_π_app`).
+If the comparison in degree `q - 1` is invertible and the comparison in degree `q` is monic,
+this component at `N` is monic if lim¹ vanishes in degree `q - 1` and the transitions
+from all `n ≥ N` to `N` are monic in degree `q`
+(`CategoryTheory.Functor.mono_map_π_of_isZero_towerLimOne`). This is the argument at one
+object of the site in [Stacks Project, Tag 0D6L](https://stacks.math.columbia.edu/tag/0D6L).
 -/
 
 public section
@@ -86,6 +96,22 @@ lemma milnorπ_kernel_ι :
       (H.shift q).map i ≫ cmp F H q := by
   simpa [milnorπ] using Triangle.homologyπ_kernel_ι_assoc T H hT q (cmp F H q)
 
+/-- For a distinguished product-difference triangle, the component at `n` of the Milnor
+projection is the map induced by the first arrow followed by the projection to `Fₙ`. -/
+-- This is a rewrite rule. Simplification already expands the cone leg and the mapped composite.
+@[reassoc]
+lemma milnorπ_towerLimCone_π_app (n : ℕ) :
+    F.milnorπ H i p hT q ≫ (F ⋙ H.shift q).towerLimCone.π.app (op n) =
+      (H.shift q).map (i ≫ Pi.π _ n) := by
+  -- The cone point depends on towerLimCone, so apply the leg formula through the abbreviation.
+  calc
+    _ = F.milnorπ H i p hT q ≫ kernel.ι (F ⋙ H.shift q).towerDifference ≫
+        Pi.π (fun k : ℕ ↦ (H.shift q).obj (F.obj (op k))) n :=
+      congrArg (F.milnorπ H i p hT q ≫ ·)
+        (coneOfTowerDifference_π_app (F := F ⋙ H.shift q)
+          (kernel.ι (F ⋙ H.shift q).towerDifference) (kernel.condition _) (op n))
+    _ = _ := by rw [milnorπ_kernel_ι_assoc, piComparison_comp_π, Functor.map_comp]
+
 private lemma milnorπ_eq [IsIso (cmp F H q)] :
     F.milnorπ H i p hT q =
       Triangle.homologyπ T H hT q ≫ (F.towerLimComparisonIso (H.shift q)).hom := by
@@ -133,5 +159,26 @@ theorem milnorShortExactSequence_shortExact [IsIso (cmp F H q)] :
       milnorπ_eq]
     -- The same middle object is the source of the projection.
     exact Category.id_comp _
+
+include hT in
+/-- For a distinguished product-difference triangle with an invertible comparison in
+degree `q - 1` and a monic comparison in degree `q`, the map to stage `N` in degree `q` is monic
+if lim¹ vanishes in degree `q - 1` and all transitions to `N` from `n ≥ N` are monic in degree `q`.
+-/
+theorem mono_map_π_of_isZero_towerLimOne [Mono (cmp F H q)] (N : ℕ)
+    (hz : IsZero (F ⋙ H.shift (q - 1)).towerLimOne)
+    (hm : ∀ n : ℕ, ∀ h : N ≤ n, Mono ((F ⋙ H.shift q).map (homOfLE h).op)) :
+    Mono ((H.shift q).map (i ≫ Pi.π _ N)) := by
+  have : IsIso (Triangle.homologyπ T H hT q) :=
+    (Triangle.homologyShortExactSequence_shortExact T H hT q).isIso_g_iff.mpr
+      (hz.of_iso (F.towerLimOneComparisonIso (H.shift (q - 1))))
+  have : Mono (F.milnorπ H i p hT q) := by
+    unfold milnorπ
+    infer_instance
+  have := (F ⋙ H.shift q).isLimitTowerLimCone.mono_π_app_of_exists_mono_map (op N)
+    (fun j ↦ ⟨op (max N j.unop), (homOfLE (le_max_left N j.unop)).op,
+      (homOfLE (le_max_right N j.unop)).op, hm _ (le_max_left N j.unop)⟩)
+  rw [← F.milnorπ_towerLimCone_π_app H i p hT q N]
+  infer_instance
 
 end CategoryTheory.Functor

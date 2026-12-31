@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Combinatorics.SimpleGraph.Metric
+public import Mathlib.Combinatorics.SimpleGraph.Diam
 public import TauCeti.Combinatorics.CombinatorialMap.Basic
 
 /-!
@@ -48,6 +48,8 @@ kept.
 * `TauCeti.CombinatorialMap.α_mem_ballDarts_iff`, `TauCeti.CombinatorialMap.ballDarts_mono`,
   `TauCeti.CombinatorialMap.ballDarts_zero`, `TauCeti.CombinatorialMap.mem_ballDarts_self`,
   `TauCeti.CombinatorialMap.ballDarts_eq_empty_iff`, `TauCeti.CombinatorialMap.iUnion_ballDarts`.
+* `TauCeti.CombinatorialMap.ballDarts_eq_univ_of_eccent_lt`: the ball darts of a radius larger than
+  the largest distance from the root are all the darts.
 
 ## References
 
@@ -281,6 +283,17 @@ theorem iUnion_ballDarts (ρ : D) :
 theorem iUnion_ballDarts_eq_setOf_rootDist_ne_top (ρ : D) :
     ⋃ r : ℕ, M.ballDarts ρ r = {d | M.rootDist ρ d ≠ ⊤} := by
   simp only [iUnion_ballDarts, rootDist_ne_top_iff, SimpleGraph.reachable_comm]
+
+/-- If the largest distance from the vertex of `ρ`, its eccentricity, is less than `r`, then every
+dart lies in the ball darts of radius `r`. The eccentricity is `⊤` when the graph is not connected
+or the distances are unbounded, and then no `r` satisfies the hypothesis. -/
+theorem ballDarts_eq_univ_of_eccent_lt {ρ : D} {r : ℕ}
+    (h : M.graph.eccent (M.vertexOf ρ) < r) : M.ballDarts ρ r = univ :=
+  eq_univ_of_forall fun d ↦ by
+    simp only [mem_ballDarts]
+    left
+    rw [SimpleGraph.edist_comm]
+    exact lt_of_le_of_lt SimpleGraph.edist_le_eccent h
 
 end CombinatorialMap
 

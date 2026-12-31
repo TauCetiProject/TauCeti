@@ -40,7 +40,9 @@ restricting a homomorphism to a field along a localization map preserves the sub
 its image (`TauCeti.IsLocalization.subfieldClosure_range_comp`).
 
 Fractions with the same denominator are added and subtracted by their numerators
-(`IsLocalization.mk'_add_mk'_same`, `IsLocalization.mk'_sub_mk'_same`).
+(`IsLocalization.mk'_add_mk'_same`, `IsLocalization.mk'_sub_mk'_same`), and in a localization at a
+submonoid of regular elements two fractions are equal exactly when their cross-products agree
+(`TauCeti.IsLocalization.mk'_eq_iff_cross_mul`).
 
 Finally, if a localization `Rₘ` of `C` acts by monoid actions on `S` and on `E`, `S` acts on `E`,
 and `C` acts on `S` and `E` so that `C, Rₘ, S`, `C, Rₘ, E` and `C, S, E` are scalar towers, then
@@ -203,6 +205,14 @@ end MulAction
 end IsLocalization
 
 namespace TauCeti.IsLocalization
+
+/-- In a localization `S` of a commutative semiring `R` at a submonoid `M` of regular elements,
+two fractions `a / b` and `c / d` are equal if and only if `a * d = c * b`. -/
+theorem mk'_eq_iff_cross_mul {R : Type*} (S : Type*) [CommSemiring R] [CommSemiring S]
+    [Algebra R S] {M : Submonoid R} [IsLocalization M S] (hM : ∀ m ∈ M, IsRegular m)
+    {a c : R} {b d : M} :
+    _root_.IsLocalization.mk' S a b = _root_.IsLocalization.mk' S c d ↔ a * d = c * b := by
+  rw [_root_.IsLocalization.mk'_eq_iff_eq', (_root_.IsLocalization.injectiveₛ S hM).eq_iff]
 
 /-- A submonoid of a commutative semiring without zero divisors along which the semiring localizes
 to a nontrivial semiring consists of non-zero-divisors. -/
