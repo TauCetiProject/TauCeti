@@ -80,6 +80,7 @@ namespace TauCeti
 
 /-- A condition on the primes of `A` given by the vanishing of the elements of an ideal and the
 nonvanishing of one element. -/
+@[ext]
 structure BasicCondition (A : Type*) [CommRing A] where
   /-- An ideal of elements required to vanish on the condition. It may be smaller than the ideal of
   all elements that vanish on the carrier. -/
