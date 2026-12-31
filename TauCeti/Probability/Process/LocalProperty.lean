@@ -59,15 +59,21 @@ On a complete filtration, random times almost surely equal to `⊤` form a local
 (`ProbabilityTheory.isLocalizingSequence_of_ae_eq_top`).
 
 Deterministic times increasing to infinity form a localizing sequence
-(`ProbabilityTheory.isLocalizingSequence_coe`). Joint strong measurability of a process is stable
-under stopping (`MeasureTheory.Filtration.isStable_stronglyMeasurable_uncurry`).
+(`ProbabilityTheory.isLocalizingSequence_coe`). On every nonempty time set with a countable cofinal
+subset, with or without a greatest element, some localizing sequence consists of deterministic
+times, each of which cuts the times at a time of the index
+(`ProbabilityTheory.exists_isLocalizingSequence_const`). Joint strong measurability of a process is
+stable under stopping (`MeasureTheory.Filtration.isStable_stronglyMeasurable_uncurry`).
 
 For strongly progressive processes with almost-surely continuous or right-continuous paths,
 adding these regularity requirements to any local property does not change locality.
 
 Stopping a strongly adapted process with right-continuous paths gives a strongly adapted process
 (`MeasureTheory.StronglyAdapted.stopIndicator`); for a stopping time with countable range no
-regularity is needed (`MeasureTheory.StronglyAdapted.stopIndicator_of_countable_range`). If the
+regularity is needed (`MeasureTheory.StronglyAdapted.stopIndicator_of_countable_range`). Without
+adaptedness, stopping a process with right-continuous paths preserves the strong measurability of
+its values (`MeasureTheory.stronglyMeasurable_stopIndicator`), and there is an almost everywhere
+version (`MeasureTheory.aestronglyMeasurable_stopIndicator`). If the
 paths are right-continuous and nondecreasing and the process is integrable at every time, then so
 is the stopped process
 (`MeasureTheory.StronglyAdapted.integrable_stopIndicator_of_monotone`), so these processes form a
@@ -197,6 +203,18 @@ theorem isLocalizingSequence_coe {ι Ω : Type*} [LinearOrder ι] [NoMaxOrder ι
   isStoppingTime n := isStoppingTime_const ℱ (v n)
   tendsto_top := .of_forall fun _ ↦ WithTop.tendsto_coe_atTop.comp hv_top
   mono := .of_forall fun _ _ _ hmn ↦ WithTop.coe_le_coe.2 (hv hmn)
+
+/-- If `atTop` on a nonempty time set `ι` is countably generated, there is a localizing sequence of
+deterministic times `T n` such that, for each `n`, taking the minimum with `T n` is taking the
+minimum with an element of `ι`. The time set may have a greatest element. -/
+theorem exists_isLocalizingSequence_const {ι Ω : Type*} [LinearOrder ι] [Nonempty ι]
+    [TopologicalSpace ι] [OrderTopology ι] [(atTop : Filter ι).IsCountablyGenerated]
+    {mΩ : MeasurableSpace Ω} (ℱ : Filtration ι mΩ) (P : Measure Ω) :
+    ∃ T : ℕ → WithTop ι, IsLocalizingSequence ℱ (fun n _ ↦ T n) P ∧
+      ∀ n, ∃ w : ι, ∀ t : ι, min (t : WithTop ι) (T n) = (min w t : ι) := by
+  obtain ⟨T, hT_mono, hT_top, hT⟩ := WithTop.exists_monotone_tendsto_top_min_eq (ι := ι)
+  exact ⟨T, ⟨⟨fun n ↦ by simp [IsStoppingTime], .of_forall fun _ ↦ hT_top⟩,
+    .of_forall fun _ ↦ hT_mono⟩, hT⟩
 
 /-- Cutting a localizing sequence off at the initial time outside increasing initial-measurable
 events which eventually contain almost every sample point preserves localization. -/
@@ -738,6 +756,49 @@ theorem StronglyAdapted.stopIndicator_of_countable_range {E : Type*} [Topologica
   rw [stopIndicator_eq_indicator]
   exact (hX.stoppedProcess_of_countable_range hτ hc t).indicator
     (𝓕.mono bot_le _ (hτ.measurableSet_gt ⊥))
+
+/-- If `X` has strongly measurable values and right-continuous paths, then `stopIndicator τ X` has
+strongly measurable values, for every stopping time `τ`. The process need not be adapted. -/
+theorem stronglyMeasurable_stopIndicator {E : Type*} [TopologicalSpace E]
+    [PseudoMetrizableSpace E] [Zero E] {X : ι → Ω → E} (hX : ∀ t, StronglyMeasurable (X t))
+    (hX_rc : ∀ ω, _root_.IsRightContinuous (X · ω)) (hτ : IsStoppingTime 𝓕 τ) (t : ι) :
+    StronglyMeasurable (stopIndicator τ X t) := by
+  -- Every σ-algebra of the filtration `⊤` is `mΩ`, so `X` is adapted to it.
+  have h_top (s : ι) : mΩ ≤ (⊤ : Filtration ι mΩ) s := le_rfl
+  have hX_top : StronglyAdapted (⊤ : Filtration ι mΩ) X := fun s ↦ (hX s).mono (h_top s)
+  have hτ_top : IsStoppingTime (⊤ : Filtration ι mΩ) τ := fun s ↦ h_top s _ (𝓕.le s _ (hτ s))
+  exact (hX_top.stopIndicator hX_rc hτ_top t).mono (Filtration.le _ t)
+
+/-- If `X` has almost everywhere strongly measurable values and almost surely right-continuous
+paths, then `stopIndicator τ X` has almost everywhere strongly measurable values, for every stopping
+time `τ`. The process need not be adapted. -/
+theorem aestronglyMeasurable_stopIndicator {E : Type*} [TopologicalSpace E]
+    [PseudoMetrizableSpace E] [Zero E] {P : Measure Ω} {X : ι → Ω → E}
+    (hX : ∀ t, AEStronglyMeasurable (X t) P)
+    (hX_rc : ∀ᵐ ω ∂P, _root_.IsRightContinuous (X · ω)) (hτ : IsStoppingTime 𝓕 τ) (t : ι) :
+    AEStronglyMeasurable (stopIndicator τ X t) P := by
+  -- Every time is a limit from the right, in the wide sense, of times in the countable set `D`.
+  obtain ⟨D, -, hDc, hD⟩ := exists_countable_subset_mem_closure_inter_Ici (Set.univ : Set ι)
+  -- Replace by `0` the paths outside a measurable event `S` of full measure.
+  obtain ⟨S, hS, hS_meas, hS_prop⟩ :=
+    (hX_rc.and ((ae_ball_iff hDc).2 fun s _ ↦ (hX s).ae_eq_mk)).exists_measurable_mem
+  let Y : ι → Ω → E := fun s ↦ S.indicator (X s)
+  have hY_rc (ω : Ω) : _root_.IsRightContinuous (Y · ω) := by
+    by_cases hω : ω ∈ S
+    · simpa [Y, hω] using (hS_prop ω hω).1
+    · simp [Y, hω, continuous_const.isRightContinuous]
+  have hY (s : ι) : StronglyMeasurable (Y s) := by
+    obtain ⟨u, hu, hu_lim⟩ := mem_closure_iff_seq_limit.1 (hD s (Set.mem_univ s))
+    refine stronglyMeasurable_of_tendsto atTop (f := fun n ↦ Y (u n)) (fun n ↦ ?_)
+      (tendsto_pi_nhds.2 fun ω ↦ ?_)
+    · have h_eq : Y (u n) = S.indicator ((hX (u n)).mk (X (u n))) :=
+        Set.indicator_congr fun ω hω ↦ (hS_prop ω hω).2 _ (hu n).1
+      exact h_eq ▸ (hX (u n)).stronglyMeasurable_mk.indicator hS_meas
+    · exact (continuousWithinAt_Ioi_iff_Ici.1 (hY_rc ω s)).tendsto.comp
+        (tendsto_nhdsWithin_iff.2 ⟨hu_lim, .of_forall fun n ↦ (hu n).2⟩)
+  refine ⟨_, stronglyMeasurable_stopIndicator hY hY_rc hτ t, ?_⟩
+  filter_upwards [hS] with ω hω
+  exact stopIndicator_apply_congr rfl fun s _ ↦ (Set.indicator_of_mem hω (X s)).symm
 
 /-- Stopping an adapted process with nondecreasing right-continuous paths which is integrable at
 every time gives a process which is integrable at every time. -/
