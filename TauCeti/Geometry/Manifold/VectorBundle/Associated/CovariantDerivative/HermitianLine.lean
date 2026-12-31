@@ -13,7 +13,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivat
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.LinearMap
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.Metric
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.HermitianLine.SurfaceIntegral
-public import TauCeti.Topology.VectorBundle.Associated.Circle.Character
+public import TauCeti.Topology.VectorBundle.Associated.Circle.Character.Basic
 import TauCeti.Analysis.Complex.Inner
 
 /-!

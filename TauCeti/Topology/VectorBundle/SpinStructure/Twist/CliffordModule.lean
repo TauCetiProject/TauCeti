@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.VectorBundle.Associated.Circle.Character
+public import TauCeti.Topology.VectorBundle.Associated.Circle.Character.Basic
 public import TauCeti.Topology.VectorBundle.SpinStructure.CliffordModule
 public import TauCeti.Topology.VectorBundle.SpinStructure.Twist.Sign
 public import TauCeti.Topology.VectorBundle.TensorProduct.Basic
