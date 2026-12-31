@@ -45,6 +45,8 @@ lies on the zero fibre.
   polynomial grading.
 * `TauCeti.ComoduleAlgebra.decompose_mem_coinvariants_symmetricAlgebra`: homogeneous components
   of a coinvariant in a symmetric algebra are coinvariant.
+* `TauCeti.ComoduleAlgebra.rTensor_lift_coact`: evaluation of polynomial functions at an invariant
+  functional is invariant.
 * `BialgHom.symmetricAlgebra_corestrict`: the symmetric algebra of a corestricted comodule is the
   corestriction of the symmetric algebra.
 * `TauCeti.ComoduleAlgebra.liftHom`: the equivariant algebra map from the symmetric algebra of a
@@ -144,6 +146,32 @@ theorem _root_.BialgHom.symmetricAlgebra_corestrict {K : Type*} [CommSemiring K]
   refine ComoduleAlgebra.ext (Comodule.ext (LinearMap.ext fun x ↦ ?_))
   rw [symmetricAlgebra_coact, h, corestrict_coact_apply, symmetricAlgebra_coact,
     AlgHom.toLinearMap_apply, AlgHom.toLinearMap_apply, AlgHom.comp_apply]
+
+/-- Applying the algebra map that extends `f` to the coaction of a generator applies `f` to the
+coaction of `M`. -/
+theorem rTensor_lift_coact_ι {A : Type*} [CommSemiring A] [Algebra R A] (f : M →ₗ[R] A) (m : M) :
+    Algebra.TensorProduct.rTensor H (SymmetricAlgebra.lift f)
+        (Comodule.coact (R := R) (C := H) (SymmetricAlgebra.ι R M m)) =
+      f.rTensor H (Comodule.coact (R := R) (C := H) m) := by
+  rw [symmetricAlgebra_coact, AlgHom.toLinearMap_apply, Comodule.symmetricAlgebraCoact_ι,
+    ← AlgHom.rTensor_toLinearMap_apply, ← LinearMap.rTensor_comp_apply, AlgHom.toLinearMap_eq_coe,
+    SymmetricAlgebra.lift_comp_ι]
+
+/-- If a functional `φ` on a comodule is invariant, then so is the evaluation of polynomial
+functions at `φ`. -/
+theorem rTensor_lift_coact {φ : Module.Dual R M}
+    (hφ : ∀ m : M, φ.rTensor H (Comodule.coact (R := R) (C := H) m) = φ m ⊗ₜ[R] 1)
+    (p : SymmetricAlgebra R M) :
+    Algebra.TensorProduct.rTensor H (SymmetricAlgebra.lift φ)
+        (Comodule.coact (R := R) (C := H) p) = SymmetricAlgebra.lift φ p ⊗ₜ[R] 1 := by
+  have h : (Algebra.TensorProduct.rTensor H (SymmetricAlgebra.lift φ)).comp
+      (coactAlgHom R H (SymmetricAlgebra R M)) =
+        (Algebra.TensorProduct.includeLeft : R →ₐ[R] R ⊗[R] H).comp (SymmetricAlgebra.lift φ) := by
+    refine SymmetricAlgebra.algHom_ext (LinearMap.ext fun m ↦ ?_)
+    simp only [← AlgHom.toLinearMap_eq_coe, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
+      AlgHom.comp_apply, coactAlgHom_apply, rTensor_lift_coact_ι, hφ,
+      Algebra.TensorProduct.includeLeft_apply, SymmetricAlgebra.lift_ι_apply]
+  simpa using AlgHom.congr_fun h p
 
 end SymmetricAlgebra
 

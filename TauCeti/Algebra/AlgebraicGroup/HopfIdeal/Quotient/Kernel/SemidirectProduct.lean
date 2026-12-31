@@ -7,9 +7,10 @@ module
 
 public import Mathlib.RingTheory.Unramified.Basic
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.SemidirectProduct
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Basic
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Exact
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Tangent
+import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 /-!
 # The normal factor of a semidirect product as a kernel
@@ -25,6 +26,8 @@ the full Lie algebra of `L`: the differential of the first inclusion is bijectiv
 
 * `TauCeti.GrpObj.Action.kerOfSurjective_coordinateInl`: the normal factor is the kernel of the
   projection to the acting factor.
+* `TauCeti.GrpObj.Action.isShortExact_coordinateRightHom_coordinateInl`: if `N` is flat over the
+  base, then `1 → N → N ⋊ Q → Q → 1` is a short exact sequence.
 * `TauCeti.GrpObj.Action.lieSubalgebra_kerOfSurjective_coordinateInl_eq_top` and
   `TauCeti.GrpObj.Action.derivationComp_coordinateInl_bijective`: if the acting factor is
   unramified, then the normal factor has the full Lie algebra.
@@ -78,6 +81,33 @@ theorem kerOfSurjective_coordinateInl :
     rw [HopfIdeal.mem_augmentation] at hx
     rw [HopfIdeal.mem_kerOfSurjective, coordinateInl_coordinateRightHom, hx,
       map_zero]
+
+/-- The projection `N ⋊ Q → Q` is faithfully flat if the normal factor `N` is flat over the base: it
+is the projection of a product of schemes, and it has a section. -/
+theorem faithfullyFlat_coordinateRightHom [Module.Flat k H] :
+    A.coordinateRightHom.hom.toAlgHom.toRingHom.FaithfullyFlat := by
+  let := Algebra.TensorProduct.rightAlgebra (R := k) (A := H) (B := K)
+  have hflat : (Algebra.TensorProduct.includeRight : K →ₐ[k] H ⊗[k] K).toRingHom.Flat :=
+    RingHom.Flat.isStableUnderBaseChange k H K (H ⊗[k] K) (RingHom.flat_algebraMap_iff.mpr ‹_›)
+  have hcomp : A.coordinateRightHom.hom.toAlgHom.toRingHom =
+      A.coordinateAlgEquiv.symm.toRingEquiv.toRingHom.comp
+        (Algebra.TensorProduct.includeRight : K →ₐ[k] H ⊗[k] K).toRingHom :=
+    RingHom.ext fun x ↦ A.coordinateRightHom_apply x
+  refine RingHom.FaithfullyFlat.of_flat_of_comp_eq_id
+    (g := A.coordinateInr.hom.toAlgHom.toRingHom) ?_
+    (RingHom.ext A.coordinateInr_coordinateRightHom)
+  rw [hcomp]
+  exact hflat.comp (.of_bijective A.coordinateAlgEquiv.symm.bijective)
+
+/-- **A semidirect product is an extension of the acting factor by the normal factor.** If `N` is
+flat over the base, then `1 → N → N ⋊ Q → Q → 1` is a short exact sequence. -/
+theorem isShortExact_coordinateRightHom_coordinateInl [Module.Flat k H] :
+    CommHopfAlgCat.IsShortExact A.coordinateRightHom A.coordinateInl where
+  faithfullyFlat := A.faithfullyFlat_coordinateRightHom
+  surjective := A.coordinateInl_surjective
+  ker_eq := by
+    rw [← kerOfSurjective_coordinateInl]
+    exact (HopfIdeal.kerOfSurjective_toIdeal _ _).symm
 
 section Lie
 

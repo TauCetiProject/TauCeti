@@ -24,6 +24,9 @@ Conversely, a retraction gives injectivity if the coalgebra is flat and the unde
 is injective. Over a commutative semisimple ring, `injective_iff_exists_retraction` combines
 these directions without extra hypotheses.
 
+For a bialgebra `B`, the retraction gives a comodule morphism from `B` to an injective comodule with
+any prescribed fixed vector as the image of `1` (`exists_hom_apply_one_eq_of_injective`).
+
 This is the construction in Jantzen, *Representations of Algebraic Groups*, Part I,
 §3.9. The categorical transfer uses Mathlib's `EnoughInjectives.of_adjunction`.
 -/
@@ -98,6 +101,25 @@ theorem exists_retraction_of_injective (V : ComoduleCat.{u, v, max v w} k C) [In
     rw [ComoduleCat.ofHom_apply, Comodule.Hom.cofreeUnit_apply]
   rw [hη] at h
   exact h
+
+/-- A fixed vector `x` of an injective comodule `V` over a bialgebra `B` is the image of `1` under a
+comodule morphism `B → V`. For the regular comodule of a larger bialgebra and `x = 1`, this is a
+total integral. -/
+theorem exists_hom_apply_one_eq_of_injective {B : Type v} [Semiring B] [Bialgebra k B]
+    (V : ComoduleCat.{u, v, max v w} k B) [Injective V] {x : V}
+    (hx : Comodule.coact (R := k) (C := B) x = x ⊗ₜ[k] 1) :
+    ∃ γ : Comodule.Hom k B B V, γ 1 = x := by
+  obtain ⟨r, hr⟩ := exists_retraction_of_injective V
+  let g : Comodule.Hom k B B (V ⊗[k] B) :=
+    { toLinearMap := TensorProduct.mk k V B x
+      map_coact := by
+        ext b
+        rw [LinearMap.comp_apply, LinearMap.comp_apply, TensorProduct.mk_apply,
+          Comodule.cofree_coact, ← Comodule.cofreeCoact_def, Comodule.cofreeCoact_tmul]
+        induction Coalgebra.comul (R := k) b with
+        | add y z hy hz => simp [hy, hz, TensorProduct.tmul_add]
+        | tmul y z => simp }
+  exact ⟨r.comp g, (congrArg r hx.symm).trans (hr x)⟩
 
 /-- Over a flat coalgebra, a comodule whose underlying module is injective and whose
 coaction has a comodule retraction is injective. -/

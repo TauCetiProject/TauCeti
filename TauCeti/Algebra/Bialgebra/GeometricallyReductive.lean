@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive
 import Mathlib.Algebra.Module.LinearMap.DivisionRing
 import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Dual
 import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.Evaluation
+import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Morphism
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Semilinear
 
 /-!
@@ -48,6 +49,10 @@ invariant of `Symᵈ V` for some `d > 0`. If `W` is a commutative comodule algeb
   in the image of a comodule morphism lifts to an invariant of the symmetric algebra.
 * `TauCeti.Bialgebra.IsGeometricallyReductive.exists_lift_eq_pow`: the version for a comodule
   morphism to a commutative comodule algebra.
+* `TauCeti.Bialgebra.IsGeometricallyReductive.exists_lift_eq_apply_pow`: the version for a
+  functional on a comodule of any dimension.
+* `TauCeti.Bialgebra.isGeometricallyReductive_iff_exists_lift_ne_algebraMapInv`: it is enough that
+  the invariant polynomial functions separate each nonzero invariant functional from the origin.
 * `BialgHom.isGeometricallyReductive_of_injective`: geometric reductivity passes to
   sub-bialgebras, that is, to quotient groups.
 
@@ -175,7 +180,67 @@ theorem exists_lift_eq_pow {M : Type w} {A : Type x} [AddCommMonoid M] [Module k
   rw [← LinearMap.id_comp f.toLinearMap, ← SymmetricAlgebra.lift_comp_map, AlgHom.comp_apply, h,
     map_pow, SymmetricAlgebra.lift_ι_apply, LinearMap.id_apply]
 
+/-- **Nonvanishing at an invariant functional, without finiteness.** Let `ψ` be a functional on a
+comodule `M` of any dimension over a geometrically reductive bialgebra, and let `m` be a vector with
+`(ψ ⊗ id) (coact m) = ψ m ⊗ 1`. For some `d > 0`, there is an invariant of `Symᵈ M` with value
+`(ψ m) ^ d` at `ψ`. The functional has to be constant only along the orbit of `m`. -/
+theorem exists_lift_eq_apply_pow {M : Type w} [AddCommMonoid M] [Module k M] [Comodule k H M]
+    {ψ : Module.Dual k M} {m : M}
+    (hm : ψ.rTensor H (Comodule.coact (R := k) (C := H) m) = ψ m ⊗ₜ[k] 1) :
+    ∃ d > 0, ∃ F ∈ coinvariants k H (SymmetricAlgebra k M),
+      F ∈ SymmetricAlgebra.homogeneousSubmodule k M d ∧ SymmetricAlgebra.lift ψ F = ψ m ^ d := by
+  -- The matrix coefficients of `ψ` form a comodule morphism to `H` that sends `m` to `ψ m`.
+  have hc : Comodule.matrixCoefficientHom (C := H) ψ m = algebraMap k H (ψ m) := by
+    rw [Comodule.matrixCoefficientHom_apply, Comodule.matrixCoefficient_def,
+      ← LinearMap.rTensor_def, hm, TensorProduct.lid_tmul, Algebra.algebraMap_eq_smul_one]
+  obtain ⟨d, hd, F, hF, hFd, h⟩ :=
+    hH.exists_lift_eq_pow (Comodule.matrixCoefficientHom ψ) (hc ▸ Subalgebra.algebraMap_mem _ _)
+  refine ⟨d, hd, F, hF, hFd, ?_⟩
+  -- The counit of the matrix coefficient of `x` is `ψ x`.
+  have hψ : (Bialgebra.counitAlgHom k H).comp
+      (SymmetricAlgebra.lift (Comodule.matrixCoefficientHom (C := H) ψ).toLinearMap) =
+        SymmetricAlgebra.lift ψ :=
+    SymmetricAlgebra.algHom_ext (LinearMap.ext fun x ↦ by simp)
+  rw [← hψ, AlgHom.comp_apply, h, hc, ← map_pow, AlgHom.commutes, Algebra.algebraMap_self_apply]
+
 end IsGeometricallyReductive
+
+/-- **Geometric reductivity as separation from the origin.** A commutative bialgebra over a field is
+geometrically reductive exactly when, for each finite-dimensional comodule `V` and each nonzero
+invariant functional `φ` on `V`, some invariant polynomial function takes different values at `φ`
+and at the origin. The invariant need not be homogeneous. -/
+theorem isGeometricallyReductive_iff_exists_lift_ne_algebraMapInv :
+    IsGeometricallyReductive k H ↔
+      ∀ (V : Type u) [AddCommMonoid V] [Module k V] [Comodule k H V] [Module.Finite k V]
+        (φ : Module.Dual k V), φ ≠ 0 →
+        (∀ v : V, φ.rTensor H (Comodule.coact (R := k) (C := H) v) = φ v ⊗ₜ[k] 1) →
+        ∃ F ∈ coinvariants k H (SymmetricAlgebra k V),
+          SymmetricAlgebra.lift φ F ≠ SymmetricAlgebra.algebraMapInv F := by
+  refine ⟨fun hH V _ _ _ _ φ h0 hφ ↦ ?_, fun h ↦ .of_forall_exists_lift_ne_zero
+    fun V _ _ _ _ φ h0 hφ ↦ ?_⟩
+  · obtain ⟨d, hd, F, hF, hFd, hF0⟩ := hH.exists_lift_ne_zero h0 hφ
+    rw [← SymmetricAlgebra.mem_irrelevant_iff_algebraMapInv_eq_zero.mp
+      (HomogeneousIdeal.mem_irrelevant_of_mem _ hd hFd)] at hF0
+    exact ⟨F, hF, hF0⟩
+  · classical
+    obtain ⟨F, hF, hF0⟩ := h V φ h0 hφ
+    let 𝒮 := SymmetricAlgebra.homogeneousSubmodule k V
+    -- A homogeneous component `F d` takes different values at `φ` and at the origin.
+    obtain ⟨d, hd⟩ : ∃ d,
+        SymmetricAlgebra.lift φ (DirectSum.decompose 𝒮 F d : SymmetricAlgebra k V) ≠
+          SymmetricAlgebra.algebraMapInv (DirectSum.decompose 𝒮 F d : SymmetricAlgebra k V) := by
+      by_contra! hc
+      refine hF0 ?_
+      rw [← DirectSum.sum_support_decompose 𝒮 F, map_sum, map_sum]
+      exact Finset.sum_congr rfl fun d _ ↦ hc d
+    -- The degree is positive, because a component of degree zero is constant.
+    obtain rfl | hpos := d.eq_zero_or_pos
+    · obtain ⟨c, hc⟩ := Submodule.mem_one.1 (by
+        simpa [𝒮] using SetLike.coe_mem (DirectSum.decompose 𝒮 F 0))
+      exact absurd (by rw [← hc, AlgHom.commutes, AlgHom.commutes]) hd
+    · refine ⟨d, hpos, _, decompose_mem_coinvariants_symmetricAlgebra hF d, SetLike.coe_mem _, ?_⟩
+      rwa [SymmetricAlgebra.mem_irrelevant_iff_algebraMapInv_eq_zero.mp
+        (HomogeneousIdeal.mem_irrelevant_of_mem _ hpos (SetLike.coe_mem _))] at hd
 
 /-- Geometric reductivity passes to a bialgebra `H` from a bialgebra `K` that contains it. For
 affine groups, this says that a quotient of a geometrically reductive group is geometrically
