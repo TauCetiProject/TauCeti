@@ -12,6 +12,7 @@ import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.Tensor
 import TauCeti.Algebra.AlgebraicGroup.Smooth.Points
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.Crossed
 import TauCeti.RingTheory.Etale.Lifting
+import TauCeti.RingTheory.Ideal.Quotient.SquareZero
 
 /-!
 # The obstruction to lifting crossed cocycles is in `H²`
