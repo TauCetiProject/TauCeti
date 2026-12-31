@@ -20,8 +20,8 @@ coefficient of a smooth linear form. This file proves properties of such sets fo
 otherwise needs a topological group, or a separation axiom. The inversion of `G` need not be
 continuous.
 
-The converse direction, that a compact open set has open stabilizer, is
-`IsCompact.isOpen_stabilizer`.
+Conversely, a compact open set has open stabilizer if the multiplication is jointly continuous and
+the inversion is continuous (`IsCompact.isOpen_stabilizer`).
 
 ## Main results
 
@@ -29,10 +29,9 @@ The converse direction, that a compact open set has open stabilizer, is
 * `IsCompact.inv_of_isOpen_stabilizer`: the inverse of a compact set with open stabilizer is
   compact.
 * `QuotientGroup.isClopen_image_mk_of_isOpen_stabilizer`: the image of a set with open stabilizer in
-  the coset space of any subgroup is clopen. For an open subgroup, and for the inverse of a coset of
-  one, this is `OpenSubgroup.isClopen_image_mk` and
-  `QuotientGroup.isClopen_image_mk_inv_mul_openSubgroup`, on which the general theory of quotients
-  used here is built.
+  the coset space of any subgroup is clopen. The special cases of an open subgroup and of the
+  inverse of a coset of one are `OpenSubgroup.isClopen_image_mk` and
+  `QuotientGroup.isClopen_image_mk_inv_mul_openSubgroup`.
 * `QuotientGroup.isOpen_stabilizer_image_mk`: the image of a set with open stabilizer in the
   quotient by a normal subgroup has open stabilizer.
 

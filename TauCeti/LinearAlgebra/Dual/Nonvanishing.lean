@@ -24,16 +24,10 @@ linear form is nonzero at infinitely many of its members. No finiteness of the d
 This is used to show that the orbit of a vector of a compact representation has finite image in the
 coinvariants of each open subgroup
 (`Representation.HasCompactMatrixCoefficients.finite_range_coinvariantsMk`), and for the analogous
-statement modulo the centre.
-
-## References
-
-The proof generalizes the original Tau Ceti arguments for the averaged orbits of compact
-representations, which now use this file:
-`Representation.HasCompactMatrixCoefficients.finiteDimensional_span_smoothAverage` (a linear form
-equal to `1` on a maximal independent set) and
-`Representation.HasCompactMatrixCoefficients.hasCompactSupport_smoothAverage` (the finitely many
-coordinates on the span).
+statement modulo the centre. The argument is generalized from the case of the averaged orbits of
+compact representations
+(`Representation.HasCompactMatrixCoefficients.finiteDimensional_span_smoothAverage` and
+`Representation.HasCompactMatrixCoefficients.hasCompactSupport_smoothAverage`).
 -/
 
 public section

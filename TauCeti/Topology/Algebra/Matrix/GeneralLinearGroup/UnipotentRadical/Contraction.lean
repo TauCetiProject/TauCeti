@@ -18,7 +18,9 @@ import TauCeti.Topology.Instances.Matrix
 Over a commutative ring with separately continuous multiplication, let `b` be a ranking of the
 indices. Conjugation by a family of diagonal matrices `diag(s x i)` contracts each block upper
 unitriangular matrix for `b` to `1` when the ratios `s x i / s x j` with `b i < b j` tend to `0`.
-These matrices form the unipotent radical of a standard parabolic subgroup.
+These matrices form the unipotent radical of a standard parabolic subgroup. The argument is
+generalized from the case of upper unitriangular matrices and the powers of one diagonal matrix,
+`TauCeti.tendsto_diagonal_pow_mul_mul_inv_of_mem_upperUnitriangularGroup`.
 
 ## Main results
 
@@ -30,13 +32,6 @@ These matrices form the unipotent radical of a standard parabolic subgroup.
   `tendsto_blockCocharacter_mul_pow_mul_mul_inv_of_mem_unitriangularSubgroup`: contraction of block
   unitriangular matrices with two blocks by the powers of a fundamental cocharacter, uniformly in an
   antitone cocharacter.
-
-## References
-
-The proof of `TauCeti.tendsto_diagonal_mul_mul_inv_of_mem_unitriangularSubgroup` generalizes the
-original Tau Ceti argument for
-`TauCeti.tendsto_diagonal_pow_mul_mul_inv_of_mem_upperUnitriangularGroup`, the case of upper
-unitriangular matrices and the powers of one diagonal matrix, which is now deduced from it.
 -/
 
 public section
