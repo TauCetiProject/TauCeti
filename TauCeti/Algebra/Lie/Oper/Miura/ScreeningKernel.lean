@@ -13,7 +13,7 @@ import TauCeti.Algebra.Lie.BaseChange.Hom
 import TauCeti.Algebra.Lie.Oper.Miura.Regular
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.RingTheory.Derivation.TrivSqZeroExt
-import TauCeti.RingTheory.PowerSeries.DifferentialEquation
+import TauCeti.RingTheory.PowerSeries.DifferentialEquation.Basic
 import TauCeti.RingTheory.PowerSeries.Map
 
 /-!

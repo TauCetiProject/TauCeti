@@ -11,7 +11,7 @@ import TauCeti.Algebra.Lie.BaseChange.Hom
 import TauCeti.Algebra.Lie.Derivation.Gauge.Curvature
 import TauCeti.Algebra.Lie.Oper.Miura.Regular
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Basis
-import TauCeti.RingTheory.PowerSeries.DifferentialSystem.Module
+import TauCeti.RingTheory.PowerSeries.DifferentialEquation.Module
 import TauCeti.RingTheory.PowerSeries.Map
 
 /-!

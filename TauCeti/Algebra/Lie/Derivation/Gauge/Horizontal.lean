@@ -12,7 +12,7 @@ import TauCeti.Algebra.Lie.BaseChange.Basic
 import TauCeti.LinearAlgebra.Projection.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.LinearAlgebra.TensorProduct.Range
-import TauCeti.RingTheory.PowerSeries.DifferentialSystem.Module
+import TauCeti.RingTheory.PowerSeries.DifferentialEquation.Module
 
 /-!
 # Horizontal reductions of a connection on the formal disc

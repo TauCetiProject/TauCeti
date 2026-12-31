@@ -313,8 +313,7 @@ theorem rTensor_coeff_bijective (σ R S V : Type*) [CommRing R] [CommRing S] [Al
       (TensorProduct.piRightHom_bijective_of_finitePresentation (M := fun _ : σ →₀ ℕ ↦ S) R)).comp
         (TensorProduct.comm R ((σ →₀ ℕ) → S) V).bijective using 1
     ext v n
-    simp [TensorProduct.piRightHom_apply_eq_lTensor_proj, LinearMap.lTensor, LinearMap.rTensor,
-      TensorProduct.map_comm]
+    simp [TensorProduct.piRightHom_apply_eq_lTensor_proj, LinearMap.lTensor_comm]
   -- `MvPowerSeries σ S` is by definition `(σ →₀ ℕ) → S`, and the coefficients are the projections.
   exact h
 
