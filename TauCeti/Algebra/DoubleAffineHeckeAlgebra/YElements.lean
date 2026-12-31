@@ -30,6 +30,7 @@ quadratic relations nor any relation involving the `X`'s. For `n = 0` there is a
 * `TauCeti.DoubleAffineHeckeAlgebra.CyclicData.toCyclicBraidData`: the images `T` and `π`
   of the extended affine braid generators in `Aˣ`.
 * `TauCeti.DoubleAffineHeckeAlgebra.CyclicData.Y`: the normalized `Y`-elements.
+* `TauCeti.DoubleAffineHeckeAlgebra.CyclicData.unitY`: the same elements as units.
 
 ## Main results
 
@@ -136,10 +137,23 @@ theorem Y_last :
   rw [Y_eq_algebraMap_mul, CyclicBraidData.Y_last, CyclicBraidData.invBraidHom_prodSigmaIco]
   simp
 
+/-- The normalized `Y`-element as a unit, with inverse available for negative powers. -/
+def unitY (i : Fin (n + 1)) : Aˣ :=
+  Units.map (algebraMap k A : k →* A) (t ^ ((i.val : ℤ) - n)) * d.toCyclicBraidData.Y i
+
+/-- The defining formula of `CyclicData.unitY`. -/
+theorem unitY_def (i : Fin (n + 1)) :
+    d.unitY i = Units.map (algebraMap k A : k →* A) (t ^ ((i.val : ℤ) - n)) *
+      d.toCyclicBraidData.Y i := (rfl)
+
+/-- The value of the unit `unitY i` is `Y i`. -/
+@[simp]
+theorem val_unitY (i : Fin (n + 1)) : (d.unitY i : A) = d.Y i := by
+  rw [Y_eq_algebraMap_mul, unitY_def, Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass]
+
 /-- Every normalized `Y`-element is invertible. -/
-theorem isUnit_Y (i : Fin (n + 1)) : IsUnit (d.Y i) := by
-  rw [Y_eq_algebraMap_mul]
-  exact ((Units.isUnit _).map (algebraMap k A)).mul (Units.isUnit _)
+theorem isUnit_Y (i : Fin (n + 1)) : IsUnit (d.Y i) :=
+  ⟨d.unitY i, d.val_unitY i⟩
 
 /-! ### The relations -/
 
