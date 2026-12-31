@@ -66,7 +66,7 @@ case.
 * `Representation.IntertwiningMap.injective_of_forall_invariantsMap`,
   `Representation.IntertwiningMap.surjective_of_forall_invariantsMap`: an intertwining map out of
   (into) a smooth representation is injective (surjective) if it is so on the invariants of every
-  member of such a basis.
+  member of a family of subgroups refining every open subgroup.
 * `Representation.le_smoothVectors_iff`: `V^∞` is the largest smooth subrepresentation.
 * `Representation.mem_smoothVectors_comp_iff`: for a continuous open homomorphism `φ : H →* G`, a
   vector is smooth for `G` exactly when it is smooth for `H`.
@@ -694,31 +694,29 @@ theorem biSup_invariants_eq_top_iff_isSmooth {ι : Type*} {p : ι → Prop} {U :
 
 omit [SeparatelyContinuousMul G] in
 /-- An intertwining map out of a smooth representation is injective if it is injective on the
-invariants of every member of a family of subgroups forming a basis of neighbourhoods of `1`. -/
+invariants of every member of a family of subgroups refining every open subgroup. -/
 theorem IntertwiningMap.injective_of_forall_invariantsMap {W : Type*} [AddCommGroup W] [Module A W]
     {σ : Representation A G W} [IsSmooth ρ] {ι : Type*} {p : ι → Prop} {U : ι → Subgroup G}
-    (hU : (𝓝 (1 : G)).HasBasis p fun i ↦ (U i : Set G)) (f : IntertwiningMap ρ σ)
+    (hU : ∀ H : OpenSubgroup G, ∃ i, p i ∧ U i ≤ (H : Subgroup G)) (f : IntertwiningMap ρ σ)
     (h : ∀ i, p i → Function.Injective (f.res (U i).subtype).invariantsMap) :
     Function.Injective f := by
   refine (injective_iff_map_eq_zero f.toLinearMap).2 fun v hv ↦ ?_
-  obtain ⟨i, hi, hsub⟩ := hU.mem_iff.1
-    ((IsSmooth.isOpen_stabilizer (ρ := ρ) v).mem_nhds (ρ.stabilizer v).one_mem)
+  obtain ⟨i, hi, hsub⟩ := hU ⟨ρ.stabilizer v, IsSmooth.isOpen_stabilizer v⟩
   let w : invariants (ρ.comp (U i).subtype) := ⟨v, mem_invariants_comp_subtype_iff.2 hsub⟩
   have hw : (f.res (U i).subtype).invariantsMap w = 0 := Subtype.ext (by simpa [w] using hv)
   exact congrArg Subtype.val (h i hi (hw.trans (map_zero _).symm))
 
 omit [SeparatelyContinuousMul G] in
 /-- An intertwining map into a smooth representation is surjective if it is surjective on the
-invariants of every member of a family of subgroups forming a basis of neighbourhoods of `1`. -/
+invariants of every member of a family of subgroups refining every open subgroup. -/
 theorem IntertwiningMap.surjective_of_forall_invariantsMap {W : Type*} [AddCommGroup W]
     [Module A W] {σ : Representation A G W} [IsSmooth σ] {ι : Type*} {p : ι → Prop}
-    {U : ι → Subgroup G} (hU : (𝓝 (1 : G)).HasBasis p fun i ↦ (U i : Set G))
+    {U : ι → Subgroup G} (hU : ∀ H : OpenSubgroup G, ∃ i, p i ∧ U i ≤ (H : Subgroup G))
     (f : IntertwiningMap ρ σ)
     (h : ∀ i, p i → Function.Surjective (f.res (U i).subtype).invariantsMap) :
     Function.Surjective f := by
   intro w
-  obtain ⟨i, hi, hsub⟩ := hU.mem_iff.1
-    ((IsSmooth.isOpen_stabilizer (ρ := σ) w).mem_nhds (σ.stabilizer w).one_mem)
+  obtain ⟨i, hi, hsub⟩ := hU ⟨σ.stabilizer w, IsSmooth.isOpen_stabilizer w⟩
   obtain ⟨v, hv⟩ := h i hi ⟨w, mem_invariants_comp_subtype_iff.2 hsub⟩
   exact ⟨v.val, by simpa using congrArg Subtype.val hv⟩
 

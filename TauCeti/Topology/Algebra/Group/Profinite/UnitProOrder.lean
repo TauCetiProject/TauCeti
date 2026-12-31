@@ -81,6 +81,8 @@ non-discrete totally disconnected topological group admitting a compact open pro
 * `TauCeti.hasCofinalUnitProOrder_iff_hasBasis_nhds_one`,
   `TauCeti.hasCofinalUnitProOrder_iff_forall_openSubgroup_exists_le`: neighbourhood-basis and
   coinitiality characterizations of `HasCofinalUnitProOrder`.
+* `TauCeti.HasUnitProOrder.exists_openSubgroup_le`: if one compact open subgroup has invertible
+  pro-order in `A`, then every open subgroup contains such a subgroup.
 * `TauCeti.HasCofinalUnitProOrder.exists_openNormalSubgroup`: if `G` has cofinal invertible
   pro-order in `A`, then every compact subgroup has an open normal subgroup of invertible pro-order.
 * `TauCeti.HasCofinalUnitProOrder.isTopologicalGroup`: a group with separately continuous
@@ -673,6 +675,14 @@ theorem directedOn_ge_isCompact_hasUnitProOrder [SeparatelyContinuousMul G] :
   rintro K₁ ⟨hK₁c, hK₁u⟩ K₂ -
   exact ⟨K₁ ⊓ K₂, ⟨hK₁c.inter_right K₂.isClosed, hK₁u.mono_openSubgroup hK₁c inf_le_left⟩,
     inf_le_left, inf_le_right⟩
+
+/-- If one compact open subgroup has invertible pro-order in `A`, then every open subgroup contains
+a compact open subgroup of invertible pro-order in `A`, even without `HasCofinalUnitProOrder A G`:
+open subgroups need not form a neighbourhood basis of `1`. -/
+theorem HasUnitProOrder.exists_openSubgroup_le [SeparatelyContinuousMul G] {U₀ : OpenSubgroup G}
+    (hA : HasUnitProOrder A U₀) (hU₀ : IsCompact (U₀ : Set G)) (H : OpenSubgroup G) :
+    ∃ K : OpenSubgroup G, (IsCompact (K : Set G) ∧ HasUnitProOrder A K) ∧ K ≤ H :=
+  ⟨U₀ ⊓ H, ⟨hU₀.inter_right H.isClosed, hA.mono_openSubgroup hU₀ inf_le_left⟩, inf_le_right⟩
 
 /-- In a nonarchimedean topological group (and hence in every locally profinite group),
 `HasCofinalUnitProOrder A G` holds if and only if every open subgroup contains a compact open

@@ -143,7 +143,6 @@ theorem projective_of_hasCompactMatrixCoefficients (hG : HasCofinalUnitProOrder 
 private theorem projective_smoothDualObj (hG : HasCofinalUnitProOrder 𝕜 G)
     (W : SmoothRep.{max u v} 𝕜 G) [HasCompactMatrixCoefficients W.obj.ρ]
     [W.obj.ρ.IsIrreducible] : CategoryTheory.Projective (smoothDualObj.{v} W) := by
-  have := hG.isTopologicalGroup
   obtain ⟨U₀, hU₀, hA, -⟩ := hG.exists_openSubgroup_subset Filter.univ_mem
   have hW : IsAdmissible W.obj.ρ :=
     HasCompactMatrixCoefficients.isAdmissible (ρ := W.obj.ρ) hU₀ hA
@@ -163,6 +162,7 @@ theorem injective_of_hasCompactMatrixCoefficients (hG : HasCofinalUnitProOrder �
   have := HasCompactMatrixCoefficients.isAdmissible (ρ := W.obj.ρ) hU₀ hA
   have := projective_smoothDualObj hG W
   -- `W` is admissible, so it is isomorphic to its smooth bidual.
-  exact .of_iso (smoothBidualIso.{v} hG W).symm (injective_smoothDualObj hG (smoothDualObj.{v} W))
+  exact .of_iso (smoothBidualIso.{v} hG W).symm
+    (injective_smoothDualObj hU₀ hA (smoothDualObj.{v} W))
 
 end TauCeti.SmoothRep

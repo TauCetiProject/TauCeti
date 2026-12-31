@@ -62,7 +62,7 @@ variable [HasDerivedCategory.{w₁} (SmoothRep.{max u w} k G)]
 category of smooth representations that is induced by the exact functor `V ↦ V^∨`. -/
 noncomputable def derivedSmoothDual :
     (DerivedCategory (SmoothRep.{max u w} k G))ᵒᵖ ⥤ DerivedCategory (SmoothRep.{max u w} k G) :=
-  have := preservesFiniteLimits_smoothDualFunctor.{w} hG
+  have := hG.preservesFiniteLimits_smoothDualFunctor.{w}
   (smoothDualFunctor.{w} k G).mapDerivedCategoryLeftOp
 
 /-- On complexes, `𝔻` reverses the degrees and applies the smooth dual functor to each term. -/
@@ -70,7 +70,7 @@ noncomputable def derivedSmoothDualFactors :
     Q.op ⋙ derivedSmoothDual.{w₁, w₂, w} hG ≅
       ((CochainComplex.opEquivalence (SmoothRep.{max u w} k G)).functor ⋙
         (smoothDualFunctor.{w} k G).leftOp.mapHomologicalComplex (.up ℤ)) ⋙ Q :=
-  have := preservesFiniteLimits_smoothDualFunctor.{w} hG
+  have := hG.preservesFiniteLimits_smoothDualFunctor.{w}
   (smoothDualFunctor.{w} k G).mapDerivedCategoryLeftOpFactors
 
 /-- **The homology of the derived smooth dual**: `Hⁿ(𝔻 X)` is the smooth dual of `H⁻ⁿ(X)`,
@@ -78,7 +78,7 @@ naturally in `X`. -/
 noncomputable def derivedSmoothDualCompHomologyFunctorIso (n : ℤ) :
     derivedSmoothDual.{w₁, w₂, w} hG ⋙ homologyFunctor _ n ≅
       (homologyFunctor _ (-n)).op ⋙ (smoothDualFunctor.{w} k G).leftOp :=
-  have := preservesFiniteLimits_smoothDualFunctor.{w} hG
+  have := hG.preservesFiniteLimits_smoothDualFunctor.{w}
   (smoothDualFunctor.{w} k G).mapDerivedCategoryLeftOpCompHomologyFunctorIso n
 
 /-- On a complex, `derivedSmoothDualCompHomologyFunctorIso` is the comparison
@@ -88,7 +88,7 @@ the derived category with homology of complexes. -/
 @[simp]
 theorem derivedSmoothDualCompHomologyFunctorIso_hom_app_op_Q_obj (n : ℤ)
     (K : CochainComplex (SmoothRep.{max u w} k G) ℤ) :
-    haveI := preservesFiniteLimits_smoothDualFunctor.{w} hG
+    haveI := hG.preservesFiniteLimits_smoothDualFunctor.{w}
     (derivedSmoothDualCompHomologyFunctorIso.{w₁, w₂, w} hG n).hom.app (op (Q.obj K)) =
       (homologyFunctor (SmoothRep.{max u w} k G) n).map
           ((derivedSmoothDualFactors.{w₁, w₂, w} hG).hom.app (op K)) ≫
@@ -99,7 +99,7 @@ theorem derivedSmoothDualCompHomologyFunctorIso_hom_app_op_Q_obj (n : ℤ)
               ((CochainComplex.opEquivalenceCompHomologyFunctorIso
                   (SmoothRep.{max u w} k G) n).hom.app (op K) ≫
                 ((homologyFunctorFactors (SmoothRep.{max u w} k G) (-n)).hom.app K).op) :=
-  have := preservesFiniteLimits_smoothDualFunctor.{w} hG
+  have := hG.preservesFiniteLimits_smoothDualFunctor.{w}
   (smoothDualFunctor.{w} k G).mapDerivedCategoryLeftOpCompHomologyFunctorIso_hom_app_op_Q_obj n K
 
 /-- The derived smooth dual of a smooth representation `V` placed in degree `n` is `V^∨` placed in
@@ -107,7 +107,7 @@ degree `-n`, naturally in `V`. -/
 noncomputable def derivedSmoothDualSingleIso (n : ℤ) :
     (singleFunctor _ n).op ⋙ derivedSmoothDual.{w₁, w₂, w} hG ≅
       (smoothDualFunctor.{w} k G).leftOp ⋙ singleFunctor _ (-n) :=
-  have := preservesFiniteLimits_smoothDualFunctor.{w} hG
+  have := hG.preservesFiniteLimits_smoothDualFunctor.{w}
   (smoothDualFunctor.{w} k G).mapDerivedCategoryLeftOpSingleIso n
 
 /-- `derivedSmoothDualSingleIso` is induced by an isomorphism of complexes: reverse the degrees of
@@ -121,14 +121,14 @@ theorem derivedSmoothDualSingleIso_hom_app (n : ℤ) (V : (SmoothRep.{max u w} k
             (CochainComplex.opEquivalenceSingleIso n V.unop).hom ≫
           (HomologicalComplex.singleMapHomologicalComplex (smoothDualFunctor.{w} k G).leftOp
             (.up ℤ) (-n)).hom.app V) :=
-  have := preservesFiniteLimits_smoothDualFunctor.{w} hG
+  have := hG.preservesFiniteLimits_smoothDualFunctor.{w}
   (smoothDualFunctor.{w} k G).mapDerivedCategoryLeftOpSingleIso_hom_app n V
 
 /-- **Derived smooth duality is adjoint to itself on the right**: `Hom(Y, 𝔻 X) ≃ Hom(X, 𝔻 Y)`,
 naturally in the unbounded complexes `X` and `Y`. The unit is the natural map `X → 𝔻 𝔻 X`. -/
 noncomputable def derivedSmoothDualAdjunction :
     (derivedSmoothDual.{w₁, w₂, w} hG).rightOp ⊣ derivedSmoothDual.{w₁, w₂, w} hG :=
-  have := preservesFiniteLimits_smoothDualFunctor.{w} hG
+  have := hG.preservesFiniteLimits_smoothDualFunctor.{w}
   (smoothDualAdjunction.{w} k G).mapDerivedCategoryLeftOp
 
 /-- **The derived biduality map on complexes.** At a complex `K` of smooth representations, the
@@ -147,7 +147,7 @@ theorem derivedSmoothDualAdjunction_unit_app_Q_obj
             ((CochainComplex.opEquivalence (SmoothRep.{max u w} k G)).functor.obj (op K)))) ≫
           (derivedSmoothDual.{w₁, w₂, w} hG).map
             ((derivedSmoothDualFactors.{w₁, w₂, w} hG).hom.app (op K)).op :=
-  have := preservesFiniteLimits_smoothDualFunctor.{w} hG
+  have := hG.preservesFiniteLimits_smoothDualFunctor.{w}
   (smoothDualAdjunction.{w} k G).mapDerivedCategoryLeftOp_unit_app_Q_obj K
 
 /-- **Derived smooth biduality.** For an unbounded complex `X` of smooth representations over a
@@ -158,7 +158,7 @@ theorem isIso_derivedSmoothDualAdjunction_unit_app_iff
     (X : DerivedCategory (SmoothRep.{max u w} k G)) :
     IsIso ((derivedSmoothDualAdjunction.{w₁, w₂, w} hG).unit.app X) ↔
       ∀ n : ℤ, IsAdmissible ((homologyFunctor (SmoothRep.{max u w} k G) n).obj X).obj.ρ := by
-  have := preservesFiniteLimits_smoothDualFunctor.{w} hG
+  have := hG.preservesFiniteLimits_smoothDualFunctor.{w}
   exact ((smoothDualAdjunction.{w} k G).isIso_mapDerivedCategoryLeftOp_unit_app_iff X).trans
     (forall_congr' fun n ↦ isIso_smoothDualAdjunction_unit_app_iff.{w} hG _)
 

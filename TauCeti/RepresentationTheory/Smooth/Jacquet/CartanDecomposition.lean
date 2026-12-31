@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Smooth.Basic
 import TauCeti.RepresentationTheory.Coinvariants.Restriction
-import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Stabilizer
 import TauCeti.Topology.LocallyConstant.Compact
 
 /-!
@@ -79,10 +79,8 @@ theorem exists_isCompact_forall_apply_mem_coinvariantsKer [Finite ι] {K₀ T : 
         Subtype.val).finite_image_of_isCompact hK₀
   -- Since `K₀` is compact, some neighbourhood `U` of `1` satisfies `k U k⁻¹ ⊆ K` for all `k ∈ K₀`.
   -- Here `k u k⁻¹ ∈ K` means `(k u)⁻¹ K = k⁻¹ K`, and `g ↦ g⁻¹ K` is locally constant.
-  have hφ : IsLocallyConstant fun g : G ↦ ((g⁻¹ : G) : G ⧸ K.toSubgroup) :=
-    K.isLocallyConstant_of_forall_mul_eq fun u hu g ↦ by simpa [QuotientGroup.eq] using hu
-  obtain ⟨U, hUo, hU, hUK⟩ :=
-    (hφ.comp_continuous continuous_mul).exists_isOpen_forall_mem_eq hK₀ 1
+  obtain ⟨U, hUo, hU, hUK⟩ := (K.isLocallyConstant_mk_inv.comp_continuous
+    continuous_mul).exists_isOpen_forall_mem_eq hK₀ 1
   -- So one exponent `k` works for all the vectors `ρ(k₂) v` and for all `aᵢ`.
   have hev : ∀ᶠ k : ℕ in atTop, ∀ i, ∀ w ∈ (fun g ↦ ρ g v) '' K₀, ∀ x ∈ K₀ ×ˢ T,
       ρ (x.1 * (x.2 * a i ^ k)) w ∈ Coinvariants.ker (ρ.comp K.toSubgroup.subtype) := by

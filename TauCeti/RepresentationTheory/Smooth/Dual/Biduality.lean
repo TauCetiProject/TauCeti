@@ -136,7 +136,9 @@ theorem smoothDualEval_injective [Module.Projective A V] (hG : TauCeti.HasCofina
     Function.Injective ρ.smoothDualEval := by
   refine IntertwiningMap.injective_of_forall_invariantsMap
     (W := ρ.smoothDual.dual.smoothVectors.toSubmodule)
-    (U := fun U : OpenSubgroup G ↦ U.toSubgroup) hG.hasBasis_nhds_one ρ.smoothDualEval ?_
+    (p := fun U : OpenSubgroup G ↦ IsCompact (U : Set G) ∧ TauCeti.HasUnitProOrder A U)
+    (U := fun U ↦ U.toSubgroup)
+    (fun H ↦ have ⟨U, hUc, hU, hUH⟩ := hG.exists_le H; ⟨U, ⟨hUc, hU⟩, hUH⟩) ρ.smoothDualEval ?_
   rintro U ⟨hUc, hU⟩ v w hvw
   let _ : CompactSpace U := isCompact_iff_compactSpace.mp hUc
   let σ : Representation A U V := ρ.comp U.toSubgroup.subtype
@@ -170,13 +172,16 @@ theorem smoothDualEval_bijective_iff_forall_isReflexive
           (W := ρ.smoothDual.dual.smoothVectors.toSubmodule)) :=
       have : CompactSpace U := isCompact_iff_compactSpace.mp hU.1
       (ρ.smoothDualEval_invariantsMap_bijective_iff U hU.2).2 (h U hU.1 hU.2)
+    have hle (H : OpenSubgroup G) : ∃ U : OpenSubgroup G,
+        (IsCompact (U : Set G) ∧ TauCeti.HasUnitProOrder A U) ∧ U ≤ H := by
+      simpa only [and_assoc] using hG.exists_le H
     exact ⟨IntertwiningMap.injective_of_forall_invariantsMap
         (W := ρ.smoothDual.dual.smoothVectors.toSubmodule)
-        (U := fun U : OpenSubgroup G ↦ U.toSubgroup) hG.hasBasis_nhds_one ρ.smoothDualEval
+        (U := fun U : OpenSubgroup G ↦ U.toSubgroup) hle ρ.smoothDualEval
         fun U hU ↦ (hb U hU).1,
       IntertwiningMap.surjective_of_forall_invariantsMap
         (W := ρ.smoothDual.dual.smoothVectors.toSubmodule)
-        (U := fun U : OpenSubgroup G ↦ U.toSubgroup) hG.hasBasis_nhds_one ρ.smoothDualEval
+        (U := fun U : OpenSubgroup G ↦ U.toSubgroup) hle ρ.smoothDualEval
         fun U hU ↦ (hb U hU).2⟩
 
 section Field
@@ -224,16 +229,14 @@ variable {k V : Type*} [Field k] [AddCommGroup V] [Module k V] (ρ : Representat
 as soon as some compact open subgroup has invertible pro-order. -/
 theorem smoothDualEval_surjective {U₀ : OpenSubgroup G} (hU₀ : IsCompact (U₀ : Set G))
     (hA : TauCeti.HasUnitProOrder k U₀) :
-    Function.Surjective ρ.smoothDualEval := fun b ↦ by
-  -- `b` is fixed by a compact open subgroup `K` of invertible pro-order, and `V^K` is
-  -- finite-dimensional.
-  obtain ⟨K, hKc, hK, hb⟩ := exists_openSubgroup_forall_apply_eq_self_of_mem_smoothVectors
-    ρ.smoothDual.dual hU₀ hA b.property
-  have : CompactSpace K := isCompact_iff_compactSpace.1 hKc
-  have := IsAdmissible.finite_invariants (ρ := ρ) K hKc
-  obtain ⟨v, hv⟩ := (ρ.smoothDualEval_invariantsMap_surjective_iff K hK).2 this
-    ⟨b, fun k ↦ Subtype.ext (hb k k.property)⟩
-  exact ⟨v, by simpa using congrArg Subtype.val hv⟩
+    Function.Surjective ρ.smoothDualEval :=
+  IntertwiningMap.surjective_of_forall_invariantsMap
+    (W := ρ.smoothDual.dual.smoothVectors.toSubmodule)
+    (U := fun U : OpenSubgroup G ↦ U.toSubgroup) (hA.exists_openSubgroup_le hU₀) ρ.smoothDualEval
+    fun U ⟨hUc, hU⟩ ↦
+      have : CompactSpace U := isCompact_iff_compactSpace.mp hUc
+      (ρ.smoothDualEval_invariantsMap_surjective_iff U hU).2
+        (IsAdmissible.finite_invariants (ρ := ρ) U hUc)
 
 /-- **An admissible representation over a field is equivalent to its smooth bidual** by evaluation,
 if the compact open subgroups of invertible pro-order form a neighbourhood basis of `1`. -/

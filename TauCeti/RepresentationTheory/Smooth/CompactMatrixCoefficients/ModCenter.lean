@@ -91,7 +91,7 @@ theorem isCompact_closure_image_support_coinvariantsMk_of_forall_apply_mem_coinv
     (f := fun g ↦ Coinvariants.mk (ρ.comp K.toSubgroup.subtype) (ρ g v)) fun _ hu g ↦
       ρ.coinvariantsMk_mul_apply_of_mem hu g v
   rw [(QuotientGroup.isClopen_image_mk_of_isOpen_stabilizer N hst).isClosed.closure_eq]
-  exact hC.image_mk_of_isOpen_stabilizer hst
+  exact QuotientGroup.isCompact_image_mk_of_isOpen_stabilizer_of_subset_mul hst hC
     (support_subset_iff'.2 fun g hg ↦ (Coinvariants.mk_eq_zero _).2 (h g hg))
 
 variable [IsSmooth ρ]

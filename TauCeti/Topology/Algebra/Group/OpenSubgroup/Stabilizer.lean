@@ -27,6 +27,8 @@ the inversion is continuous (`IsCompact.isOpen_stabilizer`).
 
 * `OpenSubgroup.isOpen_stabilizer_support_of_forall_mul_eq`: the support of a function that is
   invariant under left multiplication by an open subgroup has open stabilizer.
+* `OpenSubgroup.isLocallyConstant_mk_inv`: the function `g ↦ g⁻¹ K` with values in the cosets of an
+  open subgroup `K` is locally constant, as it is invariant under left multiplication by `K`.
 * `IsClopen.of_isOpen_stabilizer`: a set with open stabilizer is clopen.
 * `IsCompact.inv_of_isOpen_stabilizer`: the inverse of a compact set with open stabilizer is
   compact.
@@ -34,8 +36,9 @@ the inversion is continuous (`IsCompact.isOpen_stabilizer`).
   the coset space of any subgroup is clopen. The special cases of an open subgroup and of the
   inverse of a coset of one are `OpenSubgroup.isClopen_image_mk` and
   `QuotientGroup.isClopen_image_mk_inv_mul_openSubgroup`.
-* `IsCompact.image_mk_of_isOpen_stabilizer`: if a set with open stabilizer is contained in `C * N`
-  for a compact set `C` and a subgroup `N`, then its image in `G ⧸ N` is compact.
+* `QuotientGroup.isCompact_image_mk_of_isOpen_stabilizer_of_subset_mul`: if a set with open
+  stabilizer is contained in `C * N` for a compact set `C` and a subgroup `N`, then its image in
+  `G ⧸ N` is compact.
 * `QuotientGroup.isOpen_stabilizer_image_mk`: the image of a set with open stabilizer in the
   quotient by a normal subgroup has open stabilizer.
 
@@ -60,6 +63,14 @@ theorem OpenSubgroup.isOpen_stabilizer_support_of_forall_mul_eq (K : OpenSubgrou
   refine Subgroup.isOpen_mono (H₁ := K.toSubgroup) (fun u hu ↦ ?_) K.isOpen
   exact MulAction.mem_stabilizer_set.2 fun g ↦ by
     rw [mem_support, mem_support, smul_eq_mul, hf u hu]
+
+/-- For an open subgroup `K`, the function `g ↦ g⁻¹ K` is locally constant, even if the inversion is
+not continuous. -/
+@[to_additive /-- For an open additive subgroup `K`, the function `g ↦ -g + K` is locally constant,
+even if the negation map is not continuous. -/]
+theorem OpenSubgroup.isLocallyConstant_mk_inv (K : OpenSubgroup G) :
+    IsLocallyConstant fun g : G ↦ ((g⁻¹ : G) : G ⧸ K.toSubgroup) :=
+  K.isLocallyConstant_of_forall_mul_eq fun u hu g ↦ by simpa [QuotientGroup.eq] using hu
 
 /-- A set whose left translation stabilizer is open is clopen. -/
 @[to_additive IsClopen.of_isOpen_addStabilizer /-- A set whose left translation stabilizer is open
@@ -109,12 +120,12 @@ theorem QuotientGroup.isClopen_image_mk_of_isOpen_stabilizer (N : Subgroup G)
 
 /-- Let `S` be a subset of `G` with open left translation stabilizer. If `S` is contained in `C * N`
 for a compact set `C` and a subgroup `N`, then the image of `S` in `G ⧸ N` is compact. -/
-@[to_additive IsCompact.image_mk_of_isOpen_addStabilizer /-- Let `S` be a subset of `G` with open
-left translation stabilizer. If `S` is contained in `C + N` for a compact set `C` and an additive
-subgroup `N`, then the image of `S` in `G ⧸ N` is compact. -/]
-theorem IsCompact.image_mk_of_isOpen_stabilizer {C : Set G} {N : Subgroup G} (hC : IsCompact C)
-    (h : IsOpen (MulAction.stabilizer G S : Set G)) (hS : S ⊆ C * (N : Set G)) :
-    IsCompact ((QuotientGroup.mk : G → G ⧸ N) '' S) := by
+@[to_additive QuotientAddGroup.isCompact_image_mk_of_isOpen_addStabilizer_of_subset_add /-- Let `S`
+be a subset of `G` with open left translation stabilizer. If `S` is contained in `C + N` for a
+compact set `C` and an additive subgroup `N`, then the image of `S` in `G ⧸ N` is compact. -/]
+theorem QuotientGroup.isCompact_image_mk_of_isOpen_stabilizer_of_subset_mul {C : Set G}
+    {N : Subgroup G} (h : IsOpen (MulAction.stabilizer G S : Set G)) (hC : IsCompact C)
+    (hS : S ⊆ C * (N : Set G)) : IsCompact ((mk : G → G ⧸ N) '' S) := by
   refine (hC.image QuotientGroup.continuous_mk).of_isClosed_subset
     (QuotientGroup.isClopen_image_mk_of_isOpen_stabilizer N h).isClosed (image_subset_iff.2 ?_)
   rwa [QuotientGroup.preimage_image_mk_eq_mul]

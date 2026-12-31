@@ -472,8 +472,7 @@ theorem isAdmissible [HasCompactMatrixCoefficients ρ] [Module.Finite k[G] ρ.as
     IsAdmissible ρ := by
   refine .of_forall_le (p := fun K : OpenSubgroup G ↦
     IsCompact (K : Set G) ∧ TauCeti.HasUnitProOrder k K) (U := fun K ↦ K)
-    (fun U _ ↦ ⟨U₀ ⊓ U, ⟨hU₀.inter_right U.isClosed, hA.mono_openSubgroup hU₀ inf_le_left⟩,
-      inf_le_right⟩) ?_
+    (fun U _ ↦ hA.exists_openSubgroup_le hU₀ U) ?_
   rintro K ⟨hKc, hK⟩
   have : CompactSpace K := isCompact_iff_compactSpace.1 hKc
   have := finiteDimensional_invariants (ρ := ρ) K hK
@@ -566,10 +565,7 @@ private theorem finite_support_coset (w : V) :
   have hs : l ∈ ρ.dual.smoothVectors := mem_smoothVectors_iff_exists_openSubgroup.2 ⟨K, hl⟩
   have hc := (HasCompactMatrixCoefficients.hasCompactSupport_matrixCoefficient hs w).isCompact
   -- The map `g ↦ g⁻¹ K` is constant on the open sets `K g`, so it is finite on a compact set.
-  have hφ : IsLocallyConstant fun g : G ↦ ((g⁻¹ : G) : G ⧸ (K : Subgroup G)) :=
-    K.isLocallyConstant_of_forall_mul_eq fun u hu g ↦ by
-      simpa only [mul_inv_rev] using QuotientGroup.mk_mul_of_mem g⁻¹ (K.toSubgroup.inv_mem hu)
-  refine (hφ.finite_image_of_isCompact hc).subset fun x hx ↦
+  refine (K.isLocallyConstant_mk_inv.finite_image_of_isCompact hc).subset fun x hx ↦
     ⟨x.out⁻¹, subset_tsupport _ ?_, by simp⟩
   simpa only [mem_support, matrixCoefficient_apply] using hx
 
