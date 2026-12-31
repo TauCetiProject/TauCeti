@@ -89,9 +89,9 @@ theorem quotientPointsMap_quotientPointsHom (p : K ⟶ quotient H I)
 coordinate algebra of `P`. -/
 theorem quotientPointsMap_surjective_iff (p : K ⟶ quotient H I) :
     Function.Surjective (quotientPointsMap A p) ↔
-      Function.Surjective (BialgHom.mapDomain (A := A) p.hom) :=
-  (quotientPointsSubgroupIso H I (CommAlgCat.of R A)).groupIsoToMulEquiv.symm.surjective.of_comp_iff
-    (BialgHom.mapDomain (A := A) p.hom)
+      Function.Surjective (BialgHom.mapDomain (A := A) p.hom) := by
+  rw [quotientPointsMap, MonoidHom.coe_comp, MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
+  exact (MulEquiv.surjective _).of_comp_iff _
 
 /-- **Inverse images of closed subgroups.** Let `J` cut out a closed subgroup `Q` of `M`. The map
 `P(A) → M(A)` takes a point `g` into `Q(A)` exactly when `g` is a point of the inverse image of `Q`
@@ -101,12 +101,14 @@ theorem quotientPointsMap_mem_quotientPointsSubgroup_iff (p : K ⟶ quotient H I
     quotientPointsMap A p g ∈ quotientPointsSubgroup K J (CommAlgCat.of R A) ↔
       g.val ∈ quotientPointsSubgroup H ((J.map p.hom).comapOfSurjective (mkQuotient H I).hom
         (mkQuotient_surjective H I)) (CommAlgCat.of R A) := by
-  rw [quotientPointsMap_apply]
-  refine (mem_quotientPointsSubgroup_map_iff p J (CommAlgCat.of R A) _).symm.trans
-    ((BialgHom.mapDomain_mem_quotientPointsSubgroup_comapOfSurjective_iff
-      (mkQuotient H I).hom (mkQuotient_surjective H I)
-      (J.map p.hom) (CommAlgCat.of R A) _).symm.trans (iff_of_eq (congrArg (· ∈ _) ?_)))
-  exact quotientPointsHom_liftQuotientPoint H I _ _ _
+  have h := BialgHom.mapDomain_mem_quotientPointsSubgroup_comapOfSurjective_iff
+    (mkQuotient H I).hom (mkQuotient_surjective H I) (J.map p.hom) (CommAlgCat.of R A)
+    (liftQuotientPoint H I (CommAlgCat.of R A) g
+      ((mem_quotientPointsSubgroup_iff H I (CommAlgCat.of R A) g).mp g.property))
+  rw [← coe_quotientPointsHom, quotientPointsHom_liftQuotientPoint] at h
+  -- In `h` the Hopf algebras are rebundled, `.of R H` for `H`, which is `H` by definition.
+  refine Iff.trans ?_ ((mem_quotientPointsSubgroup_map_iff p J _ _).symm.trans h.symm)
+  rw [Hom.mapPointsFunctor_app_apply, quotientPointsMap_apply, BialgHom.mapDomain_apply]
 
 /-- The kernel of `P(A) → M(A)` consists of the points of the kernel of `P → M`. -/
 theorem ker_quotientPointsMap (p : K ⟶ quotient H I) :

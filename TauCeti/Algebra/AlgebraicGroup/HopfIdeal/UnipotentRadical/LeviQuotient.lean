@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.UnipotentRadical
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
 import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Unipotent
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Kernel
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Coinvariants
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.AffineQuotient
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.GeometricPoints
 
@@ -40,6 +41,9 @@ parabolic subgroups of `M` are parabolic subgroups of `G`, by
 * `TauCeti.HopfIdeal.IsLeviQuotient.quotientPointsMap_surjective`: the map `P(F) → M(F)` is
   surjective if `F` has characteristic zero.
 * `TauCeti.HopfIdeal.exists_isLeviQuotient`: every closed subgroup has a Levi quotient.
+* `TauCeti.HopfIdeal.IsLeviQuotient.existsUnique_comp_iff`,
+  `TauCeti.HopfIdeal.IsLeviQuotient.existsUnique_iso`: the universal property of a Levi quotient,
+  and its uniqueness up to a unique isomorphism.
 
 ## References
 
@@ -70,6 +74,30 @@ structure IsLeviQuotient (I : HopfIdeal F G) (p : M.obj ⟶ CommHopfAlgCat.quoti
 variable {I : HopfIdeal F G} {p : M.obj ⟶ CommHopfAlgCat.quotient G.obj I}
 
 namespace IsLeviQuotient
+
+/-- **The universal property of a Levi quotient** `P → M`: a homomorphism from `P` to an affine group
+factors uniquely through `P → M` exactly when its kernel contains `R_u(P)`. -/
+theorem existsUnique_comp_iff (hp : I.IsLeviQuotient p) {K : _root_.CommHopfAlgCat.{u} F}
+    (g : K ⟶ CommHopfAlgCat.quotient G.obj I) :
+    (∃! ψ : K ⟶ M.obj, ψ ≫ p = g) ↔ CommHopfAlgCat.kernelHopfIdeal g ≤
+      FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal
+        (FiniteTypeCommHopfAlgCat.quotient G I) := by
+  rw [← hp.kernelHopfIdeal_eq]
+  exact CommHopfAlgCat.existsUnique_comp_iff_kernelHopfIdeal_le_of_faithfullyFlat p g
+    (p.faithfullyFlat_of_injective hp.injective)
+
+/-- **Levi quotients are unique**: two Levi quotients of `P` are isomorphic by a unique isomorphism
+that is compatible with the homomorphisms from `P`. -/
+theorem existsUnique_iso (hp : I.IsLeviQuotient p) {M' : FiniteTypeCommHopfAlgCat.{u, u} F}
+    {p' : M'.obj ⟶ CommHopfAlgCat.quotient G.obj I} (hp' : I.IsLeviQuotient p') :
+    ∃! e : M.obj ≅ M'.obj, e.hom ≫ p' = p := by
+  have : Mono p := ConcreteCategory.mono_of_injective p hp.injective
+  have : Mono p' := ConcreteCategory.mono_of_injective p' hp'.injective
+  obtain ⟨ψ, hψ, -⟩ := (hp'.existsUnique_comp_iff p).mpr hp.kernelHopfIdeal_eq.le
+  obtain ⟨ψ', hψ', -⟩ := (hp.existsUnique_comp_iff p').mpr hp'.kernelHopfIdeal_eq.le
+  exact ⟨⟨ψ, ψ', by rw [← cancel_mono p, Category.assoc, hψ', hψ, Category.id_comp],
+    by rw [← cancel_mono p', Category.assoc, hψ, hψ', Category.id_comp]⟩, hψ,
+    fun e he ↦ Iso.ext ((cancel_mono p').mp (he.trans hψ.symm))⟩
 
 open FiniteTypeCommHopfAlgCat in
 /-- The target of a Levi quotient has trivial unipotent radical. -/
@@ -137,7 +165,8 @@ theorem isLeviQuotient_of_comp_eq_id {I : HopfIdeal F G}
     (hpq : p ≫ q = 𝟙 _) (hker : CommHopfAlgCat.kernelHopfIdeal p =
       FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal
         (FiniteTypeCommHopfAlgCat.quotient G I)) : I.IsLeviQuotient p where
-  injective := Function.LeftInverse.injective (g := q.hom) fun x ↦ congr($(hpq).hom x)
+  injective := Function.LeftInverse.injective (g := q.hom) fun x ↦ by
+    simpa using congr($(hpq).hom x)
   kernelHopfIdeal_eq := hker
 
 end TauCeti.HopfIdeal

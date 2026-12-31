@@ -154,6 +154,13 @@ theorem coe_quotientPointsMap (p : K ⟶ CommHopfAlgCat.quotient H I) :
     ⇑(quotientPointsMap A p) = CommHopfAlgCat.quotientPointsMap A p :=
   (rfl)
 
+/-- Forgetting the topology recovers the homomorphism of groups, as a bundled homomorphism. -/
+@[simp]
+theorem toMonoidHom_quotientPointsMap (p : K ⟶ CommHopfAlgCat.quotient H I) :
+    (quotientPointsMap A p : quotientPointsSubgroup H I (CommAlgCat.of R A) →*
+      WithConv (K →ₐ[R] A)) = CommHopfAlgCat.quotientPointsMap A p :=
+  (rfl)
+
 end Map
 
 /-- **Conjugation on the points of a closed subgroup.** Let `I` cut out the closed subgroup `N`, and

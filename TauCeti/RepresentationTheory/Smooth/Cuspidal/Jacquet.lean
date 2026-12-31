@@ -238,7 +238,9 @@ theorem isCuspidal_of_hom_twistedParabolicInd_ne_zero
     {f : X ⟶ (twistedParabolicInd.{a, u, u, w} A _ (PointTopology.quotientPointsMap F p) hδ).obj σ}
     (hf : f ≠ 0) : IsCuspidal σ.obj.ρ := by
   -- Frobenius reciprocity: `π x = f x 1` is linear, compatible with the smaller unipotent radicals
-  -- and nonzero.
+  -- and nonzero. The representation `Y` has the same underlying module as `σ`, so `π` is also a linear
+  -- map to `σ`, and `twistedParabolicInd` is an abbreviation for the composite whose last factor is
+  -- `indFunctor`, so `f` is a map from `X` to `(indFunctor A _).obj Y`.
   let Y := (twist δ hδ).obj ((resFunctor A (PointTopology.quotientPointsMap F p)).obj σ)
   let π := ((resIndHomEquiv X Y).symm f).hom
   obtain ⟨x, hx⟩ : ∃ x, π x ≠ 0 := by
