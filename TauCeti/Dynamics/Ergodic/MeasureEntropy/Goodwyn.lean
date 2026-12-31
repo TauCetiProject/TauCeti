@@ -42,6 +42,8 @@ Adding the cost `H(a | ζ) ≤ δ log (card ι)` of the restriction and letting 
   are separated by `U`.
 * `TauCeti.measureEntropy_le_log_two_add_coverEntropy`: `h_μ(T) ≤ log 2 + h_top(T)`.
 * `TauCeti.measureEntropy_le_coverEntropy`: **Goodwyn's inequality** `h_μ(T) ≤ h_top(T)`.
+* `TauCeti.measureEntropy_eq_zero_of_coverEntropy_eq_zero`: zero topological entropy forces zero
+  measure entropy.
 
 ## References
 
@@ -226,6 +228,19 @@ theorem measureEntropy_le_coverEntropy (hT : MeasurePreserving T μ μ) :
     refine ENNReal.tendsto_ofReal ?_
     simpa using (tendsto_const_div_atTop_nhds_zero_nat (Real.log 2)).add_const t
   exact ge_of_tendsto hlim (eventually_atTop.2 ⟨1, fun k hk1 ↦ hk k (by omega)⟩)
+
+omit [IsProbabilityMeasure μ] in
+/-- Zero topological entropy forces the entropy of a weakly regular invariant
+zero-or-probability measure to vanish. -/
+theorem measureEntropy_eq_zero_of_coverEntropy_eq_zero [IsZeroOrProbabilityMeasure μ]
+    (hT : MeasurePreserving T μ μ) (h0 : coverEntropy T univ = 0) :
+    measureEntropy μ T = 0 := by
+  rcases IsZeroOrProbabilityMeasure.measure_univ (μ := μ) with hμ | hμ
+  · rw [Measure.measure_univ_eq_zero.1 hμ, measureEntropy_zero_measure]
+  · have : IsProbabilityMeasure μ := ⟨hμ⟩
+    have h := measureEntropy_le_coverEntropy hT
+    rw [h0, ← EReal.coe_ennreal_zero, EReal.coe_ennreal_le_coe_ennreal_iff] at h
+    exact nonpos_iff_eq_zero.1 h
 
 end Bound
 

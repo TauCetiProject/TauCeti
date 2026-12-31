@@ -37,12 +37,9 @@ zero for every invariant weakly regular Borel probability. -/
 theorem measureEntropy_eq_zero_of_uniformEquicontinuous (hT : MeasurePreserving T μ μ)
     (he : UniformEquicontinuous fun n : ℕ ↦ T^[n]) : measureEntropy μ T = 0 := by
   have : Nonempty X := nonempty_of_isProbabilityMeasure μ
-  -- Goodwyn's inequality bounds the measure entropy by the topological entropy, which vanishes.
-  have h := measureEntropy_le_coverEntropy hT
-  rw [coverEntropy_eq_zero_of_uniformEquicontinuous he isCompact_univ.totallyBounded
-    univ_nonempty] at h
-  rw [← EReal.coe_ennreal_zero, EReal.coe_ennreal_le_coe_ennreal_iff] at h
-  exact nonpos_iff_eq_zero.1 h
+  exact measureEntropy_eq_zero_of_coverEntropy_eq_zero hT
+    (coverEntropy_eq_zero_of_uniformEquicontinuous he isCompact_univ.totallyBounded
+      univ_nonempty)
 
 /-- The Pinsker σ-algebra of a map of a compact uniform space with uniformly equicontinuous
 iterates and an invariant weakly regular Borel probability is the whole σ-algebra. -/

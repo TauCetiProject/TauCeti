@@ -22,6 +22,7 @@ import Mathlib.MeasureTheory.Measure.Regular
 import Mathlib.Order.Int.ConditionallyCompleteOrder
 import TauCeti.Analysis.Matrix.Eigenvalues.Enumeration
 import TauCeti.Dynamics.Entropy.FiniteType.TwoSided
+import TauCeti.Dynamics.Ergodic.Conservative
 import TauCeti.Dynamics.Ergodic.InvariantProbabilities.Extreme
 import TauCeti.Dynamics.LocalProduct.FiniteType
 import TauCeti.Dynamics.LocalProduct.PeriodicPts
@@ -340,14 +341,9 @@ theorem coverEntropy_monotoneShift_eq_zero : coverEntropy monotoneShift univ = 0
 /-- Every conservative measure of the monotone shift assigns mass `0` to every switch
 sequence. -/
 theorem measure_singleton_switch_eq_zero {μ : Measure monotoneShiftSet}
-    (hμ : Conservative monotoneShift μ) (k : ℤ) : μ {switch k} = 0 := by
-  by_contra hne
-  obtain ⟨x, hx, m, hm, hmx⟩ := hμ.exists_mem_iterate_mem' (measurableSet_singleton _) hne
-  rw [mem_singleton_iff] at hx hmx
-  have hper : switch k ∈ periodicPts monotoneShift :=
-    ⟨m, Nat.pos_of_ne_zero hm, by simpa only [IsPeriodicPt, IsFixedPt, hx] using hmx⟩
-  rw [periodicPts_monotoneShift_eq] at hper
-  simp at hper
+    (hμ : Conservative monotoneShift μ) (k : ℤ) : μ {switch k} = 0 :=
+  hμ.measure_singleton_eq_zero_of_notMem_periodicPts <| by
+    simp [periodicPts_monotoneShift_eq]
 
 /-- Every conservative measure of the monotone shift (in particular every finite invariant measure,
 via `MeasurePreserving.conservative`) is supported on `{constFalse, constTrue}`. -/

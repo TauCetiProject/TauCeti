@@ -8,6 +8,7 @@ module
 public import Mathlib.Dynamics.BirkhoffSum.Basic
 public import Mathlib.Dynamics.Ergodic.Conservative
 public import Mathlib.Dynamics.Ergodic.Ergodic
+public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 public import Mathlib.MeasureTheory.Measure.OpenPos
@@ -51,7 +52,9 @@ satisfying `h ≤ᵐ[μ] h ∘ T` is almost everywhere `T`-invariant
 The inverse of a conservative automorphism is conservative when it is nonsingular
 (`MeasureTheory.Conservative.symm`), and the Birkhoff sums of a function that is positive almost
 everywhere diverge almost everywhere under a conservative map
-(`MeasureTheory.Conservative.ae_tendsto_birkhoffSum_atTop`).
+(`MeasureTheory.Conservative.ae_tendsto_birkhoffSum_atTop`). Under a conservative self-map on a
+space with measurable singletons, every nonperiodic point has measure zero
+(`MeasureTheory.Conservative.measure_singleton_eq_zero_of_notMem_periodicPts`).
 
 For a projection from a second-countable subspace, `Conservative.ae_exists_lift_return`
 gives recurrent lifts near every point of almost every fiber. The proof adapts
@@ -129,6 +132,17 @@ theorem symm {α : Type*} [MeasurableSpace α] {μ : Measure α} {e : α ≃ᵐ 
   obtain ⟨x, hx, m, hm, hmx⟩ := he.exists_mem_iterate_mem' hs h0
   refine ⟨e^[m] x, hmx, m, hm, ?_⟩
   rwa [Function.LeftInverse.iterate e.symm_apply_apply m x]
+
+/-- Under a conservative self-map on a space with measurable singletons, every nonperiodic point
+has measure zero. -/
+theorem measure_singleton_eq_zero_of_notMem_periodicPts {α : Type*} [MeasurableSpace α]
+    [MeasurableSingletonClass α] {μ : Measure α} {f : α → α} (hf : Conservative f μ) {x : α}
+    (hx : x ∉ Function.periodicPts f) : μ {x} = 0 := by
+  by_contra hne
+  obtain ⟨y, hy, m, hm, hmy⟩ := hf.exists_mem_iterate_mem' (measurableSet_singleton x) hne
+  rw [mem_singleton_iff] at hy hmy
+  exact hx ⟨m, Nat.pos_of_ne_zero hm,
+    by simpa only [Function.IsPeriodicPt, Function.IsFixedPt, hy] using hmy⟩
 
 /-- The Birkhoff sums of an almost everywhere positive function under a conservative map diverge
 almost everywhere. -/

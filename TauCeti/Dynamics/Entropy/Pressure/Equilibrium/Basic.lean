@@ -178,11 +178,10 @@ probability measure is a measure of maximal entropy if and only if it is invaria
 theorem isMeasureOfMaximalEntropy_iff_mem_invariantProbabilities_of_coverEntropy_eq_zero
     (h0 : coverEntropy T univ = 0) :
     IsMeasureOfMaximalEntropy T ν ↔ ν ∈ invariantProbabilities T := by
-  refine ⟨IsMeasureOfMaximalEntropy.mem_invariantProbabilities, fun hν ↦ ?_⟩
-  refine IsMeasureOfMaximalEntropy.of_mem_invariantProbabilities hν ?_
-  have hle := measureEntropy_le_coverEntropy (mem_invariantProbabilities.1 hν)
-  rw [h0] at hle ⊢
-  exact le_antisymm hle (EReal.coe_ennreal_nonneg _)
+  refine ⟨IsMeasureOfMaximalEntropy.mem_invariantProbabilities, fun hν ↦
+    .of_mem_invariantProbabilities hν ?_⟩
+  rw [measureEntropy_eq_zero_of_coverEntropy_eq_zero (mem_invariantProbabilities.1 hν) h0,
+    EReal.coe_ennreal_zero, h0]
 
 /-- For a map of a compact uniform space with zero topological entropy, a weakly regular
 probability measure is an equilibrium state of the zero potential if and only if it is
