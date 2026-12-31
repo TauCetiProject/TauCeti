@@ -114,8 +114,9 @@ private theorem graphOver_properties :
       LocallyOfFiniteType (graph f ↘ Spec (.of K)) ∧ IsLocallyNoetherian (graph f) :=
   letI := graphOver K f
   have := isProper_graphFst f (X ↘ Spec (.of K)) (Y ↘ Spec (.of K))
-  ⟨⟨rfl⟩, this, inferInstanceAs (LocallyOfFiniteType (graphFst f ≫ X ↘ Spec (.of K))),
-    isLocallyNoetherian_graph K f⟩
+  have := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of K))
+  ⟨⟨rfl⟩, ‹_›, inferInstanceAs (LocallyOfFiniteType (graphFst f ≫ X ↘ Spec (.of K))),
+    isLocallyNoetherian_graph f (X ↘ Spec (.of K)) (Y ↘ Spec (.of K))⟩
 
 variable [IsLocallyNoetherian X]
 
@@ -130,7 +131,7 @@ def cyclePullback (hX : genericPoint X ∈ pointsOfDimension X d) (k : ℕ) :
   haveI := isProper_graphFst f (X ↘ Spec (.of K)) (Y ↘ Spec (.of K))
   haveI : LocallyOfFiniteType (graph f ↘ Spec (.of K)) :=
     inferInstanceAs (LocallyOfFiniteType (graphFst f ≫ X ↘ Spec (.of K)))
-  haveI := isLocallyNoetherian_graph K f
+  haveI := isLocallyNoetherian_graph f (X ↘ Spec (.of K)) (Y ↘ Spec (.of K))
   (component ℤ ℤ (ChowGroup X) (d - k) ∘ₗ TotalChowGroup.properPushforward K (graphFst f) ∘ₗ
     LinearMap.applyₗ (of (ChowGroup (graph f)) d
       (fundamentalClass (genericPoint_graph_mem_pointsOfDimension K f hX)))).compMultilinearMap

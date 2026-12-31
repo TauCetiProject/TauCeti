@@ -176,16 +176,6 @@ section LocallyOfFiniteType
 variable [Y.Over (Spec (.of K))] [LocallyOfFiniteType (X ↘ Spec (.of K))]
   [f.IsOver (X ↘ Spec (.of K)) (Y ↘ Spec (.of K))]
 
-include K in
-/-- The graph of a `K`-rational map between schemes locally of finite type over `K`, with reduced
-source, is locally Noetherian. -/
-theorem isLocallyNoetherian_graph [LocallyOfFiniteType (Y ↘ Spec (.of K))] [IsReduced X] :
-    IsLocallyNoetherian (graph f) := by
-  have : LocallyOfFiniteType (graphFst f) := by
-    rw [← graphOverι_fst f (X ↘ Spec (.of K)) (Y ↘ Spec (.of K))]
-    infer_instance
-  exact LocallyOfFiniteType.isLocallyNoetherian (graphFst f ≫ X ↘ Spec (.of K))
-
 /-- **Models of the graph.** Let `f : X ⤏ Y` be a `K`-rational map with `X` integral and locally of
 finite type and `Y` proper over `K`. Let `q₁ : W ⟶ X` be a dominant morphism over `K` with `W`
 integral, and `q₂ : W ⟶ Y` a morphism with `q₂ = f ∘ q₁` as rational maps. Then `(q₁, q₂)` factors

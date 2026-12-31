@@ -110,6 +110,9 @@ Noetherian and `Y` separated, so all the hypotheses above hold.
   `π_2` given by `f` on that domain.
 * `AlgebraicGeometry.Scheme.RationalMap.surjective_graphSnd`: `π_2` is surjective for dominant `f`
   over a base `S` over which `X` is proper.
+* `AlgebraicGeometry.Scheme.RationalMap.isLocallyNoetherian_graph`: for `X` reduced and locally
+  Noetherian and `f` over a separated base `S` over which `Y` is locally of finite type, `Γ_f` is
+  locally Noetherian.
 * `AlgebraicGeometry.Scheme.RationalMap.topologicalKrullDim_graph`: over a field `K`, for `X`
   reduced and irreducible and `X` and `Y` locally of finite type over `K`, `Γ_f` has the dimension
   of `X`.
@@ -425,6 +428,15 @@ instance isDominant_graphSnd [f.IsDominant] : IsDominant (graphSnd f) := by
     rw [toGraphClosure_graphClosureSnd]
     infer_instance
   exact IsDominant.of_comp (toGraph f) (graphSnd f)
+
+/-- For `X` reduced and locally Noetherian and `f` over a separated base `S` over which `Y` is
+locally of finite type, the graph `Γ_f` is locally Noetherian. -/
+theorem isLocallyNoetherian_graph (sX : X ⟶ S) (sY : Y ⟶ S) [S.IsSeparated] [f.IsOver sX sY]
+    [LocallyOfFiniteType sY] [IsLocallyNoetherian X] : IsLocallyNoetherian (graph f) := by
+  have : LocallyOfFiniteType (graphFst f) := by
+    rw [← graphOverι_fst f sX sY]
+    infer_instance
+  exact LocallyOfFiniteType.isLocallyNoetherian (graphFst f)
 
 /-- **The dimension of the graph.** Over a field `K`, for `X` reduced and irreducible and
 `f : X ⤏ Y` a `K`-rational map with `X` and `Y` locally of finite type over `K`, the graph `Γ_f`
