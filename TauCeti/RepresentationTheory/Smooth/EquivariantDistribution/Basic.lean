@@ -25,9 +25,10 @@ statement about this subspace, in which no distribution appears.
 
 ## Main results
 
+* `TauCeti.eigendistributionKer_le_iff`: a submodule contains this subspace if and only if it
+  contains the functions `h • f - χ h • f`.
 * `TauCeti.eigendistributionKer_le_ker_iff`: a linear map vanishes on this subspace if and only if
   it is `χ`-equivariant.
-* `TauCeti.apply_sub_smul_mem_eigendistributionKer`: it contains the functions `h • f - χ h • f`.
 * `TauCeti.mem_eigendistributionKer_of_apply_eq`: over a field, it contains every function fixed by
   some `h` with `χ h ≠ 1`.
 * `TauCeti.map_mem_eigendistributionKer`: functoriality.
@@ -69,10 +70,17 @@ theorem eigendistributionKer_def : eigendistributionKer X χ =
     Coinvariants.ker (charTwist χ⁻¹ (compactlySupportedRep k H X k)) :=
   (rfl)
 
+/-- The eigendistribution kernel is the span of the functions `h • f - χ h • f`: it lies in a
+submodule `M` if and only if `M` contains all of them. -/
+theorem eigendistributionKer_le_iff {M : Submodule k (compactlySupported k X k)} :
+    eigendistributionKer X χ ≤ M ↔
+      ∀ h f, compactlySupportedRep k H X k h f - (χ h : k) • f ∈ M := by
+  rw [eigendistributionKer_def, coinvariantsKer_charTwist_inv_le_iff]
+
 /-- The functions `h • f - χ h • f` lie in the eigendistribution kernel. -/
 theorem apply_sub_smul_mem_eigendistributionKer (h : H) (f : compactlySupported k X k) :
     compactlySupportedRep k H X k h f - (χ h : k) • f ∈ eigendistributionKer X χ :=
-  eigendistributionKer_def X χ ▸ apply_sub_smul_mem_coinvariantsKer_charTwist_inv h f
+  eigendistributionKer_le_iff.1 le_rfl h f
 
 /-- Over a field, a test function fixed by some `h` with `χ h ≠ 1` lies in the eigendistribution
 kernel. -/
@@ -87,7 +95,7 @@ theorem eigendistributionKer_le_ker_iff {M : Type*} [AddCommGroup M] [Module k M
     {T : compactlySupported k X k →ₗ[k] M} :
     eigendistributionKer X χ ≤ LinearMap.ker T ↔
       ∀ h f, T (compactlySupportedRep k H X k h f) = χ h • T f := by
-  simp [eigendistributionKer_def, coinvariantsKer_charTwist_inv_le_iff, sub_eq_zero, Units.smul_def]
+  simp [eigendistributionKer_le_iff, sub_eq_zero, Units.smul_def]
 
 /-- Let `L` be a linear map from the test functions on `X` to those on `X'` with
 `L (h • f) = θ h • L f`, where `χ' (θ h) = χ h`. Then `L` maps the eigendistribution kernel of `χ`
