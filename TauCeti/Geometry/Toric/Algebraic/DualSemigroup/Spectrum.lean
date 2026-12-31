@@ -165,6 +165,7 @@ theorem le_dualSemigroupFace_coneFace (F : SaturatedAddSubmonoid (dualSemigroup 
 
 /-- For a lattice-rational cone, every face `τ` of `σ` is recovered from the face `P ∩ τ^⊥` of the
 dual semigroup: `σ ∩ (P ∩ τ^⊥)^⊥ = τ`. -/
+@[simp]
 theorem IsLatticeRational.coneFace_dualSemigroupFace (hi : IsIntegralLattice i)
     (hσ : IsLatticeRational i σ) (τ : σ.Face) :
     coneFace hi (dualSemigroupFace hi τ) = τ := by
@@ -202,6 +203,7 @@ theorem IsLatticeRational.exists_mem_forall_mem_coneFace_iff (hi : IsIntegralLat
 
 /-- For a lattice-rational cone, every face `F` of the dual semigroup is recovered from the face
 `σ ∩ F^⊥` of the cone: `P ∩ (σ ∩ F^⊥)^⊥ = F`. -/
+@[simp]
 theorem IsLatticeRational.dualSemigroupFace_coneFace (hi : IsIntegralLattice i)
     (hσ : IsLatticeRational i σ) (F : SaturatedAddSubmonoid (dualSemigroup hi σ)) :
     dualSemigroupFace hi (coneFace hi F) = F := by
