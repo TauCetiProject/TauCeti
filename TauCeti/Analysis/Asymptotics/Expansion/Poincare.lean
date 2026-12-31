@@ -366,10 +366,11 @@ end Poincare
 /-- If `G ∼ ∑ a_k w^{-k}` along `l`, subtracting the first `N` even-index terms and the first
 `M` odd-index terms from `G` leaves an error of order `O(‖w‖^{-2N} + ‖w‖^{-(2M+1)})`. -/
 theorem HasAsymptoticExpansion.isBigO_sub_even_add_odd {α 𝕜 : Type*} [NormedField 𝕜]
-    {l : Filter α} {w G : α → 𝕜} {a : ℕ → 𝕜}
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    {l : Filter α} {w : α → 𝕜} {G : α → E} {a : ℕ → E}
     (hG : HasAsymptoticExpansion l (fun k z ↦ (w z ^ k)⁻¹) a G) (N M : ℕ) :
-    (fun z ↦ G z - (∑ k ∈ range N, a (2 * k) / w z ^ (2 * k) +
-        ∑ k ∈ range M, a (2 * k + 1) / w z ^ (2 * k + 1))) =O[l]
+    (fun z ↦ G z - (∑ k ∈ range N, (w z ^ (2 * k))⁻¹ • a (2 * k) +
+        ∑ k ∈ range M, (w z ^ (2 * k + 1))⁻¹ • a (2 * k + 1))) =O[l]
       fun z ↦ ‖w z‖ ^ (-(2 * N : ℤ)) + ‖w z‖ ^ (-(2 * M + 1 : ℤ)) := by
   -- the powers between the two that bound the error are bounded by their sum
   have hbd (n : ℕ) (h₁ : min (2 * N) (2 * M + 1) ≤ n) (h₂ : n ≤ max (2 * N) (2 * M + 1)) :
@@ -386,18 +387,17 @@ theorem HasAsymptoticExpansion.isBigO_sub_even_add_odd {α 𝕜 : Type*} [Normed
   have htail (m : ℕ) (f : ℕ → ℕ)
       (hf : ∀ k ∈ Finset.Ico m K, min (2 * N) (2 * M + 1) ≤ f k ∧
         f k ≤ max (2 * N) (2 * M + 1)) :
-      (fun z ↦ ∑ k ∈ Finset.Ico m K, a (f k) / w z ^ f k) =O[l]
+      (fun z ↦ ∑ k ∈ Finset.Ico m K, (w z ^ f k)⁻¹ • a (f k)) =O[l]
         fun z ↦ ‖w z‖ ^ (-(2 * N : ℤ)) + ‖w z‖ ^ (-(2 * M + 1 : ℤ)) := by
     refine IsBigO.fun_sum fun k hk ↦ ?_
-    simp only [div_eq_mul_inv]
-    exact (hbd _ (hf k hk).1 (hf k hk).2).const_mul_left _
+    exact (isBigO_smul_const_self _ (a (f k)) (norm_smul_le · _)).trans
+      (hbd _ (hf k hk).1 (hf k hk).2)
   have he := htail N (2 * ·) (by intro k hk; rw [Finset.mem_Ico] at hk; unfold K at hk; omega)
   have ho := htail M (2 * · + 1) (by intro k hk; rw [Finset.mem_Ico] at hk; unfold K at hk; omega)
   have hr := (hG.isBigO (2 * K)).trans (hbd _ (by unfold K; omega) (by unfold K; omega))
   refine ((hr.add he).add ho).congr_left fun z ↦ ?_
-  simp only [smul_eq_mul, ← div_eq_inv_mul]
   rw [sum_range_two_mul, ← sum_range_add_sum_Ico _ (le_max_left N M),
-    ← sum_range_add_sum_Ico (fun k ↦ a (2 * k + 1) / w z ^ (2 * k + 1)) (le_max_right N M)]
+    ← sum_range_add_sum_Ico (fun k ↦ (w z ^ (2 * k + 1))⁻¹ • a (2 * k + 1)) (le_max_right N M)]
   abel
 
 end Asymptotics

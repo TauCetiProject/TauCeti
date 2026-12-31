@@ -89,8 +89,11 @@ private theorem isBigO_rotate_sub {φ δ : ℝ} (hφ : |φ| = π / 3) (hδ : 0 <
     (fun z ↦ G (z * exp (φ * I)) - (P[c, N, z] + σ * Q[c, M, z]))
       =O[cobounded ℂ ⊓ 𝓟 {z | |arg z| ≤ 2 * π / 3 - δ}]
         fun z ↦ ‖ζ[z]‖ ^ (-(2 * N : ℤ)) + ‖ζ[z]‖ ^ (-(2 * M + 1 : ℤ)) := by
-  have hrot := (eventually_forall_arg_mul_exp_mul_I_cobounded_sector (2 * π / 3 - δ)).mono
-    fun _ h ↦ h φ (by linarith)
+  have hrot : ∀ᶠ z in cobounded ℂ ⊓ 𝓟 {z | |arg z| ≤ 2 * π / 3 - δ},
+      arg (z * exp (φ * I)) = arg z + φ ∧ |arg (z * exp (φ * I))| ≤ 2 * π / 3 - δ + |φ| := by
+    filter_upwards [mem_inf_of_left (eventually_ne_cobounded (0 : ℂ)),
+      mem_inf_of_right (mem_principal_self _)] with z hz0 hz
+    exact arg_mul_exp_mul_I_of_abs_arg_le hz0 hz (by linarith)
   have hlim : Tendsto (fun z ↦ z * exp (φ * I)) (cobounded ℂ ⊓ 𝓟 {z | |arg z| ≤ 2 * π / 3 - δ})
       (cobounded ℂ ⊓ 𝓟 {z | |arg z| ≤ π - δ}) :=
     tendsto_inf.2 ⟨(tendsto_mul_right_cobounded (exp_ne_zero _)).mono_left inf_le_left,
@@ -114,7 +117,8 @@ private theorem isBigO_rotate_sub {φ δ : ℝ} (hφ : |φ| = π / 3) (hδ : 0 <
     rw [smul_eq_mul, ← mul_assoc, ← inv_pow, ← mul_pow, hinv, neg_mul_neg, mul_one]
   have he (k : ℕ) : σ ^ (2 * k) = (-1) ^ k := by rw [pow_mul, hσ2]
   have ho (k : ℕ) : σ ^ (2 * k + 1) = σ * (-1) ^ k := by rw [pow_succ', he]
-  simp only [Function.comp_apply, ↓coeff, ho, he, mul_assoc, mul_div_assoc, mul_sum]
+  simp only [↓coeff, smul_eq_mul, ← div_eq_inv_mul]
+  simp only [Function.comp_apply, ho, he, mul_assoc, mul_div_assoc, mul_sum]
 
 /-- The rotation `e^{πi/3}` in the form `e^{iφ}` with `φ` real. -/
 private theorem exp_pi_mul_I_div_three_eq : exp (π * I / 3) = exp ((π / 3 : ℝ) * I) := by
@@ -187,9 +191,9 @@ private theorem eventually_rotations_eq {δ : ℝ} (hδ : 0 < δ) :
         (z * exp (-(π * I / 3))) ^ (1 / 4 : ℂ) = exp (-(π * I / 12)) * z ^ (1 / 4 : ℂ) := by
   have hφ : |π / 3| = π / 3 := abs_of_pos (by positivity)
   filter_upwards [mem_inf_of_left (eventually_ne_cobounded (0 : ℂ)),
-    eventually_forall_arg_mul_exp_mul_I_cobounded_sector (2 * π / 3 - δ)] with z hz0 hrot
-  have hz := hrot (π / 3) (by linarith)
-  have hz' := hrot (-(π / 3)) (by rw [abs_neg]; linarith)
+    mem_inf_of_right (mem_principal_self _)] with z hz0 (hθ : |arg z| ≤ 2 * π / 3 - δ)
+  have hz := arg_mul_exp_mul_I_of_abs_arg_le (φ := π / 3) hz0 hθ (by linarith)
+  have hz' := arg_mul_exp_mul_I_of_abs_arg_le (φ := -(π / 3)) hz0 hθ (by rw [abs_neg]; linarith)
   have h (φ : ℝ) (hz : arg (z * exp (φ * I)) = arg z + φ) {s u : ℂ} (hu : φ * I * s = u) :
       (z * exp (φ * I)) ^ s = exp u * z ^ s := by
     rw [mul_exp_mul_I_cpow_of_arg_eq hz, hu]
