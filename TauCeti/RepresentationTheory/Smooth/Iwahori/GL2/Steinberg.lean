@@ -34,7 +34,7 @@ element of a uniformizer `ϖ`.
 The group `I` has two orbits on `GL₂(F) ⧸ B`, which `w` exchanges. So the class of the
 characteristic function of one of them is an `I`-fixed vector `v` of the Steinberg representation
 with `w v = -v`. The group `K` is transitive, so there is no nonzero `K`-fixed vector
-(`Representation.invariants_integralGL_generalizedSteinberg`). The representation is
+(`Representation.invariants_integralGL_generalizedSteinberg_eq_bot`). The representation is
 irreducible: a nonconstant function generates, together with the constants, the characteristic
 function of an `I`-orbit, and this function generates all locally constant functions. These
 properties determine the Steinberg representation among the irreducible representations.
@@ -569,7 +569,7 @@ theorem finrank_invariants_iwahori_generalizedSteinberg_empty (hK : HasUnitProOr
   obtain ⟨v, hv0, hv, hwv⟩ :=
     exists_mem_invariants_iwahori_generalizedSteinberg_empty_atkinLehnerUnitGL_apply_eq_neg k hϖ
   rw [IsIrreducible.invariants_iwahori_eq_span_singleton (ε := -1) hϖ hK
-    (invariants_integralGL_generalizedSteinberg Set.empty_ne_univ hK)
+    (invariants_integralGL_generalizedSteinberg_eq_bot Set.empty_ne_univ hK)
     hv0 hv (by simpa), finrank_span_singleton hv0]
 
 end Steinberg
@@ -604,7 +604,7 @@ theorem IsIrreducible.nonempty_equiv_generalizedSteinberg_empty_iff
         (e.symm.res (𝓘).subtype).apply_mem_invariants_iff.2 hv₀I, ?_⟩
     · rw [map_zero]
       refine (Submodule.eq_bot_iff _).1
-        (invariants_integralGL_generalizedSteinberg Set.empty_ne_univ hK) _ ?_
+        (invariants_integralGL_generalizedSteinberg_eq_bot Set.empty_ne_univ hK) _ ?_
       simpa only [Equiv.res_apply] using
         (e.res (𝓚).subtype).apply_mem_invariants_iff.2 hv
     · exact fun h ↦ hv₀ (e.symm.injective (h.trans (map_zero e.symm).symm))
@@ -613,8 +613,8 @@ theorem IsIrreducible.nonempty_equiv_generalizedSteinberg_empty_iff
       exact map_neg e.symm v₀
   · rintro ⟨hρK, v, hv, hvI, hwv⟩
     exact nonempty_equiv_of_invariants_integralGL_eq_bot_of_atkinLehnerUnitGL_apply_eq_smul
-      (ε := -1) hϖ hK hρK (invariants_integralGL_generalizedSteinberg Set.empty_ne_univ hK) hv hv₀
-      hvI hv₀I (by simpa) (by simpa)
+      (ε := -1) hϖ hK hρK (invariants_integralGL_generalizedSteinberg_eq_bot Set.empty_ne_univ hK)
+      hv hv₀ hvI hv₀I (by simpa) (by simpa)
 
 open scoped Classical in
 /-- **The Steinberg projector difference, on dimensions.** Let `ρ` be an irreducible representation
