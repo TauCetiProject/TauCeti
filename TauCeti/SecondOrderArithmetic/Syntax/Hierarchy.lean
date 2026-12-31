@@ -7,6 +7,7 @@ module
 
 public import TauCeti.SecondOrderArithmetic.Syntax.L2
 import Mathlib.Tactic.FinCases
+import TauCeti.Data.Fin.Tuple.Basic
 
 /-!
 # Arithmetical formula hierarchy for `L₂`
@@ -33,6 +34,8 @@ and negation duality for the language `L₂` of second-order arithmetic:
   `Σ⁰₁` formulas into a `Σ⁰₀` base case and a non-`Σ⁰₀` existential-quantifier step.
 * `TauCeti.SecondOrder.BoundedFormula.boundExN`: single-witness bounded truncation of leading
   non-`Σ⁰₀` existential number quantifiers of a formula.
+* `TauCeti.SecondOrder.BoundedFormula.leastWitness`: least-witness formula combinator on the last
+  bound number variable, preserving `IsSigma00` and `IsSetQF`.
 
 ## References
 
@@ -808,6 +811,55 @@ theorem IsArithLevel.isSigma00_boundExN {n s : ℕ} {φ : BoundedFormula L2 α �
       exact (isSigma00_exLtN_iff _).mpr (ih.substBoundN _))
 
 end BoundExN
+
+section LeastWitness
+
+open TauCeti.SecondOrderArithmetic
+
+variable {α : Type u'} {β : Type v'}
+
+/-- Formula stating that the last bound number variable is the least witness to `φ` (holding all
+other variables fixed). Preserves `Σ⁰₀` (`isSigma00_leastWitness_iff`) and arithmeticality
+(`isSetQF_leastWitness_iff`). -/
+def leastWitness {n s : ℕ} (φ : BoundedFormula L2 α β (n + 1) s) :
+    BoundedFormula L2 α β (n + 1) s :=
+  φ ⊓ L2.allLtN (&(Fin.last n)) (∼(φ.insertN (Fin.last n).castSucc))
+
+/-- Defining equation for `leastWitness`. -/
+theorem leastWitness_def {n s : ℕ} (φ : BoundedFormula L2 α β (n + 1) s) :
+    φ.leastWitness = φ ⊓ L2.allLtN (&(Fin.last n)) (∼(φ.insertN (Fin.last n).castSucc)) :=
+  (rfl)
+
+/-- `leastWitness` preserves and reflects `IsSetQF`. -/
+@[simp] theorem isSetQF_leastWitness_iff {n s : ℕ} {φ : BoundedFormula L2 α β (n + 1) s} :
+    φ.leastWitness.IsSetQF ↔ φ.IsSetQF := by
+  simp only [leastWitness_def, isSetQF_inf_iff, isSetQF_allLtN_iff, isSetQF_not_iff]
+  exact ⟨And.left, fun h => ⟨h, h.insertN⟩⟩
+
+/-- `leastWitness` preserves and reflects `IsSigma00`. -/
+@[simp] theorem isSigma00_leastWitness_iff {n s : ℕ} {φ : BoundedFormula L2 α β (n + 1) s} :
+    φ.leastWitness.IsSigma00 ↔ φ.IsSigma00 := by
+  simp only [leastWitness_def, isSigma00_inf_iff, isSigma00_allLtN_iff, isSigma00_not_iff]
+  exact ⟨And.left, fun h => ⟨h, h.insertN⟩⟩
+
+/-- Applying `leastWitness` to a `Σ⁰₀` formula yields a `Σ⁰₀` formula. -/
+theorem IsSigma00.leastWitness {n s : ℕ} {φ : BoundedFormula L2 α β (n + 1) s}
+    (h : φ.IsSigma00) : φ.leastWitness.IsSigma00 :=
+  isSigma00_leastWitness_iff.mpr h
+
+/-- `φ.leastWitness` holds at `xs` iff `φ` holds at `xs` and fails at every smaller value in the
+last bound number slot. -/
+@[simp] theorem realize_leastWitness {N : Type w} [L2.Structure N] {M : SecondOrder.Model N}
+    {n s : ℕ} (φ : BoundedFormula L2 α β (n + 1) s) {v : α → N} {xs : Fin (n + 1) → N}
+    {V : β → CodedSet M} {Xs : Fin s → CodedSet M} :
+    φ.leastWitness.Realize M v xs V Xs ↔
+      φ.Realize M v xs V Xs ∧
+        ∀ y : N, L2.lt y (xs (Fin.last n)) → ¬ φ.Realize M v (Fin.snoc (Fin.init xs) y) V Xs := by
+  simp only [leastWitness_def, realize_inf, L2.realize_allLtN, realize_not, realize_insertN,
+    FirstOrder.Language.Term.realize_var, Function.comp_apply, Sum.elim_inr,
+    Fin.removeNth_castSucc_snoc, Fin.removeNth_last]
+
+end LeastWitness
 
 section Witnesses
 

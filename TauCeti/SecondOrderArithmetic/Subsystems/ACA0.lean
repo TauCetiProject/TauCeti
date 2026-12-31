@@ -22,8 +22,9 @@ equivalent [S, III.1.3; DM, Thms. 5.6.2, 5.7.2]:
 3. every coded total function `f : CodedSet M` (`f.IsNatSeq`) has a coded range in `M`;
 4. every injective coded total function `f : CodedSet M` has a coded range in `M`.
 
-The proofs directly reuse the quantifier-contraction and truncation combinators
-`BoundedFormula.contractExN`, `BoundedFormula.contractPair`, and `BoundedFormula.boundExN`,
+The proofs directly reuse the quantifier-contraction, truncation, and least-witness combinators
+`BoundedFormula.contractExN`, `BoundedFormula.contractPair`, `BoundedFormula.boundExN`, and
+`BoundedFormula.leastWitness`,
 together with `exists_compl_codedSet` (`Subsystems.Basic`), `L2.exPairFormula`,
 `L2.exists_codedSet_pair_rel`, `L2.exists_fst_proj_of_models_sigma0kCA_one`, and
 `L2.exists_snd_proj_of_models_sigma0kCA_one` (`Coding.Pairing`), and the doubling/parity lemmas
@@ -162,26 +163,6 @@ section Range
 
 variable {N : Type w} [L2.Structure N] {M : SecondOrder.Model N}
 
-/-- Formula on context `(ρ, x, y)` stating that `y` is the least witness to `χ(ρ, x, y)`.
-Preserves `Σ⁰₀` (`isSigma00_leastWitnessFormula`). -/
-private def leastWitnessFormula {n s : ℕ} (χ : BareFormula L2 (n + 2) s) :
-    BareFormula L2 (n + 2) s :=
-  χ ⊓ L2.allLtN (&(Fin.last (n + 1))) (∼(χ.insertN (Fin.last (n + 1)).castSucc))
-
-private theorem isSigma00_leastWitnessFormula {n s : ℕ} {χ : BareFormula L2 (n + 2) s}
-    (hχ : χ.IsSigma00) : (leastWitnessFormula χ).IsSigma00 := by
-  simp [leastWitnessFormula, hχ, hχ.insertN]
-
-private theorem realize_leastWitnessFormula {n s : ℕ} (χ : BareFormula L2 (n + 2) s)
-    (ρ : Fin n → N) (x y : N) (σ : Fin s → CodedSet M) :
-    (leastWitnessFormula χ).Realize M (Fin.snoc (Fin.snoc ρ x) y) σ ↔
-      χ.Realize M (Fin.snoc (Fin.snoc ρ x) y) σ ∧
-        ∀ y' : N, L2.lt y' y → ¬ χ.Realize M (Fin.snoc (Fin.snoc ρ x) y') σ := by
-  simp only [leastWitnessFormula, BareFormula.Realize, BoundedFormula.realize_inf,
-    L2.realize_allLtN, BoundedFormula.realize_not, BoundedFormula.realize_insertN,
-    Fin.removeNth_castSucc_snoc, Fin.removeNth_last, Fin.init_snoc,
-    Term.realize_var, Function.comp_apply, Sum.elim_inr, Fin.snoc_last]
-
 /-- Formula on context `(ρ, u, v)` defining the graph relation `injGraphRel χ` of the injective
 function sending `u = L2.pair x y` (with `y` least for `χ(ρ, x, y)`) to `x + x`, and every other
 `u` to `(u + u) + 1` [S, III.1.3]. Preserves `Σ⁰₀` (`isSigma00_injGraphFormula`). -/
@@ -189,7 +170,7 @@ private def injGraphFormula {n s : ℕ} (χ : BareFormula L2 (n + 2) s) :
     BareFormula L2 (n + 2) s :=
   let u : L2.Term (Empty ⊕ Fin (n + 2)) := &(Fin.last n).castSucc
   let lw : BareFormula L2 (n + 4) s :=
-    ((leastWitnessFormula χ).insertN (Fin.last n).castSucc.castSucc).insertN
+    (χ.leastWitness.insertN (Fin.last n).castSucc.castSucc).insertN
       (Fin.last n).castSucc.castSucc.castSucc
   let outputEq : BareFormula L2 (n + 4) s :=
     (&(Fin.last (n + 1)).castSucc.castSucc : L2.Term (Empty ⊕ Fin (n + 4))) ='
@@ -201,7 +182,7 @@ private def injGraphFormula {n s : ℕ} (χ : BareFormula L2 (n + 2) s) :
 
 private theorem isSigma00_injGraphFormula {n s : ℕ} {χ : BareFormula L2 (n + 2) s}
     (hχ : χ.IsSigma00) : (injGraphFormula χ).IsSigma00 := by
-  simp [injGraphFormula, (isSigma00_leastWitnessFormula hχ).insertN.insertN]
+  simp [injGraphFormula, hχ.leastWitness.insertN.insertN]
 
 /-- Semantic relation realized by `injGraphFormula χ`. -/
 private def injGraphRel {n s : ℕ} (χ : BareFormula L2 (n + 2) s)
@@ -218,7 +199,7 @@ private theorem realize_injGraphFormula (hB : M ⊨ basicAxioms) (hI : M ⊨ sig
     BoundedFormula.realize_inf, BoundedFormula.realize_sup, BoundedFormula.realize_not,
     BoundedFormula.realize_equal, BoundedFormula.realize_insertN,
     Fin.removeNth_castSucc_snoc, Fin.removeNth_last, Fin.init_snoc,
-    realize_leastWitnessFormula, L2.realize_add, L2.realize_one,
+    BoundedFormula.realize_leastWitness, L2.realize_add, L2.realize_one,
     Term.realize_var, Function.comp_apply, Sum.elim_inr, Fin.snoc_last, Fin.snoc_castSucc,
     and_assoc]
 
