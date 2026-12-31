@@ -21,6 +21,9 @@ of `f`.
 A morphism `φ : M → N` of `(𝔤, K)`-modules (`TauCeti.GKModule.Hom`) has a transpose
 `φ^∨ : N^∨ → M^∨`, and transposition is contravariantly functorial.
 
+For admissible `M` on which `K` acts semisimply, `M` is isomorphic to `M^∨∨`
+(`TauCeti/RepresentationTheory/GKModule/Contragredient/Biduality.lean`).
+
 ## Main definitions
 
 * `TauCeti.GKModule.contragredientSubmodule M`: the `K`-finite linear forms, a Lie submodule of
