@@ -116,28 +116,33 @@ private theorem differentiableWithinAt_sectionCoord_mpullback
     (hX.comp_mdifferentiableWithinAt t hγ)
     (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (γ t))
 
-/-- Pairing both sides of `mfderiv_alongCurveWithin` against a differentiable field on the target
-gives the same number: the metric-compatible product rules on source and target differentiate the
-same inner product. -/
-private theorem inner_mfderiv_alongCurveWithin_eq (hf : IsLocalRiemannianIsometry I J f)
+/-- **Naturality of covariant differentiation along a curve under a local Riemannian isometry.**
+The differential of an isometry carries the Levi-Civita derivative of a differentiable tangent
+field along `γ` to the derivative of the transported field along `f ∘ γ`.
+
+The hypothesis `hV` expresses differentiability of the tangent field in local bundle
+coordinates. Where `s` does not have unique derivatives at `t`, both sides take the junk value
+`0`. -/
+theorem mfderiv_alongCurveWithin (hf : IsLocalRiemannianIsometry I J f)
     {γ : ℝ → M} {V : ∀ r, TangentSpace I (γ r)} {s : Set ℝ} {t : ℝ}
     (hγ : MDifferentiableWithinAt 𝓘(ℝ, ℝ) I γ s t)
-    (hV : DifferentiableWithinAt ℝ (sectionCoord ℝ (F := E) γ V (γ t)) s t)
-    (hfV : DifferentiableWithinAt ℝ
-      (sectionCoord ℝ (F := F) (f ∘ γ)
-        (fun r ↦ mfderiv I J f (γ r) (V r)) (f (γ t))) s t)
-    {Y : Π y : N, TangentSpace J y} (hY : MDiffAt (T% Y) (f (γ t))) :
-    inner ℝ
-        (mfderiv I J f (γ t) (alongCurveWithin (leviCivitaConnection I M) γ V s t))
-        (Y (f (γ t))) =
-      inner ℝ
-        (alongCurveWithin (leviCivitaConnection J N) (f ∘ γ)
-          (fun r ↦ mfderiv I J f (γ r) (V r)) s t)
-        (Y (f (γ t))) := by
+    (hV : DifferentiableWithinAt ℝ
+      (sectionCoord ℝ (F := E) γ V (γ t)) s t) :
+    mfderiv I J f (γ t)
+        (alongCurveWithin (leviCivitaConnection I M) γ V s t) =
+      alongCurveWithin (leviCivitaConnection J N) (f ∘ γ)
+        (fun r ↦ mfderiv I J f (γ r) (V r)) s t := by
+  -- Test both sides against differentiable vector fields `Y` on the target. The product rules
+  -- on source and target differentiate the same inner product, of `V` with the pullback of `Y`.
+  refine injective_inner_mdifferentiableAt_section J F (TangentSpace J) (f (γ t)) ?_
+  ext Y hY
+  dsimp only
   let W : ∀ r, TangentSpace J ((f ∘ γ) r) := fun r ↦ mfderiv I J f (γ r) (V r)
   let X : ∀ x : M, TangentSpace I x := mpullback I J f Y
   have hfγ : MDifferentiableWithinAt 𝓘(ℝ, ℝ) J (f ∘ γ) s t :=
     (hf.mdifferentiableAt (γ t)).comp_mdifferentiableWithinAt t hγ
+  have hfV : DifferentiableWithinAt ℝ (sectionCoord ℝ (F := F) (f ∘ γ) W (f (γ t))) s t :=
+    hf.contMDiff.contMDiffAt.differentiableWithinAt_sectionCoord_mfderiv (by simp) hγ hV
   have hsource :=
     (isMetricCompatible_leviCivitaConnection (I := I) (M := M)).derivWithin_inner_alongCurveWithin
       hγ hV (hf.differentiableWithinAt_sectionCoord_mpullback hγ hY)
@@ -167,30 +172,6 @@ private theorem inner_mfderiv_alongCurveWithin_eq (hf : IsLocalRiemannianIsometr
   simp only [Function.comp_apply] at htarget hderiv hsecond ⊢
   dsimp only [W] at hderiv hsecond
   linarith [hsource, htarget, hderiv, hsecond]
-
-/-- **Naturality of covariant differentiation along a curve under a local Riemannian isometry.**
-The differential of an isometry carries the Levi-Civita derivative of a differentiable tangent
-field along `γ` to the derivative of the transported field along `f ∘ γ`.
-
-The hypothesis `hV` expresses differentiability of the tangent field in local bundle
-coordinates. Where `s` does not have unique derivatives at `t`, both sides take the junk value
-`0`. -/
-theorem mfderiv_alongCurveWithin (hf : IsLocalRiemannianIsometry I J f)
-    {γ : ℝ → M} {V : ∀ r, TangentSpace I (γ r)} {s : Set ℝ} {t : ℝ}
-    (hγ : MDifferentiableWithinAt 𝓘(ℝ, ℝ) I γ s t)
-    (hV : DifferentiableWithinAt ℝ
-      (sectionCoord ℝ (F := E) γ V (γ t)) s t) :
-    mfderiv I J f (γ t)
-        (alongCurveWithin (leviCivitaConnection I M) γ V s t) =
-      alongCurveWithin (leviCivitaConnection J N) (f ∘ γ)
-        (fun r ↦ mfderiv I J f (γ r) (V r)) s t := by
-  have hfV : DifferentiableWithinAt ℝ
-      (sectionCoord ℝ (F := F) (f ∘ γ)
-        (fun r ↦ mfderiv I J f (γ r) (V r)) (f (γ t))) s t :=
-    hf.contMDiff.contMDiffAt.differentiableWithinAt_sectionCoord_mfderiv (by simp) hγ hV
-  refine injective_inner_mdifferentiableAt_section J F (TangentSpace J) (f (γ t)) ?_
-  ext Y hY
-  exact inner_mfderiv_alongCurveWithin_eq hf hγ hV hfV hY
 
 /-- The unrestricted form of naturality of covariant differentiation along a curve under a
 local Riemannian isometry. -/

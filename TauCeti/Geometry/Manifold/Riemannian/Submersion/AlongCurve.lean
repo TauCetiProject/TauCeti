@@ -132,15 +132,21 @@ theorem norm_curveVelocity_comp_le (hγ : MDifferentiableAt 𝓘(ℝ, ℝ) I γ 
   simpa only [curveVelocityWithin_univ] using
     h.norm_curveVelocityWithin_comp_le (s := Set.univ) hγ.mdifferentiableWithinAt
 
+omit [FiniteDimensional ℝ F] in
 /-- Along a curve differentiable within `s` at `t`, the projected velocity has the same norm as the
 source velocity if and only if the source velocity is horizontal. -/
 theorem norm_curveVelocityWithin_comp_eq_iff
     (hγ : MDifferentiableWithinAt 𝓘(ℝ, ℝ) I γ s t) :
     ‖curveVelocityWithin J (f ∘ γ) s t‖ = ‖curveVelocityWithin I γ s t‖ ↔
       curveVelocityWithin I γ s t ∈ (mfderiv I J f (γ t)).kerᗮ := by
+  -- The target is finite-dimensional, being the image of a tangent space under `df`.
+  have : FiniteDimensional ℝ F :=
+    .of_surjective (mfderiv I J f (γ t)).toLinearMap
+      (h.isSubmersion.surjective_mfderiv (by simp) (γ t))
   rw [curveVelocityWithin_map (h.isSubmersion.contMDiff.mdifferentiableAt (by simp)) hγ]
   exact h.norm_mfderiv_eq_iff (γ t) _
 
+omit [FiniteDimensional ℝ F] in
 /-- A differentiable curve has the same speed as its projection if and only if its velocity is
 horizontal. -/
 theorem norm_curveVelocity_comp_eq_iff (hγ : MDifferentiableAt 𝓘(ℝ, ℝ) I γ t) :
@@ -160,6 +166,7 @@ theorem pathELength_comp_le {a b : ℝ} (hγ : MDifferentiableOn 𝓘(ℝ, ℝ) 
         simpa only [NNReal.coe_one, one_mul] using
           h.norm_mfderiv_le (γ t) (mfderiv 𝓘(ℝ, ℝ) I γ t 1)))
 
+omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] in
 /-- A curve differentiable on `(a, b)` whose velocity is horizontal at every parameter in `(a, b)`
 has the same Riemannian path length on `[a, b]` as its projection. -/
 theorem pathELength_comp_eq_of_mem_orthogonal_ker {a b : ℝ}
@@ -175,7 +182,8 @@ theorem pathELength_comp_eq_of_mem_orthogonal_ker {a b : ℝ}
   have hv₂ : mfderiv 𝓘(ℝ, ℝ) I γ r 1 = curveVelocity I γ r :=
     (curveVelocity_apply (I := I)).symm
   rw [hv₁, hv₂, ← ofReal_norm, ← ofReal_norm,
-    (h.norm_curveVelocity_comp_eq_iff hγr).mpr (hhor r hr)]
+    curveVelocity_map (h.isSubmersion.contMDiff.mdifferentiableAt (by simp)) hγr,
+    h.norm_mfderiv _ _ (hhor r hr)]
 
 end Velocity
 

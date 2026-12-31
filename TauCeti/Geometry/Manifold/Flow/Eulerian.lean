@@ -258,8 +258,6 @@ theorem eulerianField_eq_of_coe_eq_timeDependentFlowOf [T2Space M] [IsManifold I
   have hd := hasMFDerivAt_timeDependentFlowOf hX (s := s) (t := t) (x := x)
     (mem_timeDependentFlowDomain.2 (hcomplete.mem_flowDomain _ _))
   have htraj : (fun u ↦ φ u x) = fun u ↦ timeDependentFlowOf X s u x := funext fun u ↦ by rw [hφ]
-  rw [eulerianField_apply_apply, htraj, curveVelocity_apply, hd.mfderiv]
-  -- The derivative `1 ↦ 1 • X t (φ t x)` of the flow curve, evaluated at `1`.
-  exact (one_smul ℝ _).trans (by rw [hφ])
+  rw [eulerianField_apply_apply, htraj, curveVelocity_eq_of_hasMFDerivAt hd, hφ]
 
 end TauCeti

@@ -239,12 +239,10 @@ private theorem hasDerivAt_neg_comp_maximalIntegralCurve_neg_mgradient
 theorem curveVelocity_maximalIntegralCurve_neg_mgradient (hf : ContMDiff I 𝓘(ℝ) 2 f)
     (ht : t ∈ maximalIntegralCurveInterval (-mgradient I f) x) :
     curveVelocity I (maximalIntegralCurve (-mgradient I f) x) t =
-      -mgradient I f (maximalIntegralCurve (-mgradient I f) x t) := by
-  rw [← curveVelocityWithin_univ]
-  exact curveVelocityWithin_eq_of_hasMFDerivWithinAt
+      -mgradient I f (maximalIntegralCurve (-mgradient I f) x t) :=
+  curveVelocity_eq_of_hasMFDerivAt
     ((isMIntegralCurveOn_maximalIntegralCurve (contMDiff_neg_mgradient_one hf)).isMIntegralCurveAt
-      (isOpen_maximalIntegralCurveInterval.mem_nhds ht)).hasMFDerivAt.hasMFDerivWithinAt
-    uniqueDiffWithinAt_univ
+      (isOpen_maximalIntegralCurveInterval.mem_nhds ht)).hasMFDerivAt
 
 /-- **The energy identity on a bounded time interval.** Between two times `a` and `b` of its
 interval of definition, the energy `½ ∫ ‖γ'‖²` of the maximal integral curve `γ` of `-grad f` is

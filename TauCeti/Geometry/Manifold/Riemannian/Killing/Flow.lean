@@ -105,9 +105,7 @@ private theorem IsKillingField.norm_variationField_flowOf (h : IsKillingField I 
       simpa only [mem_flowDomain, ofPred_mem_eq] using
         isOpen_maximalIntegralCurveInterval.mem_nhds (mem_flowDomain.mp hq)
     have hderiv := ((isMIntegralCurveOn_flowOf hX (c q)).isMIntegralCurveAt htime).hasMFDerivAt
-    simpa only [curveVelocityWithin_univ, F] using
-      curveVelocityWithin_eq_of_hasMFDerivWithinAt hderiv.hasMFDerivWithinAt
-        uniqueDiffWithinAt_univ
+    exact curveVelocity_eq_of_hasMFDerivAt hderiv
   have heq := h.norm_variationField_eq isOpen_maximalIntegralCurveInterval
     isPreconnected_maximalIntegralCurveInterval hF hcurve (mem_flowDomain.mp ht)
       (mem_flowDomain.mp (mem_flowDomain_zero (hX (c 0))))
@@ -127,10 +125,8 @@ that flow exists. No completeness of the vector field or the Riemannian metric i
   obtain ⟨s, hs, c, hgeo⟩ := exists_geodesicCurveOnFrom p v
   have hc0 := hgeo.base_eq
   have hc := hgeo.isGeodesicCurveOn.contMDiffOn.contMDiffAt hs
-  have hvel : curveVelocity I c 0 = v := by
-    simpa only [curveVelocityWithin_univ] using
-      curveVelocityWithin_eq_of_hasMFDerivWithinAt
-        (hgeo.hasMFDerivAt_zero hs).hasMFDerivWithinAt uniqueDiffWithinAt_univ
+  have hvel : curveVelocity I c 0 = v :=
+    curveVelocity_eq_of_hasMFDerivAt (hgeo.hasMFDerivAt_zero hs)
   have hflow : MDifferentiableAt I I (flowOf X t) p := by
     have hf := contMDiffAt_flowOf_comp (by simp) h.contMDiff contMDiffAt_const contMDiffAt_id ht
     exact hf.mdifferentiableAt (by simp)

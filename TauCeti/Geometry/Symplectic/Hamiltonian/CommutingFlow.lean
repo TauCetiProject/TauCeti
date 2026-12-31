@@ -771,10 +771,8 @@ theorem mfderiv_hamiltonianFlowAction_apply (x : M) (v w : ι → ℝ) :
       simp only [comp_apply, ho, add_comm v, hσ.hamiltonianFlowAction_add_apply hF hcomm hc]
       rw [← Pi.single_smul', smul_eq_mul, mul_one,
         hσ.hamiltonianFlowAction_single_apply hF hcomm hc]
-    have hvel := Manifold.curveVelocityWithin_eq_of_hasMFDerivWithinAt
-      (isMIntegralCurve_globalFlow ((hv i).of_le (by exact_mod_cast le_top)) (hc i) (o v)
-        0).hasMFDerivWithinAt uniqueDiffWithinAt_univ
-    rw [Manifold.curveVelocityWithin_univ] at hvel
+    have hvel := Manifold.curveVelocity_eq_of_hasMFDerivAt
+      (isMIntegralCurve_globalFlow ((hv i).of_le (by exact_mod_cast le_top)) (hc i) (o v) 0)
     have h1 := MDifferentiableAt.curveVelocity_comp_mfderiv (hd _) hcd
     have h0 : v + (0 : ℝ) • Pi.single i (1 : ℝ) = v := by simp
     rw [hflow, hvel, h0] at h1

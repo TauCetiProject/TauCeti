@@ -408,10 +408,8 @@ whenever the trajectory is in its domain. -/
 theorem curveVelocity_flowOf
     (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {t : ℝ} {x : M}
     (ht : (t, x) ∈ flowDomain v) :
-    Manifold.curveVelocity I (fun s ↦ flowOf v s x) t = v (flowOf v t x) := by
-  simpa only [Manifold.curveVelocityWithin_univ] using
-    Manifold.curveVelocityWithin_eq_of_hasMFDerivWithinAt
-      (isMIntegralCurveAt_flowOf hv ht).hasMFDerivAt.hasMFDerivWithinAt uniqueDiffWithinAt_univ
+    Manifold.curveVelocity I (fun s ↦ flowOf v s x) t = v (flowOf v t x) :=
+  Manifold.curveVelocity_eq_of_hasMFDerivAt (isMIntegralCurveAt_flowOf hv ht).hasMFDerivAt
 
 /-- A maximal-flow trajectory is differentiable at every time in its domain. -/
 theorem mdifferentiableAt_flowOf

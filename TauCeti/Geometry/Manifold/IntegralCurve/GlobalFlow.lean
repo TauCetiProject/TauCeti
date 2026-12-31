@@ -256,10 +256,9 @@ theorem forall_globalFlow_eq_self_iff (x : M) :
       rw [← funext h]
       exact isMIntegralCurve_globalFlow hv hcomplete x
     calc
-      v x = Manifold.curveVelocityWithin I (fun _ : ℝ ↦ x) univ 0 :=
-        (Manifold.curveVelocityWithin_eq_of_hasMFDerivWithinAt
-          (hγ 0).hasMFDerivWithinAt uniqueDiffWithinAt_univ).symm
-      _ = 0 := Manifold.curveVelocityWithin_const x
+      v x = Manifold.curveVelocity I (fun _ : ℝ ↦ x) 0 :=
+        (Manifold.curveVelocity_eq_of_hasMFDerivAt (hγ 0)).symm
+      _ = 0 := Manifold.curveVelocity_const x
   · intro h t
     exact globalFlow_eq_of_isMIntegralCurve hv hcomplete (isMIntegralCurve_const h) t
 

@@ -255,10 +255,8 @@ private theorem exists_mem_velocitySet_comap {L : Subgroup G} (d : ImmersedLieSu
     (d.contMDiff_toHom.mdifferentiableAt (x := 1) (by simp)) hη
   rw [hfc] at h
   -- Both velocities are read in the tangent space at `c 0`, which is `E` by definition.
-  exact (curveVelocityWithin_eq_of_hasMFDerivWithinAt (I := I) (γ := c) (t := 0) (s := univ)
-    h.hasMFDerivWithinAt uniqueDiffWithinAt_univ).symm.trans
-    (curveVelocityWithin_eq_of_hasMFDerivWithinAt (I := I) (γ := c) (t := 0) (s := univ)
-      hξ.hasMFDerivWithinAt uniqueDiffWithinAt_univ)
+  exact (curveVelocity_eq_of_hasMFDerivAt (I := I) (γ := c) (t := 0) h).symm.trans
+    (curveVelocity_eq_of_hasMFDerivAt (I := I) (γ := c) (t := 0) hξ)
 
 /-- **The integral leaf subgroup of the span of the velocities lies in `K`.** The velocities of the
 curves in the preimage of `K` in the leaf span the Lie algebra of the leaf, so this preimage is the

@@ -69,10 +69,8 @@ theorem IsPrimitiveOn.setLIntegral_enorm_curveVelocity_le_of_le_norm_metricDual
       have ht' := hTab ht
       have hs : s ∈ 𝓝 t := mem_of_superset (Ioo_mem_nhds ht'.1 ht'.2)
         (Ioo_subset_Icc_self.trans hseg)
-      have hv : Manifold.curveVelocity I γ t = -α.metricDual (γ t) := by
-        rw [← Manifold.curveVelocityWithin_univ]
-        exact Manifold.curveVelocityWithin_eq_of_hasMFDerivWithinAt
-          (hγ.isMIntegralCurveAt hs).hasMFDerivAt.hasMFDerivWithinAt uniqueDiffWithinAt_univ
+      have hv : Manifold.curveVelocity I γ t = -α.metricDual (γ t) :=
+        Manifold.curveVelocity_eq_of_hasMFDerivAt (hγ.isMIntegralCurveAt hs).hasMFDerivAt
       rw [hv, eNorm_neg, ← ofReal_norm]
       apply ENNReal.ofReal_le_ofReal
       rw [le_div_iff₀ hc]
