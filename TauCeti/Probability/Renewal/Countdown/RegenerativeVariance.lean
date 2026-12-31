@@ -9,8 +9,9 @@ public import TauCeti.Probability.MarkovChain.RegenerativeVariance
 public import TauCeti.Probability.Renewal.Countdown.CycleSum
 public import TauCeti.Probability.Renewal.Countdown.Invariant
 import TauCeti.Algebra.BigOperators.Group.Finset.Indicator
-import TauCeti.MeasureTheory.Function.LpSeminorm.Affine
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.LpSeminorm.SMul
+import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 
 /-!
 # The regenerative variance of the countdown chain
@@ -101,9 +102,9 @@ theorem regenerativeVariance_countdownKernel (π : Measure ℕ) (f : ℕ → ℝ
       π.real {0} * ∫ j, (∑ k ∈ range (j + 1), (f k - ∫ u, f u ∂π)) ^ 2 ∂μ := by
   have h := (μ.hasLaw_cycleSum_zero_countdownKernel fun z => f z - ∫ u, f u ∂π).integral_comp
     (f := fun x : ℝ => x ^ 2) (by fun_prop)
-  rw [integral_map (measurable_of_countable _).aemeasurable (by fun_prop)] at h
-  rw [Kernel.regenerativeVariance_def, ← h]
-  rfl
+  rw [integral_map (measurable_of_countable _).aemeasurable (by fun_prop),
+    Function.comp_def] at h
+  rw [Kernel.regenerativeVariance_def, h]
 
 /-! ### The number of resets -/
 
@@ -162,7 +163,7 @@ theorem memLp_cycleSum_apply_indicator_singleton_zero_countdownKernel_iff {E : T
       MemLp (fun j : ℕ => (j : ℝ)) q μ := by
   rw [memLp_cycleSum_zero_countdownKernel_iff,
     funext (sum_range_succ_apply_indicator_singleton_zero g)]
-  exact memLp_smul_const_add_iff hg _
+  exact (memLp_add_iff_memLp_left' (memLp_const _)).trans (memLp_smul_const_iff hg)
 
 /-- For the countdown chain with a nonzero σ-finite invariant measure `π`, the sum of the indicator
 of `0` minus its integral `π.real {0}` over the return cycle from `0` is in `Lᵠ` exactly when the
@@ -204,22 +205,12 @@ theorem memLp_poissonSolution_indicator_singleton_zero_countdownKernel_iff
     MemLp (μ.countdownKernel.poissonSolution π (({0} : Set ℕ).indicator (1 : ℕ → ℝ)) 0) n π ↔
       MemLp (fun j : ℕ => (j : ℝ)) (n + 1 : ℕ) μ := by
   have hp := (μ.measureReal_singleton_zero_pos_of_invariant_countdownKernel hπ).ne'
-  have hmem (ρ : Measure ℕ) [SigmaFinite ρ] (m : ℕ) : MemLp (fun j : ℕ => (j : ℝ)) m ρ ↔
-      Integrable (fun j : ℕ => (j : ℝ) ^ m) ρ := by
-    rcases eq_or_ne m 0 with rfl | hm
-    · -- Both sides say that `ρ` is finite, since the cast vanishes only at `0`.
-      have hsupp : Function.support (fun j : ℕ => ‖(j : ℝ)‖ₑ) = {0}ᶜ := by ext; simp
-      rw [Nat.cast_zero, memLp_zero_iff, hsupp]
-      simp only [pow_zero, integrable_const_iff, one_ne_zero, false_or, isFiniteMeasure_iff,
-        AEStronglyMeasurable.of_discrete, true_and]
-      rw [← measure_add_measure_compl (measurableSet_singleton 0), ENNReal.add_lt_top]
-      exact (and_iff_right measure_singleton_lt_top).symm
-    · rw [← integrable_norm_rpow_iff .of_discrete (by simpa using hm) (by simp)]
-      simp only [Real.norm_natCast, ENNReal.toReal_natCast, Real.rpow_natCast]
   have hlin : MemLp (fun j : ℕ => -π.real {0} * j) n π ↔ MemLp (fun j : ℕ => (j : ℝ)) n π := by
     simpa only [smul_eq_mul, mul_comm] using
       memLp_smul_const_iff (f := fun j : ℕ => (j : ℝ)) (neg_ne_zero.2 hp)
-  rw [funext (μ.poissonSolution_indicator_singleton_zero_countdownKernel π), hlin, hmem π, hmem μ,
+  rw [funext (μ.poissonSolution_indicator_singleton_zero_countdownKernel π), hlin,
+    TauCeti.memLp_natCast_natCast_iff_integrable_pow,
+    TauCeti.memLp_natCast_natCast_iff_integrable_pow,
     ← integrable_pow_countdownInvariantMeasure_iff]
   conv_lhs => rw [μ.eq_smul_countdownInvariantMeasure hπ]
   exact integrable_smul_measure (fun h => hp (by simp [measureReal_def, h]))

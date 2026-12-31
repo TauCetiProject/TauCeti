@@ -12,6 +12,7 @@ public import TauCeti.Probability.Distributions.Zipf.Basic
 import Mathlib.Analysis.PSeries
 import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import Mathlib.NumberTheory.LSeries.Dirichlet
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
 import TauCeti.Probability.Moments.IntegrableExpMul
 
@@ -99,12 +100,8 @@ theorem integrable_pow_map_cast_zipfMeasure_iff (hs : 1 < s) (m : ℕ) :
 theorem memLp_natCast_zipfMeasure_iff (hs : 1 < s) (m : ℕ) :
     MemLp (fun k : ℕ => (k : ℝ)) m (zipfMeasure s) ↔ (m : ℝ) + 1 < s := by
   have := isProbabilityMeasure_zipfMeasure hs
-  rcases eq_or_ne m 0 with rfl | hm
-  · rw [Nat.cast_zero, memLp_zero_iff]
-    exact iff_of_true ⟨.of_discrete, measure_lt_top _ _⟩ (by simpa using hs)
-  rw [← integrable_norm_rpow_iff .of_discrete (by simpa using hm) (by simp)]
-  simp only [Real.norm_natCast, ENNReal.toReal_natCast, Real.rpow_natCast]
-  exact (integrable_pow_zipfMeasure_iff hs m).trans lt_sub_iff_add_lt
+  exact (memLp_natCast_natCast_iff_integrable_pow m).trans
+    ((integrable_pow_zipfMeasure_iff hs m).trans lt_sub_iff_add_lt)
 
 /-- The `m`-th moment of the real cast of a Zipf law is `ζ(s - m) / ζ(s)` whenever `m < s - 1`. -/
 theorem integral_pow_map_cast_zipfMeasure {m : ℕ} (hm : (m : ℝ) < s - 1) :

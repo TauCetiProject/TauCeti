@@ -12,6 +12,7 @@ import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SumIntegralComparisons
 import TauCeti.MeasureTheory.Integral.Lebesgue.Encard
 import TauCeti.MeasureTheory.Measure.Interval
+import TauCeti.Probability.Kernel.Invariance
 
 /-!
 # The invariant tail measure of a countdown chain
@@ -164,11 +165,9 @@ omit [IsProbabilityMeasure μ] in
 a reset at zero and from the state `j + 1`. -/
 private theorem apply_singleton_of_invariant_countdownKernel {π : Measure ℕ}
     (hπ : μ.countdownKernel.Invariant π) (j : ℕ) : π {j} = π {0} * μ {j} + π {j + 1} := by
-  conv_lhs => rw [← hπ.def, Measure.bind_apply (measurableSet_singleton j)
-    μ.countdownKernel.measurable.aemeasurable, lintegral_countable',
-    tsum_eq_zero_add' CompleteLattice.summable]
-  rw [tsum_eq_single j fun k hk => by simp [hk]]
-  simp [mul_comm]
+  rw [← Kernel.invariant_iff_singleton.1 hπ j, tsum_eq_zero_add' CompleteLattice.summable,
+    tsum_eq_single j fun k hk => by simp [hk]]
+  simp
 
 omit [IsProbabilityMeasure μ] in
 /-- A nonzero σ-finite invariant measure of the countdown chain charges zero. -/
