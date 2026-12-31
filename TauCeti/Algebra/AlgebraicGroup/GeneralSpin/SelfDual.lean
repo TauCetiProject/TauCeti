@@ -19,8 +19,12 @@ cocharacters is given by the symmetric matrix
 `((1, 1, 1), (1, 0, 1), (1, 1, 2))`,
 
 of determinant `-1`. It carries the short simple root `ε₁ - ε₂` to the coroot of the long simple
-root `2ε₂ - ε₀`, and the long simple root to the coroot of the short one. The simple roots and
-coroots determine it as an isomorphism of root data.
+root `2ε₂ - ε₀`, and the long simple root to the coroot of the short one. An isomorphism of lattices
+which matches the simple roots and the simple coroots is an isomorphism of based root data. It is
+not unique, since the center of `GSp₄` is a one-dimensional torus: the automorphism
+`(x₁, x₂; x₀) ↦ (x₁, x₂; -x₁ - x₂ - x₀)` of the characters fixes the roots, and its transpose fixes
+the coroots. The isomorphism chosen here is the one which sends the multiplier `ε₀` to the character
+`Υ = 2ε₀ + ε₁ + ε₂` of `GSpin₅` (`TauCeti.gspFourDualityEquiv_multiplier`), and not to `-Υ`.
 
 For `n ≥ 3` the root systems of `GSp₂ₙ` and of its dual `GSpin_{2n+1}` have the different types `Cₙ`
 and `Bₙ`. For `n = 2` the duality `GSp₄^∨ = GSpin₅` (`TauCeti.flip_gspRootDatum`) says that `GSp₄`
@@ -44,8 +48,11 @@ and `GSpin₅` have isomorphic root data.
 ## References
 
 * V. Pilloni, *Higher coherent cohomology and p-adic modular forms of singular weights*, §5.1.1,
-  for the matrix. The basis of characters used there is `(ε₁, ε₂, ε₀)`, and the simple roots are
-  the negatives of those of `TauCeti.gspBase`.
+  for the matrix. The basis of characters used there is `(ε₁, ε₂, ε₀)`. The simple roots printed
+  there are `ε₁ - ε₂` and `ε₀ - 2ε₂`, with coroots `ε₁∨ - ε₂∨` and `ε₂∨`. The second coroot has the
+  wrong sign (`TauCeti.gspRootDatum_two_pairing_negativeLong_positiveLong`). With the simple roots
+  `ε₂ - ε₁` and `ε₀ - 2ε₂`, the negatives of those of `TauCeti.gspBase`, and their coroots
+  `ε₂∨ - ε₁∨` and `-ε₂∨`, the matrix exchanges simple roots and simple coroots.
 * B. Conrad, *Reductive Group Schemes* (2014), Theorem 6.1.17.
 -/
 
@@ -148,6 +155,24 @@ theorem gspFourDualityEquiv_apply_fst_one (x : (ULift.{u} (Fin 2) →₀ ℤ) ×
 @[simp]
 theorem gspFourDualityEquiv_apply_snd (x : (ULift.{u} (Fin 2) →₀ ℤ) × ℤ) :
     (gspFourDualityEquiv x).2 = x.1 ⟨0⟩ + x.1 ⟨1⟩ + 2 * x.2 :=
+  (rfl)
+
+/-- The first coordinate of the character corresponding to a cocharacter is `y₁ + y₂ - y₀`. -/
+@[simp]
+theorem gspFourDualityEquiv_symm_apply_fst_zero (y : (ULift.{u} (Fin 2) → ℤ) × ℤ) :
+    (gspFourDualityEquiv.symm y).1 ⟨0⟩ = y.1 ⟨0⟩ + y.1 ⟨1⟩ - y.2 :=
+  (rfl)
+
+/-- The second coordinate of the character corresponding to a cocharacter is `y₁ - y₂`. -/
+@[simp]
+theorem gspFourDualityEquiv_symm_apply_fst_one (y : (ULift.{u} (Fin 2) → ℤ) × ℤ) :
+    (gspFourDualityEquiv.symm y).1 ⟨1⟩ = y.1 ⟨0⟩ - y.1 ⟨1⟩ :=
+  (rfl)
+
+/-- The multiplier coordinate of the character corresponding to a cocharacter is `y₀ - y₁`. -/
+@[simp]
+theorem gspFourDualityEquiv_symm_apply_snd (y : (ULift.{u} (Fin 2) → ℤ) × ℤ) :
+    (gspFourDualityEquiv.symm y).2 = y.2 - y.1 ⟨0⟩ :=
   (rfl)
 
 /-- **The matrix of `gspFourDualityEquiv`** in the coordinates `(x₁, x₂, x₀)` is
@@ -280,8 +305,8 @@ theorem weightEquiv_gspFourRootDatumEquivFlip :
     gspFourRootDatumEquivFlip.{u}.weightEquiv = gspFourDualityEquiv :=
   RootPairing.Base.weightEquiv_equivOfSimple ..
 
-/-- On the characters of the dual, which are the cocharacters, the transpose of the self-duality of
-`GSp₄` is again `TauCeti.gspFourDualityEquiv`. -/
+/-- On the cocharacters of the dual, which are the characters of `GSp₄`, the transpose of the
+self-duality of `GSp₄` is again `TauCeti.gspFourDualityEquiv`. -/
 @[simp]
 theorem coweightEquiv_gspFourRootDatumEquivFlip :
     gspFourRootDatumEquivFlip.{u}.coweightEquiv = gspFourDualityEquiv := by

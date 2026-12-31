@@ -77,10 +77,11 @@ private def splitRootModel :
     exact (rootGroups R m).isSimpleRoot_root_iff fun p ↦
       rootGroups_rootVector_mem_lieSubalgebra_borelHopfIdeal_iff p
   weylGroupEquiv := (MulEquiv.subgroupCongr (by simp only [standardPinning_torus])).trans
-    ((rootGroups R m).weylGroupEquiv (standardPinning R m).reductive)
+    (BialgHom.weylGroupEquiv (M := ULift.{u} (Fin (m + 1)) →₀ ℤ)
+      ((rootGroups R m).weylGroup_eq_map_weylGroup_of_reductive (standardPinning R m).reductive))
   weylGroupEquiv_apply w x := by
     rw [MulEquiv.trans_apply, LinearEquiv.refl_apply, LinearEquiv.refl_apply,
-      SplitMaximalTorus.RootGroups.weylGroupEquiv_smul]
+      BialgHom.weylGroupEquiv_smul]
     exact congrArg (fun v : MulAut _ ↦ Multiplicative.toAdd (v (.ofAdd x)))
       (MulEquiv.subgroupCongr_apply _ w)
 

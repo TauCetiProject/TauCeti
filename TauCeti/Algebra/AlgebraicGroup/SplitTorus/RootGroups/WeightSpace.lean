@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.AdjointWeight
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Differential
+import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Commutative
 
 /-!
@@ -43,6 +44,9 @@ fibres of `G` is used.
   nontrivial weight of `T` on `Lie G` is a root of `P`.
 * `TauCeti.SplitMaximalTorus.RootGroups.nontrivialAdjointWeights_eq_range_root`: over a nonzero ring
   the nontrivial weights are exactly the roots.
+* `TauCeti.SplitMaximalTorus.RootGroups.nontrivialAdjointWeights_baseChange_eq_range_root`: the
+  nontrivial weights of a nontrivial base change of `T` are the roots, if the cotangent space of the
+  base change of `G` is projective too.
 
 ## References
 
@@ -55,6 +59,7 @@ fibres of `G` is used.
 public section
 
 open TauCeti.AdditiveGroup
+open scoped TensorProduct
 
 universe u v w
 
@@ -184,5 +189,32 @@ theorem nontrivialAdjointWeights_eq_range_root [Nontrivial R] :
     ⟨fun h ↦ P.ne_zero i (Multiplicative.ofAdd.injective h), fun h ↦ ?_⟩
   have := (D.rootSpaceEquiv i).toEquiv.nontrivial_congr.mp inferInstance
   exact Submodule.nontrivial_iff_ne_bot.mp this h
+
+include D in
+/-- **The roots do not change under base change**: if the cotangent space of `G` at the identity is
+projective (for example, if `G` is smooth) and `T` has a system of root groups for `P`, then the
+nontrivial adjoint weights of the base change of `T` to any nontrivial ring `S` over which the
+cotangent space is again projective are the roots of `P`. The map `R → S` need not be injective,
+since the root spaces are free. -/
+theorem nontrivialAdjointWeights_baseChange_eq_range_root
+    (S : Type u) [CommRing S] [Algebra R S] [Nontrivial S]
+    [Module.Projective S (Bialgebra.CotangentSpace S (S ⊗[R] H))] :
+    Derivation.nontrivialAdjointWeights (T.baseChange S).coordinateMap.hom =
+      Set.range fun i ↦ Multiplicative.ofAdd (P.root i) := by
+  have : Nontrivial R := (algebraMap R S).domain_nontrivial
+  rw [← D.nontrivialAdjointWeights_eq_range_root]
+  refine Set.Subset.antisymm (fun α hα ↦ ?_) fun α hα ↦ ?_
+  · rw [Derivation.mem_nontrivialAdjointWeights] at hα ⊢
+    refine ⟨hα.1, fun h ↦ hα.2 ?_⟩
+    rw [adjointWeightSpace_baseChange, h, Submodule.baseChange_bot, Submodule.map_bot]
+  · rw [D.nontrivialAdjointWeights_eq_range_root] at hα
+    obtain ⟨i, hi⟩ := hα
+    have e : R ≃ₗ[R] Derivation.adjointWeightSpace T.coordinateMap.hom α := hi ▸ D.rootSpaceEquiv i
+    have : Module.Free R (Derivation.adjointWeightSpace T.coordinateMap.hom α) := .of_equiv e
+    refine Derivation.mem_nontrivialAdjointWeights.mpr
+      ⟨fun h ↦ P.ne_zero i (Multiplicative.ofAdd.injective (hi.trans h)), fun h ↦ ?_⟩
+    have hrank := finrank_adjointWeightSpace_baseChange S T α
+    rw [h, finrank_bot, ← e.finrank_eq, Module.finrank_self] at hrank
+    exact zero_ne_one hrank
 
 end TauCeti.SplitMaximalTorus.RootGroups
