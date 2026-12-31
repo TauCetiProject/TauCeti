@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Basic
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Specialization
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.FiniteType
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Iso
 import TauCeti.Algebra.AlgebraicGroup.Torus.AlgebraicallyClosed
 import TauCeti.Algebra.AlgebraicGroup.Torus.BaseChange
@@ -47,8 +46,6 @@ injective (`RingHom.injective_of_surjective_of_isNoetherianRing`), so `T_K = T'`
 
 * `TauCeti.HopfIdeal.IsMaximalTorus.baseChange`: over an algebraically closed field, a maximal
   torus stays maximal after any field extension.
-* `TauCeti.HopfIdeal.isMaximalTorus_baseChange_baseChange_iff`: maximality after an extension may be
-  tested in two stages.
 * `TauCeti.HopfIdeal.IsMaximalTorus.of_baseChange_of_isAlgebraic`: a closed subgroup which becomes a
   maximal torus after an algebraic extension is a maximal torus.
 * `TauCeti.HopfIdeal.isMaximalTorus_baseChangeHopfIdeal_of_maximal_points`: a split torus over a
@@ -104,24 +101,6 @@ theorem isMaximalTorus_baseChangeHopfIdeal_of_maximal_points {R : Type u} [CommR
   exact (Subgroup.mem_map_equiv (f := e.symm)).trans
     (CommHopfAlgCat.mem_quotientPointsSubgroup_iff_baseChangePointsMulEquiv_mem
       (K := k) T g).symm
-
-/-- **Maximality of a torus over `K` may be tested through an intermediate extension**: for a tower
-`k → E → K`, a closed subgroup `T` of `G` becomes a maximal torus of `G_K` exactly when `T_E` does,
-as a subgroup of `(G_E)_K`. -/
-theorem isMaximalTorus_baseChange_baseChange_iff {k : Type u} [CommRing k]
-    {H : FiniteTypeCommHopfAlgCat.{u, u} k} {I : HopfIdeal k H.obj} (E K : Type u) [CommRing E]
-    [Field K] [Algebra k E] [Algebra k K] [Algebra E K] [IsScalarTower k E K] :
-    IsMaximalTorus K (CommHopfAlgCat.baseChange (K := K) (CommHopfAlgCat.baseChange (K := E) H.obj))
-        (CommHopfAlgCat.baseChangeHopfIdeal (K := K)
-          (CommHopfAlgCat.baseChangeHopfIdeal (K := E) I)) ↔
-      IsMaximalTorus K (CommHopfAlgCat.baseChange (K := K) H.obj)
-        (CommHopfAlgCat.baseChangeHopfIdeal (K := K) I) := by
-  let e := FiniteTypeCommHopfAlgCat.baseChangeTowerIso (E := E) k K H
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · rw [← FiniteTypeCommHopfAlgCat.comapOfSurjective_baseChangeTowerIso_inv k K (E := E)]
-    exact h.comapOfIso e.symm
-  · rw [FiniteTypeCommHopfAlgCat.baseChangeHopfIdeal_baseChangeHopfIdeal k K (E := E)]
-    exact h.comapOfIso e
 
 variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
   {I : HopfIdeal k H}

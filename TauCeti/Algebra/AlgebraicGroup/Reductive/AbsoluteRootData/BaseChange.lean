@@ -74,9 +74,11 @@ private theorem isMaximalTorus_baseChange_torus :
   let _ : Algebra (AlgebraicClosure k) (AlgebraicClosure K) := φ.toRingHom.toAlgebra
   have : IsScalarTower k (AlgebraicClosure k) (AlgebraicClosure K) :=
     .of_algebraMap_eq fun a ↦ (φ.commutes a).symm
-  exact (HopfIdeal.isMaximalTorus_baseChange_baseChange_iff K (AlgebraicClosure K)).mpr <|
-    (HopfIdeal.isMaximalTorus_baseChange_baseChange_iff (AlgebraicClosure k) _).mp <|
-      D.isMaximalTorus_baseChange.baseChange (AlgebraicClosure K)
+  exact (HopfIdeal.isMaximalTorus_baseChangeHopfIdeal_baseChangeHopfIdeal_iff (E := K)
+    (AlgebraicClosure K)).mpr <|
+      (HopfIdeal.isMaximalTorus_baseChangeHopfIdeal_baseChangeHopfIdeal_iff
+        (E := AlgebraicClosure k) (AlgebraicClosure K)).mp <|
+          D.isMaximalTorus_baseChange.baseChange (AlgebraicClosure K)
 
 /-- The base change of the torus of an absolute root datum splits over the compositum of `K` with a
 splitting field. -/
@@ -117,14 +119,15 @@ noncomputable def baseChange :
   isReduced := D.isReduced
   base := D.base
   characterEquiv := D.characterEquiv.trans
-    (MulEquiv.toAdditive (D.torus.characterBaseChangeEquiv D.isTorus φ)).toIntLinearEquiv
+    (MulEquiv.toAdditive (D.torus.characterBaseChangeEquiv
+      (D.isTorus.multiplicativeType k _) φ)).toIntLinearEquiv
   image_range_root := by
-    refine (Set.image_comp (MulEquiv.toAdditive (D.torus.characterBaseChangeEquiv D.isTorus φ))
-      D.characterEquiv _).trans ?_
+    refine (Set.image_comp (MulEquiv.toAdditive (D.torus.characterBaseChangeEquiv
+      (D.isTorus.multiplicativeType k _) φ)) D.characterEquiv _).trans ?_
     rw [D.image_range_root]
     ext χ
     obtain ⟨χ, rfl⟩ := (MulEquiv.toAdditive
-      (D.torus.characterBaseChangeEquiv D.isTorus φ)).surjective χ
+      (D.torus.characterBaseChangeEquiv (D.isTorus.multiplicativeType k _) φ)).surjective χ
     exact (MulEquiv.toAdditive _).injective.mem_set_image.trans
       (D.torus.characterBaseChangeEquiv_mem_absoluteRoots_iff D.isTorus φ (χ := χ.toMul)).symm
   exists_reflection i := by
@@ -154,7 +157,8 @@ character of the torus of `G` attached to `x`. -/
 @[simp]
 theorem toMul_characterEquiv_baseChange (x : X) :
     ((D.baseChange φ).characterEquiv x).toMul =
-      D.torus.characterBaseChangeEquiv D.isTorus φ (D.characterEquiv x).toMul := (rfl)
+      D.torus.characterBaseChangeEquiv (D.isTorus.multiplicativeType k _) φ
+        (D.characterEquiv x).toMul := (rfl)
 
 /-- **The Galois action on the root datum of the torus of `G_K` is the restriction along `φ` of the
 action on that of the torus of `G`.** -/

@@ -65,11 +65,15 @@ universe u w
 variable {k K : Type u} [Field k] [Field K] [Algebra k K]
   {G : TauCeti.FiniteTypeCommHopfAlgCat.{u, u} k}
   {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {D : TauCeti.AbsoluteRootData G ι X Y}
-  {R : Type w} [CommRing R] [IsDomain R] {H : _root_.CommHopfAlgCat.{w} R}
-  [Algebra.FiniteType R H] [Algebra.Smooth R H] {r : ℕ} {p : TauCeti.Pinning R H r}
+  {φ : AlgebraicClosure k →ₐ[k] AlgebraicClosure K}
+
+section Restriction
+
+variable {R : Type w} [CommRing R] [ConnectedSpace (PrimeSpectrum R)]
+  {H : _root_.CommHopfAlgCat.{w} R} [Algebra.FiniteType R H] [Algebra.Smooth R H] {r : ℕ}
+  {p : TauCeti.Pinning R H r}
   {N : p.torus.RootModel p.borel D.base.flip}
   (L : N.PinnedAction (D.base.dualGaloisAction D.basedGaloisAction))
-  {φ : AlgebraicClosure k →ₐ[k] AlgebraicClosure K}
 
 namespace TauCeti.SplitMaximalTorus.RootModel.PinnedAction
 
@@ -87,8 +91,18 @@ theorem restrictProlongation_coordinate : (L.restrictProlongation φ).coordinate
     L.coordinate.comp (Field.absoluteGaloisGroup.mapOfProlongation φ).toMonoidHom :=
   ofIsPinnedIso_coordinate _ _
 
-variable [CharZero R] (L' : N.PinnedAction
-  ((D.baseChange φ).base.dualGaloisAction (D.baseChange φ).basedGaloisAction))
+end TauCeti.SplitMaximalTorus.RootModel.PinnedAction
+
+end Restriction
+
+variable {R : Type w} [CommRing R] [IsDomain R] [CharZero R] {H : _root_.CommHopfAlgCat.{w} R}
+  [Algebra.FiniteType R H] [Algebra.Smooth R H] {r : ℕ} {p : TauCeti.Pinning R H r}
+  {N : p.torus.RootModel p.borel D.base.flip}
+  (L : N.PinnedAction (D.base.dualGaloisAction D.basedGaloisAction))
+  (L' : N.PinnedAction
+    ((D.baseChange φ).base.dualGaloisAction (D.baseChange φ).basedGaloisAction))
+
+namespace TauCeti.SplitMaximalTorus.RootModel.PinnedAction
 
 /-- **The action on the dual group of `G_K` is the restriction of that for `G`**, for every lift. -/
 theorem coordinate_baseChange : L'.coordinate =
@@ -99,9 +113,7 @@ end TauCeti.SplitMaximalTorus.RootModel.PinnedAction
 
 namespace TauCeti.Langlands.LGroup
 
-variable [CharZero R] (L' : N.PinnedAction
-    ((D.baseChange φ).base.dualGaloisAction (D.baseChange φ).basedGaloisAction))
-  (A : Type*) [CommRing A] [Algebra R A]
+variable (A : Type*) [CommRing A] [Algebra R A]
 
 /-- **The homomorphism from the L-group of `G_K` to the L-group of `G`** given by an embedding `φ`
 of the algebraic closures: the identity of the dual group and the restriction `Γ_K → Γ_k`. -/

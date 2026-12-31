@@ -19,7 +19,8 @@ Let `T` be a torus in an affine group `G` of finite type over a field `k`, and l
 field extension. An embedding `φ` over `k` of the algebraic closure of `k` in that of `K` identifies
 the characters of `T` with those of `T_K` (`TauCeti.HopfIdeal.characterBaseChangeEquiv`). This file
 shows that this identification is Galois equivariant, matches the absolute roots, and carries the
-absolute Weyl group of `T` in `G` into that of `T_K` in `G_K`.
+absolute Weyl group of `T` in `G` into that of `T_K` in `G_K`. The identification of the characters
+and its equivariance hold for every closed subgroup `T` of multiplicative type.
 
 ## Main definitions
 
@@ -49,18 +50,22 @@ namespace TauCeti.HopfIdeal
 universe u
 
 variable {k K : Type u} [Field k] [Field K] [Algebra k K] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
-  (T : HopfIdeal k H.obj) (hT : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H T))
+  (T : HopfIdeal k H.obj)
+
+section Characters
+
+variable (hT : multiplicativeTypeCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H T))
   (φ : AlgebraicClosure k →ₐ[k] AlgebraicClosure K)
 
-/-- **The characters of `T` and of `T_K` are the same**, through extension of coefficients along an
-embedding `φ` of the algebraic closures. -/
+/-- **The characters of `T` and of `T_K` are the same**, for a closed subgroup `T` of multiplicative
+type, through extension of coefficients along an embedding `φ` of the algebraic closures. -/
 noncomputable def characterBaseChangeEquiv :
     CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.quotient H.obj T) ≃*
       CommHopfAlgCat.geometricCharacterGroup
         (CommHopfAlgCat.quotient (CommHopfAlgCat.baseChange (K := K) H.obj)
           (CommHopfAlgCat.baseChangeHopfIdeal (K := K) T)) :=
   (CommHopfAlgCat.geometricCharacterBaseChangeEquiv
-    (hT.multiplicativeType k _).span_groupLike_algebraicClosure_eq_top φ).trans
+    hT.span_groupLike_algebraicClosure_eq_top φ).trans
     (MulEquiv.toAdditive.symm (CommHopfAlgCat.additiveCharacterLinearEquiv
       (CommHopfAlgCat.quotientBaseChangeIso (K := K) T).symm).toAddEquiv)
 
@@ -72,7 +77,7 @@ theorem characterBaseChangeEquiv_apply
     T.characterBaseChangeEquiv hT φ χ =
       CommHopfAlgCat.geometricCharacterMap (CommHopfAlgCat.quotientBaseChangeIso (K := K) T).inv
         (CommHopfAlgCat.geometricCharacterBaseChangeEquiv
-          (hT.multiplicativeType k _).span_groupLike_algebraicClosure_eq_top φ χ) := by
+          hT.span_groupLike_algebraicClosure_eq_top φ χ) := by
   rw [characterBaseChangeEquiv, MulEquiv.trans_apply]
   simp [MulEquiv.toAdditive]
 
@@ -97,6 +102,8 @@ theorem characterBaseChangeEquiv_comp_toAlgEquiv (γ : Field.absoluteGaloisGroup
   rw [characterBaseChangeEquiv_apply, characterBaseChangeEquiv_apply,
     CommHopfAlgCat.geometricCharacterBaseChangeEquiv_comp_toAlgEquiv]
 
+end Characters
+
 section Tower
 
 variable [Algebra (AlgebraicClosure k) (AlgebraicClosure K)]
@@ -112,24 +119,28 @@ private noncomputable abbrev towerEquiv :
       (AlgebraicClosure K)).trans
     (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k K H.obj (AlgebraicClosure K)).symm
 
-/-- The restriction from `G_K` to `T_K`, in terms of characters, is the extension of coefficients of
-the restriction from `G` to `T`. -/
-private theorem characterRestriction_towerEquiv_one_tmul (x : AlgebraicClosure k ⊗[k] H.obj) :
+/-- For `T` of multiplicative type, the restriction from `G_K` to `T_K`, in terms of characters, is
+the extension of coefficients of the restriction from `G` to `T`. -/
+private theorem characterRestriction_towerEquiv_one_tmul
+    (hT : multiplicativeTypeCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H T))
+    (hT' : multiplicativeTypeCommHopfAlgProperty K
+      (FiniteTypeCommHopfAlgCat.quotient (FiniteTypeCommHopfAlgCat.baseChange (K := K) H)
+        (CommHopfAlgCat.baseChangeHopfIdeal (K := K) T)))
+    (x : AlgebraicClosure k ⊗[k] H.obj) :
     (CommHopfAlgCat.mkQuotient (CommHopfAlgCat.baseChange (K := K) H.obj)
         (CommHopfAlgCat.baseChangeHopfIdeal (K := K) T)).hom.characterRestriction
-        ((hT.quotient_baseChangeHopfIdeal K).multiplicativeType K
-          _).span_groupLike_algebraicClosure_eq_top (towerEquiv K H (1 ⊗ₜ x)) =
+        hT'.span_groupLike_algebraicClosure_eq_top (towerEquiv K H (1 ⊗ₜ x)) =
       MonoidAlgebra.domCongr (AlgebraicClosure K) (AlgebraicClosure K)
         (T.characterBaseChangeEquiv hT
           (IsScalarTower.toAlgHom k (AlgebraicClosure k) (AlgebraicClosure K)))
         (MonoidAlgebra.mapAlgHom _ (Algebra.ofId (AlgebraicClosure k) (AlgebraicClosure K))
           ((CommHopfAlgCat.mkQuotient H.obj T).hom.characterRestriction
-            (hT.multiplicativeType k _).span_groupLike_algebraicClosure_eq_top x)) := by
+            hT.span_groupLike_algebraicClosure_eq_top x)) := by
   let ι := (CommHopfAlgCat.quotientBaseChangeIso (K := K) T).symm
   let b := (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k K
       (CommHopfAlgCat.quotient H.obj T) (AlgebraicClosure K)).symm.trans
     (CommHopfAlgCat.ofIso (CommHopfAlgCat.baseChangeFunctor (K := AlgebraicClosure K) |>.mapIso ι))
-  have hspan := (hT.multiplicativeType k _).span_groupLike_algebraicClosure_eq_top
+  have hspan := hT.span_groupLike_algebraicClosure_eq_top
   have hb : T.characterBaseChangeEquiv hT
       (IsScalarTower.toAlgHom k (AlgebraicClosure k) (AlgebraicClosure K)) =
       (groupLikeScalarTowerEquiv hspan).trans b.mapGroupLike := by
@@ -171,11 +182,14 @@ private theorem characterRestriction_towerEquiv_one_tmul (x : AlgebraicClosure k
 
 end Tower
 
+variable (hT : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H T))
+  (φ : AlgebraicClosure k →ₐ[k] AlgebraicClosure K)
+
 /-- **The identification of the characters of `T` and of `T_K` matches the absolute roots.** -/
 @[simp]
 theorem characterBaseChangeEquiv_mem_absoluteRoots_iff
     {χ : CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.quotient H.obj T)} :
-    Additive.ofMul (T.characterBaseChangeEquiv hT φ χ) ∈
+    Additive.ofMul (T.characterBaseChangeEquiv (hT.multiplicativeType k _) φ χ) ∈
         absoluteRoots (H := FiniteTypeCommHopfAlgCat.baseChange (K := K) H)
           (CommHopfAlgCat.baseChangeHopfIdeal (K := K) T) (hT.quotient_baseChangeHopfIdeal K) ↔
       Additive.ofMul χ ∈ T.absoluteRoots hT := by
@@ -185,15 +199,16 @@ theorem characterBaseChangeEquiv_mem_absoluteRoots_iff
   rw [mem_absoluteRoots_iff, mem_absoluteRoots_iff, toMul_ofMul, toMul_ofMul,
     ← Derivation.nontrivialAdjointWeights_comp_bialgEquiv (towerEquiv K H)]
   exact Derivation.apply_mem_nontrivialAdjointWeights_iff_of_baseChange _ _ _
-    (T.characterRestriction_towerEquiv_one_tmul hT)
+    (T.characterRestriction_towerEquiv_one_tmul (hT.multiplicativeType k _)
+      ((hT.quotient_baseChangeHopfIdeal K).multiplicativeType K _))
 
 /-- **The identification of the characters of `T` and of `T_K` carries the absolute Weyl group of
 `T` into that of `T_K`.** -/
 theorem conj_characterBaseChangeEquiv_mem_absoluteWeylGroup
     {w : MulAut (CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.quotient H.obj T))}
     (hw : w ∈ T.absoluteWeylGroup hT) :
-    (T.characterBaseChangeEquiv hT φ).symm.trans
-        (MulEquiv.trans w (T.characterBaseChangeEquiv hT φ)) ∈
+    (T.characterBaseChangeEquiv (hT.multiplicativeType k _) φ).symm.trans
+        (MulEquiv.trans w (T.characterBaseChangeEquiv (hT.multiplicativeType k _) φ)) ∈
       absoluteWeylGroup (H := FiniteTypeCommHopfAlgCat.baseChange (K := K) H)
         (CommHopfAlgCat.baseChangeHopfIdeal (K := K) T) (hT.quotient_baseChangeHopfIdeal K) := by
   let _ : Algebra (AlgebraicClosure k) (AlgebraicClosure K) := φ.toRingHom.toAlgebra
@@ -202,6 +217,7 @@ theorem conj_characterBaseChangeEquiv_mem_absoluteWeylGroup
   rw [absoluteWeylGroup_def] at hw ⊢
   rw [← BialgHom.mem_weylGroup_comp_bialgEquiv_iff _ (towerEquiv K H)]
   exact BialgHom.conj_mem_weylGroup_of_baseChange _ _ _
-    (T.characterRestriction_towerEquiv_one_tmul hT) hw
+    (T.characterRestriction_towerEquiv_one_tmul (hT.multiplicativeType k _)
+      ((hT.quotient_baseChangeHopfIdeal K).multiplicativeType K _)) hw
 
 end TauCeti.HopfIdeal

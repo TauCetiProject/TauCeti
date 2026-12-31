@@ -574,11 +574,11 @@ private theorem finiteDimensional_and_isGalois_adjoin_map (E : IntermediateField
   have : IsScalarTower k E L := .of_algebraMap_eq fun a ↦ (i.commutes a).symm
   -- `L` is a compositum of `K` and `E`.
   have h : IntermediateField.adjoin K (Set.range (algebraMap E L)) = ⊤ := by
-    apply IntermediateField.map_injective L.val
-    rw [IntermediateField.adjoin_map, ← Set.range_comp, ← AlgHom.fieldRange_eq_map,
-      IntermediateField.fieldRange_val]
-    exact congrArg (IntermediateField.adjoin K) (Set.ext fun x ↦
-      ⟨fun ⟨y, hy⟩ ↦ ⟨y, y.property, hy⟩, fun ⟨y, hy, hyx⟩ ↦ ⟨⟨y, hy⟩, hyx⟩⟩)
+    have hE : Set.range (algebraMap E L) = Subtype.val ⁻¹' (E.map φ : Set Ω') := by
+      ext y
+      exact ⟨fun ⟨x, hx⟩ ↦ ⟨x, x.property, congrArg Subtype.val hx⟩,
+        fun ⟨x, hx, hxy⟩ ↦ ⟨⟨x, hx⟩, Subtype.ext hxy⟩⟩
+    rw [hE, IntermediateField.adjoin_preimage_val_eq_top]
   exact ⟨TauCeti.IntermediateField.finiteDimensional_of_adjoin_image_eq_top k
       (K₁ := E) (s := .univ) (by rwa [Set.image_univ]),
     .tower_top_of_fieldRange_sup_fieldRange_eq_top (F := k) (H := E)
