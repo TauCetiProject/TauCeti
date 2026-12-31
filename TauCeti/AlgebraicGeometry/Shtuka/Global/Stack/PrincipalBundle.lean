@@ -42,6 +42,9 @@ corresponding stacks of vector bundles are `TauCeti.AlgebraicGeometry.shtukaStac
 * `TauCeti.GroupScheme.torsorShtukaStack.trivial`,
   `TauCeti.GroupScheme.torsorShtukaStack.autTrivialMulEquiv`: the trivial `𝒢`-shtuka and its
   automorphism group;
+* `TauCeti.GroupScheme.torsorShtukaStack.mapTrivialIso`,
+  `TauCeti.GroupScheme.torsorShtukaStack.coe_autTrivialMulEquiv_autMulEquivOfIso_mapAut`: the base
+  change of the trivial `𝒢`-shtuka and of its automorphism group;
 * `TauCeti.GroupScheme.torsorShtukaStack_comp_of_surjective`: repeating legs along a surjection does
   not change the stack;
 * `TauCeti.GroupScheme.torsorGlobalShtukaStack`: the moduli stack of global `𝒢`-shtukas over `X^I`.
@@ -145,6 +148,36 @@ abbrev autTrivialMulEquiv [IsSeparated f] [SmoothOfRelativeDimension 1 f] (T : O
   twistedChainStack.autTrivialMulEquiv (G := G) (Y := Over.mk (pullback.fst S.hom f))
     (y := pullback.snd S.hom f) (U := legsCompl c x) (β := fiberProductOverFrobenius f S ha)
     (isSchemeTheoreticallyDominant_fiberProductOverMap_legsCompl c x T)
+
+/-- **Base change of the trivial `𝒢`-shtuka.** The pullback of the trivial `𝒢`-shtuka over `T` along
+`g : T' ⟶ T` is the trivial `𝒢`-shtuka over `T'`. It is `twistedChainStack.mapTrivialIso`, whose
+lemmas apply. -/
+-- As for `trivial`, the type is the unfolded form of the one with `torsorShtukaStack G ha c x`.
+abbrev mapTrivialIso {T T' : Over S.left} (g : T' ⟶ T) :
+    ((twistedChainStack G (Over.mk (pullback.fst S.hom f)) (pullback.snd S.hom f) (legsCompl c x)
+      (fiberProductOverFrobenius f S ha)).map g.op.toLoc).toFunctor.obj (trivial G ha c x T) ≅
+        trivial G ha c x T' :=
+  twistedChainStack.mapTrivialIso G (Over.mk (pullback.fst S.hom f)) (pullback.snd S.hom f)
+    (legsCompl c x) (fiberProductOverFrobenius f S ha) g
+
+/-- **Base change of the automorphism group of the trivial `𝒢`-shtuka.** If `f` is separated and
+smooth of relative dimension one, the invariant section of `𝒢` given by the pullback along
+`g : T' ⟶ T` of an automorphism `φ` of the trivial `𝒢`-shtuka is the composite of
+`T' ×_k X ⟶ T ×_k X` with the invariant section given by `φ`. -/
+theorem coe_autTrivialMulEquiv_autMulEquivOfIso_mapAut [IsSeparated f]
+    [SmoothOfRelativeDimension 1 f] {T T' : Over S.left} (g : T' ⟶ T)
+    (φ : Aut (trivial G ha c x T)) :
+    (autTrivialMulEquiv G ha c x T'
+        (Aut.autMulEquivOfIso (mapTrivialIso G ha c x g) (Functor.mapAut _ _ φ))).val =
+      (Over.fiberProductOver (Over.mk (pullback.fst S.hom f)) (pullback.snd S.hom f)).map g ≫
+        (autTrivialMulEquiv G ha c x T φ).val := by
+  -- The arguments are given explicitly, because unification does not find them in reasonable time.
+  have h := twistedChainStack.coe_autTrivialMulEquiv_autMulEquivOfIso_mapAut (G := G)
+    (Y := Over.mk (pullback.fst S.hom f)) (y := pullback.snd S.hom f) (U := legsCompl c x)
+    (β := fiberProductOverFrobenius f S ha)
+    (isSchemeTheoreticallyDominant_fiberProductOverMap_legsCompl c x T)
+    (isSchemeTheoreticallyDominant_fiberProductOverMap_legsCompl c x T') g φ
+  exact h
 
 end torsorShtukaStack
 

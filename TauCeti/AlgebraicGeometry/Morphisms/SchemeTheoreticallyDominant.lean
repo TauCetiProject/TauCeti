@@ -33,7 +33,8 @@ scheme-theoretically dominant exactly when it is injective on global sections
 a ring homomorphism is scheme-theoretically dominant exactly when the homomorphism is injective
 (`AlgebraicGeometry.isSchemeTheoreticallyDominant_SpecMap_iff`). A morphism is scheme-theoretically
 dominant if its base change to each member of an open cover of the target is
-(`AlgebraicGeometry.IsSchemeTheoreticallyDominant.of_openCover`), and a quasi-compact
+(`AlgebraicGeometry.IsSchemeTheoreticallyDominant.of_openCover`). Scheme-theoretic dominance is
+invariant under composition with isomorphisms, and a quasi-compact
 scheme-theoretically dominant morphism stays so after corestriction along an open immersion
 containing its image
 (`AlgebraicGeometry.IsOpenImmersion.isSchemeTheoreticallyDominant_lift`). The scheme-theoretic
@@ -77,6 +78,11 @@ namespace TauCeti
 universe u
 
 variable {W X Y S : Scheme.{u}}
+
+/-- Scheme-theoretic dominance is invariant under composition with isomorphisms on either side. -/
+instance : MorphismProperty.RespectsIso (C := Scheme.{u}) @IsSchemeTheoreticallyDominant where
+  precomp _ _ _ _ := inferInstance
+  postcomp _ _ _ _ := inferInstance
 
 /-- If a composite is scheme-theoretically dominant, so is its second factor. -/
 theorem _root_.AlgebraicGeometry.IsSchemeTheoreticallyDominant.of_comp

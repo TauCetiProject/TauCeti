@@ -57,6 +57,9 @@ isomorphisms are identities on these restrictions (`Torsor.overMapPullbackId_hom
   `G.over U` are the sections of `G` over `U`, as monoids. Restriction along `V ⟶ U` corresponds to
   restriction of sections (`Torsor.overMapPullback_map_trivialOverEndEquiv_symm`).
 * `CategoryTheory.Sheaf.torsorPseudofunctor`: the pseudofunctor `U ↦ Torsor (G.over U)`.
+* `CategoryTheory.Sheaf.torsorPseudofunctor_mapComp'_hom_app_trivial_comp`: the identifications
+  `Torsor.restrictTrivialIso` of the pullbacks of the trivial torsor with the trivial torsor are
+  compatible with composition.
 * `CategoryTheory.Sheaf.torsorPseudofunctorForget`: the strong transformation to the pseudofunctor
   of sheaves on slices that forgets the action.
 * `CategoryTheory.Sheaf.Torsor.toTorsorPseudofunctor`: the section of the pseudofunctor of torsors
@@ -484,6 +487,33 @@ lemma torsorPseudofunctor_mapComp'_inv_app_hom {U V W : LocallyDiscrete Cᵒᵖ}
   subst h
   rw [Pseudofunctor.mapComp'_eq_mapComp]
   exact Torsor.overMapPullbackCompSymm_inv_app_hom f.as.unop g.as.unop (f ≫ g).as.unop rfl P
+
+variable {G} in
+/-- The identifications `Torsor.restrictTrivialIso` of the pullbacks of the trivial torsor with the
+trivial torsor are compatible with the composition isomorphisms of the pseudofunctor of torsors. -/
+lemma torsorPseudofunctor_mapComp'_hom_app_trivial_comp {U V W : C} (a : V ⟶ U) (b : W ⟶ V)
+    (ab : W ⟶ U) (h : b ≫ a = ab) :
+    ((torsorPseudofunctor G).mapComp' a.op.toLoc b.op.toLoc ab.op.toLoc
+          (Quiver.Hom.op_toLoc_comp_op_toLoc h)).hom.toNatTrans.app (Torsor.trivial (G.over U)) ≫
+        ((torsorPseudofunctor G).map b.op.toLoc).toFunctor.map
+          (Torsor.restrictTrivialIso (J.over V) (Over.map a) (G.over U)).hom ≫
+        (Torsor.restrictTrivialIso (J.over W) (Over.map b) (G.over V)).hom =
+      (Torsor.restrictTrivialIso (J.over W) (Over.map ab) (G.over U)).hom := by
+  have hc : ((torsorPseudofunctor G).mapComp' a.op.toLoc b.op.toLoc ab.op.toLoc
+        (Quiver.Hom.op_toLoc_comp_op_toLoc h)).hom.toNatTrans.app (Torsor.trivial (G.over U)) =
+      (Torsor.overMapPullbackCompSymm G a b ab h).hom.app (Torsor.trivial (G.over U)) :=
+    Torsor.hom_ext ((torsorPseudofunctor_mapComp'_hom_app_hom G _ _ _ _ _).trans
+      (Torsor.overMapPullbackCompSymm_hom_app_hom a b ab h _).symm)
+  refine (congrArg (· ≫ _) hc).trans (Torsor.hom_ext ?_)
+  ext T p
+  -- All the morphisms are the identity on sections. The equations are composed as terms, because
+  -- the sections of the restrictions of the trivial torsor agree with those of the trivial torsor
+  -- only up to unfolding the restriction.
+  refine (Torsor.restrictTrivialIso_hom_hom_app (J.over W) (Over.map b) T _).trans ?_
+  refine (Torsor.overMapPullback_map_hom_hom_app b _ T _).trans ?_
+  refine (Torsor.restrictTrivialIso_hom_hom_app (J.over V) (Over.map a) _ _).trans ?_
+  exact (Torsor.overMapPullbackCompSymm_hom_app_trivial_hom_hom_app a b ab h T p).trans
+    (Torsor.restrictTrivialIso_hom_hom_app (J.over W) (Over.map ab) T p).symm
 
 /-- The ordinary composition isomorphisms lie over those of sheaves on slices. -/
 @[simp]

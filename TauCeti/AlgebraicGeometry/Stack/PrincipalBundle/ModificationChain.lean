@@ -42,7 +42,10 @@ vector bundles is `TauCeti.AlgebraicGeometry.modificationChainStack`.
   zero is a `𝒢`-bundle;
 * `TauCeti.GroupScheme.torsorModificationChainStack.trivial`: the trivial chain;
 * `TauCeti.GroupScheme.torsorModificationChainStack.exists_autTrivialSection_eq_iff`: its
-  automorphisms.
+  automorphisms;
+* `TauCeti.GroupScheme.torsorModificationChainStack.mapTrivialIso`,
+  `TauCeti.GroupScheme.torsorModificationChainStack.autTrivialSection_autMulEquivOfIso_mapAut`: the
+  base change of the trivial chain and of its automorphisms.
 
 ## References
 
@@ -74,6 +77,62 @@ abbrev torsorModificationChainStack : LocallyDiscrete (Over S)ᵒᵖ ⥤ᵖ Cat.
   Stack.isoChain.{u + 1, u} fun j ↦ torsorStackAlong.restrictOpens G y (U j)
 
 namespace torsorModificationChainStack
+
+/-! ### Base change of the trivial chain, for arbitrary pseudofunctors
+
+The base change of the trivial chain is computed here for an arbitrary pseudofunctor `M` in place of
+the stack of `𝒢`-bundles, which the kernel would otherwise unfold when it compares morphisms in the
+fibres. -/
+
+section ConstChain
+
+universe v₁ u₁ v₂ u₂
+
+variable {D : Type u₁} [Category.{v₁} D]
+  {M : Pseudofunctor (LocallyDiscrete Dᵒᵖ) Cat.{v₂, max u₂ v₂}}
+  {R : Fin k → Pseudofunctor (LocallyDiscrete Dᵒᵖ) Cat.{v₂, max u₂ v₂}} (r : ∀ j, M ⟶ R j)
+  (x : ∀ T : D, M.obj (.mk (op T)))
+  (e : ∀ ⦃T T' : D⦄ (g : T' ⟶ T), (M.map g.op.toLoc).toFunctor.obj (x T) ≅ x T')
+
+/-- The chain whose objects are all `x T` and whose isomorphisms are identities. -/
+private abbrev constChain (T : D) : (Stack.isoChain.{u₂, v₂} r).obj (.mk (op T)) :=
+  Stack.isoChain.mk.{u₂, v₂} (fun _ ↦ x T) fun _ ↦ Iso.refl _
+
+/-- Isomorphisms `e g` from the pullbacks of the objects `x T` to `x T'` give isomorphisms between
+the pullbacks of the constant chains and the constant chains. -/
+private noncomputable def mapConstChainIso {T T' : D} (g : T' ⟶ T) :
+    ((Stack.isoChain.{u₂, v₂} r).map g.op.toLoc).toFunctor.obj (constChain r x T) ≅
+      constChain r x T' :=
+  Stack.isoChain.objIsoMk.{u₂, v₂} (fun _ ↦ e g) fun j ↦ by
+    -- The statement for the pullback functor of `R j`. The naturality isomorphisms cancel.
+    have key {C C' : Type _} [Category C] [Category C'] (F : C ⥤ C') {a b : C'} {c : C}
+        (n : a ≅ F.obj c) (f : a ⟶ b) : f ≫ 𝟙 b = (n.hom ≫ F.map (𝟙 c) ≫ n.inv) ≫ f := by simp
+    rw [Stack.isoChain.stepIso_map_obj_hom, Stack.isoChain.stepIso_mk, Stack.isoChain.stepIso_mk]
+    exact key ((R j).map g.op.toLoc).toFunctor
+      ((Cat.Hom.toNatIso ((r j).naturality g.op.toLoc)).app (x T)) _
+
+/-- `mapConstChainIso` consists of the isomorphisms `e g`. -/
+private lemma proj_app_mapIso_mapConstChainIso {T T' : D} (g : T' ⟶ T) (j : Fin (k + 1)) :
+    ((Stack.isoChain.proj.{u₂, v₂} r j).app (.mk (op T'))).toFunctor.mapIso
+      (mapConstChainIso r x e g) = e g :=
+  Iso.ext (Stack.isoChain.proj_app_map_objIsoMk_hom.{u₂, v₂} _ _ j)
+
+/-- Under `mapConstChainIso`, the pullback of an automorphism of a constant chain acts on every
+object as the pullback of the automorphism of that object. -/
+private lemma mapAut_proj_app_autMulEquivOfIso {T T' : D} (g : T' ⟶ T) (j : Fin (k + 1))
+    (φ : Aut (constChain r x T)) :
+    Functor.mapAut _ ((Stack.isoChain.proj.{u₂, v₂} r j).app (.mk (op T'))).toFunctor
+        (Aut.autMulEquivOfIso (mapConstChainIso r x e g) (Functor.mapAut _ _ φ)) =
+      Aut.autMulEquivOfIso (e g) (Functor.mapAut _ (M.map g.op.toLoc).toFunctor
+        (Functor.mapAut _ ((Stack.isoChain.proj.{u₂, v₂} r j).app (.mk (op T))).toFunctor φ)) := by
+  refine Aut.ext (Iso.ext ?_)
+  rw [Functor.mapAut_apply_asIso, Aut.autMulEquivOfIso_apply_asIso,
+    Aut.autMulEquivOfIso_apply_asIso, Functor.mapIso_trans, Functor.mapIso_trans,
+    Functor.mapIso_symm, proj_app_mapIso_mapConstChainIso]
+  -- `proj r j` commutes with pullback along `g` by definition.
+  rfl
+
+end ConstChain
 
 /-- The fibres of the stack of chains of modifications are groupoids. This is not an instance,
 because instance search already finds it. -/
@@ -134,6 +193,41 @@ lemma autTrivialSection_apply (j : Fin (k + 1)) (φ : Aut (trivial G Y y U T)) :
     autTrivialSection G Y y U j φ = torsorStackAlong.autTrivialMulEquiv G Y y T
       (Functor.mapAut (trivial G Y y U T) ((bundle G Y y U j).app (.mk (op T))).toFunctor φ) :=
   (rfl)
+
+/-- **Base change of the trivial chain.** The pullback of the trivial chain over `T` along
+`g : T' ⟶ T` is the trivial chain over `T'`. On every bundle the isomorphism is
+`torsorStackAlong.mapTrivialIso` (`bundle_app_mapIso_mapTrivialIso`). -/
+def mapTrivialIso {T T' : Over S} (g : T' ⟶ T) :
+    ((torsorModificationChainStack G Y y U).map g.op.toLoc).toFunctor.obj (trivial G Y y U T) ≅
+      trivial G Y y U T' :=
+  mapConstChainIso _ (torsorStackAlong.trivial G Y y)
+    (@torsorStackAlong.mapTrivialIso _ _ G _ Y y) g
+
+/-- On the `j`-th bundle, the base change of the trivial chain is that of the trivial
+`𝒢`-bundle. -/
+@[simp]
+lemma bundle_app_mapIso_mapTrivialIso {T T' : Over S} (g : T' ⟶ T) (j : Fin (k + 1)) :
+    ((bundle G Y y U j).app (.mk (op T'))).toFunctor.mapIso (mapTrivialIso G Y y U g) =
+      torsorStackAlong.mapTrivialIso G Y y g :=
+  proj_app_mapIso_mapConstChainIso _ (torsorStackAlong.trivial G Y y)
+    (@torsorStackAlong.mapTrivialIso _ _ G _ Y y) g j
+
+/-- **Base change of automorphisms of the trivial chain.** If an automorphism `φ` of the trivial
+chain over `T` acts on the `j`-th bundle through the section `s` of `𝒢`, its pullback along
+`g : T' ⟶ T` acts through the composite of `T' ×_S Y ⟶ T ×_S Y` with `s`. -/
+theorem autTrivialSection_autMulEquivOfIso_mapAut {T T' : Over S} (g : T' ⟶ T) (j : Fin (k + 1))
+    (φ : Aut (trivial G Y y U T)) :
+    autTrivialSection G Y y U j
+        (Aut.autMulEquivOfIso (mapTrivialIso G Y y U g) (Functor.mapAut _ _ φ)) =
+      (Over.fiberProductOver Y y).map g ≫ autTrivialSection G Y y U j φ := by
+  have h := mapAut_proj_app_autMulEquivOfIso
+    (r := fun j ↦ torsorStackAlong.restrictOpens G y (U j)) (torsorStackAlong.trivial G Y y)
+    (@torsorStackAlong.mapTrivialIso _ _ G _ Y y) g j φ
+  -- The trivial chain is a constant chain and its `j`-th bundle is trivial, by definition.
+  exact (autTrivialSection_apply G Y y U j _).trans
+    ((congrArg (torsorStackAlong.autTrivialMulEquiv G Y y T') h).trans
+      ((torsorStackAlong.autTrivialMulEquiv_autMulEquivOfIso_mapAut G Y y g _).trans
+        (congrArg (_ ≫ ·) (autTrivialSection_apply G Y y U j φ).symm)))
 
 variable {G Y y U}
 

@@ -50,6 +50,8 @@ systems.
   for an identity or a composite known up to equality;
 * `CategoryTheory.Pseudofunctor.mapNatTransIsoOfCommSq`: its compatibility with commutative squares
   of natural transformations;
+* `CategoryTheory.Pseudofunctor.map_app_map_comp_eq_mapNatTrans_naturality_comp`: its compatibility
+  with a family of objects in the fibres of `F` and morphisms from their pullbacks to each other;
 * `CategoryTheory.Pseudofunctor.mapNatIso`: the equivalence of pullbacks induced by a natural
   isomorphism;
 * `CategoryTheory.Pseudofunctor.pullbackIdHom`, `CategoryTheory.Pseudofunctor.pullbackIdInv`,
@@ -481,6 +483,41 @@ lemma pullbackCompInv_comp_naturality (θ : (f ⋙ g).toPseudofunctor.comp F ⟶
       (Category.id_comp _)
 
 end Cat
+
+section CatNaturality
+
+universe v₆ u₆
+
+/-- Let `x U` be objects in the fibres of a pseudofunctor `F` to categories, and let `m a` be
+morphisms from the pullback of `x U` along `a : U ⟶ V` to `x V` that are compatible with the
+composition isomorphisms of `F`. Then the morphisms `m (α.app i)`, for a natural transformation `α`,
+are compatible with the naturality isomorphisms of `F.mapNatTrans α`. -/
+lemma map_app_map_comp_eq_mapNatTrans_naturality_comp
+    {F : LocallyDiscrete Λ ⥤ᵖ Cat.{v₆, u₆}} {x : ∀ U : Λ, F.obj (.mk U)}
+    {m : ∀ ⦃U V : Λ⦄ (a : U ⟶ V), (F.map a.toLoc).toFunctor.obj (x U) ⟶ x V}
+    (hm : ∀ ⦃U V W : Λ⦄ (a : U ⟶ V) (b : V ⟶ W) (ab : U ⟶ W) (h : a ≫ b = ab),
+      (F.mapComp' a.toLoc b.toLoc ab.toLoc
+          (congrArg Quiver.Hom.toLoc h)).hom.toNatTrans.app (x U) ≫
+        (F.map b.toLoc).toFunctor.map (m a) ≫ m b = m ab)
+    {f g : Γ ⥤ Λ} (α : f ⟶ g) {i j : Γ} (φ : i ⟶ j) :
+    (F.map (α.app j).toLoc).toFunctor.map (m (f.map φ)) ≫ m (α.app j) =
+      ((F.mapNatTrans α).naturality φ.toLoc).hom.toNatTrans.app (x (f.obj i)) ≫
+        (F.map (g.map φ).toLoc).toFunctor.map (m (α.app i)) ≫ m (g.map φ) := by
+  have sq : CommSq (f.map φ).toLoc (α.app i).toLoc (α.app j).toLoc (g.map φ).toLoc :=
+    (CommSq.mk (α.naturality φ)).toLoc
+  have h := (hm (α.app i) (g.map φ) _ (α.naturality φ).symm).trans
+    (hm (f.map φ) (α.app j) _ rfl).symm
+  have key : (F.isoMapOfCommSq sq).hom.toNatTrans.app (x (f.obj i)) ≫
+      (F.map (g.map φ).toLoc).toFunctor.map (m (α.app i)) ≫ m (g.map φ) =
+        (F.map (α.app j).toLoc).toFunctor.map (m (f.map φ)) ≫ m (α.app j) := by
+    rw [F.isoMapOfCommSq_eq sq _ (Quiver.Hom.comp_toLoc _ _).symm]
+    simp only [Iso.trans_hom, Iso.symm_hom, Cat.Hom₂.comp_app, Category.assoc]
+    exact (congrArg (_ ≫ ·) h).trans (Cat.Hom.inv_hom_id_toNatTrans_app_assoc _ _ _)
+  -- The naturality isomorphism of `F.mapNatTrans α` is the one that `F` attaches to the naturality
+  -- square of `α`, by `mapNatTrans_naturality`.
+  exact key.symm
+
+end CatNaturality
 
 /-- The adjoint equivalence between the pullback along `f ⋙ g` and the pullback along `g` and then
 along `f`, with `1`-morphisms `pullbackCompHom` and `pullbackCompInv`. -/

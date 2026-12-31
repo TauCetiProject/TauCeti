@@ -39,7 +39,11 @@ the `s_j` are equal, and the automorphism group is the group of sections of `�
 * `TauCeti.GroupScheme.twistedChainStack.twistIso`: the universal isomorphism `β^* P₀ ≅ P_k`;
 * `TauCeti.GroupScheme.twistedChainStack.trivial`: the trivial point;
 * `TauCeti.GroupScheme.twistedChainStack.exists_autTrivialSection_eq_iff`,
-  `TauCeti.GroupScheme.twistedChainStack.autTrivialMulEquiv`: its automorphisms.
+  `TauCeti.GroupScheme.twistedChainStack.autTrivialMulEquiv`: its automorphisms;
+* `TauCeti.GroupScheme.twistedChainStack.mapTrivialIso`,
+  `TauCeti.GroupScheme.twistedChainStack.autTrivialSection_autMulEquivOfIso_mapAut`,
+  `TauCeti.GroupScheme.twistedChainStack.coe_autTrivialMulEquiv_autMulEquivOfIso_mapAut`: the base
+  change of the trivial point and of its automorphisms.
 -/
 
 public section
@@ -69,6 +73,99 @@ abbrev twistedChainStack : LocallyDiscrete (Over S)ᵒᵖ ⥤ᵖ Cat.{u, u + 1} 
     (torsorModificationChainStack.bundle G Y y U (Fin.last k))
 
 namespace twistedChainStack
+
+/-! ### Base change of the trivial point, for arbitrary pseudofunctors
+
+As for the trivial chain, the base change of the trivial point is computed for an arbitrary
+pseudofunctor `M` in place of the stack of `𝒢`-bundles. -/
+
+section ConstTwistedChain
+
+universe v₁ u₁ v₂ u₂
+
+variable {D : Type u₁} [Category.{v₁} D]
+  {M : Pseudofunctor (LocallyDiscrete Dᵒᵖ) Cat.{v₂, max u₂ v₂}}
+  {R : Fin k → Pseudofunctor (LocallyDiscrete Dᵒᵖ) Cat.{v₂, max u₂ v₂}} {r : ∀ j, M ⟶ R j}
+  {θ : M ⟶ M} {x : ∀ T : D, M.obj (.mk (op T))}
+  {e : ∀ ⦃T T' : D⦄ (g : T' ⟶ T), (M.map g.op.toLoc).toFunctor.obj (x T) ≅ x T'}
+  (c : ∀ T : D, (θ.app (.mk (op T))).toFunctor.obj (x T) ≅ x T)
+  (hc : ∀ ⦃T T' : D⦄ (g : T' ⟶ T), (θ.app (.mk (op T'))).toFunctor.map (e g).hom ≫ (c T').hom =
+    (θ.naturality g.op.toLoc).hom.toNatTrans.app (x T) ≫
+      (M.map g.op.toLoc).toFunctor.map (c T).hom ≫ (e g).hom)
+
+/-- The chain whose objects are all `x T` and whose isomorphisms are identities, with the
+isomorphism `c T` between its first object, twisted by `θ`, and its last object. -/
+private abbrev constTwistedChain (T : D) :
+    (Stack.isoInserter.{u₂, v₂} (Stack.isoChain.proj.{u₂, v₂} r 0 ≫ θ)
+      (Stack.isoChain.proj.{u₂, v₂} r (Fin.last k))).obj (.mk (op T)) :=
+  Stack.isoInserter.mk.{u₂, v₂} (Stack.isoChain.mk.{u₂, v₂} (fun _ ↦ x T) fun _ ↦ Iso.refl _) (c T)
+
+variable (i : ∀ ⦃T T' : D⦄ (g : T' ⟶ T),
+    ((Stack.isoChain.{u₂, v₂} r).map g.op.toLoc).toFunctor.obj
+      (Stack.isoChain.mk.{u₂, v₂} (fun _ ↦ x T) fun _ ↦ Iso.refl _) ≅
+        Stack.isoChain.mk.{u₂, v₂} (fun _ ↦ x T') fun _ ↦ Iso.refl _)
+  (hi : ∀ ⦃T T' : D⦄ (g : T' ⟶ T) (j : Fin (k + 1)),
+    ((Stack.isoChain.proj.{u₂, v₂} r j).app (.mk (op T'))).toFunctor.mapIso (i g) = e g)
+
+include hc hi in
+/-- Let `e g` be isomorphisms from the pullbacks of the objects `x T` to `x T'`, and `i g` the
+isomorphisms of constant chains that they give. If the isomorphisms `c T` are compatible with the
+`e g`, the `i g` give isomorphisms between the pullbacks of the constant twisted chains and the
+constant twisted chains. -/
+private noncomputable def mapConstTwistedChainIso {T T' : D} (g : T' ⟶ T) :
+    ((Stack.isoInserter.{u₂, v₂} (Stack.isoChain.proj.{u₂, v₂} r 0 ≫ θ)
+      (Stack.isoChain.proj.{u₂, v₂} r (Fin.last k))).map g.op.toLoc).toFunctor.obj
+        (constTwistedChain c T) ≅ constTwistedChain c T' :=
+  Stack.isoInserter.objIsoMk.{u₂, v₂} (i g) (by
+    have h₀ : ((Stack.isoChain.proj.{u₂, v₂} r 0).app (.mk (op T'))).toFunctor.map (i g).hom =
+      (e g).hom := congrArg Iso.hom (hi g 0)
+    have h₁ : ((Stack.isoChain.proj.{u₂, v₂} r (Fin.last k)).app (.mk (op T'))).toFunctor.map
+      (i g).hom = (e g).hom := congrArg Iso.hom (hi g _)
+    have hs (T : D) : Stack.isoInserter.structureIso.{u₂, v₂} (constTwistedChain (r := r) c T) =
+      c T := Stack.isoInserter.structureIso_mk _ _
+    -- The compatibility `hc`, with the identities that the naturality isomorphisms of the
+    -- projections contribute.
+    have key {A B : Type _} [Category A] [Category B] (F : A ⥤ B) {a a' : A} {b₁ b₂ b₃ : B}
+        {p : a ⟶ a'} {w : F.obj a' ⟶ b₃} {n : F.obj a ⟶ b₁} {m : b₁ ⟶ b₂} {q : b₂ ⟶ b₃}
+        (h : F.map p ≫ w = n ≫ m ≫ q) : F.map p ≫ w = ((F.map (𝟙 a) ≫ n) ≫ m ≫ 𝟙 _) ≫ q := by
+      simp [h]
+    rw [Stack.isoInserter.structureIso_map_obj_hom,
+      Pseudofunctor.StrongTrans.comp_naturality_hom_app,
+      Stack.isoChain.proj_naturality_hom_app, Stack.isoChain.proj_naturality_inv_app, hs, hs]
+    exact (congrArg ((θ.app _).toFunctor.map · ≫ _) h₀).trans
+      ((key _ (hc g)).trans (congrArg (_ ≫ ·) h₁.symm)))
+
+/-- The isomorphism of chains underlying `mapConstTwistedChainIso` is `i g`. -/
+private lemma forget_app_mapIso_mapConstTwistedChainIso {T T' : D} (g : T' ⟶ T) :
+    ((Stack.isoInserter.forget.{u₂, v₂} _ _).app (.mk (op T'))).toFunctor.mapIso
+      (mapConstTwistedChainIso c hc i hi g) = i g :=
+  Iso.ext (Stack.isoInserter.forget_app_map_objIsoMk_hom.{u₂, v₂} _ _)
+
+/-- On the `j`-th object, `mapConstTwistedChainIso` is `e g`. -/
+private lemma proj_app_mapIso_mapConstTwistedChainIso {T T' : D} (g : T' ⟶ T) (j : Fin (k + 1)) :
+    ((Stack.isoInserter.forget.{u₂, v₂} _ _ ≫ Stack.isoChain.proj.{u₂, v₂} r j).app
+      (.mk (op T'))).toFunctor.mapIso (mapConstTwistedChainIso c hc i hi g) = e g :=
+  (congrArg ((Stack.isoChain.proj.{u₂, v₂} r j).app (.mk (op T'))).toFunctor.mapIso
+    (forget_app_mapIso_mapConstTwistedChainIso c hc i hi g)).trans (hi g j)
+
+/-- Under `mapConstTwistedChainIso`, the pullback of an automorphism of a constant twisted chain
+acts on the underlying chain as the pullback of the automorphism of that chain. -/
+private lemma mapAut_forget_app_autMulEquivOfIso {T T' : D} (g : T' ⟶ T)
+    (φ : Aut (constTwistedChain (r := r) c T)) :
+    Functor.mapAut _ ((Stack.isoInserter.forget.{u₂, v₂} _ _).app (.mk (op T'))).toFunctor
+        (Aut.autMulEquivOfIso (mapConstTwistedChainIso c hc i hi g) (Functor.mapAut _ _ φ)) =
+      Aut.autMulEquivOfIso (i g)
+        (Functor.mapAut _ ((Stack.isoChain.{u₂, v₂} r).map g.op.toLoc).toFunctor
+          (Functor.mapAut _ ((Stack.isoInserter.forget.{u₂, v₂} _ _).app (.mk (op T))).toFunctor
+            φ)) := by
+  refine Aut.ext (Iso.ext ?_)
+  rw [Functor.mapAut_apply_asIso, Aut.autMulEquivOfIso_apply_asIso,
+    Aut.autMulEquivOfIso_apply_asIso, Functor.mapIso_trans, Functor.mapIso_trans,
+    Functor.mapIso_symm, forget_app_mapIso_mapConstTwistedChainIso]
+  -- `forget` commutes with pullback along `g` by definition.
+  rfl
+
+end ConstTwistedChain
 
 /-- The fibres of the stack of twisted chains are groupoids. This is not an instance, because
 instance search already finds it. -/
@@ -158,6 +255,53 @@ lemma autTrivialSection_apply (j : Fin (k + 1)) (φ : Aut (trivial G Y y U β T)
     autTrivialSection G Y y U β j φ = torsorModificationChainStack.autTrivialSection G Y y U j
       (Functor.mapAut (trivial G Y y U β T) ((chain G Y y U β).app (.mk (op T))).toFunctor φ) :=
   (rfl)
+
+/-- **Base change of the trivial point.** The pullback of the trivial point over `T` along
+`g : T' ⟶ T` is the trivial point over `T'`. On every bundle the isomorphism is
+`torsorStackAlong.mapTrivialIso` (`bundle_app_mapIso_mapTrivialIso`). -/
+def mapTrivialIso {T T' : Over S} (g : T' ⟶ T) :
+    ((twistedChainStack G Y y U β).map g.op.toLoc).toFunctor.obj (trivial G Y y U β T) ≅
+      trivial G Y y U β T' :=
+  -- The trivial point is a constant twisted chain, by definition.
+  mapConstTwistedChainIso (torsorStackAlong.pullbackTrivialIso G β)
+    (fun _ _ g ↦ torsorStackAlong.pullback_app_map_mapTrivialIso_hom_comp_pullbackTrivialIso_hom
+      G β g)
+    (@torsorModificationChainStack.mapTrivialIso _ _ G _ Y y _ U)
+    (fun _ _ g j ↦ torsorModificationChainStack.bundle_app_mapIso_mapTrivialIso G Y y U g j) g
+
+-- This is not a `simp` lemma, because `simp` rewrites the component of the composite `bundle`
+-- first.
+/-- On the `j`-th bundle, the base change of the trivial point is that of the trivial
+`𝒢`-bundle. -/
+lemma bundle_app_mapIso_mapTrivialIso {T T' : Over S} (g : T' ⟶ T) (j : Fin (k + 1)) :
+    ((bundle G Y y U β j).app (.mk (op T'))).toFunctor.mapIso (mapTrivialIso G Y y U β g) =
+      torsorStackAlong.mapTrivialIso G Y y g := by
+  have h := proj_app_mapIso_mapConstTwistedChainIso (torsorStackAlong.pullbackTrivialIso G β)
+    (fun _ _ g ↦ torsorStackAlong.pullback_app_map_mapTrivialIso_hom_comp_pullbackTrivialIso_hom
+      G β g)
+    (@torsorModificationChainStack.mapTrivialIso _ _ G _ Y y _ U)
+    (fun _ _ g j ↦ torsorModificationChainStack.bundle_app_mapIso_mapTrivialIso G Y y U g j) g j
+  -- As for `mapTrivialIso`, the trivial point is a constant twisted chain by definition.
+  exact h
+
+/-- **Base change of automorphisms of the trivial point.** If an automorphism `φ` of the trivial
+point over `T` acts on the `j`-th bundle through the section `s` of `𝒢`, its pullback along
+`g : T' ⟶ T` acts through the composite of `T' ×_S Y ⟶ T ×_S Y` with `s`. -/
+theorem autTrivialSection_autMulEquivOfIso_mapAut {T T' : Over S} (g : T' ⟶ T) (j : Fin (k + 1))
+    (φ : Aut (trivial G Y y U β T)) :
+    autTrivialSection G Y y U β j
+        (Aut.autMulEquivOfIso (mapTrivialIso G Y y U β g) (Functor.mapAut _ _ φ)) =
+      (Over.fiberProductOver Y y).map g ≫ autTrivialSection G Y y U β j φ := by
+  have h := mapAut_forget_app_autMulEquivOfIso (torsorStackAlong.pullbackTrivialIso G β)
+    (fun _ _ g ↦ torsorStackAlong.pullback_app_map_mapTrivialIso_hom_comp_pullbackTrivialIso_hom
+      G β g)
+    (@torsorModificationChainStack.mapTrivialIso _ _ G _ Y y _ U)
+    (fun _ _ g j ↦ torsorModificationChainStack.bundle_app_mapIso_mapTrivialIso G Y y U g j) g φ
+  -- As above, the trivial point is a constant twisted chain by definition.
+  exact (autTrivialSection_apply G Y y U β j _).trans
+    ((congrArg (torsorModificationChainStack.autTrivialSection G Y y U j) h).trans
+      ((torsorModificationChainStack.autTrivialSection_autMulEquivOfIso_mapAut G Y y U g j _).trans
+        (congrArg (_ ≫ ·) (autTrivialSection_apply G Y y U β j φ).symm)))
 
 variable {G Y y U β}
 
@@ -268,6 +412,20 @@ lemma autTrivialSection_autTrivialMulEquiv_symm_apply (s : fixedSections G β T)
     (j : Fin (k + 1)) :
     autTrivialSection G Y y U β j ((autTrivialMulEquiv hU).symm s) = s := by
   rw [← coe_autTrivialMulEquiv_apply hU, MulEquiv.apply_symm_apply]
+
+/-- **Base change of the automorphism group of the trivial point.** Let every `T ×_S U_j` be
+scheme-theoretically dense in `T ×_S Y`, and likewise for `T'`. The fixed section of `𝒢` given by
+the pullback along `g : T' ⟶ T` of an automorphism `φ` of the trivial point is the composite of
+`T' ×_S Y ⟶ T ×_S Y` with the fixed section given by `φ`. -/
+theorem coe_autTrivialMulEquiv_autMulEquivOfIso_mapAut {T' : Over S}
+    (hU' : ∀ j, IsSchemeTheoreticallyDominant
+      ((Over.fiberProductOverMap y (Scheme.overOpensι Y (U j))).app T').left)
+    (g : T' ⟶ T) (φ : Aut (trivial G Y y U β T)) :
+    (autTrivialMulEquiv hU' (Aut.autMulEquivOfIso (mapTrivialIso G Y y U β g)
+        (Functor.mapAut _ _ φ)) : (Over.fiberProductOver Y y).obj T' ⟶ G.X) =
+      (Over.fiberProductOver Y y).map g ≫ (autTrivialMulEquiv hU φ).val := by
+  rw [coe_autTrivialMulEquiv_apply hU' _ 0, coe_autTrivialMulEquiv_apply hU _ 0,
+    autTrivialSection_autMulEquivOfIso_mapAut]
 
 end twistedChainStack
 

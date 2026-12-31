@@ -25,8 +25,11 @@ It is the iso-inserter of two morphisms `M^{k + 1} ⟶ ∏ j, R j`, so it is a s
 * `TauCeti.Stack.isoChain.proj`, `TauCeti.Stack.isoChain.step`: the `j`-th object `x_j` and the
   universal invertible `2`-cell `proj j ≫ r j ≅ proj (j + 1) ≫ r j`.
 * `TauCeti.Stack.isoChain.mk`: the chain given by objects and isomorphisms.
+* `TauCeti.Stack.isoChain.stepIso_map_obj_hom`: the isomorphisms of the pullback of a chain.
 * `TauCeti.Stack.isoChain.exists_map_proj_eq_iff`: which families of morphisms come from a morphism
   of chains.
+* `TauCeti.Stack.isoChain.objIsoMk`: the isomorphism of chains given by compatible isomorphisms
+  between their objects.
 * `TauCeti.Stack.isoChain.lift`: the morphism into the pseudofunctor of chains given by morphisms
   `a j : K ⟶ M` and `e j : a j ≫ r j ≅ a (j + 1) ≫ r j`.
 * `TauCeti.Stack.isoChain.map`: the morphism between two pseudofunctors of chains given by morphisms
@@ -69,6 +72,26 @@ namespace isoChain
 @[expose]
 def proj (j : Fin (k + 1)) : isoChain.{u', v'} r ⟶ M :=
   isoInserter.forget.{u', v'} _ _ ≫ pi.π.{0} (fun _ : Fin (k + 1) ↦ M) j
+
+variable {r} in
+/-- The naturality isomorphisms of `proj r j` are identities. -/
+@[simp]
+lemma proj_naturality_hom_app {X Y : LocallyDiscrete Cᵒᵖ} (f : X ⟶ Y)
+    (x : (isoChain.{u', v'} r).obj X) (j : Fin (k + 1)) :
+    ((proj.{u', v'} r j).naturality f).hom.toNatTrans.app x = 𝟙 _ :=
+  -- `proj r j` is a composite of two projections whose naturality isomorphisms are identities.
+  (Pseudofunctor.StrongTrans.comp_naturality_hom_app _ _ f x).trans
+    ((congrArg (· ≫ _) (CategoryTheory.Functor.map_id _ _)).trans (Category.id_comp _))
+
+variable {r} in
+/-- The inverses of the naturality isomorphisms of `proj r j` are identities. -/
+@[simp]
+lemma proj_naturality_inv_app {X Y : LocallyDiscrete Cᵒᵖ} (f : X ⟶ Y)
+    (x : (isoChain.{u', v'} r).obj X) (j : Fin (k + 1)) :
+    ((proj.{u', v'} r j).naturality f).inv.toNatTrans.app x = 𝟙 _ :=
+  -- As for `proj_naturality_hom_app`.
+  (Pseudofunctor.StrongTrans.comp_naturality_inv_app _ _ f x).trans
+    ((Category.id_comp _).trans (CategoryTheory.Functor.map_id _ _))
 
 /-- The universal `2`-cell between the images of the `j`-th and the `j + 1`-st object. -/
 def step (j : Fin k) : proj.{u', v'} r j.castSucc ≫ r j ≅ proj.{u', v'} r j.succ ≫ r j :=
@@ -157,6 +180,42 @@ lemma exists_map_proj_eq_iff {x y : (isoChain.{u', v'} r).obj X}
   exact ⟨fun ⟨f, hf⟩ ↦ congrFun (h.mp ⟨f, funext hf⟩),
     fun H ↦ (h.mpr (funext H)).imp fun f hf ↦ congrFun hf⟩
 
+/-- Isomorphisms `e j` between the objects of two chains that are compatible with the isomorphisms
+of the chains give an isomorphism of chains. -/
+noncomputable def objIsoMk {x y : (isoChain.{u', v'} r).obj X}
+    (e : ∀ j, ((proj.{u', v'} r j).app X).toFunctor.obj x ≅
+      ((proj.{u', v'} r j).app X).toFunctor.obj y)
+    (h : ∀ j : Fin k, ((r j).app X).toFunctor.map (e j.castSucc).hom ≫ (stepIso y j).hom =
+      (stepIso x j).hom ≫ ((r j).app X).toFunctor.map (e j.succ).hom) : x ≅ y :=
+  -- As in `obj_hom_ext`, both sides of the compatibility condition of `isoInserter.objIsoMk` are
+  -- the families of the two sides of `h`, by definition.
+  isoInserter.objIsoMk.{u', v'} (k := x) (l := y) (Pi.isoMk e) (funext h)
+
+/-- The morphism between the `j`-th objects given by `objIsoMk e h` is `e j`. -/
+@[simp]
+lemma proj_app_map_objIsoMk_hom {x y : (isoChain.{u', v'} r).obj X}
+    (e : ∀ j, ((proj.{u', v'} r j).app X).toFunctor.obj x ≅
+      ((proj.{u', v'} r j).app X).toFunctor.obj y)
+    (h : ∀ j : Fin k, ((r j).app X).toFunctor.map (e j.castSucc).hom ≫ (stepIso y j).hom =
+      (stepIso x j).hom ≫ ((r j).app X).toFunctor.map (e j.succ).hom) (j : Fin (k + 1)) :
+    ((proj.{u', v'} r j).app X).toFunctor.map (objIsoMk e h).hom = (e j).hom :=
+  -- The image under `proj r j` is the `j`-th component of the image under `forget`, by definition.
+  congrFun (isoInserter.forget_app_map_objIsoMk_hom.{u', v'} (k := x) (l := y) (Pi.isoMk e)
+    (funext h)) j
+
+/-- The morphism between the `j`-th objects given by the inverse of `objIsoMk e h` is the inverse of
+`e j`. -/
+@[simp]
+lemma proj_app_map_objIsoMk_inv {x y : (isoChain.{u', v'} r).obj X}
+    (e : ∀ j, ((proj.{u', v'} r j).app X).toFunctor.obj x ≅
+      ((proj.{u', v'} r j).app X).toFunctor.obj y)
+    (h : ∀ j : Fin k, ((r j).app X).toFunctor.map (e j.castSucc).hom ≫ (stepIso y j).hom =
+      (stepIso x j).hom ≫ ((r j).app X).toFunctor.map (e j.succ).hom) (j : Fin (k + 1)) :
+    ((proj.{u', v'} r j).app X).toFunctor.map (objIsoMk e h).inv = (e j).inv :=
+  -- As for `proj_app_map_objIsoMk_hom`.
+  congrFun (isoInserter.forget_app_map_objIsoMk_inv.{u', v'} (k := x) (l := y) (Pi.isoMk e)
+    (funext h)) j
+
 /-- The isomorphisms of a chain are natural in the chain. -/
 @[reassoc]
 lemma stepIso_hom_naturality {x y : (isoChain.{u', v'} r).obj X} (f : x ⟶ y) (j : Fin k) :
@@ -165,6 +224,50 @@ lemma stepIso_hom_naturality {x y : (isoChain.{u', v'} r).obj X} (f : x ⟶ y) (
       (stepIso x j).hom ≫
         ((r j).app X).toFunctor.map (((proj.{u', v'} r j.succ).app X).toFunctor.map f) :=
   (exists_map_proj_eq_iff _).mp ⟨f, fun _ ↦ rfl⟩ j
+
+/-- The isomorphisms of the pullback of a chain along `f` are the pullbacks of those of the chain,
+up to the naturality isomorphisms of the `r j`. -/
+@[simp]
+lemma stepIso_map_obj_hom {Y : LocallyDiscrete Cᵒᵖ} (f : X ⟶ Y) (x : (isoChain.{u', v'} r).obj X)
+    (j : Fin k) :
+    (stepIso (((isoChain.{u', v'} r).map f).toFunctor.obj x) j).hom =
+      ((r j).naturality f).hom.toNatTrans.app
+          (((proj.{u', v'} r j.castSucc).app X).toFunctor.obj x) ≫
+        ((R j).map f).toFunctor.map (stepIso x j).hom ≫
+          ((r j).naturality f).inv.toNatTrans.app
+            (((proj.{u', v'} r j.succ).app X).toFunctor.obj x) := by
+  have h := congrFun (isoInserter.structureIso_map_obj_hom.{u', v'} f x) j
+  let y := ((isoInserter.forget.{u', v'} _ _).app X).toFunctor.obj x
+  -- The naturality isomorphisms of `pi.π _ i ≫ r j` are those of `r j`. The equations are composed
+  -- as terms, because `pi.π _ i` commutes with pullback along `f` only by definition.
+  have h₁ := (Pseudofunctor.StrongTrans.comp_naturality_hom_app (pi.π.{0} _ j.castSucc) (r j) f
+    y).trans ((congrArg (((r j).app Y).toFunctor.map · ≫ _) (pi.π_naturality_hom_app _ _ f y)).trans
+      ((congrArg (· ≫ _) (CategoryTheory.Functor.map_id _ _)).trans (Category.id_comp _)))
+  have h₂ := (Pseudofunctor.StrongTrans.comp_naturality_inv_app (pi.π.{0} _ j.succ) (r j) f
+    y).trans ((congrArg (_ ≫ ((r j).app Y).toFunctor.map ·) (pi.π_naturality_inv_app _ _ f y)).trans
+      ((congrArg (_ ≫ ·) (CategoryTheory.Functor.map_id _ _)).trans (Category.comp_id _)))
+  -- `stepIso` is the `j`-th component of `structureIso`, and the naturality isomorphisms of the two
+  -- morphisms `M^{k + 1} ⟶ ∏ j, R j` have those of `pi.π _ i ≫ r j` as components, by definition.
+  exact h.trans (congrArg₂ (· ≫ ((R j).map f).toFunctor.map (stepIso x j).hom ≫ ·) h₁ h₂)
+
+/-- The inverses of the isomorphisms of the pullback of a chain along `f`, as in
+`stepIso_map_obj_hom`. -/
+@[simp]
+lemma stepIso_map_obj_inv {Y : LocallyDiscrete Cᵒᵖ} (f : X ⟶ Y) (x : (isoChain.{u', v'} r).obj X)
+    (j : Fin k) :
+    (stepIso (((isoChain.{u', v'} r).map f).toFunctor.obj x) j).inv =
+      ((r j).naturality f).hom.toNatTrans.app
+          (((proj.{u', v'} r j.succ).app X).toFunctor.obj x) ≫
+        ((R j).map f).toFunctor.map (stepIso x j).inv ≫
+          ((r j).naturality f).inv.toNatTrans.app
+            (((proj.{u', v'} r j.castSucc).app X).toFunctor.obj x) := by
+  -- The right side of `stepIso_map_obj_hom` is the morphism of the following isomorphism.
+  let e := (Cat.Hom.toNatIso ((r j).naturality f)).app
+      (((proj.{u', v'} r j.castSucc).app X).toFunctor.obj x) ≪≫
+    ((R j).map f).toFunctor.mapIso (stepIso x j) ≪≫
+      ((Cat.Hom.toNatIso ((r j).naturality f)).app _).symm
+  exact (congrArg Iso.inv (Iso.ext (β := e) (stepIso_map_obj_hom f x j))).trans
+    (Category.assoc _ _ _)
 
 /-- A chain of length zero is a single object of `M`. -/
 instance isEquivalence_proj_app

@@ -75,13 +75,11 @@ scheme-theoretically dominant if and only if the inclusion of the preimage of `V
 lemma isSchemeTheoreticallyDominant_fiberProduct_map_overOpensι_app_iff {V : X.left.Opens} :
     IsSchemeTheoreticallyDominant (((Over.fiberProduct B).map (Scheme.overOpensι X V)).app T) ↔
       IsSchemeTheoreticallyDominant (pullback.snd T.hom X.hom ⁻¹ᵁ V).ι := by
-  -- The values of `Over.fiberProduct B` are fibre products only by definition, so the statement is
-  -- proved for arbitrary schemes.
-  have key {Y Z W : Scheme.{u}} (e : Y ≅ Z) (g : Z ⟶ W) :
-      IsSchemeTheoreticallyDominant g ↔ IsSchemeTheoreticallyDominant (e.hom ≫ g) :=
-    ⟨fun _ ↦ inferInstance, fun _ ↦ .of_comp e.hom g⟩
   rw [← preimageSndIso_hom_comp_fiberProduct_map_app T V]
-  exact key (preimageSndIso T V) _
+  -- The values of `Over.fiberProduct B` are fibre products only by definition, so the lemma is
+  -- applied as a term.
+  exact (MorphismProperty.cancel_left_of_respectsIso @IsSchemeTheoreticallyDominant
+    (preimageSndIso T V).hom _).symm
 
 section Functoriality
 

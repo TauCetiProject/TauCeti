@@ -37,6 +37,9 @@ when `F` is, is `CategoryTheory.Pseudofunctor.isStack_transport_iff`, in
   `CategoryTheory.Pseudofunctor.transport_mapId'_hom_toNatTrans_app` and
   `CategoryTheory.Pseudofunctor.transport_mapComp'_hom_toNatTrans_app`: its pullback functors and
   its unit and composition isomorphisms.
+* `CategoryTheory.Pseudofunctor.transportMapObjIso`: the pullback of the image of an object under a
+  fibre equivalence, with its compatibility with the composition isomorphisms
+  (`CategoryTheory.Pseudofunctor.mapComp'_hom_app_comp_map_transportMapObjIso_hom`).
 * `CategoryTheory.Pseudofunctor.toPseudofunctor_comp_transport_mapId'`,
   `CategoryTheory.Pseudofunctor.toPseudofunctor_comp_transport_mapComp'` and
   `CategoryTheory.Pseudofunctor.toPseudofunctor_comp_transport_isoMapOfCommSq`: transport
@@ -202,6 +205,68 @@ lemma transport_mapComp'_hom_toNatTrans_app {b₀ b₁ b₂ : LocallyDiscrete B�
   subst h
   conv_lhs => rw [mapComp'_eq_mapComp]
   exact transport.mapCompIso_hom_app F e f.as g.as _ rfl x
+
+/-! ### Pullback of objects in the image of the fibre equivalences -/
+
+section TransportMapObjIso
+
+variable {b₀ b₁ b₂ : LocallyDiscrete B₀}
+
+/-- An isomorphism `ρ` from the pullback along `f` of an object `x₀` in a fibre of `F` to `x₁` gives
+an isomorphism from the pullback along `f` of the image of `x₀` in the fibre of `F.transport e` to
+the image of `x₁`: the unit of the fibre equivalence at the source of `f`, followed by `ρ`. -/
+-- The body is exposed so that an isomorphism defined as an instance of this one can be shown to be
+-- equal to it in another module.
+@[expose] def transportMapObjIso (f : b₀ ⟶ b₁) {x₀ : F.obj b₀} {x₁ : F.obj b₁}
+    (ρ : (F.map f).toFunctor.obj x₀ ≅ x₁) :
+    ((F.transport e).map f).toFunctor.obj ((transport.equivalence F e b₀).functor.obj x₀) ≅
+      (transport.equivalence F e b₁).functor.obj x₁ :=
+  (transport.equivalence F e b₁).functor.mapIso
+    ((F.map f).toFunctor.mapIso ((transport.equivalence F e b₀).unitIso.app x₀).symm ≪≫ ρ)
+
+@[simp]
+lemma transportMapObjIso_hom (f : b₀ ⟶ b₁) {x₀ : F.obj b₀} {x₁ : F.obj b₁}
+    (ρ : (F.map f).toFunctor.obj x₀ ≅ x₁) :
+    (transportMapObjIso (e := e) f ρ).hom = (transport.equivalence F e b₁).functor.map
+      ((F.map f).toFunctor.map ((transport.equivalence F e b₀).unitInv.app x₀) ≫ ρ.hom) :=
+  (rfl)
+
+@[simp]
+lemma transportMapObjIso_inv (f : b₀ ⟶ b₁) {x₀ : F.obj b₀} {x₁ : F.obj b₁}
+    (ρ : (F.map f).toFunctor.obj x₀ ≅ x₁) :
+    (transportMapObjIso (e := e) f ρ).inv = (transport.equivalence F e b₁).functor.map
+      (ρ.inv ≫ (F.map f).toFunctor.map ((transport.equivalence F e b₀).unit.app x₀)) :=
+  (rfl)
+
+/-- Isomorphisms `transportMapObjIso` are compatible with the composition isomorphisms of
+`F.transport e` if the isomorphisms that they are built from are compatible with those of `F`. -/
+lemma mapComp'_hom_app_comp_map_transportMapObjIso_hom (f : b₀ ⟶ b₁) (g : b₁ ⟶ b₂) (fg : b₀ ⟶ b₂)
+    (h : f ≫ g = fg) {x₀ : F.obj b₀} {x₁ : F.obj b₁} {x₂ : F.obj b₂}
+    (ρ : (F.map f).toFunctor.obj x₀ ≅ x₁) (σ : (F.map g).toFunctor.obj x₁ ≅ x₂)
+    (τ : (F.map fg).toFunctor.obj x₀ ≅ x₂)
+    (hτ : (F.mapComp' f g fg h).hom.toNatTrans.app x₀ ≫
+      (F.map g).toFunctor.map ρ.hom ≫ σ.hom = τ.hom) :
+    ((F.transport e).mapComp' f g fg h).hom.toNatTrans.app
+        ((transport.equivalence F e b₀).functor.obj x₀) ≫
+      ((F.transport e).map g).toFunctor.map (transportMapObjIso (e := e) f ρ).hom ≫
+        (transportMapObjIso (e := e) g σ).hom = (transportMapObjIso (e := e) fg τ).hom := by
+  -- The statement for arbitrary functors and equivalences in place of those of `F`.
+  have key {C₁ C₂ C₃ D₁ D₂ D₃ : Type _} [Category C₁] [Category C₂] [Category C₃] [Category D₁]
+      [Category D₂] [Category D₃] (E₁ : C₁ ≌ D₁) (E₂ : C₂ ≌ D₂) (E₃ : C₃ ≌ D₃) (R : C₁ ⥤ C₂)
+      (S : C₂ ⥤ C₃) (Q : C₁ ⥤ C₃) (γ : Q ⟶ R ⋙ S) {a : C₁} {b : C₂} {c : C₃} (ρ : R.obj a ⟶ b)
+      (σ : S.obj b ⟶ c) (τ : Q.obj a ⟶ c) (hτ : γ.app a ≫ S.map ρ ≫ σ = τ) :
+      E₃.functor.map (γ.app (E₁.inverse.obj (E₁.functor.obj a)) ≫ S.map (E₂.unit.app _)) ≫
+          (E₂.inverse ⋙ S ⋙ E₃.functor).map (E₂.functor.map (R.map (E₁.unitInv.app a) ≫ ρ)) ≫
+          E₃.functor.map (S.map (E₂.unitInv.app b) ≫ σ) =
+        E₃.functor.map (Q.map (E₁.unitInv.app a) ≫ τ) := by
+    subst hτ
+    simp [← Functor.map_comp, ← Functor.map_comp_assoc]
+  rw [transport_mapComp'_hom_toNatTrans_app]
+  -- The pullback functors of `F.transport e` and the isomorphisms `transportMapObjIso` are the
+  -- composites in `key` by definition.
+  exact key _ _ _ _ _ _ (F.mapComp' f g fg h).hom.toNatTrans ρ.hom σ.hom τ.hom hτ
+
+end TransportMapObjIso
 
 /-! ### Transport and pullback along a functor -/
 
