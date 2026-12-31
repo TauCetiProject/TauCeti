@@ -120,7 +120,7 @@ private theorem isDomain_and_isIntegrallyClosed_localization [Algebra.IsIntegral
 over `R_p` at every prime of height one. If `a` is invertible there, `S` is étale there.
 Otherwise the primes below in `S` and in `R` have height one, by going down along `R_p → S_p`, so
 they are minimal over `a`, and `S` is unramified there by hypothesis. -/
-private theorem isUnramifiedAt_localization [IsNoetherianRing R] [Module.Finite R S]
+private theorem isUnramifiedAt_localization [Module.Finite R S]
     [IsRegularLocalRing (Localization.AtPrime p)]
     [Algebra.Etale R (Localization.Away (algebraMap R S a))]
     (ha : a ∈ nonZeroDivisors R) (haS : algebraMap R S a ∈ nonZeroDivisors S)
