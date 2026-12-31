@@ -39,8 +39,9 @@ becomes **bi-translation** of functions,
 left of `T` to the right of it, where it meets `π h⁻¹ ∘ π x⁻¹`. No inner product is needed for that,
 only the group law; so the trace coefficient and its bi-translation identities are stated for a
 finite-dimensional normed space over a complete nontrivially normed field, and the inner product
-enters only in the comparison with the matrix coefficients. Composed with `ContinuousMap.toLp`
-this is the equivariance of the Peter-Weyl block of a compact group, in
+enters only in the comparison with the matrix coefficients and in the Hilbert–Schmidt bound
+`ContRepresentation.norm_traceCoeff_adjoint_comp_apply_le`. Composed with `ContinuousMap.toLp`
+the bi-translation identity is the equivariance of the Peter-Weyl block of a compact group, in
 `TauCeti/RepresentationTheory/Compact/TraceCoefficient/Basic.lean`.
 
 ## Main definitions

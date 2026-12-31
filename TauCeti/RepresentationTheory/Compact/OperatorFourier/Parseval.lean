@@ -29,7 +29,7 @@ irreducible representations whose commutant is larger than `ℝ`.
 ## Main statements
 
 * `TauCeti.peterWeylCoeff_invLpₗᵢ`: the comparison with Peter–Weyl coefficients.
-* `TauCeti.hasSum_dim_mul_trace_adjoint_fourierCoeff_comp`: the polarized Parseval identity.
+* `TauCeti.hasSum_dim_mul_traceCLM_adjoint_fourierCoeff_comp`: the polarized Parseval identity.
 * `TauCeti.hasSum_dim_mul_sq_hilbertSchmidtNorm_fourierCoeff` and
   `TauCeti.tsum_dim_mul_sq_hilbertSchmidtNorm_fourierCoeff`: **Parseval's identity.**
 
@@ -72,7 +72,7 @@ variable [IsAlgClosed 𝕜] {models : ι → IrrepModel 𝕜 G}
 /-- **Polarized Parseval identity.** For an algebraically closed `𝕜`, the `L²` inner product
 of `f` and `g` is the sum over a skeleton of the unitary dual of the Hilbert–Schmidt pairings
 `trace (A† ∘ B)` of their Fourier coefficients, weighted by the dimensions. -/
-theorem hasSum_dim_mul_trace_adjoint_fourierCoeff_comp (h : IsIrrepSkeleton models)
+theorem hasSum_dim_mul_traceCLM_adjoint_fourierCoeff_comp (h : IsIrrepSkeleton models)
     (f g : Lp 𝕜 2 (haarProb G)) :
     HasSum (fun i ↦ ((models i).dim : 𝕜) *
         traceCLM 𝕜 _ (ContinuousLinearMap.adjoint ((models i).fourierCoeff f) ∘L
@@ -101,7 +101,7 @@ theorem hasSum_dim_mul_sq_hilbertSchmidtNorm_fourierCoeff (h : IsIrrepSkeleton m
     HasSum (fun i ↦ ((models i).dim : ℝ) * ((models i).fourierCoeff f).hilbertSchmidtNorm ^ 2)
       (‖f‖ ^ 2) := by
   refine (RCLike.hasSum_ofReal 𝕜).1 ?_
-  have hsum := hasSum_dim_mul_trace_adjoint_fourierCoeff_comp h f f
+  have hsum := hasSum_dim_mul_traceCLM_adjoint_fourierCoeff_comp h f f
   rw [inner_self_eq_norm_sq_to_K, ← RCLike.ofReal_pow] at hsum
   refine hsum.congr_fun fun i ↦ ?_
   rw [ContinuousLinearMap.traceCLM_adjoint_comp_self, RCLike.ofReal_mul, RCLike.ofReal_natCast]
