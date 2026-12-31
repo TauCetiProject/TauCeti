@@ -58,6 +58,8 @@ theorem LinearMap.BilinForm.IsAlt.exists_semicharacter {A : Type*} [AddCommGroup
   obtain ⟨x, hx⟩ := TauCeti.isCoboundary₂_of_isCocycle₂_of_symm htriv hf hsymm
   refine ⟨fun a ↦ (x (.ofAdd a)).toMul⁻¹, fun a b ↦ ?_⟩
   have h : (x (.ofAdd b)).toMul / (x (.ofAdd (a + b))).toMul * (x (.ofAdd a)).toMul =
-      Circle.exp (π * E a b) := congrArg Additive.toMul (hx (.ofAdd a) (.ofAdd b))
+      Circle.exp (π * E a b) := by
+    simpa only [f, htriv, ← ofAdd_add, toMul_add, toMul_sub, toMul_ofMul, toAdd_ofAdd] using
+      congrArg Additive.toMul (hx (.ofAdd a) (.ofAdd b))
   rw [← h, mul_inv_cancel_right, div_eq_mul_inv, mul_comm (x (.ofAdd b)).toMul,
     mul_inv_cancel_right]

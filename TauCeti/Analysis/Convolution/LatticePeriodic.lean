@@ -11,6 +11,8 @@ import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.Algebra.Module.ZLattice.PeriodicFunction
+import TauCeti.Analysis.Convolution.RightArgument
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Translation
 
 /-!
@@ -44,33 +46,11 @@ public section
 open Function MeasureTheory Module Set Submodule
 open scoped Convolution
 
-/-- The convolution of any function with a periodic function is periodic. -/
-theorem Function.Periodic.convolution_right {𝕜 G E E' F : Type*} [NontriviallyNormedField 𝕜]
-    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
-    [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace 𝕜 F] [AddCommGroup G]
-    [MeasurableSpace G] {μ : Measure G} {f : G → E} {g : G → E'} {a : G} (hg : Periodic g a)
-    (L : E →L[𝕜] E' →L[𝕜] F) : Periodic (f ⋆[L, μ] g) a := fun x ↦ by
-  simp only [convolution_def, add_sub_right_comm, hg _]
-
 namespace ZSpan
 
 variable {ι V W : Type*} [Finite ι] [NormedAddCommGroup V] [NormedSpace ℝ V]
-  [NormedAddCommGroup W] (b : Basis ι ℝ V)
-
-/-- A continuous function on `V`, periodic under the lattice spanned by a basis, is bounded. -/
-theorem exists_norm_le_of_periodic {p : V → W} (hp : Continuous p)
-    (hper : ∀ a ∈ span ℤ (range b), Periodic p a) : ∃ C, ∀ x, ‖p x‖ ≤ C := by
-  have : FiniteDimensional ℝ V := b.finiteDimensional_of_finite
-  have : ProperSpace V := FiniteDimensional.proper ℝ V
-  obtain ⟨C, hC⟩ := (fundamentalDomain_isBounded b).isCompact_closure.exists_bound_of_continuousOn
-    hp.continuousOn
-  refine ⟨C, fun x ↦ ?_⟩
-  obtain ⟨a, ha, -⟩ := exist_unique_vadd_mem_fundamentalDomain b x
-  rw [← hper a a.property x, add_comm]
-  exact hC _ (subset_closure ha)
-
-variable [NormedSpace ℝ W] [MeasurableSpace V] [BorelSpace V] {μ : Measure V}
-  [μ.IsAddHaarMeasure] {ρ : V → ℝ} {p : V → W}
+  [NormedAddCommGroup W] (b : Basis ι ℝ V) [NormedSpace ℝ W] [MeasurableSpace V] [BorelSpace V]
+  {μ : Measure V} [μ.IsAddHaarMeasure] {ρ : V → ℝ} {p : V → W}
 
 /-- Convolution with a continuous kernel `ρ` of compact support multiplies the integral of a
 continuous periodic function over a fundamental domain by the integral of `ρ`. -/

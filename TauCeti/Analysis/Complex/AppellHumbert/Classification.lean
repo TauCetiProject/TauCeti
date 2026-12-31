@@ -9,10 +9,10 @@ public import TauCeti.Analysis.Complex.AppellHumbert.AlternatingForm
 public import TauCeti.Analysis.Complex.AppellHumbert.Hermitian
 public import TauCeti.Analysis.Complex.AppellHumbert.Translation
 public import TauCeti.Analysis.Complex.LatticeFactor.Holomorphic
+import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Algebra.Module.ZLattice.ComplexLinearForm
 import TauCeti.Analysis.Complex.AppellHumbert.Proportional
-import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Analysis.Complex.ContinuousLog.SimplyConnected
 import TauCeti.Analysis.Complex.LatticeCocycle
 import TauCeti.Analysis.Complex.LatticeFactor.Invariant
@@ -113,8 +113,8 @@ private theorem exists_log_eq_add_sub_add [FiniteDimensional ℂ V] [DiscreteTop
     simp only [F, toAdd_ofAdd]
     linear_combination h₂ - h₁ - h
   obtain ⟨x, hx⟩ := isCoboundary₂_of_isCocycle₂_of_symm htriv hF hsymm
-  have hx' (l m : L) : x (ofAdd m) - x (ofAdd (l + m)) + x (ofAdd l) = n l m :=
-    hx (ofAdd l) (ofAdd m)
+  have hx' (l m : L) : x (ofAdd m) - x (ofAdd (l + m)) + x (ofAdd l) = n l m := by
+    simpa only [F, htriv, ← ofAdd_add, toAdd_ofAdd] using hx (ofAdd l) (ofAdd m)
   obtain ⟨v, χ, hv, hvχ⟩ := L.exists_differentiable_forall_eq_add_sub_add_of_cocycle
     (c := fun l z ↦ f l z + x (ofAdd l)) (fun l ↦ (hf l).add_const _) fun l m z ↦ by
       linear_combination hn l m z - hx' l m
@@ -307,13 +307,21 @@ private noncomputable def AppellHumbertData.hermitianHom :
       mem_holomorphicSubgroup.2 (differentiable_automorphyFactor _)⟩)
     fun D D' ↦ Subtype.ext <| by simp
 
+/-- The value of `hermitianHom` at a Hermitian datum is the class of its factor of automorphy. -/
+private theorem AppellHumbertData.hermitianHom_apply (D : Multiplicative (hermitianAddSubgroup L)) :
+    hermitianHom L D =
+      QuotientGroup.mk (⟨(D.toAdd : AppellHumbertData L).automorphyFactor,
+        mem_holomorphicSubgroup.2 (differentiable_automorphyFactor _)⟩ :
+          holomorphicSubgroup L) := (rfl)
+
 variable [FiniteDimensional ℂ V] [DiscreteTopology L] [IsZLattice ℝ L]
 
 variable (L) in
 private theorem AppellHumbertData.bijective_hermitianHom :
     Function.Bijective (hermitianHom L) := by
   refine ⟨fun D D' h ↦ ?_, fun x ↦ ?_⟩
-  · obtain ⟨hE, hχ⟩ :=
+  · rw [hermitianHom_apply, hermitianHom_apply] at h
+    obtain ⟨hE, hχ⟩ :=
       exists_automorphyFactor_eq_changeFrame_iff.1 (mk_eq_mk_iff_exists_changeFrame.1 h)
     exact Multiplicative.toAdd.injective
       (Subtype.ext ((mem_hermitianAddSubgroup.1 D.toAdd.property).ext
@@ -321,7 +329,9 @@ private theorem AppellHumbertData.bijective_hermitianHom :
   · obtain ⟨J, rfl⟩ := QuotientGroup.mk_surjective x
     obtain ⟨D, ⟨hD, hJ⟩, -⟩ := existsUnique_isHermitian_and_eq_changeFrame
       (mem_holomorphicSubgroup.1 J.property)
-    exact ⟨.ofAdd ⟨D, mem_hermitianAddSubgroup.2 hD⟩, mk_eq_mk_iff_exists_changeFrame.2 hJ⟩
+    refine ⟨.ofAdd ⟨D, mem_hermitianAddSubgroup.2 hD⟩, ?_⟩
+    rw [hermitianHom_apply]
+    exact mk_eq_mk_iff_exists_changeFrame.2 hJ
 
 variable (L) in
 /-- **The Appell–Humbert theorem, as an isomorphism of groups.** For a full lattice `L` in a
@@ -340,6 +350,7 @@ theorem AppellHumbertData.hermitianMulEquiv_ofAdd (D : hermitianAddSubgroup L) :
     hermitianMulEquiv L (.ofAdd D) =
       QuotientGroup.mk (⟨(D : AppellHumbertData L).automorphyFactor,
         mem_holomorphicSubgroup.2 (differentiable_automorphyFactor _)⟩ :
-          holomorphicSubgroup L) := (rfl)
+          holomorphicSubgroup L) := by
+  rw [hermitianMulEquiv, MulEquiv.ofBijective_apply, hermitianHom_apply, toAdd_ofAdd]
 
 end TauCeti
