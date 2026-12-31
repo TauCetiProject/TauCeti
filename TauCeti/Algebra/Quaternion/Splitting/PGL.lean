@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Projective
-public import TauCeti.Algebra.Quaternion.SqAddSqSplitting
+public import TauCeti.Algebra.Quaternion.Splitting.SqAddSq
 
 /-!
 # Projective classes of integral quaternion matrices

@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.Combinatorics.SimpleGraph.Cayley
-public import TauCeti.Algebra.CharP.SumSquares
 public import TauCeti.Algebra.Quaternion.Splitting.PGL
 import TauCeti.Combinatorics.SimpleGraph.Cayley.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.Determinant
@@ -15,7 +15,8 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.Determina
 # The Lubotzky–Phillips–Sarnak graphs
 
 Let `p` be a natural number, `q` a prime, and `x, y ∈ 𝔽_q` with `x² + y² + 1 = 0`; such `x` and
-`y` exist by `CharP.exists_sq_add_sq_add_one_eq_zero`. The integral quaternions of norm `p` that
+`y` exist by `CharP.exists_sq_add_sq_add_one_eq_zero` in
+`TauCeti.Algebra.CharP.SumSquares`. The integral quaternions of norm `p` that
 are congruent to `1` or to `i + j + k` modulo `2` are reduced modulo `q` and mapped to two-by-two
 matrices by the representation `ℍ(𝔽_q) → M₂(𝔽_q)` attached to `x` and `y`. For odd `q` this is a
 splitting. Each nonsingular matrix contributes its class in `PGL₂(𝔽_q)` to the connection set,
