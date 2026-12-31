@@ -208,14 +208,17 @@ private theorem isRelCoboundary_insert_succ {S : Finset ι} {i : ι} (hi : i ∉
     · -- Cartan's formula at `J ∖ {i}`
       have hJ' : J.erase i ⊆ S :=
         (subset_insert_iff_of_notMem (notMem_erase i J)).1 ((erase_subset i J).trans hJ)
-      have := congr_fun (koszulCochainDifferential_koszulCochainContraction_add D i (c + ε))
+      -- at `K = J ∖ {i}`, `d (ι_i (c + ε)) K + ι_i (d (c + ε)) K = D i ((c + ε) K)` with
+      -- `ι_i (c + ε) = -c'`, `d c' K = ι_i ω K - D i (c K)` and `ε K = 0`
+      have hK := congr_fun (koszulCochainDifferential_koszulCochainContraction_add D i (c + ε))
         (J.erase i)
-      rw [hιε, map_neg, Pi.add_apply, Pi.neg_apply, hdc' _ hJ',
-        koszulCochainContraction_apply, ite_eq_right (notMem_erase i J), insert_erase hiJ,
-        Function.comp_apply, Pi.add_apply, hε _ (notMem_erase i J), add_zero, neg_sub,
-        ← eq_sub_iff_add_eq', sub_sub_cancel, koszulCochainContraction_apply,
-        ite_eq_right (notMem_erase i J), insert_erase hiJ] at this
-      simpa [smul_smul, Int.units_mul_self] using congr_arg (basisEraseSign i J • ·) this
+      simp only [hιε, map_neg, Pi.add_apply, Pi.neg_apply, hdc' _ hJ', Function.comp_apply,
+        koszulCochainContraction_apply, notMem_erase, ite_false, insert_erase hiJ,
+        hε _ (notMem_erase i J), add_zero] at hK
+      have key : basisEraseSign i J • koszulCochainDifferential D (c + ε) J =
+          basisEraseSign i J • ω J := by
+        linear_combination (norm := abel) hK
+      exact (smul_left_cancel_iff _).1 key
     · rw [koszulCochainDifferential_apply_congr D (ω' := c) fun j _ ↦ by
         rw [Pi.add_apply, hε _ fun h ↦ hiJ (mem_of_mem_erase h), add_zero],
         hdc J ((subset_insert_iff_of_notMem hiJ).1 hJ)]
@@ -371,9 +374,7 @@ theorem koszulCocycles_le_koszulCoboundaries_of_isWeaklyRegular (x : ι → R) {
     rw [Submodule.mem_comap, LinearMap.smul_apply, one_apply_eq_self] at hm
     rw [← Submodule.Quotient.mk_eq_zero] at hm ⊢
     simp only [Function.comp_apply, Fin.eta] at hreg
-    refine hreg ?_
-    dsimp only
-    rw [smul_zero, ← Submodule.Quotient.mk_smul, hm]
+    exact hreg.right_eq_zero_of_smul (by rw [← Submodule.Quotient.mk_smul, hm])
 
 end CommRing
 

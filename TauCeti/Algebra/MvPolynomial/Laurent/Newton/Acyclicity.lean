@@ -25,9 +25,9 @@ exact in every degree `q ≠ n`
 (`TauCeti.LaurentRing.koszulCocycles_newtonConeTwistedEuler_le_koszulCoboundaries`). When `φ` is
 convenient, `A` is the whole Laurent ring, so the twisted de Rham complex
 `(Ω^•(T), d + dφ ∧)` of the torus `T` itself is exact outside degree `n`
-(`TauCeti.LaurentRing.IsConvenient.koszulCocycles_twistedEuler_le_koszulCoboundaries`). By
-Kouchnirenko's theorem the leading forms are regular when `Δ(φ)` is full dimensional and `φ` is
-Newton-nondegenerate; that theorem is not proved here.
+(`TauCeti.LaurentRing.IsConvenient.koszulCocycles_twistedEuler_le_koszulCoboundaries`). Over a
+field, by Kouchnirenko's theorem, the leading forms are regular when `Δ(φ)` is full dimensional and
+`φ` is Newton-nondegenerate; that theorem is not proved here.
 
 ## Proof
 
@@ -39,8 +39,9 @@ is exact below degree `n` when the `G_i` are weakly regular
 degree `q < n` with coefficients in `F_b`. The symbols of its coefficients form a cocycle of the
 graded complex, hence the differential of a graded cochain `τ`, which may be taken homogeneous of
 degree `b - 1`. Lifting `τ` monomial by monomial to a cochain `η` with coefficients in `F_{b-1}`,
-the cocycle `ω - d η` has coefficients in `F_{<b}`. Each `F_b` being finite dimensional, this
-descent reaches `0` after finitely many steps, so `ω` is a coboundary.
+the cocycle `ω - d η` has coefficients in `F_{<b}`. Only finitely many exponents have Newton
+height at most `b` (`TauCeti.LaurentRing.newtonFiltration_induction`), so this descent reaches `0`
+after finitely many steps, and `ω` is a coboundary.
 
 ## Main results
 
@@ -65,14 +66,6 @@ namespace TauCeti.LaurentRing
 variable {R K : Type*} [CommRing R] [LinearOrder K] {φ : LaurentRing R K}
 
 open NewtonGraded
-
-/-- The Newton complex, viewed in the Laurent ring, is the twisted de Rham complex. -/
-private theorem coe_koszulCochainDifferential_newtonConeTwistedEuler
-    (ω : Finset K → ↥(⨆ a, newtonFiltration φ a)) (J : Finset K) :
-    (koszulCochainDifferential (newtonConeTwistedEuler φ) ω J : LaurentRing R K) =
-      koszulCochainDifferential (twistedEuler φ) (fun J ↦ (ω J : LaurentRing R K)) J :=
-  (congr_fun (koszulCochainDifferential_comp (⨆ a, newtonFiltration φ a).subtype
-    (fun j ↦ LinearMap.ext fun f ↦ coe_newtonConeTwistedEuler_apply j f) ω) J).symm
 
 variable (φ) in
 /-- The multiplications by the leading forms of the Euler derivatives, as a family of
@@ -128,17 +121,13 @@ private theorem koszulCochainDifferential_twistedEuler_ofGr {τ : Finset K → N
       GradedAlgebra.proj (newtonGradedPiece φ) b
           (toGr φ (koszulCochainDifferential (twistedEuler φ) (fun J ↦ ofGr φ (τ J)) J)) =
         koszulCochainDifferential (newtonEulerFormSMul φ) τ J := by
-  have hF : ∀ J, ofGr φ (τ J) ∈ newtonFiltration φ (b - 1) := fun J ↦
-    ofGr_mem_newtonFiltration (hτ J)
-  refine ⟨?_, ?_⟩
-  · rw [koszulCochainDifferential_apply]
-    refine sum_mem fun j _ ↦ ?_
-    rw [Units.smul_def]
-    exact zsmul_mem (by simpa using twistedEuler_mem_newtonFiltration j (hF (J.erase j))) _
-  · have := proj_toGr_koszulCochainDifferential_twistedEuler hF J
-    rw [sub_add_cancel] at this
-    rw [this]
-    simp_rw [toGr_ofGr, TauCeti.GradedAlgebra.proj_of_mem_same (hτ _)]
+  refine ⟨koszulCochainDifferential_mem_pi (twistedEuler φ)
+      (P := fun _ ↦ newtonFiltration φ (b - 1)) (Q := fun _ ↦ newtonFiltration φ b)
+      (fun _ j _ _ hx ↦ by simpa using twistedEuler_mem_newtonFiltration j hx)
+      (Submodule.mem_pi.2 fun J _ ↦ ofGr_mem_newtonFiltration (hτ J)) J trivial, ?_⟩
+  simp only [koszulCochainDifferential_apply, map_sum, map_zsmul_unit,
+    proj_toGr_twistedEuler_ofGr _ (hτ _), LinearMap.smul_apply, one_apply_eq_self, smul_eq_mul,
+    mul_comm]
 
 variable {n : ℕ} (e : Fin n ≃ K)
   (hreg : RingTheory.Sequence.IsWeaklyRegular (NewtonGraded φ)
