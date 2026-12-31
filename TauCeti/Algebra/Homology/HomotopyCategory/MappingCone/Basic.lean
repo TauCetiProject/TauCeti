@@ -610,6 +610,18 @@ lemma shiftFunctorAdd_inv_app_shiftIso_hom (a b : ℤ) :
 
 end Shift
 
+/-- Two composites of maps of mapping cones agree when the composites of the vertical maps of the
+underlying commutative squares do. -/
+lemma map_comp_map_eq_map_comp_map {K₁ L₁ K₂ L₂ K₂' L₂' K₃ L₃ : CochainComplex C ℤ}
+    {φ₁ : K₁ ⟶ L₁} {φ₂ : K₂ ⟶ L₂} {φ₂' : K₂' ⟶ L₂'} {φ₃ : K₃ ⟶ L₃} {a : K₁ ⟶ K₂} {b : L₁ ⟶ L₂}
+    {a' : K₂ ⟶ K₃} {b' : L₂ ⟶ L₃} {c : K₁ ⟶ K₂'} {d : L₁ ⟶ L₂'} {c' : K₂' ⟶ K₃}
+    {d' : L₂' ⟶ L₃} (hab : φ₁ ≫ b = a ≫ φ₂) (hab' : φ₂ ≫ b' = a' ≫ φ₃)
+    (hcd : φ₁ ≫ d = c ≫ φ₂') (hcd' : φ₂' ≫ d' = c' ≫ φ₃) (hac : a ≫ a' = c ≫ c')
+    (hbd : b ≫ b' = d ≫ d') :
+    map φ₁ φ₂ a b hab ≫ map φ₂ φ₃ a' b' hab' = map φ₁ φ₂' c d hcd ≫ map φ₂' φ₃ c' d' hcd' := by
+  rw [← map_comp, ← map_comp]
+  congr 1
+
 section Transpose
 
 open HomComplex
@@ -703,11 +715,12 @@ variable {X₁' X₂' Y₁' Y₂' : CochainComplex C ℤ} (a' : X₁' ⟶ X₂')
 corners compatible with all four sides induce the same map before and after transposition. -/
 @[reassoc]
 lemma map_map_comp_transposeHom :
-    map (map a b u v comm) (map a' b' u' v' comm') (map a a' x₁ x₂ ha) (map b b' y₁ y₂ hb) (by
-        rw [← map_comp, ← map_comp]; congr 1) ≫ transposeHom a' b' u' v' comm' =
+    map (map a b u v comm) (map a' b' u' v' comm') (map a a' x₁ x₂ ha) (map b b' y₁ y₂ hb)
+        (map_comp_map_eq_map_comp_map comm hb ha comm' hu hv) ≫ transposeHom a' b' u' v' comm' =
       transposeHom a b u v comm ≫
         map (map u v a b comm.symm) (map u' v' a' b' comm'.symm) (map u u' x₁ y₁ hu)
-          (map v v' x₂ y₂ hv) (by rw [← map_comp, ← map_comp]; congr 1) := by
+          (map v v' x₂ y₂ hv)
+          (map_comp_map_eq_map_comp_map comm.symm hv hu comm'.symm ha hb) := by
   ext n
   simp [transposeHom, lift_f _ _ _ _ n (n + 1) rfl, ext_from_iff _ (n + 1) n rfl,
     Cochain.comp_v _ _ (add_neg_cancel 1) (n + 1) (n + 2) (n + 1) (by lia) (by lia)]
@@ -747,18 +760,6 @@ protected lemma map_zsmul (m : ℤ) :
       = m • map φ₁ φ₂ a b comm := by
   ext n
   apply ext_from φ₁ (n + 1) n rfl <;> simp
-
-/-- Two composites of maps of mapping cones agree when the composites of the vertical maps of the
-underlying commutative squares do. -/
-lemma map_comp_map_eq_map_comp_map {K₂' L₂' K₃ L₃ : CochainComplex C ℤ} {φ₁ : K₁ ⟶ L₁}
-    {φ₂ : K₂ ⟶ L₂} {φ₂' : K₂' ⟶ L₂'} {φ₃ : K₃ ⟶ L₃} {a : K₁ ⟶ K₂} {b : L₁ ⟶ L₂}
-    {a' : K₂ ⟶ K₃} {b' : L₂ ⟶ L₃} {c : K₁ ⟶ K₂'} {d : L₁ ⟶ L₂'} {c' : K₂' ⟶ K₃}
-    {d' : L₂' ⟶ L₃} (hab : φ₁ ≫ b = a ≫ φ₂) (hab' : φ₂ ≫ b' = a' ≫ φ₃)
-    (hcd : φ₁ ≫ d = c ≫ φ₂') (hcd' : φ₂' ≫ d' = c' ≫ φ₃) (hac : a ≫ a' = c ≫ c')
-    (hbd : b ≫ b' = d ≫ d') :
-    map φ₁ φ₂ a b hab ≫ map φ₂ φ₃ a' b' hab' = map φ₁ φ₂' c d hcd ≫ map φ₂' φ₃ c' d' hcd' := by
-  rw [← map_comp, ← map_comp]
-  congr 1
 
 /-- The map of mapping cones induced by a commutative square commutes with the identifications,
 induced by identity maps, of the mapping cones of equal horizontal maps. -/
