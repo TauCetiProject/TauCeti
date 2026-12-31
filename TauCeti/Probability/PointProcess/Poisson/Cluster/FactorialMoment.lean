@@ -21,8 +21,8 @@ measure of `N` is
 
 `α₂(N) = ∫ α₂(K(c, ·)) Λ(dc) + ν ⊗ ν`.
 
-The first term counts the ordered pairs of distinct points in one cluster, and the second the pairs
-from two different clusters, which are independent. In particular the first term is the excess of
+The first term counts ordered pairs of distinct points in one cluster. By the Poisson pair formula,
+the expected contribution from distinct clusters factors as `ν ⊗ ν`. The first term is the excess of
 `α₂(N)` over the second factorial moment measure `ν ⊗ ν` of a Poisson process of the same intensity.
 
 The formula holds for clusters in any topological space, with any σ-algebra, and the base measure
@@ -125,7 +125,7 @@ theorem factorialMomentMeasure_two_of_isPoissonClusterProcess [SFinite Λ] [IsSF
     add_right_comm, hp,
     ← (measurePreserving_finTwoArrow ν).symm.measure_preimage_equiv]
   simp_rw [hN]
-  exact hM.lintegral_prod_self (η := ⟨_, hZ⟩) hΘν
+  exact hM.lintegral_prod_self hZ.aemeasurable hΘν
     (MeasurableEquiv.finTwoArrow.symm.measurable hC)
 
 end TauCeti.Probability

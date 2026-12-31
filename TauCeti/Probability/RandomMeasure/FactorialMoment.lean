@@ -13,14 +13,13 @@ public import TauCeti.Probability.RandomMeasure.Intensity
 import Mathlib.Data.Fintype.CardEmbedding
 import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Data.Nat.Factorial.Basic
-import Mathlib.Probability.Kernel.Composition.Prod
 import Mathlib.MeasureTheory.Function.AEEqOfLIntegral
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Measure.AEMeasurable
 import TauCeti.MeasureTheory.Measure.BooleanPartition
 import TauCeti.MeasureTheory.Measure.GiryMonad
 import TauCeti.MeasureTheory.Measure.Measurability
-import TauCeti.Probability.Kernel.Finite
+import TauCeti.Probability.Kernel.FactorialMeasure
 import TauCeti.MeasureTheory.Measure.PointMeasure.Factorial
 
 /-!
@@ -494,42 +493,6 @@ open ProbabilityTheory ProbabilityTheory.Kernel TauCeti
 variable {S : Type*} [MeasurableSpace S]
 variable {W : ℕ → Set S}
 
-private theorem factorialMeasure_two_add_preimage {μ : Measure S}
-    (hi : μ.IsIntegerValued) (hu : ⋃ n, W n = univ) (hf : ∀ n, μ (W n) < ∞)
-    {C : Set (Fin 2 → S)} (hC : MeasurableSet C) :
-    μ.factorialMeasure 2 C + μ ((fun x _ ↦ x) ⁻¹' C) =
-      μ.prod μ (MeasurableEquiv.finTwoArrow.symm ⁻¹' C) := by
-  have : SigmaFinite μ := ⟨⟨⟨W, fun _ ↦ trivial, hf, hu⟩⟩⟩
-  rw [← Measure.map_apply (by fun_prop) hC, ← add_apply, hi.factorialMeasure_two_add_map,
-    ← (measurePreserving_finTwoArrow _).symm.measure_preimage_equiv]
-
-/-- Partition by the first coordinate so the diagonal has finite mass on each piece. -/
-private theorem measurable_factorialMeasure_two_kernel {α : Type*} [MeasurableSpace α]
-    (κ : Kernel α S) (hi : ∀ a, (κ a).IsIntegerValued)
-    (hm : ∀ n, MeasurableSet (W n)) (hu : ⋃ n, W n = univ)
-    (hf : ∀ a n, κ a (W n) < ∞) :
-    Measurable fun a ↦ (κ a).factorialMeasure 2 := by
-  have := Kernel.isSFiniteKernel_of_iUnion_eq_univ κ hm hu fun a n ↦ (hf a n).ne
-  refine Measure.measurable_of_measurable_coe _ fun C hC ↦ ?_
-  let B (n : ℕ) := C ∩ (fun x : Fin 2 → S ↦ x 0) ⁻¹' W n
-  have hB (n : ℕ) : MeasurableSet (B n) := hC.inter (measurable_pi_apply 0 (hm n))
-  have hd : ∀ n, MeasurableSet (disjointed B n) := .disjointed hB
-  have hsum (a : α) : (κ a).factorialMeasure 2 C =
-      ∑' n, (κ a).factorialMeasure 2 (disjointed B n) := by
-    rw [← measure_iUnion (disjoint_disjointed B) hd, iUnion_disjointed]
-    simp only [B, ← inter_iUnion, ← preimage_iUnion, hu, preimage_univ, inter_univ]
-  simp_rw [hsum]
-  refine Measurable.tsum fun n ↦ ?_
-  have hdiag : MeasurableSet ((fun (x : S) (_ : Fin 2) ↦ x) ⁻¹' disjointed B n) :=
-    measurableSet_preimage (by fun_prop) (hd n)
-  have hfin (a : α) : κ a ((fun x _ ↦ x) ⁻¹' disjointed B n) ≠ ∞ :=
-    ((measure_mono (s := (fun (x : S) (_ : Fin 2) ↦ x) ⁻¹' disjointed B n)
-      fun _ hx ↦ (disjointed_subset B n hx).2).trans_lt (hf a n)).ne
-  simp_rw [fun a ↦ ENNReal.eq_sub_of_add_eq (hfin a)
-    (factorialMeasure_two_add_preimage (hi a) hu (hf a) (hd n)), ← Kernel.prod_apply]
-  exact ((κ ×ₖ κ).measurable_coe
-    (MeasurableEquiv.finTwoArrow.symm.measurable (hd n))).sub (κ.measurable_coe hdiag)
-
 variable {α : Type*} [MeasurableSpace α] {Q : Measure α} {Z : α → Measure S}
 
 /-- An almost everywhere measurable random measure with integer values almost surely and
@@ -543,7 +506,7 @@ theorem aemeasurable_factorialMeasure_two (hZ : AEMeasurable Z Q)
   obtain ⟨Y, hY, hae⟩ := hZ.exists_measurable_subtype (s := D) (hi.and hw)
     ⟨0, isIntegerValued_zero, by simp⟩
   let κ : Kernel D S := ⟨Subtype.val, measurable_subtypeVal⟩
-  have hp := measurable_factorialMeasure_two_kernel κ (fun μ ↦ μ.property.1) hm hu
+  have hp := κ.measurable_factorialMeasure_two (fun μ ↦ μ.property.1) hm hu
     (fun μ ↦ μ.property.2)
   exact (hp.comp hY).aemeasurable.congr (hae.symm.mono fun a ha ↦
     congrArg (fun μ : Measure S ↦ μ.factorialMeasure 2) ha)
@@ -568,7 +531,8 @@ theorem factorialMomentMeasure_two_add_intensity (hZ : AEMeasurable Z Q)
   rw [← lintegral_add_left' hpC]
   refine lintegral_congr_ae ?_
   filter_upwards [hw, hi] with a ha hai
-  exact factorialMeasure_two_add_preimage hai hu ha hC
+  have : SigmaFinite (Z a) := ⟨⟨⟨W, fun _ ↦ trivial, ha, hu⟩⟩⟩
+  exact hai.factorialMeasure_two_add_preimage hC
 
 end Pairs
 

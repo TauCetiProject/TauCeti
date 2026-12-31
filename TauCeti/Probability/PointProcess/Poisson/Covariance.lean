@@ -119,18 +119,18 @@ theorem IsPoissonRandomMeasure.lintegral_prod_self_of_sigmaFinite
   simp only [g, Kernel.parallelComp_apply]
 
 /-- **The second moment measure of a superposition of clusters**, for a Poisson random measure `M`
-of intensity `Θ`: if the clusters `η p` superpose to a random measure with σ-finite intensity `ν`,
-its second moment measure is `∫ η p ⊗ η p Θ(dp) + ν ⊗ ν`. -/
+of intensity `Θ`. If a `Θ`-a.e. measurable family of clusters `η p` has σ-finite mixture `ν`,
+the second moment measure of the superposition is `∫ η p ⊗ η p Θ(dp) + ν ⊗ ν`. -/
 theorem IsPoissonRandomMeasure.lintegral_prod_self [SigmaFinite ν]
     (hM : IsPoissonRandomMeasure P M Θ)
-    (hν : Θ.bind η = ν)
+    {η : E → Measure S} (hη : AEMeasurable η Θ) (hν : Θ.bind η = ν)
     {C : Set (S × S)} (hC : MeasurableSet C) :
     ∫⁻ ω, ((M ω).bind η).prod ((M ω).bind η) C ∂P =
       ∫⁻ p, (η p).prod (η p) C ∂Θ + ν.prod ν C := by
   have : SigmaFinite (Measure.intensity Θ η) := by
     rw [Measure.intensity_def, hν]
     infer_instance
-  obtain ⟨ζ, _, hζ⟩ := Measure.exists_isSFiniteKernel_ae_eq η.aemeasurable (P := Θ)
+  obtain ⟨ζ, _, hζ⟩ := Measure.exists_isSFiniteKernel_ae_eq hη
   have hζν : Θ.bind ζ = ν := (Measure.bind_congr_right hζ).trans hν
   -- `Θ` is σ-finite on the set of points with a nonzero cluster
   have := sigmaFinite_restrict_ne_zero_of_bind hζν
@@ -138,9 +138,9 @@ theorem IsPoissonRandomMeasure.lintegral_prod_self [SigmaFinite ν]
     ((ζ.bind_restrict_ne_zero Θ).trans hζν) hC
   simp_rw [ζ.bind_restrict_ne_zero] at h
   rw [setLIntegral_eq_of_support_subset fun p hp ↦ fun h ↦ hp (by simp [h])] at h
-  have hη : ∫⁻ p, (ζ p).prod (ζ p) C ∂Θ = ∫⁻ p, (η p).prod (η p) C ∂Θ :=
+  have heq : ∫⁻ p, (ζ p).prod (ζ p) C ∂Θ = ∫⁻ p, (η p).prod (η p) C ∂Θ :=
     lintegral_congr_ae (hζ.mono fun p hp ↦ by simp only [hp])
-  rw [← hη, ← h]
+  rw [← heq, ← h]
   exact lintegral_congr_ae ((hM.ae_ae_of_ae hζ).mono fun ω hω ↦ by
     simp only [Measure.bind_congr_right hω])
 

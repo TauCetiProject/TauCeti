@@ -186,6 +186,15 @@ theorem IsIntegerValued.factorialMeasure_two_add_map {μ : Measure X} [SigmaFini
     restrict_pi_pi, factorialMeasure_two_eq_pi_sub_map]
   exact sub_add_cancel_of_le hμ.restrict.map_diag_le_pi
 
+/-- On a measurable set of pairs, the second factorial power plus the mass of its diagonal
+preimage equals the product measure under the identification of pairs with two-tuples. -/
+theorem IsIntegerValued.factorialMeasure_two_add_preimage {μ : Measure X} [SigmaFinite μ]
+    (hi : μ.IsIntegerValued) {C : Set (Fin 2 → X)} (hC : MeasurableSet C) :
+    μ.factorialMeasure 2 C + μ ((fun x _ ↦ x) ⁻¹' C) =
+      μ.prod μ (MeasurableEquiv.finTwoArrow.symm ⁻¹' C) := by
+  rw [← Measure.map_apply (by fun_prop) hC, ← add_apply, hi.factorialMeasure_two_add_map,
+    ← (measurePreserving_finTwoArrow _).symm.measure_preimage_equiv]
+
 /-- **Factorial powers of a counting measure.** The `n`th factorial power of `∑ᵢ δ_{xᵢ}` is the
 sum of the point masses at the tuples `x ∘ σ` over the injective tuples `σ` of indices: it counts
 the ordered `n`-tuples of distinct points, a repeated point `xᵢ = xⱼ` with `i ≠ j` counting as two

@@ -20,8 +20,8 @@ measure-valued map to a set `B` generates the σ-algebra of the masses of the se
 A random measure with sigma-finite average is almost surely sigma-finite. More precisely,
 one fixed measurable exhaustion of the average has finite mass for almost every realization,
 simultaneously on all its sets. No topology or probability normalization is required.
-We also construct a measurable version whose values are all sigma-finite, by replacing the
-exceptional realizations by zero. This permits constructions on sigma-finite measures to be
+We also construct a measurable version whose values are all sigma-finite.
+This permits constructions on sigma-finite measures to be
 applied everywhere without changing the law of the random measure. The conclusion is not
 almost-sure absolute continuity with respect to the average: a uniformly located Dirac
 measure is a counterexample to that stronger assertion.
