@@ -172,6 +172,7 @@ theorem cmvL_one_one (α : ℕ → ℂ) : cmvL α 1 1 = -α 0 := by
   simpa using cmvL_two_mul_add_one_two_mul_add_one α 0
 
 /-- Removing the first block of `L` gives the factor `L` of the sequence `n ↦ α (n + 2)`. -/
+@[simp]
 theorem cmvL_add_two_add_two (α : ℕ → ℂ) (i j : ℕ) :
     cmvL α (i + 2) (j + 2) = cmvL (fun n ↦ α (n + 2)) i j := by
   simp only [cmvL, show (i + 2) / 2 = i / 2 + 1 by omega, show (j + 2) / 2 = j / 2 + 1 by omega,
@@ -414,7 +415,7 @@ theorem cmvMatrix_two_mul_add_two_two_mul_add_one (α : ℕ → ℂ) (m : ℕ) :
       conj (α (2 * m + 2)) * (Real.sqrt (1 - ‖α (2 * m + 1)‖ ^ 2) : ℂ) := by
   rw [cmvMatrix_apply, show 2 * ((2 * m + 2) / 2) = 2 * m + 2 by omega,
     cmvM_of_div_ne (i := 2 * m + 2 + 1) (j := 2 * m + 1) (by omega)]
-  simp [cmvL_add_two_add_two]
+  simp
 
 @[simp]
 theorem cmvMatrix_two_mul_add_two_two_mul_add_two (α : ℕ → ℂ) (m : ℕ) :
@@ -422,7 +423,7 @@ theorem cmvMatrix_two_mul_add_two_two_mul_add_two (α : ℕ → ℂ) (m : ℕ) :
       -(conj (α (2 * m + 2)) * α (2 * m + 1)) := by
   rw [cmvMatrix_apply, show 2 * ((2 * m + 2) / 2) = 2 * m + 2 by omega,
     cmvM_of_div_ne (i := 2 * m + 2 + 1) (j := 2 * m + 2) (by omega)]
-  simp [cmvL_add_two_add_two]
+  simp
 
 @[simp]
 theorem cmvMatrix_two_mul_add_three_two_mul_add_one (α : ℕ → ℂ) (m : ℕ) :
@@ -430,7 +431,7 @@ theorem cmvMatrix_two_mul_add_three_two_mul_add_one (α : ℕ → ℂ) (m : ℕ)
       (Real.sqrt (1 - ‖α (2 * m + 2)‖ ^ 2) : ℂ) * (Real.sqrt (1 - ‖α (2 * m + 1)‖ ^ 2) : ℂ) := by
   rw [cmvMatrix_apply, show 2 * ((2 * m + 3) / 2) = 2 * m + 2 by omega,
     cmvM_of_div_ne (i := 2 * m + 2 + 1) (j := 2 * m + 1) (by omega)]
-  simp [cmvL_add_two_add_two]
+  simp
 
 @[simp]
 theorem cmvMatrix_two_mul_add_three_two_mul_add_two (α : ℕ → ℂ) (m : ℕ) :
@@ -438,7 +439,7 @@ theorem cmvMatrix_two_mul_add_three_two_mul_add_two (α : ℕ → ℂ) (m : ℕ)
       -((Real.sqrt (1 - ‖α (2 * m + 2)‖ ^ 2) : ℂ) * α (2 * m + 1)) := by
   rw [cmvMatrix_apply, show 2 * ((2 * m + 3) / 2) = 2 * m + 2 by omega,
     cmvM_of_div_ne (i := 2 * m + 2 + 1) (j := 2 * m + 2) (by omega)]
-  simp [cmvL_add_two_add_two]
+  simp
 
 @[simp]
 theorem cmvMatrix_zero_one (α : ℕ → ℂ) :
