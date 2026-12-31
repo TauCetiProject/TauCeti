@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.SimpleModule.Isotypic
 import Mathlib.LinearAlgebra.Finsupp.Pi
 import TauCeti.Algebra.Module.Submodule.LinearMap.Basic
+import TauCeti.LinearAlgebra.Projection
 
 /-!
 # Hom spaces and direct sums of isotypic components
@@ -240,16 +241,6 @@ section Projection
 
 variable {R : Type*} [Ring R] {M : Type*} [AddCommGroup M] [Module R M]
 
-/-- The projection onto a fully invariant submodule along a fully invariant complement commutes
-with every endomorphism. -/
-theorem _root_.Submodule.IsFullyInvariant.apply_projection_apply {N C : Submodule R M}
-    (hN : N.IsFullyInvariant) (hC : C.IsFullyInvariant) (h : IsCompl N C) (f : Module.End R M)
-    (x : M) : f (N.projection C h x) = N.projection C h (f x) := by
-  have hcomm : Commute (N.projection C h) f :=
-    (LinearMap.IsIdempotentElem.commute_iff (Submodule.isIdempotentElem_projection h)).2
-      ⟨by rw [Submodule.range_projection]; exact hN f, by rw [Submodule.ker_projection]; exact hC f⟩
-  exact (LinearMap.congr_fun hcomm.eq x).symm
-
 /-- The projection onto a fully invariant submodule along a fully invariant complement, as an
 endomorphism of `M` over its endomorphism ring. -/
 noncomputable def _root_.Submodule.IsFullyInvariant.projectionModuleEnd {N C : Submodule R M}
@@ -257,7 +248,8 @@ noncomputable def _root_.Submodule.IsFullyInvariant.projectionModuleEnd {N C : S
     Module.End (Module.End R M) M where
   toFun := N.projection C h
   map_add' := map_add _
-  map_smul' f x := (hN.apply_projection_apply hC h f x).symm
+  map_smul' f := Submodule.projection_map_apply_of_mem h h (.ofClass f) (fun _ ↦ @hN f _)
+    fun _ ↦ @hC f _
 
 /-- `Submodule.IsFullyInvariant.projectionModuleEnd` is the projection as a function. -/
 @[simp]
