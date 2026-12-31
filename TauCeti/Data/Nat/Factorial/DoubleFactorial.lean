@@ -17,9 +17,13 @@ import Mathlib.Tactic.Ring
 # Odd double factorials
 
 The odd double factorial `(2n - 1)‼ = 1 · 3 ⋯ (2n - 1)` is the `2n`-th moment of a standard
-Gaussian. This file records seven elementary facts about it:
+Gaussian. This file records ten elementary facts about it:
 
+* `Nat.odd_doubleFactorial_two_mul_sub_one`: `(2n - 1)‼` is odd;
 * `Nat.factorial_two_mul_eq_mul_doubleFactorial`: `(2n)! = 2 ^ n n! (2n - 1)‼`;
+* `Nat.factorial_two_mul_add_one_eq_mul_doubleFactorial`: `(2n + 1)! = 2 ^ n n! (2n + 1)‼`;
+* `Nat.doubleFactorial_two_mul_add_sub_one`: `(2(n + m) - 1)‼` is `(2n - 1)‼` times the `m` odd
+  numbers `2n + 1, …, 2(n + m) - 1`;
 * `Nat.choose_two_mul_mul_doubleFactorial_le`: `C(2m, 2l) (2(m - l) - 1)‼ ≤ (2m - 1)‼ C(m, l)`;
 * `Nat.doubleFactorial_two_mul_sub_one_le_pow`: `(2n - 1)‼ ≤ n ^ n`;
 * `Nat.factorial_le_doubleFactorial_two_mul_sub_one`: `n! ≤ (2n - 1)‼`;
@@ -29,10 +33,11 @@ Gaussian. This file records seven elementary facts about it:
 * `Nat.choose_mul_doubleFactorial_succ` is the recurrence for the numbers `C(n, 2j) (2j - 1)‼` of
   involutions of `n` letters with `j` transpositions.
 
-The second compares the binomial expansion of `(x + y) ^ (2m)` with that of
-`(x ^ 2 + y ^ 2) ^ m` when `y` is replaced by a variable with Gaussian even moments; it is the
-inductive step of Khintchine's inequality with Gaussian constants. The third converts those
-constants into the bound `m ^ m`.
+The bound on `C(2m, 2l) (2(m - l) - 1)‼` compares the binomial expansion of `(x + y) ^ (2m)` with
+that of `(x ^ 2 + y ^ 2) ^ m` when `y` is replaced by a variable with Gaussian even moments; it is
+the inductive step of Khintchine's inequality with Gaussian constants. The bound `(2n - 1)‼ ≤ n ^ n`
+converts those constants into the bound `m ^ m`. The splitting of `(2(n + m) - 1)‼` into
+`(2n - 1)‼` and a product of consecutive odd numbers controls ratios of factorials `2`-adically.
 -/
 
 public section
@@ -49,6 +54,31 @@ theorem factorial_two_mul_eq_mul_doubleFactorial (n : ℕ) :
   rw [show 2 * (n + 1) = 2 * n + 1 + 1 by ring, factorial_eq_mul_doubleFactorial,
     show 2 * n + 1 + 1 = 2 * (n + 1) by ring, doubleFactorial_two_mul,
     show 2 * (n + 1) - 1 = 2 * n + 1 by omega]
+
+/-- The odd double factorial `(2n - 1)‼` is odd. -/
+theorem odd_doubleFactorial_two_mul_sub_one (n : ℕ) : Odd (2 * n - 1)‼ := by
+  induction n with
+  | zero => exact odd_one
+  | succ n ih =>
+    rw [show 2 * (n + 1) - 1 = 2 * n + 1 by omega, doubleFactorial_add_one]
+    exact (odd_two_mul_add_one n).mul ih
+
+/-- `(2n + 1)! = 2 ^ n n! (2n + 1)‼`: the even and odd factors of `(2n + 1)!` separate. -/
+theorem factorial_two_mul_add_one_eq_mul_doubleFactorial (n : ℕ) :
+    (2 * n + 1)! = 2 ^ n * n ! * (2 * n + 1)‼ := by
+  rw [factorial_eq_mul_doubleFactorial, doubleFactorial_two_mul]
+  ring
+
+/-- `(2(n + m) - 1)‼` is `(2n - 1)‼` times the next `m` odd numbers
+`2n + 1, …, 2(n + m) - 1`. -/
+theorem doubleFactorial_two_mul_add_sub_one (n m : ℕ) :
+    (2 * (n + m) - 1)‼ = (2 * n - 1)‼ * ∏ k ∈ Finset.range m, (2 * (n + k) + 1) := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    rw [Finset.prod_range_succ, ← mul_assoc, ← ih, show 2 * (n + (m + 1)) - 1 = 2 * (n + m) + 1 by
+      omega, doubleFactorial_add_one]
+    ring
 
 /-- `C(2m, 2l) (2(m - l) - 1)‼ ≤ (2m - 1)‼ C(m, l)`. For `l ≤ m`, multiplying out the factorials
 turns this into `2 ^ l l! ≤ (2l)!`; for `m < l` the left side vanishes. -/

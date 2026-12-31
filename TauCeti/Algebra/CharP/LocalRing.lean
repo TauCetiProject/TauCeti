@@ -29,6 +29,9 @@ ideal because iterated Frobenius on the residue field is injective.
 
 * `IsLocalRing.isUnit_natCast_iff_not_dvd`: `n` is a unit of a local ring `R` exactly when
   the residue characteristic of `R` does not divide `n`.
+* `IsLocalRing.isUnit_natCast_of_odd`: if `2` is not a unit of `R`, every odd natural number is.
+* `IsLocalRing.natCast_ne_zero_of_not_isUnit_two`: if moreover `2 ≠ 0` in an `R`-algebra without
+  zero divisors, every nonzero natural number is nonzero there.
 * `IsLocalRing.natCast_ne_zero_of_residueField_natCast_ne_zero`: a natural number that is nonzero in
   the residue field of `R` is nonzero in every nontrivial `R`-algebra.
 * `IsLocalRing.natCast_dvd_natCast_iff_ordProj_dvd`: in a local ring `R` of characteristic `0`
@@ -57,6 +60,28 @@ theorem isUnit_natCast_iff_not_dvd {R : Type*} [CommRing R] [IsLocalRing R]
     {n : ℕ} :
     IsUnit (n : R) ↔ ¬ ringChar (IsLocalRing.ResidueField R) ∣ n := by
   rw [← IsLocalRing.residue_ne_zero_iff_isUnit, map_natCast, ne_eq, ← ringChar.spec]
+
+/-- If `2` is not a unit of a commutative local ring, every odd natural number is a unit: the
+residue characteristic divides `2` and is not `1`, so it does not divide an odd number. -/
+theorem isUnit_natCast_of_odd {R : Type*} [CommRing R] [IsLocalRing R] (h2 : ¬IsUnit (2 : R))
+    {n : ℕ} (hn : Odd n) : IsUnit (n : R) := by
+  rw [← Nat.cast_ofNat, isUnit_natCast_iff_not_dvd, not_not] at h2
+  rw [isUnit_natCast_iff_not_dvd]
+  intro h
+  exact CharP.ringChar_ne_one (Nat.eq_one_of_dvd_coprimes (Nat.coprime_two_right.mpr hn) h h2)
+
+/-- If `2` is not a unit of a commutative local ring `R` but is nonzero in an `R`-algebra `A`
+without zero divisors, then every nonzero natural number is nonzero in `A`: its odd part is a unit
+of `R`. -/
+theorem natCast_ne_zero_of_not_isUnit_two {R A : Type*} [CommRing R] [IsLocalRing R] [Semiring A]
+    [NoZeroDivisors A] [Algebra R A] (h2 : ¬IsUnit (2 : R)) (h2A : (2 : A) ≠ 0) {n : ℕ}
+    (hn : n ≠ 0) : (n : A) ≠ 0 := by
+  have : Nontrivial A := ⟨⟨2, 0, h2A⟩⟩
+  obtain ⟨k, o, ho, rfl⟩ := Nat.exists_eq_two_pow_mul_odd hn
+  have hu := (isUnit_natCast_of_odd h2 ho).map (algebraMap R A)
+  rw [map_natCast] at hu
+  push_cast
+  exact mul_ne_zero (pow_ne_zero _ h2A) hu.ne_zero
 
 /-- A natural number that is nonzero in the residue field of a local ring `R` is a unit of `R`, so
 it is nonzero in every nontrivial `R`-algebra. For `R` the valuation ring of a field, this applies
