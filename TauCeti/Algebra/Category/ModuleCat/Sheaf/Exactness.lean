@@ -176,6 +176,8 @@ lemma mem_ker_sheafCompose_forget₂_map_iff {U V : C} (i : U ⟶ V)
 
 end
 
+-- Not a `simp` lemma: `simp` already proves it, from `sheafCompose_map_hom` and
+-- `ModuleCat.forget₂_map`. It is for use in terms.
 /-- Forgetting the module structures does not change the map on sections given by a morphism of
 sheaves of `R`-modules. -/
 lemma sheafCompose_forget₂_map_app {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
@@ -192,7 +194,6 @@ lemma sheafCompose_forget₂_map_smul_app {C : Type u} [Category.{v} C] {J : Gro
     {F G : Sheaf J (ModuleCat.{v'} R)} (r : R) (f : F ⟶ G) (U : Cᵒᵖ) (s : F.obj.obj U) :
     ((sheafCompose J (forget₂ (ModuleCat.{v'} R) AddCommGrpCat.{v'})).map (r • f)).hom.app U s =
       (r • f.hom.app U s : G.obj.obj U) := by
-  refine (sheafCompose_forget₂_map_app (r • f) U s).trans ?_
   simp
 
 variable {C : Type v} [Category.{v} C] {J : GrothendieckTopology C} {R : Type v} [Ring R]
