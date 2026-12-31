@@ -6,11 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Conjugation
-public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Basic
+public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.ClosedImmersion
 import Mathlib.Algebra.DualNumber
 import TauCeti.Algebra.AlgebraicGroup.LoopGroup.SpecialLinear.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.CentralIsogeny
-import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Isogeny
 
 /-!
 # The map of loop Grassmannians induced by `SLₙ → PGLₙ`
@@ -32,6 +31,11 @@ no such `ε`.
 ## Main results
 
 * `TauCeti.SpecialLinear.mono_loopGrassmannianMap_conjugationMap_iff`: the criterion.
+* `TauCeti.SpecialLinear.isClosedImmersion_comp_loopGrassmannianMap_conjugationMap`,
+  `TauCeti.SpecialLinear.isClosedSubfunctor_image_loopGrassmannianMap_conjugationMap`: if `n` is
+  invertible, the composite of a monomorphism `X ⟶ Gr_{SLₙ}` from a proper scheme with this map is a
+  closed immersion, and the image of a subfunctor of `Gr_{SLₙ}` represented by a proper scheme is
+  closed.
 
 ## References
 
@@ -41,7 +45,7 @@ no such `ε`.
 
 public section
 
-open CategoryTheory HahnSeries WithConv TauCeti.HopfAlgebra
+open CategoryTheory AlgebraicGeometry HahnSeries WithConv TauCeti.HopfAlgebra
 open scoped LaurentSeries
 
 -- The coefficientwise `k`-algebra structure on Laurent series, as in `loopGroup`.
@@ -83,5 +87,47 @@ theorem mono_loopGrassmannianMap_conjugationMap_iff [NeZero n] {k : Type u} [Com
   have h1 : (1 : S) = 0 := by simpa using congrArg TrivSqZeroExt.snd h0
   exact Ideal.span_singleton_eq_top.1
     (Ideal.Quotient.subsingleton_iff.1 (subsingleton_of_zero_eq_one h1.symm))
+
+/-- If `n` is invertible in the commutative ring `k`, the map `Gr_{SLₙ} ⟶ Gr_{PGLₙ}` is a
+monomorphism. This includes `n = 0`, where `k` is the zero ring. -/
+theorem mono_loopGrassmannianMap_conjugationMap {k : Type u} [CommRing k] (hn : IsUnit (n : k)) :
+    Mono (conjugationMap n k).loopGrassmannianMap := by
+  obtain rfl | h := eq_or_ne n 0
+  · have : Subsingleton k := subsingleton_of_zero_eq_one (by simpa using hn)
+    have := Module.subsingleton k (coordinateHopfAlgebra k 0)
+    exact (conjugationMap 0 k).mono_loopGrassmannianMap_of_surjective
+      (Function.surjective_to_subsingleton _)
+  · have : NeZero n := ⟨h⟩
+    exact (mono_loopGrassmannianMap_conjugationMap_iff n).2 hn
+
+section Comparison
+
+variable {k : Type u} [CommRing k] (hn : IsUnit (n : k)) {X : Over (Spec (CommRingCat.of k))}
+  [IsProper X.hom]
+include hn
+
+/-- **Closed comparison for `Gr_{SLₙ} ⟶ Gr_{PGLₙ}`.** Let `n` be invertible in the commutative ring
+`k`, and let `X` be a proper scheme over `k` with a monomorphism to `Gr_{SLₙ}`. The composite
+`X ⟶ Gr_{SLₙ} ⟶ Gr_{PGLₙ}` is a closed immersion. -/
+theorem isClosedImmersion_comp_loopGrassmannianMap_conjugationMap
+    (p : (CommAlgCat.pointsFunctor k).obj X ⋙ uliftFunctor.{u + 1} ⟶
+      (loopGrassmannian k (coordinateHopfAlgebra k n)).obj) [Mono p] :
+    FunctorOfPoints.IsClosedImmersion (p ≫ (conjugationMap n k).loopGrassmannianMap.hom) :=
+  have := mono_loopGrassmannianMap_conjugationMap n hn
+  (conjugationMap n k).isClosedImmersion_comp_loopGrassmannianMap_of_mono_loopGrassmannianMap
+    (CommHopfAlgCat.mkQuotient _ (ProjectiveGeneralLinear.definingHopfIdeal n k)) p
+
+/-- Let `n` be invertible in the commutative ring `k`, and let `Z` be a subfunctor of `Gr_{SLₙ}`
+represented by a proper scheme. Its image in `Gr_{PGLₙ}` is a closed subfunctor. -/
+theorem isClosedSubfunctor_image_loopGrassmannianMap_conjugationMap
+    {Z : Subfunctor (loopGrassmannian k (coordinateHopfAlgebra k n)).obj}
+    (e : (CommAlgCat.pointsFunctor k).obj X ⋙ uliftFunctor.{u + 1} ≅ Z.toFunctor) :
+    FunctorOfPoints.IsClosedSubfunctor
+      (Z.image (conjugationMap n k).loopGrassmannianMap.hom) :=
+  have := mono_loopGrassmannianMap_conjugationMap n hn
+  (conjugationMap n k).isClosedSubfunctor_image_loopGrassmannianMap_of_mono_loopGrassmannianMap
+    (CommHopfAlgCat.mkQuotient _ (ProjectiveGeneralLinear.definingHopfIdeal n k)) e
+
+end Comparison
 
 end TauCeti.SpecialLinear

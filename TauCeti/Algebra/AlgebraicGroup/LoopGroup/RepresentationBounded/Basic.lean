@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Dual
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.PointAction
 public import TauCeti.RingTheory.LaurentSeries.Lattice
 import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
+import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Trivial
 
 /-!
 # Loops with bounded poles in a representation
@@ -58,6 +59,8 @@ The sets here differ from the sets `poleBoundedLoops` of
   is a closed condition.
 * `TauCeti.HopfAlgebra.mem_representationBoundedLoops_dual_iff`: the bound on the dual of a
   finite projective `V`.
+* `TauCeti.HopfAlgebra.mem_representationBoundedLoops_iff_of_coact_eq`: the bound on a
+  representation of rank one is a bound on the value at its character.
 * `TauCeti.HopfAlgebra.mapDomain_mem_representationBoundedLoops_iff`: the bound of a loop in a
   diagonalizable subgroup, over a field.
 * `TauCeti.HopfAlgebra.mul_loopPoint_apply_matrixCoefficient_of_mem_weightSpace`: the matrix
@@ -266,6 +269,17 @@ theorem mem_representationBoundedLoops_dual_iff [Module.Finite k V] [Module.Proj
   refine ⟨fun h φ v ↦ h _ _, fun h Φ φ ↦ ?_⟩
   obtain ⟨v, rfl⟩ := (Module.evalEquiv k V).surjective Φ
   exact h φ v
+
+/-- **The bound on a representation of rank one.** Let `G` act on `k` through the function `c ∈ H`,
+so that the coaction is `v ↦ v ⊗ c`; this includes `Comodule.groupLike` for a character of `G`. A
+loop `g` has the bound `a` on this representation exactly when `g(c)` lies in `tᵃ R⟦t⟧`. -/
+theorem mem_representationBoundedLoops_iff_of_coact_eq [Comodule k H k] {c : H}
+    (hc : ∀ v : k, coact (R := k) (C := H) v = v ⊗ₜ[k] c) {a : ℤ} {g : WithConv (H →ₐ[k] R⸨X⸩)} :
+    g ∈ representationBoundedLoops k H k R a ↔ g.ofConv c ∈ lattice k R a := by
+  refine ⟨fun hg ↦ by simpa [matrixCoefficient_def, hc] using hg LinearMap.id 1, fun hg ↦ ?_⟩
+  exact mem_representationBoundedLoops_iff_matrixCoefficientSubmodule_le.2 <|
+    (matrixCoefficientSubmodule_le_span_singleton_of_coact_eq c hc).trans <|
+      (Submodule.span_singleton_le_iff_mem _ _).2 hg
 
 /-! ### Loops in a diagonalizable subgroup -/
 
