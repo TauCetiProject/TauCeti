@@ -28,9 +28,7 @@ The inputs are `G2ShortRoot.chevalleyDatum` and
 `G2ShortRoot.IntegralToralClosure.definingIdeal_def`. The comparison uses
 `UniversalEnvelopingAlgebra.kostantToralDefiningIdeal_eq_of_operator_eq` and
 `UniversalEnvelopingAlgebra.kostantRootSubgroupMatrix_eq_of_operator_eq` from
-`Kostant.RootSubgroup.Scheme.OperatorCongr`. Both rely on the coaction comparison
-`UniversalEnvelopingAlgebra.kostantRootSubgroupCoordinateMap_eq_of_operator_eq`.
-The point interface follows
+`Kostant.RootSubgroup.Scheme.OperatorCongr`. The point interface follows
 `DynkinType.geckChevalleyDatumPointsEquiv` in `Chevalley.Geck.Realization`.
 
 ## References

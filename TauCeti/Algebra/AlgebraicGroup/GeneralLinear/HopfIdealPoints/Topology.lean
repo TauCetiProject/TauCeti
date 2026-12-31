@@ -6,7 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.Functor
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.Presentation
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
+import Mathlib.Topology.Algebra.Group.Matrix
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.FixedPoints
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.Topology.Algebra.PointTopology.HopfIdeal
 import TauCeti.Topology.ConnectedComponents
 
@@ -27,6 +31,10 @@ finiteness on the quotient coordinate algebra, which is of finite type. This giv
 assertion of Platonov, Rapinchuk and Rapinchuk, *Algebraic Groups and Number Theory*, vol. 1,
 second edition, Theorem 3.12.
 
+A continuous homomorphism `f : B → A` of topological rings induces a continuous map from the points
+over `B` to the points over `A`. Its image is open if `f` is an open embedding, and compact if `B`
+is compact Hausdorff.
+
 ## Main declarations
 
 * `TauCeti.GeneralLinear.isHomeomorph_hopfIdealPointsSubgroupMulEquiv`: the intrinsic point
@@ -35,6 +43,11 @@ second edition, Theorem 3.12.
   finiteness transfers from the quotient point space to the matrix subgroup.
 * `TauCeti.GeneralLinear.isClosed_hopfIdealPointsSubgroup`: over a T1 topological ring, the
   points of a closed subgroup scheme of `GL_n` form a closed subgroup of `GL (Fin n) R`.
+* `TauCeti.GeneralLinear.IntegralPointsPresentation.continuous_map`: the map on points induced by a
+  continuous homomorphism of rings is continuous.
+* `TauCeti.GeneralLinear.IntegralPointsPresentation.isOpen_range_map`,
+  `TauCeti.GeneralLinear.IntegralPointsPresentation.isCompact_range_map`: the image of the points
+  over one ring in the points over another is open, respectively compact.
 -/
 
 public section
@@ -88,5 +101,54 @@ theorem isClosed_hopfIdealPointsSubgroup [T1Space R] (I : HopfIdeal k (coordinat
   rw [h]
   exact (PointTopology.isClosed_quotientPointsSubgroup R _ I).preimage
     (pointsContinuousMulEquiv (k := k) n).symm.continuous
+
+namespace IntegralPointsPresentation
+
+variable {n} {I : HopfIdeal ℤ (coordinateHopfAlgebra ℤ n)} {A B : Type*} [CommRing A] [CommRing B]
+  [TopologicalSpace A] [TopologicalSpace B]
+  (P : IntegralPointsPresentation n I A) (Q : IntegralPointsPresentation n I B)
+
+open PointTopology in
+/-- The representing equivalence is a homeomorphism from the points of the quotient coordinate
+algebra, with the point topology, onto the matrix subgroup, with the subspace topology. -/
+theorem isHomeomorph_mulEquiv [IsTopologicalRing A] :
+    IsHomeomorph (P.mulEquiv (A := CommAlgCat.of ℤ A)) := by
+  obtain ⟨_, rfl⟩ := P
+  have h : ⇑(mulEquiv (A := CommAlgCat.of ℤ A) ⟨hopfIdealPointsSubgroup n I A, rfl⟩) =
+      hopfIdealPointsSubgroupMulEquiv n I (CommAlgCat.of ℤ A) :=
+    funext fun q ↦ Subtype.ext <| (coe_mulEquiv_apply _ q).trans
+      (coe_hopfIdealPointsSubgroupMulEquiv_apply n I _ q).symm
+  rw [h]
+  exact isHomeomorph_hopfIdealPointsSubgroupMulEquiv n I
+
+/-- Along a continuous homomorphism `f : B → A` of topological rings, the map from the points over
+`B` to the points over `A` is continuous. -/
+@[fun_prop]
+theorem continuous_map {f : B →+* A} (hf : Continuous f) : Continuous (Q.map P f) :=
+  Topology.IsInducing.subtypeVal.continuous_iff.2 <|
+    (hf.generalLinearGroup_map.comp continuous_subtypeVal).congr fun g ↦ (Q.coe_map P f g).symm
+
+/-- Along an open embedding `f : B → A` of topological rings, the points over `B` have open image
+in the points over `A`. -/
+theorem isOpen_range_map {f : B →+* A} (hf : Topology.IsOpenEmbedding f) :
+    IsOpen ((Q.map P f).range : Set P.val) := by
+  have h : ((Q.map P f).range : Set P.val) =
+      Subtype.val ⁻¹' Set.range (Matrix.GeneralLinearGroup.map (n := Fin n) f) :=
+    Set.ext fun _ ↦ P.mem_range_map_iff Q hf.injective
+  rw [h]
+  exact hf.generalLinearGroup_map.isOpen_range.preimage continuous_subtypeVal
+
+/-- Along a continuous homomorphism `f : B → A` from a compact Hausdorff ring, the points over `B`
+have compact image in the points over `A`. -/
+theorem isCompact_range_map [IsTopologicalRing B] [CompactSpace B] [T2Space B] {f : B →+* A}
+    (hf : Continuous f) : IsCompact ((Q.map P f).range : Set P.val) := by
+  have hQ : IsClosed (Q.val : Set (Matrix.GeneralLinearGroup (Fin n) B)) := by
+    rw [Q.property]
+    exact isClosed_hopfIdealPointsSubgroup n I
+  have : CompactSpace Q.val := isCompact_iff_compactSpace.1 hQ.isCompact
+  rw [MonoidHom.coe_range]
+  exact isCompact_range (P.continuous_map Q hf)
+
+end IntegralPointsPresentation
 
 end TauCeti.GeneralLinear

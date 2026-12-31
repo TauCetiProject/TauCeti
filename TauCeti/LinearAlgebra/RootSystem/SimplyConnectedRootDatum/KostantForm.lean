@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.Basis
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootSubgroup.Torus.Basic
 public import TauCeti.Algebra.Lie.UniversalEnveloping.MatrixRepresentation
 public import TauCeti.Algebra.Module.IntegralOrbit
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.Basic
 import TauCeti.Algebra.Lie.Sl2.Basic
+import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootNormalization
 import TauCeti.LinearAlgebra.RootSystem.RankTwo
 
 /-!
@@ -73,6 +75,9 @@ not claimed. This file is the numbered input those later steps consume.
 
 * `TauCeti.DynkinType.span_kostantForm_eq_top`: the Kostant form spans the enveloping algebra
   over `ℚ`.
+* `TauCeti.DynkinType.chevalleyInvolution_rootGenerator` and
+  `TauCeti.DynkinType.map_chevalleyInvolution_kostantForm`: the Chevalley involution on the numbered
+  root generators, and the stability of the Kostant form under it.
 * `TauCeti.DynkinType.geckRepresentation_ι_injective`: the defining representation is faithful on
   the Lie algebra.
 * `TauCeti.DynkinType.isSl2Triple_geckRepresentation`: the defining representation carries each
@@ -179,6 +184,25 @@ theorem span_kostantForm_eq_top :
     Submodule.span ℚ (t.kostantForm ht :
         Set (_root_.UniversalEnvelopingAlgebra ℚ (t.lieAlgebra ht))) = ⊤ :=
   (t.lieBasis ht).span_kostantForm_eq_top
+
+/-- **The Chevalley involution on the numbered root generators**: it exchanges the raising and the
+lowering generator of each node, with a sign. -/
+@[simp]
+theorem chevalleyInvolution_rootGenerator (i : Fin t.rank ⊕ Fin t.rank) :
+    t.chevalleyInvolution ht ((t.lieBasis ht).rootGenerator i) =
+      -(t.lieBasis ht).rootGenerator i.swap := by
+  rcases i with i | i <;> simp
+
+/-- **The Chevalley involution of the Lie algebra carries the Kostant form onto itself.** -/
+@[simp]
+theorem map_chevalleyInvolution_kostantForm :
+    (t.kostantForm ht).map
+        (UniversalEnvelopingAlgebra.map ℚ (t.chevalleyInvolution ht).toLieHom : _ →+* _) =
+      t.kostantForm ht := by
+  rw [kostantForm_def, LieAlgebra.Basis.kostantForm_def, ← AlgHom.toRingHom_eq_coe]
+  exact UniversalEnvelopingAlgebra.map_kostantForm_of_root_units _ _ _ _ _ Sum.swap id
+    (fun _ ↦ -1) (fun _ ↦ -1) Sum.swap_rightInverse.surjective Function.surjective_id
+    (by simp) (by simp)
 
 /-! ## The roots of the numbered generators -/
 
