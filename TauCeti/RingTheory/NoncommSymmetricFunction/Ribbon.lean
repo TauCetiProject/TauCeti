@@ -63,6 +63,9 @@ ribbon basis is dual to the fundamental quasisymmetric functions, is in
   `R_(1, …, 1) = E_n`.
 * `TauCeti.NoncommSymmetricFunction.esymm_eq_sum_hsymmComposition`:
   `E_n = ∑_α (-1)^(n - ℓ(α)) H_α`, over all compositions `α` of `n`.
+* `TauCeti.NoncommSymmetricFunction.basisRibbon_repr_esymm`,
+  `TauCeti.NoncommSymmetricFunction.basisHsymm_repr_esymm`: the coordinates of `E_n` in the ribbon
+  basis and in the basis `H_α`.
 
 ## References
 
@@ -289,6 +292,21 @@ all compositions `α` of `n`. -/
 theorem esymm_eq_sum_hsymmComposition (n : ℕ) :
     esymm R n = ∑ α : Composition n, (-1 : R) ^ (n - α.length) • hsymmComposition R α := by
   simp [← ribbon_ones, ribbon_def]
+
+/-- **The ribbon coordinates of `E_n`**: `E_n = R_(1, …, 1)` is the basis vector of index
+`(1, …, 1)`. -/
+@[simp]
+theorem basisRibbon_repr_esymm (n : ℕ) :
+    (basisRibbon R).repr (esymm R n) = Finsupp.single ⟨n, Composition.ones n⟩ 1 := by
+  rw [← ribbon_ones, basisRibbon_repr_ribbon]
+
+/-- **The coordinates of `E_n` in the basis `H_α`**: the coordinate at `H_α` is
+`(-1)^(n - ℓ(α))`, for every composition `α` of `n`. -/
+@[simp]
+theorem basisHsymm_repr_esymm {n : ℕ} (α : Composition n) :
+    (basisHsymm R).repr (esymm R n) ⟨n, α⟩ = (-1) ^ (n - α.length) := by
+  rw [← ribbon_ones, basisHsymm_repr_ribbon]
+  simp
 
 end NoncommSymmetricFunction
 

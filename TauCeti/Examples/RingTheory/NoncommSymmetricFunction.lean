@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Combinatorics.Enumerative.Composition.Descent
 public import TauCeti.Examples.RingTheory.MvPolynomial.Quasisymmetric.Stable.LowDegree
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.InverseDescent
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.JacobiTrudi
@@ -86,21 +87,12 @@ theorem ribbonSchur_compositionTwoOne :
   rw [← toSymmetricFunction_ribbon, h, of_stableSchur_singletonSecondRow_eq_hsymm]
   simp
 
-/-- The descent composition of a word, by the boundaries of the composition: `w` descends between
-the adjacent positions `i` and `k` exactly when `k` is a boundary. Unlike the blocks of the
-positions, the boundaries can be computed by `decide`. -/
-private theorem ofDescentSet_descentSet_eq_iff_mem_boundaries {n : ℕ} {c : Composition n}
-    {w : Fin n → Fin n} : Composition.ofDescentSet n (descentSet w) = c ↔
-      ∀ i k : Fin n, (k : ℕ) = i + 1 → (w k < w i ↔ k.castSucc ∈ c.boundaries) :=
-  Composition.ofDescentSet_descentSet_eq_iff.trans <| forall₃_congr fun _ _ hik => by
-    rw [c.index_lt_index_iff_castSucc_mem_boundaries hik]
-
 /-- A permutation of three letters has descent composition `(2,1)` exactly when it is `0 2 1` or
 `1 2 0` in one-line notation. -/
 theorem ofDescentSet_descentSet_eq_compositionTwoOne_iff (w : Equiv.Perm (Fin 3)) :
     Composition.ofDescentSet 3 (descentSet w) = compositionTwoOne ↔
       ⇑w = ![0, 2, 1] ∨ ⇑w = ![1, 2, 0] := by
-  rw [ofDescentSet_descentSet_eq_iff_mem_boundaries]
+  rw [Composition.ofDescentSet_descentSet_eq_iff_mem_boundaries]
   revert w
   decide
 
@@ -117,7 +109,7 @@ example (w : Equiv.Perm (Fin 3)) (hw : ⇑w = ![1, 2, 0]) : ⇑w⁻¹ = ![2, 0, 
 /-- The word `2 0 1` has descent composition `(1,2)`. -/
 example : Composition.ofDescentSet 3 (descentSet (![2, 0, 1] : Fin 3 → Fin 3)) =
     compositionOneTwo := by
-  rw [ofDescentSet_descentSet_eq_iff_mem_boundaries]
+  rw [Composition.ofDescentSet_descentSet_eq_iff_mem_boundaries]
   decide
 
 /-- `⟨r_(2,1), r_(2,1)⟩ = 1`, as the number of permutations `w` of three letters such that `w` and
