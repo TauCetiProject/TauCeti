@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.LocallyConvex.Basic
 public import TauCeti.Analysis.Convex.Exposed.Face
 public import TauCeti.Geometry.Convex.Polytope.Basic
 
