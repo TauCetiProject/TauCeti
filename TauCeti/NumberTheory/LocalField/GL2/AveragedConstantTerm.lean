@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import TauCeti.MeasureTheory.Group.AveragedConstantTerm
+public import TauCeti.MeasureTheory.Measure.Haar.Matrix.UpperUnitriangular
 public import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
 public import TauCeti.NumberTheory.LocalField.Haar.Character
 public import TauCeti.NumberTheory.LocalField.TateZeta.Basic
@@ -14,7 +15,6 @@ public import TauCeti.NumberTheory.LocalField.Units.FormMeasure
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperUnitriangular
 import TauCeti.MeasureTheory.Group.ModularCharacter.GeneralLinearGroup
 import TauCeti.MeasureTheory.Group.OrbitCutoff.Iwasawa
-import TauCeti.MeasureTheory.Group.TypeTags
 import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.Topology.Algebra.Group.Units
@@ -43,8 +43,6 @@ Hence all of them vanish if `F_f` vanishes on `T`, in particular if `f` is stron
 
 ## Main definitions
 
-* `TauCeti.UpperUnitriangularGroup.finTwoMeasure`: the measure on `N` corresponding to a measure on
-  `F`.
 * `TauCeti.GL2.unipotentIntegral`: the unipotent integral `θ(s, f)`.
 
 ## Main results
@@ -72,68 +70,12 @@ open scoped ENNReal NNReal Pointwise
 
 namespace TauCeti
 
-/-! ### Measures on the unipotent group -/
-
-namespace UpperUnitriangularGroup
-
-section Haar
-
-variable {R : Type*} [Ring R] [TopologicalSpace R] [IsTopologicalRing R] [MeasurableSpace R]
-  [MeasurableSpace (GL (Fin 2) R)]
-
-/-- The measure on the group of the matrices `!![1, x; 0, 1]` that corresponds to the measure `μ` on
-the ring of the entries `x`. -/
-noncomputable def finTwoMeasure (μ : Measure R) : Measure (upperUnitriangularGroup (Fin 2) R) :=
-  μ.map fun x ↦ finTwoContinuousEquiv (Multiplicative.ofAdd x)
-
-variable [BorelSpace R] [BorelSpace (GL (Fin 2) R)] (μ : Measure R)
-
-/-- An additive Haar measure on the ring corresponds to a Haar measure. -/
-instance isHaarMeasure_finTwoMeasure [μ.IsAddHaarMeasure] : (finTwoMeasure μ).IsHaarMeasure :=
-  finTwoContinuousEquiv.isHaarMeasure_map (G := Multiplicative R) μ
-
-private theorem measurableEmbedding_finTwo : MeasurableEmbedding fun x : R ↦
-    (finTwoContinuousEquiv (Multiplicative.ofAdd x) : upperUnitriangularGroup (Fin 2) R) :=
-  (finTwoContinuousEquiv (R := R)).toHomeomorph.measurableEmbedding
-
-/-- Integrals over the group of the matrices `!![1, x; 0, 1]` are integrals over `x`. -/
-theorem lintegral_finTwoMeasure (f : GL (Fin 2) R → ℝ≥0∞) :
-    ∫⁻ n, f n ∂finTwoMeasure μ = ∫⁻ x, f (upperRightHom x) ∂μ := by
-  rw [finTwoMeasure, measurableEmbedding_finTwo.lintegral_map]
-  simp
-
-/-- Integrals over the group of the matrices `!![1, x; 0, 1]` are integrals over `x`. -/
-theorem integral_finTwoMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (f : GL (Fin 2) R → E) :
-    ∫ n, f n ∂finTwoMeasure μ = ∫ x, f (upperRightHom x) ∂μ := by
-  rw [finTwoMeasure, measurableEmbedding_finTwo.integral_map]
-  simp
-
-theorem finTwoMeasure_apply (s : Set (GL (Fin 2) R)) :
-    finTwoMeasure μ (Subtype.val ⁻¹' s) = μ {x | upperRightHom x ∈ s} := by
-  rw [finTwoMeasure, measurableEmbedding_finTwo.map_apply]
-  congr 1
-  ext x
-  simp
-
-end Haar
-
-end UpperUnitriangularGroup
-
 namespace GL2
 
 open UpperUnitriangularGroup
 
 variable {F : Type*} [Field F] [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F]
   [MeasurableSpace F] [BorelSpace F] [MeasurableSpace (GL (Fin 2) F)] [BorelSpace (GL (Fin 2) F)]
-
-omit [BorelSpace F] [MeasurableSpace (GL (Fin 2) F)] [BorelSpace (GL (Fin 2) F)] in
-private theorem measure_integer_ne_zero (μ : Measure F) [μ.IsAddHaarMeasure] : μ 𝒪[F] ≠ 0 :=
-  Valuation.isOpen_integer.measure_ne_zero μ ⟨0, zero_mem _⟩
-
-omit [BorelSpace F] [MeasurableSpace (GL (Fin 2) F)] [BorelSpace (GL (Fin 2) F)] in
-private theorem measure_integer_ne_top (μ : Measure F) [μ.IsAddHaarMeasure] : μ 𝒪[F] ≠ ∞ :=
-  (IsNonarchimedeanLocalField.isCompact_closedBall F 1).measure_lt_top.ne
 
 /-! ### Integration in Iwasawa coordinates -/
 
@@ -170,7 +112,7 @@ theorem lintegral_finTwoMeasure_inv_mul_diagonal_mul {t : Fin 2 → Fˣ} (ht : t
     exact ht.symm
   rw [lintegral_finTwoMeasure μ fun g ↦ f (g⁻¹ * GeneralLinearGroup.diagonal t * g),
     lintegral_finTwoMeasure μ fun g ↦ f (GeneralLinearGroup.diagonal t * g)]
-  simp only [GeneralLinearGroup.upperRightHom_inv_mul_diagonal_mul]
+  simp only [upperRightHom_inv_mul_diagonal_mul]
   exact lintegral_comp_mul_left_addHaar μ h₀ fun x ↦
     f (GeneralLinearGroup.diagonal t * upperRightHom x)
 

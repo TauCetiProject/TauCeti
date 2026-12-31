@@ -105,13 +105,12 @@ theorem unitsFormMeasure_unitFiltration_zero :
 /-- The form measure is a Haar measure on `Kˣ`: it is left-invariant and gives the compact open
 subgroup `𝒪[K]ˣ` the positive finite mass `(1 - q⁻¹) μ 𝒪[K]`. -/
 instance isHaarMeasure_unitsFormMeasure : (unitsFormMeasure K μ).IsHaarMeasure := by
-  have hO : IsCompact (𝒪[K] : Set K) := IsNonarchimedeanLocalField.isCompact_closedBall K 1
   refine isHaarMeasure_of_isCompact_nonempty_interior _ _
     (unitsIntegerPositiveCompacts K).isCompact (unitsIntegerPositiveCompacts K).interior_nonempty
     ?_ ?_ <;> rw [coe_unitsIntegerPositiveCompacts, unitsFormMeasure_unitFiltration_zero]
   · exact mul_ne_zero (one_sub_inv_natCard_residueField_ne_zero K)
-      (Valuation.isOpen_integer.measure_ne_zero μ ⟨0, zero_mem _⟩)
-  · exact ENNReal.mul_ne_top (ENNReal.sub_ne_top ENNReal.one_ne_top) hO.measure_lt_top.ne
+      (measure_integer_ne_zero μ)
+  · exact ENNReal.mul_ne_top (ENNReal.sub_ne_top ENNReal.one_ne_top) (measure_integer_ne_top μ)
 
 /-- **The form measure is a multiple of the normalized Haar measure.** For every additive Haar
 measure `μ` on `K`, the form measure `|dx/x|_K` is `(1 - q⁻¹) μ(𝒪[K]) d^×x`. -/

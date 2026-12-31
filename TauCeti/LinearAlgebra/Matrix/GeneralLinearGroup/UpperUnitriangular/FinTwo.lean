@@ -30,6 +30,8 @@ the Whittaker characters of `GL₂` are built.
 
 * `Matrix.upperUnitriangular_sub_one_sq_eq_zero_fin_two`: `(!![1, b; 0, 1] - 1) ^ 2 = 0`.
 * `TauCeti.upperRightHom_eq_transvectionUnit`: `!![1, b; 0, 1]` is the transvection `1 + b E₀₁`.
+* `TauCeti.upperRightHom_inv_mul_diagonal_mul`: the conjugate of `γ = diag(t₀, t₁)` by
+  `!![1, x; 0, 1]` is `γ * !![1, (1 - t₁ / t₀) x; 0, 1]`.
 * `TauCeti.UpperUnitriangularGroup.finTwoCoord_injective`: the coordinate is injective.
 * `TauCeti.UpperUnitriangularGroup.upperRightHom_mem_upperUnitriangularGroup`: `!![1, b; 0, 1]`
   lies in `U₂(R)`.
@@ -39,8 +41,6 @@ the Whittaker characters of `GL₂` are built.
   `!![1, b; 0, 1]` for its coordinate `b`.
 * `TauCeti.UpperUnitriangularGroup.finTwoCoord_surjective`: the coordinate is surjective.
 * `TauCeti.UpperUnitriangularGroup.instIsMulCommutativeFinTwo`: `U₂(R)` is commutative.
-* `Matrix.GeneralLinearGroup.upperRightHom_inv_mul_diagonal_mul`: the conjugate of
-  `γ = diag(t₀, t₁)` by `!![1, x; 0, 1]` is `γ * !![1, (1 - t₁ / t₀) x; 0, 1]`.
 -/
 
 public section
@@ -56,21 +56,23 @@ theorem upperUnitriangular_sub_one_sq_eq_zero_fin_two {R : Type*} [Ring R] (b : 
   ext i j
   fin_cases i <;> fin_cases j <;> simp [pow_two]
 
-/-- Conjugating the diagonal matrix `γ = diag(t₀, t₁)` by `!![1, x; 0, 1]` multiplies it on the
-right by `!![1, (1 - t₁ / t₀) x; 0, 1]`. -/
-theorem GeneralLinearGroup.upperRightHom_inv_mul_diagonal_mul {R : Type*} [CommRing R]
-    (t : Fin 2 → Rˣ) (x : R) :
-    (upperRightHom x)⁻¹ * GeneralLinearGroup.diagonal t * upperRightHom x =
-      GeneralLinearGroup.diagonal t * upperRightHom ((1 - ((t 1 / t 0 : Rˣ) : R)) * x) := by
-  rw [mul_assoc, inv_mul_eq_iff_eq_mul]
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [upperRightHom, Matrix.mul_apply, Fin.sum_univ_two, div_eq_mul_inv]
-  linear_combination (x * (t 1 : R)) * (t 0).mul_inv
-
 end Matrix
 
 namespace TauCeti
+
+/-- Conjugating the diagonal matrix `γ = diag(t₀, t₁)` by `!![1, x; 0, 1]` multiplies it on the
+right by `!![1, (1 - t₁ / t₀) x; 0, 1]`. -/
+theorem upperRightHom_inv_mul_diagonal_mul {R : Type*} [CommRing R] (t : Fin 2 → Rˣ) (x : R) :
+    (GeneralLinearGroup.upperRightHom x)⁻¹ * GeneralLinearGroup.diagonal t *
+        GeneralLinearGroup.upperRightHom x =
+      GeneralLinearGroup.diagonal t *
+        GeneralLinearGroup.upperRightHom ((1 - ((t 1 / t 0 : Rˣ) : R)) * x) := by
+  rw [mul_assoc, inv_mul_eq_iff_eq_mul]
+  have h : (t 0 : R) * x = t 0 * ((1 - t 1 * ((t 0)⁻¹ : Rˣ)) * x) + x * t 1 := by
+    linear_combination (x * (t 1 : R)) * (t 0).mul_inv
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [GeneralLinearGroup.upperRightHom, Matrix.mul_apply, div_eq_mul_inv, ← h]
 
 variable {R : Type*} [Ring R]
 

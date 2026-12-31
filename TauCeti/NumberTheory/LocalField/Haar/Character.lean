@@ -49,6 +49,8 @@ The computation reduces to a uniformizer `ϖ`. The maximal ideal `ϖ • 𝒪[K]
 
 ## Main results
 
+* `TauCeti.measure_integer_ne_zero`, `TauCeti.measure_integer_ne_top`: `𝒪[K]` has positive finite
+  additive Haar measure.
 * `TauCeti.existsUnique_isAddHaarMeasure_measure_integer_eq_one`: there is exactly one additive
   Haar measure on `K` giving `𝒪[K]` mass one.
 * `MeasureTheory.Measure.addHaar_smul_integer_of_irreducible`: the maximal ideal `ϖ • 𝒪[K]`
@@ -127,6 +129,21 @@ noncomputable def integerPositiveCompacts : PositiveCompacts K where
 @[simp]
 theorem coe_integerPositiveCompacts : (integerPositiveCompacts K : Set K) = 𝒪[K] :=
   (rfl)
+
+/-- In a ring with a valuative topology, the ring of integers has nonzero measure for every measure
+that is positive on nonempty open sets, such as an additive Haar measure. -/
+theorem measure_integer_ne_zero {R : Type*} [Ring R] [ValuativeRel R] [TopologicalSpace R]
+    [IsValuativeTopology R] [MeasurableSpace R] (μ : Measure R) [μ.IsOpenPosMeasure] :
+    μ 𝒪[R] ≠ 0 :=
+  Valuation.isOpen_integer.measure_ne_zero μ ⟨0, zero_mem _⟩
+
+variable {K} in
+/-- The ring of integers has finite measure for every measure that is finite on compact sets, such
+as an additive Haar measure. -/
+theorem measure_integer_ne_top [MeasurableSpace K] (μ : Measure K) [IsFiniteMeasureOnCompacts μ] :
+    μ 𝒪[K] ≠ ∞ := by
+  rw [← coe_integerPositiveCompacts K]
+  exact (integerPositiveCompacts K).isCompact.measure_ne_top
 
 /-- The indicator `1_𝒪` of the ring of integers is continuous: `𝒪[K]` is clopen. -/
 theorem continuous_indicator_integer {M : Type*} [TopologicalSpace M] [Zero M] [One M] :
@@ -389,7 +406,7 @@ theorem addHaar_smul_eq_normalizedAbsoluteValue_mul (a : K) (s : Set K) :
     rw [h i trivial]
     exact zero_mem _
   have h := measure_integerBox_inter_coord_eq_zero (Measure.pi fun _ : Unit ↦ μ)
-    (by simpa [integerBox_def, pi_pi] using (integerPositiveCompacts K).isCompact.measure_ne_top) ()
+    (by simpa [integerBox_def, pi_pi] using measure_integer_ne_top μ) ()
   rwa [h0, pi_pi, Fintype.prod_unique] at h
 
 /-- **Pushforward of Haar measure on a local field.** For `a ≠ 0`, multiplication by `a` pushes
@@ -406,13 +423,8 @@ Haar mass of `𝒪[K]` by a real factor `c`, then `c = |a|_K`. -/
 theorem eq_normalizedAbsoluteValue_of_addHaar_smul_integer {a : K} (ha : a ≠ 0) {c : ℝ}
     (h : μ (a • (𝒪[K] : Set K)) = ENNReal.ofReal c * μ 𝒪[K]) :
     c = normalizedAbsoluteValue K a := by
-  have h0 : μ 𝒪[K] ≠ 0 := by
-    rw [← coe_integerPositiveCompacts K]
-    exact (measure_pos_of_nonempty_interior μ (integerPositiveCompacts K).interior_nonempty).ne'
-  have htop : μ 𝒪[K] ≠ ∞ := by
-    rw [← coe_integerPositiveCompacts K]
-    exact (integerPositiveCompacts K).isCompact.measure_ne_top
-  rw [addHaar_smul_eq_normalizedAbsoluteValue_mul, ENNReal.mul_left_inj h0 htop] at h
+  rw [addHaar_smul_eq_normalizedAbsoluteValue_mul,
+    ENNReal.mul_left_inj (measure_integer_ne_zero μ) (measure_integer_ne_top μ)] at h
   have hpos : (0 : ℝ) < normalizedAbsoluteValue K a := by
     exact_mod_cast (normalizedAbsoluteValue K).pos ha
   have hc : 0 < c := ENNReal.ofReal_pos.1 (h ▸ by exact_mod_cast hpos)
@@ -485,8 +497,7 @@ theorem addHaar_setOf_normalizedAbsoluteValue_eq (a : K) :
     exact ⟨fun h ↦ ⟨h.le, not_lt.2 h.ge⟩, fun h ↦ h.1.antisymm (not_lt.1 h.2)⟩
   have hmeas :=
     measurableSet_setOf_normalizedAbsoluteValue_lt (K := K) (normalizedAbsoluteValue K a)
-  have hfin : μ 𝒪[K] ≠ ∞ :=
-    (IsNonarchimedeanLocalField.isCompact_closedBall K 1).measure_ne_top
+  have hfin : μ 𝒪[K] ≠ ∞ := measure_integer_ne_top μ
   have hq : (Nat.card 𝓀[K] : ℝ≥0∞)⁻¹ ≠ ∞ :=
     ENNReal.inv_ne_top.2 natCard_residueField_pos.ne'
   rw [h, measure_sdiff (Set.ofPred_subset_ofPred.2 fun _ hx ↦ hx.le) hmeas.nullMeasurableSet

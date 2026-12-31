@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Group.Measure
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Prod
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperUnitriangular
+import TauCeti.MeasureTheory.Group.TypeTags
 
 /-!
 # Invariant measures on the group of upper-unitriangular matrices
@@ -19,17 +21,34 @@ measure on `Uₙ(R)` and a translation invariant measure on `Rⁿ` is a right in
 `Uₙ₊₁(R)`, so that an integral over `Uₙ₊₁(R)` is an iterated integral over the last column and
 `Uₙ(R)`.
 
+The group `U₂(R)` of the matrices `!![1, x; 0, 1]` is the additive group of `R`, so a measure on `R`
+gives a measure on `U₂(R)`, which is a Haar measure if the measure on `R` is one.
+
+## Main definitions
+
+* `TauCeti.UpperUnitriangularGroup.finTwoMeasure`: the measure on `U₂(R)` corresponding to a measure
+  on `R`.
+
 ## Main results
 
 * `TauCeti.UpperUnitriangularGroup.isMulRightInvariant_map_lastColumnHomeomorph`: the image of the
   product measure is right invariant.
+* `TauCeti.UpperUnitriangularGroup.isHaarMeasure_finTwoMeasure`: an additive Haar measure on `R`
+  corresponds to a Haar measure on `U₂(R)`.
+* `TauCeti.UpperUnitriangularGroup.lintegral_finTwoMeasure`,
+  `TauCeti.UpperUnitriangularGroup.integral_finTwoMeasure`: integrals over `U₂(R)` as integrals over
+  `R`.
 -/
 
 public section
 
 open Matrix MeasureTheory MeasureTheory.Measure
+open Matrix.GeneralLinearGroup (upperRightHom)
+open scoped ENNReal
 
 namespace TauCeti.UpperUnitriangularGroup
+
+section LastColumn
 
 variable {R : Type*} [Ring R] [TopologicalSpace R] [IsTopologicalRing R]
   [SecondCountableTopology R] [MeasurableSpace R] [BorelSpace R] {n : ℕ}
@@ -72,5 +91,51 @@ theorem isMulRightInvariant_map_lastColumnHomeomorph
     simp only [Φ, T, Function.comp_apply, coe_lastColumnHomeomorph,
       lastColumnEquiv_mul_lastColumnEquiv]
   rw [map_map (measurable_mul_const _) Φ.measurable, hcomp, ← map_map Φ.measurable hT, hTmap]
+
+end LastColumn
+
+/-! ### The unipotent group of `GL₂` -/
+
+section FinTwo
+
+variable {R : Type*} [Ring R] [TopologicalSpace R] [IsTopologicalRing R] [MeasurableSpace R]
+  [MeasurableSpace (GL (Fin 2) R)]
+
+/-- The measure on the group of the matrices `!![1, x; 0, 1]` that corresponds to the measure `μ` on
+the ring of the entries `x`. -/
+noncomputable def finTwoMeasure (μ : Measure R) : Measure (upperUnitriangularGroup (Fin 2) R) :=
+  μ.map fun x ↦ finTwoContinuousEquiv (Multiplicative.ofAdd x)
+
+variable [BorelSpace R] [BorelSpace (GL (Fin 2) R)] (μ : Measure R)
+
+/-- An additive Haar measure on the ring corresponds to a Haar measure. -/
+instance isHaarMeasure_finTwoMeasure [μ.IsAddHaarMeasure] : (finTwoMeasure μ).IsHaarMeasure :=
+  finTwoContinuousEquiv.isHaarMeasure_map (G := Multiplicative R) μ
+
+private theorem measurableEmbedding_finTwo : MeasurableEmbedding fun x : R ↦
+    (finTwoContinuousEquiv (Multiplicative.ofAdd x) : upperUnitriangularGroup (Fin 2) R) :=
+  (finTwoContinuousEquiv (R := R)).toHomeomorph.measurableEmbedding
+
+/-- Integrals over the group of the matrices `!![1, x; 0, 1]` are integrals over `x`. -/
+theorem lintegral_finTwoMeasure (f : GL (Fin 2) R → ℝ≥0∞) :
+    ∫⁻ n, f n ∂finTwoMeasure μ = ∫⁻ x, f (upperRightHom x) ∂μ := by
+  rw [finTwoMeasure, measurableEmbedding_finTwo.lintegral_map]
+  simp
+
+/-- Integrals over the group of the matrices `!![1, x; 0, 1]` are integrals over `x`. -/
+theorem integral_finTwoMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (f : GL (Fin 2) R → E) :
+    ∫ n, f n ∂finTwoMeasure μ = ∫ x, f (upperRightHom x) ∂μ := by
+  rw [finTwoMeasure, measurableEmbedding_finTwo.integral_map]
+  simp
+
+theorem finTwoMeasure_apply (s : Set (GL (Fin 2) R)) :
+    finTwoMeasure μ (Subtype.val ⁻¹' s) = μ {x | upperRightHom x ∈ s} := by
+  rw [finTwoMeasure, measurableEmbedding_finTwo.map_apply]
+  congr 1
+  ext x
+  simp
+
+end FinTwo
 
 end TauCeti.UpperUnitriangularGroup
