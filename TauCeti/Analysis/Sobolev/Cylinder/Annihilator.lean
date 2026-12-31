@@ -242,7 +242,7 @@ private theorem setLIntegral_Ioo_rpow_two_le {g : ℝ × ℝ → V} (hgm : Stron
     (lintegral_mono_set (Set.prod_mono (subset_univ _) le_rfl))
   rw [hq']
   exact setLIntegral_reProdIm_Ioo_comp_add_le (g := fun z ↦ ‖g z‖ₑ ^ (q : ℝ))
-    (fun s t ↦ by simp only [hgper]) c
+    (.of_forall fun z ↦ by simp only [hgper])
 
 omit [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] in
 /-- **Summing the window estimates.** If, for almost every `c`, `∫ ‖g‖²` over the window

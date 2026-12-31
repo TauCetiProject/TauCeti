@@ -79,8 +79,8 @@ theorem exists_subseq_tendstoLocallyUniformly_floerCylinderSet_family (hO : IsOp
     obtain ⟨N, hN⟩ := exists_nat_ge r
     refine ⟨(2 * N : ℕ) * E, fun n ↦ (lintegral_mono_set fun z hz ↦ ?_).trans
       (setLIntegral_floerEnergyDensity_le_natCast_mul_of_mem_floerCylinderSet
-        (hKsper _ (hCO (hp n))) (hKtper _ (hCO (hp n))) (hu n) MeasurableSet.univ
-        (T := Ico (-N : ℝ) N) (n := -N) (k := 2 * N) fun t ht ↦ ?_)⟩
+        (hKsper _ (hCO (hp n))) (hKtper _ (hCO (hp n))) (hu n)
+        (S := univ) (T := Ico (-N : ℝ) N) (τ := -N) (k := 2 * N) fun t ht ↦ ?_)⟩
     · have h := abs_lt.1 ((Real.norm_eq_abs z.2).symm.trans_lt
         (((norm_snd_le z).trans_lt (mem_ball_zero_iff.1 (hr hz))).trans_le hN))
       exact ⟨mem_univ _, h.1.le, h.2⟩

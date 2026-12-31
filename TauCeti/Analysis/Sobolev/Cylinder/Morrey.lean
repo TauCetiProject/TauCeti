@@ -8,8 +8,6 @@ module
 public import TauCeti.Analysis.Sobolev.Cylinder
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Sobolev.Morrey.Basic
-import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
-import TauCeti.MeasureTheory.Integral.Lebesgue.ReProdIm
 import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
 import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 
@@ -46,9 +44,9 @@ integral over `ℝ × [0, 1]` (`TauCeti.setLIntegral_prod_Icc_add_eq_of_periodic
 every `p ≠ 0` (`TauCeti.CylinderSobolev.eLpNorm_restrict_ball_le_two_rpow_mul_of_periodic`), and at
 most twice that norm if `p ≥ 1`
 (`TauCeti.CylinderSobolev.eLpNorm_restrict_ball_le_two_mul_of_periodic`). Likewise the ball
-lies in three periods of the window `(z.1 - 1, z.1 + 1) × [0, 1]`, so the integral over `B` of a
-function of period one in `t` is at most three times its integral over that window
-(`TauCeti.CylinderSobolev.setLIntegral_ball_le_three_mul_setLIntegral_Ioo_prod_of_periodic`); this
+lies in two periods of the window `(z.1 - 1, z.1 + 1) × [0, 1]`, so the integral over `B` of a
+function of period one in `t` is at most twice its integral over that window
+(`TauCeti.CylinderSobolev.setLIntegral_ball_le_two_mul_setLIntegral_Ioo_prod_of_periodic`); this
 localizes Morrey's estimate to windows of the strip. By Hölder's inequality, the `L²` norms over
 unit balls of the sum of a bounded map and of a map in `Lᵖ` on the strip which has period
 one in `t` almost everywhere, `2 ≤ p ≤ ∞`, are bounded uniformly in the centre
@@ -89,62 +87,44 @@ open scoped ENNReal NNReal
 
 variable {E V : Type*} [NormedAddCommGroup E] [NormedAddCommGroup V] [NormedSpace ℝ V]
 
+/-- In the sup norm of `ℝ × ℝ`, the ball of radius one about `z` lies in two consecutive periods of
+the band `(z.1 - 1, z.1 + 1) × ℝ`. -/
+private theorem ball_one_subset_Ioo_prod_Icc (z : ℝ × ℝ) :
+    ball z 1 ⊆ Ioo (z.1 - 1) (z.1 + 1) ×ˢ Icc (z.2 - 1) (z.2 - 1 + (2 : ℕ)) := by
+  rw [← ball_prod_same, Real.ball_eq_Ioo, Real.ball_eq_Ioo]
+  refine prod_mono subset_rfl (Ioo_subset_Icc_self.trans (Icc_subset_Icc_right ?_))
+  norm_num [sub_add]
+
+/-- **Unit balls of the cylinder and windows.** If `g` has period one in `t` almost everywhere on
+the band `(z.1 - 1, z.1 + 1) × ℝ`, its integral over the ball of radius one about `z` is at most
+twice its integral over the window `(z.1 - 1, z.1 + 1) × [0, 1]` of the strip, since the ball lies
+in two periods of the window. No measurability is assumed. -/
+theorem setLIntegral_ball_le_two_mul_setLIntegral_Ioo_prod_of_periodic {g : ℝ × ℝ → ℝ≥0∞}
+    {z : ℝ × ℝ} (hper : ∀ᵐ y ∂volume.restrict (Ioo (z.1 - 1) (z.1 + 1) ×ˢ univ),
+      g (y.1, y.2 + 1) = g y) :
+    ∫⁻ y in ball z 1, g y ≤ 2 * ∫⁻ y in Ioo (z.1 - 1) (z.1 + 1) ×ˢ Icc 0 1, g y :=
+  (lintegral_mono_set (ball_one_subset_Ioo_prod_Icc z)).trans
+    (setLIntegral_prod_le_natCast_mul_of_periodic_one (μ := volume) hper subset_rfl)
+
 /-- **Unit balls of the cylinder.** The integral over a ball of radius one of a function
 which has period one in `t` almost everywhere is at most twice its integral over the strip
 `ℝ × [0, 1]`. -/
 theorem setLIntegral_ball_le_two_mul_of_periodic {g : ℝ × ℝ → ℝ≥0∞}
     (hper : ∀ᵐ y : ℝ × ℝ, g (y.1, y.2 + 1) = g y) (z : ℝ × ℝ) :
-    ∫⁻ y in ball z 1, g y ≤ 2 * ∫⁻ y, g y ∂stripMeasure := by
-  have hsub : ball z 1 ⊆
-      (univ : Set ℝ) ×ˢ Icc (z.2 - 1) (z.2 - 1 + 1) ∪ (univ : Set ℝ) ×ˢ Icc z.2 (z.2 + 1) := by
-    intro y hy
-    simp only [mem_ball, Prod.dist_eq, max_lt_iff, Real.dist_eq, abs_lt] at hy
-    obtain ⟨-, h₁, h₂⟩ := hy
-    rcases le_total y.2 z.2 with h | h
-    · exact Or.inl ⟨mem_univ _, by linarith, by linarith⟩
-    · exact Or.inr ⟨mem_univ _, h, by linarith⟩
-  have hstrip (τ : ℝ) :
-      ∫⁻ y in (univ : Set ℝ) ×ˢ Icc τ (τ + 1), g y = ∫⁻ y, g y ∂stripMeasure := by
-    simpa only [zero_add, stripMeasure, Measure.volume_eq_prod] using
-      setLIntegral_prod_Icc_add_eq_of_periodic (μ := volume) (ae_restrict_of_ae hper) τ 0
-  calc ∫⁻ y in ball z 1, g y
-      ≤ ∫⁻ y in (univ : Set ℝ) ×ˢ Icc (z.2 - 1) (z.2 - 1 + 1) ∪
-          (univ : Set ℝ) ×ˢ Icc z.2 (z.2 + 1), g y := lintegral_mono_set hsub
-    _ ≤ _ := lintegral_union_le _ _ _
-    _ = 2 * ∫⁻ y, g y ∂stripMeasure := by rw [hstrip, hstrip, two_mul]
+    ∫⁻ y in ball z 1, g y ≤ 2 * ∫⁻ y, g y ∂stripMeasure :=
+  (setLIntegral_ball_le_two_mul_setLIntegral_Ioo_prod_of_periodic (ae_restrict_of_ae hper)).trans
+    (by gcongr; exact Measure.restrict_mono_set _ (prod_mono (subset_univ _) subset_rfl))
 
 /-- **`Lᵖ` norms over unit balls of the cylinder, for every exponent.** The `Lᵖ` norm over a ball of
 radius one of a function which has period one in `t` almost everywhere is at most `2 ^ (1 / p)`
 times its `Lᵖ` norm on the strip, for `0 < p < ∞`. For `p = 0` and `p = ∞` the factor is one. No
-measurability is assumed. -/
+measurability is assumed. This is the case of two periods of
+`TauCeti.CylinderSobolev.eLpNorm_restrict_le_natCast_rpow_mul_of_periodic`. -/
 theorem eLpNorm_restrict_ball_le_two_rpow_mul_of_periodic {F : Type*} [TopologicalSpace F] [ENorm F]
     {f : ℝ × ℝ → F} (hper : ∀ᵐ y : ℝ × ℝ, f (y.1, y.2 + 1) = f y) (p : ℝ≥0∞) (z : ℝ × ℝ) :
-    eLpNorm f p (volume.restrict (ball z 1)) ≤
-      2 ^ (1 / p.toReal) * eLpNorm f p stripMeasure := by
-  -- If `f` is not almost everywhere strongly measurable on the strip, the right side is infinite.
-  by_cases hs : AEStronglyMeasurable f stripMeasure
-  swap
-  · simp [eLpNorm_of_not_aestronglyMeasurable hs]
-  have hf : AEStronglyMeasurable f volume := by
-    obtain ⟨g, hg, -, hgf⟩ := exists_stronglyMeasurable_periodic_ae_eq_of_periodic hs hper
-    exact ⟨g, hg, hgf.symm⟩
-  rcases eq_or_ne p 0 with rfl | hp0
-  · simp [eLpNorm_exponent_zero hf.restrict]
-  rcases eq_or_ne p ∞ with rfl | hp'
-  · have hbound : ∀ᵐ y : ℝ × ℝ, ‖f y‖ₑ ≤ eLpNorm f ∞ stripMeasure :=
-      ae_of_ae_stripMeasure_of_periodic (hper.mono fun y hy ↦ by rw [hy]) (by
-        rw [eLpNorm_exponent_top hs]
-        exact ae_le_eLpNormEssSup)
-    rw [eLpNorm_exponent_top hf.restrict]
-    exact (essSup_le_of_ae_le _ (ae_restrict_of_ae hbound)).trans (by simp)
-  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp' hf.restrict,
-    eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp' hs]
-  calc (∫⁻ y in ball z 1, ‖f y‖ₑ ^ p.toReal) ^ (1 / p.toReal)
-      ≤ (2 * ∫⁻ y, ‖f y‖ₑ ^ p.toReal ∂stripMeasure) ^ (1 / p.toReal) := by
-        gcongr
-        exact setLIntegral_ball_le_two_mul_of_periodic (hper.mono fun y hy ↦ by rw [hy]) z
-    _ = 2 ^ (1 / p.toReal) * (∫⁻ y, ‖f y‖ₑ ^ p.toReal ∂stripMeasure) ^ (1 / p.toReal) :=
-        ENNReal.mul_rpow_of_nonneg _ _ (by positivity)
+    eLpNorm f p (volume.restrict (ball z 1)) ≤ 2 ^ (1 / p.toReal) * eLpNorm f p stripMeasure :=
+  eLpNorm_restrict_le_natCast_rpow_mul_of_periodic hper p
+    ((ball_one_subset_Ioo_prod_Icc z).trans (prod_mono (subset_univ _) subset_rfl))
 
 /-- **`Lᵖ` norms over unit balls of the cylinder.** The `Lᵖ` norm over a ball of radius one of a
 function which has period one in `t` almost everywhere is at most twice its `Lᵖ` norm on the strip,
@@ -153,14 +133,9 @@ for `1 ≤ p ≤ ∞`. No measurability is assumed. For the exponents `p < 1`, s
 theorem eLpNorm_restrict_ball_le_two_mul_of_periodic {F : Type*} [TopologicalSpace F] [ENorm F]
     {f : ℝ × ℝ → F} (hper : ∀ᵐ y : ℝ × ℝ, f (y.1, y.2 + 1) = f y) {p : ℝ≥0∞} (hp : 1 ≤ p)
     (z : ℝ × ℝ) :
-    eLpNorm f p (volume.restrict (ball z 1)) ≤ 2 * eLpNorm f p stripMeasure := by
-  refine (eLpNorm_restrict_ball_le_two_rpow_mul_of_periodic hper p z).trans ?_
-  gcongr
-  refine ENNReal.rpow_le_self_of_one_le one_le_two ?_
-  rcases eq_or_ne p ∞ with rfl | hp'
-  · simp
-  have : 1 ≤ p.toReal := by simpa using ENNReal.toReal_mono hp' hp
-  exact (div_le_one (by linarith)).2 this
+    eLpNorm f p (volume.restrict (ball z 1)) ≤ 2 * eLpNorm f p stripMeasure :=
+  eLpNorm_restrict_le_natCast_mul_of_periodic hper hp
+    ((ball_one_subset_Ioo_prod_Icc z).trans (prod_mono (subset_univ _) subset_rfl))
 
 /-- **Local `L²` bounds from `L^q` bounds.** Let `f` be a map on the plane with
 `‖f‖ ≤ M` almost everywhere, not assumed measurable. Let `g` have period one in `t` almost
@@ -253,31 +228,6 @@ theorem exists_forall_setLIntegral_ball_enorm_add_sq_le_of_subset {q : ℝ≥0�
   have hyS : y ∈ S := by
     simpa only [interior_prod_eq, interior_univ] using interior_maximal hz isOpen_ball hy
   simp only [indicator_of_mem hyS]
-
-/-- **Unit balls of the cylinder and windows.** The integral over the ball of radius one about `z`
-of a function of period one in `t` is at most three times its integral over the window
-`(z.1 - 1, z.1 + 1) × [0, 1]` of the strip, since the ball lies in three periods of the window. -/
-theorem setLIntegral_ball_le_three_mul_setLIntegral_Ioo_prod_of_periodic {g : ℝ × ℝ → ℝ≥0∞}
-    (hper : ∀ s t, g (s, t + 1) = g (s, t)) (z : ℝ × ℝ) :
-    ∫⁻ y in ball z 1, g y ≤ 3 * ∫⁻ y in Ioo (z.1 - 1) (z.1 + 1) ×ˢ Icc 0 1, g y := by
-  set n : ℤ := ⌊z.2 - 1⌋
-  have hsub : ball z 1 ⊆ Ioo (z.1 - 1) (z.1 + 1) ×ˢ Ioo (z.2 - 1) (z.2 + 1) := by
-    intro y hy
-    simp only [mem_ball, Prod.dist_eq, max_lt_iff, Real.dist_eq, abs_lt] at hy
-    exact ⟨⟨by linarith, by linarith⟩, by linarith, by linarith⟩
-  have hIoo : Ioo (z.2 - 1) (z.2 + 1) ⊆ Ico (n : ℝ) (n + (3 : ℕ)) := fun t ht ↦ by
-    have h₁ := Int.floor_le (z.2 - 1)
-    have h₂ := Int.lt_floor_add_one (z.2 - 1)
-    simp only [mem_Ioo, mem_Ico, Nat.cast_ofNat] at ht ⊢
-    exact ⟨by linarith, by linarith⟩
-  have hg : Function.Periodic g ((0 : ℝ), (1 : ℝ)) := fun y ↦ by
-    obtain ⟨a, b⟩ := y
-    simpa using hper a b
-  calc ∫⁻ y in ball z 1, g y
-      ≤ ∫⁻ y in Ioo (z.1 - 1) (z.1 + 1) ×ˢ Ioo (z.2 - 1) (z.2 + 1), g y := lintegral_mono_set hsub
-    _ ≤ ((3 : ℕ) : ℝ≥0∞) * ∫⁻ y in Ioo (z.1 - 1) (z.1 + 1) ×ˢ Icc 0 1, g y :=
-        hg.setLIntegral_prod_le_natCast_mul_of_subset_Ico measurableSet_Ioo hIoo
-    _ = 3 * ∫⁻ y in Ioo (z.1 - 1) (z.1 + 1) ×ˢ Icc 0 1, g y := by norm_num
 
 /-- **Morrey's estimate on unit balls.** For `p > 2` there is a constant `C` such that every `C¹`
 map `ξ : ℝ × ℝ → V` satisfies `‖ξ z‖ ≤ C ‖jet ξ‖_{Lᵖ(B(z, 1))}` at every point `z`, where

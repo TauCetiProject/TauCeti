@@ -16,10 +16,13 @@ A uniform bound on those fibers gives a bound for the product of two measures.
 
 The parameters range over an arbitrary set `D`. The parameter measure needs to be s-finite only on
 `D`, and almost every parameter in `D` must preserve the measure `μ` of the space, which is s-finite
-as well. The set of pairs that enter the fixed set `S` must be null measurable for the product of
-the two measures. Where the measure of `S` is bounded from above, `S` itself must be null
-measurable too. The set `B` in the bounds is arbitrary, and the action need not be jointly
-measurable.
+as well. For the integral identity and the bounds it is enough that the set of pairs that enter the
+fixed set `S` is null measurable for the product of the two measures. Where the measure of `S` is
+bounded from above, `S` itself must be null measurable too. The set `B` in the bounds is arbitrary,
+and the action need not be jointly measurable.
+
+If the set of pairs is measurable, the measure of the fiber also depends measurably on the point
+(`MeasureTheory.measurable_measure_sep_smul_mem`); this needs no invariance of `μ`.
 -/
 
 public section

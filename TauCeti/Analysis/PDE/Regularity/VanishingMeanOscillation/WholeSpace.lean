@@ -53,7 +53,7 @@ is small only below some radius, are not covered. The a priori estimate
   (`TauCeti.PDE.exists_memLp_gradient_ball_and_eLpNorm_le_of_vmoModulus_le`) applies at every
   radius, since the VMO modulus of `a` is at most its BMO seminorm, and gives
   `‖∇u‖_{Lᵖ(B(0, R/2))} ≤ C (‖G‖_{Lᵖ} + |B(0, R)|^(1/p - 1/2) ‖∇u‖_{L²})`.
-  The exponent `1/p - 1/2` is negative, so the last term vanishes as `R → ∞`, and Fatou's lemma
+  The exponent `1/p - 1/2` is negative, so the last term vanishes as `R → ∞`, which
   gives the global estimate (`TauCeti.eLpNorm_le_of_forall_eLpNorm_restrict_ball_le`).
 * **`p = 2`.** This is the energy estimate `λ ‖∇u‖_{L²} ≤ ‖G‖_{L²}`
   (`TauCeti.PDE.mul_norm_le_of_forall_integral_matrixBilinearForm_eq_integral_inner`).
@@ -150,7 +150,7 @@ private theorem exists_memLp_and_eLpNorm_le_of_two_lt {p : ℝ≥0∞} (hp : 2 <
   obtain ⟨C, δ, hδ, hreg⟩ :=
     exists_memLp_gradient_ball_and_eLpNorm_le_of_vmoModulus_le (n := n) hp hp_top lam Lam
   refine ⟨C, δ, hδ, fun {a} ha hell hbmo u G hu hG => ?_⟩
-  obtain ⟨hgm, hg2⟩ := aestronglyMeasurable_and_eLpNorm_ne_top_coe_d1p0 u
+  obtain ⟨-, hg2⟩ := aestronglyMeasurable_and_eLpNorm_ne_top_coe_d1p0 u
   have hexp : p.toReal⁻¹ - 2⁻¹ < 0 := by
     have hp2 : 2 < p.toReal := by
       simpa using (ENNReal.toReal_lt_toReal (by simp) hp_top).2 hp
@@ -158,7 +158,7 @@ private theorem exists_memLp_and_eLpNorm_le_of_two_lt {p : ℝ≥0∞} (hp : 2 <
   -- The interior estimate on every ball `B(0, R)`, with the norms on the right taken globally.
   refine (fun hle => ⟨(memLp_iff_eLpNorm_of_ne_zero (zero_lt_two.trans hp).ne').2
     (hle.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hG.eLpNorm_lt_top)), hle⟩)
-    (eLpNorm_le_of_forall_eLpNorm_restrict_ball_le hgm hexp hg2 ENNReal.coe_ne_top
+    (eLpNorm_le_of_forall_eLpNorm_restrict_ball_le hexp hg2 ENNReal.coe_ne_top
       fun R hR => ?_)
   set B : Opens (EuclideanSpace ℝ (Fin (n + 1))) := ⟨ball 0 R, isOpen_ball⟩
   obtain ⟨v, hv⟩ := D1p0.exists_w1p_gradient_ae_eq (le_top : B ≤ ⊤) (convex_ball 0 R)

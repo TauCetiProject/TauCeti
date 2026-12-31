@@ -135,7 +135,7 @@ private theorem exists_setLIntegral_window_le {p q : ℝ≥0} (hp : 1 ≤ p) (hl
           ((q : ℝ) / p) := by
         gcongr
         exact setLIntegral_reProdIm_Ioo_comp_add_le (g := fun z ↦ ‖jet ξ z‖ₑ ^ (p : ℝ))
-          (fun s t ↦ by rw [jet_add_one_of_periodic hper]) c
+          (.of_forall fun z ↦ by rw [jet_add_one_of_periodic hper])
     _ = _ := by
         rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity), ← mul_assoc, ENNReal.coe_mul,
           ENNReal.coe_rpow_of_nonneg _ q.coe_nonneg, ENNReal.coe_rpow_of_nonneg _ (by positivity),

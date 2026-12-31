@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.MeasureTheory.Integral.Prod
-public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Slope
@@ -17,9 +16,7 @@ import Mathlib.MeasureTheory.Integral.Average
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.LinearAlgebra.Determinant.Prod
-import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Integral.Bochner.Set
-import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
 import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 import TauCeti.MeasureTheory.Measure.Prod
 
@@ -74,11 +71,6 @@ a doubly (twisted) periodic map are used.
   `-B(t) ≤ f`, the lower bound `-(β(b₁) - β(a₁)) ∫ B ≤ ∫∫ β'(s) f`.
 * `TauCeti.setIntegral_abs_mul_le`: for a continuous weight `g` and `|f| ≤ B(t)`, the bound
   `∫∫ |g(s) f| ≤ (∫ |g|) ∫ B`; for `g = β'` this is the total variation of a `C¹` profile `β`.
-* `TauCeti.setLIntegral_univ_prod_Icc_neg_one_two_le`,
-  `TauCeti.eLpNorm_restrict_univ_prod_Icc_neg_one_two_le`: for a function of period one in the
-  second coordinate, integrals over `ℝ × [-1, 2]` are controlled by those over the fundamental strip
-  `ℝ × [0, 1]`. That the integrals over the strips `ℝ × [c, c + 1]` all agree is
-  `TauCeti.setLIntegral_prod_Icc_add_eq_of_periodic`.
 * `TauCeti.eq_zero_of_forall_setIntegral_rect_norm_sq_eq_zero`: a continuous function of period
   one in the second coordinate whose `L²` norm vanishes on every rectangle `[-R, R] × [0, 1]` is
   zero.
@@ -90,7 +82,6 @@ Translation invariance of Lebesgue measure on `ℝ × ℝ` comes from
 public section
 
 open Set MeasureTheory
-open scoped ENNReal
 
 namespace TauCeti
 
@@ -401,56 +392,6 @@ theorem setIntegral_abs_mul_le {g : ℝ → ℝ} (hg : ContinuousOn g (Icc a₁ 
   rwa [hvol, setIntegral_prod_mul (fun s ↦ |g s|) B, ← hvol] at hle
 
 /-! ### Periodicity in the second coordinate -/
-
-/-- The strip `ℝ × [-1, 2]` is covered by the three bands `ℝ × [τ, τ + 1]` with `τ = -1, 0, 1`. -/
-private theorem univ_prod_Icc_neg_one_two_subset_iUnion :
-    (univ : Set ℝ) ×ˢ Icc (-1 : ℝ) 2 ⊆
-      ⋃ i : Fin 3, (univ : Set ℝ) ×ˢ Icc (![-1, 0, 1] i) (![-1, 0, 1] i + 1) := by
-  rw [← Icc_union_Icc_eq_Icc (b := 1) (by norm_num) (by norm_num),
-    ← Icc_union_Icc_eq_Icc (b := 0) (by norm_num) (by norm_num), prod_union, prod_union]
-  refine union_subset (union_subset (subset_iUnion_of_subset 0 ?_) (subset_iUnion_of_subset 1 ?_))
-    (subset_iUnion_of_subset 2 ?_) <;> norm_num
-
-/-- For a function which has period one in `t` almost everywhere in the plane, the integral over
-`ℝ × [-1, 2]` is at most three times the integral over the strip `ℝ × [0, 1]`. -/
-theorem setLIntegral_univ_prod_Icc_neg_one_two_le {g : ℝ × ℝ → ℝ≥0∞}
-    (hg : ∀ᵐ z : ℝ × ℝ, g (z.1, z.2 + 1) = g z) :
-    ∫⁻ z in univ ×ˢ Icc (-1) 2, g z ≤ 3 * ∫⁻ z in univ ×ˢ Icc 0 1, g z := by
-  have hstrip (τ : ℝ) :
-      ∫⁻ z in (univ : Set ℝ) ×ˢ Icc τ (τ + 1), g z = ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1, g z := by
-    simpa only [zero_add, Measure.volume_eq_prod] using
-      setLIntegral_prod_Icc_add_eq_of_periodic (μ := volume) (ae_restrict_of_ae hg) τ 0
-  refine ((lintegral_mono_set univ_prod_Icc_neg_one_two_subset_iUnion).trans
-    (lintegral_iUnion_le _ _)).trans_eq ?_
-  simp [hstrip]
-
-/-- For a function which has period one in `t` almost everywhere in the plane and `1 ≤ p ≤ ∞`, the
-`Lᵖ` norm over `ℝ × [-1, 2]` is at most three times the `Lᵖ` norm over the strip `ℝ × [0, 1]`. No
-measurability is assumed. -/
-theorem eLpNorm_restrict_univ_prod_Icc_neg_one_two_le {F : Type*} [TopologicalSpace F]
-    [TopologicalSpace.PseudoMetrizableSpace F] [ContinuousENorm F] {f : ℝ × ℝ → F} {p : ℝ≥0∞}
-    (hp : 1 ≤ p) (hf : ∀ᵐ z : ℝ × ℝ, f (z.1, z.2 + 1) = f z) :
-    eLpNorm f p (volume.restrict (univ ×ˢ Icc (-1) 2)) ≤
-      3 * eLpNorm f p (volume.restrict (univ ×ˢ Icc 0 1)) := by
-  -- Translation by `(0, 1)` does not change the norm over a strip.
-  have hshift (a : ℝ) : eLpNorm f p (volume.restrict ((univ : Set ℝ) ×ˢ Icc (a + 1) (a + 1 + 1))) =
-      eLpNorm f p (volume.restrict ((univ : Set ℝ) ×ˢ Icc a (a + 1))) := by
-    have hφ := measurePreserving_add_right (volume : Measure (ℝ × ℝ)) ((0 : ℝ), (1 : ℝ))
-    have hpre : (· + ((0 : ℝ), (1 : ℝ))) ⁻¹' ((univ : Set ℝ) ×ˢ Icc (a + 1) (a + 1 + 1)) =
-        univ ×ˢ Icc a (a + 1) := by
-      ext ⟨s, t⟩
-      simp only [mem_preimage, Prod.mk_add_mk, mem_prod, mem_univ, mem_Icc, true_and]
-      constructor <;> rintro ⟨h₁, h₂⟩ <;> constructor <;> linarith
-    rw [← (hφ.restrict_preimage_emb (measurableEmbedding_addRight _) _).map_eq, hpre,
-      (measurableEmbedding_addRight _).eLpNorm_map_measure]
-    exact eLpNorm_congr_ae ((ae_restrict_of_ae hf).mono fun z hz ↦ by simpa [Prod.add_def] using hz)
-  have h₀ := hshift 0
-  have h₁ := hshift (-1)
-  norm_num at h₀ h₁
-  refine (eLpNorm_restrict_le_sum_of_subset_iUnion f hp
-    univ_prod_Icc_neg_one_two_subset_iUnion).trans_eq ?_
-  norm_num [Fin.sum_univ_three, h₀, ← h₁]
-  ring
 
 omit [NormedSpace ℝ E] in
 /-- A continuous function `ξ : ℝ × ℝ → E` of period one in the second coordinate whose `L²` norm

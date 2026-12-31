@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Data.ENNReal.Inv
+import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Measure.Ball.Semicontinuity
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.Prod.ShiftBall
@@ -321,27 +322,28 @@ end Average
 section Haar
 
 variable {E : Type*} [SeminormedAddCommGroup E] [MeasurableSpace E] [BorelSpace E] [ProperSpace E]
-  {μ : Measure E} [μ.IsAddHaarMeasure] {F : Type*} [NormedAddCommGroup F] {p : ℝ≥0∞}
+  {μ : Measure E} [μ.IsAddHaarMeasure] {F : Type*} [TopologicalSpace F] [PseudoMetrizableSpace F]
+  [ENorm F] {p : ℝ≥0∞}
 
 /-- **From balls around the origin to the whole space.** Let `μ` be an additive Haar measure on a
 noncompact space, `e < 0`, and `B, C < ∞`. If for every `R > 0` the `Lᵖ` seminorm of `g` on
 `B(0, R/2)` is at most `C (A + μ (B(0, R)) ^ e B)`, then `‖g‖_{Lᵖ} ≤ C A`: the factor
-`μ (B(0, R)) ^ e` tends to zero as `R → ∞`, and Fatou's lemma along the balls `B(0, k + 1)` passes
-the bound to the whole space. -/
-theorem eLpNorm_le_of_forall_eLpNorm_restrict_ball_le [NoncompactSpace E] {g : E → F}
-    (hg : AEStronglyMeasurable g μ) {e : ℝ} (he : e < 0) {A B C : ℝ≥0∞} (hB : B ≠ ∞)
-    (hC : C ≠ ∞) (h : ∀ R : ℝ, 0 < R → eLpNorm g p (μ.restrict (ball 0 (R / 2))) ≤
+`μ (B(0, R)) ^ e` tends to zero as `R → ∞`, and the `Lᵖ` seminorm of `g` is the supremum of its
+seminorms on the balls `B(0, k + 1)`. No measurability of `g` is assumed. -/
+theorem eLpNorm_le_of_forall_eLpNorm_restrict_ball_le [NoncompactSpace E] {g : E → F} {e : ℝ}
+    (he : e < 0) {A B C : ℝ≥0∞} (hB : B ≠ ∞) (hC : C ≠ ∞)
+    (h : ∀ R : ℝ, 0 < R → eLpNorm g p (μ.restrict (ball 0 (R / 2))) ≤
       C * (A + μ (ball (0 : E) R) ^ e * B)) :
     eLpNorm g p μ ≤ C * A := by
+  have hunion {c : ℝ} (hc : 0 < c) : (⋃ k : ℕ, ball (0 : E) (c * ((k : ℝ) + 1))) = Set.univ := by
+    refine Set.eq_univ_of_forall fun x => Set.mem_iUnion.2 ?_
+    obtain ⟨k, hk⟩ := exists_nat_gt (‖x‖ / c)
+    exact ⟨k, mem_ball_zero_iff.2 (by linarith [(div_lt_iff₀' hc).1 hk])⟩
+  have hmono {c : ℝ} (hc : 0 < c) : Monotone fun k : ℕ => ball (0 : E) (c * ((k : ℝ) + 1)) :=
+    fun k l hkl => ball_subset_ball (by gcongr)
   have hV : Tendsto (fun k : ℕ => μ (ball (0 : E) (2 * ((k : ℝ) + 1))) ^ e) atTop (𝓝 0) := by
-    have hmono : Monotone fun k : ℕ => ball (0 : E) (2 * ((k : ℝ) + 1)) :=
-      fun k l hkl => ball_subset_ball (by gcongr)
-    have hunion : (⋃ k : ℕ, ball (0 : E) (2 * ((k : ℝ) + 1))) = Set.univ := by
-      refine Set.eq_univ_of_forall fun x => Set.mem_iUnion.2 ?_
-      obtain ⟨k, hk⟩ := exists_nat_gt ‖x‖
-      exact ⟨k, mem_ball_zero_iff.2 (by linarith)⟩
-    have hvol := tendsto_measure_iUnion_atTop (μ := μ) hmono
-    rw [hunion, measure_univ_of_isAddLeftInvariant] at hvol
+    have hvol := tendsto_measure_iUnion_atTop (μ := μ) (hmono two_pos)
+    rw [hunion two_pos, measure_univ_of_isAddLeftInvariant] at hvol
     have h := (ENNReal.continuous_rpow_const (y := e)).tendsto ∞ |>.comp hvol
     rwa [Function.comp_def, ENNReal.top_rpow_of_neg he] at h
   have hlim : Tendsto (fun k : ℕ => C * (A + μ (ball (0 : E) (2 * ((k : ℝ) + 1))) ^ e * B))
@@ -349,19 +351,14 @@ theorem eLpNorm_le_of_forall_eLpNorm_restrict_ball_le [NoncompactSpace E] {g : E
     have h := ENNReal.Tendsto.const_mul (a := C) ((tendsto_const_nhds (x := A)).add
       (ENNReal.Tendsto.mul_const hV (Or.inr hB))) (Or.inr hC)
     simpa only [zero_mul, add_zero] using h
-  refine (Lp.eLpNorm_lim_le_liminf_eLpNorm
-    (f := fun k : ℕ => (ball (0 : E) ((k : ℝ) + 1)).indicator g)
-    (fun k => hg.indicator (measurableSet_ball (x := (0 : E)) (ε := (k : ℝ) + 1))) g hg
-    (ae_of_all _ fun x => ?_)).trans ?_
-  · obtain ⟨N, hN⟩ := exists_nat_gt ‖x‖
-    refine tendsto_const_nhds.congr' ((eventually_ge_atTop N).mono fun k hk => ?_)
-    have hk' : (N : ℝ) ≤ k := by exact_mod_cast hk
-    exact (Set.indicator_of_mem (mem_ball_zero_iff.2 (by linarith)) g).symm
-  · rw [← hlim.liminf_eq]
-    refine liminf_le_liminf (Eventually.of_forall fun k => ?_)
-    rw [eLpNorm_indicator_eq_eLpNorm_restrict measurableSet_ball.nullMeasurableSet]
-    have hk := h (2 * ((k : ℝ) + 1)) (by positivity)
-    rwa [mul_div_cancel_left₀ _ two_ne_zero] at hk
+  rw [← Measure.restrict_univ (μ := μ), ← hunion one_pos,
+    eLpNorm_restrict_iUnion_of_directed g (hmono one_pos).directed_le]
+  -- The seminorm on a ball is at most those on the larger balls, whose bounds tend to `C A`.
+  refine iSup_le fun k => ge_of_tendsto hlim ((eventually_ge_atTop k).mono fun l hl => ?_)
+  have hl' := h (2 * ((l : ℝ) + 1)) (by positivity)
+  rw [mul_div_cancel_left₀ _ two_ne_zero] at hl'
+  exact (eLpNorm_mono_measure g (Measure.restrict_mono_set μ
+    ((hmono one_pos hl).trans_eq (by simp only [one_mul])))).trans hl'
 
 end Haar
 
@@ -521,7 +518,12 @@ on a finite-dimensional real normed space `E`, let `1 ≤ p ≤ ∞`, and let `f
 `‖g‖_{Lᵖ(B(y, r))} ≤ c₁ ‖f₁‖_{Lᵖ(B(y, 2r))} + c₂ ‖f₂‖_{Lᵖ(B(y, 2r))}`,
 
 then `‖g‖_{Lᵖ} ≤ 2 ^ (dim E + 1) (c₁ ‖f₁‖_{Lᵖ} + c₂ ‖f₂‖_{Lᵖ})`. The constant does not depend
-on `r`. This is the case `κ = 2` of `eLpNorm_le_of_ae_eLpNorm_restrict_ball_le_add`. -/
+on `r`. This is the case `κ = 2` of `TauCeti.eLpNorm_le_of_ae_eLpNorm_restrict_ball_le_add`.
+
+The function `g` is not assumed to be in `Lᵖ(μ)`, but all norms here are `MeasureTheory.lpNorm`,
+which is `0` for a function not in `Lᵖ`. So the statement has content only for `g ∈ Lᵖ(μ)`, and it
+does not prove that `g` is in `Lᵖ(μ)`. For a bound valid for every `g`, use
+`TauCeti.eLpNorm_le_of_ae_eLpNorm_restrict_ball_le_add`. -/
 theorem lpNorm_le_of_ae_lpNorm_restrict_ball_le_add [μ.IsAddHaarMeasure] {F G₁ G₂ : Type*}
     [NormedAddCommGroup F] [NormedAddCommGroup G₁] [NormedAddCommGroup G₂] (hp1 : 1 ≤ p) {g : E → F}
     {f₁ : E → G₁} {f₂ : E → G₂} (hf₁ : MemLp f₁ p μ) (hf₂ : MemLp f₂ p μ)

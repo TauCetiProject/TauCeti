@@ -80,7 +80,10 @@ For a function on `α × ℝ` of period `c` in the second variable, as the energ
 cylinder is, the integrals over all horizontal bands `S × [τ, τ + c]` agree
 (`TauCeti.setLIntegral_prod_Icc_add_eq_of_periodic`), with no measurability or s-finiteness
 assumption; for `c ≤ 0` the bands are null or empty and both integrals vanish. It is enough that the
-function is periodic almost everywhere for the restriction of the product measure to `S × ℝ`.
+function is periodic almost everywhere for the restriction of the product measure to `S × ℝ`. If `T`
+lies in `k` consecutive periods `[τ, τ + k c]`, the integral over `S × T` is therefore at most `k`
+times the integral over one period (`TauCeti.setLIntegral_prod_le_natCast_mul_of_periodic`, and
+`TauCeti.setLIntegral_prod_le_natCast_mul_of_periodic_one` for the period one).
 
 Let `r ≥ 0`. Cutting the strip `ℝ × T` into the windows `(c - r, c + r) × T` for all centres
 `c ∈ ℝ` and integrating over `c` counts every point of the strip `2 r` times: the window integrals
@@ -420,6 +423,48 @@ theorem setLIntegral_prod_Icc_add_eq_of_periodic {α : Type*} [MeasurableSpace �
       Measure.mem_vaddStabilizer.mpr <| by simpa only [vadd_eq_add, add_comm c] using hinv
   rw [← hρ measurableSet_Ioc, ← hρ measurableSet_Ioc]
   exact (isAddFundamentalDomain_Ioc hc τ₁ ρ).measure_eq (isAddFundamentalDomain_Ioc hc τ₂ ρ)
+
+/-- **Functions periodic in the second variable, over several periods.** If
+`g (s, t + c) = g (s, t)` almost everywhere for the restriction of the product measure to `S × ℝ`
+and `T` lies in `k` consecutive periods `[τ, τ + k c]`, the integral of `g` over `S × T` is at most
+`k` times its integral over any one period `S × [τ₀, τ₀ + c]`. No measurability or s-finiteness is
+needed. -/
+theorem setLIntegral_prod_le_natCast_mul_of_periodic {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {c : ℝ} {S : Set α} {g : α × ℝ → ℝ≥0∞}
+    (hper : ∀ᵐ z ∂(μ.prod volume).restrict (S ×ˢ univ), g (z.1, z.2 + c) = g z)
+    {T : Set ℝ} {τ : ℝ} {k : ℕ} (hT : T ⊆ Icc τ (τ + k * c)) (τ₀ : ℝ) :
+    ∫⁻ z in S ×ˢ T, g z ∂μ.prod volume ≤ k * ∫⁻ z in S ×ˢ Icc τ₀ (τ₀ + c), g z ∂μ.prod volume := by
+  refine (lintegral_mono_set (prod_mono subset_rfl hT)).trans ?_
+  clear hT
+  induction k with
+  | zero =>
+    have hnull : (S ×ˢ Icc τ (τ + (0 : ℕ) * c) : Set (α × ℝ)) =ᵐ[μ.prod volume] S ×ˢ (∅ : Set ℝ) :=
+      Measure.set_prod_ae_eq .rfl (by simp [ae_eq_empty])
+    exact (setLIntegral_congr hnull).trans_le (by simp)
+  | succ k ih =>
+    -- The last period is the band starting at `τ + k c`.
+    have hsub : Icc τ (τ + (k + 1 : ℕ) * c) ⊆
+        Icc τ (τ + k * c) ∪ Icc (τ + k * c) (τ + k * c + c) := by
+      simpa only [Nat.cast_add_one, add_one_mul, add_assoc] using Icc_subset_Icc_union_Icc
+    calc ∫⁻ z in S ×ˢ Icc τ (τ + (k + 1 : ℕ) * c), g z ∂μ.prod volume
+        ≤ ∫⁻ z in S ×ˢ Icc τ (τ + k * c) ∪ S ×ˢ Icc (τ + k * c) (τ + k * c + c), g z
+            ∂μ.prod volume :=
+          lintegral_mono_set ((prod_mono subset_rfl hsub).trans_eq prod_union)
+      _ ≤ _ := lintegral_union_le _ _ _
+      _ ≤ (k + 1 : ℕ) * ∫⁻ z in S ×ˢ Icc τ₀ (τ₀ + c), g z ∂μ.prod volume := by
+          rw [setLIntegral_prod_Icc_add_eq_of_periodic hper _ τ₀, Nat.cast_add_one, add_one_mul]
+          gcongr
+
+/-- **Functions of period one in the second variable, over several periods.** The case `c = 1`,
+`τ₀ = 0` of `TauCeti.setLIntegral_prod_le_natCast_mul_of_periodic`: if `T` lies in an interval
+`[τ, τ + k]`, the integral over `S × T` is at most `k` times the integral over `S × [0, 1]`. -/
+theorem setLIntegral_prod_le_natCast_mul_of_periodic_one {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {S : Set α} {g : α × ℝ → ℝ≥0∞}
+    (hper : ∀ᵐ z ∂(μ.prod volume).restrict (S ×ˢ univ), g (z.1, z.2 + 1) = g z)
+    {T : Set ℝ} {τ : ℝ} {k : ℕ} (hT : T ⊆ Icc τ (τ + k)) :
+    ∫⁻ z in S ×ˢ T, g z ∂μ.prod volume ≤ k * ∫⁻ z in S ×ˢ Icc 0 1, g z ∂μ.prod volume := by
+  simpa only [zero_add] using
+    setLIntegral_prod_le_natCast_mul_of_periodic hper (by rwa [mul_one]) 0
 
 /-! ### Averaging over windows -/
 

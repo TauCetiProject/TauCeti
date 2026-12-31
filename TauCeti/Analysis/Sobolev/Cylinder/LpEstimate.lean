@@ -220,13 +220,14 @@ private theorem exists_setLIntegral_jet_le {p : ℝ≥0} (hp : 1 < p) :
           3 * ∫⁻ z in Ioo (c - 2) (c + 2) ×ˢ Icc 0 1, ‖ξ z‖ₑ ^ (p : ℝ))) := by
         gcongr
         · refine (lintegral_mono hcr).trans (setLIntegral_reProdIm_Ioo_comp_add_le (g := fun z ↦
-            ‖fderiv ℝ ξ z (1, 0) + I • fderiv ℝ ξ z (0, 1)‖ₑ ^ (p : ℝ)) (fun s t ↦ ?_) c)
-          have h := jet_add_one_of_periodic hper s t
+            ‖fderiv ℝ ξ z (1, 0) + I • fderiv ℝ ξ z (0, 1)‖ₑ ^ (p : ℝ))
+            (.of_forall fun z ↦ ?_))
+          have h := jet_add_one_of_periodic hper z.1 z.2
           simp only [jet_apply, Prod.mk.injEq] at h
           rw [h.2.1, h.2.2]
         · simp only [u, Function.comp_apply, translateChart_apply]
           exact setLIntegral_reProdIm_Ioo_comp_add_le (g := fun z ↦ ‖ξ z‖ₑ ^ (p : ℝ))
-            (fun s t ↦ by rw [hper]) c
+            (.of_forall fun z ↦ by rw [hper])
     _ = _ := by ring
 
 /-- **Morrey's estimate on windows of the cylinder.** For `p > 2` there is a constant `A` such that
@@ -240,18 +241,18 @@ private theorem exists_enorm_rpow_le_setLIntegral_jet {p : ℝ≥0} (hp : 2 < p)
   have hq : 0 ≤ q := p.coe_nonneg
   have hp0 : p ≠ 0 := (zero_lt_two.trans hp).ne'
   obtain ⟨C, hC⟩ := exists_enorm_le_mul_eLpNorm_jet_restrict_ball (V := F) hp
-  refine ⟨(C : ℝ≥0∞) ^ q * 3, ENNReal.mul_ne_top
+  refine ⟨(C : ℝ≥0∞) ^ q * 2, ENNReal.mul_ne_top
     (ENNReal.rpow_ne_top_of_nonneg hq ENNReal.coe_ne_top) (by simp), fun ξ hξ hper z ↦ ?_⟩
-  have hball := setLIntegral_ball_le_three_mul_setLIntegral_Ioo_prod_of_periodic
-    (g := fun y ↦ ‖jet ξ y‖ₑ ^ q) (fun a b ↦ by simp only [jet_add_one_of_periodic hper a b]) z
+  have hball := setLIntegral_ball_le_two_mul_setLIntegral_Ioo_prod_of_periodic (z := z)
+    (g := fun y ↦ ‖jet ξ y‖ₑ ^ q) (.of_forall fun y ↦ by rw [jet_add_one_of_periodic hper])
   calc ‖ξ z‖ₑ ^ q ≤ ((C : ℝ≥0∞) * eLpNorm (jet ξ) p (volume.restrict (ball z 1))) ^ q :=
         ENNReal.rpow_le_rpow (hC hξ z) hq
     _ = (C : ℝ≥0∞) ^ q * ∫⁻ y in ball z 1, ‖jet ξ y‖ₑ ^ q := by
         rw [ENNReal.mul_rpow_of_nonneg _ _ hq,
           eLpNorm_nnreal_pow_eq_lintegral hp0 (continuous_jet hξ).aestronglyMeasurable]
-    _ ≤ (C : ℝ≥0∞) ^ q * (3 * ∫⁻ y in Ioo (z.1 - 1) (z.1 + 1) ×ˢ Icc 0 1,
+    _ ≤ (C : ℝ≥0∞) ^ q * (2 * ∫⁻ y in Ioo (z.1 - 1) (z.1 + 1) ×ˢ Icc 0 1,
           ‖jet ξ y‖ₑ ^ q) := by gcongr
-    _ = (C : ℝ≥0∞) ^ q * 3 * ∫⁻ y in Ioo (z.1 - 1) (z.1 + 1) ×ˢ Icc 0 1,
+    _ = (C : ℝ≥0∞) ^ q * 2 * ∫⁻ y in Ioo (z.1 - 1) (z.1 + 1) ×ˢ Icc 0 1,
           ‖jet ξ y‖ₑ ^ q := by ring
 
 /-! ### A weighted `W^{1,2}` estimate -/
