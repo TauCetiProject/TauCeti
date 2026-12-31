@@ -78,6 +78,19 @@ theorem automorphyFactor_zero : (0 : AppellHumbertData L).automorphyFactor = 1 :
   ext g z
   simp [factor_def]
 
+/-- The factor of automorphy of the opposite datum is the inverse of the factor. -/
+@[simp]
+theorem automorphyFactor_neg : (-D).automorphyFactor = D.automorphyFactor⁻¹ := by
+  ext g z
+  simp [factor_neg]
+
+/-- The factor of automorphy of a difference of data is the quotient of the factors. -/
+@[simp]
+theorem automorphyFactor_sub (D D' : AppellHumbertData L) :
+    (D - D').automorphyFactor = D.automorphyFactor / D'.automorphyFactor := by
+  ext g z
+  simp [factor_sub]
+
 /-- The factor of automorphy of an Appell–Humbert datum is holomorphic. -/
 theorem differentiable_automorphyFactor (g : Multiplicative L) :
     Differentiable ℂ fun z ↦ (D.automorphyFactor g z : ℂ) := by

@@ -27,10 +27,11 @@ entire function `v` and a homomorphism `χ` on `L` with
 `c l z = v (z + l) - v z + χ l`
 
 (`Submodule.exists_differentiable_forall_eq_add_sub_add_of_cocycle`): every class in the first
-cohomology of `L` with values in the entire functions is represented by a homomorphism of `L`. As
-the entire functions on `V` have no higher Čech cohomology, this is the computation of
-`H¹(V / L, 𝒪)` for the complex torus `V / L`, and it is the step of the Appell–Humbert theorem that
-treats topologically trivial line bundles.
+cohomology of `L` with values in the entire functions is represented by a homomorphism of `L`. This
+is the main step in the computation of `H¹(V / L, 𝒪)` for the complex torus `V / L`, and the step of
+the Appell–Humbert theorem that treats topologically trivial line bundles. The comparison of the
+cohomology of `L` with that of `V / L` is not proved here, nor is the description of the
+homomorphisms that are coboundaries.
 
 ## Proof
 

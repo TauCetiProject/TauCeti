@@ -5,14 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.QuotientGroup.Basic
 public import TauCeti.Analysis.Complex.AppellHumbert.AlternatingForm
 public import TauCeti.Analysis.Complex.AppellHumbert.Hermitian
 public import TauCeti.Analysis.Complex.AppellHumbert.Translation
-import Mathlib.Analysis.RCLike.Extend
+public import TauCeti.Analysis.Complex.LatticeFactor.Holomorphic
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import Mathlib.LinearAlgebra.Complex.FiniteDimensional
-import TauCeti.Algebra.Module.ZLattice.Basic
+import TauCeti.Algebra.Module.ZLattice.ComplexLinearForm
 import TauCeti.Analysis.Complex.AppellHumbert.Proportional
 import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Analysis.Complex.ContinuousLog.SimplyConnected
@@ -128,17 +126,6 @@ private theorem exists_log_eq_add_sub_add [FiniteDimensional ℂ V] [DiscreteTop
     rw [map_add]
     linear_combination hx' l m
 
-/-- An additive real-valued function on a full lattice is the imaginary part of a complex linear
-form. -/
-private theorem exists_continuousLinearMap_im_eq [FiniteDimensional ℂ V] [DiscreteTopology L]
-    [IsZLattice ℝ L] (τ : L →+ ℝ) : ∃ φ : V →L[ℂ] ℂ, ∀ l : L, (φ l).im = τ l := by
-  have : FiniteDimensional ℝ V := .complexToReal V
-  obtain ⟨ψ, hψ⟩ := τ.exists_continuousLinearMap_eq_on_lattice
-  refine ⟨I • StrongDual.extendRCLike (𝕜 := ℂ) ψ, fun l ↦ ?_⟩
-  have hre := StrongDual.re_extendRCLike_apply (𝕜 := ℂ) ψ (l : V)
-  rw [RCLike.re_eq_complex_re] at hre
-  rw [_root_.smul_apply, smul_eq_mul, I_mul_im, hre, hψ]
-
 /-- **Topologically trivial holomorphic factors of automorphy are unitary characters, up to a
 holomorphic change of frame**: if the alternating form of a holomorphic factor of automorphy `K` of
 a full lattice `L` is zero, then `K l z = u (z + l) ψ (l) (u z)⁻¹` for a unitary character `ψ` of
@@ -151,8 +138,8 @@ theorem exists_addChar_eq_changeFrame [FiniteDimensional ℂ V] [DiscreteTopolog
       K = (AppellHumbertData.ofAddChar ψ).automorphyFactor.changeFrame u := by
   obtain ⟨v, t, hv, hK', ht⟩ := exists_log_eq_add_sub_add hK hK₀
   -- A complex linear form with the imaginary part of the constants `t` on `L`.
-  obtain ⟨φ, hφ⟩ := exists_continuousLinearMap_im_eq (L := L) (AddMonoidHom.mk' (fun l ↦ (t l).im)
-    fun l m ↦ by obtain ⟨n, hn⟩ := ht l m; simp [hn])
+  obtain ⟨φ, hφ⟩ := (AddMonoidHom.mk' (fun l ↦ (t l).im) fun l m ↦ by
+    obtain ⟨n, hn⟩ := ht l m; simp [hn]).exists_continuousLinearMap_im_eq_on_lattice
   have hreal (l : L) : t l = φ l + ((t l - φ l).re : ℝ) := by
     apply Complex.ext
     · simp
@@ -169,7 +156,7 @@ theorem exists_addChar_eq_changeFrame [FiniteDimensional ℂ V] [DiscreteTopolog
       map_add_eq_mul' l m := by
         obtain ⟨n, hn⟩ := ht l m
         have h : (t (l + m) - φ (l + m : L)).re = (t l - φ l).re + (t m - φ m).re + n := by
-          simp [hn]
+          simp only [hn, map_add, Submodule.coe_add, sub_re, add_re, intCast_re]
           ring
         rw [h, mul_add, mul_add, Circle.exp_add, Circle.exp_add, Circle.exp_two_pi_mul_int,
           mul_one] }
@@ -179,7 +166,8 @@ theorem exists_addChar_eq_changeFrame [FiniteDimensional ℂ V] [DiscreteTopolog
   · ext g z
     obtain ⟨l, rfl⟩ := ofAdd.surjective g
     have hψ : (ψ l : ℂ) = exp (2 * π * I * (t l - φ l)) := by
-      rw [show (ψ l : ℂ) = exp ((2 * π * (t l - φ l).re : ℝ) * I) from Circle.coe_exp _]
+      have hψl : ψ l = Circle.exp (2 * π * (t l - φ l).re) := rfl
+      rw [hψl, Circle.coe_exp]
       congr 1
       push_cast
       linear_combination (-2 * π * I) * hreal l
@@ -309,81 +297,14 @@ end Theorem
 /-! ### The group of factors of automorphy up to equivalence -/
 
 variable (L) in
-/-- The group of holomorphic factors of automorphy of `L` with values in `ℂˣ`. -/
-def AutomorphicBundles.AutomorphyFactor.holomorphicSubgroup :
-    Subgroup (AutomorphyFactor (Multiplicative L) V ℂˣ) where
-  carrier := {J | ∀ g, Differentiable ℂ fun z ↦ (J g z : ℂ)}
-  one_mem' _ := by simp
-  mul_mem' hJ hJ' g := by
-    simp only [mul_apply, Units.val_mul]
-    exact (hJ g).mul (hJ' g)
-  inv_mem' hJ g := by
-    simp only [inv_apply, Units.val_inv_eq_inv_val]
-    exact (hJ g).inv fun z ↦ Units.ne_zero _
-
-/-- A factor of automorphy belongs to the holomorphic factors if and only if its values are entire
-functions. -/
-@[simp]
-theorem AutomorphicBundles.AutomorphyFactor.mem_holomorphicSubgroup
-    {J : AutomorphyFactor (Multiplicative L) V ℂˣ} :
-    J ∈ holomorphicSubgroup L ↔ ∀ g, Differentiable ℂ fun z ↦ (J g z : ℂ) := Iff.rfl
-
-variable (L) in
-/-- The holomorphic coboundaries `u (z + l) (u z)⁻¹`, for nowhere zero entire functions `u`, among
-the holomorphic factors of automorphy of `L`. -/
-def AutomorphicBundles.AutomorphyFactor.holomorphicCoboundaries :
-    Subgroup (holomorphicSubgroup L) where
-  carrier := {J | ∃ u : V → ℂˣ, Differentiable ℂ (fun z ↦ (u z : ℂ)) ∧
-    (J : AutomorphyFactor (Multiplicative L) V ℂˣ) = changeFrame 1 u}
-  one_mem' := ⟨1, by simp, by simp⟩
-  mul_mem' := by
-    rintro J J' ⟨u, hu, hJ⟩ ⟨u', hu', hJ'⟩
-    refine ⟨u * u', by simp only [Pi.mul_apply, Units.val_mul]; exact hu.mul hu', ?_⟩
-    ext g z
-    simp only [Subgroup.coe_mul, hJ, hJ', mul_apply, changeFrame_apply, one_apply, Pi.mul_apply,
-      Units.val_mul, Units.val_one, mul_inv]
-    ring
-  inv_mem' := by
-    rintro J ⟨u, hu, hJ⟩
-    refine ⟨u⁻¹, by
-      simp only [Pi.inv_apply, Units.val_inv_eq_inv_val]
-      exact hu.inv fun z ↦ (u z).ne_zero, ?_⟩
-    ext g z
-    simp [hJ, mul_comm]
-
-/-- A holomorphic factor of automorphy is a coboundary if and only if it is a holomorphic change of
-frame of the trivial factor. -/
-@[simp]
-theorem AutomorphicBundles.AutomorphyFactor.mem_holomorphicCoboundaries
-    {J : holomorphicSubgroup L} :
-    J ∈ holomorphicCoboundaries L ↔ ∃ u : V → ℂˣ, Differentiable ℂ (fun z ↦ (u z : ℂ)) ∧
-      (J : AutomorphyFactor (Multiplicative L) V ℂˣ) = changeFrame 1 u := Iff.rfl
-
-/-- Two holomorphic factors of automorphy have the same class modulo coboundaries if and only if
-they differ by a holomorphic change of frame. -/
-theorem AutomorphicBundles.AutomorphyFactor.mk_eq_mk_iff_exists_changeFrame
-    {J J' : holomorphicSubgroup L} :
-    (J : holomorphicSubgroup L ⧸ holomorphicCoboundaries L) = J' ↔
-      ∃ u : V → ℂˣ, Differentiable ℂ (fun z ↦ (u z : ℂ)) ∧
-        (J' : AutomorphyFactor (Multiplicative L) V ℂˣ) = changeFrame J u := by
-  rw [QuotientGroup.eq]
-  refine exists_congr fun u ↦ and_congr_right fun _ ↦ ?_
-  have h : changeFrame (J : AutomorphyFactor (Multiplicative L) V ℂˣ) u =
-      (J : AutomorphyFactor (Multiplicative L) V ℂˣ) * changeFrame 1 u := by
-    ext g z
-    simp only [changeFrame_apply, mul_apply, one_apply, Units.val_mul, Units.val_one]
-    ring
-  rw [h, Subgroup.coe_mul, Subgroup.coe_inv, inv_mul_eq_iff_eq_mul]
-
-variable (L) in
 /-- The homomorphism from the Hermitian Appell–Humbert data for `L` to the holomorphic factors of
 automorphy modulo coboundaries. -/
 private noncomputable def AppellHumbertData.hermitianHom :
-    Multiplicative (hermitianSubgroup L) →*
+    Multiplicative (hermitianAddSubgroup L) →*
       holomorphicSubgroup L ⧸ holomorphicCoboundaries L :=
   (QuotientGroup.mk' _).comp <| MonoidHom.mk'
     (fun D ↦ ⟨(D.toAdd : AppellHumbertData L).automorphyFactor,
-      AppellHumbertData.differentiable_automorphyFactor _⟩)
+      mem_holomorphicSubgroup.2 (differentiable_automorphyFactor _)⟩)
     fun D D' ↦ Subtype.ext <| by simp
 
 variable [FiniteDimensional ℂ V] [DiscreteTopology L] [IsZLattice ℝ L]
@@ -395,12 +316,12 @@ private theorem AppellHumbertData.bijective_hermitianHom :
   · obtain ⟨hE, hχ⟩ :=
       exists_automorphyFactor_eq_changeFrame_iff.1 (mk_eq_mk_iff_exists_changeFrame.1 h)
     exact Multiplicative.toAdd.injective
-      (Subtype.ext ((mem_hermitianSubgroup.1 D.toAdd.property).ext
-        (mem_hermitianSubgroup.1 D'.toAdd.property) hE.symm hχ.symm))
+      (Subtype.ext ((mem_hermitianAddSubgroup.1 D.toAdd.property).ext
+        (mem_hermitianAddSubgroup.1 D'.toAdd.property) hE.symm hχ.symm))
   · obtain ⟨J, rfl⟩ := QuotientGroup.mk_surjective x
     obtain ⟨D, ⟨hD, hJ⟩, -⟩ := existsUnique_isHermitian_and_eq_changeFrame
       (mem_holomorphicSubgroup.1 J.property)
-    exact ⟨.ofAdd ⟨D, mem_hermitianSubgroup.2 hD⟩, mk_eq_mk_iff_exists_changeFrame.2 hJ⟩
+    exact ⟨.ofAdd ⟨D, mem_hermitianAddSubgroup.2 hD⟩, mk_eq_mk_iff_exists_changeFrame.2 hJ⟩
 
 variable (L) in
 /-- **The Appell–Humbert theorem, as an isomorphism of groups.** For a full lattice `L` in a
@@ -409,13 +330,13 @@ isomorphic to the holomorphic factors of automorphy of `L` modulo the coboundari
 entire functions. A datum corresponds to the class of its factor of automorphy
 (`TauCeti.AppellHumbertData.hermitianMulEquiv_ofAdd`). -/
 noncomputable def AppellHumbertData.hermitianMulEquiv :
-    Multiplicative (hermitianSubgroup L) ≃*
+    Multiplicative (hermitianAddSubgroup L) ≃*
       holomorphicSubgroup L ⧸ holomorphicCoboundaries L :=
   .ofBijective (hermitianHom L) (bijective_hermitianHom L)
 
 /-- The class of a Hermitian datum is that of its factor of automorphy. -/
 @[simp]
-theorem AppellHumbertData.hermitianMulEquiv_ofAdd (D : hermitianSubgroup L) :
+theorem AppellHumbertData.hermitianMulEquiv_ofAdd (D : hermitianAddSubgroup L) :
     hermitianMulEquiv L (.ofAdd D) =
       QuotientGroup.mk (⟨(D : AppellHumbertData L).automorphyFactor,
         mem_holomorphicSubgroup.2 (differentiable_automorphyFactor _)⟩ :

@@ -8,8 +8,9 @@ module
 public import TauCeti.Analysis.Complex.AppellHumbert.Positive
 public import TauCeti.Geometry.Hodge.WeightOne.ComplexTorus
 import Mathlib.Analysis.RCLike.Extend
-import TauCeti.Analysis.Complex.AppellHumbert.Semicharacter
+import TauCeti.Geometry.Symplectic.Complex.Module.Hermitian
 import TauCeti.LinearAlgebra.BilinearForm.BaseChange
+import TauCeti.LinearAlgebra.BilinearForm.Semicharacter
 
 /-!
 # Hermitian Appell–Humbert data
@@ -34,7 +35,7 @@ form of a Hermitian datum (`TauCeti.AppellHumbertData.exists_isHermitian_riemann
 
 ## Main declarations
 
-* `TauCeti.AppellHumbertData.IsHermitian`, `TauCeti.AppellHumbertData.hermitianSubgroup`: the
+* `TauCeti.AppellHumbertData.IsHermitian`, `TauCeti.AppellHumbertData.hermitianAddSubgroup`: the
   Hermitian data, and the subgroup they form.
 * `TauCeti.AppellHumbertData.toHermitian`: the Hermitian datum of an Appell–Humbert datum.
 * `TauCeti.AppellHumbertData.ofRiemannForm`: the Hermitian datum of a real alternating form
@@ -107,7 +108,7 @@ theorem IsHermitian.ext (hD : D.IsHermitian) (hD' : D'.IsHermitian)
 
 variable (L) in
 /-- The subgroup of Hermitian Appell–Humbert data. -/
-def hermitianSubgroup : AddSubgroup (AppellHumbertData L) where
+def hermitianAddSubgroup : AddSubgroup (AppellHumbertData L) where
   carrier := {D | D.IsHermitian}
   zero_mem' u v := by simp
   add_mem' hD hD' u v := by simp [hD.conj_form_apply u v, hD'.conj_form_apply u v]
@@ -115,7 +116,7 @@ def hermitianSubgroup : AddSubgroup (AppellHumbertData L) where
 
 /-- A datum belongs to the subgroup of Hermitian data if and only if it is Hermitian. -/
 @[simp]
-theorem mem_hermitianSubgroup : D ∈ hermitianSubgroup L ↔ D.IsHermitian := Iff.rfl
+theorem mem_hermitianAddSubgroup : D ∈ hermitianAddSubgroup L ↔ D.IsHermitian := Iff.rfl
 
 /-! ### The Hermitian datum of an Appell–Humbert datum -/
 
@@ -169,11 +170,6 @@ private theorem formOfRiemannForm_apply (hI : ∀ u v, E (I • u) (I • v) = E
     formOfRiemannForm E u v = π * (E (I • u) v - I * E u v) := by
   simp [formOfRiemannForm, Module.Dual.extendRCLikeₗ_apply, Module.Dual.extendRCLike_apply, hI]
 
-omit [FiniteDimensional ℂ V] in
-private theorem apply_I_smul_comm (hE : E.IsAlt) (hI : ∀ u v, E (I • u) (I • v) = E u v)
-    (u v : V) : E (I • u) v = E (I • v) u := by
-  rw [← hI (I • u) v, smul_smul, I_mul_I, neg_one_smul, map_neg, LinearMap.neg_apply, hE.neg_eq]
-
 /-- **The Hermitian datum of a real alternating form** `E` on a finite-dimensional complex space
 `V` with `E (i u, i v) = E (u, v)`, and of a semicharacter `χ` for `E` on `L`. Its Riemann form is
 `E`, and its form is `B (u, v) = π (E (i u, v) - i E (u, v))`. -/
@@ -182,12 +178,12 @@ noncomputable def ofRiemannForm (hE : E.IsAlt) (hI : ∀ u v, E (I • u) (I •
     AppellHumbertData L where
   form := formOfRiemannForm E
   re_form_comm u v := by
-    simp [formOfRiemannForm_apply hI, apply_I_smul_comm hE hI u v]
+    simp [formOfRiemannForm_apply hI, hE.apply_I_smul_comm hI u v]
   semichar := χ
   semichar_add_eq_circleExp_mul_mul l m := by
     rw [hχ]
     congr 3
-    simp only [formOfRiemannForm_apply hI, apply_I_smul_comm hE hI (l : V) m,
+    simp only [formOfRiemannForm_apply hI, hE.apply_I_smul_comm hI (l : V) m,
       ← hE.neg_eq (l : V) m]
     simp
 
@@ -209,14 +205,16 @@ theorem semichar_ofRiemannForm : (ofRiemannForm hE hI χ hχ).semichar = χ := (
 theorem riemannForm_ofRiemannForm : (ofRiemannForm hE hI χ hχ).riemannForm = E := by
   refine LinearMap.ext₂ fun u v ↦ ?_
   rw [riemannForm_apply, form_ofRiemannForm_apply, form_ofRiemannForm_apply,
-    apply_I_smul_comm hE hI u v, ← hE.neg_eq u v]
-  simp
+    hE.apply_I_smul_comm hI u v, ← hE.neg_eq u v]
+  simp only [ofReal_neg, mul_neg, sub_neg_eq_add, sub_im, mul_im, ofReal_re, ofReal_im, I_re,
+    I_im, sub_re, add_re, add_im, mul_re, mul_zero, zero_mul, one_mul, zero_add, add_zero, sub_zero,
+    zero_sub, sub_self]
   field_simp
   ring
 
 /-- The datum of a real alternating form and a semicharacter is Hermitian. -/
 theorem isHermitian_ofRiemannForm : (ofRiemannForm hE hI χ hχ).IsHermitian := fun u v ↦ by
-  rw [form_ofRiemannForm_apply, form_ofRiemannForm_apply, apply_I_smul_comm hE hI u v,
+  rw [form_ofRiemannForm_apply, form_ofRiemannForm_apply, hE.apply_I_smul_comm hI u v,
     ← hE.neg_eq u v]
   simp
 

@@ -28,8 +28,8 @@ functions whose integral over `F` is zero. This file proves this and deduces the
   `q` whose integral over `F` is zero, namely `p = ∑ n, ρ ⋆ ⋯ ⋆ ρ ⋆ q`.
 
 If `ρ` is radial, both apply to functions that are harmonic, or holomorphic, up to periodic
-functions, since such a `ρ` reproduces harmonic functions. They replace the solution of the Poisson
-equation on the torus `V / Γ` by Fourier series.
+functions, since such a `ρ` reproduces harmonic functions. They replace the Fourier series that are
+usually used to solve such equations on the torus `V / Γ`.
 
 ## Main results
 
