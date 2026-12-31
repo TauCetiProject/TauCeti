@@ -33,9 +33,9 @@ that of each of its components is.
   `CommHopfAlgCat.derivationPiLieEquiv_symm_apply`: the differential of the embedding of a factor,
   and the inverse isomorphism as a sum of these.
 * `CommHopfAlgCat.dualCotangentMap_includeFactor_dualCotangentMap_projectFactor` and
-  `CommHopfAlgCat.dual_cotangentSpace_ext_of_includeFactor`: the components of the image of a tangent
-  vector to a factor, and extensionality by components, for tangent vectors as functionals on the
-  cotangent space.
+  `CommHopfAlgCat.dual_cotangentSpace_ext_of_includeFactor`: the components of the image of a
+  tangent vector to a factor, and extensionality by components, for tangent vectors as functionals
+  on the cotangent space.
 * `CommHopfAlgCat.iSup_range_dualCotangentMap_projectFactor`: the differentials of the embeddings of
   the factors span the Lie algebra of the product.
 * `CommHopfAlgCat.exists_iterate_leftInvariantDerivation_eq_zero_iff_forall`: local nilpotence is

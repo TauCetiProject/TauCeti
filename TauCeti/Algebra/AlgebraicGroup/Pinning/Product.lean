@@ -44,7 +44,8 @@ the product of the character lattices of the `T k` is presented as this lattice 
 
 * `TauCeti.SplitMaximalTorus.isPositiveRoot_pi_iff` and
   `TauCeti.SplitMaximalTorus.isSimpleRoot_pi_iff`: the positive and the simple roots of a product.
-* `TauCeti.Pinning.pi_rootVector`: the root vectors of the product.
+* `TauCeti.Pinning.pi_rootVector` and `TauCeti.Pinning.pi_rootVector_of_single_eq`: the root vectors
+  of the product.
 * `TauCeti.Pinning.reindex_pi`: change of the presentation of the character lattice.
 * `TauCeti.SplitMaximalTorus.RootGroups.pinning_pi`: the pinning given by the root groups of a
   product is the product of the pinnings given by the root groups of the factors.
@@ -221,21 +222,23 @@ theorem pi_torus : (pi P φ).torus = SplitMaximalTorus.pi (fun k ↦ (P k).torus
 theorem pi_borel : (pi P φ).borel = HopfIdeal.pi.{u, u} fun k ↦ (P k).borel :=
   (rfl)
 
-/-- The root space at a simple root of the product is trivialized as that of the factor to which the
-simple root belongs. -/
-private theorem coe_pi_rootSpaceEquiv_apply_symm
-    (χ : {χ // (SplitMaximalTorus.pi (fun k ↦ (P k).torus) φ).IsSimpleRoot
-      (HopfIdeal.pi.{u, u} fun k ↦ (P k).borel) χ}) (c : R) {α}
-    (hα : (SplitMaximalTorus.piSimpleRootEquiv (fun k ↦ (P k).torus) (fun k ↦ (P k).borel) φ).symm χ
-      = α) :
+/-- The root space at a simple root `χ` of the product is trivialized as that of the factor to which
+`χ` belongs: if `χ` is the extension by zero of the simple root `α.2` of the factor `α.1`, then the
+trivialization is that of `P α.1` at `α.2`, followed by the embedding of this factor. -/
+theorem coe_pi_rootSpaceEquiv_apply_of_single_eq
+    (χ : {χ // (pi P φ).torus.IsSimpleRoot (pi P φ).borel χ})
+    (α : Σ k, {α // (P k).torus.IsSimpleRoot (P k).borel α})
+    (h : φ (Pi.single α.1 α.2.val) = χ) (c : R) :
     ((pi P φ).rootSpaceEquiv χ c :
         Module.Dual R (Bialgebra.CotangentSpace R (iteratedTensorProduct.{u, u} R H))) =
       dualCotangentMap (projectFactor.{u, u} R H α.1).hom ((P α.1).rootSpaceEquiv α.2 c) := by
-  subst hα
+  obtain rfl : (SplitMaximalTorus.piSimpleRootEquiv (fun k ↦ (P k).torus)
+      (fun k ↦ (P k).borel) φ).symm ⟨χ, by simpa using χ.property⟩ = α :=
+    (Equiv.symm_apply_eq _).2
+      (Subtype.ext (h.symm.trans (SplitMaximalTorus.coe_piSimpleRootEquiv_apply _ _ φ α).symm))
   -- By definition of `pi`, just above, its trivialization is the composite evaluated here.
   have h := congrArg (fun χ ↦ adjointWeightSpace
-    (SplitMaximalTorus.pi (fun k ↦ (P k).torus) φ).coordinateMap.hom (.ofAdd χ))
-      (SplitMaximalTorus.single_piSimpleRootEquiv_symm _ _ φ χ)
+    (SplitMaximalTorus.pi (fun k ↦ (P k).torus) φ).coordinateMap.hom (.ofAdd χ)) h
   exact (LinearEquiv.coe_ofEq_apply h _).trans
     (SplitMaximalTorus.coe_adjointWeightSpacePiSingleEquiv_apply _ φ _ _ _)
 
@@ -249,9 +252,18 @@ theorem coe_pi_rootSpaceEquiv_apply (k : κ) (α : ULift.{u} (Fin (r k)) →₀ 
       dualCotangentMap (projectFactor.{u, u} R H k).hom ((P k).rootSpaceEquiv
         ⟨α, (SplitMaximalTorus.isSimpleRoot_pi_single_iff (fun k ↦ (P k).torus)
           (fun k ↦ (P k).borel) φ k α).1 (by simpa using h)⟩ c) :=
-  coe_pi_rootSpaceEquiv_apply_symm P φ ⟨φ (Pi.single k α), h⟩ c
-    (SplitMaximalTorus.piSimpleRootEquiv_symm_apply_single (fun k ↦ (P k).torus)
-      (fun k ↦ (P k).borel) φ k α h)
+  coe_pi_rootSpaceEquiv_apply_of_single_eq P φ ⟨_, h⟩ ⟨k, α, _⟩ rfl c
+
+/-- The root vector at a simple root `χ` of the product is that of the factor to which `χ` belongs:
+if `χ` is the extension by zero of the simple root `α.2` of the factor `α.1`, then it is the image
+of the root vector of `P α.1` at `α.2` under the embedding of this factor. -/
+theorem pi_rootVector_of_single_eq
+    (χ : {χ // (pi P φ).torus.IsSimpleRoot (pi P φ).borel χ})
+    (α : Σ k, {α // (P k).torus.IsSimpleRoot (P k).borel α})
+    (h : φ (Pi.single α.1 α.2.val) = χ) :
+    (pi P φ).rootVector χ =
+      dualCotangentMap (projectFactor.{u, u} R H α.1).hom ((P α.1).rootVector α.2) := by
+  rw [rootVector_def, rootVector_def, coe_pi_rootSpaceEquiv_apply_of_single_eq P φ χ α h]
 
 /-- **The root vectors of the product of pinnings** are those of the factors: the root vector at a
 simple root of the factor `k`, extended by zero, is the image of the root vector of `P k` under the
@@ -262,8 +274,8 @@ theorem pi_rootVector (k : κ) (α : ULift.{u} (Fin (r k)) →₀ ℤ)
     (pi P φ).rootVector ⟨φ (Pi.single k α), h⟩ =
       dualCotangentMap (projectFactor.{u, u} R H k).hom ((P k).rootVector
         ⟨α, (SplitMaximalTorus.isSimpleRoot_pi_single_iff (fun k ↦ (P k).torus)
-          (fun k ↦ (P k).borel) φ k α).1 (by simpa using h)⟩) := by
-  rw [rootVector_def, rootVector_def, coe_pi_rootSpaceEquiv_apply]
+          (fun k ↦ (P k).borel) φ k α).1 (by simpa using h)⟩) :=
+  pi_rootVector_of_single_eq P φ ⟨_, h⟩ ⟨k, α, _⟩ rfl
 
 /-- Reindexing the product of pinnings changes the presentation of the character lattice. -/
 @[simp]
@@ -305,15 +317,9 @@ theorem pinning_pi (D : ∀ k, (T k).RootGroups (P k)) (e : (RootPairing.pi P).E
     (by rwa [pinning_torus, pinning_borel] at hα)
   obtain rfl : Q.root (e.indexEquiv ⟨k, i⟩) = χ :=
     (RootPairing.Equiv.weightEquiv_single_root e k i).symm.trans h
-  have hpi {χ} (h : e.weightEquiv.toAddEquiv (Pi.single k ((P k).root i)) = χ) (hχ) :
-      (Pinning.pi (fun k ↦ (D k).pinning (hG k) (hBorel k) (hT k))
-        e.weightEquiv.toAddEquiv).rootVector ⟨χ, hχ⟩ =
-      dualCotangentMap (projectFactor.{u, u} R H k).hom
-        (((D k).pinning (hG k) (hBorel k) (hT k)).rootVector ⟨(P k).root i, hα⟩) := by
-    subst h
-    exact Pinning.pi_rootVector _ _ k _ hχ
-  rw [hpi h, Pinning.rootVector_def, Pinning.rootVector_def, coe_pinning_rootSpaceEquiv_apply,
-    coe_pinning_rootSpaceEquiv_apply, coe_pi_rootSpaceEquiv_apply]
+  rw [Pinning.pi_rootVector_of_single_eq _ _ _ ⟨k, _, hα⟩ h, Pinning.rootVector_def,
+    Pinning.rootVector_def, coe_pinning_rootSpaceEquiv_apply, coe_pinning_rootSpaceEquiv_apply,
+    coe_pi_rootSpaceEquiv_apply]
 
 end SplitMaximalTorus.RootGroups
 
