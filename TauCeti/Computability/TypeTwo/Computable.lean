@@ -40,7 +40,7 @@ computable.
 
 ## Main statements
 
-* `TauCeti.TypeTwo.type2Computable_comp_computable`: precomposing the oracle with any computable
+* `Computable.type2Computable_comp`: precomposing the oracle with any computable
   reindexing is Type-2 computable (with `type2Computable_id`, `type2Computable_even`, and
   `type2Computable_odd`).
 * `TauCeti.TypeTwo.exists_forall_computesIn_id`: one program computes the identity relative to
@@ -117,7 +117,7 @@ theorem type2Computable_iff {F : (ℕ → ℕ) → ℕ → ℕ} :
   Iff.rfl
 
 /-- Precomposing the oracle with any computable reindexing `f : ℕ → ℕ` is Type-2 computable. -/
-theorem type2Computable_comp_computable {f : ℕ → ℕ} (hf : Computable f) :
+theorem _root_.Computable.type2Computable_comp {f : ℕ → ℕ} (hf : Computable f) :
     Type2Computable (fun (x : ℕ → ℕ) n => x (f n)) := by
   obtain ⟨c, hc⟩ := Code.exists_code_of_computable hf
   exact type2Computable_iff.2 ⟨Code.comp Code.oracle c, fun x n => by
@@ -129,11 +129,11 @@ theorem type2Computable_id : Type2Computable (fun x : ℕ → ℕ => x) :=
 
 /-- Taking even addresses is Type-2 computable. -/
 theorem type2Computable_even : Type2Computable (fun (x : ℕ → ℕ) k => x (2 * k)) :=
-  type2Computable_comp_computable Primrec.nat_double.to_comp
+  Primrec.nat_double.to_comp.type2Computable_comp
 
 /-- Taking odd addresses is Type-2 computable. -/
 theorem type2Computable_odd : Type2Computable (fun (x : ℕ → ℕ) k => x (2 * k + 1)) :=
-  type2Computable_comp_computable Primrec.nat_double_succ.to_comp
+  Primrec.nat_double_succ.to_comp.type2Computable_comp
 
 /-- One program computes the identity relative to every advice: on the input `n` it reads the
 join at the odd address `2 n + 1`, which holds the input entry `x n`. -/

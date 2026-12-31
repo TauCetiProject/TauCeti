@@ -93,7 +93,9 @@ program uniformly in the oracle.
 * M. Carneiro, *Formalizing computability theory via partial recursive functions*, ITP 2019. The
   numbering, the evaluation and the adequacy proof follow Mathlib's `Nat.Partrec.Code`,
   `Nat.Partrec.Code.eval` and `Nat.Partrec.Code.exists_code`, extended by the oracle instruction.
-  Parameter specialization follows Mathlib's `Nat.Partrec.Code.curry`.
+  Parameter specialization follows Mathlib's `Nat.Partrec.Code.curry`. Structural recursion
+  (`primrec_recOn`) follows Mathlib's `Nat.Partrec.Code.primrec_recOn'` via
+  `Primrec.nat_strong_rec`.
 * The namespace and constructors follow the shape of the single-oracle code proposed by Edwin Park
   in Mathlib pull request 38973.
 -/
@@ -395,6 +397,8 @@ private theorem primrec_recOn_bin {α σ : Type*} [Primcodable α] [Primcodable 
           (snd.comp (snd.comp (fst.comp fst))).pair <|
             (snd.comp fst).pair snd).to₂).to₂).to₂
 
+-- The proof uses Mathlib's `Primrec.nat_strong_rec`. The recursion table is analogous to the
+-- one in `Nat.Partrec.Code.primrec_recOn'` for ordinary programs.
 /-- **Structural recursion on programs is primitive recursive**, uniformly in a parameter. -/
 theorem primrec_recOn {α σ : Type*} [Primcodable α] [Primcodable σ] {c : α → Code}
     (hc : Primrec c) {z s l r o : α → σ} (hz : Primrec z) (hs : Primrec s) (hl : Primrec l)

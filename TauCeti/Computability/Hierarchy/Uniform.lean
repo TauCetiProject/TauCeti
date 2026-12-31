@@ -135,7 +135,8 @@ theorem isPi_zero_iff : IsPi O 0 P ↔ IsSigma O 0 P := by
   classical
   have hnot {R : α × ι → Prop} (h : IsSigma O 0 R) : IsSigma O 0 (fun p => ¬ R p) := by
     obtain ⟨b, hb, heq⟩ := h
-    exact ⟨fun p => !b p, hb.comp_computable Primrec.not.to_comp, fun p => by simp [← heq p]⟩
+    exact ⟨fun p => !b p, Primrec.not.to_comp.comp_uniformComputable hb,
+      fun p => by simp [← heq p]⟩
   exact ⟨fun h => (hnot h).of_eq (by simp), hnot⟩
 
 /-- The level-zero intersection class coincides with `Σ⁰₀`. -/
@@ -176,8 +177,7 @@ theorem IsSigma.preimage {P : α × ι' → Prop} (h : IsSigma O' n P)
     obtain ⟨cF, hcF⟩ := hF
     let f' : (β × ℕ) × ι → α × ℕ := fun q => (f (q.1.1, q.2), q.1.2)
     have hf' : UniformComputable O f' :=
-      (hf.comp_fst (UniformComputable.of_computable Computable.fst)).pair
-        (UniformComputable.of_computable Computable.snd)
+      (hf.comp_fst Computable.fst.uniformComputable).pair Computable.snd.uniformComputable
     refine ⟨fun q => R (f' q, F (q.1.1, q.2)), ih hR hf'
       ⟨Code.comp cF (Code.pair (Code.comp Code.left Code.left) Code.right), fun q i k y hy => by
         have h1 : encode q.1 ∈ Code.eval (O i) (Code.comp Code.left Code.left)
@@ -232,7 +232,7 @@ theorem IsDelta.preimage_fst_uniform (h : IsDelta O n P) {f : β × ι → α}
 /-- `Σ⁰ₙ` is closed under computable changes of the discrete coordinate. -/
 theorem IsSigma.preimage_fst (h : IsSigma O n P) {f : β → α} (hf : Computable f) :
     IsSigma O n (fun p => P (f p.1, p.2)) :=
-  h.preimage_fst_uniform (UniformComputable.of_computable hf)
+  h.preimage_fst_uniform hf.uniformComputable
 
 /-- `Π⁰ₙ` is closed under computable changes of the discrete coordinate. -/
 theorem IsPi.preimage_fst (h : IsPi O n P) {f : β → α} (hf : Computable f) :
@@ -374,9 +374,9 @@ private theorem sigma_zero_and_or (hP : IsSigma O 0 P) (hQ : IsSigma O 0 Q) :
   obtain ⟨b, hb, hbeq⟩ := isSigma_zero_iff.1 hP
   obtain ⟨c, hc, hceq⟩ := isSigma_zero_iff.1 hQ
   exact ⟨isSigma_zero_iff.2 ⟨fun p => b p && c p,
-      (hb.pair hc).comp_computable Primrec.and.to_comp, fun p => by simp [hbeq, hceq]⟩,
+      Primrec.and.to_comp.comp_uniformComputable (hb.pair hc), fun p => by simp [hbeq, hceq]⟩,
     isSigma_zero_iff.2 ⟨fun p => b p || c p,
-      (hb.pair hc).comp_computable Primrec.or.to_comp, fun p => by simp [hbeq, hceq]⟩⟩
+      Primrec.or.to_comp.comp_uniformComputable (hb.pair hc), fun p => by simp [hbeq, hceq]⟩⟩
 
 private theorem sigma_and_or (hP : IsSigma O n P) (hQ : IsSigma O n Q) :
     IsSigma O n (fun p => P p ∧ Q p) ∧ IsSigma O n (fun p => P p ∨ Q p) := by
@@ -577,12 +577,12 @@ private theorem sigma_exists_lt_and_forall_lt {R : (α × ℕ) × ι → Prop} (
       (isSigma_not_iff.2 (isPi_zero_iff.2 (isSigma_zero_exists_lt hnot hb))).of_eq fun _ => by simp⟩
   | succ n ih =>
     have hb' : UniformComputable O (fun q : (α × ℕ) × ι => b (q.1.1, q.2)) :=
-      hb.comp_fst (UniformComputable.of_computable Computable.fst)
+      hb.comp_fst Computable.fst.uniformComputable
     constructor
     · have hlt : IsSigma O (n + 1) (fun q : (α × ℕ) × ι => q.1.2 < b (q.1.1, q.2)) :=
         (isSigma_zero_iff.2 ⟨fun q : (α × ℕ) × ι => decide (q.1.2 < b (q.1.1, q.2)),
-          ((UniformComputable.of_computable Computable.snd).pair hb').comp_computable
-            Primrec.nat_lt.decide.to_comp,
+          Primrec.nat_lt.decide.to_comp.comp_uniformComputable
+            (Computable.snd.uniformComputable.pair hb'),
           fun _ => decide_eq_true_iff⟩).of_le (Nat.zero_le _)
       exact (hlt.and hR).exists_nat.of_eq fun _ => by simp
     · obtain ⟨S, hS, hSeq⟩ := isSigma_succ_iff.1 hR
@@ -593,7 +593,7 @@ private theorem sigma_exists_lt_and_forall_lt {R : (α × ℕ) × ι → Prop} (
             (Computable.snd.comp Computable.fst)).pair Computable.snd
       have h₁ : IsSigma O n (fun v : ((α × ℕ) × ℕ) × ι =>
           ∀ w < v.1.1.2, ¬ S (((v.1.1.1, v.1.2), w), v.2)) :=
-        (ih hS' (UniformComputable.of_computable (Computable.snd.comp Computable.fst))).2
+        (ih hS' (Computable.snd.comp Computable.fst).uniformComputable).2
       have h₂ : IsPi O n (fun q : (α × ℕ) × ι =>
           ∀ y < b (q.1.1, q.2), ∃ w < q.1.2, S (((q.1.1, y), w), q.2)) :=
         isSigma_not_iff.1 ((ih h₁ hb').1.of_eq fun _ => by simp)
@@ -652,28 +652,28 @@ computable bounds. -/
 theorem IsSigma.exists_le {R : (α × ℕ) × ι → Prop} (hR : IsSigma O n R)
     {b : α × ι → ℕ} (hb : UniformComputable O b) :
     IsSigma O n (fun p => ∃ y ≤ b p, R ((p.1, y), p.2)) :=
-  (hR.exists_lt (hb.comp_computable Primrec.succ.to_comp)).of_eq fun _ => by simp
+  (hR.exists_lt (Primrec.succ.to_comp.comp_uniformComputable hb)).of_eq fun _ => by simp
 
 /-- `Σ⁰ₙ` is closed under inclusive bounded universal number quantifiers with uniformly computable
 bounds. -/
 theorem IsSigma.forall_le {R : (α × ℕ) × ι → Prop} (hR : IsSigma O n R)
     {b : α × ι → ℕ} (hb : UniformComputable O b) :
     IsSigma O n (fun p => ∀ y ≤ b p, R ((p.1, y), p.2)) :=
-  (hR.forall_lt (hb.comp_computable Primrec.succ.to_comp)).of_eq fun _ => by simp
+  (hR.forall_lt (Primrec.succ.to_comp.comp_uniformComputable hb)).of_eq fun _ => by simp
 
 /-- `Π⁰ₙ` is closed under inclusive bounded existential number quantifiers with uniformly
 computable bounds. -/
 theorem IsPi.exists_le {R : (α × ℕ) × ι → Prop} (hR : IsPi O n R)
     {b : α × ι → ℕ} (hb : UniformComputable O b) :
     IsPi O n (fun p => ∃ y ≤ b p, R ((p.1, y), p.2)) :=
-  (hR.exists_lt (hb.comp_computable Primrec.succ.to_comp)).of_eq fun _ => by simp
+  (hR.exists_lt (Primrec.succ.to_comp.comp_uniformComputable hb)).of_eq fun _ => by simp
 
 /-- `Π⁰ₙ` is closed under inclusive bounded universal number quantifiers with uniformly computable
 bounds. -/
 theorem IsPi.forall_le {R : (α × ℕ) × ι → Prop} (hR : IsPi O n R)
     {b : α × ι → ℕ} (hb : UniformComputable O b) :
     IsPi O n (fun p => ∀ y ≤ b p, R ((p.1, y), p.2)) :=
-  (hR.forall_lt (hb.comp_computable Primrec.succ.to_comp)).of_eq fun _ => by simp
+  (hR.forall_lt (Primrec.succ.to_comp.comp_uniformComputable hb)).of_eq fun _ => by simp
 
 /-- `Δ⁰ₙ` is closed under inclusive bounded existential number quantifiers with uniformly
 computable bounds. -/

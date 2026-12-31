@@ -30,10 +30,10 @@ Specializing `ι` to `Unit` recovers Mathlib's `ComputableIn {O₀}`
 
 ## Main results
 
-* Closure under computable maps (`of_computable`), constants (`const`), projection (`fst`),
-  pairing (`pair`), oracle-substituting composition (`comp`), same-oracle precomposition
-  (`comp_fst`), and postcomposition with computable maps (`comp_computable`), all for arbitrary
-  indexed families of partial oracles.
+* Closure under computable maps (`Computable.uniformComputable`), constants (`const`), projection
+  (`fst`), pairing (`pair`), oracle-substituting composition (`comp`), same-oracle precomposition
+  (`comp_fst`), and postcomposition with computable maps (`Computable.comp_uniformComputable`), all
+  for arbitrary indexed families of partial oracles.
 * Sectioning at any index (`UniformComputable.section`) and equivalence with `ComputableIn` for
   singleton families (`uniformComputable_unit_iff_computableIn`).
 -/
@@ -74,18 +74,18 @@ theorem UniformComputable.of_eq {f g : α × ι → β} (hf : UniformComputable 
   exact this ▸ hf
 
 /-- Every computable function on the discrete coordinate is uniformly computable. -/
-theorem UniformComputable.of_computable {f : α → β} (hf : Computable f) :
+theorem _root_.Computable.uniformComputable {f : α → β} (hf : Computable f) :
     UniformComputable O (fun p : α × ι => f p.1) := by
   obtain ⟨c, hc⟩ := Code.exists_forall_eval_eq_of_partrec (Partrec.bind_decode₂_iff.1 hf.partrec)
   exact ⟨c, fun a i => by simp [hc (O i)]⟩
 
 /-- Constant maps are uniformly computable. -/
 theorem UniformComputable.const (b : β) : UniformComputable O (fun _ : α × ι => b) :=
-  UniformComputable.of_computable (Computable.const b)
+  (Computable.const b).uniformComputable
 
 /-- Projection to the discrete coordinate is uniformly computable. -/
 theorem UniformComputable.fst : UniformComputable O (fun p : α × ι => p.1) :=
-  UniformComputable.of_computable Computable.id
+  Computable.id.uniformComputable
 
 /-- Pairing two uniformly computable maps is uniformly computable. -/
 theorem UniformComputable.pair {f : α × ι → β} {g : α × ι → γ}
@@ -125,10 +125,10 @@ theorem UniformComputable.comp_fst {g : α × ι → γ} {f : β × ι → α}
 
 /-- Postcomposing a uniformly computable map with a computable function is uniformly
 computable. -/
-theorem UniformComputable.comp_computable {f : α × ι → β} {g : β → γ}
+theorem _root_.Computable.comp_uniformComputable {f : α × ι → β} {g : β → γ}
     (hg : Computable g) (hf : UniformComputable O f) :
     UniformComputable O (fun p => g (f p)) :=
-  (UniformComputable.of_computable (O := O) hg).comp_fst hf
+  (hg.uniformComputable (O := O)).comp_fst hf
 
 /-- Fixing the oracle index of a uniformly computable map yields a function computable in that
 single oracle. -/

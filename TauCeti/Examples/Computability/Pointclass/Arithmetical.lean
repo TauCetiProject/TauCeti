@@ -30,16 +30,16 @@ example (x : ℕ → ℕ) (k : ℕ) : Code.eval (x : ℕ →. ℕ) Code.oracle k
 
 /-- The halting set `(∅ : Set ℕ).jump` viewed as a pointset is `Σ⁰₁`. -/
 example : ArithmeticalPointset.IsSigma 1 (fun q : ℕ × (ℕ → ℕ) => q.1 ∈ (∅ : Set ℕ).jump) :=
-  ArithmeticalPointset.isSigma_const_real_iff.2 ArithmeticalHierarchy.isSigma_one_jump
+  ArithmeticalPointset.isSigma_comp_fst_iff.2 ArithmeticalHierarchy.isSigma_one_jump
 
 /-- The halting set `(∅ : Set ℕ).jump` viewed as a pointset is not `Π⁰₁`. -/
 example : ¬ ArithmeticalPointset.IsPi 1 (fun q : ℕ × (ℕ → ℕ) => q.1 ∈ (∅ : Set ℕ).jump) :=
   fun hpi =>
   Set.not_computablePred_mem_jump ∅ <|
     ArithmeticalHierarchy.isDelta_one_empty_iff_computablePred.1 <|
-      ArithmeticalPointset.isDelta_const_real_iff.1
+      ArithmeticalPointset.isDelta_comp_fst_iff.1
         (ArithmeticalPointset.isDelta_iff.2
-          ⟨ArithmeticalPointset.isSigma_const_real_iff.2 ArithmeticalHierarchy.isSigma_one_jump,
+          ⟨ArithmeticalPointset.isSigma_comp_fst_iff.2 ArithmeticalHierarchy.isSigma_one_jump,
             hpi⟩)
 
 end TauCeti.ArithmeticalPointsetExamples

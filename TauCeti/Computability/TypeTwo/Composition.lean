@@ -133,7 +133,6 @@ theorem Type2Computable.comp {F G : (ℕ → ℕ) → ℕ → ℕ}
     Type2Computable (G ∘ F) :=
   uniformComputable_iff_type2Computable.1 <|
     (uniformComputable_iff_type2Computable.2 hG).comp Oracle.Single.UniformComputable.fst <|
-      (uniformComputable_iff_type2Computable.2 hF).comp_fst
-        (Oracle.Single.UniformComputable.of_computable Computable.snd)
+      (uniformComputable_iff_type2Computable.2 hF).comp_fst Computable.snd.uniformComputable
 
 end TauCeti.TypeTwo

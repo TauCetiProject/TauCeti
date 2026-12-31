@@ -9,7 +9,6 @@ public import TauCeti.Computability.TypeTwo.Computable
 import TauCeti.Computability.SingleOracle.Combinators
 import TauCeti.Computability.SingleOracle.Substitution.Basic
 import TauCeti.Computability.TypeTwo.Uniform
-import TauCeti.Data.PFun.Basic
 
 /-!
 # Program-level parity joins and reassociations
@@ -111,9 +110,9 @@ theorem type2Computable_join {F G : (ℕ → ℕ) → ℕ → ℕ}
 theorem type2Computable_pair_even_odd :
     Type2Computable (fun z i => Nat.pair (z (2 * i)) (z (2 * i + 1))) :=
   uniformComputable_iff_type2Computable.1 <|
-    ((uniformComputable_iff_type2Computable.2 type2Computable_even).pair
-      (uniformComputable_iff_type2Computable.2 type2Computable_odd)).comp_computable
-      Primrec₂.natPair.to_comp
+    Primrec₂.natPair.to_comp.comp_uniformComputable <|
+      (uniformComputable_iff_type2Computable.2 type2Computable_even).pair
+        (uniformComputable_iff_type2Computable.2 type2Computable_odd)
 
 /-- Unpairing a stream coordinatewise via `Nat.unpair` and joining the two components is Type-2
 computable. -/
@@ -121,11 +120,11 @@ theorem type2Computable_join_unpair :
     Type2Computable (fun w => join (fun i => (w i).unpair.1) (fun i => (w i).unpair.2)) :=
   type2Computable_join
     (uniformComputable_iff_type2Computable.1 <|
-      (uniformComputable_iff_type2Computable.2 type2Computable_id).comp_computable
-        (g := fun n : ℕ => n.unpair.1) (Computable.fst.comp Computable.unpair))
+      (Computable.fst.comp Computable.unpair).comp_uniformComputable
+        (uniformComputable_iff_type2Computable.2 type2Computable_id))
     (uniformComputable_iff_type2Computable.1 <|
-      (uniformComputable_iff_type2Computable.2 type2Computable_id).comp_computable
-        (g := fun n : ℕ => n.unpair.2) (Computable.snd.comp Computable.unpair))
+      (Computable.snd.comp Computable.unpair).comp_uniformComputable
+        (uniformComputable_iff_type2Computable.2 type2Computable_id))
 
 end TauCeti.TypeTwo
 

@@ -200,8 +200,9 @@ theorem eval_boundedFold_zero (O : ℕ →. ℕ) (init : Code) (op : Code → Co
   rw [boundedFold_def, eval_prec_zero]
 
 /-- Evaluating `boundedFold init op c` on `Nat.pair a k` computes the left fold of `f` over
-`(List.range k).map v` starting from `b₀`, provided `init` yields `encode b₀` on `a` and `c`
-yields `encode (v y)` on `Nat.pair a y` for all `y < k`. -/
+`(List.range k).map v` starting from `b₀`, provided `init` yields `encode b₀` on `a`, `op`
+realizes `f` on encoded outputs (`hop`), and `c` yields `encode (v y)` on `Nat.pair a y` for
+all `y < k`. -/
 theorem eval_boundedFold {O : ℕ →. ℕ} {A B : Type*} [Encodable A] [Encodable B]
     {init c : Code} {op : Code → Code → Code}
     {b₀ : A} {f : A → B → A} {a k : ℕ} {v : ℕ → B}
@@ -246,7 +247,8 @@ theorem boundedAnd_def (c : Code) :
 theorem primrec_boundedAnd : Primrec boundedAnd :=
   (primrec₂_boundedFold primrec₂_boolAnd).comp (Primrec.const _) Primrec.id
 
-/-- Evaluating `boundedAnd c` on `Nat.pair a k` returns `encode ((List.range k).all v)`. -/
+/-- Evaluating `boundedAnd c` on `Nat.pair a k` returns `encode ((List.range k).all v)`,
+provided `c` halts with output `encode (v y)` on `Nat.pair a y` for all `y < k`. -/
 theorem eval_boundedAnd {O : ℕ →. ℕ} {c : Code} {a k : ℕ} {v : ℕ → Bool}
     (hv : ∀ y < k, encode (v y) ∈ eval O c (Nat.pair a y)) :
     eval O (boundedAnd c) (Nat.pair a k) = Part.some (encode ((List.range k).all v)) := by
@@ -271,7 +273,8 @@ theorem boundedOr_def (c : Code) :
 theorem primrec_boundedOr : Primrec boundedOr :=
   (primrec₂_boundedFold primrec₂_boolOr).comp (Primrec.const _) Primrec.id
 
-/-- Evaluating `boundedOr c` on `Nat.pair a k` returns `encode ((List.range k).any v)`. -/
+/-- Evaluating `boundedOr c` on `Nat.pair a k` returns `encode ((List.range k).any v)`,
+provided `c` halts with output `encode (v y)` on `Nat.pair a y` for all `y < k`. -/
 theorem eval_boundedOr {O : ℕ →. ℕ} {c : Code} {a k : ℕ} {v : ℕ → Bool}
     (hv : ∀ y < k, encode (v y) ∈ eval O c (Nat.pair a y)) :
     eval O (boundedOr c) (Nat.pair a k) = Part.some (encode ((List.range k).any v)) := by

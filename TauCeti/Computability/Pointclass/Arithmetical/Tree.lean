@@ -42,15 +42,15 @@ private theorem isPi_one_of_exists_computablePred
   obtain ⟨b, hb, hbeq⟩ := ComputablePred.computable_iff.1 hR
   have hpref : TypeTwo.UniformComputable
       (fun q : (α × ℕ) × (ℕ → ℕ) => Descriptive.Tree.initialSegment q.2 q.1.2) :=
-    (TypeTwo.UniformComputable.range_map (UniformComputable.of_computable Computable.snd)).of_eq
+    (TypeTwo.UniformComputable.range_map Computable.snd.uniformComputable).of_eq
       fun q => (Descriptive.Tree.initialSegment_eq_range_map q.2 q.1.2).symm
   have hpair : TypeTwo.UniformComputable
       (fun q : (α × ℕ) × (ℕ → ℕ) => (q.1.1, Descriptive.Tree.initialSegment q.2 q.1.2)) :=
-    (UniformComputable.of_computable Computable.fst).pair hpref
+    Computable.fst.uniformComputable.pair hpref
   refine isPi_succ_iff.2 ⟨fun q => R (q.1.1, Descriptive.Tree.initialSegment q.2 q.1.2),
     ?_, fun p => heq p.1 p.2⟩
   exact isSigma_zero_iff.2 ⟨fun q => b (q.1.1, Descriptive.Tree.initialSegment q.2 q.1.2),
-    hpair.comp_computable hb, fun q => by dsimp only; rw [congrFun hbeq _]⟩
+    hb.comp_uniformComputable hpair, fun q => by dsimp only; rw [congrFun hbeq _]⟩
 
 private theorem exists_computable_tree_of_isPi_one (h : IsPi 1 P) :
     ∃ T : α → Descriptive.tree ℕ,

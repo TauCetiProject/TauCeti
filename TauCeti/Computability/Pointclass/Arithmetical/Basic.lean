@@ -38,9 +38,9 @@ Baire-space oracle family `fun x : ℕ → ℕ => (x : ℕ →. ℕ)`. This deve
   `TauCeti.ArithmeticalPointset.isPi_one_unjoinFin_iff_exists_code`: multi-real forms via
   `TauCeti.TypeTwo.joinFin` and `TauCeti.TypeTwo.unjoinFin`.
 * `TauCeti.ArithmeticalPointset.IsSigma.section_indicator`,
-  `TauCeti.ArithmeticalPointset.isSigma_const_real_iff`,
-  `TauCeti.ArithmeticalPointset.isPi_const_real_iff`,
-  `TauCeti.ArithmeticalPointset.isDelta_const_real_iff`: agreement with
+  `TauCeti.ArithmeticalPointset.isSigma_comp_fst_iff`,
+  `TauCeti.ArithmeticalPointset.isPi_comp_fst_iff`,
+  `TauCeti.ArithmeticalPointset.isDelta_comp_fst_iff`: agreement with
   `TauCeti.ArithmeticalHierarchy` on discrete predicates.
 
 For the computable-prefix and descriptive-tree characterizations of `Σ⁰₁` and `Π⁰₁`, see
@@ -199,9 +199,8 @@ theorem IsSigma.preimage_computable_type2 (h : IsSigma n P) {f : β → α}
     {F : (ℕ → ℕ) → ℕ → ℕ} (hf : Computable f) (hF : Type2Computable F) :
     IsSigma n (fun p => P (f p.1, F p.2)) := by
   have hFu : TypeTwo.UniformComputable (fun p : (β × ℕ) × (ℕ → ℕ) => F p.2 p.1.2) :=
-    (uniformComputable_iff_type2Computable.2 hF).comp_fst
-      (UniformComputable.of_computable Computable.snd)
-  exact h.preimage (UniformComputable.of_computable hf) hFu
+    (uniformComputable_iff_type2Computable.2 hF).comp_fst Computable.snd.uniformComputable
+  exact h.preimage hf.uniformComputable hFu
 
 /-- `Π⁰ₙ` is closed under substitution by a computable discrete map and a Type-2 computable map. -/
 theorem IsPi.preimage_computable_type2 (h : IsPi n P) {f : β → α}
@@ -327,7 +326,7 @@ theorem IsDelta.section_indicator (h : IsDelta n P) (Z : Set ℕ) :
 /-- On predicates ignoring the real coordinate, `Σ⁰ₙ` agrees with
 `TauCeti.ArithmeticalHierarchy.IsSigma ∅ n`. -/
 @[simp]
-theorem isSigma_const_real_iff {p : α → Prop} :
+theorem isSigma_comp_fst_iff {p : α → Prop} :
     IsSigma n (fun q : α × (ℕ → ℕ) => p q.1) ↔
       TauCeti.ArithmeticalHierarchy.IsSigma ∅ n p :=
   ⟨fun h => h.section_indicator ∅, fun h =>
@@ -341,21 +340,21 @@ theorem isSigma_const_real_iff {p : α → Prop} :
 /-- On predicates ignoring the real coordinate, `Π⁰ₙ` agrees with
 `TauCeti.ArithmeticalHierarchy.IsPi ∅ n`. -/
 @[simp]
-theorem isPi_const_real_iff {p : α → Prop} :
+theorem isPi_comp_fst_iff {p : α → Prop} :
     IsPi n (fun q : α × (ℕ → ℕ) => p q.1) ↔
       TauCeti.ArithmeticalHierarchy.IsPi ∅ n p :=
   isSigma_not_iff.symm.trans <|
-    (isSigma_const_real_iff (p := fun a => ¬ p a)).trans
+    (isSigma_comp_fst_iff (p := fun a => ¬ p a)).trans
       TauCeti.ArithmeticalHierarchy.isSigma_not_iff
 
 /-- On predicates ignoring the real coordinate, `Δ⁰ₙ` agrees with
 `TauCeti.ArithmeticalHierarchy.IsDelta ∅ n`. -/
 @[simp]
-theorem isDelta_const_real_iff {p : α → Prop} :
+theorem isDelta_comp_fst_iff {p : α → Prop} :
     IsDelta n (fun q : α × (ℕ → ℕ) => p q.1) ↔
       TauCeti.ArithmeticalHierarchy.IsDelta ∅ n p :=
   (isDelta_iff (P := fun q : α × (ℕ → ℕ) => p q.1)).trans <|
-    (and_congr isSigma_const_real_iff isPi_const_real_iff).trans
+    (and_congr isSigma_comp_fst_iff isPi_comp_fst_iff).trans
       TauCeti.ArithmeticalHierarchy.isDelta_iff.symm
 
 end TauCeti.ArithmeticalPointset
