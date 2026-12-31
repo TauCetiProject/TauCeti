@@ -18,7 +18,8 @@ element `w` of `ℤ ^ ι ⋊ Perm ι` has a monomial lift to `GL_ι(L)`
 (`TauCeti.GeneralLinear.iwahoriWeylLift`), for which the translation by `x` is the diagonal matrix
 with entries `π ^ (-x i)`. The lift is fixed by `σ`, so its twisted norms are its powers. This file
 computes the Newton slopes of its `σ`-conjugacy class from a nonzero power of `w` which is a
-translation. It also shows that every tuple of slopes with integral multiplicities occurs.
+translation. It also shows that every tuple of slopes occurs in which each slope `λ` of multiplicity
+`m` has `m λ ∈ ℤ`.
 
 ## Main results
 
@@ -30,9 +31,6 @@ translation. It also shows that every tuple of slopes with integral multipliciti
   in which each slope `λ` of multiplicity `m` has `m λ ∈ ℤ` consists of the Newton slopes of a lift.
 * `MonoidHom.TwistedConjClasses.isBasic_mk_iwahoriWeylLift_of_pow_eq_inl`: if a nonzero power
   of `w` is the translation by a constant vector, the class of the lift of `w` is basic.
-* `MonoidHom.TwistedConjClasses.kottwitzInvariant_mk_iwahoriWeylLift`: if `π` is a
-  uniformizer, the Kottwitz invariant of the lift of `w` is minus the sum of the entries of the
-  translation part of `w`.
 
 ## References
 
@@ -43,7 +41,6 @@ translation. It also shows that every tuple of slopes with integral multipliciti
 public section
 
 open Equiv Finset Matrix TauCeti TauCeti.GeneralLinear
-open scoped WithZero
 
 namespace MonoidHom.TwistedConjClasses
 
@@ -106,9 +103,9 @@ theorem hasNewtonSlopes_mk_iwahoriWeylLift_of_forall_eq (hu : (u : L) = π) (hπ
   push_cast
   linarith
 
-/-- **Monomial matrices realize all slope tuples with integral multiplicities.** Let `σ` fix the
-unit `π`. If each slope `λ` in the tuple `s`, occurring with multiplicity `m`, has `m λ ∈ ℤ`, then
-the lift of some element of `ℤ ^ ι ⋊ Perm ι` has the Newton slopes `s`. -/
+/-- **Monomial matrices realize all tuples in which each slope `λ` of multiplicity `m` has
+`m λ ∈ ℤ`.** If `σ` fixes the unit `π` and `s` is such a tuple, the lift of some element of
+`ℤ ^ ι ⋊ Perm ι` has the Newton slopes `s`. -/
 theorem exists_hasNewtonSlopes_mk_iwahoriWeylLift (hu : (u : L) = π) (hπ : σ π = π) {s : ι → ℚ}
     (hs : ∀ i, ∃ z : ℤ, (#{j | s j = s i} : ℚ) * s i = z) :
     ∃ w : PermutationWreathProduct (Multiplicative ℤ) (Perm ι) ι,
@@ -123,11 +120,11 @@ theorem exists_hasNewtonSlopes_mk_iwahoriWeylLift (hu : (u : L) = π) (hπ : σ 
   · have h1 : s i = m (ε i).1 / k (ε i).1 := (hε i).symm.trans (hs _)
     have h2 : s (ε.symm (ρ (ε i))) = s i := by simp [← hε, ρ]
     have hk' : (k (ε i).1 : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (hk _)
-    have h3 : (ρ (ε i)).1 = (ε i).1 := rfl
+    have hρ : ρ (ε i) = ⟨(ε i).1, finRotate _ (ε i).2⟩ := Equiv.sigmaCongrRight_apply _ _
+    have h3 : (ρ (ε i)).1 = (ε i).1 := by rw [hρ]
     have h4 : ((ε (ε.symm (ρ (ε i)))).2 : ℕ) =
         if ((ε i).2 : ℕ) + 1 = k (ε i).1 then 0 else ((ε i).2 : ℕ) + 1 := by
-      rw [Equiv.apply_symm_apply]
-      exact Fin.coe_finRotate_eq_ite _
+      rw [Equiv.apply_symm_apply, hρ, Fin.coe_finRotate_eq_ite]
     simp only [Equiv.trans_apply, h2, h4, Equiv.apply_symm_apply, h3, toAdd_ofAdd]
     split_ifs with h h' h'
     · have h' : (((ε i).2 : ℕ) : ℚ) + 1 = k (ε i).1 := by exact_mod_cast h
@@ -140,15 +137,5 @@ theorem exists_hasNewtonSlopes_mk_iwahoriWeylLift (hu : (u : L) = π) (hπ : σ 
     · simp at h'
     · push_cast
       ring
-
-/-- **The Kottwitz invariant of a lift.** The class of the lift of `w` for a uniformizer has the
-Kottwitz invariant `-∑ i, xᵢ`, where `x` is the translation part of `w`. -/
-theorem kottwitzInvariant_mk_iwahoriWeylLift {R : Type*} [CommRing R] {σ : R →+* R}
-    {v : Valuation R ℤᵐ⁰} {u : Rˣ} (hv : ∀ x, v (σ x) = v x)
-    (hvu : v u = WithZero.exp (-1))
-    (w : PermutationWreathProduct (Multiplicative ℤ) (Perm ι) ι) :
-    kottwitzInvariant hv (.mk _ (iwahoriWeylLift u w)) = -∑ i, (w.left i).toAdd := by
-  rw [kottwitzInvariant_mk, ord_det_iwahoriWeylLift, Valuation.ord_def, hvu]
-  simp
 
 end MonoidHom.TwistedConjClasses

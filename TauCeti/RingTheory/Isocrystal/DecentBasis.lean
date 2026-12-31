@@ -61,6 +61,8 @@ whether or not `σ` fixes it:
 * `Matrix.hasNewtonSlopes_mulVecSemilinear_of_inv_mul_mul_map_eq_diagonal`: if
   `g⁻¹ M σ(g) = diag(π ^ d i)`, then the `d i` are Newton slopes of `x ↦ M σ(x)`.
 * `LinearMap.HasNewtonSlopes.comp_equiv`: Newton slopes can be reindexed, for instance sorted.
+* `LinearMap.hasNewtonSlopes_inv_iff`: the Newton slopes with respect to `π⁻¹` are the negatives of
+  those with respect to `π`.
 * `LinearMap.HasNewtonSlopes.exists_basis_iterate_mul`: if `σ` fixes `π`, the period of a decent
   basis may be replaced by any multiple.
 * `LinearMap.HasNewtonSlopes.semilinearIterate`: if `σ` fixes `π`, the iterate `Φ ^ f` has the
@@ -152,6 +154,17 @@ theorem hasNewtonSlopes_comp_equiv_iff {Φ : V →ₛₗ[σ] V} {π : L} {s : ι
     simpa only [Function.comp_assoc, Equiv.self_comp_symm, Function.comp_id] using
       h.comp_equiv ε.symm,
     fun h => h.comp_equiv ε⟩
+
+/-- The Newton slopes with respect to `π⁻¹` are the negatives of those with respect to `π`. -/
+theorem hasNewtonSlopes_inv_iff {Φ : V →ₛₗ[σ] V} {π : L} {s : ι → ℚ} :
+    Φ.HasNewtonSlopes π⁻¹ s ↔ Φ.HasNewtonSlopes π fun i ↦ -s i := by
+  have key {π : L} {s : ι → ℚ} (h : Φ.HasNewtonSlopes π⁻¹ s) :
+      Φ.HasNewtonSlopes π fun i ↦ -s i := by
+    obtain ⟨e, r, a, hr, ha, he⟩ := h
+    exact ⟨e, r, fun i ↦ -a i, hr, fun i ↦ by simp [ha], fun i ↦ by simp [he]⟩
+  refine ⟨key, fun h ↦ ?_⟩
+  have h' := key (π := π⁻¹) (by rwa [inv_inv])
+  simpa only [neg_neg] using h'
 
 /-- A semilinear map `Φ` and the map `x ↦ A σ(x)` given by the matrix `A` of `Φ` in a basis have the
 same Newton slopes. -/

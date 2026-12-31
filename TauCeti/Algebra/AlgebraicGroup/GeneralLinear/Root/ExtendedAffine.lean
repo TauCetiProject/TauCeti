@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.WeylGroup
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.ExtendedAffine
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Straight
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Monomial
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.KottwitzInvariant
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.AlcoveShift
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.FiniteFactor
@@ -69,6 +70,12 @@ The coordinates also give:
   (`TauCeti.GeneralLinear.iwahoriWeylLift_inv_mul_transvectionUnit_mul_iwahoriWeylLift`), and a
   sufficient condition on the entries of an integral matrix for conjugation by a lift to map it into
   the Iwahori subgroup (`TauCeti.GeneralLinear.iwahoriWeylLift_mul_map_mul_inv_mem_map_iwahori`);
+* the Kottwitz invariant of the class of a lift
+  (`MonoidHom.TwistedConjClasses.kottwitzInvariant_mk_iwahoriWeylLift`), and the map from the
+  conjugacy classes of the group to the `σ`-conjugacy classes of `GL_n`
+  (`TauCeti.GeneralLinear.mapIwahoriWeylLift`), for which the translation by `x` is lifted to the
+  diagonal matrix with entries `u ^ x i`. For a uniformizer `u` it preserves the Kottwitz classes
+  (`TauCeti.GeneralLinear.kottwitzInvariant_mapIwahoriWeylLift`);
 * a rule for products of Iwahori double cosets, for elements `w₁` and `w₂` which contract
   complementary parts of the Iwahori subgroup
   (`TauCeti.GeneralLinear.iwahoriWeylLift_mul_mul_iwahoriWeylLift_mem_doubleCoset`), and its special
@@ -682,7 +689,70 @@ theorem map_iwahoriWeylLift_of_apply_eq {f : k →+* k} {u : kˣ} (hu : f u = u)
   have : Units.map (f : k →* k) u = u := Units.ext hu
   rw [map_iwahoriWeylLift, this]
 
+/-- **The Kottwitz invariant of a lift.** Let `v u = exp (-1)`, so that `u` is a normalized
+uniformizer. Then the class of the lift of `w` for `u` has the Kottwitz invariant `-∑ i, xᵢ`, where
+`x` is the translation part of `w`. -/
+theorem _root_.MonoidHom.TwistedConjClasses.kottwitzInvariant_mk_iwahoriWeylLift {σ : k →+* k}
+    {v : Valuation k ℤᵐ⁰} {u : kˣ} (hv : ∀ x, v (σ x) = v x) (hvu : v u = WithZero.exp (-1))
+    (w : PermutationWreathProduct (Multiplicative ℤ) (Perm ι) ι) :
+    MonoidHom.TwistedConjClasses.kottwitzInvariant hv (.mk _ (iwahoriWeylLift u w)) =
+      -∑ i, (w.left i).toAdd := by
+  rw [MonoidHom.TwistedConjClasses.kottwitzInvariant_mk, ord_det_iwahoriWeylLift,
+    Valuation.ord_def, hvu]
+  simp
+
 end Lift
+
+/-! ### The map on conjugacy classes -/
+
+section Classes
+
+open MonoidHom
+
+variable {R : Type*} [CommRing R] {σ : R →+* R} {u : Rˣ} (hu : σ u = u)
+
+variable (n σ) in
+/-- The map from the conjugacy classes of the Iwahori–Weyl group of `GL_n` to the `σ`-conjugacy
+classes of `GL_n(R)`, for an element `u` fixed by `σ`. The class of the translation by `x` is sent
+to the class of the diagonal matrix with entries `u ^ x i`. So this map is given by the lifts for
+`u⁻¹`, as `TauCeti.GeneralLinear.iwahoriWeylLift u` has the entries `u ^ (-x i)`. For a uniformizer
+`u` this is the sign for which the map preserves Newton points and Kottwitz classes. -/
+noncomputable def mapIwahoriWeylLift :
+    (MonoidHom.id (diagonalRootDatum.{u} n).extendedAffineWeylGroup).TwistedConjClasses →
+      (Matrix.GeneralLinearGroup.map (n := Fin n) σ).TwistedConjClasses :=
+  TwistedConjClasses.map ((iwahoriWeylLift u⁻¹).comp
+    (diagonalExtendedAffineWeylGroupMulEquiv.{u} n).symm.toMonoidHom) (by
+      have h : Units.map (σ : R →* R) u = u := Units.ext hu
+      ext1 g
+      simp [h])
+
+/-- The class of `f` is sent to the class of its lift for `u⁻¹`. -/
+@[simp]
+theorem mapIwahoriWeylLift_mk (f : (diagonalRootDatum.{u} n).extendedAffineWeylGroup) :
+    mapIwahoriWeylLift n σ hu (.mk _ f) =
+      .mk _ (iwahoriWeylLift u⁻¹ ((diagonalExtendedAffineWeylGroupMulEquiv n).symm f)) := by
+  simp [mapIwahoriWeylLift]
+
+/-- **The map on classes preserves Kottwitz classes.** If the Kottwitz class of `c` in
+`π₁(GL_n) = ℤ ^ n ⧸ ℤΦ^∨` is that of the cocharacter `x`, the image of `c` for a uniformizer `u` has
+the Kottwitz invariant `∑ i, x i`. -/
+theorem kottwitzInvariant_mapIwahoriWeylLift {Γ : Type*} [Monoid Γ] {v : Valuation R ℤᵐ⁰}
+    (hv : ∀ x, v (σ x) = v x) (hvu : v u = WithZero.exp (-1))
+    {c : (MonoidHom.id (diagonalRootDatum.{u} n).extendedAffineWeylGroup).TwistedConjClasses}
+    {x : ULift.{u} (Fin n) → ℤ}
+    (h : RootPairing.twistedConjClassesToCoinvariants
+      (μ := (1 : Γ →* (diagonalRootDatum.{u} n).Aut)) (fun _ ↦ rfl) c =
+        (diagonalRootDatum.{u} n).hodgeSharp 1 x) :
+    TwistedConjClasses.kottwitzInvariant hv (mapIwahoriWeylLift n σ hu c) = ∑ i, x i := by
+  obtain ⟨f, rfl⟩ := TwistedConjClasses.mk_surjective _ c
+  rw [RootPairing.twistedConjClassesToCoinvariants_mk, ← sub_eq_zero, ← map_sub,
+    hodgeSharp_diagonalRootDatum_one_eq_zero_iff] at h
+  have hord : v.ord ((u⁻¹ : Rˣ) : R) = -1 := by simp [Valuation.ord_def, map_units_inv, hvu]
+  rw [mapIwahoriWeylLift_mk, TwistedConjClasses.kottwitzInvariant_mk, ord_det_iwahoriWeylLift,
+    hord, neg_mul_neg, mul_one, ← sub_eq_zero, ← h, ← Equiv.ulift.{u}.symm.sum_comp]
+  simp [Finset.sum_sub_distrib, ← Equiv.ulift.{u}.symm.sum_comp]
+
+end Classes
 
 section Iwahori
 

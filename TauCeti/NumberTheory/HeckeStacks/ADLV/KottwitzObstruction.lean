@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.ExtendedAffine
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.KottwitzInvariant
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Basic
 import TauCeti.NumberTheory.HeckeStacks.ADLV.Framing
-import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.IwahoriWeyl
 
 /-!
 # The Kottwitz obstruction for affine Deligne–Lusztig sets of `GL_n`

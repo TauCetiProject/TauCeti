@@ -26,11 +26,11 @@ For the completion `Breve E` of the maximal unramified extension of a nonarchime
 `E` and its Frobenius, every class has Newton slopes, by the Dieudonné–Manin classification. So the
 straight classes of the Iwahori–Weyl group are in bijection with Kottwitz's set `B(GL_n)`.
 
-The bijection is compatible, up to a sign, with the Newton points and the Kottwitz classes: as the
-translation by `x` lifts to the diagonal matrix with entries `u ^ (-x i)`, the Newton slopes of the
-image are the negatives of the coordinates of the Newton point
-(`TauCeti.GeneralLinear.hasNewtonSlopes_mapIwahoriWeylLift`), and its Kottwitz invariant is minus
-the coordinate sum of the Kottwitz class
+The bijection preserves the Newton points and the Kottwitz classes. It sends the class of the
+translation by `x` to that of the diagonal matrix with entries `u ^ x i`, the Newton slopes of the
+image of a class are the coordinates of its dominant Newton point
+(`TauCeti.GeneralLinear.hasNewtonSlopes_mapIwahoriWeylLift`), and the Kottwitz invariant of the
+image is the coordinate sum of the Kottwitz class
 (`TauCeti.GeneralLinear.kottwitzInvariant_mapIwahoriWeylLift`).
 
 ## Main results
@@ -60,9 +60,10 @@ namespace GeneralLinear
 variable {n : ℕ} {L : Type*} [Field L] {σ : L →+* L} {u : Lˣ}
 
 /-- **Straight classes and the `σ`-conjugacy classes in `GL_n(L)`.** Let `σ` preserve a rank one
-discrete valuation, fix a uniformizer `u`, and have elements of every minimal period. Then the lifts
-for `u` give a bijection from the straight classes of the Iwahori–Weyl group of `GL_n` to the
-`σ`-conjugacy classes in `GL_n(L)` which have a tuple of Newton slopes. -/
+discrete valuation, fix a uniformizer `u`, and have elements of every minimal period. Then the map
+which sends the translation by `x` to the diagonal matrix with entries `u ^ x i` gives a bijection
+from the straight classes of the Iwahori–Weyl group of `GL_n` to the `σ`-conjugacy classes in
+`GL_n(L)` which have a tuple of Newton slopes. -/
 theorem bijOn_mapIwahoriWeylLift_isStraight (hu : σ u = u)
     (hper : ∀ m ≠ 0, ∃ x, minimalPeriod σ x = m)
     {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation L Γ₀} [v.IsRankOneDiscrete]
@@ -71,7 +72,9 @@ theorem bijOn_mapIwahoriWeylLift_isStraight (hu : σ u = u)
     Set.BijOn (mapIwahoriWeylLift.{v} n σ hu)
       {c | c.IsStraight b.iwahoriWeylLength}
       {c | ∃ s : Fin n → ℚ, c.HasNewtonSlopes (u : L) s} := by
-  have hvu1 : v u ≠ 1 := hvu.val_lt_one.ne
+  -- the map is given by the lifts for `u⁻¹`
+  have hu' : σ (u⁻¹ : Lˣ) = (u⁻¹ : Lˣ) := by simp [hu]
+  have hvu' : v (u⁻¹ : Lˣ) ≠ 1 := by simpa using hvu.val_lt_one.ne
   let e := diagonalExtendedAffineWeylGroupMulEquiv.{v} n
   refine ⟨?_, ?_, ?_⟩
   · exact fun c _ ↦ ⟨_, hasNewtonSlopes_mapIwahoriWeylLift hu b c⟩
@@ -81,12 +84,16 @@ theorem bijOn_mapIwahoriWeylLift_isStraight (hu : σ u = u)
     obtain ⟨w, rfl⟩ := e.surjective w
     obtain ⟨w', rfl⟩ := e.surjective w'
     simp only [mapIwahoriWeylLift_mk, e, MulEquiv.symm_apply_apply] at h
-    exact (mk_iwahoriWeylLift_eq_mk_iwahoriWeylLift_iff_of_isStraight b hv hu hvu1 hw hw').mp h
+    exact (mk_iwahoriWeylLift_eq_mk_iwahoriWeylLift_iff_of_isStraight b hv hu' hvu' hw hw').mp h
   · rintro c ⟨s, hs⟩
+    have hs' : c.HasNewtonSlopes ((u⁻¹ : Lˣ) : L) fun i ↦ -s i := by
+      simpa [TwistedConjClasses.hasNewtonSlopes_inv_iff] using hs
     obtain ⟨w, hw⟩ := TwistedConjClasses.exists_hasNewtonSlopes_mk_iwahoriWeylLift
-      (ι := Fin n) (u := u) rfl hu (s := s) (by
+      (ι := Fin n) (u := u⁻¹) rfl hu' (s := fun i ↦ -s i) (fun i ↦ by
         obtain ⟨g, rfl⟩ := TwistedConjClasses.mk_surjective _ c
-        exact (TwistedConjClasses.hasNewtonSlopes_mk.1 hs).exists_int_card_mul_eq hv hvu)
+        obtain ⟨z, hz⟩ :=
+          (TwistedConjClasses.hasNewtonSlopes_mk.1 hs).exists_int_card_mul_eq hv hvu i
+        exact ⟨-z, by simp [← hz]⟩)
     obtain ⟨g, hg, hν⟩ := b.exists_isStraight_inclusion_affineWeylGroup_mul (σ := .id _)
       (one_mem _) .one (by simp) (e w)
     obtain ⟨w', hw'⟩ := e.surjective (Subgroup.inclusion
@@ -94,8 +101,8 @@ theorem bijOn_mapIwahoriWeylLift_isStraight (hu : σ u = u)
     rw [← hw'] at hg hν
     refine ⟨_, IsStraight.mk hg, ?_⟩
     rw [mapIwahoriWeylLift_mk, MulEquiv.symm_apply_apply,
-      (mk_iwahoriWeylLift_eq_mk_iwahoriWeylLift_iff hu hper hv hvu1 b).mpr hν]
-    exact hw.eq_of_hasNewtonSlopes hu hper hs
+      (mk_iwahoriWeylLift_eq_mk_iwahoriWeylLift_iff hu' hper hv hvu' b).mpr hν]
+    exact hw.eq_of_hasNewtonSlopes hu' hper hs'
 
 end GeneralLinear
 
@@ -105,8 +112,9 @@ variable {E : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E]
   [IsNonarchimedeanLocalField E]
 
 /-- **Straight classes and `B(GL_n)`.** Let `u` be the image in `Breve E` of a uniformizer of `E`.
-Then the lifts for `u` give a bijection from the straight classes of the Iwahori–Weyl group of
-`GL_n` to the `σ`-conjugacy classes in `GL_n(Breve E)`, for the Frobenius `σ`. -/
+Then the map which sends the translation by `x` to the diagonal matrix with entries `u ^ x i` gives
+a bijection from the straight classes of the Iwahori–Weyl group of `GL_n` to the `σ`-conjugacy
+classes in `GL_n(Breve E)`, for the Frobenius `σ`. -/
 theorem bijOn_mapIwahoriWeylLift_isStraight {π : 𝒪[E]} (hπ : Irreducible π) {u : (Breve E)ˣ}
     (hu : (u : Breve E) = algebraMap E (Breve E) π) {n : ℕ}
     (b : (GeneralLinear.diagonalRootDatum.{v} n).Base)
