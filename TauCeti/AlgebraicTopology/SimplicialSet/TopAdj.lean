@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.TopAdj
+public import Mathlib.Geometry.Convex.ConvexSpace.Barycenter
 public import TauCeti.Geometry.Convex.ConvexSpace.Topology
 public import TauCeti.Geometry.Convex.ConvexSpace.PathConnectedSpaceStdSimplex
 import Mathlib.Geometry.Convex.ConvexSpace.CompactSpaceStdSimplex
@@ -77,6 +78,18 @@ lemma toSSetObj₀Equiv_toSSet_map_app {X Y : TopCat.{u}} (f : X ⟶ Y)
     TopCat.toSSetObj₀Equiv ((TopCat.toSSet.map f).app (Opposite.op ⦋0⦌) p) =
       f (TopCat.toSSetObj₀Equiv p) := rfl
 
+/-- The image of the barycenter of the standard simplex under a singular simplex. -/
+noncomputable def singularBarycenter {X : TopCat.{u}} {n : SimplexCategory}
+    (σ : (TopCat.toSSet.obj X).obj (Opposite.op n)) : X :=
+  X.toSSetObjEquiv _ σ (StdSimplex.barycenter (K := ℝ) (M := Fin (n.len + 1)))
+
+/-- Evaluation of the underlying continuous map at the standard barycenter. -/
+theorem singularBarycenter_def {X : TopCat.{u}} {n : SimplexCategory}
+    (σ : (TopCat.toSSet.obj X).obj (Opposite.op n)) :
+    singularBarycenter σ =
+      X.toSSetObjEquiv _ σ (StdSimplex.barycenter (K := ℝ) (M := Fin (n.len + 1))) :=
+  by rw [singularBarycenter]
+
 /-- The map of singular simplicial sets induced by a continuous map acts on singular simplices
 by postcomposition. -/
 @[simp]
@@ -84,6 +97,13 @@ lemma toSSetObjEquiv_toSSet_map_app {X Y : TopCat.{u}} (f : X ⟶ Y) {n : Simple
     (σ : (TopCat.toSSet.obj X).obj n) :
     Y.toSSetObjEquiv n ((TopCat.toSSet.map f).app n σ) =
       (ConcreteCategory.hom f).comp (X.toSSetObjEquiv n σ) := rfl
+
+/-- Barycenters commute with continuous maps of spaces. -/
+@[simp]
+theorem singularBarycenter_toSSet_map_app {X Y : TopCat.{u}} (f : X ⟶ Y)
+    {n : SimplexCategory} (σ : (TopCat.toSSet.obj X).obj (Opposite.op n)) :
+    singularBarycenter ((TopCat.toSSet.map f).app _ σ) = f (singularBarycenter σ) := by
+  simp only [singularBarycenter_def, toSSetObjEquiv_toSSet_map_app, ContinuousMap.comp_apply]
 
 /-- The map of singular simplicial sets induced by a continuous map sends the singular simplex
 of a continuous map `g` from a standard simplex to that of its composite with the map. -/
