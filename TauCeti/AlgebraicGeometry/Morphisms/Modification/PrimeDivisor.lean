@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Small
 public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Composition
+public import TauCeti.AlgebraicGeometry.Morphisms.Modification.IsoLocus
+public import TauCeti.AlgebraicGeometry.Morphisms.Small
 import TauCeti.AlgebraicGeometry.Birational.Irreducible
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Centre
 import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
