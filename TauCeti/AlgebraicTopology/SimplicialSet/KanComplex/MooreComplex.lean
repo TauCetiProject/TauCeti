@@ -9,6 +9,8 @@ public import TauCeti.Algebra.Homology.ModuleCat.Basic
 public import TauCeti.AlgebraicTopology.DoldKan.ModuleCat
 public import TauCeti.AlgebraicTopology.SimplicialSet.KanComplex.HomotopyGroup
 public import TauCeti.AlgebraicTopology.SimplicialSet.KanComplex.SimplicialGroup.Basic
+import TauCeti.AlgebraicTopology.SimplicialObject.Elementwise
+import TauCeti.AlgebraicTopology.SimplicialObject.Homology.Zero
 
 /-!
 # Homotopy groups of simplicial modules
@@ -378,63 +380,47 @@ lemma piAddEquivAlternatingFaceMapComplexHomology_map {G' : SimplicialObject (Mo
 
 /-! ### Degree zero -/
 
-variable (G) in
-/-- The homology class in degree zero of the alternating face map complex of an element of
-`G_0`. -/
-private def homologyClassZero :
-    G _⦋0⦌ →ₗ[R] ((alternatingFaceMapComplex (ModuleCat R)).obj G).homology 0 :=
-  ((alternatingFaceMapComplex (ModuleCat R)).obj G).moduleCatHomologyClass (m := 0) (by simp)
-    LinearMap.id fun z ↦ by
-      rw [HomologicalComplex.shape _ 0 0 (by simp)]
-      simp
-
 /-- Homotopic `0`-simplices have the same homology class: a homotopy restricts to an edge from
 one to the other, whose boundary is their difference. -/
-private lemma homologyClassZero_eq_of_homotopy
+private lemma homologyZeroClass_eq_of_homotopy
     {p q : SSet.PtSimplex (G ⋙ forget (ModuleCat R)) 0 (0 : G _⦋0⦌)} (h : p.Homotopy q) :
-    homologyClassZero G (SSet.yonedaEquiv p.map) =
-      homologyClassZero G (SSet.yonedaEquiv q.map) := by
-  rw [← sub_eq_zero, ← map_sub, homologyClassZero,
-    HomologicalComplex.moduleCatHomologyClass_eq_zero_iff (p := 1) _ _ _ _ (by simp)]
-  refine ⟨-SSet.yonedaEquiv (prodStdSimplex₁.ι 0 ≫ h.h), ?_⟩
-  have h₀ : G.δ 0 (SSet.yonedaEquiv (prodStdSimplex₁.ι 0 ≫ h.h)) = SSet.yonedaEquiv q.map := by
-    refine (stdSimplex.yonedaEquiv_δ_comp (prodStdSimplex₁.ι 0 ≫ h.h) 0).symm.trans ?_
-    rw [← Category.assoc, ← Fin.castSucc_zero, prodStdSimplex₁.δ_castSucc_ι,
-      Fin.castSucc_zero, prodStdSimplex₁.yonedaEquiv_symm_codimOneSimplex_zero, h.h₁]
-  have h₁ : G.δ 1 (SSet.yonedaEquiv (prodStdSimplex₁.ι 0 ≫ h.h)) = SSet.yonedaEquiv p.map := by
-    refine (stdSimplex.yonedaEquiv_δ_comp (prodStdSimplex₁.ι 0 ≫ h.h) 1).symm.trans ?_
-    rw [← Category.assoc, ← Fin.succ_zero_eq_one, prodStdSimplex₁.δ_succ_ι,
-      ← Fin.last_zero, Fin.succ_last,
-      prodStdSimplex₁.yonedaEquiv_symm_codimOneSimplex_last, h.h₀]
-  rw [map_neg, alternatingFaceMapComplex_d_apply]
-  simp [Fin.sum_univ_two, h₀, h₁, sub_eq_add_neg]
+    G.homologyZeroClass (SSet.yonedaEquiv p.map) =
+      G.homologyZeroClass (SSet.yonedaEquiv q.map) := by
+  rw [eq_comm, ← sub_eq_zero, ← map_sub, homologyZeroClass_eq_zero_iff]
+  let e := PtSimplex.RelStruct₀.equiv₀ h.relStruct₀Zero
+  have h₀ : G.δ 0 e.edge = SSet.yonedaEquiv q.map := by
+    have he := e.tgt_eq
+    rw [SimplicialObject.whiskering_obj_obj_δ, ConcreteCategory.forget_map_eq_ofHom,
+      TypeCat.ofHom_apply] at he
+    rw [he, PtSimplex.equiv₀_apply]
+  have h₁ : G.δ 1 e.edge = SSet.yonedaEquiv p.map := by
+    have he := e.src_eq
+    rw [SimplicialObject.whiskering_obj_obj_δ, ConcreteCategory.forget_map_eq_ofHom,
+      TypeCat.ofHom_apply] at he
+    rw [he, PtSimplex.equiv₀_apply]
+  exact ⟨e.edge, by rw [h₀, h₁]⟩
 
 /-- The homology class in degree zero of a vertex, on path components. -/
 private def piZeroToHomology :
     KanComplex.π 0 (G ⋙ forget (ModuleCat R)) (0 : G _⦋0⦌) →
       ((alternatingFaceMapComplex (ModuleCat R)).obj G).homology 0 :=
-  KanComplex.π.lift (fun p ↦ homologyClassZero G (SSet.yonedaEquiv p.map))
-    fun _ _ ↦ homologyClassZero_eq_of_homotopy
+  KanComplex.π.lift (fun p ↦ G.homologyZeroClass (SSet.yonedaEquiv p.map))
+    fun _ _ ↦ homologyZeroClass_eq_of_homotopy
 
 private lemma piZeroToHomology_bijective : Function.Bijective (piZeroToHomology (G := G)) := by
   refine ⟨fun a b hab ↦ ?_, fun c ↦ ?_⟩
   · induction a with | mk p
     induction b with | mk q
     rw [piZeroToHomology, KanComplex.π.lift_mk, KanComplex.π.lift_mk, ← sub_eq_zero, ← map_sub,
-      homologyClassZero,
-      HomologicalComplex.moduleCatHomologyClass_eq_zero_iff (p := 1) _ _ _ _ (by simp)] at hab
-    obtain ⟨e, he⟩ := hab
-    -- The edge `e + s₀ (q - δ₁ e)` joins `q` to `p`.
+      homologyZeroClass_eq_zero_iff] at hab
+    obtain ⟨e₁, he'⟩ := hab
+    -- The edge `e₁ + s₀ (q - δ₁ e₁)` joins `q` to `p`.
     set x : G _⦋0⦌ := SSet.yonedaEquiv p.map
     set y : G _⦋0⦌ := SSet.yonedaEquiv q.map
-    let e₁ : G _⦋1⦌ := e
-    have he' : G.δ 0 e₁ - G.δ 1 e₁ = x - y := by
-      rw [alternatingFaceMapComplex_d_apply, Fin.sum_univ_two] at he
-      simpa [sub_eq_add_neg] using he
-    have hσ₀ := congr($(G.δ_comp_σ_self (i := (0 : Fin 1))) (y - G.δ 1 e₁))
-    have hσ₁ := congr($(G.δ_comp_σ_succ (i := (0 : Fin 1))) (y - G.δ 1 e₁))
-    simp only [ModuleCat.comp_apply, ModuleCat.id_apply, Fin.castSucc_zero,
-      Fin.succ_zero_eq_one] at hσ₀ hσ₁
+    have hσ₀ := SimplicialObject.δ_comp_σ_self_apply G (0 : Fin 1) (y - G.δ 1 e₁)
+    have hσ₁ := SimplicialObject.δ_comp_σ_succ_apply G (0 : Fin 1) (y - G.δ 1 e₁)
+    rw [Fin.castSucc_zero] at hσ₀
+    rw [Fin.succ_zero_eq_one] at hσ₁
     have h₀ : G.δ 0 (e₁ + G.σ 0 (y - G.δ 1 e₁)) = SSet.yonedaEquiv p.map := by
       rw [map_add, hσ₀]
       calc G.δ 0 e₁ + (y - G.δ 1 e₁) = (G.δ 0 e₁ - G.δ 1 e₁) + y := by abel
@@ -443,15 +429,12 @@ private lemma piZeroToHomology_bijective : Function.Bijective (piZeroToHomology 
       rw [map_add, hσ₁, add_sub_cancel]
     exact (KanComplex.π.mk_eq_mk_of_homotopy
       (PtSimplex.RelStruct₀.homotopy
-        { map := (SSet.yonedaEquiv.symm (e₁ + G.σ 0 (y - G.δ 1 e₁)) :
-            Δ[1] ⟶ G ⋙ forget (ModuleCat R))
-          δ_castSucc_map := δ_comp_yonedaEquiv_symm_eq G h₀
-          δ_succ_map := δ_comp_yonedaEquiv_symm_eq G h₁
-          δ_map_of_lt := fun j hj ↦ absurd hj (Fin.not_lt_zero _)
-          δ_map_of_gt := fun j hj ↦ absurd hj (not_lt.2 (Fin.le_last j)) })).symm
-  · have hs : Function.Surjective (homologyClassZero G) :=
-      HomologicalComplex.moduleCatHomologyClass_surjective _ _ _ _ fun x _ ↦ ⟨x, rfl⟩
-    obtain ⟨x, rfl⟩ := hs c
+        (PtSimplex.RelStruct₀.equiv₀.symm (Edge.mk (e₁ + G.σ 0 (y - G.δ 1 e₁))
+          (by rw [SimplicialObject.whiskering_obj_obj_δ, ConcreteCategory.forget_map_eq_ofHom,
+            TypeCat.ofHom_apply, h₁, PtSimplex.equiv₀_apply])
+          (by rw [SimplicialObject.whiskering_obj_obj_δ, ConcreteCategory.forget_map_eq_ofHom,
+            TypeCat.ofHom_apply, h₀, PtSimplex.equiv₀_apply]))))).symm
+  · obtain ⟨x, rfl⟩ := G.homologyZeroClass_surjective c
     exact ⟨KanComplex.π.mk ((PtSimplex.equiv₀ _).symm x), (KanComplex.π.lift_mk _ _ _).trans
       (congrArg _ (by rw [← PtSimplex.equiv₀_apply, Equiv.apply_symm_apply]))⟩
 
@@ -473,10 +456,7 @@ lemma piZeroEquivAlternatingFaceMapComplexHomology_mk
     piZeroEquivAlternatingFaceMapComplexHomology G (KanComplex.π.mk p) =
       ((alternatingFaceMapComplex (ModuleCat R)).obj G).homologyπ 0 c := by
   rw [piZeroEquivAlternatingFaceMapComplexHomology, Equiv.ofBijective_apply, piZeroToHomology,
-    KanComplex.π.lift_mk, homologyClassZero, HomologicalComplex.moduleCatHomologyClass_apply]
-  congr 1
-  apply HomologicalComplex.moduleCat_iCycles_injective
-  rw [HomologicalComplex.iCycles_moduleCatCyclesMk, hc, LinearMap.id_apply]
+    KanComplex.π.lift_mk, homologyZeroClass_eq_homologyπ hc]
 
 /-- The isomorphism `π₀(G, 0) ≃ H₀(C(G))` is natural in the simplicial module `G`. -/
 lemma piZeroEquivAlternatingFaceMapComplexHomology_map {G' : SimplicialObject (ModuleCat.{u} R)}
@@ -488,9 +468,7 @@ lemma piZeroEquivAlternatingFaceMapComplexHomology_map {G' : SimplicialObject (M
         (piZeroEquivAlternatingFaceMapComplexHomology G a) := by
   induction a with | mk p
   simp only [KanComplex.π.map_mk, piZeroEquivAlternatingFaceMapComplexHomology,
-    Equiv.ofBijective_apply, piZeroToHomology, KanComplex.π.lift_mk, homologyClassZero,
-    HomologicalComplex.moduleCatHomologyClass_apply,
-    HomologicalComplex.homologyMap_homologyπ_moduleCatCyclesMk]
+    Equiv.ofBijective_apply, piZeroToHomology, KanComplex.π.lift_mk, homologyMap_homologyZeroClass]
   -- the simplex of `p.map ≫ f` is the image under `f` of the simplex of `p.map`
   rfl
 
