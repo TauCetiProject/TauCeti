@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.Gamma
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 
 /-!
 # A compensated exponential power integral
@@ -28,8 +29,7 @@ moments are recovered from stretched-exponential characteristic functions.
   and its integrability, for a nonnegative scale.
 * `TauCeti.gamma_one_sub_div_div_pos`: the Gamma constant is positive.
 * `TauCeti.lintegral_Ioi_rpow_neg_div_Gamma_mul_one_sub_exp`: for `1 < α < 2`, the integral of
-  `1 - exp (-c x)` against `x ^ (-α) / Gamma (-α)` is `α c ^ (α - 1)`, with the facts
-  `Real.Gamma_two_sub` and `Real.Gamma_neg_pos` on its normalizing constant.
+  `1 - exp (-c x)` against `x ^ (-α) / Gamma (-α)` is `α c ^ (α - 1)`.
 -/
 
 public section
@@ -238,19 +238,6 @@ theorem integrableOn_rpow_neg_mul_one_sub_exp_neg_mul_rpow {p q s : ℝ} (hs : 0
   rw [integral_Ioi_rpow_neg_mul_one_sub_exp_neg_mul_rpow hs.le hq hqp]
   exact (mul_pos (rpow_pos_of_pos hs q) (gamma_one_sub_div_div_pos hq hqp)).ne'
 
-/-- The functional equation twice: `Gamma (2 - α) = α (α - 1) Gamma (-α)`. -/
-theorem _root_.Real.Gamma_two_sub {α : ℝ} (h0 : α ≠ 0) (h1 : α ≠ 1) :
-    Real.Gamma (2 - α) = α * (α - 1) * Real.Gamma (-α) := by
-  rw [show 2 - α = (-α + 1) + 1 by ring, Real.Gamma_add_one (by grind),
-    Real.Gamma_add_one (neg_ne_zero.2 h0)]
-  ring
-
-/-- `Gamma (-α)` is positive for `1 < α < 2`. -/
-theorem _root_.Real.Gamma_neg_pos {α : ℝ} (hα : α ∈ Ioo 1 2) : 0 < Real.Gamma (-α) := by
-  have h2 : 0 < Real.Gamma (2 - α) := Real.Gamma_pos_of_pos (by linarith [hα.2])
-  rw [Real.Gamma_two_sub (by linarith [hα.1]) hα.1.ne'] at h2
-  exact pos_of_mul_pos_right h2 (mul_nonneg (by linarith [hα.1]) (by linarith [hα.1]))
-
 /-- For `1 < α < 2` and `0 ≤ c`, the integral of `1 - exp (-c x)` against the density
 `x ^ (-α) / Gamma (-α)` on `(0, ∞)` is `α c ^ (α - 1)`, the derivative of `c ^ α`. The density is
 `x` times that of the Lévy measure of the spectrally positive stable process with Laplace exponent
@@ -262,7 +249,8 @@ theorem lintegral_Ioi_rpow_neg_div_Gamma_mul_one_sub_exp {α c : ℝ} (hα : α 
       ENNReal.ofReal (α * c ^ (α - 1)) := by
   have hq : 0 < α - 1 := by linarith [hα.1]
   have hq1 : α - 1 < 1 := by linarith [hα.2]
-  have hΓ := Real.Gamma_neg_pos hα
+  have hΓ : 0 < Real.Gamma (-α) :=
+    Real.Gamma_pos_of_mem_Ioo (n := 1) (by constructor <;> push_cast <;> linarith)
   have key := integral_Ioi_rpow_neg_mul_one_sub_exp_neg_mul_rpow hc hq hq1
   have hint := integrableOn_rpow_neg_mul_one_sub_exp_neg_mul_rpow hc hq hq1
   simp only [rpow_one, sub_add_cancel, div_one] at key hint
