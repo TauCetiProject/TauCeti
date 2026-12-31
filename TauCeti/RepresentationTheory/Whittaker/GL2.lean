@@ -7,18 +7,18 @@ module
 
 public import Mathlib.FieldTheory.IsSepClosed
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
-public import TauCeti.NumberTheory.LocalField.AddChar.Smooth
+public import Mathlib.NumberTheory.LocalField.Basic
 public import TauCeti.RepresentationTheory.Whittaker.Coinvariants
 import Mathlib.Topology.Algebra.Group.Matrix
 import TauCeti.Analysis.Complex.Cardinality
+import TauCeti.Analysis.Complex.Circle.SmoothCharacter
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary.Permutation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stability.SpecialLinear
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.FinTwo
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.NumberTheory.LocalField.Uniformizer
+import TauCeti.RepresentationTheory.Smooth.CentralCharacter
 import TauCeti.RepresentationTheory.Smooth.Coinvariants.Separation
-import TauCeti.RepresentationTheory.Smooth.Schur
-import TauCeti.RepresentationTheory.Subrepresentation.Eigenvector
 import TauCeti.RepresentationTheory.Whittaker.LocalField
 import TauCeti.Topology.Algebra.AddChar
 import TauCeti.Topology.Instances.Matrix
@@ -158,7 +158,11 @@ theorem isWhittakerGeneric_iff_exists_det_eq_one_and_apply_ne_one (hψ : Continu
     obtain ⟨φ, hφ, h1φ, h⟩ := ρ.exists_isWhittakerGeneric_of_det_eq_one_of_apply_ne_one
       (Monotone.directed_le fun _ _ h ↦ (valuation F).leAddSubgroup_monotone h) hF
       (fun _ ↦ hasUnitProOrder_of_algebra ℂ) hg hρ
-    obtain ⟨ψ', hψ', he⟩ := hφ.exists_continuous_compAddChar_eq
+    obtain ⟨φ', hφ', he⟩ := hφ.exists_continuous_toUnits_comp_eq fun x ↦
+      ⟨AddSubgroup.toSubgroup ((valuation F).leAddSubgroup (valuation F x.toAdd)),
+        isCompact_iff_compactSpace.2 (hc _), by simp⟩
+    obtain ⟨ψ', rfl⟩ := AddChar.toMonoidHomEquiv.surjective φ'
+    have hψ' : Continuous ψ' := hφ'
     obtain rfl : Circle.toUnits.compAddChar ψ' = φ := AddChar.toMonoidHomEquiv.injective he
     exact (isWhittakerGeneric_iff_of_continuous ρ hψ h1 hψ'
       (AddChar.circleToUnits_compAddChar_eq_one_iff.not.1 h1φ)).2 h
@@ -170,17 +174,12 @@ theorem IsIrreducible.finrank_eq_one_of_not_isWhittakerGeneric [hρ : ρ.IsIrred
     (h : ¬ ρ.IsWhittakerGeneric (n := 1) (Circle.toUnits.compAddChar ψ)) : finrank ℂ V = 1 := by
   have hdet : ∀ g : GL (Fin 2) F, g.det = 1 → ρ g = 1 := by
     simpa [isWhittakerGeneric_iff_exists_det_eq_one_and_apply_ne_one hψ h1] using h
-  have := hρ.nontrivial
-  obtain ⟨v, hv⟩ := exists_ne (0 : V)
-  refine hρ.finrank_eq_one_of_forall_exists_apply_eq_smul hv fun g ↦ ?_
-  -- The operators `ρ g` commute, as commutators have determinant one, so they are scalars.
-  obtain ⟨c, hc⟩ := IsIrreducible.exists_forall_apply_eq_smul_of_isSmooth (ρ := ρ)
-    (fun _ ↦ QuotientGroup.countable_of_isOpen) (ρ g) fun g' w ↦ by
-      have h : ρ (g * g') = ρ (g' * g) :=
-        (MonoidHom.eq_iff ρ).2 (hdet _ (by
-          rw [map_mul, map_inv, map_mul, map_mul, mul_comm g'.det, inv_mul_cancel]))
-      simpa only [map_mul, mul_apply_eq_comp] using LinearMap.congr_fun h w
-  exact ⟨c, hc v⟩
+  -- The operators `ρ g` commute, as commutators have determinant one.
+  have hcomm (g g' : GL (Fin 2) F) : Commute (ρ g) (ρ g') := by
+    rw [commute_iff_eq, ← map_mul, ← map_mul, MonoidHom.eq_iff, MonoidHom.mem_ker]
+    exact hdet _ (by simp [mul_mul_mul_comm])
+  exact finrank_eq_one_of_pairwise_commute_of_isSmooth ρ
+    (fun _ ↦ QuotientGroup.countable_of_isOpen) fun g g' _ ↦ hcomm g g'
 
 /-- **An irreducible smooth representation of `GL₂(F)` is generic if and only if it is
 infinite-dimensional.** Here `F` is a nonarchimedean local field, the representation is complex, and

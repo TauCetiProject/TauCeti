@@ -52,9 +52,7 @@ Bernstein's notes onto `V^U`.
 * `Representation.ker_smoothAverage`: the kernel of `e_K` is the span of the vectors `σ k x - x`.
 * `Representation.relNorm_apply_eq_zero_of_mem_coinvariantsKer`: so a vector of that span fixed by
   an open subgroup `H` has zero relative norm over `H`.
-* `Representation.relNorm_apply_eq_relIndex_nsmul_finsum`: the relative norm of a vector over a
-  subgroup fixing it is a multiple of the sum over its orbit.
-* `Representation.exists_isOpen_forall_relNorm_eq_zero`: for any topological group, compact or not, a
+* `Representation.exists_isOpen_forall_relNorm_eq_zero`: for a commutative group, compact or not, a
   vector of that span has zero relative norm over every small enough subgroup of finite index.
 * `Representation.IntertwiningMap.map_smoothAverage`: `e_K` commutes with intertwining maps, in
   particular with every linear endomorphism commuting with the action
@@ -132,44 +130,21 @@ theorem exists_le_mem_invariants {A G V : Type*} [CommRing A] [Group G] [Topolog
   obtain ⟨K, hKc, hKu, hK⟩ := hG.exists_le (U ⊓ ⟨ρ.stabilizer v, IsSmooth.isOpen_stabilizer v⟩)
   exact ⟨K, hKc, hKu, hK.trans inf_le_left, fun k ↦ mem_stabilizer.1 (hK k.property).2⟩
 
-/-- The relative norm over a subgroup `H` fixing `v` is a multiple of the sum over the orbit
-of `v`. -/
-theorem relNorm_apply_eq_relIndex_nsmul_finsum (σ : Representation A K V) {H : Subgroup K}
-    [Fintype (K ⧸ H)] {v : V} (hv : H ≤ σ.stabilizer v) :
-    relNorm σ H v = H.relIndex (σ.stabilizer v) • ∑ᶠ w ∈ range fun g ↦ σ g v, w := by
-  have : H.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
-  have : (σ.stabilizer v).FiniteIndex := Subgroup.finiteIndex_of_le hv
-  rw [relNorm_apply_eq_relIndex_nsmul_relNorm_apply σ hv fun h ↦ mem_stabilizer.1 h.property,
-    finsum_mem_range_eq_finsum_out, finsum_eq_sum_of_fintype, relNorm_apply]
-
 /-- A vector in the span of the vectors `σ c w - w` has zero relative norm over every sufficiently
-small subgroup of finite index, for a smooth representation `σ`. The group need not be compact, and
-the index need not be invertible. -/
-theorem exists_isOpen_forall_relNorm_eq_zero {C : Type*} [Group C] [TopologicalSpace C]
+small subgroup of finite index, for a smooth representation `σ` of a commutative group. The group
+need not be compact, and the index need not be invertible. -/
+theorem exists_isOpen_forall_relNorm_eq_zero {C : Type*} [CommGroup C] [TopologicalSpace C]
     (σ : Representation A C V) [IsSmooth σ] {v : V} (hv : v ∈ Coinvariants.ker σ) :
     ∃ T : Subgroup C, IsOpen (T : Set C) ∧
       ∀ T' ≤ T, ∀ [Fintype (C ⧸ T')], relNorm σ T' v = 0 := by
   induction hv using Submodule.span_induction with
   | mem x hx =>
     obtain ⟨⟨c, w⟩, rfl⟩ := hx
-    refine ⟨stabilizer σ (σ c w) ⊓ stabilizer σ w,
-      (IsSmooth.isOpen_stabilizer _).inter (IsSmooth.isOpen_stabilizer w), fun T' hT' _ ↦ ?_⟩
-    have : T'.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
-    have hcw : T' ≤ stabilizer σ (σ c w) := hT'.trans inf_le_left
-    have hw : T' ≤ stabilizer σ w := hT'.trans inf_le_right
-    have : (stabilizer σ w).FiniteIndex := Subgroup.finiteIndex_of_le hw
-    -- The vectors `σ c w` and `w` have the same orbit, so their stabilizers have the same index.
-    have horbit : (range fun g ↦ σ g (σ c w)) = range fun g ↦ σ g w := by
-      rw [← range_orbitMap, ← range_orbitMap]
-      exact range_orbitMap_eq_of_mem_range ⟨c, orbitMap_mk ..⟩
-    have hindex : (stabilizer σ (σ c w)).index = (stabilizer σ w).index := by
-      rw [← natCard_range_eq_index_stabilizer, ← natCard_range_eq_index_stabilizer, horbit]
-    have hrel : T'.relIndex (stabilizer σ (σ c w)) = T'.relIndex (stabilizer σ w) := by
-      refine Nat.eq_of_mul_eq_mul_right
-        (Nat.pos_of_ne_zero (Subgroup.FiniteIndex.index_ne_zero (H := stabilizer σ w))) ?_
-      rw [Subgroup.relIndex_mul_index hw, ← hindex, Subgroup.relIndex_mul_index hcw]
-    rw [map_sub, relNorm_apply_eq_relIndex_nsmul_finsum σ hcw,
-      relNorm_apply_eq_relIndex_nsmul_finsum σ hw, horbit, hrel, sub_self]
+    refine ⟨stabilizer σ w, IsSmooth.isOpen_stabilizer w, fun T' hT' _ ↦ ?_⟩
+    -- As `C` is commutative, `σ c` is an intertwining map.
+    let f : IntertwiningMap σ σ := ⟨σ c, fun g ↦ ((Commute.all c g).map σ).eq⟩
+    have h : σ c (relNorm σ T' w) = relNorm σ T' (σ c w) := f.map_relNorm T' w
+    rw [map_sub, ← h, relNorm_apply_eq_self σ (fun t ↦ mem_stabilizer.1 (hT' t.property)), sub_self]
   | zero => exact ⟨⊤, isOpen_univ, fun _ _ _ ↦ map_zero _⟩
   | add x y _ _ hx hy =>
     obtain ⟨S, hS, hSx⟩ := hx
