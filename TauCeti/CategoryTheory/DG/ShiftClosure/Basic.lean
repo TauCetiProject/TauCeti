@@ -443,6 +443,23 @@ theorem dgComp_fromShift_toShift (X : DGShiftClosure C) (n : ℤ) :
   dgComp_eq_dgId_of_units_smul R _ X.shift _ (dgHomEquiv_fromShift R X n)
     (dgHomEquiv_toShift R X n) _
 
+/-- The identity of a formal shift `X` factors through its underlying object at shift zero
+by morphisms of degrees `X.shift` and `-X.shift`. -/
+theorem exists_shift_factors (X : DGShiftClosure C) :
+    ∃ (p : DGHom R X.shift X ((ι R).obj X.obj))
+      (s : DGHom R (-X.shift) ((ι R).obj X.obj) X),
+      dgComp R p s (add_neg_cancel _) = dgId R X := by
+  obtain ⟨Y, n⟩ := X
+  have e : (shiftFunctor R n).obj ((ι R).obj Y) = ⟨Y, n⟩ := by
+    simp only [ι_obj, zero_add]
+  -- Fix the degrees before transporting the endpoints along the shift equality.
+  suffices ∀ Z : DGShiftClosure C, Z = ⟨Y, n⟩ →
+      ∃ (p : DGHom R n Z ((ι R).obj Y)) (s : DGHom R (-n) ((ι R).obj Y) Z),
+        dgComp R p s (add_neg_cancel _) = dgId R Z from this _ rfl
+  rw [← e]
+  rintro _ rfl
+  exact ⟨fromShift R _ n, toShift R _ n, dgComp_fromShift_toShift R _ n⟩
+
 /-- The comparison morphism `X[r + n] ⟶ X[r]` is closed. -/
 @[simp↓]
 theorem dgDifferential_fromShift (X : DGShiftClosure C) (n : ℤ) :
