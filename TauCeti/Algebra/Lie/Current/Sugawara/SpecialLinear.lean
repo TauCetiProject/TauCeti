@@ -25,7 +25,7 @@ value `a`, and let `Z` be its center.
 
 **The generators.** The higher Segal--Sugawara states `Sₖ = tr ((T + E₋₁) ^ k) |0⟩` lie in the
 center of the affine vertex algebra, so all their modes `Sₖ[r]` are elements of `Z`
-(`TauCeti.CurrentAlgebra.criticalTraceMode`). Here the index is that of
+(`TauCeti.CurrentAlgebra.slCriticalTraceMode`). Here the index is that of
 `TauCeti.CurrentAlgebra.vacuumMode`, so `Sₖ[r]` is the coefficient of `z ^ (-r - 1)` in the field of
 `Sₖ`. The series `S₁` vanishes, and `S₂[r + 1]` is `2 n` times the Segal--Sugawara mode of index
 `r`.
@@ -62,7 +62,7 @@ algebra of `sl n` is `TauCeti.CurrentAlgebra.lift_traceSugawaraVacuum_slProjecti
 
 ## Main definitions
 
-* `TauCeti.CurrentAlgebra.criticalTraceMode`: the mode `Sₖ[r]` as an element of the center.
+* `TauCeti.CurrentAlgebra.slCriticalTraceMode`: the mode `Sₖ[r]` as an element of the center.
 * `TauCeti.CurrentAlgebra.slCriticalCenterEquiv`: the isomorphism from the center to the coordinate
   algebra.
 * `TauCeti.CurrentAlgebra.slCentralCharacter`, `TauCeti.CurrentAlgebra.slCentralCharacterEquiv`: the
@@ -70,12 +70,12 @@ algebra of `sl n` is `TauCeti.CurrentAlgebra.lift_traceSugawaraVacuum_slProjecti
 
 ## Main results
 
-* `TauCeti.CurrentAlgebra.centerCongr_homothety_criticalTraceMode`: the modes `Sₖ[r]` under the
+* `TauCeti.CurrentAlgebra.centerCongr_homothety_slCriticalTraceMode`: the modes `Sₖ[r]` under the
   coordinate change `t ↦ u t`.
 * `TauCeti.CurrentAlgebra.eq_slCriticalCenterEquiv`: the isomorphism is determined by its values on
   the modes.
-* `TauCeti.CurrentAlgebra.dense_adjoin_range_criticalTraceMode`,
-  `TauCeti.CurrentAlgebra.algebraicIndependent_criticalTraceMode`: the modes of `S₂, …, Sₙ` are
+* `TauCeti.CurrentAlgebra.dense_adjoin_range_slCriticalTraceMode`,
+  `TauCeti.CurrentAlgebra.algebraicIndependent_slCriticalTraceMode`: the modes of `S₂, …, Sₙ` are
   topological generators of the center, and are algebraically independent.
 * `TauCeti.CurrentAlgebra.multiProj_slCriticalCenterEquiv_eq_zero_iff`: the isomorphism is
   compatible with the filtrations.
@@ -123,55 +123,50 @@ variable (hΦ hΦs) in
 /-- **The higher Segal--Sugawara modes of `sl n` in the critical center.** The mode `Sₖ[r]` of the
 state `Sₖ = tr ((T + E₋₁) ^ k) |0⟩`, as an element of the center of the completed enveloping algebra
 at the critical level `2 a Φ = κ`. The index `r` is that of `TauCeti.CurrentAlgebra.vacuumMode`. -/
-def criticalTraceMode (k : ℕ) (r : ℤ) :
+def slCriticalTraceMode (k : ℕ) (r : ℤ) :
     Subalgebra.center K (CompletedEnveloping Φ hΦ hΦs a) :=
   ⟨vacuumMode r (traceSugawaraVacuum Φ hΦ hΦs a (slProjection K n) k),
     mem_center_vacuumFormalVertexAxioms_iff_forall_vacuumMode_mem_center.1
       (traceSugawaraVacuum_slProjection_mem_center h k) r⟩
 
 @[simp]
-theorem coe_criticalTraceMode (k : ℕ) (r : ℤ) :
-    (criticalTraceMode hΦ hΦs h k r : CompletedEnveloping Φ hΦ hΦs a) =
+theorem coe_slCriticalTraceMode (k : ℕ) (r : ℤ) :
+    (slCriticalTraceMode hΦ hΦs h k r : CompletedEnveloping Φ hΦ hΦs a) =
       vacuumMode r (traceSugawaraVacuum Φ hΦ hΦs a (slProjection K n) k) :=
   (rfl)
 
 /-- The modes of `S₁` vanish. -/
 @[simp]
-theorem criticalTraceMode_one (r : ℤ) : criticalTraceMode hΦ hΦs h 1 r = 0 :=
+theorem slCriticalTraceMode_one (r : ℤ) : slCriticalTraceMode hΦ hΦs h 1 r = 0 :=
   Subtype.ext (by simp)
 
 /-- The mode `S₂[r]` is `2 n` times the Segal--Sugawara mode of index `r - 1`. -/
-theorem criticalTraceMode_two (r : ℤ) :
-    criticalTraceMode hΦ hΦs h 2 r =
+theorem slCriticalTraceMode_two (r : ℤ) :
+    slCriticalTraceMode hΦ hΦs h 2 r =
       (2 * Fintype.card n : K) • criticalSugawaraMode hΦ hΦs h (r - 1) :=
   Subtype.ext <| by
-    rw [coe_criticalTraceMode, traceSugawaraVacuum_slProjection_two, map_smul,
+    rw [coe_slCriticalTraceMode, traceSugawaraVacuum_slProjection_two, map_smul,
       Subalgebra.coe_smul, coe_criticalSugawaraMode, ← vacuumMode_sugawaraVacuum, sub_add_cancel]
 
-private theorem traceSugawaraVacuum_slProjection_mem_vacuumDegreePiece (k : ℕ) :
-    traceSugawaraVacuum Φ hΦ hΦs a (slProjection K n) k ∈ vacuumDegreePiece Φ hΦ hΦs a k :=
-  vacuumDegreePiece_eq_eigenspace Φ hΦ hΦs a k ▸
-    traceSugawaraVacuum_mem_eigenspace_vacuumDegreeOperator _ _
-
 /-- **The coordinate change `t ↦ u t`** multiplies `Sₖ[r]` by `u ^ (r + 1 - k)`. -/
-theorem centerCongr_homothety_criticalTraceMode (u : Kˣ) (k : ℕ) (r : ℤ) :
+theorem centerCongr_homothety_slCriticalTraceMode (u : Kˣ) (k : ℕ) (r : ℤ) :
     Subalgebra.centerCongr (coordinateCompletedEnvelopingAut Φ hΦ hΦs a
-        (FormalCoordinate.homothety u).substAlgEquiv) (criticalTraceMode hΦ hΦs h k r) =
-      (u : K) ^ (r + 1 - k) • criticalTraceMode hΦ hΦs h k r :=
+        (FormalCoordinate.homothety u).substAlgEquiv) (slCriticalTraceMode hΦ hΦs h k r) =
+      (u : K) ^ (r + 1 - k) • slCriticalTraceMode hΦ hΦs h k r :=
   Subtype.ext <| (Subalgebra.centerCongr_apply_coe _ _).trans <| by
-    rw [Subalgebra.coe_smul, coe_criticalTraceMode,
+    rw [Subalgebra.coe_smul, coe_slCriticalTraceMode,
       coordinateCompletedEnvelopingAut_homothety_vacuumMode,
       vacuumCoordinateAction_homothety_of_mem_vacuumDegreePiece Φ hΦ hΦs a u
-        (traceSugawaraVacuum_slProjection_mem_vacuumDegreePiece k),
+        (traceSugawaraVacuum_mem_vacuumDegreePiece _ k),
       map_smul, smul_smul, ← zpow_add₀ u.ne_zero, sub_eq_add_neg]
 
 /-- The inverse of the coordinate change `t ↦ u t` multiplies `Sₖ[r]` by `u ^ (k - r - 1)`. -/
-theorem centerCongr_homothety_symm_criticalTraceMode (u : Kˣ) (k : ℕ) (r : ℤ) :
+theorem centerCongr_homothety_symm_slCriticalTraceMode (u : Kˣ) (k : ℕ) (r : ℤ) :
     Subalgebra.centerCongr (coordinateCompletedEnvelopingAut Φ hΦ hΦs a
-        (FormalCoordinate.homothety u).substAlgEquiv).symm (criticalTraceMode hΦ hΦs h k r) =
-      (u : K) ^ (k - r - 1 : ℤ) • criticalTraceMode hΦ hΦs h k r := by
+        (FormalCoordinate.homothety u).substAlgEquiv).symm (slCriticalTraceMode hΦ hΦs h k r) =
+      (u : K) ^ (k - r - 1 : ℤ) • slCriticalTraceMode hΦ hΦs h k r := by
   have key := (Subalgebra.centerCongr_apply_coe _ _).symm.trans <| congrArg Subtype.val
-    (centerCongr_homothety_criticalTraceMode (hΦ := hΦ) (hΦs := hΦs) h u k r)
+    (centerCongr_homothety_slCriticalTraceMode (hΦ := hΦ) (hΦs := hΦs) h u k r)
   refine Subtype.ext <| (Subalgebra.centerCongr_symm_apply_coe _ _).trans <|
     (AlgEquiv.symm_apply_eq _).2 ?_
   rw [Subalgebra.coe_smul, map_smul, key, Subalgebra.coe_smul, smul_smul, ← zpow_add₀ u.ne_zero,
@@ -180,10 +175,10 @@ theorem centerCongr_homothety_symm_criticalTraceMode (u : Kˣ) (k : ℕ) (r : �
 /-- **The jet symbols of the higher Segal--Sugawara series.** For exponents `d i`, the generating
 series of the modes of the states `S_(d i)` have as jet symbols, in degrees `d i`, the traces of the
 powers of exponent `d i` of the generic trace-zero matrix. -/
-theorem hasJetSymbols_criticalTraceMode {ι : Type*} (d : ι → ℕ) :
+theorem hasJetSymbols_slCriticalTraceMode {ι : Type*} (d : ι → ℕ) :
     HasJetSymbols (fun i ↦ (genericSlMatrix K n ^ d i).trace) d
-      fun i j ↦ criticalTraceMode hΦ hΦs h (d i) (-j - 1) :=
-  hasJetSymbols_vacuumMode _ (fun i ↦ traceSugawaraVacuum_slProjection_mem_vacuumDegreePiece (d i))
+      fun i j ↦ slCriticalTraceMode hΦ hΦs h (d i) (-j - 1) :=
+  hasJetSymbols_vacuumMode _ (fun i ↦ traceSugawaraVacuum_mem_vacuumDegreePiece _ (d i))
     fun i ↦ hasVacuumSymbol_traceSugawaraVacuum_slProjection (d i)
 
 end Modes
@@ -206,8 +201,8 @@ private theorem algebraicIndependent_trace : AlgebraicIndependent K fun p : Fin 
 
 private theorem hasJetSymbols_sl :
     HasJetSymbols (fun i : Fin m ↦ (genericSlMatrix K (Fin (m + 1)) ^ (i + 2 : ℕ)).trace)
-      (fun i ↦ (i + 2 : ℕ)) fun i j ↦ criticalTraceMode hΦ hΦs h (i + 2) (-j - 1) :=
-  hasJetSymbols_criticalTraceMode h fun i : Fin m ↦ (i + 2 : ℕ)
+      (fun i ↦ (i + 2 : ℕ)) fun i j ↦ slCriticalTraceMode hΦ hΦs h (i + 2) (-j - 1) :=
+  hasJetSymbols_slCriticalTraceMode h fun i : Fin m ↦ (i + 2 : ℕ)
 
 private theorem centerHom_bijective :
     Function.Bijective (hasJetSymbols_sl (hΦ := hΦ) (hΦs := hΦs) h).centerHom :=
@@ -226,14 +221,14 @@ def slCriticalCenterEquiv : Z ≃A[K] LaurentCoordinateAlgebra (Fin m) K :=
 @[simp]
 theorem slCriticalCenterEquiv_symm_coord (i : Fin m) (j : ℤ) :
     (slCriticalCenterEquiv (hΦ := hΦ) (hΦs := hΦs) h).symm (LaurentCoordinateAlgebra.coord i j) =
-      criticalTraceMode hΦ hΦs h (i + 2) (-j - 1) := by
+      slCriticalTraceMode hΦ hΦs h (i + 2) (-j - 1) := by
   rw [slCriticalCenterEquiv, ContinuousAlgEquiv.symm_symm, HasJetSymbols.centerEquiv_apply,
     HasJetSymbols.centerHom_coord]
 
 /-- The isomorphism sends the mode `S_(i+2)[r]` to the coordinate `q_(i,-r-1)`. -/
 @[simp]
-theorem slCriticalCenterEquiv_criticalTraceMode (i : Fin m) (r : ℤ) :
-    slCriticalCenterEquiv h (criticalTraceMode hΦ hΦs h (i + 2) r) =
+theorem slCriticalCenterEquiv_slCriticalTraceMode (i : Fin m) (r : ℤ) :
+    slCriticalCenterEquiv h (slCriticalTraceMode hΦ hΦs h (i + 2) r) =
       LaurentCoordinateAlgebra.coord i (-r - 1) := by
   rw [← ContinuousAlgEquiv.eq_symm_apply, slCriticalCenterEquiv_symm_coord,
     show -(-r - 1) - 1 = r by ring]
@@ -245,17 +240,17 @@ theorem slCriticalCenterEquiv_criticalSugawaraMode [NeZero m] (r : ℤ) :
     slCriticalCenterEquiv h (criticalSugawaraMode hΦ hΦs h r) =
       (2 * (m + 1) : K)⁻¹ • LaurentCoordinateAlgebra.coord 0 (-r - 2) := by
   have hm : (2 * (m + 1) : K) ≠ 0 := mul_ne_zero two_ne_zero (Nat.cast_add_one_ne_zero m)
-  have h2 := criticalTraceMode_two (hΦ := hΦ) (hΦs := hΦs) h (r + 1)
+  have h2 := slCriticalTraceMode_two (hΦ := hΦ) (hΦs := hΦs) h (r + 1)
   rw [add_sub_cancel_right, Fintype.card_fin, Nat.cast_succ] at h2
-  have h3 := slCriticalCenterEquiv_criticalTraceMode (hΦ := hΦ) (hΦs := hΦs) h 0 (r + 1)
+  have h3 := slCriticalCenterEquiv_slCriticalTraceMode (hΦ := hΦ) (hΦs := hΦs) h 0 (r + 1)
   rw [Fin.val_zero, zero_add, h2, show -(r + 1) - 1 = -r - 2 by ring] at h3
   exact (eq_inv_smul_iff₀ hm).2 <| (AlgHom.map_smul_of_tower
     (slCriticalCenterEquiv (hΦ := hΦ) (hΦs := hΦs) h).toAlgEquiv.toAlgHom _ _).symm.trans h3
 
 /-- **The modes of `S₂, …, Sₙ` generate the critical center topologically.** -/
-theorem dense_adjoin_range_criticalTraceMode :
+theorem dense_adjoin_range_slCriticalTraceMode :
     Dense (Algebra.adjoin K (Set.range fun p : Fin m × ℤ ↦
-      criticalTraceMode hΦ hΦs h (p.1 + 2) p.2) : Set Z) := by
+      slCriticalTraceMode hΦ hΦs h (p.1 + 2) p.2) : Set Z) := by
   refine ((hasJetSymbols_sl h).dense_adjoin_range
     (centerHom_bijective h).2.denseRange).mono (Algebra.adjoin_mono ?_)
   rintro _ ⟨⟨i, j⟩, rfl⟩
@@ -264,18 +259,18 @@ theorem dense_adjoin_range_criticalTraceMode :
 /-- The isomorphism `TauCeti.CurrentAlgebra.slCriticalCenterEquiv` is the only continuous
 homomorphism with its values on the modes `S_(i+2)[r]`. -/
 theorem eq_slCriticalCenterEquiv {ψ : Z →A[K] LaurentCoordinateAlgebra (Fin m) K}
-    (hψ : ∀ (i : Fin m) (r : ℤ), ψ (criticalTraceMode hΦ hΦs h (i + 2) r) =
+    (hψ : ∀ (i : Fin m) (r : ℤ), ψ (slCriticalTraceMode hΦ hΦs h (i + 2) r) =
       LaurentCoordinateAlgebra.coord i (-r - 1)) :
     ψ = slCriticalCenterEquiv (hΦ := hΦ) (hΦs := hΦs) h := by
-  refine DFunLike.coe_injective <| ψ.continuous.ext_on (dense_adjoin_range_criticalTraceMode h)
+  refine DFunLike.coe_injective <| ψ.continuous.ext_on (dense_adjoin_range_slCriticalTraceMode h)
     (slCriticalCenterEquiv h).continuous <| (AlgHom.eqOn_adjoin_iff (φ := ψ.toAlgHom)
       (ψ := (slCriticalCenterEquiv h).toAlgEquiv.toAlgHom)).2 ?_
   rintro _ ⟨⟨i, r⟩, rfl⟩
-  exact (hψ i r).trans (slCriticalCenterEquiv_criticalTraceMode h i r).symm
+  exact (hψ i r).trans (slCriticalCenterEquiv_slCriticalTraceMode h i r).symm
 
 /-- The modes of `S₂, …, Sₙ` are algebraically independent. -/
-theorem algebraicIndependent_criticalTraceMode :
-    AlgebraicIndependent K fun p : Fin m × ℤ ↦ criticalTraceMode hΦ hΦs h (p.1 + 2) p.2 := by
+theorem algebraicIndependent_slCriticalTraceMode :
+    AlgebraicIndependent K fun p : Fin m × ℤ ↦ slCriticalTraceMode hΦ hΦs h (p.1 + 2) p.2 := by
   convert ((hasJetSymbols_sl (hΦ := hΦ) (hΦs := hΦs) h).algebraicIndependent
     (algebraicIndependent_trace K m)).comp (fun p : Fin m × ℤ ↦ (p.1, -p.2 - 1))
     (fun p q hpq ↦ by simp only [Prod.mk.injEq] at hpq; exact Prod.ext hpq.1 (by omega)) using 1
@@ -296,10 +291,10 @@ theorem multiProj_slCriticalCenterEquiv_eq_zero_iff {N : ℕ} {z : Z} :
     (algebraicIndependent_trace K m)).symm
 
 /-- The mode `S_(i+2)[r]` vanishes in `U / I_N` exactly when `r ≥ (i + 2) N`. -/
-theorem criticalTraceMode_mem_centerOrderIdeal_iff {N : ℕ} {i : Fin m} {r : ℤ} :
-    criticalTraceMode hΦ hΦs h (i + 2) r ∈ centerOrderIdeal Φ hΦ hΦs a N ↔
+theorem slCriticalTraceMode_mem_centerOrderIdeal_iff {N : ℕ} {i : Fin m} {r : ℤ} :
+    slCriticalTraceMode hΦ hΦs h (i + 2) r ∈ centerOrderIdeal Φ hΦ hΦs a N ↔
       ((i + 2) * N : ℕ) ≤ r := by
-  rw [← multiProj_slCriticalCenterEquiv_eq_zero_iff h, slCriticalCenterEquiv_criticalTraceMode,
+  rw [← multiProj_slCriticalCenterEquiv_eq_zero_iff h, slCriticalCenterEquiv_slCriticalTraceMode,
     LaurentCoordinateAlgebra.multiProj_coord]
   split_ifs with hr
   · simp only [MvPolynomial.X_ne_zero, false_iff]
@@ -329,9 +324,9 @@ theorem slCentralCharacter_apply (q : Fin m → R⸨X⸩) (z : Z) :
 
 /-- `χ_q(S_(i+2)[r]) = coeff_(-r-1) (q i)`. -/
 @[simp]
-theorem slCentralCharacter_criticalTraceMode (q : Fin m → R⸨X⸩) (i : Fin m) (r : ℤ) :
-    slCentralCharacter h q (criticalTraceMode hΦ hΦs h (i + 2) r) = (q i).coeff (-r - 1) := by
-  rw [slCentralCharacter_apply, slCriticalCenterEquiv_criticalTraceMode,
+theorem slCentralCharacter_slCriticalTraceMode (q : Fin m → R⸨X⸩) (i : Fin m) (r : ℤ) :
+    slCentralCharacter h q (slCriticalTraceMode hΦ hΦs h (i + 2) r) = (q i).coeff (-r - 1) := by
+  rw [slCentralCharacter_apply, slCriticalCenterEquiv_slCriticalTraceMode,
     LaurentCoordinateAlgebra.eval_coord]
 
 /-- The central character `χ_q` is continuous, for every topology on `R`. -/
@@ -351,7 +346,7 @@ theorem slCentralCharacter_map {S : Type*} [CommRing S] [Algebra K S] (f : R →
 theorem slCentralCharacter_injective :
     Function.Injective (slCentralCharacter (R := R) (hΦ := hΦ) (hΦs := hΦs) h) := fun q q' hq ↦ by
   ext i j
-  simpa using DFunLike.congr_fun hq (criticalTraceMode hΦ hΦs h (i + 2) (-j - 1))
+  simpa using DFunLike.congr_fun hq (slCriticalTraceMode hΦ hΦs h (i + 2) (-j - 1))
 
 variable (R) in
 /-- **The continuous characters of the critical center of `sl n` are the `m`-tuples of Laurent
@@ -374,19 +369,19 @@ theorem coe_slCentralCharacterEquiv [TopologicalSpace R] [DiscreteTopology R]
 theorem coeff_slCentralCharacterEquiv_symm [TopologicalSpace R] [DiscreteTopology R]
     (χ : {χ : Z →ₐ[K] R // Continuous χ}) (i : Fin m) (j : ℤ) :
     ((slCentralCharacterEquiv h R).symm χ i).coeff j =
-      χ.val (criticalTraceMode hΦ hΦs h (i + 2) (-j - 1)) :=
+      χ.val (slCriticalTraceMode hΦ hΦs h (i + 2) (-j - 1)) :=
   HasJetSymbols.coeff_centralCharacterEquiv_symm_apply ..
 
 /-- A character of the critical center which is continuous, for some Hausdorff topology on `R`, is
 `χ_q` as soon as it has the values of `χ_q` on the modes `S_(i+2)[r]`. -/
 theorem eq_slCentralCharacter [TopologicalSpace R] [T2Space R] {χ : Z →ₐ[K] R} (hχ : Continuous χ)
     {q : Fin m → R⸨X⸩} (h' : ∀ (i : Fin m) (r : ℤ),
-      χ (criticalTraceMode hΦ hΦs h (i + 2) r) = (q i).coeff (-r - 1)) :
+      χ (slCriticalTraceMode hΦ hΦs h (i + 2) r) = (q i).coeff (-r - 1)) :
     χ = slCentralCharacter h q := by
-  refine DFunLike.coe_injective <| hχ.ext_on (dense_adjoin_range_criticalTraceMode h)
+  refine DFunLike.coe_injective <| hχ.ext_on (dense_adjoin_range_slCriticalTraceMode h)
     (continuous_slCentralCharacter h q) <| AlgHom.eqOn_adjoin_iff.2 ?_
   rintro _ ⟨⟨i, r⟩, rfl⟩
-  exact (h' i r).trans (slCentralCharacter_criticalTraceMode h q i r).symm
+  exact (h' i r).trans (slCentralCharacter_slCriticalTraceMode h q i r).symm
 
 /-- The value of `χ_q` at the Segal--Sugawara mode of index `r` is `(2 n)⁻¹ coeff_(-r-2) (q 0)`, for
 `n = m + 1 ≥ 2`. -/
@@ -420,23 +415,12 @@ theorem slCentralCharacter_homothety (u : Kˣ) (q : Fin m → K⸨X⸩) :
     congr 1
     ring
   refine (congrArg (slCentralCharacter h q)
-    (centerCongr_homothety_symm_criticalTraceMode h u _ r)).trans ?_
-  rw [AlgHom.map_smul_of_tower, slCentralCharacter_criticalTraceMode, HahnSeries.coeff_smul,
+    (centerCongr_homothety_symm_slCriticalTraceMode h u _ r)).trans ?_
+  rw [AlgHom.map_smul_of_tower, slCentralCharacter_slCriticalTraceMode, HahnSeries.coeff_smul,
     LaurentSeries.coeff_rescale, Units.val_zpow_eq_zpow_val, hu, smul_eq_mul, smul_eq_mul,
     mul_assoc]
 
 variable [NeZero m]
-
-variable (K m) in
-omit [Invertible (Fintype.card (Fin (m + 1)) : K)] in
-private theorem natCast_finrank_sl :
-    (Module.finrank K (sl (Fin (m + 1)) K) : K) = (m + 1) ^ 2 - 1 ∧
-      (Module.finrank K (sl (Fin (m + 1)) K) : K) ≠ 0 := by
-  have h := finrank_sl_add_one K (Fin (m + 1))
-  rw [Fintype.card_fin] at h
-  refine ⟨eq_sub_of_add_eq (by exact_mod_cast h), Nat.cast_ne_zero.2 fun h0 ↦ ?_⟩
-  have := NeZero.pos m
-  nlinarith
 
 /-- **The oper coordinate of `χ_q`** is `3 / (n (n ^ 2 - 1)) q 0`, for `n = m + 1 ≥ 2`. -/
 theorem sugawaraOperCoordinate_slCentralCharacter [TopologicalSpace K] [DiscreteTopology K]
@@ -444,11 +428,14 @@ theorem sugawaraOperCoordinate_slCentralCharacter [TopologicalSpace K] [Discrete
     sugawaraOperCoordinate (hΦ := hΦ) (hΦs := hΦs) h (slCentralCharacter h q)
       (continuous_slCentralCharacter h q) =
       (3 / ((m + 1) * ((m + 1) ^ 2 - 1)) : K) • q 0 := by
+  have hn := natCast_finrank_sl K (Fin (m + 1)) K
+  rw [Fintype.card_fin, Nat.cast_succ] at hn
   ext j
   rw [coeff_sugawaraOperCoordinate, ← criticalSugawaraMode_def hΦ hΦs h,
-    slCentralCharacter_criticalSugawaraMode, HahnSeries.coeff_smul, ← (natCast_finrank_sl K m).1,
+    slCentralCharacter_criticalSugawaraMode, HahnSeries.coeff_smul, ← hn,
     show -(-j - 2) - 2 = j by ring, smul_eq_mul, smul_eq_mul]
-  have := (natCast_finrank_sl K m).2
+  have : (Module.finrank K (sl (Fin (m + 1)) K) : K) ≠ 0 :=
+    Nat.cast_ne_zero.2 Module.finrank_pos.ne'
   have := Nat.cast_add_one_ne_zero (R := K) m
   field_simp
   ring
@@ -469,7 +456,7 @@ theorem operCoordChange_of_slCentralCharacter_comp [Invertible (2 : K)] (φ : Fo
   let _ : TopologicalSpace K := ⊥
   have : DiscreteTopology K := ⟨rfl⟩
   have key := sugawaraOperCoordinate_comp_centerCongr_symm (hΦ := hΦ) (hΦs := hΦs) h
-    (continuous_slCentralCharacter h q) (natCast_finrank_sl K m).2 φ
+    (continuous_slCentralCharacter h q) (Nat.cast_ne_zero.2 Module.finrank_pos.ne') φ
   simpa only [hq, sugawaraOperCoordinate_slCentralCharacter] using key.symm
 
 end Center

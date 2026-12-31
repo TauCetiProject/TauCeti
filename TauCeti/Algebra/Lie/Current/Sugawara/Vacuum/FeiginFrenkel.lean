@@ -196,9 +196,8 @@ private theorem exists_lift_bijective_vacuumGradedFormalVertexAxioms :
     exact ⟨_, fun _ ↦ rfl, lift_traceSugawaraVacuum_slProjection_bijective h⟩
   obtain ⟨z, hz, hbij⟩ := key _ (vacuumGradedFormalVertexAxioms_toFormalVertexAxioms ..).symm
   refine ⟨z, fun i ↦ ?_, hbij⟩
-  rw [GradedFormalVertexAxioms.mem_centerGrading_iff, hz, vacuumGradedFormalVertexAxioms_grading,
-    vacuumDegreePiece_eq_eigenspace]
-  exact traceSugawaraVacuum_mem_eigenspace_vacuumDegreeOperator _ _
+  rw [GradedFormalVertexAxioms.mem_centerGrading_iff, hz, vacuumGradedFormalVertexAxioms_grading]
+  exact traceSugawaraVacuum_mem_vacuumDegreePiece _ _
 
 omit [Invertible (Fintype.card (Fin (m + 1)) : K)] in
 /-- **The dimensions of the critical center of `sl n`**, for `n = m + 1`. The central states of
