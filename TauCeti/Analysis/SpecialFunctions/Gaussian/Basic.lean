@@ -50,6 +50,8 @@ derivatives of `w ↦ exp (a (w - b)²)` and `w ↦ exp (z w - w²/2)`.
   Gaussian `exp (-α s²)` grows at least linearly, at rate `α r exp (-α r²)`.
 * `TauCeti.norm_exp_ofReal_mul_sub_sq`, `TauCeti.exp_mul_sq_add_mul`: modulus and
   square-completion for complex Gaussians.
+* `TauCeti.norm_exp_ofReal_mul_I_sub_sq_mul_div_two`: the modulus `exp (-θ² B / 2)` of
+  `exp (i θ A - θ² B / 2)`.
 * `TauCeti.norm_exp_ofReal_mul_sq_add_ofReal_mul_le`: the bound `exp (δ + |ω|)` for
   `exp (δ z² + ω z)` on the closed strip `0 ≤ re z ≤ 1`.
 * `TauCeti.exp_neg_mul_intCast_sq_le`, `TauCeti.norm_exp_ofReal_mul_add_mul_I_sq_le`,
@@ -236,6 +238,14 @@ theorem norm_exp_ofReal_mul_sq (δ : ℝ) (z : ℂ) :
 theorem norm_exp_ofReal_mul_add_mul_I_sq (δ a t : ℝ) :
     ‖Complex.exp (δ * ((a : ℂ) + t * Complex.I) ^ 2)‖ = Real.exp (δ * (a ^ 2 - t ^ 2)) := by
   simpa using norm_exp_ofReal_mul_sq δ (a + t * Complex.I)
+
+/-- Modulus of the Gaussian with a linear phase, `exp (i θ A - θ² B / 2)`. -/
+theorem norm_exp_ofReal_mul_I_sub_sq_mul_div_two (A B θ : ℝ) :
+    ‖Complex.exp (θ * A * Complex.I - θ ^ 2 * B / 2)‖ = Real.exp (-(θ ^ 2 * B / 2)) := by
+  rw [Complex.norm_exp, show (θ * A * Complex.I - θ ^ 2 * B / 2 : ℂ) =
+    ((-(θ ^ 2 * B / 2) : ℝ) : ℂ) + (θ * A : ℝ) * Complex.I by push_cast; ring]
+  simp only [Complex.add_re, Complex.ofReal_re, Complex.re_ofReal_mul, Complex.I_re, mul_zero,
+    add_zero]
 
 /-- Completing the square for the complex Gaussian (`δ ≠ 0`). -/
 theorem exp_mul_sq_add_mul {δ : ℂ} (hδ : δ ≠ 0) (ω z : ℂ) :

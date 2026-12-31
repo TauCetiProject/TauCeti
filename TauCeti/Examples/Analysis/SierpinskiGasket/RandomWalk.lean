@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SierpinskiGasket.RandomWalk.Basic
-public import TauCeti.Analysis.SierpinskiGasket.RandomWalk.CrossingLaw
+public import TauCeti.Analysis.SierpinskiGasket.RandomWalk.Crossing.Law
 import TauCeti.Analysis.SierpinskiGasket.Renormalisation
 import TauCeti.Examples.Analysis.SierpinskiGasket.Resistance
 

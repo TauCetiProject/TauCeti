@@ -136,6 +136,8 @@ Small pieces of product-measure theory with no `L²` or inner-product content.
   `MeasureTheory.IntegrableOn.integrable_setIntegral_prodMk_left` is the integrability of the slice
   integrals; `MeasureTheory.integral_measureReal_prodMk_left` integrates the measures of the slices
   of a set of finite measure to its measure.
+* `MeasureTheory.Integrable.mul_setIntegral_Iic`: the product of an integrable function on the line
+  with the cumulative integral `x ↦ ∫ y in Iic x, g y ∂ν` of an integrable `g` is integrable.
 
 ## References
 
@@ -760,6 +762,16 @@ theorem integral_setIntegral_Iio_eq_setIntegral {μ ν : Measure ℝ} [SFinite �
   dsimp only
   rw [← integral_indicator measurableSet_Iio]
   exact integral_congr_ae (.of_forall fun s ↦ by simp [Set.indicator_apply])
+
+/-- The product of an integrable function with the primitive `x ↦ ∫_{-∞}^x g dν` of a function `g`
+integrable for an s-finite measure `ν` is integrable. -/
+theorem _root_.MeasureTheory.Integrable.mul_setIntegral_Iic {𝕜 : Type*} [RCLike 𝕜]
+    {μ ν : Measure ℝ} [SFinite ν] {f g : ℝ → 𝕜} (hf : Integrable f μ) (hg : Integrable g ν) :
+    Integrable (fun x ↦ f x * ∫ y in Iic x, g y ∂ν) μ := by
+  refine ((hf.mul_prod hg).indicator (measurableSet_le measurable_snd
+    measurable_fst)).integral_prod_left.congr (.of_forall fun x ↦ ?_)
+  simp only [← integral_const_mul, ← integral_indicator measurableSet_Iic, Set.indicator_apply,
+    Set.mem_ofPred_eq, Set.mem_Iic, mul_ite, mul_zero]
 
 /-- **Completeness in the first variable of a product.** Let `e k`, `k ∈ ι` countable, be a
 complete system for `μ`: an integrable function orthogonal to every `e k` vanishes almost

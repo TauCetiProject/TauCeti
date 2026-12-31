@@ -85,6 +85,13 @@ numbers determine the label
   the lattices with label `E` in degree `d`.
 * `TauCeti.ADLV.superbasicStratumSet_wittSuperbasicElement_smul` and
   `TauCeti.ADLV.wittSuperbasicElement_smul_mem_superbasicStratum_iff`: the shift by `b_n`.
+* `TauCeti.ADLV.exists_mem_superbasicStratum_degree`: every point of `X_μ(b)` over a perfect field
+  lies in a stratum in its own degree.
+* `TauCeti.ADLV.sum_eq_of_mem_wittBoundedSphericalLocus_wittSuperbasicElement`: a point of
+  `X_{≤ν}(b)` over a perfect field forces `∑ i, ν i = m`.
+* `TauCeti.ADLV.wittSphericalLocus_wittSuperbasicElement_add_mul` and
+  `TauCeti.ADLV.wittBoundedSphericalLocus_wittSuperbasicElement_add_mul`: the central shift, which
+  adds `n h` to `m` and `n` to every entry of `ν`, changes neither `X_ν(b)` nor `X_{≤ν}(b)`.
 
 ## References
 
@@ -124,6 +131,15 @@ variable {h m r : ℕ} [NeZero h] {μ : Fin h → ℕ} {d : ℤ} {E : ExtendedSe
 theorem wittSuperbasicElement_def (A : Type*) [CommRing A] : wittSuperbasicElement p h m A =
     superbasicElement m (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 A)).unit :=
   (rfl)
+
+/-- Adding `n h` to `m` multiplies the superbasic element by the scalar `p ^ n`:
+`b_{m + n h} = p ^ n b_m`. -/
+theorem wittSuperbasicElement_add_mul (A : Type*) [CommRing A] (n : ℕ) :
+    wittSuperbasicElement p h (m + n * h) A = GeneralLinearGroup.scalar (Fin h)
+      ((IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (p : 𝕎 A))
+        (p : 𝕎 A)).unit ^ (n : ℤ)) * wittSuperbasicElement p h m A := by
+  rw [wittSuperbasicElement_def, wittSuperbasicElement_def, add_comm, superbasicElement_add,
+    superbasicElement_mul_eq_scalar, zpow_natCast]
 
 /-- Ring maps `W(A) → W(B)` carry the superbasic element over `A` to that over `B`. -/
 @[simp]
@@ -678,5 +694,65 @@ theorem wittSuperbasicElement_smul_mem_superbasicStratum_iff (n : ℕ)
       Λ ∈ (superbasicStratum r d E k).obj S := by
   simp only [mem_superbasicStratum, awayNatCastBaseChange_GL_smul, map_wittSuperbasicElement,
     hasSuperbasicLabel_wittSuperbasicElement_smul_iff]
+
+/-! ### Points of the superbasic locus and central shift -/
+
+section Shift
+
+variable {k : Type v} [CommRing k] {ν : Fin h → ℤ}
+
+/-- Every point of `X_μ(b)` over a perfect field lies in a stratum in its own degree. -/
+theorem exists_mem_superbasicStratum_degree {K : Type w} [Field K]
+    [Algebra k K] {hK : CommAlgCat.isPerfectFpAlgebra p (CommAlgCat.of k K)}
+    {Λ : ProjectiveLattice (𝕎 K) (Localization.Away (p : 𝕎 K))
+      (Fin h → Localization.Away (p : 𝕎 K))}
+    (hΛ : Λ ∈ (wittSphericalLocus r (wittSuperbasicElement p h m k) (fun i ↦ (μ i : ℤ))).obj
+      ⟨CommAlgCat.of k K, hK⟩) :
+    ∃ E : ExtendedSemiModule m h μ,
+      Λ ∈ (superbasicStratum r Λ.degree E k).obj ⟨CommAlgCat.of k K, hK⟩ := by
+  have : CharP K p := hK.charP_of_nontrivial
+  have : PerfectRing K p := hK.perfectRing
+  rw [mem_wittSphericalLocus_field_iff, wittMapGL_wittSuperbasicElement] at hΛ
+  exact (existsUnique_hasSuperbasicLabel hΛ).exists.imp fun _ ↦ mem_superbasicStratum_field_iff.2
+
+/-- A point of `X_{≤ν}(b)` over a perfect field, for the superbasic element `b` of slope `m / h`,
+forces `∑ i, ν i = m`. -/
+theorem sum_eq_of_mem_wittBoundedSphericalLocus_wittSuperbasicElement {K : Type w} [Field K]
+    [Algebra k K] {hK : CommAlgCat.isPerfectFpAlgebra p (CommAlgCat.of k K)}
+    {Λ : ProjectiveLattice (𝕎 K) (Localization.Away (p : 𝕎 K))
+      (Fin h → Localization.Away (p : 𝕎 K))}
+    (hΛ : Λ ∈ (wittBoundedSphericalLocus r (wittSuperbasicElement p h m k) ν).obj
+      ⟨CommAlgCat.of k K, hK⟩) : ∑ i, ν i = m := by
+  have : CharP K p := hK.charP_of_nontrivial
+  have : PerfectRing K p := hK.perfectRing
+  let := IsFractionRing.toField (𝕎 K) (K := Localization.Away (p : 𝕎 K))
+  -- Compare the valuations of the two sides of `det b = u p ^ (∑ i, ν i)`, for a unit `u`.
+  obtain ⟨u, hu⟩ := exists_det_wittMapGL_eq_of_mem_wittBoundedSphericalLocus hΛ
+  rw [wittMapGL_wittSuperbasicElement, wittSuperbasicElement_def, Units.ext_iff,
+    GeneralLinearGroup.val_det_apply] at hu
+  have hp := WittVector.awayAddVal_natCast_p (p := p) (k := K)
+  have hv : WittVector.awayAddVal p K (algebraMap (𝕎 K) (Localization.Away (p : 𝕎 K)) u) = 0 :=
+    WittVector.integers_awayAddVal.one_of_isUnit u.isUnit
+  have hval := congrArg (WittVector.awayAddVal p K) hu
+  simp only [valuation_det_superbasicElement, IsUnit.unit_spec, map_natCast, hp, nsmul_one,
+    Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass, Units.val_zpow_eq_zpow_val,
+    AddValuation.map_mul, hv, AddValuation.map_zpow_of_map_eq_one hp, zero_add] at hval
+  exact_mod_cast hval.symm
+
+/-- Replacing the slope `m / h` by `m / h + n` and `ν` by `ν + (n, …, n)` does not change the locus
+`X_ν(b)` of the superbasic element. -/
+theorem wittSphericalLocus_wittSuperbasicElement_add_mul (n : ℕ) :
+    wittSphericalLocus.{w, v} r (wittSuperbasicElement p h (m + n * h) k) (fun i ↦ ν i + n) =
+      wittSphericalLocus r (wittSuperbasicElement p h m k) ν := by
+  rw [wittSuperbasicElement_add_mul, wittSphericalLocus_scalar_mul]
+
+/-- Replacing the slope `m / h` by `m / h + n` and `ν` by `ν + (n, …, n)` does not change the locus
+`X_{≤ν}(b)` of the superbasic element. -/
+theorem wittBoundedSphericalLocus_wittSuperbasicElement_add_mul (n : ℕ) :
+    wittBoundedSphericalLocus.{w, v} r (wittSuperbasicElement p h (m + n * h) k)
+        (fun i ↦ ν i + n) = wittBoundedSphericalLocus r (wittSuperbasicElement p h m k) ν := by
+  rw [wittSuperbasicElement_add_mul, wittBoundedSphericalLocus_scalar_mul]
+
+end Shift
 
 end TauCeti.ADLV

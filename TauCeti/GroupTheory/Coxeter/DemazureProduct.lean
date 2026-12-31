@@ -91,6 +91,8 @@ elements of Iwahori–Weyl groups in the study of affine Deligne–Lusztig varie
   induced by maps of index types, among them the inclusions of standard parabolic subgroups,
   preserve the Demazure product; in particular so do diagram automorphisms
   (`CoxeterSystem.diagramAut_demazureMul`).
+* `CoxeterSystem.map_demazureMul_of_injective`: so do the injective homomorphisms that send simple
+  reflections to simple reflections.
 
 ## References
 
@@ -170,8 +172,7 @@ theorem demazureProd_eq_wordProd_of_isReduced {ω : List B} (hω : cs.IsReduced 
   | nil => simp
   | cons i ω ih =>
     have hω' : cs.IsReduced ω := by simpa using hω.drop 1
-    have h : ¬cs.IsLeftDescent (cs.demazureProd ω) i := by
-      rw [ih hω', cs.not_isLeftDescent_iff, ← cs.wordProd_cons, hω.eq, hω'.eq, List.length_cons]
+    have h : ¬cs.IsLeftDescent (cs.demazureProd ω) i := ih hω' ▸ hω.not_isLeftDescent_wordProd
     rw [cs.demazureProd_cons_of_not_isLeftDescent h, ih hω', cs.wordProd_cons]
 
 /-- Reading a word `ω` letter by letter on the left of `δ(ω')` multiplies `δ(ω')` on the left by
@@ -509,6 +510,12 @@ theorem mul_bruhatLE_demazureMul {u v x y : W} (hx : cs.BruhatLE x u) (hy : cs.B
     cs.BruhatLE (x * y) (cs.demazureMul u v) :=
   cs.bruhatLE_demazureMul_iff.mpr ⟨x, y, hx, hy, rfl⟩
 
+/-- **Where lengths add, the product is monotone for the Bruhat order**: if `x ≤ u`, `y ≤ v` and
+`ℓ(u v) = ℓ(u) + ℓ(v)`, then `x y ≤ u v`. -/
+theorem mul_bruhatLE_mul_of_length_mul {u v x y : W} (hx : cs.BruhatLE x u) (hy : cs.BruhatLE y v)
+    (h : ℓ (u * v) = ℓ u + ℓ v) : cs.BruhatLE (x * y) (u * v) :=
+  cs.demazureMul_eq_mul_of_length_mul h ▸ cs.mul_bruhatLE_demazureMul hx hy
+
 /-- The Demazure product is itself a product `x y` with `x ≤ u` and `y ≤ v`. -/
 theorem exists_bruhatLE_mul_eq_demazureMul (u v : W) :
     ∃ x y, cs.BruhatLE x u ∧ cs.BruhatLE y v ∧ x * y = cs.demazureMul u v :=
@@ -635,6 +642,19 @@ theorem parabolicHom_demazureMul (u v : W) :
   obtain ⟨β, rfl⟩ := cs.demazureProd_surjective v
   rw [← demazureProd_append, parabolicHom_demazureProd, List.map_append, demazureProd_append,
     parabolicHom_demazureProd, parabolicHom_demazureProd]
+
+/-- An injective homomorphism `φ` which sends every simple reflection `s i` to a simple reflection
+`s' (f i)` preserves the Demazure product: `φ(u ⋆ v) = φ(u) ⋆ φ(v)`. This applies to isomorphisms
+that match the simple reflections. -/
+theorem map_demazureMul_of_injective {φ : W →* W'} (hφ : Function.Injective φ)
+    (h : ∀ i, φ (cs.simple i) = cs'.simple (f i)) (u v : W) :
+    φ (cs.demazureMul u v) = cs'.demazureMul (φ u) (φ v) := by
+  have hf (i j : B) : M i j = M' (f i) (f j) := by
+    rw [← cs.orderOf_simple_mul_simple, ← cs'.orderOf_simple_mul_simple, ← h, ← h, ← map_mul,
+      orderOf_injective φ hφ]
+  obtain rfl : φ = cs.parabolicHom cs' hf := cs.ext_simple fun i ↦ by
+    rw [h, parabolicHom_simple]
+  exact cs.parabolicHom_demazureMul hf u v
 
 end ParabolicHom
 

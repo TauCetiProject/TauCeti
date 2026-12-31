@@ -44,7 +44,10 @@ related by a Knuth relation. Hence:
   (`TauCeti.Plactic.coe_equivTableauRows_mul`);
 * the insertion tableau of the letters of a word less than `k` is the part of its insertion tableau
   with entries less than `k` (`TauCeti.robinsonSchensted_filter_lt_fst`), and likewise for the
-  letters in any lower set (`TauCeti.robinsonSchensted_filter_fst`).
+  letters in any lower set (`TauCeti.robinsonSchensted_filter_fst`);
+* deleting all copies of the smallest letter of a word amounts, in its insertion tableau, to
+  inserting the other entries of the first row into the lower rows
+  (`TauCeti.robinsonSchensted_filter_gt_fst`).
 
 ## Main definitions
 
@@ -511,6 +514,29 @@ theorem robinsonSchensted_filter_lt_fst (w : List α) (k : α) :
       ((robinsonSchensted w).1.map (List.filter (· < k))).filter (!·.isEmpty) :=
   robinsonSchensted_filter_fst
     (by simpa only [decide_eq_true_eq, Set.Iio_def] using IsLowerSet.Iio k) w
+
+/-- **Deleting the smallest letters**: if `a` is a lower bound for the letters of a word, then
+deleting all letters `a` from the word amounts, in its insertion tableau, to inserting the entries
+larger than `a` of the first row into the lower rows. -/
+theorem robinsonSchensted_filter_gt_fst {w : List α} {a : α} (ha : ∀ x ∈ w, a ≤ x) :
+    (robinsonSchensted (w.filter (a < ·))).1 =
+      (((robinsonSchensted w).1.headD []).filter (a < ·)).foldl (fun T y => rowInsert y T)
+        (robinsonSchensted w).1.tail := by
+  have hIoi : {x | decide (a < x) = true}.OrdConnected := by
+    simpa only [decide_eq_true_eq, Set.Ioi_def] using Set.ordConnected_Ioi
+  rw [((knuthEquiv_rowsKnuthReadingWord_robinsonSchensted w).filter hIoi).robinsonSchensted_fst_eq]
+  have hflat (z) (hz : z ∈ (robinsonSchensted w).1.flatten) : a ≤ z :=
+    ha z ((flatten_robinsonSchensted_fst_perm w).subset hz)
+  have hT := isTableauRows_robinsonSchensted_fst w
+  generalize (robinsonSchensted w).1 = T at *
+  obtain _ | ⟨_ | ⟨c, row⟩, rows⟩ := T
+  · simp
+  · exact absurd mem_cons_self hT.nil_notMem
+  have hrows (z) (hz : z ∈ rows.rowsKnuthReadingWord) : a < z :=
+    (hflat c (by simp)).trans_lt (hT.lt_of_mem_flatten (by simpa using hz))
+  rw [rowsKnuthReadingWord_cons, filter_append,
+    filter_eq_self.mpr fun z hz => decide_eq_true (hrows z hz), robinsonSchensted_append_fst,
+    hT.tail.robinsonSchensted_rowsKnuthReadingWord, headD_cons, tail_cons]
 
 /-! ### The plactic monoid and tableaux -/
 

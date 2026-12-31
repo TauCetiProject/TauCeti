@@ -43,7 +43,8 @@ As a function of the class of `M`, it is unchanged when `M` is changed on a null
   `TauCeti.schurMultiplierCbNorm_smul`, `TauCeti.schurMultiplierCbNorm_add_le`,
   `TauCeti.schurMultiplierCbNorm_eq_zero_iff`), and
   `‖S_{MN}‖_{cb,p} ≤ ‖S_M‖_{cb,p} ‖S_N‖_{cb,p}` in `[0, ∞]` with no exception
-  (`TauCeti.schurMultiplierCbNorm_mul_le`).
+  (`TauCeti.schurMultiplierCbNorm_mul_le`). An elementary symbol `(x, y) ↦ f x * g y` has
+  `‖S_{f ⊗ g}‖_{cb,p} ≤ ‖f‖_∞ ‖g‖_∞` (`MeasureTheory.Lp.schurMultiplierCbNorm_prodMul_le`).
 * Identifying `L²(μ ⊗ count)` with the Hilbert sum `L²(μ)^ι` for a finite type `ι`
   (`TauCeti.SchattenClass.prodCountCompCompₗ`), an operator becomes an `ι × ι` block matrix of
   operators, and `S_{M_ι}` applies `S_M` to every block
@@ -143,6 +144,25 @@ theorem enorm_amplifySymbol [NeZero ρ] [NeZero σ] (M : Lp 𝕜 ∞ (μ.prod ν
     ‖amplifySymbol ρ σ M‖ₑ = ‖M‖ₑ := by
   rw [← ofReal_norm, norm_amplifySymbol, ofReal_norm]
 
+/-- **Amplification of an elementary symbol.** The amplified symbol of `(x, y) ↦ f x * g y` is
+`((x, i), (y, j)) ↦ f x * g y`, the elementary symbol of `f ∘ fst` and `g ∘ fst`. -/
+theorem amplifySymbol_prodMul (f : Lp 𝕜 ∞ μ) (g : Lp 𝕜 ∞ ν) :
+    amplifySymbol ρ σ (prodMul f g) =
+      prodMul (Lp.compQuasiMeasurePreservingTop 𝕜 Measure.quasiMeasurePreserving_fst f)
+        (Lp.compQuasiMeasurePreservingTop 𝕜 Measure.quasiMeasurePreserving_fst g) := by
+  refine Lp.ext ?_
+  have hf : QuasiMeasurePreserving Prod.fst (μ.prod ρ) μ := Measure.quasiMeasurePreserving_fst
+  have hg : QuasiMeasurePreserving Prod.fst (ν.prod σ) ν := Measure.quasiMeasurePreserving_fst
+  filter_upwards [coeFn_amplifySymbol ρ σ (prodMul f g),
+    (Measure.quasiMeasurePreserving_prodMap_fst_fst μ ν ρ σ).ae (coeFn_prodMul f g),
+    coeFn_prodMul (Lp.compQuasiMeasurePreservingTop 𝕜 hf f)
+      (Lp.compQuasiMeasurePreservingTop 𝕜 hg g),
+    Measure.quasiMeasurePreserving_fst.ae (Lp.coeFn_compQuasiMeasurePreservingTop (𝕜 := 𝕜) hf f),
+    Measure.quasiMeasurePreserving_snd.ae (Lp.coeFn_compQuasiMeasurePreservingTop (𝕜 := 𝕜) hg g)]
+    with q h₁ h₂ h₃ h₄ h₅
+  rw [h₁, h₃, h₄, h₅]
+  exact h₂
+
 end Amplify
 
 /-! ### The completely bounded norm -/
@@ -232,6 +252,16 @@ theorem schurMultiplierCbNorm_mul_le (M N : Lp 𝕜 ∞ (μ.prod ν)) :
     exact (schurMultiplierNorm_mul_le _ _).trans <| mul_le_mul'
       (schurMultiplierNorm_amplifySymbol_le_schurMultiplierCbNorm M m)
       (schurMultiplierNorm_amplifySymbol_le_schurMultiplierCbNorm N m)
+
+/-- **Elementary symbols.** For `f ∈ L^∞(μ)` and `g ∈ L^∞(ν)`, the Schur multiplier with symbol
+`(x, y) ↦ f x * g y` has `‖S_{f ⊗ g}‖_{cb,p} ≤ ‖f‖_∞ ‖g‖_∞` for every `p`. -/
+theorem _root_.MeasureTheory.Lp.schurMultiplierCbNorm_prodMul_le (f : Lp 𝕜 ∞ μ)
+    (g : Lp 𝕜 ∞ ν) : schurMultiplierCbNorm p (prodMul f g) ≤ ‖f‖ₑ * ‖g‖ₑ :=
+  schurMultiplierCbNorm_le_iff.2 fun m ↦ by
+    rw [amplifySymbol_prodMul]
+    refine (schurMultiplierNorm_prodMul_le _ _).trans (mul_le_mul' ?_ ?_) <;>
+    · rw [← ofReal_norm, ← ofReal_norm]
+      exact ENNReal.ofReal_le_ofReal (Lp.norm_compQuasiMeasurePreservingTop_le _ _)
 
 /-- **The Hilbert–Schmidt endpoint.** `‖S_M‖_{cb,2} = ‖M‖_∞`: at every level `m ≥ 1`,
 `‖S_{M_m}‖₂ = ‖M_m‖_∞ = ‖M‖_∞`. -/

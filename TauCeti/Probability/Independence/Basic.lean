@@ -57,7 +57,7 @@ measurable agrees almost everywhere on `s` with a measurable independent family 
 off `s` (`ProbabilityTheory.iIndepFun.exists_measurable_ae_eq`). Preimages of measurable sets
 under the coordinates of an independent family are independent events, whether or not the
 coordinates are measurable (`ProbabilityTheory.iIndepFun.iIndepSet_preimage`).
-For a finite family of independent measurable events, the probability of avoiding all of them
+For a finite family of independent null-measurable events, the probability of avoiding all of them
 is the product of their individual avoidance probabilities
 (`ProbabilityTheory.iIndepSet.measureReal_iInter_compl_eq_prod`).
 
@@ -359,16 +359,16 @@ theorem iIndepFun.iIndepSet_preimage {Ω ι : Type*} {β : ι → Type*} [Measur
   exact iIndep_of_iIndep_of_le h.iIndep fun i ↦ MeasurableSpace.generateFrom_singleton_le <|
     MeasurableSpace.measurableSet_comap.2 ⟨s i, hs i, rfl⟩
 
-/-- The probability that none of a finite family of independent measurable events occurs
+/-- The probability that none of a finite family of independent null-measurable events occurs
 is the product of the probabilities of their complements. -/
 theorem iIndepSet.measureReal_iInter_compl_eq_prod {ι : Type*} [Fintype ι] [MeasurableSpace Ω]
-    {μ : Measure Ω} {A : ι → Set Ω} (h : iIndepSet A μ) (hm : ∀ i, MeasurableSet (A i)) :
+    {μ : Measure Ω} {A : ι → Set Ω} (h : iIndepSet A μ) (hm : ∀ i, NullMeasurableSet (A i) μ) :
     μ.real (⋂ i, (A i)ᶜ) = ∏ i, (1 - μ.real (A i)) := by
   have := h.isProbabilityMeasure
   have hind := (iIndepSet_iff_iIndep _ _).mp h
   rw [measureReal_def, hind.meas_iInter (s := fun i => (A i)ᶜ)
     (fun i => (MeasurableSpace.measurableSet_generateFrom rfl).compl), ENNReal.toReal_prod]
-  simp only [← measureReal_def, probReal_compl_eq_one_sub (hm _)]
+  simp only [← measureReal_def, probReal_compl_eq_one_sub₀ (hm _)]
 
 /-- The first variable of an independent sequence is independent of the sequence of the
 remaining ones. -/

@@ -80,7 +80,7 @@ def canonicalRigidifiedTransition {Z : Scheme.{u}} {ι : Type v}
     RigidifiedIso ((L.pullback (wd i)).pullback wa) ((L.pullback (wd j)).pullback wb) := by
   let M := (InvertibleSheaf.toQuasicoherent Z).obj L.lineBundle
   let D := DescentData.ofObj (F := qcohPseudofunctor) (f := d) M
-  refine ⟨(SheafOfModules.isQuasicoherent V.ringCatSheaf).ι.mapIso (D.iso q a b ha hb), ?_⟩
+  refine ⟨(QuasicoherentSheaf.toModules V).mapIso (D.iso q a b ha hb), ?_⟩
   exact pullback_map_ofObj_hom_comp_pullbackRigidification d M t d' wd q q' a b ha hb
     a' b' ha' hb' wa wb L.rigidification
 
@@ -96,7 +96,7 @@ lemma canonicalRigidifiedTransition_iso {Z : Scheme.{u}} {ι : Type v}
     (a' : V' ⟶ Y' i) (b' : V' ⟶ Y' j) (ha' : a' ≫ d' i = q') (hb' : b' ≫ d' j = q')
     (wa : r ≫ a = a' ≫ t i) (wb : r ≫ b = b' ≫ t j) (L : RigidifiedLineBundle s) :
     (canonicalRigidifiedTransition d t d' wd q q' a b ha hb a' b' ha' hb' wa wb L).iso =
-      (SheafOfModules.isQuasicoherent V.ringCatSheaf).ι.mapIso
+      (QuasicoherentSheaf.toModules V).mapIso
         ((DescentData.ofObj (F := qcohPseudofunctor) (f := d)
           ((InvertibleSheaf.toQuasicoherent Z).obj L.lineBundle)).iso q a b ha hb) :=
   (rfl)
@@ -351,7 +351,7 @@ theorem _root_.TauCeti.AlgebraicGeometry.RigidifiedLineBundleClass.mk_eq_mk_of_c
   let η := coverDescentIso d g s t w sq sq₃ O L M e
   let δ := hE.preimageIso η
   let e₀ : L.lineBundle.obj ≅ M.lineBundle.obj :=
-    (SheafOfModules.isQuasicoherent Z.ringCatSheaf).ι.mapIso (hD.preimageIso δ)
+    (QuasicoherentSheaf.toModules Z).mapIso (hD.preimageIso δ)
   refine RigidifiedLineBundleClass.mk_eq_mk_iff.mpr ⟨⟨e₀, ?_⟩⟩
   let A : QuasicoherentSheaf B := (qcohPseudofunctor.map s.op.toLoc).toFunctor.obj (Q L)
   refine Scheme.Modules.Hom.ext_of_fpqc (M := A.obj) (N := (qcohUnit B).obj) _ _ g hg fun i ↦ ?_

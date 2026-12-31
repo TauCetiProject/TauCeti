@@ -50,6 +50,8 @@ component of `y`, and the weighted average over the first step from `y` is the b
 
 * `TauCeti.ElectricalNetwork.isProbabilityMeasure_equilibriumMeasure`: the equilibrium measure is
   a probability measure when the capacity is positive.
+* `TauCeti.ElectricalNetwork.capacity_eq_sum_cond_mul_of_harmonicAt`: the capacity is the current
+  that a potential equal to `1` on `A`, to `0` on `B` and harmonic elsewhere sends out of `A`.
 * `TauCeti.ElectricalNetwork.capacity_eq_dirichletEnergy`: the capacity is the Dirichlet energy of
   the equilibrium potential.
 * `TauCeti.ElectricalNetwork.capacity_comm` and
@@ -133,6 +135,29 @@ theorem capacity_le_sum_weight (A B : Finset V) : N.capacity A B ≤ ∑ x ∈ A
 theorem capacity_eq_sum_weight_of_subset (hAB : A ⊆ B) :
     N.capacity A B = ∑ x ∈ A, N.weight x :=
   sum_congr rfl fun x hx => by rw [escapeProb_eq_one_of_mem (mem_coe.2 (hAB hx)), mul_one]
+
+/-- **The capacity as a current.** If the potential `f` is `1` on `A`, `0` on `B` and harmonic
+elsewhere, then `cap(A, B)` is the current that `f` sends out of `A`. No connectivity is assumed:
+on the components that do not meet `A ∪ B` the potential `f` need not be the equilibrium potential,
+but no current flows there from `A`. -/
+theorem capacity_eq_sum_cond_mul_of_harmonicAt {f : V → ℝ}
+    (hfA : ∀ x ∈ A, f x = 1) (hfB : ∀ x ∈ B, f x = 0)
+    (hf : ∀ x ∉ (A ∪ B : Set V), N.HarmonicAt f x) :
+    N.capacity A B = ∑ x ∈ A, ∑ y, N.cond x y * (1 - f y) := by
+  have hd : Disjoint (A : Set V) B := Set.disjoint_left.2 fun x hA hB =>
+    one_ne_zero ((hfA x hA).symm.trans (hfB x hB))
+  rw [capacity_def]
+  refine sum_congr rfl fun x hx => ?_
+  rw [← sum_cond_mul_sub_hitBefore hd (mem_coe.2 hx),
+    hitBefore_eq_one_of_mem_of_disjoint hd (mem_coe.2 hx)]
+  refine sum_congr rfl fun y _ => ?_
+  rcases (N.nonneg x y).eq_or_lt with hc | hc
+  · simp [← hc]
+  -- The component of a neighbour `y` of `x` meets `A`, so `f` is the equilibrium potential at `y`.
+  rw [N.apply_eq_of_eqOn_of_harmonicAt y
+    ⟨x, Or.inl (mem_coe.2 hx), (N.reachable_of_cond_pos hc).symm⟩
+    ((eqOn_hitBefore (fun v hv _ => hfA v hv) hfB).mono Set.inter_subset_left)
+    (fun v _ hv => hf v hv) fun v _ hv => harmonicAt_hitBefore_of_notMem_union hv]
 
 open Matrix in
 /-- Outside `B`, the Laplacian of the equilibrium potential `P_·(τ_x < τ_B)` is `cap({x}, B)` at
@@ -431,14 +456,6 @@ theorem one_sub_le_hitBefore_of_capacity_le {y : V} {δ : ℝ} (hyB : y ∉ B)
 
 /-! ### Dirichlet's principle for sets -/
 
-/-- For disjoint `A` and `B`, a potential equal to `1` on `A` and `0` on `B` agrees with the
-equilibrium potential on `A ∪ B`. -/
-private theorem eqOn_hitBefore (hAB : Disjoint A B) {f : V → ℝ} (hfA : ∀ x ∈ A, f x = 1)
-    (hfB : ∀ x ∈ B, f x = 0) : Set.EqOn f (N.hitBefore A B) (A ∪ B : Set V) := by
-  rintro x (hx | hx)
-  · rw [hfA x hx, hitBefore_eq_one_of_mem_of_disjoint (disjoint_coe.2 hAB) hx]
-  · rw [hfB x hx, hitBefore_eq_zero_of_mem hx]
-
 /-- **Dirichlet's principle for sets.** For disjoint `A` and `B`, the capacity is the least
 Dirichlet energy of a potential equal to `1` on `A` and `0` on `B`, and the equilibrium potential
 attains it. No connectivity is assumed. -/
@@ -451,7 +468,8 @@ theorem isLeast_dirichletEnergy_capacity (hAB : Disjoint A B) :
   · exact hitBefore_eq_zero_of_mem hx
   · rintro _ ⟨f, ⟨hfA, hfB⟩, rfl⟩
     exact N.dirichletEnergy_le_of_harmonicAt
-      (fun x hx => harmonicAt_hitBefore_of_notMem_union hx) (eqOn_hitBefore hAB hfA hfB)
+      (fun x hx => harmonicAt_hitBefore_of_notMem_union hx)
+      (eqOn_hitBefore (fun x hx _ => hfA x hx) hfB)
 
 /-- **The minimizer in Dirichlet's principle for sets is unique.** On a preconnected network, for
 disjoint `A` and `B` with `A ∪ B` nonempty, a potential equal to `1` on `A` and `0` on `B` has
@@ -460,7 +478,7 @@ theorem dirichletEnergy_eq_capacity_iff (hN : N.graph.Preconnected) (hAB : Disjo
     (hne : ((A : Set V) ∪ B).Nonempty) {f : V → ℝ} (hfA : ∀ x ∈ A, f x = 1)
     (hfB : ∀ x ∈ B, f x = 0) :
     N.dirichletEnergy f = N.capacity A B ↔ f = N.hitBefore A B := by
-  have hf := eqOn_hitBefore (N := N) hAB hfA hfB
+  have hf := eqOn_hitBefore (N := N) (fun x hx _ => hfA x hx) hfB
   rw [capacity_eq_dirichletEnergy hAB, N.dirichletEnergy_eq_add_dirichletEnergy_sub
       (fun x hx => harmonicAt_hitBefore_of_notMem_union hx) hf, add_eq_left,
     N.dirichletEnergy_eq_zero_iff_of_preconnected hN, ← sub_eq_zero (a := f)]

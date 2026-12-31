@@ -9,6 +9,7 @@ public import Mathlib.Topology.Algebra.Algebra.Equiv
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Topology.Algebra.PointTopology.Functoriality
+import TauCeti.Algebra.Coalgebra.Convolution.Points
 
 /-!
 # The topological group of points of an affine group scheme
@@ -75,6 +76,7 @@ its adelic points.
   `AlgHom.baseChangePointsMulEquiv`.
 * `TauCeti.PointTopology.baseChangePointsContinuousMulEquiv`: base change as an equivalence of
   topological monoids of points.
+* `TauCeti.AlgHom.continuous_pointsBaseChange`: base change of base-valued points is continuous.
 
 ## References
 
@@ -100,11 +102,7 @@ when the coefficients form a topological semiring. -/
 instance instContinuousMulWithConv : ContinuousMul (WithConv (H →ₐ[k] R)) where
   continuous_mul := continuous_withConv_iff.2 fun h ↦ by
     -- Writing `Δ h = ∑ i, h₁ i ⊗ h₂ i`, the value of `f * g` at `h` is `∑ i, f (h₁ i) * g (h₂ i)`.
-    have hsum (p : WithConv (H →ₐ[k] R) × WithConv (H →ₐ[k] R)) : (p.fst * p.snd).ofConv h =
-        ∑ i ∈ (ℛ k h).index, p.fst.ofConv ((ℛ k h).left i) * p.snd.ofConv ((ℛ k h).right i) := by
-      rw [AlgHom.convMul_apply, ← (ℛ k h).eq, map_sum]
-      simp
-    simp_rw [hsum]
+    simp_rw [AlgHom.convMul_apply_eq_sum _ _ (ℛ k h)]
     refine continuous_finsetSum _ fun i _ ↦ .mul ?_ ?_
     · exact (continuous_eval_ofConv _).comp continuous_fst
     · exact (continuous_eval_ofConv _).comp continuous_snd
@@ -123,13 +121,11 @@ instance instSeparatelyContinuousMulWithConv :
   continuous_const_mul {g} := continuous_withConv_iff.2 fun h ↦ by
     refine (continuous_eval_ofConv
       (∑ i ∈ (ℛ k h).index, g.ofConv ((ℛ k h).left i) • (ℛ k h).right i)).congr fun f ↦ ?_
-    rw [AlgHom.convMul_apply, ← (ℛ k h).eq]
-    simp
+    simp [AlgHom.convMul_apply_eq_sum _ _ (ℛ k h)]
   continuous_mul_const {g} := continuous_withConv_iff.2 fun h ↦ by
     refine (continuous_eval_ofConv
       (∑ i ∈ (ℛ k h).index, g.ofConv ((ℛ k h).right i) • (ℛ k h).left i)).congr fun f ↦ ?_
-    rw [AlgHom.convMul_apply, ← (ℛ k h).eq]
-    simp [mul_comm]
+    simp [AlgHom.convMul_apply_eq_sum _ _ (ℛ k h), mul_comm]
 
 end BaseRing
 
@@ -365,7 +361,9 @@ section BaseChangeMulEquiv
 
 variable {k K A R : Type*} [CommSemiring k] [CommSemiring K] [Algebra k K]
   [Semiring A] [Bialgebra k A] [CommSemiring R] [Algebra k R] [Algebra K R]
-  [IsScalarTower k K R] [TopologicalSpace R] [IsTopologicalSemiring R]
+  [IsScalarTower k K R] [TopologicalSpace R]
+
+variable [ContinuousAdd R] [ContinuousConstSMul K R]
 
 /-- For a bialgebra `A`, the inverse of `baseChangeConvHomeomorph` is the convolution-monoid
 isomorphism `AlgHom.baseChangePointsMulEquiv`, so base change of points is at once a homeomorphism
@@ -387,6 +385,14 @@ noncomputable def baseChangePointsContinuousMulEquiv :
   AlgHom.baseChangePointsMulEquiv.toContinuousMulEquiv fun s ↦ by
     rw [← coe_baseChangeConvHomeomorph_symm]
     exact Homeomorph.isOpen_preimage _
+
+/-- Extending a point of a bialgebra to the scalar extension is continuous if
+addition and multiplication by fixed scalars from `K` are continuous on `R`.
+Only finite sums of scalar multiples occur in the evaluation of a tensor. -/
+@[fun_prop]
+theorem continuous_baseChangePointsMulEquiv :
+    Continuous (AlgHom.baseChangePointsMulEquiv (k := k) (K := K) (A := A) (R := R)) :=
+  baseChangePointsContinuousMulEquiv.continuous
 
 /-- Extending a point uses the convolution monoid equivalence. -/
 @[simp]
@@ -419,6 +425,16 @@ theorem toHomeomorph_baseChangePointsContinuousMulEquiv :
   intro x
   rw [coe_baseChangeConvHomeomorph_symm]
   exact baseChangePointsContinuousMulEquiv_apply x
+
+/-- Base change of base-valued points to a topological algebra is continuous. -/
+@[fun_prop]
+theorem _root_.TauCeti.AlgHom.continuous_pointsBaseChange [TopologicalSpace k] [TopologicalSpace K]
+    [IsTopologicalSemiring K] [ContinuousSMul k K] :
+    Continuous (AlgHom.pointsBaseChange (k := k) (A := A) K) := by
+  rw [AlgHom.pointsBaseChange_def]
+  exact ((baseChangePointsContinuousMulEquiv (K := K)).continuous.comp
+    (AlgHom.continuous_mapValue (continuous_algebraMap k K))).congr fun _ ↦
+      baseChangePointsContinuousMulEquiv_apply _
 
 end BaseChangeMulEquiv
 
