@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Chart
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Regularity
-import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Existence
 import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.AlongMap
 import TauCeti.Geometry.Symplectic.Floer.Transversality.Conformal.Manifold.Parametric
 
@@ -199,14 +198,8 @@ theorem
   obtain ⟨Φ, r, hΦ, hfred⟩ :=
     hu.exists_isFloerPairOfPantsChart (F := F) hσ hc hF hK hKH hH hHs hJ hJc hJe hx κ
   refine ⟨Φ, r, hΦ, ?_⟩
-  -- The Levi-Civita connection of any metric is a smooth torsion-free connection.
-  obtain ⟨g⟩ := nonempty_contMDiffRiemannianMetric (IB := I) (n := (⊤ : ℕ∞)) (F := E)
-    (E := fun x : M ↦ TangentSpace I x)
-  let : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
-  have htor : (leviCivitaConnection I M).IsTorsionFree :=
-    (leviCivitaConnection I M).isTorsionFree_iff_torsion_eq_zero.mpr
-      (torsion_leviCivitaConnection_eq_zero I)
-  obtain ⟨hD, hDind⟩ := hfred (leviCivitaConnection I M) htor hp.le hpt
+  obtain ⟨cov, _, htor⟩ := exists_contMDiffCovariantDerivative_isTorsionFree I M
+  obtain ⟨hD, hDind⟩ := hfred cov htor hp.le hpt
   have hslice (z : ℝ × ℝ) (y : M) : ContMDiffAt I (𝓘(ℝ, ℝ × ℝ).prod I) (⊤ : ℕ∞)
       (fun y : M ↦ (z, y)) y := contMDiffAt_const.prodMk contMDiffAt_id
   have hσ' := hσ.isNondegenerate
