@@ -66,6 +66,13 @@ theorem sheafifyLiftToRingCat_hom :
       Functor.whiskerRight (sheafifyLift J φ B.property) (forget₂ CommRingCat RingCat) :=
   (rfl)
 
+/-- The extension of a presheaf ring map factors the original map through sheafification. -/
+@[reassoc (attr := simp)]
+theorem toSheafify_comp_sheafifyLiftToRingCat_hom :
+    Functor.whiskerRight (toSheafify J A) (forget₂ CommRingCat RingCat) ≫
+      (B.sheafifyLiftToRingCat φ).hom = Functor.whiskerRight φ (forget₂ CommRingCat RingCat) := by
+  rw [sheafifyLiftToRingCat_hom, ← Functor.whiskerRight_comp, toSheafify_sheafifyLift]
+
 /-- The extended ring map agrees with the original on images of presheaf sections. -/
 @[simp]
 theorem sheafifyLiftToRingCat_hom_app_toSheafify_apply (U : Cᵒᵖ) (r : A.obj U) :

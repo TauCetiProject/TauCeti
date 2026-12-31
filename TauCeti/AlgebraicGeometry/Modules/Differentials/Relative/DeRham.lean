@@ -41,7 +41,7 @@ variable {X S : Scheme.{u}} (f : X ⟶ S)
 /-- The relative de Rham complex, linear over the inverse-image structure sheaf. -/
 abbrev relativeDeRhamComplex : CochainComplex
     (SheafOfModules.{u} (TauCeti.SheafOfModules.ringCatSheaf f.inverseImageStructureSheaf)) ℕ :=
-  X.sheaf.sheafifiedDeRhamComplex f.inverseImageStructurePresheafHom
+  (Opens.grothendieckTopology X).sheafifiedDeRhamComplex f.inverseImageStructurePresheafHom
 
 /-- Degree `n` of the relative de Rham complex is the sheaf of exterior `n`-forms
 with scalars restricted to the inverse-image structure sheaf. -/
@@ -54,7 +54,7 @@ def relativeDeRhamComplexXIso (n : ℕ) :
 
 /-- The sheafification unit of the relative presheaf de Rham complex. -/
 abbrev relativeDeRhamComplexUnit :=
-  X.sheaf.sheafifiedDeRhamComplexUnit f.inverseImageStructurePresheafHom
+  (Opens.grothendieckTopology X).sheafifiedDeRhamComplexUnit f.inverseImageStructurePresheafHom
 
 /-- Under the comparison with the exterior power of the relative differential sheaf,
 elementary forms map to the corresponding coefficient times the wedge of universal
