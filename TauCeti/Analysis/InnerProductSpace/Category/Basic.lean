@@ -28,6 +28,12 @@ characterized by `Subsingleton`. The operator norm satisfies the C*-identity in 
 composition order, and complex Hilbert spaces form a `TauCeti.CStarCategory` whose spectral
 order on `End X` matches the Loewner inner-product order on `X →L[ℂ] X`.
 
+A self-adjoint idempotent `p` of a Hilbert space is the orthogonal projection onto its range, which
+is closed. The inclusion `v` of the range is an isometry whose adjoint is the corestriction of `p`,
+so `v† v = 1` and `v v† = p`. Hence Hilbert spaces have unitary splittings
+(`TauCeti.HilbertCat.instHasUnitarySplittings`), and likewise finite-dimensional Hilbert spaces
+(`TauCeti.FDHilbertCat.instHasUnitarySplittings`).
+
 The full subcategory `TauCeti.FDHilbertCat 𝕜` of finite-dimensional spaces inherits the linear
 dagger structure with finite-dimensional Banach Hom spaces, and over `ℂ` automatically inherits its
 `TauCeti.CStarCategory` structure via
@@ -422,6 +428,25 @@ theorem norm_endStarAlgEquiv (X : HilbertCat.{u, v} 𝕜) (a : End X) :
     0 ≤ End.of (X := X) f ↔ 0 ≤ f := by
   simpa only [End.of_zero] using endOf_le_iff (X := X) (f := 0) (g := f)
 
+/-- Hilbert spaces have unitary splittings: a self-adjoint idempotent is split by the inclusion of
+its range. -/
+instance instHasUnitarySplittings : HasUnitarySplittings (HilbertCat.{u, v} 𝕜) where
+  exists_isometry X p hp hpp := by
+    -- `HilbertCat` takes its morphisms, composition and dagger from continuous linear maps, so the
+    -- statements about `p` are statements about the operator `q`.
+    let q : X →L[𝕜] X := p
+    have hq : IsStarProjection q := ⟨hpp, hp⟩
+    obtain ⟨_, h⟩ := isStarProjection_iff_eq_starProjection_range.1 hq
+    have : CompleteSpace q.range :=
+      (ContinuousLinearMap.IsIdempotentElem.isClosed_range hq.isIdempotentElem).completeSpace_coe
+    have hv : (ContinuousLinearMap.adjoint q.range.subtypeL).comp q.range.subtypeL =
+        .id 𝕜 q.range := by
+      ext; simp [Submodule.adjoint_subtypeL]
+    have hvq : q.range.subtypeL.comp (ContinuousLinearMap.adjoint q.range.subtypeL) = q := by
+      rw [Submodule.adjoint_subtypeL]
+      exact h.symm
+    exact ⟨of 𝕜 q.range, ofHom q.range.subtypeL, hv, hvq⟩
+
 /-- Finite-dimensional Hilbert spaces, as an object property on `HilbertCat 𝕜`. -/
 abbrev isFiniteDimensional (𝕜 : Type u) [RCLike 𝕜] : ObjectProperty (HilbertCat.{u, v} 𝕜) :=
   fun H => FiniteDimensional 𝕜 H
@@ -561,6 +586,18 @@ example : ‖(𝟙 (FDHilbertCat.of ℂ PUnit.{v + 1}))‖ = 0 :=
 
 example : ‖(𝟙 (FDHilbertCat.of ℂ ℂ))‖ = 1 :=
   CStarCategory.norm_id (not_isZero_of_nontrivial (FDHilbertCat.of ℂ ℂ))
+
+/-- Finite-dimensional Hilbert spaces have unitary splittings. -/
+instance instHasUnitarySplittings : HasUnitarySplittings (FDHilbertCat.{u, v} 𝕜) where
+  exists_isometry X p hp hpp := by
+    obtain ⟨Y, v, hv, hvp⟩ := HasUnitarySplittings.exists_isometry X.obj p.hom
+      (congrArg (·.hom) hp) (congrArg (·.hom) hpp)
+    have hinj : Function.Injective v :=
+      Function.LeftInverse.injective (g := dagger v) fun y =>
+        congrArg (fun f : Y ⟶ Y => f y) hv
+    have : FiniteDimensional 𝕜 Y := .of_injective v.toLinearMap hinj
+    exact ⟨⟨Y, this⟩, ObjectProperty.homMk v, ObjectProperty.hom_ext _ hv,
+      ObjectProperty.hom_ext _ hvp⟩
 
 /-! ### The forgetful functor to modules -/
 
