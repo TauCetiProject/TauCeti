@@ -86,53 +86,27 @@ private theorem IsUniformlyC1On.exists_forall_eq_of_mem_ball {U : Set X} {r δ :
       ∀ C, 0 ≤ C → (∀ z ∈ U, ∀ y ∈ ball 0 r, ‖H z y‖ ≤ C) → ∀ z y, ‖G z y‖ ≤ C := by
   classical
   have hc := h.comp_right hκ hκc hκr
-  obtain ⟨K, hK⟩ := hc.exists_norm_fderiv_le
-  refine ⟨U.indicator fun z y ↦ H z (κ y), U.indicator fun z ↦ fderiv ℝ (fun y ↦ H z (κ y)),
-    fun z hz y hy ↦ ?_,
-    hc.continuousOn.congr fun q hq ↦ by simp [uncurry, hq.1],
-    hc.continuousOn_fderiv.congr fun q hq ↦ by simp [uncurry, hq.1], fun z y ↦ ?_,
-    ⟨K, fun z y ↦ ?_⟩,
-    ((uniformEquicontinuousOn_univ _).1 hc.uniformEquicontinuousOn_fderiv).indicator,
-    fun C hC hHC z y ↦ ?_⟩
+  set G : X → V → Y := U.indicator fun z y ↦ H z (κ y)
+  have hG {z : X} (hz : z ∈ U) : G z = fun y ↦ H z (κ y) := indicator_of_mem hz _
+  have hG0 {z : X} (hz : z ∉ U) : G z = 0 := indicator_of_notMem hz _
+  have hGc : IsUniformlyC1On U univ G := hc.congr isOpen_univ fun z hz y _ ↦ congrFun (hG hz) y
+  obtain ⟨hd, hK, hu⟩ :=
+    hGc.forall_hasFDerivAt_and_exists_norm_fderiv_le_and_uniformEquicontinuous fun z ↦ hG0
+  refine ⟨G, fun z ↦ fderiv ℝ (G z), fun z hz y hy ↦ ?_, hGc.continuousOn, hGc.continuousOn_fderiv,
+    hd, hK, hu, fun C hC hHC z y ↦ ?_⟩
   · have hev : (fun y ↦ H z (κ y)) =ᶠ[𝓝 y] H z := by
       filter_upwards [isOpen_ball.mem_nhds hy] with y' hy'
       rw [hκδ y' hy']
-    simp [hz, hκδ y hy, hev.fderiv_eq]
+    simp [hG hz, hκδ y hy, hev.fderiv_eq]
   · by_cases hz : z ∈ U
-    · simpa [hz] using (hc.differentiableAt z hz y (mem_univ y)).hasFDerivAt
-    · simpa [hz] using hasFDerivAt_zero (𝕜 := ℝ) (F := Y) y
-  · by_cases hz : z ∈ U
-    · simpa [hz] using hK z hz y (mem_univ y)
-    · simp [hz]
-  · by_cases hz : z ∈ U
-    · simpa [hz] using hHC z hz _ (hκr y)
-    · simpa [hz] using hC
+    · simpa [hG hz] using hHC z hz _ (hκr y)
+    · simpa [hG0 hz] using hC
 
 end Coefficients
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {p : ℝ≥0∞} [Fact (1 ≤ p)]
   {μ : Measure (ℝ × ℝ)} {X : Submodule ℝ (Lp (V × V × V) p μ)} {e : X →L[ℝ] (ℝ × ℝ →ᵇ V)}
   {U : Set (ℝ × ℝ)} {A : ℝ × ℝ → V → V →L[ℝ] V} {G : ℝ × ℝ → V → V} {r C : ℝ} {m n : ℕ}
-
-/-- A family `H` uniformly `C^m` on the ball `B(0, δ)`, read along the values `e x` of `x ∈ X`, is a
-`C^m` function of `x` near `0`, with values in `L^∞`. -/
-private theorem exists_contDiffAt_superposition {W : Type*} [NormedAddCommGroup W]
-    [NormedSpace ℝ W] (e : X →L[ℝ] (ℝ × ℝ →ᵇ V)) (hU : ∀ᵐ z ∂μ, z ∈ U) {δ : ℝ} (hδ : 0 < δ)
-    {H : ℝ × ℝ → V → W} (hc : ContinuousOn (uncurry H) (U ×ˢ ball 0 δ))
-    (hC : ∀ z ∈ U, ∀ y ∈ ball 0 δ, ‖H z y‖ ≤ C)
-    (hu : UniformEquicontinuousOn (fun z : U ↦ H z) (ball 0 δ))
-    (hH : IsUniformlyContDiffOn m U (ball 0 δ) H) :
-    ∃ Ψ : X → Lp W ∞ μ, ContDiffAt ℝ m Ψ 0 ∧ ∀ᶠ x in 𝓝 0, Ψ x =ᵐ[μ] fun z ↦ H z (e x z) := by
-  let E : X →L[ℝ] Lp V ∞ μ := toLpTop μ ℝ ∘L e
-  have hE0 : ball 0 δ ∈ 𝓝 (E 0) := by simpa using ball_mem_nhds _ hδ
-  refine ⟨fun x ↦ Lp.superpositionTop H (E x),
-    ((Lp.contDiffOn_superpositionTop hU hc hu hH).contDiffAt hE0).comp 0
-      E.contDiff.contDiffAt, ?_⟩
-  filter_upwards [E.continuous.continuousAt.preimage_mem_nhds hE0] with x hx
-  filter_upwards [Lp.coeFn_superpositionTop (Lp.memLp_top_superposition hU hc hC hx),
-    coeFn_toLpTop (𝕜 := ℝ) μ (e x)] with z h₁ h₂
-  rw [h₁]
-  simp only [E, ContinuousLinearMap.comp_apply, h₂]
 
 /-- **The linearization is a `C^m` function of the solution.** Let `A` and `G` be uniformly
 `C^(m+1)` on the ball `B(0, δ)`, and let `A₁`, `A₁'` and `G₁'` be globally defined coefficients that
@@ -159,12 +133,17 @@ private theorem contDiffAt_linearization (hU : ∀ᵐ z ∂μ, z ∈ U) {δ : �
   have hG'K' : ∀ z ∈ U, ∀ y ∈ ball 0 δ, ‖fderiv ℝ (G z) y‖ ≤ L := fun z hz y hy ↦
     hG₁ z hz y hy ▸ hG'K z y
   -- The coefficients along `x`, as `C^m` functions of `x` with values in `L^∞`.
-  obtain ⟨ΨA, hΨA, hΨAe⟩ := exists_contDiffAt_superposition e hU hδ hA₂.continuousOn hAC'
-    (hA₂.uniformEquicontinuousOn (convex_ball 0 δ)) (hA.of_le m.le_succ)
-  obtain ⟨ΨA', hΨA', hΨA'e⟩ := exists_contDiffAt_superposition e hU hδ hA₂.continuousOn_fderiv hA'K'
-    hA₂.uniformEquicontinuousOn_fderiv hA'
-  obtain ⟨ΨG', hΨG', hΨG'e⟩ := exists_contDiffAt_superposition e hU hδ hG₂.continuousOn_fderiv hG'K'
-    hG₂.uniformEquicontinuousOn_fderiv hG'
+  have h0 : (MemLp.zero : MemLp (0 : ℝ × ℝ → V) ∞ μ).toLp 0 + toLpTop μ ℝ (e 0) ∈ ball 0 δ := by
+    simpa using hδ
+  obtain ⟨hΨA, hΨAe⟩ := Lp.contDiffAt_superpositionTop_add_toLpTop e .zero hU hA₂.continuousOn hAC'
+    (hA₂.uniformEquicontinuousOn (convex_ball 0 δ)) (hA.of_le m.le_succ) h0
+  obtain ⟨hΨA', hΨA'e⟩ := Lp.contDiffAt_superpositionTop_add_toLpTop e .zero hU
+    hA₂.continuousOn_fderiv hA'K' hA₂.uniformEquicontinuousOn_fderiv hA' h0
+  obtain ⟨hΨG', hΨG'e⟩ := Lp.contDiffAt_superpositionTop_add_toLpTop e .zero hU
+    hG₂.continuousOn_fderiv hG'K' hG₂.uniformEquicontinuousOn_fderiv hG' h0
+  set ΨA' := fun x ↦ Lp.superpositionTop (fun z ↦ fderiv ℝ (A z))
+    ((MemLp.zero : MemLp (0 : ℝ × ℝ → V) ∞ μ).toLp 0 + toLpTop μ ℝ (e x))
+  change ∀ᶠ x in 𝓝 0, ΨA' x =ᵐ[μ] _ at hΨA'e
   have hv : ∀ᶠ x in 𝓝 (0 : X), ∀ z, e x z ∈ ball 0 δ := by
     filter_upwards [e.continuous.continuousAt.preimage_mem_nhds
       (by simpa using ball_mem_nhds _ hδ : ball 0 δ ∈ 𝓝 (e 0))] with x hx z
@@ -173,17 +152,17 @@ private theorem contDiffAt_linearization (hU : ∀ᵐ z ∂μ, z ∈ U) {δ : �
       ∞) := ContinuousLinearMap.contDiff _
   refine contDiffAt_quasilinearLinearization (b := 0) (ΨB := 0)
     (ΨA' := fun x ↦ Lp.operatorMultiplication ∞ (ΨA' x) ∘L toLpTop μ ℝ ∘L e) hU hA₁c hA₁'c hG₁'c
-    aestronglyMeasurable_zero hAC hA'K hG'K ?_ ?_ ?_ ?_ hΨA contDiffAt_const hΨG'
-    ((hM.contDiffAt.comp 0 hΨA').clm_comp contDiffAt_const)
+    aestronglyMeasurable_zero aestronglyMeasurable_zero (B := 0) (by simp) hAC hA'K hG'K
+    ?_ ?_ ?_ ?_ hΨA contDiffAt_const hΨG' ((hM.contDiffAt.comp 0 hΨA').clm_comp contDiffAt_const)
   · filter_upwards [hv, hΨAe] with x hx h
     filter_upwards [hU, h] with z hz h
-    simp [h, (hA₁ z hz _ (hx z)).1]
+    exact h.trans (by simp [(hA₁ z hz _ (hx z)).1])
   · refine .of_forall fun x ↦ ?_
     filter_upwards [Lp.coeFn_zero (V →L[ℝ] V) ∞ μ] with z hz
     simpa using hz
   · filter_upwards [hv, hΨG'e] with x hx h
     filter_upwards [hU, h] with z hz h
-    simp [h, hG₁ z hz _ (hx z)]
+    exact h.trans (by simp [hG₁ z hz _ (hx z)])
   · filter_upwards [hv, hΨA'e] with x hx h k
     filter_upwards [hU, h, Lp.operatorMultiplication_ae (ΨA' x) (toLpTop μ ℝ (e k)),
       coeFn_toLpTop (𝕜 := ℝ) μ (e k)] with z hz h h₁ h₂

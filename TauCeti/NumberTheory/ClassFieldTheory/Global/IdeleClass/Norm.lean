@@ -101,21 +101,6 @@ variable {K : Type} [Field K] [NumberField K]
 
 local notation "Ω" => FiniteGaloisIntermediateField K (SeparableClosure K)
 
-/-- An idele of `K`, extended to the bottom subextension of `Kˢ/K` or to `E`, is the same idele of
-`Kˢ`. -/
-private theorem ideleCoeffOf_bot_ideleExtension (E : Ω) (b : IdeleGroup (𝓞 K) K) :
-    ideleCoeffOf K ⊥ (.ofMul (GlobalNumberFields.ideleExtension K
-        ((⊥ : Ω) : IntermediateField K (SeparableClosure K)) b)) =
-      ideleCoeffOf K E (.ofMul (GlobalNumberFields.ideleExtension K E b)) := by
-  rw [← ideleCoeffOf_ideleTransition (bot_le : (⊥ : Ω) ≤ E)]
-  refine congrArg _ (congrArg _ (Units.ext ?_))
-  let _ := (IntermediateField.inclusion (bot_le : (⊥ : Ω) ≤ E)).toRingHom.toAlgebra
-  -- Both ways round, `x ∈ K` goes to the element `x` of `Kˢ`.
-  have : IsScalarTower K ((⊥ : Ω) : IntermediateField K (SeparableClosure K)) E :=
-    IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
-  rw [coe_ideleTransition, adeleTransition_apply, ← GlobalNumberFields.coe_ideleExtension,
-    ← MonoidHom.comp_apply, GlobalNumberFields.ideleExtension_comp]
-
 attribute [local instance] Subgroup.fintypeQuotientOfFiniteIndex in
 /-- The norm from the level of `W` to the level of `G_K`, where the fixed field of `W` is `E`, is
 the norm map of idele classes `N_{E/K}`. It is stated in the ambient module, for any `W₀ = ⊤`, so
@@ -134,9 +119,11 @@ private theorem coe_levelNorm_ideleClassLevelEquiv (E : Ω)
     (Units.map (GlobalNumberFields.adeleGaloisAction K E σ) a : IdeleGroup (𝓞 E) E)
   rw [Formation.levelNorm_top_apply_coe, finsum_eq_sum_of_fintype, ideleClassLevelEquiv_mk,
     ideleCoeffOfIntermediateField_coe, GlobalNumberFields.ideleClassNormMap_mk,
-    globalGroundEquiv_mk, ideleCoeffOf_bot_ideleExtension,
-    GlobalNumberFields.ideleExtension_ideleNormMap, ← hprod, ofMul_prod, map_sum (ideleCoeffOf K E),
-    map_sum (ideleClassMk K), map_sum (ideleClassCoeffEquivGlobalFormation K)]
+    ← coe_ideleClassLevelEquiv_ideleClassExtension_ground K hW,
+    GlobalNumberFields.ideleClassExtension_mk, ideleClassLevelEquiv_mk,
+    ideleCoeffOfIntermediateField_coe, GlobalNumberFields.ideleExtension_ideleNormMap, ← hprod,
+    ofMul_prod, map_sum (ideleCoeffOf K E), map_sum (ideleClassMk K),
+    map_sum (ideleClassCoeffEquivGlobalFormation K)]
   -- Each coset representative acts on the class of `a` through its restriction to `E`.
   refine Finset.sum_congr rfl fun q _ ↦ ?_
   rw [← ideleClassCoeffEquivGlobalFormation_smul, ← map_smul (ideleClassMk K), smul_ideleCoeffOf]

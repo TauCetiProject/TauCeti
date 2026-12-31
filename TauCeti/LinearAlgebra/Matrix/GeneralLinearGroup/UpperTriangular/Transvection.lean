@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Congruence
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection.Conjugation
 
 /-!
 # Upper transvections
@@ -16,7 +17,9 @@ any ring, to the upper-unitriangular subgroup. This lets upper transvections be 
 of the Borel subgroup `B` in the construction of the standard Tits system of `GLₙ₊₁`: they appear
 when an element of `B` is factored as a product with a transvection at a simple root, and,
 together with their conjugates by permutation matrices, in the proof that `B` and the permutation
-matrices generate `GLₙ(k)`. As elements of the upper-unitriangular group they detect its centre.
+matrices generate `GLₙ(k)`. The factorization is
+`TauCeti.UpperTriangularGroup.exists_eq_mul_transvectionUnit`. As elements of the
+upper-unitriangular group they detect its centre.
 
 Over a commutative ring, `TauCeti.transvectionUnit_mem_upperUnitriangularCongruenceSubgroup_iff`
 characterizes membership of any transvection `x_{ij}(a)` (`i ≠ j`) in the upper-unitriangular
@@ -27,6 +30,9 @@ condition characterizes membership in the upper-triangular congruence subgroup
 (`TauCeti.transvectionUnit_mem_upperTriangularCongruenceSubgroup_iff`). If `I` lies in the Jacobson
 radical, a transvection at any position off the diagonal splits off from an element of this subgroup
 (`TauCeti.exists_eq_mul_transvectionUnit_of_mem_upperTriangularCongruenceSubgroup`).
+
+Conjugating `x_{ij}(c)` by an upper-triangular matrix multiplies its `(i, j)` entry by a ratio of
+diagonal entries (`TauCeti.UpperTriangularGroup.coe_inv_mul_transvectionUnit_mul_apply_same`).
 -/
 
 public section
@@ -44,6 +50,17 @@ theorem transvectionUnit_mem_upperTriangularGroup [CommRing R] {i j : m} (hij : 
     transvectionUnit hij.ne c ∈ upperTriangularGroup m R := by
   rw [UpperTriangularGroup.mem_iff, coe_transvectionUnit]
   exact Matrix.blockTriangular_transvection (le_of_lt hij) c
+
+/-- For `b` upper triangular with diagonal `t` and `i ≠ j`, the entry of `b⁻¹ x_{ij}(c) b` at
+`(i, j)` is `tᵢ⁻¹ c tⱼ`. -/
+theorem UpperTriangularGroup.coe_inv_mul_transvectionUnit_mul_apply_same [CommRing R] {i j : m}
+    (hij : i ≠ j) (b : upperTriangularGroup m R) (c : R) :
+    (((b : GL m R)⁻¹ * transvectionUnit hij c * b : GL m R) : Matrix m m R) i j =
+      ((diag b i)⁻¹ : Rˣ) * c * diag b j := by
+  have hi : (((b : GL m R)⁻¹ : GL m R) : Matrix m m R) i i = ((diag b i)⁻¹ : Rˣ) := by
+    rw [← Subgroup.coe_inv, ← diag_apply_val, map_inv, Pi.inv_apply]
+  rw [TauCeti.coe_inv_mul_transvectionUnit_mul_apply, one_apply_ne hij, zero_add, hi,
+    diag_apply_val]
 
 /-- A transvection `e_ij(c) = 1 + c Eᵢⱼ` with `i < j` is upper unitriangular. -/
 theorem transvectionUnit_mem_upperUnitriangularGroup [Ring R] {i j : m} (hij : i < j) (c : R) :
@@ -105,5 +122,14 @@ theorem exists_eq_mul_transvectionUnit_of_mem_upperTriangularCongruenceSubgroup 
   · rw [coe_mul_transvectionUnit_apply, ite_eq_left rfl, ← he]
     simp
   · rw [← transvectionUnit_inv, inv_mul_cancel_right]
+
+/-- For `i ≠ j`, an upper-triangular matrix is a product of one whose `(i, j)` entry vanishes and a
+transvection at `(i, j)`. If `i > j`, the transvection is trivial. -/
+theorem UpperTriangularGroup.exists_eq_mul_transvectionUnit [CommRing R] {i j : m} (hij : i ≠ j)
+    {x : GL m R} (hx : x ∈ upperTriangularGroup m R) :
+    ∃ y ∈ upperTriangularGroup m R, (y : Matrix m m R) i j = 0 ∧
+      ∃ c : R, x = y * transvectionUnit hij c := by
+  rw [← upperTriangularCongruenceSubgroup_bot] at hx ⊢
+  exact exists_eq_mul_transvectionUnit_of_mem_upperTriangularCongruenceSubgroup bot_le hij hx
 
 end TauCeti

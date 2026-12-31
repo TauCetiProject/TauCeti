@@ -17,12 +17,16 @@ standard smooth over `ℤ` of relative dimension the number of roots plus the ra
 weight-block open `Ω` of the group scheme of a Chevalley datum is isomorphic to `U⁻ × T × U` over
 `ℤ` (`TauCeti.DynkinType.ChevalleyDatum.bigCellParametrization_bijective`), the same holds for `Ω`.
 In particular the group scheme is smooth over `ℤ` along the open subscheme `Ω`, which contains the
-identity section. Smoothness of the group scheme outside `Ω`, including along the translates of
-`Ω`, is not proved here.
+identity section. The translates of `Ω` by representatives of the Weyl group cover the group scheme,
+which is therefore smooth over `ℤ`; this is proved in
+`TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Cover`.
 
 ## Main results
 
-* `BigCellCoordinateRing.isStandardSmoothOfRelativeDimension`: the coordinate
+* `BigCellCoordinateRing.isStandardSmoothOfRelativeDimension_card`: the coordinate ring of
+  `U⁻ × T × U`, for a split torus `T` of any rank, is standard smooth over `ℤ` of relative dimension
+  the rank of `T` plus the number of roots.
+* `BigCellCoordinateRing.isStandardSmoothOfRelativeDimension`: for a Chevalley datum, the coordinate
   ring of `U⁻ × T × U` is standard smooth over `ℤ` of relative dimension `t.rank + t.numRoots`.
 * `ChevalleyDatum.smoothOfRelativeDimension_blockBigCellι_comp_groupScheme_X_hom`:
   the open subscheme `Ω` is smooth over `ℤ` of relative dimension `t.rank + t.numRoots`.
@@ -38,18 +42,26 @@ open AlgebraicGeometry CategoryTheory MvPolynomial TauCeti.UniversalEnvelopingAl
 
 namespace TauCeti.DynkinType
 
-/-- The coordinate ring of `U⁻ × T × U` is standard smooth over `ℤ`, of relative dimension the rank
-plus the number of roots. -/
+/-- The coordinate ring of `U⁻ × T × U`, for a split torus `T` with coordinates `κ`, is standard
+smooth over `ℤ`, of relative dimension the rank of the torus plus the number of roots. -/
+instance BigCellCoordinateRing.isStandardSmoothOfRelativeDimension_card (t : DynkinType)
+    (κ : Type) [Fintype κ] :
+    Algebra.IsStandardSmoothOfRelativeDimension (Fintype.card κ + t.numRoots) ℤ
+      (t.BigCellCoordinateRing κ) := by
+  have := Algebra.IsStandardSmoothOfRelativeDimension.mvPolynomial ℤ (Fin t.numRoots ⊕ κ)
+  have : Algebra.IsStandardSmoothOfRelativeDimension 0
+      (MvPolynomial (Fin t.numRoots ⊕ κ) ℤ) (t.BigCellCoordinateRing κ) :=
+    .localization_away (∏ i : κ, X (Sum.inr i))
+  simpa [add_comm] using Algebra.IsStandardSmoothOfRelativeDimension.trans
+    (Nat.card (Fin t.numRoots ⊕ κ)) 0 ℤ
+    (MvPolynomial (Fin t.numRoots ⊕ κ) ℤ) (t.BigCellCoordinateRing κ)
+
+/-- The coordinate ring of the big cell of a Chevalley datum is standard smooth over `ℤ`, of
+relative dimension the rank plus the number of roots. -/
 instance BigCellCoordinateRing.isStandardSmoothOfRelativeDimension (t : DynkinType) :
     Algebra.IsStandardSmoothOfRelativeDimension (t.rank + t.numRoots) ℤ
       t.BigCellCoordinateRing := by
-  have := Algebra.IsStandardSmoothOfRelativeDimension.mvPolynomial ℤ (Fin t.numRoots ⊕ Fin t.rank)
-  have : Algebra.IsStandardSmoothOfRelativeDimension 0
-      (MvPolynomial (Fin t.numRoots ⊕ Fin t.rank) ℤ) t.BigCellCoordinateRing :=
-    .localization_away (∏ i : Fin t.rank, X (Sum.inr i))
-  simpa [add_comm] using Algebra.IsStandardSmoothOfRelativeDimension.trans
-    (Nat.card (Fin t.numRoots ⊕ Fin t.rank)) 0 ℤ
-    (MvPolynomial (Fin t.numRoots ⊕ Fin t.rank) ℤ) t.BigCellCoordinateRing
+  simpa using BigCellCoordinateRing.isStandardSmoothOfRelativeDimension_card t (Fin t.rank)
 
 namespace ChevalleyDatum
 

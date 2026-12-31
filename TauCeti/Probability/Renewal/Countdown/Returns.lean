@@ -8,10 +8,13 @@ module
 public import TauCeti.Probability.Renewal.Countdown.Basic
 public import TauCeti.Probability.Process.Markov.Chain
 public import Mathlib.Probability.Process.HittingTime
+import TauCeti.Probability.MarkovChain.Reachability
 
 /-!
 # First returns of the renewal countdown chain
 
+Almost every path of the countdown chain counts down from its state at any time `m`, so that
+`X (m + k) = X m - k` for `k ≤ X m`.
 For the countdown chain with reset law `μ`, the first entrance to zero at or after time `m`
 is almost surely `m + X m`. In particular the positive return time to zero is `1 + X 1`.
 Started at zero, `X 1` has law `μ`, so the return time has the law of the reset plus one.
@@ -40,37 +43,37 @@ namespace MeasureTheory.Measure
 
 variable (μ : Measure ℕ) [IsProbabilityMeasure μ]
 
-private theorem ae_countdown_step (ν : Measure ℕ) [SFinite ν] :
+private theorem ae_countdown_step (ν : Measure ℕ) :
     ∀ᵐ ω ∂markovChainLaw ν μ.countdownKernel,
       ∀ n, ω n ≠ 0 → ω (n + 1) = ω n - 1 := by
-  apply ae_all_iff.2
-  intro n
-  have hpair : Measurable (fun ω : ℕ → ℕ => (ω n, ω (n + 1))) := by fun_prop
-  rw [← ae_map_iff hpair.aemeasurable
-    (p := fun z : ℕ × ℕ => z.1 ≠ 0 → z.2 = z.1 - 1)
-    (to_countable _).measurableSet, markovChainLaw_map_pair_succ]
-  apply (Measure.ae_compProd_iff (to_countable _).measurableSet).2
-  apply ae_of_all
-  intro j
-  cases j <;> simp
+  filter_upwards [μ.countdownKernel.ae_forall_apply_singleton_ne_zero ν] with ω hω n hn
+  obtain ⟨j, hj⟩ := Nat.exists_eq_succ_of_ne_zero hn
+  have h := hω n
+  rw [hj, Nat.succ_eq_add_one, countdownKernel_succ] at h
+  have hmem : j = ω (n + 1) := by simpa using h
+  omega
+
+/-- Almost every path of the countdown chain counts down deterministically from its state at any
+time `m`: `X (m + k) = X m - k` for every `k ≤ X m`. This holds for every initial measure. -/
+theorem ae_forall_apply_add_countdownKernel (ν : Measure ℕ) :
+    ∀ᵐ ω ∂markovChainLaw ν μ.countdownKernel, ∀ m k, k ≤ ω m → ω (m + k) = ω m - k := by
+  filter_upwards [ae_countdown_step μ ν] with ω hω m k
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    intro hk
+    have hi := ih (by omega)
+    have hpos : ω (m + k) ≠ 0 := by omega
+    rw [← Nat.add_assoc, hω (m + k) hpos, hi]
+    omega
 
 /-- The first zero at or after any deterministic time is reached by counting down from the
-state at that time. This includes entrance at time zero and allows any s-finite initial
-law. -/
-theorem ae_hittingAfter_countdownKernel (ν : Measure ℕ) [SFinite ν] (m : ℕ) :
+state at that time. This includes entrance at time zero and holds for every initial measure. -/
+theorem ae_hittingAfter_countdownKernel (ν : Measure ℕ) (m : ℕ) :
     ∀ᵐ ω ∂markovChainLaw ν μ.countdownKernel,
       Function.hittingAfter ω {0} m = ((m + ω m : ℕ) : WithTop ℕ) := by
-  filter_upwards [ae_countdown_step μ ν] with ω hω
-  have hdown : ∀ k, k ≤ ω m → ω (m + k) = ω m - k := by
-    intro k
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      intro hk
-      have hi := ih (by omega)
-      have hpos : ω (m + k) ≠ 0 := by omega
-      rw [← Nat.add_assoc, hω (m + k) hpos, hi]
-      omega
+  filter_upwards [μ.ae_forall_apply_add_countdownKernel ν] with ω hω
+  have hdown := hω m
   apply le_antisymm
   · exact Function.hittingAfter_le_of_mem (Nat.le_add_right _ _) (by simp [hdown _ le_rfl])
   · apply le_of_not_gt
@@ -87,11 +90,9 @@ theorem hasLaw_hittingAfter_countdownKernel :
     HasLaw (fun ω : ℕ → ℕ => Function.hittingAfter ω {0} 1)
       (μ.map (fun j => ((j + 1 : ℕ) : WithTop ℕ)))
       (markovChainLaw (dirac 0) μ.countdownKernel) := by
-  have heval : HasLaw (fun ω : ℕ → ℕ => ω 1) μ
-      (markovChainLaw (dirac 0) μ.countdownKernel) := by
-    refine ⟨(measurable_pi_apply 1).aemeasurable, ?_⟩
-    rw [Measure.markovChainLaw_map_eval, pow_one,
-      Measure.dirac_bind μ.countdownKernel.measurable, countdownKernel_zero]
+  have heval : HasLaw (fun ω : ℕ → ℕ => ω 1) μ (markovChainLaw (dirac 0) μ.countdownKernel) :=
+    ⟨(measurable_pi_apply 1).aemeasurable,
+      (markovChainLaw_dirac_map_eval_one _ 0).trans μ.countdownKernel_zero⟩
   have hshift := (hasLaw_map
     (measurable_of_countable (fun j : ℕ => ((j + 1 : ℕ) : WithTop ℕ))).aemeasurable).fun_comp heval
   apply hshift.congr
