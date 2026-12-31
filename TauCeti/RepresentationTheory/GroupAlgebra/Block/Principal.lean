@@ -211,12 +211,9 @@ theorem centerCongr_domCongr_principalBlockIdempotent {G' : Type*} [Monoid G'] [
       principalBlockIdempotent k G' := by
   refine ((isBlockIdempotent_principalBlockIdempotent k G).domCongr
     σ).eq_principalBlockIdempotent_iff.2 ?_
-  have hcoe : (Subalgebra.centerCongr (MonoidAlgebra.domCongr k k σ)
-      (principalBlockIdempotent k G) : MonoidAlgebra k G') =
-        MonoidAlgebra.domCongr k k σ (principalBlockIdempotent k G : MonoidAlgebra k G) :=
-    Subalgebra.centerCongr_apply_coe _ _
-  rw [centerAugmentation_apply, hcoe, domCongr_eq_mapDomainRingHom, ← RingHom.comp_apply,
-    augmentation_comp_mapDomainRingHom, augmentation_principalBlockIdempotent]
+  have hσ : Function.Surjective σ.toMonoidHom := by simpa using σ.surjective
+  rw [← centerMapDomain_mulEquiv σ hσ, centerAugmentation_centerMapDomain,
+    centerAugmentation_principalBlockIdempotent]
   exact one_ne_zero
 
 /-- Every block idempotent other than the principal one has augmentation `0`. -/

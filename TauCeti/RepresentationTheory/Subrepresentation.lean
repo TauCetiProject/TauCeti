@@ -877,11 +877,13 @@ theorem asSubmodule_cyclicSubrepresentation (v : W) :
       (Submodule.span A[G] {v} : Submodule A[G] ρ.asModule) := by
   refine le_antisymm (fun w hw ↦ ?_) <|
     (Submodule.span_singleton_le_iff_mem (M := ρ.asModule) v _).2 <|
-      Subrepresentation.mem_asSubmodule_iff.2 (mem_cyclicSubrepresentation_self v)
+      (Subrepresentation.mem_asSubmodule_iff (ρ := ρ) (v := (v : W))).2
+        (mem_cyclicSubrepresentation_self v)
   have h : cyclicSubrepresentation ρ v ≤ Subrepresentation.ofSubmodule' (Submodule.span A[G] {v}) :=
     cyclicSubrepresentation_le_iff.2 <| Subrepresentation.mem_ofSubmodule'_iff.2 <|
       Submodule.mem_span_singleton_self (M := ρ.asModule) v
-  exact Subrepresentation.mem_ofSubmodule'_iff.1 (h (Subrepresentation.mem_asSubmodule_iff.1 hw))
+  exact (Subrepresentation.mem_ofSubmodule'_iff (ρ := ρ) (w := (w : W))).1 <|
+    h ((Subrepresentation.mem_asSubmodule_iff (ρ := ρ) (v := (w : W))).1 hw)
 
 /-- A vector lies in `A[G] · v` exactly when it is the image of `v` under the action of an element
 of the monoid algebra. -/
