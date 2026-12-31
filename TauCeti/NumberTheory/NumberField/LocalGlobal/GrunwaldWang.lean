@@ -12,7 +12,6 @@ public import TauCeti.Algebra.Group.PowerClassGroup.Reduction
 public import TauCeti.NumberTheory.Cyclotomic.Exceptional
 public import TauCeti.NumberTheory.NumberField.Global.Places.Completion
 import TauCeti.FieldTheory.PowerDescent
-import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.LocalGlobal.Powers
 import TauCeti.RingTheory.RootsOfUnity.Basic
 
