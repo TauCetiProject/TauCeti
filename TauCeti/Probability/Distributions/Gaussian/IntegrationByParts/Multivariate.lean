@@ -64,9 +64,9 @@ along the selected coordinate suffices, with the same two integrability conditio
 * `TauCeti.Probability.integral_fderiv_sub_eq_mul_integral_laplacian_multivariateGaussian`:
   Stein's identity in Laplacian form, `E[Df(X) (X - θ)] = v E[Δf(X)]` for `X ~ N(θ, v I)`,
   the sum over the coordinates of Stein's identity applied to the partial derivatives `∂ᵢ f`.
-* `TauCeti.Probability.integral_inner_sub_mul_eq_mul_integral_fderiv_multivariateGaussian` and its
-  version `..._of_hasCompactSupport` for compactly supported `f`: Stein's identity along a
-  direction, `E[⟪a, X - θ⟫ f(X)] = v E[Df(X) a]` for `X ~ N(θ, v I)`.
+* `TauCeti.Probability.integral_inner_sub_smul_eq_smul_integral_fderiv_multivariateGaussian` and
+  its version `..._of_hasCompactSupport` for compactly supported `f`: Stein's identity along a
+  direction, `E[⟪a, X - θ⟫ • f(X)] = v • E[Df(X) a]` for `X ~ N(θ, v I)`.
 
 ## Implementation notes
 
@@ -76,11 +76,12 @@ summand, the identity is the one-dimensional Gaussian integration by parts in th
 `L X`, and Fubini's theorem on the product law reassembles it. When `L c = 0` the variable `L X`
 is almost surely constant and `c = 0`, so both sides vanish.
 
-The isotropic identities are the functional form for the coordinate functional `x ↦ x i`, whose
-covariance vector under `N(θ, v I)` is `v • eᵢ`. Only the derivative along `eᵢ` enters, which is
-why they need no integrability of the other partial derivatives. The basis form and the
-isotropic forms share the computation of that covariance vector,
-`ProbabilityTheory.HasGaussianLaw.apply_sum_covariance_smul_eq_covariance`.
+The isotropic identities are the functional form for the functional `x ↦ ⟪a, x⟫`, whose
+covariance vector under `N(θ, v I)` is `v • a` by
+`ProbabilityTheory.HasLaw.covariance_inner_multivariateGaussian`. Only the derivative along `a`
+enters, which is why they need no integrability of the other directional derivatives. The
+coordinate identity is the case `a = eᵢ`. The basis form computes the covariance vector of a
+coordinate through `ProbabilityTheory.HasGaussianLaw.apply_sum_covariance_smul_eq_covariance`.
 
 ## References
 
@@ -343,6 +344,51 @@ open scoped RealInnerProductSpace
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
+/-- **Stein's identity along a direction** for `X ~ N(θ, v I)`, `v ≥ 0`: for a differentiable `f`
+such that `⟪a, x - θ⟫ • f(x)` and `Df(x) a` are integrable,
+`E[⟪a, X - θ⟫ • f(X)] = v • E[Df(X) a]`. This is the multivariate Gaussian integration by parts
+along `x ↦ ⟪a, x⟫`, whose covariance vector is `v • a`. -/
+theorem integral_inner_sub_smul_eq_smul_integral_fderiv_multivariateGaussian {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {v : ℝ} (hv : 0 ≤ v) {θ : EuclideanSpace ℝ ι}
+    {f : EuclideanSpace ℝ ι → F} (hf : Differentiable ℝ f) (a : EuclideanSpace ℝ ι)
+    (hxf : Integrable (fun x ↦ ⟪a, x - θ⟫ • f x) (multivariateGaussian θ (v • (1 : Matrix ι ι ℝ))))
+    (hdf : Integrable (fun x ↦ fderiv ℝ f x a) (multivariateGaussian θ (v • (1 : Matrix ι ι ℝ)))) :
+    ∫ x, ⟪a, x - θ⟫ • f x ∂multivariateGaussian θ (v • (1 : Matrix ι ι ℝ)) =
+      v • ∫ x, fderiv ℝ f x a ∂multivariateGaussian θ (v • (1 : Matrix ι ι ℝ)) := by
+  by_cases hF : CompleteSpace F
+  swap
+  · rw [integral_of_not_completeSpace hF, integral_of_not_completeSpace hF, smul_zero]
+  set P := multivariateGaussian θ (v • (1 : Matrix ι ι ℝ))
+  have hS : (v • (1 : Matrix ι ι ℝ)).PosSemidef := Matrix.PosSemidef.one.smul hv
+  have hmean : ∫ x, ⟪a, x⟫ ∂P = ⟪a, θ⟫ := by
+    rw [integral_inner IsGaussian.integrable_fun_id, integral_id_multivariateGaussian]
+  -- The covariance vector of `x ↦ ⟪a, x⟫` is `v • a`.
+  have hc (L' : StrongDual ℝ (EuclideanSpace ℝ ι)) :
+      L' (v • a) = cov[fun x ↦ L' (id x), fun x ↦ innerSL ℝ a (id x); P] := by
+    obtain ⟨u, rfl⟩ := (InnerProductSpace.toDual ℝ _).surjective L'
+    have h := (HasLaw.id (μ := P)).covariance_inner_multivariateGaussian hS u a
+    simp only [id] at h
+    simp [h, InnerProductSpace.toDual_apply_apply, inner_smul_right]
+  have h := IsGaussian.hasGaussianLaw_id.integral_dual_sub_smul_eq_integral_fderiv
+    (innerSL ℝ a) hc f hf (by simpa [hmean, inner_sub_right] using hxf)
+    (by simp only [id, map_smul]; exact hdf.smul v)
+  simpa [hmean, inner_sub_right, integral_smul] using h
+
+/-- **Stein's identity along a direction** for `X ~ N(θ, v I)`, `v ≥ 0`, and a function `f` of class
+`C¹` with compact support: `E[⟪a, X - θ⟫ • f(X)] = v • E[Df(X) a]` for every vector `a`. -/
+theorem integral_inner_sub_smul_eq_smul_integral_fderiv_multivariateGaussian_of_hasCompactSupport
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {v : ℝ} (hv : 0 ≤ v)
+    (θ : EuclideanSpace ℝ ι) {f : EuclideanSpace ℝ ι → F} (hf : ContDiff ℝ 1 f)
+    (hfc : HasCompactSupport f) (a : EuclideanSpace ℝ ι) :
+    ∫ x, ⟪a, x - θ⟫ • f x ∂multivariateGaussian θ (v • (1 : Matrix ι ι ℝ)) =
+      v • ∫ x, fderiv ℝ f x a ∂multivariateGaussian θ (v • (1 : Matrix ι ι ℝ)) :=
+  integral_inner_sub_smul_eq_smul_integral_fderiv_multivariateGaussian hv
+    (hf.differentiable one_ne_zero) a
+    ((((innerSL ℝ a).continuous.comp (continuous_id.sub continuous_const)).smul
+      hf.continuous).integrable_of_hasCompactSupport hfc.smul_left)
+    (((hf.continuous_fderiv one_ne_zero).clm_apply continuous_const).integrable_of_hasCompactSupport
+      ((hfc.fderiv ℝ).mono fun x hx h ↦ hx (by simp [h])))
+
 /-- **Stein's identity** for a real function under `N(θ, v I)`, `v ≥ 0`: for a differentiable `f`
 such that `(xᵢ - θᵢ) f` and the partial derivative `∂ᵢ f` are integrable,
 `E[(Xᵢ - θᵢ) f(X)] = v E[∂ᵢ f(X)]`. -/
@@ -355,21 +401,9 @@ theorem integral_sub_mul_eq_mul_integral_fderiv_multivariateGaussian {v : ℝ} (
     ∫ x, (x i - θ i) * f x ∂multivariateGaussian θ (v • (1 : Matrix ι ι ℝ)) =
       v * ∫ x, fderiv ℝ f x (EuclideanSpace.single i 1)
         ∂multivariateGaussian θ (v • (1 : Matrix ι ι ℝ)) := by
-  set P := multivariateGaussian θ (v • (1 : Matrix ι ι ℝ))
-  have hS : (v • (1 : Matrix ι ι ℝ)).PosSemidef := Matrix.PosSemidef.one.smul hv
-  have hmean : ∫ x, x i ∂P = θ i := by
-    simp [P]
-  -- The covariance vector of the coordinate functional `x ↦ x i` is `v • eᵢ`.
-  have hc (L' : StrongDual ℝ (EuclideanSpace ℝ ι)) :
-      L' (v • EuclideanSpace.single i 1) =
-        cov[fun x ↦ L' x, fun x ↦ EuclideanSpace.proj (𝕜 := ℝ) i x; P] := by
-    have h := IsGaussian.hasGaussianLaw_id.apply_sum_covariance_smul_eq_covariance (P := P)
-      (EuclideanSpace.basisFun ι ℝ).toBasis i L'
-    simpa [P, covariance_eval_multivariateGaussian hS, Matrix.one_apply] using h
-  have h := IsGaussian.hasGaussianLaw_id.integral_dual_sub_smul_eq_integral_fderiv
-    (EuclideanSpace.proj i) hc f hf (by simpa [hmean] using hxf)
-    (by simpa using hdf.const_mul v)
-  simpa [hmean, integral_const_mul] using h
+  simpa [EuclideanSpace.inner_single_left] using
+    integral_inner_sub_smul_eq_smul_integral_fderiv_multivariateGaussian hv hf
+      (EuclideanSpace.single i 1) (by simpa [EuclideanSpace.inner_single_left] using hxf) hdf
 
 /-- **Stein's identity** for `X ~ N(θ, v I)`, `v ≥ 0`, and a differentiable vector field
 `g ∈ L²` whose `i`-th diagonal partial derivative `∂ᵢ gᵢ` is integrable:
@@ -435,56 +469,6 @@ theorem integral_fderiv_sub_eq_mul_integral_laplacian_multivariateGaussian {v : 
   have h := integral_sub_mul_eq_mul_integral_fderiv_multivariateGaussian hv (hdi i) i (hA i)
     (by simpa only [hb] using hB i)
   simpa only [hb] using h
-
-/-- **Stein's identity along a direction** for `X ~ N(θ, v I)`, `v ≥ 0`: for a differentiable `f`
-such that `‖x - θ‖ |f(x)|` and `‖Df(x)‖` are integrable, `E[⟪a, X - θ⟫ f(X)] = v E[Df(X) a]` for
-every vector `a`. -/
-theorem integral_inner_sub_mul_eq_mul_integral_fderiv_multivariateGaussian {v : ℝ} (hv : 0 ≤ v)
-    {θ : EuclideanSpace ℝ ι} {f : EuclideanSpace ℝ ι → ℝ} (hf : Differentiable ℝ f)
-    (a : EuclideanSpace ℝ ι)
-    (hxf : Integrable (fun x ↦ ‖x - θ‖ * ‖f x‖) (multivariateGaussian θ (v • (1 : Matrix ι ι ℝ))))
-    (hdf : Integrable (fun x ↦ ‖fderiv ℝ f x‖) (multivariateGaussian θ (v • (1 : Matrix ι ι ℝ)))) :
-    ∫ x, ⟪a, x - θ⟫ * f x ∂multivariateGaussian θ (v • (1 : Matrix ι ι ℝ)) =
-      v * ∫ x, fderiv ℝ f x a ∂multivariateGaussian θ (v • (1 : Matrix ι ι ℝ)) := by
-  set P := multivariateGaussian θ (v • (1 : Matrix ι ι ℝ))
-  set b := EuclideanSpace.basisFun ι ℝ
-  have hb (i : ι) : b i = EuclideanSpace.single i 1 := EuclideanSpace.basisFun_apply ι ℝ i
-  have hA (i : ι) : Integrable (fun x ↦ (x i - θ i) * f x) P := by
-    refine hxf.mono' (((continuous_apply i).comp (PiLp.continuous_ofLp 2 _) |>.sub
-      continuous_const).mul hf.continuous).aestronglyMeasurable (.of_forall fun x ↦ ?_)
-    rw [norm_mul]
-    gcongr
-    simpa using PiLp.norm_apply_le (x - θ) i
-  have hB (i : ι) : Integrable (fun x ↦ fderiv ℝ f x (b i)) P := by
-    refine hdf.mono' (measurable_fderiv_apply_const ℝ _ (b i)).aestronglyMeasurable
-      (.of_forall fun x ↦ ?_)
-    exact ((fderiv ℝ f x).le_opNorm _).trans (by simp)
-  have hlhs (x : EuclideanSpace ℝ ι) : ⟪a, x - θ⟫ * f x = ∑ i, a i * ((x i - θ i) * f x) := by
-    simp [PiLp.inner_apply, Finset.mul_sum, mul_comm, mul_left_comm]
-  have hrhs (x : EuclideanSpace ℝ ι) : fderiv ℝ f x a = ∑ i, a i * fderiv ℝ f x (b i) := by
-    conv_lhs => rw [← b.sum_repr a]
-    simp [b]
-  simp_rw [hlhs, hrhs]
-  rw [integral_finsetSum _ fun i _ ↦ (hA i).const_mul _,
-    integral_finsetSum _ fun i _ ↦ (hB i).const_mul _, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  have h := integral_sub_mul_eq_mul_integral_fderiv_multivariateGaussian hv hf i (hA i)
-    (by simpa only [hb] using hB i)
-  rw [integral_const_mul, integral_const_mul, h, hb]
-  ring
-
-/-- **Stein's identity along a direction** for `X ~ N(θ, v I)`, `v ≥ 0`, and a function `f` of class
-`C¹` with compact support: `E[⟪a, X - θ⟫ f(X)] = v E[Df(X) a]` for every vector `a`. -/
-theorem integral_inner_sub_mul_eq_mul_integral_fderiv_multivariateGaussian_of_hasCompactSupport
-    {v : ℝ} (hv : 0 ≤ v) (θ : EuclideanSpace ℝ ι) {f : EuclideanSpace ℝ ι → ℝ}
-    (hf : ContDiff ℝ 1 f) (hfc : HasCompactSupport f) (a : EuclideanSpace ℝ ι) :
-    ∫ x, ⟪a, x - θ⟫ * f x ∂multivariateGaussian θ (v • (1 : Matrix ι ι ℝ)) =
-      v * ∫ x, fderiv ℝ f x a ∂multivariateGaussian θ (v • (1 : Matrix ι ι ℝ)) := by
-  have hc : Continuous fun x : EuclideanSpace ℝ ι ↦ ‖x - θ‖ * ‖f x‖ :=
-    (continuous_id.sub continuous_const).norm.mul hf.continuous.norm
-  exact integral_inner_sub_mul_eq_mul_integral_fderiv_multivariateGaussian hv
-    (hf.differentiable one_ne_zero) a (hc.integrable_of_hasCompactSupport hfc.norm.mul_left)
-    ((hf.continuous_fderiv one_ne_zero).norm.integrable_of_hasCompactSupport (hfc.fderiv ℝ).norm)
 
 end Isotropic
 

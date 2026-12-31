@@ -137,11 +137,12 @@ theorem integral_inner_mul_laplacian_sub_fderiv_multivariateGaussian (hv : 0 ≤
     (hfc : HasCompactSupport f) :
     ∫ x, ⟪a, x⟫ * (v * Δ f x - fderiv ℝ f x x) ∂multivariateGaussian 0 (v • (1 : Matrix ι ι ℝ)) =
       -∫ x, ⟪a, x⟫ * f x ∂multivariateGaussian 0 (v • (1 : Matrix ι ι ℝ)) := by
-  have h := integral_inner_sub_mul_eq_mul_integral_fderiv_multivariateGaussian_of_hasCompactSupport
+  have h :=
+    integral_inner_sub_smul_eq_smul_integral_fderiv_multivariateGaussian_of_hasCompactSupport
     hv 0 (hf.of_le one_le_two) hfc a
   rw [integral_mul_laplacian_sub_fderiv_multivariateGaussian_of_hasCompactSupport hv
     (g := fun x ↦ ⟪a, x⟫) (innerSL ℝ a).contDiff hf hfc]
-  simp only [sub_zero] at h
+  simp only [sub_zero, smul_eq_mul] at h
   simp [gradient_inner_const_left, inner_gradient_right, h]
 
 /-- **The spectral gap of `N(0, v I)`**, `v ≥ 0`: `Var f ≤ -∫ f (v Δ f - Df(x) x)` for `f` twice

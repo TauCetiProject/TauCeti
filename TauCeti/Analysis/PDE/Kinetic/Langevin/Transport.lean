@@ -11,9 +11,11 @@ public import TauCeti.Analysis.PDE.Kinetic.Langevin.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.Gradient
+import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.PDE.Kinetic.Langevin.MicroscopicCoercivity
 import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.QuadraticForm.Moments
+import TauCeti.Probability.Distributions.Gibbs.IntegrationByParts
 import TauCeti.Probability.OrnsteinUhlenbeck.Isotropic
 import TauCeti.Topology.Algebra.Support
 
@@ -273,8 +275,8 @@ theorem velocityAverage_langevinAnti_langevinAnti_comp_fst (hβ : 0 ≤ β)
     (hsq.const_mul ‖B‖).mono' (by fun_prop) (.of_forall fun ω ↦ by
       simpa [sq, mul_assoc] using B.le_opNorm₂ ω ω)
   have hΔ : Δ g x = ∑ i, B (EuclideanSpace.single i 1) (EuclideanSpace.single i 1) := by
-    simp [laplacian_eq_iteratedFDeriv_orthonormalBasis g (EuclideanSpace.basisFun ι ℝ),
-      iteratedFDeriv_two_apply, B]
+    simpa [B] using
+      laplacian_eq_sum_fderiv_fderiv_orthonormalBasis (EuclideanSpace.basisFun ι ℝ) g x
   have hmean : ∫ ω, B ω ω ∂multivariateGaussian 0 (β⁻¹ • (1 : Matrix ι ι ℝ)) =
       β⁻¹ * ∑ i, B (EuclideanSpace.single i 1) (EuclideanSpace.single i 1) := by
     -- `B ω ω = ⟪ω, Θ ω⟫` for the matrix `Θ` of `B`, and its mean is `tr(Θ β⁻¹ I)`.
@@ -330,9 +332,10 @@ theorem integral_langevinAnti_eq_zero (hβ : 0 ≤ β) (hΦ : ContDiff ℝ 1 Φ)
     rw [integral_prod _ h₂, integral_prod _ hG, ← integral_const_mul]
     congr 1 with x
     simp_rw [T₂, fun ω ↦ (hf.differentiable one_ne_zero (x, ω)).fderiv_apply_zero_mk (∇ Φ x)]
-    rw [← integral_inner_sub_mul_eq_mul_integral_fderiv_multivariateGaussian_of_hasCompactSupport
-      (inv_nonneg.2 hβ) 0 (f := fun w ↦ f (x, w)) (hf.comp (contDiff_prodMk_right x))
-      (hfc.comp_prodMk_right x) (∇ Φ x)]
+    rw [← smul_eq_mul,
+      ← integral_inner_sub_smul_eq_smul_integral_fderiv_multivariateGaussian_of_hasCompactSupport
+        (inv_nonneg.2 hβ) 0 (f := fun w ↦ f (x, w)) (hf.comp (contDiff_prodMk_right x))
+        (hfc.comp_prodMk_right x) (∇ Φ x)]
     simp [G, inner_gradient_left]
   simp only [hA]
   rw [integral_add (f := fun z ↦ -T₁ z) h₁.neg (h₂.const_mul _), integral_neg, integral_const_mul,
@@ -400,13 +403,9 @@ theorem integral_langevinAnti_comp_fst_sq (hβ : 0 ≤ β) (Φ : EuclideanSpace 
     ∫ z, langevinAnti Φ β (fun z ↦ g z.1) z ^ 2 ∂langevinMeasure Φ β =
       β⁻¹ * ∫ x, ‖fderiv ℝ g x‖ ^ 2 ∂gibbsMeasure Φ := by
   set N := multivariateGaussian 0 (β⁻¹ • (1 : Matrix ι ι ℝ))
-  have hsq : Integrable (fun ω ↦ ‖ω‖ ^ 2) N :=
-    IsGaussian.memLp_two_id.integrable_norm_pow two_ne_zero
   -- In the velocity, `∫ (Dg(x) ω)² dN(0, β⁻¹ I) = β⁻¹ ‖Dg(x)‖²`.
   have hfibint (x : EuclideanSpace ℝ ι) : Integrable (fun ω ↦ fderiv ℝ g x ω ^ 2) N :=
-    (hsq.const_mul (‖fderiv ℝ g x‖ ^ 2)).mono' (by fun_prop) (.of_forall fun ω ↦ by
-      rw [norm_pow, ← mul_pow]
-      exact pow_le_pow_left₀ (norm_nonneg _) ((fderiv ℝ g x).le_opNorm ω) 2)
+    (IsGaussian.memLp_dual N (fderiv ℝ g x) 2 ENNReal.ofNat_ne_top).integrable_sq
   have hfib (x : EuclideanSpace ℝ ι) :
       ∫ ω, fderiv ℝ g x ω ^ 2 ∂N = β⁻¹ * ‖fderiv ℝ g x‖ ^ 2 := by
     -- This is the variance `⟪a, β⁻¹ a⟫` of `⟪a, ω⟫` for `a = ∇ g(x)`.
