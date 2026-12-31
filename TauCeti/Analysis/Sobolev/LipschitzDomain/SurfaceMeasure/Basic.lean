@@ -40,6 +40,9 @@ almost-everywhere boundary statements about continuous functions into pointwise 
 * `Set.IsLipschitzChartWith.ae_restrict_frontier_inter_iff`: a property of the tangential
   coordinate holds almost everywhere on a frontier patch exactly when it holds for almost every
   tangential parameter in the chart.
+* `Set.IsLipschitzChartWith.ae_restrict_frontier_inter_iff_boundaryParametrization`: a property of
+  boundary points holds almost everywhere on a frontier patch exactly when it holds at the graph
+  point of almost every tangential parameter in the chart.
 * `Set.IsLipschitzChartWith.euclideanHausdorffMeasure_frontier_inter_ne_zero`,
   `Set.IsLipschitzDomainAtWith.euclideanHausdorffMeasure_frontier_inter_ne_zero` and, at every
   frontier point of a Lipschitz domain of a finite-dimensional inner product space,
@@ -287,6 +290,26 @@ theorem ae_restrict_frontier_inter_iff (h : Omega.IsLipschitzChartWith L e phi a
     exact ⟨y, ⟨hy, by simpa using hP⟩, rfl⟩
   · rintro ⟨y, ⟨hy, hP⟩, rfl⟩
     exact ⟨⟨y, hy, rfl⟩, by simpa using hP⟩
+
+/-- A property of boundary points holds almost everywhere on the frontier patch of a Lipschitz
+boundary chart, for normalized surface measure, exactly when it holds at the graph point
+`e⁻¹ (φ y, y)` of almost every tangential parameter `y` whose graph point lies in the chart
+cylinder. -/
+theorem ae_restrict_frontier_inter_iff_boundaryParametrization
+    (h : Omega.IsLipschitzChartWith L e phi a b) {P : F → Prop} :
+    (∀ᵐ x ∂(μHE[finrank ℝ E] : Measure F).restrict
+        (frontier Omega ∩ e ⁻¹' TauCeti.normalCylinder a b), P x) ↔
+      ∀ᵐ y ∂volume.restrict (TauCeti.normalGraphEmbedding phi ⁻¹' TauCeti.normalCylinder a b),
+        P (e.symm (TauCeti.normalGraphEmbedding phi y)) := by
+  rw [← h.ae_restrict_frontier_inter_iff]
+  -- Every frontier point of the patch is the graph point of its tangential coordinate.
+  refine Filter.eventually_congr ?_
+  filter_upwards [ae_restrict_mem
+    (TauCeti.measurableSet_frontier_inter_preimage_normalCylinder Omega e a b)] with x hx
+  rw [show e.symm (TauCeti.normalGraphEmbedding phi (e x).snd) = x by
+    rw [AffineIsometryEquiv.symm_apply_eq]
+    simp [WithLp.ext_iff, Prod.ext_iff, TauCeti.normalGraphEmbedding_apply,
+      h.toIsLipschitzChart.fst_apply_eq_of_mem_frontier hx.1 hx.2]]
 
 end NormedTarget
 
