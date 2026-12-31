@@ -36,9 +36,10 @@ one-dimensional representation of the units of a quaternion algebra has the para
 `(μ, 1)` at the split places, so it is not a transfer of `π_f`. The parameters of the lift of `χ`
 along the scalars `z ↦ diag(z, z)` are those of `χ ⊞ χ`, so no `π_f` is such a lift.
 
-The same argument shows that the two normalised parameters are not equal at almost all primes
-(`TauCeti.Langlands.not_eventually_exists_map_unitaryEigenvalue_satakeParameters_eq_pair_self`), whether or
-not their common values come from a Hecke character.
+The same argument shows that the two normalised parameters differ at infinitely many primes
+(see
+`TauCeti.Langlands.not_eventually_exists_map_unitaryEigenvalue_satakeParameters_eq_pair_self`),
+whether or not their common values at the other primes come from a Hecke character.
 
 ## The proof
 
@@ -220,7 +221,8 @@ theorem not_eventually_map_unitaryEigenvalue_satakeParameters_eq_heckeSatake (f 
 /-- **The normalised Satake parameters of a newform are not almost always equal.** For a newform `f`
 of weight `k`, the two numbers `α / p ^ ((k - 1) / 2)`, for the Satake parameters `α` of `f` at `p`,
 are different at infinitely many primes `p`. -/
-theorem not_eventually_exists_map_unitaryEigenvalue_satakeParameters_eq_pair_self (f : Newform N k) :
+theorem not_eventually_exists_map_unitaryEigenvalue_satakeParameters_eq_pair_self
+    (f : Newform N k) :
     ¬ ∀ᶠ v : HeightOneSpectrum (𝓞 ℚ) in cofinite, ∃ c : ℂ,
       (f.satakeParameters (Ideal.absNorm v.asIdeal)).map
         (unitaryEigenvalue k (Ideal.absNorm v.asIdeal)) = {c, c} := by

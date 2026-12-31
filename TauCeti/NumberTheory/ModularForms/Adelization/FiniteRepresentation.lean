@@ -26,7 +26,6 @@ proved here.
 
 ## Main definitions
 
-* `TauCeti.AdelicGL2.finiteRightTranslation`: right translation by `GL₂(𝔸ᶠ)`.
 * `HeckeRing.GL2.EigenformAwayFromLevel.adelicLift`: the adelic lift `φ_f`.
 * `HeckeRing.GL2.EigenformAwayFromLevel.finiteRepresentation`: the representation `π_f`.
 
@@ -46,28 +45,6 @@ public section
 
 open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing Matrix
   NumberField Rat.HeightOneSpectrum TauCeti TauCeti.AdelicGL2
-
-namespace TauCeti.AdelicGL2
-
-/-- The representation of `GL₂(𝔸ᶠ)` on the functions on `GL₂(𝔸)` by right translation. -/
-noncomputable def finiteRightTranslation :
-    Representation ℂ (GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) (GL (Fin 2) (AdeleRing ℤ ℚ) → ℂ) :=
-  (TannakaDuality.FiniteGroup.rightRegular (k := ℂ) (G := GL (Fin 2) (AdeleRing ℤ ℚ))).comp ofFinite
-
-/-- The value of a right translate. -/
-@[simp]
-theorem finiteRightTranslation_apply (g : GL (Fin 2) (FiniteAdeleRing ℤ ℚ))
-    (φ : GL (Fin 2) (AdeleRing ℤ ℚ) → ℂ) (x : GL (Fin 2) (AdeleRing ℤ ℚ)) :
-    finiteRightTranslation g φ x = φ (x * ofFinite g) :=
-  (rfl)
-
-/-- The restriction of `finiteRightTranslation` to `GL₂(ℚ_v)` is `rightTranslationAt v`. -/
-@[simp]
-theorem finiteRightTranslation_comp_ofAdicCompletionGL (v : HeightOneSpectrum ℤ) :
-    MonoidHom.comp finiteRightTranslation (ofAdicCompletionGL ℚ v) = rightTranslationAt v :=
-  MonoidHom.ext fun g ↦ LinearMap.ext fun φ ↦ funext fun x ↦ by simp
-
-end TauCeti.AdelicGL2
 
 namespace HeckeRing.GL2.EigenformAwayFromLevel
 

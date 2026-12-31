@@ -233,14 +233,11 @@ theorem centralCharacter_levelCharacter_unitsOfAdicCompletion (χ : (ZMod N)ˣ �
   have hmem : (FiniteAdeleRing.unitEmbedding ℤ ℚ q)⁻¹ * z ∈ integralUnits ℤ ℚ := by
     have hq : FiniteAdeleRing.unitEmbedding ℤ ℚ q ∈
         sIntegralUnits ℤ ℚ ({primePlace hp} : Finset (HeightOneSpectrum ℤ)) := by
-      refine mem_sIntegralUnits_iff.2 fun v hv ↦ ?_
-      have h := valuation_natGenerator_of_ne (R := ℤ) (v := primePlace hp) (by simpa using hv)
+      rw [← Subgroup.mem_comap, comap_unitEmbedding_sIntegralUnits]
+      intro v hv
       have hgen : natGenerator (primePlace hp) = p := natGenerator_primesEquiv_symm _
-      rw [hgen] at h
-      rw [← coe_unitsProj_apply, unitsProj_unitEmbedding]
-      have h' : Valued.v (algebraMap ℚ (v.adicCompletion ℚ) p) = 1 :=
-        (v.valuedAdicCompletion_eq_valuation' _).trans h
-      simpa [q] using h'
+      simpa [q, hgen] using valuation_natGenerator_of_ne (R := ℤ) (v := primePlace hp)
+        (by simpa using hv)
     have hu' : Units.map (algebraMap ℚ ((primePlace hp).adicCompletion ℚ)).toMonoidHom q = u :=
       Units.ext (by simp [q, hu])
     have h := inv_mem (prod_unitsOfAdicCompletion_inv_mul_mem_integralUnits hq)

@@ -64,10 +64,10 @@ theorem hasSatakeParameterAt_cyclicSubrepresentation
       rw [h i hi]
       exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self x)
   refine hasSatakeParameterAt_iff.2 <| (hasSatakeParameter_diagonal_iff hϖ hϖ' z).2 ⟨θ, ?_, ?_⟩
-  · refine hasSphericalCharacter_cyclicSubrepresentation π _ ?_ ?_ ?_ hx₀ hx hθ
-    · have := compactSpace_integralGL (Fin n) (K := v.adicCompletion F)
-        (R := v.adicCompletionIntegers F) continuous_subtypeVal
-      exact isCompact_iff_compactSpace.2 this
+  · have := compactSpace_integralGL (Fin n) (K := v.adicCompletion F)
+      (R := v.adicCompletionIntegers F) continuous_subtypeVal
+    refine hasSphericalCharacter_cyclicSubrepresentation π _ (isCompact_iff_compactSpace.2 this) ?_
+      (TauCeti.hasUnitProOrder_of_algebra ℚ) ?_ hx₀ hx hθ
     · exact isOpen_integralGL (Fin n) (K := v.adicCompletion F) (R := v.adicCompletionIntegers F)
         (Valued.isOpen_valuationSubring _).isOpenEmbedding_subtypeVal
     · intro g

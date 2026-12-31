@@ -328,8 +328,8 @@ private theorem Representation.exists_algHom_doubleCosetOperator_eq_smul_of_ne_z
       exact hv0 (by simpa using hcv.symm)
     exact Submodule.mem_span_singleton.2 ⟨c⁻¹, (inv_smul_eq_iff₀ hc0).2 hcv.symm⟩
   obtain ⟨θ, hθ⟩ := (ρ.heckeAction (integralGL R K (Fin n)))
-    |>.exists_forall_apply_eq_smul_of_adjoin_eq_top (adjoin_indicatorDoubleCoset_minusculeDiag hϖ hπ)
-      hw0 <| by
+    |>.exists_forall_apply_eq_smul_of_adjoin_eq_top
+      (adjoin_indicatorDoubleCoset_minusculeDiag hϖ hπ) hw0 <| by
         refine Set.forall_mem_insert.2 ⟨hmem.2 ?_, Set.forall_mem_image.2 fun j hj ↦ hmem.2 ?_⟩
         · rwa [hT, Representation.doubleCosetOperator_apply_of_mem_normalizer
             (inv_mem (Subgroup.center_le_normalizer _ (minusculeDiag_self_mem_center π n))) hvw]

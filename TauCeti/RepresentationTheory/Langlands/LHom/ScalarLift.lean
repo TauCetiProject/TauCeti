@@ -21,13 +21,16 @@ import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 
 Let `φ : ᴸGL_n → ᴸGL_m` be an L-homomorphism whose matrix part takes values in the scalar matrices,
 for example `(z, w) ↦ (diag(z, …, z), w)` for `n = 1`. We show that two kinds of representations of
-`GL_m(𝔸ᶠ)` are not weak lifts of any representation along `φ`:
+`GL_m(𝔸ᶠ)` are not weak lifts of any representation along `φ`, provided that there are Frobenius
+elements at enough places:
 
 * for `m = 2` and over `ℚ`, the representation `π_f` of a newform `f`
-  (`HeckeRing.GL2.Newform.not_isWeakLift_finiteRepresentation`);
+  (`HeckeRing.GL2.Newform.not_isWeakLift_finiteRepresentation`), if there are Frobenius elements at
+  almost all primes;
 * for `m ≥ 2` and over any number field, the one-dimensional representation `μ ∘ det` of a Hecke
   character `μ`
-  (`TauCeti.GlobalNumberFields.HeckeCharacter.not_isWeakLift_detRepresentation`).
+  (`TauCeti.GlobalNumberFields.HeckeCharacter.not_isWeakLift_detRepresentation`), if there are
+  Frobenius elements at infinitely many places.
 
 This is the reason why Langlands' principle of functoriality does not promise a cuspidal lift, or
 even one in the discrete spectrum: the discrete automorphic representations of `GL₂` are the
@@ -38,7 +41,7 @@ of newforms over `ℚ` are treated here.
 ## Main results
 
 * `TauCeti.Langlands.LHom.IsWeakLift.eventually_exists_hasSatakeParameterAt_scalar`: weak lifts
-  along `φ` have scalar Satake parameters at almost all places.
+  along `φ` have scalar Satake parameters at almost all places with a Frobenius element.
 * `TauCeti.Langlands.not_eventually_exists_hasSatakeParameterAt_finiteRepresentation_scalar` and
   `TauCeti.Langlands.not_hasSatakeParameterAt_detRepresentation_scalar`: the parameters of `π_f` and
   of `μ ∘ det`.
@@ -71,8 +74,8 @@ open TauCeti.GeneralLinear (coordinateHopfAlgebra)
 
 namespace TauCeti.Langlands
 
-/-- **A weak lift along the scalars has scalar Satake parameters** at almost all places, if there
-are Frobenius elements at almost all places. -/
+/-- **A weak lift along the scalars has scalar Satake parameters** at almost all of the places that
+have a Frobenius element. -/
 theorem LHom.IsWeakLift.eventually_exists_hasSatakeParameterAt_scalar {O F : Type*} [CommRing O]
     [IsDedekindDomain O] [Ring.HasFiniteQuotients O] [Field F] [Algebra O F] [IsFractionRing O F]
     {W : Type*} [Group W] [TopologicalSpace W] {m n : ℕ}
@@ -80,11 +83,10 @@ theorem LHom.IsWeakLift.eventually_exists_hasSatakeParameterAt_scalar {O F : Typ
     {Φ : HeightOneSpectrum O → Set W} {V V' : Type*} [AddCommGroup V] [Module ℂ V]
     [AddCommGroup V'] [Module ℂ V'] {π : Representation ℂ (GL (Fin n) (FiniteAdeleRing O F)) V}
     {P : Representation ℂ (GL (Fin m) (FiniteAdeleRing O F)) V'} (h : φ.IsWeakLift Φ π P)
-    (hφ : ∀ x, φ.generalLinearHom x ∈ (GeneralLinearGroup.scalar (Fin m)).range)
-    (hΦ : ∀ᶠ v in cofinite, (Φ v).Nonempty) :
-    ∀ᶠ v in cofinite, ∃ c : ℂˣ,
+    (hφ : ∀ x, φ.generalLinearHom x ∈ (GeneralLinearGroup.scalar (Fin m)).range) :
+    ∀ᶠ v in cofinite, (Φ v).Nonempty → ∃ c : ℂˣ,
       P.HasSatakeParameterAt v (GeneralLinearGroup.scalar (Fin m) c) := by
-  filter_upwards [LHom.isWeakLift_iff.1 h, hΦ] with v ⟨t, _, ht⟩ ⟨w, hw⟩
+  filter_upwards [LHom.isWeakLift_iff.1 h] with v ⟨t, _, ht⟩ ⟨w, hw⟩
   obtain ⟨c, hc⟩ := hφ (t, w)
   exact ⟨c, hc ▸ ht w hw⟩
 
@@ -121,7 +123,7 @@ theorem _root_.HeckeRing.GL2.Newform.not_isWeakLift_finiteRepresentation (f : Ne
     (π : Representation ℂ (GL (Fin n) (FiniteAdeleRing ℤ ℚ)) V) :
     ¬ φ.IsWeakLift Φ π f.finiteRepresentation := fun h ↦
   not_eventually_exists_hasSatakeParameterAt_finiteRepresentation_scalar f
-    (h.eventually_exists_hasSatakeParameterAt_scalar hφ hΦ)
+    (hΦ.mp (h.eventually_exists_hasSatakeParameterAt_scalar hφ))
 
 end Newform
 
@@ -154,17 +156,19 @@ theorem not_hasSatakeParameterAt_detRepresentation_scalar (hm : m ≠ 0) (μ : H
 /-- **`μ ∘ det` is not a weak lift along the scalars.** Let `m ≥ 1` and let `φ` be an L-homomorphism
 from `ᴸGL_n` to `ᴸGL_{m + 1}` whose matrix part is scalar. For no representation `π` of `GL_n(𝔸ᶠ)`
 is the representation `μ ∘ det` of `GL_{m + 1}(𝔸ᶠ)` a weak lift of `π` along `φ`, provided that
-there are Frobenius elements at almost all places. -/
+there are Frobenius elements at infinitely many places. -/
 theorem _root_.TauCeti.GlobalNumberFields.HeckeCharacter.not_isWeakLift_detRepresentation
     (hm : m ≠ 0) (μ : HeckeCharacter K) {W : Type*} [Group W] [TopologicalSpace W] {n : ℕ}
     {φ : LHom (1 : W →* Aut (coordinateHopfAlgebra ℂ n))
       (1 : W →* Aut (coordinateHopfAlgebra ℂ (m + 1)))}
     (hφ : ∀ x, φ.generalLinearHom x ∈ (GeneralLinearGroup.scalar (Fin (m + 1))).range)
-    {Φ : HeightOneSpectrum (𝓞 K) → Set W} (hΦ : ∀ᶠ v in cofinite, (Φ v).Nonempty)
+    {Φ : HeightOneSpectrum (𝓞 K) → Set W} (hΦ : ∃ᶠ v in cofinite, (Φ v).Nonempty)
     {V : Type*} [AddCommGroup V] [Module ℂ V]
     (π : Representation ℂ (GL (Fin n) (FiniteAdeleRing (𝓞 K) K)) V) :
     ¬ φ.IsWeakLift Φ π (μ.detRepresentation (Fin (m + 1))) := fun h ↦ by
-  obtain ⟨v, c, hc⟩ := (h.eventually_exists_hasSatakeParameterAt_scalar hφ hΦ).exists
+  obtain ⟨v, hv, hΦv⟩ :=
+    ((h.eventually_exists_hasSatakeParameterAt_scalar hφ).and_frequently hΦ).exists
+  obtain ⟨c, hc⟩ := hv hΦv
   exact not_hasSatakeParameterAt_detRepresentation_scalar hm μ v c hc
 
 end Determinant
