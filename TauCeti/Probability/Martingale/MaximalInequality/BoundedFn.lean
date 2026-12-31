@@ -7,7 +7,6 @@ module
 
 public import TauCeti.MeasureTheory.Function.StronglyMeasurable.BoundedFn
 public import TauCeti.Probability.Martingale.MaximalInequality.Family
-import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.TotallyBounded
 
 /-!
@@ -50,10 +49,10 @@ holds in `L^∞(Ω; ℓ^∞(T))` with constant one. For `1 < p < ∞` it holds i
 * `TauCeti.BoundedFn.eLpNorm_top_iSupAbs_Iic_le`: the same estimate with constant one at `p = ∞`.
 * `TauCeti.BoundedFn.memLp_iSupAbs_Iic`: the coordinatewise running maximum lies in
   `Lᵖ(Ω; ℓ^∞(T))` whenever the terminal value does, `1 < p ≤ ∞`.
-* `TauCeti.BoundedFn.eLpNorm_iSupAbs_Iic_le_of_submartingale`,
-  `TauCeti.BoundedFn.eLpNorm_top_iSupAbs_Iic_le_of_submartingale` and
-  `TauCeti.BoundedFn.memLp_iSupAbs_Iic_of_submartingale`: the three results when the coordinates
-  are nonnegative submartingales.
+* `TauCeti.BoundedFn.eLpNorm_iSupAbs_Iic_le_of_submartingaleOnCover`,
+  `TauCeti.BoundedFn.eLpNorm_top_iSupAbs_Iic_le_of_submartingaleOnCover` and
+  `TauCeti.BoundedFn.memLp_iSupAbs_Iic_of_submartingaleOnCover`: the three results when the
+  coordinates are submartingales on a cover, nonnegative before time `n`.
 * `TauCeti.BoundedFn.aestronglyMeasurable_iSupAbs_Iic_of_martingaleOnCover`: the coordinatewise
   running maximum of an `ℓ^∞(T)`-valued martingale with `f n ∈ Lᵖ`, `1 ≤ p < ∞`, is almost
   everywhere strongly measurable.
@@ -184,43 +183,48 @@ theorem memLp_iSupAbs_Iic (hf : ∀ j ≤ n, AEStronglyMeasurable (f j) μ)
 /-- **Doob's `Lᵖ` inequality in `Lᵖ(Ω; ℓ^∞)` for submartingale coordinates.** On a σ-finite
 filtration indexed by a countable linear order, let `f` be a process with values in `ℓ^∞(T)`
 whose levels up to time `n` are almost everywhere strongly measurable, whose coordinates are
-nonnegative submartingales, and whose past is totally bounded on almost every path. For
-`1 < p < ∞`, the coordinatewise running maximum `ω ↦ (t ↦ ⨆ j ≤ n, |f j ω t|)` has
-`Lᵖ(Ω; ℓ^∞(T))` norm at most `p / (p - 1)` times that of `f n`. -/
-theorem eLpNorm_iSupAbs_Iic_le_of_submartingale (hf : ∀ j ≤ n, AEStronglyMeasurable (f j) μ)
-    (hu : ∀ t, Submartingale (fun j ω ↦ f j ω t) ℱ μ)
-    (hnn : ∀ t, ∀ j ≤ n, 0 ≤ᵐ[μ] fun ω ↦ f j ω t)
+submartingales on a cover that are nonnegative at every time `j < n`, and whose past is totally
+bounded on almost every path. For `1 < p < ∞`, the coordinatewise running maximum
+`ω ↦ (t ↦ ⨆ j ≤ n, |f j ω t|)` has `Lᵖ(Ω; ℓ^∞(T))` norm at most `p / (p - 1)` times that of
+`f n`. -/
+theorem eLpNorm_iSupAbs_Iic_le_of_submartingaleOnCover
+    (hf : ∀ j ≤ n, AEStronglyMeasurable (f j) μ)
+    (hu : ∀ t, SubmartingaleOnCover (fun j ω ↦ f j ω t) ℱ μ)
+    (hnn : ∀ t, ∀ j < n, 0 ≤ᵐ[μ] fun ω ↦ f j ω t)
     (htb : ∀ᵐ ω ∂μ, TotallyBounded (range fun j : Iic n ↦ f j ω)) {p : ℝ} (hp : 1 < p) :
     eLpNorm (fun ω ↦ iSupAbs fun j : Iic n ↦ f j ω) (ENNReal.ofReal p) μ ≤
       ENNReal.ofReal (p / (p - 1)) * eLpNorm (f n) (ENNReal.ofReal p) μ :=
   eLpNorm_iSupAbs_Iic_le hf
     (fun t j _ ↦ measurable_eNorm.comp ((hu t).stronglyAdapted j).measurable)
-    (fun t j hj _ hs ↦ (hu t).setLIntegral_eNorm_le hj (hnn t j hj) hs) htb hp
+    (fun t j hj _ hs ↦
+      (hu t).setLIntegral_eNorm_le hj (fun h ↦ ae_restrict_of_ae (hnn t j h)) hs) htb hp
 
 /-- **Doob's `L^∞` inequality in `L^∞(Ω; ℓ^∞)` for submartingale coordinates.** In the setting of
-`TauCeti.BoundedFn.eLpNorm_iSupAbs_Iic_le_of_submartingale`, the coordinatewise running maximum
-`ω ↦ (t ↦ ⨆ j ≤ n, |f j ω t|)` has `L^∞(Ω; ℓ^∞(T))` norm at most that of `f n`. -/
-theorem eLpNorm_top_iSupAbs_Iic_le_of_submartingale
+`TauCeti.BoundedFn.eLpNorm_iSupAbs_Iic_le_of_submartingaleOnCover`, the coordinatewise running
+maximum `ω ↦ (t ↦ ⨆ j ≤ n, |f j ω t|)` has `L^∞(Ω; ℓ^∞(T))` norm at most that of `f n`. -/
+theorem eLpNorm_top_iSupAbs_Iic_le_of_submartingaleOnCover
     (hf : ∀ j ≤ n, AEStronglyMeasurable (f j) μ)
-    (hu : ∀ t, Submartingale (fun j ω ↦ f j ω t) ℱ μ)
-    (hnn : ∀ t, ∀ j ≤ n, 0 ≤ᵐ[μ] fun ω ↦ f j ω t)
+    (hu : ∀ t, SubmartingaleOnCover (fun j ω ↦ f j ω t) ℱ μ)
+    (hnn : ∀ t, ∀ j < n, 0 ≤ᵐ[μ] fun ω ↦ f j ω t)
     (htb : ∀ᵐ ω ∂μ, TotallyBounded (range fun j : Iic n ↦ f j ω)) :
     eLpNorm (fun ω ↦ iSupAbs fun j : Iic n ↦ f j ω) ∞ μ ≤ eLpNorm (f n) ∞ μ :=
   eLpNorm_top_iSupAbs_Iic_le hf
     (fun t j _ ↦ measurable_eNorm.comp ((hu t).stronglyAdapted j).measurable)
-    (fun t j hj _ hs ↦ (hu t).setLIntegral_eNorm_le hj (hnn t j hj) hs) htb
+    (fun t j hj _ hs ↦
+      (hu t).setLIntegral_eNorm_le hj (fun h ↦ ae_restrict_of_ae (hnn t j h)) hs) htb
 
 /-- **The coordinatewise running maximum lies in `Lᵖ(Ω; ℓ^∞)` for submartingale coordinates.**
-In the setting of `TauCeti.BoundedFn.eLpNorm_iSupAbs_Iic_le_of_submartingale`, if `f n` lies in
-the Bochner space `Lᵖ(Ω; ℓ^∞(T))` for some `1 < p ≤ ∞`, then so does the coordinatewise running
+In the setting of `TauCeti.BoundedFn.eLpNorm_iSupAbs_Iic_le_of_submartingaleOnCover`, if `f n` lies
+in the Bochner space `Lᵖ(Ω; ℓ^∞(T))` for some `1 < p ≤ ∞`, then so does the coordinatewise running
 maximum `ω ↦ (t ↦ ⨆ j ≤ n, |f j ω t|)`. -/
-theorem memLp_iSupAbs_Iic_of_submartingale (hf : ∀ j ≤ n, AEStronglyMeasurable (f j) μ)
-    (hu : ∀ t, Submartingale (fun j ω ↦ f j ω t) ℱ μ)
-    (hnn : ∀ t, ∀ j ≤ n, 0 ≤ᵐ[μ] fun ω ↦ f j ω t)
+theorem memLp_iSupAbs_Iic_of_submartingaleOnCover (hf : ∀ j ≤ n, AEStronglyMeasurable (f j) μ)
+    (hu : ∀ t, SubmartingaleOnCover (fun j ω ↦ f j ω t) ℱ μ)
+    (hnn : ∀ t, ∀ j < n, 0 ≤ᵐ[μ] fun ω ↦ f j ω t)
     (htb : ∀ᵐ ω ∂μ, TotallyBounded (range fun j : Iic n ↦ f j ω)) {p : ℝ≥0∞} (hp : 1 < p)
     (hfn : MemLp (f n) p μ) : MemLp (fun ω ↦ iSupAbs fun j : Iic n ↦ f j ω) p μ :=
   memLp_iSupAbs_Iic hf (fun t j _ ↦ measurable_eNorm.comp ((hu t).stronglyAdapted j).measurable)
-    (fun t j hj _ hs ↦ (hu t).setLIntegral_eNorm_le hj (hnn t j hj) hs) htb hp hfn
+    (fun t j hj _ hs ↦
+      (hu t).setLIntegral_eNorm_le hj (fun h ↦ ae_restrict_of_ae (hnn t j h)) hs) htb hp hfn
 
 /-! ### Martingales -/
 

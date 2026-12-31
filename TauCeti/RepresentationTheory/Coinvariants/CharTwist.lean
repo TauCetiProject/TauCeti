@@ -26,6 +26,8 @@ which `G` acts through `χ`.
 * `Representation.coinvariantsKer_charTwist_inv_le_iff_mapQ_eq_smul` and
   `Representation.isLeast_coinvariantsKer_charTwist_inv`: its universal property, in terms of the
   action of `G` on the quotients of `V`.
+* `Representation.mem_coinvariantsKer_charTwist_inv_of_apply_eq`: over a field, it contains every
+  vector fixed by some `ρ g` with `χ g ≠ 1`.
 -/
 
 public section
@@ -81,5 +83,15 @@ theorem isLeast_coinvariantsKer_charTwist_inv :
   ⟨⟨fun g _ hv ↦ apply_mem_of_charTwist_apply_mem (apply_mem_coinvariantsKer _) g hv,
     (coinvariantsKer_charTwist_inv_le_iff_mapQ_eq_smul _).1 le_rfl⟩,
     fun _ ⟨hB, h⟩ ↦ (coinvariantsKer_charTwist_inv_le_iff_mapQ_eq_smul hB).2 h⟩
+
+/-- Over a field, if `ρ g` fixes `v` and `χ g ≠ 1`, then `v` lies in the coinvariant kernel of the
+twist of `ρ` by `χ⁻¹`. -/
+theorem mem_coinvariantsKer_charTwist_inv_of_apply_eq {k V : Type*} [Field k] [AddCommGroup V]
+    [Module k V] {ρ : Representation k G V} {χ : G →* kˣ} {g : G} {v : V} (hv : ρ g v = v)
+    (hχ : χ g ≠ 1) : v ∈ Coinvariants.ker (charTwist χ⁻¹ ρ) := by
+  have h : ((1 : k) - χ g) • v ∈ Coinvariants.ker (charTwist χ⁻¹ ρ) := by
+    simpa only [hv, sub_smul, one_smul] using
+      apply_sub_smul_mem_coinvariantsKer_charTwist_inv (ρ := ρ) (χ := χ) g v
+  exact (Submodule.smul_mem_iff _ (sub_ne_zero.2 fun h' ↦ hχ (Units.val_eq_one.1 h'.symm))).1 h
 
 end Representation

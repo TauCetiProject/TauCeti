@@ -8,10 +8,9 @@ module
 public import Mathlib.Topology.EMetricSpace.Lipschitz
 public import TauCeti.Probability.Distributions.Gaussian.Stein.Solution
 import TauCeti.Probability.Cdf
-import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Distributions.Gaussian.Cdf
 import TauCeti.Probability.Distributions.Gaussian.Integrable
-import TauCeti.Probability.Distributions.Gaussian.Basic
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
 import TauCeti.Probability.Distributions.Gaussian.OwensT
 
 /-!
@@ -91,18 +90,12 @@ theorem steinDerivativeEnvelope_eq_integral (w : ℝ) :
         (1 + w * (cdf (gaussianReal 0 1) w / gaussianPDFReal 0 1 w)) *
           (∫ t in Ioi w, t - w ∂gaussianReal 0 1) := by
   have hφ := (gaussianPDFReal_pos 0 1 w one_ne_zero).ne'
-  -- The known solution of the identity test evaluates the left truncated first moment.
-  have hid := steinSolution_eq_integral_gaussianReal (id : ℝ → ℝ) w
-  simp only [steinSolution_id, Pi.neg_apply, Pi.one_apply, id_eq,
-    integral_id_gaussianReal, sub_zero] at hid
-  have hleft := (div_eq_iff hφ).mp hid.symm
+  have hleft : (∫ t in Iic w, t ∂gaussianReal 0 1) = -gaussianPDFReal 0 1 w := by
+    simpa using setIntegral_Iic_sub_gaussianReal 0 1 w
   have hi : Integrable (fun t : ℝ => t) (gaussianReal 0 1) :=
     memLp_one_iff_integrable.mp (memLp_id_gaussianReal 1)
-  have hsum := intervalIntegral.integral_Iic_add_Ioi
-    (b := w) hi.integrableOn hi.integrableOn
-  simp only [integral_id_gaussianReal] at hsum
   have hright : (∫ t in Ioi w, t ∂gaussianReal 0 1) = gaussianPDFReal 0 1 w := by
-    linarith
+    simpa using setIntegral_Ioi_sub_gaussianReal 0 1 w
   simp only [integral_sub (integrable_const _).integrableOn hi.integrableOn,
     integral_sub hi.integrableOn (integrable_const _).integrableOn, setIntegral_const,
     smul_eq_mul, ← cdf_eq_real, Measure.measureReal_Ioi_eq_one_sub_cdf, hleft, hright,

@@ -115,6 +115,19 @@ open TauCeti
 
 variable {K α : Type*} [LinearOrder α]
 
+/-- The pairs `i < j` of adjacent vertices of a graph `G` give all the edges of `G`. -/
+@[simp]
+theorem SimpleGraph.range_completeGraphEdge_adj (G : SimpleGraph α) :
+    range (fun p : {p : {p : α × α // p.1 < p.2} // G.Adj p.val.1 p.val.2} ↦
+      completeGraphEdge p.val) = G.edgeSet := by
+  ext e
+  refine ⟨?_, fun he ↦ ?_⟩
+  · rintro ⟨p, rfl⟩
+    simp only [completeGraphEdge_def, mem_edgeSet]
+    exact p.property
+  · obtain ⟨p, hp⟩ := range_completeGraphEdge.symm.subset (edgeSet_mono le_top he)
+    exact ⟨⟨p, by rwa [← hp, completeGraphEdge_def] at he⟩, hp⟩
+
 /-! ### The graph of a set of pairs -/
 
 /-- Connectedness in the graph of a set of ordered pairs is the equivalence relation the pairs
