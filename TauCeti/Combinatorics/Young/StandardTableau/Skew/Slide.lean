@@ -64,14 +64,6 @@ open List YoungDiagram SkewSemistandardYoungTableau
 
 variable {inner outer inner' outer' : YoungDiagram}
 
-/-- A semistandard skew tableau with the content of a standard one, of any shape, uses each letter
-below its number of cells once, and no other letter. -/
-private theorem coe_content_eq_of_content_eq (T : SkewStandardYoungTableau inner outer)
-    {S : SkewSemistandardYoungTableau inner' outer'} (h : S.content = T.toSemistandard.content) :
-    ⇑S.content = fun k => if k < outer'.card - inner'.card then 1 else 0 := by
-  rw [← S.sum_content, h, sum_content]
-  exact funext T.content_toSemistandard
-
 /-! ### Slides -/
 
 /-- The **inward slide** of a standard skew tableau into a corner `b` of its inner diagram: the
@@ -154,11 +146,11 @@ theorem rectify_slide (T : SkewStandardYoungTableau inner outer) {b : ℕ × ℕ
   rw [rectify_eq_iff, toSemistandard_slide, SkewSemistandardYoungTableau.rectify_slide,
     toSemistandard_rectify]
 
-/-- A standard Young tableau is its own rectification. -/
+/-- A standard skew tableau with empty inner diagram is its own rectification. -/
 @[simp]
-theorem rectify_botEquiv_symm {μ : YoungDiagram} (U : StandardYoungTableau μ) :
-    ((botEquiv μ).symm U).rectify = ⟨μ, U⟩ :=
-  rectify_eq_iff.mpr (rectify_bot _)
+theorem rectify_bot {μ : YoungDiagram} (T : SkewStandardYoungTableau ⊥ μ) :
+    T.rectify = ⟨μ, botEquiv μ T⟩ := by
+  rw [rectify_eq_iff, SkewSemistandardYoungTableau.rectify_bot, Equiv.symm_apply_apply]
 
 /-! ### Descents -/
 
@@ -183,6 +175,7 @@ theorem descents_slide (T : SkewStandardYoungTableau inner outer) {b : ℕ × �
 theorem descents_rectify (T : SkewStandardYoungTableau inner outer) :
     T.rectify.2.descents = T.descents := by
   rw [← descents_botEquiv_symm]
-  exact descents_eq_of_jdtEquiv (jdtEquiv_iff_rectify_eq.mpr (rectify_botEquiv_symm _))
+  refine descents_eq_of_jdtEquiv (jdtEquiv_iff_rectify_eq.mpr ?_)
+  rw [rectify_bot, Equiv.apply_symm_apply]
 
 end TauCeti.SkewStandardYoungTableau
