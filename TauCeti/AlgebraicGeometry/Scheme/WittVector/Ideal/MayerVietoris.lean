@@ -33,7 +33,7 @@ hypothesis on `X`, `I` or `J`:
 * `0 ⟶ WO_{V(I ⊓ J)} ⟶ WO_{V(I)} ⊞ WO_{V(J)} ⟶ WO_{V(I ⊔ J)} ⟶ 0`
   (`AlgebraicGeometry.Scheme.IdealSheafData.shortExact_wittVectorMayerVietoris`), and
 * `0 ⟶ W(I ⊓ J) ⟶ WI ⊞ WJ ⟶ W(I ⊔ J) ⟶ 0` for the Witt ideal sheaves
-  (`AlgebraicGeometry.Scheme.IdealSheafData.shortExact_wittIdealMayerVietoris`).
+  (`AlgebraicGeometry.Scheme.IdealSheafData.shortExact_wittIdealInclusionMayerVietoris_inf`).
 
 Both rest on two facts about Witt coordinates. A Witt vector with all coordinates in `I` and in `J`
 has its coordinates in `I ⊓ J`. Over an affine open, the Witt vectors with coordinates in
@@ -112,7 +112,12 @@ theorem comp_wittVectorSheafRestrict_inf_eq_zero_iff {I J : X.IdealSheafData}
           y ∈ WittVector.ideal p (RingHom.ker (I.subschemeι.app U).hom) ∧
             y ∈ WittVector.ideal p (RingHom.ker (J.subschemeι.app U).hom) := by
       rw [hker, WittVector.ideal_inf, Ideal.mem_inf]
+    -- A section `y` of the abelian-group sheaf `WO_X` over `U` is by definition a Witt vector
+    -- over `Γ(X, U)`, but `rw` and `simp` cannot use `mem_range_wittIdealSheafι_app_iff`, which is
+    -- stated for Witt vectors, on it. So the membership criteria are chained by `Iff.trans`, and
+    -- the coordinate condition `hmem` is stated separately on Witt vectors.
     ext y
+    rw [AddSubgroup.mem_inf]
     exact ((I ⊓ J).mem_range_wittIdealSheafι_app_iff p U y).trans ((hmem y).trans
       ((I.mem_range_wittIdealSheafι_app_iff p U y).and
         (J.mem_range_wittIdealSheafι_app_iff p U y)).symm)
@@ -266,7 +271,7 @@ theorem commSq_wittIdealSheafInclusion {K : X.IdealSheafData} (hK : K ≤ I ⊓ 
 /-- The Mayer–Vietoris sequence `WK ⟶ WI ⊞ WJ ⟶ W(I ⊔ J)` of Witt ideal sheaves for an ideal sheaf
 `K ≤ I ⊓ J`, whose maps are the inclusions, with a sign on `WJ` in the first map: the short complex
 of the square `commSq_wittIdealSheafInclusion`. For `K = I ⊓ J` it is short exact
-(`shortExact_wittIdealMayerVietoris`). It is short exact up to bounded torsion when
+(`shortExact_wittIdealInclusionMayerVietoris_inf`). It is short exact up to bounded torsion when
 `WK ⟶ W(I ⊓ J)` is an isomorphism up to bounded torsion
 (`shortExact_map_wittIdealInclusionMayerVietoris`), for instance when `p` vanishes on `X` and a
 uniform `p`-power of every section of `I ⊓ J` lies in `K`
@@ -372,7 +377,7 @@ private theorem epi_wittIdealInclusionMayerVietoris_g {K : X.IdealSheafData} (hK
 `J` on a scheme `X`, the inclusions give the short exact sequence
 `0 ⟶ W(I ⊓ J) ⟶ WI ⊞ WJ ⟶ W(I ⊔ J) ⟶ 0`, the sequence `wittIdealInclusionMayerVietoris` for
 `K = I ⊓ J`. -/
-theorem shortExact_wittIdealMayerVietoris :
+theorem shortExact_wittIdealInclusionMayerVietoris_inf :
     (wittIdealInclusionMayerVietoris p I J le_rfl).ShortExact :=
   -- The square is a pullback, so its short complex is exact and begins with a monomorphism.
   have h := (ShortComplex.exact_and_mono_f_iff_of_iso
@@ -502,7 +507,7 @@ theorem shortExact_map_wittIdealInclusionMayerVietoris {I J K : X.IdealSheafData
       (wittIdealSheafInclusion p hK) (𝟙 _) (𝟙 _)
       (by apply biprod.hom_ext <;> simp) (by simp))
     h (isoModSerre_of_isIso _ (𝟙 _)) (isoModSerre_of_isIso _ (𝟙 _))
-    (shortExact_wittIdealMayerVietoris p I J)
+    (shortExact_wittIdealInclusionMayerVietoris_inf p I J)
 
 /-- **Rational Mayer–Vietoris sequence of Witt ideal sheaves along a uniform `p`-power.** Let `p`
 vanish on `X`, and let `K ≤ I ⊓ J` be ideal sheaves such that a uniform `p`-power of every section

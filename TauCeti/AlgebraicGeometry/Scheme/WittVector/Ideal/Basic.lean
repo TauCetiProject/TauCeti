@@ -422,16 +422,21 @@ private theorem hom_app_apply_of_wittVectorSheafRestrict_comp {I : X.IdealSheafD
     φ.hom.app (op U) s = WittVector.map (j.appLE (I.subschemeι ⁻¹ᵁ U) (k ⁻¹ᵁ U)
       (le_of_eq (by rw [← Scheme.Hom.comp_preimage, hj]))).hom s := by
   subst hj
+  -- Since the restriction is an epimorphism, `φ` is determined by `hφ`, so it is `W(j^♯)` pushed
+  -- forward along `ι` and viewed as a map of sheaves of abelian groups. The `exact` step below
+  -- uses three identifications that hold by definition but have no rewrite lemma:
+  -- `wittVectorSheafRestrict` is `(sheafCompose _ _).map W(ι^♯)`, the pushforward along `j ≫ ι`
+  -- is the pushforward along `j` followed by the pushforward along `ι`, and forgetting the ring
+  -- structure (`sheafCompose`) commutes with pushforward.
   obtain rfl : φ = (sheafCompose _ (forget₂ CommRingCat.{u} RingCat.{u} ⋙
       forget₂ RingCat AddCommGrpCat)).map
         ((TopCat.Sheaf.pushforward _ I.subschemeι.base).map (j.wittVectorSheafMap p)) := by
     refine (cancel_epi (I.wittVectorSheafRestrict p)).1 (hφ.trans ?_)
     exact (congrArg (sheafCompose _ _).map (Hom.wittVectorSheafMap_comp p j I.subschemeι)).trans
       ((sheafCompose _ _).map_comp _ _)
-  -- On sections, the map is `W(j^♯)` by definition, and `j^♯` is the `appLE` of `j`.
-  change (forget₂ CommRingCat RingCat ⋙ forget₂ RingCat AddCommGrpCat).map
-    ((j.wittVectorSheafMap p).hom.app (op (I.subschemeι ⁻¹ᵁ U))) s = _
-  rw [Hom.wittVectorSheafMap_hom_app]
+  -- On sections, the map is `W(j^♯)`, and `j^♯` is the `appLE` of `j`.
+  rw [sheafCompose_map_hom, Functor.whiskerRight_app, TopCat.Sheaf.pushforward_map,
+    TopCat.Presheaf.pushforward_map_app', Hom.wittVectorSheafMap_hom_app]
   exact congrArg (fun f ↦ WittVector.map (CommRingCat.Hom.hom f) s)
     (Scheme.Hom.appLE_eq_app j).symm
 
