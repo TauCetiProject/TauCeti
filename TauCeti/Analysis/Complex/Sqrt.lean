@@ -22,7 +22,8 @@ real part of the root (`Complex.sqrt_re_le_sqrt_ofReal_add_re`). For principal p
 `z ^ (1 / 2) = √z` (`Complex.cpow_one_half_eq_sqrt`) and `(√z) ^ s = z ^ (s / 2)`
 (`Complex.sqrt_cpow`); also `log √z = log z / 2` (`Complex.log_sqrt`). These facts control the
 branches in algebraic transformations involving sums of principal roots
-(`Complex.arg_sqrt_add_sqrt_mem_Ioc`). The file also records the values
+(`Complex.arg_sqrt_add_sqrt_mem_Ioc`). Such a sum vanishes exactly when both radicands vanish
+(`Complex.sqrt_add_sqrt_eq_zero_iff`). The file also records the values
 `√i = e^{π i / 4}` and `√(-i τ) = (√i)⁻¹ √τ` for `τ` in the open upper half-plane, the half-power
 `(c i) ^ (1 / 2) = √|c| e^{π i sgn(c) / 4}` of a real multiple of `i`
 (`Complex.ofReal_mul_I_cpow_one_half`), the splitting `√(r z) = √r √z`
@@ -84,6 +85,18 @@ theorem sq_sqrt (z : ℂ) : sqrt z ^ 2 = z :=
 theorem sqrt_eq_zero_iff {z : ℂ} : sqrt z = 0 ↔ z = 0 := by
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ sqrt_zero⟩
   rw [← sq_sqrt z, h, zero_pow two_ne_zero]
+
+/-- Two principal square roots sum to zero exactly when both radicands are zero. -/
+@[simp]
+theorem sqrt_add_sqrt_eq_zero_iff {z w : ℂ} : sqrt z + sqrt w = 0 ↔ z = 0 ∧ w = 0 := by
+  constructor
+  · intro h
+    have he : z = w := by
+      rw [← sq_sqrt z, eq_neg_of_add_eq_zero_left h, neg_sq, sq_sqrt]
+    subst w
+    simpa [← two_mul] using h
+  · rintro ⟨rfl, rfl⟩
+    simp
 
 /-- The principal square root is nonzero on the open right half-plane. -/
 theorem sqrt_ne_zero_of_re_pos {z : ℂ} (hz : 0 < z.re) : sqrt z ≠ 0 :=

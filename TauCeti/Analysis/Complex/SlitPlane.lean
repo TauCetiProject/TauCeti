@@ -141,6 +141,7 @@ star-convex about every negative real, hence connected.
 * `Complex.eqOn_setOf_one_sub_pow_mem_slitPlane_of_eqOn_ball`: the identity theorem on this
   pullback
 * `Complex.ofReal_sq_sub_sq_mem_slitPlane_iff`, `Complex.one_sub_sq_mem_slitPlane_iff`,
+  `Complex.one_sub_div_and_one_add_div_mem_slitPlane`,
   `Complex.one_add_div_one_sub_mem_slitPlane_iff`,
   `Complex.bijOn_one_add_div_one_sub`,
   `Complex.isOpen_setOf_one_sub_mem_slitPlane_and_one_add_mem_slitPlane`,
@@ -1043,20 +1044,14 @@ theorem one_sub_sq_mem_slitPlane_iff {z : ℂ} :
   tauto
 
 open TauCeti in
-/-- Neither factor `1 ± ρ p / q` meets the branch cut: their product `1 - (ρ p / q)²` is a quotient
-of two numbers with positive real part. -/
-theorem one_sub_and_one_add_mul_div_mem_slitPlane {ρ t p q : ℂ}
-    (hρ : ‖ρ‖ < 1) (ht : ‖t * ρ‖ < 1)
-    (hp : ρ * p ^ 2 = ρ - t) (hq : q ^ 2 = 1 - t * ρ) :
-    1 - ρ * p / q ∈ slitPlane ∧ 1 + ρ * p / q ∈ slitPlane := by
-  have h₁ : 0 < (1 - t * ρ).re := re_pos_of_norm_sub_one_lt_one (by simpa using ht)
-  have h₂ : 0 < (1 - ρ * ρ).re :=
-    re_pos_of_norm_sub_one_lt_one (by simpa using norm_mul_lt_one _ _ hρ hρ.le)
-  have hq0 : q ^ 2 ≠ 0 := hq ▸ ne_zero_of_re_pos h₁
-  have hsq : 1 - (ρ * p / q) ^ 2 = (1 - ρ * ρ) / (1 - t * ρ) := by
-    rw [← hq, div_pow, eq_div_iff hq0, sub_mul, div_mul_cancel₀ _ hq0]
-    linear_combination hq - ρ * hp
-  exact one_sub_sq_mem_slitPlane_iff.1 (hsq ▸ div_mem_slitPlane_of_re_pos h₁ h₂)
+/-- If `q²` and `q² - u²` have positive real part, then both `1 - u / q` and `1 + u / q`
+lie in the slit plane. -/
+theorem one_sub_div_and_one_add_div_mem_slitPlane {u q : ℂ} (hq : 0 < (q ^ 2).re)
+    (h : 0 < (q ^ 2 - u ^ 2).re) : 1 - u / q ∈ slitPlane ∧ 1 + u / q ∈ slitPlane := by
+  -- The product is a quotient of two numbers with positive real part.
+  apply one_sub_sq_mem_slitPlane_iff.1
+  rw [div_pow, ← div_self (ne_zero_of_re_pos hq), ← sub_div]
+  exact div_mem_slitPlane_of_re_pos hq h
 
 /-- The Möbius map `z ↦ (1 + z) / (1 - z)` takes a value in the slit plane exactly on the doubly
 cut plane `ℂ \ ((-∞, -1] ∪ [1, ∞))`. -/

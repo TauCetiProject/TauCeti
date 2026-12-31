@@ -24,8 +24,15 @@ Joukowski images takes the pointwise form
 be replaced by the principal root `√(z ^ 2 - 1)`, which selects the preimage inside the unit disc
 when `z` lies off `[-1, 1]` and has negative real part.
 
+The formulas for `√w` and `1 ± w⁻¹` convert expressions in the Joukowski variable to
+principal powers of `z ± 1`.
+
 ## Main results
 
+* `Complex.sqrt_add_one_add_sqrt_sub_one_ne_zero`: `√(z + 1) + √(z - 1) ≠ 0`.
+* `Complex.sqrt_add_sqrt_mul_sqrt`: `√w = (√(z + 1) + √(z - 1)) / √2`.
+* `Complex.one_sub_inv_add_sqrt_mul_sqrt`, `Complex.one_add_inv_add_sqrt_mul_sqrt`:
+  `1 ± w⁻¹ = 2 √(z ± 1) / (√(z + 1) + √(z - 1))`.
 * `Complex.joukowski_add_sqrt_mul_sqrt`: the Joukowski image of `z + √(z - 1) √(z + 1)` is `z`.
 * `Complex.one_le_norm_add_sqrt_mul_sqrt`: `1 ≤ |z + √(z - 1) √(z + 1)|`.
 * `Complex.norm_add_sqrt_mul_sqrt_eq_one_iff`: equality holds exactly for `z ∈ [-1, 1]`.
@@ -53,13 +60,13 @@ theorem joukowski_add_sqrt_mul_sqrt (z : ℂ) :
 /-- The sum of principal roots in the Joukowski formulas never vanishes. -/
 theorem sqrt_add_one_add_sqrt_sub_one_ne_zero (x : ℂ) :
     sqrt (x + 1) + sqrt (x - 1) ≠ 0 := by
-  have h : (sqrt (x + 1) + sqrt (x - 1)) * (sqrt (x + 1) - sqrt (x - 1)) = 2 := by
-    linear_combination sq_sqrt (x + 1) - sq_sqrt (x - 1)
-  exact left_ne_zero_of_mul (h ▸ two_ne_zero)
+  rw [Ne, sqrt_add_sqrt_eq_zero_iff]
+  rintro ⟨h₁, h₂⟩
+  exact two_ne_zero (α := ℂ) (by linear_combination h₁ - h₂)
 
-/-- Subtracting the reciprocal of the exterior Joukowski preimage from one gives a
-quotient of principal roots. -/
-theorem one_sub_inv_joukowski (x : ℂ) :
+/-- For `w = x + √(x - 1) √(x + 1)`, we have
+`1 - w⁻¹ = 2 √(x - 1) / (√(x + 1) + √(x - 1))`. -/
+theorem one_sub_inv_add_sqrt_mul_sqrt (x : ℂ) :
     1 - (x + sqrt (x - 1) * sqrt (x + 1))⁻¹ =
       2 * sqrt (x - 1) / (sqrt (x + 1) + sqrt (x - 1)) := by
   have ha := sq_sqrt (x + 1)
@@ -70,19 +77,19 @@ theorem one_sub_inv_joukowski (x : ℂ) :
   apply (eq_div_iff (sqrt_add_one_add_sqrt_sub_one_ne_zero x)).2
   linear_combination -2 * (a + b) * hw + b * ha + a * hb
 
-/-- Adding the reciprocal of the exterior Joukowski preimage to one gives the
-complementary quotient of principal roots. -/
-theorem one_add_inv_joukowski (x : ℂ) :
+/-- For `w = x + √(x - 1) √(x + 1)`, we have
+`1 + w⁻¹ = 2 √(x + 1) / (√(x + 1) + √(x - 1))`. -/
+theorem one_add_inv_add_sqrt_mul_sqrt (x : ℂ) :
     1 + (x + sqrt (x - 1) * sqrt (x + 1))⁻¹ =
       2 * sqrt (x + 1) / (sqrt (x + 1) + sqrt (x - 1)) := by
-  have h := one_sub_inv_joukowski x
+  have h := one_sub_inv_add_sqrt_mul_sqrt x
   have hsum := sqrt_add_one_add_sqrt_sub_one_ne_zero x
   rw [eq_div_iff hsum] at h ⊢
   linear_combination -h
 
-/-- The principal square root of the exterior Joukowski preimage is the sum of the
-principal roots at the two foci divided by `√2`. -/
-theorem sqrt_joukowski (x : ℂ) :
+/-- For `w = x + √(x - 1) √(x + 1)`, we have
+`√w = (√(x + 1) + √(x - 1)) / √2`. -/
+theorem sqrt_add_sqrt_mul_sqrt (x : ℂ) :
     sqrt (x + sqrt (x - 1) * sqrt (x + 1)) = (sqrt (x + 1) + sqrt (x - 1)) / √2 := by
   have hs := arg_sqrt_add_sqrt_mem_Ioc (x + 1) (x - 1)
   have hw : x + sqrt (x - 1) * sqrt (x + 1) = (sqrt (x + 1) + sqrt (x - 1)) ^ 2 / 2 := by

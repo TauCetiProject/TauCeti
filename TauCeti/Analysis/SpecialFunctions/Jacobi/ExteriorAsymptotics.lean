@@ -143,6 +143,18 @@ private theorem differentiableAt_rootPair (ht : ‖t * ρ‖ < 1) (htρ : 1 - t 
 private noncomputable def regularFactor (α β ρ : ℂ) (z : ℂ × ℂ) : ℂ :=
   2 ^ (α + β) * (exp (-α * branchLog ρ z.1 z.2) * exp (-β * branchLog (-ρ) z.1 z.2) / z.2)
 
+private theorem one_sub_and_one_add_mul_div_mem_slitPlane
+    (hρ : ‖ρ‖ < 1) (ht : ‖t * ρ‖ < 1)
+    (hp : ρ * p ^ 2 = ρ - t) (hq : q ^ 2 = 1 - t * ρ) :
+    1 - ρ * p / q ∈ slitPlane ∧ 1 + ρ * p / q ∈ slitPlane := by
+  apply one_sub_div_and_one_add_div_mem_slitPlane
+  · rw [hq]
+    exact re_pos_of_norm_sub_one_lt_one (by simpa using ht)
+  · have h : q ^ 2 - (ρ * p) ^ 2 = 1 - ρ * ρ := by
+      linear_combination hq - ρ * hp
+    rw [h]
+    exact re_pos_of_norm_sub_one_lt_one (by simpa using norm_mul_lt_one _ _ hρ hρ.le)
+
 private theorem differentiableAt_regularFactor (α β : ℂ) (hρ : ‖ρ‖ < 1) (ht : ‖t * ρ‖ < 1) :
     DifferentiableAt ℂ (regularFactor α β ρ) (rootPair ρ t) := by
   obtain ⟨h₁, h₂⟩ : 1 - ρ * (rootPair ρ t).1 / (rootPair ρ t).2 ∈ slitPlane ∧
@@ -311,11 +323,12 @@ private theorem leadingTerm_eq (α β x : ℂ) (n : ℕ) :
           (x + sqrt (x - 1) * sqrt (x + 1)) ^ ((n : ℂ) + 1 / 2) / (√(2 * π * n) : ℂ) := by
   have hw1 := one_le_norm_add_sqrt_mul_sqrt x
   have hs := arg_sqrt_add_sqrt_mem_Ioc (x + 1) (x - 1)
-  have h₁ := one_sub_inv_joukowski x
-  have h₂ := one_add_inv_joukowski x
-  have h₃ := sqrt_joukowski x
-  have ha := two_mul_sqrt_div_cpow (x + 1) hs
-  have hb := two_mul_sqrt_div_cpow (x - 1) hs
+  have h₁ := one_sub_inv_add_sqrt_mul_sqrt x
+  have h₂ := one_add_inv_add_sqrt_mul_sqrt x
+  rw [mul_div_assoc] at h₁ h₂
+  have h₃ := sqrt_add_sqrt_mul_sqrt x
+  have ha := sqrt_div_cpow (x + 1) hs
+  have hb := sqrt_div_cpow (x - 1) hs
   have hw : x + sqrt (x - 1) * sqrt (x + 1) ≠ 0 := norm_pos_iff.1 (one_pos.trans_le hw1)
   have hs0 := sqrt_add_one_add_sqrt_sub_one_ne_zero x
   set w := x + sqrt (x - 1) * sqrt (x + 1)
@@ -335,7 +348,7 @@ private theorem leadingTerm_eq (α β x : ℂ) (n : ℕ) :
     rw [hmul]
     simp only [← cpow_one_half_eq_sqrt]
     rw [h₁, h₂]
-    simp only [ha, hb, show (1 / 2 / 2 : ℂ) = 1 / 4 by norm_num]
+    simp only [ofNat_mul_cpow, ha, hb, show (1 / 2 / 2 : ℂ) = 1 / 4 by norm_num]
     linear_combination (x - 1) ^ (1 / 4 : ℂ) * (x + 1) ^ (1 / 4 : ℂ) *
       ((s ^ (-(1 / 2) : ℂ)) ^ 2 * h2 + 2 * hs2)
   have hpow : w ^ ((n : ℂ) + 1 / 2) = w ^ n * (s / √2) := by
@@ -346,7 +359,7 @@ private theorem leadingTerm_eq (α β x : ℂ) (n : ℕ) :
   have hR := inv_ofReal_sqrt_mul_self (zero_le_two (α := ℝ))
   rw [ofReal_ofNat] at hR
   rw [hroot, hpow, h₁, h₂]
-  simp only [ha, hb, neg_neg, cpow_add _ _ hs0]
+  simp only [ofNat_mul_cpow, ha, hb, neg_neg, cpow_add _ _ hs0]
   rw [neg_div 4 1, cpow_neg (x - 1), cpow_neg (x + 1)]
   rw [div_div_eq_mul_div, mul_assoc 2 π, Real.sqrt_mul zero_le_two, ofReal_mul]
   linear_combination w ^ n * (√(π * n) : ℂ)⁻¹ * (x - 1) ^ (-α / 2) * (x + 1) ^ (-β / 2) *
