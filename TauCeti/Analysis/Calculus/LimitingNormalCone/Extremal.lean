@@ -49,16 +49,6 @@ section Euclidean
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
   [InnerProductSpace ℝ F]
 
-/-- The derivative of `z ↦ ‖T (z - b)‖ + ‖T (z - x)‖ ^ 2` at `z` where `T (z - b) ≠ 0`. -/
-private theorem hasFDerivAt_norm_add_norm_sq (T : E →L[ℝ] F) {b x z : E} (h : T (z - b) ≠ 0) :
-    HasFDerivAt (fun z ↦ ‖T (z - b)‖ + ‖T (z - x)‖ ^ 2)
-      ((innerSL ℝ (‖T (z - b)‖⁻¹ • T (z - b) + (2 : ℝ) • T (z - x))).comp T) z := by
-  have hsub (y : E) : HasFDerivAt (fun z ↦ T (z - y)) T z :=
-    (hasFDerivAt_comp_sub y).2 T.hasFDerivAt
-  refine (((hsub b).norm h).add (hsub x).norm_sq).congr_fderiv ?_
-  ext y
-  simp
-
 /-- One step of the extremal principle: regular normals at points near `x` whose main parts are
 opposite unit vectors. Here `T` compares the norm of `E` with a Euclidean norm. -/
 private theorem exists_mem_regularNormalCone_of_disjoint (T : E →L[ℝ] F)
@@ -95,7 +85,7 @@ private theorem exists_mem_regularNormalCone_of_disjoint (T : E →L[ℝ] F)
   refine ⟨c, hc, d, hd, ‖T (c - (a + d))‖⁻¹ • T (c - (a + d)), norm_smul_inv_norm hne, hcδ, hdδ,
     ?_, ?_⟩
   · refine IsLocalMinOn.neg_mem_regularNormalCone ?_
-      (hasFDerivAt_norm_add_norm_sq T hne).hasFDerivWithinAt hc
+      (T.hasFDerivAt_norm_add_norm_sq hne).hasFDerivWithinAt hc
     filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (hnear hcδ)] with y hy hyB
     linarith [hmin y d ⟨hy, hyB⟩ ⟨hd, hdB⟩]
   · have hflip (y : E) : T (y - (c - a)) = -T (c - (a + y)) := by
@@ -103,7 +93,7 @@ private theorem exists_mem_regularNormalCone_of_disjoint (T : E →L[ℝ] F)
       congr 1
       abel
     have h := IsLocalMinOn.neg_mem_regularNormalCone (C := D) ?_
-      (hasFDerivAt_norm_add_norm_sq (x := x) T hne').hasFDerivWithinAt hd
+      (T.hasFDerivAt_norm_add_norm_sq (x := x) hne').hasFDerivWithinAt hd
     · simpa only [hflip, norm_neg, smul_neg] using h
     · filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (hnear hdδ)] with y hy hyB
       simp only [hflip, norm_neg]
@@ -133,10 +123,8 @@ theorem exists_ne_zero_mem_limitingNormalCone_of_extremal {ι : Type*} {l : Filt
     exact (isCompact_closedBall x r).inter_right hZ
   let T := (toEuclidean : E ≃L[ℝ] _)
   obtain ⟨δ, hδ, hδB⟩ : ∃ δ > 0, {z | ‖T (z - x)‖ < δ} ⊆ Metric.closedBall x r := by
-    have h : Tendsto (fun w ↦ T.symm w + x) (𝓝 0) (𝓝 x) :=
-      Continuous.tendsto' (by fun_prop) _ _ (by simp)
-    obtain ⟨δ, hδ, h⟩ := Metric.mem_nhds_iff.1 (h (Metric.closedBall_mem_nhds x hr))
-    exact ⟨δ, hδ, fun z hz ↦ by simpa using h (mem_ball_zero_iff.2 hz)⟩
+    simpa only [Euclidean.ball, Euclidean.dist, dist_eq_norm, T, map_sub] using
+      Euclidean.nhds_basis_ball.mem_iff.1 (Metric.closedBall_mem_nhds x hr)
   have hTa : Tendsto (fun k ↦ ‖T (a k)‖) l (𝓝 0) := by
     simpa using ((T.continuous.tendsto 0).comp ha).norm
   -- Apply the previous lemma with `δ / (n + 1)` in place of `δ`.

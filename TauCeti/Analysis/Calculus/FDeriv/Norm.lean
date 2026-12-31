@@ -289,6 +289,17 @@ theorem hasFDerivAt_norm_sq_sub (x₀ x : F) :
     HasFDerivAt (fun y => ‖y - x₀‖ ^ 2) (2 • innerSL ℝ (x - x₀)) x := by
   simpa using ((hasFDerivAt_id x).sub_const x₀).norm_sq
 
+/-- The derivative of `z ↦ ‖T (z - b)‖ + ‖T (z - x)‖ ^ 2` at `z` where `T (z - b) ≠ 0`. -/
+theorem _root_.ContinuousLinearMap.hasFDerivAt_norm_add_norm_sq (T : E →L[ℝ] F)
+    {b x z : E} (h : T (z - b) ≠ 0) :
+    HasFDerivAt (fun z ↦ ‖T (z - b)‖ + ‖T (z - x)‖ ^ 2)
+      ((innerSL ℝ (‖T (z - b)‖⁻¹ • T (z - b) + (2 : ℝ) • T (z - x))).comp T) z := by
+  have hsub (y : E) : HasFDerivAt (fun z ↦ T (z - y)) T z :=
+    (hasFDerivAt_comp_sub y).2 T.hasFDerivAt
+  refine (((hsub b).norm h).add (hsub x).norm_sq).congr_fderiv ?_
+  ext y
+  simp
+
 /-- The regularized distance `√(b + ‖x - x₀‖²)` exceeds `‖x - x₀‖` by at most `√b`. -/
 theorem sqrt_add_norm_sub_sq_le_norm_sub_add_sqrt {G : Type*} [SeminormedAddCommGroup G]
     (b : ℝ) (x₀ x : G) : √(b + ‖x - x₀‖ ^ 2) ≤ ‖x - x₀‖ + √b := by
