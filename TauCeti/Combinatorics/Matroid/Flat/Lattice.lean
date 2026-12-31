@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Combinatorics.Matroid.Loop
 public import Mathlib.Combinatorics.Matroid.Rank.ENat
 public import Mathlib.Combinatorics.Matroid.Rank.Finite
@@ -183,6 +184,11 @@ lemma closure_le_iff {F : M.Flat} (hX : X ⊆ M.E := by aesop_mat) :
     Flat.closure M X ≤ F ↔ X ⊆ F :=
   ⟨(M.subset_closure X).trans, closure_le_of_subset⟩
 
+/-- The flats above the closure of a ground element are exactly the flats containing it. -/
+lemma Ici_closure_singleton (he : e ∈ M.E) :
+    Ici (Flat.closure M {e}) = {F : M.Flat | e ∈ F} :=
+  Set.ext fun _ ↦ (Flat.closure_le_iff (singleton_subset_iff.2 he)).trans singleton_subset_iff
+
 /-- The closure of a set is the least flat containing its part in the ground set; this is the
 Galois insertion of the lattice of flats into the subsets of the ground set. -/
 @[expose] def gi (M : Matroid α) :
@@ -245,6 +251,14 @@ lemma bot_eq_closure_empty : (⊥ : M.Flat) = Flat.closure M ∅ := (rfl)
 @[simp] lemma mem_top : e ∈ (⊤ : M.Flat) ↔ e ∈ M.E := (Iff.rfl)
 
 @[simp] lemma mem_bot : e ∈ (⊥ : M.Flat) ↔ e ∈ M.loops := (Iff.rfl)
+
+/-- A sum over the flats containing an element `i` of the ground set splits off the top flat. -/
+lemma finsum_mem_eq_add_finsum_mem_ne_top [Finite M.Flat] {N : Type*}
+    [AddCommMonoid N] {i : α} (hi : i ∈ M.E) (f : M.Flat → N) :
+    ∑ᶠ F ∈ {F : M.Flat | i ∈ F}, f F = f ⊤ + ∑ᶠ F ∈ {F : M.Flat | i ∈ F ∧ F ≠ ⊤}, f F := by
+  have h : (⊤ : M.Flat) ∈ {F : M.Flat | i ∈ F} := mem_top.2 hi
+  rw [← finsum_mem_add_sdiff (singleton_subset_iff.2 h) (toFinite _), finsum_mem_singleton]
+  simp only [mem_sdiff, mem_ofPred_eq, mem_singleton_iff]
 
 /-- The flats of a matroid form a complete lattice under inclusion. It is lifted along the Galois
 insertion `Matroid.Flat.gi`, and copied so that its operations are the ones described above. -/

@@ -139,32 +139,20 @@ theorem xWithTop_mul_xWithTop_eq_zero_of_not_le_of_not_le {F G : M.Flat}
   rw [xWithTop_of_ne_top hF, xWithTop_of_ne_top hG]
   exact x_mul_x_eq_zero_of_not_le_of_not_le hFG hGF
 
-private theorem Ici_closure_singleton {e : α} (he : e ∈ M.E) :
-    Ici (Flat.closure M {e}) = {F : M.Flat | e ∈ F} :=
-  Set.ext fun _ ↦ (Flat.closure_le_iff (singleton_subset_iff.2 he)).trans singleton_subset_iff
-
 variable [Finite M.Flat]
 
 private theorem alpha_eq_finsum_ne_top {e : α} (he : M.IsNonloop e) :
     (alpha : M.ChowRing R) = ∑ᶠ F ∈ {F : M.Flat | e ∈ F ∧ F ≠ ⊤}, x F := by
-  rw [alpha_eq_finsum he, finsum_mem_eq_add_finsum_mem_ne_top he.mem_ground, x_top, zero_add]
+  rw [alpha_eq_finsum he, Flat.finsum_mem_eq_add_finsum_mem_ne_top he.mem_ground, x_top, zero_add]
 
 /-- The linear atom relation in the proper-flat Chow ring. -/
 theorem finsum_xWithTop_eq_zero {A : M.Flat} (hA : IsAtom A) :
     ∑ᶠ F ∈ Ici A, (xWithTop F : M.ChowRing R) = 0 := by
   obtain ⟨e, he, rfl⟩ := Flat.isAtom_iff_exists_isNonloop.1 hA
-  rw [Ici_closure_singleton he.mem_ground, finsum_mem_eq_add_finsum_mem_ne_top he.mem_ground,
-    xWithTop_top, alpha_eq_finsum_ne_top he, neg_add_eq_zero]
+  rw [Flat.Ici_closure_singleton he.mem_ground,
+    Flat.finsum_mem_eq_add_finsum_mem_ne_top he.mem_ground, xWithTop_top,
+    alpha_eq_finsum_ne_top he, neg_add_eq_zero]
   exact finsum_mem_congr rfl fun _ h ↦ (xWithTop_of_ne_top h.2).symm
-
-omit [Finite M.Flat] in
-/-- Index the upper sums in the atom relations by the maximal building set variables. -/
-private theorem finsum_nonbot {A : M.Flat} {N : Type*} [AddCommMonoid N]
-    (f : M.Flat → N) (hf : f ⊥ = 0) :
-    ∑ᶠ F ∈ {F : {F : M.Flat // F ≠ ⊥} | A ≤ F.val}, f F.val = ∑ᶠ F ∈ Ici A, f F := by
-  rw [← finsum_mem_image Subtype.val_injective.injOn]
-  refine finsum_mem_inter_support_eq' _ _ _ fun F hF ↦ ?_
-  exact ⟨by rintro ⟨G, hG, rfl⟩; exact hG, fun h ↦ ⟨⟨F, fun e ↦ hF (e ▸ hf)⟩, h, rfl⟩⟩
 
 /-- Evaluating the upper sum of variables gives the sum of the corresponding classes
 over the full upper interval in the lattice of flats. -/
@@ -174,7 +162,10 @@ theorem aeval_xWithTop_finsum_X {G : M.Flat} :
       ∑ᶠ F ∈ Ici G, (xWithTop F : M.ChowRing R) := by
   rw [TauCeti.map_finsum_mem _ _ (toFinite _)]
   simp only [aeval_X]
-  exact finsum_nonbot xWithTop xWithTop_bot
+  rw [← finsum_mem_image Subtype.val_injective.injOn]
+  refine finsum_mem_inter_support_eq' _ _ _ fun F hF ↦ ?_
+  have h : F ≠ ⊥ := by rintro rfl; exact hF xWithTop_bot
+  simp [h]
 
 /-- Evaluation of the maximal building set variables in the proper-flat ring. -/
 private def evalWithTop :
@@ -217,11 +208,14 @@ private theorem atomClass_mul_atomClass {F G : M.Flat} (hFG : ¬F ≤ G) (hGF : 
 private theorem finsum_atomClass_eq_zero {e : α} (he : M.IsNonloop e) :
     ∑ᶠ F ∈ {F : M.Flat | e ∈ F}, atomClass (R := R) F = 0 := by
   have hA := Flat.isAtom_closure_singleton_iff.2 he
-  rw [← Ici_closure_singleton he.mem_ground, ← finsum_nonbot atomClass (by simp [atomClass])]
+  rw [← Flat.Ici_closure_singleton he.mem_ground]
   have h := Ideal.Quotient.eq_zero_iff_mem.2 <| Ideal.subset_span <|
     (mem_atomChowRelations_iff M R).2 (.inr ⟨_, hA, rfl⟩)
   rw [TauCeti.map_finsum_mem _ _ (toFinite _)] at h
-  exact (finsum_mem_congr rfl fun F _ ↦ atomClass_of_ne_bot F.property).trans h
+  refine Eq.trans (finsum_mem_eq_of_bijOn Subtype.val ?_
+    (fun F _ ↦ (atomClass_of_ne_bot F.property).symm)).symm h
+  exact ⟨fun _ hF ↦ hF, Subtype.val_injective.injOn,
+    fun F hF ↦ ⟨⟨F, (hA.bot_lt.trans_le hF).ne'⟩, hF, rfl⟩⟩
 
 /-- Send the proper-flat generators to the corresponding classes modulo the atom relations. -/
 private def toAtomPresentation :
@@ -245,7 +239,7 @@ private theorem toAtomPresentation_xWithTop {F : M.Flat} (hF : F ≠ ⊥) :
   obtain ⟨e, he, heb⟩ := exists_mem_notMem_of_lt (bot_lt_iff_ne_bot.2 hF)
   have hnl : M.IsNonloop e := (not_isLoop_iff he).1 heb
   have h := finsum_atomClass_eq_zero (R := R) hnl
-  rw [finsum_mem_eq_add_finsum_mem_ne_top hnl.mem_ground, add_eq_zero_iff_eq_neg] at h
+  rw [Flat.finsum_mem_eq_add_finsum_mem_ne_top hnl.mem_ground, add_eq_zero_iff_eq_neg] at h
   rw [xWithTop_top, map_neg, alpha_eq_finsum_ne_top hnl,
     TauCeti.map_finsum_mem _ _ (toFinite _), h]
   exact congrArg Neg.neg (finsum_mem_congr rfl fun _ hG ↦ toAtomPresentation_x hG.2)
