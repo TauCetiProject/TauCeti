@@ -5,14 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.LocalRing.Defs
+public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import TauCeti.RingTheory.PowerSeries.Dwork.Congruence
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.IntervalCases
 import TauCeti.Algebra.Algebra.Units.Div
 import TauCeti.Algebra.BigOperators.Ring.Parity
 import TauCeti.Algebra.CharP.LocalRing
-import TauCeti.Algebra.CharZero.NatCast
 import TauCeti.Data.Nat.Factorial.DoubleFactorial
 import TauCeti.NumberTheory.Wilson.TwoPow
 
@@ -42,7 +41,7 @@ signed condition with the sign `(-1)^m`, the constant datum `G` satisfies the or
 the alternating datum `F, G, F, G, …` satisfies the signed condition with trivial sign at even
 levels. Feeding these into `TauCeti.signed_dwork_congruence` and `TauCeti.dwork_congruence` gives
 Dwork's congruences for these series. The first truncations are `1 + (-2)^r X` and `1 + 2^r X`,
-which reduce to `1` modulo `2`.
+which reduce to `1` over the residue field of `R` when `r ≥ 1`.
 
 ## Main definitions
 
@@ -56,6 +55,9 @@ which reduce to `1` modulo `2`.
   `TauCeti.orthogonalBesselCoeff_ne_zero`: the coefficients are nonzero in characteristic zero.
 * `TauCeti.map_besselCoeff` and `TauCeti.map_orthogonalBesselCoeff`: ring homomorphisms preserve
   the coefficients.
+* `TauCeti.exists_map_eq_dworkBlock_besselCoeff_and_map_residue_eq_one` and
+  `TauCeti.exists_map_eq_dworkBlock_orthogonalBesselCoeff_and_map_residue_eq_one`: the first
+  truncations of `F` and `G` have coefficients in `R` and reduce to `1` over its residue field.
 * `TauCeti.exists_besselCoeff_div_besselCoeff_eq` and
   `TauCeti.exists_besselCoeff_div_besselCoeff_sub_eq`: the Dwork conditions for `F`, and the
   analogous statements for the ratios `G / G`, `F / G` and `G / F`.
@@ -137,8 +139,8 @@ theorem map_orthogonalBesselCoeff {L : Type*} [DivisionRing L] (f : K →+* L) (
     f (orthogonalBesselCoeff K r j) = orthogonalBesselCoeff L r j := by
   simp [orthogonalBesselCoeff_def, map_ofNat f 2]
 
-/-- The first truncation `F₁ = F_{0,1}` of the Bessel solution series is `1 + (-2)^r X`; for
-`r ≥ 1` it reduces to `1` modulo `2`. -/
+/-- The first truncation `F₁ = F_{0,1}` of the Bessel solution series is
+`1 + (-2)^r X`. -/
 theorem dworkBlock_besselCoeff_zero_one (r : ℕ) :
     dworkBlock 2 (besselCoeff K r) 0 1 = 1 + C ((-2) ^ r) * X := by
   ext j
@@ -146,12 +148,39 @@ theorem dworkBlock_besselCoeff_zero_one (r : ℕ) :
   rcases j with _ | _ | j <;> simp
 
 /-- The first truncation `G₁ = G_{0,1}` of the odd orthogonal Bessel solution series is
-`1 + 2^r X`; for `r ≥ 1` it reduces to `1` modulo `2`. -/
+`1 + 2^r X`. -/
 theorem dworkBlock_orthogonalBesselCoeff_zero_one (r : ℕ) :
     dworkBlock 2 (orthogonalBesselCoeff K r) 0 1 = 1 + C (2 ^ r) * X := by
   ext j
   rw [coeff_dworkBlock, map_add, coeff_one, coeff_C_mul, coeff_X]
   rcases j with _ | _ | j <;> simp
+
+/-- If `2` lies in the maximal ideal of a local ring `R` and `r ≥ 1`, then the first truncation
+`F₁` of the Bessel solution series has coefficients in `R` and reduces to `1` over the residue
+field. -/
+theorem exists_map_eq_dworkBlock_besselCoeff_and_map_residue_eq_one {R : Type*} [CommRing R]
+    [IsLocalRing R] [Algebra R K] (h2 : ¬IsUnit (2 : R)) {r : ℕ} (hr : r ≠ 0) :
+    ∃ P : R⟦X⟧, PowerSeries.map (algebraMap R K) P = dworkBlock 2 (besselCoeff K r) 0 1 ∧
+      PowerSeries.map (IsLocalRing.residue R) P = 1 := by
+  have h : IsLocalRing.residue R 2 = 0 := (IsLocalRing.residue_eq_zero_iff 2).2 h2
+  refine ⟨1 + C ((-2) ^ r) * X, ?_, ?_⟩
+  · simp [dworkBlock_besselCoeff_zero_one, map_ofNat (algebraMap R K) 2]
+  · rw [map_add, map_mul, map_C, map_pow, map_neg, h, neg_zero, zero_pow hr]
+    simp
+
+/-- If `2` lies in the maximal ideal of a local ring `R` and `r ≥ 1`, then the first truncation
+`G₁` of the odd orthogonal Bessel solution series has coefficients in `R` and reduces to `1` over
+the residue field. -/
+theorem exists_map_eq_dworkBlock_orthogonalBesselCoeff_and_map_residue_eq_one {R : Type*}
+    [CommRing R] [IsLocalRing R] [Algebra R K] (h2 : ¬IsUnit (2 : R)) {r : ℕ} (hr : r ≠ 0) :
+    ∃ P : R⟦X⟧,
+      PowerSeries.map (algebraMap R K) P = dworkBlock 2 (orthogonalBesselCoeff K r) 0 1 ∧
+        PowerSeries.map (IsLocalRing.residue R) P = 1 := by
+  have h : IsLocalRing.residue R 2 = 0 := (IsLocalRing.residue_eq_zero_iff 2).2 h2
+  refine ⟨1 + C (2 ^ r) * X, ?_, ?_⟩
+  · simp [dworkBlock_orthogonalBesselCoeff_zero_one, map_ofNat (algebraMap R K) 2]
+  · rw [map_add, map_mul, map_C, map_pow, h, zero_pow hr]
+    simp
 
 variable [CharZero K]
 
@@ -478,17 +507,6 @@ section Congruence
 
 variable {R K : Type*} [CommRing R] [IsLocalRing R] [Field K] [Algebra R K] [IsFractionRing R K]
 
-omit [IsLocalRing R] in
-/-- The fraction field of a domain in which `2` is nonzero and not a unit has characteristic
-zero. -/
-private lemma charZero_of_isFractionRing_of_two (h2R : (2 : R) ≠ 0) (h2 : ¬IsUnit (2 : R)) :
-    CharZero K := by
-  have : NoZeroDivisors R :=
-    (IsFractionRing.injective R K).noZeroDivisors _ (map_zero _) (map_mul _)
-  have : CharZero R := charZero_of_natCast_ne_zero_of_not_isUnit (n := 2)
-    (by exact_mod_cast h2R) (by exact_mod_cast h2)
-  exact IsFractionRing.charZero_of_isFractionRing R
-
 private lemma intCast_units_ite (s k : ℕ) :
     ((((if s = 1 then (-1) ^ k else 1 : ℤˣ) : ℤ)) : K) = if s = 1 then (-1) ^ k else 1 := by
   split_ifs <;> simp
@@ -502,8 +520,10 @@ theorem besselCoeff_dwork_congruence (h2R : (2 : R) ≠ 0) (h2 : ¬IsUnit (2 : R
           expand 2 two_ne_zero (dworkBlock 2 (besselCoeff K r) m s)
         - dworkBlock 2 (besselCoeff K r) m (s + 1) * expand 2 two_ne_zero (mk (besselCoeff K r)))
       = 2 ^ s * besselCoeff K r m * algebraMap R K c := by
-  have : CharZero K := charZero_of_isFractionRing_of_two h2R h2
-  have h2K : (2 : K) ≠ 0 := two_ne_zero
+  have h2K : (2 : K) ≠ 0 := by
+    simpa only [map_ofNat, map_zero] using (IsFractionRing.injective R K).ne h2R
+  have : CharZero K := IsLocalRing.charZero_of_not_isUnit (R := R) (p := 2)
+    (by exact_mod_cast h2) (by exact_mod_cast h2K)
   refine signed_dwork_congruence (B := fun _ ↦ besselCoeff K r) h2R h2
     (fun _ ↦ besselCoeff_ne_zero K r)
     (fun _ s m ↦ if s = 1 then (-1) ^ (r * m) else 1) (fun _ s m hs ↦ by simp [hs])
@@ -522,8 +542,10 @@ theorem orthogonalBesselCoeff_dwork_congruence (h2R : (2 : R) ≠ 0) (h2 : ¬IsU
         - dworkBlock 2 (orthogonalBesselCoeff K r) m (s + 1) *
           expand 2 two_ne_zero (mk (orthogonalBesselCoeff K r)))
       = 2 ^ (s + 1) * orthogonalBesselCoeff K r m * algebraMap R K c := by
-  have : CharZero K := charZero_of_isFractionRing_of_two h2R h2
-  have h2K : (2 : K) ≠ 0 := two_ne_zero
+  have h2K : (2 : K) ≠ 0 := by
+    simpa only [map_ofNat, map_zero] using (IsFractionRing.injective R K).ne h2R
+  have : CharZero K := IsLocalRing.charZero_of_not_isUnit (R := R) (p := 2)
+    (by exact_mod_cast h2) (by exact_mod_cast h2K)
   have hsign : ∀ s m : ℕ, (if s = 1 then (-1 : K) ^ ((r + 1) * m) else 1) = 1 := fun s m ↦ by
     split_ifs
     · rw [pow_mul, (Odd.add_one hr).neg_one_pow, one_pow]
@@ -550,8 +572,10 @@ theorem besselCoeff_orthogonalBesselCoeff_dwork_congruence (h2R : (2 : R) ≠ 0)
           expand 2 two_ne_zero (mk (orthogonalBesselCoeff K r)))
       = 2 ^ s * (if Even (s + 1) then besselCoeff K r m else orthogonalBesselCoeff K r m) *
         algebraMap R K c := by
-  have : CharZero K := charZero_of_isFractionRing_of_two h2R h2
-  have h2K : (2 : K) ≠ 0 := two_ne_zero
+  have h2K : (2 : K) ≠ 0 := by
+    simpa only [map_ofNat, map_zero] using (IsFractionRing.injective R K).ne h2R
+  have : CharZero K := IsLocalRing.charZero_of_not_isUnit (R := R) (p := 2)
+    (by exact_mod_cast h2) (by exact_mod_cast h2K)
   have h := signed_dwork_congruence
     (B := fun i ↦ if Even i then besselCoeff K r else orthogonalBesselCoeff K r) h2R h2
     (fun i j ↦ by

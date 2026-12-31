@@ -7,11 +7,11 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Data.Int.ModEq
-import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.RingTheory.Coprime.Lemmas
+import Mathlib.Data.ZMod.Basic
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.BigOperators.Finset.Periodic
 import TauCeti.Data.Nat.Factorial.PFree.ModEq
 
 /-!
@@ -39,11 +39,11 @@ product of the shape above.
 
 ## Implementation notes
 
-The product `f(n)` of the `2 ^ s` odd integers starting at `2n + 1` satisfies
-`f(n + 1) (2n + 1) = f(n) (2n + 1 + 2 ^ (s + 1))`, so it does not depend on `n` modulo
-`2 ^ (s + 1)`. The product `f_s(0)` of the first `2 ^ s` odd numbers is the `2`-free factorial
-`Nat.pFreeFactorial 2 (2 ^ (s + 1))`, so for `s ≥ 1` the Luo–Zhu congruence
-`Nat.pFreeFactorial_pow_mul_modEq` gives `f_{s+1}(0) ≡ f_s(0) ^ 2` modulo `2 ^ (s + 2)`, and the
+Modulo `2 ^ (s + 1)` the odd numbers `2k + 1` are periodic in `k` with period `2 ^ s`, so by
+`Finset.prod_range_mul_eq_pow_of_periodic` the product of `m 2 ^ s` consecutive ones is the `m`-th
+power of the product `f_s` of the first `2 ^ s` odd numbers, wherever it starts. This `f_s` is the
+`2`-free factorial `Nat.pFreeFactorial 2 (2 ^ (s + 1))`, so for `s ≥ 1` the Luo–Zhu congruence
+`Nat.pFreeFactorial_pow_mul_modEq` gives `f_{s+1} ≡ f_s ^ 2` modulo `2 ^ (s + 2)`, and the
 square of a number congruent to `±1` modulo `2 ^ (s + 1)` is `1` modulo `2 ^ (s + 2)`.
 
 ## References
@@ -56,39 +56,6 @@ public section
 open Finset
 
 namespace Int
-
-/-- Moving a window of `2 ^ s` consecutive odd integers up by `2` does not change its product
-modulo `2 ^ (s + 1)`. -/
-private lemma prod_range_add_one_modEq (s : ℕ) (n : ℤ) :
-    ∏ k ∈ range (2 ^ s), (2 * (n + 1 + k) + 1) ≡ ∏ k ∈ range (2 ^ s), (2 * (n + k) + 1)
-      [ZMOD 2 ^ (s + 1)] := by
-  have key : (∏ k ∈ range (2 ^ s), (2 * (n + 1 + k) + 1)) * (2 * n + 1) =
-      (∏ k ∈ range (2 ^ s), (2 * (n + k) + 1)) * (2 * n + 1 + 2 ^ (s + 1)) := by
-    have h₁ := prod_range_succ' (fun k : ℕ ↦ 2 * (n + k) + 1) (2 ^ s)
-    rw [prod_range_succ] at h₁
-    simp only [Nat.cast_add, Nat.cast_one, Nat.cast_pow, Nat.cast_ofNat, Nat.cast_zero,
-      add_zero] at h₁
-    rw [pow_succ]
-    convert h₁.symm using 2
-    · exact prod_congr rfl fun k _ ↦ by ring
-    · ring
-  have hcop : IsCoprime ((2 : ℤ) ^ (s + 1)) (2 * n + 1) :=
-    IsCoprime.pow_left ⟨-n, 1, by ring⟩
-  refine (Int.modEq_iff_dvd.mpr (hcop.dvd_of_dvd_mul_right ?_))
-  exact ⟨-(∏ k ∈ range (2 ^ s), (2 * (n + k) + 1)), by linear_combination (-1 : ℤ) * key⟩
-
-/-- The product of `2 ^ s` consecutive odd integers does not depend, modulo `2 ^ (s + 1)`, on
-where the window starts. -/
-private lemma prod_range_modEq_prod_range (s : ℕ) (n : ℤ) :
-    ∏ k ∈ range (2 ^ s), (2 * (n + k) + 1) ≡ ∏ k ∈ range (2 ^ s), (2 * (k : ℤ) + 1)
-      [ZMOD 2 ^ (s + 1)] := by
-  induction n using Int.induction_on with
-  | zero => simp
-  | succ i ih => exact (prod_range_add_one_modEq s i).trans ih
-  | pred i ih =>
-    have h := prod_range_add_one_modEq s (-(i : ℤ) - 1)
-    rw [sub_add_cancel] at h
-    exact h.symm.trans ih
 
 /-- The product of the first `2 ^ s` odd numbers is `-1` modulo `4` for `s = 1` and `1` modulo
 `2 ^ (s + 1)` otherwise. -/
@@ -126,15 +93,20 @@ Wilson's theorem for the modulus `2 ^ (s + 1)`, whose units are the odd residues
 theorem prod_range_two_mul_add_one_modEq (n : ℤ) (m s : ℕ) :
     ∏ k ∈ range (m * 2 ^ s), (2 * (n + k) + 1) ≡ (if s = 1 then -1 else 1) ^ m
       [ZMOD 2 ^ (s + 1)] := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    rw [add_one_mul, prod_range_add, pow_succ (if s = 1 then (-1 : ℤ) else 1) m]
-    refine ih.mul ?_
-    have h := (prod_range_modEq_prod_range s (n + (m * 2 ^ s : ℕ))).trans
-      (prod_range_two_mul_add_one_modEq_one s)
-    convert h using 3 with k
+  -- Modulo `2 ^ (s + 1)` the odd numbers `2k + 1` are periodic in `k`, with period `2 ^ s`.
+  have hf : Function.Periodic (fun k : ℕ ↦ (2 * k + 1 : ZMod (2 ^ (s + 1)))) (2 ^ s) := fun k ↦ by
+    have h : (2 : ZMod (2 ^ (s + 1))) * 2 ^ s = 0 := by
+      rw [← pow_succ']
+      exact_mod_cast ZMod.natCast_self (2 ^ (s + 1))
     push_cast
-    ring
+    linear_combination h
+  obtain ⟨j, hj⟩ := ZMod.natCast_zmod_surjective (n := 2 ^ (s + 1)) (n : ZMod (2 ^ (s + 1)))
+  have key := prod_range_mul_eq_pow_of_periodic hf j m
+  have h := (prod_range_two_mul_add_one_modEq_one s).pow m
+  have hcast : ((2 ^ (s + 1) : ℕ) : ℤ) = 2 ^ (s + 1) := by simp
+  rw [← hcast, ← ZMod.intCast_eq_intCast_iff] at h ⊢
+  rw [← h, mul_comm m]
+  push_cast at key ⊢
+  rw [← key, hj]
 
 end Int
