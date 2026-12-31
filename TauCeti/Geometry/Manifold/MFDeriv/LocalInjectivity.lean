@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.MFDeriv.Basic
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve
+import Mathlib.Topology.DiscreteSubset
 import TauCeti.Analysis.Calculus.ContDiff.LocalInjectivity
 import TauCeti.Geometry.Manifold.ExtChartAt.PuncturedNhds
 
@@ -29,7 +30,10 @@ is injective near that parameter (`ContMDiffAt.exists_mem_nhds_injOn_of_curveVel
 
 Without any smoothness assumption, an injective manifold derivative at `x` still isolates `x` in
 its fibre (`TauCeti.eventually_ne_of_mfderiv_injective`): the derivative of the coordinate
-expression within the range of the model is injective, hence antilipschitz.
+expression within the range of the model is injective, hence antilipschitz. So the fibre of `f` over
+`y` is discrete if the manifold derivative is injective at each of its points
+(`TauCeti.isDiscrete_preimage_singleton_of_injective_mfderiv`), and finite if moreover `M` is
+compact and `f` is continuous (`TauCeti.finite_preimage_singleton_of_injective_mfderiv`).
 
 ## References
 
@@ -111,5 +115,22 @@ theorem eventually_ne_of_mfderiv_injective (hinj : Injective (mfderiv I J f x)) 
   refine hz ?_
   simp only [writtenInExtChartAt, comp_apply, (extChartAt I x).left_inv hzs,
     (extChartAt I x).left_inv (mem_extChartAt_source x), hfz]
+
+/-- If the manifold derivative of `f` is injective at each point of the fibre over `y`, then this
+fibre is discrete. The source is modelled on a finite-dimensional space. -/
+theorem isDiscrete_preimage_singleton_of_injective_mfderiv {y : N}
+    (hinj : ∀ x, f x = y → Injective (mfderiv I J f x)) : IsDiscrete (f ⁻¹' {y}) := by
+  refine isDiscrete_iff_nhdsNE.2 fun x hx ↦ inf_principal_eq_bot.2 ?_
+  filter_upwards [eventually_ne_of_mfderiv_injective (hinj x hx)] with z hz hzy
+  exact hz (hzy.trans hx.symm)
+
+/-- If the manifold derivative of a continuous map `f` on a compact manifold is injective at each
+point of the fibre over `y`, as for an immersion, then this fibre is finite. The source is modelled
+on a finite-dimensional space. -/
+theorem finite_preimage_singleton_of_injective_mfderiv [CompactSpace M] [T1Space N]
+    (hf : Continuous f) {y : N} (hinj : ∀ x, f x = y → Injective (mfderiv I J f x)) :
+    (f ⁻¹' {y}).Finite :=
+  (isClosed_singleton.preimage hf).isCompact.finite
+    (isDiscrete_preimage_singleton_of_injective_mfderiv hinj)
 
 end TauCeti
