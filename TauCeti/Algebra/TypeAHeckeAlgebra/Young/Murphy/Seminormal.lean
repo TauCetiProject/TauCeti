@@ -91,15 +91,6 @@ theorem seminormalBlockRep_youngRowSymmetrizer_single_rowSuperstandard
   simpa only [qFactorial_eq_prod_Icc, pow_mul] using
     sum_pow_length_parabolic_youngParabolicSet ((q : K) ^ 2) p
 
-/-- If the quantum factorial of `n` is nonzero, then so is the product of the quantum
-factorials of the parts of any partition of `n`. -/
-theorem prod_qFactorial_parts_ne_zero {R : Type*} [CommSemiring R]
-    {Q : R} (hn : qFactorial Q n ≠ 0) (p : n.Partition) :
-    (p.parts.map (qFactorial Q)).prod ≠ 0 := by
-  have h := Multiset.qMultinomial_mul_prod_qFactorial Q p.parts
-  rw [p.parts_sum] at h
-  exact ne_zero_of_dvd_ne_zero hn (Dvd.intro_left _ h)
-
 /-- The Young row symmetrizer acts nontrivially on the row-reading seminormal vector. -/
 theorem seminormalBlockRep_youngRowSymmetrizer_single_rowSuperstandard_ne_zero
     (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0) (p : n.Partition) :
@@ -109,7 +100,7 @@ theorem seminormalBlockRep_youngRowSymmetrizer_single_rowSuperstandard_ne_zero
   have hfac : qFactorial ((q : K) ^ 2) n ≠ 0 := by
     simpa only [qFactorial_eq_prod_Icc, Finset.prod_ne_zero_iff, Finset.mem_Icc, and_imp,
       Nat.one_le_iff_ne_zero, Nat.pos_iff_ne_zero, additiveContent_natCast] using hn
-  exact smul_ne_zero (prod_qFactorial_parts_ne_zero hfac p)
+  exact smul_ne_zero (p.parts.prod_qFactorial_ne_zero (by rwa [p.parts_sum]))
     (Pi.single_ne_zero_iff.mpr one_ne_zero)
 
 /-- A Specht module `S^μ` isomorphic to the seminormal module of `p` has its cell below that of

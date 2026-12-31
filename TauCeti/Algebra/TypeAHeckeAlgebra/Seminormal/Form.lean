@@ -9,7 +9,6 @@ public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Reverse
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal
 import TauCeti.Algebra.BigOperators.Finset.Pairs
-import TauCeti.Combinatorics.Young.HookLength.Basic
 import TauCeti.Combinatorics.Young.StandardTableau.Swap
 import TauCeti.Data.Fin.Basic
 
