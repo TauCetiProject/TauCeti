@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Level.ProperA
 public import TauCeti.Topology.Covering.IsFiniteCover
 public import Mathlib.Topology.Covering.Quotient
 import TauCeti.GroupTheory.DoubleCoset.Refinement
-import TauCeti.GroupTheory.GroupAction.Quotient.Hom
 import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
 import TauCeti.Topology.Algebra.Group.Quotient.Compact
 import TauCeti.Topology.Algebra.Group.Quotient.Covering
@@ -74,33 +73,12 @@ section General
 
 variable {R K H : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
   [IsFractionRing R K] [Semiring H] [HopfAlgebra K H]
-  {U U' : Subgroup (FiniteAdelicPoints R K H)} {Kinf Kinf' : Subgroup (InfinitePoints K H)}
-
-/-- The projection `G(𝔸_K)/K_∞'U' → G(𝔸_K)/K_∞U` as a map equivariant for the rational points. -/
-private noncomputable def cosetHom (hU : U' ≤ U) (hK : Kinf' ≤ Kinf) :
-    AdelicPoints R K H ⧸ levelSubgroup U' Kinf' →[WithConv (H →ₐ[K] K)]
-      AdelicPoints R K H ⧸ levelSubgroup U Kinf where
-  toFun := Subgroup.quotientMapOfLE (levelSubgroup_mono hU hK)
-  map_smul' := Subgroup.quotientMapOfLE_smul _
-
-/-- The underlying map of `cosetHom` is the projection of coset spaces. -/
-private theorem coe_cosetHom (hU : U' ≤ U) (hK : Kinf' ≤ Kinf) :
-    ⇑(cosetHom (R := R) hU hK) = Subgroup.quotientMapOfLE (levelSubgroup_mono hU hK) :=
-  rfl
-
-/-- In terms of the orbit spaces of the rational points, the level map is induced by the
-projection of coset spaces. -/
-private theorem levelMap_eq (hU : U' ≤ U) (hK : Kinf' ≤ Kinf) :
-    levelMap hU hK (R := R) = (orbitRelQuotientHomeomorph U Kinf).symm ∘
-      (cosetHom hU hK).orbitRelQuotientMap ∘ orbitRelQuotientHomeomorph U' Kinf' := by
-  ext q
-  obtain ⟨x, rfl⟩ := mk_surjective U' Kinf' q
-  simp [coe_cosetHom]
+  {U U' : Subgroup (FiniteAdelicPoints R K H)} {Kinf : Subgroup (InfinitePoints K H)}
 
 /-- The projection `G(𝔸_K)/K_∞U' → G(𝔸_K)/K_∞U` is proper for `U` compact. -/
-private theorem isProperMap_cosetHom (h : U' ≤ U)
+private theorem isProperMap_quotientMapOfLE_levelSubgroup (h : U' ≤ U)
     (hU : IsCompact (U : Set (FiniteAdelicPoints R K H))) (Kinf : Subgroup (InfinitePoints K H)) :
-    IsProperMap (cosetHom h (le_refl Kinf) : _ → AdelicPoints R K H ⧸ levelSubgroup U Kinf) := by
+    IsProperMap (Subgroup.quotientMapOfLE (levelSubgroup_mono h (le_refl Kinf))) := by
   -- The coset space `K_∞U/K_∞U'` is the image of the compact group `U`.
   have : CompactSpace (levelSubgroup U Kinf ⧸
       (levelSubgroup U' Kinf).subgroupOf (levelSubgroup U Kinf)) := by
@@ -113,7 +91,6 @@ private theorem isProperMap_cosetHom (h : U' ≤ U)
       (QuotientGroup.continuous_mk.comp hf) (QuotientGroup.mk_surjective.forall.2 fun x ↦
         ⟨⟨_, (mem_levelSubgroup_iff.1 x.property).2⟩, QuotientGroup.eq.2 ?_⟩)
     simpa [Subgroup.mem_subgroupOf, f, U'.one_mem] using (mem_levelSubgroup_iff.1 x.property).1
-  rw [coe_cosetHom]
   exact Subgroup.isProperMap_quotientMapOfLE (levelSubgroup_mono h le_rfl)
 
 /-- **Level maps are proper**, for a compact level `U` and a fixed archimedean level. The smaller
@@ -121,9 +98,10 @@ level `U'` is arbitrary. -/
 theorem isProperMap_levelMap (h : U' ≤ U) (hU : IsCompact (U : Set (FiniteAdelicPoints R K H)))
     (Kinf : Subgroup (InfinitePoints K H)) :
     IsProperMap (levelMap h (le_refl Kinf) (R := R)) := by
-  rw [levelMap_eq]
+  rw [levelMap_eq_comp_orbitRelQuotientMap]
   exact (orbitRelQuotientHomeomorph U Kinf).symm.isProperMap.comp
-    (((cosetHom h le_rfl).isProperMap_orbitRelQuotientMap (isProperMap_cosetHom h hU Kinf)
+    ((MulActionHom.isProperMap_orbitRelQuotientMap _
+      (by simpa using isProperMap_quotientMapOfLE_levelSubgroup h hU Kinf)
       Function.surjective_id).comp (orbitRelQuotientHomeomorph U' Kinf).isProperMap)
 
 /-! ### The action of `U/U'` -/
@@ -301,16 +279,17 @@ theorem isFiniteCover_levelMap (htf : ∀ x, IsMulTorsionFree (levelArithmetic x
     isClosed_levelSubgroup hU.isClosed hKc
   have : IsClosed (levelSubgroup U' Kinf : Set (AdelicPoints (𝓞 K) K H)) :=
     isClosed_levelSubgroup (U'.isClosed_of_isOpen hU') hKc
-  have hlocal : IsLocalHomeomorph (cosetHom (R := 𝓞 K) h (le_refl Kinf)) := by
-    rw [coe_cosetHom]
+  have hlocal : IsLocalHomeomorph
+      (Subgroup.quotientMapOfLE (levelSubgroup_mono h (le_refl Kinf))) := by
     refine Subgroup.isLocalHomeomorph_quotientMapOfLE (levelSubgroup_mono h le_rfl) ?_
     convert hU'.preimage (continuous_finiteProjection.comp continuous_subtypeVal)
     ext x
     simp [Subgroup.mem_subgroupOf, (mem_levelSubgroup_iff.1 x.property).1]
   have hcov : IsCoveringMap (levelMap h (le_refl Kinf) (R := 𝓞 K)) := by
-    rw [levelMap_eq]
-    have := (cosetHom h le_rfl).isCoveringMap_orbitRelQuotientMap hlocal
-      (isProperMap_cosetHom h hU Kinf)
+    rw [levelMap_eq_comp_orbitRelQuotientMap]
+    have := (Subgroup.quotientMapOfLEMulActionHom (WithConv (H →ₐ[K] K))
+      (levelSubgroup_mono h le_rfl)).isCoveringMap_orbitRelQuotientMap (by simpa using hlocal)
+      (by simpa using isProperMap_quotientMapOfLE_levelSubgroup h hU Kinf)
       isQuotientCoveringMap_quotientMk_of_properlyDiscontinuousSMul
     exact (this.comp_homeomorph _).homeomorph_comp _
   exact ⟨hcov, levelMap_surjective _ _,

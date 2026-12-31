@@ -118,19 +118,21 @@ theorem isCompact_levelSubgroup_inf_normOne
   have hV : IsCompact ((U.map (finiteEmbed (𝓞 K) K H) : Subgroup (AdelicPoints (𝓞 K) K H)) :
       Set (AdelicPoints (𝓞 K) K H)) := by
     simpa using hU.image continuous_finiteEmbed
-  convert hK.mul hV
-  ext x
-  constructor
-  · intro hx
-    obtain ⟨hx, hx₁⟩ := Subgroup.mem_inf.1 hx
-    have hu : finiteEmbed (𝓞 K) K H (finiteProjection (𝓞 K) K H x) ∈
-        U.map (finiteEmbed (𝓞 K) K H) := ⟨_, (mem_levelSubgroup_iff.1 hx).2, rfl⟩
-    refine Set.mem_mul.2 ⟨x * (finiteEmbed (𝓞 K) K H (finiteProjection (𝓞 K) K H x))⁻¹,
-      ⟨by simpa using (mem_levelSubgroup_iff.1 hx).1, (normOne K H).mul_mem hx₁
-        ((normOne K H).inv_mem (le_normOne_of_isCompact hV hu))⟩, _, hu, by simp⟩
-  · rintro ⟨k, ⟨hk, hk₁⟩, _, ⟨u, hu, rfl⟩, rfl⟩
-    exact ⟨mul_mem (levelSubgroup_mono bot_le le_rfl hk) (by simpa [Kinf.one_mem] using hu),
-      mul_mem hk₁ (le_normOne_of_isCompact hV ⟨u, hu, rfl⟩)⟩
+  have hL : ((levelSubgroup ⊥ Kinf : Subgroup (AdelicPoints (𝓞 K) K H)) :
+      Set (AdelicPoints (𝓞 K) K H)) * ((U.map (finiteEmbed (𝓞 K) K H) :
+        Subgroup (AdelicPoints (𝓞 K) K H)) : Set (AdelicPoints (𝓞 K) K H)) =
+      levelSubgroup U Kinf := by
+    ext x
+    constructor
+    · rintro ⟨k, hk, _, ⟨u, hu, rfl⟩, rfl⟩
+      exact mul_mem (levelSubgroup_mono bot_le le_rfl hk) (by simpa [Kinf.one_mem] using hu)
+    · intro hx
+      exact ⟨x * (finiteEmbed (𝓞 K) K H (finiteProjection (𝓞 K) K H x))⁻¹,
+        by simpa using (mem_levelSubgroup_iff.1 hx).1, _,
+        ⟨_, (mem_levelSubgroup_iff.1 hx).2, rfl⟩, by simp⟩
+  have h := hK.mul hV
+  rwa [inf_comm, Subgroup.inf_mul_assoc _ _ _ (le_normOne_of_isCompact hV), hL,
+    ← Subgroup.coe_inf, inf_comm] at h
 
 /-- For a compact archimedean level `K_∞`, the intersection `K_∞ ∩ G(𝔸_K)^1` is compact: it is
 all of `K_∞`. -/

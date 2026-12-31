@@ -150,9 +150,8 @@ theorem isCoveringMap_orbitRelQuotientMap [T2Space X] (φ : X →[G] Y) (hφ : I
     (Quotient.mk (orbitRel G Y) '' U)
   have hl : IsLocalHomeomorph
       ((Quotient.mk (orbitRel G Y) '' U).restrictPreimage φ.orbitRelQuotientMap) :=
-    .of_comp (g := Subtype.val) ((φ.isLocalHomeomorph_orbitRelQuotientMap hφ hY).comp
-      hS.isOpenEmbedding_subtypeVal.isLocalHomeomorph)
-      hW.isOpenEmbedding_subtypeVal.isLocalHomeomorph hp.continuous
+    (φ.isLocalHomeomorph_orbitRelQuotientMap hφ hY).of_isEmbedding_of_range_eq
+      .subtypeVal .subtypeVal rfl (by simp only [Subtype.range_coe])
   exact IsCoveringMapOn.of_isCoveringMap_restrictPreimage _ hW hS
     (hl.isCoveringMap_of_isProperMap hp) _ ⟨y, hyU, rfl⟩
 

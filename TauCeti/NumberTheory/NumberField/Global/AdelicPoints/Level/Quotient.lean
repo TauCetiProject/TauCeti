@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
+public import TauCeti.GroupTheory.GroupAction.Quotient.Hom
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Basic
 public import TauCeti.Topology.Algebra.Group.DoubleCoset
 import TauCeti.GroupTheory.Index.Pi
@@ -56,7 +58,9 @@ class set is a point, while `X_U` is `SL₂(ℤ)\SL₂(ℝ)`.
   multiplication through the diagonal. It descends to every coset space of `G(𝔸_K)`.
 * `TauCeti.AdelicPoints.LevelQuotient.orbitRelQuotientHomeomorph`: `X_U` is the orbit space of
   `G(K)` on `G(𝔸_K)/K_∞U`.
-* `TauCeti.AdelicPoints.LevelQuotient.levelMap`: the level map `X_{U'} → X_U`.
+* `TauCeti.AdelicPoints.LevelQuotient.levelMap`: the level map `X_{U'} → X_U`. On orbit spaces it is
+  induced by the projection `G(𝔸_K)/K_∞'U' → G(𝔸_K)/K_∞U`
+  (`TauCeti.AdelicPoints.LevelQuotient.levelMap_eq_comp_orbitRelQuotientMap`).
 * `TauCeti.AdelicPoints.LevelQuotient.translate`: the Hecke translation `X_{g U g⁻¹} ≃ₜ X_U`.
 * `TauCeti.AdelicPoints.LevelQuotient.toClassSet`,
   `TauCeti.AdelicPoints.LevelQuotient.classSetHomeomorph`: the map to the class set
@@ -310,6 +314,16 @@ theorem levelMap_def (hU : U' ≤ U) (hK : Kinf' ≤ Kinf) :
 theorem levelMap_mk (hU : U' ≤ U) (hK : Kinf' ≤ Kinf) (x : AdelicPoints R K H) :
     levelMap hU hK (mk U' Kinf' x) = mk U Kinf x :=
   DoubleCoset.quotientMapOfLERight_apply_mk _ _ x
+
+/-- In terms of the orbit spaces of the rational points, the level map is induced by the projection
+`G(𝔸_K)/K_∞'U' → G(𝔸_K)/K_∞U` of coset spaces. -/
+theorem levelMap_eq_comp_orbitRelQuotientMap (hU : U' ≤ U) (hK : Kinf' ≤ Kinf) :
+    levelMap hU hK (R := R) = (orbitRelQuotientHomeomorph U Kinf).symm ∘
+      (Subgroup.quotientMapOfLEMulActionHom (WithConv (H →ₐ[K] K))
+        (levelSubgroup_mono hU hK)).orbitRelQuotientMap ∘ orbitRelQuotientHomeomorph U' Kinf' := by
+  ext q
+  obtain ⟨x, rfl⟩ := mk_surjective U' Kinf' q
+  simp
 
 /-- The level map of the identity inclusions is the identity. -/
 @[simp]

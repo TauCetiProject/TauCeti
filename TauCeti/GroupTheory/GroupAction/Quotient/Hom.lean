@@ -27,6 +27,8 @@ computes the effect of a change of base point between two coset spaces.
   `f H' ≤ H`, as a map equivariant along `f`.
 * `MonoidHom.mapCoset`: the induced map between coset spaces, equivariant
   for compatible changes of the acting monoids.
+* `Subgroup.quotientMapOfLEMulActionHom`: for `H ≤ K`, the projection `G ⧸ H → G ⧸ K` as a map
+  equivariant for an action on `G` that descends to both quotients.
 * `Subgroup.quotientHomEquivFixedPoints`: evaluation at the base coset is a bijection between
   `G ⧸ H →[G] S` and the fixed points of `H` in `S`.
 
@@ -201,6 +203,21 @@ theorem quotientMapOfLE_smul {M : Type*} [Monoid M] [MulAction M G] {L L' : Subg
     (q : G ⧸ L) : quotientMapOfLE h (m • q) = m • quotientMapOfLE h q := by
   induction q using QuotientGroup.induction_on
   simp only [MulAction.Quotient.smul_mk, quotientMapOfLE_apply_mk]
+
+variable (M : Type*) [Monoid M] [MulAction M G] {L L' : Subgroup G}
+  [MulAction.QuotientAction M L] [MulAction.QuotientAction M L']
+
+/-- For `L ≤ L'`, the projection `G ⧸ L → G ⧸ L'` as an equivariant map, for an action of `M` on `G`
+that descends to both quotients. -/
+def quotientMapOfLEMulActionHom (h : L ≤ L') : G ⧸ L →[M] G ⧸ L' where
+  toFun := quotientMapOfLE h
+  map_smul' := quotientMapOfLE_smul h
+
+/-- The underlying map of `quotientMapOfLEMulActionHom` is `quotientMapOfLE`. -/
+@[simp]
+theorem coe_quotientMapOfLEMulActionHom (h : L ≤ L') :
+    ⇑(quotientMapOfLEMulActionHom M h) = quotientMapOfLE h :=
+  (rfl)
 
 end Subgroup
 
