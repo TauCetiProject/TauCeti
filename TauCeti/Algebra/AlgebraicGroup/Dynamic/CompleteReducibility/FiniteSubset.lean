@@ -29,10 +29,11 @@ finite subset `S` such that, for each `x` in `Γ`, the values `f (g * x * g⁻¹
 combinations of the values `f (g * s * g⁻¹)` with `s ∈ S`, with coefficients that do not depend on
 `g` or `f` (`TauCeti.HopfAlgebra.exists_finset_forall_conj_apply_eq_sum`). Take for `g` the generic
 point `λ(T)` of a cocharacter: if `S` is in the dynamic parabolic `P(λ)`, then `Γ` is in `P(λ)`, and
-the limits of the elements of `Γ` are the same linear combinations of the limits of the elements of
-`S`. Take for `g` a rational point `u`: if conjugation by `u` gives the limits on `S`, then it gives
-the limits on `Γ`. The set `S` is independent of `λ`, so the criterion of complete reducibility by
-limits is the same for `Γ` and for each subgroup of `Γ` that contains `S`.
+the values of each generator `f` at the limits of the elements of `Γ` are the same linear
+combinations of its values at the limits of the elements of `S`. Take for `g` a rational point `u`:
+if conjugation by `u` gives the limits on `S`, then it gives the limits on `Γ`. The set `S` is
+independent of `λ`, so the criterion of complete reducibility by limits is the same for `Γ` and for
+each subgroup of `Γ` that contains `S`.
 
 ## Main results
 

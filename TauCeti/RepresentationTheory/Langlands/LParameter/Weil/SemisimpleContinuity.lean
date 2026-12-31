@@ -38,8 +38,8 @@ values with a closed orbit. A semisimple crossed cocycle always has such a tuple
 `W` is not finitely generated as an abstract group.
 
 If `L` has characteristic zero, then the general linear group satisfies all the conditions, for each
-action of `Q`. For the other groups there are two conditions to verify in characteristic zero: the
-linear reductivity and the Cartan decomposition.
+action of `Q`. For the other groups whose base change to `L` is of finite type, there are two
+conditions to verify in characteristic zero: the linear reductivity and the Cartan decomposition.
 
 ## Main results
 

@@ -120,7 +120,6 @@ theorem hasClosedGaugeOrbit_iff_forall_isCocharacterLimit (hπ : π.HasCartanDec
       ∀ (l : H →ₐc[k] LaurentPolynomial k) (d : CrossedCocycle ((pointsAction ρ k).comp η)),
         IsCocharacterLimit l c d → ∃ g : WithConv (H →ₐ[k] k), g • c = d := by
   refine ⟨fun h l d hd ↦ hd.exists_smul_eq_of_hasClosedGaugeOrbit h, fun h ↦ ?_⟩
-  obtain ⟨Y, π, hY, -, hπ⟩ := hπ.exists_subgroup_fg
   obtain ⟨A, hA, ⟨e⟩⟩ := exists_finiteType_corepresentableBy (P := 𝐏[k, H])
     (fun R ↦ (pointsAction ρ R).comp η)
     (fun _ _ f γ x ↦ mapValue_pointsAction ρ (CommAlgCat.Hom.hom f) (η γ) x)
@@ -155,8 +154,7 @@ theorem IsSemisimple.hasClosedGaugeOrbit (hπ : π.HasCartanDecomposition)
 arbitrary group `Γ` with values in `G = Spec H`, where `G` and `D(X) → G` are as in
 `TauCeti.CrossedCocycle.IsSemisimple.hasClosedGaugeOrbit`. Then there is a tuple `δ` in `Γ` that
 determines the stabilizer of `c`, and such that the tuple of the values of `c` at `δ` has a closed
-orbit. The tuple contains a finite subset that determines the stabilizer and a finite subset that
-determines the semisimplicity of `c`. -/
+orbit. -/
 theorem IsSemisimple.exists_hasClosedGaugeOrbit_and_determinesStabilizer
     (hπ : π.HasCartanDecomposition) {Γ : Type w} [Group Γ] {Q : Type u} [Group Q] [Finite Q]
     {ρ : Q →* Aut H} {η : Γ →* Q} {c : CrossedCocycle ((pointsAction ρ k).comp η)}
