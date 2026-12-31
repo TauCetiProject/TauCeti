@@ -113,30 +113,10 @@ theorem isMinimal_orbitClosure_iff_hasOrderingProperty :
 theorem hasOrderingProperty_top (hr : r ∈ linearOrders M) :
     HasOrderingProperty (⊤ : Subgroup (Equiv.Perm M)) r := fun A => ⟨A, fun g h => by
   -- `B = A` works: a permutation of `A` matches the restrictions of `g • r` and `h • r` to `A`
-  classical
-  have := mem_linearOrders.1 hr
-  let _ : LinearOrder M := linearOrderOfSTO fun x y => r x y = true
-  -- the strict order of `linearOrderOfSTO` is by definition the given relation
-  have hlt (x y : M) : x < y ↔ r x y = true := Iff.rfl
-  -- the increasing bijection from `g⁻¹ • A` onto `h⁻¹ • A`
-  let e := ((g⁻¹ • A).orderIsoOfFin (Finset.card_smul_finset g⁻¹ A)).symm.trans
-    ((h⁻¹ • A).orderIsoOfFin (Finset.card_smul_finset h⁻¹ A))
-  let ι (a : A) : (g⁻¹ • A : Finset M) :=
-    ⟨g⁻¹ • (a : M), Finset.smul_mem_smul_finset a.property⟩
-  have hι : Function.Injective ι := fun a b hab =>
-    Subtype.ext (MulAction.injective g⁻¹ (congrArg Subtype.val hab))
-  obtain ⟨k, hk⟩ := Equiv.Perm.exists_extending_pair Subtype.val (fun a => h • (e (ι a) : M))
-    Subtype.val_injective
-    ((MulAction.injective h).comp (Subtype.val_injective.comp (e.injective.comp hι)))
-  have hk' (a : A) : (⟨k, Subgroup.mem_top k⟩ : (⊤ : Subgroup (Equiv.Perm M))) • (a : M) =
-      h • (e (ι a) : M) := by
-    simpa [Subgroup.smul_def] using hk a
-  refine ⟨⟨k, Subgroup.mem_top k⟩, fun a ha => ?_, fun a ha b hb => Bool.eq_iff_iff.2 ?_⟩
-  · obtain ⟨b, hb, hbe⟩ := Finset.mem_smul_finset.1 (e (ι ⟨a, ha⟩)).property
-    rwa [hk' ⟨a, ha⟩, ← hbe, smul_inv_smul]
-  · rw [hk' ⟨a, ha⟩, hk' ⟨b, hb⟩]
-    have : r (e (ι ⟨a, ha⟩)) (e (ι ⟨b, hb⟩)) = true ↔ r (g⁻¹ • a) (g⁻¹ • b) = true := by
-      rw [← hlt, ← hlt, Subtype.coe_lt_coe, e.lt_iff_lt, ← Subtype.coe_lt_coe]
-    simpa [Subgroup.smul_def] using this⟩
+  obtain ⟨k, hkA, hk⟩ := exists_perm_mapsTo_apply_eq
+    ((linearOrders M).smul_mem (h : Equiv.Perm M) hr)
+    ((linearOrders M).smul_mem (g : Equiv.Perm M) hr) A
+  exact ⟨⟨k, Subgroup.mem_top k⟩, fun a ha => hkA ha, fun a ha b hb => by
+    simpa only [Subgroup.smul_def, Equiv.Perm.smul_def] using hk a ha b hb⟩⟩
 
 end TauCeti.BinRel
