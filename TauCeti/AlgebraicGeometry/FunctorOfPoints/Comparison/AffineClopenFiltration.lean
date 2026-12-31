@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor
 public import TauCeti.AlgebraicGeometry.Scheme.ClopenColimit
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 public import TauCeti.CategoryTheory.Yoneda
-import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
 import TauCeti.CategoryTheory.Subfunctor.Basic
 
