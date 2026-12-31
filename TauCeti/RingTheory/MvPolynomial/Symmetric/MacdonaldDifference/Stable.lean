@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.Stab
 import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.BaseChange
+import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.Specialization
 
 /-!
 # Eigenvectors of Macdonald's operator on the ring of symmetric functions
@@ -57,7 +58,12 @@ eigenvector for all `q` and `t`.
   `TauCeti.Macdonald.stableMsymmBasis_repr_stableDifference_self`: `E` is triangular on
   the monomial symmetric functions, with diagonal coefficients `∑_i (q^{λ_i} - 1) t^{-i}` summed
   over the parts of `λ`.
+* `TauCeti.Macdonald.stableDifference_eq_sum_smul_iff`: the eigenvectors of `E` whose eigenvalue is
+  the diagonal coefficient at `m_μ`, in terms of the eigenvalue of `D_N^1` at `μ`.
 * `TauCeti.Macdonald.stableDifference_stableEsymm`: `e_n` is an eigenvector of `E`.
+* `TauCeti.Macdonald.stableDifference_q_q_stableSchur`,
+  `TauCeti.Macdonald.stableDifference_t_one_stableMsymm`: the Schur functions are eigenvectors of
+  `E` at `t = q`, and the monomial symmetric functions are eigenvectors of `E` at `t = 1`.
 
 ## References
 
@@ -219,6 +225,30 @@ theorem stableMsymmBasis_repr_stableDifference_stableMsymm_self_eq_mul_eigenvalu
       mul_assoc, ← mul_pow, Units.inv_mul, one_pow, mul_one]
   linear_combination (q ^ (ofPartition lam).rowLen i) * ht.symm
 
+/-- **The eigenvectors of Macdonald's operator `E` for the eigenvalue at `μ`**: for `N ≥ n`, a
+symmetric function `f` of degree `n` is an eigenvector of `E` with the diagonal coefficient
+`∑_{i < n} (q^{μ_i} - 1) t^{-(i+1)}` of `E` at `m_μ` as eigenvalue exactly when its member in `N`
+variables is an eigenvector of `D_N^1` with eigenvalue `∑_{i < N} q^{μ_i} t^{N-1-i}`
+(`TauCeti.Macdonald.eigenvalue`). -/
+theorem stableDifference_eq_sum_smul_iff {N : ℕ} (hN : n ≤ N) {q : R} {t : Rˣ} (μ : n.Partition)
+    {f : stableSymmetricSubmodule R n} :
+    stableDifference q t n f =
+        (∑ i ∈ range n, (q ^ (ofPartition μ).rowLen i - 1) * (↑t⁻¹ : R) ^ (i + 1)) • f ↔
+      difference q (t : R) 1 (stableSymmetricProj R n N f : MvPolynomial (Fin N) R) =
+        algebraMap R _ (eigenvalue q (t : R) N 1 μ) * algebraMap (MvPolynomial (Fin N) R) _
+          (stableSymmetricProj R n N f : MvPolynomial (Fin N) R) := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hN
+  -- The two eigenvalues correspond to each other under `D_N^1 = t^N E + (1 + t + ⋯ + t^{N-1})`.
+  have h : (t : R) ^ (n + k) * ∑ i ∈ range n, (q ^ (ofPartition μ).rowLen i - 1) *
+      (↑t⁻¹ : R) ^ (i + 1) + ∑ i ∈ range (n + k), (t : R) ^ i =
+      eigenvalue q (t : R) (n + k) 1 μ := by
+    rw [← stableMsymmBasis_repr_stableDifference_stableMsymm_self,
+      stableMsymmBasis_repr_stableDifference_stableMsymm_self_eq_mul_eigenvalue_sub,
+      eigenvalue_one_add q _ k μ.card_parts_le, add_comm n k, sum_range_add]
+    simp only [pow_add, ← mul_sum, ← t.pow_mul_sum_inv_pow_succ]
+    linear_combination (t : R) ^ k * eigenvalue q (t : R) n 1 μ * pow_mul_pow_eq_one n t.mul_inv
+  rw [stableDifference_eq_smul_iff hN, h]
+
 /-- **The elementary symmetric functions are eigenvectors of Macdonald's operator `E`**:
 `E e_n = (q - 1) (t^{-1} + ⋯ + t^{-n}) e_n`. -/
 @[simp]
@@ -234,6 +264,27 @@ theorem stableDifference_stableEsymm (q : R) (t : Rˣ) (n : ℕ) :
     Multiset.esymm_one, ← Finset.sum_eq_multiset_sum, hsum, ← t.pow_mul_sum_inv_pow_succ]
   congr 2
   ring
+
+/-- **Schur functions are eigenvectors of Macdonald's operator `E` at `t = q`**, with eigenvalue the
+diagonal coefficient `∑_{i < n} (q^{λ_i} - 1) q^{-(i+1)}` of `E` at `m_λ`. -/
+@[simp]
+theorem stableDifference_q_q_stableSchur (q : Rˣ) (lam : n.Partition) :
+    stableDifference (q : R) q n (stableSchur R lam) =
+      (∑ i ∈ range n, ((q : R) ^ (ofPartition lam).rowLen i - 1) * (↑q⁻¹ : R) ^ (i + 1)) •
+        stableSchur R lam := by
+  rw [stableDifference_eq_sum_smul_iff le_rfl, coe_stableSymmetricProj_stableSchur,
+    difference_q_q_schurPoly]
+
+/-- **Monomial symmetric functions are eigenvectors of Macdonald's operator `E` at `t = 1`**, with
+eigenvalue `∑_{i < n} (q^{λ_i} - 1)`. -/
+@[simp]
+theorem stableDifference_t_one_stableMsymm (q : R) (lam : n.Partition) :
+    stableDifference q 1 n (stableMsymm R lam) =
+      (∑ i ∈ range n, (q ^ (ofPartition lam).rowLen i - 1)) • stableMsymm R lam := by
+  have h := (stableDifference_eq_sum_smul_iff (q := q) (t := 1) (f := stableMsymm R lam)
+    le_rfl lam).2 (by
+      rw [coe_stableSymmetricProj_stableMsymm, Units.val_one, difference_t_one_msymm])
+  simpa using h
 
 /-! ### The operator on the ring of symmetric functions -/
 

@@ -47,17 +47,6 @@ instance isIso_kernelFppfQuotientHom_parabolicLimitToLeviCoordinateMap
   CommHopfAlgCat.Hom.isIso_kernelFppfQuotientHom_of_isIso_pointwise _
     (isIso_kernelPointwiseQuotientNatTrans_parabolicLimitToLeviCoordinateMap l)
 
-private theorem parabolicUnipotentKernel_eq (l : H →ₐc[R] LaurentPolynomial R) :
-    (⟨l.unipotentDefiningHopfIdeal.map
-        (CommHopfAlgCat.mkQuotient (_root_.CommHopfAlgCat.of R H)
-          (parabolicDefiningHopfIdeal l)).hom,
-      isNormal_unipotentDefiningHopfIdeal_map_parabolic l⟩ :
-      {I : HopfIdeal R (CommHopfAlgCat.quotient (_root_.CommHopfAlgCat.of R H)
-        (parabolicDefiningHopfIdeal l)) // I.IsNormal}) =
-      ⟨CommHopfAlgCat.kernelHopfIdeal (parabolicLimitToLeviCoordinateMap l),
-        CommHopfAlgCat.isNormal_kernelHopfIdeal _⟩ :=
-  Subtype.ext (kernelHopfIdeal_parabolicLimitToLeviCoordinateMap l).symm
-
 /-- **The fppf quotient `P(λ)/U(λ)` is the dynamic Levi `Z(λ)`.** The subgroup in the
 quotient is given by its actual defining ideal inside the parabolic coordinate ring. -/
 noncomputable def parabolicLeviFppfQuotientIso (l : H →ₐc[R] LaurentPolynomial R) :
@@ -71,9 +60,8 @@ noncomputable def parabolicLeviFppfQuotientIso (l : H →ₐc[R] LaurentPolynomi
       CommHopfAlgCat.pointsFppfGroupObject
         (CommHopfAlgCat.quotient (_root_.CommHopfAlgCat.of R H)
           (leviDefiningHopfIdeal l)) :=
-  eqToIso (congrArg (fun I ↦ CommHopfAlgCat.fppfQuotientSheaf _ I.val I.property)
-    (parabolicUnipotentKernel_eq l)) ≪≫
-    asIso (CommHopfAlgCat.kernelFppfQuotientHom (parabolicLimitToLeviCoordinateMap l))
+  (parabolicLimitToLeviCoordinateMap l).fppfQuotientIsoOfKernelEq
+    (kernelHopfIdeal_parabolicLimitToLeviCoordinateMap l)
 
 /-- The quotient identification carries the projection onto `P(λ)/U(λ)` to the
 dynamic limit with values in the Levi. -/
@@ -89,15 +77,7 @@ theorem fppfQuotientProjection_comp_parabolicLeviFppfQuotientIso_hom
         (isNormal_unipotentDefiningHopfIdeal_map_parabolic l) ≫
         (parabolicLeviFppfQuotientIso l).hom =
       CommHopfAlgCat.pointsFppfGroupObjectMap (parabolicLimitToLeviCoordinateMap l) := by
-  rw [parabolicLeviFppfQuotientIso, Iso.trans_hom, eqToIso.hom, asIso_hom,
-    ← Category.assoc]
-  have ht := eqToHom_naturality
-    (fun I : {I : HopfIdeal R
-        (CommHopfAlgCat.quotient (_root_.CommHopfAlgCat.of R H)
-          (parabolicDefiningHopfIdeal l)) // I.IsNormal} ↦
-      CommHopfAlgCat.fppfQuotientProjection _ I.val I.property)
-    (parabolicUnipotentKernel_eq l)
-  simp only [eqToHom_refl, Category.id_comp] at ht
-  rw [ht, CommHopfAlgCat.fppfQuotientProjection_comp_kernelFppfQuotientHom]
+  rw [parabolicLeviFppfQuotientIso,
+    _root_.CommHopfAlgCat.Hom.fppfQuotientProjection_comp_fppfQuotientIsoOfKernelEq_hom]
 
 end BialgHom

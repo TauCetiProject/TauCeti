@@ -11,8 +11,9 @@ public import TauCeti.Analysis.Matrix.UnitaryGroup.Torus
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 
 import Mathlib.Topology.Homeomorph.Quotient
-import TauCeti.Algebra.Group.Subgroup.Map
+import TauCeti.GroupTheory.QuotientGroup.Congr
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.QR
+import TauCeti.Topology.Algebra.Group.Quotient.MapComap
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 import TauCeti.Topology.Algebra.UnitaryGroup
 
@@ -45,7 +46,8 @@ equivariant for the left actions of `U(n)`. It rests on two facts.
 The quotient `U(n) ⧸ T` is compact and `GL n 𝕜 ⧸ B` is Hausdorff because `B` is closed
 (`TauCeti.isClosed_upperTriangularGroup`, from
 `TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic`), so the continuous
-bijection between them is a homeomorphism.
+bijection between them is a homeomorphism
+(`TauCeti.QuotientGroup.homeomorphComapOfSurjectiveMk`).
 
 ## Main definitions
 
@@ -99,18 +101,16 @@ matrices onto the quotient of `GL n 𝕜` by its upper triangular subgroup, for 
 def unitaryQuotientHomeomorph :
     unitaryGroup ι 𝕜 ⧸ (upperTriangularGroup ι 𝕜).comap Unitary.toUnits ≃ₜ
       GL ι 𝕜 ⧸ upperTriangularGroup ι 𝕜 :=
-  Continuous.homeoOfEquivCompactToT2 (f := QuotientGroup.congrComapOfSurjectiveMk Unitary.toUnits
-      (upperTriangularGroup ι 𝕜) (toUnits_mk_surjective ι 𝕜)) <| by
-    rw [(QuotientGroup.isQuotientMap_mk _).continuous_iff]
-    exact (continuous_quotient_mk'.comp Unitary.continuous_toUnits).congr fun U =>
-        (QuotientGroup.congrComapOfSurjectiveMk_mk _ _ _ U).symm
+  QuotientGroup.homeomorphComapOfSurjectiveMk Unitary.continuous_toUnits
+    (upperTriangularGroup ι 𝕜) (toUnits_mk_surjective ι 𝕜)
 
 @[simp]
 theorem unitaryQuotientHomeomorph_mk (U : unitaryGroup ι 𝕜) :
     unitaryQuotientHomeomorph ι 𝕜
         (U : unitaryGroup ι 𝕜 ⧸ (upperTriangularGroup ι 𝕜).comap Unitary.toUnits) =
-      (Unitary.toUnits U : GL ι 𝕜 ⧸ upperTriangularGroup ι 𝕜) :=
-  QuotientGroup.congrComapOfSurjectiveMk_mk _ _ _ U
+      (Unitary.toUnits U : GL ι 𝕜 ⧸ upperTriangularGroup ι 𝕜) := by
+  rw [unitaryQuotientHomeomorph, QuotientGroup.coe_homeomorphComapOfSurjectiveMk,
+    QuotientGroup.mapComap_mk]
 
 /-- The homeomorphism `U(n) ⧸ T ≃ₜ GL n 𝕜 ⧸ B` is equivariant for the left actions of `U(n)`. -/
 @[simp↓]
@@ -118,8 +118,8 @@ theorem unitaryQuotientHomeomorph_smul (U : unitaryGroup ι 𝕜)
     (x : unitaryGroup ι 𝕜 ⧸ (upperTriangularGroup ι 𝕜).comap Unitary.toUnits) :
     unitaryQuotientHomeomorph ι 𝕜 (U • x) =
       Unitary.toUnits U • unitaryQuotientHomeomorph ι 𝕜 x := by
-  induction x using QuotientGroup.induction_on
-  simp [MulAction.Quotient.smul_mk]
+  rw [unitaryQuotientHomeomorph, QuotientGroup.coe_homeomorphComapOfSurjectiveMk,
+    QuotientGroup.mapComap_smul]
 
 /-- **The flag manifold `GL n 𝕜 ⧸ B` is compact**, for `𝕜 = ℝ` or `ℂ`, being homeomorphic to a
 quotient of the compact group `U(n)`. -/

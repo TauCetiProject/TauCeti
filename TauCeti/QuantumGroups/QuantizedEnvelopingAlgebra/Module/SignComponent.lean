@@ -37,6 +37,9 @@ used.
 * `TauCeti.QuantizedEnvelopingAlgebra.map_mem_signComponent`: `U`-linear maps send `M^σ` to `N^σ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.iSup_eigenspace_k_eq_top_of_mem_closure`: for `q ≠ 0`, the
   `y` for which `K_y` acts diagonalizably with eigenvalues in `±q^ℤ` form a subgroup of `Y`.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsSignedWeightModule.iSup_eigenspace_k_eq_top`,
+  `TauCeti.QuantizedEnvelopingAlgebra.iSup_eigenspace_k_eq_top_of_surjective`: on a signed module
+  every `K_y` acts diagonalizably with eigenvalues in `±q^ℤ`, and this passes to quotients.
 * `TauCeti.QuantizedEnvelopingAlgebra.isInternal_signComponent`: the decomposition into sign
   components.
 
@@ -177,6 +180,31 @@ theorem exists_mem_signedWeightSpace (hq : IsGenericQuantumParameter q) {m : M} 
       beta_reduce
       rw [← hmχ, k_add, mul_smul, hmχ z, smul_comm, hmχ y, smul_smul, mul_comm]) hχ
   exact ⟨σ, lam, h, mem_signedWeightSpace.mpr fun y => by rw [hmχ, h]⟩
+
+/-- On a signed module every `K_y` acts diagonalizably with eigenvalues in `±q^ℤ`. -/
+theorem IsSignedWeightModule.iSup_eigenspace_k_eq_top {σ : Multiplicative Y →* ℤˣ}
+    (hM : IsSignedWeightModule D q M σ) (y : Y) :
+    ⨆ (ε : ℤˣ) (n : ℤ),
+      End.eigenspace (DistribSMul.toLinearMap K M (k D q y)) (((ε : ℤ) : K) * q ^ n) = ⊤ :=
+  top_le_iff.mp <| (isSignedWeightModule_iff.mp hM).ge.trans <| iSup_le fun lam _ hm =>
+    Submodule.mem_iSup_of_mem (σ (.ofAdd y)) <| Submodule.mem_iSup_of_mem (D.pairing lam y) <|
+      End.mem_eigenspace_iff.mpr (mem_signedWeightSpace.mp hm y)
+
+/-- If `K_y` acts diagonalizably on `M` with eigenvalues in `±q^ℤ`, then also on every quotient of
+`M`. -/
+theorem iSup_eigenspace_k_eq_top_of_surjective {N : Type*} [AddCommGroup N] [Module K N]
+    [Module (QuantizedEnvelopingAlgebra D q) N] [IsScalarTower K (QuantizedEnvelopingAlgebra D q) N]
+    {g : M →ₗ[QuantizedEnvelopingAlgebra D q] N} (hg : Function.Surjective g) {y : Y}
+    (h : ⨆ (ε : ℤˣ) (n : ℤ),
+      End.eigenspace (DistribSMul.toLinearMap K M (k D q y)) (((ε : ℤ) : K) * q ^ n) = ⊤) :
+    ⨆ (ε : ℤˣ) (n : ℤ),
+      End.eigenspace (DistribSMul.toLinearMap K N (k D q y)) (((ε : ℤ) : K) * q ^ n) = ⊤ := by
+  have hg' : Function.Surjective (g.restrictScalars K) := by
+    simpa only [LinearMap.coe_restrictScalars] using hg
+  rw [eq_top_iff, ← LinearMap.range_eq_top.mpr hg', LinearMap.range_eq_map, ← h]
+  simp only [Submodule.map_iSup]
+  exact iSup₂_mono fun ε n =>
+    End.map_genEigenspace_le (g.restrictScalars K) (LinearMap.ext fun m => by simp) _ 1
 
 /-- The operators by which `K_y` and `K_z` act commute. -/
 private theorem commute_toLinearMap_k (y z : Y) :
