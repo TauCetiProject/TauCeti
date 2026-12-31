@@ -7,10 +7,10 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic
 import TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart.Triangular
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Commutator
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stability.SpecialLinear
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary.TorsionFree
 
 /-!
 # The projection of a standard parabolic subgroup of `GL m R` onto its Levi subgroup
@@ -39,9 +39,10 @@ The target is a subgroup of `GL m R`. The same projection with values in the pro
   when its projection does.
 * `TauCeti.leviProjection_comp_blockDiagonalHom_surjective`: every element of the Levi subgroup is
   block diagonal with invertible blocks.
-* `TauCeti.monoidHom_leviSubgroup_eq_one_of_center`: over a commutative ring with finitely many
-  maximal ideals, such as a field, a homomorphism from the Levi subgroup to a torsion-free monoid is
-  trivial if it is trivial on the centre.
+* `TauCeti.monoidHom_leviSubgroup_eq_one_of_center`: over a commutative ring where the
+  transvections in each block generate the matrices of determinant one, such as a field, a
+  homomorphism from the Levi subgroup to a torsion-free monoid is trivial if it is trivial on the
+  centre.
 -/
 
 public section
@@ -165,19 +166,31 @@ theorem leviProjection_comp_blockDiagonalHom_surjective [Fintype α] :
     leviProjection_inclusion, mul_inv_eq_one] at h
 
 omit [LinearOrder α] in
-/-- Over a commutative ring with finitely many maximal ideals, such as a field, a homomorphism from
-the block diagonal Levi subgroup to a torsion-free monoid, such as `ℚ≥0`, is trivial as soon as it
-is trivial on the centre. -/
-theorem monoidHom_leviSubgroup_eq_one_of_center [Finite (MaximalSpectrum R)] {N : Type*} [Monoid N]
-    [IsMulTorsionFree N] {f : leviSubgroup b R →* N}
+/-- Let `R` be a commutative ring over which, for each diagonal block, the transvections generate
+the matrices of determinant one, such as a field, a semilocal ring
+(`TauCeti.elementarySubgroup_eq_ker_det_of_finite_maximalSpectrum`) or a Euclidean domain
+(`TauCeti.elementarySubgroup_eq_ker_det_of_euclideanDomain`). A homomorphism from the block diagonal
+Levi subgroup to a torsion-free monoid, such as `ℚ≥0`, is trivial as soon as it is trivial on the
+centre. -/
+theorem monoidHom_leviSubgroup_eq_one_of_center
+    (h : ∀ a [Fintype {i // b i = a}],
+      elementarySubgroup {i // b i = a} R = GeneralLinearGroup.det.ker)
+    {N : Type*} [Monoid N] [IsMulTorsionFree N] {f : leviSubgroup b R →* N}
     (hf : ∀ z ∈ Subgroup.center (leviSubgroup b R), f z = 1) : f = 1 := by
   -- Replace the type `α` of labels by the range of `b`, which is finite.
   wlog hα : Finite α generalizing α
   · have hb : leviSubgroup (Set.rangeFactorization b) R = leviSubgroup b R :=
       (leviSubgroup_comp_of_injective _ Subtype.val_injective R).symm
+    -- The block of `a` in the range of `b` is the block of the label `a.val`.
+    have h' (a : Set.range b) (p : m → Prop) (hp : p = fun i ↦ b i = a) [Fintype {i // p i}] :
+        elementarySubgroup {i // p i} R = GeneralLinearGroup.det.ker := by
+      subst hp
+      exact h a
     revert f
     rw [← hb]
-    exact fun hf ↦ this hf inferInstance
+    exact fun hf ↦ this
+      (fun a ↦ h' a (Set.rangeFactorization b · = a) <| funext fun _ ↦ propext Subtype.ext_iff)
+      hf inferInstance
   have := Fintype.ofFinite α
   -- The projection onto the Levi subgroup needs an order on the labels. Any order will do.
   let : LinearOrder α := LinearOrder.lift' (Fintype.equivFin α) (Fintype.equivFin α).injective
@@ -185,17 +198,11 @@ theorem monoidHom_leviSubgroup_eq_one_of_center [Finite (MaximalSpectrum R)] {N 
   have hψ : Function.Surjective ψ := leviProjection_comp_blockDiagonalHom_surjective
   -- It suffices to consider one block, where the scalar matrices map to the centre.
   refine (MonoidHom.cancel_right hψ).1 <| MonoidHom.pi_ext fun a x ↦ ?_
-  refine DFunLike.congr_fun (GeneralLinearGroup.monoidHom_eq_one_of_scalar
-    (elementarySubgroup_eq_ker_det_of_finite_maximalSpectrum _)
+  refine DFunLike.congr_fun (GeneralLinearGroup.monoidHom_eq_one_of_scalar (h a)
     (f := (f.comp ψ).comp (MonoidHom.mulSingle (fun a ↦ GL {i // b i = a} R) a)) fun u ↦
-      hf _ (Subgroup.mem_center_iff.2 fun g ↦ ?_)) x
-  obtain ⟨y, rfl⟩ := hψ g
-  rw [MonoidHom.mulSingle_apply, ← map_mul, ← map_mul]
-  congr 1
-  ext1 a'
-  obtain rfl | h := eq_or_ne a' a
-  · simpa using (GeneralLinearGroup.scalar_commute u (y a')).symm
-  · simp [Pi.mulSingle_eq_of_ne h]
+      hf _ <| Subgroup.map_center_le_center hψ <| Subgroup.mem_map_of_mem ψ ?_) x
+  rw [MonoidHom.mulSingle_apply, Subgroup.center_pi, Subgroup.mulSingle_mem_pi]
+  exact fun _ ↦ scalar_mem_center u
 
 end Blocks
 

@@ -58,9 +58,11 @@ action of `G`.
   compact open subgroup, also when its pro-order is not invertible.
 * `TauCeti.HaarMeasureWithValues.isSmoothCharacter_rightTranslationCharacter`: `χ_G` is smooth.
 * `TauCeti.HaarMeasureWithValues.rightTranslationCharacter_eq`: `χ_G` does not depend on `U₀`.
-* `TauCeti.HaarMeasureWithValues.rightTranslationCharacter_apply_eq_zpow`,
-  `TauCeti.HaarMeasureWithValues.rightTranslationCharacter_eq_one`: `χ_G(g)` is the inverse of the
-  modulus of conjugation by `g`, so `χ_G` is trivial if these moduli are all `1`.
+* `TauCeti.HaarMeasureWithValues.rightTranslationCharacter_apply_eq_zpow`: if conjugation by `g`
+  has modulus `q ^ k`, for a natural number `q` whose image in `A` is a unit `u`, then
+  `χ_G(g) = u ^ (-k)`.
+* `TauCeti.HaarMeasureWithValues.rightTranslationCharacter_eq_one`: if all conjugations have modulus
+  `1`, then `χ_G` is trivial.
 * `TauCeti.HaarMeasureWithValues.coe_rightTranslationCharacter_apply_eq_relIndex`: the index
   formula for `χ_G(g)`.
 

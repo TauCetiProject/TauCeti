@@ -10,21 +10,22 @@ public import TauCeti.RepresentationTheory.Smooth.Res
 import TauCeti.RepresentationTheory.Dual
 
 /-!
-# The smooth dual of an inflation
+# The smooth dual of a restriction along an open homomorphism
 
-Let `φ : H → G` be a quotient map of topological groups and `V` a representation of `G`. A vector of
-`V` is smooth for `G` exactly when it is smooth for the inflation of `V` to `H` along `φ`. So
-inflation commutes with the smooth dual, naturally in `V`, and does not change the underlying module
-of linear forms. For a parabolic subgroup `P` with Levi quotient `M`, this applies to the projection
-`P → M`.
+Let `φ : H → G` be a continuous open homomorphism of topological groups and `V` a representation of
+`G`. A vector of `V` is smooth for `G` exactly when it is smooth for the restriction of `V` to `H`
+along `φ`. So restriction along `φ` commutes with the smooth dual, naturally in `V`, and does not
+change the underlying module of linear forms. This applies to the inclusion of an open subgroup and
+to the inflation along a quotient map, such as the projection `P → M` of a parabolic subgroup onto
+its Levi quotient.
 
-For a general homomorphism there are more smooth linear forms on the inflation. For instance, for
-the inclusion of the trivial subgroup every linear form is smooth.
+Restriction along a continuous homomorphism that is not open can introduce additional smooth linear
+forms. For instance, for the inclusion of the trivial subgroup every linear form is smooth.
 
 ## Main definitions
 
-* `TauCeti.SmoothRep.smoothDualResIso`: the smooth dual of an inflation is the inflation of the
-  smooth dual.
+* `TauCeti.SmoothRep.smoothDualResIso`: the smooth dual of a restriction is the restriction of
+  the smooth dual.
 
 ## Main results
 
@@ -41,7 +42,7 @@ universe w u v v'
 
 variable {A : Type u} {G : Type v} {H : Type v'} [CommRing A] [Group G] [TopologicalSpace G]
   [SeparatelyContinuousMul G] [Group H] [TopologicalSpace H] [SeparatelyContinuousMul H]
-  {φ : H →ₜ* G} (hφ : IsQuotientMap φ)
+  {φ : H →ₜ* G} (hφ : IsOpenMap φ)
 
 omit [SeparatelyContinuousMul G] [SeparatelyContinuousMul H] in
 /-- The dual of the restriction of `V` along `φ` is the restriction of the dual of `V`. -/
@@ -56,7 +57,7 @@ private noncomputable def smoothDualResLinearEquiv (V : SmoothRep.{max u w} A G)
       ((resFunctor A φ).obj (smoothDualObj V)).obj :=
   LinearEquiv.ofEq _ V.obj.ρ.dual.smoothVectors.toSubmodule <| Submodule.ext fun _ ↦ by
     rw [dual_resFunctor_obj]
-    exact mem_smoothVectors_comp_iff_of_isQuotientMap (ρ := V.obj.ρ.dual) (φ := (φ : H →* G)) hφ
+    exact mem_smoothVectors_comp_iff (ρ := V.obj.ρ.dual) (φ := (φ : H →* G)) φ.continuous hφ
 
 private theorem smoothDualResLinearEquiv_apply_val (V : SmoothRep.{max u w} A G)
     (l : (smoothDualObj ((resFunctor A φ).obj V)).obj) :
@@ -69,8 +70,8 @@ private theorem smoothDualResLinearEquiv_symm_apply_val (V : SmoothRep.{max u w}
     ((smoothDualResLinearEquiv.{w} hφ V).symm l).val = l.val := by
   rw [← smoothDualResLinearEquiv_apply_val.{w} hφ V, LinearEquiv.apply_symm_apply]
 
-/-- **The smooth dual of an inflation** along a quotient map `φ : H → G` is the inflation of the
-smooth dual. The isomorphism does not change the underlying linear forms. -/
+/-- **The smooth dual of the restriction** along a continuous open homomorphism `φ : H → G` is the
+restriction of the smooth dual. The isomorphism does not change the underlying linear forms. -/
 noncomputable def smoothDualResIso (V : SmoothRep.{max u w} A G) :
     smoothDualObj ((resFunctor A φ).obj V) ≅ (resFunctor A φ).obj (smoothDualObj V) :=
   mkIso (smoothDualResLinearEquiv.{w} hφ V) fun x ↦ LinearMap.ext fun l ↦ Subtype.ext <| by
@@ -100,8 +101,8 @@ theorem smoothDualResIso_inv_hom_hom_apply_val (V : SmoothRep.{max u w} A G)
     ((smoothDualResIso.{w} hφ V).inv.hom.hom l).val = l.val := by
   rw [smoothDualResIso, mkIso_inv_hom_hom_apply, smoothDualResLinearEquiv_symm_apply_val]
 
-/-- The isomorphism between the smooth dual of an inflation and the inflation of the smooth dual is
-natural. -/
+/-- The isomorphism between the smooth dual of a restriction and the restriction of the smooth dual
+is natural. -/
 @[reassoc]
 theorem smoothDualObjMap_resFunctor_comp_smoothDualResIso_hom {V W : SmoothRep.{max u w} A G}
     (f : V ⟶ W) :

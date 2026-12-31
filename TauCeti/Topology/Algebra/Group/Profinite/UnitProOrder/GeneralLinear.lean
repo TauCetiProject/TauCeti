@@ -21,12 +21,11 @@ import TauCeti.Topology.Algebra.ValuativeRel.Nonarchimedean
 import TauCeti.Topology.Instances.Matrix
 
 /-!
-# Haar measures on `GL m F` with values in a ring
+# Compact open subgroups of `GL m F` of invertible pro-order
 
-Let `F` be a nonarchimedean local field with residue field of order `q`. This file provides what is
-needed for Haar measures on `GL m F` with values in a ring `A` to exist: as soon as `q` is a unit in
-`A`, there are arbitrarily small compact open subgroups of pro-order invertible in `A`. That these
-measures are invariant under conjugation is `Matrix.GeneralLinearGroup.modulus_conj_eq_one`.
+Let `F` be a nonarchimedean local field with residue field of order `q`. As soon as `q` is a unit in
+a semiring `A`, the group `GL m F` has arbitrarily small compact open subgroups of pro-order
+invertible in `A`. So there are Haar measures on `GL m F` with values in `A`.
 
 The compact open subgroups of `GL m F` that are pro-`p`, for the prime `p` dividing `q`, form a
 neighbourhood basis of `1`, because the matrices over `𝒪[F]` that are upper unitriangular modulo the

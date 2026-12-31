@@ -8,8 +8,8 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.Modulus.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.LeviProjection
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Commutator
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary.TorsionFree
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stability.SpecialLinear
 
 /-!
@@ -46,6 +46,7 @@ variable {m : Type*} [Fintype m] [DecidableEq m] {R : Type*} [CommRing R]
   [Finite (MaximalSpectrum R)] [TopologicalSpace R]
 
 /-- **`GL m R` is unimodular**: conjugations have modulus `1`. -/
+@[simp]
 theorem _root_.Matrix.GeneralLinearGroup.modulus_conj_eq_one [NonarchimedeanGroup (GL m R)]
     [WeaklyLocallyCompactSpace (GL m R)] (g : GL m R) :
     ContinuousAut.modulus (GL m R) (ContinuousAut.conj g) = 1 :=
@@ -57,11 +58,13 @@ theorem _root_.Matrix.GeneralLinearGroup.modulus_conj_eq_one [NonarchimedeanGrou
       rw [MonoidHom.comp_apply, MonoidHom.mem_ker.1 h, map_one]) g
 
 /-- **The standard Levi subgroups of `GL m R` are unimodular**: conjugations have modulus `1`. -/
+@[simp]
 theorem modulus_conj_leviSubgroup_eq_one {α : Type*} {b : m → α}
     [NonarchimedeanGroup (leviSubgroup b R)] [WeaklyLocallyCompactSpace (leviSubgroup b R)]
     (g : leviSubgroup b R) :
     ContinuousAut.modulus (leviSubgroup b R) (ContinuousAut.conj g) = 1 :=
   DFunLike.congr_fun (monoidHom_leviSubgroup_eq_one_of_center
+    (fun _ _ ↦ elementarySubgroup_eq_ker_det_of_finite_maximalSpectrum _)
     (f := (ContinuousAut.modulus (leviSubgroup b R)).comp ContinuousAut.conj) fun z hz ↦ by
       rw [← ContinuousAut.ker_conj, MonoidHom.mem_ker] at hz
       rw [MonoidHom.comp_apply, hz, map_one]) g

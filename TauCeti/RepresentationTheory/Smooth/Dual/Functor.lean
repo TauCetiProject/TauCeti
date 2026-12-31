@@ -71,7 +71,7 @@ theorem smoothDualObjMap_hom_hom_apply_val_apply {V W : SmoothRep.{max u w} A G}
   LinearMap.congr_fun (f.hom.hom.coe_smoothDualMap_apply l) v
 
 /-- The transpose of a composition is the composition of the transposes in the opposite order. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem smoothDualObjMap_comp {V W X : SmoothRep.{max u w} A G} (f : V ⟶ W) (g : W ⟶ X) :
     smoothDualObjMap (f ≫ g) = smoothDualObjMap g ≫ smoothDualObjMap f := by
   ext

@@ -9,7 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular
 public import TauCeti.MeasureTheory.Group.QuotientMeasure.Subgroup
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperUnitriangular
 public import TauCeti.Topology.Instances.Matrix
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Commutator
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary.TorsionFree
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stability.SpecialLinear
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Commutator
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.DiagonalConjugation
@@ -51,6 +51,7 @@ open scoped NNReal
 
 /-- **The general linear group is unimodular** over a locally compact Hausdorff commutative ring
 with finitely many maximal ideals, such as a locally compact field. -/
+@[simp]
 theorem Matrix.GeneralLinearGroup.modularCharacter_eq_one {ι R : Type*} [Fintype ι] [DecidableEq ι]
     [CommRing R] [Finite (MaximalSpectrum R)] [TopologicalSpace R] [IsTopologicalRing R]
     [LocallyCompactSpace R] [T2Space R] : (modularCharacter : GL ι R →* ℝ≥0) = 1 :=

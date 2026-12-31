@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.LocalField.Haar.GeneralLinear
 public import TauCeti.NumberTheory.LocalField.ParabolicQuotient
 public import TauCeti.RepresentationTheory.Smooth.Dual.Induction.Parabolic
 public import TauCeti.RepresentationTheory.Smooth.Induction.Normalized.GeneralLinear
+public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder.GeneralLinear
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Modulus
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Nonarchimedean
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic

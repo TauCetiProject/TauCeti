@@ -69,7 +69,7 @@ variable {A : Type u} {G : Type v} [CommRing A] [Group G] [TopologicalSpace G]
 
 section Twisted
 
-variable [SeparatelyContinuousMul M] {φ : P →ₜ* M} (hφ : IsQuotientMap φ) {δ δ' : P →* Aˣ}
+variable [SeparatelyContinuousMul M] {φ : P →ₜ* M} (hφ : IsOpenMap φ) {δ δ' : P →* Aˣ}
   (hδ : IsSmoothCharacter δ) (hδ' : IsSmoothCharacter δ')
   (h : δ * δ' = relativeModulus A hU₀ hA hP)
 
@@ -282,7 +282,7 @@ noncomputable def smoothDualNormalizedParabolicIndIso (W : SmoothRep.{max u v w}
         ((normalizedParabolicInd.{u, v, v', max u w} A φ hPN hq hmod r).obj W) ≅
       (normalizedParabolicInd.{u, v, v', max u w} A φ hPN hq hmod r).obj
         (smoothDualObj.{max v w} W) :=
-  smoothDualTwistedParabolicIndIso.{w} hU₀ hA hP hφ.isQuotientMap _ _
+  smoothDualTwistedParabolicIndIso.{w} hU₀ hA hP hφ.isOpenMap _ _
     ((sq _).symm.trans <| sq_modulusChar_eq_relativeModulus hU₀ hA hP hG hM hNP (φ := (φ : P →* M))
       hφ hN hPN hq hmod hr) W
 
@@ -325,7 +325,7 @@ theorem smoothDualNormalizedParabolicIndIso_inv_hom_hom_apply_val
           (CompactOpens.subgroupInvTransporter hP (c q • K.toCompactOpens hK) (c q))) *
             (ψ.val.val (c q)).val (f.val.val (c q)) := by
   rw [smoothDualNormalizedParabolicIndIso,
-    smoothDualTwistedParabolicIndIso_inv_hom_hom_apply_val.{w} hU₀ hA hP hφ.isQuotientMap _ _ _ W hK
+    smoothDualTwistedParabolicIndIso_inv_hom_hom_apply_val.{w} hU₀ hA hP hφ.isOpenMap _ _ _ W hK
       hKA hc ψ hψ f hf]
   refine finsum_congr fun q ↦ ?_
   rw [hG, one_apply, inv_one, Units.val_one, mul_one]
