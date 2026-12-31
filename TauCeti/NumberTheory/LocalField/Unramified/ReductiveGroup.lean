@@ -26,9 +26,9 @@ that is, has a Borel subgroup defined over `k`, and splits over a finite unramif
 `k`. These are the groups for which the Satake isomorphism and unramified representations are
 stated.
 
-The splitting condition makes sense for every affine group of finite type: over some finite
-unramified extension of `k` the group has a split maximal torus, that is, a split torus which stays
-maximal over an algebraic closure. It is kept as a separate predicate, because it can be established
+The splitting condition, that over some finite unramified extension of `k` the group has a split
+maximal torus, that is, a split torus which stays maximal over an algebraic closure, makes sense for
+every affine group of finite type. It is kept as a separate predicate, because it can be established
 independently of the existence of a Borel subgroup.
 
 For a torus both conditions reduce to the existence of a finite unramified splitting field

@@ -100,8 +100,7 @@ theorem SplitMaximalTorus.isMaximalTorus_definingIdeal {r : ℕ} (T : SplitMaxim
     (T.isMaximalTorus_geometricFiber (AlgebraicClosure k))
 
 omit [IsAlgClosed k] in
-/-- A torus over a field is split exactly when it has a chosen split maximal torus, which is then
-the whole group. -/
+/-- A torus over a field is split exactly when it has a chosen split maximal torus of some rank. -/
 theorem torusCommHopfAlgProperty.splitTorusCommHopfAlgProperty_iff_exists_splitMaximalTorus
     {T : FiniteTypeCommHopfAlgCat.{u, u} k} (hT : torusCommHopfAlgProperty k T) :
     splitTorusCommHopfAlgProperty k T ↔ ∃ r : ℕ, Nonempty (SplitMaximalTorus k T.obj r) := by
@@ -156,6 +155,8 @@ theorem SplitMaximalTorus.exists_finiteDimensional_descent {Ω : Type u} [Field 
     obtain ⟨A, hA, φ, hφ, hbase⟩ :=
       DiagonalizableGroup.exists_fg_subalgebra_descent T.coordinateMap
     have : Algebra.FiniteType F A := A.fg_iff_finiteType.mp hA
+    -- `A.toIntermediateField'` has the same carrier and ring operations as `A` by definition, so
+    -- `φ` and the two facts about it are also statements over this intermediate field.
     exact ⟨A.toIntermediateField' (Subalgebra.isField_of_algebraic A),
       Algebra.IsIntegral.finite (R := F) (A := A), φ, hφ T.surjective, hbase⟩
   -- The descended torus is maximal over an algebraic closure of `Ω`, hence over every extension
@@ -168,9 +169,8 @@ theorem SplitMaximalTorus.exists_finiteDimensional_descent {Ω : Type u} [Field 
       HopfIdeal.comapOfSurjective_map_of_bijective _ _ (ConcreteCategory.bijective_of_isIso _)]
   have hmax := (T.comapOfIso e).isMaximalTorus_geometricFiber (AlgebraicClosure Ω)
   rw [hideal, HopfIdeal.isMaximalTorus_baseChangeHopfIdeal_baseChangeHopfIdeal_iff] at hmax
-  have : Algebra.IsAlgebraic L (AlgebraicClosure Ω) := .trans L Ω _
   refine ⟨L, hL, ⟨φ, hφ, fun K _ _ _ ↦
-    HopfIdeal.isMaximalTorus_baseChangeHopfIdeal_of_isAlgClosed (AlgebraicClosure Ω) hmax K⟩, ?_⟩
+    hmax.baseChangeHopfIdeal_of_isAlgClosed K⟩, ?_⟩
   ext1
   rw [comapOfIso_coordinateMap, baseChange_coordinateMap, Iso.symm_hom, hbase]
 
