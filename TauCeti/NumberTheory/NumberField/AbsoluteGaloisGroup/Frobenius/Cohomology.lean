@@ -5,14 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Decomposition
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.H1.Evaluation
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Inflation.Basic
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree.Module
 
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Basic
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Cocycle
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Transitivity
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Conjugation.Restriction
+import TauCeti.RepresentationTheory.Homological.ContCohomology.Conjugation.Vanishing
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Procyclic
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Unramified
 
@@ -36,6 +39,23 @@ This file establishes the class-level continuous `H¹` criteria for `I_Q` and `D
 * `TauCeti.GaloisRep.explicitRes1_decompositionGroup_eq_zero_iff_evalCoinvariants_eq_zero`: when
   `I_Q` acts trivially on a `T1` module `M` and `x` is unramified at `Q`, `x` restricts to `0` on
   `D_Q` if and only if `H1.evalCoinvariants φ x = 0` in `M ⧸ (φ - 1)M`.
+* `TauCeti.GaloisRep.explicitRes1_inertiaGroup_eq_zero_of_explicitRes1_decompositionGroup_eq_zero`:
+  a class vanishing on `D_Q` is unramified at `Q`.
+
+For a field `E` (a number field in applications), a coefficient semiring `k` acting on `M` and a
+set `T` of height-one primes of `𝓞 E`,
+`TauCeti.GaloisRep.unramifiedOutsideH1 E k M T` is the submodule of `H¹(G_E, M)` of the classes
+unramified at every prime above every height-one prime outside `T`. It is the analogue, as a
+`k`-submodule, of `TauCeti.RestrictedRamification.unramifiedOutsideH1`, whose classes are identified
+with `H¹(G_{E,T}, M)`. That one uses the images of the inertia groups of the completions; this one
+uses the inertia groups of primes of `integralClosure (𝓞 E) E^alg` in `Field.absoluteGaloisGroup E`,
+as Taylor–Wiles data and Chebotarev selection do. The two are compared in
+`TauCeti/NumberTheory/NumberField/AbsoluteGaloisGroup/Place/Padic/Cohomology.lean`.
+`TauCeti.GaloisRep.locallyTrivialH1 E k M U` is the submodule of the classes vanishing on the
+decomposition groups above every place of `U`. Since inertia lies in decomposition groups, the
+classes unramified outside `T ∪ U` and locally trivial at `U` are unramified outside `T`
+(`TauCeti.GaloisRep.unramifiedOutsideH1_union_inf_locallyTrivialH1_le`). The Taylor–Wiles method
+uses this to pass from the level `T ∪ Q` augmented by a set `Q` of places back to the level `T`.
 
 ## References
 
@@ -154,5 +174,129 @@ theorem explicitRes1_decompositionGroup_eq_zero_iff_evalCoinvariants_eq_zero
   exact hzprop.2.apply_eq_zero_of_mem_decompositionGroup hzprop.1 hφ hzI hzφ hg
 
 end FrobeniusCriteria
+
+section LocallyTrivial
+
+variable {E : Type*} [Field E] {M : Type*} [AddCommGroup M] [TopologicalSpace M]
+  [IsTopologicalAddGroup M] [DistribMulAction (Field.absoluteGaloisGroup E) M]
+  [ContinuousSMul (Field.absoluteGaloisGroup E) M]
+
+/-- **Locally trivial classes are unramified.** A class of `H¹(G_E, M)` that restricts to `0` on
+the decomposition group `D_Q` of a prime `Q` restricts to `0` on the inertia group `I_Q ≤ D_Q`. -/
+theorem explicitRes1_inertiaGroup_eq_zero_of_explicitRes1_decompositionGroup_eq_zero
+    (Q : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E)))
+    {x : H1 (Field.absoluteGaloisGroup E) M}
+    (hx : explicitRes1 (Field.absoluteGaloisGroup E) M (decompositionGroup E Q) x = 0) :
+    explicitRes1 (Field.absoluteGaloisGroup E) M (inertiaGroup E Q) x = 0 :=
+  explicitRes1_eq_zero_of_forall_conj_mem M (g := 1)
+    (fun σ hσ ↦ by simpa using Ideal.inertia_le_stabilizer Q hσ) hx
+
+end LocallyTrivial
+
+section UnramifiedOutside
+
+open IsDedekindDomain
+
+variable (E : Type*) [Field E] (k : Type*) [Semiring k] (M : Type*)
+  [AddCommGroup M] [TopologicalSpace M] [IsTopologicalAddGroup M]
+  [DistribMulAction (Field.absoluteGaloisGroup E) M]
+  [ContinuousSMul (Field.absoluteGaloisGroup E) M] [Module k M]
+  [SMulCommClass (Field.absoluteGaloisGroup E) k M] [ContinuousConstSMul k M]
+
+/-- **Classes unramified outside a set of places.** For a set `T` of height-one primes of `𝓞 E`
+(finite places when `E` is a number field), the classes of `H¹(G_E, M)` that restrict to `0` on
+the inertia group `I_Q` of every maximal ideal `Q` of `integralClosure (𝓞 E) E^alg` lying over a
+height-one prime outside `T`. -/
+def unramifiedOutsideH1 (T : Set (HeightOneSpectrum (𝓞 E))) :
+    Submodule k (H1 (Field.absoluteGaloisGroup E) M) :=
+  ⨅ (v : HeightOneSpectrum (𝓞 E)) (_ : v ∉ T)
+    (Q : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E))) (_ : Q.IsMaximal)
+    (_ : Q.under (𝓞 E) = v.asIdeal), LinearMap.ker ((inertiaGroup E Q).explicitRes1Linear (k := k))
+
+/-- **Classes locally trivial at a set of places.** For a set `U` of height-one primes of `𝓞 E`
+(finite places when `E` is a number field), the classes of `H¹(G_E, M)` that restrict to `0` on
+the decomposition group `D_Q` of every maximal ideal `Q` of `integralClosure (𝓞 E) E^alg` lying
+over a prime of `U`. -/
+def locallyTrivialH1 (U : Set (HeightOneSpectrum (𝓞 E))) :
+    Submodule k (H1 (Field.absoluteGaloisGroup E) M) :=
+  ⨅ (v : HeightOneSpectrum (𝓞 E)) (_ : v ∈ U)
+    (Q : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E))) (_ : Q.IsMaximal)
+    (_ : Q.under (𝓞 E) = v.asIdeal),
+      LinearMap.ker ((decompositionGroup E Q).explicitRes1Linear (k := k))
+
+/-- `unramifiedOutsideH1 E k M T` is the intersection, over the maximal ideals `Q` above the
+height-one primes outside `T`, of the kernels of restriction to `I_Q`. -/
+theorem unramifiedOutsideH1_def (T : Set (HeightOneSpectrum (𝓞 E))) :
+    unramifiedOutsideH1 E k M T =
+      ⨅ (v : HeightOneSpectrum (𝓞 E)) (_ : v ∉ T)
+        (Q : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E))) (_ : Q.IsMaximal)
+        (_ : Q.under (𝓞 E) = v.asIdeal),
+          LinearMap.ker ((inertiaGroup E Q).explicitRes1Linear (k := k)) :=
+  (rfl)
+
+/-- `locallyTrivialH1 E k M U` is the intersection, over the maximal ideals `Q` above the primes of
+`U`, of the kernels of restriction to `D_Q`. -/
+theorem locallyTrivialH1_def (U : Set (HeightOneSpectrum (𝓞 E))) :
+    locallyTrivialH1 E k M U =
+      ⨅ (v : HeightOneSpectrum (𝓞 E)) (_ : v ∈ U)
+        (Q : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E))) (_ : Q.IsMaximal)
+        (_ : Q.under (𝓞 E) = v.asIdeal),
+          LinearMap.ker ((decompositionGroup E Q).explicitRes1Linear (k := k)) :=
+  (rfl)
+
+variable {E k M} {T U : Set (HeightOneSpectrum (𝓞 E))} {x : H1 (Field.absoluteGaloisGroup E) M}
+
+/-- A class is unramified outside `T` exactly when it vanishes on the inertia group of every
+maximal ideal above every finite place outside `T`. -/
+@[simp]
+theorem mem_unramifiedOutsideH1_iff :
+    x ∈ unramifiedOutsideH1 E k M T ↔ ∀ v ∉ T,
+      ∀ Q : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E)), Q.IsMaximal →
+        Q.under (𝓞 E) = v.asIdeal →
+          explicitRes1 (Field.absoluteGaloisGroup E) M (inertiaGroup E Q) x = 0 := by
+  simp [unramifiedOutsideH1_def]
+
+/-- A class is locally trivial at `U` exactly when it vanishes on the decomposition group of every
+maximal ideal above every place of `U`. -/
+@[simp]
+theorem mem_locallyTrivialH1_iff :
+    x ∈ locallyTrivialH1 E k M U ↔ ∀ v ∈ U,
+      ∀ Q : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E)), Q.IsMaximal →
+        Q.under (𝓞 E) = v.asIdeal →
+          explicitRes1 (Field.absoluteGaloisGroup E) M (decompositionGroup E Q) x = 0 := by
+  simp [locallyTrivialH1_def]
+
+/-- Every class is unramified outside the set of all places. -/
+@[simp]
+theorem unramifiedOutsideH1_univ : unramifiedOutsideH1 E k M Set.univ = ⊤ :=
+  eq_top_iff.2 fun _ _ ↦ mem_unramifiedOutsideH1_iff.2 fun _ hv ↦ absurd (Set.mem_univ _) hv
+
+/-- Every class is locally trivial at the empty set of places. -/
+@[simp]
+theorem locallyTrivialH1_empty : locallyTrivialH1 E k M ∅ = ⊤ :=
+  eq_top_iff.2 fun _ _ ↦ mem_locallyTrivialH1_iff.2 fun _ hv ↦ absurd hv (Set.notMem_empty _)
+
+/-- Allowing ramification at more places gives more classes. -/
+theorem unramifiedOutsideH1_mono (h : T ⊆ U) :
+    unramifiedOutsideH1 E k M T ≤ unramifiedOutsideH1 E k M U := fun _ hx ↦
+  mem_unramifiedOutsideH1_iff.2 fun v hv ↦ mem_unramifiedOutsideH1_iff.1 hx v fun hvT ↦ hv (h hvT)
+
+/-- Requiring local triviality at more places gives fewer classes. -/
+theorem locallyTrivialH1_anti (h : T ⊆ U) :
+    locallyTrivialH1 E k M U ≤ locallyTrivialH1 E k M T := fun _ hx ↦
+  mem_locallyTrivialH1_iff.2 fun v hv ↦ mem_locallyTrivialH1_iff.1 hx v (h hv)
+
+/-- **Locally trivial classes at `U` are unramified there.** A class unramified outside `T ∪ U`
+and locally trivial at `U` is unramified outside `T`. -/
+theorem unramifiedOutsideH1_union_inf_locallyTrivialH1_le (T U : Set (HeightOneSpectrum (𝓞 E))) :
+    unramifiedOutsideH1 E k M (T ∪ U) ⊓ locallyTrivialH1 E k M U ≤ unramifiedOutsideH1 E k M T := by
+  rintro x ⟨hxT, hxU⟩
+  refine mem_unramifiedOutsideH1_iff.2 fun v hv Q hQ hQv ↦ ?_
+  by_cases hvU : v ∈ U
+  · exact explicitRes1_inertiaGroup_eq_zero_of_explicitRes1_decompositionGroup_eq_zero Q
+      (mem_locallyTrivialH1_iff.1 hxU v hvU Q hQ hQv)
+  · exact mem_unramifiedOutsideH1_iff.1 hxT v (by simp [hv, hvU]) Q hQ hQv
+
+end UnramifiedOutside
 
 end TauCeti.GaloisRep

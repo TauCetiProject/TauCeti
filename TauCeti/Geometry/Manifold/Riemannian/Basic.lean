@@ -46,8 +46,10 @@ differentiability criterion for maps whose tangent maps preserve inner products.
   a `C^0` Riemannian bundle.
 * `IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle`: conversely, view a `C^n`
   Riemannian bundle as a continuous Riemannian bundle.
-* `IsContMDiffRiemannianBundle.tangentOneOfInfty`: a smooth metric on the tangent bundle is of
-  class `C¹`.
+* `IsContMDiffRiemannianBundle.of_discreteTopology`: over a discrete base, inner products on the
+  fibres always form a `C^n` Riemannian bundle.
+* `IsContMDiffRiemannianBundle.tangentOneOfInfty`, `IsContMDiffRiemannianBundle.tangentTwoOfInfty`:
+  a smooth metric on the tangent bundle is of class `C¹` and `C²`.
 * `IsContMDiffRiemannianBundle.vectorSpace`: the standard metric of an inner product space is
   analytic.
 * `TauCeti.injective_mfderiv_of_inner_mfderiv`, `TauCeti.mdifferentiableAt_of_inner_mfderiv`: a
@@ -275,6 +277,11 @@ theorem toIsContinuousRiemannianBundle [IsContMDiffRiemannianBundle IB n F V] :
     IsContMDiffRiemannianBundle.exists_contMDiff (IB := IB) (n := n) (F := F) (E := V)
   exact ⟨⟨g, hg.continuous, hinner⟩⟩
 
+/-- Over a discrete base, any inner products on the fibres that induce their topologies form a `C^n`
+Riemannian bundle. -/
+theorem of_discreteTopology [DiscreteTopology B] : IsContMDiffRiemannianBundle IB n F V :=
+  ⟨fun _ ↦ innerSL ℝ, contMDiff_of_discreteTopology, fun _ _ _ ↦ rfl⟩
+
 section Tangent
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -304,6 +311,13 @@ needed by `leviCivitaConnection`, which otherwise exceeds its limit. -/
 theorem tangentOneOfInfty [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] :
     IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x) :=
   of_le (n := ∞) (by exact_mod_cast le_top)
+
+/-- A smooth Riemannian metric on the tangent bundle is of class `C²`. This is an instance of
+`IsContMDiffRiemannianBundle.of_le`, for use as a local instance where instance search does not find
+it, as on homogeneous spaces. -/
+theorem tangentTwoOfInfty [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] :
+    IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x) :=
+  of_le (n := ∞) (by simp)
 
 end Tangent
 

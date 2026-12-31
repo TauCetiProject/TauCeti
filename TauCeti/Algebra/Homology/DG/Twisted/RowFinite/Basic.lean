@@ -121,16 +121,21 @@ theorem mapDomain_mem_rowFiniteTotalGrading_iff {P' : Type uP'} {ind' : P' → �
     simpa [Finsupp.mapDomain_apply_of_injective he, hind] using h x
   · simp [Finsupp.mapDomain_of_notMem_range _ _ hy]
 
-/-- The generator `x`, with unit coefficient, has total degree `-ind x`. -/
-theorem single_one_mem_rowFiniteTotalGrading [One A] [SetLike.GradedOne 𝒜] (x : P) :
-    Finsupp.single x (1 : A) ∈ rowFiniteTotalGrading 𝒜 ind (-ind x) := by
+/-- A singleton has total degree `n` when its coefficient has degree `n + ind x`. -/
+theorem single_mem_rowFiniteTotalGrading {x : P} {n : ℤ} {α : A} (hα : α ∈ 𝒜 (n + ind x)) :
+    Finsupp.single x α ∈ rowFiniteTotalGrading 𝒜 ind n := by
   classical
   rw [mem_rowFiniteTotalGrading_iff]
   intro y
   by_cases hxy : x = y
   · subst y
-    simpa using SetLike.one_mem_graded 𝒜
+    simpa using hα
   · simp [Finsupp.single_eq_of_ne (Ne.symm hxy)]
+
+/-- The generator `x`, with unit coefficient, has total degree `-ind x`. -/
+theorem single_one_mem_rowFiniteTotalGrading [One A] [SetLike.GradedOne 𝒜] (x : P) :
+    Finsupp.single x (1 : A) ∈ rowFiniteTotalGrading 𝒜 ind (-ind x) :=
+  single_mem_rowFiniteTotalGrading 𝒜 ind (by simpa using SetLike.one_mem_graded 𝒜)
 
 /-- The actual finite direct-sum/function equivalence preserves total degrees. -/
 theorem mem_rowFiniteTotalGrading_iff_twistedTotalGrading [Finite P] (n : ℤ) (f : P →₀ A) :
@@ -171,11 +176,7 @@ theorem iSup_rowFiniteTotalGrading_eq_top :
         (DirectSum.sum_support_decompose 𝒜 (f x)).symm
   rw [hsum]
   refine Submodule.sum_mem _ fun q _ ↦ Submodule.mem_iSup_of_mem (q - ind x) ?_
-  intro y
-  by_cases hy : x = y
-  · subst y
-    simp
-  · simp [Finsupp.single_eq_of_ne (Ne.symm hy)]
+  exact single_mem_rowFiniteTotalGrading 𝒜 ind (by simp)
 
 end Grading
 
@@ -1202,6 +1203,11 @@ theorem toRowFinite_m (m : TwistingCocycle 𝒜 d P ind) (x y : P) :
     m.toRowFinite.m x y = m.m x y :=
   (rfl)
 
+/-- The row-finite form of a twisting cocycle is one-sided. -/
+theorem toRowFinite_m_eq_zero_of_le (m : TwistingCocycle 𝒜 d P ind) (x y : P)
+    (hxy : ind x ≤ ind y) : m.toRowFinite.m x y = 0 :=
+  (m.toRowFinite_m x y).trans (m.one_sided x y hxy)
+
 /-- The signed extension of a family `h` on the generators, on the row of a generator of a finite
 twisting cocycle: the sum of the terms `m x z • h z` with the Koszul signs of the entries. -/
 theorem rowFiniteSignedMap_toRowFinite_m [DirectSum.Decomposition 𝒜] {M : Type*} [AddCommGroup M]
@@ -1230,8 +1236,7 @@ theorem wellFounded_mem_support_toRowFinite (m : TwistingCocycle 𝒜 d P ind) :
     WellFounded fun y x ↦ y ∈ (m.toRowFinite.m x).support := by
   obtain ⟨p₀, hp₀⟩ : ∃ p₀ : ℤ, ∀ x, p₀ ≤ ind x :=
     (Set.finite_range ind).bddBelow.imp fun _ h x ↦ h ⟨x, rfl⟩
-  exact m.toRowFinite.wellFounded_mem_support (fun x y hxy ↦ by simpa using m.one_sided x y hxy)
-    hp₀
+  exact m.toRowFinite.wellFounded_mem_support m.toRowFinite_m_eq_zero_of_le hp₀
 
 end TwistingCocycle
 
