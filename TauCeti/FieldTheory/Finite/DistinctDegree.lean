@@ -24,7 +24,7 @@ divides `i`. Distinct-degree factorization uses this to split `f` into the produ
 monic irreducible factors of degree `i`: with `f₀ = f`, it sets
 `gᵢ = gcd (X ^ q ^ i - X) f_{i-1}` and `fᵢ = f_{i-1} / gᵢ`. The products `gᵢ` for `i ≥ 1`
 reconstruct the monic normalization of `f`, and the final remainder carries the leading
-coefficient of `f`.
+coefficient of `f` (`Polynomial.leadingCoeff_distinctDegreeRemainder`).
 
 Mathlib's irreducible-degree criterion `Irreducible.natDegree_dvd_iff_dvd_X_pow_card_pow_sub_X`
 drives both arguments: it identifies the factors of `f` that divide `X ^ q ^ i - X` in the gcd
@@ -52,6 +52,7 @@ behind `Polynomial.isUnit_distinctDegreeRemainder`.
   `gᵢ` are those of `f` of degree `i`.
 * `Polynomial.squarefree_distinctDegreeRemainder`, `Polynomial.squarefree_distinctDegreeFactor`:
   for `f` squarefree, every `fᵢ` and every `gᵢ` is squarefree.
+* `Polynomial.leadingCoeff_distinctDegreeRemainder`: every `fᵢ` has the leading coefficient of `f`.
 * `Polynomial.monic_distinctDegreeRemainder`, `Polynomial.monic_distinctDegreeFactor`: every `fᵢ`
   is monic for `f` monic, and every `gᵢ` is monic for `f ≠ 0`.
 * `Polynomial.distinctDegreeRemainder_dvd_of_le`: `fⱼ ∣ fᵢ` for `i ≤ j`.
@@ -201,12 +202,21 @@ theorem monic_distinctDegreeFactor {f : K[X]} (hf : f ≠ 0) (i : ℕ) :
     exact gcd_ne_zero_of_right hR
   exact normalize_distinctDegreeFactor f i ▸ monic_normalize hg
 
+/-- Every remainder of `f` has the leading coefficient of `f`. -/
+theorem leadingCoeff_distinctDegreeRemainder (f : K[X]) (i : ℕ) :
+    (distinctDegreeRemainder f i).leadingCoeff = f.leadingCoeff := by
+  obtain rfl | hf := eq_or_ne f 0
+  · congr 1
+    induction i with
+    | zero => rw [distinctDegreeRemainder_zero]
+    | succ i ih => rw [distinctDegreeRemainder_succ, ih, EuclideanDomain.zero_div]
+  · conv_rhs => rw [← prod_distinctDegreeFactor_mul_distinctDegreeRemainder f i,
+      leadingCoeff_monic_mul (monic_prod_of_monic _ _ fun j _ ↦ monic_distinctDegreeFactor hf j)]
+
 /-- Every remainder of a monic `f` is monic. -/
 theorem monic_distinctDegreeRemainder {f : K[X]} (hm : f.Monic) (i : ℕ) :
-    (distinctDegreeRemainder f i).Monic := by
-  refine (monic_prod_of_monic (Finset.Icc 1 i) (distinctDegreeFactor f)
-    fun j _ ↦ monic_distinctDegreeFactor hm.ne_zero j).of_mul_monic_left ?_
-  rwa [prod_distinctDegreeFactor_mul_distinctDegreeRemainder]
+    (distinctDegreeRemainder f i).Monic :=
+  (leadingCoeff_distinctDegreeRemainder f i).trans hm
 
 variable [Finite K]
 
