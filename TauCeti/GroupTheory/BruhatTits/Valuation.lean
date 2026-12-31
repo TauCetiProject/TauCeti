@@ -13,7 +13,7 @@ public import TauCeti.Algebra.Order.AddGroupWithTop
 public import TauCeti.GroupTheory.BruhatTits.RootDatum
 public import TauCeti.GroupTheory.GroupAction.ConjAct
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
-import TauCeti.Algebra.Group.Subgroup.Basic
+import TauCeti.Algebra.Group.Submonoid.Defs
 import TauCeti.Algebra.Order.Monoid.Unbundled.WithTop
 import TauCeti.GroupTheory.Commutator.Basic
 import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Finite
@@ -386,7 +386,7 @@ theorem filtration_le_iff {r s : ℝ} :
   · rintro h k ⟨u, hu⟩ hr
     exact (mem s u hu).mp (h ((mem r u hu).mpr hr))
   · intro h
-    refine Subgroup.le_of_forall_ne_one (φ.filtration_le_U i r) fun u hu hg ↦ ?_
+    refine le_of_forall_ne_one (φ.filtration_le_U i r) fun u hu hg ↦ ?_
     obtain ⟨k, hk⟩ := φ.exists_apply_eq_coe (u := u) (fun e ↦ hu (congrArg Subtype.val e))
     exact (mem s u hk).mpr (h k (φ.apply_mem_valueSet hk) ((mem r u hk).mp hg))
 
@@ -496,14 +496,14 @@ theorem filtrationGT_le_iff (ψ : Valuation D) {r s : ℝ} :
       neg_lt_neg_iff, iff_self, and_self]
   constructor
   · intro h
-    refine Subgroup.le_of_forall_ne_one (ψ.filtration_le_U _ (-s)) fun u hu hg ↦ ?_
+    refine le_of_forall_ne_one (ψ.filtration_le_U _ (-s)) fun u hu hg ↦ ?_
     obtain ⟨v, hv⟩ := opp u hu
     have hr := (hv φ (-r)).1
     have hs := (hv ψ (-s)).1
     simp only [P.reflectionPerm_reflectionPerm_self, neg_neg] at hr hs
     exact hr.mpr (mt (@h v) (hs.mp hg))
   · intro h
-    refine Subgroup.le_of_forall_ne_one
+    refine le_of_forall_ne_one
       ((φ.filtrationGT_le_filtration i r).trans (φ.filtration_le_U i r)) fun u hu hg ↦ ?_
     obtain ⟨v, hv⟩ := opp u hu
     exact (hv ψ s).2.mpr (mt (@h v) ((hv φ r).2.mp hg))
