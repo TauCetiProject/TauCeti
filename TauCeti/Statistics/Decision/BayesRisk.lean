@@ -13,15 +13,21 @@ import TauCeti.Algebra.Notation.Indicator
 # Identities for the average risk and the Bayes risk
 
 Two facts about Mathlib's average risk `ProbabilityTheory.avgRisk ℓ P κ π` and Bayes risk
-`ProbabilityTheory.bayesRisk ℓ P π`. Both are homogeneous in the prior `π`, which need not be a
-probability measure. For a loss with values in `{0, 1}`, the average risk of an estimator is the
-mass of the event that the loss is `1`.
+`ProbabilityTheory.bayesRisk ℓ P π`, for a prior `π` which need not be a probability measure.
+
+* The average risk is homogeneous in `π`, for every factor in `ℝ≥0∞`. The Bayes risk is homogeneous
+  in `π` for every finite factor, if the space of answers is nonempty.
+* For a jointly measurable loss with values in `{0, 1}`, the average risk of an estimator is the
+  mass of the event that the loss is `1` under the joint measure of the parameter and the estimate,
+  if the prior and the composition of the two kernels are s-finite.
 
 ## Main statements
 
-* `ProbabilityTheory.avgRisk_smul_prior`, `ProbabilityTheory.bayesRisk_smul_prior`: homogeneity in
-  the prior.
-* `Measurable.avgRisk_eq_compProd_setOf_eq_one`: the average risk of a loss with values in `{0, 1}`.
+* `ProbabilityTheory.avgRisk_smul_prior`: homogeneity of the average risk in the prior.
+* `ProbabilityTheory.bayesRisk_smul_prior`: homogeneity of the Bayes risk in the prior, for a finite
+  factor and a nonempty space of answers.
+* `Measurable.avgRisk_eq_compProd_setOf_eq_one`: the average risk of a jointly measurable loss with
+  values in `{0, 1}`.
 
 ## Provenance
 
@@ -42,21 +48,24 @@ namespace ProbabilityTheory
 
 variable {Θ X Y : Type*} [MeasurableSpace Θ] [MeasurableSpace X] [MeasurableSpace Y]
 
-/-- The average risk is homogeneous in the prior. -/
+/-- The average risk is homogeneous in the prior, for every factor in `ℝ≥0∞`. -/
 @[simp]
 theorem avgRisk_smul_prior (ℓ : Θ → Y → ℝ≥0∞) (P : Kernel Θ X) (κ : Kernel X Y) (π : Measure Θ)
     (c : ℝ≥0∞) : avgRisk ℓ P κ (c • π) = c * avgRisk ℓ P κ π := by
   simp [avgRisk]
 
-/-- The Bayes risk is homogeneous in the prior. -/
+/-- If the space of answers is nonempty, the Bayes risk is homogeneous in the prior for every finite
+factor. -/
 theorem bayesRisk_smul_prior [Nonempty Y] (ℓ : Θ → Y → ℝ≥0∞) (P : Kernel Θ X) (π : Measure Θ)
     {c : ℝ≥0∞} (hc : c ≠ ∞) : bayesRisk ℓ P (c • π) = c * bayesRisk ℓ P π := by
   rcases eq_or_ne c 0 with rfl | hc0
   · simp
   · simp_rw [bayesRisk, avgRisk_smul_prior, ENNReal.mul_iInf_of_ne hc0 hc]
 
-/-- For a loss with values in `{0, 1}`, the average risk of an estimator `κ` is the mass
-of the event that the loss is `1` under the joint measure of the parameter and the estimate. -/
+/-- For a jointly measurable loss with values in `{0, 1}`, the average risk of an estimator `κ` is
+the mass of the event that the loss is `1` under the joint measure of the parameter and the
+estimate. The prior `π` and the composed kernel `κ ∘ₖ P` are assumed to be s-finite, so that this
+joint measure is their composition-product. -/
 theorem _root_.Measurable.avgRisk_eq_compProd_setOf_eq_one {ℓ : Θ → Y → ℝ≥0∞}
     (hℓ : Measurable (uncurry ℓ)) (h01 : ∀ θ y, ℓ θ y = 0 ∨ ℓ θ y = 1) (P : Kernel Θ X)
     (κ : Kernel X Y) [IsSFiniteKernel (κ ∘ₖ P)] (π : Measure Θ) [SFinite π] :

@@ -11,9 +11,10 @@ public import TauCeti.Statistics.Decision.BayesRisk
 # The 0–1 loss
 
 For the problem of identifying a parameter `θ : Θ` exactly, the 0–1 loss of the answer `z : Θ` is
-`0` if `θ = z` and `1` otherwise. The average risk of an estimator for this loss is the
-mass of the event that its answer is wrong, a probability if the prior is a probability measure and
-the kernels are Markov.
+`0` if `θ = z` and `1` otherwise. If equality in `Θ` is measurable, and the prior and the
+composition of the observation kernel with the estimator are s-finite, the average risk of the
+estimator for this loss is the mass of the event that its answer is wrong. This mass is a
+probability if the prior is a probability measure and the kernels are Markov.
 
 ## Main definitions
 
@@ -22,9 +23,10 @@ the kernels are Markov.
 ## Main statements
 
 * `MeasureTheory.Measure.lintegral_zeroOneLoss_left`: the expected loss of the answer `z`
-  under a measure `ρ` on the parameters is `ρ {z}ᶜ`.
-* `ProbabilityTheory.Kernel.avgRisk_zeroOneLoss`: the average risk is the mass of
-  `{p | p.1 ≠ p.2}` under the joint measure of the parameter and the answer.
+  under a measure `ρ` on the parameters is `ρ {z}ᶜ`, if singletons are measurable.
+* `ProbabilityTheory.Kernel.avgRisk_zeroOneLoss`: if equality in `Θ` is measurable, and the prior
+  and the composed kernel are s-finite, the average risk is the mass of `{p | p.1 ≠ p.2}` under the
+  joint measure of the parameter and the answer.
 
 ## Provenance
 
@@ -71,14 +73,15 @@ theorem zeroOneLoss_le_one (θ z : Θ) : zeroOneLoss θ z ≤ 1 := by
 
 variable [MeasurableSpace Θ]
 
-/-- The 0–1 loss is jointly measurable. -/
+/-- If equality in `Θ` is measurable, the 0–1 loss is jointly measurable. -/
 @[fun_prop]
 theorem measurable_uncurry_zeroOneLoss [MeasurableEq Θ] :
     Measurable (uncurry (zeroOneLoss (Θ := Θ))) := by
   classical
   exact Measurable.ite measurableSet_diagonal measurable_const measurable_const
 
-/-- The expected 0–1 loss of the answer `z` when the parameter has law `ρ`. -/
+/-- The expected 0–1 loss of the answer `z` when the parameter has law `ρ`, if singletons are
+measurable. -/
 @[simp]
 theorem _root_.MeasureTheory.Measure.lintegral_zeroOneLoss_left [MeasurableSingletonClass Θ]
     (ρ : Measure Θ) (z : Θ) :
@@ -87,15 +90,17 @@ theorem _root_.MeasureTheory.Measure.lintegral_zeroOneLoss_left [MeasurableSingl
   refine lintegral_congr fun θ ↦ ?_
   by_cases h : θ = z <;> simp [zeroOneLoss, h]
 
-/-- The expected 0–1 loss at the parameter `θ` when the answer has law `ρ`. -/
+/-- The expected 0–1 loss at the parameter `θ` when the answer has law `ρ`, if singletons are
+measurable. -/
 @[simp]
 theorem _root_.MeasureTheory.Measure.lintegral_zeroOneLoss_right [MeasurableSingletonClass Θ]
     (ρ : Measure Θ) (θ : Θ) :
     ∫⁻ z, zeroOneLoss θ z ∂ρ = ρ {θ}ᶜ := by
   simp_rw [zeroOneLoss_comm θ, Measure.lintegral_zeroOneLoss_left]
 
-/-- The average risk of an estimator `κ` for the 0–1 loss is the mass of the event that the
-parameter and the answer differ. -/
+/-- If equality in `Θ` is measurable, and the prior `π` and the composed kernel `κ ∘ₖ P` are
+s-finite, the average risk of the estimator `κ` for the 0–1 loss is the mass of the event that the
+parameter and the answer differ, under their joint measure. -/
 theorem _root_.ProbabilityTheory.Kernel.avgRisk_zeroOneLoss [MeasurableSpace X] [MeasurableEq Θ]
     (P : Kernel Θ X) (κ : Kernel X Θ) [IsSFiniteKernel (κ ∘ₖ P)] (π : Measure Θ) [SFinite π] :
     avgRisk zeroOneLoss P κ π = (π ⊗ₘ (κ ∘ₖ P)) {p | p.1 ≠ p.2} := by

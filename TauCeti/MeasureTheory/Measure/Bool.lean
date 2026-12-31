@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Real
+import Mathlib.MeasureTheory.Measure.Dirac.Basic
 
 /-!
 # Masses of the two points of `Bool`
+
+A measure on `Bool` is determined by its masses at `false` and `true`.
 
 The singletons `{false}` and `{true}` are complementary in `Bool`, so under a finite measure the
 real mass of either point is the total mass minus the mass of the other, and under a probability
@@ -17,6 +20,8 @@ type with one element to `Bool`.
 
 ## Main statements
 
+* `MeasureTheory.Measure.ext_bool`: measures on `Bool` with the same masses at `false` and `true`
+  are equal;
 * `MeasureTheory.measureReal_singleton_false`: under a finite measure, the mass at `false` is the
   total mass minus the mass at `true`;
 * `MeasureTheory.probReal_singleton_true_eq_one_sub`: under a probability measure, the mass at
@@ -29,6 +34,12 @@ type with one element to `Bool`.
 public section
 
 namespace MeasureTheory
+
+/-- Two measures on `Bool` with the same masses at `false` and at `true` are equal. -/
+@[ext]
+theorem Measure.ext_bool {π₁ π₂ : Measure Bool} (h_false : π₁ {false} = π₂ {false})
+    (h_true : π₁ {true} = π₂ {true}) : π₁ = π₂ :=
+  Measure.ext_iff_singleton.mpr (Bool.forall_bool.mpr ⟨h_false, h_true⟩)
 
 /-- On `Bool`, the mass of a finite measure at `false` is its total mass minus its mass at
 `true`. -/

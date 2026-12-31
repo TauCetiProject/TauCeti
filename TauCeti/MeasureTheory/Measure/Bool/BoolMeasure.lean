@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.WithDensity
 import TauCeti.MeasureTheory.MeasurableSpace.BoolIndicator
+import TauCeti.MeasureTheory.Measure.Bool
 
 /-!
 # The measure on `Bool` with given masses
@@ -22,8 +23,6 @@ measure `TauCeti.boolMeasure a b` with mass `a` at `false` and `b` at `true`, fo
 
 ## Main statements
 
-* `MeasureTheory.Measure.ext_bool`: measures on `Bool` with the same masses at `false` and `true`
-  are equal.
 * `MeasureTheory.Measure.boolMeasure_measure_singleton`: every measure on `Bool` is a `boolMeasure`.
 * `MeasureTheory.Measure.map_decide_mem_eq_boolMeasure`: the law under `μ` of the indicator of a
   measurable set `s` is `boolMeasure (μ sᶜ) (μ s)`.
@@ -42,12 +41,6 @@ public section
 open MeasureTheory Set
 
 open scoped ENNReal
-
-/-- Two measures on `Bool` with the same masses at `false` and at `true` are equal. -/
-@[ext]
-theorem MeasureTheory.Measure.ext_bool {π₁ π₂ : Measure Bool} (h_false : π₁ {false} = π₂ {false})
-    (h_true : π₁ {true} = π₂ {true}) : π₁ = π₂ :=
-  Measure.ext_iff_singleton.mpr (Bool.forall_bool.mpr ⟨h_false, h_true⟩)
 
 namespace TauCeti
 

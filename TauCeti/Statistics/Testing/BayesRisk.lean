@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Decision.BayesEstimator
 public import TauCeti.MeasureTheory.Measure.Bool.BoolMeasure
 public import TauCeti.Statistics.Decision.ZeroOneLoss
+import Mathlib.Analysis.Convex.Segment
 import Mathlib.Probability.Decision.Risk.Basic
 import TauCeti.MeasureTheory.MeasurableSpace.BoolIndicator
 import TauCeti.MeasureTheory.Measure.GiryMonad
@@ -234,13 +235,8 @@ theorem _root_.Measurable.lintegral_min_le_bayesBinaryRisk {ζ : Measure X} {p q
   refine lintegral_mono fun x ↦ ?_
   have h1 : κ x {true} + κ x {false} = 1 := by
     simpa using prob_add_prob_compl (μ := κ x) (measurableSet_singleton true)
-  calc min (π {false} * p x) (π {true} * q x)
-      = min (π {false} * p x) (π {true} * q x) * κ x {true}
-        + min (π {false} * p x) (π {true} * q x) * κ x {false} := by rw [← mul_add, h1, mul_one]
-    _ ≤ π {false} * p x * κ x {true} + π {true} * q x * κ x {false} := by
-        gcongr
-        exacts [min_le_left _ _, min_le_right _ _]
-    _ = _ := by simp only [mul_assoc]
+  simpa only [smul_eq_mul, mul_comm, mul_left_comm, mul_assoc] using
+    Convex.min_le_combo (π {false} * p x) (π {true} * q x) zero_le zero_le h1
 
 /-- The Bayes risk of the test between two measures given by densities with respect to `ζ`, where
 the first one may have in addition a part `ρ` which is singular with respect to `ζ`. This part does

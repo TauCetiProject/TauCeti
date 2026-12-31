@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
 public import Mathlib.Probability.Kernel.Composition.MeasureComp
 public import TauCeti.Statistics.Experiments.Tests
+public import TauCeti.Statistics.Testing.BayesRisk
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
 import TauCeti.MeasureTheory.Measure.TotalVariation.Integral
 import TauCeti.MeasureTheory.Measure.TotalVariation.RNDeriv
@@ -20,7 +21,8 @@ For probability measures `P` and `Q`, the least sum of the two error probabiliti
 `∫ φ dP + ∫ (1 - φ) dQ` of a randomized test `φ` between `P` and `Q` is the overlap
 `∫ min (dP/dν) (dQ/dν) dν = 1 - tvDist P Q / 2`, `ν = P + Q` (Scheffé's identity), attained by the
 indicator of `{dP/dν < dQ/dν}`. The same number is the least value of
-`(ψ ∘ₘ P) {true} + (ψ ∘ₘ Q) {false}` over Markov kernels `ψ : Kernel X Bool`.
+`(ψ ∘ₘ P) {true} + (ψ ∘ₘ Q) {false}` over Markov kernels `ψ : Kernel X Bool`. It is thus the Bayes
+risk of the test between `P` and `Q` for the weights `(1, 1)`.
 
 ## Main results
 
@@ -33,6 +35,8 @@ indicator of `{dP/dν < dQ/dν}`. The same number is the least value of
   of a Boolean Markov kernel equals the integral form of its associated test.
 * `TauCeti.iInf_kernel_test_eq_one_sub_tvDist`: the testing affinity over Markov kernels to
   `Bool`.
+* `MeasureTheory.Measure.toReal_bayesBinaryRisk_one_one_eq_one_sub_tvDist`: the testing affinity as
+  a Bayes risk.
 
 ## References
 
@@ -152,5 +156,19 @@ theorem iInf_kernel_test_eq_one_sub_tvDist (P Q : Measure X) [IsProbabilityMeasu
     (le_ciInf hlb)
   simp only [Kernel.measureReal_comp_true_add_measureReal_comp_false, hψA]
   exact (one_sub_tvDist_eq_integral_min P Q).2.le
+
+/-- **The testing affinity as a Bayes risk.** For probability measures `P` and `Q` and the weights
+`(1, 1)`, the Bayes risk of the test between `P` and `Q` is `1 - tvDist P Q / 2`. -/
+theorem _root_.MeasureTheory.Measure.toReal_bayesBinaryRisk_one_one_eq_one_sub_tvDist
+    (P Q : Measure X) [IsProbabilityMeasure P] [IsProbabilityMeasure Q] :
+    (P.bayesBinaryRisk Q (boolMeasure 1 1)).toReal = 1 - tvDist P Q / 2 := by
+  rw [← iInf_kernel_test_eq_one_sub_tvDist, Measure.bayesBinaryRisk_eq_iInf_kernel, iInf_subtype',
+    ENNReal.toReal_iInf]
+  · refine iInf_congr fun κ ↦ ?_
+    have := κ.property
+    simp [measureReal_def, ENNReal.toReal_add]
+  · intro κ
+    have := κ.property
+    simp
 
 end TauCeti

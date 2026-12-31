@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Distributions.Bernoulli
 public import TauCeti.MeasureTheory.Measure.Bool.BoolMeasure
+import TauCeti.MeasureTheory.Measure.Bool
 
 /-!
 # Bernoulli laws on `Bool` as measures with given masses

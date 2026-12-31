@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.Statistics.Testing.Affinity
 import TauCeti.Statistics.Testing.Bernoulli
 
 /-!
@@ -13,8 +12,7 @@ import TauCeti.Statistics.Testing.Bernoulli
 
 For the Bernoulli laws with parameters `1/2` and `1/4`, the Bayes risk is `3/4` for the weights
 `(1, 1)`. For the weights `(1, 3)` it is `1`, the risk of the test that always answers `true`:
-the observation is worthless although the two laws differ. For two probability measures and the
-weights `(1, 1)`, the Bayes risk is the testing affinity `1 - tvDist P Q / 2`.
+the observation is worthless although the two laws differ.
 -/
 
 public section
@@ -44,19 +42,5 @@ example (p q : I) (hp : (p : ℝ) = 1 / 2) (hq : (q : ℝ) = 1 / 4) :
   rw [ENNReal.ofReal_one, ENNReal.ofReal_ofNat] at h
   rw [h, hp, hq]
   norm_num
-
-/-- For two probability measures and the weights `(1, 1)`, the Bayes risk is the testing
-affinity. -/
-example {X : Type*} [MeasurableSpace X] (P Q : Measure X) [IsProbabilityMeasure P]
-    [IsProbabilityMeasure Q] :
-    (P.bayesBinaryRisk Q (boolMeasure 1 1)).toReal = 1 - tvDist P Q / 2 := by
-  rw [← iInf_kernel_test_eq_one_sub_tvDist, Measure.bayesBinaryRisk_eq_iInf_kernel, iInf_subtype',
-    ENNReal.toReal_iInf]
-  · refine iInf_congr fun κ ↦ ?_
-    have := κ.property
-    simp [measureReal_def, ENNReal.toReal_add]
-  · intro κ
-    have := κ.property
-    simp
 
 end TauCeti
