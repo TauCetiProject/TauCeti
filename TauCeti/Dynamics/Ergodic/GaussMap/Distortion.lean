@@ -9,6 +9,7 @@ public import TauCeti.Dynamics.Ergodic.GaussMap.Cylinder
 public import Mathlib.Analysis.Calculus.Deriv.Inv
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.MeasureTheory.Function.JacobianOneDim
+import TauCeti.Analysis.SpecificLimits.Fibonacci
 
 /-!
 # Distortion of the inverse branches of the Gauss map
@@ -42,6 +43,8 @@ ergodicity of the Gauss measure.
   `TauCeti.abs_log_abs_deriv_gaussInverseWord_sub_le`: bounded distortion of inverse words.
 * `TauCeti.abs_gaussInverseWord_sub_le`, `TauCeti.abs_sub_le_of_mem_gaussCylinder`: inverse words
   and cylinders of length `n` have diameter at most `1 / fib (n + 1) ^ 2`.
+* `TauCeti.exists_mem_gaussCylinder_subset`: every neighbourhood of an irrational point of
+  `(0, 1)` contains a cylinder containing the point.
 * `TauCeti.volume_image_gaussInverseWord`: the change of variables formula for inverse words.
 * `TauCeti.volume_restrict_gaussCylinder_inter_preimage_le`,
   `TauCeti.volume_restrict_gaussCylinder_mul_le`: the constant-four comparison of
@@ -231,6 +234,20 @@ theorem abs_sub_le_of_mem_gaussCylinder {w : List ℕ} {x y : ℝ} (hx : x ∈ g
     exact abs_gaussInverseWord_sub_le hw (hmem hx) (hmem hy)
   · rw [hw] at hx
     exact absurd hx (notMem_empty x)
+
+/-- **Cylinders shrink to points.** Every neighbourhood of an irrational point `x` of `(0, 1)`
+contains a cylinder that contains `x`. -/
+theorem exists_mem_gaussCylinder_subset {x : ℝ} (hx : x ∈ gaussCylinder []) {V : Set ℝ}
+    (hV : V ∈ 𝓝 x) : ∃ w, x ∈ gaussCylinder w ∧ gaussCylinder w ⊆ V := by
+  obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.1 hV
+  obtain ⟨n, hn⟩ := (Nat.tendsto_inv_fib_add_one_sq_atTop_nhds_zero.eventually
+    (gt_mem_nhds hr)).exists
+  have hxn := mem_gaussCylinder_map_range_gaussDigit hx n
+  refine ⟨_, hxn, fun y hy => hball ?_⟩
+  have hxy := abs_sub_le_of_mem_gaussCylinder hy hxn
+  rw [List.length_map, List.length_range] at hxy
+  rw [Metric.mem_ball, Real.dist_eq]
+  exact hxy.trans_lt hn
 
 /-! ### Distortion of Lebesgue measure -/
 

@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Restriction
 import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
-import TauCeti.Geometry.Symplectic.Manifold.Opens
 
 /-!
 # Nearly symmetric almost complex structures on the symmetric power
@@ -110,18 +109,7 @@ theorem SmoothTwoForm.Tames.symPowerForm {σ : SmoothTwoForm 𝓘(ℝ, ℂ) α}
     exact (ofComplexManifold_apply (E := Fin n → ℂ) (M := Sym α n) _ _).trans
       (mfderiv_ofFnNodup_smul p Complex.I w).symm
   -- Upstairs the form is the product form, which pairs `w` and `i w` to `∑ k, σ(wₖ, i wₖ)`.
-  have hsum : (σ.symPowerForm n).eval₂ (ofFnNodup p)
-      (mfderiv (ModelWithCorners.pi fun _ : Fin n => 𝓘(ℝ, ℂ)) 𝓘(ℝ, Fin n → ℂ) ofFnNodup p w)
-      (mfderiv (ModelWithCorners.pi fun _ : Fin n => 𝓘(ℝ, ℂ)) 𝓘(ℝ, Fin n → ℂ) ofFnNodup p
-        (Complex.I • w)) =
-        ∑ k, σ.eval₂ ((p : Fin n → α) k) (w k) (Complex.I • w k) := by
-    have e := SmoothForm.eval₂_mpullback ofFnNodup contMDiff_ofFnNodup (σ.symPowerForm n) p w
-      (Complex.I • w)
-    rw [mpullback_ofFnNodup_symPowerForm] at e
-    -- On the open set of injective tuples, the restricted product form is the product form.
-    exact e.symm.trans <| (SmoothTwoForm.eval₂_mpullback_subtype_val p w (Complex.I • w)).trans
-      (SmoothTwoForm.eval₂_pi (fun _ : Fin n ↦ σ) (p : Fin n → α) w (Complex.I • w))
-  rw [hJ, hsum]
+  rw [hJ, SmoothTwoForm.eval₂_symPowerForm_mfderiv_ofFnNodup σ p w (Complex.I • w)]
   -- Every summand is nonnegative, and the one at a nonzero component of `w` is positive.
   obtain ⟨i, hi⟩ := Function.ne_iff.1 hw
   refine Finset.sum_pos' (fun j _ ↦ ?_) ⟨i, Finset.mem_univ _, ?_⟩

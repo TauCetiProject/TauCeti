@@ -17,7 +17,7 @@ group, and let `y₀` be a point of `P` over `x₀`. The holonomy representation
 `A` at `y₀` is determined by its holonomy tuple in `(G × G)^g`
 (`TauCeti.SurfaceGroup.holonomyTuple`). Evaluation at `y₀` identifies the stabilizer of `A` in the
 gauge group with the centralizer of the image of the holonomy representation
-(`TauCeti.PrincipalBundle.IsConnectionForm.gaugeStabilizerEquivCentralizerRangeHolonomy`), and so
+(`TauCeti.PrincipalBundle.gaugeStabilizerEquivCentralizerRangeFlatHolonomy`), and so
 with the stabilizer of the holonomy tuple under simultaneous conjugation.
 
 ## Main definitions
@@ -65,21 +65,17 @@ under simultaneous conjugation, by evaluation at `y₀`. -/
 def gaugeStabilizerEquivStabilizerHolonomyTuple :
     gaugeStabilizer A.val ≃*
       MulAction.stabilizer (ConjAct G) (holonomyTuple e (flatHolonomy hβ y₀ hy₀ A)) :=
-  have hA := (mem_flatConnectionForms_iff hβ).1 A.property
-  have hp := WithHorizontalLeafTopology.isQuotientCoveringMap_proj hA.1 hA.2
-  (hA.1.gaugeStabilizerEquivCentralizerRangeHolonomy hp hy₀).trans <|
-    (MulEquiv.subgroupCongr (by rw [flatHolonomy_eq_holonomy hβ hy₀ A hp])).trans
-      (centralizerEquivStabilizerHolonomyTuple e (flatHolonomy hβ y₀ hy₀ A))
+  (gaugeStabilizerEquivCentralizerRangeFlatHolonomy hβ hy₀ A).trans
+    (centralizerEquivStabilizerHolonomyTuple e (flatHolonomy hβ y₀ hy₀ A))
 
 /-- The holonomy stabilizer element attached to a gauge transformation `u` fixing `A` is `u(y₀)`. -/
 @[simp]
 theorem coe_gaugeStabilizerEquivStabilizerHolonomyTuple_apply (u : gaugeStabilizer A.val) :
     (gaugeStabilizerEquivStabilizerHolonomyTuple hβ e hy₀ A u : ConjAct G) =
-      ConjAct.toConjAct (((u : gaugeGroup G P IB IG) : ManifoldTotalSpace G P → G) y₀) := by
-  have hA := (mem_flatConnectionForms_iff hβ).1 A.property
-  exact (coe_centralizerEquivStabilizerHolonomyTuple_apply e _ _).trans <|
-    congrArg ConjAct.toConjAct <| hA.1.gaugeStabilizerEquivCentralizerRangeHolonomy_apply
-      (WithHorizontalLeafTopology.isQuotientCoveringMap_proj hA.1 hA.2) hy₀ u
+      ConjAct.toConjAct (((u : gaugeGroup G P IB IG) : ManifoldTotalSpace G P → G) y₀) :=
+  (coe_centralizerEquivStabilizerHolonomyTuple_apply e _ _).trans <|
+    congrArg ConjAct.toConjAct <|
+      coe_gaugeStabilizerEquivCentralizerRangeFlatHolonomy_apply hβ hy₀ A u
 
 /-- The gauge transformation attached to an element `k` of the holonomy stabilizer takes the value
 `k` at `y₀`. -/

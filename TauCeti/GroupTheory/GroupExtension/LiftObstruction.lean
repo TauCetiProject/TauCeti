@@ -9,6 +9,7 @@ public import TauCeti.Algebra.GroupAction.Trivial
 public import TauCeti.GroupTheory.GroupExtension.Cohomology
 public import TauCeti.GroupTheory.GroupExtension.Cohomology.Comap
 public import TauCeti.GroupTheory.GroupExtension.Pullback
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.Corestriction
 
 /-!
 # The obstruction to lifting a homomorphism through an extension with abelian kernel
@@ -40,6 +41,8 @@ lifts then differ by a unique homomorphism `G →* M`
 * `GroupExtension.existsUnique_monoidHom_of_lifts`: for a central extension, two lifts differ by
   a unique homomorphism to the kernel.
 * `GroupExtension.liftObstruction_comp`: **naturality of the class under pullback.**
+* `GroupExtension.InducesAction.index_map_nsmul_cohomologyClass_eq_zero`: the class of an extension
+  is killed by the index of the image of any subgroup that meets the kernel trivially.
 -/
 
 public section
@@ -160,5 +163,38 @@ theorem liftObstruction_eq_map_cohomologyClass_factorSet :
   exact S.liftObstruction_comp (MonoidHom.id G) q (hS.pullback (MonoidHom.id G)) hq
 
 end PullbackClass
+
+section Subgroup
+
+variable {M G : Type} {E : Type*} [CommGroup M] [Group G] [Group E] [MulDistribMulAction G M]
+  {S : GroupExtension M E G}
+
+/-- **The class of an extension that splits over a subgroup.** If a subgroup `H` of `E` meets the
+kernel trivially, then the class of the extension is killed by the index of the image of `H`,
+because the extension splits over this image. -/
+theorem InducesAction.index_map_nsmul_cohomologyClass_eq_zero (hS : S.InducesAction)
+    (σ : S.Section) (hσ : σ 1 = 1) {H : Subgroup E} (h : Disjoint H S.inl.range) :
+    (H.map S.rightHom).index • (factorSet σ hσ hS).cohomologyClass = 0 := by
+  have hinj : Function.Injective (S.rightHom.subgroupMap H) := by
+    rwa [← MonoidHom.ker_eq_bot_iff, Subgroup.ker_subgroupMap, ← S.range_inl_eq_ker_rightHom,
+      Subgroup.subgroupOf_eq_bot, disjoint_comm]
+  let e := MulEquiv.ofBijective _ ⟨hinj, S.rightHom.subgroupMap_surjective H⟩
+  have he (g : H.map S.rightHom) : S.rightHom (e.symm g) = g :=
+    (S.rightHom.subgroupMap_apply_coe H (e.symm g)).symm.trans
+      (congrArg Subtype.val (MulEquiv.ofBijective_apply_symm_apply _ _))
+  have h0 := (S.liftObstruction_eq_zero_iff (H.map S.rightHom).subtype
+    (hS.pullback (H.map S.rightHom).subtype)).2 ⟨H.subtype.comp e.symm.toMonoidHom,
+      MonoidHom.ext he⟩
+  rw [S.liftObstruction_eq_map_cohomologyClass_factorSet _ hS _ σ hσ] at h0
+  -- The class vanishes on the image of `H` for the morphism `resOfMulDistribMulActionHom` between
+  -- the two forms of the restricted representation, which is the identity of `M`.
+  have hid (hq) : TauCeti.Rep.resOfMulDistribMulActionHom (M := M) (H.map S.rightHom).subtype hq =
+      CategoryTheory.CategoryStruct.id _ := by
+    ext x
+    exact Rep.resOfMulDistribMulActionHom_hom_apply (M := M) _ _ x
+  exact groupCohomology.index_nsmul_eq_zero_of_map_eq_zero _ ((congrArg
+    (fun φ ↦ groupCohomology.map (H.map S.rightHom).subtype φ 2 _) (hid _).symm).trans h0)
+
+end Subgroup
 
 end GroupExtension

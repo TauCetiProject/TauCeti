@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Adjoint.Character
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.HarishChandra
+import TauCeti.Algebra.AlgebraicGroup.Reductive.AdjointDeterminant
 
 /-!
 # The modulus character of an adelic group
@@ -26,8 +28,12 @@ When the cotangent space of `P` at the identity is finite-dimensional, `det Ad` 
 character of `P`, the adjoint determinant (`Derivation.adjointDeterminant`). So the modulus is
 continuous, and it is trivial on the norm-one subgroup `P(𝔸_K)^1`; in particular it is trivial on
 the rational points, by the product formula, and on every compact subgroup. Its logarithm is the
-pairing of the Harish-Chandra map with `det Ad`. It is identically `1` for a commutative group and
-for a group without rational characters, such as a connected semisimple group.
+pairing of the Harish-Chandra map with `det Ad`. It is identically `1` for a commutative group, for
+a connected reductive group and for a group without rational characters.
+
+If `P` is of finite type, then `P(𝔸_K)` is locally compact and the modulus is its modular character.
+This is `TauCeti.AdelicPoints.modularCharacter_eq_adjointModulus`, in
+`TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Modulus.ModularCharacter`.
 
 ## Main definitions
 
@@ -42,8 +48,9 @@ for a group without rational characters, such as a connected semisimple group.
 * `TauCeti.AdelicPoints.adjointModulus_mapDomain`: compatibility with homomorphisms whose
   differential is bijective.
 * `TauCeti.AdelicPoints.adjointModulus_eq_one_of_isCocomm`,
+  `TauCeti.AdelicPoints.adjointModulus_eq_one_of_reductive`,
   `TauCeti.AdelicPoints.adjointModulus_eq_one_of_subsingleton_groupLike`: it is trivial for a
-  commutative group and for a group without rational characters.
+  commutative group, for a connected reductive group and for a group without rational characters.
 
 ## References
 
@@ -54,6 +61,8 @@ public section
 
 open NumberField TauCeti.GlobalNumberFields
 open scoped NNReal
+
+universe u
 
 namespace TauCeti.AdelicPoints
 
@@ -76,6 +85,16 @@ theorem adjointModulus_eq_ideleNorm_detChar (x : AdelicPoints (𝓞 K) K H) :
 theorem adjointModulus_eq_one_of_isCocomm [Coalgebra.IsCocomm K H] : adjointModulus K H = 1 := by
   rw [adjointModulus, Derivation.adjointRepresentation_eq_trivial_of_isCocomm,
     Representation.detChar_trivial, MonoidHom.comp_one]
+
+/-- **The modulus of a connected reductive group is trivial.** -/
+theorem adjointModulus_eq_one_of_reductive {K H : Type u} [Field K] [NumberField K] [CommRing H]
+    [HopfAlgebra K H] [Algebra.FiniteType K H] (hH : reductiveCommHopfAlgProperty K (.of K H)) :
+    adjointModulus K H = 1 := by
+  ext1 x
+  have h : (Derivation.adjointRepresentation K H (AdeleRing (𝓞 K) K)).detChar x = 1 :=
+    Units.ext <| (Representation.coe_detChar_apply _ _).trans <|
+      hH.det_adjointRepresentation_eq_one x
+  rw [adjointModulus_eq_ideleNorm_detChar, h, map_one, one_apply]
 
 variable {K H}
 

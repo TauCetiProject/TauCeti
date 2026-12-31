@@ -149,6 +149,8 @@ field of the base, the `N`-torsion of an elliptic curve is `(ℤ/Nℤ)²`, so ev
   pull back along arrows of `Ell/B`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.naiveLevelEquiv_map`: the pull-back of a naive
   structure along an arrow of `Ell/B` is its composite with base change of points.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.naiveLevelEquiv_map_negIso_hom`: the pull-back along the
+  negation automorphism sends a naive structure `φ` to `a ↦ φ a⁻¹`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.naiveLevelEquiv_gammaNaiveToGammaOneNaive_app_apply`:
   the point projection `[Γ(N)] ⟶ [Γ₁(N)]` restricts a naive `[Γ(N)]`-structure along
   `z ↦ (0, z)`.
@@ -278,6 +280,13 @@ theorem naiveLevelEquiv_map {X Y : EllObj B} (φ : X ⟶ Y) (α : (naiveLevel B 
     (naiveLevelEquiv X ((naiveLevel B A).map φ.op α)).val =
       (EllipticCurveGeom.pointsPullback φ.isPullback φ.zero_total).comp (naiveLevelEquiv Y α).val :=
   homLevelEquiv_map φ α
+
+/-- Pulling back along the negation automorphism sends a naive `A`-structure `φ` to `a ↦ φ a⁻¹`. -/
+theorem naiveLevelEquiv_map_negIso_hom (X : EllObj B) (α : (naiveLevel B A).obj (op X)) (a : A) :
+    (naiveLevelEquiv X ((naiveLevel B A).map X.negIso.hom.op α)).val a =
+      (naiveLevelEquiv X α).val a⁻¹ := by
+  rw [naiveLevelEquiv_map, MonoidHom.comp_apply]
+  exact ((EllipticCurveGeom.eq_pointsPullback_iff _ _).mpr (by simp)).symm
 
 /-- **Naive structures do not depend on the base scheme.** The restriction to `Ell/B'` of the
 problem of naive `A`-structures over `Ell/B`, along a morphism `q : B' ⟶ B`, is the problem of

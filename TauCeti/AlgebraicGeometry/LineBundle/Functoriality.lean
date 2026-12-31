@@ -276,6 +276,17 @@ theorem pullbackCompIsoOfEq_rfl (f : X ⟶ Y) (g : Y ⟶ Z) :
     pullbackCompIsoOfEq (rfl : f ≫ g = f ≫ g) = pullbackComp f g := by
   simp [pullbackCompIsoOfEq_def]
 
+/-- On underlying modules, the transport between the pullbacks along equal morphisms is Mathlib's
+`Scheme.Modules.pullbackCongr`. -/
+theorem eqToHom_app_pullback_hom {f g : X ⟶ Y} (w : f = g) (L : InvertibleSheaf Y) :
+    ((eqToHom (congrArg pullback w)).app L).hom =
+      (Scheme.Modules.pullbackCongr w).hom.app L.obj := by
+  subst w
+  simp only [eqToHom_refl, NatTrans.id_app, ObjectProperty.FullSubcategory.id_hom,
+    Scheme.Modules.pullbackCongr, eqToIso_refl, Iso.refl_hom]
+  -- The two identities are stated in `X.Modules` and in the unfolded sheaf category.
+  rfl
+
 -- Expose `pullback_obj_obj` so that the underlying morphism of a pullback composes with the
 -- comparison of module pullback.
 attribute [local implicit_reducible] pullback in
@@ -521,6 +532,38 @@ theorem pullbackToQuasicoherentIso_inv_app_hom (f : X ⟶ Y) (L : InvertibleShea
       eqToHom ((QuasicoherentSheaf.pullback_obj_obj f ((toQuasicoherent Y).obj L)).trans
         (pullback_obj_obj f L).symm) :=
   (rfl)
+
+/-- The identifications `pullbackToQuasicoherentIso` are compatible with composition: through the
+composition comparisons of quasicoherent and of line-bundle pullback, the identification along
+`f ≫ g` is the pullback along `f` of the identification along `g`, followed by the identification
+along `f`. -/
+theorem pullbackComp_hom_app_comp_pullbackToQuasicoherentIso_inv_app (f : X ⟶ Y) (g : Y ⟶ Z)
+    (L : InvertibleSheaf Z) :
+    (QuasicoherentSheaf.pullbackComp f g).hom.app ((toQuasicoherent Z).obj L) ≫
+        (pullbackToQuasicoherentIso (f ≫ g)).inv.app L =
+      (QuasicoherentSheaf.pullback f).map ((pullbackToQuasicoherentIso g).inv.app L) ≫
+        (pullbackToQuasicoherentIso f).inv.app ((pullback g).obj L) ≫
+          (toQuasicoherent X).map ((pullbackComp f g).hom.app L) := by
+  apply ObjectProperty.hom_ext
+  simp only [ObjectProperty.FullSubcategory.comp_hom, QuasicoherentSheaf.pullbackComp_hom_app_hom,
+    pullbackToQuasicoherentIso_inv_app_hom, QuasicoherentSheaf.pullback_map_hom]
+  rw [toQuasicoherent_map_hom, pullbackComp_hom_app_hom]
+  -- Both sides are `Scheme.Modules.pullbackComp f g` between transports along equalities of
+  -- objects, stated partly in `X.Modules` and partly in the unfolded sheaf category; they are
+  -- compared with the objects generalised.
+  have key {M M' : Z.Modules} (hM : M = M') {W₁ W₂ V₁ : X.Modules} {U₁ U₂ : Y.Modules}
+      (a : W₁ = (Scheme.Modules.pullback f).obj ((Scheme.Modules.pullback g).obj M))
+      (b : (Scheme.Modules.pullback (f ≫ g)).obj M = W₂)
+      (c : W₂ = (Scheme.Modules.pullback (f ≫ g)).obj M')
+      (d : W₁ = (Scheme.Modules.pullback f).obj U₁) (i : U₁ = U₂)
+      (j : (Scheme.Modules.pullback f).obj U₂ = V₁)
+      (k : V₁ = (Scheme.Modules.pullback f).obj ((Scheme.Modules.pullback g).obj M')) :
+      (eqToHom a ≫ (Scheme.Modules.pullbackComp f g).hom.app M ≫ eqToHom b) ≫ eqToHom c =
+        (eqToHom d ≫ (Scheme.Modules.pullback f).map (eqToHom i) ≫ eqToHom j) ≫ eqToHom k ≫
+          (Scheme.Modules.pullbackComp f g).hom.app M' := by
+    subst hM i b j a
+    simp
+  exact key rfl _ _ _ _ _ _ _
 
 section Monoidal
 
