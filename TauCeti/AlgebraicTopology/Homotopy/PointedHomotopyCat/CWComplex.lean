@@ -335,25 +335,36 @@ lemma ofSubcomplexι_comp_pairQuotientπ :
 
 variable {A} in
 /-- The inclusion of a subcomplex containing the basepoint into a larger one. -/
-abbrev ofSubcomplexHomOfLE {B : CWComplex.Subcomplex (univ : Set X.carrier)} (h : A ≤ B) :
+def ofSubcomplexHomOfLE {B : CWComplex.Subcomplex (univ : Set X.carrier)} (h : A ≤ B) :
     ofSubcomplex X A hA ⟶ ofSubcomplex X B (h hA) :=
   homMk ⟨ContinuousMap.inclusion h, rfl⟩
+
+variable {A} in
+/-- The morphism `TauCeti.PointedCWHomotopyCat.ofSubcomplexHomOfLE` is the pointed homotopy class of
+the inclusion of subspaces. -/
+theorem ofSubcomplexHomOfLE_def {B : CWComplex.Subcomplex (univ : Set X.carrier)} (h : A ≤ B) :
+    ofSubcomplexHomOfLE X hA h =
+      homMk (X := ofSubset X A hA) (Y := ofSubset X B (h hA))
+        ⟨ContinuousMap.inclusion h, rfl⟩ :=
+  (rfl)
 
 /-- The inclusion of a subcomplex into itself is the identity. -/
 @[simp]
 lemma ofSubcomplexHomOfLE_refl : ofSubcomplexHomOfLE X hA le_rfl = 𝟙 (ofSubcomplex X A hA) := by
-  rw [← homMk_id]
+  rw [ofSubcomplexHomOfLE_def, ← homMk_id]
   exact congrArg homMk (BasedTopologicalSpace.Hom.ext (ContinuousMap.ext fun a ↦
-    (Hom.id_apply a).symm))
+    (Set.inclusion_self a).trans (Hom.id_apply a).symm))
 
 variable {A} in
 /-- Inclusions of subcomplexes compose. -/
 @[reassoc (attr := simp)]
 lemma ofSubcomplexHomOfLE_comp {B C : CWComplex.Subcomplex (univ : Set X.carrier)} (h : A ≤ B)
     (h' : B ≤ C) : ofSubcomplexHomOfLE X hA h ≫ ofSubcomplexHomOfLE X (h hA) h' =
-      ofSubcomplexHomOfLE X hA (h.trans h') :=
-  (homMk_comp _ _).symm.trans <| congrArg homMk <| BasedTopologicalSpace.Hom.ext <|
-    ContinuousMap.ext fun a ↦ Hom.comp_apply _ _ a
+      ofSubcomplexHomOfLE X hA (h.trans h') := by
+  rw [ofSubcomplexHomOfLE_def, ofSubcomplexHomOfLE_def, ofSubcomplexHomOfLE_def, ← homMk_comp]
+  exact congrArg homMk <| BasedTopologicalSpace.Hom.ext <| ContinuousMap.ext fun a ↦
+    (Hom.comp_apply _ _ a).trans <|
+      DFunLike.congr_fun (ContinuousMap.inclusion_comp_inclusion h' h) a
 
 variable {A} in
 /-- The inclusion of a subcomplex into a larger one, followed by the inclusion of the larger one
@@ -361,10 +372,10 @@ into the complex, is the inclusion of the smaller one. -/
 @[reassoc (attr := simp)]
 lemma ofSubcomplexHomOfLE_comp_ofSubcomplexι {B : CWComplex.Subcomplex (univ : Set X.carrier)}
     (h : A ≤ B) : ofSubcomplexHomOfLE X hA h ≫ ofSubcomplexι X B (h hA) = ofSubcomplexι X A hA := by
-  rw [← homMk_comp]
+  rw [ofSubcomplexHomOfLE_def, ← homMk_comp]
   exact congrArg homMk (BasedTopologicalSpace.Hom.ext (ContinuousMap.ext fun a ↦
-    (Hom.comp_apply _ _ a).trans <|
-      (ofSubsetι_apply X (h hA) _).trans (ofSubsetι_apply X hA a).symm))
+    (Hom.comp_apply _ _ a).trans <| (ofSubsetι_apply X (h hA) _).trans <|
+      (Set.coe_inclusion h a).trans (ofSubsetι_apply X hA a).symm))
 
 end Pair
 
