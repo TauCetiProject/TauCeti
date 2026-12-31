@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Module.Lattice.BaseChange
 public import TauCeti.AlgebraicGeometry.LocalModel.ModuleChain.PeriodicSystem
 public import TauCeti.RepresentationTheory.LocallyIsomorphic
 
@@ -26,6 +27,8 @@ maps are usually not injective, for example when a uniformizer of `O` vanishes i
 
 * `TauCeti.ELDatum.latticeSystem D`: the periodic system over `O` given by the lattices of `D`.
 * `TauCeti.ELDatum.standard D R`: the standard system `Λ ↦ R ⊗ Λ`.
+* `TauCeti.ELDatum.standardBaseChangeEquiv`: the isomorphism `L ⊗ (R ⊗ Λ) ≃ L ⊗ V` over an extension
+  `L` of `K`.
 * `TauCeti.ELDatum.PeriodicSystem.IsLocallyStandard`: the local conditions on a periodic system.
 * `TauCeti.ELDatum.ModuleChain D R`: chains of modules of type `𝓛` over `R`.
 * `TauCeti.ELDatum.ModuleChain.standard`, `TauCeti.ELDatum.ModuleChain.baseChange`: the standard
@@ -43,6 +46,9 @@ maps are usually not injective, for example when a uniformizer of `O` vanishes i
   and they are finitely presented, or projective, if the lattices are.
 * `TauCeti.ELDatum.finrank_standard_obj`: the modules of the standard system over a nontrivial ring
   have rank `dim V` if the lattices are free and `K` is the fraction field of `O`.
+* `TauCeti.ELDatum.standardBaseChangeEquiv_map`, `TauCeti.ELDatum.standardBaseChangeEquiv_action`:
+  over an extension `L` of `K`, the modules of the standard system become `L ⊗ V`, its structure
+  maps multiplication by elements of `B`, and the action of `O_B` the one through `B`.
 
 ## References
 
@@ -159,6 +165,50 @@ theorem finrank_standard_obj [IsFractionRing O K] (R : Type u) [CommRing R] [Non
     Λ.toSubmodule.finrank_eq_finrank K Submodule.IsFullLattice.span_eq_top
 
 end LatticeSystem
+
+section BaseChange
+
+variable {R L : Type*} [CommRing R] [Algebra O R] [CommRing L] [Algebra O L] [Algebra K L]
+  [Algebra R L] [IsScalarTower O K L] [IsScalarTower O R L]
+
+variable (L) in
+/-- **The standard system over an extension of `K`.** If the lattice `Λ` is free, the extension of
+the module `R ⊗ Λ` of the standard system over `R` to an `R`-algebra `L` over `K` is `L ⊗ V`. -/
+noncomputable def standardBaseChangeEquiv (Λ : D.Lattice) [Module.Free O Λ.toSubmodule] :
+    L ⊗[R] (D.standard R).obj Λ ≃ₗ[L] L ⊗[K] V :=
+  Λ.toSubmodule.baseChangeBaseChangeEquiv K R L
+
+/-- The isomorphism `L ⊗ (R ⊗ Λ) ≃ L ⊗ V` sends `x ⊗ (r ⊗ v)` to `r x ⊗ v`. -/
+@[simp]
+theorem standardBaseChangeEquiv_tmul (Λ : D.Lattice) [Module.Free O Λ.toSubmodule] (x : L) (r : R)
+    (v : Λ.toSubmodule) :
+    D.standardBaseChangeEquiv L Λ (x ⊗ₜ[R] (r ⊗ₜ[O] v : R ⊗[O] Λ.toSubmodule)) =
+      (r • x) ⊗ₜ[K] (v : V) :=
+  Submodule.baseChangeBaseChangeEquiv_tmul ..
+
+variable [IsScalarTower K B V]
+
+/-- Over an extension of `K`, the maps of the standard system lying over `b` become multiplication
+by `b` on `L ⊗ V`. In particular they become isomorphisms. -/
+theorem standardBaseChangeEquiv_map (b : D.normalizer) {Λ Λ' : D.Lattice}
+    [Module.Free O Λ.toSubmodule] [Module.Free O Λ'.toSubmodule] (h : b • Λ ≤ Λ')
+    (x : L ⊗[R] (D.standard R).obj Λ) :
+    D.standardBaseChangeEquiv L Λ' (((D.standard R).map b h).baseChange L x) =
+      (Algebra.lsmul K K V ((b : Bˣ) : B)).baseChange L (D.standardBaseChangeEquiv L Λ x) :=
+  Submodule.baseChangeBaseChangeEquiv_baseChange (D.latticeSystem.map b h)
+    (Algebra.lsmul K K V ((b : Bˣ) : B)) (D.coe_latticeSystem_map b h) x
+
+/-- Over an extension of `K`, the action of `O_B` on the standard system becomes its action on
+`L ⊗ V` through `B`. -/
+theorem standardBaseChangeEquiv_action {Λ : D.Lattice} [Module.Free O Λ.toSubmodule]
+    (a : D.order) (x : L ⊗[R] (D.standard R).obj Λ) :
+    D.standardBaseChangeEquiv L Λ (((D.standard R).action Λ a).baseChange L x) =
+      (Algebra.lsmul K K V (a : B)).baseChange L (D.standardBaseChangeEquiv L Λ x) := by
+  rw [PeriodicSystem.baseChange_action]
+  exact Submodule.baseChangeBaseChangeEquiv_baseChange (D.latticeSystem.action Λ a)
+    (Algebra.lsmul K K V (a : B)) (D.coe_latticeSystem_action Λ a) x
+
+end BaseChange
 
 namespace PeriodicSystem
 

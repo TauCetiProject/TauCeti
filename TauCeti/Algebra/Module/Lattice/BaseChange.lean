@@ -35,6 +35,10 @@ Two facts need neither fields nor full lattices, only that `V` is the scalar ext
 that maps `L` bijectively onto itself maps `L'` bijectively onto itself
 (`IsBaseChange.bijOn_span_image`), if it is semilinear for a bijective endomorphism of `F` and the
 coefficient endomorphisms of `R` and `S` are surjective.
+
+If a free lattice `S` over `O` is first extended to an `O`-algebra `R`, and the result to an
+`R`-algebra `L` over `K`, one obtains the scalar extension of the ambient space from `K` to `L`,
+naturally in `S` (`Submodule.baseChangeBaseChangeEquiv`).
 -/
 
 public section
@@ -194,5 +198,49 @@ theorem IsBaseChange.bijOn_span_image (hf : IsBaseChange F f) (hL : IsBaseChange
       (fun r ↦ by simp only [IsScalarTower.algebraMap_apply R K F, hτ, hσ])
       ((LinearMap.bijective_restrict_iff fun _ hx ↦ hθ.mapsTo hx).2 hθ) (fun x ↦ by simp [hΘ])
   simpa only [himage] using hbij.injective.bijOn_image (s := span S (f '' (L : Set V)))
+
+end Submodule
+
+namespace Submodule
+
+open TensorProduct
+
+variable {O K V : Type*} (R L : Type*) [CommRing O] [CommRing K] [Algebra O K] [AddCommGroup V]
+  [Module O V] [Module K V] [IsScalarTower O K V] [CommRing R] [Algebra O R] [CommRing L]
+  [Algebra O L] [Algebra K L] [Algebra R L] [IsScalarTower O K L] [IsScalarTower O R L]
+
+variable (K) in
+/-- **Extending a lattice through an intermediate ring.** Let `S` be a free full `O`-lattice in the
+module `V` over `K`, and let `R → L` be a map of `O`-algebras with `L` a `K`-algebra. Then
+`L ⊗[R] (R ⊗[O] S)` is `L ⊗[K] V`, and `x ⊗ (r ⊗ v)` corresponds to `r x ⊗ v`. The ring `R` need not
+be contained in `L`. -/
+noncomputable def baseChangeBaseChangeEquiv (S : Submodule O V) [Module.Free O S]
+    [S.IsFullLattice K] :
+    L ⊗[R] (R ⊗[O] S) ≃ₗ[L] L ⊗[K] V :=
+  AlgebraTensorModule.cancelBaseChange O R L L S ≪≫ₗ
+    (AlgebraTensorModule.cancelBaseChange O K L L S).symm ≪≫ₗ
+      (S.rationalizationEquiv (K := K)).baseChange K L _ _
+
+variable {R L}
+
+/-- `baseChangeBaseChangeEquiv` sends `x ⊗ (r ⊗ v)` to `r x ⊗ v`. -/
+@[simp]
+theorem baseChangeBaseChangeEquiv_tmul (S : Submodule O V) [Module.Free O S] [S.IsFullLattice K]
+    (x : L) (r : R) (v : S) :
+    S.baseChangeBaseChangeEquiv K R L (x ⊗ₜ (r ⊗ₜ v)) = (r • x) ⊗ₜ (v : V) := by
+  simp [baseChangeBaseChangeEquiv]
+
+/-- **Naturality.** If the `K`-linear map `g` restricts to a map `f` between two lattices, the
+equivalences `baseChangeBaseChangeEquiv` carry the extension of `f` to that of `g`. -/
+theorem baseChangeBaseChangeEquiv_baseChange {S S' : Submodule O V} [Module.Free O S]
+    [S.IsFullLattice K] [Module.Free O S'] [S'.IsFullLattice K] (f : S →ₗ[O] S') (g : V →ₗ[K] V)
+    (h : ∀ v, (f v : V) = g v) (x : L ⊗[R] (R ⊗[O] S)) :
+    S'.baseChangeBaseChangeEquiv K R L ((f.baseChange R).baseChange L x) =
+      g.baseChange L (S.baseChangeBaseChangeEquiv K R L x) := by
+  suffices (S'.baseChangeBaseChangeEquiv K R L).toLinearMap ∘ₗ (f.baseChange R).baseChange L =
+      g.baseChange L ∘ₗ (S.baseChangeBaseChangeEquiv K R L).toLinearMap from
+    LinearMap.congr_fun this x
+  ext v
+  simp [h]
 
 end Submodule

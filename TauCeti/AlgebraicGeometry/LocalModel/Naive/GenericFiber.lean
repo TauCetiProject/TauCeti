@@ -43,6 +43,9 @@ Here `W` can be any module over any base ring. If `W` is a finite-dimensional ve
 field, the product is a partial flag variety of a product of general linear groups if every `d i` is
 at most `dim W`, and it is empty otherwise.
 
+For the data of an EL datum with a splitting field, this property is proved in
+`TauCeti.AlgebraicGeometry.LocalModel.Naive.Splitting`.
+
 If a datum without forms over `R` becomes split over an `R`-algebra `K`, again with at least one
 step and `m ≥ 1`, the fibre product of its naive local model with `Spec K` is that product of
 Grassmannians
@@ -78,6 +81,8 @@ least one step and that `m ≥ 1`.
   fibre of a naive local model without forms over an algebra which splits the datum.
 * `TauCeti.AlgebraicGeometry.NaiveModelDatum.IsSplit.smooth_scheme_hom`: the naive local model of a
   split datum without forms is smooth if `W` is finite projective.
+* `TauCeti.AlgebraicGeometry.NaiveModelDatum.IsSplit.smooth_pullback_snd`: the fibre over an algebra
+  which splits the datum is smooth under the same condition.
 
 ## References
 
@@ -273,6 +278,19 @@ theorem smooth_scheme_hom [Module.Finite R W] [Module.Projective R W] (h : D.IsS
   have := not_isEmpty_iff.1 hm
   have : NeZero n := ⟨hn⟩
   rw [← Over.w h.flagGrassmannianProductIso.inv]
+  infer_instance
+
+/-- **Smoothness of the fibre over a splitting algebra.** Let `D` be a datum over `R` without forms
+whose base change to the `R`-algebra `K` is split, with `W` finite projective over `K`. The fibre
+of the naive local model of `D` over `Spec K` is smooth. The naive local model itself need not be
+smooth or flat over `R`. -/
+theorem smooth_pullback_snd {K : Type u} [CommRing K] [Algebra R K] {W : Type u}
+    [AddCommGroup W] [Module K W] [Module.Finite K W] [Module.Projective K W]
+    {e : Fin n → K ⊗[R] M ≃ₗ[K] (Fin s → m → W)} {ρ : κ → Fin s → Matrix m m K}
+    (h : (D.baseChange K).IsSplit e ρ d) :
+    Smooth (pullback.snd D.scheme.hom (Spec.algebraMap R K)) := by
+  have := h.smooth_scheme_hom
+  rw [← (D.isPullback_baseChangeHom K).isoPullback_inv_snd]
   infer_instance
 
 end IsSplit
