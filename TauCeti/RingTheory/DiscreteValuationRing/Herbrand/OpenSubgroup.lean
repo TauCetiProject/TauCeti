@@ -8,8 +8,10 @@ module
 public import TauCeti.RingTheory.DiscreteValuationRing.Herbrand.AbsoluteGaloisGroup
 public import TauCeti.RingTheory.LocalRing.Herbrand.TransitionFunction
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.FiniteLevelMap
-import TauCeti.FieldTheory.Galois.GaloisClosure
-import TauCeti.GroupTheory.Index.Map
+import TauCeti.FieldTheory.IntermediateField.FieldRange
+import TauCeti.RingTheory.DiscreteValuationRing.Herbrand.TransitionFunction
+import TauCeti.RingTheory.DiscreteValuationRing.IntegralClosure.Basic
+import TauCeti.RingTheory.IntegralClosure.Action.Basic
 import TauCeti.RingTheory.Henselian.Basic
 import TauCeti.RingTheory.Valuation.Discrete.HasExtension
 import TauCeti.RingTheory.Valuation.Ramification.FundamentalInequality
@@ -35,10 +37,11 @@ levels `M' ⊇ M` are cofinal among the finite Galois levels of `Lᵃˡᵍ / L`
 (`FiniteGaloisIntermediateField.mapAlgebraicClosureAutEquiv`) identifies `Gal(ι(M')/L)` acting on
 `O' ∩ ι(M')` with `H' ≤ Gal(M'/K)` acting on `O ∩ M'`, ramification groups included. At each
 level the finite-level identity `H' ∩ D'^u = H'^{φ_{H'}(ψ_{D'}(u))}` applies, and the transition
-function `φ_{H'} ∘ ψ_{D'}` does not depend on the level `M'`, by Herbrand's theorem between levels
-and the integral formula for `φ_H ∘ ψ_D`. Both sides are then read on these cofinal families of
-levels (`ValuationSubring.mem_absoluteUpperRamificationGroup_iff_of_cofinal`); the base `O' ∩ L`
-inherits the standing hypotheses from `O ∩ K`
+function `φ_{H'} ∘ ψ_{D'}` does not depend on the level `M'`, by
+`TauCeti.IsLocalRing.herbrandFun_inverseHerbrandFun_integralClosure_tower`. Both sides are then
+read on these cofinal families of levels
+(`ValuationSubring.mem_absoluteUpperRamificationGroup_iff_of_cofinal`); the base `O' ∩ L` inherits
+the standing hypotheses from `O ∩ K`
 (`ValuationSubring.isDiscreteValuationRing_of_isDiscreteValuationRing_comap`,
 `ValuationSubring.perfectField_residueField_of_comap_eq`,
 `ValuationSubring.henselianLocalRing_of_comap_eq`).
@@ -192,109 +195,111 @@ end Level
 
 section LevelIndependence
 
-variable {K : Type*} [Field K] {E : IntermediateField K (AlgebraicClosure K)}
+section Prolongation
 
-variable (O : ValuationSubring (AlgebraicClosure K))
-  [HenselianRing (O.comap (algebraMap K (AlgebraicClosure K)))
-    (maximalIdeal (O.comap (algebraMap K (AlgebraicClosure K))))]
+variable {K N : Type*} [Field K] [Field N] [Algebra K N] [Algebra.IsAlgebraic K N]
+  {A : ValuationSubring K} [HenselianRing A (maximalIdeal A)] {B : ValuationSubring N}
+  [IsLocalRing (integralClosure A N)]
 
-/-- Restriction from the decomposition group of `O ∩ M'` to that of `O ∩ M`, for finite Galois
-levels `M ≤ M'`; over a henselian base both are the full Galois groups. -/
-private def restrictDecomposition {M M' : FiniteGaloisIntermediateField K (AlgebraicClosure K)}
-    (hMM' : M ≤ M') :
-    (O.comap (algebraMap M' (AlgebraicClosure K))).decompositionSubgroup K →*
-      (O.comap (algebraMap M (AlgebraicClosure K))).decompositionSubgroup K :=
-  ((IntermediateField.inclusion
-      ((FiniteGaloisIntermediateField.le_iff M M').mp hMM')).restrictNormalHom.comp
-    (Subgroup.subtype _)).codRestrict _ fun _ ↦ by
-    rw [decompositionSubgroup_eq_top_of_comap_eq O.comap_comap_algebraMap]
-    trivial
+/-- Over a henselian base `A`, the Herbrand function of the subgroup of the decomposition group of a
+prolongation `B` fixing a subextension `F`, acting on `B`, is that of `Gal(N/F)` acting on the
+integral closure of `A` in `N`. -/
+private theorem herbrandFun_embeddingSubgroup_subgroupOf (hB : B.comap (algebraMap K N) = A)
+    (F : Type*) [Field F] [Algebra K F] [Algebra F N] [IsScalarTower K F N] [Algebra A F]
+    [IsScalarTower A F N] (v : ℝ) :
+    herbrandFun ((embeddingSubgroup K F N).subgroupOf (B.decompositionSubgroup K)) B v =
+      herbrandFun (N ≃ₐ[F] N) (integralClosure A N) v := by
+  have hD : embeddingSubgroup K F N ≤ B.decompositionSubgroup K := by
+    rw [B.decompositionSubgroup_eq_top_of_comap_eq hB]
+    exact fun _ _ ↦ Subgroup.mem_top _
+  let e := (algEquivEquivEmbeddingSubgroup K F N).trans (Subgroup.subgroupOfEquivOfLe hD).symm
+  refine (herbrandFun_eq_of_ramificationGroup_eq_comap (φ := e.toMonoidHom) e.bijective
+    (ramificationGroup_eq_comap_of_ringEquiv (S := integralClosure A N) (T := B)
+      (e := (RingEquiv.subringCongr (B.toSubring_eq_integralClosure_of_comap_eq hB) :
+        B ≃+* integralClosure A N).symm) fun g x ↦ Subtype.ext ?_) v).symm
+  -- both sides apply `g` to the same element of `N`
+  exact (DFunLike.congr_fun (coe_algEquivEquivEmbeddingSubgroup_apply K F N g) (x : N)).symm
 
-/-- Read in `Gal(M/K)`, `restrictDecomposition` is restriction along the inclusion `M ≤ M'`; this
-holds by definition of `MonoidHom.codRestrict`. -/
-private theorem subtype_comp_restrictDecomposition
-    {M M' : FiniteGaloisIntermediateField K (AlgebraicClosure K)} (hMM' : M ≤ M') :
-    (Subgroup.subtype _).comp (restrictDecomposition O hMM') =
-      (IntermediateField.inclusion
-        ((FiniteGaloisIntermediateField.le_iff M M').mp hMM')).restrictNormalHom.comp
-        (Subgroup.subtype _) :=
-  rfl
+/-- Over a henselian base `A`, the inverse Herbrand function of the decomposition group of a
+prolongation `B` is that of `Gal(N/K)` acting on the integral closure of `A` in `N`. -/
+private theorem inverseHerbrandFun_decompositionSubgroup (hB : B.comap (algebraMap K N) = A)
+    (u : ℝ) :
+    inverseHerbrandFun (B.decompositionSubgroup K) B u =
+      inverseHerbrandFun (N ≃ₐ[K] N) (integralClosure A N) u :=
+  have hD := B.decompositionSubgroup_eq_top_of_comap_eq hB
+  inverseHerbrandFun_eq_of_ramificationGroup_eq_comap
+    ⟨Subtype.val_injective, fun σ ↦ ⟨⟨σ, hD ▸ Subgroup.mem_top σ⟩, rfl⟩⟩
+    (ramificationGroup_decompositionSubgroup_eq_comap hB) u
 
-private theorem restrictDecomposition_surjective
-    {M M' : FiniteGaloisIntermediateField K (AlgebraicClosure K)} (hMM' : M ≤ M') :
-    Function.Surjective (restrictDecomposition O hMM') := fun g ↦ by
-  obtain ⟨σ, hσ⟩ := AlgHom.restrictNormalHom_surjective
-    (IntermediateField.inclusion ((FiniteGaloisIntermediateField.le_iff M M').mp hMM')) g.val
-  refine ⟨⟨σ, ?_⟩, Subtype.ext hσ⟩
-  rw [decompositionSubgroup_eq_top_of_comap_eq O.comap_comap_algebraMap]
-  trivial
+end Prolongation
 
-/-- Restriction carries the subgroup of the decomposition group of `O ∩ M'` fixing `E` onto the
-corresponding subgroup at `M`: it is the full preimage. -/
-private theorem subgroupOf_fixingSubgroup_eq_comap_restrictDecomposition
-    {M M' : FiniteGaloisIntermediateField K (AlgebraicClosure K)} (hEM : E ≤ M.toIntermediateField)
-    (hMM' : M ≤ M') :
-    (IntermediateField.restrict
-        (hEM.trans ((FiniteGaloisIntermediateField.le_iff M M').mp hMM'))).fixingSubgroup.subgroupOf
-        ((O.comap (algebraMap M' (AlgebraicClosure K))).decompositionSubgroup K) =
-      ((IntermediateField.restrict hEM).fixingSubgroup.subgroupOf
-        ((O.comap (algebraMap M (AlgebraicClosure K))).decompositionSubgroup K)).comap
-        (restrictDecomposition O hMM') := by
-  ext g
-  obtain ⟨σ, hσ⟩ := AlgEquiv.restrictNormalHom_surjective (F := K) (E := AlgebraicClosure K)
-    (K₁ := M') g.val
-  have hρ : ((restrictDecomposition O hMM' g : _) : M ≃ₐ[K] M) = AlgEquiv.restrictNormalHom M σ :=
-    (congrArg _ hσ.symm).trans (IntermediateField.restrictNormalHom_inclusion _ σ)
-  rw [Subgroup.mem_comap, Subgroup.mem_subgroupOf, Subgroup.mem_subgroupOf, hρ, ← hσ,
-    IntermediateField.restrictNormalHom_mem_fixingSubgroup_restrict_iff,
-    IntermediateField.restrictNormalHom_mem_fixingSubgroup_restrict_iff]
+/-- For `E ≤ M`, with `M` an `E`-algebra through the inclusion, the subgroup of `Gal(M/K)` fixing
+`E` is `TauCeti.embeddingSubgroup K E M`. -/
+private theorem fixingSubgroup_restrict_eq_embeddingSubgroup {K Ω : Type*} [Field K] [Field Ω]
+    [Algebra K Ω] {E M : IntermediateField K Ω} (hEM : E ≤ M) [Algebra E M] [IsScalarTower K E M]
+    (h : ∀ c : E, (algebraMap E M c : Ω) = c) :
+    (IntermediateField.restrict hEM).fixingSubgroup = embeddingSubgroup K E M := by
+  rw [embeddingSubgroup_def]
+  congr 1
+  ext x
+  rw [IntermediateField.mem_restrict, AlgHom.mem_fieldRange]
+  exact ⟨fun hx ↦ ⟨⟨x, hx⟩, Subtype.ext (h _)⟩, fun ⟨c, hc⟩ ↦ hc ▸ (h c).symm ▸ c.property⟩
 
-variable [IsDiscreteValuationRing (O.comap (algebraMap K (AlgebraicClosure K)))]
-  [PerfectField (ResidueField (O.comap (algebraMap K (AlgebraicClosure K))))]
-
-/-- Herbrand's theorem between two finite Galois levels, read on the decomposition groups. -/
-private theorem map_restrictDecomposition_upperRamificationGroup
-    {M M' : FiniteGaloisIntermediateField K (AlgebraicClosure K)} (hMM' : M ≤ M') (t : ℝ) :
-    (upperRamificationGroup ((O.comap (algebraMap M' (AlgebraicClosure K))).decompositionSubgroup K)
-        (O.comap (algebraMap M' (AlgebraicClosure K))) t).map (restrictDecomposition O hMM') =
-      upperRamificationGroup ((O.comap (algebraMap M (AlgebraicClosure K))).decompositionSubgroup K)
-        (O.comap (algebraMap M (AlgebraicClosure K))) t := by
-  apply Subgroup.map_injective (Subgroup.subtype_injective _)
-  rw [Subgroup.map_map, subtype_comp_restrictDecomposition,
-    ← map_restrictNormalHom_upperRamificationGroup_decompositionSubgroup O hMM' t, Subgroup.map_map]
+variable {K Ω : Type*} [Field K] [Field Ω] [Algebra K Ω] (O : ValuationSubring Ω)
+  [IsDiscreteValuationRing (O.comap (algebraMap K Ω))]
+  [HenselianRing (O.comap (algebraMap K Ω)) (maximalIdeal (O.comap (algebraMap K Ω)))]
+  [PerfectField (ResidueField (O.comap (algebraMap K Ω)))]
 
 /-- **The transition function `ψ_{L/K}` does not depend on the Galois level.** Let `O` be a
-valuation subring of `Kᵃˡᵍ` whose trace on `K` is a henselian discrete valuation ring with perfect
-residue field, `E` an intermediate field, and `M ≤ M'` finite Galois levels containing `E`. Then
-the transition function `φ_H ∘ ψ_D` of the subgroup `H` fixing `E` in the decomposition group `D`
-of `O ∩ M`, acting on `O ∩ M`, is the same at `M` and at `M'`. -/
+valuation subring of a field `Ω` over `K` whose trace on `K` is a henselian discrete valuation ring
+with perfect residue field, `E` an intermediate field, and `M ≤ M'` finite Galois levels containing
+`E`. Then the transition function `φ_H ∘ ψ_D` of the subgroup `H` fixing `E` in the decomposition
+group `D` of `O ∩ M`, acting on `O ∩ M`, is the same at `M` and at `M'`. This is
+`TauCeti.IsLocalRing.herbrandFun_inverseHerbrandFun_integralClosure_tower` read on decomposition
+groups. -/
 theorem herbrandFun_subgroupOf_fixingSubgroup_inverseHerbrandFun_of_le
-    {M M' : FiniteGaloisIntermediateField K (AlgebraicClosure K)} (hEM : E ≤ M.toIntermediateField)
-    (hMM' : M ≤ M') (u : ℝ) :
+    {E : IntermediateField K Ω} {M M' : FiniteGaloisIntermediateField K Ω}
+    (hEM : E ≤ M.toIntermediateField) (hMM' : M ≤ M') (u : ℝ) :
     herbrandFun
         ((IntermediateField.restrict
             (hEM.trans ((FiniteGaloisIntermediateField.le_iff M M').mp hMM'))).fixingSubgroup
-          |>.subgroupOf
-          ((O.comap (algebraMap M' (AlgebraicClosure K))).decompositionSubgroup K))
-        (O.comap (algebraMap M' (AlgebraicClosure K)))
-        (inverseHerbrandFun
-          ((O.comap (algebraMap M' (AlgebraicClosure K))).decompositionSubgroup K)
-          (O.comap (algebraMap M' (AlgebraicClosure K))) u) =
+          |>.subgroupOf ((O.comap (algebraMap M' Ω)).decompositionSubgroup K))
+        (O.comap (algebraMap M' Ω))
+        (inverseHerbrandFun ((O.comap (algebraMap M' Ω)).decompositionSubgroup K)
+          (O.comap (algebraMap M' Ω)) u) =
       herbrandFun
         ((IntermediateField.restrict hEM).fixingSubgroup.subgroupOf
-          ((O.comap (algebraMap M (AlgebraicClosure K))).decompositionSubgroup K))
-        (O.comap (algebraMap M (AlgebraicClosure K)))
-        (inverseHerbrandFun
-          ((O.comap (algebraMap M (AlgebraicClosure K))).decompositionSubgroup K)
-          (O.comap (algebraMap M (AlgebraicClosure K))) u) := by
-  rw [herbrandFun_inverseHerbrandFun_eq_integral, herbrandFun_inverseHerbrandFun_eq_integral]
-  -- the integrands `[D : D^t H] / [D : D_0 H]` agree, by Herbrand's theorem between the levels
-  have hidx (t : ℝ) := Subgroup.index_sup_eq_of_surjective (restrictDecomposition_surjective O hMM')
-    (map_restrictDecomposition_upperRamificationGroup O hMM' t)
-    (subgroupOf_fixingSubgroup_eq_comap_restrictDecomposition O hEM hMM')
-  have h0 := hidx 0
-  simp only [upperRamificationGroup_zero] at h0
-  exact intervalIntegral.integral_congr fun t _ ↦ by simp only [hidx t, h0]
+          ((O.comap (algebraMap M Ω)).decompositionSubgroup K))
+        (O.comap (algebraMap M Ω))
+        (inverseHerbrandFun ((O.comap (algebraMap M Ω)).decompositionSubgroup K)
+          (O.comap (algebraMap M Ω)) u) := by
+  set A := O.comap (algebraMap K Ω)
+  have hle := (FiniteGaloisIntermediateField.le_iff M M').mp hMM'
+  -- read `E ⊆ M ⊆ M'` as a tower of algebras through the inclusions
+  let _ : Algebra E M := (IntermediateField.inclusion hEM).toRingHom.toAlgebra
+  let _ : Algebra E M' := (IntermediateField.inclusion (hEM.trans hle)).toRingHom.toAlgebra
+  let _ : Algebra M M' := (IntermediateField.inclusion hle).toRingHom.toAlgebra
+  have : IsScalarTower K E M := .of_algebraMap_eq fun _ ↦ rfl
+  have : IsScalarTower K E M' := .of_algebraMap_eq fun _ ↦ rfl
+  have : IsScalarTower K M M' := .of_algebraMap_eq fun _ ↦ rfl
+  have : IsScalarTower E M M' := .of_algebraMap_eq fun _ ↦ rfl
+  have : IsScalarTower A E M := .of_algebraMap_eq fun _ ↦ rfl
+  have : IsScalarTower A E M' := .of_algebraMap_eq fun _ ↦ rfl
+  have : IsScalarTower A M M' := .of_algebraMap_eq fun _ ↦ rfl
+  have := TauCeti.integralClosure.isDiscreteValuationRing A K M
+  have := TauCeti.integralClosure.isDiscreteValuationRing A K M'
+  -- the residue extension of the integral closure is finite, hence separable over a perfect field
+  have : FaithfulSMul A M' := .trans A K M'
+  have : FaithfulSMul A (integralClosure A M') := .tower_bot A _ M'
+  have : Module.Finite A (integralClosure A M') :=
+    IsIntegralClosure.finite A K M' (integralClosure A M')
+  rw [fixingSubgroup_restrict_eq_embeddingSubgroup hEM fun _ ↦ rfl,
+    fixingSubgroup_restrict_eq_embeddingSubgroup (hEM.trans hle) fun _ ↦ rfl,
+    inverseHerbrandFun_decompositionSubgroup (A := A) O.comap_comap_algebraMap,
+    inverseHerbrandFun_decompositionSubgroup (A := A) O.comap_comap_algebraMap,
+    herbrandFun_embeddingSubgroup_subgroupOf (A := A) O.comap_comap_algebraMap E,
+    herbrandFun_embeddingSubgroup_subgroupOf (A := A) O.comap_comap_algebraMap E]
+  exact herbrandFun_inverseHerbrandFun_integralClosure_tower A M E u
 
 end LevelIndependence
 
@@ -397,7 +402,7 @@ theorem comap_mapOfAlgebra_absoluteUpperRamificationGroup
   have hB : (O'.comap (algebraMap L (AlgebraicClosure L))).comap (algebraMap K L) =
       O.comap (algebraMap K (AlgebraicClosure K)) := by
     rw [comap_comap_algebraMap, ← comap_comap_algebraMap (M := AlgebraicClosure K), hO']
-  have := M.finiteDimensional_of_fieldRange_le hLM
+  have := AlgHom.finiteDimensional_of_fieldRange_le _ hLM
   have : IsDiscreteValuationRing
       ((O'.comap (algebraMap L (AlgebraicClosure L))).comap (algebraMap K L)) := hB ▸ inferInstance
   have := isDiscreteValuationRing_of_isDiscreteValuationRing_comap K

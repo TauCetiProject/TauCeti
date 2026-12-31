@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Map
 import TauCeti.FieldTheory.Galois.GaloisClosure
+import TauCeti.FieldTheory.IntermediateField.FieldRange
 
 /-!
 # Finite Galois levels along an embedding of algebraic closures
@@ -31,7 +32,6 @@ to `M`, and the levels `ι(M')`, for `M' ⊇ M`, are cofinal among the finite Ga
 ## Main results
 
 * `TauCeti.isScalarTower_algebraicClosure`: the embedding `ι` over `L` is also over `K`.
-* `FiniteGaloisIntermediateField.finiteDimensional_of_fieldRange_le`: `L / K` is finite.
 * `FiniteGaloisIntermediateField.mem_mapAlgebraicClosure_iff`: the elements of `ι(M)`.
 * `FiniteGaloisIntermediateField.mapAlgebraicClosureAutEquiv_apply_apply`: the conjugation acts
   as `ι⁻¹ ∘ g ∘ ι`.
@@ -77,14 +77,8 @@ private def embeddingOfFieldRangeLe : L →ₐ[K] M :=
     (AlgEquiv.ofInjectiveField (IsScalarTower.toAlgHom K L (AlgebraicClosure K))).toAlgHom
 
 include hLM in
-/-- `L` is finite over `K` when its image in `Kᵃˡᵍ` lies in a finite Galois level `M`. -/
-theorem finiteDimensional_of_fieldRange_le : FiniteDimensional K L :=
-  .of_injective (embeddingOfFieldRangeLe M hLM).toLinearMap
-    (embeddingOfFieldRangeLe M hLM).injective
-
-include hLM in
 private theorem isAlgebraic_of_fieldRange_le : Algebra.IsAlgebraic K L :=
-  have := finiteDimensional_of_fieldRange_le M hLM
+  have := AlgHom.finiteDimensional_of_fieldRange_le _ hLM
   Algebra.IsAlgebraic.of_finite K L
 
 variable [Algebra (AlgebraicClosure K) (AlgebraicClosure L)]
@@ -104,18 +98,6 @@ private theorem mem_mapAlgebraicClosureField_iff {y : AlgebraicClosure L} :
       ∃ x ∈ M.toIntermediateField, algebraMap (AlgebraicClosure K) (AlgebraicClosure L) x = y :=
   IntermediateField.mem_map _
 
-/-- `ι(M)` is normal over `L`: an automorphism `σ` of `Lᵃˡᵍ / L` acts on it through
-`Field.absoluteGaloisGroup.mapOfAlgebra K L σ`, which preserves the normal extension `M` of `K`. -/
-private theorem normal_mapAlgebraicClosureField : Normal L (mapAlgebraicClosureField M hLM) := by
-  rw [IntermediateField.normal_iff_forall_map_le']
-  rintro σ _ ⟨z, hz, rfl⟩
-  obtain ⟨x, hx, rfl⟩ := (mem_mapAlgebraicClosureField_iff M hLM).mp hz
-  let τ : Gal(AlgebraicClosure K/K) := Field.absoluteGaloisGroup.mapOfAlgebra K L σ
-  refine (mem_mapAlgebraicClosureField_iff M hLM).mpr ⟨τ x, ?_, ?_⟩
-  · have h := AlgEquiv.restrictNormal_commutes τ M ⟨x, hx⟩
-    exact h ▸ (τ.restrictNormal M ⟨x, hx⟩).property
-  · exact absoluteGaloisGroup_mapOfAlgebra_commutes K L σ x
-
 /-- **The image `ι(M)` of a finite Galois level `M ⊇ L` of `Kᵃˡᵍ / K`** under the embedding
 `ι : Kᵃˡᵍ → Lᵃˡᵍ` over `L`, as a finite Galois level of `Lᵃˡᵍ / L`. Its elements are described by
 `FiniteGaloisIntermediateField.mem_mapAlgebraicClosure_iff`. -/
@@ -128,18 +110,13 @@ def mapAlgebraicClosure : FiniteGaloisIntermediateField L (AlgebraicClosure L) w
         |>.finiteDimensional
     exact Module.Finite.of_restrictScalars_finite K L _
   isGalois := by
-    have := normal_mapAlgebraicClosureField M hLM
-    refine isGalois_iff.mpr ⟨⟨fun y ↦ ?_⟩, this⟩
-    obtain ⟨x, hx, hxy⟩ := (mem_mapAlgebraicClosureField_iff M hLM).mp y.property
-    refine IsSeparable.of_algHom L (mapAlgebraicClosureField M hLM).val ?_
-    rw [IntermediateField.coe_val, ← hxy]
-    have hsep : IsSeparable K x := by
-      have := (Algebra.IsSeparable.isSeparable K (⟨x, hx⟩ : M)).map (f := M.val) M.val.injective
-      simpa using this
-    exact (hsep.map (f := IsScalarTower.toAlgHom K (AlgebraicClosure K) (AlgebraicClosure L))
-      (algebraMap (AlgebraicClosure K) (AlgebraicClosure L)).injective).tower_top L
+    have : IsGalois K (mapAlgebraicClosureField M hLM) :=
+      .of_algEquiv (M.toIntermediateField.equivMap
+        (IsScalarTower.toAlgHom K (AlgebraicClosure K) (AlgebraicClosure L)))
+    exact .tower_top_of_isGalois K L _
 
 /-- The elements of `ι(M)` are the images under `ι` of the elements of `M`. -/
+@[simp]
 theorem mem_mapAlgebraicClosure_iff {y : AlgebraicClosure L} :
     y ∈ (M.mapAlgebraicClosure hLM).toIntermediateField ↔
       ∃ x ∈ M.toIntermediateField, algebraMap (AlgebraicClosure K) (AlgebraicClosure L) x = y :=
@@ -194,6 +171,7 @@ def mapAlgebraicClosureAutEquiv :
         (fieldRange_equivMapAlgebraicClosure_symm_comp M hLM)))
 
 /-- `M.mapAlgebraicClosureAutEquiv hLM g` acts on `M` as `ι⁻¹ ∘ g ∘ ι`. -/
+@[simp]
 theorem mapAlgebraicClosureAutEquiv_apply_apply
     (g : M.mapAlgebraicClosure hLM ≃ₐ[L] M.mapAlgebraicClosure hLM) (x : M) :
     (M.mapAlgebraicClosureAutEquiv hLM g : M ≃ₐ[K] M) x =

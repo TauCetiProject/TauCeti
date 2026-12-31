@@ -38,9 +38,6 @@ for instance the local factor `[E₂(K) : φ E₁(K)] / #E₁(K)[φ]` of an isog
   of its projection to the other.
 * `Subgroup.index_smul`: pointwise action by a group preserves subgroup index, and
   `Subgroup.finiteIndex_smul` the corresponding instance.
-* `Subgroup.index_sup_eq_of_surjective` and its additive form
-  `AddSubgroup.index_sup_eq_of_surjective`: a surjection `ρ` preserves the index of `X ⊔ H` when
-  the subgroups upstairs are `X'` with `ρ(X') = X` and `ρ⁻¹(H)`.
 * `Subgroup.relIndex_map_map_dvd` and its additive form `AddSubgroup.relIndex_map_map_dvd`:
   passing to images can only lower relative indices, `[f(K) : f(H)]` divides `[K : H]`.
 * `Subgroup.finiteIndex_normalizer_map_subtype`: the image of a normal subgroup of a
@@ -134,16 +131,6 @@ theorem index_smul {α : Type*} [Group α] [MulDistribMulAction α G] (a : α)
 instance finiteIndex_smul {α : Type*} [Group α] [MulDistribMulAction α G] (a : α)
     (H : Subgroup G) [H.FiniteIndex] : (a • H).FiniteIndex :=
   ⟨by rw [index_smul]; exact FiniteIndex.index_ne_zero⟩
-
-/-- **A surjection preserves the index of a join**: if `ρ : G' →* G` is surjective,
-`ρ(X') = X` and `H' = ρ⁻¹(H)`, then `[G' : X' ⊔ H'] = [G : X ⊔ H]`. -/
-@[to_additive /-- **A surjection preserves the index of a join**: if `ρ : G' →+ G` is
-surjective, `ρ(X') = X` and `H' = ρ⁻¹(H)`, then `[G' : X' ⊔ H'] = [G : X ⊔ H]`. -/]
-theorem index_sup_eq_of_surjective {ρ : G' →* G} (hρ : Function.Surjective ρ)
-    {X H : Subgroup G} {X' H' : Subgroup G'} (hX : X'.map ρ = X) (hH : H' = H.comap ρ) :
-    (X' ⊔ H').index = (X ⊔ H).index := by
-  rw [← hX, ← map_comap_eq_self_of_surjective hρ H, ← hH, ← map_sup,
-    index_map_eq _ hρ (hH ▸ (ker_le_comap ρ H).trans le_sup_right)]
 
 /-- **Relative indices can only drop under a homomorphism**: `[f(K) : f(H)]` divides `[K : H]`. -/
 @[to_additive /-- **Relative indices can only drop under a homomorphism**: `[f(K) : f(H)]`
