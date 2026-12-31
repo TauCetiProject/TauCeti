@@ -52,6 +52,9 @@ algebra of the reduced Lie algebra `(R ⧸ J) ⊗[R] L` over `R ⧸ J`
   these values on the Lie generators and the scalars.
 * `UniversalEnvelopingAlgebra.baseChangeRingHom_smul`: the map is `R`-linear, `R` acting
   on the target through `algebraMap R A`.
+* `UniversalEnvelopingAlgebra.baseChange_induction`: a property of the elements of
+  `U_A(A ⊗[R] L)` holds if it holds for `1` and is preserved by sums, by scalars from `A` and by
+  right multiplication by the elements `ι (1 ⊗ x)`.
 * `UniversalEnvelopingAlgebra.baseChangeRingHom_mem_center`: central elements map to
   central elements.
 * `UniversalEnvelopingAlgebra.baseChangeAlgEquiv_tmul` and
@@ -166,6 +169,41 @@ theorem baseChangeRingHom_ι' (x : L) :
 theorem baseChangeRingHom_smul (r : R) (u : UniversalEnvelopingAlgebra R L) :
     baseChangeRingHom R A L (r • u) = algebraMap R A r • baseChangeRingHom R A L u := by
   rw [Algebra.smul_def, map_mul, baseChangeRingHom_algebraMap, ← Algebra.smul_def]
+
+/-- **Induction on `U_A(A ⊗[R] L)` by right multiplication.** A property which holds for `1` and is
+preserved by sums, by scalars from `A` and by right multiplication by the generators `ι (1 ⊗ x)`,
+for `x` in `L`, holds for every element. -/
+@[elab_as_elim]
+theorem baseChange_induction {p : UniversalEnvelopingAlgebra A (A ⊗[R] L) → Prop} (one : p 1)
+    (add : ∀ u v, p u → p v → p (u + v)) (smul : ∀ (a : A) u, p u → p (a • u))
+    (mul_ι : ∀ u (x : L), p u → p (u * ι A ((1 : A) ⊗ₜ[R] x)))
+    (u : UniversalEnvelopingAlgebra A (A ⊗[R] L)) : p u := by
+  -- The elements `u` such that `p` is preserved by right multiplication by `u` form a subalgebra.
+  have h : ∀ v, p v → p (v * u) := by
+    induction u using TauCeti.UniversalEnvelopingAlgebra.induction_ι with
+    | ι z =>
+      induction z using TensorProduct.inductionOn with
+      | tmul a x =>
+        intro v hv
+        rw [tmul_eq_smul_one_tmul, map_smul, mul_smul_comm]
+        exact smul a _ (mul_ι v x hv)
+      | add y z hy hz =>
+        intro v hv
+        rw [map_add, mul_add]
+        exact add _ _ (hy v hv) (hz v hv)
+    | algebraMap a =>
+      intro v hv
+      rw [← Algebra.commutes, ← Algebra.smul_def]
+      exact smul a v hv
+    | add u₁ u₂ h₁ h₂ =>
+      intro v hv
+      rw [mul_add]
+      exact add _ _ (h₁ v hv) (h₂ v hv)
+    | mul u₁ u₂ h₁ h₂ =>
+      intro v hv
+      rw [← mul_assoc]
+      exact h₂ _ (h₁ v hv)
+  simpa using h 1 one
 
 /-- **Central elements stay central under extension of scalars.** If `u` is central in `U_R(L)`,
 its image under `baseChangeRingHom` is central in `U_A(A ⊗[R] L)`. -/

@@ -289,6 +289,12 @@ theorem hasModerateGrowth_comp_inv : HasModerateGrowth (fun x ↦ H x⁻¹) H :=
   rw [Real.norm_of_nonneg (H.nonneg x)]
   simpa using hC x⁻¹
 
+/-- The composition of a height with inversion is polynomially dominated by the height. -/
+theorem hasModerateGrowth_inv : HasModerateGrowth H fun x ↦ H x⁻¹ := by
+  obtain ⟨C, N, -, hC⟩ := H.exists_inv_le
+  exact (HasModerateGrowth.iff_nat H.one_le).2 ⟨C, N, fun x ↦ by
+    simpa only [Real.norm_of_nonneg (H.nonneg x⁻¹)] using hC x⟩
+
 /-- Polynomial domination of heights on a product passes to their restrictions to the first
 factor. -/
 theorem hasModerateGrowth_restrictFst {G' : Type*} [TopologicalSpace G'] [Group G']
