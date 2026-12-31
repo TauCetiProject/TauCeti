@@ -21,9 +21,10 @@ If `N` is the kernel of `π : E →* G` and `Γ` acts on it by conjugation throu
 `φ : Γ →* G`, then the `1`-cocycles of `M` are the lifts of `φ` through `π`. This is the common form
 of the description of the lifts to the dual numbers for `GL_n` and for an affine group.
 
-Let `f : H → H'` be a surjective equivariant homomorphism, and let `c` be a crossed cocycle with
-values in `H'`. If the kernel of `f`, with the action of `Γ` through `c`, comes from `M`, then the
-obstruction to a lift of `c` to `H` is in `H²(Γ, M)`. So `c` has a lift if `H²(Γ, M) = 0`.
+Let `f : H → H'` be an equivariant homomorphism, and let `c` be a crossed cocycle with values in
+`H'` that are in the range of `f`. If the kernel of `f`, with the action of `Γ` through `c`, comes
+from `M`, then the obstruction to a lift of `c` to `H` is in `H²(Γ, M)`. So `c` has a lift if
+`H²(Γ, M) = 0`.
 
 ## Main declarations
 
@@ -81,18 +82,18 @@ theorem coe_cocycles₁EquivCrossedCocycle_symm_smul (C : CrossedCocycle α) (m 
   simp only [map_mul, map_inv, MulEquiv.symm_apply_apply, toAdd_mul, toAdd_inv, toAdd_ofAdd]
   abel
 
-/-- **`H²` obstructs lifts of crossed cocycles.** Let `f : H → H'` be a surjective equivariant
-homomorphism, and let `c` be a crossed cocycle with values in `H'`. Let `e` be an isomorphism from a
-representation `M`, written multiplicatively, to the kernel of `f`, such that the action of `γ` on
-`M` becomes `m ↦ x * γ m * x⁻¹` for the lifts `x` of `c γ`. If `H²(Γ, M) = 0`, then `c` is the image
-of a crossed cocycle with values in `H`. -/
+/-- **`H²` obstructs lifts of crossed cocycles.** Let `f : H → H'` be an equivariant homomorphism,
+and let `c` be a crossed cocycle whose values are in the range of `f`. Let `e` be an isomorphism
+from a representation `M`, written multiplicatively, to the kernel of `f`, such that the action of
+`γ` on `M` becomes `m ↦ x * γ m * x⁻¹` for the lifts `x` of `c γ`. If `H²(Γ, M) = 0`, then `c` is
+the image of a crossed cocycle with values in `H`. -/
 theorem exists_crossedCocycle_map_eq_of_subsingleton_H2 {H H' : Type*} [Group H] [Group H']
     {α : Γ →* MulAut H} {α' : Γ →* MulAut H'} {f : H →* H'} (hf : ∀ γ x, f (α γ x) = α' γ (f x))
-    (hsurj : Function.Surjective f) (c : CrossedCocycle α') (e : Multiplicative M ≃* f.ker)
+    (c : CrossedCocycle α') (hc : ∀ γ, ∃ x, f x = c γ) (e : Multiplicative M ≃* f.ker)
     (he : ∀ γ x, f x = c γ → ∀ m,
       e (.ofAdd (M.ρ γ m)) = MonoidHom.kerConj f hf γ x (e (.ofAdd m)))
     [Subsingleton (H2 M)] : ∃ c' : CrossedCocycle α, c'.map f hf = c := by
-  refine CrossedCocycle.exists_map_eq_of_forall_factorSystem hf hsurj c fun s hs F hF ↦ ?_
+  refine CrossedCocycle.exists_map_eq_of_forall_factorSystem hf c hc fun s hs F hF ↦ ?_
   have he' (γ : Γ) (x : f.ker) :
       (e.symm (MonoidHom.kerConj f hf γ (s γ) x)).toAdd = M.ρ γ (e.symm x).toAdd := by
     obtain ⟨m, rfl⟩ := (Multiplicative.ofAdd.trans e.toEquiv).surjective x
@@ -106,9 +107,8 @@ theorem exists_crossedCocycle_map_eq_of_subsingleton_H2 {H H' : Type*} [Group H]
   obtain ⟨x, hx⟩ := (H2π_eq_zero_iff (⟨_, hF'⟩ : cocycles₂ M)).1 (Subsingleton.elim _ _)
   refine ⟨fun γ ↦ e (.ofAdd (-x γ)), fun γ δ ↦ ?_⟩
   have h : M.ρ γ (x δ) - x (γ * δ) + x γ = (e.symm (F γ δ)).toAdd := congrFun hx (γ, δ)
-  rw [← he γ _ (hs γ), ← map_mul, ← ofAdd_add, ← e.apply_symm_apply (F γ δ), ← map_mul,
-    ← ofAdd_toAdd (e.symm (F γ δ)), ← ofAdd_add, ← h, map_neg]
-  congr 2
+  refine e.symm.injective (Multiplicative.toAdd.injective ?_)
+  simp only [map_mul, toAdd_mul, he', MulEquiv.symm_apply_apply, toAdd_ofAdd, map_neg, ← h]
   abel
 
 end groupCohomology

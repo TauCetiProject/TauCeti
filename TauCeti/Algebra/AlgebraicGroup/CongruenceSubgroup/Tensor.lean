@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.Adjoint
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Semidirect
+public import TauCeti.RingTheory.Ideal.TensorProduct.Inclusion
 
 /-!
 # The kernel of a reduction as a tensor product with the Lie algebra
@@ -26,11 +27,11 @@ So the kernel depends only on objects over `A`. In a deformation problem `A` is 
 corepresents the functor, and `R` runs through all square-zero extensions.
 
 The module structure of `A` on `I` is a variable. The hypothesis that it comes from `ψ` is that
-`a • n = r * n` for each `r : R` that lifts `ψ a`. It implies that `I` has square zero.
+`a • n = r * n` for each `r : R` that lifts `ψ a`. It implies that `I` has square zero. The map
+`Ideal.tensorInclusion` from `I ⊗[A] (A ⊗[k] 𝔤)` to `R ⊗[k] 𝔤` compares the two sides.
 
 ## Main definitions
 
-* `Ideal.tensorInclusion`: the map `I ⊗[A] (A ⊗[k] M) → R ⊗[k] M`.
 * `TauCeti.HopfAlgebra.tensorEquivCongruenceSubgroup`: the isomorphism of `I ⊗[A] (A ⊗[k] 𝔤)` with
   the congruence subgroup of `I`.
 
@@ -47,70 +48,6 @@ public section
 open CategoryTheory Derivation TensorProduct WithConv
 
 noncomputable section
-
-namespace Ideal
-
-variable {k R A : Type*} [CommRing k] [CommRing R] [Algebra k R] [CommRing A] [Algebra k A]
-  (I : Ideal R) [Module A I] [IsScalarTower k A I] (M : Type*) [AddCommGroup M] [Module k M]
-
-variable (k A) in
-/-- The map `I ⊗[A] (A ⊗[k] M) → R ⊗[k] M` with `n ⊗ (a ⊗ m) ↦ (a • n) ⊗ m`, for an ideal `I` of `R`
-that is a module over a `k`-algebra `A`. It need not be injective. -/
-def tensorInclusion : I ⊗[A] (A ⊗[k] M) →ₗ[k] R ⊗[k] M :=
-  (I.subtype.restrictScalars k).rTensor M ∘ₗ
-    (AlgebraTensorModule.cancelBaseChange k A A I M).toLinearMap.restrictScalars k
-
-variable {M}
-
-@[simp]
-theorem tensorInclusion_tmul_tmul (n : I) (a : A) (m : M) :
-    tensorInclusion k A I M (n ⊗ₜ (a ⊗ₜ m)) = ((a • n : I) : R) ⊗ₜ m := by
-  simp [tensorInclusion]
-
-variable {I} {ψ : A →ₐ[k] R ⧸ I}
-  (hψ : ∀ (a : A) (r : R) (n : I), Ideal.Quotient.mk I r = ψ a → ((a • n : I) : R) = r * n)
-
-omit [IsScalarTower k A I] in
-include hψ in
-/-- If the action of `A` on the ideal `I` is given by lifts to `R` of the values of a homomorphism
-`ψ : A → R ⧸ I`, then `I` has square zero, since the elements of `I` lift `ψ 0`. -/
-theorem mul_self_le_bot_of_forall_smul_eq : I * I ≤ ⊥ :=
-  Ideal.mul_le.2 fun r hr n hn ↦ by
-    simpa using (hψ 0 r ⟨n, hn⟩ (by simpa [Ideal.Quotient.eq_zero_iff_mem] using hr)).symm
-
-omit [IsScalarTower k A I] in
-include hψ in
-/-- If the action of `A` on the ideal `I` is given by lifts to `R` of the values of a homomorphism
-`ψ : A → R ⧸ I` of `k`-algebras, then it is compatible with the action of `k`. -/
-theorem isScalarTower_of_forall_smul_eq : IsScalarTower k A I :=
-  .of_algebraMap_smul fun r n ↦ Subtype.ext <| by
-    rw [hψ _ (algebraMap k R r) n (by simp), Submodule.coe_smul_of_tower, Algebra.smul_def]
-
-include hψ in
-/-- If `A` acts on the ideal `I` through `ψ : A → R ⧸ I`, then `tensorInclusion` sends `n ⊗ y` to
-`n • w` for each `w` in `R ⊗[k] M` with the same image as `y` in `(R ⧸ I) ⊗[k] M`. -/
-theorem tensorInclusion_tmul (n : I) {y : A ⊗[k] M} {w : R ⊗[k] M}
-    (hw : (Ideal.Quotient.mkₐ k I).toLinearMap.rTensor M w = ψ.toLinearMap.rTensor M y) :
-    tensorInclusion k A I M (n ⊗ₜ y) = (n : R) • w := by
-  -- Multiplication by `n` is zero on `I`, so it is a linear map `μ` on `R ⧸ I`.
-  let μ : R ⧸ I →ₗ[k] R := (Submodule.liftQ I (LinearMap.mulLeft R (n : R)) fun r hr ↦
-    mul_self_le_bot_of_forall_smul_eq hψ (Ideal.mul_mem_mul n.property hr)).restrictScalars k
-  -- This is the value of `Submodule.liftQ` at the class of `r`.
-  have hμ (r : R) : μ (Ideal.Quotient.mk I r) = n * r := rfl
-  have hw' : μ.rTensor M ((Ideal.Quotient.mkₐ k I).toLinearMap.rTensor M w) = (n : R) • w := by
-    clear hw
-    induction w using TensorProduct.inductionOn with
-    | add x y hx hy => simp only [map_add, smul_add, hx, hy]
-    | tmul r ξ => simp [hμ, smul_tmul']
-  rw [← hw', hw]
-  clear hw hw'
-  induction y using TensorProduct.inductionOn with
-  | add x y hx hy => simp only [tmul_add, map_add, hx, hy]
-  | tmul a ξ =>
-    obtain ⟨r, hr⟩ := Ideal.Quotient.mk_surjective (ψ a)
-    simp [tensorInclusion_tmul_tmul, ← hr, hμ, hψ a r n hr, mul_comm]
-
-end Ideal
 
 namespace TauCeti.HopfAlgebra
 
@@ -138,29 +75,31 @@ def tensorEquivCongruenceSubgroup :
 
 /-- The point that corresponds to `n ⊗ (a ⊗ ξ)` is given by the linear map `v ↦ ξ v • a • n` from
 the cotangent space at the identity to `I`. -/
+@[simp]
 theorem congruenceSubgroupEquivCotangentHom_tensorEquivCongruenceSubgroup
     (z : I ⊗[A] (A ⊗[k] 𝔤)) :
     congruenceSubgroupEquivCotangentHom k H hI (tensorEquivCongruenceSubgroup A hI (.ofAdd z)) =
       .ofAdd (dualTensorHom k (CotangentSpace k H) I (TensorProduct.comm k I 𝔤
         (AlgebraTensorModule.cancelBaseChange k A A I 𝔤 z))) := by
-  rw [tensorEquivCongruenceSubgroup, MulEquiv.trans_apply, MulEquiv.apply_symm_apply]
-  -- The two sides are the same composite of linear maps, and `dualTensorHomEquiv` is defined by
-  -- `dualTensorHom`.
-  rfl
+  simp [tensorEquivCongruenceSubgroup, ← toLinearMap_dualTensorHomEquiv]
 
 /-- The tangent vector over `R` of the point that corresponds to `z` is the image of `z` in
 `R ⊗[k] 𝔤`. -/
+@[simp]
 theorem congruenceTangentVector_tensorEquivCongruenceSubgroup (z : I ⊗[A] (A ⊗[k] 𝔤)) :
     congruenceTangentVector hI (tensorEquivCongruenceSubgroup A hI (.ofAdd z)) =
       tangentScalarExtensionEquiv (I.tensorInclusion k A 𝔤 z) := by
-  rw [congruenceTangentVector_def, tangentScalarExtensionEquiv_eq_dualTensorHom,
-    congruenceSubgroupEquivCotangentHom_tensorEquivCongruenceSubgroup, toAdd_ofAdd,
-    Ideal.tensorInclusion, LinearMap.comp_apply, LinearMap.coe_restrictScalars,
-    LinearEquiv.coe_toLinearMap]
-  congr 1
-  induction AlgebraTensorModule.cancelBaseChange k A A I 𝔤 z using TensorProduct.inductionOn with
-  | add x y hx hy => simp only [map_add, LinearMap.comp_add, hx, hy]
-  | tmul r ξ => ext; simp
+  induction z using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [ofAdd_add, map_mul, congruenceTangentVector_mul, map_add, hx, hy]
+  | tmul n y =>
+    induction y using TensorProduct.inductionOn with
+    | add x y hx hy =>
+      simp only [tmul_add, ofAdd_add, map_mul, congruenceTangentVector_mul, map_add, hx, hy]
+    | tmul a ξ =>
+      simp only [congruenceTangentVector_def, tangentScalarExtensionEquiv_eq_dualTensorHom,
+        congruenceSubgroupEquivCotangentHom_tensorEquivCongruenceSubgroup, toAdd_ofAdd,
+        Ideal.tensorInclusion_tmul_tmul, AlgebraTensorModule.cancelBaseChange_tmul, comm_tmul]
+      exact congrArg _ (LinearMap.ext fun v ↦ by simp)
 
 end Equiv
 
@@ -211,17 +150,18 @@ theorem coe_tensorEquivCongruenceSubgroup_semidirectAdjoint (ρ : Θ →* Aut H)
       g * pointsAction ρ R x.right (tensorEquivCongruenceSubgroup A hI (.ofAdd z)).val * g⁻¹ := by
   rw [pointsAction_apply, ← coe_congruenceSubgroupMapOfCotangent_cotangentSpaceMap hI,
     ← MulAut.conjNormal_apply]
+  -- Both sides are points of the kernel, so it is enough to compare their tangent vectors.
   refine congrArg Subtype.val (congruenceTangentVector_injective hI ?_)
   have had (w : R ⊗[k] 𝔤) : adDerivation R (pointInCounitAlgebra R g)
       (tangentScalarExtensionEquiv w) =
         tangentScalarExtensionEquiv (Comodule.endOfPoint 𝔤 g.ofConv w) := by
     rw [← tangentScalarExtensionEquiv_adjointComodule_endOfPoint (CommAlgCat.of k R)]
-  rw [congruenceTangentVector_conjNormal, congruenceTangentVector_congruenceSubgroupMapOfCotangent,
+  simp only [congruenceTangentVector_conjNormal,
+    congruenceTangentVector_congruenceSubgroupMapOfCotangent,
     congruenceTangentVector_tensorEquivCongruenceSubgroup,
-    congruenceTangentVector_tensorEquivCongruenceSubgroup,
-    ← LinearMap.tangentScalarExtensionEquiv_baseChange_dualMap, had,
     tensorInclusion_lTensor_semidirectAdjoint hψ ρ x hg, semidirectAdjoint_apply,
-    tangentAction_apply, dualCotangentMap_eq_dualMap]
+    tangentAction_apply, dualCotangentMap_eq_dualMap, had,
+    ← LinearMap.tangentScalarExtensionEquiv_baseChange_dualMap]
 
 end Action
 

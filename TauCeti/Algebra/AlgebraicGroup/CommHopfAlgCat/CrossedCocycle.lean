@@ -46,6 +46,8 @@ the scheme of crossed cocycles. The file defines it on coordinate rings.
   cocycle of a corepresentable subfunctor.
 * `CategoryTheory.Functor.CorepresentableBy.coe_homEquiv_eq_map_universalCrossedCocycle`
   states that the crossed cocycle classified by `g` is the image of the universal one under `g`.
+* `CategoryTheory.Functor.CorepresentableBy.homEquiv_eq_map_of_homEquiv_id_eq` is the same
+  statement for the functor of all crossed cocycles.
 * `CategoryTheory.Functor.CorepresentableBy.crossedCocycleOrbitHom` is the homomorphism of
   coordinate rings of the orbit map of a crossed cocycle.
 * `CategoryTheory.Functor.CorepresentableBy.homEquiv_ofHom_crossedCocycleOrbitHom` states that the
@@ -255,6 +257,16 @@ theorem coe_homEquiv_eq_map_universalCrossedCocycle {B : CommAlgCat.{w'} R} (g :
   exact crossedCocycleFunctor_map_eq_map (HopfAlgebra.pointsFunctor (R := R) (H := H))
     (fun S ↦ pointsAction ρ S) (fun _ _ f θ x ↦ mapValue_pointsAction ρ f.hom θ x) g
     e.universalCrossedCocycle
+
+/-- If `A` corepresents the crossed cocycles and `c` is the crossed cocycle that corresponds to the
+identity of `A`, then a homomorphism `g` corresponds to the image of `c` under `g`. -/
+theorem homEquiv_eq_map_of_homEquiv_id_eq (e : (cocycleFunctor ρ).CorepresentableBy A)
+    {c : CrossedCocycle (pointsAction ρ A)} (hc : e.homEquiv (𝟙 A) = c) {B : CommAlgCat.{w'} R}
+    (g : A ⟶ B) :
+    e.homEquiv g = c.map (AlgHom.mapValue g.hom) (mapValue_pointsAction ρ g.hom) := by
+  rw [e.homEquiv_eq g, hc]
+  exact crossedCocycleFunctor_map_eq_map (HopfAlgebra.pointsFunctor (R := R) (H := H))
+    (fun S ↦ pointsAction ρ S) (fun _ _ f θ x ↦ mapValue_pointsAction ρ f.hom θ x) g c
 
 end UniversalCrossedCocycle
 

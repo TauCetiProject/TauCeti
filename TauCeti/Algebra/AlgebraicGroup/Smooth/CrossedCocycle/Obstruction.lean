@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.LowDegree
-public import Mathlib.RingTheory.RingHom.Smooth
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CrossedCocycle
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.CrossedCocycle
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Smooth
@@ -30,7 +29,7 @@ for the trivial action of `Γ` on `G`, the obstruction class itself is
 
 Now suppose that `A` corepresents the crossed cocycles, and that `c` is the universal crossed
 cocycle. Let `f` be an element of `A` such that `H²(Γ, N ⊗[A] (A ⊗ 𝔤)) = 0` for each `A`-module `N`
-on which `f` is surjective. Then the localization `A[1/f]` is formally smooth over `k`. So the
+on which `f` is bijective. Then the localization `A[1/f]` is formally smooth over `k`. So the
 scheme of crossed cocycles is formally smooth where the obstruction groups are zero.
 
 Here `Γ` is an abstract group, and `H²` is its group cohomology, without a topology. The main
@@ -86,9 +85,9 @@ theorem exists_map_mapValue_eq_of_subsingleton_H2 [Module A I] {ψ : A →ₐ[k]
       (AlgHom.mapValue (H := H) (Ideal.Quotient.mkₐ k I)).ker :=
     Subgroup.ext fun _ ↦ mem_congruenceSubgroup_iff_mapValue_eq_one
   refine groupCohomology.exists_crossedCocycle_map_eq_of_subsingleton_H2
-    (M := Rep.of ((Representation.trivial A Γ I).tprod c.adjointRepresentation)) _
-    (AlgHom.mapValue_surjective_of_formallySmooth (Ideal.Quotient.mkₐ_surjective k I)
-      ⟨2, by rwa [Ideal.Quotient.mkₐ_ker, pow_two, Ideal.zero_eq_bot, ← le_bot_iff]⟩) _
+    (M := Rep.of ((Representation.trivial A Γ I).tprod c.adjointRepresentation)) _ _
+    (fun γ ↦ AlgHom.mapValue_surjective_of_formallySmooth (Ideal.Quotient.mkₐ_surjective k I)
+      ⟨2, by rwa [Ideal.Quotient.mkₐ_ker, pow_two, Ideal.zero_eq_bot, ← le_bot_iff]⟩ _)
     ((tensorEquivCongruenceSubgroup A hI).trans (MulEquiv.subgroupCongr hker)) fun γ x hx m ↦ ?_
   refine Subtype.ext ?_
   have hx' : AlgHom.mapValue (Ideal.Quotient.mkₐ k I) x = AlgHom.mapValue ψ (c γ) := by
@@ -109,25 +108,15 @@ variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{u} k} {Γ : Type 
   [Algebra.FormallySmooth k H] [Module.Finite k (Bialgebra.CotangentSpace k H)] {ρ : Γ →* Aut H}
   {A : CommAlgCat.{u} k} (e : (cocycleFunctor ρ).CorepresentableBy A)
 
-omit [Algebra.FormallySmooth k H] [Module.Finite k (Bialgebra.CotangentSpace k H)] in
-/-- If `A` corepresents the crossed cocycles and `c` is the crossed cocycle that corresponds to the
-identity of `A`, then a homomorphism `g` corresponds to the image of `c` under `g`. -/
-theorem homEquiv_eq_map_of_homEquiv_id_eq {c : CrossedCocycle (pointsAction ρ A)}
-    (hc : e.homEquiv (𝟙 A) = c) {B : CommAlgCat.{u} k} (g : A ⟶ B) :
-    e.homEquiv g = c.map (AlgHom.mapValue g.hom) (mapValue_pointsAction ρ g.hom) := by
-  rw [e.homEquiv_eq g, hc]
-  exact crossedCocycleFunctor_map_eq_map (HopfAlgebra.pointsFunctor (R := k) (H := H))
-    (fun S ↦ pointsAction ρ S) (fun _ _ f θ x ↦ mapValue_pointsAction ρ f.hom θ x) g c
-
 include e in
 /-- **The scheme of crossed cocycles is formally smooth where `H²` is zero.** Let `A` corepresent
 the crossed cocycles of `Γ` with values in a formally smooth affine group, and let `c` be the
 universal crossed cocycle. Let `f` be an element of `A` such that the second cohomology of
 `N ⊗[A] (A ⊗ 𝔤)`, with the adjoint representation of `c`, is zero for each `A`-module `N` on which
-multiplication by `f` is surjective. Then `A[1/f]` is formally smooth. -/
+multiplication by `f` is bijective. Then `A[1/f]` is formally smooth. -/
 theorem formallySmooth_away_of_subsingleton_H2 {c : CrossedCocycle (pointsAction ρ A)}
     (hc : e.homEquiv (𝟙 A) = c) {f : A}
-    (h : ∀ (N : Type u) [AddCommGroup N] [Module A N], (Function.Surjective fun n : N ↦ f • n) →
+    (h : ∀ (N : Type u) [AddCommGroup N] [Module A N], (Function.Bijective fun n : N ↦ f • n) →
       Subsingleton (groupCohomology.H2 (Rep.of
         ((Representation.trivial A Γ N).tprod c.adjointRepresentation)))) :
     Algebra.FormallySmooth k (Localization.Away f) := by
@@ -146,9 +135,7 @@ theorem formallySmooth_away_of_subsingleton_H2 {c : CrossedCocycle (pointsAction
     rw [hsmul, ← hr]
     -- This is the definition of the action of `R ⧸ I` in `Module.IsTorsionBySet.module`.
     rfl
-  have := h I fun n ↦ ⟨hf.unit⁻¹ • n, by
-    simp only [hsmul]
-    exact smul_inv_smul hf.unit n⟩
+  have := h I (by simpa only [hsmul] using hf.smul_bijective)
   obtain ⟨c', hc'⟩ := CrossedCocycle.exists_map_mapValue_eq_of_subsingleton_H2 hψ c
   let g : A ⟶ .of k B := e.homEquiv.symm c'
   have hg : (Ideal.Quotient.mkₐ k I).comp g.hom = ψ := by

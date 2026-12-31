@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RepresentationTheory.Coinvariants
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.Dual
 public import TauCeti.RepresentationTheory.Rep.CoefficientChange
 import Mathlib.LinearAlgebra.TensorProduct.Quotient
-import TauCeti.RingTheory.Support.BaseChange
+import TauCeti.RingTheory.Finiteness.Nakayama.Basic
 
 /-!
 # Coinvariants commute with scalar extension
@@ -40,8 +39,8 @@ For a normal subgroup `S` of a group `G`, the comparison for the `S`-coinvariant
   `Representation.coinvariantsMap_baseChange_comp_quotientToCoinvariantsBaseChangeEquiv`:
   naturality in `V` of the two comparisons.
 * `Representation.exists_algebraMap_ne_zero_smul_mem_coinvariantsKer`: if the dual of `K ⊗_R V` has
-  no invariants, for a field `K` over `R`, then the coinvariants of `V` are annihilated by an
-  element of `R` that is not zero in `K`.
+  no invariants, for a field `K` over `R`, and the coinvariants of `V` are finite over `R`, then
+  these coinvariants are annihilated by an element of `R` that is not zero in `K`.
 -/
 
 public section
@@ -111,30 +110,21 @@ end Monoid
 
 section Field
 
-variable {R G V : Type*} [CommRing R] [Group G] [AddCommGroup V] [Module R V] [Module.Finite R V]
+variable {R G V : Type*} [CommRing R] [Group G] [AddCommGroup V] [Module R V]
   {K : Type*} [Field K] [Algebra R K]
 
-/-- **Vanishing of the coinvariants near a point.** Let `ρ` be a representation on a finite module
-`V` over `R`, and let `K` be a field over `R`. If the dual of `K ⊗ V` has no nonzero invariant
-vector, then there is an element `r` of `R` with nonzero image in `K` that annihilates the
-coinvariants of `V`. -/
+/-- **Vanishing of the coinvariants near a point.** Let `ρ` be a representation on an `R`-module `V`
+whose coinvariants are finite over `R`, for example if `V` is finite, and let `K` be a field over
+`R`. If the dual of `K ⊗ V` has no nonzero invariant vector, then there is an element `r` of `R`
+with nonzero image in `K` that annihilates the coinvariants of `V`. -/
 theorem exists_algebraMap_ne_zero_smul_mem_coinvariantsKer (ρ : Representation R G V)
-    (h : (ρ.baseChange K).dual.invariants = ⊥) :
+    [Module.Finite R ρ.Coinvariants] (h : (ρ.baseChange K).dual.invariants = ⊥) :
     ∃ r : R, algebraMap R K r ≠ 0 ∧ ∀ v, r • v ∈ Coinvariants.ker ρ := by
-  have _ : Module.Finite R ρ.Coinvariants :=
-    .of_surjective (Coinvariants.mk ρ) (Coinvariants.mk_surjective ρ)
   rw [← dualAnnihilator_coinvariantsKer, Submodule.dualAnnihilator_eq_bot_iff,
     ← Submodule.Quotient.subsingleton_iff] at h
   have := (coinvariantsBaseChangeEquiv K ρ).toEquiv.subsingleton_congr.2 h
-  have htop := TauCeti.Module.annihilator_map_eq_top_iff_subsingleton_tensorProduct.2 this
-  by_contra! hr
-  refine bot_ne_top (α := Ideal K) (top_le_iff.1 (htop.ge.trans (Ideal.map_le_iff_le_comap.2 ?_)))
-  intro r hrQ
-  rw [Ideal.mem_comap, Ideal.mem_bot]
-  by_contra hr0
-  obtain ⟨v, hv⟩ := hr r hr0
-  exact hv <| (Coinvariants.mk_eq_zero ρ).1 <| by
-    rw [map_smul, Module.mem_annihilator.1 hrQ]
+  obtain ⟨r, hr, hkill⟩ := Module.exists_algebraMap_ne_zero_and_smul_eq_zero this
+  exact ⟨r, hr, fun v ↦ (Coinvariants.mk_eq_zero ρ).1 (by rw [map_smul, hkill])⟩
 
 end Field
 

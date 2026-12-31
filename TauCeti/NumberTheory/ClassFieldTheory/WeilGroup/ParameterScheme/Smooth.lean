@@ -36,9 +36,9 @@ it does not prove the converse of the criterion.
 ## Main results
 
 * `TauCeti.ClassFieldTheory.WeilDiscretization.exists_formallySmooth_away_parameterFiltration`: the
-  criterion for the coordinate rings of the finite-wild pieces.
+  criterion for formal smoothness of the coordinate rings of the finite-wild pieces.
 * `TauCeti.ClassFieldTheory.WeilDiscretization.parameterSchemePointsIso_hom_app_mem_smoothLocus`:
-  the criterion for the parameter scheme.
+  the criterion for smoothness of the parameter scheme.
 
 ## References
 
@@ -88,10 +88,10 @@ theorem exists_formallySmooth_away_of_cocyclesTrivialOn
       (quotientToTame_surjective P hΔ)).toMonoidHom) (by simpa using hF) (by simpa using hτ) x hc
     fun ψ hψ ↦ hx ψ fun w z ↦ by simpa using hψ w z
 
-/-- **Smooth points of the finite-wild pieces.** Let `x` be a point with values in a field `L` of
-the coordinate ring of the piece `N`, and let `c` be the corresponding crossed cocycle of `W_K⁰`. If
-the Tate-twisted coadjoint invariants of `c` are zero, then the localization of the coordinate ring
-at some `f` with `x f ≠ 0` is formally smooth. -/
+/-- **Formal smoothness of the finite-wild pieces near a point.** Let `x` be a point with values in
+a field `L` of the coordinate ring of the piece `N`, and let `c` be the corresponding crossed
+cocycle of `W_K⁰`. If the Tate-twisted coadjoint invariants of `c` are zero, then the localization
+of the coordinate ring at some `f` with `x f ≠ 0` is formally smooth. -/
 theorem exists_formallySmooth_away_parameterFiltration [Algebra.FiniteType k H]
     (hp : IsUnit (ringChar 𝓀[K] : k)) (hρ : IsOpen (ρ.ker : Set (WeilDiscretization Δ)))
     (hΔ : Δ ≤ (weilToTameQuotient K).range) {q : ℕ} (e : TameGroup q ≃* Δ) {χ : Δ →* kˣ}
@@ -152,11 +152,13 @@ theorem parameterSchemePointsIso_hom_app_mem_smoothLocus [Algebra.FinitePresenta
   -- The point is the image of `z`, the kernel of `x` in the spectrum of the coordinate ring of `N`.
   let y' : PrimeSpectrum L := y
   let z := PrimeSpectrum.comap x.hom.toRingHom y'
+  -- The scheme `algSpec L` is `Spec L` by definition, and `algSpec x` is `Spec x`.
+  have hy : ((algSpec (.of k)).map x.op).left y = z :=
+    (congrArg (fun g : Spec (.of L) ⟶ Spec (.of ((parameterFiltration ρ hp).coordinateRing N)) ↦
+      g y') (algSpec_map_left_ofAlgHom k x.hom)).trans (Spec.map_apply _ _)
   have hz : ((algSpec (.of k)).map x.op ≫ (parameterFiltration ρ hp).ι N).left y =
       ((parameterFiltration ρ hp).ι N).left z := by
-    rw [Over.comp_left, Scheme.Hom.comp_apply]
-    -- By definition, `algSpec` sends `x` to the map `PrimeSpectrum.comap x` of spectra.
-    rfl
+    rw [Over.comp_left, Scheme.Hom.comp_apply, hy]
   have hfz : f ∉ z.asIdeal := fun hfz ↦
     y'.isPrime.ne_top (Ideal.eq_top_of_isUnit_mem _ (Ideal.mem_comap.1 hfz) hf.isUnit)
   have hzs : ((parameterFiltration ρ hp).ι N).left z ∈ (parameterScheme ρ hp).hom.smoothLocus :=

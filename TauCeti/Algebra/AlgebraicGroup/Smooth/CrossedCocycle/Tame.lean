@@ -7,13 +7,13 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CocyclesTrivialOn
 public import TauCeti.Algebra.AlgebraicGroup.Smooth.CrossedCocycle.Obstruction
-public import TauCeti.RepresentationTheory.LinearCharacter.Eigenspace
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Tame.TwistedCoinvariants
 import TauCeti.RepresentationTheory.BaseChange.Coinvariants
+import TauCeti.RepresentationTheory.Invariants.InvertibleOrder
 import TauCeti.RepresentationTheory.LinearCharacter.BaseChange
 
 /-!
-# Smooth points of the scheme of crossed cocycles of an extension of the tame group
+# Formal smoothness of the scheme of crossed cocycles of an extension of the tame group
 
 Let `G = Spec H` be a formally smooth affine group over a commutative ring `k` with finite cotangent
 space at the identity, and let `𝔤` be its Lie algebra. Let `W` be an extension of the tame group
@@ -36,7 +36,7 @@ the universal crossed cocycle. Hence the obstruction groups for `A[1/f]` are zer
 ## Main results
 
 * `CategoryTheory.Functor.CorepresentableBy.exists_formallySmooth_away_of_forall_dual_eq_zero`: the
-  criterion for smoothness near a point.
+  criterion for formal smoothness near a point.
 * `CategoryTheory.Functor.CorepresentableBy.exists_formallySmooth_away_of_cocyclesTrivialOn`: the
   same criterion for the crossed cocycles of a group that are trivial on a normal subgroup.
 
@@ -68,8 +68,8 @@ variable {q : ℕ} {P : Subgroup W} [P.Normal]
   {χ : W ⧸ P →* kˣ} (hF : (χ (t (.of true)) : k) = q) (hτ : χ (t (.of false)) = 1)
 
 include t hP hF hτ in
-/-- **A criterion for smoothness of the scheme of crossed cocycles near a point.** Let `W` be an
-extension of the tame group by a group `P` whose order is invertible in `k`, and let `χ` be the
+/-- **A criterion for formal smoothness of the scheme of crossed cocycles near a point.** Let `W` be
+an extension of the tame group by a group `P` whose order is invertible in `k`, and let `χ` be the
 character with `χ F = q` and `χ τ = 1`. Let `A` corepresent the crossed cocycles of `W` with values
 in a formally smooth affine group, and let `x : A → K` be the point with values in a field that
 corresponds to the crossed cocycle `c`. If there is no nonzero linear form `ψ` on `K ⊗ 𝔤` with
@@ -100,14 +100,15 @@ theorem exists_formallySmooth_away_of_forall_dual_eq_zero {K : Type u} [Field K]
     have h := hx (ψ ∘ₗ E.symm.toLinearMap) fun w z ↦
       (congrArg ψ (E.symm.toIntertwiningMap.isIntertwining _ _ w z)).trans (hψ' w _)
     exact LinearMap.ext fun u ↦ by simpa using LinearMap.congr_fun h (E u)
+  have hPA : IsUnit (Nat.card P : A) := by simpa using hP.map (algebraMap k A)
+  have := finite_invariants_of_isUnit hPA (cA.adjointRepresentation.comp P.subtype)
   exact ⟨f, hf, e.formallySmooth_away_of_subsingleton_H2 hcA fun N _ _ hN ↦
-    TameCohomology.subsingleton_H2_tprod_of_smul_mem_coinvariantsKer t
-      (by simpa using hP.map (algebraMap k A)) (χ := χA) (by simp [χA, hF]) (by simp [χA, hτ])
-      cA.adjointRepresentation h hN⟩
+    TameCohomology.subsingleton_H2_tprod_of_smul_mem_coinvariantsKer t hPA (χ := χA)
+      (by simp [χA, hF]) (by simp [χA, hτ]) cA.adjointRepresentation h hN.surjective⟩
 
-/-- **Smoothness near a point, for the crossed cocycles that are trivial on a normal subgroup.** Let
-`N` be a normal subgroup of `Γ` that acts trivially on the group, such that `Γ ⧸ N` is an extension
-of the tame group by a group whose order is invertible in `k`. The criterion of
+/-- **Formal smoothness near a point, for the crossed cocycles that are trivial on a normal
+subgroup.** Let `N` be a normal subgroup of `Γ` that acts trivially on the group, such that `Γ ⧸ N`
+is an extension of the tame group by a group whose order is invertible in `k`. The criterion of
 `exists_formallySmooth_away_of_forall_dual_eq_zero` holds for the ring `A` that corepresents the
 crossed cocycles of `Γ` that are trivial on `N`, with the adjoint representation of `Γ` itself. -/
 theorem exists_formallySmooth_away_of_cocyclesTrivialOn {Γ : Type u} [Group Γ]

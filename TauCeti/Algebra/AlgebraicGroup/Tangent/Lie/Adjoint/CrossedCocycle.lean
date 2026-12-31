@@ -83,17 +83,13 @@ def adjointRepresentationBaseChangeEquiv (B : Type*) [CommRing B] [Algebra k B] 
     (Representation.baseChange B c.adjointRepresentation).Equiv (c.map _
       (mapValue_pointsAction ρ (IsScalarTower.toAlgHom k A B))).adjointRepresentation :=
   .mk (AlgebraTensorModule.cancelBaseChange k A B B 𝔤) fun γ ↦ by
-    have h (b : B) (y : A ⊗[k] 𝔤) : AlgebraTensorModule.cancelBaseChange k A B B 𝔤 (b ⊗ₜ y) =
-        b • (IsScalarTower.toAlgHom k A B).toLinearMap.rTensor 𝔤 y := by
-      induction y using TensorProduct.inductionOn with
-      | add x y hx hy => simp only [tmul_add, map_add, smul_add, hx, hy]
-      | tmul a ξ => simp [smul_tmul', Algebra.smul_def, mul_comm]
     refine LinearMap.ext fun z ↦ ?_
     induction z using TensorProduct.inductionOn with
     | add x y hx hy => simp only [map_add, hx, hy]
     | tmul b y =>
       simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Representation.baseChange_apply,
-        LinearMap.baseChange_tmul, h, _root_.map_smul, rTensor_adjointRepresentation]
+        LinearMap.baseChange_tmul, AlgebraTensorModule.cancelBaseChange_tmul_eq_smul_rTensor,
+        _root_.map_smul, rTensor_adjointRepresentation]
 
 /-- The change of coefficients sends `b ⊗ (a ⊗ ξ)` to `(a • b) ⊗ ξ`. -/
 @[simp]
@@ -101,5 +97,12 @@ theorem adjointRepresentationBaseChangeEquiv_tmul_tmul {B : Type*} [CommRing B] 
     [Algebra A B] [IsScalarTower k A B] (b : B) (a : A) (ξ : 𝔤) :
     c.adjointRepresentationBaseChangeEquiv B (b ⊗ₜ (a ⊗ₜ ξ)) = (a • b) ⊗ₜ ξ := by
   simp [adjointRepresentationBaseChangeEquiv]
+
+/-- The inverse of the change of coefficients sends `b ⊗ ξ` to `b ⊗ (1 ⊗ ξ)`. -/
+@[simp]
+theorem adjointRepresentationBaseChangeEquiv_symm_tmul {B : Type*} [CommRing B] [Algebra k B]
+    [Algebra A B] [IsScalarTower k A B] (b : B) (ξ : 𝔤) :
+    (c.adjointRepresentationBaseChangeEquiv B).symm (b ⊗ₜ ξ) = b ⊗ₜ ((1 : A) ⊗ₜ ξ) := by
+  simp [adjointRepresentationBaseChangeEquiv, Representation.Equiv.mk_symm]
 
 end TauCeti.CrossedCocycle
