@@ -558,6 +558,14 @@ private theorem isDevelopingOn_pow_div {x : T.carrier} [Finite (T.mirrorStructur
   rw [hval k y hy, map_sub _ (y : ℂ), sub_sub_cancel_left]
   exact congrArg (fun l : T.reflectionGroup => -(l : ℂ ≃ₗᵢ[ℝ] ℂ) x) (mul_inv_cancel_left g' k)
 
+/-- If the label `g'` is the rotation by `a`, then `k z = a · (g'⁻¹ k) z`. -/
+private theorem apply_eq_mul_inv_mul_apply {g' : T.reflectionGroup} {a : Circle}
+    (ha : (g' : ℂ ≃ₗᵢ[ℝ] ℂ) = rotation a) (k : T.reflectionGroup) (z : ℂ) :
+    (k : ℂ ≃ₗᵢ[ℝ] ℂ) z = a * ((g'⁻¹ * k : T.reflectionGroup) : ℂ ≃ₗᵢ[ℝ] ℂ) z := by
+  rw [← rotation_apply, ← ha]
+  simp only [Subgroup.coe_mul, Subgroup.coe_inv, LinearIsometryEquiv.coe_mul,
+    LinearIsometryEquiv.coe_inv, Function.comp_apply, LinearIsometryEquiv.apply_symm_apply]
+
 /-- **The vertex points are cone points.** Let `x` be a vertex of a table, or another point of its
 frontier, with interior angle `π m / n` in lowest terms. Then every point `[g, x]` over `x` has a
 cone chart of multiplicity `m` for the translation atlas on the complement of the vertex points: its
@@ -584,13 +592,8 @@ theorem exists_isConeChart (g : T.reflectionGroup) {x : T.carrier}
       ψ (T.mirrorStructure.point k y) ^ m / m = (k : ℂ ≃ₗᵢ[ℝ] ℂ) (y - x) := by
     rw [hψs, MirrorStructure.smul_point] at hy
     have h₁ := (hφ _ _ hy).2.2
-    have hk : (k : ℂ ≃ₗᵢ[ℝ] ℂ) (y - x) =
-        a * ((g'⁻¹ * k : T.reflectionGroup) : ℂ ≃ₗᵢ[ℝ] ℂ) (y - x) := by
-      rw [← rotation_apply, ← ha]
-      simp only [Subgroup.coe_mul, Subgroup.coe_inv, LinearIsometryEquiv.coe_mul,
-        LinearIsometryEquiv.coe_inv, Function.comp_apply, LinearIsometryEquiv.apply_symm_apply]
     have hb' : (b : ℂ) ^ m = a * u := by exact_mod_cast congrArg Circle.coeHom hb
-    rw [hψa, MirrorStructure.smul_point, hk, ← h₁, mul_pow, hb']
+    rw [hψa, MirrorStructure.smul_point, apply_eq_mul_inv_mul_apply ha k, ← h₁, mul_pow, hb']
     ring
   have hfin : Finite (T.mirrorStructure.isotropy x) := Nat.finite_of_card_ne_zero (by
     rw [h.natCard_isotropy hmn hα]
