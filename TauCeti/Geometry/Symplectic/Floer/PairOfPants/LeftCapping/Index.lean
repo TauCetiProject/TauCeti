@@ -330,8 +330,10 @@ theorem index_floerConformalSobolevOperator_cappedExchange_one_eq_orbitConleyZeh
     hud hK hKU hF hFK hJK).2
       (isFredholm_floerSobolevOperator_cappedCylinderComponent_exchangeEndData ω hω hH hHs hHinf
         hHone hL hXm hXp hxm hxmper hndm hxp hxpper hndp hJ hJc hJRp hJRm hu huxm hδm huxp hδp), h,
-    ω.orbitConleyZehnderIndex_congr _ _ _ _ (exchangeEndData_zero H) rfl,
-    ω.orbitConleyZehnderIndex_congr _ _ _ _ (exchangeEndData_inf H) rfl]
+    ω.orbitConleyZehnderIndex_congr _ _ _ _
+      (fun t ↦ congrArg (fun G ↦ ω.hamiltonianVectorField (G t)) (exchangeEndData_zero H)) rfl,
+    ω.orbitConleyZehnderIndex_congr _ _ _ _
+      (fun t ↦ congrArg (fun G ↦ ω.hamiltonianVectorField (G t)) (exchangeEndData_inf H)) rfl]
 
 include hω hH hHs hHone hL hXp hxp hxpper hndp hJ hJc hJRp hJRm hu huxp hδp hM hJu hJB hud hK hKU hF
   hFK hJK in

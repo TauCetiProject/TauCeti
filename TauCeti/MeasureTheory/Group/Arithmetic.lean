@@ -25,8 +25,9 @@ inherits `MeasurableMul`, `MeasurableMul₂`, and `MeasurableInv` (and their add
 from the ambient measurable space with respect to the subtype σ-algebra. Likewise the restriction of
 a jointly measurable action to an invariant subset (a `SubMulAction`) is jointly measurable, and
 the diagonal action on a product of spaces with measurable constant scalar multiplications has
-measurable constant scalar multiplications. An action on configurations `I → S` by reindexing,
-`m • ω = ω ∘ σ m`, such as one induced by an action on the index set,
+measurable constant scalar multiplications. The coordinatewise multiplication and inversion of a
+product of two types are measurable if those of the factors are. An action on configurations
+`I → S` by reindexing, `m • ω = ω ∘ σ m`, such as one induced by an action on the index set,
 `(g • ω) i = ω (g⁻¹ • i)`, is by measurable maps. The units of a product of monoids are
 measurably the product of their units (`MeasurableEquiv.piUnits`). The ordered product of the
 entries of a finite tuple is measurable in the tuple (`List.measurable_prod_ofFn`).
@@ -47,6 +48,9 @@ entries of a finite tuple is measurable in the tuple (`List.measurable_prod_ofFn
   action on a `SubMulAction` / `SubAddAction`.
 * `Prod.instMeasurableConstSMul`, `Prod.instMeasurableConstVAdd`: the diagonal action on a
   product of spaces with measurable constant scalar multiplications.
+* `Prod.instMeasurableMul`, `Prod.instMeasurableAdd`, `Prod.instMeasurableInv`,
+  `Prod.instMeasurableNeg`: separately measurable multiplication and addition, and measurable
+  inversion and negation, on a product of two types.
 * `Units.instDiscreteMeasurableSpace`, `AddUnits.instDiscreteMeasurableSpace`: the units of a
   monoid with the discrete σ-algebra have the discrete σ-algebra.
 * `MeasurableSpace.comap_mul_le_sup`, `MeasurableSpace.comap_add_le_sup`: the σ-algebra generated
@@ -131,6 +135,21 @@ instance Prod.instMeasurableConstSMul {M X Y : Type*} [SMul M X] [SMul M Y] [Mea
     [MeasurableSpace Y] [MeasurableConstSMul M X] [MeasurableConstSMul M Y] :
     MeasurableConstSMul M (X × Y) :=
   ⟨fun c ↦ (measurable_fst.const_smul c).prodMk (measurable_snd.const_smul c)⟩
+
+/-- Multiplication on a product of two types with separately measurable multiplication is separately
+measurable. -/
+@[to_additive /-- Addition on a product of two types with separately measurable addition is
+separately measurable. -/]
+instance Prod.instMeasurableMul {M N : Type*} [Mul M] [Mul N] [MeasurableSpace M]
+    [MeasurableSpace N] [MeasurableMul M] [MeasurableMul N] : MeasurableMul (M × N) :=
+  ⟨fun c ↦ (measurable_fst.const_mul c.1).prodMk (measurable_snd.const_mul c.2),
+    fun c ↦ (measurable_fst.mul_const c.1).prodMk (measurable_snd.mul_const c.2)⟩
+
+/-- Inversion on a product of two types with measurable inversion is measurable. -/
+@[to_additive /-- Negation on a product of two types with measurable negation is measurable. -/]
+instance Prod.instMeasurableInv {M N : Type*} [Inv M] [Inv N] [MeasurableSpace M]
+    [MeasurableSpace N] [MeasurableInv M] [MeasurableInv N] : MeasurableInv (M × N) :=
+  ⟨measurable_fst.inv.prodMk measurable_snd.inv⟩
 
 /-- The units of a monoid with the discrete σ-algebra have the discrete σ-algebra: since
 `Units.val` is injective, every set of units is the preimage of its image. With a discrete

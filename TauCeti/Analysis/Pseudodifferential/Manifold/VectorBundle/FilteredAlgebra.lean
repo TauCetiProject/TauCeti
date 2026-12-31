@@ -296,6 +296,12 @@ def sectionClassicalFullSymbol :
       SectionClassicalFullSymbolAlgebra n M V E :=
   (sectionSmoothingPseudodifferentialTwoSidedIdeal n M V E).ringCon.mkₐ ℂ
 
+/-- The full symbol of `P` is the class of `P` in the quotient `Ψ^ℝ(E) / Ψ^{-∞}(E)`. -/
+theorem sectionClassicalFullSymbol_apply
+    (P : sectionClassicalPseudodifferentialRealOrderAlgebra n M V E) :
+    sectionClassicalFullSymbol n M V E P = (P : SectionClassicalFullSymbolAlgebra n M V E) :=
+  (rfl)
+
 theorem sectionClassicalFullSymbol_surjective :
     Function.Surjective (sectionClassicalFullSymbol n M V E) :=
   RingCon.mkₐ_surjective _
