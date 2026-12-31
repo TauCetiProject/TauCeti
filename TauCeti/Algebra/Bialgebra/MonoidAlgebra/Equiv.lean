@@ -17,7 +17,10 @@ The reindexing bialgebra equivalence along an equivalence `e` of monoids sends t
 `m` to the monomial at `e m` (`MonoidAlgebra.domCongrBialgEquiv_single` and
 `AddMonoidAlgebra.domCongrBialgEquiv_single`). Its underlying algebra homomorphism is that of the
 reindexing algebra equivalence (`MonoidAlgebra.domCongrBialgEquiv_toAlgHom` and
-`AddMonoidAlgebra.domCongrBialgEquiv_toAlgHom`).
+`AddMonoidAlgebra.domCongrBialgEquiv_toAlgHom`), and for coefficients in the base ring its
+underlying bialgebra homomorphism is `mapDomainBialgHom`
+(`MonoidAlgebra.domCongrBialgEquiv_toBialgHom` and
+`AddMonoidAlgebra.domCongrBialgEquiv_toBialgHom`).
 
 The bialgebra equivalence is natural in the monoid: it intertwines reindexing along an additive
 equivalence `e` with reindexing along `AddEquiv.toMultiplicative e`
@@ -50,6 +53,18 @@ theorem domCongrBialgEquiv_toAlgHom (e : M ≃* N) :
     (domCongrBialgEquiv R A e).toBialgHom.toAlgHom = (domCongr R A e).toAlgHom :=
   -- The bialgebra equivalence is built with `BialgEquiv.ofAlgEquiv` from `domCongr`.
   (rfl)
+
+/-- For coefficients in the base ring, reindexing along an equivalence is the bialgebra homomorphism
+`mapDomainBialgHom` of the underlying monoid homomorphism. -/
+-- Not a `simp` lemma: `domCongrBialgEquiv_toAlgHom` rewrites a term containing its left side.
+@[to_additive (dont_translate := R)
+/-- For coefficients in the base ring, reindexing along an equivalence is the bialgebra homomorphism
+`mapDomainBialgHom` of the underlying additive monoid homomorphism. -/]
+theorem domCongrBialgEquiv_toBialgHom (e : M ≃* N) :
+    (domCongrBialgEquiv R R e).toBialgHom = mapDomainBialgHom R e.toMonoidHom := by
+  refine bialgHom_ext (fun m ↦ ?_) (Subsingleton.elim _ _)
+  rw [BialgEquiv.coe_toBialgHom, domCongrBialgEquiv_single, mapDomainBialgHom_single,
+    MulEquiv.coe_toMonoidHom]
 
 end MonoidAlgebra
 

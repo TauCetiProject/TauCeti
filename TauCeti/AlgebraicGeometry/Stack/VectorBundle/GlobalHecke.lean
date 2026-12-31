@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.BeilinsonDrinfeld.Basic
 public import TauCeti.AlgebraicGeometry.Stack.VectorBundle.ModificationChain
+public import TauCeti.AlgebraicGeometry.VectorBundle.ModificationChain.Concat.Basic
 public import TauCeti.CategoryTheory.Limits.Shapes.WidePullback.Basic
 
 /-!
@@ -39,6 +40,9 @@ fibre of the global Hecke stack over a `T`-point `(x_i)_{i ∈ I}` of `X^I` cons
 * `TauCeti.AlgebraicGeometry.heckeStack.bundle`: the projections to the bundles `E_j`;
 * `TauCeti.AlgebraicGeometry.heckeStack.objEquiv`: its points, compatibly with the projections to
   the bundles (`TauCeti.AlgebraicGeometry.heckeStack.objEquivCompBundleIso`);
+* `TauCeti.AlgebraicGeometry.heckeStack.sumObjEquiv`: the points of the Hecke stack for two families
+  of legs, with the blocks of the second following those of the first, are the composable pairs of
+  a chain modified at the first family and a chain modified at the second;
 * `TauCeti.AlgebraicGeometry.heckeStack_comp_of_surjective`: repeating legs along a surjection does
   not change the Hecke stack;
 * `TauCeti.AlgebraicGeometry.globalHecke`: the global Hecke stack over `X^I`;
@@ -196,6 +200,54 @@ lemma objEquivCompBundleIso_inv_app (hy : ∀ i, t ≫ x i = y i) (j : Fin (k + 
   -- By the definition of `objEquivCompBundleIso` as a whiskering.
   (congrArg (FixedRank.pullback (pullbackFstBaseChangeIso f t).inv).core.map
     (modificationChainStack.objEquivCompBundleIso_inv_app j z)).trans (eqToHom_map _ _)
+
+section Sum
+
+variable {J : Type w'} [Fintype J] {l : ℕ} (q : J → Fin l) {x' : J → (S ⟶ Over.mk f)}
+  {y' : J → (T ⟶ Over.mk f)}
+
+variable (p n) in
+/-- **Concatenation of Hecke modifications, on points.** Let `x_i` and `x'_j` be two families of
+legs with ordered partitions `p` into `k` blocks and `q` into `l` blocks. If `f` is separated, a
+point over `T` of the Hecke stack for all these legs, with the blocks of `q` following those of `p`,
+is a composable pair of chains on `T ×_B X`: a chain `E₀ ⤳ ⋯ ⤳ E_k` modified at the `x_i`, a chain
+`F₀ ⤳ ⋯ ⤳ F_l` modified at the `x'_j`, and an isomorphism `E_k ≅ F₀`. -/
+def sumObjEquiv (hy : ∀ i, t ≫ x i = y i) (hy' : ∀ j, t ≫ x' j = y' j) :
+    (heckeStack (Sum.elim (Fin.castAdd l ∘ p) (Fin.natAdd k ∘ q)) n (Sum.elim x x')).obj
+        (.mk (op (Over.mk t.left))) ≌
+      Core (ModificationChain.ComposablePair n (legsCompl p y) (legsCompl q y')) :=
+  (objEquiv _ n t (y := Sum.elim y y') (Sum.rec hy hy')).trans
+    (ModificationChain.concatEquivalence n (legsCompl_sumElim p q y y')).symm.core
+
+/-- The equivalence `heckeStack.sumObjEquiv` is composed of `heckeStack.objEquiv` and the splitting
+of chains. This describes its unit and counit; the next two lemmas describe its functor and its
+inverse. -/
+lemma sumObjEquiv_def (hy : ∀ i, t ≫ x i = y i) (hy' : ∀ j, t ≫ x' j = y' j) :
+    sumObjEquiv p n t q hy hy' = (objEquiv _ n t (y := Sum.elim y y') (Sum.rec hy hy')).trans
+      (ModificationChain.concatEquivalence n (legsCompl_sumElim p q y y')).symm.core := (rfl)
+
+/-- The composable pair corresponding to a point of the Hecke stack is obtained by splitting the
+corresponding chain. -/
+lemma sumObjEquiv_functor (hy : ∀ i, t ≫ x i = y i) (hy' : ∀ j, t ≫ x' j = y' j) :
+    (sumObjEquiv p n t q hy hy').functor =
+      (objEquiv _ n t (y := Sum.elim y y') (Sum.rec hy hy')).functor ⋙
+        (ModificationChain.split n (legsCompl_sumElim p q y y')).core :=
+  -- The functor of `e.trans e'.symm.core` is `e.functor ⋙ e'.inverse.core` by definition.
+  congrArg (fun F ↦ (objEquiv _ n t (y := Sum.elim y y') (Sum.rec hy hy')).functor ⋙
+    Functor.core F) (ModificationChain.concatEquivalence_inverse n _)
+
+/-- The point of the Hecke stack corresponding to a composable pair is the point corresponding to
+its concatenation. -/
+lemma sumObjEquiv_inverse (hy : ∀ i, t ≫ x i = y i) (hy' : ∀ j, t ≫ x' j = y' j) :
+    (sumObjEquiv p n t q hy hy').inverse =
+      (ModificationChain.concat n (legsCompl_sumElim p q y y')).core ⋙
+        (objEquiv _ n t (y := Sum.elim y y') (Sum.rec hy hy')).inverse :=
+  -- The inverse of `e.trans e'.symm.core` is `e'.functor.core ⋙ e.inverse` by definition.
+  congrArg (fun F ↦ Functor.core F ⋙
+    (objEquiv _ n t (y := Sum.elim y y') (Sum.rec hy hy')).inverse)
+      (ModificationChain.concatEquivalence_functor n _)
+
+end Sum
 
 end Fibre
 

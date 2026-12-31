@@ -131,9 +131,8 @@ private theorem hom_reindex_comp_includeFactor (f : I → J) (i : I) :
 of `G^I` to the representations of the factor `f i` of `G^J`. -/
 noncomputable def repFactorProjectivePullbackIso (f : I → J) (i : I) :
     repFactorProjective R H i ⋙ repPullbackProjective R H f ≅ repFactorProjective R H (f i) :=
-  (BialgHom.corestrictProjectiveCompIsoOfEq (includeFactor R (fun _ : I ↦ H) i).hom
-    (iteratedTensorProductReindex R (fun _ : J ↦ H) f).hom
-    (hom_reindex_comp_includeFactor R H f i)).symm
+  BialgHom.corestrictProjectiveCompIsoOfEq (includeFactor R (fun _ : I ↦ H) i).hom
+    (iteratedTensorProductReindex R (fun _ : J ↦ H) f).hom (hom_reindex_comp_includeFactor R H f i)
 
 /-- The comparison `repFactorProjectivePullbackIso` acts by the identity on the underlying
 modules. -/
@@ -141,11 +140,11 @@ modules. -/
 theorem repFactorProjectivePullbackIso_hom_app_toLinearMap (f : I → J) (i : I)
     (V : (isProjective.{u, u, u} R H).FullSubcategory) :
     ((repFactorProjectivePullbackIso R H f i).hom.app V).hom.hom.toLinearMap = LinearMap.id :=
-  -- `repFactorProjectivePullbackIso` is the inverse of an instance of
-  -- `corestrictProjectiveCompIsoOfEq`, by definition. This is also used in the next two proofs.
-  (congrArg (·.hom.toLinearMap) (BialgHom.corestrictProjectiveCompIsoOfEq_inv_app_hom _ _
+  -- `repFactorProjectivePullbackIso` is an instance of `corestrictProjectiveCompIsoOfEq`, by
+  -- definition. This is also used in the next two proofs.
+  (congrArg (·.hom.toLinearMap) (BialgHom.corestrictProjectiveCompIsoOfEq_hom_app_hom _ _
     (hom_reindex_comp_includeFactor R H f i) V)).trans
-      (BialgHom.corestrictCompIsoOfEq_inv_app_toLinearMap _ _ _ V.obj)
+      (BialgHom.corestrictCompIsoOfEq_hom_app_toLinearMap _ _ _ V.obj)
 
 /-- The inverse of `repFactorProjectivePullbackIso` acts by the identity on the underlying
 modules. -/
@@ -153,15 +152,15 @@ modules. -/
 theorem repFactorProjectivePullbackIso_inv_app_toLinearMap (f : I → J) (i : I)
     (V : (isProjective.{u, u, u} R H).FullSubcategory) :
     ((repFactorProjectivePullbackIso R H f i).inv.app V).hom.hom.toLinearMap = LinearMap.id :=
-  (congrArg (·.hom.toLinearMap) (BialgHom.corestrictProjectiveCompIsoOfEq_hom_app_hom _ _
+  (congrArg (·.hom.toLinearMap) (BialgHom.corestrictProjectiveCompIsoOfEq_inv_app_hom _ _
     (hom_reindex_comp_includeFactor R H f i) V)).trans
-      (BialgHom.corestrictCompIsoOfEq_hom_app_toLinearMap _ _ _ V.obj)
+      (BialgHom.corestrictCompIsoOfEq_inv_app_toLinearMap _ _ _ V.obj)
 
 /-- The comparison `repFactorProjectivePullbackIso` is monoidal. -/
 instance isMonoidal_repFactorProjectivePullbackIso_hom (f : I → J) (i : I) :
     NatTrans.IsMonoidal (repFactorProjectivePullbackIso R H f i).hom :=
   inferInstanceAs (NatTrans.IsMonoidal (BialgHom.corestrictProjectiveCompIsoOfEq _ _
-    (hom_reindex_comp_includeFactor R H f i)).inv)
+    (hom_reindex_comp_includeFactor R H f i)).hom)
 
 /-- **The representations of `G` are the representations of the first power of `G`.** A
 quasi-inverse is the restriction along the identity of `G`. -/
@@ -177,8 +176,8 @@ instance isEquivalence_repFactorProjective_unit : (repFactorProjective R H ()).I
   -- `includeFactor` and along `diagonalHom`.
   .mk' (repRestrictProjective (𝟙 H))
     ((corestrictProjectiveBialgHomId R H).symm ≪≫
-      BialgHom.corestrictProjectiveCompIsoOfEq _ _ h₁)
-    ((BialgHom.corestrictProjectiveCompIsoOfEq _ _ h₂).symm ≪≫
+      (BialgHom.corestrictProjectiveCompIsoOfEq _ _ h₁).symm)
+    (BialgHom.corestrictProjectiveCompIsoOfEq _ _ h₂ ≪≫
       corestrictProjectiveBialgHomId R (tensorPower R H Unit))
 
 end CommHopfAlgCat

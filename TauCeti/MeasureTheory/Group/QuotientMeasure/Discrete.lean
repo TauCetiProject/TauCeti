@@ -17,6 +17,7 @@ import TauCeti.MeasureTheory.Group.ModularCharacter.FiniteCovolume
 import TauCeti.MeasureTheory.Group.QuotientMeasure.Subgroup
 import TauCeti.MeasureTheory.Group.Subgroup
 import TauCeti.MeasureTheory.Integral.Bochner.SumMeasure
+import TauCeti.MeasureTheory.Integral.PeakFunction
 import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
 
 /-!
@@ -51,6 +52,8 @@ Every nonzero finite right invariant measure on `Γ \ G` is the quotient measure
   `Subgroup.integral_quotientMeasure_count_tsum`: the unfolding formula on `H \ X` and on `Γ \ G`.
 * `Subgroup.quotientMeasure_count_count_singleton`: for a subgroup of a countable group, both with
   counting measure, every right coset has mass `1`.
+* `Subgroup.exists_smulInvariantMeasure_isFiniteMeasure_ne_zero`: if `Γ \ G` is compact, it carries
+  a nonzero finite right invariant measure.
 * `Subgroup.exists_isHaarMeasure_quotientMeasureEqMeasurePreimage`: every nonzero finite right
   invariant measure on `Γ \ G` is the quotient measure of a Haar measure of `G`.
 * `Subgroup.measurePreserving_quotientMk_mul`: if `Γ \ G` has finite volume, the invariant measure
@@ -216,6 +219,27 @@ theorem integral_quotientMeasure_count_tsum [SFinite μ]
     Measure.integral_quotientMeasure_count_tsum (H := Γ) μ hf
 
 end Invariant
+
+/-- If `Γ` is a discrete subgroup of `G` with `Γ \ G` compact, then `Γ \ G` carries a nonzero finite
+right invariant measure. -/
+theorem exists_smulInvariantMeasure_isFiniteMeasure_ne_zero
+    [CompactSpace (orbitRel.Quotient Γ G)] :
+    ∃ ν : Measure (orbitRel.Quotient Γ G), SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient Γ G) ν ∧
+      IsFiniteMeasure ν ∧ ν ≠ 0 := by
+  have : IsClosed (Γ : Set G) := Γ.isClosed_of_discreteTopology
+  have : Countable Γ := Γ.countable_of_discreteTopology
+  have hG := Γ.modularCharacter_eq_one_of_compactSpace
+  have : (Measure.haar : Measure G).IsMulRightInvariant :=
+    Measure.isMulRightInvariant_of_modularCharacter_eq_one _ <| DFunLike.congr_fun hG
+  have hmod (γ : Γ) : modularCharacter (γ : G) = modularCharacter γ := by
+    rw [hG, TauCeti.modularCharacter_eq_one_of_discreteTopology, one_apply]
+  obtain ⟨ν, ⟨_, hν, h⟩, -⟩ := Γ.exists_unique_quotientMeasure (Measure.haar : Measure G)
+    (Measure.count : Measure Γ) hmod
+  refine ⟨ν, hν, inferInstance, ?_⟩
+  rintro rfl
+  obtain ⟨f, -, -, hf⟩ := TauCeti.exists_nonneg_tsupport_subset_integral_eq_one
+    (Measure.haar : Measure G) (Filter.univ_mem (f := nhds 1))
+  simpa [hf] using h f f.continuous f.hasCompactSupport
 
 /-- Let `Γ` be a discrete subgroup of `G`. Every nonzero finite right invariant measure on `Γ \ G`
 is the quotient measure of a Haar measure of `G`. -/

@@ -27,8 +27,8 @@ use these comparisons in the definition of the Hecke action.
 * `TauCeti.FGComoduleCat.corestrictBialgHomId`: corestriction along the identity is the identity
   functor.
 * `BialgHom.corestrictCompIso`: corestriction along a composite is successive corestriction.
-* `BialgHom.corestrictCompIsoOfEq`: if `g.comp f = k`, then corestriction along `k` is successive
-  corestriction along `f` and `g`.
+* `BialgHom.corestrictCompIsoOfEq`: if `g.comp f = k`, then successive corestriction along `f` and
+  `g` is corestriction along `k`.
 
 ## Main results
 
@@ -134,10 +134,10 @@ instance isMonoidal_corestrictCompIso_hom (f : C →ₐc[R] D) (g : D →ₐc[R]
     -- The carriers of the bundled objects agree only by unfolding, so `map_id` is given as a term.
     exact TensorProduct.map_id.symm
 
-/-- If `g.comp f = k`, then corestriction along `k` is successive corestriction along `f` and
-`g`. -/
+/-- If `g.comp f = k`, then successive corestriction along `f` and `g` is corestriction along
+`k`. -/
 def corestrictCompIsoOfEq (f : C →ₐc[R] D) (g : D →ₐc[R] E) {k : C →ₐc[R] E} (h : g.comp f = k) :
-    corestrict.{u, v, x, u} k.toCoalgHom ≅ corestrict f.toCoalgHom ⋙ corestrict g.toCoalgHom :=
+    corestrict.{u, v, w, u} f.toCoalgHom ⋙ corestrict g.toCoalgHom ≅ corestrict k.toCoalgHom :=
   f.toCoalgHom.corestrictCompIsoOfEq g.toCoalgHom (congrArg BialgHom.toCoalgHom h)
 
 /-- The comparison `corestrictCompIsoOfEq` for homomorphisms of bialgebras is the comparison for
@@ -148,12 +148,12 @@ theorem corestrictCompIsoOfEq_def (f : C →ₐc[R] D) (g : D →ₐc[R] E) {k :
       f.toCoalgHom.corestrictCompIsoOfEq g.toCoalgHom (congrArg BialgHom.toCoalgHom h) :=
   (rfl)
 
-/-- For the composite itself, `corestrictCompIsoOfEq` is `corestrictCompIso`. -/
+/-- For the composite itself, `corestrictCompIsoOfEq` is the inverse of `corestrictCompIso`. -/
 @[simp]
 theorem corestrictCompIsoOfEq_rfl (f : C →ₐc[R] D) (g : D →ₐc[R] E) :
-    f.corestrictCompIsoOfEq g rfl = f.corestrictCompIso g :=
-  (f.corestrictCompIsoOfEq_def g rfl).trans <|
-    (f.toCoalgHom.corestrictCompIsoOfEq_rfl g.toCoalgHom).trans (f.corestrictCompIso_def g).symm
+    f.corestrictCompIsoOfEq g rfl = (f.corestrictCompIso g).symm := by
+  rw [corestrictCompIsoOfEq_def, corestrictCompIso_def]
+  exact f.toCoalgHom.corestrictCompIsoOfEq_rfl g.toCoalgHom
 
 /-- The comparison `corestrictCompIsoOfEq` acts by the identity on the underlying modules. -/
 @[simp]

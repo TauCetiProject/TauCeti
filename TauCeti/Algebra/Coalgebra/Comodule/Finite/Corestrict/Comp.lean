@@ -21,8 +21,8 @@ For example, restriction of representations along a map of finite sets is such a
 
 * `TauCeti.FGComoduleCat.corestrictCongr`: `corestrict f ≅ corestrict g` for `f = g`.
 * `TauCeti.FGComoduleCat.corestrictId`: `corestrict (CoalgHom.id R C) ≅ 𝟭 _`.
-* `CoalgHom.corestrictCompIsoOfEq`: `corestrict k ≅ corestrict f ⋙ corestrict g` for
-  `g.comp f = k`.
+* `CoalgHom.corestrictCompIsoOfEq`: `corestrict f ⋙ corestrict g ≅ corestrict h` for
+  `g.comp f = h`.
 
 ## Main results
 
@@ -121,34 +121,38 @@ variable [AddCommMonoid C] [Module R C] [Coalgebra R C]
 variable [AddCommMonoid D] [Module R D] [Coalgebra R D]
 variable [AddCommMonoid E] [Module R E] [Coalgebra R E]
 
-/-- If `g.comp f = k`, then corestriction along `k` is successive corestriction along `f` and `g`.
-This is `corestrictCompIso` for a homomorphism which is only propositionally equal to the
-composite. -/
-def corestrictCompIsoOfEq (f : C →ₗc[R] D) (g : D →ₗc[R] E) {k : C →ₗc[R] E} (h : g.comp f = k) :
-    corestrict.{u, v, y, x} k ≅ corestrict f ⋙ corestrict g :=
-  corestrictCongr h.symm ≪≫ f.corestrictCompIso g
+/-- If `h` is the composite of `f` and `g`, then corestriction along `f` followed by corestriction
+along `g` is corestriction along `h`. The components are identity maps. -/
+def corestrictCompIsoOfEq (f : C →ₗc[R] D) (g : D →ₗc[R] E) {h : C →ₗc[R] E} (e : g.comp f = h) :
+    corestrict.{u, v, w, x} f ⋙ corestrict g ≅ corestrict h :=
+  (f.corestrictCompIso g).symm ≪≫ corestrictCongr e
 
-/-- For the composite itself, `corestrictCompIsoOfEq` is `corestrictCompIso`. -/
+/-- For the composite itself, `corestrictCompIsoOfEq` is the inverse of `corestrictCompIso`. -/
 @[simp]
 theorem corestrictCompIsoOfEq_rfl (f : C →ₗc[R] D) (g : D →ₗc[R] E) :
-    f.corestrictCompIsoOfEq g rfl = corestrictCompIso.{u, v, w, x} f g := by
-  rw [corestrictCompIsoOfEq, corestrictCongr, eqToIso_refl, Iso.refl_trans]
+    f.corestrictCompIsoOfEq g rfl = (corestrictCompIso.{u, v, w, x} f g).symm := by
+  rw [corestrictCompIsoOfEq, corestrictCongr, eqToIso_refl, Iso.trans_refl]
 
-/-- The components of `corestrictCompIsoOfEq` are the identity linear map. -/
+/-- The components of `CoalgHom.corestrictCompIsoOfEq` are the identity linear map. -/
 @[simp]
 theorem corestrictCompIsoOfEq_hom_app_toLinearMap (f : C →ₗc[R] D) (g : D →ₗc[R] E)
-    {k : C →ₗc[R] E} (h : g.comp f = k) (V : FGComoduleCat.{u, v, x} R C) :
-    ((f.corestrictCompIsoOfEq g h).hom.app V).hom.toLinearMap = LinearMap.id := by
-  subst h
-  rw [corestrictCompIsoOfEq_rfl, corestrictCompIso_hom_app_toLinearMap]
+    {h : C →ₗc[R] E} (e : g.comp f = h) (M : FGComoduleCat.{u, v, x} R C) :
+    ((f.corestrictCompIsoOfEq g e).hom.app M).hom.toLinearMap = LinearMap.id := by
+  simp only [corestrictCompIsoOfEq, Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app,
+    toLinearMap_comp, corestrictCompIso_inv_app_toLinearMap, corestrictCongr_hom_app_toLinearMap]
+  -- Corestriction keeps the carrier, so both factors are the identity map of the carrier of `M`.
+  exact LinearMap.comp_id _
 
-/-- The components of the inverse of `corestrictCompIsoOfEq` are the identity linear map. -/
+/-- The components of the inverse of `CoalgHom.corestrictCompIsoOfEq` are the identity linear
+map. -/
 @[simp]
 theorem corestrictCompIsoOfEq_inv_app_toLinearMap (f : C →ₗc[R] D) (g : D →ₗc[R] E)
-    {k : C →ₗc[R] E} (h : g.comp f = k) (V : FGComoduleCat.{u, v, x} R C) :
-    ((f.corestrictCompIsoOfEq g h).inv.app V).hom.toLinearMap = LinearMap.id := by
-  subst h
-  rw [corestrictCompIsoOfEq_rfl, corestrictCompIso_inv_app_toLinearMap]
+    {h : C →ₗc[R] E} (e : g.comp f = h) (M : FGComoduleCat.{u, v, x} R C) :
+    ((f.corestrictCompIsoOfEq g e).inv.app M).hom.toLinearMap = LinearMap.id := by
+  simp only [corestrictCompIsoOfEq, Iso.trans_inv, Iso.symm_inv, NatTrans.comp_app,
+    toLinearMap_comp, corestrictCompIso_hom_app_toLinearMap, corestrictCongr_inv_app_toLinearMap]
+  -- Corestriction keeps the carrier, so both factors are the identity map of the carrier of `M`.
+  exact LinearMap.comp_id _
 
 /-- Associativity coherence: the two isomorphisms from three successive corestrictions to
 corestriction along the triple composite agree. -/

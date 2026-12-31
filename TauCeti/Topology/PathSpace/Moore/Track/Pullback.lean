@@ -23,9 +23,10 @@ fibrations attached to `θ₀` and `θ`:
   (`TauCeti.MooreReplacementPullback.mapTrack`).
 
 The two are compatible with appending the paths of the first to the fibre of `p`
-(`TauCeti.MooreReplacementPullback.mapTrack_comp_appendFromMap`). When `θ₀ = θ ∘ φ` and `H` is
-constant the second is, up to homotopy, the evident map of pullbacks; in general it is the map
-which `φ` and `H` induce on homotopy pullbacks.
+(`TauCeti.MooreReplacementPullback.mapTrack_comp_appendFromMap`), and the second commutes with the
+maps induced by maps over `B` (`TauCeti.MooreReplacementPullback.mapOver_comp_mapTrack`). When `θ₀ =
+θ ∘ φ` and `H` is constant the second is, up to homotopy, the evident map of pullbacks; in general
+it is the map which `φ` and `H` induce on homotopy pullbacks.
 
 ## Main definitions
 
@@ -100,6 +101,13 @@ theorem mapTrack_comp_appendFromMap (p : C(E, B)) (H : θ₀.Homotopy (θ.comp �
         ((ContinuousMap.id _).prodMap ((MooreOverMap.ofHomotopy φ H).pathMap b)) :=
   ContinuousMap.ext fun z ↦ Pullback.ext (by simp) <| MooreReplacement.ext (by simp) <| by
     simp [MoorePath.trans_assoc]
+
+/-- **The map of homotopy pullbacks along a homotopy is natural in maps over `B`**: it commutes with
+the maps induced by a map `h : E → E'` over `B`. -/
+theorem mapOver_comp_mapTrack {E' : Type*} [TopologicalSpace E'] {p : C(E, B)} {p' : C(E', B)}
+    (h : C(E, E')) (hh : p'.comp h = p) (H : θ₀.Homotopy (θ.comp φ)) :
+    (mapOver θ h hh).comp (mapTrack p H) = (mapTrack p' H).comp (mapOver θ₀ h hh) :=
+  ContinuousMap.ext fun _ ↦ Pullback.ext (by simp) <| MooreReplacement.ext (by simp) (by simp)
 
 end MooreReplacementPullback
 

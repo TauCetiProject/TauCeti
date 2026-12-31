@@ -58,11 +58,11 @@ theorem IsLeftResolution.exists_syzygies {K : ChainComplex (FGComoduleCat.{u, v,
           ∀ ⦃L : FGComoduleCat.{u, v, w} R C⦄ (l : L ⟶ K.X (j + 1)), Function.Injective l →
             Function.Exact l (K.d (j + 1) j) → IsLinearlySplitExact l p := by
     by_cases hj : (j : ℕ∞) ≤ n
-    · have hX : ∀ a b, a + b = 0 + j + 1 → isProjective R C (X b) := fun
-        | _, 0, _ => hV
-        | _, b + 1, hb => hK b (le_trans (mod_cast (by lia : b ≤ j)) hj)
+    · have hX : ∀ a b, 0 ≤ a → a + b = 0 + j + 1 → isProjective R C (X b) := fun
+        | _, 0, _, _ => hV
+        | _, b + 1, _, hb => hK b (le_trans (mod_cast (by lia : b ≤ j)) hj)
       obtain ⟨Z, i, hZ, hi, hex, hiC⟩ := exists_kernel_of_exact_diagonals (K := fun _ ↦ X)
-        (fun _ ↦ d) (fun _ ↦ hε) (fun _ ↦ hd) j 0 hX
+        (fun _ ↦ d) j 0 (fun _ _ ↦ hε) (fun _ b _ _ ↦ hd b) hX
       obtain ⟨p, hp⟩ := exists_comp_eq_and_isLinearlySplitExact hZ hiC hex (hd j)
       exact ⟨⟨Z, hZ⟩, i, p, fun _ ↦ ⟨hi, hex, hp⟩⟩
     · exact ⟨⟨V, hV⟩, 0, 0, fun h ↦ absurd h hj⟩
