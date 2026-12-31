@@ -10,9 +10,9 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
 import Mathlib.Analysis.Calculus.ContDiff.Polynomial
-import TauCeti.Analysis.Calculus.MetricVariation
 import TauCeti.Analysis.Complex.Polynomial.Circle
 import TauCeti.Geometry.Euclidean.IntegralGeometry.Crofton
+import TauCeti.MeasureTheory.Function.MetricDerivative.Variation
 import TauCeti.Topology.EMetricSpace.CurveLength
 
 /-!
@@ -111,7 +111,8 @@ private theorem encard_inner_eval_div_eval_le {p q : ℂ[X]} {N : ℕ} (hp : p.n
     rintro θ ⟨hθ, hθc⟩
     refine ⟨hθ.1, hθ.2.lt_of_ne ?_⟩
     rintro rfl
-    exact hc (by simpa [circleMap] using hθc)
+    exact hc (by
+      simpa only [mem_preimage, mem_singleton_iff, (periodic_circleMap 0 1).eq] using hθc)
   calc _ ≤ ((levelPolynomial p q N w c).roots.toFinset : Set ℂ).encard :=
         encard_le_encard_of_injOn (f := circleMap 0 1) (fun θ hθ ↦ by
           simpa [hP] using (eval_levelPolynomial_eq_zero_iff hp hq w c (hz θ) (hq0 θ)).2 hθ.2)
@@ -206,12 +207,8 @@ theorem integral_norm_deriv_eval_div_eval_circleMap_le {p q : ℂ[X]} {N : ℕ}
     simp only [γ, div_eq_mul_inv]
     exact (h₁ p).mul ((h₁ q).inv hq0)
   have hlen := eVariationOn_eval_div_eval_circleMap_le hp hq hq0 hM
-  rw [eVariationOn_eq_lintegral_enorm_derivWithin hsmooth.contDiffOn,
-    ← restrict_Ioo_eq_restrict_Icc, setLIntegral_congr_fun measurableSet_Ioo fun t ht ↦ by
-      rw [derivWithin_of_mem_nhds (Icc_mem_nhds ht.1 ht.2)]] at hlen
-  rw [intervalIntegral.integral_of_le Real.two_pi_pos.le, integral_Ioc_eq_integral_Ioo,
-    integral_norm_eq_lintegral_eNorm
-      (hsmooth.continuous_deriv le_rfl).aestronglyMeasurable]
+  rw [hsmooth.contDiffOn.absolutelyContinuousOnInterval.integral_norm_deriv_eq_eVariationOn_toReal
+    Real.two_pi_pos.le, uIcc_of_le Real.two_pi_pos.le]
   exact ENNReal.toReal_le_of_le_ofReal (by positivity) hlen
 
 /-- **Spijker's lemma** on the unit circle. If `p` and `q` are polynomials of degree at most `N`,

@@ -76,18 +76,27 @@ theorem eval_smul_resolvent {a : A} {r : R} (hr : r ∈ resolventSet R a) {q : R
     have hd : q.divX.natDegree ≤ n := by
       rw [natDegree_divX_eq_natDegree_tsub_one]
       omega
-    have h := congrArg (r • ·) (ih hd)
-    simp only [smul_add, Finset.smul_sum, smul_smul, ← pow_succ', ← mul_smul_comm,
-      smul_resolvent_eq_one_add_mul_resolvent hr, mul_add, mul_one] at h
-    rw [Finset.sum_range_succ']
-    simp only [pow_zero, one_smul, zero_add, Function.iterate_succ_apply,
-      Function.iterate_zero_apply] at h ⊢
-    conv_lhs => rw [← X_mul_divX_add q]
-    conv_rhs => enter [1]; rw [← divX_mul_X_add q]
-    simp only [eval_add, eval_mul, eval_X, eval_C, add_smul, map_add, map_mul, aeval_X, aeval_C,
-      add_mul, h, ← Algebra.smul_def, mul_assoc]
-    generalize (Finset.sum _ _ : A) = S
-    abel
+    -- Split `q = divX q * X + C (q.coeff 0)` and evaluate at `r` and at `a`.
+    have hqr : q.eval r = q.divX.eval r * r + q.coeff 0 := by
+      simpa using (congrArg (eval r) (divX_mul_X_add q)).symm
+    have hqa : aeval a q = aeval a q.divX * a + algebraMap R A (q.coeff 0) := by
+      simpa using (congrArg (aeval a) (divX_mul_X_add q)).symm
+    set S := ∑ i ∈ Finset.range n, r ^ i • aeval a (divX^[i + 1] q.divX)
+    calc q.eval r • resolvent a r
+        = r • (q.divX.eval r • resolvent a r) + q.coeff 0 • resolvent a r := by
+          rw [hqr, add_smul, mul_comm, mul_smul]
+      _ = aeval a q.divX * (r • resolvent a r) + r • S + q.coeff 0 • resolvent a r := by
+          rw [ih hd, smul_add, mul_smul_comm]
+      -- Use `r (r1 - a)⁻¹ = 1 + a (r1 - a)⁻¹` and recombine `q(a)`.
+      _ = aeval a q * resolvent a r + (aeval a q.divX + r • S) := by
+          rw [smul_resolvent_eq_one_add_mul_resolvent hr, hqa, mul_add, mul_one, add_mul,
+            mul_assoc, Algebra.algebraMap_eq_smul_one, smul_mul_assoc, one_mul]
+          abel
+      -- Shift the index of the sum.
+      _ = _ := by
+          simp only [S, Finset.sum_range_succ', Finset.smul_sum, smul_smul, ← pow_succ',
+            Function.iterate_succ_apply, Function.iterate_zero_apply, pow_zero, one_smul]
+          abel
 
 /-- The resolvent of a conjugate `u a u⁻¹` by a unit `u` is the conjugate of the resolvent:
 `(r1 - u a u⁻¹)⁻¹ = u (r1 - a)⁻¹ u⁻¹`, also on the spectrum, where both sides are `0`. -/
