@@ -46,6 +46,8 @@ generate `L`. The Serre relations are then automatic, by
   algebra is a Cartan matrix of finite type.
 * `TauCeti.KacMoody.IsPinning.hasCentralRadical`: a Lie algebra with a pinning of finite type is
   reductive.
+* `TauCeti.KacMoody.IsPinning.existsUnique_lieHom_of_finiteDimensional`: homomorphisms out of a
+  split reductive Lie algebra.
 * `TauCeti.KacMoody.IsPinning.existsUnique_lieEquiv_of_finiteDimensional`: the isomorphism theorem
   for split reductive Lie algebras.
 
@@ -209,6 +211,27 @@ theorem hasCentralRadical (h : IsPinning R φ E F) (hA : A.IsFiniteCartan) :
 
 end FiniteType
 
+omit [CharZero K] in
+/-- A pinning of a finite-dimensional Lie algebra has finitely many nodes. -/
+theorem finite_index [FiniteDimensional K L] (h : IsPinning R φ E F) : Finite I :=
+  (R.coroot_linearIndependent.map' φ (LinearMap.ker_eq_bot.2 h.injective)).finite
+
+/-- **Homomorphisms out of a split reductive Lie algebra.** Let `L` be a finite-dimensional Lie
+algebra over a field of characteristic zero, pinned along a realization `R` of an integral matrix
+with diagonal entries `2`. A linear map `ψ` of Cartan spaces which matches the simple coroots and
+the simple roots of `R` with some of those of `S` extends uniquely to a homomorphism from `L` to
+every Lie algebra with data satisfying the relations of `S`. -/
+theorem existsUnique_lieHom_of_finiteDimensional [FiniteDimensional K L]
+    (h : IsPinning R φ E F) (h' : SatisfiesRelations S φ' E' F') (hdiag : ∀ i, A i i = 2)
+    {ψ : H →ₗ[K] H'} {σ : I → J} (hcoroot : ∀ i, ψ (R.coroot i) = S.coroot (σ i))
+    (hroot : ∀ i x, S.root (σ i) (ψ x) = R.root i x) :
+    ∃! θ : L →ₗ⁅K⁆ L', (∀ x, θ (φ x) = φ' (ψ x)) ∧ (∀ i, θ (E i) = E' (σ i)) ∧
+      ∀ i, θ (F i) = F' (σ i) := by
+  classical
+  have := h.finite_index
+  let := Fintype.ofFinite I
+  exact h.existsUnique_lieHom (h.isFiniteCartan hdiag) h' hcoroot hroot
+
 /-- **The isomorphism theorem for split reductive Lie algebras.** Let `L` be a finite-dimensional
 Lie algebra over a field of characteristic zero, pinned along a realization `R` of an integral
 matrix with diagonal entries `2`, and let `L'` be pinned along `S`. Then an isomorphism of
@@ -218,8 +241,7 @@ theorem existsUnique_lieEquiv_of_finiteDimensional [FiniteDimensional K L]
     ∃! θ : L ≃ₗ⁅K⁆ L',
       (∀ x, θ (φ x) = φ' (e.toLinearEquiv x)) ∧ ∀ i, θ (E i) = E' (e.indexEquiv i) := by
   classical
-  have : Finite I := (R.coroot_linearIndependent.map' φ
-    (LinearMap.ker_eq_bot.2 h.injective)).finite
+  have := h.finite_index
   let := Fintype.ofFinite I
   exact h.existsUnique_lieEquiv h' (h.isFiniteCartan hdiag) e
 
