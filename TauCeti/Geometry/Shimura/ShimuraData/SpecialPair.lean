@@ -6,7 +6,6 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.MumfordTate.Basic
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Image.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Quotient
 public import TauCeti.Geometry.Shimura.ShimuraData.Torus
 import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.MumfordTate.Connected
