@@ -37,7 +37,7 @@ inequality at exponent `q / p ≥ 1` moves the moment in `g` inside the `p`-th m
 `TauCeti.MomentBound.scalar`.
 
 For independent coefficients `ξ i` with a common unit law, such as real signs or uniform complex
-phases, the second moment of `∑ i, ξ i x i` is the Euclidean norm `√(∑ i, ‖x i‖ ^ 2)` of the family.
+phases, the L² norm of `∑ i, ξ i x i` is the Euclidean norm `√(∑ i, ‖x i‖ ^ 2)` of the family.
 The Kahane–Khintchine inequality bounds it by `8e` times the first moment
 (`MeasureTheory.Measure.IsUnitLaw.sqrt_sum_norm_sq_le_mul_integral_norm_sum_smul`).
 
@@ -136,7 +136,7 @@ theorem momentBound_innerProduct_iff {ν : Measure 𝕜} [SigmaFinite ν] {H : T
   ⟨MomentBound.scalar, fun h ↦ momentBound_iff.2 fun n x ↦
     eLpNorm_sum_smul_le_mul_eLpNorm_of_forall_scalar ν hp hpq hq (momentBound_iff.1 h n) x⟩
 
-/-- **Khintchine's inequality in inner-product spaces, from the second to the first moment.** For
+/-- **Khintchine's inequality in inner-product spaces, bounding the L² norm by the L¹ norm.** For
 independent coefficients `ξ i` with a common unit law, such as real signs or uniform complex phases,
 and vectors `x i` of an inner-product space, the Euclidean norm `√(∑ i ∈ t, ‖x i‖ ^ 2)` is at most
 `8e` times the first moment of `∑ i ∈ t, ξ i x i`. -/

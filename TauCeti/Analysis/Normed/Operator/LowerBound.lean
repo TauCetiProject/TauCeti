@@ -40,6 +40,8 @@ of `T` and `T'` are close, and `Q` almost vanishes on that of `T`.
 
 * `ContinuousLinearMap.norm_le_opNorm_mul_norm_of_comp_eq_id_of_ker_eq_bot`: the lower bound of an
   injective operator with a right inverse.
+* `Continuous.norm_le_mul_norm_of_eventually_sum_eq`: a lower bound from partial sums
+  that eventually invert the operator on a dense set.
 * `TauCeti.norm_le_mul_norm_apply_of_norm_sub_le`: the transferred lower bound.
 * `AntilipschitzWith.eventually_nhds_continuousLinearMap`: a bound below persists nearby.
 * `ContinuousLinearMap.norm_comp_le_of_range_subset`: the estimate of `Q ∘ S`.
@@ -101,6 +103,19 @@ theorem ContinuousLinearMap.norm_le_opNorm_mul_norm_of_comp_eq_id_of_ker_eq_bot 
   have h : Function.LeftInverse Q D := Function.RightInverse.leftInverse_of_injective
     (fun z ↦ congr($hQ z)) (LinearMap.ker_eq_bot.1 hD)
   simpa only [h y] using Q.le_opNorm (D y)
+
+/-- Suppose that for each `x` in the dense range of `f`, sufficiently large partial sums of
+`∑ i, S i (T x)` equal `x`. If a cofinal family of partial sums satisfies the bound
+`‖∑ i ∈ t, S i y‖ ≤ K ‖y‖` for every `y`, then `‖x‖ ≤ K ‖T x‖` for every `x`. -/
+theorem Continuous.norm_le_mul_norm_of_eventually_sum_eq {E F ι α : Type*}
+    [SeminormedAddCommGroup E] [SeminormedAddCommGroup F] {T : E → F} (hT : Continuous T)
+    {S : ι → F → E} {f : α → E} (hf : DenseRange f)
+    (hST : ∀ a, ∀ᶠ t in atTop, ∑ i ∈ t, S i (T (f a)) = f a)
+    {K : ℝ} (hK : ∃ᶠ t in atTop, ∀ y, ‖∑ i ∈ t, S i y‖ ≤ K * ‖y‖) (x : E) :
+    ‖x‖ ≤ K * ‖T x‖ := by
+  refine hf.induction_on x (isClosed_le continuous_norm (hT.norm.const_mul K)) fun a ↦ ?_
+  obtain ⟨t, ht, hat⟩ := (hK.and_eventually (hST a)).exists
+  simpa only [hat] using ht (T (f a))
 
 section Perturbation
 

@@ -23,7 +23,7 @@ Let `ξ i`, `i ∈ ι`, be independent random scalars with a common unit law
 (`MeasureTheory.Measure.IsUnitLaw`): random signs over `ℝ`, uniform phases over `ℂ`. For a finite
 set `t` of indices let `P_t f = ∑ i ∈ t, ξ i ⊗ ∫ conj (ξ i) f` be the truncation
 `TauCeti.BiorthogonalAt.truncation` of `Lᵖ(μ; Y)`. If `ι` is infinite and the operators `P_t` are
-uniformly bounded, then `Y` contains no copy of `c₀`
+uniformly bounded on a cofinal family of finite sets, then `Y` contains no copy of `c₀`
 (`MeasureTheory.Measure.IsUnitLaw.forall_not_antilipschitzWith_of_norm_truncation_le`), for every
 exponent `1 ≤ p ≤ ∞`.
 
@@ -46,7 +46,7 @@ modulus at least `√n / (8e) - 1`.
 
 public section
 
-open MeasureTheory ContinuousLinearMap ProbabilityTheory ZeroAtInftyContinuousMap
+open MeasureTheory ContinuousLinearMap ProbabilityTheory ZeroAtInftyContinuousMap Filter
 open scoped ENNReal NNReal ComplexConjugate ZeroAtInfty
 
 namespace TauCeti
@@ -142,22 +142,24 @@ theorem _root_.MeasureTheory.Measure.IsUnitLaw.sqrt_card_le_mul_one_add_norm_tru
   rwa [sub_le_iff_le_add', div_le_iff₀' (by positivity)] at hle
 
 /-- **Bounded truncations exclude `c₀`.** Let `ξ i`, `i ∈ ι`, be infinitely many independent
-coordinates with a common unit law, and let `1 ≤ p ≤ ∞`. If the truncations of `Lᵖ(μ; Y)` to finite
-sets of coordinates are uniformly bounded, then the Banach space `Y` contains no copy of `c₀`: no
-bounded operator from `c₀` to `Y` is bounded below. -/
+coordinates with a common unit law, and let `1 ≤ p ≤ ∞`. If the truncations of `Lᵖ(μ; Y)` are
+uniformly bounded on a cofinal family of finite sets, then the Banach space `Y` contains no
+copy of `c₀`. No bounded operator from `c₀` to `Y` is bounded below. -/
 theorem _root_.MeasureTheory.Measure.IsUnitLaw.forall_not_antilipschitzWith_of_norm_truncation_le
     [Infinite ι] {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℝ Y] [NormedSpace 𝕜 Y]
     [CompleteSpace Y] (hν : ν.IsUnitLaw) (hi : iIndepFun ξ μ) (hξ : ∀ i, HasLaw (ξ i) ν μ)
-    {K : ℝ}
-    (hK : ∀ t, ‖(hν.biorthogonalAt_self (fun _ _ hij ↦ hi.indepFun hij) hξ p).truncation Y t‖ ≤ K)
+    {K : ℝ} (hK : ∃ᶠ t in atTop,
+      ‖(hν.biorthogonalAt_self (fun _ _ hij ↦ hi.indepFun hij) hξ p).truncation Y t‖ ≤ K)
     (T : C₀(ℕ, 𝕜) →L[𝕜] Y) (B : ℝ≥0) : ¬AntilipschitzWith B T := by
   intro hT
   obtain ⟨n, hn⟩ := exists_nat_gt ((8 * Real.exp 1 * (1 + B * K * ‖T‖)) ^ 2)
-  obtain ⟨t, rfl⟩ := Infinite.exists_subset_card_eq ι n
-  refine (Real.lt_sqrt_of_sq_lt hn).not_ge ((hν.sqrt_card_le_mul_one_add_norm_truncation (p := p)
+  obtain ⟨s, rfl⟩ := Infinite.exists_subset_card_eq ι n
+  obtain ⟨t, ht, hst⟩ := (hK.and_eventually (eventually_ge_atTop s)).exists
+  have hn' := hn.trans_le (Nat.cast_le.mpr (Finset.card_le_card hst))
+  refine (Real.lt_sqrt_of_sq_lt hn').not_ge ((hν.sqrt_card_le_mul_one_add_norm_truncation (p := p)
     hi hξ t).trans ?_)
   gcongr
   exact (BiorthogonalAt.norm_truncation_le_of_antilipschitzWith _ t hT).trans
-    (by gcongr; exact hK t)
+    (by gcongr)
 
 end TauCeti

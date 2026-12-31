@@ -16,8 +16,8 @@ Let `p` and `q` be Hölder conjugate exponents. The integral pairing
 `c ⊗ φ` with `c ∈ L^q(μ)` and `φ ∈ X⋆` to the functional `f ↦ φ (∫ c f dμ)`
 (`TauCeti.bochnerDualMap_toSpanSingleton_compLp_apply`). It pairs `g ∈ L^q(μ; X⋆)` with an
 elementary tensor `c ⊗ x`, where `c ∈ Lᵖ(μ)` and `x ∈ X`, to the value of the moment `∫ c g dμ`
-at `x` (`TauCeti.bochnerDualMap_apply_toSpanSingleton_compLp`). The measure is arbitrary and both
-exponents may be infinite.
+at `x` (`TauCeti.bochnerDualMap_apply_toSpanSingleton_compLp`). The measure is arbitrary and either
+exponent may be infinite.
 
 ## References
 

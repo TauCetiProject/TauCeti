@@ -13,10 +13,10 @@ import Mathlib.Analysis.Normed.Module.HahnBanach
 import TauCeti.Analysis.Normed.Module.WeaklyUnconditionallyCauchy
 import TauCeti.Analysis.Normed.Operator.BanachSteinhaus
 import TauCeti.Analysis.Normed.Operator.Basic
+import TauCeti.Analysis.Normed.Operator.LowerBound
 import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Transpose
 import TauCeti.MeasureTheory.Function.Lp.BochnerDual.ElementaryTensor
 import TauCeti.MeasureTheory.Function.Lp.BochnerDual.OperatorNorm
-import TauCeti.MeasureTheory.Function.Lp.Integral.Basic
 import TauCeti.Probability.RandomSums.FirstChaos.C0
 import TauCeti.Probability.RandomSums.LpC0
 
@@ -94,16 +94,6 @@ variable {𝕜 E F ι : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace
   [NormedAddCommGroup F] [NormedSpace 𝕜 F] {T : E →L[𝕜] StrongDual 𝕜 F}
   {S : ι → StrongDual 𝕜 F →L[𝕜] E}
 
-/-- Suppose that for every `x` in the dense range of `f` the sufficiently large partial sums of
-`∑ i, S i (T x)` are equal to `x`. If arbitrarily large partial sums of the operators `S i` are
-bounded by `K`, then `‖x‖ ≤ K ‖T x‖` for every `x`. -/
-private theorem norm_le_mul_norm_of_eventually_sum_eq {α : Type*} {f : α → E} (hf : DenseRange f)
-    (hST : ∀ a, ∀ᶠ t in atTop, ∑ i ∈ t, S i (T (f a)) = f a) {K : ℝ}
-    (hK : ∃ᶠ t in atTop, ∀ φ, ‖∑ i ∈ t, S i φ‖ ≤ K * ‖φ‖) (x : E) : ‖x‖ ≤ K * ‖T x‖ := by
-  refine hf.induction_on x (isClosed_le continuous_norm (T.continuous.norm.const_mul K)) fun a ↦ ?_
-  obtain ⟨t, ht, hat⟩ := (hK.and_eventually (hST a)).exists
-  simpa only [hat] using ht (T (f a))
-
 /-- If the series `∑ i, S i φ` converges for every functional `φ`, then its partial sums are bounded
 by a common multiple of `‖φ‖`. This is `ContinuousLinearMap.exists_norm_sum_le_of_forall_summable`,
 stated for a dual space because its instance arguments are not found when it is applied to the dual
@@ -135,7 +125,8 @@ end Operator
 
 namespace firstChaos
 
-variable {Ω ι κ 𝕜 X : Type*} [MeasurableSpace Ω] [RCLike 𝕜] [NormedAddCommGroup X]
+variable {Ω ι κ 𝕜 X : Type*} [MeasurableSpace Ω] [NontriviallyNormedField 𝕜]
+  [NormedSpace ℝ 𝕜] [SMulCommClass ℝ 𝕜 𝕜] [CompleteSpace 𝕜] [NormedAddCommGroup X]
   [NormedSpace 𝕜 X] {μ : Measure Ω} {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
   [q.HolderConjugate p] (a : ι → Lp 𝕜 p μ) (c : κ → Lp 𝕜 q μ)
 
@@ -154,7 +145,7 @@ theorem dualMap_apply_eq_bochnerDualMap (G : firstChaos c (StrongDual 𝕜 X)) (
   simp only [dualMap, comp_apply, precomp_apply, Submodule.subtypeL_apply]
 
 /-- The integral formula for the pairing of two spans. -/
-@[simp]
+@[simp low]
 theorem dualMap_apply (G : firstChaos c (StrongDual 𝕜 X)) (F : firstChaos a X) :
     dualMap X a c G F = ∫ ω, (G : Lp (StrongDual 𝕜 X) q μ) ω ((F : Lp X p μ) ω) ∂μ :=
   (dualMap_apply_eq_bochnerDualMap a c G F).trans (bochnerDualMap_apply _ _)
@@ -166,11 +157,14 @@ theorem norm_dualMap_apply_le (G : firstChaos c (StrongDual 𝕜 X)) : ‖dualMa
     exact le_of_opNorm_le _ (norm_bochnerDualMap_apply_le (G : Lp (StrongDual 𝕜 X) q μ)) _
 
 /-- The pairing of two elementary tensors is the product of the scalar pairings. -/
+@[simp]
 theorem dualMap_chaosTerm_chaosTerm (j : κ) (φ : StrongDual 𝕜 X) (i : ι) (x : X) :
     dualMap X a c (chaosTerm c j φ) (chaosTerm a i x) = (∫ ω, c j ω * a i ω ∂μ) * φ x := by
   rw [dualMap_apply_eq_bochnerDualMap, coe_chaosTerm, coe_chaosTerm,
-    bochnerDualMap_apply_toSpanSingleton_compLp, Lp.integral_smul_toSpanSingleton_compLp,
-    smul_apply, smul_eq_mul]
+    bochnerDualMap_apply_of_ae_eq ((toSpanSingleton 𝕜 φ).coeFn_compLp (c j))
+      ((toSpanSingleton 𝕜 x).coeFn_compLp (a i)), mul_comm _ (φ x), ← smul_eq_mul,
+    ← integral_smul]
+  simp only [toSpanSingleton_apply, smul_apply, map_smul, smul_eq_mul, mul_assoc, mul_comm]
 
 end firstChaos
 
@@ -206,6 +200,7 @@ def dualTerm (i : ι) : StrongDual 𝕜 (firstChaos h.coord X) →L[𝕜]
 
 /-- The `i`-th term of the series of `φ` is the elementary tensor of `conj (b i)` with the `i`-th
 coefficient `x ↦ φ (a i ⊗ x)` of `φ`. -/
+@[simp]
 theorem dualTerm_apply (i : ι) (φ : StrongDual 𝕜 (firstChaos h.coord X)) :
     h.dualTerm q i φ = chaosTerm (h.conj_symm q).coord i (φ.comp (chaosTerm h.coord i)) := by
   simp only [dualTerm, comp_apply, precomp_apply]
@@ -264,8 +259,9 @@ theorem norm_le_mul_norm_dualMap_of_norm_sum_dualTerm_le {K : ℝ}
       ‖∑ i ∈ t, h.dualTerm q i φ‖ ≤ K * ‖φ‖)
     (G : firstChaos (h.conj_symm q).coord (StrongDual 𝕜 X)) :
     ‖G‖ ≤ K * ‖firstChaos.dualMap X h.coord (h.conj_symm q).coord G‖ :=
-  norm_le_mul_norm_of_eventually_sum_eq
-    (T := firstChaos.dualMap X h.coord (h.conj_symm q).coord) (S := fun i : ι ↦ h.dualTerm q i)
+  Continuous.norm_le_mul_norm_of_eventually_sum_eq
+    (firstChaos.dualMap X h.coord (h.conj_symm q).coord).continuous
+    (S := fun i : ι ↦ h.dualTerm q i)
     (firstChaos.denseRange_synthesis (h.conj_symm q).coord)
     h.eventually_sum_dualTerm_dualMap_synthesis hK G
 
@@ -283,13 +279,13 @@ theorem exists_forall_norm_sum_dualTerm_le :
       ‖∑ i ∈ t, h.dualTerm q i φ‖ ≤ K * ‖φ‖ :=
   exists_forall_norm_sum_apply_le hs
 
-include hs in
-/-- If the coefficient series of every functional converges, then an element of the span of the
-conjugated tests is determined by its pairing with the span in `Lᵖ(μ; X)`. -/
-theorem dualMap_injective :
+/-- A uniform bound on a cofinal family of partial sums of the coefficient series ensures that
+the pairing with the span in `Lᵖ(μ; X)` determines each element of the span of conjugated tests. -/
+theorem dualMap_injective {K : ℝ}
+    (hK : ∃ᶠ t in atTop, ∀ φ : StrongDual 𝕜 (firstChaos h.coord X),
+      ‖∑ i ∈ t, h.dualTerm q i φ‖ ≤ K * ‖φ‖) :
     Function.Injective (firstChaos.dualMap X h.coord (h.conj_symm q).coord) :=
-  (h.exists_forall_norm_sum_dualTerm_le hs).elim fun _ hK ↦ injective_of_norm_le_mul_norm
-    (h.norm_le_mul_norm_dualMap_of_norm_sum_dualTerm_le (.of_forall hK))
+  injective_of_norm_le_mul_norm (h.norm_le_mul_norm_dualMap_of_norm_sum_dualTerm_le hK)
 
 include hs in
 /-- If the coefficient series of every functional converges, then integration represents every
@@ -303,7 +299,8 @@ converges, then integration identifies the closed span of the conjugated tests i
 the dual of the closed span of the coordinates in `Lᵖ(μ; X)`. -/
 def dualEquiv : firstChaos (h.conj_symm q).coord (StrongDual 𝕜 X) ≃L[𝕜]
     StrongDual 𝕜 (firstChaos h.coord X) :=
-  equivOfBijective ⟨h.dualMap_injective hs, h.dualMap_surjective hs⟩
+  equivOfBijective ⟨(h.exists_forall_norm_sum_dualTerm_le hs).elim fun _ hK ↦
+    h.dualMap_injective (.of_forall hK), h.dualMap_surjective hs⟩
 
 /-- The isomorphism with the dual is given by integration. -/
 @[simp]
@@ -544,9 +541,9 @@ theorem summable_dualTerm (hi : iIndepFun ξ μ) (hν : ν.IsUnitLaw) (hξ : ∀
   have hconj : HasLaw (conj : 𝕜 → 𝕜) ν ν := ⟨hm.aemeasurable, hν.map_star_eq⟩
   exact h.summable_dualTerm_of_forall_not_antilipschitzWith hp hK
     (hν.forall_not_antilipschitzWith_of_norm_truncation_le (p := q)
-      (hi.comp (fun _ ↦ conj) fun _ ↦ hm) (fun i ↦ hconj.comp (hξ i)) fun t ↦
+      (hi.comp (fun _ ↦ conj) fun _ ↦ hm) (fun i ↦ hconj.comp (hξ i)) (.of_forall fun t ↦
         (h.norm_truncation_conj_symm t (.inl hp) (.inr fun s hs h0 ↦
-          ⟨s, subset_rfl, hs, h0, measure_lt_top μ s⟩)).trans_le (hK t)) φ
+          ⟨s, subset_rfl, hs, h0, measure_lt_top μ s⟩)).trans_le (hK t))) φ
 
 /-- **The dual of the span of random sums.** Let `ξ i`, `i ∈ ι`, be independent coordinates with a
 common unit law, such as real signs or uniform complex phases, over an arbitrary index set, and let
