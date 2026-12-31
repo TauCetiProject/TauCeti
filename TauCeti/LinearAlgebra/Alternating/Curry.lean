@@ -197,8 +197,8 @@ theorem interiorProduct_fin_zero (f : M [⋀^Fin 0]→ₗ[R] N) (x : M) : f.inte
 
 /-- In positive degree, the interior product is `AlternatingMap.curryLeft`. -/
 @[simp]
-theorem interiorProduct_succ (f : M [⋀^Fin (p + 1)]→ₗ[R] N) (x : M) :
-    f.interiorProduct x = f.curryLeft x := (rfl)
+theorem interiorProduct_succ (f : M [⋀^Fin (p + 1)]→ₗ[R] N) :
+    f.interiorProduct = f.curryLeft := (rfl)
 
 /-- Inserting the same vector twice gives zero. -/
 @[simp]
