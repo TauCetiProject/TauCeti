@@ -383,12 +383,9 @@ theorem integral_periodize_hyperbolicLaplacian_mul_conj_eq_integral_mul_conj_per
       (continuous_of_contDiffOn_comp_ofComplex hC₂),
     integral_hyperbolicLaplacian_mul_conj_eq_integral_mul_conj_hyperbolicLaplacian
       (fun z _ ↦ (contDiffOn_periodize hh₁ hC₁).contDiffAt_coe_upperHalfPlane z) hC₂ hh₂]
-  simp_rw [← periodize_conj]
-  exact (integral_mul_periodize Γ (h := fun z ↦ conj (hyperbolicLaplacian h₂ z))
-    (Γ.integrable_periodize hh₁
-      (continuous_of_contDiffOn_comp_ofComplex hC₁)).locallyIntegrable
-    (hh₂.hyperbolicLaplacian.comp_left (map_zero _))
-    (Complex.continuous_conj.comp (continuous_hyperbolicLaplacian hC₂))).symm
+  exact (Γ.integral_mul_conj_periodize (Γ.integrable_periodize hh₁
+    (continuous_of_contDiffOn_comp_ofComplex hC₁)).locallyIntegrable
+    hh₂.hyperbolicLaplacian (continuous_hyperbolicLaplacian hC₂)).symm
 
 variable {Γ}
 
