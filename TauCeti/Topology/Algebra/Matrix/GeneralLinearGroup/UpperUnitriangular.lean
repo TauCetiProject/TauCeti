@@ -13,7 +13,6 @@ public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.LastColumn
 public import TauCeti.Topology.Algebra.Group.CompactOpenSubgroup
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.DiagonalConjugation
 import TauCeti.Topology.Algebra.Group.Conjugacy
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Corner

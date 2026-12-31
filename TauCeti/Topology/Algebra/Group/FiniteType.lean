@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Topology.Algebra.Group.Quotient
 public import TauCeti.GroupTheory.DoubleCoset.ClassSum
+import TauCeti.GroupTheory.DoubleCoset.Inv
 import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
+import TauCeti.Topology.Algebra.Group.DoubleCoset
 import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
@@ -47,32 +49,12 @@ variable {G : Type*} [Group G] [TopologicalSpace G]
 theorem finite_doubleCoset_of_compactSpace_quotient [SeparatelyContinuousMul G]
     (Γ K : Subgroup G) [CompactSpace (G ⧸ Γ)] (hK : IsOpen (K : Set G)) :
     Finite (DoubleCoset.Quotient (Γ : Set G) K) := by
-  classical
-  -- The open sets which are images of `K g` cover `G ⧸ Γ`. A finite subcover supplies
-  -- representatives for the inverse double cosets.
-  let U (g : G) : Set (G ⧸ Γ) := QuotientGroup.mk '' ((K : Set G) * {g})
-  have hU (g : G) : IsOpen (U g) := QuotientGroup.isOpenMap_coe _ hK.mul_right
-  have hcover : (univ : Set (G ⧸ Γ)) ⊆ ⋃ g, U g := by
-    intro q _
-    obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
-    exact mem_iUnion.mpr ⟨g, g, ⟨1, K.one_mem, g, mem_singleton _, one_mul g⟩, rfl⟩
-  obtain ⟨S, hS⟩ := isCompact_univ.elim_finite_subcover U hU hcover
-  have himage : (fun g : G ↦ DoubleCoset.mk Γ K g⁻¹) '' (S : Set G) = univ := by
-    apply eq_univ_of_forall
-    intro q
-    obtain ⟨g, hg, y, hy, hyq⟩ :=
-      mem_iUnion₂.mp (hS (mem_univ (QuotientGroup.mk (q.out⁻¹) : G ⧸ Γ)))
-    obtain ⟨k, hk, z, hz, hprod⟩ := hy
-    have hz' : z = g := mem_singleton_iff.mp hz
-    rw [hz'] at hprod
-    rw [← hprod] at hyq
-    refine ⟨g, hg, ?_⟩
-    rw [← DoubleCoset.out_eq' q]
-    apply DoubleCoset.eq.mpr
-    have hγ : (k * g)⁻¹ * q.out⁻¹ ∈ Γ := QuotientGroup.eq.mp hyq
-    refine ⟨((k * g)⁻¹ * q.out⁻¹)⁻¹, Γ.inv_mem hγ, k⁻¹, K.inv_mem hk, ?_⟩
-    simp [mul_inv_rev, mul_assoc]
-  exact finite_univ_iff.mp (himage ▸ S.finite_toSet.image _)
+  -- The compact set `G ⧸ Γ` meets only finitely many double cosets in `K \ G / Γ`, and inversion
+  -- identifies these with the double cosets in `Γ \ G / K`.
+  have h := DoubleCoset.finite_image_mk_preimage_mk Γ hK (isCompact_univ (X := G ⧸ Γ))
+  rw [preimage_univ, image_univ, (DoubleCoset.isOpenQuotientMap_mk K Γ).surjective.range_eq,
+    finite_univ_iff] at h
+  exact .of_equiv _ (DoubleCoset.quotientInvEquiv K Γ)
 
 /-- An open subgroup of `G` has finitely many orbits on a compact coset space `G ⧸ Γ`. -/
 instance _root_.QuotientGroup.finite_orbitRel_quotient [SeparatelyContinuousMul G]
