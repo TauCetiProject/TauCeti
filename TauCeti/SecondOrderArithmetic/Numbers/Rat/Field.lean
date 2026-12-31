@@ -560,6 +560,25 @@ theorem le_iff (x y : CodedRat N) :
     mkRep hB hI a₁ b₁ d₁ hd₁ ≤ mkRep hB hI a₂ b₂ d₂ hd₂ ↔ RatLe a₁ b₁ d₁ a₂ b₂ d₂ := by
   rw [le_iff hB hI, lt_mkRep_iff hB hI, mkRep_eq_iff hB hI, ratLe_iff_ratLt_or_ratEq]
 
+/-- A canonical rational representative `(a - b) / d` with `0 < d` is positive iff its signed
+numerator `a - b` is positive in `CodedInt N`. -/
+theorem zero_lt_mkRep_iff_codedInt {a b d : N} (hd : L2.lt L2.zero d) :
+    letI := field hB hI
+    letI := linearOrder hB hI
+    letI := CodedInt.commRing hB hI
+    letI := CodedInt.linearOrder hB hI
+    (0 : CodedRat N) < mkRep hB hI a b d hd ↔
+      (0 : CodedInt N) < CodedInt.mkPair hB hI a b := by
+  let := L2.commSemiring hB hI
+  let := L2.linearOrder hB hI
+  let : CompatibleArith N := compatibleArithOfStructure (N := N)
+  let := CodedInt.commRing hB hI
+  let := CodedInt.linearOrder hB hI
+  rw [zero_eq hB hI, ← mkRep_zero hB hI, lt_iff hB hI, lt_mkRep_iff hB hI,
+    ratLt_iff_codedInt hB hI]
+  simp only [CodedInt.mkPair_zero_zero hB hI, ← CodedInt.zero_eq hB hI,
+    MulZeroClass.zero_mul, L2.one_eq, CodedInt.ofNat_one hB hI, _root_.mul_one]
+
 private theorem add_le_add_left_aux (x y z : CodedRat N) :
     letI := field hB hI; letI := linearOrder hB hI; x ≤ y → z + x ≤ z + y := by
   let := field hB hI
@@ -589,23 +608,6 @@ private theorem add_le_add_left_aux (x y z : CodedRat N) :
           (CodedInt.ofNat hB hI d₃ * CodedInt.ofNat hB hI d₃) :=
         _root_.add_le_add_right hmul _
     _ = _ := by ring
-
-private theorem zero_lt_mkRep_iff_codedInt {a b d : N} (hd : L2.lt L2.zero d) :
-    letI := field hB hI
-    letI := linearOrder hB hI
-    letI := CodedInt.commRing hB hI
-    letI := CodedInt.linearOrder hB hI
-    (0 : CodedRat N) < mkRep hB hI a b d hd ↔
-      (0 : CodedInt N) < CodedInt.mkPair hB hI a b := by
-  let := L2.commSemiring hB hI
-  let := L2.linearOrder hB hI
-  let : CompatibleArith N := compatibleArithOfStructure (N := N)
-  let := CodedInt.commRing hB hI
-  let := CodedInt.linearOrder hB hI
-  rw [zero_eq hB hI, ← mkRep_zero hB hI, lt_iff hB hI, lt_mkRep_iff hB hI,
-    ratLt_iff_codedInt hB hI]
-  simp only [CodedInt.mkPair_zero_zero hB hI, ← CodedInt.zero_eq hB hI,
-    MulZeroClass.zero_mul, L2.one_eq, CodedInt.ofNat_one hB hI, _root_.mul_one]
 
 private theorem mul_pos_aux (x y : CodedRat N) :
     letI := field hB hI; letI := linearOrder hB hI; 0 < x → 0 < y → 0 < x * y := by
