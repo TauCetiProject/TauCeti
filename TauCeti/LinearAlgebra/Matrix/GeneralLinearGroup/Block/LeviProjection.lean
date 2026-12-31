@@ -57,14 +57,6 @@ section Product
 variable {m α : Type*} [Fintype m] [DecidableEq m] [DecidableEq α] {R : Type*} [CommRing R]
   {b : m → α}
 
-/-- The diagonal blocks of the product of a square matrix with a block diagonal invertible matrix
-are the products of the diagonal blocks. -/
-theorem _root_.Matrix.toSquareBlock_mul_of_mem_leviSubgroup (M : Matrix m m R) {C : GL m R}
-    (hC : C ∈ leviSubgroup b R) (a : α) :
-    (M * C.val).toSquareBlock b a = M.toSquareBlock b a * C.val.toSquareBlock b a := by
-  simpa [toSquareBlock_one] using toSquareBlock_mul_mul_of_blockDiagonal a 1 M C.val
-    (fun _ _ hij ↦ Matrix.one_apply_ne (ne_of_apply_ne b hij)) ((mem_leviSubgroup b).1 hC)
-
 namespace BlockTriangularGroup
 
 /-- The invertible diagonal block of a Levi matrix at the label `a`. -/
@@ -72,11 +64,11 @@ def leviDiagBlock {C : GL m R} (hC : C ∈ leviSubgroup b R) (a : α) : GL {i //
   val := C.val.toSquareBlock b a
   inv := C⁻¹.val.toSquareBlock b a
   val_inv := by
-    rw [← toSquareBlock_mul_of_mem_leviSubgroup _ (inv_mem hC), ← Units.val_mul, mul_inv_cancel,
-      Units.val_one, toSquareBlock_one]
+    rw [← toSquareBlock_mul_of_blockDiagonal _ ((mem_leviSubgroup b).1 (inv_mem hC)),
+      ← Units.val_mul, mul_inv_cancel, Units.val_one, toSquareBlock_one]
   inv_val := by
-    rw [← toSquareBlock_mul_of_mem_leviSubgroup _ hC, ← Units.val_mul, inv_mul_cancel,
-      Units.val_one, toSquareBlock_one]
+    rw [← toSquareBlock_mul_of_blockDiagonal _ ((mem_leviSubgroup b).1 hC), ← Units.val_mul,
+      inv_mul_cancel, Units.val_one, toSquareBlock_one]
 
 /-- The matrix of a Levi diagonal block is the corresponding square submatrix. -/
 @[simp]
@@ -105,11 +97,16 @@ noncomputable def leviSubgroupMulEquiv : leviSubgroup b R ≃* ∀ a, GL {i // b
         (blockDiagonal' fun a ↦ (g a)⁻¹.val))
       (by rw [reindex_blockDiagonal'_mul]; simp [← Pi.one_def]),
     (mem_leviSubgroup b).2 fun _ _ ↦ reindex_blockDiagonal'_apply_ne _⟩
-  left_inv g := Subtype.ext <| Units.ext <|
-    reindex_blockDiagonal'_toBlock_eq_iff.2 ((mem_leviSubgroup b).1 g.property)
-  right_inv _ := funext fun a ↦ Units.ext <| toSquareBlock_reindex_blockDiagonal' _ a
-  map_mul' _ h := funext fun a ↦ Units.ext <|
-    toSquareBlock_mul_of_mem_leviSubgroup _ h.property a
+  left_inv g := Subtype.ext <| Units.ext <| by
+    simp only [Units.val_mkOfMulEqOne, BlockTriangularGroup.coe_leviDiagBlock, toSquareBlock_def]
+    exact reindex_blockDiagonal'_toBlock_eq_iff.2 ((mem_leviSubgroup b).1 g.property)
+  right_inv g := funext fun a ↦ Units.ext <| by
+    rw [BlockTriangularGroup.coe_leviDiagBlock, Units.val_mkOfMulEqOne,
+      toSquareBlock_reindex_blockDiagonal']
+  map_mul' g h := funext fun a ↦ Units.ext <| by
+    rw [Pi.mul_apply, Units.val_mul]
+    simp only [BlockTriangularGroup.coe_leviDiagBlock, Subgroup.coe_mul, Units.val_mul]
+    exact toSquareBlock_mul_of_blockDiagonal _ ((mem_leviSubgroup b).1 h.property) a
 
 /-- The component at the label `a` of a block diagonal matrix is its diagonal block at `a`. -/
 @[simp]
@@ -125,6 +122,13 @@ theorem coe_leviSubgroupMulEquiv_symm_apply (g : ∀ a, GL {i // b i = a} R) :
       reindex (Equiv.sigmaFiberEquiv b) (Equiv.sigmaFiberEquiv b)
         (blockDiagonal' fun a ↦ (g a).val) :=
   (rfl)
+
+/-- The diagonal blocks of the block diagonal matrix with the blocks `g a` are the `g a`. -/
+@[simp]
+theorem BlockTriangularGroup.leviDiagBlock_leviSubgroupMulEquiv_symm
+    (g : ∀ a, GL {i // b i = a} R) (a : α) :
+    leviDiagBlock ((leviSubgroupMulEquiv R b).symm g).property a = g a := by
+  rw [← leviSubgroupMulEquiv_apply, MulEquiv.apply_symm_apply]
 
 end Product
 

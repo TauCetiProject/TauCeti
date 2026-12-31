@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.LinearAlgebra.Matrix.Reindex
+import TauCeti.LinearAlgebra.Matrix.Block
 
 /-!
 # Block diagonal matrices on the fibres of a labelling
@@ -17,12 +18,16 @@ gives a block diagonal matrix with rows `m` and columns `n`: it is `Matrix.block
 reindexed along `Equiv.sigmaFiberEquiv`. These matrices are multiplied block by block. The type of
 labels may be infinite, unlike in `Matrix.blockDiagonal'_mul`.
 
-Which matrices have this form is `Matrix.reindex_blockDiagonal'_toBlock_eq_iff`.
+Which matrices have this form is `Matrix.reindex_blockDiagonal'_toBlock_eq_iff`. For a square matrix
+it means that the entries between different labels vanish, and then the diagonal blocks of a product
+with any other square matrix are the products of the diagonal blocks.
 
 ## Main results
 
 * `Matrix.reindex_blockDiagonal'_apply_ne`: the entries between different labels vanish.
 * `Matrix.reindex_blockDiagonal'_mul`: the product is formed block by block.
+* `Matrix.toSquareBlock_mul_of_blockDiagonal`: the diagonal blocks of `M * C`, for `C` block diagonal
+  and `M` arbitrary.
 -/
 
 public section
@@ -64,5 +69,14 @@ theorem reindex_blockDiagonal'_mul [Fintype n] [NonUnitalNonAssocSemiring S]
   · rw [blockDiagonal'_apply_ne, zero_mul]
     rw [Equiv.sigmaFiberEquiv_symm_apply_fst]
     exact fun h ↦ hj ⟨⟨j, h.symm⟩, rfl⟩
+
+/-- The diagonal blocks of the product of a square matrix with a block diagonal matrix are the
+products of the diagonal blocks. -/
+theorem toSquareBlock_mul_of_blockDiagonal [Fintype m] [NonUnitalNonAssocSemiring S]
+    (M : Matrix m m S) {C : Matrix m m S} (hC : ∀ i j, b i ≠ b j → C i j = 0) (a : α) :
+    (M * C).toSquareBlock b a = M.toSquareBlock b a * C.toSquareBlock b a := by
+  simp only [toSquareBlock_def]
+  exact toBlock_mul_of_mul_eq_zero M C _ (b · = a) _ fun _ j k _ hj hk ↦ by
+    rw [hC j k (by rw [hk]; exact hj), mul_zero]
 
 end Matrix
