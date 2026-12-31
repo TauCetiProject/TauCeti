@@ -105,7 +105,7 @@ end Functions
 
 section Lattice
 
-variable {H : Type*} [CommRing H] [HopfAlgebra K H] {C : Set (FiniteAdelicPoints R K H)}
+variable {H : Type*} [Semiring H] [HopfAlgebra K H] {C : Set (FiniteAdelicPoints R K H)}
   {V : Type*} [AddCommGroup V] [Module K V] [Module.Finite K V] [Comodule K H V]
   [Module R V] [IsScalarTower R K V] {L M : Submodule R V}
 
