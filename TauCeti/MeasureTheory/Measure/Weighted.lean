@@ -165,17 +165,16 @@ theorem eq_restrict_add_withDensity_weighted {μ : Measure α} {w : α → ℝ�
 total weight divided by the weight, almost everywhere for the weighted measure. -/
 theorem rnDeriv_weighted_right (μ : Measure α) {w : α → ℝ≥0} (hw : AEMeasurable w μ) :
     μ.rnDeriv (μ.weighted w) =ᵐ[μ.weighted w] fun x => (∫⁻ y, (w y : ℝ≥0∞) ∂μ) / w x := by
-  -- For a zero or infinite total weight, the weighted measure is `0`.
+  -- For a zero total weight `Z`, the weighted measure is `0`.
   rcases eq_or_ne (∫⁻ x, (w x : ℝ≥0∞) ∂μ) 0 with h0 | h0
   · rw [weighted_eq_zero_of_lintegral_eq_zero h0, ae_zero]
     exact Filter.eventually_bot
-  rcases eq_or_ne (∫⁻ x, (w x : ℝ≥0∞) ∂μ) ∞ with hfin | hfin
-  · rw [weighted_eq_zero_of_lintegral_eq_top hfin, ae_zero]
-    exact Filter.eventually_bot
-  -- Otherwise, identify the density by uniqueness of the Lebesgue decomposition.
-  exact (eq_rnDeriv₀ (aemeasurable_const.div (hw.coe_nnreal_ennreal.mono_ac
-    weighted_absolutelyContinuous)) (restrict_mutuallySingular_weighted hw)
-    (eq_restrict_add_withDensity_weighted hw h0 hfin)).symm
+  -- Otherwise, the weighted measure has density `Z⁻¹ * w`, whose inverse is `Z / w`.
+  have hσ : SigmaFinite (μ.weighted w) := inferInstance
+  rw [weighted_eq_withDensity μ hw] at hσ ⊢
+  filter_upwards [rnDeriv_self_withDensity (hw.coe_nnreal_ennreal.const_mul _)] with x hx
+  rw [hx, Pi.inv_apply, ENNReal.mul_inv (.inr ENNReal.coe_ne_top) (.inl (ENNReal.inv_ne_top.2 h0)),
+    inv_inv, div_eq_mul_inv]
 
 /-- For an almost everywhere measurable weight with positive finite total weight, the singular
 part of the base measure with respect to the weighted measure is its restriction to the zero set
@@ -183,12 +182,10 @@ of the weight. -/
 theorem singularPart_weighted_right {μ : Measure α} {w : α → ℝ≥0} (hw : AEMeasurable w μ)
     (h0 : ∫⁻ x, (w x : ℝ≥0∞) ∂μ ≠ 0) (hfin : ∫⁻ x, (w x : ℝ≥0∞) ∂μ ≠ ∞) :
     μ.singularPart (μ.weighted w) = μ.restrict {x | w x = 0} := by
-  -- Replace the density `Z / w` by a measurable representative.
-  have hg : AEMeasurable (fun x => (∫⁻ y, (w y : ℝ≥0∞) ∂μ) / w x) (μ.weighted w) :=
-    aemeasurable_const.div (hw.coe_nnreal_ennreal.mono_ac weighted_absolutelyContinuous)
-  refine (eq_singularPart hg.measurable_mk (restrict_mutuallySingular_weighted hw) ?_).symm
-  rw [← withDensity_congr_ae hg.ae_eq_mk]
-  exact eq_restrict_add_withDensity_weighted hw h0 hfin
+  rw [weighted_eq_withDensity μ hw, singularPart_self_withDensity
+    (hw.coe_nnreal_ennreal.const_mul _)
+    (ae_of_all _ fun _ => ENNReal.mul_ne_top (ENNReal.inv_ne_top.2 h0) ENNReal.coe_ne_top)]
+  simp [hfin]
 
 /-- A weighted measure is zero exactly when the total weight is zero or infinite. -/
 theorem weighted_eq_zero_iff {μ : Measure α} {w : α → ℝ≥0} :

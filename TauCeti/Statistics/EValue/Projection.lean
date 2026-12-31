@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
+public import Mathlib.MeasureTheory.Measure.WithDensity
 public import TauCeti.Statistics.EValue.Basic
-import TauCeti.MeasureTheory.Measure.Decomposition.WithDensity
+import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
 # The alternative and its reverse information projection
@@ -18,29 +18,36 @@ alternative. A numeraire is an e-variable `X` for `S` such that
 with respect to `P` is then the reverse information projection of `P` on `S`. This file compares `P`
 with this measure.
 
-The results are stated for a function `X` such that `∫⁻ Y / X ∂P ≤ c` for every e-variable `Y`
-for `S`, with an arbitrary bound `c`. A numeraire has this property for
-`c = P {X ≠ 0 ∧ X ≠ ∞}`.
-
-* `TauCeti.withDensity_inv_univ_le`: the projection has mass at most `c`. So for a numeraire it has
-  mass at most `P {X ≠ 0 ∧ X ≠ ∞}`, and in particular at most the mass of `P`.
-* `TauCeti.rnDeriv_withDensity_inv`: the density of `P` with respect to the projection is `X`,
-  almost everywhere for the projection, and also for `P` if `X` is finite `P`-almost everywhere
-  (`TauCeti.rnDeriv_withDensity_inv_of_ae_ne_top`).
-* `TauCeti.singularPart_withDensity_inv`: the singular part of `P` with respect to the projection is
-  the restriction of `P` to `{X = ∞}`.
+* `TauCeti.withDensity_inv_univ_le`: if `∫⁻ Y / X ∂P ≤ c` for every e-variable `Y` for `S`, the
+  measure with density `X⁻¹` has mass at most `c`. This holds for every function `X` and every `c`
+  in `[0, ∞]`. For a numeraire, `c = P {X ≠ 0 ∧ X ≠ ∞}`, so the mass of the projection is at most
+  the mass of `P`.
 * `TauCeti.IsEVar.absolutelyContinuous_withDensity_inv`: if `X` is an e-variable and `P` is
   absolutely continuous with respect to a measure of `S`, then `P` is absolutely continuous with
-  respect to the projection. In general this holds if and only if `X` is finite `P`-almost
-  everywhere (`MeasureTheory.absolutelyContinuous_withDensity_inv_self_iff`).
+  respect to the measure with density `X⁻¹`. This does not use the bound on ratios. In general the
+  absolute continuity holds if and only if `X` is finite `P`-almost everywhere
+  (`MeasureTheory.absolutelyContinuous_self_withDensity_inv_iff`).
+
+The Lebesgue decomposition of `P` with respect to the projection does not depend on `S`, and it is
+given by results on arbitrary functions `X`. For a numeraire, the first result above shows that the
+projection is a finite measure. Then `X` is nonzero `P`-almost everywhere
+(`MeasureTheory.ae_ne_top_of_sigmaFinite_withDensity`, for the density `X⁻¹`), and these results
+apply:
+
+* the density of `P` with respect to the projection is `X`, almost everywhere for the projection
+  (`MeasureTheory.Measure.rnDeriv_self_withDensity_inv`), and also `P`-almost everywhere if `X` is
+  finite `P`-almost everywhere
+  (`MeasureTheory.Measure.rnDeriv_self_withDensity_inv_of_ae_ne_top`);
+* the singular part of `P` with respect to the projection is the restriction of `P` to `{X = ∞}`
+  (`MeasureTheory.Measure.singularPart_self_withDensity_inv`).
 
 ## Provenance
 
 Adapted from Statlib (https://github.com/stat-lib/statlib), commit
 `8c95743db43600d829d675bf3f8675be65e1ef10`, Apache 2.0, Copyright (c) 2026 Rémy Degenne:
-file `Statlib/EValues/RIPr.lean` by Rémy Degenne, declarations `ripr_univ_le_measure_fsupport`,
-`absolutelyContinuous_ripr_of_ae_ne_top` and `rnDeriv_ripr`. The results for a function `X` which is
-infinite on a set of positive measure are not in that file.
+file `Statlib/EValues/RIPr.lean` by Rémy Degenne, declarations `ripr_univ_le_measure_fsupport` and
+`absolutelyContinuous_ripr_of_ae_ne_top`. The declaration `rnDeriv_ripr` of that file is a case of
+`MeasureTheory.Measure.rnDeriv_self_withDensity_inv_of_ae_ne_top`.
 
 ## References
 
@@ -62,7 +69,7 @@ variable {𝓧 : Type*} [MeasurableSpace 𝓧] {X : 𝓧 → ℝ≥0∞} {S : Se
 `S`, then `P` is absolutely continuous with respect to the measure with density `X⁻¹`. -/
 theorem IsEVar.absolutelyContinuous_withDensity_inv (hX : IsEVar X S) (hμ : μ ∈ S) (hP : P ≪ μ) :
     P ≪ P.withDensity (fun ω ↦ (X ω)⁻¹) :=
-  (absolutelyContinuous_withDensity_inv_self_iff hX.measurable.aemeasurable).2
+  (absolutelyContinuous_self_withDensity_inv_iff hX.measurable.aemeasurable).2
     (hP.ae_le ((hX.ae_lt_top hμ).mono fun _ hω ↦ hω.ne))
 
 /-- Let `S` be a set of measures of mass at most `1`. If `∫⁻ Y / X ∂P ≤ c` for every e-variable `Y`
@@ -71,38 +78,5 @@ theorem withDensity_inv_univ_le (hS : ∀ μ ∈ S, μ univ ≤ 1)
     (h : ∀ Y, IsEVar Y S → ∫⁻ ω, Y ω / X ω ∂P ≤ c) :
     P.withDensity (fun ω ↦ (X ω)⁻¹) univ ≤ c := by
   simpa [withDensity_apply] using h 1 (isEVar_one_iff.2 hS)
-
-/-- Let `S` be a set of measures of mass at most `1`. If `∫⁻ Y / X ∂P` is bounded by a finite
-constant for every e-variable `Y` for `S`, then the density of `P` with respect to the measure with
-density `X⁻¹` is `X`, almost everywhere for this measure. The function `X` may be infinite on a set
-of positive measure for `P`. -/
-theorem rnDeriv_withDensity_inv (hX : AEMeasurable X P) (hS : ∀ μ ∈ S, μ univ ≤ 1) (hc : c ≠ ∞)
-    (h : ∀ Y, IsEVar Y S → ∫⁻ ω, Y ω / X ω ∂P ≤ c) :
-    P.rnDeriv (P.withDensity fun ω ↦ (X ω)⁻¹) =ᵐ[P.withDensity fun ω ↦ (X ω)⁻¹] X := by
-  have : IsFiniteMeasure (P.withDensity fun ω ↦ (X ω)⁻¹) :=
-    ⟨(withDensity_inv_univ_le hS h).trans_lt hc.lt_top⟩
-  filter_upwards [rnDeriv_self_withDensity hX.fun_inv] with ω hω
-  simpa using hω
-
-/-- Let `S` be a set of measures of mass at most `1`. If `∫⁻ Y / X ∂P` is bounded by a finite
-constant for every e-variable `Y` for `S`, and `X` is finite `P`-almost everywhere, then `X` is the
-density of `P` with respect to the measure with density `X⁻¹`, `P`-almost everywhere. -/
-theorem rnDeriv_withDensity_inv_of_ae_ne_top (hX : AEMeasurable X P) (hS : ∀ μ ∈ S, μ univ ≤ 1)
-    (hc : c ≠ ∞) (h : ∀ Y, IsEVar Y S → ∫⁻ ω, Y ω / X ω ∂P ≤ c) (hX_top : ∀ᵐ ω ∂P, X ω ≠ ∞) :
-    P.rnDeriv (P.withDensity fun ω ↦ (X ω)⁻¹) =ᵐ[P] X :=
-  ((absolutelyContinuous_withDensity_inv_self_iff hX).2 hX_top).ae_eq
-    (rnDeriv_withDensity_inv hX hS hc h)
-
-/-- Let `S` be a set of measures of mass at most `1`. If `∫⁻ Y / X ∂P` is bounded by a finite
-constant for every e-variable `Y` for `S`, then the singular part of `P` with respect to the measure
-with density `X⁻¹` is the restriction of `P` to the set where `X` is infinite. If `X` is an
-e-variable for `S`, this set is null for every measure of `S` (`TauCeti.IsEVar.ae_lt_top`). -/
-theorem singularPart_withDensity_inv (hX : AEMeasurable X P) (hS : ∀ μ ∈ S, μ univ ≤ 1)
-    (hc : c ≠ ∞) (h : ∀ Y, IsEVar Y S → ∫⁻ ω, Y ω / X ω ∂P ≤ c) :
-    P.singularPart (P.withDensity fun ω ↦ (X ω)⁻¹) = P.restrict {ω | X ω = ∞} := by
-  have : IsFiniteMeasure (P.withDensity fun ω ↦ (X ω)⁻¹) :=
-    ⟨(withDensity_inv_univ_le hS h).trans_lt hc.lt_top⟩
-  simpa using singularPart_self_withDensity hX.fun_inv
-    (ae_ne_top_of_sigmaFinite_withDensity hX.fun_inv)
 
 end TauCeti

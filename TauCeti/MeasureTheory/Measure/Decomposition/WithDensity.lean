@@ -13,14 +13,9 @@ import TauCeti.MeasureTheory.Measure.WithDensity
 
 Let `f` be an almost everywhere measurable density with values in `[0, ∞]`. The weighted measure
 `μ.withDensity f` is absolutely continuous with respect to `μ`. This file describes `μ` with respect
-to `μ.withDensity f`, where the zeros and the infinities of `f` matter.
+to `μ.withDensity f`, where the zeros and the infinities of `f` matter. The criterion for
+`μ ≪ μ.withDensity f` is `MeasureTheory.absolutelyContinuous_self_withDensity_iff`.
 
-* `MeasureTheory.withDensity_withDensity_inv`: weighting by `f` and then by `f⁻¹` restricts `μ` to
-  the set where `f` is neither `0` nor `∞`. This contains Mathlib's
-  `MeasureTheory.withDensity_inv_same₀`, for which `f` is almost everywhere in `(0, ∞)`.
-* `MeasureTheory.absolutelyContinuous_withDensity_self_iff`: `μ ≪ μ.withDensity f` if and only if
-  `f` is almost everywhere nonzero. For the density `f⁻¹` the condition is that `f` is almost
-  everywhere finite (`MeasureTheory.absolutelyContinuous_withDensity_inv_self_iff`).
 * `MeasureTheory.Measure.restrict_add_withDensity_withDensity_inv` and
   `MeasureTheory.Measure.restrict_mutuallySingular_withDensity`: if `f` is almost everywhere finite,
   `μ` is the sum of its restriction to `{f = 0}`, which is singular with respect to
@@ -29,6 +24,9 @@ to `μ.withDensity f`, where the zeros and the infinities of `f` matter.
   singular part of `μ` with respect to `μ.withDensity f` is the restriction of `μ` to `{f = 0}`.
 * `MeasureTheory.Measure.rnDeriv_self_withDensity`: if `μ.withDensity f` is σ-finite, the density of
   `μ` with respect to `μ.withDensity f` is `f⁻¹`.
+* `MeasureTheory.Measure.singularPart_self_withDensity_inv`,
+  `MeasureTheory.Measure.rnDeriv_self_withDensity_inv`: the same for the density `f⁻¹`. The singular
+  part is the restriction of `μ` to `{f = ∞}`, and the density is `f`.
 * `MeasureTheory.Measure.withDensity_inv_rnDeriv`: if `μ ≪ ν`, weighting `μ` by the inverse of its
   density with respect to `ν` restricts `ν` to the set where this density is nonzero.
 -/
@@ -40,48 +38,6 @@ open scoped ENNReal
 namespace MeasureTheory
 
 variable {α : Type*} [MeasurableSpace α] {μ ν : Measure α} {f : α → ℝ≥0∞}
-
-/-- Weighting a measure by `f` and then by `f⁻¹` restricts it to the set where `f` is neither `0`
-nor `∞`. -/
-theorem withDensity_withDensity_inv (hf : AEMeasurable f μ) :
-    (μ.withDensity f).withDensity f⁻¹ = μ.restrict {x | f x ≠ 0 ∧ f x ≠ ∞} := by
-  have hs : NullMeasurableSet {x | f x ≠ 0 ∧ f x ≠ ∞} μ :=
-    hf.nullMeasurable ((measurableSet_singleton 0).compl.inter (measurableSet_singleton ∞).compl)
-  rw [← withDensity_mul₀ hf hf.inv, ← withDensity_one (μ := μ.restrict _),
-    ← withDensity_indicator₀ hs]
-  congr with x
-  by_cases h0 : f x = 0
-  · simp [h0]
-  by_cases htop : f x = ∞ <;> simp [h0, htop, ENNReal.mul_inv_cancel]
-
-/-- If `f` is almost everywhere finite, weighting a measure by `f` and then by `f⁻¹` restricts it to
-the set where `f` is nonzero. -/
-theorem withDensity_withDensity_inv_of_ae_ne_top (hf : AEMeasurable f μ)
-    (hf_top : ∀ᵐ x ∂μ, f x ≠ ∞) :
-    (μ.withDensity f).withDensity f⁻¹ = μ.restrict {x | f x ≠ 0} := by
-  rw [withDensity_withDensity_inv hf]
-  refine Measure.restrict_congr_set ?_
-  filter_upwards [hf_top] with x hx
-  exact and_iff_left hx
-
-/-- A measure is absolutely continuous with respect to its weighted measure by `f` if and only if
-`f` is almost everywhere nonzero. -/
-theorem absolutelyContinuous_withDensity_self_iff (hf : AEMeasurable f μ) :
-    μ ≪ μ.withDensity f ↔ ∀ᵐ x ∂μ, f x ≠ 0 := by
-  refine ⟨fun h ↦ h.ae_le ?_, withDensity_absolutelyContinuous' hf⟩
-  exact (ae_withDensity_iff' hf).2 (ae_of_all _ fun _ ↦ id)
-
-/-- A measure is absolutely continuous with respect to its weighted measure by `f⁻¹` if and only if
-`f` is almost everywhere finite. -/
-theorem absolutelyContinuous_withDensity_inv_self_iff (hf : AEMeasurable f μ) :
-    μ ≪ μ.withDensity (fun x ↦ (f x)⁻¹) ↔ ∀ᵐ x ∂μ, f x ≠ ∞ := by
-  simpa using absolutelyContinuous_withDensity_self_iff hf.fun_inv
-
-/-- If a weighted measure is σ-finite, its density is almost everywhere finite. -/
-theorem ae_ne_top_of_sigmaFinite_withDensity (hf : AEMeasurable f μ)
-    [SigmaFinite (μ.withDensity f)] : ∀ᵐ x ∂μ, f x ≠ ∞ :=
-  ae_of_forall_lintegral_ne_top_ae_restrict fun _ _ hs ↦
-    (ae_lt_top' hf.restrict hs).mono fun _ hx ↦ hx.ne
 
 namespace Measure
 
@@ -119,6 +75,29 @@ theorem rnDeriv_self_withDensity (hf : AEMeasurable f μ) [SigmaFinite (μ.withD
     (restrict_mutuallySingular_withDensity hf)
     (restrict_add_withDensity_withDensity_inv hf
       (ae_ne_top_of_sigmaFinite_withDensity hf)).symm).symm
+
+/-- If `f` is almost everywhere nonzero, the singular part of `μ` with respect to the measure with
+density `f⁻¹` is the restriction of `μ` to the set where `f` is infinite. -/
+theorem singularPart_self_withDensity_inv (hf : AEMeasurable f μ) (hf_zero : ∀ᵐ x ∂μ, f x ≠ 0) :
+    μ.singularPart (μ.withDensity fun x ↦ (f x)⁻¹) = μ.restrict {x | f x = ∞} := by
+  simpa using singularPart_self_withDensity hf.fun_inv (by simpa using hf_zero)
+
+/-- If the measure with density `f⁻¹` with respect to `μ` is σ-finite, the density of `μ` with
+respect to it is `f`, almost everywhere for this measure. The function `f` may be infinite on a set
+of positive measure for `μ`. -/
+theorem rnDeriv_self_withDensity_inv (hf : AEMeasurable f μ)
+    [SigmaFinite (μ.withDensity fun x ↦ (f x)⁻¹)] :
+    μ.rnDeriv (μ.withDensity fun x ↦ (f x)⁻¹) =ᵐ[μ.withDensity fun x ↦ (f x)⁻¹] f := by
+  filter_upwards [rnDeriv_self_withDensity hf.fun_inv] with x hx
+  simpa using hx
+
+/-- If the measure with density `f⁻¹` with respect to `μ` is σ-finite and `f` is `μ`-almost
+everywhere finite, the density of `μ` with respect to this measure is `f`, `μ`-almost everywhere. -/
+theorem rnDeriv_self_withDensity_inv_of_ae_ne_top (hf : AEMeasurable f μ)
+    [SigmaFinite (μ.withDensity fun x ↦ (f x)⁻¹)] (hf_top : ∀ᵐ x ∂μ, f x ≠ ∞) :
+    μ.rnDeriv (μ.withDensity fun x ↦ (f x)⁻¹) =ᵐ[μ] f :=
+  ((absolutelyContinuous_self_withDensity_inv_iff hf).2 hf_top).ae_eq
+    (rnDeriv_self_withDensity_inv hf)
 
 /-- If `μ ≪ ν`, weighting `μ` by the inverse of its density with respect to `ν` restricts `ν` to the
 set where this density is nonzero. -/

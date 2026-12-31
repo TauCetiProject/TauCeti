@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.ConditionalProbability
-public import TauCeti.Examples.Statistics.EValue
+public import Mathlib.Probability.Distributions.Bernoulli
 public import TauCeti.Statistics.EValue.Projection
 import TauCeti.MeasureTheory.Measure.Decomposition.WithDensity
+import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Probability.Distributions.Bernoulli.Basic
 import TauCeti.Topology.UnitInterval.Half
 
@@ -78,7 +79,7 @@ theorem withDensity_inv_eq :
 `{δ_false}`. -/
 example : ¬ Ber(true, false, half) ≪
     Ber(true, false, half).withDensity (fun b ↦ (cond b ∞ 1)⁻¹) := by
-  rw [absolutelyContinuous_withDensity_inv_self_iff (measurable_of_finite _).aemeasurable, ae_iff]
+  rw [absolutelyContinuous_self_withDensity_inv_iff (measurable_of_finite _).aemeasurable, ae_iff]
   simp [toNNReal_half]
 
 /-- The singular part of the fair Bernoulli law with respect to its projection on `{δ_false}` is its
@@ -86,8 +87,8 @@ restriction to `{true}`. -/
 example : Ber(true, false, half).singularPart
       (Ber(true, false, half).withDensity (fun b ↦ (cond b ∞ 1)⁻¹)) =
     Ber(true, false, half).restrict {true} := by
-  rw [singularPart_withDensity_inv (S := {dirac false}) (measurable_of_finite _).aemeasurable
-    (by simp) (measure_ne_top _ _) fun Y hY ↦ lintegral_div_le hY]
+  rw [singularPart_self_withDensity_inv (measurable_of_finite _).aemeasurable
+    (ae_of_all _ fun b ↦ by cases b <;> simp)]
   congr 1
   ext b
   cases b <;> simp
