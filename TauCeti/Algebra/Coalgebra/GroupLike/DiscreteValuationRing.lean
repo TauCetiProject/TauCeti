@@ -119,6 +119,12 @@ end UniqueFactorizationMonoid
 
 section DiscreteValuationRing
 
+/-- The kernel of a local homomorphism from a local ring to a field is the maximal ideal. -/
+private theorem ker_algebraMap_eq_maximalIdeal (R F : Type*) [CommRing R] [IsLocalRing R] [Field F]
+    [Algebra R F] [IsLocalHom (algebraMap R F)] :
+    RingHom.ker (algebraMap R F) = maximalIdeal R := by
+  rw [RingHom.ker_eq_comap_bot, ← maximalIdeal_eq_bot, maximalIdeal_comap]
+
 variable {R C : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] [AddCommGroup C]
   [Module R C] [Coalgebra R C] [Module.Flat R C] [IsHausdorff (maximalIdeal R) C]
   {F : Type*} [Field F] [Algebra R F] [IsLocalHom (algebraMap R F)]
@@ -132,10 +138,8 @@ theorem IsGroupLikeElem.eq_of_one_tmul_eq_one_tmul
     {a b : C} (ha : IsGroupLikeElem R a) (hb : IsGroupLikeElem R b)
     (h : (1 : F) ⊗ₜ[R] a = 1 ⊗ₜ[R] b) : a = b := by
   obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible R
-  have hm : (maximalIdeal R).map (algebraMap R F) = ⊥ := by
-    rw [Ideal.map_eq_bot_iff_le_ker]
-    exact fun r hr ↦ by_contra fun h ↦
-      (mem_maximalIdeal r).1 hr (isUnit_of_map_unit (algebraMap R F) r (isUnit_iff_ne_zero.2 h))
+  have hm : (maximalIdeal R).map (algebraMap R F) = ⊥ :=
+    (Ideal.map_eq_bot_iff_le_ker _).2 (ker_algebraMap_eq_maximalIdeal R F).ge
   -- If `a - b = ϖⁿ y`, then `y` reduces to a skew-primitive element, so it is divisible by `ϖ`.
   have step (n : ℕ) : ∃ y : C, ϖ ^ n • y = a - b := by
     induction n with
@@ -157,8 +161,8 @@ theorem IsGroupLikeElem.eq_of_one_tmul_eq_one_tmul
           TensorProduct.AlgebraTensorModule.distribBaseChange_tmul, h]
       have hyϖ : y ∈ maximalIdeal R • (⊤ : Submodule R C) :=
         Module.Flat.mem_smul_top_of_one_tmul_mem (S := F)
-          (fun r hr ↦ (mem_maximalIdeal r).2 fun hu ↦ (hu.map (algebraMap R F)).ne_zero <| by
-            simpa [hm] using hr) (by rw [hy0]; exact zero_mem _)
+          (by rw [hm, ← RingHom.ker_eq_comap_bot, ker_algebraMap_eq_maximalIdeal])
+          (by rw [hy0]; exact zero_mem _)
       rw [hϖ.maximalIdeal_eq, Submodule.ideal_span_singleton_smul,
         Submodule.mem_smul_pointwise_iff_exists] at hyϖ
       obtain ⟨z, -, rfl⟩ := hyϖ
@@ -172,15 +176,16 @@ theorem IsGroupLikeElem.eq_of_one_tmul_eq_one_tmul
 namespace TauCeti.Subcoalgebra
 
 /-- The span of the group-like elements of `C` is saturated: it contains `a` as soon as it contains
-`ϖ • a`, because a relation between characters modulo `ϖ` is a relation on the special fibre. -/
+`ϖ • a`. -/
 private theorem mem_span_groupLike_of_smul_mem
     (hF : groupLikeSetSpan (R := F) (C := F ⊗[R] C) Set.univ = ⊤) {ϖ : R} (hϖ : Irreducible ϖ)
     {a : C} (ha : ϖ • a ∈ Submodule.span R (Set.range (GroupLike.val (R := R) (A := C)))) :
     a ∈ Submodule.span R (Set.range (GroupLike.val (R := R) (A := C))) := by
   obtain ⟨c, hc⟩ := Finsupp.mem_span_range_iff_exists_finsupp.1 ha
   have hϖ0 : algebraMap R F ϖ = 0 := by
-    by_contra h
-    exact hϖ.not_isUnit (isUnit_of_map_unit (algebraMap R F) ϖ (isUnit_iff_ne_zero.2 h))
+    rw [← RingHom.mem_ker, ker_algebraMap_eq_maximalIdeal]
+    exact (mem_maximalIdeal ϖ).2 hϖ.not_isUnit
+  -- A relation between characters modulo `ϖ` is a relation on the special fibre, hence trivial.
   have hli : LinearIndependent F fun g : GroupLike R C ↦ (1 : F) ⊗ₜ[R] g.val :=
     (linearIndep_groupLikeVal (R := F) (A := F ⊗[R] C)).comp
       (fun g : GroupLike R C ↦ ⟨_, g.isGroupLikeElem_val.one_tmul F⟩) fun g h hgh ↦
@@ -195,8 +200,8 @@ private theorem mem_span_groupLike_of_smul_mem
       simp [Finsupp.sum]
     simpa using DFunLike.congr_fun (linearIndependent_iff.1 hli _ h1) g
   have hdvd (g) : ϖ ∣ c g := by
-    rw [← Ideal.mem_span_singleton, ← hϖ.maximalIdeal_eq, mem_maximalIdeal]
-    exact fun h ↦ (h.map (algebraMap R F)).ne_zero (h0 g)
+    rw [← Ideal.mem_span_singleton, ← hϖ.maximalIdeal_eq, ← ker_algebraMap_eq_maximalIdeal R F,
+      RingHom.mem_ker, h0]
   choose d hd using hdvd
   have : a = c.sum fun g _ ↦ d g • g.val := by
     apply smul_right_injective C hϖ.ne_zero

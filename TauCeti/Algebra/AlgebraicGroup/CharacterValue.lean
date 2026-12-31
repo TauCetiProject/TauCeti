@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.HopfAlgebra.GroupLike
+public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Algebra.Bialgebra.GroupLike.Map
 public import TauCeti.Topology.Algebra.PointTopology.Basic
+import Mathlib.RingTheory.IntegralClosure.IsIntegral.AlmostIntegral
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 
 /-!
@@ -39,6 +41,9 @@ needs no assumption on the topology of `A`: both `x χ` and `x (S χ)` are evalu
 * `GroupLike.characterValue_mapValue`: the value is natural in the coefficient algebra.
 * `GroupLike.characterValue_mapDomain`: the value is natural in the group.
 * `GroupLike.continuous_characterValue`: the value is continuous.
+* `GroupLike.apply_mem_range_of_forall_pow`: over a noetherian integrally closed ring, when `H`
+  is spanned by its characters, a point is integral as soon as the values of every character on its
+  powers have a common denominator.
 * `TauCeti.PointTopology.continuous_withConv_iff_groupLike`: continuity into `G(A)` is tested on
   characters, when these span the coordinate algebra.
 
@@ -51,6 +56,7 @@ needs no assumption on the topology of `A`: both `x χ` and `x (S χ)` are evalu
 public section
 
 open HopfAlgebra WithConv
+open scoped nonZeroDivisors
 
 namespace GroupLike
 
@@ -143,6 +149,37 @@ its inverse are the evaluations at `χ` and `S χ`. -/
 theorem continuous_characterValue [TopologicalSpace A] (χ : GroupLike k H) :
     Continuous (χ.characterValue A) :=
   Units.continuous_iff.2 ⟨continuous_eval_ofConv (χ : H), continuous_eval_ofConv _⟩
+
+/-- **Points with bounded powers are integral.** Let `H` be a bialgebra over a noetherian integrally
+closed ring `R`, spanned by its group-like elements, and `g` a point of `Spec H` over the total ring
+of fractions `L` of `R`. If, for every group-like `χ`, the values `χ(gⁿ)`, `n ≥ 0`, have a common
+denominator in `R`, then `g` takes values in the image of `R`. -/
+theorem apply_mem_range_of_forall_pow {R L H : Type*} [CommRing R] [IsNoetherianRing R]
+    [IsIntegrallyClosed R] [CommRing L] [Algebra R L] [IsFractionRing R L] [Semiring H]
+    [Bialgebra R H] (hH : Submodule.span R (Set.range (GroupLike.val (R := R) (A := H))) = ⊤)
+    {g : WithConv (H →ₐ[R] L)}
+    (hg : ∀ χ : GroupLike R H, ∃ d ∈ R⁰, ∀ n : ℕ, d • (g ^ n).ofConv χ ∈ (algebraMap R L).range)
+    (x : H) : g.ofConv x ∈ (algebraMap R L).range := by
+  have hx : x ∈ Submodule.span R (Set.range (GroupLike.val (R := R))) := hH ▸ Submodule.mem_top
+  induction hx using Submodule.span_induction with
+  | mem _ h =>
+    -- The value of `χ` at `g` is almost integral, hence integral.
+    obtain ⟨χ, rfl⟩ := h
+    obtain ⟨d, hd, h⟩ := hg χ
+    have hpow (n : ℕ) : (g ^ n).ofConv χ.val = g.ofConv χ.val ^ n := by
+      induction n with
+      | zero => simp [AlgHom.convOne_apply]
+      | succ n ih =>
+        simp [pow_succ, ← ih, AlgHom.convMul_apply, χ.isGroupLikeElem_val.comul_eq_tmul_self]
+    have : IsAlmostIntegral R (g.ofConv χ.val) := ⟨d, hd, fun n ↦ by simpa only [hpow] using h n⟩
+    exact IsIntegrallyClosed.isIntegral_iff.1 <|
+      this.isIntegral_of_nonZeroDivisors_le_comap fun _ hr ↦
+        (IsLocalization.map_units L ⟨_, hr⟩).mem_nonZeroDivisors
+  | zero => simp
+  | add x y _ _ hx hy => rw [map_add]; exact add_mem hx hy
+  | smul s x _ hx =>
+    rw [map_smul, Algebra.smul_def]
+    exact mul_mem ⟨s, rfl⟩ hx
 
 end GroupLike
 

@@ -10,6 +10,8 @@ public import Mathlib.RingTheory.Smooth.Flat
 public import TauCeti.Algebra.AlgebraicGroup.Connected.CommHopfAlgCat
 public import TauCeti.Algebra.AlgebraicGroup.FiniteType.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Points
+import TauCeti.Algebra.Coalgebra.BaseChange
+import TauCeti.Algebra.Coalgebra.Cocommutative
 
 /-!
 # Smooth affine integral models
@@ -34,6 +36,8 @@ to `K` and to `κ`, are geometrically connected; other fibers of `Spec A → Spe
 ## Main declarations
 
 * `TauCeti.IntegralModel.SmoothModel`: a smooth affine `O`-model of an affine `K`-group.
+* `TauCeti.IntegralModel.SmoothModel.isCocomm_coord`: smooth models of commutative groups are
+  commutative.
 * `TauCeti.IntegralModel.SmoothModel.integralPoints`: the subgroup of `G(K)` of integral points,
   with membership criterion `SmoothModel.mem_integralPoints_iff`.
 * `TauCeti.IntegralModel.SmoothModel.exists_forall_smul_apply_mem_range`: functions on `G` have
@@ -81,6 +85,14 @@ namespace SmoothModel
 attribute [instance] SmoothModel.smooth
 
 variable {H : FiniteTypeCommHopfAlgCat.{u, u} K} (𝒢 : SmoothModel O K H)
+
+/-- A smooth model of a commutative group is commutative, when `O → K` is injective. -/
+theorem isCocomm_coord [FaithfulSMul O K] [hH : _root_.Coalgebra.IsCocomm K H] :
+    _root_.Coalgebra.IsCocomm O 𝒢.coord := by
+  let i := CommHopfAlgCat.ofIso ((ObjectProperty.ι _).mapIso 𝒢.genericFiberIso)
+  have : _root_.Coalgebra.IsCocomm K (K ⊗[O] 𝒢.coord) :=
+    Coalgebra.IsCocomm.of_surjective (hA := hH) i.symm i.symm.surjective
+  exact Coalgebra.IsCocomm.of_baseChange_of_flat (K := K)
 
 /-- The integral points of a smooth model, as a subgroup of the points `G(K) = Hom_K(H, K)` of its
 generic fiber: the points whose pullback along the generic fiber isomorphism is an integral point

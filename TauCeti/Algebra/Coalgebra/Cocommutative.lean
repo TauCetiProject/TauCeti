@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Coalgebra.Hom
-public import Mathlib.RingTheory.Flat.Basic
-public import TauCeti.Algebra.Coalgebra.BaseChange
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
@@ -16,18 +14,12 @@ public import TauCeti.LinearAlgebra.TensorProduct.Basic
 Cocommutativity descends along surjective coalgebra homomorphisms. In particular, it
 transfers across coalgebra equivalences without requiring compatible algebra structures.
 
-Cocommutativity of a flat coalgebra can be checked after extension of scalars along an injective map
-of rings, for instance from a domain to its fraction field. This complements the descent along
-faithfully flat maps, `TauCeti.Coalgebra.IsCocomm.of_baseChange`, where the coalgebra is arbitrary.
-
 In a cocommutative coalgebra both contractions of the comultiplication with a functional agree.
 
 ## Main declarations
 
 * `TauCeti.Coalgebra.IsCocomm.of_surjective`: a surjective image of a cocommutative coalgebra is
   cocommutative.
-* `TauCeti.Coalgebra.IsCocomm.of_baseChange_of_flat`: descent of cocommutativity for a flat
-  coalgebra along an injective map of rings.
 * `LinearMap.lid_rTensor_comp_comul_of_isCocomm`: the equality of the two contractions.
 -/
 
@@ -45,19 +37,6 @@ theorem of_surjective [hA : _root_.Coalgebra.IsCocomm R A] (f : F)
   refine ⟨LinearMap.ext fun b ↦ ?_⟩
   obtain ⟨a, rfl⟩ := hf b
   simp [← CoalgHomClass.map_comp_comul_apply, ← TensorProduct.map_comm]
-
-open scoped TensorProduct in
-/-- A flat coalgebra is cocommutative if it is so after extension of scalars along an injective map
-of rings. -/
-theorem of_baseChange_of_flat {k H : Type*} (K : Type*) [CommRing k] [CommRing K] [Algebra k K]
-    [FaithfulSMul k K] [AddCommGroup H] [Module k H] [_root_.Coalgebra k H] [Module.Flat k H]
-    [_root_.Coalgebra.IsCocomm K (K ⊗[k] H)] : _root_.Coalgebra.IsCocomm k H := by
-  refine ⟨LinearMap.ext fun x ↦ ?_⟩
-  apply Module.Flat.tensorProduct_mk_injective (R := k) (S := K) (H ⊗[k] H)
-  apply (TensorProduct.AlgebraTensorModule.distribBaseChange k K H H).injective
-  rw [TensorProduct.mk_apply, TensorProduct.mk_apply, LinearMap.comp_apply,
-    LinearEquiv.coe_toLinearMap, ← TensorProduct.AlgebraTensorModule.comm_distribBaseChange,
-    ← TauCeti.Coalgebra.baseChange_comul_tmul, _root_.Coalgebra.comm_comul]
 
 end TauCeti.Coalgebra.IsCocomm
 

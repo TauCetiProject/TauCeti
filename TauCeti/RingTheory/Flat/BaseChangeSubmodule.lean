@@ -44,8 +44,8 @@ of `S` and `K`. This descends integral structures along extensions of discrete v
 * `Subalgebra.eq_of_forall_baseChange_eq`: equality of subalgebras is detected by the family.
 * `Module.Flat.mem_smul_top_of_one_tmul_mem`: for a flat module `M` and an ideal `I` contracted
   from `S`, an element `x` lies in `I • M` as soon as `1 ⊗ x` lies in `I S • (S ⊗[R] M)`.
-* `Module.Flat.exists_smul_eq_of_tmul_self_eq_smul`: for `p` a prime element or zero, an element `a`
-  of a flat module is divisible by `p` as soon as `a ⊗ a` is.
+* `Module.Flat.exists_smul_eq_of_tmul_self_eq_smul`: for `p` generating a prime ideal, an
+  element `a` of a flat module is divisible by `p` as soon as `a ⊗ a` is.
 * `Module.FaithfullyFlat.exists_one_tmul_eq_of_rTensor_eq`: for a flat module `M`, an element of
   `K ⊗[R] M` comes from `M` as soon as it comes from `S ⊗[R] M`, for `S` faithfully flat over `R`.
 * `Module.FaithfullyFlat.algebraMap_mem_range_algebraMap_iff`: the case `M = R`, for
@@ -143,7 +143,7 @@ theorem Module.Flat.mem_smul_top_of_one_tmul_mem {R S M : Type*} [CommRing R] [C
     Submodule.Quotient.mk_eq_zero] at h
 
 /-- If `p` generates a prime ideal of `R` and `M` is flat, then `a` is divisible by `p` as soon as
-`a ⊗ a` is: over the fraction field of `R ⧸ (p)`, the square `a ⊗ a` vanishes only when `a` does. -/
+`a ⊗ a` is. -/
 theorem Module.Flat.exists_smul_eq_of_tmul_self_eq_smul {R M : Type*} [CommRing R]
     [AddCommGroup M] [Module R M] [Module.Flat R M] {p : R} (hp : (Ideal.span {p}).IsPrime) {a : M}
     {z : M ⊗[R] M} (h : a ⊗ₜ[R] a = p • z) : ∃ b : M, p • b = a := by
@@ -155,7 +155,8 @@ theorem Module.Flat.exists_smul_eq_of_tmul_self_eq_smul {R M : Type*} [CommRing 
   have hmap : (Ideal.span {p}).map (algebraMap R F) = ⊥ := by
     rw [Ideal.map_eq_bot_iff_le_ker]
     exact fun r ↦ (hF r).2
-  -- Otherwise a functional `f` on `F ⊗ M` with `f (1 ⊗ a) ≠ 0` gives `f (1 ⊗ a) * f (1 ⊗ a) = 0`.
+  -- Over the fraction field `F` of `R ⧸ (p)`, the square `a ⊗ a` vanishes only when `a` does:
+  -- otherwise a functional `f` on `F ⊗ M` with `f (1 ⊗ a) ≠ 0` gives `f (1 ⊗ a) * f (1 ⊗ a) = 0`.
   have ha : (1 : F) ⊗ₜ[R] a = 0 := by
     by_contra ha
     obtain ⟨f, hf⟩ := Module.Projective.exists_dual_ne_zero F ha

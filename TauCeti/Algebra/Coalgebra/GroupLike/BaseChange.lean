@@ -68,6 +68,7 @@ theorem isGroupLikeElem_one_tmul_iff [Module.FaithfullyFlat R K] (x : C) :
 
 /-- An element of a flat coalgebra is group-like if and only if it is group-like after extension
 of scalars along an injective map of rings. -/
+@[simp]
 theorem isGroupLikeElem_one_tmul_iff_of_flat [FaithfulSMul R K] [Module.Flat R C] (x : C) :
     IsGroupLikeElem K ((1 : K) ⊗ₜ[R] x) ↔ IsGroupLikeElem R x :=
   ⟨isGroupLikeElem_of_one_tmul (Module.Flat.tensorProduct_mk_injective (R := R) (S := K) _),

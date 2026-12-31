@@ -12,13 +12,11 @@ public import TauCeti.AlgebraicGeometry.Curves.StableReduction.DVRExtension.Basi
 public import TauCeti.Topology.Algebra.Group.CompactElements
 import Mathlib.RingTheory.AdicCompletion.Noetherian
 import Mathlib.RingTheory.Flat.TorsionFree
-import Mathlib.RingTheory.IntegralClosure.IsIntegral.AlmostIntegral
 import TauCeti.Algebra.AlgebraicGroup.CharacterValue
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.SeparablyClosed
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Solvable
 import TauCeti.Algebra.AlgebraicGroup.Torus.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Torus.Splitting
-import TauCeti.Algebra.Coalgebra.Cocommutative
 import TauCeti.Algebra.Coalgebra.GroupLike.DiscreteValuationRing
 import TauCeti.RingTheory.Flat.BaseChangeSubmodule
 import TauCeti.Topology.Algebra.ValuativeRel.Nonarchimedean
@@ -82,15 +80,6 @@ namespace TauCeti.IntegralModel
 universe u
 
 namespace SmoothModel
-
-/-- A smooth model of a commutative group is commutative, when `O → K` is injective. -/
-theorem isCocomm_coord {O K : Type u} [CommRing O] [CommRing K] [Algebra O K] [FaithfulSMul O K]
-    {H : FiniteTypeCommHopfAlgCat.{u, u} K} (𝒢 : SmoothModel O K H)
-    [hH : _root_.Coalgebra.IsCocomm K H] : _root_.Coalgebra.IsCocomm O 𝒢.coord := by
-  let i := CommHopfAlgCat.ofIso ((ObjectProperty.ι _).mapIso 𝒢.genericFiberIso)
-  have : _root_.Coalgebra.IsCocomm K (K ⊗[O] 𝒢.coord) :=
-    Coalgebra.IsCocomm.of_surjective (hA := hH) i.symm i.symm.surjective
-  exact Coalgebra.IsCocomm.of_baseChange_of_flat K
 
 /-- The special fiber of a reductive model of a commutative group is a torus. -/
 theorem IsReductive.torus_specialFiber {O K : Type u} [CommRing O] [IsLocalRing O] [Field K]
@@ -280,37 +269,8 @@ theorem IsReductive.integralPoints_le (hT : torusCommHopfAlgProperty K T) (h𝒢
 
 end Extend
 
-/-- Let `C` be a Hopf algebra over a noetherian integrally closed domain `R`, spanned by group-like
-elements, and `g` a point of `Spec C` over the fraction field `L` of `R`. If every coordinate
-function has bounded denominators on the powers of `g`, then the value of every character at `g` is
-almost integral, hence integral, and `g` is an integral point. -/
-private theorem apply_mem_range_of_forall_pow {R L C : Type*} [CommRing R] [IsDomain R]
-    [IsNoetherianRing R] [IsIntegrallyClosed R] [Field L] [Algebra R L] [IsFractionRing R L]
-    [CommRing C] [HopfAlgebra R C]
-    (hC : Subcoalgebra.groupLikeSetSpan (R := R) (C := C) Set.univ = ⊤) {g : WithConv (C →ₐ[R] L)}
-    (hg : ∀ x : C, ∃ d : R, d ≠ 0 ∧ ∀ n : ℕ, d • (g ^ n) x ∈ (algebraMap R L).range) (x : C) :
-    g x ∈ (algebraMap R L).range := by
-  have hx : x ∈ Submodule.span R (Set.range (GroupLike.val (R := R))) :=
-    (Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.1 hC) ▸ Submodule.mem_top
-  induction hx using Submodule.span_induction with
-  | mem _ h =>
-    obtain ⟨χ, rfl⟩ := h
-    obtain ⟨d, hd, h⟩ := hg χ.val
-    have hpow (n : ℕ) : (g ^ n) χ.val = g χ.val ^ n := by
-      rw [← GroupLike.val_characterValue, map_pow, Units.val_pow_eq_pow_val,
-        GroupLike.val_characterValue]
-    have : IsAlmostIntegral R (g χ.val) :=
-      ⟨d, mem_nonZeroDivisors_of_ne_zero hd, fun n ↦ by simpa only [← hpow] using h n⟩
-    exact IsIntegrallyClosed.isIntegral_iff.1 this.isIntegral
-  | zero => simp
-  | add x y _ _ hx hy => rw [map_add]; exact add_mem hx hy
-  | smul s x _ hx =>
-    rw [map_smul, Algebra.smul_def]
-    exact mul_mem ⟨s, rfl⟩ hx
-
 /-- Let `𝒢` be a smooth model that becomes diagonalizable over `E.localRing`. A point of its generic
-fiber on whose powers every coordinate function has bounded denominators is an integral point: this
-holds after extension to `E.localRing`, which is faithfully flat over `O`. -/
+fiber on whose powers every coordinate function has bounded denominators is an integral point. -/
 private theorem mem_integralPoints_of_forall_pow (𝒢 : SmoothModel O K T)
     (E : FiniteDVRExtension O K)
     (hspan : Subcoalgebra.groupLikeSetSpan (R := E.localRing) (C := E.localRing ⊗[O] 𝒢.coord)
@@ -328,34 +288,35 @@ private theorem mem_integralPoints_of_forall_pow (𝒢 : SmoothModel O K T)
       s • algebraMap K E.extensionField
         (g (FiniteTypeCommHopfAlgCat.toBialgHom 𝒢.genericFiberIso.hom (1 ⊗ₜ[O] a))) := by
     simp [Ψ]
-  have hbdd (x : E.localRing ⊗[O] 𝒢.coord) : ∃ d : O, d ≠ 0 ∧
-      ∀ n : ℕ, d • Ψ (g ^ n) x ∈ (IsScalarTower.toAlgHom O E.localRing E.extensionField).range := by
+  have hbdd (x : E.localRing ⊗[O] 𝒢.coord) : ∃ d ∈ E.localRing⁰,
+      ∀ n : ℕ, d • Ψ (g ^ n) x ∈ (algebraMap E.localRing E.extensionField).range := by
     induction x using TensorProduct.inductionOn with
     | tmul s a =>
       obtain ⟨d, hd, h⟩ :=
         hg (FiniteTypeCommHopfAlgCat.toBialgHom 𝒢.genericFiberIso.hom (1 ⊗ₜ[O] a))
-      refine ⟨d, hd, fun n ↦ ?_⟩
+      refine ⟨algebraMap O E.localRing d, by simpa using hd, fun n ↦ ?_⟩
       obtain ⟨y, hy⟩ := h n
-      refine (AlgHom.mem_range _).2 ⟨s * algebraMap O E.localRing y, ?_⟩
-      rw [hΨ, map_mul, AlgHom.commutes, IsScalarTower.algebraMap_apply O K E.extensionField, hy,
-        smul_comm, IsScalarTower.coe_toAlgHom', ← Algebra.smul_def,
-        ← IsScalarTower.coe_toAlgHom' O K E.extensionField, map_smul]
+      replace hy := congrArg (algebraMap K E.extensionField) hy
+      rw [Algebra.smul_def, map_mul, ← IsScalarTower.algebraMap_apply,
+        ← IsScalarTower.algebraMap_apply] at hy
+      refine ⟨s * algebraMap O E.localRing y, ?_⟩
+      rw [hΨ]
+      simp [hy, Algebra.smul_def, ← IsScalarTower.algebraMap_apply, mul_left_comm]
     | add x y hx hy =>
       obtain ⟨d, hd, h⟩ := hx
       obtain ⟨d', hd', h'⟩ := hy
-      refine ⟨d * d', mul_ne_zero hd hd', fun n ↦ ?_⟩
-      rw [map_add, smul_add, mul_smul d d' (Ψ (g ^ n) y), mul_comm, mul_smul]
-      exact add_mem (Subalgebra.smul_mem _ (h n) d') (Subalgebra.smul_mem _ (h' n) d)
+      refine ⟨d * d', mul_mem hd hd', fun n ↦ ?_⟩
+      rw [map_add, smul_add, mul_comm, mul_smul, mul_comm, mul_smul, Algebra.smul_def d',
+        Algebra.smul_def d (d' • _)]
+      exact add_mem (mul_mem ⟨d', rfl⟩ (h n)) (mul_mem ⟨d, rfl⟩ (h' n))
+  -- Integrality descends to `O`, over which `E.localRing` is faithfully flat.
   have : Module.FaithfullyFlat O E.localRing := .of_flat_of_isLocalHom
   refine (𝒢.mem_integralPoints_iff g).2 fun a ↦ ?_
   rw [← Module.FaithfullyFlat.algebraMap_mem_range_algebraMap_iff O⁰
     (S := E.localRing) (L := E.extensionField)]
-  simpa [hΨ] using apply_mem_range_of_forall_pow (L := E.extensionField) hspan (g := Ψ g)
-    (fun x ↦ by
-      obtain ⟨d, hd, h⟩ := hbdd x
-      refine ⟨algebraMap O E.localRing d, by simpa using hd, fun n ↦ ?_⟩
-      obtain ⟨y, hy⟩ := h n
-      exact ⟨y, by rw [algebraMap_smul, ← map_pow]; exact hy⟩) (1 ⊗ₜ a)
+  simpa [hΨ] using GroupLike.apply_mem_range_of_forall_pow (g := Ψ g)
+    (Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.1 hspan)
+    (fun χ ↦ by simpa only [map_pow] using hbdd χ.val) (1 ⊗ₜ a)
 
 /-- **Integral points of a reductive model of a torus are the points with bounded powers.** Let `𝒢`
 be a reductive model over `O` of a torus `T`. A point `g` of `T` is integral exactly when, for every
@@ -391,12 +352,13 @@ theorem IsReductive.isGreatest_integralPoints (hT : torusCommHopfAlgProperty E T
     (k := E) (R := E) h)).exists_ne_zero_forall_valuation_le
   obtain ⟨b, d, hd, rfl⟩ := IsFractionRing.div_surjective (A := 𝒪[E]) y
   have hd0 : algebraMap 𝒪[E] E d ≠ 0 := by simpa using nonZeroDivisors.ne_zero hd
-  refine ⟨d, nonZeroDivisors.ne_zero hd, fun n ↦ ⟨⟨d • (g ^ n) h, ?_⟩, rfl⟩⟩
+  have hO := Valuation.integer.integers (valuation E)
+  refine ⟨d, nonZeroDivisors.ne_zero hd, fun n ↦ hO.exists_of_le_one ?_⟩
   have := hy _ ⟨g ^ n, pow_mem hg n, rfl⟩
-  rw [Algebra.smul_def, Valuation.mem_integer_iff, map_mul]
+  rw [Algebra.smul_def, map_mul]
   refine (mul_le_mul_right this _).trans ?_
   rw [← map_mul, mul_div_cancel₀ _ hd0]
-  exact b.property
+  exact hO.map_le_one b
 
 /-- The integral points of a reductive model of a commutative group over a nonarchimedean local
 field are the compact elements of the group of rational points. The group is necessarily a torus. -/

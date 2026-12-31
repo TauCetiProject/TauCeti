@@ -16,7 +16,8 @@ public import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 
 This file records formulas for the coalgebra structure on a scalar extension `A ⊗[R] H`.
 Cocommutativity can be checked after faithfully flat extension of scalars, without requiring
-an algebra structure on the coalgebra.
+an algebra structure on the coalgebra. For a flat coalgebra an injective extension of scalars is
+enough, for instance from a domain to its fraction field.
 
 ## Main declarations
 
@@ -41,6 +42,8 @@ an algebra structure on the coalgebra.
   `f ⊗ id`, for an `R`-linear map `f : A → B`, is `f` of the counit of `x`.
 * `TauCeti.Coalgebra.IsCocomm.of_baseChange`: cocommutativity descends along a faithfully flat
   commutative algebra.
+* `TauCeti.Coalgebra.IsCocomm.of_baseChange_of_flat`: cocommutativity of a flat coalgebra descends
+  along an injective map of rings.
 -/
 
 public section
@@ -194,27 +197,27 @@ namespace TauCeti.Coalgebra.IsCocomm
 universe u v w
 
 variable {k : Type u} {K : Type v} {H : Type w} [CommRing k] [CommRing K] [Algebra k K]
-  [Module.FaithfullyFlat k K] [AddCommGroup H] [Module k H] [_root_.Coalgebra k H]
+  [AddCommGroup H] [Module k H] [_root_.Coalgebra k H]
+
+/-- Cocommutativity descends along `k → K` as soon as `H ⊗ H → K ⊗ (H ⊗ H)` is injective. -/
+private theorem of_baseChange_of_injective
+    (hinj : Function.Injective (TensorProduct.mk k K (H ⊗[k] H) 1))
+    (h : _root_.Coalgebra.IsCocomm K (K ⊗[k] H)) : _root_.Coalgebra.IsCocomm k H := by
+  refine ⟨LinearMap.ext fun x ↦ hinj ?_⟩
+  apply (TensorProduct.AlgebraTensorModule.distribBaseChange k K H H).injective
+  rw [TensorProduct.mk_apply, TensorProduct.mk_apply, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap, ← TensorProduct.AlgebraTensorModule.comm_distribBaseChange,
+    ← TauCeti.Coalgebra.baseChange_comul_tmul, _root_.Coalgebra.comm_comul]
 
 /-- Cocommutativity descends along a faithfully flat commutative algebra. -/
-theorem of_baseChange [h : _root_.Coalgebra.IsCocomm K (K ⊗[k] H)] :
-    _root_.Coalgebra.IsCocomm k H := by
-  constructor
-  ext x
-  apply Module.FaithfullyFlat.tensorProduct_mk_injective (A := k) (B := K) (H ⊗[k] H)
-  let e := TensorProduct.AlgebraTensorModule.distribBaseChange k K H H
-  apply e.injective
-  have he_comul :
-      e (1 ⊗ₜ[k] Coalgebra.comul (R := k) x) =
-        Coalgebra.comul (R := K) (1 ⊗ₜ[k] x) :=
-    (TauCeti.Coalgebra.baseChange_comul_tmul K 1 x).symm
-  have he_comm :
-      e (1 ⊗ₜ[k] TensorProduct.comm k H H (Coalgebra.comul (R := k) x)) =
-        TensorProduct.comm K (K ⊗[k] H) (K ⊗[k] H)
-          (e (1 ⊗ₜ[k] Coalgebra.comul (R := k) x)) :=
-    (TensorProduct.AlgebraTensorModule.comm_distribBaseChange 1 _).symm
-  simpa only [TensorProduct.mk_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, he_comul,
-    Coalgebra.comm_comul]
-    using he_comm
+theorem of_baseChange [Module.FaithfullyFlat k K] [h : _root_.Coalgebra.IsCocomm K (K ⊗[k] H)] :
+    _root_.Coalgebra.IsCocomm k H :=
+  of_baseChange_of_injective (Module.FaithfullyFlat.tensorProduct_mk_injective (A := k) (B := K) _) h
+
+/-- A flat coalgebra is cocommutative if it is so after extension of scalars along an injective map
+of rings. -/
+theorem of_baseChange_of_flat [FaithfulSMul k K] [Module.Flat k H]
+    [h : _root_.Coalgebra.IsCocomm K (K ⊗[k] H)] : _root_.Coalgebra.IsCocomm k H :=
+  of_baseChange_of_injective (Module.Flat.tensorProduct_mk_injective (R := k) (S := K) _) h
 
 end TauCeti.Coalgebra.IsCocomm
