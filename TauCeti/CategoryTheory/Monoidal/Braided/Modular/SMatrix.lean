@@ -30,7 +30,8 @@ a spherical category, the double braiding of `Xᘁ ⊗ Yᘁ` is the mate of that
 `S_{i* j*} = S_ij`, and left and right dimensions agree, which gives `d_{i*} = d_i`. In a finite
 semisimple category, the dimension `d_i` of every simple class is nonzero
 (`TauCeti.simpleDim_ne_zero`). A spherical twist on a finite semisimple category is ribbon, so
-dual classes have equal twists, `θ_{i*} = θ_i` (`TauCeti.thetaMatrix_dual`).
+dual classes have equal twists, `θ_{i*} = θ_i` (`TauCeti.thetaMatrix_dual`), and equal inverse
+twists (`TauCeti.tMatrix_dual`).
 
 ## Main declarations
 
@@ -55,8 +56,8 @@ dual classes have equal twists, `θ_{i*} = θ_i` (`TauCeti.thetaMatrix_dual`).
 * `CategoryTheory.Iso.sMatrix_eq_of_iso_rightDual`,
   `CategoryTheory.Iso.simpleDim_eq_of_iso_rightDual`, `TauCeti.simpleDim_dual`: in a spherical
   category, `S_{i* j*} = S_ij` and `d_{i*} = d_i`;
-* `TauCeti.thetaMatrix_dual`, `TauCeti.commute_thetaMatrix_dualMatrix`: in a spherical
-  semisimple category, dual classes have equal twists.
+* `TauCeti.thetaMatrix_dual`, `TauCeti.tMatrix_dual`, `TauCeti.commute_thetaMatrix_dualMatrix`:
+  in a spherical semisimple category, dual classes have equal twists and inverse twists.
 
 ## References
 
@@ -516,8 +517,10 @@ variable {C : Type u} [Category.{v} C] [Abelian C] [MonoidalCategory C] [Monoida
   [BraidedCategory C] [RigidCategory C] [PivotalCategory C] [SphericalCategory C] [Linear k C]
   [MonoidalLinear k C] [IsFiniteSemisimpleCategory C] [∀ X Y : C, FiniteDimensional k (X ⟶ Y)]
 
+-- Simplify the dual entry before `thetaMatrix_apply_eq` expands the diagonal.
 /-- In a spherical semisimple category the twist is ribbon, so dual simple classes have equal
 twists: `θ_{i*} = θ_i`. -/
+@[simp high]
 theorem thetaMatrix_dual (i : SimpleClasses C) :
     thetaMatrix k C i.dual i.dual = thetaMatrix k C i i := by
   let := balancedOfBraidedPivotal C
@@ -527,6 +530,18 @@ theorem thetaMatrix_dual (i : SimpleClasses C) :
   simp only [Functor.id_obj, balancedOfBraidedPivotal_twist_hom_app_repr (k := k),
     rightAdjointMate_smul, rightAdjointMate_id, End.of_smul, map_smul, End.of_id, map_one,
     smul_eq_mul, mul_one]
+
+-- Simplify the dual entry before `tMatrix_apply_eq` expands the diagonal.
+/-- In a spherical semisimple category dual simple classes have equal inverse twists:
+`θ_{i*}⁻¹ = θ_i⁻¹`. -/
+@[simp high]
+theorem tMatrix_dual (i : SimpleClasses C) :
+    tMatrix k C i.dual i.dual = tMatrix k C i i := by
+  calc tMatrix k C i.dual i.dual
+      = tMatrix k C i.dual i.dual * (thetaMatrix k C i i * tMatrix k C i i) := by
+        rw [thetaMatrix_apply_mul_tMatrix_apply, mul_one]
+    _ = tMatrix k C i i := by
+        rw [← mul_assoc, ← thetaMatrix_dual, tMatrix_apply_mul_thetaMatrix_apply, one_mul]
 
 /-- In a spherical semisimple category the forward twist matrix commutes with charge
 conjugation. -/
