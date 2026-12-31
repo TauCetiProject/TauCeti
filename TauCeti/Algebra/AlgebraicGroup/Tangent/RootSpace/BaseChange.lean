@@ -103,13 +103,9 @@ theorem adjointWeightSpace_eq_map_weightSpace (πS : S ⊗[R] H →ₐc[S] Monoi
   let _ := Comodule.baseChange (R := R) (H := H)
     (M := Module.Dual R (Bialgebra.CotangentSpace R H)) S
   -- The comparison of Lie algebras is a surjective comodule morphism.
-  let e : Comodule.Hom S (S ⊗[R] H) (S ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H))
-      (Module.Dual S (Bialgebra.CotangentSpace S (S ⊗[R] H))) :=
-    { toLinearMap := (cotangentDualBaseChangeEquiv R S H).toLinearMap
-      map_coact := map_coact_cotangentDualBaseChangeEquiv }
-  rw [adjointWeightSpace_eq_weightSpace]
-  exact DiagonalizableGroup.weightSpace_eq_map_of_surjective πS.toCoalgHom e
-    (cotangentDualBaseChangeEquiv R S H).surjective α
+  rw [adjointWeightSpace_eq_weightSpace, ← cotangentDualBaseChangeHom_toLinearMap]
+  exact DiagonalizableGroup.weightSpace_eq_map_of_surjective πS.toCoalgHom
+    (cotangentDualBaseChangeHom R S H) cotangentDualBaseChangeHom_bijective.surjective α
 
 /-- **Adjoint weight spaces commute with base change.** If `πS : S ⊗[R] H → S[M]` agrees with
 `π : H → R[M]` on `1 ⊗ h`, then the `α`-weight space of the Lie algebra of `Spec (S ⊗[R] H)` is

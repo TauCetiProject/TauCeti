@@ -13,7 +13,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Differential
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Comodule.Morphism
-public import TauCeti.Algebra.Coalgebra.Comodule.Cat
 public import TauCeti.Algebra.Coalgebra.Convolution.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Conjugation
 
@@ -55,7 +54,8 @@ is needed for these statements.
   representation commutes with base change.**
 * `Derivation.map_coact_cotangentDualBaseChangeEquiv`: **the identification is colinear for the
   adjoint coactions.**
-* `Derivation.cotangentDualBaseChangeIso`: the identification as an isomorphism of comodules.
+* `Derivation.cotangentDualBaseChangeHom`: the identification as a morphism of comodules,
+  bijective by `Derivation.cotangentDualBaseChangeHom_bijective`.
 
 ## References
 
@@ -66,7 +66,7 @@ is needed for these statements.
 public section
 
 open scoped TensorProduct
-open CategoryTheory WithConv TauCeti
+open WithConv TauCeti
 
 namespace Derivation
 
@@ -241,60 +241,50 @@ theorem map_coact_cotangentDualBaseChangeEquiv :
     LinearEquiv.coe_toLinearMap, (LinearEquiv.eq_symm_apply _).mpr h,
     endOfPoint_liftEquiv_baseChange_cancelBaseChange_symm]
 
-end Adjoint
-
-section AdjointIso
-
-universe u v w
-
--- The two comodules have to lie in one universe, to be objects of the same category.
-variable (R : Type u) (S : Type (max u w)) (H : Type v) [CommRing R] [CommRing S] [Algebra R S]
-  [CommRing H] [HopfAlgebra R H]
-  [Module.Finite R (Bialgebra.CotangentSpace R H)]
-  [Module.Projective R (Bialgebra.CotangentSpace R H)]
-  [Module.Finite S (Bialgebra.CotangentSpace S (S ⊗[R] H))]
-  [Module.Projective S (Bialgebra.CotangentSpace S (S ⊗[R] H))]
-
-/-- The identification `S ⊗[R] 𝔤 ≃ₗ[S] 𝔤_S` as an isomorphism of comodules, from the base change of
-the adjoint comodule of `H` to the adjoint comodule of `S ⊗[R] H`. -/
-noncomputable def cotangentDualBaseChangeIso :
+variable (R S H) in
+/-- The identification `S ⊗[R] 𝔤 ≃ₗ[S] 𝔤_S` as a morphism of comodules, from the base change of the
+adjoint comodule of `H` to the adjoint comodule of `S ⊗[R] H`. It is bijective, so its inverse is
+the morphism `TauCeti.Comodule.Hom.inverse`. -/
+noncomputable def cotangentDualBaseChangeHom :
     letI := adjointComodule (R := R) (H := H)
     letI := adjointComodule (R := S) (H := S ⊗[R] H)
     letI := Comodule.baseChange (R := R) (H := H)
       (M := Module.Dual R (Bialgebra.CotangentSpace R H)) S
-    ComoduleCat.of S (S ⊗[R] H) (S ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)) ≅
-      ComoduleCat.of S (S ⊗[R] H) (Module.Dual S (Bialgebra.CotangentSpace S (S ⊗[R] H))) :=
+    Comodule.Hom S (S ⊗[R] H) (S ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H))
+      (Module.Dual S (Bialgebra.CotangentSpace S (S ⊗[R] H))) :=
   letI := adjointComodule (R := R) (H := H)
   letI := adjointComodule (R := S) (H := S ⊗[R] H)
   letI := Comodule.baseChange (R := R) (H := H)
     (M := Module.Dual R (Bialgebra.CotangentSpace R H)) S
-  ComoduleCat.isoOfLinearEquiv S (S ⊗[R] H) (cotangentDualBaseChangeEquiv R S H)
-    map_coact_cotangentDualBaseChangeEquiv
+  { toLinearMap := (cotangentDualBaseChangeEquiv R S H).toLinearMap
+    map_coact := map_coact_cotangentDualBaseChangeEquiv }
 
-/-- The linear map of `cotangentDualBaseChangeIso` is `cotangentDualBaseChangeEquiv`. -/
+/-- The linear map of `cotangentDualBaseChangeHom` is `cotangentDualBaseChangeEquiv`. -/
 @[simp]
-theorem cotangentDualBaseChangeIso_hom_toLinearMap :
+theorem cotangentDualBaseChangeHom_toLinearMap :
     letI := adjointComodule (R := R) (H := H)
     letI := adjointComodule (R := S) (H := S ⊗[R] H)
     letI := Comodule.baseChange (R := R) (H := H)
       (M := Module.Dual R (Bialgebra.CotangentSpace R H)) S
-    (cotangentDualBaseChangeIso R S H).hom.toLinearMap =
+    (cotangentDualBaseChangeHom R S H).toLinearMap =
       (cotangentDualBaseChangeEquiv R S H).toLinearMap :=
-  ComoduleCat.isoOfLinearEquiv_hom_toLinearMap ..
+  (rfl)
 
-/-- The linear map of the inverse of `cotangentDualBaseChangeIso` is the inverse of
-`cotangentDualBaseChangeEquiv`. -/
-@[simp]
-theorem cotangentDualBaseChangeIso_inv_toLinearMap :
+/-- The comodule morphism `cotangentDualBaseChangeHom` is bijective. -/
+theorem cotangentDualBaseChangeHom_bijective :
     letI := adjointComodule (R := R) (H := H)
     letI := adjointComodule (R := S) (H := S ⊗[R] H)
     letI := Comodule.baseChange (R := R) (H := H)
       (M := Module.Dual R (Bialgebra.CotangentSpace R H)) S
-    (cotangentDualBaseChangeIso R S H).inv.toLinearMap =
-      (cotangentDualBaseChangeEquiv R S H).symm.toLinearMap :=
-  ComoduleCat.isoOfLinearEquiv_inv_toLinearMap ..
+    Function.Bijective (cotangentDualBaseChangeHom R S H) := by
+  let := adjointComodule (R := R) (H := H)
+  let := adjointComodule (R := S) (H := S ⊗[R] H)
+  let := Comodule.baseChange (R := R) (H := H)
+    (M := Module.Dual R (Bialgebra.CotangentSpace R H)) S
+  rw [← Comodule.Hom.coe_toLinearMap, cotangentDualBaseChangeHom_toLinearMap]
+  exact (cotangentDualBaseChangeEquiv R S H).bijective
 
-end AdjointIso
+end Adjoint
 
 end Derivation
 

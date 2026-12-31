@@ -84,8 +84,8 @@ theorem Bialgebra.IsGeometricallyReductive.ker_orbitAlgHom_le_iff
   by_contra hle
   have hker : RingHom.ker (orbitAlgHom H q : A →+* H) = RingHom.ker (q : A →+* k) := by
     have := (Bialgebra.counitAlgHom k H).toRingHom.domain_nontrivial
-    rw [hq]
-    exact RingHom.ker_comp_of_injective (q : A →+* k) (algebraMap k H).injective
+    rw [hq, AlgHom.comp_toRingHom, Algebra.toRingHom_ofId,
+      RingHom.ker_comp_of_injective _ (algebraMap k H).injective]
   have hmax : (RingHom.ker (q : A →+* k)).IsMaximal := AlgHom.ker_isMaximal q
   -- Otherwise the two stable closed subsets are disjoint, and the invariants separate them.
   have htop := hH.comap_sup_le_radical
@@ -96,7 +96,8 @@ theorem Bialgebra.IsGeometricallyReductive.ker_orbitAlgHom_le_iff
         (RingHom.ker (q : A →+* k)).comap (algebraMap (coinvariants k H A) A) := fun a ha ↦ by
     have hp := congrArg (Bialgebra.counitAlgHom k H) (RingHom.mem_ker.1 (Ideal.mem_comap.1 ha))
     rw [map_zero, RingHom.coe_coe, ← AlgHom.comp_apply, counitAlgHom_comp_orbitAlgHom] at hp
-    exact (h a a.property).symm.trans hp
+    rw [Ideal.mem_comap, RingHom.mem_ker, RingHom.coe_coe, Subalgebra.algebraMap_apply,
+      ← h a a.property, ← Subalgebra.algebraMap_apply, hp]
   rw [hker, hmax.out.2 _ (right_lt_sup.2 hle), Ideal.comap_top, sup_eq_right.2 hle', top_le_iff,
     Ideal.radical_eq_top, Ideal.comap_eq_top_iff] at htop
   exact hmax.ne_top htop
@@ -118,9 +119,10 @@ theorem Bialgebra.IsGeometricallyReductive.symmetricAlgebraHilbertIdeal_le_ker_l
         RingHom.ker (SymmetricAlgebra.lift ψ : SymmetricAlgebra k M →+* k) ↔
       RingHom.ker (orbitAlgHom H (SymmetricAlgebra.lift ψ) : SymmetricAlgebra k M →+* H) ≤
         RingHom.ker ((SymmetricAlgebra.algebraMapInv : SymmetricAlgebra k M →ₐ[k] k) :
-          SymmetricAlgebra k M →+* k) :=
-  Subalgebra.symmetricAlgebraHilbertIdeal_le_ker_iff.trans
-    (hH.ker_orbitAlgHom_le_iff orbitAlgHom_algebraMapInv).symm
+          SymmetricAlgebra k M →+* k) := by
+  rw [Subalgebra.symmetricAlgebraHilbertIdeal_le_ker_iff,
+    hH.ker_orbitAlgHom_le_iff orbitAlgHom_algebraMapInv]
+  simp only [Algebra.algebraMap_self_apply]
 
 end ZeroFibre
 
@@ -167,13 +169,15 @@ theorem symmetricAlgebraHilbertIdeal_le_ker_lift_iff_forall_algHom
           SymmetricAlgebra.algebraMapInv p = 0 := by
   let := Comodule.baseChange (R := R) (H := H) (M := M) K
   rw [hH.symmetricAlgebraHilbertIdeal_le_ker_lift_iff_ker_orbitAlgHom_le]
+  simp only [IsMemLE.le_iff_mem_imp_mem, RingHom.mem_ker, RingHom.coe_coe]
   refine ⟨fun h p hp ↦ ?_, fun h p hp ↦ h p (isNilpotent_orbitAlgHom_lift_iff.1 ?_)⟩
   · obtain ⟨n, hn⟩ := isNilpotent_orbitAlgHom_lift_iff.2 hp
     rw [← map_pow] at hn
     have h₀ := h hn
-    rw [RingHom.mem_ker, RingHom.coe_coe, map_pow] at h₀
+    rw [map_pow] at h₀
     exact eq_zero_of_pow_eq_zero h₀
-  · exact (RingHom.mem_ker.1 hp).symm ▸ .zero
+  · rw [hp]
+    exact .zero
 
 end Bialgebra.IsGeometricallyReductive
 

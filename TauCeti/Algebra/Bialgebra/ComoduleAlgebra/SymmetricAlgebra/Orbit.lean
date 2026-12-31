@@ -125,7 +125,7 @@ theorem symmetricAlgebraHilbertIdeal_coinvariants_le_ker_lift_of_ker_le {ψ : Mo
     (coinvariants R H (SymmetricAlgebra R M)).symmetricAlgebraHilbertIdeal ≤
       RingHom.ker (SymmetricAlgebra.lift ψ : SymmetricAlgebra R M →+* R) :=
   Subalgebra.symmetricAlgebraHilbertIdeal_le_ker_iff.2 fun _ hp ↦
-    apply_eq_of_ker_orbitAlgHom_le (q := SymmetricAlgebra.algebraMapInv) h hp
+    (apply_eq_of_ker_orbitAlgHom_le h hp).trans (Algebra.algebraMap_self_apply _).symm
 
 end Ring
 

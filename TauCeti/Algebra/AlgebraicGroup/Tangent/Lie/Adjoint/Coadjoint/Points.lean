@@ -211,9 +211,11 @@ theorem liftBaseChange_comp_mem_coadjointNilpotentConePoints_of_isNilpotent {ψ 
     (hψ : ∀ x, IsNilpotent (ψ x)) {B : Type*} [CommRing B] [IsReduced B] [Algebra R B]
     (f : A →ₐ[R] B) :
     LinearMap.liftBaseChange B (f.toLinearMap ∘ₗ ψ) ∈ coadjointNilpotentConePoints R H B := by
-  have h : f.toLinearMap ∘ₗ ψ = 0 := LinearMap.ext fun x ↦ ((hψ x).map f).eq_zero
-  have h₀ : LinearMap.liftBaseChange B (0 : 𝔤 →ₗ[R] B) = 0 := map_zero _
-  exact h ▸ h₀ ▸ zero_mem_coadjointNilpotentConePoints R H B
+  have h : f.toLinearMap ∘ₗ ψ = 0 := LinearMap.ext fun x ↦ by simpa using ((hψ x).map f).eq_zero
+  have h₀ : LinearMap.liftBaseChange B (0 : 𝔤 →ₗ[R] B) = 0 :=
+    map_zero (LinearMap.liftBaseChangeEquiv B)
+  rw [h, h₀]
+  exact zero_mem_coadjointNilpotentConePoints R H B
 
 variable (R H A) in
 /-- **The coordinate ring represents the coadjoint nilpotent cone**: the `A`-points of the cone are

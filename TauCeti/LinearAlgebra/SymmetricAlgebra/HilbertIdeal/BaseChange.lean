@@ -51,12 +51,14 @@ theorem symmetricAlgebraHilbertIdeal_map_baseChange (A : Subalgebra R (Symmetric
       A.symmetricAlgebraHilbertIdeal.map (baseChangeHom R M S) := by
   refine le_antisymm (symmetricAlgebraHilbertIdeal_le_iff.2 ?_) (Ideal.map_le_iff_le_comap.2 <|
     symmetricAlgebraHilbertIdeal_le_iff.2 fun p hp hp₀ ↦
-      mem_symmetricAlgebraHilbertIdeal_of_mem ⟨1 ⊗ₜ p, tmul_mem_baseChange hp 1, ?_⟩ ?_)
+      mem_symmetricAlgebraHilbertIdeal_of_mem
+        (Subalgebra.mem_map.2 ⟨1 ⊗ₜ p, tmul_mem_baseChange hp 1, ?_⟩) ?_)
   · -- Modulo the ideal on the right, each element of `S ⊗ A` is its value at the origin.
     have key (y : S ⊗[R] SymmetricAlgebra R M) (hy : y ∈ A.baseChange S) :
         scalarTensorBialgEquiv (k := R) (K := S) (M := M) y - algebraMap S _
           (algebraMapInv (scalarTensorBialgEquiv (k := R) (K := S) (M := M) y)) ∈
           A.symmetricAlgebraHilbertIdeal.map (baseChangeHom R M S) := by
+      rw [Subalgebra.baseChange, AlgHom.mem_range] at hy
       obtain ⟨x, rfl⟩ := hy
       induction x with
       | add x y hx hy =>
