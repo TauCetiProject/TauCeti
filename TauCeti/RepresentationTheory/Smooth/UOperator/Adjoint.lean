@@ -116,10 +116,12 @@ theorem coe_uOperator_smoothDual_apply (t : G) (l : ρ.dual.smoothVectors.toSubm
   simp only [LinearMap.comp_apply, Submodule.subtype_apply, Dual.eval_apply] at h
   rw [uOperator_apply, h, smoothDual_apply_coe]
 
-/-- Suppose that every `c ∈ C` factors as `c = x * y` with `t⁻¹ x t ∈ C` and `tʲ y t⁻ʲ ∈ C` for all
-`j`, and let `l` be a smooth linear form that is invariant under `C`. If `l ∘ ρ (t ^ k)` vanishes on
-`V^C`, then the `k`-th power of the operator `U_{t⁻¹}` of the smooth dual kills `l`. -/
-theorem invariantsUOperator_smoothDual_pow_apply_eq_zero {t : G}
+omit [IsSmooth ρ] in
+/-- Let `ρ` be smooth on `C`, suppose that every `c ∈ C` factors as `c = x * y` with `t⁻¹ x t ∈ C`
+and `tʲ y t⁻ʲ ∈ C` for all `j`, and let `l` be a smooth linear form that is invariant under `C`. If
+`l ∘ ρ (t ^ k)` vanishes on `V^C`, then the `k`-th power of the operator `U_{t⁻¹}` of the smooth
+dual kills `l`. -/
+theorem invariantsUOperator_smoothDual_pow_apply_eq_zero [IsSmooth (ρ.comp C.subtype)] {t : G}
     (h : ∀ c ∈ C, ∃ x y : G, c = x * y ∧ t⁻¹ * x * t ∈ C ∧ ∀ j : ℕ, t ^ j * y * (t ^ j)⁻¹ ∈ C)
     {l : ρ.dual.smoothVectors.toSubmodule}
     (hl : l ∈ invariants (V := ρ.dual.smoothVectors.toSubmodule) (ρ.smoothDual.comp C.subtype))

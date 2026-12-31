@@ -68,11 +68,12 @@ theorem isContractingLevel_map_congruenceSubgroup [IsValuativeTopology E]
   exists_eq_mul c hc := exists_eq_mul_mul_of_mem_map _
     (fun _ ↦ exists_mul_mul_eq_of_mem_congruenceSubgroup l
       ((Ideal.pow_le_self hm).trans (IsLocalRing.jacobson_eq_maximalIdeal ⊥ bot_ne_top).ge)) hc
-  conj_mem _ hn := conj_mem_map_congruenceSubgroup_inf_unipotent_self
-    (IsFractionRing.injective 𝒪[E] E) ht hn
-  inv_conj_mem _ hn := inv_conj_mem_map_congruenceSubgroup_inf_unipotent_oppositeCocharacter_self
-    (IsFractionRing.injective 𝒪[E] E) ht hn
-  exists_pow_conj_mem n hn :=
+  mem_positiveSubmonoid := Subgroup.mem_positiveSubmonoid_iff.2
+    ⟨fun _ hn ↦ conj_mem_map_congruenceSubgroup_inf_unipotent_self
+      (IsFractionRing.injective 𝒪[E] E) ht hn,
+    fun _ hn ↦ inv_conj_mem_map_congruenceSubgroup_inf_unipotent_oppositeCocharacter_self
+      (IsFractionRing.injective 𝒪[E] E) ht hn⟩
+  exists_pow_mul_mul_inv_mem n hn :=
     ((tendsto_pow_conj_nhds_one hϖ ht hn).eventually
       ((isOpen_map_mapValue_of_congruenceSubgroup_le le_rfl).mem_nhds (one_mem _))).exists.imp
       fun k hk ↦ ⟨hk, conj_mem_unipotent
@@ -84,7 +85,7 @@ theorem isContractingLevel_map_congruenceSubgroup [IsValuativeTopology E]
     have h := conj_mem_unipotent (levi_le_parabolic (pow_mem (pointsHom_mem_levi t) k)) hn
     rw [pointsHom_oppositeCocharacter, map_inv, inv_pow, inv_inv] at hk h
     exact ⟨k, hk, h⟩
-  exists_forall_inv_pow_conj_mem U hU :=
+  exists_inv_pow_mul_mul_mem U hU :=
     (eventually_forall_inv_pow_conj_mem hϖ ht hU).exists.imp fun _ h n hn ↦
       h n ⟨(Subgroup.map_le_range _ _) hn.1, hn.2⟩
 

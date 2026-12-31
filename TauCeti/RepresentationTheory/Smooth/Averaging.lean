@@ -457,13 +457,13 @@ theorem map_apply_smoothAverage_of_factor {G W' : Type*} [Group G] [TopologicalS
     _ = φ (ρ (t * a * t⁻¹) (ρ t v)) := by simp [hmul, map_mul, hb]
     _ = (φ ∘ₗ ρ t) v := hφ _ ha (ρ t v)
 
-/-- Let the compact subgroup `C` factor as `N φ(φ⁻¹(C)) L`, and let `f` be a linear map that kills
-the vectors `ρ n y - y` with `n ∈ N`. If `f (ρ (φ m) v) = f v` for `m ∈ φ⁻¹(C)` and `L` fixes `v`,
-then averaging `v` over `C` does not change the value of `f`. -/
+/-- Let `ρ` be smooth on the compact subgroup `C`, let `C` factor as `N φ(φ⁻¹(C)) L`, and let `f` be
+a linear map that kills the vectors `ρ n y - y` with `n ∈ N`. If `f (ρ (φ m) v) = f v` for
+`m ∈ φ⁻¹(C)` and `L` fixes `v`, then averaging `v` over `C` does not change the value of `f`. -/
 theorem map_smoothAverage_apply_of_exists_eq_mul {G M W' : Type*} [Group G] [TopologicalSpace G]
     [SeparatelyContinuousMul G] [Group M] [AddCommGroup W'] [Module A W']
-    (ρ : Representation A G V) [IsSmooth ρ] {C N : Subgroup G} [CompactSpace C] {φ : M →* G}
-    {L : Set G} (hC : TauCeti.HasUnitProOrder A C)
+    (ρ : Representation A G V) {C N : Subgroup G} [CompactSpace C] [IsSmooth (ρ.comp C.subtype)]
+    {φ : M →* G} {L : Set G} (hC : TauCeti.HasUnitProOrder A C)
     (hdec : ∀ c ∈ C, ∃ n ∈ N, ∃ m ∈ C.comap φ, ∃ l ∈ L, c = n * φ m * l) (f : V →ₗ[A] W')
     (hN : Coinvariants.ker (ρ.comp N.subtype) ≤ LinearMap.ker f) {v : V}
     (hM : ∀ m ∈ C.comap φ, f (ρ (φ m) v) = f v) (hL : ∀ l ∈ L, ρ l v = v) :

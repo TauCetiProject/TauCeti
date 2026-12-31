@@ -56,9 +56,10 @@ theorem exists_openSubgroup_forall_apply_eq {A G V : Type*} [CommSemiring A] [Gr
     exists_openSubgroup_forall_apply_eq_self_of_mem_smoothVectors ρ.dual hU₀ hA l.property
   ⟨K, hK, hKA, fun k hk ↦ mem_stabilizer_dual_iff.1 (mem_stabilizer.2 (hl k hk))⟩
 
-/-- Two smooth functionals that are fixed by a compact subgroup of invertible pro-order agree if
-they agree on its fixed vectors. -/
-theorem smoothDual_ext_of_invariants (K : Subgroup G) [CompactSpace K]
+omit [IsSmooth ρ] in
+/-- Two smooth functionals that are fixed by a compact subgroup of invertible pro-order, on which
+the representation is smooth, agree if they agree on its fixed vectors. -/
+theorem smoothDual_ext_of_invariants (K : Subgroup G) [CompactSpace K] [IsSmooth (ρ.comp K.subtype)]
     (hK : TauCeti.HasUnitProOrder A K) {l l' : ρ.dual.smoothVectors.toSubmodule}
     (hl : ∀ u ∈ K, ∀ v, l.val (ρ u v) = l.val v) (hl' : ∀ u ∈ K, ∀ v, l'.val (ρ u v) = l'.val v)
     (h : ∀ v, (∀ u ∈ K, ρ u v = v) → l.val v = l'.val v) : l = l' :=

@@ -12,7 +12,6 @@ public import Mathlib.Algebra.Group.Submonoid.BigOperators
 public import Mathlib.Data.Finset.Max
 public import Mathlib.Data.List.OfFn
 
-import TauCeti.Algebra.Group.Semiconj
 import TauCeti.Order.CompleteLattice.Basic
 
 /-!
@@ -58,9 +57,6 @@ positive roots.
   `Subgroup.mem_right_of_forall_exists_inv_mul_mem`: in the same situation, for a family of
   subgroups `K i` with trivial intersection, an element that agrees modulo every `K i` with an
   element of the first (or the last) of the three subgroups lies in that subgroup.
-* `Subgroup.exists_eq_mul_forall_inv_pow_conj_mem`: if `K` factors as `S φ(φ⁻¹(K)) L`, then under
-  conditions on the conjugates of the factors each element of `K` is a product `x * y` such that
-  `φ(a)` conjugates `x` into `K` and every power of `φ(a)⁻¹` conjugates `y` into `K`.
 * `TauCeti.exists_list_prod_mul_eq_mul_list_prod_mul`: an element whose commutators with the
   factors of a product lie in a subgroup `Z` normalized by those factors moves from the right of
   the product to its left, at the cost of a right factor in `Z`.
@@ -149,24 +145,6 @@ theorem mul_mul_mem_iff_of_injective {U M V K : Subgroup G}
   have := @hinj (⟨u', hu'.1⟩, ⟨a', ha'.1⟩, ⟨v', hv'.1⟩) (⟨u, hu⟩, ⟨a, ha⟩, ⟨v, hv⟩) h'
   simp only [Prod.mk.injEq, Subtype.mk.injEq] at this
   exact ⟨this.1 ▸ hu'.2, this.2.1 ▸ ha'.2, this.2.2 ▸ hv'.2⟩
-
-/-- Let every element of `K` be a product of elements of `S`, `φ(φ⁻¹(K))` and `L`, for subsets `S`
-and `L` of `G`. Let `φ(a)` conjugate `S` into `K`, let `a⁻¹` conjugate `φ⁻¹(K)` into itself, and let
-all powers of `φ(a)⁻¹` conjugate `L` into `K`. Then every element of `K` is a product `x * y` such
-that `φ(a)` conjugates `x` into `K` and all powers of `φ(a)⁻¹` conjugate `y` into `K`. -/
-theorem exists_eq_mul_forall_inv_pow_conj_mem {M : Type*} [Group M] {K : Subgroup G}
-    {φ : M →* G} {S L : Set G} {a : M}
-    (hdec : ∀ c ∈ K, ∃ n ∈ S, ∃ m ∈ K.comap φ, ∃ l ∈ L, c = n * φ m * l)
-    (hS : ∀ n ∈ S, φ a * n * (φ a)⁻¹ ∈ K) (ha : ∀ m ∈ K.comap φ, a⁻¹ * m * a ∈ K.comap φ)
-    (hL : ∀ l ∈ L, ∀ k : ℕ, (φ a ^ k)⁻¹ * l * φ a ^ k ∈ K) :
-    ∀ c ∈ K, ∃ x y : G, c = x * y ∧ φ a * x * (φ a)⁻¹ ∈ K ∧
-      ∀ k : ℕ, (φ a ^ k)⁻¹ * y * φ a ^ k ∈ K := by
-  intro c hc
-  obtain ⟨n, hn, m, hm, l, hl, rfl⟩ := hdec c hc
-  refine ⟨n, φ m * l, mul_assoc _ _ _, hS n hn, fun k ↦ ?_⟩
-  have h₁ : φ ((a ^ k)⁻¹ * m * a ^ k) ∈ K :=
-    Set.inv_pow_mul_mul_mem_of_forall (s := (K.comap φ : Set M)) ha k m hm
-  simpa [mul_assoc] using K.mul_mem h₁ (hL l hl k)
 
 section Separated
 
