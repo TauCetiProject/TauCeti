@@ -32,6 +32,8 @@ is compact, are Mathlib's `CStarRing.norm_le_one_of_mem_unitary` and `isCompact_
 * `CStarRing.norm_unitary_conj`: unitary conjugation preserves the norm in a C⋆-ring.
 * `CStarRing.norm_unitary_conj_sub`: unitary conjugation preserves the norm of a difference in a
   C⋆-ring.
+* `CStarRing.norm_unitary_conj_sub_one`: unitary conjugation preserves the distance to `1` in a
+  C⋆-ring.
 * `CStarRing.norm_star_mul_mul_sub_star_mul_mul_le`: the conjugates `star u * x * u` and
   `star v * x * v` by unitary elements differ in norm by at most `2 * ‖x‖ * ‖u - v‖`.
 * `CStarRing.norm_average_unitary_conj_le`: an average of unitary conjugates is a contraction.
@@ -40,6 +42,7 @@ is compact, are Mathlib's `CStarRing.norm_le_one_of_mem_unitary` and `isCompact_
 * `CStarRing.norm_self_mul_star_mul_self`: `‖a * star a * a‖ = ‖a‖ ^ 3` in a C⋆-ring.
 * `ContinuousLinearMap.opNorm_mulLeftRight_apply_apply_self`: the operator norm of
   `E ↦ a * E * a` is `‖a‖ ^ 2` in a C⋆-ring.
+* `TauCeti.norm_star_sub_one`: `‖star a - 1‖ = ‖a - 1‖` in any seminormed ring with isometric star.
 * `TauCeti.norm_star_mul_self_sub_one_le`: `‖star a * a - 1‖ ≤ ‖a - 1‖ * (2 + ‖a - 1‖)` in any
   seminormed ring with isometric star.
 -/
@@ -52,6 +55,12 @@ theorem IsStarProjection.norm_eq_one {E : Type*} [NonUnitalNormedRing E] [StarRi
   have h' : ‖e‖ * ‖e‖ = ‖e‖ := by
     rw [← CStarRing.norm_star_mul_self, he.isSelfAdjoint.star_eq, he.isIdempotentElem.eq]
   exact (mul_eq_right₀ (norm_ne_zero_iff.mpr h)).mp h'
+
+/-- In a seminormed ring with isometric star, `star a` is as far from `1` as `a` is. -/
+@[simp]
+theorem TauCeti.norm_star_sub_one {A : Type*} [SeminormedRing A] [StarRing A]
+    [NormedStarGroup A] (a : A) : ‖star a - 1‖ = ‖a - 1‖ := by
+  rw [← norm_star (a - 1), star_sub, star_one]
 
 /-- In a seminormed ring with isometric star, `star a * a` is near `1` when `a` is:
 `‖star a * a - 1‖ ≤ ‖a - 1‖ * (2 + ‖a - 1‖)`. -/
@@ -93,6 +102,12 @@ theorem norm_unitary_conj (u : unitary E) (x : E) :
 theorem norm_unitary_conj_sub (u : unitary E) (x y : E) :
     ‖(u : E) * x * star (u : E) - (u : E) * y * star (u : E)‖ = ‖x - y‖ := by
   rw [← sub_mul, ← mul_sub, norm_unitary_conj]
+
+/-- Conjugation by a unitary element in a C⋆-ring preserves the distance to `1`. -/
+@[simp]
+theorem norm_unitary_conj_sub_one (u : unitary E) (x : E) :
+    ‖(u : E) * x * star (u : E) - 1‖ = ‖x - 1‖ := by
+  simpa only [mul_one, Unitary.mul_star_self_of_mem u.property] using norm_unitary_conj_sub u x 1
 
 /-- In a C⋆-ring, the conjugates of `x` by unitary elements `u` and `v` differ in norm by at most
 `2 * ‖x‖ * ‖u - v‖`. -/

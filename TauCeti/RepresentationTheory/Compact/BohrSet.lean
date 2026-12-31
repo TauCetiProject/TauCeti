@@ -19,10 +19,11 @@ Bohr sets are the sets that Bogolyubov-type arguments place inside `A A⁻¹ A A
 
 The metric input is the behaviour of the displacement `‖π x - 1‖` of a unitary representation:
 `‖π (a⁻¹ * b) - 1‖ = ‖π b - π a‖`, so the displacement is symmetric, subadditive, and invariant
-under conjugation. These give the basic properties of Bohr sets: monotonicity in the widths, the
-kernel description at width zero, symmetry, the identity element, the sum rule
-`B(ρ) * B(ρ') ⊆ B(ρ + ρ')`, conjugation invariance, closedness, and, for finitely many positive
-widths, that a Bohr set is a neighbourhood of `1`.
+under conjugation (`ContRepresentation.IsUnitary.norm_map_inv_mul_sub_one` and its companions).
+These give the basic properties of Bohr sets: monotonicity in the widths, the kernel description at
+width zero, symmetry, the identity element, the sum rule `B(ρ) * B(ρ') ⊆ B(ρ + ρ')`, conjugation
+invariance, closedness, and, for finitely many positive widths, that a Bohr set is a neighbourhood
+of `1`.
 
 Restricting to irreducible models loses nothing. A finite-dimensional continuous unitary
 representation splits orthogonally into irreducible blocks, and its displacement is the largest
@@ -34,7 +35,6 @@ displacement of its blocks, so its Bohr sets are Bohr sets of irreducible models
 
 ## Main results
 
-* `ContRepresentation.IsUnitary.norm_map_inv_mul_sub_one`: `‖π (a⁻¹ * b) - 1‖ = ‖π b - π a‖`.
 * `TauCeti.unitaryBohrSet_zero`: at width zero, the Bohr set is the intersection of the kernels.
 * `TauCeti.inv_unitaryBohrSet`, `TauCeti.conj_mem_unitaryBohrSet_iff`: symmetry and
   conjugation invariance.
@@ -55,47 +55,6 @@ displacement of its blocks, so its Bohr sets are Bohr sets of irreducible models
 public section
 
 open scoped InnerProductSpace Pointwise Topology
-
-namespace ContRepresentation.IsUnitary
-
-section Displacement
-
-variable {𝕜 G V : Type*} [RCLike 𝕜] [Group G] [NormedAddCommGroup V] [InnerProductSpace 𝕜 V]
-  [CompleteSpace V] {π : ContRepresentation 𝕜 G V}
-
-/-- The displacement of a unitary representation is left invariant:
-`‖π (a⁻¹ * b) - 1‖ = ‖π b - π a‖`. -/
-theorem norm_map_inv_mul_sub_one (hπ : IsUnitary π) (a b : G) :
-    ‖π (a⁻¹ * b) - 1‖ = ‖π b - π a‖ := by
-  have h : π (a⁻¹ * b) - 1 = π a⁻¹ * (π b - π a) := by
-    rw [mul_sub, ← map_mul, ← map_mul, inv_mul_cancel, map_one]
-  rw [h, CStarRing.norm_mem_unitary_mul _ (hπ.mem_unitary _)]
-
-/-- The displacement of a unitary representation is symmetric: `‖π x⁻¹ - 1‖ = ‖π x - 1‖`. -/
-theorem norm_map_inv_sub_one (hπ : IsUnitary π) (x : G) : ‖π x⁻¹ - 1‖ = ‖π x - 1‖ := by
-  simpa [norm_sub_rev] using hπ.norm_map_inv_mul_sub_one x 1
-
-/-- The displacement of a unitary representation is subadditive:
-`‖π (x * y) - 1‖ ≤ ‖π x - 1‖ + ‖π y - 1‖`. -/
-theorem norm_map_mul_sub_one_le (hπ : IsUnitary π) (x y : G) :
-    ‖π (x * y) - 1‖ ≤ ‖π x - 1‖ + ‖π y - 1‖ := by
-  calc ‖π (x * y) - 1‖ ≤ ‖π (x * y) - π x‖ + ‖π x - 1‖ :=
-        norm_sub_le_norm_sub_add_norm_sub _ _ _
-    _ = ‖π y - 1‖ + ‖π x - 1‖ := by rw [← hπ.norm_map_inv_mul_sub_one, inv_mul_cancel_left]
-    _ = ‖π x - 1‖ + ‖π y - 1‖ := add_comm _ _
-
-/-- The displacement of a unitary representation is invariant under conjugation:
-`‖π (g * x * g⁻¹) - 1‖ = ‖π x - 1‖`. -/
-theorem norm_map_conj_sub_one (hπ : IsUnitary π) (g x : G) :
-    ‖π (g * x * g⁻¹) - 1‖ = ‖π x - 1‖ := by
-  have h : π (g * x * g⁻¹) - 1 = π g * (π x - 1) * π g⁻¹ := by
-    rw [mul_sub, sub_mul, mul_one, ← map_mul, ← map_mul, ← map_mul, mul_inv_cancel, map_one]
-  rw [h, CStarRing.norm_mul_mem_unitary _ (hπ.mem_unitary _),
-    CStarRing.norm_mem_unitary_mul _ (hπ.mem_unitary _)]
-
-end Displacement
-
-end ContRepresentation.IsUnitary
 
 namespace TauCeti
 
@@ -205,25 +164,11 @@ namespace ContRepresentation.IsUnitary
 open TauCeti
 
 variable {𝕜 G V : Type*} [RCLike 𝕜] [Group G] [NormedAddCommGroup V] [InnerProductSpace 𝕜 V]
-  {σ : ContRepresentation 𝕜 G V}
+  {σ : ContRepresentation 𝕜 G V} [TopologicalSpace G] [FiniteDimensional 𝕜 V]
 
-/-- Transport along a linear isometry equivalence preserves the displacement. -/
-private theorem norm_congr_sub_one {W : Type*} [NormedAddCommGroup W] [InnerProductSpace 𝕜 W]
-    (e : V ≃ₗᵢ[𝕜] W) (x : G) :
-    ‖ContinuousLinearEquiv.congr e.toContinuousLinearEquiv σ x - 1‖ = ‖σ x - 1‖ := by
-  have h : ContinuousLinearEquiv.congr e.toContinuousLinearEquiv σ x - 1 =
-      ((e : V →L[𝕜] W).comp (σ x - 1)).comp (e.symm : W →L[𝕜] V) := by
-    ext y
-    simp
-  rw [h, ContinuousLinearMap.opNorm_comp_linearIsometryEquiv,
-    ContinuousLinearMap.opNorm_linearIsometryEquiv_comp]
-
-variable [TopologicalSpace G] [FiniteDimensional 𝕜 V]
-
-/-- **The displacement of a unitary representation is that of its irreducible blocks.** A
-finite-dimensional continuous unitary representation `σ` comes with finitely many irreducible
-models `π i`, its irreducible blocks, such that `‖σ x - 1‖ = ⨆ i, ‖(π i).rep x - 1‖` for every
-`x`. -/
+/-- **The displacement of a unitary representation is a supremum of irreducible displacements.**
+For a finite-dimensional continuous unitary representation `σ` there are finitely many irreducible
+models `π i` such that `‖σ x - 1‖ = ⨆ i, ‖(π i).rep x - 1‖` for every `x`. -/
 theorem exists_norm_sub_one_eq_iSup (hu : IsUnitary σ) (hσ : Continuous σ) :
     ∃ (n : ℕ) (π : Fin n → IrrepModel 𝕜 G), ∀ x, ‖σ x - 1‖ = ⨆ i, ‖(π i).rep x - 1‖ := by
   obtain ⟨n, U, hirr, horth, hint, -⟩ := hu.exists_orthogonal_irreducible_decomposition
@@ -245,7 +190,7 @@ theorem exists_norm_sub_one_eq_iSup (hu : IsUnitary σ) (hσ : Continuous σ) :
   -- On the block `i`, the displacement of `σ` acts as that of the model `π i`.
   have hblock : ∀ i, ∀ v ∈ (U i).toSubmodule, ‖(σ x - 1) v‖ ≤ ‖(π i).rep x - 1‖ * ‖v‖ := by
     intro i v hv
-    rw [norm_congr_sub_one]
+    rw [(e i).norm_congr_sub_one]
     simpa using (ContRepresentation.subrepresentation σ _ (hU i) x - 1).le_opNorm ⟨v, hv⟩
   have hbdd : BddAbove (Set.range fun i ↦ ‖(π i).rep x - 1‖) := Set.finite_range _ |>.bddAbove
   refine le_antisymm ?_ (Real.iSup_le (fun i ↦ ?_) (norm_nonneg _))
@@ -253,7 +198,7 @@ theorem exists_norm_sub_one_eq_iSup (hu : IsUnitary σ) (hσ : Continuous σ) :
       (fun i v hv ↦ ?_) (Real.iSup_nonneg fun _ ↦ norm_nonneg _) fun i v hv ↦ ?_
     · simpa using sub_mem (hU i x v hv) hv
     · exact (hblock i v hv).trans (by gcongr; exact le_ciSup hbdd i)
-  · rw [norm_congr_sub_one]
+  · rw [(e i).norm_congr_sub_one]
     refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun v ↦ ?_
     simpa using (σ x - 1).le_opNorm v
 
