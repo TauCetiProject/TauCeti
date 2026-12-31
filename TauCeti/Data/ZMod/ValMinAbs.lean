@@ -15,6 +15,9 @@ picks representatives from, so `ZMod.valMinAbs` returns `z` itself from the resi
 `n`. Two integers with the same residue modulo `n` are equal as soon as they differ by less than
 `n`; in particular two integers inside the window that agree modulo `n` are equal.
 
+This module also records symmetry and the triangle inequality for the one-dimensional cyclic
+distance `(a - b).valMinAbs.natAbs` on `ZMod n`.
+
 This is the arithmetic behind the size bound in a modular reconstruction: bound the integer you
 are looking for by half the modulus and its residue determines it.
 
@@ -23,6 +26,9 @@ are looking for by half the modulus and its residue determines it.
 * `TauCeti.ZMod.valMinAbs_intCast_of_two_mul_natAbs_lt`: `((z : ZMod n)).valMinAbs = z`.
 * `TauCeti.ZMod.eq_of_intCast_eq_of_natAbs_sub_lt`: two integers agreeing modulo `n` and
   differing by less than `n` are equal.
+* `ZMod.natAbs_valMinAbs_sub_comm`: `(a - b).valMinAbs.natAbs = (b - a).valMinAbs.natAbs`.
+* `ZMod.natAbs_valMinAbs_sub_triangle`: the triangle inequality for
+  `(a - b).valMinAbs.natAbs`.
 -/
 
 public section
@@ -48,3 +54,21 @@ theorem eq_of_intCast_eq_of_natAbs_sub_lt {n : ℕ} {z w : ℤ} (hzw : (z - w).n
 end ZMod
 
 end TauCeti
+
+namespace ZMod
+
+/-- The one-dimensional cyclic distance `(a - b).valMinAbs.natAbs` on `ZMod n` is symmetric. -/
+theorem natAbs_valMinAbs_sub_comm {n : ℕ} (a b : ZMod n) :
+    (a - b).valMinAbs.natAbs = (b - a).valMinAbs.natAbs := by
+  rw [← neg_sub b a, ZMod.natAbs_valMinAbs_neg]
+
+/-- The one-dimensional cyclic distance `(a - b).valMinAbs.natAbs` on `ZMod n` satisfies the
+triangle inequality. -/
+theorem natAbs_valMinAbs_sub_triangle {n : ℕ} (a b c : ZMod n) :
+    (a - c).valMinAbs.natAbs ≤ (a - b).valMinAbs.natAbs + (b - c).valMinAbs.natAbs := by
+  calc (a - c).valMinAbs.natAbs
+      = ((a - b) + (b - c)).valMinAbs.natAbs := by rw [sub_add_sub_cancel]
+    _ ≤ ((a - b).valMinAbs + (b - c).valMinAbs).natAbs := ZMod.natAbs_valMinAbs_add_le _ _
+    _ ≤ (a - b).valMinAbs.natAbs + (b - c).valMinAbs.natAbs := Int.natAbs_add_le _ _
+
+end ZMod

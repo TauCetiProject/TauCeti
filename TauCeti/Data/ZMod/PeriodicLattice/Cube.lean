@@ -12,6 +12,7 @@ public import Mathlib.Data.ZMod.ValMinAbs
 import TauCeti.Data.Fin.Crossing
 import TauCeti.Data.ZMod.Basic
 import TauCeti.Data.ZMod.Count
+import TauCeti.Data.ZMod.Periodic
 import TauCeti.Data.ZMod.ValMinAbs
 
 /-!
@@ -112,20 +113,6 @@ theorem card_corners_mem_periodicInterval (y : ZMod L) :
     (Finset.univ.filter fun x : ZMod L => y ∈ periodicInterval L r x).card = min r L :=
   (Finset.card_equiv (Equiv.subLeft y) (by simp)).trans (card_periodicInterval 0)
 
-/-- The one-dimensional cyclic distance `(a - b).valMinAbs.natAbs` is symmetric. -/
-private theorem natAbs_valMinAbs_sub_comm {L : ℕ} (a b : ZMod L) :
-    (a - b).valMinAbs.natAbs = (b - a).valMinAbs.natAbs := by
-  rw [← neg_sub b a, ZMod.natAbs_valMinAbs_neg]
-
-/-- The one-dimensional cyclic distance `(a - b).valMinAbs.natAbs` satisfies the triangle
-inequality. -/
-private theorem natAbs_valMinAbs_sub_triangle {L : ℕ} (a b c : ZMod L) :
-    (a - c).valMinAbs.natAbs ≤ (a - b).valMinAbs.natAbs + (b - c).valMinAbs.natAbs := by
-  calc (a - c).valMinAbs.natAbs
-      = ((a - b) + (b - c)).valMinAbs.natAbs := by rw [sub_add_sub_cancel]
-    _ ≤ ((a - b).valMinAbs + (b - c).valMinAbs).natAbs := ZMod.natAbs_valMinAbs_add_le _ _
-    _ ≤ (a - b).valMinAbs.natAbs + (b - c).valMinAbs.natAbs := Int.natAbs_add_le _ _
-
 /-- Any two points in a periodic interval of length parameter `r` have cyclic distance at most
 `r - 1`. -/
 theorem natAbs_valMinAbs_sub_le_of_mem_periodicInterval {x y₁ y₂ : ZMod L}
@@ -141,7 +128,8 @@ theorem natAbs_valMinAbs_sub_le_of_mem_periodicInterval {x y₁ y₂ : ZMod L}
   · have hlt : (y₁ - x).val < (y₂ - x).val := lt_of_not_ge hle
     have hsub : (y₂ - y₁).val = (y₂ - x).val - (y₁ - x).val := by
       simpa only [sub_sub_sub_cancel_right] using ZMod.val_sub hlt.le
-    rw [← ZMod.valMinAbs_natAbs_eq_min, natAbs_valMinAbs_sub_comm, ZMod.valMinAbs_natAbs_eq_min]
+    rw [← ZMod.valMinAbs_natAbs_eq_min, ZMod.natAbs_valMinAbs_sub_comm,
+      ZMod.valMinAbs_natAbs_eq_min]
     exact (min_le_left _ _).trans (by omega)
 
 /-- The cyclic `j`-neighbourhood of a nonempty periodic interval of length parameter `r` is the
@@ -160,7 +148,8 @@ theorem mem_periodicInterval_collar_iff (hr : 1 ≤ r) (j : ℕ) (x y : ZMod L) 
     · refine ⟨x, corner_mem_periodicInterval hr x, ?_⟩
       have hneg : x - y = ((j - t : ℕ) : ZMod L) := by
         rw [hyeq, Nat.cast_sub h1.le]; ring
-      rw [natAbs_valMinAbs_sub_comm, hneg, ZMod.valMinAbs_natAbs_eq_min, ZMod.val_natCast]
+      rw [ZMod.natAbs_valMinAbs_sub_comm, hneg, ZMod.valMinAbs_natAbs_eq_min,
+        ZMod.val_natCast]
       exact (min_le_left _ _).trans ((Nat.mod_le _ _).trans (by omega))
     by_cases h2 : t < r + j
     · refine ⟨y, ?_, by simp⟩
@@ -211,27 +200,20 @@ theorem card_not_disjoint_periodicInterval_le (p s : ℕ) (x : ZMod L) :
     _ ≤ s * p := Nat.mul_le_mul (min_le_left _ _) (min_le_left _ _)
 
 /-- A unit step entering `periodicInterval L s x` lands on its starting corner `x`. -/
-private theorem add_one_eq_of_not_mem_of_add_one_mem_periodicInterval {s : ℕ} {x w : ZMod L}
+private theorem add_one_eq_of_notMem_of_add_one_mem_periodicInterval {s : ℕ} {x w : ZMod L}
     (h1 : w ∉ periodicInterval L s x) (h2 : w + 1 ∈ periodicInterval L s x) :
     w + 1 = x := by
   have hv1 : s ≤ (w - x).val := Nat.le_of_not_lt (by simpa using h1)
   have hv2 : (w - x + 1).val < s := by
     simpa [show w + 1 - x = w - x + 1 by ring] using h2
-  have hwrap : ¬ (w - x).val + 1 < L := fun hlt => by
-    rw [ZMod.val_add_one_of_lt hlt] at hv2; omega
-  have hlast : w - x = ((L - 1 : ℕ) : ZMod L) := by
-    apply ZMod.val_injective L
-    rw [ZMod.val_cast_of_lt (by have := Nat.pos_of_ne_zero (NeZero.ne L); omega)]
-    have := ZMod.val_lt (w - x)
-    omega
-  have hzero : w + 1 - x = 0 := by
-    calc w + 1 - x = (w - x) + 1 := by ring
-      _ = ((L - 1 : ℕ) : ZMod L) + 1 := by rw [hlast]
-      _ = 0 := ZMod.natCast_sub_one_add_one (Nat.pos_of_ne_zero (NeZero.ne L))
-  exact sub_eq_zero.1 hzero
+  have hzero : w - x + 1 = 0 :=
+    (ZMod.val_eq_zero _).1 (by
+      have := ZMod.val_lt (w - x)
+      rcases (w - x).val_add_one_eq_or with h | h <;> omega)
+  exact sub_eq_zero.1 (by rw [show w + 1 - x = w - x + 1 by ring, hzero])
 
 /-- A unit step leaving a proper `periodicInterval L s x` lands on `x + s`. -/
-private theorem add_one_eq_add_of_mem_of_add_one_not_mem_periodicInterval {s : ℕ} {x w : ZMod L}
+private theorem add_one_eq_add_of_mem_of_add_one_notMem_periodicInterval {s : ℕ} {x w : ZMod L}
     (hsL : s < L) (h1 : w ∈ periodicInterval L s x) (h2 : w + 1 ∉ periodicInterval L s x) :
     w + 1 = x + (s : ZMod L) := by
   have hv1 : (w - x).val < s := mem_periodicInterval.1 h1
@@ -272,14 +254,14 @@ private theorem exists_mem_periodicInterval_boundary_of_crossing {p s : ℕ} {x 
       (k := (y₂ - z).val) (fun i => ¬ P i.val)
       (a := ⟨(y₁ - z).val, by omega⟩) (b := ⟨(y₂ - z).val, by omega⟩)
       hlt.le (not_not.2 hP1) hP2
-    have heq := add_one_eq_add_of_mem_of_add_one_not_mem_periodicInterval hsL
+    have heq := add_one_eq_add_of_mem_of_add_one_notMem_periodicInterval hsL
       (not_not.1 h1) (by rw [← hstep]; exact h2)
     exact Or.inr (by rw [← heq, ← hstep]; exact hmem (k.val + 1) (by omega))
   · obtain ⟨k, _, _, h1, h2⟩ := Fin.exists_not_castSucc_and_succ_of_le
       (k := (y₁ - z).val) (fun i => P i.val)
       (a := ⟨(y₂ - z).val, by omega⟩) (b := ⟨(y₁ - z).val, by omega⟩)
       hgt.le hP2 hP1
-    have heq := add_one_eq_of_not_mem_of_add_one_mem_periodicInterval
+    have heq := add_one_eq_of_notMem_of_add_one_mem_periodicInterval
       h1 (by rw [← hstep]; exact h2)
     exact Or.inl (by rw [← heq, ← hstep]; exact hmem (k.val + 1) (by omega))
 
@@ -353,7 +335,7 @@ theorem periodicDistInf_comm (x y : Fin D → ZMod L) :
     periodicDistInf x y = periodicDistInf y x := by
   simp only [periodicDistInf_def]
   congr 1; ext i
-  exact natAbs_valMinAbs_sub_comm (x i) (y i)
+  exact ZMod.natAbs_valMinAbs_sub_comm (x i) (y i)
 
 @[simp]
 theorem periodicDistInf_eq_zero {x y : Fin D → ZMod L} :
@@ -365,7 +347,7 @@ theorem periodicDistInf_triangle (x y z : Fin D → ZMod L) :
     periodicDistInf x z ≤ periodicDistInf x y + periodicDistInf y z := by
   rw [periodicDistInf_le_iff]
   intro i
-  exact (natAbs_valMinAbs_sub_triangle (x i) (y i) (z i)).trans <|
+  exact (ZMod.natAbs_valMinAbs_sub_triangle (x i) (y i) (z i)).trans <|
     Nat.add_le_add
       (Finset.le_sup (f := fun j => (x j - y j).valMinAbs.natAbs) (Finset.mem_univ i))
       (Finset.le_sup (f := fun j => (y j - z j).valMinAbs.natAbs) (Finset.mem_univ i))
@@ -387,7 +369,7 @@ theorem periodicDistOne_comm (x y : Fin D → ZMod L) :
     periodicDistOne x y = periodicDistOne y x := by
   simp only [periodicDistOne_def]
   congr 1; ext i
-  exact natAbs_valMinAbs_sub_comm (x i) (y i)
+  exact ZMod.natAbs_valMinAbs_sub_comm (x i) (y i)
 
 @[simp]
 theorem periodicDistOne_eq_zero {x y : Fin D → ZMod L} :
@@ -397,7 +379,7 @@ theorem periodicDistOne_eq_zero {x y : Fin D → ZMod L} :
 theorem periodicDistOne_triangle (x y z : Fin D → ZMod L) :
     periodicDistOne x z ≤ periodicDistOne x y + periodicDistOne y z := by
   simp only [periodicDistOne_def, ← Finset.sum_add_distrib]
-  exact Finset.sum_le_sum fun i _ => natAbs_valMinAbs_sub_triangle (x i) (y i) (z i)
+  exact Finset.sum_le_sum fun i _ => ZMod.natAbs_valMinAbs_sub_triangle (x i) (y i) (z i)
 
 @[simp]
 theorem periodicDistOne_add_right (x y z : Fin D → ZMod L) :
@@ -612,14 +594,25 @@ theorem mem_periodicCollar_iff (hr : 1 ≤ r) (x y : Fin D → ZMod L) :
     refine mem_periodicCube.2 fun i => mem_periodicInterval.1 ((hcoord i).2 ?_)
     exact ⟨z i, mem_periodicInterval.2 (mem_periodicCube.1 hz i), periodicDistInf_le_iff.1 hd i⟩
 
+/-- Periodic collars are monotone in the collar width `j`. -/
+theorem periodicCollar_mono {j j' : ℕ} (h : j ≤ j') (x : Fin D → ZMod L) :
+    periodicCollar D L r j x ⊆ periodicCollar D L r j' x := by
+  intro y hy
+  rw [periodicCollar_def, periodicCube_min_right, mem_periodicCube] at hy ⊢
+  intro i
+  have hyi : (y i - (x i - (j : ZMod L))).val < r + 2 * j := hy i
+  have hdiff :
+      y i - (x i - (j' : ZMod L)) =
+        (((y i - (x i - (j : ZMod L))).val + (j' - j) : ℕ) : ZMod L) := by
+    rw [Nat.cast_add, ZMod.natCast_zmod_val, Nat.cast_sub h]
+    ring
+  rw [Pi.sub_apply, hdiff, ZMod.val_natCast]
+  exact (Nat.mod_le _ _).trans_lt (by omega)
+
 theorem periodicCube_subset_periodicCollar (x : Fin D → ZMod L) :
     periodicCube D L r x ⊆ periodicCollar D L r j x := by
-  rcases Nat.eq_zero_or_pos r with rfl | hr
-  · intro y hy
-    rcases Nat.eq_zero_or_pos D with rfl | hD
-    · exact mem_periodicCube.2 fun i => i.elim0
-    · exact (Nat.not_lt_zero _ (mem_periodicCube.1 hy ⟨0, hD⟩)).elim
-  · exact fun y hy => (mem_periodicCollar_iff hr x y).2 ⟨y, hy, by simp⟩
+  rw [← periodicCollar_zero]
+  exact periodicCollar_mono (Nat.zero_le j) x
 
 /-- Every periodic `r`-cube is contained in `periodicCube D L (r + 2) (x - 1)`. -/
 theorem periodicCube_subset_periodicCube_add_two (x : Fin D → ZMod L) :

@@ -9,6 +9,7 @@ public import TauCeti.Analysis.CStarAlgebra.QuantumSpin.Interaction
 public import TauCeti.Analysis.CStarAlgebra.QuantumSpin.PeriodicLattice.LocalDecomposition
 import TauCeti.Analysis.CStarAlgebra.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.RpowMul
+import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 
 /-!
 # Decay estimates, cutoff scales, and interaction conversion for periodic local decompositions
@@ -16,8 +17,11 @@ import TauCeti.Analysis.SpecialFunctions.Exp.RpowMul
 This module provides uniform cutoff scale inequalities on `(ℤ / Lℤ)^D`, equips
 `TauCeti.QuantumSpin.LocalDecomposition` with the `(J, μ, α)`-decay predicate
 `TauCeti.QuantumSpin.LocalDecomposition.IsDecaying`, and proves its quantitative locality bounds.
-These estimates control truncation tail errors and collar-padding growth, and provide the uniform
-weighted per-site interaction sums used in finite-volume Lieb–Robinson bounds.
+These estimates control truncation tail errors and collar-padding growth, and provide explicit
+per-site weighted interaction sums (uniform in the site `u` and region `B`, written as finite sums
+over `1 ≤ r ≤ L`) used in finite-volume Lieb–Robinson bounds. Uniformity in `L` requires those
+finite sums to remain bounded (for example, `α > 2 * D + 1` for the `ℓ∞` bound); only the
+elementary `r = 2` bound is `L`-independent as stated.
 
 * Uniform scale inequalities (`TauCeti.QuantumSpin.add_two_lt_of_le_mul`,
   `TauCeti.QuantumSpin.div_two_lt_floor_sub_two`) ensuring proper collars and linear lower bounds
@@ -30,9 +34,10 @@ weighted per-site interaction sums used in finite-volume Lieb–Robinson bounds.
 * Finite-sum and exponential cutoff tail bounds (`IsDecaying.norm_toMatrix_tail_le_sum`,
   `IsDecaying.norm_toMatrix_tail_le`, `IsDecaying.norm_toMatrix_le_sum`).
 * Conversion of a Hermitian decomposition over any `CommSemiring` with `StarRing` to a
-  `TauCeti.QuantumSpin.Interaction` (`toInteraction`) with uniform per-site weighted sum bounds
-  over `ℂ` for general weights, general diameter-like bounds, periodic `ℓ∞` and `ℓ¹` diameters,
-  and elementary `r = 2` cube terms.
+  `TauCeti.QuantumSpin.Interaction` (`toInteraction`), with per-site weighted sum bounds over `ℂ`
+  uniform in the site `u` and region `B` (as explicit finite sums over `1 ≤ r ≤ L`, plus the
+  `L`-independent `r = 2` cube bound) for general weights, general diameter-like bounds, and
+  periodic `ℓ∞` and `ℓ¹` diameters.
 * Existence of nonzero Hermitian and skew-Hermitian `(exp μ, μ, α)`-decaying decompositions.
 
 ## References
@@ -193,7 +198,7 @@ theorem isDecaying_zero {J μ α : ℝ} (hJ : 0 ≤ J) :
   fun _ _ _ _ => by simpa using hJ
 
 @[simp]
-theorem isDecaying_zero_iff {O : LocalDecomposition ℂ D L S} {μ α : ℝ} :
+theorem isDecaying_const_zero_iff_eq_zero {O : LocalDecomposition ℂ D L S} {μ α : ℝ} :
     O.IsDecaying 0 μ α ↔ O = 0 := by
   constructor
   · intro h
@@ -267,23 +272,22 @@ theorem IsDecaying.star {O : LocalDecomposition ℂ D L S} {J μ α : ℝ}
   fun r h1 hL x => by
     simpa [star_term, ← star_eq_conjTranspose, norm_star] using hO r h1 hL x
 
+private theorem IsDecaying.inv_two_smul_of_add {O : LocalDecomposition ℂ D L S} {J μ α : ℝ}
+    (hO : O.IsDecaying (J + J) μ α) : ((2⁻¹ : ℂ) • O).IsDecaying J μ α := by
+  have hJ : ‖(2⁻¹ : ℂ)‖ * (J + J) = J := by
+    rw [norm_inv, Complex.norm_ofNat]
+    ring
+  simpa only [hJ] using hO.smul (2⁻¹ : ℂ)
+
 theorem IsDecaying.hermitianPart {O : LocalDecomposition ℂ D L S} {J μ α : ℝ}
     (hO : O.IsDecaying J μ α) : O.hermitianPart.IsDecaying J μ α := by
-  intro r h1 hL x
-  have h := (hO.add hO.star).smul (2⁻¹ : ℂ) r h1 hL x
-  have hJ : ‖(2⁻¹ : ℂ)‖ * (J + J) = J := by
-    rw [norm_inv, Complex.norm_ofNat, ← two_mul, inv_mul_cancel_left₀ (by norm_num)]
-  rw [hermitianPart_term]
-  simpa only [smul_term, add_term, star_term, hJ] using h
+  rw [hermitianPart_eq]
+  exact (hO.add hO.star).inv_two_smul_of_add
 
 theorem IsDecaying.skewHermitianPart {O : LocalDecomposition ℂ D L S} {J μ α : ℝ}
     (hO : O.IsDecaying J μ α) : O.skewHermitianPart.IsDecaying J μ α := by
-  intro r h1 hL x
-  have h := (hO.sub hO.star).smul (2⁻¹ : ℂ) r h1 hL x
-  have hJ : ‖(2⁻¹ : ℂ)‖ * (J + J) = J := by
-    rw [norm_inv, Complex.norm_ofNat, ← two_mul, inv_mul_cancel_left₀ (by norm_num)]
-  rw [skewHermitianPart_term]
-  simpa only [smul_term, sub_term, star_term, hJ] using h
+  rw [skewHermitianPart_eq]
+  exact (hO.sub hO.star).inv_two_smul_of_add
 
 theorem IsDecaying.filter {O : LocalDecomposition ℂ D L S} {J μ α : ℝ}
     (hO : O.IsDecaying J μ α) (p : ℕ → (Fin D → ZMod L) → Prop) [∀ r x, Decidable (p r x)] :
@@ -310,12 +314,6 @@ theorem IsDecaying.tail {O : LocalDecomposition ℂ D L S} {J μ α : ℝ}
   rw [tail_def]
   exact hO.filter _
 
-/-- For `1 ≤ x ≤ y` and any real exponent `s`, `x ^ s ≤ y ^ max s 0`. -/
-private theorem rpow_le_rpow_max_zero {x y s : ℝ} (hx : 1 ≤ x) (hxy : x ≤ y) :
-    x ^ s ≤ y ^ max s 0 :=
-  (Real.rpow_le_rpow_of_exponent_le hx (le_max_left s 0)).trans
-    (Real.rpow_le_rpow (by positivity) hxy (le_max_right s 0))
-
 /-- **One-site collar padding estimate** (BHM Lemma 4.3): padding a `(J, μ, α)`-decaying
 decomposition into one-site collars yields a `(3 ^ max α 0 * exp (2 * μ) * J, μ, α)`-decaying
 decomposition. -/
@@ -328,20 +326,14 @@ theorem IsDecaying.padOneCollar {O : LocalDecomposition ℂ D L S} {J μ α : �
     set q : ℕ := r - 2
     have hq1 : 1 ≤ q := by omega
     have hqL : q ≤ L := by omega
+    have hq1' : (1 : ℝ) ≤ q := by exact_mod_cast hq1
     have hqpos : 0 < (q : ℝ) := by exact_mod_cast hq1
     have hr_eq : (r : ℝ) = (q : ℝ) + 2 := by exact_mod_cast (show r = q + 2 by omega)
-    have hratio_le : (r : ℝ) / q ≤ 3 := by
-      rw [div_le_iff₀ hqpos]
-      have : (1 : ℝ) ≤ q := by exact_mod_cast hq1
-      linarith
-    have hratio_ge : (1 : ℝ) ≤ (r : ℝ) / q := by
-      rw [one_le_div hqpos, hr_eq]
-      exact le_add_of_nonneg_right (by norm_num)
-    have hrpow : (r : ℝ) ^ α ≤ (3 : ℝ) ^ max α 0 * (q : ℝ) ^ α := by
-      calc (r : ℝ) ^ α = ((r : ℝ) / q) ^ α * (q : ℝ) ^ α := by
-            rw [Real.div_rpow (by positivity) hqpos.le, div_mul_cancel₀ _ (by positivity)]
-        _ ≤ (3 : ℝ) ^ max α 0 * (q : ℝ) ^ α :=
-            mul_le_mul_of_nonneg_right (rpow_le_rpow_max_zero hratio_ge hratio_le) (by positivity)
+    have hrpow : (r : ℝ) ^ α ≤ (3 : ℝ) ^ max α 0 * (q : ℝ) ^ α :=
+      (Real.rpow_le_max_mul_rpow (a := 1) (b := 3) one_pos hqpos.le (by linarith)
+        (by linarith) α).trans (mul_le_mul_of_nonneg_right (max_le
+          (by rw [Real.one_rpow]; exact Real.one_le_rpow (by norm_num) (le_max_right _ _))
+          (Real.rpow_le_rpow_of_exponent_le (by norm_num) (le_max_left _ _))) (by positivity))
     have hexp : Real.exp (μ * r) = Real.exp (2 * μ) * Real.exp (μ * q) := by
       rw [hr_eq, ← Real.exp_add]; congr 1; ring
     calc ‖inclusion (periodicCube_sub_two_add_one_subset z) (O.term q hq1 hqL (z + 1))‖ *
@@ -366,7 +358,7 @@ theorem IsDecaying.degree_add {O : LocalDecomposition ℂ D L S} {J μ β a ε :
     (hO : O.IsDecaying J μ β) (ha : 0 < a) :
     O.IsDecaying ((a / Real.exp 1) ^ a * J ^ (1 - ε)) (μ - J ^ (ε / a)) (β + a) := by
   rcases hO.nonneg.eq_or_lt with rfl | hJ
-  · rw [isDecaying_zero_iff.1 hO]
+  · rw [isDecaying_const_zero_iff_eq_zero.1 hO]
     exact isDecaying_zero (by positivity)
   · intro r h1 hL x
     set t : ℝ := J ^ (ε / a)
@@ -444,9 +436,9 @@ theorem IsDecaying.norm_toMatrix_tail_le {O : LocalDecomposition ℂ D L S} {J �
     have ⟨hmr, hrL⟩ := Finset.mem_Ioc.1 hr
     have hr1 : (1 : ℝ) ≤ r := by exact_mod_cast (show 1 ≤ r by omega)
     have hrL' : (r : ℝ) ≤ L := by exact_mod_cast hrL
-    have hrpow : (r : ℝ) ^ (-α) ≤ (L : ℝ) ^ max 0 (-α) := by
-      rw [max_comm]
-      exact rpow_le_rpow_max_zero hr1 hrL'
+    have hrpow : (r : ℝ) ^ (-α) ≤ (L : ℝ) ^ max 0 (-α) :=
+      (Real.rpow_le_rpow_of_exponent_le hr1 (le_max_right 0 (-α))).trans
+        (Real.rpow_le_rpow (by positivity) hrL' (le_max_left 0 (-α)))
     have hexp : Real.exp (-(μ * r)) ≤ Real.exp (-(μ * (c_tail * L))) := by
       apply Real.exp_le_exp.2
       have hcm : c_tail * L ≤ (r : ℝ) := hc.trans (by exact_mod_cast hmr.le)
@@ -603,7 +595,9 @@ private theorem card_mul_exp_periodicCube_le {ν : ℝ} (hν : 0 ≤ ν)
     (by positivity) (by positivity)
 
 /-- Per-site weighted sum bound for any diameter-like function `δ` bounded by `b r` on every
-periodic `r`-cube (`1 ≤ r ≤ L`) and any `ν ≥ 0`. -/
+periodic `r`-cube (`1 ≤ r ≤ L`) and any `ν ≥ 0`: with weight `|Z| * exp (ν * δ Z)`, at every site
+`u` and region `B`, `∑_{u ∈ Z ⊆ B} ‖O.toInteraction hO Z‖ * (|Z| * exp (ν * δ Z))` is bounded by
+`J * ∑_{1 ≤ r ≤ L} r ^ (2D - α) * exp (ν * b r - μ * r)`. -/
 theorem sum_norm_toInteraction_mul_card_mul_exp_le {O : LocalDecomposition ℂ D L S}
     (hO : O.IsHermitian) {J μ ν α : ℝ} (hdec : O.IsDecaying J μ α) (hν : 0 ≤ ν)
     (δ : Finset (Fin D → ZMod L) → ℕ) (b : ℕ → ℝ)
@@ -630,8 +624,10 @@ theorem sum_norm_toInteraction_mul_card_mul_exp_le {O : LocalDecomposition ℂ D
           show (D : ℝ) - α + D = 2 * D - α by ring]
 
 /-- **Per-site `ℓ∞`-weighted sum bound**: for a `(J, μ, α)`-decaying Hermitian decomposition with
-`0 ≤ μ`, the `ℓ∞`-weighted per-site sum of `O.toInteraction hO` over any region `B` is at most
-`J * ∑_{1 ≤ r ≤ L} r ^ (2D - α)`. -/
+`0 ≤ μ`, at every site `u` and region `B`,
+`∑_{u ∈ Z ⊆ B} ‖O.toInteraction hO Z‖ * (|Z| * exp (μ * periodicDiamInf Z))` is at most
+`J * ∑_{1 ≤ r ≤ L} r ^ (2D - α)`. Uniformity in `L` requires this finite sum to be bounded (for
+example, `α > 2 * D + 1`). -/
 theorem sum_norm_toInteraction_mul_card_mul_exp_periodicDiamInf_le
     {O : LocalDecomposition ℂ D L S} (hO : O.IsHermitian) {J μ α : ℝ}
     (hdec : O.IsDecaying J μ α) (hμ : 0 ≤ μ)
@@ -646,7 +642,8 @@ theorem sum_norm_toInteraction_mul_card_mul_exp_periodicDiamInf_le
   simpa using h
 
 /-- **Per-site `ℓ¹`-weighted sum bound**: for a `(J, μ, α)`-decaying Hermitian decomposition and
-`0 ≤ ν`, the `ℓ¹`-weighted per-site sum of `O.toInteraction hO` over any region `B` is at most
+`0 ≤ ν`, at every site `u` and region `B`,
+`∑_{u ∈ Z ⊆ B} ‖O.toInteraction hO Z‖ * (|Z| * exp (ν * periodicDiamOne Z))` is at most
 `J * ∑_{1 ≤ r ≤ L} r ^ (2D - α) * exp (ν * D * (r - 1) - μ * r)`. -/
 theorem sum_norm_toInteraction_mul_card_mul_exp_periodicDiamOne_le
     {O : LocalDecomposition ℂ D L S} (hO : O.IsHermitian) {J μ ν α : ℝ}
@@ -661,8 +658,9 @@ theorem sum_norm_toInteraction_mul_card_mul_exp_periodicDiamOne_le
     (fun _ _ _ x => by exact_mod_cast periodicDiamOne_periodicCube_le x) B u
 
 /-- **Per-site `ℓ¹`-weighted sum bound for elementary `2`-cube terms**: if `O` is supported solely
-on `r = 2` cubes with operator norms at most `g ≥ 0`, then for `ν ≥ 0` the `ℓ¹`-weighted per-site
-sum of `O.toInteraction hO` is at most `4 ^ D * g * exp (ν * D)`. -/
+on `r = 2` cubes with operator norms at most `g ≥ 0`, then for `ν ≥ 0`, at every site `u` and
+region `B`, `∑_{u ∈ Z ⊆ B} ‖O.toInteraction hO Z‖ * (|Z| * exp (ν * periodicDiamOne Z))` is at most
+the `L`-independent bound `4 ^ D * g * exp (ν * D)`. -/
 theorem sum_norm_toInteraction_mul_card_mul_exp_periodicDiamOne_le_of_term_eq_zero
     {O : LocalDecomposition ℂ D L S} (hO : O.IsHermitian) {g ν : ℝ} (hg : 0 ≤ g) (hν : 0 ≤ ν)
     (hsupp : ∀ r (h1 : 1 ≤ r) (hL : r ≤ L) x, r ≠ 2 → O.term r h1 hL x = 0)
