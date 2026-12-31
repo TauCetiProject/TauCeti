@@ -63,6 +63,8 @@ of that action are in `TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic`.
 * `Matrix.SpecialLinearGroup.coe_S_inv_mul_mul_S`, `Matrix.SpecialLinearGroup.coe_S_mul_mul_S_inv`:
   over any commutative ring, conjugation by `S` is inverse transpose,
   `S⁻¹ γ S = (γ⁻¹)ᵀ = S γ S⁻¹`.
+* `Matrix.SpecialLinearGroup.mapGL_S_mul_diagonal_mul_inv`: in `GL₂(R)`, conjugation by `S`
+  swaps the entries of a diagonal matrix, `S diag(a, b) S⁻¹ = diag(b, a)`.
 -/
 
 public section
@@ -126,6 +128,17 @@ theorem S_mul_mul_S_inv_of_isSymm {R : Type*} [CommRing R] {γ : SL(2, R)}
   apply Subtype.ext
   rw [coe_S_mul_mul_S_inv, coe_inv]
   exact hγ.adjugate.eq
+
+/-- **The modular inversion swaps the entries of a diagonal matrix.** In `GL₂(R)`,
+`S diag(a, b) S⁻¹ = diag(b, a)`; for instance `S diag(p, 1) S⁻¹ = diag(1, p)`. -/
+theorem mapGL_S_mul_diagonal_mul_inv {R : Type*} [CommRing R] (a b : Rˣ) :
+    mapGL R ModularGroup.S * GeneralLinearGroup.diagonal ![a, b] * (mapGL R ModularGroup.S)⁻¹ =
+      GeneralLinearGroup.diagonal ![b, a] := by
+  rw [← map_inv]
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [mapGL_coe_matrix, SL2_inv_expl, ModularGroup.coe_S, Matrix.mul_apply, Fin.sum_univ_two,
+      GeneralLinearGroup.coe_diagonal_apply]
 
 end Matrix.SpecialLinearGroup
 

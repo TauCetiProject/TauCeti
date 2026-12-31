@@ -61,8 +61,10 @@ namespace TauCeti.Cocharacter
 
 universe u v w
 
-variable {R : Type u} {H : Type v} [CommRing R] [CommRing H] [HopfAlgebra R H]
-variable {A : Type w} [CommRing A] [Algebra R A]
+section Semiring
+
+variable {R : Type u} {H : Type v} [CommSemiring R] [CommSemiring H] [HopfAlgebra R H]
+variable {A : Type w} [CommSemiring A] [Algebra R A]
 
 /-- Universal conjugation by a cocharacter, evaluated at the identity algebra homomorphism
 (the universal point of the ambient group, not its identity element). -/
@@ -79,6 +81,11 @@ theorem coeff_conjugate (l : H →ₐc[R] LaurentPolynomial R)
   have hc := congrArg (fun p : WithConv (H →ₐ[R] LaurentPolynomial A) ↦
     (p.ofConv h).coeff n) heq
   simpa only [AddMonoidAlgebra.coeff_mapAlgHom, AlgHom.comp_apply, conjugationAlgHom] using hc.symm
+
+end Semiring
+
+variable {R : Type u} {H : Type v} [CommRing R] [CommRing H] [HopfAlgebra R H]
+variable {A : Type w} [CommRing A] [Algebra R A]
 
 /-- The `n`-th coefficient of universal conjugation by the opposite cocharacter is the `(-n)`-th
 coefficient of universal conjugation. -/

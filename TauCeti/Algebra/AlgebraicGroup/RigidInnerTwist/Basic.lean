@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Conjugation
+public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.InnerTwist
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Basic
 
 /-!
@@ -47,6 +47,9 @@ and `f` are given by coordinate maps in the opposite direction.
 
 ## Main results
 
+* `TauCeti.RigidInnerTwist.isInnerTwist`: if `π` is surjective, the isomorphism `ψ` of a rigid
+  inner twist is an inner twist in the sense of `TauCeti.GaloisPoints.IsInnerTwist`.
+* `TauCeti.RigidInnerTwist.ext`: the form, splitting isomorphism and cocycle determine a twist.
 * `TauCeti.RigidInnerTwist.hom_ext`: an isomorphism `(f, g)` is determined by `g`.
 
 ## References
@@ -91,6 +94,12 @@ variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k} {L : Type u} [
   [Algebra k L] {W : Type*} [Group W] [TopologicalSpace W]
   [MulDistribMulAction W (GaloisPoints k H L)] {π : W →* (L ≃ₐ[k] L)}
   {Z : Subgroup (GaloisPoints k H L)}
+
+/-- **The isomorphism of a rigid inner twist is an inner twist**, if `π : W → Gal(L/k)` is
+surjective. The values of the cocycle are the points in the definition of an inner twist. -/
+theorem isInnerTwist (P : RigidInnerTwist H π Z) (hπ : Function.Surjective π) :
+    IsInnerTwist P.iso :=
+  isInnerTwist_iff.mpr <| hπ.forall.mpr fun w ↦ ⟨P.cocycle w, P.scalarConj_iso w⟩
 
 section Map
 
@@ -144,6 +153,17 @@ theorem map_map {W'' : Type*} [Group W''] [TopologicalSpace W'']
     simpa using (hact w g).symm) ψ (.id _) (fun w g ↦ by simpa using (hact' w g).symm)
 
 end Map
+
+/-- Equality of the three components suffices, even though the isomorphism depends on the form. -/
+@[ext]
+theorem ext {P Q : RigidInnerTwist H π Z} (h : P.form = Q.form)
+    (hi : HEq P.iso Q.iso) (hc : P.cocycle = Q.cocycle) : P = Q := by
+  cases P
+  cases Q
+  cases h
+  cases eq_of_heq hi
+  cases hc
+  rfl
 
 /-- An isomorphism `(G'₁, ψ₁, z₁) ≅ (G'₂, ψ₂, z₂)` of rigid inner twists: a pair `(f, g)` of an
 isomorphism `f : G'₁ ≅ G'₂` over `k` and a point `g ∈ G(L)` with `f ∘ ψ₁ = ψ₂ ∘ Ad(g)` and

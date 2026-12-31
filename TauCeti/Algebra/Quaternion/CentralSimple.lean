@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.Trace.Regular
 import Mathlib.Algebra.Ring.Regular
 import Mathlib.Tactic.LinearCombination
 import Mathlib.RingTheory.SimpleModule.WedderburnArtin
+import TauCeti.Algebra.Quaternion.Basic
 import TauCeti.Algebra.Quaternion.QuadraticSubalgebra
 import TauCeti.RingTheory.Semisimple.Trace.Form
 
@@ -47,6 +48,9 @@ this applies over integral domains of characteristic different from two.
   conjugate when the `j`-square is regular, whether or not two is.
 * `TauCeti.QuaternionAlgebra.isCentral_of_j_sq_ne_zero_or_discr_ne_zero`: centrality over a
   domain of characteristic different from two, without requiring two to be invertible.
+* `TauCeti.QuaternionAlgebra.isSimpleRing_of_isDomain`,
+  `TauCeti.QuaternionAlgebra.isCentral_of_isDomain`: a quaternion algebra without zero divisors is
+  simple over a field, and central over a commutative ring in which `2 ≠ 0`.
 * `TauCeti.QuaternionAlgebra.center_units_eq_range_unitsMap_algebraMap`: the center of a
   quaternion unit group with unit symbols consists exactly of scalar units, over a base ring
   in which two is left-regular, including the split case.
@@ -70,6 +74,12 @@ variable {K : Type*}
 section Field
 
 variable [Field K]
+
+/-- A quaternion algebra without zero divisors over a field is simple, because it is a division
+ring. This holds in every characteristic. -/
+theorem isSimpleRing_of_isDomain {a b c : K} [IsDomain ℍ[K,a,b,c]] : IsSimpleRing ℍ[K,a,b,c] :=
+  let := divisionRingOfFiniteDimensional K ℍ[K,a,b,c]
+  inferInstance
 
 /-- A quaternion algebra with nonzero `j`-square and nonzero discriminant is simple. This holds in
 every characteristic, and whether or not `QuadraticAlgebra K a b` is a field. -/
@@ -280,6 +290,14 @@ theorem isCentral_of_j_sq_ne_zero_or_discr_ne_zero {a b c : K}
     (fun hd ↦ (IsRegular.of_ne_zero' hd).left)
 
 end DomainCentrality
+
+/-- A quaternion algebra without zero divisors over a commutative ring in which `2 ≠ 0` is central.
+-/
+theorem isCentral_of_isDomain [CommRing K] [NeZero (2 : K)] {a b c : K} [IsDomain ℍ[K,a,b,c]] :
+    Algebra.IsCentral K ℍ[K,a,b,c] :=
+  have : NoZeroDivisors K := (FaithfulSMul.algebraMap_injective K ℍ[K,a,b,c]).noZeroDivisors _
+    (map_zero _) (map_mul _)
+  isCentral_of_j_sq_ne_zero_or_discr_ne_zero (.inl (j_sq_ne_zero_of_isDomain a b c))
 
 end QuaternionAlgebra
 

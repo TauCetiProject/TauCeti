@@ -40,6 +40,29 @@ variable {𝕜 E F G : Type*} [NontriviallyNormedField 𝕜]
 
 namespace FormalMultilinearSeries
 
+/-- Summing over compositions weighted by length and by each block amounts to evaluating
+the length polynomial at the sum of the allowed block weights. -/
+theorem sum_compPartialSumTarget_mul_prod {R : Type*} [CommSemiring R] (m M N : ℕ)
+    (a w : ℕ → R) :
+    ∑ i ∈ compPartialSumTarget m M N, a i.2.length * ∏ j, w (i.2.blocksFun j) =
+      ∑ k ∈ Finset.Ico m M, a k * (∑ i ∈ Finset.Ico 1 N, w i) ^ k := by
+  calc
+    _ = ∑ k ∈ Finset.Ico m M,
+          ∑ b ∈ Fintype.piFinset (fun _ : Fin k ↦ Finset.Ico 1 N), a k * ∏ j, w (b j) := by
+        symm
+        rw [Finset.sum_sigma']
+        refine compChangeOfVariables_sum m M N _ _ ?_
+        rintro ⟨k, b⟩ he
+        have hlen := compChangeOfVariables_length m M N he
+        congr 1
+        · exact congrArg a hlen.symm
+        · rw [← (finCongr hlen.symm).prod_comp]
+          refine Finset.prod_congr rfl fun j _ ↦ congrArg w ?_
+          exact (compChangeOfVariables_blocksFun m M N he j).symm
+    _ = ∑ k ∈ Finset.Ico m M, a k * (∑ i ∈ Finset.Ico 1 N, w i) ^ k := by
+        refine Finset.sum_congr rfl fun k _ ↦ ?_
+        rw [← Finset.mul_sum, ← Finset.sum_pow']
+
 /-- If the positive-degree majorant `S = ∑' k, ‖p (k + 1)‖₊ * r ^ (k + 1)` of `p` at radius `r`
 is summable and strictly smaller than `q.radius`, then the composition blocks
 `‖q.compAlongComposition p c‖₊ * r ^ n` are summable over all compositions `(n, c)`. -/
@@ -68,21 +91,8 @@ theorem comp_summable_nnreal_of_tsum_lt (q : FormalMultilinearSeries 𝕜 F G)
           _ = a c.length * ∏ j, w (c.blocksFun j) := by
               simp only [w, mul_assoc, Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum,
                 c.sum_blocksFun]
-    _ = ∑ m ∈ Finset.Ico 0 K,
-          ∑ b ∈ Fintype.piFinset (fun _ : Fin m ↦ Finset.Ico 1 K), a m * ∏ j, w (b j) := by
-        symm
-        rw [Finset.sum_sigma']
-        refine compChangeOfVariables_sum 0 K K _ _ ?_
-        rintro ⟨m, b⟩ he
-        have hlen := compChangeOfVariables_length 0 K K he
-        congr 1
-        · exact congrArg a hlen.symm
-        · rw [← (finCongr hlen.symm).prod_comp]
-          refine Finset.prod_congr rfl fun j _ ↦ congrArg w ?_
-          exact (compChangeOfVariables_blocksFun 0 K K he j).symm
-    _ = ∑ m ∈ Finset.Ico 0 K, a m * (∑ k ∈ Finset.Ico 1 K, w k) ^ m := by
-        refine Finset.sum_congr rfl fun m _ ↦ ?_
-        rw [← Finset.mul_sum, ← Finset.sum_pow']
+    _ = ∑ m ∈ Finset.Ico 0 K, a m * (∑ k ∈ Finset.Ico 1 K, w k) ^ m :=
+        sum_compPartialSumTarget_mul_prod 0 K K a w
     _ ≤ ∑ m ∈ Finset.Ico 0 K, a m * S ^ m := by
         gcongr with m
         rw [Finset.sum_Ico_eq_sum_range]
