@@ -75,13 +75,6 @@ theorem isQuasigenerators_iff :
       LinearIndependent ℚ (fun k i => (α k i : ℚ)) ∧ F = simplicialMonoid α :=
   ⟨fun h => ⟨h.linearIndependent, h.eq_coe⟩, fun h => ⟨h.1, h.2⟩⟩
 
-/-- Unfolding of `IsQuasigenerators`: `α` is a family of quasigenerators of `F` if and only if
-`α` is linearly independent over `ℚ` and `F` is the simplicial monoid of `α`. -/
-theorem IsQuasigenerators_def :
-    IsQuasigenerators F α ↔
-      LinearIndependent ℚ (fun k i => (α k i : ℚ)) ∧ F = simplicialMonoid α :=
-  isQuasigenerators_iff
-
 /-- A linearly independent family is a family of quasigenerators of its simplicial monoid. -/
 theorem isQuasigenerators_simplicialMonoid
     (hα : LinearIndependent ℚ fun k i => (α k i : ℚ)) :
@@ -108,6 +101,20 @@ end IsQuasigenerators
 
 variable [Finite κ] [Finite κ']
 
+omit [Finite κ] [Finite κ'] in
+/-- Each member of a family of quasigenerators is a nonnegative rational combination of any other
+family of quasigenerators of the same set. -/
+private theorem IsQuasigenerators.exists_nonneg_coeff [Fintype κ']
+    (hα : IsQuasigenerators F α) (hβ : IsQuasigenerators F β) (k : κ) :
+    ∃ b : κ' → ℚ, (∀ j, 0 ≤ b j) ∧ ∀ i, (α k i : ℚ) = ∑ j, b j * β j i :=
+  by
+  have hmem : α k ∈ simplicialMonoid β := by
+    rw [← SetLike.mem_coe, ← hβ.eq_coe]
+    exact hα.apply_mem k
+  have hrat : α k ∈ ratCombinations (Set.Ici (0 : ℚ)) β := by
+    rwa [← coe_simplicialMonoid]
+  exact mem_ratCombinations.1 hrat
+
 /-- The rational span of one family of quasigenerators is contained in the span of any other
 family of quasigenerators of the same set. -/
 private theorem span_le_span_of_isQuasigenerators
@@ -118,12 +125,7 @@ private theorem span_le_span_of_isQuasigenerators
   have := Fintype.ofFinite κ'
   refine Submodule.span_le.2 ?_
   rintro _ ⟨k, rfl⟩
-  have hmem : α k ∈ simplicialMonoid β := by
-    rw [← SetLike.mem_coe, ← hβ.eq_coe]
-    exact hα.apply_mem k
-  have hrat : α k ∈ ratCombinations (Set.Ici (0 : ℚ)) β := by
-    rwa [← coe_simplicialMonoid]
-  obtain ⟨b, -, hb⟩ := mem_ratCombinations.1 hrat
+  obtain ⟨b, -, hb⟩ := hα.exists_nonneg_coeff hβ k
   refine (Submodule.mem_span_range_iff_exists_fun _).2 ⟨b, funext fun i => ?_⟩
   simpa [Finset.sum_apply, Pi.smul_apply, smul_eq_mul] using (hb i).symm
 
@@ -169,20 +171,8 @@ private theorem exists_coeff_subst [Fintype κ] [Fintype κ']
         (∀ i, (α k i : ℚ) = ∑ j, A j * β j i) ∧
           (∀ j i, (β j i : ℚ) = ∑ m, B j m * α m i) ∧
             (∑ j, A j * B j k = 1) ∧ ∀ m, m ≠ k → ∑ j, A j * B j m = 0 := by
-  have hαmem : α k ∈ simplicialMonoid β := by
-    rw [← SetLike.mem_coe, ← hβ.eq_coe]
-    exact hα.apply_mem k
-  have hrat : α k ∈ ratCombinations (Set.Ici (0 : ℚ)) β := by
-    rwa [← coe_simplicialMonoid]
-  obtain ⟨A, hA, hAeq⟩ := mem_ratCombinations.1 hrat
-  have hB (j : κ') :
-      ∃ B : κ → ℚ, (∀ m, 0 ≤ B m) ∧ ∀ i, (β j i : ℚ) = ∑ m, B m * α m i := by
-    have hmem : β j ∈ simplicialMonoid α := by
-      rw [← SetLike.mem_coe, ← hα.eq_coe]
-      exact hβ.apply_mem j
-    have hrat : β j ∈ ratCombinations (Set.Ici (0 : ℚ)) α := by
-      rwa [← coe_simplicialMonoid]
-    exact mem_ratCombinations.1 hrat
+  obtain ⟨A, hA, hAeq⟩ := hα.exists_nonneg_coeff hβ k
+  have hB (j : κ') := hβ.exists_nonneg_coeff hα j
   choose B hBnn hBeq using hB
   have hsubst (i : ι) : (α k i : ℚ) = ∑ m, (∑ j, A j * B j m) * α m i := by
     calc
@@ -266,21 +256,13 @@ theorem IsQuasigenerators.exists_equiv_pos_smul
   choose f hf using fun k => (hα.exists_unique_pos_smul hβ k).exists
   choose q hq using hf
   have hinj : Function.Injective f := by
+    have hinv (k : κ) : ∃ p : ℚ, 0 < p ∧ ∀ i, (β (f k) i : ℚ) = p * α k i := by
+      refine ⟨(q k)⁻¹, inv_pos.2 (hq k).1, fun i => ?_⟩
+      rw [(hq k).2 i, ← mul_assoc, inv_mul_cancel₀ (hq k).1.ne', one_mul]
     intro k k' hkk'
-    -- Both `α k` and `α k'` are positive multiples of the same `β (f k)`, hence of each other.
-    have hk := (hq k).2
-    have hk' := (hq k').2
-    rw [hkk'] at hk
-    refine hα.linearIndependent.eq_of_smul_apply_eq_smul_apply (1 : ℚ) (q k / q k') k k'
-      one_ne_zero ?_
-    ext i
-    have hqk' : q k' ≠ 0 := (hq k').1.ne'
-    simp only [Pi.smul_apply, smul_eq_mul]
-    rw [hk i, hk' i]
-    calc
-      1 * (q k * ↑(β (f k') i)) = q k / q k' * q k' * ↑(β (f k') i) := by
-        rw [one_mul, div_mul_cancel₀ _ hqk']
-      _ = q k / q k' * (q k' * ↑(β (f k') i)) := by rw [mul_assoc]
+    have hk' := hinv k'
+    rw [← hkk'] at hk'
+    exact (hβ.exists_unique_pos_smul hα (f k)).unique (hinv k) hk'
   have hbij : Function.Bijective f :=
     (Fintype.bijective_iff_injective_and_card f).2
       ⟨hinj, by simpa [Nat.card_eq_fintype_card] using hα.card_eq hβ⟩
