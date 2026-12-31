@@ -10,8 +10,10 @@ public import TauCeti.NumberTheory.NumberField.TotallyPositive
 import Mathlib.Algebra.Field.Shrink
 import Mathlib.RingTheory.Finiteness.Small
 import TauCeti.NumberTheory.Chebotarev.Density.Chebotarev
+import TauCeti.NumberTheory.Chebotarev.Density.ResidueDegree
 import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.Splitting
 import TauCeti.NumberTheory.NumberField.Global.RayClass.Integral
+import TauCeti.NumberTheory.NumberField.ResidueDegree
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Transport
 
 /-!
@@ -26,10 +28,15 @@ Both follow from Chebotarev's theorem in the ray class field of the modulus with
 every real place: each ray class contains infinitely many primes, and an ideal in the ray class of
 `(a)` has a generator congruent to `a` with the signs of `a`.
 
+The residue-degree form of Chebotarev's theorem moreover gives infinitely many primes of residue
+degree one in each ray class.
+
 ## Main results
 
 * `TauCeti.ClassFieldTheory.infinite_setOf_idealClass_eq`: every ray class contains infinitely
   many primes.
+* `TauCeti.ClassFieldTheory.infinite_setOf_idealClass_eq_and_prime_absNorm`: every ray class
+  contains infinitely many primes of prime absolute norm, that is, of residue degree one.
 * `NumberField.infinite_setOf_span_eq_mul_asIdeal`: infinitely many primes `𝔭` satisfy
   `(c) = J 𝔭` with `c ≡ a (mod 𝔣)` of the same signs as `a`.
 * `NumberField.infinite_setOf_asIdeal_eq_span`: **Dirichlet's theorem on primes in arithmetic
@@ -184,5 +191,27 @@ theorem infinite_setOf_idealClass_eq {K : Type*} [Field K] [NumberField K] (𝔪
       (hc ▸ dvd_mul_left _ _))
   have h := idealClass_mul_eq_one_of_span_eq_mul (I := J) (J := ⟨v.asIdeal, hv⟩) rfl hx hc
   exact ⟨hv, (eq_of_inv_mul_eq_one (hJ ▸ h)).symm⟩
+
+/-- **Every ray class contains infinitely many primes of degree one.** The primes of prime
+absolute norm in a given ray class form an infinite set, by Chebotarev's theorem in the ray class
+field restricted to primes of residue degree one. -/
+theorem infinite_setOf_idealClass_eq_and_prime_absNorm {K : Type} [Field K] [NumberField K]
+    (𝔪 : Modulus K) (g : RayClassGroup 𝔪) :
+    {v : HeightOneSpectrum (𝓞 K) |
+      (∃ hv : v.asIdeal ∈ integralIdealsPrimeTo 𝔪, idealClass 𝔪 ⟨v.asIdeal, hv⟩ = g) ∧
+        (Ideal.absNorm v.asIdeal).Prime}.Infinite := by
+  refine ((Chebotarev.infinite_frobeniusPrimeSet_inter_setOf_inertiaDeg_eq_one K
+    (rayClassField 𝔪) (ConjClasses.mk (rayClassArtinEquiv 𝔪 g))).sdiff
+      𝔪.support.finite_toSet).mono ?_
+  rintro v ⟨⟨hv, hdeg⟩, hv𝔪⟩
+  have hv' : v.asIdeal ∈ integralIdealsPrimeTo 𝔪 :=
+    NumberFieldArithmetic.mem_integralIdealsAway_iff_isPrimeTo.mpr
+      (Ideal.isPrimeTo_asIdeal_iff.mpr hv𝔪)
+  refine ⟨⟨hv', (rayClassArtinEquiv 𝔪).injective
+    ((mem_frobeniusPrimeSet_rayClassField_iff hv').mp hv)⟩, ?_⟩
+  -- The absolute norm is `p ^ f` with residue degree `f = 1`.
+  rw [TauCeti.absNorm_eq_rationalPrimeBelow_pow, show v.asIdeal.inertiaDeg ℤ = 1 from hdeg,
+    pow_one]
+  exact TauCeti.prime_rationalPrimeBelow v
 
 end TauCeti.ClassFieldTheory
