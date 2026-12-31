@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
+public import TauCeti.Analysis.Calculus.ContDiff.TendstoAt
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.VectorField.Regularity
@@ -249,6 +250,19 @@ theorem ContMDiffAt.iteratedFDeriv_right {i : ℕ}
     exact (continuousMultilinearCurryLeftEquiv 𝕜 (fun _ : Fin (i + 1) ↦ E) F).symm.contDiff
       |>.contMDiff.contMDiffAt.comp z
         (hi.fderiv_right (g := fun p ↦ iteratedFDeriv 𝕜 i (g p)) le_rfl)
+
+/-- For a jointly `C^n` family, all vector-space derivatives up to order `n` converge at a
+point as its manifold parameters converge. -/
+theorem ContMDiffAt.tendstoContDiffAt_of_tendsto {ι : Type*} {l : Filter ι} {p : ι → P}
+    {n : ℕ∞} (hg : ContMDiffAt (J.prod 𝓘(𝕜, E)) 𝓘(𝕜, F) n (Function.uncurry g) z)
+    (hp : Filter.Tendsto p l (𝓝 z.1)) :
+    TauCeti.TendstoContDiffAt 𝕜 n (fun i ↦ g (p i)) (g z.1) l z.2 := by
+  refine TauCeti.tendstoContDiffAt_iff.2 fun k hk ↦ ?_
+  have hk' : (0 : ℕ∞ω) + k ≤ n := by
+    rw [zero_add]
+    exact_mod_cast hk
+  exact (hg.iteratedFDeriv_right (i := k) (m := 0) hk').continuousAt.tendsto.comp
+    ((hp.comp Filter.tendsto_fst).prodMk_nhds Filter.tendsto_snd)
 
 /-- **Regularity of iterated parameter derivatives.** If `(r, y) ↦ f r y` is jointly `C^n` at
 `q`, for a parameter `r` in a vector space, then its `i`-th derivative in `r`, applied to fixed
