@@ -324,9 +324,10 @@ private theorem interior_ballExterior_of_eq (hφ : IsOpenEmbedding φ) (ha : 0 <
   subst C
   exact hφ.interior_ballExteriorChartedSpace ha
 
-variable {k : WithTop ℕ∞} [IsManifold (𝓡 (m + 1)) k X]
+variable {k : WithTop ℕ∞}
 
-private theorem isManifold_ballExterior_of_eq (hφ : IsOpenEmbedding φ)
+private theorem isManifold_ballExterior_of_eq [IsManifold (𝓡 (m + 1)) k X]
+    (hφ : IsOpenEmbedding φ)
     (hφd : IsLocalDiffeomorph 𝓘(ℝ, E) (𝓡 (m + 1)) k φ) (hk : k ≤ ∞) (ha : 0 < a)
     (hC : C = ballExterior φ a) :
     letI := ballExteriorChartedSpace_of_eq (m := m) hφ ha hC
