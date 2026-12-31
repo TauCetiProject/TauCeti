@@ -137,6 +137,7 @@ theorem eq_augmentation_of_dimensionLEOne [IsLocalRing R] [Ring.DimensionLEOne R
     exact J.baseChangeHopfIdeal_eq_augmentation_of_algHom (IsFractionRing.liftAlgHom hinj) hK
   · have hm : p.asIdeal = IsLocalRing.maximalIdeal R :=
       IsLocalRing.eq_maximalIdeal (p.isPrime.isMaximal hp)
+    -- `IsLocalRing.ResidueField R` is by definition the quotient of `R` by its maximal ideal.
     exact J.baseChangeHopfIdeal_eq_augmentation_of_algHom
       (Ideal.Quotient.liftₐ (IsLocalRing.maximalIdeal R) (Algebra.ofId R p.asIdeal.ResidueField)
         fun x hx ↦ Ideal.algebraMap_residueField_eq_zero.mpr (hm ▸ hx)) hκ
