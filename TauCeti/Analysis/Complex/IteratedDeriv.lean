@@ -268,6 +268,7 @@ theorem hasSum_iteratedDeriv_of_summable_norm {ι : Type*} {F : ι → ℂ → E
     DifferentiableOn.fun_sum fun i _ => hF i) hU k).tendsto_at hz).congr fun s => ?_
   exact iteratedDeriv_fun_sum fun i _ => ((hF i).analyticOnNhd hU z hz).contDiffAt
 
+open scoped ComplexOrder in
 omit [CompleteSpace E] in
 /-- If a function vanishes on the ray `[1, ∞)`, then so do all its derivatives, with the convention
 that the derivative is `0` where it does not exist. -/
@@ -275,15 +276,11 @@ theorem iteratedDeriv_eq_zero_of_one_sub_notMem_slitPlane {f : ℂ → E}
     (hf : ∀ w, 1 - w ∉ slitPlane → f w = 0) (n : ℕ) :
     ∀ w, 1 - w ∉ slitPlane → iteratedDeriv n f w = 0 := by
   have hs : Preperfect {w : ℂ | 1 - w ∉ slitPlane} := by
-    intro w hw
-    change 1 - w ∉ slitPlane at hw
-    have hw' : 1 ≤ w.re ∧ w.im = 0 := by simpa [mem_slitPlane_iff] using hw
-    have hwr : w = (w.re : ℂ) := ext rfl (by simp [hw'.2])
-    rw [hwr, accPt_iff_frequently_nhdsNE]
-    apply (tendsto_ofReal_nhdsGT_nhdsNE w.re).frequently
-    refine Filter.Eventually.frequently ?_
-    filter_upwards [self_mem_nhdsWithin] with t ht
-    simpa [mem_slitPlane_iff] using hw'.1.trans (Set.mem_Ioi.mp ht).le
+    rw [show {w : ℂ | 1 - w ∉ slitPlane} = Set.Ici 1 by
+      ext w
+      simp [mem_slitPlane_iff_not_le_zero]]
+    exact (convex_Ici (1 : ℂ)).isPreconnected.preperfect_of_nontrivial
+      ⟨1, Set.self_mem_Ici, 2, Set.mem_Ici.mpr one_le_two, one_lt_two.ne⟩
   exact fun _ hw => hs.iteratedDeriv_eqOn_zero (f := f) (fun w => hf w) n hw
 
 end Complex
