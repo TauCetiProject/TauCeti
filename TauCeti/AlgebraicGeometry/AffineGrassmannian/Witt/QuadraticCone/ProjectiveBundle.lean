@@ -51,8 +51,8 @@ namespace TauCeti.AffineGrassmannian
 /-- **The Demazure resolution of `Gr_{≤(2,0)}`.** Let `μ` be `(2, 0)` or `(0, 2)`. On
 perfect `k`-algebras, `D_μ` is the projective bundle of `𝒪(1) ⊕ 𝒪(-1)` over the projective line. The
 projection of this bundle is the truncation `D_μ ⟶ D_{min(μ, 1)}`, where `D_{min(μ, 1)}` is the
-Grassmannian of rank-one quotients of `k²`, identified with the projective line by `v`. Under `v` the
-universal quotient becomes `𝒪(1)` and the universal kernel becomes `𝒪(-1)`. -/
+Grassmannian of rank-one quotients of `k²`, identified with the projective line by `v`. Under `v`
+the universal quotient becomes `𝒪(1)` and the universal kernel becomes `𝒪(-1)`. -/
 theorem exists_iso_projectiveBundle_twistingSheaf_biprod (p : ℕ) [Fact p.Prime] (k : Type u)
     [CommRing k] {μ : Fin 2 → ℕ} (hμ : ∀ j, μ j ≤ 2) (h₀ : #{j | 0 < μ j} = 1)
     (h₁ : #{j | 1 < μ j} = 1) :
