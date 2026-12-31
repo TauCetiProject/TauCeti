@@ -11,6 +11,7 @@ public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Conj.Act
 import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.LinearAlgebra.Matrix.Commute
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.GLPos.Basic
 import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
 
 /-!
@@ -35,7 +36,7 @@ open scoped MatrixGroups
 
 namespace Matrix
 
-variable {X Y : Matrix (Fin 2) (Fin 2) ℝ}
+variable (X : Matrix (Fin 2) (Fin 2) ℝ)
 
 /-- Near a regular semisimple element of the real trace-zero subspace, every traceless matrix
 is conjugate under `SL₂(ℝ)` to a positive multiple of the given element. -/
@@ -67,12 +68,12 @@ theorem eventually_exists_specialLinearGroup_smul_eq_smul_fin_two
     simpa [P, sub_eq_add_neg] using
       mul_sub_mul_eq_smul_sub_of_trace_eq_of_det_eq_fin_two htr hdet X.det 0 (-1)
   dsimp only [Function.comp_apply, id_eq] at hpy
-  let g : SL(2, ℝ) := ⟨(Real.sqrt (P Y).det)⁻¹ • P Y, by
-    rw [det_smul, Fintype.card_fin, inv_pow, Real.sq_sqrt hpy.le, inv_mul_cancel₀ hpy.ne']⟩
+  let g := GLPos.toSL ⟨GeneralLinearGroup.mkOfDetNeZero (P Y) hpy.ne', hpy⟩
   refine ⟨toConjAct g, c Y, hy, ?_⟩
   rw [← toConjAct_toGL_smul, units_smul_def, ofConjAct_toConjAct,
     Units.mul_inv_eq_iff_eq_mul, SpecialLinearGroup.coe_GL_coe_matrix]
-  simp only [g, Matrix.smul_mul, Matrix.mul_smul, hint]
+  rw [GLPos.toSL_coe_matrix, Matrix.smul_mul, Matrix.mul_smul]
+  congr 1
 
 /-- Near a real two-by-two matrix with distinct eigenvalues over the complex numbers,
 all centralizers in `SL₂(ℝ)` are conjugate. -/
@@ -96,7 +97,7 @@ theorem eventually_stabilizer_eq_map_conj_fin_two (hd : X.discr ≠ 0) :
       Matrix.sub_mul, Matrix.mul_smul, Matrix.smul_mul, mul_one, ← SpecialLinearGroup.coe_mul,
       mul_inv_cancel, SpecialLinearGroup.coe_one, sub_left_inj]
   filter_upwards [hc.continuousAt.eventually
-    (eventually_exists_specialLinearGroup_smul_eq_smul_fin_two (ht X) hz)] with Y h
+    ((Z X).eventually_exists_specialLinearGroup_smul_eq_smul_fin_two (ht X) hz)] with Y h
   obtain ⟨g, c, hc', hg⟩ := h ((ht Y).trans (ht X).symm)
   refine ⟨g, ?_⟩
   rw [← hs Y, ← hs X, ← stabilizer_smul_eq_stabilizer_map_conj, hg]
@@ -123,8 +124,7 @@ theorem isElliptic_iff_exists_trace_zero_mem_stabilizer
       rw [discr_fin_two, ht] at h
       unfold IsElliptic at hd
       linarith
-    let g : SL(2, ℝ) := ⟨(Real.sqrt Z.det)⁻¹ • Z, by
-      rw [det_smul, Fintype.card_fin, inv_pow, Real.sq_sqrt hp.le, inv_mul_cancel₀ hp.ne']⟩
+    let g := GLPos.toSL ⟨GeneralLinearGroup.mkOfDetNeZero Z hp.ne', hp⟩
     refine ⟨g, (hmem g).mpr ?_, ?_⟩
     · simp [g, Z, commute_iff_eq, Matrix.mul_sub, Matrix.sub_mul]
     · simp [g, trace_smul, ht]
@@ -136,6 +136,8 @@ theorem isElliptic_iff_exists_trace_zero_mem_stabilizer
     apply neg_of_mul_neg_right _ (sq_nonneg b)
     rw [← h, discr_fin_two, htg, g.det_coe]
     norm_num
+
+variable {X Y : Matrix (Fin 2) (Fin 2) ℝ}
 
 /-- No conjugate of an elliptic centralizer lies in a hyperbolic or parabolic centralizer.
 In particular the compact and split maximal tori of `SL₂(ℝ)` are not conjugate. -/
@@ -150,7 +152,7 @@ theorem IsElliptic.not_map_conj_stabilizer_le (hx : X.IsElliptic)
   have hn : g • X ∉ Set.range (Matrix.scalar (Fin 2)) := by
     rw [TauCeti.mem_range_scalar_fin_two_iff]
     exact fun h ↦ hg.b_ne_zero h.1
-  obtain ⟨k, hk, ht⟩ := (isElliptic_iff_exists_trace_zero_mem_stabilizer hn).mp hg
-  exact hne ((isElliptic_iff_exists_trace_zero_mem_stabilizer hy).mpr ⟨k, he hk, ht⟩)
+  obtain ⟨k, hk, ht⟩ := ((g • X).isElliptic_iff_exists_trace_zero_mem_stabilizer hn).mp hg
+  exact hne ((Y.isElliptic_iff_exists_trace_zero_mem_stabilizer hy).mpr ⟨k, he hk, ht⟩)
 
 end Matrix
