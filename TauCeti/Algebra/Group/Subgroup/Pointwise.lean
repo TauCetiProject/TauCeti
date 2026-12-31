@@ -46,6 +46,8 @@ form of that computation: every element of `H ⊔ K` is a product `x * t` with `
   `Subgroup.equivSMul (MulAut.conj s) H` is conjugation by `s⁻¹`.
 * `Subgroup.mem_sup_of_right_le_normalizer_left`: if `K` normalizes `H`, an element of `H ⊔ K` is
   a product of an element of `H` followed by an element of `K`.
+* `Subgroup.mem_sup_range_iff_of_le_normalizer` tests membership in `H ⊔ f.range` by multiplying
+  on the right by a value of `f` when its range normalizes `H`.
 * `Subgroup.exists_mul_eq_of_mul_eq_univ`: if `G = H K`, every element of `G` is a product of an
   element of `H` followed by an element of `K`.
 * `Subgroup.conj_smul_eq_of_conj_smul_subgroupOf_eq`: subgroups of `L` that are conjugate inside
@@ -150,6 +152,18 @@ theorem mem_sup_of_right_le_normalizer_left (hLE : K ≤ normalizer (H : Set G))
     g ∈ H ⊔ K ↔ ∃ x ∈ H, ∃ t ∈ K, x * t = g := by
   rw [← SetLike.mem_coe, coe_mul_of_right_le_normalizer_left H K hLE, Set.mem_mul]
   simp only [SetLike.mem_coe]
+
+/-- If the range of `f` normalizes `H`, an element belongs to their join exactly when
+right multiplication by some value of `f` takes it into `H`. -/
+theorem mem_sup_range_iff_of_le_normalizer {D : Type*} [Group D] {f : D →* G}
+    (hLE : f.range ≤ normalizer H) {g : G} :
+    g ∈ H ⊔ f.range ↔ ∃ d, g * f d ∈ H := by
+  rw [mem_sup_of_right_le_normalizer_left hLE]
+  constructor
+  · rintro ⟨x, hx, _, ⟨d, rfl⟩, rfl⟩
+    exact ⟨d⁻¹, by rw [map_inv, mul_inv_cancel_right]; exact hx⟩
+  · rintro ⟨d, hd⟩
+    exact ⟨_, hd, _, ⟨d⁻¹, rfl⟩, by rw [map_inv, mul_inv_cancel_right]⟩
 
 /-- The intersection of `U` with its conjugate `gUg⁻¹`, translated back by `g⁻¹`, is
 `g⁻¹Ug ∩ U`. -/

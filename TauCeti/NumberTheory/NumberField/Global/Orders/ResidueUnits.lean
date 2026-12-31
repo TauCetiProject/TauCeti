@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Orders.ClassNumber
 public import TauCeti.NumberTheory.NumberField.Global.Orders.IntAddMulOrder
 public import TauCeti.Algebra.CharP.Quotient
 import Mathlib.Data.ZMod.Units
-import TauCeti.Algebra.Group.Subgroup.Pointwise.Range
+import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.IntCast
 import TauCeti.NumberTheory.NumberField.Global.Orders.Overorder
