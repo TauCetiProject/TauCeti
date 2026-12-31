@@ -7,10 +7,10 @@ module
 
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.MulEquivHaarChar
+public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Normalizer
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
 public import TauCeti.MeasureTheory.Group.QuotientMeasure.Proper
 public import TauCeti.Topology.Algebra.Group.Conjugacy
-import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Normalizer
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Group.Arithmetic
@@ -61,6 +61,8 @@ invariance of a measure `ρ` on `H \ G` is
 * `Subgroup.isMulRightInvariant_orbitUnfold`: conversely, a right invariant measure on `H \ G`
   unfolds to a right invariant measure on `G`, for any group with a measurable multiplication.
 * `Subgroup.exists_smulInvariantMeasure`: existence of a nonzero right invariant measure on `H \ G`.
+* `Subgroup.map_normalizerOrbitRelQuotientEquiv`: for unimodular `G`, left translation by an element
+  of the normalizer of `H` scales a right invariant measure on `H \ G`.
 * `Subgroup.measure_image_smul_eq_mulEquivHaarChar_inv_mul`: for unimodular `G` and `t` in the
   normalizer of `H`, the image of `t S` in `H \ G` has measure `δ(t)⁻¹` times that of the image of
   `S`, where `δ(t)` is the factor by which conjugation by `t` scales the Haar measures of `H`.
@@ -127,11 +129,12 @@ theorem stronglyMeasurable_coeFn_Lp_comp_mk {G E : Type*} [Group G] [MeasurableS
     (u : Lp E p ρ) : StronglyMeasurable fun x ↦ u (Quotient.mk (orbitRel H G) x) :=
   (Lp.stronglyMeasurable u).comp_measurable measurable_quotient_mk''
 
-private theorem measurable_normalizerOrbitRelQuotientEquiv {G : Type*} [Group G]
-    [MeasurableSpace G] [MeasurableMul G] (H : Subgroup G) (t : normalizer (H : Set G)) :
-    Measurable (TauCeti.MulAction.normalizerOrbitRelQuotientEquiv (X := G) H t) :=
+/-- The permutation of the `H`-orbits by an element of the normalizer of `H` is measurable. -/
+theorem measurable_normalizerOrbitRelQuotientEquiv {G X : Type*} [Group G] [MulAction G X]
+    [MeasurableSpace X] [MeasurableConstSMul G X] (H : Subgroup G) (t : normalizer (H : Set G)) :
+    Measurable (TauCeti.MulAction.normalizerOrbitRelQuotientEquiv (X := X) H t) :=
   measurable_from_quotient.2 <| by
-    simpa [Function.comp_def] using measurable_quotient_mk''.comp (measurable_const_mul (t : G))
+    simpa [Function.comp_def] using measurable_quotient_mk''.comp (measurable_const_smul (t : G))
 
 variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space G] [MeasurableSpace G]
@@ -306,8 +309,10 @@ theorem exists_eq_smul_of_smulInvariantMeasure
   exact ⟨c * c'⁻¹, by rw [hc', smul_smul, inv_mul_cancel_right₀ h0, hc]⟩
 
 omit [IsClosed (H : Set G)] in
-/-- **Left translation by the normalizer** scales a right invariant measure on `H \ G`. -/
-private theorem map_normalizerOrbitRelQuotientEquiv (hG : ∀ g : G, modularCharacter g = 1)
+/-- **Left translation by the normalizer** scales a right invariant measure on `H \ G`: for
+unimodular `G` and `t` in the normalizer of `H`, the image of the measure under `H x ↦ H (t x)` is
+its multiple by the factor by which `h ↦ t h t⁻¹` scales the Haar measures of `H`. -/
+theorem map_normalizerOrbitRelQuotientEquiv (hG : ∀ g : G, modularCharacter g = 1)
     [SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient H G) ρ] (t : normalizer (H : Set G)) :
     ρ.map (TauCeti.MulAction.normalizerOrbitRelQuotientEquiv H t) =
       (mulEquivHaarChar (H.normalizerConj t) : ℝ≥0∞) • ρ := by

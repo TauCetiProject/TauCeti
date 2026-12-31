@@ -52,10 +52,10 @@ For the ring of integers of a valuation the file also has:
 
 * `HeckeRing.GLn.mem_integralGL_integer_iff`, `HeckeRing.GLn.diagGL_mem_integralGL_integer_iff`:
   membership in `integralGL v.integer F n` in terms of the entries.
-* `HeckeRing.GLn.forall_mul_apply_mem_integer_iff`: a multiple of a row of a matrix in
-  `integralGL v.integer F n` is integral exactly when the factor is.
 * `Valuation.exists_eq_mul_diagGL_mul_mem_integralGL`, `Valuation.map_eq_of_mul_diagGL_mul_eq`: the
   Iwasawa decomposition, and the uniqueness of the valuations of its diagonal entries.
+* `Valuation.eq_of_mul_diagGL_zpow_mul_eq`: the uniqueness of the exponents `a` in
+  `u diag(π ^ aᵢ) k`.
 
 ## References
 
@@ -225,19 +225,6 @@ theorem mem_integralGL_integer_iff {m F : Type*} [Fintype m] [DecidableEq m] [Fi
   rw [integralGL, Algebra.algebraMap_ofSubring]
   exact GeneralLinearGroup.mem_range_map_subtype_iff _
 
-/-- A multiple `c kᵢ` of a row of a matrix `k ∈ GL_m(𝒪)`, for the ring of integers `𝒪` of a
-valuation, has entries in `𝒪` exactly when `c ∈ 𝒪`. -/
-theorem forall_mul_apply_mem_integer_iff {m F : Type*} [Fintype m] [DecidableEq m] [Field F]
-    {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation F Γ₀} {k : GL m F}
-    (hk : k ∈ integralGL v.integer F m) {c : F} (i : m) :
-    (∀ j, c * (k : Matrix m m F) i j ∈ v.integer) ↔ c ∈ v.integer := by
-  obtain ⟨hk, hk'⟩ := mem_integralGL_integer_iff.1 hk
-  refine ⟨fun h ↦ ?_, fun h j ↦ mul_mem h (hk i j)⟩
-  have h1 : ∑ j, c * (k : Matrix m m F) i j * (k⁻¹ : GL m F) j i = c := by
-    simp only [mul_assoc, ← Finset.mul_sum, ← Matrix.mul_apply, ← Units.val_mul, mul_inv_cancel,
-      Units.val_one, one_apply_eq, mul_one]
-  exact h1 ▸ sum_mem fun j _ ↦ mul_mem (h j) (hk' j i)
-
 /-- A diagonal matrix lies in `GL_m(𝒪)`, for the ring of integers `𝒪` of a valuation, exactly when
 its diagonal entries have valuation `1`. -/
 theorem diagGL_mem_integralGL_integer_iff {m F : Type*} [Fintype m] [DecidableEq m] [Field F]
@@ -297,6 +284,19 @@ theorem _root_.Valuation.map_eq_of_mul_diagGL_mul_eq {m F : Type*} [Fintype m] [
     GeneralLinearGroup.coe_diagonal_apply, mul_diagonal, diagonal_mul, hui, mul_one,
     Pi.inv_apply, Units.val_inv_eq_inv_val, map_mul, map_inv₀,
     inv_mul_le_one₀ (pos_iff_ne_zero.2 (v.ne_zero_iff.2 (t' i).ne_zero))] at hint
+
+/-- **Uniqueness of the exponents in the Iwasawa decomposition**: for `π` with `v π ≠ 1`, the vector
+`a` is determined by the matrix `u diag(π ^ aᵢ) k` with `u` upper unitriangular and
+`k ∈ GL_m(𝒪)`. -/
+theorem _root_.Valuation.eq_of_mul_diagGL_zpow_mul_eq {m F : Type*} [Fintype m] [LinearOrder m]
+    [Field F] {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation F Γ₀) {π : Fˣ}
+    (hπ : v (π : F) ≠ 1) {u u' k k' : GL m F} {a b : m → ℤ}
+    (hu : u ∈ upperUnitriangularGroup m F) (hu' : u' ∈ upperUnitriangularGroup m F)
+    (hk : k ∈ integralGL v.integer F m) (hk' : k' ∈ integralGL v.integer F m)
+    (h : u * GeneralLinearGroup.diagonal (fun i ↦ π ^ a i) * k =
+      u' * GeneralLinearGroup.diagonal (fun i ↦ π ^ b i) * k') : a = b :=
+  funext fun i ↦ zpow_right_injective₀ (pos_iff_ne_zero.2 (v.ne_zero_iff.2 π.ne_zero)) hπ <| by
+    simpa using v.map_eq_of_mul_diagGL_mul_eq hu hu' hk hk' h i
 
 end HeckeRing.GLn
 

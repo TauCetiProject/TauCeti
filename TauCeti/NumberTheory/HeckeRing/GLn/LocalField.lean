@@ -6,12 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.LocalField.Basic
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 public import TauCeti.NumberTheory.LocalField.NormalizedValuation
-public import TauCeti.NumberTheory.LocalField.Uniformizer
 import TauCeti.NumberTheory.HeckeRing.GLn.Topology
-import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
+import TauCeti.NumberTheory.LocalField.Uniformizer
 
 /-!
 # `GL_n` over the ring of integers of a nonarchimedean local field
@@ -32,8 +30,6 @@ valuation ring with finite residue field, `GL_n(𝒪[F])` is commensurated by `G
   `GL_n(𝒪[F])` is compact.
 * `HeckeRing.GLn.exists_forall_le_toAdd_normalizedValuation_of_row_mem`: a row of `diag(t) k`, for
   `k ∈ GL_n(𝒪[F])`, lies in a compact set only if the order of the entry of `t` is bounded below.
-* `HeckeRing.GLn.eq_of_mul_diagonal_zpow_mul_eq`: the exponents `a` in the Iwasawa decomposition
-  `u diag(π ^ aᵢ) k` are unique.
 -/
 
 public section
@@ -83,20 +79,5 @@ theorem exists_forall_le_toAdd_normalizedValuation_of_row_mem (i : n) {E : Set (
     rw [Units.val_mul (_ * k), Matrix.row_mul_eq_vecMul_row]
   rw [mul_inv_cancel_right] at h
   exact (congr_fun h i).trans (by simp [GeneralLinearGroup.coe_diagonal_apply])
-
-variable {F} in
-/-- **Uniqueness of the exponents in the Iwasawa decomposition**: for a uniformizer `π`, the vector
-`a` is determined by the matrix `u diag(π ^ aᵢ) k` with `u` upper unitriangular and
-`k ∈ GL_m(𝒪[F])`. The decomposition exists by `HeckeRing.GLn.exists_eq_mul_diagonal_zpow_mul`. -/
-theorem eq_of_mul_diagonal_zpow_mul_eq {m : Type*} [Fintype m] [LinearOrder m] {π : Fˣ}
-    (hπ : IsUniformizer F π) {u u' k k' : GL m F} {a b : m → ℤ}
-    (hu : u ∈ upperUnitriangularGroup m F) (hu' : u' ∈ upperUnitriangularGroup m F)
-    (hk : k ∈ integralGL 𝒪[F] F m) (hk' : k' ∈ integralGL 𝒪[F] F m)
-    (h : u * GeneralLinearGroup.diagonal (fun i ↦ π ^ a i) * k =
-      u' * GeneralLinearGroup.diagonal (fun i ↦ π ^ b i) * k') : a = b := by
-  funext i
-  have hv := (valuation F).map_eq_of_mul_diagGL_mul_eq hu hu' hk hk' h i
-  simpa [normalizedValuation_zpow_of_eq_ofAdd_one ((isUniformizer_def π).1 hπ)] using
-    (toAdd_normalizedValuation_eq_iff_valuation_eq _ _).2 hv
 
 end HeckeRing.GLn

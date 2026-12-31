@@ -11,8 +11,9 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.DominantWeight
 public import TauCeti.RepresentationTheory.Whittaker.Function
 public import TauCeti.RepresentationTheory.Whittaker.Spherical
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Basic
+import TauCeti.Algebra.Group.Units.Basic
+import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Basic
-import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
 
 /-!
 # Whittaker functions invariant under `GLₙ(𝒪)`
@@ -22,7 +23,7 @@ be an additive character of `F` that is trivial on `𝒪` and nontrivial on `π�
 decomposition, a Whittaker function `W` for `ψ` on `GLₙ₊₁(F)` that is right invariant under
 `GLₙ₊₁(𝒪)` is determined by its values at the matrices `π^a = diag(π^{a₀}, …, π^{aₙ})`. These values
 vanish unless `a` is weakly decreasing, and are arbitrary for the weakly decreasing `a`, the
-dominant weights.
+dominant weights. These statements are proved for a discrete valuation ring and its fraction field.
 
 For the spherical vector `v` of an irreducible unramified generic representation with Satake
 parameters `z₀, …, zₙ`, Shintani's formula says that the Whittaker function `W_v` has the values
@@ -63,86 +64,89 @@ open HeckeRing.GLn Matrix MvPolynomial ValuativeRel
 
 namespace TauCeti
 
-variable {F : Type*} [Field F] [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F]
-  {n : ℕ} {ψ : AddChar F ℂ} {π : Fˣ} {W : GL (Fin (n + 1)) F → ℂ}
+variable {n : ℕ}
 
-/-- **The support on the torus of a `GLₙ₊₁(𝒪)`-invariant Whittaker function.** If `ψ` is nontrivial
-on `π⁻¹ 𝒪`, then `W(π^a) = 0` unless `a` is weakly decreasing. -/
+section DiscreteValuationRing
+
+variable {R K : Type*} [CommRing R] [Field K] [Algebra R K] {ϖ : R} {π : Kˣ} {ψ : AddChar K ℂ}
+  {W : GL (Fin (n + 1)) K → ℂ}
+
+/-- **The support on the torus of a `GLₙ₊₁(R)`-invariant Whittaker function.** If `ψ` is nontrivial
+on `π⁻¹ R`, then `W(π^a) = 0` unless `a` is weakly decreasing. -/
 theorem IsWhittakerFunction.apply_diagonal_zpow_eq_zero (hW : IsWhittakerFunction ψ W)
-    (hπ : IsUniformizer F π) (hψ : ∃ x ∈ 𝒪[F], ψ ((π : F)⁻¹ * x) ≠ 1)
-    (hK : ∀ g, ∀ k ∈ integralGL 𝒪[F] F (Fin (n + 1)), W (g * k) = W g) {a : Fin (n + 1) → ℤ}
+    (hπ : algebraMap R K ϖ = π) (hψ : ∃ x : R, ψ ((π : K)⁻¹ * algebraMap R K x) ≠ 1)
+    (hK : ∀ g, ∀ k ∈ integralGL R K (Fin (n + 1)), W (g * k) = W g) {a : Fin (n + 1) → ℤ}
     (ha : ¬ Antitone a) : W (GeneralLinearGroup.diagonal fun i ↦ π ^ a i) = 0 := by
   obtain ⟨φ, ℓ, w, rfl, hw, hℓ⟩ := hW.exists_whittakerMap_eq
-  obtain ⟨ϖ, -, hϖπ⟩ := (isUniformizer_iff_exists_irreducible F π).1 hπ
-  obtain ⟨x, hx, hψx⟩ := hψ
+  obtain ⟨x, hx⟩ := hψ
   rw [← hℓ]
-  refine Representation.whittakerMap_apply_diagonal_zpow_eq_zero (R := 𝒪[F]) (ϖ := ϖ) hϖπ
-    ⟨⟨x, hx⟩, fun h ↦ hψx (by simpa [Algebra.algebraMap_ofSubring] using h)⟩ ℓ
+  refine Representation.whittakerMap_apply_diagonal_zpow_eq_zero hπ
+    ⟨x, fun h ↦ hx (by simpa using h)⟩ ℓ
     (Representation.mem_weightSpace_comp_subgroup_subtype_one_iff.2 fun k hk ↦
       Subtype.ext (funext fun g ↦ ?_)) ha
   simpa [hw] using hK g k hk
 
-/-- If `ψ` is trivial on `𝒪` and `a` is weakly decreasing, then the character of `N` attached to `ψ`
-is trivial on `N ∩ π^a GLₙ₊₁(𝒪) π^{-a}`. -/
-private theorem adjacentChar_eq_one_of_mul_diagonal_eq (hπ : IsUniformizer F π)
-    (hψ : ∀ x ∈ 𝒪[F], ψ x = 1) {a : Fin (n + 1) → ℤ} (ha : Antitone a)
-    {u : upperUnitriangularGroup (Fin (n + 1)) F} {k : GL (Fin (n + 1)) F}
-    (hk : k ∈ integralGL 𝒪[F] F (Fin (n + 1)))
+/-- If `ψ` is trivial on `R` and `a` is weakly decreasing, then the character of `N` attached to `ψ`
+is trivial on `N ∩ π^a GLₙ₊₁(R) π^{-a}`. -/
+private theorem adjacentChar_eq_one_of_mul_diagonal_eq (hπ : algebraMap R K ϖ = π)
+    (hψ : ∀ x : R, ψ (algebraMap R K x) = 1) {a : Fin (n + 1) → ℤ} (ha : Antitone a)
+    {u : upperUnitriangularGroup (Fin (n + 1)) K} {k : GL (Fin (n + 1)) K}
+    (hk : k ∈ integralGL R K (Fin (n + 1)))
     (h : u * GeneralLinearGroup.diagonal (fun i ↦ π ^ a i) =
       GeneralLinearGroup.diagonal (fun i ↦ π ^ a i) * k) :
     UpperUnitriangularGroup.adjacentChar ψ 1 u = 1 := by
-  rw [UpperUnitriangularGroup.adjacentChar_apply]
-  refine hψ _ (sum_mem fun i _ ↦ ?_)
-  have hent := congrArg (fun g : GL (Fin (n + 1)) F ↦ g i.castSucc i.succ) h
-  simp only [Units.val_mul, GeneralLinearGroup.coe_diagonal_apply, mul_diagonal, diagonal_mul]
-    at hent
-  have hu : (u : GL (Fin (n + 1)) F) i.castSucc i.succ =
-      ((π ^ (a i.castSucc - a i.succ) : Fˣ) : F) * k i.castSucc i.succ := by
-    rw [← mul_left_inj' (π ^ a i.succ).ne_zero, hent, mul_right_comm, ← Units.val_mul,
-      ← _root_.zpow_add, sub_add_cancel]
-  rw [Pi.one_apply, one_mul, hu]
-  exact mul_mem (hπ.zpow_mem_integer_iff.2 (sub_nonneg.2 (ha i.castSucc_lt_succ.le)))
-    ((mem_integralGL_integer_iff.1 hk).1 _ _)
+  obtain ⟨k, rfl⟩ := hk
+  have hu (i : Fin n) : (u : GL (Fin (n + 1)) K) i.castSucc i.succ =
+      algebraMap R K (ϖ ^ (a i.castSucc - a i.succ).toNat * k i.castSucc i.succ) := by
+    have hent := congrArg (fun g : GL (Fin (n + 1)) K ↦ g i.castSucc i.succ) h
+    simp only [Units.val_mul, GeneralLinearGroup.coe_diagonal_apply, mul_diagonal, diagonal_mul,
+      GeneralLinearGroup.map_apply] at hent
+    rw [map_mul, map_pow_toNat_eq_val_zpow (algebraMap R K) hπ
+      (sub_nonneg.2 (ha i.castSucc_lt_succ.le)), ← mul_left_inj' (π ^ a i.succ).ne_zero, hent,
+      mul_right_comm, ← Units.val_mul, ← _root_.zpow_add, sub_add_cancel]
+  simp only [UpperUnitriangularGroup.adjacentChar_apply, Pi.one_apply, one_mul, hu, ← map_sum, hψ]
 
-/-- **Existence of `GLₙ₊₁(𝒪)`-invariant Whittaker functions**: if `ψ` is trivial on `𝒪`, then for
-every function `c` on the dominant weights there is a right `GLₙ₊₁(𝒪)`-invariant Whittaker function
+variable [IsDomain R] [IsDiscreteValuationRing R] [IsFractionRing R K]
+
+/-- **Existence of `GLₙ₊₁(R)`-invariant Whittaker functions**: if `ψ` is trivial on `R`, then for
+every function `c` on the dominant weights there is a right `GLₙ₊₁(R)`-invariant Whittaker function
 `W` for `ψ` with `W(π^λ) = c(λ)` for every dominant weight `λ`. -/
-theorem exists_isWhittakerFunction_apply_diagonal_zpow (hπ : IsUniformizer F π)
-    (hψ : ∀ x ∈ 𝒪[F], ψ x = 1) (c : DominantWeight (n + 1) → ℂ) :
-    ∃ W : GL (Fin (n + 1)) F → ℂ, IsWhittakerFunction ψ W ∧
-      (∀ g, ∀ k ∈ integralGL 𝒪[F] F (Fin (n + 1)), W (g * k) = W g) ∧
+theorem exists_isWhittakerFunction_apply_diagonal_zpow (hϖ : Irreducible ϖ)
+    (hπ : algebraMap R K ϖ = π)
+    (hψ : ∀ x : R, ψ (algebraMap R K x) = 1) (c : DominantWeight (n + 1) → ℂ) :
+    ∃ W : GL (Fin (n + 1)) K → ℂ, IsWhittakerFunction ψ W ∧
+      (∀ g, ∀ k ∈ integralGL R K (Fin (n + 1)), W (g * k) = W g) ∧
       ∀ l : DominantWeight (n + 1), W (GeneralLinearGroup.diagonal fun i ↦ π ^ l.val i) = c l := by
   classical
   let T (a : Fin (n + 1) → ℤ) : ℂ := if ha : Antitone a then c ⟨a, ha⟩ else 0
-  obtain ⟨ϖ, hϖ, hϖπ⟩ := (isUniformizer_iff_exists_irreducible F π).1 hπ
-  have hdec (g : GL (Fin (n + 1)) F) : ∃ (u : upperUnitriangularGroup (Fin (n + 1)) F)
-      (a : Fin (n + 1) → ℤ), ∃ k ∈ integralGL 𝒪[F] F (Fin (n + 1)),
+  have hdec (g : GL (Fin (n + 1)) K) : ∃ (u : upperUnitriangularGroup (Fin (n + 1)) K)
+      (a : Fin (n + 1) → ℤ), ∃ k ∈ integralGL R K (Fin (n + 1)),
         g = u * GeneralLinearGroup.diagonal (fun i ↦ π ^ a i) * k :=
-    let ⟨u, hu, h⟩ := exists_eq_mul_diagonal_zpow_mul hϖ hϖπ g
+    let ⟨u, hu, h⟩ := exists_eq_mul_diagonal_zpow_mul hϖ hπ g
     ⟨⟨u, hu⟩, h⟩
   choose u a k hk hg using hdec
-  let W (g : GL (Fin (n + 1)) F) : ℂ := UpperUnitriangularGroup.adjacentChar ψ 1 (u g) * T (a g)
+  let W (g : GL (Fin (n + 1)) K) : ℂ := UpperUnitriangularGroup.adjacentChar ψ 1 (u g) * T (a g)
   -- The value of `W` does not depend on the choice of the decomposition.
-  have hW (v : upperUnitriangularGroup (Fin (n + 1)) F) (b : Fin (n + 1) → ℤ)
-      {j : GL (Fin (n + 1)) F} (hj : j ∈ integralGL 𝒪[F] F (Fin (n + 1))) :
+  have hW (v : upperUnitriangularGroup (Fin (n + 1)) K) (b : Fin (n + 1) → ℤ)
+      {j : GL (Fin (n + 1)) K} (hj : j ∈ integralGL R K (Fin (n + 1))) :
       W (v * GeneralLinearGroup.diagonal (fun i ↦ π ^ b i) * j) =
         UpperUnitriangularGroup.adjacentChar ψ 1 v * T b := by
-    set g : GL (Fin (n + 1)) F := v * GeneralLinearGroup.diagonal (fun i ↦ π ^ b i) * j with hgdef
-    have hab : a g = b := eq_of_mul_diagonal_zpow_mul_eq hπ (u g).property v.property (hk g) hj
+    set g : GL (Fin (n + 1)) K := v * GeneralLinearGroup.diagonal (fun i ↦ π ^ b i) * j with hgdef
+    have hab : a g = b := eq_of_mul_diagonal_zpow_mul_eq hϖ hπ (u g).property v.property (hk g) hj
       ((hg g).symm.trans hgdef)
     by_cases hb : Antitone b
     · have h1 := adjacentChar_eq_one_of_mul_diagonal_eq hπ hψ hb (u := v⁻¹ * u g)
         (mul_mem hj (inv_mem (hk g))) (by
           have h := hg g
-          rw [hab, hgdef] at h
-          rw [Subgroup.coe_mul, Subgroup.coe_inv, mul_assoc, inv_mul_eq_iff_eq_mul, ← mul_assoc,
-            ← mul_assoc, eq_mul_inv_iff_mul_eq, ← h])
+          rw [hab, ← mul_inv_eq_iff_eq_mul] at h
+          rw [Subgroup.coe_mul, Subgroup.coe_inv, mul_assoc, ← h, hgdef]
+          group)
       simp only [W, hab]
       rw [← mul_inv_cancel_left v (u g), map_mul, h1, mul_one]
     · simp [W, hab, T, hb]
   refine ⟨W, isWhittakerFunction_iff.2 fun v g ↦ ?_, fun g j hj ↦ ?_, fun l ↦ ?_⟩
   · have h := hW (v * u g) (a g) (hk g)
-    rw [Subgroup.coe_mul, mul_assoc (v : GL (Fin (n + 1)) F), mul_assoc (v : GL (Fin (n + 1)) F),
+    rw [Subgroup.coe_mul, mul_assoc (v : GL (Fin (n + 1)) K), mul_assoc (v : GL (Fin (n + 1)) K),
       ← hg g, map_mul, mul_assoc] at h
     exact h
   · have h := hW (u g) (a g) (mul_mem (hk g) hj)
@@ -151,19 +155,19 @@ theorem exists_isWhittakerFunction_apply_diagonal_zpow (hπ : IsUniformizer F π
     rw [map_one, one_mul, OneMemClass.coe_one, one_mul, mul_one] at h
     simpa [T, l.antitone] using h
 
-/-- **Uniqueness of `GLₙ₊₁(𝒪)`-invariant Whittaker functions**: if `ψ` is nontrivial on `π⁻¹ 𝒪`,
-then two right `GLₙ₊₁(𝒪)`-invariant Whittaker functions for `ψ` are equal if they agree at `π^λ` for
+/-- **Uniqueness of `GLₙ₊₁(R)`-invariant Whittaker functions**: if `ψ` is nontrivial on `π⁻¹ R`,
+then two right `GLₙ₊₁(R)`-invariant Whittaker functions for `ψ` are equal if they agree at `π^λ` for
 every dominant weight `λ`. -/
-theorem IsWhittakerFunction.eq_of_apply_diagonal_zpow_eq {W' : GL (Fin (n + 1)) F → ℂ}
-    (hW : IsWhittakerFunction ψ W) (hW' : IsWhittakerFunction ψ W') (hπ : IsUniformizer F π)
-    (hψ : ∃ x ∈ 𝒪[F], ψ ((π : F)⁻¹ * x) ≠ 1)
-    (hK : ∀ g, ∀ k ∈ integralGL 𝒪[F] F (Fin (n + 1)), W (g * k) = W g)
-    (hK' : ∀ g, ∀ k ∈ integralGL 𝒪[F] F (Fin (n + 1)), W' (g * k) = W' g)
+theorem IsWhittakerFunction.eq_of_apply_diagonal_zpow_eq {W' : GL (Fin (n + 1)) K → ℂ}
+    (hW : IsWhittakerFunction ψ W) (hW' : IsWhittakerFunction ψ W') (hϖ : Irreducible ϖ)
+    (hπ : algebraMap R K ϖ = π)
+    (hψ : ∃ x : R, ψ ((π : K)⁻¹ * algebraMap R K x) ≠ 1)
+    (hK : ∀ g, ∀ k ∈ integralGL R K (Fin (n + 1)), W (g * k) = W g)
+    (hK' : ∀ g, ∀ k ∈ integralGL R K (Fin (n + 1)), W' (g * k) = W' g)
     (h : ∀ l : DominantWeight (n + 1), W (GeneralLinearGroup.diagonal fun i ↦ π ^ l.val i) =
       W' (GeneralLinearGroup.diagonal fun i ↦ π ^ l.val i)) : W = W' := by
   funext g
-  obtain ⟨ϖ, hϖ, hϖπ⟩ := (isUniformizer_iff_exists_irreducible F π).1 hπ
-  obtain ⟨u, hu, a, k, hk, rfl⟩ := exists_eq_mul_diagonal_zpow_mul hϖ hϖπ g
+  obtain ⟨u, hu, a, k, hk, rfl⟩ := exists_eq_mul_diagonal_zpow_mul hϖ hπ g
   rw [hK _ k hk, hK' _ k hk, isWhittakerFunction_iff.1 hW ⟨u, hu⟩,
     isWhittakerFunction_iff.1 hW' ⟨u, hu⟩]
   congr 1
@@ -171,14 +175,19 @@ theorem IsWhittakerFunction.eq_of_apply_diagonal_zpow_eq {W' : GL (Fin (n + 1)) 
   · exact h ⟨a, ha⟩
   · rw [hW.apply_diagonal_zpow_eq_zero hπ hψ hK ha, hW'.apply_diagonal_zpow_eq_zero hπ hψ hK' ha]
 
+end DiscreteValuationRing
+
 /-! ### The values of Shintani's formula -/
+
+variable {F : Type*} [Field F] [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F]
+  {ψ : AddChar F ℂ} {π : Fˣ} {W : GL (Fin (n + 1)) F → ℂ}
 
 /-- `W` is an *unramified Whittaker function* on `GLₙ₊₁(F)` with parameters `z₀, …, zₙ`: it is a
 right `GLₙ₊₁(𝒪)`-invariant Whittaker function for `ψ` whose values at `π^λ` are those of Shintani's
 formula, for the dominant weights `λ` with nonnegative entries. The other dominant weights are not
-mentioned, since `s_λ` is then not a polynomial. The factor `q ^ (∑ᵢ (i - n / 2) λᵢ)`, the square
-root of the modular character of the Borel subgroup, is written as a power of `√q`. There is no
-normalization of `W 1`, which can be zero. -/
+mentioned, since `s_λ` is then not a polynomial, so `z` and `W 1` do not determine `W`. The factor
+`q ^ (∑ᵢ (i - n / 2) λᵢ)`, the square root of the modular character of the Borel subgroup, is
+written as a power of `√q`. There is no normalization of `W 1`, which can be zero. -/
 structure IsUnramifiedWhittakerFunction (π : Fˣ) (ψ : AddChar F ℂ) (z : Fin (n + 1) → ℂ)
     (W : GL (Fin (n + 1)) F → ℂ) : Prop where
   /-- `W` is a Whittaker function. -/
@@ -207,14 +216,19 @@ theorem IsUnramifiedWhittakerFunction.apply_diagonal_zpow_eq_zero {z : Fin (n + 
     (hW : IsUnramifiedWhittakerFunction π ψ z W) (hπ : IsUniformizer F π)
     (hψ : ∃ x ∈ 𝒪[F], ψ ((π : F)⁻¹ * x) ≠ 1) {a : Fin (n + 1) → ℤ} (ha : ¬ Antitone a) :
     W (GeneralLinearGroup.diagonal fun i ↦ π ^ a i) = 0 :=
-  hW.isWhittakerFunction.apply_diagonal_zpow_eq_zero hπ hψ (fun g _ hk ↦ hW.apply_mul_of_mem g hk)
-    ha
+  let ⟨_, _, hϖπ⟩ := (isUniformizer_iff_exists_irreducible F π).1 hπ
+  let ⟨x, hx, hψx⟩ := hψ
+  hW.isWhittakerFunction.apply_diagonal_zpow_eq_zero (R := 𝒪[F]) hϖπ
+    ⟨⟨x, hx⟩, by simpa [Algebra.algebraMap_ofSubring] using hψx⟩
+    (fun g _ hk ↦ hW.apply_mul_of_mem g hk) ha
 
 /-- **Existence of unramified Whittaker functions**: if `ψ` is trivial on `𝒪`, then for all
 parameters `z` there is an unramified Whittaker function `W` with `W(1) = 1`. -/
 theorem exists_isUnramifiedWhittakerFunction (hπ : IsUniformizer F π) (hψ : ∀ x ∈ 𝒪[F], ψ x = 1)
     (z : Fin (n + 1) → ℂ) : ∃ W, IsUnramifiedWhittakerFunction π ψ z W ∧ W 1 = 1 := by
-  obtain ⟨W, hW, hK, hc⟩ := exists_isWhittakerFunction_apply_diagonal_zpow hπ hψ
+  obtain ⟨ϖ, hϖ, hϖπ⟩ := (isUniformizer_iff_exists_irreducible F π).1 hπ
+  obtain ⟨W, hW, hK, hc⟩ := exists_isWhittakerFunction_apply_diagonal_zpow hϖ hϖπ
+    (fun x ↦ hψ _ (by simp [Algebra.algebraMap_ofSubring]))
     fun l ↦ ((√(Nat.card 𝓀[F]) : ℝ) : ℂ) ^ (∑ i : Fin (n + 1), (2 * (i : ℤ) - n) * l.val i) *
       eval z (diagramSchurPoly (n + 1) ℂ l.shape)
   have h1 : W 1 = 1 := by
@@ -253,13 +267,13 @@ theorem isUnramifiedWhittakerFunction_whittakerMap (hπ : IsUniformizer F π) {�
     obtain ⟨ϖ, hϖ, hϖπ⟩ := (isUniformizer_iff_exists_irreducible F π).1 hπ
     obtain ⟨x, hx, hψx⟩ := hψ'
     have hq : (0 : ℝ) < Nat.card 𝓀[F] := natCard_residueField_pos
-    let s : ℂˣ := .mk0 ((√(Nat.card 𝓀[F]) : ℝ) : ℂ) (by exact_mod_cast (Real.sqrt_pos.2 hq).ne')
+    let s : ℂˣ := .mk0 ((√(Nat.card 𝓀[F]) : ℝ) : ℂ) (Complex.ofReal_sqrt_ne_zero hq)
+    have hs : (s : ℂ) = ((√(Nat.card 𝓀[F]) : ℝ) : ℂ) := Units.val_mk0 _
     have h := whittakerMap_apply_diagonal_zpow_eq_diagramSchurPoly_shape hϖ hϖπ
       (fun x ↦ hψ x x.property) ⟨⟨x, hx⟩, hψx⟩ ℓ
       (mem_weightSpace_comp_subgroup_subtype_one_iff.2 hv) (s := s)
-      (by rw [Units.val_mk0]; exact_mod_cast Real.sq_sqrt hq.le) z hT hl
-    rw [h, Units.val_zpow_eq_zpow_val, whittakerMap_apply_apply, map_one, one_apply_eq_self]
-    rfl
+      (by rw [hs, Complex.sq_ofReal_sqrt hq.le, Complex.ofReal_natCast]) z hT hl
+    rw [h, Units.val_zpow_eq_zpow_val, hs, whittakerMap_apply_apply, map_one, one_apply_eq_self]
 
 /-- The Whittaker function `g ↦ ℓ (ρ g v)` of a spherical vector `v` with Satake parameters `z`, for
 a Whittaker functional `ℓ` for `ψ⁻¹`, is an unramified Whittaker function for the inverse of `ψ` as

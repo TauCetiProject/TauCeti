@@ -124,8 +124,8 @@ theorem pairwise_disjoint_iwasawaCell {π : Fˣ} (hπ : IsUniformizer F π) :
   obtain ⟨k, hk, rfl⟩ := mem_iwasawaCell.1 ha
   obtain ⟨k', hk', h⟩ := mem_iwasawaCell.1 hb
   obtain ⟨u, hu⟩ := MulAction.mem_orbit_iff.1 (MulAction.orbitRel_apply.1 (Quotient.exact h))
-  exact eq_of_mul_diagonal_zpow_mul_eq hπ u.property (one_mem _) hk hk'
-    (by rwa [one_mul, mul_assoc])
+  exact (valuation F).eq_of_mul_diagGL_zpow_mul_eq (hπ.valuation_eq ▸ uniformizer_lt_one.ne)
+    u.property (one_mem _) hk hk' (by rwa [one_mul, mul_assoc])
 
 variable [MeasurableSpace (GL m F)]
 

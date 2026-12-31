@@ -6,15 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Field.Basic
-public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
 public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 public import TauCeti.RepresentationTheory.ClassicalGroups.DominantWeight
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Basic
-import TauCeti.Analysis.SpecificLimits.Normed
+import Mathlib.Analysis.Normed.Field.Lemmas
+import Mathlib.Analysis.Normed.Group.InfiniteSum
+import Mathlib.Topology.Algebra.InfiniteSum.Real
+import Mathlib.Topology.Algebra.InfiniteSum.Ring
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.HasSum
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Cauchy
 
 /-!
-# Convergent series of symmetric polynomials
+# The Cauchy identity as a convergent series
 
 The Cauchy identity `∑_μ s_μ(x) s_μ(y) = ∏_{i, j} (1 - xᵢ yⱼ)⁻¹` of formal power series is an
 identity of absolutely convergent series for elements `xᵢ` and `yⱼ` of a normed field with
@@ -24,7 +27,6 @@ same series for `‖xᵢ‖` and `‖yⱼ‖`.
 
 ## Main results
 
-* `TauCeti.hasSum_aeval_hsymm`: `∑ₙ hₙ(x) = ∏ᵢ (1 - xᵢ)⁻¹`.
 * `TauCeti.hasSum_aeval_schurPoly_mul_aeval_schurPoly`,
   `TauCeti.hasSum_eval_diagramSchurPoly_mul_eval_diagramSchurPoly`: the Cauchy identity, as a sum
   over partitions and over Young diagrams.
@@ -44,18 +46,6 @@ open Filter Finset MvPolynomial Topology
 namespace TauCeti
 
 variable {R 𝕜 σ τ : Type*} [CommSemiring R] [NormedField 𝕜] [Algebra R 𝕜] [Fintype σ] [Fintype τ]
-
-/-- **The generating function of the complete homogeneous symmetric polynomials**, evaluated:
-`∑ₙ hₙ(x) = ∏ᵢ (1 - xᵢ)⁻¹` for elements `xᵢ` of norm less than one. -/
-theorem hasSum_aeval_hsymm [DecidableEq σ] {x : σ → 𝕜} (hx : ∀ i, ‖x i‖ < 1) :
-    HasSum (fun n : ℕ ↦ aeval x (hsymm σ R n)) (∏ i, (1 - x i)⁻¹) := by
-  have h := (Equiv.sigmaFiberEquiv fun d : σ → ℕ ↦ ∑ i, d i).hasSum_iff.2
-    (hasSum_prod_geometric_of_norm_lt_one hx)
-  refine h.sigma fun n ↦ ?_
-  have hs := (Finset.hasSum (piAntidiag univ n) fun d : σ → ℕ ↦ ∏ i, x i ^ d i)
-  have hmem (d : σ → ℕ) : ∑ i, d i = n ↔ d ∈ piAntidiag univ n := by simp
-  simpa [hsymm_eq_sum_piAntidiag, Function.comp_def] using
-    (Equiv.subtypeEquivRight hmem).hasSum_iff.2 hs
 
 /-- The norm of a value of a Schur polynomial is at most its value at the norms, since the
 coefficients are natural numbers. -/
@@ -109,13 +99,14 @@ theorem hasSum_eval_diagramSchurPoly_mul_eval_diagramSchurPoly {M N : ℕ} {x : 
         eval x (diagramSchurPoly M 𝕜 μ) * eval y (diagramSchurPoly N 𝕜 μ))
       (∏ i, ∏ j, (1 - x i * y j)⁻¹) := by
   -- A Young diagram is a partition of its number of cells.
-  have hbij : Function.Bijective fun p : Σ n : ℕ, n.Partition ↦ YoungDiagram.ofPartition p.2 := by
-    refine ⟨fun ⟨n, p⟩ ⟨n', p'⟩ hp ↦ ?_, fun μ ↦ ⟨⟨μ.card, shapePartition μ⟩, by simp⟩⟩
-    obtain rfl : n = n' := by simpa using congrArg YoungDiagram.card hp
-    exact congrArg (Sigma.mk n) (YoungDiagram.ofPartition_injective hp)
-  refine (Equiv.ofBijective _ hbij).hasSum_iff.1 ?_
+  let e : (Σ n : ℕ, n.Partition) ≃ YoungDiagram :=
+    (Equiv.sigmaCongrRight fun _ ↦ YoungDiagram.equivPartition.symm).trans
+      (Equiv.sigmaFiberEquiv YoungDiagram.card)
+  have he (p : Σ n : ℕ, n.Partition) : e p = YoungDiagram.ofPartition p.2 := by
+    simp [e, YoungDiagram.equivPartition]
+  refine e.hasSum_iff.1 ?_
   convert hasSum_aeval_schurPoly_mul_aeval_schurPoly (R := 𝕜) h using 2 with p
-  simp [schurPoly_eq_rename, rename_diagramSchurPoly, aeval_eq_eval]
+  simp [he, schurPoly_eq_rename, rename_diagramSchurPoly, aeval_eq_eval]
 
 /-- **The Cauchy identity as a sum over `ℤ^N`.** If `g` is supported on the weakly decreasing
 vectors with nonnegative entries, and `g(λ) = C s_λ(x) s_λ(y)` for these, then the sum of `g` is
