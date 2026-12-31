@@ -165,6 +165,8 @@ proof is independent of the source's.
 * `Matrix.SpecialLinearGroup.mem_center_iff_eq_one_or_eq_neg_one` and
   `Matrix.SpecialLinearGroup.center_eq_zpowers_neg_one`: the centre of `SL₂` is `{±I}`, i.e.
   `Subgroup.zpowers (-1)`, when `R` has no zero divisors.
+* `Matrix.SpecialLinearGroup.neg_one_ne_one_of_neZero_two`: `-I ≠ I` in `SL₂(R)` when
+  `(2 : R) ≠ 0`.
 * `Matrix.SpecialLinearGroup.not_exists_isComplement'_center`: over any commutative ring `R` with
   `(2 : R) ≠ 0`, the centre of `SL₂(R)` admits no complement in `SL₂(R)`.
 * `Matrix.SpecialLinearGroup.finite_center`: the centre of `SL(n, R)` is finite when `R` has no
@@ -692,10 +694,10 @@ theorem card_center_le_two [NoZeroDivisors R] :
   rw [h, Nat.card_coe_set_eq]
   exact (Set.ncard_insert_le _ _).trans (by simp)
 
-/-- `-I ≠ I` in `SL₂` is exactly `(2 : R) ≠ 0`, read off the `(0,0)` entry. Stated as a helper so
-the `@[simp]` lemmas below can take `[NeZero (2 : R)]`, which simp's discharger can settle by
+/-- `-I ≠ I` in `SL₂(R)` if `(2 : R) ≠ 0`, read off the `(0,0)` entry. It is stated separately so
+that the `@[simp]` lemmas below can take `[NeZero (2 : R)]`, which simp's discharger can settle by
 typeclass synthesis, rather than an explicit hypothesis, which it cannot. -/
-private theorem neg_one_ne_one_of_neZero_two [NeZero (2 : R)] :
+theorem neg_one_ne_one_of_neZero_two [NeZero (2 : R)] :
     (-1 : SpecialLinearGroup (Fin 2) R) ≠ 1 := fun h ↦ by
   have h00 := congrArg (fun g : SpecialLinearGroup (Fin 2) R ↦
     (g : Matrix (Fin 2) (Fin 2) R) 0 0) h

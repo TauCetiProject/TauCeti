@@ -10,7 +10,8 @@ public import TauCeti.GroupTheory.SpecificGroups.Quaternion.Basic
 public import TauCeti.RepresentationTheory.ProjectiveRepresentation.PGL.Basic
 -- Non-public: `Matrix.GeneralLinearGroup.coe_mul_scalar` is used only in proofs.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.Solvable
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.Algebra.Ring.Units
 
 /-!
@@ -166,9 +167,6 @@ private def slJ (i : k) (hi : i * i = -1) : SL(2, k) :=
 private theorem coe_slI (i : k) (hi : i * i = -1) :
     (slI i hi : Matrix (Fin 2) (Fin 2) k) = !![i, 0; 0, -i] := rfl
 
-private theorem coe_slJ (i : k) (hi : i * i = -1) :
-    (slJ i hi : Matrix (Fin 2) (Fin 2) k) = !![0, i; i, 0] := rfl
-
 private theorem slI_sq (i : k) (hi : i * i = -1) : slI i hi ^ 2 = -1 := by
   ext r s
   rw [sq, SpecialLinearGroup.coe_mul, coe_slI]
@@ -274,59 +272,8 @@ theorem quaternionLiftSL_injective [NeZero (2 : k)] (i : k) (hi : i * i = -1) :
     Function.Injective (quaternionLiftSL i hi) := by
   refine quaternionHom_injective _ _ (orderOf_eq_prime_pow (p := 2) (n := 1) ?_ ?_)
   · rw [pow_one, slI_sq]
-    intro h
-    have h00 : (-1 : k) = 1 := by
-      simpa using congrArg (fun x : SL(2, k) ↦ (x : Matrix (Fin 2) (Fin 2) k) 0 0) h
-    exact two_ne_zero (α := k) (by linear_combination -h00)
+    exact SpecialLinearGroup.neg_one_ne_one_of_neZero_two
   · rw [pow_succ 2 1, pow_one, pow_mul, slI_sq, neg_one_sq]
-
-/-- An element of `SL₂(k)` whose image in `PGL₂(k)` commutes with the Klein-four subgroup is one of
-`±1`, `±I`, `±J` and `±JI`, written here without a choice of a square root of `-1`. -/
-private theorem coe_eq_of_commute [NeZero (2 : k)] {h : SL(2, k)}
-    (hh : ∀ g, Commute (SpecialLinearGroup.toPGL h) (q g)) :
-    (∃ x : k, x * x = 1 ∧ (h : Matrix (Fin 2) (Fin 2) k) = !![x, 0; 0, x]) ∨
-      (∃ x : k, x * x = -1 ∧ (h : Matrix (Fin 2) (Fin 2) k) = !![x, 0; 0, -x]) ∨
-      (∃ y : k, y * y = -1 ∧ (h : Matrix (Fin 2) (Fin 2) k) = !![0, y; y, 0]) ∨
-      ∃ y : k, y * y = 1 ∧ (h : Matrix (Fin 2) (Fin 2) k) = !![0, y; -y, 0] := by
-  have hM (g : Q) : ∃ c : k, (h : Matrix (Fin 2) (Fin 2) k) * M k g = c • (M k g * h) := by
-    have hg := hh g
-    rw [MonoidHom.comp_apply, q, IsProjectiveRep.toPGL_apply] at hg
-    simpa only [SpecialLinearGroup.coe_GL_coe_matrix, coe_toGL_ρ] using
-      ProjGenLinGroup.exists_mul_eq_smul_mul_of_commute hg
-  obtain ⟨u, hu⟩ := hM a
-  obtain ⟨v, hv⟩ := hM b
-  have hdet := h.det_coe
-  obtain ⟨x, y, z, w, hm⟩ : ∃ x y z w : k, (h : Matrix (Fin 2) (Fin 2) k) = !![x, y; z, w] :=
-    ⟨_, _, _, _, eta_fin_two _⟩
-  rw [hm, det_fin_two_of] at hdet
-  rw [hm, M_a, ← Matrix.ext_iff, Fin.forall_fin_two] at hu
-  rw [hm, M_b, ← Matrix.ext_iff, Fin.forall_fin_two] at hv
-  obtain ⟨⟨hux, huy⟩, huz, -⟩ : (x = u * x ∧ -y = u * y) ∧ z = -(u * z) ∧ w = u * w := by
-    simpa using hu
-  obtain ⟨⟨hvz, hvw⟩, hvx, hvy⟩ : (y = v * z ∧ x = v * w) ∧ w = v * x ∧ z = v * y := by
-    simpa using hv
-  have h2 : (2 : k) ≠ 0 := two_ne_zero
-  -- The scalar `v` is a sign.
-  have hv1 : v = 1 ∨ v = -1 := mul_self_eq_one_iff.1 <| by
-    linear_combination (1 - v * v) * hdet - v * w * hvx - w * hvw + v * z * hvy + z * hvz
-  rw [hm]
-  by_cases hx : x = 0
-  · subst hx
-    obtain rfl : w = 0 := by simpa using hvx
-    rcases hv1 with hv1 | hv1 <;> rw [hv1] at hvy
-    · obtain rfl : y = z := by simpa using hvy.symm
-      exact .inr <| .inr <| .inl ⟨y, by linear_combination -hdet, rfl⟩
-    · obtain rfl : -y = z := by simpa using hvy.symm
-      exact .inr <| .inr <| .inr ⟨y, by linear_combination hdet, rfl⟩
-  · have hu1 : u = 1 := mul_right_cancel₀ hx (by rw [← hux, one_mul])
-    rw [hu1] at huy huz
-    obtain rfl : y = 0 := (mul_eq_zero.1 (by linear_combination -huy : 2 * y = 0)).resolve_left h2
-    obtain rfl : z = 0 := (mul_eq_zero.1 (by linear_combination huz : 2 * z = 0)).resolve_left h2
-    rcases hv1 with hv1 | hv1 <;> rw [hv1] at hvx
-    · obtain rfl : x = w := by simpa using hvx.symm
-      exact .inl ⟨x, by linear_combination hdet, rfl⟩
-    · obtain rfl : -x = w := by simpa using hvx.symm
-      exact .inr <| .inl ⟨x, by linear_combination -hdet, rfl⟩
 
 /-- **The preimage in `SL₂(k)` of the centralizer of the Klein-four subgroup of `PGL₂(k)`** is the
 quaternion group of order eight, if `2 ≠ 0` and `i` is a square root of `-1` in `k`. -/
@@ -337,26 +284,34 @@ theorem mem_range_quaternionLiftSL_iff [NeZero (2 : k)] (i : k) (hi : i * i = -1
     rw [toPGL_quaternionLiftSL]
     exact (Commute.all _ _).map q
   · intro hh
-    have hI : slI i hi ∈ (quaternionLiftSL i hi).range :=
-      ⟨.a 1, by ext : 1; rw [coe_quaternionLiftSL_a_one, coe_slI]⟩
-    have hJ : slJ i hi ∈ (quaternionLiftSL i hi).range :=
-      ⟨.xa 0, by ext : 1; rw [coe_quaternionLiftSL_xa_zero, coe_slJ]⟩
-    -- The range contains `-1 = I²`.
-    have hmem {t : SL(2, k)} (ht : t ∈ (quaternionLiftSL i hi).range) (h' : h = t ∨ h = -t) :
-        h ∈ (quaternionLiftSL i hi).range := by
-      rcases h' with rfl | rfl
-      · exact ht
-      · rw [← neg_one_mul, ← slI_sq i hi]
-        exact mul_mem (pow_mem hI 2) ht
-    rcases coe_eq_of_commute hh with ⟨x, hx, hm⟩ | ⟨x, hx, hm⟩ | ⟨x, hx, hm⟩ | ⟨x, hx, hm⟩
-    on_goal 1 => refine hmem (one_mem _) ((mul_self_eq_one_iff.1 hx).imp ?_ ?_)
-    on_goal 3 => refine hmem hI ((mul_self_eq_mul_self_iff.1 (hx.trans hi.symm)).imp ?_ ?_)
-    on_goal 5 => refine hmem hJ ((mul_self_eq_mul_self_iff.1 (hx.trans hi.symm)).imp ?_ ?_)
-    on_goal 7 => refine hmem (mul_mem hJ hI) ((mul_self_eq_one_iff.1 hx).imp ?_ ?_)
-    all_goals
-      rintro rfl
-      ext r s
-      rw [hm]
-      fin_cases r <;> fin_cases s <;> simp [coe_slI, coe_slJ, hi]
+    -- The kernel `{±1}` of `SL₂(k) → PGL₂(k)` lies in the range, as `-1 = I²`.
+    have hker : (SpecialLinearGroup.toPGL (n := Fin 2) (R := k)).ker ≤
+        (quaternionLiftSL i hi).range := by
+      rw [SpecialLinearGroup.toPGL_ker, SpecialLinearGroup.center_le_iff_neg_one_mem,
+        ← slI_sq i hi]
+      exact pow_mem (MonoidHom.mem_range.2 ⟨.a 1, by
+        ext : 1
+        rw [coe_quaternionLiftSL_a_one, coe_slI]⟩) 2
+    -- The Klein-four subgroup contains its centralizer.
+    have hq : SpecialLinearGroup.toPGL h ∈ (q (k := k)).range := by
+      have ha : ProjGenLinGroup.mk (GeneralLinearGroup.diagonal ![1, -1]) = q (k := k) a :=
+        (mk_eq_q_iff _ _).2 ⟨1, by
+          rw [M_a, Units.val_one, one_smul]
+          ext r s
+          fin_cases r <;> fin_cases s <;> simp⟩
+      have hb : ProjGenLinGroup.mk ((Pi.basisFun k (Fin 2)).toGL (ρ k b)) = q b := by
+        rw [q, IsProjectiveRep.toPGL_apply]
+      have h1 : ((1 : kˣ) : k) ≠ -(1 : kˣ) := fun h1 ↦
+        two_ne_zero (α := k) (by linear_combination (by simpa using h1 : (1 : k) = -1))
+      have := ProjGenLinGroup.mk_mem_of_commute_of_commute h1
+        (S := (Pi.basisFun k (Fin 2)).toGL (ρ k b)) (by rw [coe_toGL_ρ, M_b]; simp)
+        (by rw [coe_toGL_ρ, M_b]; simp) (ha ▸ hh a) (hb ▸ hh b)
+      rw [map_mul, ha, hb, ← map_mul] at this
+      rcases this with h | h | h | h
+      exacts [⟨1, (map_one q).trans h.symm⟩, ⟨a, h.symm⟩, ⟨b, h.symm⟩, ⟨a * b, h.symm⟩]
+    obtain ⟨g, hg⟩ := hq
+    obtain ⟨x, rfl⟩ := quaternionProj_surjective g
+    rw [← Subgroup.comap_map_eq_self hker, Subgroup.mem_comap, ← hg]
+    exact ⟨_, ⟨x, rfl⟩, toPGL_quaternionLiftSL i hi x⟩
 
 end TauCeti.Examples.KleinFour

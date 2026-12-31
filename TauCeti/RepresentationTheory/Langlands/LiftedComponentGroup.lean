@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Langlands.EnhancementGroup
 public import TauCeti.Topology.Algebra.Group.Connected
+public import TauCeti.Topology.Algebra.Group.ContinuousAut.ClosedSubgroup
 import Mathlib.Topology.LocalAtTarget
 import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.Topology.Constructions.Basic
@@ -294,21 +295,24 @@ variable [TopologicalSpace H] [IsTopologicalGroup H] {ψ ψ' ψ'' : D →* L} (p
 groups from the lifted centralizer of `ψ` to that of `ψ'`. -/
 def liftedCentralizerConj (h : H) (hψ : (MulAut.conj (p h)).toMonoidHom.comp ψ = ψ') :
     ψ.liftedCentralizer p ≃ₜ* ψ'.liftedCentralizer p :=
-  (TauCeti.ContinuousAut.conj h).ofSubgroups _ _ <| by
-    ext x
-    obtain ⟨y, rfl⟩ := (MulAut.conj h).surjective x
-    have hx : (TauCeti.ContinuousAut.conj h).toMulEquiv.toMonoidHom = (MulAut.conj h : H →* H) :=
-      MonoidHom.ext fun z ↦ by simp
-    rw [hx]
-    refine (Subgroup.mem_map_iff_mem (MulAut.conj h).injective).trans ?_
+  TauCeti.ContinuousAut.conjOfSubgroups h fun x ↦ by
     subst hψ
-    simp
+    simp only [mem_liftedCentralizer_iff]
+    refine forall_congr' fun d ↦ ?_
+    rw [← Commute.conj_iff (p h) (a := p (h⁻¹ * x * h))]
+    simp [mul_assoc]
 
 @[simp]
 theorem coe_liftedCentralizerConj_apply (h : H)
     (hψ : (MulAut.conj (p h)).toMonoidHom.comp ψ = ψ') (z : ψ.liftedCentralizer p) :
-    (liftedCentralizerConj p h hψ z : H) = h * z * h⁻¹ := by
-  simp [liftedCentralizerConj]
+    (liftedCentralizerConj p h hψ z : H) = h * z * h⁻¹ :=
+  TauCeti.ContinuousAut.coe_conjOfSubgroups_apply h _ z
+
+@[simp]
+theorem coe_liftedCentralizerConj_symm_apply (h : H)
+    (hψ : (MulAut.conj (p h)).toMonoidHom.comp ψ = ψ') (z : ψ'.liftedCentralizer p) :
+    ((liftedCentralizerConj p h hψ).symm z : H) = h⁻¹ * z * h :=
+  TauCeti.ContinuousAut.coe_conjOfSubgroups_symm_apply h _ z
 
 /-- Conjugation by an element `c` of the lifted centralizer of `ψ` is an inner automorphism of the
 lifted centralizer. -/
@@ -330,16 +334,9 @@ theorem liftedCentralizerConj_trans (h h' : H)
 /-- The inverse of conjugation by `h` is conjugation by `h⁻¹` on lifted centralizers. -/
 theorem liftedCentralizerConj_symm (h : H) (hψ : (MulAut.conj (p h)).toMonoidHom.comp ψ = ψ') :
     (liftedCentralizerConj p h hψ).symm =
-      liftedCentralizerConj p h⁻¹ (by rw [← hψ]; ext; simp [mul_assoc]) :=
-  ContinuousMulEquiv.ext fun z ↦ (liftedCentralizerConj p h hψ).injective <| by
-    ext
-    simp [mul_assoc]
-
-@[simp]
-theorem coe_liftedCentralizerConj_symm_apply (h : H)
-    (hψ : (MulAut.conj (p h)).toMonoidHom.comp ψ = ψ') (z : ψ'.liftedCentralizer p) :
-    ((liftedCentralizerConj p h hψ).symm z : H) = h⁻¹ * z * h := by
-  simp [liftedCentralizerConj_symm]
+      liftedCentralizerConj p h⁻¹ (by rw [← hψ]; ext; simp [mul_assoc]) := by
+  ext z
+  simp
 
 /-- If `ψ'` is the conjugate of `ψ` by `p h`, conjugation by `h` as an isomorphism of lifted
 component groups. So `π₀(S_ψ⁺)` depends, up to isomorphism, only on the conjugacy class of `ψ`. -/
@@ -575,10 +572,8 @@ noncomputable def liftedComponentGroupQuotientEquiv (hp : p.range = π.ker) (hc 
     (h₀ : (Subgroup.connectedComponentOfOne _).map (ψ.liftedCentralizerToCentralizer hp.le) =
       Subgroup.connectedComponentOfOne _) :
     ψ.LiftedComponentGroup p ⧸ (ψ.centralComponentHom p).range ≃* ψ.EnhancementGroup π :=
-  (QuotientGroup.quotientMulEquivOfEq
-    (ψ.ker_liftedComponentGroupToEnhancementGroup hp.le hc h₀).symm).trans <|
-      QuotientGroup.quotientKerEquivOfSurjective _
-        (ψ.liftedComponentGroupToEnhancementGroup_surjective hp hc)
+  QuotientGroup.liftEquiv _ (ψ.liftedComponentGroupToEnhancementGroup_surjective hp hc)
+    (ψ.ker_liftedComponentGroupToEnhancementGroup hp.le hc h₀).symm
 
 @[simp]
 theorem liftedComponentGroupQuotientEquiv_mk (hp : p.range = π.ker) (hc : Continuous p)
