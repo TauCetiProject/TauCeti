@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Topology
-public import TauCeti.RepresentationTheory.Langlands.LHom.CocycleTwist
+public import TauCeti.RepresentationTheory.Langlands.LGroup.CocycleTwist
 
 /-!
 # The L-group of a pinned action twisted by `2ρ^∨`

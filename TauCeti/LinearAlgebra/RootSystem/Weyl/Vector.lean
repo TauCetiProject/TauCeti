@@ -585,8 +585,8 @@ so it pairs to `0` with `-y` only when every coefficient of `-y` vanishes.
 
 This is the counterpart of `TauCeti.eq_zero_of_mem_posRootCone_of_forall_coroot'_nonpos` for a
 reduced root pairing that need not be a root system, such as a root datum whose roots do not span.
-That lemma needs `[P.IsRootSystem]`, and this one does not. The two reducedness hypotheses hold for
-every root pairing with a base (`RootPairing.Base.isReduced`). -/
+That lemma needs `[P.IsRootSystem]`, and this one does not. The two reducedness hypotheses follow
+from the base and the other hypotheses (`RootPairing.Base.isReduced`). -/
 theorem eq_zero_of_mem_dominantChamber_of_neg_mem_posRootCone [P.flip.IsReduced] {y : M}
     (hy : y ∈ dominantChamber P b) (hcone : -y ∈ posRootCone P b) : y = 0 := by
   obtain ⟨c, hc⟩ := (mem_posRootCone P b).mp hcone

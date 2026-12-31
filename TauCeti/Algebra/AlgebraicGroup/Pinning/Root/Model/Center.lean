@@ -35,9 +35,9 @@ centre. For a reductive group over a field of characteristic zero it holds by
 `TauCeti.SplitMaximalTorus.definingIdeal_le_of_isCentral`.
 
 The restriction map `centerCoordinateMap` to the intersection of the kernels of the roots is defined
-over any base ring with connected spectrum. The results on the centre need a field. Over a domain, a
-point of the torus of a pinned group is central exactly when all simple roots take the value `1` at
-it.
+over any base ring with connected spectrum. The description of the scheme-theoretic centre needs a
+field. For a pinned group over a domain, a point of the torus is central exactly when all simple
+roots take the value `1` at it.
 
 If `G` is the dual group of a reductive group, then `X` is the cocharacter lattice and `ℤΦ` the
 coroot lattice of that group, so `X ⧸ ℤΦ` is its algebraic fundamental group.
@@ -179,7 +179,7 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
   {P : RootDatum ι X Y} {b : P.Base} {p : Pinning k H r} (M : p.torus.RootModel p.borel b)
 
 /-- All roots are trivial at a point of the torus that is central. -/
-theorem apply_root_eq_one_of_isCentralPoint {t : Multiplicative X →* kˣ}
+theorem apply_ofAdd_root_eq_one_of_isCentralPoint {t : Multiplicative X →* kˣ}
     (ht : HopfAlgebra.IsCentralPoint (M.torusPoints t)) (i : ι) : t (.ofAdd (P.root i)) = 1 :=
   b.apply_ofAdd_root_eq_one ((M.comapOfIso_innerConjugationIso_torusPoints_eq_self_iff t).mp
     (by rw [(H.innerConjugationIso_eq_refl_iff _).mpr ht, Pinning.comapOfIso_refl])) i
@@ -198,7 +198,7 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
 `TauCeti.SplitMaximalTorus.RootModel.isCentralPoint_torusPoints_iff`. -/
 theorem isCentralPoint_torusPoints_iff_forall_mem_support (t : Multiplicative X →* kˣ) :
     HopfAlgebra.IsCentralPoint (M.torusPoints t) ↔ ∀ i ∈ b.support, t (.ofAdd (P.root i)) = 1 := by
-  refine ⟨fun ht i _ ↦ M.apply_root_eq_one_of_isCentralPoint ht i, fun ht ↦ ?_⟩
+  refine ⟨fun ht i _ ↦ M.apply_ofAdd_root_eq_one_of_isCentralPoint ht i, fun ht ↦ ?_⟩
   -- Centrality can be tested over the fraction field, where it is a condition on the roots.
   let K := FractionRing k
   have := Algebra.Smooth.flat k H
