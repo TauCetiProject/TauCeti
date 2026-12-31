@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Standard.Ext
-public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Ext
+import TauCeti.CategoryTheory.Filtration.FiniteFlag.Ext
 
 /-!
 # Detecting standard flags on upper sets
@@ -16,6 +16,8 @@ When the set is upward closed among labels with nonzero standards and the corres
 presenters in the set are projective, maps to the excluded standards detect whether a
 standard-filtered module has a flag using only the set. Applied to the strict upper set
 of a label, this detects the kernel condition for prestandard stratification.
+The implication from Hom vanishing to a restricted flag needs neither upward
+closure nor projectivity. It applies to arbitrary indexed families.
 
 The flags can use any exact structure on the module category. Its conflations are
 short exact sequences, so ordinary first-extension vanishing gives the required lifts.
@@ -35,17 +37,6 @@ variable {R : Type u} [Ring R] {I : Type w} [LE I] (P : I → ModuleCat.{v} R)
   {E : ExactStructure (ModuleCat.{v} R)} [HasExt.{t} (ModuleCat.{v} R)]
   {s : Set I} {M : ModuleCat.{v} R}
 
-/-- A standard-filtered module with no nonzero maps to standards outside `s` has a flag
-by standards in `s` if first extensions from standards in `s` to those outside vanish.
-Neither upward closure nor projectivity is required in this direction. -/
-theorem hasFiniteFlag_standardObjects_of_hom_eq_zero
-    (hM : E.hasFiniteFlag (standardObjects P Set.univ) M)
-    (he : ∀ i ∈ s, ∀ j ∉ s, ∀ x : Ext.{t} (standardQuotient P i) (standardQuotient P j) 1,
-      x = 0)
-    (hh : ∀ j ∉ s, ∀ f : M ⟶ standardQuotient P j, f = 0) :
-    E.hasFiniteFlag (standardObjects P s) M :=
-  hM.restrict_of_hom_eq_zero he hh
-
 /-- Suppose first extensions across the cut vanish and the presenters of nonzero
 standards in `s` are projective. Then the standards in `s` generate exactly the
 standard-filtered objects left orthogonal to the other standards if `s` is upward
@@ -59,7 +50,7 @@ theorem hasFiniteFlag_standardObjects_iff_hom_eq_zero
       ∀ x : Ext.{t} (standardQuotient P i) (standardQuotient P j) 1, x = 0) :
     E.hasFiniteFlag (standardObjects P s) M ↔
       ∀ j ∉ s, ∀ f : M ⟶ standardQuotient P j, f = 0 := by
-  refine ⟨?_, hasFiniteFlag_standardObjects_of_hom_eq_zero P hM he⟩
+  refine ⟨?_, hM.restrict_of_hom_eq_zero he⟩
   intro h j hj f
   by_cases hz : IsZero (standardQuotient P j)
   · exact hz.eq_of_tgt _ _
@@ -80,7 +71,7 @@ theorem hasFiniteFlag_standardObjects_Ioi_standardKernel_of_ext_eq_zero
     (he : ∀ k ∈ insert i (Set.Ioi i), ∀ j ∉ Set.Ioi i,
       ∀ x : Ext.{t} (standardQuotient P k) (standardQuotient P j) 1, x = 0) :
     E.hasFiniteFlag (standardObjects P (Set.Ioi i)) (ModuleCat.of R (standardKernel P i)) :=
-  hasFiniteFlag_standardObjects_of_hom_eq_zero P hK
+  hK.restrict_of_hom_eq_zero
     (fun k hk ↦ he k (Set.mem_insert_of_mem i hk)) fun j hj ↦
     (ext_standardQuotient_eq_zero_iff P hj).mp (he i (Set.mem_insert _ _) j hj)
 

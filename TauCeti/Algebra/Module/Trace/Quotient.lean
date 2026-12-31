@@ -235,7 +235,11 @@ theorem traceQuotientHomEquiv_naturality_right {N' : ModuleCat.{v} R}
 
 variable {M N} in
 /-- If an epimorphism kills the family trace, every map from a family member to its
-target that factors through a projective module vanishes. -/
+target that factors through a projective module vanishes.
+
+The epimorphism assumption is necessary. For the singleton family consisting of a field
+over itself, the map from the zero module to the field kills the trace, yet the identity
+of the field factors through a projective and is nonzero. -/
 theorem comp_eq_zero_of_traceFamily_le_ker (g : M ⟶ N) [Epi g]
     (h : traceFamily R (fun j ↦ ↥(P j)) M ≤ LinearMap.ker g.hom)
     (j : ι) {Q : ModuleCat.{v} R} [Projective Q] (f : P j ⟶ Q) (k : Q ⟶ N) :

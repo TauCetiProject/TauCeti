@@ -79,14 +79,8 @@ lemma hasFiniteFlag.restrict_of_hom_eq_zero {C : Type*} [Category* C] [Abelian C
     (he : ∀ i ∈ s, ∀ j ∉ s, ∀ x : Ext.{t} (V i) (V j) 1, x = 0)
     (hh : ∀ j ∉ s, ∀ f : M ⟶ V j, f = 0) :
     E.hasFiniteFlag (ObjectProperty.ofObjOn V s) M := by
-  have hle : ObjectProperty.ofObjOn V Set.univ ≤
-      ObjectProperty.ofObjOn V s ⊔ ObjectProperty.ofObjOn V sᶜ := by
-    intro X hX
-    obtain ⟨i, -, e⟩ := (ObjectProperty.ofObjOn_iff V).mp hX
-    by_cases hi : i ∈ s
-    · exact Or.inl ((ObjectProperty.ofObjOn_iff V).mpr ⟨i, hi, e⟩)
-    · exact Or.inr ((ObjectProperty.ofObjOn_iff V).mpr ⟨i, hi, e⟩)
-  refine (E.hasFiniteFlag_monotone hle M hM).of_leftOrthogonal ?_ ?_
+  rw [ObjectProperty.ofObjOn_univ_eq_sup_compl V s] at hM
+  refine hM.of_leftOrthogonal ?_ ?_
   · intro Y f hY
     obtain ⟨j, hj, ⟨e⟩⟩ := (ObjectProperty.ofObjOn_iff V).mp hY
     exact (Limits.comp_eq_zero_iff_of_mono e.hom).mp (hh j hj _)

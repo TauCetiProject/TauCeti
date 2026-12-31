@@ -57,21 +57,6 @@ theorem standardObjects_standardQuotient {s : Set I} {j : I} (hj : j ∈ s) :
     standardObjects P s (standardQuotient P j) :=
   ObjectProperty.ofObjOn_apply (standardQuotient P) hj
 
-/-- Standards over a union are exactly those in either family. -/
-theorem standardObjects_union (s t : Set I) :
-    standardObjects P (s ∪ t) = standardObjects P s ⊔ standardObjects P t := by
-  unfold standardObjects ObjectProperty.ofObjOn
-  rw [← ObjectProperty.isoClosure_sup]
-  apply congrArg ObjectProperty.isoClosure
-  funext M
-  simp only [ObjectProperty.prop_sup_iff, ObjectProperty.ofObj_iff, Subtype.exists,
-    exists_prop, Set.mem_union, or_and_right, exists_or]
-
-/-- Split the standard family into the labels in a set and those outside it. -/
-theorem standardObjects_univ_eq_sup_compl (s : Set I) :
-    standardObjects P Set.univ = standardObjects P s ⊔ standardObjects P sᶜ := by
-  rw [← standardObjects_union, Set.union_compl_self]
-
 /-- Enlarging the allowed label set preserves membership in the standard family. -/
 theorem standardObjects_monotone : Monotone (standardObjects P) :=
   ObjectProperty.ofObjOn_monotone (standardQuotient P)
