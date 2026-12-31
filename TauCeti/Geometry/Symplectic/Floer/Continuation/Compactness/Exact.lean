@@ -12,7 +12,7 @@ import Mathlib.Topology.Metrizable.ContinuousMap
 import Mathlib.Topology.UniformSpace.CompactConvergence
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic.EReal
-import TauCeti.Dynamics.Flow.BrokenOrbit
+import TauCeti.Dynamics.Flow.BrokenOrbit.Basic
 import TauCeti.Dynamics.Flow.Lyapunov
 import TauCeti.Dynamics.Flow.OrbitType
 import TauCeti.Dynamics.Flow.Translation
