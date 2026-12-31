@@ -14,6 +14,7 @@ import TauCeti.LinearAlgebra.ExteriorPower.BaseChange
 import TauCeti.LinearAlgebra.ExteriorPower.Invertible
 import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.LinearAlgebra.Quotient.Exact
+import TauCeti.LinearAlgebra.TensorProduct.Kernel
 import TauCeti.RingTheory.FittingIdeal.ExteriorPower
 import TauCeti.RingTheory.Spectrum.Prime.Rank.Exact
 
@@ -42,6 +43,8 @@ need not be reduced, so this is not a statement about ranks at points.
 
 ## Main results
 
+* `Module.Grassmannian.map_le_range_baseChange`, `Module.Grassmannian.ker_baseChange_le_map`: the
+  two kinds of points are stable under base change.
 * `Module.Grassmannian.map_mapOfKerLe`, `Module.Grassmannian.map_comapOfLeRange`: images and
   inverse images commute with base change.
 * `Module.Grassmannian.exteriorPower_map_mapQ_eq_zero_iff`: for a stable point, being contained in
@@ -160,17 +163,43 @@ section BaseChange
 open TensorProduct
 
 variable {A B : Type w} [CommRing A] [Algebra R A] [CommRing B] [Algebra R B] (φ : A →ₐ[R] B)
-  (f : M →ₗ[R] P) [Module.Projective A ((A ⊗[R] P) ⧸ range (f.baseChange A))]
+  (f : M →ₗ[R] P)
+
+/-- If a point over `A` is contained in the range of `f`, then so is its base change along `A → B`,
+for a linear map `f` over `R`. -/
+theorem map_le_range_baseChange {N : G(n, A ⊗[R] P; A)}
+    (hN : N.toSubmodule ≤ range (f.baseChange A)) :
+    (map φ N).toSubmodule ≤ range (f.baseChange B) := by
+  rw [map_toSubmodule_eq_span, Submodule.span_le]
+  rintro _ ⟨_, hx, rfl⟩
+  obtain ⟨y, rfl⟩ := hN hx
+  exact ⟨_, (rTensor_baseChange φ y f).symm⟩
+
+/-- If a point over `A` contains the kernel of `f`, then so does its base change along `A → B`, for
+a linear map `f` over `R` whose cokernel is flat over `A`. -/
+theorem ker_baseChange_le_map [Module.Flat A ((A ⊗[R] P) ⧸ range (f.baseChange A))]
+    {N : G(n, A ⊗[R] M; A)} (hN : ker (f.baseChange A) ≤ N.toSubmodule) :
+    ker (f.baseChange B) ≤ (map φ N).toSubmodule := by
+  algebraize [φ.toRingHom]
+  rw [map_toSubmodule φ N, ker_baseChangeMkQ_eq_map,
+    ker_baseChange_of_surjective B _ N.toSubmodule.mkQ_surjective, Submodule.ker_mkQ]
+  refine le_trans (fun x hx ↦ ?_) (Submodule.map_mono (Submodule.baseChange_mono B hN))
+  obtain ⟨y, rfl⟩ := (AlgebraTensorModule.cancelBaseChange R A B B M).surjective x
+  refine Submodule.mem_map_of_mem ?_
+  rw [← ker_baseChange_of_flat_quotient_range, baseChange_baseChange, mem_ker, comp_apply,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.map_eq_zero_iff]
+  exact hx
+
+variable [Module.Projective A ((A ⊗[R] P) ⧸ range (f.baseChange A))]
   [Module.Projective B ((B ⊗[R] P) ⧸ range (f.baseChange B))]
   (hA : ∀ p, rankAtStalk (R := A) ((A ⊗[R] P) ⧸ range (f.baseChange A)) p = r)
   (hB : ∀ p, rankAtStalk (R := B) ((B ⊗[R] P) ⧸ range (f.baseChange B)) p = r)
 
 /-- **Inverse images commute with base change** along a homomorphism `A → B` of `R`-algebras. -/
 theorem map_comapOfLeRange (N : G(n + r, A ⊗[R] P; A))
-    (hN : N.toSubmodule ≤ range (f.baseChange A))
-    (hN' : (map φ N).toSubmodule ≤ range (f.baseChange B)) :
+    (hN : N.toSubmodule ≤ range (f.baseChange A)) :
     map φ (N.comapOfLeRange (f.baseChange A) hA hN) =
-      (map φ N).comapOfLeRange (f.baseChange B) hB hN' := by
+      (map φ N).comapOfLeRange (f.baseChange B) hB (map_le_range_baseChange φ f hN) := by
   refine eq_of_le ?_
   rw [map_toSubmodule_eq_span, Submodule.span_le, toSubmodule_comapOfLeRange,
     toSubmodule_comapOfLeRange]
@@ -182,10 +211,9 @@ variable [Module.Finite A ((A ⊗[R] P) ⧸ range (f.baseChange A))]
   [Module.Finite B ((B ⊗[R] P) ⧸ range (f.baseChange B))]
 
 /-- **Images commute with base change** along a homomorphism `A → B` of `R`-algebras. -/
-theorem map_mapOfKerLe (N : G(n, A ⊗[R] M; A)) (hN : ker (f.baseChange A) ≤ N.toSubmodule)
-    (hN' : ker (f.baseChange B) ≤ (map φ N).toSubmodule) :
+theorem map_mapOfKerLe (N : G(n, A ⊗[R] M; A)) (hN : ker (f.baseChange A) ≤ N.toSubmodule) :
     map φ (N.mapOfKerLe (f.baseChange A) hA hN) =
-      (map φ N).mapOfKerLe (f.baseChange B) hB hN' := by
+      (map φ N).mapOfKerLe (f.baseChange B) hB (ker_baseChange_le_map φ f hN) := by
   refine eq_of_le ?_
   rw [map_toSubmodule_eq_span, Submodule.span_le, toSubmodule_mapOfKerLe, toSubmodule_mapOfKerLe]
   rintro _ ⟨_, ⟨x, hx, rfl⟩, rfl⟩
