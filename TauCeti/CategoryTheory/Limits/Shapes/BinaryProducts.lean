@@ -172,7 +172,7 @@ lemma restrictionHom_naturality {Q : Cᵒᵖ ⥤ A} (α : P ⟶ Q) :
 
 /-- The components of the map from a presheaf `P` to a product of restrictions `P(Y i ⨯ -)` are
 induced by the second projections. -/
-@[reassoc (attr := simp)]
+@[reassoc]
 lemma piLift_restrictionHom_app_comp_π {ι : Type*} (Y : ι → C)
     [HasProduct fun i ↦ (prod.functor.obj (Y i)).op ⋙ P] (X : Cᵒᵖ) (i : ι) :
     (Pi.lift fun i ↦ restrictionHom (Y i) P).app X ≫
