@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Quaternion.Ramification.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Decomposition
+import TauCeti.Algebra.Quaternion.AlgEquiv
 import TauCeti.Algebra.Quaternion.MatrixSplitting
 import TauCeti.Algebra.Quaternion.RestrictedProduct
 import TauCeti.NumberTheory.Quaternion.Ramification.Classification
@@ -32,6 +33,9 @@ identified, even if the algebras are not isomorphic over `F`.
 * `TauCeti.QuaternionAlgebra.exists_algEquiv_adicCompletion_forall_mem_adicCompletionIntegers_iff`:
   at a place where `2` and the parameters are units, the completions are isomorphic by an
   isomorphism that preserves integrality of the coordinates.
+* `TauCeti.QuaternionAlgebra.exists_reducedTrace_eq_normForm_eq_of_mem_adicCompletionIntegers`: at
+  such a place every integral reduced trace and reduced norm is attained by an element with integral
+  coordinates.
 * `TauCeti.QuaternionAlgebra.nonempty_algEquiv_finiteAdeleRingAway_iff`: the criterion over
   `𝔸_f^S`.
 
@@ -84,6 +88,48 @@ theorem exists_algEquiv_adicCompletion_forall_mem_adicCompletionIntegers_iff
     (map_zero _) hdd (f.trans g.symm) (x := x)
   simpa only [mem_range_map, hrange, equivTuple_apply, Fin.forall_fin_succ, Fin.forall_fin_zero_pi,
     Matrix.cons_val_zero, Matrix.cons_val_succ, IsEmpty.forall_iff, and_true] using h
+
+/-- Let `K` be the fraction field of a Dedekind domain and `v` a finite place with finite residue
+field at which `2`, `a` and `b` are units. For all `t` and `n` in the local integers there is a
+quaternion over `K_v` with coordinates in the local integers, reduced trace `t` and reduced norm
+`n`. -/
+theorem exists_reducedTrace_eq_normForm_eq_of_mem_adicCompletionIntegers
+    {R K : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K] [IsFractionRing R K]
+    {v : HeightOneSpectrum R} [Finite (R ⧸ v.asIdeal)]
+    {a b : K} (h2 : v.valuation K 2 = 1) (ha : v.valuation K a = 1) (hb : v.valuation K b = 1)
+    {t n : v.adicCompletion K} (ht : t ∈ v.adicCompletionIntegers K)
+    (hn : n ∈ v.adicCompletionIntegers K) :
+    ∃ x : ℍ[v.adicCompletion K,algebraMap K _ a,algebraMap K _ b],
+      (∀ k, equivTuple _ _ _ x k ∈ v.adicCompletionIntegers K) ∧
+        reducedTrace _ 0 _ x = t ∧ normForm _ 0 _ x = n := by
+  obtain ⟨e, he⟩ := exists_algEquiv_adicCompletion_forall_mem_adicCompletionIntegers_iff
+    h2 ha hb (map_one _) (map_one _)
+  obtain ⟨⟨u, hu⟩, hu2⟩ : ∃ u : v.adicCompletionIntegers K, (u : v.adicCompletion K) * 2 = 1 := by
+    obtain ⟨u, hu, hu2⟩ := v.exists_isUnit_adicCompletionIntegers_of_valuation_eq_one h2
+    obtain ⟨u, rfl⟩ := hu
+    refine ⟨(u⁻¹).val, ?_⟩
+    rw [map_ofNat] at hu2
+    rw [← hu2]
+    exact congrArg Subtype.val u.inv_mul
+  have hreg : IsRegular (2 : v.adicCompletion K) :=
+    (IsUnit.of_mul_eq_one_right _ hu2).isRegular
+  let c := n - (t * u) ^ 2
+  have hc : c ∈ v.adicCompletionIntegers K := sub_mem hn (pow_mem (mul_mem ht hu) 2)
+  let y : ℍ[v.adicCompletion K,algebraMap K _ (1 : K),algebraMap K _ (1 : K)] :=
+    ⟨t * u, (1 - c) * u, 0, (1 + c) * u⟩
+  refine ⟨e.symm y, (he _).1 fun k ↦ ?_, ?_, ?_⟩
+  · rw [AlgEquiv.apply_symm_apply]
+    fin_cases k
+    · exact mul_mem ht hu
+    · exact mul_mem (sub_mem (one_mem _) hc) hu
+    · exact zero_mem _
+    · exact mul_mem (add_mem (one_mem _) hc) hu
+  · rw [reducedTrace_eq_of_algEquiv hreg e.symm, reducedTrace_apply]
+    simp only [y]
+    linear_combination t * hu2
+  · rw [normForm_eq_of_algEquiv hreg e.symm, normForm_apply_coordinates]
+    simp only [y, map_one, c]
+    linear_combination (n - (t * u) ^ 2) * (u * 2 + 1) * hu2
 
 variable {F : Type*} [Field F] [NumberField F] {a b c d : Fˣ}
 

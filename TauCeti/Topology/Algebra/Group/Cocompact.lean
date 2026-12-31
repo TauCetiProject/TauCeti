@@ -64,6 +64,8 @@ Lie group with semisimple Lie algebra has finite fundamental group.
 * `Subgroup.compactSpace_quotient_iff_of_isFiniteRelIndex`,
   `Subgroup.Commensurable.compactSpace_quotient_iff`: commensurable subgroups are cocompact
   together.
+* `Subgroup.isClosed_setOf_exists_conj_mem`: if `Γ \ G` is compact and `Γ` normalizes the closed
+  subgroup `H`, the union of the conjugates of `H` is closed.
 * `Subgroup.exists_isOpen_isCompact_forall_exists_mul_mem`: an open neighbourhood of `1` inside a
   compact set, meeting every coset `g Γ`.
 * `Subgroup.fg_of_compactSpace_quotient`: a discrete subgroup with compact coset space of a
@@ -137,6 +139,37 @@ theorem Commensurable.compactSpace_quotient_iff {G : Type*} [Group G] [Topologic
   have := h.isFiniteRelIndex_inf_right
   exact (compactSpace_quotient_iff_of_isFiniteRelIndex inf_le_left).symm.trans
     (compactSpace_quotient_iff_of_isFiniteRelIndex inf_le_right)
+
+open MulAction in
+/-- **The conjugates of a closed subgroup normalized by a cocompact subgroup form a closed set.**
+Let `H` be a closed subgroup of `G` and let `Γ` be a subgroup of the normalizer of `H` such that
+`Γ \ G` is compact. Then the union of the conjugates of `H` is closed in `G`.
+
+As `Γ` normalizes `H`, the condition `g x g⁻¹ ∈ H` on `g` descends to the compact space
+`Γ \ G`. -/
+theorem isClosed_setOf_exists_conj_mem {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] (Γ H : Subgroup G) [CompactSpace (orbitRel.Quotient Γ G)]
+    (hΓ : Γ ≤ normalizer H) (hH : IsClosed (H : Set G)) :
+    IsClosed {x : G | ∃ g : G, g * x * g⁻¹ ∈ H} := by
+  -- The set is the projection of a closed subset of `(Γ \ G) × G`.
+  let C : Set (G × G) := {p | p.1 * p.2 * p.1⁻¹ ∈ H}
+  let π : G × G → orbitRel.Quotient Γ G × G := Prod.map (Quotient.mk _) id
+  have hπ : IsOpenQuotientMap π :=
+    (MulAction.isOpenQuotientMap_quotientMk (Γ := Γ) (T := G)).prodMap .id
+  have hpre : π ⁻¹' (π '' C) = C := by
+    refine Set.Subset.antisymm ?_ (Set.subset_preimage_image _ _)
+    rintro ⟨g, x⟩ ⟨⟨g', x'⟩, hg', h⟩
+    obtain ⟨h1, h2⟩ := Prod.ext_iff.1 h
+    obtain rfl : x' = x := h2
+    obtain ⟨γ, rfl⟩ := orbitRel_apply.1 (Quotient.exact h1)
+    exact (mem_normalizer_iff.1 (hΓ γ.property) (g * x' * g⁻¹)).2
+      (by simpa [C, Subgroup.smul_def, mul_assoc] using hg')
+  have hcl : IsClosed (π '' C) := by
+    rw [← hπ.isQuotientMap.isClosed_preimage, hpre]
+    exact hH.preimage (by fun_prop)
+  convert isClosedMap_snd_of_compactSpace _ hcl using 1
+  ext x
+  simp [π, C]
 
 variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [LocallyCompactSpace G] (Γ : Subgroup G) [CompactSpace (G ⧸ Γ)]

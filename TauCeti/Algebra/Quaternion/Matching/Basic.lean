@@ -18,6 +18,7 @@ import TauCeti.Algebra.Group.Conj
 import TauCeti.Algebra.Group.Subgroup.Centralizer
 import TauCeti.Algebra.Quaternion.MatrixSplitting
 import TauCeti.Algebra.Quaternion.SpecialLinear
+import TauCeti.Algebra.Quaternion.SplittingCriterion
 import TauCeti.Algebra.Ring.Subring.Center
 import TauCeti.GroupTheory.GroupAction.ConjAct.Conjugators
 import TauCeti.GroupTheory.Subgroup.Center
@@ -65,6 +66,9 @@ the same measure to be put on the two tori.
   when `F[X]/(charpoly M)` embeds in `D`, and, if `D` is central simple, exactly when it splits `D`.
 * `QuaternionAlgebra.exists_isMatching_iff_represents`: outside characteristic two, `M` is matched
   by an element of `ℍ[F,a,b]` exactly when the pure norm form represents `det M - (tr M)² / 4`.
+* `QuaternionAlgebra.isConj_iff_reducedCharpoly_eq_of_notMem_range`: outside characteristic two,
+  units of `ℍ[F,a,b]` that are not scalars are conjugate exactly when they have the same reduced
+  characteristic polynomial, whether or not `ℍ[F,a,b]` is a division algebra.
 * `QuaternionAlgebra.bijOn_matchingClass`: if `D` is a central division algebra and every elliptic
   element is matched, matching is a bijection from the noncentral classes of `Dˣ` to the elliptic
   classes of `GL₂(F)`.
@@ -126,6 +130,13 @@ theorem isMatching_algEquiv_matrix (e : ℍ[R,c₁,c₂,c₃] ≃ₐ[R] Matrix (
     (x : ℍ[R,c₁,c₂,c₃]) : IsMatching x (e x) :=
   isMatching_iff.2 ⟨trace_apply_eq_reducedTrace_of_algEquiv_matrix e x,
     det_apply_eq_normForm_of_algEquiv_matrix e x⟩
+
+/-- A split quaternion algebra contains an element of every reduced trace and reduced norm. -/
+theorem exists_reducedTrace_eq_normForm_eq_of_algEquiv_matrix
+    (e : ℍ[R,c₁,c₂,c₃] ≃ₐ[R] Matrix (Fin 2) (Fin 2) R) (t n : R) :
+    ∃ x, reducedTrace c₁ c₂ c₃ x = t ∧ normForm c₁ c₂ c₃ x = n := by
+  have h := isMatching_iff.1 (isMatching_algEquiv_matrix e (e.symm (companionFinTwo t n)))
+  exact ⟨_, by simpa using h.1.symm, by simpa using h.2.symm⟩
 
 /-- Matching only depends on the conjugacy class of the quaternion. -/
 theorem isMatching_congr_left {y : ℍ[R,c₁,c₂,c₃]} (h : IsConj x y) :
@@ -377,6 +388,38 @@ end Centralizer
 /-! ### The map on conjugacy classes -/
 
 section Class
+
+/-- **Conjugacy in a quaternion algebra outside characteristic two.** Two units of `ℍ[F,a,b]` that
+are not scalars are conjugate exactly when they have the same reduced characteristic polynomial.
+For a division algebra this is `QuaternionAlgebra.isConj_iff_reducedCharpoly_eq`, where scalars are
+allowed; in the split algebra a unipotent and the identity show that they must be excluded. -/
+theorem isConj_iff_reducedCharpoly_eq_of_notMem_range [NeZero (2 : F)] {a b : F} (ha : a ≠ 0)
+    (hb : b ≠ 0) {x y : ℍ[F,a,b]ˣ} (hx : (x : ℍ[F,a,b]) ∉ (algebraMap F ℍ[F,a,b]).range)
+    (hy : (y : ℍ[F,a,b]) ∉ (algebraMap F ℍ[F,a,b]).range) :
+    IsConj x y ↔ reducedCharpoly a 0 b (x : ℍ[F,a,b]) = reducedCharpoly a 0 b y := by
+  refine ⟨fun h ↦ reducedCharpoly_eq_of_isConj ((Units.coeHom _).map_isConj h), fun h ↦ ?_⟩
+  let : Invertible (2 : F) := invertibleOfNonzero two_ne_zero
+  rcases TauCeti.QuaternionAlgebra.forall_isUnit_or_nonempty_algEquiv_matrix (.mk0 a ha)
+      (.mk0 b hb) with hD | ⟨⟨e⟩⟩
+  · have : IsDomain ℍ[F,a,b] := by
+      rw [isDomain_iff_anisotropic_normForm, anisotropic_normForm_iff]
+      exact hD
+    obtain ⟨u, hu⟩ := isConj_iff_reducedCharpoly_eq.2 h
+    exact isConj_iff.2 ⟨u, Units.ext <| by
+      rw [Units.val_mul, Units.val_mul, hu.eq, Units.mul_inv_cancel_right]⟩
+  · replace e : ℍ[F,a,b] ≃ₐ[F] Matrix (Fin 2) (Fin 2) F := e
+    let E : ℍ[F,a,b]ˣ ≃* GL (Fin 2) F := Units.mapEquiv e.toMulEquiv
+    have key (z : ℍ[F,a,b]ˣ)
+        (hz : (z : ℍ[F,a,b]) ∉ (algebraMap F ℍ[F,a,b]).range) :
+        (E z : Matrix (Fin 2) (Fin 2) F) ∉ Set.range (Matrix.scalar (Fin 2)) := by
+      rintro ⟨r, hr⟩
+      exact hz ⟨r, e.injective ((e.commutes r).trans hr)⟩
+    have h' := reducedCharpoly_eq_iff.1 h
+    have hx' := isMatching_iff.1 (isMatching_algEquiv_matrix e x)
+    have hy' := isMatching_iff.1 (isMatching_algEquiv_matrix e y)
+    have := (TauCeti.isConj_iff_of_notMem_range_scalar (key x hx) (key y hy)).2
+      ⟨hx'.1.trans (h'.1.trans hy'.1.symm), hx'.2.trans (h'.2.trans hy'.2.symm)⟩
+    simpa using E.symm.toMonoidHom.map_isConj this
 
 /-- An invertible quaternion matches the companion element of `GL₂(F)` which has its reduced trace
 as trace and its reduced norm as determinant. -/

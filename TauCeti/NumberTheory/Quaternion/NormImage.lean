@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.Quaternion.Ramification.Basic
 import TauCeti.Algebra.Quaternion.Definite
 import TauCeti.Algebra.Quaternion.Map
+import TauCeti.Algebra.Quaternion.Matching.Basic
 import TauCeti.NumberTheory.LocalField.Quaternion.NormImage
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
 import TauCeti.NumberTheory.QuadraticForm.Global.Isotropy
@@ -44,6 +45,9 @@ scalar then leaves only the conditions at the real places.
   image at a finite place, at an unramified real place and at a ramified real place.
 * `TauCeti.QuaternionAlgebra.mem_range_units_map_normFormMonoidHom_atInfinitePlace_iff`: the image
   over the completion at an infinite place, real or complex.
+* `TauCeti.QuaternionAlgebra.exists_reducedTrace_eq_normForm_eq_iff_forall`: `ℍ[F,a,b]` contains an
+  element of given reduced trace and reduced norm if and only if it does so at every finite and
+  every real place.
 
 The complex places are covered by
 `TauCeti.QuaternionAlgebra.range_units_map_normFormMonoidHom_eq_top_of_isAlgClosed`,
@@ -162,6 +166,50 @@ theorem mem_range_units_map_normFormMonoidHom_iff_forall_pos_of_isRamifiedAtReal
       exact h w hw
     · rw [range_units_map_normFormMonoidHom_atRealPlace_eq_top hw]
       exact Subgroup.mem_top _
+
+section TraceNorm
+
+open _root_.QuaternionAlgebra
+
+/-- Outside characteristic two, `ℍ[K,a,b]` contains an element of reduced trace `t` and reduced norm
+`n` exactly when `⟨-a, -b, ab⟩` represents `n - t² / 4`. -/
+private theorem exists_reducedTrace_eq_normForm_eq_iff_represents {K : Type*} [Field K]
+    [NeZero (2 : K)] (a b t n : K) :
+    (∃ x : ℍ[K,a,b], reducedTrace a 0 b x = t ∧ normForm a 0 b x = n) ↔
+      (QuadraticMap.weightedSumSquares K ![-a, -b, a * b]).Represents (n - t ^ 2 / 4) := by
+  rw [← (pureNormFormIsometryEquivWeightedSumSquares a b).represents_iff]
+  have := exists_isMatching_iff_represents (a := a) (b := b) (M := TauCeti.companionFinTwo t n)
+  simpa [isMatching_iff, eq_comm] using this
+
+/-- **The local-global principle for the reduced characteristic polynomial.** For a number field `F`
+and `a, b, t, n ∈ F`, the algebra `ℍ[F,a,b]` contains an element of reduced trace `t` and reduced
+norm `n` if and only if it contains one at every finite and every real place. -/
+theorem exists_reducedTrace_eq_normForm_eq_iff_forall (a b t n : F) :
+    (∃ x : ℍ[F,a,b], reducedTrace a 0 b x = t ∧ normForm a 0 b x = n) ↔
+      (∀ v : HeightOneSpectrum (𝓞 F),
+        ∃ x : ℍ[v.adicCompletion F,algebraMap F _ a,algebraMap F _ b],
+          reducedTrace _ 0 _ x = algebraMap F _ t ∧ normForm _ 0 _ x = algebraMap F _ n) ∧
+      ∀ w : {w : InfinitePlace F // w.IsReal},
+        ∃ x : ℍ[ℝ,embedding_of_isReal w.property a,embedding_of_isReal w.property b],
+          reducedTrace _ 0 _ x = embedding_of_isReal w.property t ∧
+            normForm _ 0 _ x = embedding_of_isReal w.property n := by
+  rw [exists_reducedTrace_eq_normForm_eq_iff_represents,
+    _root_.QuadraticForm.represents_iff_locallyRepresentsScalar,
+    _root_.QuadraticForm.locallyRepresentsScalar_weightedSumSquares_iff_of_ringEquiv
+      (fun v ↦ .refl _)]
+  refine and_congr (forall_congr' fun v ↦ ?_) (forall_congr' fun w ↦ ?_)
+  · have : NeZero (2 : v.adicCompletion F) := ⟨two_ne_zero⟩
+    rw [show (fun i ↦ RingEquiv.refl _ (algebraMap F (v.adicCompletion F) (![-a, -b, a * b] i))) =
+      ![-algebraMap F _ a, -algebraMap F _ b, algebraMap F _ a * algebraMap F _ b] by
+        ext i; fin_cases i <;> simp, RingEquiv.refl_apply,
+      map_sub, map_div₀, map_pow, map_ofNat, exists_reducedTrace_eq_normForm_eq_iff_represents]
+  · rw [show (fun i ↦ embedding_of_isReal w.property (![-a, -b, a * b] i)) =
+      ![-embedding_of_isReal w.property a, -embedding_of_isReal w.property b,
+        embedding_of_isReal w.property a * embedding_of_isReal w.property b] by
+        ext i; fin_cases i <;> simp,
+      map_sub, map_div₀, map_pow, map_ofNat, exists_reducedTrace_eq_normForm_eq_iff_represents]
+
+end TraceNorm
 
 end TauCeti.QuaternionAlgebra
 

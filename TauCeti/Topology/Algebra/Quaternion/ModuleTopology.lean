@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Quaternion.Map
+public import Mathlib.Topology.Algebra.Field
+public import TauCeti.Algebra.Quaternion.ExtendByOne
 public import TauCeti.Topology.Algebra.Module.ModuleTopology
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Algebra.Group.Units.Embedding
@@ -26,6 +27,9 @@ induce continuous maps on quaternion units. The inclusion `Qˣ → Q` is
 a topological embedding exactly when `Rˣ → R` is one. Thus one can use the subspace topology
 over a topological field by `Units.isEmbedding_val₀`. Over the finite adeles of a number
 field, `IsDedekindDomain.FiniteAdeleRing.not_isEmbedding_val` rules this out.
+On the units of reduced norm `1` the two topologies agree over every ring, as the inverse of such a
+unit is its conjugate. If a subfield is dense in a topological field, then the units of a quaternion
+algebra over the subfield are dense in those over the field.
 
 Over a σ-compact Hausdorff ring the unit group `Qˣ` is σ-compact, which is the hypothesis of the
 open mapping theorem for homomorphisms out of `Qˣ`.
@@ -103,6 +107,33 @@ theorem continuous_units_map_normFormMonoidHom :
   apply Units.continuous_map
   exact (normForm a b c).continuous.congr fun x ↦ (normFormMonoidHom_apply a b c x).symm
 
+omit [IsTopologicalRing R] in
+/-- On the units of reduced norm `1` the unit-group topology is the subspace topology of the
+quaternion algebra, over every topological ring: the inverse of such a unit is its conjugate. This
+fails for the whole unit group, see `isEmbedding_units_val_iff`. -/
+theorem isEmbedding_units_val_ker_normFormMonoidHom :
+    IsEmbedding fun x : (Units.map (normFormMonoidHom a b c)).ker ↦
+      ((x : ℍ[R,a,b,c]ˣ) : ℍ[R,a,b,c]) := by
+  refine ⟨?_, Units.val_injective.comp Subtype.val_injective⟩
+  -- on units of norm `1` the inverse is the conjugate
+  let f : ℍ[R,a,b,c] → ℍ[R,a,b,c] × ℍ[R,a,b,c]ᵐᵒᵖ := fun x ↦ (x, .op (star x))
+  have hf : Continuous f := by fun_prop
+  refine .of_comp (Units.continuous_val.comp continuous_subtypeVal) hf ?_
+  convert Units.isInducing_embedProduct.comp IsInducing.subtypeVal using 1
+  ext1 x
+  have hx := (TauCeti.QuaternionAlgebra.mem_ker_units_map_normFormMonoidHom_iff _ _ _).1 x.property
+  refine Prod.ext rfl (congrArg MulOpposite.op (Units.inv_eq_of_mul_eq_one_right ?_).symm)
+  rw [self_mul_star, hx, coe_one]
+
+/-- A map to a quaternion algebra is continuous at a point if its four coordinates are. -/
+theorem continuousAt_mk {X : Type*} [TopologicalSpace X] {f₀ f₁ f₂ f₃ : X → R} {x : X}
+    (h₀ : ContinuousAt f₀ x) (h₁ : ContinuousAt f₁ x) (h₂ : ContinuousAt f₂ x)
+    (h₃ : ContinuousAt f₃ x) :
+    ContinuousAt (fun x ↦ (⟨f₀ x, f₁ x, f₂ x, f₃ x⟩ : ℍ[R,a,b,c])) x := by
+  rw [(isHomeomorph_equivTuple a b c).isInducing.continuousAt_iff]
+  refine continuousAt_pi.2 fun i ↦ ?_
+  fin_cases i <;> simpa [Function.comp_def]
+
 /-- The quaternion units carry the subspace topology if and only if the scalar units do. -/
 @[simp]
 theorem isEmbedding_units_val_iff :
@@ -169,5 +200,69 @@ theorem isHomeomorph_map (hf : IsHomeomorph f) : IsHomeomorph (map a b c f ha hb
   isHomeomorph_iff_isEmbedding_surjective.mpr
     ⟨isEmbedding_map a b c f ha hb hc hf.isEmbedding,
       (map_surjective_iff a b c f ha hb hc).mpr hf.surjective⟩
+
+omit [TopologicalSpace R] [IsTopologicalRing R] [TopologicalSpace ℍ[R,a,b,c]]
+  [IsModuleTopology R ℍ[R,a,b,c]] in
+/-- A coefficient map with dense range induces a map of quaternion algebras with dense range. -/
+theorem denseRange_map (hf : DenseRange f) : DenseRange (map a b c f ha hb hc) := by
+  rw [map_eq_comp_piMap]
+  refine (Equiv.surjective _).denseRange.comp ?_
+    ((Equiv.isHomeomorph_symm_iff _).2 (isHomeomorph_equivTuple a' b' c')).continuous
+  rw [DenseRange, (Equiv.surjective _).range_comp]
+  exact DenseRange.piMap fun _ ↦ hf
+
+/-- If a subfield `K` is dense in a topological field `L`, then the units of a quaternion algebra
+over `K` are dense in the units of its base change to `L`. -/
+theorem denseRange_units_map {K L : Type*} [Field K] [Field L] [TopologicalSpace L]
+    [IsTopologicalDivisionRing L] (a b c : K) {a' b' c' : L} (f : K →+* L)
+    (ha : f a = a') (hb : f b = b') (hc : f c = c') [TopologicalSpace ℍ[L,a',b',c']]
+    [IsModuleTopology L ℍ[L,a',b',c']] (hf : DenseRange f) :
+    DenseRange (Units.map (map a b c f ha hb hc).toMonoidHom) := by
+  have hemb : IsEmbedding (Units.val : ℍ[L,a',b',c']ˣ → ℍ[L,a',b',c']) :=
+    (isEmbedding_units_val_iff a' b' c').2 Units.isEmbedding_val₀
+  intro g
+  rcases eq_bot_or_eq_top (⊥ : Submodule L L).topologicalClosure with h0 | h0
+  swap
+  · -- if `L` is not Hausdorff, then all its points are inseparable
+    have hL (y z : L) : Inseparable y z := by
+      have h (y : L) : Inseparable 0 y := by
+        have : y ∈ (⊥ : Submodule L L).topologicalClosure := h0 ▸ Submodule.mem_top
+        exact (specializes_iff_mem_closure.2 (by
+          simpa [← SetLike.mem_coe] using this)).inseparable
+      exact (h y).symm.trans (h z)
+    refine closure_mono (Set.singleton_subset_iff.2 (Set.mem_range_self 1))
+      (specializes_iff_mem_closure.1 (Inseparable.specializes ?_))
+    rw [← hemb.isInducing.inseparable_iff,
+      ← (isHomeomorph_equivTuple a' b' c').isInducing.inseparable_iff, inseparable_pi]
+    exact fun _ ↦ hL _ _
+  have : T1Space L := IsTopologicalAddGroup.t1Space L <| by
+    simpa [Submodule.topologicalClosure_coe, ← closure_eq_iff_isClosed] using
+      congrArg SetLike.coe h0
+  refine mem_closure_iff_nhds.2 fun U hU ↦ ?_
+  rw [hemb.isInducing.nhds_eq_comap, Filter.mem_comap] at hU
+  obtain ⟨V, hV, hVU⟩ := hU
+  have hN : {x : ℍ[L,a',b',c'] | normForm a' b' c' x ≠ 0} ∈ 𝓝 (g : ℍ[L,a',b',c']) :=
+    (normForm a' b' c').continuous.continuousAt.eventually_ne
+      ((isUnit_iff_normForm_isUnit _ _ _ _).1 g.isUnit).ne_zero
+  obtain ⟨_, ⟨hxV, hxN⟩, x, rfl⟩ := mem_closure_iff_nhds.1
+    (denseRange_map a b c f ha hb hc hf g) _ (Filter.inter_mem hV hN)
+  have hx : IsUnit x := (isUnit_iff_normForm_isUnit _ _ _ _).2 <| IsUnit.mk0 _ fun h ↦ hxN <| by
+    rw [normForm_map, h, map_zero]
+  exact ⟨_, hVU hxV, hx.unit, rfl⟩
+
+/-- The extension by one of quaternions along a continuous section is continuous. -/
+theorem continuous_extendByOne {p : R →+* S} {s : S →+ R} (hs : ∀ t y, s (p t * y) = t * s y)
+    (hps : ∀ y, p (s y) = y) (ha : p a = a') (hb : p b = b') (hc : p c = c') (hsc : Continuous s) :
+    Continuous (extendByOne a b c p s hs hps ha hb hc) := by
+  have hx (i : Fin 4) : Continuous fun x : ℍ[S,a',b',c'] ↦ s (equivTuple a' b' c' x i) :=
+    hsc.comp ((continuous_apply i).comp (isHomeomorph_equivTuple a' b' c').continuous)
+  rw [(isHomeomorph_equivTuple a b c).isInducing.continuous_iff]
+  refine continuous_pi fun i ↦ ?_
+  simp only [Function.comp_def, extendByOne_apply]
+  fin_cases i
+  · simpa using (hx 0).add_const (1 - s 1)
+  · simpa using hx 1
+  · simpa using hx 2
+  · simpa using hx 3
 
 end TauCeti.QuaternionAlgebra

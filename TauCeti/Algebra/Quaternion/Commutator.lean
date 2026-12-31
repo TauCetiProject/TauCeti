@@ -12,6 +12,7 @@ import TauCeti.Algebra.Quaternion.CentralSimple
 import TauCeti.Algebra.Quaternion.SpecialLinear
 import TauCeti.Algebra.Quaternion.SplittingCriterion
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Commutator
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Subgroups
 
 /-!
 # Quaternions of reduced norm one are products of commutators
@@ -38,6 +39,8 @@ elements.
   `ℍ[K,a,b]` form the commutator subgroup, for `2`, `a` and `b` invertible in the field `K`.
 * `TauCeti.QuaternionAlgebra.isAbelianization_units_map_normFormMonoidHom`: if every element of
   `Kˣ` is a reduced norm, then the reduced norm exhibits `Kˣ` as the abelianization of `ℍ[K,a,b]ˣ`.
+* `TauCeti.QuaternionAlgebra.ker_units_map_normFormMonoidHom_le_of_normal`: a noncentral normal
+  subgroup of the unit group of a split quaternion algebra contains the units of reduced norm one.
 
 ## References
 
@@ -92,6 +95,30 @@ theorem mem_commutatorSet_of_normForm_eq_one (hD : ∀ x : ℍ[K,c₁,c₂,c₃]
   simp [commutatorElement_def, ← mul_assoc, ← key]
 
 end Division
+
+section Split
+
+/-- **Normal subgroups of the unit group of a split quaternion algebra.** Over a field with more
+than three elements, a normal subgroup that is not central contains every unit of reduced norm one.
+The hypothesis on `c` says that the field has more than three elements. -/
+theorem ker_units_map_normFormMonoidHom_le_of_normal {K : Type*} [Field K] {c₁ c₂ c₃ : K}
+    (e : ℍ[K,c₁,c₂,c₃] ≃ₐ[K] Matrix (Fin 2) (Fin 2) K) {c : K} (hc₀ : c ≠ 0) (hc : c ^ 2 ≠ 1)
+    {N : Subgroup ℍ[K,c₁,c₂,c₃]ˣ} [N.Normal] (hN : ¬N ≤ Subgroup.center ℍ[K,c₁,c₂,c₃]ˣ) :
+    (Units.map (normFormMonoidHom c₁ c₂ c₃)).ker ≤ N := by
+  let E : ℍ[K,c₁,c₂,c₃]ˣ ≃* Matrix.GeneralLinearGroup (Fin 2) K := Units.mapEquiv e.toMulEquiv
+  have hn : (N.map E.toMonoidHom).Normal := ‹N.Normal›.map _ E.surjective
+  rcases (Subgroup.normal_iff_le_center_or_ker_det_le _
+    (Matrix.SL2.commutator_eq_top hc₀ hc)).1 hn with h | h
+  · refine absurd (fun x hx ↦ Subgroup.mem_center_iff.2 fun y ↦ E.injective ?_) hN
+    rw [map_mul, map_mul]
+    exact Subgroup.mem_center_iff.1 (h ⟨x, hx, rfl⟩) (E y)
+  · intro x hx
+    obtain ⟨y, hy, hxy⟩ := h (x := E x) <| Units.ext <|
+      (det_apply_eq_normForm_of_algEquiv_matrix e x).trans
+        ((mem_ker_units_map_normFormMonoidHom_iff _ _ _).1 hx)
+    exact E.injective hxy ▸ hy
+
+end Split
 
 section Field
 

@@ -13,7 +13,9 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.Global.Approximation.Strong
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
+import TauCeti.NumberTheory.NumberField.Global.Adeles.Place.Basic
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
+import TauCeti.Topology.Algebra.RestrictedProduct.Box
 import TauCeti.Topology.Instances.Matrix.Prod
 
 /-!
@@ -47,6 +49,8 @@ matrices over the adeles
 
 * `NumberField.AdeleRing.dense_range_algebraMap_add_supported`: `K + 𝔸_S` is dense in the adele
   ring for nonempty `S`.
+* `NumberField.AdeleRing.exists_forall_algebraMap_mem_of_isOpen`: an element of `K` in prescribed
+  open sets at all places but one finite place.
 * `NumberField.AdeleRing.dense_range_inv_mul_map_algebraMap_add_supported`: the matrix form,
   after moving by `x⁻¹` for `x ∈ GL_n(𝔸)`.
 * `NumberField.AdeleRing.dense_prod_inv_mul_map_algebraMap_add_supported`: the matrix form read
@@ -202,6 +206,53 @@ theorem dense_range_algebraMap_add_supported {S : Set (HeightOneSpectrum (𝓞 K
   obtain ⟨v₀, hv₀⟩ := hS
   exact (dense_range_algebraMap_add_supported_singleton v₀).mono <| Set.add_subset_add_left <|
     supported_mono _ _ (Set.singleton_subset_iff.2 hv₀)
+
+/-- **Strong approximation at all places but one.** Given nonempty open subsets of the completions
+of `K` at the infinite places and at the finite places other than `v₀`, which are the local integers
+at almost all finite places, there is an element of `K` lying in all of them. -/
+theorem exists_forall_algebraMap_mem_of_isOpen (v₀ : HeightOneSpectrum (𝓞 K))
+    (A : ∀ w : InfinitePlace K, Set w.Completion)
+    (B : ∀ v : HeightOneSpectrum (𝓞 K), Set (v.adicCompletion K))
+    (hA : ∀ w, IsOpen (A w)) (hA' : ∀ w, (A w).Nonempty)
+    (hB : ∀ v ≠ v₀, IsOpen (B v)) (hB' : ∀ v ≠ v₀, (B v).Nonempty)
+    (hBv : ∀ᶠ v in Filter.cofinite, B v = v.adicCompletionIntegers K) :
+    ∃ t : K, (∀ w, algebraMap K w.Completion t ∈ A w) ∧
+      ∀ v ≠ v₀, algebraMap K (v.adicCompletion K) t ∈ B v := by
+  classical
+  -- impose no condition at `v₀`
+  wlog h₀ : B v₀ = Set.univ generalizing B
+  · have hne {v} (hv : v ≠ v₀) : Function.update B v₀ Set.univ v = B v :=
+      Function.update_of_ne hv ..
+    obtain ⟨t, ht, ht'⟩ := this (Function.update B v₀ Set.univ) (fun v hv ↦ hne hv ▸ hB v hv)
+      (fun v hv ↦ hne hv ▸ hB' v hv)
+      ((hBv.and (Filter.eventually_cofinite_ne v₀)).mono fun v hv ↦ (hne hv.2).trans hv.1)
+      (Function.update_self ..)
+    exact ⟨t, ht, fun v hv ↦ hne hv ▸ ht' v hv⟩
+  replace hB v : IsOpen (B v) := (eq_or_ne v v₀).elim (fun h ↦ h ▸ h₀ ▸ isOpen_univ) (hB v)
+  replace hB' v : (B v).Nonempty :=
+    (eq_or_ne v v₀).elim (fun h ↦ h ▸ h₀ ▸ Set.univ_nonempty) (hB' v)
+  choose α hα using hA'
+  obtain ⟨β, hβ⟩ := (RestrictedProduct.nonempty_box_iff_of_eventually_subset
+    (A := fun v : HeightOneSpectrum (𝓞 K) ↦ v.adicCompletionIntegers K)
+    (hBv.mono fun v hv ↦ hv.le)).2 hB'
+  have hU : IsOpen ((Set.univ.pi A : Set (InfiniteAdeleRing K)) ×ˢ
+      (RestrictedProduct.box B : Set (FiniteAdeleRing (𝓞 K) K)) : Set 𝔸[K]) :=
+    (isOpen_set_pi Set.finite_univ fun w _ ↦ hA w).prod
+      (RestrictedProduct.isOpen_box_of_eventually_eq hB hBv)
+  obtain ⟨_, hz, ⟨_, ⟨t, rfl⟩, s, hs, rfl⟩⟩ :=
+    (dense_range_algebraMap_add_supported (Set.singleton_nonempty v₀)).inter_open_nonempty
+      _ hU ⟨((α : InfiniteAdeleRing K), (β : FiniteAdeleRing (𝓞 K) K)), fun w _ ↦ hα w, hβ⟩
+  obtain ⟨hs1, hs2⟩ := mem_supported.1 hs
+  refine ⟨t, fun w ↦ ?_, fun v hv ↦ ?_⟩
+  · have h : infiniteProj K w (algebraMap K 𝔸[K] t + s) ∈ A w := by
+      rw [AdeleRing.infiniteProj_apply]
+      exact hz.1 w (Set.mem_univ w)
+    rwa [map_add, infiniteProj_apply w s, hs1, InfiniteAdeleRing.zero_apply, add_zero,
+      AlgHomClass.commutes] at h
+  · have h : proj K v (algebraMap K 𝔸[K] t + s) ∈ B v := by
+      rw [AdeleRing.proj_apply]
+      exact RestrictedProduct.mem_box.1 hz.2 v
+    rwa [map_add, proj_apply v s, hs2 v hv, add_zero, AlgHomClass.commutes] at h
 
 /-- **Strong approximation omitting finite places, for matrices.** For a nonempty set `S` of finite
 places of a number field `K` and `x ∈ GL_ι(𝔸)`, the matrices `x⁻¹ξ + u`, with `ξ` an `ι × κ` matrix
