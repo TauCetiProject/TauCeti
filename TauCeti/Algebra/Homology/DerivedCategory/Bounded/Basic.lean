@@ -11,14 +11,16 @@ public import Mathlib.CategoryTheory.Triangulated.TStructure.Heart
 public import Mathlib.CategoryTheory.Triangulated.TStructure.Induced
 public import Mathlib.CategoryTheory.Shift.SingleFunctorsLift
 public import TauCeti.Algebra.Homology.DerivedCategory.SingleTriangle.Lift
+import Mathlib.Algebra.Homology.DerivedCategory.FullyFaithful
 
 /-!
 # Single objects and short exact triangles in the bounded derived category
 
 The single functors into the derived category lift to its bounded subcategory in every degree.
 In degree zero they take values in the heart of the t-structure `t.onBounded` that the canonical
-t-structure `t` induces on the bounded derived category. A short exact sequence gives a
-distinguished triangle of bounded single objects.
+t-structure `t` induces on the bounded derived category, and every object of the heart is isomorphic
+to one of their values. A short exact sequence gives a distinguished triangle of bounded single
+objects.
 
 ## References
 
@@ -64,6 +66,10 @@ variable {A}
 instance (n : ℤ) : (singleFunctor A n).Additive where
   map_add {_ _ f g} :=
     ObjectProperty.hom_ext _ ((DerivedCategory.singleFunctor A n).map_add (f := f) (g := g))
+
+/-- The bounded single functors are faithful, as the derived single functors are. -/
+instance (n : ℤ) : (singleFunctor A n).Faithful :=
+  Functor.Faithful.of_comp_iso (ObjectProperty.liftCompιIso _ (DerivedCategory.singleFunctor A n) _)
 
 /-- An object placed in degree zero lies in the heart of the t-structure `t.onBounded` that the
 canonical t-structure `t` of the derived category induces on the bounded derived category. -/

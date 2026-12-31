@@ -51,7 +51,9 @@ which the heart has no nonzero object of charge zero.
   the semistable objects of its heart and their phases.
 * `TauCeti.HeartPair.toPreStabilityCondition_slicing_P`,
   `TauCeti.HeartPair.tStructure_toPreStabilityCondition_slicing`: the slices and the t-structure of
-  the pre-stability condition of a pair.
+  the pre-stability condition of a pair, with
+  `TauCeti.HeartPair.toPreStabilityCondition_slicing_P_iff_of_mem_Ioc` for `P(φ)` with
+  `φ ∈ (0, 1]`.
 
 ## References
 
@@ -276,6 +278,15 @@ lemma toPreStabilityCondition_slicing_P : p.toPreStabilityCondition.slicing.P =
     (fun _ _ ↦ p.stabilityFunction.isSemistable_toWeakStabilityFunction_iff)
     fun _ hX _ ↦ p.stabilityFunction.phase_toWeakStabilityFunction hX
 
+/-- For `φ ∈ (0, 1]`, the objects of the slice of phase `φ` of the pre-stability condition of a pair
+are the zero objects and the semistable objects of the heart of phase `φ`. -/
+theorem toPreStabilityCondition_slicing_P_iff_of_mem_Ioc {φ : ℝ} (hφ : φ ∈ Set.Ioc (0 : ℝ) 1)
+    (E : C) : p.toPreStabilityCondition.slicing.P φ E ↔ IsZero E ∨ ∃ hE : p.t.heart E,
+      p.stabilityFunction.IsSemistable ⟨E, hE⟩ ∧ p.stabilityFunction.phase ⟨E, hE⟩ = φ := by
+  rw [toPreStabilityCondition_slicing_P]
+  exact p.t.semistableSlice_iff_of_mem_Ioc (fun _ _ h ↦ p.stabilityFunction.phase_mem_Ioc h)
+    (fun _ _ e _ _ _ ↦ p.stabilityFunction.phase_eq_of_iso e) hφ E
+
 /-- The t-structure at `0` of the pre-stability condition of a pair is the t-structure of the
 pair. -/
 @[simp]
@@ -337,6 +348,14 @@ end PreStabilityCondition
 @[simp]
 lemma HeartPair.toPreStabilityCondition_toHeartPair (p : HeartPair v) :
     p.toPreStabilityCondition.toHeartPair = p := by
+  ext1 <;> simp
+
+/-- The pair of the pre-stability condition of a pair `p`, as a weak pre-stability condition, is `p`
+as a pair with a weak stability function. -/
+@[simp]
+lemma HeartPair.toWeakHeartPair_toWeakPreStabilityCondition_toPreStabilityCondition
+    (p : HeartPair v) :
+    p.toPreStabilityCondition.toWeakPreStabilityCondition.toWeakHeartPair = p.toWeakHeartPair := by
   ext1 <;> simp
 
 namespace PreStabilityCondition

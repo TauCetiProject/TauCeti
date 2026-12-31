@@ -64,8 +64,7 @@ theorem slicing_neg_one_ne_slicing_I {V : FGModuleCat.{v} k} (hV : ¬ IsZero V) 
         (by simp [Real.pi_pos])).toPreStabilityCondition.slicing := fun h ↦ by
   have h₁ := slicing_P_one_singleFunctor.{w} k V
   rw [h] at h₁
-  exact hV <| (_root_.DerivedCategory.singleFunctor _ 0).isZero_of_isZero_obj <|
-    (ObjectProperty.ι _).map_isZero <| Slicing.isZero_of_lt _ (by norm_num) h₁
-      (slicing_P_one_half_singleFunctor k V)
+  exact hV <| (singleFunctor _ 0).isZero_of_isZero_obj <|
+    Slicing.isZero_of_lt _ (by norm_num) h₁ (slicing_P_one_half_singleFunctor k V)
 
 end TauCeti.Examples.PreStabilityCondition

@@ -28,8 +28,9 @@ This is the counterpart on the derived category of the stability function
 
 * `TauCeti.HeartPair.phase_finrankMul`: every nonzero object of the heart has phase `arg z / π`.
 * `TauCeti.HeartPair.isSemistable_finrankMul`: every nonzero object of the heart is semistable.
-* `TauCeti.HeartPair.finrankMul_slicing_P_singleFunctor`: a vector space placed in degree zero lies
-  in the slice of phase `arg z / π`.
+* `TauCeti.HeartPair.finrankMul_slicing_P_iff_mem_heart`: the slice of phase `arg z / π` is the
+  heart. In particular it contains the vector spaces placed in degree zero
+  (`TauCeti.HeartPair.finrankMul_slicing_P_singleFunctor`).
 -/
 
 public section
@@ -107,18 +108,26 @@ theorem isSemistable_finrankMul {X : (finrankMul.{w} k z hz).t.heart.FullSubcate
     (hX : ¬ IsZero X) : (finrankMul.{w} k z hz).stabilityFunction.IsSemistable X :=
   ⟨hX, fun _ _ _ hY ↦ (phase_finrankMul hY).trans_le (phase_finrankMul hX).ge⟩
 
+/-- In the pre-stability condition of the pair, the slice of phase `arg z / π` is the standard
+heart. -/
+theorem finrankMul_slicing_P_iff_mem_heart {E : DerivedCategory.Bounded (FGModuleCat.{v} k)} :
+    (finrankMul.{w} k z hz).toPreStabilityCondition.slicing.P (z.arg / Real.pi) E ↔
+      (_root_.DerivedCategory.TStructure.t (C := FGModuleCat.{v} k)).onBounded.heart E := by
+  rw [toPreStabilityCondition_slicing_P_iff_of_mem_Ioc _
+    ⟨div_pos hz Real.pi_pos, (div_le_one Real.pi_pos).2 z.arg_le_pi⟩,
+    ← finrankMul_t.{w} (k := k) (hz := hz)]
+  refine ⟨?_, fun hE ↦ or_iff_not_imp_left.2 fun hE' ↦ ?_⟩
+  · rintro (hE | ⟨hE, -⟩)
+    exacts [ObjectProperty.prop_of_isZero _ hE, hE]
+  · have hX : ¬ IsZero (⟨E, hE⟩ : (finrankMul.{w} k z hz).t.heart.FullSubcategory) :=
+      fun h ↦ hE' ((ObjectProperty.ι _).map_isZero h)
+    exact ⟨hE, isSemistable_finrankMul hX, phase_finrankMul hX⟩
+
 /-- In the pre-stability condition of the pair, a vector space placed in degree zero lies in the
 slice of phase `arg z / π`. -/
 theorem finrankMul_slicing_P_singleFunctor (V : FGModuleCat.{v} k) :
     (finrankMul.{w} k z hz).toPreStabilityCondition.slicing.P (z.arg / Real.pi)
-      ((singleFunctor _ 0).obj V) := by
-  by_cases hV : IsZero ((singleFunctor (FGModuleCat.{v} k) 0).obj V)
-  · exact ObjectProperty.prop_of_isZero _ hV
-  let X : (finrankMul.{w} k z hz).t.heart.FullSubcategory :=
-    ⟨(singleFunctor _ 0).obj V, by rw [finrankMul_t]; exact singleFunctor_obj_mem_heart V⟩
-  have hX : ¬ IsZero X := fun h ↦ hV ((ObjectProperty.ι _).map_isZero h)
-  rw [toPreStabilityCondition_slicing_P, TStructure.semistableSlice_def]
-  exact .inr ⟨0, X, isSemistable_finrankMul hX, by rw [phase_finrankMul hX]; simp,
-    ⟨(shiftFunctorZero _ ℤ).app _⟩⟩
+      ((singleFunctor _ 0).obj V) :=
+  finrankMul_slicing_P_iff_mem_heart.2 (singleFunctor_obj_mem_heart V)
 
 end TauCeti.HeartPair
