@@ -122,6 +122,41 @@ theorem quotientStabilizerHomeomorph_smul (b : X)
   simpa only [← Homeomorph.coe_toEquiv, quotientStabilizerHomeomorph_toEquiv] using
     quotientStabilizerEquiv_smul G b g q
 
+/-- For a transitive action, a continuous open orbit map identifies the quotient by the
+stabilizer with the whole space. -/
+noncomputable def quotientStabilizerHomeomorphOfOpenMap (b : X)
+    (hc : Continuous fun g : G => g • b) (ho : IsOpenMap fun g : G => g • b) :
+    G ⧸ stabilizer G b ≃ₜ X :=
+  (quotientStabilizerEquiv G b).toHomeomorphOfContinuousOpen
+    (continuous_quotientStabilizerEquiv G b hc)
+    (IsOpenMap.of_comp (QuotientGroup.isQuotientMap_mk _).continuous
+      (QuotientGroup.isQuotientMap_mk _).surjective <| by
+        simpa only [Function.comp_def, quotientStabilizerEquiv_mk] using ho)
+
+/-- The underlying equivalence of the open orbit homeomorphism is the algebraic
+orbit-stabilizer equivalence. -/
+@[simp]
+theorem quotientStabilizerHomeomorphOfOpenMap_toEquiv (b : X)
+    (hc : Continuous fun g : G => g • b) (ho : IsOpenMap fun g : G => g • b) :
+    (quotientStabilizerHomeomorphOfOpenMap G b hc ho).toEquiv = quotientStabilizerEquiv G b :=
+  (rfl)
+
+/-- The open orbit homeomorphism evaluates a coset by acting on the base point. -/
+@[simp]
+theorem quotientStabilizerHomeomorphOfOpenMap_mk (b : X)
+    (hc : Continuous fun g : G => g • b) (ho : IsOpenMap fun g : G => g • b) (g : G) :
+    quotientStabilizerHomeomorphOfOpenMap G b hc ho (QuotientGroup.mk g) = g • b :=
+  quotientStabilizerEquiv_mk G b g
+
+/-- The open orbit homeomorphism intertwines the left actions. -/
+@[simp]
+theorem quotientStabilizerHomeomorphOfOpenMap_smul (b : X)
+    (hc : Continuous fun g : G => g • b) (ho : IsOpenMap fun g : G => g • b)
+    (g : G) (q : G ⧸ stabilizer G b) :
+    quotientStabilizerHomeomorphOfOpenMap G b hc ho (g • q) =
+      g • quotientStabilizerHomeomorphOfOpenMap G b hc ho q :=
+  quotientStabilizerEquiv_smul G b g q
+
 section SigmaCompact
 
 variable [IsTopologicalGroup G] [SigmaCompactSpace G] [BaireSpace X] [T2Space X]
@@ -132,11 +167,8 @@ continuously and transitively on a Hausdorff Baire space `X`, for instance a loc
 the quotient by the stabilizer of a point is canonically homeomorphic to `X`. -/
 noncomputable def quotientStabilizerHomeomorphOfSigmaCompact (b : X) :
     G ⧸ stabilizer G b ≃ₜ X :=
-  (quotientStabilizerEquiv G b).toHomeomorphOfContinuousOpen
-    (continuous_quotientStabilizerEquiv G b (continuous_id.smul continuous_const))
-    (QuotientGroup.isOpenQuotientMap_mk.isOpenMap_iff.2 <| by
-      simpa only [Function.comp_def, quotientStabilizerEquiv_mk] using
-        isOpenMap_smul_of_sigmaCompact (G := G) b)
+  quotientStabilizerHomeomorphOfOpenMap G b (continuous_id.smul continuous_const)
+    (isOpenMap_smul_of_sigmaCompact (G := G) b)
 
 /-- The underlying equivalence of `TauCeti.quotientStabilizerHomeomorphOfSigmaCompact` is the
 algebraic orbit-stabilizer equivalence. -/
