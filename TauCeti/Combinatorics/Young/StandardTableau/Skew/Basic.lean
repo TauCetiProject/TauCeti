@@ -233,6 +233,25 @@ theorem ofSemistandard_apply (T : SkewSemistandardYoungTableau inner outer)
     (c : ↥(outer.cells \ inner.cells)) : (ofSemistandard T hT c).val = T c.val.1 c.val.2 :=
   (rfl)
 
+/-- Forgetting that the standard tableau of a semistandard skew tableau `T` of standard content is
+standard gives `T` back. -/
+@[simp]
+theorem toSemistandard_ofSemistandard (T : SkewSemistandardYoungTableau inner outer)
+    (hT : ⇑T.content = fun k => if k < outer.card - inner.card then 1 else 0) :
+    (ofSemistandard T hT).toSemistandard = T := by
+  refine SkewSemistandardYoungTableau.ext fun i j => ?_
+  by_cases h : (i, j) ∈ outer.cells \ inner.cells
+  · exact (toSemistandard_apply _ ⟨(i, j), h⟩).trans (ofSemistandard_apply _ _ _)
+  · rw [SkewSemistandardYoungTableau.zeros_of_notMem_sdiff _ h,
+      SkewSemistandardYoungTableau.zeros_of_notMem_sdiff _ h]
+
+/-- The standard tableau of the semistandard tableau of a standard skew tableau `T` is `T`. -/
+@[simp]
+theorem ofSemistandard_toSemistandard (T : SkewStandardYoungTableau inner outer)
+    (hT : ⇑T.toSemistandard.content = fun k => if k < outer.card - inner.card then 1 else 0) :
+    ofSemistandard T.toSemistandard hT = T :=
+  ext fun c => Fin.ext (by rw [ofSemistandard_apply, toSemistandard_apply])
+
 end OfSemistandard
 
 variable (inner outer) in
@@ -243,13 +262,8 @@ noncomputable def toSemistandardEquiv : SkewStandardYoungTableau inner outer ≃
       ⇑T.content = fun k => if k < outer.card - inner.card then 1 else 0} where
   toFun T := ⟨T.toSemistandard, funext T.content_toSemistandard⟩
   invFun T := ofSemistandard T.val T.property
-  left_inv T := ext fun c => Fin.ext (by rw [ofSemistandard_apply, toSemistandard_apply])
-  right_inv T := by
-    refine Subtype.ext (SkewSemistandardYoungTableau.ext fun i j => ?_)
-    by_cases h : (i, j) ∈ outer.cells \ inner.cells
-    · exact (toSemistandard_apply _ ⟨(i, j), h⟩).trans (ofSemistandard_apply _ _ _)
-    · rw [SkewSemistandardYoungTableau.zeros_of_notMem_sdiff _ h,
-        SkewSemistandardYoungTableau.zeros_of_notMem_sdiff _ h]
+  left_inv T := ofSemistandard_toSemistandard T _
+  right_inv T := Subtype.ext (toSemistandard_ofSemistandard T.val T.property)
 
 /-- The equivalence with semistandard skew tableaux of standard content forgets standardness. -/
 @[simp]

@@ -103,30 +103,15 @@ theorem knuthReadingWord_toSemistandard_standardize
     (T : SkewSemistandardYoungTableau inner outer) :
     T.standardize.toSemistandard.knuthReadingWord = T.knuthReadingWord.stdWord := by
   -- Both words read the same list of cells, along which the entries and the labels compare alike.
-  let cells : List (ℕ × ℕ) := (range (outer.colLen 0)).reverse.flatMap fun i =>
-    (range' (inner.rowLen i) (outer.rowLen i - inner.rowLen i)).map (Prod.mk i)
-  have hread (U : SkewSemistandardYoungTableau inner outer) :
-      U.knuthReadingWord = cells.map fun c => U c.1 c.2 := by
-    simp [cells, knuthReadingWord_def, funext (rowKnuthReadingWord_def U), rowSegment_def, Ico,
-      map_flatMap, Function.comp_def]
-  have hmem {c} (hc : c ∈ cells) : c ∈ outer.cells \ inner.cells := by
-    simp only [cells, mem_flatMap, mem_map, mem_range'_1] at hc
-    obtain ⟨i, -, j, hj, rfl⟩ := hc
-    simp only [Finset.mem_sdiff, YoungDiagram.mem_cells, YoungDiagram.mem_iff_lt_rowLen]
-    omega
-  have hcells : cells.Pairwise fun a b => b.1 < a.1 ∨ a.2 ≤ b.2 := by
-    refine pairwise_flatMap.mpr ⟨fun i _ => ?_, pairwise_reverse.mpr <|
-      pairwise_lt_range.imp fun {i i'} hi a ha b hb => ?_⟩
-    · exact pairwise_map.mpr ((pairwise_lt_range' 1).imp fun h => .inr h.le)
-    · obtain ⟨-, -, rfl⟩ := mem_map.mp ha
-      obtain ⟨-, -, rfl⟩ := mem_map.mp hb
-      exact .inl hi
-  rw [← T.standardize.stdWord_knuthReadingWord_toSemistandard, hread, hread,
+  rw [← T.standardize.stdWord_knuthReadingWord_toSemistandard,
+    knuthReadingWord_eq_map_skewReadingCells, knuthReadingWord_eq_map_skewReadingCells,
     stdWord_map_eq_stdWord_map_iff]
-  refine hcells.imp_of_mem fun {a b} ha hb hab => ?_
-  simpa only [SkewStandardYoungTableau.toSemistandard_apply _ ⟨a, hmem ha⟩,
-    SkewStandardYoungTableau.toSemistandard_apply _ ⟨b, hmem hb⟩, Fin.val_fin_le] using
-    T.standardize_le_standardize_iff_of_row_lt_or_col_le (a := ⟨a, hmem ha⟩) (b := ⟨b, hmem hb⟩) hab
+  refine (inner.pairwise_skewReadingCells outer).imp_of_mem fun {a b} ha hb hab => ?_
+  rw [YoungDiagram.mem_skewReadingCells] at ha hb
+  simpa only [SkewStandardYoungTableau.toSemistandard_apply _ ⟨a, ha⟩,
+    SkewStandardYoungTableau.toSemistandard_apply _ ⟨b, hb⟩, Fin.val_fin_le] using
+    T.standardize_le_standardize_iff_of_row_lt_or_col_le (a := ⟨a, ha⟩) (b := ⟨b, hb⟩)
+      (hab.imp_right fun h => h.2.le)
 
 end SkewSemistandardYoungTableau
 

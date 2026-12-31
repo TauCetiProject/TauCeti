@@ -101,17 +101,20 @@ sets of their words of labels is a sum over the standard Young tableaux. -/
 private theorem sum_descentSet_bottomUpLabel_comp {M : Type*} [AddCommMonoid M]
     {_ : Fintype {w : Fin μ.card ≃ ↥μ.cells // StrictMono w.symm}} (G : Finset ℕ → M) :
     ∑ w : {w : Fin μ.card ≃ ↥μ.cells // StrictMono w.symm},
-        G (descentSet (bottomUpLabel ∘ w.val)) =
+        G (descentSet ((fun c : ↥μ.cells => bottomUpLabel c) ∘ w.val)) =
       ∑ T : StandardYoungTableau μ, G T.descents :=
-  (Finset.sum_equiv StandardYoungTableau.linearExtensionEquiv (by simp) fun T _ => by simp).symm
+  (Finset.sum_equiv StandardYoungTableau.linearExtensionEquiv (by simp) fun T _ => by
+    simp [Function.comp_def]).symm
 
 /-- Stanley's theorem for the poset of cells of `μ`, with its linear extensions written as standard
 Young tableaux. -/
 private theorem sum_X_pow_comajorIndex {R : Type*} [CommRing R] :
     ∑ T : StandardYoungTableau μ, (X : R⟦X⟧) ^ T.comajorIndex =
-      pPartitionGenFun R (bottomUpLabel (μ := μ)) * ∏ i ∈ range μ.card, (1 - X ^ (i + 1)) := by
+      pPartitionGenFun R (fun c : ↥μ.cells => bottomUpLabel c) *
+        ∏ i ∈ range μ.card, (1 - X ^ (i + 1)) := by
   simp only [StandardYoungTableau.comajorIndex_eq_comaj]
-  rw [pPartitionGenFun_mul_prod_one_sub_X_pow bottomUpLabel_injective (n := μ.card)
+  rw [pPartitionGenFun_mul_prod_one_sub_X_pow (γ := fun c : ↥μ.cells => bottomUpLabel c)
+      (bottomUpLabel_injective.comp Subtype.val_injective) (n := μ.card)
       (Fintype.card_coe μ.cells),
     sum_descentSet_bottomUpLabel_comp μ fun D => (X : R⟦X⟧) ^ comaj D μ.card]
 

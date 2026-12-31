@@ -35,7 +35,8 @@ variable {μ : YoungDiagram} {α : Type*}
 P-partition of the cells for the bottom-up labelling, that is, if and only if it increases weakly
 along the rows and strictly down the columns. -/
 theorem isTableauRows_fillingRows_iff [Preorder α] {f : ↥μ.cells → α} :
-    (fillingRows f).IsTableauRows ↔ TauCeti.IsPPartition bottomUpLabel f := by
+    (fillingRows f).IsTableauRows ↔
+      TauCeti.IsPPartition (fun c : ↥μ.cells => bottomUpLabel c) f := by
   refine ⟨fun h => ?_, fun h => ⟨?_, ?_, Pairwise.isChain ?_⟩⟩
   · refine isPPartition_of_rows_cols
       (fun _ _ hrow hcol => (bottomUpLabel_lt_of_row hrow hcol).not_gt) ?_ ?_

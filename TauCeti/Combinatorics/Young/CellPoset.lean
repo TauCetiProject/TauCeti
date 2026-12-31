@@ -7,10 +7,8 @@ module
 
 public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.Combinatorics.Enumerative.LinearExtension.Basic
-public import TauCeti.Combinatorics.Enumerative.PPartition
-public import TauCeti.Combinatorics.Young.SemistandardTableau
+public import TauCeti.Combinatorics.Young.PPartition
 public import TauCeti.Combinatorics.Young.StandardTableau.Descent
-import TauCeti.Combinatorics.Young.PPartition
 import TauCeti.Combinatorics.Young.StandardTableau.Order
 
 /-!
@@ -35,7 +33,6 @@ linear extension of a standard tableau `T` are the descents of `T`
 
 ## Main definitions
 
-* `YoungDiagram.bottomUpLabel`: the labelling of the cells that reads the rows from the bottom up.
 * `TauCeti.BoundedSSYT.pPartitionEquiv`: bounded semistandard tableaux are P-partitions.
 * `TauCeti.StandardYoungTableau.linearExtensionEquiv`: standard tableaux are linear extensions.
 
@@ -55,8 +52,8 @@ linear extension of a standard tableau `T` are the descents of `T`
   `EnumerativeCombinatorics/YoungTableau/StandardTableauCount.lean`, by Colin Defant
   (Apache-2.0).
 
-The two equivalences and the labelling by rows from the bottom up are adapted, for straight shapes,
-from the skew-shape formalization by Jeremy Meza in Tau Ceti pull request #56448.
+The two equivalences are adapted, for straight shapes, from the skew-shape formalization by Jeremy
+Meza in Tau Ceti pull request #56448.
 -/
 
 public section
@@ -66,42 +63,6 @@ open TauCeti Function
 namespace YoungDiagram
 
 variable {μ : YoungDiagram}
-
-/-- The labelling of the cells of a Young diagram that **reads the rows from the bottom up**, each
-row from left to right: the cell `(i, j)` has the label `(i, j)`, compared lexicographically for the
-reversed order of the rows. -/
-def bottomUpLabel (c : ↥μ.cells) : ℕᵒᵈ ×ₗ ℕ :=
-  toLex (OrderDual.toDual c.val.1, c.val.2)
-
-/-- The bottom-up label of the cell `(i, j)` is `(i, j)`, in the lexicographic order for the
-reversed order of the rows. -/
-theorem bottomUpLabel_def (c : ↥μ.cells) :
-    bottomUpLabel c = toLex (OrderDual.toDual c.val.1, c.val.2) := by
-  rfl
-
-/-- The bottom-up label of `c` is smaller than that of `d` exactly when `c` lies in a lower row, or
-in the same row and further left. -/
-@[simp]
-theorem bottomUpLabel_lt_bottomUpLabel_iff {c d : ↥μ.cells} :
-    bottomUpLabel c < bottomUpLabel d ↔
-      d.val.1 < c.val.1 ∨ c.val.1 = d.val.1 ∧ c.val.2 < d.val.2 := by
-  simp only [bottomUpLabel, Prod.Lex.toLex_lt_toLex, OrderDual.toDual_lt_toDual,
-    OrderDual.toDual_inj]
-
-/-- Distinct cells have distinct bottom-up labels. -/
-theorem bottomUpLabel_injective : Injective (bottomUpLabel (μ := μ)) := fun c d h => by
-  simpa only [bottomUpLabel, toLex_inj, Prod.mk.injEq, OrderDual.toDual_inj, ← Prod.ext_iff,
-    ← Subtype.ext_iff] using h
-
-/-- The bottom-up labels increase from left to right along each row. -/
-theorem bottomUpLabel_lt_of_row {c d : ↥μ.cells} (hrow : c.val.1 = d.val.1)
-    (hcol : c.val.2 < d.val.2) : bottomUpLabel c < bottomUpLabel d :=
-  bottomUpLabel_lt_bottomUpLabel_iff.mpr (.inr ⟨hrow, hcol⟩)
-
-/-- The bottom-up labels decrease from top to bottom. -/
-theorem bottomUpLabel_lt_of_lt {c d : ↥μ.cells} (hrow : c.val.1 < d.val.1) :
-    bottomUpLabel d < bottomUpLabel c :=
-  bottomUpLabel_lt_bottomUpLabel_iff.mpr (.inl hrow)
 
 /-- A filling of the cells that increases weakly along the rows and strictly down the columns is a
 P-partition, for a labelling that never decreases from left to right along a row. -/
@@ -237,11 +198,11 @@ extension of `T`, the bottom-up label of the cells decreases from the cell of `i
 `i + 1` exactly when `i` is a descent of `T`. -/
 @[simp]
 theorem descentSet_bottomUpLabel_comp (T : StandardYoungTableau μ) :
-    descentSet (bottomUpLabel ∘ T.toTableau.symm) = T.descents := by
+    descentSet (fun k => bottomUpLabel (T.toTableau.symm k)) = T.descents := by
   ext i
   rw [mem_descentSet, mem_descents]
   refine exists_congr fun h => ?_
-  rw [comp_apply, comp_apply, bottomUpLabel_lt_bottomUpLabel_iff, ← rowIndex_def, ← rowIndex_def,
+  rw [bottomUpLabel_lt_bottomUpLabel_iff, ← rowIndex_def, ← rowIndex_def,
     ← colIndex_def, ← colIndex_def, or_iff_left_iff_imp]
   -- in a common row, the label `i + 1` cannot lie to the left of the label `i`
   rintro ⟨hrow, hcol⟩

@@ -180,6 +180,15 @@ theorem robinsonSchensted_knuthReadingWord_fst_eq_rectify
   rw [← robinsonSchensted_knuthReadingWord_fst,
     T.knuthEquiv_knuthReadingWord_rectify.robinsonSchensted_fst_eq]
 
+/-- A tableau of straight shape is the rectification of a skew tableau exactly when the reading
+words of the two have the same insertion tableau. -/
+theorem rectify_eq_iff_robinsonSchensted_fst_eq {T : SkewSemistandardYoungTableau inner outer}
+    {U : Σ μ, SkewSemistandardYoungTableau ⊥ μ} :
+    T.rectify = U ↔
+      (robinsonSchensted T.knuthReadingWord).1 = (robinsonSchensted U.2.knuthReadingWord).1 := by
+  rw [← jdtEquiv_bot_iff_rectify_eq, jdtEquiv_iff_knuthEquiv,
+    knuthEquiv_iff_robinsonSchensted_fst_eq]
+
 /-- The shape of the rectification of a skew tableau is the shape of its Knuth reading word. -/
 theorem rectify_fst (T : SkewSemistandardYoungTableau inner outer) :
     T.rectify.1 = T.knuthReadingWord.wordShape := by
