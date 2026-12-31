@@ -25,7 +25,7 @@ fppf topology.
 
 For a morphism `f : X ⟶ B`, the stack `principalBundleStack (Over.mk f) G` classifies `𝒢`-bundles on
 `X` itself. Its restriction to a scheme `S` over `B` is the case `Y = S ×_B X` of the construction
-here, which we call `bunGOver f G S` (`bunGOver.equivalence`). The point of allowing other `Y` is
+here, which we call `bunGOver G f S` (`bunGOver.equivalence`). The point of allowing other `Y` is
 that a `𝒢`-bundle on `S ×_B X` can be restricted to an open subscheme `U` of `S ×_B X`, which is not
 a product: this is the morphism `torsorStackAlong.restrictOpens` to the stack for `Y = U`.
 Restriction to an open and the Frobenius twist
@@ -197,6 +197,7 @@ def equivalence : Bicategory.Equivalence (bunGOver G f S)
 
 /-- Over `T` the equivalence `bunGOver.equivalence` is pullback of torsors along the identification
 of `T ×_B X` with `T ×_S (S ×_B X)`. -/
+@[simp]
 lemma equivalence_hom_app_toFunctor (T : Over S.left) :
     ((equivalence G f S).hom.app (.mk (op T))).toFunctor =
       ((torsorPseudofunctor G).map ((IsPullback.of_hasPullback S.hom
@@ -207,6 +208,7 @@ lemma equivalence_hom_app_toFunctor (T : Over S.left) :
 
 /-- Over `T` the inverse of `bunGOver.equivalence` is pullback of torsors along the identification
 of `T ×_S (S ×_B X)` with `T ×_B X`. -/
+@[simp]
 lemma equivalence_inv_app_toFunctor (T : Over S.left) :
     ((equivalence G f S).inv.app (.mk (op T))).toFunctor =
       ((torsorPseudofunctor G).map ((IsPullback.of_hasPullback S.hom

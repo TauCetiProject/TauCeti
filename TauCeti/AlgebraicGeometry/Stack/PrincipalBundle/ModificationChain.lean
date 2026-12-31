@@ -15,7 +15,7 @@ public import TauCeti.CategoryTheory.Sites.Descent.Pi
 
 Let `𝒢` be a group scheme affine over a scheme `X`; in the code it is written `G`. Let `Y` be a
 scheme over `S` with a morphism `y : Y ⟶ X`, and let `U₀, …, U_{k-1}` be open subschemes of `Y`.
-This file defines the stack `modificationChainStack G Y y U` over `S` which classifies chains
+This file defines the stack `torsorModificationChainStack G Y y U` over `S` which classifies chains
 `P₀ ⤳ P₁ ⤳ ⋯ ⤳ P_k` of `𝒢`-bundles on `Y`, where `P_j ⤳ P_{j + 1}` is an isomorphism over `U_j`. It
 is a stack in groupoids for the fppf topology, and nothing is assumed about `Y` or the `U_j`.
 
@@ -26,7 +26,7 @@ and morphisms of points are described by `TauCeti.Stack.isoChain.exists_map_proj
 Every `T` carries the trivial chain, all of whose bundles are trivial and all of whose modifications
 are identities. An automorphism of it is a family of sections `s₀, …, s_k` of `𝒢` over `T ×_S Y`
 such that `s_j` and `s_{j + 1}` agree on `T ×_S U_j`
-(`modificationChainStack.exists_autTrivialSection_eq_iff`).
+(`torsorModificationChainStack.exists_autTrivialSection_eq_iff`).
 
 If `Y` is the product of `S` with a curve `X` and `U_j` is the complement of the graphs of some
 `S`-points of the curve, this is the stack of Hecke modifications at these points, see
@@ -35,13 +35,14 @@ vector bundles is `TauCeti.AlgebraicGeometry.modificationChainStack`.
 
 ## Main declarations
 
-* `TauCeti.GroupScheme.modificationChainStack`: the stack of chains of modifications;
-* `TauCeti.GroupScheme.modificationChainStack.isStack`: it is a stack for the fppf topology;
-* `TauCeti.GroupScheme.modificationChainStack.bundle`: the projection to the `j`-th bundle;
-* `TauCeti.GroupScheme.modificationChainStack.isEquivalence_bundle_app`: a chain of length zero is a
-  `𝒢`-bundle;
-* `TauCeti.GroupScheme.modificationChainStack.trivial`: the trivial chain;
-* `TauCeti.GroupScheme.modificationChainStack.exists_autTrivialSection_eq_iff`: its automorphisms.
+* `TauCeti.GroupScheme.torsorModificationChainStack`: the stack of chains of modifications;
+* `TauCeti.GroupScheme.torsorModificationChainStack.isStack`: it is a stack for the fppf topology;
+* `TauCeti.GroupScheme.torsorModificationChainStack.bundle`: the projection to the `j`-th bundle;
+* `TauCeti.GroupScheme.torsorModificationChainStack.isEquivalence_bundle_app`: a chain of length
+  zero is a `𝒢`-bundle;
+* `TauCeti.GroupScheme.torsorModificationChainStack.trivial`: the trivial chain;
+* `TauCeti.GroupScheme.torsorModificationChainStack.exists_autTrivialSection_eq_iff`: its
+  automorphisms.
 
 ## References
 
@@ -69,25 +70,25 @@ variable {S X : Scheme.{u}} (G : Grp (Over X)) [IsAffineHom G.X.hom] (Y : Over S
 `S`, in which `P_j ⤳ P_{j + 1}` is an isomorphism over the open subscheme `U_j`. It abbreviates the
 pseudofunctor of chains of objects of `torsorStackAlong G Y y` with isomorphisms between their
 restrictions to the `U_j`, so the API of `Stack.isoChain` applies. -/
-abbrev modificationChainStack : LocallyDiscrete (Over S)ᵒᵖ ⥤ᵖ Cat.{u, u + 1} :=
+abbrev torsorModificationChainStack : LocallyDiscrete (Over S)ᵒᵖ ⥤ᵖ Cat.{u, u + 1} :=
   Stack.isoChain.{u + 1, u} fun j ↦ torsorStackAlong.restrictOpens G y (U j)
 
-namespace modificationChainStack
+namespace torsorModificationChainStack
 
 /-- The fibres of the stack of chains of modifications are groupoids. This is not an instance,
 because instance search already finds it. -/
 theorem isGroupoid_obj (T : LocallyDiscrete (Over S)ᵒᵖ) :
-    IsGroupoid ((modificationChainStack G Y y U).obj T) :=
+    IsGroupoid ((torsorModificationChainStack G Y y U).obj T) :=
   inferInstance
 
 /-- **Chains of modifications of `𝒢`-bundles form an fppf stack.** This is not an instance, because
 instance search already finds it. -/
-theorem isStack : (modificationChainStack G Y y U).IsStack (Scheme.fppfTopology.over S) :=
+theorem isStack : (torsorModificationChainStack G Y y U).IsStack (Scheme.fppfTopology.over S) :=
   inferInstance
 
 /-- The projection of the stack of chains of modifications which sends a chain to its `j`-th
 bundle. -/
-abbrev bundle (j : Fin (k + 1)) : modificationChainStack G Y y U ⟶ torsorStackAlong G Y y :=
+abbrev bundle (j : Fin (k + 1)) : torsorModificationChainStack G Y y U ⟶ torsorStackAlong G Y y :=
   Stack.isoChain.proj.{u + 1, u} _ j
 
 /-- **A chain of length zero is a `𝒢`-bundle.** This is not an instance, because instance search
@@ -101,7 +102,7 @@ theorem isEquivalence_bundle_app (U : Fin 0 → Y.left.Opens) (j : Fin 1)
 modifications are identities. -/
 -- The body is exposed so that the bundles of the trivial chain are trivial by definition.
 @[expose]
-def trivial (T : Over S) : (modificationChainStack G Y y U).obj (.mk (op T)) :=
+def trivial (T : Over S) : (torsorModificationChainStack G Y y U).obj (.mk (op T)) :=
   Stack.isoChain.mk.{u + 1, u} (fun _ ↦ torsorStackAlong.trivial G Y y T) fun _ ↦ Iso.refl _
 
 variable {T : Over S}
@@ -178,7 +179,7 @@ theorem exists_autTrivialSection_eq_iff
     -- The modifications of the trivial chain are identities.
     exact (Iff.of_eq (congrArg₂ Eq (Category.comp_id _) (Category.id_comp _))).trans hj
 
-end modificationChainStack
+end torsorModificationChainStack
 
 end
 

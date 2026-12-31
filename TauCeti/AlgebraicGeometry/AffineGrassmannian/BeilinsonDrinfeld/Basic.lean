@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Graph
 public import TauCeti.AlgebraicGeometry.VectorBundle.ModificationChain.Framed
 public import TauCeti.CategoryTheory.Limits.Shapes.FunctorToTypes
+public import TauCeti.CategoryTheory.Limits.Shapes.WidePullback.Basic
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.SchematicDensity
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Section
 import TauCeti.Data.Fin.Crossing
@@ -42,6 +43,7 @@ lattices is in `TauCeti/AlgebraicGeometry/AffineGrassmannian/Polynomial`.
 
 * `TauCeti.AlgebraicGeometry.legsCompl`: the complement of the scheme-theoretic images of the graphs
   of the legs in a block, which is the complement of the graphs themselves when `f` is separated;
+* `TauCeti.AlgebraicGeometry.tautologicalLeg`: the tautological legs over the fibre power `X^I`;
 * `TauCeti.AlgebraicGeometry.bdGrassmannian`: the Beilinson–Drinfeld Grassmannian;
 * `TauCeti.AlgebraicGeometry.bdGrassmannianLegs`, `TauCeti.AlgebraicGeometry.bdGrassmannianUnit`:
   the projection to the legs and its unit section;
@@ -71,6 +73,13 @@ noncomputable section
 
 variable {B X : Scheme.{u}} {f : X ⟶ B} {I : Type w} [Fintype I] {J : Type w'} [Fintype J]
   {k : ℕ}
+
+variable (f) in
+/-- The `i`-th tautological leg over the fibre power `X^I` of `X` over `B`: the `i`-th
+projection. -/
+abbrev tautologicalLeg (i : I) :
+    Over.mk (WidePullback.base fun _ : I ↦ f) ⟶ Over.mk f :=
+  CategoryTheory.Limits.widePullbackOverπ (fun _ : I ↦ f) i
 
 section LegsCompl
 

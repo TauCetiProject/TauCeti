@@ -15,7 +15,7 @@ Let `𝒢` be a group scheme affine over a scheme `X`; in the code it is written
 scheme over `S` with a morphism `y : Y ⟶ X`, let `U₀, …, U_{k-1}` be open subschemes of `Y`, and let
 `β_T` be endomorphisms of `T ×_S Y` over `X` that are natural in the scheme `T` over `S`. This file
 defines the stack `twistedChainStack G Y y U β` over `S`. It classifies chains of modifications
-`P₀ ⤳ P₁ ⤳ ⋯ ⤳ P_k` of `𝒢`-bundles on `Y`, as in `modificationChainStack`, together with an
+`P₀ ⤳ P₁ ⤳ ⋯ ⤳ P_k` of `𝒢`-bundles on `Y`, as in `torsorModificationChainStack`, together with an
 isomorphism `β^* P₀ ≅ P_k`. It is a stack in groupoids for the fppf topology.
 
 The case of interest is that `Y` is the product of `S` with a scheme `X` over a finite field and
@@ -65,8 +65,8 @@ subscheme `U_j`, with an isomorphism `β^* P₀ ≅ P_k`. Here `β_T` are endomo
 `Stack.isoInserter` applies. -/
 abbrev twistedChainStack : LocallyDiscrete (Over S)ᵒᵖ ⥤ᵖ Cat.{u, u + 1} :=
   Stack.isoInserter.{u + 1, u}
-    (modificationChainStack.bundle G Y y U 0 ≫ torsorStackAlong.pullback G β)
-    (modificationChainStack.bundle G Y y U (Fin.last k))
+    (torsorModificationChainStack.bundle G Y y U 0 ≫ torsorStackAlong.pullback G β)
+    (torsorModificationChainStack.bundle G Y y U (Fin.last k))
 
 namespace twistedChainStack
 
@@ -83,13 +83,13 @@ theorem isStack : (twistedChainStack G Y y U β).IsStack (Scheme.fppfTopology.ov
 
 /-- The projection to the stack of chains of modifications, which forgets the isomorphism
 `β^* P₀ ≅ P_k`. -/
-abbrev chain : twistedChainStack G Y y U β ⟶ modificationChainStack G Y y U :=
+abbrev chain : twistedChainStack G Y y U β ⟶ torsorModificationChainStack G Y y U :=
   Stack.isoInserter.forget.{u + 1, u} _ _
 
 /-- The projection to the stack of `𝒢`-bundles on `Y`, which sends a twisted chain to its `j`-th
 bundle. -/
 abbrev bundle (j : Fin (k + 1)) : twistedChainStack G Y y U β ⟶ torsorStackAlong G Y y :=
-  chain G Y y U β ≫ modificationChainStack.bundle G Y y U j
+  chain G Y y U β ≫ torsorModificationChainStack.bundle G Y y U j
 
 /-- The universal isomorphism `β^* P₀ ≅ P_k` between the twist of the first bundle and the last
 bundle. -/
@@ -123,7 +123,7 @@ identification of `β_T^*` of the trivial `𝒢`-bundle with the trivial `𝒢`-
 -- The body is exposed so that the chain of the trivial point is the trivial chain by definition.
 @[expose]
 def trivial (T : Over S) : (twistedChainStack G Y y U β).obj (.mk (op T)) :=
-  Stack.isoInserter.mk.{u + 1, u} (modificationChainStack.trivial G Y y U T)
+  Stack.isoInserter.mk.{u + 1, u} (torsorModificationChainStack.trivial G Y y U T)
     (torsorStackAlong.pullbackTrivialIso G β T)
 
 variable (T : Over S)
@@ -132,7 +132,7 @@ variable (T : Over S)
 @[simp]
 lemma chain_app_obj_trivial :
     ((chain G Y y U β).app (.mk (op T))).toFunctor.obj (trivial G Y y U β T) =
-      modificationChainStack.trivial G Y y U T :=
+      torsorModificationChainStack.trivial G Y y U T :=
   (rfl)
 
 /-- The isomorphism `β_T^* P₀ ≅ P_k` of the trivial point is
@@ -149,13 +149,13 @@ variable {T}
 `j`-th bundle, as a group homomorphism. -/
 def autTrivialSection (j : Fin (k + 1)) :
     Aut (trivial G Y y U β T) →* ((Over.fiberProductOver Y y).obj T ⟶ G.X) :=
-  (modificationChainStack.autTrivialSection G Y y U j).comp
+  (torsorModificationChainStack.autTrivialSection G Y y U j).comp
     (Functor.mapAut (trivial G Y y U β T) ((chain G Y y U β).app (.mk (op T))).toFunctor)
 
 /-- The section `autTrivialSection G Y y U β j φ` is the one given by the automorphism of the
 trivial chain that underlies `φ`. -/
 lemma autTrivialSection_apply (j : Fin (k + 1)) (φ : Aut (trivial G Y y U β T)) :
-    autTrivialSection G Y y U β j φ = modificationChainStack.autTrivialSection G Y y U j
+    autTrivialSection G Y y U β j φ = torsorModificationChainStack.autTrivialSection G Y y U j
       (Functor.mapAut (trivial G Y y U β T) ((chain G Y y U β).app (.mk (op T))).toFunctor φ) :=
   (rfl)
 
@@ -166,7 +166,7 @@ on the bundles. -/
 lemma aut_trivial_ext {φ ψ : Aut (trivial G Y y U β T)}
     (hs : ∀ j, autTrivialSection G Y y U β j φ = autTrivialSection G Y y U β j ψ) : φ = ψ :=
   Aut.ext <| Iso.ext <| ((chain G Y y U β).app (.mk (op T))).toFunctor.map_injective <|
-    congrArg (fun φ ↦ φ.asIso.hom) (modificationChainStack.aut_trivial_ext hs)
+    congrArg (fun φ ↦ φ.asIso.hom) (torsorModificationChainStack.aut_trivial_ext hs)
 
 /-- **The automorphisms of the trivial point.** Sections `s₀, …, s_k` of `𝒢` over `T ×_S Y` come
 from an automorphism of the trivial point if and only if `s_j` and `s_{j + 1}` agree on `T ×_S U_j`
@@ -177,16 +177,16 @@ theorem exists_autTrivialSection_eq_iff
       (∀ j : Fin k, (Over.fiberProductOverMap y (Scheme.overOpensι Y (U j))).app T ≫ s j.castSucc =
         (Over.fiberProductOverMap y (Scheme.overOpensι Y (U j))).app T ≫ s j.succ) ∧
       β.app T ≫ s 0 = s (Fin.last k) := by
-  rw [← modificationChainStack.exists_autTrivialSection_eq_iff]
+  rw [← torsorModificationChainStack.exists_autTrivialSection_eq_iff]
   -- An automorphism of the trivial chain is compatible with `β` if and only if its first and its
   -- last section are.
-  have key (ψ : Aut (modificationChainStack.trivial G Y y U T)) :
+  have key (ψ : Aut (torsorModificationChainStack.trivial G Y y U T)) :
       (∃ φ : Aut (trivial G Y y U β T), Functor.mapAut (trivial G Y y U β T)
         ((chain G Y y U β).app (.mk (op T))).toFunctor φ = ψ) ↔
-      β.app T ≫ modificationChainStack.autTrivialSection G Y y U 0 ψ =
-        modificationChainStack.autTrivialSection G Y y U (Fin.last k) ψ := by
-    rw [modificationChainStack.autTrivialSection_apply,
-      modificationChainStack.autTrivialSection_apply]
+      β.app T ≫ torsorModificationChainStack.autTrivialSection G Y y U 0 ψ =
+        torsorModificationChainStack.autTrivialSection G Y y U (Fin.last k) ψ := by
+    rw [torsorModificationChainStack.autTrivialSection_apply,
+      torsorModificationChainStack.autTrivialSection_apply]
     refine Iff.trans ?_ (torsorStackAlong.pullback_app_map_comp_pullbackTrivialIso_hom_eq_iff
       G β _ _)
     have H := Stack.isoInserter.exists_map_forget_eq_iff.{u + 1, u}
