@@ -11,7 +11,9 @@ public import TauCeti.Analysis.Normed.Lp.Finsupp
 public import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 import TauCeti.Analysis.Fourier.Torus.Uniqueness
+import TauCeti.Analysis.Normed.Group.InfiniteSum
 import TauCeti.Analysis.Normed.Lp.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.ENorm
 import TauCeti.MeasureTheory.Function.LpSeminorm.Count
 
 /-!
@@ -66,13 +68,6 @@ variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] {d : Type*} [Fin
 
 /-! ### The coefficient operator -/
 
-/-- Under a torus bound at `(p, q)`, the Fourier coefficients of `f ∈ Lᵖ(𝕋ᵈ; X)` form an element of
-`ℓ^q(ℤᵈ; X)`. -/
-theorem TorusBound.memℓp_mFourierCoeff (h : TorusBound X d p q A) (hq : q ≠ 0)
-    {f : UnitAddTorus d → X} (hf : MemLp f p) : Memℓp (mFourierCoeff f) q :=
-  (memℓp_iff_eLpNorm_count_lt_top hq).2 <| (h.eLpNorm_mFourierCoeff_le hf).trans_lt <|
-    ENNReal.mul_lt_top ENNReal.coe_lt_top hf.eLpNorm_lt_top
-
 variable [Fact (1 ≤ p)] [Fact (1 ≤ q)]
 
 /-- **The coefficient operator.** A torus bound at `(p, q)` makes `f ↦ f̂` a bounded linear operator
@@ -90,10 +85,9 @@ def TorusBound.mFourierCoeffCLM (h : TorusBound X d p q A) :
           (Lp.coeFn_smul a f).filter_mono (ae_mono volume_eq_pi_haarAddCircle.ge)).trans <|
         funext <| mFourierCoeff_smul a f }
     A fun f ↦ by
-      rw [← toReal_eNorm, ← toReal_eNorm, ← ENNReal.coe_toReal, ← ENNReal.toReal_mul,
-        ← lp.eLpNorm_count, Lp.eNorm_def]
-      exact ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top (Lp.eLpNorm_ne_top f))
-        (h.eLpNorm_mFourierCoeff_le (Lp.memLp f))
+      refine (enorm_le_coe_mul_enorm_iff _ _ A).1 ?_
+      rw [← lp.eLpNorm_count, Lp.eNorm_def]
+      exact h.eLpNorm_mFourierCoeff_le (Lp.memLp f)
 
 /-- The coefficient operator sends `f` to its Fourier coefficients. -/
 @[simp]
@@ -101,6 +95,14 @@ theorem TorusBound.coeFn_mFourierCoeffCLM (h : TorusBound X d p q A)
     (f : Lp X p (volume : Measure (UnitAddTorus d))) :
     ⇑(h.mFourierCoeffCLM f) = mFourierCoeff f :=
   (rfl)
+
+/-- The coefficient operator sends a mode to a sequence with a single nonzero term. -/
+@[simp]
+theorem TorusBound.mFourierCoeffCLM_mFourierSMulLp [DecidableEq (d → ℤ)] [CompleteSpace X]
+    (h : TorusBound X d p q A) (n : d → ℤ) (x : X) :
+    h.mFourierCoeffCLM (mFourierSMulLp p n x) = lp.single q n x :=
+  lp.ext <| by
+    rw [h.coeFn_mFourierCoeffCLM, mFourierCoeff_mFourierSMulLp, lp.coeFn_single]
 
 /-- A torus bound bounds the norm of the coefficient operator. -/
 theorem TorusBound.norm_mFourierCoeffCLM_le (h : TorusBound X d p q A) : ‖h.mFourierCoeffCLM‖ ≤ A :=
@@ -134,28 +136,31 @@ theorem TorusBound.eNorm_mFourierCoeffCLM (h : TorusBound X d p q A) :
   refine le_antisymm ?_ (TorusBound.torusENorm_le (A := ‖h.mFourierCoeffCLM‖₊) <|
     torusBound_iff_exists_continuousLinearMap.2 ⟨_, le_rfl, h.coeFn_mFourierCoeffCLM⟩)
   rw [torusENorm_def]
-  exact le_iInf₂ fun B hB ↦ ENNReal.coe_le_coe.2 hB.norm_mFourierCoeffCLM_le
+  refine le_iInf₂ fun B hB ↦ ?_
+  have hop : h.mFourierCoeffCLM = hB.mFourierCoeffCLM := ContinuousLinearMap.ext fun f ↦
+    lp.ext <| by rw [h.coeFn_mFourierCoeffCLM, hB.coeFn_mFourierCoeffCLM]
+  rw [hop]
+  exact ENNReal.coe_le_coe.2 hB.norm_mFourierCoeffCLM_le
 
 /-! ### The synthesis operator -/
 
 /-- A lattice bound at `(p, q)` bounds finite sums of modes in `L^q(𝕋ᵈ; X)` by the `ℓᵖ` norm of
-their coefficients. -/
+their coefficients. The frequencies `k i` may repeat. -/
 theorem LatticeBound.norm_sum_mFourierSMulLp_le [DecidableEq (d → ℤ)] (h : LatticeBound X d p q A)
-    (s : Finset (d → ℤ)) (c : (d → ℤ) → X) :
-    ‖∑ n ∈ s, mFourierSMulLp q n (c n)‖ ≤
-      A * ‖∑ n ∈ s, lp.single (E := fun _ : d → ℤ ↦ X) p n (c n)‖ := by
-  let b : (d → ℤ) →₀ X := ∑ n ∈ s, Finsupp.single n (c n)
-  have hb : Finsupp.toLp p b = ∑ n ∈ s, lp.single (E := fun _ : d → ℤ ↦ X) p n (c n) := by
+    {ι : Type*} (s : Finset ι) (k : ι → d → ℤ) (c : ι → X) :
+    ‖∑ i ∈ s, mFourierSMulLp q (k i) (c i)‖ ≤
+      A * ‖∑ i ∈ s, lp.single (E := fun _ : d → ℤ ↦ X) p (k i) (c i)‖ := by
+  let b : (d → ℤ) →₀ X := ∑ i ∈ s, Finsupp.single (k i) (c i)
+  have hb : Finsupp.toLp p b = ∑ i ∈ s, lp.single (E := fun _ : d → ℤ ↦ X) p (k i) (c i) := by
     simp [b]
   have hsum (t : UnitAddTorus d) :
-      (b.sum fun n x ↦ mFourier n t • x) = ∑ n ∈ s, mFourier n t • c n := by
+      (b.sum fun n x ↦ mFourier n t • x) = ∑ i ∈ s, mFourier (k i) t • c i := by
     rw [← Finsupp.sum_finsetSum_index (fun _ ↦ smul_zero _) fun _ ↦ smul_add _]
     simp
   have hle := h.eLpNorm_finsupp_sum_mFourier_smul_le b
-  rw [funext hsum, ← eLpNorm_congr_ae (coeFn_sum_mFourierSMulLp (p := q) s c), ← Lp.eNorm_def,
-    ← Finsupp.coeFn_toLp p b, lp.eLpNorm_count, hb] at hle
-  rw [← toReal_eNorm, ← toReal_eNorm, ← ENNReal.coe_toReal, ← ENNReal.toReal_mul]
-  exact ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top eNorm_ne_top) hle
+  rw [funext hsum, ← eLpNorm_congr_ae (s.coeFn_sum_mFourierSMulLp (p := q) k c),
+    ← Lp.eNorm_def, ← Finsupp.coeFn_toLp p b, lp.eLpNorm_count, hb] at hle
+  exact (enorm_le_coe_mul_enorm_iff _ _ A).1 hle
 
 variable [CompleteSpace X]
 
@@ -164,13 +169,8 @@ variable [CompleteSpace X]
 theorem LatticeBound.summable_mFourierSMulLp (h : LatticeBound X d p q A) (hp : p ≠ ∞)
     (c : lp (fun _ : d → ℤ ↦ X) p) : Summable fun n ↦ mFourierSMulLp q n (c n) := by
   classical
-  refine summable_iff_vanishing_norm.2 fun ε hε ↦ ?_
-  obtain ⟨s, hs⟩ := summable_iff_vanishing_norm.1 (lp.hasSum_single hp c).summable
-    (ε / (A + 1)) (by positivity)
-  refine ⟨s, fun t ht ↦ (h.norm_sum_mFourierSMulLp_le t c).trans_lt ?_⟩
-  calc A * ‖∑ n ∈ t, lp.single p n (c n)‖
-      ≤ (A + 1) * ‖∑ n ∈ t, lp.single p n (c n)‖ := by gcongr; simp
-    _ < ε := (lt_div_iff₀' (by positivity)).1 (hs t ht)
+  exact (lp.hasSum_single hp c).summable.of_norm_sum_le fun s ↦
+    h.norm_sum_mFourierSMulLp_le s id c
 
 /-- **The synthesis operator.** A lattice bound at `(p, q)` with `p < ∞` makes the Fourier series
 `c ↦ ∑ₙ eₙ c n` a bounded linear operator `ℓᵖ(ℤᵈ; X) → L^q(𝕋ᵈ; X)`. The operator does not depend
@@ -187,8 +187,10 @@ def LatticeBound.synthesisCLM (h : LatticeBound X d p q A) (hp : p ≠ ∞) :
         exact (h.summable_mFourierSMulLp hp c).tsum_const_smul a }
     A fun c ↦ by
       classical
-      exact le_of_tendsto_of_tendsto' (h.summable_mFourierSMulLp hp c).hasSum.norm
-        ((lp.hasSum_single hp c).norm.const_mul (A : ℝ)) fun s ↦ h.norm_sum_mFourierSMulLp_le s c
+      have hc := lp.hasSum_single hp c
+      simpa only [LinearMap.coe_mk, AddHom.coe_mk, hc.tsum_eq] using
+        hc.summable.norm_tsum_le_of_norm_sum_le (h.summable_mFourierSMulLp hp c) fun s ↦
+          h.norm_sum_mFourierSMulLp_le s id c
 
 /-- The Fourier series `∑ₙ eₙ c n` converges unconditionally in `L^q(𝕋ᵈ; X)` to the synthesis
 operator applied to `c`. -/
@@ -206,7 +208,7 @@ theorem LatticeBound.tendsto_eLpNorm_sum_sub_synthesisCLM (h : LatticeBound X d 
       atTop (𝓝 0) := by
   refine ((Lp.tendsto_Lp_iff_tendsto_eLpNorm' _ _).1 (h.hasSum_synthesisCLM hp c)).congr fun s ↦
     eLpNorm_congr_ae ?_
-  exact (coeFn_sum_mFourierSMulLp s c).sub .rfl
+  exact (s.coeFn_sum_mFourierSMulLp id c).sub .rfl
 
 /-- The synthesis operator sends a sequence with a single nonzero term to a mode. -/
 @[simp]
@@ -231,7 +233,8 @@ theorem LatticeBound.coeFn_synthesisCLM_toLp (h : LatticeBound X d p q A) (hp : 
     h.synthesisCLM hp (Finsupp.toLp p c) =ᵐ[volume] fun t ↦ c.sum fun n x ↦ mFourier n t • x := by
   classical
   rw [Finsupp.toLp_eq_sum_single, map_sum]
-  simpa only [synthesisCLM_single, Finsupp.sum] using coeFn_sum_mFourierSMulLp c.support c
+  simpa only [synthesisCLM_single, Finsupp.sum, id_eq] using
+    c.support.coeFn_sum_mFourierSMulLp id c
 
 /-- **The Fourier coefficients of a synthesized function.** The sum of the Fourier series
 `∑ₙ eₙ c n` of `c ∈ ℓᵖ(ℤᵈ; X)` has the Fourier coefficients `c`. -/
@@ -280,11 +283,10 @@ theorem latticeBound_iff_exists_continuousLinearMap (hp : p ≠ ∞) : LatticeBo
   refine latticeBound_iff.2 fun c ↦ ?_
   have hpoly : U (Finsupp.toLp p c) =ᵐ[volume]
       fun t ↦ c.sum fun n x ↦ mFourier n t • x := by
-    refine ((Lp.memLp _).integrable Fact.out).ae_eq_of_forall_mFourierCoeff_eq
-      ((by unfold Finsupp.sum; fun_prop : Continuous _).integrable_of_hasCompactSupport
-        (.of_compactSpace _)) fun n ↦ ?_
-    rw [hU]
-    simp [Finsupp.sum, eq_comm]
+    simpa only [hU, Finsupp.coeFn_toLp, Finsupp.sum] using
+      ((Lp.memLp (U (Finsupp.toLp p c))).integrable Fact.out).ae_eq_sum_mFourier_smul_mFourierCoeff
+        (s := c.support) fun n hn ↦ by
+          rw [hU, Finsupp.coeFn_toLp, Finsupp.notMem_support_iff.1 hn]
   rw [← eLpNorm_congr_ae hpoly, ← Lp.eNorm_def, ← Finsupp.coeFn_toLp p c, lp.eLpNorm_count]
   exact (U.le_opENorm _).trans (by gcongr; exact_mod_cast hUA)
 
@@ -295,17 +297,23 @@ theorem LatticeBound.eNorm_synthesisCLM (h : LatticeBound X d p q A) (hp : p ≠
     (latticeBound_iff_exists_continuousLinearMap hp).2
       ⟨_, le_rfl, h.mFourierCoeff_synthesisCLM hp⟩)
   rw [latticeENorm_def]
-  exact le_iInf₂ fun B hB ↦ ENNReal.coe_le_coe.2 (hB.norm_synthesisCLM_le hp)
+  refine le_iInf₂ fun B hB ↦ ?_
+  have hop : h.synthesisCLM hp = hB.synthesisCLM hp := ContinuousLinearMap.ext fun c ↦
+    (h.hasSum_synthesisCLM hp c).unique (hB.hasSum_synthesisCLM hp c)
+  rw [hop]
+  exact ENNReal.coe_le_coe.2 (hB.norm_synthesisCLM_le hp)
 
 /-! ### Composing the two operators -/
 
 /-- Analysis after synthesis is the identity on `ℓᵖ(ℤᵈ; X)`. -/
+@[simp]
 theorem TorusBound.mFourierCoeffCLM_synthesisCLM (h' : TorusBound X d q p B)
     (h : LatticeBound X d p q A) (hp : p ≠ ∞) (c : lp (fun _ : d → ℤ ↦ X) p) :
     h'.mFourierCoeffCLM (h.synthesisCLM hp c) = c :=
   lp.ext (h.mFourierCoeff_synthesisCLM hp c)
 
 /-- Synthesis after analysis is the identity on `L^q(𝕋ᵈ; X)`. -/
+@[simp]
 theorem LatticeBound.synthesisCLM_mFourierCoeffCLM (h : LatticeBound X d p q A) (hp : p ≠ ∞)
     (h' : TorusBound X d q p B) (f : Lp X q (volume : Measure (UnitAddTorus d))) :
     h.synthesisCLM hp (h'.mFourierCoeffCLM f) = f :=
@@ -316,25 +324,6 @@ theorem LatticeBound.synthesisCLM_mFourierCoeffCLM (h : LatticeBound X d p q A) 
 
 variable [Fact (1 ≤ r)]
 
-omit [CompleteSpace X] in
-/-- Pairing `g ∈ Lʳ(𝕋ᵈ; X⋆)` with the mode `eₙ x` evaluates the Fourier coefficient `ĝ(-n)` at
-`x`. -/
-theorem bochnerDualMap_mFourierSMulLp_right [r.HolderConjugate q]
-    (g : Lp (StrongDual ℂ X) r (volume : Measure (UnitAddTorus d))) (n : d → ℤ) (x : X) :
-    bochnerDualMap ℂ X volume q r g (mFourierSMulLp q n x) = mFourierCoeff g (-n) x := by
-  rw [bochnerDualMap_apply_of_ae_eq .rfl (coeFn_mFourierSMulLp n x)]
-  simpa using ((ContinuousLinearMap.id ℂ (StrongDual ℂ X)).finsupp_sum_apply_mFourierCoeff
-    ((Lp.memLp g).integrable Fact.out) (Finsupp.single (-n) x)).symm
-
-/-- Pairing the mode `eₙ ξ`, `ξ ∈ X⋆`, with `f ∈ Lʳ(𝕋ᵈ; X)` evaluates `ξ` at the Fourier coefficient
-`f̂(-n)`. -/
-theorem bochnerDualMap_mFourierSMulLp_left [q.HolderConjugate r] (n : d → ℤ)
-    (ξ : StrongDual ℂ X) (f : Lp X r (volume : Measure (UnitAddTorus d))) :
-    bochnerDualMap ℂ X volume r q (mFourierSMulLp q n ξ) f = ξ (mFourierCoeff f (-n)) := by
-  rw [bochnerDualMap_apply_of_ae_eq (coeFn_mFourierSMulLp n ξ) .rfl]
-  simpa using ((ContinuousLinearMap.id ℂ (StrongDual ℂ X)).flip.finsupp_sum_apply_mFourierCoeff
-    ((Lp.memLp f).integrable Fact.out) (Finsupp.single (-n) ξ)).symm
-
 /-- **The transpose of the synthesis operator.** For conjugate exponents `q` and `r`, pairing
 `g ∈ Lʳ(𝕋ᵈ; X⋆)` with the Fourier series of `c ∈ ℓᵖ(ℤᵈ; X)` is pairing the reflected Fourier
 coefficients of `g` with `c`. -/
@@ -343,7 +332,7 @@ theorem LatticeBound.hasSum_mFourierCoeff_apply (h : LatticeBound X d p q A) (hp
     (c : lp (fun _ : d → ℤ ↦ X) p) :
     HasSum (fun n ↦ mFourierCoeff g (-n) (c n))
       (bochnerDualMap ℂ X volume q r g (h.synthesisCLM hp c)) := by
-  simpa only [bochnerDualMap_mFourierSMulLp_right] using
+  simpa only [Lp.bochnerDualMap_mFourierSMulLp_right] using
     (h.hasSum_synthesisCLM hp c).mapL (bochnerDualMap ℂ X volume q r g)
 
 /-- **The transpose of the coefficient operator.** For conjugate exponents `q` and `r`, pairing the

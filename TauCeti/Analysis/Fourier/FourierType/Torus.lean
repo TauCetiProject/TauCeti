@@ -164,6 +164,13 @@ theorem TorusBound.eLpNorm_mFourierCoeff_le (h : TorusBound X d p q A) {f : Unit
     (hf : MemLp f p) : eLpNorm (mFourierCoeff f) q Measure.count ≤ A * eLpNorm f p volume :=
   h f hf
 
+/-- Under a torus bound at `(p, q)`, the Fourier coefficients of `f ∈ Lᵖ(𝕋ᵈ; X)` form an element of
+`ℓ^q(ℤᵈ; X)`. -/
+theorem TorusBound.memℓp_mFourierCoeff (h : TorusBound X d p q A) (hq : q ≠ 0)
+    {f : UnitAddTorus d → X} (hf : MemLp f p) : Memℓp (mFourierCoeff f) q :=
+  (memℓp_iff_eLpNorm_count_lt_top hq).2 <| (h.eLpNorm_mFourierCoeff_le hf).trans_lt <|
+    ENNReal.mul_lt_top ENNReal.coe_lt_top hf.eLpNorm_lt_top
+
 /-- A larger constant is again a torus bound. -/
 theorem TorusBound.mono (h : TorusBound X d p q A) (hAB : A ≤ B) : TorusBound X d p q B :=
   fun f hf ↦ (h f hf).trans (by gcongr)
