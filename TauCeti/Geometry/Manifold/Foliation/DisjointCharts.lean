@@ -32,9 +32,10 @@ The discs are built first, finitely many at a time along a locally finite cover.
 avoid the finitely many discs already placed. A plaque of a chart meets a transverse slice of
 another chart in countably many points
 (`TauCeti.Foliation.IsFoliationChart.countable_setOf_mem_slice`), and a plaque of positive
-dimension is uncountable, so near any plaque a disc fits at some horizontal coordinate. Being
-compact, disjoint and locally finite, the discs then thicken to boxes with disjoint closures. For
-the foliation by points there is no room to move, and the statement fails.
+dimension is uncountable, so near any plaque a disc fits at some horizontal coordinate. Since the
+closed discs are compact, disjoint and locally finite, their relative interiors then thicken to
+open boxes with disjoint closures. For the foliation by points there is no room to move, and the
+statement fails.
 
 ## Main definitions
 
@@ -211,9 +212,9 @@ private theorem countable_plaque_inter_carrier (D : Disc F P Q m)
   rw [← he, hr]
   exact hw.1
 
-/-- In a chart onto a ball, above every transverse coordinate `v` near the centre there is an open
-box of admissible positions: small discs with centre `v` there avoid a given finite union of
-discs. -/
+/-- In a chart onto a product of a ball and a set `B`, every transverse coordinate `v ∈ B` has a
+ball of admissible horizontal coordinates: the closed discs of some fixed radius centred at `v`
+over that ball lie in the chart and avoid a given finite union of discs. -/
 private theorem exists_ball_prod_closedBall_subset [Nontrivial P]
     [ProperSpace Q] [T2Space M] (hm : 1 ≤ m)
     {φ : PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) m} (hφ : F.IsFoliationChart φ) {a₀ : P}
@@ -240,8 +241,9 @@ private theorem exists_ball_prod_closedBall_subset [Nontrivial P]
   exact prod_mono (Metric.ball_subset_ball (half_le_self hδ.le))
     (Metric.closedBall_subset_ball (half_lt_self hδ))
 
-/-- Finitely many disjoint small discs in one chart, avoiding a given finite union of discs, meet
-every plaque close to a given point. -/
+/-- A point `x` of an open set `W` has a neighbourhood `t` such that, for every finite set `S` of
+discs, finitely many pairwise disjoint discs in `W`, disjoint from the discs of `S`, meet every
+leaf through `t`. -/
 private theorem exists_finite_hits_nhds [Nontrivial P]
     [FiniteDimensional ℝ Q] [T2Space M] (hm : 1 ≤ m)
     {W : Set M} (hW : IsOpen W) {x : M} (hx : x ∈ W)
@@ -396,7 +398,8 @@ private theorem exists_pairwiseDisjoint_hits_univ [Nontrivial P]
     rintro _ ⟨D, rfl, rfl⟩
     exact hcU D
 
-/-- A disc thickens to a foliation chart onto a box, inside a given neighbourhood of the disc. -/
+/-- The relative interior of a closed disc thickens to the domain of a foliation chart onto an open
+box, with compact closure inside a given neighbourhood of the closed disc. -/
 private theorem exists_box [FiniteDimensional ℝ Q] [T2Space M]
     (D : Disc F P Q m) {O : Set M} (hO : IsOpen O) (hDO : D.carrier ⊆ O) :
     ∃ φ : PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) m, F.IsFoliationChart φ ∧
@@ -476,7 +479,7 @@ theorem exists_isDisjointChartFamily [T2Space M] [SigmaCompactSpace M]
   have hfin : LocallyFinite fun D : T ↦ (ψ (c D)).source := fun x ↦ by
     obtain ⟨N, hN, hNf⟩ := hψ.locallyFinite x
     exact ⟨N, hN, (hNf.preimage' fun i _ ↦ hcfin i)⟩
-  -- Thicken the discs to boxes with disjoint closures.
+  -- Thicken the relative interiors of the discs to open boxes with disjoint closures.
   let _ : MetricSpace M := TopologicalSpace.metrizableSpaceMetric M
   obtain ⟨δ, hδ, hδd⟩ := (hfin.subset hcW).exists_cthickenings_pairwiseDisjoint
     (K := fun D : T ↦ D.val.carrier) (fun D ↦ D.val.isCompact_carrier)
