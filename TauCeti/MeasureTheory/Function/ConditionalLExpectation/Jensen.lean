@@ -17,8 +17,10 @@ import TauCeti.MeasureTheory.Function.ConditionalLExpectation
 # Conditional Jensen inequality for `[0, ∞]`-valued functions
 
 Let `φ : ℝ≥0∞ → ℝ≥0∞` be convex and lower semicontinuous on a closed set `s ⊆ [0, ∞]`, and let
-`X` be a random variable with values in `s`. Then `φ (E[X | m]) ≤ E[φ ∘ X | m]` almost everywhere,
-for Mathlib's conditional expectation `MeasureTheory.condLExp` of `[0, ∞]`-valued functions.
+`X` be a random variable with values in `s`. If the measure is σ-finite on the sub-σ-algebra `m`,
+then `φ (E[X | m]) ≤ E[φ ∘ X | m]` almost everywhere, for Mathlib's conditional expectation
+`MeasureTheory.condLExp` of `[0, ∞]`-valued functions. The σ-finiteness on `m` is assumed in all
+results of this file: otherwise `condLExp` is `0` by convention.
 
 Mathlib's `ConvexOn.map_condExp_le` is about real-valued convex functions and requires `X` and
 `φ ∘ X` to be integrable. Here `X` and `φ ∘ X` may have infinite expectations, and `φ` may take the
@@ -74,9 +76,9 @@ private lemma ae_forall_affine_condLExp_le (hm : m ≤ m₀) [SigmaFinite (P.tri
   rw [h4, h5, Pi.add_apply, Pi.add_apply, h6, Pi.add_apply, h2, h3, hc, hc] at h1
   simpa using h1
 
-/-- **A conditional expectation stays in a closed convex set.** If `X` takes its values in a closed
-convex subset `s` of `[0, ∞]`, so does `E[X | m]`, almost everywhere. The function `X` need not be
-measurable. -/
+/-- **A conditional expectation stays in a closed convex set.** Let the measure be σ-finite on the
+sub-σ-algebra `m`. If `X` takes its values in a closed convex subset `s` of `[0, ∞]`, so does
+`E[X | m]`, almost everywhere. The function `X` need not be measurable. -/
 theorem Convex.condLExp_mem (hs : Convex ℝ≥0 s) (hsc : IsClosed s) (hm : m ≤ m₀)
     [SigmaFinite (P.trim hm)] (hXs : ∀ᵐ ω ∂P, X ω ∈ s) :
     ∀ᵐ ω ∂P, P⁻[X | m] ω ∈ s := by
@@ -91,10 +93,10 @@ theorem Convex.condLExp_mem (hs : Convex ℝ≥0 s) (hsc : IsClosed s) (hm : m �
 namespace ConvexOn
 
 /-- **Conditional Jensen inequality for `[0, ∞]`-valued functions.** Let `φ` be convex and lower
-semicontinuous on a closed set `s ⊆ [0, ∞]`, and let `X` take its values in `s`. Then
-`φ (E[X | m]) ≤ E[φ ∘ X | m]` almost everywhere. No integrability is assumed, and `φ` may take the
-value `∞`. Only `φ ∘ X` has to be almost everywhere measurable; if `X` is, this holds by
-`LowerSemicontinuousOn.comp_aemeasurable`. -/
+semicontinuous on a closed set `s ⊆ [0, ∞]`, let `X` take its values in `s`, and let the measure be
+σ-finite on the sub-σ-algebra `m`. Then `φ (E[X | m]) ≤ E[φ ∘ X | m]` almost everywhere. No
+integrability is assumed, and `φ` may take the value `∞`. Only `φ ∘ X` has to be almost everywhere
+measurable; if `X` is, this holds by `LowerSemicontinuousOn.comp_aemeasurable`. -/
 theorem map_condLExp_le (hφ : ConvexOn ℝ≥0 s φ) (hlsc : LowerSemicontinuousOn φ s)
     (hs : IsClosed s) (hm : m ≤ m₀) [SigmaFinite (P.trim hm)]
     (hφX : AEMeasurable[m₀] (fun ω ↦ φ (X ω)) P) (hXs : ∀ᵐ ω ∂P, X ω ∈ s) :
@@ -104,8 +106,9 @@ theorem map_condLExp_le (hφ : ConvexOn ℝ≥0 s φ) (hlsc : LowerSemicontinuou
   obtain ⟨p, q, r, u, hle, hlt'⟩ := hφ.exists_nnrat_affine_le_of_lt hlsc hs hlt.ne_top fun _ ↦ hlt
   exact (hω p q r u hle).not_gt hlt'
 
-/-- Conditioning decreases the integral of a convex function: `∫⁻ φ (E[X | m]) ≤ ∫⁻ φ ∘ X`. Only
-`φ ∘ X` has to be almost everywhere measurable. -/
+/-- Conditioning on a sub-σ-algebra `m` on which the measure is σ-finite decreases the integral of a
+convex function: `∫⁻ φ (E[X | m]) ≤ ∫⁻ φ ∘ X`. Here `φ` is convex and lower semicontinuous on a
+closed set containing the values of `X`, and only `φ ∘ X` has to be almost everywhere measurable. -/
 theorem lintegral_comp_condLExp_le (hφ : ConvexOn ℝ≥0 s φ) (hlsc : LowerSemicontinuousOn φ s)
     (hs : IsClosed s) (hm : m ≤ m₀) [SigmaFinite (P.trim hm)]
     (hφX : AEMeasurable[m₀] (fun ω ↦ φ (X ω)) P) (hXs : ∀ᵐ ω ∂P, X ω ∈ s) :
@@ -113,7 +116,9 @@ theorem lintegral_comp_condLExp_le (hφ : ConvexOn ℝ≥0 s φ) (hlsc : LowerSe
   (lintegral_mono_ae (hφ.map_condLExp_le hlsc hs hm hφX hXs)).trans_eq (lintegral_condLExp hm P _)
 
 /-- The integral `∫⁻ φ (E[X | m])` of a convex function of a conditional expectation is monotone in
-the sub-σ-algebra `m`. The function `X` need not be measurable. -/
+the sub-σ-algebra `m`: if `m ≤ m₁` and the measure is σ-finite on the smaller σ-algebra `m`, the
+integral for `m` is at most the integral for `m₁`. Here `φ` is convex and lower semicontinuous on a
+closed set containing the values of `X`, and `X` need not be measurable. -/
 theorem lintegral_comp_condLExp_mono (hφ : ConvexOn ℝ≥0 s φ) (hlsc : LowerSemicontinuousOn φ s)
     (hs : IsClosed s) (hle : m ≤ m₁) (hm₁ : m₁ ≤ m₀) [SigmaFinite (P.trim (hle.trans hm₁))]
     (hXs : ∀ᵐ ω ∂P, X ω ∈ s) :

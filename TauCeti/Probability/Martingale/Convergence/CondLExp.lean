@@ -119,9 +119,9 @@ theorem ConvexOn.tendsto_lintegral_comp_condLExp (hφ : ConvexOn ℝ≥0 s φ)
 namespace TauCeti.MeasureTheory
 
 /-- **One sequence of finite σ-algebras for all convex functions.** Let `P` be finite and let `X`
-have a finite integral. There is a filtration of finite σ-algebras, depending on `X` and `P` only,
-along which `∫⁻ φ (E[X | ℱ n])` converges to `∫⁻ φ ∘ X` for every `φ` which is convex and lower
-semicontinuous on a closed set containing the values of `X`. -/
+be almost everywhere measurable with a finite integral. There is a filtration of finite σ-algebras,
+depending on `X` and `P` only, along which `∫⁻ φ (E[X | ℱ n])` converges to `∫⁻ φ ∘ X` for every `φ`
+which is convex and lower semicontinuous on a closed set containing the values of `X`. -/
 theorem exists_filtration_finite_tendsto_lintegral_comp_condLExp [IsFiniteMeasure P]
     (hX : AEMeasurable X P) (hXi : ∫⁻ ω, X ω ∂P ≠ ∞) :
     ∃ ℱ : Filtration ℕ m₀, (∀ n, {A | MeasurableSet[ℱ n] A}.Finite) ∧
