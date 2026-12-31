@@ -28,8 +28,9 @@ points where the projection `Re (conj w · r(z))` takes a given value `c` are ze
 of degree at most `2N`; unless the projection is constant there are at most `2N` of them. If
 `|r| ≤ M` on the circle the projection takes values in `[-M, M]`, and Banach's indicatrix formula
 bounds its variation by `2N · 2M`. By Crofton's formula the length is `π / 2` times the mean of
-these variations over all directions, hence at most `2πNM`. Replacing the intersection count with
-great circles of the Riemann sphere by the count with lines of the plane suffices here.
+these variations over all directions, hence at most `2πNM`. Spijker's original proof counts
+intersections with great circles of the Riemann sphere; this planar argument with lines and
+Crofton's formula is due to Wegert and Trefethen.
 
 ## Main results
 
@@ -44,6 +45,8 @@ great circles of the Riemann sphere by the count with lines of the plane suffice
 
 * M. N. Spijker, *On a conjecture by LeVeque and Trefethen related to the Kreiss matrix theorem*,
   BIT **31** (1991), 551–555.
+* E. Wegert and L. N. Trefethen, *From the Buffon needle problem to the Kreiss matrix theorem*,
+  Amer. Math. Monthly **101** (1994), 132–139.
 * L. N. Trefethen and M. Embree, *Spectra and Pseudospectra*, Princeton University Press, 2005,
   Theorem 18.2, p. 180, and pp. 182–183.
 -/
