@@ -67,8 +67,11 @@ is fixed by the elements of `K₀` trivial on `S`, and `v` has Hecke polynomial 
   elements trivial at `{w, conj w}`.
 * `Representation.isSplitHeckeEigenform_iff`, `Representation.IsSplitHeckeEigenform.ne_zero`,
   `Representation.IsSplitHeckeEigenform.eventually`,
-  `Representation.IsSplitHeckeEigenform.eventually_eq`: characteristic API and eventual uniqueness
-  for `IsSplitHeckeEigenform`.
+  `Representation.IsSplitHeckeEigenform.eventually_eq`,
+  `Representation.IsSplitHeckeEigenform.map`, `Representation.IsSplitHeckeEigenform.of_map`,
+  `Subrepresentation.isSplitHeckeEigenform_toRepresentation_iff`: characteristic API, eventual
+  uniqueness, and stability under intertwiners (reflected by injective ones) and
+  subrepresentations for `IsSplitHeckeEigenform`.
 * `Representation.isSphericalOff_iff`, `Representation.IsSphericalOff.ne_zero`,
   `Representation.IsSphericalOff.apply_eq`,
   `Representation.IsSphericalOff.hasSplitHeckePolynomialAt`,
@@ -307,6 +310,39 @@ theorem IsSplitHeckeEigenform.eventually_eq (hv : Function.Injective (fun a : A 
   obtain ⟨hsplit, hPw⟩ := hw hq
   obtain ⟨_, hP'w⟩ := hw' hq
   exact hPw.unique hv hP'w
+
+/-- A linear map intertwining `ρ` and `ρ'` preserves `IsSplitHeckeEigenform` whenever it does not
+annihilate `v`. -/
+theorem IsSplitHeckeEigenform.map {W' : Type*} [AddCommMonoid W'] [Module A W']
+    {ρ' : Representation A (finiteAdelicUnitaryGroup E (Fin n)) W'}
+    (L : W →ₗ[A] W') (hLv : L v ≠ 0)
+    (hL : ∀ (g : finiteAdelicUnitaryGroup E (Fin n)) (y : W), L (ρ g y) = ρ' g (L y))
+    (hP : ρ.IsSplitHeckeEigenform v P) : ρ'.IsSplitHeckeEigenform (L v) P :=
+  isSplitHeckeEigenform_iff.2 ⟨hLv,
+    hP.eventually.mono fun _ hw hp ↦
+      let ⟨hsplit, hQ⟩ := hw hp
+      ⟨hsplit, hQ.map L fun _ ↦ hL _⟩⟩
+
+/-- An injective linear map intertwining `ρ` and `ρ'` reflects `IsSplitHeckeEigenform`: if `L v`
+is a split Hecke eigenform for `P`, so is `v`. -/
+theorem IsSplitHeckeEigenform.of_map {W' : Type*} [AddCommMonoid W'] [Module A W']
+    {ρ' : Representation A (finiteAdelicUnitaryGroup E (Fin n)) W'}
+    (L : W →ₗ[A] W') (hL_inj : Function.Injective L)
+    (hL : ∀ (g : finiteAdelicUnitaryGroup E (Fin n)) (y : W), L (ρ g y) = ρ' g (L y))
+    (hP : ρ'.IsSplitHeckeEigenform (L v) P) : ρ.IsSplitHeckeEigenform v P :=
+  isSplitHeckeEigenform_iff.2 ⟨fun h ↦ hP.ne_zero (by rw [h, map_zero]),
+    hP.eventually.mono fun _ hw hp ↦
+      let ⟨hsplit, hQ⟩ := hw hp
+      ⟨hsplit, hQ.of_map L hL_inj fun _ ↦ hL _⟩⟩
+
+/-- A vector of a subrepresentation `U` of `ρ` is a split Hecke eigenform for `P` in `U` exactly
+when it is in `ρ`. -/
+theorem _root_.Subrepresentation.isSplitHeckeEigenform_toRepresentation_iff
+    (U : Subrepresentation ρ) {u : U.toSubmodule} :
+    U.toRepresentation.IsSplitHeckeEigenform u P ↔ ρ.IsSplitHeckeEigenform u.val P :=
+  ⟨fun h ↦ h.map (ρ := U.toRepresentation) U.toSubmodule.subtype
+      (fun h0 ↦ h.ne_zero (Subtype.ext h0)) U.coe_toRepresentation_apply,
+    .of_map U.toSubmodule.subtype Subtype.val_injective U.coe_toRepresentation_apply⟩
 
 end IsSplitHeckeEigenform
 

@@ -15,6 +15,7 @@ public import TauCeti.Topology.Algebra.ValuationSubring
 import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.RingTheory.Ideal.Quotient.Coprime
 import TauCeti.Topology.Algebra.Valued.Nonarchimedean
+import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 
 /-!
 # The ring of integers of a single adic completion
@@ -31,6 +32,8 @@ Everything here concerns one completion. The comparison of two completions along
 
 ## Main results
 
+* `TauCeti.exists_irreducible_algebraMap_eq_of_valued_eq_exp_neg_one`: an element of `K_v` of
+  valuation `exp (-1)` lifts to an irreducible element of `𝒪_v`.
 * `IsDedekindDomain.HeightOneSpectrum.adicCompletion_charZero`: a completion of a field of
   characteristic zero has characteristic zero.
 * `algebraMap_adicCompletion_eq_algebraMap_adicCompletionIntegers` (in the same namespace): an
@@ -176,6 +179,17 @@ theorem isUniformizer_adicCompletion_iff {x : v.adicCompletion K} :
     Valuation.IsRankOneDiscrete.generator_eq_exp_neg_one_of_surjective
       (v.valuedAdicCompletion_surjective K)]
   rfl
+
+/-- An element of an adic completion with normalized valuation `exp (-1)` lifts to an irreducible
+element of its ring of integers. -/
+theorem exists_irreducible_algebraMap_eq_of_valued_eq_exp_neg_one {x : v.adicCompletion K}
+    (hx : Valued.v x = exp (-1)) :
+    ∃ ϖ₀ : v.adicCompletionIntegers K,
+      Irreducible ϖ₀ ∧ algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K) ϖ₀ = x := by
+  have hu := isUniformizer_adicCompletion_iff.mpr hx
+  let ϖ₀ : v.adicCompletionIntegers K :=
+    ⟨x, (IsDedekindDomain.HeightOneSpectrum.mem_adicCompletionIntegers R K v).2 hu.val_lt_one.le⟩
+  exact ⟨ϖ₀, (Valuation.irreducible_iff_isUniformizer _ ϖ₀).2 hu, rfl⟩
 
 end TauCeti
 

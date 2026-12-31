@@ -10,6 +10,7 @@ public import Mathlib.Topology.MetricSpace.Ultra.Basic
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.MostFrobenii.Charpoly
 public import TauCeti.RepresentationTheory.Semisimple.CharacterCancellation
 import Mathlib.Analysis.Normed.Ring.Lemmas
+import TauCeti.Algebra.Polynomial.Monic
 import TauCeti.RepresentationTheory.Character.Charpoly.Ultrametric
 
 /-!
@@ -113,19 +114,10 @@ theorem finrank_eq_add_card_of_mostFrobenii_approx {F K M ι : Type*}
   have hQdeg : Q.natDegree = n + Fintype.card ι := by
     rw [hmon.natDegree_mul hR, hdeg, Polynomial.natDegree_finsetProd_X_sub_C_eq_card]
     simp
-  by_contra hne; rcases lt_or_gt_of_ne hne with hlt | hgt
-  · have hlead : ((ρ y.frob).charpoly - Q).coeff Q.natDegree = -1 := by
-      simp [coeff_eq_zero_of_natDegree_lt ((ρ y.frob).charpoly_natDegree.trans_lt (hQdeg ▸ hlt)),
-        hQmon.coeff_natDegree]
-    have h := hy Q.natDegree
-    rw [hlead, norm_neg, norm_one] at h
-    linarith
-  · have hlead : ((ρ y.frob).charpoly - Q).coeff (ρ y.frob).charpoly.natDegree = 1 := by
-      simp [coeff_eq_zero_of_natDegree_lt (hQdeg.trans_lt ((ρ y.frob).charpoly_natDegree ▸ hgt)),
-        (ρ y.frob).charpoly_monic.coeff_natDegree]
-    have h := hy (ρ y.frob).charpoly.natDegree
-    rw [hlead, norm_one] at h
-    linarith
+  rw [← (ρ y.frob).charpoly_natDegree, ← hQdeg]
+  exact (ρ y.frob).charpoly_monic.natDegree_eq_of_coeff_sub_ne hQmon
+    (fun h ↦ by have := hy (ρ y.frob).charpoly.natDegree; rw [h, norm_one] at this; linarith)
+    (fun h ↦ by have := hy Q.natDegree; rw [h, norm_neg, norm_one] at this; linarith)
 
 /-- If a finite-dimensional continuous representation `ρ` of `Gal(F^alg/F)` over a normed field `K`
 has Frobenius characteristic polynomials approximated along `mostFrobenii F` by

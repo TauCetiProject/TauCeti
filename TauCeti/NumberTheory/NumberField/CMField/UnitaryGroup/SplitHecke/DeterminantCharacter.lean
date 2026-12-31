@@ -11,7 +11,6 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unique
 import TauCeti.NumberTheory.HeckeRing.GLn.HeckePolynomial.GaussianBinomial
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
-import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 
 /-!
 # Hecke polynomials of determinant characters at split places
@@ -147,14 +146,12 @@ theorem hasSplitHeckePolynomialAt_of_character (hχ : ∀ g, τ g m = (χ g : B)
     (ϖ : (w.adicCompletion E)ˣ) (hϖ : Valued.v (ϖ : w.adicCompletion E) = WithZero.exp (-1)) :
     τ.HasSplitHeckePolynomialAt w hw m (Polynomial.X - Polynomial.C
       (χ (ofSplitPlace E (Fin 1) w hw (GeneralLinearGroup.scalar (Fin 1) ϖ)) : B)) := by
-  have h := TauCeti.isUniformizer_adicCompletion_iff.mpr hϖ
-  let ϖ₀ : w.adicCompletionIntegers E :=
-    ⟨ϖ, (HeightOneSpectrum.mem_adicCompletionIntegers _ _ _).2 h.val_lt_one.le⟩
-  have hϖ₀ : Irreducible ϖ₀ := (Valuation.irreducible_iff_isUniformizer _ ϖ₀).2 h
+  obtain ⟨ϖ₀, hϖ₀, hπ⟩ :=
+    TauCeti.exists_irreducible_algebraMap_eq_of_valued_eq_exp_neg_one hϖ
   let ψ : (w.adicCompletion E)ˣ →* B := (Units.coeHom B).comp
     ((χ.comp (ofSplitPlace E (Fin 1) w hw)).comp (GeneralLinearGroup.scalar (Fin 1)))
   have hψ := τ.hasSplitHeckePolynomialAt_of_det_character (v := m) (hw := hw) ψ (fun a ↦ ?_)
-    (fun g ↦ ?_) hϖ₀ (π := ϖ) rfl
+    (fun g ↦ ?_) hϖ₀ (π := ϖ) hπ
   · simpa only [Finset.prod_range_one, pow_zero, mul_one, ψ, MonoidHom.comp_apply,
       Units.coeHom_apply] using hψ
   · simp only [ψ, MonoidHom.comp_apply, Units.coeHom_apply]

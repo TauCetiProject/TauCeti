@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Polynomial.Norm
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.MostFrobenii.Charpoly
+import TauCeti.Algebra.Polynomial.Monic
 import TauCeti.Analysis.Polynomial.SupNorm.Basic
 import TauCeti.LinearAlgebra.Charpoly.Trace
 import TauCeti.RepresentationTheory.Continuous.BrauerNesbitt
@@ -45,11 +46,15 @@ topological ring and `M` carries the module topology.
   polynomials along most Frobenii gives attachment.
 * `TauCeti.ContinuousRep.IsAttached.isOpen_subgroup`: the domain subgroup of a representation
   attached along `S.subtype` is open in `G_F`.
+* `TauCeti.ContinuousRep.IsAttached.finrank_eq`: if `K` is `T1`, `mostFrobeniiAt F (j x)` is
+  proper, and along it `P` is eventually monic of degree `n`, then `Module.finrank K M = n`.
 * `TauCeti.ContinuousRep.IsAttached.eventually_coeff_mem_mostFrobeniiAt`: the fiberwise
   approximation along most Frobenii at any `g`, in the form taken by the lemmas of
   `TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.MostFrobenii.Charpoly`.
 * `TauCeti.ContinuousRep.IsAttached.tendsto_charpoly_coeff`: the `i`-th coefficient of `P w`
   tends to that of `det (X - ρ x)` along most Frobenii at `j x`.
+* `TauCeti.ContinuousRep.IsAttached.charpoly_eq_of_tendsto`: if the coefficients of `P y.place`
+  converge along `mostFrobeniiAt F (j x)` to those of `Q : K[X]`, then `(ρ x).charpoly = Q`.
 * `TauCeti.ContinuousRep.IsAttached.charpoly_eq`: two representations attached to `P` have the
   same characteristic polynomial at `x`, `x'` with `j x = j' x'`, if most Frobenii at `j x` is
   proper, `K` is a Hausdorff topological ring and `M`, `N` carry the module topology.
@@ -205,6 +210,25 @@ theorem eventually_coeff_mem_mostFrobeniiAt (h : ρ.IsAttached P j)
   mostFrobeniiAt_le_mostFrobenii g <|
     (h.eventually_coeff_mem hU).mono fun _ hy z hz ↦ hy z hz i
 
+/-- If `ρ`, read through `j`, is attached to `P`, `K` is `T1`, `mostFrobeniiAt F (j x)` is proper,
+and along `mostFrobeniiAt F (j x)` the polynomials `P y.place` are eventually monic of degree `n`,
+then `Module.finrank K M = n`. -/
+theorem finrank_eq [T1Space K] (h : ρ.IsAttached P j) {x : H} [NeBot (mostFrobeniiAt F (j x))]
+    {n : ℕ} (hmon : ∀ᶠ y : FrobeniusDatum F in mostFrobeniiAt F (j x),
+      (P y.place).Monic ∧ (P y.place).natDegree = n) :
+    Module.finrank K M = n := by
+  have hU : ({(1 : K), -1}ᶜ : Set K) ∈ 𝓝 (0 : K) :=
+    (isClosed_singleton.union isClosed_singleton).isOpen_compl.mem_nhds (by
+      simp [Set.mem_compl_iff, zero_ne_one])
+  have h_range : ∀ᶠ y : FrobeniusDatum F in mostFrobeniiAt F (j x), y.frob ∈ Set.range j :=
+    tendsto_frob_mostFrobeniiAt (j x) (h.isOpenMap.isOpen_range.mem_nhds ⟨x, rfl⟩)
+  obtain ⟨y, ⟨z, hz⟩, ⟨hPm, hPd⟩, hy⟩ :=
+    (h_range.and (hmon.and (mostFrobeniiAt_le_mostFrobenii (j x)
+      (h.eventually_coeff_mem hU)))).exists
+  rw [← (ρ z).charpoly_natDegree, ← hPd]
+  exact (ρ z).charpoly_monic.natDegree_eq_of_coeff_sub_ne hPm
+    (fun hc ↦ hy z hz _ (.inl hc)) (fun hc ↦ hy z hz _ (.inr hc))
+
 variable [IsTopologicalRing K] [IsModuleTopology K M] [IsModuleTopology K N]
 
 /-- If `ρ`, read through `j`, is attached to `P`, then for every `x : H` and every `i`, the `i`-th
@@ -220,17 +244,23 @@ theorem tendsto_charpoly_coeff (h : ρ.IsAttached P j) (x : H) (i : ℕ) :
 
 variable [T2Space K]
 
+/-- If `ρ`, read through `j`, is attached to `P`, `K` is a Hausdorff topological field, `M` carries
+the module topology, `mostFrobeniiAt F (j x)` is proper, and every coefficient `(P y.place).coeff i`
+tends to `Q.coeff i` along `mostFrobeniiAt F (j x)`, then `(ρ x).charpoly = Q`. -/
+theorem charpoly_eq_of_tendsto (hρ : ρ.IsAttached P j) {x : H} [NeBot (mostFrobeniiAt F (j x))]
+    {Q : K[X]} (hQ : ∀ i : ℕ, Tendsto (fun y : FrobeniusDatum F ↦ (P y.place).coeff i)
+      (mostFrobeniiAt F (j x)) (𝓝 (Q.coeff i))) :
+    (ρ x).charpoly = Q := by
+  ext i
+  exact tendsto_nhds_unique (hρ.tendsto_charpoly_coeff x i) (hQ i)
+
 /-- Two representations attached to the same system `P`, through `j` and `j'`, have the same
 characteristic polynomial at `x` and `x'` whenever `j x = j' x'` and most Frobenii at `j x` is a
 proper filter, for `K` a Hausdorff topological ring and `M`, `N` with the module topology. -/
 theorem charpoly_eq (hρ : ρ.IsAttached P j) (hσ : σ.IsAttached P j') {x : H} {x' : H'}
     [NeBot (mostFrobeniiAt F (j x))] (hxx' : j x = j' x') :
     (ρ x).charpoly = (σ x').charpoly :=
-  ρ.charpoly_eq_of_mostFrobeniiAt_approx σ (j := j) (j' := j') (x := x) (x' := x')
-    (fun _ hs ↦ hρ.isOpenMap.image_mem_nhds hs) (fun _ hs ↦ hσ.isOpenMap.image_mem_nhds hs)
-    (P := fun y ↦ P y.place)
-    (fun i _ hU ↦ hρ.eventually_coeff_mem_mostFrobeniiAt (j x) i hU)
-    (fun i _ hU ↦ hσ.eventually_coeff_mem_mostFrobeniiAt (j' x') i hU) hxx'
+  hρ.charpoly_eq_of_tendsto fun i ↦ hxx' ▸ hσ.tendsto_charpoly_coeff x' i
 
 /-- Two representations attached to the same system `P`, through `j` and `j'`, have the same trace
 at `x` and `x'` whenever `j x = j' x'` and most Frobenii at `j x` is a proper filter, for `K` a
