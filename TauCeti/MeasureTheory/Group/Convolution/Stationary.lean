@@ -142,6 +142,14 @@ theorem isSMulStationary_iff_forall_lintegral [SFinite ν] :
   · rw [← lintegral_smulConv hf.aemeasurable, h.smulConv_eq]
   · rw [lintegral_smulConv hf.aemeasurable, h f hf]
 
+omit [SMul G X] [MeasurableSMul₂ G X] in
+private lemma eq_zero_of_infinite_mass_mul_real [IsFiniteMeasure ν] (hμ : ¬ IsFiniteMeasure μ)
+    (h : μ.real Set.univ * ν.real Set.univ = ν.real Set.univ) : ν = 0 := by
+  have hμ' : μ.real Set.univ = 0 := by
+    rw [measureReal_def, not_isFiniteMeasure_iff.1 hμ, ENNReal.toReal_top]
+  rw [hμ', zero_mul] at h
+  exact measure_univ_eq_zero.1 ((measureReal_eq_zero_iff (measure_ne_top ν _)).1 h.symm)
+
 /-- A finite measure `ν` is `μ`-stationary if and only if
 `∫ g, ∫ x, f (g • x) ∂ν ∂μ = ∫ x, f x ∂ν` for every bounded measurable real function `f`. -/
 @[to_additive /-- A finite measure `ν` is `μ`-stationary if and only if
@@ -165,12 +173,8 @@ theorem isSMulStationary_iff_forall_integral [IsFiniteMeasure ν] :
       hint hf hC, h _ hf hC]
   · -- If `μ` is infinite, the equation for `f = 1` says that `ν` has total mass zero.
     have h1 := h (fun _ ↦ 1) measurable_const ⟨1, fun _ ↦ norm_one.le⟩
-    have hμ' : μ.real Set.univ = 0 := by
-      rw [measureReal_def, not_isFiniteMeasure_iff.1 hμ, ENNReal.toReal_top]
-    simp only [integral_const, hμ', smul_eq_mul, mul_one, zero_mul] at h1
-    have hν : ν = 0 :=
-      measure_univ_eq_zero.1 ((measureReal_eq_zero_iff (measure_ne_top ν _)).1 h1.symm)
-    rw [hν]
+    rw [eq_zero_of_infinite_mass_mul_real hμ (ν := ν) (by
+      simpa only [integral_const, smul_eq_mul, mul_one] using h1)]
     exact isSMulStationary_zero μ
 
 /-- A finite measure is stationary exactly when averaging a bounded measurable real function
@@ -187,14 +191,11 @@ theorem isSMulStationary_iff_forall_integral_symm [IsFiniteMeasure ν] :
     have hi : Integrable f (μ.smulConv ν) :=
       .of_bound hf.aestronglyMeasurable C (ae_of_all _ hC)
     rw [← integral_smulConv hi, ← integral_smulConv_symm hi]
-  have hμ' : μ.real Set.univ = 0 := by
-    rw [measureReal_def, not_isFiniteMeasure_iff.1 hμ, ENNReal.toReal_top]
   constructor <;> intro h
   all_goals
     have h1 := h (fun _ ↦ 1) measurable_const ⟨1, fun _ ↦ norm_one.le⟩
-    simp only [integral_const, hμ', smul_eq_mul, mul_one, zero_mul, mul_zero] at h1
-    have hν : ν = 0 :=
-      measure_univ_eq_zero.1 ((measureReal_eq_zero_iff (measure_ne_top ν _)).1 h1.symm)
+    have hν : ν = 0 := eq_zero_of_infinite_mass_mul_real hμ (by
+      simpa only [integral_const, smul_eq_mul, one_mul, mul_comm] using h1)
     simp [hν]
 
 /-- For s-finite `μ` and `ν`, stationarity of `ν` for `μ` is equivalent to invariance under
