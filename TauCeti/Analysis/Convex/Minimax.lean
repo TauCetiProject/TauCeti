@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Convex.Function
 public import Mathlib.Topology.Instances.EReal.Lemmas
 public import Mathlib.Topology.Semicontinuity.Basic
+import Mathlib.Analysis.Normed.Order.UpperLower
 import Mathlib.Topology.Algebra.Order.UpperLower
 import TauCeti.Analysis.Convex.EReal
 -- Proof-only: separation of a point from a closed convex upper set by positive weights.
@@ -218,13 +219,10 @@ private theorem exists_pos_weights_forall_le_sum {ι : Type*} [Fintype ι] [None
   -- The constant vector `r` is not in the closure of `U`, since `r` is below the infimum.
   obtain ⟨r', hrr', hr'⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 hr
   have hrU : (fun _ ↦ (r : ℝ)) ∉ closure U := fun hmem ↦ by
-    have hopen : IsOpen {v : ι → ℝ | ∀ i, v i < r'} := by
-      simp only [Set.ofPred_forall]
-      exact isOpen_iInter_of_finite fun i ↦ isOpen_lt (continuous_apply i) continuous_const
-    obtain ⟨v, hvr', -, x, hx, hxv⟩ :=
-      mem_closure_iff.1 hmem _ hopen fun _ ↦ by exact_mod_cast hrr'
-    refine hr'.not_ge (iInf₂_le_of_le x hx (iSup_le fun i ↦ (hxv i).trans ?_))
-    simpa using ENNReal.ofReal_le_ofReal (hvr' i).le
+    obtain ⟨-, x, hx, hxr'⟩ := interior_subset <|
+      hU.mem_interior_of_forall_lt hmem (y := fun _ ↦ (r' : ℝ)) fun _ ↦ by exact_mod_cast hrr'
+    refine hr'.not_ge (iInf₂_le_of_le x hx (iSup_le fun i ↦ ?_))
+    simpa using hxr' i
   obtain ⟨w, hw, c, hcr, hcU⟩ := (convex_setOf_exists_le_ofReal hg).closure
     |>.exists_pos_weights_of_isUpperSet isClosed_closure hU.closure hUb.closure hrU
   -- Normalize the weights.
@@ -248,7 +246,7 @@ private theorem exists_pos_weights_forall_le_sum {ι : Type*} [Fintype ι] [None
     refine (map_sum coeHom _ _).trans (Finset.sum_congr rfl fun i _ ↦ ?_)
     simp only [coeHom, AddMonoidHom.coe_mk, ZeroHom.coe_mk, EReal.coe_ennreal_mul,
       ENNReal.ofNNReal_toNNReal, EReal.coe_ennreal_ofReal, max_eq_left (hwS i).le]
-  rw [← EReal.coe_ennreal_le_coe_ennreal_iff, hcoe]
+  rw [← EReal.coe_ennreal_le_coe_ennreal_iff, hcoe, EReal.coe_nnreal_eq_coe_real]
   exact (EReal.coe_le_coe_iff.2 hrS).trans hsum
 
 /-- **Minimax theorem for finitely many convex functions.** For a finite nonempty family of convex
