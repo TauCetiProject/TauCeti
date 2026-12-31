@@ -39,8 +39,8 @@ expresses the perimeter as the measure of the essential boundary, `P(s; Ω) = H�
 The inclusion `∂*s ⊆ ∂ᵉs`, the density `1/2` on `∂*s`, the almost everywhere equality of `∂ᵉs ∩ Ω`
 and `∂*s` and its consequence for densities (`TauCeti.ae_forall_exists_hasDensityAt`) hold in every
 dimension: for `n ≤ 1` the two boundaries agree in `Ω` exactly
-(`TauCeti.reducedBoundary_eq_essentialBoundary_inter_of_finrank_le_one`). Each of the first three is
-proved once here, by splitting on the dimension.
+(`TauCeti.reducedBoundary_eq_essentialBoundary_inter_of_finrank_le_one`), and so does the formula
+for the perimeter. Each of the first three is proved once here, by splitting on the dimension.
 
 ## Proof
 
@@ -271,14 +271,14 @@ theorem ae_forall_exists_hasDensityAt {ι : Type*} [Countable ι]
     · exact ⟨1, Or.inr (Or.inr rfl), h1, iff_of_false hne1.symm hr⟩
     · exact ⟨0, Or.inl rfl, h0, iff_of_false hne.symm hr⟩
 
-/-- **The perimeter is the measure of the essential boundary.** In dimension `n ≥ 2`, a set `s` of
-locally finite perimeter in an open set `Ω` has `P(s; Ω) = Hⁿ⁻¹(∂ᵉs ∩ Ω)`. -/
-theorem perimeter_eq_euclideanHausdorffMeasure_essentialBoundary_inter (hn : 2 ≤ finrank ℝ E)
+/-- **The perimeter is the measure of the essential boundary.** A set `s` of locally
+finite perimeter in an open set `Ω` has `P(s; Ω) = Hⁿ⁻¹(∂ᵉs ∩ Ω)`. -/
+theorem perimeter_eq_euclideanHausdorffMeasure_essentialBoundary_inter
     (hu : LocallyIntegrableOn (s.indicator (1 : E → ℝ)) Ω volume)
     (hfin : ∀ K, IsCompact K → K ⊆ Ω →
       ∃ U : Opens E, K ⊆ (U : Set E) ∧ totalVariationOn volume U (s.indicator 1) ≠ ∞) :
     perimeter volume Ω s = μHE[finrank ℝ E - 1] (essentialBoundary volume s ∩ Ω) := by
-  rw [perimeter_eq_euclideanHausdorffMeasure_reducedBoundary hn hu hfin,
+  rw [perimeter_eq_euclideanHausdorffMeasure_reducedBoundary hu hfin,
     measure_congr (essentialBoundary_inter_ae_eq_reducedBoundary hu hfin)]
 
 end TauCeti

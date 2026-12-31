@@ -117,6 +117,9 @@ with `F`. The canonical identification relates their vanishing, injectivity and 
 * `TauCeti.exists_contMDiffAt_mvfderiv_eq_one`, `TauCeti.exists_contMDiffAt_mvfderiv_ne_zero`: any
   nonzero tangent vector admits a scalar function `C^n` at the point whose differential sends it to
   `1`.
+* `TauCeti.exists_contMDiffAt_bijective_mfderiv_comp`: at a point where the differential of `f` is
+  injective, there is a map `ρ` to the model space of the source, `C^n` at the image point, with the
+  differential of `ρ ∘ f` bijective.
 -/
 
 public section
@@ -847,6 +850,32 @@ theorem exists_contMDiffAt_mvfderiv_ne_zero [SeparatingDual 𝕜 E] {x : M} {v :
     ∃ g : M → 𝕜, ContMDiffAt I 𝓘(𝕜) n g x ∧ mvfderiv I g x v ≠ 0 := by
   obtain ⟨g, hg, hgv⟩ := exists_contMDiffAt_mvfderiv_eq_one (I := I) hv n
   exact ⟨g, hg, hgv.symm ▸ one_ne_zero⟩
+
+/-- **A map transverse to an immersed point.** If the differential at `x` of a map `f` into a
+manifold with finite-dimensional model is injective, there is a map `ρ` from the target to the model
+space of the source, `C^n` at `f x`, such that the differential of `ρ ∘ f` at `x` is bijective: the
+preferred chart at `f x` followed by a linear left inverse of the differential. So the level set of
+`ρ` through `f x` is transverse to `f` at `x`. -/
+theorem exists_contMDiffAt_bijective_mfderiv_comp [CompleteSpace 𝕜]
+    {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [FiniteDimensional 𝕜 E']
+    {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners 𝕜 E' H'}
+    {M' : Type*} [TopologicalSpace M'] [ChartedSpace H' M']
+    (n : WithTop ℕ∞) {f : M → M'} {x : M} (hf : MDifferentiableAt I I' f x)
+    (hx : Function.Injective (mfderiv I I' f x)) :
+    ∃ ρ : M' → E, ContMDiffAt I' 𝓘(𝕜, E) n ρ (f x) ∧
+      Function.Bijective (mfderiv I 𝓘(𝕜, E) (ρ ∘ f) x) := by
+  let D : E →L[𝕜] E' := mfderiv I I' f x
+  obtain ⟨P, hP⟩ := D.toLinearMap.exists_leftInverse_of_injective (LinearMap.ker_eq_bot.2 hx)
+  refine ⟨P.toContinuousLinearMap ∘ extChartAt I' (f x),
+    P.toContinuousLinearMap.contMDiff.contMDiffAt.comp (f x) contMDiffAt_extChartAt, ?_⟩
+  -- The chart has the identity as differential at its centre, so the composite has `P ∘ D = id`.
+  have hid : HasMFDerivAt I 𝓘(𝕜, E) ((P.toContinuousLinearMap ∘ extChartAt I' (f x)) ∘ f) x
+      (ContinuousLinearMap.id 𝕜 E) :=
+    ((P.toContinuousLinearMap.hasMFDerivAt.comp (f x)
+      (hasMFDerivAt_extChartAt_self (f x))).comp x hf.hasMFDerivAt).congr_mfderiv
+        (ContinuousLinearMap.ext fun w ↦ DFunLike.congr_fun hP w)
+  rw [hid.mfderiv]
+  exact Function.bijective_id
 
 /-- If `dg_x(v) ≠ 0`, the hyperplane `ker dg_x` is complementary to the line `𝕜 ∙ v`. -/
 theorem isCompl_ker_mvfderiv_span_singleton {g : M → 𝕜} {x : M} {v : TangentSpace I x}

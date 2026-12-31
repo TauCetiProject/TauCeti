@@ -109,7 +109,7 @@ theorem finrank_hom_GL2PrincipalSeries (α β γ δ : Fˣ →* ℂˣ) :
   let := Fintype.ofFinite (DoubleCoset.Quotient (GL2Borel F : Set (GL (Fin 2) F))
     (GL2Borel F : Set (GL (Fin 2) F)))
   rw [GL2PrincipalSeries_def, GL2PrincipalSeries_def,
-    finrank_hom_indFDRep_mackey]
+    FDRep.finrank_hom_indFDRep_mackey]
   let oneCoset : DoubleCoset.Quotient (GL2Borel F : Set (GL (Fin 2) F))
       (GL2Borel F : Set (GL (Fin 2) F)) :=
     DoubleCoset.mk (GL2Borel F) (GL2Borel F) 1
