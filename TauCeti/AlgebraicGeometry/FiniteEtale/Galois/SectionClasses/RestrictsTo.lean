@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.OverPoints
 import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Category
 import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.FundamentalGroup
 import TauCeti.AlgebraicGeometry.Geometrically.Connected
+import TauCeti.AlgebraicGeometry.Scheme.OverPoints.BaseChange
 
 /-!
 # Classes of Galois sections that restrict to a point over an extension field
@@ -61,7 +62,8 @@ data (`TauCeti.FiniteEtaleScheme.SectionClasses.restrict_eq_sectionClass_iff`).
 public section
 
 open CategoryTheory AlgebraicGeometry GroupExtension
-open TauCeti.SchemePointTopology (Points)
+open TauCeti.SchemePointTopology (Points pointsBaseChangeEquiv pointsBaseChangeEquiv_apply_val
+  pointsBaseChangeEquiv_symm_apply_val_comp)
 
 universe u
 
@@ -349,13 +351,6 @@ variable {K' : Type u} [Field K'] [Algebra k' K'] [IsSepClosed K'] [Algebra.IsAl
   (hv₀ : w ≫ geometricMap sq.w ι hι = v₀)
   (H : Function.Bijective (mapAutFiber (geometricMap sq.w ι hι) hv₀))
 
-omit [CompactSpace X] [QuasiSeparatedSpace X] [CompactSpace X'] [QuasiSeparatedSpace X'] in
-include sq in
-/-- A point of `X(k')` is the image of a rational point of the base change `X'` of `X` to `k'`. -/
-private theorem exists_rationalPoint (b : Points (R := k') p) :
-    ∃ a : Spec (.of k') ⟶ X', a ≫ p' = 𝟙 _ ∧ a ≫ g = b.val :=
-  ⟨sq.lift b.val (𝟙 _) (by rw [b.property, Category.id_comp]), sq.lift_snd _ _ _, sq.lift_fst _ _ _⟩
-
 /-- **The local condition on Galois sections.** Let `X'` be the base change of `X` to `k'`. The
 class `c` restricts to some point of `X(k')` if and only if its restriction to `k'` lies in the
 image of the section map of `X'`. -/
@@ -366,11 +361,14 @@ theorem exists_restrictsTo_iff_restrict_mem_range (c : SectionClasses p hx hy) :
           sectionClass p' hw hz a.val a.property := by
   constructor
   · rintro ⟨b, h⟩
-    obtain ⟨a, ha, hab⟩ := exists_rationalPoint sq b
-    exact ⟨⟨a, ha⟩, ((restrict_eq_sectionClass_iff hw hz sq.w ι hι hv₀ H c a ha hab).2 h).symm⟩
+    let a := (pointsBaseChangeEquiv sq).symm b
+    have ha : a.val ≫ p' = 𝟙 _ := by rw [a.property, Spec.algebraMap_self]
+    exact ⟨⟨a.val, ha⟩, ((restrict_eq_sectionClass_iff hw hz sq.w ι hι hv₀ H c a.val ha
+      (pointsBaseChangeEquiv_symm_apply_val_comp sq b)).2 h).symm⟩
   · rintro ⟨⟨a, ha⟩, h⟩
-    let b : Points (R := k') p := ⟨a ≫ g, by rw [Category.assoc, sq.w, reassoc_of% ha]⟩
-    exact ⟨b, (restrict_eq_sectionClass_iff hw hz sq.w ι hι hv₀ H c a ha (b := b) rfl).1 h.symm⟩
+    let a' : Points (R := k') p' := ⟨a, by rw [ha, Spec.algebraMap_self]⟩
+    exact ⟨pointsBaseChangeEquiv sq a', (restrict_eq_sectionClass_iff hw hz sq.w ι hι hv₀ H c a ha
+      (pointsBaseChangeEquiv_apply_val sq a').symm).1 h.symm⟩
 
 include H in
 /-- **Uniqueness.** If the section map of the base change `X'` of `X` to `k'` is injective, a class
@@ -380,13 +378,15 @@ theorem subsingleton_setOf_restrictsTo
       sectionClass p' hw hz a.val a.property) (c : SectionClasses p hx hy) :
     {a : Points (R := k') p | RestrictsTo c a}.Subsingleton := by
   intro b hb b₂ hb₂
-  obtain ⟨a, ha, hab⟩ := exists_rationalPoint sq b
-  obtain ⟨a₂, ha₂, hab₂⟩ := exists_rationalPoint sq b₂
-  have h : sectionClass p' hw hz a ha = sectionClass p' hw hz a₂ ha₂ :=
-    ((restrict_eq_sectionClass_iff hw hz sq.w ι hι hv₀ H c a ha hab).2 hb).symm.trans
-      ((restrict_eq_sectionClass_iff hw hz sq.w ι hι hv₀ H c a₂ ha₂ hab₂).2 hb₂)
-  obtain rfl : a = a₂ := congrArg Subtype.val (@hinj ⟨a, ha⟩ ⟨a₂, ha₂⟩ h)
-  exact Subtype.ext (hab.symm.trans hab₂)
+  let e := pointsBaseChangeEquiv (R := k') sq
+  have he (b : Points (R := k') p) : (e.symm b).val ≫ p' = 𝟙 _ := by
+    rw [(e.symm b).property, Spec.algebraMap_self]
+  have key {b : Points (R := k') p} (hb : RestrictsTo c b) :
+      restrict hw hz sq.w ι hι hv₀ H c = sectionClass p' hw hz (e.symm b).val (he b) :=
+    (restrict_eq_sectionClass_iff hw hz sq.w ι hι hv₀ H c _ (he b)
+      (pointsBaseChangeEquiv_symm_apply_val_comp sq b)).2 hb
+  have h := @hinj ⟨_, he b⟩ ⟨_, he b₂⟩ ((key hb).symm.trans (key hb₂))
+  exact e.symm.injective (Subtype.ext (Subtype.mk.inj h))
 
 /-- **Restriction to an extension of the base field in `K`.** For extensions `k''/k'/k` with `k'`
 in `K`, the restriction of `c` to `k'` restricts to a point `a ∈ X₁(k'')` of the base change `X₁` of

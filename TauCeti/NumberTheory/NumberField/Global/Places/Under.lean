@@ -35,25 +35,28 @@ namespace TauCeti.GlobalNumberFields.Place
 open IsDedekindDomain NumberField
 open scoped NumberField
 
+section Under
+
+variable {K L : Type*} [Field K] [Field L] [Algebra K L]
+
+variable (K) in
+/-- The place of the subfield below a given place. -/
+noncomputable def under : Place L → Place K :=
+  Sum.map (fun p ↦ p.under (𝓞 K)) (fun w ↦ w.comap (algebraMap K L))
+
+variable (K) in
+/-- Restriction of a finite place is the prime below it. -/
+@[simp] theorem under_inl (p : HeightOneSpectrum (𝓞 L)) :
+    under K (.inl p) = .inl (p.under (𝓞 K)) := (rfl)
+
+variable (K) in
+/-- Restriction of an infinite place is composition with the field map. -/
+@[simp] theorem under_inr (w : InfinitePlace L) :
+    under K (.inr w) = .inr (w.comap (algebraMap K L)) := (rfl)
+
+end Under
+
 variable (K : Type*) {L : Type*} [Field K] [NumberField K] [Field L] [NumberField L] [Algebra K L]
-
-/-- The place of `K` below a place of an extension `L`: the contracted prime ideal at a finite
-place, and the restricted absolute value at an infinite place. -/
-def under : Place L → Place K
-  | .inl w => .inl (w.under (𝓞 K))
-  | .inr w => .inr (w.comap (algebraMap K L))
-
-omit [NumberField K] [NumberField L] in
-@[simp]
-theorem under_inl (w : HeightOneSpectrum (𝓞 L)) :
-    under K (.inl w : Place L) = .inl (w.under (𝓞 K)) :=
-  (rfl)
-
-omit [NumberField K] [NumberField L] in
-@[simp]
-theorem under_inr (w : InfinitePlace L) :
-    under K (.inr w : Place L) = .inr (w.comap (algebraMap K L)) :=
-  (rfl)
 
 /-- For a place `w` of `L`, the homomorphism `K_v → L_w` from the completion of `K` at the place `v`
 below `w` that extends `K → L` by continuity. -/

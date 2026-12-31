@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.SectionClasses.RestrictsTo
 public import TauCeti.NumberTheory.NumberField.Global.Places.Under
+import TauCeti.AlgebraicGeometry.Scheme.OverPoints.BaseChange
 import TauCeti.FieldTheory.IsSepClosed
 
 /-!
@@ -71,7 +72,8 @@ public section
 open CategoryTheory AlgebraicGeometry GroupExtension NumberField
 open TauCeti.GlobalNumberFields (Place)
 open TauCeti.GlobalNumberFields.Place (completionMap)
-open TauCeti.SchemePointTopology (Points)
+open TauCeti.SchemePointTopology (Points pointsBaseChangeEquiv
+  pointsBaseChangeEquiv_symm_apply_val_comp)
 
 universe u
 
@@ -288,6 +290,7 @@ private theorem exists_baseChange_restrictsTo {c : SectionClasses p hx hy} (w : 
     ∃ b : Points (R := w.Completion) p₁, RestrictsTo (baseChange hw₁ hz₁ sq c) b ∧
       b.val ≫ g₁ = Spec.map (CommRingCat.ofHom (completionMap k w)) ≫ a.val := by
   let : Algebra k w.Completion := ((algebraMap l w.Completion).comp (algebraMap k l)).toAlgebra
+  have : IsScalarTower k l w.Completion := .of_algebraMap_eq fun _ ↦ rfl
   have hk : Spec.map (CommRingCat.ofHom (completionMap k w)) ≫
       Spec.algebraMap k (w.under k).Completion =
         Spec.algebraMap l w.Completion ≫ Spec.algebraMap k l := by
@@ -297,11 +300,9 @@ private theorem exists_baseChange_restrictsTo {c : SectionClasses p hx hy} (w : 
   let a₁ : Points (R := w.Completion) p :=
     ⟨Spec.map (CommRingCat.ofHom (completionMap k w)) ≫ a.val, by
       rw [Category.assoc, a.property, hk, ← Spec.map_comp, ← CommRingCat.ofHom_comp]⟩
-  let b : Points (R := w.Completion) p₁ :=
-    ⟨sq.lift a₁.val (Spec.algebraMap l w.Completion) (by rw [Category.assoc, a.property, hk]),
-      sq.lift_snd _ _ _⟩
-  have hb : b.val ≫ g₁ = a₁.val := sq.lift_fst _ _ _
-  exact ⟨b, (baseChange_restrictsTo_iff hw₁ hz₁ sq c b hb).2 (h.comp _ rfl), hb⟩
+  have hb := pointsBaseChangeEquiv_symm_apply_val_comp sq a₁
+  exact ⟨(pointsBaseChangeEquiv sq).symm a₁,
+    (baseChange_restrictsTo_iff hw₁ hz₁ sq c _ hb).2 (h.comp _ rfl), hb⟩
 
 /-- **Restriction to a finite extension**: for number fields `k ⊆ l`, the restriction
 `Sect(X/k) → Sect(X_l/l)` maps Selmer sections to Selmer sections. -/
