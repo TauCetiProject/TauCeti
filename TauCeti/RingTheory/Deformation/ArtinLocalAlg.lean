@@ -807,6 +807,31 @@ def epsCoeff (x : (dualNumbers Λ k).obj.left) : k :=
 theorem epsCoeff_def (x : (dualNumbers Λ k).obj.left) : epsCoeff x = snd (x : k[ε]) :=
   (rfl)
 
+/-- An element of `k[ε]` is determined by its augmentation and its `ε`-coefficient. -/
+theorem dualNumbers_ext {x y : (dualNumbers Λ k).obj.left}
+    (h₁ : (dualNumbers Λ k).augmentation x = (dualNumbers Λ k).augmentation y)
+    (h₂ : epsCoeff x = epsCoeff y) : x = y :=
+  TrivSqZeroExt.ext h₁ h₂
+
+/-- The `ε`-coefficient of a sum is the sum of the `ε`-coefficients. -/
+@[simp]
+theorem epsCoeff_add (x y : (dualNumbers Λ k).obj.left) :
+    epsCoeff (x + y) = epsCoeff x + epsCoeff y :=
+  snd_add (x : k[ε]) y
+
+/-- The `ε`-coefficient of a finite sum is the sum of the `ε`-coefficients. -/
+@[simp]
+theorem epsCoeff_sum {ι : Type*} (s : Finset ι) (x : ι → (dualNumbers Λ k).obj.left) :
+    epsCoeff (∑ i ∈ s, x i) = ∑ i ∈ s, epsCoeff (x i) :=
+  snd_sum (M := k) s x
+
+/-- The `ε`-coefficient of a product: `(a + bε)(a' + b'ε) = aa' + (ab' + ba')ε`, where `a` and
+`a'` are the augmentations. -/
+theorem epsCoeff_mul (x y : (dualNumbers Λ k).obj.left) :
+    epsCoeff (x * y) = (dualNumbers Λ k).augmentation x * epsCoeff y +
+      epsCoeff x * (dualNumbers Λ k).augmentation y :=
+  DualNumber.snd_mul (x : k[ε]) y
+
 /-- Morphisms `B ⟶ k[ε]` of `C_Λ` are determined by the `ε`-coefficients of their values. -/
 theorem dualNumbers_hom_ext {B : ArtinLocalAlg Λ k} {ψ₁ ψ₂ : B ⟶ dualNumbers Λ k}
     (h : ∀ b, epsCoeff (ψ₁.hom.left.hom b) = epsCoeff (ψ₂.hom.left.hom b)) : ψ₁ = ψ₂ := by
