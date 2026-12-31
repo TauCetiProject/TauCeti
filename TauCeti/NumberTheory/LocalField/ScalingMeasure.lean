@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.LocalField.Haar.Character
 import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.NumberTheory.LocalField.NormedField
+import TauCeti.RingTheory.Valuation.ValuativeRel.ResidueCard
 
 /-!
 # The `β`-scaling measure of a nonarchimedean local field
@@ -140,13 +141,6 @@ theorem measurable_scalingDensity [MeasurableSpace K] [OpensMeasurableSpace K] (
     le_antisymm ((normalizedAbsoluteValue_le_normalizedAbsoluteValue_iff _ _).2 hy.le)
       ((normalizedAbsoluteValue_le_normalizedAbsoluteValue_iff _ _).2 hy.ge)
   rw [scalingDensity_apply_of_ne_zero hx, scalingDensity_apply_of_ne_zero hy0, habs]
-
-/-- The factor `1 - q⁻¹` of the sphere masses, as the extended nonnegative real of a real
-number. -/
-private theorem one_sub_inv_natCard_residueField_eq_ofReal :
-    1 - (Nat.card 𝓀[K] : ℝ≥0∞)⁻¹ = ENNReal.ofReal (1 - (Nat.card 𝓀[K] : ℝ)⁻¹) := by
-  rw [ENNReal.ofReal_sub _ (by positivity), ENNReal.ofReal_one,
-    ENNReal.ofReal_inv_of_pos natCard_residueField_pos, ENNReal.ofReal_natCast]
 
 end TauCeti
 
@@ -329,8 +323,6 @@ instance isFiniteMeasureOnCompacts_withDensity_scalingDensity (β : ℝ) :
     exact_mod_cast h
   refine (measure_mono hsub).trans_lt ?_
   rw [withDensity_scalingDensity_smul, withDensity_scalingDensity_integer μ hβ]
-  have hcpt : IsCompact (𝒪[K] : Set K) := by
-    simpa using (integerPositiveCompacts K).isCompact
-  exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top hcpt.measure_lt_top
+  exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top (measure_integer_ne_top μ).lt_top
 
 end MeasureTheory.Measure
