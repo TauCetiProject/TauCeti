@@ -634,6 +634,11 @@ theorem conj_mem_unipotent {p u : WithConv (H →ₐ[R] A)} (hp : p ∈ paraboli
       (⟨p, hp⟩ : parabolic A l) * ⟨u, huP⟩ * (⟨p, hp⟩ : parabolic A l)⁻¹ := rfl
   rw [hsplit, map_mul, map_mul, map_inv, hu1, mul_one, mul_inv_cancel]
 
+/-- The dynamic unipotent subgroup is a normal subgroup of the dynamic parabolic. -/
+instance normal_unipotent_subgroupOf_parabolic :
+    ((unipotent A l).subgroupOf (parabolic A l)).Normal where
+  conj_mem _ hu p := conj_mem_unipotent p.property hu
+
 /-- Generic conjugation carries a dynamic unipotent point to a dynamic unipotent point
 with Laurent-polynomial values. -/
 theorem conjugate_mem_unipotent {g : WithConv (H →ₐ[R] A)} (hg : g ∈ unipotent A l) :

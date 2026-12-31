@@ -71,6 +71,8 @@ non-discrete totally disconnected topological group admitting a compact open pro
   into a profinite group.
 * `TauCeti.HasUnitProOrder.comap`, `TauCeti.HasUnitProOrder.comap_subtype`: the preimage of a
   compact open subgroup under an embedding of topological groups, and its trace on a subgroup.
+* `TauCeti.HasCofinalUnitProOrder.comap`: inheritance of `HasCofinalUnitProOrder` along a closed
+  embedding.
 * `TauCeti.IsProP.hasUnitProOrder`, `TauCeti.IsProP.hasUnitProOrder_iff`: invertible pro-order for
   compact pro-`p` groups when `IsUnit (p : A)`, and the exact criterion for nontrivial profinite
   pro-`p` groups.
@@ -747,6 +749,35 @@ theorem HasCofinalUnitProOrder.of_equiv {H : Type w} [Group H] [TopologicalSpace
 theorem hasCofinalUnitProOrder_congr {H : Type w} [Group H] [TopologicalSpace H] (e : G ≃ₜ* H) :
     HasCofinalUnitProOrder A G ↔ HasCofinalUnitProOrder A H :=
   ⟨fun h ↦ h.of_equiv e, fun h ↦ h.of_equiv e.symm⟩
+
+/-- If the compact open subgroups of invertible pro-order are cofinal in `G`, the preimage of any
+one of them under an embedding of topological groups has invertible pro-order. Unlike
+`TauCeti.HasUnitProOrder.comap` this does not assume that `G` is totally disconnected. -/
+theorem HasCofinalUnitProOrder.hasUnitProOrder_comap {H : Type w} [Group H] [TopologicalSpace H]
+    [IsTopologicalGroup G] (hG : HasCofinalUnitProOrder A G) {K : OpenSubgroup G}
+    (hK : HasUnitProOrder A K) (hKc : IsCompact (K : Set G)) {f : H →* G}
+    (hf : Topology.IsEmbedding f) : HasUnitProOrder A (K.comap f hf.continuous) := by
+  have : CompactSpace K := isCompact_iff_compactSpace.mp hKc
+  have : IsTopologicalGroup K := inferInstanceAs (IsTopologicalGroup (K : Subgroup G))
+  have hfK : Topology.IsEmbedding (f.subgroupComap K.toSubgroup) :=
+    (hf.comp .subtypeVal).codRestrict _ fun x ↦ x.property
+  refine (hK.subgroup_of_forall_mem_nhds_one (fun u hu ↦ ?_) _).of_equiv
+    (ContinuousMonoidHom.equivRangeOfIsEmbedding ⟨_, hfK.continuous⟩ hfK).symm
+  obtain ⟨u', hu', hsub⟩ := (mem_nhds_subtype _ _ _).1 hu
+  obtain ⟨W, -, -, hW⟩ := hG u' hu'
+  exact ⟨W.comap K.toSubgroup.subtype continuous_subtypeVal, (Set.preimage_mono hW).trans hsub⟩
+
+/-- `HasCofinalUnitProOrder` passes to a group with a closed embedding into a topological group, in
+particular to every closed subgroup. -/
+theorem HasCofinalUnitProOrder.comap {H : Type w} [Group H] [TopologicalSpace H]
+    [IsTopologicalGroup G] (hG : HasCofinalUnitProOrder A G) {f : H →* G}
+    (hf : Topology.IsClosedEmbedding f) : HasCofinalUnitProOrder A H := by
+  intro s hs
+  rw [hf.isInducing.nhds_eq_comap, map_one, Filter.mem_comap] at hs
+  obtain ⟨t, ht, hts⟩ := hs
+  obtain ⟨K, hKc, hKu, hKt⟩ := hG t ht
+  exact ⟨K.comap f hf.continuous, hf.isCompact_preimage hKc,
+    hG.hasUnitProOrder_comap hKu hKc hf.isEmbedding, (Set.preimage_mono hKt).trans hts⟩
 
 /-- A product of two topological groups with `HasCofinalUnitProOrder` in `A` again has
 `HasCofinalUnitProOrder` in `A`. -/

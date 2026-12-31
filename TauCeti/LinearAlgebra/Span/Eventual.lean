@@ -7,12 +7,15 @@ module
 
 public import Mathlib.LinearAlgebra.Span.Basic
 public import Mathlib.Order.Filter.Finite
+public import Mathlib.RingTheory.Finiteness.Defs
 
 /-!
-# Eventual fixedness on a finite subset of a span
+# Eventual equalities on a finitely generated span
 
 `Filter.eventually_forall_apply_eq_of_subset_span` extracts a common filter event
 for a finite set of vectors by choosing finitely many generators for their expressions.
+`Module.Finite.eventually_linearMap_eq` does the same for two families of linear maps out of a
+finitely generated module: if they eventually agree at each vector, they are eventually equal.
 
 ## Provenance
 
@@ -37,3 +40,13 @@ theorem Filter.eventually_forall_apply_eq_of_subset_span
   filter_upwards [(Filter.eventually_all_finset U).mpr fun d hd ↦ hf d (hU hd)] with g hg β hβ t ht
   exact LinearMap.eqOn_span (f := β) (g := LinearMap.id)
     (fun d hd ↦ (hβ d (hU hd)).trans (hg d hd)) (hTU ht)
+
+/-- Two families of linear maps out of a finitely generated module that eventually agree at every
+vector are eventually equal. -/
+theorem Module.Finite.eventually_linearMap_eq {R S M P ι : Type*} [Semiring R] [Semiring S]
+    {σ : R →+* S} [AddCommMonoid M] [Module R M] [Module.Finite R M] [AddCommMonoid P] [Module S P]
+    {l : Filter ι} {F F' : ι → M →ₛₗ[σ] P} (h : ∀ x, ∀ᶠ i in l, F i x = F' i x) :
+    ∀ᶠ i in l, F i = F' i := by
+  obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := R) (M := M)
+  filter_upwards [(eventually_all_finset s).2 fun x _ ↦ h x] with i hi
+  exact LinearMap.ext_on hs hi
