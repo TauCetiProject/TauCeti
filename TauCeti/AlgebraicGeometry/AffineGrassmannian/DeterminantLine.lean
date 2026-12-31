@@ -112,7 +112,7 @@ classified by `f`. -/
 def pullbackLatticeChartQuotientIso :
     (FiniteLocallyFreeSheaf.pullback f).obj (latticeChartQuotient R n N) ≅
       stableClassifiedQuotient _ _ f hf :=
-  pullbackStableClassifiedQuotientIso _ _ _ _ f hf hf (Category.comp_id f)
+  pullbackStableClassifiedQuotientIso _ _ _ _ f hf (Category.comp_id f)
 
 /-- The identification of the pullback of the universal quotient with the quotient classified by `f`
 is compatible with the projections. -/
@@ -122,7 +122,7 @@ theorem map_latticeChartQuotientπ_pullbackLatticeChartQuotientIso_hom :
         eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj _ _).symm ≫
           (pullbackLatticeChartQuotientIso f hf).hom.hom =
       (Scheme.Modules.pullbackCompIsoOfEq hf).hom.app _ ≫ stableClassifiedQuotientπ _ _ f hf :=
-  map_stableClassifiedQuotientπ_pullbackStableClassifiedQuotientIso_hom _ _ _ _ f hf hf
+  map_stableClassifiedQuotientπ_pullbackStableClassifiedQuotientIso_hom _ _ _ _ f hf
     (Category.comp_id f)
 
 /-- The identifications of the pullbacks of the universal quotient along `f` and along `f' = g ≫ f`
@@ -130,13 +130,13 @@ correspond under base change along `g`. -/
 @[reassoc]
 theorem map_pullbackLatticeChartQuotientIso_hom_comp {Y' : Scheme.{u}} {π' : Y' ⟶ Spec (.of R)}
     (g : Y' ⟶ Y) {f' : Y' ⟶ latticeChart R n N} (hf' : f' ≫ latticeChartToSpec R n N = π')
-    (hπ : g ≫ π = π') (h : g ≫ f = f') :
+    (h : g ≫ f = f') :
     (FiniteLocallyFreeSheaf.pullback g).map (pullbackLatticeChartQuotientIso f hf).hom ≫
-        (pullbackStableClassifiedQuotientIso _ _ f hf g hπ hf' h).hom =
+        (pullbackStableClassifiedQuotientIso _ _ f hf g hf' h).hom =
       (FiniteLocallyFreeSheaf.pullbackCompIsoOfEq h).hom.app (latticeChartQuotient R n N) ≫
         (pullbackLatticeChartQuotientIso f' hf').hom :=
-  map_pullbackStableClassifiedQuotientIso_hom_comp _ _ (𝟙 _) (Category.id_comp _) f hf hf
-    (Category.comp_id f) g hπ hf' h h
+  map_pullbackStableClassifiedQuotientIso_hom_comp _ _ (𝟙 _) (Category.id_comp _) f hf
+    (Category.comp_id f) g hf' h h
 
 /-- **The universal quotient in terms of lattices.** Let `f` be a morphism over `Spec R` from `Y` to
 the chart of pole order `N`, let `U` be an affine open of `Y` with coordinate ring `A`, and let
@@ -247,7 +247,7 @@ theorem pullbackSectionsLE_sectionsPullbackLatticeChartQuotientEquiv_symm_mk
   let z := (eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj g _).symm).app V
     (g.pullbackSectionsLE _ U V hVU s')
   have key := congrArg (fun φ ↦ φ.hom.app V z)
-    (map_pullbackLatticeChartQuotientIso_hom_comp f hf g hf' hπ h)
+    (map_pullbackLatticeChartQuotientIso_hom_comp f hf g hf' h)
   simp only [ObjectProperty.FullSubcategory.comp_hom, Scheme.Modules.Hom.comp_app_apply,
     FiniteLocallyFreeSheaf.pullback_map_hom] at key
   have hz : (eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj g _)).app V z =

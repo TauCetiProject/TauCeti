@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Grassmannian.StableLocus.Basic
 public import TauCeti.RingTheory.Grassmannian.VaryingRank
 public import TauCeti.AlgebraicGeometry.Scheme.Rank
+public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 public import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.BaseChange
 public import TauCeti.AlgebraicGeometry.Limits.Coproduct.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Over
@@ -40,7 +41,10 @@ the coproduct represents the stable kernels with finite projective quotient of v
 (`Module.Grassmannian.stableQuotientToScheme_ker_baseChangeMkQ` and
 `Module.Grassmannian.stableCoproductKernel_specMap_comp`), and the kernel over the larger algebra is
 spanned by the image of the original one
-(`Module.Grassmannian.stableCoproductKernel_specMap_comp_eq_span`). For `d = 0` every affine point
+(`Module.Grassmannian.stableCoproductKernel_specMap_comp_eq_span`). In particular a morphism from a
+scheme `Y` over `Spec R` to the coproduct classifies compatible kernels over the affine opens of `Y`
+(`Module.Grassmannian.stableCoproductKernel_fromSpec_eq_span`), and these are natural in `Y`
+(`Module.Grassmannian.stableCoproductKernel_fromSpec_comp_eq_span`). For `d = 0` every affine point
 classifies the whole module, so there is at most one affine point over each test algebra.
 
 ## References
@@ -84,6 +88,15 @@ theorem ι_schemeStableLocusCoproductToSpec (r : Fin (d + 1)) :
         schemeStableLocusCoproductToSpec d t =
       (schemeStableLocus (r : ℕ) t).subschemeι ≫ toSpec R M r :=
   Sigma.ι_comp_desc _ _
+
+/-- A morphism over `Spec R` to the summand of rank `r` gives a morphism over `Spec R` to the
+coproduct. -/
+theorem comp_sigmaι_schemeStableLocusCoproductToSpec {Y : Scheme.{u}} {π : Y ⟶ Spec (.of R)}
+    (r : Fin (d + 1)) (c : Y ⟶ (schemeStableLocus (r : ℕ) t).subscheme)
+    (hc : c ≫ (schemeStableLocus (r : ℕ) t).subschemeι ≫ toSpec R M r = π) :
+    (c ≫ Sigma.ι (fun r : Fin (d + 1) ↦ (schemeStableLocus (r : ℕ) t).subscheme) r) ≫
+      schemeStableLocusCoproductToSpec d t = π := by
+  rw [Category.assoc, ι_schemeStableLocusCoproductToSpec, hc]
 
 /-- The structure morphism of the coproduct over `Spec R`, descended from its summands, is
 `schemeStableLocusCoproductToSpec`. -/
@@ -682,9 +695,9 @@ theorem schemeStableLocusHomEquiv_comp_ι_toSpec (r : Fin (d + 1))
     ((schemeStableLocusHomEquiv (r : ℕ) t A P).val ≫
         Sigma.ι (fun r : Fin (d + 1) ↦ (schemeStableLocus (r : ℕ) t).subscheme) r) ≫
           schemeStableLocusCoproductToSpec d t =
-        Spec.map (CommRingCat.ofHom (algebraMap R A)) := by
-  rw [Category.assoc, ι_schemeStableLocusCoproductToSpec]
-  exact (schemeStableLocusHomEquiv (r : ℕ) t A P).property
+        Spec.map (CommRingCat.ofHom (algebraMap R A)) :=
+  comp_sigmaι_schemeStableLocusCoproductToSpec d t r _
+    (schemeStableLocusHomEquiv (r : ℕ) t A P).property
 
 /-- The classified kernel of a native fixed-rank point placed in its summand is its kernel. -/
 @[simp]
@@ -742,6 +755,49 @@ theorem stableCoproductKernel_specMap_comp_eq_span {B : Type u} [CommRing B] [Al
   exact (stableCoproductKernel_specMap_comp d t f hf hf').trans (ker_baseChangeMkQ _)
 
 end Inverse
+
+section AffineOpens
+
+variable (d : ℕ) (t : Module.End R M) {Y : Scheme.{u}} {π : Y ⟶ Spec (.of R)}
+  (f : Y ⟶ schemeStableLocusCoproduct d t) (hf : f ≫ schemeStableLocusCoproductToSpec d t = π)
+
+/-- **Naturality of the classified kernels.** For a morphism `g : Y' ⟶ Y` and affine opens `U` of
+`Y` and `V ≤ g⁻¹ U` of `Y'`, the kernel classified by the restriction of `g ≫ f` to `V` is spanned
+by the image of the kernel classified by the restriction of `f` to `U`. -/
+theorem stableCoproductKernel_fromSpec_comp_eq_span {Y' : Scheme.{u}} {π' : Y' ⟶ Spec (.of R)}
+    (g : Y' ⟶ Y) (hπ : g ≫ π = π') {f' : Y' ⟶ schemeStableLocusCoproduct d t}
+    (hf' : f' ≫ schemeStableLocusCoproductToSpec d t = π') (h : g ≫ f = f')
+    (U : Y.affineOpens) (V : Y'.affineOpens) (hVU : V.val ≤ g ⁻¹ᵁ U.val) :
+    letI := π.sectionsAlgebra U
+    letI := π'.sectionsAlgebra V
+    stableCoproductKernel d t (V.property.fromSpec ≫ f')
+        (by rw [Category.assoc, hf', π'.fromSpec_toSpec V.property]) =
+      Submodule.span Γ(Y', V) ((Scheme.Hom.appLEₐ g hπ hVU).toLinearMap.rTensor M ''
+        stableCoproductKernel d t (U.property.fromSpec ≫ f)
+          (by rw [Category.assoc, hf, π.fromSpec_toSpec U.property])) := by
+  let := π.sectionsAlgebra U
+  let := π'.sectionsAlgebra V
+  refine stableCoproductKernel_specMap_comp_eq_span d t _ _ (Scheme.Hom.appLEₐ g hπ hVU) _ ?_
+  rw [← h, ← AlgHom.toRingHom_eq_coe, Scheme.Hom.appLEₐ_toRingHom, CommRingCat.ofHom_hom,
+    IsAffineOpen.SpecMap_appLE_fromSpec_assoc g U.property V.property hVU]
+
+/-- For affine opens `V ≤ U` of `Y`, the kernel classified by the restriction of `f` to `V` is
+spanned by the image of the kernel classified by the restriction of `f` to `U`. -/
+theorem stableCoproductKernel_fromSpec_eq_span {U V : Y.affineOpens} (h : V.val ≤ U.val) :
+    letI := π.sectionsAlgebra U
+    letI := π.sectionsAlgebra V
+    stableCoproductKernel d t (V.property.fromSpec ≫ f)
+        (by rw [Category.assoc, hf, π.fromSpec_toSpec V.property]) =
+      Submodule.span Γ(Y, V) ((π.resₐ h).toLinearMap.rTensor M ''
+        stableCoproductKernel d t (U.property.fromSpec ≫ f)
+          (by rw [Category.assoc, hf, π.fromSpec_toSpec U.property])) := by
+  let := π.sectionsAlgebra U
+  let := π.sectionsAlgebra V
+  refine stableCoproductKernel_specMap_comp_eq_span d t _ _ (π.resₐ h) _ ?_
+  rw [← AlgHom.toRingHom_eq_coe, Scheme.Hom.resₐ_toRingHom, CommRingCat.ofHom_hom,
+    U.property.map_fromSpec_assoc V.property (homOfLE h).op]
+
+end AffineOpens
 
 section Equiv
 

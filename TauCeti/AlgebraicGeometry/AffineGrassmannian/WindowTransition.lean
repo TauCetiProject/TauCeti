@@ -304,13 +304,9 @@ theorem toSubmodule_windowTransition_eq_sup
           ((windowTransitionInclusion R n N).baseChange A) ⊔
         ((LinearMap.ker (windowTransitionProjection R n N)).baseChange A).map
           ((windowTransitionInclusion R n N).baseChange A) := by
-  have hfsA : (windowTransitionProjection R n N).baseChange A ∘ₗ
-      (windowTransitionSection R n N).baseChange A = LinearMap.id := by
-    rw [← LinearMap.baseChange_comp, windowTransitionProjection_comp_section,
-      LinearMap.baseChange_id]
   have hs : (S.toSubmodule.map ((windowTransitionSection R n N).baseChange A)).map
       ((windowTransitionProjection R n N).baseChange A) = S.toSubmodule := by
-    rw [← Submodule.map_comp, hfsA, Submodule.map_id]
+    rw [← Submodule.map_comp, baseChange_windowTransitionProjection_comp_section, Submodule.map_id]
   have h := Submodule.comap_map_eq ((windowTransitionProjection R n N).baseChange A)
     (S.toSubmodule.map ((windowTransitionSection R n N).baseChange A))
   rw [hs, LinearMap.ker_baseChange_of_surjective A _

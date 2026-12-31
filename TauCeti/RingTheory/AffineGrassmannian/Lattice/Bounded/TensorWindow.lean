@@ -10,8 +10,6 @@ public import TauCeti.RingTheory.AffineGrassmannian.Lattice.CoefficientWindow
 public import TauCeti.RingTheory.LaurentSeries.Module.CoefficientWindow
 public import TauCeti.RingTheory.Grassmannian.Basic
 import TauCeti.LinearAlgebra.Submodule.Correspondence
-import TauCeti.LinearAlgebra.TensorProduct.Kernel
-import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.Grassmannian.BaseChange
 
 /-!
@@ -35,12 +33,12 @@ whose quotient is finite projective over `A`. This identification commutes with 
 change of `A` (`TauCeti.ProjectiveLattice.boundedTensorEquiv_baseChange`). Raising the bound from
 `N` to `N + 1` takes the inverse image under the upper projection followed by the image under
 the lower inclusion of windows (`TauCeti.ProjectiveLattice.boundedTensorEquiv_succ`). For any
-submodule `K` of the smaller window, this gives a submodule `K'` of the larger one, and the
-coefficientwise lift of windows and the coefficient of `X ^ (-N - 1)` relate the quotients by `K`
-and `K'`: `K` is the inverse image of `K'`
-(`TauCeti.AffineGrassmannian.comap_map_comap_baseChange_windowTransition`), and the classes in the
-larger window without a term in degree `-N - 1` are spanned by `K'` and the lifts
-(`TauCeti.AffineGrassmannian.ker_baseChange_windowTransitionLowestCoeff`).
+submodule `K` of the smaller window, this gives a submodule `K'` of the larger one. For a Laurent
+vector `v`, the class of `v` in the larger window agrees modulo `K'` with the coefficientwise lift
+of its class in the smaller one
+(`TauCeti.AffineGrassmannian.mk_sub_baseChange_windowTransition_mk_mem_map_comap`), and the lowest
+coefficient of its class is the coefficient of `X ^ (-N - 1)` of `v`
+(`TauCeti.AffineGrassmannian.baseChange_windowTransitionLowestCoeff_symm_mk`).
 
 The quotient by the submodule of `Λ` is `X ^ (-N) A⟦X⟧^ι ⧸ Λ`
 (`TauCeti.ProjectiveLattice.quotientBoundedTensorEquiv`), and powers of the shift detect the
@@ -222,53 +220,11 @@ end TauCeti.LaurentSeries
 
 namespace TauCeti.AffineGrassmannian
 
-/-! ### Submodules of consecutive windows
-
-A submodule `K` of the scalar extension of the window `[-N,N)` gives the submodule of the scalar
-extension of `[-N-1,N+1)` obtained by taking the inverse image under the upper projection and then
-the image under the lower inclusion. The composite of the coefficient section
-`TauCeti.AffineGrassmannian.windowTransitionSection` and the lower inclusion lifts classes
-coefficientwise from the smaller window to the larger one. -/
+/-! ### Classes of Laurent vectors in consecutive windows -/
 
 open TauCeti.LaurentSeries
 
-variable (R : Type*) [CommRing R] (n N : ℕ) (A : Type*) [CommRing A] [Algebra R A]
-
-private theorem baseChange_windowTransitionProjection_comp_section :
-    (windowTransitionProjection R n N).baseChange A ∘ₗ
-      (windowTransitionSection R n N).baseChange A = .id := by
-  rw [← LinearMap.baseChange_comp, windowTransitionProjection_comp_section,
-    LinearMap.baseChange_id]
-
-/-- A submodule `K` for the window `[-N,N)` is the inverse image, along the coefficientwise lift, of
-the submodule which it gives for the window `[-N-1,N+1)`. -/
-theorem comap_map_comap_baseChange_windowTransition
-    (K : Submodule A (A ⊗[R] HahnModule.latticeQuotient R (Fin n → R) (-(N : ℤ)) N)) :
-    ((K.comap ((windowTransitionProjection R n N).baseChange A)).map
-        ((windowTransitionInclusion R n N).baseChange A)).comap
-      ((windowTransitionInclusion R n N ∘ₗ windowTransitionSection R n N).baseChange A) = K := by
-  -- the splitting of the larger window gives a retraction of the lower inclusion
-  have hi : (LinearMap.snd R _ _ ∘ₗ (HahnModule.latticeQuotientSplit R (Fin n → R)
-      (by omega : -((N : ℤ) + 1) ≤ -N) (by omega : -(N : ℤ) ≤ N + 1)).toLinearMap) ∘ₗ
-        windowTransitionInclusion R n N = .id := LinearMap.ext fun x ↦ by simp
-  rw [LinearMap.baseChange_comp]
-  exact K.comap_comp_map_comap (baseChange_windowTransitionProjection_comp_section R n N A)
-    (LinearMap.baseChange_leftInverse hi).injective
-
-/-- The kernel of the lowest coefficient on the window `[-N-1,N+1)` is spanned by the submodule
-which `K` gives and by the coefficientwise lifts of the classes in the window `[-N,N)`. -/
-theorem ker_baseChange_windowTransitionLowestCoeff
-    (K : Submodule A (A ⊗[R] HahnModule.latticeQuotient R (Fin n → R) (-(N : ℤ)) N)) :
-    LinearMap.ker ((windowTransitionLowestCoeff R n N).baseChange A) =
-      (K.comap ((windowTransitionProjection R n N).baseChange A)).map
-          ((windowTransitionInclusion R n N).baseChange A) ⊔
-        LinearMap.range
-          ((windowTransitionInclusion R n N ∘ₗ windowTransitionSection R n N).baseChange A) := by
-  rw [LinearMap.ker_baseChange_of_surjective A _ (windowTransitionLowestCoeff_surjective R n N),
-    ker_windowTransitionLowestCoeff, ← LinearMap.range_baseChange, LinearMap.baseChange_comp,
-    Submodule.map_comap_sup_range_comp (baseChange_windowTransitionProjection_comp_section R n N A)]
-
-variable {A}
+variable (R : Type*) [CommRing R] (n N : ℕ) {A : Type*} [CommRing A] [Algebra R A]
 
 /-- For `v ∈ X ^ (-N) A⟦X⟧ⁿ`, the class of `v` in the window `[-N-1,N+1)` agrees with the
 coefficientwise lift of its class in the window `[-N,N)`, modulo the submodule which `K` gives. -/

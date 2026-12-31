@@ -34,7 +34,7 @@ follows from the general statement for quotients of `π^* M~` with prescribed ke
 
 * `Module.Grassmannian.pullbackClassifiedQuotientπ g hπ f hf`: the pullback along `g` of the
   projection `π^* M~ ⟶ Q_f`, as a morphism `π'^* M~ ⟶ g^* Q_f` for `π' = g ≫ π`.
-* `Module.Grassmannian.classifiedQuotientPullbackIso g hπ f hf hf' h`: for `g ≫ f = f'`, the
+* `Module.Grassmannian.classifiedQuotientPullbackIso g f hf hf' h`: for `g ≫ f = f'`, the
   isomorphism `Q_{f'} ≅ g^* Q_f`.
 * `Module.Grassmannian.classifiedQuotientIsoPullbackSchemeUniversalQuotient f hf`: the
   isomorphism of `Q_f` with the pullback along `f` of the universal quotient.
@@ -138,6 +138,7 @@ quotient classified by `f`, compatibly with the projections
 (`Module.Grassmannian.classifiedQuotientπ_classifiedQuotientPullbackIso_hom`). -/
 def classifiedQuotientPullbackIso (h : g ≫ f = f') :
     classifiedQuotient f' hf' ≅ (Scheme.Modules.pullback g).obj (classifiedQuotient f hf) :=
+  have hπ : g ≫ π = π' := by rw [← hf, ← hf', ← h, Category.assoc]
   eqToIso (classifiedQuotient_eq_quotient f' hf') ≪≫
     (isPullbackAlong_classifiedKernelData g hπ f hf hf' h).quotientIso.symm ≪≫
       eqToIso (congrArg _ (classifiedQuotient_eq_quotient f hf).symm)
@@ -146,8 +147,9 @@ def classifiedQuotientPullbackIso (h : g ≫ f = f') :
 classified projection of `f`. -/
 @[reassoc (attr := simp)]
 theorem classifiedQuotientπ_classifiedQuotientPullbackIso_hom (h : g ≫ f = f') :
-    classifiedQuotientπ f' hf' ≫ (classifiedQuotientPullbackIso g hπ f hf hf' h).hom =
-      pullbackClassifiedQuotientπ g hπ f hf := by
+    classifiedQuotientπ f' hf' ≫ (classifiedQuotientPullbackIso g f hf hf' h).hom =
+      pullbackClassifiedQuotientπ g (by rw [← hf, ← hf', ← h, Category.assoc]) f hf := by
+  have hπ : g ≫ π = π' := by rw [← hf, ← hf', ← h, Category.assoc]
   let H := isPullbackAlong_classifiedKernelData g hπ f hf hf' h
   have hH : (classifiedKernelData f' hf').π ≫ H.quotientIso.inv =
       (Scheme.Modules.pullbackCompIsoOfEq hπ).inv.app (tilde M) ≫
@@ -164,7 +166,7 @@ theorem pullbackClassifiedQuotientπ_app_eq_zero_iff (h : g ≫ f = f') (V : Y'.
     (s : Γ((Scheme.Modules.pullback π').obj (tilde M), V)) :
     (pullbackClassifiedQuotientπ g hπ f hf).app V s = 0 ↔
       s ∈ classifiedSectionsKernel f' hf' V := by
-  rw [← classifiedQuotientπ_classifiedQuotientPullbackIso_hom g hπ f hf hf' h,
+  rw [← classifiedQuotientπ_classifiedQuotientPullbackIso_hom g f hf hf' h,
     Scheme.Modules.Hom.comp_app_apply, ← Scheme.Modules.sectionsLinearEquiv_apply,
     LinearEquiv.map_eq_zero_iff, classifiedQuotientπ_app_eq_zero_iff]
 
@@ -173,7 +175,7 @@ over `Spec R`, the quotient classified by `f` is the pullback along `f` of the u
 of `G(k, M)`. -/
 def classifiedQuotientIsoPullbackSchemeUniversalQuotient :
     classifiedQuotient f hf ≅ (Scheme.Modules.pullback f).obj (schemeUniversalQuotient R M k) :=
-  classifiedQuotientPullbackIso f hf (𝟙 _) (Category.id_comp _) hf (Category.comp_id f)
+  classifiedQuotientPullbackIso f (𝟙 _) (Category.id_comp _) hf (Category.comp_id f)
 
 /-- Under the isomorphism with the pullback of the universal quotient, the classified projection of
 `f` is the pullback along `f` of the universal projection. -/
@@ -181,7 +183,7 @@ def classifiedQuotientIsoPullbackSchemeUniversalQuotient :
 theorem classifiedQuotientπ_classifiedQuotientIsoPullbackSchemeUniversalQuotient_hom :
     classifiedQuotientπ f hf ≫ (classifiedQuotientIsoPullbackSchemeUniversalQuotient f hf).hom =
       pullbackClassifiedQuotientπ f hf (𝟙 _) (Category.id_comp _) :=
-  classifiedQuotientπ_classifiedQuotientPullbackIso_hom f hf (𝟙 _) (Category.id_comp _) hf
+  classifiedQuotientπ_classifiedQuotientPullbackIso_hom f (𝟙 _) (Category.id_comp _) hf
     (Category.comp_id f)
 
 end Module.Grassmannian
