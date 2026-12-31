@@ -14,9 +14,10 @@ import TauCeti.Analysis.Fourier.CompactAbelian
 # Fourier analysis on adelic vectors modulo rational vectors
 
 Let `K` be a number field with adeles `𝔸` and `ι` a finite type. This file proves Fourier uniqueness
-on the compact group `𝔸^ι / K^ι`: for a nontrivial continuous character `ψ` of `𝔸` trivial on `K`, a
-continuous function on `𝔸^ι / K^ι` with vanishing Fourier coefficients against all the characters
-`x ↦ ψ(ξ ⬝ᵥ x)`, `ξ ∈ K^ι`, is zero.
+and Fourier inversion on the compact group `𝔸^ι / K^ι`: for a nontrivial continuous character `ψ` of
+`𝔸` trivial on `K`, a continuous function on `𝔸^ι / K^ι` with vanishing Fourier coefficients against
+all the characters `x ↦ ψ(ξ ⬝ᵥ x)`, `ξ ∈ K^ι`, is zero, and one with summable Fourier coefficients
+is the sum of its Fourier series.
 
 `TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.MatrixQuotient` has the corresponding
 uniqueness statement for the standard character and matrices written by their archimedean and
@@ -34,6 +35,7 @@ finite components.
   `𝔸^ι / K^ι`, and distinct vectors `ξ` give distinct characters.
 * `TauCeti.GlobalNumberFields.eq_zero_of_forall_quotientMean_addChar_dotProduct_smul_eq_zero`:
   Fourier uniqueness.
+* `TauCeti.GlobalNumberFields.hasSum_quotientMean_addChar_dotProduct_mul`: Fourier inversion.
 
 ## References
 
@@ -83,6 +85,14 @@ theorem vectorQuotientChar_mk (ψ : AddChar 𝔸[K] Circle)
         (x : _ ⧸ AddSubgroup.pi Set.univ fun _ : ι ↦ AdeleRing.principalSubgroup (𝓞 K) K) =
       ψ ((algebraMap K 𝔸[K] ∘ ξ) ⬝ᵥ x) :=
   AddChar.quotientLift_mk _ _ (fun _ ↦ addChar_dotProduct_eq_one hK ξ) x
+
+/-- The character of `𝔸^ι / K^ι` attached to `-ξ` is `x ↦ ψ (ξ ⬝ᵥ x)⁻¹`. -/
+theorem vectorQuotientChar_neg_mk (ψ : AddChar 𝔸[K] Circle)
+    (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1) (ξ : ι → K) (x : ι → 𝔸[K]) :
+    (vectorQuotientChar ψ hK (-ξ) (x : _ ⧸ AddSubgroup.pi Set.univ fun _ : ι ↦
+      AdeleRing.principalSubgroup (𝓞 K) K) : ℂ) = (ψ ((algebraMap K 𝔸[K] ∘ ξ) ⬝ᵥ x) : ℂ)⁻¹ := by
+  rw [vectorQuotientChar_mk]
+  simp [dotProduct, AddChar.map_neg_eq_inv]
 
 /-- The characters `x ↦ ψ (ξ ⬝ᵥ x)` of `𝔸^ι / K^ι` are continuous when `ψ` is. -/
 theorem continuous_vectorQuotientChar {ψ : AddChar 𝔸[K] Circle} (hψ : Continuous ψ)
@@ -142,7 +152,27 @@ theorem eq_zero_of_forall_quotientMean_addChar_dotProduct_smul_eq_zero {E : Type
     (fun q hq ↦ eq_zero_of_forall_vectorQuotientChar_eq_one hψ h1 hK hq) hF hper fun ξ ↦ ?_
   rw [← hmean (-ξ)]
   congr with x
-  rw [vectorQuotientChar_mk]
-  simp [dotProduct, AddChar.map_neg_eq_inv]
+  rw [← vectorQuotientChar_neg_mk ψ hK, neg_neg]
+
+/-- **Fourier inversion on `𝔸^ι / K^ι`.** Let `ψ` be a nontrivial continuous character of `𝔸`
+trivial on `K`. A continuous function `F` on `𝔸^ι` invariant under `K^ι`, whose Fourier coefficients
+`mean over x of ψ(ξ ⬝ᵥ x)⁻¹ F(x)`, for `ξ ∈ K^ι`, are summable, is the sum of its Fourier series. -/
+theorem hasSum_quotientMean_addChar_dotProduct_mul {ψ : AddChar 𝔸[K] Circle}
+    (hψ : Continuous ψ) (h1 : ψ ≠ 1)
+    (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1) {F : (ι → 𝔸[K]) → ℂ} (hF : Continuous F)
+    (hper : ∀ x, ∀ h ∈ AddSubgroup.pi Set.univ fun _ : ι ↦ AdeleRing.principalSubgroup (𝓞 K) K,
+      F (x + h) = F x)
+    (hs : Summable fun ξ : ι → K ↦
+      (AddSubgroup.pi Set.univ fun _ : ι ↦ AdeleRing.principalSubgroup (𝓞 K) K).quotientMean
+        fun x ↦ (ψ ((algebraMap K 𝔸[K] ∘ ξ) ⬝ᵥ x) : ℂ)⁻¹ * F x) (x : ι → 𝔸[K]) :
+    HasSum (fun ξ : ι → K ↦ (ψ ((algebraMap K 𝔸[K] ∘ ξ) ⬝ᵥ x) : ℂ) *
+      (AddSubgroup.pi Set.univ fun _ : ι ↦ AdeleRing.principalSubgroup (𝓞 K) K).quotientMean
+        fun y ↦ (ψ ((algebraMap K 𝔸[K] ∘ ξ) ⬝ᵥ y) : ℂ)⁻¹ * F y) (F x) := by
+  have := (vectorQuotientChar ψ hK).hasSum_addChar_mul_quotientMean
+    (continuous_vectorQuotientChar hψ hK) (vectorQuotientChar_injective h1 hK)
+    (fun q hq ↦ eq_zero_of_forall_vectorQuotientChar_eq_one hψ h1 hK hq) hF hper
+    (by simpa only [vectorQuotientChar_neg_mk] using hs) x
+  simp only [vectorQuotientChar_neg_mk] at this
+  simpa only [vectorQuotientChar_mk] using this
 
 end TauCeti.GlobalNumberFields
