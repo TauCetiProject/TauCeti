@@ -62,4 +62,15 @@ lemma cast_add_one_div_mem_Icc {α : Type*} [Semifield α] [LinearOrder α] [IsS
     {j K : ℕ} (h : j < K) : ((j : α) + 1) / K ∈ Set.Icc 0 1 := by
   exact_mod_cast cast_div_mem_Icc (α := α) (succ_le_of_lt h)
 
+/-- For `k < n`, the point `(k + 1)/(n + 1)` lies strictly between `k/n` and `(k + 1)/n`. -/
+lemma cast_add_one_div_add_one_mem_Ioo {α : Type*} [Semifield α] [LinearOrder α]
+    [IsStrictOrderedRing α] {k n : ℕ} (hk : k < n) :
+    ((k : α) + 1) / (n + 1) ∈ Set.Ioo ((k : α) / n) ((k + 1) / n) := by
+  have hn : (0 : α) < n := Nat.cast_pos.2 (Nat.zero_lt_of_lt hk)
+  have hk' : (k : α) < n := Nat.cast_lt.2 hk
+  refine ⟨?_, div_lt_div_of_pos_left (add_pos_of_nonneg_of_pos k.cast_nonneg zero_lt_one)
+    hn (lt_add_one _)⟩
+  rw [div_lt_div_iff₀ hn (hn.trans (lt_add_one _)), mul_add, add_mul, mul_one, one_mul]
+  exact add_lt_add_right hk' _
+
 end Nat

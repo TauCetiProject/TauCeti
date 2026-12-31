@@ -17,13 +17,14 @@ import TauCeti.RingTheory.Polynomial.Bernstein.DegreeSucc
 
 Let `f` be convex on `[0, 1]`, with values in a linearly ordered field. For `n ≥ 1` its Bernstein
 polynomials `Bₙ f` (`TauCeti.bernsteinPoly`) lie above `f` on `[0, 1]` and decrease with `n`:
-`f ≤ Bₙ₊₁ f ≤ Bₙ f`. If `f` is strictly convex, both inequalities are strict on `(0, 1)`; at `0` and
-`1` all `Bₙ f`, `n ≥ 1`, agree with `f`.
+`f ≤ Bₙ f` and `Bₙ₊₁ f ≤ Bₙ f`. If `f` is strictly convex, both inequalities are strict on
+`(0, 1)`. At `0` and `1` all `Bₙ f`, `n ≥ 1`, agree with `f`.
 
 The first inequality is Jensen's inequality for the weights `bₙ,ₖ(x)` at the nodes `k/n`, whose
 barycentre is `x`. The second follows from Averbach's formula
 (`TauCeti.bernsteinPoly_sub_bernsteinPoly_succ`), since the second divided differences of a convex
-function are nonnegative. For `n = 0` they fail, as `B₀ f` is the constant `f 0`.
+function are nonnegative. For `n = 0` both comparisons can fail. For example, if `f(x) = x`, then
+`B₀ f = 0` while `B₁ f = f`.
 
 ## Main statements
 
@@ -92,15 +93,6 @@ private theorem eval_bernsteinPoly_sub_eval_succ (hn : 1 ≤ n) (f : K → K) (x
   rw [← eval_sub, bernsteinPoly_sub_bernsteinPoly_succ hn]
   simp only [eval_mul, eval_finsetSum, eval_C, eval_X, eval_sub, eval_one]
 
-/-- The nodes of Averbach's formula: `k/n < (k + 1)/(n + 1) < (k + 1)/n` for `k < n`. -/
-private theorem averbach_node_lt {k : ℕ} (hk : k < n) :
-    (k / n : K) < (k + 1) / (n + 1) ∧ ((k + 1) / (n + 1) : K) < (k + 1) / n := by
-  have hn : (0 : K) < n := Nat.cast_pos.2 (Nat.zero_lt_of_lt hk)
-  have hk' : (k : K) < n := Nat.cast_lt.2 hk
-  refine ⟨?_, by gcongr; exact lt_add_one _⟩
-  rw [div_lt_div_iff₀ hn (by positivity)]
-  linarith
-
 /-- For `n ≥ 1`, the Bernstein polynomials of a function that is convex on `[0, 1]` satisfy
 `Bₙ₊₁ f ≤ Bₙ f` on `[0, 1]`. -/
 theorem ConvexOn.eval_bernsteinPoly_succ_le (hf : ConvexOn K (Icc 0 1) f) (hn : 1 ≤ n)
@@ -110,7 +102,7 @@ theorem ConvexOn.eval_bernsteinPoly_succ_le (hf : ConvexOn K (Icc 0 1) f) (hn : 
   have hx0 := hx.1
   refine mul_nonneg (by positivity) (sum_nonneg fun k hk ↦ ?_)
   have hk := mem_range.1 hk
-  obtain ⟨h1, h2⟩ := averbach_node_lt (K := K) hk
+  obtain ⟨h1, h2⟩ := Nat.cast_add_one_div_add_one_mem_Ioo (α := K) hk
   refine mul_nonneg (div_nonneg (sub_nonneg.2 ?_) (sub_nonneg.2 (h1.trans h2).le))
     (bernsteinPolynomial.eval_nonneg _ _ hx.1 hx.2)
   rw [slope_def_field, slope_def_field]
@@ -125,7 +117,7 @@ theorem StrictConvexOn.eval_bernsteinPoly_succ_lt (hf : StrictConvexOn K (Icc 0 
   have hx0 := hx.1
   refine mul_pos (by positivity) (sum_pos (fun k hk ↦ ?_) ⟨0, mem_range.2 hn⟩)
   have hk := mem_range.1 hk
-  obtain ⟨h1, h2⟩ := averbach_node_lt (K := K) hk
+  obtain ⟨h1, h2⟩ := Nat.cast_add_one_div_add_one_mem_Ioo (α := K) hk
   refine mul_pos (div_pos (sub_pos.2 ?_) (sub_pos.2 (h1.trans h2)))
     (bernsteinPolynomial.eval_pos (Nat.le_sub_one_of_lt hk) hx.1 hx.2)
   rw [slope_def_field, slope_def_field]

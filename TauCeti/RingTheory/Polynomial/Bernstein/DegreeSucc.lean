@@ -12,7 +12,8 @@ import Mathlib.Tactic.LinearCombination
 /-!
 # Raising the degree of Bernstein polynomials
 
-The Bernstein basis polynomials `bₙ,ₖ = C(n, k) Xᵏ (1 - X)ⁿ⁻ᵏ` satisfy the recurrence
+In `TauCeti.RingTheory.Polynomial.Bernstein.Basic`, the Bernstein basis polynomials
+`bₙ,ₖ = C(n, k) Xᵏ (1 - X)ⁿ⁻ᵏ` satisfy the recurrence
 `bₙ₊₁,ₖ₊₁ = X bₙ,ₖ + (1 - X) bₙ,ₖ₊₁`, and their products with `X` and `1 - X` are given by
 `(n + 1) X bₙ,ₖ = (k + 1) bₙ₊₁,ₖ₊₁` and `(n + 1) (1 - X) bₙ,ₖ = (n + 1 - k) bₙ₊₁,ₖ`.
 
@@ -23,9 +24,6 @@ of a function: `Bₙ f - Bₙ₊₁ f` is `X (1 - X) / (n (n + 1))` times the Be
 
 ## Main statements
 
-* `bernsteinPolynomial.succ_zero`, `bernsteinPolynomial.succ_succ`: the recurrence in the degree.
-* `bernsteinPolynomial.succ_mul_succ_succ`, `bernsteinPolynomial.succ_sub_mul_succ`: the products of
-  the basis polynomials with `X` and `1 - X`.
 * `TauCeti.bernsteinPoly_sub_bernsteinPoly_succ`: Averbach's formula.
 
 ## References
@@ -37,56 +35,6 @@ of a function: `Bₙ f - Bₙ₊₁ f` is `X (1 - X) / (n (n + 1))` times the Be
 public section
 
 open Polynomial Finset
-
-namespace bernsteinPolynomial
-
-variable (R : Type*) [CommRing R]
-
-/-- `bₙ₊₁,₀ = (1 - X) bₙ,₀`. -/
-theorem succ_zero (n : ℕ) :
-    bernsteinPolynomial R (n + 1) 0 = (1 - X) * bernsteinPolynomial R n 0 := by
-  simp [bernsteinPolynomial, pow_succ']
-
-/-- The recurrence `bₙ₊₁,ₖ₊₁ = X bₙ,ₖ + (1 - X) bₙ,ₖ₊₁` of the Bernstein basis polynomials. -/
-theorem succ_succ (n k : ℕ) : bernsteinPolynomial R (n + 1) (k + 1) =
-    X * bernsteinPolynomial R n k + (1 - X) * bernsteinPolynomial R n (k + 1) := by
-  rcases lt_or_ge k n with h | h
-  · obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_lt h
-    have h1 : k + j + 1 + 1 - (k + 1) = j + 1 := by omega
-    have h2 : k + j + 1 - k = j + 1 := by omega
-    have h3 : k + j + 1 - (k + 1) = j := by omega
-    simp only [bernsteinPolynomial, Nat.choose_succ_succ', Nat.cast_add, h1, h2, h3]
-    ring
-  · rw [eq_zero_of_lt R (Nat.lt_succ_of_le h), mul_zero, add_zero]
-    simp only [bernsteinPolynomial, Nat.choose_succ_succ', Nat.choose_eq_zero_of_lt
-      (Nat.lt_succ_of_le h), add_zero, Nat.succ_sub_succ, pow_succ]
-    ring
-
-/-- `(k + 1) bₙ₊₁,ₖ₊₁ = (n + 1) X bₙ,ₖ`. -/
-theorem succ_mul_succ_succ (n k : ℕ) :
-    ((k + 1 : ℕ) : R[X]) * bernsteinPolynomial R (n + 1) (k + 1) =
-      ((n + 1 : ℕ) : R[X]) * X * bernsteinPolynomial R n k := by
-  have h := congrArg (Nat.cast : ℕ → R[X]) (Nat.add_one_mul_choose_eq n k)
-  rw [Nat.cast_mul, Nat.cast_mul] at h
-  simp only [bernsteinPolynomial, Nat.succ_sub_succ]
-  linear_combination -(X ^ (k + 1) * (1 - X) ^ (n - k)) * h
-
-/-- `(n + 1 - k) bₙ₊₁,ₖ = (n + 1) (1 - X) bₙ,ₖ`. For `k > n` the truncated difference `n + 1 - k` is
-`0` and both sides vanish. -/
-theorem succ_sub_mul_succ (n k : ℕ) :
-    ((n + 1 - k : ℕ) : R[X]) * bernsteinPolynomial R (n + 1) k =
-      ((n + 1 : ℕ) : R[X]) * (1 - X) * bernsteinPolynomial R n k := by
-  rcases lt_or_ge n k with h | h
-  · rw [eq_zero_of_lt R h, Nat.sub_eq_zero_of_le h, Nat.cast_zero, zero_mul, mul_zero]
-  have hc := congrArg (Nat.cast : ℕ → R[X]) (Nat.choose_mul_succ_eq n k)
-  rw [Nat.cast_mul, Nat.cast_mul] at hc
-  rw [bernsteinPolynomial, bernsteinPolynomial]
-  have hp : (1 - X : R[X]) ^ (n + 1 - k) = (1 - X) ^ (n - k) * (1 - X) := by
-    rw [Nat.succ_sub h, pow_succ]
-  rw [hp]
-  linear_combination -(X ^ k * (1 - X) ^ (n - k) * (1 - X)) * hc
-
-end bernsteinPolynomial
 
 namespace TauCeti
 
