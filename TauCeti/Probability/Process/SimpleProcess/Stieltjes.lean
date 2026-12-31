@@ -43,7 +43,8 @@ variation `|X|`, which is the path of the variation process `TauCeti.variationPr
   `TauCeti.SimpleProcess.integral_apply_sub_eq_setIntegral` is the version for the increments of the
   integral.
 * `TauCeti.HasFiniteVariation.stieltjesIntegralProcess_simpleProcess`: against a process of finite
-  variation, and for a complete `G`, the elementary integral is the Stieltjes integral process.
+  variation, and for complete `F` and `G`, the elementary integral is the Stieltjes integral
+  process.
 * `TauCeti.SimpleProcess.integral_apply_eq_setIntegral_stieltjesMeasureOfMono`: the case of a
   monotone right-continuous path.
 * `TauCeti.SimpleProcess.integral_apply_eq_setIntegral_vectorMeasureIcc`: the case of a path of
@@ -159,9 +160,9 @@ theorem stieltjesIntegrable (V : SimpleProcess E 𝓕) (X : ι → Ω → F) : S
   stieltjesIntegrable_of_bddAbove (fun _ ↦ V.isStronglyPredictable.stronglyMeasurable_path)
     fun ω _ ↦ ⟨C, forall_mem_image.2 fun s _ ↦ hC s ω⟩
 
-/-- **Agreement with the Stieltjes integral process.** Against a process of finite variation, and
-with values in a complete space, the Stieltjes integral process of a simple process is its
-elementary integral. -/
+/-- **Agreement with the Stieltjes integral process.** Against a process of finite variation, the
+Stieltjes integral process of a simple process is its elementary integral. Both the space `F` of
+values of the integrator and the space `G` of values of the integral are complete. -/
 theorem _root_.TauCeti.HasFiniteVariation.stieltjesIntegralProcess_simpleProcess [CompleteSpace G]
     (hX : HasFiniteVariation X) (B : E →L[ℝ] F →L[ℝ] G) (V : SimpleProcess E 𝓕) :
     B.stieltjesIntegralProcess V X = (V ●[B] X) := by

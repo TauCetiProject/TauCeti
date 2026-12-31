@@ -243,6 +243,21 @@ theorem stopIndicator [OrderBot ι] (hVA : StieltjesIntegrable V A) (τ : Ω →
   · rw [stieltjesMeasureIic_comp_min (A · ω)]
     exact hVA ω _
 
+/-- Replacing a Stieltjes integrable process by `0` after a random time preserves Stieltjes
+integrability. The time need not be a stopping time. -/
+theorem ite_le (hVA : StieltjesIntegrable V A) (τ : Ω → WithTop ι) :
+    StieltjesIntegrable (fun (t : ι) ω ↦ if (t : WithTop ι) ≤ τ ω then V t ω else 0) A := by
+  intro ω t
+  cases h : τ ω with
+  | top => simpa [h] using hVA ω t
+  | coe a =>
+    have h_path : (fun s : ι ↦ if (s : WithTop ι) ≤ τ ω then V s ω else 0) =
+        (Iic a).indicator (V · ω) := by
+      ext s
+      simp [indicator_apply, h]
+    rw [h_path]
+    exact (hVA ω t).indicator measurableSet_Iic
+
 end StieltjesIntegrable
 
 /-- A process with strongly measurable paths which are bounded on each interval `Iic t` is Stieltjes

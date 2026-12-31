@@ -103,10 +103,10 @@ variable [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι] [OrderTo
   [MeasurableSpace ι] [BorelSpace ι] [SecondCountableTopology ι] {𝓕 : Filtration ι mΩ}
   [NormedSpace ℝ E] [NormedSpace ℝ F] [NormedSpace ℝ G] {B : E →L[ℝ] F →L[ℝ] G}
 
-/-- On a path, let `U n → V` with `‖U n‖ ≤ ‖V‖`, where `V` is Stieltjes integrable against `X`, and
-let `A` dominate `‖B‖ |X|` together with its Stieltjes measure. If the simple processes `W n`
-satisfy `A_{τ-} ∫_{(⊥, τ)} ‖W n - U n‖² dA → 0`, then their elementary integrals converge to the
-Stieltjes integral of `V` at every time `t < τ`. -/
+/-- On a path, let `U n → V` with `‖U n‖ ≤ ‖V‖`, where the `U n` have strongly measurable paths and
+`V` is Stieltjes integrable against `X`, and let `A` dominate `‖B‖ |X|` together with its Stieltjes
+measure. If the simple processes `W n` satisfy `A_{τ-} ∫_{(⊥, τ)} ‖W n - U n‖² dA → 0`, then their
+elementary integrals converge to the Stieltjes integral of `V` at every time `t < τ`. -/
 private theorem HasFiniteVariation.tendsto_integral_apply [CompleteSpace G]
     (hX : HasFiniteVariation X) (hVX : StieltjesIntegrable V X) {U : ℕ → ι → Ω → E}
     (hU : ∀ n ω, StronglyMeasurable (U n · ω)) (hU_le : ∀ n t ω, ‖U n t ω‖ ≤ ‖V t ω‖)

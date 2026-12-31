@@ -46,8 +46,9 @@ paths, and the values of the integrals are in a complete space for the convergen
   summable squared control seminorms of `W n - U n`.
 * `ContinuousLinearMap.IsControlProcess.tendsto_controlNormSq_min_controlTime_sub`: for a finite
   measure, if the processes `U n` converge to `V` with `‖U n - V‖ ≤ ‖V‖`, for instance truncations
-  of `V`, and the squared control seminorms of `W n - U n` at a measurable random time tend to `0`,
-  then so do those of `W n - V` at its minimum with `τ_k`.
+  of `V`, if the norms of `U n - V` and `W n - U n` are jointly measurable, and if the squared
+  control seminorms of `W n - U n` at a measurable random time tend to `0`, then so do those of
+  `W n - V` at its minimum with `τ_k`.
 * `ContinuousLinearMap.IsControlProcess.ae_tendstoUniformlyOn_of_controlNormSq_le`: if the squared
   control seminorms at `τ` of the increments of `W` are at most `C 4⁻ⁿ`, then almost surely the
   elementary integrals converge uniformly on `{t | t < τ}`.
