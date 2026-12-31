@@ -144,7 +144,7 @@ theorem exists_comp_eq_mulBy_of_surjective (f : A ⟶ B) [Surjective (Hom.toSche
       (MorphismProperty.overPullbackMap _ (Hom.toOverHom f) ‹_›)
   obtain ⟨s, n, hn, hs⟩ := exists_comp_eq_mulBy_of_surjective_of_isAlgClosed (Hom.baseChange f L)
   obtain ⟨s₀, m, hm, h⟩ := exists_comp_comp_eq_pow_of_baseChange_comp_comp_eq_of_normal
-    (i := 𝟙 B) (g := mulBy B n) (r := s) (by simpa using hs)
+    (i := 𝟙 B) (p := f) (g := mulBy B n) (r := s) (by simpa using hs)
   exact ⟨s₀, n * m, mul_ne_zero hn (Nat.cast_ne_zero.mpr hm),
     by simpa [mulBy_eq_zpow, zpow_mul] using h⟩
 

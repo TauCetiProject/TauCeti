@@ -260,7 +260,7 @@ theorem exists_comp_eq_mulBy_of_isFinite (i : B ⟶ A)
   obtain ⟨r, n, hn, hr⟩ := (exists_isClosedImmersion_isIsogeny_prod_iff _).mp
     (exists_isClosedImmersion_isIsogeny_prod_of_isAlgClosed _ hiL)
   obtain ⟨r₀, m, hm, h⟩ := exists_comp_comp_eq_pow_of_baseChange_comp_comp_eq_of_normal
-    (p := 𝟙 B) (g := mulBy B n) (r := r) (by simpa using hr)
+    (i := i) (p := 𝟙 B) (g := mulBy B n) (r := r) (by simpa using hr)
   exact ⟨r₀, n * m, mul_ne_zero hn (Nat.cast_ne_zero.mpr hm),
     by simpa [mulBy_eq_zpow, zpow_mul] using h⟩
 
