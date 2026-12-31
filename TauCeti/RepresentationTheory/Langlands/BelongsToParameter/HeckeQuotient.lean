@@ -53,11 +53,13 @@ traces, of
 `TauCeti.GeneralLinear.maxGenCharSubmodule_evalInvariantWord_le_maxGenEigenspace_trace`.
 
 Two more properties of the summands hold for every character, so in particular for the evaluation at
-a parameter. The ideal `J` lies in the kernel of the character of `S` that a parameter with a
-nonzero summand defines (`AlgHom.le_ker_comp_of_maxGenCharSubmodule_quotientSMulTop_ne_bot`). If the
-excursion operators vary continuously on a nonzero vector of a summand, then so do the values of the
-invariants at the parameter (`AlgHom.fgContinuous_apply_of_mem_maxGenCharSubmodule`). This is the
-hypothesis on the invariants in
+a parameter. Suppose that `S` acts on `V` through a homomorphism `e` from `S` to the invariant word
+algebra. Then a parameter with a nonzero summand defines a character of `S`, by composition with
+`e`, and `J` lies in its kernel
+(`AlgHom.le_ker_comp_of_maxGenCharSubmodule_quotientSMulTop_ne_bot`). If the excursion operators
+vary continuously on a nonzero vector of a summand, then so do the values of the invariants at the
+parameter (`AlgHom.fgContinuous_apply_of_mem_maxGenCharSubmodule`). This is the hypothesis on the
+invariants in
 `TauCeti.InvariantWordAlgebra.fgContinuous_apply_of_fgContinuous_evalCocycle`, for the continuity of
 the parameter.
 
