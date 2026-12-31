@@ -8,13 +8,13 @@ module
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.ContinuousLinearMap
 public import Mathlib.MeasureTheory.Constructions.Polish.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import TauCeti.MeasureTheory.Measure.Prod.CompactSpace
 public import TauCeti.MeasureTheory.Measure.Restrict
 public import TauCeti.MeasureTheory.Measure.Subtype
 public import TauCeti.MeasureTheory.Measure.Support
 public import TauCeti.Topology.Grassmannian.StarProjection.Basic
 public import TauCeti.Topology.Sets.Opens
 import Mathlib.MeasureTheory.Function.LocallyIntegrable
-import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 
 /-!
 # Varifolds on an open subset of a Euclidean space
@@ -290,13 +290,6 @@ instance isFiniteMeasureOnCompacts_comap_weight [FiniteDimensional ℝ E]
     IsFiniteMeasureOnCompacts ((weight V).comap ((↑) : W → E)) :=
   ⟨fun K hK ↦ ((MeasurableEmbedding.subtypeVal W.isOpen.measurableSet).comap_apply _ K).trans_lt
     (weight_lt_top_of_isCompact (hK.image continuous_subtypeVal) (Subtype.coe_image_subset _ K))⟩
-
-/-- The first marginal of a varifold is finite on the compact subsets of `W`. -/
-instance isFiniteMeasureOnCompacts_fst [FiniteDimensional ℝ E] [IsFiniteMeasureOnCompacts V] :
-    IsFiniteMeasureOnCompacts V.fst := by
-  -- `Measure.fst` is by definition the pushforward along `Prod.fst`.
-  rw [Measure.fst]
-  exact Measure.isFiniteMeasureOnCompacts_map_of_isProperMap V isProperMap_fst_of_compactSpace
 
 omit [BorelSpace E] in
 /-- A varifold is carried by the pairs whose base point lies in the support of its weight:

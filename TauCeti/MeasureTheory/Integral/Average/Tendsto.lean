@@ -147,38 +147,21 @@ theorem tendsto_setAverage_preimage_ball_of_closedBall {X Z F : Type*} [PseudoMe
     preimage_mono (ball_subset_ball (hr.trans_le (min_le_left _ _)).le)
   have hfin : μ (π ⁻¹' ball x r) ≠ ∞ :=
     ((measure_mono (hball.trans (hδst.trans inter_subset_right))).trans_lt htfin).ne
-  rcases eq_or_ne (μ (π ⁻¹' ball x r)) 0 with h0 | h0
-  · -- All smaller closed balls are null too, so their averages vanish.
-    have hr2 : r / 2 ∈ Ioo 0 η :=
-      ⟨half_pos hr0, (half_lt_self hr0).trans (hr.trans_le (min_le_right _ _))⟩
-    have h0' : μ (π ⁻¹' closedBall x (r / 2)) = 0 :=
-      measure_mono_null (preimage_mono (closedBall_subset_ball (half_lt_self hr0))) h0
-    have := hηε hr2
-    simp only [mem_preimage, Measure.restrict_eq_zero.2 h0', average_zero_measure] at this
-    simpa only [Measure.restrict_eq_zero.2 h0, average_zero_measure] using this
-  · -- The open ball is the increasing union of the closed balls of smaller radii.
-    obtain ⟨u, hu, hur, hulim⟩ := exists_seq_strictMono_tendsto' hr0
-    have hmono : Monotone fun n ↦ π ⁻¹' closedBall x (u n) :=
-      fun _ _ hmn ↦ preimage_mono (closedBall_subset_closedBall (hu.monotone hmn))
-    have hunion : ⋃ n, π ⁻¹' closedBall x (u n) = π ⁻¹' ball x r := by
-      refine subset_antisymm (iUnion_subset fun n ↦
-        preimage_mono (closedBall_subset_ball (hur n).2))
-        fun y hy ↦ ?_
-      obtain ⟨n, hn⟩ := (hulim.eventually (lt_mem_nhds (mem_ball.1 hy))).exists
-      exact mem_iUnion.2 ⟨n, mem_closedBall.2 hn.le⟩
-    have hint : Tendsto (fun n ↦ ∫ y in π ⁻¹' closedBall x (u n), f y ∂μ) atTop
-        (𝓝 (∫ y in π ⁻¹' ball x r, f y ∂μ)) :=
-      hunion ▸ tendsto_setIntegral_of_monotone (fun _ ↦ hπ isClosed_closedBall.measurableSet) hmono
-        (hunion ▸ hfs.mono_set (hball.trans (hδst.trans inter_subset_left)))
-    have hmeas : Tendsto (fun n ↦ μ.real (π ⁻¹' closedBall x (u n))) atTop
-        (𝓝 (μ.real (π ⁻¹' ball x r))) :=
-      (ENNReal.tendsto_toReal hfin).comp (hunion ▸ tendsto_measure_iUnion_atTop hmono)
-    have havg : Tendsto (fun n ↦ ⨍ y in π ⁻¹' closedBall x (u n), f y ∂μ) atTop
-        (𝓝 (⨍ y in π ⁻¹' ball x r, f y ∂μ)) := by
-      simp only [setAverage_eq]
-      exact (hmeas.inv₀ (ENNReal.toReal_ne_zero.2 ⟨h0, hfin⟩)).smul hint
-    exact isClosed_closedBall.mem_of_tendsto havg (Eventually.of_forall fun n ↦ hηε
-      ⟨(hur n).1, (hur n).2.trans (hr.trans_le (min_le_right _ _))⟩)
+  -- The open ball is the increasing union of the closed balls of smaller radii.
+  obtain ⟨u, hu, hur, hulim⟩ := exists_seq_strictMono_tendsto' hr0
+  have hsub (n : ℕ) : π ⁻¹' closedBall x (u n) ⊆ π ⁻¹' ball x r :=
+    preimage_mono (closedBall_subset_ball (hur n).2)
+  have hcover : π ⁻¹' ball x r ⊆ ⋃ n, π ⁻¹' closedBall x (u n) := fun y hy ↦ by
+    obtain ⟨n, hn⟩ := (hulim.eventually (lt_mem_nhds (mem_ball.1 hy))).exists
+    exact mem_iUnion.2 ⟨n, mem_closedBall.2 hn.le⟩
+  have havg := tendsto_setAverage_inter_of_monotone (μ := μ) (f := f)
+    (fun _ _ hmn ↦ preimage_mono (closedBall_subset_closedBall (hu.monotone hmn))) hcover
+    (fun n ↦ ((hπ measurableSet_ball).inter
+      (hπ isClosed_closedBall.measurableSet)).nullMeasurableSet) hfin
+    (hfs.mono_set (hball.trans (hδst.trans inter_subset_left)))
+  simp only [inter_eq_right.2 (hsub _)] at havg
+  exact isClosed_closedBall.mem_of_tendsto havg (Eventually.of_forall fun n ↦ hηε
+    ⟨(hur n).1, (hur n).2.trans (hr.trans_le (min_le_right _ _))⟩)
 
 end TauCeti
 

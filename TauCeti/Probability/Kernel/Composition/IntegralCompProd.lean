@@ -30,7 +30,8 @@ function `f`, `∫ f d(ν ⊗ₘ κ) = ∫ (dν/dμ)(x) • f(x, y) d(μ ⊗ₘ 
 * `MeasureTheory.Integrable.integral_measure_compProd`: if `f : α × β → E` is integrable with
   respect to `μ ⊗ₘ κ`, then `a ↦ ∫ b, f (a, b) ∂κ a` is integrable with respect to `μ`.
 * `MeasureTheory.Measure.setAverage_preimage_fst`: if `κ` disintegrates `ρ` over its first marginal,
-  the average of `f` over `Prod.fst ⁻¹' s` is the average over `s` of its fibre integrals.
+  the average over `Prod.fst ⁻¹' s` of a function `f` integrable there, with `s` measurable, is the
+  average over `s` of its fibre integrals.
 * `MeasureTheory.Measure.integral_compProd_eq_integral_rnDeriv_smul`,
   `MeasureTheory.Measure.integral_compProd_eq_integral_rnDeriv_mul`: the change of measure
   `∫ f d(ν ⊗ₘ κ) = ∫ (dν/dμ)(x) • f(x, y) d(μ ⊗ₘ κ)` for `ν ≪ μ`, for Banach-space-valued and
@@ -79,9 +80,9 @@ end MeasureTheory.Integrable
 
 namespace MeasureTheory.Measure
 
-/-- If `κ` disintegrates `ρ` over its first marginal, then the average of `f` over the pairs with
-first coordinate in `s` is the average over `s`, for the first marginal, of the fibre integrals
-of `f`. -/
+/-- If `κ` disintegrates `ρ` over its first marginal, then for `f` integrable over the pairs with
+first coordinate in the measurable set `s`, the average of `f` over these pairs is the average over
+`s`, for the first marginal, of the fibre integrals of `f`. -/
 theorem setAverage_preimage_fst {α β E : Type*} [MeasurableSpace α] [MeasurableSpace β]
     [NormedAddCommGroup E] [NormedSpace ℝ E] {ρ : Measure (α × β)} {κ : Kernel α β}
     (hκ : ρ.fst ⊗ₘ κ = ρ) {s : Set α} (hs : MeasurableSet s) {f : α × β → E}

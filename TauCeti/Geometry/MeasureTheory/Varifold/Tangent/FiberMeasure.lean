@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.MeasureTheory.Varifold.FiberMeasure
 public import TauCeti.Geometry.MeasureTheory.Varifold.Tangent.Space
 import TauCeti.MeasureTheory.Measure.Dirac
-import TauCeti.Probability.Kernel.DiracSelection
 
 /-!
 # Fibre measures at points with a tangent space
@@ -56,6 +55,16 @@ private noncomputable def tiltTest (T : grassmannian ℝ E k) :
     have hq' : 2 < ‖(q.1 : E)‖ := by simpa using hq
     rw [max_eq_left (by linarith), zero_mul]
 
+omit [MeasurableSpace E] [BorelSpace E] in
+private theorem tiltTest_apply (T : grassmannian ℝ E k) (q : (⊤ : Opens E) × grassmannian ℝ E k) :
+    tiltTest T q = max 0 (2 - ‖(q.1 : E)‖) * dist q.2 T := rfl
+
+omit [MeasurableSpace E] [BorelSpace E] in
+private theorem tiltTest_nonneg (T : grassmannian ℝ E k)
+    (q : (⊤ : Opens E) × grassmannian ℝ E k) : 0 ≤ tiltTest T q := by
+  rw [tiltTest_apply]
+  positivity
+
 /-- At a small scale `r`, the integral of `dist(S, T)` over the pairs above `B_r(x)` is at most
 `r ^ k` times the integral of the weighted tilt against the dilation `V_{x,r}`. -/
 private theorem setIntegral_dist_le_integral_tiltTest_blowUp {δ r : ℝ} (hδ : closedBall x δ ⊆ W)
@@ -67,10 +76,8 @@ private theorem setIntegral_dist_le_integral_tiltTest_blowUp {δ r : ℝ} (hδ :
     tiltTest T (⟨r⁻¹ • ((p.1 : E) - x), Opens.mem_top _⟩, p.2)
   have hG_apply (p : W × grassmannian ℝ E k) :
       G p = max 0 (2 - r⁻¹ * ‖(p.1 : E) - x‖) * dist p.2 T := by
-    simp [G, tiltTest, norm_smul, abs_of_pos hr]
-  have hG0 (p) : 0 ≤ G p := by
-    rw [hG_apply]
-    positivity
+    simp [G, tiltTest_apply, norm_smul, abs_of_pos hr]
+  have hG0 (p) : 0 ≤ G p := tiltTest_nonneg T _
   have hGi : Integrable G V := by
     refine Continuous.integrable_of_hasCompactSupport
       ((tiltTest T).continuous.comp (by fun_prop)) (HasCompactSupport.intro
@@ -102,7 +109,7 @@ theorem HasTangentSpace.tendsto_setAverage_dist (h : HasTangentSpace V x T θ) (
       0 := by
     rw [integral_smul_nnreal_measure, integral_eq_zero_of_ae, smul_zero]
     filter_upwards [ae_snd_eq_rectifiableVarifold_range (W := ⊤) T] with q hq
-    simp [tiltTest, hq]
+    simp [tiltTest_apply, hq]
   rw [hzero] at hlim
   -- The density ratios of the weight tend to `θ ≠ 0`.
   have hdens : Tendsto (fun r ↦ ((weight V).densityRatio k x r).toReal) (𝓝[>] 0) (𝓝 θ) :=
@@ -126,7 +133,7 @@ theorem HasTangentSpace.tendsto_setAverage_dist (h : HasTangentSpace V x T θ) (
   rw [setAverage_eq, hmass, smul_eq_mul, mul_inv, mul_assoc]
   gcongr
   exact inv_mul_le_of_le_mul₀ (by positivity)
-    (integral_nonneg fun q ↦ mul_nonneg (le_max_left _ _) dist_nonneg)
+    (integral_nonneg fun q ↦ tiltTest_nonneg T q)
     (setIntegral_dist_le_integral_tiltTest_blowUp hδW hr (by linarith))
 
 /-- **Fibre measures at points with a tangent space.** At `‖V‖`-almost every `x` at which `V` has a
@@ -155,23 +162,12 @@ theorem ae_hasTangentSpace_snd (h : ∀ᵐ x ∂weight V, ∃ T θ, HasTangentSp
     ∀ᵐ p ∂V, ∃ θ, HasTangentSpace V p.1 p.2 θ := by
   rcases isEmpty_or_nonempty (grassmannian ℝ E k) with hE | hE
   · simp [Measure.eq_zero_of_isEmpty V]
-  rw [ae_weight_iff] at h
-  -- The tangent spaces form a plane field `P`, measurable because the fibre measures are.
-  obtain ⟨P, hP, hPV⟩ := (fiberMeasure V).exists_ae_eq_deterministic_of_ae_exists_eq_dirac
-    (μ := V.fst) <| by
-      filter_upwards [h, ae_fiberMeasure_eq_dirac_of_hasTangentSpace (V := V)]
-        with x ⟨T, θ, hT⟩ hx using ⟨T, hx T θ hT⟩
-  have hPV' : ∀ᵐ x ∂V.fst, fiberMeasure V x = Measure.dirac (P x) := by
-    filter_upwards [hPV] with x hx
-    rw [hx, Kernel.deterministic_apply]
-  have hPT : ∀ᵐ x : W ∂V.fst, ∃ θ, HasTangentSpace V x (P x) θ := by
-    filter_upwards [h, ae_fiberMeasure_eq_dirac_of_hasTangentSpace (V := V), hPV']
-      with x ⟨T, θ, hT⟩ hx hx'
-    exact ⟨θ, dirac_eq_dirac_iff.1 (hx'.symm.trans (hx T θ hT)) ▸ hT⟩
-  -- `Measure.fst` is by definition the pushforward along `Prod.fst`.
-  rw [Measure.fst] at hPT
-  filter_upwards [ae_fiberMeasure_eq_dirac_iff.1 hPV',
-    ae_of_ae_map measurable_fst.aemeasurable hPT] with p hp hpT
+  -- Choose a tangent space `P x` at each point that has one.
+  obtain ⟨P, hP⟩ := skolem.1 h
+  have hPV : ∀ᵐ x : W ∂V.fst, fiberMeasure V x = Measure.dirac (P x) := by
+    filter_upwards [ae_weight_iff.1 hP, ae_fiberMeasure_eq_dirac_of_hasTangentSpace (V := V)]
+      with x ⟨θ, hT⟩ hx using hx _ θ hT
+  filter_upwards [ae_fiberMeasure_eq_dirac_iff.1 hPV, ae_of_ae_weight hP] with p hp hpT
   rwa [hp]
 
 end Euclidean

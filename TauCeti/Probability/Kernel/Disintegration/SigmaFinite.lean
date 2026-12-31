@@ -9,9 +9,10 @@ public import Mathlib.Probability.Kernel.Disintegration.Unique
 public import Mathlib.Probability.Kernel.Composition.WithDensity
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
 public import TauCeti.MeasureTheory.Measure.Prod
-import TauCeti.MeasureTheory.MeasurableSpace.CountablyGenerated
 import TauCeti.MeasureTheory.Measure.Dirac
+import TauCeti.MeasureTheory.OptimalTransport.GraphPlan.Basic
 import TauCeti.Probability.Kernel.DiracSelection
+import TauCeti.Probability.RandomMeasure.AeEq
 
 /-!
 # Disintegration with a sigma-finite first marginal
@@ -26,8 +27,9 @@ For any kernel `κ` that disintegrates `ρ`, over an arbitrary base and with cou
 second space, uniqueness holds among s-finite kernels
 (`MeasureTheory.Measure.compProd_eq_iff_ae_eq`), and among all families of probability measures,
 whether or not they depend measurably on the point
-(`MeasureTheory.Measure.ae_eq_of_compProd_fst_eq_of_forall_lintegral_eq`). Such a `κ` is almost
-everywhere a Dirac mass `δ_{P x}` exactly when `ρ` is carried by the graph of `P`
+(`MeasureTheory.Measure.ae_eq_of_compProd_fst_eq_of_forall_lintegral_eq`). If moreover the diagonal
+of the second space is measurable, such a `κ` is almost everywhere a Dirac mass `δ_{P x}` exactly
+when `ρ` is carried by the graph of `P`
 (`MeasureTheory.Measure.ae_eq_dirac_iff_of_compProd_fst_eq`).
 
 The Markov disintegration is the one needed for Campbell measures and Palm kernels, whose intensity
@@ -126,12 +128,8 @@ theorem ae_eq_of_compProd_fst_eq_of_forall_lintegral_eq [MeasurableSpace.Countab
     refine le_antisymm ?_ h₁
     rw [← compl_compl t, prob_compl_eq_one_sub ht.compl, prob_compl_eq_one_sub ht.compl]
     exact tsub_le_tsub_left h₂ 1
-  obtain ⟨C, hC, hCπ, -, hCgen⟩ :=
-    MeasurableSpace.exists_countable_isPiSystem_generateFrom (α := β)
-  have hCm (t : Set β) (ht : t ∈ C) : MeasurableSet t :=
-    hCgen ▸ MeasurableSpace.measurableSet_generateFrom ht
-  filter_upwards [(ae_ball_iff hC).2 fun t ht ↦ heq (hCm t ht), hprob, hκprob] with x hx _ _
-  exact ext_of_generate_finite C hCgen hCπ hx (by simp)
+  exact ae_eq_of_forall_ae_eq_of_cover (s := fun _ : Unit ↦ Set.univ) (fun _ ↦ .univ)
+    (Set.iUnion_const _) (fun _ ↦ hprob.mono fun _ _ ↦ measure_ne_top _ _) fun _ ht ↦ heq ht
 
 /-- Two kernels that disintegrate `ρ` over its first marginal agree almost everywhere. Neither is
 assumed to be finite. -/
@@ -159,8 +157,8 @@ theorem compProd_eq_iff_ae_eq [MeasurableSpace.CountablyGenerated β] {ρ : Meas
     simp [← hη]
 
 /-- A kernel that disintegrates `ρ` over its first marginal is almost everywhere the Dirac mass at
-`P x` exactly when `ρ` is carried by the graph of `P`. The map `P` is not assumed to be
-measurable. -/
+`P x` exactly when `ρ` is carried by the graph of `P`. The second space is countably generated with
+measurable diagonal; the map `P` is not assumed to be measurable. -/
 theorem ae_eq_dirac_iff_of_compProd_fst_eq [MeasurableSpace.CountablyGenerated β] [MeasurableEq β]
     {ρ : Measure (α × β)} [SigmaFinite ρ.fst] {κ : Kernel α β} (hκ : ρ.fst ⊗ₘ κ = ρ) {P : α → β} :
     (∀ᵐ x ∂ρ.fst, κ x = dirac (P x)) ↔ ∀ᵐ p ∂ρ, p.2 = P p.1 := by
@@ -178,16 +176,10 @@ theorem ae_eq_dirac_iff_of_compProd_fst_eq [MeasurableSpace.CountablyGenerated �
     have hPQ : ∀ᵐ x ∂ρ.fst, P x = Q x := by
       filter_upwards [h, hκQ] with x hx hx'
       rwa [hx, Kernel.deterministic_apply, dirac_eq_dirac_iff] at hx'
-    have h' : ∀ᵐ p ∂ρ.fst ⊗ₘ κ, p.2 = Q p.1 := by
-      refine ae_compProd_of_ae_ae
-        (measurableSet_eq_fun measurable_snd (hQ.comp measurable_fst)) ?_
-      filter_upwards [h, hPQ] with x hx hx'
-      rw [hx, ae_dirac_iff (measurableSet_singleton _), hx']
-    rw [hκ] at h'
-    -- `Measure.fst` is by definition the pushforward along `Prod.fst`.
-    rw [Measure.fst] at hPQ
-    filter_upwards [h', ae_of_ae_map measurable_fst.aemeasurable hPQ] with p hp hp'
-      using hp.trans hp'.symm
+    have hρ : ρ = TauCeti.graphPlan Q ρ.fst := by
+      rw [TauCeti.graphPlan_def, ← compProd_deterministic hQ, ← compProd_congr hκQ, hκ]
+    rw [hρ]
+    exact (TauCeti.ae_snd_eq_graphPlan_iff hQ.aemeasurable).2 (hPQ.mono fun _ hx ↦ hx.symm)
   · intro h
     rw [← hκ] at h
     filter_upwards [ae_ae_of_ae_compProd h, ae_isProbabilityMeasure_of_compProd_fst_eq hκ]

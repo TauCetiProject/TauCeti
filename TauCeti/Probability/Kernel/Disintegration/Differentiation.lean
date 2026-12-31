@@ -14,6 +14,7 @@ import TauCeti.Analysis.Convex.PartitionOfUnity
 import TauCeti.MeasureTheory.Covering.Besicovitch
 import TauCeti.MeasureTheory.Integral.Average
 import TauCeti.MeasureTheory.Integral.Average.Tendsto
+import TauCeti.MeasureTheory.Integral.Prod.LocallyIntegrable
 import TauCeti.Probability.Kernel.Composition.IntegralCompProd
 import TauCeti.Probability.Kernel.Disintegration.SigmaFinite
 import TauCeti.Probability.Kernel.Integral
@@ -22,12 +23,12 @@ import TauCeti.Topology.ContinuousMap.SecondCountableSpace
 /-!
 # Conditional kernels as limits of averages over small balls
 
-Let `ρ` be a measure on `X × Y`, where `X` is a metric space with the Besicovitch covering property,
-for instance a subset of a finite-dimensional real normed space, and `Y` is a compact second
-countable space. Suppose that the first marginal `ρ.fst` is locally finite and that a kernel
-`κ` disintegrates `ρ`, that is, `ρ.fst ⊗ₘ κ = ρ`. Then at `ρ.fst`-almost every `x`, the averages of
-`ρ` over the cylinders `B_r(x) × Y` converge weakly to `δ_x ⊗ κ x` as `r → 0⁺`: for every
-continuous `f` on `X × Y` with values in a normed space,
+Let `ρ` be a measure on `X × Y`, where `X` is a second countable metric space with the Besicovitch
+covering property, for instance a subset of a finite-dimensional real normed space, and `Y` is a
+compact second countable space. Suppose that the first marginal `ρ.fst` is locally finite and that a
+kernel `κ` disintegrates `ρ`, that is, `ρ.fst ⊗ₘ κ = ρ`. Then at `ρ.fst`-almost every `x`, the
+averages of `ρ` over the cylinders `B_r(x) × Y` converge weakly to `δ_x ⊗ κ x` as `r → 0⁺`: for
+every continuous `f` on `X × Y` with values in a normed space,
 
 `(1 / ρ(B_r(x) × Y)) ∫_{B_r(x) × Y} f dρ → ∫ f(x, y) dκ_x(y)`.
 
@@ -60,42 +61,6 @@ variable {X Y : Type*} {F : Type u} [MetricSpace X] [SecondCountableTopology X]
   [OpensMeasurableSpace Y] [NormedAddCommGroup F] [NormedSpace ℝ F]
   {ρ : Measure (X × Y)} [IsLocallyFiniteMeasure ρ.fst] {κ : Kernel X Y} [IsFiniteKernel κ]
 
-/-- Near each point `x`, a continuous function is integrable on the cylinder over a ball about `x`,
-and its fibre integrals are integrable on the ball. -/
-private theorem exists_pos_integrableOn_preimage_ball (f : C(X × Y, F)) (x : X) :
-    ∃ η > 0, ρ.fst (ball x η) ≠ ∞ ∧ IntegrableOn f (Prod.fst ⁻¹' ball x η) ρ ∧
-      IntegrableOn (fun z ↦ ∫ y, f (z, y) ∂κ z) (ball x η) ρ.fst := by
-  obtain ⟨t, ht, htfin⟩ := ρ.fst.finiteAt_nhds x
-  obtain ⟨η, hη, hηt⟩ := Metric.mem_nhds_iff.1 (inter_mem ht
-    (f.curry.continuous.continuousAt.preimage_mem_nhds (ball_mem_nhds _ one_pos)))
-  have hfin : ρ.fst (ball x η) ≠ ∞ :=
-    ((measure_mono (hηt.trans inter_subset_left)).trans_lt htfin).ne
-  have hbdd (z : X) (hz : z ∈ ball x η) (y : Y) : ‖f (z, y)‖ ≤ 1 + ‖f.curry x‖ := by
-    rw [← ContinuousMap.curry_apply]
-    refine ((f.curry z).norm_coe_le_norm y).trans <|
-      (norm_le_norm_add_norm_sub' _ (f.curry x)).trans ?_
-    rw [add_comm, ← dist_eq_norm]
-    exact add_le_add_left (hηt hz).2.le _
-  exact ⟨η, hη, hfin,
-    Measure.integrableOn_of_bounded (M := 1 + ‖f.curry x‖)
-      (by rwa [← Measure.fst_apply measurableSet_ball]) f.continuous.aestronglyMeasurable
-      ((ae_restrict_iff' (measurable_fst measurableSet_ball)).2
-        (Eventually.of_forall fun p hp ↦ hbdd p.1 hp p.2)),
-    Measure.integrableOn_of_bounded (M := κ.bound.toReal * (1 + ‖f.curry x‖)) hfin
-      f.continuous.stronglyMeasurable.integral_kernel_prod_right'.aestronglyMeasurable
-      ((ae_restrict_iff' measurableSet_ball).2 (Eventually.of_forall fun z hz ↦
-        κ.norm_integral_le_bound_mul (by positivity) (Eventually.of_forall (hbdd z hz))))⟩
-
-variable (ρ κ) in
-/-- The integrals against `κ z` of a continuous function of `y` alone are locally integrable
-in `z`. -/
-private theorem locallyIntegrable_integral (g : C(Y, F)) :
-    LocallyIntegrable (fun z ↦ ∫ y, g y ∂κ z) ρ.fst := fun x ↦ by
-  obtain ⟨η, hη, -, -, h⟩ := exists_pos_integrableOn_preimage_ball (ρ := ρ) (κ := κ)
-    (g.comp ContinuousMap.snd) x
-  simp only [ContinuousMap.comp_apply, ContinuousMap.snd_apply] at h
-  exact ⟨_, ball_mem_nhds x hη, h⟩
-
 /-- The averages over small balls about `x` of the fibre integrals of `f` tend to the fibre integral
 over `x` as soon as this holds for functions of `y` alone that are arbitrarily close to
 `f (x, ·)`. -/
@@ -122,12 +87,12 @@ private theorem tendsto_setAverage_of_forall_exists_dist_lt {f : C(X × Y, F)} {
     refine κ.norm_integral_le_bound_mul (dist_nonneg.trans hz) (Eventually.of_forall fun y ↦ ?_)
     rw [← dist_eq_norm, ← ContinuousMap.curry_apply]
     exact (ContinuousMap.dist_apply_le_dist y).trans hz
-  obtain ⟨η₁, hη₁, -, -, hFi⟩ :=
-    exists_pos_integrableOn_preimage_ball (ρ := ρ) (κ := κ) f x
-  obtain ⟨t, ht, hgi⟩ := locallyIntegrable_integral ρ κ g x
+  obtain ⟨s, hs, hFi⟩ := f.continuous.locallyIntegrable_integral_kernel κ ρ.fst x
+  obtain ⟨t, ht, hgi⟩ := Continuous.locallyIntegrable_integral_kernel
+    (f := fun p : X × Y ↦ g p.2) (by fun_prop) κ ρ.fst x
   obtain ⟨η, hη, hηf⟩ := Metric.mem_nhds_iff.1 (inter_mem
     (f.curry.continuous.continuousAt.preimage_mem_nhds (ball_mem_nhds _ hδ))
-    (inter_mem (ball_mem_nhds x hη₁) ht))
+    (inter_mem hs ht))
   filter_upwards [Ioo_mem_nhdsGT hη, Metric.tendsto_nhds.1 hgx (ε / 4) (by positivity)]
     with r hr hgr
   have hsub := (closedBall_subset_ball hr.2).trans hηf
@@ -156,7 +121,8 @@ private theorem ae_tendsto_setAverage_integral [HasBesicovitchCovering X] :
   -- functions of `y` alone, hence for all real functions.
   filter_upwards [ae_all_iff.2 fun n ↦
     Besicovitch.ae_tendsto_average_closedBall ρ.fst
-      (locallyIntegrable_integral ρ κ (denseSeq C(Y, ℝ) n))] with x hx F _ _ _ f
+      (Continuous.locallyIntegrable_integral_kernel
+        (f := fun p : X × Y ↦ denseSeq C(Y, ℝ) n p.2) (by fun_prop) κ ρ.fst)] with x hx F _ _ _ f
   have hreal (φ : C(Y, ℝ)) :
       Tendsto (fun r ↦ ⨍ z in closedBall x r, ∫ y, φ y ∂κ z ∂ρ.fst) (𝓝[>] 0)
         (𝓝 (∫ y, φ y ∂κ x)) := by
@@ -185,7 +151,9 @@ private theorem ae_tendsto_setAverage_integral [HasBesicovitchCovering X] :
       (hreal (ψ k)).smul_const (f.curry x k)).congr' ?_
     obtain ⟨η, hη, hηi⟩ : ∃ η > 0,
         ∀ k, IntegrableOn (fun z ↦ ∫ y, ψ k y ∂κ z) (ball x η) ρ.fst := by
-      choose t ht hti using fun k ↦ locallyIntegrable_integral ρ κ (ψ k) x
+      choose t ht hti using fun k ↦
+        Continuous.locallyIntegrable_integral_kernel (f := fun p : X × Y ↦ ψ k p.2)
+          (by fun_prop) κ ρ.fst x
       obtain ⟨η, hη, hηt⟩ := Metric.mem_nhds_iff.1 (iInter_mem.2 ht)
       exact ⟨η, hη, fun k ↦ (hti k).mono_set (hηt.trans (iInter_subset t k))⟩
     filter_upwards [Ioo_mem_nhdsGT hη] with r hr
@@ -216,11 +184,12 @@ theorem ae_tendsto_setAverage_preimage_closedBall [HasBesicovitchCovering X] {κ
       simp [hρ]
   filter_upwards [ae_tendsto_setAverage_integral.{u} ρ κ', hκκ'] with x hx hxκ f
   rw [hxκ]
-  obtain ⟨η, hη, -, hfi, -⟩ := exists_pos_integrableOn_preimage_ball (ρ := ρ) (κ := κ') f x
+  obtain ⟨s, hs, hfs⟩ := f.continuous.integrableAtFilter_comap_fst ρ x
+  obtain ⟨η, hη, hηs⟩ := (Metric.nhds_basis_ball.comap _).mem_iff.1 hs
   refine (hx F f).congr' ?_
   filter_upwards [Ioo_mem_nhdsGT hη] with r hr
   exact (Measure.setAverage_preimage_fst hκ' isClosed_closedBall.measurableSet
-    (hfi.mono_set (preimage_mono (closedBall_subset_ball hr.2)))).symm
+    (hfs.mono_set ((preimage_mono (closedBall_subset_ball hr.2)).trans hηs))).symm
 
 /-- **Conditional measures are limits of averages over open balls.** If `κ` disintegrates `ρ` over
 its first marginal, then for `ρ.fst`-almost every `x` and every continuous `f : X × Y → F`, the
@@ -232,11 +201,11 @@ theorem ae_tendsto_setAverage_preimage_ball [HasBesicovitchCovering X] {κ : Ker
       Tendsto (fun r ↦ ⨍ p in Prod.fst ⁻¹' ball x r, f p ∂ρ) (𝓝[>] 0)
         (𝓝 (∫ y, f (x, y) ∂κ x)) := by
   filter_upwards [ae_tendsto_setAverage_preimage_closedBall (F := F) hκ] with x hx f
-  obtain ⟨η, hη, hfin, hfi, -⟩ := exists_pos_integrableOn_preimage_ball (ρ := ρ) (κ := 0) f x
-  have hmem : Prod.fst ⁻¹' ball x η ∈ (𝓝 x).comap (Prod.fst : X × Y → X) :=
-    preimage_mem_comap (ball_mem_nhds x hη)
+  obtain ⟨s, hs, hsfin⟩ := ρ.fst.finiteAt_nhds x
+  -- `Measure.fst` is by definition the pushforward along `Prod.fst`.
+  rw [Measure.fst] at hsfin
   exact TauCeti.tendsto_setAverage_preimage_ball_of_closedBall measurable_fst
-    ⟨_, hmem, by rwa [← Measure.fst_apply measurableSet_ball, lt_top_iff_ne_top]⟩
-    ⟨_, hmem, hfi⟩ (hx f)
+    ⟨_, preimage_mem_comap hs, (Measure.le_map_apply measurable_fst.aemeasurable s).trans_lt hsfin⟩
+    (f.continuous.integrableAtFilter_comap_fst ρ x) (hx f)
 
 end ProbabilityTheory.Kernel
