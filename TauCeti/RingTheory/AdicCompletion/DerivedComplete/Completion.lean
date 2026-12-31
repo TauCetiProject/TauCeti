@@ -63,8 +63,9 @@ notions of completeness agree, as they do for `I = (f)` and `S` the powers of `f
   `I`-complete objects.
 * `TauCeti.derivedCompletionUnit_app_derivedCompletion_obj`: idempotence, `Λ_I Λ_I M ≅ Λ_I M`
   through either unit, and the two units agree.
-* `TauCeti.nonempty_derivedCompletion_iso_adicCompletion_of_iso`: if the derived completion of a
-  module is a classically complete module in degree zero, it is the classical completion.
+* `TauCeti.exists_derivedCompletion_iso_adicCompletion_of_iso`: if the derived completion of a
+  module is a classically complete module in degree zero, it is the classical completion,
+  compatibly with the canonical maps from the module.
 
 ## References
 
@@ -176,13 +177,16 @@ theorem derivedComplete.bijective_derivedCompletionUnit_app_comp
 
 open DerivedCategory in
 /-- If the derived `K`-completion of a module `M` is a classically `K`-complete module `N` in degree
-zero, then it is the classical completion of `M` in degree zero: `M → N` and
+zero, then it is the classical completion of `M` in degree zero, by an isomorphism that sends the
+unit `M ⟶ Λ_K M` to the canonical map `M → AdicCompletion K M`: the maps `M → N` and
 `M → AdicCompletion K M` are both universal among maps from `M` to classically complete modules. -/
-theorem nonempty_derivedCompletion_iso_adicCompletion_of_iso
+theorem exists_derivedCompletion_iso_adicCompletion_of_iso
     {K : Ideal A} (hK : K.FG) {M N : ModuleCat.{u} A} [IsAdicComplete K N]
     (e : (derivedCompletion K hK).obj ((singleFunctor _ 0).obj M) ≅ (singleFunctor _ 0).obj N) :
-    Nonempty ((derivedCompletion K hK).obj ((singleFunctor _ 0).obj M) ≅
-      (singleFunctor _ 0).obj (.of A (AdicCompletion K M))) := by
+    ∃ e' : (derivedCompletion K hK).obj ((singleFunctor _ 0).obj M) ≅
+        (singleFunctor _ 0).obj (.of A (AdicCompletion K M)),
+      (derivedCompletionUnit K hK).app ((singleFunctor _ 0).obj M) ≫ e'.hom =
+        (singleFunctor _ 0).map (ModuleCat.ofHom (AdicCompletion.of K M)) := by
   let F := singleFunctor (ModuleCat.{u} A) 0
   let u : M ⟶ N := F.preimage ((derivedCompletionUnit K hK).app (F.obj M) ≫ e.hom)
   have hu : F.map u = (derivedCompletionUnit K hK).app (F.obj M) ≫ e.hom := F.map_preimage _
@@ -214,7 +218,9 @@ theorem nonempty_derivedCompletion_iso_adicCompletion_of_iso
     simp only [C, ModuleCat.hom_comp, ModuleCat.hom_ofHom, ModuleCat.hom_id, LinearMap.comp_assoc,
       LinearMap.id_comp] at hv ⊢
     rw [hv, hw']
-  exact ⟨e ≪≫ F.mapIso ⟨w, ModuleCat.ofHom v, hvw, hwv⟩⟩
+  refine ⟨e ≪≫ F.mapIso ⟨w, ModuleCat.ofHom v, hvw, hwv⟩, ?_⟩
+  rw [Iso.trans_hom, Functor.mapIso_hom, ← Category.assoc, ← hu, ← F.map_comp]
+  exact congrArg F.map hw
 
 section Comparison
 

@@ -23,12 +23,13 @@ a flat one, the derived `(r, I)`-completion of `M` is the classical completion
 
 The derived completion `Λ M` is completely flat, hence a classically complete module `N` in degree
 zero by `TauCeti.DerivedDeRham.IsCompletelyFlat.nonempty_iso_singleFunctor_homology`, and then `N`
-is the classical completion by `TauCeti.nonempty_derivedCompletion_iso_adicCompletion_of_iso`.
+is the classical completion by `TauCeti.exists_derivedCompletion_iso_adicCompletion_of_iso`.
 
 ## Main results
 
-* `TauCeti.DerivedDeRham.IsCompletelyFlatModule.nonempty_derivedCompletion_iso_adicCompletion`: the
-  derived completion is the classical completion in degree zero.
+* `TauCeti.DerivedDeRham.IsCompletelyFlatModule.exists_derivedCompletion_iso_adicCompletion`: the
+  derived completion is the classical completion in degree zero, compatibly with the canonical maps
+  from the module.
 * `TauCeti.DerivedDeRham.IsCompletelyFlatModule.adicCompletion`,
   `TauCeti.DerivedDeRham.IsCompletelyFaithfullyFlatModule.adicCompletion`: the classical completion
   is completely (faithfully) flat.
@@ -54,13 +55,17 @@ variable {A : Type u} [CommRing A] {I : Ideal A} {r : A} {k : ℕ}
 
 /-- **The derived completion of a completely flat module is its classical completion.** Here `I` is
 a finitely generated projective ideal of `A`, `r ^ k` kills the `r`-power torsion of `A ⧸ I`, and
-`M` is an `(r, I)`-completely flat module. -/
-theorem IsCompletelyFlatModule.nonempty_derivedCompletion_iso_adicCompletion
+`M` is an `(r, I)`-completely flat module. The isomorphism sends the unit of the derived completion
+to the canonical map from `M` to its classical completion. -/
+theorem IsCompletelyFlatModule.exists_derivedCompletion_iso_adicCompletion
     [HasDerivedCategory.{w} (ModuleCat.{u} A)]
     (h : IsCompletelyFlatModule A (Ideal.span {r} ⊔ I) M)
     (hk : ∀ m x, r ^ m * x ∈ I → r ^ k * x ∈ I) (hK : (Ideal.span {r} ⊔ I).FG) :
-    Nonempty ((derivedCompletion (Ideal.span {r} ⊔ I) hK).obj ((singleFunctor _ 0).obj M) ≅
-      (singleFunctor _ 0).obj (.of A (AdicCompletion (Ideal.span {r} ⊔ I) M))) := by
+    ∃ e : (derivedCompletion (Ideal.span {r} ⊔ I) hK).obj ((singleFunctor _ 0).obj M) ≅
+        (singleFunctor _ 0).obj (.of A (AdicCompletion (Ideal.span {r} ⊔ I) M)),
+      (derivedCompletionUnit (Ideal.span {r} ⊔ I) hK).app ((singleFunctor _ 0).obj M) ≫ e.hom =
+        (singleFunctor _ 0).map
+          (ModuleCat.ofHom (AdicCompletion.of (Ideal.span {r} ⊔ I) M)) := by
   let := HasDerivedCategory.standard (ModuleCat.{u} (A ⧸ (Ideal.span {r} ⊔ I)))
   set K := Ideal.span {r} ⊔ I
   let L := (derivedCompletion K hK).obj ((singleFunctor _ 0).obj M)
@@ -72,7 +77,7 @@ theorem IsCompletelyFlatModule.nonempty_derivedCompletion_iso_adicCompletion
     (derivedComplete_iff_isDerivedComplete_homology.1 hLc 0) hk
   have ⟨e⟩ : Nonempty (L ≅ (singleFunctor _ 0).obj N) :=
     hL.nonempty_iso_singleFunctor_homology hLc hk
-  exact nonempty_derivedCompletion_iso_adicCompletion_of_iso hK e
+  exact exists_derivedCompletion_iso_adicCompletion_of_iso hK e
 
 /-- The classical `(r, I)`-adic completion of an `(r, I)`-completely flat module is
 `(r, I)`-completely flat. Here `I` is finitely generated projective and `r ^ k` kills the `r`-power
@@ -85,7 +90,7 @@ theorem IsCompletelyFlatModule.adicCompletion (h : IsCompletelyFlatModule A (Ide
   let := HasDerivedCategory.standard (ModuleCat.{u} (A ⧸ (Ideal.span {r} ⊔ I)))
   have hK : (Ideal.span {r} ⊔ I).FG :=
     (Submodule.fg_span_singleton r).sup (Module.Finite.iff_fg.1 inferInstance)
-  obtain ⟨e⟩ := h.nonempty_derivedCompletion_iso_adicCompletion hk hK
+  obtain ⟨e, -⟩ := h.exists_derivedCompletion_iso_adicCompletion hk hK
   exact (ModuleCat.isCompletelyFlat_single_iff _).1 <| .of_iso
     ((isCompletelyFlat_derivedCompletion_iff hK).2
       ((ModuleCat.isCompletelyFlat_single_iff M).2 h)) e
@@ -102,7 +107,7 @@ theorem IsCompletelyFaithfullyFlatModule.adicCompletion
   let := HasDerivedCategory.standard (ModuleCat.{u} (A ⧸ (Ideal.span {r} ⊔ I)))
   have hK : (Ideal.span {r} ⊔ I).FG :=
     (Submodule.fg_span_singleton r).sup (Module.Finite.iff_fg.1 inferInstance)
-  obtain ⟨e⟩ := h.isCompletelyFlatModule.nonempty_derivedCompletion_iso_adicCompletion hk hK
+  obtain ⟨e, -⟩ := h.isCompletelyFlatModule.exists_derivedCompletion_iso_adicCompletion hk hK
   exact (ModuleCat.isCompletelyFaithfullyFlat_single_iff _).1 <| .of_iso
     ((isCompletelyFaithfullyFlat_derivedCompletion_iff hK).2
       ((ModuleCat.isCompletelyFaithfullyFlat_single_iff M).2 h)) e
