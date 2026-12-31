@@ -15,6 +15,7 @@ public import TauCeti.RingTheory.Polynomial.Chebyshev.Growth
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import Mathlib.Tactic.Module
 import TauCeti.LinearAlgebra.Dual.Basis
+import TauCeti.LinearAlgebra.Finsupp.LMapDomain
 
 /-!
 # Module reflections
@@ -26,7 +27,9 @@ positive `Module.finrank` has a linear automorphism of determinant `-1`.
 Pre-reflections are compatible with duality and with extension of scalars: the transpose of
 `y ↦ y - f y • x` is the pre-reflection of the dual module in `f` and evaluation at `x`
 (`Module.transpose_preReflection`), and its base change is the pre-reflection in `1 ⊗ x` and the
-base change of `f` (`Module.baseChange_preReflection`).
+base change of `f` (`Module.baseChange_preReflection`). On finitely supported functions, the
+pre-reflection in `e_a - e_b` along `e_a^* - e_b^*` is the transposition of the coordinates `a` and
+`b` (`Module.preReflection_single_sub_single`).
 
 The pre-reflection of an integral character along evaluation at a chosen point can be written
 using natural scalar multiples, as in `AddMonoidHom.preReflection_eval_of_nonneg` and
@@ -121,6 +124,16 @@ theorem baseChange_preReflection (A : Type*) [CommRing A] [Algebra R A] (x : M) 
     (preReflection x f).baseChange A = preReflection (1 ⊗ₜ[R] x) (f.baseChange A) := by
   ext y
   simp [preReflection_apply, tmul_sub, smul_tmul']
+
+/-- The pre-reflection of `ι →₀ R` in the root `e_a - e_b` with coroot `e_a^* - e_b^*` permutes
+the coordinates by the transposition of `a` and `b`. For `a = b` both sides are the identity. -/
+theorem preReflection_single_sub_single {ι : Type*} [DecidableEq ι] (a b : ι) :
+    preReflection (Finsupp.single a 1 - Finsupp.single b 1 : ι →₀ R)
+        (FunLike.evalLinearMap R (ι →₀ R) a - FunLike.evalLinearMap R (ι →₀ R) b) =
+      Finsupp.lmapDomain R R (Equiv.swap a b) := by
+  refine LinearMap.ext fun m ↦ ?_
+  rw [preReflection_apply, LinearMap.sub_apply, FunLike.evalLinearMap_apply,
+    FunLike.evalLinearMap_apply, ← Finsupp.sub_lmapDomain_swap, sub_sub_cancel]
 
 section IntegralCharacters
 

@@ -37,7 +37,8 @@ the normalized valuation has the same image as that of `E`. Completion adds no v
   `TauCeti.MaxUnramifiedCompletion.breveHenselianLocalRing`: `𝒪[E^{ur}]` and `𝒪[Breve E]` are
   discrete valuation rings, and `𝒪[Breve E]` is adically complete and Henselian.
 * `TauCeti.MaxUnramifiedCompletion.isUniformizer_algebraMap`,
-  `Irreducible.algebraMap_breve_ne_zero`, `Irreducible.valuation_algebraMap_breve_lt_one`,
+  `Irreducible.isUniformizer_algebraMap_breve`, `Irreducible.algebraMap_breve_ne_zero`,
+  `Irreducible.valuation_algebraMap_breve_lt_one`,
   `Irreducible.not_isSquare_algebraMap_breve`: uniformizers of `E` remain uniformizers of `Breve E`,
   so they are nonzero of valuation less than `1` there, and are not squares in `Breve E`.
 * `TauCeti.MaxUnramifiedCompletion.discreteNormalization_algebraMap_of_irreducible`: a uniformizer
@@ -46,6 +47,8 @@ the normalized valuation has the same image as that of `E`. Completion adds no v
   `Breve E`.
 * `TauCeti.MaxUnramifiedCompletion.normalizedValuation_algebraMap_of_isUniformizer`: uniformizers
   of `E` have normalized valuation `1` in `Breve E`.
+* `Units.normalizedValuation_algebraMap_breve`: the normalized valuation of `Breve E` extends that
+  of `E`.
 * `TauCeti.MaxUnramifiedCompletion.isClosedEmbedding_algebraMap`: `algebraMap E (Breve E)` is a
   closed embedding.
 
@@ -161,6 +164,12 @@ theorem irreducible_algebraMap_integer_breve_iff {π : 𝒪[E]} :
   ValuativeExtension.irreducible_algebraMap_integer_iff_of_surjective_mapValueGroupWithZero
     mapValueGroupWithZero_breve_surjective
 
+/-- The image in `Breve E` of an irreducible element of `𝒪[E]` is a uniformizer of `Breve E`. -/
+theorem _root_.Irreducible.isUniformizer_algebraMap_breve {π : 𝒪[E]} (hπ : Irreducible π) :
+    (valuation (Breve E)).IsUniformizer (algebraMap E (Breve E) (π : E)) := by
+  have h := (irreducible_algebraMap_integer_breve_iff.2 hπ).isUniformizer_valuation (K := Breve E)
+  rwa [Valuation.HasExtension.val_algebraMap] at h
+
 /-- A unit `π : Eˣ` is a uniformizer of `E` if and only if its image in `Breve E` is a uniformizer
 for the canonical valuation of `Breve E`. -/
 theorem isUniformizer_algebraMap_iff {π : Eˣ} :
@@ -175,9 +184,7 @@ theorem isUniformizer_algebraMap_iff {π : Eˣ} :
       ⟨ϖ, irreducible_algebraMap_integer_breve_iff.1
         ((isUniformizer_valuation_coe_iff (K := Breve E)).1 hϖB), rfl⟩
   · obtain ⟨ϖ, hϖ, hϖπ⟩ := (isUniformizer_iff_exists_irreducible E π).1 hπ
-    have hu := (irreducible_algebraMap_integer_breve_iff.2 hϖ).isUniformizer_valuation
-      (K := Breve E)
-    rwa [Valuation.HasExtension.val_algebraMap, hϖπ] at hu
+    exact hϖπ ▸ hϖ.isUniformizer_algebraMap_breve
 
 /-- **Every uniformizer of `E` remains a uniformizer of `Breve E`.** -/
 theorem isUniformizer_algebraMap {π : Eˣ} (hπ : IsUniformizer E π) :
@@ -186,10 +193,8 @@ theorem isUniformizer_algebraMap {π : Eˣ} (hπ : IsUniformizer E π) :
 
 /-- A uniformizer of `E` has normalized valuation `exp (-1)` in `Breve E`. -/
 theorem discreteNormalization_algebraMap_of_irreducible {π : 𝒪[E]} (hπ : Irreducible π) :
-    (valuation (Breve E)).discreteNormalization (algebraMap E (Breve E) π) = WithZero.exp (-1) := by
-  have h := (irreducible_algebraMap_integer_breve_iff.2 hπ).isUniformizer_valuation (K := Breve E)
-  rw [Valuation.HasExtension.val_algebraMap] at h
-  exact h.discreteNormalization_eq_exp_neg_one
+    (valuation (Breve E)).discreteNormalization (algebraMap E (Breve E) π) = WithZero.exp (-1) :=
+  hπ.isUniformizer_algebraMap_breve.discreteNormalization_eq_exp_neg_one
 
 /-- A uniformizer of `E` does not have normalized valuation `1` in `Breve E`. -/
 theorem discreteNormalization_algebraMap_ne_one_of_irreducible {π : 𝒪[E]} (hπ : Irreducible π) :
@@ -220,6 +225,18 @@ theorem normalizedValuation_algebraMap_of_isUniformizer {π : Eˣ} (hπ : IsUnif
       (Units.map (algebraMap E (Breve E) : E →* Breve E) π) = .ofAdd 1 := by
   rw [Valuation.normalizedValuation_eq_ofAdd_one_iff, Units.coe_map, MonoidHom.coe_ofClass]
   exact isUniformizer_algebraMap hπ
+
+/-- The normalized valuation of `Breve E` extends the normalized valuation of `E`. -/
+@[simp]
+theorem _root_.Units.normalizedValuation_algebraMap_breve (x : Eˣ) :
+    (valuation (Breve E)).normalizedValuation
+      (Units.map (algebraMap E (Breve E) : E →* Breve E) x) = normalizedValuation E x := by
+  -- The uniformizers of `E` generate `Eˣ`, and both sides send each of them to `1`.
+  refine DFunLike.congr_fun (monoidHom_ext_of_isUniformizer
+    (f := (valuation (Breve E)).normalizedValuation.comp
+      (Units.map (algebraMap E (Breve E) : E →* Breve E))) fun π hπ ↦ ?_) x
+  rw [MonoidHom.comp_apply, normalizedValuation_algebraMap_of_isUniformizer hπ,
+    (isUniformizer_def π).mp hπ]
 
 end TauCeti.MaxUnramifiedCompletion
 

@@ -22,6 +22,8 @@ extensions.
 
 * `TauCeti.nontrivial_kaehlerDifferential`, `TauCeti.finrank_kaehlerDifferential_pos`: an
   essentially finite type transcendental field extension has nonzero Kähler differentials.
+* `TauCeti.nontrivial_kaehlerDifferential_of_injective_of_not_isField`: an essentially finite type
+  field extension containing an algebra which is not a field has nonzero Kähler differentials.
 * `TauCeti.isSeparable_of_finrank_kaehlerDifferential_eq_one`: a subfield containing an element
   with nonzero differential is a separating subfield when the differential module has dimension one.
 * `TauCeti.isSeparable_left_or_right_of_adjoin_eq_top`: if the differential module is
@@ -155,6 +157,18 @@ theorem finrank_kaehlerDifferential_pos : 0 < finrank F Ω[F⁄k] :=
   Module.finrank_pos_iff.mpr nontrivial_kaehlerDifferential
 
 end Transcendental
+
+variable (k) in
+/-- Let `F` be a field essentially of finite type over a field `k`. If `F` contains a `k`-algebra
+`A` which is not a field, then `Ω[F⁄k] ≠ 0`. -/
+theorem nontrivial_kaehlerDifferential_of_injective_of_not_isField [Algebra.EssFiniteType k F]
+    {A : Type*} [CommRing A] [Algebra k A] [Algebra A F] [IsScalarTower k A F]
+    (hAF : Function.Injective (algebraMap A F)) (hA : ¬ IsField A) : Nontrivial Ω[F⁄k] := by
+  have : Algebra.Transcendental k F := Algebra.transcendental_iff_not_isAlgebraic.mpr fun _ ↦ by
+    have := hAF.isDomain
+    have : Algebra.IsIntegral k A := .of_injective (IsScalarTower.toAlgHom k A F) hAF
+    exact hA (isField_of_isIntegral_of_isField' (Field.toIsField k))
+  exact nontrivial_kaehlerDifferential
 
 variable [PerfectField k]
 

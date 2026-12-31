@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Order.ConditionallyCompleteLattice.WithTop
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
+import Mathlib.Data.Set.Finite.Lattice
 import Mathlib.Order.Bounds.Image
 public import Mathlib.Order.ConditionallyCompleteLattice.Basic
 public import TauCeti.Analysis.Convex.Sequence.Basic
@@ -325,6 +326,16 @@ theorem lowerConvexEnvelope_ne_top_iff (ha : IsAdmissible a) {n : ℕ} :
     have hle := lowerConvexEnvelope_le ha
     exact (isConvexSeq_lowerConvexEnvelope a).ne_top_of_le_of_le
       (ne_top_of_le_ne_top hi (hle i)) (ne_top_of_le_ne_top hk (hle k)) hin hnk
+
+/-- Filling gaps by the lower convex envelope preserves finiteness of the domain. -/
+theorem _root_.Set.Finite.finite_setOf_lowerConvexEnvelope_ne_top
+    (ha : {n | a n ≠ ⊤}.Finite) :
+    {n | lowerConvexEnvelope a n ≠ ⊤}.Finite := by
+  obtain ⟨N, hN⟩ := ha.bddAbove
+  refine (Set.finite_Iic N).subset fun n hn => ?_
+  obtain ⟨_, _, j, hnj, _, hj⟩ :=
+    (lowerConvexEnvelope_ne_top_iff ha.isAdmissible_of_finite_setOf_ne_top).mp hn
+  exact hnj.trans (hN hj)
 
 /-- If an affine line through `(p, a p)` lies below `a` on an order-connected set `s`
 containing `p`, and `a` is infinite off `s`, then the envelope agrees with `a` at `p`. -/

@@ -33,7 +33,9 @@ Newton's lemma and approximation modulo powers of `p` show that a radical whose 
 comes from `K` belongs to `K`. Thus the valuation identifies the radical group modulo
 `Kˣ` with the quotient of the value groups. Picking one radical in each coset gives a
 vector-space basis by `Valuation.linearIndependent_of_quotient_valueGroup`, so both
-indices give the degree of the extension.
+indices give the degree of the extension. Since every radical is a multiple by an element of `Kˣ`
+of a basis vector, a `K`-algebra homomorphism from `L` to any `K`-algebra amounts to a
+multiplicative map on the radicals that is the structure map on `Kˣ`.
 
 ## References
 
@@ -270,5 +272,41 @@ theorem natCard_radicalQuotient_eq_finrank (hV : IsPValuation p d V)
   rw [Nat.card_congr (hV.radicalQuotientMulEquiv hW hVW).toEquiv,
     W.valuation.natCard_quotient_valueGroup_eq_ramificationIdx,
     hV.finrank_eq_ramificationIdx hW hVW]
+
+/-- **Extension of homomorphisms from the group of radicals.** Let `L / K` be an algebraic extension
+of p-valued fields of the same p-rank, with `K` henselian, and `R` a `K`-algebra. Every
+multiplicative map `f` from the group of radicals of `L / K` to `R` that is the structure map on
+`Kˣ` extends to a unique `K`-algebra homomorphism `L → R`. -/
+theorem existsUnique_algHom_radicalSubgroup (hV : IsPValuation p d V)
+    (hW : IsPValuation p d W) (hVW : W.comap (algebraMap K L) = V)
+    {R : Type*} [Semiring R] [Algebra K R] (f : radicalSubgroup K L →* R)
+    (hf : ∀ a : Kˣ, f ⟨Units.map (algebraMap K L) a,
+      range_unitsMap_le_radicalSubgroup ⟨a, rfl⟩⟩ = algebraMap K R a) :
+    ∃! φ : L →ₐ[K] R, ∀ t : radicalSubgroup K L, φ (t.val : L) = f t := by
+  obtain ⟨b, hb⟩ := hV.exists_basis_radical hW hVW
+  choose t ht htq using hb
+  -- Every radical is a scalar multiple of a basis vector.
+  have hr (r : radicalSubgroup K L) : ∃ (a : Kˣ) (q : _),
+      r = ⟨Units.map (algebraMap K L) a, range_unitsMap_le_radicalSubgroup ⟨a, rfl⟩⟩ * t q := by
+    have h : (QuotientGroup.mk (t (QuotientGroup.mk (W.valuation.unitsToValueGroup r.val))) :
+        radicalSubgroup K L ⧸ (Units.map (algebraMap K L : K →* L)).range.subgroupOf _) =
+          QuotientGroup.mk r := (hV.radicalQuotientMulEquiv hW hVW).injective <| by
+      rw [hV.radicalQuotientMulEquiv_mk hW hVW, hV.radicalQuotientMulEquiv_mk hW hVW, htq]
+    obtain ⟨a, ha⟩ := QuotientGroup.eq.mp h
+    exact ⟨a, _, (eq_mul_of_inv_mul_eq (Subtype.ext ha.symm)).trans (mul_comm _ _)⟩
+  let φ := b.constr ℕ fun q ↦ f (t q)
+  have hφ (r : radicalSubgroup K L) : φ (r.val : L) = f r := by
+    obtain ⟨a, q, rfl⟩ := hr r
+    have h : (((⟨Units.map (algebraMap K L) a, range_unitsMap_le_radicalSubgroup ⟨a, rfl⟩⟩ * t q :
+        radicalSubgroup K L) : Lˣ) : L) = (a : K) • b q := by
+      rw [ht, Algebra.smul_def, Subgroup.coe_mul, Units.val_mul, Units.coe_map,
+        MonoidHom.coe_ofClass]
+    rw [h, map_smul, b.constr_basis, map_mul, hf, Algebra.smul_def]
+  have hmul : (LinearMap.mul K L).compr₂ φ = (LinearMap.mul K R).compl₁₂ φ φ :=
+    b.ext fun q ↦ b.ext fun q' ↦ by
+      simpa [ht, hφ] using hφ (t q * t q')
+  refine ⟨AlgHom.ofLinearMap φ (by simpa using hφ 1) fun x y ↦ LinearMap.congr_fun₂ hmul x y,
+    hφ, fun ψ hψ ↦ AlgHom.toLinearMap_injective <| b.ext fun q ↦ ?_⟩
+  exact (ht q ▸ hψ (t q)).trans (ht q ▸ hφ (t q)).symm
 
 end TauCeti.IsPValuation

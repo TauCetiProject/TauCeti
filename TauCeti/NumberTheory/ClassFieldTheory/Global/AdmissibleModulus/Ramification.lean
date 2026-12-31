@@ -15,6 +15,7 @@ import TauCeti.FieldTheory.Galois.Abelian.Basic
 import TauCeti.NumberTheory.ClassFieldTheory.Local.ArtinMap
 import TauCeti.NumberTheory.ClassFieldTheory.Local.Conductor.UpperNumbering
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Norm
+import TauCeti.NumberTheory.NumberField.Kummer.Ramification
 
 /-!
 # Admissible moduli and ramification
@@ -96,6 +97,13 @@ Hilbert class field and in the narrow Hilbert class field.
 The abelian hypothesis cannot be dropped. By norm limitation, the norm group of `ℚ(∛2)/ℚ` is the
 whole idele class group, so the trivial modulus is admissible for it, although `2` and `3` ramify.
 
+The bounds on ramification show that certain elements of `K` are not `n`-th powers in `L`. If a real
+place of `K` is not in `𝔪`, it stays real in `L`, so `-1` is not a square in `L`
+(`IsAdmissibleModulus.sq_ne_neg_one`). If a prime `v` of `K` does not divide `𝔪`, it is unramified
+in `L`, so `L` contains no `n`-th root of an element `e ∈ 𝓞 K` for which such a root would make `v`
+ramify. For `n ≠ 1` this is the case if `e ≡ r ^ n` modulo `v` but not modulo `v²`, for some
+`r ∈ 𝓞 K` with `n r ∈ v` (`IsAdmissibleModulus.pow_ne_algebraMap`).
+
 ## Main results
 
 * `TauCeti.ClassFieldTheory.ofAdicCompletion_mem_range_ideleClassNormMap_iff`: the class of an
@@ -124,6 +132,11 @@ whole idele class group, so the trivial modulus is admissible for it, although `
   support of the conductor of `L/K` exactly when it is unramified in `L`.
 * `TauCeti.ClassFieldTheory.IsAdmissibleModulus.isUnramified_of_forall_ne`: an infinite place of
   `L` over an infinite place outside the real places of an admissible modulus is unramified.
+* `TauCeti.ClassFieldTheory.IsAdmissibleModulus.sq_ne_neg_one`: if some real place is not in an
+  admissible modulus, then `-1` is not a square in `L`.
+* `TauCeti.ClassFieldTheory.IsAdmissibleModulus.pow_ne_algebraMap`: a criterion, at a place `v`
+  outside the support of an admissible modulus, for an element of `𝓞 K` not to be an `n`-th power
+  in `L`.
 * `TauCeti.ClassFieldTheory.ofCompletion_mem_range_ideleClassNormMap_of_isUnramifiedIn`: the class
   of an idele concentrated at an infinite place unramified in `L` is a norm from `L`.
 * `TauCeti.ClassFieldTheory.mem_infinitePart_abelianConductor_iff`: a real place lies in the
@@ -324,6 +337,29 @@ theorem isUnramified_of_forall_ne (h : IsAdmissibleModulus K L 𝔪) {v : Infini
     infiniteLocalArtinAt_eq_one_iff_mem_normGroup v w,
     InfinitePlace.Completion.mem_normGroup_iff_of_isRamified hw' hvR] at hArt
   norm_num at hArt
+
+/-- If a real place of `K` does not divide a modulus admissible for `L/K`, then `-1` is not a square
+in `L`: the place stays real in `L`. -/
+theorem sq_ne_neg_one (h : IsAdmissibleModulus K L 𝔪)
+    {w : {w : InfinitePlace K // w.IsReal}} (hw : w ∉ 𝔪.infinitePart) (x : L) : x ^ 2 ≠ -1 := by
+  intro hx
+  obtain ⟨w', hw'⟩ := InfinitePlace.comap_surjective (k := K) (K := L) w
+  have : w'.LiesOver (w : InfinitePlace K) := ⟨congrArg Subtype.val hw'⟩
+  have hreal := (h.isUnramified_of_forall_ne (fun v hv hvw ↦ hw ((Subtype.ext hvw : v = w) ▸ hv))
+    w').liesOver_isReal_over w' (w : InfinitePlace K) w.property
+  have := isTotallyComplex_of_sq_ratCast_of_neg (x := x) (r := -1) (by simp [hx]) (by norm_num)
+  exact InfinitePlace.not_isReal_iff_isComplex.mpr (IsTotallyComplex.isComplex w') hreal
+
+/-- Let `v` be a prime not dividing a modulus admissible for `L/K`, and let `n ≠ 1`. If `e ≡ r ^ n`
+modulo `v` but not modulo `v²`, and `n r ∈ v`, then `e` is not an `n`-th power in `L`: the prime `v`
+is unramified in `L`. -/
+theorem pow_ne_algebraMap (h : IsAdmissibleModulus K L 𝔪) {n : ℕ} (hn : n ≠ 1)
+    {v : HeightOneSpectrum (𝓞 K)} (hv : v ∉ 𝔪.support) {e r : 𝓞 K}
+    (hr : (n : 𝓞 K) * r ∈ v.asIdeal) (he : e - r ^ n ∈ v.asIdeal)
+    (he2 : e - r ^ n ∉ v.asIdeal ^ 2) (x : 𝓞 L) : x ^ n ≠ algebraMap (𝓞 K) (𝓞 L) e := fun hx ↦ by
+  obtain ⟨Q, hQ, hQv⟩ := (inferInstance : Nonempty (v.asIdeal.primesOver (𝓞 L)))
+  exact NumberField.not_isUnramifiedAt_of_pow_eq_of_sub_pow_notMem_sq hn hx hr he he2 Q
+    (h.isUnramifiedAway v hv Q)
 
 end IsAdmissibleModulus
 

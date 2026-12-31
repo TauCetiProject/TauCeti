@@ -41,6 +41,8 @@ parity `n` has.
   indiscrete.
 * `Prod.isTopologicallyNilpotent_iff` : an element of a product is topologically nilpotent exactly
   when both of its components are.
+* `TauCeti.isClosed_topologicalNilradical` : the topological nilradical is closed in a linearly
+  topologised commutative ring with continuous translations.
 * `IsTopologicallyNilpotent.mem_jacobson`, `topologicalNilradical_le_jacobson` : if an
   ideal that is a neighbourhood of `0` lies in the Jacobson radical (for instance, the ring is
   adically complete with respect to an open ideal), so does every topologically nilpotent element.
@@ -191,6 +193,24 @@ end Prod
 section Jacobson
 
 variable {R : Type*} [CommRing R] [TopologicalSpace R]
+
+/-- The topological nilradical is closed in a linearly topologised commutative ring with
+continuous translations. -/
+theorem TauCeti.isClosed_topologicalNilradical [SeparatelyContinuousAdd R] [IsLinearTopology R R] :
+    IsClosed (topologicalNilradical R : Set R) := by
+  apply isClosed_of_closure_subset
+  intro x hx
+  apply IsTopologicallyNilpotent.mem_topologicalNilradical_iff.mpr
+  refine IsLinearTopology.hasBasis_ideal.tendsto_right_iff.mpr fun J hJ ↦ ?_
+  have hopen : IsOpen (J.radical : Set R) :=
+    J.radical.toAddSubgroup.isOpen_of_mem_nhds (mem_of_superset hJ Ideal.le_radical)
+  have hsub : (topologicalNilradical R : Set R) ⊆ J.radical := fun _ hy ↦
+    Ideal.mem_radical_iff.mpr
+      ((IsTopologicallyNilpotent.mem_topologicalNilradical_iff.mp hy).exists_pow_mem_of_mem_nhds hJ)
+  obtain ⟨m, hm⟩ := Ideal.mem_radical_iff.mp
+    (closure_minimal hsub (J.radical.toAddSubgroup.isClosed_of_isOpen hopen) hx)
+  filter_upwards [eventually_ge_atTop m] with n hn
+  exact J.mem_of_dvd (pow_dvd_pow x hn) hm
 
 /-- **Topologically nilpotent elements lie in the Jacobson radical** as soon as some ideal `I`
 that is a neighbourhood of `0` does, for instance when `I` is open and `R` is `I`-adically

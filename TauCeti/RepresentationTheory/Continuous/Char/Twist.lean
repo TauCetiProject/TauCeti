@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.RepresentationTheory.Continuous.Irreducible
+public import TauCeti.RepresentationTheory.Continuous.KFinite
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
 import TauCeti.RepresentationTheory.Continuous.Basic
 
@@ -32,6 +33,7 @@ strongly continuous.
 * `ContRepresentation.charTwist_charTwist`: twists compose by multiplying the characters.
 * `ContRepresentation.isTopologicallyIrreducible_charTwist_iff`: twisting preserves and reflects
   topological irreducibility.
+* `ContRepresentation.isKFinite_charTwist_iff`: a twist has the same `K`-finite vectors.
 * `ContRepresentation.IsUnitary.charTwist`: unitary twists of unitary representations are unitary.
 * `ContRepresentation.eq_of_isUnitary_charTwist`: at most one character with positive real values
   makes the twist of a given representation on a nonzero space unitary.
@@ -136,6 +138,20 @@ theorem continuous_charTwist_apply [TopologicalSpace R] [ContinuousSMul R V] [To
   (Units.continuous_val.comp hχ).smul (hπ v)
 
 end Ring
+
+/-- A vector is `K`-finite for the twist by `χ` if and only if it is `K`-finite for `π`.
+The character need not be unitary. -/
+@[simp]
+theorem isKFinite_charTwist_iff {k G V : Type*} [Field k] [Group G] [AddCommGroup V] [Module k V]
+    [TopologicalSpace V] [IsTopologicalAddGroup V] [ContinuousConstSMul k V]
+    (χ : G →* kˣ) (π : ContRepresentation k G V) (K : Subgroup G) (v : V) :
+    (charTwist χ π).IsKFinite K v ↔ π.IsKFinite K v := by
+  have hK (ρ : ContRepresentation k G V) :
+      (ρ.restrict K.subtype).toRepresentation = ρ.toRepresentation.comp K.subtype := by
+    ext x w
+    rw [toRepresentation_apply, restrict_apply_apply, MonoidHom.comp_apply, toRepresentation_apply]
+  rw [IsKFinite, IsKFinite, hK, hK, toRepresentation_charTwist, Representation.charTwist_comp]
+  exact Representation.isGFinite_charTwist_iff _ _ _
 
 section Unitary
 
