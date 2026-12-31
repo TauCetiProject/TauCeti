@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.WeakLaplacian
+public import TauCeti.Analysis.PDE.DirichletProblem.LaplacianDomain
 public import TauCeti.NumericalAnalysis.Parabolic.EllipticInverse
 public import TauCeti.NumericalAnalysis.Parabolic.Semidiscrete.InverseError
 
@@ -18,8 +18,9 @@ initial value `v ∈ H¹₀(Ω)` also lie in `H²(Ω)`. Let `u` be the exact hom
 with initial value `v`, and `uₕ` the Galerkin solution on `S h` starting at the `L²` projection
 of `v`. Then the error is bounded by `C h² |v|_{H²}` at all nonnegative times, uniformly in `t`.
 
-By Green's identity, `v` is the weak solution of `-Δv = g` with `g = -Δv ∈ L²(Ω)`, so the exact
-evolution starts in the range of the elliptic inverse `T`. The abstract smooth-data bound
+By Green's identity, `v` is the weak solution of `-Δv = g` with `g = -Δv ∈ L²(Ω)`
+(`TauCeti.CompactFormPair.IsSolutionMap.eq_apply_neg_laplacianL`), so the exact evolution starts
+in the range of the elliptic inverse `T`. The abstract smooth-data bound
 `TauCeti.norm_semidiscrete_sub_le_sqrt_six_mul` gives the error bound `√6 ‖Tₕ - T‖ ‖Δv‖`, and
 `‖Tₕ - T‖ ≤ K h²` by `TauCeti.exists_norm_sub_ellipticInverse_le`. Finally `‖Δv‖ ≤ d |v|_{H²}`.
 
@@ -48,22 +49,6 @@ attribute [local instance] W1p0.instNormedAddCommGroup W1p0.instInnerProductSpac
 
 variable {d : ℕ} [NeZero d] {Ω : Opens (EuclideanSpace ℝ (Fin d))}
 
-omit [NeZero d] in
-/-- A function `v ∈ H¹₀(Ω)` with the same value as `ws ∈ H²(Ω)` is the weak solution of
-`-Δv = -Δws`: it is the value at `-Δws` of the solution map of the Dirichlet Laplacian form pair
-on `H¹₀(Ω)`. -/
-private theorem eq_apply_neg_laplacianL (hΩ : IsBounded (Ω : Set (EuclideanSpace ℝ (Fin d))))
-    {U : Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))) →L[ℝ] W1p0 volume Ω 2}
-    (hU : (dirichletLaplacianFormPair hΩ).IsSolutionMap ⊤ U) {v : W1p0 volume Ω 2}
-    {ws : Wkp volume Ω 2 2} (hws : Wkp.value 2 ws = W1p.value (v : W1p volume Ω 2)) :
-    v = U (-Wkp.value 0 (Wkp.laplacianL 0 ws)) := by
-  have hws1 : Wkp.firstOrder 1 ws = (v : W1p volume Ω 2) :=
-    W1p.value_injective (by rw [Wkp.value_firstOrder, hws])
-  refine hU.eq_apply_of_mem Submodule.mem_top fun w _ ↦ ?_
-  rw [dirichletLaplacianFormPair_form, dirichletLaplacianFormPair_inclusion,
-    dirichletFormH1L0_apply_eq_inner, ← hws1, inner_gradient_firstOrder_eq_neg_inner_laplacianL,
-    W1p0.valueL_apply, inner_neg_left]
-
 /-- **Semidiscrete heat error for smooth initial data.** On a bounded open set of positive
 dimension with adjoint `H²` regularity, a trial family of approximation order two that is
 finite-dimensional for `0 < h < 1` gives the error bound `C' h² |v|_{H²}` for `0 < h < 1` and
@@ -87,24 +72,17 @@ theorem exists_smooth_error_le (hΩ : IsBounded (Ω : Set (EuclideanSpace ℝ (F
       ∀ t ≥ 0, ‖W1p0.valueL (uh t - u t)‖ ≤ C' * h ^ 2 * Wkp.seminorm 2 2 le_rfl ws := by
   obtain ⟨K, hK, hKbound⟩ := exists_norm_sub_ellipticInverse_le hΩ hreg hS
   let P := dirichletLaplacianFormPair hΩ
-  have hB : IsCoercive P.form := by
-    simpa only [P, dirichletLaplacianFormPair_form] using isCoercive_dirichletFormH1L0 hΩ
-  obtain ⟨α, hα, hcoer⟩ := id hB
-  have hc (w : W1p0 volume Ω 2) : α * ‖w‖ ^ 2 ≤ P.energy w := by
-    simpa only [CompactFormPair.energy_def, RCLike.re_to_real, pow_two, mul_assoc] using hcoer w
-  have hpos (z : W1p0 volume Ω 2) : 0 ≤ P.energy z := (mul_nonneg hα.le (sq_nonneg _)).trans (hc z)
+  obtain ⟨U, hU⟩ := exists_isSolutionMap_dirichletLaplacianFormPair hΩ (L := ⊤) isClosed_univ
   refine ⟨√6 * K * d, by positivity, fun h hh v ws hws u uh hu hu0 hv huh hπ t ht ↦ ?_⟩
   let := hfin h hh
-  obtain ⟨Uh, hUh, -⟩ := P.existsUnique_isSolutionMap hα (fun w _ ↦ hc w)
+  obtain ⟨Uh, hUh⟩ := exists_isSolutionMap_dirichletLaplacianFormPair hΩ
     (Submodule.isClosed_of_finiteDimensional (S h))
-  let U := hB.formSolutionMap P.inclusion
-  have hU : P.IsSolutionMap ⊤ U := P.isSolutionMap_top_formSolutionMap hB
   have hinc : P.inclusion = W1p0.valueL := dirichletLaplacianFormPair_inclusion hΩ
   have hform : P.form = dirichletFormH1L0 Ω := dirichletLaplacianFormPair_form hΩ
   -- `v` is the weak solution of `-Δv = g` with `g = -Δv`, so `v = U g`.
   let g : Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))) :=
     -Wkp.value 0 (Wkp.laplacianL 0 ws)
-  have hvU : v = U g := eq_apply_neg_laplacianL hΩ hU hws
+  have hvU : v = U g := hU.eq_apply_neg_laplacianL hws
   have hg : ‖g‖ ≤ d * Wkp.seminorm 2 2 le_rfl ws := by
     rw [norm_neg, Wkp.seminorm_succ_self_apply]
     simpa only [finrank_euclideanSpace_fin] using Wkp.norm_value_laplacianL_zero_le ws
@@ -123,7 +101,8 @@ theorem exists_smooth_error_le (hΩ : IsBounded (Ω : Set (EuclideanSpace ℝ (F
     simpa only [Function.comp_apply, hu0, hinc] using hπ
   have hx0 : (P.inclusion ∘ u) 0 = P.inclusion.comp U g := by
     rw [Function.comp_apply, hu0, ContinuousLinearMap.comp_apply, ← hvU]
-  have hmain := norm_semidiscrete_sub_le_sqrt_six_mul hU hUh hpos hxc hxd hxe hx0 huh' hπ' ht
+  have hmain := norm_semidiscrete_sub_le_sqrt_six_mul hU hUh
+    (dirichletLaplacianFormPair_energy_nonneg hΩ) hxc hxd hxe hx0 huh' hπ' ht
   rw [Function.comp_apply, ← map_sub, hinc] at hmain
   calc
     _ ≤ √6 * ‖W1p0.valueL.comp Uh - W1p0.valueL.comp U‖ * ‖g‖ := by simpa only [hinc] using hmain

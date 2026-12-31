@@ -70,17 +70,6 @@ theorem norm_semidiscrete_sub_le_two_mul
   exact (norm_sub_le _ _).trans (add_le_add (hun.trans (by
     simpa only [ContinuousLinearMap.coe_coe] using PDE.norm_le_of_isPivotProjection hπ)) hxn)
 
-/-- The pivot projection defect `j p - x` of a pivot projection `p` of `x` is annihilated by the
-discrete solution operator `Tₕ`, the pivot composition of the trial-space solution map. -/
-private theorem inclusion_comp_apply_sub_eq_zero (hUh : P.IsSolutionMap S Uh) {y : H} {p : V}
-    (hπ : PDE.IsPivotProjection (P.inclusion : V →ₗ[ℝ] H) S y p) :
-    P.inclusion.comp Uh (P.inclusion p - y) = 0 := by
-  have h0 : 0 = Uh (P.inclusion p - y) := hUh.eq_apply_of_mem S.zero_mem fun v hv ↦ by
-    have h := hπ.inner_eq hv
-    rw [ContinuousLinearMap.coe_coe] at h
-    rw [map_zero, zero_apply, inner_sub_left, h, sub_self]
-  rw [ContinuousLinearMap.comp_apply, ← h0, map_zero]
-
 variable [CompleteSpace H]
 
 /-- Smoothing of an inverse evolution `T x' + x = 0` from `x 0 = T g`: at positive times
@@ -99,8 +88,11 @@ private theorem deriv_bounds_of_eq_apply {T : H →L[ℝ] H} (hTc : IsCompactOpe
         hs).1
   · have h := norm_iteratedDeriv_succ_le_of_apply_deriv_add_eq_zero_of_eq_apply hTc hT hxc hxd
       hxe hg 1 hs
-    rwa [iteratedDeriv_succ, iteratedDeriv_one, Nat.factorial_one, Nat.cast_one, pow_one,
-      one_div, inv_mul_eq_div, le_div_iff₀' hs] at h
+    simp only [iteratedDeriv_succ, iteratedDeriv_zero, Nat.factorial_one, Nat.cast_one,
+      pow_one] at h
+    calc
+      _ ≤ s * (1 / s * ‖g‖) := mul_le_mul_of_nonneg_left h hs.le
+      _ = ‖g‖ := by field_simp
 
 /-- The smooth-data semidiscrete error bound at positive times, in squared form. -/
 private theorem norm_sq_semidiscrete_sub_le (hU : P.IsSolutionMap ⊤ U) (hUh : P.IsSolutionMap S Uh)
@@ -150,14 +142,22 @@ private theorem norm_sq_semidiscrete_sub_le (hU : P.IsSolutionMap ⊤ U) (hUh : 
         exact mul_le_mul_of_nonneg_left ((T - Th).le_opNorm _) hs.1.le
       _ = ‖Th - T‖ * (s * ‖deriv (deriv x) s‖) := by ring
       _ ≤ ‖Th - T‖ * ‖g‖ := mul_le_mul_of_nonneg_left (hd2 hs.1) (norm_nonneg _)
-  have hmain := mul_norm_sq_le_of_errorEquation hThp.isSymmetric hThp.inner_nonneg_left
-    ((hyc.sub hxc) 0 self_mem_Ici) hed hρd heq (inclusion_comp_apply_sub_eq_zero hUh hπ) ht
-    integrableOn_const hge
-  simp only [intervalIntegral.integral_const, smul_eq_mul, sub_zero, Pi.sub_apply,
-    Function.comp_apply] at hmain
+  -- The initial error is the pivot projection defect, which `Tₕ` annihilates.
+  have he0 : Th (e 0) = 0 := by
+    simp only [Th, e, ContinuousLinearMap.comp_apply,
+      hUh.apply_inclusion_sub_eq_zero_of_isPivotProjection hπ, map_zero]
+  have hmain : t * ‖P.inclusion (uh t) - x t‖ ^ 2 ≤
+      4 * t * ‖ρ t‖ ^ 2 + 2 * (t * (‖Th - T‖ * ‖g‖) ^ 2) := by
+    simpa only [intervalIntegral.integral_const, smul_eq_mul, sub_zero, Pi.sub_apply,
+      Function.comp_apply] using
+      mul_norm_sq_le_of_errorEquation hThp.isSymmetric hThp.inner_nonneg_left
+        ((hyc.sub hxc) 0 self_mem_Ici) hed hρd heq he0 ht integrableOn_const hge
   have hρt2 : ‖ρ t‖ ^ 2 ≤ (‖Th - T‖ * ‖g‖) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hρt 2
   refine le_of_mul_le_mul_left ?_ ht
-  nlinarith
+  calc
+    _ ≤ 4 * t * ‖ρ t‖ ^ 2 + 2 * (t * (‖Th - T‖ * ‖g‖) ^ 2) := hmain
+    _ ≤ 4 * t * (‖Th - T‖ * ‖g‖) ^ 2 + 2 * (t * (‖Th - T‖ * ‖g‖) ^ 2) := by gcongr
+    _ = t * (6 * (‖Th - T‖ * ‖g‖) ^ 2) := by ring
 
 private theorem abs_inner_semidiscrete_sub_le [FiniteDimensional ℝ S]
     (hU : P.IsSolutionMap ⊤ U) (hUh : P.IsSolutionMap S Uh)

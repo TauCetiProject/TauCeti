@@ -36,6 +36,9 @@ the Dirichlet solution operator of `-Δ`.
   `TauCeti.dirichletFormH1L0_self_pos`: `a(u, u) ≥ 0`, with equality only for `u = 0` when `d ≥ 1`.
 * `TauCeti.isCoercive_dirichletFormH1L0`: coercivity on a bounded open set in positive dimension,
   the corollary of `TauCeti.PDE.exists_isCoercive_laplacian_of_isBounded` for this form.
+* `TauCeti.dirichletLaplacianFormPair_energy_nonneg` and
+  `TauCeti.exists_isSolutionMap_dirichletLaplacianFormPair`: the form pair has nonnegative energy
+  and, in positive dimension, a solution map on every closed subspace of `H¹₀(Ω)`.
 * `TauCeti.CompactFormPair.IsSolutionMap.valueL_comp_eq_dirichletSolutionOperator`: the pivot
   composition of a solution map of the form pair on `H¹₀(Ω)` is
   `TauCeti.PDE.dirichletSolutionOperator`.
@@ -157,6 +160,27 @@ theorem dirichletLaplacianFormPair_form
     (hΩ : IsBounded (Ω : Set (EuclideanSpace ℝ (Fin d)))) :
     (dirichletLaplacianFormPair hΩ).form = dirichletFormH1L0 Ω :=
   (rfl)
+
+/-- The energy of the Dirichlet Laplacian form pair is nonnegative: `0 ≤ a(u, u)`. -/
+theorem dirichletLaplacianFormPair_energy_nonneg
+    (hΩ : IsBounded (Ω : Set (EuclideanSpace ℝ (Fin d)))) (u : W1p0 volume Ω 2) :
+    0 ≤ (dirichletLaplacianFormPair hΩ).energy u := by
+  rw [CompactFormPair.energy_def, dirichletLaplacianFormPair_form, RCLike.re_to_real]
+  exact dirichletFormH1L0_self_nonneg u
+
+/-- On a bounded open set of positive dimension, the Dirichlet Laplacian form pair has a solution
+map on every closed subspace of `H¹₀(Ω)`, in particular on `H¹₀(Ω)` itself and on every
+finite-dimensional trial space. -/
+theorem exists_isSolutionMap_dirichletLaplacianFormPair [NeZero d]
+    (hΩ : IsBounded (Ω : Set (EuclideanSpace ℝ (Fin d)))) {L : Submodule ℝ (W1p0 volume Ω 2)}
+    (hL : IsClosed (L : Set (W1p0 volume Ω 2))) :
+    ∃ U, (dirichletLaplacianFormPair hΩ).IsSolutionMap L U := by
+  obtain ⟨α, hα, hcoer⟩ := isCoercive_dirichletFormH1L0 hΩ
+  obtain ⟨U, hU, -⟩ := (dirichletLaplacianFormPair hΩ).existsUnique_isSolutionMap hα
+    (fun w _ ↦ by
+      simpa only [CompactFormPair.energy_def, dirichletLaplacianFormPair_form, RCLike.re_to_real,
+        pow_two, mul_assoc] using hcoer w) hL
+  exact ⟨U, hU⟩
 
 /-- The value of a solution map of the Dirichlet Laplacian form pair on all of `H¹₀(Ω)` is the
 Dirichlet solution operator of `-Δ`, for any integrability witness and coercivity proof of the

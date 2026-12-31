@@ -111,8 +111,9 @@ theorem differentiableAt_iteratedDeriv_and_norm_le_of_apply_deriv_add_eq_zero [C
 nonnegative times solving `T x' + x = 0` at positive times, for a symmetric positive semidefinite
 compact `T`, and let `x 0 = T g`. At every positive time the `(n + 1)`st derivative has norm at
 most `n! / t^n` times `‖g‖`; in particular `‖x'(t)‖ ≤ ‖g‖` and `‖x''(t)‖ ≤ ‖g‖ / t`. For the heat
-equation, where `T` is the inverse of the Dirichlet Laplacian, this bounds the time derivatives of
-a solution with initial value `v` by `‖Δv‖`. -/
+equation, where `T` is the inverse of the Dirichlet Laplacian, this bounds the `(n + 1)`st time
+derivative of a solution with initial value `v` by `n! t⁻ⁿ ‖Δv‖`; in particular
+`‖u'(t)‖ ≤ ‖Δv‖`. -/
 theorem norm_iteratedDeriv_succ_le_of_apply_deriv_add_eq_zero_of_eq_apply [CompleteSpace H]
     (hTc : IsCompactOperator T) (hT : T.IsPositive) (hc : ContinuousOn x (Ici 0))
     (hx : ∀ s > 0, DifferentiableAt ℝ x s) (he : ∀ s > 0, T (deriv x s) + x s = 0)
