@@ -13,6 +13,10 @@ import Mathlib.CategoryTheory.LiftingProperties.Adjunction
 /-!
 # Lifting properties and base change
 
+A morphism over `S` lifts along a morphism over `S` exactly when the underlying morphism lifts
+along the underlying morphism (`CategoryTheory.Over.Hom.exists_comp_eq_iff`): every such lift lies
+over `S`.
+
 Let `y : Y ⟶ B` be a morphism such that the functor `P ↦ P ×_B Y` from objects over `B` to objects
 has a right adjoint. If every base change along a pullback of `y` of a morphism of `I` has the left
 lifting property against `R`, then so does the base change along `y` of every morphism of the
@@ -25,7 +29,18 @@ public section
 
 universe v u
 
-namespace CategoryTheory.MorphismProperty
+namespace CategoryTheory
+
+/-- **Lifting over a base.** A morphism `y : Z ⟶ Y` over `S` factors through `f : X ⟶ Y` over `S`
+exactly when the underlying morphism of `y` factors through that of `f`. -/
+theorem Over.Hom.exists_comp_eq_iff {C : Type u} [Category.{v} C] {S : C}
+    {X Y Z : Over S} (f : X ⟶ Y) (y : Z ⟶ Y) :
+    (∃ g : Z ⟶ X, g ≫ f = y) ↔ ∃ g : Z.left ⟶ X.left, g ≫ f.left = y.left :=
+  ⟨fun ⟨g, hg⟩ ↦ ⟨g.left, (Over.comp_left ..).symm.trans (congrArg _ hg)⟩,
+    fun ⟨g, hg⟩ ↦ ⟨Over.homMk g ((f.comp_hom_eq_of_comp_left_eq hg).trans (Over.w y)),
+      Over.OverMorphism.ext hg⟩⟩
+
+namespace MorphismProperty
 
 open Limits
 
@@ -72,4 +87,6 @@ theorem llp_of_isPullback {i : A ⟶ B} {i' : X ⟶ Y} {t : X ⟶ A} {y : Y ⟶ 
   exact ⟨⟨Over.homMk sq''.lift (by rw [← Over.w (F.rightAdjoint.map p), sq''.fac_right_assoc,
     Over.w]), Over.OverMorphism.ext sq''.fac_left, Over.OverMorphism.ext sq''.fac_right⟩⟩
 
-end CategoryTheory.MorphismProperty
+end MorphismProperty
+
+end CategoryTheory

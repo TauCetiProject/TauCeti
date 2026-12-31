@@ -16,7 +16,9 @@ import TauCeti.AlgebraicGeometry.Morphisms.Immersion
 import TauCeti.AlgebraicGeometry.ResidueField
 import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
 import TauCeti.AlgebraicGeometry.Scheme.ToSpecZMod
+import TauCeti.CategoryTheory.Comma.Over.LiftingProperty
 import TauCeti.CategoryTheory.Subfunctor.Equalizer
+import TauCeti.RingTheory.Spectrum.Prime.RingHom
 
 /-!
 # The points of a perfect scheme over perfect algebras
@@ -71,7 +73,7 @@ equality is a closed condition is represented by a closed subscheme of their pro
   into `U`.
 * `CategoryTheory.Over.exists_affineOpens_map_fromSpecOver_eq`: a point with values in a local ring
   factors through the chart of some affine open.
-* `TauCeti.CommAlgCat.perfectPointsFunctor_obj_hom_ext`,
+* `CategoryTheory.Presieve.IsSeparated.perfectPointsFunctor_obj_hom_ext`,
   `TauCeti.CommAlgCat.bijective_perfectPointsFunctor_map`: maps from the functor of points of a
   perfect scheme `X` to a Zariski separated presheaf are determined on the affine opens of `X`, and
   those to the functor of points of a scheme `Y` are the morphisms `X ⟶ Y`.
@@ -137,13 +139,9 @@ theorem _root_.CategoryTheory.Over.Hom.exists_perfectPointsFunctor_map_app_eq_if
     {X Y : Over (Spec (CommRingCat.of R))} (f : X ⟶ Y) {A : PerfectFpAlgCat.{u} p R}
     (y : ((perfectPointsFunctor p R).obj Y).obj A) :
     (∃ z, ((perfectPointsFunctor p R).map f).app A z = y) ↔
-      ∃ g : Spec (.of A.obj) ⟶ X.left, g ≫ f.left = Over.Hom.left y := by
-  refine ⟨?_, fun ⟨g, hg⟩ ↦ ⟨Over.homMk g ?_, ?_⟩⟩
-  · rintro ⟨z, rfl⟩
-    exact ⟨Over.Hom.left z, (perfectPointsFunctor_map_app_apply_left f z).symm⟩
-  · exact (congrArg _ (Over.w f).symm).trans <| (Category.assoc ..).symm.trans <|
-      (congrArg (· ≫ Y.hom) hg).trans (Over.w y)
-  · exact Over.OverMorphism.ext ((perfectPointsFunctor_map_app_apply_left f _).trans hg)
+      ∃ g : Spec (.of A.obj) ⟶ X.left, g ≫ f.left = Over.Hom.left y :=
+  -- By definition `f` acts by composition of morphisms over `Spec R`.
+  f.exists_comp_eq_iff y
 
 variable {p R} in
 /-- A monomorphism of schemes over `R` through which every point of the target over a perfect
@@ -164,17 +162,15 @@ variable {p R} {X : Over (Spec (CommRingCat.of R))}
 
 /-- A map `φ` from `A` to a perfect field sends a point `y` over `A` to a point with image `y t`,
 where `t` is the point of `Spec A` given by the kernel of `φ`. -/
-theorem perfectPointsFunctor_obj_map_apply_left_apply {A K : PerfectFpAlgCat.{u} p R}
-    (hK : IsField K.obj) (φ : A ⟶ K) (y : ((perfectPointsFunctor p R).obj X).obj A)
-    (s : Spec (.of K.obj)) (t : Spec (.of A.obj))
+theorem _root_.IsField.perfectPointsFunctor_obj_map_apply_left_apply
+    {A K : PerfectFpAlgCat.{u} p R} (hK : IsField K.obj) (φ : A ⟶ K)
+    (y : ((perfectPointsFunctor p R).obj X).obj A) (s : Spec (.of K.obj)) (t : Spec (.of A.obj))
     (ht : t.asIdeal = RingHom.ker (φ.hom.hom : A.obj →+* K.obj)) :
     Over.Hom.left (((perfectPointsFunctor p R).obj X).map φ y) s = Over.Hom.left y t := by
   let := hK.toField
-  have hs : Spec.map (CommRingCat.ofHom φ.hom.hom.toRingHom) s = t := by
-    refine (Spec.map_apply ..).trans <| PrimeSpectrum.ext <|
-      (PrimeSpectrum.comap_asIdeal _ s).trans ?_
-    rw [ht, RingHom.ker_eq_comap_bot, @Ideal.eq_bot_of_prime K.obj _ s.asIdeal s.isPrime,
-      CommRingCat.hom_ofHom, AlgHom.toRingHom_eq_coe]
+  have hs : Spec.map (CommRingCat.ofHom φ.hom.hom.toRingHom) s = t :=
+    (Spec.map_apply ..).trans <| PrimeSpectrum.ext <|
+      (PrimeSpectrum.comap_asIdeal_eq_ker _ s).trans ht.symm
   exact congr($(perfectPointsFunctor_obj_map_apply_left φ y) s).trans <|
     (Scheme.Hom.comp_apply ..).trans (congrArg _ hs)
 
@@ -412,8 +408,8 @@ variable {p : ℕ} [Fact p.Prime] {R : Type u} [CommRing R]
 /-- **Maps out of a perfect scheme are determined on affine opens.** Two maps from the functor of
 points of a perfect scheme `X` to a Zariski separated presheaf `F` agree if they agree at the
 inclusions of the affine opens of `X`. -/
-theorem perfectPointsFunctor_obj_hom_ext {X : Over (Spec (CommRingCat.of R))}
-    [Scheme.IsPerfect X.left p] {F : PerfectFpAlgCat.{u} p R ⥤ Type u}
+theorem _root_.CategoryTheory.Presieve.IsSeparated.perfectPointsFunctor_obj_hom_ext
+    {X : Over (Spec (CommRingCat.of R))} [Scheme.IsPerfect X.left p] {F : PerfectFpAlgCat.{u} p R ⥤ Type u}
     (hF : Presieve.IsSeparated (perfectZariskiTopology p R) (unopUnop _ ⋙ F))
     {η θ : (perfectPointsFunctor p R).obj X ⟶ F}
     (h : ∀ U : X.left.affineOpens, η.app (X.perfectSectionsAlg U.val)
@@ -468,8 +464,8 @@ theorem bijective_perfectPointsFunctor_map (X Y : Over (Spec (CommRingCat.of R))
       (Category.assoc ..).symm.trans <| (congrArg (· ≫ Y.hom) (hc U)).trans <|
         (Over.w (η.app _ (x U))).trans <| (Over.w (x U)).symm.trans <|
           congrArg (· ≫ X.hom) U.property.fromSpecOver_left
-    refine ⟨f, perfectPointsFunctor_obj_hom_ext
-      (isSheaf_perfectPointsFunctor_obj p Y).isSeparated fun U ↦ Over.OverMorphism.ext ?_⟩
+    refine ⟨f, (isSheaf_perfectPointsFunctor_obj p Y).isSeparated.perfectPointsFunctor_obj_hom_ext
+      fun U ↦ Over.OverMorphism.ext ?_⟩
     refine (perfectPointsFunctor_map_app_apply_left f (x U)).trans ?_
     exact (congrArg (· ≫ f.left) U.property.fromSpecOver_left).trans (hc U)
 
@@ -490,7 +486,7 @@ private theorem map_fromSpecOver_mem_iff [Scheme.IsPerfect X.left p] {U : X.left
     ⟨RingHom.ker (φ.hom.hom : _ →+* K.obj), let := hK.toField; RingHom.ker_isPrime _⟩
   have h : Over.Hom.left (((perfectPointsFunctor p R).obj X).map φ (hU.fromSpecOver (R := R)))
       (IsLocalRing.closedPoint K.obj) = hU.fromSpec t :=
-    (perfectPointsFunctor_obj_map_apply_left_apply hK φ (hU.fromSpecOver (R := R))
+    (hK.perfectPointsFunctor_obj_map_apply_left_apply φ (hU.fromSpecOver (R := R))
       (IsLocalRing.closedPoint K.obj) t rfl).trans <|
         congrArg (fun f : Spec (.of Γ(X.left, U)) ⟶ X.left ↦ f t) (hU.fromSpecOver_left (R := R))
   have := hU.isOpenImmersion_fromSpec
@@ -545,7 +541,7 @@ private theorem exists_closeds_forall_mem_iff_of_isPerfect [Scheme.IsPerfect X.l
     obtain ⟨K, hK, φ, hφ⟩ := A.exists_isField_ker_eq q.asIdeal
     let := hK.toField
     refine (key hK _).1 (G.map φ hy) U ?_
-    exact (perfectPointsFunctor_obj_map_apply_left_apply hK φ y _ s hφ.symm).symm ▸ hU
+    exact (hK.perfectPointsFunctor_obj_map_apply_left_apply φ y _ s hφ.symm).symm ▸ hU
   · intro hy
     obtain ⟨J, hJ⟩ := hG y
     have hJ' : J = ⊥ := by

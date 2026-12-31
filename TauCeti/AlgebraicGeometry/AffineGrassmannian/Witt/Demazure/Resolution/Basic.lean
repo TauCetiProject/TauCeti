@@ -349,7 +349,7 @@ theorem coe_perfectAlgebraWittDemazureResolutionToSchubert_app_apply
   (rfl)
 
 /-- On perfect `k`-algebras, `D_μ → Gr_{≤μ}` is surjective on points over perfect fields. -/
-theorem perfectAlgebraWittDemazureResolutionToSchubert_app_surjective
+theorem _root_.IsField.perfectAlgebraWittDemazureResolutionToSchubert_app_surjective
     {K : CommAlgCat.PerfectFpAlgCat.{u} p k} (hK : IsField K.obj) :
     Function.Surjective ((perfectAlgebraWittDemazureResolutionToSchubert p n μ k).app K) := by
   obtain ⟨F, _, _, _, _, hF, rfl⟩ := CommAlgCat.PerfectFpAlgCat.exists_eq_mk_of_isField hK

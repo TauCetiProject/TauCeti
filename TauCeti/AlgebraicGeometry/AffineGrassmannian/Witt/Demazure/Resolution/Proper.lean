@@ -118,7 +118,7 @@ theorem surjective_of_isPullback_perfectAlgebraWittDemazureResolution
     (h : IsPullback x ((perfectPointsFunctor p k).map f)
       (perfectAlgebraWittDemazureResolutionToSchubert p n μ k) y) : Surjective f.left :=
   surjective_left_of_isPullback hY h fun K _ _ _ _ ↦
-    perfectAlgebraWittDemazureResolutionToSchubert_app_surjective (Field.toIsField K)
+    (Field.toIsField K).perfectAlgebraWittDemazureResolutionToSchubert_app_surjective
 
 /-- **The Demazure resolution `D_μ → Gr_{≤μ}` is relatively projective and surjective.** Let `Y` be
 a `k`-scheme with `p = 0` in all its residue fields, for instance any `k`-scheme if `p` is nilpotent
