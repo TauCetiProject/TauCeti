@@ -140,7 +140,7 @@ private theorem natCast_mul_measureEntropy_add_integral_le {g : Flow ℝ X} {F :
       n * (measureEntropy (ν : Measure X) (g 1)).toReal ≤ labelEntropy (ν : Measure X) ℓ := by
     have hH :=
       g.ofReal_abs_mul_measureEntropy_le_countablePartitionEntropy_of_twoSidedBowenBall_subset
-        hKt (by positivity) hsub_exp hν n hℓ fun y z hyz ↦ by
+        hKt hsub_exp hν n hℓ fun y z hyz ↦ by
           rw [abs_of_nonneg hn₀]
           exact (dynamicalDistance_lt_of_label_eq hr hmem hyz).le
     rw [abs_of_nonneg hn₀, ENNReal.ofReal_natCast] at hH
@@ -203,7 +203,7 @@ theorem measureEntropy_add_integral_lt_flowTopologicalPressure_of_mutuallySingul
   obtain ⟨J, hKJ, hJU⟩ :=
     (exists_finset_preimage_subset_iff (ℓ := ℓ) (A := g m ⁻¹' K) (B := g m ⁻¹' U)).2
       ⟨toFinite _, fun y z hyz ↦
-        hm (by push_cast; linarith) y z (dynamicalDistance_lt_of_label_eq hr hmem hyz).le⟩
+        hm le_rfl (by push_cast; linarith) y z (dynamicalDistance_lt_of_label_eq hr hmem hyz).le⟩
   have hνC := hνKm.trans (measureReal_mono hKJ)
   have hμC : (μ : Measure X).real (ℓ ⁻¹' J) ≤ exp (-(2 * (L + 1))) :=
     (measureReal_mono hJU).trans <| by

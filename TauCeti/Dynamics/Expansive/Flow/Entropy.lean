@@ -26,7 +26,9 @@ of the flow (`Flow.localStableSet_inter_localUnstableSet_dynamicalPseudoMetricSp
 Two-sided Bowen balls of small radius of a Bowen–Walters expansive flow are short orbit segments and
 carry no entropy. More generally, whenever every two-sided Bowen ball of radius `ε` lies in an orbit
 segment over a compact set of times `K`, the time-`t` maps have finite topological entropy
-(`Flow.coverEntropy_lt_top_of_twoSidedBowenBall_subset`), flow-small countable labels bound
+(`Flow.coverEntropy_lt_top_of_twoSidedBowenBall_subset`), flow-small countable labels of finite
+entropy compute `h_μ(g t)`
+(`Flow.measureEntropy_eq_partitionEntropyRate_of_twoSidedBowenBall_subset`) and bound
 `|t| * h_ν(g 1)` from above
 (`Flow.ofReal_abs_mul_measureEntropy_le_countablePartitionEntropy_of_twoSidedBowenBall_subset`),
 and the entropy map is upper semicontinuous on the invariant probabilities of each time map
@@ -111,12 +113,36 @@ theorem coverEntropy_lt_top_of_twoSidedBowenBall_subset {K : Set ℝ} (hK : IsCo
   let := g.dynamicalPseudoMetricSpace t
   exact hexp.coverEntropy_lt_top (g.continuous_toFun t) hε
 
+/-- **Small labels compute the entropy of time maps under an orbit-segment bound.** Under a
+compact orbit-segment bound on two-sided Bowen balls of radius `ε`, every countable measurable
+label of finite entropy whose fibers have dynamical diameter at most `ε` over `[0, |t|]` computes
+the measure entropy of the time-`t` map. -/
+theorem measureEntropy_eq_partitionEntropyRate_of_twoSidedBowenBall_subset
+    [MeasurableSpace X] [BorelSpace X] {K : Set ℝ} (hK : IsCompact K)
+    (hsub : ∀ x, g.twoSidedBowenBall x ε ⊆ (g · x) '' K) (t : ℝ) {μ : Measure X}
+    [IsZeroOrProbabilityMeasure μ] (hμ : MeasurePreserving (g t) μ μ)
+    {κ : Type*} [Countable κ] [MeasurableSpace κ] [MeasurableSingletonClass κ]
+    {a : X → κ} (ha : Measurable a) (hfin : countablePartitionEntropy μ a ≠ ∞)
+    (hsmall : ∀ x y, a x = a y → g.dynamicalDistance |t| x y ≤ ε) :
+    measureEntropy μ (g t) = partitionEntropyRate μ (g t) a := by
+  rcases eq_zero_or_isProbabilityMeasure μ with rfl | _
+  · simp [measureEntropy_zero_measure,
+      nonpos_iff_eq_zero.1 ((partitionEntropyRate_le _ _ _).trans_eq
+        (countablePartitionEntropy_zero_measure a))]
+  obtain ⟨x₀⟩ := nonempty_of_isProbabilityMeasure μ
+  have hε : 0 ≤ ε := (g.dynamicalDistance_nonneg |t| x₀ x₀).trans (hsmall x₀ x₀ rfl)
+  have hexp := g.isEntropyExpansive_dynamicalPseudoMetricSpace hK hε hsub t
+  have hdist := g.dist_dynamicalPseudoMetricSpace t
+  let := g.dynamicalPseudoMetricSpace t
+  exact hexp.measureEntropy_eq_partitionEntropyRate hμ (g.continuous_toFun t) ha hfin
+    fun x y hxy ↦ (hdist x y).trans_le (hsmall x y hxy)
+
 /-- **Entropy bound from a flow-small countable label.** Under a compact orbit-segment bound on
-two-sided Bowen balls of radius `ε ≥ 0`, for any flow-invariant probability `ν`, any `t : ℝ`,
+two-sided Bowen balls of radius `ε`, for any flow-invariant probability `ν`, any `t : ℝ`,
 and any measurable countable label `a` whose fibers have dynamical diameter at most `ε` over
 `[0, |t|]`, we have `|t| * h_ν(g 1) ≤ H_ν(a)`. -/
 theorem ofReal_abs_mul_measureEntropy_le_countablePartitionEntropy_of_twoSidedBowenBall_subset
-    [MeasurableSpace X] [BorelSpace X] {K : Set ℝ} (hK : IsCompact K) (hε : 0 ≤ ε)
+    [MeasurableSpace X] [BorelSpace X] {K : Set ℝ} (hK : IsCompact K)
     (hsub : ∀ x, g.twoSidedBowenBall x ε ⊆ (g · x) '' K)
     {ν : ProbabilityMeasure X} (hν : ν ∈ flowInvariantProbabilities g) (t : ℝ)
     {κ : Type*} [Countable κ] [MeasurableSpace κ] [MeasurableSingletonClass κ]
@@ -126,15 +152,9 @@ theorem ofReal_abs_mul_measureEntropy_le_countablePartitionEntropy_of_twoSidedBo
       countablePartitionEntropy (ν : Measure X) a := by
   rcases eq_or_ne (countablePartitionEntropy (ν : Measure X) a) ∞ with hH | hH
   · simp [hH]
-  rw [← g.measureEntropy_flow hν t]
-  have hexp := g.isEntropyExpansive_dynamicalPseudoMetricSpace hK hε hsub t
-  have hdist := g.dist_dynamicalPseudoMetricSpace t
-  have heq : measureEntropy (ν : Measure X) (g t) =
-      partitionEntropyRate (ν : Measure X) (g t) a := by
-    let := g.dynamicalPseudoMetricSpace t
-    exact hexp.measureEntropy_eq_partitionEntropyRate (mem_flowInvariantProbabilities.1 hν t)
-      (g.continuous_toFun t) ha hH fun x y hxy ↦ (hdist x y).trans_le (hsmall x y hxy)
-  rw [heq]
+  rw [← g.measureEntropy_flow hν t,
+    g.measureEntropy_eq_partitionEntropyRate_of_twoSidedBowenBall_subset hK hsub t
+      (mem_flowInvariantProbabilities.1 hν t) ha hH hsmall]
   exact partitionEntropyRate_le _ _ _
 
 /-- Under a compact orbit-segment bound on two-sided Bowen balls of positive radius, the entropy
@@ -184,12 +204,10 @@ theorem exists_measureEntropy_eq_partitionEntropyRate (h : IsExpansiveFlow g) :
         Measurable a → countablePartitionEntropy μ a ≠ ∞ →
         (∀ x y, a x = a y → g.dynamicalDistance |t| x y ≤ ε) →
           measureEntropy μ (g t) = partitionEntropyRate μ (g t) a := by
-  obtain ⟨ε, hε, hexp⟩ := h.exists_isEntropyExpansive
-  refine ⟨ε, hε, fun t μ _ hμ κ _ _ _ a ha hfin hsmall ↦ ?_⟩
-  have hdist := g.dist_dynamicalPseudoMetricSpace t
-  let := g.dynamicalPseudoMetricSpace t
-  exact (hexp t).measureEntropy_eq_partitionEntropyRate hμ (g.continuous_toFun t) ha hfin
-    fun x y hxy ↦ (hdist x y).trans_le (hsmall x y hxy)
+  obtain ⟨ε, hε, hsub⟩ := h.exists_twoSidedBowenBall_subset one_pos
+  exact ⟨ε, hε, fun t _ _ hμ _ _ _ _ _ ha hfin hsmall ↦
+    g.measureEntropy_eq_partitionEntropyRate_of_twoSidedBowenBall_subset
+      isCompact_Icc hsub t hμ ha hfin hsmall⟩
 
 /-- **The entropy map of a time map of an expansive flow is upper semicontinuous.** For an expansive
 flow on a compact space, `ν ↦ h_ν(g t)` is upper semicontinuous on the invariant

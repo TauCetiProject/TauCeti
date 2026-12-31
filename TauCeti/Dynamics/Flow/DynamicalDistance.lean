@@ -429,25 +429,25 @@ theorem exists_forall_exists_mem_dist_lt_of_twoSidedBowenBall_subset [CompactSpa
 
 /-- **Finite-window image inclusion for close orbits.** On a compact space, let `K` and `K_t` be
 compact sets with `g(K_t × K) ⊆ U` for an open set `U`, and suppose every two-sided Bowen ball
-of radius `ε` lies in the orbit segment over `K_t`. Then for some `m : ℕ`, whenever
-`2 * m ≤ T` and `g.dynamicalDistance T y z ≤ ε`, having `g m z ∈ K` implies `g m y ∈ U`. -/
+of radius `ε` lies in the orbit segment over `K_t`. Then for some `m : ℕ`, whenever `m ≤ s`,
+`s + m ≤ T`, and `g.dynamicalDistance T y z ≤ ε`, having `g s z ∈ K` implies `g s y ∈ U`. -/
 theorem exists_apply_mem_of_dynamicalDistance_le [CompactSpace X]
     {K U : Set X} {K_t : Set ℝ} {ε : ℝ}
     (hK : IsCompact K) (hKt : IsCompact K_t) (hU : IsOpen U)
     (hKU : (fun p : ℝ × X ↦ g p.1 p.2) '' (K_t ×ˢ K) ⊆ U)
     (hsub : ∀ x, g.twoSidedBowenBall x ε ⊆ (fun u ↦ g u x) '' K_t) :
-    ∃ m : ℕ, ∀ {T : ℝ}, 2 * (m : ℝ) ≤ T → ∀ y z,
-      g.dynamicalDistance T y z ≤ ε → g m z ∈ K → g m y ∈ U := by
+    ∃ m : ℕ, ∀ {s T : ℝ}, (m : ℝ) ≤ s → s + m ≤ T → ∀ y z,
+      g.dynamicalDistance T y z ≤ ε → g s z ∈ K → g s y ∈ U := by
   have hS : IsCompact ((fun p : ℝ × X ↦ g p.1 p.2) '' (K_t ×ˢ K)) :=
     (hKt.prod hK).image g.cont'
   obtain ⟨ρ, hρ, hρU⟩ := hS.exists_thickening_subset_open hU hKU
   obtain ⟨m, hm⟩ := g.exists_forall_exists_mem_dist_lt_of_twoSidedBowenBall_subset hsub hρ
-  refine ⟨m, fun {T} hT y z hyz hz ↦ ?_⟩
-  obtain ⟨u, hu, huy⟩ := hm (g m z) (g m y) fun t ht ↦ by
-    have ht' : t + m ∈ Icc (0 : ℝ) T := ⟨by linarith [ht.1], by linarith [ht.2]⟩
+  refine ⟨m, fun {s T} hs hT y z hyz hz ↦ ?_⟩
+  obtain ⟨u, hu, huy⟩ := hm (g s z) (g s y) fun t ht ↦ by
+    have ht' : t + s ∈ Icc (0 : ℝ) T := ⟨by linarith [ht.1], by linarith [ht.2]⟩
     rw [← g.map_add, ← g.map_add, dist_comm]
     exact (g.dist_apply_le_dynamicalDistance ht' y z).trans hyz
   exact hρU (Metric.mem_thickening_iff.2
-    ⟨g u (g m z), ⟨(u, g m z), ⟨hu, hz⟩, rfl⟩, huy⟩)
+    ⟨g u (g s z), ⟨(u, g s z), ⟨hu, hz⟩, rfl⟩, huy⟩)
 
 end Flow
