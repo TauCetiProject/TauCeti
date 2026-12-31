@@ -224,7 +224,7 @@ lemma coeff_pushforward_of_injective {f : X → Y} (hf : Function.Injective f)
 
 /-- The support of the pushforward of a divisor along an injective map consists of the images of the
 points in the support of the divisor. -/
-@[simp high]
+@[simp high, grind =]
 lemma mem_support_pushforward_of_injective {f : X → Y} (hf : Function.Injective f)
     {D : WeilDivisor X} {y : Y} : y ∈ (pushforward f D).support ↔ ∃ x ∈ D.support, f x = y := by
   classical
