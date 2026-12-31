@@ -120,7 +120,8 @@ theorem shiftedLegendre_map_eq_jacobi_comp {R : Type*} [CommRing R] [Algebra ℚ
 evaluated at a point `y` of a field of characteristic zero. -/
 theorem aeval_one_sub_div_two_shiftedLegendre {K : Type*} [Field K] [CharZero K] (n : ℕ) (y : K) :
     aeval ((1 - y) / 2) (shiftedLegendre n) = (jacobi (0 : K) 0 n).eval y := by
-  rw [jacobi_zero_zero_eq_shiftedLegendre_comp, eval_comp, aeval_def, eval₂_eq_eval_map]
+  rw [jacobi_zero_zero_eq_shiftedLegendre_comp, eval_comp, aeval_def, eval₂_eq_eval_map,
+    algebraMap_int_eq]
   congr 1
   simp only [eval_mul, eval_C, eval_sub, eval_one, eval_X, map_div₀, map_one, map_ofNat]
   ring
