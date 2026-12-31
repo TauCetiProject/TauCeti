@@ -50,8 +50,6 @@ depend on the choice of the square root: two square roots differ by a character 
   pinned action on the torus and sends `X_i` to `κ(q) ^ 2 • X_{q i}` is the twist by `2ρ^∨(κ)`.
 * `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.twoWeylTwist_eq_of_sq_eq`: the twist by
   `2ρ^∨(κ)` depends only on `κ ^ 2`.
-* `TauCeti.SplitMaximalTorus.RootModel.isCentralPoint_cocharacterPoints_twoWeylVector`: the point
-  `2ρ^∨(ε)` is central if `ε ^ 2 = 1`.
 
 ## References
 
@@ -86,19 +84,6 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
 section Cocharacter
 
 variable {y : Y} (hy : ∀ q x, P.toLinearMap ((a q : P.Aut) • x) y = P.toLinearMap x y)
-
-include hy in
-/-- The points of a cocharacter fixed by the based action are fixed by the pinned action. -/
-theorem pointsAction_cocharacterPoints_eq_self {R : Type*} [CommRing R] [Algebra k R] (q : Q)
-    (u : Rˣ) :
-    pointsAction L.coordinate R q (M.cocharacterPoints y u) = M.cocharacterPoints y u := by
-  have h : (a q : P.Aut).coweightEquiv.symm y = y :=
-    (LinearEquiv.symm_apply_eq _).mpr <| P.flip.toPerfPair.injective <| LinearMap.ext fun x ↦ by
-      have h := hy q x
-      rw [← RootPairing.Equiv.weightHom_apply_eq_smul, RootPairing.Equiv.weightHom_apply,
-        RootPairing.Equiv.toLinearMap_weightEquiv] at h
-      simpa using h.symm
-  rw [L.pointsAction_cocharacterPoints_eq_coweightEquiv_symm, h]
 
 /-- **The crossed cocycle `q ↦ y(κ q)`** of a cocharacter `y` fixed by the based action and a
 character `κ` of `Q`. -/
@@ -310,18 +295,5 @@ end TwoWeyl
 end CharZero
 
 end PinnedAction
-
-variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [Finite ι]
-  {k : Type u} [CommRing k] [IsDomain k] {H : _root_.CommHopfAlgCat.{u} k}
-  [Algebra.FiniteType k H] [Algebra.Smooth k H] {r : ℕ}
-  {P : RootDatum ι X Y} {b : P.Base} {p : Pinning k H r}
-
-/-- **The point `2ρ^∨(ε)` is central if `ε ^ 2 = 1`.** For `GL_2` and `ε = -1` it is `-1`. -/
-theorem isCentralPoint_cocharacterPoints_twoWeylVector
-    (M : p.torus.RootModel p.borel b) {ε : kˣ} (hε : ε ^ 2 = 1) :
-    HopfAlgebra.IsCentralPoint (M.cocharacterPoints (twoWeylVector P.flip b.flip) ε) := by
-  rw [M.cocharacterPoints_apply, M.isCentralPoint_torusPoints_iff_forall_mem_support]
-  intro i hi
-  rw [cocharacterHom_apply, toAdd_ofAdd, toLinearMap_root_twoWeylVector_flip P b hi, zpow_ofNat, hε]
 
 end TauCeti.SplitMaximalTorus.RootModel

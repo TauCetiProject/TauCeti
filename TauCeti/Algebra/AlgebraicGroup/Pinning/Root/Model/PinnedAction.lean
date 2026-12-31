@@ -19,6 +19,8 @@ action on the weight lattice. More precisely, `PinnedAction.pointsAction_cochara
 computes this action on the points of every cocharacter of the dual torus.
 For an arbitrary root model, `PinnedAction.pointsAction_cocharacterPoints_eq_coweightEquiv_symm` and
 `PinnedAction.cocharacter_comp_coordinate` express the action on cocharacters by the based action.
+It fixes the points of an invariant cocharacter
+(`PinnedAction.pointsAction_cocharacterPoints_eq_self`).
 For a trivial based action, `trivialLift` supplies the identity lift.
 An isomorphism of based root data transports a lift, without changing the action
 on the group (`PinnedAction.map`).
@@ -154,6 +156,22 @@ theorem PinnedAction.pointsAction_cocharacterPoints_eq_coweightEquiv_symm {a : Q
     RootPairing.dualGaloisAction_dualGaloisAction, RootPairing.dualGaloisAction_apply,
     RootPairing.Equiv.autFlip_smul_coweight] at h
   exact congrArg M.torusPoints h
+
+variable {M} in
+/-- The points of a cocharacter fixed by the based action are fixed by the pinned action. -/
+theorem PinnedAction.pointsAction_cocharacterPoints_eq_self {a : Q →* b.basedAut}
+    (L : M.PinnedAction a) {y : Y}
+    (hy : ∀ q x, P.toLinearMap ((a q : P.Aut) • x) y = P.toLinearMap x y) {R : Type*} [CommRing R]
+    [Algebra k R] (q : Q) (u : Rˣ) :
+    CommHopfAlgCat.pointsAction L.coordinate R q (M.cocharacterPoints y u) =
+      M.cocharacterPoints y u := by
+  have h : (a q : P.Aut).coweightEquiv.symm y = y :=
+    (LinearEquiv.symm_apply_eq _).mpr <| P.flip.toPerfPair.injective <| LinearMap.ext fun x ↦ by
+      have h := hy q x
+      rw [← RootPairing.Equiv.weightHom_apply_eq_smul, RootPairing.Equiv.weightHom_apply,
+        RootPairing.Equiv.toLinearMap_weightEquiv] at h
+      simpa using h.symm
+  rw [L.pointsAction_cocharacterPoints_eq_coweightEquiv_symm, h]
 
 open TauCeti.Cocharacter in
 variable {M} in

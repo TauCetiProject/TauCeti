@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Adj
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Vanishing
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.PointConjugation
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
 import Mathlib.RingTheory.Smooth.Flat
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.CentralPoint
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Functoriality
@@ -58,6 +59,8 @@ coroot lattice of that group, so `X ⧸ ℤΦ` is its algebraic fundamental grou
   central exactly when all roots take the value `1` at it.
 * `TauCeti.SplitMaximalTorus.RootModel.isCentralPoint_torusPoints_iff_forall_mem_support`: for a
   pinned group over a domain, it is enough that the simple roots take the value `1`.
+* `TauCeti.SplitMaximalTorus.RootModel.isCentralPoint_cocharacterPoints_twoWeylVector`: the point
+  `2ρ^∨(ε)` is central if `ε ^ 2 = 1`.
 * `TauCeti.SplitMaximalTorus.RootModel.kerOfSurjective_centerCoordinateMap`: the centre is the
   intersection of the kernels of the roots.
 * `TauCeti.SplitMaximalTorus.RootModel.moduleFinite_centerCoordinate_iff`: the centre is finite
@@ -218,6 +221,14 @@ theorem isCentralPoint_torusPoints_iff_forall_mem_support (t : Multiplicative X 
   rw [nontrivialAdjointWeights_baseChange, M.mem_nontrivialAdjointWeights_iff] at hx
   obtain ⟨i, rfl⟩ := hx
   simp [s, M.charOfPoint_torusPointsMulEquiv_characterEquiv, b.apply_ofAdd_root_eq_one ht i]
+
+/-- **The point `2ρ^∨(ε)` is central if `ε ^ 2 = 1`.** For `GL_2` and `ε = -1` it is `-1`. -/
+theorem isCentralPoint_cocharacterPoints_twoWeylVector [Finite ι] {ε : kˣ} (hε : ε ^ 2 = 1) :
+    HopfAlgebra.IsCentralPoint (M.cocharacterPoints (twoWeylVector P.flip b.flip) ε) := by
+  rw [M.cocharacterPoints_apply, M.isCentralPoint_torusPoints_iff_forall_mem_support]
+  intro i hi
+  rw [RootPairing.cocharacterHom_apply, toAdd_ofAdd, toLinearMap_root_twoWeylVector_flip P b hi,
+    zpow_ofNat, hε]
 
 end IsDomain
 
