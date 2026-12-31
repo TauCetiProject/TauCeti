@@ -40,6 +40,8 @@ degree one in each ray class.
   contains infinitely many primes of prime absolute norm, that is, of residue degree one.
 * `NumberField.infinite_setOf_span_eq_mul_asIdeal`: infinitely many primes `𝔭` satisfy
   `(c) = J 𝔭` with `c ≡ a (mod 𝔣)` of the same signs as `a`.
+* `NumberField.infinite_setOf_span_eq_mul_asIdeal_and_prime_absNorm`: the same with primes `𝔭` of
+  prime absolute norm.
 * `NumberField.infinite_setOf_asIdeal_eq_span`: **Dirichlet's theorem on primes in arithmetic
   progressions** over a number field.
 
@@ -154,9 +156,11 @@ private theorem infinite_setOf_span_eq_mul_asIdeal_and_prime_absNorm_of_ringEqui
 
 variable {K : Type u} [Field K] [NumberField K] {𝔣 J : Ideal (𝓞 K)} {a : 𝓞 K}
 
-/-- `infinite_setOf_span_eq_mul_asIdeal`, with primes of prime absolute norm, that is, of residue
-degree one. -/
-private theorem infinite_setOf_span_eq_mul_asIdeal_and_prime_absNorm (h𝔣 : 𝔣 ≠ ⊥) (ha0 : a ≠ 0)
+/-- **Primes of degree one completing a given ideal to a principal one in a progression.** Let `𝔣`
+and `J` be coprime nonzero ideals of `𝓞 K` and `a ≠ 0` prime to `𝔣`. For infinitely many primes `𝔭`
+of prime absolute norm, that is, of residue degree one, the ideal `J 𝔭` has a generator
+`c ≡ a (mod 𝔣)` with the same sign as `a` at every real place. -/
+theorem infinite_setOf_span_eq_mul_asIdeal_and_prime_absNorm (h𝔣 : 𝔣 ≠ ⊥) (ha0 : a ≠ 0)
     (ha : IsCoprime (span {a}) 𝔣) (hJ0 : J ≠ ⊥) (hJ : IsCoprime J 𝔣) :
     {v : HeightOneSpectrum (𝓞 K) | (∃ c : 𝓞 K, c - a ∈ 𝔣 ∧
       IsTotallyPositive ((a * c : 𝓞 K) : K) ∧ span {c} = J * v.asIdeal) ∧
