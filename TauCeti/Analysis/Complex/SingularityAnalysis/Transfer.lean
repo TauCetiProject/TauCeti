@@ -327,7 +327,8 @@ theorem exists_pos_eventually_norm_coeff_le_of_forall_mem_finset {α ρ : ℝ} {
   rw [norm_smul, J.norm_map, norm_pow, Complex.norm_of_nonneg hρ.le] at hn
   rwa [inv_pow, mul_left_comm (C * B), le_inv_mul_iff₀ (by positivity)]
 
-/-- **Big-O transfer at finitely many points**, for a regularly varying scale: let `f` be
+/-- **Big-O transfer at finitely many points**. Let `U` be measurable and regularly varying
+at infinity. Let `f` be
 holomorphic on the intersection of the Δ-domains at finitely many points `ζ` with `‖ζ‖ = ρ`, with
 coefficients `aₙ` on the disc `‖z‖ < ρ`. If `f` differs near each `ζ` by `O(U(1/|1 - z/ζ|))` from a
 function analytic at `ζ`, then `aₙ = O(ρ ^ (-n) U(n) / n)`. -/
@@ -357,7 +358,8 @@ theorem coeff_isBigO_of_forall_mem_finset {α ρ : ℝ} {U : ℝ → ℝ} (hφ :
     tendsto_natCast_atTop_atTop.eventually hU.eventually_pos] with n hn hUn
   rwa [Real.norm_of_nonneg (by positivity)]
 
-/-- **Little-o transfer at finitely many points**, for a regularly varying scale: let `f` be
+/-- **Little-o transfer at finitely many points**. Let `U` be measurable and regularly varying
+at infinity. Let `f` be
 holomorphic on the intersection of the Δ-domains at finitely many points `ζ` with `‖ζ‖ = ρ`, with
 coefficients `aₙ` on the disc `‖z‖ < ρ`. If `f` differs near each `ζ` by `o(U(1/|1 - z/ζ|))` from a
 function analytic at `ζ`, then `aₙ = o(ρ ^ (-n) U(n) / n)`. -/

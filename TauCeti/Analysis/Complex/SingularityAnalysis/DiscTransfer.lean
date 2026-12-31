@@ -515,7 +515,7 @@ private theorem exists_pos_eventually_norm_coeff_le_finset_normed {α : ℝ}
   obtain ⟨C₀, hC₀, h₀⟩ :=
     exists_pos_eventually_norm_coeff_le_of_isRegularlyVarying_on_ball (E := E) hα hU hUm
   obtain ⟨N, hN⟩ := exists_nat_gt α
-  obtain ⟨p, hp1, hpdvd⟩ := exists_sum_eq_one_forall_pow_dvd hZ0
+  obtain ⟨p, hp1, hpdvd⟩ := hZ0.exists_sum_eq_one_forall_pow_dvd
     (fun _ _ hij ↦ (sub_ne_zero.2 (Subtype.coe_injective.ne hij)).isUnit) N
   choose M hM0 hM using fun ζ ↦ exists_pos_forall_norm_eval_le (p ζ) 1
   refine ⟨C₀ * ∑ ζ ∈ Z, M ζ, mul_pos hC₀ (Finset.sum_pos (fun ζ _ ↦ hM0 ζ) hZ0),

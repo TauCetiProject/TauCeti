@@ -106,7 +106,8 @@ theorem coeff_one_mul_coeff_zero_sub_ne_zero_of_isCoprime_of_max_natDegree_eq_on
 
 /-- Polynomials with sum `1`, one for each point of a finite set with pairwise unit differences,
 each vanishing to order `N` at the other points. -/
-theorem exists_sum_eq_one_forall_pow_dvd {Z : Finset R} (hZ : Z.Nonempty)
+theorem _root_.Finset.Nonempty.exists_sum_eq_one_forall_pow_dvd {Z : Finset R}
+    (hZ : Z.Nonempty)
     (hunit : ∀ i j : Z, i ≠ j → IsUnit (i.val - j.val)) (N : ℕ) :
     ∃ p : R → R[X], ∑ ζ ∈ Z, p ζ = 1 ∧ ∀ ζ, ∀ ζ' ∈ Z, ζ' ≠ ζ → (X - C ζ') ^ N ∣ p ζ := by
   classical
