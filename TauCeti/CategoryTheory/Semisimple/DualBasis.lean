@@ -16,9 +16,9 @@ public import TauCeti.CategoryTheory.Simple.Classes
 /-!
 # Dual bases of morphisms out of simple objects
 
-Let `S` be a simple object of a `k`-linear category over an algebraically closed field `k`, with
-finite-dimensional endomorphisms. By Schur's lemma every endomorphism of `S` is a scalar, so for
-every object `X` composition defines a bilinear pairing (see
+Let `S` be a simple object of a `k`-linear category with kernels over an algebraically closed field
+`k`, with finite-dimensional endomorphisms. By Schur's lemma every endomorphism of `S` is a scalar,
+so for every object `X` composition defines a bilinear pairing (see
 `TauCeti.CategoryTheory.Preadditive.Schur`)
 
 `TauCeti.homPairing k S X : (S ⟶ X) × (X ⟶ S) → k`,  `f ≫ g = homPairing k S X f g • 𝟙 S`.
@@ -28,8 +28,9 @@ is a split monomorphism, and a nonzero morphism into `S` is a split epimorphism.
 basis `b` of `S ⟶ X` has a dual basis `b.homDual` of `X ⟶ S`, characterized by
 `b i ≫ b.homDual j = if i = j then 𝟙 S else 0`.
 
-These dual bases satisfy the **completeness relation**: choosing for each simple class `S` a
-basis `b S` of morphisms from its representative into `X`,
+When there are finitely many simple classes, whose representatives have finite-dimensional
+endomorphisms, these dual bases satisfy the **completeness relation**: choosing for each simple
+class `S` a basis `b S` of morphisms from its representative into `X`,
 
 `∑ S, ∑ i, (b S).homDual i ≫ b S i = 𝟙 X`,
 
@@ -43,8 +44,8 @@ it is natural in `X`: for `h : A ⟶ A'` and any bilinear map `β`,
 
 Combining the two, a sum over a basis of `S ⟶ F.obj B`, for an additive functor `F`, can be
 computed through the simple constituents `T` of `B`, using bases of `S ⟶ F.obj T` and `T ⟶ B`.
-In a monoidal category, taking `F = Y ⊗ -` computes a sum over a basis of `S ⟶ (Y ⊗ Z) ⊗ R`
-through the simple constituents of `Z ⊗ R`.
+In a monoidal category whose tensor product is additive in each variable, taking `F = Y ⊗ -`
+computes a sum over a basis of `S ⟶ (Y ⊗ Z) ⊗ R` through the simple constituents of `Z ⊗ R`.
 
 The representatives of the simple classes form a split simple family in the sense of
 `TauCeti.IsSplitSimpleFamily`, and `TauCeti.homPairing` is the composition pairing
@@ -98,8 +99,9 @@ section Perfect
 variable {k : Type w} [Field k] [IsAlgClosed k]
 variable {C : Type u} [Category.{v} C] [Abelian C] [Linear k C] [IsFiniteSemisimpleCategory C]
 
-/-- In a finite semisimple category, the composition pairing between morphisms out of and into
-a simple object is perfect. -/
+/-- In a finite semisimple category over an algebraically closed field, the composition pairing
+between morphisms out of and into a simple object with finite-dimensional endomorphisms is
+perfect. -/
 instance isPerfPair_homPairing (S X : C) [Simple S] [FiniteDimensional k (S ⟶ S)]
     [FiniteDimensional k (S ⟶ X)] : (homPairing k S X).IsPerfPair := by
   refine .of_injective ((injective_iff_map_eq_zero _).2 fun f hf ↦ ?_)
@@ -312,7 +314,8 @@ variable {D : Type u'} [Category.{v'} D] [Abelian D] [Linear k D] [IsFiniteSemis
 variable {M : Type*} [AddCommGroup M] [Module k M]
 
 /-- The canonical element of a simple object `S` of `D` and the image `F.obj B` of an object
-under an additive functor, computed through the simple constituents of `B`: the sum over a basis
+under an additive functor from a finite semisimple category `C` with finitely many simple classes,
+computed through the simple constituents of `B`: the sum over a basis
 of `S ⟶ F.obj B` equals the sum over the simple classes `T` of `C` and bases of `T ⟶ B` and
 `S ⟶ F.obj T` of the composite basis elements and their composite duals. -/
 theorem sum_homDual_eq_sum_map_homDual [Fintype (SimpleClasses C)] (F : C ⥤ D) [F.Additive]
@@ -341,7 +344,8 @@ theorem sum_homDual_eq_sum_map_homDual [Fintype (SimpleClasses C)] (F : C ⥤ D)
       (β.compl₂ (Linear.rightComp k S (F.map (b T l))))
 
 open MonoidalCategory in
-/-- The canonical element of a simple object `S` and `(Y ⊗ Z) ⊗ R` in a monoidal category,
+/-- The canonical element of a simple object `S` and `(Y ⊗ Z) ⊗ R` in a finite semisimple monoidal
+category with finitely many simple classes, whose tensor product is additive in each variable,
 computed through the simple constituents `T` of `Z ⊗ R`: the sum over a basis of
 `S ⟶ (Y ⊗ Z) ⊗ R` equals the sum over the simple classes `T` and bases of `T ⟶ Z ⊗ R` and
 `S ⟶ Y ⊗ T` of the composite basis elements and their composite duals, transported along the

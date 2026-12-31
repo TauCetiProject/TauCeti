@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.DirichletCharacter.LFunction.Entire
 public import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Taylor
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Reciprocal
 import TauCeti.Analysis.Calculus.LogDeriv
-import TauCeti.Analysis.Complex.Taylor.LogDeriv
+import TauCeti.Analysis.Complex.Taylor.Log.Deriv
 import TauCeti.Analysis.Meromorphic.Divisor
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.PoleClearedGrowth
 

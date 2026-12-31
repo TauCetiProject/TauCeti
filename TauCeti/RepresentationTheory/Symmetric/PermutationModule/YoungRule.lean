@@ -113,8 +113,7 @@ theorem sum_spechtChar_shapePartition_mul_char_permutationModule (D : YoungDiagr
     push_cast
     rw [← h]
     refine Finset.sum_congr rfl fun π _ => ?_
-    rw [mul_comm, char_permutationModule, ← spechtChar_shapePartition, spechtChar_eq_of_isConj _
-      (Perm.isConj_iff_cycleType_eq.mpr (Perm.cycleType_inv π).symm)]
+    rw [mul_comm, char_permutationModule, ← spechtChar_shapePartition, spechtChar_inv]
   have hR := congrArg (Int.cast : ℤ → R) hZ
   push_cast at hR
   rw [← hR]

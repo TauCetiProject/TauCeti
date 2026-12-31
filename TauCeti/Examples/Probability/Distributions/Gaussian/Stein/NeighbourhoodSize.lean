@@ -10,7 +10,7 @@ public import TauCeti.Probability.Distributions.Gaussian.Stein.DependencyGraph
 public import TauCeti.Probability.Distributions.Rademacher.Basic
 import Mathlib.Analysis.Real.Pi.Bounds
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
-import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm.Basic
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Gaussian.Real
 import TauCeti.Probability.Distributions.Bernoulli.Basic
 import TauCeti.Probability.Distributions.Rademacher.FourthMoment

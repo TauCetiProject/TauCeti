@@ -95,10 +95,12 @@ theorem isCausalCurve_of_tendsto_add (hK : IsCompact K) (hκ : ContinuousOn κ K
   have hcont := Eventually.of_forall (f := atTop) fun m ↦ (hx m).continuousOn.mono (hsub m)
   have hmem := Eventually.of_forall (f := atTop) fun m r hr ↦ (hx m).mem r (hsub m hr)
   have hmem' (r : ℝ) (hr : r ∈ Ioo s t) := hyK r (hsub' (Ioo_subset_Icc_self hr))
-  have hv := tendsto_intervalIntegral_comp_of_tendsto_endpoints (μ := volume) hK hκ.snd (hut s hs)
-    (hut t ht) (.of_forall hmono) hcont hmem hmem' hpt
-  have hc := tendsto_intervalIntegral_comp_of_tendsto_endpoints (μ := volume) hK hκ.fst (hut s hs)
-    (hut t ht) (.of_forall hmono) hcont hmem hmem' hpt
+  have hv := tendsto_intervalIntegral_comp_of_tendsto_endpoints (μ := volume) hK hκ.snd
+    (measure_singleton s) (measure_singleton t) (hut s hs) (hut t ht) (.of_forall hmono)
+    hcont hmem hmem' hpt
+  have hc := tendsto_intervalIntegral_comp_of_tendsto_endpoints (μ := volume) hK hκ.fst
+    (measure_singleton s) (measure_singleton t) (hut s hs) (hut t ht) (.of_forall hmono)
+    hcont hmem hmem' hpt
   have hbound (m : ℕ) : ‖x m (u t m) - x m (u s m) - ∫ r in u s m..u t m, (κ (r, x m r)).2‖ ≤
       (∫ r in u s m..u t m, (κ (r, x m r)).1) + (u t m - u s m) * ε m := by
     have h := (hx m).norm_sub_sub_integral_le (hκ.add continuousOn_const) (hu s m) (hu t m)

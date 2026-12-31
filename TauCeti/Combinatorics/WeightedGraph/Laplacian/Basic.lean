@@ -10,6 +10,7 @@ public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
 import TauCeti.Algebra.BigOperators.Sym
+import TauCeti.Analysis.Matrix.DiagonalScaling
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 import TauCeti.LinearAlgebra.Matrix.Rank
@@ -43,9 +44,6 @@ on an arbitrary vertex type; the degree and the Laplacians require `[Fintype V]`
 
 * `TauCeti.WeightedGraph.normalizedLaplacian_mulVec_sqrt_degree`: with positive degrees, the
   vector of square roots of the degrees lies in the kernel of the normalized Laplacian.
-* `TauCeti.WeightedGraph.sqrt_mul_dotProduct_sqrt_mul`: with nonnegative degrees, the
-  substitution `u = D^{1/2} Y` carries the degree-weighted inner product `∑ᵢ dᵢ Yᵢ Zᵢ` to the dot
-  product.
 * `TauCeti.WeightedGraph.dotProduct_laplacian_mulVec_inv_sqrt_mul` and
   `TauCeti.WeightedGraph.dotProduct_normalizedLaplacian_mulVec_sqrt_mul`: the substitutions
   `f = D^{-1/2} u` and `u = D^{1/2} g` carry the quadratic forms of `L` and `𝓛` to each other.
@@ -389,14 +387,6 @@ theorem normalizedLaplacian_apply (W : Matrix V V ℝ) (i j : V) :
     normalizedLaplacian W i j = (√(degree W i))⁻¹ * laplacian W i j * (√(degree W j))⁻¹ := by
   simp [normalizedLaplacian_def, diagonal_mul, mul_diagonal]
 
-/-- With positive degrees, inverse square-root degree scaling cancels square-root degree
-scaling on any vector. -/
-theorem diagonal_inv_sqrt_degree_mulVec_sqrt_mul {W : Matrix V V ℝ}
-    (hdeg : ∀ i, 0 < degree W i) (g : V → ℝ) :
-    diagonal (fun i ↦ (√(degree W i))⁻¹) *ᵥ (fun i ↦ √(degree W i) * g i) = g := by
-  ext i
-  simp [mulVec_diagonal, (Real.sqrt_pos.2 (hdeg i)).ne']
-
 /-- The substitution `f = D^{-1/2} u` carries the quadratic form of the normalized Laplacian to
 that of the combinatorial Laplacian: `fᵀ L f = uᵀ 𝓛 u`. This holds for every weight matrix, with
 the convention `(√dᵢ)⁻¹ = 0` where `dᵢ ≤ 0`. -/
@@ -417,19 +407,9 @@ theorem dotProduct_normalizedLaplacian_mulVec_sqrt_mul {W : Matrix V V ℝ}
     (fun i ↦ √(degree W i) * g i) ⬝ᵥ
       (normalizedLaplacian W *ᵥ fun i ↦ √(degree W i) * g i) =
       g ⬝ᵥ (laplacian W *ᵥ g) := by
-  simpa only [inv_mul_cancel_left₀ (Real.sqrt_pos.2 (hdeg _)).ne'] using
-    (dotProduct_laplacian_mulVec_inv_sqrt_mul W fun i ↦ √(degree W i) * g i).symm
-
-
-omit [DecidableEq V] in
-/-- With nonnegative degrees, the substitution `u = D^{1/2} Y` carries the degree-weighted inner
-product `∑ᵢ dᵢ Yᵢ Zᵢ` to the dot product: `(D^{1/2} Y) ⬝ᵥ (D^{1/2} Z) = ∑ᵢ dᵢ Yᵢ Zᵢ`. -/
-theorem sqrt_mul_dotProduct_sqrt_mul {W : Matrix V V ℝ} (hdeg : ∀ i, 0 ≤ degree W i)
-    (Y Z : V → ℝ) :
-    (fun i ↦ √(degree W i) * Y i) ⬝ᵥ (fun i ↦ √(degree W i) * Z i) =
-      ∑ i, degree W i * Y i * Z i :=
-  sum_congr rfl fun i _ ↦ by
-    rw [mul_mul_mul_comm, Real.mul_self_sqrt (hdeg i), mul_assoc]
+  rw [normalizedLaplacian_def]
+  exact dotProduct_diagonal_inv_sqrt_mul_mul_diagonal_mulVec_sqrt_mul (laplacian W) (degree W)
+    hdeg g
 
 omit [DecidableEq V] in
 /-- For positive degrees, the degree-weighted inner product of `D^{-1/2} Y` and `D^{-1/2} Z`
@@ -437,7 +417,7 @@ is the dot product of `Y` and `Z`. -/
 theorem sum_degree_mul_inv_sqrt_mul {W : Matrix V V ℝ} (hdeg : ∀ i, 0 < degree W i)
     (Y Z : V → ℝ) :
     ∑ i, degree W i * ((√(degree W i))⁻¹ * Y i) * ((√(degree W i))⁻¹ * Z i) = Y ⬝ᵥ Z := by
-  rw [← sqrt_mul_dotProduct_sqrt_mul fun i ↦ (hdeg i).le]
+  rw [← Real.sqrt_mul_dotProduct_sqrt_mul (degree W) fun i ↦ (hdeg i).le]
   simp only [mul_inv_cancel_left₀ (Real.sqrt_pos.2 (hdeg _)).ne']
 
 /-- With positive degrees, the vector of square roots of the degrees lies in the kernel of the
@@ -445,7 +425,7 @@ normalized Laplacian. -/
 @[simp] theorem normalizedLaplacian_mulVec_sqrt_degree {W : Matrix V V ℝ}
     (hdeg : ∀ i, 0 < degree W i) :
     normalizedLaplacian W *ᵥ (fun i ↦ √(degree W i)) = 0 := by
-  have h1 := diagonal_inv_sqrt_degree_mulVec_sqrt_mul hdeg (1 : V → ℝ)
+  have h1 := diagonal_inv_sqrt_mulVec_sqrt_mul (degree W) hdeg (1 : V → ℝ)
   simp only [Pi.one_apply, mul_one] at h1
   rw [normalizedLaplacian_def, ← mulVec_mulVec, h1, ← mulVec_mulVec, laplacian_mulVec_one,
     mulVec_zero]

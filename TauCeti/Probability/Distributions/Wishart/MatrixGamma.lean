@@ -43,7 +43,7 @@ theorem nonsingularWishartMeasure_one_eq_smul_detExpMeasure {ν : ℝ} (hν : (p
         detExpMeasure ℝ p (ν / 2) (1 / 2) := by
   have hK : 0 < multivariateGamma p (ν / 2) := multivariateGamma_pos (by linarith)
   rw [nonsingularWishartMeasure_of_posDef PosDef.one hν, detExpMeasure_eq_withDensity_coordVolume,
-    coordVolume_real, ← withDensity_indicator measurableSet_setOf_posDef_selfAdjoint,
+    coordVolume_real, posCone_def, ← withDensity_indicator measurableSet_setOf_posDef_selfAdjoint,
     ← withDensity_smul' _ _ ENNReal.ofReal_ne_top]
   refine congrArg _ (funext fun A ↦ ?_)
   rw [Pi.smul_apply, smul_eq_mul, nonsingularWishartPDF_def]
