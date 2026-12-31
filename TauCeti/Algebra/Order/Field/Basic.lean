@@ -186,6 +186,9 @@ It records that if `P * q` is a positive natural number, then `1 / P ≤ q`
 (`TauCeti.one_div_le_of_pos_of_mul_eq_natCast`), and that `|a| ≤ b` gives `|a / b| ≤ 1`
 (`TauCeti.abs_div_le_one_of_abs_le`).
 
+It records that a family `u` between positive multiples of a positive family `w` has quotients
+`u i / w i` in one interval `[C⁻¹, C]` (`TauCeti.exists_forall_div_mem_Icc_inv`).
+
 It records the averaging inequality `a / b ≤ (a + a') / (b + b')` for `a ≤ c b` and `c b' ≤ a'`
 (`TauCeti.div_le_add_div_add`).
 
@@ -884,6 +887,17 @@ theorem abs_div_le_one_of_abs_le {K : Type*} [Field K] [LinearOrder K] [IsStrict
   have hb : 0 ≤ b := (abs_nonneg a).trans h
   rw [abs_div, abs_of_nonneg hb]
   exact div_le_one_of_le₀ h hb
+
+/-- If `a * w i ≤ u i ≤ b * w i` for all `i`, with `0 < a` and `0 < w i`, then the quotients
+`u i / w i` lie in `[C⁻¹, C]` for a constant `C ≥ 1` that does not depend on `i`. -/
+theorem exists_forall_div_mem_Icc_inv {ι K : Type*} [Semifield K] [LinearOrder K]
+    [IsStrictOrderedRing K] {u w : ι → K} (hw : ∀ i, 0 < w i) {a b : K} (ha : 0 < a)
+    (hau : ∀ i, a * w i ≤ u i) (hub : ∀ i, u i ≤ b * w i) :
+    ∃ C ≥ 1, ∀ i, u i / w i ∈ Set.Icc C⁻¹ C :=
+  ⟨max 1 (max a⁻¹ b), le_max_left _ _, fun i ↦
+    ⟨(inv_le_of_inv_le₀ ha ((le_max_left _ _).trans (le_max_right _ _))).trans
+      ((le_div_iff₀ (hw i)).2 (hau i)),
+    ((div_le_iff₀ (hw i)).2 (hub i)).trans ((le_max_right _ _).trans (le_max_right _ _))⟩⟩
 
 /-- **An averaging inequality.** If `a ≤ c b` and `c b' ≤ a'` with `0 < b` and `0 ≤ b'`, then
 `a / b ≤ (a + a') / (b + b')`: adding to `(a, b)` a pair of ratio at least `c ≥ a / b` does not
