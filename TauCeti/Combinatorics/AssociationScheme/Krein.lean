@@ -177,7 +177,7 @@ theorem dualEigenmatrix_mul_kreinMatrix (h : IsAssocScheme rel)
 theorem commute_kreinMatrix (h : IsAssocScheme rel) (hE : IsPrimitiveIdempotents rel E)
     (i j : Fin (d + 1)) : Commute (kreinMatrix rel E i) (kreinMatrix rel E j) := by
   have hi : ((Fintype.card X : ℝ)⁻¹ • eigenmatrix rel E) * dualEigenmatrix rel E = 1 := by
-    rw [Matrix.smul_mul, ← Matrix.mul_smul, eigenmatrix_mul_inv_card_smul_dualEigenmatrix h hE]
+    rw [Matrix.smul_mul, ← Matrix.mul_smul, eigenmatrix_mul_inv_card_smul_dualEigenmatrix hE]
   apply Matrix.mul_right_injective_of_inv _ _ hi
   have hQ := dualEigenmatrix_mul_kreinMatrix h hE
   simp only [← Matrix.mul_assoc, hQ]
