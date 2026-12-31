@@ -54,6 +54,7 @@ finitely many jumps of norm larger than a given `c > 0`.
 * `MeasureTheory.leftLimProcess_mem_of_isClosed`: if `t` is not the least time and the path has a
   left limit at `t`, then `X₋ t` belongs to every closed set which contains the path strictly before
   `t`.
+* `MeasureTheory.leftLimProcess_of_not_tendsto`: `X₋ t = X t` if the path has no left limit at `t`.
 * `MeasureTheory.tendsto_stoppedValue_leftLimProcess`: along times which announce `τ`, the values of
   a path converge to the value of `X₋` at `τ`.
 * `MeasureTheory.StronglyAdapted.isStronglyPredictable_leftLimProcess`: the left-limit process of a
@@ -186,6 +187,12 @@ theorem tendsto_coe_Iio_leftLimProcess (hX : ∃ l, Tendsto (X · ω) (𝓝[<] t
   · rw [leftLimProcess_of_not_covBy (not_exists.1 hcov)]
     exact (tendsto_comp_coe_Iio_atTop (not_exists.1 hcov)).2 (tendsto_leftLim_of_tendsto hX)
 
+/-- At a time where the path has no left limit, the left-limit process is the process itself. -/
+theorem leftLimProcess_of_not_tendsto (hX : ¬ ∃ l, Tendsto (X · ω) (𝓝[<] t) (𝓝 l)) :
+    leftLimProcess X t ω = X t ω := by
+  have hcov : ¬ ∃ s, s ⋖ t := fun hs ↦ hX ⟨X t ω, by simp [nhdsLT_eq_bot_iff.2 (.inr hs)]⟩
+  rw [leftLimProcess_of_not_covBy (not_exists.1 hcov), leftLim_eq_of_not_tendsto _ hX]
+
 /-- Let `ω` be a sample point at which the times `σ n` announce `τ`. If `τ ω = t` is finite and the
 path of `X` has a left limit at `t`, then the values of the path at the times `σ n` converge to the
 value of the left-limit process at `τ`. -/
@@ -257,6 +264,16 @@ theorem leftLimProcess_mem_of_isClosed {A : Set E} (hA : IsClosed A) (ht : ¬ Is
     leftLimProcess X t ω ∈ A := by
   have : Nonempty (Iio t) := nonempty_subtype.2 (not_isMin_iff.1 ht)
   exact hA.mem_of_tendsto (tendsto_coe_Iio_leftLimProcess hX) (.of_forall fun s ↦ h s s.property)
+
+/-- The left-limit process at `t` belongs to every closed set containing the path up to and
+including time `t`, whether the path has a left limit at `t` or not. -/
+theorem leftLimProcess_mem_of_isClosed_of_forall_le {A : Set E} (hA : IsClosed A)
+    (h : ∀ s ≤ t, X s ω ∈ A) : leftLimProcess X t ω ∈ A := by
+  by_cases ht : IsMin t
+  · exact leftLimProcess_of_isMin ht X ▸ h t le_rfl
+  by_cases hX : ∃ l, Tendsto (X · ω) (𝓝[<] t) (𝓝 l)
+  · exact leftLimProcess_mem_of_isClosed hA ht hX fun s hs ↦ h s hs.le
+  · exact leftLimProcess_of_not_tendsto hX ▸ h t le_rfl
 
 /-- For a path vanishing at the bottom time and with a left limit at `t`, the extended norm of the
 left-limit process at `t` is at most the supremum of the extended norm of the path strictly before

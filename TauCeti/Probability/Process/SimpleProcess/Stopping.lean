@@ -24,14 +24,14 @@ If `ρ` is bounded by some time, the indicator of `⟦⊥, ρ⟧` is itself a si
 case reduces to this one, since `V` vanishes after the last of its finitely many endpoints.
 
 For the process `X^{τ-}` stopped strictly before a random time `τ`, which need not be a stopping
-time, there are two pathwise statements. If the path of `X` has left limits, stopping the integral
-strictly before `τ` is stopping the integrator strictly before `τ`. For an arbitrary path, the
-elementary integral of `V` against `X^{τ-}` at time `T` is the value of `V ●[B] X` at a time of a
-finite set which depends only on `V` and `T`, up to a single increment of `X^{τ-}` paired with a
-value of `V`.
+time, there are two pathwise statements. If the path of `X` has a left limit at `τ`, or if `τ` is
+infinite, stopping the integral strictly before `τ` is stopping the integrator strictly before `τ`.
+For an arbitrary path, the elementary integral of `V` against `X^{τ-}` at time `T` is the value of
+`V ●[B] X` at a time of a finite set which depends only on `V` and `T`, up to a single increment of
+`X^{τ-}` paired with a value of `V`.
 
-Except for the statement on paths with left limits, no topology on the time index, and no regularity
-of the integrator, is needed.
+Except for the statement on paths with a left limit at `τ`, no topology on the time index, and no
+regularity of the integrator, is needed.
 
 ## Main statements
 
@@ -40,7 +40,7 @@ of the integrator, is needed.
 * `MeasureTheory.IsStoppingTime.exists_simpleProcess_integral_eq_stoppedProcess`: for a simple
   process `V`, the process `1_{⟦⊥, ρ⟧} V` is simple, and its elementary integral is that of `V`
   stopped at `ρ`.
-* `TauCeti.SimpleProcess.stoppedProcessBefore_integral`: for paths with left limits,
+* `TauCeti.SimpleProcess.stoppedProcessBefore_integral`: for paths with a left limit at `τ`,
   `(V ●[B] X)^{τ-} = V ●[B] X^{τ-}`.
 * `TauCeti.SimpleProcess.exists_norm_integral_stoppedProcessBefore_sub_le`: the comparison of the
   elementary integrals of `V` against `X^{τ-}` and against `X`.
@@ -160,10 +160,10 @@ private theorem TauCeti.SimpleProcess.integral_stoppedProcessBefore_of_lt (V : S
     stoppedProcessBefore_of_lt ((WithTop.coe_le_coe.2 hs).trans_lt ht)
 
 /-- The elementary integral commutes with stopping strictly before any random time, along a path of
-the integrator which has left limits: `(V ●[B] X)^{τ-} = V ●[B] X^{τ-}`. -/
+the integrator which has a left limit at `τ` if `τ` is finite: `(V ●[B] X)^{τ-} = V ●[B] X^{τ-}`. -/
 theorem TauCeti.SimpleProcess.stoppedProcessBefore_integral [TopologicalSpace ι] [OrderTopology ι]
     (V : SimpleProcess E 𝓕) {B : E →L[ℝ] F →L[ℝ] G} {X : ι → Ω → F} {τ : Ω → WithTop ι} {ω : Ω}
-    (hX : ∀ r, ∃ l, Tendsto (X · ω) (𝓝[<] r) (𝓝 l)) (t : ι) :
+    (hX : ∀ r : ι, τ ω = r → ∃ l, Tendsto (X · ω) (𝓝[<] r) (𝓝 l)) (t : ι) :
     stoppedProcessBefore (V ●[B] X) τ t ω = (V ●[B] stoppedProcessBefore X τ) t ω := by
   rcases lt_or_ge (t : WithTop ι) (τ ω) with ht | ht
   · rw [stoppedProcessBefore_of_lt ht, V.integral_stoppedProcessBefore_of_lt ht]
@@ -182,7 +182,7 @@ theorem TauCeti.SimpleProcess.stoppedProcessBefore_integral [TopologicalSpace ι
   have hlim : Tendsto (fun x : Iio r ↦ stoppedProcessBefore X τ x ω) atTop
       (𝓝 (stoppedProcessBefore X τ r ω)) := by
     rw [stoppedProcessBefore_of_eq_coe hr.symm le_rfl]
-    exact (tendsto_coe_Iio_leftLimProcess (hX r)).congr fun x ↦
+    exact (tendsto_coe_Iio_leftLimProcess (hX r hr.symm)).congr fun x ↦
       (stoppedProcessBefore_of_lt (hlt x)).symm
   simpa [V.integral_stoppedProcessBefore_of_lt (hlt _)] using
     V.tendsto_coe_Iio_atTop_integral (B := B) hlim

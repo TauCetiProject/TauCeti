@@ -19,13 +19,18 @@ import TauCeti.Topology.Order.Cadlag
 /-!
 # Localization of càdlàg processes at level crossings
 
-For a right-continuous filtration with complete trims of an s-finite measure, the first times at
-which a real strongly progressive process with almost surely càdlàg paths reaches the levels of a
-nondecreasing sequence tending to infinity form a localizing sequence. They tend to `⊤` because a
-càdlàg path is bounded on every compact interval of time (`IsCadlag.tendsto_hittingAfter_Ici`), and
-they are stopping times by the debut theorem. When time has a last element, whole paths are bounded,
-and the crossing times are eventually equal to `⊤`. A strongly adapted process all of whose paths
-are càdlàg is strongly progressive when time is second countable, so the result applies to it.
+In this file, time is a conditionally complete linear order with a least element `⊥` and, except in
+the bound for an arbitrary process, its order topology. Completeness is needed: a càdlàg path
+indexed by the nonnegative rationals may be unbounded on a bounded interval.
+
+Let time be first countable and standard Borel. For a right-continuous filtration with complete
+trims of an s-finite measure, the first times at which a real strongly progressive process with
+almost surely càdlàg paths reaches the levels of a nondecreasing sequence tending to infinity form a
+localizing sequence. They tend to `⊤` because a càdlàg path is bounded on every compact interval of
+time (`IsCadlag.tendsto_hittingAfter_Ici`), and they are stopping times by the debut theorem. When
+time has a last element, whole paths are bounded, and the crossing times are eventually equal to
+`⊤`. A strongly adapted process all of whose paths are càdlàg is strongly progressive when time is
+second countable, so the result applies to it.
 
 Applied to the norm of a process, this localizes a strongly progressive process with almost surely
 càdlàg paths in a seminormed group so that every stage is bounded strictly before the time at which
@@ -34,15 +39,18 @@ least `K`. Up to time `t`, the process stopped at `ρ` is bounded in norm by `ma
 of its value at `ρ` if `ρ ≤ t` (`MeasureTheory.biSup_eNorm_stoppedProcess_leastGE_le`). No bound on
 the jumps is assumed: the value at `ρ` may exceed `K`.
 
-Let time be second countable. For a strongly adapted right-continuous process, the infimum of the
-times at which its norm exceeds a level `a` is a stopping time for every right-continuous
-filtration, which need not be complete
-(`MeasureTheory.StronglyAdapted.exists_isStoppingTime_norm_le_of_lt`). If almost surely the norm at
-time `⊥` is at most `a + c` and the paths have left values and jumps of norm at most `c` on
-`(⊥, T]`, then almost surely the norm is at most `a + c` up to and including that infimum, and up to
-time `T` (`MeasureTheory.StronglyAdapted.exists_isStoppingTime_norm_le_add`).
+Let time be a second countable, conditionally complete linear order with a least element and its
+order topology. For a strongly adapted right-continuous process, the infimum of the times at which
+its norm exceeds a level `a` is a stopping time for every right-continuous filtration, which need
+not be complete (`MeasureTheory.StronglyAdapted.exists_isStoppingTime_norm_le_of_lt`). If almost
+surely the norm at time `⊥` is at most `a + c` and the paths have left values and jumps of norm at
+most `c` on `(⊥, T]`, then almost surely the norm is at most `a + c` up to and including that
+infimum, and up to time `T` (`MeasureTheory.StronglyAdapted.exists_isStoppingTime_norm_le_add`).
 
 ## Main statements
+
+Time is a conditionally complete linear order with a least element and, except in
+`MeasureTheory.biSup_eNorm_stoppedProcess_leastGE_le`, its order topology.
 
 * `MeasureTheory.IsStronglyProgressive.isLocalizingSequence_leastGE`: level crossings of a real
   strongly progressive process with almost surely càdlàg paths form a localizing sequence.
@@ -107,8 +115,9 @@ theorem biSup_eNorm_stoppedProcess_leastGE_le [SeminormedAddGroup E] (X : ι →
 variable [TopologicalSpace ι] [OrderTopology ι] {mΩ : MeasurableSpace Ω} {ℱ : Filtration ι mΩ}
   {P : Measure Ω}
 
-/-- **The running supremum of a càdlàg process is bounded in probability.** For second countable
-time, a finite measure and a process with almost surely càdlàg paths, whose norms up to time `T` are
+/-- **The running supremum of a càdlàg process is bounded in probability.** Let time be a second
+countable, conditionally complete linear order with a least element and its order topology, and let
+the measure be finite. For a process with almost surely càdlàg paths, whose norms up to time `T` are
 almost everywhere measurable, the probability that the norm exceeds a level `K` by time `T` is as
 small as wanted for `K` large. -/
 theorem exists_measure_exists_lt_norm_le [SecondCountableTopology ι] [IsFiniteMeasure P]
@@ -135,9 +144,10 @@ theorem exists_measure_exists_lt_norm_le [SecondCountableTopology ι] [IsFiniteM
 
 variable [ℱ.IsRightContinuous]
 
-/-- **The first passage above a level.** For second countable time, a right-continuous filtration
-and a strongly adapted process `V` with right-continuous paths, there is a stopping time `ρ` before
-which `‖V‖ ≤ a`, and which can only occur by a time `t` if `‖V‖` reaches `a` by time `t`. -/
+/-- **The first passage above a level.** Let time be a second countable, conditionally complete
+linear order with a least element and its order topology. For a right-continuous filtration and a
+strongly adapted process `V` with right-continuous paths, there is a stopping time `ρ` before which
+`‖V‖ ≤ a`, and which can only occur by a time `t` if `‖V‖` reaches `a` by time `t`. -/
 theorem StronglyAdapted.exists_isStoppingTime_norm_le_of_lt [SecondCountableTopology ι]
     [SeminormedAddGroup E] {V : ι → Ω → E} (hV : StronglyAdapted ℱ V)
     (hVc : ∀ ω, IsRightContinuous (V · ω)) (a : ℝ) :
@@ -154,11 +164,12 @@ theorem StronglyAdapted.exists_isStoppingTime_norm_le_of_lt [SecondCountableTopo
   exact ⟨u, WithTop.coe_le_coe.1 (hu.symm.trans_le hω), hmem⟩
 
 /-- **The first passage above a level of a process with bounded jumps.** Let `V` be a strongly
-adapted process with right-continuous paths, for second countable time and a right-continuous
-filtration. Suppose that almost surely `‖V ⊥‖ ≤ a + c` and, at every time `s` of `(⊥, T]`, the path
-has a left value `V' s ω` and a jump of norm at most `c`. Then there is a stopping time `ρ` before
-which `‖V‖ ≤ a`, up to which (and up to time `T`) `‖V‖ ≤ a + c` almost surely, and which can only
-occur by time `T` if `‖V‖` reaches `a` by time `T`. -/
+adapted process with right-continuous paths, for a right-continuous filtration indexed by a second
+countable, conditionally complete linear order with a least element and its order topology. Suppose
+that almost surely `‖V ⊥‖ ≤ a + c` and, at every time `s` of `(⊥, T]`, the path has a left value
+`V' s ω` and a jump of norm at most `c`. Then there is a stopping time `ρ` before which `‖V‖ ≤ a`,
+up to which (and up to time `T`) `‖V‖ ≤ a + c` almost surely, and which can only occur by time `T`
+if `‖V‖` reaches `a` by time `T`. -/
 theorem StronglyAdapted.exists_isStoppingTime_norm_le_add [SecondCountableTopology ι]
     [SeminormedAddGroup E] {V V' : ι → Ω → E} (hV : StronglyAdapted ℱ V)
     (hVc : ∀ ω, IsRightContinuous (V · ω)) {a c : ℝ} {T : ι}
@@ -179,12 +190,13 @@ theorem StronglyAdapted.exists_isStoppingTime_norm_le_add [SecondCountableTopolo
   exact (norm_le_norm_add_norm_sub' _ _).trans (add_le_add hleft (hjump t ⟨hpos, htT⟩))
 
 /-- **An integrable bound on the squared norm of a process with bounded jumps.** Let `W` be a
-strongly adapted process with right-continuous paths, almost surely vanishing at `⊥`, for second
-countable time, a finite measure and a right-continuous filtration, whose jumps in `(⊥, T]` almost
-surely have norm at most `c`, and let `p` be the probability that `‖W‖` reaches `a` by time `T`.
-Then there are a stopping time `ρ`, which occurs by time `T` with probability at most `p`, and an
-integrable random variable `g` of integral at most `a ^ 2 P(Ω) + (a + c) ^ 2 p`, such that almost
-surely `‖W‖ ^ 2 ≤ g` up to `ρ` and up to time `T`. The reals `a` and `c` may be negative. -/
+strongly adapted process with right-continuous paths, almost surely vanishing at `⊥`, for a finite
+measure and a right-continuous filtration indexed by a second countable, conditionally complete
+linear order with a least element and its order topology, whose jumps in `(⊥, T]` almost surely have
+norm at most `c`, and let `p` be the probability that `‖W‖` reaches `a` by time `T`. Then there are
+a stopping time `ρ`, which occurs by time `T` with probability at most `p`, and an integrable random
+variable `g` of integral at most `a ^ 2 P(Ω) + (a + c) ^ 2 p`, such that almost surely `‖W‖ ^ 2 ≤ g`
+up to `ρ` and up to time `T`. The reals `a` and `c` may be negative. -/
 theorem StronglyAdapted.exists_isStoppingTime_sq_norm_le [SecondCountableTopology ι]
     [IsFiniteMeasure P] [SeminormedAddGroup E] {W W' : ι → Ω → E} (hW : StronglyAdapted ℱ W)
     (hWc : ∀ ω, IsRightContinuous (W · ω)) {a c : ℝ} {T : ι} (hW0 : ∀ᵐ ω ∂P, W ⊥ ω = 0)
@@ -229,9 +241,11 @@ namespace IsStronglyProgressive
 
 variable [FirstCountableTopology ι] [OpensMeasurableSpace ι] [StandardBorelSpace ι]
 
-/-- For a right-continuous filtration with complete trims of an s-finite measure `P`, the first
-times at which a real strongly progressive process with almost surely càdlàg paths reaches the
-levels `c n`, nondecreasing and tending to infinity, form a localizing sequence. -/
+/-- Let time be a first countable, conditionally complete linear order with a least element and its
+order topology, standard Borel for a σ-algebra containing the open sets. For a right-continuous
+filtration with complete trims of an s-finite measure `P`, the first times at which a real strongly
+progressive process with almost surely càdlàg paths reaches the levels `c n`, nondecreasing and
+tending to infinity, form a localizing sequence. -/
 theorem isLocalizingSequence_leastGE {X : ι → Ω → ℝ} (hX : IsStronglyProgressive ℱ X)
     (hcad : ∀ᵐ ω ∂P, IsCadlag (X · ω)) (hcm : Monotone c) (hc : Tendsto c atTop atTop) :
     ProbabilityTheory.IsLocalizingSequence ℱ (fun n ↦ leastGE X (c n)) P where
@@ -240,9 +254,11 @@ theorem isLocalizingSequence_leastGE {X : ι → Ω → ℝ} (hX : IsStronglyPro
   mono := ae_of_all _ fun ω _ _ hij ↦
     Function.hittingAfter_set_antitone (X · ω) ⊥ (Ici_subset_Ici.2 (hcm hij))
 
-/-- For a right-continuous filtration with complete trims of an s-finite measure `P`, the first
-times at which the norm of a strongly progressive process with almost surely càdlàg paths reaches
-the levels `c n`, nondecreasing and tending to infinity, form a localizing sequence. -/
+/-- Let time be a first countable, conditionally complete linear order with a least element and its
+order topology, standard Borel for a σ-algebra containing the open sets. For a right-continuous
+filtration with complete trims of an s-finite measure `P`, the first times at which the norm of a
+strongly progressive process with almost surely càdlàg paths reaches the levels `c n`, nondecreasing
+and tending to infinity, form a localizing sequence. -/
 theorem isLocalizingSequence_leastGE_norm [SeminormedAddGroup E] {X : ι → Ω → E}
     (hX : IsStronglyProgressive ℱ X) (hcad : ∀ᵐ ω ∂P, IsCadlag (X · ω)) (hcm : Monotone c)
     (hc : Tendsto c atTop atTop) :
@@ -252,9 +268,11 @@ theorem isLocalizingSequence_leastGE_norm [SeminormedAddGroup E] {X : ι → Ω 
 
 end IsStronglyProgressive
 
-/-- For a right-continuous filtration with complete trims of an s-finite measure `P`, the first
-times at which a real strongly adapted process with càdlàg paths reaches the levels `c n`,
-nondecreasing and tending to infinity, form a localizing sequence. -/
+/-- Let time be a second countable, conditionally complete linear order with a least element and its
+order topology, standard Borel for a σ-algebra containing the open sets. For a right-continuous
+filtration with complete trims of an s-finite measure `P`, the first times at which a real strongly
+adapted process with càdlàg paths reaches the levels `c n`, nondecreasing and tending to infinity,
+form a localizing sequence. -/
 theorem StronglyAdapted.isLocalizingSequence_leastGE [SecondCountableTopology ι]
     [OpensMeasurableSpace ι] [StandardBorelSpace ι]
     {X : ι → Ω → ℝ} (hX : StronglyAdapted ℱ X) (hcad : ∀ ω, IsCadlag (X · ω)) (hcm : Monotone c)

@@ -15,10 +15,12 @@ import TauCeti.Probability.Process.LevelLocalizer
 # Elementary integrals of controlled processes are bounded in probability
 
 Let `A` be a control process of `X` for a continuous bilinear map `B`
-(`ContinuousLinearMap.IsControlProcess`). If every `X t` is almost everywhere strongly measurable
-and `P` is finite, this file proves that `X` is a good integrator for `B`
-(`ContinuousLinearMap.IsGoodIntegrator`): at every time `t`, the elementary integrals `(V ●[B] X) t`
-of the simple processes `V` with `‖V‖ ≤ 1` are bounded in probability.
+(`ContinuousLinearMap.IsControlProcess`), for a time index which is a second countable,
+conditionally complete linear order with a least element, its order topology and its Borel
+σ-algebra. If every `X t` is almost everywhere strongly measurable and `P` is finite, this file
+proves that `X` is a good integrator for `B` (`ContinuousLinearMap.IsGoodIntegrator`): at every time
+`t`, the elementary integrals `(V ●[B] X) t` of the simple processes `V` with `‖V‖ ≤ 1` are bounded
+in probability.
 
 The proof localizes at the first time `σ` at which `A` reaches a level `k`. Strictly before `σ` the
 process `A` is below `k`, even if it jumps above `k` at `σ`, and `(⊥, σ)` has `dA`-mass at most `k`.
@@ -27,6 +29,9 @@ The control inequality at `σ` then bounds the elementary integrals before `σ` 
 of `A` or `X` is needed.
 
 ## Main statements
+
+Time is a second countable, conditionally complete linear order with a least element, its order
+topology and its Borel σ-algebra.
 
 * `ContinuousLinearMap.IsControlProcess.measure_le_eNorm_integral_le`: if every `X t` is
   almost everywhere strongly measurable, then for `‖V‖ ≤ c` and `r ≠ 0`,
@@ -66,9 +71,10 @@ variable {ι Ω E F G : Type*} [ConditionallyCompleteLinearOrderBot ι] [Topolog
 
 namespace IsControlProcess
 
-/-- **Tail estimate for elementary integrals.** Let `A` be a control process of `X`, let every `X t`
-be almost everywhere strongly measurable, and let `V` be a simple process with `‖V‖ ≤ c`. For every
-level `k` of `A` and every threshold `r ≠ 0` in `[0, ∞]`,
+/-- **Tail estimate for elementary integrals.** Let time be a second countable, conditionally
+complete linear order with a least element, its order topology and its Borel σ-algebra. Let `A` be a
+control process of `X`, let every `X t` be almost everywhere strongly measurable, and let `V` be a
+simple process with `‖V‖ ≤ c`. For every level `k` of `A` and every threshold `r ≠ 0` in `[0, ∞]`,
 `P(r ≤ ‖(V ●[B] X)_t‖) ≤ P(k ≤ A_t) + c² k² P(Ω) / r²`. -/
 theorem measure_le_eNorm_integral_le (hA : B.IsControlProcess X A 𝓕 P)
     (hX : ∀ t, AEStronglyMeasurable (X t) P) (V : SimpleProcess E 𝓕) {c : ℝ≥0∞}
@@ -113,9 +119,10 @@ theorem measure_le_eNorm_integral_le (hA : B.IsControlProcess X A 𝓕 P)
         exact (meas_ge_le_lintegral_div h_meas (by simpa using hr) (by finiteness)).trans
           (ENNReal.div_le_div_right h_control _)
 
-/-- **Processes with a control process are good integrators.** Let `P` be a finite measure and let
-every `X t` be almost everywhere strongly measurable. If `X` has a control process for `B`, then `X`
-is a good integrator for `B`. -/
+/-- **Processes with a control process are good integrators.** Let time be a second countable,
+conditionally complete linear order with a least element, its order topology and its Borel
+σ-algebra. Let `P` be a finite measure and let every `X t` be almost everywhere strongly measurable.
+If `X` has a control process for `B`, then `X` is a good integrator for `B`. -/
 theorem isGoodIntegrator [IsFiniteMeasure P] (hA : B.IsControlProcess X A 𝓕 P)
     (hX : ∀ t, AEStronglyMeasurable (X t) P) : IsGoodIntegrator B X 𝓕 P := by
   refine isGoodIntegrator_iff_isBoundedInProbabilityAlong.2 fun t ↦

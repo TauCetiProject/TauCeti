@@ -15,11 +15,12 @@ import TauCeti.Probability.Process.HittingTime.LevelCrossing
 /-!
 # Good integrators are locally quasimartingales, up to one jump
 
-Let `X` be a strongly adapted càdlàg process with values in a real Hilbert space `H`, for a second
-countable time index with its order topology, a right-continuous filtration and a finite measure,
-and suppose that `X` is a good integrator for the integrands with values in the dual of `H`, paired
-by evaluation (`ContinuousLinearMap.IsGoodIntegrator`). This file shows that, up to an event of
-small probability, `X - X ⊥` is on `[⊥, T]` a quasimartingale plus a process with a single jump.
+Let `X` be a strongly adapted càdlàg process with values in a real Hilbert space `H`, for a time
+index which is a second countable, conditionally complete linear order with a least element and its
+order topology, a right-continuous filtration and a finite measure, and suppose that `X` is a good
+integrator for the integrands with values in the dual of `H`, paired by evaluation
+(`ContinuousLinearMap.IsGoodIntegrator`). This file shows that, up to an event of small probability,
+`X - X ⊥` is on `[⊥, T]` a quasimartingale plus a process with a single jump.
 
 More precisely, let `τ` be the infimum of the times at which the norm of `X - X ⊥` exceeds a large
 level, with `τ = ⊤` if there are none. The process `Y = (X - X ⊥)^{τ-}`, stopped strictly before
@@ -31,7 +32,8 @@ fact that càdlàg quasimartingales are semimartingales.
 
 ## Main statements
 
-Time is second countable, the filtration is right-continuous and the measure is finite.
+Time is a second countable, conditionally complete linear order with a least element and its order
+topology, the filtration is right-continuous and the measure is finite.
 
 * `ContinuousLinearMap.IsGoodIntegrator.exists_isStoppingTime_isQuasimartingale`: a strongly adapted
   good integrator with right-continuous paths, almost surely bounded on `[⊥, T]` by a constant, is
@@ -69,11 +71,12 @@ variable {ι Ω H : Type*} [ConditionallyCompleteLinearOrderBot ι] [Topological
   [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] {ε : ℝ≥0∞}
 
 /-- **Bounded good integrators are locally quasimartingales** (Beiglböck–Siorpaes, Theorem 2.1). Let
-time be second countable and the measure be finite. Let `Y` be a process with right-continuous paths
-in a real Hilbert space, strongly adapted to a right-continuous filtration, almost surely bounded on
-`[⊥, T]` by a constant, and a good integrator for the integrands with values in the dual. For every
-`ε > 0` there is a stopping time `ρ`, with `ρ ≤ T` on a set of measure at most `ε`, such that `Y`
-stopped at `ρ ∧ T` is a quasimartingale. -/
+time be a second countable, conditionally complete linear order with a least element and its order
+topology, and let the measure be finite. Let `Y` be a process with right-continuous paths in a real
+Hilbert space, strongly adapted to a right-continuous filtration, almost surely bounded on `[⊥, T]`
+by a constant, and a good integrator for the integrands with values in the dual. For every `ε > 0`
+there is a stopping time `ρ`, with `ρ ≤ T` on a set of measure at most `ε`, such that `Y` stopped at
+`ρ ∧ T` is a quasimartingale. -/
 theorem exists_isStoppingTime_isQuasimartingale {Y : ι → Ω → H} {T : ι} {K : ℝ}
     (hY : IsGoodIntegrator (.id ℝ (H →L[ℝ] ℝ)) Y 𝓕 P) (hYa : StronglyAdapted 𝓕 Y)
     (hYK : ∀ᵐ ω ∂P, ∀ t ≤ T, ‖Y t ω‖ ≤ K) (hY_rc : ∀ ω, IsRightContinuous (Y · ω)) (hε : 0 < ε) :
@@ -83,8 +86,9 @@ theorem exists_isStoppingTime_isQuasimartingale {Y : ι → Ω → H} {T : ι} {
   obtain ⟨ρ, hρ, hρT, hρY⟩ := hYa.exists_isStoppingTime_isQuasimartingale hYK hY_rc hC
   exact ⟨ρ, hρ, hρT.trans (ENNReal.mul_div_cancel (by simp) (by finiteness)).le, hρY⟩
 
-/-- **Good integrators are locally quasimartingales, up to one jump.** Let time be second countable
-and the measure be finite. Let `X` be a càdlàg process with values in a real Hilbert space, strongly
+/-- **Good integrators are locally quasimartingales, up to one jump.** Let time be a second
+countable, conditionally complete linear order with a least element and its order topology, and let
+the measure be finite. Let `X` be a càdlàg process with values in a real Hilbert space, strongly
 adapted to a right-continuous filtration, and a good integrator for the integrands with values in
 the dual. For every time `T` and every `ε > 0` there are stopping times `τ` and `ρ`, each of them at
 most `T` on a set of measure at most `ε`, such that the process `(X - X ⊥)^{τ-}`, stopped strictly

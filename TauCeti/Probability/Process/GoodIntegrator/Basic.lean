@@ -19,8 +19,11 @@ probability. For a finite measure, if each `X t` is almost everywhere strongly m
 that the elementary integral at time `t` is continuous from the simple processes, with the uniform
 norm, to the random variables, with convergence in probability. This is the least one can ask of an
 integrator for which a stochastic integral satisfies a dominated convergence theorem. The
-Bichteler–Dellacherie theorem states that, among adapted càdlàg real processes, the good integrators
-are exactly the semimartingales.
+Bichteler–Dellacherie theorem concerns real processes indexed by `[0, ∞)` on a probability space
+with a right-continuous and complete filtration, and real integrands paired by multiplication or,
+equivalently, integrands with values in the dual of `ℝ` paired by evaluation. It states that, among
+adapted càdlàg processes, the good integrators for this pairing are exactly the semimartingales. The
+pairing matters: every process is a good integrator for `B = 0`.
 
 The definition involves neither measurability, adaptedness nor path regularity of `X`, and no
 hypothesis on the measure or on the filtration. Two properties which are deep for semimartingales

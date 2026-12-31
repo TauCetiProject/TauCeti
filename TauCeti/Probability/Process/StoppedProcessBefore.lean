@@ -41,6 +41,8 @@ Bichteler–Dellacherie theorem.
 ## Main statements
 
 * `MeasureTheory.stoppedProcessBefore_add_singleJump`: the decomposition of `X^τ`.
+* `MeasureTheory.stoppedProcessBefore_of_not_tendsto`: along a path without a left limit at `τ`,
+  `X^{τ-}` is `X^τ`.
 * `IsCadlag.stoppedProcessBefore`: the paths of `X^{τ-}` are càdlàg if those of `X` are.
 * `MeasureTheory.leftLimProcess_stoppedProcessBefore`: for paths with left limits, the left-limit
   process of `X^{τ-}` is the left-limit process of `X`, stopped at `τ`. In particular `X^{τ-}`
@@ -204,6 +206,16 @@ section Paths
 
 variable [Nonempty ι] [TopologicalSpace ι] [OrderTopology ι] [TopologicalSpace E] {X : ι → Ω → E}
   {τ : Ω → WithTop ι} {t : ι} {ω : Ω}
+
+/-- If a path of `X` has no left limit at `τ`, stopping it strictly before `τ` is stopping it at
+`τ`. -/
+theorem stoppedProcessBefore_of_not_tendsto {r : ι} (hr : τ ω = r)
+    (hX : ¬ ∃ l, Tendsto (X · ω) (𝓝[<] r) (𝓝 l)) (t : ι) :
+    stoppedProcessBefore X τ t ω = stoppedProcess X τ t ω := by
+  rcases lt_or_ge (t : WithTop ι) (τ ω) with h | h
+  · rw [stoppedProcessBefore_of_lt h, stoppedProcess_eq_of_le h.le]
+  · rw [stoppedProcessBefore_of_le h, stoppedValue_of_eq hr, leftLimProcess_of_not_tendsto hX]
+    exact ((stoppedProcess_eq_of_ge h).trans (stoppedValue_of_eq hr)).symm
 
 /-- If a path of `X` has a left limit at `t`, so has the path of the process stopped strictly before
 `τ`. -/
