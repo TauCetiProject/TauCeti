@@ -49,8 +49,6 @@ two and three marked points: `ℂ ⋊ ℂˣ`, `ℂˣ` and the trivial group.
   terms of the entries of a matrix.
 * `OnePoint.pglFixingZeroInftyEquiv`, `OnePoint.pslFixingZeroInftyEquiv`: the subgroup fixing `0`
   and `∞` is the multiplicative group of dilations.
-* `OnePoint.smul_zero_eq_self_iff`: a matrix fixes `0` exactly when its upper right entry
-  vanishes.
 * `OnePoint.commute_of_smul_eq_of_smul_eq`: two matrices in `GL(2, K)` fixing the same two distinct
   points commute.
 * `OnePoint.fixingSubgroup_pgl_eq_bot`, `OnePoint.fixingSubgroup_psl_eq_bot`: the subgroup fixing
@@ -256,15 +254,6 @@ theorem fixingSubgroup_pgl_eq_bot {x y z : OnePoint K} (hxy : x ≠ y) (hxz : x 
   simpa using hgh
 
 /-! ### Two points -/
-
-/-- A matrix fixes the point `0` of the projective line exactly when its upper right entry
-vanishes. The companion for the point `∞` is Mathlib's `OnePoint.smul_infty_eq_self_iff`. -/
-theorem smul_zero_eq_self_iff {g : GL (Fin 2) K} :
-    g • ((0 : K) : OnePoint K) = ((0 : K) : OnePoint K) ↔ g 0 1 = 0 := by
-  have hdet := g.det_ne_zero
-  rw [det_fin_two] at hdet
-  rw [smul_some_eq_ite]
-  split_ifs with h <;> simp_all
 
 /-- **Two matrices fixing the same two points commute.** If two distinct points of the projective
 line are fixed by both `A` and `B` in `GL(2, K)`, then `A` and `B` commute: they are diagonal in a
