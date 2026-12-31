@@ -383,6 +383,7 @@ theorem coe_equivariantHomSheafIsoEigensheaf_hom_app
     (g : (equivariantHomSheaf hT c ι φ hφ F).val.obj U) :
     eigensheaf.coe ((equivariantHomSheafIsoEigensheaf hT hφ b hc ha hF).hom.val.app U g) =
       equivariantHomSheaf.coe g (b default) :=
+  -- the components of the isomorphism are, by definition, the linear equivalences it is built from
   eigensheaf.coe_mk _ (equivariantHomSheaf.isEigensection_coe_default b ha hF g)
 
 /-- The inverse of `equivariantHomSheafIsoEigensheaf` sends an eigensection `s` to the equivariant
@@ -394,7 +395,9 @@ theorem coe_equivariantHomSheafIsoEigensheaf_inv_app_apply
     equivariantHomSheaf.coe
         ((equivariantHomSheafIsoEigensheaf hT hφ b hc ha hF).inv.val.app U s) m =
       coefficientHom hT c U (b.repr m default) * eigensheaf.coe s :=
-  mul_comm _ _
+  -- the components of the isomorphism are, by definition, the linear equivalences it is built from,
+  -- whose inverses are given by `s • c ∘ b.coord default`
+  (LinearMap.congr_fun (equivariantHomSheaf.coe_mk (hφ := hφ) _ _) m).trans (mul_comm _ _)
 
 end RankOne
 
