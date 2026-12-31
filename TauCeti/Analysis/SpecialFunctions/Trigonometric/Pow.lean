@@ -16,6 +16,11 @@ import TauCeti.Analysis.SpecialFunctions.Trigonometric.ExpForm
 
 /-!
 # Principal powers and square roots of trigonometric expressions on vertical strips
+
+On `|Re z| < π/2`, the positive real part of `cos z` makes it the principal square root of
+`1 + (i sin z)²` and keeps `1 − (i tan z)² = 1 / cos² z` in the slit plane. Thus the
+substitutions `i sin z` and `i tan z` preserve the principal branch in the Gauss hypergeometric
+evaluations. The powers of `cos z ± i sin z` use the wider strips where `±Re z ∈ (−π, π]`.
 -/
 
 public section
@@ -26,17 +31,18 @@ open scoped Real
 
 variable {z : ℂ}
 
-/-- For `|Re z| < π`, `(cos z + i sin z)^s = e^{i s z}`. -/
-theorem cos_add_I_mul_sin_cpow (hz : |z.re| < π) (s : ℂ) :
+/-- For `−π < Re z ≤ π`, `(cos z + i sin z)^s = e^{i s z}`. -/
+theorem cos_add_I_mul_sin_cpow (hz : z.re ∈ Set.Ioc (-π) π) (s : ℂ) :
     (cos z + I * sin z) ^ s = exp (s * z * I) := by
-  have h := abs_lt.1 hz
-  rw [mul_comm I, cos_add_sin_I, TauCeti.exp_cpow (by simpa using h.1) (by simpa using h.2.le),
+  rw [mul_comm I, cos_add_sin_I, TauCeti.exp_cpow (by simpa using hz.1) (by simpa using hz.2),
     mul_assoc]
 
-/-- For `|Re z| < π`, `(cos z − i sin z)^s = e^{−i s z}`. -/
-theorem cos_sub_I_mul_sin_cpow (hz : |z.re| < π) (s : ℂ) :
+/-- For `−π ≤ Re z < π`, `(cos z − i sin z)^s = e^{−i s z}`. -/
+theorem cos_sub_I_mul_sin_cpow (hz : z.re ∈ Set.Ico (-π) π) (s : ℂ) :
     (cos z - I * sin z) ^ s = exp (-(s * z) * I) := by
-  simpa [← sub_eq_add_neg] using cos_add_I_mul_sin_cpow (z := -z) (by simpa using hz) s
+  simpa [← sub_eq_add_neg] using
+    cos_add_I_mul_sin_cpow (z := -z) ⟨by simpa using neg_lt_neg hz.2,
+      by simpa using neg_le_neg hz.1⟩ s
 
 /-- The Pythagorean identity in terms of `i sin z`. -/
 theorem one_add_I_mul_sin_sq (z : ℂ) : 1 + (I * sin z) ^ 2 = cos z ^ 2 := by
@@ -68,7 +74,8 @@ theorem one_add_I_mul_tan_cpow (hz : |z.re| < π / 2) (s : ℂ) :
   have hre : 0 ≤ (cos z + I * sin z).re := by
     rw [mul_comm I, cos_add_sin_I]
     exact (re_exp_pos_of_abs_im_lt (x := z * I) (by simpa using hz)).le
-  rw [← cos_add_I_mul_sin_cpow (hz.trans (half_lt_self Real.pi_pos)),
+  have h : z.re ∈ Set.Ioo (-π) π := abs_lt.mp (hz.trans (half_lt_self Real.pi_pos))
+  rw [← cos_add_I_mul_sin_cpow (Set.mem_Ioc_of_Ioo h),
     ← TauCeti.div_cpow_of_re_nonneg_of_re_pos hre hc, add_div,
     div_self (ne_zero_of_re_pos hc), mul_div_assoc, ← tan_eq_sin_div_cos]
 

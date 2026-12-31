@@ -163,16 +163,17 @@ theorem gaussHypergeometric_sin_sq_15_4_12 (a : ℂ) (hz : |z.re| < π / 2) :
     gaussHypergeometric (-a) a (1 / 2) (sin z ^ 2) = cos (2 * a * z) := by
   have h := gaussHypergeometric_neg_sq_15_4_11 a (one_add_I_mul_sin_sq_mem_slitPlane hz)
   rwa [neg_I_mul_sin_sq, sqrt_one_add_I_mul_sin_sq hz,
-    cos_add_I_mul_sin_cpow (abs_re_lt_pi hz),
-    cos_sub_I_mul_sin_cpow (abs_re_lt_pi hz), ← cos] at h
+    cos_add_I_mul_sin_cpow (Set.mem_Ioc_of_Ioo (abs_lt.mp (abs_re_lt_pi hz))),
+    cos_sub_I_mul_sin_cpow (Set.mem_Ico_of_Ioo (abs_lt.mp (abs_re_lt_pi hz))), ← cos] at h
 
 /-- **DLMF 15.4.14**: `F(a, 1 − a; 1/2; sin² z) = cos ((2 a − 1) z) / cos z` for `|Re z| < π/2`. -/
 theorem gaussHypergeometric_sin_sq_15_4_14 (a : ℂ) (hz : |z.re| < π / 2) :
     gaussHypergeometric a (1 - a) (1 / 2) (sin z ^ 2) = cos ((2 * a - 1) * z) / cos z := by
   have h := gaussHypergeometric_neg_sq_15_4_13 a (one_add_I_mul_sin_sq_mem_slitPlane hz)
   rwa [neg_I_mul_sin_sq, sqrt_one_add_I_mul_sin_sq hz,
-    cos_add_I_mul_sin_cpow (abs_re_lt_pi hz),
-    cos_sub_I_mul_sin_cpow (abs_re_lt_pi hz), ← div_div, ← cos] at h
+    cos_add_I_mul_sin_cpow (Set.mem_Ioc_of_Ioo (abs_lt.mp (abs_re_lt_pi hz))),
+    cos_sub_I_mul_sin_cpow (Set.mem_Ico_of_Ioo (abs_lt.mp (abs_re_lt_pi hz))),
+    ← div_div, ← cos] at h
 
 /-- The case `a = 1/2` of DLMF 15.4.16, multiplied out: `sin z F(1/2, 1/2; 3/2; sin² z) = z` for
 `|Re z| < π/2`. -/
@@ -192,8 +193,8 @@ theorem mul_gaussHypergeometric_sin_sq_15_4_16 (a : ℂ) (hz : |z.re| < π / 2) 
       sin ((2 * a - 1) * z) := by
   have h := mul_gaussHypergeometric_neg_sq_15_4_15 a (one_add_I_mul_sin_sq_mem_slitPlane hz)
   rw [neg_I_mul_sin_sq, sqrt_one_add_I_mul_sin_sq hz,
-    cos_add_I_mul_sin_cpow (abs_re_lt_pi hz),
-    cos_sub_I_mul_sin_cpow (abs_re_lt_pi hz),
+    cos_add_I_mul_sin_cpow (Set.mem_Ioc_of_Ioo (abs_lt.mp (abs_re_lt_pi hz))),
+    cos_sub_I_mul_sin_cpow (Set.mem_Ico_of_Ioo (abs_lt.mp (abs_re_lt_pi hz))),
     show (1 - 2 * a) * z = -((2 * a - 1) * z) by ring, neg_neg] at h
   rw [sin.eq_1 ((2 * a - 1) * z)]
   linear_combination (I / 2) * h + (2 * a - 1) * sin z *
