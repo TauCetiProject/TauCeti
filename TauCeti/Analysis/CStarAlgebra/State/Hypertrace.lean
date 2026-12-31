@@ -158,6 +158,12 @@ theorem IsHypertrace.comp {A' : Type*} [CStarAlgebra A'] [PartialOrder A'] [Star
 
 variable [StarOrderedRing B]
 
+/-- Every state of `B` is the weak-* dual image of a positive functional. -/
+private theorem exists_toWeakDual_eq_of_mem_stateSpace (hφ : φ ∈ stateSpace B) :
+    ∃ ψ : B →P[ℂ] ℂ, StrongDual.toWeakDual (ψ : B →L[ℂ] ℂ) = φ :=
+  ⟨.mk₀ (toStrongDual φ) fun T hT => (map_nonneg_of_mem_stateSpace hφ hT).trans_eq
+    (toStrongDual_apply φ T).symm, by simp⟩
+
 /-- A hypertrace restricts to `τ` along `π`. -/
 theorem IsHypertrace.comp_ofClass_eq (hψ : ψ.IsHypertrace π τ) : ψ.comp (.ofClass π) = τ :=
   ext hψ.map_apply
@@ -175,9 +181,9 @@ theorem IsTracialState.isHypertrace {θ : B →P[ℂ] ℂ} (hθ : θ.IsTracialSt
 @[simp]
 theorem isHypertrace_id_iff {τ : B →P[ℂ] ℂ} :
     ψ.IsHypertrace (StarAlgHom.id ℂ B) τ ↔ ψ = τ ∧ τ.IsTracialState := by
-  refine ⟨fun hψ => ⟨ext hψ.map_apply, hψ.isTracialState⟩, ?_⟩
+  refine ⟨fun hψ => ⟨ext fun T => by simpa using hψ.map_apply T, hψ.isTracialState⟩, ?_⟩
   rintro ⟨rfl, hψ⟩
-  exact hψ.isHypertrace (StarAlgHom.id ℂ B)
+  exact ⟨hψ.map_one, fun _ => by simp, fun a T => by simpa using hψ.map_mul_comm a T⟩
 
 end PositiveContinuousLinearMap
 
@@ -216,6 +222,12 @@ theorem mem_hypertraces_iff_map_unitary_conj :
 
 variable [StarOrderedRing B]
 
+/-- Every state of `B` is the weak-* dual image of a positive functional. -/
+private theorem exists_toWeakDual_eq_of_mem_stateSpace (hφ : φ ∈ stateSpace B) :
+    ∃ ψ : B →P[ℂ] ℂ, StrongDual.toWeakDual (ψ : B →L[ℂ] ℂ) = φ :=
+  ⟨.mk₀ (toStrongDual φ) fun T hT => (map_nonneg_of_mem_stateSpace hφ hT).trans_eq
+    (toStrongDual_apply φ T).symm, by simp⟩
+
 /-- A positive functional lies in the set of hypertraces exactly when it is a hypertrace. -/
 @[simp]
 theorem toWeakDual_mem_hypertraces_iff {ψ : B →P[ℂ] ℂ} :
@@ -229,9 +241,8 @@ theorem mem_hypertraces_iff_exists_isHypertrace :
     φ ∈ π.hypertraces τ ↔
       ∃ ψ : B →P[ℂ] ℂ, ψ.IsHypertrace π τ ∧ StrongDual.toWeakDual (ψ : B →L[ℂ] ℂ) = φ := by
   refine ⟨fun hφ => ?_, fun ⟨ψ, hψ, h⟩ => h ▸ toWeakDual_mem_hypertraces_iff.mpr hψ⟩
-  refine ⟨.mk₀ (toStrongDual φ) fun _ hT => map_nonneg_of_mem_stateSpace hφ.1 hT, ?_, rfl⟩
-  rw [← toWeakDual_mem_hypertraces_iff]
-  exact hφ
+  obtain ⟨ψ, rfl⟩ := exists_toWeakDual_eq_of_mem_stateSpace hφ.1
+  exact ⟨ψ, toWeakDual_mem_hypertraces_iff.mp hφ, rfl⟩
 
 /-- **Convexity of the hypertraces.** Convex combinations of hypertraces are hypertraces. -/
 theorem convex_hypertraces : Convex ℝ (π.hypertraces τ) := by
@@ -264,8 +275,7 @@ theorem isCompact_hypertraces : IsCompact (π.hypertraces τ) :=
 theorem hypertraces_ofId {τ : ℂ →P[ℂ] ℂ} (hτ : τ 1 = 1) :
     (StarAlgHom.ofId ℂ B).hypertraces τ = stateSpace B := by
   refine Subset.antisymm hypertraces_subset_stateSpace fun φ hφ => ?_
-  obtain ⟨ψ, rfl⟩ : ∃ ψ : B →P[ℂ] ℂ, StrongDual.toWeakDual (ψ : B →L[ℂ] ℂ) = φ :=
-    ⟨.mk₀ (toStrongDual φ) fun _ hT => map_nonneg_of_mem_stateSpace hφ hT, rfl⟩
+  obtain ⟨ψ, rfl⟩ := exists_toWeakDual_eq_of_mem_stateSpace hφ
   rw [toWeakDual_mem_hypertraces_iff, PositiveContinuousLinearMap.isHypertrace_ofId_iff]
   exact ⟨by simpa using map_one_of_mem_stateSpace hφ, hτ⟩
 

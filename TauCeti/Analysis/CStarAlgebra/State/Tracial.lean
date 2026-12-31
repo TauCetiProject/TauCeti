@@ -112,8 +112,9 @@ theorem forall_map_hom_mul_comm_iff_forall_map_hom_unitary_conj {B : Type*} [Sem
 satisfies `f (a * b) = f (b * a)` for all `a, b` exactly when it is invariant under every inner
 automorphism `a ↦ u * a * star u`. -/
 theorem forall_map_mul_comm_iff_forall_map_unitary_conj (f : A →ₗ[ℂ] M) :
-    (∀ a b, f (a * b) = f (b * a)) ↔ ∀ u ∈ unitary A, ∀ a, f (u * a * star u) = f a :=
-  forall_map_hom_mul_comm_iff_forall_map_hom_unitary_conj f (StarAlgHom.id ℂ A)
+    (∀ a b, f (a * b) = f (b * a)) ↔ ∀ u ∈ unitary A, ∀ a, f (u * a * star u) = f a := by
+  simpa only [StarAlgHom.coe_id, id_eq] using
+    forall_map_hom_mul_comm_iff_forall_map_hom_unitary_conj f (StarAlgHom.id ℂ A)
 
 end LinearMap
 
