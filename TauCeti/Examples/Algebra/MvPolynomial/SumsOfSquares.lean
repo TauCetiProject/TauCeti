@@ -220,7 +220,7 @@ example : (!![1, 0, -1; 0, 1, -1; -1, -1, 2] : Matrix (Fin 3) (Fin 3) ℝ).PosSe
 sum of squares. -/
 example : (motzkin ℝ).totalDegree = 6 ∧ (∀ x, 0 ≤ eval x (motzkin ℝ)) ∧
     ¬ IsSumSq (motzkin ℝ) := by
-  refine ⟨le_antisymm ?_ ?_, fun x ↦ ?_, not_isSumSq_motzkin⟩
+  refine ⟨le_antisymm ?_ ?_, eval_motzkin_nonneg, not_isSumSq_motzkin⟩
   · refine Finset.sup_le fun m hm ↦ ?_
     have := support_motzkin_subset ℝ hm
     simp only [Finset.mem_insert, Finset.mem_singleton] at this
@@ -229,9 +229,6 @@ example : (motzkin ℝ).totalDegree = 6 ∧ (∀ x, 0 ≤ eval x (motzkin ℝ)) 
       rw [MvPolynomial.mem_support_iff, motzkin_eq_monomial_add]
       simp [coeff_monomial, coeff_one, Finsupp.ext_iff, Fin.forall_fin_two]
     simpa [sum_add_index'] using le_totalDegree h
-  · convert eval_motzkinForm_nonneg ![x 0, x 1, 1] using 1
-    simp [eval_motzkin, eval_motzkinForm]
-    ring
 
 /-! ### The Motzkin polynomial -/
 

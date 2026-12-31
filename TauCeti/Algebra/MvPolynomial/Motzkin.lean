@@ -25,8 +25,8 @@ The Motzkin polynomial `M(x, y) = x²y²(x² + y² − 3) + 1 = x⁴y² + x²y�
 (`TauCeti.motzkin`) is nonnegative on `ℝ²`, by the inequality of the arithmetic and geometric
 means for `x⁴y²`, `x²y⁴` and `1`, but it is not a sum of squares of polynomials
 (`TauCeti.not_isSumSq_motzkin`). It was the first explicit nonnegative polynomial known not to be a
-sum of squares, after Hilbert had shown in 1888 that such polynomials exist. Its nonnegativity is
-proved in Mathlib's `Counterexamples/Motzkin.lean`, outside the library.
+sum of squares, after Hilbert had shown in 1888 that such polynomials exist. Its nonnegativity
+(`TauCeti.eval_motzkin_nonneg`) is deduced here from that of its homogenization.
 
 The proof is by term inspection. If `M = ∑ₖ qₖ²`, Reznick's theorem on Newton polytopes
 (`MvPolynomial.two_smul_exponentVector_mem_newtonPolytope`) puts twice every exponent of every `qₖ`
@@ -54,6 +54,7 @@ squares. It is the base case in degree `6` of the negative half of Hilbert's 188
 * `TauCeti.dehomogenize_motzkinForm`: setting `z = 1` in the Motzkin form gives the Motzkin
   polynomial.
 * `TauCeti.eval_motzkinForm_nonneg`: the Motzkin form is nonnegative.
+* `TauCeti.eval_motzkin_nonneg`: the Motzkin polynomial is nonnegative.
 * `TauCeti.not_isSumSq_motzkinForm`: the Motzkin form is not a sum of squares.
 
 ## References
@@ -226,6 +227,13 @@ theorem eval_motzkinForm_nonneg [LinearOrder R] [IsOrderedRing R] (x : Fin 3 →
   rw [key]
   exact add_nonneg (mul_nonneg (sq_nonneg _) (sq_nonneg _))
     (mul_nonneg (sq_nonneg _) (add_nonneg (mul_nonneg zero_le_two ht) (sq_nonneg _)))
+
+/-- **The Motzkin polynomial is nonnegative**, over any commutative ring with a compatible linear
+order, such as `ℝ`. -/
+theorem eval_motzkin_nonneg [LinearOrder R] [IsOrderedRing R] (x : Fin 2 → R) :
+    0 ≤ eval x (motzkin R) := by
+  rw [← dehomogenize_motzkinForm, eval_dehomogenize]
+  exact eval_motzkinForm_nonneg _
 
 /-- **The Motzkin form is not a sum of squares**, over any nontrivial formally real coefficient
 ring, such as `ℝ`. -/
