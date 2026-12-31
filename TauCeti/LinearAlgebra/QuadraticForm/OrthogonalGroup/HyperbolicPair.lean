@@ -56,6 +56,9 @@ the orthogonal group of an isotropic nondegenerate form is not compact.
   `u, v`.
 * `TauCeti.QuadraticMap.hyperbolicPairSpecialTorus_mem_stabilizer`: the torus in `SO(Q)` fixes
   every vector orthogonal to the pair.
+* `QuadraticMap.IsHyperbolicFamily.polar_left_left_eq_zero`,
+  `QuadraticMap.IsHyperbolicFamily.polar_left_right_eq_ite`: the pairings of the `e i` with each
+  other and with the `f j`.
 * `QuadraticMap.IsHyperbolicFamily.specialTorus_apply_left`,
   `QuadraticMap.IsHyperbolicFamily.specialTorus_apply_right`,
   `QuadraticMap.IsHyperbolicFamily.specialTorus_injective`: the torus of a hyperbolic family scales
@@ -313,6 +316,22 @@ structure IsHyperbolicFamily (Q : QuadraticForm R M) (e f : ι → M) : Prop whe
 theorem IsHyperbolicFamily.polar_right_left_of_ne {Q : QuadraticForm R M} {e f : ι → M}
     (h : IsHyperbolicFamily Q e f) : Pairwise fun i j => polar Q (f i) (e j) = 0 :=
   fun _ _ hij => (polar_comm _ _ _).trans (h.polar_left_right_of_ne hij.symm)
+
+/-- The first vectors of a hyperbolic family are pairwise orthogonal, each one to itself included.
+-/
+theorem IsHyperbolicFamily.polar_left_left_eq_zero {Q : QuadraticForm R M} {e f : ι → M}
+    (h : IsHyperbolicFamily Q e f) (i j : ι) : polar Q (e i) (e j) = 0 := by
+  rcases eq_or_ne i j with rfl | hij
+  · rw [polar_self, h.left_isotropic, smul_zero]
+  · exact h.polar_left_left hij
+
+/-- The two halves of a hyperbolic family are dual to each other. -/
+theorem IsHyperbolicFamily.polar_left_right_eq_ite [DecidableEq ι] {Q : QuadraticForm R M}
+    {e f : ι → M} (h : IsHyperbolicFamily Q e f) (i j : ι) :
+    polar Q (e i) (f j) = if i = j then 1 else 0 := by
+  split_ifs with hij
+  · rw [hij, h.polar_left_right]
+  · exact h.polar_left_right_of_ne hij
 
 namespace IsHyperbolicFamily
 

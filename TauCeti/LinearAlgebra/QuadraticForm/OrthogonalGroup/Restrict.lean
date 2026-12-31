@@ -35,6 +35,8 @@ dimension induction in the Cartan--Dieudonné theorem.
   itself maps the orthogonal complement of `W` onto itself.
 * `TauCeti.QuadraticMap.map_orthogonal_polarBilin_of_mem_orthogonalGroup`: the same for the polar
   orthogonal complement, over any commutative ring.
+* `TauCeti.QuadraticMap.polar_apply_of_apply_mem_span_singleton`: an orthogonal map preserving the
+  line of a vector `u` with `polar Q u u' = 1` scales the pairing with `u`.
 -/
 
 public section
@@ -100,6 +102,17 @@ theorem map_orthogonal_polarBilin_of_mem_orthogonalGroup (hg : g ∈ orthogonalG
       LinearMap.BilinForm.orthogonal Q.polarBilin W :=
   ((QuadraticForm.isIsometry_polarBilin_of_forall_map_app
     (map_app_of_mem_orthogonalGroup hg)).map_orthogonal g.surjective W).trans (by rw [hW])
+
+/-- Let `B = polar Q` and `B u u' = 1`. An orthogonal map `g` preserving the line `⟨u⟩` multiplies
+the pairing with `u` by `B u (g u')`; in particular it preserves orthogonality to `u`. -/
+theorem polar_apply_of_apply_mem_span_singleton (hg : g ∈ orthogonalGroup Q) {u u' : M}
+    (hu : g u ∈ Submodule.span R {u}) (huu' : QuadraticMap.polar Q u u' = 1) (v : M) :
+    QuadraticMap.polar Q u (g v) = QuadraticMap.polar Q u (g u') * QuadraticMap.polar Q u v := by
+  obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp hu
+  have h (x : M) : a * QuadraticMap.polar Q u (g x) = QuadraticMap.polar Q u x := by
+    rw [← polar_apply_of_mem_orthogonalGroup hg u x, ← ha, QuadraticMap.polar_smul_left,
+      smul_eq_mul]
+  rw [← h v, mul_left_comm, ← mul_assoc, h u', huu', one_mul]
 
 end PolarOrthogonal
 
