@@ -34,8 +34,9 @@ namespace TauCeti.IsDoubling
 variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] {μ : Measure X} {D : ℝ≥0}
 
 /-- If `f(x) μ(B(x, dist x y)) ≤ C (r / dist x y)^δ` outside the open ball of radius `2r`
-about `y`, then the integral there is at most `D² C / (2^δ - 1)`. -/
-theorem setLIntegral_le_of_mul_measure_ball_le (hD : IsDoubling μ D)
+about `y`, then the integral there is at most `D² C / (2^δ - 1)`. This includes the boundary
+sphere, which can have positive measure even for a doubling measure. -/
+theorem setLIntegral_compl_ball_le_of_mul_measure_ball_le (hD : IsDoubling μ D)
     {y : X} {r δ : ℝ} (hr : 0 < r) (hδ : 0 < δ) {C : ℝ≥0∞} {f : X → ℝ≥0∞}
     (hf : ∀ x, 2 * r ≤ dist x y →
       f x * μ (ball x (dist x y)) ≤ C * ENNReal.ofReal ((r / dist x y) ^ δ)) :

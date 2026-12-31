@@ -64,7 +64,7 @@ theorem IsDoubling.setLIntegral_enorm_sub_le_of_norm_sub_le_div_measureReal
       (D : ℝ≥0∞) ^ 2 * C * ENNReal.ofReal (1 / (2 ^ δ - 1)) := by
   by_cases hy : y = y'
   · simp [hy]
-  refine hD.setLIntegral_le_of_mul_measure_ball_le (dist_pos.2 hy) hδ fun x hx ↦ ?_
+  refine hD.setLIntegral_compl_ball_le_of_mul_measure_ball_le (dist_pos.2 hy) hδ fun x hx ↦ ?_
   have hxy := dist_pos.1 ((mul_pos two_pos (dist_pos.2 hy)).trans_le hx)
   have h := hK x hxy hx
   rcases measureReal_nonneg (μ := μ) (s := ball x (dist x y')) |>.eq_or_lt with ht | ht
