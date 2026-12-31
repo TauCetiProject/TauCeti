@@ -6,14 +6,11 @@ Authors: Jin-Cheng Guu
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Equivalence
-public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Basic
 public import TauCeti.Algebra.Coalgebra.Subcoalgebra.Finite
 public import TauCeti.Algebra.Coalgebra.Subcoalgebra.Structure
 public import Mathlib.Topology.Algebra.FilterBasis
-public import Mathlib.Topology.Algebra.LinearTopology
 public import Mathlib.Topology.Algebra.Module.Spaces.WeakBilin
-import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 
 /-!
