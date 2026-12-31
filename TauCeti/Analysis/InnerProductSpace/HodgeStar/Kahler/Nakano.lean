@@ -46,12 +46,14 @@ every degree `n + q`.
 
 **Complex lines.** For a real vector `v`, write `ε_v` for exterior multiplication and `ι_v` for
 contraction by `⟪v, ·⟫`. From `[Λ, ε_u] = ι_{J u}`
-(`TauCeti.AlmostComplexStructure.dualLefschetz_comp_wedgeLeft_sub`), the commutator for the complex
-line `v ∧ J v` is
+(`TauCeti.AlmostComplexStructure.dualLefschetz_comp_wedgeLeft_sub`), the commutator of a
+decomposable two-vector is `[u ∧ w, Λ] = -(ε_u ι_{J w} + ι_{J u} ε_w)`
+(`TauCeti.AlmostComplexStructure.curvatureCommutator_ιMulti_two`), so for the complex line
+`v ∧ J v` it is
 
   `[v ∧ J v, Λ] = ε_v ι_v - ι_{J v} ε_{J v}`
 
-(`TauCeti.AlmostComplexStructure.curvatureCommutator_ιMulti_two`). Complexify and split
+(`TauCeti.AlmostComplexStructure.curvatureCommutator_ιMulti_two_self`). Complexify and split
 `v = v^(1,0) + v^(0,1)`, with `e_θ` the wedge and `i_θ` the contraction by a complex vector. If
 `e_{v^(0,1)} u = 0`, the anticommutators of wedge and contraction by the two parts of `v`
 (`TauCeti.AlmostComplexStructure.complexWedgeLeft_comp_complexContraction_add_holomorphicPart_self`
@@ -78,7 +80,8 @@ nonzero multivectors of type `(q, n + 1)` in dimension `2n`
 In the namespace `TauCeti.AlmostComplexStructure`, for an orthogonal `J`:
 
 * `curvatureCommutator_kahlerForm`: `[L, Λ] = (k + 2 - dim V / 2) Id` on `⋀ᵏ⁺² V`.
-* `curvatureCommutator_ιMulti_two`: `[v ∧ J v, Λ] = ε_v ι_v - ι_{J v} ε_{J v}`.
+* `curvatureCommutator_ιMulti_two`: `[u ∧ w, Λ] = -(ε_u ι_{J w} + ι_{J u} ε_w)`.
+* `curvatureCommutator_ιMulti_two_self`: `[v ∧ J v, Λ] = ε_v ι_v - ι_{J v} ε_{J v}`.
 * `baseChange_curvatureCommutator_ιMulti_two_apply_of_eq_zero`:
   `[v ∧ J v, Λ] u = 2 e_{v^(1,0)} i_{v^(1,0)} u` when `e_{v^(0,1)} u = 0`.
 * `mul_sesqComplexification_le_baseChange_curvatureCommutator`: the curvature lower bound
@@ -141,32 +144,41 @@ theorem curvatureCommutator_kahlerForm (k : ℕ) :
   congr 1
   ring
 
-/-- **The curvature commutator of a complex line**: for an orthogonal `J` and a vector `v`,
-`[v ∧ J v, Λ] = ε_v ι_v - ι_{J v} ε_{J v}` on `⋀ᵏ⁺² V`, where `ε_u` is exterior multiplication by
-`u` and `ι_u` the contraction by `⟪u, ·⟫`. -/
-theorem curvatureCommutator_ιMulti_two (k : ℕ) (v : V) :
-    J.curvatureCommutator k (ιMulti ℝ 2 ![v, J v]) =
-      ExteriorAlgebra.wedgeLeft v (k + 1) ∘ₗ koszulDifferential (innerₗ V v) (k + 1) -
-        koszulDifferential (innerₗ V (J v)) (k + 2) ∘ₗ ExteriorAlgebra.wedgeLeft (J v) (k + 2) := by
+/-- **The curvature commutator of a decomposable two-vector**: for an orthogonal `J` and vectors
+`u, w`, `[u ∧ w, Λ] = -(ε_u ι_{J w} + ι_{J u} ε_w)` on `⋀ᵏ⁺² V`, where `ε_u` is exterior
+multiplication by `u` and `ι_u` the contraction by `⟪u, ·⟫`. -/
+theorem curvatureCommutator_ιMulti_two (k : ℕ) (u w : V) :
+    J.curvatureCommutator k (ιMulti ℝ 2 ![u, w]) =
+      -(ExteriorAlgebra.wedgeLeft u (k + 1) ∘ₗ koszulDifferential (innerₗ V (J w)) (k + 1) +
+        koszulDifferential (innerₗ V (J u)) (k + 2) ∘ₗ ExteriorAlgebra.wedgeLeft w (k + 2)) := by
   refine LinearMap.ext fun x ↦ ?_
-  -- Exterior multiplication by the even element `v ∧ J v` is `ε_v ε_{J v}`, on either side.
-  have hwedge (m : ℕ) (y : ⋀[ℝ]^m V) : wedge ℝ V m 2 y (ιMulti ℝ 2 ![v, J v]) =
-      ExteriorAlgebra.wedgeLeft v (m + 1) (ExteriorAlgebra.wedgeLeft (J v) m y) := by
+  -- Exterior multiplication by the even element `u ∧ w` is `ε_u ε_w`, on either side.
+  have hwedge (m : ℕ) (y : ⋀[ℝ]^m V) : wedge ℝ V m 2 y (ιMulti ℝ 2 ![u, w]) =
+      ExteriorAlgebra.wedgeLeft u (m + 1) (ExteriorAlgebra.wedgeLeft w m y) := by
     refine Subtype.ext ?_
     rw [coe_wedge, ExteriorAlgebra.coe_wedgeLeft_apply, ExteriorAlgebra.coe_wedgeLeft_apply,
       ← mul_assoc, ← coe_ιMulti_two, ((Subalgebra.mem_center_iff.1
-        (TauCeti.ExteriorAlgebra.mem_center_of_mem_of_even (ιMulti ℝ 2 ![v, J v]).property
+        (TauCeti.ExteriorAlgebra.mem_center_of_mem_of_even (ιMulti ℝ 2 ![u, w]).property
           even_two)) y)]
-  -- `Λ (v ∧ y) = v ∧ Λ y + ι_{J v} y` with `y = J v ∧ x`, and `Λ (J v ∧ x) = J v ∧ Λ x - ι_v x`.
-  have h₁ := LinearMap.congr_fun (dualLefschetz_comp_wedgeLeft_sub hJ v (k + 1))
-    (ExteriorAlgebra.wedgeLeft (J v) (k + 2) x)
-  have h₂ := LinearMap.congr_fun (dualLefschetz_comp_wedgeLeft_sub hJ (J v) k) x
-  simp only [LinearMap.sub_apply, LinearMap.comp_apply, apply_apply, map_neg,
-    koszulDifferential_neg, LinearMap.neg_apply] at h₁ h₂
+  -- `Λ (u ∧ y) = u ∧ Λ y + ι_{J u} y` with `y = w ∧ x`, and `Λ (w ∧ x) = w ∧ Λ x + ι_{J w} x`.
+  have h₁ := LinearMap.congr_fun (dualLefschetz_comp_wedgeLeft_sub hJ u (k + 1))
+    (ExteriorAlgebra.wedgeLeft w (k + 2) x)
+  have h₂ := LinearMap.congr_fun (dualLefschetz_comp_wedgeLeft_sub hJ w k) x
+  simp only [LinearMap.sub_apply, LinearMap.comp_apply] at h₁ h₂
   rw [curvatureCommutator_apply_apply, hwedge, hwedge,
     sub_eq_iff_eq_add.1 h₁, sub_eq_iff_eq_add.1 h₂]
-  simp only [LinearMap.sub_apply, LinearMap.comp_apply, map_add, map_neg]
+  simp only [LinearMap.neg_apply, LinearMap.add_apply, LinearMap.comp_apply, map_add]
   abel
+
+/-- **The curvature commutator of a complex line**: for an orthogonal `J` and a vector `v`,
+`[v ∧ J v, Λ] = ε_v ι_v - ι_{J v} ε_{J v}` on `⋀ᵏ⁺² V`, where `ε_u` is exterior multiplication by
+`u` and `ι_u` the contraction by `⟪u, ·⟫`. -/
+theorem curvatureCommutator_ιMulti_two_self (k : ℕ) (v : V) :
+    J.curvatureCommutator k (ιMulti ℝ 2 ![v, J v]) =
+      ExteriorAlgebra.wedgeLeft v (k + 1) ∘ₗ koszulDifferential (innerₗ V v) (k + 1) -
+        koszulDifferential (innerₗ V (J v)) (k + 2) ∘ₗ ExteriorAlgebra.wedgeLeft (J v) (k + 2) := by
+  rw [curvatureCommutator_ιMulti_two hJ, apply_apply, map_neg, koszulDifferential_neg,
+    LinearMap.comp_neg, neg_add, neg_neg, sub_eq_add_neg]
 
 /-- **The curvature commutator of a complex line on forms of full holomorphic degree.** For an
 orthogonal `J`, a vector `v` and a complexified multivector `x` with `v^(0,1) ∧ x = 0`, the
@@ -204,7 +216,7 @@ theorem baseChange_curvatureCommutator_ιMulti_two_apply_of_eq_zero (k : ℕ) (v
       (k + 1) v v) x
   simp only [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.smul_apply, LinearMap.id_apply,
     LinearMap.zero_apply, hx, map_zero, add_zero] at hθθ hθ'θ' hθθ' hθ'θ
-  rw [curvatureCommutator_ιMulti_two hJ, LinearMap.baseChange_sub, LinearMap.baseChange_comp,
+  rw [curvatureCommutator_ιMulti_two_self hJ, LinearMap.baseChange_sub, LinearMap.baseChange_comp,
     LinearMap.baseChange_comp, hwedge, hwedge, hcontr, hcontr, hv, hJv]
   simp only [LinearMap.sub_apply, LinearMap.comp_apply, map_add, map_sub, map_smul,
     LinearMap.map_smulₛₗ, LinearMap.add_apply, LinearMap.sub_apply, LinearMap.smul_apply, hx,

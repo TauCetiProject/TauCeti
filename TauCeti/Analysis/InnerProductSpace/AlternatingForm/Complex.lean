@@ -240,12 +240,12 @@ are no nonzero complexified `k`-vectors of type `(p,q)`: their forms have type `
 theorem typeSubmodule_eq_bot_of_finrank_lt_two_mul_right (hJ : ∀ u v, ⟪J u, v⟫ = -⟪u, J v⟫)
     (hJJ : ∀ v, J (J v) = -v) (hq : finrank ℝ V < 2 * q) :
     typeSubmodule k (J : V →ₗ[ℝ] V) p q = ⊥ := by
-  by_cases hpq : p + q = k
-  · refine eq_bot_iff.2 fun x hx ↦ ?_
-    have hα := (isOfType_complexAlternatingFormEquiv_iff hJ (by omega)).2 hx
-    rw [Submodule.mem_bot, ← map_eq_zero_iff _ (complexAlternatingFormEquiv V k).injective]
-    exact hα.eq_zero_of_finrank_lt_two_mul_left hJJ hq
-  · exact typeSubmodule_eq_bot hpq
+  -- Conjugation exchanges the types `(p,q)` and `(q,p)`.
+  refine eq_bot_iff.2 fun x hx ↦ ?_
+  have h := (typeSubmodule_eq_bot_of_finrank_lt_two_mul_left (k := k) (q := p) hJ hJJ hq).le
+    (tmulConj_mem_typeSubmodule_iff.2 hx)
+  rw [Submodule.mem_bot]
+  rwa [Submodule.mem_bot, map_eq_zero_iff _ (tmulConj_involutive _).injective] at h
 
 end exteriorPower
 
