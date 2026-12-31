@@ -117,13 +117,6 @@ theorem mem_range_positiveLoopToLoop_app_of_mem_fpqcTopology {X : (CommAlgCat.{u
   exact mem_range_positiveLoopToLoop_app_of_forall_map f
     (fun r hr ↦ hff.injective ((funext hr).trans (map_zero _).symm)) fun i ↦ hg (f i).op (hSf i)
 
-/-- The inclusion of positive loops into loops, as a morphism of presheaves of groups on the
-affine site. -/
-abbrev positiveLoopToLoopPresheaf :
-    unopUnop (CommAlgCat.{u} k) ⋙ positiveLoopGroup k H ⟶
-      unopUnop (CommAlgCat.{u} k) ⋙ loopGroup k H :=
-  Functor.whiskerLeft (unopUnop (CommAlgCat.{u} k)) (positiveLoopToLoop k H)
-
 /-- The presheaf of left cosets `LG(R)/L⁺G(R)` is separated for the fpqc topology. -/
 theorem isSeparated_cosetPresheaf_positiveLoopToLoopPresheaf :
     Presieve.IsSeparated (CommAlgCat.fpqcTopology k)
