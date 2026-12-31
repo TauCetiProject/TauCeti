@@ -64,6 +64,13 @@ not be finitely generated, used by Pilloni for complete flat complexes.
 
 ## Main results
 
+* `HomologicalComplex.isLocallyFinite_homologyMap`: over a noetherian ring, the homology of a chain
+  endomorphism is locally finite for `I` in each degree where the endomorphism is and the term is
+  killed by a power of `I`.
+* `HomologicalComplex.isLocallyFinite_f_iff_isLocallyFinite_homologyMap`: in a degree where the
+  differentials vanish, a chain endomorphism is locally finite exactly when its homology is.
+* `HomotopyEquiv.isLocallyFinite_homologyMap_iff`: chain endomorphisms which correspond under a
+  homotopy equivalence have locally finite homology in the same degrees.
 * `HomologicalComplex.Hom.IsLocallyFinite.ordinaryProjection_comp_ordinaryProjection`: `e_T` is
   idempotent.
 * `HomologicalComplex.Hom.IsLocallyFinite.ordinaryProjection_comp_eq_comp_ordinaryProjection`:
@@ -97,6 +104,37 @@ namespace HomologicalComplex
 
 variable {R : Type*} [CommRing R] {ι : Type*} {c : ComplexShape ι}
   {C D : HomologicalComplex (ModuleCat.{v} R) c} {I : Ideal R}
+
+/-! ### Local finiteness on homology -/
+
+/-- **Homology of a locally finite endomorphism.** Over a noetherian ring, let `T` be a chain
+endomorphism of a complex `C` whose degree-`i` term is killed by a power of `I`. If `T` is locally
+finite for `I` in degree `i`, then so is the endomorphism it induces on `Hᵢ(C)`. -/
+theorem isLocallyFinite_homologyMap [IsNoetherianRing R] {T : C ⟶ C} {i : ι}
+    (hT : Module.End.IsLocallyFinite (T.f i).hom I) {m : ℕ}
+    (hm : I ^ m • (⊤ : Submodule R (C.X i)) = ⊥) :
+    Module.End.IsLocallyFinite (homologyMap T i).hom I := by
+  -- The cycles are a submodule of `Cᵢ` and the homology a quotient of the cycles.
+  have hcycles : Module.End.IsLocallyFinite (cyclesMap T i).hom I :=
+    hT.of_injective ((ModuleCat.mono_iff_injective (C.iCycles i)).1 inferInstance)
+      (by rw [← ModuleCat.hom_comp, ← ModuleCat.hom_comp, cyclesMap_i]) hm
+  exact hcycles.of_surjective ((ModuleCat.epi_iff_surjective (C.homologyπ i)).1 inferInstance)
+    (by rw [← ModuleCat.hom_comp, ← ModuleCat.hom_comp, homologyπ_naturality])
+
+/-- In a degree `j` where all differentials into and out of `j` vanish, a chain endomorphism is
+locally finite exactly when the endomorphism it induces on `Hⱼ(C)` is. -/
+theorem isLocallyFinite_f_iff_isLocallyFinite_homologyMap (T : C ⟶ C) {j : ι}
+    (hin : ∀ i, C.d i j = 0) (hout : ∀ k, C.d j k = 0) :
+    Module.End.IsLocallyFinite (T.f j).hom I ↔
+      Module.End.IsLocallyFinite (homologyMap T j).hom I := by
+  have := C.isIso_iCycles j (c.next j) rfl (hout _)
+  have := C.isIso_homologyπ (c.prev j) j rfl (hin _)
+  rw [← Module.End.isLocallyFinite_iff_of_bijective
+      (ConcreteCategory.bijective_of_isIso (C.iCycles j))
+      (by rw [← ModuleCat.hom_comp, ← ModuleCat.hom_comp, cyclesMap_i]),
+    Module.End.isLocallyFinite_iff_of_bijective
+      (ConcreteCategory.bijective_of_isIso (C.homologyπ j))
+      (by rw [← ModuleCat.hom_comp, ← ModuleCat.hom_comp, homologyπ_naturality])]
 
 namespace Hom
 
@@ -390,3 +428,24 @@ end IsLocallyFinite
 end Hom
 
 end HomologicalComplex
+
+namespace HomotopyEquiv
+
+open HomologicalComplex
+
+variable {R : Type*} [CommRing R] {ι : Type*} {c : ComplexShape ι}
+  {N C : HomologicalComplex (ModuleCat.{v} R) c} {I : Ideal R}
+
+/-- **Local finiteness of homology is a homotopy invariant.** Let `e : N ≃ C` be a homotopy
+equivalence and `T : C ⟶ C`, `T' : N ⟶ N` chain endomorphisms with `e ∘ T'` homotopic to
+`T ∘ e`. Then `Hᵢ(T')` is locally finite exactly when `Hᵢ(T)` is. -/
+theorem isLocallyFinite_homologyMap_iff (e : HomotopyEquiv N C) {T : C ⟶ C} {T' : N ⟶ N}
+    (h : Homotopy (e.hom ≫ T) (T' ≫ e.hom)) (i : ι) :
+    Module.End.IsLocallyFinite (homologyMap T' i).hom I ↔
+      Module.End.IsLocallyFinite (homologyMap T i).hom I :=
+  Module.End.isLocallyFinite_iff_of_bijective
+    (ConcreteCategory.bijective_of_isIso (e.toHomologyIso i).hom) (by
+      rw [← ModuleCat.hom_comp, ← ModuleCat.hom_comp, toHomologyIso,
+        ← homologyMap_comp, ← homologyMap_comp, h.homologyMap_eq])
+
+end HomotopyEquiv

@@ -18,6 +18,10 @@ modulo `I` reduces the whole tensor product: `M ⊗[R] (N ⧸ I • N) ≃ (M �
 Mathlib's `QuotSMulTop.tensorQuotSMulTopEquivQuotSMulTop`, and for `N = R` it is
 `TensorProduct.tensorQuotEquivQuotSMul`. The isomorphism is compatible with the projections
 `N ⧸ I • N → N ⧸ J • N` for `I ≤ J`, so it identifies the `I`-adic towers of reductions.
+
+For an `R`-algebra `S` and `I` the kernel of `R → S`, the map `x ↦ 1 ⊗ x` from `M` to `S ⊗[R] M`
+kills `I • M` (`TensorProduct.ker_smul_top_le_ker_mk_one`), so it factors through the reduction of
+`M` modulo `I`.
 -/
 
 public section
@@ -66,5 +70,14 @@ theorem factor_tensorQuotSMulTopEquiv {J : Ideal R} (h : I ≤ J)
     simp only [LinearMap.lTensor_tmul, mkQ_apply, tensorQuotSMulTopEquiv_tmul_mk, factor,
       mapQ_apply, LinearMap.id_apply]
   | add s t hs ht => simp only [map_add, hs, ht]
+
+/-- For an `R`-algebra `S` and `I` the kernel of `R → S`, the kernel of `x ↦ 1 ⊗ x` from `M` to
+`S ⊗[R] M` contains `I • M`. If `R → S` is surjective, the two are equal
+(`TensorProduct.ker_mk_one_of_surjective`). -/
+theorem ker_smul_top_le_ker_mk_one {S : Type*} [Semiring S] [Algebra R S] :
+    RingHom.ker (algebraMap R S) • (⊤ : Submodule R M) ≤ LinearMap.ker (mk R S M 1) :=
+  smul_le.2 fun i hi m _ ↦ by
+    rw [LinearMap.mem_ker, mk_apply, ← smul_tmul, ← Algebra.algebraMap_eq_smul_one,
+      RingHom.mem_ker.1 hi, zero_tmul]
 
 end TensorProduct

@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import TauCeti.LinearAlgebra.End.AdicLocallyFinite
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
+import TauCeti.LinearAlgebra.TensorProduct.Quotient.SMulTop
 
 /-!
 # Local finiteness after base change
@@ -42,14 +43,6 @@ namespace Module.End
 variable {R S M : Type*} [CommRing R] [CommRing S] [Algebra R S] [AddCommGroup M] [Module R M]
   {T : Module.End R M}
 
-/-- The kernel `I` of `R → S` multiplies `M` into the kernel of `x ↦ 1 ⊗ x : M → S ⊗[R] M`. -/
-private theorem ker_smul_top_le_ker_mk :
-    RingHom.ker (algebraMap R S) • (⊤ : Submodule R M) ≤
-      LinearMap.ker (TensorProduct.mk R S M 1) :=
-  smul_le.2 fun i hi m _ ↦ by
-    rw [LinearMap.mem_ker, TensorProduct.mk_apply, ← smul_tmul, Algebra.smul_def,
-      RingHom.mem_ker.1 hi, zero_mul, zero_tmul]
-
 /-- **Base change of a locally finite endomorphism.** If `T` is locally finite for the kernel `I`
 of `R → S`, then every orbit of `S ⊗[R] T` spans a finitely generated `S`-submodule. -/
 theorem IsLocallyFinite.baseChange (hT : T.IsLocallyFinite (RingHom.ker (algebraMap R S))) :
@@ -65,7 +58,8 @@ theorem IsLocallyFinite.baseChange (hT : T.IsLocallyFinite (RingHom.ker (algebra
     refine ⟨span S (TensorProduct.mk R S M 1 '' t), fg_span (t.finite_toSet.image _),
       fun k ↦ ?_⟩
     have hk : (T ^ k) v ∈ span R (t : Set M) ⊔ LinearMap.ker (TensorProduct.mk R S M 1) :=
-      sup_le_sup_left (ker_smul_top_le_ker_mk (S := S)) (span R (t : Set M)) (by simpa using hv k)
+      sup_le_sup_left (TensorProduct.ker_smul_top_le_ker_mk_one (S := S)) (span R (t : Set M))
+        (by simpa using hv k)
     obtain ⟨a, ha, b, hb, hab⟩ := mem_sup.1 hk
     have hmk : (1 : S) ⊗ₜ[R] ((T ^ k) v) = TensorProduct.mk R S M 1 a := by
       rw [← hab, ← TensorProduct.mk_apply, map_add, LinearMap.mem_ker.1 hb, add_zero]
