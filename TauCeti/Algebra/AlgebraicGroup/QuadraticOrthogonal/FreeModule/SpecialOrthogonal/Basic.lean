@@ -58,6 +58,10 @@ schemes.
   `TauCeti.QuadraticOrthogonal.FreeModule.specialPointsSubgroup_eq_subgroupOf_of_isLeftRegular`: in
   odd rank, or where `2` is not a zero divisor, the points of `SO(q)` are the special orthogonal
   group `TauCeti.QuadraticMap.specialOrthogonalGroup` of `q_A`.
+* `matrixLinearEquiv_dicksonKernelPointsMulEquiv_comp_specialIsoOfBasisOfEven_hom` and
+  `matrixLinearEquiv_detKernelPointsMulEquiv_comp_specialIsoOfBasisOfOdd_hom`, in the namespace
+  `TauCeti.QuadraticOrthogonal.FreeModule`: a point of `SO(q)` acts by the matrix of the point that
+  it induces in the matrix group of a basis.
 
 ## References
 
@@ -330,30 +334,37 @@ theorem mem_specialPointsSubgroup_iff_splitEvenDickson_eq_zero {n : ℕ} [NeZero
     mem_quotientPointsSubgroup_specialHopfIdeal_iff_delta_eq_zero hq p hV,
     dicksonMap_delta_eq_splitEvenDickson hq hV e]
 
-/-- **In odd rank the points of `SO(q)` are the special orthogonal group of `q_A`.** -/
-theorem specialPointsSubgroup_eq_subgroupOf_of_odd (hV : Odd (Module.finrank R V)) :
+/-- If the points of `SO(q)` among those of `O(q)` are the ones of determinant one, they form the
+special orthogonal group of `q_A`. -/
+private theorem specialPointsSubgroup_eq_subgroupOf_of_forall_mem_iff
+    (h : ∀ p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra q) (CommAlgCat.of R A),
+      p ∈ CommHopfAlgCat.quotientPointsSubgroup _ (specialHopfIdeal hq) (CommAlgCat.of R A) ↔
+        LinearEquiv.det (pointsMulEquiv q A p : (A ⊗[R] V) ≃ₗ[A] (A ⊗[R] V)) = 1) :
     specialPointsSubgroup hq A =
       (QuadraticMap.specialOrthogonalGroup (q.scalarExtension A)).subgroupOf
         (QuadraticMap.orthogonalGroup (q.scalarExtension A)) := by
   ext g
   obtain ⟨p, rfl⟩ := (pointsMulEquiv q A).surjective g
-  rw [pointsMulEquiv_mem_specialPointsSubgroup_iff,
-    mem_quotientPointsSubgroup_specialHopfIdeal_iff_det_eq_one_of_odd hq p hV,
-    Subgroup.mem_subgroupOf, QuadraticMap.mem_specialOrthogonalGroup_iff]
+  rw [pointsMulEquiv_mem_specialPointsSubgroup_iff, h p, Subgroup.mem_subgroupOf,
+    QuadraticMap.mem_specialOrthogonalGroup_iff]
   exact (and_iff_right (pointsMulEquiv q A p).property).symm
+
+/-- **In odd rank the points of `SO(q)` are the special orthogonal group of `q_A`.** -/
+theorem specialPointsSubgroup_eq_subgroupOf_of_odd (hV : Odd (Module.finrank R V)) :
+    specialPointsSubgroup hq A =
+      (QuadraticMap.specialOrthogonalGroup (q.scalarExtension A)).subgroupOf
+        (QuadraticMap.orthogonalGroup (q.scalarExtension A)) :=
+  specialPointsSubgroup_eq_subgroupOf_of_forall_mem_iff hq A fun p ↦
+    mem_quotientPointsSubgroup_specialHopfIdeal_iff_det_eq_one_of_odd hq p hV
 
 /-- **Where `2` is not a zero divisor the points of `SO(q)` are the special orthogonal group of
 `q_A`**, in every rank. -/
 theorem specialPointsSubgroup_eq_subgroupOf_of_isLeftRegular (h2 : IsLeftRegular (2 : A)) :
     specialPointsSubgroup hq A =
       (QuadraticMap.specialOrthogonalGroup (q.scalarExtension A)).subgroupOf
-        (QuadraticMap.orthogonalGroup (q.scalarExtension A)) := by
-  ext g
-  obtain ⟨p, rfl⟩ := (pointsMulEquiv q A).surjective g
-  rw [pointsMulEquiv_mem_specialPointsSubgroup_iff,
-    mem_quotientPointsSubgroup_specialHopfIdeal_iff_det_eq_one_of_isLeftRegular hq p h2,
-    Subgroup.mem_subgroupOf, QuadraticMap.mem_specialOrthogonalGroup_iff]
-  exact (and_iff_right (pointsMulEquiv q A p).property).symm
+        (QuadraticMap.orthogonalGroup (q.scalarExtension A)) :=
+  specialPointsSubgroup_eq_subgroupOf_of_forall_mem_iff hq A fun p ↦
+    mem_quotientPointsSubgroup_specialHopfIdeal_iff_det_eq_one_of_isLeftRegular hq p h2
 
 /-- **The points of `SO(q)`** with values in an `R`-algebra `A` form the subgroup
 `specialPointsSubgroup hq A` of the orthogonal group of `q_A`. -/
@@ -433,6 +444,25 @@ theorem mkQuotient_comp_specialIsoOfBasisOfEven_hom :
         (specialIsoOfBasisOfEven hq b).hom =
       (isoOfBasis q b).hom ≫ CommHopfAlgCat.mkQuotient _ (specialHopfIdeal hq) :=
   CommHopfAlgCat.mkQuotient_comp_quotientIsoOfComapEq_hom _ _ _
+
+/-- **The comparison with the matrix group preserves the action on `A ⊗[R] V`**, in positive even
+rank: a point of `SO(q)` acts by the matrix of the point that it induces, in the basis
+`b.baseChange A`. -/
+@[simp]
+theorem matrixLinearEquiv_dicksonKernelPointsMulEquiv_comp_specialIsoOfBasisOfEven_hom
+    (A : Type w) [CommRing A] [Algebra R A]
+    (p : HopfAlgebra.points (R := R) (H := specialCoordinateHopfAlgebra hq) (CommAlgCat.of R A)) :
+    (b.baseChange A).matrixLinearEquiv
+      (dicksonKernelPointsMulEquiv (hq.basisRepr b).isFlatLocallySplit A
+        (toConv (p.ofConv.comp ((specialIsoOfBasisOfEven hq b).hom.hom :
+          dicksonKernelCoordinateHopfAlgebra (hq.basisRepr b).isFlatLocallySplit →ₐ[R]
+            specialCoordinateHopfAlgebra hq))) :
+        QuadraticOrthogonal.pointsSubgroup R (2 * n) (q.basisRepr b) A) =
+      ((specialPointsMulEquiv hq A p : QuadraticMap.orthogonalGroup (q.scalarExtension A)) :
+        (A ⊗[R] V) ≃ₗ[A] (A ⊗[R] V)) := by
+  rw [coe_dicksonKernelPointsMulEquiv, coe_specialPointsMulEquiv, specialIsoOfBasisOfEven,
+    CommHopfAlgCat.quotientPointsHom_comp_quotientIsoOfComapEq_hom,
+    matrixLinearEquiv_pointsMulEquiv_comp_isoOfBasis_hom]
 
 /-- **`SO(q)` is the matrix group scheme of every basis**, in positive even rank. -/
 noncomputable def specialGroupSchemeIsoOfBasisOfEven :
@@ -514,6 +544,40 @@ theorem mkQuotient_comp_specialIsoOfBasisOfOdd_hom :
   rw [specialIsoOfBasisOfOdd, Iso.trans_hom,
     CommHopfAlgCat.Hom.mkQuotient_comp_quotientIsoQuotientQuotient_hom_assoc,
     CommHopfAlgCat.mkQuotient_comp_quotientIsoOfComapEq_hom, mkQuotient_comp_isoOfBasis_hom_assoc]
+
+/-- **The comparison with the matrix group preserves the action on `A ⊗[R] V`**, in odd rank: a
+point of `SO(q)` acts by the matrix of the point that it induces, in the basis `b.baseChange A`. -/
+@[simp]
+theorem matrixLinearEquiv_detKernelPointsMulEquiv_comp_specialIsoOfBasisOfOdd_hom
+    (A : Type w) [CommRing A] [Algebra R A]
+    (p : HopfAlgebra.points (R := R) (H := specialCoordinateHopfAlgebra hq) (CommAlgCat.of R A)) :
+    (b.baseChange A).matrixLinearEquiv
+      (detKernelPointsMulEquiv R n (q.basisRepr b) A
+        (toConv (p.ofConv.comp ((specialIsoOfBasisOfOdd hq hn b).hom.hom :
+          detKernelCoordinateHopfAlgebra R n (q.basisRepr b) →ₐ[R]
+            specialCoordinateHopfAlgebra hq)))) =
+      ((specialPointsMulEquiv hq A p : QuadraticMap.orthogonalGroup (q.scalarExtension A)) :
+        (A ⊗[R] V) ≃ₗ[A] (A ⊗[R] V)) := by
+  have h : CommHopfAlgCat.quotientPointsHom _
+        (QuadraticOrthogonal.detKernelHopfIdeal R n (q.basisRepr b)) (CommAlgCat.of R A)
+        (toConv (p.ofConv.comp ((specialIsoOfBasisOfOdd hq hn b).hom.hom :
+          detKernelCoordinateHopfAlgebra R n (q.basisRepr b) →ₐ[R]
+            specialCoordinateHopfAlgebra hq))) =
+      toConv ((CommHopfAlgCat.quotientPointsHom _ (definingHopfIdeal q) (CommAlgCat.of R A)
+        (CommHopfAlgCat.quotientPointsHom _ (specialHopfIdeal hq)
+          (CommAlgCat.of R A) p)).ofConv.comp ((GeneralLinear.FreeModule.isoOfBasis b).hom.hom :
+            GeneralLinear.coordinateHopfAlgebra R n →ₐ[R]
+              GeneralLinear.FreeModule.coordinateHopfAlgebra R V)) := by
+    rw [CommHopfAlgCat.quotientPointsHom_apply, CommHopfAlgCat.quotientPointsHom_apply,
+      CommHopfAlgCat.quotientPointsHom_apply]
+    refine WithConv.ofConv_injective (AlgHom.ext fun x ↦ ?_)
+    -- Both sides evaluate `p` on the image of `x`, along the two sides of the square.
+    exact congrArg (fun φ : GeneralLinear.coordinateHopfAlgebra R n ⟶
+      specialCoordinateHopfAlgebra hq ↦ p.ofConv (φ.hom x))
+      (mkQuotient_comp_specialIsoOfBasisOfOdd_hom hq hn b)
+  rw [← detKernelPointsMulEquiv_coe, h, ← GeneralLinear.pointsMulEquivOfBasis_apply,
+    GeneralLinear.FreeModule.pointsMulEquivOfBasis_comp_isoOfBasis_hom, coe_specialPointsMulEquiv,
+    coe_pointsMulEquiv]
 
 /-- **`SO(q)` is the matrix group scheme of every basis**, in odd rank. -/
 noncomputable def specialGroupSchemeIsoOfBasisOfOdd :
@@ -620,7 +684,9 @@ variable (hq hq') in
 theorem specialCongr_symm (e : q.IsometryEquiv q') :
     (specialCongr hq hq' e).symm = specialCongr hq' hq e.symm := by
   have he : e.trans e.symm = .refl q :=
-    DFunLike.ext _ _ fun x ↦ e.toLinearEquiv.symm_apply_apply x
+    DFunLike.ext _ _ fun x ↦ by
+      rw [QuadraticMap.IsometryEquiv.trans_apply, QuadraticMap.IsometryEquiv.symm_apply_apply,
+        QuadraticMap.IsometryEquiv.refl_apply]
   exact Iso.ext ((Iso.hom_comp_eq_id (specialCongr hq hq' e)).1 (by
     rw [← Iso.trans_hom, ← specialCongr_trans, he, specialCongr_refl, Iso.refl_hom])).symm
 

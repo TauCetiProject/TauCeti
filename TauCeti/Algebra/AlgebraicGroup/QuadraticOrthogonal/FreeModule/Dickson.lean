@@ -12,7 +12,6 @@ public import TauCeti.LinearAlgebra.QuadraticForm.DiscrNondegenerate
 public import TauCeti.LinearAlgebra.QuadraticForm.FppfNormalForm
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Points.Iso
 import TauCeti.LinearAlgebra.Dimension.Nontrivial
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 import TauCeti.LinearAlgebra.QuadraticForm.ScalarExtension.Basis
 
 /-!
@@ -49,6 +48,10 @@ invariant, isometries preserve it, and it commutes with base change.
   base change of `D_q` along `R → K` is `D_{q_K}`.
 * `TauCeti.QuadraticOrthogonal.FreeModule.det_eq_one_sub_two_mul_dicksonMap_delta`:
   `det = (-1)^{D_q}`, that is `det g = 1 - 2 D_q(g)`.
+* `TauCeti.QuadraticOrthogonal.FreeModule.dicksonMap_delta_eq_invOf_two_mul`: when `2` is
+  invertible, `D_q(g) = (1 - det g) / 2`.
+* `TauCeti.QuadraticOrthogonal.FreeModule.exists_mapDomain_dicksonMap_eq_mapValue`: `D_q` is
+  surjective locally for the faithfully flat topology.
 
 ## References
 
@@ -90,22 +93,13 @@ private theorem exists_isSplitting_basisRepr
     ∃ P : GL (Fin (2 * n)) A, IsSplitting (q.basisRepr b) P ∧ ∀ x,
       splitFormIsometryEquiv A n ((P : Matrix (Fin (2 * n)) (Fin (2 * n)) A) *ᵥ x) =
         e ((b.baseChange A).equivFun.symm x) := by
-  let L : (Fin (2 * n) → A) ≃ₗ[A] (Fin (2 * n) → A) :=
-    ((b.baseChange A).equivFun.symm.trans e.toLinearEquiv).trans
-      (splitFormIsometryEquiv A n).symm.toLinearEquiv
-  have hL (x : Fin (2 * n) → A) :
-      (L.toMatrixGL (Pi.basisFun A _) (Pi.basisFun A _) :
-        Matrix (Fin (2 * n)) (Fin (2 * n)) A) *ᵥ x =
-        (splitFormIsometryEquiv A n).symm (e ((b.baseChange A).equivFun.symm x)) := by
-    rw [LinearEquiv.coe_toMatrixGL, LinearMap.toMatrix_eq_toMatrix', LinearMap.toMatrix'_mulVec]
-    -- `L` is by definition the composite on the right-hand side.
-    rfl
-  refine ⟨L.toMatrixGL (Pi.basisFun A _) (Pi.basisFun A _),
-    QuadraticForm.isSplitting_iff.mpr fun x ↦ ?_, fun x ↦ ?_⟩
-  · rw [hL, QuadraticMap.IsometryEquiv.map_app, QuadraticMap.IsometryEquiv.map_app,
-      QuadraticForm.scalarExtension_equivFun_symm]
-  · rw [hL]
-    exact (splitFormIsometryEquiv A n).toLinearEquiv.apply_symm_apply _
+  obtain ⟨P, hP, h⟩ := QuadraticForm.exists_isSplitting_mulVec_eq
+    (((q.scalarExtensionIsometryEquivBasisRepr b A).symm.trans e).trans
+      (splitFormIsometryEquiv A n).symm)
+  exact ⟨P, hP, fun x ↦ by
+    rw [h, QuadraticMap.IsometryEquiv.trans_apply, QuadraticMap.IsometryEquiv.trans_apply,
+      QuadraticMap.IsometryEquiv.apply_symm_apply,
+      QuadraticForm.scalarExtensionIsometryEquivBasisRepr_symm_apply]⟩
 
 omit [NeZero n] in
 /-- If the splitting `P` is the matrix of the isometry `e` in the basis `b`, then conjugating the
@@ -123,17 +117,14 @@ private theorem splitPointsMulEquiv_splitConj_comp_isoOfBasis_hom {P : GL (Fin (
   refine Subtype.ext (LinearEquiv.ext fun v ↦ ?_)
   obtain ⟨x, rfl⟩ : ∃ x, e ((b.baseChange A).equivFun.symm x) = v :=
     ⟨(b.baseChange A).equivFun (e.symm v), by
-      rw [LinearEquiv.symm_apply_apply]
-      exact e.toLinearEquiv.apply_symm_apply v⟩
+      rw [LinearEquiv.symm_apply_apply, QuadraticMap.IsometryEquiv.apply_symm_apply]⟩
   have h1 : (splitFormIsometryEquiv A n).symm (e ((b.baseChange A).equivFun.symm x)) =
       (P : Matrix (Fin (2 * n)) (Fin (2 * n)) A) *ᵥ x := by
-    rw [← he]
-    exact (splitFormIsometryEquiv A n).toLinearEquiv.symm_apply_apply _
-  have h2 : e.symm (e ((b.baseChange A).equivFun.symm x)) = (b.baseChange A).equivFun.symm x :=
-    e.toLinearEquiv.symm_apply_apply _
+    rw [← he, QuadraticMap.IsometryEquiv.symm_apply_apply]
   rw [splitPointsMulEquiv_apply, h1, coe_pointsMulEquiv_splitConj, mulVec_mulVec, ← Units.val_mul,
     inv_mul_cancel_right, Units.val_mul, ← mulVec_mulVec, he,
-    QuadraticMap.IsometryEquiv.coe_orthogonalGroupCongr_apply, h2,
+    QuadraticMap.IsometryEquiv.coe_orthogonalGroupCongr_apply,
+    QuadraticMap.IsometryEquiv.symm_apply_apply,
     ← matrixLinearEquiv_pointsMulEquiv_comp_isoOfBasis_hom q b A p,
     Module.Basis.matrixLinearEquiv_equivFun_symm]
 
@@ -200,21 +191,14 @@ private theorem eq_dicksonMap_basisRepr_comp_isoOfBasis_hom (b : Module.Basis (F
     ConstantGroup.zmodTwo_point_ext R ?_
   -- the isometry from `q_A` to the split form whose matrix in `b` is `P`
   let e : (q.scalarExtension A).IsometryEquiv (splitEvenForm A n) :=
-    { toLinearEquiv := ((b.baseChange A).equivFun.trans hP.isometryEquiv.toLinearEquiv).trans
-        (splitFormIsometryEquiv A n).toLinearEquiv
-      map_app' := fun y ↦ by
-        obtain ⟨x, rfl⟩ := (b.baseChange A).equivFun.symm.surjective y
-        rw [QuadraticForm.scalarExtension_equivFun_symm, ← hP.isometryEquiv.map_app,
-          ← (splitFormIsometryEquiv A n).map_app]
-        refine congrArg (fun z ↦ splitEvenForm A n (splitFormIsometryEquiv A n
-          (hP.isometryEquiv z))) ?_
-        exact (b.baseChange A).equivFun.apply_symm_apply x }
+    ((q.scalarExtensionIsometryEquivBasisRepr b A).trans hP.isometryEquiv).trans
+      (splitFormIsometryEquiv A n)
   have he (y : Fin (2 * n) → A) :
       splitFormIsometryEquiv A n ((P : Matrix (Fin (2 * n)) (Fin (2 * n)) A) *ᵥ y) =
         e ((b.baseChange A).equivFun.symm y) := by
-    rw [← hP.isometryEquiv_apply]
-    exact congrArg (fun z ↦ splitFormIsometryEquiv A n (hP.isometryEquiv z))
-      ((b.baseChange A).equivFun.apply_symm_apply y).symm
+    rw [QuadraticMap.IsometryEquiv.trans_apply, QuadraticMap.IsometryEquiv.trans_apply,
+      QuadraticForm.scalarExtensionIsometryEquivBasisRepr_apply, LinearEquiv.apply_symm_apply,
+      hP.isometryEquiv_apply]
   have h := hφ A e (toConv (x.ofConv.comp ((isoOfBasis q b).inv.hom :
     coordinateHopfAlgebra q →ₐ[R]
       QuadraticOrthogonal.coordinateHopfAlgebra R (2 * n) (q.basisRepr b))))
@@ -266,7 +250,7 @@ theorem dicksonMap_comp_congr_hom (hq' : q'.IsDiscrNondegenerate)
     rw [ofConv_toConv, AlgHom.comp_apply] at h
     exact h
 
-/-! ### Determinant and kernel -/
+/-! ### Determinant, kernel and local surjectivity -/
 
 section Points
 
@@ -288,12 +272,42 @@ theorem det_eq_one_sub_two_mul_dicksonMap_delta :
   exact QuadraticOrthogonal.det_eq_one_sub_two_mul_dicksonMap_delta
     (hq.basisRepr b).isFlatLocallySplit _
 
+/-- **When `2` is invertible, `D_q` is determined by `det`**: `D_q(g) = (1 - det g) / 2`. -/
+theorem dicksonMap_delta_eq_invOf_two_mul [Invertible (2 : A)] :
+    p.ofConv ((dicksonMap hq hV).hom (ConstantGroup.delta R (Multiplicative (ZMod 2)) τ)) =
+      ⅟2 * (1 - LinearMap.det ((pointsMulEquiv q A p : (A ⊗[R] V) ≃ₗ[A] (A ⊗[R] V)) :
+        (A ⊗[R] V) →ₗ[A] (A ⊗[R] V))) := by
+  rw [det_eq_one_sub_two_mul_dicksonMap_delta hq hV, sub_sub_cancel, invOf_mul_cancel_left']
+
 /-- A point of `O(q)` lies in the kernel of `D_q` exactly when its Dickson invariant is `0`. -/
 theorem mapDomain_dicksonMap_eq_one_iff :
     BialgHom.mapDomain (A := A) (dicksonMap hq hV).hom p = 1 ↔
       p.ofConv ((dicksonMap hq hV).hom
         (ConstantGroup.delta R (Multiplicative (ZMod 2)) τ)) = 0 := by
   rw [ConstantGroup.zmodTwo_point_eq_one_iff, BialgHom.mapDomain_apply_apply]
+
+omit p in
+/-- **`D_q` is surjective for the faithfully flat topology**: every point `x` of `ℤ/2ℤ` with values
+in an `R`-algebra `A` is, over some faithfully flat `A`-algebra, a value of `D_q`. -/
+theorem exists_mapDomain_dicksonMap_eq_mapValue (x : WithConv (ℤ₂ →ₐ[R] A)) :
+    ∃ (B : Type max u w) (_ : CommRing B) (_ : Algebra R B) (_ : Algebra A B)
+      (_ : IsScalarTower R A B) (_ : Module.FaithfullyFlat A B)
+      (p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra q) (CommAlgCat.of R B)),
+      BialgHom.mapDomain (A := B) (dicksonMap hq hV).hom p =
+        AlgHom.mapValue (H := ℤ₂) (IsScalarTower.toAlgHom R A B) x := by
+  have := Module.nontrivial_of_finrank_ne_one (R := R) (M := V) (by omega)
+  let b := Module.finBasisOfFinrankEq R V hV
+  obtain ⟨B, _, _, _, _, _, p, hp⟩ :=
+    QuadraticOrthogonal.exists_mapDomain_dicksonMap_eq_mapValue
+      (hq.basisRepr b).isFlatLocallySplit x
+  refine ⟨B, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
+    toConv (p.ofConv.comp ((isoOfBasis q b).inv.hom : coordinateHopfAlgebra q →ₐ[R]
+      QuadraticOrthogonal.coordinateHopfAlgebra R (2 * n) (q.basisRepr b))), ?_⟩
+  rw [← hp, (Iso.eq_comp_inv _).mpr (dicksonMap_comp_isoOfBasis_hom hq hV b)]
+  refine WithConv.ofConv_injective (AlgHom.ext fun y ↦ ?_)
+  rw [BialgHom.mapDomain_apply_apply, BialgHom.mapDomain_apply_apply,
+    _root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply, ofConv_toConv, AlgHom.comp_apply,
+    BialgHom.coe_toAlgHom]
 
 end Points
 
@@ -330,15 +344,12 @@ theorem baseChangeMap_dicksonMap_comp_baseChangeIso_hom
   rw [pointsMulEquiv_comp_baseChangeIso_hom, QuadraticMap.IsometryEquiv.orthogonalGroupCongr_trans,
     MulEquiv.trans_apply, ← QuadraticMap.IsometryEquiv.orthogonalGroupCongr_symm,
     MulEquiv.symm_apply_apply] at hp₀
-  have hδ : (ConstantGroup.baseChangeCoordinateBialgEquiv R K (Multiplicative (ZMod 2))).symm
-      (ConstantGroup.delta K (Multiplicative (ZMod 2)) τ) =
-        1 ⊗ₜ[R] ConstantGroup.delta R (Multiplicative (ZMod 2)) τ := by
-    rw [← ConstantGroup.baseChangeCoordinateBialgEquiv_one_tmul_delta R K,
-      BialgEquiv.symm_apply_apply]
-  rw [← hp₀, _root_.CommHopfAlgCat.comp_apply, _root_.CommHopfAlgCat.comp_apply]
-  refine congrArg (fun x ↦ p.ofConv ((baseChangeIso.{u, v, t} q K).hom.hom
-    ((CommHopfAlgCat.baseChangeMap (K := K) (dicksonMap hq hV)).hom x))) hδ |>.trans ?_
-  rw [CommHopfAlgCat.baseChangeMap_apply_tmul, AlgHom.baseChangePointsMulEquiv_symm_apply,
+  rw [← hp₀, _root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_comp,
+    BialgHom.comp_apply, BialgHom.comp_apply,
+    _root_.CommHopfAlgCat.isoMk_inv, _root_.CommHopfAlgCat.hom_ofHom (BialgEquiv.toBialgHom _),
+    BialgEquiv.coe_toBialgHom,
+    ConstantGroup.baseChangeCoordinateBialgEquiv_symm_delta,
+    CommHopfAlgCat.baseChangeMap_apply_tmul, AlgHom.baseChangePointsMulEquiv_symm_apply,
     ofConv_toConv, AlgHom.comp_apply, BialgHom.coe_toAlgHom]
 
 /-- **The Dickson invariant of a point is unchanged by base change of the coefficient ring**: a
@@ -359,10 +370,12 @@ theorem dicksonMap_delta_baseChangePointsMulEquiv_symm
   have hd := DFunLike.congr_fun (congrArg _root_.CommHopfAlgCat.Hom.hom
     (baseChangeMap_dicksonMap_comp_baseChangeIso_hom.{u, v, t} hq hV K hK))
     (1 ⊗ₜ[R] ConstantGroup.delta R (Multiplicative (ZMod 2)) τ)
-  rw [_root_.CommHopfAlgCat.comp_apply, _root_.CommHopfAlgCat.comp_apply,
-    CommHopfAlgCat.baseChangeMap_apply_tmul] at hd
-  exact congrArg p.ofConv (hd.trans (congrArg (dicksonMap (hq.scalarExtension K) hK).hom
-    (ConstantGroup.baseChangeCoordinateBialgEquiv_one_tmul_delta R K _ _)))
+  rw [_root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_comp,
+    BialgHom.comp_apply, BialgHom.comp_apply, CommHopfAlgCat.baseChangeMap_apply_tmul,
+    _root_.CommHopfAlgCat.isoMk_hom, _root_.CommHopfAlgCat.hom_ofHom, BialgEquiv.coe_toBialgHom,
+    ConstantGroup.baseChangeCoordinateBialgEquiv_one_tmul_delta] at hd
+  rw [AlgHom.baseChangePointsMulEquiv_symm_apply, ofConv_toConv, AlgHom.comp_apply,
+    BialgHom.coe_toAlgHom, hd]
 
 end BaseChange
 

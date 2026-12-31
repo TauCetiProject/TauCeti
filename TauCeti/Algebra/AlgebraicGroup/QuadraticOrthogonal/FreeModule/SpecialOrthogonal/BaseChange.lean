@@ -28,6 +28,9 @@ of `V`.
 
 * `TauCeti.QuadraticOrthogonal.FreeModule.map_baseChangeHopfIdeal_specialHopfIdeal`: the
   base-change isomorphism of `O(q)` carries the Hopf ideal of `SO(q)` to that of `SO(q_K)`.
+* `TauCeti.QuadraticOrthogonal.FreeModule.coe_specialPointsMulEquiv_comp_specialBaseChangeIso_hom`:
+  on points, the base-change isomorphism is conjugation by the canonical isometry between the
+  extension of `q_K` to `A` and `q_A`.
 * `TauCeti.QuadraticOrthogonal.FreeModule.map_specialInclusion_comp_groupSchemeBaseChangeIso_hom`:
   the base-change isomorphisms of `SO(q)` and `O(q)` are compatible with the inclusions.
 
@@ -114,6 +117,26 @@ theorem baseChangeMap_mkQuotient_comp_specialBaseChangeIso_hom :
       (baseChangeIso.{u, v, t} q K).hom ≫
         CommHopfAlgCat.mkQuotient _ (specialHopfIdeal (hq.scalarExtension K)) :=
   CommHopfAlgCat.baseChangeMap_mkQuotient_comp_quotientBaseChangeIsoOfMapEq_hom _ _ _ _
+
+/-- **The base-change isomorphism of `SO(q)` on points**: a point of `SO(q_K)` over a `K`-algebra
+`A` and the point of `SO(q)` over `A` that it induces are the same orthogonal automorphism, through
+the canonical isometry between the extension of `q_K` to `A` and `q_A`. -/
+@[simp]
+theorem coe_specialPointsMulEquiv_comp_specialBaseChangeIso_hom (A : Type w) [CommRing A]
+    [Algebra R A] [Algebra K A] [IsScalarTower R K A]
+    (p : HopfAlgebra.points (R := K)
+      (H := specialCoordinateHopfAlgebra (hq.scalarExtension K)) (CommAlgCat.of K A)) :
+    (specialPointsMulEquiv hq A ((AlgHom.baseChangePointsMulEquiv (k := R) (K := K)
+        (A := specialCoordinateHopfAlgebra hq) (R := A)).symm
+        (toConv (p.ofConv.comp ((specialBaseChangeIso.{u, v, t} hq K).hom.hom :
+          CommHopfAlgCat.baseChange (K := K) (specialCoordinateHopfAlgebra hq) →ₐ[K]
+            specialCoordinateHopfAlgebra (hq.scalarExtension K))))) :
+        QuadraticMap.orthogonalGroup (q.scalarExtension A)) =
+      (QuadraticForm.cancelScalarExtension K A q).orthogonalGroupCongr
+        (specialPointsMulEquiv (hq.scalarExtension K) A p) := by
+  rw [coe_specialPointsMulEquiv, coe_specialPointsMulEquiv, specialBaseChangeIso,
+    CommHopfAlgCat.quotientPointsHom_comp_quotientBaseChangeIsoOfMapEq_hom,
+    pointsMulEquiv_comp_baseChangeIso_hom]
 
 end Coordinate
 
