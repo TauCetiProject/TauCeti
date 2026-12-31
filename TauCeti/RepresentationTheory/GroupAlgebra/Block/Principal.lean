@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RepresentationTheory.Basic
-public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
+public import TauCeti.Algebra.MonoidAlgebra.Center.MapDomain
+public import TauCeti.RepresentationTheory.CharacterTable.ClassSum.Basis
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Basic
-public import Mathlib.RepresentationTheory.Invariants
 import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.GroupAlgebra.Average
 
@@ -39,12 +38,20 @@ central idempotent below it is `0` or `e`. Over `𝔽₂` and for `G = C₃` thi
 
 ## Main results
 
+* `TauCeti.centerAugmentation_centerMapDomain`: the augmentation on centres is natural along
+  surjective homomorphisms of monoids.
+* `TauCeti.centerAugmentation_classSumCenter`: the augmentation of a class sum is the size of the
+  class.
 * `TauCeti.centerAugmentation_eq_zero_or_one`: over a domain, central idempotents have
   augmentation `0` or `1`.
 * `TauCeti.IsBlockIdempotent.eq_of_apply_eq_one`: an `R`-algebra homomorphism `Z(R[G]) → R`
   takes the value `1` at most at one block idempotent.
 * `TauCeti.existsUnique_isBlockIdempotent_apply_eq_one`: over a field and for a finite group, a
   `k`-algebra homomorphism `Z(k[G]) → k` takes the value `1` at exactly one block idempotent.
+* `TauCeti.principalBlockIdempotent_mul_eq_zero_iff`,
+  `TauCeti.principalBlockIdempotent_mul_eq_left_iff`: the product of the principal block idempotent
+  `e` with a central idempotent `f` is `0` or `e`, according to whether the augmentation of `f`
+  vanishes.
 * `TauCeti.IsBlockIdempotent.eq_principalBlockIdempotent_iff`: a block idempotent is the principal
   one exactly when its augmentation is nonzero.
 * `TauCeti.asAlgebraHom_trivial_principalBlockIdempotent`: the principal block idempotent acts as
@@ -83,6 +90,20 @@ variable {R G}
 theorem centerAugmentation_apply (b : Subalgebra.center R (MonoidAlgebra R G)) :
     centerAugmentation R G b = augmentation R G b := by
   simp [centerAugmentation, lift_one_apply]
+
+/-- **The augmentation on centres is natural**: along a surjective homomorphism `f : G →* H`, the
+map `Z(R[G]) → Z(R[H])` preserves the augmentation. -/
+theorem centerAugmentation_centerMapDomain {H : Type*} [Monoid H] (f : G →* H)
+    (hf : Function.Surjective f) (b : Subalgebra.center R (MonoidAlgebra R G)) :
+    centerAugmentation R H (centerMapDomain R f hf b) = centerAugmentation R G b := by
+  rw [centerAugmentation_apply, centerAugmentation_apply, coe_centerMapDomain,
+    ← augmentation_comp_mapDomainRingHom R f, RingHom.comp_apply, mapDomainRingHom_apply]
+
+/-- The augmentation of the class sum of a conjugacy class `C` of a finite group is `|C|`. -/
+theorem centerAugmentation_classSumCenter {G : Type*} [Group G] [Fintype G] [DecidableEq G]
+    (C : ConjClasses G) :
+    centerAugmentation R G (classSumCenter C) = (Nat.card C.carrier : R) := by
+  rw [centerAugmentation_apply, classSumCenter_coe, augmentation_classSum]
 
 /-- Over a domain, the augmentation of a central idempotent is `0` or `1`. -/
 theorem centerAugmentation_eq_zero_or_one [IsDomain R]
@@ -140,6 +161,30 @@ theorem augmentation_principalBlockIdempotent :
   rw [← centerAugmentation_apply, centerAugmentation_principalBlockIdempotent]
 
 variable {k G}
+
+/-- A central idempotent kills the principal block exactly when its augmentation is `0`. -/
+theorem principalBlockIdempotent_mul_eq_zero_iff {f : Subalgebra.center k (MonoidAlgebra k G)}
+    (hf : IsIdempotentElem f) :
+    principalBlockIdempotent k G * f = 0 ↔ centerAugmentation k G f = 0 := by
+  have hε : centerAugmentation k G (principalBlockIdempotent k G * f) =
+      centerAugmentation k G f := by
+    rw [map_mul, centerAugmentation_principalBlockIdempotent, one_mul]
+  refine ⟨fun h ↦ by rw [← hε, h, map_zero], fun h ↦ ?_⟩
+  refine ((isBlockIdempotent_principalBlockIdempotent k G).mul_eq_zero_or_eq_of_commute hf
+    (Commute.all _ _)).resolve_right fun h' ↦ ?_
+  rw [h', centerAugmentation_principalBlockIdempotent] at hε
+  exact one_ne_zero (hε.trans h)
+
+/-- A central idempotent lies above the principal block idempotent exactly when its augmentation is
+nonzero. -/
+theorem principalBlockIdempotent_mul_eq_left_iff {f : Subalgebra.center k (MonoidAlgebra k G)}
+    (hf : IsIdempotentElem f) :
+    principalBlockIdempotent k G * f = principalBlockIdempotent k G ↔
+      centerAugmentation k G f ≠ 0 := by
+  have he := isBlockIdempotent_principalBlockIdempotent k G
+  rw [Ne, ← principalBlockIdempotent_mul_eq_zero_iff hf]
+  exact ⟨fun h h0 ↦ he.ne_zero (h.symm.trans h0),
+    (he.mul_eq_zero_or_eq_of_commute hf (Commute.all _ _)).resolve_left⟩
 
 /-- A block idempotent is the principal block idempotent exactly when its augmentation is
 nonzero. -/

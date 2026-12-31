@@ -107,6 +107,12 @@ theorem prod_eq_iInf_of_pairwise_disjoint_support
     simpa using ideal_biInf I s.finite_toSet
   simpa [he, hinf] using (map_prod e I s).trans (Ideal.prod_eq_iInf_of_pairwise_isCoprime hcop)
 
+/-- The product of two ideal sheaves with disjoint supports equals their intersection. -/
+theorem mul_eq_inf_of_disjoint_support {X : Scheme} {I J : X.IdealSheafData}
+    (h : Disjoint I.support J.support) : I * J = I ⊓ J := by
+  simpa [iInf_bool_eq] using prod_eq_iInf_of_pairwise_disjoint_support (s := .univ)
+    (I := fun b : Bool ↦ cond b I J) (by rintro (_ | _) - (_ | _) - hb <;> simp_all [disjoint_comm])
+
 /-- The nonvanishing locus of a product lies in that of the left factor. -/
 theorem compl_support_mul_le_left {X : Scheme} (I J : X.IdealSheafData) :
     (I * J).support.compl ≤ I.support.compl :=

@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.LocalRing.Defs
 public import TauCeti.Algebra.Octonion.Stabilizer
+import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 
 /-!
 # The automorphisms of `𝕆` act transitively on its idempotents of trace one
@@ -25,7 +26,7 @@ The automorphism is explicit. Write `e = ⟨a, b, v, w⟩`, so `a + b = 1` and `
 upper vector automorphism `TauCeti.Octonion.upperAut v` sends `⟨1, 0, 0, 0⟩` to `⟨1, 0, v, 0⟩`,
 and when `a` is a unit the lower vector automorphism `TauCeti.Octonion.lowerAut (a⁻¹ • w)` sends
 that to `e`. Over a local ring `a` or `b` is a unit, and when `b` is one the same construction for
-`1 - e` is composed with the pinned involution `TauCeti.Octonion.graphAut`, which exchanges
+`1 - e` is composed with a product of three vector automorphisms exchanging
 `⟨1, 0, 0, 0⟩` and `1 - ⟨1, 0, 0, 0⟩`.
 
 When `2` is a unit, an imaginary octonion `x` with `norm x = -s ^ 2` for a unit `s` is
@@ -39,6 +40,9 @@ representation is a conjugate of `SL₃(ℂ)`.
 
 ## Main results
 
+* `TauCeti.Octonion.eq_top_of_specialLinearAut_of_forall_upperAut`:
+  the long-root SL₃ together with the upper vector family generates the automorphism group
+  over a local ring.
 * `TauCeti.Octonion.trace_eq_one_of_isIdempotentElem`: over a ring without zero divisors an
   idempotent other than `0` and `1` has trace one.
 * `TauCeti.Octonion.exists_map_diagIdempotent_eq` and `TauCeti.Octonion.orbit_diagIdempotent`:
@@ -125,9 +129,11 @@ theorem trace_eq_one_of_isIdempotentElem [NoZeroDivisors R] {e : Octonion R}
 
 /-- An idempotent of trace one whose diagonal entry `a` is a unit is the image of `⟨1, 0, 0, 0⟩`
 under `lowerAut (a⁻¹ • w) * upperAut v`. -/
-private theorem exists_map_diagIdempotent_eq_of_isUnit {e : Octonion R}
+private theorem exists_map_diagIdempotent_eq_of_isUnit
+    {H : Subgroup (automorphismGroup R (Octonion R))}
+    (hu : ∀ u, upperAut u ∈ H) (hl : ∀ t, lowerAut t ∈ H) {e : Octonion R}
     (he : IsIdempotentElem e) (ht : trace e = 1) (ha : IsUnit e.a) :
-    ∃ g : automorphismGroup R (Octonion R),
+    ∃ g ∈ H,
       (g : Octonion R ≃ₗ[R] Octonion R) ⟨1, 0, 0, 0⟩ = e := by
   have hab : e.a + e.b = 1 := by simpa using ht
   have hn : e.a * e.b = e.v ⬝ᵥ e.w := by
@@ -138,7 +144,7 @@ private theorem exists_map_diagIdempotent_eq_of_isUnit {e : Octonion R}
   have hdot : (c • e.w) ⬝ᵥ e.v = e.b := by
     rw [smul_dotProduct, dotProduct_comm, ← hn, smul_eq_mul]
     linear_combination e.b * hc
-  refine ⟨lowerAut (c • e.w) * upperAut e.v, ?_⟩
+  refine ⟨lowerAut (c • e.w) * upperAut e.v, H.mul_mem (hl _) (hu _), ?_⟩
   rw [Subgroup.coe_mul, mul_apply_eq_comp, upperAut_apply_diagIdempotent]
   refine Octonion.ext ?_ ?_ ?_ ?_
   · simp only [lowerAut_apply_a, hdot]
@@ -148,26 +154,39 @@ private theorem exists_map_diagIdempotent_eq_of_isUnit {e : Octonion R}
   · simp only [lowerAut_apply_w, hdot]
     linear_combination (norm := module) (-hab) • (c • e.w) + hc • e.w
 
-/-- **`Aut(𝕆)` acts transitively on the idempotents of trace one**, over a local ring: each of
-them is the image of `⟨1, 0, 0, 0⟩` under an automorphism. -/
-theorem exists_map_diagIdempotent_eq [IsLocalRing R] {e : Octonion R} (he : IsIdempotentElem e)
-    (ht : trace e = 1) :
-    ∃ g : automorphismGroup R (Octonion R),
-      (g : Octonion R ≃ₗ[R] Octonion R) ⟨1, 0, 0, 0⟩ = e := by
+private theorem exists_mem_map_diagIdempotent_eq [IsLocalRing R]
+    {H : Subgroup (automorphismGroup R (Octonion R))}
+    (hu : ∀ u, upperAut u ∈ H) (hl : ∀ t, lowerAut t ∈ H)
+    {e : Octonion R} (he : IsIdempotentElem e) (ht : trace e = 1) :
+    ∃ g ∈ H, (g : Octonion R ≃ₗ[R] Octonion R) ⟨1, 0, 0, 0⟩ = e := by
   have hab : e.a + e.b = 1 := by simpa using ht
   rcases IsLocalRing.isUnit_or_isUnit_of_add_one hab with ha | hb
-  · exact exists_map_diagIdempotent_eq_of_isUnit he ht ha
-  -- Otherwise `1 - e` is an idempotent of trace one with a unit diagonal entry `b`, and the pinned
-  -- involution exchanges `⟨1, 0, 0, 0⟩` with `1 - ⟨1, 0, 0, 0⟩`.
+  · exact exists_map_diagIdempotent_eq_of_isUnit hu hl he ht ha
+  -- Pass to the complementary idempotent and exchange the two diagonal idempotents.
   have he' : IsIdempotentElem (1 - e) := he.one_sub
   have ht' : trace (1 - e) = 1 := by
     rw [map_sub, ht, trace_one]
     norm_num
   have hb' : (1 - e).a = e.b := by
     rw [sub_a, one_a, ← hab, add_sub_cancel_left]
-  obtain ⟨g, hg⟩ := exists_map_diagIdempotent_eq_of_isUnit he' ht' (hb' ▸ hb)
-  refine ⟨g * graphAut, ?_⟩
-  simp [graphAut_apply_diagIdempotent, map_one_of_mem_automorphismGroup g.property, hg]
+  obtain ⟨g, hgH, hg⟩ := exists_map_diagIdempotent_eq_of_isUnit hu hl he' ht' (hb' ▸ hb)
+  let v : Fin 3 → R := Pi.single 0 1
+  let w := upperAut v * lowerAut v * upperAut v
+  have hw : w ∈ H := H.mul_mem (H.mul_mem (hu _) (hl _)) (hu _)
+  have hew : (w : Octonion R ≃ₗ[R] Octonion R) ⟨1, 0, 0, 0⟩ = 1 - ⟨1, 0, 0, 0⟩ := by
+    refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp [w, v]
+  refine ⟨g * w, H.mul_mem hgH hw, ?_⟩
+  simp [hew, map_one_of_mem_automorphismGroup g.property, hg]
+
+/-- **`Aut(𝕆)` acts transitively on the idempotents of trace one**, over a local ring: each of
+them is the image of `⟨1, 0, 0, 0⟩` under an automorphism. -/
+theorem exists_map_diagIdempotent_eq [IsLocalRing R] {e : Octonion R} (he : IsIdempotentElem e)
+    (ht : trace e = 1) :
+    ∃ g : automorphismGroup R (Octonion R),
+      (g : Octonion R ≃ₗ[R] Octonion R) ⟨1, 0, 0, 0⟩ = e := by
+  obtain ⟨g, -, hg⟩ := exists_mem_map_diagIdempotent_eq (H := ⊤)
+    (fun _ => Subgroup.mem_top _) (fun _ => Subgroup.mem_top _) he ht
+  exact ⟨g, hg⟩
 
 /-- **The orbit of `⟨1, 0, 0, 0⟩` under `Aut(𝕆)` is the set of idempotents of trace one**, over a
 local ring. -/
@@ -182,6 +201,23 @@ theorem orbit_diagIdempotent [IsLocalRing R] :
     ← map_mul_of_mem_automorphismGroup g.property]
   refine ⟨congrArg _ ?_, by simp [trace_map_of_mem_automorphismGroup g.property]⟩
   ext <;> simp
+
+/-- Over a local ring the long-root SL₃ and the upper vector automorphisms
+generate the full automorphism group of the split octonions. -/
+theorem eq_top_of_specialLinearAut_of_forall_upperAut [IsLocalRing R]
+    {H : Subgroup (automorphismGroup R (Octonion R))}
+    (hs : (specialLinearAut (R := R)).range ≤ H)
+    (hu : ∀ u, upperAut u ∈ H) : H = ⊤ := by
+  have hl := lowerAut_mem_of_forall_upperAut hs hu
+  let e : Octonion R := ⟨1, 0, 0, 0⟩
+  rw [range_specialLinearAut_eq_stabilizer_diagIdempotent] at hs
+  refine Subgroup.eq_top_of_stabilizer_le (x := e) hs fun g ↦ ?_
+  have horb : g • e ∈ MulAction.orbit (automorphismGroup R (Octonion R)) e :=
+    MulAction.mem_orbit _ _
+  rw [orbit_diagIdempotent] at horb
+  obtain ⟨k, hk, hke⟩ := exists_mem_map_diagIdempotent_eq hu hl horb.1 horb.2
+  refine ⟨k, hk, ?_⟩
+  simpa only [Subgroup.smul_def, LinearEquiv.smul_def] using hke
 
 /-- **The stabilizer of an idempotent of trace one is a conjugate of the long-root `SL₃`**, over a
 local ring: it is the conjugate of `TauCeti.Octonion.specialLinearAut`'s range by some

@@ -13,17 +13,26 @@ public import TauCeti.RepresentationTheory.WeightSpace
 /-!
 # Cyclotomic eigenspaces before projection to a label
 
-For a representation on `V` over `ℚ_p`, a vector of degree `m` in `ℂ_p ⊗[ℚ_p] V` transforms
-by the `m`-th power of the cyclotomic character under every element of `Γ`. For instance, if
-`Γ` acts on `v` by the cyclotomic character, then `1 ⊗ₜ[ℚ_[p]] v` belongs to degree `1`.
-If `V` also has a coefficient field, this condition is imposed before projection to a coefficient
-embedding. An individual factor of the tensor product need not be stable under the action.
+Let `Γ` be a monoid with a homomorphism `j : Γ → Gal(PadicAlgCl p / ℚ_p)`, and let `ρ` be a
+representation of `Γ` on a `ℚ_p`-module `V`. The action of `j g` extends to the completion `ℂ_p`.
+Thus `g` acts on `ℂ_p ⊗[ℚ_p] V` by `j g ⊗ ρ g`. Write `χ` for the cyclotomic character. If
+`ρ g v = χ(j g) • v` for all `g`, then `1 ⊗ₜ[ℚ_[p]] v` has degree `1` for this action.
+
+Suppose `V` is a vector space over a finite extension `E` of `ℚ_p` and `ρ` is `E`-linear.
+Each `ℚ_p`-embedding `i : E → ℂ_p` gives a label and a projection from `ℂ_p ⊗[ℚ_p] V` to
+`ℂ_p ⊗_{E,i} V`. The semilinear action can permute these direct factors, so we impose
+the eigenvector equation before projecting to a label.
 
 We use the convention of Buzzard–Gee, §2.4. The cyclotomic character has Hodge–Tate
 weight `+1`. Degree `m` corresponds to invariants after twisting by `−m` and to filtration
 index `−m`. In `PadicComplex.hodgeTateVectors` the index `u` specifies the eigencharacter
 with exponent `−u` near the identity. Thus the inclusion below uses `u = −m`, while the
 equation for the cyclotomic eigenspace holds on all of `Γ`.
+
+## References
+
+* K. Buzzard and T. Gee, [The conjectural connections between automorphic representations
+  and Galois representations](https://arxiv.org/abs/1009.0785), §2.4.
 -/
 
 public noncomputable section
@@ -39,8 +48,8 @@ open PadicComplex TauCeti
 
 variable {V : Type*} [AddCommMonoid V] [Module ℚ_[p] V] (ρ : Representation ℚ_[p] Γ V)
 
-/-- The simultaneous eigenspace of the diagonal period action for the character
-`χ_cyc^m`. In particular `m = 1` is the cyclotomic weight. -/
+/-- The `ℚ_p`-subspace of vectors `x` satisfying `(j g ⊗ ρ g) x = χ(j g)^m • x` for every
+`g : Γ`, where `χ` is the cyclotomic character. The cyclotomic character has weight `+1`. -/
 def cyclotomicWeightSpace (m : ℤ) : Submodule ℚ_[p] (ℂ_[p] ⊗[ℚ_[p]] V) :=
   letI := MulSemiringAction.compHom ℂ_[p] j
   letI := SMul.comp.smulCommClass (α := ℂ_[p]) (β := ℚ_[p]) j

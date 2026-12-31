@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.AlmostComplex
+import TauCeti.Geometry.Symplectic.AlmostComplex.AntilinearPart
 public import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 
 /-!
@@ -57,10 +58,11 @@ covector field annihilating all such variations vanishes at every injective poin
 points where `du ≠ 0`.
 
 The variation is `Y x = ρ x • (A + J x A J x) / 2` for a bump function `ρ` at `u z₀` and an
-endomorphism `A` tangent at `J (u z₀)` with `η z₀ (A (w z₀)) > 0`. Averaging with the conjugate by
-`J x` keeps `Y x` tangent at `J x` (`AlmostComplexStructure.add_mul_mul_mem_tangentSpace`,
-`SymplecticForm.Invariant.add_mul_mul_mem_compatibleTangentSpace_of_skew`) and does not change
-`A` at `u z₀`.
+endomorphism `A` tangent at `J (u z₀)` with `η z₀ (A (w z₀)) > 0`. The antilinear part
+`(A + J x A J x) / 2` (`ContinuousLinearMap.antilinearPart`) is tangent at `J x`
+(`ContinuousLinearMap.antilinearPart_mem_tangentSpace`,
+`SymplecticForm.Invariant.antilinearPart_mem_compatibleTangentSpace`) and is `A` at `u z₀`
+(`ContinuousLinearMap.antilinearPart_eq_self`).
 
 ## References
 
@@ -83,25 +85,19 @@ variable {S V : Type*} [TopologicalSpace S] [T2Space S] [LocallyCompactSpace S]
 
 namespace AlmostComplexStructure
 
-/-- The variation `x ↦ ρ x • (A + J x A J x) / 2` obtained by averaging `A` with its conjugates
-by the complex structures `J x` and cutting it off by `ρ`. -/
+/-- The variation `x ↦ ρ x • (A + J x A J x) / 2` obtained by cutting off the antilinear parts of
+`A` with respect to the complex structures `J x` by `ρ`. -/
 private noncomputable def localizedVariation (J : X → AlmostComplexStructure V) (ρ : X → ℝ)
     (A : V →L[ℝ] V) (x : X) : V →L[ℝ] V :=
-  ρ x • (2⁻¹ : ℝ) • (A + LinearMap.toContinuousLinearMap (J x).toLinearMap ∘L A ∘L
-    LinearMap.toContinuousLinearMap (J x).toLinearMap)
-
-private theorem coe_localizedVariation (J : X → AlmostComplexStructure V) (ρ : X → ℝ)
-    (A : V →L[ℝ] V) (x : X) :
-    (localizedVariation J ρ A x : Module.End ℝ V) =
-      ρ x • (2⁻¹ : ℝ) • ((A : Module.End ℝ V) + (J x).toLinearMap * A * (J x).toLinearMap) := by
-  ext v
-  simp [localizedVariation]
+  ρ x • (LinearMap.toContinuousLinearMap (J x).toLinearMap).antilinearPart
+    (LinearMap.toContinuousLinearMap (J x).toLinearMap) A
 
 private theorem localizedVariation_mem_tangentSpace (J : X → AlmostComplexStructure V)
     (ρ : X → ℝ) (A : V →L[ℝ] V) (x : X) :
     (localizedVariation J ρ A x : Module.End ℝ V) ∈ (J x).tangentSpace := by
-  rw [coe_localizedVariation]
-  exact Submodule.smul_mem _ _ (Submodule.smul_mem _ _ ((J x).add_mul_mul_mem_tangentSpace _))
+  rw [localizedVariation, ContinuousLinearMap.toLinearMap_smul]
+  exact Submodule.smul_mem _ _ (ContinuousLinearMap.antilinearPart_mem_tangentSpace
+    (LinearMap.coe_toContinuousLinearMap _) A)
 
 variable [NormedAddCommGroup X] [NormedSpace ℝ X] [FiniteDimensional ℝ X]
 
@@ -121,22 +117,17 @@ private theorem exists_localizedVariation
       HasCompactSupport (localizedVariation J ρ A) ∧ tsupport (localizedVariation J ρ A) ⊆ W ∧
       0 < ∫ z, η z (localizedVariation J ρ A (u z) (w z)) ∂μ := by
   set Jc : X → V →L[ℝ] V := fun x ↦ LinearMap.toContinuousLinearMap (J x).toLinearMap
+  have hJA : ContDiff ℝ n fun x ↦ (Jc x).antilinearPart (Jc x) A :=
+    hJ.antilinearPart hJ contDiff_const
   -- The pairing before the cutoff, and its value `η z₀ (A (w z₀))` at `z₀`.
-  set G : S → ℝ := fun z ↦ η z (((2⁻¹ : ℝ) • (A + Jc (u z) ∘L A ∘L Jc (u z))) (w z))
+  set G : S → ℝ := fun z ↦ η z ((Jc (u z)).antilinearPart (Jc (u z)) A (w z))
   have hG₀ : G z₀ = η z₀ (A (w z₀)) := by
-    have hJAJ : Jc (u z₀) ∘L A ∘L Jc (u z₀) = A := by
-      ext v
-      exact LinearMap.congr_fun (mul_mul_eq_of_mem_tangentSpace hA) v
-    simp only [G, hJAJ]
-    rw [← two_smul ℝ A, smul_smul, inv_mul_cancel₀ (two_ne_zero' ℝ), one_smul]
+    simp only [G, Jc]
+    rw [ContinuousLinearMap.antilinearPart_eq_self (LinearMap.coe_toContinuousLinearMap _) hA]
   have hGc : ∀ z, ContinuousAt u z → ContinuousAt w z → ContinuousAt η z →
       ContinuousAt G z := by
     intro z hu hw hη
-    have hJu : ContinuousAt (fun z ↦ Jc (u z)) z := hJ.continuous.continuousAt.comp hu
-    have hB : ContinuousAt (fun z ↦ (2⁻¹ : ℝ) • (A + Jc (u z) ∘L A ∘L Jc (u z))) z :=
-      ((continuousAt_const : ContinuousAt (fun _ : S ↦ A) z).add
-        ((hJu.clm_comp continuousAt_const).clm_comp hJu)).const_smul (2⁻¹ : ℝ)
-    exact hη.clm_apply (hB.clm_apply hw)
+    exact hη.clm_apply (((hJA.continuous.continuousAt (x := u z)).comp hu).clm_apply hw)
   -- A compact neighbourhood `K` of `z₀` on which the data are continuous and `G` is positive,
   -- and a neighbourhood `W₀` of `u z₀` whose preimage lies in `K`.
   have hev : ∀ᶠ z in 𝓝 z₀,
@@ -147,12 +138,11 @@ private theorem exists_localizedVariation
   obtain ⟨W₀, hW₀, hW₀K⟩ := mem_comap.1 (hinj hKn)
   obtain ⟨ρ, hρW, hρc, hρ, hρI, hρ₁⟩ :=
     exists_contDiff_tsupport_subset (n := n) (inter_mem hW₀ hW)
-  refine ⟨ρ, hρ.smul ((contDiff_const.add ((hJ.clm_comp contDiff_const).clm_comp hJ)).const_smul _),
-    hρc.smul_right, (tsupport_smul_subset_left _ _).trans (hρW.trans inter_subset_right), ?_⟩
+  refine ⟨ρ, hρ.smul hJA, hρc.smul_right,
+    (tsupport_smul_subset_left _ _).trans (hρW.trans inter_subset_right), ?_⟩
   have hF : (fun z ↦ η z (localizedVariation J ρ A (u z) (w z))) = fun z ↦ ρ (u z) * G z := by
     funext z
     simp [localizedVariation, G, Jc]
-    ring
   have hsupp : ∀ z, ρ (u z) ≠ 0 → z ∈ K := fun z hz ↦
     hW₀K (mem_preimage.2 (hρW (subset_tsupport _ hz)).1)
   have hzero : ∀ z ∉ K, ρ (u z) * G z = 0 := fun z hz ↦ by
@@ -245,9 +235,9 @@ theorem exists_contDiff_mem_compatibleTangentSpace_integral_pos {ω : Symplectic
     hJ hu hw hη hinj (A := LinearMap.toContinuousLinearMap A)
     (by simpa using compatibleTangentSpace_le_tangentSpace hA) (by simp [hAw, he]) hW
   refine ⟨_, hY, hYc, hYW, fun x ↦ ?_, hpos⟩
-  rw [AlmostComplexStructure.coe_localizedVariation]
-  exact Submodule.smul_mem _ _ (Submodule.smul_mem _ _
-    ((hJω x).add_mul_mul_mem_compatibleTangentSpace_of_skew (by
+  rw [AlmostComplexStructure.localizedVariation, ContinuousLinearMap.toLinearMap_smul]
+  exact Submodule.smul_mem _ _ ((hJω x).antilinearPart_mem_compatibleTangentSpace
+    (LinearMap.coe_toContinuousLinearMap _) (mem_skewEndomorphisms.2 (by
       simpa using (mem_compatibleTangentSpace.1 hA).2)))
 
 /-- **A covector field annihilating all compatible variations vanishes at injective points.**

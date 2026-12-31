@@ -47,6 +47,9 @@ differentiable in `r` with derivative the values of `T(∂_r a(r))`.
   `TauCeti.WeakParameterSymbol.iteratedDerivSymbol_symbolMap`: its values and its parameter
   derivatives are the images of those of the symbol.
 * `TauCeti.WeakParameterSymbol.IsAsymptoticSum.symbolMap`: asymptotic sums are preserved.
+* `TauCeti.WeakParameterSymbol.IsAsymptoticSum.spatialDeriv`,
+  `TauCeti.WeakParameterSymbol.IsAsymptoticSum.frequencyDeriv`: asymptotic sums can be
+  differentiated term by term in the position and in the frequency.
 
 ## References
 
@@ -200,6 +203,37 @@ theorem IsAsymptoticSum.symbolMap {m : ℕ → ℝ} (hs : ∀ k j : ℕ, s (m k 
     Symbol.ext <| funext fun q ↦ by
       simp [← congrFun (congrFun hc q) r, Finset.sum_range]
   simpa [hT, Finset.sum_range] using congrArg (fun e ↦ (T μ e).coefficient p) key
+
+/-- **Position derivatives of asymptotic sums.** If `b ∼ ∑ₖ aₖ`, then
+`∂_{x_l} b ∼ ∑ₖ ∂_{x_l} aₖ`, with the same orders. -/
+theorem IsAsymptoticSum.spatialDeriv {m : ℕ → ℝ} {b : WeakParameterSymbol n R V W d (m 0)}
+    {a : ∀ k, WeakParameterSymbol n R V W d (m k)} (h : b.IsAsymptoticSum a) (l : Fin n) :
+    (spatialDeriv l b).IsAsymptoticSum fun k ↦ spatialDeriv l (a k) := by
+  have hT ⦃μ μ' : ℝ⦄ (h : μ ≤ μ') (b : Symbol n V W μ) :
+      (Symbol.spatialDerivCLM l (Symbol.inclusion h b)).coefficient =
+        (Symbol.spatialDerivCLM l b).coefficient := by ext1 ⟨x, ξ⟩; simp
+  have key {μ : ℝ} (a : WeakParameterSymbol n R V W d μ) :
+      WeakParameterSymbol.symbolMap (s := fun μ ↦ μ) (fun _ ↦ Symbol.spatialDerivCLM l) hT
+        (fun _ ↦ le_rfl) a = WeakParameterSymbol.spatialDeriv l a :=
+    WeakParameterSymbol.ext (funext fun ⟨x, ξ⟩ ↦ funext fun r ↦ by simp)
+  simpa only [key] using
+    h.symbolMap (s := fun μ ↦ μ) (fun _ ↦ Symbol.spatialDerivCLM l) hT fun _ _ ↦ le_rfl
+
+/-- **Frequency derivatives of asymptotic sums.** If `b ∼ ∑ₖ aₖ` with `aₖ` of order `mₖ`, then
+`∂_{ξ_l} b ∼ ∑ₖ ∂_{ξ_l} aₖ`, with the orders `mₖ - 1`. -/
+theorem IsAsymptoticSum.frequencyDeriv {m : ℕ → ℝ} {b : WeakParameterSymbol n R V W d (m 0)}
+    {a : ∀ k, WeakParameterSymbol n R V W d (m k)} (h : b.IsAsymptoticSum a) (l : Fin n) :
+    IsAsymptoticSum (m := fun k ↦ m k - 1) (frequencyDeriv l b) fun k ↦ frequencyDeriv l (a k) := by
+  have hT ⦃μ μ' : ℝ⦄ (h : μ ≤ μ') (b : Symbol n V W μ) :
+      (Symbol.frequencyDerivCLM l (Symbol.inclusion h b)).coefficient =
+        (Symbol.frequencyDerivCLM l b).coefficient := by ext1 ⟨x, ξ⟩; simp
+  have hs (μ : ℝ) (j : ℕ) : μ + d * j - 1 ≤ μ - 1 + d * j := by linarith
+  have key {μ : ℝ} (a : WeakParameterSymbol n R V W d μ) :
+      WeakParameterSymbol.symbolMap (s := fun μ ↦ μ - 1) (fun _ ↦ Symbol.frequencyDerivCLM l) hT
+        (hs μ) a = WeakParameterSymbol.frequencyDeriv l a :=
+    WeakParameterSymbol.ext (funext fun ⟨x, ξ⟩ ↦ funext fun r ↦ by simp)
+  simpa only [key] using
+    h.symbolMap (s := fun μ ↦ μ - 1) (fun _ ↦ Symbol.frequencyDerivCLM l) hT fun k ↦ hs (m k)
 
 end WeakParameterSymbol
 

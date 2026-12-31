@@ -266,10 +266,14 @@ private theorem exists_lpNorm_iteratedGradient_le_of_pullback {p : ℝ≥0∞} [
       simp only [hBdef, hC₁def, hL₁def]
       push_cast
       ring
-  exact hC₀ hA'li (ae_restrict_of_forall_mem
+  have hsub : volume.restrict (((H ⊓ U' : Opens E) : Set E) ∩ U') ≤
+      volume.restrict (H ⊓ U' : Opens E) := Measure.restrict_mono inter_subset_left le_rfl
+  refine fun v g hv0 heq => (hC₀ hA'li (ae_restrict_of_forall_mem
     ((H ⊓ U').isOpen.measurableSet.inter U'.isOpen.measurableSet) fun x hx =>
       nondivPullbackPrincipal_mem_ellipticCLMSet hΦ hΨ hΨΦ hΦΨ hx.2 hlam (hAΛ _)
-        (hell _)) hη' hb' hbβ' hc' hcγ'
+        (hell _)) hη' (hb'.mono_measure hsub) (ae_mono hsub hbβ') (hc'.mono_measure hsub)
+    (ae_mono hsub hcγ') v hv0 (ae_mono hsub heq)).trans ?_
+  gcongr <;> exact lpNorm_le_norm_of_ae_eq_of_le hsub .rfl
 
 /-- **The Calderón–Zygmund estimate near a boundary portion straightened by a `C^{1,1}` chart,
 uniformly in the VMO modulus.** Let `1 < p < ∞`, let `H = {x | t₀ < ⟪x, ν⟫}` with `ν ≠ 0` be a
@@ -577,10 +581,14 @@ private theorem exists_lpNorm_iteratedGradient_le_of_vmoModulus_le_of_mem_closur
     refine ⟨closedBall x (ρ / 2), closedBall_mem_nhds x (half_pos hρ), δ, hδ, fun {r₀} hr₀ => ?_⟩
     obtain ⟨C, hC⟩ := hint hr₀
     refine ⟨C, fun {A} hAm hAΛ hell hη {b c₀} hb hbβ hc hcκ u f _ heq => ?_⟩
+    have hsub : volume.restrict (ball x ρ) ≤ volume.restrict (Omega : Set E) :=
+      Measure.restrict_mono hρΩ le_rfl
     rw [inter_eq_right.2 (hKρ.trans hρΩ)]
-    exact hC (hAm.locallyIntegrable_of_vmoModulus_ne_top hr₀ (hη.trans_lt ENNReal.ofReal_lt_top).ne)
-      (ae_restrict_of_ae_restrict_of_subset hρΩ hAΛ)
-      (ae_restrict_of_ae_restrict_of_subset hρΩ hell) hη hb hbβ hc hcκ u f heq
+    refine (hC (hAm.locallyIntegrable_of_vmoModulus_ne_top hr₀
+      (hη.trans_lt ENNReal.ofReal_lt_top).ne) (ae_mono hsub hAΛ) (ae_mono hsub hell) hη
+      (hb.mono_measure hsub) (ae_mono hsub hbβ) (hc.mono_measure hsub) (ae_mono hsub hcκ) u
+      (ae_mono hsub heq)).trans ?_
+    gcongr <;> exact lpNorm_le_norm_of_ae_eq_of_le hsub .rfl
   · obtain ⟨ν, γ, G, M, r, hν, hγ, hγν, hG, hM, hr, hΩr⟩ :=
       Set.hasC11GraphBoundary_iff.1 hbdry x ⟨hx, by rwa [Omega.isOpen.interior_eq]⟩
     obtain ⟨δ, hδ, hbd⟩ :=
@@ -859,8 +867,8 @@ theorem exists_lpNorm_iteratedGradient_le_of_vmoModulus_le_of_lipschitzOnWith_fd
   refine ⟨C, fun {lam} hlam {A} hAm hAΛ hell hη {b c₀} hb hbβ hc hcγ u f hu0 heq => ?_⟩
   obtain ⟨hAΛ', hell'⟩ := eventually_inv_smul_principal_of_le_mul hlam hAΛ hell
   have hη' := vmoModulus_inv_smul_le hlam (hη.trans_eq (ENNReal.ofReal_mul hlam.le))
-  obtain ⟨hbβ', hcγ', heq'⟩ := inv_smul_coefficients_of_le_mul hlam
-    (ae_mono (Measure.restrict_mono inter_subset_left le_rfl)) hbβ hcγ heq
+  obtain ⟨hbβ', hcγ', heq'⟩ := inv_smul_coefficients_of_le_mul hlam hbβ hcγ
+    (ae_mono (Measure.restrict_mono inter_subset_left le_rfl) (Lp.coeFn_smul lam⁻¹ f)) heq
   have key := hC (A := lam⁻¹ • A) (b := lam⁻¹ • b) (c₀ := fun x => lam⁻¹ * c₀ x)
     (hAm.const_smul _) hAΛ' hell' hη' (hb.const_smul _) hbβ'
     (hc.const_mul _) hcγ' u _ hu0 heq'
@@ -918,8 +926,8 @@ exists_lpNorm_iteratedGradient_le_of_vmoModulus_le_of_lipschitzWith_fderiv_graph
   refine ⟨C, fun {lam} hlam {A} hAm hAΛ hell hη {b c₀} hb hbβ hc hcκ u f hu0 heq => ?_⟩
   obtain ⟨hAΛ', hell'⟩ := eventually_inv_smul_principal_of_le_mul hlam hAΛ hell
   have hη' := vmoModulus_inv_smul_le hlam (hη.trans_eq (ENNReal.ofReal_mul hlam.le))
-  obtain ⟨hbβ', hcκ', heq'⟩ := inv_smul_coefficients_of_le_mul hlam
-    (ae_mono (Measure.restrict_mono inter_subset_left le_rfl)) hbβ hcκ heq
+  obtain ⟨hbβ', hcκ', heq'⟩ := inv_smul_coefficients_of_le_mul hlam hbβ hcκ
+    (ae_mono (Measure.restrict_mono inter_subset_left le_rfl) (Lp.coeFn_smul lam⁻¹ f)) heq
   have key := hC (A := lam⁻¹ • A) (b := lam⁻¹ • b) (c₀ := fun x => lam⁻¹ * c₀ x)
     (hAm.const_smul _) hAΛ' hell' hη' (hb.const_smul _) hbβ'
     (hc.const_mul _) hcκ' u _ hu0 heq'
@@ -967,7 +975,8 @@ theorem exists_norm_iteratedGradient_le_of_vmoModulus_le_of_lipschitzWith_fderiv
   refine ⟨C, fun {lam} hlam {A} hAm hAΛ hell hη {b c₀} hb hbβ hc hcκ u f hu0 heq => ?_⟩
   obtain ⟨hAΛ', hell'⟩ := eventually_inv_smul_principal_of_le_mul hlam hAΛ hell
   have hη' := vmoModulus_inv_smul_le hlam (hη.trans_eq (ENNReal.ofReal_mul hlam.le))
-  obtain ⟨hbβ', hcκ', heq'⟩ := inv_smul_coefficients_of_le_mul hlam le_rfl hbβ hcκ heq
+  obtain ⟨hbβ', hcκ', heq'⟩ := inv_smul_coefficients_of_le_mul hlam hbβ hcκ
+    (Lp.coeFn_smul lam⁻¹ f) heq
   have key := hC (A := lam⁻¹ • A) (b := lam⁻¹ • b) (c₀ := fun x => lam⁻¹ * c₀ x)
     (hAm.const_smul _) hAΛ' hell' hη' (hb.const_smul _) hbβ'
     (hc.const_mul _) hcκ' u _ hu0 heq'
@@ -1011,7 +1020,8 @@ theorem exists_norm_le_of_vmoModulus_le_of_lipschitzWith_fderiv_graph_of_le_mul 
   refine ⟨C, fun {lam} hlam {A} hAm hAΛ hell hη {b c₀} hb hbβ hc hcκ u f hu0 heq => ?_⟩
   obtain ⟨hAΛ', hell'⟩ := eventually_inv_smul_principal_of_le_mul hlam hAΛ hell
   have hη' := vmoModulus_inv_smul_le hlam (hη.trans_eq (ENNReal.ofReal_mul hlam.le))
-  obtain ⟨hbβ', hcκ', heq'⟩ := inv_smul_coefficients_of_le_mul hlam le_rfl hbβ hcκ heq
+  obtain ⟨hbβ', hcκ', heq'⟩ := inv_smul_coefficients_of_le_mul hlam hbβ hcκ
+    (Lp.coeFn_smul lam⁻¹ f) heq
   have key := hC (A := lam⁻¹ • A) (b := lam⁻¹ • b) (c₀ := fun x => lam⁻¹ * c₀ x)
     (hAm.const_smul _) hAΛ' hell' hη' (hb.const_smul _) hbβ'
     (hc.const_mul _) hcκ' u _ hu0 heq'
