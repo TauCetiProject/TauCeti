@@ -189,7 +189,8 @@ every point `x`, then `L` is continuous for the weak Whitney topology. -/
 theorem _root_.LinearMap.continuous_of_forall_continuous_contMDiffMap_apply
     [SigmaCompactSpace M] [CompleteSpace F] {n : ℕ∞ω} [IsManifold I n M] [ENat.LEInfty n]
     {V : Type*} [AddCommGroup V] [Module 𝕜 V] [UniformSpace V] [IsUniformAddGroup V]
-    [CompleteSpace V] [(𝓝 (0 : V)).IsCountablyGenerated] [T0Space V] [ContinuousSMul 𝕜 V] (L : V →ₗ[𝕜] C^n⟮I, M; 𝓘(𝕜, F), F⟯)
+    [CompleteSpace V] [(𝓝 (0 : V)).IsCountablyGenerated] [T0Space V] [ContinuousSMul 𝕜 V]
+    (L : V →ₗ[𝕜] C^n⟮I, M; 𝓘(𝕜, F), F⟯)
     (hL : ∀ x, Continuous fun v ↦ L v x) : Continuous L := by
   let _ : UniformSpace C^n⟮I, M; 𝓘(𝕜, F), F⟯ := IsTopologicalAddGroup.rightUniformSpace _
   have : IsUniformAddGroup C^n⟮I, M; 𝓘(𝕜, F), F⟯ := isUniformAddGroup_of_addCommGroup
