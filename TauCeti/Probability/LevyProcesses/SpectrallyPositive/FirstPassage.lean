@@ -8,9 +8,7 @@ module
 public import TauCeti.Probability.InfinitelyDivisible.LogLaplace.RightInverse
 public import TauCeti.Probability.LevyProcesses.SpectrallyPositive.Basic
 public import TauCeti.Probability.Process.SkorokhodSpace.Reflected
-import TauCeti.Probability.LevyProcesses.Martingale
 import TauCeti.Probability.LevyProcesses.SpectrallyPositive.LogLaplace
-import TauCeti.Probability.LevyProcesses.SpectrallyPositive.Triplet
 import TauCeti.Probability.Martingale.ContinuousStopping
 
 /-!
@@ -60,35 +58,6 @@ theorem IsSpectrallyPositive.ae_apply_firstPassageBelow {Q : Measure (Cadlag ℝ
   filter_upwards [hQ.ae_leftLim_le, hQ.isLevyProcess.ae_eval_zero] with x hx h0 a ha h
   have hpass := Cadlag.apply_firstPassageBelow (hx _) (by simpa [h0] using ha) h
   exact ⟨hpass, (Cadlag.runningInf_firstPassageBelow a x).trans hpass⟩
-
-/-- For a spectrally positive coordinate process under `Q` and `q ≥ 0`, there is a filtration
-relative to which `exp (-Φ(q) x t - q t)` is a martingale and the first passage below `-a` is a
-stopping time. -/
-private theorem exists_martingale_exp_firstPassageBelow {Q : Measure (Cadlag ℝ)}
-    (hQ : IsSpectrallyPositive (fun t (x : Cadlag ℝ) ↦ x t) Q) {a q : ℝ} (hq : 0 ≤ q) :
-    ∃ ℱ : Filtration ℝ≥0 (inferInstance : MeasurableSpace (Cadlag ℝ)),
-      Martingale (fun t (x : Cadlag ℝ) ↦
-        Real.exp (-logLaplaceRightInv (Q.map fun y ↦ y 1) q * x t - t * q)) ℱ Q ∧
-      IsStoppingTime ℱ fun x ↦ Cadlag.firstPassageBelow a x := by
-  have := hQ.isLevyProcess.isProbabilityMeasure
-  let μ1 : Measure ℝ := Q.map fun x : Cadlag ℝ => x 1
-  let s : ℝ := logLaplaceRightInv μ1 q
-  have hs : 0 ≤ s := logLaplaceRightInv_nonneg μ1 q
-  obtain ⟨T, hTr⟩ := hQ.isLevyProcess.exists_hasLevyTriplet
-  have hν : ∀ᵐ y ∂T.levyMeasure, 0 ≤ y := hQ.ae_nonneg_levyMeasure hTr
-  have hψ : tripletLogLaplace T s = q := by
-    have h1 := (hQ.logLaplace_map_eq hTr 1 (s := s) hs).2
-    have h2 := (hQ.logLaplaceRightInv_spec).1 q hq
-    simpa only [NNReal.coe_one, one_mul] using h1.symm.trans h2
-  obtain ⟨hℱ, hind, hstop⟩ :=
-    (Cadlag.canonicalFiltration ℝ).isStoppingTime_firstPassageBelow (Q := Q)
-      (Cadlag.adapted_canonicalFiltration ℝ).stronglyAdapted
-      fun s t hst ↦ hQ.isLevyProcess.hasIndepIncrements.indep_comap_sub_canonicalFiltration
-        hQ.isLevyProcess.ae_eval_zero hst
-  refine ⟨(Cadlag.canonicalFiltration ℝ).rightCont, ?_, hstop a⟩
-  have h := hQ.isLevyProcess.martingale_exp_neg_mul_sub_mul_tripletLogLaplace
-    hℱ hind hTr hν hs
-  simpa only [hψ, s, μ1] using h
 
 /-- For a spectrally positive coordinate process and `a, q, s ≥ 0`, the exponential process
 `exp (-s x t - q t)` stopped at the first passage below `-a` is bounded by `exp (a s)` almost
@@ -185,10 +154,13 @@ private theorem IsSpectrallyPositive.lintegral_exp_firstPassageBelow_of_pos {Q :
   let μ1 : Measure ℝ := Q.map fun x : Cadlag ℝ => x 1
   let s : ℝ := logLaplaceRightInv μ1 q
   have hs : 0 ≤ s := logLaplaceRightInv_nonneg μ1 q
-  obtain ⟨ℱ, hmart, hstop⟩ := exists_martingale_exp_firstPassageBelow (a := a) hQ hq.le
-  have hmart' : Martingale (fun t (x : Cadlag ℝ) ↦ Real.exp (-s * x t - t * q)) ℱ Q := by
-    simpa only [s, μ1] using hmart
-  have hInt := setIntegral_exp_firstPassageBelow_eq_one hQ ha hq hs hmart' hstop
+  obtain ⟨hℱ, hind, hstop⟩ :=
+    (Cadlag.canonicalFiltration ℝ).isStoppingTime_firstPassageBelow (Q := Q)
+      (Cadlag.adapted_canonicalFiltration ℝ).stronglyAdapted
+      fun s t hst ↦ hQ.isLevyProcess.hasIndepIncrements.indep_comap_sub_canonicalFiltration
+        hQ.isLevyProcess.ae_eval_zero hst
+  have hmart := hQ.martingale_exp_neg_mul_sub_mul_logLaplaceRightInv hℱ.adapted hind hq.le
+  have hInt := setIntegral_exp_firstPassageBelow_eq_one hQ ha hq hs hmart (hstop a)
   have hInt' : ∫ x, Real.exp (-(q * (Cadlag.firstPassageBelow a x).toReal)) ∂(Q.restrict
       {x : Cadlag ℝ | Cadlag.firstPassageBelow a x ≠ ⊤}) = Real.exp (-(a * s)) := by
     have hconst : Real.exp (a * s) *
