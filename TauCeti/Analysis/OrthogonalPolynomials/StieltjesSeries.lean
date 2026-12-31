@@ -54,7 +54,8 @@ open MeasureTheory.Measure
 
 variable {μ : Measure ℝ}
 
--- The combined analyticity and remainder statement of §10.1 for orthogonality measures.
+-- For an orthogonality measure on [0, ∞), the Stieltjes function is analytic on the slit plane
+-- and satisfies the remainder formula at every order.
 example (hμ : IsOrthogonalityMeasure μ) (hpos : ∀ᵐ u ∂μ, 0 ≤ u) :
     AnalyticOnNhd ℂ (stieltjesFun μ) slitPlane ∧
       ∀ z ∈ slitPlane, ∀ N : ℕ, stieltjesFun μ z =
