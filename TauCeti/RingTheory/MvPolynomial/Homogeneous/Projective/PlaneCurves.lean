@@ -27,7 +27,8 @@ The affine bound for two relatively prime polynomials in two variables is
 * `MvPolynomial.IsHomogeneous.hilbertFunction_span_pair_eq_mul`: in three variables, the Hilbert
   function of the ideal of two relatively prime forms of degrees `m`, `n` is `m n` in the degrees
   `d ≥ m + n`.
-* `TauCeti.ncard_projectiveZeroLocus_le_mul`: the common zeros are finite in number, at most `m n`.
+* `MvPolynomial.IsHomogeneous.ncard_projectiveZeroLocus_le_mul`: the common zeros are finite in
+  number, at most `m n`.
 
 ## References
 
@@ -55,10 +56,12 @@ theorem MvPolynomial.IsHomogeneous.hilbertFunction_span_pair_eq_mul [Fintype σ]
   simp only [hσ, Nat.multichoose_three, Nat.add_choose_two, add_mul] at h
   omega
 
+open TauCeti in
 /-- **The Bézout bound for projective plane curves.** Over any field, two relatively prime forms in
 three variables, of degrees `m` and `n`, have finitely many common zeros in the projective plane,
 at most `m n` of them. -/
-theorem TauCeti.ncard_projectiveZeroLocus_le_mul {f g : MvPolynomial (Fin 3) k} {m n : ℕ}
+theorem MvPolynomial.IsHomogeneous.ncard_projectiveZeroLocus_le_mul
+    {f g : MvPolynomial (Fin 3) k} {m n : ℕ}
     (hf : f.IsHomogeneous m) (hg : g.IsHomogeneous n) (hfg : IsRelPrime f g) :
     (projectiveZeroLocus (Ideal.span {f, g})).Finite ∧
       (projectiveZeroLocus (Ideal.span {f, g})).ncard ≤ m * n := by
