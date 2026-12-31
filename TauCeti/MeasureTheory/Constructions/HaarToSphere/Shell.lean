@@ -113,7 +113,7 @@ theorem setLIntegral_preimage_norm_Ioo_eq {f : E → ℝ≥0∞} (ha : 0 ≤ a)
     _ = ∫⁻ θ : sphere (0 : E) 1, ∫⁻ r in Ioo a b,
           ENNReal.ofReal (r ^ (finrank ℝ E - 1)) * F (r • (θ : E)) ∂volume ∂μ.toSphere := by
         rw [lintegral_eq_lintegral_toSphere_lintegral_Ioi
-          (hm.indicator measurableSet_preimage_norm_Ioo)]
+          (hm.indicator measurableSet_preimage_norm_Ioo).aemeasurable]
         refine lintegral_congr fun θ ↦ ?_
         have hIoo : Ioo a b ∩ Ioi 0 = Ioo a b :=
           inter_eq_left.2 (Ioo_subset_Ioi_self.trans (Ioi_subset_Ioi ha))

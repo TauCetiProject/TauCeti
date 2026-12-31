@@ -275,7 +275,8 @@ theorem map_sphereDirection_prod_norm_withDensity (e : sphere (0 : E) 1) {φ : �
     rw [withDensity_apply _ hst, ← lintegral_indicator hst,
       lintegral_eq_lintegral_toSphere_lintegral_Ioi
         (f := (Φ ⁻¹' (s ×ˢ t)).indicator fun x ↦ φ ‖x‖)
-        ((hφ.comp measurable_norm).indicator hst), mul_comm ((volume : Measure E).toSphere s),
+        ((hφ.comp measurable_norm).indicator hst).aemeasurable,
+      mul_comm ((volume : Measure E).toSphere s),
       ← lintegral_indicator_const hs]
     refine lintegral_congr fun u ↦ ?_
     rw [← setLIntegral_congr_fun measurableSet_Ioi (f := fun r ↦

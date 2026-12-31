@@ -170,11 +170,11 @@ theorem setLIntegral_comp_norm_le_measure_inter_closedBall {φ : ℝ → ℝ≥0
   have hcd : c ≤ d := by
     have h₁ : ∫⁻ x, φ ‖x‖ ∂μ = μ.toSphere univ * c := by
       rw [lintegral_eq_lintegral_toSphere_lintegral_Ioi (f := fun x ↦ φ ‖x‖)
-        (hφm.comp measurable_norm), lintegral_congr hc, lintegral_const, mul_comm]
+        (hφm.comp measurable_norm).aemeasurable, lintegral_congr hc, lintegral_const, mul_comm]
     have h₂ : μ (closedBall 0 ρ) = μ.toSphere univ * d := by
       rw [← lintegral_indicator_one measurableSet_closedBall,
         lintegral_eq_lintegral_toSphere_lintegral_Ioi
-          (measurable_one.indicator measurableSet_closedBall), lintegral_congr hd,
+          (measurable_one.indicator measurableSet_closedBall).aemeasurable, lintegral_congr hd,
         lintegral_const, mul_comm]
     rw [h₁, h₂] at hmass
     refine (ENNReal.mul_le_mul_iff_right ?_ (measure_ne_top _ _)).1 hmass
@@ -185,13 +185,14 @@ theorem setLIntegral_comp_norm_le_measure_inter_closedBall {φ : ℝ → ℝ≥0
         (lintegral_indicator hA _).symm
     _ = ∫⁻ u : sphere (0 : E) 1, (∫⁻ r in Ioi (0 : ℝ),
           w r * A.indicator (fun x ↦ φ ‖x‖) (r • (u : E))) ∂μ.toSphere :=
-        lintegral_eq_lintegral_toSphere_lintegral_Ioi ((hφm.comp measurable_norm).indicator hA)
+        lintegral_eq_lintegral_toSphere_lintegral_Ioi
+          ((hφm.comp measurable_norm).indicator hA).aemeasurable
     _ ≤ ∫⁻ u : sphere (0 : E) 1, (∫⁻ r in Ioi (0 : ℝ),
           w r * (A ∩ closedBall 0 ρ).indicator 1 (r • (u : E))) ∂μ.toSphere :=
         lintegral_mono fun u ↦ lintegral_ray_le hφ hcd hA₀ u
     _ = μ (A ∩ closedBall 0 ρ) := by
         rw [← lintegral_eq_lintegral_toSphere_lintegral_Ioi
-            (measurable_one.indicator (hA.inter measurableSet_closedBall)),
+            (measurable_one.indicator (hA.inter measurableSet_closedBall)).aemeasurable,
           lintegral_indicator_one (hA.inter measurableSet_closedBall)]
 
 end Radial

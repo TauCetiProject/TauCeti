@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Analysis.Normed.Module.Normalize
-import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import TauCeti.Analysis.Calculus.Deriv.Parity
 import TauCeti.Analysis.Calculus.DerivativeTest
+import TauCeti.Analysis.Calculus.LineDeriv.Basic
 
 /-!
 # The derivative of a function that is monotone in the norm
@@ -55,7 +55,7 @@ theorem norm_fderiv_eq_neg_fderiv_of_antitone_norm {v : E → ℝ}
   -- Moving outwards along the ray increases the norm at least as fast as any other motion.
   have key (w : E) : ‖w‖ * fderiv ℝ v x ω ≤ fderiv ℝ v x w := by
     have hline (z : E) : HasDerivAt (fun t : ℝ ↦ v (x + t • z)) (fderiv ℝ v x z) 0 :=
-      hd.hasFDerivAt.hasLineDerivAt z
+      hd.hasFDerivAt.hasDerivAt_add_smul_zero z
     have hnorm {t : ℝ} (ht : 0 ≤ t) : ‖x + t • w‖ ≤ ‖x + t • (‖w‖ • ω)‖ := by
       have hray : x + t • (‖w‖ • ω) = (‖x‖ + t * ‖w‖) • ω := by
         rw [add_smul, mul_smul, hωx, NormedSpace.norm_smul_normalize]

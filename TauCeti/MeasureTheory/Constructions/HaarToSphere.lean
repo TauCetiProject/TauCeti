@@ -186,29 +186,33 @@ theorem lintegral_eq_lintegral_prod_toSphere (f : E → ℝ≥0∞) :
   simp only [homeomorphUnitSphereProd_snd_smul_fst]
   rw [lintegral_subtype_comap (measurableSet_singleton _).compl, restrict_compl_singleton]
 
-/-- **Integration in polar coordinates**, for nonnegative functions. A measurable function
-`f : E → ℝ≥0∞` on a finite-dimensional real normed space is integrated by first integrating along
-each ray `r ↦ r • u`, against the radial Jacobian `r ^ (d - 1)`, and then over the unit sphere
+/-- **Integration in polar coordinates**, for nonnegative functions. An almost everywhere measurable
+function `f : E → ℝ≥0∞` on a finite-dimensional real normed space is integrated by first integrating
+along each ray `r ↦ r • u`, against the radial Jacobian `r ^ (d - 1)`, and then over the unit sphere
 against `μ.toSphere`. No integrability hypothesis is needed. -/
-theorem lintegral_eq_lintegral_toSphere_lintegral_Ioi {f : E → ℝ≥0∞} (hf : Measurable f) :
+theorem lintegral_eq_lintegral_toSphere_lintegral_Ioi {f : E → ℝ≥0∞} (hf : AEMeasurable f μ) :
     ∫⁻ x, f x ∂μ = ∫⁻ u : sphere (0 : E) 1, (∫⁻ r in Ioi (0 : ℝ),
       ENNReal.ofReal (r ^ (Module.finrank ℝ E - 1)) * f (r • (u : E))) ∂μ.toSphere := by
-  have hm : Measurable fun p : sphere (0 : E) 1 × Ioi (0 : ℝ) ↦ (p.2 : ℝ) • (p.1 : E) := by
-    fun_prop
+  have hm : AEMeasurable (fun p : sphere (0 : E) 1 × Ioi (0 : ℝ) ↦ f ((p.2 : ℝ) • (p.1 : E)))
+      (μ.toSphere.prod (Measure.volumeIoiPow (Module.finrank ℝ E - 1))) := by
+    rw [← μ.measurePreserving_homeomorphUnitSphereProd.aemeasurable_comp_iff
+      (homeomorphUnitSphereProd E).measurableEmbedding]
+    simpa only [Function.comp_def, homeomorphUnitSphereProd_snd_smul_fst] using
+      (aemeasurable_restrict_iff_comap_subtype (measurableSet_singleton _).compl).1 hf.restrict
   rw [lintegral_eq_lintegral_prod_toSphere]
-  refine (lintegral_prod _ (hf.comp hm).aemeasurable).trans ?_
+  refine (lintegral_prod _ hm).trans ?_
   exact lintegral_congr fun u ↦ lintegral_volumeIoiPow _ fun r ↦ f (r • (u : E))
 
 /-- **Integration in polar coordinates against a power weight**, for nonnegative functions: for
-a measurable `f : E → ℝ≥0∞` and a real `a`, the weight `‖x‖ ^ a` combines with the radial
-Jacobian into `r ^ (d - 1 + a)` on each ray. No integrability hypothesis is needed. -/
+an almost everywhere measurable `f : E → ℝ≥0∞` and a real `a`, the weight `‖x‖ ^ a` combines with
+the radial Jacobian into `r ^ (d - 1 + a)` on each ray. No integrability hypothesis is needed. -/
 theorem lintegral_mul_ofReal_norm_rpow_eq_lintegral_toSphere_lintegral_Ioi {f : E → ℝ≥0∞}
-    (hf : Measurable f) (a : ℝ) :
+    (hf : AEMeasurable f μ) (a : ℝ) :
     ∫⁻ x, f x * ENNReal.ofReal (‖x‖ ^ a) ∂μ = ∫⁻ u : sphere (0 : E) 1, (∫⁻ r in Ioi (0 : ℝ),
       f (r • (u : E)) * ENNReal.ofReal (r ^ ((Module.finrank ℝ E : ℝ) - 1 + a))) ∂μ.toSphere := by
   rw [lintegral_eq_lintegral_toSphere_lintegral_Ioi
     (f := fun x ↦ f x * ENNReal.ofReal (‖x‖ ^ a))
-    (hf.mul (measurable_norm.pow_const a).ennreal_ofReal)]
+    (hf.mul (measurable_norm.pow_const a).ennreal_ofReal.aemeasurable)]
   refine lintegral_congr fun u ↦ setLIntegral_congr_fun measurableSet_Ioi fun r (hr : 0 < r) ↦ ?_
   rw [norm_smul_of_mem_sphere hr.le u, mul_left_comm, ← Real.rpow_natCast,
     ← ENNReal.ofReal_rpow_add hr, Nat.cast_sub Module.finrank_pos, Nat.cast_one]
@@ -681,7 +685,7 @@ theorem setLIntegral_eq_lintegral_toSphere_lintegral_Ioo {s : Set E} (hs : Measu
     {g : E → ℝ≥0∞} (hg : Measurable (s.indicator g)) :
     ∫⁻ x in s, g x ∂μ = ∫⁻ u : sphere (0 : E) 1, (∫⁻ t in Ioo 0 (τ u),
       ENNReal.ofReal (t ^ (Module.finrank ℝ E - 1)) * g (t • (u : E))) ∂μ.toSphere := by
-  rw [← lintegral_indicator hs, lintegral_eq_lintegral_toSphere_lintegral_Ioi hg]
+  rw [← lintegral_indicator hs, lintegral_eq_lintegral_toSphere_lintegral_Ioi hg.aemeasurable]
   apply lintegral_congr
   intro u
   rw [← show Ioo 0 (τ u) ∩ Ioi 0 = Ioo 0 (τ u) from inter_eq_left.mpr fun _ h ↦ h.1,
@@ -848,7 +852,8 @@ theorem _root_.MeasureTheory.Measure.addHaar_eq_zero_of_ae_ray_notMem
       volume {t : ℝ | 0 < t ∧ t • (ω : E) ∈ A} = 0) :
     μ A = 0 := by
   rw [← lintegral_indicator_one hAmeas,
-    lintegral_eq_lintegral_toSphere_lintegral_Ioi (measurable_one.indicator hAmeas)]
+    lintegral_eq_lintegral_toSphere_lintegral_Ioi
+      (measurable_one.indicator hAmeas).aemeasurable]
   apply lintegral_eq_zero_of_ae_eq_zero
   filter_upwards [hslice] with ω hω
   apply lintegral_eq_zero_of_ae_eq_zero

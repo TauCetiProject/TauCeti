@@ -95,7 +95,7 @@ example [Nontrivial E] {p s : ℝ} (hp : 0 < p) (hps : finrank ℝ E + s < p) :
     obtain ⟨K, hK, hb⟩ := exists_forall_lintegral_Ioi_enorm_smul_rpow_le
       (a := (finrank ℝ E : ℝ) - 1 + s) hp hu' (u.hasCompactSupport.fderiv (𝕜 := ℝ)) (.inr h0)
     rw [lintegral_mul_ofReal_norm_rpow_eq_lintegral_toSphere_lintegral_Ioi
-      (hu'.eNorm.measurable.pow_const p)]
+      (hu'.eNorm.measurable.pow_const p).aemeasurable]
     refine ne_top_of_le_ne_top ?_ (lintegral_mono hb)
     rw [lintegral_const]
     exact ENNReal.mul_ne_top hK (measure_ne_top _ _)
@@ -213,10 +213,11 @@ private theorem lintegral_cap_pow_div_norm_pow {p : ℕ} (hp0 : p ≠ 0) (hp2 : 
       ENNReal.ofReal (4 * π * ∫ r in (0 : ℝ)..1, r ^ (2 - p) * (1 - r ^ 2) ^ (3 * p)) := by
   have h1 {r : ℝ} (hr : r ∈ Ioc (0 : ℝ) 1) : 0 ≤ 1 - r ^ 2 := by nlinarith [hr.1, hr.2]
   simp only [cap_def]
-  refine lintegral_fun_norm_fin_three_of_forall_lt_eq_zero
+  refine lintegral_fun_norm_fin_three_of_ae_lt_eq_zero
     (g := fun r ↦ ‖max (1 - r ^ 2) 0 ^ 3‖ₑ ^ p * ENNReal.ofReal (r ^ ((0 : ℝ) - p))) zero_le_one
-    (fun r hr ↦ ?_) (Continuous.intervalIntegrable (by fun_prop) _ _)
-    (fun r hr ↦ mul_nonneg (pow_nonneg hr.1.le _) (pow_nonneg (h1 hr) _)) (fun r hr ↦ ?_)
+    (ae_of_all _ fun r hr ↦ ?_) (Continuous.intervalIntegrable (by fun_prop) _ _)
+    (ae_of_all _ fun r hr ↦ mul_nonneg (pow_nonneg hr.1.le _) (pow_nonneg (h1 hr) _))
+    (ae_of_all _ fun r hr ↦ ?_)
   · simp [max_eq_right (by nlinarith : 1 - r ^ 2 ≤ 0), hp0]
   · have hr0 := hr.1
     have h0 := h1 hr
@@ -256,10 +257,11 @@ theorem lintegral_norm_fderiv_cap_sq :
       intervalIntegral.integral_add, intervalIntegral.integral_sub,
       intervalIntegral.integral_const_mul, integral_pow]
     norm_num
-  have h := lintegral_fun_norm_fin_three_of_forall_lt_eq_zero
+  have h := lintegral_fun_norm_fin_three_of_ae_lt_eq_zero
     (g := fun r ↦ ENNReal.ofReal (6 * r * max (1 - r ^ 2) 0 ^ 2) ^ 2)
-    (q := fun r ↦ 36 * r ^ 4 * (1 - r ^ 2) ^ 4) zero_le_one (fun r hr ↦ ?_)
-    (Continuous.intervalIntegrable (by fun_prop) _ _) (fun r _ ↦ by positivity) (fun r hr ↦ ?_)
+    (q := fun r ↦ 36 * r ^ 4 * (1 - r ^ 2) ^ 4) zero_le_one
+    (ae_of_all _ fun r hr ↦ ?_) (Continuous.intervalIntegrable (by fun_prop) _ _)
+    (ae_of_all _ fun r _ ↦ by positivity) (ae_of_all _ fun r hr ↦ ?_)
   · simp only [Real.rpow_zero, ENNReal.ofReal_one, mul_one, ENNReal.rpow_two, ← ofReal_norm,
       norm_fderiv_cap]
     rw [h, hI]

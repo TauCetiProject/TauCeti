@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.MeasureTheory.Group.Measure
+import TauCeti.MeasureTheory.Measure.AEMeasurable
 
 /-!
 # Translation-invariant measures on infinite-dimensional spaces
@@ -44,14 +45,7 @@ theorem measure_ball_eq_top_of_not_finiteDimensional {𝕜 : Type*} [Nontriviall
     rw [add_halves, dist_add_left, dist_eq_norm, ← smul_sub, norm_smul]
     exact le_mul_of_one_le_right hc0.le (hf hmn)
   have hcenter (y : E) : μ (ball y (‖c‖ / 2)) = μ (ball 0 (‖c‖ / 2)) := by
-    -- Translations are a.e. measurable: otherwise `μ`, its own image, would be a Dirac mass.
-    have hy : AEMeasurable (y + ·) μ := by
-      by_contra h
-      obtain ⟨p, hp⟩ : ∃ p, μ = dirac p := ⟨_, (map_add_left_eq_self μ y).symm.trans
-        (map_of_not_aemeasurable_of_ne_zero h (NeZero.ne μ))⟩
-      have : Nontrivial E := not_subsingleton_iff_nontrivial.1 fun _ ↦ hE inferInstance
-      refine isOpen_compl_singleton.measure_ne_zero μ (exists_ne p) ?_
-      simp [hp, dirac_apply' _ isOpen_compl_singleton.measurableSet]
+    have hy : AEMeasurable (y + ·) μ := aemeasurable_of_map_eq_self (map_add_left_eq_self μ y)
     conv_lhs => rw [← map_add_left_eq_self μ y]
     rw [map_apply_of_aemeasurable hy measurableSet_ball, preimage_add_ball, sub_self]
   refine top_unique ?_

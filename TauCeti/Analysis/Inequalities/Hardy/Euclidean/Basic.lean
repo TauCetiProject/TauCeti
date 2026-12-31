@@ -178,9 +178,9 @@ theorem hardy_fderiv_rpow_weight_le {p s : ℝ} (hp : 1 ≤ p) (hu : ContDiff �
       rw [Real.zero_rpow (sub_pos.2 hps).ne', ENNReal.ofReal_zero, mul_zero]
     · rw [h0, eNorm_zero, ENNReal.zero_rpow_of_pos hp0, zero_mul]
   rw [lintegral_mul_ofReal_norm_rpow_eq_lintegral_toSphere_lintegral_Ioi
-      (hu.continuous.eNorm.measurable.pow_const p),
+      (hu.continuous.eNorm.measurable.pow_const p).aemeasurable,
     lintegral_mul_ofReal_norm_rpow_eq_lintegral_toSphere_lintegral_Ioi
-      ((hu.continuous_fderiv one_ne_zero).eNorm.measurable.pow_const p),
+      ((hu.continuous_fderiv one_ne_zero).eNorm.measurable.pow_const p).aemeasurable,
     ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
   exact lintegral_mono fun ω ↦ (hardy_ray hp hu (norm_eq_of_mem_sphere ω) h).1
 
@@ -218,9 +218,9 @@ theorem hardy_fderiv_rpow_weight_lt [Nontrivial E] {p s : ℝ} (hp : 1 < p) (hu 
     refine ⟨q.1, mem_iUnion₂.2 ⟨q.2, q.2.property, ?_⟩⟩
     rwa [mem_ofPred_eq, homeomorphUnitSphereProd_snd_smul_fst]
   rw [lintegral_mul_ofReal_norm_rpow_eq_lintegral_toSphere_lintegral_Ioi
-      (hu.continuous.eNorm.measurable.pow_const p),
+      (hu.continuous.eNorm.measurable.pow_const p).aemeasurable,
     lintegral_mul_ofReal_norm_rpow_eq_lintegral_toSphere_lintegral_Ioi
-      ((hu.continuous_fderiv one_ne_zero).eNorm.measurable.pow_const p),
+      ((hu.continuous_fderiv one_ne_zero).eNorm.measurable.pow_const p).aemeasurable,
     ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
   refine lintegral_strict_mono_of_ae_le_of_ae_lt_on ?_ ?_ (ae_of_all _ fun ω ↦ (hray ω).1)
     (hUo.measure_ne_zero _ hUne) (ae_of_all _ fun ω hω ↦ (hray ω).2 hp (by simpa [U] using hω)
@@ -286,13 +286,14 @@ theorem ofReal_mul_lintegral_inv_enorm_sq_mul_sq_le (μ : Measure E) [μ.IsAddHa
     _ = _ := by rw [← mul_assoc, ← ENNReal.ofReal_mul (by positivity), hC, ENNReal.ofReal_one,
       one_mul]
 
-omit [FiniteDimensional ℝ E] [Nontrivial E] in
+omit [BorelSpace E] [FiniteDimensional ℝ E] [Nontrivial E] in
 /-- **Divergence of the inverse-square integral in dimension at most two.** If `ζ` is
 continuous at the origin with `ζ 0 ≠ 0`, then `∫ |x|⁻² ζ² = ∞` in a space of dimension
 at most two, for every translation-invariant measure that is positive on nonempty open sets. It is
 also infinite in infinite dimension, where `Module.finrank ℝ E = 0`. -/
-theorem lintegral_inv_enorm_sq_mul_sq_eq_top (μ : Measure E) [μ.IsAddLeftInvariant]
-    [μ.IsOpenPosMeasure] (hn : finrank ℝ E ≤ 2) {ζ : E → ℝ} (hζ : ContinuousAt ζ 0) (h0 : ζ 0 ≠ 0) :
+theorem lintegral_inv_enorm_sq_mul_sq_eq_top [OpensMeasurableSpace E] (μ : Measure E)
+    [μ.IsAddLeftInvariant] [μ.IsOpenPosMeasure] (hn : finrank ℝ E ≤ 2) {ζ : E → ℝ}
+    (hζ : ContinuousAt ζ 0) (h0 : ζ 0 ≠ 0) :
     ∫⁻ x, ‖x‖ₑ⁻¹ ^ 2 * ENNReal.ofReal (ζ x ^ 2) ∂μ = ∞ := by
   by_cases hE : Nontrivial E
   · have ha : (-2 : ℝ) ≤ -(finrank ℝ E : ℝ) := neg_le_neg (by exact_mod_cast hn)

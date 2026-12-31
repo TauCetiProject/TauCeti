@@ -109,7 +109,8 @@ theorem lintegral_eq_lintegral_Ioi_setLIntegral_sphere [Nontrivial E] (c : E)
     ∫⁻ x, f x = ∫⁻ r in Ioi (0 : ℝ), ∫⁻ y in sphere c r, f y ∂μHE[finrank ℝ E - 1] := by
   have hfc : Measurable fun x ↦ f (c + x) := hf.comp (measurable_const_add c)
   -- Translate to the origin, pass to polar coordinates, and swap the two integrals.
-  rw [← lintegral_add_left_eq_self f c, lintegral_eq_lintegral_toSphere_lintegral_Ioi hfc,
+  rw [← lintegral_add_left_eq_self f c,
+    lintegral_eq_lintegral_toSphere_lintegral_Ioi hfc.aemeasurable,
     lintegral_lintegral_swap (by fun_prop)]
   refine setLIntegral_congr_fun measurableSet_Ioi fun r hr ↦ ?_
   rw [setLIntegral_sphere_eq_mul_lintegral_toSphere c hr f, ← ENNReal.ofReal_pow (le_of_lt hr),

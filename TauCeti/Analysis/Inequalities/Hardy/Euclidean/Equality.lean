@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.Analysis.Calculus.SegmentIncrement.Monotone
 import TauCeti.Analysis.Inequalities.Hardy.Reverse
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
+import TauCeti.MeasureTheory.Measure.Haar.Trim
 import TauCeti.Topology.Algebra.Module.FiniteDimension.Cocompact
 
 /-!
@@ -49,6 +50,10 @@ equality (`TauCeti.enorm_apply_smul_eq_lintegral_Ici_of_antitone_norm`,
 `TauCeti.enorm_apply_smul_eq_lintegral_Ioc_of_monotone_norm`). The one-dimensional weighted Hardy
 inequalities are equalities at `p = 1` (`TauCeti.hardy_tail_rpow_weight_one_eq`,
 `TauCeti.hardy_rpow_weight_one_eq`), and integration in polar coordinates gives the result.
+
+The measure may be defined on a finer `σ`-algebra than the Borel one. Both integrands are Borel
+measurable, so the integrals do not change when the measure is restricted to the Borel sets
+(`MeasureTheory.Measure.isAddHaarMeasure_trim_borel`).
 -/
 
 public section
@@ -60,23 +65,30 @@ open scoped ENNReal Topology
 
 namespace TauCeti
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
-  {μ : Measure E} [μ.IsAddHaarMeasure] {u : E → ℝ}
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
+  [OpensMeasurableSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] {u : E → ℝ}
 
 /-- An equality between the weighted integrals of `‖u‖` and `‖Du‖` on every ray from the origin
-integrates to an equality on the space. -/
+integrates to an equality on the space. The function `u` is Borel measurable, but `μ` may be defined
+on a finer `σ`-algebra. -/
 private theorem lintegral_enorm_mul_eq_of_ray [FiniteDimensional ℝ E] [Nontrivial E]
-    (hu : Measurable u) {s : ℝ} {C : ℝ≥0∞} (hC : C ≠ ⊤)
+    (hu : Measurable[borel E] u) {s : ℝ} {C : ℝ≥0∞} (hC : C ≠ ⊤)
     (h : ∀ ω : E, ‖ω‖ = 1 →
       ∫⁻ r in Ioi 0, ‖u (r • ω)‖ₑ * ENNReal.ofReal (r ^ ((finrank ℝ E : ℝ) - 1 + (s - 1))) =
         C * ∫⁻ r in Ioi 0, ‖fderiv ℝ u (r • ω)‖ₑ *
           ENNReal.ofReal (r ^ ((finrank ℝ E : ℝ) - 1 + s))) :
     ∫⁻ x, ‖u x‖ₑ * ENNReal.ofReal (‖x‖ ^ (s - 1)) ∂μ =
       C * ∫⁻ x, ‖fderiv ℝ u x‖ₑ * ENNReal.ofReal (‖x‖ ^ s) ∂μ := by
-  rw [lintegral_mul_ofReal_norm_rpow_eq_lintegral_toSphere_lintegral_Ioi
-      hu.eNorm,
-    lintegral_mul_ofReal_norm_rpow_eq_lintegral_toSphere_lintegral_Ioi
-      (measurable_fderiv ℝ u).eNorm, ← lintegral_const_mul' _ _ hC]
+  -- Neither integral changes when `μ` is restricted to the Borel sets.
+  have hμ := μ.isAddHaarMeasure_trim_borel
+  have hm := OpensMeasurableSpace.borel_le (X := E)
+  let : MeasurableSpace E := borel E
+  have : BorelSpace E := ⟨rfl⟩
+  have hu' := measurable_fderiv ℝ u
+  rw [← lintegral_trim hm (by fun_prop), ← lintegral_trim hm (by fun_prop),
+    lintegral_mul_ofReal_norm_rpow_eq_lintegral_toSphere_lintegral_Ioi hu.eNorm.aemeasurable,
+    lintegral_mul_ofReal_norm_rpow_eq_lintegral_toSphere_lintegral_Ioi hu'.eNorm.aemeasurable,
+    ← lintegral_const_mul' _ _ hC]
   exact lintegral_congr fun ω ↦ h ω (norm_eq_of_mem_sphere ω)
 
 /-- **Equality in Hardy's inequality at `p = 1`, for functions nonincreasing in the norm.** Let `E`
@@ -115,8 +127,11 @@ theorem hardy_fderiv_rpow_weight_one_eq_of_antitone_norm {s : ℝ} (hs : 1 < fin
     simp [h1, h2]
   have := FiniteDimensional.of_finrank_pos hE
   have := nontrivial_of_finrank_pos hE
-  have hu : Measurable u := measurable_of_continuousOn_compl_singleton 0 fun x hx ↦
-    (hd x hx).continuousAt.continuousWithinAt
+  have hu : Measurable[borel E] u := by
+    let : MeasurableSpace E := borel E
+    have : BorelSpace E := ⟨rfl⟩
+    exact measurable_of_continuousOn_compl_singleton 0 fun x hx ↦
+      (hd x hx).continuousAt.continuousWithinAt
   refine lintegral_enorm_mul_eq_of_ray hu ENNReal.ofReal_ne_top fun ω hω ↦ ?_
   have hω0 : ω ≠ 0 := norm_ne_zero_iff.1 (hω ▸ one_ne_zero)
   have hray := hlim.comp
@@ -144,7 +159,9 @@ theorem hardy_fderiv_rpow_weight_one_eq_of_monotone_norm [FiniteDimensional ℝ 
   · -- in dimension `0` the function vanishes
     obtain rfl : u = 0 := funext fun x ↦ by rw [Subsingleton.elim x 0, h0, Pi.zero_apply]
     simp
-  refine lintegral_enorm_mul_eq_of_ray hu.measurable ENNReal.ofReal_ne_top fun ω hω ↦ ?_
+  have hu' : Measurable[borel E] u :=
+    hu.borel_measurable.mono le_rfl BorelSpace.measurable_eq.le
+  refine lintegral_enorm_mul_eq_of_ray hu' ENNReal.ofReal_ne_top fun ω hω ↦ ?_
   have hω0 : ω ≠ 0 := norm_ne_zero_iff.1 (hω ▸ one_ne_zero)
   rw [setLIntegral_congr_fun measurableSet_Ioi fun r (hr : 0 < r) ↦ by
       rw [enorm_apply_smul_eq_lintegral_Ioc_of_monotone_norm hmono h0 hω hr.le

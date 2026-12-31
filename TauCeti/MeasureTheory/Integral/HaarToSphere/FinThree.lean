@@ -12,15 +12,15 @@ import TauCeti.MeasureTheory.Constructions.HaarToSphere.BoundedSupport
 # Radial integrals in three-dimensional Euclidean space
 
 The unit sphere of `ℝ³` has area `4 π`, so in polar coordinates the integral of a radial function
-is `∫ g(‖x‖) dx = 4 π ∫₀^∞ r² g(r) dr`. If `g` vanishes beyond a radius `R` this is an integral
-over `(0, R]`. If moreover `r² g(r)` is there an integrable real function, it can be evaluated as an
-interval integral.
+is `∫ g(‖x‖) dx = 4 π ∫₀^∞ r² g(r) dr`. If `g` vanishes almost everywhere beyond a radius `R`
+this is an integral over `(0, R]`. If moreover `r² g(r)` is there an integrable real function, it
+can be evaluated as an interval integral.
 
 ## Main results
 
-* `TauCeti.lintegral_fun_norm_fin_three_of_forall_lt_eq_zero`: the formula for `g` vanishing
-  beyond `R`, with the interval integral of a real function `q ≥ 0`, integrable on `(0, R]` and
-  equal there to `r² g(r)`.
+* `TauCeti.lintegral_fun_norm_fin_three_of_ae_lt_eq_zero`: the formula for `g` vanishing almost
+  everywhere beyond `R`, with the interval integral of a real function `q`, integrable on `(0, R]`
+  and almost everywhere there nonnegative and equal to `r² g(r)`.
 -/
 
 public section
@@ -41,16 +41,16 @@ private theorem three_mul_volume_ball_fin_three :
   push_cast
   ring
 
-/-- The integral of a radial function on `ℝ³` whose profile `g` vanishes beyond the radius `R` is
-`4 π ∫₀^R q(r) dr`, where `q ≥ 0` is a real function that is integrable on `(0, R]` and equal there
-to `r² g(r)`. This is `TauCeti.lintegral_fun_norm_addHaar_of_forall_lt_eq_zero` in dimension
-three. -/
-theorem lintegral_fun_norm_fin_three_of_forall_lt_eq_zero {g : ℝ → ℝ≥0∞} {R : ℝ} (hR : 0 ≤ R)
-    (hgR : ∀ r, R < r → g r = 0) {q : ℝ → ℝ} (hq : IntervalIntegrable q volume 0 R)
-    (hq0 : ∀ r ∈ Ioc 0 R, 0 ≤ q r)
-    (hgq : ∀ r ∈ Ioc 0 R, ENNReal.ofReal (r ^ 2) * g r = ENNReal.ofReal (q r)) :
+/-- The integral of a radial function on `ℝ³` whose profile `g` vanishes almost everywhere beyond
+the radius `R` is `4 π ∫₀^R q(r) dr`, where `q` is a real function that is integrable on `(0, R]`
+and almost everywhere there nonnegative and equal to `r² g(r)`. This is
+`TauCeti.lintegral_fun_norm_addHaar_of_ae_lt_eq_zero` in dimension three. -/
+theorem lintegral_fun_norm_fin_three_of_ae_lt_eq_zero {g : ℝ → ℝ≥0∞} {R : ℝ} (hR : 0 ≤ R)
+    (hgR : ∀ᵐ r, R < r → g r = 0) {q : ℝ → ℝ} (hq : IntervalIntegrable q volume 0 R)
+    (hq0 : ∀ᵐ r, r ∈ Ioc 0 R → 0 ≤ q r)
+    (hgq : ∀ᵐ r, r ∈ Ioc 0 R → ENNReal.ofReal (r ^ 2) * g r = ENNReal.ofReal (q r)) :
     ∫⁻ x : EuclideanSpace ℝ (Fin 3), g ‖x‖ = ENNReal.ofReal (4 * π * ∫ r in 0..R, q r) := by
-  rw [lintegral_fun_norm_addHaar_of_forall_lt_eq_zero hR hgR hq hq0
+  rw [lintegral_fun_norm_addHaar_of_ae_lt_eq_zero hR hgR hq hq0
       (by simpa only [finrank_euclideanSpace_fin] using hgq),
     finrank_euclideanSpace_fin, three_mul_volume_ball_fin_three,
     ← ENNReal.ofReal_mul (by positivity)]
