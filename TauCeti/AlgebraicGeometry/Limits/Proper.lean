@@ -35,7 +35,9 @@ over the limit, hence closed at a finite stage. For a general affine base, a pro
 a finitely presented ℤ-scheme supplies the comparison at a finite stage. Properness is local
 at the target, and finitely many affine pieces admit a common stage.
 If one stage is quasi-compact and quasi-separated, a proper finitely presented family over the
-limit descends to a proper finitely presented Cartesian model.
+limit descends to a proper finitely presented Cartesian model, together with properties which pass
+from the limit to a later stage, such as flatness and smoothness
+(`CategoryTheory.Limits.IsLimit.exists_isPullback_of_isProper_of_exists_pullback_snd`).
 
 Presenting the local scheme `Spec 𝒪_{S,s}` as the cofiltered limit of principal open
 neighbourhoods of `s` spreads properness out from the localization at `s` to an affine open
@@ -319,6 +321,28 @@ theorem exists_isPullback_of_isProper
       IsPullback a f f₀ (c.π.app i) := by
   exact Functor.exists_properModel_of_stageProperness hc i₀
     (fun _ _ {_} q ↦ hc.exists_isProper_pullback_snd q) f
+
+/-- A proper finitely presented family over a cofiltered limit with affine transition maps, one
+stage of which is quasi-compact and quasi-separated, descends to a stage together with a property
+`P` of the family. Here `P` is invariant under isomorphisms, and it passes from the limit to a later
+stage for every proper finitely presented family over a stage. -/
+theorem exists_isPullback_of_isProper_of_exists_pullback_snd
+    {I : Type u} [SmallCategory I] [IsCofiltered I] {D : I ⥤ Scheme.{u}}
+    [∀ {i j} (a : i ⟶ j), IsAffineHom (D.map a)]
+    {c : Cone D} (hc : IsLimit c) (i₀ : I)
+    [CompactSpace (D.obj i₀)] [QuasiSeparatedSpace (D.obj i₀)]
+    (P : MorphismProperty Scheme.{u}) [P.RespectsIso]
+    (hP : ∀ ⦃i : I⦄ ⦃X₀ : Scheme.{u}⦄ (f₀ : X₀ ⟶ D.obj i) [IsProper f₀]
+      [LocallyOfFinitePresentation f₀], P (pullback.snd f₀ (c.π.app i)) →
+        ∃ (j : I) (a : j ⟶ i), P (pullback.snd f₀ (D.map a)))
+    {X : Scheme.{u}} (f : X ⟶ c.pt) [IsProper f] [LocallyOfFinitePresentation f] (hf : P f) :
+    ∃ (i : I) (X₀ : Scheme.{u}) (f₀ : X₀ ⟶ D.obj i) (_ : IsProper f₀)
+      (_ : LocallyOfFinitePresentation f₀) (a : X ⟶ X₀),
+      P f₀ ∧ IsPullback a f f₀ (c.π.app i) := by
+  obtain ⟨i, X₀, f₀, _, _, a₀, H₀⟩ := hc.exists_isPullback_of_isProper i₀ f
+  obtain ⟨j, t, hj⟩ := hP f₀ (by rwa [← H₀.isoPullback_inv_snd, P.cancel_left_of_respectsIso])
+  obtain ⟨a, H, -⟩ := c.exists_isPullback_pullback_snd t H₀
+  exact ⟨j, _, _, inferInstance, inferInstance, a, hj, H⟩
 
 end CategoryTheory.Limits.IsLimit
 

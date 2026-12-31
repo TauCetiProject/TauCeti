@@ -60,6 +60,8 @@ Hurewicz map, splits its relative Hurewicz class into those of `p` and `q`.
 * `TauCeti.RelHomotopyGroup.hurewicz_mul`, `TauCeti.RelHomotopyGroup.hurewiczHom`: the relative
   Hurewicz map is a homomorphism from `π_{n+2}(X, A, a₀)`, written additively, to the group of
   morphisms `R ⟶ Hₙ₊₂(X, A; R)`.
+* `TauCeti.RelHomotopyGroup.hurewicz_eq_zero_of_mem_commutator`: it kills the commutator subgroup
+  of `π₂(X, A, a₀)`.
 * `TauCeti.RelHomotopyGroup.hurewicz_transport`: basepoint transport in the subspace preserves
   the relative Hurewicz class.
 * `TauCeti.RelHomotopyGroup.hurewiczIntHom`: with integer coefficients, the relative Hurewicz
@@ -393,6 +395,15 @@ def hurewiczHom :
 lemma hurewiczHom_apply (a : Additive (RelHomotopyGroup (Fin (n + 1)) X)) :
     hurewiczHom R n a = hurewicz R (n + 1) a.toMul :=
   (rfl)
+
+/-- The relative Hurewicz map kills the commutator subgroup, which matters only for
+`π_2(X, A, a₀)`. -/
+theorem hurewicz_eq_zero_of_mem_commutator {a : RelHomotopyGroup (Fin (n + 1)) X}
+    (ha : a ∈ commutator (RelHomotopyGroup (Fin (n + 1)) X)) : hurewicz R (n + 1) a = 0 := by
+  have h := Group.Abelianization.commutator_le_ker
+    (AddMonoidHom.toMultiplicativeRight (hurewiczHom R n)) ha
+  rwa [MonoidHom.mem_ker, AddMonoidHom.toMultiplicativeRight_apply_apply, ofAdd_eq_one,
+    hurewiczHom_apply, toMul_ofMul] at h
 
 /-- **The relative Hurewicz homomorphism with integer coefficients**
 `π_{n+2}(X, A, a₀) → Hₙ₊₂(X, A; ℤ)`, `[p] ↦ p_*[Iⁿ⁺²]`: the relative Hurewicz homomorphism with

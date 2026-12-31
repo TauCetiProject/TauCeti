@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Analytic.AffineHyperplane
+public import TauCeti.Geometry.Manifold.SymmetricPower.BasepointIntersection.Factor
 public import TauCeti.Geometry.Manifold.SymmetricPower.Manifold
 import TauCeti.Analysis.Calculus.FDeriv.Comp
 
@@ -47,7 +48,7 @@ topological intersection number of the homotopy class of `u` with `V_z` is not f
   equation of `V_z` in such a chart.
 * `TauCeti.exists_basepointIntersectionOrder_eq_analyticOrderAt_prod`: at a tuple containing `z`,
   the order is that of the product, over the points `a` of the tuple in a coordinate patch of `z`
-  with chart `φ`, of `φ z - φ a`.
+  with chart `φ`, of `φ z - φ a` (`TauCeti.basepointDivisorFactor`).
 * `TauCeti.basepointIntersectionOrder_eq_zero_iff` and
   `TauCeti.basepointIntersectionOrder_eq_top_iff`: for a curve analytic in the chosen chart at
   `f w`, the order vanishes exactly off `V_z`; for a curve continuous at `w`, it is infinite
@@ -251,19 +252,20 @@ theorem basepointIntersectionOrder_eq_analyticOrderAt_sub {s : Sym α n} (hf : C
   · rw [basepointIntersectionOrder_eq_zero_of_notMem hz, eq_comm, analyticOrderAt_eq_zero]
     exact Or.inr fun h => hz ((hℓz _ hs).2 (sub_eq_zero.1 h))
 
-open Classical in
 /-- **The intersection order as a product over the tuple.** Let `z` be a point of the tuple `f w`.
 In the chosen elementary-symmetric chart at `f w`, the basepoint divisor `V_z` is the vanishing of
 the monic polynomial of the points of the tuple in an open coordinate patch `V` of `z`, with chart
 `φ` of the atlas, evaluated at `φ z`. So the intersection order of `f` with `V_z` at `w` is the
 order at `w` of the product, over the points `a` of `f t`, of `φ z - φ a` for `a ∈ V` and of `1`
-otherwise. Every point of `f w` lies in an open set equal to `V` or disjoint from it. -/
+otherwise (`TauCeti.basepointDivisorFactor`). Every point of `f w` lies in an open set equal to `V`
+or disjoint from it. -/
 theorem exists_basepointIntersectionOrder_eq_analyticOrderAt_prod (hf : ContinuousAt f w)
     (ha : AnalyticAt ℂ (fun t ↦ symChartAt (K := ℂ) (f w) (f t)) w) (hz : z ∈ f w) :
     ∃ (V : Set α) (φ : OpenPartialHomeomorph α ℂ), IsOpen V ∧ z ∈ V ∧ V ⊆ φ.source ∧
       φ ∈ atlas ℂ α ∧ (∀ a ∈ f w, ∃ W, IsOpen W ∧ a ∈ W ∧ (W = V ∨ Disjoint W V)) ∧
       basepointIntersectionOrder z f w = analyticOrderAt
-        (fun t ↦ ((f t : Multiset α).map fun a ↦ if a ∈ V then φ z - φ a else 1).prod) w := by
+        (fun t ↦ ((f t : Multiset α).map (basepointDivisorFactor V φ z)).prod) w := by
+  classical
   -- The chosen chart `C` at `f w` is built from disjoint coordinate patches `V i`; the points of
   -- `f w` lie in them, and `z` lies in the patch `V j`, with coordinate `φ`.
   obtain ⟨V, m, hm, hVo, hVsub, hVdisj, e, hne, hVmem, -, hC⟩ := symChartAt_spec (K := ℂ) (f w)
@@ -288,10 +290,10 @@ theorem exists_basepointIntersectionOrder_eq_analyticOrderAt_prod (hf : Continuo
   -- Its equation `ℓ + φ z ^ m j` is the product, over the points `a ∈ V j` of the tuple, of
   -- `φ z - φ a`.
   have hval : ∀ s ∈ C.source, ℓ (C s) + φ z ^ m j =
-      ((s : Multiset α).map fun a ↦ if a ∈ V j then φ z - φ a else 1).prod := by
+      ((s : Multiset α).map (basepointDivisorFactor (V j) φ z)).prod := by
     intro s hs
     obtain ⟨p, rfl⟩ := (hsrc s).1 hs
-    rw [hℓ, ← Multiset.prod_map_filter (· ∈ V j), Sym.filter_mem_sumSubtype hVdisj, hC]
+    rw [hℓ, prod_map_basepointDivisorFactor, Sym.filter_mem_sumSubtype hVdisj, hC]
     simp only [symOpenPartialHomeomorph_sumSubtype_apply_sigma]
     rw [add_comm, ← TauCeti.Polynomial.eval_monicOfCoeff, ← Sym.toMonic_eq_monicOfCoeff_coeffEquiv,
       Sym.eval_toMonic, Sym.coe_map, Multiset.map_map, Multiset.map_map]

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.List.Infix
 public import TauCeti.Combinatorics.Young.Schensted.Basic
 
 /-!
@@ -74,6 +75,20 @@ def IsLatticeWord (r : List ℕ) : Prop :=
 theorem isLatticeWord_iff {r : List ℕ} :
     r.IsLatticeWord ↔ ∀ p, p <+: r → ∀ i, p.count (i + 1) ≤ p.count i :=
   Iff.rfl
+
+/-- Being a lattice word is decidable: in each of the finitely many prefixes only the letters that
+occur have to be compared with the letters before them. -/
+instance : DecidablePred IsLatticeWord := fun r =>
+  decidable_of_iff (∀ p ∈ r.inits, ∀ k ∈ p, p.count k ≤ p.count (k - 1)) <| by
+    simp only [isLatticeWord_iff, mem_inits]
+    refine forall₂_congr fun p _ => ⟨fun h i => ?_, fun h k _ => ?_⟩
+    · -- a letter `i + 1` that does not occur occurs at most as often as `i`
+      by_cases hi : i + 1 ∈ p
+      · exact h _ hi
+      · simp [count_eq_zero_of_not_mem hi]
+    · cases k with
+      | zero => exact le_rfl
+      | succ i => exact h i
 
 /-- The empty word is a lattice word. -/
 @[simp]
