@@ -377,8 +377,8 @@ private theorem norm_dual_apply_sum_tmul_le
   let G := Submodule.span 𝕜 (Set.range f)
   have : FiniteDimensional 𝕜 G := FiniteDimensional.span_of_finite 𝕜 (Set.finite_range f)
   have hPnorm : ‖P‖ ≤ 1 := by simpa only [NNReal.coe_one] using hP1
-  have hTP : ‖T ∘L P‖ ≤ 1 := (T.opNorm_comp_le P).trans <|
-    (mul_le_mul_of_nonneg_right hT (norm_nonneg _)).trans (by simpa only [one_mul] using hPnorm)
+  have hTP : ‖T ∘L P‖ ≤ 1 := (T.opNorm_comp_le P).trans
+    ((mul_le_of_le_one_left (norm_nonneg _) hT).trans hPnorm)
   obtain ⟨S, hS, hSn, hSG⟩ :=
     (T ∘L P).exists_hasFiniteRange_norm_le_and_forall_mem_apply_eq (hP.comp_left T.toLinearMap) G hδ
   have hS1 : ‖S‖ ≤ 1 + δ := hSn.trans (mul_le_of_le_one_right (by positivity) hTP)
@@ -392,11 +392,11 @@ private theorem norm_dual_apply_sum_tmul_le
     simp [T, B]
   have herr : ‖φ u - z‖ ≤ δ * A := by
     rw [hdiff, Finset.mul_sum]
-    refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
-    have h := T.le_of_opNorm_le hT (x i - P (x i))
-    rw [one_mul, norm_sub_rev] at h
-    exact ((T _).le_opNorm _).trans
-      (mul_le_mul_of_nonneg_right (h.trans (hPx _ (Set.mem_range_self i)).le) (norm_nonneg _))
+    refine norm_sum_le_of_le _ fun i _ ↦ ?_
+    have hx : ‖x i - P (x i)‖ ≤ δ := by
+      rw [norm_sub_rev]
+      exact (hPx _ (Set.mem_range_self i)).le
+    simpa only [one_mul] using T.le_of_opNorm₂_le_of_le hT hx (le_refl ‖f i‖)
   have hz : ‖z‖ ≤ C * (1 + δ) := (norm_trace_mapL_le_of_hasFiniteRange u hS).trans
     (mul_le_mul_of_nonneg_left hS1 (norm_nonneg _))
   exact (norm_le_insert' _ _).trans_lt (by nlinarith)
