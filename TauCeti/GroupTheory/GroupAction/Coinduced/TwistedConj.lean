@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Cyclic.Shapiro
-public import TauCeti.GroupTheory.GroupAction.Coinduced
+public import TauCeti.GroupTheory.Coset.PowTransversal
+public import TauCeti.GroupTheory.GroupAction.Coinduced.Transversal
 public import TauCeti.GroupTheory.SemidirectProduct.InlConjClasses
 import TauCeti.GroupTheory.SemidirectProduct
 
@@ -19,7 +20,7 @@ Let `H` be a subgroup of a group `W` that acts on a group `A` through `α : H �
 that every right coset `H x` contains exactly one of the elements `1, w, …, w ^ (m - 1)`. Then
 `w ^ m ∈ H` (`Subgroup.pow_mem_of_forall_existsUnique_mul_inv_pow_mem`), and an element `b` of `C`
 is determined by its values `b (w ^ i)` for `i < m`, which can be prescribed
-(`MonoidHom.bijective_coindSubgroup_apply_pow`).
+(`MonoidHom.bijective_coindSubgroup_apply_of_forall_existsUnique`).
 
 So `C`, with the automorphism `F` by which `w` acts, is coinduced from `A`, with the automorphism
 `τ = α (w ^ m)`, along evaluation at `1`, and Shapiro's lemma for twisted conjugacy
@@ -44,10 +45,11 @@ over the Frobenius element `w ^ m` of `L`, among which lie the Satake parameters
 
 ## Main results
 
-* `MonoidHom.bijective_coindSubgroup_apply_pow`: the coinduced group in the coordinates
-  `b ↦ (b (w ^ i))ᵢ`.
 * `MonoidHom.coindEval_twistedNorm_coindAction`: the norm is `b 1 * b w * ⋯ * b (w ^ (m - 1))`.
 * `MonoidHom.coe_coindInlConjClassesEquiv_mk`: the bijection is induced by the `m`-th power.
+* `MonoidHom.coindTwistedConjClassesEquiv_symm_mk` and
+  `MonoidHom.coe_coindInlConjClassesEquiv_symm_mk`: the inverse bijections, through the elements
+  `b` with `b 1 = a` and `b (w ^ i) = 1` for `0 < i < m`.
 
 ## References
 
@@ -61,79 +63,12 @@ open SemidirectProduct
 
 variable {W A : Type*} [Group W] [Group A] {H : Subgroup W} {w : W} {m : ℕ}
 
-namespace Subgroup
-
-/-- If every right coset of `H` contains exactly one of the elements `w ^ i` with `i < m`, then
-`w ^ m ∈ H`. -/
-theorem pow_mem_of_forall_existsUnique_mul_inv_pow_mem
-    (hw : ∀ x : W, ∃! i : Fin m, x * (w ^ (i : ℕ))⁻¹ ∈ H) : w ^ m ∈ H := by
-  obtain ⟨i, hi, -⟩ := hw (w ^ m)
-  have hm : 0 < m := i.pos
-  -- The coset of `1` contains `w ^ 0` and, if `0 < i`, also `w ^ (m - i)`, which is excluded.
-  have hwi : w ^ m * (w ^ (i : ℕ))⁻¹ = w ^ (m - i) := by
-    rw [← pow_sub _ i.is_lt.le]
-  rw [hwi] at hi
-  by_cases h0 : (i : ℕ) = 0
-  · simpa [h0] using hi
-  · have h := (hw 1).unique (y₁ := ⟨0, hm⟩) (y₂ := ⟨m - i, by omega⟩) (by simp)
-      (by simpa using inv_mem hi)
-    simp only [Fin.ext_iff] at h
-    omega
-
-end Subgroup
-
 namespace MonoidHom
 
-variable (α : H →* MulAut A)
+variable {α : H →* MulAut A}
 
-/-- The iterates of the action of `w` on the coinduced group are the actions of the powers
-of `w`. -/
-theorem iterate_coindAction_apply (w : W) (i : ℕ) (b : α.coindSubgroup) :
-    (⇑(α.coindAction w))^[i] b = α.coindAction (w ^ i) b := by
-  induction i with
-  | zero => simp
-  | succ i ih => rw [Function.iterate_succ_apply', ih, pow_succ', map_mul, MulAut.mul_apply]
-
-variable {α}
-
-/-- **The coinduced group in the coordinates given by the powers of `w`.** If every right coset
-of `H` contains exactly one of the elements `w ^ i` with `i < m`, then an element `b` of the
-coinduced group is determined by its values `b (w ^ i)`, and these values can be prescribed. -/
-theorem bijective_coindSubgroup_apply_pow
-    (hw : ∀ x : W, ∃! i : Fin m, x * (w ^ (i : ℕ))⁻¹ ∈ H) :
-    Function.Bijective fun (b : α.coindSubgroup) (i : Fin m) ↦ (b : W → A) (w ^ (i : ℕ)) := by
-  choose j hj hj' using hw
-  -- The value at `x` is determined by the value at the representative `w ^ j x` of `H x`.
-  have hval (b : α.coindSubgroup) (x : W) :
-      (b : W → A) x = α ⟨_, hj x⟩ ((b : W → A) (w ^ (j x : ℕ))) := by
-    rw [← coindSubgroup_apply_mul, inv_mul_cancel_right]
-  have hjpow (i : Fin m) : j (w ^ (i : ℕ)) = i := (hj' _ i (by simp)).symm
-  refine ⟨fun b c hbc ↦ Subtype.ext (funext fun x ↦ ?_), fun p ↦ ?_⟩
-  · rw [hval b, hval c]
-    exact congrArg _ (congrFun hbc (j x))
-  · have hjmul (h : H) (x : W) : j (h * x) = j x := by
-      refine (hj' _ _ ?_).symm
-      simpa only [mul_assoc] using H.mul_mem h.property (hj x)
-    refine ⟨⟨fun x ↦ α ⟨_, hj x⟩ (p (j x)), mem_coindSubgroup.2 fun h x ↦ ?_⟩,
-      funext fun i ↦ ?_⟩
-    · rw [← MulAut.mul_apply, ← map_mul]
-      exact congrArg₂ (fun (u : H) a ↦ α u a)
-        (Subtype.ext (by simp only [Subgroup.coe_mul, hjmul, mul_assoc]))
-        (congrArg p (hjmul h x))
-    · beta_reduce
-      exact (congrArg₂ (fun (u : H) a ↦ α u a) (Subtype.ext (a2 := (1 : H)) (by simp [hjpow]))
-        (congrArg p (hjpow i))).trans (by simp)
-
-/-- Evaluation at `1` intertwines the action of `w ^ m` on the coinduced group with the action of
-`w ^ m` on `A`, if `w ^ m ∈ H`. -/
-theorem coindEval_iterate_coindAction (hm : w ^ m ∈ H) (b : α.coindSubgroup) :
-    α.coindEval ((⇑(α.coindAction w : α.coindSubgroup →* α.coindSubgroup))^[m] b) =
-      (α ⟨w ^ m, hm⟩ : A →* A) (α.coindEval b) := by
-  rw [MonoidHom.coe_ofClass, iterate_coindAction_apply, coindEval_apply, coindAction_apply_coe,
-    one_mul, coindEval_apply, MonoidHom.coe_ofClass, ← coindSubgroup_apply_coe]
-
-/-- The norm of `b` for the action of `w`, evaluated at `1`, is
-`b 1 * b w * ⋯ * b (w ^ (m - 1))`. -/
+/-- The `n`-th norm of `b` for the action of `w`, evaluated at `1`, is
+`b 1 * b w * ⋯ * b (w ^ (n - 1))`. -/
 theorem coindEval_twistedNorm_coindAction (n : ℕ) (b : α.coindSubgroup) :
     α.coindEval ((α.coindAction w : α.coindSubgroup →* α.coindSubgroup).twistedNorm n b) =
       ((List.range n).map fun i ↦ (b : W → A) (w ^ i)).prod := by
@@ -150,7 +85,8 @@ action of `w`, are bijective. -/
 private theorem bijective_coindEval_iterate_coindAction :
     Function.Bijective fun (b : α.coindSubgroup) (i : Fin m) ↦
       α.coindEval ((⇑(α.coindAction w : α.coindSubgroup →* α.coindSubgroup))^[i] b) := by
-  simpa [-map_pow, iterate_coindAction_apply] using bijective_coindSubgroup_apply_pow (α := α) hw
+  simpa [-map_pow, iterate_coindAction_apply] using
+    bijective_coindSubgroup_apply_of_forall_existsUnique (α := α) hw
 
 /-- **Shapiro's lemma for twisted conjugacy in a coinduced group.** If every right coset of `H`
 contains exactly one of the elements `w ^ i` with `i < m`, then the norm
@@ -167,11 +103,22 @@ noncomputable def coindTwistedConjClassesEquiv :
 
 /-- The bijection `MonoidHom.coindTwistedConjClassesEquiv` sends the class of `b` to the class of
 `b 1 * b w * ⋯ * b (w ^ (m - 1))`. -/
+@[simp]
 theorem coindTwistedConjClassesEquiv_mk (b : α.coindSubgroup) :
     coindTwistedConjClassesEquiv hw (TwistedConjClasses.mk _ b) =
       TwistedConjClasses.mk _ ((List.range m).map fun i ↦ (b : W → A) (w ^ i)).prod := by
   rw [coindTwistedConjClassesEquiv, TwistedConjClasses.normEquiv_apply,
     TwistedConjClasses.norm_mk, coindEval_twistedNorm_coindAction]
+
+/-- The inverse of `MonoidHom.coindTwistedConjClassesEquiv` sends the class of `a` to the class of
+any `b` with `b 1 = a` and `b (w ^ i) = 1` for `0 < i < m`. -/
+theorem coindTwistedConjClassesEquiv_symm_mk {a : A} {b : α.coindSubgroup}
+    (hb : (b : W → A) 1 = a) (hb' : ∀ i, 0 < i → i < m → (b : W → A) (w ^ i) = 1) :
+    (coindTwistedConjClassesEquiv hw).symm (TwistedConjClasses.mk _ a) =
+      TwistedConjClasses.mk _ b := by
+  rw [coindTwistedConjClassesEquiv]
+  exact TwistedConjClasses.normEquiv_symm_mk _ _ _ (by rwa [coindEval_apply]) fun i hi him ↦ by
+    simpa [-map_pow, iterate_coindAction_apply] using hb' i hi him
 
 /-- **The `m`-th power on classes of semidirect products.** If every right coset of `H` contains
 exactly one of the elements `w ^ i` with `i < m`, then the classes under conjugation by the
@@ -187,6 +134,7 @@ noncomputable def coindInlConjClassesEquiv :
 
 /-- The bijection `MonoidHom.coindInlConjClassesEquiv` sends the class of `x` to the class of
 `((x ^ m).left 1, w ^ m)`. -/
+@[simp]
 theorem coe_coindInlConjClassesEquiv_mk (x : α.coindSubgroup ⋊[α.coindAction] W)
     (hx : (InlConjClasses.mk x).right = w) :
     (coindInlConjClassesEquiv hw ⟨InlConjClasses.mk x, hx⟩ : InlConjClasses α) =
@@ -194,9 +142,20 @@ theorem coe_coindInlConjClassesEquiv_mk (x : α.coindSubgroup ⋊[α.coindAction
         ⟨w ^ m, H.pow_mem_of_forall_existsUnique_mul_inv_pow_mem hw⟩⟩ := by
   obtain rfl : x.right = w := (InlConjClasses.right_mk x).symm.trans hx
   rw [coindInlConjClassesEquiv, Equiv.trans_apply, Equiv.trans_apply,
-    InlConjClasses.twistedConjClassesEquiv_symm_mk, coindTwistedConjClassesEquiv,
-    TwistedConjClasses.normEquiv_apply, TwistedConjClasses.norm_mk,
-    InlConjClasses.coe_twistedConjClassesEquiv_mk, pow_left, coindEval_apply,
-    MulEquiv.toMonoidHom_eq_coe]
+    InlConjClasses.twistedConjClassesEquiv_symm_mk, coindTwistedConjClassesEquiv]
+  simp [pow_left]
+
+/-- The inverse of `MonoidHom.coindInlConjClassesEquiv` sends the class of `x` to the class of
+`(b, w)` for any `b` with `b 1 = x.left` and `b (w ^ i) = 1` for `0 < i < m`. -/
+theorem coe_coindInlConjClassesEquiv_symm_mk (x : A ⋊[α] H)
+    (hx : (InlConjClasses.mk x).right =
+      ⟨w ^ m, H.pow_mem_of_forall_existsUnique_mul_inv_pow_mem hw⟩)
+    {b : α.coindSubgroup} (hb : (b : W → A) 1 = x.left)
+    (hb' : ∀ i, 0 < i → i < m → (b : W → A) (w ^ i) = 1) :
+    ((coindInlConjClassesEquiv hw).symm ⟨InlConjClasses.mk x, hx⟩ :
+        InlConjClasses α.coindAction) = InlConjClasses.mk ⟨b, w⟩ := by
+  rw [coindInlConjClassesEquiv, Equiv.symm_trans_apply, Equiv.symm_trans_apply, Equiv.symm_symm,
+    InlConjClasses.twistedConjClassesEquiv_symm_mk, coindTwistedConjClassesEquiv_symm_mk hw hb hb',
+    InlConjClasses.coe_twistedConjClassesEquiv_mk]
 
 end MonoidHom
