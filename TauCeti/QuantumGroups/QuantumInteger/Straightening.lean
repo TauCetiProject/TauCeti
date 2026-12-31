@@ -39,6 +39,8 @@ type `A₂` agree.
 * `TauCeti.quantumDividedPower_mul_quantumDividedPower_of_mul_eq_smul_mul_add_of_le`,
   `TauCeti.quantumDividedPower_mul_quantumDividedPower_of_mul_eq_smul_mul_add_of_ge`: the
   straightening formula, if the quantum factorial of the larger exponent is not zero.
+* `TauCeti.quantumDividedPower_mul_quantumDividedPower_of_mul_eq_smul_mul_add_smul`: the
+  straightening formula for a scaled middle vector `c t`, in either order of the exponents.
 * `TauCeti.quantumDividedPower_mul_mul_eq_sum_right_of_mul_eq_smul_mul_add_of_le`,
   `TauCeti.quantumDividedPower_mul_mul_eq_sum_left_of_mul_eq_smul_mul_add_of_le`: the products
   `a^(l) b^(m) a^(n)` and `b^(n) a^(m) b^(l)` for `n ≤ m`, if the quantum factorials of `m` and
@@ -229,8 +231,10 @@ theorem quantumDividedPower_mul_quantumDividedPower_of_mul_eq_smul_mul_add_of_ge
   refine sum_congr rfl fun k _ => ?_
   rw [MulOpposite.op_smul, mul_comm (n - k), mul_assoc]
 
-/-- Straightening with a scaled middle vector. If `b a = u a b + c t`, the coefficient
-of the ordered monomial with middle exponent `k` acquires the factor `c^k`. -/
+/-- Straightening with a scaled middle vector. If `b a = u a b + c t`, `t a = u⁻¹ a t`,
+`b t = u⁻¹ t b` and the quantum factorial of `max m n` is nonzero, then
+`b^(m) a^(n) = ∑ₖ u^((m - k)(n - k)) c^k a^(n - k) t^(k) b^(m - k)`,
+where `0 ≤ k ≤ min m n`. -/
 theorem quantumDividedPower_mul_quantumDividedPower_of_mul_eq_smul_mul_add_smul
     {c : K} (hba : b * a = u • (a * b) + c • t) (hta : t * a = u⁻¹ • (a * t))
     (hbt : b * t = u⁻¹ • (t * b)) {m n : ℕ} (hmn : quantumFactorial u (max m n) ≠ 0) :
