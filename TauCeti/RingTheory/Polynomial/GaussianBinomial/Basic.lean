@@ -870,7 +870,7 @@ theorem gaussianBinomialInt_succ' (t : R) (n : ℕ) (k : ℤ) :
     simp only [gaussianBinomialInt_natCast]
     exact gaussianBinomial_succ_succ' t n k
 
-/-- A row of Gaussian binomial coefficients is supported on the integer interval `[0, n]`. -/
+/-- Each row of Gaussian binomial coefficients indexed by `ℤ` has finite support. -/
 theorem hasFiniteSupport_gaussianBinomialInt (t : R) (n : ℕ) :
     (gaussianBinomialInt t n).HasFiniteSupport := by
   refine (Set.finite_Icc (0 : ℤ) n).subset fun k hk ↦ ?_

@@ -288,7 +288,10 @@ private theorem altSum_add_two (t : R) (a : ℕ) (e : ℤ → ℕ)
     altSum t a e (n + 2) = altSum t a e (n + 1) + t ^ (n + 1 + a) * altSum t a e n := by
   let f (j : ℕ) (h : ℤ) := negOnePowCast R h * t ^ e h *
     gaussianBinomialInt t (n + j + a) ((((n + j : ℕ) : ℤ) - 5 * h) / 2)
-  let c (j : ℕ) := if j = 0 then t ^ (n + 1 + a) else if j = 1 then 1 else -1
+  let c : ℕ → R
+    | 0 => t ^ (n + 1 + a)
+    | 1 => 1
+    | _ => -1
   have hfin (j : ℕ) (_ : j ∈ Finset.range 3) : HasFiniteSupport (f j) :=
     hasFiniteSupport_of_gaussianBinomialInt t (n + j + a) (n + j : ℕ) fun h h₀ ↦ by
       simp only [f, h₀, mul_zero]
@@ -297,13 +300,12 @@ private theorem altSum_add_two (t : R) (a : ℕ) (e : ℤ → ℕ)
       rw [altSumDefect, h₀, mul_zero]
   have hterm (h : ℤ) : ∑ j ∈ Finset.range 3, c j • f j h =
       altSumDefect t a e n (h + 1) - altSumDefect t a e n h := by
-    simp [Finset.sum_range_succ, c, smul_eq_mul]
-    dsimp only [f]
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, smul_eq_mul, c, f]
     linear_combination -altSum_term_sub t a e he n h
-  have hsum : t ^ (n + 1 + a) * altSum t a e n + altSum t a e (n + 1) -
-      altSum t a e (n + 2) = 0 := by
-    simpa [Finset.sum_range_succ, c, smul_eq_mul, sub_eq_add_neg, altSum, f] using
-      sum_smul_finsum_eq_zero_of_telescoping hterm hfin hD
+  have hsum := sum_smul_finsum_eq_zero_of_telescoping hterm hfin hD
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, smul_eq_mul, c] at hsum
+  change t ^ (n + 1 + a) * altSum t a e n + 1 * altSum t a e (n + 1) +
+    -1 * altSum t a e (n + 2) = 0 at hsum
   linear_combination -hsum
 
 /-- For odd `c` with `0 ≤ c ≤ 5`, `e h = h (5h + c) / 2` is a natural number with

@@ -36,7 +36,11 @@ local notation "binom" => gaussianBinomialInt (1 : ℤ)
 theorem finsum_binom_succ (n : ℕ) : ∑ᶠ k, binom (n + 1) k = 2 * ∑ᶠ k, binom n k := by
   have h := sum_mul_finsum_eq_zero_of_telescoping (J := 1) (n := n) ![2, -1] (F := binom)
     (G := fun n k ↦ binom n (k - 1))
-    (fun k ↦ by simp [Fin.sum_univ_two, gaussianBinomialInt_succ]; ring)
+    (fun k ↦ by
+      simp only [Nat.reduceAdd, Fin.sum_univ_two, Fin.val_zero, Fin.val_one, add_zero,
+        Matrix.cons_val_zero, Matrix.cons_val_one, eval_ofNat, eval_neg, eval_one,
+        gaussianBinomialInt_succ, one_pow, one_mul, add_sub_cancel_right]
+      ring)
     (fun j _ ↦ hasFiniteSupport_gaussianBinomialInt (1 : ℤ) _)
     ((hasFiniteSupport_gaussianBinomialInt (1 : ℤ) n).fun_comp_of_injective
       (sub_left_injective (b := 1)))
