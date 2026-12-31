@@ -10,7 +10,7 @@ public import TauCeti.GroupTheory.Subgroup.IwahoriFactorization
 public import TauCeti.RepresentationTheory.HeckeOperator.Basic
 public import TauCeti.RepresentationTheory.Invariants
 import TauCeti.GroupTheory.GroupAction.ConjAct
-import TauCeti.RepresentationTheory.Intertwining
+import TauCeti.RepresentationTheory.Intertwining.Subgroup
 import TauCeti.RepresentationTheory.Jacquet
 
 /-!

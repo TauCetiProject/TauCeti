@@ -12,7 +12,9 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular
 
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.DiagonalConjugation
 import TauCeti.RepresentationTheory.Coinvariants
+import TauCeti.RepresentationTheory.Coinvariants.Restriction
 import TauCeti.RepresentationTheory.Intertwining
+import TauCeti.RepresentationTheory.Intertwining.Subgroup
 
 /-!
 # The unnormalised Jacquet module and its projection
@@ -190,7 +192,7 @@ theorem IntertwiningMap.apply_mul_map_mul_apply {A G M V W : Type*} [CommRing A]
     (hN : Coinvariants.ker (ρ.comp N.subtype) ≤ LinearMap.ker pr.toLinearMap) {n : G} (hn : n ∈ N)
     (m : M) (g : G) (v : V) : pr (ρ (n * φ m * g) v) = J m (pr (ρ g v)) := by
   rw [map_mul, map_mul, mul_apply_eq_comp, mul_apply_eq_comp, ← pr.apply_map_apply]
-  exact map_apply_eq_of_coinvariantsKer_le (ρ.comp N.subtype) hN ⟨n, hn⟩ _
+  exact ρ.map_apply_eq_of_coinvariantsKer_comp_subtype_le hN hn _
 
 end Coinvariants
 

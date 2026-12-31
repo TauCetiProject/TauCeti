@@ -14,6 +14,7 @@ import TauCeti.Algebra.Group.Semiconj
 import TauCeti.Data.Set.Function
 import TauCeti.GroupTheory.Subgroup.IwahoriFactorization
 import TauCeti.LinearAlgebra.End.Basic
+import TauCeti.RepresentationTheory.Intertwining.Subgroup
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 
 /-!

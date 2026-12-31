@@ -12,7 +12,7 @@ public import TauCeti.Topology.Algebra.Group.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 public import TauCeti.RepresentationTheory.Invariants
 import TauCeti.Algebra.Module.NatInt
-import TauCeti.RepresentationTheory.Coinvariants
+import TauCeti.RepresentationTheory.Coinvariants.Restriction
 
 /-!
 # The averaging projector onto the invariants of a compact group
@@ -472,7 +472,7 @@ theorem map_smoothAverage_apply_of_exists_eq_mul {G M W' : Type*} [Group G] [Top
   refine map_smoothAverage_of_forall_apply_eq (ρ.comp C.subtype) hC f fun c ↦ ?_
   obtain ⟨n, hn, m, hm, l, hl, hc⟩ := hdec c c.property
   have hker : f (ρ n (ρ (φ m) v)) = f (ρ (φ m) v) :=
-    map_apply_eq_of_coinvariantsKer_le (ρ.comp N.subtype) hN ⟨n, hn⟩ _
+    ρ.map_apply_eq_of_coinvariantsKer_comp_subtype_le hN hn _
   calc f ((ρ.comp C.subtype) c v) = f (ρ n (ρ (φ m) (ρ l v))) := by
         simp only [MonoidHom.comp_apply, Subgroup.coe_subtype, hc, map_mul, mul_apply_eq_comp]
     _ = f v := by rw [hL l hl, hker, hM m hm]
