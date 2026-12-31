@@ -313,8 +313,8 @@ theorem frobeniusEquiv_algebraMap (x : Wᵇ) :
 /-- The Frobenius of `ℛ` fixes the image of the localization `O[1/π]`, for instance the
 nonarchimedean local field with ring of integers `O`. -/
 @[simp]
-theorem frobeniusEquiv_awayLift {E : Type*} [CommRing E] [Algebra O E] [IsLocalization.Away π E]
-    (a : E) :
+theorem frobeniusEquiv_awayLift {E : Type*} [CommSemiring E] [Algebra O E]
+    [IsLocalization.Away π E] (a : E) :
     frobeniusEquiv hpow hπ hc (IsLocalization.Away.lift π isUnit_algebraMap_self a) =
       IsLocalization.Away.lift π isUnit_algebraMap_self a :=
   RingHom.congr_fun (IsLocalization.ringHom_ext (.powers π) (RingHom.ext fun x ↦ by simp) :

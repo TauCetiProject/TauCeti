@@ -31,10 +31,11 @@ annuli are equivalent, including the norms on circles. So a closed subgroup of s
 closed subgroup of a finite power of the Banach ring of functions on a single annulus.
 
 The Frobenius identifies the norm of `y` on the circle with exponent `q u` with the norm of `φ(y)`
-on the circle with exponent `u`. So the first equation bounds the norm on a circle by the norm on
-the circle with `q` times its exponent, and the second equation bounds it the other way round. The
-norm on an annulus is the maximum of the norms on its boundary circles, which gives the exponents in
-between.
+on the circle with exponent `u`. So, by the first equation, the norm of `y` on the circle with
+exponent `u` is at most `‖M‖` times its norm on the circle with exponent `q u`, and by the second
+equation the latter is at most `‖N‖` times the former. Here `‖M‖` and `‖N‖` are the norms of the
+matrices on the circle with exponent `u`. The norm on an annulus is the maximum of the norms on its
+boundary circles, which gives bounds, with a constant factor, for the exponents in between.
 
 ## Main results
 
@@ -91,8 +92,9 @@ private theorem comp_restrict {κ' : Type*} (h : r ≤ q * r) {s t : ℝ} (hs : 
       puncturedDiscToInterval hs hst (htr.trans h) ∘ y :=
   funext fun k ↦ by simp
 
-/-- The equation `ρ(y) = M φ(y)` bounds the norm of `y` on the annulus with exponents in `[s, t]` by
-the norm on the one with exponents in `[q s, q t]`. -/
+/-- If `ρ(y) = M φ(y)`, then the norm of `y` on the annulus with exponents in `[s, t]` is at most
+`‖M‖` times its norm on the annulus with exponents in `[q s, q t]`, where `‖M‖` is the norm of `M`
+on the annulus with exponents in `[s, t]`. -/
 private theorem norm_le_of_restrict_eq (h : r ≤ q * r) {M : Matrix κ κ (D r)} {y : κ → D (q * r)}
     (hy : puncturedDiscRestrict hpow hπ hc h ∘ y = M *ᵥ (puncturedDiscFrobenius hpow hπ hc r ∘ y))
     {s t : ℝ} (hs : 0 < s) (hst : s ≤ t) (htr : t ≤ r) :
@@ -104,8 +106,9 @@ private theorem norm_le_of_restrict_eq (h : r ≤ q * r) {M : Matrix κ κ (D r)
   rw [← comp_restrict h, hy, ← norm_puncturedDiscToInterval_comp_puncturedDiscFrobenius_comp]
   exact norm_puncturedDiscToInterval_comp_mulVec_le ..
 
-/-- The equation `φ(y) = N ρ(y)` bounds the norm of `y` on the annulus with exponents in
-`[q s, q t]` by the norm on the one with exponents in `[s, t]`. -/
+/-- If `φ(y) = N ρ(y)`, then the norm of `y` on the annulus with exponents in `[q s, q t]` is at
+most `‖N‖` times its norm on the annulus with exponents in `[s, t]`, where `‖N‖` is the norm of `N`
+on the annulus with exponents in `[s, t]`. -/
 private theorem norm_le_of_frobenius_eq (h : r ≤ q * r) {N : Matrix κ κ (D r)} {y : κ → D (q * r)}
     (hy : puncturedDiscFrobenius hpow hπ hc r ∘ y = N *ᵥ (puncturedDiscRestrict hpow hπ hc h ∘ y))
     {s t : ℝ} (hs : 0 < s) (hst : s ≤ t) (htr : t ≤ r) :
@@ -118,7 +121,8 @@ private theorem norm_le_of_frobenius_eq (h : r ≤ q * r) {N : Matrix κ κ (D r
     ← comp_restrict h hs hst htr]
   exact norm_puncturedDiscToInterval_comp_mulVec_le ..
 
-/-- Bounds for the norms on the two boundary circles give a bound for the norm on the annulus. -/
+/-- If the norms of `y` on the two boundary circles of an annulus are at most `C B` and `C' B`, then
+its norm on the annulus is at most `max C C' * B`. -/
 private theorem norm_le_max_mul {s t : ℝ} (hs : 0 < s) (hst : s ≤ t) (htr : t ≤ r) {y : κ → D r}
     {B C C' : ℝ} (hB : 0 ≤ B)
     (hC : ‖puncturedDiscToInterval hs le_rfl (hst.trans htr) ∘ y‖ ≤ C * B)
@@ -146,10 +150,11 @@ theorem exists_forall_norm_puncturedDiscToInterval_le (h : r ≤ q * r) (M N : M
   let S : Set (κ → D (q * r)) := {y | puncturedDiscRestrict hpow hπ hc h ∘ y =
     M *ᵥ (puncturedDiscFrobenius hpow hπ hc r ∘ y) ∧ puncturedDiscFrobenius hpow hπ hc r ∘ y =
       N *ᵥ (puncturedDiscRestrict hpow hπ hc h ∘ y)}
-  -- `P u`: the norm on the circle with exponent `u` is bounded by the given one.
+  -- `P u`: the norm on the circle with exponent `u` is at most a constant times the given one.
   let P (u : ℝ) : Prop := ∀ (hu : 0 < u) (hur : u ≤ q * r), ∃ C, ∀ y ∈ S,
     ‖puncturedDiscToInterval hu le_rfl hur ∘ y‖ ≤ C * ‖puncturedDiscToInterval hs hst htr ∘ y‖
-  -- The first equation bounds the circle `u / q` by the circle `u`, the second one conversely.
+  -- By the first equation, the norm on the circle `u / q` is at most `‖M‖` times the one on the
+  -- circle `u`; by the second equation, the latter is at most `‖N‖` times the former.
   have hdiv (u : ℝ) (hu : u ∈ Ioc 0 (q * r)) : P (u / q) ↔ P u := by
     have hu' : 0 < u / q := div_pos hu.1 hq
     have hur' : u / q ≤ r := (div_le_iff₀' hq).2 hu.2
