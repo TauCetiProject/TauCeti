@@ -40,7 +40,9 @@ exactly the eigenvectors of fixed degree, with eigenvalue `h`.
 ## Main definitions
 
 * `TauCeti.lameTypeFactor k s c d z`: the type factor `sn^s cn^c dn^d` at `z`.
-* `TauCeti.lameTypeDegree s c d`: its number of factors `s + c + d`.
+* `TauCeti.typeFactorSq k s c d`: the polynomial `ξ^s (1 − ξ)^c (1 − k²ξ)^d`, whose value at
+  `ξ = sn² z` is the square of the type factor (`TauCeti.lameTypeFactor_sq`).
+* `TauCeti.lameTypeDegree s c d`: the number `s + c + d` of factors of the type factor.
 * `TauCeti.lamePolynomialOperator ν k s c d`: the linear operator `L` on `ℝ[X]` with
   `L P = −4ξ(1 − ξ)(1 − k²ξ) P'' − 2A(ξ) P' + (h₀ + (ν(ν + 1) − t(t + 1)) k² ξ) P`, where
   `A(ξ) = (1 + 2s)(1 − ξ)(1 − k²ξ) − (1 + 2c) ξ(1 − k²ξ) − (1 + 2d) k² ξ(1 − ξ)`,
@@ -879,11 +881,19 @@ theorem lameTypeFactor_mul_eval_add_two_mul_legendreK {k : ℝ} (hk : k ^ 2 < 1)
   ring
 
 /-- The polynomial `ξ^s (1 - ξ)^c (1 - k²ξ)^d`, whose value at `ξ = sn² z` is the square of the
-type factor `sn^s cn^c dn^d` at `z`. -/
-private def typeFactorSq (k : ℝ) (s c d : Bool) : ℝ[X] :=
+type factor `sn^s cn^c dn^d` at `z` (`TauCeti.lameTypeFactor_sq`). -/
+def typeFactorSq (k : ℝ) (s c d : Bool) : ℝ[X] :=
   (if s then X else 1) * (if c then 1 - X else 1) * (if d then 1 - C (k ^ 2) * X else 1)
 
-private theorem lameTypeFactor_sq {k : ℝ} (hk : k ^ 2 ≤ 1) (s c d : Bool) (z : ℝ) :
+/-- The defining formula of `typeFactorSq`. -/
+theorem typeFactorSq_def (k : ℝ) (s c d : Bool) :
+    typeFactorSq k s c d =
+      (if s then X else 1) * (if c then 1 - X else 1) *
+        (if d then 1 - C (k ^ 2) * X else 1) := (rfl)
+
+/-- For `k² ≤ 1`, the square of the type factor `sn^s cn^c dn^d` at `z` is the value of
+`ξ^s (1 - ξ)^c (1 - k²ξ)^d` at `ξ = sn² z`. -/
+theorem lameTypeFactor_sq {k : ℝ} (hk : k ^ 2 ≤ 1) (s c d : Bool) (z : ℝ) :
     lameTypeFactor k s c d z ^ 2 = (typeFactorSq k s c d).eval (jacobiSn k z ^ 2) := by
   have hcn : jacobiCn k z ^ 2 = 1 - jacobiSn k z ^ 2 := by
     linear_combination Real.jacobiSn_sq_add_jacobiCn_sq k z
@@ -900,14 +910,16 @@ private theorem eval_typeFactorSq_mul_sq {k : ℝ} (hk : k ^ 2 ≤ 1) (s c d : B
       (lameTypeFactor k s c d z * P.eval (jacobiSn k z ^ 2)) ^ 2 := by
   rw [eval_mul, eval_pow, ← lameTypeFactor_sq hk, mul_pow]
 
-private theorem typeFactorSq_ne_zero (k : ℝ) (s c d : Bool) : typeFactorSq k s c d ≠ 0 := by
+/-- The polynomial `ξ^s (1 - ξ)^c (1 - k²ξ)^d` is nonzero, also for `k = 0`. -/
+theorem typeFactorSq_ne_zero (k : ℝ) (s c d : Bool) : typeFactorSq k s c d ≠ 0 := by
   have h₁ : (1 - X : ℝ[X]) ≠ 0 := fun h ↦ by simpa using congrArg (eval 0) h
   have h₂ : (1 - C (k ^ 2) * X : ℝ[X]) ≠ 0 := fun h ↦ by simpa using congrArg (eval 0) h
   rw [typeFactorSq]
   refine mul_ne_zero (mul_ne_zero ?_ ?_) ?_ <;> split_ifs <;>
     first | exact one_ne_zero | exact X_ne_zero | exact h₁ | exact h₂
 
-private theorem natDegree_typeFactorSq {k : ℝ} (hk₀ : k ≠ 0) (s c d : Bool) :
+/-- For `k ≠ 0`, the polynomial `ξ^s (1 - ξ)^c (1 - k²ξ)^d` has degree `s + c + d`. -/
+theorem natDegree_typeFactorSq {k : ℝ} (hk₀ : k ≠ 0) (s c d : Bool) :
     (typeFactorSq k s c d).natDegree = lameTypeDegree s c d := by
   have h₁ : (1 - X : ℝ[X]).natDegree = 1 := by compute_degree!
   have h₂ : (1 - C k ^ 2 * X : ℝ[X]).natDegree = 1 := by compute_degree!
