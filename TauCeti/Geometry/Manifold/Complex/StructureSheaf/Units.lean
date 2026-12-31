@@ -122,6 +122,9 @@ def comap : holomorphicUnitsSheaf J Y ⟶
 @[simp]
 theorem comap_app (U : (Opens (TopCat.of Y))ᵒᵖ) : (comap hf).hom.app U =
     AddCommGrpCat.ofHom (Units.map (precomp I X f hf U).toMonoidHom).toAdditive :=
+  -- By definition, `Sheaf.additiveUnitsFunctor` applies `CommRingCat.additiveUnits` to components,
+  -- and that functor sends a ring homomorphism to its restriction to units. Neither side displays
+  -- `additiveUnits.map`, so `rw` has nothing to match.
   congrArg CommRingCat.additiveUnits.map (homOfContMDiff_app I X f hf U)
 
 /-- The pullback of a nowhere vanishing holomorphic function `g` takes the value `g (f x)` at

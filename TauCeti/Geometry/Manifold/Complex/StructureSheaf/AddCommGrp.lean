@@ -75,6 +75,9 @@ def comap : holomorphicAddCommGrpSheaf J Y ⟶
 @[simp]
 theorem comap_app (U : (Opens (TopCat.of Y))ᵒᵖ) : (comap hf).hom.app U = AddCommGrpCat.ofHom
     (holomorphicStructureSheafModules.precompLinearMap I X f hf U).toAddMonoidHom :=
+  -- By definition, the component of a whiskered morphism is the image of the component under
+  -- `forget₂`, and `forget₂` sends a linear map to the underlying additive map. Neither side
+  -- displays `forget₂.map`, so `rw` has nothing to match.
   congrArg (forget₂ (ModuleCat.{u} ℂ) AddCommGrpCat.{u}).map
     (holomorphicStructureSheafModules.homOfContMDiff_app I X f hf U)
 
@@ -168,6 +171,7 @@ or as a term. -/
 theorem ofLocallyConstant_app_apply {U : Opens X} (n : LocallyConstant U ℤ) (x : U) :
     holomorphicStructureSheafModules.toFun I X (op U)
       ((ofLocallyConstant I X).hom.app (op U) n) x = n x :=
+  -- `(ofLocallyConstant I X).hom.app (op U)` is `ofLocallyConstantHom I X U` by definition.
   ofLocallyConstantHom_apply_apply n x
 
 variable {I X} in

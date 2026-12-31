@@ -115,8 +115,9 @@ variable {I X}
 theorem expTwoPiIMulAddHom_apply_apply {U : Opens X}
     (f : (holomorphicStructureSheafModules I X).obj.obj (op U)) (x : U) :
     toFun I X (op U) (expTwoPiIMulAddHom I X U f).toMul.val x =
-      Complex.exp (2 * π * Complex.I * f x) :=
-  (val_unitsLift_apply _ x).trans
+      Complex.exp (2 * π * Complex.I * f x) := by
+  rw [expTwoPiIMulAddHom, AddMonoidHom.mk'_apply, toMul_ofMul]
+  exact (val_unitsLift_apply _ x).trans
     (congrArg (fun u ↦ (u.toMul : ℂ)) (expTwoPiIMulHom_apply (f x)))
 
 variable (I X)
@@ -150,6 +151,7 @@ theorem expTwoPiIMul_app_apply {U : Opens X}
     (f : (holomorphicStructureSheafModules I X).obj.obj (op U)) (x : U) :
     toFun I X (op U) ((@Additive.toMul ((holomorphicStructureSheaf I X).obj.obj (op U))ˣ)
       ((expTwoPiIMul I X).hom.app (op U) f)).val x = Complex.exp (2 * π * Complex.I * f x) :=
+  -- `(expTwoPiIMul I X).hom.app (op U)` is `expTwoPiIMulAddHom I X U` by definition.
   expTwoPiIMulAddHom_apply_apply f x
 
 /-- The section `f` is a logarithm of the unit `g` exactly when `exp(2πif(x)) = g(x)` for all
@@ -168,6 +170,7 @@ integers. -/
 theorem expTwoPiIMul_app_eq_zero_iff_forall_exists_int {U : Opens X}
     (f : (holomorphicStructureSheafModules I X).obj.obj (op U)) :
     (expTwoPiIMul I X).hom.app (op U) f = 0 ↔ ∀ x, ∃ n : ℤ, f x = n := by
+  -- The zero of the sections of `𝒪ˣ`, written additively, is `Additive.ofMul 1` by definition.
   refine (expTwoPiIMul_app_eq_iff f 1).trans <| forall_congr' fun x ↦ ?_
   rw [Units.val_one, holomorphicStructureSheaf.one_apply, Complex.exp_two_pi_mul_I_mul_eq_one_iff]
 
@@ -221,6 +224,8 @@ theorem isLocallySurjective_expTwoPiIMul :
     (Sheaf.additiveUnitsFunctor_obj_map_apply _ _ (homOfLE hWU).op t).symm
   rw [holomorphicStructureSheafModules.ofContMDiff_apply]
   refine (hψ.localInverse_right_inv (hmem y)).trans (Units.ext ?_)
+  -- The value of the restricted unit is the restriction of `t.toMul.val`, by definition of
+  -- `Units.map`, so `map_apply` computes it.
   exact (val_unitsLift_symm_apply t.toMul _).trans <|
     ((val_unitsLift_symm_apply _ y).trans (map_apply (homOfLE hWU).op t.toMul.val y)).symm
 
