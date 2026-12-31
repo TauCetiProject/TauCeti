@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Lie.Weights.Semisimple
 public import TauCeti.LinearAlgebra.Eigenspace.Semisimple
 import TauCeti.Algebra.Lie.Killing.Basic
 import TauCeti.Algebra.Lie.Submodule.Finrank
+import TauCeti.LinearAlgebra.Trace.Submodule
 
 /-!
 # The Cartan subalgebra acts diagonalizably, and weight spaces are honest
@@ -328,16 +329,9 @@ theorem trace_toEnd_pow_eq_sum_finrank_nsmul (h : H) (m : ℕ) :
     | succ n ih =>
       rw [pow_succ', mul_apply_eq_comp, ih, map_smul, toEnd_apply_apply, hx, smul_smul,
         pow_succ]
-  have hmaps (chi : Weight K H M) : Set.MapsTo (toEnd K H M h ^ m)
-      (genWeightSpace M chi) (genWeightSpace M chi) := fun x hx ↦ by
-    rw [SetLike.mem_coe, hact chi m x hx]
-    exact Submodule.smul_mem _ _ hx
-  rw [LinearMap.trace_eq_sum_trace_restrict (isInternal_genWeightSpace K H M) hmaps]
-  refine Finset.sum_congr rfl fun chi _ ↦ ?_
-  have hres : (toEnd K H M h ^ m).restrict (hmaps chi) = chi h ^ m • LinearMap.id :=
-    LinearMap.ext fun x ↦ Subtype.ext (hact chi m x x.property)
-  rw [hres, map_smul, LinearMap.trace_id, smul_eq_mul, nsmul_eq_mul, mul_comm,
-    LieSubmodule.finrank_toSubmodule]
+  rw [LinearMap.trace_eq_sum_finrank_mul_of_isInternal (isInternal_genWeightSpace K H M)
+    (Set.toFinite _) (fun chi ↦ hact chi m) fun chi _ _ ↦ Finset.mem_univ chi]
+  simp only [LieSubmodule.finrank_toSubmodule, nsmul_eq_mul]
 
 end CartanAction
 

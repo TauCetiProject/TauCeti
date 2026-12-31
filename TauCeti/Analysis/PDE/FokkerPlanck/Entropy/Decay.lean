@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.FokkerPlanck.Entropy.Dissipation
 public import TauCeti.Probability.Concentration.Poincare.RelativeEntropy
 
 import Mathlib.Analysis.ODE.Gronwall
+import TauCeti.Probability.Concentration.Poincare.BakryEmery
 
 /-!
 # Decay of the relative entropy along classical Fokker–Planck flows
@@ -17,7 +18,7 @@ Let `π = gibbsMeasure V` be the Gibbs law of a differentiable potential `V` and
 classical Fokker–Planck flow on a time interval `I` (`TauCeti.IsClassicalFokkerPlanckFlow`), so
 that `h t` is the density against `π` of the law at time `t`. The entropy dissipation identity
 `d/dt KL(h t π ‖ π) = -I(h t π ‖ π)` (`TauCeti.hasDerivAt_klDiv_of_isClassicalFokkerPlanckFlow`)
-has two consequences proved here.
+has these consequences.
 
 * The relative entropy `t ↦ KL(h t π ‖ π)` is nonincreasing on `I`, since the relative Fisher
   information is nonnegative.
@@ -31,6 +32,9 @@ has two consequences proved here.
   applies to the positive `C²` densities `h t` and gives `KL ≤ (C / 2) I`, so the entropy `F`
   satisfies `F' = -I ≤ -(2 / C) F`, and Grönwall's inequality concludes. For `C ≤ 0` the
   divergence form forces `KL(h t π ‖ π) = 0`, and the bound holds trivially.
+* If `V` is `κ`-strongly convex with `κ > 0`, then `C = κ⁻¹` is admissible by the Bakry–Émery
+  criterion (`StrongConvexOn.logSobolevInequality_gibbsMeasure`), and the relative entropy decays
+  at rate `2 κ`.
 
 The rate is sharp. The Gibbs law `N(0, κ⁻¹ I)` of the quadratic potential `V x = (κ / 2) ‖x‖²`
 satisfies the logarithmic Sobolev inequality with constant `1 / κ`, and along its Gaussian
@@ -44,6 +48,8 @@ translate flow (`TauCeti.isClassicalFokkerPlanckFlow_gaussianTranslate`) the rel
 * `TauCeti.IsClassicalFokkerPlanckFlow.klDiv_le_exp_mul_klDiv`: exponential decay of the relative
   entropy at rate `2 / C` when the Gibbs law satisfies the logarithmic Sobolev inequality with
   constant `C`.
+* `TauCeti.IsClassicalFokkerPlanckFlow.klDiv_le_exp_mul_klDiv_of_strongConvexOn`: exponential decay
+  of the relative entropy at rate `2 κ` for a `κ`-strongly convex potential, `κ > 0`.
 
 ## References
 
@@ -138,5 +144,21 @@ theorem klDiv_le_exp_mul_klDiv (hV : Differentiable ℝ V) (hh : IsClassicalFokk
   rw [← ENNReal.ofReal_toReal (hh.klDiv_ne_top ht), ← ENNReal.ofReal_toReal (hh.klDiv_ne_top hs),
     ← ENNReal.ofReal_mul (Real.exp_pos _).le]
   exact ENNReal.ofReal_le_ofReal (hgr.trans_eq (mul_comm _ _))
+
+/-- **Exponential decay of the relative entropy for a strongly convex potential.** Let `V` be
+differentiable and `κ`-strongly convex with `κ > 0`, and let `h` be a classical Fokker–Planck flow
+on an interval `I`. Then for `s ≤ t` in `I`,
+
+`KL(h t π ‖ π) ≤ exp (-2 κ (t - s)) KL(h s π ‖ π)`,
+
+where `π = gibbsMeasure V`. -/
+theorem klDiv_le_exp_mul_klDiv_of_strongConvexOn (hV : Differentiable ℝ V)
+    (hh : IsClassicalFokkerPlanckFlow V h I) (hI : I.OrdConnected) {κ : ℝ} (hκ : 0 < κ)
+    (hVκ : StrongConvexOn univ κ V) {s t : ℝ} (hs : s ∈ I) (ht : t ∈ I) (hst : s ≤ t) :
+    klDiv ((gibbsMeasure V).withDensity fun x ↦ ENNReal.ofReal (h t x)) (gibbsMeasure V) ≤
+      ENNReal.ofReal (Real.exp (-2 * κ * (t - s))) *
+        klDiv ((gibbsMeasure V).withDensity fun x ↦ ENNReal.ofReal (h s x)) (gibbsMeasure V) := by
+  simpa only [div_inv_eq_mul, neg_mul] using
+    hh.klDiv_le_exp_mul_klDiv hV hI (hVκ.logSobolevInequality_gibbsMeasure hκ) hs ht hst
 
 end TauCeti.IsClassicalFokkerPlanckFlow
