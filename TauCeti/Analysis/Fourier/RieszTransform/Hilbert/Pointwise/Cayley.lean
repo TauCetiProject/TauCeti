@@ -42,7 +42,7 @@ powers of `(t ± i)⁻¹` instead.
 
 public section
 
-open Complex Filter MeasureTheory
+open Complex MeasureTheory
 open scoped Real
 
 namespace TauCeti
@@ -75,10 +75,8 @@ private theorem hasHilbertTransformAt_cayleyRational_natCast (n : ℕ) (x : ℝ)
     have hz : (x : ℂ) ≠ -I := fun h ↦ by simpa using congrArg im h
     rw [hrec]
     convert ((ih.inv_sub_smul hz hg).const_smul (2 * I)).sub ih
-      (eventually_nhdsWithin_of_forall fun ε hε ↦ integrableOn_inv_sub_smul_of_memLp le_rfl
-        ENNReal.one_ne_top (memLp_one_iff_integrable.2 (hg.smul (2 * I))) x hε)
-      (eventually_nhdsWithin_of_forall fun ε hε ↦ integrableOn_inv_sub_smul_of_memLp one_le_two
-        ENNReal.ofNat_ne_top hmem x hε) using 1
+      ((hg.smul (2 * I)).eventually_integrableOn_inv_sub_smul x)
+      (hmem.eventually_integrableOn_inv_sub_smul one_le_two ENNReal.ofNat_ne_top x) using 1
     rw [hint, smul_zero, add_zero]
     simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
     ring
@@ -96,8 +94,8 @@ theorem hasHilbertTransformAt_cayleyRational (n : ℤ) (x : ℝ) :
     obtain ⟨m, hm⟩ := Int.eq_ofNat_of_zero_le (by omega : 0 ≤ -n - 1)
     obtain rfl : n = -m - 1 := by omega
     have h := (hasHilbertTransformAt_cayleyRational_natCast m x).continuousLinearMap_comp
-      (eventually_nhdsWithin_of_forall fun ε hε ↦ integrableOn_inv_sub_smul_of_memLp one_le_two
-        ENNReal.ofNat_ne_top (memLp_cayleyRational m) x hε) conjCLE.toContinuousLinearMap
+      ((memLp_cayleyRational m).eventually_integrableOn_inv_sub_smul one_le_two
+        ENNReal.ofNat_ne_top x) conjCLE.toContinuousLinearMap
     simpa [conj_cayleyRational] using h
 
 /-- The Hilbert transform of `φ_n (t) = π ^ (-1/2) (1 + i t) ^ n / (1 - i t) ^ (n + 1)` is `-i φ_n`

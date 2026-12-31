@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Pointwise.Basic
-import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 
 /-!
 # The moment formula for the pointwise Hilbert transform
@@ -98,19 +97,6 @@ theorem hilbertTruncated_smul_of_sub_eq {p q : ℝ → ℝ} {ε : ℝ} (hε : 0 
       inv_sub_smul_smul_eq hpq (abs_pos.1 (hε.trans_lt hy)), integral_sub hpf hq, integral_smul,
     smul_sub, smul_comm (p x) Real.pi⁻¹]
 
-/-- The integrals of an integrable function over the Hilbert truncation sets tend to its
-integral over the line. -/
-theorem _root_.MeasureTheory.Integrable.tendsto_integral_hilbertTruncation
-    (hf : Integrable f) (x : ℝ) :
-    Tendsto (fun ε ↦ ∫ y in {y : ℝ | ε < |x - y|}, f y) (𝓝[>] 0) (𝓝 (∫ y, f y)) := by
-  have hlim := (integrableOn_univ.mpr hf).tendsto_integral_sdiff_closedBall_nhdsGT
-    (measure_singleton x)
-  have hset (ε : ℝ) : univ \ Metric.closedBall x ε = {y : ℝ | ε < |x - y|} := by
-    ext y
-    simp [Real.dist_eq, abs_sub_comm y x]
-  simp only [hset, setIntegral_univ] at hlim
-  exact hlim
-
 /-- **The Hilbert transform of a multiple.** If the multiplier `p` satisfies
 `p y - p x = (y - x) q y` for all `y`, as a polynomial does with a polynomial `q`, if the truncated
 integrals of `f` at `x` converge absolutely for all small `ε > 0`, if `q f` is integrable, and if
@@ -147,17 +133,6 @@ theorem HasHilbertTransformAt.of_three_term {g h : ℝ → E} {M : E} {a b : ℝ
     (integrableOn_inv_sub_smul_smul_of_sub_eq (p := fun y ↦ y) hε.le hpq hfε
       hf₁.integrableOn).smul a
   simpa only [Pi.smul_apply, smul_comm _ a] using hfε₁
-
-/-- The Hilbert kernel preserves integrability on a positive truncation set. -/
-theorem _root_.MeasureTheory.IntegrableOn.inv_sub_smul_of_pos {ε : ℝ}
-    (hf : IntegrableOn f {y : ℝ | ε < |x - y|}) (hε : 0 < ε) :
-    IntegrableOn (fun y ↦ (x - y)⁻¹ • f y) {y : ℝ | ε < |x - y|} := by
-  have hS : MeasurableSet {y : ℝ | ε < |x - y|} := measurableSet_lt measurable_const (by fun_prop)
-  -- On the truncation set the kernel `(x - y)⁻¹` is bounded by `ε⁻¹`.
-  exact hf.bdd_smul ε⁻¹ (by fun_prop : Measurable fun y : ℝ ↦ (x - y)⁻¹).aestronglyMeasurable
-      (ae_restrict_of_forall_mem hS fun y (hy : ε < |x - y|) ↦ by
-        rw [norm_inv, Real.norm_eq_abs]
-        exact inv_anti₀ hε hy.le)
 
 /-- The truncations of `t ↦ t • f t`: for `ε > 0` and `f` integrable on `{y | ε < |x - y|}`,
 `H^{(ε)}(t f)(x) = x H^{(ε)} f (x) - π⁻¹ ∫_{|x - t| > ε} f`. -/

@@ -9,6 +9,8 @@ public import TauCeti.Probability.Distributions.Cauchy.CayleyAngle
 import TauCeti.Analysis.Complex.Coordinates
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.Fourier.Uniqueness
+import TauCeti.Basic.Complex.Basic
+import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.Probability.Distributions.Cauchy.Basic
 import TauCeti.Probability.Distributions.Cauchy.PDF
 
@@ -69,7 +71,9 @@ theorem cayleyRational_def (n : ℤ) (x : ℝ) :
 /-- `φ_0` is a multiple of the Cauchy kernel at `-i`. -/
 theorem cayleyRational_zero (t : ℝ) :
     cayleyRational 0 t = (√π : ℂ)⁻¹ * I * ((t : ℂ) - -I)⁻¹ := by
-  simp [cayleyRational_def, mul_comm I, one_sub_mul_I_eq_neg_I_mul_add_I, mul_assoc]
+  have h : 1 - I * (t : ℂ) = -I * (t + I) := by
+    simpa using (neg_I_mul_add_mul_I 1 t).symm
+  simp [cayleyRational_def, h, mul_assoc, mul_comm I (_ + _)⁻¹]
 
 /-- The product of `φ_n` with the Cauchy kernel at `-i` is a multiple of `φ_0 φ_n`. -/
 theorem inv_sub_mul_cayleyRational (n : ℤ) (t : ℝ) :
@@ -224,13 +228,10 @@ otherwise. -/
 theorem integral_cayleyRational_mul_cayleyRational (m n : ℤ) :
     ∫ x, cayleyRational m x * cayleyRational n x = if m + n = -1 then 1 else 0 := by
   have h := orthonormal_iff_ite.1 orthonormal_cayleyRationalLp (-m - 1) n
-  rw [L2.inner_def] at h
-  rw [if_congr (by omega : m + n = -1 ↔ -m - 1 = n) rfl rfl, ← h]
-  refine integral_congr_ae ?_
-  filter_upwards [coeFn_cayleyRationalLp (-m - 1), coeFn_cayleyRationalLp n] with x hm hn
-  rw [hm, hn, RCLike.inner_apply, conj_cayleyRational, mul_comm]
-  congr 2
-  ring
+  have hi := (L2.toLp_inner_of_ae_eq (𝕜 := ℂ) (memLp_cayleyRational (-m - 1))
+    (coeFn_cayleyRationalLp n)).symm.trans h
+  simpa only [RCLike.inner_apply, conj_cayleyRational, show -(-m - 1) - 1 = m by ring,
+    mul_comm, show -m - 1 = n ↔ m + n = -1 by omega] using hi
 
 /-- The classes of the functions `φ_n` span a dense subspace of `L²(ℝ)`. -/
 theorem span_cayleyRationalLp_closure_eq_top :

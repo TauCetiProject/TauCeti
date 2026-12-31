@@ -74,10 +74,6 @@ end Real
 
 namespace Complex
 
-/-- Factor the linear denominator of the Cayley transform at its pole `-I`. -/
-theorem one_sub_mul_I_eq_neg_I_mul_add_I (z : ℂ) : 1 - z * I = -I * (z + I) := by
-  linear_combination I_sq
-
 /-- The real continuous linear equivalence interchanging real and imaginary coordinates. -/
 noncomputable def coordinateSwapCLE : ℂ ≃L[ℝ] ℂ :=
   (equivRealProdCLM.trans (ContinuousLinearEquiv.prodComm ℝ ℝ ℝ)).trans
