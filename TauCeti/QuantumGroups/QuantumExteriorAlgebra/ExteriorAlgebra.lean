@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.ExteriorAlgebra.Basic
-public import TauCeti.QuantumGroups.QuantumExteriorAlgebra.Basic
+public import Mathlib.LinearAlgebra.ExteriorAlgebra.Basis
+public import TauCeti.QuantumGroups.QuantumExteriorAlgebra.Grading
 import Mathlib.LinearAlgebra.QuadraticForm.Basis
 
 /-!
@@ -17,7 +17,11 @@ of the exterior algebra: for a free `R`-module `M` with basis `b` indexed by `ι
 exterior algebra `Λ_1(R^ι)` is isomorphic to Mathlib's `ExteriorAlgebra R M`, with `xᵢ ↦ b i`
 (`Module.Basis.quantumExteriorAlgebraEquivExteriorAlgebra`). For `M = Fin n → ℤ` with its standard
 basis this is the specialization `v ↦ 1` of the integral quantum exterior algebra over
-`ℤ[v, v⁻¹]`.
+`ℤ[v, v⁻¹]`. The isomorphism carries the ordered monomial `x_S` to the basis vector
+`b.ExteriorAlgebra S` of Mathlib's monomial basis
+(`Module.Basis.quantumExteriorAlgebraEquivExteriorAlgebra_monomial`), and the `k`-th quantum
+exterior power `Λ^k_1(R^ι)` onto `⋀[R]^k M`
+(`Module.Basis.map_quantumExteriorAlgebraEquivExteriorAlgebra_exteriorPower`).
 
 ## Implementation notes
 
@@ -76,7 +80,7 @@ variable {R : Type*} [CommRing R] {ι : Type*} [LinearOrder ι]
 indexed by `ι`, the quantum exterior algebra `Λ_1(R^ι)` is isomorphic to `ExteriorAlgebra R M` by
 the algebra map sending `xᵢ` to `b i`. -/
 def quantumExteriorAlgebraEquivExteriorAlgebra (b : Module.Basis ι R M) :
-    QuantumExteriorAlgebra (1 : R) ι ≃ₐ[R] ExteriorAlgebra R M :=
+    QuantumExteriorAlgebra (1 : R) ι ≃ₐ[R] _root_.ExteriorAlgebra R M :=
   AlgEquiv.ofAlgHom
     (lift (fun i ↦ ExteriorAlgebra.ι R (b i)) (fun i ↦ ExteriorAlgebra.ι_sq_zero _)
       fun i j _ ↦ by
@@ -98,5 +102,33 @@ theorem quantumExteriorAlgebraEquivExteriorAlgebra_x (b : Module.Basis ι R M) (
 theorem quantumExteriorAlgebraEquivExteriorAlgebra_symm_ι (b : Module.Basis ι R M) (i : ι) :
     b.quantumExteriorAlgebraEquivExteriorAlgebra.symm (ExteriorAlgebra.ι R (b i)) = x 1 i := by
   rw [AlgEquiv.symm_apply_eq, quantumExteriorAlgebraEquivExteriorAlgebra_x]
+
+/-- `Module.Basis.quantumExteriorAlgebraEquivExteriorAlgebra` sends the ordered monomial `x_S` to
+the vector `b.ExteriorAlgebra S` of the basis of `ExteriorAlgebra R M` induced by `b`. -/
+@[simp]
+theorem quantumExteriorAlgebraEquivExteriorAlgebra_monomial (b : Module.Basis ι R M)
+    (S : Finset ι) :
+    b.quantumExteriorAlgebraEquivExteriorAlgebra (monomial 1 S) = b.ExteriorAlgebra S := by
+  rw [monomial_def, map_orderedProd, ExteriorAlgebra.basis_apply_ofCard b rfl,
+    ExteriorAlgebra.ιMulti_family, ExteriorAlgebra.ιMulti_apply, orderedProd_def]
+  simp only [quantumExteriorAlgebraEquivExteriorAlgebra_x, Function.comp_apply,
+    Set.powersetCard.ofFinEmbEquiv_symm_apply, Set.powersetCard.val_ofCard]
+  congr 1
+  refine List.ext_get (by simp) fun n _ _ ↦ ?_
+  simp [Finset.orderEmbOfFin_apply]
+
+/-- `Module.Basis.quantumExteriorAlgebraEquivExteriorAlgebra` maps the `k`-th quantum exterior
+power `Λ^k_1(R^ι)` onto the `k`-th exterior power `⋀[R]^k M`. -/
+theorem map_quantumExteriorAlgebraEquivExteriorAlgebra_exteriorPower (b : Module.Basis ι R M)
+    (k : ℕ) :
+    (QuantumExteriorAlgebra.exteriorPower 1 ι k).map
+      b.quantumExteriorAlgebraEquivExteriorAlgebra.toLinearMap = ⋀[R]^k M := by
+  have h := Submodule.map_pow (M := Submodule.span R (Set.range (x (1 : R) : ι → _)))
+    b.quantumExteriorAlgebraEquivExteriorAlgebra.toAlgHom k
+  rw [AlgEquiv.toAlgHom_toLinearMap] at h
+  rw [exteriorPower_def, h, ExteriorAlgebra.exteriorPower, Submodule.map_span, ← Set.range_comp,
+    LinearMap.range_eq_map, ← b.span_eq, Submodule.map_span, ← Set.range_comp]
+  congr 3 with i
+  exact quantumExteriorAlgebraEquivExteriorAlgebra_x b i
 
 end Module.Basis

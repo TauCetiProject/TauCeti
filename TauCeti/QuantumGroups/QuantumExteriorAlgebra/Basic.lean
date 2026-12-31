@@ -191,6 +191,14 @@ def monomial (S : Finset ι) : QuantumExteriorAlgebra q ι :=
 `TauCeti.orderedProd_def`, this is the product of the `xᵢ` over the sorted list of `S`. -/
 theorem monomial_def (S : Finset ι) : monomial q S = orderedProd (x q) S := (rfl)
 
+/-- `QuantumExteriorAlgebra.lift` sends the ordered monomial `x_S` to the ordered product of the
+prescribed elements `f i`, `i ∈ S`. -/
+@[simp]
+theorem lift_monomial {A : Type*} [Semiring A] [Algebra R A] {q : R} (f : ι → A)
+    (hsq : ∀ i, f i * f i = 0) (hswap : ∀ ⦃i j⦄, i < j → f j * f i = -q • (f i * f j))
+    (S : Finset ι) : lift f hsq hswap (monomial q S) = orderedProd f S := by
+  simp only [monomial_def, map_orderedProd, lift_x]
+
 /-- The monomial of the empty set is `1`. -/
 @[simp]
 theorem monomial_empty : monomial q (∅ : Finset ι) = 1 :=

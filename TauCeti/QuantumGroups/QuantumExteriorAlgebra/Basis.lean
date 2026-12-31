@@ -172,6 +172,7 @@ instance [Finite ι] : Module.Finite R (QuantumExteriorAlgebra q ι) :=
 
 /-- On `n` generators, the quantum exterior algebra over a nontrivial ring is free of rank
 `2 ^ n`. -/
+@[simp]
 theorem finrank_eq [Nontrivial R] [Fintype ι] :
     Module.finrank R (QuantumExteriorAlgebra q ι) = 2 ^ Fintype.card ι := by
   rw [Module.finrank_eq_card_basis (basis q ι), Fintype.card_finset]

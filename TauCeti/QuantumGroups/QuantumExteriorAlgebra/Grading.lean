@@ -9,6 +9,7 @@ public import Mathlib.Data.Set.PowersetCard
 public import Mathlib.RingTheory.GradedAlgebra.Basic
 public import TauCeti.QuantumGroups.QuantumExteriorAlgebra.Basis
 import TauCeti.Algebra.DirectSum.Internal
+import TauCeti.LinearAlgebra.DirectSum.Basis
 
 /-!
 # The grading of the quantum exterior algebra
@@ -138,6 +139,26 @@ theorem isInternal_exteriorPower : DirectSum.IsInternal (exteriorPower q ι) := 
 instance gradedAlgebra : GradedAlgebra (exteriorPower q ι) :=
   (isInternal_exteriorPower q ι).gradedAlgebra
 
+variable {ι}
+
+/-- The decomposition of the ordered monomial `x_S` into homogeneous components is concentrated in
+degree `#S`. -/
+@[simp]
+theorem decompose_monomial (S : Finset ι) :
+    DirectSum.decompose (exteriorPower q ι) (monomial q S) =
+      DirectSum.of (fun k ↦ exteriorPower q ι k) #S
+        ⟨monomial q S, monomial_mem_exteriorPower q S⟩ :=
+  DirectSum.decompose_of_mem _ _
+
+/-- **Coordinates of a homogeneous component**: the coordinate at `x_S` of the degree-`k` component
+of `a` is the coordinate of `a` at `x_S` if `#S = k`, and `0` otherwise. -/
+theorem basis_repr_decompose (a : QuantumExteriorAlgebra q ι) (k : ℕ) (S : Finset ι) :
+    (basis q ι).repr (DirectSum.decompose (exteriorPower q ι) a k : QuantumExteriorAlgebra q ι) S =
+      if #S = k then (basis q ι).repr a S else 0 :=
+  (basis q ι).repr_decompose_apply (fun S ↦ by simp) a k S
+
+variable (ι)
+
 namespace exteriorPower
 
 /-- The **basis of ordered monomials** of the `k`-th quantum exterior power: the monomials `x_S`
@@ -181,6 +202,7 @@ instance [Finite ι] (k : ℕ) : Module.Finite R (exteriorPower q ι k) :=
 /-- **Rank of the quantum exterior powers**: over a nontrivial ring, the `Module.finrank` of the
 `k`-th quantum exterior power `Λ^k_q(R^ι)` is `(Nat.card ι).choose k`. For finite `ι` this is the
 rank of the free module `Λ^k_q(R^ι)`; for infinite `ι` both sides are `0` when `k ≠ 0`. -/
+@[simp]
 theorem finrank_eq [Nontrivial R] (k : ℕ) :
     Module.finrank R (exteriorPower q ι k) = (Nat.card ι).choose k := by
   rw [Module.finrank_eq_nat_card_basis (basis q ι k), Set.powersetCard.card]
