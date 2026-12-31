@@ -10,6 +10,7 @@ public import TauCeti.Probability.PointProcess.Temporal.Basic
 public import TauCeti.Probability.Process.Predictable.Integrand
 import Mathlib.MeasureTheory.Function.FactorsThrough
 import TauCeti.MeasureTheory.Measure.Measurability
+import TauCeti.Probability.Process.Filtration.Progressive
 import TauCeti.Probability.Process.Predictable.Basic
 
 /-!
@@ -36,6 +37,8 @@ density is a stochastic intensity of `N`. General existence and uniqueness are n
   the internal history with standard Borel target is a measurable function of time, strict
   past and mark. `MeasureTheory.Adapted.isPredictableIntegrand_comp_restrict_Iio`
   gives the converse.
+* `TauCeti.IsCompensator.measurable_restrict_Ioc`: the compensator on `(0, t] × E` is known at
+  time `t`.
 * `TauCeti.HasStochasticIntensity.lintegral_eq`: the intensity computes the expected integral
   of any nonnegative predictable integrand.
 
@@ -129,6 +132,36 @@ theorem IsCompensator.predictable (h : IsCompensator P 𝓕 N A) {B : Set E} (hB
     Measurable[𝓕.predictable] fun p : ℝ≥0 × Ω ↦
       (A p.2 : Measure (ℝ≥0 × E)) (Ioc 0 p.1 ×ˢ B) :=
   h.2.2.1 B hB
+
+/-- The compensator accumulated up to time `t` is known at time `t`: the restriction of `A` to
+`(0, t] × E` is `𝓕 t`-measurable. -/
+theorem IsCompensator.measurable_restrict_Ioc (h : IsCompensator P 𝓕 N A) (t : ℝ≥0) :
+    Measurable[𝓕 t] fun ω ↦ (A ω : Measure (ℝ≥0 × E)).restrict (Ioc 0 t ×ˢ univ) := by
+  have hfin (ω : Ω) : IsFiniteMeasure
+      ((A ω : Measure (ℝ≥0 × E)).restrict (Ioc 0 t ×ˢ univ)) :=
+    isFiniteMeasure_restrict.2 (measure_ne_top_of_subset
+      (prod_mono Ioc_subset_Icc_self subset_rfl)
+      ((A ω).measure_prod_univ_lt_top isCompact_Icc).ne)
+  -- the mass of `(0, u] × B` is known at the time `u`
+  have hu (u : ℝ≥0) {B : Set E} (hB : MeasurableSet B) :
+      Measurable[𝓕 u] fun ω ↦ (A ω : Measure (ℝ≥0 × E)) (Ioc 0 u ×ˢ B) := fun S hS ↦
+    (𝓕.predictable_le_progressive _ (h.predictable hB hS)).preimage_prodMk_of_progressive u
+  have hspan : IsCountablySpanning (range (Iic : ℝ≥0 → Set ℝ≥0)) :=
+    ⟨fun n : ℕ ↦ Iic (n : ℝ≥0), fun n ↦ ⟨n, rfl⟩, iUnion_eq_univ_iff.2 fun x ↦ exists_nat_ge x⟩
+  let _ : MeasurableSpace Ω := 𝓕 t
+  refine Measurable.measure_of_isPiSystem (generateFrom_eq_prod
+    ((borel_eq_generateFrom_Iic ℝ≥0).symm.trans (BorelSpace.measurable_eq (X := ℝ≥0)).symm)
+    MeasurableSpace.generateFrom_measurableSet hspan
+    isCountablySpanning_measurableSet).symm (isPiSystem_Iic.prod
+      MeasurableSpace.isPiSystem_measurableSet) ?_ ?_
+  · rintro - ⟨-, ⟨s, rfl⟩, B, hB, rfl⟩
+    have hset (ω : Ω) : (A ω : Measure (ℝ≥0 × E)).restrict (Ioc 0 t ×ˢ univ) (Iic s ×ˢ B) =
+        (A ω : Measure (ℝ≥0 × E)) (Ioc 0 (min t s) ×ˢ B) := by
+      rw [Measure.restrict_apply (measurableSet_Iic.prod hB), inter_comm, prod_inter_prod,
+        univ_inter, Ioc_inter_Iic]
+    simp only [hset]
+    exact (hu (min t s) hB).mono (𝓕.mono (min_le_left t s)) le_rfl
+  · simpa only [Measure.restrict_apply_univ] using hu t .univ
 
 /-- Integrating a predictable integrand against the compensator preserves expectation. -/
 theorem IsCompensator.lintegral_eq (h : IsCompensator P 𝓕 N A) (hH : IsPredictableIntegrand 𝓕 H) :
