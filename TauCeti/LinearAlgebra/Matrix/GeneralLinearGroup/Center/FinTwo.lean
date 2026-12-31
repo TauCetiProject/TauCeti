@@ -27,10 +27,10 @@ This entry form is what a group acting through `2 × 2` coefficient matrices nee
 such an action is computed by equations on the coefficients, and matching it with the centre turns
 the action into a faithful action of `PGL₂`.
 
-Over a ring without zero divisors, matrices commuting with a nonscalar `2 × 2` matrix commute with
-each other. In characteristic `p` a scalar matrix of order dividing `p` is the identity. So a
-noncommutative group with a faithful two-dimensional representation in characteristic `p` has no
-central element of order `p`. For `p = 2` it has no normal subgroup of order two.
+Over a commutative ring without zero divisors, matrices commuting with a nonscalar `2 × 2` matrix
+commute with each other. If the ring has characteristic `p`, a scalar matrix of order dividing `p`
+is the identity. So a noncommutative group with a faithful two-dimensional representation over such
+a ring has no central element of order `p`. For `p = 2` it has no normal subgroup of order two.
 
 ## Main results
 

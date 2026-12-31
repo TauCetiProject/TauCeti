@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LocalField.RamificationGroup
 import TauCeti.FieldTheory.Finite.FrobeniusFixed
+import TauCeti.GroupTheory.Commutator.Basic
 import TauCeti.GroupTheory.Commutator.Subgroup
 import TauCeti.NumberTheory.LocalField.ResidueCorrespondence
 import TauCeti.NumberTheory.LocalField.UnitFiltration.Conjugation
@@ -21,15 +22,16 @@ action of `g` on that residue field. So `G` acts trivially on `G_0 / G_1` exactl
 character takes values in the residue field of `K`, that is, when `[G_0 : G_1]` divides `q - 1`,
 where `q` is the number of elements of the residue field of `K`.
 
-In particular this bound holds whenever some homomorphism from `G` to an abelian group has kernel
-meeting `G_0` in `G_1`. The residue field in the bound is that of the base field, not of `L`.
+In particular this bound holds whenever some homomorphism from `G` to a commutative monoid, such as
+the multiplicative monoid of a field, has kernel meeting `G_0` in `G_1`. The residue field in the
+bound is that of the base field, not of `L`.
 
 ## Main results
 
 * `TauCeti.LocalFieldsRamification.relIndex_lowerRamificationGroup_one_dvd_iff`: the index of wild
   inertia divides `q - 1` if and only if `[G, G_0] ≤ G_1`.
 * `MonoidHom.relIndex_lowerRamificationGroup_one_dvd_of_ker_inf_le`: the bound from a homomorphism
-  to an abelian group.
+  to a commutative monoid.
 
 ## References
 
@@ -92,17 +94,16 @@ theorem relIndex_lowerRamificationGroup_one_dvd_iff :
     rwa [MonoidHom.mem_ker, map_mul, map_inv, mul_inv_eq_one] at hmem
 
 variable {K L} in
-/-- If the kernel of a homomorphism from the Galois group to an abelian group meets inertia inside
-wild inertia, then the index of wild inertia in inertia divides `q - 1`, for `q` the cardinality of
-the residue field of the base. -/
+/-- If the kernel of a homomorphism from the Galois group to a commutative monoid meets inertia
+inside wild inertia, then the index of wild inertia in inertia divides `q - 1`, for `q` the
+cardinality of the residue field of the base. -/
 theorem _root_.MonoidHom.relIndex_lowerRamificationGroup_one_dvd_of_ker_inf_le
-    {A : Type*} [CommGroup A] (f : (L ≃ₐ[K] L) →* A)
+    {A : Type*} [CommMonoid A] (f : (L ≃ₐ[K] L) →* A)
     (hf : f.ker ⊓ lowerRamificationGroup K L 0 ≤ lowerRamificationGroup K L 1) :
     (lowerRamificationGroup K L 1).relIndex (lowerRamificationGroup K L 0) ∣
       Nat.card 𝓀[K] - 1 :=
   (relIndex_lowerRamificationGroup_one_dvd_iff K L).2 <|
-    (le_inf (Subgroup.commutator_le.2 fun g _ h _ ↦ by
-      simp [MonoidHom.mem_ker, commutatorElement_def])
+    (le_inf (Subgroup.commutator_le.2 fun g _ h _ ↦ f.map_commutatorElement_eq_one g h)
       (Subgroup.commutator_le_right _ _)).trans hf
 
 end TauCeti.LocalFieldsRamification
