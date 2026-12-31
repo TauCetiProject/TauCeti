@@ -64,11 +64,11 @@ The constants in the equivalences of norms depend on `n`.
   norm of the first coordinates on the other.
 * `LinearMap.continuous_of_fixedVectorsι_apply_eq`: maps of fixed vectors induced by `ℛ`-linear maps
   are continuous.
-* `TauCeti.RamifiedWittVector.exists_addGroupNorm_fixedVectors`: the topology is defined by a
+* `TauCeti.RamifiedWittVector.exists_nonarchAddGroupNorm_fixedVectors`: the topology is defined by a
   complete ultrametric norm that is homogeneous over `E = O[1/π]`, if `E` is a normed field with
   `‖a‖ ≤ 1` for `a` in `O` and `‖π‖ < 1`, acting through the canonical map to `ℛ`. By
-  `TauCeti.RamifiedWittVector.exists_addGroupNorm_fixedVectors_eq_norm_rpow`, a power of the norm on
-  any annulus that defines the topology is such a norm.
+  `TauCeti.RamifiedWittVector.exists_nonarchAddGroupNorm_fixedVectors_eq_norm_rpow`, a power of the
+  norm on any annulus that defines the topology is such a norm.
 * `TauCeti.RamifiedWittVector.mem_range_twistedInvariantsι_iff`: the image of `Γ_n(M)` in `M` is the
   eigenspace of the Frobenius for `πⁿ`.
 * `TauCeti.RamifiedWittVector.continuous_twistedInvariantsFunctor_map`: morphisms of Frobenius
@@ -445,19 +445,19 @@ vectors on a punctured disc. If restricting `y` to an annulus is a closed embedd
 the coordinates in `TauCeti.RamifiedWittVector.exists_isClosedEmbedding_fixedVectors`, then the
 power with exponent `log_c ‖π‖` of the norm on this annulus is a complete ultrametric norm that
 defines the canonical topology and is homogeneous for the norm of `E`. -/
-theorem exists_addGroupNorm_fixedVectors_eq_norm_rpow
+theorem exists_nonarchAddGroupNorm_fixedVectors_eq_norm_rpow
     (heO : ∀ a, e (algebraMap O E a) = algebraMap O (ExtendedRobbaRing hpow hπ hc) a)
     (hE : ∀ a : O, ‖algebraMap O E a‖ ≤ 1) (hE' : ‖algebraMap O E π‖ < 1)
     {i : M.carrier →ₗ[ℛ] (κ → ℛ)} {r : ℝ} (hr : 0 < r) {y : (fixedVectors e he).obj M →+ (κ → D r)}
     (hy : ∀ x, of hpow hπ hc hr ∘ y x = i (M.fixedVectorsι e he x))
     {s t : ℝ} (hs : 0 < s) (hst : s ≤ t) (htr : t ≤ r)
     (hemb : IsClosedEmbedding fun x ↦ puncturedDiscToInterval hs hst htr ∘ y x) :
-    ∃ N : AddGroupNorm ((fixedVectors e he).obj M),
+    ∃ N : NonarchAddGroupNorm ((fixedVectors e he).obj M),
       (∀ x, N x = ‖puncturedDiscToInterval hs hst htr ∘ y x‖ ^ Real.logb c ‖algebraMap O E π‖) ∧
-        (∀ x y, N (x + y) ≤ max (N x) (N y)) ∧ (∀ (a : E) x, N (a • x) = ‖a‖ * N x) ∧
-          N.toNormedAddCommGroup.toUniformSpace.toTopologicalSpace =
+        (∀ (a : E) x, N (a • x) = ‖a‖ * N x) ∧
+          (AddGroupNorm.ofClass N).toNormedAddCommGroup.toUniformSpace.toTopologicalSpace =
               instTopologicalSpaceFixedVectors e he M ∧
-            @CompleteSpace _ N.toNormedAddCommGroup.toUniformSpace := by
+            @CompleteSpace _ (AddGroupNorm.ofClass N).toNormedAddCommGroup.toUniformSpace := by
   let ρ : (fixedVectors e he).obj M →+ (κ → IntervalRing hpow hπ hc hs (hs.trans_le hst)) :=
     ((puncturedDiscToInterval hs hst htr).toLinearMap.toAddMonoidHom.compLeft κ).comp y
   have hρ (x) : ρ x = puncturedDiscToInterval hs hst htr ∘ y x := by
@@ -470,8 +470,8 @@ theorem exists_addGroupNorm_fixedVectors_eq_norm_rpow
   have hπE : 0 < ‖algebraMap O E π‖ :=
     norm_pos_iff.2 (IsLocalization.Away.algebraMap_isUnit π).ne_zero
   have hα := Real.logb_pos_of_base_lt_one hc.1 hc.2 hπE hE'
-  obtain ⟨N, hN, hmax, htop, hcomplete⟩ :=
-    (show IsClosedEmbedding ρ from funext hρ ▸ hemb).exists_addGroupNorm_eq_norm_rpow hα
+  obtain ⟨N, hN, htop, hcomplete⟩ :=
+    (show IsClosedEmbedding ρ from funext hρ ▸ hemb).exists_nonarchAddGroupNorm_eq_norm_rpow hα
   have hNO (a : O) (x) : N (algebraMap O E a • x) ≤ N x := by
     rw [hN, hN, hsmul]
     exact Real.rpow_le_rpow (norm_nonneg _) (norm_smul_pi_intervalRing_le a _) hα.le
@@ -481,7 +481,7 @@ theorem exists_addGroupNorm_fixedVectors_eq_norm_rpow
   have hreg : π ∈ nonZeroDivisors O := Fact.out
   have hprime : Prime π := (Ideal.span_singleton_prime (nonZeroDivisors.ne_zero hreg)).1
     ((Fact.out : maximalIdeal O = Ideal.span {π}) ▸ inferInstance)
-  exact ⟨N, fun x ↦ by rw [hN, hρ], hmax, IsLocalization.Away.map_smul_eq_norm_mul_of_prime π hprime
+  exact ⟨N, fun x ↦ by rw [hN, hρ], IsLocalization.Away.map_smul_eq_norm_mul_of_prime π hprime
     (isRegular_iff_mem_nonZeroDivisors.2 hreg).left (fun u ↦ norm_map_eq_one_of_isUnit hE u.isUnit)
     (map_zero N) (fun u ↦ hNO u) hNπ, htop, hcomplete⟩
 
@@ -490,18 +490,18 @@ field `E` with `‖a‖ ≤ 1` for `a` in `O` and `‖π‖ < 1`, the canonical 
 is defined by a complete ultrametric norm that is homogeneous for the norm of `E`. The hypothesis on
 `e` says that it is the canonical map `IsLocalization.Away.lift`, whose image is fixed by the
 Frobenius (`TauCeti.RamifiedWittVector.ExtendedRobbaRing.frobeniusEquiv_awayLift`). -/
-theorem exists_addGroupNorm_fixedVectors
+theorem exists_nonarchAddGroupNorm_fixedVectors
     (heO : ∀ a, e (algebraMap O E a) = algebraMap O (ExtendedRobbaRing hpow hπ hc) a)
     (hE : ∀ a : O, ‖algebraMap O E a‖ ≤ 1) (hE' : ‖algebraMap O E π‖ < 1) :
-    ∃ N : AddGroupNorm ((fixedVectors e he).obj M),
-      (∀ x y, N (x + y) ≤ max (N x) (N y)) ∧ (∀ (a : E) x, N (a • x) = ‖a‖ * N x) ∧
-        N.toNormedAddCommGroup.toUniformSpace.toTopologicalSpace =
+    ∃ N : NonarchAddGroupNorm ((fixedVectors e he).obj M),
+      (∀ (a : E) x, N (a • x) = ‖a‖ * N x) ∧
+        (AddGroupNorm.ofClass N).toNormedAddCommGroup.toUniformSpace.toTopologicalSpace =
             instTopologicalSpaceFixedVectors e he M ∧
-          @CompleteSpace _ N.toNormedAddCommGroup.toUniformSpace := by
+          @CompleteSpace _ (AddGroupNorm.ofClass N).toNormedAddCommGroup.toUniformSpace := by
   obtain ⟨n, i, p, hp⟩ := exists_presentation M
   obtain ⟨r, hr, y, hy, hemb⟩ := exists_isClosedEmbedding_fixedVectors e he hp
-  obtain ⟨N, -, hN⟩ := exists_addGroupNorm_fixedVectors_eq_norm_rpow e he heO hE hE' hr hy hr le_rfl
-    le_rfl (hemb hr le_rfl le_rfl)
+  obtain ⟨N, -, hN⟩ := exists_nonarchAddGroupNorm_fixedVectors_eq_norm_rpow e he heO hE hE' hr hy hr
+    le_rfl le_rfl (hemb hr le_rfl le_rfl)
   exact ⟨N, hN⟩
 
 /-- The fixed vectors form a topological vector space over the normed field `E = O[1/π]` if
@@ -510,9 +510,9 @@ theorem continuousSMul_fixedVectors
     (heO : ∀ a, e (algebraMap O E a) = algebraMap O (ExtendedRobbaRing hpow hπ hc) a)
     (hE : ∀ a : O, ‖algebraMap O E a‖ ≤ 1) : ContinuousSMul E ((fixedVectors e he).obj M) := by
   rcases (hE π).lt_or_eq with hE' | hE'
-  · obtain ⟨N, -, hN, htop, -⟩ := exists_addGroupNorm_fixedVectors e he M heO hE hE'
+  · obtain ⟨N, hN, htop, -⟩ := exists_nonarchAddGroupNorm_fixedVectors e he M heO hE hE'
     rw [← htop]
-    let _ := N.toNormedAddCommGroup
+    let _ := (AddGroupNorm.ofClass N).toNormedAddCommGroup
     let _ : NormedSpace E ((fixedVectors e he).obj M) := { norm_smul_le a x := (hN a x).le }
     infer_instance
   · -- If `‖π‖ = 1`, the norm of `E` is trivial.

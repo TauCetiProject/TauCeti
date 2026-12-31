@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.RingTheory.Localization.Away.Basic
+import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.RingTheory.Localization.Away.Units
 
 /-!
@@ -37,21 +38,13 @@ theorem IsLocalization.Away.map_smul_eq_norm_mul_of_prime {O E V : Type*} [CommS
     N (a • x) = ‖a‖ * N x := by
   rcases eq_or_ne a 0 with rfl | ha
   · simp [hN]
-  -- The scalars for which `N` is homogeneous form a group. It contains the units of `O` and `π`.
-  let H : Subgroup Eˣ :=
-    { carrier := {a | ∀ x, N ((a : E) • x) = ‖(a : E)‖ * N x}
-      one_mem' x := by simp
-      mul_mem' {a b} ha hb x := by rw [Units.val_mul, mul_smul, ha, hb, norm_mul, mul_assoc]
-      inv_mem' {a} ha x := by
-        rw [Units.val_inv_eq_inv_val, norm_inv,
-          eq_inv_mul_iff_mul_eq₀ (norm_ne_zero_iff.2 a.ne_zero), ← ha, smul_inv_smul₀ a.ne_zero] }
-  have hunit (u : Oˣ) : Units.map (algebraMap O E).toMonoidHom u ∈ H := fun x ↦ by
-    have hcoe : (Units.map (algebraMap O E).toMonoidHom u : E) = algebraMap O E u := by simp
-    rw [hcoe, hE, one_mul]
-    refine (hO u x).antisymm ?_
+  -- Write `a` as a unit of `O`, which leaves `N` unchanged, times a power of `π`.
+  have hunit (u : Oˣ) (y : V) : N (algebraMap O E u • y) = N y := (hO u y).antisymm <| by
     simpa only [smul_smul, ← map_mul, Units.inv_mul, map_one, one_smul] using
-      hO u⁻¹ (algebraMap O E u • x)
-  obtain ⟨u, k, h⟩ := exists_unit_mul_zpow_of_prime π hπ hreg (Units.mk0 a ha)
-  have hmem : Units.mk0 a ha ∈ H := h ▸ H.mul_mem (hunit u)
-    (H.zpow_mem (x := (algebraMap_isUnit (S := E) π).unit) hNπ k)
-  exact hmem x
+      hO u⁻¹ (algebraMap O E u • y)
+  obtain ⟨u, k, rfl⟩ := (isUnit_iff_exists_unit_mul_zpow_of_prime π hπ hreg).1 ha.isUnit
+  have hπ₀ : ‖algebraMap O E π‖ ≠ 0 := norm_ne_zero_iff.2 (algebraMap_isUnit π).ne_zero
+  have hpow := TauCeti.apply_zpow_smul (f := N) (a := (algebraMap_isUnit (S := E) π).unit)
+    (b := Units.mk0 _ hπ₀) (by simpa [Units.smul_def] using hNπ) k x
+  rw [mul_smul, hunit, ← Units.smul_def, hpow, norm_mul, hE, one_mul]
+  simp [Units.smul_def]
