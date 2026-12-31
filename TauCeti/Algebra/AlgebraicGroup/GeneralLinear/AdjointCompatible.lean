@@ -7,14 +7,14 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.MatrixHom
+import TauCeti.Algebra.Algebra.StrictPositivity
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.RealOrbit
-import TauCeti.Analysis.Matrix.GeneralLinearGroup.RealMidpoint
-import TauCeti.Analysis.Matrix.Polar
+import TauCeti.Analysis.Matrix.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.ZpowInjective
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MaximalCompact
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Star
-import TauCeti.LinearAlgebra.Matrix.OfReal
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 
 /-!
 # Coordinates in which a real representation of `GLₙ` is compatible with adjoints
@@ -74,9 +74,8 @@ private theorem exists_forall_conj_mem_unitarySubgroup :
     rwa [Units.val_mul, Units.val_mul, Units.val_mul, Units.coe_star, Units.coe_star]
   have hσσ (x : GL (Fin n) ℂ) : map (starRingEnd ℂ) (map (starRingEnd ℂ) x) = x := by ext; simp
   have hσu (u : GL (Fin n) ℂ) (hu : u ∈ unitarySubgroup (GL (Fin n) ℂ)) :
-      map (starRingEnd ℂ) u ∈ unitarySubgroup (GL (Fin n) ℂ) := by
-    rw [mem_unitarySubgroup_iff_starInv_eq, starInv_apply] at hu ⊢
-    rw [GeneralLinearGroup.star_map (fun _ ↦ by simp), ← map_inv, hu]
+      map (starRingEnd ℂ) u ∈ unitarySubgroup (GL (Fin n) ℂ) :=
+    (map_mem_unitarySubgroup_iff (starRingEnd ℂ).injective (fun _ ↦ by simp)).2 hu
   have hHσ (u) (hu : u ∈ unitarySubgroup (GL (Fin n) ℂ)) :
       star (matrixHom φ ℂ u) * map (starRingEnd ℂ) (star b * b) * matrixHom φ ℂ u =
         map (starRingEnd ℂ) (star b * b) := by
@@ -121,12 +120,10 @@ private theorem eq_of_conjTranspose_mul_self_apply_ne_zero {R : GL (Fin m) ℂ}
     rw [Finset.prod_eq_single k (fun j _ hj ↦ by simp [t, hj]) (by simp)]
     simp [t]
   have htU : GeneralLinearGroup.diagonal t ∈ unitarySubgroup (GL (Fin n) ℂ) := by
-    rw [mem_unitarySubgroup_GL_iff_mem_unitaryGroup, mem_unitaryGroup_iff', coe_diagonal_apply,
-      star_eq_conjTranspose, diagonal_conjTranspose, diagonal_mul_diagonal, ← diagonal_one]
-    congr 1
-    ext j
+    rw [mem_unitarySubgroup_GL_iff_mem_unitaryGroup, coe_diagonal_apply]
+    refine diagonal_mem_unitary.2 (Pi.mem_unitary_iff.2 fun j ↦ ?_)
     rcases eq_or_ne j k with rfl | hj
-    · simpa [t] using hu
+    · simpa [t] using (Units.isUnit u).mem_unitary_of_star_mul_self hu
     · simp [t, hj]
   have h := congrFun (congrFun ((Units.conj_mem_unitarySubgroup_iff R _).1 (hR t htU)) i) j
   simp only [coe_diagonal_apply, star_eq_conjTranspose, diagonal_conjTranspose, mul_diagonal,

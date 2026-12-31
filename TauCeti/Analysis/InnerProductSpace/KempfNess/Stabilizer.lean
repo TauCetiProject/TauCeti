@@ -20,9 +20,10 @@ which shows that the stabilizer of a minimal vector is stable under `star`. No t
 no completeness of `E` is needed.
 
 The function `g ↦ ‖T g v‖` is logarithmically convex in the positive element `star g * g`. The form
-used here is `Representation.norm_apply_le_of_star_mul_self_eq`: if `star s * s` is the midpoint
-`star g * c * g` between `star g * g` and `star g' * g' = star g * (c * c) * g`, for a self-adjoint
-`c`, then `‖T s v‖` is at most the common bound of `‖T g v‖` and `‖T g' v‖`.
+used here is `Representation.norm_apply_le_of_star_mul_self_eq`: if `star s * s = star g * c * g` and
+`star g' * g' = star g * (c * c) * g` for a self-adjoint `c`, then `‖T s v‖` is at most any common
+bound of `‖T g v‖` and `‖T g' v‖`. For matrices and positive definite `c`, the element
+`star g * c * g` is the midpoint of the other two in the space of positive definite matrices.
 
 ## Main results
 
@@ -49,15 +50,17 @@ section Seminormed
 variable {𝕜 E G : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [InnerProductSpace 𝕜 E]
   [Monoid G] [Star G] {T : Representation 𝕜 G E}
 
-/-- If `T (star g)` is adjoint to `T g` for all `g`, then `⟪T (star g * g) v, v⟫ = ‖T g v‖ ^ 2`. -/
+/-- If `T (star g)` is adjoint to `T g` for all `g`, then the real part of
+`⟪T (star g * g) v, v⟫` is `‖T g v‖ ^ 2`. -/
 theorem re_inner_apply_star_mul_self (hT : ∀ g x y, ⟪T (star g) x, y⟫_𝕜 = ⟪x, T g y⟫_𝕜)
     (g : G) (v : E) : RCLike.re ⟪T (star g * g) v, v⟫_𝕜 = ‖T g v‖ ^ 2 := by
   rw [map_mul, mul_apply_eq_comp, hT, inner_self_eq_norm_sq]
 
-/-- **The estimate at a midpoint.** Let `T (star g)` be adjoint to `T g` for all `g`. For a
-self-adjoint `c`, the element `star g * c * g` lies halfway between `star g * g` and
-`star g * (c * c) * g`. If these three elements are `star s * s`, `star g * g` and `star g' * g'`,
-then a common bound of `‖T g v‖` and `‖T g' v‖` is a bound of `‖T s v‖`. -/
+/-- **The estimate at a midpoint.** Let `T (star g)` be adjoint to `T g` for all `g`, and let `c`
+be self-adjoint, with `star s * s = star g * c * g` and `star g' * g' = star g * (c * c) * g`. Then a
+common bound of `‖T g v‖` and `‖T g' v‖` is a bound of `‖T s v‖`. When `c` is a positive definite
+matrix, `star g * c * g` is the midpoint of `star g * g` and `star g * (c * c) * g` in the space of
+positive definite matrices. -/
 theorem norm_apply_le_of_star_mul_self_eq
     (hT : ∀ g x y, ⟪T (star g) x, y⟫_𝕜 = ⟪x, T g y⟫_𝕜) {g g' s c : G} (hc : star c = c)
     (hs : star s * s = star g * c * g) (hg' : star g' * g' = star g * (c * c) * g) {v : E} {r : ℝ}

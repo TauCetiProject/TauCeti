@@ -25,6 +25,7 @@ import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.RealOrbit
 import TauCeti.Analysis.InnerProductSpace.KempfNess.Stabilizer
 import TauCeti.Analysis.Matrix.GeneralLinearGroup.ContinuousLinearEquiv
 import TauCeti.Analysis.Matrix.GeneralLinearGroup.RealMidpoint
+import TauCeti.Analysis.Matrix.Sqrt
 import TauCeti.LinearAlgebra.Matrix.OfReal
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.InnerProductSpace.Adjoint

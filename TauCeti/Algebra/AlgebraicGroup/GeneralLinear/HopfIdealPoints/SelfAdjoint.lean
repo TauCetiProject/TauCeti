@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.Topology
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Separation
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
-import TauCeti.Geometry.Lie.Subgroup.HopfIdeal
 import TauCeti.Topology.Algebra.PointTopology.RealComponents
 import Mathlib.Analysis.Complex.Polynomial.Basic
 
