@@ -13,7 +13,9 @@ import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.PiLp
 import TauCeti.MeasureTheory.Function.LpSeminorm.Norm
+import TauCeti.MeasureTheory.Function.LpSeminorm.TailComparison
 import TauCeti.MeasureTheory.Integral.Pi
+import TauCeti.MeasureTheory.Measure.Tail
 import TauCeti.Probability.RandomSums.Bochner
 
 /-!
@@ -41,6 +43,12 @@ times the scalar law’s `L²` norm (the square root of its second moment).
 
 The same identity holds for the `L²` norm of the random sum over the product of the spatial space
 and the coefficient space (`MeasureTheory.eLpNorm_two_sum_smul_smul_prod`).
+
+For a law with second absolute moment one, the scalar second moments of a random sum in a
+topological vector space are the values of the covariance form `f ↦ ∑ᵢ ‖f xᵢ‖²` on the dual. Hence
+the law of the sum determines this form (`MeasureTheory.sum_norm_sq_dual_eq_of_identDistrib`), and
+a comparison of the probabilities of all symmetric convex Borel sets gives the reverse comparison
+of the forms (`MeasureTheory.sum_norm_sq_dual_le_of_forall_measure_preimage_le`).
 
 The coefficient field is `ℝ` or `ℂ`, the law is any centered probability measure with finite
 second moment, and no completeness of the target is required.
@@ -225,5 +233,56 @@ theorem eLpNorm_two_sum_smul_smul_prod {Ω H : Type*} [MeasurableSpace Ω]
     BorelSpace.measurable_eq.trans (@BorelSpace.measurable_eq 𝕜 _ RCLike.measurableSpace _).symm
   rw [eLpNorm_sum_smul_prod_eq_eLpNorm_lawNorm hν.aestronglyMeasurable fun i ↦
     (hf i).smul_const (x i), eLpNorm_lawNorm_two_smul hν h0 hf]
+
+section Dual
+
+variable {κ E : Type*} [Fintype κ] [AddCommGroup E] [TopologicalSpace E] [Module 𝕜 E]
+  [MeasurableSpace 𝕜] [BorelSpace 𝕜] {g : Measure 𝕜} [IsProbabilityMeasure g]
+
+/-- **Set probabilities determine covariance domination.** Take independent coefficients with a
+centered law of second absolute moment one. If the sum over `y` is at most as likely as the sum
+over `x` to lie in each symmetric convex Borel set, then the scalar second moments of the sum over
+`x` are at most those of the sum over `y`. The law need not be Gaussian: it may for instance be the
+law of a random sign. -/
+theorem sum_norm_sq_dual_le_of_forall_measure_preimage_le [Module ℝ E] [IsScalarTower ℝ 𝕜 E]
+    (h0 : ∫ z, z ∂g = 0) (h2 : ∫ z, ‖z‖ ^ 2 ∂g = 1) (x : ι → E) (y : κ → E)
+    (h : ∀ C : Set E, MeasurableSet[borel E] C → Convex ℝ C → (∀ v ∈ C, -v ∈ C) →
+      (Measure.pi fun _ : κ ↦ g) ((fun z ↦ ∑ j, z j • y j) ⁻¹' C) ≤
+        (Measure.pi fun _ : ι ↦ g) ((fun z ↦ ∑ i, z i • x i) ⁻¹' C))
+    (f : StrongDual 𝕜 E) : ∑ i, ‖f (x i)‖ ^ 2 ≤ ∑ j, ‖f (y j)‖ ^ 2 := by
+  borelize E
+  have hg : AEStronglyMeasurable id g := aestronglyMeasurable_id
+  -- Inverse images of balls under `f` compare the tails of the scalar sums.
+  have hl : g.lawNorm 2 (f ∘ x) ≤ g.lawNorm 2 (f ∘ y) := by
+    rw [Measure.lawNorm_def, Measure.lawNorm_def]
+    refine (TauCeti.eLpNorm_le_rpow_inv_mul_of_measure_lt_le (C := 1) (hg.sum_smul_pi (f ∘ x))
+      (hg.sum_smul_pi (f ∘ y)) (fun t _ ↦ ?_) 2).trans_eq (by simp)
+    rw [one_mul]
+    refine (hg.sum_smul_pi (f ∘ x)).norm.aemeasurable.measure_lt_le_of_measure_le_le ?_
+    simpa [Set.preimage, Metric.mem_closedBall, _root_.map_sum] using
+      h (f ⁻¹' Metric.closedBall 0 t)
+        (Metric.isClosed_closedBall.preimage f.continuous).measurableSet
+        ((convex_closedBall (0 : 𝕜) t).linear_preimage (f.restrictScalars ℝ).toLinearMap)
+        (fun v hv ↦ by simpa [Metric.mem_closedBall] using hv)
+  rwa [Measure.lawNorm_two_eq_ofReal_sqrt h0 h2, Measure.lawNorm_two_eq_ofReal_sqrt h0 h2,
+    ENNReal.ofReal_le_ofReal_iff (Real.sqrt_nonneg _),
+    Real.sqrt_le_sqrt_iff (by positivity)] at hl
+
+/-- Two finite sums with the same distribution, over independent coefficients with a centered law
+of second absolute moment one, have the same scalar second moments. The numbers of summands may
+differ, and the law need not be Gaussian. -/
+theorem sum_norm_sq_dual_eq_of_identDistrib [MeasurableSpace E] [OpensMeasurableSpace E]
+    (h0 : ∫ z, z ∂g = 0) (h2 : ∫ z, ‖z‖ ^ 2 ∂g = 1) {x : ι → E} {y : κ → E}
+    (h : ProbabilityTheory.IdentDistrib (fun z : ι → 𝕜 ↦ ∑ i, z i • x i)
+      (fun z : κ → 𝕜 ↦ ∑ j, z j • y j) (Measure.pi fun _ ↦ g) (Measure.pi fun _ ↦ g))
+    (f : StrongDual 𝕜 E) : ∑ i, ‖f (x i)‖ ^ 2 = ∑ j, ‖f (y j)‖ ^ 2 := by
+  have hl : g.lawNorm 2 (f ∘ x) = g.lawNorm 2 (f ∘ y) := by
+    simpa [Measure.lawNorm_def, Function.comp_def] using
+      (h.comp f.continuous.measurable).eLpNorm_eq 2
+  rwa [Measure.lawNorm_two_eq_ofReal_sqrt h0 h2, Measure.lawNorm_two_eq_ofReal_sqrt h0 h2,
+    ENNReal.ofReal_eq_ofReal_iff (Real.sqrt_nonneg _) (Real.sqrt_nonneg _),
+    Real.sqrt_inj (by positivity) (by positivity)] at hl
+
+end Dual
 
 end MeasureTheory

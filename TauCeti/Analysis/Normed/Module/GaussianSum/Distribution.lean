@@ -10,7 +10,6 @@ public import TauCeti.Probability.RandomSums.CoefficientLaw.Gaussian
 import TauCeti.Analysis.Normed.Module.GaussianSum.WeakTwo
 import TauCeti.Probability.IdentDistrib.Dual
 import TauCeti.Probability.RandomSums.Norm.Orthogonal
-import TauCeti.MeasureTheory.Function.LpSeminorm.TailComparison
 import TauCeti.MeasureTheory.Measure.Tail
 
 /-!
@@ -28,6 +27,9 @@ The real representation uses two copies of the family, the second rotated by the
 imaginary unit. Over the reals the second copy vanishes. The identity
 `StrongDual.sum_sq_apply_sum_elim_smul` computes the projected variance, and
 `MeasureTheory.AEStronglyMeasurable.identDistrib_of_dual` identifies the vector laws.
+The converse implications hold for every centered law with second absolute moment one:
+`MeasureTheory.sum_norm_sq_dual_le_of_forall_measure_preimage_le` recovers the comparison of
+the quadratic forms, and `MeasureTheory.sum_norm_sq_dual_eq_of_identDistrib` their equality.
 
 ## References
 
@@ -44,7 +46,7 @@ open scoped ENNReal Real
 
 namespace MeasureTheory.Measure.IsStandardGaussianLaw
 
-variable {𝕜 ι κ E : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜]
+variable {𝕜 ι κ E : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜] [OpensMeasurableSpace 𝕜]
   [Fintype ι] [Fintype κ] {g : Measure 𝕜}
 
 variable [NormedAddCommGroup E] [NormedSpace 𝕜 E]
@@ -103,37 +105,18 @@ theorem measure_preimage_sum_smul_le_of_forall_dual (hg : IsStandardGaussianLaw 
   rw [f.sum_sq_apply_sum_elim_smul, f.sum_sq_apply_sum_elim_smul]
   exact mul_le_mul_of_nonneg_left (h f.extendRCLike) (sq_nonneg _)
 
+omit [OpensMeasurableSpace 𝕜] in
 /-- Covariance domination is equivalent to reverse mass domination on symmetric
 convex Borel sets. -/
-theorem forall_measure_preimage_sum_smul_le_iff (hg : IsStandardGaussianLaw g)
+theorem forall_measure_preimage_sum_smul_le_iff [BorelSpace 𝕜] (hg : IsStandardGaussianLaw g)
     (x : ι → E) (y : κ → E) :
     (∀ C : Set E, MeasurableSet[borel E] C → Convex ℝ C → (∀ v ∈ C, -v ∈ C) →
       (Measure.pi fun _ : κ ↦ g) ((fun z ↦ ∑ j, z j • y j) ⁻¹' C) ≤
         (Measure.pi fun _ : ι ↦ g) ((fun z ↦ ∑ i, z i • x i) ⁻¹' C)) ↔
       ∀ f : StrongDual 𝕜 E, ∑ i, ‖f (x i)‖ ^ 2 ≤ ∑ j, ‖f (y j)‖ ^ 2 := by
-  refine ⟨fun h f ↦ ?_, fun h _ ↦ hg.measure_preimage_sum_smul_le_of_forall_dual x y h⟩
   have := hg.isProbabilityMeasure
-  borelize E
-  have hl : g.lawNorm 2 (f ∘ x) ≤ g.lawNorm 2 (f ∘ y) := by
-    rw [lawNorm_def, lawNorm_def]
-    refine le_trans (eLpNorm_le_rpow_inv_mul_of_measure_lt_le
-      ((aestronglyMeasurable_id (μ := g)).sum_smul_pi (f ∘ x))
-      ((aestronglyMeasurable_id (μ := g)).sum_smul_pi (f ∘ y))
-      (C := 1) ?_ 2) (by simp)
-    intro t _
-    rw [one_mul]
-    refine ((aestronglyMeasurable_id (μ := g)).sum_smul_pi (f ∘ x)).norm.aemeasurable
-      |>.measure_lt_le_of_measure_le_le ?_
-    simpa [Set.preimage, Metric.mem_closedBall, _root_.map_sum] using
-      h (f ⁻¹' Metric.closedBall 0 t)
-        (Metric.isClosed_closedBall.preimage f.continuous).measurableSet
-        ((convex_closedBall (0 : 𝕜) t).linear_preimage (f.restrictScalars ℝ).toLinearMap)
-        (fun v hv ↦ by simpa [Metric.mem_closedBall] using hv)
-  rw [lawNorm_two_eq_ofReal_sqrt hg.integral_id hg.integral_norm_sq,
-    lawNorm_two_eq_ofReal_sqrt hg.integral_id hg.integral_norm_sq,
-    ENNReal.ofReal_le_ofReal_iff (Real.sqrt_nonneg _),
-    Real.sqrt_le_sqrt_iff (by positivity)] at hl
-  exact hl
+  exact ⟨sum_norm_sq_dual_le_of_forall_measure_preimage_le hg.integral_id hg.integral_norm_sq x y,
+    fun h _ ↦ hg.measure_preimage_sum_smul_le_of_forall_dual x y h⟩
 
 end Real
 
@@ -154,30 +137,24 @@ theorem measure_lt_norm_sum_smul_le_of_forall_dual (hg : IsStandardGaussianLaw g
       Metric.isClosed_closedBall.measurableSet (convex_closedBall (0 : E) t)
       (fun v hv ↦ by simpa only [Metric.mem_closedBall, dist_zero_right, norm_neg] using hv)
 
+omit [OpensMeasurableSpace 𝕜] in
 /-- Two finite standard Gaussian sums have the same distribution exactly when their
 scalar covariance forms agree. The numbers of summands may differ. -/
-theorem identDistrib_sum_smul_iff [MeasurableSpace E] [BorelSpace E]
+theorem identDistrib_sum_smul_iff [BorelSpace 𝕜] [MeasurableSpace E] [BorelSpace E]
     (hg : IsStandardGaussianLaw g) (x : ι → E) (y : κ → E) :
     IdentDistrib (fun z : ι → 𝕜 ↦ ∑ i, z i • x i) (fun z : κ → 𝕜 ↦ ∑ j, z j • y j)
       (Measure.pi fun _ ↦ g) (Measure.pi fun _ ↦ g) ↔
       ∀ f : StrongDual 𝕜 E, ∑ i, ‖f (x i)‖ ^ 2 = ∑ j, ‖f (y j)‖ ^ 2 := by
   let : NormedSpace ℝ E := NormedSpace.restrictScalars ℝ 𝕜 E
   have := hg.isProbabilityMeasure
-  constructor
-  · intro h f
-    have hm (C : Set E) (hC : MeasurableSet[borel E] C) := h.measure_mem_eq
-      (s := C) (by rwa [BorelSpace.measurable_eq (X := E)])
-    exact le_antisymm ((hg.forall_measure_preimage_sum_smul_le_iff x y).mp
-      (fun C hC _ _ ↦ (hm C hC).ge) f) ((hg.forall_measure_preimage_sum_smul_le_iff y x).mp
-        (fun C hC _ _ ↦ (hm C hC).le) f)
-  · intro h
-    refine (aestronglyMeasurable_id.sum_smul_pi x).identDistrib_of_dual
-      (aestronglyMeasurable_id.sum_smul_pi y) fun f ↦ ?_
-    refine ⟨f.measurable.comp_aemeasurable (aestronglyMeasurable_id.sum_smul_pi x).aemeasurable,
-      f.measurable.comp_aemeasurable (aestronglyMeasurable_id.sum_smul_pi y).aemeasurable, ?_⟩
-    rw [Function.comp_def, Function.comp_def, hg.map_dual_sum_smul, hg.map_dual_sum_smul]
-    congr 2
-    ext
-    simpa using h f.extendRCLike
+  refine ⟨sum_norm_sq_dual_eq_of_identDistrib hg.integral_id hg.integral_norm_sq, fun h ↦ ?_⟩
+  refine (aestronglyMeasurable_id.sum_smul_pi x).identDistrib_of_dual
+    (aestronglyMeasurable_id.sum_smul_pi y) fun f ↦ ?_
+  refine ⟨f.measurable.comp_aemeasurable (aestronglyMeasurable_id.sum_smul_pi x).aemeasurable,
+    f.measurable.comp_aemeasurable (aestronglyMeasurable_id.sum_smul_pi y).aemeasurable, ?_⟩
+  rw [Function.comp_def, Function.comp_def, hg.map_dual_sum_smul, hg.map_dual_sum_smul]
+  congr 2
+  ext
+  simpa using h f.extendRCLike
 
 end MeasureTheory.Measure.IsStandardGaussianLaw
