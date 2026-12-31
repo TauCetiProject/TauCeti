@@ -13,6 +13,7 @@ import Mathlib.Data.Set.Functor
 import Mathlib.Order.TransfiniteIteration
 import TauCeti.ModelTheory.ModelExistence.ElementaryEmbedding
 import TauCeti.ModelTheory.SetTheory.HereditarilyLT
+import TauCeti.ModelTheory.Substructures.Elementary
 
 /-!
 # Elementary substructures of `H_θ`
