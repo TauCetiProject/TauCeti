@@ -163,4 +163,17 @@ theorem measurePreserving_collisionScatter_volume [FiniteDimensional ℝ E] [Mea
       ((volume.prod volume).prod (volume : Measure E).toSphere) :=
   measurePreserving_collisionScatter (volume.prod volume) (volume : Measure E).toSphere
 
+/-- The pre/post-collisional change of variables does not change integrals against the product of a
+Haar measure on the velocity pair with an antipodally invariant measure on the normals. -/
+theorem integral_comp_collisionScatter [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    (μ : Measure (E × E)) [μ.IsAddHaarMeasure] (σ : Measure (sphere (0 : E) 1))
+    [σ.IsNegInvariant] [SFinite σ] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (f : (E × E) × sphere (0 : E) 1 → F) :
+    ∫ z, f (collisionScatter z) ∂μ.prod σ = ∫ z, f z ∂μ.prod σ := by
+  have h := measurePreserving_collisionScatter μ σ
+  have he : ⇑(MeasurableEquiv.ofInvolutive _ collisionScatter_involutive h.measurable) =
+      collisionScatter :=
+    funext (MeasurableEquiv.ofInvolutive_apply _ collisionScatter_involutive h.measurable)
+  exact h.integral_comp (he ▸ MeasurableEquiv.measurableEmbedding _) f
+
 end TauCeti.HardSphere

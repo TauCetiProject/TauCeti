@@ -63,6 +63,8 @@ Small pieces of product-measure theory with no `L²` or inner-product content.
   relation.
 * `MeasureTheory.Measure.lintegral_prod_three` writes the lower integral over a product with two
   s-finite factors as three successive lower integrals.
+* `MeasureTheory.integral_prod_prod_eq_integral_integral_integral` is Fubini's theorem for an
+  integrable function on a product of three factors.
 * `TauCeti.lintegral_lintegral_lintegral_rotate` moves the innermost of three iterated integrals
   outermost.
 * `TauCeti.lintegral_cond_prod_le` bounds a lower Lebesgue integral over a product of two
@@ -286,6 +288,15 @@ theorem integral_indicator_prodMk {α β E : Type*} [MeasurableSpace α] [Measur
     ∫ y, s.indicator f (x, y) ∂ν = ∫ y in Prod.mk x ⁻¹' s, f (x, y) ∂ν := by
   rw [← integral_indicator (measurable_prodMk_left hs)]
   exact integral_congr_ae (ae_of_all _ fun y ↦ (Set.indicator_comp_right (Prod.mk x)).symm)
+
+/-- Fubini's theorem for three factors: the integral of an integrable function over the product
+`(μ × ν) × κ` is the corresponding iterated integral. -/
+theorem integral_prod_prod_eq_integral_integral_integral {α β γ F : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] [MeasurableSpace γ] [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {μ : Measure α} {ν : Measure β} {κ : Measure γ} [SFinite μ] [SFinite ν] [SFinite κ]
+    {f : (α × β) × γ → F} (hf : Integrable f ((μ.prod ν).prod κ)) :
+    ∫ z, f z ∂(μ.prod ν).prod κ = ∫ x, ∫ y, ∫ z, f ((x, y), z) ∂κ ∂ν ∂μ := by
+  rw [integral_prod _ hf, integral_prod _ hf.integral_prod_left]
 
 end MeasureTheory
 

@@ -196,4 +196,21 @@ theorem integral_positive_inner_toSphere {d : ℕ} (hd : 0 < d) (k : E d) :
       rw [real_inner_smul_left, mul_max_of_nonneg _ _ (norm_nonneg k), mul_zero]
     _ = _ := by rw [integral_positive_inner_toSphere_of_norm_one e he, mul_comm]
 
+/-- The first positive normal moment of the unit-sphere measure of a finite-dimensional real inner
+product space with its canonical volume is the norm of the vector times the volume of the transverse
+unit ball. In dimension zero both sides are `0`. -/
+theorem integral_positive_inner_volume_toSphere {V : Type*} [NormedAddCommGroup V]
+    [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
+    (k : V) :
+    (∫ ω : sphere (0 : V) 1, max ⟪k, (ω : V)⟫ 0 ∂(volume : Measure V).toSphere) =
+      (volume : Measure (EuclideanSpace ℝ (Fin (Module.finrank ℝ V - 1)))).real (ball 0 1) *
+        ‖k‖ := by
+  rcases subsingleton_or_nontrivial V with hV | hV
+  · simp [Subsingleton.elim k 0]
+  let f := (stdOrthonormalBasis ℝ V).repr
+  have h := integral_positive_inner_toSphere Module.finrank_pos (f k)
+  rw [← f.measurePreserving.map_eq, ← f.map_toSphere,
+    integral_map (f.continuous.measurable.subtype_map _).aemeasurable (by fun_prop)] at h
+  simpa only [Subtype.map_coe, f.inner_map_map, f.norm_map] using h
+
 end MeasureTheory

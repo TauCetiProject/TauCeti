@@ -11,7 +11,8 @@ public import TauCeti.MeasureTheory.Constructions.HaarToSphere
 /-!
 # The hard-sphere collision kernel and particle exchange
 
-The incoming collision rate is the positive part of the normal relative velocity.
+The incoming collision rate is the positive part of the normal relative velocity. It is continuous
+and lies between `0` and the relative speed.
 Exchanging the particle labels also reverses the normal direction and preserves this rate.
 
 See Gallagher, Saint-Raymond and Texier, *From Newton to Boltzmann*,
@@ -71,6 +72,24 @@ theorem collisionKernel_def (z : (E × E) × sphere (0 : E) 1) :
   unfold collisionKernel
   rfl
 
+/-- The collision kernel is nonnegative. -/
+theorem collisionKernel_nonneg (z : (E × E) × sphere (0 : E) 1) : 0 ≤ collisionKernel z := by
+  rw [collisionKernel_def]
+  exact le_max_right _ _
+
+/-- The collision kernel is at most the relative speed. -/
+theorem collisionKernel_le (z : (E × E) × sphere (0 : E) 1) :
+    collisionKernel z ≤ ‖z.1.2 - z.1.1‖ := by
+  rw [collisionKernel_def]
+  refine max_le ((real_inner_le_norm _ _).trans_eq ?_) (norm_nonneg _)
+  rw [norm_eq_of_mem_sphere z.2, mul_one]
+
+/-- The collision kernel depends continuously on the velocities and the normal. -/
+@[fun_prop]
+theorem continuous_collisionKernel : Continuous (collisionKernel (E := E)) := by
+  simp_rw [funext collisionKernel_def]
+  fun_prop
+
 /-- Simultaneously exchanging the velocities and reversing the normal preserves the
 signed incoming component. -/
 theorem collisionSwap_inner (z : (E × E) × sphere (0 : E) 1) :
@@ -105,5 +124,18 @@ theorem measurePreserving_collisionSwap_volume [NormedSpace ℝ E] [FiniteDimens
       ((volume.prod volume).prod (volume : Measure E).toSphere)
       ((volume.prod volume).prod (volume : Measure E).toSphere) :=
   measurePreserving_collisionSwap volume volume (volume : Measure E).toSphere
+
+/-- Particle exchange as a change of variables in an integral: it swaps the two velocity laws, for
+an antipodally invariant normal law. -/
+theorem integral_comp_collisionSwap [MeasurableSpace E] (μ ν : Measure E) [SFinite μ] [SFinite ν]
+    (σ : Measure (sphere (0 : E) 1)) [σ.IsNegInvariant] [SFinite σ]
+    [MeasurableNeg (sphere (0 : E) 1)] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (f : (E × E) × sphere (0 : E) 1 → F) :
+    ∫ z, f (collisionSwap z) ∂(μ.prod ν).prod σ = ∫ z, f z ∂(ν.prod μ).prod σ := by
+  have h := measurePreserving_collisionSwap μ ν σ
+  have he : ⇑(MeasurableEquiv.ofInvolutive _ collisionSwap_involutive h.measurable) =
+      collisionSwap :=
+    funext (MeasurableEquiv.ofInvolutive_apply _ collisionSwap_involutive h.measurable)
+  exact h.integral_comp (he ▸ MeasurableEquiv.measurableEmbedding _) f
 
 end TauCeti.HardSphere

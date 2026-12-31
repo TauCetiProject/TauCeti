@@ -38,6 +38,8 @@ derivatives of `w ↦ exp (a (w - b)²)` and `w ↦ exp (z w - w²/2)`.
   `(1 + r) ^ m * exp (-a r²)`.
 * `TauCeti.abs_pow_mul_exp_neg_mul_sq_le`: the bound `√(n! / (2 a) ^ n)` for
   `|y| ^ n * exp (-a y²)`.
+* `TauCeti.abs_mul_le_mul_exp_neg_mul_sq_norm_div_two`: a Gaussian bound for a function gives one
+  for the product of its values at two points.
 * `TauCeti.isBigO_pow_mul_exp_neg_mul_sq`: `x ^ n * exp (-b x²) = O(exp (-a x²))` for `a < b`.
 * `TauCeti.abs_pow_mul_exp_neg_pi_mul_sq_le`: an exponential majorant for a monomial times the
   standard Gaussian.
@@ -122,6 +124,14 @@ theorem one_add_pow_mul_exp_neg_mul_sq_le {a : ℝ} (ha : 0 < a) (m : ℕ) {r : 
       _ = m ! / (a / 2) ^ m * Real.exp a := by
         rw [mul_assoc, mul_left_comm (Real.exp (a / 2 * u ^ 2)), ← Real.exp_add, add_neg_cancel,
           Real.exp_zero, mul_one]
+
+/-- If a real function `g` has the Gaussian bound `|g v| ≤ C exp (-β ‖v‖² / 2)`, then
+`|g v * g w| ≤ C² exp (-β ‖v‖² / 2) exp (-β ‖w‖² / 2)`. -/
+theorem abs_mul_le_mul_exp_neg_mul_sq_norm_div_two {F : Type*} [Norm F] {g : F → ℝ} {C β : ℝ}
+    (hg : ∀ v, |g v| ≤ C * Real.exp (-β * ‖v‖ ^ 2 / 2)) (v w : F) :
+    |g v * g w| ≤ C ^ 2 * (Real.exp (-β * ‖v‖ ^ 2 / 2) * Real.exp (-β * ‖w‖ ^ 2 / 2)) := by
+  rw [abs_mul]
+  exact (mul_le_mul (hg _) (hg _) (abs_nonneg _) ((abs_nonneg _).trans (hg _))).trans_eq (by ring)
 
 /-- For `0 < a`, a Gaussian absorbs a monomial with an explicit constant:
 `|y| ^ n * exp (-a y²) ≤ √(n! / (2 a) ^ n)`. -/

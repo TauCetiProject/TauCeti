@@ -36,7 +36,8 @@ product `M(v) M(w)`.
   `TauCeti.HardSphere.withDensity_maxwellian`: a Maxwellian is the density of
   `multivariateGaussian u (β⁻¹ • 1)`, for `β > 0`. The formula for the densities holds for `β ≥ 0`.
 * `TauCeti.HardSphere.maxwellian_scatter_mul`: `M(v') M(w') = M(v) M(w)` for the velocities after a
-  collision, for every `β`.
+  collision, for every `β`. `TauCeti.HardSphere.mul_exp_neg_mul_norm_sub_sq_scatter_mul` is the same
+  identity with an arbitrary factor `c` before the exponential.
 
 ## References
 
@@ -114,21 +115,27 @@ theorem continuous_maxwellian (β : ℝ) (u : E) : Continuous (maxwellian β u) 
   simp only [funext (maxwellian_apply β u)]
   fun_prop
 
+/-- **Collision invariance**: scattering with a unit normal does not change the product of the
+values `c exp (-β ‖v - u‖² / 2)` at the two velocities. -/
+theorem mul_exp_neg_mul_norm_sub_sq_scatter_mul (c β : ℝ) (u ν : E) (hν : ‖ν‖ = 1) (p : E × E) :
+    c * exp (-β * ‖(scatter ν p).1 - u‖ ^ 2 / 2) * (c * exp (-β * ‖(scatter ν p).2 - u‖ ^ 2 / 2)) =
+      c * exp (-β * ‖p.1 - u‖ ^ 2 / 2) * (c * exp (-β * ‖p.2 - u‖ ^ 2 / 2)) := by
+  -- In the frame moving with velocity `u`, the kinetic energy is conserved.
+  have h : ‖(scatter ν p).1 - u‖ ^ 2 + ‖(scatter ν p).2 - u‖ ^ 2 =
+      ‖p.1 - u‖ ^ 2 + ‖p.2 - u‖ ^ 2 := by
+    simpa [scatter_add_diag, ← sub_eq_add_neg] using scatter_norm_sq_add ν hν (p + (-u, -u))
+  have hmul (a b : ℝ) : c * exp a * (c * exp b) = c * c * exp (a + b) := by
+    rw [mul_mul_mul_comm, ← exp_add]
+  rw [hmul, hmul]
+  congr 2
+  linear_combination (-β / 2) * h
+
 /-- **Collision invariance**: scattering with a unit normal does not change the product of a
 Maxwellian at the two velocities. -/
 theorem maxwellian_scatter_mul (β : ℝ) (u ν : E) (hν : ‖ν‖ = 1) (p : E × E) :
     maxwellian β u (scatter ν p).1 * maxwellian β u (scatter ν p).2 =
       maxwellian β u p.1 * maxwellian β u p.2 := by
-  -- In the frame moving with velocity `u`, the kinetic energy is conserved.
-  have h : ‖(scatter ν p).1 - u‖ ^ 2 + ‖(scatter ν p).2 - u‖ ^ 2 =
-      ‖p.1 - u‖ ^ 2 + ‖p.2 - u‖ ^ 2 := by
-    simpa [scatter_add_diag, ← sub_eq_add_neg] using scatter_norm_sq_add ν hν (p + (-u, -u))
-  have hmul (v w : E) : maxwellian β u v * maxwellian β u w =
-      ((β / (2 * π)) ^ ((Module.finrank ℝ E : ℝ) / 2)) ^ 2 *
-        exp (-β * (‖v - u‖ ^ 2 + ‖w - u‖ ^ 2) / 2) := by
-    rw [maxwellian_apply, maxwellian_apply, mul_mul_mul_comm, ← exp_add, ← sq]
-    ring_nf
-  rw [hmul, hmul, h]
+  simpa only [maxwellian_apply] using mul_exp_neg_mul_norm_sub_sq_scatter_mul _ β u ν hν p
 
 section Integral
 
