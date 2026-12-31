@@ -21,9 +21,9 @@ For a preadditive category `C`, the *category algebra* `TauCeti.CategoryAlgebra 
 group `⊕_{x, y} Hom(x, y)` of finitely supported families of morphisms, with the diagrammatic
 product `(a * b)(x, z) = ∑_y a(x, y) ≫ b(y, z)`. It is a non-unital ring, whose non-unital ring
 homomorphisms are determined by their values on the matrix units `single x y f`. The matrix units
-`single x x (𝟙 x)` are pairwise orthogonal idempotents whose finite sums give two-sided local
-units. When `C` has finitely many objects, their sum is the unit `1` of the category algebra,
-which is then a ring, and an `R`-algebra when `C` is `R`-linear.
+`single x x (𝟙 x)` are pairwise orthogonal idempotents. When `C` has finitely many objects, their
+sum is the unit `1` of the category algebra, which is then a ring, and an `R`-algebra when `C` is
+`R`-linear.
 
 By [Mitchell, Theorem 7.1], when `C` has finitely many objects, `F ↦ ⊕_x F(x)` identifies modules
 over `C` with modules over its category algebra. For a ring `A`, the one-object category
@@ -54,9 +54,8 @@ over `C` with modules over its category algebra. For a ring `A`, the one-object 
   `e_x = single x x (𝟙 x)`, is the matrix unit of its entry `a(x, y)`.
 * `TauCeti.CategoryAlgebra.sum_single_id_mul_apply` and
   `TauCeti.CategoryAlgebra.mul_sum_single_id_apply`: multiplying by a finite sum of the `e_x`
-  on the left or right retains the corresponding rows or columns, respectively.
-* `TauCeti.CategoryAlgebra.exists_sum_single_id_forall_mul_eq_self`: one such idempotent fixes
-  every element of a given finite set on both sides.
+  on the left or right retains the corresponding rows or columns, respectively. For finitely
+  many objects, summing over all objects gives the two unit laws.
 * `TauCeti.CategoryAlgebra.completeOrthogonalIdempotents_single_id`: for finitely many objects,
   the `e_x` form a complete family of orthogonal idempotents.
 
@@ -448,7 +447,7 @@ instance : SMulCommClass R (CategoryAlgebra C) (CategoryAlgebra C) where
 
 end Linear
 
-/-! ### Local units -/
+/-! ### Finite sums of identities and the unit for finitely many objects -/
 
 open Classical in
 /-- Left multiplication by the sum of the identities in `s` keeps the rows indexed by `s`
@@ -467,36 +466,6 @@ theorem mul_sum_single_id_apply (a : CategoryAlgebra C) (s : Finset C) (x y : C)
   rw [Finset.mul_sum, finsetSum_apply, Finset.sum_eq_ite y]
   · simp
   · exact fun _ _ h ↦ mul_single_apply_of_ne _ h _ _
-
-/-- The sum of the identities of any finite set of objects is idempotent. -/
-theorem isIdempotentElem_sum_single_id (s : Finset C) :
-    IsIdempotentElem (∑ x ∈ s, single x x (𝟙 x)) := by
-  rw [IsIdempotentElem, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun x hx ↦ ?_
-  rw [Finset.sum_mul, Finset.sum_eq_single_of_mem x hx, (isIdempotentElem_single_id x).eq]
-  exact fun _ _ h ↦ single_mul_single_of_ne h _ _
-
-/-- Every finite subset of the category algebra has a common idempotent two-sided local unit
-given by a finite sum of identities. -/
-theorem exists_sum_single_id_forall_mul_eq_self (t : Finset (CategoryAlgebra C)) :
-    ∃ s : Finset C,
-      let e := ∑ x ∈ s, single x x (𝟙 x)
-      IsIdempotentElem e ∧ ∀ a ∈ t, e * a = a ∧ a * e = a := by
-  classical
-  let s := t.biUnion fun a ↦ sources a ∪ targets a
-  refine ⟨s, isIdempotentElem_sum_single_id s, fun a ha ↦ ?_⟩
-  have hs : sources a ∪ targets a ⊆ s := Finset.subset_biUnion_of_mem _ ha
-  constructor
-  · ext x y
-    rw [sum_single_id_mul_apply, ite_eq_left_iff]
-    exact fun hx ↦ (apply_eq_zero_of_notMem_sources fun h ↦
-      hx (Finset.union_subset_left hs h)).symm
-  · ext x y
-    rw [mul_sum_single_id_apply, ite_eq_left_iff]
-    exact fun hy ↦ (apply_eq_zero_of_notMem_targets fun h ↦
-      hy (Finset.union_subset_right hs h)).symm
-
-/-! ### The unit for finitely many objects -/
 
 section Finite
 
