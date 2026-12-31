@@ -73,6 +73,7 @@ def smoothAutomorphicForms : Submodule ℂ (adelicSmoothFunctions I G D) :=
   uniformModerateGrowth I H Γ ⊓
     (centerFiniteSubmodule ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) (adelicSmoothFunctions I G D)).toSubmodule
 
+@[simp]
 theorem mem_smoothAutomorphicForms :
     f ∈ smoothAutomorphicForms I H Γ ↔
       f ∈ uniformModerateGrowth I H Γ ∧ IsCenterFinite ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) f := by
@@ -88,7 +89,6 @@ theorem smoothAutomorphicForms_le_leftInvariant :
   fun _ hf ↦ (mem_uniformModerateGrowth_iff_mem_iSup.1 (mem_smoothAutomorphicForms.1 hf).1).1
 
 /-- Constants are smooth automorphic forms. -/
-@[simp]
 theorem algebraMap_mem_smoothAutomorphicForms (c : ℂ) :
     algebraMap ℂ (adelicSmoothFunctions I G D) c ∈ smoothAutomorphicForms I H Γ :=
   mem_smoothAutomorphicForms.2 ⟨algebraMap_mem_uniformModerateGrowth c, isCenterFinite_algebraMap c⟩
@@ -97,14 +97,20 @@ theorem algebraMap_mem_smoothAutomorphicForms (c : ℂ) :
 theorem smoothAutomorphicForms_anti (hΓ : Γ' ≤ Γ) :
     smoothAutomorphicForms I H Γ ≤ smoothAutomorphicForms I H Γ' := fun _ hf ↦ by
   rw [mem_smoothAutomorphicForms, mem_uniformModerateGrowth_iff_mem_iSup] at hf ⊢
-  exact ⟨⟨mem_leftInvariant_iff.2 fun γ hγ ↦ mem_leftInvariant_iff.1 hf.1.1 γ (hΓ hγ), hf.1.2⟩,
-    hf.2⟩
+  exact ⟨⟨leftInvariant_antitone hΓ hf.1.1, hf.1.2⟩, hf.2⟩
+
+/-- If `H` is polynomially bounded by `H'`, a smooth automorphic form with respect to `H` is one
+with respect to `H'`. -/
+theorem smoothAutomorphicForms_le_of_hasModerateGrowth (hH : ∀ x, 1 ≤ H x)
+    (h : HasModerateGrowth H' H) : smoothAutomorphicForms I H Γ ≤ smoothAutomorphicForms I H' Γ :=
+  inf_le_inf_right _ (uniformModerateGrowth_le_of_hasModerateGrowth hH h)
 
 /-- **Polynomially equivalent heights define the same smooth automorphic forms.** -/
 theorem smoothAutomorphicForms_congr (hH : ∀ x, 1 ≤ H x) (hH' : ∀ x, 1 ≤ H' x)
     (h : HasModerateGrowth H' H) (h' : HasModerateGrowth H H') :
-    smoothAutomorphicForms I H Γ = smoothAutomorphicForms I H' Γ := by
-  rw [smoothAutomorphicForms, uniformModerateGrowth_congr hH hH' h h', smoothAutomorphicForms]
+    smoothAutomorphicForms I H Γ = smoothAutomorphicForms I H' Γ :=
+  le_antisymm (smoothAutomorphicForms_le_of_hasModerateGrowth hH h)
+    (smoothAutomorphicForms_le_of_hasModerateGrowth hH' h')
 
 /-- A smooth automorphic form has moderate growth. -/
 theorem hasModerateGrowth_of_mem_smoothAutomorphicForms (hH : ∀ x, 1 ≤ H x)

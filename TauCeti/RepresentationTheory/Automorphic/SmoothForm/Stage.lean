@@ -83,6 +83,7 @@ elements are smooth automorphic forms if `𝔞` has finite codimension. -/
 def smoothAutomorphicStage : Submodule ℂ (UniformGrowthStage I H Γ J N) :=
   ⨅ z ∈ 𝔞, (UniformGrowthStage.representation I H Γ J N z.val).ker
 
+@[simp]
 theorem mem_smoothAutomorphicStage {f : UniformGrowthStage I H Γ J N} :
     f ∈ smoothAutomorphicStage I H Γ J N 𝔞 ↔
       ∀ z ∈ 𝔞, UniformGrowthStage.representation I H Γ J N z.val f = 0 := by

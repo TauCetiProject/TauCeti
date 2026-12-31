@@ -24,11 +24,11 @@ Differentiating the convolution `(a * b) g = ∫ x, a x * b (x⁻¹ g) ∂μ` un
 moves each derivative onto one factor:
 
 * `R(X) (a * b) = a * R(X) b`, since `(a * b) (g exp(tX)) = ∫ x, a x * b (x⁻¹ g exp(tX)) ∂μ`;
-* `L_X (a * b) = L_X a * b` for a left-invariant measure, since then
-  `(a * b) (exp(tX) g) = ∫ x, a (exp(tX) x) * b (x⁻¹ g) ∂μ`.
+* `L_X (a * b) = L_X a * b` for a left-invariant measure. This is a case of the derivative of
+  `∫ y, a y * u (g * y) ∂μ` in `g`, for a locally integrable function `u`: substituting `y` for
+  `exp(tX) y` moves the translation from `u` to `a`.
 
-In both cases the integrand vanishes outside one compact set for every `t`: outside the support
-of `a` in the first, and outside `g (supp b)⁻¹` in the second.
+In both cases the integrand vanishes outside one compact set for all small `t`.
 
 ## Main results
 
@@ -95,58 +95,15 @@ theorem rightDeriv_convolution (X : GroupLieAlgebra I G) (a b : LieTestFunction 
   refine (hasDerivAt_apply_mul_mulInvariantExp_smul_zero X (convolution μ a b) g).unique ?_
   simpa [f, e] using hderiv
 
-/-- **Left differentiation acts on the first factor of a convolution** for a left-invariant
-measure: `L_X (a * b) = L_X a * b`. -/
-theorem leftDeriv_convolution [MeasurableMul G] [μ.IsMulLeftInvariant] (X : GroupLieAlgebra I G)
-    (a b : LieTestFunction I G) :
-    leftDeriv X (convolution μ a b) = convolution μ (leftDeriv X a) b := by
-  let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  have := topologicalGroup_of_lieGroup I ∞ (G := G)
-  ext g
-  let e : ℝ → G := fun t ↦ mulInvariantExp (I := I) (G := G) (t • X)
-  have he : ContMDiff 𝓘(ℝ, ℝ) I ∞ e := contMDiff_mulInvariantExp_smul X
-  let f : ℝ → G → ℂ := fun t x ↦ a (e t * x) * b (x⁻¹ * g)
-  have hf : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℂ) ∞ (uncurry f) :=
-    ((ContinuousLinearMap.mul ℝ ℂ).contMDiff.comp
-      (a.contMDiff.comp ((he.comp contMDiff_fst).mul contMDiff_snd))).clm_apply
-      (b.contMDiff.comp (contMDiff_snd.inv.mul contMDiff_const))
-  -- the integrand vanishes unless `x⁻¹ * g ∈ tsupport b`, a compact condition on `x`
-  let K : Set G := (fun y ↦ g * y⁻¹) '' tsupport b
-  have hK : IsCompact K := b.hasCompactSupport.isCompact.image (by fun_prop)
-  have hKb {x : G} (hx : x ∉ K) : x⁻¹ * g ∉ tsupport b := fun h ↦ hx ⟨x⁻¹ * g, h, by group⟩
-  have hderiv := hK.hasDerivAt_parametric_integral (μ := μ) (t₀ := 0) (f := f)
-    hK.isClosed.measurableSet hK.measure_lt_top.ne
-    (fun x _ ↦ (hf (0, x)).of_le (by simp))
-    (.of_forall fun t x hx ↦ by simp [f, image_eq_zero_of_notMem_tsupport (hKb hx)])
-  have hfx (x : G) : deriv (fun s ↦ f s x) 0 = leftDeriv X a x * b (x⁻¹ * g) :=
-    ((hasDerivAt_apply_mulInvariantExp_smul_mul_zero X a x).mul_const (b (x⁻¹ * g))).deriv
-  simp only [hfx] at hderiv
-  refine (hasDerivAt_apply_mulInvariantExp_smul_mul_zero X (convolution μ a b) g).unique ?_
-  -- substitute `x ↦ exp(tX) x` in `(a * b) (exp(tX) g)`
-  have hconv (t : ℝ) :
-      convolution μ a b (mulInvariantExp (I := I) (G := G) (t • X) * g) = ∫ x, f t x ∂μ := by
-    rw [convolution_apply, ← integral_mul_left_eq_self _ (e t)]
-    simp [f, e, mul_assoc]
-  rw [funext hconv, convolution_apply]
-  exact hderiv
-
-/-- Iterated left differentiation of a convolution acts on its first factor. -/
-theorem leftDerivWord_convolution [MeasurableMul G] [μ.IsMulLeftInvariant]
-    (w : List (GroupLieAlgebra I G)) (a b : LieTestFunction I G) :
-    leftDerivWord w (convolution μ a b) = convolution μ (leftDerivWord w a) b := by
-  induction w with
-  | nil => simp
-  | cons X w ih => simp only [leftDerivWord_cons, LinearMap.comp_apply, ih, leftDeriv_convolution]
-
-/-! ### Derivatives of integrals against translates -/
+section Translates
 
 attribute [local instance] ContMDiffMul.boundarylessManifold
 
-omit [I.Boundaryless] [OpensMeasurableSpace G] [IsFiniteMeasureOnCompacts μ] in
+omit [I.Boundaryless] [IsFiniteMeasureOnCompacts μ] in
 /-- **The derivative of an integral against right translates falls on the test function.** For a
 left-invariant measure `μ` and a locally integrable function `u` on `G`,
 `d/dt|₀ ∫ a(y) u(g exp(tX) y) dμ(y) = ∫ (-L_X a)(y) u(g y) dμ(y)`. -/
-theorem hasDerivAt_integral_mul_apply_mul_mulInvariantExp_smul_zero [BorelSpace G]
+theorem hasDerivAt_integral_mul_apply_mul_mulInvariantExp_smul_zero [MeasurableMul G]
     [μ.IsMulLeftInvariant] (X : GroupLieAlgebra I G) (a : LieTestFunction I G) {u : G → ℂ}
     (hu : LocallyIntegrable u μ) (g : G) :
     let _ : T2Space G := I.t2Space_of_lieGroup ∞
@@ -156,9 +113,10 @@ theorem hasDerivAt_integral_mul_apply_mul_mulInvariantExp_smul_zero [BorelSpace 
   have := topologicalGroup_of_lieGroup I ∞ (G := G)
   let e : ℝ → G := fun t ↦ mulInvariantExp (I := I) (G := G) (t • X)
   have he : Continuous e := (contMDiff_mulInvariantExp_smul X).continuous
-  have hug : LocallyIntegrable (fun y ↦ u (g * y)) μ :=
-    (locallyIntegrable_map_homeomorph (Homeomorph.mulLeft g)).1 <| by
-      rwa [Homeomorph.coe_mulLeft, map_mul_left_eq_self]
+  have hug : LocallyIntegrable (fun y ↦ u (g * y)) μ := fun y ↦ by
+    obtain ⟨U, hU, hint⟩ := hu (g * y)
+    exact ⟨_, (continuous_const_mul g).continuousAt hU, ((measurePreserving_mul_left μ g)
+      |>.integrableOn_comp_preimage (measurableEmbedding_mulLeft g)).2 hint⟩
   have hint (b : LieTestFunction I G) (t : ℝ) :
       Integrable (fun y ↦ b ((e t)⁻¹ * y) * u (g * y)) μ :=
     hug.integrable_smul_left_of_hasCompactSupport (b.continuous.comp (continuous_const_mul _))
@@ -198,6 +156,37 @@ theorem hasDerivAt_integral_mul_apply_mul_mulInvariantExp_smul_zero [BorelSpace 
     refine (h'.congr_deriv (by simp)).congr_of_eventuallyEq (.of_forall fun s ↦ ?_)
     have hs : t - s + -t = -s := by ring
     simp [e, ← mul_assoc, ← mulInvariantExp_neg, ← mulInvariantExp_add_smul, ← neg_smul, hs]
+
+end Translates
+
+omit [I.Boundaryless] in
+/-- **Left differentiation acts on the first factor of a convolution** for a left-invariant
+measure: `L_X (a * b) = L_X a * b`. -/
+theorem leftDeriv_convolution [MeasurableMul G] [μ.IsMulLeftInvariant] (X : GroupLieAlgebra I G)
+    (a b : LieTestFunction I G) :
+    leftDeriv X (convolution μ a b) = convolution μ (leftDeriv X a) b := by
+  let _ : T2Space G := I.t2Space_of_lieGroup ∞
+  have := topologicalGroup_of_lieGroup I ∞ (G := G)
+  ext g
+  -- `(a * b) (exp(tX) g) = ∫ y, a y * u (g⁻¹ exp(-tX) y) ∂μ` for `u y = b y⁻¹`
+  have hu : Integrable (fun y ↦ b y⁻¹) μ := (b.continuous.comp continuous_inv)
+    |>.integrable_of_hasCompactSupport (b.hasCompactSupport.comp_homeomorph (Homeomorph.inv G))
+  have hX : leftDeriv (-X) a = -leftDeriv X a := by
+    simpa using LinearMap.congr_fun (leftDeriv_smul (-1) X) a
+  have h := hasDerivAt_integral_mul_apply_mul_mulInvariantExp_smul_zero μ (-X) a
+    hu.locallyIntegrable g⁻¹
+  rw [hX, neg_neg] at h
+  refine (hasDerivAt_apply_mulInvariantExp_smul_mul_zero X (convolution μ a b) g).unique ?_
+  simpa [convolution_apply, ← mulInvariantExp_neg, mul_assoc] using h
+
+omit [I.Boundaryless] in
+/-- Iterated left differentiation of a convolution acts on its first factor. -/
+theorem leftDerivWord_convolution [MeasurableMul G] [μ.IsMulLeftInvariant]
+    (w : List (GroupLieAlgebra I G)) (a b : LieTestFunction I G) :
+    leftDerivWord w (convolution μ a b) = convolution μ (leftDerivWord w a) b := by
+  induction w with
+  | nil => simp
+  | cons X w ih => simp only [leftDerivWord_cons, LinearMap.comp_apply, ih, leftDeriv_convolution]
 
 end LieTestFunction
 

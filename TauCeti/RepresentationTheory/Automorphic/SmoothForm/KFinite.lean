@@ -165,7 +165,7 @@ def kFiniteEquiv :
         ((MonoidHom.inl G D).comp C.fixedSubgroup.subtype)) ≃ₗ[ℂ]
       automorphicForms I Γ C.fixedSubgroup H.one_le :=
   (LinearEquiv.ofEq _ _ (gFiniteSubmodule_smoothAutomorphicFormsSubrepresentation H Γ C)).trans
-    (Submodule.submoduleOfEquivOfLe <| (automorphicForms_le_smoothAutomorphicForms C).trans_eq
+    (Submodule.comapSubtypeEquivOfLe <| (automorphicForms_le_smoothAutomorphicForms C).trans_eq
       (smoothAutomorphicFormsSubrepresentation_toSubmodule H).symm)
 
 @[simp]
