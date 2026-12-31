@@ -28,8 +28,8 @@ On a σ-orthomodular poset `L`, this module defines:
   (`binary`), discrete `ℕ`-supported measures built from pairwise orthogonal sequences
   (`ofPairwiseOrtho`), the indicator pushforward identity (`map_indicator_eq_binary`),
   binary characterization from `μ.apply {0, 1} h = ⊤` (`eq_binary_of_apply_pair_zero_one`),
-  orthogonality, separation, and binary-characterization theorems for full and separating families
-  of probabilities (`isOrtho_apply_of_add_le_one`, `eq_of_forall_toMeasure_eq`,
+  orthogonality, separation, and binary-characterization theorems for full families and families
+  that detect `⊤` (`isOrtho_apply_of_add_le_one`, `eq_of_forall_toMeasure_eq`,
   `eq_binary_of_pair_zero_one`), and the induced real Borel probability measure when paired with
   an `OrthomodularProbability` (`OrthomodularProbability.toMeasure`).
 
@@ -74,33 +74,41 @@ theorem ext {m₁ m₂ : OrthomodularProbability L} (h : ∀ a, m₁ a = m₂ a)
   DFunLike.ext m₁ m₂ h
 
 @[simp]
-theorem map_top (m : OrthomodularProbability L) : m ⊤ = 1 :=
-  m.map_top'
-
-theorem hasSum_of_pairwise_isOrtho (m : OrthomodularProbability L) {q : ℕ → L}
-    (hq : Pairwise (Function.onFun IsOrtho q)) {s : L} (hs : IsLUB (Set.range q) s) :
-    HasSum (fun n ↦ m (q n)) (m s) :=
-  m.hasSum_of_pairwise_isOrtho' q hq s hs
-
-theorem tsum_of_pairwise_isOrtho (m : OrthomodularProbability L) {q : ℕ → L}
-    (hq : Pairwise (Function.onFun IsOrtho q)) {s : L} (hs : IsLUB (Set.range q) s) :
-    ∑' n, m (q n) = m s :=
-  (m.hasSum_of_pairwise_isOrtho hq hs).tsum_eq
+theorem map_top (m : OrthomodularProbability L) : m ⊤ = 1 := m.map_top'
 
 @[simp]
 theorem map_bot (m : OrthomodularProbability L) : m ⊥ = 0 := by
   let q : ℕ → L := pairSeq ⊤ ⊥ ⊥
-  have hlub : IsLUB (Set.range q) ⊤ :=
-    ⟨fun _ _ ↦ le_top, fun _ hu ↦ hu ⟨0, pairSeq_zero ⊤ ⊥ ⊥⟩⟩
+  have hlub : IsLUB (Set.range q) ⊤ := ⟨fun _ _ ↦ le_top, fun _ hu ↦ hu ⟨0, pairSeq_zero ⊤ ⊥ ⊥⟩⟩
   have hsum : ∑' n, m (q n) = 1 :=
-    (m.tsum_of_pairwise_isOrtho (pairwise_isOrtho_pairSeq_bot (isOrtho_bot ⊤)) hlub).trans
-      m.map_top
+    (m.hasSum_of_pairwise_isOrtho' q (pairwise_isOrtho_pairSeq_bot (isOrtho_bot ⊤)) ⊤ hlub)
+      |>.tsum_eq.trans m.map_top
   have hle : 1 + m ⊥ ≤ 1 := by
     have h := sum_le_tsum ({0, 1} : Finset ℕ) (f := fun n ↦ m (q n))
     rw [Finset.sum_pair (by decide : (0 : ℕ) ≠ 1), hsum] at h
     simpa [q, m.map_top] using h
   exact (ENNReal.add_right_inj ENNReal.one_ne_top).1
     (by simpa only [add_zero] using le_antisymm hle le_self_add)
+
+theorem hasSum_of_pairwise_isOrtho (m : OrthomodularProbability L) {ι : Type*} [Countable ι]
+    {q : ι → L} (hq : Pairwise (Function.onFun IsOrtho q)) {s : L} (hs : IsLUB (Set.range q) s) :
+    HasSum (fun i ↦ m (q i)) (m s) := by
+  obtain ⟨e, he⟩ := Countable.exists_injective_nat ι
+  have hsum := m.hasSum_of_pairwise_isOrtho' (Function.extend e q fun _ ↦ ⊥)
+    (pairwise_isOrtho_extend_bot he hq) s ((isLUB_range_extend_bot_iff he q).2 hs)
+  have hfun : (fun n ↦ m (Function.extend e q (fun _ ↦ ⊥) n)) =
+      Function.extend e (fun i ↦ m (q i)) 0 := by
+    funext n
+    by_cases hn : ∃ i, e i = n
+    · obtain ⟨i, rfl⟩ := hn; simp only [he.extend_apply]
+    · simp only [Function.extend_apply' _ _ _ hn, Pi.zero_apply, m.map_bot]
+  change HasSum (fun n ↦ m (Function.extend e q (fun _ ↦ ⊥) n)) (m s) at hsum
+  rwa [hfun, hasSum_extend_zero he] at hsum
+
+theorem tsum_of_pairwise_isOrtho (m : OrthomodularProbability L) {ι : Type*} [Countable ι]
+    {q : ι → L} (hq : Pairwise (Function.onFun IsOrtho q)) {s : L} (hs : IsLUB (Set.range q) s) :
+    ∑' i, m (q i) = m s :=
+  (m.hasSum_of_pairwise_isOrtho hq hs).tsum_eq
 
 /-- Finite additivity of an orthomodular probability on an orthogonal pair. -/
 theorem map_eq_add_of_isOrtho (m : OrthomodularProbability L) {a b c : L}
@@ -257,51 +265,23 @@ theorem apply_congr (μ : OrthomodularBorelMeasure L) {E F : Set ℝ}
   subst h
   rfl
 
-private theorem isLUB_union_of_disjoint (μ : OrthomodularBorelMeasure L) {E F : Set ℝ}
-    (hE : MeasurableSet E) (hF : MeasurableSet F) (hdisj : Disjoint E F) :
-    IsLUB {μ.apply E hE, μ.apply F hF} (μ.apply (E ∪ F) (hE.union hF)) := by
-  let S : ℕ → Set ℝ := pairSeq E F ∅
-  have hS : ∀ n, MeasurableSet (S n) := forall_pairSeq_iff.2 ⟨hE, hF, MeasurableSet.empty⟩
-  have hSd : Pairwise (Function.onFun Disjoint S) :=
-    pairwise_pairSeq (fun h ↦ h.symm) hdisj (disjoint_empty E) (disjoint_empty F)
-      (disjoint_empty ∅)
-  have hunion : (⋃ n, S n) = E ∪ F := by
-    rw [← Set.sUnion_range, range_pairSeq]
-    ext x
-    simp
-  have hlub := μ.isLUB_iUnion_of_disjoint S hS hSd
-  rw [μ.apply_congr (MeasurableSet.iUnion hS) (hE.union hF) hunion] at hlub
-  have hfun : (fun n ↦ μ.apply (S n) (hS n)) = pairSeq (μ.apply E hE) (μ.apply F hF) ⊥ := by
-    funext n
-    match n with
-    | 0 => exact (μ.apply_congr _ hE (pairSeq_zero E F ∅)).trans (pairSeq_zero _ _ _).symm
-    | 1 => exact (μ.apply_congr _ hF (pairSeq_one E F ∅)).trans (pairSeq_one _ _ _).symm
-    | n + 2 => exact ((μ.apply_congr _ MeasurableSet.empty (pairSeq_succ_succ E F ∅ n)).trans
-        μ.apply_empty).trans (pairSeq_succ_succ _ _ _ n).symm
-  rw [hfun] at hlub
-  exact isLUB_range_pairSeq_bot_iff.1 hlub
-
 theorem apply_mono (μ : OrthomodularBorelMeasure L) {E F : Set ℝ}
     (hE : MeasurableSet E) (hF : MeasurableSet F) (hEF : E ⊆ F) :
     μ.apply E hE ≤ μ.apply F hF := by
-  have h := μ.isLUB_union_of_disjoint hE (hF.diff hE) disjoint_sdiff_self_right
-  rw [μ.apply_congr (hE.union (hF.diff hE)) hF (union_sdiff_cancel hEF)] at h
-  exact h.1 (by simp)
-
-/-- The union of two measurable sets maps to the least upper bound of their values. -/
-theorem isLUB_union (μ : OrthomodularBorelMeasure L) {E F : Set ℝ}
-    (hE : MeasurableSet E) (hF : MeasurableSet F) :
-    IsLUB {μ.apply E hE, μ.apply F hF} (μ.apply (E ∪ F) (hE.union hF)) := by
-  refine ⟨?_, fun u hu ↦ ?_⟩
-  · rintro _ (rfl | rfl)
-    · exact μ.apply_mono hE (hE.union hF) subset_union_left
-    · exact μ.apply_mono hF (hE.union hF) subset_union_right
-  · have h := μ.isLUB_union_of_disjoint hE (hF.diff hE) disjoint_sdiff_self_right
-    rw [μ.apply_congr (hE.union (hF.diff hE)) (hE.union hF) union_sdiff_self] at h
-    exact h.2 (by
-      rintro _ (rfl | rfl)
-      · exact hu (by simp)
-      · exact (μ.apply_mono (hF.diff hE) hF sdiff_subset).trans (hu (by simp)))
+  let S : ℕ → Set ℝ := pairSeq E (F \ E) ∅
+  have hS : ∀ n, MeasurableSet (S n) := forall_pairSeq_iff.2 ⟨hE, hF.diff hE, MeasurableSet.empty⟩
+  have hSd : Pairwise (Function.onFun Disjoint S) :=
+    pairwise_pairSeq (fun h ↦ h.symm) disjoint_sdiff_self_right (disjoint_empty _)
+      (disjoint_empty _) (disjoint_empty _)
+  have hunion : (⋃ n, S n) = F := by
+    rw [← Set.sUnion_range, range_pairSeq]
+    ext x
+    simp [union_sdiff_cancel hEF]
+  have h := (μ.isLUB_iUnion_of_disjoint S hS hSd).1 ⟨0, rfl⟩
+  dsimp only at h
+  rw [μ.apply_congr (hS 0) hE (pairSeq_zero _ _ _),
+    μ.apply_congr (MeasurableSet.iUnion hS) hF hunion] at h
+  exact h
 
 /-- Any countable union of measurable sets maps to the least upper bound of their values. -/
 theorem isLUB_iUnion (μ : OrthomodularBorelMeasure L) {ι : Type*} [Countable ι]
@@ -321,6 +301,16 @@ theorem isLUB_iUnion (μ : OrthomodularBorelMeasure L) {ι : Type*} [Countable �
     rw [μ.apply_congr _ (MeasurableSet.iUnion hE) hunion] at hdisj_lub
     exact hdisj_lub.2 fun _ ⟨n, hn⟩ ↦
       hn ▸ (μ.apply_mono _ (hE (f n)) (disjointed_subset (E ∘ f) n)).trans (hu ⟨f n, rfl⟩)
+
+/-- The union of two measurable sets maps to the least upper bound of their values. -/
+theorem isLUB_union (μ : OrthomodularBorelMeasure L) {E F : Set ℝ}
+    (hE : MeasurableSet E) (hF : MeasurableSet F) :
+    IsLUB {μ.apply E hE, μ.apply F hF} (μ.apply (E ∪ F) (hE.union hF)) := by
+  have hS : ∀ b : Bool, MeasurableSet (cond b E F) := fun b ↦ by cases b <;> assumption
+  have h := μ.isLUB_iUnion (fun b : Bool ↦ cond b E F) hS
+  rw [Bool.range_eq, Set.pair_comm,
+    μ.apply_congr (MeasurableSet.iUnion hS) (hE.union hF) Set.union_eq_iUnion.symm] at h
+  exact h
 
 @[simp]
 theorem apply_compl (μ : OrthomodularBorelMeasure L) {E : Set ℝ} (hE : MeasurableSet E) :
@@ -469,7 +459,7 @@ theorem binary_apply_of_notMem_of_mem (a : L) {E : Set ℝ} (hE : MeasurableSet 
     (h1 : (1 : ℝ) ∉ E) (h0 : (0 : ℝ) ∈ E) : (binary a).apply E hE = aᶜ := by
   have h := binary_apply_of_mem_of_notMem a hE.compl h1 (not_not.2 h0)
   rw [apply_compl] at h
-  exact compl_injective (by simpa only [compl_compl_eq] using h)
+  exact compl_injective (by simpa only [OrthocomplementedPoset.compl_compl] using h)
 
 theorem binary_apply_of_notMem_of_notMem (a : L) {E : Set ℝ} (hE : MeasurableSet E)
     (h1 : (1 : ℝ) ∉ E) (h0 : (0 : ℝ) ∉ E) : (binary a).apply E hE = ⊥ := by
@@ -601,17 +591,17 @@ theorem eq_of_forall_toMeasure_eq {J : Set (OrthomodularProbability L)}
   exact hsep _ _ fun m hm ↦ by
     simpa only [m.toMeasure_apply _ hE] using congrArg (fun ρ : Measure ℝ ↦ ρ E) (h m hm)
 
-/-- An `L`-valued Borel measure whose induced real laws under a separating family of probabilities
-are all supported on `{0, 1}` equals the binary measure of its value at `{1}`. -/
+/-- An `L`-valued Borel measure whose induced real laws under a family of probabilities that
+detects `⊤` are all supported on `{0, 1}` equals the binary measure of its value at `{1}`. -/
 theorem eq_binary_of_pair_zero_one {J : Set (OrthomodularProbability L)}
-    (hsep : ∀ a b : L, (∀ m ∈ J, m a = m b) → a = b)
+    (htop : ∀ a : L, (∀ m ∈ J, m a = 1) → a = ⊤)
     (μ : OrthomodularBorelMeasure L)
     (hμ : ∀ m ∈ J, m.toMeasure μ {0, 1} = 1) :
     μ = binary (μ.apply {1} (measurableSet_singleton 1)) := by
   have hm01 : MeasurableSet ({0, 1} : Set ℝ) :=
     (measurableSet_singleton 0).union (measurableSet_singleton 1)
-  refine μ.eq_binary_of_apply_pair_zero_one (h01 := hm01) (hsep _ ⊤ fun m hm ↦ ?_)
-  rw [← m.toMeasure_apply μ hm01, hμ m hm, m.map_top]
+  refine μ.eq_binary_of_apply_pair_zero_one (h01 := hm01) (htop _ fun m hm ↦ ?_)
+  rw [← m.toMeasure_apply μ hm01, hμ m hm]
 
 end OrthomodularBorelMeasure
 

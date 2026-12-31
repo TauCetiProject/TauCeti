@@ -10,8 +10,9 @@ public import TauCeti.Analysis.InnerProductSpace.Positive.VectorFunctional
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Orthomodular
 public import TauCeti.Analysis.VonNeumannAlgebra.Projection.Probability
 public import TauCeti.Probability.FreeProbability.Law.Basic
+import Mathlib.Analysis.InnerProductSpace.Trace
 import Mathlib.Analysis.Normed.Module.Normalize
-import TauCeti.Analysis.InnerProductSpace.Projection.Diagonal
+import TauCeti.Analysis.InnerProductSpace.Projection.Trace
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.Probability.FreeProbability.Law.RealSpectralPVM
 
@@ -257,13 +258,9 @@ theorem normalOutcomeLaw_starProjection_maximallyMixedState
   have hsum :
       (∑ j : ι, ⟪EuclideanSpace.single j (1 : ℂ), Q (EuclideanSpace.single j (1 : ℂ))⟫_ℂ) =
         (Module.finrank ℂ U : ℂ) := by
-    have hdiag (j : ι) :
-        ⟪EuclideanSpace.single j (1 : ℂ), Q (EuclideanSpace.single j (1 : ℂ))⟫_ℂ =
-          (U.projectorDiagonal j : ℂ) := by
-      rw [EuclideanSpace.inner_single_left, map_one, one_mul]
-      exact (U.ofReal_projectorDiagonal j).symm
-    simp_rw [hdiag, ← Complex.ofReal_sum, U.sum_projectorDiagonal]
-    norm_cast
+    simpa only [EuclideanSpace.basisFun_apply, Q, ContinuousLinearMap.coe_coe] using
+      (LinearMap.trace_eq_sum_inner U.starProjection.toLinearMap
+        (EuclideanSpace.basisFun ι ℂ)).symm.trans U.trace_starProjection
   rw [hsum]
   have hre : ((Fintype.card ι : ℂ)⁻¹ * (Module.finrank ℂ U : ℂ)).re =
       (Module.finrank ℂ U : ℝ) / Fintype.card ι := by
