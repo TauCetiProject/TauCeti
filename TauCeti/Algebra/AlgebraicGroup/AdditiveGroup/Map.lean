@@ -58,7 +58,7 @@ theorem val_gaPointsUnits (x : H →ₐc[R] SymmetricAlgebra R R) (a : Multiplic
   rw [gaPointsUnits, MonoidHom.coe_toHomUnits, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
 
 /-- The units `gaPointsUnits` are natural in the ring of values. -/
-theorem map_mapValue_gaPointsUnits (φ : A →ₐ[R] B) (x : H →ₐc[R] SymmetricAlgebra R R) (a : A) :
+theorem map_mapValue_gaPointsUnits (x : H →ₐc[R] SymmetricAlgebra R R) (φ : A →ₐ[R] B) (a : A) :
     Units.map (AlgHom.mapValue φ) (gaPointsUnits x A (.ofAdd a)) =
       gaPointsUnits x B (.ofAdd (φ a)) :=
   Units.ext <| by
