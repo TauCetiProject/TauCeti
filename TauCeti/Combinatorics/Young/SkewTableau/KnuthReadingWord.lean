@@ -36,7 +36,8 @@ can be split at a row
 
 The word of the restriction of a tableau to an interval of letters is obtained by deleting the other
 letters (`TauCeti.SkewSemistandardYoungTableau.knuthReadingWord_restrict`), which is compatible with
-Knuth equivalence (`List.KnuthEquiv.filter`).
+Knuth equivalence (`List.KnuthEquiv.filter`). The word of each row restricts in the same way
+(`TauCeti.SkewSemistandardYoungTableau.rowKnuthReadingWord_restrict`).
 
 ## Main definitions
 
@@ -289,6 +290,16 @@ equal. -/
 theorem knuthReadingWord_inj {T U : SkewSemistandardYoungTableau inner outer} :
     T.knuthReadingWord = U.knuthReadingWord ↔ T = U :=
   knuthReadingWord_injective.eq_iff
+
+/-- A row of the Knuth reading word of a restriction to the letters in `[k, l)` consists of the
+letters of that row of the Knuth reading word in this interval. -/
+@[simp]
+theorem rowKnuthReadingWord_restrict (T : SkewSemistandardYoungTableau inner outer)
+    {μ ν : YoungDiagram} {k l : ℕ} (hkl : k ≤ l) (hμ : T.splitShape k = μ)
+    (hν : T.splitShape l = ν) (i : ℕ) :
+    (T.restrict hkl hμ hν).rowKnuthReadingWord i =
+      (T.rowKnuthReadingWord i).filter (· ∈ Set.Ico k l) := by
+  simp only [← reverse_rowReadingWord, rowReadingWord_restrict, filter_reverse]
 
 /-- **The Knuth reading word of a restriction** to the letters in `[k, l)` consists of the letters
 of the Knuth reading word in this interval. -/

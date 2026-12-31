@@ -24,6 +24,8 @@ the tableau.
 
 * `TauCeti.SkewSemistandardYoungTableau.rowReadingWord_restrict`: the word of a row of a
   restriction.
+* `TauCeti.SkewSemistandardYoungTableau.rowCount_restrict`: the number of entries `m` in a row of a
+  restriction.
 * `TauCeti.SkewSemistandardYoungTableau.readingWord_restrict`: the reading word of a restriction.
 
 ## References
@@ -66,6 +68,16 @@ theorem rowReadingWord_restrict (i : ℕ) :
   congr 1
   rw [← hcols]
   exact List.map_congr_left fun j hj => by grind
+
+/-- The rows of a restriction contain the letters in the interval as often as those of the tableau,
+and no other letter. -/
+@[simp]
+theorem rowCount_restrict (i m : ℕ) :
+    (T.restrict hkl hμ hν).rowCount i m = if m ∈ Set.Ico k l then T.rowCount i m else 0 := by
+  rw [← count_rowReadingWord, ← count_rowReadingWord, rowReadingWord_restrict]
+  split_ifs with hm
+  · exact List.count_filter (decide_eq_true hm)
+  · exact List.count_eq_zero.mpr fun h => hm (by simpa using List.of_mem_filter h)
 
 /-- **The reading word of a restriction** consists of the letters of the reading word in the
 interval. -/
