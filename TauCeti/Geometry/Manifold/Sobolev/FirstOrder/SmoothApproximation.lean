@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.Sobolev.FirstOrder
 public import TauCeti.Geometry.Manifold.Sobolev.WeakDifferential.Convergence
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.Mollification
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Jet
-import TauCeti.Geometry.Manifold.ExtChartAt.ExtendCoordChange
+import TauCeti.Geometry.Manifold.ExtChartAt.Image
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Sobolev.WeakDifferential.Atlas
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
@@ -99,33 +99,13 @@ private theorem IsLocalizedApprox.support_subset {ρ : M → ℝ} {η : ℕ → 
 
 omit [FiniteDimensional ℝ E] [MeasureSpace E] [BorelSpace E]
   [(volume : Measure E).IsAddHaarMeasure] [I.Boundaryless] [IsManifold I ∞ M] in
-/-- The differential of `ρ • f` vanishes off the topological support of `ρ`. -/
-private theorem mvfderiv_smul_eq_zero_of_notMem_tsupport {ρ : M → ℝ} {x : M} (hx : x ∉ tsupport ρ)
-    (f : M → F) : mvfderiv I (fun x ↦ ρ x • f x) x = 0 :=
-  (notMem_tsupport_iff_eventuallyEq.1 fun h ↦
-    hx (tsupport_smul_subset_left ρ f h)).mvfderiv_eq.trans mvfderiv_zero
-
-omit [FiniteDimensional ℝ E] [MeasureSpace E] [BorelSpace E]
-  [(volume : Measure E).IsAddHaarMeasure] [I.Boundaryless] [IsManifold I ∞ M] in
 /-- The expression `ρ • A + dρ ⊗ b` vanishes off the topological support of `ρ`. -/
 private theorem smul_add_smulRight_eq_zero_of_notMem_tsupport {ρ : M → ℝ} {x : M}
     (hx : x ∉ tsupport ρ) (A : TangentSpace I x →L[ℝ] F) (b : F) :
     ρ x • A + (mvfderiv I ρ x).smulRight b = 0 := by
-  rw [(notMem_tsupport_iff_eventuallyEq.1 hx).mvfderiv_eq, mvfderiv_zero,
-    image_eq_zero_of_notMem_tsupport hx]
+  rw [mvfderiv_of_notMem_tsupport hx, image_eq_zero_of_notMem_tsupport hx]
   ext v
   simp
-
-omit [FiniteDimensional ℝ E] [MeasureSpace E] [BorelSpace E]
-  [(volume : Measure E).IsAddHaarMeasure] [I.Boundaryless] [ChartedSpace H M]
-  [IsManifold I ∞ M] in
-/-- The image in a chart of a compact subset of its source is a compact subset of its target. -/
-private theorem isCompact_extend_image {e : OpenPartialHomeomorph M H} {s : Set M}
-    (hs : IsCompact s) (hse : s ⊆ e.source) :
-    IsCompact (e.extend I '' s) ∧ e.extend I '' s ⊆ (e.extend I).target := by
-  rw [← e.extend_source (I := I)] at hse
-  exact ⟨hs.image_of_continuousOn (e.continuousOn_extend.mono hse),
-    ((e.extend I).mapsTo.mono_left hse).image_subset⟩
 
 omit [FiniteDimensional ℝ E] [MeasureSpace E] [BorelSpace E]
   [(volume : Measure E).IsAddHaarMeasure] [IsManifold I ∞ M] in
@@ -174,7 +154,8 @@ private theorem tendstoLpLocMFDeriv_smul_of_chart {e : OpenPartialHomeomorph M H
       (fun x ↦ ρ x • Du x + (mvfderiv I ρ x).smulRight (u x)) := by
   have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
   have he₁ : e ∈ IsManifold.maximalAtlas I 1 M := IsManifold.maximalAtlas_subset_of_le (by simp) he
-  obtain ⟨hs, hst⟩ := isCompact_extend_image (I := I) hρc hρe
+  have hs : IsCompact (e.extend I '' tsupport ρ) := e.isCompact_extend_image hρc hρe
+  have hst : e.extend I '' tsupport ρ ⊆ (e.extend I).target := e.extend_image_subset_target hρe
   have hopen : IsOpen (e.extend I).target := e.isOpen_extend_target
   have hr : ContDiffOn ℝ ∞ (ρ ∘ (e.extend I).symm) (e.extend I).target :=
     ContMDiffMap.contDiffOn_comp_extend_symm ⟨ρ, hρ⟩ he
@@ -213,7 +194,7 @@ private theorem tendstoLpLocMFDeriv_smul_of_chart {e : OpenPartialHomeomorph M H
     filter_upwards [ae_restrict_mem hΩ.measurableSet] with y hy
     refine (congrArg₂ (· - ·) (chartWeakMFDeriv_eq_zero ?_) (chartWeakMFDeriv_eq_zero ?_)).trans
       (sub_zero (0 : E →L[ℝ] F))
-    · exact mvfderiv_smul_eq_zero_of_notMem_tsupport hy.2 _
+    · exact mvfderiv_of_notMem_tsupport fun h ↦ hy.2 (tsupport_smul_subset_left ρ _ h)
     · exact smul_add_smulRight_eq_zero_of_notMem_tsupport hy.2 _ _
 
 /-- **Approximation in one chart.** For a smooth function `ρ` with compact support in the source of
@@ -226,7 +207,8 @@ private theorem exists_isLocalizedApprox_of_chart [CompleteSpace F] (hp : p ≠ 
     (hηpos : ∀ j x, 0 < η j x) : ∃ g : ℕ → M → F, IsLocalizedApprox I p u Du ρ η g := by
   have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
   have he₁ : e ∈ IsManifold.maximalAtlas I 1 M := IsManifold.maximalAtlas_subset_of_le (by simp) he
-  obtain ⟨hs, hst⟩ := isCompact_extend_image (I := I) hρc hρe
+  have hs : IsCompact (e.extend I '' tsupport ρ) := e.isCompact_extend_image hρc hρe
+  have hst : e.extend I '' tsupport ρ ⊆ (e.extend I).target := e.extend_image_subset_target hρe
   -- Mollify `u` in the chart, and pass to a subsequence satisfying the error bounds.
   obtain ⟨w, hw, hwLp, hwD, hwu⟩ := (hu.memW1pLoc_extend he₁).exists_seq_contDiff_tendsto
     (hDu.hasWeakFDerivOn_extend he₁) hp (hs.isClosed.closure_eq.symm ▸ hs)
@@ -292,7 +274,7 @@ private theorem isLocalizedApprox_of_contMDiffOn [CompleteSpace F] [T2Space M]
     rw [mvfderiv_fun_smul (hρ.mdifferentiableAt (by simp))
       ((huat (hρV hxρ)).mdifferentiableAt (by simp)), hx hnear.self_of_nhds.symm,
       Filter.EventuallyEq.mvfderiv_eq hnear]
-  · rw [mvfderiv_smul_eq_zero_of_notMem_tsupport hxρ,
+  · rw [mvfderiv_of_notMem_tsupport fun h ↦ hxρ (tsupport_smul_subset_left (ρ : M → ℝ) u h),
       smul_add_smulRight_eq_zero_of_notMem_tsupport hxρ]
 
 /-- **Gluing.** Approximations of `ρ i • u`, for the functions `ρ i` of a smooth partition of
