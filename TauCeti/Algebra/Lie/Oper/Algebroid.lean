@@ -249,6 +249,7 @@ noncomputable def centralizerPairing (p : ν → (ad K 𝔤 e).ker) :
   Submodule.liftQ _
     ((LinearMap.pi fun j ↦ (κ.baseChange B).flip (1 ⊗ₜ (p j : 𝔤))).restrictScalars K) <|
       le_iff_mem_imp_mem.2 fun x hx ↦ LinearMap.mem_ker.2 <| funext fun j ↦ by
+        rw [Submodule.restrictScalars_mem] at hx
         rw [LinearMap.restrictScalars_apply, LinearMap.pi_apply, LinearMap.BilinForm.flip_apply,
           t.baseChange_apply_one_tmul_eq_zero_of_mem_layer_two hκ hx (p j).property, Pi.zero_apply]
 
@@ -272,6 +273,7 @@ private theorem bijective_domRestrict_centralizerPairing :
   · rintro ⟨x, hx⟩ h
     obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
     refine Subtype.ext ((Submodule.Quotient.mk_eq_zero _).2 ?_)
+    rw [Submodule.restrictScalars_mem]
     exact (t.mem_baseChange_layer_two_iff ha hκ hκb p.span_range_coe
       ((t.mk_mem_ker_quotientAdConnection_iff ha).1 hx)).2 fun j ↦ by
         simpa only [LinearMap.domRestrict_apply, centralizerPairing_mk, Pi.zero_apply] using
