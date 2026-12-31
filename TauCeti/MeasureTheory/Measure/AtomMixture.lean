@@ -19,10 +19,10 @@ This file defines `MeasureTheory.Measure.atomMixture μ c w`, the convex mixture
 the added Dirac component.
 
 The main results give the characteristic measure identities: evaluation on measurable sets,
-singleton masses, probability preservation, measurability in all three parameters, decomposition
-of a mixture with an absolutely continuous component, pushforward along measurable maps, and
-integration against the mixture. Its topological support is the union of the supports of the
-components with positive weight, including the two pure-component boundaries.
+singleton masses, almost everywhere statements, probability preservation, measurability in all three
+parameters, decomposition of a mixture with an absolutely continuous component, pushforward along
+measurable maps, and integration against the mixture. Its topological support is the union of the
+supports of the components with positive weight, including the two pure-component boundaries.
 -/
 
 public section
@@ -85,6 +85,20 @@ theorem atomMixture_zero {α : Type*} [MeasurableSpace α]
 theorem atomMixture_one {α : Type*} [MeasurableSpace α]
     (μ : Measure α) (c : α) : atomMixture μ c 1 = Measure.dirac c := by
   simp [atomMixture]
+
+/-- Away from the two pure-component weights, a property holds almost everywhere for an atom mixture
+exactly when it holds at the atom and almost everywhere for the base component. -/
+@[simp]
+theorem ae_atomMixture_iff {α : Type*} [MeasurableSpace α] [MeasurableSingletonClass α]
+    (μ : Measure α) (c : α) {w : unitInterval} (hw0 : w ≠ 0) (hw1 : w ≠ 1) {p : α → Prop} :
+    (∀ᵐ x ∂μ.atomMixture c w, p x) ↔ p c ∧ ∀ᵐ x ∂μ, p x := by
+  have h0 : ENNReal.ofReal (w : ℝ) ≠ 0 :=
+    ENNReal.ofReal_ne_zero_iff.2 (unitInterval.pos_iff_ne_zero.2 hw0)
+  have h1 : ENNReal.ofReal (1 - (w : ℝ)) ≠ 0 :=
+    ENNReal.ofReal_ne_zero_iff.2 (sub_pos.2
+      (unitInterval.coe_lt_one.2 (unitInterval.lt_one_iff_ne_one.2 hw1)))
+  rw [atomMixture_def, ae_add_measure_iff, ae_ennreal_smul_measure_iff h0,
+    ae_ennreal_smul_measure_iff h1, ae_dirac_eq, Filter.eventually_pure]
 
 /-- The support of an atom mixture contains exactly the supports of its positive-weight
 components. In a non-T₁ space the support of the atom is the closure of its singleton. -/
