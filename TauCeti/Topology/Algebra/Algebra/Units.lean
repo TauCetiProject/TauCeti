@@ -34,7 +34,8 @@ modulo the powers of the scalar `t`.
 * `IsModuleTopology.compactSpace_units_quotient_zpowers`: `Dˣ ⧸ t ^ ℤ` is compact for a
   finite-dimensional division algebra `D` over such a field and a unit `t` with `t ^ n → 0`.
 * `IsModuleTopology.continuous_subgroup_units_of_linearMap`: a homomorphism between subgroups of
-  the units of two algebras over a field is continuous if it is the restriction of a linear map.
+  the units of two algebras over a topological field, with the module topology, is continuous if it
+  is the restriction of a linear map.
 -/
 
 public section

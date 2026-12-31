@@ -59,7 +59,7 @@ noncomputable def centralizerContinuousMulEquiv
       ((Subalgebra.val _).toLinearMap ∘ₗ (h.centralizerAlgEquiv hg).toLinearMap)
       (fun _ hw ↦ Subalgebra.mem_centralizer_singleton_iff.2
         (TauCeti.mem_centralizer_singleton_iff_commute_val.1 hw))
-      fun w ↦ h.coe_centralizerMulEquiv hg w _
+      fun w ↦ by simpa using h.coe_centralizerMulEquiv hg w _
   continuous_invFun :=
     IsModuleTopology.continuous_subgroup_units_of_linearMap
       (S := (Subalgebra.centralizer F {(g : Matrix (Fin 2) (Fin 2) F)}).toSubmodule)
@@ -67,7 +67,7 @@ noncomputable def centralizerContinuousMulEquiv
       ((Subalgebra.val _).toLinearMap ∘ₗ (h.centralizerAlgEquiv hg).symm.toLinearMap)
       (fun _ hw ↦ Subalgebra.mem_centralizer_singleton_iff.2
         (TauCeti.mem_centralizer_singleton_iff_commute_val.1 hw))
-      fun w ↦ h.coe_centralizerMulEquiv_symm hg w _
+      fun w ↦ by simpa using h.coe_centralizerMulEquiv_symm hg w _
 
 /-- The isomorphism of groups underlying `centralizerContinuousMulEquiv` is
 `centralizerMulEquiv`. -/

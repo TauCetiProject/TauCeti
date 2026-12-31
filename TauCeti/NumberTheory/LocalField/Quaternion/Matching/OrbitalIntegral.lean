@@ -24,12 +24,13 @@ import TauCeti.Topology.Instances.Matrix
 /-!
 # Matching functions on `GL₂` and on a quaternion algebra
 
-Let `D` be a quaternion division algebra over a nonarchimedean local field `K`. The global
-Jacquet–Langlands correspondence compares the trace formulas of `D` and of `GL₂`. For this one needs
-at each place where `D` is ramified, for a test function `f` on `Dˣ`, a test function `φ` on
-`GL₂(K)` whose orbital integrals agree with those of `f` at matching elliptic elements, up to a
-constant, and vanish at the hyperbolic elements. This file reduces the existence of `φ`, for all
-`f`, to the existence of a single function `ζ` on `GL₂(K)` with known orbital integrals.
+Let `D` be a quaternion division algebra over a nonarchimedean local field `K` such that every
+elliptic element of `GL₂(K)` matches an element of `D`. The global Jacquet–Langlands correspondence
+compares the trace formulas of `D` and of `GL₂`. For this one needs at each place where `D` is
+ramified, for a test function `f` on `Dˣ`, a test function `φ` on `GL₂(K)` whose orbital integrals
+agree with those of `f` at matching elliptic elements, up to a constant, and vanish at the
+hyperbolic elements. This file reduces the existence of `φ`, for all `f`, to the existence of a
+single function `ζ` on `GL₂(K)` with known orbital integrals.
 
 Let `Z` be a central subgroup of `Dˣ` with compact quotient. The orbital integral
 

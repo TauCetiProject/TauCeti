@@ -21,12 +21,13 @@ import TauCeti.Topology.LocallyConstant.Basic
 # Transfer of locally constant class functions along matching
 
 Let `K` be a nonarchimedean local field and let `D = ℍ[K,c₁,c₂,c₃]` be a quaternion division
-algebra. Conjugacy classes of `Dˣ` are determined by the reduced trace and the reduced norm, and
-elliptic conjugacy classes of `GL₂(K)` by the trace and the determinant, so a class function `θ` on
-`Dˣ` prescribes a function on the elements of `GL₂(K)` which match an element of `Dˣ`: the elliptic
-ones and those with a double eigenvalue in `K`. This file shows that if `θ` is locally constant,
-then this function can be extended to a locally constant function `Φ` on the whole of `GL₂(K)`,
-which still depends only on the characteristic polynomial.
+algebra such that every elliptic element of `GL₂(K)` matches an element of `D`. Conjugacy classes of
+`Dˣ` are determined by the reduced trace and the reduced norm, and elliptic conjugacy classes of
+`GL₂(K)` by the trace and the determinant, so a class function `θ` on `Dˣ` prescribes a function on
+the elements of `GL₂(K)` which match an element of `Dˣ`: the elliptic ones and those with a double
+eigenvalue in `K`. This file shows that if `θ` is locally constant, then this function can be
+extended to a locally constant function `Φ` on the whole of `GL₂(K)`, which still depends only on
+the characteristic polynomial.
 
 The point is the behaviour at the scalar matrices, where the elliptic elements accumulate and which
 are also limits of split elements. Let `p` be the map `u ↦ (trd u, nrd u)` on `Dˣ` and `q` the map

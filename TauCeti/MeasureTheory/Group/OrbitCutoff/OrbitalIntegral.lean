@@ -185,7 +185,8 @@ theorem isLocallyConstant_integral_orbitalMeasure [TopologicalSpace G] [IsTopolo
     (hc : H ≤ Subgroup.center G) :
     IsLocallyConstant fun γ : G ↦
       ∫ z, f z ∂μ.orbitalMeasure ν (hc.trans (Subgroup.center_le_centralizer {γ})) := by
-  -- `f (x⁻¹ * γ * x)` is a locally constant function `F` of `(x H, γ)`
+  -- `f (x⁻¹ * γ * x)` is a locally constant function `F` of `(x H, γ)`; below we use that
+  -- `F (x H, γ) = f (x⁻¹ * γ * x)` holds by definition of the lift to the quotient
   let F (p : (G ⧸ H) × G) : E := Quotient.liftOn' p.1 (fun x ↦ f (x⁻¹ * p.2 * x)) fun x y hxy ↦ by
     obtain ⟨n, rfl⟩ : ∃ n : H, y = x * n := ⟨⟨_, QuotientGroup.leftRel_apply.1 hxy⟩, by simp⟩
     simpa [Subgroup.smul_def, mul_assoc] using congrArg f (conj_smul_eq_of_le_centralizer

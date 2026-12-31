@@ -27,17 +27,19 @@ negative `n`, so one of them lies in the shell `C ∖ C° t`, which is a compact
 Addition plays no role, so the result is stated for a `T₁` group with zero whose units are open with
 continuous inversion (`IsOpenUnits`).
 
-For a locally compact field `K` it follows that sending a pair of nonzero elements to its sum and
-product is a proper map `Kˣ × Kˣ → K × Kˣ`: the roots of a monic quadratic polynomial which splits
-stay in a compact subset of `Kˣ` as long as its coefficients stay in a compact subset of `K × Kˣ`.
+For a locally compact division ring `K` which contains such a unit it follows that sending a pair of
+nonzero elements to its sum and product is a proper map `Kˣ × Kˣ → K × Kˣ`. If `K` is a field, this
+says that the roots of a monic quadratic polynomial which splits stay in a compact subset of `Kˣ` as
+long as its coefficients stay in a compact subset of `K × Kˣ`.
 
 ## Main results
 
 * `Units.compactSpace_quotient_zpowers`: `Dˣ ⧸ t ^ ℤ` is compact if `t ^ n → 0`.
 * `Units.isClosedEmbedding_zpow`: `n ↦ t ^ n` is a closed embedding `ℤ → Dˣ` if `t ^ n → 0`.
-* `Units.exists_le_nhds_or_tendsto_zero_or_tendsto_inv_zero`: an ultrafilter on `Dˣ` converges, or
-  tends to `0` in `D`, or its inverse does.
-* `Units.isProperMap_prodMk_add_mul`: `(a, b) ↦ (a + b, a * b)` is a proper map `Kˣ × Kˣ → K × Kˣ`.
+* `Units.exists_le_nhds_or_tendsto_zero_or_tendsto_inv_zero`: if `t ^ n → 0` for some unit `t`, then
+  an ultrafilter on `Dˣ` converges, or tends to `0` in `D`, or its inverse does.
+* `Units.isProperMap_prodMk_add_mul`: if `t ^ n → 0` for some unit `t` of a locally compact division
+  ring `K`, then `(a, b) ↦ (a + b, a * b)` is a proper map `Kˣ × Kˣ → K × Kˣ`.
 
 ## References
 
@@ -134,8 +136,8 @@ theorem exists_le_nhds_or_tendsto_zero_or_tendsto_inv_zero (ht : IsTopologically
       refine .inr (.inr ?_)
       rw [← zero_mul ((c₀⁻¹ : Dˣ) : D)]
       refine (hx.mul ((continuous_val.tendsto _).comp hc₀.inv)).congr fun u ↦ ?_
-      nth_rw 3 [hk u]
-      simp
+      have hinv : u⁻¹ = t ^ (-k u) * (c u)⁻¹ := by rw [zpow_neg, ← mul_inv_rev, ← hk]
+      simp only [Function.comp_apply, ← val_mul, ← hinv]
     · refine .inr (.inl ?_)
       rw [← mul_zero (c₀ : D)]
       refine (((continuous_val.tendsto _).comp hc₀).mul
@@ -146,9 +148,9 @@ theorem exists_le_nhds_or_tendsto_zero_or_tendsto_inv_zero (ht : IsTopologically
     exact .inl ⟨c₀ * t ^ m, tendsto_id'.1 h⟩
 
 /-- **The sum and the product of a pair of units are proper coordinates.** Over a locally compact
-topological field `K` with continuous inversion and a unit `t` such that `t ^ n → 0`, the map
-`(a, b) ↦ (a + b, a * b)` from `Kˣ × Kˣ` to `K × Kˣ` is proper. -/
-theorem isProperMap_prodMk_add_mul {K : Type*} [Field K] [TopologicalSpace K]
+topological division ring `K` with continuous inversion and a unit `t` such that `t ^ n → 0`, the
+map `(a, b) ↦ (a + b, a * b)` from `Kˣ × Kˣ` to `K × Kˣ` is proper. -/
+theorem isProperMap_prodMk_add_mul {K : Type*} [DivisionRing K] [TopologicalSpace K]
     [IsTopologicalRing K] [WeaklyLocallyCompactSpace K] [IsOpenUnits K] {t : Kˣ}
     (ht : IsTopologicallyNilpotent (t : K)) :
     IsProperMap fun p : Kˣ × Kˣ ↦ ((p.1 + p.2 : K), p.1 * p.2) := by
@@ -160,17 +162,16 @@ theorem isProperMap_prodMk_add_mul {K : Type*} [Field K] [TopologicalSpace K]
     exists_le_nhds_or_tendsto_zero_or_tendsto_inv_zero ht (𝒰.map Prod.fst)
   · rw [Ultrafilter.coe_map] at ha
     replace ha : Tendsto Prod.fst (𝒰 : Filter (Kˣ × Kˣ)) (𝓝 a) := tendsto_map.mono_right ha
-    exact ⟨_, ha.prodMk_nhds ((ha.inv.mul hn).congr fun p ↦ by simp)⟩
+    refine ⟨(a, a⁻¹ * n), tendsto_id'.1 ?_⟩
+    exact (ha.prodMk_nhds (ha.inv.mul hn)).congr fun p ↦ by simp
   · -- if `a → 0`, then `a * b = a * (a + b) - a ^ 2` gives `n = 0`
     rw [Ultrafilter.coe_map, tendsto_map'_iff] at h0
     refine (n.ne_zero (tendsto_nhds_unique hn' ?_)).elim
     simpa [mul_add, sq, Function.comp_def] using (h0.mul hs).sub (h0.pow 2)
-  · -- if `a⁻¹ → 0`, then `(a + b) * a⁻¹ - a * b * a⁻¹ ^ 2 = 1` gives `0 = 1`
+  · -- if `a⁻¹ → 0`, then `a⁻¹ * (a + b) - a⁻¹ ^ 2 * (a * b) = 1` gives `0 = 1`
     rw [Ultrafilter.coe_map, tendsto_map'_iff] at h0
-    have h1 := ((hs.mul h0).sub (hn'.mul (h0.pow 2))).congr (f₂ := fun _ ↦ (1 : K)) fun p ↦ by
-      simp only [Function.comp_apply, Units.val_mul, Units.val_inv_eq_inv_val]
-      field_simp
-      ring
+    have h1 := ((h0.mul hs).sub ((h0.pow 2).mul hn')).congr (f₂ := fun _ ↦ (1 : K)) fun p ↦ by
+      simp [mul_add, sq, mul_assoc]
     simp at h1
 
 end Units

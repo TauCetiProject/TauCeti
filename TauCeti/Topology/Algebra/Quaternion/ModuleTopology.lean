@@ -225,8 +225,9 @@ theorem isProperMap_units_map_normFormMonoidHom (ht : IsTopologicallyNilpotent (
     IsProperMap (Units.map (normFormMonoidHom a b c)) := by
   have := IsOpenUnits.t2Space K
   let z : ℍ[K,a,b,c]ˣ := Units.map (algebraMap K ℍ[K,a,b,c]).toMonoidHom t
-  have : CompactSpace (ℍ[K,a,b,c]ˣ ⧸ (zpowersHom ℍ[K,a,b,c]ˣ z).range) :=
-    IsModuleTopology.compactSpace_units_quotient_zpowers K ℍ[K,a,b,c] ht
+  have : CompactSpace (ℍ[K,a,b,c]ˣ ⧸ (zpowersHom ℍ[K,a,b,c]ˣ z).range) := by
+    rw [Subgroup.range_zpowersHom]
+    exact IsModuleTopology.compactSpace_units_quotient_zpowers K ℍ[K,a,b,c] ht
   refine MonoidHom.isProperMap_of_comp_of_compactSpace_quotient (j := zpowersHom _ z)
     continuous_of_discreteTopology (continuous_units_map_normFormMonoidHom a b c) ?_
   have ht2 : IsTopologicallyNilpotent ((t ^ 2 : Kˣ) : K) := by
@@ -237,8 +238,9 @@ theorem isProperMap_units_map_normFormMonoidHom (ht : IsTopologicallyNilpotent (
   ext n
   simp [hz]
 
-/-- On the units of a quaternion division algebra over a locally compact field `K`, the pair of the
-reduced trace and the reduced norm is a proper map to `K × Kˣ`. -/
+/-- On the units of a quaternion division algebra over a locally compact field `K` which contains a
+unit `t` with `t ^ n → 0`, the pair of the reduced trace and the reduced norm is a proper map to
+`K × Kˣ`. -/
 theorem isProperMap_prodMk_reducedTrace_normFormMonoidHom (ht : IsTopologicallyNilpotent (t : K)) :
     IsProperMap fun u : ℍ[K,a,b,c]ˣ ↦
       (reducedTrace a b c u, Units.map (normFormMonoidHom a b c) u) := by
