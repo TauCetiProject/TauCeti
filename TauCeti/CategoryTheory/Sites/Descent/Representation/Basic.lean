@@ -39,6 +39,8 @@ cocycle is given by `γ i j • s j = s i`, and the same rule holds for the quot
 
 * `CategoryTheory.Pseudofunctor.Representation F G`: objects of `F` over `S` with an action of `G`,
   a category whose morphisms commute with the actions.
+* `CategoryTheory.Pseudofunctor.Representation.ofAction`: the representation given by isomorphisms
+  of the pullbacks of an object that satisfy the laws of an action.
 * `CategoryTheory.PresheafOfGroups.OneCocycle.twist`: the functor from representations to descent
   data given by a cocycle.
 * `CategoryTheory.PresheafOfGroups.OneCocycle.associated`: the functor sending a representation to
@@ -159,6 +161,24 @@ lemma id_hom (V : F.Representation G) : Hom.hom (𝟙 V) = 𝟙 V.obj := (rfl)
 lemma comp_hom {V W U : F.Representation G} (φ : V ⟶ W) (ψ : W ⟶ U) :
     (φ ≫ ψ).hom = φ.hom ≫ ψ.hom := (rfl)
 
+section Zero
+
+variable [∀ X, Limits.HasZeroMorphisms (F.obj X)]
+  [∀ ⦃X Y : LocallyDiscrete Cᵒᵖ⦄ (f : X ⟶ Y), (F.map f).toFunctor.PreservesZeroMorphisms]
+  {V W : F.Representation G}
+
+/-- The zero map of representations has underlying map zero. -/
+instance : Zero (V ⟶ W) := ⟨{ hom := 0 }⟩
+
+/-- Taking the underlying morphism preserves the zero morphism. -/
+@[simp]
+lemma zero_hom : (0 : V ⟶ W).hom = 0 := (rfl)
+
+/-- Representations have zero morphisms when the fibres do and transitions preserve them. -/
+instance : Limits.HasZeroMorphisms (F.Representation G) where
+
+end Zero
+
 /-- An isomorphism of the underlying objects commuting with the actions is an isomorphism of
 representations. -/
 def isoMk {V W : F.Representation G} (e : V.obj ≅ W.obj)
@@ -195,6 +215,16 @@ def forget : F.Representation G ⥤ F.obj (.mk (op S)) where
   obj V := V.obj
   map φ := φ.hom
 
+/-- Forgetting the action preserves zero morphisms when the fibres have zero morphisms and
+the transition functors preserve them. -/
+instance [∀ X, Limits.HasZeroMorphisms (F.obj X)]
+    [∀ ⦃X Y : LocallyDiscrete Cᵒᵖ⦄ (f : X ⟶ Y), (F.map f).toFunctor.PreservesZeroMorphisms] :
+    (forget F G).PreservesZeroMorphisms where
+  map_zero _ _ := by
+    rw [forget_map]
+    -- The underlying objects agree by definition (`forget_obj`).
+    exact zero_hom
+
 instance : (forget F G).Faithful where
   map_injective h := by
     rw [forget_map, forget_map] at h
@@ -209,6 +239,50 @@ instance : (forget F G).ReflectsIsomorphisms where
     have h : (isoMk (asIso φ.hom) φ.comm).hom = φ := hom_ext (by rw [isoMk_hom_hom, asIso_hom])
     rw [← h]
     exact Iso.isIso_hom _
+
+section ofAction
+
+/-! A representation on `M` can be given by isomorphisms of the pullbacks of `M`. The
+constructor is adapted from Richard Eager's unpublished Lean formalization of Grassmannians. -/
+
+variable (M : F.obj (.mk (op S)))
+  (a : ∀ ⦃Y : C⦄ (q : Y ⟶ S), G.obj (op (Over.mk q)) →
+    ((F.map q.op.toLoc).toFunctor.obj M ≅ (F.map q.op.toLoc).toFunctor.obj M))
+  (mul : ∀ ⦃Y : C⦄ (q : Y ⟶ S) (g h : G.obj (op (Over.mk q))), a q (g * h) = a q h ≪≫ a q g)
+  (map : ∀ ⦃Y Y' : C⦄ (k : Y' ⟶ Y) (q : Y ⟶ S) (q' : Y' ⟶ S) (hq : k ≫ q = q')
+    (g : G.obj (op (Over.mk q))),
+    pullHom (a q g).hom k q' q' hq hq = (a q' (G.map (Over.homMk k hq).op g)).hom)
+
+/-- The representation on `M` given by a family of isomorphisms `a q g`, for `q : Y ⟶ S` and a
+section `g` of `G` over `q`, that satisfies the laws of a left action and is compatible with
+pullback along morphisms `Y' ⟶ Y`. In the action of `g * h`, the isomorphism for `h` precedes
+the one for `g`. -/
+-- The type of `ofAction_action` identifies the underlying object with `M`.
+@[expose]
+def ofAction : F.Representation G where
+  obj := M
+  ρ := {
+    app T := GrpCat.ofHom (MonoidHom.mk' (fun g ↦ Aut.of (a T.unop.hom g))
+      (fun g h ↦ Aut.ext (mul _ g h)))
+    naturality T T' f := by
+      apply GrpCat.hom_ext
+      apply MonoidHom.ext
+      intro g
+      have h := F.automorphismPresheaf_map_hom M f (Aut.of (a T.unop.hom g))
+      simp only [presheafHom_map, TypeCat.ofHom_apply] at h
+      exact Aut.ext (Iso.ext (h.trans (map f.unop.left _ _ (Over.w f.unop) g)).symm) }
+
+/-- The object of `ofAction M a` is `M`. -/
+@[simp]
+lemma ofAction_obj : (ofAction M a mul map).obj = M := rfl
+
+/-- The action of a section on `ofAction M a` is the given isomorphism. -/
+@[simp]
+lemma ofAction_action ⦃Y : C⦄ (q : Y ⟶ S) (g : G.obj (op (Over.mk q))) :
+    (ofAction M a mul map).action q g = a q g :=
+  (action_def _ q g).trans (rfl)
+
+end ofAction
 
 end Representation
 
@@ -317,11 +391,7 @@ lemma associated_hom_ext {V : F.Representation G} {E : F.obj (.mk (op S))}
     {φ ψ : E ⟶ γ.associated.obj V}
     (h : ∀ i, (F.map (f i).op.toLoc).toFunctor.map φ ≫ (γ.associatedCompMapIso i).hom.app V =
       (F.map (f i).op.toLoc).toFunctor.map ψ ≫ (γ.associatedCompMapIso i).hom.app V) : φ = ψ :=
-  (F.toDescentData f).map_injective
-    (DescentData.hom_ext fun i ↦ by
-      rw [toDescentData_map_hom, toDescentData_map_hom]
-      -- `((F.toDescentData f).obj _).obj i` is the pullback along `f i` by definition.
-      exact (cancel_mono _).mp (h i))
+  ((F.faithful_toDescentData_iff f).1 inferInstance).map_injective fun i ↦ (cancel_mono _).mp (h i)
 
 /-- Over `q : Y ⟶ S` with maps to `X i₁` and `X i₂`, the two identifications of the pullback of the
 associated object with that of `V` differ by the action of the cocycle. -/

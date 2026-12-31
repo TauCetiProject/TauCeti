@@ -57,14 +57,6 @@ instance isQuasicoherent_veronese_X (k : ℕ) [(A.X (d * k)).IsQuasicoherent] :
 
 variable (U : X.Opens)
 
-/-- Transporting a homogeneous section along an equality of degrees does not change it as an
-element of the graded ring of sections. -/
-private lemma of_eqToHom_app {m n : ℕ} (h : m = n) (x : Γ(A.X m, U)) :
-    DirectSum.of (fun n ↦ Γ(A.X n, U)) n ((eqToHom (congrArg A.X h)).app U x) =
-      DirectSum.of (fun n ↦ Γ(A.X n, U)) m x := by
-  subst h
-  rfl
-
 /-- Placing the unit of the graded sections of the Veronese subalgebra in degree `d · 0` gives the
 unit of the graded sections of `A`. -/
 private lemma of_veronese_gOne :
@@ -82,7 +74,7 @@ private lemma of_veronese_gOne :
   calc
     _ = DirectSum.of (fun n ↦ Γ(A.X n, U)) 0
         (A.toMon.one.app U (Functor.LaxMonoidal.ε (Scheme.Modules.sectionsFunctor U) 1)) :=
-      of_eqToHom_app A U (mul_zero d).symm _
+      Scheme.Modules.of_eqToHom_app (mul_zero d).symm _
     _ = DirectSum.of (fun n ↦ Γ(A.X n, U)) 0
         (GradedMonoid.GOne.one (A := fun n ↦ Γ(A.X n, U))) := by rw [sections_gOne_def]
     _ = 1 := DirectSum.of_zero_one _
@@ -109,7 +101,7 @@ private lemma of_veronese_gMul {i j : ℕ} (x : Γ((A.veronese d).X i, U))
         ((A.toMon.mul (d * i) (d * j)).app U
           ((eqToHom (A.veronese_X d i) ⊗ₘ eqToHom (A.veronese_X d j)).app U
             (Functor.LaxMonoidal.μ (Scheme.Modules.sectionsFunctor U) _ _ (x ⊗ₜ y)))) :=
-      of_eqToHom_app A U (mul_add d i j).symm _
+      Scheme.Modules.of_eqToHom_app (mul_add d i j).symm _
     _ = _ := by
       apply congrArg (DirectSum.of (fun n ↦ Γ(A.X n, U)) (d * i + d * j))
       apply congrArg ((A.toMon.mul (d * i) (d * j)).app U)

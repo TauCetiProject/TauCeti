@@ -56,8 +56,7 @@ private theorem nonempty_hasLeftDual_iff_isFiniteLocallyFree_of_isAffine
     (E.nonempty_hasLeftDual_pullback X.isoSpec.inv h)
   have hF : Scheme.Modules.isFiniteLocallyFree (Spec Γ(X, ⊤)) F.obj :=
     (Scheme.Modules.isFiniteLocallyFree _).prop_of_iso
-      ((SheafOfModules.isQuasicoherent (Spec Γ(X, ⊤)).ringCatSheaf).ι.mapIso
-        (tildeEquiv.counitIso.app F))
+      ((toModules (Spec Γ(X, ⊤))).mapIso (tildeEquiv.counitIso.app F))
       (isFiniteLocallyFree_tilde (moduleSpecΓFunctor.obj F.obj))
   -- The single member of the cover is `X.isoSpec.inv` by definition (`Scheme.coverOfIsIso_X`,
   -- `Scheme.coverOfIsIso_f`). Neither `rw` nor `simp` can apply these equations: the goal states

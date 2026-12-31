@@ -25,10 +25,15 @@ For manifolds `X` and `M` modelled on `J : ModelWithCorners 𝕜 E H'` and
 ## Main declarations
 
 * `OpenPartialHomeomorph.sourceChartTangentHom`: coordinate expression in the source chart alone,
-  leaving the target tangent space at the actual image point.
+  leaving the target tangent space at the actual image point. For the differential of a map it is
+  the differential of the map read in the source chart
+  (`OpenPartialHomeomorph.sourceChartTangentHom_mfderiv`).
 * `TauCeti.chartTangentHom`: coordinate expression of `du` in charts `φ` and `ψ`, agreeing in
   preferred charts with `ContinuousLinearMap.inCoordinates`
   (`TauCeti.chartTangentHom_chartAt_eq_inCoordinates`).
+* `TauCeti.chartTangentHom_eq_mvfderiv_comp_sourceChartTangentHom`: for a source modelled on a
+  normed space, the two-chart reading is the source-chart reading followed by the differential of
+  the target chart.
 * `TauCeti.chartTangentHom_comp_chartTangentHom`: the coordinate expression of a composition of
   tangent-space homomorphisms is the composition of the coordinate expressions.
 * `TauCeti.chartTangentHom_comp_fderiv_transition`, `TauCeti.fderiv_extend_comp_chartTangentHom`:
@@ -91,6 +96,16 @@ theorem sourceChartTangentHom_def (φ : OpenPartialHomeomorph X E) (u : X → M)
     φ.sourceChartTangentHom (I := I) u (fun _ ↦ 0) z = 0 := by
   rw [sourceChartTangentHom_def, ContinuousLinearMap.zero_comp]
 
+/-- The source-chart reading of the differential of a map is the differential of the map read in
+the source chart, at a point where both the map and the inverse chart are differentiable. -/
+theorem sourceChartTangentHom_mfderiv (φ : OpenPartialHomeomorph X E) {u : X → M} {z : E}
+    (hu : MDifferentiableAt 𝓘(𝕜, E) I u (φ.symm z))
+    (hφ : MDifferentiableAt 𝓘(𝕜, E) 𝓘(𝕜, E) φ.symm z) :
+    φ.sourceChartTangentHom u (fun x ↦ mfderiv 𝓘(𝕜, E) I u x) z =
+      mfderiv 𝓘(𝕜, E) I (u ∘ φ.symm) z ∘L
+        (NormedSpace.fromTangentSpace (𝕜 := 𝕜) z).symm.toContinuousLinearMap := by
+  rw [sourceChartTangentHom_def, mfderiv_comp z hu hφ, ContinuousLinearMap.comp_assoc]
+
 end OpenPartialHomeomorph
 
 namespace TauCeti
@@ -152,6 +167,18 @@ theorem chartTangentHom_apply : chartTangentHom J I φ ψ u du z =
 
 end Linear
 
+/-- For a source modelled on `𝓘(𝕜, E)`, the two-chart formula is the source-chart reading followed
+by the differential of the extended target chart at the image point. -/
+theorem chartTangentHom_eq_mvfderiv_comp_sourceChartTangentHom [ChartedSpace E X]
+    (φ : OpenPartialHomeomorph X E) (ψ : OpenPartialHomeomorph M H) (u : X → M)
+    (du : ∀ x, TangentSpace 𝓘(𝕜, E) x →L[𝕜] TangentSpace I (u x)) (z : E) :
+    chartTangentHom 𝓘(𝕜, E) I φ ψ u du z =
+      mvfderiv I (ψ.extend I) (u (φ.symm z)) ∘L φ.sourceChartTangentHom u du z := by
+  have hφ : ⇑(φ.extend 𝓘(𝕜, E)).symm = φ.symm := by ext; simp [mfld_simps]
+  rw [chartTangentHom_apply, hφ]
+  simp only [ModelWithCorners.range_eq_univ, mfderivWithin_univ,
+    OpenPartialHomeomorph.sourceChartTangentHom_def]
+
 /-- In a vector-space target with its identity chart, the two-chart formula uses the
 source-chart reading followed by the canonical identification of the target tangent space. -/
 theorem chartTangentHom_refl_target [ChartedSpace E X] (φ : OpenPartialHomeomorph X E)
@@ -160,13 +187,11 @@ theorem chartTangentHom_refl_target [ChartedSpace E X] (φ : OpenPartialHomeomor
     chartTangentHom 𝓘(𝕜, E) 𝓘(𝕜, F) φ (OpenPartialHomeomorph.refl F) u du z =
       (NormedSpace.fromTangentSpace (𝕜 := 𝕜) (u (φ.symm z))).toContinuousLinearMap ∘L
         φ.sourceChartTangentHom u du z := by
-  have hφ : ⇑(φ.extend 𝓘(𝕜, E)).symm = φ.symm := by ext; simp [mfld_simps]
   have hF : ⇑((OpenPartialHomeomorph.refl F).extend 𝓘(𝕜, F)) = id := by
     ext
     simp [mfld_simps]
-  rw [chartTangentHom_apply, hφ, hF]
-  simp only [ModelWithCorners.range_eq_univ, mfderivWithin_univ, mvfderiv_eq_fderiv, fderiv_id,
-    ContinuousLinearMap.id_comp, OpenPartialHomeomorph.sourceChartTangentHom_def]
+  rw [chartTangentHom_eq_mvfderiv_comp_sourceChartTangentHom, hF, mvfderiv_eq_fderiv, fderiv_id,
+    ContinuousLinearMap.id_comp]
 
 variable {φ φ' : OpenPartialHomeomorph X H'} {ψ : OpenPartialHomeomorph M H} {u : X → M}
 

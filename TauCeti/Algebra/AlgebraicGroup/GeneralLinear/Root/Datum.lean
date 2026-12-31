@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Adjoint.RootSpace
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Basic
+import TauCeti.LinearAlgebra.Quotient.Basic
+import TauCeti.LinearAlgebra.RootSystem.RootSpan
 
 /-!
 # Coordinate roots for the diagonal torus in the general linear group
@@ -39,6 +41,12 @@ X*(T) = ULift (Fin n) →₀ ℤ,    X_*(T) = ULift (Fin n) → ℤ.
   character on the difference of its `i`-th and `j`-th coordinates.
 * `TauCeti.GeneralLinear.diagonalRootDatum_root'_apply`: the root `e_i - e_j` evaluates a
   cocharacter on the difference of its `i`-th and `j`-th coordinates.
+* `TauCeti.GeneralLinear.mem_corootSpan_diagonalRootDatum_iff`: the coroot lattice consists of the
+  cocharacters with coordinate sum `0`.
+* `TauCeti.GeneralLinear.isTorsionFree_quotient_rootSpan_flip_diagonalRootDatum`: the cocharacter
+  lattice has no torsion modulo the coroot lattice.
+* `TauCeti.GeneralLinear.mem_corootKer_diagonalRootDatum_iff`: the characters killed by every
+  coroot are the constant ones, the powers of the determinant.
 * `TauCeti.GeneralLinear.mem_corootKer_flip_diagonalRootDatum_iff`: the cocharacters killed by
   every root are the constant ones, the cocharacters of the centre.
 * `TauCeti.GeneralLinear.diagonalRootDatum_toLinearMap_apply_one`: the pairing of a character with
@@ -201,6 +209,30 @@ theorem diagonalRootDatum_root'_apply {n : ℕ} (p : DiagonalRootIndex.{u} n)
     (diagonalRootDatum n : RootDatum _ (ULift.{u} (Fin n) →₀ ℤ) _).root' p y =
       y p.val.1 - y p.val.2 := by
   rw [diagonalRootDatum, SplitTorus.coordinateRootDatum_root'_apply]
+
+/-- **The coroot lattice of `GL_n`** consists of the cocharacters with coordinate sum `0`. -/
+theorem mem_corootSpan_diagonalRootDatum_iff {n : ℕ} {x : ULift.{u} (Fin n) → ℤ} :
+    x ∈ (diagonalRootDatum n).corootSpan ℤ ↔ ∑ i, x i = 0 := by
+  rw [diagonalRootDatum_eq_coordinateRootDatum, SplitTorus.mem_corootSpan_coordinateRootDatum_iff]
+
+/-- The cocharacter lattice of `GL_n` has no torsion modulo the coroot lattice. -/
+instance isTorsionFree_quotient_rootSpan_flip_diagonalRootDatum (n : ℕ) :
+    Module.IsTorsionFree ℤ
+      ((ULift.{u} (Fin n) → ℤ) ⧸ (diagonalRootDatum.{u} n).flip.rootSpan ℤ) := by
+  rw [RootPairing.rootSpan_flip]
+  refine Submodule.isTorsionFree_quotient_iff.mpr fun m x hm hx ↦ ?_
+  rw [mem_corootSpan_diagonalRootDatum_iff] at hx ⊢
+  simpa [← Finset.mul_sum, hm.ne_zero] using hx
+
+/-- **The characters of `GL_n` killed by every coroot are the constant ones**, the powers of the
+determinant. -/
+theorem mem_corootKer_diagonalRootDatum_iff {n : ℕ} {x : ULift.{u} (Fin n) →₀ ℤ} :
+    x ∈ (diagonalRootDatum n : RootDatum _ (ULift.{u} (Fin n) →₀ ℤ) _).corootKer ↔
+      ∀ i j, x i = x j := by
+  simp only [RootPairing.mem_corootKer, diagonalRootDatum_coroot'_apply, sub_eq_zero]
+  refine ⟨fun h i j ↦ ?_, fun h p ↦ h _ _⟩
+  rcases eq_or_ne i j with rfl | hij
+  exacts [rfl, h ⟨(i, j), hij⟩]
 
 /-- **The cocharacters of `GL_n` killed by every root are the constant ones**, the cocharacters of
 the centre. -/

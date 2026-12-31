@@ -145,6 +145,13 @@ theorem sl2RootPairing_root'_apply (k : Fin (1 * (1 + 1))) (v : Fin 1 → R) :
       root_rootPairingBaseChange, dotProduct, Fin.sum_univ_one, piAlgebraMap_apply,
       root_typeAIndexEquiv, Equiv.symm_apply_apply] <;> norm_num
 
+/-- Each root of `SL₂` vanishes only at the vector `0`. -/
+theorem sl2RootPairing_root'_eq_zero_iff [NoZeroDivisors R] {k : Fin (1 * (1 + 1))}
+    {v : Fin 1 → R} :
+    (sl2RootPairing R).root' k v = 0 ↔ v = 0 := by
+  rw [sl2RootPairing_root'_apply, funext_iff, Fin.forall_fin_one]
+  split_ifs <;> simp
+
 /-- The reflection in either root of `SL₂` sends each root `e_a - e_b` to `e_b - e_a`. -/
 theorem typeAIndexEquiv_symm_sl2RootPairing_reflectionPerm (k l : Fin (1 * (1 + 1))) :
     ((typeAIndexEquiv 1).symm ((sl2RootPairing R).reflectionPerm k l)).val =

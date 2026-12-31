@@ -41,6 +41,7 @@ property of the Hilbert symbol of a local field, not of the conic sign over an a
 
 * `TauCeti.conicSymbol_eq_one_iff`, `TauCeti.conicSymbol_eq_neg_one_iff`: the defining property.
 * `TauCeti.conicSymbol_comm`: symmetry in the two coefficients.
+* `TauCeti.conicSymbol_map_eq_one`: ring homomorphisms preserve the sign `1`.
 * `TauCeti.conicSymbol_eq_one_iff_exists_eq_sq_sub_mul_sq`: the norm criterion.
 * `TauCeti.conicSymbol_eq_hilbertSymbol`: agreement with the norm-equation Hilbert symbol on units.
 * `TauCeti.pos_or_pos_of_conicSymbol_eq_one`: over an ordered ring, a conic with a point has a
@@ -102,6 +103,13 @@ theorem conicSymbol_comm (r s : R) : conicSymbol R r s = conicSymbol R s r :=
   conicSymbol_eq_conicSymbol_iff.mpr
     ⟨fun ⟨x, y, h⟩ => ⟨y, x, by rw [← h, add_comm]⟩,
       fun ⟨x, y, h⟩ => ⟨y, x, by rw [← h, add_comm]⟩⟩
+
+/-- A point of a conic maps to a point of the image conic under a ring homomorphism, so a conic
+sign `1` is preserved. -/
+theorem conicSymbol_map_eq_one {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) {r s : R}
+    (h : conicSymbol R r s = 1) : conicSymbol S (f r) (f s) = 1 := by
+  obtain ⟨x, y, hxy⟩ := (conicSymbol_eq_one_iff r s).mp h
+  exact (conicSymbol_eq_one_iff _ _).mpr ⟨f x, f y, by simpa using congrArg f hxy⟩
 
 /-- The conic `x² + s y² = 1` has the point `(1, 0)`. -/
 @[simp] theorem conicSymbol_one_left (s : R) : conicSymbol R 1 s = 1 :=

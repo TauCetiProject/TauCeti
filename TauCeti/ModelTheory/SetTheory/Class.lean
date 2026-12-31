@@ -38,7 +38,10 @@ larger classes, and Foundation and Extensionality are those of substructures.
 * `ZFClass.inclusion`: a class embeds into every class including it.
 * `FirstOrder.Language.Equiv.toMemRelIso`: an isomorphism of structures between two classes, as an
   isomorphism of their membership relations.
-* `ZFSet.coeClassEquiv`: a set and the class of its members are isomorphic structures.
+* `ZFSet.coeClassEquiv`: a set and the class of its members are isomorphic structures, so they
+  satisfy the same sentences (`ZFSet.realize_sentence_coe_iff`).
+* `ZFSet.realize_univ_iff`: realization of a formula in the universe of sets agrees with
+  realization in the universal class `Set.univ`.
 * `ZFClass.IsTransitive.realize_val_comp`, `ZFClass.IsTransitive.formula_realize_val_comp`: `Δ₀`
   formulas are absolute between a transitive class and the universe of sets.
 * `ZFClass.IsTransitive.realize_inclusion_comp`,
@@ -242,5 +245,17 @@ element. -/
 theorem coe_coeClassEquiv_symm_apply (M : ZFSet.{u}) (x : (M : Set ZFSet.{u})) :
     ((M.coeClassEquiv.symm x : M) : ZFSet.{u}) = x :=
   (rfl)
+
+/-- The class of the members of a set `M` satisfies the same sentences as `M`. -/
+theorem realize_sentence_coe_iff (M : ZFSet.{u}) (φ : Language.set.Sentence) :
+    (M : Set ZFSet.{u}) ⊨ φ ↔ M ⊨ φ :=
+  (StrongHomClass.realize_sentence M.coeClassEquiv φ).symm
+
+/-- Realization of a formula in the universe of sets is equivalent to realization in the
+universal class `Set.univ`. -/
+theorem realize_univ_iff {α : Type*} {φ : Language.set.Formula α} (v : α → ZFSet.{u}) :
+    φ.Realize v ↔ φ.Realize (fun i ↦ (⟨v i, Set.mem_univ _⟩ : (Set.univ : ZFClass.{u}))) :=
+  (Substructure.realize_formula_top (L := Language.set) (M := ZFSet.{u})
+    (φ := φ) (v := fun i ↦ ⟨v i, Set.mem_univ _⟩)).symm
 
 end ZFSet

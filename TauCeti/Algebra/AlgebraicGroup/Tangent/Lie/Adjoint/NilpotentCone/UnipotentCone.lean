@@ -6,10 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.UnipotentPoint.Cone
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.NilpotentCone.Exponential
 public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive
+import TauCeti.Algebra.Algebra.NatCast
+import TauCeti.Algebra.AlgebraicGroup.QuasiUnipotentPoint.GeneralLinear
 import TauCeti.Algebra.AlgebraicGroup.Representation.UnipotentPoint.Translation
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.NilpotentCone.ClassFunction
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation.BaseChange
+import TauCeti.Data.Nat.Cast.Prime
 
 /-!
 # The exponential identifies the nilpotent cone with the unipotent cone
@@ -45,6 +50,8 @@ the logarithm on the unipotent cone of `GL_n`.
   affine group to its unipotent cone.
 * `TauCeti.expValuePoint_mem_unipotentConePoints_iff`: for a linearly reductive group, only the
   points of the nilpotent cone have their exponential in the unipotent cone.
+* `TauCeti.exists_nilpotentConeExp_eq_pow`: for every affine group of finite type, a point `u` which
+  is conjugate to `u ^ q` for some `q ≠ 1` has a positive power in the image of the exponential.
 * `TauCeti.nilpotentConeExpEquiv`: the exponential as a bijection on points.
 * `TauCeti.nilpotentConeExpEquiv_symm_pow`, `TauCeti.nilpotentConeExpEquiv_symm_inv` and
   `TauCeti.nilpotentConeExpEquiv_symm_one`: `log (g ^ n) = n • log g`, `log g⁻¹ = -log g` and
@@ -78,10 +85,55 @@ universe u
 attribute [local instance] Derivation.adjointComodule
 
 variable {k : Type u} [Field k] [CharZero k] {H : Type u} [CommRing H] [HopfAlgebra k H]
-  [Module.Finite k (Bialgebra.CotangentSpace k H)] {A : Type*} [CommRing A] [Algebra k A]
+  {A : Type*} [CommRing A] [Algebra k A]
 
 local notation "𝔤" => Module.Dual k (Bialgebra.CotangentSpace k H)
 local notation "P" => SymmetricAlgebra k (Module.Dual k 𝔤)
+
+/-- **A power of a point conjugate to its own `q`-th power is an exponential.** Let `u` and `F` be
+`A`-valued points of an affine group of finite type over a field of characteristic zero, with
+`F * u * F⁻¹ = u ^ q` for some `q ≠ 1`. Then a positive power of `u` is the exponential of a point
+of the nilpotent cone. The group need not be reductive or connected, and `A` can have nilpotent
+elements. -/
+theorem exists_nilpotentConeExp_eq_pow [Algebra.FiniteType k H] {u F : WithConv (H →ₐ[k] A)}
+    {q : ℕ} (hq : q ≠ 1) (h : F * u = u ^ q * F) :
+    ∃ m : ℕ, m ≠ 0 ∧ ∃ (z : A ⊗[k] 𝔤) (hz : z ∈ nilpotentConePoints k H A),
+      nilpotentConeExp z hz = u ^ m := by
+  obtain rfl | hq0 := eq_or_ne q 0
+  · obtain rfl : u = 1 := by simpa using h
+    exact ⟨1, one_ne_zero, 0, zero_mem_nilpotentConePoints k H A, by simp⟩
+  let : Algebra ℚ (A ⊗[k] H) := Algebra.compHom _ (algebraMap ℚ k)
+  let : Algebra ℚ A := Algebra.compHom _ (algebraMap ℚ k)
+  -- A positive power of `u` is unipotent, so it has a logarithm `z`.
+  let e := AlgHom.baseChangePointsMulEquiv (k := k) (K := A) (A := H) (R := A)
+  obtain ⟨m, hm, hum⟩ := HopfAlgebra.isQuasiUnipotentPoint_iff.1
+    (HopfAlgebra.isQuasiUnipotentPoint_of_mul_mapDomain_eq_pow_mul_of_finiteType (k := k)
+      (θ := .id A _) (u := e u) (F := e F) (m := 1) hq one_ne_zero (by simp)
+      (by simpa using congrArg e h))
+  rw [← map_pow] at hum
+  obtain ⟨d, hd, hdu⟩ := HopfAlgebra.exists_expValuePoint_eq (u ^ m) hum
+  obtain ⟨z, rfl⟩ :=
+    (Derivation.tangentScalarExtensionEquiv (R := k) (A := H) (B := A)).surjective d
+  have hFm : F * u ^ m = (u ^ m) ^ q * F := by
+    have h' : SemiconjBy F u (u ^ q) := h
+    rw [(h'.pow_right m).eq, pow_right_comm]
+  -- The logarithm of `u ^ m` is an eigenvector of `Ad F` for `q`.
+  have hz : Comodule.endOfPoint 𝔤 F.ofConv z = (q : A) • z := by
+    refine (Derivation.tangentScalarExtensionEquiv (R := k) (A := H) (B := A)).injective ?_
+    rw [← Derivation.adDerivation_pointsMulEquiv_symm_tangentScalarExtensionEquiv, map_smul,
+      Nat.cast_smul_eq_nsmul]
+    refine EquivLike.injective tangentBaseChangeLieEquiv ?_
+    rw [tangentBaseChangeLieEquiv_adDerivation, map_nsmul]
+    simpa using (derivationComp_derivationComp_eq_nsmul_iff (θ := .id A _) (F := e F) hd).2 (by
+      simpa [← Bialgebra.baseChangePointsMulEquiv_expValuePoint hd, hdu] using congrArg e hFm)
+  -- Since `q ^ n - 1` is invertible in `A` for `n > 0`, an eigenvector for `q` is in the cone.
+  have hzc : z ∈ nilpotentConePoints k H A := by
+    refine mem_nilpotentConePoints_of_endOfPoint_eq_smul hz fun n hn ↦ ?_
+    simpa using (isUnit_one_sub_natCast_pow (R := A) (p := q) (by lia) hn.ne' fun _ hp _ ↦
+      isUnit_natCast_of_ne_zero k hp.ne_zero).neg.isRegular.left
+  exact ⟨m, hm, z, hzc, by rw [nilpotentConeExp_eq_expValuePoint, hdu]⟩
+
+variable [Module.Finite k (Bialgebra.CotangentSpace k H)]
 
 omit [CharZero k] in
 /-- The positive convolution powers of a point of the nilpotent cone vanish at class functions. -/

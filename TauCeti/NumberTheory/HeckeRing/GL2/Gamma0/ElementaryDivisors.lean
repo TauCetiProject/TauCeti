@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.HeckeRing.GL2.Gamma0.BadPrimeCoset
 
 import TauCeti.Data.ZMod.Units
 import TauCeti.NumberTheory.HeckeRing.GL2.Gamma0.CoprimeRepresentative
+import TauCeti.NumberTheory.HeckeRing.GLn.OfIntMatrix
 
 /-!
 # `Γ₀(N)` double cosets are determined by their elementary divisors
@@ -193,50 +194,30 @@ theorem mem_doubleCoset_of_det_eq_of_dvd_iff [NeZero N] {α β : GL (Fin 2) ℚ}
     (hB : (β : Matrix (Fin 2) (Fin 2) ℚ) = B.map (Int.cast : ℤ → ℚ)) (hdet : B.det = A.det)
     (hdvd : ∀ e : ℤ, (∀ i j, e ∣ A i j) ↔ ∀ i j, e ∣ B i j) :
     β ∈ DoubleCoset.doubleCoset α ((Gamma0 N).map (mapGL ℚ)) ((Gamma0 N).map (mapGL ℚ)) := by
-  obtain ⟨A₁, hA₁, hαdet, hAN, hAunit⟩ := (mem_Delta0_iff N).mp hα
-  obtain rfl : A = A₁ := Matrix.map_injective Int.cast_injective (hA.symm.trans hA₁)
-  obtain ⟨B₁, hB₁, -, hBN, hBunit⟩ := (mem_Delta0_iff N).mp hβ
-  obtain rfl : B = B₁ := Matrix.map_injective Int.cast_injective (hB.symm.trans hB₁)
+  obtain ⟨hA_det_pos, hAN, hAunit⟩ := (mem_Delta0_iff_of_coe_eq N hA).mp hα
+  obtain ⟨-, hBN, hBunit⟩ := (mem_Delta0_iff_of_coe_eq N hB).mp hβ
   have hAco : Int.gcd (A 0 0) N = 1 := Int.isUnit_intCast_iff_gcd_eq_one.mp hAunit
-  have hA_det_pos : 0 < A.det := by
-    rw [← Int.cast_pos (R := ℚ), Int.cast_det, ← hA]
-    exact hαdet
   obtain ⟨d, A₀, B₀, hA₀_eq, hB₀_eq, hA₀_det_pos, hdet₀, hA₀N, hA₀co, hA₀_prim, hB₀N, hB₀co,
       hB₀_prim⟩ :=
     exists_primitive_quotients_of_dvd_iff N hdet hdvd hA_det_pos hAN hAco hBN
       (Int.isUnit_intCast_iff_gcd_eq_one.mp hBunit)
   -- both primitive quotients lie in the double coset of `diag(1, m₀)`
-  obtain ⟨m₀, hm₀⟩ : ∃ m₀ : ℕ, A₀.det = (m₀ : ℤ) :=
-    ⟨A₀.det.natAbs, (Int.natAbs_of_nonneg hA₀_det_pos.le).symm⟩
-  have hA₀_ne : (A₀.map (Int.cast : ℤ → ℚ)).det ≠ 0 := by
-    rw [← Int.cast_det]
-    exact_mod_cast hA₀_det_pos.ne'
-  have hB₀_ne : ((B₀).map (Int.cast : ℤ → ℚ)).det ≠ 0 := by
-    rw [← Int.cast_det, hdet₀]
-    exact_mod_cast hA₀_det_pos.ne'
-  set x₀ : GL (Fin 2) ℚ := Matrix.GeneralLinearGroup.mkOfDetNeZero _ hA₀_ne
-  set y₀ : GL (Fin 2) ℚ := Matrix.GeneralLinearGroup.mkOfDetNeZero _ hB₀_ne
-  have hx₀ := mem_doubleCoset_natDiagGL_of_primitive N m₀ x₀ A₀
-    (Matrix.GeneralLinearGroup.val_mkOfDetNeZero _ _) hA₀N hA₀co
-    (by rw [Matrix.GeneralLinearGroup.val_mkOfDetNeZero, ← Int.cast_det, hm₀]; norm_cast)
-    hA₀_prim
-  have hy₀ := mem_doubleCoset_natDiagGL_of_primitive N m₀ y₀ (B₀)
-    (Matrix.GeneralLinearGroup.val_mkOfDetNeZero _ _) hB₀N hB₀co
-    (by rw [Matrix.GeneralLinearGroup.val_mkOfDetNeZero, ← Int.cast_det, hdet₀, hm₀]; norm_cast)
-    hB₀_prim
+  have hA₀_ne : A₀.det ≠ 0 := hA₀_det_pos.ne'
+  have hB₀_ne : B₀.det ≠ 0 := hdet₀ ▸ hA₀_ne
+  obtain ⟨m₀, hm₀, hx₀det⟩ :=
+    exists_natCast_eq_det_of_coe_eq (coe_ofIntMatrix hA₀_ne) hA₀_det_pos.le
+  have hx₀ := mem_doubleCoset_natDiagGL_of_primitive N m₀ (ofIntMatrix 2 A₀) A₀
+    (coe_ofIntMatrix hA₀_ne) hA₀N hA₀co hx₀det hA₀_prim
+  have hy₀ := mem_doubleCoset_natDiagGL_of_primitive N m₀ (ofIntMatrix 2 B₀) B₀
+    (coe_ofIntMatrix hB₀_ne) hB₀N hB₀co
+    (by rw [det_ofIntMatrix hB₀_ne, hdet₀, hm₀, Int.cast_natCast]) hB₀_prim
   rw [← DoubleCoset.doubleCoset_eq_of_mem hx₀] at hy₀
   obtain ⟨γ₁, hγ₁, γ₂, hγ₂, hy⟩ := DoubleCoset.mem_doubleCoset.mp hy₀
   -- put the central scalar `d` back on both sides
-  have hαx : (α : Matrix (Fin 2) (Fin 2) ℚ) = (d : ℚ) • (x₀ : Matrix (Fin 2) (Fin 2) ℚ) := by
-    rw [hA, Matrix.GeneralLinearGroup.val_mkOfDetNeZero]
-    ext i j
-    simp [hA₀_eq]
-  have hβy : (β : Matrix (Fin 2) (Fin 2) ℚ) = (d : ℚ) • (y₀ : Matrix (Fin 2) (Fin 2) ℚ) := by
-    rw [hB, Matrix.GeneralLinearGroup.val_mkOfDetNeZero]
-    ext i j
-    simp [hB₀_eq]
-  refine DoubleCoset.mem_doubleCoset.mpr ⟨γ₁, hγ₁, γ₂, hγ₂, Units.ext ?_⟩
-  rw [Units.val_mul, Units.val_mul, hαx, hβy, hy, Units.val_mul, Units.val_mul,
-    Matrix.mul_smul, Matrix.smul_mul]
+  refine DoubleCoset.mem_doubleCoset.mpr ⟨γ₁, hγ₁, γ₂, hγ₂, ?_⟩
+  rw [eq_natDiagGL_const_mul_ofIntMatrix hA (Matrix.ext hA₀_eq),
+    eq_natDiagGL_const_mul_ofIntMatrix hB (Matrix.ext hB₀_eq), hy, ← mul_assoc γ₁,
+    ← natDiagGL_const_comm 2 d γ₁]
+  simp only [mul_assoc]
 
 end HeckeRing.GL2

@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Roots
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.TrigPoly
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.LagrangeBasis
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.SecondKind.Bound
 
@@ -21,7 +22,8 @@ These inequalities bound the derivative of a polynomial by the polynomial itself
   trigonometric polynomial `t` of degree at most `n`, then `|t′| ≤ n M` on `ℝ`.
 * *Bernstein's inequality for algebraic polynomials*: if `p` has degree at most `n` and `|p| ≤ M`
   on `[-1, 1]`, then `√(1 - x²) |p′(x)| ≤ n M`.
-* *Markov's inequality*: under the same hypotheses `|p′| ≤ n² M` on `[-1, 1]`.
+* *Markov's inequality*: under the same hypotheses `|p′| ≤ n² M` on `[-1, 1]`. By an affine change
+  of variable, `(b - a) |p′| ≤ 2 n² M` on `[a, b]` when `|p| ≤ M` there.
 
 All three rest on *Schur's inequality*: if `q` has degree at most `n` and `√(1 - x²) |q(x)| ≤ M`,
 then `|q| ≤ (n + 1) M` on `[-1, 1]`. Between the extreme zeros of `T (n + 1)` the weight
@@ -38,10 +40,12 @@ derivative, whose hypothesis is the algebraic form of Bernstein's inequality.
 ## Main statements
 
 * `Polynomial.abs_eval_le_of_sqrt_one_sub_sq_mul_abs_eval_le`: Schur's inequality.
-* `TauCeti.abs_deriv_trigPoly_le`: Bernstein's inequality for trigonometric polynomials.
+* `TauCeti.abs_deriv_trigPoly_le`, `TauCeti.abs_iteratedDeriv_trigPoly_le`: Bernstein's inequality
+  for trigonometric polynomials, for the first and for higher derivatives.
 * `Polynomial.sqrt_one_sub_sq_mul_abs_eval_derivative_le`: Bernstein's inequality for algebraic
   polynomials.
 * `Polynomial.abs_eval_derivative_le_sq_mul`: Markov's inequality.
+* `Polynomial.sub_mul_abs_eval_derivative_le`: Markov's inequality on an interval `[a, b]`.
 
 ## References
 
@@ -155,6 +159,18 @@ theorem abs_deriv_trigPoly_le (n : ℕ) (a b : ℕ → ℝ) {M : ℝ} (hM : ∀ 
   have h := hodd (arccos t)
   rwa [cos_arccos ht'.1 ht'.2, sin_arccos, abs_mul, abs_of_nonneg (sqrt_nonneg _), mul_comm] at h
 
+/-- **Bernstein's inequality for higher derivatives.** If a real trigonometric polynomial of degree
+at most `n` is bounded in absolute value by `M`, then its `m`-th derivative is bounded in absolute
+value by `n ^ m * M`. -/
+theorem abs_iteratedDeriv_trigPoly_le (m n : ℕ) (a b : ℕ → ℝ) {M : ℝ}
+    (hM : ∀ θ, |trigPoly n a b θ| ≤ M) (x : ℝ) :
+    |iteratedDeriv m (trigPoly n a b) x| ≤ (n : ℝ) ^ m * M := by
+  induction m generalizing a b M with
+  | zero => simpa using hM x
+  | succ m ih =>
+    rw [iteratedDeriv_succ', deriv_trigPoly, pow_succ, mul_assoc]
+    exact ih _ _ fun θ ↦ by simpa using abs_deriv_trigPoly_le n a b hM θ
+
 end TauCeti
 
 namespace Polynomial
@@ -197,5 +213,32 @@ theorem abs_eval_derivative_le_sq_mul {n : ℕ} {p : ℝ[X]} (hp : p.natDegree �
     (fun t _ ↦ sqrt_one_sub_sq_mul_abs_eval_derivative_le hp hM t) hx
   calc |p.derivative.eval x| ≤ (n + 1) * ((n + 1 : ℕ) * M) := h
     _ = ((n + 1 : ℕ) : ℝ) ^ 2 * M := by push_cast; ring
+
+/-- **Markov's inequality on an interval.** If `p` has degree at most `n` and `|p| ≤ M` on `[a, b]`,
+then `(b - a) |p′| ≤ 2 n² M` on `[a, b]`. -/
+theorem sub_mul_abs_eval_derivative_le {n : ℕ} {p : ℝ[X]} (hp : p.natDegree ≤ n) {a b M : ℝ}
+    (hM : ∀ x ∈ Set.Icc a b, |p.eval x| ≤ M) {x : ℝ} (hx : x ∈ Set.Icc a b) :
+    (b - a) * |p.derivative.eval x| ≤ 2 * (n : ℝ) ^ 2 * M := by
+  have hM₀ : 0 ≤ M := (abs_nonneg _).trans (hM x hx)
+  rcases (hx.1.trans hx.2).eq_or_lt with rfl | hab
+  · rw [sub_self, zero_mul]
+    positivity
+  have hba : 0 < b - a := sub_pos.2 hab
+  -- Pull `p` back along the affine map that takes `[-1, 1]` to `[a, b]`.
+  set q := p.comp (C ((b - a) / 2) * X + C ((a + b) / 2)) with hq
+  have hqd : q.natDegree ≤ n :=
+    (natDegree_comp_le_of_natDegree_le_one natDegree_linear_le).trans hp
+  have himg : (fun t ↦ (b - a) / 2 * t + (a + b) / 2) '' Set.Icc (-1) 1 = Set.Icc a b := by
+    rw [Set.image_affine_Icc (half_pos hba)]
+    congr 1 <;> ring
+  have hqM : ∀ t ∈ Set.Icc (-1 : ℝ) 1, |q.eval t| ≤ M := fun t ht ↦ by
+    simpa [hq] using hM _ (himg ▸ Set.mem_image_of_mem _ ht)
+  obtain ⟨t, ht, rfl⟩ := himg.symm ▸ hx
+  have h := abs_eval_derivative_le_sq_mul hqd hqM ht
+  have hd : q.derivative.eval t =
+      (b - a) / 2 * p.derivative.eval ((b - a) / 2 * t + (a + b) / 2) := by
+    simp [hq, derivative_comp]
+  rw [hd, abs_mul, abs_of_pos (half_pos hba)] at h
+  linarith
 
 end Polynomial

@@ -47,7 +47,7 @@ along any pushout `D` of `B` and `C` over `A`, flatness over `A` of a localizati
 `U` (`Module.Flat.of_isPushout_isLocalizedModule`), yielding the tensor-product algebra and
 base-changed module cases (`Module.Flat.of_isLocalization_tensorProduct`,
 `Module.Flat.localization_atPrime_tensorProduct`,
-`Module.Flat.baseChange_localizedModule_of_flat_comap`).
+`Module.Flat.baseChange_localizedModule_of_le_comap`).
 
 ## Main results
 
@@ -80,8 +80,11 @@ base-changed module cases (`Module.Flat.of_isLocalization_tensorProduct`,
 * `Module.Flat.of_isLocalization_tensorProduct`, `Module.Flat.localization_atPrime_tensorProduct`:
   flatness of a localization of `S` over `R` passes to any larger localization of `R' ⊗[R] S` over
   `R'`.
-* `Module.Flat.baseChange_localizedModule_of_flat_comap`: flatness of a module localized at the
-  contracted submonoid ascends to the localization of its base change at the original submonoid.
+* `Module.Flat.baseChange_localizedModule_of_le_comap`: along `A → B`, flatness over `A` of a
+  localization of `(A ⊗[R] S) ⊗[S] M` at `V` transfers to flatness over `B` of the localization of
+  `(B ⊗[R] S) ⊗[S] M` at any submonoid containing the image of `V`.
+* `Module.Flat.baseChange_of_isUnit_algebraMap`: if the localization of `M` at a submonoid is flat,
+  the base change of `M` to every algebra in which the submonoid becomes invertible is flat.
 -/
 
 public section
@@ -142,6 +145,7 @@ namespace Localization
 
 /-- The local homomorphism `R_p → S_q` induced by `f : R →+* S` at primes `q` over `p` is flat iff
 the composite `R → S_q` is flat. -/
+@[simp]
 theorem flat_localRingHom_iff {R S : Type*} [CommRing R] [CommRing S] (p : Ideal R) [p.IsPrime]
     (q : Ideal S) [q.IsPrime] (f : R →+* S) (h : p = q.comap f) :
     (localRingHom p q f h).Flat ↔ ((algebraMap S (Localization.AtPrime q)).comp f).Flat := by
@@ -252,7 +256,7 @@ theorem of_isPushout_isLocalizedModule {A B C D : Type*} [CommSemiring A] [CommS
     (f : P →ₗ[C] P') [IsLocalizedModule V f] [Flat A P']
     (g : D ⊗[C] P →ₗ[D] Q') [IsLocalizedModule U g] :
     Flat B Q' := by
-  have : Flat B (D ⊗[C] P') := .of_linearEquiv (Algebra.IsPushout.cancelBaseChangeₗ A B C D P')
+  have : Flat B (D ⊗[C] P') := .of_linearEquiv (Algebra.IsPushout.cancelBaseChangeₛ A B C D P')
   have hle : Algebra.algebraMapSubmonoid D V ≤ U := by
     rw [Algebra.algebraMapSubmonoid, Submonoid.map_le_iff_le_comap]
     exact h
@@ -278,7 +282,7 @@ theorem of_isLocalization_tensorProduct {R S R' : Type*} [CommSemiring R] [CommS
     (IsLocalizedModule.comp_iff_of_bijective_right N _
       (AlgebraTensorModule.rid S (R' ⊗[R] S) (R' ⊗[R] S)).bijective).2 inferInstance
   exact of_isPushout_isLocalizedModule (A := R) (B := R') (C := S) (D := R' ⊗[R] S)
-    h (Algebra.linearMap S L) g
+    (by rwa [Algebra.TensorProduct.algebraMap_eq_includeRight]) (Algebra.linearMap S L) g
 
 /-- Let `q` be a prime of the base change `R' ⊗[R] S`, and `q₀` its preimage in `S`. If `S_{q₀}` is
 flat over `R`, then the local ring of `R' ⊗[R] S` at `q` is flat over `R'`. -/
@@ -296,18 +300,17 @@ theorem localization_atPrime_tensorProduct {R S R' : Type*} [CommSemiring R] [Co
     (Localization.AtPrime q)
 
 attribute [local instance] Algebra.TensorProduct.rightAlgebra in
-/-- Flatness of a module localized at the contracted submonoid ascends to the localization of its
-base change at the original submonoid. -/
-theorem baseChange_localizedModule_of_flat_comap {R A B S M : Type*}
+/-- Let `f : A →ₐ[R] B`, and let `V` and `U` be submonoids of `A ⊗[R] S` and `B ⊗[R] S` such that
+`f ⊗ S` maps `V` into `U`. If the localization of `(A ⊗[R] S) ⊗[S] M` at `V` is flat over `A`, then
+the localization of `(B ⊗[R] S) ⊗[S] M` at `U` is flat over `B`. -/
+theorem baseChange_localizedModule_of_le_comap {R A B S M : Type*}
     [CommSemiring R] [CommSemiring A] [CommSemiring B] [CommSemiring S]
     [Algebra R A] [Algebra R B] [Algebra R S] [AddCommMonoid M] [Module S M]
-    (f : A →ₐ[R] B) (U : Submonoid (B ⊗[R] S))
-    (h : Flat A (LocalizedModule
-      (U.comap (Algebra.TensorProduct.map f (AlgHom.id R S)).toRingHom)
-      ((A ⊗[R] S) ⊗[S] M))) :
+    (f : A →ₐ[R] B) {V : Submonoid (A ⊗[R] S)} {U : Submonoid (B ⊗[R] S)}
+    (hVU : V ≤ U.comap (Algebra.TensorProduct.map f (AlgHom.id R S)).toRingHom)
+    [Flat A (LocalizedModule V ((A ⊗[R] S) ⊗[S] M))] :
     Flat B (LocalizedModule U ((B ⊗[R] S) ⊗[S] M)) := by
   let g := Algebra.TensorProduct.map f (AlgHom.id R S)
-  let V := U.comap g.toRingHom
   let P₀ := (A ⊗[R] S) ⊗[S] M
   let P := (B ⊗[R] S) ⊗[S] M
   let : Algebra A B := f.toRingHom.toAlgebra
@@ -327,9 +330,25 @@ theorem baseChange_localizedModule_of_flat_comap {R A B S M : Type*}
   have : IsLocalizedModule U ψ :=
     (IsLocalizedModule.comp_iff_of_bijective_right U _ eP.bijective).2 inferInstance
   exact of_isPushout_isLocalizedModule (A := A) (B := B) (C := A ⊗[R] S) (D := B ⊗[R] S)
-    (V := V) (U := U) (by rw [RingHom.algebraMap_toAlgebra])
+    (V := V) (U := U) (by rwa [RingHom.algebraMap_toAlgebra])
     (LocalizedModule.mkLinearMap V P₀) ψ
 
 end Pushout
 
 end Module.Flat
+
+open scoped TensorProduct in
+/-- Let `T` be a submonoid of `A`. If the localization `M'` of the `A`-module `M` at `T` is flat
+over the localization `A'` of `A` at `T`, then the base change of `M` to any `A`-algebra `B` in
+which the elements of `T` are invertible is flat over `B`. -/
+theorem Module.Flat.baseChange_of_isUnit_algebraMap {A : Type*} [CommSemiring A] (T : Submonoid A)
+    (A' : Type*) [CommSemiring A'] [Algebra A A'] [IsLocalization T A']
+    {M M' : Type*} [AddCommMonoid M] [Module A M] [AddCommMonoid M'] [Module A M'] [Module A' M']
+    [IsScalarTower A A' M'] (f : M →ₗ[A] M') [IsLocalizedModule T f] [Module.Flat A' M']
+    (B : Type*) [CommSemiring B] [Algebra A B] (hT : ∀ t : T, IsUnit (algebraMap A B t)) :
+    Module.Flat B (B ⊗[A] M) := by
+  let : Algebra A' B := (IsLocalization.lift hT).toAlgebra
+  have : IsScalarTower A A' B := .of_algebraMap_eq' (IsLocalization.lift_comp hT).symm
+  have : Module.Flat A' (A' ⊗[A] M) :=
+    .of_linearEquiv (IsLocalizedModule.isBaseChange T A' f).equiv
+  exact .of_linearEquiv (TensorProduct.AlgebraTensorModule.cancelBaseChange A A' B B M).symm

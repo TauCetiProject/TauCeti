@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.DoubleCoset
 public import Mathlib.NumberTheory.NumberField.AdeleRing
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Extension
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
@@ -72,6 +73,7 @@ its infinite coordinate is the identity point, not zero.
   adelic points is injective.
 * `TauCeti.AdelicPoints.finiteDiagonal_injective`: when `R` is not a field the rational diagonal
   into the finite adelic points is injective.
+* `TauCeti.AdelicPoints.ClassSet U`: the class set `G(K)\G(𝔸_{K,f})/U`, for a Hopf algebra `H`.
 * `TauCeti.AdelicPoints.finiteProjection`, `TauCeti.AdelicPoints.infiniteProjection`: the finite
   and infinite components.
 * `TauCeti.AdelicPoints.localProjection`, `TauCeti.AdelicPoints.infinitePlaceProjection`: the
@@ -230,6 +232,24 @@ theorem mapDomain_finiteDiagonal (φ : H →ₐc[K] H') (g : WithConv (H' →ₐ
     BialgHom.mapDomain φ (finiteDiagonal R K H' g) =
       finiteDiagonal R K H (BialgHom.mapDomain φ g) :=
   BialgHom.mapDomain_mapValue_apply φ (Algebra.ofId K (FiniteAdeleRing R K)) g
+
+variable (R) in
+/-- A homomorphism of affine groups carries rational points to rational points, inside the finite
+adelic points. -/
+theorem range_finiteDiagonal_le_comap_mapDomain {H H' : Type*} [Semiring H] [HopfAlgebra K H]
+    [Semiring H'] [HopfAlgebra K H'] (φ : H →ₐc[K] H') :
+    (finiteDiagonal R K H').range ≤ (finiteDiagonal R K H).range.comap (BialgHom.mapDomain φ) := by
+  rintro _ ⟨g, rfl⟩
+  exact ⟨BialgHom.mapDomain φ g, (mapDomain_finiteDiagonal R φ g).symm⟩
+
+/-! ### The class set -/
+
+/-- **The class set** `G(K)\G(𝔸_{K,f})/U` of a subgroup `U` of the finite adelic points of
+`G = Spec H`: the double quotient by the rational points `G(K)` on the left, through the finite
+diagonal, and by `U` on the right, with the quotient topology. -/
+abbrev ClassSet {H : Type*} [Semiring H] [HopfAlgebra K H]
+    (U : Subgroup (FiniteAdelicPoints R K H)) : Type _ :=
+  DoubleCoset.Quotient ((finiteDiagonal R K H).range : Set (FiniteAdelicPoints R K H)) U
 
 /-! ### Finite and infinite components -/
 
