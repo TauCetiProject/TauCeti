@@ -20,6 +20,9 @@ these solutions, makes this quantitative. It comes from
 `|cos x − cos y| = 2 |sin ((x + y) / 2)| |sin ((x − y) / 2)|`: each factor is at least `δ / π` by
 Jordan's inequality, and as the two angles differ by `y`, the larger one is at least `|sin y| / 2`.
 
+Jordan's inequality also bounds the distance to the zeros of cosine: every `x` lies within
+`π / 2 * |cos x|` of one (`Real.exists_cos_eq_zero_abs_sub_le`).
+
 For every `x`, the cosine differs from `cos x` by at least `1` somewhere on `(x, x + 2 * π]`
 (`Real.exists_mem_Ioc_one_le_abs_cos_sub_cos`).
 
@@ -43,6 +46,19 @@ theorem two_mul_div_pi_le_abs_sin {x δ : ℝ} (h : ∀ m : ℤ, δ ≤ |x - π 
   rw [hx, abs_mul, abs_of_pos pi_pos] at this
   rw [div_le_iff₀ pi_pos]
   linarith
+
+/-- Every real number `x` lies within `π / 2 * |cos x|` of a zero of cosine. -/
+theorem exists_cos_eq_zero_abs_sub_le (x : ℝ) :
+    ∃ y, cos y = 0 ∧ |x - y| ≤ π / 2 * |cos x| := by
+  have h := two_mul_norm_unitAddCircle_le_abs_sin ((x - π / 2) / π)
+  rw [mul_div_cancel₀ _ pi_ne_zero, UnitAddCircle.norm_eq, sin_sub_pi_div_two, abs_neg] at h
+  set n := round ((x - π / 2) / π)
+  refine ⟨π / 2 + n * π, by rw [add_comm, cos_add_pi_div_two, sin_int_mul_pi, neg_zero], ?_⟩
+  have hx : x - (π / 2 + n * π) = π * ((x - π / 2) / π - n) := by
+    field_simp
+    ring
+  rw [hx, abs_mul, abs_of_pos pi_pos]
+  linarith [mul_le_mul_of_nonneg_left h pi_pos.le]
 
 /-- **A lower bound for `|cos x − cos y|`.** If `x` has distance at least `δ` from every solution
 `±y + 2πm`, `m ∈ ℤ`, of `cos x = cos y`, then `|sin y| δ / π ≤ |cos x − cos y|`. -/

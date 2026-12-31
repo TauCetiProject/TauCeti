@@ -35,6 +35,7 @@ functions (`TauCeti.AdelicSchwartzFunction.testFunctionEquiv`).
 
 ## Main results
 
+* `TauCeti.AdelicSchwartzFunction.induction_on_tmul`: induction on pure tensors `a ⊗ f`.
 * `TauCeti.AdelicSchwartzFunction.mem_range_ofTestFunction_iff`: the adelic test functions are the
   adelic Schwartz functions with compact support.
 
@@ -126,6 +127,19 @@ theorem tensorEquiv_tmul_apply (a : LieSchwartzFunction I H) (f : compactlySuppo
     (p : G × Gf) :
     tensorEquiv I H Gf (a ⊗ₜ[ℂ] f) p = a p.1 * (f : LocallyConstant Gf ℂ) p.2 := by
   rw [← slice_apply, slice_tensorEquiv_tmul, smul_apply, smul_eq_mul, mul_comm]
+
+/-- **Induction on tensors**: a property of adelic Schwartz functions that is stable under addition
+holds for all of them if it holds for the pure tensors `a ⊗ f`. -/
+@[elab_as_elim]
+theorem induction_on_tmul {p : AdelicSchwartzFunction I H Gf → Prop}
+    (Φ : AdelicSchwartzFunction I H Gf)
+    (tmul : ∀ (a : LieSchwartzFunction I H) (f : compactlySupported ℂ Gf ℂ),
+      p (tensorEquiv I H Gf (a ⊗ₜ[ℂ] f)))
+    (add : ∀ Φ Ψ, p Φ → p Ψ → p (Φ + Ψ)) : p Φ := by
+  obtain ⟨t, rfl⟩ := (tensorEquiv I H Gf).surjective Φ
+  induction t using TensorProduct.inductionOn with
+  | tmul a f => exact tmul a f
+  | add s t hs ht => rw [map_add]; exact add _ _ hs ht
 
 /-! ### Test functions -/
 
