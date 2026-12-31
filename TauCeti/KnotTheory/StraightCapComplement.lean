@@ -32,6 +32,7 @@ identity on the seam and on the entire lower half of the complement.
 public noncomputable section
 
 open Set Metric unitInterval
+open scoped ContinuousMap
 
 namespace TauCeti.StraightCapComplement
 
@@ -42,32 +43,44 @@ abbrev Ambient := WithLp 2 (ℂ × ℂ)
 abbrev Sphere := sphere (0 : Ambient) 1
 
 /-- First complex coordinate. -/
+@[expose]
 def first (x : Sphere) : ℂ := x.val.fst
 
 /-- The real part of the second coordinate stays fixed. -/
+@[expose]
 def realHeight (x : Sphere) : ℝ := x.val.snd.re
 
 /-- The last real coordinate specifies the hemispheres. -/
+@[expose]
 def height (x : Sphere) : ℝ := x.val.snd.im
 
 @[fun_prop] theorem continuous_first : Continuous first :=
-  WithLp.continuous_fst.comp continuous_subtype_val
+  by
+  unfold first
+  fun_prop
 
 @[fun_prop] theorem continuous_realHeight : Continuous realHeight :=
-  Complex.continuous_re.comp (WithLp.continuous_snd.comp continuous_subtype_val)
+  by
+  unfold realHeight
+  fun_prop
 
 @[fun_prop] theorem continuous_height : Continuous height :=
-  Complex.continuous_im.comp (WithLp.continuous_snd.comp continuous_subtype_val)
+  by
+  unfold height
+  fun_prop
 
 /-- The removed subset is a straight semicircle on the closed upper hemisphere.
 No condition is imposed on its part in the open lower hemisphere. -/
+@[expose]
 def CapAgreement (K : Set Sphere) : Prop :=
   ∀ x, 0 ≤ height x → (x ∈ K ↔ first x = 0)
 
 /-- The entire knot complement. -/
+@[expose]
 def exterior (K : Set Sphere) : Set Sphere := Kᶜ
 
 /-- Its actual closed lower-half part. -/
+@[expose]
 def lowerExterior (K : Set Sphere) : Set Sphere :=
   {x | x ∈ exterior K ∧ height x ≤ 0}
 
@@ -81,15 +94,18 @@ theorem first_ne_zero_of_nonneg {K : Set Sphere} (hK : CapAgreement K)
   exact x.property ((hK x.val hx).2 h)
 
 /-- The shrinking imaginary coordinate on the cap. -/
+@[expose]
 def shiftedHeight (s : I) (x : Sphere) : ℝ := (1 - (s : ℝ)) * height x
 
 /-- The positive radial factor that restores the sphere equation. -/
+@[expose]
 def capScale (s : I) (x : Sphere) : ℝ :=
   Real.sqrt (1 + (height x ^ 2 - shiftedHeight s x ^ 2) / ‖first x‖ ^ 2)
 
 /-- The explicit cap formula in the actual ambient ℓ₂ product. -/
+@[expose]
 def capAffine (s : I) (x : Sphere) : Ambient :=
-  (WithLp.homeomorphProd 2 ℂ ℂ).symm
+  WithLp.toLp 2
     (capScale s x • first x, Complex.mk (realHeight x) (shiftedHeight s x))
 
 theorem shiftedHeight_bounds (s : I) (x : Sphere) (hx : 0 ≤ height x) :
@@ -140,7 +156,7 @@ theorem capAffine_norm_sq (s : I) (x : Sphere) (hw : first x ≠ 0) :
     ‖Complex.mk (realHeight x) (shiftedHeight s x)‖ ^ 2 =
       ‖first x‖ ^ 2 + ‖x.val.snd‖ ^ 2
   rw [norm_smul, Real.norm_eq_abs, abs_of_pos (capScale_pos s x), mul_pow]
-  dsimp [height, realHeight] at hz hz'
+  dsimp [height, realHeight] at *
   nlinarith [hscale]
 
 /-- The explicit cap map lies on the actual sphere. -/
@@ -155,20 +171,28 @@ theorem capAffine_mem_sphere (s : I) (x : Sphere) (hw : first x ≠ 0) :
 /-- At the seam the cap map is the identity, even without a nonzero-coordinate premise. -/
 theorem capAffine_of_height_eq_zero (s : I) (x : Sphere) (hx : height x = 0) :
     capAffine s x = x.val := by
-  apply (WithLp.homeomorphProd 2 ℂ ℂ).injective
+  apply WithLp.ofLp_injective 2
   change (capScale s x • first x, Complex.mk (realHeight x) (shiftedHeight s x)) =
     (x.val.fst, x.val.snd)
-  ext <;> simp [capScale, shiftedHeight, hx, first, realHeight, height] at *
+  have hs : capScale s x = 1 := by simp [capScale, shiftedHeight, hx]
+  apply Prod.ext
+  · rw [hs, one_smul]
+    rfl
+  · apply Complex.ext
+    · rfl
+    · change (1 - (s : ℝ)) * height x = height x
+      rw [hx, mul_zero]
 
 /-- At time zero the cap formula is the actual identity. -/
 theorem capAffine_zero (x : Sphere) : capAffine 0 x = x.val := by
-  apply (WithLp.homeomorphProd 2 ℂ ℂ).injective
+  apply WithLp.ofLp_injective 2
   change (capScale 0 x • first x, Complex.mk (realHeight x) (shiftedHeight 0 x)) =
     (x.val.fst, x.val.snd)
   ext <;> simp [capScale, shiftedHeight, first, realHeight, height]
 
 open Classical in
 /-- The cap formula, pasted with identity on the opposite half, in ambient coordinates. -/
+@[expose]
 def deformationAmbient {K : Set Sphere} (p : I × exterior K) : Ambient :=
   if 0 ≤ height p.2.val then capAffine p.1 p.2.val else p.2.val.val
 
@@ -197,6 +221,7 @@ theorem deformationAmbient_mem_sphere {K : Set Sphere} (hK : CapAgreement K)
   · exact p.2.val.property
 
 /-- The actual sphere-valued deformation. -/
+@[expose]
 def deformation {K : Set Sphere} (hK : CapAgreement K) (p : I × exterior K) : Sphere :=
   ⟨deformationAmbient p, deformationAmbient_mem_sphere hK p⟩
 
@@ -206,15 +231,16 @@ theorem deformation_mem_exterior {K : Set Sphere} (hK : CapAgreement K)
   classical
   by_cases hp : 0 ≤ height p.2.val
   · have ht : 0 ≤ height (deformation hK p) := by
-      simpa [deformation, deformationAmbient, hp, height, capAffine] using
-        (shiftedHeight_bounds p.1 p.2.val hp).1
+      change 0 ≤ (WithLp.snd (deformationAmbient p)).im
+      rw [deformationAmbient, ite_eq_left hp]
+      exact (shiftedHeight_bounds p.1 p.2.val hp).1
     intro hk
     have hw := (hK (deformation hK p) ht).1 hk
     change (deformation hK p).val.fst = 0 at hw
-    simp only [deformation, deformationAmbient, if_pos hp, capAffine] at hw
+    simp only [deformation, deformationAmbient, ite_eq_left hp, capAffine] at hw
     exact (smul_ne_zero (ne_of_gt (capScale_pos p.1 p.2.val))
       (first_ne_zero_of_nonneg hK p.2 hp)) hw
-  · simpa [deformation, deformationAmbient, hp, exterior] using p.2.property
+  · simp [deformation, deformationAmbient, hp, exterior]
 
 @[simp]
 theorem deformation_zero {K : Set Sphere} (hK : CapAgreement K) (x : exterior K) :
@@ -234,7 +260,9 @@ theorem deformation_one_mem_lower {K : Set Sphere} (hK : CapAgreement K)
   refine ⟨deformation_mem_exterior hK (1, x), ?_⟩
   classical
   by_cases hx : 0 ≤ height x.val
-  · simp [deformation, deformationAmbient, hx, capAffine, height, shiftedHeight]
+  · change (WithLp.snd (deformationAmbient (1, x))).im ≤ 0
+    rw [deformationAmbient, ite_eq_left hx]
+    simp [capAffine, shiftedHeight]
   · rw [deformation_fixed hK 1 x (le_of_not_ge hx)]
     exact le_of_not_ge hx
 
@@ -252,8 +280,11 @@ theorem continuousAt_capAffine {K : Set Sphere} (p : I × exterior K)
   have hscale : ContinuousAt (fun q : I × exterior K ↦ capScale q.1 q.2.val) p :=
     Real.continuous_sqrt.continuousAt.comp (continuousAt_const.add (hn.div hden hd))
   unfold capAffine
-  apply (WithLp.homeomorphProd 2 ℂ ℂ).symm.continuous_toFun.continuousAt.comp
-  exact (hscale.smul (by fun_prop)).prodMk (by dsimp [shiftedHeight]; fun_prop)
+  apply (WithLp.prod_continuous_toLp 2 ℂ ℂ).continuousAt.comp
+  refine (hscale.smul (by fun_prop)).prodMk ?_
+  simp_rw [Complex.mk_eq_add_mul_I]
+  dsimp [shiftedHeight]
+  fun_prop
 
 /-- The seam lies in height zero even when the complement is not assumed open. -/
 theorem height_eq_zero_of_mem_frontier {K : Set Sphere} (p : I × exterior K)
@@ -269,7 +300,9 @@ theorem height_eq_zero_of_mem_frontier {K : Set Sphere} (p : I × exterior K)
       isOpen_lt continuous_const ht
     have hi : p ∈ interior {q : I × exterior K | 0 < height q.2.val} := by
       simpa [ho.interior_eq] using hpos
-    exact hp.2 (interior_mono (fun _ h ↦ le_of_lt h) hi)
+    exact hp.2 (interior_mono (fun q h ↦ by
+      change 0 ≤ height q.2.val
+      exact le_of_lt h) hi)
   exact le_antisymm (le_of_not_gt hnot) hnonneg
 
 /-- The cap and identity maps paste continuously on the actual seam. -/
@@ -285,8 +318,8 @@ theorem continuous_deformationAmbient {K : Set Sphere} (hK : CapAgreement K) :
   · intro p hp
     have hnonneg : 0 ≤ height p.2.val := by simpa [hc.closure_eq] using hp
     exact (continuousAt_capAffine p (first_ne_zero_of_nonneg hK p.2 hnonneg)).continuousWithinAt
-  · exact (continuous_subtype_val.comp
-      (continuous_subtype_val.comp continuous_snd)).continuousOn
+  · exact (continuous_subtypeVal.comp
+      (continuous_subtypeVal.comp continuous_snd)).continuousOn
 
 /-- Continuity in the intrinsic topology of the actual sphere. -/
 @[fun_prop]
@@ -295,10 +328,12 @@ theorem continuous_deformation {K : Set Sphere} (hK : CapAgreement K) :
   (continuous_deformationAmbient hK).subtype_mk _
 
 /-- The actual continuous inclusion of the uncapped side. -/
+@[expose]
 def inclusion (K : Set Sphere) : C(lowerExterior K, exterior K) :=
   ContinuousMap.inclusion (lowerExterior_subset K)
 
 /-- The actual endpoint retraction to the lower complement. -/
+@[expose]
 def retraction {K : Set Sphere} (hK : CapAgreement K) : C(exterior K, lowerExterior K) where
   toFun x := ⟨deformation hK (1, x), deformation_one_mem_lower hK x⟩
   continuous_toFun := (continuous_deformation hK).comp
@@ -314,17 +349,19 @@ theorem retraction_inclusion {K : Set Sphere} (hK : CapAgreement K) (x : lowerEx
 /-- The retraction and inclusion compose strictly to the identity, not just up to homotopy. -/
 theorem retraction_comp_inclusion {K : Set Sphere} (hK : CapAgreement K) :
     (retraction hK).comp (inclusion K) = ContinuousMap.id (lowerExterior K) := by
-  ext x
+  apply ContinuousMap.ext
+  intro x
   exact retraction_inclusion hK x
 
 /-- A strong deformation of the complement onto the actual uncapped side. -/
+@[expose]
 def strongHomotopy {K : Set Sphere} (hK : CapAgreement K) :
     ContinuousMap.Homotopy (ContinuousMap.id (exterior K))
       ((inclusion K).comp (retraction hK)) where
   toFun p := ⟨deformation hK p, deformation_mem_exterior hK p⟩
   continuous_toFun := (continuous_deformation hK).subtype_mk _
   map_zero_left x := Subtype.ext (deformation_zero hK x)
-  map_one_left x := rfl
+  map_one_left _ := rfl
 
 /-- The actual strong homotopy fixes the whole lower complement pointwise. -/
 @[simp]
@@ -334,13 +371,16 @@ theorem strongHomotopy_fixed {K : Set Sphere} (hK : CapAgreement K)
   exact deformation_fixed hK s (inclusion K x) x.property.2
 
 /-- The native deformation-retract equivalence has inclusion as its forward map. -/
+@[expose]
 def homotopyEquiv {K : Set Sphere} (hK : CapAgreement K) : lowerExterior K ≃ₕ exterior K :=
-  ContinuousMap.HomotopyEquiv.ofWeakDeformationRetraction
-    (lowerExterior_subset K) (deformation hK) (continuous_deformation hK)
-    (deformation_mem_exterior hK) (deformation_zero hK) (deformation_one_mem_lower hK)
-    (fun s x hx ↦ by
-      rw [deformation_fixed hK s x hx.2]
-      exact hx)
+  { toFun := inclusion K
+    invFun := retraction hK
+    left_inv := ⟨{
+      toFun p := p.2
+      continuous_toFun := continuous_snd
+      map_zero_left x := (retraction_inclusion hK x).symm
+      map_one_left _ := rfl }⟩
+    right_inv := ⟨(strongHomotopy hK).symm⟩ }
 
 /-- The forward equivalence is the actual hemisphere inclusion. -/
 @[simp]
@@ -353,6 +393,7 @@ theorem homotopyEquiv_invFun {K : Set Sphere} (hK : CapAgreement K) :
     (homotopyEquiv hK).invFun = retraction hK := rfl
 
 /-- The marked fundamental-group equivalence at every actual lower-half basepoint. -/
+@[expose]
 def fundamentalGroupEquiv {K : Set Sphere} (hK : CapAgreement K) (x : lowerExterior K) :
     FundamentalGroup (lowerExterior K) x ≃* FundamentalGroup (exterior K) (inclusion K x) :=
   (homotopyEquiv hK).fundamentalGroupMulEquiv x
@@ -378,17 +419,20 @@ theorem fundamentalGroupEquiv_symm_apply {K : Set Sphere} (hK : CapAgreement K)
     rfl (retraction_inclusion hK x) (retraction_comp_inclusion hK) a).symm
 
 /-- The literal great circle removed in the concrete consumer. -/
+@[expose]
 def greatCircle : Set Sphere := {x | first x = 0}
 
 theorem greatCircle_capAgreement : CapAgreement greatCircle := fun _ _ ↦ Iff.rfl
 
 /-- The actual equatorial point with prescribed first phase. -/
+@[expose]
 def seamPoint (c : Circle) : Sphere :=
   ⟨WithLp.toLp 2 ((c : ℂ), 0), by
     rw [mem_sphere_zero_iff_norm, WithLp.norm_toLp_fst]
     exact c.norm_coe⟩
 
 /-- The equator lies in the actual lower complement. -/
+@[expose]
 def seamLower (c : Circle) : lowerExterior greatCircle :=
   ⟨seamPoint c, by
     constructor
@@ -400,14 +444,16 @@ theorem continuous_seamLower : Continuous seamLower := by
   apply Continuous.subtype_mk
   apply Continuous.subtype_mk
   exact (WithLp.homeomorphProd 2 ℂ ℂ).symm.continuous_toFun.comp
-    (continuous_subtype_val.prodMk continuous_const)
+    (continuous_subtypeVal.prodMk continuous_const)
 
 /-- The literal marked point `(1,0)`. -/
-def basepoint : lowerExterior greatCircle := seamLower 1
+abbrev basepoint : lowerExterior greatCircle := seamLower 1
 
 /-- First-phase reading in the entire literal great-circle complement. -/
+@[expose]
 def firstPhase : C(exterior greatCircle, Circle) where
   toFun x := ⟨‖first x.val‖⁻¹ • first x.val, by
+    change ‖first x.val‖⁻¹ • first x.val ∈ sphere (0 : ℂ) 1
     rw [mem_sphere_zero_iff_norm, norm_smul, Real.norm_eq_abs,
       abs_of_nonneg (inv_nonneg.mpr (norm_nonneg _))]
     exact inv_mul_cancel₀ (norm_ne_zero_iff.mpr x.property)⟩
@@ -418,7 +464,7 @@ def firstPhase : C(exterior greatCircle, Circle) where
     exact (hi.smul hf).subtype_mk _
 
 /-- The same phase on the actual lower complement. -/
-def lowerPhase : C(lowerExterior greatCircle, Circle) :=
+abbrev lowerPhase : C(lowerExterior greatCircle, Circle) :=
   firstPhase.comp (inclusion greatCircle)
 
 /-- Phase reading is exactly the original unit-circle phase on the equator. -/
@@ -430,10 +476,12 @@ theorem firstPhase_seamLower (c : Circle) :
   simp
 
 /-- The actual positive unit-circle loop in the lower complement. -/
+@[expose]
 def seamLoop : Path basepoint basepoint :=
   Circle.expLoop.map continuous_seamLower
 
 /-- Its inclusion is the actual loop in the entire complement. -/
+@[expose]
 def exteriorLoop : Path (inclusion greatCircle basepoint) (inclusion greatCircle basepoint) :=
   seamLoop.map (inclusion greatCircle).continuous
 
@@ -441,14 +489,16 @@ def exteriorLoop : Path (inclusion greatCircle basepoint) (inclusion greatCircle
 theorem firstPhase_exteriorLoop :
     (exteriorLoop.map firstPhase.continuous).cast
       (firstPhase_seamLower 1).symm (firstPhase_seamLower 1).symm = Circle.expLoop := by
-  ext t
+  apply Path.ext
+  funext t
   exact firstPhase_seamLower (Circle.expLoop t)
 
 /-- Phase reading in the lower complement gives the same actual positive circle loop. -/
 theorem lowerPhase_seamLoop :
     (seamLoop.map lowerPhase.continuous).cast
       (firstPhase_seamLower 1).symm (firstPhase_seamLower 1).symm = Circle.expLoop := by
-  ext t
+  apply Path.ext
+  funext t
   exact firstPhase_seamLower (Circle.expLoop t)
 
 /-- The positive seam loop has winding `+1` when read from the entire complement. -/
@@ -470,6 +520,7 @@ theorem seamLoop_winding :
   exact Circle.fundamentalGroupMulEquiv_expLoop
 
 /-- The literal strictly-upper point `(1/√2, i/√2)` on the actual sphere. -/
+@[expose]
 def upperPoint : Sphere :=
   ⟨WithLp.toLp 2 (((1 / Real.sqrt 2 : ℝ) : ℂ), Complex.I / (Real.sqrt 2 : ℂ)), by
     rw [mem_sphere_zero_iff_norm]
@@ -478,7 +529,8 @@ def upperPoint : Sphere :=
         (((1 / Real.sqrt 2 : ℝ) : ℂ), Complex.I / (Real.sqrt 2 : ℂ))‖ ^ 2 = 1 := by
       rw [WithLp.prod_norm_sq_eq_of_L2]
       simp only [WithLp.toLp_fst, WithLp.toLp_snd, Complex.norm_real, norm_div,
-        Complex.norm_I, abs_of_pos hpos, abs_of_pos (one_div_pos.mpr hpos)]
+        Complex.norm_I, Real.norm_eq_abs, norm_one,
+        abs_of_pos hpos]
       have hr : (1 / Real.sqrt 2) ^ 2 = (1 / 2 : ℝ) := by
         rw [div_pow, one_pow, Real.sq_sqrt (by norm_num : 0 ≤ (2 : ℝ))]
       nlinarith [hr]
@@ -488,9 +540,11 @@ def upperPoint : Sphere :=
 /-- The specified point is strictly inside the actual upper hemisphere. -/
 theorem upperPoint_height_pos : 0 < height upperPoint := by
   have hpos : 0 < Real.sqrt 2 := Real.sqrt_pos.2 (by norm_num)
-  simpa [upperPoint, height, Complex.div_ofReal_im] using one_div_pos.mpr hpos
+  simpa only [upperPoint, height, WithLp.toLp_snd, Complex.div_ofReal_im, Complex.I_im]
+    using one_div_pos.mpr hpos
 
 /-- The strictly-upper point belongs to the literal great-circle complement. -/
+@[expose]
 def upperExterior : exterior greatCircle :=
   ⟨upperPoint, by
     change ((1 / Real.sqrt 2 : ℝ) : ℂ) ≠ 0
@@ -503,14 +557,23 @@ theorem retraction_upperExterior :
   apply Subtype.ext
   have hpos : 0 < Real.sqrt 2 := Real.sqrt_pos.2 (by norm_num)
   have ht := le_of_lt upperPoint_height_pos
-  have hr : (1 / Real.sqrt 2 : ℝ) ≠ 0 := one_div_ne_zero (ne_of_gt hpos)
   have hscale : capScale 1 upperPoint = Real.sqrt 2 := by
     simp [capScale, shiftedHeight, upperPoint, height, first, Complex.div_ofReal_im,
-      Complex.norm_real, abs_of_pos (one_div_pos.mpr hpos), pow_ne_zero 2 hr]
+      Complex.norm_real]
+    norm_num
   change deformationAmbient (1, upperExterior) = (seamPoint 1).val
-  rw [deformationAmbient, if_pos ht]
-  apply (WithLp.homeomorphProd 2 ℂ ℂ).injective
-  ext <;> simp [capAffine, hscale, shiftedHeight, upperPoint, first, realHeight,
-    height, seamPoint, Complex.real_smul, ne_of_gt hpos, Complex.div_ofReal_re]
+  change (if 0 ≤ height upperPoint then capAffine 1 upperPoint else upperPoint.val) =
+    (seamPoint 1).val
+  rw [ite_eq_left ht]
+  apply WithLp.ofLp_injective 2
+  change (capScale 1 upperPoint • first upperPoint,
+    Complex.mk (realHeight upperPoint) (shiftedHeight 1 upperPoint)) =
+    ((1 : ℂ), (0 : ℂ))
+  rw [hscale]
+  apply Prod.ext
+  · change (Real.sqrt 2 : ℝ) • ((1 / Real.sqrt 2 : ℝ) : ℂ) = 1
+    simp [Complex.real_smul, ne_of_gt hpos]
+  · apply Complex.ext <;> simp [shiftedHeight, upperPoint, realHeight,
+      height, Complex.div_ofReal_re]
 
 end TauCeti.StraightCapComplement
