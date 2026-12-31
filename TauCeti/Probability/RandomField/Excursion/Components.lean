@@ -242,7 +242,8 @@ set. -/
       exact ⟨_, ⟨t, ht, rfl⟩, ρ.image_connectedComponentIn ht⟩
   rw [himg, (image_injective.2 ρ.injective).encard_image]
 
-/-- **Upcrossings and level points.** Let `g` be continuous on `[0, L]`, with `g 0 ≠ u`, `g L ≠ u`
+/-- **Upcrossings and level points.** Assume `0 ≤ L`.
+Let `g` be continuous on `[0, L]`, with `g 0 ≠ u`, `g L ≠ u`
 and a nonzero derivative at every point of `[0, L]` on the level `u`. Up to the values at the two
 ends, half of these points are upcrossings: with `N` the number of points of `[0, L]` on the level
 `u`, `N + 1_{u ≤ g L} = 2 #upcrossings + 1_{u ≤ g 0}`. -/
