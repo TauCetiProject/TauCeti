@@ -252,9 +252,7 @@ theorem universalValue_injective [HasUniqueDiv k] : Function.Injective (universa
     refine MvPolynomial.ringHom_ext (fun r ↦ ?_) fun p ↦ ?_
     · simp [MvPolynomial.algHom_C, IsScalarTower.algebraMap_apply k (MvPolynomial (ι × ℕ) k)
         (PowerSeries (MvPolynomial (ι × ℕ) k))]
-    · simp [q, -PowerSeries.coeff_zero_eq_constantCoeff, Nat.descFactorial_self,
-        ← PowerSeries.coeff_zero_eq_constantCoeff_apply, Derivation.coe_restrictScalars,
-        PowerSeries.coeff_iterate_derivative_eq_descFactorial]
+    · simp [q, Derivation.coe_restrictScalars, PowerSeries.constantCoeff_iterate_derivative]
   have h : rescale (fun p : ι × ℕ ↦ (p.2.factorial : k)) P = 0 := by
     simpa [lift_derivative_eq_zero q hP] using congr($hq P).symm
   -- So every coefficient of `P` vanishes after multiplication by a product of factorials.

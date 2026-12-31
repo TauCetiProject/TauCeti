@@ -68,6 +68,9 @@ the comparison with the Virasoro λ-bracket are proved for the principal triple.
 
 ## Main results
 
+* `TauCeti.CurrentAlgebra.lift_restrictSlicePolynomial`,
+  `TauCeti.CurrentAlgebra.lift_extendSlicePolynomial`: the values of the restriction to a slice and
+  of the invariant extension at connections over commutative differential `K`-algebras.
 * `TauCeti.CurrentAlgebra.isModeBracket_drinfeldSokolovOperPoisson`: the Drinfeld–Sokolov bracket is
   the bracket of modes of this λ-bracket.
 * `TauCeti.CurrentAlgebra.lambdaBracket_drinfeldSokolovMatrix`: the formula for `{q_i λ q_j}` holds
@@ -213,6 +216,19 @@ theorem formalAdjoint_restrictSliceOperator (P : (deriv K ι).OperatorRing) :
       restrictSliceOperator c κ f p (formalAdjoint P) :=
   (Derivation.OperatorRing.map_formalAdjoint ..).symm
 
+/-- **The values of the restriction to the slice**: the value of the restriction of `P` at a tuple
+`q` in a commutative differential `K`-algebra is the value of `P` at the coordinates of the
+connection `f + ∑ j, q j ⊗ p j`. -/
+@[simp]
+theorem lift_restrictSlicePolynomial {ι ν K 𝔤 B : Type*} [CommRing K] [LieRing 𝔤] [LieAlgebra K 𝔤]
+    [Fintype ν] [CommRing B] [Algebra K B] (c : ι → 𝔤) (κ : LinearMap.BilinForm K 𝔤) (f : 𝔤)
+    (p : ν → 𝔤) (D : Derivation K B B) (q : ν → B) (P : DifferentialPolynomial K ι) :
+    lift D q (restrictSlicePolynomial c κ f p P) =
+      lift D (fun i ↦ LinearMap.BilinForm.baseChange B κ (sliceConnection f p q) (1 ⊗ₜ c i)) P := by
+  rw [restrictSlicePolynomial_def, map_lift _ _ (lift_deriv D q)]
+  congr 2 with i
+  simp [sliceConnection_def, LinearMap.BilinForm.baseChange_tmul, Algebra.algebraMap_eq_smul_one]
+
 end Restrict
 
 section RestrictMode
@@ -287,6 +303,32 @@ theorem extendSlicePolynomial_iterate_deriv (n : ℕ) (P : DifferentialPolynomia
       (deriv K ι)^[n] (extendSlicePolynomial c hκb t p P) :=
   Function.Semiconj.iterate_right (extendSlicePolynomial_deriv c hκb t p) n P
 
+/-- **The values of the invariant extension at an arbitrary connection** `a` over a commutative
+differential `K`-algebra `B`: the value of the invariant extension of `P` at the coordinates of `a`
+is the value of `P` at the Drinfeld–Sokolov coordinates of the projection of `a` onto the part where
+`a - f` has nonnegative weight. -/
+theorem lift_extendSlicePolynomial_eq_lift_sliceProjection {B : Type*} [CommRing B] [Algebra K B]
+    (D : Derivation K B B) (a : B ⊗[K] 𝔤) (P : DifferentialPolynomial K ν) :
+    lift D (fun i ↦ LinearMap.BilinForm.baseChange B κ a (1 ⊗ₜ c i))
+        (extendSlicePolynomial c hκb t p P) =
+      lift D (t.normalFormCoordinates D p
+        (((LieFiltration.ofEigenspaceAd K h).layer 0).sliceProjection f a)) P := by
+  have := Module.Finite.finite_basis c
+  -- Specialize the universal connection to `a`; normal forms are natural.
+  rw [extendSlicePolynomial_def, map_lift _ _ (lift_deriv _ _),
+    ← t.normalFormCoordinates_sliceProjection_rTensor p _ fun b ↦ (lift_deriv _ _ b).symm,
+    rTensor_polynomialConnection c hκb D a]
+
+/-- **The values of the invariant extension**: at the coordinates of a connection `a` for which
+`a - f` has nonnegative weight, the value of the invariant extension of `P` is the value of `P` at
+the Drinfeld–Sokolov coordinates of `a`. -/
+theorem lift_extendSlicePolynomial {B : Type*} [CommRing B] [Algebra K B] (D : Derivation K B B)
+    {a : B ⊗[K] 𝔤} (ha : a - 1 ⊗ₜ f ∈ ((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange B)
+    (P : DifferentialPolynomial K ν) :
+    lift D (fun i ↦ LinearMap.BilinForm.baseChange B κ a (1 ⊗ₜ c i))
+        (extendSlicePolynomial c hκb t p P) = lift D (t.normalFormCoordinates D p a) P := by
+  rw [lift_extendSlicePolynomial_eq_lift_sliceProjection, Submodule.sliceProjection_eq_self ha]
+
 /-- **The invariant extension is compatible with modes**: the invariant extension of the function
 `Res tᵐ P dt` is the mode of the invariant extension of `P`. -/
 @[simp]
@@ -294,14 +336,10 @@ theorem extendSlice_mode (m : ℤ) (P : DifferentialPolynomial K ν) :
     extendSlice c hκb t p (mode m P) = mode m (extendSlicePolynomial c hκb t p P) := by
   refine map_mode (extendSlicePolynomial_deriv c hκb t p) (continuous_extendSlice c hκb t p)
     (fun j m ↦ ext_of_forall_evalConnection_eq c hκb fun A ↦ ?_) m P
-  -- Specialize the universal connection to `A`; normal forms are natural.
-  have h := t.normalFormCoordinates_sliceProjection_rTensor p
-    (lift (relativeLaurentSeriesDerivation K K) (connectionCoordinates c κ A))
-    (fun b ↦ (lift_deriv _ _ b).symm) (polynomialConnection c hκb)
-  rw [rTensor_lift_connectionCoordinates_polynomialConnection] at h
   rw [evalConnection_extendSlice_eq_eval_sliceProjection, eval_coord,
     evalConnection_eq_eval c κ rfl (exists_isPoleBound_connectionCoordinates c κ A), eval_mode,
-    extendSlicePolynomial_X, Function.iterate_zero_apply, h]
+    _root_.funext (connectionCoordinates_apply c κ A),
+    lift_extendSlicePolynomial_eq_lift_sliceProjection, lift_X, Function.iterate_zero_apply]
 
 /-- **The invariant extensions of the coordinate functions** `q_(j,n)` are the modes of the
 differential polynomials `Q_j`. -/
