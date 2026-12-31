@@ -11,7 +11,9 @@ import Mathlib.Analysis.Convex.Integral
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.Bochner.CharFun.Basic
+import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.RCLike.Basic
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.ConvergenceOfTypes
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Map
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Wiener
@@ -336,6 +338,132 @@ theorem _root_.Finset.prod_norm_charFun_le_setAverage_exp {ι : Type*} [IsProbab
           (Integrable.of_bound (by fun_prop) 1 (ae_of_all _ fun _ ↦
             (Real.norm_of_nonneg (Real.exp_pos _).le).trans_le
               (s.exp_neg_mul_sum_one_sub_cos_le_one _ (by positivity)))).integrableOn
+
+/-! ### Dispersion of the symmetrized law -/
+
+/-- The bounded squared distance to a point is integrable against a finite measure. -/
+theorem integrable_min_one_sq_sub {μ : Measure ℝ} [IsFiniteMeasure μ] (c : ℝ) :
+    Integrable (fun x : ℝ ↦ min 1 ((x - c) ^ 2)) μ :=
+  Integrable.of_bound (Continuous.aestronglyMeasurable (by fun_prop)) 1 <| .of_forall fun x ↦ by
+    rw [Real.norm_eq_abs, abs_of_nonneg (le_min zero_le_one (sq_nonneg _))]
+    exact min_le_left _ _
+
+/-- The bounded squared difference of two independent samples is integrable. -/
+theorem integrable_prod_min_one_sq_sub {μ : Measure ℝ} [IsProbabilityMeasure μ] :
+    Integrable (fun p : ℝ × ℝ ↦ min 1 ((p.1 - p.2) ^ 2)) (μ.prod μ) :=
+  Integrable.of_bound (Continuous.aestronglyMeasurable (by fun_prop)) 1 <| .of_forall fun p ↦ by
+    rw [Real.norm_eq_abs, abs_of_nonneg (le_min zero_le_one (sq_nonneg _))]
+    exact min_le_left _ _
+
+private theorem integral_one_sub_sinc_map_sub_prod {μ : Measure ℝ} [IsProbabilityMeasure μ]
+    (r : ℝ) :
+    ∫ w, (1 - Real.sinc (r * w)) ∂((μ.prod μ).map fun p : ℝ × ℝ ↦ p.1 - p.2) =
+      ∫ u in (0 : ℝ)..1, (1 - ‖charFun μ (r * u)‖ ^ 2) := by
+  let ρ : Measure ℝ := (μ.prod μ).map fun p ↦ p.1 - p.2
+  have : IsProbabilityMeasure ρ := inferInstanceAs (IsProbabilityMeasure
+    ((μ.prod μ).map fun p : ℝ × ℝ ↦ p.1 - p.2))
+  have : Continuous Real.sinc := Real.continuous_sinc
+  have hcos (w : ℝ) : 1 - Real.sinc (r * w) =
+      ∫ u in (0 : ℝ)..1, (1 - Real.cos ((r * u) * w)) := by
+    rw [intervalIntegral.integral_sub intervalIntegrable_const
+      (Continuous.intervalIntegrable (by fun_prop) _ _), intervalIntegral.integral_const]
+    have hc : (fun u : ℝ ↦ Real.cos (r * u * w)) = fun u ↦ Real.cos ((r * w) * u) := by
+      funext u; ring_nf
+    rw [hc, Real.integral_cos_mul_eq_mul_sinc]
+    simp
+  have hint : Integrable
+      (Function.uncurry fun u w : ℝ ↦ 1 - Real.cos ((r * u) * w))
+      ((volume.restrict (Set.uIoc (0 : ℝ) 1)).prod ρ) := by
+    have : IsFiniteMeasure (volume.restrict (Set.uIoc (0 : ℝ) 1)) := by
+      rw [Set.uIoc_of_le zero_le_one]
+      infer_instance
+    refine Integrable.of_bound
+        (Continuous.aestronglyMeasurable (by fun_prop)) 2 (.of_forall fun p ↦ ?_)
+    simp only [Function.uncurry_def]
+    rw [Real.norm_eq_abs]
+    linarith [abs_sub (1 : ℝ) (Real.cos ((r * p.1) * p.2)),
+      Real.abs_cos_le_one ((r * p.1) * p.2), abs_one (α := ℝ)]
+  simp_rw [hcos]
+  rw [← intervalIntegral_integral_swap hint]
+  apply intervalIntegral.integral_congr
+  intro u _
+  exact (one_sub_norm_charFun_sq_eq_integral (μ := μ) (r * u)).symm
+
+/-- For a probability measure `μ` on `ℝ` and `0 < r ≤ 1`, the bounded second moment of the
+symmetrized law of `μ` (the difference of two independent samples) is controlled by the
+characteristic function of `μ` on `[0, r]`. -/
+theorem integral_min_one_sq_map_sub_prod_le {μ : Measure ℝ} [IsProbabilityMeasure μ] {r : ℝ}
+    (hr : 0 < r) (hr1 : r ≤ 1) :
+    ∫ w, min 1 (w ^ 2) ∂((μ.prod μ).map fun p : ℝ × ℝ ↦ p.1 - p.2) ≤
+      (14 * r⁻¹ ^ 2) * ∫ u in (0 : ℝ)..1, (1 - ‖charFun μ (r * u)‖ ^ 2) := by
+  let ρ : Measure ℝ := (μ.prod μ).map fun p ↦ p.1 - p.2
+  have : IsProbabilityMeasure ρ := inferInstanceAs (IsProbabilityMeasure
+    ((μ.prod μ).map fun p : ℝ × ℝ ↦ p.1 - p.2))
+  have : Continuous Real.sinc := Real.continuous_sinc
+  have hswap : ∫ w, (1 - Real.sinc (r * w)) ∂ρ =
+      ∫ u in (0 : ℝ)..1, (1 - ‖charFun μ (r * u)‖ ^ 2) :=
+    integral_one_sub_sinc_map_sub_prod (μ := μ) r
+  have hscale (w : ℝ) : min 1 (w ^ 2) ≤ r⁻¹ ^ 2 * min 1 ((r * w) ^ 2) := by
+    have hr2 : 0 < r ^ 2 := by positivity
+    rcases le_total 1 ((r * w) ^ 2) with h | h
+    · rw [min_eq_left h, mul_one, inv_pow, ← one_div, le_div_iff₀ hr2]
+      have : r ^ 2 ≤ 1 := by nlinarith
+      nlinarith [min_le_left (1 : ℝ) (w ^ 2), le_min zero_le_one (sq_nonneg w)]
+    · rw [min_eq_right h, mul_pow, inv_pow]
+      field_simp
+      exact min_le_right _ _
+  have hi1 : Integrable (fun w : ℝ ↦ min 1 (w ^ 2)) ρ := by
+    simpa using integrable_min_one_sq_sub (μ := ρ) 0
+  have hi2 : Integrable (fun w : ℝ ↦ 1 - Real.sinc (r * w)) ρ :=
+    Integrable.of_bound (Continuous.aestronglyMeasurable (by fun_prop)) 2 <| .of_forall fun w ↦ by
+      rw [Real.norm_eq_abs]
+      linarith [abs_sub (1 : ℝ) (Real.sinc (r * w)), Real.abs_sinc_le_one (r * w),
+        show |(1 : ℝ)| = 1 by norm_num]
+  have hpt (w : ℝ) : min 1 (w ^ 2) ≤ (14 * r⁻¹ ^ 2) * (1 - Real.sinc (r * w)) := by
+    refine (hscale w).trans ?_
+    have := mul_le_mul_of_nonneg_left (Real.min_one_sq_le_mul_one_sub_sinc (r * w))
+      (sq_nonneg r⁻¹)
+    linarith
+  rw [← hswap, ← integral_const_mul]
+  exact integral_mono hi1 (hi2.const_mul _) hpt
+
+/-- The iterated integral of `min 1 ((x - y) ^ 2)` is the integral against the symmetrized law. -/
+theorem integral_integral_min_one_sq_sub_eq {μ : Measure ℝ} [IsProbabilityMeasure μ] :
+    (∫ y, ∫ x, min 1 ((x - y) ^ 2) ∂μ ∂μ) =
+      ∫ w, min 1 (w ^ 2) ∂((μ.prod μ).map fun p : ℝ × ℝ ↦ p.1 - p.2) := by
+  rw [integral_map (by fun_prop) (by fun_prop),
+    integral_prod_symm _ integrable_prod_min_one_sq_sub]
+
+/-- If the product of the characteristic functions of finitely many probability measures has
+modulus at least `1 / 2` at `u`, then `∑ i ∈ s, (1 - ‖charFun (ρ i) u‖ ^ 2) ≤ 2`. -/
+theorem sum_one_sub_norm_charFun_sq_le {ι : Type*} (s : Finset ι)
+    (ρ : ι → Measure ℝ) [∀ i, IsProbabilityMeasure (ρ i)] (u : ℝ)
+    (h : 1 / 2 ≤ ‖∏ i ∈ s, charFun (ρ i) u‖) :
+    ∑ i ∈ s, (1 - ‖charFun (ρ i) u‖ ^ 2) ≤ 2 := by
+  have hfactor (i : ι) : ‖charFun (ρ i) u‖ ^ 2 ≤
+      Real.exp (-(1 - ‖charFun (ρ i) u‖ ^ 2)) := by
+    linarith [Real.add_one_le_exp (-(1 - ‖charFun (ρ i) u‖ ^ 2))]
+  have hprod : ‖∏ i ∈ s, charFun (ρ i) u‖ ^ 2 ≤
+      Real.exp (-(∑ i ∈ s, (1 - ‖charFun (ρ i) u‖ ^ 2))) := by
+    rw [norm_prod, ← Finset.prod_pow, ← Finset.sum_neg_distrib, Real.exp_sum]
+    exact Finset.prod_le_prod₀ (fun _ _ ↦ sq_nonneg _) fun i _ ↦ hfactor i
+  set S := ∑ i ∈ s, (1 - ‖charFun (ρ i) u‖ ^ 2)
+  have hS : 0 ≤ S := Finset.sum_nonneg fun i _ ↦ by
+    nlinarith [norm_charFun_le_one (μ := ρ i) u, norm_nonneg (charFun (ρ i) u)]
+  -- If `S > 2`, then `exp (-S) < 1 / 4`; use `exp (S / 2) ≥ 1 + S / 2`.
+  by_contra hlt
+  have hlt' : 2 < S := not_le.1 hlt
+  have he : 4 < Real.exp S := by
+    have h1 := Real.add_one_le_exp (S / 2)
+    have h2 : Real.exp S = Real.exp (S / 2) * Real.exp (S / 2) := by
+      rw [← Real.exp_add]; ring_nf
+    rw [h2]
+    nlinarith [hlt']
+  have hlow : (1 / 4 : ℝ) ≤ ‖∏ i ∈ s, charFun (ρ i) u‖ ^ 2 := by nlinarith
+  have : Real.exp (-S) < 1 / 4 := by
+    rw [Real.exp_neg, inv_eq_one_div]
+    exact one_div_lt_one_div_of_lt (by norm_num) he
+  linarith
 
 section Doubling
 
