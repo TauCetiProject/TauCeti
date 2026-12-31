@@ -11,14 +11,17 @@ import Mathlib.Topology.Algebra.Module.Cardinality
 import Mathlib.Topology.ShrinkingLemma
 import TauCeti.Data.Set.Infinite
 import TauCeti.Geometry.Manifold.Foliation.GoodCover
-import TauCeti.Topology.LocallyFinite.Separation
+import TauCeti.Topology.Connected.Basic
+import TauCeti.Topology.MetricSpace.Thickening
 
 /-!
 # Disjoint foliation charts meeting every leaf
 
-A foliation of positive rank has a locally finite family of foliation charts whose domains have
-compact and pairwise disjoint closures and together meet every leaf. A transverse slice
-`{y | (φ i y).1 = a i}` of each chart then gives a locally finite family of discs, transverse to
+On a Hausdorff σ-compact manifold with boundaryless finite-dimensional model, a foliation of
+positive rank has a locally finite family of foliation charts whose domains have compact and
+pairwise disjoint closures and together meet every leaf. Choose in each chart `φ i` a horizontal
+coordinate `a i` occurring in its target. The transverse slices
+`{y ∈ (φ i).source | (φ i y).1 = a i}` then form a locally finite family of discs, transverse to
 the foliation and with pairwise disjoint closures, such that every leaf meets one of the discs. On
 a compact manifold the family is finite. The chart domains `Ω i ≅ ball × T i` around the discs `T i`
 are the ones along which the leafwise directions split off the reduction of the holonomy groupoid
@@ -41,8 +44,9 @@ the foliation by points there is no room to move, and the statement fails.
 
 ## Main results
 
-* `TauCeti.Foliation.exists_isDisjointChartFamily`: a foliation of positive rank has a countable
-  disjoint chart family.
+* `TauCeti.Foliation.exists_isDisjointChartFamily`: on a Hausdorff σ-compact manifold with
+  boundaryless finite-dimensional model, a foliation of positive rank has a countable disjoint
+  chart family.
 * `TauCeti.Foliation.IsDisjointChartFamily.exists_slice_inter_leaf_nonempty`: every leaf meets
   one of the transverse slices chosen in the charts of the family. The slices have disjoint closures
   (`TauCeti.Foliation.IsDisjointChartFamily.pairwise_disjoint_closure_slice`), and the closure of
@@ -183,13 +187,10 @@ private theorem center_mem_carrier (D : Disc F P Q m) :
 /-- Discs at distinct horizontal coordinates of one chart are disjoint. -/
 private theorem disjoint_carrier {D D' : Disc F P Q m} (hchart : D.chart = D'.chart)
     (hfst : D.fst ≠ D'.fst) : Disjoint D.carrier D'.carrier := by
-  refine disjoint_left.2 ?_
-  rintro _ ⟨y, hy, rfl⟩ ⟨z, hz, he⟩
-  rw [← hchart] at he
-  have hyz : z = y := D.chart.symm.injOn (hchart ▸ D'.subset_target hz) (D.subset_target hy) he
-  have hy1 : y.1 = D.fst := hy.1
-  have hz1 : z.1 = D'.fst := hz.1
-  exact hfst (hy1.symm.trans ((congrArg Prod.fst hyz).symm.trans hz1))
+  unfold carrier
+  rw [← hchart]
+  exact (disjoint_prod.2 (.inl (disjoint_singleton.2 hfst))).image D.chart.symm.injOn
+    D.subset_target (hchart ▸ D'.subset_target)
 
 /-- The leaves through the points of `s` meet the interiors of the discs in `T`. -/
 private def Hits (T : Set (Disc F P Q m)) (s : Set M) : Prop :=
@@ -199,7 +200,7 @@ private theorem isCompact_carrier [ProperSpace Q] (D : Disc F P Q m) : IsCompact
   (isCompact_singleton.prod (isCompact_closedBall _ _)).image_of_continuousOn
     (D.chart.symm.contMDiffOn.continuousOn.mono D.subset_target)
 
-private theorem countable_plaque_inter_carrier [SecondCountableTopology P] (D : Disc F P Q m)
+private theorem countable_plaque_inter_carrier (D : Disc F P Q m)
     (hm : 1 ≤ m) {φ : PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) m} (hφ : F.IsFoliationChart φ)
     (v : Q) : {b : P | (b, v) ∈ φ.target ∧ φ.symm (b, v) ∈ D.carrier}.Countable := by
   refine (hφ.countable_setOf_mem_slice D.isFoliationChart hm hm D.fst v).mono ?_
@@ -213,7 +214,7 @@ private theorem countable_plaque_inter_carrier [SecondCountableTopology P] (D : 
 /-- In a chart onto a ball, above every transverse coordinate `v` near the centre there is an open
 box of admissible positions: small discs with centre `v` there avoid a given finite union of
 discs. -/
-private theorem exists_ball_prod_closedBall_subset [FiniteDimensional ℝ P] [Nontrivial P]
+private theorem exists_ball_prod_closedBall_subset [Nontrivial P]
     [ProperSpace Q] [T2Space M] (hm : 1 ≤ m)
     {φ : PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) m} (hφ : F.IsFoliationChart φ) {a₀ : P}
     {r : ℝ} (hr : 0 < r) {B : Set Q} (htarget : φ.target = Metric.ball a₀ r ×ˢ B)
@@ -241,7 +242,7 @@ private theorem exists_ball_prod_closedBall_subset [FiniteDimensional ℝ P] [No
 
 /-- Finitely many disjoint small discs in one chart, avoiding a given finite union of discs, meet
 every plaque close to a given point. -/
-private theorem exists_finite_hits_nhds [FiniteDimensional ℝ P] [Nontrivial P]
+private theorem exists_finite_hits_nhds [Nontrivial P]
     [FiniteDimensional ℝ Q] [T2Space M] (hm : 1 ≤ m)
     {W : Set M} (hW : IsOpen W) {x : M} (hx : x ∈ W)
     (hchart : ∃ ψ : PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) m,
@@ -293,7 +294,7 @@ private theorem exists_finite_hits_nhds [FiniteDimensional ℝ P] [Nontrivial P]
 
 /-- Finitely many disjoint discs in an open set `W`, avoiding a given finite union of discs, meet
 every leaf through a given compact subset of `W`. -/
-private theorem exists_finite_hits_of_isCompact [FiniteDimensional ℝ P] [Nontrivial P]
+private theorem exists_finite_hits_of_isCompact [Nontrivial P]
     [FiniteDimensional ℝ Q] [T2Space M] (hm : 1 ≤ m)
     (hchart : ∀ x, ∃ ψ : PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) m,
       F.IsFoliationChart ψ ∧ x ∈ ψ.source)
@@ -328,7 +329,7 @@ private theorem exists_finite_hits_of_isCompact [FiniteDimensional ℝ P] [Nontr
 
 /-- A finite set of pairwise disjoint discs extends to one meeting every leaf through a compact
 set `C`, all new discs lying in a given neighbourhood `W` of `C`. -/
-private theorem exists_superset_hits_of_isCompact [FiniteDimensional ℝ P] [Nontrivial P]
+private theorem exists_superset_hits_of_isCompact [Nontrivial P]
     [FiniteDimensional ℝ Q] [T2Space M] (hm : 1 ≤ m)
     (hchart : ∀ x, ∃ ψ : PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) m,
       F.IsFoliationChart ψ ∧ x ∈ ψ.source)
@@ -345,9 +346,10 @@ private theorem exists_superset_hits_of_isCompact [FiniteDimensional ℝ P] [Non
   · obtain ⟨D, hD, hyD⟩ := h4 y hy
     exact ⟨D, .inr hD, hyD⟩
 
-/-- A family of pairwise disjoint discs meeting every leaf, contained in the members of a locally
-finite family of open sets, each of which is used by finitely many discs. -/
-private theorem exists_pairwiseDisjoint_hits_univ [FiniteDimensional ℝ P] [Nontrivial P]
+/-- Given a countable open cover `W` with a shrinking to compact sets `C i ⊆ W i` that still cover,
+there is a family of pairwise disjoint discs meeting every leaf, each assigned to an index `i` with
+the disc contained in `W i`, such that every index has finitely many discs. -/
+private theorem exists_pairwiseDisjoint_hits_univ [Nontrivial P]
     [FiniteDimensional ℝ Q] [T2Space M] (hm : 1 ≤ m)
     (hchart : ∀ x, ∃ ψ : PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) m,
       F.IsFoliationChart ψ ∧ x ∈ ψ.source)
@@ -395,12 +397,14 @@ private theorem exists_pairwiseDisjoint_hits_univ [FiniteDimensional ℝ P] [Non
     exact hcU D
 
 /-- A disc thickens to a foliation chart onto a box, inside a given neighbourhood of the disc. -/
-private theorem exists_box [FiniteDimensional ℝ P] [FiniteDimensional ℝ Q] [T2Space M]
+private theorem exists_box [FiniteDimensional ℝ Q] [T2Space M]
     (D : Disc F P Q m) {O : Set M} (hO : IsOpen O) (hDO : D.carrier ⊆ O) :
     ∃ φ : PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) m, F.IsFoliationChart φ ∧
       (∃ r > 0, φ.target = Metric.ball D.fst r ×ˢ Metric.ball D.center D.radius) ∧
       closure φ.source ⊆ D.chart.source ∩ O ∧ IsCompact (closure φ.source) ∧
       (φ : M → P × Q) = D.chart ∧ ∀ w ∈ φ.target, D.chart.symm w ∈ φ.source := by
+  have : FiniteDimensional ℝ P := D.isFoliationChart.finiteDimensional ⟨_, D.chart.map_target
+    (D.subset_target (mk_mem_prod rfl (Metric.mem_closedBall_self D.radius_pos.le)))⟩
   have hG : IsOpen (D.chart.target ∩ D.chart.symm ⁻¹' O) :=
     D.chart.symm.contMDiffOn.continuousOn.isOpen_inter_preimage D.chart.open_target hO
   obtain ⟨u, w, hu, -, hau, hvw, huw⟩ := generalized_tube_lemma isCompact_singleton
@@ -411,9 +415,16 @@ private theorem exists_box [FiniteDimensional ℝ P] [FiniteDimensional ℝ Q] [
   have hB : B ⊆ D.chart.target ∩ D.chart.symm ⁻¹' O := (prod_mono hru hvw).trans huw
   have hbB : Metric.ball D.fst r ×ˢ Metric.ball D.center D.radius ⊆ B :=
     prod_mono Metric.ball_subset_closedBall Metric.ball_subset_closedBall
-  obtain ⟨φ, hφ, htarget, hsource, hcoe⟩ :=
-    D.isFoliationChart.exists_restrict_target_eq_prod (convex_ball D.fst r) Metric.isOpen_ball
-      Metric.isOpen_ball (hbB.trans (hB.trans inter_subset_left))
+  have hbt := hbB.trans (hB.trans inter_subset_left)
+  let φ := D.chart.restrTarget _ (Metric.isOpen_ball.prod Metric.isOpen_ball :
+    IsOpen (Metric.ball D.fst r ×ˢ Metric.ball D.center D.radius))
+  have hφ : F.IsFoliationChart φ := F.isFoliationChart_restrTarget_of_map_mfderiv_eq_ker_snd _
+    D.isFoliationChart.map_mfderiv_distribution (convex_ball _ _) Metric.isOpen_ball
+      Metric.isOpen_ball hbt
+  have htarget : φ.target = Metric.ball D.fst r ×ˢ Metric.ball D.center D.radius :=
+    (D.chart.restrTarget_target _).trans (inter_eq_right.2 hbt)
+  have hsource := D.chart.restrTarget_source (Metric.isOpen_ball.prod Metric.isOpen_ball :
+    IsOpen (Metric.ball D.fst r ×ˢ Metric.ball D.center D.radius))
   have hcompact : IsCompact (D.chart.symm '' B) :=
     ((isCompact_closedBall _ _).prod (isCompact_closedBall _ _)).image_of_continuousOn
       (D.chart.symm.contMDiffOn.continuousOn.mono (hB.trans inter_subset_left))
@@ -422,7 +433,7 @@ private theorem exists_box [FiniteDimensional ℝ P] [FiniteDimensional ℝ Q] [
     rw [hsource] at hy
     exact ⟨D.chart y, hbB hy.2, D.chart.left_inv hy.1⟩
   refine ⟨φ, hφ, ⟨r, hr, htarget⟩, hcl.trans ?_, hcompact.of_isClosed_subset isClosed_closure hcl,
-    hcoe, fun w hw ↦ ?_⟩
+    D.chart.coe_restrTarget _, fun w hw ↦ ?_⟩
   · rintro _ ⟨z, hz, rfl⟩
     exact ⟨D.chart.map_target (hB hz).1, (hB hz).2⟩
   · have hw' : w ∈ D.chart.target := (hB (hbB (htarget ▸ hw))).1
@@ -437,17 +448,19 @@ end Disc
 /-- **Disjoint foliation charts meeting every leaf exist** (Hilsum–Skandalis, Lemme 2). On a
 Hausdorff σ-compact manifold with boundaryless finite-dimensional model, a foliation of positive
 rank and class `C^n` has a countable, locally finite family of `C^m` foliation charts, for
-`1 ≤ m ≤ n`, with compact and pairwise disjoint closures of the chart domains, such that every leaf
-meets one of the domains. The rank must be positive, see
-`TauCeti.Foliation.not_isDisjointChartFamily_ofSubmodule_bot`. -/
+`m : ℕ∞` with `1 ≤ m ≤ n`, with compact and pairwise disjoint closures of the chart domains, such
+that every leaf meets one of the domains. The regularity `m` is finite or `∞`, also when `n = ω`.
+The rank must be positive, see `TauCeti.Foliation.not_isDisjointChartFamily_ofSubmodule_bot`. -/
 theorem exists_isDisjointChartFamily [T2Space M] [SigmaCompactSpace M]
-    [FiniteDimensional ℝ E] [I.Boundaryless] [FiniteDimensional ℝ P] [FiniteDimensional ℝ Q]
-    (F : Foliation I n M k) (hk : 0 < k) {m : ℕ∞} (hm : 1 ≤ m) (hmn : (m : ℕ∞ω) ≤ n)
+    [I.Boundaryless] [FiniteDimensional ℝ Q] (F : Foliation I n M k) (hk : 0 < k) {m : ℕ∞}
+    (hm : 1 ≤ m) (hmn : (m : ℕ∞ω) ≤ n)
     (hP : finrank ℝ P = k) (hPQ : finrank ℝ P + finrank ℝ Q = finrank ℝ E) :
     ∃ (α : Type) (_ : Countable α) (φ : α → PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) m),
       F.IsDisjointChartFamily φ := by
   have hm' : (1 : ℕ∞ω) ≤ m := by exact_mod_cast hm
   have : Nontrivial P := nontrivial_of_finrank_pos (R := ℝ) (hP ▸ hk)
+  have : FiniteDimensional ℝ P := .of_finrank_pos (hP ▸ hk)
+  have : FiniteDimensional ℝ E := .of_finrank_pos (by omega)
   have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
   have : TopologicalSpace.MetrizableSpace M := Manifold.metrizableSpace I M
   -- A countable locally finite cover by relatively compact open sets `W i`, shrunk to `C i`.
@@ -464,11 +477,16 @@ theorem exists_isDisjointChartFamily [T2Space M] [SigmaCompactSpace M]
     obtain ⟨N, hN, hNf⟩ := hψ.locallyFinite x
     exact ⟨N, hN, (hNf.preimage' fun i _ ↦ hcfin i)⟩
   -- Thicken the discs to boxes with disjoint closures.
-  obtain ⟨O, hO, hDO, hOd⟩ := LocallyFinite.exists_isOpen_superset_pairwise_disjoint_closure
-    (hfin.subset hcW) (fun D ↦ D.val.isCompact_carrier.isClosed)
+  let _ : MetricSpace M := TopologicalSpace.metrizableSpaceMetric M
+  obtain ⟨δ, hδ, hδd⟩ := (hfin.subset hcW).exists_cthickenings_pairwiseDisjoint
+    (K := fun D : T ↦ D.val.carrier) (fun D ↦ D.val.isCompact_carrier)
     fun D D' h ↦ hdisj D.property D'.property (Subtype.coe_ne_coe.2 h)
   choose φ hφ hbox hcl hcomp hcoe hsource using fun D : T ↦
-    D.val.exists_box ((hO D).inter (ψ (c D)).open_source) (subset_inter (hDO D) (hcW D))
+    D.val.exists_box (Metric.isOpen_thickening.inter (ψ (c D)).open_source)
+      (subset_inter (Metric.self_subset_thickening (hδ D) _) (hcW D))
+  have hclδ (D : T) : closure (φ D).source ⊆ Metric.cthickening (δ D) D.val.carrier :=
+    (hcl D).trans (inter_subset_right.trans
+      (inter_subset_left.trans (Metric.thickening_subset_cthickening _ _)))
   have hTc : Countable T := countable_univ_iff.1 <| hfin.countable_univ fun D ↦
     ⟨_, hcW D D.val.center_mem_carrier⟩
   obtain ⟨e, he⟩ := exists_injective_nat T
@@ -481,9 +499,7 @@ theorem exists_isDisjointChartFamily [T2Space M] [SigmaCompactSpace M]
       fun y _ ↦ congrFun (hcoe _) y⟩
   · exact (hfin.subset fun D ↦ subset_closure.trans
       ((hcl D).trans (inter_subset_right.trans inter_subset_right))).comp_injective σ.injective
-  · exact fun i j hij ↦ (hOd (σ.injective.ne hij)).mono
-      ((hcl _).trans (inter_subset_right.trans (inter_subset_left.trans subset_closure)))
-      ((hcl _).trans (inter_subset_right.trans (inter_subset_left.trans subset_closure)))
+  · exact fun i j hij ↦ (hδd (σ.injective.ne hij)).mono (hclδ _) (hclδ _)
   · obtain ⟨D, hD, v, hv, h⟩ := hhit x (mem_univ x)
     obtain ⟨r, hr, hbox⟩ := hbox ⟨D, hD⟩
     refine ⟨σ.symm ⟨D, hD⟩, D.chart.symm (D.fst, v), ?_, mem_leaf.2 h⟩
@@ -502,13 +518,10 @@ theorem not_isDisjointChartFamily_ofSubmodule_bot [Nontrivial E] (hn : 1 ≤ n)
     rw [leaf_ofSubmodule, mem_ofPred_eq, Submodule.mem_bot, sub_eq_zero] at hyx
     exact ⟨i, hyx ▸ hy⟩
   obtain ⟨i, hi⟩ := hcov 0
-  have hclosed : IsClosed (φ i).source := by
-    refine isClosed_of_closure_subset fun y hy ↦ ?_
-    obtain ⟨j, hj⟩ := hcov y
-    obtain rfl | hij := eq_or_ne i j
-    · exact hj
-    · exact ((h.pairwise_disjoint_closure hij).notMem_of_mem_left hy (subset_closure hj)).elim
-  have huniv := IsClopen.eq_univ ⟨hclosed, (φ i).open_source⟩ ⟨0, hi⟩
+  have huniv := univ_subset_iff.1 <| isPreconnected_univ.subset_of_subset_iUnion
+    (fun j ↦ (φ j).open_source)
+    (fun _ _ hij ↦ (h.pairwise_disjoint_closure hij).mono subset_closure subset_closure)
+    (fun x _ ↦ mem_iUnion.2 (hcov x)) ⟨0, mem_univ _, hi⟩
   have : NoncompactSpace E := NormedSpace.noncompactSpace ℝ E
   exact noncompact_univ E (by simpa [huniv] using h.isCompact_closure i)
 
