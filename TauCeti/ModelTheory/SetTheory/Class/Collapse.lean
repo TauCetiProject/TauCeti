@@ -253,7 +253,8 @@ theorem exists_countable_transitive_elementaryEmbedding (t : ZFSet.{u}) (ht : t.
     rcases hx with rfl | hx
     · exact Or.inr hy
     · exact Or.inr (ht.mem_trans hy hx)
-  obtain ⟨X, hX_count, hsS, f, hf_val⟩ := ZFClass.exists_countable_elementary_class s (htc.insert t)
+  obtain ⟨X, hX_count, hsS, f, hf_val⟩ :=
+    ZFClass.exists_countable_superset_elementaryEmbedding s (htc.insert t)
   have : Countable X := hX_count.to_subtype
   have : Small.{u} X := Countable.toSmall X
   have hZFext : ZFSet.{u} ⊨ set.extensionality := (Theory.zf_model_iff.1 inferInstance).1

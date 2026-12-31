@@ -51,8 +51,8 @@ larger classes, and Foundation and Extensionality are those of substructures.
 * `ZFClass.realize_extensionality_iff`: a class satisfies Extensionality exactly when its
   inherited membership relation is extensional.
 * `ZFClass.IsTransitive.realize_extensionality`: a transitive class satisfies Extensionality.
-* `ZFClass.exists_countable_elementary_class`: every countable class is contained in a countable
-  class elementarily embedded in the universe via the inclusion.
+* `ZFClass.exists_countable_superset_elementaryEmbedding`: every countable class is contained in a
+  countable class elementarily embedded in the universe via the inclusion.
 
 ## References
 
@@ -184,7 +184,7 @@ theorem IsTransitive.realize_extensionality (hC : C.IsTransitive) :
 open Cardinal in
 /-- Every countable class of sets is contained in a countable class that embeds elementarily
 into the universe via the inclusion map. -/
-theorem exists_countable_elementary_class (C : ZFClass.{u}) (hC : C.Countable) :
+theorem exists_countable_superset_elementaryEmbedding (C : ZFClass.{u}) (hC : C.Countable) :
     ∃ X : ZFClass.{u}, X.Countable ∧ C ⊆ X ∧
       ∃ f : X ↪ₑ[Language.set] ZFSet.{u}, ∀ x : X, f x = x := by
   have hC_card : Cardinal.lift.{0} #C ≤ Cardinal.lift.{u + 1} (ℵ₀ : Cardinal.{0}) := by
