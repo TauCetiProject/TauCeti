@@ -43,10 +43,6 @@ instance : TopologicalSpace IndiscreteReal := ⊤
 
 instance : IndiscreteTopology IndiscreteReal := ⟨rfl⟩
 
-instance : IsTopologicalAddGroup IndiscreteReal where
-  continuous_add := continuous_of_indiscreteTopology
-  continuous_neg := continuous_of_indiscreteTopology
-
 /-- The indiscrete real line is polynormable: its topology is given by the zero seminorm. -/
 instance polynormableSpace : PolynormableSpace ℝ IndiscreteReal := by
   refine WithSeminorms.toPolynormableSpace (p := fun _ : Unit ↦ (0 : Seminorm ℝ IndiscreteReal)) ?_
