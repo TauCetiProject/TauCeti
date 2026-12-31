@@ -59,66 +59,70 @@ variable (k : Type u) [CommRing k] (n : ℕ)
 
 attribute [local instance] GeneralLinear.determinantComodule
 
+/-- The points of `Gr_{GLₙ}` that come from `Gr_{SLₙ}` satisfy the bounds `0` and `0` on the
+determinant representation, because a loop of `SLₙ` has determinant `1`. -/
+private theorem range_loopGrassmannianMap_coordinateMap_le :
+    Subfunctor.range (coordinateMap k n).loopGrassmannianMap.hom ≤
+      representationBound k (GeneralLinear.coordinateHopfAlgebra k n) k 0 0 := by
+  rw [← Subfunctor.image_top, Subfunctor.image_le_iff]
+  refine le_of_forall_loopGrassmannianClass_mem
+    (((isClosedSubfunctor_representationBound k _ k 0 0).preimage _).isSheaf_of_le le_rfl
+      ((isSheaf_iff_isSheaf_of_type _ _).1 (loopGrassmannian k _).property)) fun R _ _ g _ ↦ ?_
+  have h (g : WithConv (coordinateHopfAlgebra k n →ₐ[k] R⸨X⸩)) :
+      (GeneralLinear.pointToGeneralLinear n
+        (BialgHom.mapDomain (coordinateMap k n).hom g)).val.det ∈
+          LaurentSeries.lattice k R 0 := by
+    rw [(mem_range_mapDomain_coordinateMap_iff k n).1 ⟨g, rfl⟩]
+    exact LaurentSeries.mem_lattice_iff.2
+      (LaurentSeries.mem_range_ofPowerSeries_iff.1 ⟨1, map_one _⟩)
+  rw [Subfunctor.preimage_obj, Set.mem_preimage,
+    CommHopfAlgCat.Hom.loopGrassmannianMap_app_loopGrassmannianClass,
+    loopGrassmannianClass_mem_representationBound_iff, ← map_inv]
+  simp only [mem_representationBoundedLoops_determinantComodule_iff]
+  exact ⟨h g, h g⁻¹⟩
+
+/-- Every point of `Gr_{GLₙ}` that satisfies the bounds `0` and `0` on the determinant
+representation comes from `Gr_{SLₙ}`: a loop whose determinant is a unit of `R⟦t⟧` can be corrected
+by a positive loop so that its determinant becomes `1`. -/
+private theorem le_range_loopGrassmannianMap_coordinateMap :
+    representationBound k (GeneralLinear.coordinateHopfAlgebra k n) k 0 0 ≤
+      Subfunctor.range (coordinateMap k n).loopGrassmannianMap.hom := by
+  have : Mono (coordinateMap k n).loopGrassmannianMap.hom :=
+    (sheafToPresheaf _ _).map_mono (coordinateMap k n).loopGrassmannianMap
+  refine le_of_forall_loopGrassmannianClass_mem
+    (Presieve.isSheaf_iso _ (asIso (Subfunctor.toRange _))
+      ((isSheaf_iff_isSheaf_of_type _ _).1 (loopGrassmannian k _).property)) fun R _ _ g hg ↦ ?_
+  rw [loopGrassmannianClass_mem_representationBound_iff,
+    mem_representationBoundedLoops_determinantComodule_iff,
+    mem_representationBoundedLoops_determinantComodule_iff,
+    GeneralLinear.pointToGeneralLinear_inv] at hg
+  have hdet {f : R⸨X⸩} (hf : f ∈ LaurentSeries.lattice k R 0) :
+      f ∈ Set.range ((HahnSeries.ofPowerSeriesAlg ℤ k : R⟦X⟧ →ₐ[k] R⸨X⸩) : R⟦X⟧ →+* R⸨X⸩) :=
+    LaurentSeries.mem_range_ofPowerSeries_iff.2 (LaurentSeries.mem_lattice_iff.1 hf)
+  obtain ⟨M, hM⟩ := Matrix.GeneralLinearGroup.exists_det_mul_map_eq_one <|
+    exists_units_map_eq_of_mem_range
+      (f := ((HahnSeries.ofPowerSeriesAlg ℤ k : R⟦X⟧ →ₐ[k] R⸨X⸩) : R⟦X⟧ →+* R⸨X⸩))
+      HahnSeries.ofPowerSeries_injective (hdet hg.1) (by simpa using hdet hg.2)
+  let p := AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k)
+    (GeneralLinear.generalLinearToPoint (R := k) n M)
+  obtain ⟨g', hg'⟩ := (mem_range_mapDomain_coordinateMap_iff k n (g := g * p)).2 (by
+    rw [GeneralLinear.pointToGeneralLinear_mul, GeneralLinear.pointToGeneralLinear_mapValue,
+      GeneralLinear.pointToGeneralLinear_generalLinearToPoint,
+      ← Matrix.GeneralLinearGroup.val_det_apply, hM, Units.val_one])
+  refine ⟨loopGrassmannianClass g', ?_⟩
+  rw [CommHopfAlgCat.Hom.loopGrassmannianMap_app_loopGrassmannianClass, hg', eq_comm,
+    loopGrassmannianClass_eq_iff, inv_mul_cancel_left, ← mem_range_mapValue_ofPowerSeriesAlg_iff]
+  exact ⟨_, rfl⟩
+
 /-- **The loop Grassmannian of `SLₙ` inside that of `GLₙ`.** The map induced by `SLₙ → GLₙ`
 identifies `Gr_{SLₙ}` with the subfunctor of `Gr_{GLₙ}` of the points satisfying the bounds `0` and
 `0` on the determinant representation. For the class of a loop `g` over `R` this means that `det g`
 and `(det g)⁻¹` lie in `R⟦t⟧`. -/
 theorem range_loopGrassmannianMap_coordinateMap :
     Subfunctor.range (coordinateMap k n).loopGrassmannianMap.hom =
-      representationBound k (GeneralLinear.coordinateHopfAlgebra k n) k 0 0 := by
-  have : Mono (coordinateMap k n).loopGrassmannianMap.hom :=
-    (sheafToPresheaf _ _).map_mono (coordinateMap k n).loopGrassmannianMap
-  have hsheaf : Presieve.IsSheaf (CommAlgCat.fpqcTopology k)
-      (Subfunctor.range (coordinateMap k n).loopGrassmannianMap.hom).toFunctor :=
-    Presieve.isSheaf_iso _ (asIso (Subfunctor.toRange _))
-      ((isSheaf_iff_isSheaf_of_type _ _).1 (loopGrassmannian k _).property)
-  -- The loops of `GLₙ` that come from `SLₙ` are those of determinant `1`.
-  have hdet {R : Type u} [CommRing R] [Algebra k R]
-      (g : WithConv (GeneralLinear.coordinateHopfAlgebra k n →ₐ[k] R⸨X⸩)) :
-      g ∈ Set.range (BialgHom.mapDomain (A := R⸨X⸩) (coordinateMap k n).hom) ↔
-        (GeneralLinear.pointToGeneralLinear n g).val.det = 1 := by
-    rw [CommHopfAlgCat.range_mapDomain_mkQuotient, ← GeneralLinear.pointsMulEquiv_apply]
-    exact mem_definingPointsSubgroup_iff_det_eq_one k n g
-  refine le_antisymm ?_ (le_of_forall_loopGrassmannianClass_mem hsheaf fun R _ _ g hg ↦ ?_)
-  · -- The image of a loop of `SLₙ` has determinant `1`.
-    rw [← Subfunctor.image_top, Subfunctor.image_le_iff]
-    refine le_of_forall_loopGrassmannianClass_mem
-      (((isClosedSubfunctor_representationBound k _ k 0 0).preimage _).isSheaf_of_le le_rfl
-        ((isSheaf_iff_isSheaf_of_type _ _).1 (loopGrassmannian k _).property)) fun R _ _ g _ ↦ ?_
-    have h (g : WithConv (coordinateHopfAlgebra k n →ₐ[k] R⸨X⸩)) :
-        (GeneralLinear.pointToGeneralLinear n
-          (BialgHom.mapDomain (coordinateMap k n).hom g)).val.det ∈
-            LaurentSeries.lattice k R 0 := by
-      rw [(hdet _).1 ⟨g, rfl⟩]
-      exact LaurentSeries.mem_lattice_iff.2
-        (LaurentSeries.mem_range_ofPowerSeries_iff.1 ⟨1, map_one _⟩)
-    rw [Subfunctor.preimage_obj, Set.mem_preimage,
-      CommHopfAlgCat.Hom.loopGrassmannianMap_app_loopGrassmannianClass,
-      loopGrassmannianClass_mem_representationBound_iff, ← map_inv]
-    simp only [mem_representationBoundedLoops_determinantComodule_iff]
-    exact ⟨h g, h g⁻¹⟩
-  · -- Correct a loop `g` of `GLₙ` by a positive loop so that its determinant becomes `1`.
-    rw [loopGrassmannianClass_mem_representationBound_iff,
-      mem_representationBoundedLoops_determinantComodule_iff,
-      mem_representationBoundedLoops_determinantComodule_iff,
-      GeneralLinear.pointToGeneralLinear_inv] at hg
-    have hdet' {f : R⸨X⸩} (hf : f ∈ LaurentSeries.lattice k R 0) :
-        f ∈ Set.range ((HahnSeries.ofPowerSeriesAlg ℤ k : R⟦X⟧ →ₐ[k] R⸨X⸩) : R⟦X⟧ →+* R⸨X⸩) :=
-      LaurentSeries.mem_range_ofPowerSeries_iff.2 (LaurentSeries.mem_lattice_iff.1 hf)
-    obtain ⟨M, hM⟩ := Matrix.GeneralLinearGroup.exists_det_mul_map_eq_one <|
-      exists_units_map_eq_of_mem_range
-        (f := ((HahnSeries.ofPowerSeriesAlg ℤ k : R⟦X⟧ →ₐ[k] R⸨X⸩) : R⟦X⟧ →+* R⸨X⸩))
-        HahnSeries.ofPowerSeries_injective (hdet' hg.1) (by simpa using hdet' hg.2)
-    let p := AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k)
-      (GeneralLinear.generalLinearToPoint (R := k) n M)
-    obtain ⟨g', hg'⟩ := (hdet (g * p)).2 (by
-      rw [GeneralLinear.pointToGeneralLinear_mul, GeneralLinear.pointToGeneralLinear_mapValue,
-        GeneralLinear.pointToGeneralLinear_generalLinearToPoint,
-        ← Matrix.GeneralLinearGroup.val_det_apply, hM, Units.val_one])
-    refine ⟨loopGrassmannianClass g', ?_⟩
-    rw [CommHopfAlgCat.Hom.loopGrassmannianMap_app_loopGrassmannianClass, hg', eq_comm,
-      loopGrassmannianClass_eq_iff, inv_mul_cancel_left, ← mem_range_mapValue_ofPowerSeriesAlg_iff]
-    exact ⟨_, rfl⟩
+      representationBound k (GeneralLinear.coordinateHopfAlgebra k n) k 0 0 :=
+  le_antisymm (range_loopGrassmannianMap_coordinateMap_le k n)
+    (le_range_loopGrassmannianMap_coordinateMap k n)
 
 /-- **The map `Gr_{SLₙ} ⟶ Gr_{GLₙ}` is a closed immersion**, over every commutative ring. -/
 theorem isClosedImmersion_loopGrassmannianMap_coordinateMap :
