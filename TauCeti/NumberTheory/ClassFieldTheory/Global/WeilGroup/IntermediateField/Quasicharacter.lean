@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.IntermediateField
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Quasicharacter
 import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.IntermediateField.Reciprocity
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Descent
 
 /-!
 # Quasicharacters of the Weil group of an intermediate field
@@ -53,14 +54,12 @@ variable (A : Type*) [CommMonoid A] [TopologicalSpace A] [ContinuousMul A]
 group of `E`: a character `θ` of `C_E` corresponds to its composite with `W_{L/E} → C_E`. -/
 def relativeGlobalWeilSubgroupHomEquiv :
     (IdeleClassGroup (𝓞 E) E →ₜ* A) ≃* (relativeGlobalWeilSubgroup K E L →ₜ* A) :=
-  (relativeGlobalWeilHomEquiv E L A).trans
-    { toFun ψ := ψ.comp (relativeGlobalWeilSubgroupEquiv K L).symm.toContinuousMonoidHom
-      invFun ψ := ψ.comp (relativeGlobalWeilSubgroupEquiv K L).toContinuousMonoidHom
-      left_inv ψ := ContinuousMonoidHom.ext fun w ↦
-        congrArg ψ ((relativeGlobalWeilSubgroupEquiv K L).symm_apply_apply w)
-      right_inv ψ := ContinuousMonoidHom.ext fun x ↦
-        congrArg ψ ((relativeGlobalWeilSubgroupEquiv K L).apply_symm_apply x)
-      map_mul' _ _ := rfl }
+  (relativeGlobalWeilHomEquiv E L A).trans <|
+    ContinuousMonoidHom.homMulEquivOfKerLeCommutator
+      (relativeGlobalWeilSubgroupEquiv K L).symm.toContinuousMonoidHom
+      (by simpa using (relativeGlobalWeilSubgroupEquiv K L).symm.toHomeomorph.isQuotientMap)
+      (((MonoidHom.ker_eq_bot_iff _).2
+        (relativeGlobalWeilSubgroupEquiv K L).symm.injective).le.trans bot_le)
 
 variable {K L A}
 
@@ -70,12 +69,10 @@ of `w` at the image of `w`. -/
 theorem relativeGlobalWeilSubgroupHomEquiv_apply (θ : IdeleClassGroup (𝓞 E) E →ₜ* A)
     (w : RelativeGlobalWeilGroup E L) :
     relativeGlobalWeilSubgroupHomEquiv K L A θ (relativeGlobalWeilSubgroupEquiv K L w) =
-      θ (relativeGlobalWeilToIdeleClass E L w) :=
-  -- By definition the left side is the character of `W_{L/E}` attached to `θ`, at the preimage of
-  -- the image of `w`.
-  (congrArg (relativeGlobalWeilHomEquiv E L A θ)
-    ((relativeGlobalWeilSubgroupEquiv K L).symm_apply_apply w)).trans
-      (relativeGlobalWeilHomEquiv_apply θ w)
+      θ (relativeGlobalWeilToIdeleClass E L w) := by
+  rw [relativeGlobalWeilSubgroupHomEquiv, MulEquiv.trans_apply,
+    ContinuousMonoidHom.homMulEquivOfKerLeCommutator_apply]
+  simp
 
 /-- The character of `C_E` attached to a character `ψ` of the image of `W_{L/E}` takes the value of
 `ψ` at the image of `w` at the idele class of `w`. -/
@@ -109,6 +106,7 @@ theorem relativeGlobalWeilHomEquiv_comp_subgroupSubtype (χ : IdeleClassGroup (�
 /-- **The transfer of a character of `W_{L/E}` to `W_{L/K}` is restriction from `C_E` to `C_K`**:
 for a character `θ` of `C_E`, the transfer of the character of `W_{L/E}` attached to `θ` takes at
 `w` the value of `θ` at the image in `C_E` of the idele class of `w`. -/
+@[simp]
 theorem transfer_relativeGlobalWeilSubgroupHomEquiv {A : Type*} [CommGroup A] [TopologicalSpace A]
     [ContinuousMul A] (θ : IdeleClassGroup (𝓞 E) E →ₜ* A) (w : RelativeGlobalWeilGroup K L) :
     MonoidHom.transfer

@@ -176,7 +176,7 @@ theorem det_relativeGlobalWeilInd_apply (θ : IdeleClassGroup (𝓞 E) E →ₜ*
   nontriviality A
   rw [ContinuousRep.det_ind _ (isOpen_relativeGlobalWeilSubgroup K E L), finrank_self,
     ContinuousRep.det_ofCharacter]
-  simp [transfer_relativeGlobalWeilSubgroupHomEquiv]
+  simp
 
 end Induction
 

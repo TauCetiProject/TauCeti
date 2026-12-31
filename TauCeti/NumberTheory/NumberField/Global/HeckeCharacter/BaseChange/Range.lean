@@ -41,9 +41,10 @@ of norm `1`. -/
 theorem mem_range_baseChange_iff {θ : HeckeCharacter L} :
     θ ∈ (baseChange L : HeckeCharacter K →* HeckeCharacter L).range ↔
       ∀ c, ideleClassNormMap K L c = 1 → θ c = 1 := by
-  refine Iff.trans ?_ (ContinuousMonoidHom.exists_comp_eq_iff_ker_le_ker_of_isClosedMap
+  refine Iff.trans ?_ (ContinuousMonoidHom.exists_comp_eq_iff_ker_le_ker_of_isStrictMap
     (H := IdeleClassGroup (𝓞 L) L) (G := IdeleClassGroup (𝓞 K) K) (ideleClassNormMap K L)
-    (isProperMap_ideleClassNormMap K L).isClosedMap (isOpen_range_ideleClassNormMap K L) θ)
+    ((isProperMap_ideleClassNormMap K L).isClosedMap.isStrictMap
+      (isProperMap_ideleClassNormMap K L).continuous) (isOpen_range_ideleClassNormMap K L) θ)
   exact MonoidHom.mem_range.trans <| exists_congr fun χ ↦ Eq.congr_left <|
     ContinuousMonoidHom.ext fun c ↦ baseChange_apply χ c
 

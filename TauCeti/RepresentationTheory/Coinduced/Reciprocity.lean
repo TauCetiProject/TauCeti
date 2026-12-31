@@ -161,18 +161,8 @@ finite index in `G`, the `G`-equivariant maps from `ρ.coind S.subtype` to `τ` 
 noncomputable def coindResHomEquiv (ρ : Representation k S V) (τ : Representation k G W) :
     IntertwiningMap (ρ.coind S.subtype) τ ≃ₗ[k] IntertwiningMap ρ (τ.comp S.subtype) :=
   letI := Classical.decRel (QuotientGroup.rightRel S)
-  (Equiv.intertwiningMapCongr (indCoindEquiv ρ).symm (Equiv.refl τ)).trans
-    { toFun F := ⟨F.toLinearMap ∘ₗ IndV.mk S.subtype ρ 1, fun s ↦ LinearMap.ext fun v ↦
-        (congrArg F (ind_apply_map_mk_one S.subtype ρ s v)).symm.trans (F.isIntertwining _ _ _ _)⟩
-      map_add' _ _ := rfl
-      map_smul' _ _ := rfl
-      invFun f := ⟨IndV.lift S.subtype f.toLinearMap f.isIntertwining',
-        IndV.lift_comp_ind S.subtype f.toLinearMap f.isIntertwining'⟩
-      left_inv F := IntertwiningMap.ext <| IndV.hom_ext_of_comp_mk_one S.subtype
-        (IndV.lift_comp_ind S.subtype _ _) F.isIntertwining' <| LinearMap.ext fun v ↦
-          (IndV.lift_mk S.subtype _ _ 1 v).trans (by simp)
-      right_inv f := IntertwiningMap.ext <| LinearMap.ext fun v ↦
-        (IndV.lift_mk S.subtype _ _ 1 v).trans (by simp) }
+  (Equiv.intertwiningMapCongr (indCoindEquiv ρ) (Equiv.refl τ)).symm.trans
+    (indLiftEquiv S.subtype ρ τ)
 
 section Generators
 
@@ -186,9 +176,9 @@ theorem coindResHomEquiv_apply (ρ : Representation k S V) (τ : Representation 
     (F : IntertwiningMap (ρ.coind S.subtype) τ) (v : V) :
     coindResHomEquiv ρ τ F v = F (indCoindEquiv ρ (IndV.mk S.subtype ρ 1 v)) := by
   cases Subsingleton.elim ‹DecidableRel (QuotientGroup.rightRel S)› (Classical.decRel _)
-  let _ := Classical.decRel (QuotientGroup.rightRel S)
-  -- By definition the left side is `F` after `indCoindEquiv ρ`, at the generator `⟦1 ⊗ v⟧`.
-  exact Equiv.intertwiningMapCongr_apply (indCoindEquiv ρ).symm (Equiv.refl τ) F _
+  rw [coindResHomEquiv, LinearEquiv.trans_apply, indLiftEquiv_apply,
+    Equiv.intertwiningMapCongr_symm_apply]
+  simp
 
 /-- The map out of the coinduced representation corresponding to `f` sends the function
 `indCoindEquiv ρ ⟦g ⊗ v⟧`, which is supported on `S g` with the value `v` at `g`, to
