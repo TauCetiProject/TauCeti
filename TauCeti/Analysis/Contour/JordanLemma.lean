@@ -23,8 +23,9 @@ $$\left\|\int_{C_R} f(z)\,e^{iaz}\,dz\right\| \;\le\; \frac{\pi}{a}\,M_R,
 where `C_R` is the upper semicircle of radius `R` traversed counterclockwise.
 
 The point is that the **estimate** needs no decay of `f` beyond boundedness, whereas the naive
-`ML` estimate `‖∫‖ ≤ (πR) · M_R` would need `M_R = o(1/R)` even to stay bounded. Concluding that
-the arc contribution actually **vanishes** is a further step, and does require `M_R → 0` — that
+`ML` estimate `‖∫‖ ≤ (πR) · M_R` needs `M_R = O(1/R)` to stay bounded and `M_R = o(1/R)` to tend to
+`0`. Concluding from the estimate that the arc contribution actually **vanishes** is a further step,
+for which `M_R → 0` suffices — that
 is the hypothesis of `tendsto_integral_semicircle_exp_mul_nhds_zero`. The gain comes from
 `|e^{iaz}| = e^{-aR\sin θ}` on the arc together with `TauCeti.integral_exp_neg_mul_sin_lt`,
 whose `1/(aR)` cancels the arc length `πR`.

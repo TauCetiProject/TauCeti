@@ -55,6 +55,10 @@ functionals `∑_{k < n} h (X_k)`.
   cycle sums of the paths seen from the times of the cycle.
 * `TauCeti.Probability.cycleSum_eq_add_sum_excursion_zero`: on a path started at `x` that returns,
   the cycle sum is `h x` plus the sum of `h` over the first excursion.
+* `TauCeti.Probability.cycleSum_indicator_singleton`: a return cycle contains at most one visit to
+  `x`, the one at time `0`.
+* `ProbabilityTheory.Kernel.memLp_cycleSum_of_norm_le`: the cycle sum of a bounded function has the
+  moments of the return time.
 * `ProbabilityTheory.Kernel.integrable_cycleSum`,
   `ProbabilityTheory.Kernel.IsRecurrent.lintegral_cycleSum` and
   `ProbabilityTheory.Kernel.IsRecurrent.integral_cycleSum`: the cycle formula against the cycle
@@ -136,6 +140,19 @@ theorem cycleSum_add (x : α) (h g : α → M) (w : ℕ → α) :
 theorem cycleSum_const (x : α) (c : M) (w : ℕ → α) :
     cycleSum x (fun _ => c) w = (Function.hittingAfter w {x} 1).untopD 0 • c := by
   simp [cycleSum_def]
+
+/-- On a path that returns to `x`, the only time before the return at which the path can be at `x`
+is time `0`: the cycle sum of a function supported at `x` is its value at the starting point. -/
+@[simp]
+theorem cycleSum_indicator_singleton {x : α} {w : ℕ → α}
+    (hw : Function.hittingAfter w {x} 1 ≠ ⊤) (h : α → M) :
+    cycleSum x (({x} : Set α).indicator h) w = ({x} : Set α).indicator h (w 0) := by
+  obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.mp hw
+  have h1n : 1 ≤ n := WithTop.coe_le_coe.1 (hn ▸ Function.start_le_hittingAfter w {x} 1)
+  rw [cycleSum_of_hittingAfter_eq hn.symm]
+  refine sum_eq_single_of_mem 0 (mem_range.2 h1n) fun k hk hk0 => ?_
+  exact Set.indicator_of_notMem (Function.notMem_of_lt_hittingAfter
+    (Nat.one_le_iff_ne_zero.2 hk0) (hn ▸ WithTop.coe_lt_coe.2 (mem_range.1 hk))) h
 
 theorem cycleSum_sub {G : Type*} [AddCommGroup G] (x : α) (h g : α → G) (w : ℕ → α) :
     cycleSum x (h - g) w = cycleSum x h w - cycleSum x g w := by
@@ -387,6 +404,23 @@ theorem integrable_cycleSum {h : α → E} (hh : Integrable h (κ.cycleOccupatio
         lintegral_mono fun w => eNorm_cycleSum_le x h w
     _ ≤ ∫⁻ y, ‖h y‖ₑ ∂κ.cycleOccupation x := lintegral_cycleSum_le hh.1.eNorm
     _ < ∞ := hh.2
+
+/-- At any state `x`, the cycle sum of a function bounded almost everywhere for the cycle occupation
+measure has every moment that the return time to `x` has: if `‖h‖ ≤ C`, the norm of the cycle sum of
+`h` is almost surely at most `C` times the length of the cycle. -/
+theorem memLp_cycleSum_of_norm_le {h : α → E} (hh : AEStronglyMeasurable h (κ.cycleOccupation x))
+    {C : ℝ} (hC : ∀ᵐ y ∂κ.cycleOccupation x, ‖h y‖ ≤ C) {q : ℝ≥0∞}
+    (hT : MemLp (fun w => (((Function.hittingAfter w {x} 1).untopD 0 : ℕ) : ℝ)) q
+      (markovChainLaw (Measure.dirac x) κ)) :
+    MemLp (cycleSum x h) q (markovChainLaw (Measure.dirac x) κ) := by
+  refine hT.of_le_mul (c := C) (aestronglyMeasurable_cycleSum hh) ?_
+  filter_upwards [ae_forall_lt_hittingAfter_of_ae_cycleOccupation hC] with w hw
+  cases hn : Function.hittingAfter w {x} 1 with
+  | top => simp [cycleSum_of_hittingAfter_eq_top hn]
+  | coe n =>
+    rw [cycleSum_of_hittingAfter_eq hn, WithTop.untopD_coe, Real.norm_natCast]
+    refine (norm_sum_le_of_le _ fun k hk => hw k (by simpa [hn] using mem_range.1 hk)).trans_eq ?_
+    rw [Finset.sum_const, card_range, nsmul_eq_mul, mul_comm]
 
 /-- A function integrable for a subinvariant measure giving positive mass to `x` is integrable
 for the cycle occupation measure of `x`, even if the mass at `x` is infinite. -/

@@ -35,7 +35,10 @@ results that used them.
   singularities in the sense of `TauCeti.IsRegularSimpleCurve`
   (`TauCeti.EmbeddedPseudoholomorphicCurve.isRegularSimpleCurve_homologyClass`). If moreover
   `A · A < 0`, it is an embedded sphere of square `-1`: its image is exceptional
-  (`TauCeti.EmbeddedPseudoholomorphicCurve.range_mem_exceptionalImages_of_apply_self_neg`).
+  (`TauCeti.EmbeddedPseudoholomorphicCurve.range_mem_exceptionalImages_of_apply_self_neg`). So an
+  embedded component of negative square of a good cycle is an exceptional sphere, and it has
+  multiplicity one
+  (`TauCeti.IsGoodCycle.range_mem_exceptionalImages_and_mult_eq_one_of_apply_self_neg`).
 * **Exceptional images.** Every exceptional image has `κ · [S] = -1`
   (`TauCeti.SmoothAlmostComplexStructure.`
   `intersectionForm_canonicalClass_eq_neg_one_of_mem_exceptionalImages`), so `κ` is a good class
@@ -131,6 +134,36 @@ theorem range_mem_exceptionalImages_of_apply_self_neg
       hreg.apply_self_eq_neg_one_of_apply_self_neg hneg⟩
 
 end EmbeddedPseudoholomorphicCurve
+
+namespace IsGoodCycle
+
+variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {I : ModelWithCorners ℝ E E} [I.Boundaryless] {X : Type} [TopologicalSpace X] [T2Space X]
+  [CompactSpace X] [ChartedSpace E X] [IsManifold I ∞ X] {J : SmoothAlmostComplexStructure I X}
+  (G' : Type) [NormedAddCommGroup G'] [NormedSpace ℂ G'] [FiniteDimensional ℂ G']
+  [Fact (finrank ℝ E = 2 * finrank ℂ G')] (hE : finrank ℝ E = 4)
+  {ι P : Type*} [Fintype ι] [Fintype P] {A : secondHomology X} {c : ι → secondHomology X}
+  {m δ : ι → ℕ} {pts : ι → Finset P}
+
+/-- The intersection form of `X` for its orientation by `J`. -/
+local notation "BJ" => HomologicalOrientation.intersectionForm
+  (TauCeti.Manifold.Orientation.toHomologicalOrientation hE
+    (SmoothAlmostComplexStructure.orientation J hE)) hE rfl
+
+/-- **Components of negative square are exceptional spheres of multiplicity one.** If the class
+`c i` of a component of a good cycle is the class of an embedded pseudoholomorphic curve `C`, and
+`c i · c i < 0`, then the image of `C` is an exceptional image and `m i = 1`. -/
+theorem range_mem_exceptionalImages_and_mult_eq_one_of_apply_self_neg
+    (h : IsGoodCycle BJ (J.canonicalClass G' hE) A c m δ pts) {i : ι}
+    (C : EmbeddedPseudoholomorphicCurve J) (hC : C.homologyClass = c i)
+    (hneg : BJ (c i) (c i) < 0) : range C.toFun ∈ exceptionalImages J BJ ∧ m i = 1 := by
+  have hd : 0 ≤ BJ (c i) (c i) - BJ (J.canonicalClass G' hE) (c i) := by
+    rw [h.apply_self_sub_apply_canonical_eq i]
+    positivity
+  exact ⟨C.range_mem_exceptionalImages_of_apply_self_neg G' hE (hC ▸ hd) (hC ▸ hneg),
+    h.mult_eq_one_of_apply_self_neg (HomologicalOrientation.isSymm_intersectionForm _ hE rfl) hneg⟩
+
+end IsGoodCycle
 
 namespace SmoothAlmostComplexStructure
 

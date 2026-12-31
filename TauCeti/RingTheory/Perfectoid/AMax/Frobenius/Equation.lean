@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.Perfectoid.AMax.Theta
 public import TauCeti.RingTheory.WittVector.ArtinSchreier.Basic
 
-import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
+import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module.Basic
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.Perfectoid.AMax.Frobenius.Twist
 

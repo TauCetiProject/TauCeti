@@ -35,6 +35,8 @@ sets in a locally profinite group, which are finite unions of cosets of a compac
   cosets of `L ∩ K` in `K` meet `J`.
 * `Subgroup.relIndex_eq_relIndex_of_subset_mul`: for subgroups `J ≤ K` with `K ⊆ J L`, all of them
   do, so `[K : L ∩ K] = [J : L ∩ J]`.
+* `Subgroup.subset_mul_of_relIndex_eq`: conversely, for subgroups `J ≤ K`, if
+  `[K : L ∩ K] = [J : L ∩ J]` is finite, then `K ⊆ J L`.
 * `Subgroup.finite_of_relIndex_ne_zero` and `Subgroup.natCard_le_of_relIndex_le`: one step of a
   tower of subgroups. A subgroup `U` in which a finite subgroup `W` has nonzero relative index is
   finite, and for `W ≤ U` a bound `n` on the relative index gives `|U| ≤ n * |W|`.
@@ -187,6 +189,20 @@ theorem relIndex_eq_relIndex_of_subset_mul (hJK : J ≤ K) (h : (K : Set G) ⊆ 
   (Nat.card_eq_of_bijective (quotientSubgroupOfEmbeddingOfLE L hJK)
     ⟨(quotientSubgroupOfEmbeddingOfLE L hJK).injective,
       quotientSubgroupOfEmbeddingOfLE_surjective_of_subset_mul L hJK h⟩).symm
+
+/-- **A subgroup meeting every coset.** If `J ≤ K` and `[K : L ∩ K] = [J : L ∩ J]` is finite, then
+`K ⊆ J L`. -/
+@[to_additive /-- If `J ≤ K` and `[K : L ∩ K] = [J : L ∩ J]` is finite, then `K ⊆ J + L`. -/]
+theorem subset_mul_of_relIndex_eq [L.IsFiniteRelIndex K] (hJK : J ≤ K)
+    (h : L.relIndex K = L.relIndex J) : (K : Set G) ⊆ (J : Set G) * L := by
+  -- the cosets of `L ∩ J` in `J` inject into the equally many cosets of `L ∩ K` in `K`
+  have hsurj := ((quotientSubgroupOfEmbeddingOfLE L hJK).injective.bijective_of_nat_card_le
+    h.le).surjective
+  intro k hk
+  obtain ⟨c, hc⟩ := hsurj (QuotientGroup.mk ⟨k, hk⟩)
+  induction c using QuotientGroup.induction_on with | H j => ?_
+  rw [quotientSubgroupOfEmbeddingOfLE_apply_mk, QuotientGroup.eq, mem_subgroupOf] at hc
+  exact ⟨j, j.property, (j : G)⁻¹ * k, by simpa using hc, mul_inv_cancel_left _ _⟩
 
 end Subgroup
 
