@@ -1,0 +1,97 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.MellinTransform
+public import Mathlib.Topology.EMetricSpace.BoundedVariation
+import TauCeti.Analysis.LaplaceTransform.BoundedVariation
+import TauCeti.Analysis.MellinTransform.Basic
+import TauCeti.Analysis.MellinTransform.TruncatedInversion
+import TauCeti.Analysis.SpecialFunctions.Exp.Limits
+import TauCeti.Topology.EMetricSpace.BoundedVariation.OneSidedLimits
+
+/-!
+# Principal-value Mellin inversion at a point of bounded variation
+
+If `f` is Mellin convergent on the line `Re s = σ` and has bounded variation near `x₀ > 0`, the
+symmetric truncations of its inverse Mellin integral converge to the mean
+`(f(x₀⁻) + f(x₀⁺)) / 2` of the one-sided limits of `f`. The Mellin transform of `f` is the
+two-sided Laplace transform of `g(u) = f(e^{-u})`, which has bounded variation near `-log x₀`
+because `u ↦ e^{-u}` is monotone; as it reverses order, the left limit of `g` at `-log x₀` is the
+right limit of `f` at `x₀` and vice versa. So this is
+`TauCeti.tendsto_truncated_laplaceInv_of_boundedVariationOn`. Neither continuity at `x₀` nor
+integrability of the transform on the line is assumed.
+
+## Main results
+
+* `TauCeti.tendsto_truncated_mellinInv_of_boundedVariationOn`: principal-value Mellin inversion at
+  a point of bounded variation.
+
+## References
+
+The transfer from Laplace inversion follows Robby Sneiderman's bilateral Laplace inversion in the
+Prime Number Theorem and more project, `PrimeNumberTheoremAnd/LaplaceInversion.lean`
+(<https://github.com/AlexKontorovich/PrimeNumberTheoremAnd>, revision `19a7a38`), as adapted in
+`TauCeti.Analysis.MellinTransform.Dini`.
+-/
+
+public section
+
+open Complex Filter MeasureTheory Real Set
+open scoped Topology
+
+namespace TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E]
+
+/-- Bounded variation of `f` near `x₀ > 0` gives bounded variation of `u ↦ f(e^{-u})` near
+`-log x₀`. -/
+private theorem exists_boundedVariationOn_comp_exp_neg {f : ℝ → E} {x₀ δ : ℝ} (hx₀ : 0 < x₀)
+    (hδ : 0 < δ) (hbv : BoundedVariationOn f (Icc (x₀ - δ) (x₀ + δ))) :
+    ∃ δ' > 0, BoundedVariationOn (fun u ↦ f (Real.exp (-u)))
+      (Icc (-Real.log x₀ - δ') (-Real.log x₀ + δ')) := by
+  obtain ⟨δ', hδ', hwin⟩ := exists_pos_mapsTo_mul_exp_Icc x₀ hδ
+  have hmaps : MapsTo (fun u ↦ Real.exp (-u)) (Icc (-Real.log x₀ - δ') (-Real.log x₀ + δ'))
+      (Icc (x₀ - δ) (x₀ + δ)) := fun u hu ↦ by
+    have he : x₀ * Real.exp (-(u + Real.log x₀)) = Real.exp (-u) := by
+      rw [neg_add, Real.exp_add, Real.exp_neg (Real.log x₀), Real.exp_log hx₀]
+      field_simp
+    have h := hwin (x := -(u + Real.log x₀)) ⟨by linarith [hu.2], by linarith [hu.1]⟩
+    simpa only [he] using h
+  exact ⟨δ', hδ', ne_top_of_le_ne_top hbv <| eVariationOn.comp_le_of_antitoneOn f _
+    (fun _ _ _ _ h ↦ Real.exp_le_exp.2 (neg_le_neg h)) hmaps⟩
+
+/-- **Principal-value Mellin inversion at a point of bounded variation.** If `f` is Mellin
+convergent on the line `Re s = σ` and has bounded variation near `x₀ > 0`, the symmetric
+truncations of its inverse Mellin integral converge to the mean of the one-sided limits of `f`
+at `x₀`. -/
+theorem tendsto_truncated_mellinInv_of_boundedVariationOn [NormedSpace ℂ E] [CompleteSpace E]
+    {f : ℝ → E} {σ : ℝ} (hf : MellinConvergent f σ) {x₀ δ : ℝ} (hx₀ : 0 < x₀) (hδ : 0 < δ)
+    (hbv : BoundedVariationOn f (Icc (x₀ - δ) (x₀ + δ))) :
+    Tendsto (fun T : ℝ ↦ (1 / (2 * π)) •
+        ∫ y in -T..T, (x₀ : ℂ) ^ (-(σ + y * I)) • mellin f (σ + y * I))
+      atTop (𝓝 ((2 : ℝ)⁻¹ • (Function.leftLim f x₀ + Function.rightLim f x₀))) := by
+  obtain ⟨δ', hδ', hbvg⟩ := exists_boundedVariationOn_comp_exp_neg hx₀ hδ hbv
+  -- left and right exchange under `u = -log t`
+  have hlt : Tendsto (fun u ↦ Real.exp (-u)) (𝓝[<] (-Real.log x₀)) (𝓝[>] x₀) := by
+    simpa only [neg_neg, Real.exp_log hx₀] using Real.tendsto_exp_neg_nhdsLT (-Real.log x₀)
+  have hgt : Tendsto (fun u ↦ Real.exp (-u)) (𝓝[>] (-Real.log x₀)) (𝓝[<] x₀) := by
+    simpa only [neg_neg, Real.exp_log hx₀] using Real.tendsto_exp_neg_nhdsGT (-Real.log x₀)
+  have hleft : Function.leftLim (fun u ↦ f (Real.exp (-u))) (-Real.log x₀) =
+      Function.rightLim f x₀ :=
+    leftLim_eq_of_tendsto ((hbv.tendsto_rightLim_of_mem_nhdsGT
+      (Icc_mem_nhdsGT_of_mem ⟨by linarith, by linarith⟩)).comp hlt)
+  have hright : Function.rightLim (fun u ↦ f (Real.exp (-u))) (-Real.log x₀) =
+      Function.leftLim f x₀ :=
+    rightLim_eq_of_tendsto ((hbv.tendsto_leftLim_of_mem_nhdsLT
+      (Icc_mem_nhdsLT_of_mem ⟨by linarith, by linarith⟩)).comp hgt)
+  -- the Laplace form for `g(u) = f(e^{-u})` at `u₀ = -log x₀`, with `c = σ`
+  have H := tendsto_truncated_laplaceInv_of_boundedVariationOn
+    ((mellinConvergent_ofReal_iff_integrable_exp_smul f σ).mp hf) hδ' hbvg
+  rw [hleft, hright, add_comm] at H
+  simpa only [cpow_neg_smul_mellin_eq f hx₀] using H
+
+end TauCeti

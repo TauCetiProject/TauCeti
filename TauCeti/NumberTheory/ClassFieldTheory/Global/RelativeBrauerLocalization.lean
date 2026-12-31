@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.InvariantSum
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.PlacewiseCohomology
-public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Shapiro
+public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Shapiro.Basic
 
 /-!
 # The localizations of a relative Brauer class and the cohomology of the ideles
@@ -293,24 +293,8 @@ theorem map_unitsToIdeles_eq_zero_iff_brLocalization_eq_zero (σ : L →ₐ[K] S
     · rw [brLocalization_fst_apply, Prod.fst_zero, DFinsupp.zero_apply, ← hfin, hy, map_zero]
     · rw [brLocalization_snd_apply, Prod.snd_zero, Pi.zero_apply, ← hinf, hy, map_zero]
   · intro hx
-    -- `y` is detected by its semi-local components, read in Tate cohomology
-    let e := (_root_.TateCohomology.isoGroupCohomology (R := ℤ) (G := L ≃ₐ[K] L) 2)
-    have h {Y : Rep ℤ (L ≃ₐ[K] L)} (f : idelesRep K L ⟶ Y)
-        (hf : groupCohomology.map (MonoidHom.id _) f 2 y = 0) :
-        ((tateCohomologyFunctor ((2 : ℕ) : ℤ)).map f).hom (e.inv.app _ y) = 0 :=
-      calc ((tateCohomologyFunctor ((2 : ℕ) : ℤ)).map f).hom (e.inv.app _ y)
-          _ = (e.inv.app _ ≫ (tateCohomologyFunctor ((2 : ℕ) : ℤ)).map f).hom y :=
-            (ModuleCat.comp_apply _ _ y).symm
-          _ = ((groupCohomology.functor ℤ (L ≃ₐ[K] L) 2).map f ≫ e.inv.app _).hom y := by
-            rw [e.inv.naturality]
-          _ = (e.inv.app _).hom (groupCohomology.map (MonoidHom.id _) f 2 y) := by
-            rw [groupCohomology.functor_map]
-            exact ModuleCat.comp_apply _ _ y
-          _ = 0 := by rw [hf]; exact map_zero _
-    suffices e.inv.app _ y = 0 from
-      (e.app _).symm.toLinearEquiv.injective (this.trans (map_zero _).symm)
-    exact eq_zero_of_forall_map_semilocal_eq_zero L 2
-      (fun v ↦ h _ ((hfin v).2 (by simpa using congrArg (fun z ↦ z.1 v) hx)))
-      (fun w ↦ h _ ((hinf w).2 (by simpa using congrArg (fun z ↦ z.2 w) hx)))
+    exact eq_zero_of_forall_groupCohomology_map_semilocal_eq_zero L 2
+      (fun v ↦ (hfin v).2 (by simpa using congrArg (fun z ↦ z.1 v) hx))
+      (fun w ↦ (hinf w).2 (by simpa using congrArg (fun z ↦ z.2 w) hx))
 
 end TauCeti.ClassFieldTheory

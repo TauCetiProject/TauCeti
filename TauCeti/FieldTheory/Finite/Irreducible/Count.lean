@@ -40,6 +40,8 @@ of the degree sum have `d ≤ n / 2` and total at most `∑_{d ≤ n / 2} q ^ d 
 
 * `Polynomial.sum_divisors_mul_ncard_monicIrreduciblesOfDegree`: `∑_{d ∣ n} d N_q(d) = q ^ n`
   for `n ≠ 0`.
+* `Polynomial.card_add_mul_ncard_monicIrreduciblesOfDegree`: `q + ℓ N_q(ℓ) = q ^ ℓ` for a prime
+  `ℓ`.
 * `Polynomial.natCast_mul_ncard_monicIrreduciblesOfDegree`:
   `n N_q(n) = ∑_{d ∣ n} μ(n / d) q ^ d` in `ℤ`.
 * `Polynomial.sum_divisors_mul_ncard_monicIrreduciblesOfDegree_sdiff_singleton_X`:
@@ -90,6 +92,17 @@ theorem sum_divisors_mul_ncard_monicIrreduciblesOfDegree {n : ℕ} (hn : n ≠ 0
         hn⟩]
   refine sum_congr rfl fun d hd ↦ ?_
   rw [hS d hd, Set.ncard_coe_finset, sum_const_nat fun g hg ↦ (mem_filter.mp hg).2, mul_comm]
+
+omit [Finite K] in
+/-- **Gauss's formula at a prime degree.** Over a field with `q` elements, the monic irreducible
+polynomials of prime degree `ℓ` number `N_q(ℓ) = (q ^ ℓ - q) / ℓ`: `q + ℓ N_q(ℓ) = q ^ ℓ`. Over an
+infinite field both sides are `0`. -/
+theorem card_add_mul_ncard_monicIrreduciblesOfDegree {ℓ : ℕ} (hℓ : ℓ.Prime) :
+    Nat.card K + ℓ * (monicIrreduciblesOfDegree K ℓ).ncard = Nat.card K ^ ℓ := by
+  rcases finite_or_infinite K with hK | hK
+  · have h := sum_divisors_mul_ncard_monicIrreduciblesOfDegree (K := K) hℓ.ne_zero
+    rwa [hℓ.divisors, sum_pair hℓ.one_lt.ne, ncard_monicIrreduciblesOfDegree_one, one_mul] at h
+  · simp [Nat.card_eq_zero_of_infinite, hℓ.ne_zero]
 
 /-- The degree sum for `N*_q`, in the form `∑_{d ∣ n} d N*_q(d) + 1 = q ^ n`. -/
 private theorem sum_divisors_mul_ncard_sdiff_singleton_X_add_one (n : ℕ) :

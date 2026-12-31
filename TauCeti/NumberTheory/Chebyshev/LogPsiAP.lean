@@ -81,6 +81,16 @@ theorem sum_logPsiAP [NeZero q] (x : ℝ) :
     ∑ a : ZMod q, logPsiAP q a x = ∑ n ∈ Ioc 0 ⌊x⌋₊, Λ n / n :=
   sum_fiberwise _ _ _
 
+/-- Decomposition of a weighted logarithmic von Mangoldt sum along the residue classes modulo
+`q ≠ 0`: `∑_a L(x; q, a) • f(a) = ∑_{1 ≤ n ≤ x} (Λ(n) / n) • f(n)` for any weight `f` on
+`ZMod q`. -/
+theorem sum_logPsiAP_smul [NeZero q] {M : Type*} [AddCommMonoid M] [Module ℝ M]
+    (f : ZMod q → M) (x : ℝ) :
+    ∑ a, logPsiAP q a x • f a = ∑ n ∈ Ioc 0 ⌊x⌋₊, (Λ n / n) • f n := by
+  simp_rw [logPsiAP, sum_smul]
+  rw [← sum_fiberwise (Ioc 0 ⌊x⌋₊) (fun n : ℕ ↦ (n : ZMod q))]
+  exact sum_congr rfl fun a _ ↦ sum_congr rfl fun n hn ↦ by rw [(mem_filter.1 hn).2]
+
 /-- Abel summation for the logarithmic progression sum. The oriented integral also gives the
 identity below `1`, where the Chebyshev function vanishes. -/
 theorem logPsiAP_eq_psiAP_div_add_integral (q : ℕ) (a : ZMod q) (x : ℝ) :
@@ -164,7 +174,7 @@ theorem sum_logPsiAP_not_isUnit [NeZero q] (x : ℝ) :
     rw [sum_fiberwise_eq_sum_filter, sum_filter, ← Icc_add_one_left_eq_Ioc, zero_add]
     simp [f, ZMod.isUnit_iff_coprime]
   rw [hsum, Nat.sum_Icc_eq_sum_primesLE_sum_Icc_log (f := f)
-    (fun n hn ↦ by simp [f, vonMangoldt_eq_zero_iff.2 hn])]
+    (fun n _ hn ↦ by simp [f, vonMangoldt_eq_zero_iff.2 hn])]
   have hterm (p : ℕ) (hp : p.Prime) (k : ℕ) (hk : 0 < k) :
       f (p ^ k) = if p ∣ q then Real.log p * (p : ℝ)⁻¹ ^ k else 0 := by
     simp [f, Nat.coprime_pow_left_iff hk, hp.coprime_iff_not_dvd, vonMangoldt_apply_pow hk.ne',

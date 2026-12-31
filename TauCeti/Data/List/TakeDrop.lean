@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.List.TakeDrop
 public import Mathlib.Order.Monotone.Basic
+import Mathlib.Data.Fintype.Fin
 
 /-!
 # Prefixes and suffixes of lists
@@ -16,7 +17,8 @@ For `m ≤ n`, the suffix `l.drop m` splits at the position `n` of `l` into the 
 `List.drop_take_append_drop` with the window written as a suffix of a prefix. For `i ≤ j ≤ k`,
 the consecutive windows of the entries `i, …, j - 1` and `j, …, k - 1`, written as prefixes of
 suffixes, concatenate to the window of the entries `i, …, k - 1`
-(`List.take_drop_append_take_drop`).
+(`List.take_drop_append_take_drop`). If `i + m ≤ l.length`, reading the entries `i, …, i + m - 1`
+with any default gives the window `(l.drop i).take m` (`List.map_getD_range'`).
 
 Mapping over the prefix `l.take d` while preserving `l.drop d` keeps the length `l.length`
 (`List.length_map_take_append_drop`).
@@ -30,7 +32,8 @@ holds for all lists dominating one bound along their prefixes (`List.exists_boun
 If a predicate `p` holds of an entry whenever it holds of a later one (for instance `· ≤ x` on a
 weakly increasing list), the entries satisfying `p` form a prefix of the list: the first
 `l.countP p` entries are `l.filter p` (`List.take_countP_eq_filter`), and the remaining ones are
-those failing `p` (`List.drop_countP_eq_filter`).
+those failing `p` (`List.drop_countP_eq_filter`). So the entry at position `k` satisfies `p`
+exactly when `k < l.countP p` (`List.lt_countP_iff_getElem`).
 
 Reading the last `m` entries of `W` followed by `W` reads `W` cyclically from position
 `|W| - m` (`List.getElem?_drop_append_self`).
@@ -40,7 +43,13 @@ are at least `r` (`List.val_lt_of_mem_take_finRange`, `List.le_val_of_mem_drop_f
 
 The values of a function `f` into a preorder at the prefixes of `l ++ [a]` are monotone in the
 prefix length exactly when those at the prefixes of `l` are and `f l ≤ f (l ++ [a])`
-(`List.monotone_take_append_singleton_iff`).
+(`List.monotone_take_append_singleton_iff`). A relation holds between every entry of `l ++ [a]` and
+the list of the entries before it exactly when it does so for `l` and holds between `l` and `a`
+(`List.forall_take_getElem_append_singleton_iff`), and if it does so for `l`, then it does so for
+every prefix `l.take n` (`List.forall_take_getElem_take`).
+
+A list `s ++ [a]` is a sublist of `l` exactly when `a` occurs in `l` at a position such that `s` is
+a sublist of the prefix before it (`List.append_singleton_sublist_iff`).
 -/
 
 public section
@@ -63,12 +72,48 @@ theorem take_drop_append_take_drop (l : List α) {i j k : ℕ} (hij : i ≤ j) (
   rw [show k - i = (j - i) + (k - j) by omega, take_add, drop_drop,
     show i + (j - i) = j by omega]
 
+/-- The entries `i, …, i + m - 1` of a list with at least `i + m` entries, read with any default,
+form the window `(l.drop i).take m`. -/
+theorem map_getD_range' (l : List α) (d : α) {i m : ℕ} (h : i + m ≤ l.length) :
+    (range' i m).map (l.getD · d) = (l.drop i).take m := by
+  refine ext_getElem (by simp only [length_map, length_range', length_take, length_drop]; omega)
+    fun j hj _ ↦ ?_
+  have hl : i + j < l.length := by
+    rw [length_map, length_range'] at hj
+    omega
+  simp [getElem?_eq_getElem hl]
+
 /-- Mapping over the prefix `l.take d` while keeping the remaining suffix `l.drop d` preserves
 the length of `l`. -/
 theorem length_map_take_append_drop (f : α → α) (d : ℕ) (l : List α) :
     ((l.take d).map f ++ l.drop d).length = l.length := by
   simp only [length_append, length_map, length_take, length_drop]
   omega
+
+/-- A relation holds between the entries before each position of `l ++ [a]` and the entry there
+exactly when it does so for `l` and holds between `l` and `a`. -/
+theorem forall_take_getElem_append_singleton_iff {α : Type*} {P : List α → α → Prop} {l : List α}
+    {a : α} :
+    (∀ (i : ℕ) (hi : i < (l ++ [a]).length), P ((l ++ [a]).take i) (l ++ [a])[i]) ↔
+      (∀ (i : ℕ) (hi : i < l.length), P (l.take i) l[i]) ∧ P l a := by
+  refine ⟨fun h ↦ ⟨fun i hi ↦ ?_, ?_⟩, fun ⟨h, ha⟩ i hi ↦ ?_⟩
+  · have := h i (by rw [length_append]; omega)
+    rwa [take_append_of_le_length hi.le, getElem_append_left hi] at this
+  · have := h l.length (by simp)
+    rwa [take_left, getElem_concat_length rfl] at this
+  · rcases (Nat.lt_succ_iff.1 (by simpa using hi)).lt_or_eq with hlt | rfl
+    · rw [take_append_of_le_length hlt.le, getElem_append_left hlt]
+      exact h i hlt
+    · rwa [take_left, getElem_concat_length rfl]
+
+/-- If `P (l.take k) l[k]` holds at every position `k` of `l`, the same holds for every prefix
+`l.take n` of `l`. -/
+theorem forall_take_getElem_take {P : List α → α → Prop} {l : List α}
+    (h : ∀ k (hk : k < l.length), P (l.take k) l[k]) (n : ℕ) :
+    ∀ k (hk : k < (l.take n).length), P ((l.take n).take k) (l.take n)[k] := by
+  intro k hk
+  simp only [length_take, lt_min_iff] at hk
+  simpa only [take_take, min_eq_left hk.1.le, getElem_take] using h k hk.2
 
 /-- For every function `f` from lists to entries and every length `n` there is a list of length
 `n` in which each entry is the value of `f` at the list of the earlier entries. -/
@@ -78,10 +123,8 @@ theorem exists_length_eq_forall_getElem_eq (f : List α → α) (n : ℕ) :
   | zero => exact ⟨[], rfl, fun i hi => absurd hi (Nat.not_lt_zero _)⟩
   | succ n ih =>
     obtain ⟨p, hp, hf⟩ := ih
-    refine ⟨p ++ [f p], by simp [hp], fun i hi => ?_⟩
-    rcases Nat.lt_or_eq_of_le (Nat.lt_succ_iff.1 (by simpa using hi)) with hi' | rfl
-    · simpa [take_append_of_le_length (Nat.le_of_lt hi'), getElem_append_left hi'] using hf i hi'
-    · simp
+    exact ⟨p ++ [f p], by simp [hp],
+      (forall_take_getElem_append_singleton_iff (P := fun l x ↦ x = f l)).2 ⟨hf, rfl⟩⟩
 
 /-- A property of the lists of length `L + 1` holds for all lists dominating some bound function
 `N` along their prefixes (each entry at least `N` of the list of the earlier entries) if, for every
@@ -128,6 +171,17 @@ theorem drop_countP_eq_filter {l : List α} {p : α → Bool}
   conv_rhs => rw [← hl, take_countP_eq_filter h, filter_append, filter_filter]
   rw [filter_eq_nil_iff.2 fun _ _ ↦ by simp, nil_append,
     filter_eq_self.2 fun b hb ↦ by simpa using countP_eq_zero.1 hdrop b hb]
+
+/-- If `p` holds of an entry whenever it holds of a later one, the entry at position `k` satisfies
+`p` exactly when more than `k` entries do. -/
+theorem lt_countP_iff_getElem {l : List α} {p : α → Bool}
+    (h : l.Pairwise fun a b ↦ p b → p a) {k : ℕ} (hk : k < l.length) :
+    k < l.countP p ↔ p l[k] := by
+  have hc := countP_ofFn l.get p
+  rw [ofFn_get] at hc
+  rw [hc]
+  exact Fin.lt_card_filter_univ_iff_apply_of_imp (j := ⟨k, hk⟩) (fun i ↦ p (l.get i))
+    fun i j hji hp ↦ hji.eq_or_lt.elim (· ▸ hp) fun hlt ↦ h.rel_get_of_lt hlt hp
 
 /-- Reading the last `m` letters of `W` followed by `W` is reading `W` cyclically from
 position `|W| - m` on. -/
@@ -180,5 +234,19 @@ theorem monotone_take_append_singleton_iff {γ : Type*} [Preorder γ] {f : List 
       exact hf (Nat.le_succ n)
     · rwa [hlow _ le_rfl, hhigh _ (Nat.lt_succ_self _), take_length]
     · rw [hhigh _ hn, hhigh _ (Nat.lt_succ_of_lt hn)]
+
+/-- The letters of `s ++ [a]` form a sublist of `l` exactly when `a` occurs in `l` at a position
+such that `s` is a sublist of the letters before it. -/
+theorem append_singleton_sublist_iff {s l : List α} {a : α} :
+    s ++ [a] <+ l ↔ ∃ (i : ℕ) (h : i < l.length), l[i] = a ∧ s <+ l.take i := by
+  rw [append_sublist_iff]
+  constructor
+  · rintro ⟨u, v, rfl, hs, hv⟩
+    obtain ⟨j, hj, rfl⟩ := getElem_of_mem (singleton_sublist.mp hv)
+    exact ⟨u.length + j, by simpa using hj, by simp,
+      by rw [take_length_add_append]; exact hs.trans (sublist_append_left u _)⟩
+  · rintro ⟨i, h, rfl, hs⟩
+    exact ⟨l.take i, l.drop i, (take_append_drop i l).symm, hs,
+      singleton_sublist.mpr (by rw [drop_eq_getElem_cons h]; exact mem_cons_self)⟩
 
 end List

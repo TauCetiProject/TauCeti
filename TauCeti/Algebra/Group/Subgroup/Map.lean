@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.Subgroup.Ker
 public import Mathlib.GroupTheory.Commutator.Basic
-public import Mathlib.GroupTheory.Subgroup.Center
 import Mathlib.Tactic.Group
 
 /-!
@@ -29,6 +27,8 @@ uses it rather than repeating the composition of `MulEquiv.subgroupMap` with
 
 * `TauCeti.Subgroup.congrOfMapEq`: the isomorphism of subgroups restricted from an isomorphism of
   groups carrying the one onto the other.
+* `MulEquiv.kerEquivOfComp`, `AddEquiv.kerEquivOfComp`: the corresponding kernel equivalences
+  for the vertical maps of a commuting square.
 * `MulEquiv.commutatorCongr`: its instance for the derived subgroup.
 * `MonoidHom.subgroupCongr`: a homomorphism of subgroups transported along equalities of its
   domain and codomain, for reading a construction through two presentations of the subgroups it
@@ -71,6 +71,9 @@ uses it rather than repeating the composition of `MulEquiv.subgroupMap` with
 * `Subgroup.normalCore_inf_eq_bot_of_disjoint_map_conj`,
   `AddSubgroup.normalCore_inf_eq_bot_of_disjoint_map_addConj`: if `U` is disjoint from a
   `w`-conjugate of `B`, then the normal core of `B` meets `U` trivially.
+* `Subgroup.exists_inclusion_eq_and_inclusion_eq`,
+  `AddSubgroup.exists_inclusion_eq_and_inclusion_eq`: elements of `K` and `H` with the same image
+  in `G` come from one element of `H ⊓ K`.
 * `Subgroup.mul_mul_injective_of_disjoint`: the coordinates `u n b` are unique when `U`
   meets `n B n⁻¹` trivially.
 * `Subgroup.map_conj_map_conj`: successive conjugations of a subgroup compose to one
@@ -80,6 +83,8 @@ uses it rather than repeating the composition of `MulEquiv.subgroupMap` with
 * `Subgroup.map_map_conj`: the image of a conjugate subgroup is the conjugate of the image.
 * `Subgroup.comap_map_conj`: the preimage of a conjugate subgroup is the conjugate of the
   preimage.
+* `Subgroup.mem_normalizer_iff_comap_conj_eq`: `g` normalizes `R` if and only if the preimage of
+  `R` under conjugation by `g` is `R`.
 * `Subgroup.normal_subgroupOf_map_range`, `AddSubgroup.normal_addSubgroupOf_map_range`: the image
   of a normal subgroup is normal in the range of the homomorphism.
 * `Subgroup.map_quotientGroupMap_map_mk'`: taking images in quotients commutes with the maps
@@ -92,6 +97,8 @@ uses it rather than repeating the composition of `MulEquiv.subgroupMap` with
   preserves injectivity.
 * `Subgroup.subtype_comp_subgroupOfEquivOfLe`, `TauCeti.Subgroup.subtype_comp_congrOfMapEq`: the
   isomorphisms `subgroupOfEquivOfLe` and `congrOfMapEq` commute with the inclusions of subgroups.
+* `Subgroup.inf_subgroupOf`, `AddSubgroup.inf_addSubgroupOf`: taking the preimage in `L` commutes
+  with intersections.
 * `Subgroup.subgroupOf_smul_eq`: the actions of `V` and of `V.subgroupOf U` through a scalar
   action of `G` agree on elements with the same image in `G`.
 * `MonoidHom.subgroupMap_smul`: the image in `H.map f` of an element `h` of `H` acts as `f h`.
@@ -190,6 +197,15 @@ theorem _root_.Subgroup.subtype_comp_subgroupOfEquivOfLe {A B : Subgroup G} (h :
       B.subtype.comp (A.subgroupOf B).subtype :=
   MonoidHom.ext <| Subgroup.subgroupOfEquivOfLe_apply_coe h
 
+/-- Taking the preimage in `L` commutes with intersections: `(H ⊓ K).subgroupOf L` is
+`H.subgroupOf L ⊓ K.subgroupOf L`. -/
+@[to_additive /-- Taking the preimage in `L` commutes with intersections:
+`(H ⊓ K).addSubgroupOf L` is `H.addSubgroupOf L ⊓ K.addSubgroupOf L`. -/]
+theorem _root_.Subgroup.inf_subgroupOf (H K L : Subgroup G) :
+    (H ⊓ K).subgroupOf L = H.subgroupOf L ⊓ K.subgroupOf L := by
+  ext
+  simp [Subgroup.mem_subgroupOf]
+
 /-- The actions of a subgroup `V` of `G` and of the subgroup `V.subgroupOf U` of `U` (the preimage
 of `V` in `U`) on a type with a scalar action of `G` agree on elements with the same image in `G`:
 both are restrictions of the action of `G`. When `V ≤ U`, so that `V.subgroupOf U` is a copy of
@@ -250,17 +266,19 @@ theorem _root_.Subgroup.eq_bot_iff_eq_bot_of_forall_mem_iff {A : Subgroup G} {B 
 
 /-- The isomorphism of subgroups restricted from an isomorphism of groups carrying the one onto the
 other. -/
+@[to_additive AddSubgroup.congrOfMapEq
+  /-- Restrict an isomorphism of additive groups to subgroups it carries onto each other. -/]
 def Subgroup.congrOfMapEq (e : G ≃* H) {A : Subgroup G} {B : Subgroup H}
     (h : A.map (e : G →* H) = B) : ↥A ≃* ↥B :=
   (e.subgroupMap A).trans (MulEquiv.subgroupCongr h)
 
-@[simp]
+@[to_additive (attr := simp) AddSubgroup.coe_congrOfMapEq_apply]
 theorem Subgroup.coe_congrOfMapEq_apply (e : G ≃* H) {A : Subgroup G} {B : Subgroup H}
     (h : A.map (e : G →* H) = B) (x : ↥A) : (Subgroup.congrOfMapEq e h x : H) = e (x : G) := by
   simp only [Subgroup.congrOfMapEq, MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply,
     MulEquiv.coe_subgroupMap_apply]
 
-@[simp]
+@[to_additive (attr := simp) AddSubgroup.coe_congrOfMapEq_symm_apply]
 theorem Subgroup.coe_congrOfMapEq_symm_apply (e : G ≃* H) {A : Subgroup G} {B : Subgroup H}
     (h : A.map (e : G →* H) = B) (y : ↥B) :
     ((Subgroup.congrOfMapEq e h).symm y : G) = e.symm (y : H) := by
@@ -269,13 +287,13 @@ theorem Subgroup.coe_congrOfMapEq_symm_apply (e : G ≃* H) {A : Subgroup G} {B 
 
 /-- The identity isomorphism restricts to the identity of a subgroup. The map equality is always
 true, so it is supplied by `Subgroup.map_id` rather than taken as an argument. -/
-@[simp]
+@[to_additive (attr := simp) AddSubgroup.congrOfMapEq_refl]
 theorem Subgroup.congrOfMapEq_refl {A : Subgroup G} :
     Subgroup.congrOfMapEq (MulEquiv.refl G) (_root_.Subgroup.map_id A) = MulEquiv.refl ↥A :=
   MulEquiv.ext fun x =>
     Subtype.ext (Subgroup.coe_congrOfMapEq_apply (MulEquiv.refl G) _ x)
 
-@[simp]
+@[to_additive (attr := simp) AddSubgroup.congrOfMapEq_trans]
 theorem Subgroup.congrOfMapEq_trans (e : G ≃* H) {A : Subgroup G} {B : Subgroup H}
     (h : A.map (e : G →* H) = B) (f : H ≃* K) {C : Subgroup K}
     (h' : B.map (f : H →* K) = C) :
@@ -286,7 +304,7 @@ theorem Subgroup.congrOfMapEq_trans (e : G ≃* H) {A : Subgroup G} {B : Subgrou
 
 /-- Restricting an isomorphism to subgroups commutes with the inclusions of the subgroups. This is
 the homomorphism form of the pointwise `Subgroup.coe_congrOfMapEq_apply`. -/
-@[simp]
+@[to_additive (attr := simp) AddSubgroup.subtype_comp_congrOfMapEq]
 theorem Subgroup.subtype_comp_congrOfMapEq (e : G ≃* H) {A : Subgroup G} {B : Subgroup H}
     (h : A.map (e : G →* H) = B) :
     B.subtype.comp (Subgroup.congrOfMapEq e h : A →* B) = (e : G →* H).comp A.subtype :=
@@ -294,11 +312,42 @@ theorem Subgroup.subtype_comp_congrOfMapEq (e : G ≃* H) {A : Subgroup G} {B : 
 
 -- Not `@[simp]`: with this in the simp set, `Subgroup.coe_congrOfMapEq_symm_apply` above is
 -- provable by `simp`, which the `simpNF` linter rejects.
+@[to_additive AddSubgroup.congrOfMapEq_symm]
 theorem Subgroup.congrOfMapEq_symm (e : G ≃* H) {A : Subgroup G} {B : Subgroup H}
     (h : A.map (e : G →* H) = B) :
     (Subgroup.congrOfMapEq e h).symm =
       Subgroup.congrOfMapEq e.symm ((_root_.Subgroup.map_symm_eq_iff_map_eq A).mpr h) :=
   MulEquiv.ext fun _ => Subtype.ext (by simp)
+
+section KernelEquiv
+
+variable {A A' B B' : Type*} [Group A] [Group A'] [MulOneClass B] [MulOneClass B']
+
+/-- A commuting square of group homomorphisms with horizontal equivalences induces
+an equivalence between the kernels of the vertical maps. -/
+@[nospecialize, to_additive
+  /-- A commuting square of additive group homomorphisms with horizontal equivalences induces
+  an equivalence between the kernels of the vertical maps. -/]
+def _root_.MulEquiv.kerEquivOfComp (e : A ≃* A') (e' : B ≃* B')
+    {φ : A →* B} {ψ : A' →* B'} (h : ∀ a, ψ (e a) = e' (φ a)) : φ.ker ≃* ψ.ker :=
+  Subgroup.congrOfMapEq e (_root_.Subgroup.map_equiv_eq_of_forall_mem_iff e fun a ↦ by
+    rw [MonoidHom.mem_ker, MonoidHom.mem_ker, h, e'.map_eq_one_iff])
+
+/-- The kernel equivalence acts by the forward map of the domain equivalence. -/
+@[to_additive (attr := simp)]
+theorem _root_.MulEquiv.coe_kerEquivOfComp_apply (e : A ≃* A') (e' : B ≃* B')
+    {φ : A →* B} {ψ : A' →* B'} (h : ∀ a, ψ (e a) = e' (φ a)) (a : φ.ker) :
+    (e.kerEquivOfComp e' h a : A') = e a :=
+  Subgroup.coe_congrOfMapEq_apply e _ a
+
+/-- The inverse kernel equivalence acts by the inverse map of the domain equivalence. -/
+@[to_additive (attr := simp)]
+theorem _root_.MulEquiv.coe_kerEquivOfComp_symm_apply (e : A ≃* A') (e' : B ≃* B')
+    {φ : A →* B} {ψ : A' →* B'} (h : ∀ a, ψ (e a) = e' (φ a)) (b : ψ.ker) :
+    ((e.kerEquivOfComp e' h).symm b : A) = e.symm b :=
+  Subgroup.coe_congrOfMapEq_symm_apply e _ b
+
+end KernelEquiv
 
 /-- The homomorphism of subgroups obtained from a homomorphism between two other subgroups by
 transporting along equalities of the domain and of the codomain. -/
@@ -565,6 +614,13 @@ theorem _root_.Subgroup.comap_map_conj (R : Subgroup H) (f : G →* H) (g : G) :
   rw [Subgroup.mem_comap, Subgroup.mem_map_equiv, Subgroup.mem_map_equiv, Subgroup.mem_comap,
     MulAut.conj_symm_apply, MulAut.conj_symm_apply, map_mul, map_mul, map_inv]
 
+/-- An element `g` normalizes a subgroup `R` if and only if the preimage of `R` under conjugation
+by `g` is `R`. This is the preimage form of Mathlib's `Subgroup.mem_normalizer_iff_map_conj_eq`. -/
+theorem _root_.Subgroup.mem_normalizer_iff_comap_conj_eq {R : Subgroup G} {g : G} :
+    g ∈ Subgroup.normalizer (R : Set G) ↔ R.comap (MulAut.conj g).toMonoidHom = R := by
+  rw [← inv_mem_iff, Subgroup.mem_normalizer_iff_map_conj_eq, map_inv, MulAut.inv_def,
+    MulEquiv.toMonoidHom_eq_coe, Subgroup.comap_equiv_eq_map_symm]
+
 /-- The image of a normal subgroup is normal in the range of the homomorphism: the range is the
 image of the whole group, which normalizes the image. -/
 @[to_additive /-- The image of a normal additive subgroup is normal in the range of the additive
@@ -768,3 +824,17 @@ theorem map_eq_of_map_le_of_map_le_map_pow (f : A →* B) (g : B →* A) {n : �
   exact ⟨a, ha, (mul_inv_eq_one.mp (congrArg Subtype.val hd)).symm⟩
 
 end MonoidHom
+
+namespace Subgroup
+
+/-- An element of `K` and an element of `H` with the same image in `G` come from one element of
+`H ⊓ K`. -/
+@[to_additive /-- An element of `K` and an element of `H` with the same image in `G` come from one
+element of `H ⊓ K`. -/]
+theorem exists_inclusion_eq_and_inclusion_eq {G : Type*} [Group G] {H K : Subgroup G} (k : K)
+    (h : H)
+    (hkh : (k : G) = h) :
+    ∃ x : ↥(H ⊓ K), inclusion inf_le_right x = k ∧ inclusion inf_le_left x = h :=
+  ⟨⟨k, hkh ▸ h.property, k.property⟩, rfl, Subtype.ext hkh⟩
+
+end Subgroup

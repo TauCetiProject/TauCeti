@@ -44,6 +44,12 @@ passes to and from products with a common factor.
 * `TauCeti.interlaces_succ_iff`: interlacing a sequence with one more term, index by index.
 * `TauCeti.Interlaces.antitone`: a sequence interlacing a sequence with one more term is weakly
   decreasing.
+* `TauCeti.strictAnti_right_of_strictInterlacing`, `TauCeti.strictAnti_left_of_strictInterlacing`
+  and `TauCeti.ne_of_strictInterlacing`: if `θᵢ₊₁ < ηᵢ < θᵢ` for every `i`, then `θ` and `η` are
+  strictly decreasing and no `ηᵢ` is one of the `θⱼ`.
+* `TauCeti.strictMono_right_of_strictInterlacing`, `TauCeti.strictMono_left_of_strictInterlacing`
+  and `TauCeti.ne_of_strictInterlacing'`: the same for increasing sequences, when
+  `θᵢ < ηᵢ < θᵢ₊₁` for every `i`.
 * `TauCeti.interlaces_iff_card_le`: interlacing of nonincreasing sequences through counts.
 
 ## References
@@ -117,6 +123,49 @@ theorem Interlaces.antitone (h : Interlaces η θ) : Antitone η := by
   | succ _ =>
     exact Fin.antitone_iff_succ_le.mpr fun i =>
       (h.le_castSucc i.succ).trans (by simpa using h.succ_le i.castSucc)
+
+/-- If `η` strictly interlaces `θ`, `θᵢ₊₁ < ηᵢ < θᵢ` for every `i`, then `θ` is strictly
+decreasing. -/
+theorem strictAnti_right_of_strictInterlacing
+    (h : ∀ i : Fin n, θ i.succ < η i ∧ η i < θ i.castSucc) : StrictAnti θ :=
+  Fin.strictAnti_iff_succ_lt.2 fun i ↦ (h i).1.trans (h i).2
+
+/-- If `η` strictly interlaces `θ`, `θᵢ₊₁ < ηᵢ < θᵢ` for every `i`, then `η` is strictly
+decreasing. -/
+theorem strictAnti_left_of_strictInterlacing
+    (h : ∀ i : Fin n, θ i.succ < η i ∧ η i < θ i.castSucc) : StrictAnti η := fun i l hil ↦
+  ((h l).2.trans_le ((strictAnti_right_of_strictInterlacing h).antitone
+    (Fin.succ_le_castSucc_iff.2 hil))).trans (h i).1
+
+/-- If `η` strictly interlaces `θ`, `θᵢ₊₁ < ηᵢ < θᵢ` for every `i`, then no `ηᵢ` is one of the
+`θⱼ`. -/
+theorem ne_of_strictInterlacing (h : ∀ i : Fin n, θ i.succ < η i ∧ η i < θ i.castSucc)
+    (i : Fin n) (j : Fin (n + 1)) : θ j ≠ η i := by
+  have hθ := (strictAnti_right_of_strictInterlacing h).antitone
+  rcases le_or_gt j i.castSucc with hj | hj
+  · exact ((h i).2.trans_le (hθ hj)).ne'
+  · exact ((hθ (Fin.castSucc_lt_iff_succ_le.1 hj)).trans_lt (h i).1).ne
+
+/-- If `η` strictly interlaces `θ` in increasing order, `θᵢ < ηᵢ < θᵢ₊₁` for every `i`, then `θ` is
+strictly increasing. -/
+theorem strictMono_right_of_strictInterlacing
+    (h : ∀ i : Fin n, θ i.castSucc < η i ∧ η i < θ i.succ) : StrictMono θ :=
+  strictAnti_toDual_comp_iff.1 <|
+    strictAnti_right_of_strictInterlacing fun i ↦ ⟨(h i).2.dual, (h i).1.dual⟩
+
+/-- If `η` strictly interlaces `θ` in increasing order, `θᵢ < ηᵢ < θᵢ₊₁` for every `i`, then `η` is
+strictly increasing. -/
+theorem strictMono_left_of_strictInterlacing
+    (h : ∀ i : Fin n, θ i.castSucc < η i ∧ η i < θ i.succ) : StrictMono η :=
+  strictAnti_toDual_comp_iff.1 <|
+    strictAnti_left_of_strictInterlacing fun i ↦ ⟨(h i).2.dual, (h i).1.dual⟩
+
+/-- If `η` strictly interlaces `θ` in increasing order, `θᵢ < ηᵢ < θᵢ₊₁` for every `i`, then no `ηᵢ`
+is one of the `θⱼ`. This is `ne_of_strictInterlacing` for the dual order. -/
+theorem ne_of_strictInterlacing' (h : ∀ i : Fin n, θ i.castSucc < η i ∧ η i < θ i.succ)
+    (i : Fin n) (j : Fin (n + 1)) : θ j ≠ η i :=
+  ne_of_apply_ne OrderDual.toDual <|
+    ne_of_strictInterlacing (fun i ↦ ⟨(h i).2.dual, (h i).1.dual⟩) i j
 
 end Succ
 

@@ -35,9 +35,10 @@ pair, applied there to a form that is nonnegative only after a shift.
   `∑_{j ∈ s} κⱼ |⟪eⱼ, J v⟫|² ≤ re B v v`. This is `0 ≤ re B w w` for
   `w = v - ∑_{j ∈ s} ⟪eⱼ, J v⟫ uⱼ`, expanded with conjugate symmetry and the eigenvalue
   equations (`TauCeti.sum_mul_norm_inner_sq_le_re_apply_self`). For a Hilbert basis with any
-  index type, if `J v` is orthogonal to every `eⱼ` with `κⱼ < c`, the left side is at least
-  `c ∑_{j ∈ s} |⟪eⱼ, J v⟫|²` for every finite `s`. Parseval's identity then gives
-  `c ‖J v‖² ≤ re B v v` (`TauCeti.mul_norm_sq_le_re_apply_self_of_forall_inner_eq_zero`).
+  index type, if `J v` is orthogonal to every `eⱼ` with `κⱼ < c` and `j` outside a finite set `s`,
+  Parseval's identity then gives `c ‖J v‖² - ∑_{j ∈ s} (c - κⱼ) |⟪eⱼ, J v⟫|² ≤ re B v v`
+  (`TauCeti.mul_norm_sq_sub_sum_le_re_apply_self`). For `s = ∅` this is `c ‖J v‖² ≤ re B v v`
+  (`TauCeti.mul_norm_sq_le_re_apply_self_of_forall_inner_eq_zero`).
   With `c = κₖ` and monotone `κ`, this applies to vectors orthogonal to `e₀, …, e_{k-1}`.
 * A subspace `W` with `dim J W ≥ k + 1` contains some `v` with `J v ≠ 0` orthogonal to
   `e₀, …, e_{k-1}`, since only `k` linear conditions are imposed
@@ -48,6 +49,8 @@ pair, applied there to a form that is nonnegative only after a shift.
 * `TauCeti.re_apply_self_le_mul_norm_sq_of_mem_span`: the upper bound on the first `k + 1`
   eigenfunctions.
 * `TauCeti.sum_mul_norm_inner_sq_le_re_apply_self`: Bessel's inequality for `B`.
+* `TauCeti.mul_norm_sq_sub_sum_le_re_apply_self`: the lower bound for `re B v v` with a defect from
+  finitely many eigenfunctions.
 * `TauCeti.mul_norm_sq_le_re_apply_self_of_forall_inner_eq_zero`: the lower bound
   `c ‖J v‖² ≤ re B v v` off all eigenfunctions with eigenvalue below `c`.
 * `TauCeti.exists_mem_apply_ne_zero_mul_norm_sq_le_re_apply_self`: the lower bound on every
@@ -80,16 +83,17 @@ variable {𝕜 V H : Type*} [RCLike 𝕜] [AddCommGroup V] [Module 𝕜 V] [Norm
   [InnerProductSpace 𝕜 H] {B : V →ₗ⋆[𝕜] V →ₗ[𝕜] 𝕜} {J : V →ₗ[𝕜] H} {kappa : ℕ → ℝ}
   {u : ℕ → V}
 
-/-- **The upper half of the min–max principle.** Let `u₀, u₁, …` have orthonormal images
-`J uⱼ` and satisfy `B uⱼ v = κⱼ ⟪J uⱼ, J v⟫` for every `v`, with `κᵢ ≤ κₖ` for `i ≤ k`. Then every
-`v` in the span of `u₀, …, uₖ` has `re B v v ≤ κₖ ‖J v‖²`. -/
+/-- **The upper half of the min–max principle.** Let `u₀, …, uₖ` have orthonormal images
+`J uⱼ`, with `κᵢ ≤ κₖ` for `i ≤ k`. Then every `v` in the span of `u₀, …, uₖ` for which
+`B uⱼ v = κⱼ ⟪J uⱼ, J v⟫` for all `j ≤ k` has `re B v v ≤ κₖ ‖J v‖²`. The eigenvalue equations are
+needed only at `v`, so the bound applies to eigenvectors of the form on a subspace. -/
 theorem re_apply_self_le_mul_norm_sq_of_mem_span {k : ℕ} (hkappa : ∀ i ≤ k, kappa i ≤ kappa k)
-    (hu : Orthonormal 𝕜 fun j ↦ J (u j))
-    (heq : ∀ (j : ℕ) (v : V), B (u j) v = (kappa j : 𝕜) * ⟪J (u j), J v⟫_𝕜) {v : V}
+    (he : Orthonormal 𝕜 fun i : Fin (k + 1) ↦ J (u i))
+    {v : V} (heq : ∀ j ≤ k, B (u j) v = (kappa j : 𝕜) * ⟪J (u j), J v⟫_𝕜)
     (hv : v ∈ Submodule.span 𝕜 (Set.range fun i : Fin (k + 1) ↦ u i)) :
     re (B v v) ≤ kappa k * ‖J v‖ ^ 2 := by
   obtain ⟨d, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun 𝕜).1 hv
-  have he : Orthonormal 𝕜 fun i : Fin (k + 1) ↦ J (u i) := hu.comp _ Fin.val_injective
+  have heq' (i : Fin (k + 1)) := heq i (Nat.lt_succ_iff.1 i.isLt)
   set v := ∑ i, d i • u i with hv_def
   have hJ : J v = ∑ i, d i • J (u i) := by
     simp only [v, map_sum, map_smul]
@@ -97,7 +101,7 @@ theorem re_apply_self_le_mul_norm_sq_of_mem_span {k : ℕ} (hkappa : ∀ i ≤ k
   have hB : B v v = ∑ i : Fin (k + 1), conj (d i) * ((kappa i : 𝕜) * d i) := by
     nth_rewrite 1 [hv_def]
     simp only [map_sum, map_smulₛₗ, LinearMap.sum_apply, LinearMap.smul_apply,
-      smul_eq_mul, heq, hJ, he.inner_right_fintype]
+      smul_eq_mul, heq', hJ, he.inner_right_fintype]
   have hre : re (B v v) = ∑ i : Fin (k + 1), kappa i * ‖d i‖ ^ 2 := by
     rw [hB, map_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -144,9 +148,34 @@ theorem sum_mul_norm_inner_sq_le_re_apply_self {ι : Type*} {u : ι → V} {kapp
   rw [hre, hsum, ofReal_re] at hnn
   linarith
 
+/-- **The lower spectral bound, with defect.** Let `B` be Hermitian with `re B v v ≥ 0`, and let
+`(eⱼ)` be a Hilbert basis of `H` with `eⱼ = J uⱼ` and `B uⱼ v = κⱼ ⟪eⱼ, J v⟫` for every `v`.
+If `J v` is orthogonal to every `eⱼ` with `κⱼ < c` and `j` outside a finite set `s`, then
+`c ‖J v‖² - ∑_{j ∈ s} (c - κⱼ) |⟪eⱼ, J v⟫|² ≤ re B v v`. -/
+theorem mul_norm_sq_sub_sum_le_re_apply_self {ι : Type*} {u : ι → V} {kappa : ι → ℝ} {c : ℝ}
+    (hsymm : ∀ v w : V, B v w = star (B w v)) (hnonneg : ∀ v : V, 0 ≤ re (B v v))
+    (e : HilbertBasis ι 𝕜 H) (hJu : ∀ j, J (u j) = e j)
+    (heq : ∀ (j : ι) (v : V), B (u j) v = (kappa j : 𝕜) * ⟪J (u j), J v⟫_𝕜) {v : V}
+    (s : Finset ι) (hv : ∀ j ∉ s, kappa j < c → ⟪e j, J v⟫_𝕜 = 0) :
+    c * ‖J v‖ ^ 2 - ∑ j ∈ s, (c - kappa j) * ‖⟪e j, J v⟫_𝕜‖ ^ 2 ≤ re (B v v) := by
+  classical
+  have hu : Orthonormal 𝕜 fun j ↦ J (u j) := by simpa only [hJu] using e.orthonormal
+  -- Compare the partial sums of Parseval's identity with Bessel's inequality on every `t ⊇ s`.
+  refine sub_le_iff_le_add.2 <| le_of_tendsto ((e.hasSum_norm_inner_sq (J v)).mul_left c) <|
+    (eventually_ge_atTop s).mono fun t hst ↦ ?_
+  have hB := sum_mul_norm_inner_sq_le_re_apply_self hsymm hnonneg hu heq v t
+  simp only [hJu] at hB
+  refine le_trans ?_ (add_le_add_left hB _)
+  rw [← Finset.sum_sdiff hst, ← Finset.sum_sdiff hst, add_assoc, ← Finset.sum_add_distrib]
+  refine add_le_add (Finset.sum_le_sum fun j hj ↦ ?_) (Finset.sum_le_sum fun j _ ↦ by linarith)
+  rcases lt_or_ge (kappa j) c with hjc | hjc
+  · simp [hv j (Finset.mem_sdiff.1 hj).2 hjc]
+  · exact mul_le_mul_of_nonneg_right hjc (sq_nonneg _)
+
 /-- **The lower spectral bound.** Let `B` be Hermitian with `re B v v ≥ 0`, and let
 `(eⱼ)` be a Hilbert basis of `H` with `eⱼ = J uⱼ` and `B uⱼ v = κⱼ ⟪eⱼ, J v⟫` for every `v`.
-If `J v` is orthogonal to every `eⱼ` with `κⱼ < c`, then `c ‖J v‖² ≤ re B v v`. -/
+If `J v` is orthogonal to every `eⱼ` with `κⱼ < c`, then `c ‖J v‖² ≤ re B v v`. This is
+`TauCeti.mul_norm_sq_sub_sum_le_re_apply_self` for `s = ∅`. -/
 theorem mul_norm_sq_le_re_apply_self_of_forall_inner_eq_zero {ι : Type*}
     {u : ι → V} {kappa : ι → ℝ} {c : ℝ}
     (hsymm : ∀ v w : V, B v w = star (B w v)) (hnonneg : ∀ v : V, 0 ≤ re (B v v))
@@ -154,15 +183,7 @@ theorem mul_norm_sq_le_re_apply_self_of_forall_inner_eq_zero {ι : Type*}
     (heq : ∀ (j : ι) (v : V), B (u j) v = (kappa j : 𝕜) * ⟪J (u j), J v⟫_𝕜) {v : V}
     (hv : ∀ j, kappa j < c → ⟪e j, J v⟫_𝕜 = 0) :
     c * ‖J v‖ ^ 2 ≤ re (B v v) := by
-  have hu : Orthonormal 𝕜 fun j ↦ J (u j) := by simpa only [hJu] using e.orthonormal
-  refine hasSum_le_of_sum_le ((e.hasSum_norm_inner_sq (J v)).mul_left c) fun s ↦ ?_
-  calc ∑ j ∈ s, c * ‖⟪e j, J v⟫_𝕜‖ ^ 2 ≤ ∑ j ∈ s, kappa j * ‖⟪e j, J v⟫_𝕜‖ ^ 2 :=
-        Finset.sum_le_sum fun j _ ↦ by
-          rcases lt_or_ge (kappa j) c with hj | hj
-          · simp [hv j hj]
-          · exact mul_le_mul_of_nonneg_right hj (sq_nonneg _)
-    _ ≤ re (B v v) := by
-      simpa only [hJu] using sum_mul_norm_inner_sq_le_re_apply_self hsymm hnonneg hu heq v s
+  simpa using mul_norm_sq_sub_sum_le_re_apply_self hsymm hnonneg e hJu heq ∅ fun j _ ↦ hv j
 
 /-- **The lower half of the min–max principle on a subspace.** Let `B` be Hermitian with
 `re B v v ≥ 0`, and let `(eⱼ)` be an ℕ-indexed Hilbert basis with `eⱼ = J uⱼ` and
@@ -249,7 +270,8 @@ theorem isLeast_minMax_of_hilbertBasis (hsymm : ∀ v w : V, B v w = B w v)
   have hsymm' (v w : V) : B v w = star (B w v) := by rw [star_trivial]; exact hsymm v w
   refine ⟨⟨Submodule.span ℝ (Set.range fun i : Fin (k + 1) ↦ u i), ?_,
     fun v hv ↦ re_apply_self_le_mul_norm_sq_of_mem_span (B := B) (fun _ hi ↦ hkappa hi)
-      (by simpa only [hJu] using e.orthonormal) heq hv⟩, ?_⟩
+      (by simp only [hJu]; exact e.orthonormal.comp _ Fin.val_injective) (fun j _ ↦ heq j v) hv⟩,
+    ?_⟩
   · -- The images of `u₀, …, uₖ` are the linearly independent vectors `e₀, …, eₖ`.
     rw [Submodule.map_span, ← Set.range_comp]
     have hrange : (J ∘ fun i : Fin (k + 1) ↦ u i) = fun i : Fin (k + 1) ↦ e i :=

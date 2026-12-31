@@ -16,8 +16,8 @@ spectral measure of a self-adjoint operator on `ℝ`. A vector `f` is of pure po
 diagonal measure `μ_f = P.diag f` is carried by a countable set. The *pure point spectrum*
 `σ_pp(P)` is the support of `P` on these vectors: `t ∈ σ_pp(P)` when every neighbourhood of `t` is
 charged by `μ_f` for some `f` of pure point type. For the spectral measure of a self-adjoint
-operator `A` this is expected to be the spectrum of the pure point part of `A`; that
-identification is not proved here.
+operator `A` this is the spectrum of the pure point part of `A`
+(`IsSelfAdjoint.spectrum_restrict_ppSubspace`).
 
 When singletons are measurable, `σ_pp(P)` is the closure of the set of points `t` with
 `P({t}) ≠ 0`; for the spectral measure of a self-adjoint operator these points are its

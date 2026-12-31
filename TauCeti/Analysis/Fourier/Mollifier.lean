@@ -12,11 +12,11 @@ public import Mathlib.MeasureTheory.Integral.Average
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Analysis.Convolution.LebesguePoint
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.FourierCharDeriv
-import TauCeti.MeasureTheory.Integral.Dilation
 
 /-!
 # Fourier transforms of mollifiers
@@ -184,9 +184,7 @@ theorem tendsto_fourierInv_smul_comp_add_smul_of_tendsto_average_norm_sub
     simp [k, Real.fourierInv_eq, Circle.smul_def]
   rw [hmass] at h
   refine h.congr' (eventually_nhdsWithin_of_forall fun ε hε ↦ ?_)
-  rw [convolution_def]
-  simp only [ContinuousLinearMap.lsmul_apply]
-  rw [integral_comp_inv_smul_smul hε k (fun y ↦ g (a - y))]
+  rw [convolution_dilation_eq_integral hε k]
   -- The change of variable ξ ↦ -ξ turns the reflected convolution kernel into the
   -- inverse Fourier character, with the original frequency window.
   rw [← integral_neg_eq_self (fun ξ ↦ k ξ • g (a - ε • ξ))]

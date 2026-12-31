@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Module.LocalizedModule.Basic
+public import Mathlib.Algebra.Module.LocalizedModule.IsLocalization
 public import TauCeti.Algebra.Category.ModuleCat.FilteredColimits
 public import TauCeti.Algebra.Category.ModuleCat.SmulSequence
 
@@ -70,6 +70,14 @@ theorem localizationSequentialCocone_ι_app (n : ℕ) (x : M) :
     (f.localizationSequentialCocone a).ι.app n x = mk' f x (∏ k ∈ Finset.range n, a k) := by
   unfold localizationSequentialCocone localizationSequentialCoconeLegs
   rw [NatTrans.ofSequence_app, ModuleCat.ofHom_apply, LinearMap.coe_mk, AddHom.coe_mk]
+
+/-- For the localization `L` of the ring `R` at `S`, the map from the `n`-th stage sends `x` to the
+fraction with numerator `x` whose denominator is the product of the first `n` scalars. -/
+theorem localizationSequentialCocone_algebraLinearMap_ι_app {L : Type u} [CommRing L] [Algebra R L]
+    [IsLocalization S L] (n : ℕ) (x : R) :
+    ((Algebra.linearMap R L).localizationSequentialCocone a).ι.app n x =
+      IsLocalization.mk' L x (∏ k ∈ Finset.range n, a k) := by
+  rw [localizationSequentialCocone_ι_app, IsLocalization.mk'_eq_mk']
 
 /-- The first leg of the sequential localization cocone is the localization map. -/
 @[simp↓]

@@ -47,12 +47,17 @@ reduced part of `B`, for instance along the normalized pullback of a finite cove
 ## Main results
 
 * `LinearPMap.IsReducing.orthogonal`: if `U` reduces `A`, so does `Uᗮ`.
+* `LinearPMap.IsFormalAdjoint.isReducing_of_le_ker`: a subspace of the kernel of a symmetric map
+  reduces it.
 * `LinearPMap.isReducing_iff_starProjection_mem_graph`: `U` reduces `A` exactly when the
   orthogonal projection onto `U` commutes with `A`.
 * `LinearPMap.isReducing_iff_intertwines_starProjection`: equivalently, the orthogonal projection
   onto `U` intertwines `A` with itself.
 * `LinearPMap.isReducing_toPMap_top_iff`: for everywhere-defined maps, reduction agrees with
   `Submodule.IsReducing`.
+* `LinearPMap.IsReducing.apply_orthogonalProjectionOnto_of_toPMap_top_eq_restrict`: if an
+  everywhere-defined linear map `T` equals the reduced restriction of `A`, then the orthogonal
+  projection onto `U` intertwines `A` with `T`.
 * `LinearPMap.IsReducing.dense_restrict_domain`: the reduced part of a densely defined map is
   densely defined.
 * `LinearPMap.IsFormalAdjoint.restrict`: the restriction of a symmetric map to an invariant
@@ -121,6 +126,19 @@ theorem isReducing_orthogonal_iff : A.IsReducing Uᗮ ↔ A.IsReducing U := by
     exact h.sub_starProjection_mem_domain hx
   · simpa only [Submodule.orthogonal_orthogonal] using h.isInvariant_orthogonal
 
+/-- **Subspaces of the kernel reduce a symmetric map.** A subspace `U` of the kernel of a symmetric
+partial linear map `A` that admits an orthogonal projection reduces `A`: the projection onto `U`
+takes values in `ker A ⊆ dom A`, the map `A` vanishes on `U`, and the values of `A` are orthogonal
+to `ker A`, hence to `U`. -/
+theorem IsFormalAdjoint.isReducing_of_le_ker (hA : A.IsFormalAdjoint A) (hU : U ≤ A.ker) :
+    A.IsReducing U where
+  starProjection_mem_domain _ := ker_le_domain (hU (U.starProjection_apply_mem _))
+  isInvariant := isInvariant_iff.2 fun x hx ↦ by
+    rw [coe_mem_ker_iff.1 (hU hx)]
+    exact U.zero_mem
+  isInvariant_orthogonal := isInvariant_iff.2 fun x _ ↦
+    Submodule.orthogonal_le hU (hA.apply_mem_orthogonal_ker x)
+
 /-- **Reduction is commutation with the projection.** A subspace reduces a partial linear map
 exactly when the orthogonal projection `P` onto it commutes with the map: `P × P` sends the graph
 into itself, that is, `P` preserves the domain and `A (P x) = P (A x)` for every `x ∈ dom A`. -/
@@ -165,6 +183,17 @@ theorem isReducing_toPMap_top_iff (f : Module.End 𝕜 E) :
   rw [Submodule.isReducing_iff, ← isInvariant_toPMap_top_iff, ← isInvariant_toPMap_top_iff]
   exact ⟨fun h ↦ ⟨h.isInvariant, h.isInvariant_orthogonal⟩,
     fun h ↦ ⟨fun _ ↦ Submodule.mem_top, h.1, h.2⟩⟩
+
+/-- If an everywhere-defined linear map `T` on a reducing subspace `U` agrees with the reduced
+restriction of `A`, then the orthogonal projection onto `U` intertwines `A` with `T`. -/
+theorem IsReducing.apply_orthogonalProjectionOnto_of_toPMap_top_eq_restrict
+    (hR : A.IsReducing U) {T : U →ₗ[𝕜] U}
+    (hT : T.toPMap ⊤ = A.restrict hR.isInvariant.apply_mem) (x : A.domain) :
+    T (U.orthogonalProjectionOnto x) = U.orthogonalProjectionOnto (A x) := by
+  apply Subtype.ext
+  rw [coe_apply_of_toPMap_top_eq_restrict hT]
+  simpa only [Submodule.coe_orthogonalProjectionOnto_apply] using
+    ((isReducing_iff_intertwines_starProjection.1 hR).apply_eq x).symm
 
 /-- The reduced part of a densely defined partial linear map is densely defined. -/
 theorem IsReducing.dense_restrict_domain (hR : A.IsReducing U) (hA : Dense (A.domain : Set E)) :
@@ -213,6 +242,17 @@ theorem IsReducing.isSelfAdjoint_restrict [CompleteSpace E] {U : Submodule 𝕜 
   have hyA := hR.coe_mem_adjoint_domain hA.dense_domain hy
   rw [isSelfAdjoint_def.mp hA] at hyA
   exact (mem_restrict_domain _).2 hyA
+
+/-- A bounded operator on an invariant closed subspace whose full-domain partial map equals the
+restriction of a formally self-adjoint (symmetric) partial operator is itself self-adjoint. -/
+theorem IsInvariant.isSelfAdjoint_of_toPMap_top_eq_restrict {U : Submodule 𝕜 E}
+    [CompleteSpace U] (hU : A.IsInvariant U) (hA : A.IsFormalAdjoint A) {T : U →L[𝕜] U}
+    (hTeq : (T : U →ₗ[𝕜] U).toPMap ⊤ = A.restrict hU.apply_mem) :
+    IsSelfAdjoint T := by
+  rw [ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric]
+  intro v w
+  have hsym := (hTeq ▸ hA.restrict hU) ⟨v, Submodule.mem_top⟩ ⟨w, Submodule.mem_top⟩
+  simpa [LinearMap.toPMap_apply] using hsym
 
 /-- A resolvent of a partial linear map maps every reducing subspace into itself. -/
 theorem IsReducing.apply_mem_of_isResolventAt (hR : A.IsReducing U) {z : 𝕜} {T : E →L[𝕜] E}

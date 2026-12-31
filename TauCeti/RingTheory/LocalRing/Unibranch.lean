@@ -16,11 +16,11 @@ public import Mathlib.RingTheory.Nilpotent.Lemmas
 Let `A` be a local ring, `A_red = A ⧸ nilradical A` its reduction and `A'` the integral closure of
 `A_red` in its fraction field. Then `A` is *unibranch* if `A_red` is a domain and `A'` is local,
 and *geometrically unibranch* if moreover the residue field of `A'` is purely inseparable over the
-residue field of `A` (Stacks, Definition 15.108.1 (0BPZ)). Geometrically, the points of the
-normalization lying over the closed point are the branches through it: a unibranch singularity has
-one branch, and a geometrically unibranch one stays unibranch after any separable extension of the
-residue field. These conditions govern the behaviour of étale fundamental groups and of finite
-étale covers near a singular point.
+residue field of `A` (Stacks, Definition 0BPZ). Geometrically, the points of the normalization lying
+over the closed point are the branches through it: a unibranch singularity has one branch, and a
+geometrically unibranch one stays unibranch after any separable extension of the residue field.
+These conditions govern the behaviour of étale fundamental groups and of finite étale covers near a
+singular point.
 
 ## Main definitions
 
@@ -40,7 +40,7 @@ residue field. These conditions govern the behaviour of étale fundamental group
 
 ## References
 
-* [Stacks Project, Definition 15.108.1](https://stacks.math.columbia.edu/tag/0BPZ)
+* [Stacks Project, Definition 0BPZ](https://stacks.math.columbia.edu/tag/0BPZ)
 -/
 
 public section
@@ -50,8 +50,8 @@ namespace IsLocalRing
 variable (A : Type*) [CommRing A]
 
 /-- A ring `A` is **unibranch** if its reduction `A ⧸ nilradical A` is a domain and the integral
-closure of that domain in its fraction field is a local ring (Stacks, Definition 15.108.1
-(0BPZ)). For a local ring `A` this says that exactly one branch of `Spec A` passes through the
+closure of that domain in its fraction field is a local ring (Stacks, Definition 0BPZ, which assumes
+`A` local). For a local ring `A` this says that exactly one branch of `Spec A` passes through the
 closed point. -/
 @[stacks 0BPZ]
 class IsUnibranch : Prop where
@@ -104,8 +104,8 @@ instance isLocalHom_algebraMap_integralClosure [IsLocalRing A] [IsDomain (A ⧸ 
 
 /-- A local ring `A` is **geometrically unibranch** if it is unibranch and the residue field of
 the integral closure `A'` of `A ⧸ nilradical A` in its fraction field is purely inseparable over
-the residue field of `A` (Stacks, Definition 15.108.1 (0BPZ)). The residue field extension is the
-one induced by the local homomorphism `A → A'` of `isLocalHom_algebraMap_integralClosure`. -/
+the residue field of `A` (Stacks, Definition 0BPZ). The residue field extension is the one induced
+by the local homomorphism `A → A'` of `isLocalHom_algebraMap_integralClosure`. -/
 @[stacks 0BPZ]
 class IsGeometricallyUnibranch [IsLocalRing A] : Prop extends IsUnibranch A where
   /-- The residue field of the integral closure of the reduction is purely inseparable over the

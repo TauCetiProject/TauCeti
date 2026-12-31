@@ -8,10 +8,10 @@ module
 public import Mathlib.RingTheory.PowerSeries.Derivative
 public import TauCeti.RingTheory.PowerSeries.Subst.Subring
 import Mathlib.Algebra.Module.Rat
-import TauCeti.RingTheory.PowerSeries.AutonomousODE
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Cubic.Basic
 import TauCeti.RingTheory.PowerSeries.Derivative
+import TauCeti.RingTheory.PowerSeries.DifferentialEquation
 import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
@@ -22,8 +22,9 @@ The curve `y² + axy = x³ + x` has a unique formal parametrization over a commu
 in `y`, then solve the autonomous equation `y' = 1 + 3x² - ay`.
 Along a normalized parametrization, `y = X + O(X²)` and `x = X² + O(X³)`
 (`IsNormalizedCubicParametrization.coeff_one_y`, `coeff_two_x`, and
-`coeff_one_eq_zero_of_cubic_series`). If `a` lies in a subring `𝒪`, then `x` lies in the ring
-`𝒪⟦y⟧` of series in `y` over `𝒪`, and `d/dX` maps `𝒪⟦y⟧` into itself
+`coeff_one_eq_zero_of_cubic_series`), so `y ≠ 0` over a nontrivial ring
+(`IsNormalizedCubicParametrization.y_ne_zero`). If `a` lies in a subring `𝒪`, then `x` lies in the
+ring `𝒪⟦y⟧` of series in `y` over `𝒪`, and `d/dX` maps `𝒪⟦y⟧` into itself
 (`TauCeti.mem_substSubring_of_cubic_series` in `Cubic/Basic.lean`,
 `IsNormalizedCubicParametrization.mem_substSubring`,
 `IsNormalizedCubicParametrization.derivative_mem_substSubring`).
@@ -68,6 +69,11 @@ theorem IsNormalizedCubicParametrization.coeff_one_y {a : R} {x y : R⟦X⟧}
     (h : IsNormalizedCubicParametrization a x y) : coeff 1 y = 1 := by
   have hc := congrArg (coeff 0) h.derivative_y
   simpa [coeff_derivative, h.constantCoeff_x, h.constantCoeff_y] using hc
+
+/-- The second coordinate is nonzero over a nontrivial ring, as its linear coefficient is `1`. -/
+theorem IsNormalizedCubicParametrization.y_ne_zero [Nontrivial R] {a : R} {x y : R⟦X⟧}
+    (h : IsNormalizedCubicParametrization a x y) : y ≠ 0 :=
+  fun h0 ↦ by simpa [h0] using h.coeff_one_y
 
 /-- The first coordinate is `X² + O(X³)`. -/
 theorem IsNormalizedCubicParametrization.coeff_two_x {a : R} {x y : R⟦X⟧}

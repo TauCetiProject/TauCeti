@@ -53,7 +53,8 @@ separable, and the places above `P` are totally ramified, so `k` stays the exact
 
 Over `F = k(x)` with `u = f(x)` for a squarefree polynomial `f` of degree `m ≥ 1`, every zero of
 `f` is such a place, `r_P = 1` at the zeros of `f`, and `r_∞ = gcd(n, m)` at infinity; since the
-zeros of `f` have total degree `m`, this gives `2g' = (n - 1) (m - 2) + n - gcd(n, m)`.
+zeros of `f` have total degree `m`, this gives `2g' = (n - 1) (m - 2) + n - gcd(n, m)`. When `n` is
+coprime to `m` this is `2g' = (n - 1) (m - 1)`.
 
 When instead `F` contains a primitive `n`-th root of unity and `u` is not a `p`-th power in `F`
 for any prime `p ∣ n` (Stichtenoth's hypotheses for a Kummer extension, Proposition 3.7.3), the
@@ -80,6 +81,8 @@ keeps the factor `[k' : k]`.
   `TauCeti.two_mul_genus_eq_of_pow_eq_of_gcd_ord_eq_one_ratFunc` its form over `k(x)`.
 * `TauCeti.two_mul_genus_eq_of_pow_eq_of_squarefree`: the genus of a superelliptic equation
   `y ^ n = f(x)` with `f` squarefree of degree `m`, `2g = (n - 1) (m - 2) + n - gcd(n, m)`.
+* `TauCeti.two_mul_genus_eq_of_pow_eq_of_coprime` and `TauCeti.genus_eq_of_pow_eq_of_coprime`:
+  when moreover `n` is coprime to `m`, `g = (n - 1) (m - 1) / 2`.
 
 ## References
 
@@ -351,8 +354,7 @@ theorem two_mul_genus_eq_of_pow_eq_of_squarefree {y : F} {n : ℕ} {f : k[X]}
     obtain ⟨q, hq, rfl⟩ := (Place.eq_infty_or_exists_eq_adicOfIrreducible P).resolve_left hP
     rw [Place.ord_adicOfIrreducible_algebraMap_of_squarefree hq hf]
     split_ifs <;> simp
-  have hinf : (Place.infty k).ord u = -f.natDegree := by
-    rw [Place.ord_infty, RatFunc.intDegree_polynomial]
+  have hinf : (Place.infty k).ord u = -f.natDegree := Place.ord_infty_algebraMap f
   have hnot : Place.infty k ∉ Z.support := by
     rw [Divisor.mem_support_zeros_iff, Units.val_mk0, hinf]
     omega
@@ -389,6 +391,47 @@ theorem two_mul_genus_eq_of_pow_eq_of_squarefree {y : F} {n : ℕ} {f : k[X]}
     Place.degree_infty] at hg
   push_cast at hg
   linear_combination hg
+
+/-- **The genus of `y ^ n = f(x)` for `n` prime to `deg f`** (Stichtenoth, Example 3.7.6): if
+`F = k(x)(y)` with `y ^ n = f(x)` for a squarefree polynomial `f ∈ k[X]`, `n` is invertible in
+`k`, and `n` is coprime to the degree of `f`, then `2g = (n - 1) (deg f - 1)`. The place at
+infinity of `k(x)` is then totally ramified, like the zeros of `f`. -/
+theorem two_mul_genus_eq_of_pow_eq_of_coprime {y : F} {n : ℕ} {f : k[X]}
+    (hgen : (RatFunc k)⟮y⟯ = ⊤)
+    (hy : y ^ n = algebraMap (RatFunc k) F (algebraMap k[X] (RatFunc k) f)) (hn : (n : k) ≠ 0)
+    (hf : Squarefree f) (hc : n.Coprime f.natDegree) :
+    2 * (genus k F : ℤ) = (n - 1) * (f.natDegree - 1) := by
+  rcases Nat.eq_zero_or_pos f.natDegree with hdeg | hdeg
+  · -- A constant radicand forces `n = 1`, where the genus formula has no ramified places.
+    rw [hdeg, Nat.coprime_zero_right] at hc
+    subst hc
+    have hg := two_mul_genus_eq_of_pow_eq_of_gcd_ord_eq_one_ratFunc hgen hy hn ∅
+      (fun _ _ ↦ one_dvd _) (Place.infty k) (Int.gcd_one_left _)
+    simpa using hg
+  · have hg := two_mul_genus_eq_of_pow_eq_of_squarefree hgen hy hn hf hdeg
+    rw [hc.gcd_eq_one, Nat.cast_one] at hg
+    linear_combination hg
+
+/-- **The genus of `y ^ n = f(x)` is `(n - 1) (deg f - 1) / 2`** when `f ∈ k[X]` is squarefree,
+`n` is invertible in `k`, and `n` is coprime to the degree of `f` (Stichtenoth, Example 3.7.6).
+Here `F = k(x)(y)` with `y ^ n = f(x)`. -/
+theorem genus_eq_of_pow_eq_of_coprime {y : F} {n : ℕ} {f : k[X]}
+    (hgen : (RatFunc k)⟮y⟯ = ⊤)
+    (hy : y ^ n = algebraMap (RatFunc k) F (algebraMap k[X] (RatFunc k) f)) (hn : (n : k) ≠ 0)
+    (hf : Squarefree f) (hc : n.Coprime f.natDegree) :
+    genus k F = (n - 1) * (f.natDegree - 1) / 2 := by
+  have hg := two_mul_genus_eq_of_pow_eq_of_coprime hgen hy hn hf hc
+  have hn1 : 1 ≤ n := Nat.one_le_iff_ne_zero.mpr fun h ↦ hn (by rw [h, Nat.cast_zero])
+  -- Both factors may be cast to `ℤ`: either `deg f ≥ 1`, or `n = 1` and the product vanishes.
+  have hcast : (((n - 1) * (f.natDegree - 1) : ℕ) : ℤ) = 2 * genus k F := by
+    rw [hg]
+    rcases Nat.eq_zero_or_pos f.natDegree with hdeg | hdeg
+    · rw [hdeg, Nat.coprime_zero_right] at hc
+      simp [hc]
+    · push_cast [Nat.cast_sub hn1, Nat.cast_sub hdeg]
+      ring
+  generalize (n - 1) * (f.natDegree - 1) = m at hcast ⊢
+  omega
 
 end RatFunc
 

@@ -246,9 +246,9 @@ theorem cokernel {M₁ M₂ : Type u} [AddCommGroup M₁] [Module R M₁] [AddCo
   obtain ⟨k, F, hF, hK⟩ := hasFiniteFreeResolutionLE_succ_iff.mp h
   -- `0 → ker F → ker (g ∘ F) → ker g → 0` is exact and `ker g ≃ M₁`, so `ker (g ∘ F)` is an
   -- extension.
-  obtain ⟨hi, hip, hp⟩ := TauCeti.exact_ker_comp hF g
   exact hasFiniteFreeResolutionLE_succ_iff.mpr ⟨k, g ∘ₗ F, hg.comp hF,
-    extension hi hp hip hK (h₁.of_equiv (hfg.linearEquivOfInjective hf))⟩
+    extension (Submodule.inclusion_injective _) (F.surjective_kerCompToKer g hF)
+      (F.exact_inclusion_kerCompToKer g) hK (h₁.of_equiv (hfg.linearEquivOfInjective hf))⟩
 
 /-- **Removing a finite free summand.** If `M × F` has a finite free resolution of length at most
 `n` and `F` is finite free, then `M` has one of length at most `max n 1`. The length can grow from
@@ -268,19 +268,10 @@ theorem ker_of_surjective {P : Type u} [AddCommGroup P] [Module R P] [Module.Fin
     (h : HasFiniteFreeResolutionLE R (n + 1) M) :
     HasFiniteFreeResolutionLE R (max n 1) (ker f) := by
   obtain ⟨k, f', hf', hK⟩ := hasFiniteFreeResolutionLE_succ_iff.mp h
-  -- Schanuel's lemma: an automorphism `e` of `P × Rᵏ` with `f ∘ fst = f' ∘ snd ∘ e`.
-  obtain ⟨e, he⟩ := TauCeti.exists_linearEquiv_comp_fst_eq_comp_snd_comp (a := f) (b := f')
+  obtain ⟨e⟩ := TauCeti.nonempty_ker_prod_linearEquiv_of_range_eq (a := f) (b := f')
     (by rw [range_eq_top.mpr hf, range_eq_top.mpr hf'])
-  -- It carries `ker (f ∘ fst) ≃ ker f × Rᵏ` onto `ker (f' ∘ snd) ≃ P × ker f'`.
-  let eK : ker (f ∘ₗ fst R P (Fin k → R)) ≃ₗ[R] ker (f' ∘ₗ snd R P (Fin k → R)) :=
-    kerEquivOfComp e (.refl R M) (by rw [LinearEquiv.refl_toLinearMap, id_comp, he, comp_assoc])
-  have h₁ : HasFiniteFreeResolutionLE R n (ker (f' ∘ₗ snd R P (Fin k → R))) :=
-    (prod (hasFiniteFreeResolutionLE_zero.mono n.zero_le) hK).of_equiv
-      ((exact_subtype_ker_map f').id_prodMap_comp_snd.linearEquivOfInjective
-        (Function.Injective.prodMap Function.injective_id (ker f').injective_subtype))
-  exact of_prod (F := Fin k → R) (h₁.of_equiv (eK.symm.trans
-    ((exact_subtype_ker_map f).prodMap_id_comp_fst.linearEquivOfInjective
-      (Function.Injective.prodMap (ker f).injective_subtype Function.injective_id)).symm))
+  exact of_prod (F := Fin k → R)
+    ((prod (hasFiniteFreeResolutionLE_zero.mono n.zero_le) hK).of_equiv e.symm)
 
 /-- **Kernels.** In a short exact sequence `0 → M₁ → M → M₂ → 0`, if `M` has a finite free
 resolution of length at most `n + 1` and `M₂` one of length at most `n + 2`, then `M₁` has one of
@@ -293,9 +284,10 @@ theorem kernel {M₁ M₂ : Type u} [AddCommGroup M₁] [Module R M₁] [AddComm
   obtain ⟨k, F, hF, hK⟩ := hasFiniteFreeResolutionLE_succ_iff.mp h
   -- `M₁ ≃ ker g` is the cokernel of the inclusion `ker F → ker (g ∘ F)`, and `ker (g ∘ F)` has a
   -- resolution by Schanuel's lemma.
-  obtain ⟨hi, hip, hp⟩ := TauCeti.exact_ker_comp hF g
-  exact (cokernel hi hp hip hK ((h₂.ker_of_surjective (f := g ∘ₗ F) (hg.comp hF)).mono
-    (by omega))).of_equiv (hfg.linearEquivOfInjective hf).symm
+  exact (cokernel (Submodule.inclusion_injective _) (F.surjective_kerCompToKer g hF)
+    (F.exact_inclusion_kerCompToKer g) hK
+    ((h₂.ker_of_surjective (f := g ∘ₗ F) (hg.comp hF)).mono (by omega))).of_equiv
+    (hfg.linearEquivOfInjective hf).symm
 
 /-- **A projective module with a finite free resolution is stably free** (Lang XXI.2.1). -/
 theorem isStablyFree [Module.Projective R M] (h : HasFiniteFreeResolutionLE R n M) :

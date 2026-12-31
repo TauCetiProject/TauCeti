@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Preadditive.Basic
+public import Mathlib.CategoryTheory.Preadditive.Biproducts
+public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Iso
 
 /-!
 # Isomorphisms in preadditive categories
@@ -16,9 +17,16 @@ inverse `-inv f` (`CategoryTheory.Preadditive.isIso_neg`).
 Bijective precomposition on a family detects an isomorphism when both endpoint identities
 are finite sums of composites through its members
 (`CategoryTheory.Preadditive.isIso_of_bijective_comp_of_sum_comp_eq_id`).
+
+The direct sum of two morphisms, formed with any choice of binary biproducts, is an isomorphism if
+and only if both morphisms are (`CategoryTheory.Preadditive.isIso_add_iff_of_isBilimit`). For
+the chosen biproducts, `biprod.map f f' + biprod.map g g'` is an isomorphism if `f + g` and
+`f' + g'` are (`CategoryTheory.Preadditive.isIso_biprod_map_add_biprod_map`).
 -/
 
 public section
+
+open CategoryTheory.Limits
 
 namespace CategoryTheory.Preadditive
 
@@ -57,5 +65,29 @@ theorem isIso_of_bijective_comp_of_sum_comp_eq_id {ι : Type*} {S : ι → C} {U
         simp only [Preadditive.comp_sum, ← Category.assoc, hc]
       _ = 𝟙 V := hpq'
   exact ⟨g, hleft, hright⟩
+
+/-- The direct sum `fst ≫ f₁ ≫ inl + snd ≫ f₂ ≫ inr` of two morphisms, between binary biproducts `b`
+and `b'` of their sources and targets, is an isomorphism if and only if both morphisms are. -/
+theorem isIso_add_iff_of_isBilimit {X₁ X₂ Y₁ Y₂ : C} {b : BinaryBicone X₁ X₂} (hb : b.IsBilimit)
+    {b' : BinaryBicone Y₁ Y₂} (hb' : b'.IsBilimit) (f₁ : X₁ ⟶ Y₁) (f₂ : X₂ ⟶ Y₂) :
+    IsIso (b.fst ≫ f₁ ≫ b'.inl + b.snd ≫ f₂ ≫ b'.inr) ↔ IsIso f₁ ∧ IsIso f₂ := by
+  refine ⟨fun h ↦ ?_, fun ⟨_, _⟩ ↦ ⟨b'.fst ≫ inv f₁ ≫ b.inl + b'.snd ≫ inv f₂ ≫ b.inr, ?_, ?_⟩⟩
+  · obtain ⟨g, h₁, h₂⟩ := h
+    refine ⟨⟨b'.inl ≫ g ≫ b.fst, ?_, ?_⟩, ⟨b'.inr ≫ g ≫ b.snd, ?_, ?_⟩⟩
+    · simpa using congr(b.inl ≫ $h₁ ≫ b.fst)
+    · simpa using congr(b'.inl ≫ $h₂ ≫ b'.fst)
+    · simpa using congr(b.inr ≫ $h₁ ≫ b.snd)
+    · simpa using congr(b'.inr ≫ $h₂ ≫ b'.snd)
+  · simpa using IsBilimit.binary_total hb
+  · simpa using IsBilimit.binary_total hb'
+
+/-- If `f + g` and `f' + g'` are isomorphisms, so is the sum of `f ⊞ f'` and `g ⊞ g'`. -/
+instance isIso_biprod_map_add_biprod_map {X₁ X₂ Y₁ Y₂ : C} [HasBinaryBiproduct X₁ X₂]
+    [HasBinaryBiproduct Y₁ Y₂] (f g : X₁ ⟶ Y₁) (f' g' : X₂ ⟶ Y₂) [IsIso (f + g)]
+    [IsIso (f' + g')] : IsIso (biprod.map f f' + biprod.map g g') := by
+  have h : biprod.map f f' + biprod.map g g' = biprod.map (f + g) (f' + g') := by
+    apply biprod.hom_ext <;> simp
+  rw [h]
+  infer_instance
 
 end CategoryTheory.Preadditive

@@ -186,8 +186,6 @@ theorem exists_eventually_exists_norm_le_ae_floerConformal_preglueAffineEnd_add_
       (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x Complex.I) z)
       (G' z y) y)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ L₀) (hG'L : ∀ z, LipschitzWith N (G' z))
-    (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
-      (fun x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)) y)
     (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
       (fun x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x Complex.I)) y)
     {C₁ : ℝ}
@@ -228,7 +226,7 @@ exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueAffineEnd
   refine ω.exists_eventually_exists_norm_le_ae_floerConformal_add (G' := fun _ ↦ G')
     hasBoundedGeometry_cappedCylindricalWeight finite_compl_cappedDomain hκ ?_ hB' hp hpt hCF hJc
     (fun _ ↦ hGc) hJ'c (fun _ ↦ hG'c) hJC hJ hJ'K hJ'L (fun _ ↦ hG) (fun _ ↦ hG'K)
-    (fun _ ↦ hG'L) (fun _ ↦ hKs) (fun _ ↦ hKt) hQ
+    (fun _ ↦ hG'L) (fun _ ↦ hKt) hQ
   filter_upwards [eventually_ge_atTop 1] with R hR1
   exact (contDiffOn_preglueAffineEnd_inf (n := 0) one_ne_zero (contDiff_zero.2 hxc) hxp
     (hv.of_le (by norm_num)) hvp hR1 isOpen_cappedDomain (hu.of_le (by norm_num))).continuousOn
@@ -290,8 +288,6 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueAffineEnd_of_cappe
       (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x Complex.I) z)
       (G' z y) y)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ L₀) (hG'L : ∀ z, LipschitzWith N (G' z))
-    (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
-      (fun x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)) y)
     (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
       (fun x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x Complex.I)) y)
     {C₁ : ℝ}
@@ -337,7 +333,7 @@ exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueAffineEnd
   refine ω.exists_eventually_exists_floerOperator_eq_zero (G' := fun _ ↦ G')
     hasBoundedGeometry_cappedCylindricalWeight finite_compl_cappedDomain hℓ hκ ?_ hB' hp hpt hCF
     hJℓ (fun _ ↦ hKℓ 1) (fun _ ↦ hKℓ Complex.I) hJ'c (fun _ ↦ hG'c) hJC hJ hJ'K hJ'L
-    (fun _ ↦ hG) (fun _ ↦ hG'K) (fun _ ↦ hG'L) (fun _ ↦ hKs) (fun _ ↦ hKt) hQ
+    (fun _ ↦ hG) (fun _ ↦ hG'K) (fun _ ↦ hG'L) (fun _ ↦ hKt) hQ
   filter_upwards [eventually_ge_atTop 1] with R hR1
   exact contDiffOn_preglueAffineEnd_inf one_ne_zero hxℓ hxp hv hvp hR1 isOpen_cappedDomain hu
 
@@ -353,7 +349,7 @@ map `w`, of class `C^ℓ` on the capped surface, which solves the Floer equation
 the capped input-exchange family at every point of the capped surface and lies within
 `C' e^{-κ R}` of the map `w_R = preglueAffineEnd c 1 ∞ x u v R` pre-glued at the recentred output
 end at every point of the plane. The right inverses along `w_R` are those of
-`exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueAffineEnd_of_cappedDomain`.
+`exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueAffineEnd_of_cappedExchange`.
 This is the counterpart at the recentred output end of
 `exists_eventually_exists_floerOperator_eq_zero_preglueEnd_of_cappedDomain_of_regular`. -/
 theorem exists_eventually_exists_floerOperator_eq_zero_preglueAffineEnd_of_cappedDomain_of_regular
@@ -409,8 +405,6 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueAffineEnd_of_cappe
       (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x Complex.I) z)
       (G' z y) y)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ L₀) (hG'L : ∀ z, LipschitzWith N (G' z))
-    (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
-      (fun x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)) y)
     (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
       (fun x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x Complex.I)) y)
     {Qu : Lp V p (areaMeasure cappedDomain cappedCylindricalWeight) →L[ℝ]
@@ -438,46 +432,14 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueAffineEnd_of_cappe
       calc (2 : ℕ∞) = 1 + 1 := by norm_num
         _ ≤ ℓ + 1 := by gcongr
     exact_mod_cast this
-  have hS (z) (hz : z ∈ cappedDomain) (y : V) : cappedDomain ×ˢ univ ∈ 𝓝 (z, y) :=
-    prod_mem_nhds (isOpen_cappedDomain.mem_nhds hz) univ_mem
-  -- The capped input-exchange datum is of class `C^(ℓ+1)` on the capped surface.
-  have hKℓ (w : ℂ) (z) (hz : z ∈ cappedDomain) (y : V) : ContDiffAt ℝ (ℓ + 1)
-      (uncurry fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x w)
-      (z, y) :=
-    contDiffAt_uncurry_cappedExchangePerturbation hH hHs hL c (mem_cappedDomain.1 hz) y w
-  -- Beyond the height `max R₁ 2` of the recentred output end, the recentred chart stays in the
-  -- capped surface, where `u` solves the Floer equation, and the data are the translated
-  -- pair-of-pants data.
-  have hmem {ζ : ℝ × ℝ} (hζ : max R₁ 2 ≤ ζ.1) : positiveEndChart inf ζ + (c, 0) ∈ cappedDomain :=
-    thricePuncturedSphereReal_subset_cappedDomain
-      (positiveEndChart_inf_add_mem_thricePuncturedSphereReal ((abs_of_nonneg hc₀).trans_le hc₁)
-        (by linarith [le_max_right R₁ 2]))
-  have hK (ζ : ℝ × ℝ) (hζ : max R₁ 2 ≤ ζ.1) :
-      (fun y ↦ cappedExchangePerturbation H L c
-          (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ + (c, 0))) y 1) =
-        (fun y ↦ pairOfPantsPerturbation H
-          (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)) y 1) ∧
-      (fun y ↦ cappedExchangePerturbation H L c
-          (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ + (c, 0))) y Complex.I) =
-        fun y ↦ pairOfPantsPerturbation H
-          (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)) y Complex.I := by
-    have h := cappedExchangePerturbation_add_eq_of_one_lt_fst_positiveEndCoord (H := H)
-      (by linarith : 2 ≤ L) hc₀ hc₁
-      (by rw [fst_positiveEndCoord_positiveEndChart]; linarith [le_max_right R₁ 2])
-    exact ⟨funext fun y ↦ by rw [h], funext fun y ↦ by rw [h]⟩
   -- The regular pieces give uniformly bounded right inverses along the pre-glued maps.
   obtain ⟨C₁, hQ⟩ :=
-    exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueAffineEnd_of_cappedDomain
-      ω hH ((hHs inf).of_le h2) hc₀ hc₁ hJe hJep
-      (fun z hz y ↦ (hJℓ.contDiffAt (hS z hz y)).of_le hℓ') (le_max_right R₁ 2)
-      (fun ζ hζ ↦ hJeq ζ ((le_max_left R₁ 2).trans hζ))
-      (fun z hz y ↦ (hKℓ 1 z hz y).of_le h2) (fun z hz y ↦ (hKℓ Complex.I z hz y).of_le h2) hK
-      hx hxp (hu.of_le hℓ')
-      (fun ζ hζ ↦ (ω.floerOperator_eq_zero_iff J _ _ u _).1 (huF _ (hmem hζ))) (hv.of_le hℓ')
-      hvp hvF hvBv hκ hux hdux hvx hdvx hM hp.le hpt hQu hQv
+exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueAffineEnd_of_cappedExchange
+      ω hH (fun q ↦ (hHs q).of_le h2) hL hc₀ hc₁ hJep (hJℓ.of_le hℓ') hJeq hx hxp
+      (hu.of_le hℓ') huF (hv.of_le hℓ') hvp hvF hvBv hκ hux hdux hvx hdvx hM hp.le hpt hQu hQv
   exact exists_eventually_exists_floerOperator_eq_zero_preglueAffineEnd_of_cappedDomain ω hℓ hH
     hHs hL hc₀ hc₁ hJe.continuous hJeq hx hxp hu huF hv hvp hvF hκ hux hdux hvx hdvx huB hvB hp
-    hpt hJℓ hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ
+    hpt hJℓ hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKt hQ
 
 end SymplecticForm
 

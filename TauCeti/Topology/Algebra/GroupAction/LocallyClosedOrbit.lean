@@ -11,6 +11,7 @@ public import Mathlib.Topology.Algebra.Group.Quotient
 public import TauCeti.GroupTheory.GroupAction.Quotient.Basic
 public import TauCeti.Topology.LocallyClosed
 import TauCeti.Topology.Algebra.MulAction.Basic
+import TauCeti.Topology.Compactness.LocallyCompact
 
 /-!
 # Locally closed orbits are embedded
@@ -38,8 +39,16 @@ not an embedding. Orbits need not be locally closed: the irrational line `t ↦ 
 torus `ℝ² ⧸ ℤ²` is an injective orbit map of `ℝ` whose image is dense but not open, hence not
 locally closed, so it is not an embedding.
 
+Since the orbit map onto a locally closed orbit is open, a compact subset of the orbit is covered by
+the image of a compact subset of the group
+(`TauCeti.exists_isCompact_subset_image_smul_of_isLocallyClosed`).
+
 ## Main results
 
+* `TauCeti.isOpenMap_smul_orbit_of_isLocallyClosed`: the orbit map onto a locally closed orbit is
+  open.
+* `TauCeti.exists_isCompact_subset_image_smul_of_isLocallyClosed`: compact subsets of a locally
+  closed orbit lift to compact subsets of the group.
 * `TauCeti.isEmbedding_of_isLocallyClosed_range`: an equivariant injection `G ⧸ H → X` with
   locally closed range is an embedding, for `G` σ-compact and `X` locally compact Hausdorff.
 * `TauCeti.isEmbedding_iff_isLocallyClosed_range`: for `G` also locally compact, it is an
@@ -64,6 +73,32 @@ namespace TauCeti
 variable {G X : Type*} [Group G] [MulAction G X] {H : Subgroup G} {f : G ⧸ H → X}
 variable [TopologicalSpace G] [IsTopologicalGroup G] [TopologicalSpace X] [ContinuousSMul G X]
 
+/-- **The orbit map onto a locally closed orbit is open.** For a σ-compact topological group `G`
+acting continuously on a locally compact Hausdorff space, the map `g ↦ g • x` onto the orbit of `x`
+is open as soon as this orbit is locally closed. This is the open mapping theorem for σ-compact
+groups (`isOpenMap_smul_of_sigmaCompact`), since the orbit is then a Baire space. -/
+theorem isOpenMap_smul_orbit_of_isLocallyClosed [SigmaCompactSpace G] [LocallyCompactSpace X]
+    [T2Space X] {x : X} (h : IsLocallyClosed (orbit G x)) :
+    IsOpenMap fun g : G ↦ g • (⟨x, mem_orbit_self x⟩ : orbit G x) :=
+  have : LocallyCompactSpace (orbit G x) := h.locallyCompactSpace
+  isOpenMap_smul_of_sigmaCompact _
+
+/-- **Compact subsets of a locally closed orbit come from compact subsets of the group.** For a
+σ-compact locally compact group `G` acting continuously on a locally compact Hausdorff space, every
+compact subset of a locally closed orbit `G • x` lies in `D • x` for a compact subset `D` of `G`. -/
+theorem exists_isCompact_subset_image_smul_of_isLocallyClosed [WeaklyLocallyCompactSpace G]
+    [SigmaCompactSpace G] [LocallyCompactSpace X] [T2Space X] {x : X}
+    (h : IsLocallyClosed (orbit G x)) {K : Set X} (hK : IsCompact K) (hKx : K ⊆ orbit G x) :
+    ∃ D : Set G, IsCompact D ∧ K ⊆ (· • x) '' D := by
+  have hK' : IsCompact ((↑) ⁻¹' K : Set (orbit G x)) :=
+    IsInducing.subtypeVal.isCompact_preimage' hK (by simpa using hKx)
+  obtain ⟨D, hD, hKD⟩ :=
+    (isOpenMap_smul_orbit_of_isLocallyClosed h).exists_isCompact_subset_image hK'
+      fun y _ ↦ exists_smul_eq G _ y
+  refine ⟨D, hD, fun y hy ↦ ?_⟩
+  obtain ⟨g, hg, hgy⟩ := hKD (show (⟨y, hKx hy⟩ : orbit G x) ∈ _ from hy)
+  exact ⟨g, hg, congrArg Subtype.val hgy⟩
+
 /-- **Locally closed orbits are embedded.** Let a σ-compact topological group `G` act continuously
 on a locally compact Hausdorff space `X`. An injective `G`-equivariant map `f : G ⧸ H → X` whose
 range, the orbit of `f [1]`, is locally closed is a topological embedding. The orbit is then
@@ -80,7 +115,6 @@ theorem isEmbedding_of_isLocallyClosed_range [SigmaCompactSpace G] [LocallyCompa
     exact continuous_id.smul continuous_const
   have hrange : range f = orbit G x := range_eq_orbit hsmul
   rw [hrange] at h
-  have : LocallyCompactSpace (orbit G x) := h.locallyCompactSpace
   -- The corestriction `φ` of `f` to the orbit: its composite with `G → G ⧸ H` is the orbit map of
   -- the transitive action on the orbit, which is open.
   have hmem (q : G ⧸ H) : f q ∈ orbit G x := hrange ▸ mem_range_self q
@@ -88,8 +122,7 @@ theorem isEmbedding_of_isLocallyClosed_range [SigmaCompactSpace G] [LocallyCompa
   have hφ (g : G) : φ g = g • (⟨x, mem_orbit_self x⟩ : orbit G x) :=
     Subtype.ext (apply_mk_eq_smul hsmul g)
   have hopen : IsOpenMap φ := QuotientGroup.isOpenQuotientMap_mk.isOpenMap_iff.2 <| by
-    simpa only [comp_def, hφ] using
-      isOpenMap_smul_of_sigmaCompact (G := G) (⟨x, mem_orbit_self x⟩ : orbit G x)
+    simpa only [comp_def, hφ] using isOpenMap_smul_orbit_of_isLocallyClosed h
   have hφemb : IsOpenEmbedding φ := .of_continuous_injective_isOpenMap (hcont.subtype_mk hmem)
     (fun q q' hqq' ↦ hf (congrArg Subtype.val hqq')) hopen
   exact IsEmbedding.subtypeVal.comp hφemb.isEmbedding
@@ -112,7 +145,6 @@ theorem isEmbedding_ofQuotientStabilizer_iff [LocallyCompactSpace G] [SigmaCompa
     [LocallyCompactSpace X] [T2Space X] (x : X) :
     IsEmbedding (ofQuotientStabilizer G x) ↔ IsLocallyClosed (orbit G x) := by
   rw [isEmbedding_iff_isLocallyClosed_range (injective_ofQuotientStabilizer G x)
-    (ofQuotientStabilizer_smul G x), range_eq_orbit (ofQuotientStabilizer_smul G x),
-    ofQuotientStabilizer_mk, one_smul]
+    (ofQuotientStabilizer_smul G x), range_ofQuotientStabilizer]
 
 end TauCeti

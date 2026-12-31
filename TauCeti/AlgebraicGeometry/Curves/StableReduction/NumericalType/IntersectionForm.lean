@@ -115,11 +115,9 @@ theorem multiplicity_eq_mul_of_equiv_intersection {I : Type*} [Fintype I]
 /-- The intersection form of a numerical type is negative definite on the vectors vanishing at
 some component, that is, on the vectors supported on a proper subset of the components. -/
 theorem dotProduct_intersection_mulVec_neg {x : T.Component → ℤ} (hx : x ≠ 0) {i : T.Component}
-    (hi : x i = 0) : x ⬝ᵥ T.intersection *ᵥ x < 0 := by
-  refine (T.dotProduct_intersection_mulVec_nonpos x).lt_of_ne fun h ↦ hx (funext fun j ↦ ?_)
-  have hij := (T.dotProduct_intersection_mulVec_eq_zero_iff x).mp h j i
-  rw [hi, mul_zero, mul_eq_zero] at hij
-  exact hij.resolve_left (Int.natCast_ne_zero.mpr (T.multiplicity i).ne_zero)
+    (hi : x i = 0) : x ⬝ᵥ T.intersection *ᵥ x < 0 :=
+  dotProduct_mulVec_neg_of_mulVec_eq_zero T.offDiagonal_nonneg T.connected (fun i ↦ by simp)
+    T.intersection_mulVec_multiplicity T.multiplicity_vecMul_intersection hx hi
 
 /-- The intersection form evaluated at a vector supported on a finite set of components is the
 corresponding sum over the principal submatrix on that set. -/

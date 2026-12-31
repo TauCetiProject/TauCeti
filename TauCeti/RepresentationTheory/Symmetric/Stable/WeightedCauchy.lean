@@ -8,9 +8,10 @@ module
 public import TauCeti.RepresentationTheory.Symmetric.Stable.WeightedHallInner
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.InternalComul
 import TauCeti.Algebra.Algebra.NatCast
+import TauCeti.Algebra.TensorProduct.MapLinear
 import TauCeti.LinearAlgebra.PerfectPairing.Casimir
-import TauCeti.RingTheory.PowerSeries.Basic
-import TauCeti.RingTheory.PowerSeries.Log.Basic
+import TauCeti.RepresentationTheory.Symmetric.Stable.ExponentialFormula
+import TauCeti.RingTheory.PowerSeries.Exp.Subst
 
 /-!
 # Cauchy kernels with power-sum weights
@@ -54,6 +55,8 @@ self-adjoint for `⟨·, ·⟩_(q,t)`.
 ## Main results
 
 * `TauCeti.SymmetricFunction.weightedCauchy_one`: the weight `1` gives the Cauchy element.
+* `TauCeti.SymmetricFunction.weightedCauchy_neg_one_pow`: the weight `(-1)^(r + 1)` gives the dual
+  Cauchy element.
 * `TauCeti.SymmetricFunction.lid_rTensor_weightedHallInner_weightedCauchy`,
   `TauCeti.SymmetricFunction.forall_lid_rTensor_weightedHallInner_eq_iff`: `Kₙ(d)` is the unique
   element of `Λⁿ ⊗ Λⁿ` whose contraction against `⟨f, ·⟩_c` is `f` for every `f`.
@@ -63,6 +66,8 @@ self-adjoint for `⟨·, ·⟩_(q,t)`.
   kernel criterion for adjoint maps**.
 * `TauCeti.SymmetricFunction.map_lof_weightedCauchy`: `Kₙ(d)`, placed in `Λ_R ⊗ Λ_R`, is the image
   of `hₙ` under the internal coproduct followed by the scaling `pᵣ ↦ d(r) pᵣ` of the first factor.
+* `TauCeti.SymmetricFunction.map_lof_weightedCauchy_eq_rTensor`: `Kₙ(d)`, placed in `Λ_R ⊗ Λ_R`, is
+  the image of the Cauchy element `Cₙ` under the scaling `pᵣ ↦ d(r) pᵣ` of the first factor.
 * `TauCeti.SymmetricFunction.mk_map_lof_weightedCauchy_eq_subst_exp`: **the exponential formula**.
 * `TauCeti.SymmetricFunction.lid_rTensor_macdonaldHallInner_macdonaldCauchy`,
   `TauCeti.SymmetricFunction.forall_lid_rTensor_macdonaldHallInner_eq_iff`: the reproducing
@@ -75,12 +80,12 @@ self-adjoint for `⟨·, ·⟩_(q,t)`.
 ## References
 
 * [I. G. Macdonald, *Symmetric Functions and Hall Polynomials*][macdonald1995], Chapter I,
-  Section 4, (4.1) and (4.6), for the weight `1`; Chapter VI, Section 2: the kernel
-  `Π(x, y; q, t)`, its power-sum expansion and exponential form, the dual-basis criterion, and the
-  criterion for self-adjoint operators.
+  Section 4, (4.1) and (4.6), for the weight `1`, and (4.1′), for the weight `(-1)^(r + 1)`;
+  Chapter VI, Section 2: the kernel `Π(x, y; q, t)`, its power-sum expansion and exponential form,
+  the dual-basis criterion, and the criterion for self-adjoint operators.
 
 The statements follow those for the weight `1` in
-`TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Cauchy`, in particular
+`TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Cauchy.Basic`, in particular
 `TauCeti.forall_lid_rTensor_stableHallInner_eq_iff` and
 `TauCeti.sum_tmul_eq_stableCauchy_iff_stableHallInner`. If `c(r) d(r) = 1` for all `r ≥ 1`, then
 `Kₙ(d)` is the Casimir `LinearMap.casimir` of `⟨·, ·⟩_c` in degree `n`, and the criteria are those
@@ -128,6 +133,16 @@ theorem weightedCauchy_congr {d d' : ℕ → R} (h : ∀ r, 0 < r → d r = d' r
 @[simp]
 theorem weightedCauchy_one : weightedCauchy R (fun _ => 1) n = stableCauchy R n := by
   simp [weightedCauchy_def, stableCauchy_eq_sum_smul_stablePsumPart_tmul]
+
+/-- **The weight `(-1)^(r + 1)` gives the dual Cauchy element** `TauCeti.stableDualCauchy`: the
+product of the weights of the parts of `μ` is the sign `(-1)^(n - ℓ(μ))` of a permutation of cycle
+type `μ`. -/
+@[simp]
+theorem weightedCauchy_neg_one_pow :
+    weightedCauchy R (fun r => (-1) ^ (r + 1)) n = stableDualCauchy R n := by
+  rw [weightedCauchy_def, stableDualCauchy_eq_sum_smul_stablePsumPart_tmul]
+  refine Finset.sum_congr rfl fun μ _ => ?_
+  rw [μ.prod_map_neg_one_pow_add_one, mul_comm]
 
 /-- **The weighted Cauchy element is symmetric**: it is fixed by the swap of the two factors. -/
 @[simp]
@@ -239,6 +254,18 @@ theorem map_lof_weightedCauchy (d : ℕ → R) (n : ℕ) :
     Algebra.TensorProduct.map_tmul, psumScale_of_stablePsumPart, AlgHom.id_apply, ← smul_tmul',
     smul_smul]
 
+/-- **The weighted Cauchy element is the Cauchy element with its first factor scaled**: placed in
+`Λ_R ⊗ Λ_R`, `Kₙ(d)` is the image of the Cauchy element `Cₙ` under the scaling `pᵣ ↦ d(r) pᵣ` of
+the first factor. -/
+theorem map_lof_weightedCauchy_eq_rTensor (d : ℕ → R) (n : ℕ) :
+    TensorProduct.map (lof R ℕ (fun i => stableSymmetricSubmodule R i) n)
+        (lof R ℕ (fun i => stableSymmetricSubmodule R i) n) (weightedCauchy R d n) =
+      (psumScale d).toLinearMap.rTensor _
+        (TensorProduct.map (lof R ℕ (fun i => stableSymmetricSubmodule R i) n)
+          (lof R ℕ (fun i => stableSymmetricSubmodule R i) n) (stableCauchy R n)) := by
+  rw [map_lof_weightedCauchy, internalComul_of_stableHsymm, Algebra.TensorProduct.map_apply_eq_map,
+    AlgHom.toLinearMap_id, LinearMap.rTensor_def]
+
 /-- **The exponential formula for the weighted Cauchy kernel**: the elements `Kₙ(d)`, placed in
 `Λ_R ⊗ Λ_R`, have the generating series
 `∑ₙ Kₙ(d) Xⁿ = exp (∑_{r ≥ 1} d(r) (pᵣ ⊗ pᵣ) Xʳ / r)`. The term `r = 0` of the sum vanishes, since
@@ -249,33 +276,35 @@ theorem mk_map_lof_weightedCauchy_eq_subst_exp (d : ℕ → R) :
         (lof R ℕ (fun i => stableSymmetricSubmodule R i) n) (weightedCauchy R d n)) =
       (exp R).subst (PowerSeries.mk fun r =>
         (algebraMap ℚ R (r : ℚ)⁻¹ * d r) • (psumOrZero R r ⊗ₜ[R] psumOrZero R r)) := by
-  -- apply `φ = (pᵣ ↦ d(r) pᵣ, id) ∘ δ` to the coefficients of `∑ₙ hₙ Xⁿ = exp (∑ pᵣ Xʳ / r)`
+  -- the exponential formula for `aᵣ = d(r) (pᵣ ⊗ pᵣ) = φ pᵣ`, where `φ = (pᵣ ↦ d(r) pᵣ, id) ∘ δ`
   let φ : SymmetricFunction R →ₐ[R] SymmetricFunction R ⊗[R] SymmetricFunction R :=
     (Algebra.TensorProduct.map (psumScale d) (AlgHom.id R _)).comp (internalComul R)
-  let : Algebra ℚ (SymmetricFunction R) := Algebra.compHom _ (algebraMap ℚ R)
   let : Algebra ℚ (SymmetricFunction R ⊗[R] SymmetricFunction R) :=
     Algebra.compHom _ (algebraMap ℚ R)
-  let L : (SymmetricFunction R)⟦X⟧ :=
-    PowerSeries.mk fun r => algebraMap ℚ R (r : ℚ)⁻¹ • psumOrZero R r
   have hφ (r : ℕ) : φ (psumOrZero R r) = d r • (psumOrZero R r ⊗ₜ[R] psumOrZero R r) := by
     rcases eq_or_ne r 0 with rfl | hr
     · simp
     · simp [φ, psumOrZero_of_ne_zero R hr, smul_tmul']
-  have hL : PowerSeries.map (φ : SymmetricFunction R →+* _) L = PowerSeries.mk fun r =>
-      (algebraMap ℚ R (r : ℚ)⁻¹ * d r) • (psumOrZero R r ⊗ₜ[R] psumOrZero R r) := by
-    ext r
-    simp only [L, coeff_map, coeff_mk, RingHom.coe_coe, map_smul, hφ, smul_smul]
-  have hL₀ : constantCoeff L = 0 := by
-    rw [← coeff_zero_eq_constantCoeff_apply, coeff_mk, psumOrZero_zero, smul_zero]
-  have hs : HasSubst L := .of_constantCoeff_zero' hL₀
-  have hs' : HasSubst (PowerSeries.map
-      (φ : SymmetricFunction R →+* SymmetricFunction R ⊗[R] SymmetricFunction R) L) :=
-    .of_constantCoeff_zero' (by rw [constantCoeff_map, hL₀, map_zero])
-  rw [← hL, subst_exp_algebraMap hs', ← map_subst_exp _ hs, ← subst_exp_algebraMap (A := R) hs,
-    ← hsymmSeries_eq_subst_exp]
+  have hK (n : ℕ) : TensorProduct.map (lof R ℕ (fun i => stableSymmetricSubmodule R i) n)
+      (lof R ℕ (fun i => stableSymmetricSubmodule R i) n) (weightedCauchy R d n) =
+      φ (of _ n (stableHsymm R n)) := by
+    rw [map_lof_weightedCauchy, AlgHom.comp_apply]
+  -- the `ℚ`-algebra structure on `Λ_R ⊗ Λ_R` is defined through `R`
+  have halg (c : ℚ) : algebraMap ℚ (SymmetricFunction R ⊗[R] SymmetricFunction R) c =
+      algebraMap R _ (algebraMap ℚ R c) := rfl
+  have hs : HasSubst (PowerSeries.mk fun r =>
+      (algebraMap ℚ R (r : ℚ)⁻¹ * d r) • (psumOrZero R r ⊗ₜ[R] psumOrZero R r)) :=
+    .of_constantCoeff_zero' (by simp [← coeff_zero_eq_constantCoeff_apply])
+  rw [subst_exp_algebraMap hs]
+  simp_rw [mul_smul]
+  refine Eq.trans ?_ (subst_exp_mk_inv_smul_eq_mk_sum_partition
+    fun r => d r • (psumOrZero R r ⊗ₜ[R] psumOrZero R r)).symm
   ext n
-  simp only [φ, coeff_mk, coeff_map, coeff_hsymmSeries, map_lof_weightedCauchy, RingHom.coe_coe,
-    AlgHom.comp_apply]
+  simp only [coeff_mk, hK, stableHsymm_eq_sum_smul_stablePsumPart, map_sum, ← hφ]
+  refine Finset.sum_congr rfl fun μ _ => ?_
+  rw [← lof_eq_of R, map_smul, map_smul, lof_eq_of, of_stablePsumPart, map_multiset_prod,
+    Multiset.map_pmap, Algebra.smul_def, halg, ← Algebra.smul_def]
+  simp only [← psumOrZero_of_ne_zero, Multiset.pmap_eq_map]
 
 end Weighted
 
@@ -333,8 +362,10 @@ variable {q t : F} (hq : ∀ r, 0 < r → q ^ r ≠ 1) (ht : ∀ r, 0 < r → t 
 include hq ht
 
 omit [CharZero F] in
-/-- The weights of the `(q, t)`-scalar product and of Macdonald's kernel are inverse. -/
-private theorem macdonald_weight_mul_weight (r : ℕ) (hr : 0 < r) :
+/-- **The weights of the `(q, t)`-scalar product and of Macdonald's kernel are inverse**:
+`(1 - qʳ)/(1 - tʳ) · (1 - tʳ)/(1 - qʳ) = 1` for `r ≥ 1` when neither `q` nor `t` is a root of
+unity. -/
+theorem macdonald_weight_mul_weight (r : ℕ) (hr : 0 < r) :
     (1 - q ^ r) / (1 - t ^ r) * ((1 - t ^ r) / (1 - q ^ r)) = 1 :=
   div_mul_div_cancel₀ (sub_ne_zero.mpr (ht r hr).symm) |>.trans
     (div_self (sub_ne_zero.mpr (hq r hr).symm))

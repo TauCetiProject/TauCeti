@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen, The Tau Ceti contributors
 -/
 module
 
@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 public import Mathlib.Analysis.Calculus.ContDiff.FTaylorSeries
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
+import TauCeti.Analysis.Calculus.ContDiff.IsOpen
 import Mathlib.Tactic.Ring
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
@@ -39,11 +40,15 @@ open, such as a relative ball of a model with corners
 their special case. Currying preserves these bounds exactly. On an open set that need not be
 convex, a `C^1` map is locally Lipschitz, hence Hölder on every compact subset, so one more
 derivative makes the top derivative Hölder there.
+Pointwise `C^1` regularity on a compact set also gives a uniform Lipschitz constant there
+(`IsCompact.exists_lipschitzOnWith_of_contDiffAt`).
 
 `ContDiffOn.exists_ball_bounds_and_holderOnWith_iteratedFDeriv` gives common bounds and Hölder
 constants for every derivative field of local `C^{n,α}` data on a positive ball, without an extra
 derivative or finite-dimensional parameter assumption. Constant maps have zero Hölder constant at
-every derivative order (`TauCeti.holderWith_iteratedFDeriv_const`), and adding a constant keeps
+every derivative order (`TauCeti.holderWith_iteratedFDeriv_const`), every derivative field of a
+continuous linear map within a bounded set is Hölder
+(`ContinuousLinearMap.exists_holderOnWith_iteratedFDerivWithin`), and adding a constant keeps
 the Hölder constant (`TauCeti.holderOnWith_iteratedFDeriv_add_const`).
 -/
 
@@ -243,6 +248,14 @@ theorem _root_.ContDiffOn.locallyLipschitzOn_of_isOpen {𝕂 E' F' : Type*} [RCL
   obtain ⟨L, t, ht, hLt⟩ := (hg.contDiffAt (hs.mem_nhds hx)).exists_lipschitzOnWith
   exact ⟨L, t, mem_nhdsWithin_of_mem_nhds ht, hLt⟩
 
+/-- A map that is `C¹` at every point of a compact set is Lipschitz on that set. -/
+theorem _root_.IsCompact.exists_lipschitzOnWith_of_contDiffAt {𝕂 E' F' : Type*} [RCLike 𝕂]
+    [NormedAddCommGroup E'] [NormedSpace 𝕂 E'] [NormedAddCommGroup F'] [NormedSpace 𝕂 F']
+    {f : E' → F'} {K : Set E'} (hK : IsCompact K) (hf : ∀ x ∈ K, ContDiffAt 𝕂 1 f x) :
+    ∃ L : ℝ≥0, LipschitzOnWith L f K := by
+  obtain ⟨U, hU, hKU, hfU⟩ := TauCeti.exists_isOpen_superset_contDiffOn (by simp) hf
+  exact ((hfU.locallyLipschitzOn_of_isOpen hU).mono hKU).exists_lipschitzOnWith_of_compact hK
+
 /-- A map of class `C^1` on an open set `s` is `α`-Hölder on each compact subset of `s`, for every
 `α ≤ 1`. Compare `ContDiffOn.exists_holderOnWith`, for a compact convex set. -/
 theorem _root_.ContDiffOn.exists_holderOnWith_of_isOpen {𝕂 E' F' : Type*} [RCLike 𝕂]
@@ -276,6 +289,29 @@ theorem holderWith_iteratedFDeriv_const {𝕜 : Type u𝕜} {E' : Type uE} {F' :
   | succ n =>
     rw [iteratedFDeriv_succ_const]
     exact HolderWith.zero
+
+/-- On a bounded set with unique derivatives, every derivative field within the set of a
+continuous linear map is Hölder, for every exponent at most one: the map itself is Lipschitz, its
+first derivative is constant, and its higher derivatives vanish. -/
+theorem _root_.ContinuousLinearMap.exists_holderOnWith_iteratedFDerivWithin (L : E →L[ℝ] F)
+    {s : Set E} (hs : UniqueDiffOn ℝ s) (hsb : Bornology.IsBounded s) (k : ℕ) {α : ℝ≥0}
+    (hα : α ≤ 1) : ∃ C : ℝ≥0, HolderOnWith C α (iteratedFDerivWithin ℝ k L s) s := by
+  cases k with
+  | zero =>
+    obtain ⟨D, hD⟩ := isBounded_iff_nnDist.1 hsb
+    refine ⟨_, holderOnWith_iteratedFDerivWithin_zero_iff.2
+      ((L.lipschitzWith.holderWith.holderOnWith s).of_le (D := D) (fun x hx y hy ↦ ?_) hα)⟩
+    simpa only [eDist_nnDist, ENNReal.coe_le_coe] using hD hx hy
+  | succ k =>
+    refine ⟨0, (holderOnWith_iteratedFDerivWithin_succ_iff hs subset_rfl).2 fun x hx y hy ↦ ?_⟩
+    -- On `s` the derivative of `L` is the constant `L`, whose derivative fields are constant.
+    have hc (z : E) (hz : z ∈ s) : iteratedFDerivWithin ℝ k (fderivWithin ℝ L s) s z =
+        iteratedFDerivWithin ℝ k (fun _ ↦ L) s z :=
+      iteratedFDerivWithin_congr (fun w hw ↦ L.fderivWithin (hs w hw)) hz k
+    rw [hc x hx, hc y hy]
+    rcases k with _ | k
+    · simp [iteratedFDerivWithin_zero_eq_comp]
+    · simp [iteratedFDerivWithin_const_of_ne]
 
 /-- Local `C^{n,α}` data have common bounded and Hölder derivative fields through order `n`
 on a positive ball. No compactness of the parameter space or extra derivative is required. -/

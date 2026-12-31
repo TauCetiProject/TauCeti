@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End
 import TauCeti.Data.ENNReal.NatCastDiv
 import TauCeti.Geometry.Symplectic.Floer.Compactness.EndWindow
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Recentered
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Offset
 import TauCeti.Geometry.Symplectic.Floer.Tameness
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Measure.BubblingSet
@@ -145,19 +146,6 @@ namespace TauCeti.SymplecticForm
 
 open Floer
 
-/-- The offset of the end `q` in a family whose output end is recentred at `a ∈ ℝ`: the translation
-`(a, 0)` on the output end, and `0` on the two input ends. -/
-private def endOffset (a : ℝ) (q : Puncture) : ℝ × ℝ := if q = .inf then (a, 0) else 0
-
-private theorem endOffset_inf (a : ℝ) : endOffset a .inf = (a, 0) := by simp [endOffset]
-
-private theorem endOffset_of_ne {a : ℝ} {q : Puncture} (hq : q ≠ .inf) : endOffset a q = 0 := by
-  simp [endOffset, hq]
-
-private theorem endOffset_zero (q : Puncture) : endOffset 0 q = 0 := by
-  unfold endOffset
-  split_ifs <;> rfl
-
 /-- The points of `S` whose signed longitudinal coordinate on each input end is below `c` and which
 lie in the open disc of radius `2 exp (2πc)` about `a` form an open set. -/
 private theorem isOpen_setOf_forall_fst_positiveEndCoord_lt_and_norm_sub_lt (c a : ℝ) :
@@ -174,28 +162,6 @@ private theorem isOpen_setOf_forall_fst_positiveEndCoord_lt_and_norm_sub_lt (c a
           (hz q hq)).mono fun _ h _ ↦ h
   · exact ((equivRealProdCLM.symm.continuous.sub continuous_const).norm.continuousAt).eventually_lt
       continuousAt_const hza
-
-/-- Beyond `T ≥ |a|` on the end `q`, the positive end chart moved by the offset of `q` for the
-output end recentred at `a` maps into `S`. -/
-private theorem positiveEndChart_add_endOffset_mem {T a : ℝ} (hT : 0 ≤ T) (ha : |a| ≤ T)
-    (q : Puncture) {ζ : ℝ × ℝ} (hζ : T < ζ.1) :
-    positiveEndChart q ζ + endOffset a q ∈ thricePuncturedSphereReal := by
-  by_cases hq : q = .inf
-  · subst hq
-    refine mem_thricePuncturedSphereReal_of_two_le_norm ?_
-    rw [endOffset_inf, TauCeti.Complex.equivRealProdCLM_symm_add_prodMk_zero,
-      positiveEndChart_mk, equivRealProdCLM_symm_endChart]
-    have hφ := Puncture.two_mul_exp_le_norm_cylindricalEndLift_inf (R := ζ.1)
-      (z := equivRealProdCLM.symm (Puncture.endSign .inf * ζ.1, Puncture.endSign .inf * ζ.2))
-      (by simp)
-    have hexp := Real.add_one_le_exp (2 * Real.pi * ζ.1)
-    have hn := norm_sub_norm_le (Puncture.inf.cylindricalEndLift
-      (equivRealProdCLM.symm (Puncture.endSign .inf * ζ.1, Puncture.endSign .inf * ζ.2)))
-      (-(a : ℂ))
-    rw [sub_neg_eq_add, norm_neg, Complex.norm_real, Real.norm_eq_abs] at hn
-    nlinarith [Real.two_le_pi]
-  · rw [endOffset_of_ne hq, add_zero]
-    exact positiveEndChart_mem_thricePuncturedSphereReal (hT.trans_lt hζ)
 
 /-- The windows covering `S` for an output end recentred at `a ∈ ℝ`: the core, the points of `S`
 whose signed longitudinal coordinate on each input end is below `T + 2` and which lie in the open
@@ -269,7 +235,7 @@ private theorem iUnion_window {T a : ℝ} (hT : 0 ≤ T) (ha : |a| ≤ T) :
   · rcases i with _ | ⟨q, m, b⟩
     · exact fun z hz ↦ hz.1
     · rintro _ ⟨y, hy, rfl⟩
-      exact positiveEndChart_add_endOffset_mem hT ha q
+      exact positiveEndChart_add_endOffset_mem hT (by linarith) q
         (endWindow_add_mem_Ioi_prod_Ioo le_rfl (Nat.cast_nonneg m) hy).1
   · by_cases hc : (∀ q, q ≠ .inf → (positiveEndCoord q z).1 < T + 2) ∧
         ‖equivRealProdCLM.symm z - a‖ < 2 * Real.exp (2 * Real.pi * (T + 2))
@@ -418,7 +384,7 @@ private theorem exists_pos_forall_window (ω : SymplecticForm V) (hH : ∀ q, Pe
   -- The thresholds of the two windows of each end, uniform in the translation, and of the core.
   choose δe hδe hconve using fun q b ↦
     ω.exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_comp_positiveEndChart (H := H)
-      (fun r w x hw ↦ pairOfPantsPerturbation_eq_smul_endAngularForm (hT.trans hw) x) hH hHd
+      (fun w x hw ↦ pairOfPantsPerturbation_eq_smul_endAngularForm (hT.trans hw) x) (hH q)
       (hHs q) (hJqt q) (hJq q) (fun s t x hs ↦ hJe q s t x ((le_max_left _ _).trans hs))
       (D := Icc (max T₀ 2 + 1) (max T₀ 2 + 3) ×ˢ Icc ((bif b then (1 / 2 : ℝ) else 0) - 2 / 5)
         ((bif b then 1 / 2 else 0) + 2 / 5)) (isCompact_Icc.prod isCompact_Icc)
@@ -609,54 +575,6 @@ variable {E G M F P : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteD
   [NormedSpace ℝ F] [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
   {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ} {e : M → F}
 
-omit [TopologicalSpace M] [CompactSpace M] in
-/-- In a family whose output end is recentred at `a(p)`, the perturbations are `H_q(t) dt` beyond
-`T₀` in the end chart of every end `q` moved by the offset of `q`. -/
-private theorem eq_smul_endAngularForm_of_add_endOffset {Q : Type*} {K : Q → ℂ → M → ℂ →L[ℝ] ℝ}
-    {C : Set Q} {a : Q → ℝ} {T₀ : ℝ}
-    (hKH : ∀ p ∈ C, ∀ q, q ≠ .inf → ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
-      K p w x = H q (q.endCoord w).im x • q.endAngularForm w)
-    (hKH' : ∀ p ∈ C, ∀ w x, T₀ ≤ -(Puncture.inf.endCoord w).re →
-      K p (w + a p) x = H .inf (Puncture.inf.endCoord w).im x • Puncture.inf.endAngularForm w)
-    {p : Q} (hp : p ∈ C) (q : Puncture) (w : ℂ) (x : M)
-    (hw : T₀ ≤ q.endSign * (q.endCoord w).re) :
-    K p (w + equivRealProdCLM.symm (endOffset (a p) q)) x =
-      H q (q.endCoord w).im x • q.endAngularForm w := by
-  by_cases hq : q = .inf
-  · subst hq
-    have hsymm : equivRealProdCLM.symm ((a p, 0) : ℝ × ℝ) = (a p : ℂ) := by
-      apply Complex.ext <;> simp
-    rw [endOffset_inf, hsymm]
-    exact hKH' p hp w x (by simpa using hw)
-  · rw [endOffset_of_ne hq, map_zero, add_zero]
-    exact hKH p hp q hq w x hw
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] in
-/-- In a family whose output end is recentred at `a(p)`, the structures are `J_q(t)` beyond `T₀`
-in the end chart of every end `q` moved by the offset of `q`. -/
-private theorem eq_of_endChart_add_endOffset {Q : Type*}
-    {J : Q → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {C : Set Q}
-    {a : Q → ℝ} {T₀ : ℝ} {Jq : Puncture → ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    (hJe : ∀ p ∈ C, ∀ q, q ≠ .inf → ∀ s t x, T₀ ≤ s →
-      J p (endChart q (q.endSign * s, t)) x = Jq q t x)
-    (hJe' : ∀ p ∈ C, ∀ s t x, T₀ ≤ s → J p (endChart .inf (-s, t) + (a p, 0)) x = Jq .inf t x)
-    {p : Q} (hp : p ∈ C) (q : Puncture) (s t : ℝ) (x : M) (hs : T₀ ≤ s) :
-    J p (endChart q (q.endSign * s, t) + endOffset (a p) q) x = Jq q t x := by
-  by_cases hq : q = .inf
-  · subst hq
-    rw [endOffset_inf, Puncture.endSign_inf, neg_one_mul]
-    exact hJe' p hp s t x hs
-  · rw [endOffset_of_ne hq, add_zero]
-    exact hJe p hp q hq s t x hs
-
-/-- The offsets of an end converge along converging centres. -/
-private theorem tendsto_endOffset {c : ℕ → ℝ} {c₀ : ℝ} (hc : Tendsto c atTop (𝓝 c₀))
-    (q : Puncture) : Tendsto (fun k ↦ endOffset (c k) q) atTop (𝓝 (endOffset c₀ q)) := by
-  by_cases hq : q = .inf
-  · subst hq
-    simpa only [endOffset_inf] using hc.prodMk_nhds tendsto_const_nhds
-  · simpa only [endOffset_of_ne hq] using tendsto_const_nhds
-
 omit [I.Boundaryless] [FiniteDimensional ℝ P] in
 /-- **The data of the windows of a family.** Under the hypotheses of the main theorem below, with
 `T = max T₀ 2 + A₀` for a bound `A₀` of the centres `|a p|`, `p ∈ C`, of the output end, and a
@@ -699,7 +617,7 @@ private theorem exists_pos_family_window_data (hω : ω.IsNondegenerate)
   set γ : Puncture → ℝ → ℝ × ℝ := fun q t ↦ endChart q (q.endSign * T, t) + endOffset (a p₀) q
   have hmem (q : Puncture) (t : ℝ) : γ q t ∈ thricePuncturedSphereReal := by
     simp only [γ, endChart_eq_positiveEndChart]
-    exact positiveEndChart_add_endOffset_mem hA0 (hA₀ p₀ hp₀) q
+    exact positiveEndChart_add_endOffset_mem hA0 (by linarith [hA₀ p₀ hp₀]) q
       (by rw [hTdef]; linarith [le_max_right T₀ 2])
   have hJq (q : Puncture) : Jq q = fun t ↦ J p₀ (γ q t) :=
     funext fun t ↦ funext fun x ↦
@@ -849,7 +767,7 @@ private theorem exists_pos_forall_family_window (hω : ω.IsNondegenerate)
       (J := fun k ↦ J (p (ψ k))) (u := u ∘ ψ) (tendsto_endOffset (ha.comp hψ.tendsto_atTop) q)
       (fun k w x hw ↦ hKH _ (hpC _) q w x (hTT₀.trans hw))
       (fun k s t x hs ↦ hJe _ (hpC _) q s t x (hTT₀.trans hs))
-      (fun k ζ hζ ↦ positiveEndChart_add_endOffset_mem hA0 (hA₀ _ (hpC _)) q
+      (fun k ζ hζ ↦ positiveEndChart_add_endOffset_mem hA0 ((hA₀ _ (hpC _)).trans (by linarith)) q
         (by linarith [(le_max_left T 0).trans_lt hζ]))
       (fun k ↦ hu _) (fun k ↦ hfl _) (fun k ↦ hEl _) m
     rw [window_some]
@@ -966,8 +884,8 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_fins
   have hA₀' (p : P) (hp : p ∈ C) : |a p| ≤ A₀ := (Real.norm_eq_abs _).symm.trans_le (hA₀ p hp)
   -- Uniformly in the ends, the data are cylindrical in the end charts moved by the offsets.
   obtain ⟨δ, hδ, hwin⟩ := exists_pos_forall_family_window hω hW hC hCW hJ hXs hXt hJt hJc hB
-    hA₀' (fun p hp ↦ eq_smul_endAngularForm_of_add_endOffset hKH hKH' hp) hH hHs
-    (fun p hp ↦ eq_of_endChart_add_endOffset hJe hJe' hp) he he_inj hp₁
+    hA₀' (fun p hp ↦ eq_smul_endAngularForm_of_add_endOffset (hKH p hp) (hKH' p hp)) hH hHs
+    (fun p hp ↦ eq_of_endChart_add_endOffset (hJe p hp) (hJe' p hp)) he he_inj hp₁
   refine ⟨δ, hδ, fun p u E hpC hu hfl hint hE ↦ ?_⟩
   have hS := isOpen_thricePuncturedSphereReal.measurableSet
   -- The energy is nonnegative, so it bounds the energy measure of `S` and the energy over parts.

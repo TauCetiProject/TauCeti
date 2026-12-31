@@ -10,6 +10,7 @@ public import TauCeti.Analysis.BoundedVariation.VariationMeasure
 import Mathlib.Analysis.BoundedVariation
 import TauCeti.Analysis.BoundedVariation.Real
 import TauCeti.MeasureTheory.Covering.DensityTheorem
+import TauCeti.Topology.EMetricSpace.BoundedVariation
 
 /-!
 # Equality of classical and distributional variation on the line
@@ -26,6 +27,11 @@ classical variation of the right-limit representative.
 
 The reverse bound uses partitions through Lebesgue points and approximation from the right;
 it complements the integration-by-parts upper bound in `OneDimensional.Basic`.
+
+The classical variation of the
+Lebesgue values of a locally integrable function along a monotone family of points is at most
+its distributional variation on `Ω` provided every closed interval between sampled points
+lies in `Ω` (`MeasureTheory.LocallyIntegrableOn.eVariationOn_le_totalVariationOn`).
 
 ## References
 
@@ -191,3 +197,23 @@ theorem variationMeasure_singleton (hf : BoundedVariationOn f univ)
   rw [hf.variationMeasure_apply, image_singleton, hf.variation_vectorMeasure_singleton]
 
 end BoundedVariationOn
+
+namespace TauCeti.Real
+
+/-- **The variation along Lebesgue points is bounded by the total variation.** Let `x : α → ℝ` be
+monotone with `[x a, x b] ⊆ Ω` for all `a` and `b`, and let `u` be locally integrable on `Ω` with
+Lebesgue value `v a` at every `x a`. Then the pointwise variation of `v` is at most `|Du|(Ω)`. -/
+theorem _root_.MeasureTheory.LocallyIntegrableOn.eVariationOn_le_totalVariationOn
+    {α : Type*} [LinearOrder α] {Ω : Opens ℝ}
+    {u : ℝ → ℝ} (hu : LocallyIntegrableOn u Ω) {x : α → ℝ} (hx : Monotone x)
+    (hΩ : ∀ a b, Icc (x a) (x b) ⊆ Ω) {v : α → ℝ}
+    (hv : ∀ a, Tendsto (fun r ↦ ⨍ y in Metric.closedBall (x a) r, ‖u y - v a‖) (𝓝[>] 0) (𝓝 0)) :
+    eVariationOn v univ ≤ totalVariationOn volume Ω u := by
+  rw [eVariationOn.eq_iSup_fin]
+  refine iSup₂_le fun n ⟨p, hp⟩ ↦ ?_
+  have h := ofReal_sum_abs_sub_le_totalVariationOn (m := n) (x := fun i ↦ x (p i))
+    (v := fun i ↦ v (p i)) hu (fun i j hij ↦ hx (hp hij)) (hΩ _ _) fun i ↦ hv (p i)
+  rw [ENNReal.ofReal_sum_of_nonneg fun i _ ↦ abs_nonneg _] at h
+  simpa only [edist_dist, Real.dist_eq] using h
+
+end TauCeti.Real

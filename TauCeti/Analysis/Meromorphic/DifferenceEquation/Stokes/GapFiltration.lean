@@ -9,7 +9,7 @@ import TauCeti.Algebra.Category.Grp.Limits
 public import Mathlib.Algebra.Category.Grp.Limits
 public import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
 public import TauCeti.Analysis.Meromorphic.DifferenceEquation.BirkhoffGuenther
-public import TauCeti.Analysis.Meromorphic.DifferenceEquation.BlockEquation
+public import TauCeti.Analysis.Meromorphic.DifferenceEquation.Block.Equation
 public import TauCeti.Analysis.Meromorphic.DifferenceEquation.Stokes.Horizontal
 public import TauCeti.CategoryTheory.Sites.AbelianSheafToGrpSheaf
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Connecting

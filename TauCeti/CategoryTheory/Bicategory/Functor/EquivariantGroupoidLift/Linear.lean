@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.MapActions
+public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Normalized
 public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Pullback.Basic
 public import TauCeti.CategoryTheory.Linear.LinearFunctor
 
@@ -16,8 +18,9 @@ to be scalar-linear. It imposes no linear structure on the auxiliary categories 
 pseudofunctor. Thus it constrains the actual fiber transport, not a choice of presentation.
 
 A strong transformation between the normalized transport pseudofunctors, with scalar-linear
-component equivalences, preserves and reflects this condition. Pullback along a functor of
-parameter categories also preserves linearity.
+component equivalences, preserves and reflects this condition. So does following the fiber
+comparisons by equivariant scalar-linear equivalences (`EquivariantGroupoidLift.mapActions`).
+Pullback along a functor of parameter categories also preserves linearity.
 
 The underlying coherent transport and fiber comparisons are those of
 `EquivariantGroupoidLift`; no new coherence data or choices of inverse equivalences are added.
@@ -39,6 +42,7 @@ universe w v u₂ v₁ u₁ u₃ v₃
 namespace TauCeti.EquivariantGroupoidLift
 
 open CategoryTheory Bicategory
+open scoped Pseudofunctor.StrongTrans
 
 variable {Γ : Type u₁} [Category.{v₁} Γ] {H : Type u₂} [Monoid H]
   {actions : Γ → LocallyDiscrete (SingleObj H) ⥤ᵖ Cat.{v, w}}
@@ -64,6 +68,15 @@ instance linear_transportEquivalence_functor [IsLinear R L] {p q : Γ} (g : p �
 /-- A lift is scalar-linear precisely when all its actual fiber transport functors are. -/
 lemma isLinear_iff : IsLinear R L ↔ ∀ (p q : Γ) (g : p ⟶ q), (L.transport g).Linear R :=
   ⟨fun _ _ _ _ => inferInstance, fun h => ⟨fun g => h _ _ g⟩⟩
+
+/-- The lift reconstructed from normalized transport data is scalar-linear precisely when the given
+transport functors are. -/
+lemma isLinear_toLift_iff (N : NormalizedTransport Γ actions) :
+    IsLinear R N.toLift ↔ ∀ (p q : Γ) (g : p ⟶ q), (N.transport g).Linear R := by
+  rw [isLinear_iff]
+  exact forall_congr' fun p => forall_congr' fun q => forall_congr' fun g =>
+    ⟨fun _ => Functor.linear_of_iso R (N.toLiftTransportIso g),
+      fun _ => Functor.linear_of_iso R (N.toLiftTransportIso g).symm⟩
 
 section JointPresentation
 
@@ -146,5 +159,30 @@ lemma isLinear_pullback_iff : IsLinear R (L.pullback ψ) ↔
   simp only [isLinear_iff, pullback_transport]
 
 end Pullback
+
+section MapActions
+
+variable {actions' : Γ → LocallyDiscrete (SingleObj H) ⥤ᵖ Cat.{v, w}}
+  [∀ p, Preadditive (fiber actions' p)] [∀ p, CategoryTheory.Linear R (fiber actions' p)]
+  (φ : ∀ p, actions p ⟶ actions' p)
+  (hφ : ∀ p, ((φ p).app ⟨SingleObj.star H⟩).toFunctor.IsEquivalence)
+  -- As above, the explicit fiber types keep instance search on the prescribed structures.
+  [∀ p, Functor.Linear R
+    (show fiber actions p ⥤ fiber actions' p from ((φ p).app ⟨SingleObj.star H⟩).toFunctor)]
+
+/-- Following the fiber comparisons by equivariant scalar-linear equivalences preserves and reflects
+linearity along each parameter arrow. -/
+lemma linear_transport_mapActions_iff {p q : Γ} (g : p ⟶ q) :
+    ((L.mapActions φ hφ).transport g).Linear R ↔ (L.transport g).Linear R := by
+  have := hφ p
+  have := hφ q
+  exact (Functor.linear_iff_of_comp_iso R _ _ _ _ (L.mapActionsTransportIso φ hφ g).symm).symm
+
+/-- Scalar linearity is invariant under following the fiber comparisons by equivariant scalar-linear
+equivalences. -/
+lemma isLinear_mapActions_iff : IsLinear R (L.mapActions φ hφ) ↔ IsLinear R L := by
+  simp only [isLinear_iff, linear_transport_mapActions_iff]
+
+end MapActions
 
 end TauCeti.EquivariantGroupoidLift

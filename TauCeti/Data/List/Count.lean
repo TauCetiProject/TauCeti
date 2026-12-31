@@ -12,12 +12,20 @@ public import Mathlib.Data.List.Basic
 
 A list with at least one entry satisfying a Boolean predicate `p` splits at the first such entry
 (`List.exists_split_of_countP_pos`), and a list with at least two such entries splits at its first
-two matches (`List.exists_two_split_of_two_le_countP`).
+two matches (`List.exists_two_split_of_two_le_countP`). A nonempty list whose last entry satisfies
+`p` has such an entry (`List.countP_pos_of_forall_mem_getLast?`). Bounding the lengths of all blocks
+without a match bounds the total length in terms of the number of matches
+(`List.length_add_one_le_of_infix_countP_eq_zero`).
 -/
 
 public section
 
 namespace List
+
+/-- A nonempty list whose last entry satisfies `p` has an entry satisfying `p`. -/
+theorem countP_pos_of_forall_mem_getLast? {α : Type*} {p : α → Bool} {l : List α}
+    (hl : ∀ z ∈ l.getLast?, p z = true) (hne : l ≠ []) : 0 < l.countP p :=
+  countP_pos_iff.2 ⟨_, getLast_mem hne, hl _ (getLast_mem_getLast? hne)⟩
 
 /-- A list in which at least one entry satisfies `p` splits at its first matching entry. -/
 theorem exists_split_of_countP_pos {α : Type*} {p : α → Bool} {l : List α} (h : 0 < l.countP p) :
@@ -39,5 +47,23 @@ theorem exists_two_split_of_two_le_countP {α : Type*} {p : α → Bool} {l : Li
     omega
   obtain ⟨l₂, a₂, l₃, rfl, ha₂, h₂⟩ := exists_split_of_countP_pos hrest
   exact ⟨l₁, a₁, l₂, a₂, l₃, rfl, ha₁, ha₂, h₁, h₂⟩
+
+/-- If every contiguous block without a match has length at most `h`, the total length is bounded
+by the number of matches plus `h` for each gap, including the two ends. -/
+theorem length_add_one_le_of_infix_countP_eq_zero {α : Type*} {p : α → Bool} {l : List α} {h : ℕ}
+    (hgap : ∀ s : List α, s <:+: l → s.countP p = 0 → s.length ≤ h) :
+    l.length + 1 ≤ (l.countP p + 1) * (h + 1) := by
+  induction n : l.countP p generalizing l with
+  | zero =>
+    simpa using Nat.add_le_add_right (hgap l (by simp) n) 1
+  | succ k ih =>
+    obtain ⟨u, a, v, rfl, ha, hu⟩ := exists_split_of_countP_pos (p := p) (l := l) (by omega)
+    have hpre := hgap u infix_append_left hu
+    have hv : v.countP p = k := by
+      simpa [countP_cons, hu, ha] using n
+    have hrest := ih (l := v) (fun s hs => hgap s (infix_append_of_infix_right
+      (infix_cons hs))) hv
+    rw [Nat.succ_mul, length_append, length_cons]
+    omega
 
 end List

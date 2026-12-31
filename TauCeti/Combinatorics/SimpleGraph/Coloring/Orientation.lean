@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Combinatorics.Quiver.Vertices
 public import TauCeti.RepresentationTheory.Quiver.Zigzag.Orientation
+import Mathlib.Combinatorics.SimpleGraph.Coloring.Constructions
 import TauCeti.Combinatorics.Quiver.GallaiRoy
+import TauCeti.Combinatorics.SimpleGraph.Coloring.Constructions
 import TauCeti.RepresentationTheory.Quiver.Acyclic.FinitePaths
 
 /-!
@@ -46,12 +49,19 @@ that orientation.
   is `SimpleGraph.Coloring.sourceSink`.
 * `SimpleGraph.exists_isAcyclic_orientation_of_colorable`: a `k`-colourable graph has an acyclic
   orientation in which every directed path has fewer than `k` arcs.
+* `SimpleGraph.IsIndepSet.bijOn_orientation_comap_induce_compl`: for an independent set `S`, an
+  acyclic orientation of `G[Sᶜ]` extends uniquely to one of `G` in which every vertex of `S` is a
+  source.
 * `SimpleGraph.colorable_of_forall_length_lt`: the theorem of Gallai, Roy and Vitaver; a graph
   with an orientation whose directed paths without repeated vertices have fewer than `k` arcs is
   `k`-colourable.
 * `SimpleGraph.exists_path_chromaticNumber_le`: every orientation of a nonempty graph that is
   colourable with finitely many colours has a directed path without repeated vertices on at least
   `χ(G)` vertices.
+* `SimpleGraph.Coloring.isGreatest_nodupPathLengths_orientation` gives a maximum of `k` arcs for
+  paths without repetitions under an optimal colouring by `k + 1` linearly ordered colours.
+* `TauCeti.DoubledQuiver.Orientation.isGreatest_nodupPathLengths_top` shows that every orientation
+  of a complete graph on `k + 1` vertices has a directed path through all its vertices.
 
 ## References
 
@@ -129,6 +139,38 @@ theorem exists_isAcyclic_orientation_of_colorable {k : ℕ} (hk : G.Colorable k)
   exact ⟨C.orientation, C.isAcyclic_orientation, fun _ _ p _ ↦ by
     simpa using C.length_lt_card_of_path_orientation p⟩
 
+/-- If `S` is independent, restriction to the vertices outside `S` is a bijection from the acyclic
+orientations of `G` in which every vertex of `S` is a source onto the acyclic orientations of
+`G[Sᶜ]`. -/
+theorem IsIndepSet.bijOn_orientation_comap_induce_compl {S : Set V} (hS : G.IsIndepSet S) :
+    Set.BijOn (Orientation.comap (Embedding.induce Sᶜ).toHom)
+      {o : Orientation G | TauCeti.Quiver.IsAcyclic (OrientedQuiver G o) ∧
+        ∀ d : G.Dart, d.fst ∈ S → d ∈ o}
+      {o | TauCeti.Quiver.IsAcyclic (OrientedQuiver (G.induce Sᶜ) o)} := by
+  refine ⟨fun o ho ↦ ?_, fun o₁ h₁ o₂ h₂ h ↦ ?_, fun o ho ↦ ?_⟩
+  · exact (OrientedQuiver.map (Embedding.induce Sᶜ).toHom
+      fun d hd ↦ by simpa using hd).isAcyclic_of_codomain ho.1
+  · ext d
+    by_cases hf : d.fst ∈ S
+    · exact iff_of_true (h₁.2 d hf) (h₂.2 d hf)
+    by_cases hs : d.snd ∈ S
+    · exact iff_of_false ((o₁.symm_mem_iff_notMem d).1 (h₁.2 d.symm hs))
+        ((o₂.symm_mem_iff_notMem d).1 (h₂.2 d.symm hs))
+    simpa using SetLike.ext_iff.1 h ⟨(⟨d.fst, hf⟩, ⟨d.snd, hs⟩), d.adj⟩
+  · -- Put the vertices of `S` below all others in a linear order that induces `o`.
+    obtain ⟨_, rfl⟩ := (OrientedQuiver.isAcyclic_iff_exists_ofLinearOrder_eq _ o).1 ho
+    let C : G.Coloring (WithBot ↥Sᶜ) :=
+      hS.extendColoring (recolorOfEmbedding _ Function.Embedding.coeWithBot (selfColoring _)) ⊥
+        fun _ _ _ _ _ ↦ WithBot.coe_ne_bot
+    have hbot {v : V} (hv : v ∈ S) : C v = ⊥ := hS.extendColoring_of_mem _ _ _ hv
+    have hcoe {v : V} (hv : v ∉ S) : C v = ((⟨v, hv⟩ : ↥Sᶜ) : WithBot ↥Sᶜ) :=
+      hS.extendColoring_of_notMem _ _ _ hv
+    refine ⟨C.orientation, ⟨C.isAcyclic_orientation, fun d hd ↦ ?_⟩, ?_⟩
+    · have hs : d.snd ∉ S := fun hs ↦ hS hd hs d.fst_ne_snd d.adj
+      simp [hbot hd, hcoe hs]
+    · ext d
+      simp [hcoe d.fst.property, hcoe d.snd.property]
+
 /-- **The theorem of Gallai, Roy and Vitaver.** If every directed path without repeated vertices in
 an orientation of `G` has fewer than `k` arcs, then `G` is `k`-colourable. No finiteness of `V` is
 assumed. -/
@@ -136,7 +178,7 @@ theorem colorable_of_forall_length_lt {k : ℕ} (o : Orientation G)
     (h : ∀ (a b : OrientedQuiver G o) (p : Quiver.Path a b), p.vertices.Nodup → p.length < k) :
     G.Colorable k :=
   (TauCeti.Quiver.colorable_underlyingGraph_of_forall_length_lt h).of_hom
-    (OrientedQuiver.underlyingGraphIso G o).toEmbedding.toHom
+    (OrientedQuiver.underlyingGraphIso G o).toHom
 
 /-- Every orientation of a nonempty graph that is colourable with finitely many colours has a
 directed path without repeated vertices whose number of vertices is at least the chromatic number.
@@ -149,6 +191,54 @@ theorem exists_path_chromaticNumber_le [Nonempty V] {n : ℕ} (hG : G.Colorable 
   have : Nonempty (OrientedQuiver G o) := (OrientedQuiver.vertexEquiv G o).symm.nonempty
   simpa only [chromaticNumber_congr (OrientedQuiver.underlyingGraphIso G o)] using
     TauCeti.Quiver.exists_path_chromaticNumber_underlyingGraph_le
-      (hG.of_hom (OrientedQuiver.underlyingGraphIso G o).symm.toEmbedding.toHom)
+      (hG.of_hom (OrientedQuiver.underlyingGraphIso G o).symm.toHom)
 
 end SimpleGraph
+
+open SimpleGraph TauCeti.Quiver
+
+namespace TauCeti.DoubledQuiver.Orientation
+
+/-- If `G` is not `k`-colourable and no directed path with distinct vertices has more
+than `k` arcs, the maximum length of such a path is exactly `k`. -/
+theorem isGreatest_nodupPathLengths_of_not_colorable {V : Type*} {G : SimpleGraph V}
+    (o : Orientation G) {k : ℕ} (hk : ¬G.Colorable k)
+    (bound : ∀ (a b : OrientedQuiver G o) (p : Quiver.Path a b),
+      p.vertices.Nodup → p.length ≤ k) :
+    IsGreatest (nodupPathLengths (OrientedQuiver G o)) k :=
+  TauCeti.Quiver.isGreatest_nodupPathLengths_of_not_colorable
+    (fun h ↦ hk (h.of_hom (OrientedQuiver.underlyingGraphIso G o).toHom)) bound
+
+/-- In every orientation of a complete graph on `k + 1` vertices, the longest directed paths
+without repetitions have `k` arcs (Bondy–Murty, Corollary 10.1). -/
+theorem isGreatest_nodupPathLengths_top {V : Type*} [Fintype V] {k : ℕ}
+    (o : Orientation (⊤ : SimpleGraph V)) (hV : Fintype.card V = k + 1) :
+    IsGreatest (nodupPathLengths (OrientedQuiver _ o)) k := by
+  refine o.isGreatest_nodupPathLengths_of_not_colorable ?_ fun a b p hp ↦ ?_
+  · rw [← chromaticNumber_le_iff_colorable, chromaticNumber_top, hV, Nat.cast_le]
+    exact Nat.not_succ_le_self k
+  simpa [hV] using o.vertices_length_le_card_of_nodup hp
+
+end TauCeti.DoubledQuiver.Orientation
+
+namespace SimpleGraph.Coloring
+
+/-- If a graph is not `k`-colourable, orienting it from lower to higher colour using at most
+`k + 1` colours gives longest directed paths without repetitions of length `k` arcs. -/
+theorem isGreatest_nodupPathLengths_orientation {V α : Type*} [LinearOrder α] [Fintype α]
+    {G : SimpleGraph V} (C : G.Coloring α) {k : ℕ} (hk : ¬G.Colorable k)
+    (hα : Fintype.card α ≤ k + 1) :
+    IsGreatest (nodupPathLengths (OrientedQuiver G C.orientation)) k := by
+  refine C.orientation.isGreatest_nodupPathLengths_of_not_colorable hk fun a b p _ ↦ ?_
+  exact Nat.le_of_lt_succ ((C.length_lt_card_of_path_orientation p).trans_le hα)
+
+/-- Orienting an odd cycle of order at least three from lower to higher colour in a linearly
+ordered palette of at most three colours gives longest directed paths of two arcs. -/
+theorem isGreatest_nodupPathLengths_orientation_cycleGraph_of_odd {n : ℕ} {α : Type*}
+    [LinearOrder α] [Fintype α] (C : (cycleGraph n).Coloring α)
+    (hn : 2 ≤ n) (ho : Odd n) (hα : Fintype.card α ≤ 3 := by simp) :
+    IsGreatest (nodupPathLengths (OrientedQuiver _ C.orientation)) 2 :=
+  C.isGreatest_nodupPathLengths_orientation
+    (by norm_num [← chromaticNumber_le_iff_colorable, chromaticNumber_cycleGraph_of_odd n hn ho]) hα
+
+end SimpleGraph.Coloring

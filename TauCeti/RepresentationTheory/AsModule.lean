@@ -40,8 +40,14 @@ representation with projective group-algebra module is a retract of Mathlib's fr
   so the `k[G]`-module of a finite-dimensional representation over a field has finite length.
 * `Representation.finite_asModule`: the `k[G]`-module of a representation on a finite `k`-module
   is finitely generated.
+* `Representation.finite_asModule_lift`: the module of a representation of a free monoid is finitely
+  generated if a finite set lies in no proper submodule stable under the generators.
 * `Representation.IntertwiningMap.equivLinearMapAsModule_surjective_iff`: an intertwining map
   is surjective exactly when its attached `k[G]`-linear map is.
+* `Representation.IntertwiningMap.mem_ker_equivLinearMapAsModule_iff`: the kernel of the attached
+  `k[G]`-linear map consists of the vectors that the intertwining map kills.
+* `Representation.IntertwiningMap.equivLinearMapAsModule_comp`: the `k[G]`-linear map attached to a
+  composite is the composite of the attached maps.
 * `Representation.finrank_moduleCat_asModule`: bundling the attached module and restricting
   scalars preserves the dimension of the representation.
 * `Representation.asModuleFG`: a representation whose attached group-algebra module is
@@ -226,6 +232,29 @@ instance _root_.Representation.finite_asModule [Module.Finite k V] :
     Module.Finite k[G] ρ.asModule :=
   .of_restrictScalars_finite k k[G] ρ.asModule
 
+/-- **Finite generation over a free monoid.** Let the endomorphisms `f i` act on `V`. If a finite
+subset of `V` lies in no proper submodule that is stable under each `f i`, then `V` is finitely
+generated over the monoid algebra of the free monoid on the index type. -/
+theorem _root_.Representation.finite_asModule_lift {ι : Type*} (f : ι → Module.End k V) {s : Set V}
+    (hs : s.Finite)
+    (h : ∀ P : Submodule k V, s ⊆ P → (∀ i, ∀ x ∈ P, f i x ∈ P) → P = ⊤) :
+    Module.Finite k[FreeMonoid ι] (_root_.Representation.asModule (FreeMonoid.lift f)) := by
+  let ρ : _root_.Representation k (FreeMonoid ι) V := FreeMonoid.lift f
+  let N := Submodule.span k[FreeMonoid ι] (ρ.asModuleEquiv.symm '' s)
+  let P : Subrepresentation ρ := Subrepresentation.ofSubmodule' N
+  have hf (i : ι) : ρ (.of i) = f i := FreeMonoid.lift_eval_of f i
+  have hN : P.toSubmodule = ⊤ := h P.toSubmodule
+    (fun v hv ↦ Subrepresentation.mem_ofSubmodule'_iff.2 (Submodule.subset_span
+      ⟨v, hv, _root_.Representation.asModuleEquiv_symm_apply v⟩))
+    fun i x hx ↦ hf i ▸ P.apply_mem_toSubmodule (.of i) hx
+  refine ⟨Submodule.fg_def.2 ⟨ρ.asModuleEquiv.symm '' s, hs.image _,
+    Submodule.eq_top_iff'.2 fun (x : ρ.asModule) ↦ ?_⟩⟩
+  have hx : ρ.asModuleEquiv x ∈ P.toSubmodule := hN.symm ▸ Submodule.mem_top
+  -- `ρ.asModule` is a type synonym of `V`, and `ρ.asModuleEquiv` is the identity. After a rewrite
+  -- with `asModuleEquiv_apply`, the membership has the element type `V`, not `ρ.asModule`. The two
+  -- agree by definition.
+  exact (Subrepresentation.mem_ofSubmodule'_iff (ρ := ρ) (N := N)).1 hx
+
 /-- **The action of `k[G]` on `V` is its action on `ρ.asModule`**, transported along
 `Representation.asModuleEquiv`. -/
 theorem _root_.Representation.asAlgebraHom_eq_conj_lsmul (ρ : _root_.Representation k G V)
@@ -260,6 +289,35 @@ theorem _root_.Representation.IntertwiningMap.equivLinearMapAsModule_surjective_
       _root_.Representation.asModuleEquiv_symm_apply,
       _root_.Representation.IntertwiningMap.equivLinearMapAsModule_apply]
   rw [h, EquivLike.comp_surjective, EquivLike.surjective_comp]
+
+/-- **Kernels transfer across the module dictionary.** A vector lies in the kernel of the
+`k[G]`-linear map that `Representation.IntertwiningMap.equivLinearMapAsModule` attaches to an
+intertwining map exactly when the intertwining map kills it. -/
+theorem _root_.Representation.IntertwiningMap.mem_ker_equivLinearMapAsModule_iff
+    (f : _root_.Representation.IntertwiningMap ρ σ) {v : ρ.asModule} :
+    v ∈ LinearMap.ker (_root_.Representation.IntertwiningMap.equivLinearMapAsModule ρ σ f) ↔
+      f (ρ.asModuleEquiv v) = 0 := by
+  rw [LinearMap.mem_ker, _root_.Representation.IntertwiningMap.equivLinearMapAsModule_apply,
+    _root_.Representation.asModuleEquiv_apply]
+  -- Both sides are now `f v = 0`, on the left in the type synonym `σ.asModule` of `W`.
+  exact Iff.rfl
+
+/-- **Composition transfers across the module dictionary.** The `k[G]`-linear map that
+`Representation.IntertwiningMap.equivLinearMapAsModule` attaches to a composite of intertwining maps
+is the composite of the attached maps. -/
+theorem _root_.Representation.IntertwiningMap.equivLinearMapAsModule_comp {U : Type*}
+    [AddCommMonoid U] [Module k U] {τ : _root_.Representation k G U}
+    (g : _root_.Representation.IntertwiningMap σ τ)
+    (f : _root_.Representation.IntertwiningMap ρ σ) :
+    _root_.Representation.IntertwiningMap.equivLinearMapAsModule ρ τ (g.comp f) =
+      _root_.Representation.IntertwiningMap.equivLinearMapAsModule σ τ g ∘ₗ
+        _root_.Representation.IntertwiningMap.equivLinearMapAsModule ρ σ f := by
+  ext x
+  rw [LinearMap.comp_apply, _root_.Representation.IntertwiningMap.equivLinearMapAsModule_apply,
+    _root_.Representation.IntertwiningMap.equivLinearMapAsModule_apply,
+    _root_.Representation.IntertwiningMap.equivLinearMapAsModule_apply]
+  -- `ρ.asModule` is a type synonym for `V`, on which the lemma is stated.
+  exact g.comp_apply _ _ _ f x
 
 /-- **A `k[G]`-linear isomorphism of the attached modules is an equivalence of representations.**
 The underlying intertwining map is the one attached by

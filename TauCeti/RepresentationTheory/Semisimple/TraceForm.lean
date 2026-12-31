@@ -5,10 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.Block
+public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.RepresentationTheory.Semisimple
 -- Non-public: used only inside proofs.
+import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
+import TauCeti.Algebra.Lie.GeneralLinear.Borel
 import TauCeti.LinearAlgebra.Trace.Basic
 import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.Semisimple
@@ -43,6 +47,10 @@ characteristic zero a finite-dimensional representation is semisimple exactly wh
 pairing is nondegenerate on its span, while in characteristic `p` the converse fails by the
 example above.
 
+Over a commutative ring, a representation by upper triangular matrices whose trace pairing is
+nondegenerate on its span has commutative image: the commutator of two of its values is strictly
+upper triangular, so it pairs to zero with the whole span.
+
 ## Main results
 
 * `Representation.finiteDimensional_of_nondegenerate`: a representation with nondegenerate trace
@@ -64,8 +72,15 @@ example above.
   `Matrix.isSemisimpleRepresentation_iff_forall_eq_zero_of_forall_trace_mul_eq_zero`: **in
   characteristic zero, a finite-dimensional representation is semisimple exactly when its trace
   pairing is nondegenerate on its span.**
+* `Representation.isSemisimpleRepresentation_of_det_trace_mul_ne_zero` and
+  `Representation.det_trace_mul_ne_zero`: a representation is semisimple if finitely many operators
+  with the same span as the `ρ g` have an invertible Gram matrix; conversely, in characteristic
+  zero, the Gram matrix of a basis of that span is invertible for a finite-dimensional semisimple
+  representation.
 * `Matrix.isSemisimpleRepresentation_of_span_range_eq_top`: a matrix representation whose image
   spans the matrix algebra is semisimple, in any characteristic.
+* `MonoidHom.commute_of_isUpperTriangular`: a representation by upper triangular matrices with
+  nondegenerate trace pairing on its span has commutative image.
 * `Representation.not_forall_eq_zero_of_forall_trace_mul_eq_zero_trivial`: the trace pairing of
   a nonzero trivial representation whose dimension vanishes in `k` is degenerate.
 
@@ -149,6 +164,49 @@ theorem isSemisimpleRepresentation_iff_forall_eq_zero_of_forall_trace_mul_eq_zer
       ∀ f ∈ Submodule.span k (Set.range ρ), (∀ g, LinearMap.trace k V (f * ρ g) = 0) → f = 0 :=
   ⟨fun _ _ hf ↦ eq_zero_of_mem_span_of_forall_trace_mul_eq_zero ρ hf,
     isSemisimpleRepresentation_of_nondegenerate ρ⟩
+
+/-- The `m`-th entry of `a ᵥ* X`, for the Gram matrix `X` of the trace pairing on operators `v l`,
+is the trace of the product of `∑ l, a l • v l` and `v m`. -/
+private theorem vecMul_trace_mul {κ : Type*} [Fintype κ] (v : κ → Module.End k V) (a : κ → k)
+    (m : κ) : Matrix.vecMul a (Matrix.of fun l m ↦ LinearMap.trace k V (v l * v m)) m =
+      LinearMap.trace k V ((∑ l, a l • v l) * v m) := by
+  simp [Matrix.vecMul, dotProduct, Finset.sum_mul]
+
+/-- **An invertible Gram matrix makes a representation semisimple**, in every characteristic: if
+finitely many operators `v l` have the same span as the operators `ρ g`, and the matrix of the
+traces `tr(v l * v m)` is invertible, then `ρ` is semisimple. -/
+theorem isSemisimpleRepresentation_of_det_trace_mul_ne_zero {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (ρ : Representation k G V) {v : κ → Module.End k V}
+    (hspan : Submodule.span k (Set.range v) = Submodule.span k (Set.range ρ))
+    (hdet : (Matrix.of fun l m ↦ LinearMap.trace k V (v l * v m)).det ≠ 0) :
+    ρ.IsSemisimpleRepresentation := by
+  refine isSemisimpleRepresentation_of_nondegenerate ρ fun f hf h ↦ ?_
+  obtain ⟨a, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun k).mp (hspan.ge hf)
+  suffices a = 0 by simp [this]
+  refine Matrix.eq_zero_of_vecMul_eq_zero hdet (funext fun m ↦ ?_)
+  rw [vecMul_trace_mul, Pi.zero_apply]
+  exact LinearMap.eqOn_span (f := LinearMap.trace k V ∘ₗ LinearMap.mulLeft k _) (g := 0)
+    (by rintro _ ⟨g, rfl⟩; exact h g) (hspan.le (Submodule.subset_span ⟨m, rfl⟩))
+
+/-- **The Gram matrix of a semisimple representation is invertible in characteristic zero**: if
+finitely many linearly independent operators `v l` have the same span as the operators `ρ g` of a
+finite-dimensional semisimple representation, then the matrix of the traces `tr(v l * v m)` is
+invertible. -/
+theorem det_trace_mul_ne_zero [CharZero k] [FiniteDimensional k V] {κ : Type*} [Fintype κ]
+    [DecidableEq κ] (ρ : Representation k G V) [ρ.IsSemisimpleRepresentation]
+    {v : κ → Module.End k V} (hli : LinearIndependent k v)
+    (hspan : Submodule.span k (Set.range v) = Submodule.span k (Set.range ρ)) :
+    (Matrix.of fun l m ↦ LinearMap.trace k V (v l * v m)).det ≠ 0 := by
+  intro hdet
+  obtain ⟨a, ha, h0⟩ := Matrix.exists_vecMul_eq_zero_iff.mpr hdet
+  refine ha (funext (Fintype.linearIndependent_iff.mp hli a
+    (ρ.eq_zero_of_mem_span_of_forall_trace_mul_eq_zero (hspan.le ?_) fun g ↦ ?_)))
+  · exact Submodule.sum_mem _ fun l _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨l, rfl⟩)
+  · -- The combination pairs to zero with the spanning operators `v m`, hence with `ρ g`.
+    refine LinearMap.eqOn_span (f := LinearMap.trace k V ∘ₗ LinearMap.mulLeft k _) (g := 0) ?_
+      (hspan.ge (Submodule.subset_span ⟨g, rfl⟩))
+    rintro _ ⟨m, rfl⟩
+    exact (vecMul_trace_mul v a m).symm.trans (congrFun h0 m)
 
 /-- **The trace pairing of a trivial representation of dimension zero in `k` is degenerate.** If
 `V` is nonzero and `dim V = 0` in `k`, for instance `V = k ^ p` over a field of characteristic `p`,
@@ -289,3 +347,31 @@ theorem isSemisimpleRepresentation_iff_forall_eq_zero_of_forall_trace_mul_eq_zer
     isSemisimpleRepresentation_of_nondegenerate r⟩
 
 end Matrix
+
+namespace MonoidHom
+
+open Matrix
+
+variable {G K ι : Type*} [Monoid G] [CommRing K] [Fintype ι] [DecidableEq ι] [LinearOrder ι]
+
+/-- **Upper triangular representations with a nondegenerate trace pairing have commutative
+image.** Over a commutative ring, if every `R(g)` is upper triangular and no nonzero `M` in the
+span of the image of `R` has `tr(M R(g)) = 0` for every `g`, then any two `R(g)`, `R(h)` commute:
+the commutator `R(g) R(h) - R(h) R(g)` lies in the span and is strictly upper triangular, so its
+product with every `R(x)` has trace zero. -/
+theorem commute_of_isUpperTriangular (R : G →* Matrix ι ι K)
+    (hnd : ∀ M ∈ Submodule.span K (Set.range R), (∀ g, (M * R g).trace = 0) → M = 0)
+    (hR : ∀ g, (R g).IsUpperTriangular) (g₁ g₂ : G) : Commute (R g₁) (R g₂) := by
+  have hN : R (g₁ * g₂) - R (g₂ * g₁) ∈ Submodule.span K (Set.range R) :=
+    sub_mem (Submodule.subset_span ⟨_, rfl⟩) (Submodule.subset_span ⟨_, rfl⟩)
+  rw [map_mul, map_mul] at hN
+  have hstrict : (R g₁ * R g₂ - R g₂ * R g₁).IsStrictlyUpperTriangular := fun i j hij ↦ by
+    simpa [LieRing.of_associative_ring_bracket] using
+      TauCeti.lie_apply_eq_zero_of_mem_upperTriangular
+        (TauCeti.mem_upperTriangular_iff_blockTriangular.mpr (hR g₁))
+        (TauCeti.mem_upperTriangular_iff_blockTriangular.mpr (hR g₂)) hij
+  -- the commutator is orthogonal to every `R(x)` for the trace pairing
+  refine sub_eq_zero.mp (hnd _ hN fun x ↦ ?_)
+  exact (hstrict.mul_blockTriangular (hR x)).trace_eq_zero
+
+end MonoidHom

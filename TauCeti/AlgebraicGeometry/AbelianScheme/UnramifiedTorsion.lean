@@ -8,7 +8,11 @@ module
 public import TauCeti.AlgebraicGeometry.AbelianScheme.Etale
 public import TauCeti.AlgebraicGeometry.GroupScheme.Reduction
 public import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Equalizer
+public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
+public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.AlgebraicGeometry.ValuativeCriterion
+import TauCeti.RingTheory.Idempotents.Connected.Spectrum
 
 /-!
 # Unramified torsion of an abelian scheme
@@ -25,6 +29,12 @@ order invertible on the base is unramified.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.eq_of_zpow_eq_one_of_comp_eq`: two points killed by
   `n`, with values in a connected `Z`, that agree after composition with some `W ⟶ Z`, `W`
   nonempty, are equal.
+* `TauCeti.AlgebraicGeometry.AbelianScheme.eq_of_specOverMap_comp_zpow_eq_one`: two points with
+  values in a local ring `O` that agree over the residue field, and are killed by `n` over some ring
+  that contains `O`, are equal.
+* `TauCeti.AlgebraicGeometry.AbelianScheme.eq_one_of_zpow_eq_one_of_comp_zpow_eq_one`: a point
+  killed by `n`, with values in a connected `Z`, whose composition with some `W ⟶ Z`, `W` nonempty,
+  is killed by an integer prime to `n` is the unit point.
 * `eq_one_of_zpow_eq_one_of_restrictIntegralPointsHom_eq_one`, in the namespace
   `TauCeti.AlgebraicGeometry.AbelianScheme`: over a ring `R` with connected spectrum, for example
   a local ring, in which `n` is a unit, a section killed by `n` whose restriction to some nonzero
@@ -34,6 +44,10 @@ order invertible on the base is unramified.
 
 * J. S. Milne, *Abelian Varieties*, I.7.2.
 * The Stacks Project, Tag 024T.
+* `TauCeti.AlgebraicGeometry.AbelianScheme.eq_one_of_zpow_eq_one_of_comp_zpow_eq_one` is adapted
+  from a step of `New.ThetaObject.HasSpanningCoords.eq_zero_of_isTranslationLift` in
+  `src/Lib/Shimura/ThetaModuli/ThetaFamilyRigidity.lean` of
+  https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0).
 -/
 
 public section
@@ -56,6 +70,45 @@ theorem eq_of_zpow_eq_one_of_comp_eq (hn : IsUnit (n : Γ(S, ⊤))) {Z : Over S}
     {W : Over S} [Nonempty W.left] (q : W ⟶ Z) (hq : q ≫ x = q ≫ y) : x = y := by
   have : Etale (𝟙 A.toOver ^ n).left := A.mulBy_eq_zpow n ▸ A.etale_mulBy_left_of_isUnit hn
   exact GroupScheme.eq_of_zpow_eq_one_of_comp_eq hx hy q hq
+
+/-- **Torsion points of invertible order over a local ring are determined by their reduction.**
+Let `A` be an abelian scheme over `R`, `n` an integer that is a unit in `R`, `O` a local ring over
+`R`, and `M` a ring that contains `O`, for example its fraction field when `O` is a domain. Two
+`O`-valued points of `A` that are killed by `n` over `M` and agree over the residue field of `O` are
+equal. -/
+theorem eq_of_specOverMap_comp_zpow_eq_one {R : Type u} [CommRing R]
+    (A : AbelianScheme (Spec (.of R))) {n : ℤ} (hn : IsUnit (n : R)) {O : Type u} (M : Type u)
+    [CommRing O] [IsLocalRing O] [CommRing M] [Algebra O M] [FaithfulSMul O M] [Algebra R O]
+    [Algebra R M] [IsScalarTower R O M]
+    {x y : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R O))) ⟶ A.toOver}
+    (hx : (specOverMap (IsScalarTower.toAlgHom R O M) ≫ x) ^ n = 1)
+    (hy : (specOverMap (IsScalarTower.toAlgHom R O M) ≫ y) ^ n = 1)
+    (h : specOverMap (IsScalarTower.toAlgHom R O (IsLocalRing.ResidueField O)) ≫ x =
+      specOverMap (IsScalarTower.toAlgHom R O (IsLocalRing.ResidueField O)) ≫ y) : x = y := by
+  -- a point over `O` that is killed by `n` over `M` is killed by `n`
+  have hpow {z : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R O))) ⟶ A.toOver}
+      (hz : (specOverMap (IsScalarTower.toAlgHom R O M) ≫ z) ^ n = 1) : z ^ n = 1 :=
+    A.toOver.specOverMap_comp_injective (FaithfulSMul.algebraMap_injective O M) <| by
+      change _ ≫ z ^ n = _ ≫ 1 -- beta reduction
+      rw [GrpObj.comp_zpow, hz, MonObj.comp_one]
+  -- the underlying spaces are prime spectra, by definition; that of a local ring is connected
+  have : PreconnectedSpace (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R O)))).left :=
+    inferInstanceAs (PreconnectedSpace (PrimeSpectrum O))
+  have : Nonempty (Over.mk (Spec.map (CommRingCat.ofHom
+      (algebraMap R (IsLocalRing.ResidueField O))))).left :=
+    inferInstanceAs (Nonempty (PrimeSpectrum (IsLocalRing.ResidueField O)))
+  exact A.eq_of_zpow_eq_one_of_comp_eq ((CommRingCat.isUnit_intCast_ΓSpec_iff (.of R) n).2 hn)
+    (hpow hx) (hpow hy) _ h
+
+/-- **Torsion of coprime orders.** Let `A` be an abelian scheme over `S`, `n` an integer invertible
+on `S`, and `Z` a connected scheme over `S`. A point `x` of `A` with values in `Z` that is killed by
+`n`, and whose composition with some `q : W ⟶ Z`, `W` nonempty, is killed by an integer `m` prime to
+`n`, is the unit point. -/
+theorem eq_one_of_zpow_eq_one_of_comp_zpow_eq_one (hn : IsUnit (n : Γ(S, ⊤))) {Z : Over S}
+    [PreconnectedSpace Z.left] {x : Z ⟶ A.toOver} (hx : x ^ n = 1) {m : ℤ} (hmn : IsCoprime m n)
+    {W : Over S} [Nonempty W.left] (q : W ⟶ Z) (hq : (q ≫ x) ^ m = 1) : x = 1 := by
+  have : Etale (𝟙 A.toOver ^ n).left := A.mulBy_eq_zpow n ▸ A.etale_mulBy_left_of_isUnit hn
+  exact GroupScheme.eq_one_of_zpow_eq_one_of_comp_zpow_eq_one hx hmn q hq
 
 /-- **Torsion of invertible order is unramified.** Let `A` be an abelian scheme over a ring `R`
 with connected spectrum, for example a local ring, and `n` an integer that is a unit of `R`. A

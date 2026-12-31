@@ -9,8 +9,15 @@ public import Mathlib.Algebra.Order.Monoid.Unbundled.Defs
 public import Mathlib.Algebra.Order.ZeroLEOne
 public import Mathlib.Data.Nat.Choose.Cast
 public import Mathlib.Data.Nat.Choose.Central
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
+public import Mathlib.Data.Finset.NatAntidiagonal
+import Mathlib.Algebra.BigOperators.NatAntidiagonal
 import Mathlib.Data.Nat.Cast.Commute
+import Mathlib.Data.Nat.Choose.Sum
+import Mathlib.Data.Rat.BigOperators
 import Mathlib.Data.Rat.Cast.CharZero
+import Mathlib.Data.Rat.Cast.Lemmas
+import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
@@ -23,6 +30,7 @@ used in the multiplication and binomial formulas for divided powers.
 
 In any non-associative ring, `Nat.cast_choose_mul_sub` casts the recurrence
 `Nat.choose_succ_right_eq` with the subtraction `n - k` taken in the ring.
+`Nat.cast_choose_succ_mul` is its form without subtraction, in any non-associative semiring.
 
 In an ordered semiring of characteristic zero, `Nat.cast_choose_mul_choose_lt_sq_iff` states the
 strict log-concavity of consecutive binomial coefficients.
@@ -31,6 +39,11 @@ In a characteristic-zero division semiring, `Nat.cast_choose_add_one_div_cast_ch
 `Nat.cast_choose_add_two_div_cast_choose` give the ratios of binomial coefficients obtained by
 raising both indices by one or by two. `Nat.cast_centralBinom_succ` gives the ratio of
 successive central binomial coefficients.
+
+In a division ring of characteristic zero,
+`Nat.sum_antidiagonal_inv_factorial_mul_inv_factorial_succ_mul_neg_one_pow` gives the coefficients
+of the Cauchy product of the series `∑ xⁿ / n!` and `∑ (-x)ⁿ / (n + 1)!`, that is of `exp x` and
+`(1 - exp (-x)) / x`: they are those of `(exp x - 1) / x`.
 -/
 
 public section
@@ -47,6 +60,14 @@ theorem cast_choose_mul_sub {R : Type*} [NonAssocRing R] (n k : ℕ) :
     exact (cast_commute _ _).eq
   · simp [choose_eq_zero_of_lt h, choose_eq_zero_of_lt (h.trans (lt_succ_self k))]
 
+/-- The binomial identity `C(n, m + 1) (m + 1) = C(n, m) (n - m)` at `n = m + 1 + s`, where it
+needs no subtraction, in a non-associative semiring. -/
+theorem cast_choose_succ_mul {R : Type*} [NonAssocSemiring R] (m s : ℕ) :
+    ((m + 1 + s).choose (m + 1) : R) * (m + 1) = (m + 1 + s).choose m * (s + 1) := by
+  have h := choose_succ_right_eq (m + 1 + s) m
+  rw [show m + 1 + s - m = s + 1 by omega] at h
+  exact_mod_cast congrArg (Nat.cast : ℕ → R) h
+
 /-- Strict log-concavity of consecutive binomial coefficients in an ordered semiring of
 characteristic zero: `C(n, j) C(n, j + 2) < C(n, j + 1) ^ 2` exactly when `j + 1 ≤ n`. When
 `n < j + 1` the right side vanishes. -/
@@ -59,7 +80,7 @@ theorem cast_choose_mul_choose_lt_sq_iff {R : Type*} [Semiring R] [PartialOrder 
     simp [choose_eq_zero_of_lt hn] at h
   obtain ⟨q, rfl⟩ := exists_add_of_le hj
   have h₁ : (j + 1 + q).choose (j + 1) * (j + 1) = (j + 1 + q).choose j * (q + 1) := by
-    rw [choose_succ_right_eq, show j + 1 + q - j = q + 1 by omega]
+    simpa only [cast_id] using cast_choose_succ_mul (R := ℕ) j q
   have h₂ : (j + 1 + q).choose (j + 2) * (j + 2) = (j + 1 + q).choose (j + 1) * q := by
     rw [choose_succ_right_eq, Nat.add_sub_cancel_left]
   refine lt_of_mul_lt_mul_right (a := (q + 1) * (j + 2)) ?_ (zero_le _)
@@ -128,5 +149,37 @@ theorem cast_centralBinom_succ {K : Type*} [DivisionSemiring K] [CharZero K] (n 
     exact_mod_cast (Nat.cast_commute (α := K) (n + 1) n.centralBinom).inv_left₀
   rw [div_eq_mul_inv, mul_assoc, hc.eq, ← mul_assoc, ← h,
     mul_inv_cancel_right₀ (Nat.cast_add_one_ne_zero n)]
+
+/-- The coefficients of the Cauchy product of the exponential series with the series
+`∑ (n + 1)!⁻¹ (-x)ⁿ`: `∑_{i + j = n} (i!)⁻¹ ((j + 1)!)⁻¹ (-1)ʲ = ((n + 1)!)⁻¹`, in a division ring
+of characteristic zero. -/
+theorem sum_antidiagonal_inv_factorial_mul_inv_factorial_succ_mul_neg_one_pow
+    {K : Type*} [DivisionRing K] [CharZero K] (n : ℕ) :
+    ∑ p ∈ Finset.antidiagonal n,
+      (p.1.factorial : K)⁻¹ * (((p.2 + 1).factorial : K)⁻¹ * (-1) ^ p.2) =
+        ((n + 1).factorial : K)⁻¹ := by
+  -- All terms are rational, so it suffices to prove the identity in `ℚ`.
+  suffices hℚ : ∑ p ∈ Finset.antidiagonal n,
+      (p.1.factorial : ℚ)⁻¹ * (((p.2 + 1).factorial : ℚ)⁻¹ * (-1) ^ p.2) =
+        ((n + 1).factorial : ℚ)⁻¹ by
+    simpa using congrArg (Rat.cast : ℚ → K) hℚ
+  -- Multiplied by `(n + 1)!`, the term of index `(n - k, k)` is
+  -- `-(-1)^(k + 1) (n + 1).choose (k + 1)`, and the alternating sum of these binomial coefficients
+  -- is `1`, since the full alternating sum of binomial coefficients vanishes.
+  have h := congrArg (Int.cast : ℤ → ℚ) (Int.alternating_sum_range_choose_of_ne n.succ_ne_zero)
+  rw [Finset.sum_range_succ'] at h
+  push_cast at h
+  have hterm : ∀ k ∈ Finset.range (n + 1),
+      ((n - k).factorial : ℚ)⁻¹ * (((k + 1).factorial : ℚ)⁻¹ * (-1) ^ k) =
+        -(((n + 1).factorial : ℚ)⁻¹ * ((-1) ^ (k + 1) * ((n + 1).choose (k + 1) : ℚ))) := by
+    intro k hk
+    have hk' : k + 1 ≤ n + 1 := Nat.add_le_add_right (Finset.mem_range_succ_iff.1 hk) 1
+    rw [Nat.cast_choose ℚ hk', Nat.add_sub_add_right]
+    field_simp
+    ring
+  rw [← Finset.Nat.sum_antidiagonal_swap, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
+  refine (Finset.sum_congr rfl hterm).trans ?_
+  rw [Finset.sum_neg_distrib, ← Finset.mul_sum, eq_neg_of_add_eq_zero_left h]
+  simp
 
 end Nat

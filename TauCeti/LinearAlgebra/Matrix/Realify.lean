@@ -58,6 +58,7 @@ either `ℝ`, where the realification is block diagonal, or isomorphic to `ℂ` 
 * `Matrix.realify_conjTranspose`: the conjugate transpose becomes the transpose.
 * `Matrix.IsHermitian.isSymm_realify`: a Hermitian matrix realifies to a symmetric one.
 * `Matrix.realify_map_ofReal`: a real matrix realifies to two diagonal copies of itself.
+* `Matrix.realify_submatrix`: realification commutes with taking submatrices.
 * `Matrix.det_realify`: the real determinant is the squared modulus of the determinant over `𝕜`.
 * `Matrix.isUnit_det_realify_iff`, `Matrix.isUnit_realify_iff`: realification preserves and
   reflects invertibility.
@@ -95,6 +96,11 @@ congruence of realifications. -/
 def realifyReflection (ι : Type*) [DecidableEq ι] : Matrix (ι ⊕ ι) (ι ⊕ ι) ℝ :=
   Matrix.fromBlocks 1 0 0 (-1)
 
+/-- Unfolding `TauCeti.realifyReflection` into its blocks. -/
+theorem realifyReflection_def [DecidableEq ι] :
+    realifyReflection ι = Matrix.fromBlocks 1 0 0 (-1) :=
+  (rfl)
+
 @[simp]
 theorem realifyReflection_transpose [DecidableEq ι] :
     (realifyReflection ι)ᵀ = realifyReflection ι := by
@@ -108,6 +114,12 @@ theorem realifyReflection_mul_self [Fintype ι] [DecidableEq ι] :
 theorem isUnit_det_realifyReflection [Fintype ι] [DecidableEq ι] :
     IsUnit (realifyReflection ι).det :=
   Matrix.isUnit_det_of_left_inverse realifyReflection_mul_self
+
+/-- The reflection negating the second summand of `ℝ^ι ⊕ ℝ^ι` has determinant `(-1) ^ |ι|`. -/
+@[simp]
+theorem det_realifyReflection [Fintype ι] [DecidableEq ι] :
+    (realifyReflection ι).det = (-1) ^ Fintype.card ι := by
+  simp [realifyReflection_def, Matrix.det_fromBlocks_zero₂₁, Matrix.det_neg]
 
 end TauCeti
 
@@ -153,6 +165,12 @@ theorem toBlocks₂₁_realify (A : Matrix m n 𝕜) : A.realify.toBlocks₂₁ 
 @[simp]
 theorem toBlocks₂₂_realify (A : Matrix m n 𝕜) : A.realify.toBlocks₂₂ = A.map RCLike.re :=
   toBlocks_fromBlocks₂₂ ..
+
+/-- Realification commutes with taking submatrices. -/
+@[simp]
+theorem realify_submatrix {l' : Type*} (A : Matrix m n 𝕜) (f : l → m) (g : l' → n) :
+    (A.submatrix f g).realify = A.realify.submatrix (Sum.map f f) (Sum.map g g) := by
+  ext (i | i) (j | j) <;> simp
 
 @[simp]
 theorem realify_zero : (0 : Matrix m n 𝕜).realify = 0 := by

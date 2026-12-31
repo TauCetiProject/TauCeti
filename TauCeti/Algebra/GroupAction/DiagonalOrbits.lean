@@ -12,6 +12,7 @@ public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.GroupTheory.GroupAction.Transitive
 public import Mathlib.GroupTheory.Index
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
+import TauCeti.Algebra.Group.Subgroup.Conjugates
 import TauCeti.GroupTheory.QuotientGroup.Basic
 
 /-!
@@ -23,7 +24,9 @@ an object with a moving marked point by an object whose mark is fixed once and f
 
 The forward map is canonical: it sends the stabilizer orbit of `x` to the diagonal orbit of
 `(x, y)`. Its injectivity does not require transitivity. Transitivity supplies surjectivity;
-the inverse sends the orbit of `(x, g • y)` to the stabilizer orbit of `g⁻¹ • x`.
+the inverse sends the orbit of `(x, g • y)` to the stabilizer orbit of `g⁻¹ • x`. For nonempty `X`
+transitivity is also necessary
+(`TauCeti.MulAction.orbitRelQuotientStabilizerMap_surjective_iff`).
 
 For a subgroup `K` of `G`, the `G`-set `G ⧸ K` is transitive with stabilizer `K` at the coset `K`
 (`MulAction.stabilizer_quotient`). So the orbits of `K` on `X` are the diagonal orbits of `G` on
@@ -82,6 +85,20 @@ theorem orbitRelQuotientStabilizerMap_surjective [MulAction.IsPretransitive G Y]
   rintro ⟨x, z⟩
   obtain ⟨g, rfl⟩ := MulAction.exists_smul_eq G y z
   exact ⟨Quotient.mk'' (g⁻¹ • x), Quotient.sound' ⟨g⁻¹, by simp⟩⟩
+
+/-- For nonempty `X`, every diagonal orbit admits a representative with mark `y` exactly when the
+marking action is transitive. -/
+theorem orbitRelQuotientStabilizerMap_surjective_iff [Nonempty X] (y : Y) :
+    Function.Surjective (orbitRelQuotientStabilizerMap (G := G) (X := X) y) ↔
+      MulAction.IsPretransitive G Y := by
+  refine ⟨fun h ↦ (MulAction.isPretransitive_iff_base y).2 fun z ↦ ?_, fun _ ↦
+    orbitRelQuotientStabilizerMap_surjective y⟩
+  obtain ⟨x⟩ := ‹Nonempty X›
+  obtain ⟨q, hq⟩ := h (Quotient.mk'' (x, z))
+  obtain ⟨x', rfl⟩ := Quotient.mk''_surjective q
+  rw [orbitRelQuotientStabilizerMap_mk] at hq
+  obtain ⟨g, hg⟩ := MulAction.orbitRel_apply.1 (Quotient.exact hq.symm)
+  exact ⟨g, by simpa only [Prod.smul_snd] using congrArg Prod.snd hg⟩
 
 /-- Stabilizer orbits with a fixed mark are exactly diagonal orbits with a moving mark. -/
 noncomputable def orbitRelQuotientStabilizerEquiv [MulAction.IsPretransitive G Y] (y : Y) :
@@ -260,10 +277,7 @@ instance _root_.Subgroup.isFiniteRelIndex_conjAct_of_finiteStabilizerOrbits {G :
     have hfin : (orbit K ((g : G) : G ⧸ K)).Finite := by
       have h := FiniteStabilizerOrbits.finite_orbit (G := G) ((1 : G) : G ⧸ K) (g : G ⧸ K)
       rwa [MulAction.stabilizer_quotient] at h
-    have hconj : ConjAct.toConjAct g • K = MulAut.conj g • K := by
-      ext x
-      simp [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ConjAct.smul_def]
-    rw [← Subgroup.inf_relIndex_right, inf_comm, hconj,
+    rw [← Subgroup.inf_relIndex_right, inf_comm, Subgroup.toConjAct_smul_eq_mulAut_conj_smul,
       ← Subgroup.card_orbit_quotientGroup_mk_eq_relIndex_inf]
     have : Finite (orbit K ((g : G) : G ⧸ K)) := hfin.to_subtype
     exact Nat.card_ne_zero.2 ⟨⟨⟨_, mem_orbit_self _⟩⟩, this⟩

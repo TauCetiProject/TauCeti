@@ -9,6 +9,8 @@ public import Mathlib.RepresentationTheory.Semisimple
 public import TauCeti.RepresentationTheory.Subrepresentation
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Basis.Triangular
+import TauCeti.RepresentationTheory.AsModule
+import TauCeti.LinearAlgebra.Submodule.EqOn
 
 /-!
 # Subrepresentations of a semisimple representation
@@ -37,7 +39,13 @@ A representation is semisimple exactly when it is the sum of its irreducible sub
 
 Every subrepresentation `S` of a semisimple representation has an equivariant projection onto it
 (`Subrepresentation.exists_equivariant_projection`): the first component of the splitting
-`Subrepresentation.equivProdOfIsCompl` along a complement of `S`.
+`Subrepresentation.equivProdOfIsCompl` along a complement of `S`. Conversely, the kernel of an
+equivariant projection onto `S` is an invariant complement of `S`, so a representation is
+semisimple exactly when every subrepresentation has an equivariant projection onto it
+(`Representation.isSemisimpleRepresentation_iff_forall_exists_equivariant_projection`). An
+equivariant projection on a space `X` containing `W` as an equivariant retract restricts to one on
+`W` (`Subrepresentation.exists_equivariant_projection_of_retract`); this is how semisimplicity
+descends along extension of scalars and along induction.
 
 A representation spanned by subrepresentations that carry semisimple representations is semisimple
 (`Representation.isSemisimpleRepresentation_of_iSup_eq_top`). This is Mathlib's statement for the
@@ -52,6 +60,8 @@ modules over the group algebra, carried across the supremum by
   an injective intertwining map into a semisimple representation is semisimple.
 * `Representation.IntertwiningMap.isSemisimpleRepresentation_of_surjective`: a representation with
   a surjective intertwining map from a semisimple representation is semisimple.
+* `Representation.IntertwiningMap.exists_comp_eq_id_of_surjective`: a surjective intertwining map
+  out of a semisimple representation has a section.
 * `Representation.IntertwiningMap.isSemisimpleRepresentation_range`: the range of an intertwining
   map out of a semisimple representation is semisimple.
 * `Representation.Equiv.isSemisimpleRepresentation_iff`: an equivalence of representations
@@ -62,8 +72,12 @@ modules over the group algebra, carried across the supremum by
   representation is semisimple.
 * `Representation.isSemisimpleRepresentation_iff_iSup_atoms_eq_top`: a representation is
   semisimple exactly when it is the sum of its irreducible subrepresentations.
+* `Representation.ker_eq_iInf_ker_of_isSemisimpleRepresentation`: the kernel of a semisimple
+  representation is the intersection of the kernels of its irreducible subrepresentations.
 * `Subrepresentation.exists_equivariant_projection`: a subrepresentation of a semisimple
-  representation has an equivariant projection onto it.
+  representation has an equivariant projection onto it, and
+  `Representation.isSemisimpleRepresentation_iff_forall_exists_equivariant_projection`: a
+  representation in which every subrepresentation has one is semisimple.
 * `Module.Basis.exists_graded_basis_of_isSemisimpleRepresentation`: a semisimple representation that
   preserves the weight filtration of a basis is graded for a second basis with the same filtration.
 * `MonoidHom.isSemisimpleRepresentation_comp_iff_of_range_subset` and
@@ -98,6 +112,21 @@ theorem Representation.IntertwiningMap.isSemisimpleRepresentation_of_surjective
   have := (isSemisimpleRepresentation_iff_isSemisimpleModule_asModule ρ).mp ‹_›
   exact (isSemisimpleRepresentation_iff_isSemisimpleModule_asModule σ).mpr
     (IsSemisimpleModule.of_surjective (equivLinearMapAsModule ρ σ f) hf)
+
+/-- **A surjective intertwining map out of a semisimple representation splits.** -/
+theorem Representation.IntertwiningMap.exists_comp_eq_id_of_surjective
+    {σ : Representation k G V} [ρ.IsSemisimpleRepresentation] (f : ρ.IntertwiningMap σ)
+    (hf : Function.Surjective f) : ∃ s : σ.IntertwiningMap ρ, f.comp s = IntertwiningMap.id σ := by
+  have := (isSemisimpleRepresentation_iff_isSemisimpleModule_asModule ρ).mp ‹_›
+  obtain ⟨s, hs⟩ := IsSemisimpleModule.lifting_property (equivLinearMapAsModule ρ σ f)
+    ((equivLinearMapAsModule_surjective_iff f).2 hf) LinearMap.id
+  refine ⟨(equivLinearMapAsModule σ ρ).symm s, IntertwiningMap.ext (LinearMap.ext fun w ↦ ?_)⟩
+  have h := LinearMap.congr_fun hs (σ.asModuleEquiv.symm w)
+  rw [LinearMap.comp_apply, LinearMap.id_apply, equivLinearMapAsModule_apply,
+    asModuleEquiv_symm_apply] at h
+  simp only [toLinearMap_apply, comp_apply, id_apply, equivLinearMapAsModule_symm_apply,
+    asModuleEquiv_apply, asModuleEquiv_symm_apply]
+  exact h
 
 /-- **The image of a semisimple representation is semisimple.** The range of an intertwining map
 out of a semisimple representation carries a semisimple representation. -/
@@ -172,6 +201,22 @@ theorem Representation.isSemisimpleRepresentation_iff_iSup_atoms_eq_top :
     rw [h, top_le_iff] at h'
     rw [← e.apply_symm_apply (sSup _), h', map_top]
 
+/-- An element acts trivially on a semisimple representation exactly when it acts trivially
+on every irreducible subrepresentation. -/
+theorem Representation.ker_eq_iInf_ker_of_isSemisimpleRepresentation {G : Type*} [Group G]
+    (ρ : Representation k G V)
+    [ρ.IsSemisimpleRepresentation] :
+    ρ.ker = ⨅ S : {S : Subrepresentation ρ // IsAtom S}, S.val.toRepresentation.ker := by
+  refine le_antisymm (le_iInf fun S ↦
+    S.val.subtype.ker_le_ker_of_injective S.val.subtype_injective) ?_
+  intro g hg
+  rw [Subgroup.mem_iInf] at hg
+  refine MonoidHom.mem_ker.mpr (Submodule.hom_ext_of_iSup_eq_top
+    ((isSemisimpleRepresentation_iff_iSup_atoms_eq_top (ρ := ρ)).mp inferInstance) ?_)
+  intro S v hv
+  exact Subrepresentation.toRepresentation_apply_coe.mp
+    (LinearMap.congr_fun (MonoidHom.mem_ker.mp (hg S)) ⟨v, hv⟩)
+
 namespace Subrepresentation
 
 /-- **Equivariant projection onto a subrepresentation.** Every subrepresentation `S` of a
@@ -187,6 +232,36 @@ theorem exists_equivariant_projection [ρ.IsSemisimpleRepresentation] (S : Subre
   · have he : e (ρ g w) = S.toRepresentation.prod C.toRepresentation g (e w) :=
       LinearMap.congr_fun (e.toIntertwiningMap.isIntertwining' g) w
     simp [he, toRepresentation_apply]
+
+/-- **Transporting an equivariant projection along a retraction.** Let `i : W → X` and
+`r : X → W` be `k`-linear with `r ∘ i = id`, both equivariant for `ρ` on `W` and a family of maps
+`τ g` on `X`. If `Q` is a `k`-linear endomorphism of `X` commuting with every `τ g`, fixing `i s`
+for `s ∈ S`, and with `r (Q (i w)) ∈ S` for all `w`, then `r ∘ Q ∘ i` is a `G`-equivariant linear
+projection of `W` onto `S`. -/
+theorem exists_equivariant_projection_of_retract {X : Type*} [AddCommMonoid X] [Module k X]
+    (S : Subrepresentation ρ) (τ : G → X → X) (i : W →ₗ[k] X) (r : X →ₗ[k] W) (Q : X →ₗ[k] X)
+    (hri : ∀ w, r (i w) = w) (hi : ∀ g w, i (ρ g w) = τ g (i w))
+    (hr : ∀ g x, r (τ g x) = ρ g (r x)) (hQ : ∀ g x, Q (τ g x) = τ g (Q x))
+    (hQS : ∀ s ∈ S.toSubmodule, Q (i s) = i s) (hrQ : ∀ w, r (Q (i w)) ∈ S.toSubmodule) :
+    ∃ P : W →ₗ[k] S.toSubmodule, (∀ x : S.toSubmodule, P x = x) ∧
+      ∀ g w, (P (ρ g w) : W) = ρ g (P w) :=
+  ⟨(r ∘ₗ Q ∘ₗ i).codRestrict S.toSubmodule hrQ,
+    fun x ↦ Subtype.ext (by simp [hQS x x.property, hri]),
+    fun g w ↦ by simp [hi, hQ, hr]⟩
+
+/-- **Semisimplicity is the existence of equivariant projections.** A representation is semisimple
+exactly when every subrepresentation `S` has a `G`-equivariant linear projection onto it. -/
+theorem _root_.Representation.isSemisimpleRepresentation_iff_forall_exists_equivariant_projection :
+    ρ.IsSemisimpleRepresentation ↔ ∀ S : Subrepresentation ρ, ∃ P : W →ₗ[k] S.toSubmodule,
+      (∀ x : S.toSubmodule, P x = x) ∧ ∀ g w, (P (ρ g w) : W) = ρ g (P w) := by
+  refine ⟨fun _ ↦ exists_equivariant_projection, fun h ↦ ⟨fun S ↦ ?_⟩⟩
+  obtain ⟨P, hPid, hPG⟩ := h S
+  -- The kernel of `P` is invariant, and it is a complement of `S` as `P` is a projection.
+  let C : Subrepresentation ρ :=
+    ⟨LinearMap.ker P, fun g w hw ↦ by
+      rw [LinearMap.mem_ker] at hw ⊢
+      exact Subtype.ext (by rw [hPG, hw, ZeroMemClass.coe_zero, map_zero])⟩
+  exact ⟨C, isCompl_toSubmodule.mp (LinearMap.isCompl_of_proj hPid)⟩
 
 /-! ### Representations that preserve the weight filtration of a basis -/
 

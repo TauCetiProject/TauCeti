@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Topology
 public import TauCeti.NumberTheory.LocalField.Unramified.Inertia.Extension
+import TauCeti.FieldTheory.Galois.Quotient
 import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
@@ -45,6 +46,9 @@ transfer: `1 → W_L → W_K → Gal(L/K) → 1` is exact.
   preimage of `W_K` in `G_L`.
 * `TauCeti.ClassFieldTheory.weilDegree_weilTransfer`,
   `TauCeti.ClassFieldTheory.toAdd_weilDegree_weilTransfer`: `deg_K ∘ weilTransfer = f · deg_L`.
+* `TauCeti.ClassFieldTheory.range_weilDegree_comp_weilTransfer`,
+  `TauCeti.ClassFieldTheory.ker_weilDegree_comp_weilTransfer`: the image and the kernel of
+  `deg_K ∘ weilTransfer`.
 * `TauCeti.ClassFieldTheory.injective_weilTransfer`,
   `TauCeti.ClassFieldTheory.continuous_weilTransfer`: the Weil transfer is a continuous injection.
 * `TauCeti.ClassFieldTheory.range_weilTransfer`,
@@ -56,6 +60,11 @@ transfer: `1 → W_L → W_K → Gal(L/K) → 1` is exact.
 * `TauCeti.ClassFieldTheory.surjective_weilRestrict`,
   `TauCeti.ClassFieldTheory.range_weilTransfer_eq_ker_weilRestrict`: for `L/K` normal, the
   restriction `W_K → Gal(L/K)` is surjective with kernel the image of the Weil transfer.
+* `TauCeti.ClassFieldTheory.restrictNormalHom_weilRestrict`: the Weil restrictions of a tower are
+  compatible with restriction of automorphisms.
+* `TauCeti.ClassFieldTheory.continuous_weilRestrict`: the Weil restriction is continuous.
+* `TauCeti.ClassFieldTheory.weilRestrict_eq_frobeniusAlgEquiv_zpow`: for `L/K` unramified, `w`
+  restricts to the power of the arithmetic Frobenius with exponent the degree of `w`.
 
 ## References
 
@@ -97,7 +106,10 @@ theorem absoluteGaloisGroupExtend_mem_localWeilGroup_iff {τ : Field.absoluteGal
 /-! ### The Weil transfer -/
 
 /-- **The Weil transfer** `W_L →* W_K` along a compatible extension `L/K` embedded by `ι`: the
-restriction of the embedding `G_L →* G_K` of absolute Galois groups to the Weil groups. -/
+restriction of the embedding `G_L →* G_K` of absolute Galois groups to the Weil groups.
+
+This is the inclusion of `W_L` in `W_K`. It is not the transfer map (Verlagerung) of group theory,
+which goes in the other direction, from the abelianization of `W_K` to that of `W_L`. -/
 def weilTransfer : WeilGroup L →* WeilGroup K :=
   haveI : FiniteDimensional K L := finite_of_valuativeExtension K L
   (weilGroupEquivLocalWeilGroup K).symm.toMonoidHom.comp
@@ -131,6 +143,22 @@ theorem weilDegree_weilTransfer (w : WeilGroup L) :
 theorem toAdd_weilDegree_weilTransfer (w : WeilGroup L) :
     (weilDegree K (weilTransfer K L ι w)).toAdd = inertiaDegree K L * (weilDegree L w).toAdd := by
   rw [weilDegree_weilTransfer, toAdd_pow, nsmul_eq_mul]
+
+/-- The degrees in `W_K` of the elements of `W_L` are the `f`-th powers of the degrees of the
+elements of `W_K`, for `f` the residue degree of `L/K`. -/
+theorem range_weilDegree_comp_weilTransfer :
+    ((weilDegree K).comp (weilTransfer K L ι)).range =
+      (weilDegree K ^ inertiaDegree K L).range := by
+  ext n
+  simp only [MonoidHom.mem_range, MonoidHom.comp_apply, weilDegree_weilTransfer, pow_apply]
+  rw [← (surjective_weilDegree L).exists (p := fun m ↦ m ^ inertiaDegree K L = n),
+    ← (surjective_weilDegree K).exists (p := fun m ↦ m ^ inertiaDegree K L = n)]
+
+/-- An element of `W_L` has degree `0` in `W_K` exactly when it has degree `0` in `W_L`. -/
+theorem ker_weilDegree_comp_weilTransfer :
+    ((weilDegree K).comp (weilTransfer K L ι)).ker = (weilDegree L).ker := by
+  ext w
+  simp [(inertiaDegree_pos (K := K) (L := L)).ne']
 
 variable [FiniteDimensional K L] in
 /-- An element of inertia of `L` maps to inertia of `K` under the Weil transfer. -/
@@ -245,7 +273,6 @@ def weilRestrict : WeilGroup K →* Gal(L/K) :=
 
 variable {K L} in
 /-- The Weil restriction of `w` is the restriction along `ι` of the automorphism `w` of `Kˢ`. -/
-@[simp]
 theorem weilRestrict_apply (w : WeilGroup K) :
     weilRestrict K L ι w =
       ι.restrictNormalHom (absoluteGaloisGroupRestrictEquiv K (weilToAbsolute K w)) :=
@@ -254,9 +281,28 @@ theorem weilRestrict_apply (w : WeilGroup K) :
 variable {K L} in
 /-- **The characterization of the Weil restriction**: `weilRestrict K L ι w` is the automorphism of
 `L` through which `w` acts on `ι(L)`. -/
+@[simp]
 theorem weilRestrict_commutes (w : WeilGroup K) (x : L) :
     ι (weilRestrict K L ι w x) = absoluteGaloisGroupRestrictEquiv K (weilToAbsolute K w) (ι x) := by
   rw [weilRestrict_apply, AlgHom.restrictNormalHom_commutes]
+
+variable {K L} in
+/-- In a tower `K ⊆ L ⊆ M` the restriction `W_K → Gal(L/K)` is the restriction `W_K → Gal(M/K)`
+followed by `Gal(M/K) → Gal(L/K)`. -/
+@[simp]
+theorem restrictNormalHom_weilRestrict {M : Type*} [Field M] [Algebra K M] [Normal K M]
+    [Algebra L M] [IsScalarTower K L M] (κ : M →ₐ[K] SeparableClosure K) (w : WeilGroup K) :
+    AlgEquiv.restrictNormalHom L (weilRestrict K M κ w) =
+      weilRestrict K L (κ.comp (IsScalarTower.toAlgHom K L M)) w := by
+  rw [weilRestrict_apply, weilRestrict_apply, ← AlgHom.restrictNormalHom_toAlgHom,
+    AlgHom.restrictNormalHom_restrictNormalHom]
+
+/-- The Weil restriction is continuous. -/
+@[fun_prop]
+theorem continuous_weilRestrict : Continuous (weilRestrict K L ι) :=
+  (ι.isQuotientMap_restrictNormalHom.continuous.comp
+    ((absoluteGaloisGroupRestrictEquiv K).continuous.comp (continuous_weilToAbsolute K))).congr
+      fun w ↦ (weilRestrict_apply ι w).symm
 
 variable [FiniteDimensional K L] in
 /-- **The Weil restriction is surjective**, since `W_K` is dense in `G_K` and the fibres of
@@ -291,5 +337,43 @@ theorem range_weilTransfer_eq_ker_weilRestrict [ValuativeRel L] [TopologicalSpac
     MonoidHom.mem_ker, MonoidHom.mem_ker, weilRestrict_apply]
 
 end Restrict
+
+section Unramified
+
+variable {K} {L : Type v} [Field L] [ValuativeRel L] [TopologicalSpace L]
+  [IsNonarchimedeanLocalField L] [Algebra K L] [ValuativeExtension K L] [FiniteDimensional K L]
+  [IsGalois K L] [IsUnramified K L] (ι : L →ₐ[K] SeparableClosure K)
+
+/-- For `L/K` unramified, the elements of degree `1` of `W_K` restrict to the arithmetic Frobenius
+of `L/K`. -/
+private theorem weilRestrict_eq_frobeniusAlgEquiv {φ : WeilGroup K}
+    (hφ : weilDegree K φ = Multiplicative.ofAdd 1) :
+    weilRestrict K L ι φ = frobeniusAlgEquiv (K := K) (L := L) := by
+  refine (residueFieldAutEquiv (K := K) (L := L)).injective (AlgEquiv.ext fun x ↦ ?_)
+  simp only [residueFieldAutEquiv_apply, MulSemiringAction.toAlgAut_apply,
+    MulSemiringAction.toAlgEquiv_apply, frobeniusAlgEquiv_smul_residueField]
+  refine (weilDegree_eq_ofAdd_one_iff.1 hφ).smul_residueField_eq_pow
+    ((IsScalarTower.toAlgHom K (SeparableClosure K) (AlgebraicClosure K)).comp ι) (fun y ↦ ?_) x
+  rw [AlgHom.comp_apply, AlgHom.comp_apply, IsScalarTower.coe_toAlgHom',
+    IntermediateField.algebraMap_apply, IntermediateField.algebraMap_apply, weilRestrict_commutes]
+  -- `rw` does not reach this goal: `weilToAbsolute K φ` lies in `Field.absoluteGaloisGroup K`,
+  -- which is `Gal(AlgebraicClosure K/K)` by definition only.
+  exact coe_absoluteGaloisGroupRestrictEquiv_apply K _ _
+
+/-- **The Weil restriction of an unramified extension is given by the degree**: for `L/K`
+unramified, `w ∈ W_K` restricts to the power of the arithmetic Frobenius of `L/K` whose exponent is
+the degree of `w`. -/
+theorem weilRestrict_eq_frobeniusAlgEquiv_zpow (w : WeilGroup K) :
+    weilRestrict K L ι w = frobeniusAlgEquiv (K := K) (L := L) ^ (weilDegree K w).toAdd := by
+  obtain ⟨φ, hφ⟩ := surjective_weilDegree K (Multiplicative.ofAdd 1)
+  -- `w * φ ^ (1 - deg w)` has degree `1`
+  have h := weilRestrict_eq_frobeniusAlgEquiv ι (φ := w * φ ^ (1 - (weilDegree K w).toAdd)) <| by
+    rw [map_mul, map_zpow, hφ, ← ofAdd_zsmul, ← ofAdd_toAdd (weilDegree K w), ← ofAdd_add]
+    simp
+  rw [map_mul, map_zpow, weilRestrict_eq_frobeniusAlgEquiv ι hφ] at h
+  rw [eq_mul_inv_of_mul_eq h, ← zpow_neg, mul_self_zpow]
+  simp
+
+end Unramified
 
 end TauCeti.ClassFieldTheory

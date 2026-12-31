@@ -7,10 +7,13 @@ module
 
 public import TauCeti.AlgebraicGeometry.Limits.GeometricPushout
 public import TauCeti.AlgebraicGeometry.LineBundle.Cocycle.Comparison
+public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
+public import TauCeti.AlgebraicGeometry.LineBundle.Gluing.Unit
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.CompatibleGluing
 public import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 import Mathlib.CategoryTheory.Limits.Types.Pullbacks
+import TauCeti.AlgebraicGeometry.LineBundle.Endomorphisms
 import TauCeti.AlgebraicGeometry.Sites.Fpqc
 
 /-!
@@ -21,7 +24,11 @@ the induced rings of sections form a pullback on each open of `Z`. Geometric pus
 this condition. Two invertible sheaves on `Z` whose pullbacks to `X` and `Y` are identified
 compatibly with the gluing on `W` are isomorphic
 (`CategoryTheory.CommSq.nonempty_iso_of_pullback_iso` and
-`CategoryTheory.CommSq.nonempty_iso_of_isCompatibleGluing`).
+`CategoryTheory.CommSq.nonempty_iso_of_isCompatibleGluing`). For arbitrary identifications,
+`CategoryTheory.CommSq.nonempty_iso_iff_gluingUnit_mem_range` tests whether their discrepancy
+can be removed by rescaling. If moreover every unit on `W`
+extends to `X`, no compatibility is needed: a line-bundle class on `Z` is determined by its
+restrictions to `X` and `Y` (`CategoryTheory.CommSq.lineBundleClass_eq_of_pullback_eq`).
 
 Global units exactness for scheme pushouts is proved in
 `TauCeti.AlgebraicGeometry.Limits.Pushout`. Local unit lifting along a closed immersion over an
@@ -146,7 +153,8 @@ private lemma cocycle_overlap_of_pullback {κ : Type*} {U : κ → Z.Opens}
     (Z.homOfLE (inf_le_left : U a ⊓ U b ≤ U a)).appTop (uZ a).val * c.valInf a b =
       (Z.homOfLE (inf_le_right : U a ⊓ U b ≤ U b)).appTop (uZ b).val := by
   apply Limits.Types.ext_of_isPullback
-    ((forget CommRingCat.{u}).map_isPullback (h.isPullback_appTop_restrict _ (hp (U a ⊓ U b))))
+    ((forget CommRingCat.{u}).map_isPullback
+      ((h.isPullback_appTop_restrict_iff _).mpr (hp (U a ⊓ U b))))
   · simp only [TypeCat.ofHom_apply]
     rw [map_mul, appTop_morphismRestrict_homOfLE_apply, appTop_morphismRestrict_homOfLE_apply,
       (hspec a).1, (hspec b).1, ← c.pull_valInf_eq_appTop f a b]
@@ -194,7 +202,8 @@ theorem _root_.CategoryTheory.CommSq.nonempty_iso_of_pullback_iso
   have hagree (z : Z) : (i ∣_ f ⁻¹ᵁ U z).appTop (uX z).val =
       (j.resLE (g ⁻¹ᵁ U z) (i ⁻¹ᵁ f ⁻¹ᵁ U z) (h.preimage_preimage_eq (U z)).le).appTop
         (uY z).val :=
-    units_agree_of_isCompatibleGluing h αX αY hα z ((ObjectProperty.ι _).mapIso (σQ z))
+    units_agree_of_isCompatibleGluing h αX αY hα z
+      ((QuasicoherentSheaf.toModules (U z).toScheme).mapIso (σQ z))
       ((huX z).trans (descentDataComparisonIso_hom_app
         fZ (fun a ↦ (f ⁻¹ᵁ U a).ι) f (fun a ↦ f ∣_ U a)
         (fun a ↦ morphismRestrict_ι f (U a)) Q₁ Q₂ hinv αX σQ z))
@@ -202,7 +211,8 @@ theorem _root_.CategoryTheory.CommSq.nonempty_iso_of_pullback_iso
         fZ (fun a ↦ (g ⁻¹ᵁ U a).ι) g (fun a ↦ g ∣_ U a)
         (fun a ↦ morphismRestrict_ι g (U a)) Q₁ Q₂ hinv αY σQ z))
   have hunit (z : Z) :=
-    (h.isPullback_appTop_restrict _ (hp (U z))).existsUnique_unit_of_commRingCat (uX z) (uY z)
+    ((h.isPullback_appTop_restrict_iff _).mpr (hp (U z))).existsUnique_unit_of_commRingCat
+      (uX z) (uY z)
   choose uZ huZ_spec _ using fun z ↦ hunit z (hagree z)
   let ψZ : D₂ ⟶ c.twist D₂ := c.smulToTwistHom D₂ (fun z ↦ (uZ z).val)
       (cocycle_overlap_of_pullback h hp c huZ_spec hovX hovY)
@@ -211,7 +221,7 @@ theorem _root_.CategoryTheory.CommSq.nonempty_iso_of_pullback_iso
     rw [UnitCocycle.smulToTwistHom_hom_hom]
     exact isIso_globalSectionsSmul_units _ (uZ z)
   let eD₂ : D₂ ≅ c.twist D₂ := Pseudofunctor.DescentData.isoMk (fun z ↦ asIso (ψZ.hom z)) ψZ.comm
-  exact ⟨(ObjectProperty.ι (SheafOfModules.isQuasicoherent Z.ringCatSheaf)).mapIso
+  exact ⟨(QuasicoherentSheaf.toModules Z).mapIso
     ((qcohPseudofunctor.fullyFaithfulToDescentData fZ
       (Scheme.ofArrows_opens_mem_fpqcTopology U hcov)).preimageIso
         (UnitCocycle.isoTwistOfIso D₁ D₂ σQ hinv ≪≫ eD₂.symm))⟩
@@ -246,6 +256,56 @@ theorem IsGeometricPushout.nonempty_iso_of_isCompatibleGluing
     (h₂ : h.toCommSq.IsCompatibleGluing φ L₂ eX₂ eY₂) :
     Nonempty (L₁ ≅ L₂) :=
   h.toCommSq.nonempty_iso_of_isCompatibleGluing h.isPullback_app φ h₁ h₂
+
+/-- Two line bundles identified on both sides of the square are isomorphic exactly when
+their comparison unit is a ratio of restrictions of global units. This requires only the
+pullback property for rings of sections on opens. -/
+theorem _root_.CategoryTheory.CommSq.nonempty_iso_iff_gluingUnit_mem_range
+    (h : CommSq i j f g) {L M : Z.Modules} [SheafOfModules.isInvertible Z M]
+    (a : (pullback f).obj L ≅ (pullback f).obj M)
+    (b : (pullback g).obj L ≅ (pullback g).obj M)
+    [SheafOfModules.isInvertible Z L]
+    (hp : ∀ U : Z.Opens, IsPullback (f.app U) (g.app U) (i.app (f ⁻¹ᵁ U))
+      (j.appLE (g ⁻¹ᵁ U) (i ⁻¹ᵁ f ⁻¹ᵁ U) (h.preimage_preimage_eq U).le)) :
+    Nonempty (L ≅ M) ↔ h.gluingUnit a b ∈
+      (MonoidHom.unitsDivHom i.appTop.hom.toMonoidHom j.appTop.hom.toMonoidHom).range := by
+  constructor
+  · rintro ⟨e⟩
+    simpa only [CommSq.gluingUnit_mapIso, div_one] using
+      h.gluingUnit_div_mem_range a b ((pullback f).mapIso e) ((pullback g).mapIso e)
+  · rintro ⟨⟨x, y⟩, he⟩
+    exact h.nonempty_iso_of_pullback_iso hp
+      (a ≪≫ asIso (globalSectionsSmul _ x)) (b ≪≫ asIso (globalSectionsSmul _ y))
+      (by rw [← h.gluingUnit_eq_one_iff, h.gluingUnit_trans_globalSectionsSmul, he]; simp)
+
+/-- On a geometric pushout a pair of local identifications gives a global isomorphism
+up to rescaling exactly when its comparison unit is a ratio of restrictions. -/
+theorem IsGeometricPushout.nonempty_iso_iff_gluingUnit_mem_range
+    (h : IsGeometricPushout i j f g) {L M : Z.Modules}
+    [SheafOfModules.isInvertible Z L] [SheafOfModules.isInvertible Z M]
+    (a : (pullback f).obj L ≅ (pullback f).obj M)
+    (b : (pullback g).obj L ≅ (pullback g).obj M) :
+    Nonempty (L ≅ M) ↔ h.toCommSq.gluingUnit a b ∈
+      (MonoidHom.unitsDivHom i.appTop.hom.toMonoidHom j.appTop.hom.toMonoidHom).range :=
+  h.toCommSq.nonempty_iso_iff_gluingUnit_mem_range a b h.isPullback_app
+
+/-- **Line bundles on a square with units extending.** For a commutative square whose rings of
+sections over every open of `Z` form a pullback, for instance two closed subschemes, their
+intersection and their union, and such that every unit on `W` extends to `X`, a line-bundle class
+on `Z` is determined by its restrictions to `X` and to `Y`. -/
+theorem _root_.CategoryTheory.CommSq.lineBundleClass_eq_of_pullback_eq (h : CommSq i j f g)
+    (hp : ∀ U : Z.Opens, IsPullback (f.app U) (g.app U) (i.app (f ⁻¹ᵁ U))
+      (j.appLE (g ⁻¹ᵁ U) (i ⁻¹ᵁ f ⁻¹ᵁ U) (h.preimage_preimage_eq U).le))
+    (hi : Function.Surjective (Units.map i.appTop.hom.toMonoidHom)) {a b : LineBundleClass Z}
+    (hf : LineBundleClass.pullback f a = LineBundleClass.pullback f b)
+    (hg : LineBundleClass.pullback g a = LineBundleClass.pullback g b) : a = b := by
+  obtain ⟨L, rfl⟩ := LineBundleClass.mk_surjective a
+  obtain ⟨M, rfl⟩ := LineBundleClass.mk_surjective b
+  simp only [LineBundleClass.pullback_mk, LineBundleClass.mk_eq_mk_iff,
+    InvertibleSheaf.pullback_obj_obj] at hf hg ⊢
+  apply (h.nonempty_iso_iff_gluingUnit_mem_range hf.some hg.some hp).mpr
+  obtain ⟨x, hx⟩ := hi (h.gluingUnit hf.some hg.some)
+  exact ⟨(x, 1), by simpa using hx⟩
 
 end GluingUniqueness
 

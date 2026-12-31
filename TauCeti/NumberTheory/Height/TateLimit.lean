@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.Normed.Group.InfiniteSum
 public import Mathlib.Analysis.SpecificLimits.Basic
+public import Mathlib.Order.Northcott
+public import TauCeti.Dynamics.PeriodicPts.Preperiodic
 import TauCeti.Algebra.Group.Basic
 import TauCeti.Analysis.SpecificLimits.Normed
 
@@ -45,11 +47,29 @@ and `f` an arbitrary real function.
 * `TauCeti.tateLimit_unique` and `TauCeti.tateLimit_eq_iff`: `f̂` is the only function that scales
   by `d` along `φ` and lies at bounded distance from `f`. Uniqueness needs no hypothesis on `f`:
   the existence of such a function already bounds the error of `f`.
+* `TauCeti.tateLimit_iterate_pow`: replacing `(φ, d)` by `(φ^[k], d ^ k)` with `k ≥ 1` leaves the
+  Tate limit unchanged.
 * `TauCeti.eq_zero_of_comp_eq_mul_of_abs_le`: the rigidity behind uniqueness, a bounded function
   that scales by `d > 1` along `φ` vanishes.
 * `TauCeti.tateLimit_eq_of_abs_sub_le`: functions at bounded distance from each other have the same
   Tate limit, so the Tate limit only depends on the class of `f` modulo bounded functions.
 * `TauCeti.tateLimit_add` and `TauCeti.tateLimit_smul`: additivity and homogeneity in `f`.
+* `TauCeti.add_sum_range_eq_div_pow`: the partial sums of the defining series are the normalized
+  iterates `f (φ^[n] s) / dⁿ`, for every `d ≠ 0`.
+* `TauCeti.tateLimit_nonneg`: the Tate limit of a nonnegative function is nonnegative, for every
+  `d`, with no bounded-error hypothesis.
+* `TauCeti.tateLimit_eq_zero_of_abs_le`, `TauCeti.tateLimit_eq_zero_of_abs_le_of_mem_forwardOrbit`
+  and `TauCeti.tateLimit_eq_zero_of_isPreperiodicPt`: for `d > 1`, a bounded function has Tate
+  limit zero, the Tate limit vanishes at every point along whose forward orbit `f` is bounded, and
+  so every Tate limit vanishes at the preperiodic points of `φ`, with no hypothesis on `f`.
+* `TauCeti.le_div_sub_one_of_isPreperiodicPt`: `f` is at most `C / (d - 1)` at every preperiodic
+  point of `φ`.
+* `TauCeti.isPreperiodicPt_of_tateLimit_eq_zero` and
+  `TauCeti.tateLimit_eq_zero_iff_isPreperiodicPt`: the converse, on a forward-invariant set where
+  `f` has the Northcott property, that is, takes values `≤ B` at only finitely many points for
+  every `B`.
+* `TauCeti.tateLimit_comp_of_semiconj` and `TauCeti.tateLimit_eq_of_semiconj`: Tate limits are
+  transported along semiconjugacies.
 
 ## Implementation notes
 
@@ -61,7 +81,7 @@ the scaling law and the distance bound.
 ## References
 
 * G. S. Call and J. H. Silverman, *Canonical heights on varieties with morphisms*, Compositio
-  Math. 89 (1993), Theorem 1.1 and Proposition 1.2.
+  Math. 89 (1993), Theorem 1.1, Corollary 1.1.1 and Proposition 1.2.
 * [J. Silverman, *The Arithmetic of Elliptic Curves*][silverman2009], VIII.9.
 -/
 
@@ -224,6 +244,12 @@ theorem tateLimit_eq_iff (hd : 1 < d) (hf : ∀ s, |f (φ s) - d * f s| ≤ C) {
   rintro rfl
   exact ⟨tateLimit_comp hd hf, C / (d - 1), abs_tateLimit_sub_le hd hf⟩
 
+/-- **Tate's limit is unchanged under iteration**: for `k ≥ 1`, the Tate limit of `f` along
+`φ^[k]` with factor `d ^ k` is the Tate limit along `φ` with factor `d`. -/
+theorem tateLimit_iterate_pow (hd : 1 < d) (hf : ∀ s, |f (φ s) - d * f s| ≤ C) {k : ℕ}
+    (hk : k ≠ 0) : tateLimit φ^[k] (d ^ k) f = tateLimit φ d f :=
+  tateLimit_unique (one_lt_pow₀ hd hk) (tateLimit_iterate hd hf k) (abs_tateLimit_sub_le hd hf)
+
 /-- A function that already scales by `d` along `φ` is its own Tate limit: every term of the
 defining series vanishes. -/
 theorem tateLimit_eq_self (hf : ∀ s, f (φ s) = d * f s) : tateLimit φ d f = f := by
@@ -256,5 +282,125 @@ theorem tateLimit_smul (φ : S → S) (d c : ℝ) (f : S → ℝ) :
   rw [mul_add, ← tsum_mul_left]
   congr 1
   exact tsum_congr fun m ↦ by ring
+
+/-! ### Partial sums, nonnegativity and preperiodic points -/
+
+/-- **The partial sums of the series defining `tateLimit` are the normalized iterates**: for
+`d ≠ 0`, `f s + ∑_{m < n} (f (φ^[m+1] s) - d * f (φ^[m] s)) / d ^ (m + 1) = f (φ^[n] s) / dⁿ`.
+-/
+theorem add_sum_range_eq_div_pow (hd : d ≠ 0) (φ : S → S) (f : S → ℝ) (s : S) (n : ℕ) :
+    f s + ∑ m ∈ Finset.range n, (f (φ^[m + 1] s) - d * f (φ^[m] s)) / d ^ (m + 1) =
+      f (φ^[n] s) / d ^ n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Finset.sum_range_succ, ← add_assoc, ih, pow_succ]
+    field_simp
+    ring
+
+/-- **The Tate limit of a nonnegative function is nonnegative.** This holds for every `d`, with
+no bounded-error hypothesis on `f`. -/
+theorem tateLimit_nonneg (hf : ∀ s, 0 ≤ f s) (s : S) : 0 ≤ tateLimit φ d f s := by
+  rcases eq_or_ne d 0 with rfl | hd
+  · simp [tateLimit_def, hf s]
+  by_cases hsum : Summable fun m : ℕ ↦ (f (φ^[m + 1] s) - d * f (φ^[m] s)) / d ^ (m + 1)
+  · have hlim := (hsum.hasSum.tendsto_sum_nat.const_add (f s)).comp
+      (tendsto_id.const_mul_atTop' two_pos)
+    refine ge_of_tendsto hlim (Eventually.of_forall fun n ↦ ?_)
+    rw [Function.comp_apply, id_eq, add_sum_range_eq_div_pow hd, pow_mul]
+    exact div_nonneg (hf _) (pow_nonneg (sq_nonneg d) n)
+  · rw [tateLimit_def, tsum_eq_zero_of_not_summable hsum, add_zero]
+    exact hf s
+
+/-- The value of Tate's limit at `s` only depends on `f` along the forward orbit of `s`. -/
+theorem tateLimit_congr_forwardOrbit {g : S → ℝ} {s : S}
+    (h : Set.EqOn f g (Function.forwardOrbit φ s)) : tateLimit φ d f s = tateLimit φ d g s := by
+  have hit (m : ℕ) : f (φ^[m] s) = g (φ^[m] s) := h (Function.iterate_mem_forwardOrbit φ s m)
+  rw [tateLimit_def, tateLimit_def, h (Function.self_mem_forwardOrbit φ s)]
+  exact congrArg _ (tsum_congr fun m ↦ by rw [hit, hit])
+
+/-- **A bounded function has Tate limit zero** for `d > 1`. -/
+theorem tateLimit_eq_zero_of_abs_le (hd : 1 < d) {M : ℝ} (hf : ∀ s, |f s| ≤ M) :
+    tateLimit φ d f = 0 :=
+  tateLimit_unique hd (g := 0) (fun _ ↦ by simp) fun s ↦ by simpa using hf s
+
+/-- **A function bounded along a forward orbit has Tate limit zero there**: for `d > 1`, if `|f|`
+is bounded on the forward orbit of `s` under `φ`, then the Tate limit of `f` vanishes at `s`. -/
+theorem tateLimit_eq_zero_of_abs_le_of_mem_forwardOrbit (hd : 1 < d) {s : S} {M : ℝ}
+    (hf : ∀ t ∈ Function.forwardOrbit φ s, |f t| ≤ M) : tateLimit φ d f s = 0 := by
+  classical
+  have hM0 : 0 ≤ M := (abs_nonneg _).trans (hf s (Function.self_mem_forwardOrbit φ s))
+  rw [tateLimit_congr_forwardOrbit (g := (Function.forwardOrbit φ s).indicator f)
+    fun t ht ↦ (Set.indicator_of_mem ht f).symm]
+  refine congrFun (tateLimit_eq_zero_of_abs_le hd (M := M) fun t ↦ ?_) s
+  by_cases ht : t ∈ Function.forwardOrbit φ s
+  · rw [Set.indicator_of_mem ht]
+    exact hf t ht
+  · rwa [Set.indicator_of_notMem ht, abs_zero]
+
+/-- **Preperiodic points have Tate limit zero**: for `d > 1`, every Tate limit along `φ` vanishes
+at a preperiodic point `s` of `φ`, with no hypothesis on `f`. -/
+theorem tateLimit_eq_zero_of_isPreperiodicPt (hd : 1 < d) {s : S}
+    (hs : Function.IsPreperiodicPt φ s) : tateLimit φ d f s = 0 := by
+  obtain ⟨M, hM⟩ := (hs.finite_forwardOrbit.image fun t ↦ |f t|).bddAbove
+  exact tateLimit_eq_zero_of_abs_le_of_mem_forwardOrbit hd fun t ht ↦
+    hM (Set.mem_image_of_mem _ ht)
+
+/-- **Preperiodic points have bounded height**: if `f` scales by `d > 1` along `φ` with error at
+most `C`, then `f s ≤ C / (d - 1)` at every preperiodic point `s` of `φ`. -/
+theorem le_div_sub_one_of_isPreperiodicPt (hd : 1 < d) (hf : ∀ s, |f (φ s) - d * f s| ≤ C) {s : S}
+    (hs : Function.IsPreperiodicPt φ s) : f s ≤ C / (d - 1) := by
+  have h := abs_tateLimit_sub_le hd hf s
+  rw [tateLimit_eq_zero_of_isPreperiodicPt hd hs, zero_sub, abs_neg] at h
+  exact (le_abs_self _).trans h
+
+/-- **Zero Tate limit and the Northcott property give preperiodicity.** Let `f` scale by `d > 1`
+along `φ` up to a bounded error, and let `A` be a forward-invariant set on which `f` takes values
+`≤ B` at only finitely many points, for every `B`. Then every point of `A` with Tate limit zero is
+preperiodic for `φ`.
+
+The finiteness hypothesis cannot be dropped: along the successor map of `ℤ` the zero function has
+Tate limit zero, and no point is preperiodic. -/
+theorem isPreperiodicPt_of_tateLimit_eq_zero (hd : 1 < d) (hf : ∀ s, |f (φ s) - d * f s| ≤ C)
+    {A : Set S} (hA : Set.MapsTo φ A A) (hfin : ∀ B : ℝ, {t ∈ A | f t ≤ B}.Finite) {s : S}
+    (hs : s ∈ A) (h0 : tateLimit φ d f s = 0) : Function.IsPreperiodicPt φ s := by
+  -- Along the orbit of `s` the Tate limit is zero, so `f` stays below `C / (d - 1)`.
+  refine Function.isPreperiodicPt_iff_finite_forwardOrbit.mpr
+    ((hfin (C / (d - 1))).subset fun t ht ↦ ?_)
+  obtain ⟨n, rfl⟩ := Function.mem_forwardOrbit.mp ht
+  refine ⟨hA.iterate n hs, ?_⟩
+  have h := abs_tateLimit_sub_le hd hf (φ^[n] s)
+  rw [tateLimit_iterate hd hf, h0, mul_zero, zero_sub, abs_neg] at h
+  exact (le_abs_self _).trans h
+
+/-- **The points of Tate limit zero are the preperiodic points**, for a function `f` with the
+Northcott property that scales by `d > 1` along `φ` up to a bounded error. -/
+theorem tateLimit_eq_zero_iff_isPreperiodicPt [Northcott f] (hd : 1 < d)
+    (hf : ∀ s, |f (φ s) - d * f s| ≤ C) {s : S} :
+    tateLimit φ d f s = 0 ↔ Function.IsPreperiodicPt φ s :=
+  ⟨isPreperiodicPt_of_tateLimit_eq_zero hd hf (Set.mapsTo_univ φ _)
+    (fun B ↦ by simpa using Northcott.finite_le (h := f) B) (Set.mem_univ s),
+    tateLimit_eq_zero_of_isPreperiodicPt hd⟩
+
+section Semiconj
+
+variable {T : Type*} {ψ : T → T} {π : S → T}
+
+/-- Pulling a function `g` back along a semiconjugacy `π` from `φ` to `ψ` pulls its Tate limit
+back, with no hypothesis on `g` or `d`. -/
+theorem tateLimit_comp_of_semiconj (hπ : Function.Semiconj π φ ψ) (d : ℝ) (g : T → ℝ) (s : S) :
+    tateLimit φ d (g ∘ π) s = tateLimit ψ d g (π s) := by
+  simp only [tateLimit_def, Function.comp_apply, (hπ.iterate_right _).eq]
+
+/-- **Tate's limit is transported along semiconjugacies**: let `π` be a semiconjugacy from `φ` to
+`ψ`, let `g` scale by `d > 1` along `ψ` up to a bounded error, and let `f` be at bounded distance
+from `g ∘ π`. Then the Tate limit of `f` along `φ` is that of `g` along `ψ`, composed with `π`. -/
+theorem tateLimit_eq_of_semiconj (hπ : Function.Semiconj π φ ψ) (hd : 1 < d) {g : T → ℝ}
+    (hg : ∀ t, |g (ψ t) - d * g t| ≤ C) {C' : ℝ} (hfg : ∀ s, |f s - g (π s)| ≤ C') :
+    tateLimit φ d f = tateLimit ψ d g ∘ π :=
+  (tateLimit_eq_of_abs_sub_le hd (f := g ∘ π) (fun s ↦ by simpa [hπ.eq] using hg (π s)) hfg).trans
+    (funext fun s ↦ tateLimit_comp_of_semiconj hπ d g s)
+
+end Semiconj
 
 end TauCeti

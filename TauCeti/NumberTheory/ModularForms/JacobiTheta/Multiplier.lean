@@ -12,6 +12,7 @@ public import Mathlib.NumberTheory.ModularForms.JacobiTheta.OneVariable
 public import TauCeti.NumberTheory.LegendreSymbol.KroneckerSymbol
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.NumberTheory.ModularForms.DedekindEta.Scaled.Kronecker
+import TauCeti.NumberTheory.ModularForms.Degeneracy.ConjScale
 import TauCeti.NumberTheory.ModularForms.JacobiTheta.EtaQuotient
 import TauCeti.NumberTheory.ModularForms.JacobiTheta.OneVariable
 
@@ -25,6 +26,9 @@ for `d ≡ 3 (mod 4)`, and `0` for even `d`), defines the theta automorphy facto
 * `thetaAutomorphy γ z = (thetaMultiplierPhase d)⁻¹ * (c / d) * √(c z + d)` for every
   `γ ∈ Γ₀(4)` (with the principal square root and `TauCeti.kroneckerSym`);
 * `thetaAutomorphy γ z ^ 2 = χ₄(d) * (c z + d)` for every `γ ∈ Γ₀(4)`.
+
+Conjugating by `τ ↦ τ / 2` carries `Γ(2)` into `Γ₀(4)`, so the square law also shows that
+`jacobiTheta² = θ₃²` has weight one on `Γ(2)` with the character `χ₄(d)`.
 
 The proof writes `θ(z) = η(2z)⁵ / (η(z)² η(4z)²)` as a level-four eta quotient
 (`TauCeti.jacobiTheta_two_mul_eq_etaQuotient`), applies its transformation law
@@ -50,6 +54,10 @@ Passing from `γ` to `-γ` extends the formula from `c ≥ 0` to negative `c`.
   Shimura's formula for `j(γ, z)` and `θ(γ • z)` on `Γ₀(4)`.
 * `TauCeti.thetaAutomorphy_sq_of_mem_Gamma0`: the square law `j(γ, z)² = χ₄(d) (c z + d)`.
 * `TauCeti.norm_thetaAutomorphy_sq_of_mem_Gamma0`: its absolute value `|j(γ, z)|² = |c z + d|`.
+* `TauCeti.jacobiTheta_smul_sq_of_mem_Gamma_two`: `θ₃² = jacobiTheta²` has weight one on `Γ(2)`
+  with the character `χ₄`, `θ₃(γ τ)² = χ₄(d) (c τ + d) θ₃(τ)²`, and
+  `TauCeti.jacobiTheta_smul_sq_of_mem_Gamma_two_of_emod_four_eq_one`: trivial character when
+  `d ≡ 1 (mod 4)`.
 
 ## References
 
@@ -177,14 +185,8 @@ theorem inv_thetaMultiplierPhase {d : ℤ} (hd : Odd d) :
 /-- For every integer `d`, `(ε_d⁻¹)² = χ₄(d)` (using `0⁻¹ = 0` when `d` is even). -/
 theorem inv_thetaMultiplierPhase_sq (d : ℤ) :
     (thetaMultiplierPhase d)⁻¹ ^ 2 = (ZMod.χ₄ (d : ZMod 4) : ℂ) := by
-  rcases Int.even_or_odd d with hd | hd
-  · rw [thetaMultiplierPhase_eq_zero_of_even hd, inv_zero, zero_pow two_ne_zero,
-      ZMod.χ₄_int_eq_if_mod_four]
-    simp [Int.dvd_iff_emod_eq_zero.mp (even_iff_two_dvd.mp hd)]
-  · rw [inv_pow, thetaMultiplierPhase_sq]
-    have hsq : (ZMod.χ₄ (d : ZMod 4) : ℂ) ^ 2 = 1 := by
-      rw [← kroneckerSym_neg_one_left_of_odd hd, sq_intCast_kroneckerSym_eq_one (by simp)]
-    exact inv_eq_of_mul_eq_one_right (by simpa [sq] using hsq)
+  rw [inv_pow, thetaMultiplierPhase_sq]
+  rcases ZMod.isQuadratic_χ₄ (d : ZMod 4) with h | h | h <;> simp [h]
 
 /-- For every integer `d`, `ε_{-d} = i ε_d⁻¹` (using `0⁻¹ = 0` when `d` is even). -/
 theorem thetaMultiplierPhase_neg (d : ℤ) :
@@ -462,5 +464,40 @@ theorem norm_thetaAutomorphy_sq_of_mem_Gamma0 {γ : SL(2, ℤ)} (hγ : γ ∈ Ga
   have hd := Int.odd_iff.mp (CongruenceSubgroup.odd_apply_one_one_of_mem_Gamma0 (by decide) hγ)
   rw [← norm_pow, thetaAutomorphy_sq_of_mem_Gamma0 hγ, norm_mul, ZMod.χ₄_int_eq_if_mod_four]
   split_ifs <;> first | omega | simp
+
+/-- **`θ₃²` has weight one on `Γ(2)` with the character `χ₄`**: for `γ = (a b; c d) ∈ Γ(2)`,
+`θ₃(γ τ)² = χ₄(d) (c τ + d) θ₃(τ)²`. -/
+theorem jacobiTheta_smul_sq_of_mem_Gamma_two {γ : SL(2, ℤ)} (hγ : γ ∈ CongruenceSubgroup.Gamma 2)
+    (τ : ℍ) :
+    jacobiTheta (γ • τ : ℍ) ^ 2 =
+      (ZMod.χ₄ (γ 1 1 : ZMod 4) : ℂ) * ((γ 1 0 : ℂ) * τ + γ 1 1) * jacobiTheta τ ^ 2 := by
+  -- Writing `θ₃(τ) = θ(2 · τ/2)`, this is the `Γ₀(4)` transformation law of `θ(2 z)` at
+  -- `γ' = (a, b/2; 2c, d)`, since `γ' (τ/2) = (γ τ)/2`.
+  obtain ⟨-, hb, hc, -⟩ := Gamma_mem.mp hγ
+  obtain ⟨b, hb⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd _ 2).mp hb
+  obtain ⟨c, hc⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd _ 2).mp hc
+  set γ' := conjInvScale 2 γ b (by exact_mod_cast hb)
+  have hγ' : γ' ∈ Gamma0 4 := by
+    rw [Gamma0_mem, conjInvScale_apply_one_zero, hc, ZMod.intCast_zmod_eq_zero_iff_dvd _ 4]
+    exact ⟨c, by push_cast; ring⟩
+  set z : ℍ := (scaleGL 2)⁻¹ • τ
+  have hz : (2 : ℂ) * z = τ := by
+    rw [coe_inv_scaleGL_smul]
+    push_cast
+    ring
+  have hsmul := conjScale_smul_scaleGL_smul γ' (γ 1 0) (conjInvScale_apply_one_zero _ _ _ _) z
+  rw [conjScale_conjInvScale, smul_inv_smul] at hsmul
+  have hd : γ' 1 1 = γ 1 1 := by simp [γ']
+  rw [hsmul, coe_scaleGL_smul, Nat.cast_ofNat, jacobiTheta_two_mul_smul, hz, mul_pow,
+    thetaAutomorphy_sq_of_mem_Gamma0 hγ' z, conjInvScale_apply_one_zero, hd, ← hz]
+  push_cast
+  ring
+
+/-- On `H′ = {γ ∈ Γ(2) : d ≡ 1 (mod 4)}` the form `θ₃²` has weight one with trivial character:
+`θ₃(γ τ)² = (c τ + d) θ₃(τ)²`. -/
+theorem jacobiTheta_smul_sq_of_mem_Gamma_two_of_emod_four_eq_one {γ : SL(2, ℤ)}
+    (hγ : γ ∈ CongruenceSubgroup.Gamma 2) (hd : γ 1 1 % 4 = 1) (τ : ℍ) :
+    jacobiTheta (γ • τ : ℍ) ^ 2 = ((γ 1 0 : ℂ) * τ + γ 1 1) * jacobiTheta τ ^ 2 := by
+  rw [jacobiTheta_smul_sq_of_mem_Gamma_two hγ, ZMod.χ₄_int_one_mod_four hd, Int.cast_one, one_mul]
 
 end TauCeti

@@ -8,6 +8,8 @@ module
 public import TauCeti.RingTheory.Deformation.CompleteLocalAlg
 public import TauCeti.RingTheory.Deformation.Smooth
 public import TauCeti.RingTheory.Deformation.TangentMap
+public import Mathlib.RingTheory.Kaehler.Basic
+import TauCeti.RingTheory.Kaehler.Finite
 
 /-!
 # Versal formal elements and hulls of predeformation functors
@@ -19,6 +21,16 @@ such map that induces a bijection on tangent elements. An isomorphism `h_R ≅ F
 A formal element is equivalently a compatible family of elements on the truncations of `R`.
 Every map from `R` to an Artinian algebra factors through a truncation. Two factorizations
 become equal after passage to a common higher truncation, by surjectivity of the quotient map.
+
+In the classical setting where `Λ → k` is surjective, Schlessinger's theorem characterises the
+functors with a hull by the conditions (H1), (H2) and (H3), and the prorepresentable ones by
+adding (H4), or equivalently as the deformation functors with finite-dimensional tangent space.
+For arbitrary `Λ → k`, (H1) and (H2) remain necessary: (H1) descends along any versal formal
+element, and a hull also gives (H2), since `h_R` satisfies it and the hull is injective on
+tangent spaces. (H3) remains necessary when `Ω[k⁄Λ]` is finite over `k`, for instance when `k` is
+essentially of finite type over `Λ`: then the tangent space `Der_Λ(R, k)` of `h_R` is
+finite-dimensional, as `R` is Noetherian. Without that hypothesis (H3) can fail: for `Λ = ℚ` and
+`k = ℚ(x₁, x₂, …)`, the functor `h_k` is its own hull, but `Der_ℚ(k, k)` is infinite-dimensional.
 
 ## Main declarations
 
@@ -32,6 +44,16 @@ become equal after passage to a common higher truncation, by surjectivity of the
   tangent spaces.
 * `TauCeti.Deformation.IsProrepresentable`: prorepresentability by a complete local algebra.
 * `TauCeti.Deformation.IsProrepresentable.exists_isHull`: a prorepresentable functor has a hull.
+* `TauCeti.Deformation.CompleteLocalAlg.finiteDimensional_tangentSpace_prorep`: the tangent space
+  `Der_Λ(R, k)` of `h_R` is finite-dimensional when `Ω[k⁄Λ]` is finite over `k`.
+* `TauCeti.Deformation.IsHull.satisfiesH2`,
+  `TauCeti.Deformation.IsHull.finiteDimensional_tangentSpace`: a functor with a hull satisfies
+  Schlessinger's condition (H2), and (H3) when `Ω[k⁄Λ]` is finite over `k`; (H1) holds already
+  for a versal formal element.
+* `TauCeti.Deformation.IsProrepresentable.isDeformationFunctor`,
+  `TauCeti.Deformation.IsProrepresentable.finiteDimensional_tangentSpace`: a prorepresentable
+  functor satisfies (RS), and has a finite-dimensional tangent space when `Ω[k⁄Λ]` is finite
+  over `k`.
 
 ## References
 
@@ -39,6 +61,9 @@ become equal after passage to a common higher truncation, by surjectivity of the
 * [Stacks Project, Tag 06HC](https://stacks.math.columbia.edu/tag/06HC)
 * [Stacks Project, Tag 06HR](https://stacks.math.columbia.edu/tag/06HR)
 * [Stacks Project, Tag 06IY](https://stacks.math.columbia.edu/tag/06IY)
+* [Stacks Project, Tag 06IV](https://stacks.math.columbia.edu/tag/06IV)
+* [Stacks Project, Tag 06JB](https://stacks.math.columbia.edu/tag/06JB)
+* M. Schlessinger, *Functors of Artin rings*, Trans. Amer. Math. Soc. 130 (1968), 208–222.
 -/
 
 public section
@@ -259,5 +284,96 @@ theorem IsProrepresentable.exists_isHull (h : IsProrepresentable F) :
     ∃ (R : CompleteLocalAlg Λ k) (ξ : FormalElement F R), IsHull ξ := by
   obtain ⟨R, ξ, hξ⟩ := (isProrepresentable_iff_exists_isIso F).mp h
   exact ⟨R, ξ, IsHull.of_isIso ξ⟩
+
+/-! ### Necessary conditions for a hull and for prorepresentability -/
+
+section Conditions
+
+open PredeformationFunctor
+
+/-- The tangent space `T_{h_R} = Der_Λ(R, k)` of the functor `h_R` of a complete local coefficient
+algebra `R` is finite-dimensional when `Ω[k⁄Λ]` is finite over `k`, for instance when `k` is
+essentially of finite type over `Λ`, such as when `Λ → k` is surjective or finite. -/
+instance CompleteLocalAlg.finiteDimensional_tangentSpace_prorep [Module.Finite k Ω[k⁄Λ]]
+    (R : CompleteLocalAlg Λ k) : FiniteDimensional k (prorep R.obj).TangentSpace := by
+  let : Algebra R.obj.left k := R.augmentation.toRingHom.toAlgebra
+  have : IsScalarTower Λ R.obj.left k :=
+    IsScalarTower.of_algebraMap_eq fun c ↦ (R.augmentation.commutes c).symm
+  -- `prorepTangentSpaceEquiv` describes the tangent space of `h_R` for `R` presented through its
+  -- algebra structure over `k`; this presentation is isomorphic to `R.obj` by the identity.
+  let e : Over.mk (CommAlgCat.ofHom (IsScalarTower.toAlgHom Λ R.obj.left k)) ≅ R.obj :=
+    Over.isoMk (Iso.refl _) (by ext x; simp [RingHom.algebraMap_toAlgebra, augmentation_def])
+  have : FiniteDimensional k (Derivation Λ R.obj.left k) :=
+    KaehlerDifferential.finiteDimensional_derivation_of_surjective R.augmentation_surjective
+      (IsNoetherian.noetherian _)
+  have : FiniteDimensional k (prorep (Over.mk (CommAlgCat.ofHom
+      (IsScalarTower.toAlgHom Λ R.obj.left k)))).TangentSpace :=
+    (prorepTangentSpaceEquiv R.obj.left).symm.finiteDimensional
+  have hinv : Function.LeftInverse (tangentMap (prorepMap e.inv))
+      (tangentMap (prorepMap e.hom)) := fun v ↦ by
+    rw [← LinearMap.comp_apply, ← tangentMap_comp, ← prorepMap_comp, e.inv_hom_id, prorepMap_id,
+      tangentMap_id, LinearMap.id_apply]
+  exact Module.Finite.of_injective _ hinv.injective
+
+/-- **A predeformation functor with a hull satisfies (H2)**: if `F` has a hull, the comparison map
+`F(A' ×_k k[ε]) → F(A') × T_F` is bijective for every `A'`. Condition (H1) holds already for a
+versal formal element (`TauCeti.Deformation.IsSmoothMorphism.satisfiesH1`). This is part of
+Stacks Project, Lemma 90.15.2 (06IV). -/
+theorem IsHull.satisfiesH2 {ξ : FormalElement F R} (h : IsHull ξ) : F.SatisfiesH2 := by
+  -- Surjectivity is (H1), inherited from `h_R` along the smooth map `ξ`. For injectivity, two
+  -- points with the same image lift to points of `h_R` agreeing on `A'` (by smoothness) and on
+  -- `k[ε]` (by injectivity of `ξ` on tangent spaces), so they are equal by (H2) for `h_R`.
+  have : F.SatisfiesH1 := h.isVersal.satisfiesH1
+  refine ⟨fun A' ↦ ⟨fun x y hxy ↦ ?_, SatisfiesH1.surjective_fiberProductMap _ _
+    isSmallExtension_toResidue_dualNumbers⟩⟩
+  have h₁ : F.obj.map (pullbackFst _ _ _) x = F.obj.map (pullbackFst _ _ _) y := by
+    rw [← fiberProductMap_fst, ← fiberProductMap_fst, hxy]
+  have h₂ : F.obj.map (pullbackSnd _ _ _) x = F.obj.map (pullbackSnd _ _ _) y := by
+    rw [← fiberProductMap_snd, ← fiberProductMap_snd, hxy]
+  obtain ⟨u, rfl⟩ := h.isVersal.app_surjective _ x
+  -- Lift `y` along the first projection, over the image of `u` in `h_R(A')`.
+  have hfst : Function.Surjective (pullbackFst (toResidue A') (toResidue (dualNumbers Λ k))
+      (toResidue_surjective _)).hom.left.hom := fun a ↦ by
+    obtain ⟨b, hb⟩ := AlgHom.surjective_pullbackFst_of_surjective (toResidue A').hom.left.hom
+      (toResidue (dualNumbers Λ k)).hom.left.hom (toResidue_surjective _) a
+    exact ⟨b, (pullbackFst_hom_left_hom_apply _ _ _ b).trans hb⟩
+  obtain ⟨v, hv, rfl⟩ := (isSmoothMorphism_iff_lifts ξ).mp h.isVersal _ hfst
+    ((prorep R.obj).obj.map (pullbackFst _ _ _) u) y (by rw [ξ.hom.naturality_apply, h₁])
+  -- The two lifts agree on `k[ε]`, as `ξ` is injective on tangent spaces.
+  have hsnd : (prorep R.obj).obj.map (pullbackSnd _ _ _) u =
+      (prorep R.obj).obj.map (pullbackSnd _ _ _) v :=
+    h.bijective_tangent.injective (by rw [ξ.hom.naturality_apply, ξ.hom.naturality_apply, h₂])
+  have huv : (prorep R.obj).fiberProductMap _ _ (toResidue_surjective _) u =
+      (prorep R.obj).fiberProductMap _ _ _ v := by
+    refine Subtype.ext (Prod.ext ?_ ?_)
+    · rw [fiberProductMap_fst, fiberProductMap_fst, hv]
+    · rw [fiberProductMap_snd, fiberProductMap_snd, hsnd]
+  rw [(SatisfiesH2.bijective_fiberProductMap A').injective huv]
+
+/-- **A predeformation functor with a hull satisfies (H3)**: its tangent space is
+finite-dimensional when `Ω[k⁄Λ]` is finite over `k`, as it is isomorphic to the tangent space
+`Der_Λ(R, k)` of `h_R`. The instance argument `[F.SatisfiesH2]`, which provides the vector space
+structure, always holds by `IsHull.satisfiesH2`. This is part of Stacks Project, Lemma 90.15.2
+(06IV). -/
+theorem IsHull.finiteDimensional_tangentSpace [Module.Finite k Ω[k⁄Λ]] [F.SatisfiesH2]
+    {ξ : FormalElement F R} (h : IsHull ξ) : FiniteDimensional k F.TangentSpace :=
+  h.tangentEquiv.finiteDimensional
+
+/-- A prorepresentable predeformation functor satisfies the Rim–Schlessinger condition (RS), as
+`h_R` does. Stacks Project, Example 90.16.10 (06JB). -/
+theorem IsProrepresentable.isDeformationFunctor (h : IsProrepresentable F) :
+    F.IsDeformationFunctor := by
+  obtain ⟨R, ⟨e⟩⟩ := h
+  exact .of_iso e
+
+/-- A prorepresentable predeformation functor has a finite-dimensional tangent space when `Ω[k⁄Λ]`
+is finite over `k`. The instance argument `[F.SatisfiesH2]`, which provides the vector space
+structure, always holds by `IsProrepresentable.isDeformationFunctor`. -/
+theorem IsProrepresentable.finiteDimensional_tangentSpace [Module.Finite k Ω[k⁄Λ]]
+    [F.SatisfiesH2] (h : IsProrepresentable F) : FiniteDimensional k F.TangentSpace := by
+  obtain ⟨R, ξ, hξ⟩ := h.exists_isHull
+  exact hξ.finiteDimensional_tangentSpace
+
+end Conditions
 
 end TauCeti.Deformation

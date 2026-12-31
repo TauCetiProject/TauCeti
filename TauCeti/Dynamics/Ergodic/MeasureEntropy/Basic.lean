@@ -8,8 +8,7 @@ module
 public import TauCeti.Dynamics.OrbitWindow
 public import TauCeti.InformationTheory.PartitionEntropy
 public import Mathlib.MeasureTheory.MeasurableSpace.Pi
-import Mathlib.Analysis.Subadditive
-import Mathlib.Topology.Instances.ENNReal.Lemmas
+import TauCeti.Analysis.Subadditive
 
 /-!
 # Kolmogorov–Sinai entropy
@@ -33,6 +32,8 @@ of the partitions `T^[-k] a`, `k < n`. At `n = 0` it is the unique empty tuple.
   entropy as the itinerary.
 * `TauCeti.measurable_iteratedPartitionLabel`: itineraries of a measurable label under a
   measurable map are measurable.
+* `TauCeti.preimage_iteratedPartitionLabel_subset_ball_dynEntourage`: if points with the same label
+  are `U`-related, the atoms of the itineraries lie in dynamical balls for `U`.
 * `TauCeti.countablePartitionEntropy_iteratedPartitionLabel_add_le`: for a measure-preserving map
   under a probability (or zero) measure the itinerary entropies are subadditive,
   `H(join_{m+n} a) ≤ H(join_m a) + H(join_n a)`.
@@ -104,6 +105,16 @@ theorem iteratedPartitionLabel_succ_preimage_singleton (T : X → X) (a : X → 
   ext y
   simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_inter_iff,
     iteratedPartitionLabel_succ, Fin.cons_inj]
+
+/-- If points with the same label are `U`-related, then the atom of `x` in the partition by
+length-`n` itineraries lies in the dynamical ball of `x` for `U`. For `U = {p | dist p.1 p.2 < ε}`
+this ball is the Bowen ball `B_n(x, ε)`. -/
+theorem preimage_iteratedPartitionLabel_subset_ball_dynEntourage (T : X → X) {a : X → ι}
+    {U : SetRel X X} (hU : ∀ x y, a x = a y → (x, y) ∈ U) (n : ℕ) (x : X) :
+    iteratedPartitionLabel T a n ⁻¹' {iteratedPartitionLabel T a n x} ⊆
+      (Dynamics.dynEntourage T U n).ball x :=
+  fun _ hy ↦ Dynamics.mem_ball_dynEntourage.2 fun k hk ↦
+    hU _ _ (by simpa only [iteratedPartitionLabel_apply] using congrFun hy ⟨k, hk⟩)
 
 /-- Under the identity every itinerary repeats the label. -/
 theorem iteratedPartitionLabel_id (a : X → ι) (n : ℕ) :
@@ -400,36 +411,11 @@ theorem tendsto_partitionEntropyRate [IsZeroOrProbabilityMeasure μ]
     (hT : MeasurePreserving T μ μ) (ha : Measurable a) :
     Tendsto (fun n : ℕ ↦ countablePartitionEntropy μ (iteratedPartitionLabel T a n) / n) atTop
       (𝓝 (partitionEntropyRate μ T a)) := by
-  set H : ℕ → ℝ≥0∞ := fun n ↦ countablePartitionEntropy μ (iteratedPartitionLabel T a n)
-  rcases eq_or_ne (countablePartitionEntropy μ a) ∞ with htop | hfin
-  · have hH : ∀ n, 0 < n → H n / n = ∞ := fun n hn ↦ by
-      have := countablePartitionEntropy_le_iteratedPartitionLabel T a hn (μ := μ)
-      rw [htop, top_le_iff] at this
-      simp only [H, this]
-      exact ENNReal.top_div_of_ne_top (ENNReal.natCast_ne_top n)
-    have hrate : partitionEntropyRate μ T a = ∞ :=
-      top_le_iff.mp (le_partitionEntropyRate_iff.mpr fun n hn ↦ (hH n hn).ge)
-    rw [hrate]
-    exact tendsto_const_nhds.congr' (eventually_atTop.mpr ⟨1, fun n hn ↦ (hH n hn).symm⟩)
-  have hHfin : ∀ n, H n ≠ ∞ := countablePartitionEntropy_iteratedPartitionLabel_ne_top hT ha hfin
-  set u : ℕ → ℝ := fun n ↦ (H n).toReal
-  have hu : Subadditive u := fun m n ↦ by
-    rw [← ENNReal.toReal_add (hHfin m) (hHfin n)]
-    exact ENNReal.toReal_mono (ENNReal.add_ne_top.mpr ⟨hHfin m, hHfin n⟩)
-      (countablePartitionEntropy_iteratedPartitionLabel_add_le hT ha m n)
-  have hbdd : BddBelow (Set.range fun n ↦ u n / n) :=
-    ⟨0, by rintro _ ⟨n, rfl⟩; positivity⟩
-  have hHu : ∀ n, 0 < n → H n / n = ENNReal.ofReal (u n / n) := fun n hn ↦ by
-    rw [ENNReal.ofReal_div_of_pos (by exact_mod_cast hn), ENNReal.ofReal_toReal (hHfin n),
-      ENNReal.ofReal_natCast]
-  have hlim : Tendsto (fun n ↦ H n / n) atTop (𝓝 (ENNReal.ofReal hu.lim)) :=
-    (ENNReal.tendsto_ofReal (hu.tendsto_lim hbdd)).congr'
-      (eventually_atTop.mpr ⟨1, fun n hn ↦ (hHu n hn).symm⟩)
-  convert hlim using 2
-  refine le_antisymm (ge_of_tendsto hlim (eventually_atTop.mpr ⟨1, fun n hn ↦
-    partitionEntropyRate_le_div hn μ T a⟩)) (le_partitionEntropyRate_iff.mpr fun n hn ↦ ?_)
-  rw [hHu n hn]
-  exact ENNReal.ofReal_le_ofReal (hu.lim_le_div hbdd hn.ne')
+  rw [partitionEntropyRate_def]
+  refine tendsto_div_ennreal_of_subadditive_of_le
+    (countablePartitionEntropy_iteratedPartitionLabel_add_le hT ha) fun n hn ↦ ?_
+  rw [countablePartitionEntropy_iteratedPartitionLabel_one]
+  exact countablePartitionEntropy_le_iteratedPartitionLabel T a hn
 
 end Subadditive
 

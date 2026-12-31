@@ -10,10 +10,13 @@ public import Mathlib.RingTheory.LocalRing.RingHom.Basic
 public import Mathlib.RingTheory.MvPolynomial.Basic
 import Mathlib.RingTheory.AdicCompletion.Noetherian
 import Mathlib.RingTheory.Nakayama
+import TauCeti.Algebra.Group.Subgroup.SuccessiveApproximation
+import TauCeti.RingTheory.AdicCompletion.Basic
+import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.LocalRing.RingHom.Basic
 
 /-!
-# Surjectivity of an algebra map by successive approximation
+# Surjectivity by successive approximation
 
 Mathlib's `surjective_of_mk_map_comp_surjective` reduces surjectivity of a ring map `ψ : R → B`
 from an `IR`-adically precomplete ring to surjectivity of its reduction modulo `IR.map ψ`. Here it
@@ -26,6 +29,10 @@ modulo `J.map f` to an element of the image of `f : R →+* A`, then the same ho
 power `(J.map f) ^ n`. It iterates Mathlib's
 `AdicCompletion.exists_smodEq_pow_smul_top_and_smodEq_pow_add_one_smul_top`.
 
+For a principal ideal the map need not be linear: an additive map which carries multiplication by
+`a` to multiplication by `b` is surjective as soon as it is surjective modulo `b`. Lifts of
+Frobenius and difference operators are of this kind.
+
 Over a Noetherian local target `B` with maximal ideal `𝔪`, Nakayama's lemma turns the cotangent
 space `𝔪 / 𝔪 ^ 2` into a test for surjectivity: a map `φ : A → B` from an `I`-adically
 precomplete ring with `φ (I) ⊆ 𝔪` is surjective as soon as it is surjective onto the residue field
@@ -36,6 +43,8 @@ ideal, this is the statement that `φ` is surjective exactly when the relative c
 ## Main results
 
 * `TauCeti.surjective_of_isPrecomplete_of_lifts_generators`: the criterion above.
+* `AddMonoidHom.surjective_of_forall_exists_sub_eq_smul`: the criterion for additive maps which
+  carry multiplication by `a` to multiplication by `b`.
 * `Ideal.mk_map_pow_comp_surjective`: lifting congruences modulo `J.map f` to its powers.
 * `IsLocalRing.surjective_of_maximalIdeal_le_sup_map`: the cotangent criterion for surjectivity
   onto a Noetherian local ring.
@@ -125,6 +134,46 @@ theorem surjective_of_isPrecomplete_of_lifts_generators {A B R : Type*} [CommRin
   exact ⟨x, by simpa [q, ψA] using hx⟩
 
 end TauCeti
+
+/-- **Successive approximation.** Let `f : M → N` be an additive map which carries multiplication by
+`a` to multiplication by `b`, where `M` is `a`-adically precomplete and `N` is `b`-adically
+separated. If `f` is surjective modulo `b`, then `f` is surjective. For a linear map this is
+Mathlib's `surjective_of_mkQ_comp_surjective` for a principal ideal. -/
+theorem AddMonoidHom.surjective_of_forall_exists_sub_eq_smul {R S M N : Type*} [CommRing R]
+    [CommRing S] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module S N] {a : R} {b : S}
+    [IsPrecomplete (Ideal.span {a}) M] [IsHausdorff (Ideal.span {b}) N] (f : M →+ N)
+    (hf : ∀ x, f (a • x) = b • f x) (h : ∀ y, ∃ x z, y - f x = b • z) :
+    Function.Surjective f := by
+  have hpow (n : ℕ) (x : M) : f (a ^ n • x) = b ^ n • f x := by
+    simpa only [smul_iterate_apply] using
+      Function.Semiconj.iterate_right (f := f) (ga := (a • ·)) (gb := (b • ·)) hf n x
+  -- filter `M` by the multiples of `a ^ n`, and `N` by the multiples of `b ^ n`
+  have hsurj : Set.SurjOn f (Set.range (a ^ 0 • · : M → M))
+      (DistribSMul.toAddMonoidHom N (b ^ 0)).range := by
+    refine f.surjOn_of_forall_exists_neg_add_mem (F := fun n ↦ Set.range (a ^ n • ·))
+      (G := fun n ↦ (DistribSMul.toAddMonoidHom N (b ^ n)).range) ?_ ?_ (fun x hx ↦ ?_)
+      fun y hy ↦ IsHausdorff.haus ‹IsHausdorff (Ideal.span {b}) N› y fun n ↦ ?_
+    · rintro n _ ⟨x, rfl⟩
+      exact ⟨f x, (hpow n x).symm⟩
+    · rintro n _ ⟨y, rfl⟩
+      obtain ⟨x, z, hz⟩ := h y
+      refine ⟨a ^ n • x, ⟨x, rfl⟩, z, ?_⟩
+      simp only [DistribSMul.toAddMonoidHom_apply]
+      rw [hpow, neg_add_eq_sub, ← smul_sub, hz, pow_succ, mul_smul]
+    · have hstep (n : ℕ) : x (n + 1) - x n ∈ Ideal.span {a} ^ n • (⊤ : Submodule R M) := by
+        rw [Ideal.span_singleton_pow, Submodule.mem_span_singleton_smul_top_iff, sub_eq_neg_add]
+        exact hx n
+      obtain ⟨l, hl⟩ := IsPrecomplete.exists_forall_sub_mem_of_succ_sub_mem
+        (I := Ideal.span {a}) hstep
+      refine ⟨l, fun n ↦ ?_⟩
+      have hn := neg_mem (hl n)
+      rwa [Ideal.span_singleton_pow, Submodule.mem_span_singleton_smul_top_iff, neg_sub,
+        sub_eq_neg_add] at hn
+    · rw [SModEq.zero, Ideal.span_singleton_pow, Submodule.mem_span_singleton_smul_top_iff]
+      exact hy n
+  intro y
+  have hy : y ∈ (DistribSMul.toAddMonoidHom N (b ^ 0)).range := ⟨y, by simp⟩
+  exact hsurj.subset_range hy
 
 namespace IsLocalRing
 

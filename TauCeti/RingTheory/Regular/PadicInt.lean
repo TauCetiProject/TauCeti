@@ -37,10 +37,7 @@ theorem natCast_dvd_of_dvd_mul_pow (h : IsWeaklyRegular A [(p : A), ξ]) {N : �
     rw [← map_natCast (algebraMap ℤ_[p] A), ← map_natCast (algebraMap ℤ_[p] A) p, ← map_pow,
       ← map_mul, ← PadicInt.unitCoeff_spec hN']
   rw [hNA, ((PadicInt.unitCoeff hN').isUnit.map _).mul_left_dvd] at hx ⊢
-  obtain ⟨c, hc⟩ := hx
-  obtain ⟨d, -, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1
-    (TauCeti.isSMulRegular_quotSMulTop_iff.1 (h.isSMulRegular_quotSMulTop_pow _ m) x c
-      (by rw [smul_eq_mul, smul_eq_mul, ← hc, mul_comm]))
-  exact ⟨d, rfl⟩
+  rw [← Ideal.mem_span_singleton, ← Ideal.span_singleton_pow] at hx ⊢
+  exact h.mem_span_singleton_pow_of_pow_mul_mem m _ (by rwa [mul_comm])
 
 end RingTheory.Sequence.IsWeaklyRegular

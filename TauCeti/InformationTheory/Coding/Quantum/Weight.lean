@@ -8,6 +8,7 @@ module
 public import Mathlib.InformationTheory.Hamming
 public import TauCeti.InformationTheory.Coding.Quantum.Pauli
 import TauCeti.InformationTheory.Hamming
+import TauCeti.InformationTheory.Hamming.Ball
 
 /-!
 # The weight of a Pauli operator
@@ -26,11 +27,15 @@ the Hamming weights of `a` and `b`: on one qubit, `X(1) Z(1)` has weight `1`.
 * `TauCeti.pauliWeight_eq_hammingNorm`: the weight is the Hamming weight of `i ↦ (a i, b i)`.
 * `TauCeti.pauliWeight_eq_zero_iff`, `TauCeti.pauliWeight_le_card`: the weight is zero exactly for
   the identity, and is at most the number of qubits.
+* `TauCeti.pauliWeight_le_card_of_forall_notMem`: a Pauli operator supported in a set `A` of
+  qubits has weight at most `|A|`.
 * `TauCeti.pauliWeight_add_le`: the weight of `X(a + a') Z(b + b')`, which is the product of
   `X(a) Z(b)` and `X(a') Z(b')` up to a sign, is at most the sum of their weights.
 * `TauCeti.exists_pauliOp_eq_smul_mul_of_pauliWeight_le_add`: a Pauli operator of weight at most
   `t₁ + t₂` is, up to a sign, the product of one of weight at most `t₁` and one of weight at most
   `t₂`.
+* `TauCeti.card_pauliWeight_le_eq_sum`: on `n` qubits there are `∑_{j ≤ t} (n choose j) 3^j`
+  Pauli labels `(a, b)` of weight at most `t`.
 
 ## References
 
@@ -86,6 +91,15 @@ theorem pauliWeight_zero_right (a : ι → ZMod 2) : pauliWeight a 0 = hammingNo
 theorem pauliWeight_zero_left (b : ι → ZMod 2) : pauliWeight 0 b = hammingNorm b := by
   simp [pauliWeight_def, hammingNorm]
 
+/-- A Pauli operator `X(a) Z(b)` whose labels vanish outside a set `A` of qubits has weight at
+most `|A|`. -/
+theorem pauliWeight_le_card_of_forall_notMem {A : Finset ι} {a b : ι → ZMod 2}
+    (h : ∀ i ∉ A, a i = 0 ∧ b i = 0) : pauliWeight a b ≤ A.card := by
+  rw [pauliWeight_def]
+  refine Finset.card_le_card fun i hi ↦ ?_
+  by_contra hiA
+  simp_all
+
 /-- The Hamming weight of `a` is at most the weight of `X(a) Z(b)`. -/
 theorem hammingNorm_le_pauliWeight_left (a b : ι → ZMod 2) :
     hammingNorm a ≤ pauliWeight a b := by
@@ -132,5 +146,18 @@ theorem exists_pauliOp_eq_smul_mul_of_pauliWeight_le_add [DecidableEq ι] {a b :
   refine ⟨a₁, b₁, a₂, b₂, h₁, h₂, ?_⟩
   rw [pauliOp_mul_pauliOp, smul_smul, ← mul_pow]
   simp
+
+/-- **The number of Pauli labels of bounded weight.** On `n` qubits there are
+`∑_{j ≤ t} (n choose j) 3^j` pairs `(a, b)` for which `X(a) Z(b)` has weight at most `t`: the
+words `i ↦ (a i, b i)` run through the Hamming ball of radius `t` about `0`. -/
+theorem card_pauliWeight_le_eq_sum [DecidableEq ι] (t : ℕ) :
+    Fintype.card {v : (ι → ZMod 2) × (ι → ZMod 2) // pauliWeight v.1 v.2 ≤ t} =
+      ∑ j ∈ Finset.range (t + 1), (Fintype.card ι).choose j * 3 ^ j := by
+  let e : {v : (ι → ZMod 2) × (ι → ZMod 2) // pauliWeight v.1 v.2 ≤ t} ≃
+      {w : ι → ZMod 2 × ZMod 2 // hammingDist 0 w ≤ t} :=
+    ((Equiv.arrowProdEquivProdArrow ι (fun _ ↦ ZMod 2) fun _ ↦ ZMod 2).subtypeEquiv fun w ↦ by
+      simp [hammingDist_zero_left, pauliWeight_eq_hammingNorm]).symm
+  rw [Fintype.card_congr e, Fintype.card_subtype, card_hammingBall, Nat.hammingBallVolume_def]
+  simp [Fintype.card_prod, ZMod.card]
 
 end TauCeti

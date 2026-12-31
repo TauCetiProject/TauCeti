@@ -16,7 +16,6 @@ import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 import TauCeti.Analysis.InnerProductSpace.NormPow
-import TauCeti.Analysis.PDE.FundamentalSolution.Planar.DistributionalLaplacian
 import TauCeti.Analysis.SpecialFunctions.Integrability.Rpow
 import TauCeti.Analysis.Sobolev.Local.ChangeOfVariables
 import TauCeti.Analysis.Sobolev.Local.Coordinates
@@ -104,6 +103,33 @@ protected theorem _root_.Polynomial.memWkpLoc (P : Polynomial ℂ) (U : Set ℂ)
 
 /-! ### The norm is not in `W^{2,p}` for `p ≥ 2` -/
 
+/-- The second derivative of the norm of `ℂ` is not square-integrable on any ball around the
+origin: it has size at least `‖z‖⁻¹`, and `‖z‖ ^ (-2)` is not integrable near the origin of the
+plane. -/
+private theorem not_memLp_fderiv_fderiv_norm_two {r : ℝ} (hr : 0 < r) :
+    ¬ MemLp (fun z => ‖fderiv ℝ (fderiv ℝ fun y : ℂ => ‖y‖) z‖) 2
+      (volume.restrict (ball (0 : ℂ) r)) := by
+  intro hG
+  have hnull : ∀ᵐ z ∂volume, z ≠ (0 : ℂ) := by
+    simp [ae_iff, measure_singleton]
+  have hint := (integrable_norm_rpow_iff hG.aestronglyMeasurable two_ne_zero
+    ENNReal.ofNat_ne_top).2 hG
+  have hsing : IntegrableOn (fun z : ℂ => ‖z‖ ^ (-2 : ℝ)) (ball (0 : ℂ) r) := by
+    refine hint.mono' (by fun_prop : Measurable fun z : ℂ => ‖z‖ ^ (-2 : ℝ)).aestronglyMeasurable
+      ((ae_restrict_iff' measurableSet_ball).2 ?_)
+    filter_upwards [hnull] with z hz0 _
+    rw [Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg z) _), Real.rpow_neg (norm_nonneg z),
+      ← Real.inv_rpow (norm_nonneg z)]
+    refine Real.rpow_le_rpow (by positivity) ?_ (by norm_num)
+    refine le_trans ?_ (Real.le_norm_self _)
+    -- The tangential direction `I * z` is orthogonal to `z`.
+    refine inv_norm_le_norm_fderiv_fderiv_norm (mul_ne_zero Complex.I_ne_zero hz0) ?_
+    simp only [Complex.inner, Complex.mul_re, Complex.mul_im, Complex.I_re, Complex.I_im,
+      Complex.conj_re, Complex.conj_im]
+    ring
+  have := (integrableOn_norm_rpow_ball_iff (E := ℂ) (mu := volume) (s := -2) hr).1 hsing
+  simp [Complex.finrank_real_complex] at this
+
 /-- The norm `z ↦ ‖z‖` is not in the local class `W^{2,p}` on any set whose interior contains the
 origin, for `p ≥ 2`. Its second weak derivative has size `‖z‖⁻¹`, and `‖z‖ ^ (-2)` is not
 integrable near the origin of the plane. A definition omitting the `Lᵖ` bound on the top
@@ -155,24 +181,7 @@ theorem not_memWkpLoc_two_norm (hp : 2 ≤ p) (h0 : (0 : ℂ) ∈ interior U) :
     · exact hz ⟨hzΩ, hz0⟩
     · exact absurd hz hz0
   have hG := hD₂2.ae_eq hae'
-  have hint := (integrable_norm_rpow_iff hG.norm.aestronglyMeasurable two_ne_zero
-    ENNReal.ofNat_ne_top).2 hG.norm
-  have hsing : IntegrableOn (fun z : ℂ => ‖z‖ ^ (-2 : ℝ)) (ball (0 : ℂ) (r / 2)) := by
-    refine hint.mono' (by fun_prop : Measurable fun z : ℂ => ‖z‖ ^ (-2 : ℝ)).aestronglyMeasurable
-      ((ae_restrict_iff' measurableSet_ball).2 ?_)
-    filter_upwards [hnull] with z hz0 _
-    rw [Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg z) _), Real.rpow_neg (norm_nonneg z),
-      ← Real.inv_rpow (norm_nonneg z)]
-    refine Real.rpow_le_rpow (by positivity) ?_ (by norm_num)
-    rw [norm_norm]
-    -- The tangential direction `I * z` is orthogonal to `z`.
-    refine inv_norm_le_norm_fderiv_fderiv_norm hz0 (mul_ne_zero Complex.I_ne_zero hz0) ?_
-    simp only [Complex.inner, Complex.mul_re, Complex.mul_im, Complex.I_re, Complex.I_im,
-      Complex.conj_re, Complex.conj_im]
-    ring
-  have := (integrableOn_norm_rpow_ball_iff (E := ℂ) (mu := volume) (s := -2)
-    (half_pos hr)).1 hsing
-  simp [Complex.finrank_real_complex] at this
+  exact not_memLp_fderiv_fderiv_norm_two (half_pos hr) hG.norm
 
 /-! ### The norm is in `W^{2,p}` for `p < 2` -/
 
@@ -434,19 +443,17 @@ theorem memWkpLoc_one_log_norm_iff {Ω : Opens ℂ} (h0 : (0 : ℂ) ∈ Ω) :
     fun_prop
   -- Pointwise, the weak derivative of `log ‖z‖` has norm `‖z‖⁻¹`, both sides being `0` at `0`.
   have hnorm (z : ℂ) : ‖(‖z‖ ^ 2)⁻¹ • innerSL ℝ z‖ = ‖z‖⁻¹ := by
-    rcases eq_or_ne z 0 with rfl | hz
-    · simp
-    rw [← (hasFDerivAt_log_norm_of_ne hz).fderiv, norm_fderiv_log_norm_of_ne hz]
+    rw [← fderiv_log_norm, norm_fderiv_log_norm]
   simp only [memWkpLoc_succ_iff_of_isOpen, memWkpLoc_zero_iff]
   rw [← memLpLoc_norm_inv_iff hU]
   constructor
   · rintro ⟨-, D, hD, hDp⟩
-    have hae := hD.ae_eq (hasWeakFDerivOn_log_norm Ω)
+    have hae := hD.ae_eq (hasWeakFDerivOn_log_norm (by simp) Ω)
     refine memLpLoc_iff.2 fun K hKU hK => ?_
     have := (memLpLoc_iff.1 (hDp.congr_ae hae) K hKU hK).norm
     simpa only [hnorm] using this
   · intro h
-    refine ⟨memLpLoc_iff.2 fun K hKU hK => ?_, _, hasWeakFDerivOn_log_norm Ω,
+    refine ⟨memLpLoc_iff.2 fun K hKU hK => ?_, _, hasWeakFDerivOn_log_norm (by simp) Ω,
       memLpLoc_iff.2 fun K hKU hK => ?_⟩
     · have hn : MemLp (fun z : ℂ => ‖z‖) p (volume.restrict K) :=
         memLpLoc_iff.1 (continuous_norm.continuousOn.memLpLoc (p := p)) K subset_rfl hK

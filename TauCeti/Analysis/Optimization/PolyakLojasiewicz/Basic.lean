@@ -42,6 +42,13 @@ structure PolyakLojasiewicz (μ : ℝ) (f : E → ℝ) : Prop where
   /-- The gradient controls the objective gap at every point. -/
   le (x : E) : 2 * μ * (f x - ⨅ y, f y) ≤ ‖∇ f x‖ ^ 2
 
+/-- A lower-bounded objective satisfies the Polyak–Łojasiewicz condition with any nonpositive
+modulus, since the left-hand side is then nonpositive. -/
+theorem PolyakLojasiewicz.of_nonpos (hμ : μ ≤ 0) (hb : BddBelow (range f)) :
+    PolyakLojasiewicz μ f :=
+  ⟨hb, fun x ↦ (mul_nonpos_of_nonpos_of_nonneg (by linarith)
+    (sub_nonneg.2 (ciInf_le hb x))).trans (sq_nonneg _)⟩
+
 /-- For a positive modulus one can test gradient domination against every comparison
 point. The pairwise inequalities themselves supply a lower bound on the objective. -/
 theorem polyakLojasiewicz_iff_forall_sub_le (hμ : 0 < μ) :

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Group.Convolution
 public import Mathlib.MeasureTheory.Measure.GiryMonad
+public import Mathlib.MeasureTheory.Measure.FiniteMeasureProd
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 public import Mathlib.Probability.UniformOn
@@ -14,6 +15,7 @@ public import Mathlib.Dynamics.Ergodic.EmpiricalMeasure
 public import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
 public import Mathlib.MeasureTheory.Measure.OpenPos
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
+import TauCeti.Analysis.SpecificLimits.Cesaro.ENNReal
 import Mathlib.MeasureTheory.Group.LIntegral
 import Mathlib.MeasureTheory.Measure.Portmanteau
 import all Mathlib.Dynamics.Ergodic.EmpiricalMeasure
@@ -34,8 +36,8 @@ agrees with Mathlib's dynamical `MeasureTheory.empiricalMeasure`
 There is one construction, not three: the probability measures are *defined* from the finite
 measure, and the sequence form as a specialization, so they can never drift apart.
 
-The API covers evaluation, integration, the characteristic function, pushforward, continuity,
-measurability and finite support.
+The API covers evaluation, integration, the characteristic function, pushforward, products,
+continuity, measurability and finite support.
 Values are counted with multiplicity: the empirical measure depends only on the multiset of values,
 so it is invariant under reindexing. The empirical measure of a concatenation is the average of the
 empirical measures of its pieces weighted by their sizes. On a commutative additive group with
@@ -46,8 +48,10 @@ quantitative sampling arguments and, applied to eigenvalues, defines empirical s
 matrices. The sequence form is the process-level input to the empirical-measure form of de
 Finetti's theorem.
 
-When the empirical measures of a sequence converge weakly to a probability measure that charges
-every nonempty open set, the sequence has dense range (`denseRange_of_tendsto_empiricalMeasure`).
+When the empirical measures of a sequence converge weakly to a probability measure, every point of
+its support is a cluster point of the sequence (`Filter.Tendsto.mapClusterPt_of_empiricalMeasure`).
+So if the limit charges every nonempty open set, the sequence has dense range
+(`denseRange_of_tendsto_empiricalMeasure`).
 This is how a finite orbit is shown not to be equidistributed for a measure of full support.
 -/
 
@@ -199,6 +203,22 @@ theorem map_empiricalFiniteMeasure {β : Type*} [MeasurableSpace β] {f : α →
     empiricalFiniteMeasure_apply hs]
   simp only [← Set.indicator_comp_right, Pi.one_comp, Function.comp_apply]
 
+/-- The product of two empirical finite measures is the empirical finite measure of all pairs,
+indexed by the product of the two index types. -/
+@[simp]
+theorem empiricalFiniteMeasure_prod_empiricalFiniteMeasure {β : Type*} [MeasurableSpace β]
+    (x : κ → α) (y : κ' → β) :
+    (empiricalFiniteMeasure x).prod (empiricalFiniteMeasure y) =
+      empiricalFiniteMeasure (fun p : κ × κ' ↦ (x p.1, y p.2)) := by
+  apply FiniteMeasure.toMeasure_injective
+  rw [FiniteMeasure.toMeasure_prod]
+  refine Measure.prod_eq fun s t hs ht ↦ ?_
+  rw [empiricalFiniteMeasure_apply (hs.prod ht), empiricalFiniteMeasure_apply hs,
+    empiricalFiniteMeasure_apply ht, Fintype.card_prod, Nat.cast_mul,
+    ENNReal.mul_inv (by simp) (by simp), Fintype.sum_prod_type]
+  simp only [Set.indicator_prod_one, ← Finset.mul_sum, ← Finset.sum_mul]
+  ring
+
 /-- Integrating against an empirical finite measure is averaging over the family. -/
 theorem integral_empiricalFiniteMeasure [NormedAddCommGroup E] [NormedSpace ℝ E]
     [CompleteSpace E] {x : κ → α} {f : α → E} (hf : StronglyMeasurable f) :
@@ -214,14 +234,23 @@ theorem integral_empiricalFiniteMeasure [NormedAddCommGroup E] [NormedSpace ℝ 
     have : Nonempty κ := ⟨i⟩
     exact (integrable_dirac' hf (by simp)).smul_measure (by simp)
 
+/-- When singletons are measurable, every function belongs to every `Lᵖ` space for the
+empirical finite measure of any finite family, including the empty family. -/
+theorem memLp_empiricalFiniteMeasure [MeasurableSingletonClass α] [NormedAddCommGroup E]
+    (x : κ → α) (f : α → E) (p : ℝ≥0∞) :
+    MemLp f p (empiricalFiniteMeasure x : Measure α) := by
+  rw [empiricalFiniteMeasure_toMeasure]
+  refine Finset.sum_induction _ (fun ν : Measure α ↦ MemLp f p ν)
+    (fun _ _ ↦ MemLp.add_measure) memLp_measure_zero
+    fun i _ ↦ ?_
+  have : Nonempty κ := ⟨i⟩
+  exact (memLp_dirac eNorm_lt_top).smul_measure (by simp)
+
 /-- When singletons are measurable, every function is integrable against an empirical finite
 measure, since that measure is a finite sum of Dirac masses. -/
 theorem integrable_empiricalFiniteMeasure [MeasurableSingletonClass α] [NormedAddCommGroup E]
-    {x : κ → α} (f : α → E) : Integrable f (empiricalFiniteMeasure x : Measure α) := by
-  rw [empiricalFiniteMeasure_toMeasure]
-  refine integrable_finsetSum_measure.2 fun i _ => ?_
-  have : Nonempty κ := ⟨i⟩
-  exact (integrable_dirac (by simp)).smul_measure (by simp)
+    {x : κ → α} (f : α → E) : Integrable f (empiricalFiniteMeasure x : Measure α) :=
+  memLp_one_iff_integrable.mp (memLp_empiricalFiniteMeasure x f 1)
 
 /-- When singletons are measurable, integrating any function against an empirical finite measure
 is averaging over the family; no measurability of the integrand is needed. -/
@@ -462,6 +491,14 @@ theorem aemeasurable_empiricalMeasureOfFintype [MeasurableSingletonClass α] {β
   rw [empiricalMeasureOfFintype_toMeasure, ← Measure.sum_fintype]
   exact aemeasurable_sum_measure_iff.2 fun _ ↦ aemeasurable_dirac.smul_measure _
 
+/-- When singletons are measurable, every function belongs to every `Lᵖ` space for the
+empirical probability measure of a finite family. -/
+theorem memLp_empiricalMeasureOfFintype [MeasurableSingletonClass α] [NormedAddCommGroup E]
+    (x : κ → α) (f : α → E) (p : ℝ≥0∞) :
+    MemLp f p (empiricalMeasureOfFintype x : Measure α) := by
+  rw [empiricalMeasureOfFintype_toMeasure_eq_empiricalFiniteMeasure]
+  exact memLp_empiricalFiniteMeasure x f p
+
 /-- When singletons are measurable, pushing a finite empirical population forward along any map,
 measurable or not, gives the empirical measure of the image population. -/
 theorem map_empiricalMeasureOfFintype_of_measurableSingletonClass [MeasurableSingletonClass α]
@@ -475,6 +512,31 @@ theorem map_empiricalMeasureOfFintype_of_measurableSingletonClass [MeasurableSin
   -- `f` agrees with the constant `f (x i)` almost everywhere for `δ_{x i}`
   rw [Measure.map_smul (R := ℝ≥0∞) _ aemeasurable_dirac, Measure.map_congr (ae_eq_dirac f)]
   simp [← Function.const_def]
+
+
+/-- With measurable singletons, a finite empirical population gives each value its frequency in
+the population. -/
+theorem empiricalMeasureOfFintype_singleton [MeasurableSingletonClass α] [DecidableEq α]
+    (x : κ → α) (a : α) :
+    (empiricalMeasureOfFintype x : Measure α) {a} =
+      ((Fintype.card κ : ℕ) : ℝ≥0∞)⁻¹ * (Finset.univ.filter fun i ↦ x i = a).card := by
+  rw [empiricalMeasureOfFintype_toMeasure_eq_empiricalFiniteMeasure,
+    empiricalFiniteMeasure_apply_eq_card_filter (measurableSet_singleton a)]
+  simp only [Set.mem_singleton_iff]
+
+/-- With measurable singletons, two finite populations indexed by the same type have the same
+empirical measure exactly when every value occurs equally often in both. -/
+theorem empiricalMeasureOfFintype_eq_iff [MeasurableSingletonClass α] [DecidableEq α]
+    {x y : κ → α} :
+    empiricalMeasureOfFintype x = empiricalMeasureOfFintype y ↔
+      ∀ a, (Finset.univ.filter fun i ↦ x i = a).card =
+        (Finset.univ.filter fun i ↦ y i = a).card := by
+  refine ⟨fun h a ↦ ?_, fun h ↦ empiricalMeasureOfFintype_eq_of_map_univ_val_eq
+    (Multiset.ext.2 fun a ↦ ?_)⟩
+  · have h1 := congrArg (fun P : ProbabilityMeasure α ↦ (P : Measure α) {a}) h
+    simp only [empiricalMeasureOfFintype_singleton] at h1
+    exact_mod_cast (ENNReal.mul_right_inj (by simp) (by simp)).1 h1
+  · simpa [Multiset.count_map, Finset.card_def, Finset.filter_val, eq_comm] using h a
 
 end FinitePopulation
 
@@ -635,20 +697,48 @@ theorem empiricalMeasure_apply_eq_zero {x : ℕ → α} {n : ℕ} {s : Set α} (
   refine mul_eq_zero_of_right _ (Finset.sum_eq_zero fun i hi => ?_)
   simp [hx i (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi))]
 
+/-- **Equidistribution reaches the support.** If the empirical measures of a sequence converge
+weakly to a probability measure `μ`, every point of the support of `μ` is a cluster point of the
+sequence: each of its neighbourhoods contains infinitely many terms.
+
+Adapted from LML (https://github.com/anhhuyalex/LML at commit
+f5adb9c714b7b0527d02aa8de8c77786ab12a332, Apache 2.0), file
+`LeanMachineLearning/ForMathlib/Probability/EmpiricalConvergence.lean`
+(`MeasureTheory.mapClusterPt_of_tendsto_empiricalMeasure`). -/
+theorem _root_.Filter.Tendsto.mapClusterPt_of_empiricalMeasure [TopologicalSpace α]
+    [OpensMeasurableSpace α] [HasOuterApproxClosed α] {x : ℕ → α} {μ : ProbabilityMeasure α}
+    (h : Filter.Tendsto (empiricalMeasure x) Filter.atTop (nhds μ)) {p : α}
+    (hp : p ∈ (μ : Measure α).support) : MapClusterPt p Filter.atTop x := by
+  refine mapClusterPt_iff_frequently.2 fun U hU ↦ by_contra fun hfreq ↦ ?_
+  obtain ⟨N, hN⟩ := Filter.eventually_atTop.1 (Filter.not_frequently.1 hfreq)
+  -- Only the first `N` terms lie in the open set `interior U`, so the indicators of its visits
+  -- vanish eventually and their Cesàro means, the empirical masses, tend to zero.
+  have hV : IsOpen (interior U) := isOpen_interior
+  have hu : Filter.Tendsto (fun k ↦ (interior U).indicator (1 : α → ℝ≥0∞) (x k)) Filter.atTop
+      (nhds 0) :=
+    tendsto_const_nhds.congr' <| Filter.eventually_atTop.2 ⟨N, fun k hk ↦
+      (Set.indicator_of_notMem (fun hmem ↦ hN k hk (interior_subset hmem)) _).symm⟩
+  have hzero : Filter.Tendsto (fun n ↦ (empiricalMeasure x n : Measure α) (interior U))
+      Filter.atTop (nhds 0) := by
+    have h := (ENNReal.tendsto_sum_range_div_of_tendsto (fun k ↦ by
+      by_cases hk : x k ∈ interior U <;> simp [hk]) hu).comp (Filter.tendsto_add_atTop_nat 1)
+    simpa only [Function.comp_def, empiricalMeasure_apply hV.measurableSet,
+      ENNReal.div_eq_inv_mul] using h
+  have hle := ProbabilityMeasure.le_liminf_measure_open_of_tendsto h hV
+  rw [hzero.liminf_eq] at hle
+  exact ((μ : Measure α).mem_support_iff_forall p |>.1 hp _ (interior_mem_nhds.2 hU)).ne'
+    (le_antisymm hle zero_le)
+
 /-- **Equidistribution forces dense range.** If the empirical measures of a sequence converge
 weakly to a probability measure that charges every nonempty open set, the sequence has dense
-range. -/
+range. This is `Filter.Tendsto.mapClusterPt_of_empiricalMeasure` for a measure whose support is
+the whole space. -/
 theorem denseRange_of_tendsto_empiricalMeasure [TopologicalSpace α] [OpensMeasurableSpace α]
     [HasOuterApproxClosed α] {x : ℕ → α} {μ : ProbabilityMeasure α}
     [(μ : Measure α).IsOpenPosMeasure]
-    (h : Filter.Tendsto (empiricalMeasure x) Filter.atTop (nhds μ)) : DenseRange x := by
-  refine dense_iff_inter_open.2 fun U hU hne => ?_
-  by_contra hdisj
-  have hx : ∀ i, x i ∉ U := fun i hi => hdisj ⟨x i, hi, Set.mem_range_self i⟩
-  have hle := ProbabilityMeasure.le_liminf_measure_open_of_tendsto h hU
-  simp only [empiricalMeasure_apply_eq_zero hU.measurableSet fun i _ => hx i, Filter.liminf_const,
-    nonpos_iff_eq_zero] at hle
-  exact hU.measure_ne_zero _ hne hle
+    (h : Filter.Tendsto (empiricalMeasure x) Filter.atTop (nhds μ)) : DenseRange x := fun p ↦
+  closure_mono (Set.image_subset_range x _) <| mapClusterPt_atTop_iff_forall_mem_closure.1
+    (h.mapClusterPt_of_empiricalMeasure (by simp [Measure.support_eq_univ])) 0
 
 end Probability
 

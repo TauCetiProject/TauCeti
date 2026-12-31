@@ -18,7 +18,7 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 # Carlson's completely symmetric elliptic integral `R_G`
 
 This file defines Carlson's completely symmetric elliptic integral of the second kind
-(DLMF 19.16.3)
+(DLMF 19.16.2_5, numbered 19.23.7 before version 1.1.0)
 
 `R_G(x, y, z) = ¼ ∫₀^∞ (t + x)^(-1/2) (t + y)^(-1/2) (t + z)^(-1/2)
   (x / (t + x) + y / (t + y) + z / (t + z)) t dt`
@@ -71,7 +71,7 @@ open scoped ComplexOrder
 
 namespace Complex
 
-/-- The integrand of Carlson's `R_G` (DLMF 19.16.3) at `t`:
+/-- The integrand of Carlson's `R_G` (DLMF 19.16.2_5) at `t`:
 `(t + x)^(-1/2) (t + y)^(-1/2) (t + z)^(-1/2) (x / (t + x) + y / (t + y) + z / (t + z)) t`,
 with principal complex powers of each factor. -/
 noncomputable def carlsonRGIntegrand (x y z : ℂ) (t : ℝ) : ℂ :=
@@ -87,7 +87,7 @@ theorem carlsonRGIntegrand_def (x y z : ℂ) (t : ℝ) :
           (x / ((t : ℂ) + x) + y / ((t : ℂ) + y) + z / ((t : ℂ) + z)) * t :=
   (rfl)
 
-/-- **Carlson's completely symmetric elliptic integral of the second kind** (DLMF 19.16.3):
+/-- **Carlson's completely symmetric elliptic integral of the second kind** (DLMF 19.16.2_5):
 `R_G(x, y, z) = ¼ ∫₀^∞ (t + x)^(-1/2) (t + y)^(-1/2) (t + z)^(-1/2)
 (x / (t + x) + y / (t + y) + z / (t + z)) t dt`, the integral of `carlsonRGIntegrand`.
 

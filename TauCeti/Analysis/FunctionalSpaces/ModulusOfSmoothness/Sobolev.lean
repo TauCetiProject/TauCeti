@@ -85,6 +85,25 @@ theorem modulusOfSmoothness_sobolevGraph_value_le [CompleteSpace F] [Fact (1 ≤
   exact (memWkp_sobolevGraph_value u).modulusOfSmoothness_le Fact.out
     (fun h => hasWeakIteratedLineDerivOn_sobolevGraph_highest u (fun _ => h)) t
 
+/-- A Sobolev approximant controls the modulus by its error and its highest weak derivative.
+The factor `2^r` applies only to the error. -/
+theorem modulusOfSmoothness_le_mul_eLpNorm_sub_add_mul_eNorm_highest [CompleteSpace F]
+    [Fact (1 ≤ p)] (f : E → F) (u : (sobolevGraph μ ⊤ p F r).Carrier) (t : ℝ) :
+    μ.modulusOfSmoothness p r f t ≤
+      2 ^ r * eLpNorm (f - ⇑((sobolevGraph μ ⊤ p F r).value u)) p μ +
+        ENNReal.ofReal t ^ r * ‖(sobolevGraph μ ⊤ p F r).highest u‖ₑ := by
+  let g : E → F := (sobolevGraph μ ⊤ p F r).value u
+  have hp : min 1 p = 1 := min_eq_left Fact.out
+  calc
+    μ.modulusOfSmoothness p r f t ≤
+        μ.modulusOfSmoothness p r (f - g) t + μ.modulusOfSmoothness p r g t := by
+      simpa only [hp, ENNReal.toReal_one, ENNReal.rpow_one, sub_add_cancel] using
+        Measure.modulusOfSmoothness_add_rpow_min_le (μ := μ) (p := p) (r := r) (f - g) g t
+    _ ≤ _ := by
+      refine add_le_add ?_ (modulusOfSmoothness_sobolevGraph_value_le u t)
+      simpa only [hp, ENNReal.toReal_one, ENNReal.rpow_one] using
+        Measure.modulusOfSmoothness_rpow_min_le_two_pow_mul (μ := μ) (p := p) (f - g) r t
+
 end NormedSpace
 
 namespace Wkp

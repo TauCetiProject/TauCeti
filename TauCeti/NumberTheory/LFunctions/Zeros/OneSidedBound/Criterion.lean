@@ -94,10 +94,6 @@ theorem LFunction_ne_zero_of_primeRemainder_le {q d : ℕ} [NeZero q] [Fact d.Pr
   have hE : χ.entireLFunction ρ ≠ 0 := fun hχ ↦
     ha.meromorphicOrderAt_nonneg.not_gt
       ((meromorphicOrderAt_primeRemainderTransform_neg_iff d q h₀ htw).mpr ⟨χ, hχ⟩)
-  rcases eq_or_ne χ 1 with rfl | hχ
-  · have hρ₁ := hreg.resolve_right (not_not.mpr rfl)
-    rw [entireLFunction_one, LFunctionTrivChar₁_apply_of_ne_one q hρ₁] at hE
-    exact right_ne_zero_of_mul hE
-  · rwa [entireLFunction_of_ne_one hχ] at hE
+  exact fun h ↦ hE (χ.entireLFunction_eq_zero_iff.2 ⟨h, hreg⟩)
 
 end TauCeti.OneSidedBound

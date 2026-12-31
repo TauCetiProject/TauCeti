@@ -95,7 +95,7 @@ theorem lintegral_eNorm_rpow_le_mul_lintegral_eNorm_rpow {v : α → G} (hv : AE
       ENNReal.ofReal (p * c ^ (1 - p) / (p - 1)) * ENNReal.ofReal d⁻¹ *
         ∫⁻ x, ‖v x‖ₑ ^ p ∂μ := by
   have h := lintegral_rpow_le_of_mul_meas_lt_le_of_le_eLpNormEssSup (T := fun g x => ‖g x‖ₑ)
-    (A := 1) (b := 1) hv hv.eNorm hp zero_le_one hc hd (by rwa [one_mul])
+    (A := 1) (b := 1) hv hv.eNorm hp hc hd (by rwa [one_mul])
     (fun g h _ _ => ae_of_all _ fun x => eNorm_add_le (g x) (h x))
     (fun g hg s => by
       rw [one_mul]

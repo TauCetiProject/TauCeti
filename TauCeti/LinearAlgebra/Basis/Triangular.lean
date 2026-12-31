@@ -34,7 +34,7 @@ gives the same for a preordered index type and the `b j` with `j < i`. In the sa
 endomorphism `f` with each `f (b j) - c j • b j` in the span of the earlier basis vectors has an
 upper-triangular matrix in `b` with diagonal `c`. Conversely, an endomorphism whose matrix in `b` is
 upper triangular maps every member of the flag of `b` into itself, and onto itself if the
-determinant of the matrix is a unit.
+determinant of the matrix is a unit or, over a field, if it is injective on that member.
 
 ## Main results
 
@@ -43,6 +43,8 @@ determinant of the matrix is a unit.
   two steps are equal.
 * `Module.Basis.flag_eq_of_triangular`: over a Dedekind-finite semiring, a basis triangular with
   respect to `e` has the same flag as `e`.
+* `Module.Basis.flag_eq_flag_iff`: over a Dedekind-finite semiring, `b` and `e` have the same flag
+  exactly when `b` is triangular with respect to `e`.
 * `Module.Basis.det_eq_prod_of_sub_smul_mem_span_image_apply_lt`: the determinant of a family
   triangular along a map `f` into a preorder is the product of its diagonal coefficients.
 * `Module.Basis.det_pos_of_sub_smul_mem_span_image_apply_lt`: for a relation `<` on the ring
@@ -56,6 +58,8 @@ determinant of the matrix is a unit.
   triangular.
 * `Matrix.IsUpperTriangular.map_toLin_flag`: `U (b.flag k) = b.flag k` when moreover `det U` is a
   unit.
+* `Matrix.IsUpperTriangular.map_toLin_flag_of_disjoint_ker`: over a field, the same as soon as `U`
+  is injective on `b.flag k`.
 -/
 
 public section
@@ -176,6 +180,14 @@ theorem flag_eq_of_triangular [IsDedekindFiniteMonoid K] (b : Basis (Fin n) K E)
   rw [← mul_one (b.repr (e l) i), ← hinv, ← mul_assoc, hexp l hli.le]
   simp [hli.ne]
 
+/-- Two bases indexed by `Fin n` have the same flag exactly when the first is triangular with
+respect to the second: each `b l` is a combination of `e 0, …, e l`. -/
+theorem flag_eq_flag_iff [IsDedekindFiniteMonoid K] {b e : Basis (Fin n) K E} :
+    b.flag = e.flag ↔ ∀ l i, l < i → e.repr (b l) i = 0 := by
+  refine ⟨fun h l i hli ↦ ?_, fun h ↦ funext (b.flag_eq_of_triangular h)⟩
+  have hl : b l ∈ e.flag l.succ := h ▸ b.self_mem_flag Fin.castSucc_lt_succ
+  exact e.mem_flag_iff_repr_eq_zero.mp hl i (Fin.succ_le_castSucc_iff.mpr hli)
+
 section Det
 
 variable {ι α R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Fintype ι] [DecidableEq ι]
@@ -243,6 +255,18 @@ theorem _root_.Matrix.IsUpperTriangular.map_toLin_flag [CommRing R] [AddCommMono
   refine ⟨Matrix.toLin b b U⁻¹ x, hinv.flag_le_comap_toLin b k hx, ?_⟩
   rw [← LinearMap.comp_apply, ← Matrix.toLin_mul, Matrix.mul_nonsing_inv U hdet, Matrix.toLin_one,
     LinearMap.id_apply]
+
+/-- An upper triangular matrix over a field, read in a basis `b` indexed by `Fin n`, maps a member
+of the flag of `b` onto itself as soon as it is injective on it. -/
+theorem _root_.Matrix.IsUpperTriangular.map_toLin_flag_of_disjoint_ker {K V : Type*} [Field K]
+    [AddCommGroup V] [Module K V] (b : Basis (Fin n) K V) {U : Matrix (Fin n) (Fin n) K}
+    (hU : U.IsUpperTriangular) {k : Fin (n + 1)}
+    (hk : Disjoint (b.flag k) (LinearMap.ker (Matrix.toLin b b U))) :
+    (b.flag k).map (Matrix.toLin b b U) = b.flag k := by
+  have := Module.Finite.of_basis b
+  refine Submodule.eq_of_le_of_finrank_eq (map_le_iff_le_comap.2 (hU.flag_le_comap_toLin b k)) ?_
+  rw [← LinearMap.range_domRestrict,
+    LinearMap.finrank_range_of_inj (LinearMap.injective_domRestrict_iff.2 hk)]
 
 variable [CommRing R] [AddCommGroup M] [Module R M]
   (b : Basis (Fin n) R M) {f : M →ₗ[R] M} {c : Fin n → R}

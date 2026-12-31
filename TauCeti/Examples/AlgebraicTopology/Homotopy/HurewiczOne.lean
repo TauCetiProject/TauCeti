@@ -201,19 +201,18 @@ theorem singularHomologyIntLinearEquivOfOdd_loopClass_antipodalLoop {n : ℕ} (h
   revert y
   decide
 
-/-- The cubical class of the antipodal loop read as a `1`-cube is minus the image of its class
+/-- The cubical class of the antipodal loop read as a `1`-cube is the image of its class
 under the cubical Hurewicz isomorphism. -/
-private theorem cubicalHurewicz_antipodalLoop_eq_neg {n : ℕ}
+private theorem cubicalHurewicz_antipodalLoop_eq {n : ℕ}
     {v : Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1} (γ : Path v (-v)) :
     GenLoop.cubicalHurewicz ℤ
         ((genLoopEquivOfUnique (X := realProjective n) (Fin 1)).symm (antipodalLoop n γ)) =
-      -hurewiczCubicalHomologyAddEquiv (X := realProjective n) _ (Additive.ofMul
+      hurewiczCubicalHomologyAddEquiv (X := realProjective n) _ (Additive.ofMul
         ((Group.Abelianization.of : FundamentalGroup (realProjective n) _ →* _)
           (FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk (antipodalLoop n γ))))) :=
   -- The space of `hurewiczCubicalHomologyAddEquiv_ofMul_of_mk` is the bundled `realProjective n`,
   -- which cannot be read off the loop, whose type mentions `RealProjectiveSpace n`.
-  neg_eq_iff_eq_neg.1
-    (hurewiczCubicalHomologyAddEquiv_ofMul_of_mk (X := realProjective n) (antipodalLoop n γ)).symm
+  (hurewiczCubicalHomologyAddEquiv_ofMul_of_mk (X := realProjective n) (antipodalLoop n γ)).symm
 
 /-- **The antipodal loop as a `1`-cube.** For `n ≥ 2`, the antipodal loop of a path in the sphere
 from `v` to `-v`, read as a `1`-cube, is a cycle whose class in the normalized cubical homology
@@ -223,7 +222,7 @@ theorem cubicalHurewicz_antipodalLoop_ne_zero {n : ℕ} (hn : 2 ≤ n)
     GenLoop.cubicalHurewicz ℤ
       ((genLoopEquivOfUnique (X := realProjective n) (Fin 1)).symm (antipodalLoop n γ)) ≠ 0 := by
   have := isMulCommutative_fundamentalGroup n hn (mk n v)
-  rw [cubicalHurewicz_antipodalLoop_eq_neg, neg_ne_zero, Ne, AddEquiv.map_eq_zero_iff]
+  rw [cubicalHurewicz_antipodalLoop_eq, Ne, AddEquiv.map_eq_zero_iff]
   intro h
   exact fromPath_antipodalLoop_ne_one n hn γ (Group.Abelianization.of_injective (by simpa using h))
 
@@ -233,7 +232,7 @@ theorem two_nsmul_cubicalHurewicz_antipodalLoop {n : ℕ} (hn : 2 ≤ n)
     {v : Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1} (γ : Path v (-v)) :
     2 • GenLoop.cubicalHurewicz ℤ
       ((genLoopEquivOfUnique (X := realProjective n) (Fin 1)).symm (antipodalLoop n γ)) = 0 := by
-  rw [cubicalHurewicz_antipodalLoop_eq_neg]
+  rw [cubicalHurewicz_antipodalLoop_eq]
   simp [← map_nsmul, ← ofMul_pow, ← map_pow, fromPath_antipodalLoop_sq n hn γ]
 
 end TauCeti.Examples.HurewiczOne

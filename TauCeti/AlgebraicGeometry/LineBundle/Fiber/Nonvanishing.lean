@@ -1,15 +1,19 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Axel Delaval, Jie Xu, Shitan Xu
+Authors: Axel Delaval, Jie Xu, Shitan Xu, Kim Morrison
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Relative.Basic
+public import TauCeti.AlgebraicGeometry.LineBundle.BaseIdeal.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Stalk
 import TauCeti.AlgebraicGeometry.Fibers.BaseChange
 import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
 import TauCeti.AlgebraicGeometry.IdealSheaf.SchemeTheoreticallyDominant
-import TauCeti.AlgebraicGeometry.LineBundle.BaseIdeal.Basic
+import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
+import TauCeti.AlgebraicGeometry.Modules.Pushforward.BaseChange
 import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 
 /-!
@@ -17,7 +21,12 @@ import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 
 On a reduced residue fibre, the pullback of a line bundle section is nonzero exactly when
 the fibre meets its nonvanishing locus. For an open morphism, this is an open condition
-on the base point.
+on the base point. A section whose zero scheme is a relative effective Cartier divisor is nonzero
+on every nonempty residue fibre. The adjoint of a twisted section cutting out such
+a divisor is nonzero at each base point with nonempty residue fibre.
+
+Over an affine base, a section nonzero on every residue fibre has the same zero ideal as any
+section of which it is a base-ring multiple.
 -/
 
 public section
@@ -103,5 +112,85 @@ theorem pullbackSections_fiberι_ne_zero_iff_of_isPullback {X' S' : Scheme.{u}}
   rw [ht, ← Scheme.IdealSheafData.comap_comp, ← H.toCommSq.fiberBaseChangeMap_comp_fiberι y,
     Scheme.IdealSheafData.comap_comp]
   exact Scheme.IdealSheafData.comap_eq_bot_iff_of_isSchemeTheoreticallyDominant g
+
+omit f in
+/-- A section of a line bundle whose zero scheme is a relative effective Cartier divisor is nonzero
+on every nonempty residue fibre. -/
+theorem pullbackSections_fiberι_ne_zero_of_isRelativeEffectiveCartier {f : X ⟶ S}
+    (s : Γ(L.obj, ⊤)) (hs : (L.zeroIdealSheaf s).IsRelativeEffectiveCartier f) (y : S)
+    [Nonempty (f.fiber y)] :
+    (f.fiberι y).pullbackSections L.obj ⊤ s ≠ 0 := by
+  intro h
+  have hc : ((L.zeroIdealSheaf s).comap (f.fiberι y)).IsEffectiveCartier :=
+    (hs.comap_of_isPullback
+      (IsPullback.of_hasPullback f (S.fromSpecResidueField y))).isEffectiveCartier
+  have h0 : (L.zeroIdealSheaf s).comap (f.fiberι y) = ⊥ := by
+    rw [← L.zeroIdealSheaf_pullbackSections]
+    exact (congrArg _ h).trans (zeroIdealSheaf_zero _)
+  obtain ⟨x⟩ := (inferInstance : Nonempty (f.fiber y))
+  rw [h0] at hc
+  exact hc.stalkIdeal_ne_bot x (Scheme.IdealSheafData.stalkIdeal_bot x)
+
+section
+
+variable {T Y : Scheme.{u}}
+variable (N : InvertibleSheaf T) (q : Y ⟶ T) (B : InvertibleSheaf Y)
+variable (a : (Scheme.Modules.pullback q).obj N.obj ⟶ B.obj)
+
+local notation "pulledLine" => Functor.obj (InvertibleSheaf.pullback q) N
+local notation "φ" => InvertibleSheaf.twistedToUnit pulledLine B a
+
+/-- The adjunct of a twisted section cutting out a relative effective Cartier divisor is
+nonzero at every point with nonempty fibre. -/
+theorem pullback_map_homEquiv_ne_zero_of_isRelativeEffectiveCartier
+    (hI : (φ).imageIdealSheaf.IsRelativeEffectiveCartier q)
+    (t : T) [Nonempty (q.fiber t)] :
+    (Scheme.Modules.pullback (T.fromSpecResidueField t)).map
+      ((pullbackPushforwardAdjunction q).homEquiv _ _ a) ≠ 0 := by
+  let w := CommSq.mk (q.fiber_fac t)
+  intro hz
+  have h₁ := w.flip.homEquiv_pullbackCompIsoOfCommSq_hom_app_comp_pullback_map a
+  rw [hz, zero_comp, ← (pullbackPushforwardAdjunction (q.fiberToSpecResidueField t)).homAddEquiv
+    _ _ |>.map_zero] at h₁
+  have h₂ := (pullbackPushforwardAdjunction (q.fiberToSpecResidueField t)).homEquiv _ _
+    |>.injective h₁
+  have hzero : (Scheme.Modules.pullback (q.fiberι t)).map a = 0 :=
+    (comp_eq_zero_iff_of_epi _).mp h₂
+  have hcartier : ((φ).imageIdealSheaf.comap (q.fiberι t)).IsEffectiveCartier :=
+    hI.isEffectiveCartier_comap_of_field (T.fromSpecResidueField t)
+  have hbot := (InvertibleSheaf.comap_imageIdealSheaf_twistedToUnit_eq_bot_iff
+    pulledLine (q.fiberι t) B a).mpr hzero
+  rw [hbot] at hcartier
+  exact hcartier.stalkIdeal_ne_bot (Classical.choice ‹Nonempty (q.fiber t)›)
+    (Scheme.IdealSheafData.stalkIdeal_bot _)
+
+end
+
+omit L f in
+/-- A section which is nonzero on every residue fibre and is a scalar multiple of another
+section has the same zero ideal as that section: its scalar must be a unit. -/
+theorem zeroIdealSheaf_eq_of_base_smul {A : Type u} [CommRing A] {Y : Scheme.{u}}
+    [Y.Over (Spec (.of A))] (L : InvertibleSheaf Y) {s t : Γ(L.obj, ⊤)} {a : A}
+    (ha : t = a • s)
+    (ht : ∀ q : Spec (.of A), ((Y ↘ Spec (.of A)).fiberι q).pullbackSections L.obj ⊤ t ≠ 0) :
+    L.zeroIdealSheaf t = L.zeroIdealSheaf s := by
+  have hu : IsUnit a := by
+    by_contra hu
+    obtain ⟨m, hm, ham⟩ := exists_max_ideal_of_mem_nonunits hu
+    let q : PrimeSpectrum A := ⟨m, hm.isPrime⟩
+    let K := q.asIdeal.ResidueField
+    let f := Y ↘ Spec (.of A)
+    have Hq : IsPullback (pullback.fst f (Spec.algebraMap A K))
+        (Limits.pullback f (Spec.algebraMap A K) ↘ Spec (.of K)) f (Spec.algebraMap A K) :=
+      IsPullback.of_hasPullback _ _
+    have h0 : (pullback.fst f (Spec.algebraMap A K)).pullbackSections L.obj ⊤ t = 0 := by
+      have h1 : algebraMap A K a = 0 := (Ideal.algebraMap_residueField_eq_zero).mpr ham
+      rw [ha, pullbackSections_base_smul_of_commSq Hq.toCommSq, h1]
+      -- Pullback lands over the inverse image of the top open, which is definitionally top.
+      exact zero_smul K (show Γ((Scheme.Modules.pullback _).obj L.obj, ⊤) from _)
+    refine (L.pullbackSections_fiberι_ne_zero_iff_of_isPullback f Hq t
+      (IsLocalRing.closedPoint K)).mpr (ht _) ?_
+    exact (congrArg _ h0).trans (map_zero _)
+  exact (congrArg L.zeroIdealSheaf ha).trans (L.zeroIdealSheaf_base_smul hu s)
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf

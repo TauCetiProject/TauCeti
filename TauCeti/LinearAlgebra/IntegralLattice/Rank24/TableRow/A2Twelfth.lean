@@ -8,6 +8,8 @@ module
 public import TauCeti.LinearAlgebra.IntegralLattice.Rank24.CodeAutomorphism
 public import TauCeti.LinearAlgebra.IntegralLattice.Rank24.Glue.IdentifiedRows
 
+import TauCeti.LinearAlgebra.IntegralLattice.Rank24.TableRow.Symmetry.Basic
+
 /-!
 # The table row `A₂¹²` is the ternary Golay gluing of `(A₂)¹²`
 
@@ -22,15 +24,14 @@ coordinate change `TauCeti.a2TwelfthGolayIsometry`.  This file connects the unif
 `a2Twelfth.lattice` to `TauCeti.a2TwelfthLattice` and to the ternary Golay gluing of the
 simple-root coordinate power `(A₂)¹²`.
 
-At the level of glue words,
-`TauCeti.RootfulNiemeierType.map_glueSubgroup_a2TwelfthGlueModuleIsometry` identifies
+At the level of glue words, `TauCeti.RootfulNiemeierType.map_glueSubgroup_a2Twelfth` identifies
 `a2Twelfth.glueSubgroup` with `TauCeti.a2TwelfthGlueSubgroup` via
 `TauCeti.RootfulNiemeierType.a2TwelfthGlueModuleIsometry`, so a glue word of the row lies in
 `a2Twelfth.glueSubgroup` precisely when its image in Golay coordinates belongs to
-`TauCeti.TernaryGolay.code` (`mem_glueSubgroup_a2Twelfth_iff_ternaryGolay`).  Transporting the
-order `729` and minimum-norm bound `μ(w) ≥ 4` gives the index `729` of `a2Twelfth.rootLattice` in
-`a2Twelfth.lattice`, unimodularity of `a2Twelfth.lattice`, agreement of low-norm shells (`< 4`)
-with `a2Twelfth.rootLattice`, and equality of the root sublattice of `a2Twelfth.lattice` with
+`TauCeti.TernaryGolay.code` (`mem_glueSubgroup_a2Twelfth_iff_ternaryGolay`). Transporting the order
+`729` and minimum-norm bound `μ(w) ≥ 4` gives the index `729` of `a2Twelfth.rootLattice` in
+`a2Twelfth.lattice`, unimodularity of `a2Twelfth.lattice`, agreement of low-norm shells (`< 4`) with
+`a2Twelfth.rootLattice`, and equality of the root sublattice of `a2Twelfth.lattice` with
 `a2Twelfth.rootLattice.carrier`.
 
 At the level of lattices, naturality of gluing under equal families of components produces the
@@ -69,9 +70,12 @@ monomial automorphism of the ternary Golay code to a self-isometry
   `a2Twelfth.lattice` induced by a monomial automorphism of the ternary Golay code, with
   `a2TwelfthLatticeIsometry_a2TwelfthLatticeGolayAutIsometry_apply` and
   `a2TwelfthLatticeGolayAutIsometry_apply`.
+* `TauCeti.RootfulNiemeierType.exists_a2TwelfthRootIsometry_golayAut`: the restriction to the
+  root lattice acts on every root discriminant class by the monomial map in Golay coordinates.
 
 ## References
 
+* W. Ebeling, *Lattices and Codes*, Chapters 1 and 3.
 * J. H. Conway and N. J. A. Sloane, *Sphere Packings, Lattices and Groups*, 3rd ed., Chapter 4,
   §§3 and 6, Chapter 7, §8, and Chapter 16, §1, Table 16.1.
 * W. C. Huffman and V. Pless, *Fundamentals of Error-Correcting Codes* (2003), §1.9.
@@ -92,8 +96,7 @@ constant `A₂` alphabets lies in `TauCeti.a2TwelfthGlueSubgroup`. -/
 @[simp]
 theorem a2TwelfthGlueModuleIsometry_mem_a2TwelfthGlueSubgroup_iff (w : a2Twelfth.glueModule) :
     a2TwelfthGlueModuleIsometry w ∈ a2TwelfthGlueSubgroup ↔ w ∈ a2Twelfth.glueSubgroup :=
-  (iff_of_eq (congrArg (a2TwelfthGlueModuleIsometry w ∈ ·)
-    map_glueSubgroup_a2TwelfthGlueModuleIsometry.symm)).trans
+  (iff_of_eq (congrArg (a2TwelfthGlueModuleIsometry w ∈ ·) map_glueSubgroup_a2Twelfth.symm)).trans
     (AddSubgroup.mem_map_iff_mem a2TwelfthGlueModuleIsometry.toAddEquiv.injective)
 
 /-- **The table glue subgroup of `A₂¹²` is the extended ternary Golay code**: a glue word of the
@@ -155,7 +158,9 @@ theorem mem_a2Twelfth_lattice_carrier_iff_ternaryGolay
 
 /-! ### Comparison with `TauCeti.a2TwelfthLattice` and the ternary Golay gluing of `(A₂)¹²` -/
 
-private theorem piGlueAlphabetCongr_eq_a2TwelfthGlueModuleIsometry (w : a2Twelfth.glueModule) :
+/-- Reindexing the table glue words along the component equalities gives the
+constant-family identification for the ternary Golay row. -/
+theorem piGlueAlphabetCongr_eq_a2TwelfthGlueModuleIsometry (w : a2Twelfth.glueModule) :
     piGlueAlphabetCongr a2Twelfth.componentType a2Twelfth.isSimplyLaced_componentType
         (finCongr length_components_a2Twelfth.symm)
         (fun _ ↦ componentType_a2Twelfth _) w =
@@ -348,6 +353,40 @@ theorem a2TwelfthLatticeGolayAutIsometry_apply (v : Fin 12 → ℤˣ) (e : Equiv
     (Fin.cast length_components_a2Twelfth i))
     (Fin.cast (congrArg rank (componentType_a2Twelfth i)) k)
   rw [h, Pi.smul_apply, a2TwelfthLatticeIsometry_apply, Units.smul_def, Fin.cast_cast]
+
+/-- For any monomial automorphism of the ternary Golay code, there are integer signs
+realizing it such that the corresponding table isometry restricts to the root lattice
+and acts on its discriminant group by the given monomial map in Golay coordinates. -/
+theorem exists_a2TwelfthRootIsometry_golayAut (u : Fin 12 → (ZMod 3)ˣ)
+    (e : Equiv.Perm (Fin 12)) (he : monomialEquiv u e ∈ monomialAut TernaryGolay.code) :
+    ∃ (v : Fin 12 → ℤˣ) (hv : monomialEquiv u e = signedEquiv v e)
+      (f : Isometry a2Twelfth.rootLattice a2Twelfth.rootLattice),
+      (∀ x, f x = a2TwelfthLatticeGolayAutIsometry v e (hv ▸ he) x) ∧
+      ∀ w : a2Twelfth.glueModule,
+        let d := glueWordIsometry a2Twelfth.componentType a2Twelfth.isSimplyLaced_componentType
+          a2Twelfth.valid_componentType
+        a2TwelfthGolayIsometry (a2TwelfthGlueModuleIsometry
+          (d.symm (f.discriminantGroupEquiv (d w)))) =
+          monomialEquiv u e (a2TwelfthGolayIsometry (a2TwelfthGlueModuleIsometry w)) := by
+  have signs : ∀ a : (ZMod 3)ˣ, a = 1 ∨ a = -1 := by decide
+  obtain ⟨v, hv⟩ := (exists_signed_monomialEquiv_iff u e).mpr fun i ↦ signs (u i)
+  have he' : signedEquiv (R := ZMod 3) v e ∈ monomialAut TernaryGolay.code := hv ▸ he
+  let p := a2TwelfthDestinationToSource
+  obtain ⟨f, hf, hd⟩ := exists_rootIsometry_signedPerm a2Twelfth (isSimplyLaced_A 2)
+    (valid_A.mpr one_le_two) (finCongr length_components_a2Twelfth.symm)
+    (fun _ ↦ componentType_a2Twelfth _) a2TwelfthLatticeIsometry
+    a2TwelfthLatticeIsometry_apply a2TwelfthGlueModuleIsometry
+    piGlueAlphabetCongr_eq_a2TwelfthGlueModuleIsometry
+    (a2TwelfthGolayAutSign v e) (p * e * p⁻¹) (a2TwelfthLatticeGolayAutIsometry v e he') (by
+      intro x j
+      rw [a2TwelfthLatticeIsometry_a2TwelfthLatticeGolayAutIsometry_apply,
+        a2TwelfthGolayAutIsometry_apply]
+      simp only [p, a2TwelfthGolayAutSign_apply, Equiv.Perm.mul_def, Equiv.Perm.inv_def,
+        Equiv.symm_trans_apply, Equiv.symm_symm, Equiv.symm_apply_apply, Equiv.apply_symm_apply])
+  refine ⟨v, hv, f, hf, fun w ↦ ?_⟩
+  refine (congrArg a2TwelfthGolayIsometry (hd w)).trans ?_
+  rw [hv]
+  exact a2TwelfthGolayIsometry_golayAut v e _
 
 end RootfulNiemeierType
 

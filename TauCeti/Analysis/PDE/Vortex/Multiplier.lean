@@ -65,7 +65,7 @@ theorem mulVec_mem_sobolevFields_natCast (k : ℕ)
 preserves the integer-order Sobolev direction space of plane-vortex fields. No decay of the
 coefficient is required. -/
 theorem smul_mem_sobolevFields_natCast (k : ℕ) {ψ : ℂ → ℝ}
-    (hψ : ContDiff ℝ ∞ ψ) {M : ℝ} (hM : 0 ≤ M)
+    (hψ : ContDiff ℝ ∞ ψ) {M : ℝ}
     (hbound : ∀ j ≤ k, ∀ z, ‖iteratedFDeriv ℝ j ψ z‖ ≤ M)
     {y : ℂ → EuclideanSpace ℝ (Fin 4)} (hy : y ∈ sobolevFields k) :
     (fun z ↦ ψ z • y z) ∈ sobolevFields k := by
@@ -74,6 +74,7 @@ theorem smul_mem_sobolevFields_natCast (k : ℕ) {ψ : ℂ → ℝ}
     split_ifs
     · exact hψ
     · exact contDiff_const
+  have hM : 0 ≤ M := (norm_nonneg _).trans (hbound 0 k.zero_le 0)
   have hdiag_bound : ∀ i j : Fin 4, ∃ M ≥ 0, ∀ n ≤ k, ∀ z,
       ‖iteratedFDeriv ℝ n (fun w ↦ if i = j then ψ w else 0) z‖ ≤ M := by
     intro i j
@@ -113,17 +114,16 @@ theorem gaugeLinearAction_mem_sobolevFields_natCast {k : ℕ} {u : ℂ → Circl
     exacts [h0, h0, neg_mem (hc 3), hc 2]
   -- A single bound for the derivatives through order `k` of `Re u` and of `Im u`.
   obtain ⟨M, hMu⟩ := exists_forall_norm_iteratedFDeriv_le_of_forall_exists hbound
-  have hM := (nonneg_and_norm_le_of_norm_iteratedFDeriv_le hMu).1
-  have hL (L : ℂ →L[ℝ] ℝ) : ∃ M ≥ 0, ∀ n ≤ k, ∀ z,
+  have hL (L : ℂ →L[ℝ] ℝ) : ∃ M, ∀ n ≤ k, ∀ z,
       ‖iteratedFDeriv ℝ n (fun z ↦ L (u z : ℂ)) z‖ ≤ M :=
-    ⟨‖L‖ * M, by positivity, fun n hn z ↦
+    ⟨‖L‖ * M, fun n hn z ↦
       (L.norm_iteratedFDeriv_comp_left hu.contDiffAt (by exact_mod_cast le_top)).trans
         (mul_le_mul_of_nonneg_left (hMu n hn z) (norm_nonneg L))⟩
-  obtain ⟨Mr, hMr, hre⟩ := hL Complex.reCLM
-  obtain ⟨Mi, hMi, him⟩ := hL Complex.imCLM
+  obtain ⟨Mr, hre⟩ := hL Complex.reCLM
+  obtain ⟨Mi, him⟩ := hL Complex.imCLM
   convert add_mem (add_mem hP
-    (smul_mem_sobolevFields_natCast k (Complex.reCLM.contDiff.comp hu) hMr hre hQ))
-    (smul_mem_sobolevFields_natCast k (Complex.imCLM.contDiff.comp hu) hMi him hR) using 1
+    (smul_mem_sobolevFields_natCast k (Complex.reCLM.contDiff.comp hu) hre hQ))
+    (smul_mem_sobolevFields_natCast k (Complex.imCLM.contDiff.comp hu) him hR) using 1
   ext z i
   fin_cases i <;>
     simp only [gaugeLinearAction_apply, Fin.isValue, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk,

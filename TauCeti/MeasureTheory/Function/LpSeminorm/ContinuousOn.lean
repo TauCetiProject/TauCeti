@@ -9,9 +9,10 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Function.Holder
+import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
 import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import Mathlib.MeasureTheory.Integral.IntegrableOn
-import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.Analysis.Normed.Group.Bounded
 import TauCeti.MeasureTheory.Function.EssSup.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.Multiplier
 import TauCeti.MeasureTheory.Measure.Support
@@ -28,7 +29,10 @@ of `Continuous.memLp_top_of_hasCompactSupport`.
 Without compactness, a function continuous on a measurable set `s` and bounded there lies in
 `L^∞(μ.restrict s)` (`ContinuousOn.memLp_top_restrict_of_bound`); so does one continuous on `s`
 that agrees off a compact `K ⊆ s` with a function in `L^∞(μ.restrict s)`
-(`ContinuousOn.memLp_top_restrict_of_eqOn_diff`). Multiplication by such a function
+(`ContinuousOn.memLp_top_restrict_of_eqOn_diff`). A function continuous and bounded off a point lies
+in `L^∞(μ)` (`ContinuousOn.memLp_top_of_bound_compl_singleton`). When `s` is null-measurable of
+finite measure, extending a function continuous and bounded on `s` by zero outside `s` lies in every
+`Lᵖ` (`TauCeti.memLp_indicator_of_continuousOn_of_norm_le`). Multiplication by such a function
 `φ`, with `‖φ‖ ≤ C` on `s`, scales the `Lᵖ(s)` seminorm by at most `C`
 (`ContinuousOn.eLpNorm_smul_restrict_le_of_norm_le`, the restricted form of
 `MeasureTheory.eLpNorm_smul_le_of_ae_norm_le`).
@@ -55,8 +59,9 @@ measure, `‖f x‖ₑ ≤ ‖f‖_{L^∞(μ.restrict s)}` whenever `f` is conti
 half-disc (`ContinuousWithinAt.eNorm_le_eLpNorm_top_restrict_of_mem_closure_interior`); its case
 of a neighbourhood `s` of `x` is `ContinuousWithinAt.eNorm_le_eLpNorm_top_restrict`, and the
 statement for `ContinuousAt` is its case `s = univ`. In particular, on a nonempty open interval
-`(a, b) ⊆ ℝ`, the real-valued `L^∞` norm of the identity function equals `max |a| |b|`
-(`MeasureTheory.Measure.lpNorm_id_exponent_top_restrict_Ioo`).
+`(a, b) ⊆ ℝ`, the `L^∞` seminorm of the identity function equals `max |a| |b|`
+(`MeasureTheory.Measure.eLpNorm_id_exponent_top_restrict_Ioo`, and
+`MeasureTheory.Measure.lpNorm_id_exponent_top_restrict_Ioo` for the real-valued norm).
 -/
 
 public section
@@ -84,6 +89,23 @@ theorem ContinuousOn.memLp_top_restrict_of_bound [SecondCountableTopologyEither 
   memLp_top_of_bound_eNorm (hf.aestronglyMeasurable hs) C.toNNReal <| (ae_restrict_iff' hs).2 <|
     .of_forall fun x hx ↦ (ofReal_norm (f x)).symm.trans_le (ENNReal.ofReal_le_ofReal (hC x hx))
 
+/-- A function continuous and bounded off a point `a` is essentially bounded, for every measure,
+even one with an atom at `a`. For example, a Fourier multiplier symbol that is singular only at the
+origin, such as a symbol satisfying Mihlin's condition, defines an element of `L^∞`. -/
+theorem ContinuousOn.memLp_top_of_bound_compl_singleton [T1Space X]
+    [SecondCountableTopologyEither X E] {f : X → E} {a : X} {μ : Measure X}
+    (hf : ContinuousOn f {a}ᶜ) (C : ℝ) (hC : ∀ x ≠ a, ‖f x‖ ≤ C) : MemLp f ∞ μ := by
+  have ha : AEStronglyMeasurable f (μ.restrict {a}) :=
+    (aestronglyMeasurable_const (b := f a)).congr <|
+      (ae_restrict_mem (measurableSet_singleton a)).mono fun x hx ↦ congrArg f hx.symm
+  have hmeas : AEStronglyMeasurable f μ := by
+    simpa using aestronglyMeasurable_union_iff.2
+      ⟨ha, hf.aestronglyMeasurable (measurableSet_singleton a).compl⟩
+  refine memLp_top_of_bound_eNorm hmeas (max C.toNNReal ‖f a‖₊) (.of_forall fun x ↦ ?_)
+  rcases eq_or_ne x a with rfl | hx
+  · exact eNorm_le_coe.2 (le_max_right _ _)
+  · exact eNorm_le_coe.2 ((NNReal.le_toNNReal_of_coe_le (hC x hx)).trans (le_max_left _ _))
+
 /-- **Changing an essentially bounded function over a compact set.** A function `f` continuous on a
 measurable set `s` that agrees off a compact set `K ⊆ s` with a function `g` essentially bounded
 on `s` is essentially bounded on `s`: it is bounded on `K` by continuity. -/
@@ -104,6 +126,20 @@ theorem ContinuousOn.memLp_top_restrict_of_eqOn_diff [SecondCountableTopologyEit
   · rw [← h ⟨hx, hxK⟩]
     exact hgx.trans ((ENNReal.coe_toNNReal hg').symm.trans_le
       (ENNReal.coe_le_coe.2 (le_max_right _ _)))
+
+/-- A function that is continuous and bounded on a null-measurable set of finite measure, extended
+by zero outside it, lies in every `Lᵖ` space. -/
+theorem TauCeti.memLp_indicator_of_continuousOn_of_norm_le [SecondCountableTopologyEither X E]
+    {μ : Measure X} {p : ℝ≥0∞} {s : Set X} (hs : NullMeasurableSet s μ) (hμs : μ s ≠ ∞)
+    {g : X → E} (hg : ContinuousOn g s) {M : ℝ} (hM : ∀ x ∈ s, ‖g x‖ ≤ M) :
+    MemLp (s.indicator g) p μ := by
+  obtain ⟨t, hts, ht, hst⟩ := hs.exists_measurable_subset_ae_eq
+  have : IsFiniteMeasure (μ.restrict t) :=
+    isFiniteMeasure_restrict.2 (ne_top_of_le_ne_top hμs (measure_mono hts))
+  rw [memLp_indicator_iff_restrict hs, Measure.restrict_congr_set hst.symm]
+  exact MemLp.of_eNorm_bound ((hg.mono hts).aestronglyMeasurable ht) ENNReal.ofReal_ne_top
+    ((ae_restrict_iff' ht).2 (ae_of_all _ fun x hx ↦
+      ofReal_norm (g x) ▸ ENNReal.ofReal_le_ofReal (hM x (hts hx))))
 
 /-- **Multiplication by a bounded continuous factor on `Lᵖ(s)`.** Multiplying by a factor `φ`
 continuous on a measurable set `s` with `‖φ‖ ≤ C` on `s` scales the `Lᵖ(s)` seminorm by at
@@ -191,7 +227,7 @@ theorem Continuous.eLpNorm_eq_integral_rpow_norm {F : Type*} [NormedAddCommGroup
 theorem Continuous.memLp_top_of_tendsto {F : Type*} [NormedAddCommGroup F] {f : ℝ → F}
     {a b : F} (hf : Continuous f) (hbot : Filter.Tendsto f Filter.atBot (nhds a))
     (htop : Filter.Tendsto f Filter.atTop (nhds b)) (μ : Measure ℝ) : MemLp f ∞ μ :=
-  have ⟨M, hM⟩ := TauCeti.exists_forall_norm_le_of_tendsto hf hbot htop
+  have ⟨M, hM⟩ := hf.exists_forall_norm_le_of_tendsto hbot htop
   memLp_top_of_bound hf.aestronglyMeasurable M (.of_forall hM)
 
 /-- **Minkowski's inequality along a partition of unity by squares.** On a compact space with a
@@ -228,23 +264,29 @@ theorem TauCeti.integral_abs_rpow_rpow_le_sum_of_sum_sq_eq_one [CompactSpace X] 
   rw [← hsplit, hnorm u hu, ← ENNReal.ofReal_sum_of_nonneg fun i _ ↦ by positivity] at h
   exact (ENNReal.ofReal_le_ofReal_iff (Finset.sum_nonneg fun i _ ↦ by positivity)).1 h
 
+/-- For an open-positive measure `μ` on `ℝ` and a nonempty open interval `(a, b)`, the `L^∞`
+seminorm of the identity function is `max |a| |b|`. -/
+@[simp]
+theorem MeasureTheory.Measure.eLpNorm_id_exponent_top_restrict_Ioo (μ : Measure ℝ)
+    [μ.IsOpenPosMeasure] {a b : ℝ} (hab : a < b) :
+    eLpNorm (id : ℝ → ℝ) ∞ (μ.restrict (Set.Ioo a b)) = ENNReal.ofReal (max |a| |b|) := by
+  rw [eLpNorm_exponent_top continuous_id.aestronglyMeasurable, eLpNormEssSup_eq_essSup_eNorm]
+  simp only [id_eq]
+  rw [TauCeti.essSup_eq_iSup_support _ continuous_eNorm.lowerSemicontinuous Measure.support_mem_ae,
+    Measure.support_restrict_of_isOpen μ isOpen_Ioo, closure_Ioo hab.ne]
+  refine le_antisymm (iSup₂_le fun x hx => ?_) ?_
+  · rw [Real.eNorm_eq_ofReal_abs]
+    exact ENNReal.ofReal_le_ofReal (abs_le_max_abs_abs hx.1 hx.2)
+  · rw [ENNReal.ofReal_max]
+    exact max_le
+      (le_iSup₂_of_le a (Set.left_mem_Icc.2 hab.le) (Real.eNorm_eq_ofReal_abs a).ge)
+      (le_iSup₂_of_le b (Set.right_mem_Icc.2 hab.le) (Real.eNorm_eq_ofReal_abs b).ge)
+
 /-- For an open-positive measure `μ` on `ℝ` and a nonempty open interval `(a, b)`, the real-valued
 `L^∞` norm of the identity function is `max |a| |b|`. -/
 @[simp]
 theorem MeasureTheory.Measure.lpNorm_id_exponent_top_restrict_Ioo (μ : Measure ℝ)
     [μ.IsOpenPosMeasure] {a b : ℝ} (hab : a < b) :
     lpNorm (id : ℝ → ℝ) ∞ (μ.restrict (Set.Ioo a b)) = max |a| |b| := by
-  rw [← toReal_eLpNorm, eLpNorm_exponent_top continuous_id.aestronglyMeasurable,
-    eLpNormEssSup_eq_essSup_eNorm]
-  simp only [id_eq]
-  rw [TauCeti.essSup_eq_iSup_support _ continuous_eNorm.lowerSemicontinuous Measure.support_mem_ae,
-    Measure.support_restrict_of_isOpen μ isOpen_Ioo, closure_Ioo hab.ne]
-  have hsup : (⨆ x ∈ Set.Icc a b, ‖x‖ₑ) = ENNReal.ofReal (max |a| |b|) := by
-    refine le_antisymm (iSup₂_le fun x hx => ?_) ?_
-    · rw [Real.eNorm_eq_ofReal_abs]
-      exact ENNReal.ofReal_le_ofReal (abs_le_max_abs_abs hx.1 hx.2)
-    · rw [ENNReal.ofReal_max]
-      exact max_le
-        (le_iSup₂_of_le a (Set.left_mem_Icc.2 hab.le) (Real.eNorm_eq_ofReal_abs a).ge)
-        (le_iSup₂_of_le b (Set.right_mem_Icc.2 hab.le) (Real.eNorm_eq_ofReal_abs b).ge)
-  rw [hsup, ENNReal.toReal_ofReal (le_max_of_le_left (abs_nonneg a))]
+  rw [← toReal_eLpNorm, eLpNorm_id_exponent_top_restrict_Ioo μ hab,
+    ENNReal.toReal_ofReal (le_max_of_le_left (abs_nonneg a))]

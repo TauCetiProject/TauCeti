@@ -14,6 +14,7 @@ import TauCeti.NumberTheory.Multiquadratic.ResidueDegree
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Subfields
 import TauCeti.NumberTheory.NumberField.Frobenius
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 
 /-!
 # Global Artin symbols in `ℚ(√5)` and in the fifth cyclotomic field

@@ -13,43 +13,55 @@ import TauCeti.Geometry.Manifold.MFDeriv.Coincidence
 /-!
 # Chords of a time-dependent vector field between two maps
 
-Let `X` be a jointly `C¹` time-dependent vector field on a boundaryless manifold `M`, with
+Let `X` be a jointly `C¹` time-dependent vector field on a Hausdorff manifold `M`, with
 time-dependent flow `φ_{s,t} = TauCeti.timeDependentFlowOf X s t`. A **chord** of `X` from a set
 `A₀` to a set `A₁` is a solution `γ` of `γ' t = X t (γ t)`, defined for all time, which starts in
 `A₀` at time `0` and lies in `A₁` at time `1` (`TauCeti.chords`). For a time-dependent Hamiltonian
-vector field and two Lagrangian submanifolds `L₀`, `L₁`, their restrictions to `[0, 1]` are the
-Hamiltonian chords from `L₀` to `L₁`, the critical points of the action of paths from `L₀` to `L₁`
-(`TauCeti.SmoothTwoForm.IsNondegenerate.isLagrangianPathActionCritical_iff`) and the generators of
-the Floer complex of the pair. For the zero field they are the constant paths at the points of
-`A₀ ∩ A₁`.
+vector field with complete suspension and two Lagrangian submanifolds `L₀`, `L₁`, their
+restrictions to `[0, 1]` are the Hamiltonian chords from `L₀` to `L₁`. Two further descriptions of
+these chords need more hypotheses:
+
+* Let `M` be finite-dimensional and without boundary, let the symplectic form be exact, `ω = dα`,
+  let `L₀` and `L₁` be exact, with `C¹` primitives `f₀` and `f₁` of the restrictions of `α`, and let
+  the Hamiltonian be jointly `C¹`. Then the chords are the critical points of the action which
+  `α`, `f₀` and `f₁` define on `C²` paths from `L₀` to `L₁`
+  (`TauCeti.SmoothTwoForm.IsNondegenerate.isLagrangianPathActionCritical_iff`).
+* If `L₀` and `L₁` are compact, all chords are nondegenerate in the sense below, and the usual
+  hypotheses under which the Floer complex of the pair is defined hold, such as the vanishing of
+  the symplectic area on `π₂(M, L₀)` and `π₂(M, L₁)`, then the chords are its generators. The Floer
+  complex is not constructed here.
+
+For the zero field the chords from `A₀` to `A₁` are the constant paths at the points of `A₀ ∩ A₁`.
 
 A solution is determined by its value at time `0`, so when the suspension of `X` is complete, the
 chords from `A₀` to `A₁` correspond to the points `x ∈ A₀` with `φ_{0,1} x ∈ A₁`
 (`TauCeti.chordsEquiv`), that is, to the points of `φ_{0,1}(A₀) ∩ A₁`.
 
+For the differential results assume that `M` is boundaryless and modelled on a complete space.
 Let `A₀` and `A₁` be the images of maps `i₀ : N₀ → M` and `i₁ : N₁ → M`, such as Lagrangian
-immersions. A pair `(y₀, y₁)` with `φ_{0,1}(i₀ y₀) = i₁ y₁`, which gives the chord through `i₀ y₀`,
-is **nondegenerate** (`TauCeti.IsNondegenerateChord`) when the differential of `φ_{0,1}` carries
-the tangent space of `i₀` at `y₀` to a complement of the tangent space of `i₁` at `y₁`, that is,
-when the ranges of the differentials of `φ_{0,1} ∘ i₀` at `y₀` and of `i₁` at `y₁` are
-complementary (`TauCeti.isNondegenerateChord_iff_isCompl_range_mfderiv_comp`). For immersions of
-complementary dimensions, such as two Lagrangian immersions, this is the transversality of
-`φ_{0,1} ∘ i₀` and `i₁` at `(y₀, y₁)`: the chords between two Lagrangians are nondegenerate exactly
-when the image of `L₀` under the time-one map meets `L₁` transversally. Along a chord `γ`
-the differential of `φ_{0,1}` is the linearized flow `TauCeti.linearizedFlowAlong` at time `1`
-(`TauCeti.isNondegenerateChord_iff_linearizedFlowAlong`). As motivation only: in a
-trivialization along `γ`, this linearized flow plays the role of the propagator in
+immersions. A pair `(y₀, y₁)` with `φ_{0,1}` defined at `i₀ y₀` and `φ_{0,1}(i₀ y₀) = i₁ y₁`, which
+for a complete suspension gives the chord through `i₀ y₀`, is **nondegenerate**
+(`TauCeti.IsNondegenerateChord`) when the differential of `φ_{0,1}` carries the tangent space of
+`i₀` at `y₀` to a complement of the tangent space of `i₁` at `y₁`, that is, when the ranges of the
+differentials of `φ_{0,1} ∘ i₀` at `y₀` and of `i₁` at `y₁` are complementary
+(`TauCeti.isNondegenerateChord_iff_isCompl_range_mfderiv_comp`). For immersions of complementary
+dimensions, such as two Lagrangian immersions, this is the transversality of `φ_{0,1} ∘ i₀` and `i₁`
+at `(y₀, y₁)`: the chords between two Lagrangians are nondegenerate exactly when the image of `L₀`
+under the time-one map meets `L₁` transversally. Along a chord `γ` the differential of `φ_{0,1}` is
+the linearized flow `TauCeti.linearizedFlowAlong` at time `1`
+(`TauCeti.isNondegenerateChord_iff_linearizedFlowAlong`). As motivation only: in a trivialization
+along `γ`, this linearized flow plays the role of the propagator in
 `TauCeti.PathSobolev.isInvertible_boundaryValueOperator_iff`, whose action on the boundary
-conditions decides the invertibility of a boundary value operator; no identification of the two
-is proved here.
+conditions decides the invertibility of a boundary value operator; no identification of the two is
+proved here.
 
 For immersions modelled on finite-dimensional spaces, nondegenerate chords are isolated
 (`TauCeti.IsNondegenerateChord.eventually_timeDependentFlowOf_apply_ne_apply`), by the isolation of
 coincidences with disjoint tangent ranges
 (`TauCeti.eventually_apply_ne_apply_of_disjoint_range_mfderiv`). So if the
 suspension of `X` is complete, `N₀` and `N₁` are compact and all chords are nondegenerate, there are
-only finitely many chords (`TauCeti.finite_chords_range_of_isNondegenerateChord`): two compact
-Lagrangians whose chords are nondegenerate have finitely many Floer generators.
+only finitely many chords (`TauCeti.finite_chords_range_of_isNondegenerateChord`). This applies to
+the Hamiltonian chords between two compact Lagrangians.
 
 ## Main definitions
 
@@ -75,9 +87,9 @@ Lagrangians whose chords are nondegenerate have finitely many Floer generators.
 
 * A. Floer, *Morse theory for Lagrangian intersections*, J. Differential Geom. **28** (1988),
   513–547 (the chords between two Lagrangians, their nondegeneracy and their finiteness).
-* D. Auroux, *A beginner's introduction to Fukaya categories*, arXiv:1301.7056, §1.2 (the Floer
-  complex of two exact Lagrangians, generated by the Hamiltonian chords from `L₀` to `L₁`, which
-  correspond to the points of `φ_H^1(L₀) ∩ L₁`).
+* D. Auroux, *A beginner's introduction to Fukaya categories*, arXiv:1301.7056, §1.2 (the
+  hypotheses for the Floer complex of two Lagrangians) and §1.4 (its generators are the Hamiltonian
+  chords from `L₀` to `L₁`, which correspond to the points of `L₀ ∩ (φ_H^1)⁻¹(L₁)`).
 -/
 
 public section
@@ -115,7 +127,7 @@ theorem mem_chords {A₀ A₁ : Set M} {γ : ℝ → M} :
 
 section Complete
 
-variable [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
+variable [T2Space M] [IsManifold I 1 M]
   (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
     (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
   (hcomplete : IsCompleteVectorField (timeDependentSuspensionField X))
@@ -127,11 +139,13 @@ point to its trajectory under the flow from time `0`. -/
 def chordsEquiv (A₀ A₁ : Set M) :
     chords X A₀ A₁ ≃ {x | x ∈ A₀ ∧ timeDependentFlowOf X 0 1 x ∈ A₁} where
   toFun γ := ⟨γ.val 0, γ.property.2.1,
-    (timeDependentFlowOf_eq_of_forall_hasMFDerivAt hX γ.property.1 0 1).symm ▸ γ.property.2.2⟩
+    (timeDependentFlowOf_eq_of_forall_hasMFDerivAt
+      (fun _ ↦ hX.contMDiffAt) γ.property.1 0 1).symm ▸ γ.property.2.2⟩
   invFun x := ⟨fun t ↦ timeDependentFlowOf X 0 t x, fun t ↦ hasMFDerivAt_timeDependentFlowOf hX
       (mem_timeDependentFlowDomain.2 (hcomplete.mem_flowDomain _ _)),
     by simpa only [timeDependentFlowOf_self] using x.property.1, x.property.2⟩
-  left_inv γ := Subtype.ext <| funext <| timeDependentFlowOf_eq_of_forall_hasMFDerivAt hX
+  left_inv γ := Subtype.ext <| funext <| timeDependentFlowOf_eq_of_forall_hasMFDerivAt
+    (fun _ ↦ hX.contMDiffAt)
     γ.property.1 0
   right_inv x := Subtype.ext (timeDependentFlowOf_self X 0 x)
 
@@ -156,7 +170,9 @@ end Complete
 `i₀ : N₀ → M` to `i₁ : N₁ → M`: the time-dependent flow `φ_{0,1}` of `X` from time `0` to time `1`
 is defined at `i₀ y₀` and carries it to `i₁ y₁`, and the differential of `φ_{0,1}` at `i₀ y₀`
 carries the range of the differential of `i₀` at `y₀` to a complement of the range of the
-differential of `i₁` at `y₁`. -/
+differential of `i₁` at `y₁`. The solution through `i₀ y₀` at time `0` need only exist up to time
+`1`; for a jointly `C¹` field `X` with complete suspension on a Hausdorff manifold it is an element
+of `TauCeti.chords X (range i₀) (range i₁)`. -/
 def IsNondegenerateChord (I₀ : ModelWithCorners ℝ E₀ H₀) (I₁ : ModelWithCorners ℝ E₁ H₁)
     (X : ℝ → (x : M) → TangentSpace I x) (i₀ : N₀ → M) (i₁ : N₁ → M)
     (y₀ : N₀) (y₁ : N₁) : Prop :=
@@ -237,7 +253,7 @@ theorem isNondegenerateChord_iff_linearizedFlowAlong {γ : ℝ → M}
   have hdom : ((0, 1), i₀ y₀) ∈ timeDependentFlowDomain X :=
     h₀ ▸ mem_timeDependentFlowDomain_of_forall_hasMFDerivAt hγ 0 1
   have hy : timeDependentFlowOf X 0 1 (i₀ y₀) = i₁ y₁ :=
-    h₀ ▸ (timeDependentFlowOf_eq_of_forall_hasMFDerivAt hX hγ 0 1).trans h₁
+    h₀ ▸ (timeDependentFlowOf_eq_of_forall_hasMFDerivAt (fun _ ↦ hX.contMDiffAt) hγ 0 1).trans h₁
   -- The linearized flow along `γ` at time `1` is the differential of the time-one map at
   -- `γ 0 = i₀ y₀`. The tangent spaces at `γ 0`, `i₀ y₀`, `γ 1` and `φ_{0,1}(i₀ y₀)` are all `E`
   -- by definition, so this statement, the `rw [h₀]` below and `hlin` typecheck although their

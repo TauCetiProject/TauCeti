@@ -11,13 +11,14 @@ public import Mathlib.FieldTheory.IsSepClosed
 public import TauCeti.AlgebraicGeometry.BaseChangeSection
 import Mathlib.AlgebraicGeometry.Sites.EtalePoint
 import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
-import TauCeti.AlgebraicGeometry.IrreducibleOfConnectedDomainStalk
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.EtaleCoordinates
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Irreducible
 import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.RationalPoint.AffineSpace
+import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 import TauCeti.AlgebraicGeometry.Scheme.Connected.Component
 import TauCeti.FieldTheory.IsSepClosed
+import TauCeti.Topology.JacobsonSpace
 
 /-!
 # Rational points on smooth schemes
@@ -36,6 +37,10 @@ and keeping the component through `y` gives a curve over `k` through `y`.
 
 * `AlgebraicGeometry.Scheme.Hom.denseRange_rationalSections`: rational points are dense on a
   smooth scheme over a separably closed field.
+* `AlgebraicGeometry.Scheme.Hom.infinite_range_rationalSections`: there are infinitely many of them
+  if the scheme has positive Krull dimension, and so
+  `AlgebraicGeometry.Scheme.Hom.exists_injective_rationalSections` gives any finite number of
+  them with distinct images.
 * `AlgebraicGeometry.Smooth.exists_isAffineOpen_isIntegral_of_mem`: an integral affine open
   neighbourhood of a rational point on a smooth scheme over a field, inside a given open set.
 * `AlgebraicGeometry.Smooth.exists_etale_chart_of_section`: an integral affine étale chart over
@@ -72,6 +77,41 @@ theorem denseRange_rationalSections {k : Type u} [Field k] [IsSepClosed k]
   · rw [Category.assoc, ← hgf, ← Category.assoc, hs, ht]
   · exact (Scheme.Hom.comp_apply s V.ι default).trans (congrArg V.ι hsy)
 
+/-- **Smooth schemes of positive dimension have infinitely many rational points.** Let `X` be a
+smooth scheme of positive Krull dimension over a separably closed field. Then the set of the points
+of `X` which are images of rational points is infinite. -/
+theorem infinite_range_rationalSections {k : Type u} [Field k] [IsSepClosed k]
+    {X : Scheme.{u}} (f : X ⟶ Spec (.of k)) [Smooth f] (hdim : 0 < topologicalKrullDim X) :
+    (Set.range fun s : {s : Spec (.of k) ⟶ X // s ≫ f = 𝟙 _} ↦ s.val default).Infinite := by
+  intro hfin
+  set A := Set.range fun s : {s : Spec (.of k) ⟶ X // s ≫ f = 𝟙 _} ↦ s.val default
+  have hcl : A ⊆ closedPoints X := by
+    rintro _ ⟨s, rfl⟩
+    have h : s.val default = s.val (IsLocalRing.closedPoint k) :=
+      congrArg s.val (Subsingleton.elim _ _)
+    simpa only [mem_closedPoints_iff, h] using
+      TauCeti.AlgebraicGeometry.isClosed_singleton_of_section s.property
+  -- A finite set of closed points is closed and discrete, and `A` is dense, so `X` is discrete.
+  have huniv : A = Set.univ := (hfin.isClosed_of_subset_closedPoints hcl).closure_eq.symm.trans
+    (denseRange_rationalSections f).closure_range
+  have hdisc := hfin.isDiscrete_of_subset_closedPoints hcl
+  rw [huniv, isDiscrete_univ_iff] at hdisc
+  have h0 := topologicalKrullDim_zero_of_discreteTopology X
+  exact hdim.not_ge h0
+
+/-- A smooth scheme of positive Krull dimension over a separably closed field has, for every `n`,
+`n` rational points with distinct images. -/
+theorem exists_injective_rationalSections {k : Type u} [Field k] [IsSepClosed k]
+    {X : Scheme.{u}} (f : X ⟶ Spec (.of k)) [Smooth f] (hdim : 0 < topologicalKrullDim X)
+    (n : ℕ) : ∃ p : Fin n → (Spec (.of k) ⟶ X), (∀ i, p i ≫ f = 𝟙 _) ∧
+      Function.Injective fun i ↦ p i default := by
+  have := (infinite_range_rationalSections f hdim).to_subtype
+  let e := Infinite.natEmbedding
+    (Set.range fun s : {s : Spec (.of k) ⟶ X // s ≫ f = 𝟙 _} ↦ s.val default)
+  choose q hq using fun i : Fin n ↦ (e i).property
+  refine ⟨fun i ↦ (q i).val, fun i ↦ (q i).property, fun i j hij ↦ Fin.ext (e.injective ?_)⟩
+  exact Subtype.ext ((hq i).symm.trans (hij.trans (hq j)))
+
 end AlgebraicGeometry.Scheme.Hom
 
 namespace AlgebraicGeometry
@@ -89,9 +129,8 @@ theorem Smooth.exists_isAffineOpen_isIntegral_of_mem {k : Type u} [Field k] {X :
       ∃ y₀ : Spec (.of k) ⟶ W.toScheme, y₀ ≫ W.ι = y := by
   have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian f
   let C := X.connectedComponentOpen (y default)
-  have : IsIntegral C.toScheme := by
-    have := TauCeti.AlgebraicGeometry.isRegularLocalRing_stalk_of_smooth (C.ι ≫ f)
-    exact TauCeti.AlgebraicGeometry.isIntegral_of_connected_of_isRegularLocalRing_stalk _
+  have : IsIntegral C.toScheme :=
+    TauCeti.AlgebraicGeometry.Smooth.isIntegral_of_connectedSpace (C.ι ≫ f)
   obtain ⟨W, hW, hxW, hWUC⟩ := exists_isAffineOpen_mem_and_subset (x := y default) (U := U ⊓ C)
     ⟨hyU, by simpa only [C, Scheme.coe_connectedComponentOpen] using mem_connectedComponent⟩
   have : Nonempty W.toScheme := ⟨⟨y default, hxW⟩⟩

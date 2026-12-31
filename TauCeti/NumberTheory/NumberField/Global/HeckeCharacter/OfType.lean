@@ -6,8 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Basic
+public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
+public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.InfinityType
+public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.InfinityType
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Radial
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Restriction
+public import TauCeti.NumberTheory.NumberField.Global.InfinityType.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IdealCharacter
 import TauCeti.Analysis.SpecialFunctions.Complex.ArchimedeanCharacter
 import TauCeti.NumberTheory.NumberField.Global.Ideles.PrincipalPower
@@ -40,11 +44,14 @@ its ideal character converges for `Re s > 1`.
 * `MonoidHom.IsHeckeOfType.toHeckeCharacter`: the corresponding unitary idele-class
   `HeckeCharacter K`, with evaluation (`toHeckeCharacter_apply_mk`,
   `toHeckeCharacter_apply_ofFiniteIdele`), finite part (`finitePart_toHeckeCharacter`,
-  `finiteComponent_toHeckeCharacter`), shift (`shift_toHeckeCharacter`), radial triviality
+  `finiteComponent_toHeckeCharacter_apply`, `finiteComponent_toHeckeCharacter`), shift
+  (`shift_toHeckeCharacter`), radial triviality
   (`toHeckeCharacter_apply_ideleClassNormSection`), complex infinity type
-  (`complexComponent_toHeckeCharacter`, `complexAngularFrequency_toHeckeCharacter`), power
+  (`complexComponent_toHeckeCharacter`, `complexAngularFrequency_toHeckeCharacter`), algebraic
+  infinity type on a totally complex field (`infinityType_toHeckeCharacter`), and on a CM field
+  for angular type `2 k` (`infinityType_toHeckeCharacter_eq_normOneInfinityType`), power
   compatibility (`toHeckeCharacter_pow`), and nontriviality (`pow_ne_one_of_isComplex`,
-  `ne_one_of_isComplex`, `exists_toHeckeCharacter_normOne_ne_one`).
+  `ne_one_of_isComplex`, `toHeckeCharacter_ne_one`, `exists_toHeckeCharacter_normOne_ne_one`).
 
 ## Provenance
 
@@ -118,11 +125,11 @@ theorem IsHeckeOfType.norm_heckeCoeff (hψ : ψ.IsHeckeOfType n)
 theorem IsHeckeOfType.pow (hψ : ψ.IsHeckeOfType n) (k : ℕ) :
     (ψ ^ k).IsHeckeOfType (fun w ↦ (k : ℤ) * n w) where
   isOpen_ker := Subgroup.isOpen_mono (fun x hx ↦ by
-    rw [MonoidHom.mem_ker, pow_apply, MonoidHom.mem_ker.mp hx, one_pow]) hψ.isOpen_ker
+    rw [MonoidHom.mem_ker, _root_.pow_apply, MonoidHom.mem_ker.mp hx, one_pow]) hψ.isOpen_ker
   map_unitEmbedding_mul_prod_eq_one x := by
     have h := congrArg (· ^ k) (hψ.map_unitEmbedding_mul_prod_eq_one x)
     rw [mul_pow, one_pow, ← Finset.prod_pow, ← Units.val_pow_eq_pow_val] at h
-    simpa only [pow_apply, ← zpow_natCast, ← zpow_mul, mul_comm (n _)] using h
+    simpa only [_root_.pow_apply, ← zpow_natCast, ← zpow_mul, mul_comm (n _)] using h
 
 end HeckeType
 
@@ -233,12 +240,20 @@ theorem finitePart_toHeckeCharacter {ψ : (FiniteAdeleRing (𝓞 K) K)ˣ →* �
     hψ.toHeckeCharacter.finitePart x = ψ x := by
   simp
 
+/-- The local component of `hψ.toHeckeCharacter` at `v` is `ψ` on the finite ideles concentrated
+at `v`. -/
+theorem finiteComponent_toHeckeCharacter_apply {ψ : (FiniteAdeleRing (𝓞 K) K)ˣ →* ℂˣ}
+    {n : InfinitePlace K → ℤ} (hψ : ψ.IsHeckeOfType n) (v : HeightOneSpectrum (𝓞 K))
+    (ξ : (v.adicCompletion K)ˣ) :
+    hψ.toHeckeCharacter.finiteComponent v ξ = ψ (unitsOfAdicCompletion K v ξ) := by
+  rw [← finitePart_unitsOfAdicCompletion, finitePart_toHeckeCharacter]
+
 /-- The Euler coefficients of `hψ.toHeckeCharacter` equal `ψ.heckeCoeff`. -/
 theorem finiteComponent_toHeckeCharacter {ψ : (FiniteAdeleRing (𝓞 K) K)ˣ →* ℂˣ}
     {n : InfinitePlace K → ℤ} (hψ : ψ.IsHeckeOfType n)
     (ϖ : ∀ v : HeightOneSpectrum (𝓞 K), (v.adicCompletion K)ˣ) (v : HeightOneSpectrum (𝓞 K)) :
     (hψ.toHeckeCharacter.finiteComponent v (ϖ v) : ℂ) = ψ.heckeCoeff ϖ v := by
-  rw [← finitePart_unitsOfAdicCompletion, finitePart_toHeckeCharacter, MonoidHom.heckeCoeff_def]
+  rw [finiteComponent_toHeckeCharacter_apply, MonoidHom.heckeCoeff_def]
 
 /-- `hψ.toHeckeCharacter` is unitary, hence has shift `0`. -/
 @[simp]
@@ -293,6 +308,39 @@ theorem complexAngularFrequency_toHeckeCharacter {ψ : (FiniteAdeleRing (𝓞 K)
     (hψ.complexComponent_toHeckeCharacter w)
   exact (complexUnitsCharacter_inj.mp h).2
 
+/-- On a totally complex field, the Hecke character of a finite-idele character of angular type `n`
+has the algebraic infinity type `a` when `a` has weight `0` at every place and angular frequency
+`n`. -/
+theorem infinityType_toHeckeCharacter [IsTotallyComplex K]
+    {ψ : (FiniteAdeleRing (𝓞 K) K)ˣ →* ℂˣ} {n : InfinitePlace K → ℤ} (hψ : ψ.IsHeckeOfType n)
+    (a : AlgebraicInfinityType K)
+    (ha : ∀ w : InfinitePlace K, a w.embedding + a (ComplexEmbedding.conjugate w.embedding) = 0)
+    (hn : ∀ w : InfinitePlace K, a w.embedding - a (ComplexEmbedding.conjugate w.embedding) = n w) :
+    hψ.toHeckeCharacter.infinityType = AlgebraicInfinityType.toContinuous a := by
+  rw [HeckeCharacter.infinityType_eq_iff]
+  refine ⟨fun w ↦ absurd (IsTotallyComplex.isComplex w.val)
+    (InfinitePlace.not_isComplex_iff_isReal.2 w.property), fun w ↦ ?_⟩
+  rw [hψ.complexComponent_toHeckeCharacter]
+  congr 1
+  · simp only [AlgebraicInfinityType.toContinuous_complexExponent]
+    exact_mod_cast (ha w.val).symm
+  · simp only [AlgebraicInfinityType.toContinuous_complexAngularFrequency]
+    exact (hn w.val).symm
+
+/-- On a CM field, the Hecke character of a finite-idele character of angular type `2 k` has the
+infinity type `normOneInfinityType k`. -/
+theorem infinityType_toHeckeCharacter_eq_normOneInfinityType {E : Type} [Field E] [NumberField E]
+    [IsCMField E] {ψ : (FiniteAdeleRing (𝓞 E) E)ˣ →* ℂˣ} {k : InfinitePlace E → ℤ}
+    (hψ : ψ.IsHeckeOfType fun w ↦ 2 * k w) :
+    hψ.toHeckeCharacter.infinityType =
+      (TauCeti.GlobalNumberFields.HeckeCharacter.normOneInfinityType k).toContinuous :=
+  hψ.infinityType_toHeckeCharacter _
+    (fun u ↦ TauCeti.GlobalNumberFields.HeckeCharacter.normOneInfinityType_add_conjugate _ _)
+    fun u ↦ by
+      rw [TauCeti.GlobalNumberFields.HeckeCharacter.normOneInfinityType_embedding,
+        TauCeti.GlobalNumberFields.HeckeCharacter.normOneInfinityType_conjugate]
+      ring
+
 /-- `toHeckeCharacter` commutes with natural-number powers. -/
 @[simp]
 theorem toHeckeCharacter_pow {ψ : (FiniteAdeleRing (𝓞 K) K)ˣ →* ℂˣ}
@@ -310,7 +358,7 @@ theorem pow_ne_one_of_isComplex {ψ : (FiniteAdeleRing (𝓞 K) K)ˣ →* ℂˣ}
   have hfin : hψ.toHeckeCharacter.finitePart ^ k = 1 := by
     refine ContinuousMonoidHom.ext fun x ↦ ?_
     have hx : (ψ x) ^ k = 1 := by
-      simpa only [pow_apply, _root_.one_apply] using DFunLike.congr_fun h x
+      simpa only [_root_.pow_apply, _root_.one_apply] using DFunLike.congr_fun h x
     rw [_root_.pow_apply, hψ.finitePart_toHeckeCharacter, hx, _root_.one_apply]
   exact hψ.toHeckeCharacter.finitePart_pow_ne_one_of_complexAngularFrequency_ne_zero
     (w := ⟨w, hw⟩) (by simpa [hψ.complexAngularFrequency_toHeckeCharacter] using hn) hk hfin
@@ -323,19 +371,24 @@ theorem ne_one_of_isComplex {ψ : (FiniteAdeleRing (𝓞 K) K)ˣ →* ℂˣ}
   exact hψ.pow_ne_one_of_isComplex hw hn one_ne_zero
     (by rw [h]; exact MonoidHom.ext fun _ ↦ by simp)
 
-/-- `hψ.toHeckeCharacter` is nontrivial on `C_K¹` whenever `ψ ≠ 1`. -/
-theorem exists_toHeckeCharacter_normOne_ne_one {ψ : (FiniteAdeleRing (𝓞 K) K)ˣ →* ℂˣ}
+/-- `hψ.toHeckeCharacter` is nontrivial whenever `ψ ≠ 1`. -/
+theorem toHeckeCharacter_ne_one {ψ : (FiniteAdeleRing (𝓞 K) K)ˣ →* ℂˣ}
     {n : InfinitePlace K → ℤ} (hψ : ψ.IsHeckeOfType n) (hψ₁ : ψ ≠ 1) :
-    ∃ c : IdeleClassGroup.normOne K, hψ.toHeckeCharacter c ≠ 1 := by
-  obtain ⟨w⟩ := (inferInstance : Nonempty (InfinitePlace K))
-  rw [hψ.toHeckeCharacter.exists_apply_normOne_ne_one_iff
-    (hψ.toHeckeCharacter_apply_ideleClassNormSection w)]
+    hψ.toHeckeCharacter ≠ 1 := by
   intro h1
   apply hψ₁
   ext x
   have hx := hψ.finitePart_toHeckeCharacter x
   rw [h1, map_one] at hx
   exact congrArg Units.val hx.symm
+
+/-- `hψ.toHeckeCharacter` is nontrivial on `C_K¹` whenever `ψ ≠ 1`. -/
+theorem exists_toHeckeCharacter_normOne_ne_one {ψ : (FiniteAdeleRing (𝓞 K) K)ˣ →* ℂˣ}
+    {n : InfinitePlace K → ℤ} (hψ : ψ.IsHeckeOfType n) (hψ₁ : ψ ≠ 1) :
+    ∃ c : IdeleClassGroup.normOne K, hψ.toHeckeCharacter c ≠ 1 := by
+  obtain ⟨w⟩ := (inferInstance : Nonempty (InfinitePlace K))
+  exact (hψ.toHeckeCharacter.exists_apply_normOne_ne_one_iff
+    (hψ.toHeckeCharacter_apply_ideleClassNormSection w)).mpr (hψ.toHeckeCharacter_ne_one hψ₁)
 
 end IsHeckeOfType
 

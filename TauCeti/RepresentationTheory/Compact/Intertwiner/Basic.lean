@@ -62,6 +62,11 @@ That last fact is what pins the constant `d⁻¹` in the first Schur orthogonali
 * `ContRepresentation.norm_averageOperator_le`: the operator norm of the average is at most
   `‖T‖` times the bounds of the two actions; for unitary representations it is at most `‖T‖`
   (`ContRepresentation.norm_averageOperator_le_of_isUnitary`).
+* `ContRepresentation.exists_norm_averageOperator_le` and
+  `ContRepresentation.exists_norm_averageOperator_sub_le`: for strongly continuous representations
+  averaging is bounded in operator norm, and increases the distance of an operator to an
+  intertwiner at most by a constant factor. In particular it is continuous in operator norm
+  (`ContRepresentation.continuous_averageOperator`).
 * `ContRepresentation.trace_averageOperator`: averaging a self-map of a finite-dimensional
   representation preserves the trace.
 * `ContRepresentation.inner_matrixCoeffLp_eq_inner_averageOperator`: the `L²` inner product
@@ -336,6 +341,35 @@ theorem norm_averageOperator_le {Cπ Cρ : ℝ} (hCπ : ∀ g, ‖(π g : V →L
   refine (norm_haarAverage_apply_le G _).trans ((ContinuousMap.norm_le _ (by positivity)).2 ?_)
   exact norm_apply_le π ρ hCρ0 (fun g v ↦ (π g).le_of_opNorm_le (hCπ g) v)
     (fun g w ↦ (ρ g).le_of_opNorm_le (hCρ g) w) T v
+
+/-- **Averaging is bounded in operator norm.** For strongly continuous representations `π` and `ρ`
+there is a constant `C`, independent of the operator, with `‖∫ ρ g⁻¹ T π g‖ ≤ C ‖T‖`. -/
+theorem exists_norm_averageOperator_le :
+    ∃ C, 0 ≤ C ∧ ∀ T : V →L[𝕜] W, ‖averageOperator π hπ ρ hρ T‖ ≤ C * ‖T‖ := by
+  obtain ⟨C, hC0, hC⟩ := exists_norm_conjOrbit_le π hπ ρ hρ
+  refine ⟨C, hC0, fun T ↦ ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_⟩
+  rw [averageOperator_apply_eq_haarAverage]
+  exact (norm_haarAverage_apply_le G _).trans (hC T v)
+
+/-- **Averaging is continuous in operator norm.** For strongly continuous representations, the Haar
+average of `T` depends continuously on `T` in the operator norm. In particular operators tending to
+an intertwiner have averages tending to it. -/
+theorem continuous_averageOperator : Continuous (averageOperator π hπ ρ hρ) := by
+  obtain ⟨C, -, hC⟩ := exists_norm_averageOperator_le π hπ ρ hρ
+  exact AddMonoidHomClass.continuous_of_bound (averageOperatorₗ π hπ ρ hρ) C hC
+
+/-- **Averaging and the distance to the intertwiners.** For strongly continuous representations
+there is a constant `C` such that the average of every operator `T` is at distance at most
+`C ‖T - S‖` from every continuous intertwiner `S`. For unitary representations one can take `C = 1`
+(`ContRepresentation.norm_averageOperator_sub_le_of_isUnitary`). -/
+theorem exists_norm_averageOperator_sub_le :
+    ∃ C, 0 ≤ C ∧ ∀ (T : V →L[𝕜] W) (S : ContIntertwiningMap π ρ),
+      ‖averageOperator π hπ ρ hρ T - S.toContinuousLinearMap‖ ≤
+        C * ‖T - S.toContinuousLinearMap‖ := by
+  obtain ⟨C, hC0, hC⟩ := exists_norm_averageOperator_le π hπ ρ hρ
+  refine ⟨C, hC0, fun T S ↦ ?_⟩
+  simpa only [averageOperator_sub, averageOperator_toContinuousLinearMap] using
+    hC (T - S.toContinuousLinearMap)
 
 end CompactGroup
 

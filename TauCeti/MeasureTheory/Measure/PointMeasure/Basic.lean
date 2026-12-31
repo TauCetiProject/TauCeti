@@ -10,6 +10,8 @@ public import Mathlib.Topology.Instances.ENat
 public import TauCeti.MeasureTheory.Measure.IntegerValued.Atomic
 public import TauCeti.MeasureTheory.Measure.LocallyFiniteMeasure.Basic
 
+import TauCeti.Data.ENat.ENNReal
+
 /-!
 # Point measures and their counts
 
@@ -47,6 +49,8 @@ finite measures are additive.
 ## Main results
 
 * `TauCeti.PointMeasure.coe_count`: the count is the mass.
+* `TauCeti.PointMeasure.natCast_toNat_count_eq_toReal`: the count, read as a real number, is the
+  real mass.
 * `TauCeti.PointMeasure.isSimple_dirac_add_dirac_iff`: `δ_a + δ_b` is simple exactly when
   `a ≠ b`.
 * `TauCeti.PointMeasure.factorialCountMoment_const`: with every index assigned to one window,
@@ -58,6 +62,9 @@ finite measures are additive.
   a point measure in a window with compact closure consists of the points of positive mass there.
 * `TauCeti.PointMeasure.measurableSpace_eq_comap`: the σ-algebra of point measures is induced by
   the coercion to measures.
+* `TauCeti.PointMeasure.exists_measurable_ae_eq`: a measurable family of measures that are almost
+  surely integer-valued and finite on compact sets has a version that is a measurable family of
+  point measures.
 * `TauCeti.PointMeasure.measurable_iff_count`: a family of point measures, with the measurable
   structure inherited from measure evaluation, is measurable exactly when its counts are.
 * `TauCeti.MarkedPointMeasure.measurable_iff`: a family of marked point measures, with the
@@ -224,6 +231,20 @@ theorem measurable_iff {Ω : Type*} [MeasurableSpace Ω] {N : Ω → PointMeasur
     Measurable N ↔ Measurable fun ω ↦ (N ω : Measure S) :=
   measurable_comap_iff
 
+/-- An almost everywhere measurable family of measures whose members are almost surely
+integer-valued and finite on compact sets is almost surely equal to a measurable family of point
+measures. -/
+theorem exists_measurable_ae_eq {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    {M : Ω → Measure S} (hM : AEMeasurable M P) (hint : ∀ᵐ ω ∂P, (M ω).IsIntegerValued)
+    (hfin : ∀ᵐ ω ∂P, IsFiniteMeasureOnCompacts (M ω)) :
+    ∃ N : Ω → PointMeasure S, Measurable N ∧ ∀ᵐ ω ∂P, (N ω : Measure S) = M ω := by
+  have hmem : ∀ᵐ ω ∂P, M ω ∈ range (toMeasure (S := S)) := by
+    filter_upwards [hint, hfin] with ω hω _ using ⟨mk (M ω) hω, toMeasure_mk _ _⟩
+  obtain ⟨M', hM', hrange, hMM'⟩ := hM.exists_ae_eq_range_subset hmem ⟨_, mem_range_self 0⟩
+  choose N hN using fun ω ↦ hrange (mem_range_self ω)
+  exact ⟨N, measurable_iff.2 (by simpa only [hN] using hM'),
+    hMM'.mono fun ω h ↦ (hN ω).trans h.symm⟩
+
 /-- Forgetting the point measure structure is measurable. -/
 @[fun_prop]
 theorem measurable_toMeasure : Measurable (fun ξ : PointMeasure S ↦ (ξ : Measure S)) :=
@@ -356,6 +377,14 @@ natural-number value, are the powers of the count in `ℝ≥0∞`. -/
 theorem ofReal_toNat_count_pow (ξ : PointMeasure S) {A : Set S} (hA : IsCompact (closure A))
     (n : ℕ) : ENNReal.ofReal (((ξ.count A).toNat : ℝ) ^ n) = (ξ.count A : ℝ≥0∞) ^ n := by
   rw [← ξ.natCast_toNat_count hA, ← Nat.cast_pow, ENNReal.ofReal_natCast, Nat.cast_pow]
+
+/-- The count of any set, read as a real number through its natural-number value, is the real
+mass of the set. When the mass is infinite both sides are `0`, the junk values of `ENat.toNat ⊤`
+and `ENNReal.toReal ∞`. -/
+@[simp]
+theorem natCast_toNat_count_eq_toReal (ξ : PointMeasure S) (A : Set S) :
+    ((ξ.count A).toNat : ℝ) = ((ξ : Measure S) A).toReal := by
+  rw [← coe_count, ENat.toReal_toENNReal]
 
 /-- Counting occurrences in a measurable set is a measurable operation. -/
 @[fun_prop]
@@ -579,15 +608,6 @@ instance : CoeOut (MarkedPointMeasure S E) (Measure (S × E)) := ⟨toMeasure⟩
 instance (ξ : MarkedPointMeasure S E) : IsFiniteMeasureOnCompacts (ξ : Measure (S × E)).fst :=
   ξ.property.1
 
-/-- A marked point measure is σ-finite when its ground space is σ-compact. -/
-instance [SigmaCompactSpace S] (ξ : MarkedPointMeasure S E) :
-    SigmaFinite (ξ : Measure (S × E)) := by
-  -- The ground measure `Measure.fst` is by definition the image under `Prod.fst`, and it is
-  -- locally finite on the σ-compact space `S`.
-  have h : SigmaFinite (ξ : Measure (S × E)).fst := inferInstance
-  rw [Measure.fst] at h
-  exact SigmaFinite.of_map _ measurable_fst.aemeasurable h
-
 /-- The underlying measure of a marked point measure is integer-valued. -/
 theorem isIntegerValued (ξ : MarkedPointMeasure S E) :
     (ξ : Measure (S × E)).IsIntegerValued :=
@@ -630,6 +650,12 @@ instance : Coe (MarkedPointMeasure S E) (MarkedLocallyFiniteMeasure S E) :=
 theorem toMeasure_toMarkedLocallyFinite (ξ : MarkedPointMeasure S E) :
     (ξ.toMarkedLocallyFinite : Measure (S × E)) = ξ :=
   MarkedLocallyFiniteMeasure.toMeasure_mk _
+
+/-- A marked point measure is σ-finite when its ground space is σ-compact. -/
+instance [SigmaCompactSpace S] (ξ : MarkedPointMeasure S E) :
+    SigmaFinite (ξ : Measure (S × E)) := by
+  rw [← ξ.toMeasure_toMarkedLocallyFinite]
+  infer_instance
 
 theorem toMarkedLocallyFinite_injective :
     Function.Injective
@@ -695,10 +721,16 @@ theorem toLocallyFinite_ground (ξ : MarkedPointMeasure S E) :
     ξ.ground.toLocallyFinite = ξ.toMarkedLocallyFinite.ground :=
   LocallyFiniteMeasure.ext (by simp)
 
+/-- The ground measure of a measurable set is the mass of the cylinder over it. -/
+theorem ground_apply (ξ : MarkedPointMeasure S E) {A : Set S} (hA : MeasurableSet A) :
+    (ξ.ground : Measure S) A = (ξ : Measure (S × E)) (A ×ˢ univ) := by
+  simpa only [← toLocallyFinite_ground, PointMeasure.toMeasure_toLocallyFinite,
+    toMeasure_toMarkedLocallyFinite] using ξ.toMarkedLocallyFinite.ground_apply hA
+
 /-- The ground count of a measurable set is the mass of the cylinder over it. -/
 theorem coe_count_ground (ξ : MarkedPointMeasure S E) {A : Set S} (hA : MeasurableSet A) :
     (ξ.ground.count A : ℝ≥0∞) = (ξ : Measure (S × E)) (A ×ˢ univ) := by
-  rw [PointMeasure.coe_count, toMeasure_ground, Measure.fst_apply hA, prod_univ]
+  rw [PointMeasure.coe_count, ground_apply ξ hA]
 
 @[simp]
 theorem ground_zero : (0 : MarkedPointMeasure S E).ground = 0 :=
@@ -728,6 +760,13 @@ theorem measurable_iff {Ω : Type*} [MeasurableSpace Ω] {N : Ω → MarkedPoint
 theorem measurable_toMeasure :
     Measurable (fun ξ : MarkedPointMeasure S E ↦ (ξ : Measure (S × E))) :=
   comap_measurable _
+
+/-- Viewing a marked point measure as a marked locally finite measure is measurable. -/
+@[fun_prop]
+theorem measurable_toMarkedLocallyFinite :
+    Measurable (toMarkedLocallyFinite (S := S) (E := E)) :=
+  MarkedLocallyFiniteMeasure.measurable_iff.2 <| by
+    simpa only [toMeasure_toMarkedLocallyFinite] using measurable_toMeasure
 
 end MarkedPointMeasure
 

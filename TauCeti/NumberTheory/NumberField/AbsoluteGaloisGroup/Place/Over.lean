@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.NumberTheory.NumberField.Basic
 public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Valuation
 public import Mathlib.RingTheory.Ideal.Over
 public import TauCeti.RingTheory.Valuation.Center
+public import TauCeti.RingTheory.Valuation.Discrete.Order
 public import TauCeti.RingTheory.Valuation.ValuationSubring
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
 import TauCeti.RingTheory.Valuation.LocalizationAtCenter
@@ -35,16 +37,21 @@ so `A ∩ K` is the valuation ring of `v` (`ValuationSubring.LiesOver.comap_eq`)
 at `v`
 (`ValuationSubring.LiesOver.algebraMap_mem_iff`,
 `ValuationSubring.LiesOver.valuation_algebraMap_eq_one_iff`,
-`ValuationSubring.LiesOver.algebraMap_mem_nonunits_iff`), and its uniformisers are those of `v`
-(`ValuationSubring.LiesOver.irreducible_iff`); every `v` has a
+`ValuationSubring.LiesOver.algebraMap_mem_nonunits_iff`), its uniformisers are those of `v`
+(`ValuationSubring.LiesOver.irreducible_iff`), and the order at `v` can be read off the valuation
+of `A` (`ValuationSubring.LiesOver.ord_eq_iff_valuation_eq_zpow`); every `v` has a
 place of `Ω` above it (`IsDedekindDomain.HeightOneSpectrum.exists_liesOver`); a
 valuation subring whose valuation is nontrivial on `K` lies over some `v`
 (`ValuationSubring.exists_liesOver`), so for `Ω` algebraic over `K` every valuation subring
 `A ≠ Ω`, that is every finite place of `Ω`, lies over some `v`
-(`ValuationSubring.exists_liesOver_of_ne_top`); translating a place by an automorphism fixing `K`
-keeps it over the same `v` (`ValuationSubring.LiesOver.smul_algEquiv`); the centre of a
-place over `v` on the integral closure of `𝓞 K` in `Ω` contracts to `v`
-(`ValuationSubring.LiesOver.under_centerIdeal_integralClosure`); and a place
+(`ValuationSubring.exists_liesOver_of_ne_top`), and a place at which a natural number `n ≠ 0` is a
+nonunit lies over some `v` containing `n`
+(`ValuationSubring.exists_liesOver_of_valuation_natCast_lt_one`); translating a place by an
+automorphism fixing `K` keeps it over the same `v` (`ValuationSubring.LiesOver.smul_algEquiv`); the
+centre of a place over `v` on the integral closure of `𝓞 K` in `Ω` contracts to `v`
+(`ValuationSubring.LiesOver.under_centerIdeal_integralClosure`), and the reduction map of
+`𝓞 K` at `v` extends to a reduction map at `A` with values in any algebraically closed field over
+the residue field of `v` (`ValuationSubring.LiesOver.exists_algHom_apply_eq_zero`); and a place
 over a prime of an extension field `L` lies over the prime of `K` below it
 (`ValuationSubring.LiesOver.under`).
 
@@ -68,6 +75,11 @@ and `src/Lib/ClassField/Places/GaloisDefs.lean` of grh-lean
 `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC),
 restated with Tau Ceti's centred valuation subrings (`ValuationSubring.IsCenteredAt`)
 in place of the file's own `FinPlace` type.
+`ValuationSubring.LiesOver.exists_algHom_apply_eq_zero` is adapted from
+`New.GaloisRep.exists_ringHom_centrePrime_le_ker` in
+`src/Lib/GaloisRep/LocalGlobal/LabelCompatibility.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit bc0e48a9c6 (Apache 2.0,
+descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -147,6 +159,18 @@ theorem LiesOver.irreducible_iff [NumberField K] (h : A.LiesOver v) {π : K}
     Irreducible (⟨π, hπ⟩ : A.comap (algebraMap K Ω)) ↔ v.valuation K π = WithZero.exp (-1) :=
   v.irreducible_iff_valuation_eq_exp_neg_one_of_eq h.comap_eq _
 
+/-- **The order at `v`, read at a place over `v`.** If `A` lies over `v` and `π` is a uniformiser
+at `v`, then a nonzero `x ∈ K` has order `k` at `v` exactly when it has the valuation of `π ^ k`
+at `A`. -/
+theorem LiesOver.ord_eq_iff_valuation_eq_zpow [NumberField K] (h : A.LiesOver v) {x π : K}
+    (hx : x ≠ 0) (hπ : v.valuation K π = WithZero.exp (-1)) {k : ℤ} :
+    (v.valuation K).ord x = k ↔
+      A.valuation (algebraMap K Ω x) = A.valuation (algebraMap K Ω π) ^ k := by
+  have hπk : v.valuation K (π ^ k) = WithZero.exp (-k) := by
+    rw [map_zpow₀, hπ, ← WithZero.exp_zsmul, smul_neg, zsmul_one, Int.cast_id]
+  rw [Valuation.ord_eq_iff_valuation_eq_exp_neg _ ((v.valuation K).ne_zero_iff.mpr hx), ← hπk,
+    ← h.isEquiv.eq_iff, Valuation.comap_apply, Valuation.comap_apply, map_zpow₀, map_zpow₀]
+
 /-- **A valuation subring nontrivial on `K` lies over some prime of `K`**: the centre of its
 valuation on `𝓞 K` is a nonzero prime, bundled as a `HeightOneSpectrum`. -/
 theorem exists_liesOver [NumberField K]
@@ -160,6 +184,16 @@ theorem exists_liesOver [NumberField K]
   refine ⟨Valuation.heightOneSpectrum (𝓞 K) _ hR, (A.liesOver_iff).mpr fun b ↦ ?_⟩
   rw [Valuation.asIdeal_heightOneSpectrum, ValuationSubring.mem_nonunits_iff,
     Valuation.mem_centerIdeal, Valuation.comap_apply, ← IsScalarTower.algebraMap_apply]
+
+/-- **A place above a rational prime lies over a prime of `K` above it.** If a natural number
+`n ≠ 0`, for instance a prime number, is a nonunit of `A`, then `A` lies over some prime `v` of
+`𝓞 K` containing `n`. -/
+theorem exists_liesOver_of_valuation_natCast_lt_one [NumberField K] {n : ℕ} (hn : n ≠ 0)
+    (hA : A.valuation (n : Ω) < 1) :
+    ∃ v : HeightOneSpectrum (𝓞 K), A.LiesOver v ∧ (n : 𝓞 K) ∈ v.asIdeal := by
+  obtain ⟨v, hv⟩ := A.exists_liesOver (K := K)
+    ⟨n, Nat.cast_ne_zero.mpr hn, by rwa [map_natCast]⟩
+  exact ⟨v, hv, (hv.valuation_algebraMap_lt_one_iff _).mp (by rwa [map_natCast])⟩
 
 /-- **Every finite place of an algebraic extension lies over a prime of `K`.** For `Ω` algebraic
 over the number field `K`, a valuation subring `A ≠ Ω` lies over some prime `v` of `𝓞 K`: its
@@ -192,6 +226,30 @@ theorem LiesOver.under_centerIdeal_integralClosure (h : A.LiesOver v) :
     (A.valuation.centerIdeal (integralClosure (𝓞 K) Ω)
       A.valuation_algebraMap_integralClosure_le_one).under (𝓞 K) = v.asIdeal :=
   (A.isCenteredAt_centerIdeal _).under.unique h
+
+/-- **Reductions at a place exist.** Let `A` be a place of `Ω` over the finite place `v` of `K`, and
+`F` an algebraically closed field with a homomorphism `𝓞 K → F` that vanishes on `v`. It extends to
+a homomorphism from the integers of `Ω` to `F` that vanishes on the maximal ideal of `A`. -/
+theorem LiesOver.exists_algHom_apply_eq_zero (h : A.LiesOver v) {F : Type*}
+    [Field F] [IsAlgClosed F] [Algebra (𝓞 K) F]
+    (hF : v.asIdeal ≤ RingHom.ker (algebraMap (𝓞 K) F)) :
+    ∃ φ : integralClosure (𝓞 K) Ω →ₐ[𝓞 K] F,
+      ∀ u : integralClosure (𝓞 K) Ω, A.valuation (u : Ω) < 1 → φ u = 0 := by
+  set P := A.valuation.centerIdeal (integralClosure (𝓞 K) Ω)
+    A.valuation_algebraMap_integralClosure_le_one
+  have : P.IsPrime := Valuation.isPrime_centerIdeal _
+  have : P.LiesOver v.asIdeal := ⟨h.under_centerIdeal_integralClosure.symm⟩
+  have : Ring.DimensionLEOne (𝓞 K) := .of_isIntegral ℤ (𝓞 K)
+  have : v.asIdeal.IsMaximal := v.isPrime.isMaximal v.ne_bot
+  let := Ideal.Quotient.field v.asIdeal
+  let : Algebra (𝓞 K ⧸ v.asIdeal) F :=
+    (Ideal.Quotient.lift v.asIdeal (algebraMap (𝓞 K) F) fun _ hx ↦ hF hx).toAlgebra
+  have : IsScalarTower (𝓞 K) (𝓞 K ⧸ v.asIdeal) F := .of_algebraMap_eq fun _ ↦ rfl
+  let j : (integralClosure (𝓞 K) Ω ⧸ P) →ₐ[𝓞 K ⧸ v.asIdeal] F := IsAlgClosed.lift
+  refine ⟨(j.restrictScalars (𝓞 K)).comp (Ideal.Quotient.mkₐ (𝓞 K) P), fun t ht ↦ ?_⟩
+  have ht' : Ideal.Quotient.mk P t = 0 :=
+    Ideal.Quotient.eq_zero_iff_mem.mpr (Valuation.mem_centerIdeal.mpr ht)
+  simp [ht']
 
 section Tower
 

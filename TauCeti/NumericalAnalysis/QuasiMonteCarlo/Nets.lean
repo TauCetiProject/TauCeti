@@ -6,6 +6,7 @@ Authors: Bastiaan J Braams
 module
 
 public import Mathlib.Data.Nat.Digits.Defs
+public import Mathlib.Data.Nat.ModEq
 public import Mathlib.Data.Nat.Nth
 public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
@@ -47,6 +48,10 @@ expected number of points in every elementary box.
   `⌊b ^ (m + 1) φ_b(n)⌋ = ⌊b ^ m φ_b(n / b)⌋ + b ^ m (n % b)`.
 * `TauCeti.mod_pow_eq_of_floor_pow_mul_radicalInverse_eq`: the elementary interval of length
   `b^{-m}` containing `φ_b(n)` determines `n` modulo `b ^ m`.
+* `TauCeti.exists_modEq_iff_floor_pow_mul_radicalInverse_eq`: each elementary interval
+  selects exactly one residue class of radical-inverse indices.
+* `TauCeti.card_filter_hammersley_eq`: a closed cut on the first coordinate of Hammersley
+  points selects a prefix of the Halton sequence.
 * `TauCeti.mem_elementaryBox_iff_floor_eq`: a point lies in an elementary box exactly when its
   coordinates have the prescribed leading base-`b` digits.
 * `TauCeti.isNet_self`: any `b ^ m` points of `[0, 1)^s` form an `(m, m, s)`-net.
@@ -172,6 +177,44 @@ theorem mod_pow_eq_of_floor_pow_mul_radicalInverse_eq {b : ℕ} (hb : 0 < b) {m 
     rw [hq, Nat.add_right_cancel_iff] at h
     rw [pow_succ', Nat.mod_mul, Nat.mod_mul, hq, ih h]
 
+/-- An elementary interval of depth `d` picks out a single residue class of indices of
+the radical inverse modulo `b ^ d`. -/
+theorem exists_modEq_iff_floor_pow_mul_radicalInverse_eq {b : ℕ} (hb : 2 ≤ b) {d a : ℕ}
+    (ha : a < b ^ d) :
+    ∃ r : ℕ, ∀ i : ℕ, i ≡ r [MOD b ^ d] ↔ ⌊(b : ℝ) ^ d * radicalInverse b i⌋₊ = a := by
+  let f : ℕ → Fin (b ^ d) := fun i ↦
+    ⟨⌊(b : ℝ) ^ d * radicalInverse b i⌋₊, floor_pow_mul_radicalInverse_lt hb d i⟩
+  have hmod {i j : ℕ} (h : f i = f j) : i ≡ j [MOD b ^ d] :=
+    mod_pow_eq_of_floor_pow_mul_radicalInverse_eq (by omega : 0 < b) (congrArg Fin.val h)
+  have hinj : Function.Injective (fun i : Fin (b ^ d) ↦ f i) := by
+    intro i j hij
+    exact Fin.ext ((hmod hij).eq_of_lt_of_lt i.isLt j.isLt)
+  have hsurj := Finite.surjective_of_injective hinj
+  obtain ⟨r, hr⟩ := hsurj ⟨a, ha⟩
+  refine ⟨r, fun i ↦ ?_⟩
+  obtain ⟨j, hj⟩ := hsurj (f i)
+  dsimp only at hr hj
+  have hji := hmod hj
+  have heq : f i = f r ↔ ⌊(b : ℝ) ^ d * radicalInverse b i⌋₊ = a := by
+    rw [hr, Fin.ext_iff]
+  rw [← heq]
+  refine ⟨fun h ↦ ?_, hmod⟩
+  have hjr : j = r := Fin.ext ((hji.trans h).eq_of_lt_of_lt j.isLt r.isLt)
+  rw [← hjr, hj]
+
+/-- For coprime `q` and `b`, imposing a depth-`d` digit condition on indices in one
+residue class modulo `q` selects one residue class modulo `q * b ^ d`. -/
+theorem exists_modEq_iff_modEq_and_floor_pow_mul_radicalInverse_eq {b q d a : ℕ}
+    (hb : 2 ≤ b) (hc : q.Coprime b) (ha : a < b ^ d) (r : ℕ) :
+    ∃ u : ℕ, ∀ i : ℕ, i ≡ u [MOD q * b ^ d] ↔
+      i ≡ r [MOD q] ∧ ⌊(b : ℝ) ^ d * radicalInverse b i⌋₊ = a := by
+  obtain ⟨v, hv⟩ := exists_modEq_iff_floor_pow_mul_radicalInverse_eq hb ha
+  obtain ⟨u, huq, hub⟩ := Nat.chineseRemainder (hc.pow_right d) r v
+  refine ⟨u, fun i ↦ ?_⟩
+  rw [← Nat.modEq_and_modEq_iff_modEq_mul (hc.pow_right d), ← hv]
+  exact and_congr ⟨fun h ↦ h.trans huq, fun h ↦ h.trans huq.symm⟩
+    ⟨fun h ↦ h.trans hub, fun h ↦ h.trans hub.symm⟩
+
 /-- The Halton sequence in `s` dimensions: the `j`-th coordinate of its `i`-th point is the
 radical inverse of `i` in the base of the `j`-th prime (counted from `0`, so `2, 3, 5, …`). -/
 def halton (s i : ℕ) : Fin s → ℝ :=
@@ -214,6 +257,34 @@ theorem hammersley_mem_Ico (s n : ℕ) (i : Fin n) (j : Fin s) : hammersley s n 
     exact ⟨by positivity, (div_lt_one hn).mpr (by exact_mod_cast i.isLt)⟩
   · rw [hammersley_apply_of_val_ne_zero i hj]
     exact radicalInverse_mem_Ico (Nat.prime_nth_prime _).two_le i
+
+open Classical Finset in
+/-- A closed cut on the first Hammersley coordinate selects a prefix of the Halton
+sequence. The endpoint `1` selects the whole sample. -/
+theorem card_filter_hammersley_eq {s : ℕ} {x : Fin (s + 1) → ℝ}
+    (hx : 0 ≤ x 0) (n : ℕ) :
+    #{i | hammersley (s + 1) n i ∈ Set.Icc 0 x} =
+      #{i ∈ Finset.range (min n (⌊x 0 * n⌋₊ + 1)) | halton s i ∈ Set.Icc 0 (fun j ↦ x j.succ)} := by
+  have hiff (i : Fin n) : hammersley (s + 1) n i ∈ Set.Icc 0 x ↔
+      (i : ℕ) ∈ Finset.range (min n (⌊x 0 * n⌋₊ + 1)) ∧
+        halton s i ∈ Set.Icc 0 (fun j ↦ x j.succ) := by
+    have h0 : 0 ≤ hammersley (s + 1) n i := fun j ↦ (hammersley_mem_Ico _ _ i j).1
+    have h0' : 0 ≤ halton s i := fun j ↦ (halton_mem_Ico _ _ j).1
+    have hn : (0 : ℝ) < n := Nat.cast_pos.mpr i.pos
+    have hfirst : (i : ℕ) ∈ Finset.range (min n (⌊x 0 * n⌋₊ + 1)) ↔
+        hammersley (s + 1) n i 0 ≤ x 0 := by
+      rw [hammersley_apply_of_val_eq_zero i rfl]
+      simp [lt_min_iff, i.isLt, Nat.le_floor_iff (mul_nonneg hx hn.le),
+        div_le_iff₀ hn]
+    simp only [Set.mem_Icc, h0, h0', true_and, hfirst]
+    simp [Pi.le_def, Fin.forall_fin_succ]
+  rw [← card_attachFin (n := n) _ ?_]
+  · congr 1
+    ext i
+    rw [mem_attachFin]
+    simp only [mem_filter, Finset.mem_univ, true_and, hiff]
+  · intro i hi
+    exact (lt_min_iff.mp (Finset.mem_range.mp (mem_filter.mp hi).1)).1
 
 /-- The elementary box `∏ⱼ [aⱼ b^{-dⱼ}, (aⱼ + 1) b^{-dⱼ})` in base `b` with depths `d` and
 indices `a`. -/

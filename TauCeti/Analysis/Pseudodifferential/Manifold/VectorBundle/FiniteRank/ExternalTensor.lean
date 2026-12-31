@@ -108,6 +108,9 @@ applied with `A = (J ⊗ J₂) U⁻¹`, and the results on `L²(E ⊠ E₂)` fol
   `TauCeti.exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_comp_projection_mapLCompletion`.
 * The truncation `(L ⊗ L₂) Π_s (J ⊗ J₂)`, read from `L²(E ⊠ E₂)` to `L²(F ⊠ F₂)`, has order `-∞`:
   `TauCeti.exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_mapLCompletion_projection`.
+* `TauCeti.exists_mem_sectionSmoothingPseudodifferentialOperators_apply_tmul_eq`: for finite-rank
+  operators `P` and `K` of the factors built from smooth sections and any operators `A` and `B` of
+  the factors, the operator `u ⊠ v ↦ A (P u) ⊠ B (K v)` has order `-∞` on `M × N`.
 
 ## References
 
@@ -519,5 +522,102 @@ theorem exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_lTensorCo
     HilbertBasis.externalTensor_eq_mapₗᵢ, HilbertBasis.projection_mapₗᵢ_apply,
     LinearIsometryEquiv.symm_apply_apply]
 
+/-! ### Tensor products of finite-rank operators built from smooth sections -/
+
+section Pure
+
+attribute [local instance] prodEuclideanChartedSpace
+
+/-- **Tensor products of finite-rank operators of the factors have order `-∞` on `M × N`.** Let
+`μ` and `ν` be finite measures with smooth positive densities on compact `M` and `N`, and let the
+Hermitian metrics of `E` and `E₂` be smooth. For finitely many smooth sections `aᵢ` of `E` and
+`cⱼ` of `E₂` and operators `A : Γ(E) → Γ(F)` and `B : Γ(E₂) → Γ(F₂)`, some operator `Q` of order
+`-∞` from `E ⊠ E₂` to `F ⊠ F₂` sends every `u ⊠ v` to `A (P u) ⊠ B (K v)`, where
+`P u = ∑ᵢ ⟪[aᵢ], [u]⟫ aᵢ` and `K v = ∑ⱼ ⟪[cⱼ], [v]⟫ cⱼ`. The proof obtains `Q` as the
+finite-rank operator `σ ↦ ∑ᵢⱼ ⟪[aᵢ ⊠ cⱼ], [σ]⟫ A aᵢ ⊠ B cⱼ`; the statement records only its
+values on pure tensors. -/
+theorem exists_mem_sectionSmoothingPseudodifferentialOperators_apply_tmul_eq
+    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+    (hν : HasSmoothPositiveDensity (CoordinateSpace n₂) ν)
+    (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
+    (hE₂ : letI := fun y ↦ InnerProductSpace.rclikeToReal ℂ (E₂ y)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n₂) ∞ V₂ E₂)
+    (A : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)
+    (B : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₂); V₂, E₂⟯ →ₗ[ℂ]
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₂); W₂, F₂⟯)
+    {k l : ℕ} (a : Fin k → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
+    (c : Fin l → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₂); V₂, E₂⟯) :
+    letI : ∀ p, Module ℝ (ExternalTensor ℂ E E₂ p) := fun _ ↦ NormedSpace.toModule
+    letI : ∀ p, Module ℝ (ExternalTensor ℂ F F₂ p) := fun _ ↦ NormedSpace.toModule
+    haveI : VectorBundle ℝ (ProjectiveTensor ℂ V V₂) (ExternalTensor ℂ E E₂) :=
+      VectorBundle.restrictScalars ℝ ℂ _ _
+    haveI : VectorBundle ℝ (ProjectiveTensor ℂ W W₂) (ExternalTensor ℂ F F₂) :=
+      VectorBundle.restrictScalars ℝ ℂ _ _
+    haveI : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V V₂) (ExternalTensor ℂ E E₂)
+        𝓘(ℝ, CoordinateSpace (n + n₂)) :=
+      ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
+    haveI : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ W W₂) (ExternalTensor ℂ F F₂)
+        𝓘(ℝ, CoordinateSpace (n + n₂)) :=
+      ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
+    ∃ Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n₂)); ProjectiveTensor ℂ V V₂, ExternalTensor ℂ E E₂⟯ →ₗ[ℂ]
+        Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n₂)); ProjectiveTensor ℂ W W₂, ExternalTensor ℂ F F₂⟯,
+      Q ∈ sectionSmoothingPseudodifferentialOperators ∧ ∀ u v,
+        Q (u.externalTensorComplex v).prodEuclideanChartedSpace =
+          ((A (∑ i, ⟪ContMDiffSection.toLp 2 μ (a i), ContMDiffSection.toLp 2 μ u⟫_ℂ •
+            a i)).externalTensorComplex
+            (B (∑ j, ⟪ContMDiffSection.toLp 2 ν (c j), ContMDiffSection.toLp 2 ν v⟫_ℂ •
+              c j))).prodEuclideanChartedSpace := by
+  let : ∀ p, Module ℝ (ExternalTensor ℂ E E₂ p) := fun _ ↦ NormedSpace.toModule
+  let : ∀ p, Module ℝ (ExternalTensor ℂ F F₂ p) := fun _ ↦ NormedSpace.toModule
+  have : VectorBundle ℝ (ProjectiveTensor ℂ V V₂) (ExternalTensor ℂ E E₂) :=
+    VectorBundle.restrictScalars ℝ ℂ _ _
+  have : VectorBundle ℝ (ProjectiveTensor ℂ W W₂) (ExternalTensor ℂ F F₂) :=
+    VectorBundle.restrictScalars ℝ ℂ _ _
+  have : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V V₂) (ExternalTensor ℂ E E₂)
+      𝓘(ℝ, CoordinateSpace (n + n₂)) :=
+    ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
+  have : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ W W₂) (ExternalTensor ℂ F F₂)
+      𝓘(ℝ, CoordinateSpace (n + n₂)) :=
+    ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
+  -- The sections `A aᵢ ⊠ B cⱼ` over `M × N`.
+  set y : Fin k × Fin l → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n₂)); ProjectiveTensor ℂ W W₂,
+      ExternalTensor ℂ F F₂⟯ :=
+    fun ij ↦ ((A (a ij.1)).externalTensorComplex (B (c ij.2))).prodEuclideanChartedSpace
+  obtain ⟨Q, hQ, hQσ⟩ :=
+    exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_sum_inner_smul Finset.univ
+      (fun ij ↦ ((a ij.1).externalTensorComplex (c ij.2)).prodEuclideanChartedSpace) y
+      (fun _ he ↦ (hμ.prod hν).exists_contDiffOn_integral_eq he)
+      (IsContMDiffRiemannianBundle.externalTensor_rclikeToReal_prodEuclideanChartedSpace hE hE₂)
+  have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
+  have := hν.isPositiveDensityMeasure.isOpenPosMeasure
+  refine ⟨Q, hQ, fun u v ↦ ContMDiffSection.toLp_injective (p := 2) (μ := μ.prod ν) ?_⟩
+  -- Both sides are `∑ᵢⱼ ⟪[aᵢ], [u]⟫ ⟪[cⱼ], [v]⟫ [A aᵢ ⊠ B cⱼ]`.
+  have hσ (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
+      (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₂); V₂, E₂⟯) :
+      ContMDiffSection.toLp 2 (μ.prod ν) (u.externalTensorComplex v).prodEuclideanChartedSpace =
+        LpSection.prodTmul (ContMDiffSection.toLp 2 μ u) (ContMDiffSection.toLp 2 ν v) :=
+    ContMDiffSection.toLp_eq_prodTmul _ _ _ fun p ↦ by simp
+  have hrhs : ((A (∑ i, ⟪ContMDiffSection.toLp 2 μ (a i), ContMDiffSection.toLp 2 μ u⟫_ℂ •
+      a i)).externalTensorComplex
+      (B (∑ j, ⟪ContMDiffSection.toLp 2 ν (c j), ContMDiffSection.toLp 2 ν v⟫_ℂ •
+        c j))).prodEuclideanChartedSpace = ∑ ij : Fin k × Fin l,
+      (⟪ContMDiffSection.toLp 2 μ (a ij.1), ContMDiffSection.toLp 2 μ u⟫_ℂ *
+        ⟪ContMDiffSection.toLp 2 ν (c ij.2), ContMDiffSection.toLp 2 ν v⟫_ℂ) • y ij := by
+    ext p
+    simp only [ContMDiffSection.prodEuclideanChartedSpace_apply,
+      ContMDiffSection.externalTensorComplex_apply, map_sum, map_smul, ContMDiffSection.coe_sum,
+      Finset.sum_apply, ContMDiffSection.coe_smul_of_normedAlgebra, Pi.smul_apply,
+      ExternalTensor.sum_tmul, ExternalTensor.tmul_sum, ExternalTensor.smul_tmul',
+      ExternalTensor.tmul_smul, Fintype.sum_prod_type, y]
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [Finset.smul_sum]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [ExternalTensor.smul_tmul', smul_smul, mul_comm]
+  rw [hQσ, hrhs, map_sum]
+  simp [hσ, LpSection.inner_prodTmul, map_smul]
+
+end Pure
 
 end TauCeti

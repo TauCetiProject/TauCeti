@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Probability.InfinitelyDivisible.Basic
 public import TauCeti.Probability.InfinitelyDivisible.Exponent
 import TauCeti.Probability.Distributions.Affine
+import TauCeti.Probability.InfinitelyDivisible.Existence
+import TauCeti.Probability.InfinitelyDivisible.Uniqueness
 
 /-!
 # Affine images of laws with a Lévy–Khintchine triplet
@@ -29,10 +32,14 @@ The triplet of an `n`-fold convolution power, the other operation of Klenke's Le
 
 ## Main results
 
+* `TauCeti.integrable_truncate_sub_sin`: every Lévy measure integrates the difference of the
+  compensators `x 1{|x| ≤ r}` and `sin x`, for `r > 0`.
 * `TauCeti.LevyTriplet.exponent_mapAffine`: its exponent at `t` is `ψ(a t) + i d t`.
 * `TauCeti.HasLevyTriplet.map_mul_add`: the image of a law with triplet `T` under `x ↦ a x + d`
   has triplet `T.mapAffine ha d`.
 * `TauCeti.HasLevyTriplet.map_affine`: the same for `a > 0`, with the components spelled out.
+* `TauCeti.HasLevyTriplet.natCast_smul_eq_mapAffine`: if the sum of `n` independent draws has the
+  law of `a X + b`, then `n T = T.mapAffine ha b`.
 
 ## References
 
@@ -84,6 +91,16 @@ theorem integrable_mul_indicator_sub_indicator {ν : Measure ℝ}
   ((integrable_min_one_sq hν).const_mul _).mono'
     (by fun_prop (disch := measurability)) (ae_of_all _ fun x ↦ by
       rw [Real.norm_eq_abs]; exact abs_mul_indicator_sub_indicator_le hr x)
+
+/-- Every measure `ν` with `∫⁻ min 1 x² dν < ∞` integrates the difference of the compensators
+`x 1_{|x| ≤ r}` and `sin x`, for every truncation level `r > 0`. -/
+theorem integrable_truncate_sub_sin {ν : Measure ℝ}
+    (hν : ∫⁻ x, ENNReal.ofReal (min 1 (x ^ 2)) ∂ν < ∞) {r : ℝ} (hr : 0 < r) :
+    Integrable (fun x ↦ Real.truncate r x - Real.sin x) ν := by
+  refine ((integrable_truncate_one_sub_sin hν).add
+    (integrable_mul_indicator_sub_indicator hν hr)).congr (.of_forall fun x ↦ ?_)
+  simp only [Pi.add_apply, ← Real.truncate_sub_truncate]
+  ring
 
 /-- The Lévy–Khintchine integrand of a dilated jump:
 `e^{i t a x} - 1 - i t (a x) 1{|a x| ≤ 1}` is the integrand at frequency `a t` and jump `x`, minus
@@ -209,6 +226,12 @@ theorem map_affine (h : HasLevyTriplet μ T) {a : ℝ} (ha : 0 < a) (d : ℝ) :
           ∂T.levyMeasure :=
   ⟨T.mapAffine ha.ne' d, h.map_mul_add ha.ne' d, LevyTriplet.coe_mapAffine_gaussVar _ _ _,
     LevyTriplet.mapAffine_levyMeasure _ _ _, by rw [LevyTriplet.mapAffine_drift, abs_of_pos ha]⟩
+
+/-- If the sum of `n` independent draws from `μ` has the law of `a X + b`, where `X` has law `μ` and
+`a ≠ 0`, then `n` times the triplet of `μ` is its image under `x ↦ a x + b`. -/
+theorem natCast_smul_eq_mapAffine (hT : HasLevyTriplet μ T) {n : ℕ} {a b : ℝ} (ha : a ≠ 0)
+    (h : iidSumLaw μ n = μ.map fun x ↦ a * x + b) : (n : ℝ≥0) • T = T.mapAffine ha b :=
+  (hT.iidSumLaw n).unique (h ▸ hT.map_mul_add ha b)
 
 end HasLevyTriplet
 

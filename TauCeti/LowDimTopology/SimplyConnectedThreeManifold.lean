@@ -7,16 +7,21 @@ module
 
 public import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.Absolute
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.TopHomology
+import TauCeti.Algebra.Group.ZMultiples
 import TauCeti.AlgebraicTopology.Cohomology.CompactSupport.Duality.CodimensionOne
+import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.DiskBoundary
+import TauCeti.AlgebraicTopology.Singular.LocalHomology.Noncompact
 import TauCeti.Geometry.Manifold.ChartedSpace
+import TauCeti.Topology.Homotopy.HomotopyGroup.Homeomorph
 import TauCeti.Topology.Instances.Shrink
 
 /-!
-# The first homotopy groups of a closed simply connected three-manifold
+# Closed simply connected three-manifolds and the three-sphere
 
 A closed simply connected topological three-manifold `M` is 2-connected and has infinite
 cyclic third homotopy group. Poincaré duality gives `H₂(M; ℤ) = 0`, so the Hurewicz theorem
-applies first in degree two and then in degree three.
+applies first in degree two and then in degree three. A map from the three-sphere
+representing a generator therefore induces an integral homology isomorphism in every degree.
 
 ## Main results
 
@@ -24,7 +29,10 @@ applies first in degree two and then in degree three.
   in degrees below three at every basepoint `x`. In particular, `π₂(M, x) = 0`.
 * `TauCeti.homotopyGroupThreeManifoldAddEquiv` gives `π₃(M, x) ≃+ ℤ` by taking the
   Hurewicz image in top homology and reading its integer coordinate in the transported
-  chart at a fixed reference point `z`.
+  chart at a fixed reference point `z`. This coordinate is invariant under basepoint transport.
+* `TauCeti.exists_sphere_three_isIso_singularHomologyMap` realizes the class with coordinate
+  one by a based map `S³ → M` inducing isomorphisms on integral homology. Here `TopCat.sphere 3`
+  is the unit sphere in Euclidean four-space lifted to the universe of `M`.
 
 ## References
 
@@ -36,7 +44,7 @@ public section
 
 noncomputable section
 
-open AlgebraicTopology Module
+open AlgebraicTopology CategoryTheory Module
 
 universe u
 
@@ -90,5 +98,50 @@ theorem homotopyGroupThreeManifoldAddEquiv_apply (hd : finrank ℝ E = 3) (z x :
   rw [AddEquiv.trans_apply, ← HomotopyGroup.hurewiczUliftAddEquiv_toAddMonoidHom
     (n := 1) (fun _ ↦ subsingleton_homotopyGroup_threeManifold_of_lt hd x),
     AddEquiv.coe_toAddMonoidHom]
+
+/-- Changing the basepoint along a path preserves the integer coordinate of a third homotopy
+class as long as the reference chart at `z` is kept fixed. -/
+@[simp]
+theorem homotopyGroupThreeManifoldAddEquiv_homotopyGroupTransport (hd : finrank ℝ E = 3)
+    (z : M) {x y : M} (γ : Path x y) (a : HomotopyGroup (Fin 3) M x) :
+    homotopyGroupThreeManifoldAddEquiv hd z y (Additive.ofMul (homotopyGroupTransport γ a)) =
+      homotopyGroupThreeManifoldAddEquiv hd z x (Additive.ofMul a) := by
+  rw [homotopyGroupThreeManifoldAddEquiv_apply, homotopyGroupThreeManifoldAddEquiv_apply,
+    HomotopyGroup.hurewiczUliftIntHom_homotopyGroupTransport]
+
+/-- A based map from the three-sphere to a closed simply connected three-manifold induces
+isomorphisms on integral homology exactly when its third homotopy class has coordinate `±1`.
+The test is independent of the sign choice for the chart at `z`. -/
+theorem forall_isIso_singularHomologyMap_sphere_three_iff_isUnit (hd : finrank ℝ E = 3)
+    (z : M) {x : M} (f : TopCat.sphere 3 ⟶ TopCat.of M) (hf : f (diskBoundaryNorthPole 3) = x) :
+    (∀ k, IsIso (((singularHomologyFunctor (ModuleCat.{u} ℤ) k).obj
+      (ModuleCat.of ℤ (ULift.{u} ℤ))).map f)) ↔
+      IsUnit (homotopyGroupThreeManifoldAddEquiv hd z x
+        (Additive.ofMul (HomotopyGroup.map f.hom hf ⟦diskBoundaryGenLoop 3⟧))) := by
+  have : FiniteDimensional ℝ E := .of_finrank_pos (by omega)
+  rw [f.forall_isIso_singularHomologyMap_sphere_iff_bijective_zmultiplesHom (n := 1) hf
+    (fun _ ↦ subsingleton_homotopyGroup_threeManifold_of_lt hd x)
+    (fun _ hk ↦ isZero_singularHomology_of_lt (M := M) _ hd hk)]
+  rw [← (homotopyGroupThreeManifoldAddEquiv hd z x).bijective_zmultiplesHom_apply_iff,
+    IsUnit.isUnit_iff_mulRight_bijective]
+  refine iff_of_eq (congrArg Function.Bijective ?_)
+  funext k
+  simp
+
+/-- At every basepoint `x` of a closed simply connected three-manifold, there is a based
+integral homology equivalence `S³ → M` representing the generator with coordinate one at `z`.
+The generator on the source is the class of `diskBoundaryGenLoop 3`. -/
+theorem exists_sphere_three_isIso_singularHomologyMap (hd : finrank ℝ E = 3) (z x : M) :
+    ∃ (f : TopCat.sphere 3 ⟶ TopCat.of M) (hf : f (diskBoundaryNorthPole 3) = x),
+      homotopyGroupThreeManifoldAddEquiv hd z x
+        (Additive.ofMul (HomotopyGroup.map f.hom hf ⟦diskBoundaryGenLoop 3⟧)) = 1 ∧
+      ∀ k, IsIso (((singularHomologyFunctor (ModuleCat.{u} ℤ) k).obj
+        (ModuleCat.of ℤ (ULift.{u} ℤ))).map f) := by
+  obtain ⟨a, ha⟩ := (homotopyGroupThreeManifoldAddEquiv hd z x).surjective 1
+  obtain ⟨f, hf, hfa⟩ :=
+    HomotopyGroup.exists_sphere_map_mk_diskBoundaryGenLoop_eq (X := TopCat.of M) a.toMul
+  refine ⟨f, hf, ?_⟩
+  rw [forall_isIso_singularHomologyMap_sphere_three_iff_isUnit hd z f hf, hfa]
+  simp [ha]
 
 end TauCeti

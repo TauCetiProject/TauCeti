@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
-public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import Mathlib.NumberTheory.Real.Irrational
 public import TauCeti.MeasureTheory.Measure.Dirac
 import Mathlib.MeasureTheory.Measure.LevyConvergence
@@ -37,6 +37,10 @@ degenerate, then `a n → a₀ > 0`, `b n → b₀` and `ν₀ = affineMap μ₀
   function has modulus one at two frequencies with irrational ratio is degenerate.
 * `TauCeti.IsDegenerate.norm_charFun_eq_one`: the characteristic function of a degenerate measure
   has modulus one.
+* `TauCeti.isDegenerate_of_frequently_norm_charFun_eq_one`: a measure on `ℝ` whose characteristic
+  function has modulus one at nonzero frequencies arbitrarily close to `0` is degenerate.
+* `TauCeti.eventually_norm_charFun_lt_one`: the characteristic function of a nondegenerate
+  probability law on `ℝ` has modulus less than one at all small nonzero frequencies.
 * `TauCeti.isDegenerate_of_norm_charFun_mul_eq`: if `‖charFun μ (c * t)‖ = ‖charFun μ t‖` for all
   `t` and some `0 ≤ c < 1`, then `μ` is degenerate.
 * `TauCeti.isDegenerate_affineMap_iff`: a nonzero affine image of a law is degenerate exactly
@@ -45,6 +49,15 @@ degenerate, then `a n → a₀ > 0`, `b n → b₀` and `ν₀ = affineMap μ₀
 * `TauCeti.eq_and_eq_of_affineMap_eq`: a nondegenerate law determines the coefficients `a ≥ 0`
   and `b` of its affine images.
 * `TauCeti.convergence_of_types`: the convergence of types theorem.
+* `MeasureTheory.TendstoInDistribution.exists_tendsto_div_and_map_eq`: the theorem for two
+  normalizations `(Y n - b n) / a n` and `(Y n - b' n) / a' n` of the same random variables.
+* `MeasureTheory.TendstoInDistribution.exists_tendsto_sub_div_and_map_eq`: the theorem for two
+  centerings `(Y n - b n) / a n` and `(Y n - b' n) / a n` with the same `a n`, of any signs.
+* `MeasureTheory.TendstoInDistribution.tendsto_div_and_tendsto_sub_div`: if both normalizations have
+  the same nondegenerate limit, then `a n / a' n → 1` and `(b n - b' n) / a' n → 0`.
+* `MeasureTheory.TendstoInDistribution.tendsto_inv_zero_of_isDegenerate`: if `(Y - b i) / a i`
+  converges to an almost surely constant limit and `Y` is not almost surely constant, then
+  `1 / a i → 0`.
 
 ## References
 
@@ -101,10 +114,38 @@ theorem isDegenerate_of_norm_charFun_eq_one (μ : Measure ℝ) [IsProbabilityMea
 total mass is then `‖charFun μ 0‖ = 1`. -/
 theorem isDegenerate_of_forall_norm_charFun_eq_one (μ : Measure ℝ)
     (h : ∀ t, ‖charFun μ t‖ = 1) : IsDegenerate μ := by
-  have h0 := h 0
-  rw [charFun_zero, Complex.norm_real, Real.norm_of_nonneg measureReal_nonneg] at h0
-  have : IsProbabilityMeasure μ := ⟨(ENNReal.toReal_eq_one_iff _).1 h0⟩
+  have : IsProbabilityMeasure μ := μ.norm_charFun_zero_eq_one_iff.1 (h 0)
   exact isDegenerate_of_norm_charFun_eq_one μ (h √2) (h 1) (by simpa using irrational_sqrt_two)
+
+/-- A measure on `ℝ` whose characteristic function has modulus one at nonzero frequencies
+arbitrarily close to `0` is degenerate. -/
+theorem isDegenerate_of_frequently_norm_charFun_eq_one (μ : Measure ℝ)
+    (h : ∃ᶠ t in 𝓝[≠] 0, ‖charFun μ t‖ = 1) : IsDegenerate μ := by
+  have hclosed : IsClosed {t | ‖charFun μ t‖ = 1} :=
+    isClosed_eq continuous_charFun_of_opensMeasurableSpace.norm continuous_const
+  have h0 : ‖charFun μ 0‖ = 1 :=
+    hclosed.mem_of_frequently_of_tendsto h (tendsto_id.mono_left nhdsWithin_le_nhds)
+  have : IsProbabilityMeasure μ := μ.norm_charFun_zero_eq_one_iff.1 h0
+  -- The frequencies at which the modulus is one form a subgroup, which is dense and closed.
+  let S : AddSubgroup ℝ := AddSubgroup.ofSub {t | ‖charFun μ t‖ = 1} ⟨0, by simp⟩
+    fun s hs t ht ↦ by
+      simpa only [mem_ofPred_eq, ← sub_eq_add_neg] using norm_charFun_sub_eq_one hs ht
+  have hmem (t : ℝ) : t ∈ S ↔ ‖charFun μ t‖ = 1 := Iff.rfl
+  have hS : Dense (S : Set ℝ) := by
+    refine S.dense_of_not_isolated_zero fun ε hε ↦ ?_
+    obtain ⟨t, ht, ht0, htε⟩ := (h.and_eventually (eventually_mem_nhdsWithin.and
+      (nhdsWithin_le_nhds (Metric.ball_mem_nhds 0 hε)))).exists
+    refine ⟨|t|, ?_, abs_pos.2 ht0, by simpa using htε⟩
+    rcases abs_choice t with habs | habs <;> simpa [habs, hmem, charFun_neg] using ht
+  exact isDegenerate_of_forall_norm_charFun_eq_one μ fun t ↦
+    closure_minimal (fun s hs ↦ (hmem s).1 hs) hclosed (hS t)
+
+/-- The characteristic function of a probability law on `ℝ` that is not a point mass has modulus
+less than one at all small nonzero frequencies. -/
+theorem eventually_norm_charFun_lt_one {μ : Measure ℝ} [IsProbabilityMeasure μ]
+    (hμ : ¬ IsDegenerate μ) : ∀ᶠ t in 𝓝[≠] 0, ‖charFun μ t‖ < 1 :=
+  (not_frequently.1 (mt (isDegenerate_of_frequently_norm_charFun_eq_one μ) hμ)).mono
+    fun t ht ↦ (norm_charFun_le_one t).lt_of_ne ht
 
 /-- If the modulus of the characteristic function of a probability law on `ℝ` is invariant under
 the contraction `t ↦ c * t` for some `0 ≤ c < 1`, then the law is degenerate. -/
@@ -165,9 +206,9 @@ theorem affineMap_affineMap (μ : ProbabilityMeasure ℝ) (a b c d : ℝ) :
 is. -/
 theorem isDegenerate_affineMap_iff (μ : ProbabilityMeasure ℝ) {a : ℝ} (ha : a ≠ 0) (b : ℝ) :
     IsDegenerate (affineMap μ a b : Measure ℝ) ↔ IsDegenerate (μ : Measure ℝ) := by
-  refine ⟨fun h ↦ ?_, fun h ↦ by simpa using h.map (f := fun x ↦ a * x + b) (by fun_prop)⟩
+  refine ⟨fun h ↦ ?_, fun h ↦ by simpa using h.map fun x ↦ a * x + b⟩
   -- The map `y ↦ a⁻¹ * y - a⁻¹ * b` undoes the affine map.
-  have := h.map (f := fun y ↦ a⁻¹ * y + -(a⁻¹ * b)) (by fun_prop)
+  have := h.map fun y ↦ a⁻¹ * y + -(a⁻¹ * b)
   rwa [← toMeasure_affineMap, affineMap_affineMap, inv_mul_cancel₀ ha, add_neg_cancel,
     affineMap_one_zero] at this
 
@@ -345,6 +386,147 @@ theorem convergence_of_types (ha : ∀ n, 0 ≤ a n) (hμ : Tendsto μ atTop (�
   exact ⟨a₀, b₀, ha₀, tendsto_of_subseq_tendsto fun ns hns ↦ (key ns hns).imp fun _ h ↦ h.1,
     tendsto_of_subseq_tendsto fun ns hns ↦ (key ns hns).imp fun _ h ↦ h.2, hν₀eq⟩
 
+/-- **Two normalizations of the same random variables.** If `(Y n - b n) / a n` and
+`(Y n - b' n) / a' n`, with `a n > 0` and `a' n > 0` for large `n`, converge in distribution to `Z`
+and `Z'`, and neither limit is almost surely constant, then `a n / a' n → c` for some `c > 0`,
+`(b n - b' n) / a' n → d`, and `Z'` has the law of `c Z + d`. -/
+theorem _root_.MeasureTheory.TendstoInDistribution.exists_tendsto_div_and_map_eq
+    {Ω : ℕ → Type*} [∀ n, MeasurableSpace (Ω n)] {P : ∀ n, Measure (Ω n)}
+    [∀ n, IsProbabilityMeasure (P n)] {Ω₁ Ω₂ : Type*} [MeasurableSpace Ω₁] [MeasurableSpace Ω₂]
+    {Q : Measure Ω₁} [IsProbabilityMeasure Q] {Q' : Measure Ω₂} [IsProbabilityMeasure Q']
+    {Y : ∀ n, Ω n → ℝ} {Z : Ω₁ → ℝ} {Z' : Ω₂ → ℝ} {a' b' : ℕ → ℝ}
+    (h : TendstoInDistribution (fun n ω ↦ (Y n ω - b n) / a n) atTop Z P Q)
+    (h' : TendstoInDistribution (fun n ω ↦ (Y n ω - b' n) / a' n) atTop Z' P Q')
+    (ha : ∀ᶠ n in atTop, 0 < a n) (ha' : ∀ᶠ n in atTop, 0 < a' n)
+    (hZ : ¬ IsDegenerate (Q.map Z)) (hZ' : ¬ IsDegenerate (Q'.map Z')) :
+    ∃ c d : ℝ, 0 < c ∧ Tendsto (fun n ↦ a n / a' n) atTop (𝓝 c) ∧
+      Tendsto (fun n ↦ (b n - b' n) / a' n) atTop (𝓝 d) ∧
+      Q'.map Z' = (Q.map Z).map fun x ↦ c * x + d := by
+  -- `(Y n - b' n) / a' n` is an affine image of `(Y n - b n) / a n`, of scale `a n / a' n > 0`.
+  have hpos : ∀ᶠ n in atTop, |a n / a' n| = a n / a' n := by
+    filter_upwards [ha, ha'] with n hn hn' using abs_of_pos (div_pos hn hn')
+  have key : Tendsto (fun n ↦ affineMap ((P n).map fun ω ↦ (Y n ω - b n) / a n).toProbabilityMeasure
+      |a n / a' n| ((b n - b' n) / a' n)) atTop (𝓝 (Q'.map Z').toProbabilityMeasure) := by
+    refine h'.tendsto.congr' ?_
+    filter_upwards [ha, ha', hpos] with n hn hn' hn''
+    refine ProbabilityMeasure.toMeasure_injective ?_
+    rw [toMeasure_affineMap, Measure.coe_toProbabilityMeasure, Measure.coe_toProbabilityMeasure,
+      AEMeasurable.map_map_of_aemeasurable (by fun_prop) (h.forall_aemeasurable n)]
+    congr 1 with ω
+    rw [Function.comp_apply, hn'']
+    field_simp
+    ring
+  obtain ⟨c, d, hc, hca, hd, heq⟩ :=
+    convergence_of_types (fun n ↦ abs_nonneg _) h.tendsto key hZ hZ'
+  exact ⟨c, d, hc, hca.congr' hpos, hd, by simpa using congrArg ProbabilityMeasure.toMeasure heq⟩
+
+/-- **Two centerings with the same norming.** If `(Y n - b n) / a n` and `(Y n - b' n) / a n`
+converge in distribution to `Z` and `Z'`, then `(b n - b' n) / a n → d` for some `d`, and `Z'` has
+the law of `Z + d`. The signs of the `a n` play no role, and the limits can be almost surely
+constant. -/
+theorem _root_.MeasureTheory.TendstoInDistribution.exists_tendsto_sub_div_and_map_eq
+    {Ω : ℕ → Type*} [∀ n, MeasurableSpace (Ω n)] {P : ∀ n, Measure (Ω n)}
+    [∀ n, IsProbabilityMeasure (P n)] {Ω₁ Ω₂ : Type*} [MeasurableSpace Ω₁] [MeasurableSpace Ω₂]
+    {Q : Measure Ω₁} [IsProbabilityMeasure Q] {Q' : Measure Ω₂} [IsProbabilityMeasure Q']
+    {Y : ∀ n, Ω n → ℝ} {Z : Ω₁ → ℝ} {Z' : Ω₂ → ℝ} {b' : ℕ → ℝ}
+    (h : TendstoInDistribution (fun n ω ↦ (Y n ω - b n) / a n) atTop Z P Q)
+    (h' : TendstoInDistribution (fun n ω ↦ (Y n ω - b' n) / a n) atTop Z' P Q') :
+    ∃ d : ℝ, Tendsto (fun n ↦ (b n - b' n) / a n) atTop (𝓝 d) ∧
+      Q'.map Z' = (Q.map Z).map fun x ↦ x + d := by
+  -- `(Y n - b' n) / a n` is the translate of `(Y n - b n) / a n` by `(b n - b' n) / a n`.
+  have key : Tendsto (fun n ↦ affineMap ((P n).map fun ω ↦ (Y n ω - b n) / a n).toProbabilityMeasure
+      1 ((b n - b' n) / a n)) atTop (𝓝 (Q'.map Z').toProbabilityMeasure) := by
+    refine h'.tendsto.congr fun n ↦ ProbabilityMeasure.toMeasure_injective ?_
+    rw [toMeasure_affineMap, Measure.coe_toProbabilityMeasure, Measure.coe_toProbabilityMeasure,
+      AEMeasurable.map_map_of_aemeasurable (by fun_prop) (h.forall_aemeasurable n)]
+    congr 1 with ω
+    rw [Function.comp_apply]
+    ring
+  obtain ⟨B, hB⟩ := exists_eventually_abs_le_of_tendsto_affineMap (fun _ ↦ zero_le_one)
+    (.of_forall fun _ ↦ le_rfl) h.tendsto key
+  -- Every subsequence of the translations has a convergent subsequence, and the law of `Z'`
+  -- determines its limit.
+  have hsub (ns : ℕ → ℕ) (hns : Tendsto ns atTop atTop) : ∃ (ms : ℕ → ℕ) (d : ℝ),
+      Tendsto (fun n ↦ (b (ns (ms n)) - b' (ns (ms n))) / a (ns (ms n))) atTop (𝓝 d) ∧
+        Q'.map Z' = (Q.map Z).map fun x ↦ x + d := by
+    obtain ⟨d, -, φ, hφ, hd⟩ := tendsto_subseq_of_frequently_bounded (Metric.isBounded_Icc (-B) B)
+      ((hns.eventually hB).mono fun n hn ↦ abs_le.1 hn).frequently
+    have hφ' := hns.comp hφ.tendsto_atTop
+    have := tendsto_nhds_unique (key.comp hφ')
+      (tendsto_affineMap (h.tendsto.comp hφ') tendsto_const_nhds hd)
+    exact ⟨φ, d, hd, by simpa using congrArg ProbabilityMeasure.toMeasure this⟩
+  obtain ⟨-, d, -, hd⟩ := hsub id tendsto_id
+  refine ⟨d, tendsto_of_subseq_tendsto fun ns hns ↦ ?_, hd⟩
+  obtain ⟨ms, d', hlim, hd'⟩ := hsub ns hns
+  obtain rfl := Measure.eq_of_map_add_const_eq _ (hd'.symm.trans hd)
+  exact ⟨ms, hlim⟩
+
+/-- **Two normalizations with the same limit.** If `(Y n - b n) / a n` and `(Y n - b' n) / a' n`,
+with `a n > 0` and `a' n > 0` for large `n`, both converge in distribution to `Z`, which is not
+almost surely constant, then `a n / a' n → 1` and `(b n - b' n) / a' n → 0`. -/
+theorem _root_.MeasureTheory.TendstoInDistribution.tendsto_div_and_tendsto_sub_div
+    {Ω : ℕ → Type*} [∀ n, MeasurableSpace (Ω n)] {P : ∀ n, Measure (Ω n)}
+    [∀ n, IsProbabilityMeasure (P n)] {Ω₁ : Type*} [MeasurableSpace Ω₁] {Q : Measure Ω₁}
+    [IsProbabilityMeasure Q] {Y : ∀ n, Ω n → ℝ} {Z : Ω₁ → ℝ} {a' b' : ℕ → ℝ}
+    (h : TendstoInDistribution (fun n ω ↦ (Y n ω - b n) / a n) atTop Z P Q)
+    (h' : TendstoInDistribution (fun n ω ↦ (Y n ω - b' n) / a' n) atTop Z P Q)
+    (ha : ∀ᶠ n in atTop, 0 < a n) (ha' : ∀ᶠ n in atTop, 0 < a' n)
+    (hZ : ¬ IsDegenerate (Q.map Z)) :
+    Tendsto (fun n ↦ a n / a' n) atTop (𝓝 1) ∧
+      Tendsto (fun n ↦ (b n - b' n) / a' n) atTop (𝓝 0) := by
+  obtain ⟨c, d, hc, hlim, hlim', hmap⟩ := h.exists_tendsto_div_and_map_eq h' ha ha' hZ hZ
+  have heq : affineMap (Q.map Z).toProbabilityMeasure c d =
+      affineMap (Q.map Z).toProbabilityMeasure 1 0 :=
+    ProbabilityMeasure.toMeasure_injective (by simpa using hmap.symm)
+  obtain ⟨rfl, rfl⟩ := eq_and_eq_of_affineMap_eq (by simpa using hZ) hc.le zero_le_one heq
+  exact ⟨hlim, hlim'⟩
+
 end Types
+
+/-- **Norming constants of a fixed random variable.** If `Y` is not almost surely constant and
+`(Y - b i) / a i` converges in distribution to an almost surely constant limit along a filter, then
+`1 / a i → 0`. The signs of the `a i` play no role, and `1 / a i = 0` when `a i = 0`. -/
+theorem _root_.MeasureTheory.TendstoInDistribution.tendsto_inv_zero_of_isDegenerate
+    {Ω Ω' ι : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω'] {P : Measure Ω}
+    [IsProbabilityMeasure P] {Q : Measure Ω'} [IsProbabilityMeasure Q] {l : Filter ι} {Y : Ω → ℝ}
+    {Z : Ω' → ℝ} {a b : ι → ℝ}
+    (h : TendstoInDistribution (fun i ω ↦ (Y ω - b i) / a i) l Z (fun _ ↦ P) Q)
+    (hZ : IsDegenerate (Q.map Z)) (hY : ¬ IsDegenerate (P.map Y)) :
+    Tendsto (fun i ↦ (a i)⁻¹) l (𝓝 0) := by
+  by_contra hcon
+  obtain ⟨ε, hε, hfreq⟩ : ∃ ε > 0, ∃ᶠ i in l, ε ≤ |(a i)⁻¹| := by
+    simpa only [Metric.tendsto_nhds, not_forall, not_eventually, not_lt, dist_zero_right,
+      Real.norm_eq_abs, exists_prop] using hcon
+  have hYm : AEMeasurable Y P := by
+    obtain ⟨i, hi⟩ := hfreq.exists
+    have hai : a i ≠ 0 := by simpa using abs_pos.1 (hε.trans_le hi)
+    exact (((h.forall_aemeasurable i).mul_const (a i)).add_const (b i)).congr
+      (.of_forall fun ω ↦ by simp [hai])
+  obtain ⟨v, hv⟩ := (eventually_norm_charFun_lt_one hY).exists
+  -- Along an ultrafilter `v * a i` converges, and there `‖φ v‖` is the modulus at `v * a i` of the
+  -- characteristic function of `(Y - b i) / a i`, which tends to `1`.
+  have := frequently_iff_neBot.1 hfreq
+  obtain ⟨g, hg⟩ := Ultrafilter.exists_le (l ⊓ 𝓟 {i | ε ≤ |(a i)⁻¹|})
+  have hgε : ∀ᶠ i in (g : Filter ι), ε ≤ |(a i)⁻¹| := hg (mem_inf_of_right (mem_principal_self _))
+  obtain ⟨u, -, hu⟩ := (isCompact_closedBall (0 : ℝ) (|v| * ε⁻¹)).ultrafilter_le_nhds'
+    (g.map fun i ↦ v * a i) <| hgε.mono fun i hi ↦ by
+      rw [mem_closedBall_zero_iff, Real.norm_eq_abs, abs_mul]
+      gcongr
+      simpa [abs_inv] using inv_anti₀ hε hi
+  have hlim := (tendsto_charFun_apply_of_tendsto (h.tendsto.mono_left (hg.trans inf_le_left))
+    (s := fun i ↦ v * a i) hu).norm
+  refine hv.ne (tendsto_nhds_unique (tendsto_const_nhds.congr' (hgε.mono fun i hi ↦ ?_))
+    (hlim.trans_eq (by simp [hZ.norm_charFun_eq_one])))
+  have hai : a i ≠ 0 := by simpa using abs_pos.1 (hε.trans_le hi)
+  have hmap : ((P.map fun ω ↦ (Y ω - b i) / a i).toProbabilityMeasure) =
+      affineMap (P.map Y).toProbabilityMeasure (a i)⁻¹ (-(b i / a i)) := by
+    refine ProbabilityMeasure.toMeasure_injective ?_
+    rw [toMeasure_affineMap, Measure.coe_toProbabilityMeasure, Measure.coe_toProbabilityMeasure,
+      AEMeasurable.map_map_of_aemeasurable (by fun_prop) hYm]
+    congr 1 with ω
+    rw [Function.comp_apply]
+    ring
+  rw [hmap, norm_charFun_affineMap, mul_comm v, inv_mul_cancel_left₀ hai,
+    Measure.coe_toProbabilityMeasure]
 
 end TauCeti

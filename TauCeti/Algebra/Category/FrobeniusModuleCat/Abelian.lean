@@ -10,8 +10,9 @@ public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import Mathlib.CategoryTheory.Preadditive.EndoFunctor
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Limits
 public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Equivalence
+public import TauCeti.CategoryTheory.Preadditive.AdditiveFunctor.Basic
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.AbelianImages
-import Mathlib.Algebra.Category.ModuleCat.Biproducts
+import TauCeti.Algebra.Category.ModuleCat.Biproducts
 import Mathlib.RingTheory.Finiteness.Prod
 
 /-!
@@ -92,10 +93,6 @@ noncomputable instance : Linear (σ.eqLocus (RingHom.id S)) (FrobeniusModuleCat 
 instance : HasFiniteBiproducts (FrobeniusModuleCat σ) :=
   HasFiniteBiproducts.of_hasFiniteCoproducts
 
-/-- The forgetful functor computes finite biproducts on the underlying modules. -/
-instance {J : Type*} [Finite J] : PreservesBiproductsOfShape J (forget σ) :=
-  preservesBiproductsOfShape_of_preservesCoproductsOfShape _
-
 /-- Binary direct sums `M ⊞ N` of linearized modules exist for every ring endomorphism. -/
 instance : HasBinaryBiproducts (FrobeniusModuleCat σ) :=
   hasBinaryBiproducts_of_finite_biproducts _
@@ -105,8 +102,7 @@ attribute [local instance] preservesBinaryBiproducts_of_preservesBiproducts in
 instance [Module.Finite S M.carrier] [Module.Finite S N.carrier] :
     Module.Finite S (M ⊞ N).carrier := by
   let e : (M.carrier × N.carrier) ≃ₗ[S] (M ⊞ N).carrier :=
-    ((forget σ).mapBiprod M N ≪≫
-      ModuleCat.biprodIsoProd ((forget σ).obj M) ((forget σ).obj N)).toLinearEquiv.symm
+    ((forget σ).mapBiprodLinearEquiv M N).symm
   exact Module.Finite.of_surjective e.toLinearMap e.surjective
 
 /-- Linearized Frobenius modules form an abelian category whenever extension of scalars along
@@ -126,6 +122,33 @@ end TauCeti.FrobeniusModuleCat
 open CategoryTheory CategoryTheory.Limits TauCeti
 
 variable {R : Type u} [CommRing R] {σ : R →+* R}
+
+/-- The underlying linear map of an epimorphism of Frobenius modules is surjective. -/
+theorem TauCeti.FrobeniusModuleCat.surjective_hom_f_of_epi
+    {M N : FrobeniusModuleCat σ} (g : M ⟶ N) [Epi g] : Function.Surjective g.hom.f :=
+  (ModuleCat.epi_iff_surjective _).mp ((FrobeniusModuleCat.forget σ).map_epi g)
+
+/-- A monomorphism is injective on the underlying module when scalar extension is left exact. -/
+theorem TauCeti.FrobeniusModuleCat.injective_hom_f_of_mono
+    [PreservesFiniteLimits (ModuleCat.extendScalars.{u, u, u} σ)]
+    {M N : FrobeniusModuleCat σ} (f : M ⟶ N) [Mono f] : Function.Injective f.hom.f :=
+  (ModuleCat.mono_iff_injective _).mp ((FrobeniusModuleCat.forget σ).map_mono f)
+
+/-- The first arrow is injective on the underlying modules. -/
+theorem CategoryTheory.ShortComplex.ShortExact.frobeniusModuleCat_injective_f
+    [PreservesFiniteLimits (ModuleCat.extendScalars.{u, u, u} σ)]
+    {S : ShortComplex (FrobeniusModuleCat σ)} (hS : S.ShortExact) :
+    Function.Injective S.f.hom.f :=
+  by
+    have := hS.mono_f
+    exact FrobeniusModuleCat.injective_hom_f_of_mono S.f
+
+/-- The second arrow is surjective on the underlying modules. -/
+theorem CategoryTheory.ShortComplex.ShortExact.frobeniusModuleCat_surjective_g
+    {S : ShortComplex (FrobeniusModuleCat σ)} (hS : S.ShortExact) :
+    Function.Surjective S.g.hom.f := by
+  have := hS.epi_g
+  exact FrobeniusModuleCat.surjective_hom_f_of_epi S.g
 
 /-- The underlying module sequence of a short exact sequence of linearized Frobenius modules
 with projective quotient carrier splits. -/

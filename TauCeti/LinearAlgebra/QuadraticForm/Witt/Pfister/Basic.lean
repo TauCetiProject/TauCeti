@@ -35,6 +35,14 @@ The positivity condition is necessary: `I(K)^0 = W(K)`, while the sole zero-fold
 
 * `TauCeti.pfisterForm_finProdFinTwoEquiv`, `TauCeti.pfisterForm_map`: splitting off the first
   slot of the diagonal weights, and their compatibility with ring homomorphisms.
+* `TauCeti.pfisterForm_neg_one`: the weights of `<<-1, …, -1>>` are all `1`.
+* `TauCeti.exists_ne_pfisterForm_eq_neg_mul`: for every slot `i`, the weights at two distinct
+  indices differ by the factor `-aᵢ`.
+* `TauCeti.represents_presentedForm_pfisterForm_one`: Pfister forms represent `1`.
+* `Units.pi_pfisterForm_cons_smul_equivalent_prod`: splitting off the first slot of the tensor
+  product of a bilinear Pfister form with a quadratic form.
+* `Units.pi_pfisterForm_cons_smul_apply`, `Units.presentedForm_pfisterForm_cons_apply`: the values
+  of that tensor product, and of a Pfister form, after splitting off the first slot.
 * `TauCeti.discr_pfisterFormClass`: Pfister forms of fold at least two have trivial
   discriminant.
 * `TauCeti.fundamentalIdeal_pow_eq_addClosure`: positive powers of the
@@ -46,7 +54,7 @@ The positivity condition is necessary: `I(K)^0 = W(K)`, while the sole zero-fold
 ## References
 
 * T. Y. Lam, *Introduction to Quadratic Forms over Fields* (2005), Chapter II, §1 and
-  Chapter X, with the convention `<<a>> = <1, -a>`.
+  Chapter X, with the convention `<<a>> = <1, a>`. Here `<<a>> = <1, -a>`.
 -/
 
 public section
@@ -57,11 +65,13 @@ namespace TauCeti
 
 universe u
 
-variable {K : Type u} [Field K]
+section CommRing
 
-/-- The diagonal weights of the `n`-fold Pfister form, ordered by the binary subsets of its
-slots. -/
-def pfisterForm : {n : ℕ} → (Fin n → Kˣ) → Fin (2 ^ n) → Kˣ
+variable {R : Type u} [CommRing R]
+
+/-- The diagonal weights of the `n`-fold Pfister form with slots in the units of a commutative
+ring, ordered by the binary subsets of its slots. -/
+def pfisterForm : {n : ℕ} → (Fin n → Rˣ) → Fin (2 ^ n) → Rˣ
   | 0, _ => fun _ => 1
   | n + 1, a => fun k =>
       let ij := finProdFinEquiv.symm (Fin.cast (pow_succ 2 n) k)
@@ -69,13 +79,13 @@ def pfisterForm : {n : ℕ} → (Fin n → Kˣ) → Fin (2 ^ n) → Kˣ
 
 /-- The zero-fold Pfister form has the single diagonal weight `1`. -/
 @[simp]
-theorem pfisterForm_zero (a : Fin 0 → Kˣ) : pfisterForm a = fun _ => 1 := by
+theorem pfisterForm_zero (a : Fin 0 → Rˣ) : pfisterForm a = fun _ => 1 := by
   rfl
 
 /-- Splitting off the first slot: the weight at the index `2 k + j` of the pair `(k, j)` is the
 weight of the remaining slots at `k` times the weight `![1, -(a 0)] j` of the first slot. -/
 @[simp]
-theorem pfisterForm_finProdFinTwoEquiv {n : ℕ} (a : Fin (n + 1) → Kˣ) (k : Fin (2 ^ n))
+theorem pfisterForm_finProdFinTwoEquiv {n : ℕ} (a : Fin (n + 1) → Rˣ) (k : Fin (2 ^ n))
     (j : Fin 2) :
     pfisterForm a (finProdFinTwoEquiv n (k, j)) = pfisterForm (Fin.tail a) k * ![1, -(a 0)] j := by
   have h : Fin.cast (pow_succ 2 n) (finProdFinTwoEquiv n (k, j)) = finProdFinEquiv (k, j) :=
@@ -84,7 +94,7 @@ theorem pfisterForm_finProdFinTwoEquiv {n : ℕ} (a : Fin (n + 1) → Kˣ) (k : 
 
 /-- `⟨⟨a⟩⟩ = ⟨1, -a⟩`. -/
 @[simp]
-theorem pfisterForm_one (a : Kˣ) : pfisterForm ![a] = ![1, -a] := by
+theorem pfisterForm_one (a : Rˣ) : pfisterForm ![a] = ![1, -a] := by
   funext i
   obtain ⟨⟨k, j⟩, rfl⟩ := (finProdFinTwoEquiv 0).surjective i
   have hkj : finProdFinTwoEquiv 0 (k, j) = ⟨j + 2 * k, by omega⟩ :=
@@ -94,7 +104,7 @@ theorem pfisterForm_one (a : Kˣ) : pfisterForm ![a] = ![1, -a] := by
 
 /-- `⟨⟨a, b⟩⟩ = ⟨1, -a, -b, ab⟩`. -/
 @[simp]
-theorem pfisterForm_two (a b : Kˣ) : pfisterForm ![a, b] = ![1, -a, -b, a * b] := by
+theorem pfisterForm_two (a b : Rˣ) : pfisterForm ![a, b] = ![1, -a, -b, a * b] := by
   funext i
   obtain ⟨⟨k, j⟩, rfl⟩ := (finProdFinTwoEquiv 1).surjective i
   have hkj : finProdFinTwoEquiv 1 (k, j) = ⟨j + 2 * k, by omega⟩ :=
@@ -104,7 +114,7 @@ theorem pfisterForm_two (a b : Kˣ) : pfisterForm ![a, b] = ![1, -a, -b, a * b] 
 
 /-- The first diagonal weight of a Pfister form, indexed by the empty set of slots, is `1`. -/
 @[simp]
-theorem pfisterForm_apply_zero {n : ℕ} (a : Fin n → Kˣ) :
+theorem pfisterForm_apply_zero {n : ℕ} (a : Fin n → Rˣ) :
     pfisterForm a 0 = 1 := by
   induction n with
   | zero => rfl
@@ -115,12 +125,24 @@ theorem pfisterForm_apply_zero {n : ℕ} (a : Fin n → Kˣ) :
     rw [h0, pfisterForm_finProdFinTwoEquiv, ih]
     simp
 
+/-- The weights of the `n`-fold Pfister form `⟨⟨-1, …, -1⟩⟩` are all `1`: it is the sum of `2 ^ n`
+squares. -/
+@[simp]
+theorem pfisterForm_neg_one {n : ℕ} : pfisterForm (fun _ : Fin n ↦ (-1 : Rˣ)) = fun _ ↦ 1 := by
+  induction n with
+  | zero => rw [pfisterForm_zero]
+  | succ n ih =>
+    funext i
+    obtain ⟨⟨k, j⟩, rfl⟩ := (finProdFinTwoEquiv n).surjective i
+    rw [pfisterForm_finProdFinTwoEquiv, Fin.tail_def, ih, one_mul, neg_neg]
+    fin_cases j <;> simp
+
 /-- Mapping the slots of a Pfister form along a ring homomorphism maps its diagonal weights. -/
 @[simp]
-theorem pfisterForm_map {L : Type*} [Field L] (f : K →+* L) {n : ℕ} (a : Fin n → Kˣ)
+theorem pfisterForm_map {S : Type*} [CommRing S] (f : R →+* S) {n : ℕ} (a : Fin n → Rˣ)
     (k : Fin (2 ^ n)) :
-    pfisterForm (fun i ↦ Units.map (f : K →* L) (a i)) k =
-      Units.map (f : K →* L) (pfisterForm a k) := by
+    pfisterForm (fun i ↦ Units.map (f : R →* S) (a i)) k =
+      Units.map (f : R →* S) (pfisterForm a k) := by
   induction n with
   | zero => simp
   | succ n ih =>
@@ -129,6 +151,60 @@ theorem pfisterForm_map {L : Type*} [Field L] (f : K →+* L) {n : ℕ} (a : Fin
     rw [map_mul, ← ih (Fin.tail a) k]
     -- `Fin.tail` of the mapped slots is the mapped `Fin.tail`, by definition of `Fin.tail`
     exact congrArg₂ (· * ·) rfl (by fin_cases j <;> simp)
+
+/-- For every slot `i` there are two distinct indices `k ≠ k'` whose diagonal weights satisfy
+`w k' = -aᵢ * w k`, for instance the indices of a set of slots not containing `i` and of the same
+set with `i` added. -/
+theorem exists_ne_pfisterForm_eq_neg_mul {n : ℕ} (a : Fin n → Rˣ) (i : Fin n) :
+    ∃ k k', k ≠ k' ∧ pfisterForm a k' = -a i * pfisterForm a k := by
+  induction n with
+  | zero => exact i.elim0
+  | succ n ih =>
+    cases i using Fin.cases with
+    | zero =>
+      refine ⟨finProdFinTwoEquiv n (0, 0), finProdFinTwoEquiv n (0, 1), by simp, ?_⟩
+      simp [mul_comm]
+    | succ i =>
+      obtain ⟨k, k', hne, hk⟩ := ih (Fin.tail a) i
+      refine ⟨finProdFinTwoEquiv n (k, 0), finProdFinTwoEquiv n (k', 0), by simpa using hne, ?_⟩
+      rw [pfisterForm_finProdFinTwoEquiv, pfisterForm_finProdFinTwoEquiv, hk, Fin.tail_def]
+      simp
+
+/-- The value of `⟨⟨b, a₁, …, aₙ⟩⟩_b ⊗ Q` at `v` is `x - b y`, for the values `x` and `y` at the
+coordinates of `v` with indices `2 k` and `2 k + 1` of `⟨⟨a₁, …, aₙ⟩⟩_b ⊗ Q`, the orthogonal sum of
+the forms `w k • Q` over the weights `w k` of `TauCeti.pfisterForm a`. -/
+theorem _root_.Units.pi_pfisterForm_cons_smul_apply {V : Type*} [AddCommMonoid V] [Module R V]
+    {n : ℕ} (b : Rˣ) (a : Fin n → Rˣ) (Q : QuadraticForm R V) (v : Fin (2 ^ (n + 1)) → V) :
+    QuadraticMap.pi (fun k ↦ (pfisterForm (Fin.cons b a) k : R) • Q) v =
+      QuadraticMap.pi (fun k ↦ (pfisterForm a k : R) • Q)
+          (fun k ↦ v (finProdFinTwoEquiv n (k, 0))) -
+        b * QuadraticMap.pi (fun k ↦ (pfisterForm a k : R) • Q)
+          (fun k ↦ v (finProdFinTwoEquiv n (k, 1))) := by
+  rw [QuadraticMap.pi_apply, ← (finProdFinTwoEquiv n).sum_comp, Fintype.sum_prod_type]
+  simp [Fin.sum_univ_two, Finset.sum_add_distrib, Finset.mul_sum, mul_assoc, mul_left_comm,
+    sub_eq_add_neg]
+
+/-- Splitting off the first slot in the tensor product of a bilinear Pfister form with a quadratic
+form `Q`: `⟨⟨b, a₁, …, aₙ⟩⟩_b ⊗ Q ≅ ρ ⊥ -b ρ` with `ρ = ⟨⟨a₁, …, aₙ⟩⟩_b ⊗ Q`. Here
+`⟨⟨a₁, …, aₙ⟩⟩_b ⊗ Q` is the orthogonal sum of the forms `w k • Q` over the weights `w k` of
+`TauCeti.pfisterForm a`. -/
+theorem _root_.Units.pi_pfisterForm_cons_smul_equivalent_prod {V : Type*} [AddCommMonoid V]
+    [Module R V] {n : ℕ} (b : Rˣ) (a : Fin n → Rˣ) (Q : QuadraticForm R V) :
+    (QuadraticMap.pi fun k ↦ (pfisterForm (Fin.cons b a) k : R) • Q).Equivalent
+      ((QuadraticMap.pi fun k ↦ (pfisterForm a k : R) • Q).prod
+        (-(b : R) • QuadraticMap.pi fun k ↦ (pfisterForm a k : R) • Q)) := by
+  -- Send `x` to its coordinates at the indices `2 k` and those at the indices `2 k + 1`.
+  let σ : Fin 2 × Fin (2 ^ n) ≃ Fin (2 ^ (n + 1)) :=
+    (Equiv.prodComm _ _).trans (finProdFinTwoEquiv n)
+  refine ⟨{ toLinearEquiv := ((LinearEquiv.funCongrLeft R V σ).trans
+              (LinearEquiv.curry R V _ _)).trans (LinearEquiv.piFinTwo R fun _ ↦ _)
+            map_app' x := ?_ }⟩
+  rw [b.pi_pfisterForm_cons_smul_apply]
+  simp [σ, sub_eq_add_neg]
+
+end CommRing
+
+variable {K : Type u} [Field K]
 
 /-- Splitting off the first slot identifies the diagonal Pfister presentation with the tensor
 product of the remaining presentation and the corresponding one-fold presentation. -/
@@ -160,6 +236,35 @@ theorem pfisterPresentation_cons {n : ℕ} (a : Fin (n + 1) → Kˣ) :
   rw [hk]
   exact (RegularFormPresentation.tmul_apply p q ij.1 ij.2).symm
 
+/-- A Pfister form represents `1`. -/
+-- `M` is spelled out because `simp` reduces the first projection in the type of `presentedForm`.
+@[simp]
+theorem represents_presentedForm_pfisterForm_one {n : ℕ} (a : Fin n → Kˣ) :
+    QuadraticMap.Represents (M := Fin (2 ^ n) → K) (presentedForm ⟨2 ^ n, pfisterForm a⟩) 1 :=
+  (QuadraticMap.represents_iff _ _).mpr ⟨Pi.single 0 1, by
+    rw [presentedForm_eq_weightedSumSquares_coe, QuadraticMap.weightedSumSquares_apply_single]
+    simp⟩
+
+/-- The value of `⟨⟨b, a₁, …, aₙ⟩⟩` at `v` is `x - b y`, for the values `x` and `y` of
+`⟨⟨a₁, …, aₙ⟩⟩` at the coordinates of `v` with indices `2 k` and with indices `2 k + 1`. -/
+theorem _root_.Units.presentedForm_pfisterForm_cons_apply {n : ℕ} (b : Kˣ) (a : Fin n → Kˣ)
+    (v : Fin (2 ^ (n + 1)) → K) :
+    presentedForm ⟨2 ^ (n + 1), pfisterForm (Fin.cons b a)⟩ v =
+      presentedForm ⟨2 ^ n, pfisterForm a⟩ (fun k ↦ v (finProdFinTwoEquiv n (k, 0))) -
+        b * presentedForm ⟨2 ^ n, pfisterForm a⟩ (fun k ↦ v (finProdFinTwoEquiv n (k, 1))) := by
+  simpa only [presentedForm_eq_pi] using b.pi_pfisterForm_cons_smul_apply a QuadraticMap.sq v
+
+/-- The first weight of a Pfister form `φ` is `1`: the value of `φ` at `v` is `v 0 ^ 2` plus the
+value of `φ` at the vector `v` with its coordinate at `0` replaced by `0`. -/
+theorem presentedForm_pfisterForm_apply_eq_sq_add {n : ℕ} (a : Fin n → Kˣ) (v : Fin (2 ^ n) → K) :
+    presentedForm ⟨2 ^ n, pfisterForm a⟩ v =
+      v 0 ^ 2 + presentedForm ⟨2 ^ n, pfisterForm a⟩ (Function.update v 0 0) := by
+  rw [← sub_eq_iff_eq_add, presentedForm_apply_sub_apply,
+    Finset.sum_eq_single_of_mem 0 (Finset.mem_univ 0) fun i _ hi ↦ by
+      rw [Function.update_of_ne hi, sub_self, mul_zero]]
+  simp only [pfisterForm_apply_zero, Function.update_self, Units.val_one, one_mul,
+    zero_pow two_ne_zero, sub_zero]
+
 variable [Invertible (2 : K)]
 
 /-- The isometry class of the `n`-fold Pfister form, using the convention
@@ -180,6 +285,12 @@ theorem pfisterFormClass_cons {n : ℕ} (a : Kˣ) (b : Fin n → Kˣ) :
     pfisterFormClass (Fin.cons a b) =
       (1 + Quotient.mk (regularFormSetoid K) ⟨1, fun _ => -a⟩) * pfisterFormClass b := by
   simp [pfisterFormClass_def, Fin.prod_univ_succ]
+
+/-- Two isometric Pfister forms stay isometric when the same first slot is added to both. -/
+theorem pfisterFormClass_cons_congr {n : ℕ} {b : Kˣ} {a a' : Fin n → Kˣ}
+    (h : pfisterFormClass a = pfisterFormClass a') :
+    pfisterFormClass (Fin.cons b a) = pfisterFormClass (Fin.cons b a') := by
+  simp only [pfisterFormClass_cons, h]
 
 /-- The zero-fold Pfister form is the rank-one unit form. -/
 @[simp]

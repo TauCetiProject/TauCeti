@@ -7,11 +7,13 @@ module
 
 public import Mathlib.GroupTheory.GroupAction.ConjAct
 public import Mathlib.GroupTheory.GroupAction.Quotient
+public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.GroupTheory.Index
 public import Mathlib.GroupTheory.QuotientGroup.Basic
 public import TauCeti.Algebra.BigOperators.Group.List
 public import TauCeti.Algebra.Group.Subgroup.Finite
 public import TauCeti.Algebra.Group.Subgroup.Pointwise
+import Mathlib.GroupTheory.GroupAction.FixedPoints
 
 /-!
 # Left translation on a coset space
@@ -51,6 +53,8 @@ For a finite group, a sum can also be split over the left or right cosets of a s
   the same elements number `|C_G(g)| * #(H ∩ [g])`.
 * `Subgroup.natCard_fixedBy_mul_natCard`: the fixed-coset identity
   `#(G ⧸ H)^g · |H| = |C_G(g)| · #(H ∩ [g])`.
+* `Subgroup.eq_of_forall_mem_natCard_fixedBy_le`: comparison of fixed-coset counts on a
+  finite-index subgroup detects equality with a normal subgroup.
 * `QuotientGroup.smul_eq_mk_mul`: for `N` normal, `G` acts on `G ⧸ N` by left multiplication
   through `G → G ⧸ N`.
 * `TauCeti.smul_quotient_eq_self_of_mem`: an element of a normal subgroup fixes every coset.
@@ -81,6 +85,8 @@ For a finite group, a sum can also be split over the left or right cosets of a s
 * `QuotientAddGroup.image_mk_eq_univ_iff`: the additive form, `K + Γ = G`.
 * `QuotientGroup.mk'_bot_injective` and `QuotientAddGroup.mk'_bot_injective`: the quotient map by
   the trivial subgroup is injective.
+* `QuotientGroup.map_mk'_le_comap_map` and `QuotientAddGroup.map_mk'_le_comap_map`: a homomorphism
+  of pairs `(G, H) → (G', H')` with `f(N) ≤ N'` is a homomorphism of the quotient pairs.
 * `QuotientGroup.rightRel_conj_smul_mul_mul_iff`: multiplying by `c` on the left and by `d` on the
   right carries the right coset relation of `K` to that of its conjugate `c K c⁻¹`.
 * `QuotientGroup.quotientBot_mk` and `QuotientAddGroup.quotientBot_mk`: the identification
@@ -231,6 +237,27 @@ theorem _root_.Subgroup.natCard_fixedBy_mul_natCard (H : Subgroup G) (g : G) :
         Nat.card {x : G // x ∈ (ConjClasses.mk g).carrier ∧ x ∈ H} := by
   rw [mul_comm, Subgroup.natCard_mul_natCard_fixedBy,
     Subgroup.natCard_stabilizer_mul_natCard_mem_carrier]
+
+open Subgroup in
+/-- A normal subgroup `H` equals a finite-index subgroup `K` if each element of `K` fixes
+at least as many left cosets of `H` as of `K`. -/
+theorem _root_.Subgroup.eq_of_forall_mem_natCard_fixedBy_le {H K : Subgroup G}
+    [H.Normal] [K.FiniteIndex]
+    (h : ∀ g ∈ K, Nat.card (fixedBy (G ⧸ K) g) ≤ Nat.card (fixedBy (G ⧸ H) g)) :
+    H = K := by
+  have hle : K ≤ H := by
+    intro g hg
+    have hfix : Nonempty (fixedBy (G ⧸ K) g) :=
+      ⟨⟨QuotientGroup.mk 1, by
+        rw [mem_fixedBy, smul_quotientGroup_mk_eq_self_iff, inv_one, one_mul, mul_one]
+        exact hg⟩⟩
+    obtain ⟨⟨x, hx⟩⟩ := (Nat.card_pos_iff.mp
+      (lt_of_lt_of_le (Nat.card_pos (α := fixedBy (G ⧸ K) g)) (h g hg))).1
+    rw [mem_fixedBy, QuotientGroup.smul_eq_mk_mul] at hx
+    exact (QuotientGroup.eq_one_iff g).mp (mul_eq_right.mp hx)
+  have hi : K.index ≤ H.index := by
+    simpa [index_eq_card, fixedBy_one_eq_univ, Nat.card_univ] using h 1 K.one_mem
+  exact (hle.eq_of_not_lt fun hlt ↦ hi.not_gt (index_strictAnti hlt)).symm
 
 /-- Left translation on the cosets of the trivial subgroup is left translation in the group.
 
@@ -410,6 +437,15 @@ theorem image_mk_eq_univ_iff {K : Set G} :
 theorem mk'_bot_injective : Function.Injective (mk' (⊥ : Subgroup G)) :=
   (mk' ⊥).ker_eq_bot_iff.mp (ker_mk' ⊥)
 
+/-- A homomorphism of pairs `(G, H) → (G', H')` with `f(N) ≤ N'` induces a homomorphism of the
+quotient pairs `(G ⧸ N, HN ⧸ N) → (G' ⧸ N', H'N' ⧸ N')`. -/
+@[to_additive /-- A homomorphism of pairs `(G, H) → (G', H')` with `f(N) ≤ N'` induces a
+homomorphism of the quotient pairs `(G ⧸ N, (H + N) ⧸ N) → (G' ⧸ N', (H' + N') ⧸ N')`. -/]
+theorem map_mk'_le_comap_map {G' : Type*} [Group G'] {H N : Subgroup G} {H' N' : Subgroup G'}
+    [N.Normal] [N'.Normal] (f : G →* G') (hH : H ≤ H'.comap f) (hN : N ≤ N'.comap f) :
+    H.map (mk' N) ≤ (H'.map (mk' N')).comap (map N N' f hN) :=
+  Subgroup.map_le_iff_le_comap.2 fun h hh ↦ ⟨f h, hH hh, rfl⟩
+
 /-- Multiplying by `c` on the left and by `d` on the right carries the right coset relation of a
 subgroup `K` to that of its conjugate `c K c⁻¹`. -/
 theorem rightRel_conj_smul_mul_mul_iff {K : Subgroup G} {a b c d : G} :
@@ -438,3 +474,20 @@ theorem mk'_eq_mk'_add_of_coe_sub_eq {p q c a b e : G} (h : ((p - q : G) : G ⧸
   exact neg_mem (eq_iff_sub_mem.mp h)
 
 end QuotientAddGroup
+
+namespace QuotientGroup
+
+/-- Two elements of the same left coset of a finite cyclic subgroup differ by
+right multiplication by a power with exponent below the generator's order. -/
+@[to_additive
+  /-- Two elements of the same left coset of a finite cyclic subgroup differ by
+  right translation by a multiple below the generator's order. -/]
+theorem exists_fin_mul_pow_eq {G : Type*} [Group G] {t : G} (ht : IsOfFinOrder t) (i j : G)
+    (hij : (i : G ⧸ Subgroup.zpowers t) = j) :
+    ∃ m : Fin (orderOf t), i * t ^ m.val = j := by
+  classical
+  obtain ⟨m, hm, he⟩ := Finset.mem_image.mp
+    (ht.mem_zpowers_iff_mem_range_orderOf.mp (QuotientGroup.eq.mp hij))
+  exact ⟨⟨m, Finset.mem_range.mp hm⟩, by simp only [he, mul_inv_cancel_left]⟩
+
+end QuotientGroup

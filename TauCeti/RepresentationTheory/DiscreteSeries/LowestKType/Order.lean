@@ -14,10 +14,12 @@ import TauCeti.Data.Int.Interval
 # Order preservation and `K`-dominance for `paramAddRho` and `lowestKType`
 
 For any `l : n → ℤ` on a finite index type `n`, `TauCeti.paramAddRho l` is strictly order-preserving
-(`TauCeti.paramAddRho_lt_iff`), hence `-paramAddRho l` is `K`-dominant along `l`
-(`TauCeti.isKDominant_neg_paramAddRho`). When `l` is injective and all entries have the same parity,
-`TauCeti.lowestKType s l` is `K`-dominant along `-l` (`TauCeti.isKDominant_lowestKType`), and hence
-also `K`-dominant along any ordering `o` along which `l` decreases strictly within each `s`-block
+(`TauCeti.paramAddRho_lt_iff`), hence injective when `l` is (`TauCeti.paramAddRho_injective`), and
+`-paramAddRho l` is `K`-dominant along `l` (`TauCeti.isKDominant_neg_paramAddRho`). When `l` is
+injective and all entries have the same parity, `TauCeti.lowestKType s l` is `K`-dominant along `-l`
+(`TauCeti.isKDominant_lowestKType`), so `-lowestKType s l` is `K`-dominant along `l`
+(`TauCeti.isKDominant_neg_lowestKType`) and `lowestKType s l` is `K`-dominant along any ordering `o`
+along which `l` decreases strictly within each `s`-block
 (`TauCeti.isKDominant_lowestKType_of_lt_of_eq`).
 
 ## References
@@ -49,6 +51,12 @@ namespace TauCeti
   · exact hij
   · exact absurd (by simp [paramAddRho_def, twoRhoOn_def, hij] : paramAddRho l i = _) h.ne
   · exact absurd (hfwd hji) (not_lt_of_gt h)
+
+/-- If `l : n → ℤ` is injective, then so is `paramAddRho l`. -/
+theorem paramAddRho_injective {n : Type*} [Fintype n] {l : n → ℤ} (hl : Function.Injective l) :
+    Function.Injective (paramAddRho l) := fun a b hab ↦ hl <| le_antisymm
+  (not_lt.1 fun h ↦ ((paramAddRho_lt_iff l b a).2 h).ne' hab)
+  (not_lt.1 fun h ↦ ((paramAddRho_lt_iff l a b).2 h).ne hab)
 
 /-- `-paramAddRho l` is `K`-dominant along `l` for every signature `s : n → α` and `l : n → ℤ`. -/
 @[simp] theorem isKDominant_neg_paramAddRho {n α : Type*} [Fintype n] (s : n → α) (l : n → ℤ) :
@@ -103,6 +111,14 @@ theorem isKDominant_lowestKType {n α : Type*} [Fintype n] [DecidableEq α] (s :
     omega
   obtain ⟨_, _⟩ := hpar a b
   simp only [lowestKType_def, paramAddRho_def]; omega
+
+/-- For an injective same-parity parameter `l : n → ℤ`, `-lowestKType s l` is `K`-dominant along
+`l`. -/
+theorem isKDominant_neg_lowestKType {n α : Type*} [Fintype n] [DecidableEq α] (s : n → α)
+    {l : n → ℤ} (hl : Function.Injective l) (hpar : ∀ a b, Even (l a - l b)) :
+    IsKDominant s l (-lowestKType s l) :=
+  isKDominant_iff.mpr fun a b hs hab ↦ neg_le_neg <|
+    isKDominant_iff.mp (isKDominant_lowestKType s hl hpar) b a hs.symm (neg_lt_neg hab)
 
 /-- For an injective same-parity parameter `l : n → ℤ` that decreases strictly along `o` within
 each `s`-block, `lowestKType s l` is `K`-dominant along `o`. -/

@@ -96,6 +96,10 @@ Gilbarg–Trudinger, Theorem 8.20.
 * `TauCeti.PDE.exists_ae_ae_value_le_mul_value_lowerOrder`: Moser's Harnack inequality for
   nonnegative solutions with lower-order terms; `TauCeti.PDE.exists_ae_ae_value_le_mul_value` is
   its case `b = 0`, `c = 0`.
+* `TauCeti.PDE.exists_forall_le_mul_of_ae_eq_of_weak_lowerOrder`,
+  `TauCeti.PDE.exists_forall_le_mul_of_ae_eq_of_weak`: the Harnack inequality at every point of
+  `B(x₀, r)`, for a function continuous there that agrees almost everywhere with the solution and
+  is nonnegative on `B(x₀, 4r)`.
 
 ## References
 
@@ -693,7 +697,8 @@ theorem exists_ae_ae_value_le_mul_value_lowerOrder [Nonempty ι] (σ : ℝ) :
   have hx₀ : x₀ ∈ (Omega : Set (EuclideanSpace ℝ ι)) := hball (mem_ball_self (by positivity))
   have hβ0 : 0 ≤ beta := (norm_nonneg _).trans (hb_bound x₀ hx₀)
   have hγ0 : 0 ≤ gamma := (norm_nonneg _).trans (hc_bound x₀ hx₀)
-  refine ae_ae_le_pow_mul_of_forall_mem_closedBall hC₀.le hρ ?_ fun z hz => ?_
+  refine ae_ae_le_pow_mul_of_forall_mem_closedBall
+    (ρ := r / (8 * √(Fintype.card ι : ℝ))) hC₀.le ?_ fun z hz => ?_
   · -- `r < m ρ` since `m > 8 √n`.
     have h8 : 8 * √(Fintype.card ι : ℝ) < m :=
       (Nat.le_ceil _).trans_lt (by simp only [m]; push_cast; linarith)
@@ -737,6 +742,81 @@ theorem exists_ae_ae_value_le_mul_value [Nonempty ι] :
     H (b := 0) (c := 0) (beta := 0) (gamma := 0) h ha aestronglyMeasurable_const
       aestronglyMeasurable_const (fun _ _ => by simp) (fun _ _ => by simp) hu hu0 hball
       (by simp) (by simp)⟩
+
+/-- **Moser's Harnack inequality at every point, with lower-order terms** (Gilbarg–Trudinger,
+Theorem 8.20). Let `σ` be real. There is `C > 0`, depending only on `λ`, `Λ`, `σ`, the dimension
+and the normalization of the additive Haar measure `mu`, with the following property. Let `a` be
+measurable and uniformly elliptic on `Ω` with constants `λ, Λ`, let `b` and `c` be measurable with
+`‖b‖ ≤ β` and `|c| ≤ γ` on `Ω`, let `w ∈ H¹(Ω)` be a weak solution of
+`-∂ᵢ(aⁱʲ ∂ⱼw) + bⁱ ∂ᵢw + c w = 0`, and let `u` agree with `w` almost everywhere on `Ω` and be
+continuous on `B(x₀, r)`. If `B(x₀, 4r) ⊆ Ω`, `βr ≤ σλ`, `γr² ≤ σλ` and `u ≥ 0` on `B(x₀, 4r)`,
+then `u(y) ≤ C u(x)` for all `x, y ∈ B(x₀, r)`. The sign of `u` is only assumed on `B(x₀, 4r)`,
+not on `Ω`. -/
+theorem exists_forall_le_mul_of_ae_eq_of_weak_lowerOrder (σ : ℝ) :
+    ∃ C : ℝ, 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
+      {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+      {c : EuclideanSpace ℝ ι → ℝ} {beta gamma : ℝ} {w : W1p mu Omega 2}
+      {u : EuclideanSpace ℝ ι → ℝ} {x₀ : EuclideanSpace ℝ ι} {r : ℝ},
+      UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam →
+      AEStronglyMeasurable a (mu.restrict Omega) → AEStronglyMeasurable b (mu.restrict Omega) →
+      AEStronglyMeasurable c (mu.restrict Omega) →
+      (∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta) →
+      (∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma) →
+      (∀ v : W1p0 mu Omega 2, energyFormH1 a b c w (v : W1p mu Omega 2) = 0) →
+      W1p.value w =ᵐ[mu.restrict Omega] u → ContinuousOn u (ball x₀ r) →
+      ball x₀ (4 * r) ⊆ (Omega : Set (EuclideanSpace ℝ ι)) →
+      beta * r ≤ σ * lam → gamma * r ^ 2 ≤ σ * lam → (∀ x ∈ ball x₀ (4 * r), 0 ≤ u x) →
+      ∀ y ∈ ball x₀ r, ∀ x ∈ ball x₀ r, u y ≤ C * u x := by
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · refine ⟨1, one_pos, fun {Omega a b c beta gamma w u x₀ r} _ _ _ _ _ _ _ _ _ _ _ _ _ y _ x _ =>
+      ?_⟩
+    rw [Subsingleton.elim y x, one_mul]
+  obtain ⟨C, hC, H⟩ := exists_ae_ae_value_le_mul_value_lowerOrder (mu := mu) (lam := lam)
+    (Lam := Lam) σ
+  refine ⟨C, hC, fun {Omega a b c beta gamma w u x₀ r} h ha hb hc hb_bound hc_bound hw hwu hu
+    hball hβ hγ hu₀ => ?_⟩
+  let U : Opens (EuclideanSpace ℝ ι) := ⟨ball x₀ (4 * r), isOpen_ball⟩
+  have hU : U ≤ Omega := hball
+  have hmono : mu.restrict (ball x₀ (4 * r)) ≤ mu.restrict Omega :=
+    Measure.restrict_mono hball le_rfl
+  have hwuU : W1p.value (W1p.restrictL hU w) =ᵐ[mu.restrict (ball x₀ (4 * r))] u :=
+    (W1p.value_restrictL_ae hU w).trans (ae_restrict_of_ae_restrict_of_subset hball hwu)
+  have hae := H (Omega := U) (x₀ := x₀) (r := r) (h.mono_set hball) (ha.mono_measure hmono)
+    (hb.mono_measure hmono) (hc.mono_measure hmono) (fun x hx => hb_bound x (hball hx))
+    (fun x hx => hc_bound x (hball hx))
+    (fun v => by rw [energyFormH1_restrictL]; exact hw _)
+    (by
+      filter_upwards [hwuU, ae_restrict_mem isOpen_ball.measurableSet] with x hx hxU
+      exact hx ▸ hu₀ x hxU)
+    Subset.rfl hβ hγ
+  rcases le_or_gt r 0 with hr | hr
+  · simp [ball_eq_empty.2 hr]
+  exact hu.forall_le_mul_of_ae_ae isOpen_ball
+    (ae_restrict_of_ae_restrict_of_subset (ball_subset_ball (by linarith)) hwuU) hae
+
+/-- **Moser's Harnack inequality at every point** (Gilbarg–Trudinger, Theorem 8.20). There is
+`C > 0`, depending only on `λ`, `Λ`, the dimension and the normalization of the additive Haar
+measure `mu`, with the following property. Let `a` be measurable and uniformly elliptic on `Ω`
+with constants `λ, Λ`, let `w ∈ H¹(Ω)` be a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼw) = 0`, and let `u`
+agree with `w` almost everywhere on `Ω` and be continuous on `B(x₀, r)`. If `B(x₀, 4r) ⊆ Ω` and
+`u ≥ 0` on `B(x₀, 4r)`, then `u(y) ≤ C u(x)` for all `x, y ∈ B(x₀, r)`. This is the case
+`b = 0`, `c = 0` of `TauCeti.PDE.exists_forall_le_mul_of_ae_eq_of_weak_lowerOrder`. -/
+theorem exists_forall_le_mul_of_ae_eq_of_weak :
+    ∃ C : ℝ, 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
+      {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {w : W1p mu Omega 2}
+      {u : EuclideanSpace ℝ ι → ℝ} {x₀ : EuclideanSpace ℝ ι} {r : ℝ},
+      UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam →
+      AEStronglyMeasurable a (mu.restrict Omega) →
+      (∀ v : W1p0 mu Omega 2, energyFormH1 a 0 0 w (v : W1p mu Omega 2) = 0) →
+      W1p.value w =ᵐ[mu.restrict Omega] u → ContinuousOn u (ball x₀ r) →
+      ball x₀ (4 * r) ⊆ (Omega : Set (EuclideanSpace ℝ ι)) → (∀ x ∈ ball x₀ (4 * r), 0 ≤ u x) →
+      ∀ y ∈ ball x₀ r, ∀ x ∈ ball x₀ r, u y ≤ C * u x := by
+  obtain ⟨C, hC, H⟩ := exists_forall_le_mul_of_ae_eq_of_weak_lowerOrder (mu := mu) (lam := lam)
+    (Lam := Lam) 0
+  exact ⟨C, hC, fun h ha hw hwu hu hball hu₀ =>
+    H (b := 0) (c := 0) (beta := 0) (gamma := 0) h ha aestronglyMeasurable_const
+      aestronglyMeasurable_const (fun _ _ => by simp) (fun _ _ => by simp) hw hwu hu hball
+      (by simp) (by simp) hu₀⟩
 
 end PDE
 

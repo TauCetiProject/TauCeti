@@ -10,9 +10,11 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Formation.FieldArtinMap
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.Reciprocity
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.Restriction
 public import TauCeti.NumberTheory.ClassFieldTheory.LocalExistence.NormSubgroup
+import TauCeti.Algebra.Algebra.Units.Action
+import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.AlgebraicClosure
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.ConjugateSubgroups
 import TauCeti.GroupTheory.Abelianization.Basic
-import TauCeti.Topology.Algebra.ValuativeRel.ContinuousRingHom
+import TauCeti.RingTheory.Norm.Equiv
 
 /-!
 # The absolute local Artin map
@@ -57,7 +59,7 @@ diagram for the norm inside the formation of `K`
 (`TauCeti.ClassFieldTheory.ClassFormation.artinMap_groundNorm`). On ground levels, that norm is
 the field norm `N_{L/K}` (`TauCeti.ClassFieldTheory.groundNorm_layerRestriction_localFormationMap`).
 
-The absolute Artin map is natural in the local field (`artinMap_congr`). A continuous isomorphism
+The absolute Artin map is natural in the local field (`artinMap_congr`). A ring isomorphism
 `e : K ≃+* K'`, extended to the algebraic closures by `e'`, carries `Art_K(x)` to `Art_{K'}(e x)`.
 Conjugation by `e'` is determined only up to an inner automorphism of `G_{K'}`, which is
 invisible in `G_{K'}^ab`. This transports Artin symbols across identifications of local fields,
@@ -82,6 +84,9 @@ for instance from a completion of a number field to a concrete model such as `�
   `TauCeti.ClassFieldTheory.mem_normGroup_of_mk_eq_artinMap_of_fixes`: an element whose Artin
   symbol restricts trivially to (or fixes) a finite Galois extension `M/K` is a norm from `M`, and
   conversely when `M/K` is abelian.
+* `TauCeti.ClassFieldTheory.mem_normGroup_iff_mem_fixingSubgroup_of_mk_eq_artinMap`: for a finite
+  abelian extension `M` of `K` inside the algebraic closure, `x` is a norm from `M` exactly when a
+  lift of `artinMap K x` lies in `M.fixingSubgroup`.
 * `TauCeti.ClassFieldTheory.mem_normGroup_fixedField_iff`: for a finite abelian extension `M/K`,
   an element is a norm from the fixed field of `H ≤ Gal(M/K)` exactly when its norm residue
   symbol lies in `H`.
@@ -96,7 +101,9 @@ for instance from a completion of a number field to a concrete model such as `�
 * `TauCeti.ClassFieldTheory.artinMap_norm`: the absolute local Artin map is functorial for the
   norm of a finite extension.
 * `TauCeti.ClassFieldTheory.artinMap_congr`: the absolute local Artin map is natural for
-  continuous isomorphisms of local fields.
+  isomorphisms of local fields.
+* `TauCeti.ClassFieldTheory.mk_eq_artinMap_smul`: for `L/K` normal, conjugation by `g ∈ G_K` on
+  `G_L^ab` corresponds to the action of the image of `g` in `Gal(L/K)` on `Lˣ`.
 
 ## References
 
@@ -240,20 +247,28 @@ theorem mem_normGroup_of_mk_eq_artinMap_of_fixes {x : Kˣ} (σ : Field.absoluteG
     (M : IntermediateField K (AlgebraicClosure K)) [FiniteDimensional K M] [IsGalois K M]
     (hσM : ∀ z : M, DFunLike.coe (F := Gal(AlgebraicClosure K/K)) σ (z : AlgebraicClosure K) = z) :
     x ∈ normGroup K M := by
-  -- `M` is separable over `K`, so it embeds in the separable closure.
-  let ι : M →ₐ[K] SeparableClosure K :=
-    M.val.codRestrict (separableClosure K (AlgebraicClosure K)).toSubalgebra
-      fun z ↦ mem_separableClosure_iff.2 ((Algebra.IsSeparable.isSeparable K z).map M.val
-        M.val.injective)
-  refine mem_normGroup_of_mk_eq_artinMap_of_restrictNormalHom_eq_one K M ι σ hσ ?_
-  refine AlgEquiv.ext fun y ↦ ι.injective <|
-    (ι.restrictNormalHom_commutes _ y).trans (Subtype.ext ?_)
-  rw [AlgEquiv.one_apply]
-  refine (coe_absoluteGaloisGroupRestrictEquiv_apply K σ (ι y)).trans ?_
-  have hιy : ((ι y : SeparableClosure K) : AlgebraicClosure K) = y :=
-    AlgHom.coe_codRestrict _ _ _ y
-  rw [hιy, hσM y]
-  exact hιy.symm
+  refine mem_normGroup_of_mk_eq_artinMap_of_restrictNormalHom_eq_one K M
+    (IntermediateField.inclusion (le_separableClosure K (AlgebraicClosure K) M)) σ hσ ?_
+  rw [restrictNormalHom_inclusion_absoluteGaloisGroupRestrictEquiv K M σ]
+  exact AlgEquiv.ext fun z ↦ Subtype.ext <|
+    (AlgEquiv.restrictNormalHom_apply M σ z).trans (hσM z)
+
+/-- **The abelian norm criterion inside the algebraic closure.** Let `M` be a finite abelian
+extension of `K` inside `AlgebraicClosure K`, and let `σ` represent the absolute Artin symbol of
+`x ∈ Kˣ`. Then `x` is a norm from `M` exactly when `σ` fixes `M` pointwise. -/
+theorem mem_normGroup_iff_mem_fixingSubgroup_of_mk_eq_artinMap {x : Kˣ}
+    (σ : Field.absoluteGaloisGroup K)
+    (hσ : (σ : Field.absoluteGaloisGroupAbelianization K) = artinMap K x)
+    (M : IntermediateField K (AlgebraicClosure K)) [FiniteDimensional K M]
+    [IsAbelianGalois K M] :
+    x ∈ normGroup K M ↔ σ ∈ M.fixingSubgroup := by
+  -- `Field.absoluteGaloisGroup K` is defined as `Gal(AlgebraicClosure K/K)`, so `σ` is an element
+  -- of the domain of `AlgEquiv.restrictNormalHom M`.
+  have h := MonoidHom.mem_ker (f := AlgEquiv.restrictNormalHom M) (x := σ)
+  rw [IntermediateField.restrictNormalHom_ker] at h
+  rw [mem_normGroup_iff_restrictNormalHom_eq_one_of_mk_eq_artinMap K M _ σ hσ,
+    restrictNormalHom_inclusion_absoluteGaloisGroupRestrictEquiv K M σ]
+  exact h.symm
 
 variable {K} {M : Type*} [Field M] [Algebra K M] [FiniteDimensional K M] [IsAbelianGalois K M] in
 /-- **Norms from a subextension of an abelian extension.** Let `M/K` be a finite abelian extension
@@ -366,7 +381,7 @@ section Norm
 
 variable {K} (L : Type) [Field L] [Algebra K L] [FiniteDimensional K L]
   (iota : L →ₐ[K] SeparableClosure K) [ValuativeRel L] [TopologicalSpace L]
-  [IsNonarchimedeanLocalField L] [ValuativeExtension K L]
+  [IsNonarchimedeanLocalField L]
 
 /-- The norm functoriality of the absolute Artin maps of the local class formations of `L` and
 `K`, read in the finite quotient of `G_K^ab` cut out by an open normal subgroup
@@ -477,7 +492,7 @@ variable {K} {K' : Type} [Field K'] [ValuativeRel K'] [TopologicalSpace K']
   [IsNonarchimedeanLocalField K']
 
 /-- **The absolute local Artin map is natural in the local field.** Let `e : K ≃+* K'` be a
-continuous isomorphism of nonarchimedean local fields and `e'` an extension of `e` to the algebraic
+ring isomorphism of nonarchimedean local fields and `e'` an extension of `e` to the algebraic
 closures. If `σ ∈ G_K` represents the absolute Artin symbol of `x ∈ Kˣ`, then its conjugate
 `σ' = e' ∘ σ ∘ e'⁻¹ ∈ G_{K'}` represents the absolute Artin symbol of `e x`:
 
@@ -486,9 +501,9 @@ Art_{K'} (e x) = e' ∘ Art_K (x) ∘ e'⁻¹.
 ```
 
 Two extensions of `e` differ by an element of `G_{K'}`, and conjugation by it is invisible in
-`G_{K'}^ab`, so every extension `e'` is allowed. Continuity of `e` is what makes it compatible
-with the valuations of `K` and `K'`. -/
-theorem artinMap_congr (e : K ≃+* K') (he : Continuous e)
+`G_{K'}^ab`, so every extension `e'` is allowed. Continuity of `e` is not assumed: it is automatic,
+as `e` is compatible with the valuations (`ValuativeExtension.of_isNonarchimedeanLocalField`). -/
+theorem artinMap_congr (e : K ≃+* K')
     (e' : AlgebraicClosure K ≃+* AlgebraicClosure K')
     (he' : ∀ c : K, e' (algebraMap K (AlgebraicClosure K) c) =
       algebraMap K' (AlgebraicClosure K') (e c))
@@ -501,21 +516,49 @@ theorem artinMap_congr (e : K ≃+* K') (he : Continuous e)
   let _ : Algebra K' K := e.symm.toRingHom.toAlgebra
   let eA : K' ≃ₐ[K'] K := AlgEquiv.ofCommutes (e := e.symm) fun _ ↦ rfl
   have : FiniteDimensional K' K := eA.toLinearEquiv.finiteDimensional
-  have : ValuativeExtension K' K := ⟨fun {a b} ↦ by
-    rw [RingHom.algebraMap_toAlgebra, ← e.toRingHom.map_vle_map_iff_of_continuous he]
-    simp⟩
   let iota : K →ₐ[K'] SeparableClosure K' := (Algebra.ofId K' (SeparableClosure K')).comp eA.symm
   -- Along `iota`, `absoluteGaloisGroupExtend` is conjugation by `e'` up to an inner automorphism,
   -- and the norm of `K/K'` is `e`, so `artinMap_norm` gives the claim.
-  obtain ⟨γ, hγ⟩ := exists_absoluteGaloisGroupExtend_eq_conj K' K iota e' he'
-  have hnorm : Algebra.normUnits K' x = Units.map e.toMonoidHom x := by
-    ext
-    rw [Algebra.coe_normUnits, ← eA.apply_symm_apply (x : K), Algebra.norm_eq_of_algEquiv,
-      Algebra.norm_self, MonoidHom.id_apply, Units.coe_map]
-    -- `eA⁻¹` is `e` as a function.
-    rfl
+  obtain ⟨γ, -, hγ⟩ := exists_absoluteGaloisGroupExtend_eq_conj K' K iota e' he'
+  -- `eA⁻¹` is `e` as a function.
+  have hnorm : Algebra.normUnits K' x = Units.map e.toMonoidHom x :=
+    eA.symm.normUnits_eq_map x
   rw [← hnorm, ← artinMap_norm K iota x σ hσ, hγ σ σ' hσσ', QuotientGroup.mk_mul,
     QuotientGroup.mk_mul, QuotientGroup.mk_inv, mul_inv_cancel_comm]
+
+/-- **The absolute local Artin map is equivariant.** Let `L` be a nonarchimedean local field, finite
+and normal over a field `K` and embedded in `Kˢ` by `ι`. If `τ ∈ G_L` represents the absolute Artin
+symbol of `x ∈ Lˣ`, then the conjugate of `τ` by `g ∈ G_K` represents the absolute Artin symbol of
+`h x`, for `h` the image of `g` in `Gal(L/K)`. -/
+theorem mk_eq_artinMap_smul {K L : Type} [Field K] [Field L] [ValuativeRel L] [TopologicalSpace L]
+    [IsNonarchimedeanLocalField L] [Algebra K L] [FiniteDimensional K L] [Normal K L]
+    (ι : L →ₐ[K] SeparableClosure K) (g : Field.absoluteGaloisGroup K)
+    {τ τ' : Field.absoluteGaloisGroup L} {x : Lˣ}
+    (hτ : (τ : Field.absoluteGaloisGroupAbelianization L) = artinMap L x)
+    (hτ' : absoluteGaloisGroupExtend K L ι τ' = g * absoluteGaloisGroupExtend K L ι τ * g⁻¹) :
+    (τ' : Field.absoluteGaloisGroupAbelianization L) =
+      artinMap L (ι.restrictNormalHom (absoluteGaloisGroupRestrictEquiv K g) • x) := by
+  -- `G_K` acts on the algebraic closure of `L` through its identification `ψ` with that of `K`.
+  let ψ := algebraicClosureRingEquiv K L ι
+  let a := Field.absoluteGaloisGroup.toAlgEquiv g
+  rw [← AlgEquiv.unitsMap_toRingEquiv]
+  refine artinMap_congr _ ((ψ.trans a.toRingEquiv).trans ψ.symm) (fun c ↦ ?_) x τ τ' (fun y ↦ ?_) hτ
+  · apply ψ.injective
+    simp only [RingEquiv.trans_apply, RingEquiv.apply_symm_apply, AlgEquiv.coe_toRingEquiv, ψ, a]
+    rw [algebraicClosureRingEquiv_algebraMap, algebraicClosureRingEquiv_algebraMap,
+      ι.restrictNormalHom_commutes]
+    -- `rw` does not reach this goal: `g` lies in `Field.absoluteGaloisGroup K`, which is
+    -- `Gal(AlgebraicClosure K/K)` by definition only, and `toAlgEquiv g` is `g`.
+    exact (coe_absoluteGaloisGroupRestrictEquiv_apply K _ (ι c)).symm
+  · have h (z) : Field.absoluteGaloisGroup.toAlgEquiv (absoluteGaloisGroupExtend K L ι τ') (a z) =
+        a (Field.absoluteGaloisGroup.toAlgEquiv (absoluteGaloisGroupExtend K L ι τ) z) := by
+      simpa only [map_mul, AlgEquiv.mul_apply] using DFunLike.congr_fun
+        (congrArg Field.absoluteGaloisGroup.toAlgEquiv (eq_mul_inv_iff_mul_eq.1 hτ')) z
+    apply ψ.injective
+    simp only [Field.absoluteGaloisGroup.toRingEquiv_apply, RingEquiv.trans_apply,
+      AlgEquiv.coe_toRingEquiv, RingEquiv.apply_symm_apply]
+    rw [← absoluteGaloisGroupExtend_apply_algebraicClosureRingEquiv,
+      ← absoluteGaloisGroupExtend_apply_algebraicClosureRingEquiv, RingEquiv.apply_symm_apply, h]
 
 end Congr
 

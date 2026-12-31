@@ -11,9 +11,10 @@ public import Mathlib.GroupTheory.SpecificGroups.Quaternion
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Aut
 public import TauCeti.AlgebraicGeometry.EllipticCurve.CurveX3SubX
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Supersingular
+import TauCeti.Algebra.Group.Units.Basic
+import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 import Mathlib.AlgebraicGeometry.EllipticCurve.IsomOfJ
 import Mathlib.NumberTheory.LegendreSymbol.AddCharacter
-import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 
 /-!
 # The curve `y² = x³ - x` in characteristic three
@@ -75,17 +76,14 @@ field `𝔽₃`. -/
 theorem smul_curve_eq_curve_iff_of_char_three {C : VariableChange R} :
     C • curve R = curve R ↔ C.u ^ 4 = 1 ∧ C.r ^ 3 = C.r ∧ C.s = 0 ∧ C.t = 0 := by
   have h3 : (3 : R) = 0 := CharP.ofNat_eq_zero R 3
-  -- The coefficient laws, with the unit factor `u⁻ⁿ` cancelled.
-  have hu (n : ℕ) {a b : R} : ((C.u⁻¹ : Rˣ) : R) ^ n * a = b ↔ a = (C.u : R) ^ n * b := by
-    rw [← Units.val_pow_eq_pow_val, ← Units.val_pow_eq_pow_val, inv_pow,
-      Units.inv_mul_eq_iff_eq_mul]
   rw [WeierstrassCurve.ext_iff]
   simp only [variableChange_a₁, variableChange_a₂, variableChange_a₃, variableChange_a₄,
     variableChange_a₆, curve_a₁, curve_a₂, curve_a₃, curve_a₄, curve_a₆]
   constructor
   · rintro ⟨h₁, -, h₃, h₄, h₆⟩
-    rw [← pow_one ((C.u⁻¹ : Rˣ) : R), hu] at h₁
-    rw [hu] at h₃ h₄ h₆
+    -- The coefficient laws, with the unit factor `u⁻ⁿ` cancelled.
+    rw [← pow_one ((C.u⁻¹ : Rˣ) : R), Units.inv_pow_mul_eq_iff_eq_pow_mul] at h₁
+    rw [Units.inv_pow_mul_eq_iff_eq_pow_mul] at h₃ h₄ h₆
     -- `2 = -1` is a unit, so the laws for `a₁` and `a₃` force `s = t = 0`.
     have hs : C.s = 0 := by linear_combination C.s * h3 - h₁
     have ht : C.t = 0 := by linear_combination C.t * h3 - h₃
@@ -95,7 +93,7 @@ theorem smul_curve_eq_curve_iff_of_char_three {C : VariableChange R} :
     linear_combination h₄ - C.r ^ 2 * h3
   · rintro ⟨hu4, hr, hs, ht⟩
     have hu4' : (C.u : R) ^ 4 = 1 := by rw [← Units.val_pow_eq_pow_val, hu4, Units.val_one]
-    refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> simp only [hs, ht, hu]
+    refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> simp only [hs, ht, Units.inv_pow_mul_eq_iff_eq_pow_mul]
     · ring
     · linear_combination C.r * h3
     · ring
@@ -331,12 +329,8 @@ end Dicyclic
 /-- **Over `𝔽₉` the curve `y² = x³ - x` has twelve automorphisms**: `𝔽₉` has characteristic three
 and contains a square root of `-1`, since `9 ≡ 1 mod 4`. -/
 theorem card_autGroup_curve_galoisField_three_two :
-    Nat.card (curve (GaloisField 3 2)).autGroup = 12 := by
-  have : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
-  let _ := Fintype.ofFinite (GaloisField 3 2)
-  refine card_autGroup_curve_of_char_three (FiniteField.isSquare_neg_one_iff.mpr ?_)
-  rw [← Nat.card_eq_fintype_card, GaloisField.card 3 2 (by norm_num)]
-  norm_num
+    Nat.card (curve (GaloisField 3 2)).autGroup = 12 :=
+  card_autGroup_curve_of_char_three FiniteField.isSquare_neg_one_galoisField_three_two
 
 /-! ### Ellipticity and the `j`-invariant -/
 

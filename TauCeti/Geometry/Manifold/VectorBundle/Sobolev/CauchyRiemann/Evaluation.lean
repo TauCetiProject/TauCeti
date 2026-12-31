@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.Module
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Fredholm
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Regularity
 import Mathlib.SetTheory.Cardinal.Embedding
-import TauCeti.Geometry.Manifold.Connected
+import TauCeti.Geometry.Manifold.ModelWithCorners.Perfect
 import TauCeti.Topology.VectorBundle.FiniteDimensional
 
 /-!
@@ -204,7 +204,7 @@ operator on a complex line bundle `L` of degree `d = c₁(L)[M]` has real dimens
 `2 (d + 1)`, and is zero if `d < 0`: evaluation at `d + 1` distinct points is injective. -/
 theorem finrank_ker_sobolevL_le (hp : 1 < p) :
     finrank ℝ (hD.sobolevL A hDs volume p).ker ≤ 2 * (d + 1).toNat := by
-  have : Infinite M := infinite_of_nontrivial_model (E := ℂ)
+  have : Infinite M := 𝓘(ℝ, ℂ).infinite_of_nontrivial (M := M)
   -- Any `d + 1` distinct points of the infinite surface `M`.
   let x : Fin (d + 1).toNat ↪ M := Fin.valEmbedding.trans (Infinite.natEmbedding M)
   have := VectorBundle.finiteDimensional_pi ℝ ℂ L x
@@ -238,12 +238,9 @@ theorem sobolevL_surjective_of_le_index (hp : 1 < p) (hp_top : p ≠ ⊤) (hd₁
   have hk := finrank_ker_sobolevL_le A hD hDs hd hp
   rw [ContinuousLinearMap.index_eq_finrank_sub] at hind
   -- The cokernel has dimension at most `dim ker - ind ≤ 0`.
-  have hc : Subsingleton (_ ⧸ LinearMap.range
-      (hD.sobolevL A hDs volume p :
-        SobolevSection A volume p 1 →ₗ[ℝ] zeroOneSobolevSections A volume p 0)) := by
-    rw [← Module.finrank_zero_iff (R := ℝ)]
-    omega
-  rwa [Submodule.Quotient.subsingleton_iff, LinearMap.range_eq_top] at hc
+  exact (LinearMap.surjective_iff_finrank_coker_eq_zero
+    (hD.sobolevL A hDs volume p :
+      SobolevSection A volume p 1 →ₗ[ℝ] zeroOneSobolevSections A volume p 0)).2 (by omega)
 
 include hD hDs hd in
 /-- Under the hypotheses of
@@ -264,7 +261,7 @@ theorem kerSobolevLEval_surjective_of_le_index (hp : 1 < p) {ι : Type*} [Finite
     (hx : Injective x) (hcard : Nat.card ι ≤ d + 1)
     (hind : 2 * (d + 1) ≤ (hD.sobolevL A hDs volume p).index) :
     Surjective (kerSobolevLEval A hD hDs hp x) := by
-  have : Infinite M := infinite_of_nontrivial_model (E := ℂ)
+  have : Infinite M := 𝓘(ℝ, ℂ).infinite_of_nontrivial (M := M)
   -- Complete `x` to a family `z` of `d + 1` distinct points.
   set m := (d + 1).toNat - Nat.card ι
   obtain ⟨y, hy⟩ := Fin.Embedding.exists_embedding_disjoint_range_of_add_le_ENat_card

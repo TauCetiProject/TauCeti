@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Group.Action.Pointwise.Finset
 public import Mathlib.Algebra.Pointwise.Stabilizer
 public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.GroupTheory.GroupAction.Basic
+public import Mathlib.GroupTheory.GroupAction.FixingSubgroup
 public import Mathlib.GroupTheory.Index
 public import Mathlib.GroupTheory.QuotientGroup.Basic
 public import Mathlib.SetTheory.Cardinal.Finite
@@ -54,7 +55,9 @@ Over a single point the stabiliser also counts the group elements carrying a bas
 subset of its orbit: each target point is reached by exactly one coset of the stabiliser.
 
 The stabilizer of a point for the action of a subgroup `H` is, inside the ambient group, the
-intersection of `H` with the ambient stabilizer (`Subgroup.map_subtype_stabilizer`).
+intersection of `H` with the ambient stabilizer (`Subgroup.map_subtype_stabilizer`). For an action
+of a subgroup `K` on another space, the stabilizer of a point, viewed in the ambient group, is all
+of `K` exactly when `K` fixes the point (`Subgroup.map_subtype_stabilizer_eq_self_iff`).
 
 A set is stabilized by a group element exactly when the element and its inverse both map the set
 into itself; this is how stabilizers of sets are compared with monoids of maps preserving a set.
@@ -94,6 +97,11 @@ faithfully and transitively, normality of that pullback is equivalent to freenes
   stabilizer of `g • a` is `K` exactly when `g` normalizes `K`.
 * `MulAction.stabilizer_mul_smul_eq`, `MulAction.stabilizer_inv_smul_eq`: having conjugate
   stabilizers, witnessed by a translate, is transitive and symmetric.
+* `MulAction.exists_stabilizer_smul_lt_smul_iff`: whether a translate of `y` has a stabilizer
+  strictly contained in that of `x` only depends on the orbit of `x`.
+* `Subgroup.map_subtype_stabilizer_eq_self_iff`, `Subgroup.map_subtype_stabilizer_lt_self_iff`:
+  for an action of a subgroup `K`, the stabilizer of a point is all of `K` exactly when `K` fixes
+  the point, and a proper subgroup of `K` otherwise.
 * `TauCeti.conj_smul_eq_conj_smul_of_smul_eq`: if the stabilizer of `a` normalizes `T`, then the
   conjugate `g T g⁻¹` depends only on `g • a`.
 * `TauCeti.mem_stabilizer_set_iff_mapsTo`: an element stabilizes a set if and only if it and its
@@ -149,6 +157,10 @@ faithfully and transitively, normality of that pullback is equivalent to freenes
   conjugation by `g` is the bijection.
 * `MulAction.normal_stabilizer_iff_isCancelSMul`: for a faithful transitive action, a point
   stabiliser is normal if and only if the action is free.
+* `MulAction.stabilizer_filter_mem`: a subgroup `H` of a finite group, as a finset, has stabilizer
+  `H` under left translation.
+* `MulAction.mem_orbit_filter_mem`: in a finite commutative group, a finset of `|H|` elements stable
+  under translation by a subgroup `H` is a translate of `H`.
 * `MonoidHom.comap_stabilizer_rangeRestrict`, `MonoidHom.comap_stabilizer_eq_ker_iff`, and
   `MonoidHom.normal_comap_stabilizer_iff_isCancelSMul`: the pullback of a point stabiliser along
   `ρ : G →* H` agrees with pulling back the stabiliser in `ρ.range` along `ρ.rangeRestrict`,
@@ -295,6 +307,22 @@ the point. -/]
 theorem map_subtype_stabilizer (H : Subgroup G) (x : X) :
     (stabilizer H x).map H.subtype = H ⊓ stabilizer G x := by
   rw [← stabilizer_subgroupOf, subgroupOf_map_subtype, inf_comm]
+
+/-- For an action of a subgroup `K` on `Z`, the stabilizer of `z`, viewed as a subgroup of the
+ambient group, is all of `K` exactly when `K` fixes `z`. -/
+theorem map_subtype_stabilizer_eq_self_iff {Z : Type*} {K : Subgroup G} [MulAction K Z] {z : Z} :
+    (stabilizer K z).map K.subtype = K ↔ ∀ k : K, k • z = z := by
+  refine ⟨fun h k ↦ ?_, fun hz ↦ le_antisymm (map_subtype_le _) fun k hk ↦ ⟨⟨k, hk⟩, hz _, rfl⟩⟩
+  obtain ⟨k', hk', hkk'⟩ : (k : G) ∈ (stabilizer K z).map K.subtype := by
+    rw [h]
+    exact k.property
+  exact Subtype.ext hkk' ▸ hk'
+
+/-- For an action of a subgroup `K` on `Z`, the stabilizer of `z`, viewed as a subgroup of the
+ambient group, is a proper subgroup of `K` exactly when `K` does not fix `z`. -/
+theorem map_subtype_stabilizer_lt_self_iff {Z : Type*} {K : Subgroup G} [MulAction K Z] {z : Z} :
+    (stabilizer K z).map K.subtype < K ↔ ∃ k : K, k • z ≠ z := by
+  rw [(map_subtype_le _).lt_iff_ne, Ne, map_subtype_stabilizer_eq_self_iff, not_forall]
 
 end Subgroup
 
@@ -444,6 +472,20 @@ theorem stabilizer_inv_smul_eq {x y : α} {g : G}
   rw [stabilizer_smul_eq_stabilizer_map_conj, ← hg, ← stabilizer_smul_eq_stabilizer_map_conj,
     inv_smul_smul]
 
+/-- **Strict subconjugacy of stabilizers only depends on orbits.** Some translate of `y` has a
+stabilizer strictly contained in `G_(g • x)` exactly when some translate of `y` has a stabilizer
+strictly contained in `G_x`. -/
+theorem exists_stabilizer_smul_lt_smul_iff {x y : α} (g : G) :
+    (∃ h : G, stabilizer G (h • y) < stabilizer G (g • x)) ↔
+      ∃ h : G, stabilizer G (h • y) < stabilizer G x := by
+  have hc (h : G) : stabilizer G ((g * h) • y) < stabilizer G (g • x) ↔
+      stabilizer G (h • y) < stabilizer G x := by
+    rw [mul_smul, stabilizer_smul_eq_stabilizer_map_conj (g := g),
+      stabilizer_smul_eq_stabilizer_map_conj (g := g),
+      Subgroup.map_lt_map_iff_of_injective (MulAut.conj g).injective]
+  refine ⟨fun ⟨h, hh⟩ ↦ ⟨g⁻¹ * h, (hc _).1 (by rwa [mul_inv_cancel_left])⟩,
+    fun ⟨h, hh⟩ ↦ ⟨g * h, (hc h).2 hh⟩⟩
+
 /-- A point stabilizer `stabilizer G a` is self-normalizing if and only if no translate `g • a`
 distinct from `a` has the same stabilizer as `a`. -/
 theorem normalizer_stabilizer_eq_self_iff (a : α) :
@@ -468,6 +510,38 @@ theorem normal_stabilizer_iff_isCancelSMul [FaithfulSMul G α] [IsPretransitive 
     exact hx
   · rw [IsCancelSMul.stabilizer_eq_bot]
     infer_instance
+
+section Finset
+
+variable [Fintype G] [DecidableEq G]
+
+open scoped Pointwise
+
+/-- A subgroup `H` of a finite group, as a finset, has stabilizer `H` under left translation. This
+is `MulAction.stabilizer_subgroup` for finsets. -/
+@[to_additive (attr := simp) /-- An additive subgroup `H` of a finite additive group, as a finset,
+has stabilizer `H` under left translation. This is `AddAction.stabilizer_addSubgroup` for
+finsets. -/]
+theorem stabilizer_filter_mem (H : Subgroup G) [DecidablePred (· ∈ H)] :
+    stabilizer G (Finset.univ.filter (· ∈ H)) = H := by
+  rw [← stabilizer_coe_finset, Finset.coe_filter_univ]
+  exact stabilizer_subgroup H
+
+/-- In a finite commutative group, a finset of `|H|` elements stable under translation by a subgroup
+`H` is a translate of `H`. -/
+@[to_additive /-- In a finite commutative additive group, a finset of `|H|` elements stable under
+translation by an additive subgroup `H` is a translate of `H`. -/]
+theorem mem_orbit_filter_mem [IsMulCommutative G] {H : Subgroup G} [DecidablePred (· ∈ H)]
+    {S : Finset G} (hS : ∀ h ∈ H, h • S = S) (hcard : S.card = Nat.card H) :
+    S ∈ orbit G (Finset.univ.filter (· ∈ H)) := by
+  obtain ⟨r, hr⟩ := Finset.card_pos.1 (hcard ▸ Nat.card_pos)
+  refine ⟨r, Finset.eq_of_subset_of_card_le (fun c hc ↦ ?_) ?_⟩
+  · obtain ⟨h, hh, rfl⟩ := Finset.mem_smul_finset.1 hc
+    rw [← hS h (Finset.mem_filter.1 hh).2, smul_eq_mul, mul_comm' r h]
+    exact Finset.smul_mem_smul_finset hr
+  · rw [Finset.card_smul_finset, hcard, Nat.card_eq_fintype_card, Fintype.card_subtype]
+
+end Finset
 
 end MulAction
 
@@ -847,3 +921,22 @@ theorem coe_stabilizerEquivTransporter_symm_apply {G X : Type*} [Group G] [MulAc
 end MulAction
 
 end
+
+open MulAction
+open scoped Pointwise
+
+/-- If an element swaps two distinct points, their pointwise stabilizer has index two
+in their setwise stabilizer. -/
+public theorem Ne.relIndex_fixingSubgroup_pair_stabilizer {G X : Type*} [Group G] [MulAction G X]
+    {x y : X} (hxy : x ≠ y) (hswap : ∃ g : G, g • x = y ∧ g • y = x) :
+    (fixingSubgroup G {x, y}).relIndex (stabilizer G ({x, y} : Set X)) = 2 := by
+  obtain ⟨g, hsx, hsy⟩ := hswap
+  refine Subgroup.relIndex_eq_two_iff_exists_notMem_and.mpr ⟨g, ?_, ?_, ?_⟩
+  · rw [mem_stabilizer_iff, Set.smul_set_insert, Set.smul_set_singleton, hsx, hsy, Set.pair_comm]
+  · intro h
+    exact hxy ((mem_fixingSubgroup_iff _).mp h x (by simp) |>.symm.trans hsx)
+  · intro b hb
+    rw [mem_stabilizer_iff, Set.smul_set_insert, Set.smul_set_singleton, Set.pair_eq_pair_iff] at hb
+    simp only [mem_fixingSubgroup_iff, Set.forall_mem_insert, Set.forall_mem_singleton,
+      mul_smul, hsx, hsy]
+    exact hb.elim Or.inr fun h ↦ Or.inl h.symm

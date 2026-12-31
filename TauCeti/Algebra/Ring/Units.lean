@@ -24,12 +24,14 @@ than `±1` is not its own inverse in the form `u - u⁻¹ ≠ 0`, as used for qu
 `δ = u + u⁻¹`.
 It finally records that a pair of units `r + s = 1` gives the pair `r⁻¹ + (-(s r⁻¹)) = 1`, the
 step reducing the Steinberg relation for the tame symbol from negative to positive order.
-If the commutator of `p` with a unit `u` is `u`, then that of `p` with `u⁻¹` is `-u⁻¹`.
+If the commutator of `p` with a unit `u` is `u`, then that of `p` with `u⁻¹` is `-u⁻¹`; this is
+also stated with a further factor on the right, to move `p` past `u⁻¹` inside a product.
 Cancelling a nonzero factor `x` in `(u x) S = -(c x)`, with `u` and `c` units, shows that `S` is
 a unit, as used for the Eisenstein presentation of a totally ramified extension.
 
 ## Main results
 
+* `TauCeti.isUnit_of_mul_self_eq_neg_one`: a square root of `-1` is a unit.
 * `TauCeti.isUnit_one_sub_mul_comm`: `IsUnit (1 - a * b) ↔ IsUnit (1 - b * a)`.
 * `TauCeti.isUnit_one_add_mul_comm`: `IsUnit (1 + a * b) ↔ IsUnit (1 + b * a)`.
 * `TauCeti.isUnit_of_mul_eq_neg_mul`: in a commutative ring without zero divisors, `(u x) S =
@@ -37,12 +39,17 @@ a unit, as used for the Eisenstein presentation of a totally ramified extension.
 * `Units.ne_neg_self_of_two_ne_zero`: when `2 ≠ 0` in a ring, no unit equals its negative.
 * `Units.val_sub_val_inv_ne_zero`: in a ring without zero divisors, a unit `u ≠ ±1` satisfies
   `u - u⁻¹ ≠ 0`.
-* `Units.val_mul_val_add_val_inv`: for any unit `q` in a ring, `q * (q + q⁻¹) = 1 + q ^ 2`.
+* `Units.val_mul_val_add_val_inv`: for any unit `q` in a semiring, `q * (q + q⁻¹) = 1 + q ^ 2`.
+* `Units.add_val_inv_div_add_val_inv`: for a unit `q` of a field,
+  `(z + q⁻¹) / (q + q⁻¹) = (1 + q * z) / (1 + q ^ 2)`.
 * `Units.val_mul_val_sub_val_inv`: for any unit `q` in a ring, `q * (q - q⁻¹) = q ^ 2 - 1`.
 * `Units.val_inv_mul_eq_val_add_val_inv`: if `u = 1 + q ^ 2`, then `q⁻¹ * u = q + q⁻¹`.
 * `Units.val_inv_add_val_neg_mul_inv_eq_one`: if `r + s = 1` for units, then
   `r⁻¹ + (-(s r⁻¹)) = 1`.
 * `Units.mul_inv_eq_inv_mul_sub_inv`: if `[p, u] = u` for a unit `u`, then `[p, u⁻¹] = -u⁻¹`.
+* `Units.mul_inv_mul_eq_inv_mul_mul_sub_inv_mul`: the same relation multiplied by `x` on the right,
+  `p * (u⁻¹ * x) = u⁻¹ * (p * x) - u⁻¹ * x`.
+* `Units.dvd_val_inv_sub_one_iff`: `a ∣ u⁻¹ - 1 ↔ a ∣ u - 1` for a unit `u`.
 -/
 
 public section
@@ -53,6 +60,11 @@ theorem IsUnit.of_eq_one_or_eq_neg_one {M : Type*} [Monoid M] [HasDistribNeg M] 
   h.elim (· ▸ isUnit_one) (· ▸ isUnit_neg_one)
 
 namespace TauCeti
+
+/-- A square root of `-1` is a unit. -/
+lemma isUnit_of_mul_self_eq_neg_one {M : Type*} [Monoid M] [HasDistribNeg M] {x : M}
+    (hx : x * x = -1) : IsUnit x :=
+  isUnit_mul_self_iff.mp (hx.symm ▸ isUnit_neg_one)
 
 variable {R : Type*} [Ring R]
 
@@ -79,12 +91,19 @@ end TauCeti
 
 namespace Units
 
-variable {R : Type*} [Ring R]
-
-/-- For any unit `q` in a ring, `q * (q + q⁻¹) = 1 + q ^ 2`. -/
-theorem val_mul_val_add_val_inv (q : Rˣ) :
+/-- For any unit `q` in a semiring, `q * (q + q⁻¹) = 1 + q ^ 2`. -/
+theorem val_mul_val_add_val_inv {R : Type*} [Semiring R] (q : Rˣ) :
     (q : R) * ((q : R) + ↑q⁻¹) = 1 + (q : R) ^ 2 := by
   rw [mul_add, q.mul_inv, sq, add_comm]
+
+variable {R : Type*} [Ring R]
+
+/-- For a unit `q` of a field,
+`(z + q⁻¹) / (q + q⁻¹) = (1 + q * z) / (1 + q ^ 2)`. -/
+theorem add_val_inv_div_add_val_inv {K : Type*} [Field K] (q : Kˣ) (z : K) :
+    (z + ↑q⁻¹) / ((q : K) + ↑q⁻¹) = (1 + q * z) / (1 + (q : K) ^ 2) := by
+  rw [← q.val_mul_val_add_val_inv, ← mul_div_mul_left _ _ q.ne_zero,
+    mul_add, q.mul_inv, add_comm]
 
 /-- For any unit `q` in a ring, `q * (q - q⁻¹) = q ^ 2 - 1`. -/
 theorem val_mul_val_sub_val_inv (q : Rˣ) :
@@ -111,6 +130,19 @@ theorem mul_inv_eq_inv_mul_sub_inv {p : R} {u : Rˣ} (h : p * u = u * p + u) :
   have h' := congr(↑u⁻¹ * $h * ↑u⁻¹)
   simp only [mul_add, add_mul, mul_assoc, Units.mul_inv, mul_one, Units.inv_mul_cancel_left] at h'
   rw [h', add_sub_cancel_right]
+
+/-- If `p u = u p + u`, that is `[p, u] = u`, then `p (u⁻¹ x) = u⁻¹ (p x) - u⁻¹ x` for every `x`:
+the form of `Units.mul_inv_eq_inv_mul_sub_inv` for products associated to the right. -/
+theorem mul_inv_mul_eq_inv_mul_mul_sub_inv_mul {p : R} {u : Rˣ} (h : p * u = u * p + u) (x : R) :
+    p * (↑u⁻¹ * x) = ↑u⁻¹ * (p * x) - ↑u⁻¹ * x := by
+  rw [← mul_assoc, mul_inv_eq_inv_mul_sub_inv h, sub_mul, mul_assoc]
+
+/-- A unit is congruent to `1` modulo `a` exactly when its inverse is: `u⁻¹ - 1` is `u - 1` times
+the unit `-u⁻¹`. -/
+theorem dvd_val_inv_sub_one_iff {a : R} {u : Rˣ} : a ∣ (↑u⁻¹ : R) - 1 ↔ a ∣ (u : R) - 1 := by
+  have h : (↑u⁻¹ : R) - 1 = -(((u : R) - 1) * ↑u⁻¹) := by
+    rw [sub_mul, u.mul_inv, one_mul, neg_sub]
+  rw [h, dvd_neg, Units.dvd_mul_right]
 
 /-- When `2 ≠ 0` in a ring, no unit equals its negative: `u = -u` would give `2 * u = 0`. -/
 theorem ne_neg_self_of_two_ne_zero (h : (2 : R) ≠ 0) (u : Rˣ) : u ≠ -u := by

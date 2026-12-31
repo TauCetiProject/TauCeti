@@ -8,8 +8,10 @@ module
 public import TauCeti.MeasureTheory.Integral.Average
 public import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube
 import TauCeti.Analysis.Normed.Group.InfiniteSum
+import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
+import TauCeti.MeasureTheory.Integral.Average.Oscillation
 
 /-!
 # The Calderón–Zygmund decomposition
@@ -82,7 +84,7 @@ public section
 
 namespace TauCeti
 
-open Filter MeasureTheory Set
+open Filter _root_.MeasureTheory Set
 open scoped ENNReal Topology
 
 variable {ι : Type*} [Fintype ι]
@@ -297,14 +299,10 @@ theorem measurableSet_biUnion_calderonZygmundCubes (g : (ι → ℝ) → ℝ≥0
 Calderón–Zygmund cubes of `g` at height `t` is at most the integral of `g` over that union. -/
 theorem mul_volume_biUnion_calderonZygmundCubes_le :
     t * volume (⋃ q ∈ calderonZygmundCubes g t, dyadicCube q.1 q.2) ≤
-      ∫⁻ x in ⋃ q ∈ calderonZygmundCubes g t, dyadicCube q.1 q.2, g x := by
-  rw [measure_biUnion (to_countable _) pairwiseDisjoint_calderonZygmundCubes
-      fun q _ => measurableSet_dyadicCube _ _,
-    lintegral_biUnion (to_countable _) (fun q _ => measurableSet_dyadicCube _ _)
-      pairwiseDisjoint_calderonZygmundCubes,
-    ← ENNReal.tsum_mul_left]
-  exact tsum_le_tsum fun q =>
-    (mul_volume_lt_setLIntegral_of_mem_calderonZygmundCubes q.property).le
+      ∫⁻ x in ⋃ q ∈ calderonZygmundCubes g t, dyadicCube q.1 q.2, g x :=
+  mul_measure_biUnion_le_setLIntegral_of_le_setLAverage (to_countable _)
+    (fun q _ ↦ measurableSet_dyadicCube q.1 q.2) pairwiseDisjoint_calderonZygmundCubes
+    fun _ hq ↦ (lt_setLAverage_of_mem_calderonZygmundCubes hq).le
 
 /-- The concentric cubes of `c` times the side of the Calderón–Zygmund cubes, closed sup-norm
 balls about their centres, have total volume at most `cⁿ` times that of the Calderón–Zygmund
@@ -414,17 +412,8 @@ theorem integral_calderonZygmundBad (f : (ι → ℝ) → E) (q : ℤ × (ι →
 theorem lintegral_enorm_calderonZygmundBad_le (f : (ι → ℝ) → E) (q : ℤ × (ι → ℤ)) :
     ∫⁻ x, ‖calderonZygmundBad f q x‖ₑ ≤ 2 * ∫⁻ x in dyadicCube q.1 q.2, ‖f x‖ₑ := by
   simp_rw [calderonZygmundBad, eNorm_indicator_eq_indicator_eNorm]
-  rw [lintegral_indicator (measurableSet_dyadicCube q.1 q.2), two_mul]
-  calc ∫⁻ x in dyadicCube q.1 q.2, ‖f x - ⨍ y in dyadicCube q.1 q.2, f y ∂volume‖ₑ
-      ≤ ∫⁻ x in dyadicCube q.1 q.2, (‖f x‖ₑ + ‖⨍ y in dyadicCube q.1 q.2, f y ∂volume‖ₑ) :=
-        lintegral_mono fun x => eNorm_sub_le
-    _ = (∫⁻ x in dyadicCube q.1 q.2, ‖f x‖ₑ) +
-          ∫⁻ _ in dyadicCube q.1 q.2, ‖⨍ y in dyadicCube q.1 q.2, f y ∂volume‖ₑ :=
-        lintegral_add_right _ measurable_const
-    _ ≤ _ := by
-        rw [setLIntegral_const, mul_comm]
-        gcongr
-        exact measure_mul_enorm_setAverage_le _ _ _
+  rw [lintegral_indicator (measurableSet_dyadicCube q.1 q.2)]
+  exact setLIntegral_enorm_sub_setAverage_le_two_mul_setLIntegral _ _ _
 
 /-- In positive dimension, the good part of an integrable `f` at a positive height `t` is bounded
 by `2ⁿ t` almost everywhere. -/
@@ -443,39 +432,21 @@ theorem ae_enorm_calderonZygmundGood_le [Nonempty ι] (hf : Integrable f) (ht : 
 
 /-- The good part has `L¹` norm at most that of `f`. -/
 theorem lintegral_enorm_calderonZygmundGood_le (f : (ι → ℝ) → E) (t : ℝ≥0∞) :
-    ∫⁻ x, ‖calderonZygmundGood f t x‖ₑ ≤ ∫⁻ x, ‖f x‖ₑ := by
-  set Ω := ⋃ q ∈ calderonZygmundCubes (‖f ·‖ₑ) t, dyadicCube q.1 q.2
-  have hΩ : MeasurableSet Ω := measurableSet_biUnion_calderonZygmundCubes _ _
-  rw [← lintegral_add_compl _ hΩ, ← lintegral_add_compl (fun x => ‖f x‖ₑ) hΩ]
-  gcongr ?_ + ?_
-  · simp only [Ω]
-    rw [lintegral_biUnion (to_countable _) (fun q _ => measurableSet_dyadicCube _ _)
-        pairwiseDisjoint_calderonZygmundCubes,
-      lintegral_biUnion (to_countable _) (fun q _ => measurableSet_dyadicCube _ _)
-        pairwiseDisjoint_calderonZygmundCubes]
-    refine tsum_le_tsum fun q => ?_
-    rw [setLIntegral_congr_fun (measurableSet_dyadicCube _ _)
-      fun x hx => by rw [calderonZygmundGood_of_mem q.property hx], setLIntegral_const, mul_comm]
-    exact measure_mul_enorm_setAverage_le _ _ _
-  · refine (setLIntegral_congr_fun hΩ.compl fun x hx => ?_).le
-    rw [calderonZygmundGood_of_forall_notMem fun q hq hxq => hx (mem_biUnion hq hxq)]
+    ∫⁻ x, ‖calderonZygmundGood f t x‖ₑ ≤ ∫⁻ x, ‖f x‖ₑ :=
+  lintegral_enorm_le_of_eq_setAverage (to_countable (calderonZygmundCubes (‖f ·‖ₑ) t))
+    (fun q _ ↦ measurableSet_dyadicCube q.1 q.2) pairwiseDisjoint_calderonZygmundCubes
+    (fun _ hq _ hx ↦ calderonZygmundGood_of_mem hq hx)
+    (fun _ ↦ calderonZygmundGood_of_forall_notMem)
 
 /-- The good part of an almost everywhere strongly measurable `f` is almost everywhere strongly
 measurable: it is constant on each Calderón–Zygmund cube and equal to `f` off them. -/
 theorem aestronglyMeasurable_calderonZygmundGood (hf : AEStronglyMeasurable f) (t : ℝ≥0∞) :
-    AEStronglyMeasurable (calderonZygmundGood f t) := by
-  set Ω := ⋃ q ∈ calderonZygmundCubes (‖f ·‖ₑ) t, dyadicCube q.1 q.2
-  have hΩ : MeasurableSet Ω := measurableSet_biUnion_calderonZygmundCubes _ _
-  rw [← Measure.restrict_univ (μ := volume), ← union_compl_self Ω, aestronglyMeasurable_union_iff]
-  refine ⟨?_, ?_⟩
-  · simp only [Ω, biUnion_eq_iUnion, aestronglyMeasurable_iUnion_iff]
-    refine fun q =>
-      (aestronglyMeasurable_const (b := ⨍ y in dyadicCube q.val.1 q.val.2, f y ∂volume)).congr ?_
-    filter_upwards [ae_restrict_mem (measurableSet_dyadicCube q.val.1 q.val.2)] with x hx
-    rw [calderonZygmundGood_of_mem q.property hx]
-  · refine hf.restrict.congr ?_
-    filter_upwards [ae_restrict_mem hΩ.compl] with x hx
-    rw [calderonZygmundGood_of_forall_notMem fun q hq hxq => hx (mem_biUnion hq hxq)]
+    AEStronglyMeasurable (calderonZygmundGood f t) :=
+  hf.of_eq_const_on (to_countable (calderonZygmundCubes (‖f ·‖ₑ) t))
+    (s := fun q ↦ dyadicCube q.1 q.2) (c := fun q ↦ ⨍ y in dyadicCube q.1 q.2, f y ∂volume)
+    (fun q _ ↦ (measurableSet_dyadicCube q.1 q.2).nullMeasurableSet)
+    (fun _ hq _ hx ↦ calderonZygmundGood_of_mem hq hx)
+    (fun _ ↦ calderonZygmundGood_of_forall_notMem)
 
 /-- The good part of an integrable `f` is integrable. -/
 theorem integrable_calderonZygmundGood (hf : Integrable f) (t : ℝ≥0∞) :
@@ -497,19 +468,10 @@ positive height `t` is at most `2ⁿ t ‖f‖₁`: the good part is bounded by 
 most `‖f‖₁`. -/
 theorem sq_eLpNorm_calderonZygmundGood_le [Nonempty ι] (hf : Integrable f) (ht : t ≠ 0) :
     eLpNorm (calderonZygmundGood f t) 2 volume ^ 2 ≤
-      2 ^ Fintype.card ι * t * ∫⁻ x, ‖f x‖ₑ := by
-  have hg := aestronglyMeasurable_calderonZygmundGood hf.1 t
-  rw [eLpNorm_two_sq_eq_lintegral hg]
-  calc ∫⁻ x, ‖calderonZygmundGood f t x‖ₑ ^ 2
-      ≤ ∫⁻ x, 2 ^ Fintype.card ι * t * ‖calderonZygmundGood f t x‖ₑ := by
-        refine lintegral_mono_ae ?_
-        filter_upwards [ae_enorm_calderonZygmundGood_le hf ht] with x hx
-        rw [sq]
-        gcongr
-    _ = 2 ^ Fintype.card ι * t * ∫⁻ x, ‖calderonZygmundGood f t x‖ₑ :=
-        lintegral_const_mul'' _ hg.eNorm
-    _ ≤ 2 ^ Fintype.card ι * t * ∫⁻ x, ‖f x‖ₑ :=
-        mul_le_mul_right (lintegral_enorm_calderonZygmundGood_le f t) _
+      2 ^ Fintype.card ι * t * ∫⁻ x, ‖f x‖ₑ :=
+  (AEStronglyMeasurable.eLpNorm_two_sq_le_mul_lintegral_of_ae_enorm_le
+    (aestronglyMeasurable_calderonZygmundGood hf.1 t) (ae_enorm_calderonZygmundGood_le hf ht)).trans
+      (mul_le_mul_right (lintegral_enorm_calderonZygmundGood_le f t) _)
 
 /-- The good part of an integrable `f` at a finite positive height is in `L²`. -/
 theorem memLp_two_calderonZygmundGood (hf : Integrable f) (ht : t ≠ 0)
@@ -521,10 +483,10 @@ theorem memLp_two_calderonZygmundGood (hf : Integrable f) (ht : t ≠ 0)
       funext fun x => congrArg _ (Subsingleton.elim _ _)
     rw [hconst]
     exact memLp_const _
-  have h := (sq_eLpNorm_calderonZygmundGood_le hf ht).trans_lt <|
-    ENNReal.mul_lt_top (ENNReal.mul_lt_top (by simp) ht'.lt_top) hf.2
-  exact (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2
-    ((WithTop.pow_lt_top_iff.1 h).resolve_right two_ne_zero)
+  exact AEStronglyMeasurable.memLp_two_of_ae_enorm_le_of_lintegral_ne_top
+    (aestronglyMeasurable_calderonZygmundGood hf.1 t) (ae_enorm_calderonZygmundGood_le hf ht)
+    (ENNReal.mul_ne_top (by simp) ht')
+    ((lintegral_enorm_calderonZygmundGood_le f t).trans_lt hf.2).ne
 
 /-- At each point at most one bad part is nonzero. -/
 theorem subsingleton_support_calderonZygmundBad (f : (ι → ℝ) → E) (t : ℝ≥0∞) (x : ι → ℝ) :

@@ -25,13 +25,16 @@ For a real inner product space `V` and the quadratic form `Q v = -‖v‖²`, th
 `-2 ⟪v, ·⟫`, so `⁅c₂(F), c(v)⁆ = 2 c(v ⌟ F)` with `v ⌟ F` the contraction
 `TauCeti.twoVectorContraction F v`. So `c₂(F)` acts on the generators by twice the skew
 endomorphism of `F`. In the other direction, a skew endomorphism `A` gives the Clifford element
-`∑ₖ c(eₖ) c(A eₖ)` for an orthonormal basis `(eₖ)`, and it acts on the generators by `4 A`.
+`∑ₖ c(eₖ) c(A eₖ)` for an orthonormal basis `(eₖ)`, which is the Clifford image of the two-form
+`∑ₖ eₖ ∧ A eₖ`, and it acts on the generators by `4 A`.
 
 ## Main results
 
 * `TauCeti.bivectorExterior_lie_ι`: `⁅c₂(F), c(v)⁆ = -c(Q(v, ·) ⌟ F)`.
 * `TauCeti.bivectorExterior_lie_ι_of_eq_neg_norm_sq`: for `Q v = -‖v‖²`,
   `⁅c₂(F), c(v)⁆ = 2 c(v ⌟ F)`.
+* `TauCeti.sum_ι_mul_ι_eq_bivectorExterior`: for a skew endomorphism `A`,
+  `∑ₖ c(eₖ) c(A eₖ) = c₂(∑ₖ eₖ ∧ A eₖ)`.
 * `TauCeti.sum_ι_mul_ι_lie_ι`: for `Q v = -‖v‖²` and a skew endomorphism `A`,
   `⁅∑ₖ c(eₖ) c(A eₖ), c(v)⁆ = 4 c(A v)`.
 -/
@@ -73,6 +76,35 @@ theorem bivectorExterior_lie_ι_of_eq_neg_norm_sq {V : Type*} [NormedAddCommGrou
   rw [bivectorExterior_lie_ι, hpolar, map_smul, LinearMap.smul_apply, map_smul, map_smul,
     twoVectorContraction_apply, map_smul]
   module
+
+/-- **The Clifford element of a skew endomorphism is a two-form**: for any quadratic form `Q`, an
+orthonormal basis `(eₖ)` and a skew endomorphism `A`, `⟪A p, q⟫ = -⟪p, A q⟫`,
+`∑ₖ c(eₖ) c(A eₖ) = c₂(∑ₖ eₖ ∧ A eₖ)`. The scalar parts `⅟2 Q(eₖ, A eₖ)` of the products cancel,
+since they pair the symmetric polar form of `Q` with the skew `A`. -/
+theorem sum_ι_mul_ι_eq_bivectorExterior {V : Type*} [NormedAddCommGroup V]
+    [InnerProductSpace ℝ V] {Q : QuadraticForm ℝ V} {κ : Type*} [Fintype κ]
+    (b : OrthonormalBasis κ ℝ V) {A : V →ₗ[ℝ] V} (hA : ∀ p q, ⟪A p, q⟫ = -⟪p, A q⟫) :
+    ∑ k, ι Q (b k) * ι Q (A (b k)) =
+      bivectorExterior Q (∑ k, ιMulti ℝ 2 ![b k, A (b k)]) := by
+  have hS : ∑ k, QuadraticMap.polar Q (b k) (A (b k)) = 0 := by
+    -- Expand each `A eₖ` in the basis; the double sum then equals its own negative.
+    have h : ∑ k, QuadraticMap.polar Q (b k) (A (b k)) =
+        ∑ k, ∑ j, ⟪b j, A (b k)⟫ * QuadraticMap.polar Q (b k) (b j) := by
+      refine Finset.sum_congr rfl fun k _ ↦ ?_
+      conv_lhs => rw [← b.sum_repr' (A (b k))]
+      simp only [← QuadraticMap.polarBilin_apply_apply, map_sum, map_smul, smul_eq_mul]
+    have h' : ∑ k, ∑ j, ⟪b j, A (b k)⟫ * QuadraticMap.polar Q (b k) (b j) =
+        -∑ k, ∑ j, ⟪b j, A (b k)⟫ * QuadraticMap.polar Q (b k) (b j) := by
+      conv_rhs => rw [Finset.sum_comm]
+      simp only [← Finset.sum_neg_distrib]
+      refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
+      have hkj := hA (b k) (b j)
+      rw [real_inner_comm] at hkj
+      rw [QuadraticMap.polar_comm Q (b j)]
+      linear_combination QuadraticMap.polar Q (b k) (b j) * hkj
+    linarith
+  simp_rw [map_sum, bivectorExterior_apply_ιMulti, ι_mul_ι_eq_bivector_add, Finset.sum_add_distrib,
+    ← Finset.smul_sum, ← map_sum, hS, map_zero, smul_zero, add_zero]
 
 /-- **The Clifford element of a skew endomorphism generates it**: for `Q v = -‖v‖²`, an orthonormal
 basis `(eₖ)` and a skew endomorphism `A`, `⟪A p, q⟫ = -⟪p, A q⟫`, the Clifford element

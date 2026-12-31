@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.PointAction
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Product
+public import TauCeti.Algebra.Coalgebra.Comodule.TwistedCharacter
 public import Mathlib.LinearAlgebra.Trace
+import TauCeti.LinearAlgebra.Charpoly.Dual
 
 /-!
 # Characters and characteristic polynomials of comodules
@@ -31,8 +34,9 @@ multiple of its group-like element as character. The characteristic polynomial i
 the rank, multiplicative on products, functorial and isomorphism invariant, and determines the
 character.
 
-Over a Hopf algebra, the trace and the characteristic polynomial of a point action are unchanged
-by conjugating the point (`TauCeti.Comodule.trace_endOfPoint_mul_mul_inv`,
+Over a Hopf algebra, conjugating the point conjugates its action
+(`TauCeti.Comodule.endOfPoint_mul_mul_inv`), so the trace and the characteristic polynomial of a
+point action are unchanged (`TauCeti.Comodule.trace_endOfPoint_mul_mul_inv`,
 `TauCeti.Comodule.charpoly_endOfPoint_mul_mul_inv`). This is what makes the character and the
 coefficients of the characteristic polynomial regular class functions, in
 `TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Character`.
@@ -45,8 +49,11 @@ coefficients of the characteristic polynomial regular class functions, in
 * `TauCeti.Comodule.map_charpoly`: its image under a point is the characteristic polynomial of
   the point action.
 * `TauCeti.Comodule.trace_endOfPoint_mul_mul_inv` and
-  `TauCeti.Comodule.charpoly_endOfPoint_mul_mul_inv`: conjugate points act with equal traces and
-  characteristic polynomials.
+  `TauCeti.Comodule.charpoly_endOfPoint_mul_mul_inv`,
+  `TauCeti.Comodule.charpoly_basePointsRepresentation_mul_mul_inv`: conjugate points act with equal
+  traces and characteristic polynomials.
+* `TauCeti.Comodule.charpoly_endOfPoint_dual`: a point acts on the dual with the characteristic
+  polynomial of its inverse.
 * `TauCeti.Comodule.isUnipotent_pointsAction_of_coefficientMatrix_charpoly_eq`: a universal
   characteristic-polynomial identity makes every point action unipotent.
 
@@ -76,9 +83,10 @@ variable [AddCommMonoid M] [Module k M] [Comodule k H M]
 
 /-- The **character** of a comodule `M` over `H`: the trace of the action of the universal point
 `AlgHom.id k H` on `H ⊗[k] M`, that is of the coaction read as an `H`-linear endomorphism. For
-`M` finite free over `k` its value at every point `g` is the trace of the action of `g`
-(`TauCeti.Comodule.apply_character`), and in a basis it is the trace of the coefficient matrix
-(`TauCeti.Comodule.character_eq_trace_coefficientMatrix`). -/
+`M` free over `k` its value at every point `g` is the trace of the action of `g`
+(`TauCeti.Comodule.apply_character`), and in a finite basis it is the trace of the coefficient
+matrix (`TauCeti.Comodule.character_eq_trace_coefficientMatrix`). It is the case `F = 1` of
+`TauCeti.Comodule.twistedCharacter` (`TauCeti.Comodule.twistedCharacter_one`). -/
 def character : H :=
   LinearMap.trace H (H ⊗[k] M) (endOfPoint M (AlgHom.id k H))
 
@@ -88,6 +96,12 @@ theorem character_def :
     character k H M = LinearMap.trace H (H ⊗[k] M) (endOfPoint M (AlgHom.id k H)) :=
   (rfl)
 
+/-- The twisted character of the identity is the character. -/
+@[simp]
+theorem twistedCharacter_one : twistedCharacter k H M 1 = character k H M := by
+  rw [End.twistedCharacter_apply, LinearMap.baseChange_one, Module.End.one_eq_id, LinearMap.comp_id,
+    character_def]
+
 /-- In any finite basis, the character of a comodule is the trace of its coefficient matrix: the
 sum of the diagonal matrix coefficients. -/
 theorem character_eq_trace_coefficientMatrix {ι : Type x} [Fintype ι] (b : Basis ι k M) :
@@ -96,28 +110,27 @@ theorem character_eq_trace_coefficientMatrix {ι : Type x} [Fintype ι] (b : Bas
   rw [character_def, LinearMap.trace_eq_matrix_trace H (b.baseChange H), toMatrix_endOfPoint,
     AlgHom.coe_id, Matrix.map_id]
 
-variable [Module.Free k M] [Module.Finite k M]
-
 /-- **The character computes traces.** The value of the character at a point `g` is the trace of
-the action of `g` on the scalar extension. -/
+the action of `g` on the scalar extension. It is enough that `H ⊗ M` is free over `H`, which holds
+if `M` is free over `k`. -/
 @[simp]
-theorem apply_character {A : Type*} [CommSemiring A] [Algebra k A] (g : H →ₐ[k] A) :
+theorem apply_character [Module.Free H (H ⊗[k] M)] {A : Type*} [CommSemiring A]
+    [Algebra k A] (g : H →ₐ[k] A) :
     g (character k H M) = LinearMap.trace A (A ⊗[k] M) (endOfPoint M g) := by
-  classical
-  let b := Free.chooseBasis k M
-  rw [character_eq_trace_coefficientMatrix b, AddMonoidHom.map_trace,
-    LinearMap.trace_eq_matrix_trace A (b.baseChange A), toMatrix_endOfPoint]
+  rw [← twistedCharacter_one, g.apply_twistedCharacter, LinearMap.baseChange_one,
+    Module.End.one_eq_id, LinearMap.comp_id]
+
+variable [Module.Free k M]
 
 /-- Corestricting a comodule along a coalgebra morphism maps its character along that morphism. -/
 theorem character_corestrict {H' : Type*} [CommSemiring H'] [Algebra k H'] [Coalgebra k H']
     (f : H →ₗc[k] H') :
     letI : Comodule k H' M := Corestrict f
     character k H' M = f (character k H M) := by
-  classical
   let _ : Comodule k H' M := Corestrict f
-  let b := Free.chooseBasis k M
-  rw [character_eq_trace_coefficientMatrix b, character_eq_trace_coefficientMatrix b,
-    coefficientMatrix_corestrict, AddMonoidHom.map_trace]
+  rw [← twistedCharacter_one, ← twistedCharacter_one, f.twistedCharacter_corestrict]
+
+variable [Module.Finite k M]
 
 attribute [local instance] Prod in
 /-- **Characters are additive.** The character of the product of two comodules is the sum of their
@@ -179,13 +192,26 @@ theorem trace_endOfPoint_mul_mul_inv {A : Type*} [CommSemiring A] [Algebra k A]
 theorem charpoly_endOfPoint_mul_mul_inv [Module.Free k M] [Module.Finite k M]
     {A : Type*} [CommRing A] [Algebra k A] (g x : WithConv (H →ₐ[k] A)) :
     (endOfPoint M (g * x * g⁻¹).ofConv).charpoly = (endOfPoint M x.ofConv).charpoly := by
-  have h : endOfPoint M (g * x * g⁻¹).ofConv = (pointsAction M g).conj (endOfPoint M x.ofConv) := by
-    rw [LinearEquiv.conj_apply, endOfPoint_convMul, endOfPoint_convMul, pointsAction_toLinearMap,
-      ← pointsAction_toLinearMap M g⁻¹, map_inv]
-    -- The inverse in the automorphism group `(A ⊗[k] M) ≃ₗ[A] (A ⊗[k] M)` is `symm` by
-    -- definition; Mathlib states this only for the underlying function (`LinearEquiv.coe_inv`).
-    rfl
-  rw [h, LinearEquiv.charpoly_conj]
+  rw [endOfPoint_mul_mul_inv, LinearEquiv.charpoly_conj]
+
+/-- Conjugate base-valued points act on a finite free comodule with equal characteristic
+polynomials. -/
+theorem charpoly_basePointsRepresentation_mul_mul_inv {k H M : Type*} [CommRing k] [Semiring H]
+    [HopfAlgebra k H] [AddCommGroup M] [Module k M] [Comodule k H M] [Module.Free k M]
+    [Module.Finite k M] (g x : WithConv (H →ₐ[k] k)) :
+    (basePointsRepresentation (H := H) M (g * x * g⁻¹)).charpoly =
+      (basePointsRepresentation (H := H) M x).charpoly := by
+  simp only [basePointsRepresentation_eq_conj_endOfPoint, LinearEquiv.charpoly_conj,
+    charpoly_endOfPoint_mul_mul_inv]
+
+attribute [local instance] Comodule.dual in
+/-- A point acts on the dual of a finite free comodule with the characteristic polynomial of the
+inverse point on the comodule. -/
+theorem charpoly_endOfPoint_dual [Module.Free k M] [Module.Finite k M]
+    {A : Type*} [CommRing A] [Algebra k A] (g : WithConv (H →ₐ[k] A)) :
+    (endOfPoint (Module.Dual k M) g.ofConv).charpoly = (endOfPoint M (g⁻¹).ofConv).charpoly := by
+  rw [← LinearMap.charpoly_dualMap (endOfPoint M (g⁻¹).ofConv), dualMap_endOfPoint_inv,
+    LinearEquiv.charpoly_conj]
 
 end HopfAlgebra
 
@@ -319,14 +345,7 @@ comodules is the product of their characters. -/
 theorem character_tensor {N : Type*} [AddCommMonoid N] [Module k N] [Comodule k H N]
     [Module.Free k N] [Module.Finite k N] :
     character k H (M ⊗[k] N) = character k H M * character k H N := by
-  let e := TensorProduct.AlgebraTensorModule.distribBaseChange k H M N
-  have he : endOfPoint (M ⊗[k] N) (AlgHom.id k H) =
-      e.symm.conj (TensorProduct.map (endOfPoint M (AlgHom.id k H))
-        (endOfPoint N (AlgHom.id k H))) := by
-    rw [LinearEquiv.conj_apply, LinearEquiv.symm_symm, endOfPoint_tensor, LinearMap.comp_assoc,
-      ← LinearEquiv.coe_trans, LinearEquiv.self_trans_symm, LinearEquiv.refl_toLinearMap,
-      LinearMap.comp_id]
-  rw [character_def, character_def, character_def, he]
+  rw [character_def, character_def, character_def, endOfPoint_tensor_eq_conj]
   exact (LinearMap.trace_conj' _ _).trans (LinearMap.trace_tensorProduct' _ _)
 
 /-- Corestricting a comodule along a bialgebra morphism maps its characteristic polynomial along

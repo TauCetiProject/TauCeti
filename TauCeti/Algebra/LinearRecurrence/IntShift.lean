@@ -6,11 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
-public import TauCeti.Algebra.Group.ForwardDiff
+public import TauCeti.Algebra.Group.ForwardDiff.Basic
+public import TauCeti.LinearAlgebra.Pi.Iterate
 import Mathlib.Tactic.LinearCombination
 
 /-!
-# Generalized eigenspaces of the shift on functions on `ℤ`
+# The shift on functions on `ℤ`
+
+For a module `M` over a commutative semiring `R`, polynomials in the shift `g ↦ (n ↦ g (n + 1))` of
+functions `ℤ → M` are given by an explicit sum, as for sequences on `ℕ` in
+`TauCeti.Algebra.LinearRecurrence.NatShift`. The rest of the file is about generalized eigenspaces.
 
 Let `R` be a commutative ring and let `T` be the shift `(T g) k = g (k + 1)` on `ℤ → R`, written
 `LinearMap.funLeft R R (fun j : ℤ ↦ j + 1)`. For a unit `c` the operator `T - c` is conjugate to
@@ -22,6 +27,8 @@ eigenspace.
 
 ## Main results
 
+* `TauCeti.funLeft_add_one_pow_apply`: `(T ^ i g) n = g (n + i)` for the shift `T`.
+* `Polynomial.aeval_funLeft_add_one_apply`: `(p(T) g) n = ∑ pᵢ • g (n + i)` for the shift `T`.
 * `TauCeti.funLeft_add_one_sub_smul_pow_apply`: the formula
   `((T - c) ^ m g) k = c ^ (k + m) * (Δ ^ m (j ↦ c ^ (-j) * g j)) k`.
 * `Polynomial.eval_intCast_mul_zpow_mem_genEigenspace`: `(T - c) ^ n` annihilates
@@ -35,11 +42,35 @@ eigenspace.
 ## References
 
 * R. P. Stanley, *Enumerative Combinatorics*, vol. 1, second edition (2012), Section 4.1.
+* The lemmas `TauCeti.funLeft_add_one_pow_apply` and `Polynomial.aeval_funLeft_add_one_apply` are
+  adapted from `intShift_pow_apply` and `aeval_intShift_apply` in
+  AxiomMath/EnumerativeCombinatorics (Colin Defant, Apache 2.0), commit
+  `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`, file
+  `EnumerativeCombinatorics/RationalSeries/RecurrenceIntExtension.lean`, where the values are in a
+  field.
 -/
 
 public section
 
 open Polynomial fwdDiff
+
+namespace TauCeti
+
+/-- The `i`-th power of the shift of functions on `ℤ` sends `g` to `n ↦ g (n + i)`. -/
+@[simp]
+theorem funLeft_add_one_pow_apply {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    (i : ℕ) (g : ℤ → M) (n : ℤ) :
+    (LinearMap.funLeft R M (fun j : ℤ ↦ j + 1) ^ i) g n = g (n + i) := by
+  simp [LinearMap.funLeft_pow, LinearMap.funLeft_apply]
+
+end TauCeti
+
+/-- A polynomial `p` in the shift of functions on `ℤ` sends `g` to `n ↦ ∑ pᵢ • g (n + i)`. -/
+theorem Polynomial.aeval_funLeft_add_one_apply {R M : Type*} [CommSemiring R] [AddCommMonoid M]
+    [Module R M] (p : R[X]) (g : ℤ → M) (n : ℤ) :
+    aeval (LinearMap.funLeft R M fun j : ℤ ↦ j + 1) p g n =
+      ∑ i ∈ Finset.range (p.natDegree + 1), p.coeff i • g (n + i) := by
+  simp [aeval_funLeft_apply]
 
 namespace TauCeti
 
@@ -110,11 +141,8 @@ theorem eval_intCast_mul_zpow_mem_genEigenspace {P : R[X]} (c : Rˣ) {n : ℕ} (
   have h1 : ∀ j : ℤ, ((c ^ (-j) : Rˣ) : R) * (P.eval (j : R) * ((c ^ j : Rˣ) : R)) =
       P.eval (j : R) := fun j ↦ by
     linear_combination (P.eval (j : R)) * TauCeti.val_zpow_mul_val_zpow_neg c j
-  have h2 := TauCeti.fwdDiff_iter_comp_addMonoidHom (Int.castAddHom R) P.eval 1 n k
-  simp only [Int.coe_castAddHom, Int.cast_one,
-    fwdDiff_iter_eq_zero_of_degree_lt ((natDegree_lt_iff_degree_lt hP).2 hn),
-    Pi.zero_apply] at h2
-  simp only [h1, h2, mul_zero, Pi.zero_apply]
+  simp only [h1, fwdDiff_iter_eval_intCast_eq_zero_of_natDegree_lt
+    ((natDegree_lt_iff_degree_lt hP).2 hn), mul_zero, Pi.zero_apply]
 
 /-- A polynomial multiple of `c ^ k` lies in the maximal generalized eigenspace of the shift on
 `ℤ → R` for the eigenvalue `c`, when `c` is a unit. -/

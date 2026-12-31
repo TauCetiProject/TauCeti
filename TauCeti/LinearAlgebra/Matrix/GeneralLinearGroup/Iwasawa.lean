@@ -40,7 +40,7 @@ The three factors are the subgroups `unitarySubgroup (GL (Fin n) 𝕜)`,
 `Matrix.GeneralLinearGroup.map (algebraMap ℝ 𝕜)`; for `𝕜 = ℝ` this map is the identity. The
 homeomorphism `TauCeti.iwasawaHomeomorph 𝕜 n : K × A × N ≃ₜ GL n 𝕜` is given by multiplication. The
 statement here is topological; the real smooth diffeomorphism is supplied in
-`TauCeti/Geometry/Lie/Iwasawa.lean`.
+`TauCeti/Geometry/Lie/Iwasawa/Basic.lean`.
 
 ## The construction
 
@@ -84,6 +84,9 @@ statement here is topological; the real smooth diffeomorphism is supplied in
   `TauCeti.coe_iwasawaHomeomorph_symm_unitriangular`: formulas for the other two factors.
 * `Matrix.GeneralLinearGroup.existsUnique_iwasawa`: every invertible matrix over `𝕜` is uniquely
   `k a u`.
+* `Matrix.GeneralLinearGroup.exists_eq_mul_diagonal_mul`,
+  `Matrix.GeneralLinearGroup.eq_and_eq_and_eq_of_mul_diagonal_mul_eq`: the decomposition with the
+  factors in the opposite order, `g = u a k`, in terms of matrices.
 
 ## References
 
@@ -416,6 +419,63 @@ theorem existsUnique_iwasawa {𝕜 : Type*} [RCLike 𝕜] {n : ℕ} (g : GL (Fin
   (iwasawaHomeomorph 𝕜 n).bijective.existsUnique g
 
 variable {𝕜 : Type*} [RCLike 𝕜] {n : ℕ}
+
+/-- **The Iwasawa decomposition with the unipotent factor on the left**: every invertible matrix
+over `𝕜 = ℝ` or `ℂ` is `u * diagonal a * k` with `u` upper unitriangular, `a` positive real and `k`
+unitary. It is the inverse of the decomposition `k a u` of `g⁻¹`. -/
+theorem exists_eq_mul_diagonal_mul (g : GL (Fin n) 𝕜) :
+    ∃ (u : Matrix (Fin n) (Fin n) 𝕜) (a : Fin n → ℝ) (k : Matrix (Fin n) (Fin n) 𝕜),
+      u.IsUpperUnitriangular ∧ (∀ i, 0 < a i) ∧ k ∈ unitaryGroup (Fin n) 𝕜 ∧
+        (g : Matrix (Fin n) (Fin n) 𝕜) = u * diagonal (fun i ↦ (a i : 𝕜)) * k := by
+  obtain ⟨⟨k, a, u⟩, h, -⟩ := g⁻¹.existsUnique_iwasawa
+  refine ⟨_, _, _, UpperUnitriangularGroup.isUpperUnitriangular u⁻¹,
+    apply_diag_pos_of_mem_posDiagonalSubgroup (a⁻¹).property,
+    mem_unitarySubgroup_GL_iff_mem_unitaryGroup.1 (k⁻¹).property, ?_⟩
+  rw [← coe_map_of_mem_posDiagonalSubgroup (𝕜 := 𝕜)
+    (coe_eq_diagonal_of_mem_posDiagonalSubgroup (a⁻¹).property), ← Units.val_mul, ← Units.val_mul,
+    ← inv_inv g, ← h]
+  simp [mul_assoc]
+
+/-- A product `u * diagonal a * k` comes from the Iwasawa decomposition `k⁻¹ a⁻¹ u⁻¹` of its
+inverse. -/
+private theorem exists_iwasawa_inv {u k : Matrix (Fin n) (Fin n) 𝕜} {a : Fin n → ℝ}
+    (hu : u.IsUpperUnitriangular) (ha : ∀ i, 0 < a i) (hk : k ∈ unitaryGroup (Fin n) 𝕜) :
+    ∃ (g : GL (Fin n) 𝕜) (x : unitarySubgroup (GL (Fin n) 𝕜) × posDiagonalSubgroup (Fin n) ℝ ×
+        upperUnitriangularGroup (Fin n) 𝕜),
+      (g : Matrix (Fin n) (Fin n) 𝕜) = u * diagonal (fun i ↦ (a i : 𝕜)) * k ∧
+        (x.1 : GL (Fin n) 𝕜) * map (algebraMap ℝ 𝕜) (x.2.1 : GL (Fin n) ℝ) *
+          (x.2.2 : GL (Fin n) 𝕜) = g⁻¹ ∧
+        (((x.2.2 : GL (Fin n) 𝕜)⁻¹ : GL (Fin n) 𝕜) : Matrix (Fin n) (Fin n) 𝕜) = u ∧
+        (((x.2.1 : GL (Fin n) ℝ)⁻¹ : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) = diagonal a ∧
+        (((x.1 : GL (Fin n) 𝕜)⁻¹ : GL (Fin n) 𝕜) : Matrix (Fin n) (Fin n) 𝕜) = k := by
+  obtain ⟨A, hA⟩ : ∃ A : GL (Fin n) ℝ, (A : Matrix (Fin n) (Fin n) ℝ) = diagonal a :=
+    ⟨GeneralLinearGroup.diagonal fun i ↦ Units.mk0 (a i) (ha i).ne',
+      by simp [GeneralLinearGroup.coe_diagonal_apply]⟩
+  obtain ⟨K, hK⟩ : ∃ K : GL (Fin n) 𝕜, (K : Matrix (Fin n) (Fin n) 𝕜) = k :=
+    ⟨Unitary.toUnits ⟨k, hk⟩, Unitary.val_toUnits_apply _⟩
+  refine ⟨hu.toGL * map (algebraMap ℝ 𝕜) A * K,
+    (⟨K, mem_unitarySubgroup_GL_iff_mem_unitaryGroup.2 (hK ▸ hk)⟩⁻¹,
+      ⟨A, mem_posDiagonalSubgroup_iff.2 ⟨a, ha, hA⟩⟩⁻¹,
+      ⟨hu.toGL, UpperUnitriangularGroup.toGL_mem_upperUnitriangularGroup hu⟩⁻¹), ?_, ?_, ?_, ?_, ?_⟩
+  · rw [Units.val_mul, Units.val_mul, hu.coe_toGL, coe_map_of_mem_posDiagonalSubgroup hA, hK]
+  · simp [mul_assoc]
+  · simp
+  · simp [hA]
+  · simp [hK]
+
+/-- The three factors of a decomposition `u * diagonal a * k`, with `u` upper unitriangular, `a`
+positive real and `k` unitary, are determined by the product. -/
+theorem eq_and_eq_and_eq_of_mul_diagonal_mul_eq {u u' k k' : Matrix (Fin n) (Fin n) 𝕜}
+    {a a' : Fin n → ℝ} (hu : u.IsUpperUnitriangular) (hu' : u'.IsUpperUnitriangular)
+    (ha : ∀ i, 0 < a i) (ha' : ∀ i, 0 < a' i) (hk : k ∈ unitaryGroup (Fin n) 𝕜)
+    (hk' : k' ∈ unitaryGroup (Fin n) 𝕜)
+    (h : u * diagonal (fun i ↦ (a i : 𝕜)) * k = u' * diagonal (fun i ↦ (a' i : 𝕜)) * k') :
+    u = u' ∧ a = a' ∧ k = k' := by
+  obtain ⟨g, x, hg, hx, hxu, hxa, hxk⟩ := exists_iwasawa_inv hu ha hk
+  obtain ⟨g', y, hg', hy, hyu, hya, hyk⟩ := exists_iwasawa_inv hu' ha' hk'
+  obtain rfl : g = g' := Units.ext (hg.trans (h.trans hg'.symm))
+  obtain rfl := g⁻¹.existsUnique_iwasawa.unique hx hy
+  exact ⟨hxu.symm.trans hyu, Matrix.diagonal_injective (hxa.symm.trans hya), hxk.symm.trans hyk⟩
 
 /-- The **unitary Iwasawa factor** of an invertible matrix `g`, the first factor of
 `TauCeti.iwasawaHomeomorph`, as an element of the unitary group (the orthogonal group when

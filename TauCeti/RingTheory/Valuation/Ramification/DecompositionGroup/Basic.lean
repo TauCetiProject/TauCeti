@@ -9,7 +9,9 @@ public import Mathlib.Algebra.Pointwise.Stabilizer
 public import Mathlib.Algebra.Ring.GeomSum
 public import TauCeti.RingTheory.Valuation.ValuationSubring
 import TauCeti.GroupTheory.GroupAction.Hom
+import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Valuation.FrobeniusElement
+import TauCeti.RingTheory.Valuation.ResidueCharacteristic
 
 /-!
 # Decomposition groups, inertia groups and Frobenius elements at a place of a fixed closure
@@ -44,8 +46,16 @@ pulled-back place `A'.comap f` (`ValuationSubring.IsFrob.comap`,
 and `ValuationSubring.comap_inertiaGroup_le`. A Frobenius element for `q` raises every `N`-th
 root of unity to its `q`-th power when `N` is a unit at `A`
 (`ValuationSubring.IsFrob.smul_eq_pow_of_pow_eq_one`), so inertia fixes these roots of unity
-(`ValuationSubring.smul_eq_of_mem_inertiaGroup_of_pow_eq_one`). Closedness of these groups for a
-topological `Γ` is in `TauCeti/RingTheory/Valuation/Ramification/DecompositionGroup/Topology.lean`.
+(`ValuationSubring.smul_eq_of_mem_inertiaGroup_of_pow_eq_one`); it also fixes every unit `y` of
+`A` whose `N`-th power it fixes (`ValuationSubring.smul_eq_of_mem_inertiaGroup_of_smul_pow_eq`),
+and the `(m a)`-th roots of unity if it fixes the `m`-th ones and `a` is a unit at `A`
+(`ValuationSubring.smul_eq_of_mem_inertiaGroup_of_pow_mul_eq_one`).
+At a place above a prime `q` the decomposition group fixes the roots of unity of order dividing
+`q - 1` (`ValuationSubring.smul_eq_of_mem_decompositionGroup_of_pow_eq_one`).
+The conjugates of a valuation with trivial decomposition group are pairwise inequivalent
+(`Valuation.eq_of_decompositionGroup_eq_bot_of_isEquiv_comap`).
+Closedness of these groups for a topological `Γ` is in
+`TauCeti/RingTheory/Valuation/Ramification/DecompositionGroup/Topology.lean`.
 
 Mathlib's `ValuationSubring.decompositionSubgroup` and `ValuationSubring.inertiaSubgroup`
 are stated only for the automorphism group `L ≃ₐ[K] L` of a single field extension; the
@@ -68,6 +78,10 @@ The definitions and statements follow `New.decompGroup`, `New.inertiaGroup`, `Ne
 `New.IsFrob.inv_mul_mem_inertiaGroup` and `New.IsFrob.map` in
 `grh/src/Lib/ClassField/Places/GaloisDefs.lean` of grh-lean
 (https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
+`ValuationSubring.smul_eq_of_mem_decompositionGroup_of_pow_eq_one` is adapted from
+`New.decompGroup_le_cycloGalGroup` in `src/Lib/ClassField/GreenbergWiles/SelmerModules.lean`
+of https://github.com/leanprover-community/riemann-hypothesis at commit bc0e48a9c6 (Apache 2.0,
+descended from grh-lean), stated for any valuation subring and any acting group.
 -/
 
 public section
@@ -232,18 +246,25 @@ theorem IsFrob.pow {Γ : Type*} [Group Γ] [MulSemiringAction Γ Ω] {A : Valuat
     rw [pow_succ, pow_succ]
     exact ValuationSubring.IsFrob.mul Γ A ih hσ
 
-/-- Restricting scalars of a field automorphism preserves the Frobenius property at `A`. -/
-theorem IsFrob.restrictScalars {R S : Type*} [CommRing R] [CommRing S]
-    [Algebra R S] [Algebra S Ω] [Algebra R Ω] [IsScalarTower R S Ω]
-    {A : ValuationSubring Ω} {q : ℕ} {σ : Ω ≃ₐ[S] Ω}
-    (hσ : A.IsFrob (Ω ≃ₐ[S] Ω) q σ) :
-    A.IsFrob (Ω ≃ₐ[R] Ω) q (σ.restrictScalars R) := by
-  refine ⟨?_, fun x hx ↦ by
-    simpa only [AlgEquiv.smul_def, AlgEquiv.restrictScalars_apply] using hσ.2 x hx⟩
-  rw [mem_decompositionGroup_iff]
-  have hdecomp := (mem_decompositionGroup_iff (Γ := Ω ≃ₐ[S] Ω) A (σ := σ)).mp hσ.1
-  ext x
-  simpa [mem_pointwise_smul_iff_inv_smul_mem] using SetLike.ext_iff.mp hdecomp x
+/-- A field automorphism lies in the decomposition group of `A` exactly when its restriction of
+scalars does. This is not tagged `simp`, as `simp` proves it from `mem_decompositionGroup_iff` and
+`restrictScalars_smul`. -/
+theorem restrictScalars_mem_decompositionGroup_iff {R S : Type*} [CommRing R] [CommRing S]
+    [Algebra R S] [Algebra S Ω] [Algebra R Ω] [IsScalarTower R S Ω] {A : ValuationSubring Ω}
+    {σ : Ω ≃ₐ[S] Ω} :
+    σ.restrictScalars R ∈ A.decompositionGroup (Ω ≃ₐ[R] Ω) ↔
+      σ ∈ A.decompositionGroup (Ω ≃ₐ[S] Ω) := by
+  rw [mem_decompositionGroup_iff, restrictScalars_smul, mem_decompositionGroup_iff]
+
+/-- A field automorphism is a Frobenius element for `q` at `A` exactly when its restriction of
+scalars is. -/
+@[simp]
+theorem isFrob_restrictScalars_iff {R S : Type*} [CommRing R] [CommRing S]
+    [Algebra R S] [Algebra S Ω] [Algebra R Ω] [IsScalarTower R S Ω] {A : ValuationSubring Ω}
+    {q : ℕ} {σ : Ω ≃ₐ[S] Ω} :
+    A.IsFrob (Ω ≃ₐ[R] Ω) q (σ.restrictScalars R) ↔ A.IsFrob (Ω ≃ₐ[S] Ω) q σ := by
+  simp only [isFrob_iff, restrictScalars_mem_decompositionGroup_iff, AlgEquiv.smul_def,
+    AlgEquiv.restrictScalars_apply]
 
 /-- **The inertia group of a place of `Ω`.** The inertia group `A.inertiaGroup Γ` is
 the subgroup of `Γ` formed by the Frobenius elements for `q = 1` at `A`: the elements
@@ -274,6 +295,15 @@ theorem mem_inertiaGroup_iff {σ : Γ} : σ ∈ A.inertiaGroup Γ ↔ A.IsFrob �
 /-- The inertia group is contained in the decomposition group. -/
 theorem inertiaGroup_le_decompositionGroup : A.inertiaGroup Γ ≤ A.decompositionGroup Γ :=
   fun _σ hσ => ((A.mem_inertiaGroup_iff Γ).mp hσ).1
+
+/-- A field automorphism lies in the inertia group of `A` exactly when its restriction of scalars
+does. This is not tagged `simp`, as `simp` proves it from `mem_inertiaGroup_iff` and
+`isFrob_restrictScalars_iff`. -/
+theorem restrictScalars_mem_inertiaGroup_iff {R S : Type*} [CommRing R] [CommRing S]
+    [Algebra R S] [Algebra S Ω] [Algebra R Ω] [IsScalarTower R S Ω] {A : ValuationSubring Ω}
+    {σ : Ω ≃ₐ[S] Ω} :
+    σ.restrictScalars R ∈ A.inertiaGroup (Ω ≃ₐ[R] Ω) ↔ σ ∈ A.inertiaGroup (Ω ≃ₐ[S] Ω) := by
+  rw [mem_inertiaGroup_iff, isFrob_restrictScalars_iff, mem_inertiaGroup_iff]
 
 /-- Two Frobenius elements for the same `q` at `A` differ by an element of the inertia
 group: if `σ` and `τ` are both Frobenius elements for `q` at `A`, then `σ⁻¹ * τ` lies
@@ -341,6 +371,57 @@ theorem smul_eq_of_mem_inertiaGroup_of_pow_eq_one {σ : Γ} (h : σ ∈ A.inerti
     (hN : A.valuation N = 1) {ζ : Ω} (hζ : ζ ^ N = 1) : σ • ζ = ζ := by
   simpa using IsFrob.smul_eq_pow_of_pow_eq_one Γ A ((A.mem_inertiaGroup_iff Γ).1 h) hN hζ
 
+/-- **Inertia fixes Kummer roots.** Let `σ` lie in the inertia group of `A` and `N` be a unit at
+`A`. If `y` has valuation `1` and `σ` fixes `y ^ N`, then `σ` fixes `y`: `σ y / y` is an `N`-th
+root of unity congruent to `1` modulo the maximal ideal of `A`. -/
+theorem smul_eq_of_mem_inertiaGroup_of_smul_pow_eq {σ : Γ} (h : σ ∈ A.inertiaGroup Γ) {N : ℕ}
+    (hN : A.valuation N = 1) {y : Ω} (hy : A.valuation y = 1) (hyN : σ • y ^ N = y ^ N) :
+    σ • y = y := by
+  have h1 := IsFrob.valuation_smul_sub_pow_lt_one Γ A ((A.mem_inertiaGroup_iff Γ).1 h) y hy.le
+  have hy0 : y ≠ 0 := fun h0 ↦ by simp [h0] at hy
+  have hζN : (σ • y / y) ^ N = 1 := by
+    rw [div_pow, ← smul_pow', hyN, div_self (pow_ne_zero _ hy0)]
+  have hζ1 : A.valuation (σ • y / y - 1) < 1 := by
+    rw [div_sub_one hy0, map_div₀, hy, div_one]
+    simpa using h1
+  have := A.valuation.eq_one_of_pow_eq_one_of_sub_one_lt_one hζN hN hζ1
+  rwa [div_eq_one_iff_eq hy0] at this
+
+/-- **Inertia and roots of unity of composite order.** Let `σ` lie in the inertia group of `A` and
+fix the `m`-th roots of unity, and let `a` be a unit at `A`. Then `σ` fixes the `(m a)`-th roots of
+unity. -/
+theorem smul_eq_of_mem_inertiaGroup_of_pow_mul_eq_one {σ : Γ} (h : σ ∈ A.inertiaGroup Γ) {m a : ℕ}
+    (hma : m * a ≠ 0) (ha : A.valuation a = 1) (hm : ∀ ζ : Ω, ζ ^ m = 1 → σ • ζ = ζ) {ζ : Ω}
+    (hζ : ζ ^ (m * a) = 1) : σ • ζ = ζ :=
+  smul_eq_of_mem_inertiaGroup_of_smul_pow_eq Γ A h ha
+    (A.valuation.map_eq_one_of_pow_eq_one hma hζ) (hm _ (by rw [← pow_mul, mul_comm, hζ]))
+
+/-- **The decomposition group fixes the roots of unity of order dividing `q - 1`.** If the prime
+`q` lies in the maximal ideal of `A` and `N ∣ q - 1`, every element of the decomposition group of
+`A` fixes every `N`-th root of unity. -/
+theorem smul_eq_of_mem_decompositionGroup_of_pow_eq_one {q : ℕ} (hq : q.Prime)
+    (hqA : A.valuation q < 1) {N : ℕ} (hN : N ∣ q - 1) {σ : Γ} (hσ : σ ∈ A.decompositionGroup Γ)
+    {ζ : Ω} (hζ : ζ ^ N = 1) : σ • ζ = ζ := by
+  have hmod : q ≡ 1 [MOD N] := ((Nat.modEq_iff_dvd' hq.one_le).2 hN).symm
+  -- the residue of `ζ` is a root of `X ^ q - X`, so `ζ` is congruent to an integer `n`
+  have hζq : ζ ^ q = ζ := by simpa only [pow_one] using pow_eq_pow_of_modEq hmod hζ
+  obtain ⟨n, hn⟩ := A.exists_valuation_sub_intCast_lt_one_of_pow_eq_self hq hqA hζq
+  -- `σ ζ - n = σ (ζ - n)` lies in the maximal ideal, as `ζ - n` does
+  have hσn : A.valuation (σ • ζ - n) < 1 := by
+    have h := smul_mem_nonunits_of_mem_decompositionGroup Γ A hσ (A.mem_nonunits_iff.2 hn)
+    have hn' : σ • (n : Ω) = n := by
+      simpa only [MulSemiringAction.toRingHom_apply] using
+        map_intCast (MulSemiringAction.toRingHom Γ Ω σ) n
+    rwa [smul_sub, hn', A.mem_nonunits_iff] at h
+  have hsub : A.valuation (σ • ζ - ζ) < 1 := by
+    rw [show σ • ζ - ζ = (σ • ζ - n) - (ζ - n) by ring]
+    exact (A.valuation.map_sub _ _).trans_lt (max_lt hσn hn)
+  -- `N` is prime to `q`, so congruent `N`-th roots of unity are equal
+  have hNA : A.valuation N = 1 := by
+    rw [A.valuation_natCast_eq_one_iff, (A.ringChar_residueField_eq_iff_valuation_lt_one hq).2 hqA]
+    exact fun h ↦ hq.not_dvd_one ((hmod.dvd_iff h).mp dvd_rfl)
+  exact A.valuation.eq_of_pow_eq_one_of_sub_lt_one (by rw [← smul_pow', hζ, smul_one]) hζ hNA hsub
+
 /-! ### Frobenius elements along equivariant ring maps -/
 
 /-- The decomposition group of `A` is the stabilizer of the set `A`: the coercion of valuation
@@ -403,3 +484,20 @@ theorem comap_inertiaGroup_le {φ : Γ →* Γ'} (hf : ∀ (σ : Γ) (x : Ω), f
 end Comap
 
 end ValuationSubring
+
+namespace Valuation
+
+/-- If the valuation ring of `w` has trivial decomposition group in `Γ`, then the conjugates
+`w ∘ σ` for `σ ∈ Γ` are pairwise inequivalent. -/
+theorem eq_of_decompositionGroup_eq_bot_of_isEquiv_comap {Ω Γ Γ₀ : Type*} [Field Ω] [Group Γ]
+    [MulSemiringAction Γ Ω] [LinearOrderedCommGroupWithZero Γ₀] {w : Valuation Ω Γ₀}
+    (h : w.valuationSubring.decompositionGroup Γ = ⊥) {σ τ : Γ}
+    (he : (w.comap (MulSemiringAction.toRingHom Γ Ω σ)).IsEquiv
+      (w.comap (MulSemiringAction.toRingHom Γ Ω τ))) : σ = τ := by
+  have hmem : τ * σ⁻¹ ∈ w.valuationSubring.decompositionGroup Γ :=
+    (ValuationSubring.mem_decompositionGroup_iff_forall ..).2 fun y ↦ by
+      simpa [mul_smul] using (he.le_one_iff_le_one (x := σ⁻¹ • y)).symm
+  rw [h, Subgroup.mem_bot, mul_inv_eq_one] at hmem
+  exact hmem.symm
+
+end Valuation

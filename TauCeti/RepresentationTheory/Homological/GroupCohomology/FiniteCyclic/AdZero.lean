@@ -7,7 +7,8 @@ module
 
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.FiniteCyclic
 public import TauCeti.RepresentationTheory.OfGL.UpperUnipotent
-import TauCeti.LinearAlgebra.Submodule.Quotient
+import TauCeti.LinearAlgebra.LinearMap.Ker
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
 
 /-!
 # Odd cohomology of a cyclic transvection group on the trace-zero adjoint
@@ -48,17 +49,6 @@ private noncomputable def lowerLeft :
   entryLinearMap k k (1 : Fin 2) (0 : Fin 2) ∘ₗ
     (LinearMap.ker (traceLinearMap (Fin 2) k k)).subtype ∘ₗ (LinearMap.ker _).subtype
 
-private theorem mem_ker_norm_adZero {g : G} (hu : ρ g = upperRightHom 1)
-    (h2 : (2 : k) ∈ k⁰) (h3 : (3 : k) ∈ k⁰)
-    (X : LinearMap.ker (traceLinearMap (Fin 2) k k)) :
-    X ∈ LinearMap.ker (Rep.of (adZeroRepresentation ρ)).norm.asHom.hom.toLinearMap := by
-  have h6 : (6 : k) ∈ k⁰ := by
-    have h := mul_mem_nonZeroDivisors.2 ⟨h2, h3⟩
-    norm_num at h
-    exact h
-  rw [LinearMap.mem_ker, Representation.IntertwiningMap.coe_toLinearMap, Rep.norm_apply,
-    Rep.of_ρ, norm_adZeroRepresentation_eq_zero_of_upperRightHom ρ hu h6, LinearMap.zero_apply]
-
 end Norm
 
 section Kernel
@@ -88,7 +78,7 @@ noncomputable def groupCohomologyAdZeroLinearEquivOdd {k G : Type u}
   LinearMap.equivOfSurjectiveOfKerEq
     (groupCohomologyπOdd (Rep.of (adZeroRepresentation ρ)) g hg i hi).hom (lowerLeft ρ)
     (groupCohomologyπOdd_surjective _ g hg i hi)
-    (fun x ↦ ⟨⟨⟨!![0, 0; x, 0], by simp⟩, mem_ker_norm_adZero ρ hu h2.mem_nonZeroDivisors h3 _⟩,
+    (fun x ↦ ⟨⟨⟨!![0, 0; x, 0], by simp⟩, ρ.mem_ker_norm_adZero hu h2.mem_nonZeroDivisors h3 _⟩,
       by simp [lowerLeft]⟩)
     (ker_groupCohomologyπOdd_adZero ρ g hg hu h2 i hi)
 
@@ -105,13 +95,35 @@ theorem groupCohomologyAdZeroLinearEquivOdd_groupCohomologyπOdd (i : ℕ) (hi :
   rw [groupCohomologyAdZeroLinearEquivOdd]
   apply LinearMap.equivOfSurjectiveOfKerEq_apply
 
+open _root_.groupCohomology in
+/-- In degree one, the coordinate of a cocycle class is the lower-left entry of its
+value at the generator. -/
+@[simp]
+theorem groupCohomologyAdZeroLinearEquivOdd_H1π
+    (c : cocycles₁ (Rep.of (adZeroRepresentation ρ))) :
+    groupCohomologyAdZeroLinearEquivOdd ρ g hg hu h2 h3 1 odd_one (H1π _ c) =
+      (c g : Matrix (Fin 2) (Fin 2) k) 1 0 := by
+  let A := Rep.of (adZeroRepresentation ρ)
+  let X : LinearMap.ker A.norm.asHom.hom.toLinearMap :=
+    ⟨c g, ρ.mem_ker_norm_adZero hu h2.mem_nonZeroDivisors h3 (c g)⟩
+  have hc : partialNormCocycle A g hg X = c := by
+    apply cocycles₁_ext_of_closure_eq_top (s := {g})
+    · rw [← Subgroup.zpowers_eq_closure, Subgroup.eq_top_iff']
+      exact hg
+    rintro x (hx : x = g)
+    subst x
+    simpa [X] using partialNormCocycle_apply_pow A g hg X 1
+  have h := groupCohomologyAdZeroLinearEquivOdd_groupCohomologyπOdd ρ g hg hu h2 h3 1 odd_one X
+  rw [groupCohomologyπOdd_one_apply, hc] at h
+  exact h
+
 /-- The inverse sends `x` to the class of `x f`, where `f` is the lower matrix unit. -/
 @[simp]
 theorem groupCohomologyAdZeroLinearEquivOdd_symm_apply (i : ℕ) (hi : Odd i) (x : k) :
     (groupCohomologyAdZeroLinearEquivOdd ρ g hg hu h2 h3 i hi).symm x =
       groupCohomologyπOdd (Rep.of (adZeroRepresentation ρ)) g hg i hi
         ⟨⟨!![0, 0; x, 0], by simp⟩,
-          by apply mem_ker_norm_adZero ρ hu h2.mem_nonZeroDivisors h3⟩ := by
+          by apply ρ.mem_ker_norm_adZero hu h2.mem_nonZeroDivisors h3⟩ := by
   rw [LinearEquiv.symm_apply_eq, groupCohomologyAdZeroLinearEquivOdd_groupCohomologyπOdd]
   simp
 

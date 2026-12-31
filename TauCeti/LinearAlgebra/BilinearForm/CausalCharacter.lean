@@ -40,6 +40,10 @@ null vector only if both indices are positive; over `ℝ` the converse holds for
 * `LinearMap.BilinForm.isTimelike_smul_iff` and its companions: over a linearly ordered ring
   acting without zero divisors, the causal character of a vector is that of every nonzero
   multiple.
+* `LinearMap.BilinForm.isTimelike_smul_form_iff` and its companions: a positive multiple of a form
+  gives every vector the same causal character.
+* `LinearMap.BilinForm.IsTimelike.of_finrank_eq_one`: on a line containing a timelike vector, every
+  nonzero vector is timelike.
 * `LinearMap.BilinForm.isTimelike_neg_iff` and its companions: negating the form exchanges
   timelike and nonzero spacelike vectors and keeps null vectors, for any order on the ring
   compatible with addition.
@@ -128,6 +132,10 @@ theorem IsTimelike.isCausal (h : b.IsTimelike v) : b.IsCausal v := Or.inl h
 @[grind →]
 theorem IsNull.isCausal (h : b.IsNull v) : b.IsCausal v := Or.inr h
 
+/-- The negative of a timelike vector is timelike. -/
+theorem IsTimelike.neg (h : b.IsTimelike v) : b.IsTimelike (-v) := by
+  simpa [isTimelike_iff] using h
+
 /-- A timelike vector is not null. -/
 theorem IsTimelike.not_isNull (h : b.IsTimelike v) : ¬b.IsNull v :=
   fun hn ↦ h.ne.symm hn.1.symm
@@ -208,6 +216,12 @@ omit [PartialOrder R] in
 theorem isNull_smul_iff [NoZeroDivisors R] [Module.IsTorsionFree R M] {c : R} (hc : c ≠ 0) :
     b.IsNull (c • v) ↔ b.IsNull v := by
   simp [IsNull, hc, smul_ne_zero_iff_right hc]
+
+omit [PartialOrder R] in
+/-- A nonzero multiple of a form has the same null vectors. -/
+theorem isNull_smul_form_iff [NoZeroDivisors R] {c : R} (hc : c ≠ 0) :
+    (c • b).IsNull v ↔ b.IsNull v := by
+  simp [IsNull, hc]
 
 end Defs
 
@@ -295,12 +309,34 @@ theorem isSpacelike_smul_iff [Module.IsTorsionFree R M] (hc : c ≠ 0) :
     b.IsSpacelike (c • v) ↔ b.IsSpacelike v := by
   rw [isSpacelike_iff_not_isCausal, isSpacelike_iff_not_isCausal, isCausal_smul_iff hc]
 
+/-- A positive multiple of a form has the same timelike vectors. -/
+theorem isTimelike_smul_form_iff (hc : 0 < c) : (c • b).IsTimelike v ↔ b.IsTimelike v :=
+  smul_neg_iff_of_pos_left hc
+
+/-- A positive multiple of a form has the same causal vectors. -/
+theorem isCausal_smul_form_iff (hc : 0 < c) : (c • b).IsCausal v ↔ b.IsCausal v := by
+  rw [IsCausal, IsCausal, isTimelike_smul_form_iff hc, isNull_smul_form_iff hc.ne']
+
+/-- A positive multiple of a form has the same spacelike vectors. -/
+theorem isSpacelike_smul_form_iff (hc : 0 < c) : (c • b).IsSpacelike v ↔ b.IsSpacelike v := by
+  rw [isSpacelike_iff_not_isCausal, isSpacelike_iff_not_isCausal, isCausal_smul_form_iff hc]
+
 end StrictOrderedRing
 
 section Field
 
 variable {K M : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [AddCommGroup M]
   [Module K M] {b : LinearMap.BilinForm K M} {v : M}
+
+/-- If a one-dimensional subspace contains a timelike vector, then each of its nonzero vectors is
+timelike. -/
+theorem IsTimelike.of_finrank_eq_one (hv : b.IsTimelike v) {W : Submodule K M}
+    (hW : Module.finrank K W = 1) (hvW : v ∈ W) {w : M} (hwW : w ∈ W) (hw : w ≠ 0) :
+    b.IsTimelike w := by
+  obtain ⟨a, ha⟩ := exists_smul_eq_of_finrank_eq_one hW (x := ⟨v, hvW⟩)
+    (fun h ↦ hv.ne_zero (congrArg Subtype.val h)) ⟨w, hwW⟩
+  obtain rfl : a • v = w := congrArg Subtype.val ha
+  exact (isTimelike_smul_iff (left_ne_zero_of_smul hw)).2 hv
 
 variable [FiniteDimensional K M]
 

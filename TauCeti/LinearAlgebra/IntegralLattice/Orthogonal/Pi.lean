@@ -40,12 +40,20 @@ components of a reducible root system acts on the orthogonal sum of their root l
 * `TauCeti.IntegralLattice.isEven_pi_iff`, `TauCeti.IntegralLattice.isPosDef_pi_iff`: evenness
   and positive-definiteness are detected summandwise.
 * `TauCeti.IntegralLattice.finrank_pi`: the rank of the orthogonal sum is the sum of the ranks.
+* `TauCeti.IntegralLattice.piSingle`, `TauCeti.IntegralLattice.piProj`: the canonical inclusions
+  of the summand carriers and the projections onto them, with
+  `TauCeti.IntegralLattice.integralForm_piSingle_left` computing the integral form.
 * `TauCeti.IntegralLattice.Isometry.pi`: the orthogonal sum of a family of isometries.
 * `TauCeti.IntegralLattice.Isometry.piCongrLeft`: the isometry `⊥ k, L (σ k) ≅ ⊥ i, L i` induced
   by an equivalence `σ : κ ≃ ι` of index types.
 * `TauCeti.IntegralLattice.Isometry.piCongr`, `TauCeti.IntegralLattice.Isometry.piCongr'`: the
   isometry `⊥ i, L i ≅ ⊥ k, M k` combining an equivalence `σ : ι ≃ κ` of index types with
-  summandwise isometries indexed by the source or target.
+  summandwise isometries indexed by the source or target. It moves the summand inclusions and
+  projections along `σ` (`TauCeti.IntegralLattice.Isometry.piCongr_carrierEquiv_piSingle`,
+  `TauCeti.IntegralLattice.Isometry.piProj_piCongr_carrierEquiv`). It is injective in the summand
+  isometries (`TauCeti.IntegralLattice.Isometry.piCongr_injective`), and for nonzero summands the
+  equivalence of indices is determined by the isometry
+  (`TauCeti.IntegralLattice.Isometry.eq_of_piCongr_eq`).
 
 ## References
 
@@ -162,6 +170,64 @@ theorem isPosDef_pi_iff : (pi L).IsPosDef ↔ ∀ i, (L i).IsPosDef := by
 theorem finrank_pi : Module.finrank ℤ (pi L) = ∑ i, Module.finrank ℤ (L i) := by
   have (i : ι) := (L i).finiteDimensional
   simp only [finrank_carrier, Module.finrank_pi_fintype]
+
+/-! ## Carrier inclusions and projections -/
+
+/-- The canonical projection from the carrier of an orthogonal sum onto the carrier of the summand
+`L i`, reading coordinate `i`. -/
+def piProj (i : ι) : pi L →ₗ[ℤ] L i :=
+  (LinearMap.proj i).restrict fun _ hp ↦ (mem_pi_carrier_iff L _).mp hp i
+
+/-- The projection onto a summand reads the corresponding coordinate. -/
+@[simp]
+theorem coe_piProj_apply (i : ι) (p : pi L) : (piProj L i p : V i) = (p : ∀ i, V i) i :=
+  (rfl)
+
+section Single
+
+variable [DecidableEq ι]
+
+/-- The canonical inclusion of the carrier of the summand `L i` into the carrier of an orthogonal
+sum, `a ↦ Pi.single i a`. -/
+def piSingle (i : ι) : L i →ₗ[ℤ] pi L :=
+  (LinearMap.single ℤ V i).restrict fun _ hv ↦ single_mem_pi_carrier L i hv
+
+/-- The inclusion of a summand places the vector in its coordinate. -/
+@[simp]
+theorem coe_piSingle_apply (i : ι) (a : L i) :
+    (piSingle L i a : ∀ i, V i) = Pi.single i (a : V i) :=
+  (rfl)
+
+/-- Projecting the inclusion of a summand onto the same summand is the identity. -/
+@[simp]
+theorem piProj_piSingle (i : ι) (a : L i) : piProj L i (piSingle L i a) = a :=
+  Subtype.ext (Pi.single_eq_same i (a : V i))
+
+/-- Projecting the inclusion of a summand onto another summand gives zero. -/
+@[simp]
+theorem piProj_piSingle_of_ne {i j : ι} (h : j ≠ i) (a : L i) : piProj L j (piSingle L i a) = 0 :=
+  Subtype.ext (Pi.single_eq_of_ne h (a : V i))
+
+/-- The inclusion of a summand into an orthogonal sum is injective. -/
+theorem piSingle_injective (i : ι) : Function.Injective (piSingle L i) :=
+  fun a b h ↦ by simpa only [piProj_piSingle] using congrArg (piProj L i) h
+
+/-- A vector of an orthogonal sum is the sum of the inclusions of its coordinates. -/
+theorem sum_piSingle_piProj (p : pi L) : ∑ i, piSingle L i (piProj L i p) = p := by
+  apply Subtype.ext
+  simp only [Submodule.coe_sum, coe_piSingle_apply, coe_piProj_apply]
+  exact Finset.univ_sum_single (p : ∀ i, V i)
+
+/-- Pairing the inclusion of a summand with a vector of the orthogonal sum reads off the integral
+form of that summand. -/
+@[simp]
+theorem integralForm_piSingle_left (i : ι) (a : L i) (p : pi L) :
+    (pi L).integralForm (piSingle L i a) p = (L i).integralForm a (piProj L i p) := by
+  apply Int.cast_injective (α := ℚ)
+  rw [integralForm_cast, integralForm_cast, pi_form, coe_piSingle_apply,
+    LinearMap.BilinForm.pi_apply_single_left, coe_piProj_apply]
+
+end Single
 
 /-! ## Isometries
 
@@ -305,6 +371,62 @@ theorem piCongr_symm_apply (σ : ι ≃ κ) (f : ∀ i, Isometry (L i) (M' (σ i
     (y : ∀ k, W' k) (i : ι) :
     (piCongr σ f).symm y i = (f i).symm (y (σ i)) := by
   rw [piCongr, symm_trans, trans_apply, pi_symm, pi_apply, piCongrLeft_symm_apply]
+
+/-- `Isometry.piCongr` moves a vector supported in position `i` to position `σ i` through `f i`. -/
+@[simp]
+theorem piCongr_apply_single [DecidableEq ι] [DecidableEq κ] (σ : ι ≃ κ)
+    (f : ∀ i, Isometry (L i) (M' (σ i))) (i : ι) (x : V i) :
+    piCongr σ f (Pi.single i x) = Pi.single (σ i) (f i x) := by
+  ext k
+  obtain ⟨j, rfl⟩ := σ.surjective k
+  rw [piCongr_apply_apply]
+  rcases eq_or_ne j i with rfl | h
+  · simp only [Pi.single_eq_same]
+  · rw [Pi.single_eq_of_ne h, map_zero, Pi.single_eq_of_ne (σ.injective.ne h)]
+
+/-- `Isometry.piCongr` carries the inclusion of the summand `L i` to the inclusion of the summand
+`M' (σ i)` through `f i`. -/
+@[simp]
+theorem piCongr_carrierEquiv_piSingle [DecidableEq ι] [DecidableEq κ] (σ : ι ≃ κ)
+    (f : ∀ i, Isometry (L i) (M' (σ i))) (i : ι) (a : L i) :
+    (piCongr σ f).carrierEquiv (piSingle L i a) = piSingle M' (σ i) ((f i).carrierEquiv a) :=
+  Subtype.ext <| by
+    rw [coe_carrierEquiv_apply, coe_piSingle_apply, coe_piSingle_apply, coe_carrierEquiv_apply,
+      piCongr_apply_single]
+
+/-- The projection onto the summand `M' (σ i)` of the image under `Isometry.piCongr` is the image
+under `f i` of the projection onto the summand `L i`. -/
+@[simp]
+theorem piProj_piCongr_carrierEquiv (σ : ι ≃ κ) (f : ∀ i, Isometry (L i) (M' (σ i))) (i : ι)
+    (p : IntegralLattice.pi L) :
+    piProj M' (σ i) ((piCongr σ f).carrierEquiv p) = (f i).carrierEquiv (piProj L i p) :=
+  Subtype.ext <| by
+    rw [coe_piProj_apply, coe_carrierEquiv_apply, coe_carrierEquiv_apply, coe_piProj_apply,
+      piCongr_apply_apply]
+
+/-- Along a fixed equivalence of indices, `Isometry.piCongr` is injective in the summandwise
+isometries. -/
+theorem piCongr_injective (σ : ι ≃ κ) :
+    Function.Injective (piCongr σ : (∀ i, Isometry (L i) (M' (σ i))) → _) := by
+  classical
+  intro f g h
+  funext i
+  ext x
+  simpa using congrFun (DFunLike.congr_fun h (Pi.single i x)) (σ i)
+
+/-- When every summand space is nonzero, the equivalence of indices of `Isometry.piCongr` is
+determined by the isometry: it sends `i` to the position of the image of the summand `i`. -/
+theorem eq_of_piCongr_eq [∀ i, Nontrivial (V i)] {σ τ : ι ≃ κ}
+    {f : ∀ i, Isometry (L i) (M' (σ i))} {g : ∀ i, Isometry (L i) (M' (τ i))}
+    (h : piCongr σ f = piCongr τ g) : σ = τ := by
+  classical
+  ext i
+  by_contra hne
+  obtain ⟨x, hx⟩ := exists_ne (0 : V i)
+  have hσ := congrFun (DFunLike.congr_fun h (Pi.single i x)) (σ i)
+  rw [piCongr_apply_single, piCongr_apply_single, Pi.single_eq_same,
+    Pi.single_eq_of_ne hne] at hσ
+  exact hx ((map_eq_zero_iff (f i) (EquivLike.injective (f i))).mp hσ)
 
 /-- `Isometry.piCongr` along the identity equivalence and identity summand isometries is the
 identity. -/

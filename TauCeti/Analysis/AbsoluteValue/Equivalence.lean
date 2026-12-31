@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.AbsoluteValue.Equivalence
 public import Mathlib.NumberTheory.Ostrowski
+import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
 
 /-!
 # Weak approximation for absolute values restricting to standard ones on `ℚ`
@@ -31,9 +32,13 @@ value on `ℚ`.
   they have the same closed unit ball.
 * `AbsoluteValue.IsEquiv.eq_of_apply_eq`: equivalent absolute values agreeing at a nonzero element
   where they are not `1` are equal.
+* `AbsoluteValue.IsEquiv.eq_of_liesOver`: equivalent absolute values on a field extension lying over
+  the same nontrivial absolute value are equal.
 * `AbsoluteValue.IsEquiv.eq_of_isStandard`: equivalent absolute values agreeing on natural-number
   casts with standard absolute values on `ℚ` are equal.
 * `Rat.AbsoluteValue.not_isNonarchimedean_real`: the real absolute value on `ℚ` is archimedean.
+* `AbsoluteValue.not_isNonarchimedean_iff_under_isEquiv_real`: in characteristic zero, an
+  absolute value is archimedean exactly when its restriction to `ℚ` is equivalent to the real one.
 * `AbsoluteValue.isNontrivial_of_forall_natCast_eq`: agreement on natural-number casts transfers
   nontriviality from an absolute value on `ℚ` to one on a semiring.
 -/
@@ -92,6 +97,17 @@ theorem _root_.AbsoluteValue.IsEquiv.eq_of_apply_eq {F : Type*} [Field F]
   ext y
   rw [← congrFun hcw y, hc1, Real.rpow_one]
 
+/-- Equivalent absolute values of an extension `L / K` lying over the same nontrivial absolute
+value of `K` are equal. -/
+theorem _root_.AbsoluteValue.IsEquiv.eq_of_liesOver {K L : Type*} [Field K] [Field L] [Algebra K L]
+    {v : AbsoluteValue K ℝ} (hv : v.IsNontrivial) {u w : AbsoluteValue L ℝ} [u.LiesOver v]
+    [w.LiesOver v] (h : u.IsEquiv w) : u = w := by
+  obtain ⟨a, ha, ha1⟩ := hv
+  exact h.eq_of_apply_eq (x := algebraMap K L a) (by simpa using ha)
+    (by rwa [AbsoluteValue.LiesOver.apply_algebraMap v])
+    (by rw [AbsoluteValue.LiesOver.apply_algebraMap v,
+      AbsoluteValue.LiesOver.apply_algebraMap v])
+
 /-- The standard absolute values on `ℚ`: the real one and the `q`-adic ones. -/
 def _root_.Rat.AbsoluteValue.IsStandard (a : AbsoluteValue ℚ ℝ) : Prop :=
   a = Rat.AbsoluteValue.real ∨ ∃ (q : ℕ) (_ : Fact q.Prime), a = Rat.AbsoluteValue.padic q
@@ -117,6 +133,16 @@ theorem _root_.Rat.AbsoluteValue.not_isNonarchimedean_real :
     ¬ IsNonarchimedean Rat.AbsoluteValue.real := fun h ↦ by
   have := h 1 1
   norm_num at this
+
+/-- An absolute value on a field of characteristic zero is archimedean if and only if its
+restriction to `ℚ` is equivalent to the real absolute value. The forward direction is Mathlib's
+`Rat.AbsoluteValue.under_isEquiv_real_of_not_isNonarchimedean`. -/
+theorem _root_.AbsoluteValue.not_isNonarchimedean_iff_under_isEquiv_real {K : Type*} [Field K]
+    [CharZero K] {v : AbsoluteValue K ℝ} :
+    ¬ IsNonarchimedean v ↔ (v.under ℚ).IsEquiv Rat.AbsoluteValue.real :=
+  ⟨Rat.AbsoluteValue.under_isEquiv_real_of_not_isNonarchimedean, fun h hv ↦
+    Rat.AbsoluteValue.not_isNonarchimedean_real
+      (h.isNonarchimedean_iff.1 (AbsoluteValue.isNonarchimedean_comp hv _))⟩
 
 /-- A standard absolute value on `ℚ` is nontrivial. -/
 theorem _root_.Rat.AbsoluteValue.IsStandard.isNontrivial {a : AbsoluteValue ℚ ℝ}

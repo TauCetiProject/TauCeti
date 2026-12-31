@@ -22,6 +22,10 @@ reachable vertices. Conversely, `Graph.isCutVertex_iff_toSimpleGraph_isCutVertex
 cut vertices of a multigraph with those of its underlying simple graph on the actual vertices, so
 loops and parallel edges do not affect cut vertices.
 
+Suppose a vertex in `s` can reach a vertex outside `s` distinct from a prescribed non-cut
+vertex `x`. Then some edge leaves `s` with outside endpoint different from `x`
+(`SimpleGraph.Reachable.exists_adj_of_not_isCutVertex`).
+
 For a vertex set inducing a connected graph without cut vertices, any two of its vertices other
 than a given vertex are joined by a walk inside the set avoiding it
 (`SimpleGraph.exists_walk_forall_mem_support_mem_and_ne`); conversely, such walks rule out cut
@@ -141,6 +145,22 @@ theorem not_isCutVertex_induce_pair (G : SimpleGraph V) (u v : V)
 section Induce
 
 variable {G : SimpleGraph V} {B : Set V}
+
+/-- Suppose `a ∈ s` can reach `b ∉ s`. For any non-cut vertex `x` distinct from `b`, some
+edge leaves `s` with its outside endpoint different from `x`. The vertex `x` may lie in `s`. -/
+theorem Reachable.exists_adj_of_not_isCutVertex {a b x : V} {s : Set V} (h : G.Reachable a b)
+    (hx : ¬G.IsCutVertex x) (ha : a ∈ s) (hb : b ∉ s) (hbx : b ≠ x) :
+    ∃ v ∈ s, ∃ w ∉ s, w ≠ x ∧ G.Adj v w := by
+  obtain ⟨p, hp⟩ : ∃ p : G.Walk a b, x ∈ s ∨ x ∉ p.support := by
+    by_cases hxs : x ∈ s
+    · exact ⟨h.some, .inl hxs⟩
+    obtain ⟨p, hp⟩ := h.exists_walk_notMem_support_of_not_isCutVertex hx
+      (ne_of_mem_of_not_mem ha hxs) hbx
+    exact ⟨p, .inr hp⟩
+  obtain ⟨d, hd, hv, hw⟩ := p.exists_boundary_dart s ha hb
+  refine ⟨d.fst, hv, d.snd, hw, ?_, d.adj⟩
+  exact hp.elim (fun hxs ↦ (ne_of_mem_of_not_mem hxs hw).symm)
+    (ne_of_mem_of_not_mem (p.dart_snd_mem_support_of_mem_darts hd))
 
 /-- If a vertex set induces a connected graph without cut vertices, then any two of its vertices
 other than `x` are joined by a walk of `G` inside the set avoiding `x`. -/

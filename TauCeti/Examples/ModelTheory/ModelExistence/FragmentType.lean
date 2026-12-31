@@ -75,6 +75,10 @@ variable {L : Language.{u, v}} (R : L.Relations 1)
 def relAtom : L.BoundedFormulaω Empty 1 :=
   .rel R ![Term.var (Sum.inr 0)]
 
+/-- The formula `R x₀` is atomic. -/
+theorem isAtomic_relAtom : (relAtom R).IsAtomic :=
+  .rel _ _
+
 /-- The sentence `∀ x, R x`. -/
 def allRel : L.Sentenceω :=
   (relAtom R).all
@@ -165,7 +169,7 @@ def ltFragment : Fragment lang :=
 /-- The fragment of `x₀ < x₁` is that formula alone: an atomic formula has no components. -/
 theorem coe_ltFragment :
     (ltFragment : Set (Σ n, lang.BoundedFormulaω Empty n)) = {⟨2, ltAt 0 1⟩} :=
-  Fragment.coe_generated_of_forall_isAtomic fun _ hp => hp ▸ isAtomic_ltAt 0 1
+  Fragment.coe_generated_of_forall_eq_bot_or_isAtomic fun _ hp => hp ▸ .inr (isAtomic_ltAt 0 1)
 
 /-- At arity `2`, the fragment of `x₀ < x₁` is `{x₀ < x₁}`. -/
 theorem slice_ltFragment_two : ltFragment.slice 2 = {ltAt 0 1} := by
