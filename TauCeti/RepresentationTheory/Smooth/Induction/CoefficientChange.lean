@@ -1,0 +1,148 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RepresentationTheory.Smooth.CoefficientChange
+public import TauCeti.RepresentationTheory.Smooth.Induction.Parabolic
+import TauCeti.RepresentationTheory.Smooth.CompactInduction.CoefficientChange
+import TauCeti.RepresentationTheory.Smooth.CompactInduction.Comparison
+
+/-!
+# Smooth induction and parabolic induction commute with change of coefficients
+
+Let `H` be a closed subgroup of a locally profinite group `G` such that `G ⧸ H` is compact, let `B`
+be a commutative algebra over `A`, and let `σ` be a smooth representation of `H` over `A`. Then
+
+`B ⊗_A Ind_H^G(σ) ≅ Ind_H^G(B ⊗_A σ)`
+
+by `b ⊗ f ↦ (g ↦ b ⊗ f(g))`, naturally in `σ`. Since `G ⧸ H` is compact, this is the statement for
+compact induction. The algebra `B` need not be flat over `A`. Unnormalised parabolic induction is
+the composite of an inflation and a smooth induction, so it commutes with scalar extension too.
+
+## Main definitions
+
+* `TauCeti.SmoothRep.indFunctorExtendScalarsIso`: the natural isomorphism for smooth induction.
+* `TauCeti.SmoothRep.parabolicIndExtendScalarsIso`: the natural isomorphism for unnormalised
+  parabolic induction.
+
+## References
+
+* M.-F. Vignéras, *Représentations `l`-modulaires d'un groupe réductif `p`-adique avec `l ≠ p`*,
+  Progress in Mathematics 137, Birkhäuser (1996), Ch. I §5, for
+  smooth and compact induction over general coefficient rings.
+-/
+
+public section
+
+open CategoryTheory Representation
+open scoped TensorProduct
+
+namespace TauCeti.SmoothRep
+
+universe u b v v' w
+
+variable {A : Type u} [CommRing A] (B : Type b) [CommRing B] [Algebra A B] {G : Type v} [Group G]
+  [TopologicalSpace G] [NonarchimedeanGroup G] [WeaklyLocallyCompactSpace G]
+
+-- The evaluation lemmas below are not `@[simp]`, as those for `indFunctor`: `simp` first normalizes
+-- the functor objects in the types of their left sides.
+
+section Induction
+
+variable {H : Subgroup G} [CompactSpace (G ⧸ H)] (hH : IsClosed (H : Set G))
+
+/-- **Smooth induction commutes with scalar extension** if `G ⧸ H` is compact: the isomorphisms
+`B ⊗_A Ind_H^G(σ) ≅ Ind_H^G(B ⊗_A σ)`, natural in the smooth representation `σ` of `H`. The algebra
+`B` need not be flat over `A`. -/
+noncomputable def indFunctorExtendScalarsIso :
+    indFunctor.{u, v, max b w} A H ⋙ extendScalars.{max v w} B ≅
+      extendScalars.{max v w} B ⋙ indFunctor.{b, v, max b w} B H :=
+  Functor.isoWhiskerRight (cIndFunctorIsoIndFunctor.{max b w, u, v} (A := A) (H := H)).symm
+      (extendScalars.{max v w} B) ≪≫
+    cIndFunctorExtendScalarsIso.{u, b, v, w} B hH ≪≫
+    Functor.isoWhiskerLeft (extendScalars.{max v w} B) cIndFunctorIsoIndFunctor.{max b w, b, v}
+
+variable (X : SmoothRep.{max b v w} A H) (b : B)
+  (f : ((indFunctor.{u, v, max b w} A H).obj X).obj)
+
+/-- The comparison for smooth induction sends `b ⊗ f` to `g ↦ b ⊗ f(g)`. -/
+theorem indFunctorExtendScalarsIso_hom_app_hom_hom_apply_tmul_val_val (g : G) :
+    (((indFunctorExtendScalarsIso.{u, b, v, w} B hH).hom.app X).hom.hom (b ⊗ₜ[A] f)).val.val g =
+      b ⊗ₜ[A] f.val.val g := by
+  let i := (cIndFunctorIsoIndFunctor.{max b w, u, v} (A := A) (H := H)).inv.app X
+  let f' := i.hom.hom f
+  let e := cIndFunctorExtendScalarsIso.{u, b, v, w} (A := A) B hH
+  -- The first factor sends `b ⊗ f` to `b ⊗ f'`, and `f'` and `f` are the same function.
+  have h₁ := i.hom.hom.baseChange_tmul B b f
+  have h₂ := cIndFunctorIsoIndFunctor_hom_app_apply.{max b w, b, v}
+    ((extendScalars.{max v w} B).obj X) ((e.hom.app X).hom.hom (b ⊗ₜ[A] f')) g
+  have h₃ := cIndFunctorExtendScalarsIso_hom_app_hom_hom_apply_tmul_val_val.{u, b, v, w} B hH X b f'
+    g
+  have h₄ := cIndFunctorIsoIndFunctor_inv_app_apply.{max b w, u, v} X f g
+  exact (congrArg (fun x ↦ ((cIndFunctorIsoIndFunctor.{max b w, b, v}.hom.app _).hom.hom
+    ((e.hom.app X).hom.hom x)).val.val g) h₁).trans
+      (h₂.trans (h₃.trans (congrArg (b ⊗ₜ[A] ·) h₄)))
+
+/-- The inverse of the comparison for smooth induction sends the function `g ↦ b ⊗ f(g)` to
+`b ⊗ f`. -/
+theorem indFunctorExtendScalarsIso_inv_app_hom_hom_apply_eq
+    (F : ((indFunctor.{b, v, max b w} B H).obj ((extendScalars.{max v w} B).obj X)).obj)
+    (hF : ∀ g, F.val.val g = b ⊗ₜ[A] f.val.val g) :
+    ((indFunctorExtendScalarsIso.{u, b, v, w} B hH).inv.app X).hom.hom F = b ⊗ₜ[A] f := by
+  have h : F = ((indFunctorExtendScalarsIso.{u, b, v, w} B hH).hom.app X).hom.hom (b ⊗ₜ[A] f) :=
+    indFunctor_obj_ext.{b, v, max b w} fun g ↦ (hF g).trans
+      (indFunctorExtendScalarsIso_hom_app_hom_hom_apply_tmul_val_val B hH X b f g).symm
+  rw [h]
+  exact congr(($((indFunctorExtendScalarsIso.{u, b, v, w} B hH).hom_inv_id_app X)).hom.hom
+    (b ⊗ₜ[A] f))
+
+end Induction
+
+section Parabolic
+
+variable {P : Subgroup G} [CompactSpace (G ⧸ P)] (hP : IsClosed (P : Set G)) {M : Type v'} [Group M]
+  [TopologicalSpace M] [SeparatelyContinuousMul M] (φ : P →ₜ* M)
+
+/-- **Unnormalised parabolic induction commutes with scalar extension** if `G ⧸ P` is compact: the
+isomorphisms `B ⊗_A Ind_P^G(σ) ≅ Ind_P^G(B ⊗_A σ)`, natural in the smooth representation `σ` of `M`,
+which is inflated to `P` along `φ`. The algebra `B` need not be flat over `A`. -/
+noncomputable def parabolicIndExtendScalarsIso :
+    parabolicInd.{u, v, v', max b w} A P φ ⋙ extendScalars.{max v w} B ≅
+      extendScalars.{max v w} B ⋙ parabolicInd.{b, v, v', max b w} B P φ :=
+  Functor.isoWhiskerLeft (resFunctor A φ) (indFunctorExtendScalarsIso.{u, b, v, w} B hP) ≪≫
+    Functor.isoWhiskerRight (resFunctorExtendScalarsIso.{max v w} B φ)
+      (indFunctor.{b, v, max b w} B P)
+
+variable (W : SmoothRep.{max b v w} A M) (b : B)
+  (f : ((parabolicInd.{u, v, v', max b w} A P φ).obj W).obj)
+
+/-- The comparison for unnormalised parabolic induction sends `b ⊗ f` to `g ↦ b ⊗ f(g)`. -/
+theorem parabolicIndExtendScalarsIso_hom_app_hom_hom_apply_tmul_val_val (g : G) :
+    (((parabolicIndExtendScalarsIso.{u, b, v, v', w} B hP φ).hom.app W).hom.hom
+      (b ⊗ₜ[A] f)).val.val g = b ⊗ₜ[A] f.val.val g :=
+  -- The second factor is induced by an identity of modules.
+  ((indFunctor_map_hom_hom_apply_val_val.{b, v, max b w}
+    ((resFunctorExtendScalarsIso.{max v w} B φ).hom.app W) _ g).trans
+      (resFunctorExtendScalarsIso_hom_app_hom_hom_apply B φ W _)).trans
+        (indFunctorExtendScalarsIso_hom_app_hom_hom_apply_tmul_val_val.{u, b, v, w} B hP
+          ((resFunctor A φ).obj W) b f g)
+
+/-- The inverse of the comparison for unnormalised parabolic induction sends the function
+`g ↦ b ⊗ f(g)` to `b ⊗ f`. -/
+theorem parabolicIndExtendScalarsIso_inv_app_hom_hom_apply_eq
+    (F : ((parabolicInd.{b, v, v', max b w} B P φ).obj ((extendScalars.{max v w} B).obj W)).obj)
+    (hF : ∀ g, F.val.val g = b ⊗ₜ[A] f.val.val g) :
+    ((parabolicIndExtendScalarsIso.{u, b, v, v', w} B hP φ).inv.app W).hom.hom F = b ⊗ₜ[A] f := by
+  let e := parabolicIndExtendScalarsIso.{u, b, v, v', w} (A := A) B hP φ
+  have h : F = (e.hom.app W).hom.hom (b ⊗ₜ[A] f) :=
+    indFunctor_obj_ext.{b, v, max b w} fun g ↦ (hF g).trans
+      (parabolicIndExtendScalarsIso_hom_app_hom_hom_apply_tmul_val_val B hP φ W b f g).symm
+  rw [h]
+  exact congr(($(e.hom_inv_id_app W)).hom.hom (b ⊗ₜ[A] f))
+
+end Parabolic
+
+end TauCeti.SmoothRep

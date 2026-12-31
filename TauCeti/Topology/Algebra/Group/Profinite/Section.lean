@@ -6,13 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Complement
+public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
 public import TauCeti.Topology.Algebra.Group.Quotient.Section
 
+import Mathlib.Topology.Algebra.Nonarchimedean.TotallyDisconnected
 import Mathlib.Topology.Algebra.ProperAction.Basic
 import Mathlib.Topology.Homeomorph.Lemmas
 import Mathlib.Topology.Separation.Connected
+import TauCeti.GroupTheory.GroupAction.Quotient.Hom
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.QuotientKerEquiv
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 import TauCeti.Topology.Algebra.GroupAction.Orbit.ProfiniteSection
+import TauCeti.Topology.Algebra.GroupAction.Transitive
+import TauCeti.Topology.Algebra.Nonarchimedean.Quotient
 
 /-!
 # Continuous sections of profinite quotients
@@ -20,18 +26,23 @@ import TauCeti.Topology.Algebra.GroupAction.Orbit.ProfiniteSection
 Let `G` be a profinite group — compact, totally disconnected, and topological, in the unbundled
 classes — and let `H` be a *closed* subgroup. This module proves that the quotient map
 `G → G ⧸ H` admits a continuous section normalized at the identity coset, and deduces the same
-for the projection `G ⧸ K → G ⧸ H` attached to a pair of subgroups `K ≤ H`.
+for the projection `G ⧸ K → G ⧸ H` attached to a pair of subgroups `K ≤ H`. It also extends the
+first statement to closed subgroups of locally profinite groups.
 
 The section comes from a closed left transversal: a closed set meeting every left coset of `H`
 exactly once. The left cosets of `H` are the orbits of the free action of `H` on `G` by right
 translation, so the transversal is a closed fundamental domain of a free profinite action
-(`TauCeti.MulAction.exists_isClosed_forall_existsUnique_smul_mem`).
+(`TauCeti.MulAction.exists_isClosed_forall_existsUnique_smul_mem`). For a locally profinite group
+`G`, the orbits in `G ⧸ H` of a compact open subgroup `K` are open and disjoint, and the profinite
+case for `K` gives a section over each of them.
 
 ## Main results
 
 * `Subgroup.exists_isClosed_isComplement_left`: a closed subgroup of a profinite group has
   a closed left transversal, in Mathlib's sense `Subgroup.IsComplement`.
 * `TauCeti.exists_continuous_section`: the normalized continuous section `G ⧸ H → G`.
+* `TauCeti.exists_continuous_section_of_weaklyLocallyCompactSpace`: the normalized continuous
+  section `G ⧸ H → G` for a closed subgroup of a locally profinite group.
 * `TauCeti.exists_continuous_section_of_le`: the continuous section of `G ⧸ K → G ⧸ H` for `K ≤ H`.
 * `MonoidHom.exists_continuous_section_of_surjective` and its additive form
   `AddMonoidHom.exists_continuous_section_of_surjective`: a continuous surjective homomorphism
@@ -59,6 +70,8 @@ general quotient section module.
 -/
 
 public section
+
+open Topology MulAction
 
 namespace TauCeti
 
@@ -109,6 +122,105 @@ theorem exists_continuous_section [CompactSpace G] [TotallyDisconnectedSpace G]
     Continuous.homeoOfEquivCompactToT2 (f := hC.leftQuotientEquiv.symm) hcont
   exact H.exists_continuous_section_one_eq_one_of_section (fun q => ((e.symm q : C) : G))
     (continuous_subtypeVal.comp e.symm.continuous) hC.quotientGroupMk_leftQuotientEquiv
+
+/-- For a compact, totally disconnected subgroup `K` of `G`, the map `G → G ⧸ H` has a continuous
+section over each orbit of `K`, by the profinite case applied to the stabilizer in `K` of a point of
+the orbit. -/
+private theorem exists_continuousOn_section_orbit {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] {H : Subgroup G} [IsClosed (H : Set G)] {K : Subgroup G}
+    [CompactSpace K] [TotallyDisconnectedSpace K] (x : G) :
+    ∃ s : G ⧸ H → G, ContinuousOn s (orbit K (x : G ⧸ H)) ∧
+      ∀ q ∈ orbit K (x : G ⧸ H), (s q : G ⧸ H) = q := by
+  let L : Subgroup K := stabilizer K (x : G ⧸ H)
+  have hact : Continuous fun k : K ↦ k • (x : G ⧸ H) := by fun_prop
+  have hL : IsClosed (L : Set K) := isClosed_singleton.preimage hact
+  obtain ⟨t, ht, hts, -⟩ := exists_continuous_section L hL
+  let e : K ⧸ L ≃ₜ orbit K (x : G ⧸ H) :=
+    Continuous.homeoOfEquivCompactToT2 (f := (orbitEquivQuotientStabilizer K (x : G ⧸ H)).symm)
+      ((QuotientGroup.isQuotientMap_mk L).continuous_iff.2 (hact.subtype_mk _))
+  have he (y : K ⧸ L) : ((t y * x : G) : G ⧸ H) = e y :=
+    (orbitEquivQuotientStabilizer_symm_apply K (x : G ⧸ H) (t y)).symm.trans
+      (congrArg (fun z ↦ (e z : G ⧸ H)) (hts y))
+  classical
+  refine ⟨fun q ↦ if hq : q ∈ orbit K (x : G ⧸ H) then t (e.symm ⟨q, hq⟩) * x else 1,
+    continuousOn_iff_continuous_domRestrict.2 ?_, fun q hq ↦ ?_⟩
+  · refine ((continuous_subtypeVal.comp (ht.comp e.symm.continuous)).mul
+      (continuous_const (y := x))).congr fun q ↦ ?_
+    simp
+  · dsimp only
+    rw [dite_eq_left hq, he, e.apply_symm_apply]
+
+/-- The Hausdorff case of `TauCeti.exists_continuous_section_of_weaklyLocallyCompactSpace`: the
+sections over the orbits of a compact open subgroup, which are open and disjoint, are glued. -/
+private theorem exists_continuous_section_of_t2Space {G : Type*} [Group G] [TopologicalSpace G]
+    [NonarchimedeanGroup G] [WeaklyLocallyCompactSpace G] [T2Space G]
+    (H : Subgroup G) (hH : IsClosed (H : Set G)) :
+    ∃ s : G ⧸ H → G, Continuous s ∧ ∀ x : G ⧸ H, (s x : G ⧸ H) = x := by
+  obtain ⟨K, hK, -⟩ := NonarchimedeanGroup.nhds_one_hasBasis_isCompact_openSubgroup
+    (G := G) |>.mem_iff.1 Filter.univ_mem
+  have : CompactSpace (K : Subgroup G) := isCompact_iff_compactSpace.1 hK
+  choose s hs hsec using exists_continuousOn_section_orbit (H := H) (K := (K : Subgroup G))
+  let r := orbitRel (K : Subgroup G) (G ⧸ H)
+  let o (q : G ⧸ H) : G := (Quotient.mk r q).out.out
+  have ho (q : G ⧸ H) : q ∈ orbit (K : Subgroup G) (o q : G ⧸ H) := by
+    rw [QuotientGroup.out_eq']
+    exact r.symm (Quotient.mk_out (s := r) q)
+  have hopen (x : G ⧸ H) : IsOpen (orbit (K : Subgroup G) x) := by
+    have hmk : (fun g : G ↦ g • ((1 : G) : G ⧸ H)) = QuotientGroup.mk := funext fun g ↦ by simp
+    exact IsOpenMap.isOpen_orbit (x := ((1 : G) : G ⧸ H)) (by
+      rw [hmk]; exact QuotientGroup.isOpenMap_coe) (by
+      rw [hmk]; exact QuotientGroup.mk_surjective) K.isOpen x
+  refine ⟨fun q ↦ s (o q) q, continuous_iff_continuousAt.2 fun q ↦ ?_, fun q ↦ hsec _ q (ho q)⟩
+  -- Near `q` the representative `o` of the orbit is constant.
+  have hq := (hopen (o q)).mem_nhds (ho q)
+  refine ((hs (o q)).continuousAt hq).congr (Filter.mem_of_superset hq fun q' hq' ↦ ?_)
+  have h : o q' = o q := congrArg (fun c ↦ c.out.out)
+    (Quotient.sound (r.trans hq' (r.symm (ho q))))
+  exact congrArg (s · q') h.symm
+
+/-- **Continuous sections of quotients of locally profinite groups.** For a closed subgroup `H` of a
+weakly locally compact nonarchimedean group `G` the quotient map `G → G ⧸ H` has a continuous
+section sending the identity coset to `1`. The group `G` need not be Hausdorff. -/
+theorem exists_continuous_section_of_weaklyLocallyCompactSpace {G : Type*} [Group G]
+    [TopologicalSpace G] [NonarchimedeanGroup G] [WeaklyLocallyCompactSpace G]
+    (H : Subgroup G) (hH : IsClosed (H : Set G)) :
+    ∃ s : G ⧸ H → G, Continuous s ∧ (∀ x : G ⧸ H, (QuotientGroup.mk (s x) : G ⧸ H) = x) ∧
+      s (QuotientGroup.mk 1) = 1 := by
+  -- Pass to the Hausdorff quotient by the closure `N` of `1`, which lies in `H`.
+  let N : Subgroup G := (⊥ : Subgroup G).topologicalClosure
+  have hN : IsClosed (N : Set G) := Subgroup.isClosed_topologicalClosure _
+  have hNH : N ≤ H := Subgroup.topologicalClosure_minimal _ bot_le hH
+  have : N.Normal := Subgroup.is_normal_topologicalClosure _
+  let H' : Subgroup (G ⧸ N) := H.map (QuotientGroup.mk' N)
+  have hcomap : H'.comap (QuotientGroup.mk' N) = H := by
+    rw [Subgroup.comap_map_eq, QuotientGroup.ker_mk', sup_eq_left.2 hNH]
+  have hmem (g : G) : (g : G ⧸ N) ∈ H' ↔ g ∈ H := SetLike.ext_iff.1 hcomap g
+  have hH' : IsClosed (H' : Set (G ⧸ N)) := by
+    refine (QuotientGroup.isQuotientMap_mk N).isCoinducing.isClosed_preimage.1 ?_
+    convert hH using 1
+    exact Set.ext hmem
+  obtain ⟨t, ht, hts⟩ := exists_continuous_section_of_t2Space H' hH'
+  let π : G ⧸ H → (G ⧸ N) ⧸ H' := Subgroup.quotientMapₑ (QuotientGroup.mk' N) hcomap.ge
+  have hπ : Continuous π := (QuotientGroup.isQuotientMap_mk H).continuous_iff.2
+    ((QuotientGroup.continuous_mk.comp QuotientGroup.continuous_mk).congr fun _ ↦
+      (Subgroup.quotientMapₑ_mk (QuotientGroup.mk' N) hcomap.ge _).symm)
+  -- The topology of `G` is induced from `G ⧸ N`, so every lift to `G` is continuous.
+  have hind : IsInducing (QuotientGroup.mk : G → G ⧸ N) := by
+    refine ⟨le_antisymm QuotientGroup.continuous_mk.le_induced fun U hU ↦ isOpen_induced_iff.2
+      ⟨_, QuotientGroup.isOpenMap_coe U hU, Set.Subset.antisymm ?_ (Set.subset_preimage_image _ _)⟩⟩
+    rintro x ⟨y, hy, hyx⟩
+    refine ((group_inseparable_iff.2 ?_).mem_open_iff hU).1 hy
+    have h : y / x ∈ N := by
+      simpa [div_eq_mul_inv] using (this.mem_comm_iff).1 (QuotientGroup.eq.1 hyx.symm)
+    rwa [← Set.singleton_one, ← Subgroup.coe_bot, ← Subgroup.topologicalClosure_coe]
+  refine H.exists_continuous_section_one_eq_one_of_section (fun q ↦ (t (π q)).out)
+    (hind.continuous_iff.2 ?_) fun q ↦ ?_
+  · simpa [Function.comp_def] using ht.comp hπ
+  · induction q using QuotientGroup.induction_on with | H g =>
+    have h : (t (π g) : (G ⧸ N) ⧸ H') = ((g : G ⧸ N) : (G ⧸ N) ⧸ H') :=
+      (hts _).trans (Subgroup.quotientMapₑ_mk (QuotientGroup.mk' N) hcomap.ge g)
+    rw [QuotientGroup.eq, ← hmem, QuotientGroup.mk_mul, QuotientGroup.mk_inv, QuotientGroup.out_eq']
+    exact QuotientGroup.eq.1 h
 
 /-- **The continuous section of a projection between quotients of a profinite group.** For subgroups
 `K ≤ H` of a profinite group with `H` closed, the projection `G ⧸ K → G ⧸ H` has a continuous
