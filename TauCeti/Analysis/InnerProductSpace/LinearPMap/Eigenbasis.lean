@@ -58,8 +58,8 @@ in `TauCeti.Analysis.InnerProductSpace.Spectrum`.
   its resolvent set; over `ℝ` this is every self-adjoint operator with compact resolvent.
 * `IsSelfAdjoint.separableSpace_of_hasCompactResolvent`: a complex Hilbert space admitting a
   self-adjoint operator with compact resolvent is separable.
-* `LinearPMap.HasCompactResolvent.countable_of_eigenbasis`: countability of the eigenbasis index
-  type.
+* `LinearPMap.HasCompactResolvent.countable_of_orthonormal`: over `ℝ` or `ℂ`, an orthonormal family
+  of eigenvectors of an operator with compact resolvent has a countable index type.
 
 ## References
 
@@ -123,21 +123,17 @@ theorem IsFormalAdjoint.exists_hilbertBasis_forall_apply_eq_smul_of_orthogonalFa
 
 end LinearPMap
 
-variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-
-/-- Any index type of an orthonormal eigenbasis of an operator with compact resolvent is
-countable. -/
-theorem LinearPMap.HasCompactResolvent.countable_of_eigenbasis
-    {A : H →ₗ.[ℂ] H} (h : A.HasCompactResolvent) {ι : Type*} (b : HilbertBasis ι ℂ H)
-    {lam : ι → ℝ} (hb : ∀ k, ∃ hk : b k ∈ A.domain, A ⟨b k, hk⟩ = (lam k : ℂ) • b k) :
-    Countable ι := by
-  have hN : Northcott fun k ↦ |lam k| := by
-    simpa only [Complex.norm_real, Real.norm_eq_abs] using
-      h.northcott_norm_of_orthonormal b.orthonormal hb
-  exact Northcott.countable_of_isCofinal (fun k ↦ |lam k|)
+/-- An orthonormal family of eigenvectors of an operator with compact resolvent has a countable
+index type. -/
+theorem LinearPMap.HasCompactResolvent.countable_of_orthonormal {𝕜 E : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] {A : E →ₗ.[𝕜] E} (h : A.HasCompactResolvent)
+    {ι : Type*} {v : ι → E} (hv : Orthonormal 𝕜 v) {lam : ι → 𝕜}
+    (hA : ∀ i, ∃ hi : v i ∈ A.domain, A ⟨v i, hi⟩ = lam i • v i) : Countable ι := by
+  have := h.northcott_norm_of_orthonormal hv hA
+  exact Northcott.countable_of_isCofinal (fun i ↦ ‖lam i‖)
     (fun x ↦ Set.exists_range_iff.mpr (exists_nat_ge x)) (Set.countable_range ((↑) : ℕ → ℝ))
 
-variable [CompleteSpace H]
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 
 open LinearPMap in
 /-- **Orthonormal eigenbasis of a self-adjoint operator with compact resolvent.** A self-adjoint
@@ -172,7 +168,7 @@ theorem IsSelfAdjoint.separableSpace_of_hasCompactResolvent
     {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A) (h : A.HasCompactResolvent) :
     TopologicalSpace.SeparableSpace H := by
   obtain ⟨κ, b, lam, hb⟩ := hA.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent h
-  have : Countable κ := h.countable_of_eigenbasis b hb
+  have : Countable κ := h.countable_of_orthonormal b.orthonormal hb
   exact b.separableSpace_iff_countable.2 ‹_›
 
 section RealResolvent
