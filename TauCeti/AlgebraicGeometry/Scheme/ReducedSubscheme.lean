@@ -56,7 +56,7 @@ an immersion `j` from a reduced scheme factors through every immersion with the 
 thickening. -/
 theorem exists_isThickening_comp_eq_of_range_eq (h : Set.range j = Set.range i) :
     ∃ c : Y ⟶ Z, IsThickening c ∧ c ≫ i = j := by
-  obtain ⟨c, hc⟩ := j.exists_comp_eq_of_isImmersion_of_range_subset i h.le
+  obtain ⟨c, hc⟩ := j.exists_comp_eq_of_isPreimmersion_of_range_subset i h.le
   have hs : Surjective c := ⟨fun z ↦ by
     obtain ⟨y, hy⟩ := h.ge ⟨z, rfl⟩
     exact ⟨y, i.isEmbedding.injective (by rw [← comp_apply, hc, hy])⟩⟩

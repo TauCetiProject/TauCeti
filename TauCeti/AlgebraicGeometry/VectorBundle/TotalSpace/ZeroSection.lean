@@ -120,7 +120,7 @@ theorem totalSpaceSection_apply_mem_range_totalSpaceZeroSection_iff_pullbackSect
       (X.fromSpecResidueField x).pullbackSections E.obj ⊤ s = 0 := by
   rw [← comp_totalSpaceSection_eq_comp_totalSpaceZeroSection_iff]
   refine ⟨fun h ↦ ?_, fun h ↦ ⟨x, ?_⟩⟩
-  · obtain ⟨r, hr⟩ := Scheme.Hom.exists_comp_eq_of_isImmersion_of_range_subset
+  · obtain ⟨r, hr⟩ := Scheme.Hom.exists_comp_eq_of_isPreimmersion_of_range_subset
       (X.fromSpecResidueField x ≫ totalSpaceSection E s) (totalSpaceZeroSection E) (by
         rintro _ ⟨y, rfl⟩
         rw [Scheme.Hom.comp_apply, Scheme.fromSpecResidueField_apply]

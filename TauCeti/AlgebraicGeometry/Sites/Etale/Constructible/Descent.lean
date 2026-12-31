@@ -81,7 +81,7 @@ private theorem isConstructibleOn_top_of_etale_of_surjective [Surjective f]
   have : IsReduced (pullback (S.f i) (O.ι ≫ f)) := p.isReduced_of_smooth
   have hq : T.Factors q := by
     refine ConstructibleStratification.factors_iff.2
-      ⟨j, q.exists_comp_eq_of_isImmersion_of_range_subset (T.f j) ?_⟩
+      ⟨j, q.exists_comp_eq_of_isPreimmersion_of_range_subset (T.f j) ?_⟩
     rintro _ ⟨y, rfl⟩
     refine hOj _ (pullback.snd (S.f i) (O.ι ≫ f) y).property ⟨p y, ?_⟩
     simpa [q] using congr($(hpq) y)

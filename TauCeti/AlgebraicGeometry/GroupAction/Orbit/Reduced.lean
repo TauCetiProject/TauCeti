@@ -138,7 +138,7 @@ theorem isReduced_orbitScheme_iff :
   · obtain ⟨e, rfl⟩ := exists_iso_comp_orbitInclusion G x j hj
     exact ⟨G ◁ e.hom ≫ γ[G, orbitOver G x] ≫ e.inv, by simp⟩
   · -- The point `x` lies on `Y`, so the orbit morphism factors through `Y`.
-    obtain ⟨y, hy⟩ := x.left.exists_comp_eq_of_isImmersion_of_range_subset j.left
+    obtain ⟨y, hy⟩ := x.left.exists_comp_eq_of_isPreimmersion_of_range_subset j.left
       (hj ▸ Set.range_subset_iff.mpr (left_apply_mem_orbit G x))
     let y' : 𝟙_ (Over (Spec (.of k))) ⟶ Y :=
       Over.homMk y (by rw [← Over.w x, ← hy, Category.assoc, Over.w])

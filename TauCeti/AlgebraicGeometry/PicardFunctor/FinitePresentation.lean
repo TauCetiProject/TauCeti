@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.PicardFunctor.ComponentTorsor.Basic
+public import Mathlib.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.LineBundle.Limit.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Affine.BaseChange
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.FunctorOfPoints
@@ -220,6 +221,12 @@ instance locallyOfFinitePresentation_picardComponent (d : ℤ) [HasPicardCompone
     (fun T ↦
       p.appTop_pullback_fst_surjective_of_geometricallyReduced_of_geometricallyConnected T.hom)
     d (picardComponentRepresentableBy p d)
+
+/-- Each represented degree component of a smooth proper geometrically connected curve over a
+field is locally Noetherian. -/
+instance isLocallyNoetherian_picardComponent (d : ℤ) [HasPicardComponent p d] :
+    IsLocallyNoetherian (picardComponent p d).left :=
+  LocallyOfFiniteType.isLocallyNoetherian (picardComponent p d).hom
 
 /-- **`Picᵈ` of a curve over a field is proper.** If `Pic⁰` and `Picᵈ` of a smooth proper
 geometrically connected curve over a field exist, then `Picᵈ` is proper. No finiteness condition
