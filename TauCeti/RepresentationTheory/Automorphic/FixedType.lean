@@ -54,12 +54,13 @@ variable {Γ : Subgroup (G × D)} {K : Subgroup G} {height : G × D → ℝ}
 
 variable (I Γ K) in
 /-- **The automorphic forms of a fixed type**: those of level `J`, killed by the ideal `𝔞` of the
-centre of the enveloping algebra, and of type `σ` under `K`. -/
+centre of the enveloping algebra, and of type `σ` under `K`, that is, in the `σ`-isotypic component
+for right translation by `K`. The representation `σ` need not be irreducible. -/
 def automorphicFormsOfType (h : ∀ x, 1 ≤ height x) (J : Subgroup D) (𝔞 : Ideal Z)
     (σ : Representation ℂ K W) : Submodule ℂ (adelicSmoothFunctions I G D) :=
   automorphicForms I Γ K h ⊓ leftInvariantLevel I Γ J ⊓
     (⨅ z ∈ 𝔞, LinearMap.ker (centralAction ℂ L (adelicSmoothFunctions I G D) z)) ⊓
-      Representation.typeSubmodule ((R).comp ((MonoidHom.inl G D).comp K.subtype)) σ
+      Representation.isotypicComponent ((R).comp ((MonoidHom.inl G D).comp K.subtype)) σ
 
 variable {h : ∀ x, 1 ≤ height x} {J : Subgroup D} {σ : Representation ℂ K W}
   {f : adelicSmoothFunctions I G D}
@@ -68,7 +69,8 @@ theorem mem_automorphicFormsOfType {𝔞 : Ideal Z} :
     f ∈ automorphicFormsOfType I Γ K h J 𝔞 σ ↔
       IsAutomorphicForm Γ K height f ∧ f.val ∈ level I G J ∧
         (∀ z ∈ 𝔞, centralAction ℂ L _ z f = 0) ∧
-          f ∈ Representation.typeSubmodule ((R).comp ((MonoidHom.inl G D).comp K.subtype)) σ := by
+          f ∈ Representation.isotypicComponent
+            ((R).comp ((MonoidHom.inl G D).comp K.subtype)) σ := by
   simp only [automorphicFormsOfType, Submodule.mem_inf, mem_automorphicForms,
     mem_leftInvariantLevel_iff, Submodule.mem_iInf, LinearMap.mem_ker, and_assoc]
   exact ⟨fun ⟨hf, _, hJ, hz, hσ⟩ ↦ ⟨hf, hJ, hz, hσ⟩,
@@ -87,7 +89,7 @@ theorem automorphicFormsOfType_mono {J' : Subgroup D} {𝔞 𝔞' : Ideal Z} {W'
   intro f hf
   rw [mem_automorphicFormsOfType] at hf ⊢
   exact ⟨hf.1, level_antitone hJ hf.2.1, fun z hz ↦ hf.2.2.1 z (h𝔞 hz),
-    Representation.typeSubmodule_mono π hπ hf.2.2.2⟩
+    Representation.isotypicComponent_le_of_surjective π hπ hf.2.2.2⟩
 
 /-- **Every automorphic form has a type**: it lies in the space of forms for some open level, some
 ideal of finite codimension and some finite-dimensional representation of `K`. -/
@@ -96,7 +98,7 @@ theorem IsAutomorphicForm.exists_mem_automorphicFormsOfType (hf : IsAutomorphicF
       Module.Finite ℂ (Z ⧸ 𝔞) ∧ f ∈ automorphicFormsOfType I Γ K h J.toSubgroup 𝔞 σ := by
   obtain ⟨J, hJ⟩ := mem_iff.1 f.property
   obtain ⟨𝔞, h𝔞, hf𝔞⟩ := isCenterFinite_iff.1 hf.centerFinite
-  obtain ⟨n, σ, hσ⟩ := Representation.isGFinite_iff_exists_mem_typeSubmodule.1 hf.compactFinite
+  obtain ⟨n, σ, hσ⟩ := Representation.isGFinite_iff_exists_mem_isotypicComponent.1 hf.compactFinite
   exact ⟨J, 𝔞, n, σ, h𝔞, mem_automorphicFormsOfType.2 ⟨hf, hJ, hf𝔞, hσ⟩⟩
 
 end TauCeti.adelicSmoothFunctions

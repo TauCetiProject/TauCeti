@@ -40,6 +40,8 @@ of `M.ρ` are `K`-stable but not `𝔤`-stable in general, since `𝔤` moves `K
 * `Representation.asModuleEquiv_mem_isotypicComponent`: over a commutative ring, the sum of
   copies of `σ.asModule` lies in the sum of the images of all intertwiners from `σ`.
 * `Representation.mem_isotypicComponent_iff`: the two sums agree when `σ.asModule` is simple.
+* `Representation.isotypicComponent_le_of_surjective`: the isotypic component of a quotient of `σ`
+  is contained in that of `σ`.
 * `Representation.exists_ne_zero_of_isotypicComponent_eq_top`: a nontrivial representation that is
   its own `σ`-isotypic component receives a nonzero `G`-equivariant map from `σ`.
 * `Representation.asAlgebraHom_apply_of_mem_isotypicComponent`: an element of `k[G]` acting on `σ`
@@ -115,6 +117,16 @@ theorem range_le_isotypicComponent (f : IntertwiningMap σ ρ) :
 theorem apply_mem_isotypicComponent (f : IntertwiningMap σ ρ) (w : W) :
     f w ∈ ρ.isotypicComponent σ :=
   range_le_isotypicComponent f ⟨w, rfl⟩
+
+/-- If `τ` is a quotient of `σ`, then the `τ`-isotypic component is contained in the `σ`-isotypic
+component. In particular, the isotypic component of a direct sum contains those of the summands. -/
+theorem isotypicComponent_le_of_surjective {U : Type*} [AddCommMonoid U] [Module k U]
+    {τ : Representation k G U} (π : IntertwiningMap σ τ) (hπ : Function.Surjective π) :
+    ρ.isotypicComponent τ ≤ ρ.isotypicComponent σ := by
+  refine (ρ.isotypicComponent_le_iff τ).2 fun f ↦ ?_
+  rintro _ ⟨u, rfl⟩
+  obtain ⟨w, rfl⟩ := hπ u
+  exact apply_mem_isotypicComponent (f.comp π) w
 
 /-- A nontrivial representation that is its own `σ`-isotypic component receives a nonzero
 `G`-equivariant map from `σ`. -/

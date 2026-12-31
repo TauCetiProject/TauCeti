@@ -80,7 +80,7 @@ theorem mem_automorphicFormsOfType {J : Subgroup (FiniteAdelicPoints (𝓞 K) K 
       f.val ∈ adelicSmoothFunctions.level (infinitePointsModel K H)
         (∀ w, InfiniteLocalPoints K H w) J ∧
         (∀ z ∈ 𝔞, UniversalEnvelopingAlgebra.centralAction ℂ _ _ z f = 0) ∧
-          f ∈ Representation.typeSubmodule ((adelicSmoothFunctions.rightTranslate
+          f ∈ Representation.isotypicComponent ((adelicSmoothFunctions.rightTranslate
             (infinitePointsModel K H) (∀ w, InfiniteLocalPoints K H w)
               (FiniteAdelicPoints (𝓞 K) K H)).comp
               ((MonoidHom.inl _ _).comp d.compactSubgroupAtInfinity.subtype)) σ := by

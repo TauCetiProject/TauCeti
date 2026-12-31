@@ -79,15 +79,12 @@ theorem rightTranslate_mulInvariantExp_mem [CompleteSpace E] {X : GroupLieAlgebr
   have hexp (i) : rightTranslate I G D (mulInvariantExp (I := I) (G := G) X, 1) (b i).val =
       ∑ k, NormedSpace.exp Q i k • (b k).val := by
     refine Subtype.ext (funext fun ⟨x, t⟩ ↦ ?_)
-    -- The values along `x exp(s X)` solve the linear system with matrix `Q`. The uniqueness theorem
-    -- is stated for square matrices, so every column of `P` is the vector of these values, and any
-    -- column of the solution gives them back.
-    have h := Matrix.eq_exp_smul_mul_of_hasDerivWithinAt (Q := Q)
-      (P := fun s ↦ .of fun i _ ↦
-        (b i).val.val (x * mulInvariantExp (I := I) (G := G) (s • X), t))
-      (fun s _ i _ ↦ ((hasDerivAt_apply_mul_mulInvariantExp_smul X (b i).val x t s).congr_deriv
-        (by simp [hQ, Matrix.mul_apply])).hasDerivWithinAt) zero_le_one
-    simpa [Matrix.mul_apply, mulInvariantExp_zero] using congrFun (congrFun h i) i
+    -- The values along `x exp(s X)` solve the linear system with matrix `Q`.
+    have h := Matrix.eq_exp_smul_mulVec_of_hasDerivWithinAt (Q := Q)
+      (v := fun s i ↦ (b i).val.val (x * mulInvariantExp (I := I) (G := G) (s • X), t))
+      (fun s _ i ↦ ((hasDerivAt_apply_mul_mulInvariantExp_smul X (b i).val x t s).congr_deriv
+        (by simp [hQ, Matrix.mulVec, dotProduct])).hasDerivWithinAt) zero_le_one
+    simpa [Matrix.mulVec, dotProduct, mulInvariantExp_zero] using congrFun h i
   suffices S ≤ S.comap (rightTranslate I G D (mulInvariantExp (I := I) (G := G) X, 1)) from this hf
   conv_lhs => rw [← b.span_range_coe]
   refine Submodule.span_le.2 (Set.range_subset_iff.2 fun i ↦ ?_)

@@ -304,7 +304,7 @@ theorem finiteDimensional_automorphicFormsOfType_of_compactSpace {Γ : Subgroup 
     mem_automorphicFormsOfType.1 hf
   exact finiteDimensional_of_isGFiniteOn_of_compactSpace C hA
     (fun f hf ↦ mem_leftInvariantLevel_iff.2 ⟨(hP f hf).1.left, (hP f hf).2.1⟩)
-    (Representation.isGFiniteOn_typeSubmodule.mono fun f hf ↦ (hP f hf).2.2.2)
+    (Representation.isGFiniteOn_isotypicComponent.mono fun f hf ↦ (hP f hf).2.2.2)
     (isGFiniteOn_of_le_center_of_isPreconnected h𝔞 hA hAc fun f hf ↦ (hP f hf).2.2.1) h𝔞
     fun f hf ↦ (hP f hf).2.2.1
 

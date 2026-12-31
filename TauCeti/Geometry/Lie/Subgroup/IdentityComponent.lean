@@ -155,8 +155,8 @@ theorem le_closure_image_lieExp_of_isPreconnected [T2Space G] {K L : Subgroup G}
     refine ⟨U, hU, fun k hk ↦ ?_⟩
     obtain ⟨X, hX, hXk⟩ := (hUK k hk).mp (hLK k.property)
     exact Subgroup.mem_subgroupOf.mpr (hXk ▸ Subgroup.subset_closure ⟨X, hX, rfl⟩)
-  have huniv := IsClopen.eq_univ
-    ⟨(N.subgroupOf L).isClosed_of_isOpen hopen, hopen⟩ ⟨1, (N.subgroupOf L).one_mem⟩
-  exact fun k hk ↦ Subgroup.mem_subgroupOf.mp (Set.eq_univ_iff_forall.mp huniv (⟨k, hk⟩ : L))
+  exact Subgroup.subgroupOf_eq_top.mp <| top_unique <|
+    Subgroup.connectedComponentOfOne_eq_top.ge.trans
+      (Subgroup.connectedComponentOfOne_le_of_isOpen hopen)
 
 end TauCeti.Lie
