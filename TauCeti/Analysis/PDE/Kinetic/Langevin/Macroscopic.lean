@@ -10,6 +10,7 @@ public import TauCeti.Analysis.PDE.Kinetic.Langevin.Transport
 public import TauCeti.Probability.Concentration.Poincare.LogSobolev
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import Mathlib.Probability.Distributions.Gaussian.Fernique
+import TauCeti.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.PDE.FokkerPlanck.Generator.EllipticEstimate
 import TauCeti.Analysis.PDE.Kinetic.Langevin.MicroscopicCoercivity
@@ -29,26 +30,27 @@ The method of Dolbeault, Mouhot and Schmeiser recovers the decay of `P f`, on wh
 information, from the operator `A P`. This file proves the properties of `A P` that the method uses,
 for a function `g` of the position:
 
-* `‖A g‖² = β⁻¹ ‖∇g‖²`, so a Poincaré inequality for the Gibbs law `μ_Φ` gives coercivity of `A`
-  on functions of the position (*macroscopic coercivity*);
-* `P A² g = β⁻¹ (Δ g - ∇Φ · ∇g)` where `g` is twice differentiable, so `P A² P` is a multiple of
-  the generator `TauCeti.gibbsGenerator Φ` of the overdamped dynamics;
-* `‖A² g‖ ≤ C ‖g - m - P A² g‖` for `g` of class `C³` with compact support and every constant `m`,
-  with `C` independent of `g` and of the friction, if `Φ` is of class `C²` and
+* `‖A g‖² = β⁻¹ ‖∇g‖²` for `β ≥ 0`, so for `β > 0` a Poincaré inequality for the Gibbs law `μ_Φ`
+  gives coercivity of `A` on smooth functions `g` of the position with `g` and `∇g` in `L²(μ_Φ)`
+  (*macroscopic coercivity*);
+* `P A² g = β⁻¹ (Δ g - ∇Φ · ∇g)` for `β ≥ 0`, where `g` is twice differentiable, so `P A² P` is a
+  multiple of the generator `TauCeti.gibbsGenerator Φ` of the overdamped dynamics;
+* `‖A² g‖ ≤ C ‖g - m - P A² g‖` for `β ≥ 0`, `g` of class `C³` with compact support and every
+  constant `m`, with `C` independent of `g` and of the friction, if `Φ` is of class `C²` and
   `‖D²Φ‖ ≤ c (1 + ‖DΦ‖)`;
-* `P A S f = -α P A f` almost everywhere for the Gibbs law `μ_Φ`, for a function `f` on phase space
-  of class `C³` with compact support, if `Φ` is of class `C¹`.
+* `P A S f = -α P A f` almost everywhere for the Gibbs law `μ_Φ`, for `β ≥ 0` and a function `f` on
+  phase space of class `C³` with compact support, if `Φ` is of class `C¹`.
 
 The last two bound the auxiliary operator of the method composed with `A` and with `S`.
 
 ## Main results
 
-* `MeasureTheory.MemLp.langevinAnti_comp_fst`: `A g` is square-integrable if `∇g` is.
+* `MeasureTheory.MemLp.langevinAnti_comp_fst`: `A g` is in `Lᵖ` if `∇g` is, for `p < ∞`.
 * `TauCeti.integral_sq_langevinAnti_comp_fst`: the norm of `A g`.
 * `TauCeti.langevin_macroscopic_coercivity`: macroscopic coercivity.
 * `TauCeti.velocityAverage_langevinAnti_langevinAnti_comp_fst`: the formula for `P A² g`.
-* `HasCompactSupport.memLp_langevinAnti_langevinAnti_comp_fst`: `A² g` is square-integrable for `g`
-  of class `C²` with compact support.
+* `HasCompactSupport.memLp_langevinAnti_langevinAnti_comp_fst`: `A² g` is square-integrable for `Φ`
+  of class `C¹` and `g` of class `C²` whose derivative has compact support.
 * `TauCeti.langevin_transport_estimate`: the bound of `A² g`.
 * `TauCeti.velocityAverage_langevinAnti_langevinSym`: the formula for `P A S f`.
 
@@ -68,7 +70,7 @@ The last two bound the auxiliary operator of the method composed with `A` and wi
 public section
 
 open MeasureTheory ProbabilityTheory InnerProductSpace
-open scoped ContDiff Gradient
+open scoped ContDiff ENNReal Gradient
 
 namespace TauCeti
 
@@ -76,29 +78,25 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {Φ g : EuclideanSpace ℝ �
 
 /-! ### Macroscopic coercivity -/
 
-/-- For a function `g` of the position with derivative in `L²(μ_Φ)`, the function `A g` is in
-`L²(μ_{Φ,β})`. -/
-theorem _root_.MeasureTheory.MemLp.langevinAnti_comp_fst
-    (hg : MemLp (fderiv ℝ g) 2 (gibbsMeasure Φ)) :
-    MemLp (langevinAnti Φ β fun w ↦ g w.1) 2 (langevinMeasure Φ β) := by
-  have hm : Measurable fun z : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι ↦ fderiv ℝ g z.1 z.2 :=
-    isBoundedBilinearMap_apply.continuous.measurable.comp
-      (((measurable_fderiv ℝ g).comp measurable_fst).prodMk measurable_snd)
+/-- For a function `g` of the position with derivative in `Lᵖ(μ_Φ)`, where `p < ∞`, the function
+`A g` is in `Lᵖ(μ_{Φ,β})`. -/
+theorem _root_.MeasureTheory.MemLp.langevinAnti_comp_fst {p : ℝ≥0∞}
+    (hg : MemLp (fderiv ℝ g) p (gibbsMeasure Φ)) (hp : p ≠ ⊤) :
+    MemLp (langevinAnti Φ β fun w ↦ g w.1) p (langevinMeasure Φ β) := by
   rw [TauCeti.langevinAnti_comp_fst, langevinMeasure_def]
-  refine (hg.norm.mul_prod (IsGaussian.memLp_two_id (μ := multivariateGaussian
-    (0 : EuclideanSpace ℝ ι) (β⁻¹ • (1 : Matrix ι ι ℝ)))).norm).mono
-    hm.neg.aestronglyMeasurable (.of_forall fun z ↦ ?_)
-  simpa using (fderiv ℝ g z.1).le_opNorm z.2
+  exact (hg.op_fst_snd (op := fun (L : EuclideanSpace ℝ ι →L[ℝ] ℝ) v ↦ L v)
+    isBoundedBilinearMap_apply.continuous ⟨1, fun L v ↦ by simpa using L.le_opNorm v⟩
+    (IsGaussian.memLp_id (multivariateGaussian (0 : EuclideanSpace ℝ ι)
+      (β⁻¹ • (1 : Matrix ι ι ℝ))) p hp)).neg
 
-/-- **The transport part on functions of the position**: `∫ (A g)² dμ_{Φ,β} = β⁻¹ ∫ ‖∇g‖² dμ_Φ`. No
-regularity or integrability is needed. -/
+/-- **The transport part on functions of the position**: `∫ (A g)² dμ_{Φ,β} = β⁻¹ ∫ ‖∇g‖² dμ_Φ` for
+`β ≥ 0`. No regularity or integrability is needed. -/
 theorem integral_sq_langevinAnti_comp_fst (hβ : 0 ≤ β) (Φ g : EuclideanSpace ℝ ι → ℝ) :
     ∫ z, langevinAnti Φ β (fun w ↦ g w.1) z ^ 2 ∂langevinMeasure Φ β =
       β⁻¹ * ∫ x, ‖fderiv ℝ g x‖ ^ 2 ∂gibbsMeasure Φ := by
   have hg : Measurable (fderiv ℝ g) := measurable_fderiv ℝ g
   have hm : Measurable fun z : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι ↦ fderiv ℝ g z.1 z.2 :=
-    isBoundedBilinearMap_apply.continuous.measurable.comp
-      ((hg.comp measurable_fst).prodMk measurable_snd)
+    measurable_fderiv_apply ℝ g
   have hint (x : EuclideanSpace ℝ ι) : Integrable (fun v ↦ fderiv ℝ g x v ^ 2)
       (multivariateGaussian 0 (β⁻¹ • (1 : Matrix ι ι ℝ))) :=
     (IsGaussian.memLp_dual _ (fderiv ℝ g x) 2 (by simp)).integrable_sq
@@ -119,9 +117,9 @@ theorem integral_sq_langevinAnti_comp_fst (hβ : 0 ≤ β) (Φ g : EuclideanSpac
   rw [lintegral_const_mul _ (hg.norm.pow_const 2).ennreal_ofReal, ENNReal.toReal_mul,
     ENNReal.toReal_ofReal (inv_nonneg.2 hβ)]
 
-/-- **Macroscopic coercivity of the Langevin dynamics.** If the Gibbs law `μ_Φ` of the position
-satisfies the Poincaré inequality with constant `C`, then the variance of a smooth function `g` of
-the position, with `g` and `∇g` in `L²(μ_Φ)`, is at most `C β ∫ (A g)² dμ_{Φ,β}`. -/
+/-- **Macroscopic coercivity of the Langevin dynamics.** Let `β > 0`. If the Gibbs law `μ_Φ` of the
+position satisfies the Poincaré inequality with constant `C`, then the variance of a smooth function
+`g` of the position, with `g` and `∇g` in `L²(μ_Φ)`, is at most `C β ∫ (A g)² dμ_{Φ,β}`. -/
 theorem langevin_macroscopic_coercivity (hβ : 0 < β) {C : ℝ}
     (hP : (gibbsMeasure Φ).PoincareInequality C) (hg : ContDiff ℝ ∞ g)
     (hg₂ : MemLp g 2 (gibbsMeasure Φ))
@@ -146,8 +144,8 @@ theorem langevinAnti_langevinAnti_comp_fst {E : Type*} [NormedAddCommGroup E]
   ring
 
 /-- **The macroscopic operator of the Langevin dynamics** is a multiple of the generator of the
-overdamped dynamics: the velocity average of `A² g` is `β⁻¹ (Δ g - ∇Φ · ∇g)`, for a function `g` of
-the position. -/
+overdamped dynamics: for `β ≥ 0`, the velocity average of `A² g` is `β⁻¹ (Δ g - ∇Φ · ∇g)` at every
+point where the function `g` of the position is twice differentiable. -/
 theorem velocityAverage_langevinAnti_langevinAnti_comp_fst (hβ : 0 ≤ β)
     (Φ : EuclideanSpace ℝ ι → ℝ) {x : EuclideanSpace ℝ ι}
     (hg : DifferentiableAt ℝ (fderiv ℝ g) x) :
@@ -175,10 +173,10 @@ private theorem sq_sub_mul_le {r s t a b p q : ℝ} (hs : ‖s‖ ≤ a * p * p)
     _ ≤ 2 * (a * p * p) ^ 2 + 2 * r ^ 2 * (b * q) ^ 2 := by gcongr
     _ = _ := by ring
 
-/-- The two integrable functions that bound `(A² g)²`, for `g` of class `C²` with compact
-support. -/
+/-- The two integrable functions that bound `(A² g)²`, for `Φ` of class `C¹` and `g` of class `C²`
+whose derivative has compact support. -/
 private theorem integrable_and_sq_langevinAnti_langevinAnti_comp_fst_le (β : ℝ)
-    (hΦ : ContDiff ℝ 1 Φ) (hg : ContDiff ℝ 2 g) (hgc : HasCompactSupport g) :
+    (hΦ : ContDiff ℝ 1 Φ) (hg : ContDiff ℝ 2 g) (hgc : HasCompactSupport (fderiv ℝ g)) :
     Integrable (fun z : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι ↦
         2 * (‖fderiv ℝ (fderiv ℝ g) z.1‖ ^ 2 * ‖z.2‖ ^ 4)) (langevinMeasure Φ β) ∧
       Integrable (fun z : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι ↦
@@ -197,9 +195,9 @@ private theorem integrable_and_sq_langevinAnti_langevinAnti_comp_fst_le (β : �
   have ha : Integrable (fun x ↦ ‖fderiv ℝ (fderiv ℝ g) x‖ ^ 2) (gibbsMeasure Φ) :=
     Continuous.integrable_norm_sq_of_hasCompactSupport
       (F := EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι →L[ℝ] ℝ) (f := fderiv ℝ (fderiv ℝ g))
-      hD2 ((hgc.fderiv ℝ).fderiv ℝ)
+      hD2 (hgc.fderiv ℝ)
   have hc : HasCompactSupport fun x ↦ ‖fderiv ℝ g x‖ ^ 2 :=
-    (hgc.fderiv ℝ).norm.comp_left (g := (· ^ 2)) (by simp)
+    hgc.norm.comp_left (g := (· ^ 2)) (by simp)
   have hb : Integrable (fun x ↦ ‖fderiv ℝ Φ x‖ ^ 2 * ‖fderiv ℝ g x‖ ^ 2) (gibbsMeasure Φ) := by
     have h : Continuous fun x ↦ ‖fderiv ℝ Φ x‖ ^ 2 * ‖fderiv ℝ g x‖ ^ 2 := by fun_prop
     exact h.integrable_of_hasCompactSupport hc.mul_left
@@ -210,10 +208,10 @@ private theorem integrable_and_sq_langevinAnti_langevinAnti_comp_fst_le (β : �
   rw [norm_gradient_eq_norm_fderiv] at h₂
   exact sq_sub_mul_le ((fderiv ℝ (fderiv ℝ g) z.1).le_opNorm₂ z.2 z.2) h₂
 
-/-- For a function `g` of the position of class `C²` with compact support, the function `A² g` is in
-`L²(μ_{Φ,β})`. -/
+/-- For `Φ` of class `C¹` and a function `g` of the position of class `C²` whose derivative has
+compact support, the function `A² g` is in `L²(μ_{Φ,β})`. -/
 theorem _root_.HasCompactSupport.memLp_langevinAnti_langevinAnti_comp_fst
-    (hgc : HasCompactSupport g) (hg : ContDiff ℝ 2 g) (hΦ : ContDiff ℝ 1 Φ) :
+    (hgc : HasCompactSupport (fderiv ℝ g)) (hg : ContDiff ℝ 2 g) (hΦ : ContDiff ℝ 1 Φ) :
     MemLp (langevinAnti Φ β (langevinAnti Φ β fun w ↦ g w.1)) 2 (langevinMeasure Φ β) := by
   obtain ⟨h₁, h₂, hle⟩ := integrable_and_sq_langevinAnti_langevinAnti_comp_fst_le β hΦ hg hgc
   have hA : ContDiff ℝ 1 (langevinAnti Φ β fun w ↦ g w.1) := by
@@ -223,9 +221,10 @@ theorem _root_.HasCompactSupport.memLp_langevinAnti_langevinAnti_comp_fst
   exact (memLp_two_iff_integrable_sq hm).2
     ((h₁.add h₂).mono' (hm.pow 2) (.of_forall fun z ↦ by simpa using hle z))
 
-/-- The norm of `A² g` is bounded by the two terms of the elliptic estimate for `g`. -/
+/-- The norm of `A² g` is bounded by the two terms of the elliptic estimate for `g`, for `Φ` of
+class `C¹` and `g` of class `C²` whose derivative has compact support. -/
 private theorem integral_sq_langevinAnti_langevinAnti_comp_fst_le (hΦ : ContDiff ℝ 1 Φ)
-    (hg : ContDiff ℝ 2 g) (hgc : HasCompactSupport g) :
+    (hg : ContDiff ℝ 2 g) (hgc : HasCompactSupport (fderiv ℝ g)) :
     ∫ z, langevinAnti Φ β (langevinAnti Φ β fun w ↦ g w.1) z ^ 2 ∂langevinMeasure Φ β ≤
       2 * (∫ v : EuclideanSpace ℝ ι, ‖v‖ ^ 4 ∂multivariateGaussian 0 (β⁻¹ • (1 : Matrix ι ι ℝ))) *
           ∫ x, ‖fderiv ℝ (fderiv ℝ g) x‖ ^ 2 ∂gibbsMeasure Φ +
@@ -254,7 +253,7 @@ theorem langevin_transport_estimate (c : ℝ) (hβ : 0 ≤ β) :
   · -- For `β = 0` the velocity is zero almost surely, so `A² g = 0`.
     refine ⟨0, fun Φ hΦ _ g hg hgc m ↦ ?_⟩
     have h := integral_sq_langevinAnti_langevinAnti_comp_fst_le (β := 0) (hΦ.of_le one_le_two)
-      (hg.of_le (by norm_num)) hgc
+      (hg.of_le (by norm_num)) (hgc.fderiv ℝ)
     rw [Probability.integral_multivariateGaussian_smul_one (by simp)] at h
     rw [zero_mul]
     exact (Real.sqrt_eq_zero'.2 (by simpa using h)).le
@@ -267,7 +266,7 @@ theorem langevin_transport_estimate (c : ℝ) (hβ : 0 ≤ β) :
   have ha₀ : 0 ≤ a := integral_nonneg fun _ ↦ by positivity
   have hb₀ : 0 ≤ b := integral_nonneg fun _ ↦ by positivity
   have hle := integral_sq_langevinAnti_langevinAnti_comp_fst_le (β := β)
-    (hΦ.of_le one_le_two) (hg.of_le (by norm_num)) hgc
+    (hΦ.of_le one_le_two) (hg.of_le (by norm_num)) (hgc.fderiv ℝ)
   calc √(∫ z, langevinAnti Φ β (langevinAnti Φ β fun w ↦ g w.1) z ^ 2 ∂langevinMeasure Φ β)
       ≤ √((2 * M + 2 * β⁻¹ ^ 2) * (√a + √b) ^ 2) := by
         refine Real.sqrt_le_sqrt (hle.trans ?_)
@@ -287,7 +286,8 @@ theorem langevin_transport_estimate (c : ℝ) (hβ : 0 ≤ β) :
 /-! ### The transport part composed with the symmetric part -/
 
 /-- **The velocity average of `A S f`** is `-α` times that of `A f`, almost everywhere for the Gibbs
-law of the position, for `f` of class `C³` with compact support on phase space. -/
+law of the position, for `β ≥ 0`, `Φ` of class `C¹`, and `f` of class `C³` with compact support on
+phase space. -/
 theorem velocityAverage_langevinAnti_langevinSym (α : ℝ) (hβ : 0 ≤ β) (hΦ : ContDiff ℝ 1 Φ)
     {f : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι → ℝ} (hf : ContDiff ℝ 3 f)
     (hfc : HasCompactSupport f) :

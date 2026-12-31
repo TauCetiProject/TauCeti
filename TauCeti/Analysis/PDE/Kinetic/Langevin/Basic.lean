@@ -45,7 +45,8 @@ the dynamics is hypocoercive rather than coercive.
   strongly measurable functions of polynomial growth in the velocity, uniformly in the position,
   are integrable against the invariant measure.
 * `MeasureTheory.AEStronglyMeasurable.integrable_clm_apply_langevinMeasure`: the same for the
-  pairing of a field of continuous linear maps with a vector field.
+  pairing of a field of continuous linear maps with a vector field, both almost everywhere strongly
+  measurable.
 * `TauCeti.integral_velocityAverage`: averaging over the velocity preserves the integral.
 * `Continuous.velocityAverage`, `HasCompactSupport.velocityAverage`: the velocity average of a
   continuous function with compact support is continuous with compact support.
@@ -118,9 +119,10 @@ theorem _root_.MeasureTheory.AEStronglyMeasurable.integrable_langevinMeasure_of_
     IsGaussian.integrable_one_add_norm_pow m
   exact ((h.const_mul C).comp_snd (gibbsMeasure Φ)).mono' hf hC
 
-/-- The pairing of a field `F` of continuous linear maps with a vector field `Y`, both of polynomial
-growth in the velocity uniformly for positions in a set `K`, is integrable against the invariant
-measure of the Langevin dynamics if `F` vanishes for positions outside `K`. -/
+/-- The pairing of a field `F` of continuous linear maps with a vector field `Y`, both almost
+everywhere strongly measurable and of polynomial growth in the velocity, uniformly for positions in
+a set `K`, is integrable against the invariant measure of the Langevin dynamics if `F` vanishes for
+positions outside `K`. -/
 theorem _root_.MeasureTheory.AEStronglyMeasurable.integrable_clm_apply_langevinMeasure
     [MeasureSpace X] {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCommGroup W]
     [NormedSpace ℝ W] {Φ : X → ℝ} {β : ℝ} {F : X × EuclideanSpace ℝ ι → V →L[ℝ] W}
