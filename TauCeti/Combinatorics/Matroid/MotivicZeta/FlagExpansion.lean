@@ -14,7 +14,6 @@ import TauCeti.Algebra.Polynomial.Laurent.Basic
 import TauCeti.Combinatorics.Matroid.CharacteristicPolynomial.Tutte
 import TauCeti.Combinatorics.Matroid.Flat.Interval
 import TauCeti.Combinatorics.Matroid.Initial.CharacteristicPolynomial
-import TauCeti.Order.Chain
 import TauCeti.RingTheory.PowerSeries.ChainExpansion
 
 /-!
