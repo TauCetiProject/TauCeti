@@ -15,7 +15,6 @@ import TauCeti.Analysis.Sobolev.Homogeneous.Pairing
 import TauCeti.Analysis.Sobolev.VectorD1p.Besov
 import TauCeti.Analysis.Sobolev.VectorD1p.CovariantLaplacian.Basic
 import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Matrix
-import TauCeti.MeasureTheory.Function.Lp.HilbertSchmidt
 
 /-!
 # The energy space `\dot H^1` and its dual as realised homogeneous Sobolev spaces
@@ -191,16 +190,9 @@ theorem exists_realSubmodule_toDistr_eq_laplacian (hq : q ≠ ∞)
     (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹) (u : VectorD1p (volume : Measure E) ⊤ V q 2) :
     ∃ F : HomogeneousSobolevSpace.realSubmodule V φ (-1) 2,
       F.val.toDistr =
-        Δ (toRealSubmodule φ hq hexp u).val.toDistr := by
-  obtain ⟨F, hF, -⟩ := HomogeneousSobolevSpace.exists_rieszDeriv_eq (φ := φ) (s := -1) (p := 2)
-    (neg_one_lt_finrank_mul_inv_two hq hexp)
-    (neg_mem (toRealSubmodule φ hq hexp u).val.rieszDeriv_mem_vanishingAtLowFrequenciesLp)
-  refine ⟨⟨F, HomogeneousSobolevSpace.mem_realSubmodule_iff_rieszDeriv.2 ?_⟩,
-    ((HomogeneousSobolevSpace.laplacian_toDistr_eq_iff (by norm_num)).2 hF).symm⟩
-  filter_upwards [HomogeneousSobolevSpace.mem_realSubmodule_iff_rieszDeriv.1
-    (toRealSubmodule φ hq hexp u).property,
-    Lp.coeFn_neg (toRealSubmodule φ hq hexp u).val.rieszDeriv] with x h₁ h₂
-  rw [hF, h₂, Pi.neg_apply, map_neg, h₁]
+        Δ (toRealSubmodule φ hq hexp u).val.toDistr :=
+  HomogeneousSobolevSpace.exists_realSubmodule_toDistr_eq_laplacian (by norm_num)
+    (neg_one_lt_finrank_mul_inv_two hq hexp) _
 
 /-- The pairing of a real `u ∈ \dot H^1` with a test function, integrated by parts. -/
 private theorem re_inner_rieszDeriv_toRealSubmodule_eq (hq : q ≠ ∞)
@@ -355,8 +347,8 @@ private theorem realSobolevDualL_injective (hq : q ≠ ∞)
     ext_inner_left ℝ fun v ↦ by
       rw [← re_inner_rieszDeriv_toRealSubmodule_ofTestFunctionₗ hq hexp,
         ← realSobolevDualL_apply_apply, hF, zero_apply, inner_zero_right]
-  rw [← HomogeneousSobolevSpace.complexificationOfRealₗᵢ_complexificationReCLM_toDistribution
-    F.property, h₀, map_zero]
+  rw [← complexificationOfRealₗᵢ_complexificationReCLM_toDistribution
+    (HomogeneousSobolevSpace.mem_realSubmodule_iff_toDistr.1 F.property), h₀, map_zero]
   simp
 
 /-- If `F = Δ u`, then the functional of `F` is `w ↦ -∫ ⟪∇u, ∇w⟫`. -/

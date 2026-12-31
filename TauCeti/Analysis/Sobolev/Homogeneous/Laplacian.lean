@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Homogeneous.Complete
+public import TauCeti.Analysis.Sobolev.Homogeneous.Conjugation
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 
 /-!
@@ -17,8 +18,11 @@ Sobolev spaces (`TauCeti.HomogeneousSobolevSpace`) it lowers the order by two: i
 
 `Δ u = f` exactly when `|D|^t f = -|D|^s u`
 
-(`TauCeti.HomogeneousSobolevSpace.laplacian_toDistr_eq_iff`), and then `‖u‖ = ‖f‖`. For `s < n / p`,
-where `n` is the dimension of `E`, every `f ∈ \dot W^{t,p}` has exactly one such `u`
+(`TauCeti.HomogeneousSobolevSpace.laplacian_toDistr_eq_iff`), and then `‖u‖ = ‖f‖`. For `t < n / p`,
+where `n` is the dimension of `E`, the Laplacian maps `\dot W^{s,p}` to `\dot W^{t,p}`
+(`TauCeti.HomogeneousSobolevSpace.exists_toDistr_eq_laplacian`), and real elements to real elements
+(`TauCeti.HomogeneousSobolevSpace.exists_realSubmodule_toDistr_eq_laplacian`). For `s < n / p`,
+every `f ∈ \dot W^{t,p}` has exactly one such `u`
 (`TauCeti.HomogeneousSobolevSpace.existsUnique_laplacian_toDistr_eq`). Its blocks are
 `Pⱼ u = -|D|^{-2} Pⱼ f`, as for every tempered distribution `u` with `Δ u = f`
 (`TemperedDistribution.homogeneousLittlewoodPaleyBlock_eq_neg_rieszDerivBlock_laplacian`): the
@@ -29,6 +33,9 @@ convention, since the elements of these spaces vanish at low frequencies.
 
 * `TauCeti.HomogeneousSobolevSpace.laplacian_toDistr_eq_iff`: the equation `Δ u = f` in terms of
   Riesz derivatives.
+* `TauCeti.HomogeneousSobolevSpace.exists_toDistr_eq_laplacian`,
+  `TauCeti.HomogeneousSobolevSpace.exists_realSubmodule_toDistr_eq_laplacian`: the Laplacian maps
+  `\dot W^{t+2,p}` to `\dot W^{t,p}`, and real elements to real elements.
 * `TauCeti.HomogeneousSobolevSpace.existsUnique_laplacian_toDistr_eq`: the equation `Δ u = f` has
   exactly one solution.
 
@@ -78,6 +85,28 @@ theorem laplacian_toDistr_eq_iff (hst : s = t + 2) {u : HomogeneousSobolevSpace 
 theorem norm_eq_of_laplacian_toDistr_eq (hst : s = t + 2) {u : HomogeneousSobolevSpace F φ s p}
     {f : HomogeneousSobolevSpace F φ t p} (h : Δ u.toDistr = f.toDistr) : ‖u‖ = ‖f‖ := by
   rw [← norm_rieszDeriv, ← norm_rieszDeriv, (laplacian_toDistr_eq_iff hst).1 h, norm_neg]
+
+/-- **The Laplacian maps `\dot W^{t+2,p}` to `\dot W^{t,p}`**, for `t < n / p`, where `n` is the
+dimension of `E`. -/
+theorem exists_toDistr_eq_laplacian (hst : s = t + 2)
+    (ht : t < Module.finrank ℝ E * p.toReal⁻¹) (u : HomogeneousSobolevSpace F φ s p) :
+    ∃ f : HomogeneousSobolevSpace F φ t p, f.toDistr = Δ u.toDistr := by
+  obtain ⟨f, hf, -⟩ := exists_rieszDeriv_eq ht
+    (neg_mem u.rieszDeriv_mem_vanishingAtLowFrequenciesLp)
+  exact ⟨f, ((laplacian_toDistr_eq_iff hst).2 hf).symm⟩
+
+/-- **The Laplacian maps `\dot W^{t+2,p}(E; V)` to `\dot W^{t,p}(E; V)`**, for a real inner product
+space `V` and `t < n / p`: the Laplacian of a real element is real. -/
+theorem exists_realSubmodule_toDistr_eq_laplacian {V : Type*} [NormedAddCommGroup V]
+    [InnerProductSpace ℝ V] [CompleteSpace V] (hst : s = t + 2)
+    (ht : t < Module.finrank ℝ E * p.toReal⁻¹) (u : realSubmodule V φ s p) :
+    ∃ f : realSubmodule V φ t p, f.val.toDistr = Δ u.val.toDistr := by
+  obtain ⟨f, hf⟩ := exists_toDistr_eq_laplacian hst ht u.val
+  refine ⟨⟨f, mem_realSubmodule_iff_rieszDeriv.2 ?_⟩, hf⟩
+  rw [(laplacian_toDistr_eq_iff hst).1 hf.symm]
+  filter_upwards [mem_realSubmodule_iff_rieszDeriv.1 u.property,
+    Lp.coeFn_neg u.val.rieszDeriv] with x h₁ h₂
+  rw [h₂, Pi.neg_apply, map_neg, h₁]
 
 /-- **The Poisson equation in the homogeneous Sobolev spaces.** For `s = t + 2 < n / p`, where `n`
 is the dimension of `E`, every `f ∈ \dot W^{t,p}` is the Laplacian of exactly one

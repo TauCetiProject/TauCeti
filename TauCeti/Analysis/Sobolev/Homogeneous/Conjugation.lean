@@ -22,7 +22,8 @@ A continuous conjugate-linear map `L : F →L⋆[ℂ] G` acts on `\dot W^{s,p}`,
 `|D|^s Pⱼ` are real and even, and `|D|^s (L u) = L ∘ |D|^s u`. For the conjugation of `V_ℂ` the
 elements fixed by this action are the **real elements** `\dot W^{s,p}(E; V)`. An element is real
 exactly when its Riesz derivative has values in `V` almost everywhere, and its distribution then
-maps real test functions to `V`.
+maps real test functions to `V`
+(`TemperedDistribution.complexificationOfRealₗᵢ_complexificationReCLM_toDistribution`).
 
 ## Main declarations
 
@@ -35,8 +36,6 @@ maps real test functions to `V`.
 * `TauCeti.HomogeneousSobolevSpace.mem_realSubmodule_iff_toDistr`,
   `TauCeti.HomogeneousSobolevSpace.mem_realSubmodule_iff_rieszDeriv`: an element is real when its
   distribution, or its Riesz derivative, is real.
-* `TauCeti.HomogeneousSobolevSpace.complexificationOfRealₗᵢ_complexificationReCLM_toDistribution`:
-  a real element maps real test functions to real vectors.
 * `TauCeti.HomogeneousSobolevSpace.completeSpace_realSubmodule`: the real elements form a Banach
   space for `s < n / p`.
 
@@ -51,8 +50,8 @@ public section
 
 noncomputable section
 
-open MeasureTheory TemperedDistribution TopologicalSpace WithLp
-open scoped Distributions ENNReal SchwartzMap
+open MeasureTheory TemperedDistribution WithLp
+open scoped ENNReal SchwartzMap
 
 namespace TauCeti.HomogeneousSobolevSpace
 
@@ -157,19 +156,6 @@ theorem mem_realSubmodule_iff_rieszDeriv
   exact ⟨fun h ↦ by filter_upwards [(complexificationConj V).coeFn_compLp' u.rieszDeriv] with x hx
                     rw [← hx, h],
     fun h ↦ Lp.ext (((complexificationConj V).coeFn_compLp' u.rieszDeriv).trans h)⟩
-
-/-- **The value of a real element at a real test function is a real vector.** For
-`u ∈ \dot W^{s,p}(E; V)` and a real test function `ψ`, the vector `u ψ` of `V_ℂ` is the image of
-its real part, an element of `V`. -/
-theorem complexificationOfRealₗᵢ_complexificationReCLM_toDistribution {Ω : Opens E}
-    {u : HomogeneousSobolevSpace (WithLp 2 (Complexification V)) φ s p}
-    (hu : u ∈ realSubmodule V φ s p) (ψ : 𝓓(Ω, ℝ)) :
-    complexificationOfRealₗᵢ V (complexificationReCLM V (toDistribution Ω u.toDistr ψ)) =
-      toDistribution Ω u.toDistr ψ := by
-  refine complexificationOfRealₗᵢ_complexificationReCLM_of_complexificationConj_eq ?_
-  conv_rhs => rw [← mem_realSubmodule_iff_toDistr.1 hu]
-  rw [toDistribution_apply, toDistribution_apply, conjPostcompCLM_apply_apply,
-    TestFunction.toSchwartzMapCLM_postcompCLM, SchwartzMap.conjCLM_postcompCLM_ofRealCLM]
 
 variable (V φ) in
 /-- The real elements of `\dot W^{s,p}(E; V_ℂ)` form a closed subspace. -/
