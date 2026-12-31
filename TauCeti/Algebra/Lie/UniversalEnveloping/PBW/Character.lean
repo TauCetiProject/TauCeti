@@ -572,14 +572,14 @@ theorem _root_.LieAlgebra.LieCharacter.span_cyclicMk_pbwMonomial_eq_top {κ : Ty
   let _ : LinearOrder B := IsWellOrder.linearOrder WellOrderingRel
   -- Products of an ordered monomial in the `v i` with `p i` and one in elements of `B` span `U(L)`.
   have hspan := span_range_pbwMonomial_mul_pbwMonomial_eq_top
-    (a := fun i : {i // p i} ↦ v i) (b := B.incl) (by
-      rwa [← Function.comp_def v, Set.range_comp, Subtype.range_coe, LieSubalgebra.coe_incl,
+    (a := v ∘ OrderEmbedding.subtype p) (b := B.incl) (by
+      rwa [Set.range_comp, OrderEmbedding.coe_subtype, Subtype.range_coe, LieSubalgebra.coe_incl,
         Subtype.range_coe, ← LieSubalgebra.coe_toSubmodule, Submodule.span_eq])
   rw [eq_top_iff, ← LinearMap.range_eq_top_of_surjective ((cyclicMk J).restrictScalars R)
       (cyclicMk_surjective J), LinearMap.range_eq_map, ← hspan, Submodule.map_span_le]
   rintro _ ⟨⟨α, β⟩, rfl⟩
   -- The factor in `U(B)` acts by the scalar `χ`.
-  have hβ := Submodule.smul_mem J (pbwMonomial R L (fun i : {i // p i} ↦ v i)
+  have hβ := Submodule.smul_mem J (pbwMonomial R L (v ∘ OrderEmbedding.subtype p)
     (α.toMultiset.sort (· ≤ ·))) (hJ ▸
       _root_.UniversalEnvelopingAlgebra.map_sub_algebraMap_lift_mem_span_range_ι_sub_algebraMap B χ
         (pbwMonomial R B id (β.toMultiset.sort (· ≤ ·))))
@@ -587,14 +587,12 @@ theorem _root_.LieAlgebra.LieCharacter.span_cyclicMk_pbwMonomial_eq_top {κ : Ty
   rw [LinearMap.restrictScalars_apply]
   refine (cyclicMk_eq_iff J).2 hβ ▸ ?_
   rw [LinearMap.map_smul_of_tower]
-  refine Submodule.smul_mem _ _ (Submodule.subset_span ⟨α.mapDomain Subtype.val, fun i hi ↦ ?_, ?_⟩)
-  · classical
-    obtain ⟨j, -, rfl⟩ := Finset.mem_image.1 (Finsupp.mapDomain_support hi)
-    exact j.property
-  · dsimp only
-    rw [← Finsupp.toMultiset_map, ← Multiset.map_sort Subtype.val α.toMultiset
-      (fun a b : {i // p i} ↦ a ≤ b) (fun a b : κ ↦ a ≤ b) (fun _ _ _ _ ↦ Iff.rfl)]
-    simp only [pbwMonomial_def, List.map_map, Function.comp_def]
+  refine Submodule.smul_mem _ _ (Submodule.subset_span
+    ⟨α.mapDomain (OrderEmbedding.subtype p), fun i hi ↦ ?_, congrArg (cyclicMk J)
+      (pbwMonomial_sort_toMultiset_mapDomain R L (OrderEmbedding.subtype p) v α)⟩)
+  classical
+  obtain ⟨j, -, rfl⟩ := Finset.mem_image.1 (Finsupp.mapDomain_support hi)
+  exact j.property
 
 variable {B} in
 /-- **The PBW basis of an induced module.** Let `A` be a complement of a free Lie subalgebra `B`,

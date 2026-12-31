@@ -124,21 +124,6 @@ end
 
 variable {κ : Type*}
 
-/-- **Prescribing the transversal derivatives of a right `K`-invariant function.** -/
-private theorem exists_invariant_forall_ofLieAlgebra_apply_eq [Finite κ]
-    {X : κ → GroupLieAlgebra I G}
-    (hX : LinearIndependent ℂ fun i ↦
-      (eval (I := I) (G := G)).flip (ofLieAlgebra (X i) * haarDensity I K 1)) (ℓ : κ → ℂ) :
-    ∃ F : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯, F 1 = 0 ∧ (∀ x (k : K), F (x * k) = F x) ∧
-      ∀ i, ofLieAlgebra (X i) F = ℓ i := by
-  obtain ⟨f, hf⟩ := hX.pi_surjective ℓ
-  have hc (X : GroupLieAlgebra I G) : ofLieAlgebra X (1 : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) = 0 := by
-    rw [ofLieAlgebra_apply, ContMDiffMap.coe_one, Pi.one_def, mvfderiv_const, zero_apply]
-  refine ⟨average I K f - average I K f 1 • 1, by simp,
-    fun x k ↦ by simp [average_apply_mul], fun i ↦ ?_⟩
-  rw [map_sub, map_smul, hc, smul_zero, sub_zero, ← congrFun hf i]
-  simp [average, mul_apply, -ofLieAlgebra_apply]
-
 section
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 attribute [local instance] ContMDiffMul.boundarylessManifold
@@ -180,6 +165,22 @@ private theorem linearIndependent_eval_flip [Fintype κ] {X : κ → GroupLieAlg
     simp only [Complex.im_eq_sub_conj, sub_div, sub_mul, Finset.sum_sub_distrib,
       div_mul_eq_mul_div, ← Finset.sum_div, hc, hc']
     simp
+
+/-- **Prescribing the transversal derivatives of a right `K`-invariant function.** -/
+private theorem exists_invariant_forall_ofLieAlgebra_apply_eq [Fintype κ]
+    {X : κ → GroupLieAlgebra I G}
+    (hX : haveI : T2Space G := I.t2Space_of_lieGroup ∞
+      ∀ c : κ → ℝ, (∀ t : ℝ, mulInvariantExp (I := I) (t • ∑ i, c i • X i) ∈ K) → c = 0)
+    (ℓ : κ → ℂ) :
+    ∃ F : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯, F 1 = 0 ∧ (∀ x (k : K), F (x * k) = F x) ∧
+      ∀ i, ofLieAlgebra (X i) F = ℓ i := by
+  obtain ⟨f, hf⟩ := (linearIndependent_eval_flip hX).pi_surjective ℓ
+  have hc (X : GroupLieAlgebra I G) : ofLieAlgebra X (1 : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) = 0 := by
+    rw [ofLieAlgebra_apply, ContMDiffMap.coe_one, Pi.one_def, mvfderiv_const, zero_apply]
+  refine ⟨average I K f - average I K f 1 • 1, by simp,
+    fun x k ↦ by simp [average_apply_mul], fun i ↦ ?_⟩
+  rw [map_sub, map_smul, hc, smul_zero, sub_zero, ← congrFun hf i]
+  simp [average, mul_apply, -ofLieAlgebra_apply]
 
 /-- **The leading order of a sum of transversal derivatives of densities.** Let `F` be right
 `K`-invariant with `F 1 = 0`, and let the word `l = i₁ ⋯ iᵣ` have length at most `N`. If `r = N`,
@@ -231,8 +232,7 @@ theorem eq_zero_of_sum_list_prod_mul_haarDensity_eq_zero [Fintype κ]
       rw [← Multiset.prod_coe, ← Multiset.map_coe, hl, Finsupp.prod_map_toMultiset,
         Finsupp.prod_fintype _ _ fun _ ↦ pow_zero _]
     refine haarDensity_injective (I := I) (ext fun g ↦ ?_)
-    obtain ⟨F, hF1, hFK, hF⟩ :=
-      exists_invariant_forall_ofLieAlgebra_apply_eq (linearIndependent_eval_flip hX) ℓ
+    obtain ⟨F, hF1, hFK, hF⟩ := exists_invariant_forall_ofLieAlgebra_apply_eq hX ℓ
     have h0 := congr(eval (F ^ (l α₀).length * g) $h)
     rw [Finsupp.sum, map_sum, map_zero, Finset.sum_congr rfl fun α hα ↦ (eval_apply _ _).trans
       (list_prod_ofLieAlgebra_mul_haarDensity_apply_pow_mul X hF1 hFK (hmax α hα) (a α) g),
