@@ -46,8 +46,8 @@ the fractions `t/s` form a power-bounded set in `Aₛ`, since they lie in the bo
 * `existsUnique_continuous_ringHom_locTopology`: its form for a finite numerator set, with each
   fraction sent to a power-bounded element.
 * `isInducing_locTopology_of_preimage_subset`: a criterion for the topology on `Aₛ` to be induced
-  along a ring homomorphism `Aₛ → B`, when a topologically nilpotent element of `A` becomes a unit
-  of `Aₛ`, for instance when `A` is a Tate ring.
+  along a ring homomorphism `Aₛ → B`, when `Aₛ` has a pseudouniformizer, for instance when `A` is a
+  Tate ring.
 
 ## Provenance
 
@@ -282,27 +282,26 @@ theorem existsUnique_continuous_ringHom_locTopology {B : Type*} [CommRing B] [To
 /-! ### Recognising the localisation topology -/
 
 /-- **The localisation topology is induced from `B`** along a ring homomorphism `f : Aₛ → B`, if the
-restriction of `f` to `A` is continuous, each fraction `t/s` is sent to a power-bounded element,
-some neighbourhood of `0` in `B` has its preimage inside the ring of definition `D = A₀[T/s]`, and
-some topologically nilpotent `a : A` becomes a unit of `Aₛ`. If `A` is a Tate ring, `a` can be any
-pseudouniformizer; for a general Huber ring `A`, it can be a topologically nilpotent divisor of a
-power of `s`. -/
+restriction of `f` to `A` is continuous at zero, each fraction `t/s` is sent to a power-bounded
+element, some neighbourhood of `0` in `B` has its preimage inside the ring of definition
+`D = A₀[T/s]`, and `Aₛ` has a pseudouniformizer `u`. If `A` is a Tate ring, `u` can be the image of
+any pseudouniformizer of `A`; for a general Huber ring `A`, it can be the image of a topologically
+nilpotent divisor of a power of `s`. -/
 theorem isInducing_locTopology_of_preimage_subset {B : Type*} [Ring B] [TopologicalSpace B]
-    [NonarchimedeanAddGroup B] [SeparatelyContinuousMul B] [IsTopologicalRing A]
+    [NonarchimedeanAddGroup B] [SeparatelyContinuousMul B] [SeparatelyContinuousMul A]
     (P : PairOfDefinition A)
     (T : Finset A) (s : A) (S : Type*) [CommRing S] [Algebra A S] [IsLocalization.Away s S]
-    (hden : HasDenominatorPower P T s S) {a : A} (ha : IsTopologicallyNilpotent a)
-    (ha' : IsUnit (algebraMap A S a)) (f : S →+* B)
-    (hf : Continuous (f.comp (algebraMap A S))) (hpow : ∀ t ∈ T, IsPowerBounded (f (divBy t s)))
+    (hden : HasDenominatorPower P T s S) {u : S}
+    (hu : letI := locTopology P T s S hden; IsPseudoUniformizer u) (f : S →+* B)
+    (hf : ContinuousAt (f.comp (algebraMap A S)) 0)
+    (hpow : ∀ t ∈ T, IsPowerBounded (f (divBy t s)))
     {U : Set B} (hU : U ∈ 𝓝 0) (hUD : f ⁻¹' U ⊆ locSubring P T s S) :
     @IsInducing _ _ (locTopology P T s S hden) _ f := by
   let _ := locTopology P T s S hden
   have _ := isTopologicalRing_locTopology P T s S hden
-  have hfc := continuous_of_continuousAt_algebraMap_of_isPowerBounded P T s S hden f
-    hf.continuousAt hpow
-  exact isInducing_of_isBounded_preimage
-    (isPseudoUniformizer_iff.mpr ⟨ha', ha.map (continuous_algebraMap_locTopology P T s S hden)⟩)
-    hfc hU ((isBounded_locSubring P T s S hden).subset hUD)
+  exact isInducing_of_isBounded_preimage hu
+    (continuous_of_continuousAt_algebraMap_of_isPowerBounded P T s S hden f hf hpow) hU
+    ((isBounded_locSubring P T s S hden).subset hUD)
 
 end PairOfDefinition
 

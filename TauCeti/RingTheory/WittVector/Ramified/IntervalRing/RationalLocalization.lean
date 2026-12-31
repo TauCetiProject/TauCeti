@@ -218,41 +218,27 @@ theorem mem_of_norm_intervalRingRestrict_le_one {G : AddSubgroup B}
     (hball : ∀ x : B, ‖x‖ ≤ 1 → x ∈ G)
     (hterm : ∀ (y : B) (α : A) (m n : ℕ), algebraMap O B π ^ m * y = V[n, α] → ‖res y‖ ≤ 1 → y ∈ G)
     {x : B} (hx : ‖res x‖ ≤ 1) : x ∈ G := by
-  -- Up to an element of the unit ball, `x = w / πᵐ` for a bounded vector `w`.
-  obtain ⟨l, hl⟩ := Completion.denseRange_coe.exists_dist_lt x one_pos
-  rw [dist_eq_norm] at hl
-  rw [← sub_add_cancel x l]
-  refine G.add_mem (hball _ hl.le) ?_
-  have hl1 : ‖res l‖ ≤ 1 := by
+  -- Up to an element of the unit ball, `x` is a sum of terms `V ^ i [aᵢ] / πᵐ`.
+  obtain ⟨m, N, a, hxa⟩ := exists_norm_algebraMap_self_pow_mul_sub_sum_lt x one_pos
+  set w : Wᵇ := ∑ i ∈ Finset.range N,
+    (boundedVerschiebung _ _ hπ ^ i) (boundedTeichmuller _ _ hπ (a i)) with hw
+  have hcoeff {i : ℕ} (hi : i ∈ Finset.range N) : (w : W A).coeff i = a i := by
+    simp [hw, coeff_sum_verschiebung_pow_teichmuller, Finset.mem_range.1 hi]
+  have hunit := (isPseudoUniformizer_algebraMap_self_intervalRing hpow hπ hc hr hs).isUnit.pow m
+  choose y hy using fun i ↦ hunit.dvd (a := V[i, a i])
+  have hl : algebraMap O B π ^ m * ∑ i ∈ Finset.range N, y i = algebraMap Wᵇ B w := by
+    rw [hw, map_sum, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun i _ ↦ (hy i).symm
+  have hxl : ‖x - ∑ i ∈ Finset.range N, y i‖ ≤ 1 := by
+    rw [← hl, ← mul_sub, norm_algebraMap_self_pow_mul_intervalRing] at hxa
+    exact (lt_of_mul_lt_mul_left hxa (pow_pos hc.1 m).le).le
+  have hl1 : ‖res (∑ i ∈ Finset.range N, y i)‖ ≤ 1 := by
     refine IsUltrametricDist.norm_le_of_norm_sub_le hx ?_
     rw [norm_sub_rev, ← map_sub]
-    exact (norm_intervalRingRestrict_le h₁ h₁₂ h₂ _).trans hl.le
-  obtain ⟨w, m, hw⟩ := exists_algebraMap_self_pow_mul_coe_eq l
-  -- Expand `w = ∑_{i < N} V ^ i [wᵢ] + z` so far that the remainder `z / πᵐ` has norm at most `1`.
-  have hcm := pow_pos hc.1 m
-  obtain ⟨N, hN⟩ : ∃ N, c ^ N * max (gaussNorm f 1 r (w : W A)) (gaussNorm f 1 s (w : W A)) ≤
-      c ^ m := by
-    have h := (tendsto_pow_atTop_nhds_zero_of_lt_one hc.1.le hc.2).mul_const
-      (max (gaussNorm f 1 r (w : W A)) (gaussNorm f 1 s (w : W A)))
-    rw [zero_mul] at h
-    exact (h.eventually_le_const hcm).exists
-  obtain ⟨z, hz, h⟩ := exists_sum_boundedVerschiebung_pow_add_eq _ _ hπ w N
-  obtain ⟨p', hp'⟩ := (isPseudoUniformizer_algebraMap_self_intervalRing hpow hπ hc hr hs
-    ).isUnit.exists_right_inv
-  have hdiv (y : B) : algebraMap O B π ^ m * (p' ^ m * y) = y := by
-    rw [← mul_assoc, ← mul_pow, hp', one_pow, one_mul]
-  have hsum : (l : B) = ∑ i ∈ Finset.range N, p' ^ m * V[i, (w : W A).coeff i] +
-      p' ^ m * algebraMap Wᵇ B z := by
-    rw [← Finset.mul_sum, ← mul_add, ← map_sum, ← map_add, hz, ← hw, mul_left_comm, hdiv]
-  rw [hsum]
-  refine G.add_mem (G.sum_mem fun i _ ↦ hterm _ _ m i (hdiv _)
-    (norm_intervalRingRestrict_le_one_of_eq_coeff h₁ h₁₂ h₂ hw hl1 (hdiv _))) (hball _ ?_)
-  refine le_of_mul_le_mul_left ?_ hcm
-  rw [← norm_algebraMap_self_pow_mul_intervalRing hpow hπ hc hr hs, hdiv,
-    norm_algebraMap_intervalRing, mul_one]
-  refine le_trans ?_ hN
-  rw [mul_max_of_nonneg _ _ (pow_nonneg hc.1.le N)]
-  exact max_le_max (h hc.1.le hc.2.le hr) (h hc.1.le hc.2.le hs)
+    exact (norm_intervalRingRestrict_le h₁ h₁₂ h₂ _).trans hxl
+  rw [← sub_add_cancel x (∑ i ∈ Finset.range N, y i)]
+  exact G.add_mem (hball _ hxl) (G.sum_mem fun i hi ↦ hterm _ _ m i (hy i).symm
+    (norm_intervalRingRestrict_le_one_of_eq_coeff h₁ h₁₂ h₂ hl hl1 (by rw [← hy, hcoeff hi])))
 
 /-- If `f(β) ≤ 1`, then `V ^ n [β] / πⁿ` lies in the unit ball. -/
 private theorem exists_mem_algebraMap_pow_mul_eq {S : Subring B}
@@ -471,35 +457,22 @@ private theorem exists_eq_divBy_and_norm_le_one
   obtain ⟨⟨u, -, hu⟩, v, -, hv⟩ := exists_mem_comap (hpow := hpow) (hπ := hπ) (hc := hc)
     (hr := hr) (hs := hs) (a := a) (b := b) (a' := a') (b' := b') (D := (⊤ : Subring S)) h.isUnit
     fun _ _ ↦ trivial
-  have hf1 : f 1 ≤ 1 := by simpa using hpow.map_one_le_one
-  have hr' := hr.trans_le h₁
-  have hs' := hr'.trans_le h₁₂
   have hϖ0 := apply_nonneg f ϖ
-  have hϖ1 (k : ℕ) : f ϖ ^ k ≤ 1 := pow_le_one₀ hϖ0 h.map_lt_one.le
   -- the restriction maps preserve `π` and Teichmüller representatives
   have hu' := congrArg res hu
   have hv' := congrArg res hv
   simp only [IsScalarTower.algebraMap_apply O Wᵇ B, map_mul, map_pow, AlgHom.commutes,
     ← IsScalarTower.algebraMap_apply O Wᵇ B'] at hu' hv'
+  simp only [← map_pow (algebraMap Wᵇ B'), ← map_pow (boundedTeichmuller _ _ hπ)] at hu' hv'
   rcases mem_subintervalNumerators_iff.1 ht with rfl | rfl
   · refine ⟨u, (divBy_teichmuller_pow_subintervalDenominator S hu).symm,
-      le_of_mul_le_mul_left ?_ (pow_pos hc.1 a)⟩
-    rw [← norm_algebraMap_self_pow_mul_intervalRing hpow hπ hc hr' hs', hu', mul_one, ← h.lower_eq,
-      mul_comm r', Real.rpow_natCast_mul hϖ0, ← map_pow, ← map_pow]
-    exact norm_teichmuller_intervalRing_le_rpow hpow hπ hc hr' hs' h₁₂ (hϖ1 b)
-      (map_pow_le_pow' hf1 ϖ b)
-  · obtain ⟨β, hβ⟩ := (h.isUnit.pow b').exists_right_inv
-    -- `[β]` is inverse to `[ϖ] ^ b'`, so `v` restricts to `π ^ a' [β]`
-    have hv1 : res v = algebraMap O B' π ^ a' *
-        algebraMap Wᵇ B' (boundedTeichmuller _ _ hπ β) := by
-      rw [← hv', mul_right_comm, ← map_pow, ← map_pow, ← map_mul, ← map_mul, hβ, map_one, map_one,
-        one_mul]
-    refine ⟨v, (divBy_algebraMap_pow_subintervalDenominator S hv).symm, ?_⟩
-    rw [hv1, norm_algebraMap_self_pow_mul_intervalRing, ← h.upper_eq, mul_comm s',
-      Real.rpow_natCast_mul hϖ0]
-    refine rpow_mul_norm_teichmuller_intervalRing_le_one hpow hπ hc hr' hs' h₁₂
-      ⟨pow_nonneg hϖ0 b', hϖ1 b'⟩ ?_
-    rwa [← pow_mul_apply_eq_pow_mul f h.map_mul, hβ]
+      norm_le_one_of_algebraMap_self_pow_mul_eq_teichmuller _ _ _ _ _ h₁₂
+        (map_pow_le_pow' hpow.map_one_le_one ϖ b) ?_ hu'⟩
+    rw [← Real.rpow_natCast_mul hϖ0, mul_comm, h.lower_eq]
+  · refine ⟨v, (divBy_algebraMap_pow_subintervalDenominator S hv).symm,
+      norm_le_one_of_teichmuller_mul_eq_algebraMap_self_pow _ _ _ _ _ h₁₂ (h.isUnit.pow b')
+        (pow_mul_apply_eq_pow_mul f h.map_mul b') ?_ hv'⟩
+    rw [← Real.rpow_natCast_mul hϖ0, mul_comm, h.upper_eq]
 
 /-- **The localization topology is induced from the subinterval**: along the extension
 `B_[r,s][1/s₀] → B_[r',s']` of the restriction map. -/
@@ -518,9 +491,12 @@ theorem isInducing_lift_intervalRingRestrict
   rw [P.locTopology_congr_pairOfDefinition P₀ _ _ _ _
     (hasDenominatorPower_subintervalNumerators P₀ _)]
   have hϖ := isPseudoUniformizer_algebraMap_self_intervalRing hpow hπ hc hr hs
-  refine P₀.isInducing_locTopology_of_preimage_subset T s₀ _ _ hϖ.isTopologicallyNilpotent
-    (hϖ.isUnit.map _) ψ
-    ((continuous_intervalRingRestrict h₁ h₁₂ h₂).congr fun x ↦ (hψ x).symm) (fun t ht ↦ ?_)
+  let _ := P₀.locTopology T s₀ (Localization.Away s₀)
+    (hasDenominatorPower_subintervalNumerators P₀ _)
+  refine P₀.isInducing_locTopology_of_preimage_subset T s₀ _ _
+    (hϖ.map (P₀.continuous_algebraMap_locTopology _ _ _ _)) ψ
+    ((continuous_intervalRingRestrict h₁ h₁₂ h₂).congr fun x ↦ (hψ x).symm).continuousAt
+    (fun t ht ↦ ?_)
     (Metric.closedBall_mem_nhds 0 (pow_pos hc.1 (a + a'))) fun y hy ↦ ?_
   · obtain ⟨x, hx, hx1⟩ :=
       exists_eq_divBy_and_norm_le_one (S := Localization.Away s₀) h₁ h₁₂ h₂ h ht

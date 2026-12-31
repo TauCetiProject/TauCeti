@@ -557,13 +557,14 @@ private theorem isInducing_awayMap [IsUniform (ratLoc P' T s hden')] :
     ((P'.isOpen_locSubring T s _ hden').mem_nhds (zero_mem _))
   obtain ⟨c, hc⟩ := hϖ'.isTopologicallyNilpotent.exists_pow_mem_of_mem_nhds hV
   obtain ⟨u, hu⟩ := hϖ.isUnit.exists_right_inv
-  refine P'.isInducing_locTopology_of_preimage_subset T s _ hden' hϖ.isTopologicallyNilpotent
-    (hϖ.isUnit.map _) (awayMap s) ?_ (fun t ht ↦ ?_)
+  refine P'.isInducing_locTopology_of_preimage_subset T s _ hden' hϖ' (awayMap s) ?_
+    (fun t ht ↦ ?_)
     (U := (algebraMap A (Localization.Away (s : A)) ((u : A) ^ c) * ·) ⁻¹'
       (P.locSubring (T.map (Function.Embedding.subtype _)) (s : A) (Localization.Away (s : A)) :
         Set (Localization.Away (s : A)))) ?_ fun x hx ↦ ?_
   · rw [IsLocalization.map_comp]
-    exact (P.continuous_algebraMap_locTopology _ _ _ hden).comp (continuous_algebraMap _ A)
+    exact ((P.continuous_algebraMap_locTopology _ _ _ hden).comp
+      (continuous_algebraMap _ A)).continuousAt
   · rw [awayMap_divBy]
     exact P.isPowerBounded_divBy _ _ _ hden (Finset.mem_coe.mpr (Finset.mem_map_of_mem _ ht))
   · refine (continuous_const_mul _).continuousAt.preimage_mem_nhds ?_

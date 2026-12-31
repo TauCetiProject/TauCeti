@@ -7,9 +7,10 @@ module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.FarguesFontaine.Y
 public import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.Fractional.Bound
+public import TauCeti.RingTheory.WittVector.Window.Localization
+
 import TauCeti.AlgebraicGeometry.AdicSpace.Cont.DominatingUnit
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.FractionalBound
-import TauCeti.RingTheory.Huber.Adic
 
 /-!
 # Frobenius windows in `𝒴 = D(p) ∩ D([ϖ])`
@@ -62,6 +63,10 @@ on which the adic Fargues–Fontaine curve `𝒴 / φ^ℤ` is built.
 * `TauCeti.FarguesFontaine.exists_isRadiusLowerBound_zpow` : every point of `𝒴` has radius between
   consecutive powers of `p`.
 * `TauCeti.FarguesFontaine.iUnion_windowU_union_windowV` : the windows cover `𝒴`.
+* `TauCeti.FarguesFontaine.rationalSubset_windowNumerators` : the set `{v ∈ 𝒴 : q ≤ κ(v) ≤ q'}`,
+  for `q ≠ 0`, is the rational subset `R(T/s)` for the numerators `T`
+  (`TauCeti.WittVector.windowNumerators`) and the denominator `s`
+  (`TauCeti.WittVector.windowDenominator`).
 * `TauCeti.FarguesFontaine.val_preimage_windowU_mem_spaRationalFamily` and its `V` analogue : the
   windows are rational subsets.
 * `TauCeti.FarguesFontaine.isOpen_val_preimage_windowU` and its `V` analogue : the windows are
@@ -94,7 +99,8 @@ public section
 
 namespace TauCeti.FarguesFontaine
 
-open TauCeti.ValuationSpectrum _root_.WittVector Topology _root_.TopologicalSpace
+open TauCeti.ValuationSpectrum TauCeti.WittVector _root_.WittVector Topology
+  _root_.TopologicalSpace
 
 variable (p : ℕ) [Fact p.Prime] {R : Type*} [CommRing R]
 
@@ -263,6 +269,21 @@ theorem iUnion_windowU_union_windowV
 
 section Rational
 
+/-- **The window `{v ∈ 𝒴 : q ≤ κ(v) ≤ q'}` is the rational subset `R(T/s)`**, for `q ≠ 0`, where
+`T = {[ϖ] ^ (b + b'), p ^ (a + a')}` and `s = p ^ a [ϖ] ^ b'` for `q = a / b` and `q' = a' / b'` in
+lowest terms. Off the support of `s`, the inequalities `v([ϖ] ^ (b + b')) ≤ v(s)` and
+`v(p ^ (a + a')) ≤ v(s)` are the radius bounds `v([ϖ]) ^ b ≤ v(p) ^ a` and
+`v(p) ^ a' ≤ v([ϖ]) ^ b'`. -/
+theorem rationalSubset_windowNumerators (hq : q ≠ 0) :
+    rationalSubset (⊤ : Subring (WittVector p R)) (windowNumerators p ϖ q q')
+        (windowDenominator p ϖ q q') =
+      {v | v ∈ spaY p ϖ ∧ IsRadiusLowerBound p ϖ q v ∧ IsRadiusUpperBound p ϖ q' v} := by
+  rw [windowDenominator_def, rationalSubset_pow_add_pow_add _ _ _ hq _
+    fun _ ↦ mem_windowNumerators_iff]
+  ext v
+  simp only [Set.mem_ofPred_eq, mem_spaY_iff, isRadiusLowerBound_iff_mem_fracPowLE,
+    isRadiusUpperBound_iff_mem_fracPowGE, and_assoc]
+
 /-- The set `{v ∈ 𝒴 : q ≤ κ(v) ≤ q'}`, for `q ≠ 0`, is a rational subset of
 `Spa(𝕎 R, 𝕎 R)`. -/
 private theorem val_preimage_setOf_mem_spaRationalFamily
@@ -270,19 +291,9 @@ private theorem val_preimage_setOf_mem_spaRationalFamily
     (hq : q ≠ 0) :
     (Subtype.val ⁻¹'
         {v | v ∈ spaY p ϖ ∧ IsRadiusLowerBound p ϖ q v ∧ IsRadiusUpperBound p ϖ q' v} :
-        Set (spa (⊤ : Subring (WittVector p R)))) ∈ spaRationalFamily ⊤ := by
-  classical
-  refine mem_spaRationalFamily_iff.mpr ⟨_, _, hI.isOpen_of_pow_mem_of_pow_mem
-    (m := q.num + q'.num) (n := q.den + q'.den) (Ideal.subset_span ?_) (Ideal.subset_span ?_),
-    congrArg _ (Eq.trans ?_
-      (rationalSubset_pow_add_pow_add ⊤ (teichmuller p ϖ) (p : WittVector p R) hq q'
-        (T := {teichmuller p ϖ ^ (q.den + q'.den), (p : WittVector p R) ^ (q.num + q'.num)})
-        (by simp)).symm)⟩
-  · exact Finset.mem_insert_of_mem (Finset.mem_singleton_self _)
-  · exact Finset.mem_insert_self _ _
-  · ext v
-    simp only [Set.mem_ofPred_eq, mem_spaY_iff, isRadiusLowerBound_iff_mem_fracPowLE,
-      isRadiusUpperBound_iff_mem_fracPowGE, and_assoc]
+        Set (spa (⊤ : Subring (WittVector p R)))) ∈ spaRationalFamily ⊤ :=
+  mem_spaRationalFamily_iff.mpr ⟨_, _, isOpen_span_windowNumerators hI,
+    congrArg _ (rationalSubset_windowNumerators hq).symm⟩
 
 variable (ϖ) in
 /-- **`U_n` is a rational subset** of `Spa(𝕎 R, 𝕎 R)`, for the `(p, [ϖ])`-adic topology. -/

@@ -60,8 +60,8 @@ the spectral norm of `A` for `ϖ` and the radius `θ` is such a gauge relative t
 * `TauCeti.Huber.norm_pseudoUniformizer_zpow_mul_awayNormedCommRing`,
   `TauCeti.Huber.norm_pseudoUniformizer_mul_awayNormedCommRing`,
   `TauCeti.Huber.norm_pseudoUniformizer_awayNormedCommRing`: scaling and norm of `π`.
-* `TauCeti.Huber.IsAwayGauge.exists_mul_eq_pow_mul`: if `f a ≤ θ ^ n` for `a ∈ A₀` and a gauge `f`
-  with constant `θ ∈ (0, 1)`, then `π ^ n` divides `π a` in `A₀`, for a reduced ring `A₀`.
+* `TauCeti.Huber.IsAwayGauge.exists_algebraMap_mul_eq_pow_mul`: if `f x ≤ θ ^ n` for `x ∈ A₀[1/π]`
+  and a gauge `f` with constant `θ < 1`, then `π x = π ^ n b` for some `b ∈ A₀`.
 -/
 
 public section
@@ -310,24 +310,24 @@ theorem map_algebraMap_lt_one (h : IsAwayGauge f θ ϖ) (hθ : θ ∈ Set.Ico 0 
     f (algebraMap R A ϖ) < 1 := by
   simpa using (h.map_algebraMap_pow_le hθ.1 1).trans_lt (by simpa using hθ.2)
 
-/-- **Small elements are almost divisible**: if `0 < θ < 1`, the ring `R` is reduced and
-`f a ≤ θ ^ n` for `a ∈ R`, then `ϖ ^ n` divides `ϖ a` in `R`. Indeed `ϖ ^ (1 - n) a` lies in the
-open unit ball, so it is the image of an element of `R`; as `R` is reduced, a factor `ϖ` kills the
-`ϖ`-power torsion of `R`. -/
-theorem exists_mul_eq_pow_mul [IsReduced R] [IsLocalization.Away ϖ A]
-    (h : IsAwayGauge f θ ϖ) (hθ : θ ∈ Set.Ioo 0 1) {a : R} {n : ℕ}
-    (ha : f (algebraMap R A a) ≤ θ ^ n) : ∃ b, ϖ * a = ϖ ^ n * b := by
-  rcases n with _ | n
-  · exact ⟨ϖ * a, by simp⟩
-  obtain ⟨y, hy⟩ := ((IsLocalization.Away.algebraMap_isUnit ϖ).pow n).dvd (a := algebraMap R A a)
-  rw [hy, h.map_algebraMap_pow_mul, pow_succ, mul_le_mul_iff_right₀ (pow_pos hθ.1 n)] at ha
-  obtain ⟨b, rfl⟩ := h.mem_range_of_lt_one y (ha.trans_lt hθ.2)
-  obtain ⟨⟨_, k, rfl⟩, hk⟩ := (IsLocalization.eq_iff_exists (Submonoid.powers ϖ) A).1
-    (hy.trans (by rw [map_mul, map_pow]) : algebraMap R A a = algebraMap R A (ϖ ^ n * b))
-  have hz : (a - ϖ ^ n * b) * ϖ = 0 := mul_eq_zero_of_mul_pow_eq_zero (k := k) <| by
-    rw [mul_comm, mul_sub, sub_eq_zero]
-    exact hk
-  exact ⟨b, by linear_combination hz⟩
+/-- **Small elements are almost divisible**: if `θ < 1` and `f x ≤ θ ^ n` for `x ∈ R[1/ϖ]`, then
+`ϖ x = ϖ ^ n b` for some `b ∈ R`. Indeed `ϖ ^ (1 - n) x` lies in the image of `R`: either
+`ϖ ^ (-n) x` or its product with `ϖ` lies in the open unit ball. -/
+theorem exists_algebraMap_mul_eq_pow_mul (h : IsAwayGauge f θ ϖ) (hϖ : IsUnit (algebraMap R A ϖ))
+    (hθ : θ < 1) {x : A} {n : ℕ} (hx : f x ≤ θ ^ n) :
+    ∃ b, algebraMap R A ϖ * x = algebraMap R A ϖ ^ n * algebraMap R A b := by
+  obtain ⟨y, rfl⟩ := (hϖ.pow n).dvd (a := x)
+  rw [h.map_algebraMap_pow_mul] at hx
+  obtain ⟨b, hb⟩ : algebraMap R A ϖ * y ∈ (algebraMap R A).range := by
+    rcases lt_or_ge (f y) 1 with hy | hy
+    · exact (algebraMap R A).range.mul_mem ⟨ϖ, rfl⟩ (h.mem_range_of_lt_one y hy)
+    refine h.mem_range_of_lt_one _ ?_
+    rw [h.map_algebraMap_mul]
+    rcases le_or_gt θ 0 with hθ0 | hθ0
+    · exact (mul_nonpos_of_nonpos_of_nonneg hθ0 (zero_le_one.trans hy)).trans_lt one_pos
+    · exact (mul_le_of_le_one_right hθ0.le
+        ((mul_le_iff_le_one_right (pow_pos hθ0 n)).1 hx)).trans_lt hθ
+  exact ⟨b, by rw [hb, mul_left_comm]⟩
 
 end IsAwayGauge
 

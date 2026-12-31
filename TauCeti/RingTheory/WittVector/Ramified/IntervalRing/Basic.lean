@@ -73,9 +73,10 @@ uniform and its power-bounded elements form the unit ball.
   integers `n`.
 * `TauCeti.RamifiedWittVector.norm_verschiebung_pow_teichmuller_intervalRing`: the norm of
   `V ^ n [a]`.
-* `TauCeti.RamifiedWittVector.norm_teichmuller_intervalRing_le_rpow`,
-  `TauCeti.RamifiedWittVector.rpow_mul_norm_teichmuller_intervalRing_le_one`: for `r ≤ s` and
-  `y ∈ [0, 1]`, the bounds `‖[a]‖ ≤ y ^ r` if `f(a) ≤ y`, and `y ^ s ‖[a]‖ ≤ 1` if `y f(a) ≤ 1`.
+* `TauCeti.RamifiedWittVector.norm_le_one_of_algebraMap_self_pow_mul_eq_teichmuller`,
+  `TauCeti.RamifiedWittVector.norm_le_one_of_teichmuller_mul_eq_algebraMap_self_pow`: conditions
+  at the exponent `r`, respectively `s`, for the fractions `[a] / π ^ n` and `π ^ n / [a]` to have
+  norm at most `1`, if `r ≤ s`.
 * `TauCeti.RamifiedWittVector.isPseudoUniformizer_algebraMap_self_intervalRing`,
   `TauCeti.RamifiedWittVector.isPseudoUniformizer_teichmuller_intervalRing`: `π` and `[a]` are
   pseudouniformizers.
@@ -408,27 +409,50 @@ theorem norm_teichmuller_intervalRing (a : A) :
     ‖algebraMap Wᵇ B (boundedTeichmuller _ _ hπ a)‖ = max (f a ^ r) (f a ^ s) := by
   simp [hr, hs]
 
-/-- If `r ≤ s` and `f(a) ≤ y ≤ 1`, then `‖[a]‖ ≤ y ^ r` in `B_[r,s]`: the bound for the smaller
-exponent is the weaker one. -/
-theorem norm_teichmuller_intervalRing_le_rpow (hrs : r ≤ s) {a : A} {y : ℝ} (hy : y ≤ 1)
-    (ha : f a ≤ y) : ‖algebraMap Wᵇ B (boundedTeichmuller _ _ hπ a)‖ ≤ y ^ r := by
+/-- **The fraction `[a] / π ^ n` has norm at most `1`** in `B_[r,s]`, for `r ≤ s`, if
+`f(a) ≤ y` and `y ^ r = c ^ n`: the bound for the smaller exponent is the weaker one. -/
+theorem norm_le_one_of_algebraMap_self_pow_mul_eq_teichmuller (hrs : r ≤ s) {a : A} {y : ℝ}
+    (ha : f a ≤ y) {n : ℕ} (hyn : y ^ r = c ^ n) {z : B}
+    (hz : algebraMap O B π ^ n * z = algebraMap Wᵇ B (boundedTeichmuller _ _ hπ a)) : ‖z‖ ≤ 1 := by
   have h0 := apply_nonneg f a
-  rw [norm_teichmuller_intervalRing]
+  have hy : y ≤ 1 := not_lt.1 fun h ↦ (Real.one_lt_rpow h hr).not_ge
+    (hyn.trans_le (pow_le_one₀ hc.1.le hc.2.le))
+  refine le_of_mul_le_mul_left ?_ (pow_pos hc.1 n)
+  rw [← norm_algebraMap_self_pow_mul_intervalRing hpow hπ hc hr hs, hz,
+    norm_teichmuller_intervalRing, mul_one, ← hyn]
   exact max_le (Real.rpow_le_rpow h0 ha hr.le) ((Real.rpow_le_rpow h0 ha hs.le).trans
     (Real.rpow_le_rpow_of_exponent_ge' (h0.trans ha) hy hr.le hrs))
 
-/-- If `r ≤ s`, `y ∈ [0, 1]` and `y f(a) ≤ 1`, then `y ^ s ‖[a]‖ ≤ 1` in `B_[r,s]`: the bound for
-the larger exponent is the weaker one. -/
-theorem rpow_mul_norm_teichmuller_intervalRing_le_one (hrs : r ≤ s) {a : A} {y : ℝ}
-    (hy : y ∈ Set.Icc 0 1) (ha : y * f a ≤ 1) :
-    y ^ s * ‖algebraMap Wᵇ B (boundedTeichmuller _ _ hπ a)‖ ≤ 1 := by
-  have h0 := apply_nonneg f a
-  have key {σ : ℝ} (hσ : 0 < σ) (hσs : σ ≤ s) : y ^ s * f a ^ σ ≤ 1 :=
-    calc y ^ s * f a ^ σ ≤ y ^ σ * f a ^ σ := mul_le_mul_of_nonneg_right
-          (Real.rpow_le_rpow_of_exponent_ge' hy.1 hy.2 hσ.le hσs) (Real.rpow_nonneg h0 σ)
-      _ = (y * f a) ^ σ := (Real.mul_rpow hy.1 h0).symm
-      _ ≤ 1 := Real.rpow_le_one (mul_nonneg hy.1 h0) ha hσ.le
-  rw [norm_teichmuller_intervalRing, mul_max_of_nonneg _ _ (Real.rpow_nonneg hy.1 s)]
+/-- **The fraction `π ^ n / [a]` has norm at most `1`** in `B_[r,s]`, for `r ≤ s`, if `a` is a unit
+of `A`, multiplication by `a` scales `f` by `y`, and `y ^ s = c ^ n`: the bound for the larger
+exponent is the weaker one. -/
+theorem norm_le_one_of_teichmuller_mul_eq_algebraMap_self_pow (hrs : r ≤ s) {a : A} (ha : IsUnit a)
+    {y : ℝ} (hay : ∀ x, f (a * x) = y * f x) {n : ℕ} (hyn : y ^ s = c ^ n)
+    {z : B} (hz : algebraMap Wᵇ B (boundedTeichmuller _ _ hπ a) * z = algebraMap O B π ^ n) :
+    ‖z‖ ≤ 1 := by
+  obtain ⟨b, hab⟩ := ha.exists_right_inv
+  have hb : y * f b ≤ 1 := by
+    rw [← hay, hab]
+    exact hpow.map_one_le_one
+  have h0 := apply_nonneg f b
+  -- `[b]` is inverse to `[a]`, so `z = π ^ n [b]`
+  have hzb : z = algebraMap O B π ^ n * algebraMap Wᵇ B (boundedTeichmuller _ _ hπ b) := by
+    rw [← hz, mul_right_comm]
+    simp only [← map_mul, hab, map_one, one_mul]
+  rw [hzb, norm_algebraMap_self_pow_mul_intervalRing, norm_teichmuller_intervalRing]
+  rcases lt_or_ge y 0 with hy0 | hy0
+  · -- then `f` vanishes at `b`, since `y f(b) = f(1) ≥ 0`
+    have hb0 : f b = 0 := h0.antisymm' <| nonpos_of_mul_nonneg_right
+      (by rw [← hay]; exact apply_nonneg f _) hy0
+    simp [hb0, hr.ne', hs.ne']
+  have hy1 : y ≤ 1 := not_lt.1 fun h ↦ (Real.one_lt_rpow h hs).not_ge
+    (hyn.trans_le (pow_le_one₀ hc.1.le hc.2.le))
+  have key {σ : ℝ} (hσ : 0 < σ) (hσs : σ ≤ s) : y ^ s * f b ^ σ ≤ 1 :=
+    calc y ^ s * f b ^ σ ≤ y ^ σ * f b ^ σ := mul_le_mul_of_nonneg_right
+          (Real.rpow_le_rpow_of_exponent_ge' hy0 hy1 hσ.le hσs) (Real.rpow_nonneg h0 σ)
+      _ = (y * f b) ^ σ := (Real.mul_rpow hy0 h0).symm
+      _ ≤ 1 := Real.rpow_le_one (mul_nonneg hy0 h0) hb hσ.le
+  rw [← hyn, mul_max_of_nonneg _ _ (Real.rpow_nonneg hy0 s)]
   exact max_le (key hr hrs) (key hs le_rfl)
 
 /-- The norm in `B_[r,s]` of `V ^ n [a]`, which is `πⁿ` times the Teichmüller representative of the

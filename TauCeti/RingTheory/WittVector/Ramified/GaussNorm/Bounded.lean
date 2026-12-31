@@ -545,11 +545,13 @@ theorem exists_boundedTeichmuller_pow_mul_eq_mapBounded
   ext n
   simp [← map_pow, coeff_teichmuller_mul, hw]
 
-/-- **The bounded ramified Witt vectors over `A` are `W(R)[1 / [ϖ]]`**, if `R` embeds into `A` with
-image between `{f < 1}` and `{f ≤ 1}` and `ϖ ∈ R` is a unit of `A` with `f(ϖ) < 1`. For instance,
-`R` can be the ring of integral elements and `ϖ` a pseudouniformizer of a perfectoid Tate pair. -/
-theorem isLocalizationAway_boundedSubalgebra (hinj : Function.Injective (algebraMap R A))
-    (hR' : ∀ a, f a < 1 → a ∈ (algebraMap R A).range) {ϖ : R}
+/-- **The bounded ramified Witt vectors over `A` are `W(R)[1 / [ϖ]]`**, if the image of `R` in `A`
+lies between `{f < 1}` and `{f ≤ 1}`, one power of `ϖ` kills the kernel of `R → A`, and `ϖ ∈ R` is a
+unit of `A` with `f(ϖ) < 1`. For instance, `R ⊆ A` can be the ring of integral elements and `ϖ` a
+pseudouniformizer of a perfectoid Tate pair. -/
+theorem isLocalizationAway_boundedSubalgebra {ϖ : R}
+    (hker : ∃ n : ℕ, ∀ x y, algebraMap R A x = algebraMap R A y → ϖ ^ n * x = ϖ ^ n * y)
+    (hR' : ∀ a, f a < 1 → a ∈ (algebraMap R A).range)
     (hϖ : IsUnit (algebraMap R A ϖ)) (hϖ1 : f (algebraMap R A ϖ) < 1) :
     letI := (mapBounded (π := π) (f := f) hf hO hπ hR).toRingHom.toAlgebra
     IsLocalization.Away (teichmuller ϖ : W R) (boundedSubalgebra (π := π) (f := f) hf hO hπ) := by
@@ -558,12 +560,20 @@ theorem isLocalizationAway_boundedSubalgebra (hinj : Function.Injective (algebra
       mapBounded hf hO hπ hR x := by
     rw [RingHom.algebraMap_toAlgebra]
     simp
-  refine IsLocalization.Away.mk _ ?_ (fun x ↦ ?_) fun x y h ↦
-    ⟨0, by rw [mapBounded_injective hf hO hπ hR hinj h]⟩
+  obtain ⟨n, hn⟩ := hker
+  refine IsLocalization.Away.mk _ ?_ (fun x ↦ ?_) fun x y h ↦ ⟨n, ?_⟩
   · rw [hmap, mapBounded_teichmuller]
     exact hϖ.map _
   · obtain ⟨k, w, hw⟩ := exists_boundedTeichmuller_pow_mul_eq_mapBounded hf hO hπ hR hR' hϖ1 x
     exact ⟨k, w, by rw [hmap, hmap, mapBounded_teichmuller, mul_comm, hw]⟩
+  · -- the `i`-th coordinates agree after multiplication by `ϖ ^ (n q ^ i)`, a multiple of `ϖ ^ n`
+    ext i
+    have hi : algebraMap R A (x.coeff i) = algebraMap R A (y.coeff i) := by
+      simpa [hmap] using congrArg
+        (fun z : boundedSubalgebra (π := π) (f := f) hf hO hπ ↦ (z : W A).coeff i) h
+    obtain ⟨m, hm⟩ := Nat.exists_eq_add_one.2 (pow_pos (Nat.card_pos (α := ResidueField O)) i)
+    rw [← map_pow, coeff_teichmuller_mul, coeff_teichmuller_mul, hm, pow_succ, mul_assoc,
+      mul_assoc, hn _ _ hi]
 
 omit [Algebra O R] [IsScalarTower O R A] in
 /-- **Powers of `[ϖ]` clear the denominators of `V ^ n [a]`**, for `a ∈ A = R[1/ϖ]`: some product

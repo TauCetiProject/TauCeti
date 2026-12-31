@@ -249,7 +249,8 @@ private theorem mem_span_of_toIntervalLocalization_eq_mul
   let := (mapBounded _ _ hπ hA' : W A' →ₐ[O] Wᵇ).toRingHom.toAlgebra
   have hmap := AlgHom.algebraMap_toAlgebra_apply (mapBounded _ _ hπ hA' : W A' →ₐ[O] Wᵇ)
   have : IsLocalization.Away (teichmuller (ξ.coeff 0) : W A') Wᵇ :=
-    isLocalizationAway_boundedSubalgebra _ _ hπ hA' (FaithfulSMul.algebraMap_injective A' A)
+    isLocalizationAway_boundedSubalgebra _ _ hπ hA'
+      ⟨0, fun _ _ h ↦ congrArg _ (FaithfulSMul.algebraMap_injective A' A h)⟩
       (fun a ha ↦ ⟨⟨a, hA'' a ha⟩, rfl⟩) h.isUnit_coeff_zero
       (h.map_coeff_zero_lt_one hc.2 hρ.le)
   rw [toIntervalLocalization_apply, toIntervalLocalization_apply] at hx

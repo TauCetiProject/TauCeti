@@ -131,7 +131,8 @@ theorem isSheafyRing_ratLoc_windowNumerators {r s : ℚ≥0} (hr : r ≠ 0) (hrs
     exists_isAwayGauge ϖ (Localization.Away ϖ) Finite.one_lt_card hR hθ
   have hπA : algebraMap O (Localization.Away ϖ) π = 0 := by
     rw [IsScalarTower.algebraMap_apply O R, hπ, map_zero]
-  exact (isSheafyRing_iff_of_ringEquiv (windowRatLocEquiv hpow hπA hθ hr' hs' hf hI P hπ hR hrs)
+  exact (isSheafyRing_iff_of_ringEquiv (windowRatLocEquiv hpow hπA hθ hr' hs' hf hI P
+      hπ hR.surjective hrs)
     (continuous_windowRatLocEquiv ..) (continuous_windowRatLocEquiv_symm ..)).2
       (isSheafyRing_intervalRing hpow hπA hθ hr' hs'
         (IsLocalization.surjective_pow (.powers ϖ) _ hR.surjective))

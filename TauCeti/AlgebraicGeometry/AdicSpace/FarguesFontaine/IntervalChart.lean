@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Adic
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.StronglyNoetherian
 public import TauCeti.RingTheory.WittVector.Window.Localization
 
-import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.FractionalBound
 import TauCeti.RingTheory.WittVector.IntervalRing.StronglyNoetherian
 
 /-!
@@ -59,8 +58,6 @@ Fargues–Fontaine curve `𝒳 = 𝒴 / φ^ℤ`, is assembled from these charts.
 
 ## Main results
 
-* `TauCeti.FarguesFontaine.rationalSubset_windowNumerators` : the window `{q ≤ κ ≤ q'}` is the
-  rational subset `R(T/s)`.
 * `TauCeti.FarguesFontaine.range_spaComapLoc_windowNumerators` : the open embedding
   `j : Spa(𝕎 O⟨T/s⟩, A_U⁺) → Spa(𝕎 O, 𝕎 O)` has image the window.
 * `TauCeti.FarguesFontaine.spaYInclusion_mem_range_spaComapLocHom` : a point of `𝒴` in the window
@@ -103,21 +100,6 @@ variable {p : ℕ} [Fact p.Prime]
 section Rational
 
 variable {R : Type u} [CommRing R] [TopologicalSpace (WittVector p R)] {ϖ : R} {q q' : ℚ≥0}
-
-/-- **The window `{v ∈ 𝒴 : q ≤ κ(v) ≤ q'}` is the rational subset `R(T/s)`**, for `q ≠ 0`, where
-`T = {[ϖ] ^ (b + b'), p ^ (a + a')}` and `s = p ^ a [ϖ] ^ b'` for `q = a / b` and `q' = a' / b'` in
-lowest terms. Off the support of `s`, the inequalities `v([ϖ] ^ (b + b')) ≤ v(s)` and
-`v(p ^ (a + a')) ≤ v(s)` are the radius bounds `v([ϖ]) ^ b ≤ v(p) ^ a` and
-`v(p) ^ a' ≤ v([ϖ]) ^ b'`. -/
-theorem rationalSubset_windowNumerators (hq : q ≠ 0) :
-    rationalSubset (⊤ : Subring (WittVector p R)) (windowNumerators p ϖ q q')
-        (windowDenominator p ϖ q q') =
-      {v | v ∈ spaY p ϖ ∧ IsRadiusLowerBound p ϖ q v ∧ IsRadiusUpperBound p ϖ q' v} := by
-  rw [windowDenominator_def, rationalSubset_pow_add_pow_add _ _ _ hq _
-    fun _ ↦ mem_windowNumerators_iff]
-  ext v
-  simp only [Set.mem_ofPred_eq, mem_spaY_iff, isRadiusLowerBound_iff_mem_fracPowLE,
-    isRadiusUpperBound_iff_mem_fracPowGE, and_assoc]
 
 /-- **The rational localisation at the window has image the window**: for `q ≠ 0`, the open
 embedding `j : Spa(𝕎 R⟨T/s⟩, A_U⁺) → Spa(𝕎 R, 𝕎 R)` induced by the structure map has image
