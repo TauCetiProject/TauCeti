@@ -24,7 +24,7 @@ of maps `x ↦ a * x + b`, identified with `TauCeti.AffineGroup K` by
 
 public section
 
-open AffineEquiv DistribMulAction MulAction
+open AffineEquiv MulAction
 
 namespace TauCeti
 
@@ -42,13 +42,6 @@ theorem mem_comap_linearHom_semilinearGroup_self_iff (K : Type*) [Ring K]
   · rintro ⟨a, σ, b, ha⟩
     refine ⟨a, σ, fun x ↦ ?_⟩
     simpa [ha] using f.toAffineMap.linear_apply_vsub x 0
-
-/-- The affine maps whose linear part is multiplication by a unit form a subgroup
-of the affine semilinear group. -/
-theorem comap_linearHom_range_toModuleAut_le_comap_linearHom_semilinearGroup (K : Type*) [Ring K] :
-    (toModuleAut ℤ K : Kˣ →* (K ≃ₗ[ℤ] K)).range.comap
-      (linearHom : (K ≃ᵃ[ℤ] K) →* K ≃ₗ[ℤ] K) ≤ (semilinearGroup K K).comap linearHom :=
-  Subgroup.comap_mono (range_toModuleAut_eq_scalarInt K K ▸ scalarInt_le_semilinearGroup K K)
 
 /-- The affine semilinear group acts doubly transitively on any affine space
 over a division ring. -/
