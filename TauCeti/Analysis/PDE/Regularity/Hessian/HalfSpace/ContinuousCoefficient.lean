@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Regularity.Hessian.HalfSpace.Localization
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.PDE.Regularity.Hessian.Freezing
+import TauCeti.Analysis.PDE.Regularity.Hessian.Restriction
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
@@ -21,24 +22,25 @@ that inside `U` the domain is the half-space and its boundary is the hyperplane 
 `K ⊆ U` be compact; `K` may meet the boundary hyperplane. This file proves the `W^{2,p}` estimate up
 to the flat boundary portion for strong solutions of the non-divergence-form equation
 
-`tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f` in `Ω`, `u = 0` on `∂Ω ∩ U`,
+`tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f` in `Ω ∩ U`, `u = 0` on `∂Ω ∩ U`,
 
 whose principal coefficients are continuous up to the boundary at the points of `K` and whose
 lower-order coefficients are bounded
 (`TauCeti.exists_lpNorm_iteratedGradient_le_of_continuousWithinAt_of_normalHalfSpace`).
-Here `A` is a measurable field of endomorphisms of `ℝ × E`, continuous within `Ω` at every point
-of `K`, and elliptic at every point of `K` in the closure of `Ω`: `λₓ ‖ξ‖² ≤ ⟪A(x) ξ, ξ⟫` for some
-`λₓ > 0`. At a boundary point this concerns the boundary value of `A`, its limit from inside `Ω`.
-The fields `b` and `c` are measurable with `‖b‖ ≤ β` and `|c| ≤ γ` almost everywhere on `Ω`. The
-boundary condition is that `ψ u ∈ W^{1,p}_0(Ω)` for every smooth `ψ` compactly supported in `U`.
-Then there is a constant `C` such that every such `u ∈ W^{2,p}(Ω)` with `f ∈ Lᵖ(Ω)` satisfies
+Here `A` is a field of endomorphisms of `ℝ × E`, measurable on `Ω ∩ U`, continuous within `Ω` at
+every point of `K`, and elliptic at every point of `K` in the closure of `Ω`:
+`λₓ ‖ξ‖² ≤ ⟪A(x) ξ, ξ⟫` for some `λₓ > 0`. At a boundary point this concerns the boundary value of
+`A`, its limit from inside `Ω`. The fields `b` and `c` are measurable on `Ω ∩ U` with `‖b‖ ≤ β` and
+`|c| ≤ γ` almost everywhere there. The boundary condition is that `ψ u ∈ W^{1,p}_0(Ω)` for every
+smooth `ψ` compactly supported in `U`. Then there is a constant `C` such that every such
+`u ∈ W^{2,p}(Ω)` with `f ∈ Lᵖ(Ω ∩ U)` satisfies
 
-`‖D²u‖_{Lᵖ(Ω ∩ K)} ≤ C (‖f‖_{Lᵖ(Ω)} + ‖∇u‖_{Lᵖ(Ω)} + ‖u‖_{Lᵖ(Ω)})`.
+`‖D²u‖_{Lᵖ(Ω ∩ K)} ≤ C (‖f‖_{Lᵖ(Ω ∩ U)} + ‖∇u‖_{Lᵖ(Ω ∩ U)} + ‖u‖_{Lᵖ(Ω ∩ U)})`.
 
 The constant may depend on all the data fixed before it, namely `E`, `p`, `a`, `Ω`, `U`, `K`, the
 coefficients `A`, `b`, `c` and the bounds `β` and `γ`, but not on `u` or `f`. Nothing is assumed
-about `∂Ω` outside `U`. This is the boundary counterpart of the interior estimate for continuous
-coefficients (in namespace `TauCeti.PDE`,
+about `∂Ω`, the coefficients or the equation outside `U`. This is the boundary counterpart of the
+interior estimate for continuous coefficients (in namespace `TauCeti.PDE`,
 `exists_lpNorm_iteratedGradient_le_of_sum_mul_inner_add_inner_add_mul_eq_of_continuousAt`),
 in the form with the full `W^{1,p}` norm of `u` on the right. After flattening the boundary of a
 `C^{1,1}` domain in charts, it is the local estimate near the boundary behind the global `W^{2,p}`
@@ -46,6 +48,11 @@ estimate for the Dirichlet problem with continuous coefficients; that global est
 absorbs the gradient term by an interpolation inequality.
 
 ## The argument
+
+The restriction of `u` to `Ω ∩ U` solves the equation on its whole domain and vanishes on the same
+boundary portion, so it suffices to prove the estimate on the domain `Ω ∩ U`
+(`TauCeti.lpNorm_iteratedGradient_inter_le_of_forall_inf`); below, `Ω` stands for this domain, on
+which the equation and the bounds on the coefficients hold almost everywhere.
 
 Every `x ∈ K` is the centre of a ball `B(x, 3 rₓ) ⊆ U` on whose part in `Ω` the coefficients stay
 within `δ λₓ` of an elliptic operator with constant `λₓ`, where `δ` is the threshold of the
@@ -183,90 +190,99 @@ private theorem exists_lpNorm_iteratedGradient_inter_ball_le (hp : 1 < p) (hp_to
 /-- **The Calderón–Zygmund estimate near a flat boundary for continuous coefficients.** Let
 `1 < p < ∞`, let `H = {x | a < x.fst}` be a half-space of `ℝ × E`, let `Ω` and `U` be open with
 `Ω ∩ U = H ∩ U`, and let `K ⊆ U` be compact. Let `A` be a field of endomorphisms of `ℝ × E`,
-measurable on `Ω` and continuous within `Ω` at every point of `K`, such that `A x` is elliptic at
-every `x ∈ K` in the closure of `Ω`, that is, `λₓ ‖ξ‖² ≤ ⟪A x ξ, ξ⟫` for some `λₓ > 0`. Let `b` and
-`c` be measurable lower-order coefficients with `‖b x‖ ≤ β` and `|c x| ≤ γ` for almost every
-`x ∈ Ω`. Then there is a constant `C`, which may depend on `E`, `p`, `a`, `Ω`, `U`, `K`, `A`, `b`,
-`c`, `β` and `γ` but not on `u` or `f`, such that every `u ∈ W^{2,p}(Ω)` which vanishes on the
-flat boundary portion, in the sense that `ψ u ∈ W^{1,p}_0(Ω)` for every smooth `ψ` with compact
-support in `U`, and solves
-`tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f ∈ Lᵖ(Ω)` almost everywhere on `Ω`, satisfies
+measurable on `Ω ∩ U` and continuous within `Ω` at every point of `K`, such that `A x` is elliptic
+at every `x ∈ K` in the closure of `Ω`, that is, `λₓ ‖ξ‖² ≤ ⟪A x ξ, ξ⟫` for some `λₓ > 0`. Let `b`
+and `c` be lower-order coefficients measurable on `Ω ∩ U`, with `‖b x‖ ≤ β` and `|c x| ≤ γ` for
+almost every `x ∈ Ω ∩ U`. Then there is a constant `C`, which may depend on `E`, `p`, `a`, `Ω`, `U`,
+`K`, `A`, `b`, `c`, `β` and `γ` but not on `u` or `f`, such that every `u ∈ W^{2,p}(Ω)` which
+vanishes on the flat boundary portion, in the sense that `ψ u ∈ W^{1,p}_0(Ω)` for every smooth `ψ`
+with compact support in `U`, and solves
+`tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f` almost everywhere on `Ω ∩ U`, with `f ∈ Lᵖ(Ω ∩ U)`, satisfies
 
-`‖D²u‖_{Lᵖ(Ω ∩ K)} ≤ C (‖f‖_{Lᵖ(Ω)} + ‖∇u‖_{Lᵖ(Ω)} + ‖u‖_{Lᵖ(Ω)})`,
+`‖D²u‖_{Lᵖ(Ω ∩ K)} ≤ C (‖f‖_{Lᵖ(Ω ∩ U)} + ‖∇u‖_{Lᵖ(Ω ∩ U)} + ‖u‖_{Lᵖ(Ω ∩ U)})`,
 
 where `D²u` is the weak Hessian `TauCeti.Wkp.iteratedGradient 1 u` and `∇u` the weak gradient
 `TauCeti.Wkp.iteratedGradient 0 (TauCeti.Wkp.lowerOrder 1 u)`. The set `K` may meet the boundary
-hyperplane, and nothing is assumed about `∂Ω` outside `U`. -/
+hyperplane, and nothing is assumed about `∂Ω`, the coefficients or the equation outside `U`. -/
 theorem exists_lpNorm_iteratedGradient_le_of_continuousWithinAt_of_normalHalfSpace
     (hp : 1 < p) (hp_top : p ≠ ⊤) (a : ℝ) {Omega U : Opens (WithLp 2 (ℝ × E))}
     (hΩU : (Omega : Set (WithLp 2 (ℝ × E))) ∩ U =
       (normalHalfSpace (E := E) a : Set (WithLp 2 (ℝ × E))) ∩ U)
     {K : Set (WithLp 2 (ℝ × E))} (hK : IsCompact K) (hKU : K ⊆ U)
     {A : WithLp 2 (ℝ × E) → WithLp 2 (ℝ × E) →L[ℝ] WithLp 2 (ℝ × E)}
-    (hA : AEStronglyMeasurable A (volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))))
+    (hA : AEStronglyMeasurable A (volume.restrict ((Omega : Set (WithLp 2 (ℝ × E))) ∩ U)))
     (hcont : ∀ x ∈ K, ContinuousWithinAt A Omega x)
     (hell : ∀ x ∈ K, x ∈ closure (Omega : Set (WithLp 2 (ℝ × E))) →
       ∃ lam : ℝ, 0 < lam ∧ ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫_ℝ)
     {b : WithLp 2 (ℝ × E) → WithLp 2 (ℝ × E)} {β : ℝ}
-    (hb : AEStronglyMeasurable b (volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))))
-    (hbβ : ∀ᵐ x ∂volume.restrict (Omega : Set (WithLp 2 (ℝ × E))), ‖b x‖ ≤ β)
+    (hb : AEStronglyMeasurable b (volume.restrict ((Omega : Set (WithLp 2 (ℝ × E))) ∩ U)))
+    (hbβ : ∀ᵐ x ∂volume.restrict ((Omega : Set (WithLp 2 (ℝ × E))) ∩ U), ‖b x‖ ≤ β)
     {c : WithLp 2 (ℝ × E) → ℝ} {γ : ℝ}
-    (hc : AEStronglyMeasurable c (volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))))
-    (hcγ : ∀ᵐ x ∂volume.restrict (Omega : Set (WithLp 2 (ℝ × E))), |c x| ≤ γ) :
-    ∃ C : ℝ, ∀ (u : Wkp (volume : Measure (WithLp 2 (ℝ × E))) Omega p 2)
-      (f : Lp ℝ p ((volume : Measure (WithLp 2 (ℝ × E))).restrict Omega)),
+    (hc : AEStronglyMeasurable c (volume.restrict ((Omega : Set (WithLp 2 (ℝ × E))) ∩ U)))
+    (hcγ : ∀ᵐ x ∂volume.restrict ((Omega : Set (WithLp 2 (ℝ × E))) ∩ U), |c x| ≤ γ) :
+    ∃ C : ℝ≥0, ∀ (u : Wkp (volume : Measure (WithLp 2 (ℝ × E))) Omega p 2)
+      {f : WithLp 2 (ℝ × E) → ℝ},
+      MemLp f p (volume.restrict ((Omega : Set (WithLp 2 (ℝ × E))) ∩ U)) →
       (∀ ψ : WithLp 2 (ℝ × E) → ℝ, ContDiff ℝ ∞ ψ → HasCompactSupport ψ → tsupport ψ ⊆ U →
         ∃ v : W1p0 (volume : Measure (WithLp 2 (ℝ × E))) Omega p,
           W1p.value (v : W1p volume Omega p) =ᵐ[volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))]
             fun x => ψ x * Wkp.value 2 u x) →
-      (∀ᵐ x ∂volume.restrict (Omega : Set (WithLp 2 (ℝ × E))),
+      (∀ᵐ x ∂volume.restrict ((Omega : Set (WithLp 2 (ℝ × E))) ∩ U),
         traceCLM ℝ (WithLp 2 (ℝ × E)) (A x ∘L Wkp.iteratedGradient 1 u x) +
           ⟪b x, Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) x⟫_ℝ + c x * Wkp.value 2 u x = f x) →
       lpNorm (Wkp.iteratedGradient 1 u) p
           (volume.restrict ((Omega : Set (WithLp 2 (ℝ × E))) ∩ K)) ≤
-        C * (‖f‖ + ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)‖ + ‖Wkp.value 2 u‖) := by
+        C * (lpNorm f p (volume.restrict ((Omega : Set (WithLp 2 (ℝ × E))) ∩ U)) +
+          lpNorm (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)) p
+            (volume.restrict ((Omega : Set (WithLp 2 (ℝ × E))) ∩ U)) +
+          lpNorm (Wkp.value 2 u) p
+            (volume.restrict ((Omega : Set (WithLp 2 (ℝ × E))) ∩ U))) := by
   obtain ⟨C₀, δ, hδ, c₀, -, hball⟩ :=
     exists_lpNorm_iteratedGradient_inter_ball_le (E := E) hp hp_top
-  -- The bounds on `b` and `c` also hold with their nonnegative parts.
-  have hbβ' : ∀ᵐ x ∂volume.restrict (Omega : Set (WithLp 2 (ℝ × E))), ‖b x‖ ≤ max β 0 :=
-    hbβ.mono fun x hx => hx.trans (le_max_left _ _)
-  have hcγ' : ∀ᵐ x ∂volume.restrict (Omega : Set (WithLp 2 (ℝ × E))), |c x| ≤ max γ 0 :=
-    hcγ.mono fun x hx => hx.trans (le_max_left _ _)
-  -- Around each point of `K`, a ball of radius `3 rₓ` in `U` on whose part in `Ω` the
+  -- Work on the domain `D = Ω ∩ U`, which also agrees with the half-space inside `U`.
+  set D : Opens (WithLp 2 (ℝ × E)) := Omega ⊓ U with hDdef
+  rw [← Opens.coe_inf, ← hDdef] at hA hb hbβ hc hcγ
+  have hDU : (D : Set (WithLp 2 (ℝ × E))) ∩ U =
+      (normalHalfSpace (E := E) a : Set (WithLp 2 (ℝ × E))) ∩ U := by
+    rw [hDdef, Opens.coe_inf, inter_assoc, inter_self, hΩU]
+  have hDΩ : (D : Set (WithLp 2 (ℝ × E))) ⊆ Omega := inter_subset_left
+  -- Around each point of `K`, a ball of radius `3 rₓ` in `U` on whose part in `D` the
   -- coefficients oscillate by at most `δ λₓ` around an elliptic operator `A₀ x`.
   have hsmall : ∀ x ∈ K, ∃ A₀ : WithLp 2 (ℝ × E) →L[ℝ] WithLp 2 (ℝ × E), ∃ lam : ℝ, 0 < lam ∧
       (∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A₀ ξ, ξ⟫_ℝ) ∧ ∃ r : ℝ, 0 < r ∧ ball x (3 * r) ⊆ U ∧
-        ∀ y ∈ (Omega : Set (WithLp 2 (ℝ × E))), y ∈ ball x (3 * r) → ‖A y - A₀‖ ≤ δ * lam :=
+        ∀ y ∈ (D : Set (WithLp 2 (ℝ × E))), y ∈ ball x (3 * r) → ‖A y - A₀‖ ≤ δ * lam :=
     fun x hx => by
       obtain ⟨A₀, lam, hlam, hA₀, ρ, hρ, hρU, hρA⟩ := exists_ball_subset_forall_norm_sub_le
-        U.isOpen (hKU hx) (hcont x hx) (hell x hx) hδ
-      refine ⟨A₀, lam, hlam, hA₀, ρ / 3, by positivity, ?_, ?_⟩
-      · rwa [mul_div_cancel₀ ρ three_ne_zero]
-      · rwa [mul_div_cancel₀ ρ three_ne_zero]
+        U.isOpen (hKU hx) ((hcont x hx).mono hDΩ) (fun h => hell x hx (closure_mono hDΩ h)) hδ
+      refine ⟨A₀, lam, hlam, hA₀, ρ / 3, by positivity, ?_, ?_⟩ <;>
+        rwa [mul_div_cancel₀ ρ three_ne_zero]
   choose! A₀ lam hlam hA₀ r hr hrU hosc using hsmall
   obtain ⟨t, htK, hcover⟩ :=
     hK.elim_nhds_subcover (fun x => ball x (r x)) fun x hx => ball_mem_nhds x (hr x hx)
   set C : WithLp 2 (ℝ × E) → ℝ := fun x =>
     C₀ / lam x * (1 + max β 0 + max γ 0) + (C₀ / lam x * Module.finrank ℝ (WithLp 2 (ℝ × E)) *
       (‖A₀ x‖ + δ * lam x) + 1) * (2 * (c₀ / r x) + c₀ / r x ^ 2)
-  refine ⟨∑ x ∈ t, C x, fun u f hu0 heq => ?_⟩
-  -- Sum the ball estimates over the cover of `Ω ∩ K` by the sets `Ω ∩ B(x, rₓ)`.
-  have hcoverΩ : (Omega : Set (WithLp 2 (ℝ × E))) ∩ K ⊆
-      ⋃ x ∈ t, (Omega : Set (WithLp 2 (ℝ × E))) ∩ ball x (r x) := fun y hy => by
-    obtain ⟨x, hxt, hyx⟩ := mem_iUnion₂.1 (hcover hy.2)
-    exact mem_iUnion₂.2 ⟨x, hxt, hy.1, hyx⟩
-  calc lpNorm (Wkp.iteratedGradient 1 u) p
-        (volume.restrict ((Omega : Set (WithLp 2 (ℝ × E))) ∩ K))
-      ≤ ∑ x ∈ t, lpNorm (Wkp.iteratedGradient 1 u) p
-          (volume.restrict ((Omega : Set (WithLp 2 (ℝ × E))) ∩ ball x (r x))) :=
-        lpNorm_restrict_le_sum_of_subset_biUnion hp.le hcoverΩ fun x _ =>
+  refine ⟨(∑ x ∈ t, C x).toNNReal, fun u f hf hu0 heq =>
+    lpNorm_iteratedGradient_inter_le_of_forall_inf hKU (fun v g hv0 hveq => ?_) u hf hu0 heq⟩
+  -- Sum the ball estimates over the cover of `D ∩ K` by the sets `D ∩ B(x, rₓ)`.
+  have hcoverD : (D : Set (WithLp 2 (ℝ × E))) ∩ K ⊆
+      ⋃ x ∈ t, (D : Set (WithLp 2 (ℝ × E))) ∩ ball x (r x) := by
+    rw [← inter_iUnion₂]
+    exact inter_subset_inter_right _ hcover
+  calc lpNorm (Wkp.iteratedGradient 1 v) p (volume.restrict ((D : Set (WithLp 2 (ℝ × E))) ∩ K))
+      ≤ ∑ x ∈ t, lpNorm (Wkp.iteratedGradient 1 v) p
+          (volume.restrict ((D : Set (WithLp 2 (ℝ × E))) ∩ ball x (r x))) :=
+        lpNorm_restrict_le_sum_of_subset_biUnion hp.le hcoverD fun x _ =>
           (Lp.memLp _).mono_measure (Measure.restrict_mono inter_subset_left le_rfl)
-    _ ≤ ∑ x ∈ t, C x * (‖f‖ + ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)‖ +
-          ‖Wkp.value 2 u‖) := Finset.sum_le_sum fun x hxt =>
-        hball a (hlam x (htK x hxt)) (hA₀ x (htK x hxt)) hΩU (hr x (htK x hxt))
+    _ ≤ ∑ x ∈ t, C x * (‖g‖ + ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 v)‖ +
+          ‖Wkp.value 2 v‖) := Finset.sum_le_sum fun x hxt =>
+        hball a (hlam x (htK x hxt)) (hA₀ x (htK x hxt)) hDU (hr x (htK x hxt))
           (hrU x (htK x hxt)) hA (hosc x (htK x hxt)) (le_max_right _ _) (le_max_right _ _) hb
-          hbβ' hc hcγ' u f hu0 heq
-    _ = (∑ x ∈ t, C x) * (‖f‖ + ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)‖ +
-          ‖Wkp.value 2 u‖) := (Finset.sum_mul _ _ _).symm
+          (hbβ.mono fun _ h => h.trans (le_max_left _ _)) hc
+          (hcγ.mono fun _ h => h.trans (le_max_left _ _)) v g hv0 hveq
+    _ ≤ _ := by
+        rw [← Finset.sum_mul]
+        gcongr
+        exact Real.le_coe_toNNReal _
 
 end TauCeti

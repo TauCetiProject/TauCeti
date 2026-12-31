@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.VectorBundle.Associated.BilinMap
-public import Mathlib.Geometry.Manifold.VectorBundle.Basic
+public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
+public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Basic
 
 /-!
@@ -19,7 +20,8 @@ base point. So the pairing of two smooth maps into the associated bundle, over a
 is smooth (`ContMDiff.bilinMap_associatedBundle`). In particular an invariant bilinear form on
 the model fibre induces a smooth fibre pairing on the associated vector bundle. Smoothness is
 measured in the charts of the associated fibre bundle; no smoothness of the principal bundle or of
-the action is needed.
+the action is needed. The fibre maps themselves form a smooth section of the iterated Hom bundle
+(`TauCeti.AssociatedBundle.bilinMapSection`), with values in the trivial bundle with fibre `W`.
 
 The underlying step is stated once in general: a function which near `x` is a fixed smooth map
 applied to the chart coordinates of two smooth maps into the associated bundle is smooth
@@ -120,5 +122,46 @@ theorem _root_.ContMDiff.bilinMap_associatedBundle
       (fun m ↦ (⟨b m, w m⟩ : TotalSpace F (AssociatedBundle G P F)))) :
     ContMDiff IM 𝓘(𝕜, W) n (fun m ↦ bilinMap G P β (b m) (v m) (w m)) :=
   fun x ↦ (hv x).bilinMap_associatedBundle hβ (hw x)
+
+section Section
+
+variable [SMulCommClass G 𝕜 F] [VectorBundle 𝕜 F (AssociatedBundle G P F)]
+
+/-- A family of bilinear maps on the fibres of `P ×_G F` with the values of the fibre maps
+`TauCeti.AssociatedBundle.bilinMap` of a `G`-invariant bilinear map is a `C^n` section of the
+iterated Hom bundle: it is constant in the associated charts. -/
+theorem contMDiff_of_forall_eq_bilinMap
+    (hβ : ∀ (g : G) (u v : F), β (g • u) (g • v) = β u v)
+    {φ : ∀ b, AssociatedBundle G P F b →L[𝕜] AssociatedBundle G P F b →L[𝕜] Trivial B W b}
+    (hφ : ∀ b v w, φ b v w = bilinMap G P β b v w) :
+    ContMDiff IB (IB.prod 𝓘(𝕜, F →L[𝕜] F →L[𝕜] W)) n
+      (fun b ↦ TotalSpace.mk' (F →L[𝕜] F →L[𝕜] W)
+        (E := fun b ↦ AssociatedBundle G P F b →L[𝕜] AssociatedBundle G P F b →L[𝕜] Trivial B W b)
+        b (φ b)) := by
+  refine TauCeti.contMDiff_hom_bundle_of_inCoordinates_eq_const (V := AssociatedBundle G P F)
+    (W := fun b ↦ AssociatedBundle G P F b →L[𝕜] Trivial B W b) (c := fun _ ↦ β)
+    fun a b hb _ ↦ ?_
+  have hb' : b ∈ (trivializationAt G P a).baseSet := by
+    simpa only [baseSet_trivializationAt] using hb
+  ext v w
+  rw [inCoordinates_apply_eq₂ hb hb (mem_univ _), hφ, ← bilinMap_trivializationAt hβ hb',
+    Trivialization.apply_mk_symm _ hb, Trivialization.apply_mk_symm _ hb]
+  simp
+
+variable (n IB P β) in
+/-- The fibre maps `TauCeti.AssociatedBundle.bilinMap` of a `G`-invariant bilinear map as a bundled
+`C^n` section of the iterated Hom bundle, with values in the trivial bundle with fibre `W`. -/
+noncomputable def bilinMapSection (hβ : ∀ (g : G) (u v : F), β (g • u) (g • v) = β u v) :
+    Cₛ^n⟮IB; F →L[𝕜] F →L[𝕜] W, fun b ↦ AssociatedBundle G P F b →L[𝕜]
+      AssociatedBundle G P F b →L[𝕜] Trivial B W b⟯ :=
+  ⟨fun b ↦ bilinMap G P β b, contMDiff_of_forall_eq_bilinMap hβ fun _ _ _ ↦ rfl⟩
+
+@[simp]
+theorem bilinMapSection_apply_apply (hβ : ∀ (g : G) (u v : F), β (g • u) (g • v) = β u v) (b : B)
+    (v w : AssociatedBundle G P F b) :
+    bilinMapSection n IB P β hβ b v w = bilinMap G P β b v w :=
+  (rfl)
+
+end Section
 
 end TauCeti.AssociatedBundle
