@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Relative.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Orientation
 import TauCeti.Geometry.Manifold.MFDeriv.Norm.WithMetric
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Conformal
-import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Relative.VolumeForm
+import TauCeti.Geometry.Manifold.Riemannian.WithMetric.VolumeForm
 
 /-!
 # Differentials under a change of metrics
@@ -62,33 +62,6 @@ variable {E H M F G N : Type*}
   (h' : ContMDiffRiemannianMetric J l' F (fun y : N ↦ TangentSpace J y))
   (oM : Manifold.Orientation I M (Fin n)) (oN : Manifold.Orientation J N (Fin n))
   {f : M → N} {Df : (x : M) → TangentSpace I x →L[ℝ] TangentSpace J (f x)}
-
-/-- The volume form of the copy of `M` carrying `g` is the volume form of `g` on `M`, evaluated on
-the corresponding tangent vectors. -/
-theorem riemannianVolumeForm_withMetric_apply (x : WithMetric g) (v : Fin n → TangentSpace I x) :
-    riemannianVolumeForm (oM.withMetric g) x v =
-      letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
-      riemannianVolumeForm oM x.ofWithMetric fun i ↦ mfderiv I I ofWithMetric x (v i) := by
-  let : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
-  rw [← mpullback_riemannianVolumeForm_apply_of_isOrientationPreservingAt
-    (oM.isOrientationPreservingAt_ofWithMetric g x) fun v w ↦ ?_, mpullback_apply]
-  rw [g.inner_eq]
-  exact (inner_def x v w).symm
-
-/-- The volume form of the copy of `M` carrying `g'` is the relative volume density times that of
-the copy carrying `g`, evaluated on the vectors corresponding to the same tangent vectors of `M`. -/
-theorem riemannianVolumeForm_withMetric_mfderiv_toWithMetric (x : M)
-    (v : Fin n → TangentSpace I x) :
-    riemannianVolumeForm (oM.withMetric g') (toWithMetric g' x)
-        (fun i ↦ mfderiv I I (toWithMetric g') x (v i)) =
-      relativeVolumeDensity g g' x * riemannianVolumeForm (oM.withMetric g) (toWithMetric g x)
-        fun i ↦ mfderiv I I (toWithMetric g) x (v i) := by
-  have hv {k₀ : ℕ∞ω} (g₀ : ContMDiffRiemannianMetric I k₀ E (fun x : M ↦ TangentSpace I x)) :
-      (fun i ↦ mfderiv I I ofWithMetric (toWithMetric g₀ x)
-        (mfderiv I I (toWithMetric g₀) x (v i))) = v :=
-    funext fun i ↦ mfderiv_ofWithMetric_mfderiv_toWithMetric x (v i)
-  rw [riemannianVolumeForm_withMetric_apply, riemannianVolumeForm_withMetric_apply, hv, hv]
-  exact riemannianVolumeForm_apply_eq_relativeVolumeDensity_mul g g' oM x v
 
 /-- The Jacobian of the identity from the copy of `M` carrying `g` to the copy carrying `g'` is the
 volume density of `g'` relative to `g`. -/
@@ -186,9 +159,11 @@ theorem norm_toWithMetric_comp_ofWithMetric_eq_div_mul {x : M} {a b : ℝ} (ha :
   have hh₁ (w : TangentSpace J (f x)) : h'.inner (f x) w w = (b : ℝ) ^ 2 * h.inner (f x) w w := by
     simp [hh]
   have h₁ := norm_toWithMetric_comp_ofWithMetric_le (Df := Df) g g' h h' (a := a⁻¹) (b := b)
-    (fun v ↦ by rw [hg₁]; push_cast; field_simp; rfl) fun w ↦ (hh₁ w).le
+    (fun v ↦ by rw [hg₁, NNReal.coe_inv, inv_pow, inv_mul_cancel_left₀ (pow_ne_zero 2 ha.ne')])
+    fun w ↦ (hh₁ w).le
   have h₂ := norm_toWithMetric_comp_ofWithMetric_le (Df := Df) g' g h' h (a := a) (b := b⁻¹)
-    (fun v ↦ (hg₁ v).le) fun w ↦ by rw [hh₁]; push_cast; field_simp; rfl
+    (fun v ↦ (hg₁ v).le) fun w ↦ by
+      rw [hh₁, NNReal.coe_inv, inv_pow, inv_mul_cancel_left₀ (pow_ne_zero 2 hb.ne')]
   refine le_antisymm (h₁.trans_eq (by push_cast; ring)) ?_
   rw [div_mul_eq_mul_div, div_le_iff₀ ha, ← le_div_iff₀' hb]
   refine h₂.trans_eq ?_

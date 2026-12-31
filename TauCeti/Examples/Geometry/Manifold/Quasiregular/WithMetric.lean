@@ -31,7 +31,7 @@ identity from the plane with `g₀` to the plane with `dx² + p(x)² dy²` has p
   (`TauCeti.QuasiregularWithMetricExamples.not_isQuasiregularMap_stretch_exp`). So on a noncompact
   manifold the quasiregular maps depend on the metrics.
 
-**A conformal metric.** For every positive smooth function `u`, bounded or not, the identity from
+**A conformal metric.** For every positive analytic function `u`, bounded or not, the identity from
 the plane with `g₀` to the plane with `u g₀` has outer distortion `1`
 (`TauCeti.QuasiregularWithMetricExamples.outerDistortion_rescale`). For `u = e^{2x}` the metrics are
 not comparable, so this does not follow from the comparison bound.
@@ -97,7 +97,7 @@ theorem relativeVolumeDensity_stretchMetric (q : 𝔼²) :
     relativeVolumeDensity g₀ (stretchMetric hp hpos) q = p (q 0) := by
   let b : Basis (Fin 2) ℝ (TangentSpace 𝓘(ℝ, 𝔼²) q) := (EuclideanSpace.basisFun (Fin 2) ℝ).toBasis
   have hb (i : Fin 2) : b i = EuclideanSpace.single i (1 : ℝ) :=
-    ((EuclideanSpace.basisFun (Fin 2) ℝ).coe_toBasis ▸ rfl : b i = _).trans
+    (congrFun (EuclideanSpace.basisFun (Fin 2) ℝ).coe_toBasis i).trans
       (EuclideanSpace.basisFun_apply _ _ i)
   rw [b.relativeVolumeDensity_eq_sqrt_det_of_orthonormal fun i j ↦ ?_]
   · rw [Matrix.det_fin_two]
@@ -105,9 +105,9 @@ theorem relativeVolumeDensity_stretchMetric (q : 𝔼²) :
     simp only [stretchMetric_inner]
     simp [Real.sqrt_sq (hpos _).le]
   · rw [hb, hb]
-    exact (riemannianMetricVectorSpace_inner _ _ _).trans
-      (EuclideanSpace.basisFun_apply _ ℝ i ▸ EuclideanSpace.basisFun_apply _ ℝ j ▸
-        (EuclideanSpace.basisFun (Fin 2) ℝ).inner_eq_ite i j)
+    refine (riemannianMetricVectorSpace_inner _ _ _).trans ?_
+    rw [← EuclideanSpace.basisFun_apply, ← EuclideanSpace.basisFun_apply]
+    exact (EuclideanSpace.basisFun (Fin 2) ℝ).inner_eq_ite i j
 
 variable (o : Orientation ℝ 𝔼² (Fin 2)) (hn : Fintype.card (Fin 2) = finrank ℝ 𝔼²)
 
@@ -227,13 +227,13 @@ theorem not_isQuasiregularMap_stretch_exp :
   exact (ENNReal.ofReal_le_ofReal ((le_add_of_nonneg_right zero_le_one).trans
     (Real.add_one_le_exp _))).trans h
 
-/-- **Conformal metrics.** For every positive smooth function `u`, the identity from the flat plane
-to the plane with the metric `u g₀` has outer distortion one. -/
+/-- **Conformal metrics.** For every positive analytic function `u`, the identity from the flat
+plane to the plane with the metric `u g₀` has outer distortion one. -/
 theorem outerDistortion_rescale {u : 𝔼² → ℝ} (hu : ContMDiff 𝓘(ℝ, 𝔼²) 𝓘(ℝ) ω u)
     (hu₀ : ∀ q, 0 < u q) :
     ((oE).withMetric g₀).outerDistortion ((oE).withMetric ((g₀).rescale u hu hu₀))
       (diffeomorphWithMetric g₀ ((g₀).rescale u hu hu₀) 1) = 1 :=
-  outerDistortion_diffeomorphWithMetric_eq_one (c := u) fun q v ↦ by
+  outerDistortion_diffeomorphWithMetric_eq_one_of_inner_eq_mul (c := u) fun q v ↦ by
     simp [rescale_inner]
 
 end TauCeti.QuasiregularWithMetricExamples

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearDistortion.HilbertSchmidt
-import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Composition
+import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Schatten
 import TauCeti.Analysis.Real.Sqrt
 
 /-!
@@ -39,7 +39,6 @@ variable {V W X : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Finit
   {n : ℕ} [Fact (finrank ℝ V = n)] [Fact (finrank ℝ W = n)] [Fact (finrank ℝ X = n)]
   (oV : Orientation ℝ V (Fin n)) (oW : Orientation ℝ W (Fin n)) (oX : Orientation ℝ X (Fin n))
 
-omit [FiniteDimensional ℝ X] in
 /-- `q_S(B ∘ A) ≤ q_O(B) q_S(A)` in positive dimension. -/
 theorem hilbertSchmidtDistortion_comp_le_outerDistortion_mul (hn : 0 < n) (A : V →ₗ[ℝ] W)
     (B : W →ₗ[ℝ] X) :
@@ -66,7 +65,7 @@ theorem hilbertSchmidtDistortion_comp_le_outerDistortion_mul (hn : 0 < n) (A : V
     ← mul_pow, hJ, mul_left_comm]
   refine ENNReal.ofReal_le_ofReal (div_le_div_of_nonneg_right
     (pow_le_pow_left₀ (apply_nonneg _ _) ?_ n) (by positivity))
-  exact B.frobenius_comp_le_left A (LinearMap.toContinuousLinearMap B).le_opNorm
+  simpa using schatten_comp_le_left 2 B A (LinearMap.toContinuousLinearMap B).le_opNorm
 
 /-- `q_S(B ∘ A) ≤ q_S(B) q_O(A)` in positive dimension. -/
 theorem hilbertSchmidtDistortion_comp_le_mul_outerDistortion (hn : 0 < n) (A : V →ₗ[ℝ] W)
@@ -96,6 +95,7 @@ theorem hilbertSchmidtDistortion_comp_le_mul_outerDistortion (hn : 0 < n) (A : V
   refine ENNReal.ofReal_le_ofReal (div_le_div_of_nonneg_right
     (pow_le_pow_left₀ (apply_nonneg _ _) ?_ n) (mul_pos hs (mul_pos hJB hJA)).le)
   rw [mul_comm]
-  exact B.frobenius_comp_le_right A (norm_nonneg _) (LinearMap.toContinuousLinearMap A).le_opNorm
+  simpa using schatten_comp_le_right 2 B A (norm_nonneg _)
+    (LinearMap.toContinuousLinearMap A).le_opNorm
 
 end Orientation

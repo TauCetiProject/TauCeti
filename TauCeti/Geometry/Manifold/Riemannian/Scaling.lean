@@ -13,6 +13,7 @@ import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Conformal
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Conformal.Factor
 
 /-!
 # Curvature and the Laplacian under constant rescaling of a metric
@@ -113,12 +114,10 @@ that fibre is zero. -/
 theorem subsingleton_of_inner_eq_smul_of_nonpos
     {g' : ContMDiffRiemannianMetric I n' F V} {g : ContMDiffRiemannianMetric I n F V} {a : ℝ}
     {x : M} (h : g'.inner x = a • g.inner x) (ha : a ≤ 0) : Subsingleton (V x) := by
-  have hzero (u : V x) : u = 0 := by
-    by_contra hu
-    have h' := g'.pos x u hu
-    rw [h, smul_apply, smul_apply, smul_eq_mul] at h'
-    nlinarith [g.pos x u hu]
-  exact subsingleton_iff.2 fun v w ↦ (hzero v).trans (hzero w).symm
+  by_contra hx
+  have : Nontrivial (V x) := not_subsingleton_iff_nontrivial.mp hx
+  have ha' : 0 < a := pos_of_inner_eq_mul (g := g) (g' := g') fun v : V x ↦ by simp [h]
+  exact ha'.not_ge ha
 
 omit [FiniteDimensional ℝ E] in
 /-- If two bundle metrics satisfy `g' = a g` on the fibre over a point `x` for some `a ≤ 0`, then

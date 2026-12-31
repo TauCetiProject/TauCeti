@@ -18,7 +18,8 @@ A bound by `c` on the ratio of tangent norms gives a bound by `c ^ dim M`
 on relative volume density, and a lower bound by `c > 0` gives the lower bound `c ^ dim M`
 (`Bundle.ContMDiffRiemannianMetric.pow_le_relativeVolumeDensity_of_inner_le`).
 Integrating the density compares volumes for the two metrics on a common measurable set.
-On a compact manifold such a bound always exists, so the volume of one metric is at most a multiple of the volume of another
+On a compact manifold such a bound always exists, so the volume of one metric is at most a multiple
+of the volume of another
 (`Bundle.ContMDiffRiemannianMetric.exists_riemannianVolume_le_smul_riemannianVolume`).
 
 ## References

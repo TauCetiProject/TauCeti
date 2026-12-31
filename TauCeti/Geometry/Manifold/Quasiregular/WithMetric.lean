@@ -13,6 +13,7 @@ import TauCeti.Geometry.Manifold.Quasiregular.ContMDiff
 import TauCeti.Geometry.Manifold.Quasiregular.Postcomposition
 import TauCeti.Geometry.Manifold.Quasiregular.Precomposition
 import TauCeti.Geometry.Manifold.Riemannian.Orientation.Preserving
+import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Conformal.Factor
 
 /-!
 # Quasiregular maps under a change of metrics
@@ -43,18 +44,18 @@ carrying two metrics (`TauCeti.WithMetric.diffeomorphWithMetric`).
 ## Main results
 
 * `TauCeti.isKQuasiregularMap_diffeomorphWithMetric`,
-  `TauCeti.Manifold.Orientation.outerDistortion_diffeomorphWithMetric_eq_one`: the identity between
-  two copies of one manifold, for comparable and for conformal metrics.
+  `TauCeti.Manifold.Orientation.outerDistortion_diffeomorphWithMetric_eq_one_of_inner_eq_mul`:
+  the identity between two copies of one manifold, for comparable and for conformal metrics.
 * `TauCeti.Manifold.Orientation.outerDistortion_withMetric_le`,
   `TauCeti.Manifold.Orientation.outerDistortion_withMetric_le_symm`,
   `TauCeti.IsKQuasiregularMap.withMetric`: comparable metrics.
 * `TauCeti.isQuasiregularMap_withMetric_iff`, `TauCeti.isQuasiregularMap_withMetric_target_iff`:
   independence of the metrics on compact manifolds.
-* `TauCeti.Manifold.Orientation.outerDistortion_withMetric_eq`,
-  `TauCeti.Manifold.Orientation.innerDistortion_withMetric_eq`,
-  `TauCeti.Manifold.Orientation.maximalDistortion_withMetric_eq`,
-  `TauCeti.Manifold.Orientation.hilbertSchmidtDistortion_withMetric_eq`,
-  `TauCeti.isKQuasiregularMap_withMetric_iff`: conformal metrics.
+* `TauCeti.Manifold.Orientation.outerDistortion_withMetric_eq_of_inner_eq_mul`,
+  `TauCeti.Manifold.Orientation.innerDistortion_withMetric_eq_of_inner_eq_mul`,
+  `TauCeti.Manifold.Orientation.maximalDistortion_withMetric_eq_of_inner_eq_mul`,
+  `TauCeti.Manifold.Orientation.hilbertSchmidtDistortion_withMetric_eq_of_inner_eq_mul`,
+  `TauCeti.isKQuasiregularMap_withMetric_iff_of_inner_eq_mul`: conformal metrics.
 
 ## References
 
@@ -71,7 +72,7 @@ open scoped ContDiff ENNReal Manifold
 
 namespace TauCeti
 
-open WithMetric Manifold.Orientation
+open WithMetric Manifold.Orientation Bundle.ContMDiffRiemannianMetric
 
 variable {E H M F G N : Type*}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -108,40 +109,24 @@ theorem isKQuasiregularMap_diffeomorphWithMetric (ha : 0 < a) (hab : a ≤ b)
     rw [mul_pow, norm_sq_mfderiv_diffeomorphWithMetric g' one_ne_zero, norm_sq_eq_inner]
     exact hupper _ _
 
-omit [MeasureSpace E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
-  [FiniteDimensional ℝ E] in
-/-- If `g' = c g`, then `c⁻¹ g' = g`: at a point where `c` vanishes there are no nonzero tangent
-vectors. -/
-private theorem inner_eq_inv_mul_of_inner_eq_mul
-    (hg : ∀ x (v : TangentSpace I x), g'.inner x v v = c x * g.inner x v v) (x : M)
-    (v : TangentSpace I x) : g.inner x v v = (c x)⁻¹ * g'.inner x v v := by
-  by_cases hv : v = 0
-  · simp [hv]
-  have hc : c x ≠ 0 := fun hc ↦ (g'.pos x v hv).ne' (by rw [hg, hc, zero_mul])
-  rw [hg, inv_mul_cancel_left₀ hc]
-
 namespace Manifold.Orientation
 
 /-- If `g' = c g` for a function `c` on `M`, then the identity from the copy of `M` carrying `g` to
 the copy carrying `g'` has outer distortion one. -/
-theorem outerDistortion_diffeomorphWithMetric_eq_one
+theorem outerDistortion_diffeomorphWithMetric_eq_one_of_inner_eq_mul
     (hg : ∀ x (v : TangentSpace I x), g'.inner x v v = c x * g.inner x v v) :
     (oM.withMetric g).outerDistortion (oM.withMetric g') (diffeomorphWithMetric g g' 1) = 1 := by
   refine le_antisymm ((diffeomorphWithMetric g g' 1).contMDiff.outerDistortion_le_iff.mpr
     ⟨le_rfl, fun x ↦ ?_⟩) one_le_outerDistortion
   let := (oM.withMetric g).fact_finrank_tangentSpace x
   let := (oM.withMetric g').fact_finrank_tangentSpace (diffeomorphWithMetric g g' 1 x)
-  have : Nontrivial (TangentSpace I x) := Module.nontrivial_of_finrank_pos (R := ℝ)
-    ((Fact.out : Module.finrank ℝ (TangentSpace I x) = n).symm ▸ NeZero.pos n)
+  have : Nontrivial (TangentSpace I x.ofWithMetric) := Module.nontrivial_of_finrank_pos (R := ℝ)
+    ((oM.fact_finrank_tangentSpace x.ofWithMetric).out.symm ▸ NeZero.pos n)
   have hnorm (v : TangentSpace I x) :
       ‖mfderiv I I (diffeomorphWithMetric g g' 1) x v‖ ^ 2 = c x.ofWithMetric * ‖v‖ ^ 2 := by
     rw [norm_sq_mfderiv_diffeomorphWithMetric g' one_ne_zero, norm_sq_eq_inner, hg]
   have hpres := oM.isOrientationPreservingAt_diffeomorphWithMetric g g' 1 x
-  have hc : 0 < c x.ofWithMetric := by
-    obtain ⟨v, hv⟩ := exists_ne (0 : TangentSpace I x)
-    have hv' : mfderiv I I (diffeomorphWithMetric g g' 1) x v ≠ 0 := fun h₀ ↦
-      hv (hpres.isInvertible_mfderiv.injective (h₀.trans (map_zero _).symm))
-    exact pos_of_mul_pos_left (hnorm v ▸ pow_pos (norm_pos_iff.mpr hv') 2) (sq_nonneg _)
+  have hc : 0 < c x.ofWithMetric := pos_of_inner_eq_mul (hg x.ofWithMetric)
   have hnorm' (v : TangentSpace I x) :
       ‖mfderiv I I (diffeomorphWithMetric g g' 1) x v‖ = √(c x.ofWithMetric) * ‖v‖ := by
     rw [← Real.sqrt_sq (norm_nonneg (mfderiv I I (diffeomorphWithMetric g g' 1) x v)), hnorm,
@@ -347,9 +332,9 @@ private theorem distortion_withMetric_le_of_inner_eq_mul
   have : BorelSpace F := ⟨rfl⟩
   let : MeasureSpace F := ⟨Measure.addHaar⟩
   have : (volume : Measure F).IsAddHaarMeasure := inferInstanceAs (Measure.addHaar).IsAddHaarMeasure
-  have hM := outerDistortion_diffeomorphWithMetric_eq_one (oM := oM)
-    (inner_eq_inv_mul_of_inner_eq_mul hg)
-  have hN := outerDistortion_diffeomorphWithMetric_eq_one (oM := oN) hh
+  have hM := outerDistortion_diffeomorphWithMetric_eq_one_of_inner_eq_mul (oM := oM)
+    (fun x ↦ inner_eq_inv_mul_of_inner_eq_mul (hg x))
+  have hN := outerDistortion_diffeomorphWithMetric_eq_one_of_inner_eq_mul (oM := oN) hh
   have hMI := innerDistortion_eq_one_iff_outerDistortion_eq_one.mpr hM
   have hNI := innerDistortion_eq_one_iff_outerDistortion_eq_one.mpr hN
   have hΦ := (diffeomorphWithMetric g' g 1).isLocalDiffeomorph
@@ -370,7 +355,7 @@ private theorem distortion_withMetric_le_of_inner_eq_mul
 /-- **Conformal invariance of the outer distortion.** If `g' = c g` and `h' = d h` for functions `c`
 on `M` and `d` on `N`, then every map has the same outer distortion for `g'` and `h'` as for `g` and
 `h`. -/
-theorem outerDistortion_withMetric_eq
+theorem outerDistortion_withMetric_eq_of_inner_eq_mul
     (hg : ∀ x (v : TangentSpace I x), g'.inner x v v = c x * g.inner x v v)
     (hh : ∀ y (w : TangentSpace J y), h'.inner y w w = d y * h.inner y w w) (f : M → N) :
     (oM.withMetric g').outerDistortion (oN.withMetric h')
@@ -378,13 +363,13 @@ theorem outerDistortion_withMetric_eq
       (oM.withMetric g).outerDistortion (oN.withMetric h)
         (toWithMetric h ∘ f ∘ (ofWithMetric : WithMetric g → M)) :=
   le_antisymm (distortion_withMetric_le_of_inner_eq_mul hg hh).1
-    (distortion_withMetric_le_of_inner_eq_mul (inner_eq_inv_mul_of_inner_eq_mul hg)
-      (inner_eq_inv_mul_of_inner_eq_mul hh)).1
+    (distortion_withMetric_le_of_inner_eq_mul (fun x ↦ inner_eq_inv_mul_of_inner_eq_mul (hg x))
+      (fun y ↦ inner_eq_inv_mul_of_inner_eq_mul (hh y))).1
 
 /-- **Conformal invariance of the inner distortion.** If `g' = c g` and `h' = d h` for functions `c`
 on `M` and `d` on `N`, then every map has the same inner distortion for `g'` and `h'` as for `g` and
 `h`. -/
-theorem innerDistortion_withMetric_eq
+theorem innerDistortion_withMetric_eq_of_inner_eq_mul
     (hg : ∀ x (v : TangentSpace I x), g'.inner x v v = c x * g.inner x v v)
     (hh : ∀ y (w : TangentSpace J y), h'.inner y w w = d y * h.inner y w w) (f : M → N) :
     (oM.withMetric g').innerDistortion (oN.withMetric h')
@@ -392,26 +377,27 @@ theorem innerDistortion_withMetric_eq
       (oM.withMetric g).innerDistortion (oN.withMetric h)
         (toWithMetric h ∘ f ∘ (ofWithMetric : WithMetric g → M)) :=
   le_antisymm (distortion_withMetric_le_of_inner_eq_mul hg hh).2.1
-    (distortion_withMetric_le_of_inner_eq_mul (inner_eq_inv_mul_of_inner_eq_mul hg)
-      (inner_eq_inv_mul_of_inner_eq_mul hh)).2.1
+    (distortion_withMetric_le_of_inner_eq_mul (fun x ↦ inner_eq_inv_mul_of_inner_eq_mul (hg x))
+      (fun y ↦ inner_eq_inv_mul_of_inner_eq_mul (hh y))).2.1
 
 /-- **Conformal invariance of the maximal distortion.** If `g' = c g` and `h' = d h` for functions
 `c` on `M` and `d` on `N`, then every map has the same maximal distortion for `g'` and `h'` as for
 `g` and `h`. -/
-theorem maximalDistortion_withMetric_eq
+theorem maximalDistortion_withMetric_eq_of_inner_eq_mul
     (hg : ∀ x (v : TangentSpace I x), g'.inner x v v = c x * g.inner x v v)
     (hh : ∀ y (w : TangentSpace J y), h'.inner y w w = d y * h.inner y w w) (f : M → N) :
     (oM.withMetric g').maximalDistortion (oN.withMetric h')
         (toWithMetric h' ∘ f ∘ (ofWithMetric : WithMetric g' → M)) =
       (oM.withMetric g).maximalDistortion (oN.withMetric h)
         (toWithMetric h ∘ f ∘ (ofWithMetric : WithMetric g → M)) := by
-  rw [maximalDistortion_def, maximalDistortion_def, outerDistortion_withMetric_eq hg hh,
-    innerDistortion_withMetric_eq hg hh]
+  rw [maximalDistortion_def, maximalDistortion_def,
+    outerDistortion_withMetric_eq_of_inner_eq_mul hg hh,
+    innerDistortion_withMetric_eq_of_inner_eq_mul hg hh]
 
 /-- **Conformal invariance of the Hilbert–Schmidt distortion.** If `g' = c g` and `h' = d h` for
 functions `c` on `M` and `d` on `N`, then every map has the same Hilbert–Schmidt distortion for `g'`
 and `h'` as for `g` and `h`. -/
-theorem hilbertSchmidtDistortion_withMetric_eq
+theorem hilbertSchmidtDistortion_withMetric_eq_of_inner_eq_mul
     (hg : ∀ x (v : TangentSpace I x), g'.inner x v v = c x * g.inner x v v)
     (hh : ∀ y (w : TangentSpace J y), h'.inner y w w = d y * h.inner y w w) (f : M → N) :
     (oM.withMetric g').hilbertSchmidtDistortion (oN.withMetric h')
@@ -419,15 +405,15 @@ theorem hilbertSchmidtDistortion_withMetric_eq
       (oM.withMetric g).hilbertSchmidtDistortion (oN.withMetric h)
         (toWithMetric h ∘ f ∘ (ofWithMetric : WithMetric g → M)) :=
   le_antisymm (distortion_withMetric_le_of_inner_eq_mul hg hh).2.2
-    (distortion_withMetric_le_of_inner_eq_mul (inner_eq_inv_mul_of_inner_eq_mul hg)
-      (inner_eq_inv_mul_of_inner_eq_mul hh)).2.2
+    (distortion_withMetric_le_of_inner_eq_mul (fun x ↦ inner_eq_inv_mul_of_inner_eq_mul (hg x))
+      (fun y ↦ inner_eq_inv_mul_of_inner_eq_mul (hh y))).2.2
 
 end Manifold.Orientation
 
 /-- **Conformal invariance of quasiregularity.** If `g' = c g` and `h' = d h` for functions `c` on
 `M` and `d` on `N`, then a map is `K`-quasiregular for `g'` and `h'` exactly when it is for `g` and
 `h`. -/
-theorem isKQuasiregularMap_withMetric_iff
+theorem isKQuasiregularMap_withMetric_iff_of_inner_eq_mul
     (hg : ∀ x (v : TangentSpace I x), g'.inner x v v = c x * g.inner x v v)
     (hh : ∀ y (w : TangentSpace J y), h'.inner y w w = d y * h.inner y w w) :
     IsKQuasiregularMap (oM.withMetric g') (oN.withMetric h') K
@@ -435,6 +421,7 @@ theorem isKQuasiregularMap_withMetric_iff
       IsKQuasiregularMap (oM.withMetric g) (oN.withMetric h) K
         (toWithMetric h ∘ f ∘ (ofWithMetric : WithMetric g → M)) := by
   rw [isKQuasiregularMap_iff_outerDistortion_le_ofReal,
-    isKQuasiregularMap_iff_outerDistortion_le_ofReal, outerDistortion_withMetric_eq hg hh]
+    isKQuasiregularMap_iff_outerDistortion_le_ofReal,
+    outerDistortion_withMetric_eq_of_inner_eq_mul hg hh]
 
 end TauCeti
