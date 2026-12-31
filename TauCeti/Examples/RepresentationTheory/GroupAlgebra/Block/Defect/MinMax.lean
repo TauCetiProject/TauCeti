@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Examples.RepresentationTheory.GroupAlgebra.Block.Defect.Symmetric
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Defect.MinMax
-import TauCeti.Examples.RepresentationTheory.GroupAlgebra.Block.ScalarExtension
 
 /-!
 # The Min–Max theorem on `S₃`
@@ -37,10 +36,6 @@ open scoped Pointwise
 
 /-! ### `p = 2` -/
 
-/-- The augmentation is the central character of the block `1 + ρ + ρ²` of `𝔽₂[S₃]`. -/
-theorem centerAugmentation_blockOneS₃ : centerAugmentation (ZMod 2) S₃ blockOneS₃ = 1 := by
-  rw [centerAugmentation_apply, augmentation_blockOneS₃]
-
 /-- **The first inclusion at a transposition.** The central character of the block `1 + ρ + ρ²` of
 `𝔽₂[S₃]` is `3 = 1` at the class sum of `s`, so every defect group of the block lies in a conjugate
 of `⟨s⟩`. -/
@@ -49,7 +44,7 @@ theorem exists_le_conj_zpowers_s {D : Subgroup S₃}
     ∃ g : S₃, D ≤ MulAut.conj g • Subgroup.zpowers s := by
   obtain ⟨S⟩ := Sylow.nonempty (p := 2) (G := Subgroup.centralizer {s})
   have hs : centerAugmentation (ZMod 2) S₃ (classSumCenter (ConjClasses.mk s)) ≠ 0 := by
-    rw [BlockScalarExtension.centerAugmentation_classSumCenter]
+    rw [centerAugmentation_classSumCenter_s₃]
     decide
   obtain ⟨g, hg⟩ :=
     isBlockIdempotent_blockOneS₃.exists_le_conj_map_sylow_of_apply_classSumCenter_ne_zero

@@ -15,7 +15,8 @@ import Mathlib.Algebra.CharP.Invertible
 The Checks of the principal block (`TauCeti.principalBlockIdempotent`).
 
 * **`𝔽₂[S₃]`**: the augmentation of `1 + ρ + ρ²` is `3 = 1` and that of `ρ + ρ²` is `2 = 0`, so
-  `1 + ρ + ρ²` is the principal block and `ρ + ρ²` is not.
+  `1 + ρ + ρ²` is the principal block and `ρ + ρ²` is not. The augmentation of a class sum is the
+  class size mod `2`.
 * **`𝔽₂[C₃]` and `𝔽₄[C₃]`**: over every field of characteristic `2`, the principal block of
   `k[C₃]` is `1 + r + r²`, the averaging idempotent, since `3 = 1`.
 * **`G = 1`**: the principal block is `1`.
@@ -41,11 +42,24 @@ theorem augmentation_blockTwoS₃ :
   simp only [coe_blockTwoS₃, of_apply, map_add, augmentation_single]
   decide
 
+/-- The augmentation is the central character of the block `1 + ρ + ρ²` of `𝔽₂[S₃]`. -/
+theorem centerAugmentation_blockOneS₃ : centerAugmentation (ZMod 2) S₃ blockOneS₃ = 1 := by
+  rw [centerAugmentation_apply, augmentation_blockOneS₃]
+
+/-- The augmentation of a class sum of `𝔽₂[S₃]` is its size mod `2`: `1`, `0`, `1` on the classes
+of `1`, of the `3`-cycles and of the transpositions. -/
+theorem centerAugmentation_classSumCenter_s₃ (g : S₃) :
+    centerAugmentation (ZMod 2) S₃ (classSumCenter (ConjClasses.mk g)) =
+      if g ≠ 1 ∧ g * g * g = 1 then 0 else 1 := by
+  rw [centerAugmentation_classSumCenter, Nat.card_eq_fintype_card]
+  revert g
+  decide +kernel
+
 /-- `1 + ρ + ρ²` is the principal block of `𝔽₂[S₃]`. -/
 theorem blockOneS₃_eq_principalBlockIdempotent :
     blockOneS₃ = principalBlockIdempotent (ZMod 2) S₃ :=
   isBlockIdempotent_blockOneS₃.eq_principalBlockIdempotent_iff.2 <| by
-    rw [centerAugmentation_apply, augmentation_blockOneS₃]
+    rw [centerAugmentation_blockOneS₃]
     exact one_ne_zero
 
 /-- `ρ + ρ²` is not the principal block of `𝔽₂[S₃]`. -/
