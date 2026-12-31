@@ -113,13 +113,10 @@ theorem twoWeylTwistContinuousMulEquiv_apply_eq_mul {κ κ' : W →* kˣ} (hρ :
     twoWeylTwistContinuousMulEquiv L hρ' hκ' x =
       inl (M.cocharacterPoints (twoWeylVector P.flip b.flip) (κ' x.right / κ x.right)) *
         twoWeylTwistContinuousMulEquiv L hρ hκ x := by
-  have hc := (L.cocharacterTwist_eq_cocharacterTwist_iff_isCentralPoint _ _ κ' κ).mp
-    (hρ'.symm.trans hρ) x.right
-  rw [← map_div] at hc
-  rw [twoWeylTwistContinuousMulEquiv_apply, twoWeylTwistContinuousMulEquiv_apply]
-  refine SemidirectProduct.ext ?_ (by rw [SemidirectProduct.mul_right, right_inl, one_mul])
-  rw [SemidirectProduct.mul_left, left_inl, right_inl, map_one, MulAut.one_apply, ← mul_assoc,
-    (hc.commute x.left).eq, mul_assoc, ← map_mul, div_mul_cancel]
+  rw [twoWeylTwistContinuousMulEquiv, twoWeylTwistContinuousMulEquiv,
+    cocycleTwistContinuousMulEquiv_apply_eq_mul _ (hρ.trans (L.cocharacterTwist_def _ κ))
+      (L.continuous_cocharacterCocycle _ hκ),
+    L.cocharacterCocycle_apply, L.cocharacterCocycle_apply, map_div]
 
 end Connected
 

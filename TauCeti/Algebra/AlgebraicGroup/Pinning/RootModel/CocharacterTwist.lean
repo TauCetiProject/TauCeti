@@ -132,16 +132,26 @@ theorem cocharacterTwist_apply (κ : Q →* kˣ) (q : Q) :
     L.cocharacterTwist hy κ q = H.innerAut (M.cocharacterPoints y (κ q)) * L.coordinate q := by
   rw [cocharacterTwist_def, cocycleTwist_apply, cocharacterCocycle_apply]
 
+/-- On points, `q` acts by the pinned action followed by conjugation by `y(κ q)`. -/
+theorem pointsAction_cocharacterTwist_apply (κ : Q →* kˣ) (R : Type*) [CommRing R] [Algebra k R]
+    (q : Q) (g : WithConv (H →ₐ[k] R)) :
+    pointsAction (L.cocharacterTwist hy κ) R q g =
+      M.cocharacterPoints y (Units.map (algebraMap k R).toMonoidHom (κ q)) *
+        pointsAction L.coordinate R q g *
+          (M.cocharacterPoints y (Units.map (algebraMap k R).toMonoidHom (κ q)))⁻¹ := by
+  rw [cocharacterTwist_def, pointsAction_cocycleTwist, CrossedCocycle.twistAction_apply,
+    mapCocycle_apply, cocharacterCocycle_apply, M.mapValue_cocharacterPoints]
+  -- The structure map of `R` as a homomorphism of `k`-algebras is `algebraMap` by definition.
+  rfl
+
 /-- The twisted action agrees with the pinned action on the points of the torus. -/
 @[simp]
 theorem pointsAction_cocharacterTwist_torusPoints (κ : Q →* kˣ) (R : Type*) [CommRing R]
     [Algebra k R] (q : Q) (t : Multiplicative X →* Rˣ) :
     pointsAction (L.cocharacterTwist hy κ) R q (M.torusPoints t) =
       pointsAction L.coordinate R q (M.torusPoints t) := by
-  rw [cocharacterTwist_def, pointsAction_cocycleTwist, CrossedCocycle.twistAction_apply,
-    L.pointsAction_torusPoints, mapCocycle_apply, cocharacterCocycle_apply,
-    M.cocharacterPoints_apply, M.mapValue_torusPoints, mul_inv_eq_iff_eq_mul, ← map_mul,
-    ← map_mul]
+  rw [pointsAction_cocharacterTwist_apply, L.pointsAction_torusPoints, M.cocharacterPoints_apply,
+    mul_inv_eq_iff_eq_mul, ← map_mul, ← map_mul]
   exact congrArg M.torusPoints (MonoidHom.ext fun x ↦ by rw [mul_apply, mul_apply, mul_comm])
 
 /-- The twisted action preserves the Borel subgroup. -/
@@ -186,9 +196,7 @@ theorem cocharacterTwist_eq_cocharacterTwist_iff_isCentralPoint {y' : Y}
     L.cocharacterTwist hy κ = L.cocharacterTwist hy' κ' ↔
       ∀ q, HopfAlgebra.IsCentralPoint
         (M.cocharacterPoints y (κ q) / M.cocharacterPoints y' (κ' q)) := by
-  refine MonoidHom.ext_iff.trans (forall_congr' fun q ↦ ?_)
-  rw [cocharacterTwist_apply, cocharacterTwist_apply, mul_left_inj,
-    ← _root_.CommHopfAlgCat.innerAut_eq_one_iff, map_div, div_eq_one]
+  simp only [cocharacterTwist_def, cocycleTwist_eq_cocycleTwist_iff, cocharacterCocycle_apply]
 
 end Cocharacter
 

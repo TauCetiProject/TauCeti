@@ -55,6 +55,7 @@ positive coroot is not merely positive but at least `1`, being a positive intege
 * `TauCeti.sum_root_negRootsFinset`: the sum of the negative roots is `-2ρ`.
 * `TauCeti.twoWeylVector_flip`: for the dual pairing, `2ρ` is the sum of the positive coroots
   `2ρ^∨ = ∑_{α > 0} α^∨`.
+* `TauCeti.toLinearMap_root_twoWeylVector_flip`: `⟨αᵢ, 2ρ^∨⟩ = 2` for every simple root `αᵢ`.
 * `TauCeti.smul_twoWeylVector_sub_twoWeylVector` and `TauCeti.smul_weylVector_sub_weylVector`:
   a Weyl-group element `w` moves `2ρ` and `ρ` by a sum of roots,
   `w (2ρ) - 2ρ = -2 ∑_{α > 0, w⁻¹ α < 0} α` and `w ρ - ρ = -∑_{α > 0, w⁻¹ α < 0} α`.
@@ -242,6 +243,15 @@ theorem twoWeylVector_flip :
     rw [mem_posRootsFinset, mem_posRootsFinset, posRoots_flip]
   rw [twoWeylVector_def, h]
   simp only [RootPairing.flip_root]
+
+/-- **Every simple root pairs to `2` with the sum `2ρ^∨` of the positive coroots.** This is
+`TauCeti.coroot'_twoWeylVector` for the dual pairing. -/
+@[simp]
+theorem toLinearMap_root_twoWeylVector_flip {i : ι} (hi : i ∈ b.support) :
+    P.toLinearMap (P.root i) (twoWeylVector P.flip b.flip) = 2 :=
+  have := P.flip_isReduced
+  -- The pairing of `P.root i` in `P` is the coroot functional of the index `i` in `P.flip`.
+  coroot'_twoWeylVector P.flip b.flip hi
 
 end Coroots
 
@@ -565,9 +575,6 @@ the pairing with `2ρ^∨` needs `P` and `P.flip` reduced but not `[P.IsRootSyst
 theorem eq_zero_of_mem_dominantChamber_of_neg_mem_posRootCone [P.flip.IsReduced] {y : M}
     (hy : y ∈ dominantChamber P b) (hcone : -y ∈ posRootCone P b) : y = 0 := by
   obtain ⟨c, hc⟩ := (mem_posRootCone P b).mp hcone
-  have hsimple (j : ι) (hj : j ∈ b.support) :
-      P.toLinearMap (P.root j) (twoWeylVector P.flip b.flip) = 2 :=
-    coroot'_twoWeylVector P.flip b.flip hj
   have hnonneg : 0 ≤ P.toLinearMap y (twoWeylVector P.flip b.flip) := by
     rw [twoWeylVector_def, map_sum]
     refine Finset.sum_nonneg fun β hβ ↦ coroot'_nonneg_of_mem_posRoots P b hy ?_
@@ -577,7 +584,7 @@ theorem eq_zero_of_mem_dominantChamber_of_neg_mem_posRootCone [P.flip.IsReduced]
       2 * ∑ j ∈ b.support, (c j : R) := by
     rw [hc, map_sum, LinearMap.sum_apply, Finset.mul_sum]
     refine Finset.sum_congr rfl fun j hj ↦ ?_
-    rw [map_nsmul, LinearMap.smul_apply, hsimple j hj, nsmul_eq_mul, mul_comm]
+    rw [map_nsmul, LinearMap.smul_apply, toLinearMap_root_twoWeylVector_flip P b hj, nsmul_eq_mul, mul_comm]
   have hsum : ∑ j ∈ b.support, (c j : R) = 0 := by
     rw [map_neg, LinearMap.neg_apply] at hval
     have : 0 ≤ ∑ j ∈ b.support, (c j : R) := Finset.sum_nonneg fun _ _ ↦ by positivity
