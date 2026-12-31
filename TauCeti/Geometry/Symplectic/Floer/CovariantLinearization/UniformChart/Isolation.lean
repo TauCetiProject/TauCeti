@@ -13,9 +13,10 @@ import TauCeti.Analysis.Sobolev.Conformal.Vanishing
 /-!
 # Nondegenerate solutions of the Floer equation are isolated
 
-Let `(K, J)` be Floer data over an open set `U` of the plane, with values in a manifold `M`, and let
-`ρ` be a conformal weight on `U`. A solution `u : U → M` of the Floer equation is **nondegenerate**
-if its linearized Floer operator is an isomorphism `W^{1,p}_0(U, F) → Lᵖ(U, F)` for the metric
+Let `M` be a manifold with a nondegenerate two-form `σ`, let `(K, J)` be Floer data over an open set
+`U` of the plane, with values in `M`, with `K` of class `C²` and `J` of class `C¹`, and let `ρ` be a
+conformal weight on `U`. A solution `u : U → M` of the Floer equation is **nondegenerate** if its
+linearized Floer operator is an isomorphism `W^{1,p}_0(U, F) → Lᵖ(U, F)` for the metric
 `ρ (ds² + dt²)`, in a chart along `u` with uniform coefficients
 (`TauCeti.SmoothTwoForm.IsFloerChart`). This file shows that a nondegenerate solution is isolated
 among all solutions in the topology of uniform convergence on `U`, if `U` has a height function
@@ -48,7 +49,7 @@ In the namespace `TauCeti.SmoothTwoForm`:
   linearized operator is injective with closed range.
 * `HasBijectiveFloerLinearization.eventually_nhds_eq_of_forall_seq`: nondegenerate solutions are
   isolated for the topology of locally uniform convergence, in every class of solutions in which
-  locally uniform convergence to `u` is uniform.
+  locally uniform convergence to `u` is uniform, if `M` is pseudometrizable.
 
 ## References
 
@@ -137,7 +138,8 @@ variable {τ : ℝ × ℝ → ℝ} (hρ : IsWeight U ρ) (hτ : IsHeight U ρ τ
 include hρ hτ hu hσ hK hJ
 
 /-- **A nondegenerate solution of the Floer equation is isolated in `C⁰`, uniformly over `U`.** Let
-`ρ` be a weight on the open set `U` which has a height function. Let `Φ` be a chart with uniform
+`σ` be a nondegenerate two-form on `M`, and `ρ` a weight on the open set `U` which has a height
+function. Let `Φ` be a chart with uniform
 coefficients along a solution `u` of the Floer equation, for data with `K` of class `C²` and `J` of
 class `C¹`, and suppose that for a torsion-free connection and some `1 < p < ∞` the linearized
 operator in the chart is injective with closed range on `W^{1,p}_0(U, F)`. Then there is a
@@ -196,8 +198,9 @@ theorem IsFloerChart.exists_isOpen_forall_eqOn {Φ : ℝ × ℝ → F → M} {r 
   intro z hz
   rw [← hΦ.apply_zero z hz, ← (hξr z hz).2, hξ0 hz, Pi.zero_apply]
 
-/-- **Nondegenerate solutions of the Floer equation are isolated.** Let `ρ` be a weight on the open
-set `U` which has a height function, and let `u` be a nondegenerate solution of the Floer equation
+/-- **Nondegenerate solutions of the Floer equation are isolated.** Let `M` be a pseudometrizable
+manifold with a nondegenerate two-form `σ`. Let `ρ` be a weight on the open set `U` which has a
+height function, and let `u` be a nondegenerate solution of the Floer equation
 on `U`, for data with `K` of class `C²` and `J` of class `C¹`. Let `P` be a class of `C¹` solutions
 such that every sequence in `P` which converges to `u` locally uniformly on `U` converges uniformly:
 for every neighbourhood `D` of the diagonal of `M`, almost all of its members `v` satisfy

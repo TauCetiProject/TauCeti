@@ -14,7 +14,8 @@ import TauCeti.Geometry.Symplectic.Floer.PairOfPants.UnitaryFrame.Chart
 # Charts along a Floer pair of pants with uniform coefficients
 
 Let `(M, σ)` be a closed symplectic manifold and let `u` be a Floer pair of pants
-(`TauCeti.SmoothTwoForm.IsFloerPairOfPants`) for smooth data `(K, J)` on `S = ℂ ∖ {0, 1}`, with
+(`TauCeti.SmoothTwoForm.IsFloerPairOfPants`) for smooth data `(K, J)` on `S = ℂ ∖ {0, 1}`, equal to
+`H_q(t) dt` and `J_q(t)` far out on every end `q`, with `J` compatible with `σ`, and with
 contractible nondegenerate asymptotic orbits. This file shows that `u` has a chart
 `Φ : S × F → M` with uniform coefficients for the cylindrical weight of `S`
 (`TauCeti.SmoothTwoForm.IsFloerChart`), in which the linearized Floer operator is Fredholm. In such

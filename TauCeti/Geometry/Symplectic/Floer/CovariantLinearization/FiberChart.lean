@@ -45,7 +45,8 @@ the Floer equation and its covariant linearization in terms of `ξ`, for an arbi
   quasilinear first-order equation for `ξ`.
 * `TauCeti.SmoothTwoForm.floerOperator_fiberChart_eq_zero_iff_orthonormalJet`: in the orthonormal
   frame of a conformal metric `ρ (ds² + dt²)` the Floer equation reads
-  `ξ_s + A(z, ξ) ξ_t + ρ^(-1/2) G(z, ξ) = 0`, where `(ξ, ξ_s, ξ_t)` is the orthonormal jet.
+  `ξ_s + A(z, ξ) ξ_t + ρ^(-1/2) G(z, ξ) = 0`, where `(ξ, ξ_s, ξ_t)` is the orthonormal jet, at
+  points where the frame is invertible and `Φ` and `ξ` are differentiable.
 * `TauCeti.SmoothTwoForm.fiberChartZerothOrder_add_sum_mul`: adding `∑ cᵢ δKᵢ` to `K_s` subtracts
   the fields `∑ cᵢ X_{δKᵢ}`, read in the frame, from `G`.
 * `TauCeti.Floer.differentiableAt_fiberChartStructure` and
@@ -312,8 +313,9 @@ theorem floerOperator_fiberChart
   abel
 
 /-- **The Floer equation in a fibre chart, in the orthonormal frame of a conformal metric.** At a
-point where the weight `ρ` is positive and the frame is invertible, the map `w ↦ Φ w (ξ w)` solves
-the Floer equation if and only if the orthonormal jet `(ξ, ξ_s, ξ_t)` of `ξ` satisfies
+point `z` where the weight `ρ` is positive, `ξ` is differentiable, `Φ` is differentiable at
+`(z, ξ z)` and the frame there is invertible, the map `w ↦ Φ w (ξ w)` solves the Floer equation if
+and only if the orthonormal jet `(ξ, ξ_s, ξ_t)` of `ξ` satisfies
 `ξ_s + A(z, ξ) ξ_t + ρ^(-1/2) G(z, ξ) = 0`, with `A = fiberChartStructure J Φ` and
 `G = ω.fiberChartZerothOrder J Ks Kt Φ`. -/
 theorem floerOperator_fiberChart_eq_zero_iff_orthonormalJet {ρ : ℝ × ℝ → ℝ} (hρ : 0 < ρ z)
