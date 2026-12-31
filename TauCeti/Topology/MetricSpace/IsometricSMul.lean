@@ -174,6 +174,13 @@ theorem dist_smul_le_of_mem_pow {M X : Type*} [Monoid M] [PseudoMetricSpace X] [
   exact Set.le_nsmul_of_mem_pow (d := fun g : M ↦ dist (g • x) x) (by simp)
     (fun a b ↦ dist_mul_smul_le a b x) (fun _ h ↦ h) k hg
 
+/-- For an isometric group action, the distance between two points of an orbit is the
+displacement of the base point by the quotient of the two group elements. -/
+theorem dist_smul_smul_eq_dist_inv_mul_smul {G Y : Type*} [Group G] [PseudoMetricSpace Y]
+    [MulAction G Y] [IsIsometricSMul G Y] (a b : G) (y : Y) :
+    dist (a • y) (b • y) = dist ((a⁻¹ * b) • y) y := by
+  rw [← dist_smul a ((a⁻¹ * b) • y) y, mul_smul, smul_inv_smul, dist_comm]
+
 /-- A commutator moves a point by at most twice the sum of the factor displacements. -/
 theorem dist_commutatorElement_smul_le {G Y : Type*} [Group G] [PseudoMetricSpace Y]
     [MulAction G Y] [IsIsometricSMul G Y] (g h : G) (y : Y) :
