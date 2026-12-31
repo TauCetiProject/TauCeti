@@ -18,8 +18,8 @@ For an electrical network `N : ElectricalNetwork V` on a possibly infinite verte
 define the wired network `N.wired S` of a finite set `S`, in which all
 vertices outside `S` are merged into one vertex `none`, the wired resistance from `a` to
 `none`, and the resistance to infinity `N.resistanceToInfty a`, its supremum over all finite
-`S`. On a locally finite connected infinite network, `R(a ↔ ∞)` is the increasing limit of the
-wired resistances along an exhaustion, and the random walk is transient exactly when it is
+`S`. On a connected infinite network with finite weights, `R(a ↔ ∞)` is the increasing limit of
+the wired resistances along an exhaustion, and the random walk is transient exactly when it is
 finite; this file provides the objects for those results, together with `Finset.wiredLiftPair`
 for lifting unordered pairs of vertices into `Option S` while preserving conductances of pairs
 and finite sets of pairs with endpoints in `S`.
@@ -150,8 +150,8 @@ section
 
 variable {N} {S : Finset V}
 
-/-- The conductance to the wired boundary is the total outside conductance,
-expressed as an extended nonnegative sum. -/
+/-- If the conductances at `x ∈ S` are summable, the conductance from `x` to the wired boundary is
+the total conductance from `x` to the vertices outside `S`, as a sum in `ℝ≥0∞`. -/
 theorem ofReal_wired_cond_some_none (x : S) (hx : Summable (N.cond x)) :
     ENNReal.ofReal ((N.wired S).cond (some x) none) =
       ∑' y : ↥((↑S : Set V)ᶜ), ENNReal.ofReal (N.cond x y) := by

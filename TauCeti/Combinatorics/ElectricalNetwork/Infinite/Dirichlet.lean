@@ -32,15 +32,16 @@ into a zero boundary condition. Enlarging `S` relaxes the constraint.
   semicontinuous function of the potential, for the topology of pointwise convergence.
 * `TauCeti.ElectricalNetwork.potentialEnergy_le_of_tendsto`: if potentials converge pointwise
   along a filter and frequently have energy at most `E`, the limit has energy at most `E`.
-* `TauCeti.ElectricalNetwork.potentialEnergy_eq_wired`: if each conductance row indexed
-  by a vertex in `S` has finite support, wiring preserves the energy of potentials
-  supported in `S` when the wired vertex is held at zero. No connectivity is required.
-* `TauCeti.ElectricalNetwork.isLeast_potentialEnergy`: under the same row condition,
+* `TauCeti.ElectricalNetwork.potentialEnergy_eq_wired`: if the conductances at each vertex
+  of `S` are summable, wiring preserves the energy of potentials supported in `S` when the
+  wired vertex is held at zero. No connectivity is required.
+* `TauCeti.ElectricalNetwork.isLeast_potentialEnergy`: under the same condition,
   if the wired graph is preconnected and the source lies in `S`, the reciprocal wired
   resistance is the least energy of a potential supported in `S` and equal to one at
   the source.
 
-On a locally finite preconnected network with infinitely many vertices:
+On a preconnected network with finite weights (the conductances at every vertex are summable) and
+infinitely many vertices, in particular on a locally finite one:
 
 * `TauCeti.ElectricalNetwork.monotone_wiredResistance`: wired resistance is monotone
   under inclusion of finite sets.
@@ -153,9 +154,10 @@ theorem potentialEnergy_eq_ofReal_dirichletEnergy [Fintype V] (f : V → ℝ) :
 
 variable {N} {S : Finset V}
 
-/-- A potential supported in `S` has the same energy as its restriction with
-the wired boundary grounded. No connectivity assumption is needed. -/
-theorem potentialEnergy_eq_wired (hf : ∀ x : S, (support (N.cond x)).Finite)
+/-- If the conductances at every vertex of `S` are summable, a potential supported in `S` has the
+same energy as its restriction with the wired boundary grounded. No connectivity assumption is
+needed. -/
+theorem potentialEnergy_eq_wired (hsum : ∀ x : S, Summable (N.cond x))
     {f : V → ℝ} (hs : support f ⊆ ↑S) {g : Option S → ℝ}
     (hg : ∀ x : S, g (some x) = f x) (h0 : g none = 0) :
     N.potentialEnergy f = ENNReal.ofReal ((N.wired S).dirichletEnergy g) := by
@@ -165,7 +167,7 @@ theorem potentialEnergy_eq_wired (hf : ∀ x : S, (support (N.cond x)).Finite)
   have cross (x : S) : ∑' y : ↥((↑S : Set V)ᶜ), E x y = W (some x) none := by
     simp only [E, W, hg, hz, h0, sub_zero, ENNReal.ofReal_mul (N.nonneg _ _),
       ENNReal.ofReal_mul ((N.wired S).nonneg _ _), ENNReal.tsum_mul_right,
-      ofReal_wired_cond_some_none x (summable_of_hasFiniteSupport (hf x))]
+      ofReal_wired_cond_some_none x (hsum x)]
   have row (x : S) : ∑' y, E x y = ∑ y, W (some x) y := by
     rw [← sum_add_tsum_compl S (E x), ← Finset.sum_coe_sort,
       Fintype.sum_option, cross x, add_comm]
@@ -193,9 +195,10 @@ theorem potentialEnergy_eq_wired (hf : ∀ x : S, (support (N.cond x)).Finite)
   simp only [row, tsum_fintype]
   rw [Fintype.sum_option (fun x => ∑ y, W x y)]
 
-/-- For a connected wiring, the reciprocal resistance is the minimum energy
-of a potential supported in the wired set and equal to one at the source. -/
-theorem isLeast_potentialEnergy (hf : ∀ x : S, (support (N.cond x)).Finite)
+/-- If the conductances at every vertex of `S` are summable and the graph of `N.wired S` is
+preconnected, the reciprocal wired resistance is the minimum energy of a potential supported in `S`
+and equal to one at the source `a ∈ S`. -/
+theorem isLeast_potentialEnergy (hsum : ∀ x : S, Summable (N.cond x))
     (hc : (N.wired S).graph.Preconnected) {a : V} (ha : a ∈ S) :
     IsLeast (N.potentialEnergy '' {f | f a = 1 ∧ support f ⊆ ↑S})
       (ENNReal.ofReal (N.wiredResistance S a))⁻¹ := by
@@ -212,55 +215,56 @@ theorem isLeast_potentialEnergy (hf : ∀ x : S, (support (N.cond x)).Finite)
       by_contra h
       exact hx (dite_eq_right h)
     refine ⟨f, ⟨by simpa only [f, dite_eq_left ha] using hga, hs⟩, ?_⟩
-    rw [potentialEnergy_eq_wired hf hs (g := g) (fun x => by simp [f]) h0, he]
+    rw [potentialEnergy_eq_wired hsum hs (g := g) (fun x => by simp [f]) h0, he]
   · rintro _ ⟨f, ⟨ha', hs⟩, rfl⟩
     let g : Option S → ℝ := fun y => Option.elim y 0 (fun x => f x)
-    rw [potentialEnergy_eq_wired hf hs (g := g) (fun _ => rfl) rfl]
+    rw [potentialEnergy_eq_wired hsum hs (g := g) (fun _ => rfl) rfl]
     exact ENNReal.ofReal_le_ofReal (hmin.2 ⟨g, ⟨ha', rfl⟩, rfl⟩)
 
 variable [Infinite V]
 
-private theorem leastOnFinset (hf : N.IsLocallyFiniteNetwork)
+private theorem leastOnFinset (hsum : ∀ x, Summable (N.cond x))
     (hc : N.graph.Preconnected) (U : Finset V) {a : V} (hu : a ∈ U) :
     IsLeast (N.potentialEnergy '' {f | f a = 1 ∧ support f ⊆ ↑U})
-      (ENNReal.ofReal (N.wiredResistance U a))⁻¹ := by
-  have hrow (x : U) := N.isLocallyFiniteNetwork_def.mp hf x
-  exact isLeast_potentialEnergy hrow
-    (connected_wired hc (fun x => hf.summable x) U.exists_notMem).preconnected hu
+      (ENNReal.ofReal (N.wiredResistance U a))⁻¹ :=
+  isLeast_potentialEnergy (fun x => hsum x)
+    (connected_wired hc (fun x => hsum x) U.exists_notMem).preconnected hu
 
-/-- Wired resistance increases under inclusion of finite sets, including when
-the smaller set omits the source. -/
-theorem monotone_wiredResistance (hf : N.IsLocallyFiniteNetwork)
+/-- On a preconnected network with finite weights and infinitely many vertices, wired resistance
+increases under inclusion of finite sets, including when the smaller set omits the source. -/
+theorem monotone_wiredResistance (hsum : ∀ x, Summable (N.cond x))
     (hc : N.graph.Preconnected) (a : V) : Monotone fun S => N.wiredResistance S a := by
   intro S T hST
   dsimp only
   by_cases ha : a ∈ S
-  · obtain ⟨f, ⟨hfa, hs⟩, he⟩ := (leastOnFinset hf hc S ha).1
+  · obtain ⟨f, ⟨hfa, hs⟩, he⟩ := (leastOnFinset hsum hc S ha).1
     apply (ENNReal.ofReal_le_ofReal_iff (N.wiredResistance_nonneg T a)).mp
-    exact ENNReal.inv_le_inv.mp ((leastOnFinset hf hc T (hST ha)).2
+    exact ENNReal.inv_le_inv.mp ((leastOnFinset hsum hc T (hST ha)).2
       ⟨f, ⟨hfa, hs.trans (Finset.coe_subset.mpr hST)⟩, he⟩)
   · rw [wiredResistance_of_notMem _ ha]
     exact N.wiredResistance_nonneg T a
 
-/-- Along any increasing exhaustion the wired resistances increase to the resistance
-to infinity, independently of the exhaustion (Lyons–Peres, Exercise 2.4). -/
-theorem tendsto_wiredResistance (hf : N.IsLocallyFiniteNetwork)
+/-- On a preconnected network with finite weights and infinitely many vertices, the wired
+resistances along any increasing exhaustion increase to the resistance to infinity, independently of
+the exhaustion (Lyons–Peres, Exercise 2.4). -/
+theorem tendsto_wiredResistance (hsum : ∀ x, Summable (N.cond x))
     (hc : N.graph.Preconnected) (a : V) {ι : Type*} [Preorder ι] {S : ι → Finset V}
     (hm : Monotone S) (hcover : ∀ x, ∃ n, x ∈ S n) :
     Monotone (fun n => N.wiredResistance (S n) a) ∧
       Tendsto (fun n => ENNReal.ofReal (N.wiredResistance (S n) a)) atTop
         (𝓝 (N.resistanceToInfty a)) := by
-  have h := monotone_wiredResistance hf hc a
+  have h := monotone_wiredResistance hsum hc a
   refine ⟨h.comp hm, ?_⟩
   rw [resistanceToInfty_def]
   exact (tendsto_atTop_iSup (f := fun s => ENNReal.ofReal (N.wiredResistance s a))
     (fun _ _ hst => ENNReal.ofReal_le_ofReal (h hst))).comp
       (tendsto_atTop_finset_of_monotone hm hcover)
 
-/-- Dirichlet's principle at infinity (Lyons–Peres, Exercise 2.93). The reciprocal
-resistance is the infimum of energies of finitely supported potentials taking value
-one at the source. In particular this infimum vanishes for infinite resistance. -/
-theorem inv_resistanceToInfty (hf : N.IsLocallyFiniteNetwork)
+/-- Dirichlet's principle at infinity (Lyons–Peres, Exercise 2.93). On a preconnected network with
+finite weights and infinitely many vertices, the reciprocal resistance is the infimum of energies of
+finitely supported potentials taking value one at the source. In particular this infimum vanishes
+for infinite resistance. -/
+theorem inv_resistanceToInfty (hsum : ∀ x, Summable (N.cond x))
     (hc : N.graph.Preconnected) (a : V) :
     (N.resistanceToInfty a)⁻¹ =
       ⨅ (f : V → ℝ) (_ : f a = 1) (_ : (support f).Finite), N.potentialEnergy f := by
@@ -268,11 +272,11 @@ theorem inv_resistanceToInfty (hf : N.IsLocallyFiniteNetwork)
   apply le_antisymm
   · refine le_iInf fun f => le_iInf fun ha => le_iInf fun hs => ?_
     have hm : a ∈ support f := by simp [ha]
-    exact (iInf_le _ hs.toFinset).trans ((leastOnFinset hf hc _ (hs.mem_toFinset.mpr hm)).2
+    exact (iInf_le _ hs.toFinset).trans ((leastOnFinset hsum hc _ (hs.mem_toFinset.mpr hm)).2
       ⟨f, ⟨ha, hs.coe_toFinset.ge⟩, rfl⟩)
   · refine le_iInf fun S => ?_
     by_cases ha : a ∈ S
-    · obtain ⟨f, ⟨hfa, hs⟩, he⟩ := (leastOnFinset hf hc S ha).1
+    · obtain ⟨f, ⟨hfa, hs⟩, he⟩ := (leastOnFinset hsum hc S ha).1
       exact iInf_le_of_le f (iInf_le_of_le hfa
         (iInf_le_of_le (S.finite_toSet.subset hs) he.le))
     · simp [ha]

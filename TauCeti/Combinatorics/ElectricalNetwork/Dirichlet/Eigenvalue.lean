@@ -308,9 +308,10 @@ theorem isLeast_dirichletEigenvalue_walk_of_sum_pos [MeasurableSpace V]
     · rw [← tsum_fintype (L := .unconditional _)]
       exact (N.sub_integral_walk_eq_iff hw l).1 (h x hx)
 
-/-- **The principal Dirichlet eigenvalue of the random walk** is the least `λ` for which a nonzero
-potential `f` vanishing on `B` satisfies `f - P f = λ f` outside `B`, where `P` is the transition
-operator of the walk. -/
+/-- **The principal Dirichlet eigenvalue of the random walk**: if some vertex lies outside `B` and
+every such vertex has positive weight, `λ_B` is the least `λ` for which a nonzero potential `f`
+vanishing on `B` satisfies `f - P f = λ f` outside `B`, where `P` is the transition operator of the
+walk. -/
 theorem isLeast_dirichletEigenvalue_walk [MeasurableSpace V] [MeasurableSingletonClass V]
     (hB : ∃ x, x ∉ B) (hpos : ∀ x ∉ B, 0 < N.weight x) :
     IsLeast {l : ℝ | ∃ f : V → ℝ, f ≠ 0 ∧ (∀ y ∈ B, f y = 0) ∧

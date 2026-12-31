@@ -424,7 +424,7 @@ theorem isUnitFlowToInfty_iSup_wiredVoltage [Infinite V] {N : ElectricalNetwork 
       ((⨆ S : Finset V, N.wiredVoltage S a x) - ⨆ S : Finset V, N.wiredVoltage S a y) := by
   classical
   have hrow := N.isLocallyFiniteNetwork_def.1 hlf
-  have hv := tendsto_wiredVoltage hlf hconn hR monotone_id
+  have hv := tendsto_wiredVoltage hlf.summable hconn hR monotone_id
     fun y => ⟨{y}, Finset.mem_singleton_self y⟩
   have hsupp (x : V) (f : V → ℝ) : support (fun y => N.cond x y * f y) ⊆ (hrow x).toFinset :=
     (support_mul_subset_left _ _).trans (hrow x).coe_toFinset.ge
@@ -455,9 +455,9 @@ theorem flowEnergyToInfty_iSup_wiredVoltage [Infinite V] {N : ElectricalNetwork 
   refine le_antisymm ?_
     (resistanceToInfty_le_flowEnergyToInfty hlf (isUnitFlowToInfty_iSup_wiredVoltage hlf hconn hR))
   rw [N.flowEnergyToInfty_cond_mul_sub fun x => ⨆ S : Finset V, N.wiredVoltage S a x]
-  exact N.potentialEnergy_le_of_tendsto (tendsto_wiredVoltage hlf hconn hR monotone_id
+  exact N.potentialEnergy_le_of_tendsto (tendsto_wiredVoltage hlf.summable hconn hR monotone_id
     fun y => ⟨{y}, Finset.mem_singleton_self y⟩) <| .of_forall fun S =>
-      (potentialEnergy_wiredVoltage (fun x => N.isLocallyFiniteNetwork_def.1 hlf x) a).trans_le
+      (potentialEnergy_wiredVoltage (fun x => hlf.summable x) a).trans_le
         (N.ofReal_wiredResistance_le_resistanceToInfty S a)
 
 /-- **The current to infinity** (Lyons–Peres, Proposition 2.12): on a locally finite preconnected
@@ -479,7 +479,7 @@ theorem exists_currentToInfty [Infinite V] {N : ElectricalNetwork V}
   have hE := (flowEnergyToInfty_iSup_wiredVoltage hlf hconn hR).le
   exact ⟨_, hi, hE.antisymm (resistanceToInfty_le_flowEnergyToInfty hlf hi),
     fun θ hθ hEθ => hθ.eq_of_flowEnergyToInfty_le hlf hR hi hEθ hE, fun hS hcover x y =>
-      ((tendsto_wiredVoltage hlf hconn hR hS hcover x).sub
-        (tendsto_wiredVoltage hlf hconn hR hS hcover y)).const_mul _⟩
+      ((tendsto_wiredVoltage hlf.summable hconn hR hS hcover x).sub
+        (tendsto_wiredVoltage hlf.summable hconn hR hS hcover y)).const_mul _⟩
 
 end TauCeti.ElectricalNetwork

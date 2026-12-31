@@ -11,6 +11,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 public import Mathlib.Basic.NNReal.Defs
 public import Mathlib.Basic.Real.Basic
+public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 public import Mathlib.Topology.Algebra.InfiniteSum.Real
 
 /-!
@@ -60,13 +61,16 @@ function alone, which is what the random walk and the voltage problem depend on.
   subgraph.
 * `TauCeti.ElectricalNetwork.weight_eq_zero_iff`: a vertex with summable conductances has weight
   zero exactly when it carries no edge and no loop.
-* `TauCeti.ElectricalNetwork.weight_pos_of_reachable`: a vertex joined to a different vertex by a
-  walk in the graph has positive weight.
+* `TauCeti.ElectricalNetwork.weight_pos_of_reachable`: a vertex with summable conductances
+  (automatic on a finite vertex type) that is joined to a different vertex by a walk in the graph
+  has positive weight.
 * `TauCeti.ElectricalNetwork.weight_pos_of_preconnected`: on a preconnected, in particular on a
   connected, network with at least two vertices, every vertex with summable conductances
   (automatic on a finite vertex type) has positive weight.
 * `TauCeti.ElectricalNetwork.IsLocallyFiniteNetwork.summable`: a locally finite network has finite
   weights.
+* `TauCeti.ElectricalNetwork.tsum_ofReal_cond_eq_ofReal_weight`: at a vertex with summable
+  conductances, the sum of the conductances in `ℝ≥0∞` is the weight.
 * `SimpleGraph.graph_unitNetwork` and `SimpleGraph.weight_unitNetwork`: the graph of the unit
   network of `G` is `G`, and the weight of a vertex is its degree.
 * `SimpleGraph.edgeFinset_graph_unitNetwork` and `SimpleGraph.edgeCond_unitNetwork_of_mem_edgeSet`:
@@ -84,7 +88,7 @@ function alone, which is what the random walk and the voltage problem depend on.
 public section
 
 open Finset
-open scoped NNReal
+open scoped ENNReal NNReal
 
 namespace TauCeti
 
@@ -250,6 +254,12 @@ theorem weight_nonneg (x : V) : 0 ≤ N.weight x :=
 theorem summable_cond_of_weight_pos {x : V} (hx : 0 < N.weight x) : Summable (N.cond x) :=
   by_contra fun h => hx.ne' (tsum_eq_zero_of_not_summable h)
 
+/-- If the conductances at `x` are summable, their `ℝ≥0∞`-sum is `ENNReal.ofReal (N.weight x)`. -/
+theorem tsum_ofReal_cond_eq_ofReal_weight {N : ElectricalNetwork V} {x : V}
+    (hsum : Summable (N.cond x)) :
+    ∑' y, ENNReal.ofReal (N.cond x y) = ENNReal.ofReal (N.weight x) := by
+  rw [← ENNReal.ofReal_tsum_of_nonneg (N.nonneg x) hsum, weight_def]
+
 /-- A vertex with summable conductances (automatic on a finite vertex type) has weight zero exactly
 when every conductance at it vanishes, that is, when it carries no edge and no loop. -/
 theorem weight_eq_zero_iff {x : V}
@@ -337,6 +347,12 @@ theorem isLocallyFiniteNetwork_of_finite [Finite V] : N.IsLocallyFiniteNetwork :
 theorem IsLocallyFiniteNetwork.summable {N : ElectricalNetwork V} (hlf : N.IsLocallyFiniteNetwork)
     (x : V) : Summable (N.cond x) :=
   summable_of_hasFiniteSupport (hlf x)
+
+/-- In a locally finite network, the `ℝ≥0∞`-sum of the conductances at every vertex is finite. -/
+theorem IsLocallyFiniteNetwork.tsum_ofReal_cond_ne_top {N : ElectricalNetwork V}
+    (hlf : N.IsLocallyFiniteNetwork) (x : V) :
+    ∑' y, ENNReal.ofReal (N.cond x y) ≠ ∞ :=
+  (hlf.summable x).tsum_ofReal_ne_top
 
 /-- In a locally finite network, every vertex has finitely many graph neighbors. -/
 theorem IsLocallyFiniteNetwork.finite_adj {N : ElectricalNetwork V} (hlf : N.IsLocallyFiniteNetwork)

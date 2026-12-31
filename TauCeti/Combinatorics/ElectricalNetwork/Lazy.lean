@@ -18,9 +18,10 @@ Adding at every vertex `x` of a network a loop of conductance `c x` gives the *l
 stays put with probability `1 / 2` and otherwise steps as `P` does. Loops are not edges, carry no
 current and cancel on the diagonal of the Laplacian, so the lazy network has the same graph, the
 same Laplacian, the same harmonic functions, the same voltages and the same effective resistances as
-`N`. Every weight doubles, and so does the total weight `c_G`; the stationary law `c x / c_G` is
-unchanged. Holding in place doubles every mean hitting time, so the commute time identity
-`E_a τ_b + E_b τ_a = c_G R(a ↔ b)` holds for the lazy walk with both sides doubled.
+`N`. Every weight doubles. On a finite vertex type the total weight `c_G` doubles as well, and if
+`c_G > 0` the stationary law `c x / c_G` is unchanged. Holding in place doubles every mean hitting
+time. On a finite preconnected network the commute time identity
+`E_a τ_b + E_b τ_a = c_G R(a ↔ b)` therefore holds for the lazy walk with both sides doubled.
 
 ## Main definitions
 
@@ -135,6 +136,7 @@ theorem weight_lazy (x : V) : N.lazy.weight x = 2 * N.weight x := by
 
 /-- The transition law of the lazy network holds with probability `1 / 2` and otherwise follows the
 transition law of `N`. -/
+@[simp]
 theorem walkPMF_lazy_apply (x y : V) :
     N.lazy.walkPMF x y = 2⁻¹ * (PMF.pure x y + N.walkPMF x y) := by
   rcases (N.weight_nonneg x).eq_or_lt with hx | hx
@@ -232,6 +234,7 @@ variable [MeasurableSpace V] [DiscreteMeasurableSpace V]
 /-- **The walk of the lazy network is the lazy walk.** Adding a loop of conductance `c x` at every
 vertex `x` turns the walk `P` into its lazy version `(I + P) / 2`. This needs no summability: where
 the conductances are not summable, no loop is added and both walks stay put. -/
+@[simp]
 theorem walk_lazy : N.lazy.walk = Kernel.lazyKernel N.walk := by
   ext x s hs
   rw [Kernel.lazyKernel_apply, walk_apply, walk_apply, ← PMF.toMeasure_pure, smul_apply,
@@ -239,12 +242,12 @@ theorem walk_lazy : N.lazy.walk = Kernel.lazyKernel N.walk := by
     smul_eq_mul, ← tsum_add, ← ENNReal.tsum_mul_left]
   refine tsum_congr fun y => ?_
   by_cases hy : y ∈ s
-  · simp [hy, N.walkPMF_lazy_apply x y]
+  · simp [hy]
   · simp [hy]
 
 /-- **Hitting times of the lazy walk.** The mean hitting time of every set of vertices, from every
-initial law, is twice as long for the walk of the lazy network as for the walk of `N`. In particular
-the commute time doubles, as the commute time identity predicts: the effective resistance is
+initial law, is twice as long for the walk of the lazy network as for the walk of `N`. On a finite
+preconnected network this agrees with the commute time identity: the effective resistance is
 unchanged while the total weight doubles. -/
 theorem meanHittingTime_walk_lazy (ν : Measure V) (A : Set V) :
     N.lazy.walk.meanHittingTime ν A = 2 * N.walk.meanHittingTime ν A := by
