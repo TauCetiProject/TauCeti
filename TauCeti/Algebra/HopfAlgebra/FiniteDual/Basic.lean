@@ -370,6 +370,14 @@ theorem evalAlgEquiv_apply_apply (x : H) (phi : ConvolutionDual k H) :
     (evalAlgEquiv k H x).ofConv phi = phi.ofConv x :=
   (rfl)
 
+/-- Forgetting the convolution product identifies algebra evaluation with module evaluation
+on the underlying dual. -/
+theorem ofConv_evalAlgEquiv (x : H) :
+    (evalAlgEquiv k H x).ofConv =
+      Module.Dual.eval k H x ∘ₗ (WithConv.linearEquiv k _).toLinearMap := by
+  ext φ
+  simp
+
 /-- The inverse double-dual algebra equivalence is characterized by evaluation. -/
 @[simp, grind =]
 theorem evalAlgEquiv_symm_apply_apply
@@ -381,12 +389,63 @@ theorem evalAlgEquiv_symm_apply_apply
 variable {k H} in
 /-- Pairing the dual coproduct with evaluations at `x` and `y` evaluates the functional
 at their product. -/
+@[simp, grind =]
 theorem mul_map_eval_comul (φ : ConvolutionDual k H) (x y : H) :
     LinearMap.mul' k k (TensorProduct.map (evalAlgEquiv k H x).ofConv
       (evalAlgEquiv k H y).ofConv (Coalgebra.comul φ)) = φ.ofConv (x * y) := by
   rw [← LinearMap.convMul_apply, ← map_mul, evalAlgEquiv_apply_apply]
 
 end AlgebraEvaluation
+
+section Counit
+
+open _root_.Coalgebra WithConv
+open LinearMap (tensorComponent)
+
+variable {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+variable [CoalgebraStruct R A] [Module.Finite R A] [Module.Projective R A]
+
+/-- Evaluating the first factor of the dual unit coproduct at `a` gives `b ↦ ε (a * b)`. -/
+theorem eval_lid (a : A) :
+    TensorProduct.lid R (ConvolutionDual R A) ((evalAlgEquiv R A a).ofConv.rTensor _
+      (comul (R := R) (1 : ConvolutionDual R A))) =
+      toConv (counit ∘ₗ LinearMap.mulLeft R a) := by
+  apply WithConv.ofConv_injective
+  ext b
+  simpa only [← map_mul, evalAlgEquiv_apply_apply, LinearMap.ofConv_one_eq_counit,
+    ofConv_toConv, LinearMap.comp_apply, LinearMap.mulLeft_apply] using
+    (mul_apply_eq_rTensor (evalAlgEquiv R A a) (evalAlgEquiv R A b) 1).symm
+
+/-- Evaluating the second factor of the dual unit coproduct at `c` gives `b ↦ ε (b * c)`. -/
+theorem eval_tensorComponent (c : A) :
+    tensorComponent (evalAlgEquiv R A c).ofConv (comul (R := R) (1 : ConvolutionDual R A)) =
+      toConv (counit ∘ₗ LinearMap.mulRight R c) := by
+  apply WithConv.ofConv_injective
+  ext b
+  simpa only [← map_mul, evalAlgEquiv_apply_apply, LinearMap.ofConv_one_eq_counit,
+    ofConv_toConv, LinearMap.comp_apply, LinearMap.mulRight_apply,
+    LinearMap.tensorComponent_def, LinearEquiv.coe_toLinearMap] using
+    (mul_apply_eq_lTensor (evalAlgEquiv R A b) (evalAlgEquiv R A c) 1).symm
+
+/-- The dual counit after left multiplication by `f` evaluates at the contraction of
+the first factor of the unit coproduct by `f`. -/
+theorem counit_comp_mulLeft (f : ConvolutionDual R A) :
+    counit ∘ₗ LinearMap.mulLeft R f =
+      (evalAlgEquiv R A (TensorProduct.lid R A (f.ofConv.rTensor A (comul 1)))).ofConv := by
+  ext g
+  simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply, counit_apply,
+    evalAlgEquiv_apply_apply, mul_apply_eq_rTensor]
+
+/-- The dual counit after right multiplication by `h` evaluates at the contraction of
+the second factor of the unit coproduct by `h`. -/
+theorem counit_comp_mulRight (h : ConvolutionDual R A) :
+    counit ∘ₗ LinearMap.mulRight R h =
+      (evalAlgEquiv R A (tensorComponent h.ofConv (comul 1))).ofConv := by
+  ext g
+  simp only [LinearMap.comp_apply, LinearMap.mulRight_apply, counit_apply,
+    evalAlgEquiv_apply_apply, LinearMap.convMul_eq_comp_tensorComponent]
+
+end Counit
 
 section Spanning
 

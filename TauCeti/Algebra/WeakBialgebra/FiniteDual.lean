@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.HopfAlgebra.FiniteDual.Convolution
 public import TauCeti.Algebra.HopfAlgebra.FiniteDual.Functoriality
 public import TauCeti.Algebra.WeakBialgebra.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Contraction
-import TauCeti.RingTheory.TensorProduct.MulRight
 
 /-!
 # Finite duals of weak bialgebras
@@ -36,55 +36,6 @@ open LinearMap (tensorComponent)
 namespace TauCeti.ConvolutionDual
 
 variable {R A : Type*} [CommSemiring R] [Semiring A]
-
-section Convolution
-
-variable [Algebra R A]
-
-private theorem pair_comul [Coalgebra R A] (f g h : ConvolutionDual R A) :
-    (f.ofConv ∘ₗ tensorComponent g.ofConv ∘ₗ (tensorComponent h.ofConv).lTensor A)
-      (comul.lTensor A (comul (R := R) (1 : A))) = (f * g * h).ofConv 1 := by
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.tensorComponent_lTensor_comul,
-    mul_assoc, LinearMap.convMul_eq_comp_tensorComponent f, LinearMap.comp_apply,
-    LinearMap.comp_apply]
-
-variable [CoalgebraStruct R A] [Module.Finite R A] [Module.Projective R A]
-
-private theorem eval_lid (a : A) :
-    TensorProduct.lid R (ConvolutionDual R A) ((evalAlgEquiv R A a).ofConv.rTensor _
-      (comul (R := R) (1 : ConvolutionDual R A))) =
-      toConv (counit ∘ₗ LinearMap.mulLeft R a) := by
-  apply WithConv.ofConv_injective
-  ext b
-  simpa only [← map_mul, evalAlgEquiv_apply_apply, LinearMap.ofConv_one_eq_counit,
-    ofConv_toConv, LinearMap.comp_apply, LinearMap.mulLeft_apply] using
-    (mul_apply_eq_rTensor (evalAlgEquiv R A a) (evalAlgEquiv R A b) 1).symm
-
-private theorem eval_tensorComponent (c : A) :
-    tensorComponent (evalAlgEquiv R A c).ofConv (comul (R := R) (1 : ConvolutionDual R A)) =
-      toConv (counit ∘ₗ LinearMap.mulRight R c) := by
-  apply WithConv.ofConv_injective
-  ext b
-  simpa only [← map_mul, evalAlgEquiv_apply_apply, LinearMap.ofConv_one_eq_counit,
-    ofConv_toConv, LinearMap.comp_apply, LinearMap.mulRight_apply,
-    LinearMap.tensorComponent_def, LinearEquiv.coe_toLinearMap] using
-    (mul_apply_eq_lTensor (evalAlgEquiv R A b) (evalAlgEquiv R A c) 1).symm
-
-private theorem counit_comp_mulLeft (f : ConvolutionDual R A) :
-    counit ∘ₗ LinearMap.mulLeft R f =
-      (evalAlgEquiv R A (TensorProduct.lid R A (f.ofConv.rTensor A (comul 1)))).ofConv := by
-  ext g
-  rw [LinearMap.comp_apply, LinearMap.mulLeft_apply, counit_apply, evalAlgEquiv_apply_apply,
-    mul_apply_eq_rTensor]
-
-private theorem counit_comp_mulRight (h : ConvolutionDual R A) :
-    counit ∘ₗ LinearMap.mulRight R h =
-      (evalAlgEquiv R A (tensorComponent h.ofConv (comul 1))).ofConv := by
-  ext g
-  rw [LinearMap.comp_apply, LinearMap.mulRight_apply, counit_apply, evalAlgEquiv_apply_apply,
-    LinearMap.convMul_eq_comp_tensorComponent, LinearMap.comp_apply, LinearMap.comp_apply]
-
-end Convolution
 
 section WeakBialgebra
 
@@ -114,25 +65,25 @@ noncomputable instance instWeakBialgebra : WeakBialgebra R (ConvolutionDual R A)
   comul_mul := by exact comul_convMul
   counit_mul_mul f g h := by
     rw [counit_apply, counit_comp_mulLeft, counit_comp_mulRight, mul_map_eval_comul,
-      ← pair_comul, lTensor_comul_comul_one]
+      mul_assoc, ← pair_comul, lTensor_comul_comul_one]
     exact (f.ofConv.apply_tensorComponent_unit_products g.ofConv h.ofConv _ _).1
   counit_mul_mul_swap f g h := by
     rw [counit_apply, counit_comp_mulLeft, counit_comp_mulRight, mul_map_eval_comul,
-      ← pair_comul, lTensor_comul_comul_one_swap]
+      mul_assoc, ← pair_comul, lTensor_comul_comul_one_swap]
     exact (f.ofConv.apply_tensorComponent_unit_products g.ofConv h.ofConv _ _).2
   lTensor_comul_comul_one := by
     apply triple_ext
     intro a b c
-    dsimp only
-    rw [pair_comul, (LinearMap.apply_tensorComponent_unit_products _ _ _ _ _).1]
+    simp only [← ofConv_evalAlgEquiv]
+    rw [pair_comul, ← mul_assoc, (LinearMap.apply_tensorComponent_unit_products _ _ _ _ _).1]
     simpa only [← map_mul, evalAlgEquiv_apply_apply, LinearMap.ofConv_one_eq_counit,
       eval_lid, eval_tensorComponent, LinearMap.convMul_apply, ofConv_toConv] using
       counit_mul_mul a b c
   lTensor_comul_comul_one_swap := by
     apply triple_ext
     intro a b c
-    dsimp only
-    rw [pair_comul, (LinearMap.apply_tensorComponent_unit_products _ _ _ _ _).2]
+    simp only [← ofConv_evalAlgEquiv]
+    rw [pair_comul, ← mul_assoc, (LinearMap.apply_tensorComponent_unit_products _ _ _ _ _).2]
     simpa only [← map_mul, evalAlgEquiv_apply_apply, LinearMap.ofConv_one_eq_counit,
       eval_lid, eval_tensorComponent, LinearMap.convMul_apply, ofConv_toConv] using
       counit_mul_mul_swap a b c
@@ -143,10 +94,8 @@ theorem targetCounit_apply_apply (f : ConvolutionDual R A) (a : A) :
     (targetCounit R f).ofConv a = f.ofConv (targetCounit R a) := by
   have e : targetCounit R f = TensorProduct.lid R _
       ((counit ∘ₗ LinearMap.mulRight R f).rTensor _ (comul (R := R) 1)) := by
-    rw [targetCounit_apply, ← LinearMap.lid_comp_rTensor, LinearMap.comp_apply,
-      LinearMap.rTensor_comp_apply, LinearMap.rTensor_mulRight_apply, LinearEquiv.coe_toLinearMap]
-  rw [e, counit_comp_mulRight, eval_lid, ofConv_toConv, LinearMap.comp_apply,
-    LinearMap.mulLeft_apply, targetCounit_apply]
+    simp [targetCounit_apply, ← (ℛ R (1 : ConvolutionDual R A)).eq, Finset.sum_mul]
+  rw [e, counit_comp_mulRight, eval_lid, targetCounit_apply]
   simp [← (ℛ R (1 : A)).eq, Finset.sum_mul, mul_comm]
 
 /-- The source counital map of the dual is the transpose of the source counital map. -/
@@ -155,11 +104,8 @@ theorem sourceCounit_apply_apply (f : ConvolutionDual R A) (a : A) :
     (sourceCounit R f).ofConv a = f.ofConv (sourceCounit R a) := by
   have e : sourceCounit R f = tensorComponent (counit ∘ₗ LinearMap.mulLeft R f)
       (comul (R := R) 1) := by
-    rw [sourceCounit_apply, ← LinearMap.mulLeft_apply (R := R), LinearMap.mulLeft_tmul,
-      LinearMap.mulLeft_one, ← LinearMap.lTensor_def, ← LinearMap.tensorComponent_lTensor,
-      LinearMap.tensorComponent_def, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
-  rw [e, counit_comp_mulLeft, eval_tensorComponent, ofConv_toConv, LinearMap.comp_apply,
-    LinearMap.mulRight_apply, sourceCounit_apply]
+    simp [sourceCounit_apply, ← (ℛ R (1 : ConvolutionDual R A)).eq, Finset.mul_sum]
+  rw [e, counit_comp_mulLeft, eval_tensorComponent, sourceCounit_apply]
   simp [← (ℛ R (1 : A)).eq, Finset.mul_sum, mul_comm]
 
 end WeakBialgebra

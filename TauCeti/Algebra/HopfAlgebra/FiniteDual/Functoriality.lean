@@ -222,27 +222,32 @@ theorem tensor_eq_of_forall_tensorComponent_evalAlgEquiv_eq {M : Type*} [AddComm
   rw [← hφ]
   exact h _
 
+end AlgebraEvaluation
+
 open LinearMap (tensorComponent) in
-variable {k H} in
 /-- Triple tensors of finite duals are determined by pairing with all triples of elements
-of the original algebra. -/
-theorem triple_ext {s t : ConvolutionDual k H ⊗[k]
-    (ConvolutionDual k H ⊗[k] ConvolutionDual k H)}
+of the original module. -/
+theorem triple_ext {k H : Type*} [CommSemiring k] [AddCommMonoid H] [Module k H]
+    [Module.Finite k H] [Module.Projective k H]
+    {s t : ConvolutionDual k H ⊗[k] (ConvolutionDual k H ⊗[k] ConvolutionDual k H)}
     (h : ∀ a b c : H,
-      let pair := (evalAlgEquiv k H a).ofConv ∘ₗ tensorComponent (evalAlgEquiv k H b).ofConv ∘ₗ
-        (tensorComponent (evalAlgEquiv k H c).ofConv).lTensor (ConvolutionDual k H)
+      let ev := fun x ↦ Module.Dual.eval k H x ∘ₗ (WithConv.linearEquiv k _).toLinearMap
+      let pair := ev a ∘ₗ tensorComponent (ev b) ∘ₗ (tensorComponent (ev c)).lTensor
+        (ConvolutionDual k H)
       pair s = pair t) : s = t := by
+  let e := (Module.evalEquiv k H).trans (WithConv.linearEquiv k (Module.Dual k H)).dualMap
+  have he (x : H) : e x = Module.Dual.eval k H x ∘ₗ (WithConv.linearEquiv k _).toLinearMap := by
+    ext φ
+    simp [e]
   apply (TensorProduct.assoc k _ _ _).symm.injective
-  apply tensor_eq_of_forall_tensorComponent_evalAlgEquiv_eq
-  intro c
-  apply tensor_eq_of_forall_tensorComponent_evalAlgEquiv_eq
-  intro b
+  refine TensorProduct.tensor_eq_of_forall_tensorComponent_eq fun φ ↦ ?_
+  obtain ⟨c, rfl⟩ := e.surjective φ
+  refine TensorProduct.tensor_eq_of_forall_tensorComponent_eq fun ψ ↦ ?_
+  obtain ⟨b, rfl⟩ := e.surjective ψ
   apply WithConv.ofConv_injective
   ext a
-  simpa only [LinearMap.comp_apply, evalAlgEquiv_apply_apply,
-    LinearMap.tensorComponent_assoc_symm] using h a b c
-
-end AlgebraEvaluation
+  simpa only [LinearMap.comp_apply, Module.Dual.eval_apply, LinearEquiv.coe_toLinearMap,
+    WithConv.linearEquiv_apply, LinearMap.tensorComponent_assoc_symm, he] using h a b c
 
 section Evaluation
 

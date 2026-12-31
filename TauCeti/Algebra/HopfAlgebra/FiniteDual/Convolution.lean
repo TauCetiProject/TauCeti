@@ -19,11 +19,19 @@ public section
 
 open Coalgebra TensorProduct WithConv
 open scoped Coalgebra
+open LinearMap (tensorComponent)
 
 namespace TauCeti.ConvolutionDual
 
 variable {R A B : Type*} [CommSemiring R] [AddCommMonoid A] [Module R A] [CoalgebraStruct R A]
   [Semiring B] [Algebra R B] [Module.Finite R B] [Module.Projective R B]
+
+/-- Pairing an iterated coproduct with three functionals evaluates their convolution. -/
+theorem pair_comul (f g h : ConvolutionDual R A) (x : A) :
+    (f.ofConv ∘ₗ tensorComponent g.ofConv ∘ₗ (tensorComponent h.ofConv).lTensor A)
+      (comul.lTensor A (comul (R := R) x)) = (f * (g * h)).ofConv x := by
+  simp only [LinearMap.comp_apply, LinearMap.tensorComponent_lTensor_comul,
+    LinearMap.convMul_eq_comp_tensorComponent f]
 
 /-- If `F` and `G` are transposes of `f` and `g`, then the convolution of `F` and `G`
 is the transpose of the convolution of `f` and `g`, in the same order. -/

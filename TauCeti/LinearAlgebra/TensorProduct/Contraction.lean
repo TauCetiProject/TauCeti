@@ -80,7 +80,9 @@ open TensorProduct
 /-- Pair the products of `u ⊗ 1` and `1 ⊗ v` with three linear functionals. Contracting the
 outer factors first leaves a product in the middle algebra, in the same order. -/
 theorem apply_tensorComponent_unit_products {R A B C : Type*} [CommSemiring R]
-    [Semiring A] [Algebra R A] [Semiring B] [Algebra R B] [Semiring C] [Algebra R C]
+    [NonAssocSemiring A] [Module R A] [SMulCommClass R A A] [IsScalarTower R A A]
+    [NonUnitalNonAssocSemiring B] [Module R B] [SMulCommClass R B B] [IsScalarTower R B B]
+    [NonAssocSemiring C] [Module R C] [SMulCommClass R C C] [IsScalarTower R C C]
     (f : A →ₗ[R] R) (g : B →ₗ[R] R) (h : C →ₗ[R] R) (u : A ⊗[R] B) (v : B ⊗[R] C) :
     let L := TensorProduct.assoc R A B C (u ⊗ₜ[R] 1)
     let P := (1 : A) ⊗ₜ[R] v
@@ -88,6 +90,8 @@ theorem apply_tensorComponent_unit_products {R A B C : Type*} [CommSemiring R]
     let y := tensorComponent h v
     let pair := f ∘ₗ tensorComponent g ∘ₗ (tensorComponent h).lTensor A
     pair (L * P) = g (x * y) ∧ pair (P * L) = g (y * x) := by
+  let : NonUnitalNonAssocSemiring (A ⊗[R] (B ⊗[R] C)) :=
+    Algebra.TensorProduct.instNonUnitalNonAssocSemiring
   dsimp only
   induction u using TensorProduct.inductionOn with
   | add u u' hu hu' =>
@@ -97,6 +101,6 @@ theorem apply_tensorComponent_unit_products {R A B C : Type*} [CommSemiring R]
     | add v v' hv hv' =>
       simp only [tmul_add, map_add, add_mul, mul_add, hv.1, hv.2, hv'.1, hv'.2, and_self]
     | tmul c d =>
-      simp [mul_comm, mul_assoc]
+      simp [smul_mul_assoc, mul_smul_comm, mul_comm, mul_assoc]
 
 end LinearMap
