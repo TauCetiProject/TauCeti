@@ -101,8 +101,8 @@ private def translateCLM (g : G) :
 
 private theorem toSmooth_translateCLM (g : G) (f : UniformGrowthStage I H Γ J N) :
     toSmooth I H Γ J N (translateCLM g f) =
-      adelicSmoothFunctions.rightTranslate I G D (g, 1) (toSmooth I H Γ J N f) :=
-  (toSmooth_inclusion le_rfl (by simp) (isBigO_refl _ _) _).trans (toSmooth_rightTranslate (g, 1) f)
+      adelicSmoothFunctions.rightTranslate I G D (g, 1) (toSmooth I H Γ J N f) := by
+  rw [translateCLM, ContinuousLinearMap.comp_apply, toSmooth_inclusion, toSmooth_rightTranslate]
 
 variable (I H Γ J N) in
 /-- **The action of the archimedean group on the functions of uniform moderate growth** with fixed
@@ -346,6 +346,12 @@ private theorem toSmooth_contRepresentation_val (g : G) (f : UniformGrowthStage 
       (toSmooth I H Γ J N f).val (x * (g, 1)) := by
   simp [Prod.mul_def]
 
+/-- Translation by the initial point of an exponential line is the identity. -/
+private theorem contRepresentation_mulInvariantExp_zero_smul [T2Space G] (X : GroupLieAlgebra I G)
+    (f : UniformGrowthStage I H Γ J N) :
+    contRepresentation I H Γ J N (mulInvariantExp (I := I) ((0 : ℝ) • X)) f = f := by
+  rw [zero_smul, mulInvariantExp_zero, map_one, one_apply_eq_self]
+
 omit [FiniteDimensional ℝ E] [ContinuousConstSMul (ConjAct D) D] in
 /-- A bound on the weighted function of `f` at `x` is a bound on `f x` by a multiple of
 `H x ^ N`. -/
@@ -454,10 +460,10 @@ private theorem hasDerivAt_weighted_one [T2Space G] (f : UniformGrowthStage I H 
       zero_smul, mulInvariantExp_zero, ← Prod.one_eq_mk, mul_one] using h
   have h := (convex_ball (0 : ℝ) δ).norm_image_sub_le_of_norm_hasDerivWithin_le
     (fun s _ ↦ (hd s).hasDerivWithinAt) hbound (Metric.mem_ball_self hδ) ht
-  rw [zero_smul, zero_smul, mulInvariantExp_zero, ← Prod.one_eq_mk, mul_one, sub_zero, sub_zero,
-    sub_right_comm] at h
-  rw [zero_add, zero_smul, mulInvariantExp_zero, map_one, one_apply_eq_self,
-    ← LinearMap.map_smul_of_tower, ← map_sub, ← map_sub, norm_weighted_one_apply_le_iff]
+  simp only [zero_smul, mulInvariantExp_zero, ← Prod.one_eq_mk, mul_one, sub_zero] at h
+  rw [sub_right_comm] at h
+  rw [zero_add, contRepresentation_mulInvariantExp_zero_smul, ← LinearMap.map_smul_of_tower,
+    ← map_sub, ← map_sub, norm_weighted_one_apply_le_iff]
   simp only [map_sub, LinearMap.map_smul_of_tower, AddSubgroupClass.coe_sub, Pi.sub_apply,
     toSmooth_contRepresentation_val]
   exact h.trans_eq (by ring)
@@ -484,22 +490,14 @@ private theorem hasDerivAt_weighted [T2Space G]
         using h
     refine (HasDerivAt.fun_sum fun j _ ↦ (hc j).fun_smul (hu (lieDeriv I H Γ J N f (b j))))
       |>.congr_deriv ?_
-    -- The derivative is `R(X) R(Y) f + R([Y, X]) f = R(Y) R(X) f`.
-    let T : UniformGrowthStage I H Γ J N →ₗ[ℝ] lp (fun _ : G × D ↦ ℂ) ∞ :=
-      (weighted u).restrictScalars ℝ
-    let R : UniformGrowthStage I H Γ J N →ₗ[ℝ] UniformGrowthStage I H Γ J N :=
-      (UniformGrowthStage.representation I H Γ J N
-        (UniversalEnvelopingAlgebra.ι ℂ (1 ⊗ₜ[ℝ] X))).toLinearMap.restrictScalars ℝ
-    have hsum (L : GroupLieAlgebra I G →ₗ[ℝ] lp (fun _ : G × D ↦ ℂ) ∞) (Z : GroupLieAlgebra I G) :
-        ∑ j, b.repr Z j • L (b j) = L Z := by
+    -- The derivative is `R(X) R(Y) f + R([Y, X]) f = R(Y) R(X) f`, expanded in the basis.
+    have hsum (Z : GroupLieAlgebra I G) :
+        lieDeriv I H Γ J N f Z = ∑ j, b.repr Z j • lieDeriv I H Γ J N f (b j) := by
       simp only [← map_smul, ← map_sum, b.sum_repr]
-    have h₁ := hsum (T ∘ₗ R ∘ₗ lieDeriv I H Γ J N f) Y
-    have h₂ := hsum (T ∘ₗ lieDeriv I H Γ J N f) ⁅Y, X⁆
+    rw [weighted_mul, ← lieDeriv_bracket, hsum Y, hsum ⁅Y, X⁆]
     simp only [zero_smul, mulInvariantExp_zero, inv_one, map_one, one_apply_eq_self,
-      Module.Basis.coord_apply, Finset.sum_add_distrib]
-    refine (congrArg₂ (· + ·) h₁ h₂).trans ?_
-    rw [weighted_mul, ← lieDeriv_bracket]
-    exact (map_add (weighted u) _ _).symm
+      Module.Basis.coord_apply, Finset.sum_add_distrib, lieDeriv_apply, map_add, map_sum,
+      ← Complex.coe_smul, map_smul]
 
 variable (I H Γ J N) in
 /-- The estimate for the action, for an arbitrary continuous seminorm. -/
@@ -588,34 +586,20 @@ theorem continuous_contRepresentation :
     Continuous fun p : G × UniformGrowthStage I H Γ J N ↦ contRepresentation I H Γ J N p.1 p.2 := by
   have := topologicalGroup_of_lieGroup I ∞ (G := G)
   have : LocallyCompactSpace G := Manifold.locallyCompact_of_finiteDimensional I
-  -- By equicontinuity near `1`, the continuity of the orbit maps at `1` gives joint continuity
-  -- at `(1, f₀)`.
-  have hone (f₀ : UniformGrowthStage I H Γ J N) : Tendsto
-      (fun p : G × UniformGrowthStage I H Γ J N ↦ contRepresentation I H Γ J N p.1 p.2)
-      (𝓝 (1, f₀)) (𝓝 f₀) := by
+  refine ContRepresentation.continuous_apply_prod_of_continuousAt ?_ fun f ↦ ?_
+  · rw [ContinuousAt, map_zero]
     refine (withSeminorms I H Γ J N).tendsto_nhds_iff_tendsto_zero.2 fun u ↦ ?_
     obtain ⟨K, hK, hK₁⟩ := exists_compact_mem_nhds (1 : G)
     obtain ⟨q, hq, h⟩ := exists_seminorm_contRepresentation_le_of_isCompact hK
       (continuous_seminorm (I := I) (H := H) (Γ := Γ) (J := J) (N := N) u)
-    have h₁ : Tendsto (fun p : G × UniformGrowthStage I H Γ J N ↦ q (p.2 - f₀) +
-        ‖weighted u (contRepresentation I H Γ J N p.1 f₀) - weighted u f₀‖) (𝓝 (1, f₀)) (𝓝 0) := by
-      have ha : Tendsto (fun p : G × UniformGrowthStage I H Γ J N ↦ q (p.2 - f₀)) (𝓝 (1, f₀))
-          (𝓝 0) :=
-        (hq.comp (continuous_snd.sub continuous_const)).tendsto' _ _ (by simp)
-      have hb := (continuousAt_weighted u f₀).tendsto
-      rw [map_one, one_apply_eq_self, tendsto_iff_norm_sub_tendsto_zero] at hb
-      simpa using ha.add (hb.comp (continuous_fst.tendsto (1, f₀)))
-    refine squeeze_zero' (.of_forall fun _ ↦ apply_nonneg _ _) ?_ h₁
+    refine squeeze_zero' (.of_forall fun _ ↦ apply_nonneg _ _) ?_
+      ((hq.comp continuous_snd).tendsto' (1, 0) 0 (map_zero q))
     filter_upwards [continuous_fst.continuousAt.eventually_mem hK₁] with p hp
-    rw [seminormFamily_apply, ← map_sub, norm_weighted,
-      ← sub_add_sub_cancel _ (contRepresentation I H Γ J N p.1 f₀), ← map_sub]
-    exact (map_add_le_add _ _ _).trans (by gcongr; exact h p.1 hp _)
-  refine continuous_iff_continuousAt.2 fun ⟨g₀, f₀⟩ ↦ ?_
-  have h := ((contRepresentation I H Γ J N g₀).continuous.tendsto _).comp ((hone f₀).comp
-    (((continuous_const_mul g₀⁻¹).prodMap continuous_id).tendsto' (g₀, f₀) (1, f₀) (by simp)))
-  refine h.congr fun p ↦ ?_
-  simp only [comp_apply, Prod.map_fst, Prod.map_snd, id_eq]
-  rw [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel_left]
+    rw [seminormFamily_apply, sub_zero]
+    exact h p.1 hp p.2
+  · refine (withSeminorms I H Γ J N).tendsto_nhds_iff_tendsto_zero.2 fun u ↦ ?_
+    simpa only [seminormFamily_apply, ← norm_weighted, map_sub] using
+      tendsto_iff_norm_sub_tendsto_zero.1 (continuousAt_weighted u f)
 
 /-- **Orbit maps are differentiable along one-parameter subgroups**: the difference quotients
 `t⁻¹ (R(exp (t X)) f - f)` converge in the topology of the stage, and the limit is the derived
@@ -630,7 +614,7 @@ theorem tendsto_slope_contRepresentation [T2Space G] (f : UniformGrowthStage I H
   refine (withSeminorms I H Γ J N).tendsto_nhds_iff_tendsto_zero.2 fun u ↦ ?_
   have h := tendsto_iff_norm_sub_tendsto_zero.1 (hasDerivAt_weighted u f X).tendsto_slope_zero
   refine h.congr fun t ↦ ?_
-  rw [zero_add, zero_smul, mulInvariantExp_zero, map_one, one_apply_eq_self, ← map_sub,
+  rw [zero_add, contRepresentation_mulInvariantExp_zero_smul, ← map_sub,
     ← LinearMap.map_smul_of_tower, ← map_sub, norm_weighted, seminormFamily_apply, lieDeriv_apply]
 
 /-- **Orbit maps are smooth**: for every `f` in the stage and every continuous real linear map `T`

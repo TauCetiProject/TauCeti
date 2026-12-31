@@ -196,48 +196,20 @@ private theorem continuous_contRepresentation_basis (hπ : ∀ v, Continuous fun
     Continuous fun p : G × LieSmoothSpace I π b ↦ contRepresentation I π b b.span_eq p.1 p.2 := by
   have : LocallyCompactSpace G := Manifold.locallyCompact_of_finiteDimensional I
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  refine continuous_iff_continuousAt.mpr fun ⟨g₀, v₀⟩ ↦ ?_
-  rw [ContinuousAt, tendsto_nhds]
-  intro k
-  obtain ⟨K, hKc, hK⟩ := exists_compact_mem_nhds g₀
-  obtain ⟨C, M, -, hCM⟩ := exists_wordSeminorm_lieSmoothVectorsAction_le_of_isCompact hπ b hKc
-  obtain ⟨C₀, M₀, -, hCM₀⟩ :=
-    exists_wordSeminorm_lieSmoothVectorsAction_le_of_isCompact hπ b (isCompact_singleton (x := g₀))
-  -- `π(g) v − π(g₀) v₀ = π(g) (v − v₀) + π(g₀) (π(g₀⁻¹ g) v₀ − v₀)`.
-  have hsplit (p : G × LieSmoothSpace I π b) :
-      (contRepresentation I π b b.span_eq p.1 p.2 -
-          contRepresentation I π b b.span_eq g₀ v₀).toSmooth =
-        lieSmoothVectorsAction I π p.1 (p.2.toSmooth - v₀.toSmooth) +
-          lieSmoothVectorsAction I π g₀
-            (lieSmoothVectorsAction I π (g₀⁻¹ * p.1) v₀.toSmooth - v₀.toSmooth) := by
-    rw [toSmooth_sub, toSmooth_contRepresentation_apply, toSmooth_contRepresentation_apply,
-      map_sub, map_sub, ← mul_apply_eq_comp, ← map_mul, mul_inv_cancel_left]
-    abel
-  have h₁ : Tendsto (fun p : G × LieSmoothSpace I π b ↦
-      C * M ^ k * wordSeminorm I π b k (p.2.toSmooth - v₀.toSmooth)) (𝓝 (g₀, v₀)) (𝓝 0) := by
-    have hc : Continuous fun v : LieSmoothSpace I π b ↦ seminormFamily I π b k (v - v₀) :=
-      ((withSeminorms I π b).continuous_seminorm k).comp (continuous_id.sub continuous_const)
-    have := (hc.comp continuous_snd).tendsto (g₀, v₀)
-    simp only [Function.comp_def, sub_self, map_zero, seminormFamily_apply, toSmooth_sub] at this
-    simpa using this.const_mul (C * M ^ k)
-  have h₂ : Tendsto (fun p : G × LieSmoothSpace I π b ↦ C₀ * M₀ ^ k *
-      wordSeminorm I π b k (lieSmoothVectorsAction I π (g₀⁻¹ * p.1) v₀.toSmooth - v₀.toSmooth))
-      (𝓝 (g₀, v₀)) (𝓝 0) := by
-    have hg : Tendsto (fun p : G × LieSmoothSpace I π b ↦ g₀⁻¹ * p.1) (𝓝 (g₀, v₀)) (𝓝 1) := by
-      have h := ((continuous_const (y := g₀⁻¹)).mul continuous_fst).tendsto (g₀, v₀)
-      convert h using 2
-      simp
-    simpa only [mul_zero, Function.comp_def] using
-      ((tendsto_wordSeminorm_lieSmoothVectorsAction_sub hπ b v₀.toSmooth k).comp hg).const_mul
-        (C₀ * M₀ ^ k)
-  have hsum := h₁.add h₂
-  rw [add_zero] at hsum
-  refine squeeze_zero' (Eventually.of_forall fun _ ↦ apply_nonneg _ _) ?_ hsum
-  have hK' : K ×ˢ Set.univ ∈ 𝓝 (g₀, v₀) := prod_mem_nhds hK univ_mem
-  filter_upwards [hK'] with p hp
-  rw [seminormFamily_apply, hsplit]
-  exact (map_add_le_add _ _ _).trans (add_le_add (hCM p.1 hp.1 k _)
-    (hCM₀ g₀ rfl k _))
+  refine continuous_apply_prod_of_continuousAt ?_ fun v ↦ ?_ <;> rw [ContinuousAt, tendsto_nhds] <;>
+    intro k
+  · obtain ⟨K, hKc, hK⟩ := exists_compact_mem_nhds (1 : G)
+    obtain ⟨C, M, -, hCM⟩ := exists_wordSeminorm_lieSmoothVectorsAction_le_of_isCompact hπ b hKc
+    have hlim : Tendsto (fun p : G × LieSmoothSpace I π b ↦
+        C * M ^ k * seminormFamily I π b k p.2) (𝓝 (1, 0)) (𝓝 0) :=
+      ((((withSeminorms I π b).continuous_seminorm k).comp continuous_snd).const_mul
+        (C * M ^ k)).tendsto' _ _ (by simp)
+    refine squeeze_zero' (Eventually.of_forall fun _ ↦ apply_nonneg _ _) ?_ hlim
+    filter_upwards [continuous_fst.continuousAt.eventually_mem hK] with p hp
+    simp only [map_zero, sub_zero, seminormFamily_apply, toSmooth_contRepresentation_apply]
+    exact hCM p.1 hp k _
+  · simpa only [seminormFamily_apply, toSmooth_sub, toSmooth_contRepresentation_apply, map_one,
+      one_apply_eq_self] using tendsto_wordSeminorm_lieSmoothVectorsAction_sub hπ b v.toSmooth k
 
 /-- **The action on the smooth vectors is jointly continuous.** For a strongly continuous
 representation `π` of `G` on a Banach space and a family `X` spanning the Lie algebra, the action

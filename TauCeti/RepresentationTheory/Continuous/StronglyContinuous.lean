@@ -35,6 +35,9 @@ continuous representations.
   representations.
 * `ContRepresentation.continuous_apply_of_continuous_apply_prod`: a jointly continuous action is
   strongly continuous.
+* `ContRepresentation.continuous_apply_prod_of_continuousAt`: a representation of a group acts
+  jointly continuously if the action is continuous at `(1, 0)` and the orbit maps are continuous
+  at `1`.
 * `ContRepresentation.continuous_apply_prod_trivial` and `ContRepresentation.continuous_trivial`:
   the trivial representation acts jointly continuously, and is continuous into the operators.
 * `ContRepresentation.continuous_apply_prod_of_continuous`: a representation that is continuous in
@@ -111,6 +114,35 @@ theorem Equiv.continuous_apply {U : Type*} [AddCommGroup U] [TopologicalSpace U]
     (e.toContIntertwiningMap.isIntertwining g (e.symm u)).trans (congrArg _ (e.apply_symm_apply u))
 
 end StrongContinuity
+
+section JointContinuityAtOne
+
+variable {R G V : Type*} [Ring R] [Group G] [TopologicalSpace G] [ContinuousConstSMul G G]
+  [AddCommGroup V] [TopologicalSpace V] [IsTopologicalAddGroup V] [Module R V]
+  {π : ContRepresentation R G V}
+
+open Filter Topology in
+/-- **Joint continuity from continuity at the identity.** A representation of a group acts jointly
+continuously if the action `(g, v) ↦ π g v` is continuous at `(1, 0)` and every orbit map
+`g ↦ π g v` is continuous at `1`. The first condition holds for instance if the operators `π g` are
+equicontinuous for `g` near `1`. -/
+theorem continuous_apply_prod_of_continuousAt
+    (h₀ : ContinuousAt (fun p : G × V ↦ π p.1 p.2) (1, 0))
+    (h₁ : ∀ v, ContinuousAt (fun g ↦ π g v) 1) : Continuous fun p : G × V ↦ π p.1 p.2 := by
+  refine continuous_iff_continuousAt.2 fun ⟨g₀, v₀⟩ ↦ ?_
+  -- At `(1, v₀)` use `π g v = π g (v - v₀) + π g v₀`, then translate by `g₀`.
+  have hone : Tendsto (fun p : G × V ↦ π p.1 p.2) (𝓝 (1, v₀)) (𝓝 v₀) := by
+    have hsub : Tendsto (fun p : G × V ↦ (p.1, p.2 - v₀)) (𝓝 (1, v₀)) (𝓝 (1, 0)) :=
+      (continuous_fst.prodMk (continuous_snd.sub continuous_const)).tendsto' _ _ (by simp)
+    simpa [Function.comp_def] using
+      (h₀.tendsto.comp hsub).add ((h₁ v₀).tendsto.comp (continuous_fst.tendsto (1, v₀)))
+  have htranslate : Tendsto (fun p : G × V ↦ (g₀⁻¹ • p.1, p.2)) (𝓝 (g₀, v₀)) (𝓝 (1, v₀)) :=
+    ((continuous_fst.const_smul g₀⁻¹).prodMk continuous_snd).tendsto' _ _ (by simp)
+  refine (((π g₀).continuous.tendsto v₀).comp (hone.comp htranslate)).congr fun p ↦ ?_
+  simp only [Function.comp_apply, smul_eq_mul]
+  rw [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel_left]
+
+end JointContinuityAtOne
 
 section Trivial
 
