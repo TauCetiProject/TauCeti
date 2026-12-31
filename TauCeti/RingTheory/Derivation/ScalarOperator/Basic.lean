@@ -117,23 +117,26 @@ theorem scalarOperator_def (A : Matrix (Fin (m + 1)) (Fin (m + 1)) B) :
     D.scalarOperator A = (-1) ^ m * D.matrixConnection A (D.eliminationVector A) 0 :=
   (rfl)
 
-/-- The elimination vector only depends on the entries of the matrix on and above the diagonal. -/
+/-- The elimination vector only depends on the entries of the matrix on and above the diagonal in
+the rows after the first. -/
 theorem eliminationVector_congr {A A' : Matrix (Fin (m + 1)) (Fin (m + 1)) B}
-    (h : ∀ i j, i ≤ j → A i j = A' i j) : D.eliminationVector A = D.eliminationVector A' := by
+    (h : ∀ i j, 0 < i → i ≤ j → A i j = A' i j) :
+    D.eliminationVector A = D.eliminationVector A' := by
   induction m with
   | zero => rfl
   | succ m ih =>
     have h' (i j : Fin (m + 1)) (hij : i ≤ j) :
         A.submatrix Fin.succ Fin.succ i j = A'.submatrix Fin.succ Fin.succ i j :=
-      h _ _ (Fin.succ_le_succ_iff.2 hij)
-    rw [eliminationVector_eq_cons, eliminationVector_eq_cons, ih h', matrixConnection_apply,
-      matrixConnection_apply]
+      h _ _ i.succ_pos (Fin.succ_le_succ_iff.2 hij)
+    rw [eliminationVector_eq_cons, eliminationVector_eq_cons, ih fun i j _ ↦ h' i j,
+      matrixConnection_apply, matrixConnection_apply]
     simp only [h' 0 _ (Fin.zero_le _)]
 
 /-- The scalar operator only depends on the entries of the matrix on and above the diagonal. -/
 theorem scalarOperator_congr {A A' : Matrix (Fin (m + 1)) (Fin (m + 1)) B}
     (h : ∀ i j, i ≤ j → A i j = A' i j) : D.scalarOperator A = D.scalarOperator A' := by
-  rw [scalarOperator_def, scalarOperator_def, D.eliminationVector_congr h, matrixConnection_apply,
+  rw [scalarOperator_def, scalarOperator_def, D.eliminationVector_congr fun i j _ ↦ h i j,
+    matrixConnection_apply,
     matrixConnection_apply]
   simp only [h 0 _ (Fin.zero_le _)]
 

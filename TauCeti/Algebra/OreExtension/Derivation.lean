@@ -107,6 +107,16 @@ theorem OperatorRing.X_mul_C (a : A) :
     (X : D.OperatorRing) * C a = C a * X + C (D a) := by
   simp [OreExtension.X_mul_C]
 
+/-- The commutation rule for the shifted variable: `(X + w) * a = a * (X + w) + D a`. -/
+theorem OperatorRing.X_add_C_mul_C (w a : A) :
+    (X + C w : D.OperatorRing) * C a = C a * (X + C w) + C (D a) := by
+  rw [add_mul, OperatorRing.X_mul_C, mul_add, ← C_mul, ← C_mul, mul_comm w, add_right_comm]
+
+/-- Constants can be exchanged in front of a differential operator. -/
+theorem OperatorRing.C_mul_left_comm (a b : A) (P : D.OperatorRing) :
+    C a * (C b * P) = C b * (C a * P) := by
+  rw [← mul_assoc, ← C_mul, mul_comm a, C_mul, mul_assoc]
+
 /-- The product `X * (a • P)` of the variable with a multiple of a differential operator. -/
 theorem OperatorRing.X_mul_smul (a : A) (P : D.OperatorRing) :
     X * a • P = a • (X * P) + D a • P := by
@@ -257,12 +267,8 @@ theorem toFinsupp_map (P : D.OperatorRing) :
 /-- An operator comes from `D.OperatorRing` along `φ` exactly when its coefficients are in the range
 of `φ`. -/
 theorem mem_range_map {P : D'.OperatorRing} :
-    P ∈ Set.range (map φ hφ) ↔ ∀ k, coeff P k ∈ Set.range φ := by
-  refine ⟨?_, fun h ↦ ?_⟩
-  · rintro ⟨P, rfl⟩ k
-    exact ⟨coeff P k, (coeff_map φ hφ P k).symm⟩
-  · choose a ha using h
-    exact ⟨∑ k ∈ P.toFinsupp.support, monomial k (a k), by simp [ha, sum_monomial_eq]⟩
+    P ∈ Set.range (map φ hφ) ↔ ∀ k, coeff P k ∈ Set.range φ :=
+  mem_range_mapRingHom ..
 
 /-- The identity of `A` induces the identity of the ring of differential operators. -/
 @[simp]

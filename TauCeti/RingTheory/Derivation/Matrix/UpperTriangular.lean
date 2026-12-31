@@ -30,6 +30,8 @@ entries. Upper unitriangular matrices preserve the trace and the unit upper Hess
   of upper Hessenberg matrices, and their subdiagonal entries.
 * `Derivation.isUnitUpperHessenberg_matrixGauge`: gauge transforms of unit upper Hessenberg matrices
   by upper unitriangular ones.
+* `Derivation.isUnitUpperHessenberg_matrixGauge_diagonal_smul_add_scalar`: a diagonal gauge
+  transformation which normalizes the subdiagonal of a multiple of a unit upper Hessenberg matrix.
 -/
 
 public section
@@ -108,5 +110,27 @@ theorem isUnitUpperHessenberg_matrixGauge {g : GL ι B} (hg : g ∈ upperUnitria
     ⟨D.isUpperHessenberg_matrixGauge hg' hA.isUpperHessenberg, fun j hj ↦ ?_⟩
   rw [D.matrixGauge_apply_succ ⟨g, hg'⟩ hA.isUpperHessenberg hj, hd, hA.apply_succ hj]
   simp
+
+/-- If `A` is unit upper Hessenberg, the subdiagonal entries of `v A + w`, with `w` a scalar matrix,
+are equal to `v`. The gauge transformation by the diagonal matrix `(vᵐ, …, v, 1)` makes them equal
+to `1`. -/
+theorem isUnitUpperHessenberg_matrixGauge_diagonal_smul_add_scalar {m : ℕ} (v : Bˣ) (w : B)
+    {A : Matrix (Fin (m + 1)) (Fin (m + 1)) B} (hA : A.IsUnitUpperHessenberg) :
+    (D.matrixGauge (GeneralLinearGroup.diagonal fun i ↦ v ^ (i.rev : ℕ))
+      ((v : B) • A + scalar _ w)).IsUnitUpperHessenberg := by
+  have hA' : ((v : B) • A + scalar (Fin (m + 1)) w).IsUpperHessenberg := by
+    refine IsUpperHessenberg.add_isUpperTriangular ?_
+      (by rw [scalar_apply]; exact blockTriangular_diagonal _)
+    exact hA.isUpperHessenberg.map (f := fun b ↦ (v : B) * b) (mul_zero _)
+  rw [← UpperTriangularGroup.coe_diagonalHom]
+  refine isUnitUpperHessenberg_fin_succ_iff.2
+    ⟨D.isUpperHessenberg_matrixGauge (Subtype.property _) hA', fun j ↦ ?_⟩
+  have := D.matrixGauge_apply_succ (UpperTriangularGroup.diagonalHom fun i : Fin (m + 1) ↦
+    v ^ (i.rev : ℕ)) hA' (not_isMax_of_lt j.castSucc_lt_last)
+  have hrev : (j.castSucc.rev : ℕ) = j.succ.rev + 1 := by
+    rw [Fin.val_rev, Fin.val_rev, Fin.val_castSucc, Fin.val_succ]; omega
+  rw [Fin.orderSucc_castSucc, UpperTriangularGroup.diag_diagonalHom, hrev] at this
+  rw [this]
+  simp [hA.apply_succ_castSucc, j.castSucc_lt_succ.ne', pow_succ]
 
 end Derivation

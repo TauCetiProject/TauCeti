@@ -834,6 +834,20 @@ theorem coeff_mapRingHom (f : R →+* R') (hσ : ∀ a, f (σ a) = σ' (f a))
   | zero => simp
   | add m a p _ _ hp => simp [hp, coeff_monomial, apply_ite f]
 
+/-- An Ore polynomial is in the range of the map of Ore extensions induced by `f` exactly when its
+coefficients are in the range of `f`. -/
+theorem mem_range_mapRingHom (f : R →+* R') (hσ : ∀ a, f (σ a) = σ' (f a))
+    (hδ : ∀ a, f (δ a) = δ' (f a)) {p : OreExtension σ' δ'} :
+    p ∈ Set.range (mapRingHom f hσ hδ) ↔ ∀ n, coeff p n ∈ Set.range f := by
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨p, rfl⟩ n
+    exact ⟨coeff p n, (coeff_mapRingHom f hσ hδ p n).symm⟩
+  · obtain ⟨q, hq⟩ : p.toFinsupp ∈ Set.range (Finsupp.mapRange f (map_zero f)) := by
+      rw [Finsupp.range_mapRange]
+      exact h
+    exact ⟨⟨q⟩, OreExtension.ext fun n ↦
+      (coeff_mapRingHom f hσ hδ _ n).trans (DFunLike.congr_fun hq n)⟩
+
 /-- The identity of the coefficients induces the identity of the Ore extension. -/
 @[simp]
 theorem mapRingHom_id :

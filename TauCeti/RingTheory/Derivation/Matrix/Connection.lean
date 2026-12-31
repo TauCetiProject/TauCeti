@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Module
-public import TauCeti.Algebra.OreExtension.Derivation
+public import TauCeti.RingTheory.Derivation.ChangeOfVariables
 public import TauCeti.RingTheory.Derivation.Matrix.Basic
 
 /-!
@@ -30,6 +30,8 @@ entries are themselves differential operators.
   `g⁻¹` for which the connection operator carries a column of `g` to another one.
 * `Derivation.matrixConnection_comp`, `Derivation.map_matrixConnection`: the connection operator is
   natural in the module and in the coefficient ring.
+* `Derivation.matrixConnection_smul_map_add_scalar`: the connection operator under a change of
+  variables.
 -/
 
 public noncomputable section
@@ -134,5 +136,31 @@ theorem map_matrixConnection (A : Matrix ι ι B)
   simp [matrixConnection_apply]
 
 end Map
+
+section ChangeOfVariables
+
+variable {R' B' : Type*} [CommSemiring R'] [CommRing B'] [Algebra R' B'] {D}
+  {D' : Derivation R' B' B'} {σ : B →+* B'} {v : B'ˣ} (hσ : ∀ b, D' (σ b) = v * σ (D b))
+
+/-- **The connection operator under a change of variables.** Pulling `D + A` back along `σ` gives
+`D' + v σ(A)`. With an additional scalar matrix `w`, its operator on the image of a vector `P` of
+differential operators under the change of variables by `(σ, v, w)` is `v` times the image of
+`(D + A) P`. -/
+theorem matrixConnection_smul_map_add_scalar (w : B') (A : Matrix ι ι B) (P : ι → D.OperatorRing)
+    (i : ι) :
+    D'.matrixConnection ((v : B') • A.map σ + Matrix.scalar ι w)
+        (OperatorRing.pullback hσ w ∘ P) i =
+      C (v : B') * OperatorRing.pullback hσ w (D.matrixConnection A P i) := by
+  have hsum : ∑ j, (C (Matrix.scalar ι w i j) : D'.OperatorRing) * OperatorRing.pullback hσ w (P j)
+      = C w * OperatorRing.pullback hσ w (P i) := by
+    rw [Finset.sum_eq_single_of_mem i (Finset.mem_univ i) fun j _ hj ↦ by simp [hj.symm]]
+    simp
+  simp only [matrixConnection_apply, Function.comp_apply, Matrix.add_apply, Matrix.smul_apply,
+    Matrix.map_apply, smul_eq_mul, map_add, map_sum, map_mul, add_mul, Finset.sum_add_distrib,
+    hsum, mul_add, OperatorRing.pullback_C, ← mul_assoc, OperatorRing.C_mul_pullback_X,
+    Finset.mul_sum, C_mul]
+  abel
+
+end ChangeOfVariables
 
 end Derivation
