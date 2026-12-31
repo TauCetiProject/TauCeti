@@ -72,6 +72,8 @@ of the whole matrix.
   `β ≥ 0` and `r > 0`, the first pair of entries is independent of the others, which have that law.
 * `TauCeti.Probability.tridiagonalEntryLaw_zero_left`: for `β = 0` the off-diagonal entries vanish,
   and the diagonal ones form the beta ensemble without interaction.
+* `TauCeti.Probability.ae_snd_last_eq_zero_tridiagonalEntryLaw`: the last off-diagonal parameter,
+  which the matrix does not use, is almost surely zero.
 * `TauCeti.Probability.ae_injective_orderedEigenvalues_tridiagonalModel`: the eigenvalues are almost
   surely simple.
 * `TauCeti.Probability.aemeasurable_tridiagonalWeight`: the weights are almost everywhere measurable
@@ -183,6 +185,25 @@ theorem ae_snd_castSucc_pos_tridiagonalEntryLaw (hβ : 0 < β) (r : ℝ) (n : �
   exact (Measure.quasiMeasurePreserving_eval (fun k : Fin (n + 1) ↦
     (gaussianReal 0 r⁻¹.toNNReal).prod
       (chiMeasure (β * (((n + 1 : ℕ) : ℝ) - 1 - (k : ℕ))) (√(2 * r))⁻¹)) i.castSucc).ae h
+
+/-- The last off-diagonal parameter, which the matrix does not use, is almost surely zero, for all
+real `β` and `r`. -/
+theorem ae_snd_last_eq_zero_tridiagonalEntryLaw (β r : ℝ) (n : ℕ) :
+    ∀ᵐ p ∂tridiagonalEntryLaw β r (n + 1), (p (Fin.last n)).2 = 0 := by
+  have hχ : ∀ᵐ b ∂chiMeasure (β * (((n + 1 : ℕ) : ℝ) - 1 - (Fin.last n : ℕ))) (√(2 * r))⁻¹,
+      b = 0 := by
+    rw [Fin.val_last, Nat.cast_add_one, add_sub_cancel_right, sub_self, mul_zero]
+    rcases (inv_nonneg.2 (Real.sqrt_nonneg (2 * r))).eq_or_lt with h | h
+    · rw [chiMeasure_of_scale_nonpos h.ge, ae_zero]
+      exact Filter.eventually_bot
+    · rw [chiMeasure_zero h, ae_dirac_iff (measurableSet_singleton 0)]
+  have h : ∀ᵐ z ∂(gaussianReal 0 r⁻¹.toNNReal).prod
+      (chiMeasure (β * (((n + 1 : ℕ) : ℝ) - 1 - (Fin.last n : ℕ))) (√(2 * r))⁻¹), z.2 = 0 :=
+    Measure.quasiMeasurePreserving_snd.ae hχ
+  rw [tridiagonalEntryLaw]
+  exact (Measure.quasiMeasurePreserving_eval (fun k : Fin (n + 1) ↦
+    (gaussianReal 0 r⁻¹.toNNReal).prod
+      (chiMeasure (β * (((n + 1 : ℕ) : ℝ) - 1 - (k : ℕ))) (√(2 * r))⁻¹)) (Fin.last n)).ae h
 
 /-- **Decomposition of the entry law along the first row.** For all real `β` and `r`, prepending the
 first pair of entries maps the product of the Gaussian law of variance `max (1 / r) 0`, the law of a

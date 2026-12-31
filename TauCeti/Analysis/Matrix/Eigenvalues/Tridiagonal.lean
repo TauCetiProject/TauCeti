@@ -55,6 +55,9 @@ the eigenvalues and the weights of the Dumitriu–Edelman matrices.
   `TauCeti.snd_zero_sq_mul_tridiagonalWeight`: the three identities above.
 * `TauCeti.secularCoeff_orderedEigenvalues_tridiagonalModel`: the first and the third of them in
   terms of `Lagrange.secularCoeff`.
+* `TauCeti.sum_orderedEigenvalues_tridiagonalModel`,
+  `TauCeti.sum_orderedEigenvalues_tridiagonalModel_sq`: the sums of the eigenvalues and of their
+  squares in terms of the entries.
 * `TauCeti.measurable_orderedEigenvalues_tridiagonalModel`,
   `TauCeti.aemeasurable_tridiagonalWeight_of_ae_injective`: the ordered eigenvalues are measurable
   functions of the entries, and the weights are almost everywhere measurable for every measure under
@@ -269,17 +272,43 @@ theorem strictInterlacing_orderedEigenvalues_tridiagonalModel {p : Fin (n + 1) �
   · exact h₁ (Fin.cast (Fintype.card_fin n).symm i) (Fin.cast (Fintype.card_fin _).symm i.castSucc)
       (by simp)
 
+/-- The eigenvalues sum to the trace, the sum of the diagonal entries. -/
+theorem sum_orderedEigenvalues_tridiagonalModel (p : Fin n → ℝ × ℝ) :
+    ∑ i, orderedEigenvalues (tridiagonalModel p) i = ∑ i, (p i).1 := by
+  refine (Fintype.sum_equiv (finCongr (Fintype.card_fin n).symm) _ _ fun _ ↦ rfl).trans
+    ((isHermitian_coe (tridiagonalModel p)).sum_eigenvalues₀_eq_re_trace.trans ?_)
+  simp [Matrix.trace, tridiagonalModel_apply]
+
+open scoped SelfAdjointMatrix in
+/-- The squares of the eigenvalues sum to the trace of the square of the matrix, in which every
+off-diagonal entry counts twice. -/
+theorem sum_orderedEigenvalues_tridiagonalModel_sq (p : Fin (n + 1) → ℝ × ℝ) :
+    ∑ i, orderedEigenvalues (tridiagonalModel p) i ^ 2 =
+      ∑ i, (p i).1 ^ 2 + 2 * ∑ i : Fin n, (p i.castSucc).2 ^ 2 := by
+  rw [sum_orderedEigenvalues_sq, norm_sq_eq_rclike_re_trace_sq]
+  simp only [RCLike.re_to_real]
+  induction n with
+  | zero => simp [Matrix.trace, tridiagonalModel_apply, sq, Matrix.mul_apply]
+  | succ n ih =>
+    have hsub (i j : Fin (n + 1)) :
+        (tridiagonalModel p : Matrix (Fin (n + 2)) (Fin (n + 2)) ℝ) i.succ j.succ =
+          (tridiagonalModel fun i ↦ p i.succ : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) i j :=
+      congrFun (congrFun (tridiagonalModel_submatrix_succ p) i) j
+    have h := ih fun i ↦ p i.succ
+    simp only [Matrix.trace, Matrix.diag_apply, sq (_ : Matrix _ _ ℝ), Matrix.mul_apply] at h ⊢
+    -- Split off the first row and column.
+    rw [Fin.sum_univ_succ]
+    simp only [Fin.sum_univ_succ (n := n + 1), hsub, sum_add_distrib, h]
+    simp [tridiagonalModel_apply, Fin.sum_univ_succ]
+    ring
+
 /-- The first diagonal entry is the difference of the traces, that is, of the sums of the
 eigenvalues. -/
 theorem fst_zero_eq_sum_orderedEigenvalues_sub (p : Fin (n + 1) → ℝ × ℝ) :
     (p 0).1 = ∑ j, orderedEigenvalues (tridiagonalModel p) j -
       ∑ i, orderedEigenvalues (tridiagonalModel fun i ↦ p i.succ) i := by
-  have h {m : ℕ} (q : Fin m → ℝ × ℝ) :
-      ∑ i, orderedEigenvalues (tridiagonalModel q) i = ∑ i, (q i).1 := by
-    refine (Fintype.sum_equiv (finCongr (Fintype.card_fin m).symm) _ _ fun _ ↦ rfl).trans
-      ((isHermitian_coe (tridiagonalModel q)).sum_eigenvalues₀_eq_re_trace.trans ?_)
-    simp [Matrix.trace, tridiagonalModel_apply]
-  rw [h, h, Fin.sum_univ_succ, add_sub_cancel_right]
+  rw [sum_orderedEigenvalues_tridiagonalModel, sum_orderedEigenvalues_tridiagonalModel,
+    Fin.sum_univ_succ, add_sub_cancel_right]
 
 /-- The square of the first off-diagonal entry times a spectral weight of the matrix without its
 first row and column, at a simple eigenvalue of that smaller matrix, in terms of the eigenvalues of

@@ -23,6 +23,9 @@ decreasing eigenvalues conjugated by an independent Haar frame.
 
 ## Main results
 
+* `TauCeti.Probability.indicator_posDef_det_rpow_mul_exp_trace_eq_prod`: the function
+  `1_{A > 0} (det A) ^ α * exp (-(θ tr A))` is the product of the one-particle weights of the
+  Laguerre ensemble at the eigenvalues of `A`.
 * `TauCeti.Probability.eq_map_prod_haarProb_laguerreBetaEnsemble`: the law of such a matrix.
 
 ## References
@@ -46,7 +49,7 @@ variable {𝕜 : Type*} [RCLike 𝕜] {n : ℕ}
 /-- On the positive definite cone `(det A) ^ α * exp (-(θ tr A))` is the product of the weights
 `t ^ α * exp (-θ t)` at the eigenvalues, and `A` is positive definite exactly when all eigenvalues
 are positive. -/
-private theorem indicator_posDef_det_rpow_mul_exp_trace_eq_prod (α θ : ℝ)
+theorem indicator_posDef_det_rpow_mul_exp_trace_eq_prod (α θ : ℝ)
     (A : selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) 𝕜)) :
     {A : selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) 𝕜) |
       (A : Matrix (Fin n) (Fin n) 𝕜).PosDef}.indicator (fun A ↦
