@@ -99,8 +99,7 @@ theorem rootHom_comp_eq_gaScale_comp [Module.Projective R (Bialgebra.CotangentSp
     (α := Multiplicative.ofAdd (Q.root (e.indexEquiv i))) ?_ (fun n hn ↦ ?_) fun a ↦ ?_
   · have hα : (AddEquiv.toMultiplicative e.weightEquiv.toAddEquiv).toMonoidHom
         (Multiplicative.ofAdd (P.root i)) = Multiplicative.ofAdd (Q.root (e.indexEquiv i)) := by
-      rw [MulEquiv.coe_toMonoidHom, AddEquiv.toMultiplicative_apply_apply, toAdd_ofAdd,
-        LinearEquiv.coe_toAddEquiv, AddEquiv.coe_toAddEquiv, hroot]
+      simp [RootPairing.Hom.root_weightMap_apply]
     rw [T.hom_reindex_coordinateMap, ← hα]
     exact ((D.hasConjugationWeight i).gaScale_comp c).mapDomainBialgHom_comp _
   · have hn' : e.weightEquiv.toAddEquiv.symm (n • Q.root (e.indexEquiv i)) = n • P.root i := by
@@ -111,10 +110,7 @@ theorem rootHom_comp_eq_gaScale_comp [Module.Projective R (Bialgebra.CotangentSp
     rw [hn']
     exact (congrArg _ (ofAdd_nsmul n _)).trans (D.adjointWeightSpace_ofAdd_root_pow_eq_bot i hn)
   · have h := LinearMap.congr_fun h (Bialgebra.cotangentMap R H a)
-    rwa [Derivation.dualCotangentMap_apply_cotangentMap, LinearMap.smul_apply,
-      cotangentLinearEquiv_symm_rootVector_apply_cotangentMap,
-      cotangentLinearEquiv_symm_rootVector_apply_cotangentMap, smul_eq_mul,
-      ← coeff_one_gaScale] at h
+    simpa [Derivation.dualCotangentMap_apply_cotangentMap, coeff_one_gaScale] using h
 
 /-- **Homomorphisms on opposite root groups.** Let `φ : G' → G` restrict on the tori to the
 isomorphism given by `e`, and let `c` be a unit. If `φ(x'_{e(i)}(t)) = x_i(c t)`, then
@@ -124,7 +120,7 @@ theorem rootHom_reflectionPerm_comp_eq_gaScale_comp {i : ι} {c : Rˣ}
     (D'.rootHom (Q.reflectionPerm (e.indexEquiv i) (e.indexEquiv i))).hom.comp f =
       (gaScale (↑c⁻¹ : R)).comp (D.rootHom (P.reflectionPerm i i)).hom := by
   have h₁ := (D'.hasOppositeRootRelation (e.indexEquiv i) (LaurentPolynomial R)).comp f
-  have h₂ := (D.hasOppositeRootRelation i (LaurentPolynomial R)).gaScale_comp c
+  have h₂ := (D.hasOppositeRootRelation i (LaurentPolynomial R)).gaScale_comp c ↑c⁻¹
   rw [h, cocharacter_coroot_comp_of_comp_eq_reindex e hT] at h₁
   exact BialgHom.HasOppositeRootRelation.right_unique (a := 1) (by simpa using h₁)
     (by simpa using h₂)

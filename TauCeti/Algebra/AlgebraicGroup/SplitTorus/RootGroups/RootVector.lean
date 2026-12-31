@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
+import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.AdjointWeight
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Differential
 
 /-!
@@ -33,6 +34,8 @@ expresses `H_i` through root vectors and one conjugate of a root vector.
   the root vector `X_i` belongs to the root space of `α_i`.
 * `TauCeti.SplitMaximalTorus.RootGroups.cotangentLinearEquiv_symm_rootVector_apply_cotangentMap`:
   the value of `X_i` at a function on `G` is the linear coefficient of its restriction along `x_i`.
+* `TauCeti.SplitMaximalTorus.RootGroups.rootHom_comp_eq_of_rootVector`: homomorphisms which agree on
+  the torus are determined on a root group by their differentials at its root vector.
 * `TauCeti.SplitMaximalTorus.RootGroups.forall_mem_lieSubalgebra_iff`: the root space of `α_i` lies
   in the Lie algebra of a closed subgroup exactly when `X_i` does.
 * `TauCeti.SplitMaximalTorus.RootGroups.adDerivation_opposite_rootPoints_rootVector`: the adjoint
@@ -116,6 +119,27 @@ theorem cotangentLinearEquiv_symm_rootVector_apply_cotangentMap (i : ι) (a : H)
   rw [← Derivation.algEquivSelf_cotangentLinearEquiv_apply, LinearEquiv.apply_symm_apply,
     rootVector_def, algEquivSelf_derivationComp_apply, algEquivSelf_gaTangentLinearEquiv_symm_apply,
     smul_eq_mul, mul_one, BialgHom.coe_toAlgHom]
+
+/-- **Homomorphisms with equal differentials on one root space.** Let `G'` be an affine group whose
+cotangent space at the identity is finite projective, and let `φ` and `ψ` be homomorphisms from `G`
+to `G'` which agree on `T` and whose differentials agree at the root vector `X_i`. If no multiple
+`n α_i` with `n ≥ 2` is a weight of `T` on `Lie G'`, then `φ ∘ x_i = ψ ∘ x_i`. -/
+theorem rootHom_comp_eq_of_rootVector {B : Type*} [CommRing B] [HopfAlgebra R B]
+    [Module.Finite R (Bialgebra.CotangentSpace R B)]
+    [Module.Projective R (Bialgebra.CotangentSpace R B)] {φ ψ : B →ₐc[R] H} {i : ι}
+    (hT : T.coordinateMap.hom.comp φ = T.coordinateMap.hom.comp ψ)
+    (hD : Derivation.dualCotangentMap φ (Derivation.cotangentLinearEquiv.symm (D.rootVector i)) =
+      Derivation.dualCotangentMap ψ (Derivation.cotangentLinearEquiv.symm (D.rootVector i)))
+    (hweight : ∀ n ≥ 2, Derivation.adjointWeightSpace
+      (T.coordinateMap.hom.comp φ) (.ofAdd (P.root i) ^ n) = ⊥) :
+    (D.rootHom i).hom.comp φ = (D.rootHom i).hom.comp ψ := by
+  refine ((D.hasConjugationWeight i).comp φ).eq_of_coeff_one
+    (hT ▸ (D.hasConjugationWeight i).comp ψ) hweight fun a ↦ ?_
+  have h := LinearMap.congr_fun hD (Bialgebra.cotangentMap R B a)
+  rwa [Derivation.dualCotangentMap_apply_cotangentMap,
+    Derivation.dualCotangentMap_apply_cotangentMap,
+    cotangentLinearEquiv_symm_rootVector_apply_cotangentMap,
+    cotangentLinearEquiv_symm_rootVector_apply_cotangentMap] at h
 
 variable [Module.Projective R (Bialgebra.CotangentSpace R H)]
 

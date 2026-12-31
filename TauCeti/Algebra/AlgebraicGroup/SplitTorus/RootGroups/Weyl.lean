@@ -446,8 +446,10 @@ theorem weylGroup_eq_map_weylGroup [ConnectedSpace (PrimeSpectrum R)] {H : CommH
   rw [BialgHom.weylGroup_eq_map_weylGroup (M := ULift.{u} (Fin r) →₀ ℤ) b
     (D.baseChange E).nontrivialAdjointWeights_eq_range_root
     (D.baseChange E).reflection_mem_weylGroup] at hE
-  convert hE using 1
-  exact MulEquiv.ext fun _ ↦ by simp
+  -- The base change does not relabel the characters, so `hE` is about the conjugate of `w` by `1`.
+  have hw' : (MulEquiv.refl _).symm.trans (MulEquiv.trans w (.refl _)) = w :=
+    MulEquiv.ext fun _ ↦ by simp
+  rwa [hw'] at hE
 
 end RootGroups
 

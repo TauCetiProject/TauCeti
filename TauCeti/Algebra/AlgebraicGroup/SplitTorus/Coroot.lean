@@ -215,10 +215,8 @@ theorem cocharacter_comp_of_comp_eq_reindex (y : Y') :
   congr 1
   refine MonoidHom.ext fun x ↦ ?_
   rw [MonoidHom.comp_apply, LinearMap.coweightCocharacter_apply,
-    LinearMap.coweightCocharacter_apply, MulEquiv.coe_toMonoidHom,
-    AddEquiv.toMultiplicative_apply_apply, toAdd_ofAdd, LinearEquiv.coe_toAddEquiv,
-    AddEquiv.coe_toAddEquiv]
-  exact congrArg Multiplicative.ofAdd (e.toLinearMap_weightEquiv x.toAdd y)
+    LinearMap.coweightCocharacter_apply]
+  simpa using e.toLinearMap_weightEquiv x.toAdd y
 
 /-- Let `φ : G' → G` be a homomorphism which restricts on split maximal tori to the isomorphism
 `T' ≅ T` given by an equivalence `e` of root data. Then `φ` sends the coroot of `e(i)` to the coroot

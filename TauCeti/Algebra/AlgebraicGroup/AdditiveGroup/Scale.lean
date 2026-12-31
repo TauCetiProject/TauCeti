@@ -34,8 +34,8 @@ conjugation. If `x` and `y` satisfy the relation of `SL₂`, then so do `a ↦ x
   (`TauCeti.AdditiveGroup.coeff_one_gaScale`).
 * `TauCeti.AdditiveGroup.gaScalarTensorBialgEquiv_comp_map_gaScale`: compatibility with base change.
 * `BialgHom.HasConjugationWeight.gaScale_comp`: rescaling preserves the conjugation weight.
-* `BialgHom.HasOppositeRootRelation.gaScale_comp`: rescaling two opposite root groups by inverse
-  units preserves the relation of `SL₂`.
+* `BialgHom.HasOppositeRootRelation.gaScale_comp`: rescaling two opposite root groups by `c`
+  and `d` multiplies the constant in the relation of `SL₂` by `c d`.
 
 ## References
 
@@ -123,17 +123,17 @@ theorem HasConjugationWeight.gaScale_comp {R H X : Type*} [CommSemiring R] [Semi
   rw [mapDomain_comp, MonoidHom.comp_apply, MonoidHom.comp_apply, mapDomain_gaScale,
     mapDomain_gaScale, h.mapDomain_mul_mapDomain, mul_left_comm]
 
-/-- **Rescaling opposite root groups by inverse units.** If `x` and `y` satisfy the relation of
-`SL₂` with the cocharacter `l` and the constant `a`, then so do `u ↦ x(c u)` and `v ↦ y(c⁻¹ v)`. -/
+/-- **Rescaling opposite root groups.** If `x` and `y` satisfy the relation of `SL₂` with the
+cocharacter `l` and the constant `a`, then `u ↦ x(c u)` and `v ↦ y(d v)` satisfy it with `l` and the
+constant `a c d`. In particular the constant does not change if `d = c⁻¹`. -/
 theorem HasOppositeRootRelation.gaScale_comp {R H A : Type*} [CommSemiring R] [Semiring H]
     [Bialgebra R H] [CommSemiring A] [Algebra R A] {x y : H →ₐc[R] SymmetricAlgebra R R}
-    {l : H →ₐc[R] LaurentPolynomial R} {a : A} (h : x.HasOppositeRootRelation y l a) (c : Rˣ) :
-    ((gaScale (c : R)).comp x).HasOppositeRootRelation ((gaScale (↑c⁻¹ : R)).comp y) l a := by
+    {l : H →ₐc[R] LaurentPolynomial R} {a : A} (h : x.HasOppositeRootRelation y l a) (c d : R) :
+    ((gaScale c).comp x).HasOppositeRootRelation ((gaScale d).comp y) l
+      (a * algebraMap R A (c * d)) := by
   refine hasOppositeRootRelation_iff.mpr fun u v p hp ↦ ?_
-  have hc : algebraMap R A c * algebraMap R A ↑c⁻¹ = 1 := by
-    rw [← map_mul, Units.mul_inv, map_one]
   simp only [mapDomain_comp, MonoidHom.comp_apply, mapDomain_gaScale]
   rw [hasOppositeRootRelation_iff.mp h _ _ p (by
-      rw [mul_mul_mul_comm, hc, one_mul, hp]), mul_left_comm, mul_left_comm (↑p⁻¹ : A)]
+      rw [hp, map_mul]; ring), mul_left_comm, mul_left_comm (↑p⁻¹ : A)]
 
 end BialgHom
