@@ -110,12 +110,23 @@ lemma id_hom (X : MulActionSheaf G) : Hom.hom (𝟙 X) = 𝟙 X.sheaf := rfl
 lemma comp_hom (f : X ⟶ Y) (g : Y ⟶ Z) : (f ≫ g).hom = f.hom ≫ g.hom := rfl
 
 /-- Restrict a group action along a morphism of group sheaves. -/
-abbrev compHom (i : G ⟶ G') (X : MulActionSheaf G') : MulActionSheaf G where
+@[expose] def compHom (i : G ⟶ G') (X : MulActionSheaf G') : MulActionSheaf G where
   sheaf := X.sheaf
   mulAction A := MulAction.compHom _ (i.hom.app A).hom
   map_smul _ _ f h x := (X.map_smul f _ x).trans
     (congrArg (· • X.sheaf.obj.map f x)
       (NatTrans.naturality_apply i.hom f h).symm)
+
+/-- Restricting the action preserves the underlying sheaf. -/
+@[simp]
+lemma compHom_sheaf (i : G ⟶ G') (X : MulActionSheaf G') :
+    (compHom i X).sheaf = X.sheaf := rfl
+
+/-- The restricted action acts through the given group morphism. -/
+@[simp]
+lemma compHom_smul (i : G ⟶ G') (X : MulActionSheaf G') {A : Cᵒᵖ}
+    (h : G.obj.obj A) (x : (compHom i X).sheaf.obj.obj A) :
+    h • x = i.hom.app A h • (show X.sheaf.obj.obj A from x) := rfl
 
 /-- The sheaf `G'`, viewed as a sheaf of sets, with `G` acting through a morphism
 `φ : G ⟶ G'` of sheaves of groups by right multiplication with the inverse,

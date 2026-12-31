@@ -73,14 +73,32 @@ abbrev loopGrassmannianAction : MulActionSheaf (loopGroupSheaf k H) where
 abbrev positiveLoopGrassmannianAction : MulActionSheaf (positiveLoopGroupSheaf k H) :=
   compHom (positiveLoopToLoopSheaf k H) (loopGrassmannianAction k H)
 
-/-- The fibre criterion in the universe of the loop sheaf, for use with `twistedProductIso`. -/
-theorem loopGrassmannianProjection_app_eq_iff_mem_range (A : (CommAlgCat.{u} k)ᵒᵖᵒᵖ)
+/-- Two loops have equal Grassmannian classes precisely when their difference is locally
+a positive loop. -/
+theorem loopGrassmannianProjection_app_eq_iff_locally (A : (CommAlgCat.{u} k)ᵒᵖᵒᵖ)
     (g g' : (loopGroupSheaf k H).obj.obj A) :
     (loopGrassmannianProjection k H).app A g = (loopGrassmannianProjection k H).app A g' ↔
-      g⁻¹ * g' ∈ ((positiveLoopToLoopSheaf k H).hom.app A).hom.range := by
-  refine (loopGrassmannianProjection_app_eq_iff k H A g.down g'.down).trans ?_
-  exact ⟨fun ⟨h, e⟩ ↦ ⟨ULift.up h, congrArg ULift.up e⟩,
-    fun ⟨h, e⟩ ↦ ⟨h.down, congrArg ULift.down e⟩⟩
+      Presheaf.imageSieve (positiveLoopToLoopSheaf k H).hom (g⁻¹ * g') ∈
+        CommAlgCat.fpqcTopology k A.unop := by
+  constructor
+  · intro e
+    obtain ⟨h, hh⟩ := (loopGrassmannianProjection_app_eq_iff k H A g.down g'.down).1 e
+    have he : (positiveLoopToLoopSheaf k H).hom.app A (ULift.up h) = g⁻¹ * g' :=
+      congrArg ULift.up hh
+    rw [← he, Presheaf.imageSieve_app (positiveLoopToLoopSheaf k H).hom
+      (U := A.unop) (ULift.up h)]
+    exact GrothendieckTopology.top_mem _ _
+  · intro hS
+    refine (((isSheaf_iff_isSheaf_of_type _ _).1 (loopGrassmannian k H).property) _
+      hS).isSeparatedFor.ext fun B f ⟨h, hh⟩ ↦ ?_
+    let π := loopGrassmannianProjection k H
+    refine (NatTrans.naturality_apply π f.op g).symm.trans
+      (Eq.trans ?_ (NatTrans.naturality_apply π f.op g'))
+    let G := loopGroupSheaf k H
+    change (positiveLoopToLoopSheaf k H).hom.app _ h = (G.obj.map f.op).hom (g⁻¹ * g') at hh
+    rw [map_mul, map_inv] at hh
+    exact (loopGrassmannianProjection_app_eq_iff k H _ (G.obj.map f.op g).down
+      (G.obj.map f.op g').down).2 ⟨h.down, congrArg ULift.down hh⟩
 
 /-- The two-factor convolution Grassmannian, the fpqc sheafification of the balanced
 quotient of `LG × Gr_G` by positive loops. -/
@@ -117,7 +135,7 @@ def convolutionGrassmannianIso :
   twistedProductIso (positiveLoopToLoopSheaf k H)
     (loopGrassmannianAction k H) (Q := loopGrassmannian k H)
     (hlocal := isLocallySurjective_loopGrassmannianProjection k H)
-    (loopGrassmannianProjection k H) (loopGrassmannianProjection_app_eq_iff_mem_range k H)
+    (loopGrassmannianProjection k H) (loopGrassmannianProjection_app_eq_iff_locally k H)
 
 /-- On a representative `(g,x)`, the two positions are the class of `g` and `g • x`. -/
 @[simp]
@@ -128,7 +146,7 @@ theorem convolutionGrassmannianIso_hom_app_mk (A : (CommAlgCat.{u} k)ᵒᵖᵒ�
   twistedProductIso_hom_app_projection (positiveLoopToLoopSheaf k H)
     (loopGrassmannianAction k H) (Q := loopGrassmannian k H)
     (hlocal := isLocallySurjective_loopGrassmannianProjection k H)
-    (loopGrassmannianProjection k H) (loopGrassmannianProjection_app_eq_iff_mem_range k H) A
+    (loopGrassmannianProjection k H) (loopGrassmannianProjection_app_eq_iff_locally k H) A
     (ULift.up g) x
 
 /-- Restriction acts on both entries of a representative. -/
@@ -169,7 +187,7 @@ theorem convolutionGrassmannianIso_inv_app_projection (A : (CommAlgCat.{u} k)ᵒ
   exact twistedProductIso_inv_app_projection (positiveLoopToLoopSheaf k H)
     (loopGrassmannianAction k H) (Q := loopGrassmannian k H)
     (hlocal := isLocallySurjective_loopGrassmannianProjection k H)
-    (loopGrassmannianProjection k H) (loopGrassmannianProjection_app_eq_iff_mem_range k H) A
+    (loopGrassmannianProjection k H) (loopGrassmannianProjection_app_eq_iff_locally k H) A
     (ULift.up g) y
 
 /-- Over the base point the inverse uses the identity trivialization. -/

@@ -13,7 +13,7 @@ public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.MulActionSheaf.P
 
 For a group sheaf morphism `i : K ⟶ G`, form the balanced quotient of `G × X` by
 `K`. If the action on `X` extends to `G`, translation identifies this quotient with
-`Q × X` for any locally surjective presentation of `Q` with fibres the cosets `g i(K)`.
+`Q × X` for any locally surjective presentation of `Q` with fibres locally the cosets `g i(K)`.
 -/
 
 public noncomputable section
@@ -40,6 +40,18 @@ abbrev twistedProduct : Sheaf J (Type w) :=
 abbrev twistedProductProjection :
     ((mulRight i).prod X).sheaf ⟶ twistedProduct i X :=
   ((mulRight i).prod X).toOrbitSheaf (𝟙 _)
+
+/-- A factor from K can be moved from the first coordinate to the second. -/
+@[simp]
+theorem twistedProductProjection_app_mul (A : Cᵒᵖ)
+    (g : G.obj.obj A) (h : K.obj.obj A) (x : X.sheaf.obj.obj A) :
+    (twistedProductProjection i X).hom.app A (g * i.hom.app A h, x) =
+      (twistedProductProjection i X).hom.app A (g, h • x) := by
+  let p : ((mulRight i).prod X).sheaf.obj.obj A := (g * i.hom.app A h, x)
+  have e : h • p = (g, h • x) := Prod.ext (mul_inv_cancel_right g (i.hom.app A h)) rfl
+  let q : ((mulRight i).prod X).sheaf.obj.obj A := (g, h • x)
+  rw [toOrbitSheaf_hom_app (𝟙 K) p, toOrbitSheaf_hom_app (𝟙 K) q]
+  exact (orbitSheafMk_id_smul h p).symm.trans (congrArg _ e)
 
 section Descent
 
@@ -95,7 +107,7 @@ theorem twistedProductProjection_app_eq_iff [J.WEqualsLocallyBijective (Type w)]
   let p : P.sheaf.obj.obj A := (g, x)
   let q : P.sheaf.obj.obj A := (g', x')
   rw [toOrbitSheaf_hom_app (𝟙 K) p, toOrbitSheaf_hom_app (𝟙 K) q,
-    orbitSheafMk_id_eq_iff]
+    orbitSheafMk_eq_iff_of_free]
   refine exists_congr fun h ↦ ?_
   change (g' * (i.hom.app A h)⁻¹, h • x') = (g, x) ↔ _
   rw [Prod.mk.injEq, mul_inv_eq_iff_eq_mul, eq_comm (a := g')]
@@ -106,7 +118,7 @@ variable (X : MulActionSheaf G)
 
 variable {Q : Sheaf J (Type w)} (π : G.obj ⋙ forget GrpCat ⟶ Q.obj)
   (hπ : ∀ (A : Cᵒᵖ) (g g' : G.obj.obj A), π.app A g = π.app A g' ↔
-    g⁻¹ * g' ∈ (i.hom.app A).hom.range)
+    Presheaf.imageSieve i.hom (g⁻¹ * g') ∈ J A.unop)
 
 -- The first coordinate of the product is typed as a section of the underlying set sheaf.
 -- Give it the group type explicitly so Lean selects the action on X.
@@ -115,50 +127,53 @@ private def positions :
     Q ⊗ X.sheaf where
   hom :=
     { app A := ↾fun p ↦ (π.app A p.1,
-        (show G.obj.obj A from p.1) • p.2)
+        (show G.obj.obj A from p.1) • (show X.sheaf.obj.obj A from p.2))
       naturality A B f := by
         ext p
         have hn := ConcreteCategory.congr_hom (π.naturality f) p.1
         exact Prod.ext hn
           (X.map_smul f p.1 p.2).symm }
 
-omit [HasWeakSheafify J (Type w)] in
-include hπ in
-private theorem positions_eq_iff (A : Cᵒᵖ)
-    (p q : ((mulRight i).prod (compHom i X)).sheaf.obj.obj A) :
-    (positions i X π).hom.app A p = (positions i X π).hom.app A q ↔
-      ∃ h : K.obj.obj A,
-        h • q = p := by
-  let g : G.obj.obj A := p.1
-  let g' : G.obj.obj A := q.1
-  change (π.app A p.1, g • p.2) =
-    (π.app A q.1, g' • q.2) ↔
-      ∃ h : K.obj.obj A,
-        (g' * (i.hom.app A h)⁻¹,
-          i.hom.app A h • q.2) = (g, p.2)
-  rw [Prod.mk.injEq, hπ A g g']
-  constructor
-  · rintro ⟨⟨h, hh⟩, he⟩
-    exact ⟨h, Prod.ext (by dsimp only; rw [hh, mul_inv_rev, inv_inv, mul_inv_cancel_left])
-      (by dsimp only; rw [hh, mul_smul, ← he, inv_smul_smul])⟩
-  · rintro ⟨h, e⟩
-    rw [Prod.mk.injEq, mul_inv_eq_iff_eq_mul] at e
-    exact ⟨⟨h, by rw [e.1, inv_mul_cancel_left]⟩, by rw [e.1, mul_smul, e.2]⟩
-
 private def toProduct :
     twistedProduct i (compHom i X) ⟶ Q ⊗ X.sheaf :=
-  orbitSheafDesc
-    (X := (mulRight i).prod (compHom i X))
-    (i := 𝟙 _) (positions i X π)
-    fun A h p ↦ (positions_eq_iff i X π hπ A _ p).2 ⟨h, rfl⟩
+  twistedProductDesc i _ (positions i X π) fun A g h x ↦ by
+    refine Prod.ext ((hπ A g (g * i.hom.app A h)).2 ?_).symm
+      (mul_smul g _ (show X.sheaf.obj.obj A from x))
+    rw [inv_mul_cancel_left, Presheaf.imageSieve_app]
+    exact J.top_mem _
 
 private theorem toProduct_app (A : Cᵒᵖ)
     (p : ((mulRight i).prod (compHom i X)).sheaf.obj.obj A) :
     (toProduct i X π hπ).hom.app A
       ((twistedProductProjection i (compHom i X)).hom.app A p) =
       (positions i X π).hom.app A p := by
-  simp only [toProduct, twistedProductProjection, toOrbitSheaf_hom_app,
-    orbitSheafDesc_hom_app_orbitSheafMk]
+  exact twistedProductDesc_app_projection i _ _ _ A p.1 p.2
+
+include hπ in
+private theorem projection_eq_of_positions_eq (A : Cᵒᵖ)
+    (g g' : G.obj.obj A) (x x' : X.sheaf.obj.obj A)
+    (e : π.app A g = π.app A g') (ex : g • x = g' • x') :
+    (twistedProductProjection i (compHom i X)).hom.app A (g, x) =
+      (twistedProductProjection i (compHom i X)).hom.app A (g', x') := by
+  let T := twistedProduct i (compHom i X)
+  refine (((isSheaf_iff_isSheaf_of_type J _).1 T.property) _
+    ((hπ A g g').1 e)).isSeparatedFor.ext fun B f ⟨h, hh⟩ ↦ ?_
+  let η := (twistedProductProjection i (compHom i X)).hom
+  let p : ((mulRight i).prod (compHom i X)).sheaf.obj.obj A := (g, x)
+  let q : ((mulRight i).prod (compHom i X)).sheaf.obj.obj A := (g', x')
+  refine (NatTrans.naturality_apply η f.op p).symm.trans
+    (Eq.trans ?_ (NatTrans.naturality_apply η f.op q))
+  change i.hom.app _ h = (G.obj.map f.op).hom (g⁻¹ * g') at hh
+  rw [map_mul, map_inv] at hh
+  have hx : i.hom.app _ h • X.sheaf.obj.map f.op x' = X.sheaf.obj.map f.op x := by
+    rw [hh, mul_smul, ← X.map_smul, ← ex, X.map_smul, inv_smul_smul]
+  have hg : G.obj.map f.op g * i.hom.app _ h = G.obj.map f.op g' := by
+    rw [hh, mul_inv_cancel_left]
+  let proj := (twistedProductProjection i (compHom i X)).hom.app (op B)
+  exact (congrArg (fun z : X.sheaf.obj.obj (op B) ↦ proj (G.obj.map f.op g, z)) hx.symm).trans
+    ((twistedProductProjection_app_mul i (compHom i X) _ (G.obj.map f.op g) h
+      (X.sheaf.obj.map f.op x')).symm.trans
+        (congrArg (fun a : G.obj.obj (op B) ↦ proj (a, X.sheaf.obj.map f.op x')) hg))
 
 variable [hlocal : Presheaf.IsLocallySurjective J π]
 
@@ -174,11 +189,8 @@ private theorem isIso_toProduct : IsIso (toProduct i X π hπ) := by
     have e := congrArg ((Q ⊗ X.sheaf).obj.map f.op) h
     rw [← NatTrans.naturality_apply, ← NatTrans.naturality_apply, ← hp, ← hq,
       toProduct_app i X π hπ _ p, toProduct_app i X π hπ _ q] at e
-    obtain ⟨a, ha⟩ := (positions_eq_iff i X π hπ _ p q).1 e
-    apply hp.symm.trans
-    apply Eq.trans _ hq
-    rw [← ha]
-    simp only [proj, twistedProductProjection, toOrbitSheaf_hom_app, orbitSheafMk_id_smul]
+    exact hp.symm.trans ((projection_eq_of_positions_eq i X π hπ _ p.1 q.1 p.2 q.2
+      (congrArg (fun z ↦ z.1) e) (congrArg (fun z ↦ z.2) e)).trans hq)
   · rintro A ⟨x, y⟩
     refine J.superset_covering ?_ (Presheaf.imageSieve_mem J π x)
     rintro B f ⟨g₀, hg⟩
@@ -188,7 +200,7 @@ private theorem isIso_toProduct : IsIso (toProduct i X π hπ) := by
       (Prod.ext hg (smul_inv_smul g z))⟩
 
 /-- Translation identifies the twisted product with the ordinary product for any sheaf
-whose action extends to G. -/
+whose action extends to G. Equality under `π` means the difference lifts locally along `i`. -/
 def twistedProductIso :
     twistedProduct i (compHom i X) ≅ Q ⊗ X.sheaf :=
   have := isIso_toProduct i X π hπ
