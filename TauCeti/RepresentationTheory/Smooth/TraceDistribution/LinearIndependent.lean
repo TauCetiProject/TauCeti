@@ -44,6 +44,9 @@ nonzero volume.
   at every level of invertible pro-order are linearly independent.
 * `TauCeti.linearIndependent_traceDistribution`: the same for the trace distributions as
   bilinear forms in the test function and the Haar measure.
+* `TauCeti.nonempty_equiv_of_traceDistribution_eq`: over a field of characteristic zero, not
+  necessarily algebraically closed, such representations with the same trace distribution are
+  equivalent.
 
 ## References
 
@@ -85,6 +88,24 @@ private theorem exists_level_nontrivial (s : Finset ι) (hV : ∀ i ∈ s, Nontr
     fun h ↦ hv i hi (congrArg Subtype.val h)⟩
   exact mem_stabilizer.1 (OpenSubgroup.toSubgroup_le.2
     (Finset.inf_le (Finset.mem_attach s ⟨i, hi⟩)) (hKW x.property))
+
+/-- The trace of a Hecke operator on the invariants under `K`, multiplied by the volume of `K`, is a
+value of the trace distribution. -/
+private theorem mul_trace_lsmul_invariants [IsTopologicalGroup G] [T2Space G] {V : Type*}
+    [AddCommGroup V] [Module k V] {ρ : Representation k G V} [ρ.IsSmooth]
+    [ρ.HasFiniteProjectiveInvariants] {K : OpenSubgroup G} (hKc : IsCompact (K : Set G))
+    [Module.Finite k (invariants (ρ.comp (K : Subgroup G).subtype))]
+    [IsHeckeTriple (⊤ : Submonoid G) (K : Subgroup G) (K : Subgroup G)]
+    (μ : HaarMeasureWithValues k G) (h : (HeckeAlgebraLevel G (K : Subgroup G) k)ᵐᵒᵖ) :
+    μ (K.toCompactOpens hKc) * LinearMap.trace k _
+        (Algebra.lsmul k k (invariants (ρ.comp (K : Subgroup G).subtype)) h) =
+      ρ.traceDistribution hG (toCompactlySupported K hKc (compInv (K : Subgroup G) k
+        ((toLevelAlgEquiv (K : Subgroup G) k).symm h.unop))) μ := by
+  -- `H(G, K; k)ᵐᵒᵖ` acts on the invariants through `HeckeAlgebraLevel.rightAction`
+  have hsmul : Algebra.lsmul k k _ h = HeckeAlgebraLevel.rightAction ρ h :=
+    LinearMap.ext fun v ↦ HeckeAlgebraLevel.smul_def ρ h v
+  rw [traceDistribution_toCompactlySupported, compInv_compInv, AlgEquiv.apply_symm_apply,
+    op_unop, LinearMap.projectiveTrace_eq_trace, hsmul]
 
 variable {ρ} [IsAlgClosed k] [IsTopologicalGroup G] [T2Space G] [∀ i, (ρ i).IsIrreducible]
   [∀ i, (ρ i).HasFiniteProjectiveInvariants]
@@ -134,13 +155,7 @@ theorem linearIndependent_traceDistribution_flip
   rw [← Finset.sum_attach s] at hf
   refine (mul_eq_zero.1 ((Finset.mul_sum _ _ _).trans (Eq.trans ?_ hf))).resolve_left hμK
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  have := HasFiniteProjectiveInvariants.projective_invariants (ρ := ρ j) K hKc hKu
-  have := HasFiniteProjectiveInvariants.finite_invariants (ρ := ρ j) K hKc hKu
-  -- `H(G, K; k)ᵐᵒᵖ` acts on `T j` through `HeckeAlgebraLevel.rightAction`.
-  have hsmul : Algebra.lsmul k k (T j) h = HeckeAlgebraLevel.rightAction (ρ j) h :=
-    LinearMap.ext fun v ↦ HeckeAlgebraLevel.smul_def (ρ j) h v
-  rw [traceDistribution_toCompactlySupported, compInv_compInv, AlgEquiv.apply_symm_apply,
-    op_unop, LinearMap.projectiveTrace_eq_trace, hsmul, mul_left_comm]
+  rw [mul_left_comm, mul_trace_lsmul_invariants hG hKc]
 
 /-- **Linear independence of characters as bilinear forms.** Over an algebraically closed field,
 the trace distributions of pairwise non-isomorphic irreducible smooth representations, whose
@@ -157,5 +172,49 @@ theorem linearIndependent_traceDistribution
   simpa [Function.comp_def] using linearIndependent_traceDistribution_flip hG hρ hμ
 
 end LinearIndependent
+
+/-! ### Characters determine irreducible representations -/
+
+section Determine
+
+variable {k G V W : Type*} [Field k] [CharZero k] [Group G] [TopologicalSpace G]
+  [IsTopologicalGroup G] [T2Space G] [AddCommGroup V] [Module k V] [AddCommGroup W] [Module k W]
+  {ρ : Representation k G V} {σ : Representation k G W} [ρ.IsSmooth] [σ.IsSmooth]
+  [ρ.IsIrreducible] [σ.IsIrreducible] [ρ.HasFiniteProjectiveInvariants]
+  [σ.HasFiniteProjectiveInvariants]
+
+/-- **An irreducible representation is determined by its character.** Over a field of characteristic
+zero, two irreducible smooth representations, whose invariants under compact open subgroups of
+invertible pro-order are finite-dimensional, are equivalent if their trace distributions agree for
+one nonzero Haar measure. The field need not be algebraically closed. -/
+theorem nonempty_equiv_of_traceDistribution_eq (hG : HasCofinalUnitProOrder k G)
+    {μ : HaarMeasureWithValues k G} (hμ : μ ≠ 0)
+    (h : ∀ f, ρ.traceDistribution hG f μ = σ.traceDistribution hG f μ) :
+    Nonempty (ρ.Equiv σ) := by
+  -- a level `K` at which both representations have nonzero invariants
+  have := IsIrreducible.nontrivial (ρ := ρ) inferInstance
+  have := IsIrreducible.nontrivial (ρ := σ) inferInstance
+  obtain ⟨v, hv⟩ := exists_ne (0 : V)
+  obtain ⟨w, hw⟩ := exists_ne (0 : W)
+  obtain ⟨K₁, -, -, -, hvK⟩ := ρ.exists_le_mem_invariants hG ⊤ v
+  obtain ⟨K, hKc, hKu, hK, hwK⟩ := σ.exists_le_mem_invariants hG K₁ w
+  replace hvK := invariants_comp_subtype_antitone (OpenSubgroup.toSubgroup_le.2 hK) hvK
+  have : Nontrivial (invariants (ρ.comp (K : Subgroup G).subtype)) :=
+    nontrivial_of_ne ⟨v, hvK⟩ 0 fun h ↦ hv (congrArg Subtype.val h)
+  have : Nontrivial (invariants (σ.comp (K : Subgroup G).subtype)) :=
+    nontrivial_of_ne ⟨w, hwK⟩ 0 fun h ↦ hw (congrArg Subtype.val h)
+  have : CompactSpace (K : Subgroup G) := isCompact_iff_compactSpace.1 hKc
+  have := IsHeckeTriple.top_of_isCompact_of_isOpen hKc K.isOpen
+  have := HeckeAlgebraLevel.isSimpleModule_invariants (ρ := ρ) K.isOpen hKu
+  have := HeckeAlgebraLevel.isSimpleModule_invariants (ρ := σ) K.isOpen hKu
+  have := HasFiniteProjectiveInvariants.finite_invariants (ρ := ρ) K hKc hKu
+  have := HasFiniteProjectiveInvariants.finite_invariants (ρ := σ) K hKc hKu
+  -- the invariants have the same trace functional, so they are isomorphic Hecke modules
+  refine (HeckeAlgebraLevel.nonempty_equiv_iff_nonempty_invariants_equiv K.isOpen hKu).2 <|
+    IsSemisimpleModule.nonempty_linearEquiv_of_trace_eq (k := k) _ _ fun a ↦
+      mul_left_cancel₀ (apply_toCompactOpens_ne_zero hKc hKu hμ) ?_
+  rw [mul_trace_lsmul_invariants hG, mul_trace_lsmul_invariants hG, h]
+
+end Determine
 
 end TauCeti
