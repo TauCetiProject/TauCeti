@@ -29,7 +29,8 @@ For a subgroup `S` of finite index the coinduced representation is also the indu
 (`Representation.indCoindEquiv`), which gives the reciprocity on the other side: a `G`-equivariant
 map from `σ.coind S.subtype` to `τ` is determined by its composite with the map `W → σ.coind`
 sending `w` to the function supported on `S` with the value `w` at `1`, and every `S`-equivariant
-map from `σ` to the restriction of `τ` arises in this way.
+map from `σ` to the restriction of `τ` arises in this way. Mathlib has the adjunction
+`Rep.coindResAdjunction` between the categories of representations.
 
 ## Main definitions
 
@@ -186,6 +187,7 @@ theorem coindResHomEquiv_apply (ρ : Representation k S V) (τ : Representation 
     coindResHomEquiv ρ τ F v = F (indCoindEquiv ρ (IndV.mk S.subtype ρ 1 v)) := by
   cases Subsingleton.elim ‹DecidableRel (QuotientGroup.rightRel S)› (Classical.decRel _)
   let _ := Classical.decRel (QuotientGroup.rightRel S)
+  -- By definition the left side is `F` after `indCoindEquiv ρ`, at the generator `⟦1 ⊗ v⟧`.
   exact Equiv.intertwiningMapCongr_apply (indCoindEquiv ρ).symm (Equiv.refl τ) F _
 
 /-- The map out of the coinduced representation corresponding to `f` sends the function

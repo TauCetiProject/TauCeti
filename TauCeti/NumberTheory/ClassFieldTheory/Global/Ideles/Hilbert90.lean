@@ -15,9 +15,10 @@ import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
-import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.RepNorm
-import TauCeti.NumberTheory.ClassFieldTheory.Global.Ideles.GaloisModule
 import TauCeti.NumberTheory.ClassFieldTheory.Global.PlacewiseCohomology
+import TauCeti.NumberTheory.NumberField.Global.Ideles.GaloisDescent
+import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois.Basic
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.FiniteCyclic
 
 /-!
 # Hilbert 90 on norm-one ideles

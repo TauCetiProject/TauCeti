@@ -48,6 +48,7 @@ namespace Representation
 
 /-- **Lines in a coinduced line.** There is a nonzero intertwining map from the line of `ψ` to the
 representation coinduced along `φ` from the line of `χ` exactly when `ψ ∘ φ = χ`. -/
+@[simp]
 theorem nontrivial_intertwiningMap_ofLinearCharacter_coind_iff {k G H : Type*} [CommSemiring k]
     [IsCancelMulZero k] [Nontrivial k] [Monoid G] [Monoid H] {φ : H →* G} {χ : H →* kˣ}
     {ψ : G →* kˣ} :
@@ -59,6 +60,7 @@ theorem nontrivial_intertwiningMap_ofLinearCharacter_coind_iff {k G H : Type*} [
 /-- **Lines that are quotients of a coinduced line.** For a subgroup `S` of finite index, there is a
 nonzero intertwining map from the representation coinduced from the line of `χ` to the line of `ψ`
 exactly when `ψ` restricts to `χ` on `S`. -/
+@[simp]
 theorem nontrivial_intertwiningMap_coind_ofLinearCharacter_iff {k G : Type*} [CommRing k]
     [IsDomain k] [Group G] {S : Subgroup G} [S.FiniteIndex] {χ : S →* kˣ} {ψ : G →* kˣ} :
     Nontrivial (IntertwiningMap ((ofLinearCharacter χ).coind S.subtype) (ofLinearCharacter ψ)) ↔

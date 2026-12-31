@@ -41,13 +41,13 @@ variable {K E L : Type} [Field K] [Field E] [Field L] [NumberField K]
 /-- **The transfer from `W_{L/K}` to `W_{L/E}` is the inclusion `C_K → C_E`** on idele classes. -/
 theorem transfer_relativeGlobalWeilSubgroupEquiv_symm (w : RelativeGlobalWeilGroup K L) :
     MonoidHom.transfer ((relativeGlobalWeilToIdeleClass E L).toMonoidHom.comp
-      (relativeGlobalWeilSubgroupEquiv K L).symm.toMulEquiv.toMonoidHom) w =
+      (relativeGlobalWeilSubgroupEquiv K L).toMulEquiv.symm.toMonoidHom) w =
       ideleClassExtension K E (relativeGlobalWeilToIdeleClass K L w) := by
   refine ideleClassExtension_injective E L ?_
   -- In `C_L`, the class of an element of `W_{L/E}` is its transfer.
   have hcomp : (ideleClassExtension E L).comp
         ((relativeGlobalWeilToIdeleClass E L).toMonoidHom.comp
-          (relativeGlobalWeilSubgroupEquiv K L).symm.toMulEquiv.toMonoidHom) =
+          (relativeGlobalWeilSubgroupEquiv K L).toMulEquiv.symm.toMonoidHom) =
       ((relativeGlobalWeilExtension E L).transfer (M := IdeleClassGroup (𝓞 L) L)).comp
         (relativeGlobalWeilSubgroupEquiv K L).toMulEquiv.symm.toMonoidHom :=
     MonoidHom.ext fun x ↦ ideleClassExtension_relativeGlobalWeilToIdeleClass _

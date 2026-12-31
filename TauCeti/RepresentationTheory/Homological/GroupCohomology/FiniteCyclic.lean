@@ -1001,19 +1001,13 @@ theorem prod_smul_eq_one_iff_exists_div_smul {G M : Type} [Group G] [Fintype G] 
     have ha : (Rep.ofMulDistribMulAction G M).norm.asHom.hom a = 0 := by
       apply Rep.toAdditive.injective
       apply Additive.toMul.injective
-      rw [Rep.norm_apply, Representation.norm, LinearMap.sum_apply, map_sum, toMul_sum, map_zero,
-        toMul_zero]
-      simpa only [hact, a, AddEquiv.apply_symm_apply, toMul_ofMul] using hx
+      simpa [a, Representation.norm, hact, -Rep.toAdditive_apply] using hx
     obtain ⟨b, hb⟩ := (groupCohomologyπOdd_eq_zero_iff (Rep.ofMulDistribMulAction G M) g hg 1
       odd_one ⟨a, ha⟩).mp (Subsingleton.elim _ _)
-    have hb' : (Rep.ofMulDistribMulAction G M).ρ g b - b = a := by
-      simpa only [Rep.sub_hom, Rep.hom_id, Representation.IntertwiningMap.sub_toLinearMap,
-        Representation.IntertwiningMap.toLinearMap_id, LinearMap.sub_apply,
-        Representation.IntertwiningMap.coe_toLinearMap, Rep.applyAsHom_apply,
-        LinearMap.id_coe, id_eq] using hb
+    have hb' : (Rep.ofMulDistribMulAction G M).ρ g b - b = a := by simpa [Rep.sub_hom] using hb
     refine ⟨(Rep.toAdditive b).toMul⁻¹, ?_⟩
-    rw [smul_inv', inv_div_inv, ← hact, ← toMul_sub, ← map_sub, hb', AddEquiv.apply_symm_apply,
-      toMul_ofMul]
+    rw [smul_inv', inv_div_inv]
+    simpa [a, hact, -Rep.toAdditive_apply] using congrArg (fun c ↦ (Rep.toAdditive c).toMul) hb'
   · rintro ⟨y, rfl⟩
     simp only [smul_div', Finset.prod_div_distrib, smul_smul]
     rw [div_eq_one]

@@ -219,13 +219,15 @@ theorem indCoindEquiv_mk_apply_of_mem (ρ : Representation k S V) {g x : G} (v :
     (indCoindEquiv ρ (IndV.mk S.subtype ρ g v)).val x = ρ ⟨x * g⁻¹, hx⟩ v := by
   have h := _root_.Rep.indToCoindAux_mul_snd (A := _root_.Rep.of ρ) g g v ⟨x * g⁻¹, hx⟩
   rw [_root_.Rep.indToCoindAux_self, inv_mul_cancel_right] at h
+  rw [indCoindEquiv_apply]
   exact (congrFun (TauCeti.indToCoind_mk (A := _root_.Rep.of ρ) g v) x).trans h
 
 /-- The function `indCoindEquiv ρ ⟦g ⊗ v⟧` vanishes outside the right coset `S g`. -/
 theorem indCoindEquiv_mk_apply_of_notMem (ρ : Representation k S V) {g x : G} (v : V)
     (hx : x * g⁻¹ ∉ S) :
-    (indCoindEquiv ρ (IndV.mk S.subtype ρ g v)).val x = 0 :=
-  (congrFun (TauCeti.indToCoind_mk (A := _root_.Rep.of ρ) g v) x).trans <|
+    (indCoindEquiv ρ (IndV.mk S.subtype ρ g v)).val x = 0 := by
+  rw [indCoindEquiv_apply]
+  exact (congrFun (TauCeti.indToCoind_mk (A := _root_.Rep.of ρ) g v) x).trans <|
     _root_.Rep.indToCoindAux_of_not_rel _ _ _ fun h ↦
       hx (QuotientGroup.rightRel_apply.1 (Setoid.symm' _ h))
 

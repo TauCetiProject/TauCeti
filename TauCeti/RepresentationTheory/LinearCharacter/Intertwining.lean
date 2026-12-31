@@ -250,6 +250,7 @@ end Dual
 
 /-- **Two lines over a domain have a nonzero intertwining map between them exactly when their
 characters agree.** -/
+@[simp]
 theorem nontrivial_intertwiningMap_ofLinearCharacter_iff [CommSemiring k] [IsCancelMulZero k]
     [Nontrivial k] {χ ψ : G →* kˣ} :
     Nontrivial (IntertwiningMap (ofLinearCharacter χ) (ofLinearCharacter ψ)) ↔ χ = ψ := by
