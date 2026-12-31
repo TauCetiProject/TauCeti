@@ -165,7 +165,7 @@ theorem laplacian_eq_sum {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- **The Laplacian through iterated invariant derivatives**: for every finite basis `(Xᵢ)` of the
 Lie algebra with `B`-dual basis `(X'ᵢ)`, the Laplacian of a smooth function is
-`∑ᵢ R_{[Xᵢ, X'ᵢ]} f`, written with `TauCeti.invariantDeriv`. -/
+`∑ᵢ R_{Xᵢ} (R_{X'ᵢ} f)`, with each summand written as `TauCeti.invariantDeriv [] [Xᵢ, X'ᵢ] f`. -/
 theorem laplacian_eq_sum_invariantDeriv {ι : Type*} [Fintype ι] [DecidableEq ι]
     (b : Basis ι ℝ (GroupLieAlgebra I G)) (hf : ContMDiff I 𝓘(ℝ, F) ∞ f) :
     B.laplacian f = ∑ i, invariantDeriv []
