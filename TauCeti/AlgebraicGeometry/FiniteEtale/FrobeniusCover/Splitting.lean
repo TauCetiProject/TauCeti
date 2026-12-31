@@ -18,6 +18,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.FpqcCover
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Irreducible
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Normal
+import TauCeti.AlgebraicGeometry.Pullback.Carrier
 import TauCeti.CategoryTheory.Limits.MorphismProperty
 
 /-!
@@ -371,8 +372,7 @@ theorem exists_isGalois_exists_surjective [Finite ι] [DecidableEq ι] [∀ i, S
   refine ⟨U, hU, β, ⟨Set.range_eq_univ.mp ((hT _ ⟨?_, ?_⟩ fun i ↦ ?_).resolve_left ?_)⟩⟩
   · exact β.hom.hom.left.isClosedMap.isClosed_range
   · exact β.hom.hom.left.isOpenMap.isOpen_range
-  · rw [← Set.image_univ, ← Scheme.image_preimage_eq_of_isPullback (isPullback_hom_left β _),
-      Set.preimage_univ]
+  · exact (Scheme.Pullback.range_snd_of_isPullback (isPullback_hom_left β _)).symm
   · exact Set.Nonempty.ne_empty ⟨_, hβ⟩
 
 end FrobeniusCover

@@ -215,7 +215,7 @@ noncomputable def externalProductPiProj (U : ∀ i, FiniteEtaleScheme (X i).left
   ((externalProductPiFan c U).proj i).left
 
 /-- The structure morphism of the external product of covers `U i` lies over that of `U i`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem externalProductPiProj_hom (U : ∀ i, FiniteEtaleScheme (X i).left) (i : ι) :
     externalProductPiProj ha hc U i ≫ (U i).obj.hom =
       (externalProductPi ha hc U).cover.obj.hom ≫ (c.proj i).left :=
@@ -226,13 +226,13 @@ covers `U i` of the `X i` is a product of the schemes `U i` over `k`. -/
 noncomputable def isLimitExternalProductPi (U : ∀ i, FiniteEtaleScheme (X i).left) :
     IsLimit (Fan.mk (Over.mk ((externalProductPi ha hc U).cover.obj.hom ≫ c.pt.hom)) fun i ↦
       (Over.homMk (externalProductPiProj ha hc U i)
-        (by simp [externalProductPiProj_hom_assoc]) : _ ⟶ Over.mk ((U i).obj.hom ≫ (X i).hom))) :=
+        (by simp) : _ ⟶ Over.mk ((U i).obj.hom ≫ (X i).hom))) :=
   -- By definition, this is the fan `externalProductPiFan c U`.
   isLimitExternalProductPiFan hc U
 
 /-- The tuple `n` acts on the external product of covers `U i` over the `n i`-th power of the
 `q`-power Frobenius of `U i`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem externalProductPi_act_proj (U : ∀ i, FiniteEtaleScheme (X i).left)
     (n : ι → Multiplicative ℕ) (i : ι) :
     ((externalProductPi ha hc U).act n).asHom ≫ externalProductPiProj ha hc U i =
@@ -283,7 +283,7 @@ theorem isPullback_externalProductPiProj_projCompl :
 
 /-- The projection of an external product to the external product of the covers other than `U i₀`
 lies over the projection to the product of the schemes other than `X i₀`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem externalProductPiProjCompl_hom : externalProductPiProjCompl ha hc U i₀ hc' ≫
     (externalProductPi ha hc' fun i ↦ U i.val).cover.obj.hom =
       (externalProductPi ha hc U).cover.obj.hom ≫
