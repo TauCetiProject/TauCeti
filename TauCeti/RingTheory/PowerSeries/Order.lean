@@ -154,6 +154,7 @@ theorem X_pow_succ_dvd_pow_sub_pow {S : Type*} [Ring S] {a b : S⟦X⟧}
     (ha : constantCoeff a = 0) (hb : constantCoeff b = 0) {k : ℕ} (hk : 2 ≤ k) {n : ℕ}
     (h : X ^ n ∣ a - b) : X ^ (n + 1) ∣ a ^ k - b ^ k := by
   rw [X_pow_dvd_iff_le_order, order_eq_order] at h ⊢
+  rw [constantCoeff_eq] at ha hb
   exact (add_le_add_left h 1).trans
     (MvPowerSeries.order_sub_add_one_le_order_pow_sub_pow ha hb hk)
 
@@ -168,8 +169,8 @@ theorem X_pow_dvd_C_mul_iff {a : R} (ha : a ∈ nonZeroDivisorsLeft R) {n : ℕ}
 theorem X_pow_sub_natDegree_dvd_of_X_pow_dvd_mul [NoZeroDivisors R]
     {c : Polynomial R} (hc : c ≠ 0) {g : PowerSeries R}
     {k : ℕ} (h : X ^ k ∣ (c : PowerSeries R) * g) : X ^ (k - c.natDegree) ∣ g := by
-  rw [X_pow_dvd_iff, ← nat_le_order_iff, order_mul] at h
-  rw [X_pow_dvd_iff, ← nat_le_order_iff]
+  rw [X_pow_dvd_iff_le_order, order_mul] at h
+  rw [X_pow_dvd_iff_le_order]
   -- The order of `c` is at most its degree, the index of its leading coefficient.
   have hc' : order (c : PowerSeries R) ≤ c.natDegree :=
     order_le _ (by rwa [Polynomial.coeff_coe, Polynomial.coeff_natDegree,

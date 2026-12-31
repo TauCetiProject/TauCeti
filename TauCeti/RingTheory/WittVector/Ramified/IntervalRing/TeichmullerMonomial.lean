@@ -435,10 +435,6 @@ theorem _root_.IsPowMul.teichmullerLift_eq_teichmullerMonomial (a : A') :
     hpow.teichmullerLift hπ hc hr hs hA' a = t 0 (a : A) := by
   rw [IsPowMul.teichmullerLift_apply, toIntervalRing_teichmuller, teichmullerMonomial_zero_left]
 
-/-- The Teichmüller lift of zero is zero. -/
-theorem _root_.IsPowMul.teichmullerLift_zero : hpow.teichmullerLift hπ hc hr hs hA' 0 = 0 := by
-  rw [IsPowMul.teichmullerLift_apply, teichmuller_zero, map_zero]
-
 /-- The Teichmüller lift has values in the closed unit ball. -/
 theorem _root_.IsPowMul.norm_teichmullerLift_le_one (a : A') :
     ‖hpow.teichmullerLift hπ hc hr hs hA' a‖ ≤ 1 := by

@@ -199,11 +199,13 @@ private theorem exists_X_add_adicSeriesSum_eq (hq : 1 < q) (hreg : π ∈ nonZer
     (hd : ∀ h k, X ^ q ^ (k + 2) - (X ^ q + C π * h) ^ q ^ (k + 1) = C π ^ (k + 2) * d h k) :
     ∃ h : O⟦X⟧, constantCoeff h = 0 ∧ X + adicSeriesSum (d h) = h := by
   have hq₀ : q ≠ 0 := by omega
+  have h₀ (a : {a : Unit → O⟦X⟧ // ∀ i, MvPowerSeries.constantCoeff (a i) = 0}) (i : Unit) :
+      constantCoeff (a.val i) = 0 := by rw [PowerSeries.constantCoeff_eq, a.prop i]
   let T (a : {a : Unit → O⟦X⟧ // ∀ i, MvPowerSeries.constantCoeff (a i) = 0}) :
       {a : Unit → O⟦X⟧ // ∀ i, MvPowerSeries.constantCoeff (a i) = 0} :=
     ⟨fun i ↦ X + adicSeriesSum (d (a.val i)), fun i ↦ by
       have h : X ∣ d (a.val i) 0 := (dvd_pow_self X (pow_ne_zero _ hq₀)).trans
-        (X_pow_dvd_correction hq₀ hreg hd (a.prop i) 0)
+        (X_pow_dvd_correction hq₀ hreg hd (h₀ a i) 0)
       rw [← PowerSeries.constantCoeff_eq, map_add, constantCoeff_X, zero_add,
         constantCoeff_adicSeriesSum, X_dvd_iff.1 h]⟩
   obtain ⟨a, ha, -⟩ := MvPowerSeries.existsUnique_fixedPoint_of_order_sub T
@@ -218,8 +220,8 @@ private theorem exists_X_add_adicSeriesSum_eq (hq : 1 < q) (hreg : π ∈ nonZer
         have hsub : X ^ n ∣ X ^ q + C π * b.val () - (X ^ q + C π * a.val ()) := by
           rw [add_sub_add_left_eq_sub, ← mul_sub]
           exact (dvd_sub_comm.1 h').mul_left _
-        exact X_pow_succ_dvd_pow_sub_pow (X_dvd_iff.1 (X_dvd_X_pow_add_C_mul hq₀ (b.prop ())))
-          (X_dvd_iff.1 (X_dvd_X_pow_add_C_mul hq₀ (a.prop ())))
+        exact X_pow_succ_dvd_pow_sub_pow (X_dvd_iff.1 (X_dvd_X_pow_add_C_mul hq₀ (h₀ b ())))
+          (X_dvd_iff.1 (X_dvd_X_pow_add_C_mul hq₀ (h₀ a ())))
           (hq.trans_le (Nat.le_self_pow k.succ_ne_zero q)) hsub
       have : X ^ (n + 1) ∣
           X + adicSeriesSum (d (a.val ())) - (X + adicSeriesSum (d (b.val ()))) := by
@@ -228,7 +230,7 @@ private theorem exists_X_add_adicSeriesSum_eq (hq : 1 < q) (hreg : π ∈ nonZer
           ← Finset.sum_sub_distrib]
         exact Finset.sum_eq_zero fun k _ ↦ by simpa using X_pow_dvd_iff.1 (hstep k) m hm
       rwa [X_pow_dvd_iff_le_order, order_eq_order] at this
-  exact ⟨a.val (), a.prop (), congrFun (congrArg Subtype.val ha) ()⟩
+  exact ⟨a.val (), h₀ a (), congrFun (congrArg Subtype.val ha) ()⟩
 
 /-- For `q ≤ 1` the congruences are modulo `1` or `X`, and `X ^ q` satisfies them. -/
 private theorem hasRamifiedHondaLog_X_pow (hq : q ≤ 1) : HasRamifiedHondaLog π q (X ^ q) := by
