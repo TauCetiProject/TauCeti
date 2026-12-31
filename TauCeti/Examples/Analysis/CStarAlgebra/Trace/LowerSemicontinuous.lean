@@ -5,83 +5,92 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.CStarAlgebra.ContinuousMap
-public import Mathlib.Topology.ContinuousMap.ContinuousSqrt
-public import TauCeti.Analysis.CStarAlgebra.Trace.LowerSemicontinuous
+public import TauCeti.Analysis.CStarAlgebra.Trace.Ideal
+public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Star
+import Mathlib.Topology.UrysohnsLemma
 
 /-!
 # Checks: a lower semicontinuous trace that is not semifinite
 
-A lower semicontinuous trace that is not semifinite, on `C(X, ℂ)` for a compact space `X` and a
-point `x₀ ∈ X`: the map `τ` equal to `0` on the positive functions vanishing at `x₀` and to `∞` on
-the other positive functions (`TauCeti.TraceExamples.pointTrace`) is a trace. It is lower
-semicontinuous, since `{f ≥ 0 : f(x₀) ≠ 0}` is open, and it is not semifinite: the constant
-function `1` has `τ(1) = ∞`, while its minorants of finite trace have trace `0`.
-
-We work on `C(X, ℂ)` with `X` compact so that the constant `1` is a witness; on `C₀(X, ℂ)` for
-`X` locally compact one would use a Urysohn function positive at `x₀`.
+Let `x₀` be a point of a locally compact Hausdorff space `X`. The functions in `C₀(X, ℂ)` vanishing
+at `x₀` form a proper closed ideal. Extending the zero trace on it by infinity gives the trace on
+`C₀(X, ℂ)` that is `0` at the functions vanishing at `x₀` and `∞` at the others. It is lower
+semicontinuous, but neither semifinite nor densely defined (`TauCeti.TraceExamples.pointTrace`).
 -/
 
 public section
 
-open scoped ENNReal NNReal ComplexOrder
+open scoped ENNReal ZeroAtInfty
 
 namespace TauCeti.TraceExamples
 
-variable {X : Type*} [TopologicalSpace X] [CompactSpace X]
+variable {X : Type*} [TopologicalSpace X]
 
-/-- The trace on `C(X, ℂ)` that is `0` at functions vanishing at `x₀` and `∞` elsewhere. -/
-noncomputable def pointTrace (x₀ : X) : C(X, ℂ) → ℝ≥0∞ :=
-  open Classical in fun f ↦ if f x₀ = 0 then 0 else ∞
+/-- The ideal of the functions in `C₀(X, ℂ)` vanishing at `x₀`. -/
+noncomputable def vanishingIdeal (x₀ : X) : TwoSidedIdeal C₀(X, ℂ) :=
+  TwoSidedIdeal.ker (ZeroAtInftyContinuousMap.evalNonUnitalStarAlgHom ℂ ℂ x₀)
 
-omit [CompactSpace X] in
-/-- The value of `pointTrace`. -/
-theorem pointTrace_apply (x₀ : X) (f : C(X, ℂ)) :
-    pointTrace x₀ f = if f x₀ = 0 then 0 else ∞ := by
-  simp only [pointTrace]
+/-- Membership in `vanishingIdeal x₀`. -/
+@[simp]
+theorem mem_vanishingIdeal {x₀ : X} {f : C₀(X, ℂ)} : f ∈ vanishingIdeal x₀ ↔ f x₀ = 0 := by
+  simp [vanishingIdeal, TwoSidedIdeal.mem_ker]
 
-/-- `pointTrace x₀` is a trace. -/
-theorem isTrace_pointTrace (x₀ : X) : IsTrace (pointTrace x₀) where
-  map_add_of_nonneg f g hf hg := by
-    have hf₀ : 0 ≤ f x₀ := hf x₀
-    have hg₀ : 0 ≤ g x₀ := hg x₀
-    simp only [pointTrace_apply, add_apply, add_eq_zero_iff_of_nonneg_left hf₀ hg₀]
-    by_cases h₁ : f x₀ = 0 <;> by_cases h₂ : g x₀ = 0 <;> simp [h₁, h₂]
-  map_nnreal_smul_of_nonneg c f _ := by
-    rcases eq_or_ne c 0 with rfl | hc
-    · simp [pointTrace_apply]
-    · have hc' : ((c : ℝ) : ℂ) ≠ 0 := by exact_mod_cast hc
-      by_cases h : f x₀ = 0 <;>
-        simp [pointTrace_apply, ← Complex.coe_smul, h, hc', ENNReal.mul_top, hc]
-  map_star_mul_self f := by rw [mul_comm]
+/-- `vanishingIdeal x₀` is closed. -/
+instance isClosed_vanishingIdeal (x₀ : X) : IsClosed (vanishingIdeal x₀ : Set C₀(X, ℂ)) := by
+  have h : (vanishingIdeal x₀ : Set C₀(X, ℂ)) =
+      ZeroAtInftyContinuousMap.evalCLM ℂ x₀ ⁻¹' {(0 : ℂ)} := by
+    ext f
+    simp
+  rw [h]
+  exact isClosed_singleton.preimage (ZeroAtInftyContinuousMap.evalCLM ℂ x₀).continuous
 
-omit [CompactSpace X] in
+/-- On a locally compact Hausdorff space, some function in `C₀(X, ℂ)` does not vanish at `x₀`. -/
+theorem vanishingIdeal_ne_top [LocallyCompactSpace X] [T2Space X] (x₀ : X) :
+    vanishingIdeal x₀ ≠ ⊤ := by
+  obtain ⟨φ, hφ, -, hφc, -⟩ := exists_continuous_one_zero_of_isCompact
+    (isCompact_singleton (x := x₀)) isClosed_empty (Set.disjoint_empty _)
+  let f : C₀(X, ℂ) := ⟨⟨fun x ↦ (φ x : ℂ), by fun_prop⟩,
+    (hφc.comp_left Complex.ofReal_zero).is_zero_at_infty⟩
+  have hf : f x₀ = 1 := by simpa [f] using hφ rfl
+  intro h
+  have : f ∈ vanishingIdeal x₀ := h ▸ trivial
+  simp [hf] at this
+
+/-- The map that is `0` at the functions in `C₀(X, ℂ)` vanishing at `x₀` and `∞` at the others. -/
+noncomputable def pointTrace (x₀ : X) : C₀(X, ℂ) → ℝ≥0∞ :=
+  Function.extend ((↑) : vanishingIdeal x₀ → C₀(X, ℂ)) 0 ⊤
+
+/-- `pointTrace x₀` is `0` at the functions vanishing at `x₀`. -/
+theorem pointTrace_of_eq_zero {x₀ : X} {f : C₀(X, ℂ)} (hf : f x₀ = 0) :
+    pointTrace x₀ f = 0 :=
+  Function.extend_val_apply (mem_vanishingIdeal.2 hf)
+
+/-- `pointTrace x₀` is `∞` at the functions not vanishing at `x₀`. -/
+theorem pointTrace_of_ne_zero {x₀ : X} {f : C₀(X, ℂ)} (hf : f x₀ ≠ 0) :
+    pointTrace x₀ f = ∞ :=
+  Function.extend_val_apply' (mt mem_vanishingIdeal.1 hf)
+
+variable [PartialOrder C₀(X, ℂ)]
+
 /-- `pointTrace x₀` is lower semicontinuous on the positive cone. -/
 theorem lowerSemicontinuousOn_pointTrace (x₀ : X) :
-    LowerSemicontinuousOn (pointTrace x₀) {f | 0 ≤ f} := by
-  intro f _ y hy
-  have hf : f x₀ ≠ 0 := by
-    intro h
-    simp [pointTrace_apply, h] at hy
-  have hopen : IsOpen {g : C(X, ℂ) | g x₀ ≠ 0} :=
-    isOpen_ne_fun (continuous_eval_const x₀) continuous_const
-  filter_upwards [nhdsWithin_le_nhds (hopen.mem_nhds hf)] with g hg
-  simpa [pointTrace_apply, hg] using hy.trans_le le_top
+    LowerSemicontinuousOn (pointTrace x₀) {f | 0 ≤ f} :=
+  lowerSemicontinuousOn_extend_coe_top_iff.2 lowerSemicontinuousOn_const
 
-/-- `pointTrace x₀` is not semifinite: `τ(1) = ∞`, but the minorants of `1` of finite trace have
-trace `0`. -/
-theorem not_isSemifinite_pointTrace (x₀ : X) : ¬ IsSemifinite (pointTrace x₀) := by
-  intro h
-  have h1 := isSemifinite_iff.1 h (zero_le_one : (0 : C(X, ℂ)) ≤ 1)
-  have hsup : ⨆ (y : C(X, ℂ)) (_ : 0 ≤ y ∧ y ≤ 1 ∧ pointTrace x₀ y < ∞), pointTrace x₀ y = 0 :=
-    by
-    refine le_antisymm (iSup₂_le fun y hy ↦ ?_) zero_le
-    have := hy.2.2
-    rw [pointTrace_apply] at this ⊢
-    split_ifs at this ⊢
-    · exact le_rfl
-    · simp at this
-  rw [hsup, pointTrace_apply] at h1
-  simp at h1
+variable [StarOrderedRing C₀(X, ℂ)]
+
+/-- `pointTrace x₀` is a trace. -/
+theorem isTrace_pointTrace (x₀ : X) : IsTrace (pointTrace x₀) :=
+  IsTrace.zero.extend_coe_top
+
+/-- `pointTrace x₀` is not semifinite. -/
+theorem not_isSemifinite_pointTrace [LocallyCompactSpace X] [T2Space X] (x₀ : X) :
+    ¬ IsSemifinite (pointTrace x₀) :=
+  mt isSemifinite_extend_coe_top_zero_iff.1 (vanishingIdeal_ne_top x₀)
+
+/-- `pointTrace x₀` is not densely defined. -/
+theorem not_isDenselyDefined_pointTrace [LocallyCompactSpace X] [T2Space X] (x₀ : X) :
+    ¬ IsDenselyDefined (pointTrace x₀) :=
+  fun h ↦ vanishingIdeal_ne_top x₀ (isDenselyDefined_extend_coe_top_iff.1 h).1
 
 end TauCeti.TraceExamples
