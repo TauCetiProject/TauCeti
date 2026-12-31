@@ -22,15 +22,18 @@ import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 Let `ω = dα` be a nondegenerate exact two-form on a manifold `M`. Let `G(s, t)` be a homotopy of
 time-dependent Hamiltonians and `J(s, t)` a homotopy of almost complex structures tamed by `ω`,
-both constant in `s` for `s ≤ -r` and for `s ≥ r`. A *continuation cylinder* is a map
-`u : ℝ × ℝ → M` of period one in `t` with `∂ₛu + J(s, t, u) (∂ₜu - X_{G(s, t)}(u)) = 0`.
+both constant in `s` for `s ≤ -r` and for `s ≥ r`. The Floer equation of this homotopy, for maps
+`u : ℝ × ℝ → M` of period one in `t`, is `∂ₛu + J(s, t, u) (∂ₜu - X_{G(s, t)}(u)) = 0`.
 
 This equation is not invariant under translations in `s`: the translate of a solution by `c` solves
 the equation of the data `G(s + c, t)`, `J(s + c, t)`. So consider all pairs `(σ, u)` of a shift
 `σ ∈ [-∞, ∞]` and a solution `u` for the data shifted by `σ`, where the data shifted by `-∞` and by
 `∞` are those of the two ends. Translation is a flow on the space of these pairs. Over `σ = -∞` and
 `σ = ∞` the pairs are the Floer cylinders of the two ends, and at the shift `0` they are the
-continuation cylinders.
+solutions for `(G, J)` itself. No limits are prescribed as `s → ±∞`: the continuation cylinders
+between two given orbits (`TauCeti.SmoothTwoForm.IsContinuationCylinder`) are the solutions at the
+shift `0` with these limits, see
+`TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.Exact.ConnectingOrbit`.
 
 This file proves that the pairs whose cylinder takes its values in a compact set `Q ⊆ M` form a
 compact metrizable space. The data shifted by `σₙ → ±∞` agree with those of the end on larger and
@@ -54,10 +57,15 @@ compact sets.
   and for `s ≥ b` satisfies `IsFloerHomotopy` for some `r`.
 * `SmoothTwoForm.forall_shiftedCylinderFlow_eq_iff`: the rest points of the flow are the cylinders
   over `±∞` that do not depend on `s`.
+* `SmoothTwoForm.tendsto_shiftedCylinderFlow_iff_forall_tendsto_prod`: the translates of a cylinder
+  converge to a rest point exactly when its shifts and its loops do, for any set `Q`.
+* `SmoothTwoForm.IsNondegenerate.IsFloerHomotopy.isShiftedFloerCylinder_of_contMDiff_one`: `C¹`
+  solutions for the shifted data are smooth.
 * `SmoothTwoForm.IsNondegenerate.IsFloerHomotopy.compactSpace_shiftedCylinderSpace`: the space of
   shifted cylinders is compact.
-* `SmoothTwoForm.IsNondegenerate.IsFloerHomotopy.isClosedEmbedding_shiftedCylinderSpace`: its
-  topology is that of convergence of the shifts and pointwise convergence of the maps.
+* `isClosedEmbedding_fst_coe_snd_shiftedCylinderSpace`, in the namespace
+  `SmoothTwoForm.IsNondegenerate.IsFloerHomotopy`: its topology is that of convergence of
+  the shifts and pointwise convergence of the maps.
 * `SmoothTwoForm.IsNondegenerate.IsFloerHomotopy.tendstoLocallyUniformlyOn_fderiv_of_tendsto`:
   convergent shifted cylinders converge in `C¹` in the charts of `M`.
 
@@ -296,6 +304,20 @@ theorem forall_shiftedCylinderFlow_eq_iff {x : shiftedCylinderSpace ω r G J Q} 
   simp only [Subtype.ext_iff, Prod.ext_iff, fst_shiftedCylinderFlow, snd_shiftedCylinderFlow,
     EReal.translationFlow_apply]
 
+/-- **Convergence of the translates to a rest point.** Let `l` be a filter such as `atBot` or
+`atTop`, which is preserved by bounded translations. The translates of `x` converge along `l` to a
+rest point `y` exactly when the shifts of `x` converge to that of `y` and the loops `x(s, ·)`
+converge to the loop of `y`, locally uniformly. -/
+theorem tendsto_shiftedCylinderFlow_iff_forall_tendsto_prod {l : Filter ℝ}
+    (hl : ∀ s, Tendsto (fun p : ℝ × ℝ ↦ p.1 + p.2) (l ×ˢ 𝓝 s) l)
+    {x y : shiftedCylinderSpace ω r G J Q} (hy : ∀ c, shiftedCylinderFlow ω r G J Q c y = y) :
+    Tendsto (fun c ↦ shiftedCylinderFlow ω r G J Q c x) l (𝓝 y) ↔
+      Tendsto (fun c : ℝ ↦ x.val.1 + c) l (𝓝 y.val.1) ∧
+        ∀ t, Tendsto x.val.2 (l ×ˢ 𝓝 t) (𝓝 (y.val.2 (0, t))) := by
+  rw [← ContinuousMap.tendsto_translationFlow_iff hl (forall_shiftedCylinderFlow_eq_iff.1 hy).2,
+    tendsto_subtype_rng, Prod.tendsto_iff]
+  simp only [fst_shiftedCylinderFlow, snd_shiftedCylinderFlow]
+
 /-! ### Compactness for data that converge on bounded windows -/
 
 /-- Convergence of the maps `u n` along `l` on `W` to a map `v` solving the Floer equation of
@@ -479,6 +501,14 @@ theorem contMDiff_shiftPoint (h : hω.IsFloerHomotopy r G J) (σ : EReal) :
   h.contMDiff.comp ((contDiff_shiftPoint.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)
 
 omit [I.Boundaryless] [T2Space M] in
+/-- The Hamiltonians shifted by `σ`, at the height `s = 0`, are smooth. For `σ = ±∞` they are the
+Hamiltonians of the ends. -/
+theorem contMDiff_shiftPoint_zero_prodMk (h : hω.IsFloerHomotopy r G J) (σ : EReal) :
+    ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry fun t ↦ G (shiftPoint r σ (0, t))) :=
+  (h.contMDiff_shiftPoint σ).comp
+    (((contDiff_const.prodMk contDiff_id).contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)
+
+omit [I.Boundaryless] [T2Space M] in
 /-- The almost complex structures shifted by `σ` are smooth in the charts of `M`. -/
 theorem contDiffOn_shiftPoint (h : hω.IsFloerHomotopy r G J) (σ : EReal) (β : M) :
     ContDiffOn ℝ (⊤ : ℕ∞)
@@ -613,7 +643,7 @@ theorem compactSpace_shiftedCylinderSpace (h : hω.IsFloerHomotopy r G J) :
 include hα hQ in
 /-- **The topology of the space of shifted cylinders** with values in a compact set `Q` is that of
 convergence of the shifts and pointwise convergence of the maps. -/
-theorem isClosedEmbedding_shiftedCylinderSpace (h : hω.IsFloerHomotopy r G J) :
+theorem isClosedEmbedding_fst_coe_snd_shiftedCylinderSpace (h : hω.IsFloerHomotopy r G J) :
     IsClosedEmbedding fun x : shiftedCylinderSpace ω r G J Q ↦ (x.val.1, ⇑x.val.2) := by
   have := h.compactSpace_shiftedCylinderSpace hα hQ
   refine Continuous.isClosedEmbedding ?_ fun x y hxy ↦ ?_
@@ -630,7 +660,7 @@ theorem tendsto_shiftedCylinderSpace_iff (h : hω.IsFloerHomotopy r G J) {ι : T
     {x : ι → shiftedCylinderSpace ω r G J Q} {y : shiftedCylinderSpace ω r G J Q} :
     Tendsto x l (𝓝 y) ↔ Tendsto (fun i ↦ (x i).val.1) l (𝓝 y.val.1) ∧
       ∀ z, Tendsto (fun i ↦ (x i).val.2 z) l (𝓝 (y.val.2 z)) := by
-  rw [(h.isClosedEmbedding_shiftedCylinderSpace hα hQ).isInducing.tendsto_nhds_iff,
+  rw [(h.isClosedEmbedding_fst_coe_snd_shiftedCylinderSpace hα hQ).isInducing.tendsto_nhds_iff,
     nhds_prod_eq, tendsto_prod_iff', tendsto_pi_nhds]
   rfl
 
@@ -649,21 +679,32 @@ theorem tendstoLocallyUniformlyOn_fderiv_of_tendsto (h : hω.IsFloerHomotopy r G
   exact ⟨φ, hφ, hy'.2 p hp⟩
 
 omit [T2Space M] in
-/-- **Continuation cylinders are the shifted cylinders at shift `0`**: a `C¹` solution of the Floer
-equation of `(G, J)`, of period one in `t` and with values in `Q`, is smooth by elliptic
+/-- **`C¹` solutions of the Floer equation of the data shifted by `σ` are smooth.** A `C¹` solution
+of period one in `t` and with values in `Q` is a shifted cylinder at shift `σ`, by elliptic
 regularity. -/
+theorem isShiftedFloerCylinder_of_contMDiff_one (h : hω.IsFloerHomotopy r G J) {u : ℝ × ℝ → M}
+    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u) (hper : ∀ s t, u (s, t + 1) = u (s, t))
+    (huQ : ∀ z, u z ∈ Q)
+    (hfl : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (shiftPoint r σ z) (u z))
+      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ G (shiftPoint r σ w)) u z).toLinearMap) :
+    IsShiftedFloerCylinder ω r G J Q σ u := by
+  refine ⟨?_, hper, huQ, hfl⟩
+  rw [← contMDiffOn_univ]
+  exact ω.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv isOpen_univ (h.contDiffOn_shiftPoint σ)
+    (fun β ↦ contDiffOn_hamiltonianVectorFieldInChartAt_zero ω β)
+    (fun β ↦ hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := ⊤)
+      (fun z _ x ↦ h.contMDiff_shiftPoint σ (z, x)) β) hu.contMDiffOn fun z _ ↦ hfl z
+
+omit [T2Space M] in
+/-- A `C¹` solution of the Floer equation of `(G, J)`, of period one in `t` and with values in `Q`,
+is a shifted cylinder at shift `0`; in particular it is smooth. -/
 theorem isShiftedFloerCylinder_zero (h : hω.IsFloerHomotopy r G J) {u : ℝ × ℝ → M}
     (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u) (hper : ∀ s t, u (s, t + 1) = u (s, t))
     (huQ : ∀ z, u z ∈ Q)
     (hfl : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
       (ω.perturbedMFDeriv (fun _ _ ↦ 0) G u z).toLinearMap) :
-    IsShiftedFloerCylinder ω r G J Q 0 u := by
-  refine ⟨?_, hper, huQ, fun z ↦ by simpa only [shiftPoint_zero] using hfl z⟩
-  rw [← contMDiffOn_univ]
-  exact ω.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv isOpen_univ h.contDiffOn
-    (fun β ↦ contDiffOn_hamiltonianVectorFieldInChartAt_zero ω β)
-    (fun β ↦ hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := ⊤)
-      (fun z _ x ↦ h.contMDiff (z, x)) β) hu.contMDiffOn fun z _ ↦ hfl z
+    IsShiftedFloerCylinder ω r G J Q 0 u :=
+  h.isShiftedFloerCylinder_of_contMDiff_one hu hper huQ (by simpa only [shiftPoint_zero] using hfl)
 
 end IsNondegenerate.IsFloerHomotopy
 

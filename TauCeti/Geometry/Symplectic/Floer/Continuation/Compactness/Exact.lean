@@ -101,7 +101,8 @@ private theorem exists_level {ℓ : ℕ} {g : Fin (ℓ + 1) → shiftedCylinderS
     ∃ j₀ : Fin (ℓ + 1), (∃ s : ℝ, (g j₀).val.1 = s) ∧
       (∀ i ≤ j₀.castSucc, (y i).val.1 = ⊥) ∧ (∀ i > j₀.castSucc, (y i).val.1 = ⊤) ∧
       (∀ j < j₀, (g j).val.1 = ⊥) ∧ ∀ j > j₀, (g j).val.1 = ⊤ := by
-  have hcases (j : Fin (ℓ + 1)) := fst_of_mem_unstableSet_inter_stableSet (hg j)
+  have hcases (j : Fin (ℓ + 1)) :=
+    fst_eq_bot_or_eq_coe_or_eq_top_of_mem_unstableSet_inter_stableSet (hg j)
   obtain ⟨j₀, hj₀⟩ : ∃ j, ∃ s : ℝ, (g j).val.1 = s := by
     by_contra! hne
     have hbot (i : Fin (ℓ + 2)) : (y i).val.1 = ⊥ := by
@@ -157,7 +158,7 @@ private theorem exists_mem_unstableSet_inter_stableSet
     Flow.exists_mem_unstableSet_inter_stableSet_of_finite hf (Flow.antitone_apply_of_lt hlt x)
       (fun x hx ↦ by_contra fun h ↦ (Flow.apply_lt_of_not_forall_eq hlt h one_pos).ne (hx 1)) hfin
   have hfst : p.val.1 = ⊥ ∧ q.val.1 = ⊤ := by
-    rcases fst_of_mem_unstableSet_inter_stableSet hmem with h | h | h
+    rcases fst_eq_bot_or_eq_coe_or_eq_top_of_mem_unstableSet_inter_stableSet hmem with h | h | h
     · simp [hx] at h
     · exact h.2
     · simp [hx] at h
