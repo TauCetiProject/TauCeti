@@ -20,8 +20,9 @@ of the two players. When the players' strategies have sequence forms `x` and `y`
 pays the first the expected amount `Matrix.payoff G x y = x ⬝ᵥ (G *ᵥ y)`. So the game is a matrix
 game in which the players choose from the sequence-form polytopes instead of the simplices.
 
-The polytopes of forests are compact and convex, so such a game has a pair of strategies that are
-best responses to each other, and a value. If two players repeat the game with small regret against
+The polytopes of forests are compact and convex, so the maximin and minimax payoffs of such a game
+agree, and when every decision point has an action, there is a pair of strategies that are best
+responses to each other. If two players repeat the game with small regret against
 the points of their polytopes, the averages of their sequence forms are nearly such a pair. These
 are averages of sequence forms, not of behavioral strategies.
 
@@ -33,7 +34,8 @@ are averages of sequence forms, not of behavioral strategies.
 * `TauCeti.payoff_sub_payoff_le_of_sequenceForm_regret_le`: if the regrets after `T` rounds are at
   most `R₁` and `R₂`, the duality gap of the averages is at most `(R₁ + R₂) / T`.
 * `TauCeti.abs_payoff_sub_iSup_iInf_sequenceFormPolytope_le_of_regret_le`: the payoff of the
-  averages is then within `(R₁ + R₂) / T` of the value.
+  averages is then within `(R₁ + R₂) / T` of the maximin value, if the second decision process is a
+  forest. When both are, this is the common value of the minimax equality.
 
 ## References
 
@@ -109,10 +111,11 @@ theorem payoff_sub_payoff_le_of_sequenceForm_regret_le
     simp only [dotProduct, ← sum_sub_distrib]
     exact sum_congr rfl fun s _ ↦ by ring
 
-/-- **No-regret play in sequence form approximates the value.** In the situation of
+/-- **No-regret play in sequence form approximates the maximin value.** In the situation of
 `TauCeti.payoff_sub_payoff_le_of_sequenceForm_regret_le`, if the second player's decision process is
 a forest, `T ≥ 1` and the plays lie in the sequence-form polytopes, the payoff of the averages is
-within `(R₁ + R₂) / T` of the value of the game. -/
+within `(R₁ + R₂) / T` of the maximin value. If the first player's decision process is a forest too,
+this is the value of the game, by `TauCeti.iSup_iInf_payoff_sequenceFormPolytope_eq`. -/
 theorem abs_payoff_sub_iSup_iInf_sequenceFormPolytope_le_of_regret_le
     (hρ₂ : ∀ j j' a, parent₂ j = some ⟨j', a⟩ → ρ₂ j' < ρ₂ j) (hT : T ≠ 0)
     (hxs : ∀ t < T, x t ∈ sequenceFormPolytope parent₁)

@@ -36,10 +36,14 @@ For general sets `X` and `Y` of strategies:
   of `Matrix.payoff M` on nonempty compact convex sets, for the row player minimizing and
   maximizing the payoff respectively.
 * `Matrix.iSup_iInf_payoff_eq_iInf_iSup_of_isCompact`: the minimax equality on compact convex sets.
+* `Matrix.bddBelow_range_payoff_of_isBounded`, `Matrix.bddAbove_range_payoff_of_isBounded`: the
+  payoffs against a fixed strategy are bounded when the other player chooses from a bounded set.
 * `Matrix.iSup_iInf_payoff_eq_payoff_of_isBounded`,
-  `Matrix.iInf_iSup_payoff_eq_payoff_of_isBounded`,
-  `Matrix.abs_payoff_sub_iSup_iInf_le_of_isBounded`: on bounded sets, the payoff of a saddle point
-  is the value, and that of a pair with duality gap at most `ε` is within `ε` of it.
+  `Matrix.iInf_iSup_payoff_eq_payoff_of_isBounded`: the maximin value for bounded `Y`, and the
+  minimax value for bounded `X`, is the payoff of every pair of strategies that are best responses
+  to each other.
+* `Matrix.abs_payoff_sub_iSup_iInf_le_of_isBounded`: for bounded `Y`, the payoff of a pair with
+  duality gap at most `ε` is within `ε` of the maximin value.
 
 For mixed strategies:
 
@@ -233,13 +237,17 @@ theorem exists_payoff_le_and_le_payoff (M : Matrix ι κ ℝ) (hXne : X.Nonempty
     simpa using h x hx y hy
   exact ⟨a, ha, b, hb, fun x hx ↦ h' x hx b hb, fun y hy ↦ h' a ha y hy⟩
 
-private theorem bddBelow_range_payoff_of_isBounded (M : Matrix ι κ ℝ)
+/-- If the column player chooses from a bounded set `Y`, the payoffs against a fixed row strategy
+`x` are bounded below. -/
+theorem bddBelow_range_payoff_of_isBounded (M : Matrix ι κ ℝ)
     (hY : Bornology.IsBounded Y) (x : ι → ℝ) : BddBelow (range fun y : Y ↦ M.payoff x y) := by
   have h := (hY.isCompact_closure.image (by fun_prop : Continuous (M.payoff x))).bddBelow
   have := h.mono (image_mono subset_closure)
   rwa [image_eq_range] at this
 
-private theorem bddAbove_range_payoff_of_isBounded (M : Matrix ι κ ℝ)
+/-- If the row player chooses from a bounded set `X`, the payoffs against a fixed column strategy
+`y` are bounded above. -/
+theorem bddAbove_range_payoff_of_isBounded (M : Matrix ι κ ℝ)
     (hX : Bornology.IsBounded X) (y : κ → ℝ) : BddAbove (range fun x : X ↦ M.payoff x y) := by
   have h := (hX.isCompact_closure.image (by fun_prop : Continuous (M.payoff · y))).bddAbove
   have := h.mono (image_mono subset_closure)

@@ -221,22 +221,21 @@ noncomputable def kuhnBehavior₂ : KuhnPoint → Fin 2 → ℝ
   | .inl c => ![1 - ![1 / 3, 0, 1] c, ![1 / 3, 0, 1] c]
   | .inr c => ![1 - ![0, 1 / 3, 1] c, ![0, 1 / 3, 1] c]
 
+@[simp]
 theorem kuhnBehavior₁_inl (α : ℝ) (c : Fin 3) :
     kuhnBehavior₁ α (.inl c) = ![1 - ![α, 0, 3 * α] c, ![α, 0, 3 * α] c] := (rfl)
 
+@[simp]
 theorem kuhnBehavior₁_inr (α : ℝ) (c : Fin 3) :
     kuhnBehavior₁ α (.inr c) = ![1 - ![0, α + 1 / 3, 1] c, ![0, α + 1 / 3, 1] c] := (rfl)
 
+@[simp]
 theorem kuhnBehavior₂_inl (c : Fin 3) :
     kuhnBehavior₂ (.inl c) = ![1 - ![1 / 3, 0, 1] c, ![1 / 3, 0, 1] c] := (rfl)
 
+@[simp]
 theorem kuhnBehavior₂_inr (c : Fin 3) :
     kuhnBehavior₂ (.inr c) = ![1 - ![0, 1 / 3, 1] c, ![0, 1 / 3, 1] c] := (rfl)
-
-/-- Playing action `1` with probability `p ∈ [0, 1]` is a mixed strategy over two actions. -/
-private theorem vec_one_sub_mem_simplex {p : ℝ} (hp : p ∈ Set.Icc 0 1) :
-    ![1 - p, p] ∈ simplex (Fin 2) := by
-  simpa [mem_simplex_iff, Fin.forall_fin_two] using hp.symm
 
 /-- For `α ∈ [0, 1/3]`, the weights `kuhnBehavior₁ α` are a behavioral strategy. -/
 theorem kuhnBehavior₁_mem_simplex {α : ℝ} (hα : α ∈ Set.Icc 0 (1 / 3)) (j : KuhnPoint) :
@@ -244,19 +243,19 @@ theorem kuhnBehavior₁_mem_simplex {α : ℝ} (hα : α ∈ Set.Icc 0 (1 / 3)) 
   obtain ⟨h0, h1⟩ := hα
   rcases j with c | c
   · rw [kuhnBehavior₁_inl]
-    exact vec_one_sub_mem_simplex ⟨by fin_cases c <;> simp <;> linarith,
+    exact vec_one_sub_mem_simplex_iff.2 ⟨by fin_cases c <;> simp <;> linarith,
       by fin_cases c <;> simp <;> linarith⟩
   · rw [kuhnBehavior₁_inr]
-    exact vec_one_sub_mem_simplex ⟨by fin_cases c <;> simp; linarith,
+    exact vec_one_sub_mem_simplex_iff.2 ⟨by fin_cases c <;> simp; linarith,
       by fin_cases c <;> simp; linarith⟩
 
 /-- The weights `kuhnBehavior₂` are a behavioral strategy. -/
 theorem kuhnBehavior₂_mem_simplex (j : KuhnPoint) : kuhnBehavior₂ j ∈ simplex (Fin 2) := by
   rcases j with c | c
   · rw [kuhnBehavior₂_inl]
-    exact vec_one_sub_mem_simplex ⟨by fin_cases c <;> simp, by fin_cases c <;> norm_num⟩
+    exact vec_one_sub_mem_simplex_iff.2 ⟨by fin_cases c <;> simp, by fin_cases c <;> norm_num⟩
   · rw [kuhnBehavior₂_inr]
-    exact vec_one_sub_mem_simplex ⟨by fin_cases c <;> simp, by fin_cases c <;> norm_num⟩
+    exact vec_one_sub_mem_simplex_iff.2 ⟨by fin_cases c <;> simp, by fin_cases c <;> norm_num⟩
 
 /-- The sequence form of the first player's strategy `TauCeti.kuhnBehavior₁ α`. -/
 noncomputable def kuhnStrategy₁ (α : ℝ) : KuhnSeq → ℝ
@@ -269,17 +268,36 @@ noncomputable def kuhnStrategy₂ : KuhnSeq → ℝ
   | none => 1
   | some ⟨j, a⟩ => kuhnBehavior₂ j a
 
+@[simp]
+theorem kuhnStrategy₁_none (α : ℝ) : kuhnStrategy₁ α none = 1 := (rfl)
+
+@[simp]
+theorem kuhnStrategy₁_inl (α : ℝ) (c : Fin 3) (a : Fin 2) :
+    kuhnStrategy₁ α (some ⟨.inl c, a⟩) = kuhnBehavior₁ α (.inl c) a := (rfl)
+
+@[simp]
+theorem kuhnStrategy₁_inr (α : ℝ) (c : Fin 3) (a : Fin 2) :
+    kuhnStrategy₁ α (some ⟨.inr c, a⟩) =
+      kuhnBehavior₁ α (.inl c) 0 * kuhnBehavior₁ α (.inr c) a := (rfl)
+
+@[simp]
+theorem kuhnStrategy₂_none : kuhnStrategy₂ none = 1 := (rfl)
+
+@[simp]
+theorem kuhnStrategy₂_some (j : KuhnPoint) (a : Fin 2) :
+    kuhnStrategy₂ (some ⟨j, a⟩) = kuhnBehavior₂ j a := (rfl)
+
 /-- `kuhnStrategy₁ α` is the sequence form of `kuhnBehavior₁ α`. -/
 theorem isSequenceForm_kuhnStrategy₁ (α : ℝ) :
     IsSequenceForm kuhnParent₁ (kuhnBehavior₁ α) (kuhnStrategy₁ α) where
-  apply_none := by simp [kuhnStrategy₁]
-  apply_some j a := by rcases j with c | c <;> simp [kuhnStrategy₁]
+  apply_none := by simp
+  apply_some j a := by rcases j with c | c <;> simp
 
 /-- `kuhnStrategy₂` is the sequence form of `kuhnBehavior₂`. -/
 theorem isSequenceForm_kuhnStrategy₂ :
     IsSequenceForm kuhnParent₂ kuhnBehavior₂ kuhnStrategy₂ where
-  apply_none := by simp [kuhnStrategy₂]
-  apply_some j a := by simp [kuhnStrategy₂]
+  apply_none := by simp
+  apply_some j a := by simp
 
 /-- For `α ∈ [0, 1/3]`, `kuhnStrategy₁ α` lies in the first player's sequence-form polytope. -/
 theorem kuhnStrategy₁_mem {α : ℝ} (hα : α ∈ Set.Icc 0 (1 / 3)) :
@@ -312,8 +330,7 @@ theorem neg_one_div_eighteen_le_payoff_kuhnStrategy₁ {α : ℝ} (hα : α ∈ 
   have hK0 := hy0 (some ⟨.inl 2, 0⟩)
   have e (j : KuhnPoint) : y (some ⟨j, 1⟩) = 1 - y (some ⟨j, 0⟩) := by linarith [hysum j]
   simp only [e] at hQ hJ
-  simp [payoff_kuhnPayoff_eq_sum, Fin.sum_univ_three, kuhnWin_def, kuhnStrategy₁,
-    kuhnBehavior₁_inl, kuhnBehavior₁_inr, e]
+  simp [payoff_kuhnPayoff_eq_sum, Fin.sum_univ_three, kuhnWin_def, e]
   linarith
 
 /-- The strategy `kuhnStrategy₂` of the second player holds the first player to at most `-1/18` in
@@ -327,8 +344,7 @@ theorem payoff_kuhnStrategy₂_le_neg_one_div_eighteen {x : KuhnSeq → ℝ}
   have hr (c : Fin 3) :
       x (some ⟨.inr c, 0⟩) + x (some ⟨.inr c, 1⟩) = x (some ⟨.inl c, 0⟩) := by
     simpa using hxsum (.inr c)
-  simp [payoff_kuhnPayoff_eq_sum, Fin.sum_univ_three, kuhnWin_def, kuhnStrategy₂,
-    kuhnBehavior₂_inl, kuhnBehavior₂_inr]
+  simp [payoff_kuhnPayoff_eq_sum, Fin.sum_univ_three, kuhnWin_def]
   -- The deviations of the first player that lose against `kuhnStrategy₂`: calling with the jack,
   -- betting with the queen and folding with the king.
   linarith [hl 0, hl 1, hl 2, hr 0, hr 1, hr 2, hx0 (some ⟨.inr 0, 1⟩), hx0 (some ⟨.inl 1, 1⟩),
@@ -339,12 +355,11 @@ the first player `-1/18`. -/
 @[simp]
 theorem payoff_kuhnStrategy₁_kuhnStrategy₂ (α : ℝ) :
     kuhnPayoff.payoff (kuhnStrategy₁ α) kuhnStrategy₂ = -1 / 18 := by
-  simp [payoff_kuhnPayoff_eq_sum, Fin.sum_univ_three, kuhnWin_def, kuhnStrategy₁, kuhnStrategy₂,
-    kuhnBehavior₁_inl, kuhnBehavior₁_inr, kuhnBehavior₂_inl, kuhnBehavior₂_inr]
+  simp [payoff_kuhnPayoff_eq_sum, Fin.sum_univ_three, kuhnWin_def]
   ring
 
-/-- **The value of Kuhn poker** for the first player is `-1/18`. It is attained by
-`kuhnStrategy₁ α`, for every `α ∈ [0, 1/3]`, and `kuhnStrategy₂`. -/
+/-- **The value of Kuhn poker** for the first player is `-1/18`: this is the maximin
+payoff over the two sequence-form polytopes. -/
 theorem kuhnPoker_value :
     ⨆ x : sequenceFormPolytope kuhnParent₁, ⨅ y : sequenceFormPolytope kuhnParent₂,
       kuhnPayoff.payoff x y = -1 / 18 := by
