@@ -15,7 +15,6 @@ import TauCeti.Algebra.Field.LinearFractional
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.ReImTopology
 import TauCeti.Analysis.Normed.Module.Connected
-import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Basic.Complex.PartialFractions
 import TauCeti.LinearAlgebra.Complex.Finrank
 

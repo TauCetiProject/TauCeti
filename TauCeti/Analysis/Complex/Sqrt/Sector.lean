@@ -61,12 +61,10 @@ open scoped Real in
 /-- For `arg s ∈ (-π/2, π/2]`, we have `(√z / s) ^ e = z ^ (e / 2) s ^ (-e)` for all `z` and `e`. -/
 theorem sqrt_div_cpow (z : ℂ) {s : ℂ} (hs : arg s ∈ Set.Ioc (-(π / 2)) (π / 2))
     (e : ℂ) : (sqrt z / s) ^ e = z ^ (e / 2) * s ^ (-e) := by
-  have hsπ : arg s ≠ π := by linarith [hs.2, Real.pi_pos]
   have harg : arg (sqrt z) = arg z / 2 := by rw [← log_im, log_sqrt, div_ofNat_im, log_im]
-  have hmem : arg (sqrt z) + arg s⁻¹ ∈ Set.Ioc (-π) π := by
-    rw [harg, arg_inv, ite_eq_right hsπ]
+  have hmem : arg (sqrt z) - arg s ∈ Set.Ioc (-π) π := by
+    rw [harg]
     constructor <;> linarith [neg_pi_lt_arg z, arg_le_pi z, hs.1, hs.2]
-  rw [div_eq_mul_inv, Complex.mul_cpow hmem, sqrt_cpow,
-    Complex.inv_cpow s e hsπ, cpow_neg]
+  rw [TauCeti.div_cpow_of_arg_sub_arg_mem hmem, sqrt_cpow, cpow_neg, div_eq_mul_inv]
 
 end Complex
