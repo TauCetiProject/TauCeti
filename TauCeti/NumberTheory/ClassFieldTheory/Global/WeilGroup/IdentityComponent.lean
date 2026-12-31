@@ -7,10 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Norm
 public import TauCeti.Topology.Algebra.Group.Connected
-import TauCeti.FieldTheory.Galois.GaloisClosure
-import TauCeti.FieldTheory.KrullTopology
-import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.RayClassField
-import TauCeti.NumberTheory.NumberField.Global.Ideles.IdentityComponent.ClassGroup
+import TauCeti.NumberTheory.ClassFieldTheory.GlobalExistence.Existence
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.QuotientKerEquiv
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 import TauCeti.Topology.Instances.NNReal
@@ -24,10 +21,10 @@ Let `K` be a number field with global Weil group `W_K`. This file proves that th
 
 An element `w` of the kernel has its image in the subgroup `C_L` of `W_{L/K}`, for every finite
 Galois extension `L/K`. It is also in the kernel over every larger `M`, so this image is a norm from
-`C_M`. The ray class fields of `L` have the ray subgroups of `C_L` as norm groups, and the
-intersection of the ray subgroups is the identity component of `C_L`. Hence `w` lies in every open
-subgroup of `W_K`, and in a locally compact group the open subgroups intersect in the identity
-component.
+`C_M`. By the existence theorem of global class field theory every open subgroup of `C_L` contains
+the norm group of some `M`. In a locally compact group the open subgroups intersect in the identity
+component, so the image of `w` lies in the identity component of `C_L`. Hence `w` lies in every open
+subgroup of `W_K`, and so in the identity component of `W_K`.
 
 The homomorphism has dense image. It is surjective because the elements of norm one already have
 dense image, and they form a compact group.
@@ -83,21 +80,24 @@ theorem _root_.AlgHom.exists_mem_connectedComponentOfOne_inl_eq_globalWeilToRela
       (relativeGlobalWeilExtension K L).inl c = ι.globalWeilToRelative w := by
   obtain ⟨c, hc⟩ := exists_inl_eq_globalWeilToRelative ι hw
   refine ⟨c, ?_, hc⟩
-  rw [← iInf_raySubgroup, Subgroup.mem_iInf]
-  intro 𝔪
-  -- The class `c` is a norm from a finite Galois extension `M/K` containing the ray class field.
-  obtain ⟨M, j, rfl, ⟨f⟩⟩ :=
-    ι.exists_finiteGaloisIntermediateField_val_comp_eq_and_nonempty_algHom (rayClassField 𝔪)
-  let _ := j.toRingHom.toAlgebra
-  obtain ⟨d, hd⟩ := exists_inl_eq_globalWeilToRelative M.toIntermediateField.val hw
-  have hb :=
-    M.toIntermediateField.val.exists_relativeGlobalWeilTransition_globalWeilToRelative_eq_conj j
-  obtain ⟨b, hb⟩ := hb
+  refine Subgroup.mem_connectedComponentOfOne_iff_forall_openSubgroup.2 fun U ↦ ?_
+  -- The class `c` is a norm from a finite extension `M/L`, Galois over `K`, whose norm group lies
+  -- in `U`.
+  obtain ⟨M, _, _, _, _, _, _, hM⟩ := exists_isGalois_range_ideleClassNormMap_le K U.isOpen
+  let _ := ι.toRingHom.toAlgebra
+  have : IsScalarTower K L (SeparableClosure K) := .of_algHom ι
+  let f : M →ₐ[L] SeparableClosure K := IsSepClosed.lift
+  have hf : (f.restrictScalars K).comp (IsScalarTower.toAlgHom K L M) = ι :=
+    AlgHom.ext f.commutes
+  obtain ⟨d, hd⟩ := exists_inl_eq_globalWeilToRelative (f.restrictScalars K) hw
+  obtain ⟨b, hb⟩ :=
+    (f.restrictScalars K).exists_relativeGlobalWeilTransition_globalWeilToRelative_eq_conj
+      (IsScalarTower.toAlgHom K L M)
   have h := hb w
-  rw [← hd, ← hc, j.relativeGlobalWeilTransition_inl, ← map_inv, ← map_mul, ← map_mul,
+  rw [hf, ← hd, ← hc, AlgHom.relativeGlobalWeilTransition_toAlgHom,
+    relativeGlobalWeilTransition_inl, ← map_inv, ← map_mul, ← map_mul,
     (relativeGlobalWeilExtension K L).inl_injective.eq_iff, mul_inv_cancel_comm b c] at h
-  rw [← range_ideleClassNormMap_rayClassField]
-  exact range_ideleClassNormMap_le_of_algHom f ⟨d, h⟩
+  exact hM ⟨d, h⟩
 
 variable (K)
 
