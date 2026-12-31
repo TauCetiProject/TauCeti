@@ -167,14 +167,22 @@ theorem waveFrontSet_localOperatorDualCLM_mapLinearMap_subset (T : BundleTest I 
   rw [← precompCompactConvergenceCLM_mapCLM_eq_localOperatorDualCLM]
   exact waveFrontSet_precompCompactConvergenceCLM_mapCLM_subset hϕ T
 
+omit [LindelofSpace M] in
 /-- **Contractions do not enlarge wave front sets.** The wave front set of the contraction
 `φ ↦ T (φ s)` of a functional `T` on the bundle tests of `V₂` with a smooth section `s` lies in that
 of `T`. -/
 theorem waveFrontSet_smulSectionDualCLM_subset (s : Cₛ^∞⟮I; F₂, V₂⟯)
     (T : BundleTest I F₂ V₂ →L_c[ℝ] 𝕜) :
     waveFrontSet I (smulSectionDualCLM s T) ⊆ waveFrontSet I T := by
-  rw [smulSectionDualCLM_eq_localOperatorDualCLM]
-  exact waveFrontSet_localOperatorDualCLM_mapLinearMap_subset _ T
+  -- The contraction is the composite of `T` with the bundle map `r ↦ r • s`.
+  have h : smulSectionDualCLM s T = (mapCLM (fun x ↦ LinearMap.toSpanSingleton ℝ (V₂ x) (s x))
+      (ContMDiffSection.contMDiff_toSpanSingleton_totalSpace s)).precompCompactConvergenceCLM
+        𝕜 T := by
+    ext φ
+    rw [smulSectionDualCLM_apply, ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply]
+    exact congrArg T (BundleTest.ext fun x ↦ by simp)
+  rw [h]
+  exact waveFrontSet_precompCompactConvergenceCLM_mapCLM_subset _ T
 
 section
 
@@ -297,62 +305,62 @@ variable {𝕂 : Type*} [NontriviallyNormedField 𝕂] [NormedAlgebra ℝ 𝕂]
   [∀ x, TopologicalSpace (V x)] [FiberBundle F V] [VectorBundle ℝ F V] [VectorBundle 𝕂 F V]
   [ContMDiffVectorBundle ∞ F V I]
 
-omit [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ] in
-/-- The multiple `s ↦ T (c s)` is the transpose of the bundle map `v ↦ c v` applied to `T`. -/
-private theorem precompSMulCLM_eq_localOperatorDualCLM (c : 𝕂) (T : BundleTest I F V →L_c[ℝ] 𝕜) :
-    CompactConvergenceCLM.precompSMulCLM (RingHom.id ℝ) 𝕜 c T = localOperatorDualCLM
-      (ContMDiffSection.mapLinearMap (fun x ↦ DistribSMul.toLinearMap ℝ (V x) c)
-        (contMDiff_distribSMul_toLinearMap I F V c)) (fun _ _ ↦
-        ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq _ _) T := by
-  ext s
-  rw [CompactConvergenceCLM.precompSMulCLM_apply, localOperatorDualCLM_apply,
-    ← mapCLM_eq_localOperatorCLM, mapCLM_distribSMul_toLinearMap]
-
+omit [LindelofSpace M] in
 /-- For an invariant notion of microlocal regularity `P`, a nonzero multiple `s ↦ T (c s)` of a
 functional `T` satisfies `P` at a covector exactly when `T` does. -/
 theorem isMicrolocallyAt_precompSMulCLM_iff (hP : IsInvariantMicrolocalRegularity P) {c : 𝕂}
     (hc : c ≠ 0) {T : BundleTest I F V →L_c[ℝ] 𝕜} :
     IsMicrolocallyAt P (CompactConvergenceCLM.precompSMulCLM (RingHom.id ℝ) 𝕜 c T) x ξ ↔
       IsMicrolocallyAt P T x ξ := by
-  rw [precompSMulCLM_eq_localOperatorDualCLM]
-  exact isMicrolocallyAt_localOperatorDualCLM_mapLinearMap_iff _
-    (ψ := fun x ↦ DistribSMul.toLinearMap ℝ (V x) c⁻¹)
-    (contMDiff_distribSMul_toLinearMap I F V c⁻¹) (fun _ v ↦ smul_inv_smul₀ hc v) hP
+  -- The multiple `s ↦ T (a s)` is the composite of `T` with the bundle map `v ↦ a v`.
+  have key (a : 𝕂) {S : BundleTest I F V →L_c[ℝ] 𝕜} (hS : IsMicrolocallyAt P S x ξ) :
+      IsMicrolocallyAt P (CompactConvergenceCLM.precompSMulCLM (RingHom.id ℝ) 𝕜 a S) x ξ := by
+    have h : CompactConvergenceCLM.precompSMulCLM (RingHom.id ℝ) 𝕜 a S =
+        (mapCLM (fun x ↦ DistribSMul.toLinearMap ℝ (V x) a)
+          (contMDiff_distribSMul_toLinearMap I F V a)).precompCompactConvergenceCLM 𝕜 S := by
+      ext s
+      rw [CompactConvergenceCLM.precompSMulCLM_apply,
+        ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply,
+        mapCLM_distribSMul_toLinearMap]
+    rw [h]
+    exact hS.precompCompactConvergenceCLM_mapCLM _ hP
+  refine ⟨fun h ↦ ?_, key c⟩
+  simpa [← ContinuousLinearMap.comp_apply, ← CompactConvergenceCLM.precompSMulCLM_mul, hc]
+    using key c⁻¹ h
 
+omit [LindelofSpace M] in
 /-- A nonzero multiple `s ↦ T (c s)` of a functional `T` has the wave front set of `T`. -/
 @[simp]
 theorem waveFrontSet_precompSMulCLM {c : 𝕂} (hc : c ≠ 0) (T : BundleTest I F V →L_c[ℝ] 𝕜) :
     waveFrontSet I (CompactConvergenceCLM.precompSMulCLM (RingHom.id ℝ) 𝕜 c T) =
       waveFrontSet I T := by
-  rw [precompSMulCLM_eq_localOperatorDualCLM]
-  exact waveFrontSet_localOperatorDualCLM_mapLinearMap _
-    (ψ := fun x ↦ DistribSMul.toLinearMap ℝ (V x) c⁻¹)
-    (contMDiff_distribSMul_toLinearMap I F V c⁻¹) (fun _ v ↦ smul_inv_smul₀ hc v) T
+  ext p
+  simp only [mem_waveFrontSet_iff, isMicrolocallySmoothAt_def,
+    isMicrolocallyAt_precompSMulCLM_iff isInvariantMicrolocalRegularity_isMicrolocallySmoothAt hc]
 
 section
 
 variable [MeasurableSpace E] [BorelSpace E]
 
+omit [LindelofSpace M] in
 /-- A nonzero multiple `s ↦ T (c s)` of a functional `T` has the `H^s` wave front set of `T`. -/
 @[simp]
 theorem sobolevWaveFrontSet_precompSMulCLM (r : ℝ) {c : 𝕂} (hc : c ≠ 0)
     (T : BundleTest I F V →L_c[ℝ] 𝕜) :
     sobolevWaveFrontSet I r (CompactConvergenceCLM.precompSMulCLM (RingHom.id ℝ) 𝕜 c T) =
       sobolevWaveFrontSet I r T := by
-  rw [precompSMulCLM_eq_localOperatorDualCLM]
-  exact sobolevWaveFrontSet_localOperatorDualCLM_mapLinearMap _
-    (ψ := fun x ↦ DistribSMul.toLinearMap ℝ (V x) c⁻¹)
-    (contMDiff_distribSMul_toLinearMap I F V c⁻¹) (fun _ v ↦ smul_inv_smul₀ hc v) r T
+  ext p
+  simp only [mem_sobolevWaveFrontSet_iff, isMicrolocallySobolevAt_def,
+    isMicrolocallyAt_precompSMulCLM_iff
+      (isInvariantMicrolocalRegularity_isMicrolocallySobolevAt r) hc]
 
+omit [LindelofSpace M] in
 /-- A nonzero multiple `s ↦ T (c s)` of a functional `T` has the singular support of `T`. -/
 @[simp]
 theorem singularSupport_precompSMulCLM {c : 𝕂} (hc : c ≠ 0) (T : BundleTest I F V →L_c[ℝ] 𝕜) :
     singularSupport I (CompactConvergenceCLM.precompSMulCLM (RingHom.id ℝ) 𝕜 c T) =
       singularSupport I T := by
-  rw [precompSMulCLM_eq_localOperatorDualCLM]
-  exact singularSupport_localOperatorDualCLM_mapLinearMap _
-    (ψ := fun x ↦ DistribSMul.toLinearMap ℝ (V x) c⁻¹)
-    (contMDiff_distribSMul_toLinearMap I F V c⁻¹) (fun _ v ↦ smul_inv_smul₀ hc v) T
+  rw [← proj_image_waveFrontSet, ← proj_image_waveFrontSet, waveFrontSet_precompSMulCLM hc]
 
 end
 
