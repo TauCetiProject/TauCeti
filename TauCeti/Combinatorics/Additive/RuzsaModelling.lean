@@ -216,12 +216,15 @@ theorem exists_isAddFreimanIso_zmod {G : Type*} [AddCommGroup G] [IsAddTorsionFr
   have : HasUniqueDiv H := IsAddTorsionFree.hasUniqueDiv
   -- a homomorphism `f : H → ℤ` vanishing at no nonzero element of `k • A₀ - k • A₀`
   obtain ⟨f, hf⟩ := LinearMap.exists_forall_apply_ne
-    (fun x : ((k • A₀ - k • A₀).erase 0 : Finset H) ↦ Module.Dual.eval ℤ H x) 0 fun x ↦
-      Module.Projective.exists_dual_ne_zero ℤ (ne_of_mem_erase x.property)
-  have hfiso : IsAddFreimanIso k (A₀ : Set H) (f '' A₀) f :=
-    (f.toAddMonoidHom.isAddFreimanIso_image_iff hk).2 fun x hx hfx ↦ by
-      by_contra h0
-      exact hf ⟨x, mem_erase.2 ⟨h0, by rw [← mem_coe]; push_cast; exact hx⟩⟩ hfx
+    (fun x : ((k • A₀ - k • A₀).erase 0 : Finset H) ↦ Module.Dual.eval ℤ H x) 0 fun x ↦ by
+      simpa only [Module.Dual.eval_apply, Pi.zero_apply] using
+        Module.Projective.exists_dual_ne_zero ℤ (ne_of_mem_erase x.property)
+  have hf' : ∀ x ∈ k • A₀ - k • A₀, f x = 0 → x = 0 := fun x hx hfx ↦ by
+    by_contra h0
+    exact hf ⟨x, mem_erase.2 ⟨h0, hx⟩⟩ (by rw [Module.Dual.eval_apply, hfx, Pi.zero_apply])
+  have hfiso : IsAddFreimanIso k (A₀ : Set H) (f '' A₀) f := by
+    rw [← LinearMap.toAddMonoidHom_coe, AddMonoidHom.isAddFreimanIso_image_iff _ hk]
+    exact fun x hx hfx ↦ hf' x (by rw [← mem_coe]; push_cast; exact hx) hfx
   have hcard : #(k • A₀.image f - k • A₀.image f) ≤ q := by
     rw [← image_nsmul_sub_nsmul f]
     refine card_image_le.trans (le_trans (le_of_eq ?_) hq)
@@ -260,16 +263,16 @@ theorem exists_isAddFreimanIso_mkQ (K : Type*) {V : Type*} [DivisionRing K] [Fin
       IsAddFreimanIso k (A : Set V) (W.mkQ '' A) W.mkQ := by
   obtain ⟨W, hW, hfin, hcard⟩ :=
     (k • A - k • A).exists_submodule_finite_quotient_forall_mem_eq_zero (K := K)
-  refine ⟨W, hfin, hcard.trans ?_,
-    (W.mkQ.toAddMonoidHom.isAddFreimanIso_image_iff hk).2 fun x hx hxW ↦ hW x ?_ ?_⟩
+  refine ⟨W, hfin, hcard.trans ?_, ?_⟩
   · rcases A.eq_empty_or_nonempty with rfl | hA
     · simp [nsmul_empty hk]
     · obtain ⟨x, hx⟩ := hA.nsmul (n := k)
       rw [card_erase_of_mem (mem_sub.2 ⟨x, hx, x, hx, sub_self x⟩)]
-  · rw [← mem_coe]
+  · rw [← LinearMap.toAddMonoidHom_coe, AddMonoidHom.isAddFreimanIso_image_iff _ hk]
+    refine fun x hx hxW ↦ hW x ?_ (by simpa using hxW)
+    rw [← mem_coe]
     push_cast
     exact hx
-  · simpa using hxW
 
 /-- **Ruzsa's modelling lemma** for vector spaces over a finite field `K`, with a simpler bound: if
 `k ≠ 0`, then a nonempty finite set `A` is Freiman isomorphic of order `k` to its image in a finite
