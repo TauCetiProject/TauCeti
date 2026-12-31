@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
-# An algebra over its tensor product with a subring of scalars
+# The algebra structure of an `S`-algebra `B` over `S ⊗[R] B`
 
 For a tower `R → S → B` of commutative semirings, `B` is an algebra over `S ⊗[R] B` through the
 multiplication map `s ⊗ b ↦ s b` (`Algebra.TensorProduct.mulLeft`). The structures of `B` as an

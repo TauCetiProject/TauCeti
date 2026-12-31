@@ -371,8 +371,8 @@ variable {O O' D : Type u} [CommRing O] [CommRing O'] [Algebra O O'] [Ring D] [A
   [Fintype κ] (h : CyclicAlgebraPresentation σ π n D) (b : κ → O') (S R : Type u) [CommRing S]
   [Algebra O S] [CommRing R] [Algebra O R] [Algebra S R] [IsScalarTower O S R]
 
-/-- **The Eisenstein model depends only on the base change of `D` to `R`.** For `O → S → R`, the
-Eisenstein models over `R` of `S ⊗[O] D` and of `D` are isomorphic. -/
+/-- **Base change of the coefficients of the Eisenstein model.** For `O → S → R`, the Eisenstein
+models over `R` of `S ⊗[O] D` and of `D` are isomorphic. -/
 noncomputable def eisensteinModelBaseChangeIso :
     eisensteinModel R (h.baseChange S) (fun k ↦ 1 ⊗ₜ b k) ≅ eisensteinModel R h b :=
   eqToIso (by rw [eisensteinModel, ← baseChange_drinfeldDatum]) ≪≫

@@ -36,7 +36,9 @@ the embeddings of `W` if `W / Z` is a finite étale Galois extension and `R` is 
 (`TauCeti.Algebra.IsFiniteEtaleTorsor.bijective_productLeftAlgHom_pi`). The structure map
 `φ₀ : B → R` restricts to `ψ i₀` on `W`. The algebra `D` over `B` has a presentation
 `Π c = σ(c) Π`, `Π ^ n = π`, `D = B' ⊕ B' Π ⊕ ⋯ ⊕ B' Π ^ (n - 1)`
-(`TauCeti.CyclicAlgebraPresentation`), where `B'` has rank `n` over `B`.
+(`TauCeti.CyclicAlgebraPresentation`), where `B'` has rank `n` over `B`. The determinant condition
+is imposed on a finite family `b` in `B'`, which generates `B'` as a `B`-algebra and has `1` in the
+`Z`-span of its image in `D`.
 
 The rank function of Rapoport and Zink enters through monic polynomials `a i` over `R`: in their
 notation `a i` is the product of the linear factors `X - φ(ϖ)` over the embeddings `φ` of `F` which
@@ -48,7 +50,7 @@ extend `ψ i` and at which the rank function has the value `n`. Its value at `φ
 
 Over an `R`-algebra `A` a point (`TauCeti.AlgebraicGeometry.IsRapoportZinkDetPoint`) is a submodule
 `N` of `A ⊗[Z] D` stable under left multiplication by `D`, whose quotient `L` is finite projective
-of rank `n + n ^ 2 * ∑ᶠ i, deg (a i)`, such that the elements of `B'` have a prescribed determinant
+of rank `n + n ^ 2 * ∑ᶠ i, deg (a i)`, such that the elements `b k` have a prescribed determinant
 polynomial on `L`, and such that, for the submodules `L i` of `L` on which `W` acts through `ψ i`,
 
 * `a i (ϖ)` is zero on `L i` for `i ≠ i₀`;
@@ -341,7 +343,6 @@ theorem rapoportZinkSplitting_tmul (x : B) (r : R) :
 omit [Algebra B R] [IsScalarTower Z B R] [DecidableEq ι] in
 /-- On `B` the isomorphism `TauCeti.AlgebraicGeometry.rapoportZinkSplitting` applies the maps `ψ i`
 to the coefficients of polynomials. -/
-@[simp]
 theorem rapoportZinkSplitting_algebraMap (x : B) :
     rapoportZinkSplitting hB hψ (algebraMap B (B ⊗[Z] R) x) = hB.toPiAdjoinRoot ψ x := by
   simp [Algebra.TensorProduct.algebraMap_apply]
@@ -530,9 +531,11 @@ variable (hn : ∀ q, Module.rankAtStalk (R := B) B' q = n) (hb : Algebra.adjoin
 over an `R`-algebra `A` of the base change along `φ₀ : B → R` of the Drinfeld local model of `D` are
 the submodules of `A ⊗[Z] D` which satisfy the Eisenstein conditions of Rapoport and Zink and, in
 place of their rank condition, the determinant condition for
-`TauCeti.AlgebraicGeometry.rapoportZinkDetPoly`. It is not proved here that the two conditions are
-equivalent. The bijection is natural in `A`
-(`TauCeti.AlgebraicGeometry.rapoportZinkDetHomEquiv_apply_of_comp`). -/
+`TauCeti.AlgebraicGeometry.rapoportZinkDetPoly`, which is imposed on the family `b` in `B'`. The
+hypotheses are that `B'` has rank `n` over `B` (`hn`), that `b` generates `B'` as a `B`-algebra
+(`hb`), and that `1` is in the `Z`-span of the image of `b` in `D` (`hb₁`). It is not proved here
+that the determinant condition and the rank condition are equivalent. The bijection is natural in
+`A` (`TauCeti.AlgebraicGeometry.rapoportZinkDetHomEquiv_apply_of_comp`). -/
 noncomputable def rapoportZinkDetHomEquiv {A : Type u} [CommRing A] [Algebra R A] [Algebra Z A]
     [IsScalarTower Z R A] :
     (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶ eisensteinModel R h b) ≃

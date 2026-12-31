@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.ExteriorPower.Basic
 public import Mathlib.RingTheory.AdjoinRoot
 public import TauCeti.AlgebraicGeometry.LocalModel.Eisenstein.Pair
 
@@ -26,20 +25,18 @@ maximal unramified subextension of a finite extension `F` of `F₀`, and `p i` i
 of the minimal polynomial of a uniformizer of `F`. It is the product of the linear factors of the
 embeddings of `F` which extend `i`. The rank function takes the value `1` at one embedding, whose
 linear factor is `q i₀`, and the values `n` and `0` at the others, whose linear factors have the
-products `a i` and `c i`. The product of the rings `R[X] ⧸ (p i)` is then the base
-change to `R` of the ring of integers of `F`, by
-`IsAdjoinRoot.bijective_productLeftAlgHom_toPiAdjoinRoot`.
+products `a i` and `c i`. The product of the rings `R[X] ⧸ (p i)` is then the base change to `R` of
+the ring of integers of `F`, by `IsAdjoinRoot.bijective_productLeftAlgHom_toPiAdjoinRoot`.
 
 The Eisenstein conditions of Rapoport and Zink are stated for each index `i` separately. By
 `AlgHom.apply_mul_eq_zero_and_exteriorPower_map_eq_zero_iff_single`,
-`AlgHom.apply_single_mk_eq_zero_iff` and `AlgHom.exteriorPower_map_apply_single_mk_eq_zero_iff` they
-are equivalent to the two conditions `u v = 0` and `⋀ ^ k u = 0` on the whole quotient.
+`AlgHom.apply_single_mk_eq_zero_iff` and `AlgHom.exteriorPower_map_apply_single_mk_eq_zero_iff`, in
+`TauCeti.RingTheory.AdjoinRoot.Pi`, they are equivalent to the two conditions `u v = 0` and
+`⋀ ^ k u = 0` on the whole quotient.
 
 ## Main results
 
 * `TauCeti.isEisensteinPair_adjoinRoot`: the Eisenstein pair of a family of factorizations.
-* `AlgHom.apply_mul_eq_zero_and_exteriorPower_map_eq_zero_iff_single`: the Eisenstein conditions on
-  a module over a product of rings, in terms of the components of `u` and `v`.
 
 ## References
 
@@ -50,13 +47,12 @@ are equivalent to the two conditions `u v = 0` and `⋀ ^ k u = 0` on the whole 
 
 public section
 
-open Polynomial TensorProduct LinearMap
+open Polynomial
 
 namespace TauCeti
 
-variable {R ι : Type*} [CommRing R] [Finite ι] [DecidableEq ι] {i₀ : ι}
+variable {R ι : Type*} [CommRing R] [Finite ι] {i₀ : ι}
 
-omit [DecidableEq ι] in
 /-- **The Eisenstein pair of a family of factorizations.** Let `p i = q i * a i * c i` be
 polynomials over `R` with all `a i` monic, `q i₀ = X - x` and `q i = 1` for `i ≠ i₀`. If the product
 of the rings `R[X] ⧸ (p i)` maps to `R` by evaluating the component `i₀` at `x`, then the classes of
@@ -93,38 +89,3 @@ theorem isEisensteinPair_adjoinRoot {x : R} {p q a c : ι → R[X]}
     exact ⟨c i * w, (ha i).isRegular.left (by linear_combination hw + w * hp i)⟩
 
 end TauCeti
-
-section Product
-
-variable {R ι : Type*} [CommSemiring R] [_root_.Finite ι] [DecidableEq ι] {i₀ : ι}
-  {S : ι → Type*} [∀ i, Semiring (S i)] [∀ i, Algebra R (S i)] {A L : Type*} [CommRing A]
-  [Algebra R A] [AddCommGroup L] [Module R L] [Module A L] [IsScalarTower R A L]
-
-/-- **The Eisenstein conditions over a product of rings.** Let a product of rings `S i` act on a
-module `L` over an `R`-algebra `A`, and let `v` be a family with `v i = 1` for `i ≠ i₀`. Then `u v`
-and `⋀ ^ k u` act as zero on `L` if and only if the same holds for the components of `u v` and of
-`u` at `i₀`, and the component of `u` at every other index acts as zero. -/
-theorem AlgHom.apply_mul_eq_zero_and_exteriorPower_map_eq_zero_iff_single
-    (ρ : (∀ i, S i) →ₐ[R] Module.End A L) (u : ∀ i, S i) {v : ∀ i, S i} (hv : ∀ i ≠ i₀, v i = 1)
-    (k : ℕ) :
-    (ρ (u * v) = 0 ∧ exteriorPower.map k (ρ u) = 0) ↔
-      (∀ i ≠ i₀, ρ (Pi.single i (u i)) = 0) ∧ ρ (Pi.single i₀ (u i₀ * v i₀)) = 0 ∧
-        exteriorPower.map k (ρ (Pi.single i₀ (u i₀))) = 0 := by
-  have := Fintype.ofFinite ι
-  have hsum (y : ∀ i, S i) : ρ y = ∑ i, ρ (Pi.single i (y i)) := by
-    rw [← map_sum, Finset.univ_sum_single]
-  -- the condition `ρ y = 0` can be tested on the components of `y`
-  have hcomp (y : ∀ i, S i) : ρ y = 0 ↔ ∀ i, ρ (Pi.single i (y i)) = 0 := by
-    refine ⟨fun H i ↦ ?_, fun H ↦ by rw [hsum]; exact Finset.sum_eq_zero fun i _ ↦ H i⟩
-    rw [show Pi.single i (y i) = y * Pi.single i 1 by rw [← Pi.single_mul_right, mul_one],
-      map_mul, H, zero_mul]
-  have hsplit : (∀ i, ρ (Pi.single i ((u * v) i)) = 0) ↔
-      (∀ i ≠ i₀, ρ (Pi.single i (u i)) = 0) ∧ ρ (Pi.single i₀ (u i₀ * v i₀)) = 0 := by
-    refine ⟨fun H ↦ ⟨fun i hi ↦ by simpa [hv i hi] using H i, H i₀⟩, fun H i ↦ ?_⟩
-    obtain rfl | hi := eq_or_ne i i₀
-    exacts [H.2, by simpa [hv i hi] using H.1 i hi]
-  rw [hcomp, hsplit, and_assoc]
-  refine and_congr_right fun H ↦ ?_
-  rw [hsum u, Finset.sum_eq_single i₀ (fun i _ hi ↦ H i hi) (by simp)]
-
-end Product
