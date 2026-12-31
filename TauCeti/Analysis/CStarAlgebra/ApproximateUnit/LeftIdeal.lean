@@ -7,13 +7,12 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.ApproximateUnit
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
-import Mathlib.Analysis.Normed.Operator.Mul
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 import Mathlib.Topology.MetricSpace.UniformConvergence
 import TauCeti.Algebra.Algebra.Spectrum.Quasispectrum
 import TauCeti.Algebra.Star.Submodule
 import TauCeti.Analysis.CStarAlgebra.ApproximateUnit.Basic
-import TauCeti.Analysis.Normed.Operator.Dense.Basic
+import TauCeti.Analysis.Normed.Ring.Lipschitz
 import TauCeti.Topology.Algebra.Star.SelfAdjoint
 
 /-!
@@ -281,13 +280,9 @@ theorem exists_isIncreasingApproximateUnit_of_dense (L : Submodule ℂ A)
     (hL : ∀ a : A, ∀ x ∈ L, a * x ∈ L) (hd : Dense (L : Set A)) :
     ∃ l : Filter A, l.IsIncreasingApproximateUnit ∧ ∀ᶠ e in l, e ∈ L := by
   obtain ⟨l, hl, hmem, hpos, hnorm, hright, -⟩ := L.exists_rightApproximateUnit hL
-  -- Right multiplications by contractions are uniformly bounded, so `x * e → x` extends from `L`.
-  have hmul (x : A) : Tendsto (x * ·) l (𝓝 x) := by
-    simpa using ContinuousLinearMap.tendsto_apply_of_dense hd
-      (f := fun e ↦ (ContinuousLinearMap.mul ℂ A).flip e) (g := ContinuousLinearMap.id ℂ A)
-      (hnorm.mono fun e he ↦ ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun y ↦ by
-        simpa using (norm_mul_le y e).trans (mul_le_of_le_one_right (norm_nonneg y) he))
-      (fun y hy ↦ by simpa using hright y hy) x
+  have hmul (x : A) : Tendsto (x * ·) l (𝓝 x) :=
+    TauCeti.tendsto_mul_left_of_mem_closure (K := 1) (hnorm.mono fun _ he ↦ by exact_mod_cast he)
+      hright (hd x)
   exact ⟨l, .of_tendsto_mul_right hpos hnorm
     ((CStarAlgebra.tendsto_mul_left_iff_tendsto_mul_right
       (hpos.mono fun _ ↦ IsSelfAdjoint.of_nonneg)).1 hmul), hmem⟩
