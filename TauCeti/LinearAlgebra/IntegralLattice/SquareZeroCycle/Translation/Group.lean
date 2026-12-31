@@ -19,39 +19,48 @@ isometries rotating the components that move every vector of `K` by a multiple o
 `L` is nondegenerate, these are the rotations acting trivially on `R`, and each `g ∈ 𝒯` has a
 translation functional `Λ(g) ∈ R^*` with `g(κ) = κ + Λ(g)(κbar) δ` on `K`.
 
-The pair `(Λ(g), rot(g))` determines `g`. When `δ` has a partner `e` with `e · δ = 1` and `E`
-is even, the possible pairs are exactly the values of `w ↦ (-(w · -)|_R, c(w))` on `E`, where
-`c` is the weighted pairing. Since the kernel of this map is `Mbar`, the translation group is
-isomorphic to `E / Mbar ≅ δ^⊥ / M`. It is abelian, and every functional on `R` is a translation
-functional when `L` is unimodular and `E` is even. The translations fixing every component
-have functionals exactly `b(R)`, where `b(η)(κ) = -(η · κ)`. The isometries acting trivially
-on `K` are the translations with `Λ(g) = 0`, so they form a cyclic group of order the
-saturation index `s`.
+For nondegenerate `L`, the pair `(Λ(g), rot(g))` determines `g`, so `𝒯` is abelian. Every
+functional on `R` is a translation functional when `L` is unimodular and `E` is even.
 
-These are the lattice statements behind the translations `a ↦ a · φ(δ)^λ`, `λ ∈ R^*`, of the
-periods of a cycle pair with `D² = 0`: by
+The remaining results assume that `L` is nondegenerate, that `δ` has a partner `e` with
+`e · δ = 1`, and that `E` is even. Under these hypotheses, the possible pairs are exactly the
+values of `w ↦ (-(w · -)|_R, c(w))` on `E`, where `c` is the weighted pairing. Since the
+kernel of this map is `Mbar`, the translation group is isomorphic to `E / Mbar ≅ δ^⊥ / M`. The
+translations fixing every component have functionals exactly `b(R)`, where
+`b(η)(κ) = -(η · κ)`. The isometries rotating the components and fixing `K` pointwise are the
+translations with `Λ(g) = 0`, and they form a group whose order is the saturation index `s`.
+
+These are the lattice statements behind the translations of the periods of a cycle pair with
+`D² = 0` by functionals `λ ∈ R^*`: by
 `SquareZeroCycle.map_carrierEquiv_eq_add_translationHom_smul`, precomposing a homomorphism
-`a` on `K` with `g ∈ 𝒯` adds `Λ(g)(κbar) • a(δ)`.
+`a` on `K` with `g ∈ 𝒯` sends `a` to `κ ↦ a(κ) + Λ(g)(κbar) • a(δ)`.
 
 ## Main definitions
 
 * `SquareZeroCycle.translationSubgroup`: the subgroup `𝒯` of rotations moving every vector of
   `K` by a multiple of `δ`; for nondegenerate `L`, the rotations acting trivially on `R`.
-* `SquareZeroCycle.translationHom`: the translation functional `Λ : 𝒯 → R^*`.
-* `SquareZeroCycle.translationSubgroupEquiv`: the isomorphism `𝒯 ≅ δ^⊥ / M`, sending `g` to the
-  class of the displacement `g(e) - e` of any vector with `e · δ = 1`.
+* `SquareZeroCycle.translationHom`: the translation functional `Λ : 𝒯 → R^*`, for
+  nondegenerate `L`.
+* `SquareZeroCycle.translationSubgroupEquiv`: the isomorphism `𝒯 ≅ δ^⊥ / M` when `L` is
+  nondegenerate, `δ` has a partner `e` with `e · δ = 1`, and `E` is even, sending `g` to the
+  class of the displacement `g(e) - e` of any such `e`.
 
 ## Main statements
 
+All of these assume that `L` is nondegenerate.
+
 * `SquareZeroCycle.translationHom_prod_rotationHom_injective`: `g ↦ (Λ(g), rot(g))` is
   injective, so `𝒯` is abelian.
-* `SquareZeroCycle.exists_translationHom_eq_and_rotationHom_eq_iff`: its image is the image of
-  `E` under `w ↦ (-(w · -)|_R, c(w))`.
+* `SquareZeroCycle.exists_translationHom_eq_and_rotationHom_eq_iff`: when `δ` has a partner
+  `e` with `e · δ = 1` and `E` is even, its image is the image of `E` under
+  `w ↦ (-(w · -)|_R, c(w))`.
 * `SquareZeroCycle.translationHom_surjective`: `Λ(𝒯) = R^*` for unimodular `L` with `E` even.
-* `SquareZeroCycle.exists_translationHom_eq_and_rotationHom_eq_one_iff`: the translations fixing
-  every component have functionals `b(R)`.
-* `SquareZeroCycle.natCard_ker_cycleOrthogonalRestrictHom`: the isometries rotating the
-  components and fixing `K` pointwise form a group of order `s`.
+* `SquareZeroCycle.exists_translationHom_eq_and_rotationHom_eq_one_iff`: when `δ` has a partner
+  `e` with `e · δ = 1` and `E` is even, the translations fixing every component have
+  functionals `b(R)`.
+* `SquareZeroCycle.natCard_ker_cycleOrthogonalRestrictHom`: when `δ` has a partner `e` with
+  `e · δ = 1` and `E` is even, the isometries rotating the components and fixing `K` pointwise
+  form a group of order `s`.
 
 ## References
 
