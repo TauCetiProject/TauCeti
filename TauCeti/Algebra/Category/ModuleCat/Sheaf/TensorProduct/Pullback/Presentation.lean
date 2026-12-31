@@ -51,10 +51,13 @@ namespace TauCeti.SheafOfModules
 
 variable (I : Type u)
 
-/-- Pullback preserves the tensor product with a free left factor of any rank. -/
-theorem isIso_pullback_δ_free (N : SheafOfModules.{u} (ringCatSheaf S)) :
+omit [IsIso (pullbackObjUnitToUnit φ)] in
+/-- Pullback preserves the tensor product of `N` with a free left factor of any rank, provided that
+the unit comparison `φ^*S ⟶ R` becomes invertible after tensoring with `φ^*N`. -/
+theorem isIso_pullback_δ_free (N : SheafOfModules.{u} (ringCatSheaf S))
+    [IsIso (pullbackObjUnitToUnit φ ▷ (pullback φ).obj N)] :
     IsIso (Functor.OplaxMonoidal.δ (pullback φ) (free I) N) := by
-  have : IsIso (Functor.OplaxMonoidal.η (pullback φ)) := by
+  have : IsIso (Functor.OplaxMonoidal.η (pullback φ) ▷ (pullback φ).obj N) := by
     rw [pullback_η φ]
     infer_instance
   exact Functor.OplaxMonoidal.isIso_δ_of_isColimit_left (pullback φ)

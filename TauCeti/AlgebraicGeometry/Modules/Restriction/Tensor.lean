@@ -107,6 +107,7 @@ lemma restrictFunctorIsoPullback_inv_app_tensor (M N : Y.Modules) :
   have hσ : conjugateEquiv (restrictAdjunction j) (pullbackPushforwardAdjunction j) σ = 𝟙 _ := by
     simp [σ, restrictFunctorIsoPullback, Adjunction.leftAdjointUniq]
   have h := Adjunction.app_tensor_comp_δ_of_conjugateEquiv _ _ hσ M N
+    (NatTrans.IsMonoidal.tensor _ _)
   have hd : δ (restrictFunctor j) M N = inv (μ (restrictFunctor j) M N) := by
     rw [Adjunction.leftAdjointOplaxMonoidal_δ]
     exact ((restrictAdjunction j).inv_μ_eq_homEquiv_symm

@@ -8,7 +8,6 @@ module
 public import Mathlib.CategoryTheory.Adjunction.Unique
 public import Mathlib.CategoryTheory.Localization.Adjunction
 public import TauCeti.CategoryTheory.Localization.Monoidal.Functor
-import TauCeti.CategoryTheory.Monoidal.Functor
 
 /-!
 # Uniqueness of monoidal structures through a localization
@@ -66,7 +65,7 @@ theorem eq_functorMonoidalOfComp_toLaxMonoidal [h : F.LaxMonoidal]
     (he : (Lifting.iso L W G F).hom.IsMonoidal) :
     h = (functorMonoidalOfComp L W F G).toLaxMonoidal := by
   have := Localization.essSurj L W
-  exact LaxMonoidal.ext_of_essSurj L fun X Y ↦
+  exact LaxMonoidal.ext_of_retractClosure_eq_top L.retractClosure_essImage_eq_top fun X Y ↦
     (μ_eq_of_isMonoidal L W F G he X Y).trans (functorMonoidalOfComp_μ L W F G X Y).symm
 
 /-- **Uniqueness of the lifted monoidal structure**: `functorMonoidalOfComp L W F G` is the only

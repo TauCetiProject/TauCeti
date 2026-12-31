@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Restriction.Basic
 public import TauCeti.CategoryTheory.Localization.Monoidal.Functor
-import TauCeti.CategoryTheory.Monoidal.Functor
 
 /-!
 # Restriction as a symmetric monoidal functor
@@ -579,7 +578,8 @@ theorem _root_.SheafOfModules.overFunctor_comp_forget_ε :
   have h : (inferInstance : (_root_.SheafOfModules.overFunctor.{u} (ringCatSheaf R) X ⋙
         targetForget).LaxMonoidal) =
       (inferInstance : ((sourceForget) ⋙ presheafRestriction).LaxMonoidal) :=
-    Functor.LaxMonoidal.ext_of_essSurj (𝟭 _) fun M N ↦
+    Functor.LaxMonoidal.ext_of_retractClosure_eq_top (𝟭 _).retractClosure_essImage_eq_top
+      fun M N ↦
       _root_.SheafOfModules.overFunctor_comp_forget_μ X M N
   -- Reading the unit of the second structure as the unit of the second functor uses the same
   -- definitional equality.
