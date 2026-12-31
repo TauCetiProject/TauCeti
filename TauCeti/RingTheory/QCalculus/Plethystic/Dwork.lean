@@ -128,13 +128,11 @@ private theorem exists_X_mul_map_coeff_adamsExpand_plethysticLog_eq {q : Rˣ}
         φ (coeff n (adamsExpand ψ r (plethysticLog ψ F))) =
       ofPowerSeries ℤ K (PowerSeries.map (algebraMap S K) g) := by
   let G : PowerSeries S →+* K⸨X⸩ := (ofPowerSeries ℤ K).comp (PowerSeries.map (algebraMap S K))
-  have hG (f : PowerSeries S) : G f = ofPowerSeries ℤ K (PowerSeries.map (algebraMap S K) f) :=
-    rfl
   obtain ⟨k, rfl⟩ | h := exists_nsmul_eq_or_coeff_adamsExpand_eq_zero ψ r n
   swap
-  · exact ⟨0, by rw [h, map_zero, mul_zero, map_zero, map_zero]⟩
+  · exact ⟨0, by simp [h]⟩
   rw [coeff_adamsExpand_nsmul]
-  -- The unit `ζ + x` of `S⟦x⟧` is sent to `q`.
+  -- `φ` sends `q` to the unit `ζ + x` of `S⟦x⟧`.
   have hζ1 : IsUnit ζ := by
     rcases eq_or_ne m 0 with rfl | hm0
     · have := subsingleton_of_zero_eq_one (isUnit_zero_iff.1 (by simpa using hm))
@@ -142,24 +140,25 @@ private theorem exists_X_mul_map_coeff_adamsExpand_plethysticLog_eq {q : Rˣ}
     · exact .of_pow_eq_one (Polynomial.pow_eq_one_of_isRoot_cyclotomic hζ) hm0
   have hζu : IsUnit (PowerSeries.C ζ + PowerSeries.X : PowerSeries S) :=
     PowerSeries.isUnit_iff_constantCoeff.2 (by simpa using hζ1)
-  have hw : Units.map (G : PowerSeries S →* K⸨X⸩) hζu.unit = Units.map (φ : R →* K⸨X⸩) q :=
-    Units.ext (by simp [G, hφ])
   -- `ψ_r L_k` is a Laurent polynomial in `q ^ r`, so its expansion is a power series `c`.
   obtain ⟨P, hP⟩ := hF.plethysticCoeff_mem k
   have hψP : φ (ψ r (plethysticCoeff ψ q F k)) =
       G (LaurentPolynomial.eval₂ (Int.castRingHom _) (hζu.unit ^ (r : ℕ)) P) := by
     rw [← hP, ← RingHom.comp_apply, LaurentPolynomial.hom_eval₂, LaurentPolynomial.hom_eval₂,
-      RingHom.ext_int (G.comp _) ((φ.comp (ψ r)).comp _), map_pow, hw, ← map_pow]
+      RingHom.ext_int (G.comp _) ((φ.comp (ψ r)).comp _)]
     congr 2
-    exact Units.ext (by simp [hq])
+    exact Units.ext (by simp [G, hq, hφ])
   -- Divide by `(ζ + x) ^ r - 1`, which divides `x`.
   obtain ⟨d, hd⟩ := PowerSeries.C_add_X_pow_sub_one_dvd_X_of_isRoot_cyclotomic hm hζ hr
   refine ⟨d * LaurentPolynomial.eval₂ (Int.castRingHom _) (hζu.unit ^ (r : ℕ)) P, ?_⟩
-  have hX : ofPowerSeries ℤ K PowerSeries.X = G PowerSeries.X := by simp [G]
-  rw [plethysticCoeff_def, map_mul, map_sub, map_one, hq, map_mul, map_sub, map_pow, map_one,
-    hφ] at hψP
-  rw [← hG, map_mul, ← hψP, hX, hd, map_mul, map_sub, map_pow, map_one]
-  simp only [G, RingHom.comp_apply, map_add, PowerSeries.map_C, PowerSeries.map_X]
+  have hX : ofPowerSeries ℤ K PowerSeries.X =
+      G ((PowerSeries.C ζ + PowerSeries.X) ^ (r : ℕ) - 1) * G d := by
+    rw [← map_mul, ← hd]
+    simp [G]
+  change _ = G (d * _)
+  rw [hX, map_mul, ← hψP, plethysticCoeff_def]
+  simp only [G, RingHom.comp_apply, map_mul, map_sub, map_pow, map_one, map_add, hq, hφ,
+    PowerSeries.map_C, PowerSeries.map_X]
   ring
 
 variable {ψ}
@@ -198,20 +197,18 @@ theorem IsPlethysticAdmissible.exists_map_coeff_logOf_adamsExpand_sub_nsmul_logO
       rw [← map_natCast (HahnSeries.C : K →+* K⸨X⸩), HahnSeries.C_apply, single_mul_single,
         add_zero, one_mul]
     rw [hp', mul_assoc, ← h, ← mul_assoc, hsingle, one_mul]
-  rw [coeff_logOf_adamsExpand_sub_nsmul_logOf ψ hF.constantCoeff_eq_one, map_neg, map_nsmul,
-    map_sum, nsmul_eq_mul, mul_neg, mul_left_comm, mul_sum, map_neg, map_sum, map_neg, map_sum,
-    mul_neg]
-  refine congrArg (fun x ↦ -(((p : ℕ) : K⸨X⸩) * x)) (sum_congr rfl fun r hr ↦ ?_)
+  rw [coeff_logOf_adamsExpand_sub_nsmul_logOf ψ hF.constantCoeff_eq_one]
+  simp only [map_neg, map_sum, map_mul, map_natCast, nsmul_eq_mul, mul_neg, mul_sum,
+    mul_left_comm _ ((p : ℕ) : K⸨X⸩), PowerSeries.map_C]
+  refine congrArg Neg.neg (sum_congr rfl fun r hr ↦ ?_)
   have hur : ((u r : Sˣ) : S) = r := hu r (hs hr).2
   -- The image of `C u_r⁻¹` is the inverse of `r`.
   have hinv : ofPowerSeries ℤ K (PowerSeries.C (algebraMap S K ((u r)⁻¹ : Sˣ))) * (r : K⸨X⸩) =
       1 := by
-    rw [← map_natCast (ofPowerSeries ℤ K) r, ← map_mul, ← map_natCast (PowerSeries.C (R := K)) r,
-      ← map_mul, ← map_natCast (algebraMap S K) r, ← hur, ← map_mul, Units.inv_mul, map_one,
-      map_one, map_one]
-  rw [TauCeti.map_inv_natCast_smul_eq_mul φ hinv, mul_left_comm,
-    hg r (by rw [PNat.toPNat'_coe (hs hr).1, ← hur]; exact Units.isUnit _), map_mul, map_mul,
-    PowerSeries.map_C]
+    simp [← hur, ← map_natCast (ofPowerSeries ℤ K), ← map_natCast (PowerSeries.C (R := K)),
+      ← map_natCast (algebraMap S K), ← map_mul]
+  rw [TauCeti.map_inv_natCast_smul_eq_mul φ hinv, mul_left_comm (ofPowerSeries ℤ K _),
+    hg r (by rw [PNat.toPNat'_coe (hs hr).1, ← hur]; exact Units.isUnit _)]
 
 /-- **Integrality of the Dwork logarithm**, for the whole series: under the hypotheses of
 `MvPowerSeries.IsPlethysticAdmissible.exists_map_coeff_logOf_adamsExpand_sub_nsmul_logOf_eq`, the
