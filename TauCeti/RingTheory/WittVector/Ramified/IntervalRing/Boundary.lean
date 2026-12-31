@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.TeichmullerMon
 
 import TauCeti.Algebra.Order.GroupWithZero.Pow
 import TauCeti.Analysis.Normed.Group.Ultra
+import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Glue
 import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Injective
 import TauCeti.Topology.MetricSpace.Ultra.Completion
@@ -56,6 +57,9 @@ the finite sums of monomials `πⁱ [a]`
   `B_[r,q r]` in terms of `ρ` and `φ`.
 * `TauCeti.RamifiedWittVector.exists_boundaryFrobenius_add_boundaryRestrict_eq_norm_le`: the
   splitting of a function on the boundary circle.
+* `TauCeti.RamifiedWittVector.exists_forall_boundaryFrobenius_add_boundaryRestrict_eq_norm_le`: the
+  same splitting with a choice of the threshold for which `ρ a` and `φ b` are small on the scales
+  `w ^ (-n)` and `w ^ n`, for `0 < w < 1`.
 * `TauCeti.RamifiedWittVector.exists_norm_sub_algebraMap_add_boundaryRestrict_sub_lt`: up to a
   small error, a function of norm less than one on the boundary circle is the sum of `π` times a
   bounded vector and of `ρ v - πᵉ φ v`, if the `q`-th power map of `A` is surjective.
@@ -204,6 +208,46 @@ theorem exists_boundaryFrobenius_add_boundaryRestrict_eq_norm_le {δ : ℝ} (hδ
   · rwa [map_neg, ← sub_eq_add_neg]
   · rwa [boundaryRestrict_apply]
   · rwa [map_neg, norm_neg, boundaryFrobenius_apply, norm_intervalRingFrobenius]
+
+variable (hpow hπ hc hr) in
+/-- **Splitting a function on the boundary circle at the scales `w ^ n`.** For `0 < w < 1` there is
+`θ < 1` such that for every `n`, every function `y` on the circle is a sum `φ a + ρ b`, where
+`w ^ n * ‖ρ a‖` is at most `θ ^ n * ‖y‖` and `‖φ b‖` is at most `(θ * w) ^ n * ‖y‖`, and where the
+norms of `a` and `b` are at most a multiple of `‖y‖`. So for large `n`, both `ρ a` and `φ b` are
+small on the scales `w ^ (-n)` and `w ^ n`. -/
+theorem exists_forall_boundaryFrobenius_add_boundaryRestrict_eq_norm_le {w : ℝ} (hw : 0 < w)
+    (hw1 : w < 1) :
+    ∃ θ : ℝ, 0 < θ ∧ θ < 1 ∧ ∀ n : ℕ, ∃ C : ℝ, 0 ≤ C ∧ ∀ y : B₀, ∃ a b : B₁,
+      boundaryFrobenius hpow hπ hc hr a + boundaryRestrict hpow hπ hc hr b = y ∧
+      w ^ n * ‖boundaryRestrict hpow hπ hc hr a‖ ≤ θ ^ n * ‖y‖ ∧
+      ‖boundaryFrobenius hpow hπ hc hr b‖ ≤ (θ * w) ^ n * ‖y‖ ∧
+      ‖a‖ ≤ C * ‖y‖ ∧ ‖b‖ ≤ C * ‖y‖ := by
+  have hq : (1 : ℝ) < q := Nat.one_lt_cast.2 Finite.one_lt_card
+  have : (0 : ℝ) < q := one_pos.trans hq
+  -- Choose the threshold `δ` such that both error terms are smaller than the scale `w` allows.
+  obtain ⟨δ, hδ, h₂, h₁⟩ := Real.exists_rpow_lt_and_lt_rpow hw hw1 (a := r - r / q)
+    (b := q * r - r) (sub_pos.2 (lt_mul_of_one_lt_left hr hq)) (by
+      have : r - r / q = (q * r - r) / q := by field_simp
+      rw [this]
+      exact div_lt_self (sub_pos.2 (lt_mul_of_one_lt_left hr hq)) hq)
+  have h₁' : w * δ ^ (r / q - r) < 1 := by
+    rwa [← neg_sub r, Real.rpow_neg hδ.le, ← div_eq_mul_inv, div_lt_one (by positivity)]
+  obtain ⟨θ, hθ, hθ1⟩ := exists_between (max_lt h₁' ((div_lt_one hw).2 h₂))
+  have hθ0 : 0 < θ := (by positivity : 0 < w * δ ^ (r / q - r)).trans (max_lt_iff.1 hθ).1
+  replace h₁ : w * δ ^ (r / q - r) ≤ θ := (max_lt_iff.1 hθ).1.le
+  replace h₂ : δ ^ (q * r - r) ≤ θ * w := ((div_lt_iff₀ hw).1 (max_lt_iff.1 hθ).2).le
+  refine ⟨θ, hθ0, hθ1, fun n ↦ ⟨max (max ((δ ^ n) ^ (r / q - r)) 1) (max 1 ((δ ^ n) ^ (q * r - r))),
+    by positivity, fun y ↦ ?_⟩⟩
+  obtain ⟨a, b, h, ha, hb, ha', hb'⟩ :=
+    exists_boundaryFrobenius_add_boundaryRestrict_eq_norm_le (pow_pos hδ n) y
+  refine ⟨a, b, h, ?_, hb.trans ?_,
+    ha'.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg y)),
+    hb'.trans (mul_le_mul_of_nonneg_right (le_max_right _ _) (norm_nonneg y))⟩
+  · calc _ ≤ w ^ n * ((δ ^ n) ^ (r / q - r) * ‖y‖) := by gcongr
+      _ = (w * δ ^ (r / q - r)) ^ n * ‖y‖ := by rw [← Real.rpow_pow_comm hδ.le]; ring
+      _ ≤ _ := by gcongr
+  · rw [← Real.rpow_pow_comm hδ.le]
+    gcongr
 
 /-- The splitting `exists_norm_sub_algebraMap_add_boundaryRestrict_sub_lt` for a monomial `πⁱ [a]`
 with `i ≤ 0` and `a = b ^ q`. If `πᵉ φ (πⁱ [a])` is small, then take `v = πⁱ [a]`. Otherwise
