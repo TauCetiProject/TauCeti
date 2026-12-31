@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.ContinuousLinearMap
-public import Mathlib.MeasureTheory.Constructions.Polish.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.MeasureTheory.Measure.Restrict
 public import TauCeti.MeasureTheory.Measure.Subtype
@@ -58,8 +57,7 @@ determined by its restrictions to the sets of an open cover of `W`
   so bounds on the masses of balls give bounds on the masses of compact sets of pairs
   (`Euclidean.iSup_measure_ne_top_of_weight_ball_le`).
 * `Euclidean.measurableEmbedding_prodMap_subtypeVal`: the inclusion of `W × G(E, k)` in
-  `E × (E →L[ℝ] E)` is a measurable embedding. The Grassmannian is a standard Borel space
-  (`Euclidean.standardBorelSpace_grassmannian`).
+  `E × (E →L[ℝ] E)` is a measurable embedding.
 * `Euclidean.weight_lt_top_of_isCompact`: `‖V‖` is finite on the compact subsets of `W`, in
   particular on the open balls whose closure lies in `W` (`Euclidean.weight_ball_ne_top`).
   Read on `W`, as `(Euclidean.weight V).comap (↑)`, it is a Radon measure on `W`
@@ -299,12 +297,6 @@ theorem ae_mem_support_weight [SecondCountableTopology E] :
   ae_of_ae_weight Measure.support_mem_ae
 
 /-! ### Restriction to an open subset: weight, support and gluing -/
-
-omit [BorelSpace E] in
-/-- The Grassmannian `G(E, k)`, a compact set of operators, is a standard Borel space. -/
-instance standardBorelSpace_grassmannian [FiniteDimensional ℝ E] :
-    StandardBorelSpace (grassmannian ℝ E k) :=
-  isClosed_grassmannian.measurableSet.standardBorel
 
 omit [BorelSpace E] in
 /-- The position-plane carrier embeds measurably into the product with the space of

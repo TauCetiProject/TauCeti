@@ -56,17 +56,6 @@ namespace MeasureTheory.Measure
 
 variable {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
 
-/-- If the first marginal of `ρ` is σ-finite, then so is that of its restriction to any set. -/
-instance sigmaFinite_fst_restrict (ρ : Measure (α × β)) [SigmaFinite ρ.fst] (s : Set (α × β)) :
-    SigmaFinite (ρ.restrict s).fst :=
-  sigmaFinite_of_le ρ.fst (map_mono restrict_le_self measurable_fst)
-
-/-- If the first marginal of `ρ` is σ-finite, then so is that of any finite multiple of `ρ`. -/
-instance sigmaFinite_fst_smul (ρ : Measure (α × β)) [SigmaFinite ρ.fst] (c : ℝ≥0) :
-    SigmaFinite (c • ρ).fst := by
-  rw [fst_smul]
-  infer_instance
-
 /-- A strictly positive finite weight depending only on the first coordinate does not change
 whether a kernel disintegrates a joint measure. -/
 theorem withDensity_fst_compProd_eq_iff (ρ : Measure (α × β)) [SFinite ρ.fst]

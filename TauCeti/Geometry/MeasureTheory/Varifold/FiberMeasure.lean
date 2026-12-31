@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.MeasureTheory.Varifold.Rectifiable.Varifold
-public import TauCeti.MeasureTheory.Measure.Prod.CompactSpace
+public import TauCeti.MeasureTheory.Measure.Prod.Marginal
 public import TauCeti.Probability.Kernel.Disintegration.SigmaFinite
+public import TauCeti.Topology.Grassmannian.StarProjection.StandardBorel
 import Mathlib.MeasureTheory.Covering.BesicovitchVectorSpace
 import TauCeti.MeasureTheory.Covering.Besicovitch
 import TauCeti.Probability.Kernel.Composition.MeasureCompProd

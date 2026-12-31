@@ -9,7 +9,6 @@ public import Mathlib.MeasureTheory.Covering.Besicovitch
 public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 public import Mathlib.Topology.ContinuousMap.Basic
-import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 import TauCeti.Analysis.Convex.PartitionOfUnity
 import TauCeti.MeasureTheory.Covering.Besicovitch
 import TauCeti.MeasureTheory.Integral.Average
