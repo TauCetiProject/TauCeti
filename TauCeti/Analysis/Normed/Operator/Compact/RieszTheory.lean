@@ -10,6 +10,7 @@ import Mathlib.RingTheory.Finiteness.Cofinite
 import TauCeti.Analysis.Normed.Module.RieszLemma
 import TauCeti.Analysis.Normed.Operator.ClosedRange
 import TauCeti.Analysis.Normed.Operator.Compact.Eigenspace
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 import TauCeti.LinearAlgebra.End.RangePow
 
 /-!
@@ -57,8 +58,8 @@ consequence `IsCompactOperator.exists_dist_lt_of_norm_le`.
 * `IsCompactOperator.finiteDimensional_ker_one_sub`: `ker (1 - K)` is finite dimensional. This
   holds on any Hausdorff topological vector space.
 * `IsCompactOperator.finiteDimensional_ker_pow_one_sub`: `ker ((1 - K) ^ n)` is finite dimensional.
-* `ContinuousLinearMap.ker_smul_one_sub`: for `c ≠ 0`, `ker (c - T) = ker (1 - c⁻¹ T)`, and
-  `IsCompactOperator.finiteDimensional_ker_smul_one_sub`: so `ker (c - K)` is finite dimensional.
+* `IsCompactOperator.finiteDimensional_ker_smul_one_sub`: for `c ≠ 0`, `ker (c - K)` is finite
+  dimensional.
 * `IsCompactOperator.isClosed_range_one_sub`: `range (1 - K)` is closed; neither `X` nor `𝕜` need
   be complete.
 * `IsCompactOperator.isClosed_range_pow_one_sub`: `range ((1 - K) ^ n)` is closed.
@@ -105,21 +106,6 @@ theorem _root_.IsCompactOperator.isCompactOperator_one_sub_pow (hK : IsCompactOp
   exact hK.clm_comp _
 
 end Pow
-
-section Rescaling
-
-variable {𝕜 M : Type*} [Field 𝕜] [TopologicalSpace M] [AddCommGroup M] [IsTopologicalAddGroup M]
-  [Module 𝕜 M] [ContinuousConstSMul 𝕜 M]
-
-/-- For a scalar `c ≠ 0`, the nullspace of `c - T` is that of `1 - c⁻¹ T`, since
-`c - T = c (1 - c⁻¹ T)`. -/
-theorem _root_.ContinuousLinearMap.ker_smul_one_sub {c : 𝕜} (hc : c ≠ 0) (T : M →L[𝕜] M) :
-    LinearMap.ker ((c • 1 - T : M →L[𝕜] M) : M →ₗ[𝕜] M) =
-      LinearMap.ker ((1 - c⁻¹ • T : M →L[𝕜] M) : M →ₗ[𝕜] M) := by
-  conv_lhs => rw [← smul_inv_smul₀ hc T, ← smul_sub]
-  rw [ContinuousLinearMap.toLinearMap_smul, LinearMap.ker_smul _ _ hc]
-
-end Rescaling
 
 section Kernel
 

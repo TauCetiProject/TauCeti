@@ -16,6 +16,7 @@ import TauCeti.Analysis.Normed.Operator.Compact.Basic
 import TauCeti.Analysis.Normed.Operator.Compact.Decomposition
 import TauCeti.LinearAlgebra.SesquilinearForm.NumericalQuotient.Basic
 import TauCeti.LinearAlgebra.SesquilinearForm.Separating
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 /-!
 # The Fredholm alternative in dual systems
@@ -52,6 +53,9 @@ is needed. The four equivalent conditions need no completeness of the scalar fie
   Fredholm's first and second theorems for a degenerate pairing with closed radicals, when `A`
   and `B` vanish on the radicals. The proof passes to the nondegenerate pairing
   `TauCeti.numericalPairing` induced on the quotients by the radicals.
+* `LinearMap.finrank_ker_smul_one_sub_eq_of_ker_le`,
+  `LinearMap.exists_smul_sub_eq_iff_pairing_of_ker_le`: the same for `c - A` and `c - B`, for any
+  scalar `c ≠ 0`, by applying them to `c⁻¹ A` and `c⁻¹ B`.
 
 ## References
 
@@ -389,6 +393,55 @@ theorem exists_sub_eq_iff_pairing_of_ker_le (hPX : IsClosed (ker P : Set X))
       h (Submodule.Quotient.mk ψ) (by rw [quotientOp_mk, hψ])
   · obtain ⟨ψ, hψ, rfl⟩ := exists_apply_eq_mk_eq (fun y hy ↦ hBP hy) (quotientOp_mk hBP) hη
     simpa using h ψ hψ
+
+omit [CompleteSpace 𝕜] in
+/-- Rescaling a degenerate dual system by `c⁻¹`: the operators `c⁻¹ A` and `c⁻¹ B` are again
+compact, vanish on the radicals, and are adjoint for `P`. -/
+private theorem inv_smul_dualSystem (hA : IsCompactOperator A) (hB : IsCompactOperator B)
+    (hAP : ker P ≤ ker (A : X →ₗ[𝕜] X)) (hBP : ker P.flip ≤ ker (B : Y →ₗ[𝕜] Y))
+    (hAB : ∀ x y, P (A x) y = P x (B y)) (c : 𝕜) :
+    IsCompactOperator (c⁻¹ • A) ∧ IsCompactOperator (c⁻¹ • B) ∧
+      ker P ≤ ker ((c⁻¹ • A : X →L[𝕜] X) : X →ₗ[𝕜] X) ∧
+      ker P.flip ≤ ker ((c⁻¹ • B : Y →L[𝕜] Y) : Y →ₗ[𝕜] Y) ∧
+      ∀ x y, P ((c⁻¹ • A) x) y = P x ((c⁻¹ • B) y) := by
+  refine ⟨hA.smul c⁻¹, hB.smul c⁻¹, ?_, ?_, fun x y ↦ ?_⟩
+  · rw [ContinuousLinearMap.toLinearMap_smul]
+    exact hAP.trans (LinearMap.ker_le_ker_smul _ c⁻¹)
+  · rw [ContinuousLinearMap.toLinearMap_smul]
+    exact hBP.trans (LinearMap.ker_le_ker_smul _ c⁻¹)
+  · simp only [_root_.smul_apply, map_smul, LinearMap.smul_apply, hAB]
+
+/-- **Fredholm's first theorem for a degenerate pairing, at a nonzero scalar.** Let `A` and `B` be
+compact operators adjoint for a pairing `P` with closed left and right radicals, and let `A` and
+`B` vanish on these radicals. Then for every `c ≠ 0` the nullspaces of `c - A` and `c - B` have
+the same dimension. -/
+theorem finrank_ker_smul_one_sub_eq_of_ker_le (hPX : IsClosed (ker P : Set X))
+    (hPY : IsClosed (ker P.flip : Set Y)) (hA : IsCompactOperator A) (hB : IsCompactOperator B)
+    (hAP : ker P ≤ ker (A : X →ₗ[𝕜] X)) (hBP : ker P.flip ≤ ker (B : Y →ₗ[𝕜] Y))
+    (hAB : ∀ x y, P (A x) y = P x (B y)) {c : 𝕜} (hc : c ≠ 0) :
+    finrank 𝕜 (ker ((c • 1 - A : X →L[𝕜] X) : X →ₗ[𝕜] X)) =
+      finrank 𝕜 (ker ((c • 1 - B : Y →L[𝕜] Y) : Y →ₗ[𝕜] Y)) := by
+  obtain ⟨hA', hB', hAP', hBP', hAB'⟩ := inv_smul_dualSystem hA hB hAP hBP hAB c
+  rw [ContinuousLinearMap.ker_smul_one_sub hc, ContinuousLinearMap.ker_smul_one_sub hc]
+  exact finrank_ker_one_sub_eq_of_ker_le hPX hPY hA' hB' hAP' hBP' hAB'
+
+/-- **Fredholm's second theorem for a degenerate pairing, at a nonzero scalar.** Let `A` and `B`
+be compact operators adjoint for a pairing `P` with closed left and right radicals, and let `A`
+and `B` vanish on these radicals. Then for every `c ≠ 0`, `c φ - A φ = f` is solvable exactly
+when `P f ψ = 0` for every solution of `B ψ = c ψ`. -/
+theorem exists_smul_sub_eq_iff_pairing_of_ker_le (hPX : IsClosed (ker P : Set X))
+    (hPY : IsClosed (ker P.flip : Set Y)) (hA : IsCompactOperator A) (hB : IsCompactOperator B)
+    (hAP : ker P ≤ ker (A : X →ₗ[𝕜] X)) (hBP : ker P.flip ≤ ker (B : Y →ₗ[𝕜] Y))
+    (hAB : ∀ x y, P (A x) y = P x (B y)) {c : 𝕜} (hc : c ≠ 0) (f : X) :
+    (∃ φ, c • φ - A φ = f) ↔ ∀ ψ, B ψ = c • ψ → P f ψ = 0 := by
+  obtain ⟨hA', hB', hAP', hBP', hAB'⟩ := inv_smul_dualSystem hA hB hAP hBP hAB c
+  have hφ (φ : X) : c • φ - A φ = f ↔ φ - (c⁻¹ • A) φ = c⁻¹ • f := by
+    rw [eq_inv_smul_iff₀ hc, _root_.smul_apply, smul_sub, smul_inv_smul₀ hc]
+  have hψ (ψ : Y) : (c⁻¹ • B) ψ = ψ ↔ B ψ = c • ψ := by
+    rw [_root_.smul_apply, inv_smul_eq_iff₀ hc]
+  refine (exists_congr hφ).trans ((exists_sub_eq_iff_pairing_of_ker_le hPX hPY hA' hB' hAP' hBP'
+    hAB' (c⁻¹ • f)).trans (forall_congr' fun ψ ↦ ?_))
+  rw [hψ, map_smul, LinearMap.smul_apply, smul_eq_zero_iff_right (inv_ne_zero hc)]
 
 end Degenerate
 

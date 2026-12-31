@@ -44,11 +44,12 @@ his eigenvalues `±1` become `±1/2`.
   `c - K'`, `c ≠ 0`.
 * `Set.IsC2Domain.bijective_smul_one_sub_boundaryOperators_iff_injective`: `c - K` and `c - K'` are
   bijective if and only if `c - K` is injective.
-* `Set.IsC2Domain.apply_one_eq_of_isKernelOperator`: `K 1 = -1/2` on a bounded `C²` domain.
-* `Set.IsC2Domain.exists_ne_zero_apply_eq_of_isKernelOperator`: on a nonempty bounded `C²` domain,
+* `Set.IsC2Domain.apply_one_eq_of_isKernelOperator_doubleLayerKernel`: `K 1 = -1/2` on a bounded
+  `C²` domain.
+* `Set.IsC2Domain.exists_ne_zero_adjointDoubleLayer_apply_eq`: on a nonempty bounded `C²` domain,
   `K' ψ = -ψ/2` has a nonzero solution.
-* `Set.IsC2Domain.integral_eq_zero_of_half_smul_add_eq`: on a bounded `C²` domain, if
-  `(1/2 + K') ψ = g` then `∫ g dσ = 0`.
+* `Set.IsC2Domain.integral_eq_zero_of_half_smul_add_adjointDoubleLayer_eq`: on a bounded `C²`
+  domain, if `(1/2 + K') ψ = g` then `∫ g dσ = 0`.
 
 The last three results assume `E ≠ 0` (`Nontrivial E`), that is, ambient dimension at least two.
 
@@ -97,15 +98,8 @@ theorem fredholm_alternative_boundaryOperators (hΩ : Ω.IsC2Domain) [CompactSpa
         ∀ φ, A φ = c • φ → ∫ x, g x * φ x ∂surfaceMeasure Ω = 0 := by
   have := (hΩ.isLipschitzDomainWith one_pos).isFiniteMeasure_surfaceMeasure
     (isCompact_iff_compactSpace.2 ‹_›)
-  obtain ⟨hAc, hBc, hAB⟩ := hΩ.isCompactOperator_and_integral_apply_mul hA hB
-  -- The second solvability statement is the first one for the adjoint pair `(K', K)`.
-  have hBA (ψ φ : C(frontier Ω, ℝ)) :
-      ∫ x, B ψ x * φ x ∂surfaceMeasure Ω = ∫ x, ψ x * A φ x ∂surfaceMeasure Ω := by
-    simp only [mul_comm (B ψ _), mul_comm (ψ _), hAB]
-  obtain ⟨hbij, hAfin, hBfin, hfin, hsolv⟩ :=
-    (surfaceMeasure Ω).fredholm_alternative_of_isKernelOperator hc hA hB hAc hBc hAB
-  exact ⟨hbij, hAfin, hBfin, hfin, hsolv,
-    ((surfaceMeasure Ω).fredholm_alternative_of_isKernelOperator hc hB hA hBc hAc hBA).2.2.2.2⟩
+  obtain ⟨hAc, hBc, hAB⟩ := hΩ.isCompactOperator_and_integral_apply_mul_boundaryOperators hA hB
+  exact (surfaceMeasure Ω).fredholm_alternative_of_isKernelOperator hc hA hB hAc hBc hAB
 
 /-- **Bijectivity from injectivity** (Riesz's theorem and Fredholm's alternative; Kress, Chapters 3
 and 4). On a `C²` domain with compact frontier, for `c ≠ 0`, the operators `c - K` and `c - K'` of
@@ -120,7 +114,7 @@ theorem bijective_smul_one_sub_boundaryOperators_iff_injective (hΩ : Ω.IsC2Dom
     Function.Bijective (c • 1 - A : C(frontier Ω, ℝ) →L[ℝ] C(frontier Ω, ℝ)) ∧
         Function.Bijective (c • 1 - B : C(frontier Ω, ℝ) →L[ℝ] C(frontier Ω, ℝ)) ↔
       Function.Injective (c • 1 - A : C(frontier Ω, ℝ) →L[ℝ] C(frontier Ω, ℝ)) := by
-  have hAc := (hΩ.isCompactOperator_and_integral_apply_mul hA hB).1
+  have hAc := (hΩ.isCompactOperator_and_integral_apply_mul_boundaryOperators hA hB).1
   have hbij := (hΩ.fredholm_alternative_boundaryOperators hA hB hc).1
   exact ⟨fun h ↦ h.1.1, fun hinj ↦
     have hA' := (hAc.bijective_smul_one_sub_iff_injective hc).2 hinj
@@ -131,7 +125,8 @@ variable [Nontrivial E]
 /-- **Gauss's integral for the double-layer operator** (Kress, Example 6.17): on the boundary of a
 bounded `C²` domain, the integral operator `K` of the double-layer kernel sends the constant `1`
 to the constant `-1/2`. So `1` lies in the nullspace of `1/2 + K`. -/
-theorem apply_one_eq_of_isKernelOperator (hΩ : Ω.IsC2Domain) (hb : Bornology.IsBounded Ω)
+theorem apply_one_eq_of_isKernelOperator_doubleLayerKernel (hΩ : Ω.IsC2Domain)
+    (hb : Bornology.IsBounded Ω)
     (hA : IsKernelOperator (surfaceMeasure Ω)
       (fun x y ↦ doubleLayerKernel Ω.outerUnitNormal x y) A) :
     A 1 = (-1 / 2 : ℝ) • 1 := by
@@ -145,7 +140,7 @@ theorem apply_one_eq_of_isKernelOperator (hΩ : Ω.IsC2Domain) (hb : Bornology.I
 domain, the integral operator `K'` of the transposed double-layer kernel has a nonzero continuous
 eigenfunction `ψ` with `K' ψ = -ψ/2`: by Fredholm's alternative its eigenspace has the same
 dimension as that of `K` for `-1/2`, which contains the constant `1`. -/
-theorem exists_ne_zero_apply_eq_of_isKernelOperator (hΩ : Ω.IsC2Domain)
+theorem exists_ne_zero_adjointDoubleLayer_apply_eq (hΩ : Ω.IsC2Domain)
     (hb : Bornology.IsBounded Ω) (hne : Ω.Nonempty)
     (hB : IsKernelOperator (surfaceMeasure Ω)
       (fun x y ↦ doubleLayerKernel Ω.outerUnitNormal y x) B) :
@@ -160,7 +155,7 @@ theorem exists_ne_zero_apply_eq_of_isKernelOperator (hΩ : Ω.IsC2Domain)
   have h1 : (1 : C(frontier Ω, ℝ)) ∈
       LinearMap.ker
         ((-1 / 2 : ℝ) • 1 - A : C(frontier Ω, ℝ) →L[ℝ] C(frontier Ω, ℝ)).toLinearMap := by
-    simp [apply_one_eq_of_isKernelOperator hΩ hb hA]
+    simp [apply_one_eq_of_isKernelOperator_doubleLayerKernel hΩ hb hA]
   have h10 : (1 : C(frontier Ω, ℝ)) ≠ 0 := fun h ↦ by
     simpa using DFunLike.congr_fun h ⟨x₀, hx₀⟩
   have hpos :
@@ -176,7 +171,8 @@ theorem exists_ne_zero_apply_eq_of_isKernelOperator (hΩ : Ω.IsC2Domain)
 bounded `C²` domain, if `ψ` solves the boundary integral equation `ψ / 2 + K' ψ = g` of the
 interior Neumann problem, with `K'` the integral operator of the transposed double-layer kernel,
 then `g` has integral `0` against the surface measure. -/
-theorem integral_eq_zero_of_half_smul_add_eq (hΩ : Ω.IsC2Domain) (hb : Bornology.IsBounded Ω)
+theorem integral_eq_zero_of_half_smul_add_adjointDoubleLayer_eq (hΩ : Ω.IsC2Domain)
+    (hb : Bornology.IsBounded Ω)
     (hB : IsKernelOperator (surfaceMeasure Ω)
       (fun x y ↦ doubleLayerKernel Ω.outerUnitNormal y x) B) {ψ g : C(frontier Ω, ℝ)}
     (hψ : (1 / 2 : ℝ) • ψ + B ψ = g) :
@@ -186,7 +182,8 @@ theorem integral_eq_zero_of_half_smul_add_eq (hΩ : Ω.IsC2Domain) (hb : Bornolo
   obtain ⟨-, -, -, -, -, hsolv⟩ :=
     hΩ.fredholm_alternative_boundaryOperators hA hB (c := -1 / 2) (by norm_num)
   -- `-ψ/2 - K' ψ = -g` is solvable, and `1` is an eigenfunction of `K` for `-1/2`.
-  have h := (hsolv (-g)).1 ⟨ψ, by rw [← hψ]; module⟩ 1 (apply_one_eq_of_isKernelOperator hΩ hb hA)
+  have h := (hsolv (-g)).1 ⟨ψ, by rw [← hψ]; module⟩ 1
+    (apply_one_eq_of_isKernelOperator_doubleLayerKernel hΩ hb hA)
   simpa [integral_neg] using h
 
 end Set.IsC2Domain
