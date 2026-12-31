@@ -169,11 +169,13 @@ theorem anchoredEta_eq_max_add_max (c x y : ℝ) :
   grind
 
 /-- The anchored kernel in one variable is jointly continuous. -/
+@[fun_prop]
 theorem continuous_anchoredEta (c : ℝ) : Continuous fun p : ℝ × ℝ ↦ anchoredEta c p.1 p.2 := by
   simp only [anchoredEta_eq_max_add_max]
   fun_prop
 
 /-- The anchored kernel on the unit cube is jointly continuous, for all real weights. -/
+@[fun_prop]
 theorem continuous_anchoredKernel (s : ℕ) (γ : ℕ → ℝ) (c : ℝ) :
     Continuous fun p : Cube s × Cube s ↦ anchoredKernel s γ c p.1 p.2 := by
   simp only [anchoredKernel_def]
