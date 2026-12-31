@@ -207,6 +207,7 @@ theorem orthogonalCoordinateMap_def :
   (rfl)
 
 /-- **The inclusion `O(q) → GO(q)` is `g ↦ (g, 1)` on points.** -/
+@[simp↓]
 theorem coe_pointsMulEquiv_comp_orthogonalCoordinateMap (A : Type w) [CommRing A] [Algebra R A]
     (x : HopfAlgebra.points (R := R) (H := QuadraticOrthogonal.FreeModule.coordinateHopfAlgebra q)
       (CommAlgCat.of R A)) :

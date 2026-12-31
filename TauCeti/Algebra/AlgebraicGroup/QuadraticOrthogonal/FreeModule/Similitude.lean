@@ -195,6 +195,16 @@ theorem multiplier_def :
       (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).map (multiplierCoordinateMap q).op :=
   (rfl)
 
+/-- **The multiplier character is the inclusion of `GO(q)` into `GL(V) × 𝔾_m` followed by the
+projection to `𝔾_m`.** -/
+@[reassoc]
+theorem inclusion_comp_map_inr :
+    inclusion q ≫ (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).map
+        (GeneralLinear.FreeModule.ProdGm.inr R V).op =
+      multiplier q := by
+  rw [inclusion_def, multiplier_def, multiplierCoordinateMap_def, CommHopfAlgCat.quotientSpecι_def,
+    ← Functor.map_comp, ← op_comp]
+
 /-! ### Points -/
 
 section Points

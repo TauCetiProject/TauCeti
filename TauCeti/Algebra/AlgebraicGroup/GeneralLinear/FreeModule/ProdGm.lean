@@ -83,6 +83,7 @@ noncomputable def pointsMulEquivOfBasis (A : Type w) [CommRing A] [Algebra R A] 
 variable {A : Type w} [CommRing A] [Algebra R A]
 
 /-- The automorphism of a point of `GLₙ × 𝔾_m` is the action of its matrix through the basis. -/
+@[simp↓]
 theorem pointsMulEquivOfBasis_fst (p : HopfAlgebra.points (R := R)
       (H := ConstantFormSimilitude.ambientHopfAlgebra R n) (CommAlgCat.of R A)) :
     (pointsMulEquivOfBasis b A p).1 =
@@ -91,6 +92,7 @@ theorem pointsMulEquivOfBasis_fst (p : HopfAlgebra.points (R := R)
   rw [pointsMulEquivOfBasis, MulEquiv.trans_apply, MulEquiv.prodCongr_apply]
 
 /-- The unit of a point of `GLₙ × 𝔾_m`, read through a basis. -/
+@[simp↓]
 theorem pointsMulEquivOfBasis_snd (p : HopfAlgebra.points (R := R)
       (H := ConstantFormSimilitude.ambientHopfAlgebra R n) (CommAlgCat.of R A)) :
     (pointsMulEquivOfBasis b A p).2 = (ConstantFormSimilitude.ambientPointsMulEquiv R n A p).2 := by
@@ -193,6 +195,7 @@ private theorem pointsMulEquiv_apply
     (MulEquiv.prodCongr_apply _ _ _)
 
 /-- The automorphism of a point of `GL(V) × 𝔾_m` is that of its projection to `GL(V)`. -/
+@[simp↓]
 theorem pointsMulEquiv_fst
     (p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R V) (CommAlgCat.of R A)) :
     (pointsMulEquiv R V A p).1 = FreeModule.pointsMulEquiv R V A
@@ -201,6 +204,7 @@ theorem pointsMulEquiv_fst
   rw [pointsMulEquiv_apply, BialgHom.mapDomain_apply]
 
 /-- The unit of a point of `GL(V) × 𝔾_m` is that of its projection to `𝔾_m`. -/
+@[simp↓]
 theorem pointsMulEquiv_snd
     (p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R V) (CommAlgCat.of R A)) :
     (pointsMulEquiv R V A p).2 = MultiplicativeGroup.pointsMulEquiv
@@ -498,6 +502,7 @@ variable {A : Type w} [CommRing A] [Algebra R A] [Algebra K A] [IsScalarTower R 
 
 /-- The automorphism of a point of the base change of `GL(V) × 𝔾_m` is that of its restriction to
 `GL(V) × 𝔾_m`, conjugated by the canonical equivalence. -/
+@[simp↓]
 theorem baseChangePointsMulEquiv_fst
     (p : HopfAlgebra.points (R := K)
       (H := CommHopfAlgCat.baseChange (K := K) (coordinateHopfAlgebra R V)) (CommAlgCat.of K A)) :
@@ -510,6 +515,7 @@ theorem baseChangePointsMulEquiv_fst
 
 /-- The unit of a point of the base change of `GL(V) × 𝔾_m` is that of its restriction to
 `GL(V) × 𝔾_m`. -/
+@[simp↓]
 theorem baseChangePointsMulEquiv_snd
     (p : HopfAlgebra.points (R := K)
       (H := CommHopfAlgCat.baseChange (K := K) (coordinateHopfAlgebra R V)) (CommAlgCat.of K A)) :
