@@ -174,8 +174,7 @@ theorem exists_point_hom_base_eq (x : X.obj.left) :
       pointModelPoint :=
     Subsingleton.elim (α := pointModel.{u}.left) _ _
   have hm : m.left.base pointModelPoint = ULift.up z := by
-    rw [closedAnalyticSubspace.mapOver_left]
-    exact (LocallyRingedSpace.uliftMap_base_apply _ _).trans
+    exact (closedAnalyticSubspace.mapOver_base _ _ _).trans
       (ULift.ext (Subtype.ext (closedAnalyticSubspace.map_base_apply _ _ _)))
   have hcomp : (pointModelIso.{u}.inv ≫ m ≫ c).left.base =
       pointModelIso.{u}.inv.left.base ≫ m.left.base ≫ c.left.base := by

@@ -129,14 +129,12 @@ there is a proper ideal of `O_{X,x}`. -/
 theorem mem_support_iff_stalkIdeal_ne_top {x : X} :
     x ∈ X.support 𝒥 ↔ 𝒥.stalkIdeal (R := X.sheaf) x ≠ ⊤ := by
   refine ⟨fun hx h ↦ ?_, fun h U hxU hU ↦ h ?_⟩
-  · -- `1` is the germ of a section `s` of `𝒥`, so `s` restricts to `1` on a neighbourhood `W`
-    obtain ⟨U, hxU, s, hs, hs1⟩ :=
-      SheafOfModules.Submodule.mem_stalkIdeal_iff.mp ((Ideal.eq_top_iff_one _).mp h)
-    obtain ⟨W, hxW, i, j, hW⟩ := TopCat.Presheaf.germ_eq X.presheaf x hxU hxU s 1
-      (hs1.trans (map_one _).symm)
-    refine hx W hxW ((Ideal.eq_top_iff_one _).mpr ?_)
-    have h₁ := SheafOfModules.Submodule.map_sections_le 𝒥 i.op (Ideal.mem_map_of_mem _ hs)
-    rwa [show X.sheaf.obj.map i.op s = 1 from hW.trans (map_one _)] at h₁
+  · -- the germ of the global section `1` lies in the stalk of `𝒥`, so `1` lies in `𝒥` near `x`
+    obtain ⟨W, i, hxW, hW⟩ := SheafOfModules.Submodule.exists_map_mem_sections_of_germ_mem
+      (N := 𝒥) (s := 1) (U := ⊤) (hx := Opens.mem_top x)
+      (by rw [map_one]; exact (Ideal.eq_top_iff_one _).mp h)
+    rw [map_one] at hW
+    exact hx W hxW ((Ideal.eq_top_iff_one _).mpr hW)
   · have h₁ := SheafOfModules.Submodule.germ_mem_stalkIdeal (N := 𝒥)
       ((Ideal.eq_top_iff_one _).mp hU) hxU
     rwa [map_one, ← Ideal.eq_top_iff_one] at h₁
