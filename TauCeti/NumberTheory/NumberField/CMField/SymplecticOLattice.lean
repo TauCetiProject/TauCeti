@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.SymplecticOLattice.StarOrder
+public import TauCeti.LinearAlgebra.SymplecticOLattice.Real
 public import TauCeti.NumberTheory.NumberField.CMField.Basic
 public import TauCeti.RingTheory.IntegralOrder.Star.IntegralClosure
 
@@ -110,6 +110,11 @@ theorem mem_dual_ofRingOfIntegers {x : V} : x ∈ L.ofRingOfIntegers.dual ↔ x 
 /-- Passing to the star-order of integral elements preserves the dual index. -/
 @[simp]
 theorem dualIndex_ofRingOfIntegers : L.ofRingOfIntegers.dualIndex = L.dualIndex := by
+  simp [ofRingOfIntegers]
+
+/-- Passing to the star-order of integral elements preserves the real symplectic form. -/
+@[simp]
+theorem realForm_ofRingOfIntegers : L.ofRingOfIntegers.realForm = L.realForm := by
   simp [ofRingOfIntegers]
 
 end SymplecticOLattice

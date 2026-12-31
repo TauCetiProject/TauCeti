@@ -144,7 +144,7 @@ def pelDatum : IntegralPELDatum (StarOrder.integralClosure F) (Fin (n + n) → F
     (by simpa using fun _ ↦ quasiSplitPairing_quasiSplitComplexStructure_self_pos)
 
 @[simp]
-theorem lattice_pelDatum : D.pelDatum.lattice = D.ofRingOfIntegers :=
+theorem pelDatum_lattice : D.pelDatum.lattice = D.ofRingOfIntegers :=
   IntegralPELDatum.ofRatComplexStructure_lattice ..
 
 /-- The complex structure of the datum is the real extension of the standard one. -/
