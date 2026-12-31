@@ -26,8 +26,9 @@ projection `X ⟶ [X/R]` has sections locally for the fppf topology, and `X ×_[
 
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.quotient`: the quotient stack `[X/R]`.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.quotient.π`: the projection `X ⟶ [X/R]`.
+* `TauCeti.AlgebraicGeometry.StackInGroupoids.quotient.arrowIso`: the 2-cell `π ∘ s ≅ π ∘ t`.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.quotient.toTwoFiberProduct`: the comparison
-  `R ⟶ X ×_[X/R] X`, an equivalence on fibres
+  `R ⟶ X ×_[X/R] X` given by `s`, `t` and `arrowIso`, an equivalence on fibres
   (`TauCeti.AlgebraicGeometry.StackInGroupoids.quotient.isEquivalence_toTwoFiberProduct_app`) whose
   composites with the projections are `s` and `t`
   (`TauCeti.AlgebraicGeometry.StackInGroupoids.quotient.toTwoFiberProductCompFst`,
@@ -102,37 +103,118 @@ section TwoFiberProduct
 
 variable (𝒢)
 
+/-- The invertible modification `π ∘ s ≅ π ∘ t` between the two composites `R ⟶ [X/R]`, given at a
+section `r` of `R` by the image of the arrow `r` (`arrowIso_hom_as_app`). -/
+noncomputable def arrowIso :
+    Iso (C := (ofSheaf ⟨𝒢.R, isSheaf_R hX⟩).toSchPseudofunctor ⟶ (quotient 𝒢).toSchPseudofunctor)
+      (ofSheafMap (F := ⟨𝒢.R, isSheaf_R hX⟩) (G := ⟨𝒢.X, hX⟩) ⟨𝒢.s⟩ ≫ π 𝒢 hX)
+      (ofSheafMap (F := ⟨𝒢.R, isSheaf_R hX⟩) (G := ⟨𝒢.X, hX⟩) ⟨𝒢.t⟩ ≫ π 𝒢 hX) :=
+  -- The middle isomorphism has the stated type because `π 𝒢 hX` is `Stack.quotient.π` by
+  -- definition (`π_def`).
+  eqToIso (congrArg (· ≫ Stack.quotient.π Scheme.fppfTopology 𝒢)
+      (ofSheafMap_def (F := ⟨𝒢.R, isSheaf_R hX⟩) (G := ⟨𝒢.X, hX⟩) ⟨𝒢.s⟩)) ≪≫
+    Stack.quotient.arrowIso Scheme.fppfTopology 𝒢 ≪≫
+    eqToIso (congrArg (· ≫ Stack.quotient.π Scheme.fppfTopology 𝒢)
+      (ofSheafMap_def (F := ⟨𝒢.R, isSheaf_R hX⟩) (G := ⟨𝒢.X, hX⟩) ⟨𝒢.t⟩).symm)
+
+variable {𝒢} in
+/-- The projection `X ⟶ [X/R]` sends a section `x` of `X` to the image in the quotient stack of the
+object `x` of the prestack of `𝒢`. -/
+lemma objApp_ofSheafMap_comp_π {F : Sheaf Scheme.fppfTopology (Type u)} (α : F ⟶ ⟨𝒢.X, hX⟩)
+    {T : LocallyDiscrete Scheme.{u}ᵒᵖ} (x : F.obj.obj T.as) :
+    Pseudofunctor.StrongTrans.objApp (P := F.obj) (ofSheafMap α ≫ π 𝒢 hX) x =
+      ((Stack.quotient.unit Scheme.fppfTopology 𝒢).app T).toFunctor.obj ⟨α.hom.app T.as x⟩ := by
+  rw [ofSheafMap_def]
+  rfl
+
+/-- The component of `arrowIso` at a section `r` of `R` is the image of the arrow `r` under the
+canonical map from the prestack of `𝒢` to the quotient stack. -/
+lemma arrowIso_hom_as_app {T : LocallyDiscrete Scheme.{u}ᵒᵖ} (r : 𝒢.R.obj T.as) :
+    ((arrowIso 𝒢 hX).hom.as.app T).toNatTrans.app
+        ((Pseudofunctor.ofPresheaf.objEquiv.{u + 1} (P := 𝒢.R) T.as).symm r) =
+      eqToHom (objApp_ofSheafMap_comp_π hX (F := ⟨𝒢.R, isSheaf_R hX⟩) ⟨𝒢.s⟩ r) ≫
+        ((Stack.quotient.unit Scheme.fppfTopology 𝒢).app T).toFunctor.map
+          (GroupoidObject.arrowObjIso r).hom ≫
+        eqToHom (objApp_ofSheafMap_comp_π hX (F := ⟨𝒢.R, isSheaf_R hX⟩) ⟨𝒢.t⟩ r).symm := by
+  -- The same for any morphisms `a` and `b` equal to those induced by `s` and `t`.
+  have key : ∀ (a b : Pseudofunctor.ofPresheaf.{u + 1} 𝒢.R ⟶ Pseudofunctor.ofPresheaf.{u + 1} 𝒢.X)
+      (ha : a = Pseudofunctor.ofPresheafMap 𝒢.s) (hb : b = Pseudofunctor.ofPresheafMap 𝒢.t)
+      (h : Pseudofunctor.StrongTrans.objApp (a ≫ Stack.quotient.π Scheme.fppfTopology 𝒢) r =
+        ((Stack.quotient.unit Scheme.fppfTopology 𝒢).app T).toFunctor.obj ⟨𝒢.s.app T.as r⟩)
+      (h' : Pseudofunctor.StrongTrans.objApp (b ≫ Stack.quotient.π Scheme.fppfTopology 𝒢) r =
+        ((Stack.quotient.unit Scheme.fppfTopology 𝒢).app T).toFunctor.obj ⟨𝒢.t.app T.as r⟩),
+      ((eqToIso (congrArg (· ≫ Stack.quotient.π Scheme.fppfTopology 𝒢) ha) ≪≫
+          Stack.quotient.arrowIso Scheme.fppfTopology 𝒢 ≪≫
+          eqToIso (congrArg (· ≫ Stack.quotient.π Scheme.fppfTopology 𝒢) hb.symm)).hom.as.app
+            T).toNatTrans.app ((Pseudofunctor.ofPresheaf.objEquiv.{u + 1} T.as).symm r) =
+        eqToHom h ≫ ((Stack.quotient.unit Scheme.fppfTopology 𝒢).app T).toFunctor.map
+          (GroupoidObject.arrowObjIso r).hom ≫ eqToHom h'.symm := by
+    rintro _ _ rfl rfl h h'
+    rw [eqToIso_refl, eqToIso_refl, Iso.refl_trans, Iso.trans_refl]
+    refine ((Pseudofunctor.StrongTrans.cellApp_def _ r).symm.trans
+      (Stack.quotient.cellApp_arrowIso_hom Scheme.fppfTopology 𝒢 r)).trans ?_
+    exact ((Category.id_comp _).trans (Category.comp_id _)).symm
+  exact key _ _ (ofSheafMap_def (F := ⟨𝒢.R, isSheaf_R hX⟩) (G := ⟨𝒢.X, hX⟩) ⟨𝒢.s⟩)
+    (ofSheafMap_def (F := ⟨𝒢.R, isSheaf_R hX⟩) (G := ⟨𝒢.X, hX⟩) ⟨𝒢.t⟩)
+    (objApp_ofSheafMap_comp_π hX (F := ⟨𝒢.R, isSheaf_R hX⟩) ⟨𝒢.s⟩ r)
+    (objApp_ofSheafMap_comp_π hX (F := ⟨𝒢.R, isSheaf_R hX⟩) ⟨𝒢.t⟩ r)
+
 /-- **The arrows of the quotient stack.** The comparison `R ⟶ X ×_[X/R] X`, from the stack in
-setoids of the sheaf of arrows of `𝒢`. It is an equivalence on fibres
-(`isEquivalence_toTwoFiberProduct_app`) and its composites with the projections are `s` and `t`
-(`toTwoFiberProductCompFst`, `toTwoFiberProductCompSnd`). -/
+setoids of the sheaf of arrows of `𝒢`, given by `s`, `t` and the 2-cell `arrowIso`. It is an
+equivalence on fibres (`isEquivalence_toTwoFiberProduct_app`), its composites with the projections
+are `s` and `t` (`toTwoFiberProductCompFst`, `toTwoFiberProductCompSnd`), and it carries the 2-cell
+of the 2-fibre product to `arrowIso` (`whiskerLeft_toTwoFiberProduct_iso_hom`). -/
 noncomputable def toTwoFiberProduct : (ofSheaf ⟨𝒢.R, isSheaf_R hX⟩).toSchPseudofunctor ⟶
     Stack.twoFiberProduct.{u + 1, u} (π 𝒢 hX) (π 𝒢 hX) :=
-  -- By definition, `π 𝒢 hX` is the projection `Stack.quotient.π` (`π_def`) and the pseudofunctor of
-  -- `ofSheaf F` is `ofPresheaf F.obj` (`ofSheaf_toSchPseudofunctor`), which identifies the types.
-  Stack.quotient.toTwoFiberProduct Scheme.fppfTopology 𝒢
+  Stack.twoFiberProduct.lift.{u + 1, u} (π 𝒢 hX) (π 𝒢 hX)
+    (ofSheafMap (F := ⟨𝒢.R, isSheaf_R hX⟩) (G := ⟨𝒢.X, hX⟩) ⟨𝒢.s⟩)
+    (ofSheafMap (F := ⟨𝒢.R, isSheaf_R hX⟩) (G := ⟨𝒢.X, hX⟩) ⟨𝒢.t⟩) (arrowIso 𝒢 hX)
 
 /-- **The arrows are the 2-fibre product of the objects over the quotient**: the comparison
 `R ⟶ X ×_[X/R] X` is an equivalence on fibres. -/
 instance isEquivalence_toTwoFiberProduct_app (S : LocallyDiscrete Scheme.{u}ᵒᵖ) :
-    ((toTwoFiberProduct 𝒢 hX).app S).toFunctor.IsEquivalence :=
-  Stack.quotient.isEquivalence_toTwoFiberProduct_app Scheme.fppfTopology 𝒢 S
+    ((toTwoFiberProduct 𝒢 hX).app S).toFunctor.IsEquivalence := by
+  -- For morphisms equal to those induced by `s` and `t`, the lift is that of the general theorem.
+  have key : ∀ (a b : Pseudofunctor.ofPresheaf.{u + 1} 𝒢.R ⟶ Pseudofunctor.ofPresheaf.{u + 1} 𝒢.X)
+      (ha : a = Pseudofunctor.ofPresheafMap 𝒢.s) (hb : b = Pseudofunctor.ofPresheafMap 𝒢.t),
+      ((Stack.twoFiberProduct.lift.{u + 1, u} (Stack.quotient.π Scheme.fppfTopology 𝒢)
+        (Stack.quotient.π Scheme.fppfTopology 𝒢) a b
+          (eqToIso (congrArg (· ≫ Stack.quotient.π Scheme.fppfTopology 𝒢) ha) ≪≫
+            Stack.quotient.arrowIso Scheme.fppfTopology 𝒢 ≪≫
+            eqToIso (congrArg (· ≫ Stack.quotient.π Scheme.fppfTopology 𝒢) hb.symm))).app
+              S).toFunctor.IsEquivalence := by
+    rintro _ _ rfl rfl
+    rw [eqToIso_refl, eqToIso_refl, Iso.refl_trans, Iso.trans_refl,
+      ← Stack.quotient.toTwoFiberProduct_def]
+    exact Stack.quotient.isEquivalence_toTwoFiberProduct_app Scheme.fppfTopology 𝒢 S
+  exact key _ _ (ofSheafMap_def (F := ⟨𝒢.R, isSheaf_R hX⟩) (G := ⟨𝒢.X, hX⟩) ⟨𝒢.s⟩)
+    (ofSheafMap_def (F := ⟨𝒢.R, isSheaf_R hX⟩) (G := ⟨𝒢.X, hX⟩) ⟨𝒢.t⟩)
 
 /-- The comparison `R ⟶ X ×_[X/R] X` followed by the first projection is the source map `s`. -/
 noncomputable def toTwoFiberProductCompFst :
     toTwoFiberProduct 𝒢 hX ≫ Stack.twoFiberProduct.fst.{u + 1, u} (π 𝒢 hX) (π 𝒢 hX) ≅
-      ofSheafMap (F := ⟨𝒢.R, isSheaf_R hX⟩) (G := ⟨𝒢.X, hX⟩) ⟨𝒢.s⟩ := by
-  refine whiskerRightIso (eqToIso (Stack.quotient.toTwoFiberProduct_def Scheme.fppfTopology 𝒢)) _ ≪≫
-    Stack.twoFiberProduct.liftCompFst.{u + 1, u} _ _ _ _ _ ≪≫ eqToIso ?_
-  exact (ofSheafMap_def (F := ⟨𝒢.R, isSheaf_R hX⟩) (G := ⟨𝒢.X, hX⟩) ⟨𝒢.s⟩).symm
+      ofSheafMap (F := ⟨𝒢.R, isSheaf_R hX⟩) (G := ⟨𝒢.X, hX⟩) ⟨𝒢.s⟩ :=
+  Stack.twoFiberProduct.liftCompFst.{u + 1, u} _ _ _ _ _
 
 /-- The comparison `R ⟶ X ×_[X/R] X` followed by the second projection is the target map `t`. -/
 noncomputable def toTwoFiberProductCompSnd :
     toTwoFiberProduct 𝒢 hX ≫ Stack.twoFiberProduct.snd.{u + 1, u} (π 𝒢 hX) (π 𝒢 hX) ≅
-      ofSheafMap (F := ⟨𝒢.R, isSheaf_R hX⟩) (G := ⟨𝒢.X, hX⟩) ⟨𝒢.t⟩ := by
-  refine whiskerRightIso (eqToIso (Stack.quotient.toTwoFiberProduct_def Scheme.fppfTopology 𝒢)) _ ≪≫
-    Stack.twoFiberProduct.liftCompSnd.{u + 1, u} _ _ _ _ _ ≪≫ eqToIso ?_
-  exact (ofSheafMap_def (F := ⟨𝒢.R, isSheaf_R hX⟩) (G := ⟨𝒢.X, hX⟩) ⟨𝒢.t⟩).symm
+      ofSheafMap (F := ⟨𝒢.R, isSheaf_R hX⟩) (G := ⟨𝒢.X, hX⟩) ⟨𝒢.t⟩ :=
+  Stack.twoFiberProduct.liftCompSnd.{u + 1, u} _ _ _ _ _
+
+/-- The 2-cell of the 2-fibre product `X ×_[X/R] X`, restricted along the comparison
+`R ⟶ X ×_[X/R] X`, is `arrowIso`, up to the identifications `toTwoFiberProductCompFst` and
+`toTwoFiberProductCompSnd` of the two projections with `s` and `t`. -/
+lemma whiskerLeft_toTwoFiberProduct_iso_hom :
+    toTwoFiberProduct 𝒢 hX ◁ (Stack.twoFiberProduct.iso.{u + 1, u} (π 𝒢 hX) (π 𝒢 hX)).hom =
+      (α_ _ _ _).inv ≫
+        whiskerRight (b := (ofSheaf ⟨𝒢.X, hX⟩).toSchPseudofunctor)
+          (c := (quotient 𝒢).toSchPseudofunctor) (toTwoFiberProductCompFst 𝒢 hX).hom (π 𝒢 hX) ≫
+        (arrowIso 𝒢 hX).hom ≫
+        whiskerRight (b := (ofSheaf ⟨𝒢.X, hX⟩).toSchPseudofunctor)
+          (c := (quotient 𝒢).toSchPseudofunctor) (toTwoFiberProductCompSnd 𝒢 hX).inv (π 𝒢 hX) ≫
+        (α_ _ _ _).hom :=
+  Stack.twoFiberProduct.whiskerLeft_lift_iso_hom.{u + 1, u} _ _ _ _ _
 
 end TwoFiberProduct
 

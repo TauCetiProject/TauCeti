@@ -8,7 +8,6 @@ module
 public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Cocone.Equivalence
 public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.TwoFiberProduct
 public import TauCeti.CategoryTheory.Sites.Descent.StrongTrans
-import TauCeti.CategoryTheory.Sites.Descent.TwoFiberProduct
 
 /-!
 # The groupoid of isomorphisms of a morphism from a presheaf

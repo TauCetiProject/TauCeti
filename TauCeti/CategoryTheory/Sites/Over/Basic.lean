@@ -102,7 +102,7 @@ variable {C : Type u} [Category.{v} C] {S : C} (P : (Over S)ᵒᵖ ⥤ Type w)
 
 /-- For `h = h'`, transporting `s ∈ P (T, h')` along the identity of `T`, viewed as a morphism
 `(T, h) ⟶ (T, h')` over `S`, does not change the pair `⟨h', s⟩`. -/
-private lemma sigma_mk_map_homMk_id {T : C} {h h' : T ⟶ S} (e : h = h') (s : P.obj (op (mk h'))) :
+lemma sigma_mk_map_homMk_id {T : C} {h h' : T ⟶ S} (e : h = h') (s : P.obj (op (mk h'))) :
     (⟨h, P.map (homMk (𝟙 T) (by simp [e]) : mk h ⟶ mk h').op s⟩ :
       Σ k : T ⟶ S, P.obj (op (mk k))) = ⟨h', s⟩ := by
   subst e

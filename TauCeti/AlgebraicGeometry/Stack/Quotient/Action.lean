@@ -39,9 +39,11 @@ groups; the quotient of an algebraic space over `S` by a smooth affine group sch
 The quotient stack `CategoryTheory.Over.actionQuotient G X`, the case of the big fppf site of `S` of
 `CategoryTheory.ModObj.actionQuotient`, is a stack on schemes over `S`, while algebraic stacks are
 stacks on all schemes. So `[X/G]` is defined here as the quotient of a groupoid in fppf sheaves on
-all schemes, to which `TauCeti.AlgebraicGeometry.IsAlgebraicStack.quotient` applies. Its equivalence
-with the extension `CategoryTheory.Pseudofunctor.sigmaOver` of `CategoryTheory.Over.actionQuotient`
-to all schemes is not proved here.
+all schemes, to which `TauCeti.AlgebraicGeometry.IsAlgebraicStack.quotient` applies. It is
+equivalent to the extension `CategoryTheory.Pseudofunctor.sigmaOver` of
+`CategoryTheory.Over.actionQuotient` to all schemes
+(`TauCeti.AlgebraicGeometry.StackInGroupoids.actionQuotient.equivalenceSigmaOver`, in
+`TauCeti.AlgebraicGeometry.Stack.Quotient.SigmaOver`).
 
 ## Main declarations
 
