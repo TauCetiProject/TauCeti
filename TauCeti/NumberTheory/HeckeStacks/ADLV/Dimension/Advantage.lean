@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.FiniteFactor
+public import TauCeti.GroupTheory.TwistedConjClasses
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.VirtualDimension
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Dimension.Recurrence
 import TauCeti.Data.ENat.Monoid
@@ -55,6 +56,8 @@ subtracted.
   `ℓ(y x) + ℓ(y) = ℓ(x)`.
 * `TauCeti.ADLV.hasDimensionAdvantage_inr_mul_mul_inl`: `u x t_a ⇒ x t_a`, if `a` is decreasing,
   `u` is a product of adjacent transpositions that do not fix `a`, and `ℓ(u x) = ℓ(u) + ℓ(x)`.
+  In this case `dim X_{x t_a}(b) + ℓ(u) ≤ dim X_{u x t_a}(b)`
+  (`TauCeti.ADLV.dimension_add_length_le_dimension_wittIwahoriLocus_inr_mul_mul_inl`).
 * `TauCeti.ADLV.length_le_dimension_wittIwahoriLocus_inr_mul_inl`: `ℓ(u) ≤ dim X_{u t_a}(t_a)` for
   the same `a` and `u`. The left side is the virtual dimension.
 
@@ -68,8 +71,8 @@ subtracted.
 
 public section
 
-open Equiv Matrix RootPairing RootPairing.Base SemidirectProduct TauCeti.GeneralLinear
-  TauCeti.FunctorOfPoints.Perfect
+open Equiv Matrix RootPairing RootPairing.Base SemidirectProduct TauCeti.AffineGrassmannian
+  TauCeti.FunctorOfPoints.Perfect TauCeti.GeneralLinear
 
 namespace TauCeti.ADLV
 
@@ -391,29 +394,47 @@ theorem hasDimensionAdvantage_inr_mul_mul_inl {u x : Perm (Fin (n + 1))}
     exact (hasDimensionAdvantage_inr_swap_mul_mul_inl ha hj hjlx).trans (ih hl' hlJ hlx)
 
 omit [DecidableEq (diagonalRootDatum.{0} (n + 1)).rationalRootSystem.Component] in
-/-- **A lower bound for the dimension of `X_{u t_a}(t_a)`.** Let `a` be a decreasing vector, and let
-`u` be a product of transpositions of adjacent indices `j` and `j + 1` with `a j ≠ a (j + 1)`. Then
-the locus of `u t_a` for the class of `t_a` has at least the dimension `ℓ(u)`, which is the virtual
-dimension. If `a` is strictly decreasing, `u` is an arbitrary permutation. -/
-theorem length_le_dimension_wittIwahoriLocus_inr_mul_inl [CharP k p]
-    {u : Perm (Fin (n + 1))}
-    (hu : u ∈ (permCoxeterSystem (n + 1)).parabolic {j : Fin n | a j.castSucc ≠ a j.succ}) :
-    (len u : WithBot ℕ∞) ≤ dimension (wittIwahoriLocus.{u} r
-      (iwahoriWeylLift (IsLocalization.Away.algebraMap_isUnit
-        (S := Localization.Away (p : WittVector p k)) (p : WittVector p k)).unit (.inl a))
-      (inr u * inl a)).toFunctor := by
+/-- **Removing a left factor lowers the dimension by at least its length.** Let `a` be a decreasing
+vector, and let `u` be a product of transpositions of adjacent indices `j` and `j + 1` with
+`a j ≠ a (j + 1)`. If `ℓ(u x) = ℓ(u) + ℓ(x)`, then
+`dim X_{x t_a}(b) + ℓ(u) ≤ dim X_{u x t_a}(b)` for every `b`. -/
+theorem dimension_add_length_le_dimension_wittIwahoriLocus_inr_mul_mul_inl
+    {u x : Perm (Fin (n + 1))}
+    (hu : u ∈ (permCoxeterSystem (n + 1)).parabolic {j : Fin n | a j.castSucc ≠ a j.succ})
+    (hux : len (u * x) = len u + len x)
+    (b : GL (Fin (n + 1)) (Localization.Away (p : WittVector p k))) :
+    dimension (wittIwahoriLocus.{u} r b (inr x * inl a)).toFunctor + len u ≤
+      dimension (wittIwahoriLocus.{u} r b (inr (u * x) * inl a)).toFunctor := by
   classical
-  have h := hasDimensionAdvantage_inr_mul_mul_inl (p := p) (r := r) (k := k) ha (x := 1) hu
-    (by simp)
+  have h := hasDimensionAdvantage_iff_forall_exists_natCast_le.1
+    (hasDimensionAdvantage_inr_mul_mul_inl (p := p) (r := r) (k := k) ha hu hux) b
+  rw [iwahoriWeylLength_inr_mul_inl ha, iwahoriWeylLength_inr_mul_inl ha,
+    ncard_inversions_finiteFactor_inr_mul_inl ha, ncard_inversions_finiteFactor_inr_mul_inl ha,
+    hux] at h
+  simpa only [Nat.cast_one, one_mul, Nat.cast_zero, add_zero] using
+    (ENat.WithBot.natCast_mul_add_natCast_le_iff one_ne_zero (B := 0)).2 fun d hd ↦ by
+      obtain ⟨d', hd', hle⟩ := h d hd
+      exact ⟨d', hd', by omega⟩
+
+omit [DecidableEq (diagonalRootDatum.{0} (n + 1)).rationalRootSystem.Component] in
+/-- **A lower bound for the dimension of `X_{u t_a}(t_a)`.** Let `a` be a decreasing vector, and let
+`u` be a product of transpositions of adjacent indices `j` and `j + 1` with `a j ≠ a (j + 1)`. If
+`b` is `σ`-conjugate to the lift of `t_a` over an extension field `K` of `k` of characteristic `p`,
+then the locus of `u t_a` for `b` has at least the dimension `ℓ(u)`, which is the virtual dimension.
+If `a` is strictly decreasing, `u` is an arbitrary permutation. -/
+theorem length_le_dimension_wittIwahoriLocus_inr_mul_inl {u : Perm (Fin (n + 1))}
+    (hu : u ∈ (permCoxeterSystem (n + 1)).parabolic {j : Fin n | a j.castSucc ≠ a j.succ})
+    {b : GL (Fin (n + 1)) (Localization.Away (p : WittVector p k))}
+    (K : Type u) [Field K] [Algebra k K] [CharP K p]
+    (hb : MonoidHom.TwistedConjClasses.mk (wittFrobeniusGL p _ r K) (wittMapGL K b) =
+      .mk _ (iwahoriWeylLift (IsLocalization.Away.algebraMap_isUnit
+        (S := Localization.Away (p : WittVector p K)) (p : WittVector p K)).unit (.inl a))) :
+    (len u : WithBot ℕ∞) ≤ dimension (wittIwahoriLocus.{u} r b (inr u * inl a)).toFunctor := by
+  have h := dimension_add_length_le_dimension_wittIwahoriLocus_inr_mul_mul_inl (r := r) ha (x := 1)
+    hu (by simp) b
   rw [mul_one, map_one, one_mul] at h
-  obtain ⟨d, hd, hle⟩ := hasDimensionAdvantage_iff_forall_exists_natCast_le.1 h _ 0
-    (Nat.cast_zero.trans_le (dimension_wittIwahoriLocus_iwahoriWeylLift_nonneg _))
-  have h₁ := iwahoriWeylLength_inr_mul_inl.{0} ha u
-  have h₂ := ncard_inversions_finiteFactor_inr_mul_inl.{0} ha u
-  have h₃ : ℓη(inl a) = 0 := by
-    simpa only [map_one, one_mul, CoxeterSystem.length_one] using
-      ncard_inversions_finiteFactor_inr_mul_inl.{0} ha 1
-  exact (Nat.cast_le.2 (by omega : len u ≤ d)).trans hd
+  exact (le_add_of_nonneg_left
+    (dimension_wittIwahoriLocus_nonneg_of_twistedConjClasses_mk_eq K hb)).trans h
 
 end Relation
 
