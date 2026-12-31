@@ -14,7 +14,6 @@ import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Basic
 import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.Geometry.Manifold.Complex.DdbarForm.Twisted
 import TauCeti.Geometry.Manifold.ContMDiff.Log
-import TauCeti.Geometry.Manifold.ContMDiff.Sqrt
 import TauCeti.Geometry.Manifold.VectorBundle.Complexification
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ComplexLinear
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic

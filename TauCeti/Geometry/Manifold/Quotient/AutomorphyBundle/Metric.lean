@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
 public import TauCeti.Geometry.Manifold.Quotient.AutomorphyBundle.Basic
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.LocalInverse
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.Section
 import TauCeti.Topology.Algebra.Module.BilinearForm
 
