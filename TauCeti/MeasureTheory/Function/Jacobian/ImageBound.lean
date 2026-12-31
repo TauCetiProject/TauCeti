@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import TauCeti.MeasureTheory.Function.LusinN.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
-import Mathlib.Topology.Order.IntermediateValue
+import Mathlib.MeasureTheory.Measure.Haar.Unique
 
 /-!
 # Images of arbitrary sets under differentiable maps
@@ -41,9 +41,14 @@ For maps with Lusin's property (N) that are differentiable almost everywhere on 
 integral bound holds even for arbitrary `s`
 (`TauCeti.HasLusinN.addHaar_image_le_lintegral_abs_det_fderiv`).
 On the line the integrand is the absolute derivative
-(`TauCeti.HasLusinN.volume_image_le_lintegral_enorm_deriv`). With the intermediate value theorem
-it follows that a function continuous on `[a, b]`, with property (N) there and with derivative `0`
-almost everywhere, is constant on `[a, b]` (`TauCeti.HasLusinN.eq_of_ae_hasDerivAt_zero`).
+(`TauCeti.HasLusinN.volume_image_le_lintegral_enorm_deriv`).
+
+A function continuous on an order-connected set, with property (N) there and with nonnegative
+derivative almost everywhere, is monotone (`TauCeti.HasLusinN.monotoneOn_of_ae_deriv_nonneg`).
+Almost every value is taken only at points with positive derivative; but if `f d < f c` and
+`c < d`, a value between them is taken for the last time in `[c, d]` at a point where the
+derivative cannot be positive. If the derivative is `0` almost everywhere on `[a, b]`, the function
+is constant (`TauCeti.HasLusinN.eq_of_ae_hasDerivAt_zero`).
 -/
 
 public section
@@ -51,7 +56,7 @@ public section
 noncomputable section
 
 open Set Filter Topology
-open scoped NNReal ENNReal
+open scoped NNReal ENNReal Pointwise
 
 namespace MeasureTheory
 
@@ -189,23 +194,77 @@ theorem volume_image_eq_zero_of_ae_deriv_eq_zero (hf : ∀ x ∈ A, HasDerivWith
   addHaar_image_eq_zero_of_ae_det_eq_zero volume (fun x hx ↦ (hf x hx).hasFDerivWithinAt) <| by
     simpa only [ContinuousLinearMap.det_toSpanSingleton] using h
 
+/-- **Monotonicity from Lusin's property (N).** A function continuous on an order-connected set
+`s`, with property (N) on `s`, which at almost every interior point of `s` is differentiable with
+nonnegative derivative, is monotone on `s`. -/
+theorem HasLusinN.monotoneOn_of_ae_deriv_nonneg {s : Set ℝ} (hn : HasLusinN f s)
+    (hs : s.OrdConnected) (hc : ContinuousOn f s)
+    (hd : ∀ᵐ x, x ∈ interior s → DifferentiableAt ℝ f x)
+    (h0 : ∀ᵐ x, x ∈ interior s → 0 ≤ deriv f x) : MonotoneOn f s := by
+  intro c hcs d hds hcd
+  by_contra! hlt
+  have hsub : Icc c d ⊆ s := hs.out hcs hds
+  have hint : Ioo c d ⊆ interior s := interior_Icc.symm.subset.trans (interior_mono hsub)
+  -- Almost every value is taken in `(c, d)` only at points with positive derivative.
+  have hbad : volume (f '' {x ∈ Ioo c d | ¬ (DifferentiableAt ℝ f x ∧ 0 ≤ deriv f x)}) = 0 := by
+    refine hasLusinN_def.1 hn _ (fun x hx ↦ interior_subset (hint hx.1))
+      (measure_eq_zero_iff_ae_notMem.2 ?_)
+    filter_upwards [hd, h0] with x h₁ h₂ hx using hx.2 ⟨h₁ (hint hx.1), h₂ (hint hx.1)⟩
+  have hcrit : volume (f '' {x | DifferentiableAt ℝ f x ∧ deriv f x = 0}) = 0 :=
+    volume_image_eq_zero_of_ae_deriv_eq_zero (fun x hx ↦ hx.1.hasDerivAt.hasDerivWithinAt)
+      (ae_of_all _ fun x hx ↦ hx.2)
+  obtain ⟨y, hy, hyn⟩ : ∃ y ∈ Ioo (f d) (f c), y ∉
+      f '' {x ∈ Ioo c d | ¬ (DifferentiableAt ℝ f x ∧ 0 ≤ deriv f x)} ∪
+        f '' {x | DifferentiableAt ℝ f x ∧ deriv f x = 0} := by
+    by_contra h
+    have := measure_mono_null (fun y hy ↦ by_contra fun hyn ↦ h ⟨y, hy, hyn⟩)
+      (measure_union_null hbad hcrit)
+    rw [Real.volume_Ioo, ENNReal.ofReal_eq_zero] at this
+    linarith
+  -- The last point `x` of `[c, d]` at which `f` is at least `y`.
+  have hK : IsCompact (Icc c d ∩ f ⁻¹' Ici y) :=
+    isCompact_Icc.of_isClosed_subset
+      ((hc.mono hsub).preimage_isClosed_of_isClosed isClosed_Icc isClosed_Ici) inter_subset_left
+  obtain ⟨x, ⟨hx, hyx : y ≤ f x⟩, hmax⟩ :=
+    hK.exists_isGreatest ⟨c, left_mem_Icc.2 hcd, hy.2.le⟩
+  have hxd : x < d := hx.2.lt_of_ne (by rintro rfl; exact hyx.not_gt hy.1)
+  have hright : ∀ᶠ t in 𝓝[>] x, f t < y := by
+    filter_upwards [Ioc_mem_nhdsGT hxd] with t ht
+    by_contra! h
+    exact (hmax ⟨⟨hx.1.trans ht.1.le, ht.2⟩, h⟩).not_gt ht.1
+  have hfx : f x = y := by
+    refine (le_of_tendsto ?_ (hright.mono fun _ ↦ le_of_lt)).antisymm hyx
+    exact (hc x (hsub hx)).mono_left (nhdsWithin_le_of_mem
+      (mem_of_superset (Ioc_mem_nhdsGT hxd) fun t ht ↦ hsub ⟨hx.1.trans ht.1.le, ht.2⟩))
+  have hcx : c < x := hx.1.lt_of_ne (by rintro rfl; exact hy.2.ne' hfx)
+  have hgood : DifferentiableAt ℝ f x ∧ 0 ≤ deriv f x := by
+    by_contra h
+    exact hyn (.inl ⟨x, ⟨⟨hcx, hxd⟩, h⟩, hfx⟩)
+  refine hyn (.inr ⟨x, ⟨hgood.1, le_antisymm ?_ hgood.2⟩, hfx⟩)
+  refine le_of_tendsto ((hasDerivWithinAt_iff_tendsto_slope' self_notMem_Ioi).1
+    hgood.1.hasDerivAt.hasDerivWithinAt) ?_
+  filter_upwards [hright, self_mem_nhdsWithin] with t ht hxt
+  rw [slope_def_field]
+  exact div_nonpos_of_nonpos_of_nonneg (by linarith) (sub_nonneg.2 (mem_Ioi.1 hxt).le)
+
 /-- A function continuous on `[a, b]`, with Lusin's property (N) on `[a, b]` and with derivative
 `0` at almost every point of `[a, b]`, is constant on `[a, b]`. -/
 theorem HasLusinN.eq_of_ae_hasDerivAt_zero {a b : ℝ} (hn : HasLusinN f (Icc a b))
     (hc : ContinuousOn f (Icc a b)) (h0 : ∀ᵐ x, x ∈ Icc a b → HasDerivAt f 0 x) :
     ∀ x ∈ Icc a b, f x = f a := by
   intro x hx
-  have h0' : ∀ᵐ x ∂volume.restrict (Icc a b), HasDerivAt f 0 x :=
-    (ae_restrict_iff' measurableSet_Icc).2 h0
-  -- the image of `[a, b]` is null, and it contains the interval between `f a` and `f x`
-  have himage : volume (f '' Icc a b) = 0 := by
-    refine le_antisymm ((hn.volume_image_le_lintegral_enorm_deriv
-      (h0'.mono fun _ hd ↦ hd.differentiableAt)).trans_eq ?_) bot_le
-    rw [lintegral_congr_ae (h0'.mono fun _ hd ↦ by rw [hd.deriv, eNorm_zero]), lintegral_zero]
-  have hax : uIcc a x ⊆ Icc a b := uIcc_subset_Icc (left_mem_Icc.2 (hx.1.trans hx.2)) hx
-  have hvol := measure_mono_null ((intermediate_value_uIcc (hc.mono hax)).trans (image_mono hax))
-    himage
-  rw [Real.volume_interval, ENNReal.ofReal_eq_zero] at hvol
-  exact sub_eq_zero.1 (abs_nonpos_iff.1 hvol)
+  have ha : a ∈ Icc a b := left_mem_Icc.2 (hx.1.trans hx.2)
+  have hneg : HasLusinN (-f) (Icc a b) := hasLusinN_def.2 fun t ht h ↦ by
+    rw [show (-f) '' t = -(f '' t) by simp only [← image_neg_eq_neg, image_image, Pi.neg_def],
+      Measure.measure_neg]
+    exact hasLusinN_def.1 hn t ht h
+  -- Both `f` and `-f` are monotone.
+  refine le_antisymm (neg_le_neg_iff.1 (hneg.monotoneOn_of_ae_deriv_nonneg ordConnected_Icc hc.neg
+    ?_ ?_ ha hx hx.1)) (hn.monotoneOn_of_ae_deriv_nonneg ordConnected_Icc hc ?_ ?_ ha hx hx.1)
+  all_goals filter_upwards [h0] with z hz hzI
+  · exact (hz (interior_subset hzI)).neg.differentiableAt
+  · simp [(hz (interior_subset hzI)).neg.deriv]
+  · exact (hz (interior_subset hzI)).differentiableAt
+  · exact (hz (interior_subset hzI)).deriv.ge
 
 end TauCeti
