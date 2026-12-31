@@ -82,16 +82,14 @@ theorem quadraticStrand_succ_succ (D : Coefficient k S₀) (n : ℕ) :
       Submodule.map₂ (BalancedTensorProduct.mk k S₀) (quadraticStrand G D (n + 1)) ⊤ ⊓
         (lastFace G (word G D n).space).ker := (rfl)
 
-variable (D : Coefficient k S₀) (n : ℕ)
-
 /-- Acting on the final letter preserves every quadratic constraint. -/
-theorem smul_mem_quadraticStrand (s : S₀ᵐᵒᵖ) {x : (word G D n).space}
+theorem smul_mem_quadraticStrand (D : Coefficient k S₀) (n : ℕ) (s : S₀ᵐᵒᵖ)
+    {x : (word G D n).space}
     (hx : x ∈ quadraticStrand G D n) : s • x ∈ quadraticStrand G D n := by
-  match n with
-  | 0 => simp
-  | 1 => simp
-  | n + 2 =>
-    let P : Submodule k (BalancedTensorProduct k S₀ (word G D (n + 1)).space V) :=
+  rcases n with _ | _ | n
+  · simp
+  · simp
+  · let P : Submodule k (BalancedTensorProduct k S₀ (word G D (n + 1)).space V) :=
       Submodule.map₂ (BalancedTensorProduct.mk k S₀) (quadraticStrand G D (n + 1)) ⊤
     rw [quadraticStrand_succ_succ] at hx ⊢
     change x ∈ P ∧ lastFace G (word G D n).space x = 0 at hx
@@ -104,6 +102,8 @@ theorem smul_mem_quadraticStrand (s : S₀ᵐᵒᵖ) {x : (word G D n).space}
         exact Submodule.apply_mem_map₂ _ hw Submodule.mem_top
       exact hP hx.1
     · rw [lastFace_op_smul G _ s x, hx.2, smul_zero]
+
+variable (D : Coefficient k S₀) (n : ℕ)
 
 /-- The quadratic strand with its ambient right degree-zero action. -/
 def rightStrand : Submodule S₀ᵐᵒᵖ (word G D n).space where
