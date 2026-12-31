@@ -21,7 +21,7 @@ elements acts faithfully is not empty. Two elements of a group
 acting faithfully commute if each point is fixed by one of them. A subgroup of a subgroup that acts
 faithfully acts faithfully. In any semigroup `R` whose left regular action on itself is faithful
 (`FaithfulSMul R R`), a left identity exists if and only if a two-sided identity exists. A group
-which acts faithfully on an additive group `A` embeds in the automorphism group of
+which acts faithfully on an additive monoid `A` embeds in the automorphism group of
 `Multiplicative A`.
 
 ## Main results
@@ -90,7 +90,7 @@ theorem Subgroup.faithfulSMul_of_le {G α : Type*} [Group G] [MulAction G α] {H
       eq_of_smul_eq_smul fun a : α ↦ by simpa [Subgroup.smul_def] using hh a
     exact Subgroup.inclusion_injective h hK
 
-/-- A group `G` acting faithfully and distributively on an additive group `A` embeds in the
+/-- A group `G` acting faithfully and distributively on an additive monoid `A` embeds in the
 automorphism group of `Multiplicative A`. -/
 theorem MulDistribMulAction.toMulAut_multiplicative_injective {G A : Type*} [Group G]
     [AddMonoid A] [DistribMulAction G A] [FaithfulSMul G A] :

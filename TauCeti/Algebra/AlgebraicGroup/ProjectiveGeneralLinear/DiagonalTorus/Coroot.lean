@@ -236,9 +236,8 @@ theorem cocharacter_diagonalTorusCoordinateMap_cocharEquiv_symm (y : Fin (r + 1)
   rw [Cocharacter.genericPoint_eq_pointsHom, Cocharacter.genericPoint_eq_pointsHom]
   apply (pointsMulEquiv (r + 1) R (CommAlgCat.of R (LaurentPolynomial R))).injective
   set T := LaurentPolynomial.genericUnit R
-  rw [BialgHom.pointsHom_cocharacter, Cocharacter.pointsHom_apply, BialgHom.mapDomain_comp,
-    MonoidHom.comp_apply, ← Cocharacter.pointsHom_apply, ← pointOfMatrix_pointsMulEquiv,
-    pointsMulEquiv_pointOfMatrix,
+  rw [BialgHom.pointsHom_cocharacter, Cocharacter.pointsHom_comp,
+    ← pointOfMatrix_pointsMulEquiv, pointsMulEquiv_pointOfMatrix,
     GeneralLinear.pointsMulEquiv_pointsHom_weightCocharacter,
     Matrix.GeneralLinearGroup.innerAut_diagGL_normalize,
     pointsMulEquiv_mapDomain_diagonalTorusCoordinateMap]
@@ -260,21 +259,18 @@ theorem corootPoints_splitMaximalTorus {A : Type v} [CommRing A] [Algebra R A]
     (splitMaximalTorus r R).corootPoints (diagonalRootDatum.{u} r) p c =
       (conjugationMap (r + 1) R).hom.mapDomain (GeneralLinear.diagonalPoint fun k ↦
         c ^ ((if k = p.val.1 then 1 else 0) - if k = p.val.2 then 1 else 0 : ℤ)) := by
+  set y : Fin (r + 1) → ℤ := fun k ↦
+    (if k = p.val.1 then 1 else 0) - if k = p.val.2 then 1 else 0 with hy
   have h : (diagonalRootDatum.{u} r).toLinearMap.coweightCocharacter
-      ((diagonalRootDatum.{u} r).coroot p) = SplitTorus.cocharEquiv.symm fun k ↦
-        (fun k ↦ (if k = p.val.1 then 1 else 0) - if k = p.val.2 then 1 else 0 : Fin (r + 1) → ℤ)
-          k.down.castSucc -
-        (fun k ↦ (if k = p.val.1 then 1 else 0) - if k = p.val.2 then 1 else 0 : Fin (r + 1) → ℤ)
-          (Fin.last r) := by
+      ((diagonalRootDatum.{u} r).coroot p) =
+        SplitTorus.cocharEquiv.symm fun k ↦ y k.down.castSucc - y (Fin.last r) := by
     rw [Equiv.eq_symm_apply, diagonalRootDatum_toLinearMap,
       SplitTorus.cocharEquiv_coweightCocharacter_dotPairing]
     ext k
-    simp only [diagonalRootDatum_coroot_apply, eq_comm]
+    simp only [hy, diagonalRootDatum_coroot_apply, eq_comm]
   rw [SplitMaximalTorus.corootPoints_def, SplitMaximalTorus.cocharacter_def,
-    splitMaximalTorus_coordinateMap, h, cocharacter_diagonalTorusCoordinateMap_cocharEquiv_symm
-      fun k ↦ (if k = p.val.1 then 1 else 0) - if k = p.val.2 then 1 else 0,
-    Cocharacter.pointsHom_apply, BialgHom.mapDomain_comp, MonoidHom.comp_apply,
-    ← Cocharacter.pointsHom_apply]
+    splitMaximalTorus_coordinateMap, h, cocharacter_diagonalTorusCoordinateMap_cocharEquiv_symm,
+    Cocharacter.pointsHom_comp]
   congr 1
   apply (GeneralLinear.pointsMulEquiv (r + 1)).injective
   rw [GeneralLinear.pointsMulEquiv_pointsHom_weightCocharacter,

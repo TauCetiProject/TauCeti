@@ -42,7 +42,16 @@ variable {k : Type u} [Field k] {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k
   [Algebra.Smooth k H] [ConnectedSpace (PrimeSpectrum H)] {r : ℕ}
   {ι : Type v} {Y : Type w} [AddCommGroup Y] {T : SplitMaximalTorus k H r}
   {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y} [P.IsReduced] (D : T.RootGroups P)
-  {B : HopfIdeal k H} {b : P.Base}
+
+/-- The Weyl group of the root datum `P` is the Weyl group of the torus `T`: an element goes to its
+action on the character lattice, written multiplicatively. -/
+private noncomputable def weylGroupMulEquiv :
+    P.weylGroup ≃* BialgHom.weylGroup T.coordinateMap.hom T.surjective :=
+  (P.weylGroup.equivMapOfInjective _ (MulDistribMulAction.toMulAut_multiplicative_injective
+    (A := ULift.{u} (Fin r) →₀ ℤ))).trans
+    (MulEquiv.subgroupCongr D.weylGroup_eq_map_weylGroup).symm
+
+variable {B : HopfIdeal k H} {b : P.Base}
   (hB : ∀ i, D.rootVector i ∈ B.lieSubalgebra ↔ b.IsPos i)
 
 /-- **A system of root groups realizes its based root datum.** If the roots `α_i` with
@@ -52,15 +61,9 @@ noncomputable def rootModel : T.RootModel B b where
   characterEquiv := .refl ℤ _
   range_root_eq := D.nontrivialAdjointWeights_eq_range_root.symm
   isSimpleRoot_root_iff := D.isSimpleRoot_root_iff hB
-  weylGroupEquiv := ((P.weylGroup.equivMapOfInjective _
-    (MulDistribMulAction.toMulAut_multiplicative_injective
-      (A := ULift.{u} (Fin r) →₀ ℤ))).trans
-    (MulEquiv.subgroupCongr D.weylGroup_eq_map_weylGroup).symm).symm
+  weylGroupEquiv := D.weylGroupMulEquiv.symm
   weylGroupEquiv_apply w x := by
-    obtain ⟨w, rfl⟩ := ((P.weylGroup.equivMapOfInjective _
-      (MulDistribMulAction.toMulAut_multiplicative_injective
-        (A := ULift.{u} (Fin r) →₀ ℤ))).trans
-      (MulEquiv.subgroupCongr D.weylGroup_eq_map_weylGroup).symm).surjective w
+    obtain ⟨w, rfl⟩ := D.weylGroupMulEquiv.surjective w
     rw [MulEquiv.symm_apply_apply]
     -- The equivalence sends `w` to its action on `Multiplicative` of the character lattice, which
     -- is by definition the action of `w` on the lattice.

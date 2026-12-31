@@ -139,6 +139,10 @@ private def supportEquiv : Fin r ≃ (diagonalRootBase.{u} r).support :=
       fun p ↦ let ⟨i, hi⟩ := (mem_diagonalRootBase_support.{u} r p).mp p.property
         ⟨i, Subtype.ext hi⟩⟩
 
+private theorem coe_supportEquiv_apply (i : Fin r) :
+    (supportEquiv.{u} r i).val = SpecialLinear.diagonalSimpleRootIndex r i :=
+  (rfl)
+
 /-- **The numbering of the simple roots of `PGL_{r+1}`**: the number `i` goes to
 `ε_i - ε_(i+1)`. -/
 def standardPinningSimpleRootEquiv :
@@ -153,7 +157,9 @@ def standardPinningSimpleRootEquiv :
 theorem standardPinningSimpleRootEquiv_apply (i : Fin r) :
     (standardPinningSimpleRootEquiv k r i).val =
       (diagonalRootDatum.{u} r).root (SpecialLinear.diagonalSimpleRootIndex r i) :=
-  (rootGroups r k).coe_pinningSimpleRootEquiv_apply _ _ _ _ (supportEquiv r i)
+  -- The numbering is by definition that of the pinning of `rootGroups r k`, after `supportEquiv`.
+  ((rootGroups r k).coe_pinningSimpleRootEquiv_apply _ _ _ _ (supportEquiv r i)).trans
+    (congrArg _ (coe_supportEquiv_apply.{u} r i))
 
 /-- **The root vectors of the standard pinning of `PGL_{r+1}`** are the tangent vectors
 `TauCeti.ProjectiveGeneralLinear.rootVector` of the simple roots, that is, those given by the matrix
@@ -166,9 +172,7 @@ theorem standardPinning_rootVector (i : Fin r) :
   refine ((rootGroups r k).pinning_rootVector _ _ _ _ (supportEquiv r i)).trans ?_
   rw [SplitMaximalTorus.RootGroups.rootVector_def, rootGroups_rootHom]
   refine (cotangentLinearEquiv_symm_derivationComp_rootSubgroup _ _).trans ?_
-  rw [LinearEquiv.apply_symm_apply, one_smul]
-  -- The index `supportEquiv r i` is `diagonalSimpleRootIndex r i` by definition.
-  rfl
+  rw [LinearEquiv.apply_symm_apply, one_smul, coe_supportEquiv_apply]
 
 /-- The trivialization of the root space of the simple root with number `i` sends `c` to `c` times
 the tangent vector of the matrix unit `E_(i,i+1)`. The attribute is `simp↓` for the same reason as

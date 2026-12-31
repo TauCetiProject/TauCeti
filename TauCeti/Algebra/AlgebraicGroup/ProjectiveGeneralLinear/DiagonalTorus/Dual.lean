@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.DiagonalTorus.Base
 public import TauCeti.LinearAlgebra.RootSystem.WeightAction
 public import TauCeti.LinearAlgebra.RootSystem.Flip
-import TauCeti.Data.Finset.Basic
+import TauCeti.Algebra.BigOperators.Finset.PartialSum
 
 /-!
 # The root data of `SL_n` and `PGL_n` are dual
@@ -58,49 +58,46 @@ noncomputable section
 
 variable {r : ℕ}
 
-/-- The tail sum `∑_{j ≥ i} x_j`. -/
-private def tailSum (x : ULift.{u} (Fin r) → ℤ) (i : ℕ) : ℤ :=
-  ∑ j : Fin r, if i ≤ j then x ⟨j⟩ else 0
-
-private lemma tailSum_eq_add (x : ULift.{u} (Fin r) → ℤ) (i : Fin r) :
-    tailSum x i = x ⟨i⟩ + tailSum x (i + 1) := by
-  rw [tailSum, tailSum, ← Fintype.sum_ite_eq i fun j ↦ x ⟨j⟩, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  simp only [Fin.ext_iff]
-  split_ifs <;> omega
-
-private lemma tailSum_of_le (x : ULift.{u} (Fin r) → ℤ) {i : ℕ} (hi : r ≤ i) : tailSum x i = 0 :=
-  Finset.sum_eq_zero fun j _ ↦ ite_eq_right (by omega)
-
-/-- Tail sums of consecutive differences telescope. -/
-private lemma tailSum_sub (y : ℕ → ℤ) (hy : y r = 0) {i : ℕ} (hi : i ≤ r) :
-    tailSum (fun j : ULift.{u} (Fin r) ↦ y j.down - y (j.down + 1)) i = y i := by
-  induction hi using Nat.decreasingInduction with
-  | self => rw [tailSum_of_le _ le_rfl, hy]
-  | of_succ i hi ih => rw [tailSum_eq_add _ ⟨i, hi⟩, ih, sub_add_cancel]
+/-- A tail sum is the total sum minus a prefix sum. -/
+private lemma sum_filter_le_down (x : ULift.{u} (Fin r) → ℤ) (a : ℕ) :
+    ∑ j with a ≤ j.down.val, x j = ∑ j, x ⟨j⟩ - prefixSum a fun j ↦ x ⟨j⟩ := by
+  rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun j : Fin r ↦ j.val < a) fun j ↦ x ⟨j⟩,
+    prefixSum_def, add_sub_cancel_left, Finset.sum_filter, Finset.sum_filter,
+    ← Equiv.ulift.symm.sum_comp]
+  simp
 
 /-- Reading a character of the diagonal torus of `SL_{r+1}` in the coordinates of a cocharacter of
 that of `PGL_{r+1}`. -/
 private def tailSumEquiv (r : ℕ) : (ULift.{u} (Fin r) →₀ ℤ) ≃ₗ[ℤ] (ULift.{u} (Fin r) → ℤ) where
-  toFun x i := tailSum x i.down
+  toFun x i := ∑ j with i.down.val ≤ j.down.val, x j
   invFun y := Finsupp.equivFunOnFinite.symm fun i ↦
     (fun n ↦ if h : n < r then y ⟨⟨n, h⟩⟩ else 0) i.down -
       (fun n ↦ if h : n < r then y ⟨⟨n, h⟩⟩ else 0) (i.down + 1)
-  map_add' x y := by ext i; simp [tailSum, ite_add_zero, Finset.sum_add_distrib]
-  map_smul' c x := by ext i; simp [tailSum, Finset.mul_sum]
+  map_add' x y := by ext i; simp [Finset.sum_add_distrib]
+  map_smul' c x := by ext i; simp [Finset.mul_sum]
   left_inv x := by
     ext i
-    have h := tailSum_eq_add x i.down
+    have h := prefixSum_succ i.down.isLt fun j ↦ x ⟨j⟩
+    simp only [Finsupp.equivFunOnFinite_symm_apply_apply, sum_filter_le_down]
     by_cases hi : i.down.val + 1 < r
     · simp [hi, h]
-    · simp [hi, h, tailSum_of_le x (not_lt.mp hi)]
+    · rw [prefixSum_of_le (not_lt.mp hi)] at h
+      simp [hi, h]
   right_inv y := by
     ext i
-    exact (tailSum_sub (fun n ↦ if h : n < r then y ⟨⟨n, h⟩⟩ else 0) (dite_eq_right (lt_irrefl _))
-      i.down.isLt.le).trans (dite_eq_left i.down.isLt)
+    let f : ℕ → ℤ := fun n ↦ if h : n < r then y ⟨⟨n, h⟩⟩ else 0
+    have hf {k : ℕ} (hk : k ≤ r) :
+        prefixSum k (fun j : Fin r ↦ f j - f (j + 1)) = f 0 - f k := by
+      rw [prefixSum_eq_sum_range k fun n ↦ f n - f (n + 1), min_eq_left hk,
+        Finset.sum_range_sub']
+    have h : ∑ j : Fin r, (f j - f (j + 1)) - prefixSum i.down (fun j : Fin r ↦ f j - f (j + 1)) =
+        f i.down - f r := by
+      rw [← prefixSum_of_le le_rfl, hf le_rfl, hf i.down.isLt.le, sub_sub_sub_cancel_left]
+    simp only [Finsupp.equivFunOnFinite_symm_apply_apply, sum_filter_le_down]
+    simpa [f] using h
 
 private lemma tailSumEquiv_apply (x : ULift.{u} (Fin r) →₀ ℤ) (i : ULift.{u} (Fin r)) :
-    tailSumEquiv r x i = tailSum x i.down := (rfl)
+    tailSumEquiv r x i = ∑ j with i.down.val ≤ j.down.val, x j := (rfl)
 
 private lemma tailSumEquiv_symm_apply (y : ULift.{u} (Fin r) → ℤ) (i : ULift.{u} (Fin r)) :
     (tailSumEquiv r).symm y i =
@@ -117,14 +114,14 @@ private lemma dotPairing_root_tailSumEquiv (p : CoordinateRootIndex (Fin (r + 1)
     dotPairing ((ProjectiveGeneralLinear.diagonalRootDatum.{u} r).root p) (tailSumEquiv r x) =
       dotPairing x ((diagonalRootDatum.{u} r).coroot p) := by
   have h (a : Fin (r + 1)) : ∑ i : ULift.{u} (Fin r),
-      (if a = i.down.castSucc then 1 else 0) * tailSum x i.down = tailSum x a := by
+      (if a = i.down.castSucc then 1 else 0) * ∑ j with i.down.val ≤ j.down.val, x j =
+        ∑ j with a.val ≤ j.down.val, x j := by
     refine Fin.lastCases ?_ (fun a ↦ ?_) a
-    · simp [tailSum_of_le, Fin.castSucc_ne_last, eq_comm]
+    · simp [Finset.sum_filter, Fin.castSucc_ne_last, eq_comm, (Fin.isLt _).not_ge]
     · rw [Finset.sum_eq_single ⟨a⟩] <;> simp +contextual [ULift.ext_iff, eq_comm]
   have h' (a : Fin (r + 1)) : ∑ i : ULift.{u} (Fin r),
-      x i * (if a ≤ i.down.castSucc then 1 else 0) = tailSum x a := by
-    rw [tailSum, ← Equiv.ulift.symm.sum_comp]
-    simp [Fin.le_def]
+      x i * (if a ≤ i.down.castSucc then 1 else 0) = ∑ j with a.val ≤ j.down.val, x j := by
+    simp [Finset.sum_filter, Fin.le_def]
   simp only [dotPairing_apply]
   rw [Finsupp.sum_fintype _ _ fun _ ↦ zero_mul _, Finsupp.sum_fintype _ _ fun _ ↦ zero_mul _]
   simp only [ProjectiveGeneralLinear.diagonalRootDatum_root_apply,
@@ -182,10 +179,7 @@ private lemma weightMap_eq_tailSumEquiv (x : ULift.{u} (Fin r) →₀ ℤ) :
 theorem diagonalRootDatumEquivPGLFlip_weightMap_apply
     (x : ULift.{u} (Fin r) →₀ ℤ) (i : ULift.{u} (Fin r)) :
     (diagonalRootDatumEquivPGLFlip.{u} r).weightMap x i = ∑ j with i ≤ j, x j := by
-  rw [weightMap_eq_tailSumEquiv, tailSumEquiv_apply, tailSum, Finset.sum_filter,
-    ← Equiv.ulift.symm.sum_comp]
-  -- The order on `ULift` is by definition the order on `Fin r`.
-  rfl
+  simp only [weightMap_eq_tailSumEquiv, tailSumEquiv_apply, ← ULift.down_le, Fin.le_def]
 
 /-- The duality takes a cocharacter of the torus of `PGL_{r+1}` to the character of the torus of
 `SL_{r+1}` whose exponents are the consecutive differences. -/
@@ -294,25 +288,18 @@ theorem diagonalRootDatumEquivSLFlip_weightEquiv_symm_apply
     (diagonalRootDatumEquivSLFlip.{u} r).weightEquiv.symm y i =
       y i - if 0 < (i.down : ℕ) then y ⟨⟨i.down - 1, by omega⟩⟩ else 0 := by
   obtain ⟨x, rfl⟩ := (diagonalRootDatumEquivSLFlip.{u} r).weightEquiv.surjective y
-  have h (j : ULift.{u} (Fin r)) :
-      (diagonalRootDatumEquivSLFlip.{u} r).weightEquiv x j = ∑ l with l ≤ j, x l := by
-    rw [RootPairing.Equiv.weightEquiv_apply, diagonalRootDatumEquivSLFlip_weightMap_apply]
-  rw [LinearEquiv.symm_apply_apply, h, h, eq_sub_iff_add_eq]
-  have hs : ∑ l with l ≤ i, x l = x i + ∑ l with l < i, x l := by
-    classical
-    have hi := Finset.filter_le_eq_insert_filter_lt Function.injective_id i
-    simp only [id] at hi
-    rw [hi, Finset.sum_insert (by simp)]
-  rw [hs]
-  congr 1
+  -- The exponents of the cocharacter are prefix sums of `x`, so their differences are those of `x`.
+  have h (j : ULift.{u} (Fin r)) : (diagonalRootDatumEquivSLFlip.{u} r).weightEquiv x j =
+      prefixSum (j.down + 1) fun l ↦ x ⟨l⟩ := by
+    rw [RootPairing.Equiv.weightEquiv_apply, diagonalRootDatumEquivSLFlip_weightMap_apply,
+      prefixSum_def, Finset.sum_filter, Finset.sum_filter, ← Equiv.ulift.symm.sum_comp]
+    simp only [← ULift.down_le, Fin.le_def, Nat.lt_succ_iff, Equiv.ulift_symm_apply]
+  rw [LinearEquiv.symm_apply_apply, h, h, prefixSum_succ i.down.isLt]
   split_ifs with hi
-  · refine Finset.sum_congr (Finset.filter_congr fun l _ ↦ ?_) fun _ _ ↦ rfl
-    simp only [← ULift.down_le, ← ULift.down_lt, Fin.le_def, Fin.lt_def]
-    omega
-  · refine (Finset.sum_eq_zero fun l hl ↦ ?_).symm
-    have := (Finset.mem_filter.mp hl).2
-    simp only [← ULift.down_lt, Fin.lt_def] at this
-    omega
+  · simp [Nat.sub_add_cancel hi]
+  · have h0 : prefixSum i.down.val (fun l ↦ x ⟨l⟩) = 0 := by
+      rw [Nat.eq_zero_of_not_pos hi, prefixSum_zero]
+    rw [h0, zero_add, sub_zero]
 
 /-- The duality takes a character of the torus of `SL_{r+1}` to the cocharacter of the torus of
 `PGL_{r+1}` whose exponents are the tail sums. -/
