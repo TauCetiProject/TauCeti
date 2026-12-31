@@ -96,8 +96,9 @@ theorem isGeneralizedPolygon_of_isRegularOfDegree_of_card_le_bipartiteMooreBound
   classical
   have hP := isGeneralizedPolygon_of_card_le_bipartiteMooreBound
     (fun v ↦ (hk.degree_eq v).ge) hg hcard
+  obtain ⟨s, rfl⟩ : ∃ s, k = s + 1 := ⟨k - 1, by omega⟩
   refine ⟨hP, hP.mem_of_isRegularOfDegree (fun v ↦ ?_) hk3,
-    fun c ↦ HasOrder.of_isRegularOfDegree (c := c) (by omega) hk⟩
+    fun c ↦ HasOrder.of_isRegularOfDegree (c := c) hk⟩
   -- `degree` depends on the `LocallyFinite` instance; both instances compute the same value.
   convert hk.degree_eq v
 

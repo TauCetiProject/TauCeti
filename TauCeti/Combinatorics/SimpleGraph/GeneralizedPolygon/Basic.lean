@@ -55,8 +55,8 @@ the distance-`2` graph of `G`.
   generalized `m`-gon have diameter `⌊m/2⌋`.
 * `SimpleGraph.IsGeneralizedPolygon.exists_dist_pointGraph_eq`: they have two vertices at distance
   `i` for every `2i ≤ m`.
-* `SimpleGraph.HasOrder.of_isRegularOfDegree`: a `k`-regular graph, `k ≥ 1`, has order
-  `(k - 1, k - 1)` for every `2`-colouring.
+* `SimpleGraph.HasOrder.of_isRegularOfDegree`: an `(s + 1)`-regular graph has order `(s, s)`
+  for every `2`-colouring.
 
 ## References
 
@@ -127,11 +127,10 @@ theorem HasOrder.degree_of_false (h : G.HasOrder c s t) {v : V} (hv : c v = fals
 theorem HasOrder.isRegularOfDegree (h : G.HasOrder c s s) : G.IsRegularOfDegree (s + 1) :=
   fun v ↦ by simpa using h v
 
-/-- A `k`-regular graph, `k ≥ 1`, has order `(k - 1, k - 1)` for every `2`-colouring. -/
-theorem HasOrder.of_isRegularOfDegree {k : ℕ} (hk : 1 ≤ k) (hG : G.IsRegularOfDegree k) :
-    G.HasOrder c (k - 1) (k - 1) :=
+/-- An `(s + 1)`-regular graph has order `(s, s)` for every `2`-colouring. -/
+theorem HasOrder.of_isRegularOfDegree (hG : G.IsRegularOfDegree (s + 1)) : G.HasOrder c s s :=
   fun v ↦ by
-    rw [hG.degree_eq, Nat.sub_add_cancel hk]
+    rw [hG.degree_eq]
     split <;> rfl
 
 /-- Exchanging the two colours exchanges the order `(s, t)` to `(t, s)`. -/
