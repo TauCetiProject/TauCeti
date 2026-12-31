@@ -266,40 +266,30 @@ end Complete
 
 /-! ### Approximation uniformly in time -/
 
-/-- **Approximation uniformly in time.** Let `φ` be continuous on `([0, T] × ℝⁿ) × Y`, with `Y`
-proper, let `y c → x`, and let `ζ c m` approximate a function `ζ₀` continuous on `[0, T]` at the
-times `m k c ∈ [0, T]`, uniformly in `m`. Then `φ (m k) (y c) (ζ c m)` approximates
-`φ (m k) x (ζ₀ (m k))` within `ε > 0` at all these times, eventually in `c`. -/
-theorem eventually_forall_norm_sub_lt_of_continuousOn {Y Z : Type*} [NormedAddCommGroup Y]
-    [ProperSpace Y] [NormedAddCommGroup Z] {φ : ℝ → EuclideanSpace ℝ (Fin n) → Y → Z}
-    (hφ : ContinuousOn (fun p : (ℝ × EuclideanSpace ℝ (Fin n)) × Y ↦ φ p.1.1 p.1.2 p.2)
-      ((Icc 0 T ×ˢ Set.univ) ×ˢ Set.univ))
-    {k : ι → ℝ} {y : ι → EuclideanSpace ℝ (Fin n)} {x : EuclideanSpace ℝ (Fin n)}
-    (hy : Tendsto y l (𝓝 x)) {ζ : ι → ℕ → Y} {ζ₀ : ℝ → Y} (hζ₀ : ContinuousOn ζ₀ (Icc 0 T))
-    (hζ : ∀ ε > 0, ∀ᶠ c in l, ∀ m : ℕ, m * k c ∈ Icc 0 T → ‖ζ c m - ζ₀ (m * k c)‖ < ε)
+/-- **Approximation uniformly in time.** Let `φ` be continuous on `[0, T] × X`, with `X` a proper
+pseudometric space, let `y₀` be continuous on `[0, T]`, and let `y c m` approximate `y₀` at the
+times `m k c ∈ [0, T]`, uniformly in `m`. Then `φ (m k) (y c m)` approximates `φ (m k) (y₀ (m k))`
+within `ε > 0` at all these times, eventually in `c`. -/
+theorem eventually_forall_norm_sub_lt_of_continuousOn {X Z : Type*} [PseudoMetricSpace X]
+    [ProperSpace X] [SeminormedAddCommGroup Z] {φ : ℝ → X → Z}
+    (hφ : ContinuousOn (uncurry φ) (Icc 0 T ×ˢ Set.univ)) {y₀ : ℝ → X}
+    (hy₀ : ContinuousOn y₀ (Icc 0 T)) {k : ι → ℝ} {y : ι → ℕ → X}
+    (hy : ∀ δ > 0, ∀ᶠ c in l, ∀ m : ℕ, m * k c ∈ Icc 0 T → dist (y c m) (y₀ (m * k c)) < δ)
     {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ c in l, ∀ m : ℕ, m * k c ∈ Icc 0 T →
-      ‖φ (m * k c) (y c) (ζ c m) - φ (m * k c) x (ζ₀ (m * k c))‖ < ε := by
-  obtain ⟨R, hR⟩ := isCompact_Icc.exists_bound_of_continuousOn hζ₀
-  set K := (Icc 0 T ×ˢ Metric.closedBall x 1) ×ˢ Metric.closedBall (0 : Y) (R + 1)
-  have hK : IsCompact K :=
-    (isCompact_Icc.prod (isCompact_closedBall x 1)).prod (isCompact_closedBall 0 (R + 1))
+      ‖φ (m * k c) (y c m) - φ (m * k c) (y₀ (m * k c))‖ < ε := by
+  set K := Icc 0 T ×ˢ Metric.cthickening 1 (y₀ '' Icc 0 T)
+  have hK : IsCompact K := isCompact_Icc.prod (isCompact_Icc.image_of_continuousOn hy₀).cthickening
   obtain ⟨δ, hδ, hδφ⟩ := Metric.uniformContinuousOn_iff.1
-    (hK.uniformContinuousOn_of_continuous (hφ.mono fun p hp ↦ ⟨⟨hp.1.1, Set.mem_univ _⟩,
-      Set.mem_univ _⟩)) ε hε
-  filter_upwards [Metric.tendsto_nhds.1 hy (min δ 1) (by positivity), hζ (min δ 1) (by positivity)]
-    with c hc hζc m hm
-  have hζm := hζc m hm
-  have hR' := hR _ hm
+    (hK.uniformContinuousOn_of_continuous (hφ.mono fun p hp ↦ ⟨hp.1, Set.mem_univ _⟩)) ε hε
+  filter_upwards [hy (min δ 1) (by positivity)] with c hc m hm
+  have hd := hc m hm
   rw [← dist_eq_norm]
-  refine hδφ ((m * k c, y c), ζ c m)
-    ⟨⟨hm, Metric.mem_closedBall.2 (hc.le.trans (min_le_right _ _))⟩, mem_closedBall_zero_iff.2 ?_⟩
-    ((m * k c, x), ζ₀ (m * k c)) ⟨⟨hm, Metric.mem_closedBall_self zero_le_one⟩,
-      mem_closedBall_zero_iff.2 (by linarith)⟩ ?_
-  · have := norm_le_norm_add_norm_sub' (ζ c m) (ζ₀ (m * k c))
-    linarith [min_le_right δ 1]
-  · rw [Prod.dist_eq, Prod.dist_eq, dist_self, dist_eq_norm (ζ c m)]
-    exact max_lt (max_lt hδ (hc.trans_le (min_le_left _ _))) (hζm.trans_le (min_le_left _ _))
+  refine hδφ (m * k c, y c m) ⟨hm, Metric.mem_cthickening_of_dist_le _ _ _ _
+      (mem_image_of_mem y₀ hm) (hd.le.trans (min_le_right _ _))⟩ (m * k c, y₀ (m * k c))
+    ⟨hm, Metric.self_subset_cthickening _ (mem_image_of_mem y₀ hm)⟩ ?_
+  rw [Prod.dist_eq, dist_self]
+  exact max_lt hδ (hd.trans_le (min_le_left _ _))
 
 /-- **Node values approximate the limit uniformly in time.** Let the meshes `h` be eventually
 nonzero, the time steps `k` eventually positive with `T ≤ M k`, and let the space-time interpolants
@@ -319,9 +309,9 @@ theorem eventually_forall_norm_apply_sub_lt_of_tendstoUniformlyOn_timeInterp
   · exact eventually_bot
   have hf : ContinuousOn (uncurry f) (Icc 0 T ×ˢ Set.univ) :=
     continuousOn_of_tendstoUniformlyOn_timeInterp hU
-  have h1 := eventually_forall_norm_sub_lt_of_continuousOn (φ := fun s y (_ : ℝ) ↦ f s y)
-    (k := k) (hf.comp continuousOn_fst fun p hp ↦ hp.1) hJ (ζ := fun _ _ ↦ 0) (ζ₀ := fun _ ↦ 0)
-    continuousOn_const (fun ε hε ↦ by simp [hε]) (half_pos hε)
+  have h1 := eventually_forall_norm_sub_lt_of_continuousOn (k := k) (y₀ := fun _ ↦ x)
+    (y := fun c _ ↦ gridPoint (h c) (J c)) hf continuousOn_const
+    (fun δ hδ ↦ (Metric.tendsto_nhds.1 hJ δ hδ).mono fun _ hc _ _ ↦ hc) (half_pos hε)
   filter_upwards [h1, Metric.tendstoUniformlyOn_iff.1 hU (ε / 2) (half_pos hε), hh, hk, hM]
     with c h1c hUc hhc hkc hMc m hm
   have hmM : m ≤ M c := by
