@@ -12,6 +12,10 @@ import all Mathlib.MeasureTheory.Constructions.Pi
 /-!
 # Diagonal domination for integer-valued measures
 
+For an integer-valued measure `μ` and a nonempty finite index type `ι`, the diagonal image of
+`μ` in `ι → X` is bounded by `Measure.pi fun _ : ι ↦ μ` (`IsIntegerValued.map_diag_le_pi`).
+For σ-finite `μ` this makes the subtraction of the diagonal in the second factorial power exact.
+
 On a box the mass of its diagonal is bounded by the mass of each side. Each nonzero
 side has mass at least one, so the product of the side masses also bounds the diagonal.
 -/

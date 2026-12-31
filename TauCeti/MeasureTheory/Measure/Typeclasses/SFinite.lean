@@ -30,6 +30,9 @@ construction uses a natural-number coordinate from a finite-measure exhaustion.
 
 ## Main results
 
+* `Measure.sigmaFinite_map_diag` shows that the diagonal image of a σ-finite measure is
+  σ-finite for any nonempty index type.
+
 * `MeasureTheory.Measure.exists_ae_subset_biUnion_countable_of_nullMeasurableSet` gives a countable
   subfamily that covers each null measurable set in the family almost everywhere.
 

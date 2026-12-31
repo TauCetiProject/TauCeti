@@ -29,7 +29,19 @@ integrable, and for real such functions `f` and `g`
 
 so in particular `Var (∫ f dN) = ∫ f² dΛ`. No σ-finiteness of `Λ` is needed.
 
+For a Poisson random measure `M` of intensity `Θ`, let `Z = ∑_{p ∈ M} η p` be the superposition
+of clusters with intensity `ν = Θ.bind η`. The second moment formula
+`𝔼 (Z ⊗ Z)(C) = ∫ (η p ⊗ η p)(C) Θ(dp) + (ν ⊗ ν)(C)` separates pairs from one cluster
+and pairs from distinct clusters in a Poisson cluster process.
+
 ## Main results
+
+* `TauCeti.Probability.IsPoissonRandomMeasure.lintegral_lintegral_pair` integrates a nonnegative
+  measurable function over ordered pairs, including the diagonal, for σ-finite intensity.
+* `TauCeti.Probability.IsPoissonRandomMeasure.lintegral_prod_self_of_sigmaFinite` gives the
+  superposition formula for σ-finite `Θ` and an s-finite kernel.
+* `TauCeti.Probability.IsPoissonRandomMeasure.lintegral_prod_self` gives the formula for
+  σ-finite `ν` and a `Θ`-almost everywhere measurable family.
 
 * `TauCeti.Probability.IsPoissonRandomMeasure.lintegral_lintegral_mul_lintegral`: for almost
   everywhere measurable `p, q ≥ 0`, `𝔼[∫ p dN · ∫ q dN] = ∫ p q dΛ + ∫ p dΛ · ∫ q dΛ` in `ℝ≥0∞`.
@@ -49,9 +61,9 @@ so in particular `Var (∫ f dN) = ∫ f² dΛ`. No σ-finiteness of `Λ` is nee
 
 ## Implementation notes
 
-The mixed second moment of nonnegative functions is the Mecke equation
-`TauCeti.Probability.IsPoissonRandomMeasure.lintegral_mecke` applied to
-`(x, μ) ↦ p x ∫ q dμ`: adding the point `x` to `N` adds `q x` to `∫ q dN`. The Mecke equation
+For the mixed second moment of nonnegative functions, apply the pair formula to
+`(x, y) ↦ p x * q y`. The diagonal term comes from adding the point `x` in the Mecke equation
+(`TauCeti.Probability.IsPoissonRandomMeasure.lintegral_mecke_lintegral`). The Mecke equation
 needs a σ-finite intensity, and `Λ` restricted to the set where `p + q` does not vanish is
 σ-finite when `∫ min (p, 1) dΛ` and `∫ min (q, 1) dΛ` are finite
 (`TauCeti.sigmaFinite_restrict_pos_of_lintegral_rpow_ne_top`). When `∫ min (p, 1) dΛ` is
@@ -93,15 +105,28 @@ variable {Ω E S : Type*} [MeasurableSpace Ω] [MeasurableSpace E] [MeasurableSp
 
 open _root_.ProbabilityTheory.Kernel Measure
 
-/-- The second moment measure of a superposition of clusters, for a σ-finite intensity `Θ` and an
-s-finite cluster kernel `η`. The mixture `ν` need not be σ-finite. -/
+/-- The expected integral of a nonnegative measurable function over ordered pairs of Poisson
+points is the sum of its diagonal integral against `Θ` and its integral against `Θ ⊗ Θ`. -/
+theorem IsPoissonRandomMeasure.lintegral_lintegral_pair [SigmaFinite Θ]
+    (hM : IsPoissonRandomMeasure P M Θ) {g : E → E → ℝ≥0∞} (hg : Measurable (uncurry g)) :
+    ∫⁻ ω, ∫⁻ p, ∫⁻ q, g p q ∂M ω ∂M ω ∂P =
+      ∫⁻ p, g p p ∂Θ + ∫⁻ p, ∫⁻ q, g p q ∂Θ ∂Θ := by
+  have := hM.isProbabilityMeasure
+  rw [hM.lintegral_mecke_lintegral hg (F := fun _ t ↦ t) measurable_snd, add_comm]
+  have hdiag : Measurable fun p ↦ g p p := hg.comp (measurable_id.prodMk measurable_id)
+  simp_rw [lintegral_add_right _ measurable_const, MeasureTheory.lintegral_const,
+    measure_univ, mul_one, fun p ↦ hM.lintegral_lintegral
+      (q := g p) (hg.comp measurable_prodMk_left).aemeasurable]
+  rw [lintegral_add_right _ hdiag]
+
+/-- For σ-finite intensity `Θ` and an s-finite cluster kernel `η`, the second moment measure
+of the superposition is `∫ η p ⊗ η p Θ(dp) + ν ⊗ ν`. The mixture `ν` need not be σ-finite. -/
 theorem IsPoissonRandomMeasure.lintegral_prod_self_of_sigmaFinite
     [SigmaFinite Θ] [IsSFiniteKernel η]
     (hM : IsPoissonRandomMeasure P M Θ) (hν : Θ.bind η = ν) {C : Set (S × S)}
     (hC : MeasurableSet C) :
     ∫⁻ ω, ((M ω).bind η).prod ((M ω).bind η) C ∂P =
       ∫⁻ p, (η p).prod (η p) C ∂Θ + ν.prod ν C := by
-  have := hM.isProbabilityMeasure
   let g (p q : E) := (η ∥ₖ η) (p, q) C
   have hg : Measurable (uncurry g) := (η ∥ₖ η).measurable_coe hC
   have hprod (μ : Measure E) [SFinite μ] :
@@ -109,13 +134,7 @@ theorem IsPoissonRandomMeasure.lintegral_prod_self_of_sigmaFinite
     rw [← Measure.parallelComp_comp_prod, Measure.bind_apply hC (η ∥ₖ η).aemeasurable]
     exact lintegral_prod _ hg.aemeasurable
   have hleft := lintegral_congr_ae (hM.ae_sigmaFinite.mono fun ω _ ↦ hprod (M ω))
-  rw [hleft, hM.lintegral_mecke_lintegral hg (F := fun _ t ↦ t) measurable_snd,
-    ← hν, hprod Θ, add_comm]
-  have hdiag : Measurable fun p ↦ g p p := hg.comp (measurable_id.prodMk measurable_id)
-  simp_rw [lintegral_add_right _ measurable_const, MeasureTheory.lintegral_const,
-    measure_univ, mul_one, fun p ↦ hM.lintegral_lintegral
-      (q := g p) (hg.comp measurable_prodMk_left).aemeasurable]
-  rw [lintegral_add_right _ hdiag]
+  rw [hleft, hM.lintegral_lintegral_pair hg, ← hν, hprod Θ]
   simp only [g, Kernel.parallelComp_apply]
 
 /-- **The second moment measure of a superposition of clusters**, for a Poisson random measure `M`
@@ -159,22 +178,9 @@ private theorem IsPoissonRandomMeasure.lintegral_lintegral_mul_lintegral_of_sigm
     [SigmaFinite Λ] (h : IsPoissonRandomMeasure P N Λ) (hp : Measurable p) (hq : Measurable q) :
     ∫⁻ ω, (∫⁻ x, p x ∂N ω) * ∫⁻ x, q x ∂N ω ∂P =
       ∫⁻ x, p x * q x ∂Λ + (∫⁻ x, p x ∂Λ) * ∫⁻ x, q x ∂Λ := by
-  have := h.isProbabilityMeasure
-  have hQ : Measurable fun μ : Measure X ↦ ∫⁻ y, q y ∂μ := Measure.measurable_lintegral hq
-  have hNq : Measurable fun ω ↦ ∫⁻ y, q y ∂N ω := hQ.comp h.measurable
-  have hmecke := h.lintegral_mecke (f := fun x μ ↦ p x * ∫⁻ y, q y ∂μ)
-    ((hp.comp measurable_fst).mul (hQ.comp measurable_snd))
-  simp only [lintegral_mul_const _ hp] at hmecke
-  -- Adding the point `x` to `N` adds `q x` to `∫ q dN`.
-  have hadd (x : X) :
-      ∫⁻ ω, p x * ∫⁻ y, q y ∂(N ω + Measure.dirac x) ∂P = p x * (∫⁻ y, q y ∂Λ + q x) := by
-    simp_rw [lintegral_add_measure, lintegral_dirac' x hq]
-    rw [lintegral_const_mul _ (hNq.add_const _),
-      lintegral_add_right _ measurable_const, lintegral_const, measure_univ, mul_one,
-      h.lintegral_lintegral hq.aemeasurable]
-  rw [hmecke]
-  simp_rw [hadd, mul_add]
-  rw [lintegral_add_left (hp.mul_const _), lintegral_mul_const _ hp, add_comm]
+  simpa only [lintegral_const_mul _ hq, lintegral_mul_const _ hp] using
+    h.lintegral_lintegral_pair (g := fun x y ↦ p x * q y)
+      ((hp.comp measurable_fst).mul (hq.comp measurable_snd))
 
 /-- The mixed second moment of integrals of nonnegative functions against a Poisson random
 measure, when `∫ min (p, 1) dΛ` is infinite: then `∫ p dN` is almost surely infinite. -/

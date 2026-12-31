@@ -10,7 +10,13 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 
 /-!
-# Pointwise finite kernels
+# Pointwise finite kernels and restriction to nonzero slices
+
+For any kernel `η`, the set of parameters where `η p ≠ 0` is measurable
+(`ProbabilityTheory.Kernel.measurableSet_ne_zero`). Restricting the mixing measure to this
+set preserves the mixture (`ProbabilityTheory.Kernel.bind_restrict_ne_zero`). If the mixture
+is σ-finite, the mixing measure is σ-finite on this set
+(`ProbabilityTheory.Kernel.sigmaFinite_restrict_ne_zero_of_bind`).
 
 A kernel whose measures are individually finite is s-finite, even when their total masses have no
 uniform bound. More generally, it suffices that the measures are finite on each set of a fixed

@@ -42,7 +42,9 @@ the product `ξ ⊗ ξ` is the sum of `ξ⁽²⁾` and the image of `ξ` on the 
 second moment formula contain the image of `ν` on the diagonal. It is σ-finite and can be cancelled.
 
 Almost surely, both the process and its clusters are finite on every spanning set of `ν`.
-On this subtype the evaluation kernel is s-finite, so its product is measurable.
+Hence the second factorial powers are almost everywhere measurable
+(`MeasureTheory.Measure.aemeasurable_factorialMeasure_two`), so we can evaluate the second
+factorial moment measures on measurable sets by integrating these powers.
 
 The Mecke equation needs a σ-finite intensity. For `ε > 0` the pairs `(c, ξ)` with
 `ξ (spanningSets ν n) ≥ ε` have `Λ ⊗ K`-mass at most `ν (spanningSets ν n) / ε`, so `Λ ⊗ K` is

@@ -13,8 +13,9 @@ import TauCeti.Probability.Kernel.Finite
 /-!
 # Second factorial powers of kernels
 
-A common countable cover lets us recover the second factorial power measurably from
-the product kernel even when the total mass is infinite.
+For an integer-valued kernel whose measures are finite on each set of a common countable
+measurable cover, the second factorial power depends measurably on the parameter, even when
+the total masses are infinite.
 -/
 
 public section

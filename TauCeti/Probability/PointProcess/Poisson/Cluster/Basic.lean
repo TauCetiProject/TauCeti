@@ -34,6 +34,8 @@ the test `(c, ξ) ↦ ∫ f dξ`.
 
 * `TauCeti.Probability.IsPoissonClusterProcess.measurable`: a Poisson cluster process is a
   measurable family of point measures.
+* `TauCeti.Probability.IsPoissonClusterProcess.intensity_eq` gives the intensity of the
+  superposition by integrating the cluster `ξ` against the pair intensity `Λ ⊗ₘ K`.
 * `TauCeti.Probability.IsPoissonClusterProcess.laplaceFunctional_eq_expNeg`: the Laplace
   functional for an s-finite cluster kernel.
 * `TauCeti.Probability.laplaceFunctional_of_isPoissonClusterProcess`: the Laplace functional

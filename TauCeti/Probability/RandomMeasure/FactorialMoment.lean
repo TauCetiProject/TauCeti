@@ -42,6 +42,10 @@ spatial point patterns. For a binomial process of `k` independent points with co
 law `Q`, `αₙ` is `k.descFactorial n • Qⁿ`, giving the constant product density
 `k.descFactorial n`.
 
+For `n = 2` no topology is needed. If `N` is almost everywhere measurable and almost surely
+integer-valued and finite on each set of a common countable measurable cover, its second
+factorial power is almost everywhere measurable.
+
 For a point process `N : Ω → TauCeti.PointMeasure S` on a σ-compact standard Borel R₁ space with
 measurable open sets, the factorial powers are automatically measurable, so `αₙ` evaluates on
 products of disjoint measurable windows of almost surely finite mass to the expected factorial
@@ -62,6 +66,10 @@ finite families of pairwise disjoint relatively compact measurable windows.
 * `MeasureTheory.Measure.factorialMomentMeasure_one`: for almost everywhere measurable, almost
   everywhere s-finite `N`, the first factorial moment measure is the intensity pushed forward to
   one-entry tuples.
+* `MeasureTheory.Measure.aemeasurable_factorialMeasure_two` gives almost everywhere measurability
+  of the second factorial power under the cover assumptions above.
+* `MeasureTheory.Measure.factorialMomentMeasure_two_add_intensity` recovers the second moment
+  measure by adding the diagonal image of the intensity to the second factorial moment measure.
 * `MeasureTheory.Measure.factorialMomentMeasure_restrict`: for almost everywhere s-finite `N` with
   almost everywhere measurable `n`th factorial powers, restricting `N` to a measurable window `W`
   restricts its `n`th factorial moment measure to `Wⁿ`.
