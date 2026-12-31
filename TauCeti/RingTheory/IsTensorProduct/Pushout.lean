@@ -339,7 +339,7 @@ end BaseChangeEquiv
 /-- Let `S'` be the pushout of `S` and `R'` over `R`, and let `D` be an `R'`-algebra, not
 necessarily commutative. Then `D → S' ⊗[R'] D`, `d ↦ 1 ⊗ d`, exhibits `S' ⊗[R'] D` as the base
 change of `D` along `R → S`. -/
-theorem isBaseChange_includeRight (R S R' S' D : Type*) [CommRing R] [CommRing S] [CommRing R']
+theorem isBaseChange_includeRight (R S R' S' D : Type*) [CommSemiring R] [CommSemiring S] [CommRing R']
     [CommRing S'] [Algebra R S] [Algebra R R'] [Algebra R' S'] [Algebra R S'] [Algebra S S']
     [IsScalarTower R R' S'] [IsScalarTower R S S'] [IsPushout R S R' S'] [Ring D] [Algebra R' D]
     [Algebra R D] [IsScalarTower R R' D] :

@@ -46,9 +46,11 @@ function with the value `1` at one embedding of `F` and the values `0` and `n` a
 (`TauCeti.isEisensteinPair_adjoinRoot`), and `r` is `n ^ 2` times the number of embeddings with the
 value `n`. The Eisenstein conditions of Rapoport and Zink, which are stated for each embedding of
 the maximal unramified subextension, are then equivalent to the two conditions on `u` and `v` above
-by `TauCeti.apply_mul_eq_zero_and_exteriorPower_map_eq_zero_iff_single`. The moduli problem for the
-rings `O_F` and `O_D` themselves is `TauCeti.AlgebraicGeometry.IsRapoportZinkPoint` in
-`TauCeti.AlgebraicGeometry.LocalModel.Drinfeld.RapoportZink`, where it is compared with the one here
+by `TauCeti.apply_mul_eq_zero_and_exteriorPower_map_eq_zero_iff_single`. For the rings
+`O_F` and `O_D` themselves, `TauCeti.AlgebraicGeometry.IsRapoportZinkPoint` in
+`TauCeti.AlgebraicGeometry.LocalModel.Drinfeld.RapoportZink` is the variant of the moduli problem of
+Rapoport and Zink with the determinant condition in place of their rank condition. It is compared
+there with the moduli problem here
 (`TauCeti.AlgebraicGeometry.isEisensteinPoint_iff_isRapoportZinkPoint`).
 
 The determinant condition is imposed for a family `b` in `O'` which generates `O'` as an `O`-algebra

@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.AdjoinRoot.BaseChange
 public import Mathlib.RingTheory.IsAdjoinRoot
+import TauCeti.RingTheory.AdjoinRoot.Basic
 
 /-!
 # Splitting `AdjoinRoot` over a finite product

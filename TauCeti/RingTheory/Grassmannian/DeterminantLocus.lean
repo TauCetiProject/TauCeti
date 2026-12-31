@@ -163,7 +163,8 @@ theorem _root_.IsBaseChange.quotientDetPoly_grassmannianEquiv {R' D D' : Type*} 
       quotientDetPoly N (fun k ↦ LinearMap.mulLeft R' (f (x k))) fun _ ↦ hN _ := by
   have h := (hf.toSubmodule_grassmannianEquiv N).symm
   rw [quotientDetPoly_def, quotientDetPoly_def]
-  refine (LinearMap.projectiveDetPoly_congr (hf.quotientEquiv h) fun k l ↦ ?_).symm
+  refine (LinearMap.projectiveDetPoly_congr
+    (Submodule.Quotient.equiv _ _ (hf.cancelBaseChange A A) h) fun k l ↦ ?_).symm
   have := hf.quotientEquiv_quotientLmul h hN hN' (x k) l
   rwa [Submodule.quotientLmul_apply, Submodule.quotientLmul_apply] at this
 

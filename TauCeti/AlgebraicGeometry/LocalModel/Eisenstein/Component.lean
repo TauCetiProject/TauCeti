@@ -52,8 +52,8 @@ namespace TauCeti
 
 section Product
 
-variable {R ι : Type*} [CommRing R] [Finite ι] [DecidableEq ι] {i₀ : ι}
-  {S : ι → Type*} [∀ i, CommRing (S i)] [∀ i, Algebra R (S i)] {A L : Type*} [CommRing A]
+variable {R ι : Type*} [CommSemiring R] [Finite ι] [DecidableEq ι] {i₀ : ι}
+  {S : ι → Type*} [∀ i, Semiring (S i)] [∀ i, Algebra R (S i)] {A L : Type*} [CommRing A]
   [Algebra R A] [AddCommGroup L] [Module R L] [Module A L] [IsScalarTower R A L]
 
 /-- **The Eisenstein conditions over a product of rings.** Let a product of rings `S i` act on a
@@ -87,7 +87,11 @@ end Product
 
 section Component
 
-variable {W R A L : Type*} [CommRing R] [CommRing A] [Algebra R A] [AddCommGroup L] [Module A L]
+variable {W R A L : Type*} [CommRing A] [AddCommGroup L] [Module A L]
+
+section Definition
+
+variable [CommSemiring R] [Algebra R A]
 
 /-- The **component** of a module `L` over an `R`-algebra `A` for a map `ψ : W → R`: if `W` acts on
 `L` through `ρ`, this is the submodule on which every `w : W` acts as the scalar `ψ w`. -/
@@ -99,7 +103,9 @@ theorem mem_embeddingComponent_iff {ρ : W → Module.End A L} {ψ : W → R} {l
     l ∈ embeddingComponent ρ ψ ↔ ∀ w, ρ w l = algebraMap R A (ψ w) • l := by
   simp [embeddingComponent]
 
-variable {Z ι : Type*} [CommRing Z] [CommRing W] [Algebra Z W] [Algebra Z R]
+end Definition
+
+variable [CommRing R] [Algebra R A] {Z ι : Type*} [CommSemiring Z] [CommSemiring W] [Algebra Z W] [Algebra Z R]
   [DecidableEq ι] [Module R L] [IsScalarTower R A L] {ψ : ι → W →ₐ[Z] R} {p : ι → R[X]}
   (ρ : (∀ i, AdjoinRoot (p i)) →ₐ[R] Module.End A L)
 
