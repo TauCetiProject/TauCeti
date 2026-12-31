@@ -36,12 +36,8 @@ Both follow from `TauCeti.KaehlerDeRham.extDeriv_smul_of_D_eq_zero`.
 * `TauCeti.KaehlerDeRham.extDeriv_pow_smul_of_natCast_eq_zero`: the exterior derivative commutes
   with multiplication by `s ^ m` when `m` vanishes in `S`.
 * `TauCeti.KaehlerDeRham.extDeriv_pow_char_smul`: the case of `p`-th powers in characteristic `p`.
-* `TauCeti.KaehlerDeRham.extDerivFrobeniusImage_comp_extDerivFrobeniusImage`,
-  `TauCeti.KaehlerDeRham.extDerivFrobeniusImage_extDerivFrobeniusImage`: `d ∘ d = 0` for
+* `TauCeti.KaehlerDeRham.extDerivFrobeniusImage_comp_extDerivFrobeniusImage`: `d ∘ d = 0` for
   `extDerivFrobeniusImage`.
-* `TauCeti.KaehlerDeRham.extDerivFrobeniusImage_algebraMap`,
-  `TauCeti.KaehlerDeRham.extDerivFrobeniusImage_ι_D`: evaluation of `extDerivFrobeniusImage` on
-  functions and exact `1`-forms.
 -/
 
 public section
@@ -85,23 +81,6 @@ theorem extDerivFrobeniusImage_apply (hm : (m : S) = 0) (ω : ExteriorAlgebra S 
 theorem extDerivFrobeniusImage_comp_extDerivFrobeniusImage (hm : (m : S) = 0) :
     (extDerivFrobeniusImage R hm).comp (extDerivFrobeniusImage R hm) = 0 := by
   ext ω
-  simp
-
-/-- `extDerivFrobeniusImage` squares to zero on every form. -/
-theorem extDerivFrobeniusImage_extDerivFrobeniusImage (hm : (m : S) = 0)
-    (ω : ExteriorAlgebra S Ω[S⁄R]) :
-    extDerivFrobeniusImage R hm (extDerivFrobeniusImage R hm ω) = 0 := by
-  simp
-
-/-- On `0`-forms, `extDerivFrobeniusImage` is `ExteriorAlgebra.ι S ∘ D R S`. -/
-theorem extDerivFrobeniusImage_algebraMap (hm : (m : S) = 0) (s : S) :
-    extDerivFrobeniusImage R hm (algebraMap S _ s) =
-      ExteriorAlgebra.ι S (KaehlerDifferential.D R S s) := by
-  simp
-
-/-- `extDerivFrobeniusImage` annihilates exact `1`-forms `ds`. -/
-theorem extDerivFrobeniusImage_ι_D (hm : (m : S) = 0) (s : S) :
-    extDerivFrobeniusImage R hm (ExteriorAlgebra.ι S (KaehlerDifferential.D R S s)) = 0 := by
   simp
 
 end TauCeti.KaehlerDeRham
