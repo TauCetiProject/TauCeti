@@ -7,10 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.Trivial
 public import TauCeti.AlgebraicGeometry.Fibers.FieldTower
-public import TauCeti.AlgebraicGeometry.LineBundle.Endomorphisms
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
-public import TauCeti.AlgebraicGeometry.LineBundle.Hom.Basic
-public import TauCeti.AlgebraicGeometry.Modules.Dual
+public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Geometrically.Integral
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
@@ -33,9 +31,9 @@ change `X ×_k T` along any nonempty `k`-scheme `T`, by passing to the residue f
 of `T`.
 
 Over a field extension, flat base change in degree zero gives nonzero global sections of both
-the line bundle and its dual. Their composition is a nonzero global function, hence a unit
-because `Γ(X, 𝒪_X)` is a field. The resulting isomorphism trivializes the line bundle. No
-dimension bound or cohomological finiteness assumption is needed.
+the line bundle and its dual, which trivialize it
+(`TauCeti.AlgebraicGeometry.InvertibleSheaf.mk_eq_one_iff_exists_ne_zero_of_isField`), because
+`Γ(X, 𝒪_X)` is a field. No dimension bound or cohomological finiteness assumption is needed.
 
 The scheme need not be smooth, geometrically integral or have a rational point, and `X_K` need
 not be reduced or irreducible. Without universal closedness the statement fails: the Picard group
@@ -78,8 +76,8 @@ variable {k K : Type u} [Field k] [Field K] [Algebra k K]
   [IsIntegral X] [UniversallyClosed fX] [QuasiSeparated fX]
 
 include H in
-private theorem exists_nonzero_unitHom_of_pullback_eq_one (L : InvertibleSheaf X)
-    (hL : pullback g (mk L) = 1) : ∃ s : 𝟙_ X.Modules ⟶ L.obj, s ≠ 0 := by
+private theorem exists_section_ne_zero_of_pullback_eq_one (L : InvertibleSheaf X)
+    (hL : pullback g (mk L) = 1) : ∃ s : Γ(L.obj, ⊤), s ≠ 0 := by
   let : X.Over (Spec (.of k)) := ⟨fX⟩
   let : Y.Over (Spec (.of K)) := ⟨fY⟩
   have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace fX
@@ -95,9 +93,7 @@ private theorem exists_nonzero_unitHom_of_pullback_eq_one (L : InvertibleSheaf X
     ((Scheme.Modules.cohomologyZeroEquiv _).symm.toEquiv.trans eT.toEquiv).nontrivial
   have : Nontrivial Γ(L.obj, ⊤) :=
     (nontrivial_globalSections_pullback_iff_of_isPullback (R := k) (R' := K) H L.obj).mp this
-  obtain ⟨x, hx⟩ := exists_ne (0 : Γ(L.obj, ⊤))
-  refine ⟨L.obj.unitHomEquivTop.symm x, fun hz ↦ hx ?_⟩
-  simpa using congrArg L.obj.unitHomEquivTop hz
+  exact exists_ne 0
 
 include H in
 /-- The case of `pullback_injective` where the base change is along a field extension `K / k`. -/
@@ -107,32 +103,13 @@ private theorem pullback_injective_of_algebraMap : Function.Injective (pullback 
     exact mul_inv_eq_one.mp (key _ (by rw [pullback_mul, pullback_inv, hab, mul_inv_cancel]))
   intro a ha
   obtain ⟨L, rfl⟩ := mk_surjective a
-  -- Flat base change gives nonzero global sections `s` of `L` and `t` of its dual.
-  obtain ⟨s, hs⟩ := exists_nonzero_unitHom_of_pullback_eq_one H L ha
   have hdual : pullback g (mk L.dual) = 1 := by
     rw [← inv_mk, pullback_inv, ha, inv_one]
-  obtain ⟨t, ht⟩ := exists_nonzero_unitHom_of_pullback_eq_one H L.dual hdual
-  -- The section `s` is a nonzero functional `β` on the dual, which is mono since `X` is integral.
-  let eD : L.dual.obj ≅ (ihom L.obj).obj (𝟙_ X.Modules) :=
-    eqToIso (InvertibleSheaf.dual_obj L)
-  let β : L.dual.obj ⟶ 𝟙_ X.Modules :=
-    eD.hom ≫ (Scheme.Modules.dualHomUnitEquiv L.obj).symm s
-  have hβ : β ≠ 0 := by
-    rwa [Ne, Preadditive.IsIso.comp_left_eq_zero, Equiv.symm_apply_eq,
-      Scheme.Modules.dualHomUnitEquiv_zero]
-  have : Mono β := L.dual.mono_of_ne_zero_to_unit β hβ
-  -- The composite `t ≫ β` is a nonzero global function, hence an isomorphism because
-  -- `Γ(X, 𝒪_X)` is a field. So `β` is also epi, and it trivializes the dual of `L`.
-  have hcomp : t ≫ β ≠ 0 := by
-    intro hz
-    apply ht
-    exact (cancel_mono β).mp (hz.trans (zero_comp).symm)
-  have : IsIso (t ≫ β) :=
-    (t ≫ β).isIso_of_ne_zero_of_isField_of_isInvertible (isField_of_universallyClosed k fX) hcomp
-  have : Epi β := epi_of_epi t β
-  have : IsIso β := isIso_of_mono_of_epi β
-  have : mk L.dual = 1 := mk_eq_one_iff.mpr ⟨asIso β⟩
-  simpa only [← inv_mk, inv_eq_one] using this
+  -- Flat base change gives nonzero global sections of `L` and of its dual.
+  exact (InvertibleSheaf.mk_eq_one_iff_exists_ne_zero_of_isField (isField_of_universallyClosed k fX)
+    (by rw [← inv_mk, mul_inv_cancel])).mpr
+      ⟨exists_section_ne_zero_of_pullback_eq_one H L ha,
+        exists_section_ne_zero_of_pullback_eq_one H L.dual hdual⟩
 
 omit [Algebra k K] in
 /-- **Line-bundle classes are detected after any nonempty base change.** Let `X` be integral,

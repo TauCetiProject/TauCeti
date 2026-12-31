@@ -41,6 +41,9 @@ and `α d` lie in one face, so the bridges of a planar map are the loops of its 
 * `TauCeti.CombinatorialMap.isConnected_iff_graph_connected`: a map is connected iff its graph is.
 * `TauCeti.CombinatorialMap.IsConnected.rootDist_eq_dist`: in a connected map, the extended
   distance from the root is the graph distance.
+* `TauCeti.CombinatorialMap.isConnected_of_forall_exists_apply_α_lt`: if a map has finitely
+  many vertices, with labels that decrease along some edge at each vertex other than `v`, then it is
+  connected.
 * `TauCeti.CombinatorialMap.faceOf_α_eq_of_isBridge`: a finite face with a bridge on its boundary
   lies on both sides of it.
 * `TauCeti.CombinatorialMap.IsPlanar.isBridge_edgeOf_iff`: in a planar map, an edge is a bridge iff
@@ -122,6 +125,21 @@ theorem IsConnected.rootDist_eq_dist (hM : M.IsConnected) (ρ d : D) :
     M.rootDist ρ d = M.graph.dist (M.vertexOf ρ) (M.vertexOf d) := by
   rw [rootDist_def, (hM.graph_connected.preconnected _ _).coe_dist_eq_edist]
 
+/-- If labels on the darts of a map with finitely many vertices are constant around each vertex, and
+every vertex other than `v` has a neighbour with a smaller label, then the map is connected. -/
+theorem isConnected_of_forall_exists_apply_α_lt [Finite M.Vertex] {β : Type*} [Preorder β]
+    {ℓ : D → β} {v : M.Vertex} (hσ : ∀ x, ℓ (M.σ x) = ℓ x)
+    (hv : ∀ x, M.vertexOf x ≠ v → ∃ y, M.vertexOf y = M.vertexOf x ∧ ℓ (M.α y) < ℓ y) :
+    M.IsConnected := by
+  obtain ⟨c, rfl⟩ := M.comp_σ_eq_self_iff.1 (funext hσ)
+  let _ : Preorder M.Vertex := Preorder.lift c
+  rw [isConnected_iff_graph_connected]
+  refine SimpleGraph.connected_of_exists_adj_lt v (M.vertexOf_surjective.forall.2 fun x hx ↦ ?_)
+  obtain ⟨y, hyx, hy⟩ := hv x hx
+  have hlt : c (M.vertexOf (M.α y)) < c (M.vertexOf x) := by simpa [hyx] using hy
+  exact ⟨_, hlt, M.graph_adj_iff_exists_dart.2
+    ⟨fun h ↦ hlt.ne (congrArg c h), M.α y, rfl, by rw [α_α, hyx]⟩⟩
+
 /-! ### Bridges -/
 
 variable (M) in
@@ -139,10 +157,8 @@ theorem faceOf_α_eq_of_isBridge {d : D} (h : M.multigraph.IsBridge (M.edgeOf d)
     induction k with
     | zero => simpa using hαS
     | succ k ih =>
-      have hx : ¬ M.facePerm^[k + 1] d = M.facePerm^[0] d := by
-        rw [faceDegree_def] at hk
-        rw [iterate_eq_iterate_iff_of_lt_minimalPeriod hk (by omega)]
-        exact k.succ_ne_zero
+      have hx : M.facePerm^[k + 1] d ≠ d :=
+        mt (M.iterate_facePerm_eq_self_iff hk).1 k.succ_ne_zero
       have hface : M.faceOf (M.facePerm^[k + 1] d) = M.faceOf d :=
         congrFun (iterate_invariant (funext M.faceOf_facePerm) (k + 1)) d
       have hedge : M.edgeOf (M.facePerm^[k + 1] d) ∉ M.multigraph.edgeCut S := by
@@ -156,7 +172,7 @@ theorem faceOf_α_eq_of_isBridge {d : D} (h : M.multigraph.IsBridge (M.edgeOf d)
       tauto
   obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero hd
   refine hout k (by omega) ?_
-  rwa [← Nat.succ_eq_add_one, ← hk, faceDegree_def, iterate_minimalPeriod]
+  rwa [← Nat.succ_eq_add_one, ← hk, iterate_facePerm_faceDegree]
 
 /-- In a planar map, if the two darts of an edge lie in one face, then no word in `σ` and in the
 edge involution with this edge removed carries one of these darts to the other. -/

@@ -99,14 +99,7 @@ theorem stableCore_le (I : Ideal A) : stableCore R H I ≤ I := by
   have h := mem_stableCore.1 ha
   rw [Algebra.TensorProduct.toRingHom_includeLeft, ← Submodule.restrictScalars_mem R,
     Ideal.map_includeLeft_eq] at h
-  obtain ⟨t, ht⟩ := h
-  -- The counit projection of `I ⊗ H` takes values in `I`, and it sends the coaction of `a` to `a`.
-  have e := LinearMap.congr_fun
-    (Comodule.cofreeCounit_comp_rTensor (C := H) (I.restrictScalars R).subtype) t
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, ht, Comodule.cofreeCounit_def,
-    LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Comodule.rid_lTensor_counit_coact] at e
-  rw [e]
-  exact (Comodule.cofreeCounit R H (I.restrictScalars R) t).property
+  exact Comodule.mem_of_coact_mem_range h
 
 /-- **Universal property of the stable core**: a stable ideal is contained in the stable core of `I`
 exactly when it is contained in `I`. -/
@@ -145,13 +138,8 @@ theorem restrictScalars_stableCore (I : Ideal A) :
 theorem coact_mem_map_includeLeft_stableCore (I : Ideal A) :
     ∀ a ∈ stableCore R H I, Comodule.coact (R := R) (C := H) a ∈
       (stableCore R H I).map (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] H) := by
-  intro a ha
-  have hm : a ∈ (Subcomodule.core (I.restrictScalars R) : Subcomodule R H A) := by
-    rwa [← Subcomodule.mem_toSubmodule, ← restrictScalars_stableCore, Submodule.restrictScalars_mem]
-  have h := Subcomodule.coact_mem _ hm
-  rw [Algebra.TensorProduct.toRingHom_includeLeft]
-  rwa [← Subcomodule.toSubmodule_carrier, ← restrictScalars_stableCore, ← LinearMap.rTensor_def,
-    ← Ideal.map_includeLeft_eq, Submodule.restrictScalars_mem] at h
+  exact fun _ ↦ Subcomodule.coact_mem_map_includeLeft_of_toSubmodule_eq _
+    (restrictScalars_stableCore I).symm
 
 end Flat
 

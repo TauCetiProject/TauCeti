@@ -17,10 +17,10 @@ The tree `T_g` coded by a continuous function `g` on `I = [0, 1]` (`TauCeti.Code
 compact real tree. Distances in `T_g` are `d_g(s, t) = g s + g t - 2 m_g(s, t)`, with `m_g(s, t)`
 the minimum of `g` between `s` and `t`, and the minima of `g` between four times satisfy the
 four-point inequality (`TauCeti.min_codingMin_add_codingMin_le`), so `T_g` satisfies the four-point
-condition. It is a geodesic space (`TauCeti.CodedTree.instIsGeodesicSpace`), and a nonempty
-geodesic space with the four-point condition is a real tree
-(`TauCeti.isRealTree_iff_fourPointCondition`). This holds for every continuous `g`; no sign or
-boundary condition is needed.
+condition. It is connected, as a continuous image of `[0, 1]`, and a connected space with the
+four-point condition is a real tree
+(`TauCeti.isRealTree_iff_connectedSpace_and_fourPointCondition`). This holds for every continuous
+`g`; no sign or boundary condition is needed.
 
 When `g` is smallest at `0`, as for an excursion (`g ≥ 0` and `g 0 = 0`), the genealogy of the tree
 rooted at `p_g(0)` is read from `g`: `p_g(s)` is an ancestor of `p_g(t)` exactly when `g` does not
@@ -53,10 +53,10 @@ closer to `ρ` than the segment from `P s` to `P t` does.
 * I. Kortchemski, *random-trees-lean* v1.0.1, github.com/igor-kortchemski/random-trees-lean,
   module `BGW.ContinuumTrees.CodingRealTree`, theorems `Coding.isRealTree`, `Coding.fourPoint`
   and `Coding.hasMidpoints`: an earlier formalization that coded trees are real trees for every
-  continuous `g`, by the same split into a four-point inequality and midpoints. Here the
-  four-point inequality is reduced to sorted times, midpoints are first or last crossings of `g`
-  rather than points found from a running interval minimum, and the conclusion goes through the
-  geodesic four-point characterization of real trees.
+  continuous `g`, from a four-point inequality and midpoints. Here the four-point inequality is
+  reduced to sorted times, and connectedness replaces midpoints.
+* S. Janson, *Real trees*, arXiv:2303.07920v1 (2023), Example 10.6, pp. 13–14, for the proof from
+  connectedness and the four-point condition.
 * J.-F. Le Gall, *Random trees and applications*, Probability Surveys 2 (2005), 245–311,
   Theorem 2.2, p. 272, and its proof, pp. 274–275.
 * J.-F. Le Gall and G. Miermont, *Scaling limits of random trees and planar maps*, Clay
@@ -90,6 +90,7 @@ end CodedTree
 /-- **Coded trees are real trees** (Le Gall, Theorem 2.2; Le Gall and Miermont, Theorem 3.1).
 For every continuous `g` on `[0, 1]`, the tree `T_g` coded by `g` is a real tree. -/
 theorem isRealTree_codedTree (g : C(I, ℝ)) : IsRealTree (CodedTree g) :=
+  have := (CodedTree.surjective_proj g).connectedSpace (CodedTree.continuous_proj g)
   (CodedTree.fourPointCondition g).isRealTree
 
 /-- **Paths coded by their distance to a point.** Let `P` be a path in a real tree, continuous

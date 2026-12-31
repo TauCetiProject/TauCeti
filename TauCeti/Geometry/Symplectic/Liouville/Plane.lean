@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Basis.Fin
 public import Mathlib.LinearAlgebra.Determinant
 public import TauCeti.Analysis.Calculus.DifferentialForm.Plane
 public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Specializations
-public import TauCeti.Geometry.Symplectic.Liouville.Linear
+public import TauCeti.Geometry.Symplectic.Liouville.Linear.Basic
 import TauCeti.LinearAlgebra.Determinant.Prod
 import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
 
@@ -32,7 +32,7 @@ The area form `dx ∧ dy` takes the value `1` on the standard basis of the plane
 is `det A • (dx ∧ dy)` (`Prod.realPlaneDx_wedge_realPlaneDy_compContinuousLinearMap`).
 
 The computation of `d(x dy)` reuses the radial primitive calculation for a continuous bilinear
-form from `TauCeti.Geometry.Symplectic.Liouville.Linear`.
+form from `TauCeti.Geometry.Symplectic.Liouville.Linear.Basic`.
 -/
 
 public section

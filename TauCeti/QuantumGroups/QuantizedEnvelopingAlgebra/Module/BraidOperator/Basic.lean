@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.StringLift
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.String.Lift
 import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.Algebra.GroupWithZero.Power
 import TauCeti.Algebra.Module.Submodule.Map

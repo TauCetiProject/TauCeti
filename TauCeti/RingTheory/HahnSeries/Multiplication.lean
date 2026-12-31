@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.RingTheory.HahnSeries.Multiplication
 import Mathlib.Algebra.CharP.Algebra
@@ -62,6 +63,8 @@ inversely.
 
 If `x` is supported at nonnegative exponents, the coefficient of `x * y` at `a` only depends on
 the coefficients of `y` at exponents at most `a` (`HahnSeries.coeff_mul_eq_of_forall_le`).
+Over an ordered group of exponents, the coefficient of `x * y` at `a` is the sum with finite
+support `∑ᶠ b, x_b y_{a - b}` (`HahnSeries.coeff_mul_eq_finsum`).
 `HahnSeries.coeff_mul_add_of_forall_le` computes the coefficient of a product at the sum of lower
 bounds for the supports of the factors: it is the product of the coefficients at those bounds.
 The sum of the lower bounds bounds the support of the product
@@ -69,6 +72,7 @@ The sum of the lower bounds bounds the support of the product
 and `HahnSeries.coeff_pow_nsmul_of_forall_le` give the corresponding bound and coefficient.
 `HahnSeries.zero_le_orderTop_single` and `HahnSeries.zero_le_orderTop_one` record that monomials
 of nonnegative exponent, and in particular the constant `1`, have nonnegative order.
+`HahnSeries.prod_single` computes finite products of monomials.
 `HahnSeries.commute_C_iff` characterizes when a Hahn series commutes with a constant series `C c`:
 each coefficient commutes with `c`. The constant series embed a commutative algebra `A` into its
 Hahn series, as algebras over any base ring of `A` (`HahnSeries.isScalarTower_toAlgHom_injective`).
@@ -342,6 +346,27 @@ theorem coeff_mul_eq_of_forall_le [NonUnitalNonAssocSemiring R] {x y y' : HahnSe
   obtain ⟨hi, -, hsum⟩ := Finset.mem_antidiagonal.mp hij
   rw [h _ (hsum ▸ le_add_of_nonneg_left (hx _ hi))]
 
+/-- Over an ordered additive group of exponents, the coefficient of a product is the convolution
+of the coefficients, written as a sum with finite support over a single exponent. -/
+theorem coeff_mul_eq_finsum {G : Type*} [AddCommGroup G] [PartialOrder G] [IsOrderedAddMonoid G]
+    [NonUnitalNonAssocSemiring R] (x y : HahnSeries G R) (a : G) :
+    (x * y).coeff a = ∑ᶠ b, x.coeff b * y.coeff (a - b) := by
+  classical
+  rw [coeff_mul, finsum_eq_sum_of_support_subset (s :=
+    (Finset.antidiagonal x.isPWO_support y.isPWO_support a).image Prod.fst)]
+  · rw [Finset.sum_image]
+    · refine Finset.sum_congr rfl fun ij hij ↦ ?_
+      rw [← (Finset.mem_antidiagonal.mp hij).2.2, add_sub_cancel_left]
+    · intro p hp q hq h
+      have hp' := (Finset.mem_antidiagonal.mp hp).2.2
+      have hq' := (Finset.mem_antidiagonal.mp hq).2.2
+      exact Prod.ext h (by rw [← add_right_inj p.1, hp', h, hq'])
+  · intro b hb
+    rw [Function.mem_support] at hb
+    rw [Finset.coe_image]
+    exact ⟨(b, a - b), Finset.mem_antidiagonal.mpr
+      ⟨left_ne_zero_of_mul hb, right_ne_zero_of_mul hb, add_sub_cancel b a⟩, rfl⟩
+
 /-- If `x` is supported at exponents at least `a` and `y` at exponents at least `b`, then `x * y`
 is supported at exponents at least `a + b`. -/
 theorem add_le_of_mem_support_mul [NonUnitalNonAssocSemiring R] {x y : HahnSeries Γ R} {a b : Γ}
@@ -437,5 +462,15 @@ noncomputable instance invertibleOfNat [NonAssocSemiring R] (n : ℕ) [n.AtLeast
 @[simp]
 theorem invOf_ofNat [NonAssocSemiring R] (n : ℕ) [n.AtLeastTwo] [Invertible (ofNat(n) : R)] :
     ⅟(ofNat(n) : HahnSeries Γ R) = C ⅟(ofNat(n) : R) := (rfl)
+
+/-- A product of monomials is the monomial of the sum of the exponents and the product of the
+coefficients. -/
+@[simp]
+theorem prod_single [CommSemiring R] {ι : Type*} (s : Finset ι) (a : ι → Γ) (r : ι → R) :
+    ∏ i ∈ s, single (a i) (r i) = single (∑ i ∈ s, a i) (∏ i ∈ s, r i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert i s hi ih => simp [Finset.prod_insert hi, Finset.sum_insert hi, ih]
 
 end HahnSeries

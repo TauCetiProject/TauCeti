@@ -24,7 +24,8 @@ approximated by normal and Poisson laws.
 * `SimpleGraph.triangleCount_eq_zero_iff`, `SimpleGraph.triangleCount_pos_iff`: the count vanishes
   exactly when the graph is triangle-free;
 * `SimpleGraph.triangleCount_eq_sum_indicator`: the count is the sum over all three-element sets
-  of vertices of the indicator that the set is a clique.
+  of vertices of the indicator that the set is a clique;
+* `SimpleGraph.triangleCount_top`: the complete graph on `n` vertices has `n.choose 3` triangles.
 -/
 
 public section
@@ -66,5 +67,11 @@ theorem triangleCount_eq_sum_indicator (G : SimpleGraph V) {R : Type*} [AddCommM
   classical
   rw [triangleCount_eq_card_cliqueFinset, ← nsmul_one, ← sum_powersetCard_ite_isClique]
   exact sum_congr rfl fun s _ ↦ by simp [Set.indicator_apply]
+
+/-- Every three vertices of the complete graph form a triangle. -/
+@[simp]
+theorem triangleCount_top : (⊤ : SimpleGraph V).triangleCount = (Fintype.card V).choose 3 := by
+  have h := (⊤ : SimpleGraph V).triangleCount_eq_sum_indicator (R := ℕ)
+  simpa [Set.indicator_apply, IsClique.top] using h
 
 end SimpleGraph

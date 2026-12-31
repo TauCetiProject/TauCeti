@@ -99,6 +99,40 @@ theorem isUniformlyLocallyFinite_of_finite [Finite X] : IsUniformlyLocallyFinite
   obtain ⟨n, hn⟩ := (finite_univ (α := X)).exists_encard_eq_coe
   exact fun _ => ⟨n, fun _ => hn ▸ encard_le_encard (subset_univ _)⟩
 
+/-- In a space with constant distance `d` between distinct points, closed balls admit a
+uniform finite cardinality bound precisely below `d`, unless the space itself is finite.
+This includes negative radii and the degenerate pseudometric with `d = 0`. -/
+theorem _root_.Pairwise.exists_uniform_encard_closedBall_le_iff_of_dist_eq {d : ℝ}
+    (hd : Pairwise fun x y : X => dist x y = d) (r : ℝ) :
+    (∃ n : ℕ, ∀ x : X, (closedBall x r).encard ≤ n) ↔ r < d ∨ Finite X := by
+  constructor
+  · rintro ⟨n, hn⟩
+    refine or_iff_not_imp_left.mpr fun hr => ?_
+    rcases isEmpty_or_nonempty X with _ | ⟨⟨x⟩⟩
+    · infer_instance
+    apply Finite.of_finite_univ
+    apply ((finite_of_encard_le_coe (hn x)).insert x).subset
+    intro y _
+    exact mem_insert_iff.mpr (or_iff_not_imp_left.mpr fun hy =>
+      mem_closedBall.mpr ((hd hy).le.trans (le_of_not_gt hr)))
+  · rintro (hr | h)
+    · refine ⟨1, fun x => ?_⟩
+      have hs : closedBall x r ⊆ {x} := by
+        intro y hy
+        exact mem_singleton_iff.mpr (by
+          by_contra h
+          exact hr.not_ge ((hd h).ge.trans (mem_closedBall.mp hy)))
+      simpa using encard_le_encard hs
+    · exact isUniformlyLocallyFinite_of_finite r
+
+/-- A bounded pseudometric space is uniformly locally finite exactly when it is finite.
+In particular, an infinite set with distance one off the diagonal fails uniform local
+finiteness despite having singleton closed balls at every radius in `[0, 1)`. -/
+theorem isUniformlyLocallyFinite_iff_finite [BoundedSpace X] :
+    IsUniformlyLocallyFinite X ↔ Finite X :=
+  ⟨fun h => Finite.of_finite_univ (h.finite_of_isBounded (Bornology.isBounded_univ.mpr
+    inferInstance)), fun _ => isUniformlyLocallyFinite_of_finite⟩
+
 /-- For a group with left-invariant distance, uniform local finiteness is equivalent to
 finiteness of every ball at the identity. -/
 @[to_additive

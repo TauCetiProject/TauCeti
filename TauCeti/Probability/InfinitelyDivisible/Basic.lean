@@ -14,6 +14,7 @@ public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.ProductMeasure
 public import TauCeti.Analysis.Complex.ContinuousLog.DistLog
 public import TauCeti.MeasureTheory.Group.Convolution.Power
+import TauCeti.MeasureTheory.Constructions.Pi.Append
 import Mathlib.MeasureTheory.Measure.LevyConvergence
 import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.MeasureTheory.Group.Convolution.Translation
@@ -145,6 +146,22 @@ theorem iidSumLaw_eq_convolutionPower [MeasurableAdd₂ α] (μ : Measure α) [I
     (n : ℕ) : iidSumLaw μ n = μ.convolutionPower n := by
   simpa only [iidSumLaw_def, Fintype.card_fin] using
     Measure.map_sum_pi_eq_convolutionPower (ι := Fin n) μ
+
+/-- For a σ-finite measure `μ`, the law of the sum of `n + 1` draws is the convolution of the law of
+the sum of `n` draws with `μ`. -/
+theorem _root_.MeasureTheory.Measure.iidSumLaw_succ [MeasurableAdd₂ α] (μ : Measure α)
+    [SigmaFinite μ] (n : ℕ) :
+    iidSumLaw μ (n + 1) = iidSumLaw μ n ∗ μ := by
+  have hsum : Measurable fun x : Fin n → α ↦ ∑ i, x i := by fun_prop
+  have hprod : (iidSumLaw μ n).prod μ =
+      ((Measure.pi fun _ : Fin n ↦ μ).prod μ).map (Prod.map (fun x ↦ ∑ i, x i) id) := by
+    rw [iidSumLaw_def, ← Measure.map_prod_map _ _ hsum measurable_id, Measure.map_id]
+  have hsnoc := measurePreserving_finSnoc fun _ : Fin (n + 1) ↦ μ
+  rw [Measure.conv, hprod, Measure.map_map (by fun_prop) (hsum.prodMap measurable_id),
+    iidSumLaw_def, ← hsnoc.map_eq, Measure.map_map (by fun_prop) hsnoc.measurable]
+  congr 1
+  ext z
+  simp [Fin.sum_snoc]
 
 /-- The sum law of finitely many draws from a finite measure is finite. -/
 instance isFiniteMeasure_iidSumLaw (μ : Measure α) [IsFiniteMeasure μ] (n : ℕ) :
@@ -355,8 +372,8 @@ theorem charFun_ne_zero_of_tendsto {μ : ℕ → ProbabilityMeasure E} {μ₀ : 
   have hc : Continuous fun s ↦ ((‖charFun (μ₀ : Measure E) s‖ ^ (2 / (n + 1 : ℝ)) : ℝ) : ℂ) :=
     continuous_ofReal.comp
       (continuous_charFun_of_opensMeasurableSpace.norm.rpow_const fun _ ↦ Or.inr hp)
-  obtain ⟨ρ₀, ⟨hρ₀, -⟩, -⟩ := exists_probabilityMeasure_of_tendsto_charFun hc.continuousAt
-    fun s ↦ by
+  obtain ⟨ρ₀, ⟨hρ₀, -⟩, -⟩ := exists_probabilityMeasure_of_tendsto_charFun (l := atTop)
+    hc.continuousAt fun s ↦ by
       refine Tendsto.congr (fun k ↦ (hρ k s).symm) ?_
       exact (continuous_ofReal.tendsto _).comp
         ((((tendstoLocallyUniformly_charFun h).tendstoLocallyUniformlyOn (s := Set.univ)).tendsto_at
@@ -395,7 +412,7 @@ theorem isInfinitelyDivisible_of_tendsto {μ : ℕ → ProbabilityMeasure ℝ}
   have hχ : Continuous fun t ↦ cexp (distLog (charFun (μ₀ : Measure ℝ)) t / n) :=
     ((continuous_distLog continuous_charFun_of_opensMeasurableSpace (by simp)
       hne₀).div_const _).cexp
-  obtain ⟨ν₀, ⟨hν₀, -⟩, -⟩ := exists_probabilityMeasure_of_tendsto_charFun
+  obtain ⟨ν₀, ⟨hν₀, -⟩, -⟩ := exists_probabilityMeasure_of_tendsto_charFun (l := atTop)
     (μ := fun k ↦ ⟨ν k, hν k⟩) hχ.continuousAt fun t ↦ by
       simp only [ProbabilityMeasure.coe_mk, hroot]
       exact (((hlog.tendstoLocallyUniformlyOn (s := Set.univ)).tendsto_at

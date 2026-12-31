@@ -59,6 +59,9 @@ degenerates: `P(l)` and `Z(l)` are everything and `U(l)` is trivial.
   constant coefficient of the conjugate is the counit.
 * `TauCeti.Cocharacter.toConv_aeval_unit_comp_extend`: the extension over `t = 0` of the conjugates
   of a point has the value `l(u) · g · l(u)⁻¹` at each unit `u`.
+* `TauCeti.Cocharacter.pointsHom_mul_mul_inv_mem_range_of_mem_parabolic`: for a point of `P(l)(A)`
+  and a unit `u` of an `A`-algebra that comes from `A`, that value comes from an `A`-valued point,
+  the value of the extension (`TauCeti.Cocharacter.mapValue_mapValue_aeval_extend`).
 * `TauCeti.Cocharacter.limit_of_mem_levi` and `TauCeti.Cocharacter.limit_mem_levi`: the limit is
   a retraction of the dynamic parabolic onto its Levi subgroup.
 * `TauCeti.Cocharacter.coeff_coeff_conjugate_conjugate`: the cocycle identity for conjugation by
@@ -129,6 +132,15 @@ theorem _root_.BialgHom.mapValue_laurentEval_conjugate (u : Aˣ) (g : WithConv (
     simp [e]
   rw [hu, hc]
   simp
+
+/-- The value of `l(u) g l(u)⁻¹` on the function `h` is the Laurent polynomial `h(l(T) g l(T)⁻¹)`
+evaluated at `u`. -/
+theorem _root_.BialgHom.ofConv_pointsHom_mul_mul_inv_apply (u : Aˣ) (g : WithConv (H →ₐ[R] A))
+    (h : H) :
+    (pointsHom A l u * g * (pointsHom A l u)⁻¹).ofConv h =
+      laurentEval u ((conjugate A l g).ofConv h) := by
+  rw [← l.mapValue_laurentEval_conjugate u g, AlgHom.mapValue_apply, ofConv_toConv,
+    AlgHom.comp_apply, AlgHom.restrictScalars_apply]
 
 /-- Evaluating generic conjugation at the Laurent parameter one recovers the original point. -/
 theorem mapValue_laurentEval_one_conjugate (g : WithConv (H →ₐ[R] A)) :
@@ -412,6 +424,36 @@ theorem unipotent_le_comap : unipotent A l ≤ (unipotent B l).comap (AlgHom.map
 
 end Functoriality
 
+section BaseChange
+
+variable [Algebra A B] [IsScalarTower R A B] {ϖ : A} {t : Bˣ} {g : WithConv (H →ₐ[R] A)}
+
+/-- Let `g ∈ G(A)` lie in the dynamic parabolic `P(l)`, and let the unit `t` of `B` be the image of
+`ϖ ∈ A`. The value at `ϖ` of the extension of the conjugates of `g` over the origin is a point of
+`G(A)` whose image in `G(B)` is `l(t) g l(t)⁻¹`. -/
+theorem mapValue_mapValue_aeval_extend (ht : algebraMap A B ϖ = t) (hg : g ∈ parabolic A l) :
+    AlgHom.mapValue (IsScalarTower.toAlgHom R A B)
+        (AlgHom.mapValue ((Polynomial.aeval ϖ).restrictScalars R) (extend A l ⟨g, hg⟩)) =
+      pointsHom B l t * AlgHom.mapValue (IsScalarTower.toAlgHom R A B) g *
+        (pointsHom B l t)⁻¹ := by
+  let φ := IsScalarTower.toAlgHom R A B
+  have h := toConv_aeval_unit_comp_extend ⟨_, parabolic_le_comap φ hg⟩ t
+  rw [← AlgHom.mapValue_apply, extend_mapValue φ ⟨g, hg⟩, AlgHom.mapValue_mapValue] at h
+  rw [← h, AlgHom.mapValue_mapValue]
+  refine congrArg (fun ψ ↦ AlgHom.mapValue ψ _) (AlgHom.ext fun p ↦ ?_)
+  simp [φ, ← ht, Polynomial.aeval_def]
+
+/-- If `g ∈ G(A)` lies in the dynamic parabolic `P(l)` and the unit `t` of `B` comes from `A`, then
+`l(t) g l(t)⁻¹` comes from `G(A)`. The point it comes from is given by
+`TauCeti.Cocharacter.mapValue_mapValue_aeval_extend`. -/
+theorem pointsHom_mul_mul_inv_mem_range_of_mem_parabolic (ht : algebraMap A B ϖ = t)
+    (hg : g ∈ parabolic A l) :
+    pointsHom B l t * AlgHom.mapValue (IsScalarTower.toAlgHom R A B) g * (pointsHom B l t)⁻¹ ∈
+      (AlgHom.mapValue (H := H) (IsScalarTower.toAlgHom R A B)).range :=
+  ⟨_, mapValue_mapValue_aeval_extend ht hg⟩
+
+end BaseChange
+
 /-- Constant points of the Levi subgroup are Laurent-valued points of the Levi subgroup. -/
 theorem constPoint_mem_levi {g : WithConv (H →ₐ[R] A)} (hg : g ∈ levi A l) :
     constPoint A g ∈ levi (LaurentPolynomial A) l := by
@@ -568,6 +610,14 @@ theorem mul_limit_inv_mem_unipotent {g : WithConv (H →ₐ[R] A)} (hg : g ∈ p
       ⟨g, hg⟩ * (⟨limit A l ⟨g, hg⟩, levi_le_parabolic hz⟩ : parabolic A l)⁻¹ := rfl
   rw [hsplit, map_mul, map_inv, limit_of_mem_levi hz, mul_inv_cancel]
 
+/-- The unipotent coordinate when the Levi factor is written on the left. -/
+theorem limit_inv_mul_mem_unipotent {g : WithConv (H →ₐ[R] A)} (hg : g ∈ parabolic A l) :
+    (limit A l ⟨g, hg⟩)⁻¹ * g ∈ unipotent A l := by
+  have h := inv_mem (mul_limit_inv_mem_unipotent (inv_mem hg))
+  rw [mul_inv_rev, inv_inv, inv_inv] at h
+  rw [← map_inv]
+  exact h
+
 /-- **The dynamic Levi decomposition, on points**: every point of the dynamic parabolic is a
 point of its unipotent part times a point of its Levi part. -/
 theorem exists_mem_unipotent_mem_levi {g : WithConv (H →ₐ[R] A)} (hg : g ∈ parabolic A l) :
@@ -633,13 +683,10 @@ The converse requires testing after extensions of the value algebra. -/
 theorem commute_pointsHom_of_mem_levi (l : H →ₐc[R] LaurentPolynomial R)
     {g : WithConv (H →ₐ[R] A)} (hg : g ∈ levi A l) (t : Aˣ) :
     Commute g (pointsHom A l t) := by
-  let ψ : LaurentPolynomial A →ₐ[R] A := (laurentEval (R := A) t).restrictScalars R
-  have h := congrArg (AlgHom.mapValue (H := H) ψ) (mem_levi_iff.mp hg)
-  have heval : AlgHom.mapValue ψ (Cocharacter.constPoint A g) = g := by
-    ext a
-    simp [constPoint_apply, ψ]
-  rw [l.mapValue_laurentEval_conjugate t g, heval] at h
-  exact ((mul_inv_eq_iff_eq_mul).mp h).symm
+  have h := mem_levi_iff.mp hg
+  rw [conjugate_apply, mul_inv_eq_iff_eq_mul] at h
+  simpa only [commute_iff_eq, AlgHom.mapValue_id, MonoidHom.id_apply] using
+    mapValue_mul_pointsHom_of_constPoint_mul_genericPoint h.symm (AlgHom.id R A) t
 
 /-- **The normalizer of the dynamic Levi in the dynamic parabolic, on points.** A point `p` of
 `P(λ)` conjugates the generic point `λ(T)` into `Z(λ)` exactly when `p` lies in `Z(λ)`. -/

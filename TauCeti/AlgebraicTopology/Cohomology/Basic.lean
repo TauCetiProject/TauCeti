@@ -10,6 +10,8 @@ public import TauCeti.Algebra.Category.ModuleCat.RatAddCircle
 public import TauCeti.Algebra.Homology.LinearYoneda
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Basic
+import Mathlib.AlgebraicTopology.SimplicialSet.TopAdj
+import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Relative.Basic
 
 /-!
 # Singular cochains and singular cohomology
@@ -103,6 +105,14 @@ lemma cochainComplexMap_comp {X Y Z : SSet.{w}} (f : X ⟶ Y) (g : Y ⟶ Z) :
       cochainComplexMap g ≫ cochainComplexMap f := by
   simp [cochainComplexMap]
 
+/-- Cochains extend along a monomorphism of simplicial sets in each degree. -/
+theorem cochainComplexMap_f_surjective {X Y : SSet.{w}} (f : X ⟶ Y) [Mono f] (i : ℕ) :
+    Function.Surjective ((cochainComplexMap (R := R) (k := k) (M := M) f).f i) := by
+  have := isSplitMono_chainComplexMap_f R f i
+  intro g
+  refine ⟨retraction ((chainComplexMap f R).f i) ≫ g, ?_⟩
+  rw [cochainComplexMap_f_apply, ← Category.assoc, IsSplitMono.id, Category.id_comp]
+
 end SSet
 
 namespace TopCat
@@ -132,6 +142,13 @@ lemma singularCochainComplexMap_f_apply {X Y : TopCat.{w}} (f : X ⟶ Y) (n : �
     (singularCochainComplexMap (R := R) (k := k) (M := M) f).f n g =
       (SSet.chainComplexMap (toSSet.map f) R).f n ≫ g :=
   SSet.cochainComplexMap_f_apply _ n g
+
+/-- Singular cochains extend along a monomorphism of spaces in each degree. -/
+theorem singularCochainComplexMap_f_surjective {X Y : TopCat.{w}} (f : X ⟶ Y) [Mono f]
+    (i : ℕ) :
+    Function.Surjective ((singularCochainComplexMap (R := R) (k := k) (M := M) f).f i) := by
+  have : Mono (toSSet.map f) := Functor.map_mono _ _
+  exact SSet.cochainComplexMap_f_surjective (R := R) (k := k) (M := M) (toSSet.map f) i
 
 @[simp]
 lemma singularCochainComplexMap_id (X : TopCat.{w}) :

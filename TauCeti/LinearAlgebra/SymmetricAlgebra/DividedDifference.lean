@@ -43,6 +43,7 @@ elements fixed by `σ`, it satisfies the twisted Leibniz rule
 * `SymmetricAlgebra.dividedDifference_eq_zero_iff`: `δ p = 0` exactly when `σ p = p`.
 * `SymmetricAlgebra.dividedDifference_mul`: the twisted Leibniz rule.
 * `SymmetricAlgebra.map_dividedDifference_eq`: if `σ` is involutive, then `σ (δ p) = δ p`.
+* `SymmetricAlgebra.dividedDifference_map`: if `σ` is involutive, then `δ (σ p) = -δ p`.
 * `SymmetricAlgebra.dividedDifference_dividedDifference` and
   `SymmetricAlgebra.dividedDifference_sq_zero`: if `σ` is involutive, then `δ (δ p) = 0`
   and `δ² = 0`.
@@ -175,6 +176,13 @@ theorem map_dividedDifference_eq (h : Function.Involutive σ) (p : SymmetricAlge
         ac_rfl
       _ = dividedDifference σ ℓ hσ hℓ (p * q) := by rw [mul_comm q p]
   | add p q hp hq => simp only [map_add, hp, hq]
+
+/-- Applying an involutive endomorphism `σ` first negates the divided difference:
+`δ (σ p) = -δ p`. -/
+@[simp]
+theorem dividedDifference_map (h : Function.Involutive σ) (p : SymmetricAlgebra R M) :
+    dividedDifference σ ℓ hσ hℓ (map R σ p) = -dividedDifference σ ℓ hσ hℓ p := by
+  rw [dividedDifference_eq_iff, mul_neg, ι_mul_dividedDifference, map_leftInverse R h p, neg_sub]
 
 /-- Applying the divided difference for an involutive endomorphism `σ` twice gives zero. -/
 @[simp]

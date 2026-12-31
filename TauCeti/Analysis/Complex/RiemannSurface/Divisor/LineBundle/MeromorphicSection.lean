@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Complex.RiemannSurface.Divisor.RiemannRoch
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.LineBundle.Cech
 public import TauCeti.Analysis.Complex.RiemannSurface.Cohomology.PointTwist
 import TauCeti.Analysis.Complex.RiemannSurface.Cohomology.MeromorphicSection
+import TauCeti.Analysis.Complex.RiemannSurface.Differential.Residue.Duality
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.Section.Meromorphic
 import TauCeti.Topology.Sheaves.GlobalSections
@@ -47,6 +48,11 @@ divisor sheaves becomes Riemann–Roch for line bundles,
 `h⁰(L) - h¹(L) = deg L + 1 - g_an`
 (`TauCeti.RiemannSurface.finrank_holomorphicSectionSheaf_euler_characteristic`), and each point
 twist raises the degree by one (`TauCeti.RiemannSurface.lineBundleDegree_iteratedPointTwist`).
+The vanishing theorems for divisor sheaves become vanishing theorems for line bundles: `h⁰(L) = 0`
+when `deg L < 0`
+(`TauCeti.RiemannSurface.finrank_holomorphicSectionSheaf_eq_zero_of_lineBundleDegree_neg`), and
+`H¹(X, L) = 0` when `deg L > 2 g_an - 2`
+(`TauCeti.RiemannSurface.subsingleton_holomorphicSectionCechCohomology_one_of_lineBundleDegree_gt`).
 
 ## Main declarations
 
@@ -60,6 +66,9 @@ twist raises the degree by one (`TauCeti.RiemannSurface.lineBundleDegree_iterate
 * `TauCeti.RiemannSurface.finrank_holomorphicSectionSheaf_euler_characteristic`: Riemann–Roch
   for holomorphic line bundles.
 * `TauCeti.RiemannSurface.lineBundleDegree_iteratedPointTwist`: `deg L((n + 1) p) = deg L + n + 1`.
+* `TauCeti.RiemannSurface.finrank_holomorphicSectionSheaf_eq_zero_of_lineBundleDegree_neg` and
+  `TauCeti.RiemannSurface.subsingleton_holomorphicSectionCechCohomology_one_of_lineBundleDegree_gt`:
+  vanishing of `H⁰(X, L)` in negative degree and of `H¹(X, L)` in degree above `2 g_an - 2`.
 
 ## References
 
@@ -215,6 +224,25 @@ theorem finrank_holomorphicSectionSheaf_euler_characteristic :
   rw [Topology.finrank_obj_top_eq_of_iso e, Topology.finrank_cechCohomology_eq_of_iso e,
     lineBundleDegree_eq e]
   exact finrank_divisorSheaf_euler_characteristic D
+
+/-- **A line bundle of negative degree has no nonzero holomorphic sections.** On a compact
+connected Hausdorff Riemann surface, `h⁰(L) = 0` when `deg L < 0`. -/
+theorem finrank_holomorphicSectionSheaf_eq_zero_of_lineBundleDegree_neg
+    (hL : lineBundleDegree L < 0) :
+    finrank ℂ ((holomorphicSectionSheaf 𝓘(ℂ) ℂ L).obj.obj (op ⊤)) = 0 := by
+  obtain ⟨D, ⟨e⟩⟩ := exists_divisorSheaf_iso (L := L)
+  rw [Topology.finrank_obj_top_eq_of_iso e]
+  exact finrank_divisorSheaf_eq_zero_of_degree_neg (lineBundleDegree_eq e ▸ hL)
+
+/-- **A line bundle of degree above `2 g_an - 2` has no first cohomology.** On a compact connected
+Hausdorff Riemann surface, `H¹(X, L) = 0` when `deg L > 2 g_an - 2`. -/
+theorem subsingleton_holomorphicSectionCechCohomology_one_of_lineBundleDegree_gt
+    (hL : 2 * (analyticGenus X : ℤ) - 2 < lineBundleDegree L) :
+    Subsingleton (holomorphicSectionCechCohomology 𝓘(ℂ) ℂ L 1) := by
+  obtain ⟨D, ⟨e⟩⟩ := exists_divisorSheaf_iso (L := L)
+  have := subsingleton_divisorCechCohomology_one_of_degree_gt (lineBundleDegree_eq e ▸ hL)
+  exact Module.finrank_zero_iff.1 ((Topology.finrank_cechCohomology_eq_of_iso e 1).trans
+    (Module.finrank_zero_iff.2 this))
 
 local instance instIsManifoldAnalyticMeromorphicSection : IsManifold 𝓘(ℂ) ω X :=
   IsManifold.of_ne_zero ω one_ne_zero inferInstance
