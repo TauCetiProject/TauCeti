@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.InnerProductSpace.Defs
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.Analysis.Calculus.ContDiff.Polynomial
+import TauCeti.Analysis.Calculus.ContDiff.LocalBound
 import TauCeti.Analysis.Complex.CauchyRiemann.StandardFrame.Basic
 import TauCeti.Analysis.Complex.CauchyRiemann.Weak.Bootstrap
 import TauCeti.Analysis.Complex.CauchyRiemann.Weak.Compactness.Autonomous
@@ -825,15 +826,14 @@ private theorem exists_ball_bounds (hJ : ContDiffAt ℝ 1 J 0)
     (hJsq : ∀ᶠ x in 𝓝 (0 : F), ∀ v, J x (J x v) = -v) {ε : ℝ} (hε : 0 < ε) :
     ∃ R > 0, ContDiffOn ℝ 1 J (ball 0 R) ∧ (∀ x ∈ ball (0 : F) R, ∀ v, J x (J x v) = -v) ∧
       (∀ x ∈ ball (0 : F) R, ‖J x - J 0‖ ≤ ε) ∧
-      ∀ x ∈ ball (0 : F) R, ‖fderiv ℝ J x‖ ≤ ‖fderiv ℝ J 0‖ + 1 := by
-  have h1 : ∀ᶠ x in 𝓝 (0 : F), ContDiffAt ℝ 1 J x := hJ.eventually (by simp)
-  have h2 : ∀ᶠ x in 𝓝 (0 : F), ‖J x - J 0‖ < ε := by
-    simpa only [dist_eq_norm] using Metric.tendsto_nhds.1 hJ.continuousAt ε hε
-  have h3 : ∀ᶠ x in 𝓝 (0 : F), ‖fderiv ℝ J x‖ < ‖fderiv ℝ J 0‖ + 1 :=
-    (hJ.fderiv_right (m := 0) le_rfl).continuousAt.norm.eventually_lt_const (lt_add_one _)
-  obtain ⟨R, hR, h⟩ := Metric.eventually_nhds_iff_ball.1 (h1.and (hJsq.and (h2.and h3)))
-  exact ⟨R, hR, fun x hx ↦ (h x hx).1.contDiffWithinAt, fun x hx ↦ (h x hx).2.1,
-    fun x hx ↦ (h x hx).2.2.1.le, fun x hx ↦ (h x hx).2.2.2.le⟩
+      ∃ ℓ > 0, ∀ x ∈ ball (0 : F) R, ‖fderiv ℝ J x‖ ≤ ℓ := by
+  obtain ⟨σ, hσ, C, h⟩ := hJ.exists_ball_norm_fderiv_le hε
+  obtain ⟨σ', hσ', hsq⟩ := Metric.eventually_nhds_iff_ball.1 hJsq
+  have hmem {x : F} (hx : x ∈ ball 0 (min σ σ')) := h x (ball_subset_ball (min_le_left _ _) hx)
+  exact ⟨min σ σ', lt_min hσ hσ', fun x hx ↦ (hmem hx).1.contDiffWithinAt,
+    fun x hx ↦ hsq x (ball_subset_ball (min_le_right _ _) hx),
+    fun x hx ↦ mem_closedBall_iff_norm.1 (hmem hx).2.2, C + 1, by positivity,
+    fun x hx ↦ (hmem hx).2.1.trans (by simp)⟩
 
 /-- A nonzero polynomial has a small nonzero multiple, with small derivative, on the disc. -/
 private theorem exists_pos_forall_norm_eval_le (P : ℂ[X]) {ρ : ℝ} (hρ : 0 < ρ) :
@@ -886,9 +886,7 @@ private theorem exists_family_of_small (hJ : ContDiffAt ℝ 1 J 0) (hJ0 : ∀ v,
       _ = κ / 4 := by field_simp
   set a := min (ε / 2) (min 1 (κ / 2))
   have ha : 0 < a := by positivity
-  obtain ⟨R, hR, hJR, hsqR, haR, hℓR⟩ := exists_ball_bounds hJ hJsq ha
-  set ℓ := ‖fderiv ℝ J 0‖ + 1
-  have : 0 < ℓ := by positivity
+  obtain ⟨R, hR, hJR, hsqR, haR, ℓ, hℓ, hℓR⟩ := exists_ball_bounds hJ hJsq ha
   set s := min (min 1 (R / 8)) (ε / (2 * (9 * ℓ + 6 * ℓ ^ 2)))
   have hs : 0 < s := by positivity
   have hs1 : s ≤ 1 := (min_le_left _ _).trans (min_le_left _ _)

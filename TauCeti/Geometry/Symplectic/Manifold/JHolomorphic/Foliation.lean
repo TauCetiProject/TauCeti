@@ -228,21 +228,23 @@ theorem leafDeriv_cauchyRiemann (h : IsDiscFoliation J e) {p : N × ℂ}
 
 /-- The leaves of a foliation are immersed: in the chart at `y` their derivative does not vanish,
 as the chart `e` has a differentiable inverse. -/
-theorem leafDeriv_ne_zero [I.Boundaryless] (h : IsDiscFoliation J e) {p : N × ℂ}
-    (hp : p ∈ chartSource I e y) : leafDeriv I e y p ≠ 0 := by
+theorem leafDeriv_ne_zero (h : IsDiscFoliation J e) {p : N × ℂ} (hp : p ∈ chartSource I e y) :
+    leafDeriv I e y p ≠ 0 := by
   have : IsManifold I 1 Y := .of_le (n := ∞) (by simp)
   -- The inverse of the foliation chart, read in the chart at `y`, is a left inverse.
   have hx : extChartAt I y (e p) ∈ (extChartAt I y).target := (extChartAt I y).map_source hp.2
-  have hsymm : MDifferentiableAt 𝓘(ℝ, E) I (extChartAt I y).symm (extChartAt I y (e p)) :=
-    (mdifferentiableWithinAt_extChartAt_symm hx).mdifferentiableAt (by simp [I.range_eq_univ])
+  have hsymm : MDifferentiableWithinAt 𝓘(ℝ, E) I (extChartAt I y).symm (range I)
+      (extChartAt I y (e p)) := mdifferentiableWithinAt_extChartAt_symm hx
   have hinv : MDifferentiableAt I 𝓘(ℝ, N × ℂ) e.symm
       ((extChartAt I y).symm (extChartAt I y (e p))) := by
     rw [(extChartAt I y).left_inv hp.2]
     exact (h.contMDiffOn_symm.mdifferentiableOn one_ne_zero).mdifferentiableAt
       (e.open_target.mem_nhds (e.map_source hp.1))
-  have hd := (mdifferentiableAt_iff_differentiableAt.1 (hinv.comp _ hsymm)).hasFDerivAt.comp p
+  have hd := (mdifferentiableWithinAt_iff_differentiableWithinAt.1
+    (hinv.comp_mdifferentiableWithinAt _ hsymm)).hasFDerivWithinAt.comp_hasFDerivAt p
     ((h.contDiffOn_chart.differentiableOn one_ne_zero).differentiableAt
       (isOpen_chartSource.mem_nhds hp)).hasFDerivAt
+    (.of_forall fun q ↦ (mem_range_self _ : extChartAt I y (e q) ∈ range I))
   have hid : (e.symm ∘ (extChartAt I y).symm) ∘ (extChartAt I y ∘ e) =ᶠ[𝓝 p] id := by
     filter_upwards [isOpen_chartSource.mem_nhds hp] with q hq
     simp only [Function.comp_apply, (extChartAt I y).left_inv hq.2, e.left_inv hq.1, id]
