@@ -20,7 +20,8 @@ element. We keep the laws on the coproduct and associator separate.
 `QuasiAntipode.transport` carries all four laws across an algebra equivalence.
 `QuasiAntipode.changeBy` changes the dual action by conjugation. The mixed dual
 triangle recovers its parameter. For a trivial associator the two elements are
-mutual inverses, and normalization gives an ordinary Hopf algebra. Conversely,
+mutual inverses. If the data also satisfy `IsQuasiBialgebra`, normalization
+gives an ordinary Hopf algebra. Conversely,
 `QuasiAntipode.existsUnique_changeBy_ofHopfAlgebra` classifies the quasi-antipodes
 on an ordinary Hopf algebra by its units.
 
@@ -34,12 +35,10 @@ public noncomputable section
 open scoped TensorProduct
 open MulOpposite
 
-namespace TauCeti
-
 variable {k H K : Type*} [CommSemiring k] [Semiring H] [Algebra k H]
   [Semiring K] [Algebra k K]
 
-namespace QuasiAntipode
+namespace AlgHom
 
 variable (S T : H →ₐ[k] Hᵐᵒᵖ) (α β : H)
 
@@ -79,9 +78,25 @@ def dualTriangle : H ⊗[k] (H ⊗[k] H) →ₗ[k] H :=
       (S x).unop * (α * (y * β * (T z).unop)) := by
   simp [dualTriangle]
 
-end QuasiAntipode
+/-- At evaluation element one the left contraction is ordinary antipode multiplication. -/
+theorem evalContract_one :
+    evalContract S 1 = LinearMap.mul' k H ∘ₗ
+      ((opLinearEquiv k).symm.toLinearMap ∘ₗ S.toLinearMap).rTensor H := by
+  ext x y
+  simp
 
-open QuasiAntipode
+/-- At coevaluation element one the right contraction is ordinary antipode multiplication. -/
+theorem coevalContract_one :
+    coevalContract S 1 = LinearMap.mul' k H ∘ₗ
+      ((opLinearEquiv k).symm.toLinearMap ∘ₗ S.toLinearMap).lTensor H := by
+  ext x y
+  simp
+
+end AlgHom
+
+namespace TauCeti
+
+open AlgHom (evalContract coevalContract triangle dualTriangle evalContract_one coevalContract_one)
 
 /-- A quasi-antipode on fixed quasi-bialgebra data. Bijectivity of the
 antihomomorphism is a separate condition. -/
@@ -103,6 +118,8 @@ structure QuasiAntipode (q : QuasiData k H) where
   dualTriangle_inv_Φ : dualTriangle S S α β ↑q.Φ⁻¹ = 1
 
 namespace QuasiAntipode
+
+attribute [simp] eval_comul coeval_comul triangle_Φ dualTriangle_inv_Φ
 
 variable {q : QuasiData k H} (a : QuasiAntipode q) (t u : Hˣ)
 
@@ -141,7 +158,7 @@ def changeBy : QuasiAntipode q where
           dualTriangle a.S a.S a.α a.β := by
       ext x y z
       simp [unop_conjugate, mul_assoc]
-    simp [e, a.dualTriangle_inv_Φ]
+    simp [e]
 
 @[simp] theorem changeBy_S_apply (x : H) :
     (a.changeBy t).S x = op (t * (a.S x).unop * ↑t⁻¹) :=
@@ -159,14 +176,14 @@ theorem changeBy_mul : a.changeBy (u * t) = (a.changeBy t).changeBy u := by
   ext <;> simp [mul_assoc]
 
 /-- The mixed dual triangle recovers the change of quasi-antipode. -/
-theorem dualTriangle_changeBy :
+@[simp↓] theorem dualTriangle_changeBy :
     dualTriangle (a.changeBy t).S a.S (a.changeBy t).α a.β ↑q.Φ⁻¹ = t := by
   have e : dualTriangle (a.changeBy t).S a.S (a.changeBy t).α a.β =
       LinearMap.mulLeft k (t : H) ∘ₗ dualTriangle a.S a.S a.α a.β := by
     ext x y z
     simp [mul_assoc]
   rw [e]
-  simp [a.dualTriangle_inv_Φ]
+  simp
 
 /-- A change between fixed quasi-antipodes has a unique parameter. -/
 theorem changeBy_injective : Function.Injective a.changeBy := by
@@ -205,14 +222,14 @@ def transport : QuasiAntipode (q.transport e) where
         (map e.toAlgHom e.toAlgHom).toLinearMap = e.toLinearMap ∘ₗ evalContract a.S a.α := by
       ext x y
       simp [transportS_apply]
-    simpa [-toLinearMap_map, AlgHom.toLinearMap_apply, a.eval_comul] using
+    simpa [-toLinearMap_map, AlgHom.toLinearMap_apply] using
       LinearMap.congr_fun E (q.comul (e.symm h))
   coeval_comul h := by
     have E : coevalContract (a.transportS e) (e a.β) ∘ₗ
         (map e.toAlgHom e.toAlgHom).toLinearMap = e.toLinearMap ∘ₗ coevalContract a.S a.β := by
       ext x y
       simp [transportS_apply]
-    simpa [-toLinearMap_map, AlgHom.toLinearMap_apply, a.coeval_comul] using
+    simpa [-toLinearMap_map, AlgHom.toLinearMap_apply] using
       LinearMap.congr_fun E (q.comul (e.symm h))
   triangle_Φ := by
     have E : triangle (a.transportS e) (e a.α) (e a.β) ∘ₗ
@@ -220,7 +237,7 @@ def transport : QuasiAntipode (q.transport e) where
         e.toLinearMap ∘ₗ triangle a.S a.α a.β := by
       ext x y z
       simp [transportS_apply]
-    simpa [-toLinearMap_map, AlgHom.toLinearMap_apply, a.triangle_Φ] using
+    simpa [-toLinearMap_map, AlgHom.toLinearMap_apply] using
       LinearMap.congr_fun E ↑q.Φ
   dualTriangle_inv_Φ := by
     have E : dualTriangle (a.transportS e) (a.transportS e) (e a.α) (e a.β) ∘ₗ
@@ -228,7 +245,7 @@ def transport : QuasiAntipode (q.transport e) where
         e.toLinearMap ∘ₗ dualTriangle a.S a.S a.α a.β := by
       ext x y z
       simp [transportS_apply]
-    simpa [-toLinearMap_map, AlgHom.toLinearMap_apply, a.dualTriangle_inv_Φ] using
+    simpa [-toLinearMap_map, AlgHom.toLinearMap_apply] using
       LinearMap.congr_fun E ↑q.Φ⁻¹
 
 @[simp] theorem transport_S_apply (x : K) :
@@ -269,24 +286,8 @@ def normalize (hΦ : q.Φ = 1) : QuasiAntipode q := a.changeBy (a.evalUnit hΦ)�
     (a.normalize hΦ).changeBy (a.evalUnit hΦ) = a := by
   rw [normalize, changeBy_inv_changeBy]
 
-variable (S : H →ₐ[k] Hᵐᵒᵖ)
-
-/-- At evaluation element one the left contraction is ordinary antipode multiplication. -/
-theorem evalContract_one :
-    evalContract S 1 = LinearMap.mul' k H ∘ₗ
-      ((opLinearEquiv k).symm.toLinearMap ∘ₗ S.toLinearMap).rTensor H := by
-  ext x y
-  simp
-
-/-- At coevaluation element one the right contraction is ordinary antipode multiplication. -/
-theorem coevalContract_one :
-    coevalContract S 1 = LinearMap.mul' k H ∘ₗ
-      ((opLinearEquiv k).symm.toLinearMap ∘ₗ S.toLinearMap).lTensor H := by
-  ext x y
-  simp
-
-/-- A trivial associator gives an ordinary Hopf algebra after normalizing the
-quasi-antipode. The resulting antipode is conjugation of the original by β. -/
+/-- When the data satisfy `IsQuasiBialgebra` and the associator is trivial, normalizing the
+quasi-antipode gives an ordinary Hopf algebra. Its antipode is the original conjugated by β. -/
 abbrev toHopfAlgebra (hq : IsQuasiBialgebra q) (hΦ : q.Φ = 1) : HopfAlgebra k H where
   toBialgebra := hq.toBialgebra hΦ
   antipode := (opLinearEquiv k).symm.toLinearMap ∘ₗ (a.normalize hΦ).S.toLinearMap
