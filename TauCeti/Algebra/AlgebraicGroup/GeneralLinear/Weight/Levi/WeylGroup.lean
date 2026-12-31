@@ -62,20 +62,18 @@ theorem mem_weylGroup_weightLeviDiagonalCoordinateMap_iff
     obtain ⟨σ, hσ, hent⟩ := exists_characterRelabel_eq_and_apply_ne_zero_of_conjugatesBy hg
     refine ⟨σ, mem_fiberSubgroup.mpr fun i ↦ ?_, hσ⟩
     by_contra hi
-    refine hent i ((mem_weightLeviDefiningPointsSubgroup_iff_apply_eq_zero R w _).mp ?_ i (σ i)
-      (Ne.symm hi))
-    rw [← SetLike.mem_coe, ← CommHopfAlgCat.range_mapDomain_mkQuotient]
-    exact Set.mem_range_self g
+    refine hent i ?_
+    rw [← coe_weightLeviPointsMulEquiv]
+    exact (mem_leviSubgroup w).mp (weightLeviPointsMulEquiv w g).prop i (σ i) (Ne.symm hi)
   · rintro ⟨σ, hσ, rfl⟩
-    obtain ⟨g, hg⟩ : ((pointsMulEquiv (R := R) (A := R) N).symm (permutationGL σ))⁻¹ ∈
-        Set.range (CommHopfAlgCat.mkQuotient (coordinateHopfAlgebra R N)
-          (weightLeviDefiningHopfIdeal R w)).hom.mapDomain := by
-      rw [CommHopfAlgCat.range_mapDomain_mkQuotient, SetLike.mem_coe, inv_mem_iff,
-        mem_weightLeviDefiningPointsSubgroup_iff_apply_eq_zero]
-      rw [MulEquiv.apply_symm_apply, ← mem_leviSubgroup]
-      exact permutationGL_mem_leviSubgroup (mem_fiberSubgroup.mp hσ)
-    refine ⟨g, ?_⟩
-    rw [hg]
+    refine ⟨(weightLeviPointsMulEquiv w).symm
+      ⟨permutationGL σ, permutationGL_mem_leviSubgroup (mem_fiberSubgroup.mp hσ)⟩⁻¹, ?_⟩
+    rw [show (CommHopfAlgCat.mkQuotient (coordinateHopfAlgebra R N)
+        (weightLeviDefiningHopfIdeal R w)).hom.mapDomain _ =
+          ((pointsMulEquiv (R := R) (A := R) N).symm (permutationGL σ))⁻¹ by
+      apply (pointsMulEquiv (R := R) (A := R) N).injective
+      rw [← coe_weightLeviPointsMulEquiv, MulEquiv.apply_symm_apply, map_inv,
+        MulEquiv.apply_symm_apply, Subgroup.coe_inv]]
     exact BialgHom.conjugatesBy_toMonoidHom_iff_comp_pointConjugationAlgHom.mpr
       (diagonalTorusCoordinateMap_comp_pointConjugationAlgHom_permutationGL σ)
 

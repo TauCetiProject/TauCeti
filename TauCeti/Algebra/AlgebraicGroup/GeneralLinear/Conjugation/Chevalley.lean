@@ -9,14 +9,14 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Conjugation.Invariant
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.ClosedImmersion
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Restriction
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-public import Mathlib.LinearAlgebra.Matrix.Charpoly.Disc
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.SmoothConnected
 import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.GenericPoint
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Character.BlockSymmetric
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
-import TauCeti.LinearAlgebra.Matrix.Charpoly.Discriminant
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Separable
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.ClassFunction
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.Determinant
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.Discriminant
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.WeylGroup
 import TauCeti.RingTheory.MvPolynomial.Localization.AwayProdX.Basic
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Vieta
@@ -32,8 +32,8 @@ the Chevalley restriction map from the class functions to the Weyl-invariant fun
 torus is injective
 (`TauCeti.GeneralLinear.classFunctionsRestrict_diagonalTorusCoordinateMap_injective`). The proof
 evaluates a class function at the generic point of `GLₙ`, with values in an algebraic closure `L`
-of the fraction field of `O(GLₙ)`. The generic matrix has nonzero discriminant, since it
-specializes to a diagonal matrix with distinct entries, so over `L` its characteristic polynomial
+of the fraction field of `O(GLₙ)`. The generic matrix has nonzero discriminant
+(`TauCeti.GeneralLinear.discr_genericMatrix_ne_zero`), so over `L` its characteristic polynomial
 is separable and the generic point is conjugate to a diagonal point
 (`TauCeti.GeneralLinear.exists_eq_mul_diagonalPoint_mul_inv_of_separable`). A class function
 takes the same value at conjugate points, and the generic point determines the function.
@@ -68,9 +68,6 @@ polynomial in those coefficients (`MvPolynomial.range_vietaAlgHom`).
 * `TauCeti.GeneralLinear.exists_eq_mul_diagonalPoint_mul_inv_of_separable`: a point with values
   in a field, whose characteristic polynomial splits and is separable, is conjugate to a diagonal
   point.
-* `TauCeti.GeneralLinear.discr_genericMatrix_ne_zero`: over a nontrivial ring, the generic matrix of
-  `GLₙ` has nonzero discriminant, even on the diagonal torus
-  (`TauCeti.GeneralLinear.discr_map_genericMatrix_diagonalTorusCoordinateMap_ne_zero`).
 * `TauCeti.GeneralLinear.classFunctionsRestrict_diagonalTorusCoordinateMap_injective`: the
   Chevalley restriction map of `GLₙ` over a domain is injective.
 * `TauCeti.GeneralLinear.classFunctionsRestrict_diagonalTorusCoordinateMap_surjective`: the
@@ -152,8 +149,8 @@ theorem classFunctionsRestrict_diagonalTorusCoordinateMap_surjective
       ((diagonalTorusCoordinateMap (R := R) (N := n)).hom : _ →ₐ[R] _) by
     obtain ⟨f, hf, rfl⟩ := h
     exact ⟨⟨f, hf⟩, Subtype.ext (BialgHom.coe_classFunctionsRestrict ..)⟩
-  refine Algebra.adjoin_le ?_ (mem_adjoin_of_forall_domCongr_characterRelabel_permCongr_eq
-    (fun _ ↦ ()) fun σ _ ↦ mem_weylInvariants_diagonalTorusCoordinateMap_iff.mp hp σ)
+  refine Algebra.adjoin_le ?_
+    (SplitTorus.mem_adjoin_of_forall_domCongr_characterRelabel_permCongr_eq (fun _ ↦ ()) fun σ _ ↦ mem_weylInvariants_diagonalTorusCoordinateMap_iff.mp hp σ)
   rintro _ (rfl | ⟨⟨⟨⟩, k⟩, rfl⟩)
   · exact ⟨_, ringInverse_det_genericMatrix_mem_classFunctions R n,
       diagonalTorusCoordinateMap_ringInverse_det_genericMatrix R n⟩
@@ -164,26 +161,6 @@ theorem classFunctionsRestrict_diagonalTorusCoordinateMap_surjective
     refine congrArg (fun q : Polynomial (MonoidAlgebra R _) ↦ q.coeff k) (Eq.symm ?_)
     refine Fintype.prod_equiv (Equiv.subtypeUnivEquiv fun _ : Fin n ↦ (rfl : () = ())) _ _ ?_
     exact fun _ ↦ by rw [Equiv.subtypeUnivEquiv_apply]
-
-/-- **On the diagonal torus, the generic matrix of `GLₙ` has nonzero discriminant** over every
-nontrivial ring: over a residue field it is a diagonal matrix with distinct entries. -/
-theorem discr_map_genericMatrix_diagonalTorusCoordinateMap_ne_zero [Nontrivial R] :
-    ((genericMatrix R n).map (diagonalTorusCoordinateMap (R := R) (N := n)).hom).discr ≠ 0 := by
-  obtain ⟨m, hm⟩ := Ideal.exists_maximal R
-  refine ne_zero_of_map (f := MonoidAlgebra.mapRingHom _ (Ideal.Quotient.mk m)) ?_
-  rw [← Matrix.discr_map, map_genericMatrix_diagonalTorusCoordinateMap,
-    Matrix.diagonal_map (map_zero _), Matrix.discr_diagonal_ne_zero_iff]
-  intro i j hij
-  simp only [MonoidAlgebra.mapRingHom_single, map_one] at hij
-  simpa [Finsupp.single_left_inj] using MonoidAlgebra.single_left_injective one_ne_zero hij
-
-/-- **The generic matrix of `GLₙ` has nonzero discriminant** over every nontrivial ring, since it
-has nonzero discriminant on the diagonal torus. -/
-theorem discr_genericMatrix_ne_zero [Nontrivial R] : (genericMatrix R n).discr ≠ 0 := by
-  refine ne_zero_of_map (f := RingHomClass.toRingHom
-    (diagonalTorusCoordinateMap (R := R) (N := n)).hom) ?_
-  rw [← Matrix.discr_map, RingHom.coe_coe]
-  exact discr_map_genericMatrix_diagonalTorusCoordinateMap_ne_zero
 
 end Ring
 
@@ -199,8 +176,10 @@ private theorem eq_zero_of_forall_diagonalPoint {f : coordinateHopfAlgebra R n}
       (diagonalPoint (R := R) t).ofConv f = 0) : f = 0 := by
   -- The generic matrix has nonzero discriminant, so it is enough to conjugate the points at which
   -- its characteristic polynomial is separable.
+  let H := coordinateHopfAlgebra R n
+  have := FaithfulSMul.trans H (FractionRing H) (AlgebraicClosure (FractionRing H))
   refine HopfAlgebra.eq_zero_of_mem_classFunctions_of_discr_ne_zero
-    (discr_genericMatrix_ne_zero (R := R) (n := n)) hf fun x hx ↦ ?_
+    (AlgebraicClosure (FractionRing H)) discr_genericMatrix_ne_zero hf fun x hx ↦ ?_
   obtain ⟨g, s, hconj⟩ :=
     exists_eq_mul_diagonalPoint_mul_inv_of_separable x (IsAlgClosed.splits _) hx
   exact ⟨g, diagonalPoint s, hconj, h s⟩

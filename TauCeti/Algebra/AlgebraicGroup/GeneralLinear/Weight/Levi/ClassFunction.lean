@@ -7,10 +7,13 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Levi.WeylGroup
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Restriction
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Conjugation.Chevalley
+import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Conjugation.Invariants
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.Determinant
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.Discriminant
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Levi.Geometry
 import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.GenericPoint
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Character.BlockSymmetric
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Discriminant
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Separable
@@ -175,7 +178,8 @@ theorem weylInvariants_weightLeviDiagonalCoordinateMap_eq_adjoin :
         (Set.range fun x : ℤ × ℕ ↦ (∏ i : {i // w i = x.1}, (X - C
           (MonoidAlgebra.single (Multiplicative.ofAdd
             (Finsupp.single (ULift.up (i : Fin N)) (1 : ℤ))) (1 : R)))).coeff x.2)) := by
-  refine le_antisymm (fun p hp ↦ mem_adjoin_of_forall_domCongr_characterRelabel_permCongr_eq w
+  refine le_antisymm (fun p hp ↦
+    SplitTorus.mem_adjoin_of_forall_domCongr_characterRelabel_permCongr_eq w
     ((mem_weylInvariants_weightLeviDiagonalCoordinateMap_iff w).mp hp)) fun p hp ↦ ?_
   obtain ⟨f, hf, rfl⟩ := adjoin_le_map_classFunctions w hp
   exact BialgHom.map_mem_weylInvariants _ _ hf
@@ -204,13 +208,14 @@ theorem eq_zero_of_mem_classFunctions_of_weightLeviDiagonalCoordinateMap_eq_zero
     {f : weightLeviCoordinateHopfAlgebra R w}
     (hf : f ∈ HopfAlgebra.classFunctions R (weightLeviCoordinateHopfAlgebra R w))
     (h : (weightLeviDiagonalCoordinateMap R w).hom f = 0) : f = 0 := by
+  let H := weightLeviCoordinateHopfAlgebra R w
+  have := FaithfulSMul.trans H (FractionRing H) (AlgebraicClosure (FractionRing H))
   refine HopfAlgebra.eq_zero_of_mem_classFunctions_of_discr_ne_zero
-    (discr_weightLeviGenericMatrix_ne_zero (R := R) w) hf fun x hx ↦ ?_
+    (AlgebraicClosure (FractionRing H)) (discr_weightLeviGenericMatrix_ne_zero w) hf fun x hx ↦ ?_
   obtain ⟨g, s, hconj⟩ :=
     exists_eq_mul_mapDomain_weightLeviDiagonalCoordinateMap_mul_inv_of_separable w x
       (IsAlgClosed.splits _) hx
-  exact ⟨g, _, hconj, by rw [BialgHom.mapDomain_apply, ofConv_toConv, AlgHom.comp_apply,
-    BialgHom.coe_toAlgHom, h, map_zero]⟩
+  exact ⟨g, _, hconj, (BialgHom.mapDomain_apply_apply _ s f).trans (by rw [h, map_zero])⟩
 
 /-- **Chevalley restriction for a weight Levi of `GL_N` over a domain is injective.** -/
 theorem classFunctionsRestrict_weightLeviDiagonalCoordinateMap_injective :

@@ -9,9 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Form
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Conjugation.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.ClosedImmersion
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Relabel
-public import TauCeti.GroupTheory.Perm.FiberSubgroup
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Character.BlockSymmetric
 import TauCeti.Algebra.Group.FreeAbelianCharacter
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 
@@ -49,16 +47,14 @@ under every permutation of the coordinates.
 * `TauCeti.GeneralLinear.characterRelabel_mem_weylGroup_diagonalTorusCoordinateMap`: coordinate
   relabellings lie in the Weyl group of the diagonal torus.
 * `TauCeti.GeneralLinear.exists_characterRelabel_eq_and_apply_ne_zero_of_conjugatesBy`: a rational
-  point acting on the diagonal torus acts by a coordinate relabelling, along a permutation carrying
-  nonzero entries of its matrix.
+  point which acts on the diagonal torus through a single automorphism of its characters acts by a
+  coordinate relabelling, along a permutation carrying nonzero entries of its matrix.
 * `TauCeti.GeneralLinear.mem_weylGroup_diagonalTorusCoordinateMap_iff`: over a connected base, the
   Weyl group of the diagonal torus consists exactly of the coordinate relabellings.
 * `TauCeti.GeneralLinear.permMulEquivDiagonalTorusWeylGroup`: over a connected base, the Weyl group
   of the diagonal torus is isomorphic to the symmetric group on the coordinates.
 * `TauCeti.GeneralLinear.mem_weylInvariants_diagonalTorusCoordinateMap_iff`: over a connected base,
   the Weyl-invariant functions on the diagonal torus are the symmetric Laurent polynomials.
-* `TauCeti.GeneralLinear.mem_adjoin_of_forall_domCongr_characterRelabel_permCongr_eq`: generators
-  for the functions on the diagonal torus symmetric in each block of coordinates.
 * `TauCeti.GeneralLinear.mapDomain_characterRelabel_formalCharacter`: the formal character of a
   finite-dimensional rational representation of `GL_N` is invariant under permutations of the
   coordinates.
@@ -286,10 +282,11 @@ theorem permToDiagonalTorusWeylGroup_injective :
   simpa using Finsupp.single_left_injective one_ne_zero (Multiplicative.ofAdd.injective hi)
 
 omit [ConnectedSpace (PrimeSpectrum R)] in
-/-- **A rational point normalizing the diagonal torus of `GL_N` acts by a coordinate relabelling.**
-Let `g` be a rational point of `GL_N` acting on the diagonal torus through the automorphism `w` of
-its characters. Then `w` is the relabelling along a permutation `σ` of `Fin N`, and the matrix of
-`g` has a nonzero entry in position `(i, σ i)` for every `i`. -/
+/-- **A rational point of `GL_N` acting on the diagonal torus through a single automorphism of its
+characters acts by a coordinate relabelling.** Suppose that conjugation by the rational point `g`
+restricts to the diagonal torus as the automorphism `w` of its characters. Then `w` is the
+relabelling along a permutation `σ` of `Fin N`, and the matrix of `g` has a nonzero entry in
+position `(i, σ i)` for every `i`. -/
 theorem exists_characterRelabel_eq_and_apply_ne_zero_of_conjugatesBy [Nontrivial R]
     {w : MulAut (Multiplicative (ULift.{u} (Fin N) →₀ ℤ))}
     {g : WithConv (coordinateHopfAlgebra R N →ₐ[R] R)}
@@ -383,46 +380,6 @@ theorem mem_weylInvariants_diagonalTorusCoordinateMap_iff
   exact h σ
 
 end WeylGroup
-
-section Generators
-
-variable {κ : Type*} [DecidableEq κ]
-
-/-- A product over a fibre of a labelling of `Fin N` is a product over a fibre of the lifted
-labelling. -/
-private theorem prod_subtype_uLift {M : Type*} [CommMonoid M] (f : Fin N → κ) (k : κ)
-    (F : ULift.{u} (Fin N) → M) :
-    ∏ i : {i : Fin N // f i = k}, F (ULift.up i) =
-      ∏ i : {i : ULift.{u} (Fin N) // f i.down = k}, F i := by
-  let e : {i : Fin N // f i = k} ≃ {i : ULift.{u} (Fin N) // f i.down = k} :=
-    Equiv.ulift.symm.subtypeEquiv fun _ ↦ Iff.rfl
-  -- `e` sends `i` to `ULift.up i` by definition.
-  exact Fintype.prod_equiv e _ _ fun _ ↦ rfl
-
-/-- **Generators for the functions on the diagonal torus of `GL_N` symmetric in each block of
-coordinates.** Let `f` label the coordinates `t i`. A function on the torus fixed by the
-relabellings of the characters along the permutations preserving `f` is a polynomial in the
-coefficients of the products `∏ (X - t i)` over the coordinates with a fixed label and the inverse
-of the product of all the coordinates. -/
-theorem mem_adjoin_of_forall_domCongr_characterRelabel_permCongr_eq (f : Fin N → κ)
-    {p : MonoidAlgebra R (Multiplicative (ULift.{u} (Fin N) →₀ ℤ))}
-    (hp : ∀ σ ∈ fiberSubgroup f, MonoidAlgebra.domCongr R R
-      (SplitTorus.characterRelabel (Equiv.ulift.{u}.symm.permCongr σ)) p = p) :
-    p ∈ Algebra.adjoin R (insert (MonoidAlgebra.single
-        (Multiplicative.ofAdd (-∑ i, Finsupp.single (ULift.up i) (1 : ℤ))) (1 : R))
-      (Set.range fun x : κ × ℕ ↦ (∏ i : {i // f i = x.1}, (Polynomial.X - Polynomial.C
-        (MonoidAlgebra.single (Multiplicative.ofAdd
-          (Finsupp.single (ULift.up (i : Fin N)) (1 : ℤ))) (1 : R)))).coeff x.2)) := by
-  have h := SplitTorus.mem_adjoin_of_forall_domCongr_characterRelabel_eq
-    (fun i : ULift.{u} (Fin N) ↦ f i.down) (p := p) fun e he ↦ by
-      have h := hp (Equiv.ulift.{u}.permCongr e) <| mem_fiberSubgroup.mpr fun i ↦ by
-        simpa using mem_fiberSubgroup.mp he (ULift.up i)
-      rwa [← Equiv.permCongr_symm, Equiv.symm_apply_apply] at h
-  rw [← Equiv.ulift.{u}.symm.sum_comp] at h
-  simpa only [prod_subtype_uLift f _ fun i ↦ Polynomial.X - Polynomial.C (MonoidAlgebra.single
-    (Multiplicative.ofAdd (Finsupp.single i (1 : ℤ))) (1 : R)), Equiv.ulift_symm_apply] using h
-
-end Generators
 
 section FormalCharacter
 

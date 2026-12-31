@@ -50,6 +50,8 @@ and this is the condition for it to define a faithful Laurent chart.
 * `MvPolynomial.toLaurent_map`, `TauCeti.LaurentRing.rename_toLaurent`,
   `TauCeti.LaurentRing.aeval_toLaurent`, and `TauCeti.LaurentRing.comp_toLaurent`: the inclusion
   commutes with coefficient maps, with renaming the variables, and with evaluation.
+* `MvPolynomial.toMultiplicativeAlgEquiv_toLaurent`: the inclusion followed by the passage to
+  multiplicatively written exponents is evaluation at the monomials of the variables.
 * `TauCeti.LaurentRing.exists_mul_toLaurent_monomial` and
   `TauCeti.LaurentRing.exists_forall_mul_toLaurent_monomial`: every Laurent polynomial, and every
   finite set of Laurent polynomials, becomes polynomial after multiplication by one monomial.
@@ -212,6 +214,17 @@ theorem comp_toLaurent {A : Type*} [CommSemiring A] [Algebra R A]
     f.comp toLaurent = MvPolynomial.aeval fun i ↦ f (X i) := by
   simpa only [aeval_aevalEquiv_symm, val_aevalEquiv_symm_apply] using
     aeval_comp_toLaurent (R := R) (aevalEquiv.symm f)
+
+/-- In the monoid algebra of the multiplicatively written exponents, a polynomial becomes its value
+at the monomials of the variables. -/
+@[simp]
+theorem _root_.MvPolynomial.toMultiplicativeAlgEquiv_toLaurent (p : MvPolynomial K R) :
+    AddMonoidAlgebra.toMultiplicativeAlgEquiv R R (K →₀ ℤ) (toLaurent p) =
+      MvPolynomial.aeval (fun i ↦ MonoidAlgebra.single
+        (Multiplicative.ofAdd (Finsupp.single i (1 : ℤ))) (1 : R)) p := by
+  refine (AlgHom.congr_fun (comp_toLaurent
+    (AddMonoidAlgebra.toMultiplicativeAlgEquiv R R (K →₀ ℤ)).toAlgHom) p).trans ?_
+  simp [X_def]
 
 theorem rename_comp_toLaurent (f : K → K') :
     (rename (R := R) f).comp toLaurent = toLaurent.comp (MvPolynomial.rename f) :=

@@ -82,14 +82,10 @@ theorem isUnit_single {a : M} {r : R} (ha : IsUnit a) (hr : IsUnit r) :
     by simp [single_mul_single, one_def], by simp [single_mul_single, one_def]⟩
 
 /-- The inverse of the basis element at `g` in a group algebra is the basis element at `g⁻¹`. -/
-@[to_additive (dont_translate := R) (attr := simp)
-/-- The inverse of the basis element at `a` in the algebra of an additive group is the basis element
-at `-a`. -/]
+@[simp]
 theorem ringInverse_single_one {R G : Type*} [Semiring R] [Group G] (g : G) :
-    Ring.inverse (single g (1 : R)) = single g⁻¹ 1 := by
-  have h (x : G) : single x (1 : R) * single x⁻¹ 1 = 1 := by
-    rw [single_mul_single, mul_inv_cancel, one_mul, one_def]
-  exact Ring.inverse_unit ⟨single g 1, single g⁻¹ 1, h g, by simpa using h g⁻¹⟩
+    Ring.inverse (single g (1 : R)) = single g⁻¹ 1 :=
+  Ring.inverse_unit ((of R G).toHomUnits g)
 
 /-- A monomial is a unit exactly when its exponent and coefficient are units. This does not
 require a domain or a unique-products hypothesis. -/
@@ -238,6 +234,13 @@ theorem single_mul_single_neg {R G : Type*} [Semiring R] [AddGroup G] (g : G) :
 theorem single_neg_mul_single {R G : Type*} [Semiring R] [AddGroup G] (g : G) :
     (single (-g) (1 : R) : AddMonoidAlgebra R G) * single g 1 = 1 := by
   simpa only [neg_neg] using single_mul_single_neg (R := R) (-g)
+
+/-- The inverse of the basis element at `g` in the algebra of an additive group is the basis element
+at `-g`. -/
+@[simp]
+theorem ringInverse_single_one {R G : Type*} [Semiring R] [AddGroup G] (g : G) :
+    Ring.inverse (single g (1 : R)) = single (-g) 1 :=
+  Ring.inverse_unit ((of R G).toHomUnits (Multiplicative.ofAdd g))
 
 variable {R M : Type*} [Semiring R] [AddMonoid M]
 

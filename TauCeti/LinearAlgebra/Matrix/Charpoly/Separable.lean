@@ -14,6 +14,9 @@ import Mathlib.LinearAlgebra.Matrix.Basis
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Diagonal
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.LinearAlgebra.Matrix.Diagonal.Factorization
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
+import TauCeti.LinearAlgebra.Matrix.Permutation
 
 /-!
 # Matrices with separable characteristic polynomial
@@ -48,8 +51,6 @@ the blocks commute with the matrix, so each eigenvector lies in one block
   unit diagonal entries.
 * `Matrix.injective_of_separable_of_mul_eq_mul_diagonal`: a diagonalization of a matrix with
   separable characteristic polynomial has distinct diagonal entries.
-* `Matrix.eq_of_mul_eq_mul_diagonal_of_apply_ne_zero`: in a diagonalization of a block-diagonal
-  matrix with distinct eigenvalues, each eigenvector is supported in one block.
 * `Matrix.exists_forall_apply_eq_zero_and_mul_eq_mul_diagonal_of_separable`: a block-diagonal matrix
   with split separable characteristic polynomial is conjugate to a diagonal matrix by a
   block-diagonal matrix.
@@ -150,33 +151,6 @@ theorem injective_of_separable_of_mul_eq_mul_diagonal {R : Type*} [CommRing R] [
   rw [charpoly_eq_prod_of_mul_eq_mul_diagonal hP] at hsep
   exact fun i j hij ↦ hsep.inj_of_prod_X_sub_C (Finset.mem_univ i) (Finset.mem_univ j) hij
 
-/-- An eigenvector of a block-diagonal matrix, taken from a diagonalization with distinct
-eigenvalues, is supported in one block. -/
-theorem eq_of_mul_eq_mul_diagonal_of_apply_ne_zero {R κ : Type*} [CommRing R] [IsDomain R]
-    {M : Matrix ι ι R} {b : ι → κ} (hb : ∀ i j, b i ≠ b j → M i j = 0) {P : GL ι R} {d : ι → R}
-    (hd : Function.Injective d) (hP : M * P = P * diagonal d) {i k j : ι} (hi : P i j ≠ 0)
-    (hk : P k j ≠ 0) : b i = b k := by
-  classical
-  -- `E` is the projection onto the block of `i`; it commutes with `M`.
-  let E : Matrix ι ι R := diagonal fun l ↦ if b l = b i then 1 else 0
-  have hE : Commute E M := TauCeti.commute_diagonal_of_apply_eq_zero fun l m h ↦
-    hb l m fun h' ↦ h (by rw [h'])
-  let H : Matrix ι ι R := (↑P⁻¹ : Matrix ι ι R) * E * P
-  have hPH : E * P = P * H := by simp [H, ← mul_assoc]
-  have hH : H.IsDiag := TauCeti.isDiag_of_commute_diagonal hd <| by
-    have hD : diagonal d = (↑P⁻¹ : Matrix ι ι R) * M * P := by
-      rw [mul_assoc, hP, ← mul_assoc, Units.inv_mul, one_mul]
-    rw [hD, Commute, SemiconjBy]
-    simp only [H, mul_assoc, Units.mul_inv_cancel_left]
-    simp only [← mul_assoc M, ← mul_assoc E, hE.eq]
-  -- So the diagonal entries of `E` at the nonzero entries of column `j` of `P` are all `H j j`.
-  have hPE : P * diagonal H.diag = E * P := by rw [hH.diagonal_diag, hPH]
-  have hE' {l : ι} (hl : P l j ≠ 0) : (if b l = b i then 1 else 0) = H.diag j :=
-    of_not_not fun h ↦ hl (TauCeti.apply_eq_zero_of_mul_diagonal_eq_diagonal_mul hPE h)
-  have := (hE' hk).trans (hE' hi).symm
-  by_contra hik
-  simp [Ne.symm hik] at this
-
 /-- **A block-diagonal matrix with split separable characteristic polynomial is conjugate to a
 diagonal matrix by a block-diagonal matrix.** Here the blocks are the fibres of a labelling `b` of
 the indices. -/
@@ -188,14 +162,14 @@ theorem exists_forall_apply_eq_zero_and_mul_eq_mul_diagonal_of_separable {F κ :
   have hd := injective_of_separable_of_mul_eq_mul_diagonal hM hP
   -- Reorder the eigenvectors along a permutation diagonal of nonzero entries of `P`.
   obtain ⟨ρ, hρ⟩ := exists_perm_forall_ne_zero_of_det_ne_zero P.det_ne_zero
-  refine ⟨.mkOfDetNeZero (P.val.submatrix id ρ.symm) ?_, d ∘ ρ.symm, fun i j hij ↦ ?_, ?_⟩
-  · rw [det_permute']
-    exact (((Equiv.Perm.sign _).isUnit.map (Int.castRingHom F)).mul P.det.isUnit).ne_zero
-  · by_contra h
+  refine ⟨P * TauCeti.permutationGL ρ.symm, d ∘ ρ.symm, fun i j hij ↦ ?_, ?_⟩
+  · rw [TauCeti.coe_mul_permutationGL_apply]
+    by_contra h
     refine hij (eq_of_mul_eq_mul_diagonal_of_apply_ne_zero hb hd hP h ?_)
     simpa using hρ (ρ.symm j)
-  · rw [GeneralLinearGroup.val_mkOfDetNeZero, ← submatrix_diagonal_equiv, submatrix_mul_equiv,
-      ← hP, submatrix_mul M P.val id id _ Function.bijective_id, submatrix_id_id]
+  · rw [Units.val_mul, ← mul_assoc, hP, mul_assoc, mul_assoc, TauCeti.permutationGL_coe,
+      diagonal_mul_permMatrix]
+    simp [Equiv.Perm.inv_def, Function.comp_def]
 
 /-- A square matrix of size at least two over a nontrivial commutative ring with separable
 characteristic polynomial is not a scalar matrix. -/

@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.Perm.FiberSubgroup
 public import TauCeti.RingTheory.MvPolynomial.PermInvariant.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Laurent
+import TauCeti.Data.Finsupp.MapDomain
 import TauCeti.RingTheory.MvPolynomial.Symmetric.FundamentalTheorem
 
 /-!
@@ -37,6 +38,10 @@ and fill whole blocks.
 
 ## Main declarations
 
+* `TauCeti.MvPolynomial.permOrbitRel_fiberSubgroup_iff`: two exponent vectors lie in the same orbit
+  exactly when their restrictions to each block do.
+* `TauCeti.MvPolynomial.orbitSum_fiberSubgroup_eq_prod`: an orbit sum is the product of orbit sums
+  in the variables of one block.
 * `TauCeti.permInvariants_fiberSubgroup_eq_iSup`: the invariants of a fiber subgroup are generated
   by the symmetric polynomials of the blocks.
 * `TauCeti.permInvariants_fiberSubgroup_eq_adjoin_esymm`: over a commutative ring, they are
@@ -54,6 +59,26 @@ public section
 
 open Finset
 
+/-! ### Symmetric polynomials in one block -/
+
+section Block
+
+open TauCeti TauCeti.MvPolynomial
+
+/-- A symmetric polynomial in the variables of one block is invariant under the permutations
+preserving the blocks. -/
+theorem MvPolynomial.IsSymmetric.rename_val_mem_permInvariants_fiberSubgroup {σ κ R : Type*}
+    [CommSemiring R] {f : σ → κ} {k : κ} {p : MvPolynomial {i // f i = k} R}
+    (hp : p.IsSymmetric) : rename Subtype.val p ∈ permInvariants R (fiberSubgroup f) := by
+  refine mem_permInvariants.2 fun e he ↦ ?_
+  conv_rhs => rw [← hp (fiberSubgroupMulEquivPiPerm f ⟨e, he⟩ k)]
+  rw [rename_rename, rename_rename]
+  congr 2
+  ext i
+  simp
+
+end Block
+
 namespace TauCeti
 
 open _root_.MvPolynomial TauCeti.MvPolynomial
@@ -64,22 +89,13 @@ section Semiring
 
 variable [CommSemiring R] {f : σ → κ}
 
-/-- A symmetric polynomial in the variables of one block is invariant under the permutations
-preserving the blocks. -/
-theorem rename_val_mem_permInvariants_fiberSubgroup {k : κ} {p : MvPolynomial {i // f i = k} R}
-    (hp : p.IsSymmetric) : rename Subtype.val p ∈ permInvariants R (fiberSubgroup f) := by
-  refine mem_permInvariants.2 fun e he ↦ ?_
-  conv_rhs => rw [← hp (fiberSubgroupMulEquivPiPerm f ⟨e, he⟩ k)]
-  rw [rename_rename, rename_rename]
-  congr 2
-  ext i
-  simp
-
 /-! ### Orbit sums -/
+
+namespace MvPolynomial
 
 /-- Two exponent vectors lie in the same orbit under the permutations preserving the labels exactly
 when their restrictions to each block are rearrangements of each other. -/
-private theorem permOrbitRel_fiberSubgroup_iff {d c : σ →₀ ℕ} :
+theorem permOrbitRel_fiberSubgroup_iff {d c : σ →₀ ℕ} :
     permOrbitRel (fiberSubgroup f) d c ↔ ∀ k ∈ Set.range f,
       permOrbitRel ⊤ (d.subtypeDomain (f · = k)) (c.subtypeDomain (f · = k)) := by
   simp only [permOrbitRel_iff, ← Finsupp.equivMapDomain_eq_mapDomain, Subgroup.mem_top, true_and]
@@ -99,7 +115,7 @@ private theorem permOrbitRel_fiberSubgroup_iff {d c : σ →₀ ℕ} :
 
 /-- The orbit sum of `d` is the product over the blocks of the orbit sums of the restrictions of
 `d`. -/
-private theorem orbitSum_fiberSubgroup_eq_prod [Finite σ] [Fintype (Set.range f)] (d : σ →₀ ℕ) :
+theorem orbitSum_fiberSubgroup_eq_prod [Finite σ] [Fintype (Set.range f)] (d : σ →₀ ℕ) :
     orbitSum R (fiberSubgroup f) d = ∏ k : Set.range f, rename Subtype.val
       (orbitSum R ⊤ (d.subtypeDomain (f · = k))) := by
   classical
@@ -107,13 +123,10 @@ private theorem orbitSum_fiberSubgroup_eq_prod [Finite σ] [Fintype (Set.range f
     ∑ k, (c k).mapDomain Subtype.val
   have hg (c : ∀ k : Set.range f, {i // f i = k} →₀ ℕ) (k : Set.range f) :
       (g c).subtypeDomain (f · = k) = c k := by
-    ext i
-    simp only [g, Finsupp.subtypeDomain_apply, sum_apply]
-    rw [sum_eq_single_of_mem k (mem_univ k),
-      Finsupp.mapDomain_apply_of_injective Subtype.val_injective]
-    refine fun l _ hl ↦ Finsupp.mapDomain_of_notMem_range _ _ ?_
-    rintro ⟨j, hj⟩
-    exact hl (Subtype.ext (by rw [← j.property, hj, i.property]))
+    rw [Finsupp.subtypeDomain_sum, sum_eq_single_of_mem k (mem_univ k)]
+    · exact Finsupp.subtypeDomain_mapDomain_subtype (c k)
+    · exact fun l _ hl ↦ Finsupp.subtypeDomain_mapDomain_of_disjoint (s := f ⁻¹' {l.val})
+        (t := f ⁻¹' {k.val}) (pairwise_disjoint_fiber f (Subtype.coe_ne_coe.2 hl)) (c l)
   have hg' (c : σ →₀ ℕ) : g (fun k ↦ c.subtypeDomain (f · = k)) = c :=
     Finsupp.ext fun i ↦ DFunLike.congr_fun (hg _ ⟨f i, i, rfl⟩) ⟨i, rfl⟩
   simp only [orbitSum_def, map_sum, rename_monomial]
@@ -130,6 +143,8 @@ private theorem orbitSum_fiberSubgroup_eq_prod [Finite σ] [Fintype (Set.range f
   · intro c _
     rw [← monomial_sum_one]
     exact congrArg (monomial · 1) (hg' c).symm
+
+end MvPolynomial
 
 /-! ### Generators -/
 
@@ -203,7 +218,7 @@ theorem permInvariants_fiberSubgroup_eq_iSup :
       exact Subalgebra.algebraMap_mem
         (⨆ k, (symmetricSubalgebra {i // f i = k} R).map (rename Subtype.val)) _
   · rintro _ ⟨p, hp, rfl⟩
-    exact rename_val_mem_permInvariants_fiberSubgroup hp
+    exact IsSymmetric.rename_val_mem_permInvariants_fiberSubgroup hp
 
 end Semiring
 

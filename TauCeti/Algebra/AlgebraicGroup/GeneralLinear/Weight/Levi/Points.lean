@@ -57,7 +57,7 @@ theorem weightLeviGenericMatrix_def :
 theorem weightLeviGenericMatrix_apply_of_ne {i j : Fin N} (hij : w i ≠ w j) :
     weightLeviGenericMatrix R w i j = 0 := by
   rw [weightLeviGenericMatrix, Matrix.map_apply, genericMatrix_apply,
-    CommHopfAlgCat.mkQuotient_apply]
+    CommHopfAlgCat.mkQuotient_apply, Ideal.Quotient.mkₐ_eq_mk]
   exact weightLeviQuotient_mk_genericMatrix_apply_of_ne R w hij
 
 variable {R} {A : Type v} [CommRing A] [Algebra R A]
@@ -76,14 +76,16 @@ theorem coe_weightLeviPointsMulEquiv
     (x : WithConv (weightLeviCoordinateHopfAlgebra R w →ₐ[R] A)) :
     (weightLeviPointsMulEquiv w x : GL (Fin N) A) =
       pointsMulEquiv N ((CommHopfAlgCat.mkQuotient (coordinateHopfAlgebra R N)
-        (weightLeviDefiningHopfIdeal R w)).hom.mapDomain x) :=
-  CommHopfAlgCat.coe_quotientPointsMulEquivOfMemIff (A := CommAlgCat.of R A) ..
+        (weightLeviDefiningHopfIdeal R w)).hom.mapDomain x) := by
+  rw [← CommHopfAlgCat.coe_quotientPointsHom _ _ (CommAlgCat.of R A)]
+  exact CommHopfAlgCat.coe_quotientPointsMulEquivOfMemIff (A := CommAlgCat.of R A) ..
 
 /-- Evaluating the generic matrix of the weight Levi at a point gives the matrix of that point. -/
 theorem map_weightLeviGenericMatrix (x : WithConv (weightLeviCoordinateHopfAlgebra R w →ₐ[R] A)) :
     (weightLeviGenericMatrix R w).map x.ofConv = (weightLeviPointsMulEquiv w x : GL (Fin N) A) := by
-  rw [coe_weightLeviPointsMulEquiv, pointsMulEquiv_apply, BialgHom.mapDomain_apply,
-    ← map_genericMatrix_eq_coe_pointToGeneralLinear, weightLeviGenericMatrix, Matrix.map_map,
-    ofConv_toConv, AlgHom.coe_comp, BialgHom.coe_toAlgHom]
+  ext i j
+  rw [coe_weightLeviPointsMulEquiv, pointsMulEquiv_apply, pointToGeneralLinear_apply,
+    ← genericMatrix_apply, weightLeviGenericMatrix, Matrix.map_apply, Matrix.map_apply]
+  exact (BialgHom.mapDomain_apply_apply _ _ _).symm
 
 end TauCeti.GeneralLinear
