@@ -404,7 +404,7 @@ theorem exists_eq_conj_relativeRealWeilMap (hτ' : ¬ComplexEmbedding.IsReal τ)
   have hc2 := orderOf_isConj_two_of_ne_one hc ((isConj_ne_one_iff hc).2 hτ')
   -- The image of `φ j` in `Gal(L/K)` is the complex conjugation of `τ`, by its action on `C_L`.
   have hj : S.rightHom (φ j) = c := by
-    refine IsConj.ext (φ := τ) (isConj_symm.1 (complexIdeleClassMap_inj.1
+    refine IsConj.ext (φ := τ) (isConj_symm.1 (complexIdeleClassMap_left_inj.1
       (ContinuousMonoidHom.ext fun z ↦ S.inl_injective ?_))) hc
     have h := mul_relativeComplexWeilMap_mul_inv (K := K) τ (φ j) z
     rw [← hφ, ← map_inv, ← map_mul, ← map_mul, j_mul_includeComplex_mul_inv_j, hφ] at h

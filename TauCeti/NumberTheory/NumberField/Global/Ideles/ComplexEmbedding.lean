@@ -41,10 +41,10 @@ All in the namespace `TauCeti.GlobalNumberFields`:
   `ideleClassExtension_realIdeleClassMap_eq_prod_smul`: the extension to `L` of an idele class
   concentrated at one infinite place, as a product over the places above it, and as a product of
   conjugates if `L/K` is Galois.
-* `realIdeleClassMap_injective`, `realIdeleClassMap_inj`: the homomorphism of an infinite place is
-  injective and determines the place.
-* `complexIdeleClassMap_injective`, `complexIdeleClassMap_inj`: an embedding that is not real gives
-  an injective homomorphism, and every embedding is determined by its homomorphism.
+* `realIdeleClassMap_injective`, `realIdeleClassMap_left_inj`: the homomorphism of an infinite
+  place is injective and determines the place.
+* `complexIdeleClassMap_injective`, `complexIdeleClassMap_left_inj`: an embedding that is not
+  real gives an injective homomorphism, and every embedding is determined by its homomorphism.
 -/
 
 public section
@@ -99,7 +99,7 @@ theorem realIdeleClassMap_injective (v : InfinitePlace K) :
 
 /-- An infinite place is determined by its homomorphism `ℝˣ → C_K`. -/
 @[simp]
-theorem realIdeleClassMap_inj {v v' : InfinitePlace K} :
+theorem realIdeleClassMap_left_inj {v v' : InfinitePlace K} :
     realIdeleClassMap v = realIdeleClassMap v' ↔ v = v' := by
   refine ⟨fun h ↦ by_contra fun hne ↦ ?_, fun h ↦ h ▸ rfl⟩
   let two : ℝˣ := Units.mk0 2 two_ne_zero
@@ -148,7 +148,7 @@ theorem complexIdeleClassMap_injective {τ : K →+* ℂ} (hτ : ¬ComplexEmbedd
 
 /-- An embedding is determined by its homomorphism `ℂˣ → C_K`. -/
 @[simp]
-theorem complexIdeleClassMap_inj {τ τ' : K →+* ℂ} :
+theorem complexIdeleClassMap_left_inj {τ τ' : K →+* ℂ} :
     complexIdeleClassMap τ = complexIdeleClassMap τ' ↔ τ = τ' := by
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ rfl⟩
   have hmk : mk τ = mk τ' := by
