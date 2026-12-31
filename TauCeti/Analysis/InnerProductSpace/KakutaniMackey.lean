@@ -202,27 +202,41 @@ private def perpOrderIso {perp : ClosedSubmodule 𝕜 B → ClosedSubmodule 𝕜
   toFun X := OrderDual.toDual (perp X)
   invFun X := perp (OrderDual.ofDual X)
   left_inv := hinv
-  right_inv X := congrArg OrderDual.toDual (hinv (OrderDual.ofDual X))
-  map_rel_iff' {X Y} :=
-    ⟨fun h ↦ by simpa [hinv] using hanti (perp Y) (perp X) h, fun h ↦ hanti X Y h⟩
+  right_inv X := by dsimp only; rw [hinv, OrderDual.toDual_ofDual]
+  map_rel_iff' {X Y} := by
+    change OrderDual.toDual (perp X) ≤ OrderDual.toDual (perp Y) ↔ X ≤ Y
+    rw [OrderDual.toDual_le_toDual]
+    exact ⟨fun h ↦ by simpa [hinv] using hanti (perp Y) (perp X) h, hanti X Y⟩
 
 variable {perp : ClosedSubmodule 𝕜 B → ClosedSubmodule 𝕜 B}
+
+private lemma perpOrderIso_apply (hanti : ∀ X Y, X ≤ Y → perp Y ≤ perp X)
+    (hinv : ∀ X, perp (perp X) = X) (X : ClosedSubmodule 𝕜 B) :
+    perpOrderIso hanti hinv X = OrderDual.toDual (perp X) := rfl
+
+private lemma perpOrderIso_symm_apply (hanti : ∀ X Y, X ≤ Y → perp Y ≤ perp X)
+    (hinv : ∀ X, perp (perp X) = X) (X : (ClosedSubmodule 𝕜 B)ᵒᵈ) :
+    (perpOrderIso hanti hinv).symm X = perp (OrderDual.ofDual X) := rfl
 
 private lemma le_perp_iff (hanti : ∀ X Y, X ≤ Y → perp Y ≤ perp X)
     (hinv : ∀ X, perp (perp X) = X) {X Y : ClosedSubmodule 𝕜 B} :
     X ≤ perp Y ↔ Y ≤ perp X := by
-  exact (perpOrderIso hanti hinv).le_symm_apply (x := X) (y := OrderDual.toDual Y)
+  simpa only [perpOrderIso_apply, perpOrderIso_symm_apply, OrderDual.ofDual_toDual,
+    OrderDual.toDual_le_toDual] using
+    (perpOrderIso hanti hinv).le_symm_apply (x := X) (y := OrderDual.toDual Y)
 
 private lemma perp_bot (hanti : ∀ X Y, X ≤ Y → perp Y ≤ perp X)
-    (hinv : ∀ X, perp (perp X) = X) : perp ⊥ = ⊤ :=
-  congrArg OrderDual.ofDual (perpOrderIso hanti hinv).map_bot
+    (hinv : ∀ X, perp (perp X) = X) : perp ⊥ = ⊤ := by
+  have h := congrArg OrderDual.ofDual (perpOrderIso hanti hinv).map_bot
+  simpa only [perpOrderIso_apply, OrderDual.ofDual_toDual, OrderDual.ofDual_bot] using h
 
 private lemma perp_closedPair (hanti : ∀ X Y, X ≤ Y → perp Y ≤ perp X)
     (hinv : ∀ X, perp (perp X) = X) (x y : B) :
     perp (closedPair 𝕜 x y) = perp (closedLine 𝕜 x) ⊓ perp (closedLine 𝕜 y) := by
   rw [closedPair_eq_sup]
-  exact congrArg OrderDual.ofDual
+  have h := congrArg OrderDual.ofDual
     ((perpOrderIso hanti hinv).map_sup (closedLine 𝕜 x) (closedLine 𝕜 y))
+  simpa only [perpOrderIso_apply, OrderDual.ofDual_toDual, ofDual_sup] using h
 
 private lemma exists_ne_zero_perp_closedKer (hanti : ∀ X Y, X ≤ Y → perp Y ≤ perp X)
     (hinv : ∀ X, perp (perp X) = X) (hdisj : ∀ X, ∀ v ∈ X, v ∈ perp X → v = 0)
@@ -317,8 +331,10 @@ private lemma polarityMap_preservesLines (hanti : ∀ X Y, X ≤ Y → perp Y �
         (Projectivization.rep_mem_span_pair_iff_submodule_le x y z).symm
     _ ↔ closedLine 𝕜 z.rep ≤ closedPair 𝕜 x.rep y.rep := by
         rw [closedLine_le_iff, ← ClosedSubmodule.mem_toSubmodule_iff, toSubmodule_closedPair]
-    _ ↔ perp (closedPair 𝕜 x.rep y.rep) ≤ perp (closedLine 𝕜 z.rep) :=
-        ((perpOrderIso hanti hinv).map_rel_iff).symm
+    _ ↔ perp (closedPair 𝕜 x.rep y.rep) ≤ perp (closedLine 𝕜 z.rep) := by
+        simpa only [perpOrderIso_apply, OrderDual.toDual_le_toDual] using
+          ((perpOrderIso hanti hinv).map_rel_iff
+            (a := closedLine 𝕜 z.rep) (b := closedPair 𝕜 x.rep y.rep)).symm
     _ ↔ W.orthogonalBilin P ≤ (κ z).submodule.orthogonalBilin P := by
         rw [← ClosedSubmodule.toSubmodule_le_toSubmodule, hW_orth,
           polarityMap_ker hanti hinv hdisj z]
@@ -466,7 +482,7 @@ private lemma exists_hermitian_of_conjEquiv {B : Type*} [NormedAddCommGroup B] [
     have := RingHom.congr_fun h Complex.I
     simp only [Complex.conj_I, RingHom.id_apply] at this
     exact Complex.I_ne_zero (by linear_combination -this / 2)
-  obtain ⟨α, hα0, hαsymm⟩ := LinearMap.IsRefl.exists_smul_isSymm (star_involutive (R := ℂ))
+  obtain ⟨α, hα0, hαsymm⟩ := LinearMap.IsRefl.exists_smul_isSymm starRingEnd_self_apply
     hconj_ne hh'_refl
   let e : B ≃L⋆[ℂ] StrongDual ℂ B :=
     (ContinuousLinearEquiv.mk E' hcont hcont_symm).trans
@@ -551,17 +567,20 @@ theorem kakutaniMackey_real {B : Type u} [NormedAddCommGroup B] [NormedSpace ℝ
     exists_polarity_semilinearEquiv hB hanti hinv hdisj
   have hσ_id : (σ : ℝ →+* ℝ) = RingHom.id ℝ := by
     rw [Subsingleton.elim σ (RingEquiv.refl ℝ), RingEquiv.toRingHom_refl]
-  let E' : B ≃ₗ[ℝ] StrongDual ℝ B :=
+  let E' : B ≃ₗ⋆[ℝ] StrongDual ℝ B :=
     LinearEquiv.ofBijective
       { toFun := S, map_add' := S.map_add',
         map_smul' r x := by simp [hσ_id] } hSbij
   have hE'_apply (x : B) : E' x = S x := by simp [E']
   obtain ⟨hcont, hcont_symm⟩ :=
-    E'.continuous_and_continuous_symm_of_image_ker continuous_id
+    E'.continuous_and_continuous_symm_of_image_ker RCLike.continuous_conj
       (by simpa only [funext hE'_apply] using hhyp)
-  let h' : B →ₗ[ℝ] B →ₗ[ℝ] ℝ := (ContinuousLinearMap.coeLM ℝ).comp E'.toLinearMap
+  let h' : B →ₗ[ℝ] B →ₗ[ℝ] ℝ :=
+    (ContinuousLinearMap.coeLM ℝ).comp
+      ({ toFun := S, map_add' := S.map_add',
+         map_smul' r x := by simp [hσ_id] } : B →ₗ[ℝ] StrongDual ℝ B)
   have hh'_apply (x y : B) : h' x y = S x y := by
-    simp [h', ContinuousLinearMap.coeLM_apply, hE'_apply]
+    simp [h', ContinuousLinearMap.coeLM_apply]
   have hh'_refl : h'.IsRefl := fun x y hxy ↦ by
     rw [hh'_apply] at hxy ⊢
     exact hrefl x y hxy
