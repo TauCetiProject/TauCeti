@@ -49,6 +49,8 @@ formula `ψ` into the formula asserting that a variable is the least ordinal sat
   with `ZFSet.IsTransitive.realize_isLeastOrdFormula`.
 * `ZFClass.IsTransitive.realize_*`: absoluteness of all nine formulas for a transitive class,
   together with `ZFClass.IsTransitive.realize_isLeastOrdFormula`.
+* `ZFClass.IsTransitive.isOrdinal_apply_iff`: a map between transitive classes preserving and
+  reflecting `isOrdinalFormula` preserves and reflects being a von Neumann ordinal.
 
 ## References
 
@@ -513,5 +515,17 @@ theorem IsTransitive.realize_isLeastOrdFormula (hC : C.IsTransitive)
       (xs 0 : ZFSet.{u}).IsOrdinal ∧ ψ.Realize v xs ∧
         ∀ w : C, (w : ZFSet.{u}) ∈ (xs 0 : ZFSet.{u}) → ¬ ψ.Realize v ![w] := by
   simp [set.realize_isLeastOrdFormula, hC.realize_isOrdinalFormula]
+
+/-- A map between transitive classes that preserves and reflects `isOrdinalFormula` preserves
+and reflects being a von Neumann ordinal. -/
+theorem IsTransitive.isOrdinal_apply_iff (hC : C.IsTransitive) {D : ZFClass.{u}}
+    (hD : D.IsTransitive) {g : C → D}
+    (hg : ∀ x : C, set.isOrdinalFormula.Realize (g ∘ ![x]) ↔ set.isOrdinalFormula.Realize ![x])
+    (x : C) : (g x : ZFSet.{u}).IsOrdinal ↔ (x : ZFSet.{u}).IsOrdinal := by
+  have hcomp : g ∘ ![x] = ![g x] := (FinVec.map_eq g ![x]).symm
+  have h : set.isOrdinalFormula.Realize ![g x] ↔ set.isOrdinalFormula.Realize ![x] :=
+    hcomp ▸ hg x
+  simpa only [Matrix.cons_val_zero] using
+    (hD.realize_isOrdinalFormula ![g x]).symm.trans (h.trans (hC.realize_isOrdinalFormula ![x]))
 
 end ZFClass

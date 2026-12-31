@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Fin.Tuple.Sort
+import Mathlib.Order.Interval.Finset.Fin
 
 /-!
 # Strictly antitone sequences indexed by `Fin n`
@@ -28,6 +29,10 @@ Reversing the indices with `Fin.revPerm` exchanges the two orders: the strictly 
 are exactly the tuples that become strictly increasing after precomposition with `Fin.revPerm`
 (`TauCeti.setOf_strictMono_comp_revPerm`).
 
+The entry at `i` of a strictly antitone sequence has exactly `i` larger entries
+(`StrictAnti.card_filter_lt_apply`) and `n - 1 - i` smaller ones
+(`StrictAnti.card_filter_apply_lt`).
+
 ## Main results
 
 * `StrictAnti.add_sub_le_nat`: a strictly antitone sequence of naturals drops by at least the index
@@ -35,6 +40,8 @@ are exactly the tuples that become strictly increasing after precomposition with
 * `Function.Injective.strictAnti_sortDesc`: `Tuple.sortDesc` sorts an injective sequence into
   strictly decreasing order.
 * `StrictAnti.perm_eq`: the sorting permutation is unique.
+* `StrictAnti.card_filter_lt_apply`, `StrictAnti.card_filter_apply_lt`: the numbers of entries
+  larger and smaller than a given one.
 * `TauCeti.setOf_strictMono_comp_revPerm`: the strictly decreasing tuples form the strictly
   increasing chamber of `Fin.revPerm`.
 -/
@@ -67,6 +74,19 @@ theorem StrictAnti.perm_eq [PartialOrder α] {f : Fin n → α} {τ₁ τ₂ : P
     (h₁ : StrictAnti (f ∘ τ₁)) (h₂ : StrictAnti (f ∘ τ₂)) : τ₁ = τ₂ :=
   Equiv.ext <| congrFun <| ((τ₁.injective_comp f).mp h₁.injective).comp_left
     (Tuple.unique_antitone h₁.antitone h₂.antitone)
+
+open Finset in
+/-- The entry at `i` of a strictly antitone sequence has exactly `i` larger entries. -/
+theorem StrictAnti.card_filter_lt_apply [Preorder α] [DecidableLT α] {f : Fin n → α}
+    (hf : StrictAnti f) (i : Fin n) : #{j | f i < f j} = (i : ℕ) := by
+  simp only [hf.lt_iff_gt, filter_gt_eq_Iio, Fin.card_Iio]
+
+open Finset in
+/-- The entry at `i` of a strictly antitone sequence of length `n` has exactly `n - 1 - i` smaller
+entries. -/
+theorem StrictAnti.card_filter_apply_lt [Preorder α] [DecidableLT α] {f : Fin n → α}
+    (hf : StrictAnti f) (i : Fin n) : #{j | f j < f i} = n - 1 - (i : ℕ) := by
+  simp only [hf.lt_iff_gt, filter_lt_eq_Ioi, Fin.card_Ioi]
 
 namespace TauCeti
 

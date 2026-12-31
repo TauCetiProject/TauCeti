@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Homogeneous
 public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Deriv
 public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Resolvent
+import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Bounds
 
 /-!
 # Quasi-homogeneous weakly parameter-dependent symbols
@@ -43,9 +44,16 @@ symbols, `TauCeti.ParameterSymbol.IsQuasiHomogeneousAbove`
 * It is preserved by the linear operations, finite sums and the inclusions between frequency
   orders, and pointwise compositions add the degrees
   (`TauCeti.WeakParameterSymbol.IsQuasiHomogeneousAbove.comp`).
+* `TauCeti.WeakParameterSymbol.eq_zero_of_eventually_coefficient_smul_eq`: a symbol cannot grow
+  along a dilation orbit with an exponent larger than its order.
+* `TauCeti.WeakParameterSymbol.IsQuasiHomogeneousAbove.coefficient_eq_zero_of_lt`: a
+  quasi-homogeneous symbol whose order is smaller than its degree vanishes at large frequencies and
+  at the parameters whose dilation orbit stays in `R`.
 * `TauCeti.WeakParameterSymbol.IsQuasiHomogeneousAbove.spatialDeriv`,
   `TauCeti.WeakParameterSymbol.IsQuasiHomogeneousAbove.frequencyDeriv`: a position derivative keeps
   the degree, and a frequency derivative lowers it by `1` above every larger radius.
+  `TauCeti.WeakParameterSymbol.IsQuasiHomogeneousAbove.mixedDeriv_eval_smul` is the
+  corresponding identity for the mixed derivatives `∂_x^α ∂_ξ^β`, of degree `μ - |β|`.
 * `TauCeti.WeakParameterSymbol.isQuasiHomogeneousAbove_ofSymbol`: a parameter-independent symbol
   homogeneous of degree `μ` at large frequencies is quasi-homogeneous of degree `μ`.
 * `TauCeti.WeakParameterSymbol.isQuasiHomogeneousAbove_normalizedResolvent`,
@@ -167,6 +175,34 @@ theorem isQuasiHomogeneousAbove_ofSymbol {b : Symbol n V W m} (hb : b.IsHomogene
     rw [coefficient_ofSymbol b _ htr, coefficient_ofSymbol b _ hr,
       Symbol.isHomogeneousAbove_iff.1 hb x ξ hξ t ht]
 
+/-- **Growth along a dilation orbit.** If `a(x, t ξ, t ^ (-d) r) = t ^ μ T` for all large `t`, for a
+nonzero frequency `ξ` and an operator `T`, and the order of `a` is smaller than `μ`, then `T = 0`:
+the estimates of `a` only allow the growth `t ^ m`. -/
+theorem eq_zero_of_eventually_coefficient_smul_eq (a : WeakParameterSymbol n R V W d m)
+    (hm : m < μ) {x ξ : CoordinateSpace n} (hξ0 : ξ ≠ 0) {r : ℂ} {T : V →L[ℂ] W}
+    (h : ∀ᶠ t : ℝ in Filter.atTop,
+      a.coefficient (x, t • ξ) (((t ^ d)⁻¹ : ℝ) • r) = t ^ μ • T) : T = 0 := by
+  obtain ⟨C, -, hC⟩ := a.exists_bound_eval (isCompact_singleton (x := x)) [] []
+  refine norm_le_zero_iff.1
+    (Real.nonpos_of_eventually_rpow_mul_le (C := C) hm (norm_ne_zero_iff.2 hξ0) ?_)
+  filter_upwards [h, Filter.eventually_ge_atTop 0] with t hat ht0
+  have h := hC (((t ^ d)⁻¹ : ℝ) • r) x rfl (t • ξ)
+  rwa [mixedDeriv_nil_nil, coefficient_eval, hat, norm_smul,
+    Real.norm_of_nonneg (Real.rpow_nonneg ht0 μ), norm_smul, Real.norm_of_nonneg ht0,
+    List.length_nil, Nat.cast_zero, sub_zero] at h
+
+/-- **A quasi-homogeneous symbol of order smaller than its degree vanishes at large frequencies**,
+at the parameters whose dilation orbit stays in the set `R` of reciprocal parameters. That is, if
+`m < μ`, then `a(x, ξ, r) = 0` for every nonzero `ξ` with `‖ξ‖ ≥ ρ` and every `r` with
+`t ^ (-d) r ∈ R` for all `t ≥ 1`. -/
+theorem IsQuasiHomogeneousAbove.coefficient_eq_zero_of_lt {a : WeakParameterSymbol n R V W d m}
+    (ha : a.IsQuasiHomogeneousAbove μ ρ) (hm : m < μ) (x : CoordinateSpace n)
+    {ξ : CoordinateSpace n} (hξ : ρ ≤ ‖ξ‖) (hξ0 : ξ ≠ 0) {r : ℂ}
+    (hr : ∀ t : ℝ, 1 ≤ t → ((t ^ d)⁻¹ : ℝ) • r ∈ R) : a.coefficient (x, ξ) r = 0 :=
+  a.eq_zero_of_eventually_coefficient_smul_eq hm hξ0 <|
+    (Filter.eventually_ge_atTop 1).mono fun t ht ↦
+      ha x ξ hξ r (by simpa using hr 1 le_rfl) t ht (hr t ht)
+
 section Deriv
 
 variable [CompleteSpace W]
@@ -208,6 +244,33 @@ theorem IsQuasiHomogeneousAbove.frequencyDeriv {a : WeakParameterSymbol n R V W 
     rwa [smul_inv_smul₀ ht0.ne'] at h
   simp only [coefficient_frequencyDeriv, coordinateDeriv_singleton, heq.fderiv_eq, hdil.fderiv]
   simp [g, smul_smul, Real.rpow_sub_one ht0.ne', div_eq_mul_inv]
+
+/-- The mixed derivatives `∂_x^α ∂_ξ^β a` of a symbol quasi-homogeneous of degree `μ` above the
+radius `ρ` satisfy the identity of quasi-homogeneity of degree `μ - |β|` above every larger radius
+`ρ'`: position derivatives keep the degree and each frequency derivative lowers it by `1`. -/
+theorem IsQuasiHomogeneousAbove.mixedDeriv_eval_smul {a : WeakParameterSymbol n R V W d m}
+    (ha : a.IsQuasiHomogeneousAbove μ ρ) (hρ : ρ < ρ') (α β : List (Fin n)) (x : CoordinateSpace n)
+    {ξ : CoordinateSpace n} (hξ : ρ' ≤ ‖ξ‖) {r : ℂ} (hr : r ∈ R) {t : ℝ} (ht : 1 ≤ t)
+    (htr : ((t ^ d)⁻¹ : ℝ) • r ∈ R) :
+    mixedDeriv α β (a.eval (((t ^ d)⁻¹ : ℝ) • r)).coefficient x (t • ξ) =
+      t ^ (μ - β.length) • mixedDeriv α β (a.eval r).coefficient x ξ := by
+  have hnil (y : CoordinateSpace n) :
+      mixedDeriv [] β (a.eval (((t ^ d)⁻¹ : ℝ) • r)).coefficient y (t • ξ) =
+        t ^ (μ - β.length) • mixedDeriv [] β (a.eval r).coefficient y ξ := by
+    induction β using List.reverseRecOn generalizing m μ ρ a with
+    | nil => simpa using ha y ξ (hρ.le.trans hξ) r hr t ht htr
+    | append_singleton β l ih =>
+      obtain ⟨ρ₁, h₁, h₂⟩ := exists_between hρ
+      simp only [← Symbol.mixedDeriv_frequencyDeriv, ← eval_frequencyDeriv]
+      rw [ih (ha.frequencyDeriv h₁ l) h₂]
+      congr 2
+      simp
+      ring
+  have h : (fun y ↦ coordinateDeriv β
+        (fun η ↦ (a.eval (((t ^ d)⁻¹ : ℝ) • r)).coefficient (y, η)) (t • ξ)) =
+      t ^ (μ - β.length) • fun y ↦ coordinateDeriv β (fun η ↦ (a.eval r).coefficient (y, η)) ξ :=
+    funext fun y ↦ by simpa [mixedDeriv_def] using hnil y
+  rw [mixedDeriv_def, h, coordinateDeriv_const_smul, Pi.smul_apply, mixedDeriv_def]
 
 end Deriv
 
