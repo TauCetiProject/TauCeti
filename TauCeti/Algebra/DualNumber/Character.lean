@@ -34,7 +34,10 @@ This is the normalization `ψ ↦ δ (1 + ε ψ)` under which, for a `p`-adic fi
 self-extensions of a locally analytic character `δ` of `Kˣ` (resp. of the diagonal torus `T(K)`)
 are identified with `Hom(Kˣ, E)` (resp. `Hom(T(K), E)`); separately, the first-order deformations
 of the rank-one `(φ, Γ)`-module `R(δ)` attached to a character `δ` of `Kˣ` are identified with
-`Hom(Kˣ, E)`.
+`Hom(Kˣ, E)`. In these `p`-adic applications `Hom(Kˣ, E)` and `Hom(T(K), E)` denote the
+continuous, equivalently locally `ℚ_p`-analytic, additive characters rather than all of them;
+the restriction to continuous characters is
+`MonoidHom.continuousDualNumberDeformationEquiv`.
 
 ## Main definitions
 
@@ -174,6 +177,7 @@ theorem dualNumberDeformation_comp {H : Type*} [MulOneClass H] (δ : G →* Rˣ)
 
 /-- The coefficient change `R[ε] → R[ε]` induced by an `R`-linear map `f : R → R` (for instance
 `ε ↦ c ε`) carries `δ (1 + ε ψ)` to `δ (1 + ε f(ψ))`. -/
+@[simp]
 theorem unitsMap_map_comp_dualNumberDeformation (δ : G →* Rˣ) (f : R →ₗ[R] R)
     (ψ : Additive G →+ R) :
     (Units.map (TrivSqZeroExt.map f : DualNumber R →* DualNumber R)).comp

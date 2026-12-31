@@ -75,8 +75,8 @@ characters of a split torus.
   `TauCeti.addLogDeriv_surjective`: the logarithmic derivative, its kernel (a line) and its
   surjectivity.
 * `TauCeti.finrank_continuousAddHom_units`: `dim_E Hom(Kˣ, E) = 1 + [K : ℚ_p]`; in particular
-  not every continuous character is smooth, even with values in any nontrivial `ℚ_p`-algebra `E`
-  with continuous `ℚ_p`-scalar multiplication
+  not every continuous character is smooth, even with values in any nonzero `ℚ_p`-vector space
+  `E` with continuous `ℚ_p`-scalar multiplication
   (`TauCeti.exists_continuous_not_isLocallyConstant_units`,
   `TauCeti.locallyConstantAddHom_units_lt_continuousAddHom`).
 * `TauCeti.finrank_comap_addLogDeriv`: the characters whose logarithmic derivative lies in a
@@ -105,9 +105,9 @@ variable {p : ℕ} [Fact p.Prime] (K : Type*) [Field K] [ValuativeRel K] [Topolo
 
 section Smooth
 
-section CommRing
+section AddGroupWithOne
 
-variable (E : Type*) [CommRing E]
+variable (E : Type*) [AddGroupWithOne E]
 
 /-- The normalized valuation `v_K : Kˣ → ℤ`, with values in `E`, as an additive character. -/
 def valuationAddHom : Additive Kˣ →+ E :=
@@ -127,10 +127,16 @@ theorem valuationAddHom_apply_of_isUniformizer {ϖ : Kˣ} (hϖ : IsUniformizer K
 
 variable (K E) in
 /-- The normalized valuation is a nonzero character. -/
-theorem valuationAddHom_ne_zero [Nontrivial E] : valuationAddHom K E ≠ 0 := fun h ↦ by
+theorem valuationAddHom_ne_zero [NeZero (1 : E)] : valuationAddHom K E ≠ 0 := fun h ↦ by
   obtain ⟨ϖ, hϖ⟩ := exists_isUniformizer K
   simpa [valuationAddHom_apply_of_isUniformizer hϖ] using
     DFunLike.congr_fun h (Additive.ofMul ϖ)
+
+end AddGroupWithOne
+
+section Ring
+
+variable {K} {E : Type*} [Ring E]
 
 variable (K E) in
 /-- The normalized valuation is a smooth character. -/
@@ -153,9 +159,9 @@ theorem eq_smul_valuationAddHom {ψ : Additive Kˣ →+ E}
       simp [hψ u ((mem_unitFiltration_zero u).2 hu)]) hϖ x.toMul
   rw [unramifiedCharacter_apply] at h
   rw [AddMonoidHom.smul_apply, ← ofMul_toMul x, valuationAddHom_apply, smul_eq_mul]
-  simpa [zsmul_eq_mul, mul_comm] using congrArg Multiplicative.toAdd h
+  simpa [zsmul_eq_mul, Int.cast_comm] using congrArg Multiplicative.toAdd h
 
-end CommRing
+end Ring
 
 variable {K} {E : Type*} [Field E] [CharZero E]
 
@@ -397,19 +403,19 @@ end Continuous
 
 section NotSmooth
 
-variable [FinitePadicExtension K p] (E : Type*) [CommRing E] [Nontrivial E] [Algebra ℚ_[p] E]
+variable [FinitePadicExtension K p] (E : Type*) [AddCommGroup E] [Nontrivial E] [Module ℚ_[p] E]
   [TopologicalSpace E] [ContinuousSMul ℚ_[p] E]
 
 variable (p) in
 include p in
-/-- **Not every continuous character of `Kˣ` is smooth.** For every nontrivial commutative
-`ℚ_p`-algebra `E` with continuous `ℚ_p`-scalar multiplication, some continuous additive character
-`Kˣ → E` is not smooth, that is, not locally constant. -/
+/-- **Not every continuous character of `Kˣ` is smooth.** For every nonzero `ℚ_p`-vector space `E`
+with a topology making the `ℚ_p`-scalar multiplication continuous, some continuous additive
+character `Kˣ → E` is not smooth, that is, not locally constant. -/
 theorem exists_continuous_not_isLocallyConstant_units :
     ∃ ψ : Additive Kˣ →+ E, Continuous ψ ∧ ¬IsLocallyConstant ψ := by
   -- The smooth line is a proper subspace of the `(1 + [K : ℚ_p])`-dimensional space of continuous
   -- `ℚ_p`-valued characters, so some continuous `ℚ_p`-valued character is not locally constant;
-  -- composing it with the injection `ℚ_p → E` keeps it so.
+  -- composing it with the injection `a ↦ a • v` for some nonzero `v ∈ E` keeps it so.
   have hlt : locallyConstantAddHom (Additive Kˣ) ℚ_[p] ℚ_[p] <
       continuousAddHom (Additive Kˣ) ℚ_[p] ℚ_[p] := by
     refine lt_of_le_of_ne (locallyConstantAddHom_le_continuousAddHom _ _ _) fun h ↦ ?_
@@ -418,17 +424,17 @@ theorem exists_continuous_not_isLocallyConstant_units :
     rw [← h, finrank_locallyConstantAddHom_units] at h'
     omega
   obtain ⟨ψ, hψ, hψ'⟩ := exists_mem_notMem_of_lt hlt
-  exact ⟨(algebraMap ℚ_[p] E).toAddMonoidHom.comp ψ,
-    (continuous_algebraMap ℚ_[p] E).comp (mem_continuousAddHom.1 hψ), fun h ↦
-      hψ' (mem_locallyConstantAddHom.2 (h.desc (g := algebraMap ℚ_[p] E) _
-        (algebraMap ℚ_[p] E).injective))⟩
+  obtain ⟨v, hv⟩ := exists_ne (0 : E)
+  exact ⟨(LinearMap.toSpanSingleton ℚ_[p] E v).toAddMonoidHom.comp ψ,
+    (continuous_id.smul continuous_const).comp (mem_continuousAddHom.1 hψ), fun h ↦
+      hψ' (mem_locallyConstantAddHom.2 (h.desc (g := (· • v)) _ (smul_left_injective ℚ_[p] hv)))⟩
 
 variable (p) in
 include p in
-/-- The smooth characters of `Kˣ` form a proper subspace of the continuous ones. -/
-theorem locallyConstantAddHom_units_lt_continuousAddHom [ContinuousAdd E]
-    [ContinuousConstSMul E E] :
-    locallyConstantAddHom (Additive Kˣ) E E < continuousAddHom (Additive Kˣ) E E :=
+/-- The smooth characters of `Kˣ` form a proper `R`-submodule of the continuous ones. -/
+theorem locallyConstantAddHom_units_lt_continuousAddHom (R : Type*) [Semiring R] [Module R E]
+    [ContinuousAdd E] [ContinuousConstSMul R E] :
+    locallyConstantAddHom (Additive Kˣ) R E < continuousAddHom (Additive Kˣ) R E :=
   let ⟨ψ, hψ, hψ'⟩ := exists_continuous_not_isLocallyConstant_units p K E
   lt_iff_le_and_exists_mem_notMem.2 ⟨locallyConstantAddHom_le_continuousAddHom _ _ _, ψ,
     mem_continuousAddHom.2 hψ, fun h ↦ hψ' (mem_locallyConstantAddHom.1 h)⟩

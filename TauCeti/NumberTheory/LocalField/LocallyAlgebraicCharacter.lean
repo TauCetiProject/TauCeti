@@ -24,8 +24,8 @@ locally algebraic character `δ : Kˣ →* Aˣ` are parametrized by the smooth a
 (`MonoidHom.continuousDualNumberDeformationEquiv`). For a Hausdorff topological field `E` with
 continuous `ℚ_p`-scalar multiplication and `A = E` these spaces have dimensions `1` and
 `1 + [K : ℚ_p]` (`TauCeti.finrank_locallyConstantAddHom_units`,
-`TauCeti.finrank_continuousAddHom_units`). For any nontrivial `ℚ_p`-algebra `A` with continuous
-`ℚ_p`-scalar multiplication, some continuous direction `ψ` is not locally constant
+`TauCeti.finrank_continuousAddHom_units`). For any nontrivial `A` that is a `ℚ_p`-vector space with
+continuous `ℚ_p`-scalar multiplication, some continuous direction `ψ` is not locally constant
 (`TauCeti.exists_continuous_not_isLocallyConstant_units`), so every character `δ : Kˣ →* Aˣ` has a
 continuous direction `ψ` along which `δ (1 + ε ψ)` is not locally algebraic
 (`MonoidHom.exists_continuous_not_isLocallyAlgebraicCharacter_dualNumberDeformation`); for
@@ -72,15 +72,15 @@ open TauCeti
 variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
   {p : ℕ} [Fact p.Prime] [FinitePadicExtension K p]
   {E : Type*} [CommSemiring E] [Algebra ℚ_[p] E] [Fintype (K →ₐ[ℚ_[p]] E)]
-  {A : Type*} [CommRing A] [Nontrivial A] [Algebra E A] [Algebra ℚ_[p] A] [TopologicalSpace A]
+  {A : Type*} [CommRing A] [Nontrivial A] [Algebra E A] [Module ℚ_[p] A] [TopologicalSpace A]
   [ContinuousSMul ℚ_[p] A]
 
 variable (E) in
 /-- **Not every continuous first-order deformation is locally algebraic.** Over a finite extension
 `K` of `ℚ_p`, every character `δ : Kˣ →* Aˣ` has a continuous direction `ψ` (one that is not
 smooth, such as a branch of `σ ∘ log`) along which `δ (1 + ε ψ)` is not locally algebraic; for
-continuous `δ`, this is a continuous first-order deformation of `δ` that is not locally algebraic.
--/
+continuous `δ` and a topological ring `A` (continuous multiplication on `A`), this is a continuous
+first-order deformation of `δ` that is not locally algebraic. -/
 theorem exists_continuous_not_isLocallyAlgebraicCharacter_dualNumberDeformation (δ : Kˣ →* Aˣ) :
     ∃ ψ : Additive Kˣ →+ A, Continuous ψ ∧
       ¬IsLocallyAlgebraicCharacter ℚ_[p] E (δ.dualNumberDeformation ψ) := by

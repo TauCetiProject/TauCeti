@@ -150,35 +150,21 @@ theorem IsLocallyAlgebraicCharacter.mul [SeparatelyContinuousMul Kˣ] {δ δ' : 
 /-- The quotient of locally algebraic characters is locally algebraic. -/
 theorem IsLocallyAlgebraicCharacter.div [SeparatelyContinuousMul Kˣ] {δ δ' : Kˣ →* Aˣ}
     (hδ : IsLocallyAlgebraicCharacter F E δ) (hδ' : IsLocallyAlgebraicCharacter F E δ') :
-    IsLocallyAlgebraicCharacter F E (δ / δ') := by
-  have h : δ / δ' = δ * δ'⁻¹ := MonoidHom.ext fun x ↦ by simp [div_eq_mul_inv]
-  rw [h]
-  exact hδ.mul hδ'.inv
-
-/-- A natural power of a locally algebraic character is locally algebraic. -/
-theorem IsLocallyAlgebraicCharacter.pow [SeparatelyContinuousMul Kˣ] {δ : Kˣ →* Aˣ}
-    (hδ : IsLocallyAlgebraicCharacter F E δ) (n : ℕ) :
-    IsLocallyAlgebraicCharacter F E (δ ^ n) := by
-  induction n with
-  | zero =>
-    rw [show δ ^ 0 = 1 from MonoidHom.ext fun x ↦ by simp]
-    exact isLocallyAlgebraicCharacter_one F E
-  | succ n ih =>
-    rw [show δ ^ (n + 1) = δ ^ n * δ from MonoidHom.ext fun x ↦ by simp [pow_succ]]
-    exact ih.mul hδ
+    IsLocallyAlgebraicCharacter F E (δ / δ') :=
+  div_eq_mul_inv δ δ' ▸ hδ.mul hδ'.inv
 
 /-- An integer power of a locally algebraic character is locally algebraic. -/
 theorem IsLocallyAlgebraicCharacter.zpow [SeparatelyContinuousMul Kˣ] {δ : Kˣ →* Aˣ}
     (hδ : IsLocallyAlgebraicCharacter F E δ) (n : ℤ) :
-    IsLocallyAlgebraicCharacter F E (δ ^ n) := by
-  cases n with
-  | ofNat n =>
-    rw [show δ ^ (Int.ofNat n) = δ ^ n from MonoidHom.ext fun x ↦ by simp]
-    exact hδ.pow n
-  | negSucc n =>
-    rw [show δ ^ (Int.negSucc n) = (δ ^ (n + 1))⁻¹ from
-      MonoidHom.ext fun x ↦ by simp [zpow_negSucc]]
-    exact (hδ.pow (n + 1)).inv
+    IsLocallyAlgebraicCharacter F E (δ ^ n) :=
+  zpow_induction_left (isLocallyAlgebraicCharacter_one F E) (fun _ h ↦ hδ.mul h)
+    (fun _ h ↦ hδ.inv.mul h) n
+
+/-- A natural power of a locally algebraic character is locally algebraic. -/
+theorem IsLocallyAlgebraicCharacter.pow [SeparatelyContinuousMul Kˣ] {δ : Kˣ →* Aˣ}
+    (hδ : IsLocallyAlgebraicCharacter F E δ) (n : ℕ) :
+    IsLocallyAlgebraicCharacter F E (δ ^ n) :=
+  zpow_natCast δ n ▸ hδ.zpow n
 
 /-- A map of `E`-algebras of coefficients preserves local algebraicity. -/
 theorem IsLocallyAlgebraicCharacter.unitsMap [SeparatelyContinuousMul Kˣ] {B : Type*}
