@@ -10,7 +10,6 @@ import TauCeti.Analysis.Normed.Module.UMD.Burkholder.Envelope
 import TauCeti.Analysis.Normed.Module.UMD.ScalarField
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.Analysis.RCLike.Pi
-import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.Convex.Deriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 
@@ -77,67 +76,60 @@ private theorem constant_branch (hC : CubeBound ℝ (Fin 3 → ℝ) (.ofReal p) 
     (hp : 0 < p) :
     6 ^ p / 2 - (C : ℝ) ^ p * 3 ^ p ≤
       burkholderEnvelope ℝ p C (fun _ : Fin 3 ↦ (2 : ℝ)) (fun _ ↦ -1) := by
-  let w : Option (Fin 3) → ℝ := fun a ↦ a.elim (1 / 2) (fun _ ↦ 1 / 6)
-  let x : Option (Fin 3) → Fin 3 → ℝ := fun a j ↦ 3 - if a = some j then 6 else 0
-  have hw (a) : 0 ≤ w a := by cases a <;> norm_num [w]
-  have hw₁ : ∑ a, w a = 1 := by norm_num [Fintype.sum_option, w]
-  have hm : ∑ a, w a • x a = fun _ ↦ 2 := by
+  let q : Fin 3 → ℝ := fun _ ↦ 3
+  let x : Fin 3 → Fin 3 → ℝ := fun i j ↦ 3 - if i = j then 6 else 0
+  have hm : (1 / 2 : ℝ) • q + ∑ i, (1 / 6 : ℝ) • x i = fun _ ↦ 2 := by
     ext j
-    norm_num [Fintype.sum_option, Finset.sum_apply, w, x, mul_sub, mul_ite, sum_sub_distrib]
+    norm_num [Finset.sum_apply, q, x, mul_sub, mul_ite, sum_sub_distrib]
   have hc := ((hC.zigzagConcave_burkholderEnvelope hp).concaveOn 0 (fun _ ↦ -3)
-    (norm_one (α := ℝ))).le_map_sum (p := x) (fun i _ ↦ hw i) hw₁ (fun _ _ ↦ Set.mem_univ _)
+    (norm_one (α := ℝ))).map_add_sum_le (t := univ) (p := x) (q := q)
+      (w := fun _ ↦ 1 / 6) (v := 1 / 2) (by intros; norm_num) (by norm_num)
+      (fun _ _ ↦ Set.mem_univ _) (by norm_num) (Set.mem_univ _)
   have hy : (fun _ : Fin 3 ↦ (-3 : ℝ)) + (fun _ ↦ 2) = fun _ ↦ -1 := by ext; norm_num
   simp only [hm, zero_add, one_smul, hy, smul_eq_mul] at hc
-  let b (a : Option (Fin 3)) : ℝ := (if a = none then 0 else 6 ^ p) - (C : ℝ) ^ p * 3 ^ p
-  have hb (a) : b a ≤ burkholderEnvelope ℝ p C (x a) ((fun _ ↦ -3) + x a) := by
+  have hq : 0 - (C : ℝ) ^ p * 3 ^ p ≤ burkholderEnvelope ℝ p C q ((fun _ ↦ -3) + q) := by
     refine le_trans ?_ (hC.le_burkholderEnvelope hp _ _)
-    unfold b
+    apply sub_le_sub (by positivity)
+    norm_num [q]
+  have hx (i) : 6 ^ p - (C : ℝ) ^ p * 3 ^ p ≤
+      burkholderEnvelope ℝ p C (x i) ((fun _ ↦ -3) + x i) := by
+    refine le_trans ?_ (hC.le_burkholderEnvelope hp _ _)
     apply sub_le_sub
-    · cases a with
-      | none =>
-        simp only [↓reduceIte]
-        positivity
-      | some i =>
-        simp only [reduceCtorEq, ↓reduceIte]
-        apply Real.rpow_le_rpow (by norm_num) _ hp.le
-        exact le_trans (by norm_num [x]) (norm_le_pi_norm _ i)
+    · apply Real.rpow_le_rpow (by norm_num) _ hp.le
+      exact le_trans (by norm_num [x]) (norm_le_pi_norm _ i)
     · apply mul_le_mul_of_nonneg_left _ (by positivity)
       apply Real.rpow_le_rpow (norm_nonneg _) _ hp.le
       refine (pi_norm_le_iff_of_nonneg (by norm_num : (0 : ℝ) ≤ 3)).2 fun j ↦ ?_
       unfold x
       split <;> norm_num
-  refine le_trans (b := ∑ a, w a * b a) ?_ ((sum_le_sum fun a _ ↦
-    mul_le_mul_of_nonneg_left (hb a) (hw a)).trans hc)
-  simp [Fintype.sum_option, w, b]
-  linarith
+  have hs := sum_le_sum (s := univ) fun i _ ↦
+    mul_le_mul_of_nonneg_left (hx i) (by norm_num : (0 : ℝ) ≤ 1 / 6)
+  simp only [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, Nat.cast_ofNat] at hs
+  linarith only [hc, hq, hs]
 
 -- The first split has negative sign, so the two vectors add up to the constant one.
 private theorem two_step_moment_le (hC : CubeBound ℝ (Fin 3 → ℝ) (.ofReal p) C)
     (hp : 0 < p) :
     2 ^ p * (9 + 3 ^ p / 2) ≤ (C : ℝ) ^ p * (9 + 3 ^ p) := by
-  let w : Option (Fin 3) → ℝ := fun a ↦ a.elim (1 / 10) (fun _ ↦ 3 / 10)
-  let x : Option (Fin 3) → Fin 3 → ℝ := fun a ↦ a.elim (fun _ ↦ 2) (fun i ↦ Pi.single i 1)
-  have hw (a) : 0 ≤ w a := by cases a <;> norm_num [w]
-  have hw₁ : ∑ a, w a = 1 := by norm_num [Fintype.sum_option, w]
+  let q : Fin 3 → ℝ := fun _ ↦ 2
+  let x : Fin 3 → Fin 3 → ℝ := fun i ↦ Pi.single i 1
   let m : Fin 3 → ℝ := fun _ ↦ 1 / 2
-  have hm : ∑ a, w a • x a = m := by
+  have hm : (1 / 10 : ℝ) • q + ∑ i, (3 / 10 : ℝ) • x i = m := by
     ext j
-    norm_num [Fintype.sum_option, sum_apply, w, x, m, Pi.single_apply, mul_ite]
+    norm_num [sum_apply, q, x, m, Pi.single_apply, mul_ite]
   have hc := ((hC.zigzagConcave_burkholderEnvelope hp).concaveOn 0 1
-    (by simp : ‖(-1 : ℝ)‖ = 1)).le_map_sum (p := x) (fun a _ ↦ hw a) hw₁
-      (fun _ _ ↦ Set.mem_univ _)
+    (by simp : ‖(-1 : ℝ)‖ = 1)).map_add_sum_le (t := univ) (p := x) (q := q)
+      (w := fun _ ↦ 3 / 10) (v := 1 / 10) (by intros; norm_num) (by norm_num)
+      (fun _ _ ↦ Set.mem_univ _) (by norm_num) (Set.mem_univ _)
   have he : 1 - m = m := by ext; norm_num [m]
-  simp only [hm, zero_add, neg_one_smul, ← sub_eq_add_neg, he, smul_eq_mul] at hc
+  have hq : 1 - q = fun _ ↦ -1 := by ext; norm_num [q]
+  simp only [hm, zero_add, neg_one_smul, ← sub_eq_add_neg, he, hq, smul_eq_mul] at hc
   have hd := hC.burkholderEnvelope_nonpos_of_norm_eq_one hp m (norm_one (α := ℝ))
   rw [one_smul] at hd
   have hsum := hc.trans hd
-  rw [Fintype.sum_option] at hsum
-  have hx : 1 - x none = fun _ ↦ -1 := by ext; norm_num [x]
-  rw [hx] at hsum
   have hs := sum_le_sum (s := univ) fun i _ ↦
-    mul_le_mul_of_nonneg_left (coordinate_branch hC hp i) (hw (some i))
-  simp only [w, x, Option.elim_none, Option.elim_some, sum_const, card_univ, Fintype.card_fin,
-    nsmul_eq_mul, Nat.cast_ofNat] at hsum hs
+    mul_le_mul_of_nonneg_left (coordinate_branch hC hp i) (by norm_num : (0 : ℝ) ≤ 3 / 10)
+  simp only [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, Nat.cast_ofNat] at hs
   have h₆ : (6 : ℝ) ^ p = 2 ^ p * 3 ^ p := by
     rw [← Real.mul_rpow (by norm_num) (by norm_num)]
     norm_num
