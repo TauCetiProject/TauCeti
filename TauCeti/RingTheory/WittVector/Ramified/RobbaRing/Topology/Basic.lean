@@ -129,6 +129,8 @@ theorem hasBasis_nhds_zero : (𝓝 (0 : R)).HasBasis
 /-- **The ring `ℛ` is locally convex**: the open `O`-submodules are a basis of the neighbourhoods of
 zero. -/
 instance : IsLinearTopology O R :=
+  -- The additive maps underlying these linear maps are by definition the inclusions that define the
+  -- topology.
   FinalNonarchimedeanTopology.isLinearTopology fun r : Ioi (0 : ℝ) ↦
     ((of hpow hπ hc r.property).restrictScalars O).toLinearMap
 
@@ -222,8 +224,7 @@ theorem dense_setOf_pow_mul_eq_algebraMap :
   refine map_mem_closure (continuous_of hr)
     (dense_setOf_pow_mul_eq_algebraMap_puncturedPeriodDiscRing y) ?_
   rintro z ⟨n, w, h⟩
-  exact ⟨n, w, by
-    simpa only [map_mul, map_pow, AlgHom.map_algebraMap] using congr(of hpow hπ hc hr $h)⟩
+  exact ⟨n, w, (pow_mul_of_eq_algebraMap_iff hr).2 h⟩
 
 /-- Continuous ring homomorphisms from `ℛ` to a semiring with a Hausdorff topology are equal if they
 agree on bounded vectors. -/

@@ -93,6 +93,7 @@ instance prod {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M] [Topologica
 instance pi {ι R : Type*} {M : ι → Type*} [Ring R] [∀ i, AddCommGroup (M i)] [∀ i, Module R (M i)]
     [∀ i, TopologicalSpace (M i)] [∀ i, IsLinearTopology R (M i)] :
     IsLinearTopology R (∀ i, M i) :=
+  -- The product topology is by definition the infimum of the topologies induced by the projections.
   iInf fun i ↦ let _ := TopologicalSpace.induced (fun x : ∀ i, M i ↦ x i) inferInstance
     IsInducing.isLinearTopology (f := LinearMap.proj (R := R) (φ := M) i) (.induced _)
 

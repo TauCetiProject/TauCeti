@@ -113,8 +113,7 @@ private theorem of_mem_smallFractions (hr : 0 < r) {i m : ℕ} {w : Wᵇ} {z : D
   have hci : 0 < c ^ i := pow_pos hc.1 i
   have hle := (hasGaussNorm_of_mem_boundedSubalgebra _ _ hπ w.property hc.1.le hc.2.le
     hr.le).gaussTerm_le n
-  rw [← max_self (gaussNorm f c r _),
-    ← pow_mul_norm_puncturedDiscToInterval_eq_max hr le_rfl le_rfl hz,
+  rw [← pow_mul_norm_puncturedDiscToInterval_self hr le_rfl hz,
     gaussTerm_eq_rpow_mul_pow (apply_nonneg f)] at hle
   refine (Real.rpow_le_rpow_iff (gaussTerm_nonneg (apply_nonneg f) zero_le_one _ n) hci.le hr).1 <|
     le_of_mul_le_mul_right (hle.trans ?_) (pow_pos hc.1 n)
@@ -275,16 +274,14 @@ private theorem puncturedDiscToInterval_eq_zero_of_forall_mem {s : ℝ} (hs : 0 
       (max_le_max le_rfl (hyz.le.trans ((min_le_right _ _).trans (min_le_right _ _))))
   have hnorm {ρ : ℝ} (hρ : 0 < ρ) (hsρ : s ≤ ρ) (hρ4 : ρ ≤ 4 * s) :
       gaussNorm f c ρ (w : W A) ≤ c ^ m * K := by
-    rw [← max_self (gaussNorm f c ρ _),
-      ← pow_mul_norm_puncturedDiscToInterval_eq_max hρ le_rfl hρ4 hw]
+    rw [← pow_mul_norm_puncturedDiscToInterval_self hρ hρ4 hw]
     exact mul_le_mul_of_nonneg_left
       ((norm_puncturedDiscToInterval_le hs h14 le_rfl hsρ le_rfl hρ4 z).trans hzK)
       (pow_nonneg hc.1.le m)
   have hz2 := gaussNorm_two_mul_le hc hs
     (hasGaussNorm_of_mem_boundedSubalgebra _ _ hπ w.property hc.1.le hc.2.le h4.le)
     (hnorm hs le_rfl h14) (hnorm h4 h14 le_rfl) hwt hi hi'
-  rw [← max_self (gaussNorm f c (2 * s) _),
-    ← pow_mul_norm_puncturedDiscToInterval_eq_max (mul_pos two_pos hs) le_rfl h24 hw] at hz2
+  rw [← pow_mul_norm_puncturedDiscToInterval_self (mul_pos two_pos hs) h24 hw] at hz2
   rw [← sub_add_cancel y z, map_add]
   exact (IsUltrametricDist.norm_add_le_max _ _).trans (max_le
     ((norm_puncturedDiscToInterval_le hs h14 le_rfl h12 le_rfl h24 _).trans
