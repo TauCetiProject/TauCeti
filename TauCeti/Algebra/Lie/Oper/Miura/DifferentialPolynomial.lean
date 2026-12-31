@@ -37,8 +37,9 @@ Miura transform of some family `y`, and evaluation at `y` followed by `X = 0` is
 The image is computed in `TauCeti.Algebra.Lie.Oper.Miura.ScreeningKernel`. For a principal triple
 and the coordinates `y i = -α_i(u)`, where the `α_i` are the simple roots and `u` is the generic
 element of the Cartan subalgebra, it is the intersection of the kernels of the screening derivations
-of the Cartan matrix (`IsSl2Triple.range_miuraPullback`). This is the choice of `a` as the negatives
-of the fundamental coweights.
+of the Cartan matrix
+(`IsSl2Triple.range_miuraPullback_eq_iInf_kerSubalgebra_screening`). This is the choice of `a`
+as the negatives of the fundamental coweights.
 
 ## Main definitions
 

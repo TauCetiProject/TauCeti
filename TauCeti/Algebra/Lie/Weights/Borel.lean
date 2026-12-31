@@ -374,8 +374,8 @@ theorem exists_nat_root_apply_eq_neg_of_mem_negRoots {x : H}
     ∃ n : ℕ, (i : Weight K H L) x = -n := by
   obtain ⟨n, hn⟩ := exists_nat_root_apply_of_mem_posRoots hx
     ((reflectionPerm_self_mem_posRoots_iff_mem_negRoots (IsKilling.rootSystem H) b i).mpr hi)
-  rw [IsKilling.rootSystem_reflectionPerm_self_eq_neg] at hn
-  -- The weight of the root `-i` is by definition the negative of the weight of `i`.
+  rw [IsKilling.rootSystem_reflectionPerm_self_eq_neg, IsKilling.val_neg_root, Weight.coe_neg,
+    Pi.neg_apply] at hn
   exact ⟨n, neg_eq_iff_eq_neg.1 hn⟩
 
 /-- A sum over all roots is the sum, over the positive roots, of the terms at each root and its
@@ -618,8 +618,8 @@ theorem rootSpace_induction_of_mem_negRoots {p : L → Prop} (hlie : ∀ x y, p 
   refine rootSpace_induction_of_mem_posRoots (b := b.map e) hlie (fun i hi ↦ ?_) ?_
   · obtain ⟨j, rfl⟩ := e.indexEquiv.surjective i
     rw [RootPairing.Base.support_map_eq, e.indexEquiv.injective.mem_finset_image] at hi
-    rw [RootPairing.Equiv.neg_indexEquiv_apply, IsKilling.rootSystem_reflectionPerm_self_eq_neg]
-    -- The weight of the root `-j` is by definition the negative of the weight of `j`.
+    rw [RootPairing.Equiv.neg_indexEquiv_apply, IsKilling.rootSystem_reflectionPerm_self_eq_neg,
+      IsKilling.val_neg_root, Weight.coe_neg]
     exact hp j hi
   · rwa [posRoots_map, Set.image_congr fun i _ ↦ RootPairing.Equiv.neg_indexEquiv_apply _ i,
       image_reflectionPerm_self_posRoots]
@@ -640,8 +640,8 @@ theorem _root_.RootPairing.Base.negativeNilradical_eq_lieSpan_of_mem_rootSpace
   refine (b.map e).positiveNilradical_eq_lieSpan_of_mem_rootSpace (fun i ↦ ?_) fun i ↦ hf0 _
   obtain ⟨i, rfl⟩ := σ.surjective i
   rw [Function.comp_apply, σ.symm_apply_apply, Equiv.subtypeEquiv_apply, Subtype.coe_mk,
-    RootPairing.Equiv.neg_indexEquiv_apply, IsKilling.rootSystem_reflectionPerm_self_eq_neg]
-  -- The weight of the root `-i` is by definition the negative of the weight of `i`.
+    RootPairing.Equiv.neg_indexEquiv_apply, IsKilling.rootSystem_reflectionPerm_self_eq_neg,
+    IsKilling.val_neg_root, Weight.coe_neg]
   exact hf i
 
 variable {H b} in

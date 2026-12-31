@@ -45,8 +45,9 @@ comes from the convention for the screening derivations, which describe the infi
 `y j ↦ y j + A j i • s` for the solutions `s` of `s' = y i s` with `s ^ 2 = 0`.
 
 Since the simple root vectors generate the positive nilradical, **the image of the Miura pullback is
-the intersection of the kernels of the screening derivations** (`IsSl2Triple.range_miuraPullback`),
-in every split semisimple type.
+the intersection of the kernels of the screening derivations**
+(`IsSl2Triple.range_miuraPullback_eq_iInf_kerSubalgebra_screening`), in every split semisimple
+type.
 
 ## Main results
 
@@ -56,9 +57,9 @@ in every split semisimple type.
   Miura pullback is the algebra of invariants.
 * `IsSl2Triple.gaugeDerivation_eq_screening`: the screening derivations are infinitesimal gauge
   transformations.
-* `IsSl2Triple.range_miuraPullback`: the image of the Miura pullback is the intersection of the
-  kernels of the screening derivations. In particular the screening derivations kill the Miura
-  pullbacks (`IsSl2Triple.screening_miuraPullback`).
+* `IsSl2Triple.range_miuraPullback_eq_iInf_kerSubalgebra_screening`: the image of the Miura
+  pullback is the intersection of the kernels of the screening derivations. In particular the
+  screening derivations kill the Miura pullbacks (`IsSl2Triple.screening_miuraPullback`).
 
 ## References
 
@@ -284,7 +285,7 @@ derivations** of the Cartan matrix, in every split semisimple type. The coordina
 subalgebra are those with respect to the negatives of the fundamental coweights. Together with
 `IsSl2Triple.miuraPullback_coe_injective` this identifies the algebra of differential polynomials in
 the coordinates of the normal form with this intersection (Frenkel, Proposition 8.2.3). -/
-theorem range_miuraPullback :
+theorem range_miuraPullback_eq_iInf_kerSubalgebra_screening :
     (t.miuraPullback p fun j ↦ -(b.fundamentalCoweightBasis j : 𝔤)).range =
       ⨅ i, (screening (b.cartanMatrix.map ((↑) : ℤ → K)) i).kerSubalgebra := by
   let a : Module.Basis b.support K
@@ -319,7 +320,8 @@ generic element `u` of the Cartan subalgebra. -/
 theorem screening_miuraPullback (i : b.support) (P : DifferentialPolynomial K ν) :
     screening (b.cartanMatrix.map ((↑) : ℤ → K)) i
       (t.miuraPullback p (fun j ↦ -(b.fundamentalCoweightBasis j : 𝔤)) P) = 0 :=
-  Derivation.mem_kerSubalgebra.1 <| Algebra.mem_iInf.1 ((t.range_miuraPullback p).le ⟨P, rfl⟩) i
+  Derivation.mem_kerSubalgebra.1 <| Algebra.mem_iInf.1
+    ((t.range_miuraPullback_eq_iInf_kerSubalgebra_screening p).le ⟨P, rfl⟩) i
 
 end Principal
 
