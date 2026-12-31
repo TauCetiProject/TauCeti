@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Young.RSK
 public import TauCeti.Combinatorics.Young.Schensted.GreeneTheorem
+import TauCeti.Data.Fintype.BigOperators
 
 /-!
 # Counting permutations by their longest subsequences
@@ -65,10 +66,8 @@ theorem card_perm_wordShape (n : ℕ) (p : YoungDiagram → Prop) [DecidablePred
     #{σ : Equiv.Perm (Fin n) | p (List.ofFn σ).wordShape} =
       ∑ μ : n.Partition with p (YoungDiagram.ofPartition μ),
         standardCount (YoungDiagram.ofPartition μ) ^ 2 := by
-  simp only [← Equiv.Perm.ofPartition_rsk_apply, card_filter, sum_filter]
-  rw [(rsk n).sum_comp fun x => if p (YoungDiagram.ofPartition x.1) then 1 else 0,
-    Fintype.sum_sigma]
-  simp [standardCount_def, sq, apply_ite Finset.card]
+  simpa [standardCount_def, sq] using
+    Fintype.card_filter_equiv_sigma (rsk n).symm fun μ => p (YoungDiagram.ofPartition μ)
 
 /-- **Permutations by the length of a longest increasing subsequence**: the permutations of `Fin n`
 whose longest increasing subsequences have length `p` number `∑ (f^μ)²`, summed over the partitions
