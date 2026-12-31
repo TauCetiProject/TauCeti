@@ -199,13 +199,17 @@ theorem cft_convolution [TopologicalSpace G] [IsTopologicalAddGroup G] [CompactS
     simp only [ContinuousLinearMap.mul_apply', smul_eq_mul, hx, Circle.coe_mul, map_mul,
       sub_eq_neg_add]
     ring
-  simp_rw [cft_def _ μ ψ, h]
+  -- Fubini's theorem for convolutions is stated for multiplicative groups. We apply it to
+  -- `Multiplicative G`, a type synonym of `G` in which `y⁻¹ * x` is by definition `-y + x`.
   have : IsLocallyFiniteMeasure (α := Multiplicative G) μ :=
     inferInstanceAs (IsLocallyFiniteMeasure μ)
   have : Measure.InnerRegularCompactLTTop (X := Multiplicative G) μ :=
     inferInstanceAs μ.InnerRegularCompactLTTop
-  exact Integrable.integral_integral_smul_comp_inv_mul (G := Multiplicative G) (μ := μ)
-    (hf.mul_conj_addChar hψ') (hg.mul_conj_addChar hψ')
+  have h_fubini {u v : G → ℂ} (hu : Integrable u μ) (hv : Integrable v μ) :
+      ∫ x, ∫ y, u y • v (-y + x) ∂μ ∂μ = (∫ y, u y ∂μ) • ∫ x, v x ∂μ :=
+    Integrable.integral_integral_smul_comp_inv_mul (G := Multiplicative G) (μ := μ) hu hv
+  simp_rw [cft_def _ μ ψ, h]
+  exact h_fubini (hf.mul_conj_addChar hψ') (hg.mul_conj_addChar hψ')
 
 end Group
 

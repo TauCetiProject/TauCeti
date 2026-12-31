@@ -25,12 +25,17 @@ most `1 / (η² α)` of them.
 
 * `TauCeti.finite_largeSpec`: the `η`-large spectrum of a square-integrable function that is not
   almost everywhere zero is finite for `0 < η`.
+* `TauCeti.card_mul_le_of_subset_largeSpec`: `#s * (η * ∫ ‖f‖)² ≤ ∫ ‖f‖²` for every finite set `s`
+  of characters in `largeSpec f μ η`.
 * `TauCeti.ncard_largeSpec_mul_le`: `#(largeSpec f μ η) * (η * ∫ ‖f‖)² ≤ ∫ ‖f‖²`.
 * `TauCeti.ncard_largeSpec_indicator_one_le`: `#(largeSpec (A.indicator 1) μ η) ≤ 1 / (η² * μ A)`.
 
 ## References
 
 * T. Tao and V. Vu, *Additive Combinatorics*, Cambridge University Press (2006), Section 4.6.
+* The name and the form of the definition follow `largeSpec` in
+  [LeanAPAP](https://github.com/YaelDillies/LeanAPAP) (Yaël Dillies and Bhavik Mehta), which treats
+  finite abelian groups with the counting measure and the unnormalised Fourier transform.
 -/
 
 public section
@@ -131,8 +136,10 @@ variable {G : Type*} [AddCommGroup G] [TopologicalSpace G] [IsTopologicalAddGrou
   [CompactSpace G] [MeasurableSpace G] [BorelSpace G] {μ : Measure G} [μ.IsAddHaarMeasure]
   [IsProbabilityMeasure μ] {f : G → ℂ} {η : ℝ}
 
-/-- Bessel's inequality for finitely many characters of the large spectrum. -/
-private theorem card_mul_le_of_subset_largeSpec (hf : MemLp f 2 μ) (hη : 0 ≤ η)
+/-- **Bessel's inequality in the large spectrum**: a finite set `s` of characters in
+`largeSpec f μ η` satisfies `#s * (η * ∫ ‖f‖)² ≤ ∫ ‖f‖²`. The large spectrum itself may be
+infinite. -/
+theorem card_mul_le_of_subset_largeSpec (hf : MemLp f 2 μ) (hη : 0 ≤ η)
     {s : Finset (AddChar G Circle)} (hs : (s : Set (AddChar G Circle)) ⊆ largeSpec f μ η) :
     s.card * (η * ∫ x, ‖f x‖ ∂μ) ^ 2 ≤ ∫ x, ‖f x‖ ^ 2 ∂μ := by
   classical
@@ -195,10 +202,9 @@ theorem ncard_largeSpec_indicator_one_le (hA : NullMeasurableSet A μ) (hA0 : μ
     by_cases hx : x ∈ A <;> simp [hx]
   rw [h1, h2, ← Pi.one_def] at h
   rw [le_div_iff₀ (by positivity)]
+  -- Bessel's inequality `h` reads `n * (η * α) ^ 2 ≤ α`; cancel one factor `α`.
   refine le_of_mul_le_mul_right ?_ hα
-  calc _ = _ := by ring
-    _ ≤ _ := h
-    _ = _ := (one_mul _).symm
+  linarith
 
 end Compact
 

@@ -61,9 +61,14 @@ theorem cft_toAddChar (f : G → ℂ) (μ : Measure G) [μ.IsAddHaarMeasure] [Is
       ∫ g, conj (χ g : ℂ) * f g.toAdd ∂haarProb (Multiplicative G) := by
   have h : @Eq (Measure (Multiplicative G)) μ (haarProb (Multiplicative G)) :=
     eq_haarProb_of_isMulLeftInvariant_of_isProbabilityMeasure (Multiplicative G) μ
-  rw [← h, cft_def]
-  change _ = ∫ x : G, conj (χ (.ofAdd x) : ℂ) * f x ∂μ
-  simp only [PontryaginDual.toAddChar_apply, mul_comm]
+  -- `Multiplicative G` is a type synonym of `G` with the same σ-algebra, so an integral over it is
+  -- by definition the integral over `G` of the function composed with `Multiplicative.ofAdd`.
+  have h_integral (F : Multiplicative G → ℂ) :
+      ∫ g, F g ∂haarProb (Multiplicative G) = ∫ x, F (.ofAdd x) ∂μ := by
+    rw [← h]
+    rfl
+  rw [h_integral, cft_def]
+  simp only [PontryaginDual.toAddChar_apply, toAdd_ofAdd, mul_comm]
 
 end PontryaginDual
 
@@ -108,9 +113,16 @@ variable {N : ℕ} [NeZero N] (μ : Measure (ZMod N)) [μ.IsAddLeftInvariant] [I
 times the discrete Fourier transform, under the indexing `AddChar.zmod` of the characters. -/
 theorem cft_zmod_eq_dft (f : ZMod N → ℂ) (k : ZMod N) :
     cft f μ (AddChar.zmod N k) = (N : ℂ)⁻¹ • 𝓕 f k := by
+  have h_zmod (j : ZMod N) : AddChar.zmod N k j = ZMod.toCircle (k * j) := by
+    obtain ⟨k, rfl⟩ := ZMod.intCast_surjective k
+    obtain ⟨j, rfl⟩ := ZMod.intCast_surjective j
+    refine Circle.ext ?_
+    rw [AddChar.zmod_intCast, ← Int.cast_mul (α := ZMod N), ZMod.toCircle_intCast,
+      Circle.coe_exp]
+    push_cast
+    ring_nf
   have h (j : ZMod N) : conj (AddChar.zmod N k j : ℂ) = ZMod.stdAddChar (-(j * k)) := by
-    rw [AddChar.map_neg_eq_conj, ZMod.stdAddChar_apply, mul_comm j k]
-    rfl
+    rw [AddChar.map_neg_eq_conj, ZMod.stdAddChar_apply, mul_comm j k, h_zmod]
   simp_rw [cft_eq_expect, ZMod.dft_apply, Finset.expect_univ, h, smul_eq_mul, mul_comm (f _),
     ZMod.card, ← NNRat.cast_smul_eq_nnqsmul ℂ]
   simp
