@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.MvPolynomial.Quotient.Polystable
 public import Mathlib.RingTheory.Spectrum.Prime.Basic
 import Mathlib.RingTheory.MvPolynomial.Localization
-import TauCeti.RingTheory.Localization.AtPrime.Quotient
+import TauCeti.RingTheory.Localization.LocalizationLocalization
 import TauCeti.RingTheory.MvPolynomial.OrderAt
 import TauCeti.RingTheory.MvPolynomial.Rescale
 import TauCeti.RingTheory.MvPolynomial.Quotient.Basic
@@ -84,11 +84,15 @@ private theorem exists_localization_atPrime_of_notMem [Nonempty σ] (ϖ : R)
     simp only [I, J, g, algebraMap_def, Ideal.map_span, Set.image_singleton, map_sub,
       map_mul, map_prod, map_X, map_C, RingHom.coe_coe, hc]
     simp only [rescaleEquiv_apply, rescale_X, Finset.prod_mul_distrib, ← map_prod, ha, f]
-  refine Localization.AtPrime.exists_quotient_algEquiv_of_isLocalization
-    (B := MvPolynomial σ S) (p.primeCompl.map C) I J x ?_
-    ((Ideal.quotientEquivAlg _ _ (rescaleEquiv a) he).symm.restrictScalars R)
+  let e := (Ideal.quotientEquivAlg _ _ (rescaleEquiv a) he).symm.restrictScalars R
+  let M : Submonoid (MvPolynomial σ R) := p.primeCompl.map C
+  let N (K : Ideal (MvPolynomial σ R)) := Algebra.algebraMapSubmonoid (_ ⧸ K) M
+  let T (K : Ideal (MvPolynomial σ R)) := MvPolynomial σ S ⧸ K.map g
+  have (K : Ideal (MvPolynomial σ R)) : IsScalarTower R (MvPolynomial σ R ⧸ K) (T K) :=
+    IsScalarTower.to₁₃₄ R (MvPolynomial σ R) (MvPolynomial σ R ⧸ K) (T K)
+  refine e.exists_algEquiv_localization_atPrime (B := T I) (B' := T J) (N I) (N J) x ?_
   apply Set.disjoint_left.mpr
-  rintro _ ⟨r, hr, rfl⟩ hr'
+  rintro _ ⟨_, ⟨r, hr, rfl⟩, rfl⟩ hr'
   exact hr hr'
 
 /-- **Uniform local equation for a cylinder over a polystable block.**
