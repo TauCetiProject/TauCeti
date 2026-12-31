@@ -16,14 +16,18 @@ import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.Order.Field.Basic
 import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.Data.Set.Card
+import Mathlib.GroupTheory.IndexNormal
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.GroupTheory.DoubleCoset.Mass
+import TauCeti.GroupTheory.GroupAction.FixedBy
 import TauCeti.GroupTheory.GroupAction.FixedPoints
+import TauCeti.GroupTheory.GroupAction.SubMulAction
 import TauCeti.NumberTheory.ADEInequality
+import TauCeti.Topology.Algebra.GroupAction.FreeLocus
 
 /-!
 # Actions in which every nonidentity element fixes exactly two points
@@ -59,6 +63,12 @@ reads `1/m₁ + 1/m₂ + 1/m₃ = 1 + 2/|G| > 1`, whose solutions are classified
 dihedral, tetrahedral, octahedral and icosahedral groups.
 In particular three orbits force `|G|` to be even, so a group of odd order fixes every point.
 
+The dichotomy between small and large groups follows. In the dihedral case `(2, 2, n; 2n)` the
+stabilizer of a point `x` in the third orbit has index two, so it is normal, and the two fixed
+points of any of its nonidentity elements are the two points of the orbit of `x`: this pair is
+stable under `G`. In the other three cases a nonidentity element lies in a point stabilizer, which
+bounds its order by `3`, `4` or `5`.
+
 ## Main results
 
 All declarations are in the namespace `TauCeti`. The hypothesis that each nonidentity element
@@ -80,6 +90,12 @@ each point is fixed by a nonidentity element is `∀ x : X, ∃ g : G, g ≠ 1 �
 * `exists_equiv_cardStabilizerOnOrbit_of_natCard_orbitRel_quotient_eq_three`: with three orbits,
   the stabilizer orders and `|G|` are `(2, 2, n; 2n)`, `(2, 3, 3; 12)`, `(2, 3, 4; 24)` or
   `(2, 3, 5; 60)`.
+* `fixedBy_eq_orbit_of_index_stabilizer_eq_two`: a stabilizer of index two fixes the orbit
+  pointwise, so an element of it with two fixed points fixes exactly the orbit.
+* `exists_forall_smul_fixedBy_eq_or_natCard_eq`: for nontrivial finite `G`, either the pair of
+  fixed points of some nonidentity element is stable under `G`, or `|G|` is `12`, `24` or `60` and
+  the orders of the elements of `G` are at most `3`, `4` or `5` respectively. This needs only the
+  first of the two hypotheses.
 * `even_natCard_of_natCard_orbitRel_quotient_eq_three`, `stabilizer_eq_top_of_odd_natCard`: three
   orbits force even order, so a group of odd order fixes every point.
 
@@ -95,6 +111,8 @@ each point is fixed by a nonidentity element is `∀ x : X, ∃ g : G, g ≠ 1 �
 public section
 
 open MulAction
+
+open scoped Pointwise
 
 namespace TauCeti
 
@@ -336,6 +354,92 @@ theorem exists_equiv_cardStabilizerOnOrbit_of_natCard_orbitRel_quotient_eq_three
   rw [finsum_eq_sum_of_fintype, ← (σ.trans e₀).sum_comp, Fin.sum_univ_three] at heq
   simp only [Equiv.trans_apply] at heq ⊢
   linarith
+
+/-- If the stabilizer of `x` has index two, an element of it with exactly two fixed points fixes
+exactly the points of the orbit of `x`: the stabilizer is normal, so it fixes the whole orbit,
+which has two points. -/
+theorem fixedBy_eq_orbit_of_index_stabilizer_eq_two {x : X} (hx : (stabilizer G x).index = 2)
+    {g : G} (hg : Nat.card (fixedBy X g) = 2) (hgx : g • x = x) :
+    fixedBy X g = orbit G x := by
+  have := Subgroup.normal_of_index_eq_two hx
+  have hsub : orbit G x ⊆ fixedBy X g := by
+    rintro _ ⟨h, rfl⟩
+    have hfix := smul_mem_fixedPoints_of_normal h (mem_fixedPoints_stabilizer (G := G) x)
+    exact mem_fixedBy.mpr (mem_fixedPoints.mp hfix ⟨g, mem_stabilizer_iff.mpr hgx⟩)
+  rw [Nat.card_coe_set_eq] at hg
+  exact (Set.eq_of_subset_of_ncard_le hsub (by rw [← index_stabilizer, hx, hg])
+    (Set.finite_of_ncard_ne_zero (by omega))).symm
+
+variable (G X) in
+/-- `TauCeti.exists_forall_smul_fixedBy_eq_or_natCard_eq` when every point is fixed by a nonidentity
+element, so that the classification of the orbits applies. -/
+private theorem exists_forall_smul_fixedBy_eq_or_natCard_eq_of_forall_exists [Finite G]
+    [Nontrivial G]
+    (hfix : ∀ g : G, g ≠ 1 → Nat.card (fixedBy X g) = 2)
+    (hpole : ∀ x : X, ∃ g : G, g ≠ 1 ∧ g • x = x) :
+    (∃ g : G, g ≠ 1 ∧ ∀ h : G, h • fixedBy X g = fixedBy X g) ∨
+      (Nat.card G = 12 ∧ ∀ g : G, orderOf g ≤ 3) ∨
+      (Nat.card G = 24 ∧ ∀ g : G, orderOf g ≤ 4) ∨
+      (Nat.card G = 60 ∧ ∀ g : G, orderOf g ≤ 5) := by
+  obtain h2 | h3 := natCard_orbitRel_quotient_eq_two_or_three G X hfix hpole
+  · -- With two orbits every element fixes every point.
+    obtain ⟨g, hg⟩ := exists_ne (1 : G)
+    have huniv : fixedBy X g = Set.univ := Set.eq_univ_of_forall fun x ↦
+      mem_stabilizer_iff.mp
+        (stabilizer_eq_top_of_natCard_orbitRel_quotient_eq_two hfix h2 x ▸ Subgroup.mem_top g)
+    exact .inl ⟨g, hg, fun h ↦ by rw [huniv, Set.smul_set_univ]⟩
+  obtain ⟨e, he⟩ :=
+    exists_equiv_cardStabilizerOnOrbit_of_natCard_orbitRel_quotient_eq_three G X hfix hpole h3
+  -- A nonidentity element lies in a stabilizer, so its order is at most the largest of theirs.
+  have horder {n : ℕ} (hn : ∀ i, cardStabilizerOnOrbit (e i) ≤ n) (g : G) : orderOf g ≤ n := by
+    obtain rfl | hg := eq_or_ne g 1
+    · rw [orderOf_one]
+      exact (one_lt_cardStabilizerOnOrbit hpole (e 0)).le.trans (hn 0)
+    obtain ⟨⟨x, hx⟩⟩ := (Nat.card_pos_iff.mp (by rw [hfix g hg]; exact two_pos)).1
+    have h := hn (e.symm (Quotient.mk'' x))
+    rw [e.apply_symm_apply, cardStabilizerOnOrbit_mk] at h
+    exact (Subgroup.orderOf_le_card _ (Set.toFinite _) (mem_stabilizer_iff.mpr hx)).trans h
+  obtain ⟨-, -, hG⟩ | ⟨h₀, h₁, h₂, hG⟩ | ⟨h₀, h₁, h₂, hG⟩ | ⟨h₀, h₁, h₂, hG⟩ := he
+  · -- The dihedral case: the third orbit has two points, fixed by any of its stabilizers.
+    obtain ⟨x, hx⟩ := Quotient.mk''_surjective (e 2)
+    have hindex : (stabilizer G x).index = 2 := by
+      have hmul := (stabilizer G x).index_mul_card
+      rw [hG, ← hx, cardStabilizerOnOrbit_mk] at hmul
+      exact Nat.eq_of_mul_eq_mul_right Nat.card_pos hmul
+    obtain ⟨g, hg, hgx⟩ := hpole x
+    refine .inl ⟨g, hg, fun h ↦ ?_⟩
+    rw [fixedBy_eq_orbit_of_index_stabilizer_eq_two hindex (hfix g hg) hgx, smul_orbit]
+  · exact .inr <| .inl ⟨hG, horder fun i ↦ by fin_cases i <;> simp [*]⟩
+  · exact .inr <| .inr <| .inl ⟨hG, horder fun i ↦ by fin_cases i <;> simp [*]⟩
+  · exact .inr <| .inr <| .inr ⟨hG, horder fun i ↦ by fin_cases i <;> simp [*]⟩
+
+variable (G X) in
+/-- **A stable pair of points, or a small group.** If a nontrivial finite group `G` acts on `X` so
+that every nonidentity element fixes exactly two points, then either the two points fixed by some
+nonidentity element form a `G`-stable set, or `|G|` is `12`, `24` or `60` and every element of `G`
+has order at most `3`, `4` or `5` respectively. Points fixed by no nonidentity element are
+allowed. -/
+theorem exists_forall_smul_fixedBy_eq_or_natCard_eq [Finite G] [Nontrivial G]
+    (hfix : ∀ g : G, g ≠ 1 → Nat.card (fixedBy X g) = 2) :
+    (∃ g : G, g ≠ 1 ∧ ∀ h : G, h • fixedBy X g = fixedBy X g) ∨
+      (Nat.card G = 12 ∧ ∀ g : G, orderOf g ≤ 3) ∨
+      (Nat.card G = 24 ∧ ∀ g : G, orderOf g ≤ 4) ∨
+      (Nat.card G = 60 ∧ ∀ g : G, orderOf g ≤ 5) := by
+  -- Restrict to the `G`-stable set `S` of the points fixed by some nonidentity element.
+  let S : SubMulAction G X := (freeLocus G X)ᶜ
+  have hS : (S : Set X) = ⋃ g : {g : G // g ≠ 1}, fixedBy X (g : G) := by
+    rw [SubMulAction.coe_compl, compl_freeLocus_eq_iUnion_fixedBy]
+  have hsub {g : G} (hg : g ≠ 1) : fixedBy X g ⊆ S :=
+    hS ▸ Set.subset_iUnion_of_subset ⟨g, hg⟩ subset_rfl
+  refine (exists_forall_smul_fixedBy_eq_or_natCard_eq_of_forall_exists G S
+    (fun g hg ↦ (SubMulAction.natCard_fixedBy_of_subset (hsub hg)).trans (hfix g hg))
+    fun x ↦ ?_).imp_left ?_
+  · obtain ⟨⟨g, hg⟩, hgx⟩ := Set.mem_iUnion.mp (hS.le (SetLike.mem_coe.mpr x.property))
+    exact ⟨g, hg, Subtype.ext ((SubMulAction.val_smul g x).trans (mem_fixedBy.mp hgx))⟩
+  rintro ⟨g, hg, h⟩
+  refine ⟨g, hg, fun k ↦ ?_⟩
+  rw [← Set.inter_eq_left.mpr (hsub hg), ← SubMulAction.image_val_fixedBy,
+    ← Set.image_smul_comm _ k _ (SubMulAction.val_smul k), h k]
 
 variable (G X) in
 /-- **Three orbits force even order.** If a group `G` acts on `X` so that every nonidentity element
