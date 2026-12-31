@@ -166,7 +166,8 @@ theorem IsRegularlyVarying.exists_measure_singleton_ge (hA : IsRegularlyVarying 
   obtain ⟨μ₂, _, hμ₂, hatom⟩ := exists_isFiniteMeasure_tendsto_mul_tailFn_zero
     (y := fun k ↦ (xs (φ k)).toNNReal) (c := fun k ↦ εs (φ k)) hpos hK
     (fun k ↦ (hcoe k).symm ▸ (hφε k).2) (.of_norm_bounded summable_geometric_two fun k ↦ (hφε k).1)
-  obtain ⟨F, hF, hF0, x₁, hFμ⟩ := (μ₁ + μ₂).exists_isProbabilityMeasure_forall_subset_Ioi 0
+  obtain ⟨F, hF, hF0, x₁, hFμ⟩ :=
+    (μ₁ + μ₂).exists_isProbabilityMeasure_forall_subset_Ioi ⟨0, measure_ne_top _ _⟩ 0
   refine ⟨F, hF, measure_mono_null (singleton_subset_iff.2 self_mem_Iic) hF0, ?_, ?_⟩
   · have hsum := hμ₁.add hμ₂
     rw [add_zero] at hsum
