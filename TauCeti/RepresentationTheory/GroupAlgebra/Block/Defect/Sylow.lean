@@ -43,9 +43,9 @@ a defect class (`TauCeti.IsBlockIdempotent.exists_isDefectClass`).
 * `TauCeti.IsBlockIdempotent.mem_relTraceIdeal_of_apply_classSumCenter_ne_zero`: if
   `λ_B(K_C) ≠ 0` for the class `C` of `x`, then `e_B ∈ Tr_S^G(k[G]^S)` for every Sylow
   `p`-subgroup `S` of `C_G(x)`.
-* `TauCeti.IsBlockIdempotent.exists_le_conj_map_sylow_of_apply_ne_zero`: the first inclusion of the
-  Min–Max theorem. If `λ_B(K_C) ≠ 0` for the class `C` of `x`, a defect group lies in a conjugate of
-  every Sylow `p`-subgroup of `C_G(x)`.
+* `TauCeti.IsBlockIdempotent.exists_le_conj_map_sylow_of_apply_classSumCenter_ne_zero`: the first
+  inclusion of the Min–Max theorem. If `λ_B(K_C) ≠ 0` for the class `C` of `x`, a defect group lies
+  in a conjugate of every Sylow `p`-subgroup of `C_G(x)`.
 * `TauCeti.IsBlockIdempotent.apply_eq_zero_of_brauerProjection_eq_zero`: `φ` vanishes at every
   central element with no coefficient on the centralizer of a defect group.
 * `TauCeti.IsDefectClass.isDefectGroup_map_sylow`: for `x` in a defect class, every Sylow
@@ -137,7 +137,7 @@ theorem IsBlockIdempotent.mem_relTraceIdeal_of_apply_classSumCenter_ne_zero [Dec
 idempotent of `k[G]`, `k` a field of characteristic `p`, `φ : Z(k[G]) → k` a `k`-algebra
 homomorphism with `φ(e_B) = 1` and `D` a defect group of `e_B`. If `φ(K_C) ≠ 0` for the class `C`
 of `x`, then `D` lies in a conjugate of every Sylow `p`-subgroup of `C_G(x)`. -/
-theorem IsBlockIdempotent.exists_le_conj_map_sylow_of_apply_ne_zero [DecidableEq G]
+theorem IsBlockIdempotent.exists_le_conj_map_sylow_of_apply_classSumCenter_ne_zero [DecidableEq G]
     {φ : Subalgebra.center k (MonoidAlgebra k G) →ₐ[k] k}
     {b : Subalgebra.center k (MonoidAlgebra k G)} (hb : IsBlockIdempotent b) (hφ : φ b = 1)
     {D : Subgroup G} (hD : IsDefectGroup k p (b : MonoidAlgebra k G) D)
@@ -172,7 +172,7 @@ theorem IsBlockIdempotent.apply_eq_zero_of_brauerProjection_eq_zero [Finite G]
   · rw [hx, mul_zero]
   -- `D` lies in a conjugate of a Sylow `p`-subgroup `S` of `C_G(x)`.
   obtain ⟨S⟩ := Sylow.nonempty (p := p) (G := Subgroup.centralizer {x})
-  obtain ⟨g, hg⟩ := hb.exists_le_conj_map_sylow_of_apply_ne_zero hφ hD hx S
+  obtain ⟨g, hg⟩ := hb.exists_le_conj_map_sylow_of_apply_classSumCenter_ne_zero hφ hD hx S
   -- `D` centralizes `y = g x g⁻¹`, so `a_w(C) = w_y = 0`.
   have hy : g * x * g⁻¹ ∈ Subgroup.centralizer (D : Set G) := by
     rw [Subgroup.mem_centralizer_iff]

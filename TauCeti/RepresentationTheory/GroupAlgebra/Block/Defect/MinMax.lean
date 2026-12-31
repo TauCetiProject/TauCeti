@@ -15,7 +15,7 @@ import TauCeti.GroupTheory.Sylow.Basic
 Let `k` be a field of characteristic `p`, `G` a finite group, `e_B` a block idempotent of `k[G]` and
 `λ_B : Z(k[G]) → k` its central character, a `k`-algebra homomorphism with `λ_B(e_B) = 1`. Write
 `ν(n)` for the exponent of `p` in `n`. By the two inclusions of the Min–Max theorem
-(`TauCeti.IsBlockIdempotent.exists_le_conj_map_sylow_of_apply_ne_zero` and
+(`TauCeti.IsBlockIdempotent.exists_le_conj_map_sylow_of_apply_classSumCenter_ne_zero` and
 `TauCeti.IsBlockIdempotent.exists_le_conj_of_coeff_ne_zero`), the defect `d` of `B`
 satisfies
 
@@ -32,7 +32,7 @@ nonzero, and `D ≤ C_G(x)`.
 * `TauCeti.IsBlockIdempotent.exists_le_conj_of_coeff_ne_zero`: the second inclusion of the Min–Max
   theorem. If the coefficient of `e_B` at `x` is nonzero, every `p`-subgroup of `C_G(x)` lies in a
   conjugate of a defect group.
-* `TauCeti.IsBlockIdempotent.blockDefect_le_of_apply_ne_zero`,
+* `TauCeti.IsBlockIdempotent.blockDefect_le_of_apply_classSumCenter_ne_zero`,
   `TauCeti.IsBlockIdempotent.le_blockDefect_of_coeff_ne_zero`: the two inequalities.
 * `TauCeti.IsDefectClass.blockDefect_eq`: the defect is `ν(|C_G(x)|)` for `x` in a defect class.
 * `TauCeti.IsBlockIdempotent.isLeast_blockDefect`,
@@ -114,13 +114,13 @@ variable {k : Type*} [Field k] [CharP k p] [Fintype G] [DecidableEq G]
 characteristic `p`, and `φ : Z(k[G]) → k` a `k`-algebra homomorphism with `φ(e_B) = 1`. If `φ` does
 not vanish at the class sum of `x`, the defect of `e_B` is at most the exponent of `p` in
 `|C_G(x)|`. -/
-theorem blockDefect_le_of_apply_ne_zero (hb : IsBlockIdempotent b) (hφ : φ b = 1) {x : G}
-    (hx : φ (classSumCenter (ConjClasses.mk x)) ≠ 0) :
+theorem blockDefect_le_of_apply_classSumCenter_ne_zero (hb : IsBlockIdempotent b) (hφ : φ b = 1)
+    {x : G} (hx : φ (classSumCenter (ConjClasses.mk x)) ≠ 0) :
     blockDefect p (b : MonoidAlgebra k G) ≤
       (Nat.card (Subgroup.centralizer {x})).factorization p := by
   obtain ⟨D, hD⟩ := hb.exists_isDefectGroup p
   obtain ⟨S⟩ := Sylow.nonempty (p := p) (G := Subgroup.centralizer {x})
-  obtain ⟨g, hg⟩ := hb.exists_le_conj_map_sylow_of_apply_ne_zero hφ hD hx S
+  obtain ⟨g, hg⟩ := hb.exists_le_conj_map_sylow_of_apply_classSumCenter_ne_zero hφ hD hx S
   have hcard := Subgroup.card_le_of_le hg
   rw [card_conj_smul_eq, hb.card_eq_pow_blockDefect hD, S.card_map_subtype] at hcard
   exact (Nat.pow_le_pow_iff_right (Fact.out : p.Prime).one_lt).1 hcard
@@ -131,7 +131,7 @@ theorem _root_.TauCeti.IsDefectClass.blockDefect_eq {x : G}
     (hC : IsDefectClass φ b (ConjClasses.mk x)) (hb : IsBlockIdempotent b) (hφ : φ b = 1) :
     blockDefect p (b : MonoidAlgebra k G) =
       (Nat.card (Subgroup.centralizer {x})).factorization p :=
-  (hb.blockDefect_le_of_apply_ne_zero hφ hC.apply_classSumCenter_ne_zero).antisymm
+  (hb.blockDefect_le_of_apply_classSumCenter_ne_zero hφ hC.apply_classSumCenter_ne_zero).antisymm
     (hb.le_blockDefect_of_coeff_ne_zero hC.coeff_ne_zero)
 
 /-- **The defect as a minimum** (Martínez, Theorem 3.3, p. 18). The defect of a block `B` with
@@ -144,7 +144,7 @@ theorem isLeast_blockDefect (hb : IsBlockIdempotent b) (hφ : φ b = 1) :
   obtain ⟨x, rfl⟩ := ConjClasses.mk_surjective C
   refine ⟨⟨x, hC.apply_classSumCenter_ne_zero, (hC.blockDefect_eq hb hφ).symm⟩, ?_⟩
   rintro _ ⟨y, hy, rfl⟩
-  exact hb.blockDefect_le_of_apply_ne_zero hφ hy
+  exact hb.blockDefect_le_of_apply_classSumCenter_ne_zero hφ hy
 
 end IsBlockIdempotent
 

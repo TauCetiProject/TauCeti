@@ -51,8 +51,9 @@ theorem exists_le_conj_zpowers_s {D : Subgroup S₃}
   have hs : centerAugmentation (ZMod 2) S₃ (classSumCenter (ConjClasses.mk s)) ≠ 0 := by
     rw [BlockScalarExtension.centerAugmentation_classSumCenter]
     decide
-  obtain ⟨g, hg⟩ := isBlockIdempotent_blockOneS₃.exists_le_conj_map_sylow_of_apply_ne_zero
-    centerAugmentation_blockOneS₃ hD hs S
+  obtain ⟨g, hg⟩ :=
+    isBlockIdempotent_blockOneS₃.exists_le_conj_map_sylow_of_apply_classSumCenter_ne_zero
+      centerAugmentation_blockOneS₃ hD hs S
   rw [← centralizer_swap_perm_fin_three]
   exact ⟨g, hg.trans (Subgroup.pointwise_smul_le_pointwise_smul_iff.2 (Subgroup.map_subtype_le _))⟩
 
@@ -92,7 +93,8 @@ theorem apply_classSumCenter_s_eq_zero
     (φ : Subalgebra.center (ZMod 3) (MonoidAlgebra (ZMod 3) S₃) →ₐ[ZMod 3] ZMod 3) :
     φ (classSumCenter (ConjClasses.mk s)) = 0 := by
   by_contra h
-  have hle := isBlockIdempotent_one_zmod_three.blockDefect_le_of_apply_ne_zero (map_one φ) h
+  have hle := isBlockIdempotent_one_zmod_three.blockDefect_le_of_apply_classSumCenter_ne_zero
+    (map_one φ) h
   rw [OneMemClass.coe_one, blockDefect_one_zmod_three, card_centralizer_swap_perm_fin_three,
     Nat.factorization_eq_zero_of_not_dvd (by decide)] at hle
   exact absurd hle (by decide)
