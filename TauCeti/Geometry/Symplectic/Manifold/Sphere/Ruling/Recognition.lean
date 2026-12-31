@@ -36,7 +36,9 @@ corrects `F` to `G`.
 This is the last step in Gromov's recognition of the split symplectic forms on `S² × S²`. That the
 pseudoholomorphic spheres in two homology classes form two transverse rulings with smooth leaf
 spaces, which rests on compactness of the moduli spaces, automatic transversality and positivity of
-intersections, is a hypothesis here.
+intersections, is a hypothesis here. For `X = S² × S²` and the classes `[S² × pt]` and `[pt × S²]`
+it is proved, under the assumption that the spheres are embedded, in
+`TauCeti.Geometry.Symplectic.Manifold.Sphere.Ruling.Smooth`.
 
 ## Main results
 

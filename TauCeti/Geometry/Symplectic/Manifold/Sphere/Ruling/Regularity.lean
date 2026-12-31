@@ -47,7 +47,8 @@ kernel is the space of infinitesimal reparametrizations. This is the linear stat
 evaluation map of the one-marked moduli space
 `TauCeti.bidegreeMarkedSphereModuli J 1 0` being a local diffeomorphism. That moduli space is not
 given a smooth structure here; the openness of its evaluation map at embedded spheres is proved in
-`TauCeti.Geometry.Symplectic.Manifold.Sphere.Ruling.Evaluation`.
+`TauCeti.Geometry.Symplectic.Manifold.Sphere.Ruling.Evaluation`, and that the spheres are the leaves
+of a smooth ruling in `TauCeti.Geometry.Symplectic.Manifold.Sphere.Ruling.Smooth`.
 
 ## Main results
 
