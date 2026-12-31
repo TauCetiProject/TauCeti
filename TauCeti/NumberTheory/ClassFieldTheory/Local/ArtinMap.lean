@@ -547,8 +547,7 @@ private theorem transferHom_layerRestriction_localFormationMap
     (fun g ↦ by rw [hf ⟨g, hground g⟩, T.mk_mem_range_galHom_iff, hmem])
     (ϕ := ρ.comp (QuotientGroup.mk' (commutator (AbsoluteGaloisGroup L)).topologicalClosure))
     hρ, MonoidHom.comp_assoc, MonoidHom.transfer_comp]
-  -- `ρ` is by definition `E` after the projection.
-  rfl
+  simp [ρ, E, V']
 
 variable [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
 
@@ -668,9 +667,9 @@ theorem transfer_eq_artinMap_unitsMap (x : Kˣ) (σ : Field.absoluteGaloisGroup 
     obtain rfl := injective_localFormationHom K L iota ((h τ).symm.trans hτ)
     refine (ContinuousMulEquiv.topologicalAbelianizationCongr_mk _ _).trans ?_
     rw [ContinuousMulEquiv.symm_apply_apply, QuotientGroup.mk'_apply]
-  · -- The outer homomorphism is the comparison of the abelianizations, by definition of `comp`.
-    rw [MonoidHom.comp_assoc, MonoidHom.transfer_comp]
-    rfl
+  · rw [MonoidHom.comp_assoc, MonoidHom.transfer_comp, MonoidHom.comp_apply,
+      MonoidHom.coe_ofClass]
+    simp
 
 end Transfer
 

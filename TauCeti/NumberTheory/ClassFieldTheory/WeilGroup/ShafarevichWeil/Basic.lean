@@ -232,9 +232,7 @@ theorem transfer_weilQuotientExtension_mk [FiniteDimensional K L] {w : WeilGroup
   refine Eq.trans ?_ (MonoidHom.transfer_comp_ofInjective_symm_apply (injective_weilTransfer K L ι)
     (weilQuotientExtension K L ι).inl_injective (f := QuotientGroup.mk' _)
     (ϕ' := weilArtinMap L) ?_ ?_ ?_ w).symm
-  · -- `(ϕ.comp f).transfer w` and `ϕ (f.transfer w)` agree by definition of `comp`.
-    rw [MonoidHom.transfer_comp]
-    rfl
+  · rw [MonoidHom.transfer_comp, MonoidHom.comp_apply, QuotientGroup.mk'_apply]
   · exact QuotientGroup.mk_surjective.comp QuotientGroup.mk_surjective
   · intro g
     rw [(weilQuotientExtension K L ι).range_inl_eq_ker_rightHom, MonoidHom.mem_ker,

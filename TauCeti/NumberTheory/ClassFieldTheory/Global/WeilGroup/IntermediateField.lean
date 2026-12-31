@@ -376,6 +376,7 @@ theorem exists_relativeGlobalWeilTransition_relativeGlobalWeilInclusion_eq_conj 
 /-- **The transition map `W_{M/K} → W_{L/K}` on `W_{M/L}` is the reciprocity map.** For
 `K ⊆ L ⊆ M`, the composite `W_{M/L} → W_{M/K} → W_{L/K}` is the map `W_{M/L} → C_L` followed by the
 inclusion of `C_L`. -/
+@[simp]
 theorem relativeGlobalWeilTransition_relativeGlobalWeilInclusion (M : Type) [Field M]
     [NumberField M] [Algebra K M] [Algebra L M] [IsScalarTower K L M] [IsGalois K M]
     [IsGalois L M] (e : RelativeGlobalWeilGroup L M) :

@@ -49,11 +49,11 @@ the first compatibility for the extension `M/L` gives these values.
 
 ## Main results
 
-All in the namespace `TauCeti.ClassFieldTheory`:
+All in the namespace `TauCeti.ClassFieldTheory`, except for `AlgHom.exists_isLocalWeilMap`:
 
 * `isLocalWeilMap_iff_exists`: the local Weil maps are the homomorphisms that factor through a
   homomorphism of extensions on `W_{K_v} / closure [W_{L_w}, W_{L_w}]`.
-* `exists_isLocalWeilMap`, `IsLocalWeilMap.exists_eq_conj`: existence, and uniqueness up to
+* `AlgHom.exists_isLocalWeilMap`, `IsLocalWeilMap.exists_eq_conj`: existence, and uniqueness up to
   conjugation by `C_L`.
 * `IsLocalWeilMap.rightHom_apply`, `IsLocalWeilMap.continuous`, `IsLocalWeilMap.ker_eq`: the image
   in `Gal(L/K)`, continuity, and the kernel.
@@ -134,7 +134,7 @@ theorem isLocalWeilMap_iff_exists
 
 variable (κ) in
 /-- **Existence of local Weil maps**, for every embedding `κ`. -/
-theorem exists_isLocalWeilMap :
+theorem _root_.AlgHom.exists_isLocalWeilMap :
     ∃ φ : WeilGroup (v.adicCompletion K) →* RelativeGlobalWeilGroup K L, IsLocalWeilMap κ φ := by
   obtain ⟨e⟩ := nonempty_equiv_weilQuotientExtension_relativeLocalWeilExtension κ
   let ψ := (relativeLocalWeilMap K L v w).comp e.toMulEquiv.toMonoidHom
@@ -247,10 +247,8 @@ theorem relativeGlobalWeilToIdeleClass_apply (h : IsLocalWeilMap κ φ)
   · obtain ⟨g', rfl⟩ := QuotientGroup.mk_surjective y
     rw [MonoidHom.comp_apply, hψ, h.rightHom_apply, MonoidHom.comp_apply p,
       weilQuotientExtension_rightHom_mk]
-  · -- The two sides now differ only in how the ring homomorphism `K_v → L_w` is coerced.
-    rw [transfer_weilQuotientExtension_mk κ hg,
-      HeightOneSpectrum.algebraMap_adicCompletionExtensionAlgebra]
-    rfl
+  · rw [transfer_weilQuotientExtension_mk κ hg,
+      HeightOneSpectrum.algebraMap_adicCompletionExtensionAlgebra, RingHom.toMonoidHom_eq_coe]
 
 end IsLocalWeilMap
 
@@ -265,10 +263,30 @@ variable {M : Type} [Field M] [NumberField M] [Algebra K M] [IsGalois K M]
 
 namespace IsLocalWeilMap
 
+omit [IsGalois K L] in
+/-- A local Weil map `W_{K_v} → W_{M/K}` sends `W_{L_w}` to elements with image in `Gal(M/L)`. -/
+private theorem rightHom_apply_weilTransfer_mem_range [Algebra L M] [IsScalarTower K L M]
+    [u.asIdeal.LiesOver w.asIdeal] (h : IsLocalWeilMap κ φ) (t : WeilGroup (w.adicCompletion L)) :
+    (relativeGlobalWeilExtension K M).rightHom (φ (weilTransfer _ _
+      (κ.comp (IsScalarTower.toAlgHom _ (w.adicCompletion L) _)) t)) ∈
+        (AlgEquiv.restrictScalarsHom K : Gal(M/L) →* Gal(M/K)).range := by
+  rw [h.rightHom_apply, range_restrictScalarsHom_eq_embeddingSubgroup, mem_embeddingSubgroup_iff]
+  refine fun x ↦ (algebraMap M (u.adicCompletion M)).injective (κ.injective
+    (?_ : κ _ = κ _))
+  -- In the separable closure of `K_v`, the image of `t` fixes the image of `L_w`.
+  have ht := (mem_range_absoluteGaloisGroupExtend_iff _ _ _).1
+    ⟨_, (weilToAbsolute_weilTransfer (κ.comp (IsScalarTower.toAlgHom _ (w.adicCompletion L) _))
+      t).symm⟩
+  have hx := (mem_galoisSubgroup_iff _ _ _).1 ht (algebraMap L _ x)
+  rw [AlgHom.comp_apply, IsScalarTower.coe_toAlgHom',
+    HeightOneSpectrum.algebraMap_adicCompletionExtension_algebraMap, ← weilRestrict_commutes] at hx
+  exact (congrArg κ (AlgEquiv.restrictNormal_commutes _ M _)).trans hx
+
+omit [IsGalois K L] in
 /-- **Restriction of a local Weil map to the Weil group of an intermediate completion.** Let
-`K ⊆ L ⊆ M` and `u ∣ w ∣ v`. The restriction to `W_{L_w}` of a local Weil map `W_{K_v} → W_{M/K}`
-has its image in `W_{M/L}`, and it is a local Weil map to `W_{M/L}` for a suitable embedding of
-`M_u` in the separable closure of `L_w`. -/
+`K ⊆ L ⊆ M` and `u ∣ w ∣ v`, where `L/K` need not be normal. The restriction to `W_{L_w}` of a local
+Weil map `W_{K_v} → W_{M/K}` has its image in `W_{M/L}`, and it is a local Weil map to `W_{M/L}` for
+a suitable embedding of `M_u` in the separable closure of `L_w`. -/
 theorem exists_relativeGlobalWeilInclusion_eq [Algebra L M] [IsScalarTower K L M]
     [u.asIdeal.LiesOver w.asIdeal] [IsGalois L M] (h : IsLocalWeilMap κ φ) :
     ∃ (j : u.adicCompletion M →ₐ[w.adicCompletion L] SeparableClosure (w.adicCompletion L))
@@ -277,26 +295,9 @@ theorem exists_relativeGlobalWeilInclusion_eq [Algebra L M] [IsScalarTower K L M
         φ (weilTransfer _ _ (κ.comp (IsScalarTower.toAlgHom _ (w.adicCompletion L) _)) t) := by
   obtain ⟨j, e, he, hj⟩ := exists_forall_weilTransfer_eq_weilTransfer_weilTransfer
     (L := w.adicCompletion L) κ
-  set κ' := κ.comp (IsScalarTower.toAlgHom _ (w.adicCompletion L) _)
   obtain ⟨φ', hφ', -⟩ := existsUnique_relativeGlobalWeilInclusion_comp_eq K L M
-    (φ.comp (weilTransfer _ _ κ')) fun t ↦ by
-      rw [AlgEquiv.range_restrictScalarsHom_eq_ker_restrictNormalHom, MonoidHom.mem_ker,
-        MonoidHom.comp_apply, h.rightHom_apply]
-      -- The restriction to `M_u` of an element of `W_{L_w}` is the identity on `L_w`.
-      have ht : AlgEquiv.restrictNormalHom (w.adicCompletion L)
-          (weilRestrict _ _ κ (weilTransfer _ _ κ' t)) = 1 := by
-        rw [restrictNormalHom_weilRestrict, ← MonoidHom.mem_ker,
-          ← range_weilTransfer_eq_ker_weilRestrict]
-        exact ⟨t, rfl⟩
-      refine AlgEquiv.ext fun x ↦ (algebraMap L M).injective
-        ((algebraMap M (u.adicCompletion M)).injective ?_)
-      have hx := (AlgEquiv.restrictNormal_commutes
-        (weilRestrict _ _ κ (weilTransfer _ _ κ' t)) (w.adicCompletion L) (algebraMap L _ x)).symm
-      rw [HeightOneSpectrum.algebraMap_adicCompletionExtension_algebraMap] at hx
-      refine (congrArg _ (AlgEquiv.restrictNormal_commutes _ L x)).trans
-        ((AlgEquiv.restrictNormal_commutes _ M _).trans (hx.trans ?_))
-      exact (congrArg _ (DFunLike.congr_fun ht _)).trans
-        (HeightOneSpectrum.algebraMap_adicCompletionExtension_algebraMap _ _ x)
+    (φ.comp (weilTransfer _ _ (κ.comp (IsScalarTower.toAlgHom _ (w.adicCompletion L) _))))
+    h.rightHom_apply_weilTransfer_mem_range
   refine ⟨j, φ', fun s x hs ↦ relativeGlobalWeilInclusion_injective K L M ?_,
     DFunLike.congr_fun hφ'⟩
   refine (DFunLike.congr_fun hφ' _).trans ?_

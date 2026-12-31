@@ -229,9 +229,7 @@ theorem transfer_eq_weilArtinMap_unitsMap {w : WeilGroup K} {x : Kˣ}
     (injective_absoluteGaloisGroupExtend K L ι) (f := weilToAbsolute K)
     (ϕ := (weilToAbsoluteAbelianization L : _ →* _).comp
       (QuotientGroup.mk' (commutator (WeilGroup L)).topologicalClosure)) ?_ ?_ ?_ w)
-  · -- The outer homomorphism is `W_L^ab → G_L^ab`, by definition of `comp`.
-    rw [MonoidHom.comp_assoc, MonoidHom.transfer_comp]
-    rfl
+  · rw [MonoidHom.comp_assoc, MonoidHom.transfer_comp, MonoidHom.comp_apply, MonoidHom.coe_ofClass]
   · intro q
     -- The coset `g U` is open, so it meets the dense image of `W_K`.
     induction q using QuotientGroup.induction_on with | H g => ?_
