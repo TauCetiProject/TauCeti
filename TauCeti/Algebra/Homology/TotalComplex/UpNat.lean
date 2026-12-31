@@ -13,6 +13,7 @@ public import TauCeti.Algebra.Homology.Embedding.ExtendHomology.Basic
 public import TauCeti.Algebra.Homology.Embedding.Add
 public import TauCeti.Algebra.Homology.HomologySequenceLemmas
 public import TauCeti.CategoryTheory.Limits.Shapes.Products
+import TauCeti.Algebra.Homology.TotalComplex.Basic
 
 /-!
 # Total complexes of first-quadrant bicomplexes with cohomological differentials
@@ -98,9 +99,8 @@ lemma ιTotal_total_d_up (s t n : ℕ) (h : s + t = n) :
       (K.d s (s + 1)).f t ≫ K.ιTotal (ComplexShape.up ℕ) (s + 1) t (n + 1) (by simp; omega) +
         (-1 : ℤ) ^ s • ((K.X s).d t (t + 1) ≫
           K.ιTotal (ComplexShape.up ℕ) s (t + 1) (n + 1) (by simp; omega)) := by
-  rw [total_d, Preadditive.comp_add, ι_D₁, ι_D₂,
-    d₁_eq K _ (ComplexShape.up_mk s (s + 1) rfl) t (n + 1) (by simp; omega),
-    d₂_eq K _ s (ComplexShape.up_mk t (t + 1) rfl) (n + 1) (by simp; omega)]
+  rw [K.ιTotal_total_d_of_rel _ (ComplexShape.up_mk s (s + 1) rfl)
+    (ComplexShape.up_mk t (t + 1) rfl) h (by simp; omega)]
   simp [Units.smul_def]
 
 /-- The cochain map from a cochain complex `E` to the total complex of a first-quadrant bicomplex

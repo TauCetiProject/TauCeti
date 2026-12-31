@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Holomorphic
+public import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Holomorphic.Basic
 public import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.TangentLattice
 public import TauCeti.Geometry.Manifold.Algebra.Quotient
 import TauCeti.Geometry.Lie.Exponential.Derivative.Basic
@@ -36,6 +36,8 @@ function theorem then applies to the map `E ⧸ Λ → G` through the covering p
 
 * `TauCeti.isInvertible_mfderiv_mulInvariantExp_complex`: the derivative of the exponential of a
   commutative complex Lie group is invertible everywhere.
+* `TauCeti.isLocalDiffeomorph_mulInvariantExp_complex`: so the exponential is a local
+  biholomorphism.
 * `TauCeti.mulInvariantExpQuotientKerDiffeomorph`: for connected `G`, the `C^n` diffeomorphism
   `E ⧸ ker exp ≃ G`, which is a biholomorphism for `n ≥ 1`; for compact `G` this exhibits `G` as
   a complex torus.
@@ -113,6 +115,13 @@ theorem isInvertible_mfderiv_mulInvariantExp_complex (v : E) :
     DFunLike.congr_fun hc z
   intro x y h
   rw [← key x, ← key y, h]
+
+/-- **The exponential of a commutative complex Lie group is a local biholomorphism**: it is a `C^n`
+local diffeomorphism `E → G` for every `n`, including `n = ω`. -/
+theorem isLocalDiffeomorph_mulInvariantExp_complex (n : ℕ∞ω) :
+    IsLocalDiffeomorph 𝓘(ℂ, E) 𝓘(ℂ, E) n expG :=
+  mdifferentiable_mulInvariantExp_complex.isLocalDiffeomorph_of_bijective_mfderiv fun v ↦
+    (isInvertible_mfderiv_mulInvariantExp_complex v).bijective
 
 variable [IsTopologicalGroup G] [PreconnectedSpace G]
 

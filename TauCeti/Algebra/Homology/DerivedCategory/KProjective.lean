@@ -19,7 +19,9 @@ import TauCeti.Algebra.Homology.Homotopy
 A morphism in the derived category from a K-projective complex can be represented by a
 chain map. This is the chain-level form of Mathlib's
 `CochainComplex.IsKProjective.Qh_map_bijective`, and lets one form mapping cones of derived
-morphisms using specified projective models.
+morphisms using specified projective models. A chain map from a K-projective complex lifts
+through any quasi-isomorphism up to homotopy
+(`CochainComplex.IsKProjective.exists_homotopy_comp`).
 
 A complex of projective objects indexed by `ℕ` that is zero in large degrees, extended by zero to a
 complex indexed by `ℤ`, is K-projective (`CochainComplex.isKProjective_extend_embeddingUpNat`).
@@ -45,8 +47,9 @@ open CategoryTheory DerivedCategory
 
 namespace CochainComplex.IsKProjective
 
-variable {C : Type*} [Category* C] [Abelian C] [HasDerivedCategory C]
+variable {C : Type*} [Category* C] [Abelian C]
 
+variable [HasDerivedCategory C] in
 /-- Every derived morphism from a K-projective complex is represented by a chain map. -/
 theorem Q_map_surjective (K L : CochainComplex C ℤ) [K.IsKProjective] :
     Function.Surjective (Q.map : (K ⟶ L) → (Q.obj K ⟶ Q.obj L)) := by
@@ -58,6 +61,16 @@ theorem Q_map_surjective (K L : CochainComplex C ℤ) [K.IsKProjective] :
   rw [← cancel_epi ((quotientCompQhIso C).hom.app K),
     ← quotientCompQhIso_hom_naturality, hg]
   simp
+
+attribute [local instance] HasDerivedCategory.standard in
+/-- A map from a K-projective complex lifts up to homotopy through a quasi-isomorphism. -/
+theorem exists_homotopy_comp {K L M : CochainComplex C ℤ} [K.IsKProjective]
+    (f : K ⟶ M) (q : L ⟶ M) [QuasiIso q] : ∃ s : K ⟶ L, Nonempty (Homotopy (s ≫ q) f) := by
+  obtain ⟨s, hs⟩ := Q_map_surjective K L (Q.map f ≫ inv (Q.map q))
+  refine ⟨s, ⟨HomotopyCategory.homotopyOfEq _ _ ((Qh_map_bijective K _).injective ?_)⟩⟩
+  rw [← cancel_mono ((quotientCompQhIso C).hom.app M),
+    quotientCompQhIso_hom_naturality, quotientCompQhIso_hom_naturality]
+  rw [Functor.map_comp, hs, Category.assoc, IsIso.inv_hom_id, Category.comp_id]
 
 end CochainComplex.IsKProjective
 
