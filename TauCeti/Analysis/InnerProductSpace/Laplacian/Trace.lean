@@ -9,6 +9,8 @@ public import Mathlib.Analysis.InnerProductSpace.Laplacian
 public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.Analysis.Calculus.IteratedGradient.Basic
 import Mathlib.Analysis.InnerProductSpace.Trace
+import TauCeti.Analysis.Calculus.FDeriv.Smul
+import TauCeti.Analysis.Calculus.Gradient
 
 /-!
 # The Laplacian as the trace of the Hessian endomorphism
@@ -23,11 +25,17 @@ It is the classical form of the statement that the Laplacian of a Sobolev functi
 `W^{2,p}` is the trace of its weak Hessian, which identifies `Δ` with a bounded linear image of the
 second derivatives in `Lᵖ` estimates.
 
+Since the divergence of a vector field is the trace of its derivative, it follows that the field
+`f ∇g - g ∇f` of Green's second identity has divergence `f Δg - g Δf`.
+
 ## Main declarations
 
 * `TauCeti.laplacian_eq_trace_iteratedGradientChain_one`: `Δ f x = tr (D∇f x)`.
 * `TauCeti.laplacian_eq_trace_fderiv_gradient`: the same identity with `D∇f x` written as
   `fderiv ℝ (∇ f) x`.
+* `ContDiffAt.smul_gradient_sub_smul_gradient`: the field `f ∇g - g ∇f` is `C^m` where `f` and `g`
+  are `C^(m+1)`.
+* `TauCeti.trace_fderiv_smul_gradient_sub_smul_gradient`: `div (f ∇g - g ∇f) = f Δg - g Δf`.
 -/
 
 public section
@@ -68,5 +76,30 @@ theorem laplacian_eq_trace_fderiv_gradient (f : E → ℝ) (x : E) :
     Δ f x = LinearMap.trace ℝ E (fderiv ℝ (∇ f) x : E →ₗ[ℝ] E) := by
   rw [laplacian_eq_trace_iteratedGradientChain_one, iteratedGradientChain_succ,
     iteratedGradientChain_zero]
+
+omit [FiniteDimensional ℝ E] in
+/-- The field `f ∇g - g ∇f` of Green's second identity is `C^m` where `f` and `g` are `C^n`, for
+`m + 1 ≤ n`. -/
+theorem _root_.ContDiffAt.smul_gradient_sub_smul_gradient [CompleteSpace E] {f g : E → ℝ} {x : E}
+    {m n : WithTop ℕ∞} (hf : ContDiffAt ℝ n f x) (hg : ContDiffAt ℝ n g x) (hmn : m + 1 ≤ n) :
+    ContDiffAt ℝ m (fun y ↦ f y • ∇ g y - g y • ∇ f y) x :=
+  have hm : m ≤ n := le_self_add.trans hmn
+  ((hf.of_le hm).smul (hg.gradient_right hmn)).sub ((hg.of_le hm).smul (hf.gradient_right hmn))
+
+/-- **The divergence of the field of Green's second identity**: `div (f ∇g - g ∇f) = f Δg - g Δf`
+at a point where `f` and `g` are `C²`. The divergence is the trace of the derivative. -/
+theorem trace_fderiv_smul_gradient_sub_smul_gradient {f g : E → ℝ} {x : E}
+    (hf : ContDiffAt ℝ 2 f x) (hg : ContDiffAt ℝ 2 g x) :
+    LinearMap.trace ℝ E (fderiv ℝ (fun y ↦ f y • ∇ g y - g y • ∇ f y) x : E →ₗ[ℝ] E) =
+      f x * Δ g x - g x * Δ f x := by
+  have df := hf.differentiableAt two_ne_zero
+  have dg := hg.differentiableAt two_ne_zero
+  have dgf := (hf.gradient_right (m := 1) le_rfl).differentiableAt one_ne_zero
+  have dgg := (hg.gradient_right (m := 1) le_rfl).differentiableAt one_ne_zero
+  rw [fderiv_fun_sub (df.fun_smul dgg) (dg.fun_smul dgf), ContinuousLinearMap.toLinearMap_sub,
+    map_sub, trace_fderiv_smul df dgg, trace_fderiv_smul dg dgf]
+  simp only [← laplacian_eq_trace_fderiv_gradient, ← inner_gradient_left]
+  -- The cross terms `⟪∇f, ∇g⟫` and `⟪∇g, ∇f⟫` cancel.
+  linear_combination real_inner_comm (∇ g x) (∇ f x)
 
 end TauCeti

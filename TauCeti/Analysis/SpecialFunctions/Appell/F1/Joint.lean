@@ -31,7 +31,8 @@ The same shifts work on a neighborhood of each point because the inequalities ar
 
 public section
 
-open Set
+open Filter Set
+open scoped Topology
 
 namespace Complex
 
@@ -91,5 +92,23 @@ theorem _root_.AnalyticAt.regularizedAppellF1 {E : Type*} [NormedAddCommGroup E]
     refine AnalyticAt.prod (analyticAt_pi_iff.2 fun i => ?_) (hx.prod hy)
     fin_cases i <;> simp [ha, hb, hb', hc]
   simpa [Function.comp_def] using (analyticAt_regularizedAppellF1 hp).comp hg
+
+-- Extracted from Complex.regularizedAppellF1_transform_16_16_8 in F1/Transformation.lean.
+/-- An entire function of `(a, c)` agreeing with the regularized Euler integral on
+`0 < Re a < Re c` agrees with the principal regularized Appell function everywhere. -/
+theorem regularizedAppellF1_eq_of_eq_eulerIntegral (a b b' c : ℂ) {x y : ℂ}
+    (h : (x, y) ∈ appellDomain1) {G : ℂ × ℂ → ℂ} (hG : AnalyticOnNhd ℂ G univ)
+    (heq : ∀ p : ℂ × ℂ, 0 < p.1.re → p.1.re < p.2.re →
+      appellF1EulerIntegral p.1 b b' p.2 x y = G p) :
+    regularizedAppellF1 a b b' c x y = G (a, c) := by
+  have hF : AnalyticOnNhd ℂ (fun p : ℂ × ℂ => regularizedAppellF1 p.1 b b' p.2 x y) univ :=
+    fun _ _ => analyticAt_fst.regularizedAppellF1 analyticAt_const analyticAt_const analyticAt_snd
+      analyticAt_const analyticAt_const h
+  have hpos : ∀ᶠ p : ℂ × ℂ in 𝓝 (1, 2), 0 < p.1.re ∧ p.1.re < p.2.re := by
+    apply ((isOpen_lt continuous_const (continuous_re.comp continuous_fst)).inter
+      (isOpen_lt (continuous_re.comp continuous_fst) (continuous_re.comp continuous_snd))).mem_nhds
+    norm_num
+  exact congrFun (hF.eq_of_eventuallyEq hG (hpos.mono fun p hp =>
+    (regularizedAppellF1_eq_eulerIntegral h hp.1 hp.2).trans (heq p hp.1 hp.2))) (a, c)
 
 end Complex

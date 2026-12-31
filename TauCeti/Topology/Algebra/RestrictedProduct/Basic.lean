@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Topology.Algebra.RestrictedProduct.TopologicalSpace
 public import Mathlib.Data.Finset.NoncommProd
+public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.Topology.Algebra.RestrictedProduct.Box
 public import TauCeti.Topology.Algebra.RestrictedProduct.Commute
+import TauCeti.Topology.Algebra.RestrictedProduct.ContinuousRng
 import TauCeti.Topology.Constructions.Pi
 
 /-!
@@ -37,7 +39,12 @@ Dividing an element by its coordinates on a finite set of indices trivialises it
 (`RestrictedProduct.div_prod_mulSingle_apply`). The operation `RestrictedProduct.mulIndicator`
 retains a point on a finite set and takes value one elsewhere. Its empty-set and insertion
 formulas describe the finite multiplicative indicators, which are the products of the components in
-the finite set (`RestrictedProduct.mulIndicator_eq_noncommProd`).
+the finite set (`RestrictedProduct.mulIndicator_eq_noncommProd`). In the commutative case a point is
+the unconditional product of its components (`RestrictedProduct.hasProd_mulSingle`).
+
+For open subgroups `U i`, the everywhere-integral subgroup is also available as an open subgroup
+(`integralOpenSubgroup`), the reference level at which test functions and Haar measures on the
+restricted product are normalized.
 
 Every construction and theorem here is also stated for additive groups (`integralAddSubgroup`,
 `RestrictedProductAddGroup`, `CompactOpenAddSubgroups`, …).
@@ -71,6 +78,15 @@ theorem coeMonoidHom_apply {ι : Type*} {R : ι → Type*} {S : ι → Type*}
   rfl
 
 end RestrictedProduct
+
+/-- A family of open subgroups satisfies the openness condition which makes `Πʳ i, [G i, U i]` a
+topological group. -/
+@[to_additive /-- A family of open additive subgroups satisfies the openness condition which makes
+`Πʳ i, [G i, U i]` a topological additive group. -/]
+instance OpenSubgroup.fact_forall_isOpen {ι : Type*} {G : ι → Type*} [∀ i, Group (G i)]
+    [∀ i, TopologicalSpace (G i)] (U : ∀ i, OpenSubgroup (G i)) :
+    Fact (∀ i, IsOpen (U i : Set (G i))) :=
+  ⟨fun i ↦ (U i).isOpen⟩
 
 namespace TauCeti
 
@@ -141,6 +157,17 @@ theorem mulSingle_mem_integralSubgroupOf_iff [DecidableEq ι] {U V : ∀ i, Subg
   obtain rfl | hj := eq_or_ne j i
   · simpa using hg
   · simp [RestrictedProduct.mulSingle_eq_of_ne _ _ hj]
+
+/-- The projection to the factor `G i` of the subgroup cut out by a family `V` is `V i`. -/
+@[to_additive (attr := simp) /-- The projection to the factor `G i` of the additive subgroup cut out
+by a family `V` is `V i`. -/]
+theorem map_evalMonoidHom_integralSubgroupOf (U V : ∀ i, Subgroup (G i)) (i : ι) :
+    (integralSubgroupOf U V).map (RestrictedProduct.evalMonoidHom G i) = V i := by
+  classical
+  refine le_antisymm ?_ fun g hg ↦ ⟨RestrictedProduct.mulSingle U i g,
+    mulSingle_mem_integralSubgroupOf_iff.2 hg, by simp⟩
+  rintro _ ⟨x, hx, rfl⟩
+  exact (mem_integralSubgroupOf U V x).1 hx i
 
 /-- An element which is `1` at `i` lies in the subgroup cut out by a family `V` if its components
 at the other indices do. -/
@@ -228,6 +255,50 @@ theorem isCompact_integralSubgroup (U : ∀ i, Subgroup (G i))
   rw [← integralSubgroupOf_self]
   exact isCompact_integralSubgroupOf_of_eventually_le U U hK (.of_forall fun _ ↦ le_rfl)
 
+/-- The open subgroup `∏ i, U i` of the restricted product `Πʳ i, [G i, U i]`, consisting of the
+points all of whose coordinates are integral: `integralSubgroup` as an open subgroup. -/
+@[to_additive /-- The open additive subgroup `∏ i, U i` of the restricted product
+`Πʳ i, [G i, U i]`, consisting of the points all of whose coordinates are integral:
+`integralAddSubgroup` as an open additive subgroup. -/]
+def integralOpenSubgroup (U : ∀ i, OpenSubgroup (G i)) :
+    OpenSubgroup (Πʳ i, [G i, (U i : Set (G i))]) where
+  toSubgroup := integralSubgroup fun i ↦ (U i).toSubgroup
+  isOpen' := isOpen_integralSubgroup _ fun i ↦ (U i).isOpen
+
+section IntegralOpenSubgroup
+
+variable {U : ∀ i, OpenSubgroup (G i)}
+
+/-- The subgroup underlying `integralOpenSubgroup U` is `integralSubgroup`. -/
+@[to_additive (attr := simp)
+  /-- The additive subgroup underlying `integralOpenAddSubgroup U` is `integralAddSubgroup`. -/]
+theorem toSubgroup_integralOpenSubgroup :
+    (integralOpenSubgroup U).toSubgroup = integralSubgroup fun i ↦ (U i).toSubgroup :=
+  (rfl)
+
+/-- Membership means that every coordinate belongs to the reference subgroup `U i`. -/
+@[to_additive (attr := simp)]
+theorem mem_integralOpenSubgroup {x : Πʳ i, [G i, (U i : Set (G i))]} :
+    x ∈ integralOpenSubgroup U ↔ ∀ i, x i ∈ U i :=
+  mem_integralSubgroup (fun i ↦ (U i).toSubgroup) x
+
+/-- As a subset of `Πʳ i, [G i, U i]`, `integralOpenSubgroup U` is the coordinate box of `U`. -/
+@[to_additive
+  /-- As a subset of `Πʳ i, [G i, U i]`, `integralOpenAddSubgroup U` is the coordinate box of
+  `U`. -/]
+theorem coe_integralOpenSubgroup_eq_box :
+    (integralOpenSubgroup U : Set (Πʳ i, [G i, (U i : Set (G i))])) =
+      RestrictedProduct.box (fun i ↦ (U i : Set (G i))) :=
+  coe_integralSubgroup_eq_box fun i ↦ (U i).toSubgroup
+
+/-- The open subgroup `∏ i, U i` is compact when every `U i` is. -/
+@[to_additive /-- The open additive subgroup `∏ i, U i` is compact when every `U i` is. -/]
+theorem isCompact_integralOpenSubgroup (hU : ∀ i, IsCompact (U i : Set (G i))) :
+    IsCompact (integralOpenSubgroup U : Set (Πʳ i, [G i, (U i : Set (G i))])) :=
+  isCompact_integralSubgroup (fun i ↦ (U i).toSubgroup) hU
+
+end IntegralOpenSubgroup
+
 /-- A family of compact open additive subgroups, one in each factor. -/
 structure CompactOpenAddSubgroups (G : ι → Type v) [∀ i, AddGroup (G i)]
     [∀ i, TopologicalSpace (G i)] where
@@ -287,21 +358,23 @@ lying in the reference subgroups at every index and vanishing on some finite set
 theorem exists_isOpen_subgroup_subset_of_mem_nhds_one {G : ι → Type*} [∀ i, Group (G i)]
     [∀ i, TopologicalSpace (G i)] [∀ i, DiscreteTopology (G i)] {C : ∀ i, Subgroup (G i)}
     {s : Set (Πʳ i, [G i, (C i : Set (G i))])} (hs : s ∈ 𝓝 1) :
-    ∃ V : Subgroup (Πʳ i, [G i, (C i : Set (G i))]),
-      IsOpen (SetLike.coe V) ∧ SetLike.coe V ⊆ s := by
+    ∃ (T : Finset ι) (V : Subgroup (Πʳ i, [G i, (C i : Set (G i))])),
+      (∀ z, z ∈ V ↔ (∀ i, z i ∈ C i) ∧ ∀ i ∈ T, z i = 1) ∧
+        IsOpen (SetLike.coe V) ∧ SetLike.coe V ⊆ s := by
   classical
   obtain ⟨T, hT⟩ := exists_finset_forall_mem_of_mem_nhds_one hs
-  refine ⟨integralSubgroupOf C fun i ↦ if i ∈ T then ⊥ else C i,
-    isOpen_integralSubgroupOf_of_eventually_le C _ (fun _ ↦ isOpen_discrete _)
-      (Filter.Eventually.mono (T.finite_toSet.compl_mem_cofinite : ∀ᶠ i in cofinite, i ∉ T)
-        fun i hi ↦ by split_ifs with h'; exacts [absurd h' hi, le_rfl]),
-    fun z hz ↦ hT z (fun i ↦ ?_) fun i hi ↦ ?_⟩
-  · have hzi := (mem_integralSubgroupOf _ _ z).mp hz i
-    split_ifs at hzi
-    · rw [Subgroup.mem_bot.mp hzi]
-      exact one_mem _
-    · exact hzi
-  · simpa only [hi, ite_true, Subgroup.mem_bot] using (mem_integralSubgroupOf _ _ z).mp hz i
+  -- `V` is cut out by the trivial subgroup on `T` and by the reference subgroup off `T`.
+  have hV (z : Πʳ i, [G i, (C i : Set (G i))]) :
+      z ∈ integralSubgroupOf C (fun i ↦ if i ∈ T then ⊥ else C i) ↔
+        (∀ i, z i ∈ C i) ∧ ∀ i ∈ T, z i = 1 := by
+    rw [mem_integralSubgroupOf, ← forall_and]
+    refine forall_congr' fun i ↦ ?_
+    by_cases hi : i ∈ T
+    · simpa [hi] using fun h : z i = 1 ↦ h ▸ one_mem (C i)
+    · simp [hi]
+  exact ⟨T, _, hV, isOpen_integralSubgroupOf_of_eventually_le C _ (fun _ ↦ isOpen_discrete _)
+      (T.eventually_cofinite_notMem.mono fun i hi ↦ by simp [hi]),
+    fun z hz ↦ hT z ((hV z).1 hz).1 ((hV z).1 hz).2⟩
 
 /-- Dividing `y` by its coordinates at a finite set `T` of indices leaves an element equal to `1`
 on `T` and agreeing with `y` off `T`. -/
@@ -377,6 +450,35 @@ theorem mulIndicator_eq_noncommProd [∀ i, Monoid (G i)] [∀ i, SubmonoidClass
   | empty => simp
   | insert i S hi ih =>
     rw [mulIndicator_insert x hi, ih, Finset.noncommProd_insert_of_notMem _ _ _ _ hi]
+
+/-- An element of a restricted product is the limit of its multiplicative indicators on finite
+sets. -/
+@[to_additive /-- An element of a restricted product is the limit of its indicators on finite
+sets. -/]
+theorem tendsto_mulIndicator_atTop [∀ i, One (G i)] [∀ i, OneMemClass (A i) (G i)]
+    [∀ i, TopologicalSpace (G i)] (x : Πʳ i, [G i, B i]) :
+    Tendsto (fun S : Finset ι ↦ x.mulIndicator S) atTop (𝓝 x) := by
+  -- The indicators lie in the reference sets wherever `x` does.
+  refine (TauCeti.tendsto_restrictedProduct_iff_of_eventually_mem
+    (le_principal_iff.mpr x.eventually) (.of_forall fun S i hi ↦ ?_)).mpr fun i ↦ ?_
+  · rw [mulIndicator_apply]
+    split_ifs
+    exacts [hi, one_mem _]
+  · refine tendsto_const_nhds.congr' ?_
+    filter_upwards [eventually_ge_atTop {i}] with S hS
+    rw [mulIndicator_apply, ite_eq_left (hS (Finset.mem_singleton_self i))]
+
+/-- **An element of a restricted product is the product of its components**: `x` is the
+unconditional product of the elements `mulSingle B i (x i)` supported at one index. -/
+@[to_additive /-- **An element of a restricted product is the sum of its components**: `x` is the
+unconditional sum of the elements `single B i (x i)` supported at one index. -/]
+theorem hasProd_mulSingle [∀ i, CommMonoid (G i)] [∀ i, SubmonoidClass (A i) (G i)]
+    [∀ i, TopologicalSpace (G i)] (x : Πʳ i, [G i, B i]) :
+    HasProd (fun i ↦ mulSingle B i (x i)) x := by
+  have h (S : Finset ι) : ∏ i ∈ S, mulSingle B i (x i) = x.mulIndicator S := by
+    rw [mulIndicator_eq_noncommProd, Finset.noncommProd_eq_prod]
+  rw [HasProd, SummationFilter.unconditional_filter, funext h]
+  exact tendsto_mulIndicator_atTop x
 
 end MulIndicator
 

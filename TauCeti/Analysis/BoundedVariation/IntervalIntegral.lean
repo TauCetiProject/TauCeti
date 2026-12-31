@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.BoundedVariation
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.ContinuousOn
+import TauCeti.Topology.EMetricSpace.VariationOnFromTo
+import TauCeti.MeasureTheory.Integral.ComapSubtype
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
@@ -15,6 +18,8 @@ A function of bounded variation on `[a, b]` with values in a normed group is int
 (`BoundedVariationOn.intervalIntegrable`, in `Mathlib.Analysis.BoundedVariation`). Here we bound
 the distance between such a function and its mean on `[a, b]` by its variation there, and record
 that a function of locally bounded variation on an open set is locally integrable there.
+We also prove local integrability along a set of full measure
+(`LocallyBoundedVariationOn.locallyIntegrable_of_ae_mem`).
 
 ## Main results
 
@@ -65,3 +70,46 @@ theorem LocallyBoundedVariationOn.locallyIntegrableOn {E : Type*} [NormedAddComm
     mem_nhdsWithin_of_mem_nhds (Ioc_mem_nhds (by linarith) (by linarith)),
     ((hf _ _ (hsub (left_mem_Icc.mpr hle)) (hsub (right_mem_Icc.mpr hle))).intervalIntegrable
       (by simpa only [uIcc_of_le hle] using subset_inter hsub subset_rfl)).1⟩
+
+open MeasureTheory
+
+namespace LocallyBoundedVariationOn
+
+variable {E : Type*} [NormedAddCommGroup E]
+
+/-- A function on the line of locally bounded variation along a set `S` of full measure is locally
+integrable. -/
+theorem locallyIntegrable_of_ae_mem {μ : Measure ℝ} [IsLocallyFiniteMeasure μ]
+    [μ.IsOpenPosMeasure] {H : ℝ → E} {S : Set ℝ} (hH : LocallyBoundedVariationOn H S)
+    (hS : ∀ᵐ x ∂μ, x ∈ S) : LocallyIntegrable H μ := by
+  obtain ⟨x₀, hx₀⟩ := (Measure.dense_of_ae hS).nonempty
+  -- `H` is continuous along `S` outside a countable set `N`, as its variation function is.
+  set N := {x ∈ S | ¬ContinuousWithinAt H S x}
+  have hN : N.Countable := by
+    have h := (variationOnFromTo.monotoneOn hH hx₀).countable_not_continuousWithinAt
+    refine h.mono ?_
+    rintro x ⟨hxS, hx⟩
+    exact ⟨hxS, fun h' ↦
+      hx ((hH.continuousWithinAt_variationOnFromTo_iff hx₀ hxS).1 h')⟩
+  have hc : ContinuousOn H (S \ N) := fun x hx ↦
+    (not_not.1 fun h ↦ hx.2 ⟨hx.1, h⟩ : ContinuousWithinAt H S x).mono sdiff_subset
+  have hm : AEStronglyMeasurable H μ := by
+    rw [← Measure.restrict_univ (μ := μ), ← union_compl_self N, aestronglyMeasurable_union_iff]
+    constructor
+    · have := hN.to_subtype
+      rw [aestronglyMeasurable_restrict_iff_comap_subtypeVal hN.measurableSet]
+      exact .of_discrete
+    · exact hc.comp_aestronglyMeasurable aestronglyMeasurable_id
+        ((ae_restrict_of_ae hS).and (ae_restrict_mem hN.measurableSet.compl))
+  intro x
+  obtain ⟨a, ha, hax⟩ := (Measure.dense_of_ae hS).exists_lt x
+  obtain ⟨b, hb, hxb⟩ := (Measure.dense_of_ae hS).exists_gt x
+  refine ⟨Icc a b, Icc_mem_nhds hax hxb, Measure.integrableOn_of_bounded
+    isCompact_Icc.measure_lt_top.ne hm (M := ‖H a‖ + (eVariationOn H (S ∩ Icc a b)).toReal) ?_⟩
+  filter_upwards [ae_restrict_of_ae hS, ae_restrict_mem measurableSet_Icc] with y hy hy'
+  refine (norm_le_norm_add_norm_sub' (H y) (H a)).trans ?_
+  rw [← dist_eq_norm]
+  exact add_le_add_right ((hH a b ha hb).dist_le ⟨hy, hy'⟩
+    ⟨ha, left_mem_Icc.2 (hax.trans hxb).le⟩) _
+
+end LocallyBoundedVariationOn

@@ -10,14 +10,18 @@ public import TauCeti.NumberTheory.ModularForms.Norm.Cusps
 public import TauCeti.NumberTheory.Modular.ConjugateTranslation
 import Mathlib.Algebra.GCDMonoid.Nat
 import TauCeti.Data.Nat.GCD
+import TauCeti.RingTheory.Coprime.Lemmas
 
 /-!
-# Cusp widths of `Γ₀(N)`
+# Cusp widths of `Γ₀(N)` and `Γ₁(N)`
 
 At the cusp `γ ∞ = a / c` represented by `γ = [a,b;c,d] ∈ SL₂(ℤ)`, the width of `Γ₀(N)` is
 `TauCeti.cuspWidthGamma0 N γ = N / gcd(N,c²)`. The formula holds at every positive level and
 every integral representative, including infinity and negative denominators. Since
 `-I ∈ Γ₀(N)`, the full-coset translation width is also the classical projective cusp width.
+
+For `Γ₁(N)` the strict width is `N / gcd(c,N)`, even at an irregular cusp where the
+projective width is smaller.
 
 The translation-membership criterion is stated for integer exponents, and the
 width formula uses the existing `CuspTranslationOrbit` carrier. This supplies the
@@ -46,7 +50,7 @@ generator modulo `N` depend only on the `Γ₀(N)`-orbit of the cusp (see also
 
 ## References
 
-* F. Diamond and J. Shurman, *A First Course in Modular Forms*, §2.4.
+* F. Diamond and J. Shurman, *A First Course in Modular Forms*, §§2.4, 3.2.
 -/
 
 public section
@@ -74,6 +78,23 @@ theorem conj_T_zpow_mem_Gamma1_iff (N : ℕ) (γ : SL(2, ℤ)) (j : ℤ) :
   simp only [of_apply, cons_val', cons_val_zero, cons_val_one, empty_val', cons_val_fin_one,
     Int.cast_sub, Int.cast_add, Int.cast_one, sub_eq_self, add_eq_left, neg_mul, Int.cast_neg,
     neg_eq_zero, ZMod.intCast_zmod_eq_zero_iff_dvd _ N, and_self_left]
+
+/-- A translation at the cusp of `γ` belongs to Γ₁(N) exactly when its exponent is a multiple
+of the strict width N / gcd(c,N), where c is the lower left entry of `γ`. -/
+theorem conj_T_zpow_mem_Gamma1_iff_div_gcd_dvd (N : ℕ) [NeZero N] (γ : SL(2, ℤ)) (j : ℤ) :
+    γ * ModularGroup.T ^ j * γ⁻¹ ∈ Gamma1 N ↔ ((N / Int.gcd (γ 1 0) N : ℕ) : ℤ) ∣ j := by
+  rw [conj_T_zpow_mem_Gamma1_iff, mul_right_comm, sq, ← mul_assoc]
+  have h : (N : ℤ) ∣ j * γ 1 0 ↔ ((N / Int.gcd (γ 1 0) N : ℕ) : ℤ) ∣ j := by
+    rw [Int.natCast_dvd, Int.natAbs_mul, Int.natCast_dvd, Int.gcd_eq_natAbs_gcd_natAbs,
+      Int.natAbs_natCast, Nat.gcd_comm, mul_comm, Nat.dvd_mul_left_iff_div_gcd_dvd (NeZero.ne N)]
+  rw [← h]
+  exact ⟨fun ⟨ha, hc⟩ ↦ (γ.isCoprime_col 0).dvd_of_dvd_mul_right_of_dvd_mul_right ha hc,
+    fun hd ↦ ⟨hd.mul_right _, hd.mul_right _⟩⟩
+
+/-- The strict width criterion for nonnegative translation exponents. -/
+theorem conj_T_pow_mem_Gamma1_iff (N : ℕ) [NeZero N] (γ : SL(2, ℤ)) (m : ℕ) :
+    γ * ModularGroup.T ^ m * γ⁻¹ ∈ Gamma1 N ↔ N / Int.gcd (γ 1 0) N ∣ m := by
+  rw [← zpow_natCast, conj_T_zpow_mem_Gamma1_iff_div_gcd_dvd, Int.natCast_dvd_natCast]
 
 /-- **The width of the cusp `γ ∞` of `Γ₀(N)`**: `N / gcd(N,c²)` for `c = γ₁₀` the lower-left
 entry of `γ`, so that `γ ∞ = a / c`. At positive level, the translations in `Γ₀(N)` fixing
@@ -214,8 +235,7 @@ theorem Gamma0Map_cuspGeneratorGamma0_one (N : ℕ) :
 theorem cuspGeneratorGamma0_smul_smul (N : ℕ) (γ : SL(2, ℤ)) (z : UpperHalfPlane) :
     (cuspGeneratorGamma0 N γ : SL(2, ℤ)) • γ • z =
       γ • ((cuspWidthGamma0 N γ : ℝ) +ᵥ z) := by
-  rw [coe_cuspGeneratorGamma0, mul_smul, mul_smul, inv_smul_smul,
-    UpperHalfPlane.modular_T_zpow_smul, Int.cast_natCast]
+  rw [coe_cuspGeneratorGamma0, Matrix.SpecialLinearGroup.conj_T_zpow_smul_smul, Int.cast_natCast]
 
 /-- The generator of `h γ M`, for `h ∈ Γ₀(N)` and `M` fixing `∞`, is the conjugate of the
 generator of `γ` by `h`. -/
@@ -253,6 +273,17 @@ theorem cuspTranslationOrbitWidth_Gamma0 (N : ℕ) [NeZero N] (γ : SL(2, ℤ)) 
   rw [cuspTranslationOrbitWidth_mk_dvd_iff, ← zpow_natCast]
   simpa only [inv_inv, cuspWidthGamma0_inv, Int.natCast_dvd_natCast] using
     conj_T_zpow_mem_Gamma0_iff_cuspWidthGamma0_dvd N γ⁻¹ (m : ℤ)
+
+/-- The strict width of the translation orbit of the coset of `γ⁻¹`, representing `γ ∞`. -/
+@[simp↓ high]
+theorem cuspTranslationOrbitWidth_Gamma1 (N : ℕ) [NeZero N] (γ : SL(2, ℤ)) :
+    cuspTranslationOrbitWidth
+      (⟦(QuotientGroup.mk ((mapGL ℝ).rangeRestrict γ⁻¹) :
+        𝒮ℒ ⧸ ((Gamma1 N).map (mapGL ℝ)).subgroupOf 𝒮ℒ)⟧ :
+          CuspTranslationOrbit ((Gamma1 N).map (mapGL ℝ))) =
+      N / Int.gcd (γ 1 0) N := by
+  refine Nat.dvd_right_iff_eq.mp fun m ↦ ?_
+  rw [cuspTranslationOrbitWidth_mk_dvd_iff, inv_inv, conj_T_pow_mem_Gamma1_iff]
 
 end ModularForm
 

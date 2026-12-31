@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.GroupScheme.Diagonalizable.Product
 public import TauCeti.AlgebraicGeometry.GroupScheme.Diagonalizable.Smooth
 public import Mathlib.AlgebraicGeometry.Sites.Fpqc
-import TauCeti.AlgebraicGeometry.Descent.Fppf
+import TauCeti.AlgebraicGeometry.Descent.Fppf.Basic
 import TauCeti.AlgebraicGeometry.Descent.MorphismProperty
 import TauCeti.AlgebraicGeometry.GroupScheme.FppfLocal
 import TauCeti.AlgebraicGeometry.Morphisms.Affine.TargetLocal

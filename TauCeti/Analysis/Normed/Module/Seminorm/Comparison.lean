@@ -29,6 +29,8 @@ family of seminorms near a point of the parameter space.
 * `TauCeti.exists_eventually_forall_norm_le_mul_seminorm`: on a proper space, if one member of a
   continuous family of seminorms vanishes only on vectors of norm zero, then constant multiples of
   the nearby ones bound the norm.
+* `TauCeti.eventually_forall_abs_sub_seminorm_le`: on a proper space, a continuous family of
+  seminorms varies continuously uniformly on the unit ball.
 -/
 
 public section
@@ -158,6 +160,34 @@ theorem exists_eventually_forall_norm_le_mul_seminorm [ProperSpace E]
   obtain ⟨a, ha, ha₁, ha₂, -⟩ := rescale_to_shell_semi_normed hc one_pos hv
   have h := ha₁.le.trans (hx (a • v) ⟨mem_closedBall_zero_iff.2 ha₁.le, ha₂⟩).le
   rw [norm_smul, map_smul_eq_mul, mul_left_comm] at h
+  exact le_of_mul_le_mul_left h (norm_pos_iff.2 ha)
+
+/-- Let `p x` be seminorms on a proper normed space `E` such that `p x v` is continuous in `(x, v)`
+at `(x₀, v)` for every `v`. Then `p x` converges to `p x₀` uniformly on the unit ball as `x` tends
+to `x₀`. -/
+theorem eventually_forall_abs_sub_seminorm_le [ProperSpace E]
+    (hp : ∀ v, ContinuousAt (fun w : X × E ↦ p w.1 w.2) (x₀, v)) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ x in 𝓝 x₀, ∀ v, |p x v - p x₀ v| ≤ ε * ‖v‖ := by
+  obtain ⟨c, hc⟩ := NormedField.exists_one_lt_norm 𝕜
+  have hev : ∀ᶠ x in 𝓝 x₀, ∀ v ∈ Metric.closedBall (0 : E) 1, |p x v - p x₀ v| < ε / ‖c‖ :=
+    (isCompact_closedBall 0 1).eventually_forall_of_forall_eventually fun v _ ↦ by
+      have h₀ : ContinuousAt (fun w : X × E ↦ p x₀ w.2) (x₀, v) :=
+        (hp v).comp (x := (x₀, v)) (f := fun w : X × E ↦ (x₀, w.2)) (by fun_prop)
+      exact ((hp v).sub h₀).abs.eventually_lt continuousAt_const (by simpa using by positivity)
+  -- The bound extends from the unit ball by homogeneity; vectors of norm zero need continuity.
+  obtain ⟨C, -, hC⟩ := (hp 0).exists_eventually_forall_seminorm_le_mul_norm
+  filter_upwards [hev, hC] with x hx hCx v
+  by_cases hv : ‖v‖ = 0
+  · have h₁ : p x v = 0 := le_antisymm (by simpa [hv] using hCx v) (apply_nonneg _ _)
+    have h₂ : p x₀ v = 0 :=
+      le_antisymm (by simpa [hv] using hC.self_of_nhds v) (apply_nonneg _ _)
+    simp [h₁, h₂, hv]
+  obtain ⟨a, ha, ha₁, ha₂, -⟩ := rescale_to_shell_semi_normed hc one_pos hv
+  have h : |p x (a • v) - p x₀ (a • v)| ≤ ε * ‖a • v‖ :=
+    (hx _ (mem_closedBall_zero_iff.2 ha₁.le)).le.trans
+      ((div_eq_mul_one_div ε ‖c‖).trans_le (by gcongr))
+  rw [map_smul_eq_mul, map_smul_eq_mul, ← mul_sub, abs_mul, abs_norm, norm_smul,
+    mul_left_comm] at h
   exact le_of_mul_le_mul_left h (norm_pos_iff.2 ha)
 
 end ContinuousFamily

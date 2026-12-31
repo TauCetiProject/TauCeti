@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import TauCeti.MeasureTheory.Integral.Pettis.Basic
 public import TauCeti.RepresentationTheory.Continuous.Basic
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
@@ -25,12 +26,14 @@ average `∫ g, π g v ∂μ` of any orbit is a fixed vector.
 
 * `ContRepresentation.integral_apply_inv_smul_smul`: equivariance of the integral average
   `y ↦ ∫ g, σ g (c (g⁻¹ • y)) ∂μ`.
-* `ContRepresentation.integral_apply_mem_invariants`: the average of an orbit is fixed.
+* `ContRepresentation.integral_apply_mem_invariants`: the Bochner average of an orbit is fixed.
+* `ContRepresentation.pettisIntegral_apply_mem_invariants`: the Pettis average of a monoid orbit
+  is fixed under a left invariant measure.
 -/
 
 public section
 
-open MeasureTheory
+open MeasureTheory TauCeti
 
 namespace ContRepresentation
 
@@ -60,5 +63,25 @@ theorem integral_apply_mem_invariants {𝕜 G V : Type*} [RCLike 𝕜] [Group G]
     [NormedSpace 𝕜 V] [NormedSpace ℝ V] (π : ContRepresentation 𝕜 G V) (v : V) :
     ∫ g, π g v ∂μ ∈ π.invariants :=
   fun h ↦ (integral_apply_inv_smul_smul (X := G) μ π (fun _ ↦ v) h 1).symm
+
+/-- The Pettis average of an orbit for a left invariant measure is fixed. As for the
+Bochner average, this includes the zero value assigned to a nonintegrable orbit. -/
+theorem pettisIntegral_apply_mem_invariants {𝕜 G V : Type*} [RCLike 𝕜] [Monoid G]
+    [MeasurableSpace G] [MeasurableConstSMul G G] [NormedAddCommGroup V] [NormedSpace 𝕜 V]
+    (π : ContRepresentation 𝕜 G V) (μ : Measure G) [μ.IsMulLeftInvariant] (ξ : V) :
+    pettisIntegral 𝕜 μ (fun g ↦ π g ξ) ∈ π.invariants := by
+  by_cases h : PettisIntegrable 𝕜 (fun g ↦ π g ξ) μ
+  · intro g
+    refine (h.pettisIntegral_eq_iff.2 fun f ↦ ?_).symm
+    refine (h.strongDual_apply_pettisIntegral (f.comp (π g))).trans ?_
+    have hm : Measurable (fun k : G ↦ g * k) := by
+      simpa only [smul_eq_mul] using measurable_const_smul (α := G) g
+    have he := integral_map (μ := μ) hm.aemeasurable (f := fun k ↦ f (π k ξ))
+      (by rw [map_mul_left_eq_self]
+          exact (h.weaklyIntegrable.integrable_apply f).aestronglyMeasurable)
+    rw [map_mul_left_eq_self] at he
+    simpa only [ContinuousLinearMap.comp_apply, map_mul, mul_apply_eq_comp] using he.symm
+  · rw [pettisIntegral_undef h]
+    exact Submodule.zero_mem _
 
 end ContRepresentation

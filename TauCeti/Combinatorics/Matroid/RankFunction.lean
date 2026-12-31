@@ -9,6 +9,7 @@ public import Mathlib.Combinatorics.Matroid.IndepAxioms
 public import Mathlib.Combinatorics.Matroid.Rank.ENat
 public import TauCeti.Order.Lattice.Submodular
 import Mathlib.Data.Finset.Interval
+import TauCeti.Combinatorics.Matroid.Uniform
 
 /-!
 # Rank functions of matroids
@@ -21,9 +22,8 @@ import Mathlib.Data.Finset.Interval
 `TauCeti.exists_matroid_eRk_eq_iff_local` thus tests for a rank function using only the empty
 set and insertions of one or two elements.
 Three examples show that the global axioms are independent. On any nonempty type,
-`TauCeti.exists_matroid_eRk_eq_min_card_one` gives a matroid whose bases are exactly the
-singletons, and `TauCeti.not_injective_matroid_eRk` shows that even the ranks of all sets
-do not determine the matroid.
+`TauCeti.not_injective_matroid_eRk` shows that even the ranks of all sets do not determine the
+matroid.
 
 ## References
 
@@ -139,27 +139,6 @@ end Local
 
 /-! ## Examples -/
 
-/-- On a nonempty type there is a matroid with finite-set ranks `min S.card 1` whose bases
-are exactly the singletons. -/
-theorem exists_matroid_eRk_eq_min_card_one (α : Type*) [Nonempty α] :
-    ∃ M : Matroid α, (∀ S : Finset α, M.eRk (S : Set α) = ↑(min S.card 1)) ∧
-      ∀ B, M.IsBase B ↔ ∃ e, B = {e} := by
-  classical
-  obtain ⟨M, hM⟩ := (exists_matroid_eRk_eq_iff_local (r := fun S : Finset α ↦ min S.card 1)).mpr
-    ⟨by simp, fun S e ↦ by simp, fun S e f he _ ↦ by simpa using he⟩
-  have hbase (e : α) : M.IsBase {e} := by
-    have hi : M.Indep {e} := by
-      rw [Matroid.indep_singleton, ← Matroid.eRk_singleton_eq_one_iff]
-      simpa using hM {e}
-    refine hi.isBase_of_forall_insert fun f hf h ↦ ?_
-    have hfe : f ≠ e := by simpa using hf.2
-    simpa [h.eRk_eq_encard, Set.encard_pair hfe] using hM {f, e}
-  refine ⟨M, hM, fun B ↦ ⟨fun hB ↦ ?_, ?_⟩⟩
-  · obtain ⟨e⟩ := ‹Nonempty α›
-    rw [← Set.encard_eq_one, hB.encard_eq_encard_of_isBase (hbase e), Set.encard_singleton]
-  · rintro ⟨e, rfl⟩
-    exact hbase e
-
 /-- Giving rank one only to the pair violates submodularity even though the function is
 monotone and bounded by cardinality. -/
 example :
@@ -177,9 +156,10 @@ example {α : Type*} [DecidableEq α] (e : α) :
     let r : Finset α → ℕ := fun S ↦ 2 * min S.card 1
     Monotone r ∧ IsSubmodular r ∧ r {e} = 2 ∧ ({e} : Finset α).card < r {e} := by
   intro r
-  have : Nonempty α := ⟨e⟩
-  obtain ⟨M, hM, -⟩ := exists_matroid_eRk_eq_min_card_one α
-  obtain ⟨-, hmono, hsub⟩ := exists_matroid_eRk_eq_iff.mp ⟨M, hM⟩
+  obtain ⟨-, hmono, hsub⟩ := exists_matroid_eRk_eq_iff (r := fun S : Finset α ↦ min S.card 1).mp
+    ⟨.uniformOn .univ 1, fun S ↦ by
+      simpa [Set.encard_coe_eq_coe_finsetCard] using
+        ((Nat.mono_cast (α := ℕ∞)).map_min (a := S.card) (b := 1)).symm⟩
   exact ⟨hmono.const_mul' 2, by simpa only [r, two_mul] using hsub.add hsub, by simp [r]⟩
 
 /-- Giving rank one only to singletons on a two-element type violates monotonicity. -/

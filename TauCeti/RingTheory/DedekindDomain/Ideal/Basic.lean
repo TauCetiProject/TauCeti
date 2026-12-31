@@ -50,7 +50,11 @@ large finite set of primes. These constructions use only ideal arithmetic, indep
 An element is a unit modulo a nonzero ideal `I` exactly when it lies in no nonzero prime (point of
 `HeightOneSpectrum`) containing `I`
 (`Ideal.Quotient.isUnit_mk_iff_forall_heightOneSpectrum_notMem`, in any commutative ring); this is
-the nonzero-ideal case of `Ideal.Quotient.isUnit_mk_iff_forall_isPrime`.
+the nonzero-ideal case of `Ideal.Quotient.isUnit_mk_iff_forall_isPrime`. In the same way, an
+element and a nonzero element are coprime exactly when no nonzero prime contains both
+(`IsDedekindDomain.HeightOneSpectrum.isCoprime_iff_forall_notMem_or_notMem`, in any commutative
+ring); this reads the coprimality of two polynomials, such as the invariants `c₄` and `Δ` of a
+Weierstrass equation over `k[t]`, as a condition at every closed point.
 A nonzero ideal of a Noetherian commutative ring in which every nonzero prime ideal is maximal
 (`Ring.DimensionLEOne`) lies in only finitely many nonzero prime ideals
 (`Ideal.finite_heightOneSpectrum_le`), and so does a nonzero element
@@ -269,6 +273,26 @@ end Units
 end Ideal
 
 namespace IsDedekindDomain.HeightOneSpectrum
+
+section Coprime
+
+variable {R : Type*} [CommRing R]
+
+/-- **Coprimality at the nonzero primes.** In a commutative ring, an element `a` and a nonzero
+element `b` are coprime exactly when no nonzero prime ideal contains both of them. For a Dedekind
+domain these are the height-one primes. The hypothesis `b ≠ 0` is needed: in a field there are no
+height-one primes, but `0` and `0` are not coprime. -/
+theorem isCoprime_iff_forall_notMem_or_notMem {a b : R} (hb : b ≠ 0) :
+    IsCoprime a b ↔ ∀ v : HeightOneSpectrum R, a ∉ v.asIdeal ∨ b ∉ v.asIdeal := by
+  refine ⟨fun h v ↦ (em (a ∈ v.asIdeal)).symm.imp id
+    fun ha ↦ Ideal.IsPrime.notMem_of_isCoprime_of_mem h ha, fun h ↦ ?_⟩
+  -- a prime containing `a` and `b` is nonzero, as it contains `b`
+  refine (Ideal.isCoprime_span_singleton_iff a b).1 <| Ideal.coprime_of_no_prime_ge
+    fun P ha hbP hP ↦ ?_
+  rw [Ideal.span_singleton_le_iff_mem] at ha hbP
+  exact (h ⟨P, hP, fun h0 ↦ hb (by simpa [h0] using hbP)⟩).elim (· ha) (· hbP)
+
+end Coprime
 
 section PrimeIdealPow
 

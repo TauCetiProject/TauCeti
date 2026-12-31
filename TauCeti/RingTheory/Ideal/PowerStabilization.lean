@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Artinian.Defs
 public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.Ideal.Operations
 public import TauCeti.Algebra.Algebra.Operations
+import Mathlib.RingTheory.Artinian.Module
 import Mathlib.RingTheory.Finiteness.Ideal
 import Mathlib.RingTheory.Finiteness.Nakayama
 
@@ -25,6 +27,8 @@ generated nonzero proper ideal strictly decrease (`Ideal.pow_strictAnti`), by Na
 In Wedhorn's proof of Proposition 7.49(2) such an `i` is produced from a finitely generated `I` by
 localizing at `1 + I`; that step is not part of this file.
 
+The powers of an ideal of a commutative Artinian ring always stabilize, so some power is idempotent.
+
 ## Main results
 
 * `Ideal.pow_succ_eq_pow_of_forall_mul_eq_zero`: an `i ∈ I` whose `1 + i` annihilates `I ^ n`
@@ -32,6 +36,8 @@ localizing at `1 + I`; that step is not part of this file.
 * `Ideal.pow_eq_pow_of_forall_mul_eq_zero`: hence `I ^ k = I ^ n` for all `k ≥ n`.
 * `Ideal.pow_strictAnti`: in a commutative ring without zero divisors, the powers of a finitely
   generated nonzero proper ideal strictly decrease.
+* `Ideal.exists_isIdempotentElem_pow`: in a commutative Artinian ring, some power `I ^ (n + 2)` is
+  idempotent.
 
 ## References
 
@@ -78,5 +84,14 @@ theorem pow_strictAnti {R : Type*} [CommRing R] [NoZeroDivisors R] {I : Ideal R}
   obtain ⟨x, hx, hx0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot (pow_ne_zero n h0)
   have hr0 : r = 0 := (mul_eq_zero.mp (hr x hx)).resolve_right hx0
   exact htop (Ideal.eq_top_of_isUnit_mem _ (by simpa [hr0] using hr1) isUnit_one.neg)
+
+/-- For every ideal `I` of a commutative Artinian ring, some power `I ^ (n + 2)` is idempotent. -/
+theorem exists_isIdempotentElem_pow {A : Type*} [CommRing A] [IsArtinianRing A] (I : Ideal A) :
+    ∃ n, IsIdempotentElem (I ^ (n + 2)) := by
+  obtain ⟨n, hn⟩ := IsArtinian.monotone_stabilizes (R := A) (M := A)
+    ⟨fun n ↦ OrderDual.toDual (I ^ n), fun _ _ h ↦ Ideal.pow_le_pow_right h⟩
+  have hn' (m : ℕ) (hm : n ≤ m) : I ^ n = I ^ m := OrderDual.toDual_inj.1 (hn m hm)
+  exact ⟨n, by
+    rw [IsIdempotentElem, ← pow_add, ← hn' (n + 2) (by omega), ← hn' _ (by omega)]⟩
 
 end Ideal
