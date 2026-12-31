@@ -20,7 +20,7 @@ The formula gives an explicit neck-cutting coproduct over arbitrary commutative
 base rings. It uses the actual top-Schur sphere trace, without inverting a
 discriminant or imposing separability. The handle element of this Frobenius structure
 (`singleLabelCoalgebra`) is `σ⁻¹ P_N'(c₁)`, the inverse unit times the class of the
-derivative of the circle polynomial (`handleElem_singleLabel`).
+derivative of the circle polynomial (`singleLabelEquiv_handleElem`).
 
 The complementary-alphabet convention follows H. Wu, *Equivariant colored
 sl(N)-homology for links*, arXiv:1002.2662v2, Theorem 2.10 and Remark 2.11.
@@ -217,7 +217,7 @@ theorem singleLabel_comul (hN : 0 < N) (σ : (MvPolynomial (Fin N) R)ˣ)
 
 /-- The handle element of the one-labelled circle algebra, for the sphere trace normalized by `σ`,
 is `σ⁻¹ P_N'(c₁)`, the inverse unit times the class of the derivative of the circle polynomial. -/
-theorem handleElem_singleLabel (hN : 0 < N) (σ : (MvPolynomial (Fin N) R)ˣ) :
+theorem singleLabelEquiv_handleElem (hN : 0 < N) (σ : (MvPolynomial (Fin N) R)ˣ) :
     letI := singleLabelCoalgebra R N hN σ
     singleLabelEquiv R N hN (Coalgebra.handleElem (MvPolynomial (Fin N) R) (CircleAlgebra R N 1)) =
       ((σ⁻¹ : (MvPolynomial (Fin N) R)ˣ) : MvPolynomial (Fin N) R) •

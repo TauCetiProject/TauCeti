@@ -55,8 +55,8 @@ types; no statement about embedded surfaces or about link cobordisms is made her
 * `TauCeti.SurfaceType.adjoinRootEval_orientable_succ_mk_of_eq_prod`: the formula at the roots.
 * `TauCeti.CircleAlgebra.barNatanEval_singleLabel`: comparison with the Chern presentation of the
   universal one-labelled circle, for every normalization `σ` of the sphere.
-* `TauCeti.CircleAlgebra.aeval_esymm_adjoinRootEval_singleLabelPolynomial_one`: the universal
-  value of a surface of positive genus in terms of `N` independent roots.
+* `TauCeti.CircleAlgebra.aeval_esymm_adjoinRootEval_singleLabelPolynomial_orientable_succ_one`: the
+  universal value of a surface of positive genus in terms of `N` independent roots.
 * `TauCeti.CircleAlgebra.adjoinRootEval_singleLabelPolynomial_two_one_of_odd`,
   `TauCeti.SurfaceType.adjoinRootEval_X_sq_sub_C_one_of_odd`: the rank-two values.
 
@@ -249,7 +249,7 @@ theorem adjoinRootEval_singleLabelPolynomial_orientable_one_one :
 /-- **Surfaces of positive genus in independent roots.** Under `e_k ↦ e_k(X₁, …, X_N)` the
 universal value of the undecorated one-labelled surface of genus `n + 1` becomes
 `∑ᵢ (∏_{j ≠ i} (Xᵢ - Xⱼ))^n`. -/
-theorem aeval_esymm_adjoinRootEval_singleLabelPolynomial_one (n : ℕ) :
+theorem aeval_esymm_adjoinRootEval_singleLabelPolynomial_orientable_succ_one (n : ℕ) :
     MvPolynomial.aeval (fun i : Fin N ↦ MvPolynomial.esymm (Fin N) R (i.val + 1))
         ((orientable (n + 1)).adjoinRootEval (singleLabelPolynomial_monic R N) 1) =
       ∑ i : Fin N, (∏ j ∈ Finset.univ.erase i,
@@ -274,7 +274,7 @@ theorem barNatanEval_singleLabel (hN : 0 < N) (σ : (MvPolynomial (Fin N) R)ˣ) 
   let := singleLabelCoalgebra R N hN σ
   have := singleLabelCoalgebra_isFrobenius R N hN σ
   rw [barNatanEval_apply, singleLabelCoalgebra_counit, singleLabelSphereTrace_apply, map_mul,
-    map_pow, handleElem_singleLabel]
+    map_pow, singleLabelEquiv_handleElem]
   simp [adjoinRootEval_apply, _root_.smul_pow, mul_assoc, -AdjoinRoot.smul_mk]
 
 /-! ### Rank two -/
