@@ -31,7 +31,8 @@ used to state skein relations.
 
 The mirror image is involutive up to the boundary equalities (`WebExpr.mirror_mirror`), and it
 commutes with the height reflection (`WebExpr.mirror_flip`), with label transport
-(`WebExpr.map_mirror`) and with zero-label erasure (`WebExpr.toPNat_mirror`).
+(`WebExpr.map_mirror`) and with zero-label erasure (`WebExpr.toPNat_mirror`). The rotations commute
+with label transport as well (`WebExpr.map_rotate`, `WebExpr.map_fullTurn`).
 
 The pivotal rotation relation is that of H. Queffelec and A. Sartori, *Mixed quantum skew Howe
 duality and link invariants of type A*, arXiv:1504.01225v2, (6.4)–(6.5).
@@ -281,6 +282,55 @@ def fullTurn (f : WebExpr Λ s t) : WebExpr Λ s t :=
 
 theorem fullTurn_def (f : WebExpr Λ s t) :
     fullTurn f = f.rotate.rotate.cast invRev_invRev invRev_invRev := (rfl)
+
+/-- Rotation by a half turn commutes with transport along equalities of the boundary words. -/
+@[simp] theorem rotate_cast {s' t' : WebBoundary Λ} (hs : s = s') (ht : t = t')
+    (f : WebExpr Λ s t) :
+    (f.cast hs ht).rotate = f.rotate.cast (congrArg invRev ht) (congrArg invRev hs) := by
+  subst hs ht
+  simp
+
+/-- The full turn commutes with transport along equalities of the boundary words. -/
+@[simp] theorem fullTurn_cast {s' t' : WebBoundary Λ} (hs : s = s') (ht : t = t')
+    (f : WebExpr Λ s t) : (f.cast hs ht).fullTurn = f.fullTurn.cast hs ht := by
+  subst hs ht
+  simp
+
+/-- Label transport commutes with the rotation by a half turn, up to the identification of a mapped
+dual word with the dual of the mapped word. -/
+@[simp] theorem map_rotate {Λ' : Type*} [Add Λ'] (g : Λ →ₙ+ Λ') (f : WebExpr Λ s t) :
+    f.rotate.map g = (f.map g).rotate.cast (map_prodMap_invRev g t).symm
+      (map_prodMap_invRev g s).symm := by
+  rw [← heq_iff_eq, heq_cast_iff, rotate_def, rotate_def]
+  simp only [map_comp, map_cast, map_tensor, map_id, map_cupWord, map_capWord]
+  have hs := map_prodMap_invRev g s
+  have ht := map_prodMap_invRev g t
+  congr! 1
+  · simp
+  · simp only [cast_heq_iff, heq_cast_iff]
+    congr! 1
+    · simp
+    · rw [cast_heq_iff, hs]
+    · rw [ht]
+  · congr! 1
+    · simp
+    · simp only [cast_heq_iff]
+      congr! 1
+      · simp
+      · simp
+      · rw [hs]
+      · rw [cast_heq_iff, ht]
+    · simp only [cast_heq_iff, heq_cast_iff]
+      congr! 1
+      · simp
+      · rw [hs]
+      · rw [cast_heq_iff]
+
+/-- Label transport commutes with the full turn. -/
+@[simp] theorem map_fullTurn {Λ' : Type*} [Add Λ'] (g : Λ →ₙ+ Λ') (f : WebExpr Λ s t) :
+    f.fullTurn.map g = (f.map g).fullTurn := by
+  rw [← heq_iff_eq, fullTurn_def, fullTurn_def, map_cast, map_rotate, map_rotate, rotate_cast]
+  simp only [cast_heq_iff, heq_cast_iff, HEq.rfl]
 
 /-- Rotation by a half turn preserves the number of trivalent vertices. -/
 @[simp] theorem vertexCount_rotate (f : WebExpr Λ s t) :

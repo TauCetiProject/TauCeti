@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.GroupTheory.FreeGroup.Reduce
 public import TauCeti.KnotTheory.Foam.WebExpr.Basic
 public import Mathlib.GroupTheory.FreeGroup.Basic
 
@@ -115,6 +116,40 @@ theorem capWord_def (s : WebBoundary Λ) : capWord s = (cupWord s).flip := (rfl)
 @[simp] theorem mem_labels_capWord {a : Λ} (s : WebBoundary Λ) :
     a ∈ (capWord s).labels ↔ a ∈ s.map Prod.fst := by
   simp [capWord]
+
+/-- Label transport commutes with word cups, up to the identification of the mapped dual word with
+the dual of the mapped word. -/
+@[simp] theorem map_cupWord {Λ' : Type*} [Add Λ'] (g : Λ →ₙ+ Λ') (s : WebBoundary Λ) :
+    (cupWord s).map g = (cupWord (s.map (Prod.map g _root_.id))).cast List.map_nil.symm
+      (by rw [List.map_append, FreeGroup.map_prodMap_invRev]) := by
+  rw [← heq_iff_eq, heq_cast_iff]
+  induction s with
+  | nil =>
+    rw [cupWord_nil, map_cast, map_id, cast_heq_iff]
+    -- The mapped empty word is the empty word, by definition of `List.map`.
+    change _ ≍ cupWord []
+    rw [cupWord_nil, heq_cast_iff, List.map_nil]
+  | cons x s ih =>
+    rcases x with ⟨a, b⟩
+    -- The mapped word is the mapped first letter followed by the mapped tail, by definition of
+    -- `List.map`.
+    change _ ≍ cupWord ((g a, b) :: s.map (Prod.map g _root_.id))
+    simp only [cupWord_cons, inContext_def, map_comp, map_cup, map_cast, map_tensor, map_id]
+    congr! 1
+    · simp
+    simp only [cast_heq_iff, heq_cast_iff]
+    congr! 1
+    · simp
+    rw [cast_heq_iff]
+    congr! 1
+    simp [*]
+
+/-- Label transport commutes with word caps, up to the identification of the mapped dual word with
+the dual of the mapped word. -/
+@[simp] theorem map_capWord {Λ' : Type*} [Add Λ'] (g : Λ →ₙ+ Λ') (s : WebBoundary Λ) :
+    (capWord s).map g = (capWord (s.map (Prod.map g _root_.id))).cast
+      (by rw [List.map_append, FreeGroup.map_prodMap_invRev]) List.map_nil.symm := by
+  rw [capWord_def, map_flip, map_cupWord, flip_cast, capWord_def]
 
 /-- Close an endomorphism by nested cups, its tensor with straight dual strands, and nested caps.
 This is a closed expression, rather than a scalar-valued evaluation. -/

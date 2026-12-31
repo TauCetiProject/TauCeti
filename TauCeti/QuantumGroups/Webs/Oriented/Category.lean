@@ -38,7 +38,8 @@ compatibly with composition and identities, and every defining relation holds
 (`OWeb.comb_eq_zero`). Among them, the digon relation
 `s_(k,l) ≫ m_(k,l) = [k + l choose l] id_(k+l)` (`OWeb.web_split_merge`), and the vanishing of
 every web that is not of rank `N`, that is, passes through a strand with a label above `N`
-(`OWeb.web_eq_zero_of_not_isRank`).
+(`OWeb.web_eq_zero_of_not_isRank`). In general, a web or combination of webs is zero in `OWeb N 𝕜`
+exactly when it lies in the ideal of relations (`OWeb.web_eq_zero_iff`, `OWeb.comb_eq_zero_iff`).
 
 ## References
 
@@ -307,20 +308,29 @@ variable {s t r : WebBoundary ℕ} (hs : (WebExpr.id s).IsRank N)
   subst es et
   simp
 
+/-- A combination of raw webs is zero in `OWeb N 𝕜` exactly when its linear combination of web
+diagrams lies in the ideal of relations. -/
+theorem comb_eq_zero_iff {c : WebExpr ℕ s t →₀ ℤ[T;T⁻¹]} :
+    comb 𝕜 hs ht c = 0 ↔ combToFree 𝕜 c ∈ (ideal 𝕜 N).hom (word 𝕜 s) (word 𝕜 t) := by
+  rw [← InducedCategory.homAddEquiv.map_eq_zero_iff, InducedCategory.homAddEquiv_apply, comb_hom]
+  exact MorphismIdeal.quotientFunctor_map_eq_zero_iff _
+
+/-- A raw web is zero in `OWeb N 𝕜` exactly when its web diagram lies in the ideal of relations. -/
+theorem web_eq_zero_iff {f : WebExpr ℕ s t} :
+    web 𝕜 hs ht f = 0 ↔ toFree 𝕜 f ∈ (ideal 𝕜 N).hom (word 𝕜 s) (word 𝕜 t) := by
+  rw [← InducedCategory.homAddEquiv.map_eq_zero_iff, InducedCategory.homAddEquiv_apply, web_hom]
+  exact MorphismIdeal.quotientFunctor_map_eq_zero_iff _
+
 /-- **The defining relations hold** in `OWeb N 𝕜`. -/
 theorem comb_eq_zero {c : WebExpr ℕ s t →₀ ℤ[T;T⁻¹]} (hc : IsRelation N c) :
-    comb 𝕜 hs ht c = 0 := by
-  apply InducedCategory.homAddEquiv.injective
-  rw [map_zero, InducedCategory.homAddEquiv_apply, comb_hom]
-  exact (MorphismIdeal.quotientFunctor_map_eq_zero_iff _).2 (combToFree_mem_ideal (𝕜 := 𝕜) hc)
+    comb 𝕜 hs ht c = 0 :=
+  (comb_eq_zero_iff hs ht).2 (combToFree_mem_ideal hc)
 
 /-- A web that is not of rank `N`, that is, has an edge labelled above `N`, is zero in
 `OWeb N 𝕜`. -/
 theorem web_eq_zero_of_not_isRank {f : WebExpr ℕ s t} (hf : ¬ f.IsRank N) :
-    web 𝕜 hs ht f = 0 := by
-  apply InducedCategory.homAddEquiv.injective
-  rw [map_zero, InducedCategory.homAddEquiv_apply, web_hom]
-  exact (MorphismIdeal.quotientFunctor_map_eq_zero_iff _).2 (toFree_mem_ideal_of_not_isRank hf)
+    web 𝕜 hs ht f = 0 :=
+  (web_eq_zero_iff hs ht).2 (toFree_mem_ideal_of_not_isRank hf)
 
 /-- **Digon relation**: `s_(k,l) ≫ m_(k,l) = [k + l choose l] id_(k+l)`. -/
 theorem web_split_merge {k l : ℕ} (h : (WebExpr.id [(k + l, true)]).IsRank N) :
