@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.Determinant
 import Mathlib.LinearAlgebra.Alternating.Uncurry.Fin
 import Mathlib.LinearAlgebra.Matrix.Block
-import TauCeti.LinearAlgebra.Determinant.Update
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.CornerMinor
 
@@ -16,8 +15,7 @@ import TauCeti.LinearAlgebra.Matrix.CornerMinor
 # Determinants of families with a distinguished first vector
 
 Let `b` be a basis of `M` indexed by `Fin (m + 1)`. This file computes the determinant in `b` of
-families that single out the first basis vector `b 0` or a first vector put in front of basis
-vectors.
+families that single out the first basis vector `b 0`.
 
 * If the remaining vectors `b l.succ` are the images `f (b' l)` of a basis `b'` of a module `N`
   under a linear map `f : N → M`, then a family made of a multiple `a • b 0` followed by images
@@ -33,8 +31,6 @@ vectors.
   not change the determinant, which is then the coordinate of `x` along `b 0`
   (`Module.Basis.det_cons_add_smul`). This is the determinant of a unitriangular change of basis
   when `x` has coordinate `1` along `b 0`.
-* A vector `x` followed by the basis vectors other than `b j` has determinant `(-1) ^ j` times the
-  coordinate of `x` along `b j` (`Module.Basis.det_vecCons_succAbove`).
 * For a basis indexed by `Fin 2`, the family `![b 0, b 1]` has determinant `1`
   (`Module.Basis.det_vecCons_fin_two_self`), and a pair `![v, w]` has determinant `v₀ w₁ - v₁ w₀`
   in the coordinates of `b` (`Module.Basis.det_vecCons_fin_two`). The rank-two Cramer identity
@@ -171,17 +167,6 @@ theorem det_cons_add_smul (x : M) (t : Fin m → R) :
       exact ite_eq_right_iff.2 fun h ↦ absurd (h ▸ hrk) (lt_irrefl _)
   · intro r k
     induction r using Fin.cases <;> simp [B, Basis.toMatrix_apply]
-
-/-- The determinant of `x` followed by the basis vectors `b i` for `i ≠ j` is, up to sign, the
-`j`-th coordinate of `x`. -/
-theorem det_vecCons_succAbove (x : M) (j : Fin (m + 1)) :
-    b.det (Matrix.vecCons x (b ∘ j.succAbove)) = (-1) ^ (j : ℕ) * b.repr x j := by
-  -- `b ∘ j.succAbove` is `j.removeNth b` by definition.
-  have h : j.insertNth x (b ∘ j.succAbove) = Function.update b j x :=
-    Fin.insertNth_removeNth j x b
-  rw [← AlternatingMap.neg_one_pow_smul_map_insertNth _ j, h, ← det_mul_coord_eq_det_update,
-    det_self, one_mul, coord_apply]
-  simp
 
 /-- The determinant in a basis `b` indexed by `Fin 2` of its own vectors, listed as `![b 0, b 1]`,
 is `1`: the case `Fin 2` of `Module.Basis.det_self`, in vector notation. -/
