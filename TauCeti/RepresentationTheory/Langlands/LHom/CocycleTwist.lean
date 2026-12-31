@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CrossedCocycle
+public import TauCeti.RepresentationTheory.Langlands.LGroup.CocycleTwist
 public import TauCeti.RepresentationTheory.Langlands.LHom.Basic
 
 /-!
@@ -16,7 +17,8 @@ crossed cocycle of `W` with values in `G(E)`. In the twisted action `ρ`, an ele
 `Ad(a(w)) ∘ w`. The map `(g, w) ↦ (g a(w), w)` from `G(E) ⋊ W` for `ρ` to `G(E) ⋊ W` for `τ` and its
 inverse are the point homomorphisms of two inverse L-homomorphisms, whose homomorphism of affine
 groups is the identity. As an isomorphism of L-groups the map is
-`TauCeti.Langlands.LGroup.cocycleTwistContinuousMulEquiv`.
+`TauCeti.Langlands.LGroup.cocycleTwistContinuousMulEquiv`
+(`TauCeti.Langlands.LHom.pointHom_ofCocycleTwist`).
 
 Through these comparisons, a homomorphism `f` that is equivariant for the twisted actions gives an
 L-homomorphism for the original ones. If the actions on source and target are twisted by `a` and
@@ -118,6 +120,17 @@ theorem pointHom_toCocycleTwist_apply (x : LGroup τ E) :
     (toCocycleTwist a hρ ha).pointHom x = ⟨x.left * (a x.right)⁻¹, x.right⟩ := by
   rw [pointHom_apply]
   simp
+
+/-- The point homomorphism of `(id, a)` is the isomorphism of L-groups of the twisted action. -/
+theorem pointHom_ofCocycleTwist : (ofCocycleTwist a hρ ha).pointHom =
+    .ofClass (LGroup.cocycleTwistContinuousMulEquiv a hρ ha) :=
+  ContinuousMonoidHom.ext fun x ↦ by simp
+
+/-- The point homomorphism of `(id, a⁻¹)` is the inverse of the isomorphism of L-groups of the
+twisted action. -/
+theorem pointHom_toCocycleTwist : (toCocycleTwist a hρ ha).pointHom =
+    .ofClass (LGroup.cocycleTwistContinuousMulEquiv a hρ ha).symm :=
+  ContinuousMonoidHom.ext fun x ↦ by simp
 
 @[simp]
 theorem ofCocycleTwist_comp_toCocycleTwist :

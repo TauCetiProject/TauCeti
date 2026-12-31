@@ -20,7 +20,7 @@ preserves the Borel subgroup and multiplies the simple root vector `X_i` by `t(�
 
 ## Main results
 
-* `TauCeti.SplitMaximalTorus.RootModel.dualCotangentMap_innerConjugationIso_simpleRootVector`:
+* `SplitMaximalTorus.RootModel.dualCotangentMap_innerConjugationIso_torusPoints_simpleRootVector`:
   conjugation by `t` multiplies the simple root vector `X_i` by `t(α_i)`.
 * `TauCeti.SplitMaximalTorus.RootModel.comapOfIso_innerConjugationIso_torusPoints_eq_self_iff`:
   conjugation by `t` fixes the pinning exactly when `t(α_i) = 1` for every simple root `α_i`.
@@ -51,8 +51,8 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
 /-- **Conjugation by a point `t` of the torus multiplies the simple root vector `X_i` by
 `t(α_i)`.** -/
 @[simp↓]
-theorem dualCotangentMap_innerConjugationIso_simpleRootVector (t : Multiplicative X →* kˣ)
-    (i : b.support) :
+theorem dualCotangentMap_innerConjugationIso_torusPoints_simpleRootVector
+    (t : Multiplicative X →* kˣ) (i : b.support) :
     Derivation.dualCotangentMap (H.innerConjugationIso (M.torusPoints (R := k) t)).hom.hom
         (M.simpleRootVector i) = t (.ofAdd (P.root i)) • M.simpleRootVector i := by
   have hi := (M.isSimpleRoot_root_iff i).mpr i.property
@@ -71,7 +71,7 @@ theorem dualCotangentMap_innerConjugationIso_cocharacterPoints_simpleRootVector 
     (i : b.support) :
     Derivation.dualCotangentMap (H.innerConjugationIso (M.cocharacterPoints (R := k) y u)).hom.hom
         (M.simpleRootVector i) = (u ^ P.toLinearMap (P.root i) y) • M.simpleRootVector i := by
-  rw [cocharacterPoints_apply, dualCotangentMap_innerConjugationIso_simpleRootVector,
+  rw [cocharacterPoints_apply, dualCotangentMap_innerConjugationIso_torusPoints_simpleRootVector,
     RootPairing.cocharacterHom_apply, toAdd_ofAdd]
 
 /-- Conjugation by a point `t` of the torus fixes the pinning exactly when `t(α_i) = 1` for every
