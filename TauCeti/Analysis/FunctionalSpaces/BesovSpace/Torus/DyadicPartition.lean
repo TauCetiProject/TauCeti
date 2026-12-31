@@ -23,7 +23,8 @@ equivalent norm: for `1 ≤ p, q ≤ ∞` and every real `s`, a formal Fourier s
 `(2^{js} ‖ψⱼ(D) c‖_p)ⱼ ∈ ℓ^q`, and the `ℓ^q` norm of that sequence is comparable to the norm of `c`
 with constants that depend neither on `p` nor on `q`. In particular the pieces
 `ψ₀ = χ`, `ψⱼ = χ (2^{-j} ·) - χ (2^{1-j} ·)` of any smooth cutoff `χ` equal to `1` near the origin
-may be used (`TauCeti.isDyadicPartition_telescope`), with no symmetry or monotonicity of `χ`.
+and vanishing outside a ball may be used (`TauCeti.isDyadicPartition_telescope`), with no symmetry
+or monotonicity of `χ`.
 
 Conversely, for every smooth dyadic family `Ψ` (`TauCeti.IsDyadicFamily`) the synthesis map
 `b ↦ ∑ⱼ Ψⱼ(D) (2^{-js} bⱼ)` is bounded from `ℓ^q(ℕ, Lᵖ(𝕋ᵈ))` to `B^s_{p,q}(𝕋ᵈ)`. When `Ψⱼ` equals

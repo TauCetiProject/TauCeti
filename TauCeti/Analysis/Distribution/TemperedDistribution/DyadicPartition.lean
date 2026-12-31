@@ -37,8 +37,6 @@ case of `ContDiffBump.isDyadicPartition_inhomogeneousLittlewoodPaley`.
 
 ## Main declarations
 
-* `TauCeti.IsDyadicFamily.exists_schwartzMap_coe_eq`: the pieces of a dyadic family are Schwartz
-  functions.
 * `TauCeti.IsDyadicFamily.exists_integral_norm_fourierInv_smul_le` and
   `TauCeti.IsDyadicFamily.exists_integral_norm_fourierInv_le`: the `L¹` kernel bounds, for `ψⱼ g`
   with `g` a symbol of order `m`, and for `ψⱼ`.
@@ -71,13 +69,6 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
   {ψ ψ' : ℕ → E → ℝ}
 
 namespace IsDyadicFamily
-
-/-- Each piece of a dyadic family is a Schwartz function. -/
-theorem exists_schwartzMap_coe_eq (hψ : IsDyadicFamily ψ) (j : ℕ) :
-    ∃ σ : 𝓢(E, ℂ), ⇑σ = fun ξ ↦ (ψ j ξ : ℂ) :=
-  ⟨((hψ.hasCompactSupport j).comp_left Complex.ofReal_zero).toSchwartzMap
-    (Complex.ofRealCLM.contDiff.comp (hψ.contDiff j)),
-    funext (HasCompactSupport.toSchwartzMap_toFun _ _)⟩
 
 variable [MeasurableSpace E] [BorelSpace E]
 

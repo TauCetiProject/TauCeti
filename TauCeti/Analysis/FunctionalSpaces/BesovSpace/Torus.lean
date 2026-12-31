@@ -94,10 +94,12 @@ coefficients are recovered from the blocks: `c(n) = ∑_{j ≤ N} (Δⱼ c)^(n)`
 * `TauCeti.UnitAddTorus.MemBesov.of_bump` and `TauCeti.UnitAddTorus.BesovSpace.bumpEquiv`: the
   periodic Besov space does not depend on the bump function. The blocks `Δ'ⱼ` of a second bump
   function only meet the blocks `Δₖ` of nearby index
-  (`TauCeti.UnitAddTorus.exists_littlewoodPaleyBlockLp_eq_sum_Ico`), and they are bounded on `Lᵖ`
-  uniformly in `j` (`TauCeti.UnitAddTorus.exists_norm_littlewoodPaleyBlockLp_mul_le`, from
-  `TauCeti.UnitAddTorus.exists_eLpNorm_littlewoodPaleyBlock_le`), so `2^{js} ‖Δ'ⱼ c‖_p` is at most
-  a constant times a window sum of the `2^{ks} ‖Δₖ c‖_p`.
+  (`TauCeti.UnitAddTorus.exists_dyadicBlockLp_eq_sum_Ico`, applied to
+  `ContDiffBump.isDyadicPartition_inhomogeneousLittlewoodPaley`, since `littlewoodPaleyBlockLp` is
+  the `dyadicBlockLp` of that partition), and they are bounded on `Lᵖ` uniformly in `j`
+  (`TauCeti.UnitAddTorus.exists_norm_littlewoodPaleyBlockLp_mul_le`, from
+  `TauCeti.UnitAddTorus.exists_norm_littlewoodPaleyBlockLp_mFourierCoeff_le`), so `2^{js} ‖Δ'ⱼ c‖_p`
+  is at most a constant times a window sum of the `2^{ks} ‖Δₖ c‖_p`.
 * `TauCeti.UnitAddTorus.norm_littlewoodPaleyBlockLp_le_of_mul_eq`: a block whose coefficients are
   those of a Schwartz multiplier `σ` applied to `f ∈ Lᵖ(𝕋ᵈ)` is bounded by `‖𝓕⁻ σ‖₁ ‖f‖_p`, so the
   blocks of the Fourier coefficients of `f ∈ Lᵖ(𝕋ᵈ)` are bounded by `‖f‖_p`, uniformly in `j` and
@@ -383,22 +385,6 @@ theorem exists_norm_littlewoodPaleyBlockLp_mFourierCoeff_le :
   exists_norm_dyadicBlockLp_mFourierCoeff_le _
 
 /-! ### Change of bump function -/
-
-/-- **Change of bump function.** The blocks `Δⱼ` and `Δ'ₖ` built from two bump functions `φ` and
-`φ'` interact only at nearby indices: there is `L`, depending only on `φ` and `φ'`, such that
-`Δ'ⱼ c = ∑_{j - L ≤ k < j + L} Δ'ⱼ (ψₖ c)` for every `j` and every `c`, where `ψₖ c` is the
-sequence `n ↦ ψₖ(n) c(n)` of Fourier coefficients of `Δₖ c`. -/
-theorem exists_littlewoodPaleyBlockLp_eq_sum_Ico (φ φ' : ContDiffBump (0 : EuclideanSpace ℝ d)) :
-    ∃ L : ℕ, ∀ (p : ℝ≥0∞) [Fact (1 ≤ p)] (j : ℕ) (c : (d → ℤ) → ℂ),
-      littlewoodPaleyBlockLp φ' p j c = ∑ k ∈ Finset.Ico (j - L) (j + L),
-        littlewoodPaleyBlockLp φ' p j
-          (fun n ↦ (φ.inhomogeneousLittlewoodPaley k (latticePoint n) : ℂ) * c n) := by
-  obtain ⟨L, hL⟩ := exists_dyadicBlockLp_eq_sum_Ico
-    φ'.isDyadicPartition_inhomogeneousLittlewoodPaley.toIsDyadicFamily
-    φ.isDyadicPartition_inhomogeneousLittlewoodPaley
-  refine ⟨L, fun p _ j c ↦ (hL p p j c).trans (Finset.sum_congr rfl fun k _ ↦ ?_)⟩
-  exact congrArg (littlewoodPaleyBlockLp φ' p j)
-    (funext fun n ↦ mFourierCoeff_littlewoodPaleyBlockLp k c n)
 
 /-- **Uniform `Lᵖ` bounds across bump functions.** There is `C`, depending only on `φ'`, such
 that `‖Δ'ⱼ (ψₖ c)‖_p ≤ C ‖Δₖ c‖_p` for every bump function `φ`, every `j`, `k`, `1 ≤ p ≤ ∞` and

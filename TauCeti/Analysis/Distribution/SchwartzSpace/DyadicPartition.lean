@@ -24,6 +24,8 @@ radius tends to infinity with `t`.
 * `TauCeti.IsDyadicFamily.hasTemperateGrowth` and
   `TauCeti.IsDyadicFamily.hasTemperateGrowth_ofReal`: the pieces of a dyadic family have temperate
   growth, as real-valued and as complex-valued functions.
+* `TauCeti.IsDyadicFamily.exists_schwartzMap_coe_eq`: the pieces of a dyadic family are Schwartz
+  functions.
 * `TauCeti.IsDyadicPartition.hasSum_smulLeftCLM`: `∑ⱼ ψⱼ f = f` in `𝓢(E, F)`.
 
 ## References
@@ -53,6 +55,13 @@ Fourier multipliers. -/
 theorem IsDyadicFamily.hasTemperateGrowth_ofReal (hψ : IsDyadicFamily ψ) (j : ℕ) :
     (fun ξ ↦ (ψ j ξ : ℂ)).HasTemperateGrowth :=
   Complex.hasTemperateGrowth_ofReal.comp (hψ.hasTemperateGrowth j)
+
+/-- Each piece of a dyadic family is a Schwartz function. -/
+theorem IsDyadicFamily.exists_schwartzMap_coe_eq [ProperSpace E] (hψ : IsDyadicFamily ψ)
+    (j : ℕ) : ∃ σ : 𝓢(E, ℂ), ⇑σ = fun ξ ↦ (ψ j ξ : ℂ) :=
+  ⟨((hψ.hasCompactSupport j).comp_left Complex.ofReal_zero).toSchwartzMap
+    (Complex.ofRealCLM.contDiff.comp (hψ.contDiff j)),
+    funext (HasCompactSupport.toSchwartzMap_toFun _ _)⟩
 
 /-- **A dyadic partition of unity converges in Schwartz space:** for every Schwartz function `f`,
 the series `∑ⱼ ψⱼ f` converges unconditionally to `f` in `𝓢(E, F)`. -/
